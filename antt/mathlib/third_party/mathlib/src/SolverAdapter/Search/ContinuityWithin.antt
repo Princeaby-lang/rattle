@@ -317,7 +317,7 @@ mod Real where
 mod Set where
   pub from mathlib.Data.Set.Defs.Set use univ
   pub from mathlib.Order.Interval.Set.Defs.Set use
-      Icc, Ico, Ioc, Ioi, Ioo, mem-Icc, mem-Ico, mem-Ioc, mem-Ioo
+      Icc, Ico, Ioc, Ioi, Io, mem-Icc, mem-Ico, mem-Ioc, mem-Io
 
 mod Tendsto where
   pub from mathlib.Topology.Algebra.Monoid.Tendsto use finset_prod, finset_sum
@@ -761,10 +761,10 @@ mod _ {κ} {Y : Type κ} ⦃tY : TopologicalSpace Y⦄ ⦃l : Late⦄ {f : ℝ �
         → ContinuousOn (λ x. f x) (Set.Ioc u v)
     on_Ioc k = on_of_near λ a m. k a m (Set.mem-Ioc.0 m).0 (Set.mem-Ioc.0 m).1
 
-    pub on_Ioo :
-        ((a : ℝ) → a ∈ Set.Ioo u v → u < a → a < v → ContinuousWithinAt f (Set.Ioo u v) a)
-        → ContinuousOn (λ x. f x) (Set.Ioo u v)
-    on_Ioo k = on_of_near λ a m. k a m (Set.mem-Ioo.0 m).0 (Set.mem-Ioo.0 m).1
+    pub on_Io :
+        ((a : ℝ) → a ∈ Set.Io u v → u < a → a < v → ContinuousWithinAt f (Set.Io u v) a)
+        → ContinuousOn (λ x. f x) (Set.Io u v)
+    on_Io k = on_of_near λ a m. k a m (Set.mem-Io.0 m).0 (Set.mem-Io.0 m).1
 
 mod _ {ℓ κ} {X : Type ℓ} {M : Type κ} ⦃tX : TopologicalSpace X⦄ ⦃tM : TopologicalSpace M⦄
     ⦃cX : Coded X⦄ ⦃cM : Coded M⦄ where
@@ -843,8 +843,8 @@ mod _ {ℓ κ} {E : Type ℓ} {F : Type κ} {g : E → F} {s : Set E} {a : E} �
     pub known_once : ContDiff ℝ 𝟙 g → KnownContinuous g s a
     known_once h = known_continuous (ContDiff.continuous h)
 
-    pub known_smooth : ContDiff ℝ (↑⊤ ⊤) g → KnownContinuous g s a
-    known_smooth h = known_continuous (ContDiff.continuous h)
+    pub known_smoth : ContDiff ℝ (↑⊤ ⊤) g → KnownContinuous g s a
+    known_smoth h = known_continuous (ContDiff.continuous h)
 
   mod _ ⦃nE : NormedSpace ℂ E⦄ ⦃nF : NormedSpace ℂ F⦄ where
     pub known_complex_differentiable : Differentiable ℂ g → KnownContinuous g s a
@@ -1019,9 +1019,9 @@ mod _ {ℓ κ μ} {X : Type ℓ} ⦃tX : TopologicalSpace X⦄ {E : Type κ} {F 
         ContDiff ℝ 𝟙 g → Continuous f → Continuous ⦃tY = t⦄ λ (x : X). g (f x)
     cont_after_cont_diff h = rw (is_eq e) (cont_after (ContDiff.continuous h))
 
-    pub cont_after_smooth :
+    pub cont_after_smoth :
         ContDiff ℝ (↑⊤ ⊤) g → Continuous f → Continuous ⦃tY = t⦄ λ (x : X). g (f x)
-    cont_after_smooth h = rw (is_eq e) (cont_after (ContDiff.continuous h))
+    cont_after_smoth h = rw (is_eq e) (cont_after (ContDiff.continuous h))
 
   pub cont_after_holomorphic : ⦃nE : NormedSpace ℂ E⦄ ⦃nF : NormedSpace ℂ F⦄
       → Differentiable ℂ g
@@ -1189,7 +1189,7 @@ pub ruleset more_continuity_rules = (cont_at_rpow, cont_at_rpow', cont_at_max, c
     Continuous.nndist, Continuous.edist, Continuous.nnnorm, Continuous.enorm,
     Continuous.matrix_vec_cons, Continuous.cpow, Continuous.clog, Continuous.logb,
     Continuous.fun-vadd, Continuous.vsub, Continuous.eval-const, Continuous.eval,
-    cont_after_differentiable, cont_after_cont_diff, cont_after_smooth, cont_after_holomorphic,
+    cont_after_differentiable, cont_after_cont_diff, cont_after_smoth, cont_after_holomorphic,
     Differentiable.continuous, DifferentiableAt.continuous_at, DifferentiableOn.continuous_on)
 
 -- These turn a goal on `ContinuousAt` or `ContinuousOn` into one on `ContinuousWithinAt`. They take
@@ -1227,9 +1227,9 @@ pub ruleset near_rules = (near_const, near_id, near_add, near_mul, near_sub, nea
     near_second, near_entry, near_exp, near_sin, near_cos, near_sqrt, near_arctan, near_cexp,
     near_bare_known, near_after_known, known_near, known_continuous, known_continuous_at,
     known_continuous_on, known_real_differentiable, known_real_differentiable_at,
-    known_real_differentiable_on, known_once, known_smooth, known_complex_differentiable,
+    known_real_differentiable_on, known_once, known_smoth, known_complex_differentiable,
     known_complex_differentiable_at, known_complex_differentiable_on, enter_at, enter_on,
-    enter_set_of, enter_off, on_positive, on_Icc, on_Ico, on_Ioc, on_Ioo)
+    enter_set_of, enter_off, on_positive, on_Icc, on_Ico, on_Ioc, on_Io)
 
 -- At a function with no λ, such as `Real.sin` or `dist c`, `search` doesn't fit a law on
 -- `λ x. g (f x)`.
@@ -1433,7 +1433,7 @@ mod _ {c : ℝ} {s : Set ℝ} {a : ℝ} where
   near_bare_min = Continuous.continuous_within_at cont_bare_min
 
 -- A law `Continuous (λ x. f x) → Continuous f` would serve for all other functions, but it fits
--- each part of a term too, and deep terms run out of steps.
+-- each part of a term to, and deep terms run out of steps.
 pub ruleset bare_continuity = (near_bare_exp, near_bare_sin, near_bare_cos, near_bare_sqrt,
     near_bare_arctan, near_bare_sinh, near_bare_cosh, near_bare_arsinh, near_bare_arcsin,
     near_bare_arccos, near_bare_abs, near_bare_log, near_bare_tan, near_bare_neg, near_bare_inv,
@@ -1449,7 +1449,7 @@ pub ruleset bare_continuity = (near_bare_exp, near_bare_sin, near_bare_cos, near
     continuous-nnnorm, cont_bare_group_sub, near_bare_group_sub, cont_bare_complex_const-sub,
     near_bare_complex_const-sub, near_bare_max, near_bare_min)
 
--- Functions by name. `search` finds them under a λ too, by the laws of composition.
+-- Functions by name. `search` finds them under a λ to, by the laws of composition.
 pub ruleset continuous_functions = (Complex.Continuous-sin, Complex.Continuous-cos,
     Complex.Continuous-sinh, Complex.Continuous-cosh, Complex.Continuous-exp,
     Complex.Continuous-conj, Complex.Continuous-norm_sq, Complex.Continuous-of_real,

@@ -21,12 +21,12 @@ from Rattle.flat_sweeping.specs.Lemmas.Plain use
     result_is_plain, unknown_is_plain
 from Rattle.flat_sweeping.specs.Steps use Row, absent, is_noted
 from Rattle.wide_run.specs.Run use Junk
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
-from native.Bool use eqb, leb, ltb
+from RattleLanguage.Profs.Options use only_if_found
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -77,7 +77,7 @@ both_get at _ it same is_plain old = record {
         λ apart. rw apart (old.each index kept));
 }
 
-abbrev fits : Op → Bool
+abbrev fits : Op → Bol
 fits op = eqb op.class (cond (leb 16 op.x && ltb op.x 32) 16 8)
 
 abbrev arrival : (bits : ℕ) → Word
@@ -108,7 +108,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
   then (some it) _ _ _ same each = rw same (each it refl)
   then none _ _ _ _ _ = neither
 
-  pub either : (test other : Bool) {a b c d : Option Move}
+  pub either : (test other : Bol) {a b c d : Option Move}
       → other ≡ test
       → (test ≡ true → Match a c)
       → (test ≡ false → Match b d)
@@ -116,7 +116,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
   either true _ same first _ = rw same (first refl)
   either false _ same _ second = rw same (second refl)
 
-  either_move : (test other : Bool) {a b c d : Move}
+  either_move : (test other : Bol) {a b c d : Move}
       → other ≡ test
       → Match (some a) (some c)
       → Match (some b) (some d)
@@ -126,7 +126,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
 
   mod _ (IsKept : ℕ → Type 0) (number : ℕ → ℕ) (row : Row) where
     -- Where both are after a move from this position.
-    pub record IsNext (position : ℕ) (falls : Bool) (s t : State) : Type 0 where
+    pub record IsNext (position : ℕ) (falls : Bol) (s t : State) : Type 0 where
       pub same_place : t.position ≡ s.position
       pub is_near :
           (s.position ≡ position)
@@ -143,7 +143,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
       same_place : t.position ≡ s.position
       same_place = refl
 
-      both_give_up : (falls : Bool)
+      both_give_up : (falls : Bol)
           → ((a b : State)
               → IsNext s.position falls a b
               → Again old new placement symbol Related a b)
@@ -168,7 +168,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
             arrived = λ _ _ never. absurd (cc only never);
           }))
 
-      mod _ (op : Op) (falls : Bool) (arrived : HasArrived s t)
+      mod _ (op : Op) (falls : Bol) (arrived : HasArrived s t)
           (first : IsSame old new placement s t op.a × IfFound (value old placement s op.a))
           (second : IsSame old new placement s t op.b × IfFound (value old placement s op.b))
           (next : (a b : State)
@@ -389,7 +389,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
                 both (refl, refl,
                   λ _ _.
                     after _ _
-                      (by_test (eqb op.x 3) (λ for_good. inr (inr (rw for_good (refl, refl))))
+                      (by_test (eqb op.x 3) (λ for_god. inr (inr (rw for_god (refl, refl))))
                         λ returns. inr (inl (rw returns (refl, refl, is_it ∙ ap not returns))))
                       (refl, refl, refl, refl) (refl, refl, refl, refl) agree.values
                       λ _ _ same. same))
@@ -451,7 +451,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
                 (junk,
                   after _ _ (inr (inl (refl, refl, goes_onward))) (refl, refl, refl, refl)
                     (refl, refl, refl, refl) agree.values λ _ _ never. absurd (cc only never)))
-        matches Kind.Loop _ goes_onward _ = both λ junk. (junk,
+        matches Kind.Lop _ goes_onward _ = both λ junk. (junk,
             after _ _ (inr (inl (refl, refl, goes_onward))) (refl, refl, refl, refl)
               (refl, refl, refl, refl)
               (record {
@@ -466,7 +466,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ)
           where
             arrives :
                 falls ≡ true
-                → (test : Bool) (came : Option ℕ) → fits op ≡ test
+                → (test : Bol) (came : Option ℕ) → fits op ≡ test
                 → s.incoming (key_of op) ≡ came
                 → Match
                     ((only_if (fits op) tt >>= λ _.

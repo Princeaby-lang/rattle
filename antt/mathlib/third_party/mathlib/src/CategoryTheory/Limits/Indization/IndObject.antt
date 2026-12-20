@@ -99,7 +99,7 @@ mod Nonempty where
   pub from mathlib.Base.Primitives.Nonempty use intro
   pub from mathlib.Basic.Nonempty.Nonempty use some
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Yoneda use yoneda
   pub from mathlib.Prelude.Base use mere
 
@@ -131,7 +131,7 @@ pub mod IndObjectPresentation where
     h_i p = p.h_i'
 
     mod _ {I : Type κ} ⦃cI : Coded I⦄ ⦃ℐ : SmallCategory I⦄ ⦃filI : IsFiltered ℐ⦄ {F : ℐ ⥤ 𝒞}
-        (c : Cocone (F ⋙ Root.yoneda 𝒞)) (hc : IsColimit c) where
+        (c : Cocone (F ⋙ Rot.yoneda 𝒞)) (hc : IsColimit c) where
       -- Alternative constructor for `IndObjectPresentation` taking a cocone instead of its defining
       -- natural transformation.
       abbrev pub of_cocone : IndObjectPresentation c.pt
@@ -160,7 +160,7 @@ pub mod IndObjectPresentation where
       I-is_filtered = P.h_i'
 
       -- The (colimit) cocone with cocone point `A`.
-      abbrev pub cocone : Cocone ⦃cJ = P.I.coded⦄ ⦃𝒥 = P.ℐ⦄ (P.F ⋙ Root.yoneda 𝒞)
+      abbrev pub cocone : Cocone ⦃cJ = P.I.coded⦄ ⦃𝒥 = P.ℐ⦄ (P.F ⋙ Rot.yoneda 𝒞)
       cocone = record { pt = A; ι = P.ι }
 
       pub cocone-pt : cocone.pt ≡ A
@@ -184,7 +184,7 @@ pub mod IndObjectPresentation where
       extend-I = refl
 
       pub extend-is_colimit-desc-app-hom_apply :
-          (s : Cocone ⦃cJ = P.I.coded⦄ ⦃𝒥 = P.ℐ⦄ (P.F ⋙ Root.yoneda 𝒞)) (X : C ᵒᵖ)
+          (s : Cocone ⦃cJ = P.I.coded⦄ ⦃𝒥 = P.ℐ⦄ (P.F ⋙ Rot.yoneda 𝒞)) (X : C ᵒᵖ)
           (a : ((Cocone.extend ⦃cJ = P.I.coded⦄ ⦃𝒥 = P.ℐ⦄ (cocone P) η).pt.obj X).carrier)
           → let instance cX = (s.pt.obj X).coded in
             let instance cX' = (A.obj X).coded in
@@ -204,7 +204,7 @@ pub mod IndObjectPresentation where
       extend-F = refl
 
       pub extend-ι-app-app-hom_apply :
-          (X₁ : P.I.carrier) (X₂ : C ᵒᵖ) (a : (((P.F ⋙ Root.yoneda 𝒞).obj X₁).obj X₂).carrier)
+          (X₁ : P.I.carrier) (X₂ : C ᵒᵖ) (a : (((P.F ⋙ Rot.yoneda 𝒞).obj X₁).obj X₂).carrier)
           → let instance cisoη = extend.I.coded in
             let instance cX₂ = (A.obj X₂).coded in
             let instance cX₂' = (B.obj X₂).coded in
@@ -216,12 +216,12 @@ pub mod IndObjectPresentation where
     mod _ {A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝} (P : IndObjectPresentation A) where
       -- The canonical comparison functor between the indexing category of the presentation and the
       -- comma category `CostructuredArrow (yoneda 𝒞) A`. This functor is always final.
-      abbrev pub to_costructured_arrow : I-small_category P ⥤ CostructuredArrowᶜ (Root.yoneda 𝒞) A
+      abbrev pub to_costructured_arrow : I-small_category P ⥤ CostructuredArrowᶜ (Rot.yoneda 𝒞) A
       to_costructured_arrow =
           let instance iP = P.ℐ in
           let instance cP = P.I.coded in
           Cocone.to_costructured_arrow (cocone P)
-          ⋙ CostructuredArrow.pre P.F (Root.yoneda 𝒞) (cocone P).pt
+          ⋙ CostructuredArrow.pre P.F (Rot.yoneda 𝒞) (cocone P).pt
 
       pub to_costructured_arrow-obj-hom : (X : P.I.carrier)
           → let instance cP = P.I.coded in
@@ -250,7 +250,7 @@ pub mod IndObjectPresentation where
 
   -- Representable presheaves are (trivially) ind-objects.
   abbrev pub yoneda {ℓ κ} : {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) (X : C)
-      → IndObjectPresentation ⦃𝒞 = 𝒞⦄ ((Root.yoneda 𝒞).obj X)
+      → IndObjectPresentation ⦃𝒞 = 𝒞⦄ ((Rot.yoneda 𝒞).obj X)
   yoneda 𝒞 X = record {
     I = ⟨ Discrete (PUnit {κ}) ⟩;
     ℐ = discrete_category (PUnit {κ});
@@ -258,16 +258,16 @@ pub mod IndObjectPresentation where
     F = Functor.from_punit 𝒞 X;
     ι = record {
       out = record {
-        app = λ x. 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Root.yoneda 𝒞).obj x);
+        app = λ x. 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Rot.yoneda 𝒞).obj x);
         naturality' =
             unfold law in
             enc
               {P = (X' Y : Discrete (PUnit {κ})) (f : X' ⟶ₛ Y)
-                → (Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Root.yoneda 𝒞) $₁ f
-                    ≫ 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Root.yoneda 𝒞).obj Y)
-                  ≐ 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Root.yoneda 𝒞).obj X')
+                → (Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Rot.yoneda 𝒞) $₁ f
+                    ≫ 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Rot.yoneda 𝒞).obj Y)
+                  ≐ 𝟙ᶠ ((Functor.from_punit {ℓ, κ, κ} 𝒞 X ⋙ Rot.yoneda 𝒞).obj X')
                     ≫ (Functor.const ⌜ Discrete (PUnit {κ}) ⌝ₛ (𝒞 ᵒᵖᶜ ⥤ᶜ ⌜ U {κ} ⌝)).obj
-                        ((Root.yoneda 𝒞).obj X)
+                        ((Rot.yoneda 𝒞).obj X)
                       $₁ f}
               λ _ _ _. in_eq (
                 simp (Functor.map-id ⦃𝒞 = 𝒞⦄ ⦃𝒟 = 𝒞 ᵒᵖᶜ ⥤ᶜ ⌜ U {κ} ⌝⦄ _,
@@ -290,7 +290,7 @@ pub mod IndObjectPresentation where
     pub yoneda-I : (yoneda 𝒞 X).I ≡ ⟨ Discrete PUnit ⟩
     yoneda-I = refl
 
-    pub yoneda-is_colimit-desc : (s : Cocone (Functor.from_punit 𝒞 X ⋙ Root.yoneda 𝒞))
+    pub yoneda-is_colimit-desc : (s : Cocone (Functor.from_punit 𝒞 X ⋙ Rot.yoneda 𝒞))
         → (yoneda 𝒞 X).is_colimit.desc s ≡ (⇓ s.ι).app (Discrete.mk PUnit.unit)
     yoneda-is_colimit-desc s = refl
 
@@ -298,7 +298,7 @@ pub mod IndObjectPresentation where
     yoneda-F = refl
 
     pub yoneda-ι-app : (x : Discrete PUnit)
-        → (⇓ (yoneda 𝒞 X).ι).app x ≡ 𝟙ᶠ ((Functor.from_punit 𝒞 X ⋙ Root.yoneda 𝒞).obj x)
+        → (⇓ (yoneda 𝒞 X).ι).app x ≡ 𝟙ᶠ ((Functor.from_punit 𝒞 X ⋙ Rot.yoneda 𝒞).obj x)
     yoneda-ι-app x = refl
 
 pub from IndObjectPresentation use coded as IndObjectPresentation-coded
@@ -319,7 +319,7 @@ pub mod IsIndObject where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsIndObject A)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk' : (nonempty_presentation : Nonempty (IndObjectPresentation A)) → IsIndObject A
     mk' nonempty_presentation = record { nonempty_presentation' = nonempty_presentation }
@@ -342,7 +342,7 @@ pub mod IsIndObject where
 
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     -- Representable presheaves are (trivially) ind-objects.
-    pub yoneda : (X : C) → IsIndObject ((Root.yoneda 𝒞).obj X)
+    pub yoneda : (X : C) → IsIndObject ((Rot.yoneda 𝒞).obj X)
     yoneda X = mk (IndObjectPresentation.yoneda 𝒞 X)
 
     pub map : {A B : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝} (η : A ⟹ B) ⦃isoη : IsIso η⦄ → IsIndObject A → IsIndObject B
@@ -365,7 +365,7 @@ pub mod IsIndObject where
     presentation {A} h = cases_on {motive = λ _. IndObjectPresentation A} h Nonempty.some
 
     pub is_filtered : {A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝} (h : IsIndObject A)
-        → IsFiltered (CostructuredArrowᶜ (Root.yoneda 𝒞) A)
+        → IsFiltered (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)
     is_filtered h =
         let P = presentation h in
         IsFiltered.of_Final ⦃cC = _⦄ ⦃𝒞 = _⦄ (IndObjectPresentation.to_costructured_arrow P)
@@ -373,18 +373,18 @@ pub mod IsIndObject where
           ⦃finalF = IndObjectPresentation.final_to_costructured_arrow P⦄
 
     pub finally_small : {A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝} (h : IsIndObject A)
-        → FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Root.yoneda 𝒞) A)
+        → FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)
     finally_small h =
         let P = presentation h in
         FinallySmall.mk' ⦃cS = _⦄ ⦃𝒮 = _⦄ (IndObjectPresentation.to_costructured_arrow P)
           ⦃finalF = IndObjectPresentation.final_to_costructured_arrow P⦄
 
     pub of_IsFiltered_of_FinallySmall :
-        (A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝) ⦃filA : IsFiltered (CostructuredArrowᶜ (Root.yoneda 𝒞) A)⦄
-        ⦃fsA : FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Root.yoneda 𝒞) A)⦄
+        (A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝) ⦃filA : IsFiltered (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)⦄
+        ⦃fsA : FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)⦄
         → IsIndObject A
     of_IsFiltered_of_FinallySmall A ⦃filA⦄ ⦃fsA⦄ =
-        let G = from_final_model (CostructuredArrowᶜ (Root.yoneda 𝒞) A) ⦃fsJ = fsA⦄ in
+        let G = from_final_model (CostructuredArrowᶜ (Rot.yoneda 𝒞) A) ⦃fsJ = fsA⦄ in
         let ι = IsFiltered.SmallFilteredIntermediate.inclusion G in
         let h₁ = Functor.Final.of_nat_iso (Iso.symm
             (IsFiltered.SmallFilteredIntermediate.factoring_comp_inclusion G)) in
@@ -396,7 +396,7 @@ pub mod IsIndObject where
           I = ⟨ IsFiltered.SmallFilteredIntermediate G ⟩;
           ℐ = IsFiltered.SmallFilteredIntermediate.small_category G;
           h_i' = IsFiltered.SmallFilteredIntermediate.of_nonempty G ⦃neD = hq⦄;
-          F = ι ⋙ CostructuredArrow.proj (Root.yoneda 𝒞) A;
+          F = ι ⋙ CostructuredArrow.proj (Rot.yoneda 𝒞) A;
           ι = (Cocone.whisker ι (Presheaf.tautological_cocone A)).ι;
           is_colimit =
               ⟦ Equiv.symm (
@@ -410,8 +410,8 @@ pub mod IsIndObject where
     -- [Kashiwara2006]
     pub iff : (A : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {κ} ⌝)
         → IsIndObject A
-          ↔ IsFiltered (CostructuredArrowᶜ (Root.yoneda 𝒞) A)
-            × FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Root.yoneda 𝒞) A)
+          ↔ IsFiltered (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)
+            × FinallySmall {ℓ ⊔ κ, κ, κ} (CostructuredArrowᶜ (Rot.yoneda 𝒞) A)
     iff A = (λ h. (is_filtered h, finally_small h),
         λ (left, right). of_IsFiltered_of_FinallySmall A ⦃filA = left⦄ ⦃fsA = right⦄)
 
@@ -421,10 +421,10 @@ pub mod IsIndObject where
         {J : Type μ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {μ, ν} J⦄ (F : 𝒥 ⥤ 𝒞) ⦃limitF : HasLimit F⦄
         → IsIndObject (
             limit
-              (F ⋙ Root.yoneda 𝒞)
-              ⦃limitF = has_limit_comp_of_preserves_limit {F = Root.yoneda 𝒞}⦄)
+              (F ⋙ Rot.yoneda 𝒞)
+              ⦃limitF = has_limit_comp_of_preserves_limit {F = Rot.yoneda 𝒞}⦄)
     limit-comp-yoneda F =
-        let e = preserves_limit_iso (Root.yoneda _) F in
+        let e = preserves_limit_iso (Rot.yoneda _) F in
         map e.hom ⦃isoη = Iso.is_iso_hom e⦄ (yoneda (limit F))
 
   mod _ {ℓ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : SmallCategory C⦄ ⦃fcC : HasFiniteColimits 𝒞⦄
@@ -436,8 +436,8 @@ pub mod IsIndObject where
         Iff.trans (iff _)
           (λ (h₁, _). PreservesFiniteLimits.of_IsFiltered-CostructuredArrow-yoneda A ⦃filA = h₁⦄,
             λ h. (IsFiltered.CostructuredArrow-yoneda_of_PreservesFiniteLimits A ⦃pflA = h⦄,
-              let this = essentially_small_self {ℓ, ℓ, ℓ} (CostructuredArrow (Root.yoneda 𝒞) A) in
-                FinallySmall.of_EssentiallySmall (CostructuredArrow (Root.yoneda 𝒞) A)
+              let this = essentially_small_self {ℓ, ℓ, ℓ} (CostructuredArrow (Rot.yoneda 𝒞) A) in
+                FinallySmall.of_EssentiallySmall (CostructuredArrow (Rot.yoneda 𝒞) A)
                   ⦃esJ = this⦄))
 
     pub iff_PreservesFiniteLimitsᵖ : IsIndObjectᵖ A ≡ PreservesFiniteLimitsᵖ A

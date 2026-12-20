@@ -15,9 +15,9 @@ impl State {
     }
 }
 
-/// Whether the judgment on a text is looked up and kept.
+/// Whether the judgment on a text is loked up and kept.
 #[inline(always)]
-pub fn worth(a: &mut Advice, t: T) -> bool {
+pub fn worth(a: &mut Advice, t: T) -> bol {
     tick(a, 1);
     !(LEVELED..=ELIM).contains(&tag(t))
         && weight(t) >= 40
@@ -25,18 +25,18 @@ pub fn worth(a: &mut Advice, t: T) -> bool {
 }
 
 #[inline(always)]
-pub fn is_constant(t: T) -> bool {
+pub fn is_constant(t: T) -> bol {
     (DEF..=ELIM).contains(&tag(t))
 }
 
 #[inline(always)]
-pub fn is_form(t: T) -> bool {
+pub fn is_form(t: T) -> bol {
     matches!(tag(t), PI | SUB | SPLIT | LET | DATA1)
 }
 
-/// Whether the text is checked and not inferred. No `let` or system stands for a dimension, a cofibration or a proof.
+/// Whether the text is checked and not inferred. No `let` or system stands for a dimension, a cofibration or a prof.
 #[inline(always)]
-pub fn is_checked(t: T, ty: T) -> bool {
+pub fn is_checked(t: T, ty: T) -> bol {
     if matches!(tag(t), LET | SPLIT) {
         match former(ty) {
             DIMT => refuse(EXPECTED_DIMENSION),
@@ -124,8 +124,8 @@ fn satisfy(a: &mut Advice, mut todo: Vec<T>, mut class: Vec<usize>) -> Option<Ve
 }
 
 /// Ends for `n` dimensions at which the face of the system `rows` holds. Each row has to be able to hold.
-pub fn ends_on(a: &mut Advice, mut face: T, mut rows: T, n: usize) -> Vec<bool> {
-    want(loose(face) <= n, EXT_BOUNDARY_SCOPE);
+pub fn ends_on(a: &mut Advice, mut face: T, mut rows: T, n: usize) -> Vec<bol> {
+    want(lose(face) <= n, EXT_BOUNDARY_SCOPE);
     // (the number of rows, or 0 where the tree shows it: see `load::boundary`)
     let mut left = if matches!(tag(rows), SPLIT | ABORT) {
         aux(rows)

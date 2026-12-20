@@ -13,7 +13,7 @@ use quote::quote_id;
 use types::{ItemKind, Items};
 
 /// A law can't own a function pointer, since only a borrower has that function's permissions.
-pub fn can_be_lent(items: &Items, id: ItemId, mir: &PackedDeclaration) -> bool {
+pub fn can_be_lent(items: &Items, id: ItemId, mir: &PackedDeclaration) -> bol {
     let (Some(item), Declaration::Static(Static { initial, .. })) = (items.find(id), mir.get())
     else {
         return false;
@@ -29,7 +29,7 @@ pub fn can_be_lent(items: &Items, id: ItemId, mir: &PackedDeclaration) -> bool {
 
 impl<'a> Plan<'a> {
     /// Whether it is one of the crate's own that has the law.
-    pub fn lends(&self, id: ItemId) -> bool {
+    pub fn lends(&self, id: ItemId) -> bol {
         matches!(self.mir_with_cells(id), Some(mir) if can_be_lent(self.items(), id, mir))
     }
 
@@ -53,7 +53,7 @@ impl<'a> Plan<'a> {
         (Use::Lent(it.id()), self.at_lent("lent_use", it))
     }
 
-    /// The proof of the law assumes only other crates' laws.
+    /// The prof of the law assumes only other crates' laws.
     pub fn uses_for_lending(&self, id: ItemId) -> Uses {
         let mut uses = self.static_uses(id);
         uses.retain(|it| matches!(it.0, Use::Ownership(_) | Use::ReadOnly(_)));

@@ -16,7 +16,7 @@ from RattleLanguage.Options use all, bind, find, is_some, only_if
 from RattleLanguage.Syntax use Function, Impl, Term, part_term, type_overflow
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, add_terms, concrete_term, environment_by, from_args,
-    instantiate, lookup, part_of, witness_of
+    instantiate, lokup, part_of, witness_of
 from RattleLanguage.Value use Value
 from RattleOwnership.Formula {𝓁} use Row
 from RattleOwnership.Meaning {𝓁} use mean
@@ -25,21 +25,21 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Values use HasType
 from RattleSep.Statements.Control {𝓁} use past_reserve, same_code
 from RattleSep.Statements.Known use
-    Extends, Fuller, Known, fuller_append, fuller_refl, known_part, known_parts, lookup_extends,
+    Extends, Fuller, Known, fuller_append, fuller_refl, known_part, known_parts, lokup_extends,
     parts_within, term_extends
 from RattleSep.Statements.Rules {𝓁} use after_value
 from RattleSep.Triple {𝓁} use op_rule
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use forget, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepAssertion {𝓁} use forget, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Tables use PartIs
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTrees.Tree use ◌>>=◌
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
@@ -49,7 +49,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev pub Trail : Type 0
 Trail = List ℕ
 
-abbrev pub is_same_trail : Trail → Trail → Bool
+abbrev pub is_same_trail : Trail → Trail → Bol
 is_same_trail [] [] = true
 is_same_trail (a ∷ one) (b ∷ other) = eqb a b && is_same_trail one other
 is_same_trail _ _ = false
@@ -67,7 +67,7 @@ trail_of earlier (part_term witness index) = elim (get_or earlier witness []) [
 trail_of _ _ = []
 
 abbrev pub part_asked : Environment → Term → Option (Concrete × ℕ)
-part_asked earlier (part_term witness index) = bind (lookup earlier witness) λ w. some (w, index)
+part_asked earlier (part_term witness index) = bind (lokup earlier witness) λ w. some (w, index)
 part_asked _ _ = none
 
 abbrev pub impl_arguments : Concrete → List Concrete
@@ -164,8 +164,8 @@ mod _ ⦃D : Declarations⦄ where
         with_given rest others (earlier ++ [ given_value earlier term one ])
     with_given _ _ earlier = earlier
 
-    -- Which part of which witness each given term is, by the impl or else by the proof.
-    abbrev pub parts_asked : (by_impl : Bool)
+    -- Which part of which witness each given term is, by the impl or else by the prof.
+    abbrev pub parts_asked : (by_impl : Bol)
         → List Term
         → List (Option GivenPart)
         → Environment
@@ -188,7 +188,7 @@ mod _ ⦃D : Declarations⦄ where
             (bind (part_asked earlier term) λ it. part_of D depth it.0 it.1)
             (concrete_term D.target (part_of D depth) earlier term)
     as_asked depth earlier (part_term witness index) =
-        elim (lookup earlier witness)
+        elim (lokup earlier witness)
           as (λ o.
             Extends
               (bind (bind {B = Concrete × ℕ} o λ w. some (w, index))
@@ -245,16 +245,16 @@ mod _ ⦃D : Declarations⦄ where
           let terms = impl.generics.terms in
           let each = given_terms given terms (parameter_trails 0 (length arguments)) in
           let start = map some arguments in
-          ◌≡◌ {A = Bool × List (Option (Concrete × ℕ)) × Option Concrete}
+          ◌≡◌ {A = Bol × List (Option (Concrete × ℕ)) × Option Concrete}
             (eqb (length arguments) impl.generics.parameter_count,
               parts_asked true terms each start,
-              bind (get_elem? impl.parts index) (lookup (with_given terms each start)))
+              bind (get_elem? impl.parts index) (lokup (with_given terms each start)))
             (true, parts_asked false terms each start, some part)
 
       abbrev part_in : (depth : ℕ) → Impl → Option Concrete
       part_in depth impl =
           bind (environment_by D.target (part_of D depth) impl.generics arguments)
-            λ environment. bind (get_elem? impl.parts index) (lookup environment)
+            λ environment. bind (get_elem? impl.parts index) (lokup environment)
 
       impl_leads :
           (impl : Impl) → ImplGives (some impl) → (depth : ℕ) × (part_in depth impl ≡ some part)
@@ -271,14 +271,14 @@ mod _ ⦃D : Declarations⦄ where
               λ i. (h i).1 in
           let extends =
             elim (get_elem? impl.parts index)
-              as (λ o. Extends (bind o (lookup known)) (bind o (lookup real))) [
+              as (λ o. Extends (bind o (lokup known)) (bind o (lokup real))) [
                 | none ↦ λ _ e. e
-                | some term ↦ lookup_extends fuller term
+                | some term ↦ lokup_extends fuller term
               ] in
           (depth,
             (λ i.
                 bind (only_if (h i).0 real)
-                  λ environment. bind (get_elem? impl.parts index) (lookup environment))
+                  λ environment. bind (get_elem? impl.parts index) (lokup environment))
               ∙ extends part λ i. (h i).2)
 
     -- The last premise is `refl`.
@@ -322,7 +322,7 @@ mod _ ⦃D : Declarations⦄ where
       let last = concrete_term D.target part earlier term in
       (last_is_some earlier last (earlier_exist part rest (earlier ++ [ last ]) h)).1
 
-neither : (a b c : Bool) → a ≡ false → (a && b || a && c) ≡ false
+neither : (a b c : Bol) → a ≡ false → (a && b || a && c) ≡ false
 neither a b c = grind_qf
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {environment : Environment} (f : Function)
@@ -358,20 +358,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {environment : Environment} (f : Fun
   -- A function aborts on entry unless each of its terms has a value.
   pub if_terms_exist :
       (all is_some environment ≡ true → Implements f generic_args s) → Implements f generic_args s
-  if_terms_exist proof =
+  if_terms_exist prof =
       (elim (all is_some environment)
           as (λ b. all is_some environment ≡ b → Implements f generic_args s) [
-            | true ↦ proof
+            | true ↦ prof
             | false ↦ overflows
           ])
         refl
 
-  -- For a proof by hand, where the part is the term at this position. The equations are `refl`.
+  -- For a prof by hand, where the part is the term at this position. The equations are `refl`.
   pub if_part_is_named : {part : Concrete} (w : Concrete) (index position : ℕ)
       → get_elem? environment position
         ≡ some (part_of S.declarations S.declarations.limits.max_type_depth w index)
       → PartIs w index part
       → (HasPart w index part → Implements f generic_args s)
       → Implements f generic_args s
-  if_part_is_named w index position e it proof =
-      if_terms_exist λ h. proof (if_part_found w index it (each_is_some environment position _ h e))
+  if_part_is_named w index position e it prof =
+      if_terms_exist λ h. prof (if_part_found w index it (each_is_some environment position _ h e))

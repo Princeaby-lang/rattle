@@ -34,12 +34,12 @@ enum Effect {
     Opens,
     Arm,
     /// With whether control goes on from it to the next statement.
-    Closes(bool),
+    Closes(bol),
     Exits(usize),
 }
 
 /// Says whether the draft has changed.
-pub(crate) fn drop_early(cx: &Context<'_>, draft: &mut Draft, flow: &Flow) -> bool
+pub(crate) fn drop_early(cx: &Context<'_>, draft: &mut Draft, flow: &Flow) -> bol
     requires {
         Fits cx.now.types draft.old × (flow.now.places ≤ draft.old.places) × IsWhole draft.old
     }
@@ -103,14 +103,14 @@ fn effects(cx: &Context<'_>, draft: &Draft) -> Vec<Effect>
     all
 }
 
-fn effect_of(op: Op, around: &mut Vec<bool>) -> Effect {
+fn effect_of(op: Op, around: &mut Vec<bol>) -> Effect {
     if let Op::Exit(level, _) = op {
         return Effect::Exits(level.index());
     }
     match mark(op) {
         Mark::Plain => Effect::Stops,
         Mark::Opens(_) => {
-            around.push(!matches!(op, Op::Loop | Op::Await { .. }));
+            around.push(!matches!(op, Op::Lop | Op::Await { .. }));
             Effect::Opens
         }
         Mark::Arm(_) => Effect::Arm,
@@ -120,7 +120,7 @@ fn effect_of(op: Op, around: &mut Vec<bool>) -> Effect {
 
 /// Whether neither the program nor the borrow checker can tell if a drop comes before it or after.
 /// A release's own drops aren't counted.
-fn is_quiet(cx: &Context<'_>, draft: &Draft, op: Op) -> bool
+fn is_quiet(cx: &Context<'_>, draft: &Draft, op: Op) -> bol
     requires { HasOp draft.now op × Fits cx.now.types draft.now }
 {
     match op {
@@ -136,7 +136,7 @@ fn is_quiet(cx: &Context<'_>, draft: &Draft, op: Op) -> bool
     }
 }
 
-fn are_apart(cx: &Context<'_>, draft: &Draft, values: &[Value]) -> bool
+fn are_apart(cx: &Context<'_>, draft: &Draft, values: &[Value]) -> bol
     requires { HasValues draft.now values.now × Fits cx.now.types draft.now }
 {
     for index in 0..values.len() {
@@ -147,7 +147,7 @@ fn are_apart(cx: &Context<'_>, draft: &Draft, values: &[Value]) -> bool
     true
 }
 
-fn is_value_apart(cx: &Context<'_>, draft: &Draft, value: Value) -> bool
+fn is_value_apart(cx: &Context<'_>, draft: &Draft, value: Value) -> bol
     requires { HasValue draft.now value × Fits cx.now.types draft.now }
 {
     match value {
@@ -157,7 +157,7 @@ fn is_value_apart(cx: &Context<'_>, draft: &Draft, value: Value) -> bool
 }
 
 /// Whether it is a variable that is only used whole, and neither borrows nor is borrowed.
-fn is_apart(cx: &Context<'_>, draft: &Draft, place: Place) -> bool
+fn is_apart(cx: &Context<'_>, draft: &Draft, place: Place) -> bol
     requires { Has draft.now place × Fits cx.now.types draft.now }
 {
     let places = draft.places();

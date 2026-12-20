@@ -24,7 +24,7 @@ use X86.Sem.Progress.{unlessTrapped}
 use X86.Sem.Registers.{setGpr, setSystemFlags, setUintr, writeEoi}
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{
-  Sem, anyBool, ask, beforeFault, commit, maybe, modifyRegs, notifyHost, par, persist, pure, raise,
+  Sem, anyBol, ask, beforeFault, commit, maybe, modifyRegs, notifyHost, par, persist, pure, raise,
   regs, stop, void, when, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{fillSlots, jump, moveStack, stackSlot}
@@ -70,7 +70,7 @@ unfoldable pub process : (stopped : Option Stop) → Sem Unit
 process stopped = do
   notifyHost (GuestNotice.delivering (Interrupt.external (← regs).uintr.uinv) (← regs).rip)
   asEvent collect
-  unlessTrapped anyBool (stopAgain stopped)
+  unlessTrapped anyBol (stopAgain stopped)
 
 -- The notification is normally in service at the APIC, and is ended there. SDM 3A 9.5.1 does not
 -- cover spurious interrupts or those of an external controller, which never enter service. They are
@@ -81,7 +81,7 @@ notify stopped = do
   if VectorSet-highest (← ask Req.readApic).isr == some vector
       then do writeEoi; process stopped
       else do
-        if (← anyBool)
+        if (← anyBol)
             then Delivery.run (Interrupt.external vector)
             else do maybe writeEoi; process stopped
 

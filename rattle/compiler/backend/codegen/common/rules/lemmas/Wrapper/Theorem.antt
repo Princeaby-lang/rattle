@@ -11,7 +11,7 @@ from Rattle.assembler.specs.Lemmas.Running use From, Goal, from_state, state_of,
 from Rattle.assembler.specs.Machine use Core, load, unknown_flags
 from Rattle.o3_interface.specs.Boundary use AtReturn, HasOpened, IsAtEntry, entry_words
 from Rattle.o3_interface.specs.Frame use CpuOf, Scene, core, frame_at, processor_of, top
-from Rattle.o3_interface.specs.Lowered use IsFrom, MayOpen, MirState, Soon, beside, mir_of
+from Rattle.o3_interface.specs.Lowered use IsFrom, MayOpen, MirState, Son, beside, mir_of
 from Rattle.o3_interface.specs.Names use
     AreOrderly, Place, can_return, is_register, on_stack, word_at
 from Rattle.o3_rules.specs.Lemmas.Calls use are_words
@@ -57,25 +57,25 @@ from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use IsOverflowing, resumed
 use RattleFunction.Processor as Processors
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use grows_reflexive, is_spill as is_below_top, no_slots
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use grows_reflexive, is_spill as is_below_top, no_slots
 from RattleFunction.Simulation use IsValid, Reaches, State
 from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use Function, type_overflow
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation, Thread, at_node
-from RattleTables.Proofs.Lists use holds_at, index_of, is_inside
+from RattleTables.Profs.Lists use holds_at, index_of, is_inside
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn, function_item
 use RattleTrees.Node
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node, pure
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_or, length
 from native.Nat use sub-zero, zero-add
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some, some-injective
@@ -114,7 +114,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
     };
     signatures = λ _. none;
     system_call_id = scene.host.linking.system_call_id;
-    room = 0;
+    rom = 0;
     greatest_depth = 0;
     instantiates = true;
     needs = record {
@@ -310,7 +310,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
                   result
               → has_type (context known) result f.result ≡ true
               → AtReturn call.frame words last final
-              → Soon scene Done (beside scene later final count)
+              → Son scene Done (beside scene later final count)
           closes_frame final count is_returning same_frames given_back is_typed at_return =
               let goal : Goal (runner_of scene.host) = record {
                 Holds = Done;
@@ -383,7 +383,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
                                     steps = steps;
                                   }}
                                   result back_in_caller instructions
-                                  (ap (λ n. at_node n site.callers) (root-node (Node.ret result)))
+                                  (ap (λ n. at_node n site.callers) (rot-node (Node.ret result)))
                                   same_frames
                                   (record {
                                     grows = laid_out.grows;
@@ -439,7 +439,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
                       both.1 s)
                   (λ i.
                     ((is_returning
-                          ∙ ap (λ n. at_node n site.callers) (sym (root-node (Node.ret result))))
+                          ∙ ap (λ n. at_node n site.callers) (sym (rot-node (Node.ret result))))
                         i,
                       (at_return.is_back.is_at ∙ entered.returns_to) i))
                   runs.from)
@@ -529,7 +529,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
                   ∙ listed_starts (this known) it cpu.bytes it.buffers 0 0 position address
                       (omega only entered.rsp) set_aside.are_listed (rw sub-zero found);
               has_storage_top = λ has. same_word 16 (omega only) ∙ set_aside.has_top has;
-              has_room = omega only (entered.rsp, limits);
+              has_rom = omega only (entered.rsp, limits);
               has_chains = λ chain listed. omega only (set_aside.has_chains chain listed, limits);
               returns =
                   λ _ _ later last words result is_returning same_frames laid_out agrees keeps
@@ -610,7 +610,7 @@ mod _ (scene : Scene) (f : Function) (mid : Fun) (site : CallSite)
                 subst⁻¹ IsOverflowing
                   (ap (λ next. resumed next site.callers) (known.may_start.if_unable cannot)
                     ∙ ap (λ n. at_node n site.callers)
-                        (root-node (Node.op (inl (Builtin.abort type_overflow)) absurd)))
+                        (rot-node (Node.op (inl (Builtin.abort type_overflow)) absurd)))
                   tt).from)
 
     pub wrapped_is_tracked :

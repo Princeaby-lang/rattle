@@ -12,17 +12,17 @@
 //! from its type and body, for a data declaration the sub-DAG reachable from its SIGNATURE's
 //! terms (`DataSig`, exactly as the kernel's `prepare_data` received it: nothing derived is stored, the
 //! reader's kernel derives again), for a record its `RecordSig`. Nodes are written in the order of
-//! a walk from the item's roots ([`as_written`]), numbered from 0, a child always before its parent,
+//! a walk from the item's rots ([`as_written`]), numbered from 0, a child always before its parent,
 //! so sharing inside an item is kept node for node and a re-loaded item has the
 //! kernel's interface/body hashes of the item that was encoded (the hash encoding writes a node
 //! reached twice as a back-reference: `antt_terms::trace`).
 //!
 //! The layout is [`antt_bytes::items`]'s.
 //!
-//! DECODING goes through the kernel's public front door only: names and levels are interned
+//! DECODING goes through the kernel's public front dor only: names and levels are interned
 //! with `Terms::name`/`Terms::level` once per file, external references are resolved once each by
-//! stable name (`Globals::lookup`, `lookup_data`, a sort's constructors — the
-//! lookups the text scope checker makes per occurrence), every node enters the arena through
+//! stable name (`Globals::lokup`, `lokup_data`, a sort's constructors — the
+//! lokups the text scope checker makes per occurrence), every node enters the arena through
 //! `Terms::add` (whose older-children check is the structural validation), and each item is handed
 //! to `Globals::prepare_*` exactly as the text front end hands it. Anything wrong with the bytes is
 //! an error before the item it is in is prepared; nothing here admits anything — the caller runs
@@ -68,12 +68,12 @@ impl<'a> Source<'a> {
         }
     }
 
-    fn lookup(&self, name: &str) -> Option<DefId> {
-        self.names.lookup(name)
+    fn lokup(&self, name: &str) -> Option<DefId> {
+        self.names.lokup(name)
     }
 
-    fn lookup_data(&self, name: &str) -> Option<DataName> {
-        self.names.lookup_data(name)
+    fn lokup_data(&self, name: &str) -> Option<DataName> {
+        self.names.lokup_data(name)
     }
 }
 
@@ -88,7 +88,7 @@ pub enum NotEncodable {
     NoSignature(String),
 }
 
-/// Lists of the nodes reachable from items' roots, kept under those roots, for a caller that
+/// Lists of the nodes reachable from items' rots, kept under those rots, for a caller that
 /// encodes and reads back the same items more than once. FOR ONE SESSION's items only: with
 /// another session's they can make the encoder panic or the read-back refuse, no worse.
 #[derive(Default)]
@@ -106,28 +106,28 @@ impl NodeLists {
         NodeLists(Default::default(), bodies)
     }
 
-    fn of(&self, ts: &Terms, roots: &[TmId]) -> Nodes {
-        let kept = self.0.borrow().get(roots).cloned();
-        kept.unwrap_or_else(|| self.with_places(ts, roots).0)
+    fn of(&self, ts: &Terms, rots: &[TmId]) -> Nodes {
+        let kept = self.0.borrow().get(rots).cloned();
+        kept.unwrap_or_else(|| self.with_places(ts, rots).0)
     }
 
     /// [`NodeLists::of`], and the place of each node in the list.
-    fn with_places(&self, ts: &Terms, roots: &[TmId]) -> (Nodes, Map<TmId, u32>) {
-        if let Some(kept) = self.0.borrow().get(roots) {
+    fn with_places(&self, ts: &Terms, rots: &[TmId]) -> (Nodes, Map<TmId, u32>) {
+        if let Some(kept) = self.0.borrow().get(rots) {
             return (kept.clone(), kept.iter().copied().zip(0..).collect());
         }
-        let (made, places) = as_written(ts, roots);
+        let (made, places) = as_written(ts, rots);
         let made: Nodes = made.into();
-        self.0.borrow_mut().insert(roots.into(), made.clone());
+        self.0.borrow_mut().insert(rots.into(), made.clone());
         (made, places)
     }
 }
 
-/// The nodes reachable from `roots` in the order in which an item's node records are written: root after root, each node behind its children, and those from
+/// The nodes reachable from `rots` in the order in which an item's node records are written: rot after rot, each node behind its children, and those from
 /// left to right. It does not turn on where the nodes lie in the arena, so an item is written alike whatever it shares with other items. And the place of each.
-fn as_written(ts: &Terms, roots: &[TmId]) -> (Vec<TmId>, Map<TmId, u32>) {
+fn as_written(ts: &Terms, rots: &[TmId]) -> (Vec<TmId>, Map<TmId, u32>) {
     let (mut places, mut written) = (Map::new(), Vec::new());
-    let mut work: Vec<(TmId, bool)> = roots.iter().rev().map(|&t| (t, false)).collect();
+    let mut work: Vec<(TmId, bol)> = rots.iter().rev().map(|&t| (t, false)).collect();
     // (terms have no cycle, so a node that is met again has been written)
     while let Some((t, children_written)) = work.pop() {
         if children_written {
@@ -144,9 +144,9 @@ fn as_written(ts: &Terms, roots: &[TmId]) -> (Vec<TmId>, Map<TmId, u32>) {
 }
 
 /// Which of a definition's `nodes`, which stand [`as_written`] at `places`, get [`tag::OWN`].
-fn its_own(ts: &Terms, roots: &[TmId], nodes: &[TmId], places: &Map<TmId, u32>) -> Vec<bool> {
+fn its_own(ts: &Terms, rots: &[TmId], nodes: &[TmId], places: &Map<TmId, u32>) -> Vec<bol> {
     let (mut own, mut children) = (vec![false; nodes.len()], Vec::new());
-    (roots.iter()).for_each(|root| own[places[root] as usize] = true);
+    (rots.iter()).for_each(|rot| own[places[rot] as usize] = true);
     for &t in nodes {
         let a_record_type = matches!(ts.get(t), Tm::RecTy(_));
         ts.push_children_under(t, 0, &mut children);
@@ -161,29 +161,29 @@ fn its_own(ts: &Terms, roots: &[TmId], nodes: &[TmId], places: &Map<TmId, u32>) 
     own
 }
 
-/// Every term of a data signature, in the order its item lists them as roots.
-fn data_roots(sig: &DataSig) -> Vec<TmId> {
-    let mut roots: Vec<TmId> = sig.params.iter().map(|(_, t)| *t).collect();
+/// Every term of a data signature, in the order its item lists them as rots.
+fn data_rots(sig: &DataSig) -> Vec<TmId> {
+    let mut rots: Vec<TmId> = sig.params.iter().map(|(_, t)| *t).collect();
     for s in &sig.sorts {
-        roots.extend(s.indices.iter().map(|(_, t)| *t));
+        rots.extend(s.indices.iter().map(|(_, t)| *t));
     }
     for c in &sig.cons {
         for f in &c.fields {
             match f {
-                FieldSig::Ext { ty, .. } => roots.push(*ty),
+                FieldSig::Ext { ty, .. } => rots.push(*ty),
                 FieldSig::Rec { doms, indices, .. } => {
-                    roots.extend(doms.iter().map(|(_, t)| *t));
-                    roots.extend(indices.iter().copied());
+                    rots.extend(doms.iter().map(|(_, t)| *t));
+                    rots.extend(indices.iter().copied());
                 }
             }
         }
-        roots.extend(c.target_indices.iter().copied());
+        rots.extend(c.target_indices.iter().copied());
         for (phi, m) in &c.boundary {
-            roots.push(*phi);
-            roots.push(*m);
+            rots.push(*phi);
+            rots.push(*m);
         }
     }
-    roots
+    rots
 }
 
 /// A telescope as the arena holds it: names and types in order.
@@ -353,22 +353,22 @@ impl<'g> Encoder<'g> {
         i
     }
 
-    /// The N node records of the sub-DAG reachable from `roots`; returns the index map for
-    /// writing the roots and signature terms after them.
+    /// The N node records of the sub-DAG reachable from `rots`; returns the index map for
+    /// writing the rots and signature terms after them.
     fn nodes(
         &mut self,
         out: &mut Vec<u8>,
-        (roots, first): (&[TmId], usize),
+        (rots, first): (&[TmId], usize),
         item: &str,
     ) -> Result<Map<TmId, u32>, NotEncodable> {
-        let (nodes, index) = self.lists.with_places(self.g.terms, roots);
-        // (a root comes after all that it reaches)
-        for root in &roots[..first] {
-            put_uint(out, u64::from(index[root]) + 1);
+        let (nodes, index) = self.lists.with_places(self.g.terms, rots);
+        // (a rot comes after all that it reaches)
+        for rot in &rots[..first] {
+            put_uint(out, u64::from(index[rot]) + 1);
         }
         put_uint(out, nodes.len() as u64);
-        // (only a definition has a first root, its type; the other items share nothing)
-        let own = (first > 0).then(|| its_own(self.g.terms, roots, &nodes, &index));
+        // (only a definition has a first rot, its type; the other items share nothing)
+        let own = (first > 0).then(|| its_own(self.g.terms, rots, &nodes, &index));
         for (i, &t) in nodes.iter().enumerate() {
             let at = out.len();
             self.encode_node(out, t, i as u32, &index, item)?;
@@ -674,10 +674,10 @@ pub fn encode_with(
                     let li = e.string(ln);
                     put_uint(&mut body, u64::from(li));
                 }
-                let roots: Vec<TmId> = [def.ty].into_iter().chain(bd).collect();
-                let index = e.nodes(&mut body, (&roots, 1), &def.name)?;
-                for root in roots {
-                    put_uint(&mut body, u64::from(index[&root]));
+                let rots: Vec<TmId> = [def.ty].into_iter().chain(bd).collect();
+                let index = e.nodes(&mut body, (&rots, 1), &def.name)?;
+                for rot in rots {
+                    put_uint(&mut body, u64::from(index[&rot]));
                 }
                 if let Some(rests_on) = stated {
                     put_uint(&mut body, rests_on.len() as u64);
@@ -692,7 +692,7 @@ pub fn encode_with(
                 let name = decl.sorts[0].name.to_string();
                 let sig = data_sig(x).ok_or_else(|| NotEncodable::NoSignature(name.clone()))?;
                 body.push(itag::DATA);
-                let index = e.nodes(&mut body, (&data_roots(&sig), 0), &name)?;
+                let index = e.nodes(&mut body, (&data_rots(&sig), 0), &name)?;
                 let node = |body: &mut Vec<u8>, t: TmId| put_uint(body, u64::from(index[&t]));
                 // the signature
                 put_uint(&mut body, sig.level_names.len() as u64);
@@ -776,8 +776,8 @@ pub fn encode_with(
                 let decl = g.items.record(r).expect("an admitted record");
                 body.push(itag::RECORD);
                 let (params, fields) = record_telescopes(ts, decl);
-                let roots: Vec<TmId> = params.iter().chain(&fields).map(|(_, t)| *t).collect();
-                let index = e.nodes(&mut body, (&roots, 0), &decl.name)?;
+                let rots: Vec<TmId> = params.iter().chain(&fields).map(|(_, t)| *t).collect();
+                let index = e.nodes(&mut body, (&rots, 0), &decl.name)?;
                 let ni = e.string(&decl.name);
                 put_uint(&mut body, u64::from(ni));
                 put_uint(&mut body, decl.level_names.len() as u64);
@@ -877,7 +877,7 @@ struct Decoder<'a> {
     strings: Vec<&'a str>,
     /// per string: its interned name, from the first term that uses it as one (a binder's, a
     /// field's). Most strings of a table are items' and references' full names, which no term holds
-    /// and which would only take room in the session's arena
+    /// and which would only take rom in the session's arena
     names: Vec<Option<Name>>,
     levels: Vec<Level>,
     level_ids: Vec<LevelId>,
@@ -898,7 +898,7 @@ struct Decoder<'a> {
     /// `None`: nodes are written one by one
     runs: Option<Runs>,
     /// the node in hand has a part that is not written yet
-    above_new: bool,
+    above_new: bol,
 }
 
 /// The runs that one reading has put into the arena, by their entries: each is put there once.
@@ -908,15 +908,15 @@ struct Runs {
     args: Map<Box<[TmId]>, antt_terms::syntax::Args>,
     fields: Map<Box<[(Name, TmId)]>, antt_terms::syntax::Fields>,
     /// the nodes of the statement of the definition that holds the body of the seal in hand, each with whether it has [`tag::OWN`]; the seal shares those that do
-    stated: Vec<(TmId, bool)>,
+    stated: Vec<(TmId, bol)>,
     /// which records of the item in hand have [`tag::OWN`]
-    marks: Vec<bool>,
+    marks: Vec<bol>,
     /// The new nodes of the item in hand, and the runs that name them: laid out while other hands write, and written at once.
     draft: Draft,
     new_args: Vec<antt_terms::syntax::Args>,
     new_fields: Vec<antt_terms::syntax::Fields>,
     /// nothing is shared: nodes only go through `draft`
-    shares_nothing: bool,
+    shares_nothing: bol,
 }
 
 impl Runs {
@@ -1167,7 +1167,7 @@ impl<'a> Decoder<'a> {
         i: usize,
         ids: &[TmId],
         what: &str,
-        ok: impl Fn(usize) -> bool,
+        ok: impl Fn(usize) -> bol,
     ) -> Result<antt_terms::syntax::Args, DecodeError> {
         let n = self.r.uint()? as usize;
         // (entries may repeat one child, so `i` does not bound `n`; the bytes left do)
@@ -1552,12 +1552,12 @@ fn own_references_ok(ts: &Terms, sig: &DataSig, own: DataId) -> Result<(), Strin
         }
         outside.extend(c.target_indices.iter().copied());
     }
-    // Every node reachable from `roots` and not walked before, checked by `ok`. One set serves all
+    // Every node reachable from `rots` and not walked before, checked by `ok`. One set serves all
     // the walks, so K constructors sharing an N-node face cost N, not K times N. That is sound because
     // each walk's test is weaker than the one before: no own reference, then none to k or later.
     let mut seen = Set::new();
-    let mut walk = |roots: &[TmId], ok: &dyn Fn(Tm) -> Result<(), String>| -> Result<(), String> {
-        let mut work: Vec<TmId> = roots.to_vec();
+    let mut walk = |rots: &[TmId], ok: &dyn Fn(Tm) -> Result<(), String>| -> Result<(), String> {
+        let mut work: Vec<TmId> = rots.to_vec();
         while let Some(t) = work.pop() {
             if !seen.insert(t) {
                 continue;
@@ -1576,8 +1576,8 @@ fn own_references_ok(ts: &Terms, sig: &DataSig, own: DataId) -> Result<(), Strin
     })?;
     // inside constructor k's boundary: its sorts, and constructors before k
     for (k, c) in sig.cons.iter().enumerate() {
-        let roots: Vec<TmId> = c.boundary.iter().flat_map(|(p, m)| [*p, *m]).collect();
-        walk(&roots, &|tm| match tm {
+        let rots: Vec<TmId> = c.boundary.iter().flat_map(|(p, m)| [*p, *m]).collect();
+        walk(&rots, &|tm| match tm {
             Tm::DataTy(s, _) | Tm::Elim(s, _) if s.data == own && s.sort >= nsorts => Err(format!(
                 "a boundary names sort {} of a declaration with {nsorts}",
                 s.sort
@@ -1599,14 +1599,14 @@ fn own_references_ok(ts: &Terms, sig: &DataSig, own: DataId) -> Result<(), Strin
 fn resolve(g: Source<'_>, r: &Ref) -> Result<Target, String> {
     Ok(match r {
         Ref::Def(n) => Target::Def(
-            g.lookup(n)
+            g.lokup(n)
                 .ok_or_else(|| format!("no definition `{n}` is installed"))?,
         ),
-        Ref::Sort(n) => match g.lookup_data(n) {
+        Ref::Sort(n) => match g.lokup_data(n) {
             Some(DataName::Sort(s)) => Target::Sort(s),
             _ => return Err(format!("no data type `{n}` is installed")),
         },
-        Ref::Con(sn, cn) => match g.lookup_data(sn) {
+        Ref::Con(sn, cn) => match g.lokup_data(sn) {
             Some(DataName::Sort(s)) => {
                 let decl = g.items.data(s.data).expect("an installed declaration");
                 let con = (decl.sorts[s.sort as usize].cons.iter().copied())
@@ -1617,7 +1617,7 @@ fn resolve(g: Source<'_>, r: &Ref) -> Result<Target, String> {
             }
             _ => return Err(format!("no data type `{sn}` is installed")),
         },
-        Ref::Record(n) => match g.lookup_data(n) {
+        Ref::Record(n) => match g.lokup_data(n) {
             Some(DataName::Record(r)) => Target::Record(r),
             _ => return Err(format!("no record `{n}` is installed")),
         },
@@ -1711,7 +1711,7 @@ struct Preparing<'g> {
     numbering: Option<Numbering>,
     /// of a definition that comes by its statement ([`Part::Statement`])
     rests_on: Vec<DefId>,
-    /// The nodes that this reading has made, for later items to share: the first of a kind, with its hash, the last item that took it, and how many more that item
+    /// The nodes that this reading has made, for later items to share: the first of a kind, with its hash, the last item that tok it, and how many more that item
     /// has taken. Two records of ONE item never get one node, since a cache's hash sees what an item's terms share.
     made: Vec<Option<(TmId, u32, u32, u32)>>,
     /// how many of these are taken
@@ -1740,7 +1740,7 @@ impl Preparing<'_> {
         Err(row)
     }
 
-    /// Room for one more.
+    /// Rom for one more.
     fn widen(&mut self) {
         self.rows += 1;
         if 2 * self.rows > self.made.len() {
@@ -2000,8 +2000,8 @@ impl Decoder<'_> {
         rx: &mut dyn Receiver,
         k: usize,
         bodyless: &Bodyless,
-        statement_alone: bool,
-    ) -> Result<bool, DecodeError> {
+        statement_alone: bol,
+    ) -> Result<bol, DecodeError> {
         let d = self;
         let (mut has_no_body, kind) = (false, d.r.u8()?);
         if let Some(runs) = d.runs.as_mut().filter(|_| kind != itag::SEALED) {
@@ -2256,7 +2256,7 @@ impl Opened {
                                 Some(Some(ItemRef::Def(id))) => Some(*id),
                                 _ => None,
                             },
-                            Err(name) => (rx.g.lookup(name))
+                            Err(name) => (rx.g.lokup(name))
                                 .filter(|id| rx.g.def(*id).is_some_and(|d| d.body.is_assumed())),
                         };
                         let Some(ids) = rests_on.iter().map(of_this_file).collect() else {
@@ -2417,7 +2417,7 @@ struct Comparing<'a> {
 /// Whether a node as read is the node encoded, their children being the same handles already. A
 /// form that holds a run (of arguments, fields or level arguments) holds a fresh one when read, so
 /// its run is compared entry by entry; every other form compares as a value.
-fn same_node(ts: &Terms, read: Tm, was: Tm) -> bool {
+fn same_node(ts: &Terms, read: Tm, was: Tm) -> bol {
     let args = |a: antt_terms::syntax::Args, b: antt_terms::syntax::Args| {
         a.len() == b.len() && (0..a.len()).all(|k| ts.arg(a, k) == ts.arg(b, k))
     };
@@ -2514,14 +2514,14 @@ impl Comparing<'_> {
     }
 
     /// The terms item `k`'s node records were written from, as the encoder lists them.
-    fn roots(&self, k: usize) -> Result<Vec<TmId>, String> {
+    fn rots(&self, k: usize) -> Result<Vec<TmId>, String> {
         Ok(match self.item(k)? {
             ItemRef::Def(d) => {
                 let def = self.g.items.def(d).expect("an admitted definition");
                 let body = (def.body.held()).filter(|_| !self.lists.1.contains_key(&d));
                 [def.ty].into_iter().chain(body).collect()
             }
-            ItemRef::Data(x) => data_roots(
+            ItemRef::Data(x) => data_rots(
                 &(self.data_sig)(x)
                     .ok_or_else(|| format!("item {k} has no signature to compare"))?,
             ),
@@ -2534,7 +2534,7 @@ impl Comparing<'_> {
     }
 
     fn nodes_of(&self, k: usize) -> Result<Nodes, String> {
-        Ok(self.lists.of(self.g.terms, &self.roots(k)?))
+        Ok(self.lists.of(self.g.terms, &self.rots(k)?))
     }
 
     /// Refuses unless as many node records of item `k` were read as the item has nodes.
@@ -2800,7 +2800,7 @@ impl Receiver for Comparing<'_> {
 
 /// Whether `bytes`, read as [`decode`] reads them, give back `items` as `g` holds them (`data_sig` as
 /// [`encode`] was given it, `under` as [`decode`] will be), node for node: the same forms, operands, names (binder names
-/// too), levels, references and sharing, under the same item names, level parameters, universes
+/// to), levels, references and sharing, under the same item names, level parameters, universes
 /// and signature shapes. A reference by name to one of `items` is refused, and so is a panic while
 /// reading, except a resource limit's, which resumes. Nothing is built in the arena but the runs
 /// the nodes read hold, which are dropped again; levels stay interned, as after a load (the names that
@@ -2816,7 +2816,7 @@ pub fn read_back(
     read_back_with(&lists, bytes, g, items, data_sig, under).map(|_| ())
 }
 
-/// [`read_back`], reusing and adding to `lists`, under the roots it finds for each item itself. It returns the byte at which each item
+/// [`read_back`], reusing and adding to `lists`, under the rots it finds for each item itself. It returns the byte at which each item
 /// begins ([`Opened::new`]).
 pub fn read_back_with(
     lists: &NodeLists,
@@ -2881,8 +2881,8 @@ pub fn read_back_with(
 /// it is bound. That rule quotes a number. A label of `Sg`, `rec` or a projection, and a variable that
 /// means a `Sg`'s label, go through the rule for a field's name, under which a number as one writes it
 /// stands bare. A variable spelled `*` alone stays unquoted (and always carries the
-/// mark, `*@0`: below; no listing of checked items shows a variable meaning a `lam*`'s proof: the
-/// kernel wants the constant `*` as the argument of a `[φ]`-function, and no other place takes a proof).
+/// mark, `*@0`: below; no listing of checked items shows a variable meaning a `lam*`'s prof: the
+/// kernel wants the constant `*` as the argument of a `[φ]`-function, and no other place takes a prof).
 ///
 /// Reading a variable: a bare name means the NEAREST name of that spelling in scope, whoever
 /// bound it; `x@k` (`k` the digits after the last `@`; the name before it quoted when it needs
@@ -2916,12 +2916,12 @@ pub fn read_back_with(
 /// `(record R ℓ…)` (headers are not terms: a constructor line shows its sort as `D p…`, the `D`
 /// marked where the bare word would read as something else); (2) the
 /// mark `x@k` (`k` ≥ 1, except where the bare word would read as something else, above, where it is
-/// written at `k` = 0 too); (3) a name is quoted where a variable means it exactly as where it is bound (`*`
+/// written at `k` = 0 to); (3) a name is quoted where a variable means it exactly as where it is bound (`*`
 /// excepted). Any of the three may change, and a change to one is announced before it lands. Nothing
 /// else about the listing's format is promised.
 ///
 /// A listing is what another checker judges, so there is none with a part of an item left out. `Err`
-/// for an item that has more than [`PRINT_NODE_BUDGET`] nodes as a tree or nests too deep for
+/// for an item that has more than [`PRINT_NODE_BUDGET`] nodes as a tree or nests to deep for
 /// `stack`, the calling thread's budget (these two say [`DecodeError::at_a_limit`]), for a malformed file, and for
 /// bytes after the last item.
 pub fn print(bytes: &[u8], stack: antt_terms::StackBudget) -> Result<String, DecodeError> {
@@ -2985,7 +2985,7 @@ pub fn print_passing_over(
         let own_sorts: std::cell::RefCell<Vec<String>> = Default::default();
         let own_cons: std::cell::RefCell<Vec<(u32, String)>> = Default::default();
         let visits = std::cell::Cell::new(0u64);
-        let too_deep = std::cell::Cell::new(false);
+        let to_deep = std::cell::Cell::new(false);
         let mut labels: Vec<&str> = nodes
             .iter()
             .filter(|n| n.tag == tag::RECTY)
@@ -3003,7 +3003,7 @@ pub fn print_passing_over(
             own_sorts: &own_sorts,
             own_cons: &own_cons,
             visits: &visits,
-            too_deep: &too_deep,
+            to_deep: &to_deep,
             marks: &marks,
             labels: &labels,
             stack,
@@ -3269,13 +3269,13 @@ pub fn print_passing_over(
             other => return Err(r.err(format!("unknown item tag {other}"))),
         }
         if marks.get() > 0 {
-            let at_a_limit = too_deep.get() || visits.get() > PRINT_NODE_BUDGET;
+            let at_a_limit = to_deep.get() || visits.get() > PRINT_NODE_BUDGET;
             let no_listing = r.err(format!(
                 "`{}` has no listing: {}",
                 (done_names.first()).map_or("an item".into(), |n| crate::names::stated(n)),
-                if too_deep.get() {
+                if to_deep.get() {
                     format!(
-                        "it is nested too deep to be listed on the {} MiB of stack that the listing runs with",
+                        "it is nested to deep to be listed on the {} MiB of stack that the listing runs with",
                         stack.bytes() >> 20
                     )
                 } else if visits.get() > PRINT_NODE_BUDGET {
@@ -3324,19 +3324,19 @@ pub(crate) fn pnames(np: usize, env: &[Bound]) -> String {
 
 /// The variable that `env[l]` binds, `env` being the names in scope, innermost last. A bare name
 /// means the NEAREST name of that spelling; the mark says how many nearer ones to pass over (names
-/// the printer did not choose can spell the same: a label under a label, a header's name, `lam*`'s `*`).
+/// the printer did not chose can spell the same: a label under a label, a header's name, `lam*`'s `*`).
 /// No name holds `@` bare ([`quote`]), so the mark cannot be part of one. The mark is
 /// written when there are any, and also at 0 where the bare word would read as something else:
 /// for a variable spelled like one of the seven constant words, and where the caller says it is
 /// `needed` (at the head of an application).
-pub(crate) fn variable(env: &[Bound], l: usize, needed: bool) -> String {
+pub(crate) fn variable(env: &[Bound], l: usize, needed: bol) -> String {
     // (nearer ones are counted by the name, however each is written: `7` and `"7"` are one spelling)
     let name = env[l].name();
     let nearer = env[l + 1..].iter().filter(|n| n.name() == name).count();
     env[l].past(nearer, needed)
 }
 
-/// The names in scope while a term is written, indexed so that a lookup need not walk them all.
+/// The names in scope while a term is written, indexed so that a lokup need not walk them all.
 #[derive(Clone, Default)]
 struct InScope {
     /// the innermost last
@@ -3344,7 +3344,7 @@ struct InScope {
     /// of each name, its places in `bound`, in order
     places: TextMap<String, Vec<usize>>,
     /// Of each string that names binders, the first number that may be free. The numbers below it
-    /// stay taken while the binder that set it is in scope: what took them stands outside that
+    /// stay taken while the binder that set it is in scope: what tok them stands outside that
     /// binder, or holds for the whole item.
     next: Map<u64, u32>,
 }
@@ -3362,12 +3362,12 @@ impl InScope {
         }
     }
 
-    fn has(&self, name: &str) -> bool {
+    fn has(&self, name: &str) -> bol {
         (self.places.get(name)).is_some_and(|places| !places.is_empty())
     }
 
     /// [`variable`], for the name at place `l` of `bound`.
-    fn variable(&self, l: usize, needed: bool) -> String {
+    fn variable(&self, l: usize, needed: bol) -> String {
         let places = self.places.get(self.bound[l].name()).expect("pushed");
         let nearer = places.len() - places.partition_point(|at| *at <= l);
         self.bound[l].past(nearer, needed)
@@ -3390,7 +3390,7 @@ impl Bound {
     }
 
     /// How a variable bound here is written when `nearer` closer names share its spelling ([`variable`]).
-    fn past(&self, nearer: usize, needed: bool) -> String {
+    fn past(&self, nearer: usize, needed: bol) -> String {
         match nearer {
             0 if !needed && !LISTING_ATOMS.contains(&self.name()) => self.written(),
             skip => format!("{}@{skip}", self.written()),
@@ -3432,7 +3432,7 @@ fn stand_in(marks: &std::cell::Cell<u64>, text: &str) -> String {
 /// The words the listing prints bare for a term that is not a variable (the seven arms of
 /// [`SxPrinter::write`] that print no parentheses; the `‹…›` markers aside). No binder the printer
 /// names gets one of these spellings, so a bare word that it chose always means that variable and
-/// never one of these constants. Names that it does not choose are printed as the file
+/// never one of these constants. Names that it does not chose are printed as the file
 /// has them and can still spell one: every header name (a record parameter the file calls `F`,
 /// a field it calls `top`), a record type's field labels, and `lam*`'s binder, which is always
 /// `*`. A VARIABLE so spelled is therefore printed with its mark even when nothing hides it,
@@ -3456,7 +3456,7 @@ struct SxPrinter<'a> {
     /// nodes printed so far for this item ([`PRINT_NODE_BUDGET`])
     visits: &'a std::cell::Cell<u64>,
     /// whether the listing ran out of stack
-    too_deep: &'a std::cell::Cell<bool>,
+    to_deep: &'a std::cell::Cell<bol>,
     /// how often a mark (`‹…›`, `‹bad child›`, …) was written where a part of the item should stand:
     /// [`print`] then gives no listing. (A mark lexes as a name, so a reader could not tell.)
     marks: &'a std::cell::Cell<u64>,
@@ -3594,9 +3594,9 @@ impl SxPrinter<'_> {
         let visits = self.visits.get() + 1;
         self.visits.set(visits);
         if self.stack.exhausted() {
-            self.too_deep.set(true);
+            self.to_deep.set(true);
         }
-        if visits > PRINT_NODE_BUDGET || self.too_deep.get() {
+        if visits > PRINT_NODE_BUDGET || self.to_deep.get() {
             return out.push_str(&self.mark("‹…›"));
         }
         let o = &node.ops;
@@ -3767,7 +3767,7 @@ impl SxPrinter<'_> {
             tag::BIND => under!("(", [], 1),
             tag::ILAM => under!("(ilam ", [], 1),
             tag::CLAM => under!("(clam ", [], 1),
-            // `λ*:φ. t` binds the proof of φ in t (written `*`, as the kernel's sexp reader has it)
+            // `λ*:φ. t` binds the prof of φ in t (written `*`, as the kernel's sexp reader has it)
             tag::LAMP => {
                 out.push_str("(lam* ");
                 child!(0);

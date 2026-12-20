@@ -12,13 +12,13 @@ use X86.Config.Config.{CpuModel-signExtend}
 use X86.Config.Vmx.{Vmcs, VmcsFields}
 use X86.Delivery.EventKind.{VectorOf-nmi, VectorOf-x87Error}
 use X86.Init.{
-  Bool, Nat, [], addNat, eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌,
+  Bol, Nat, [], addNat, eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌,
   ◌&&◌, ◌++◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.PageEntry
 use X86.Msr.VmxSupport
 use X86.Sem.Breakpoint.{resetDue}
-use X86.Sem.PageRoot.{badPdptes, checkShortRoot, pdptes}
+use X86.Sem.PageRot.{badPdptes, checkShortRot, pdptes}
 use X86.Sem.Progress.{clearResumeFlag}
 use X86.Sem.Registers.{setGpr, usuallyKeepUpperHalves, writeApic}
 use X86.Sem.SegmentLoad.{mayDropUpperRsp, setSegment}
@@ -50,7 +50,7 @@ use X86.State.Vmcs.{
 use X86.State.VmxControl
 use X86.State.VmxControl.{Vmcs-has}
 use X86.State.VmxExit.{VmxExit}
-use X86.State.VmxState.{VmxGuest, VmxRoot}
+use X86.State.VmxState.{VmxGuest, VmxRot}
 use X86.Std.List
 use X86.Std.Option
 use X86.Virt.Common.{ActivityState, Virt-ExitContext, Virt-resume, Virt-setMode, Virt-setVirt}
@@ -58,7 +58,7 @@ use X86.Virt.ControlMemory.{Virt-checkLeases, Virt-release, Virt-setLeases, Virt
 use X86.Virt.Space.{Virt-closeLog, Virt-leaveSpace}
 use X86.Virt.VirtualApic
 use X86.Virt.VirtualApic.{VirtualApic}
-use X86.Virt.Vmx.Field.{VmxRoot-hold}
+use X86.Virt.Vmx.Field.{VmxRot-hold}
 use X86.Virt.Vmx.Format.{
   Vmcs-hostSelector, VmxAbort-leavingLongMode, VmxAbort-loadingMsrs, VmxAbort-pdptes,
   VmxAbort-storingMsrs,
@@ -71,8 +71,8 @@ use X86.Virt.Vmx.Swap.{
 }
 
 -- The lease is on a VMXON region or an active VMCS, and so outlasts the guest's run.
-unfoldable pub VmxRoot-makes : (x : VmxRoot) (y : Lease) → Bool
-VmxRoot-makes x y =
+unfoldable pub VmxRot-makes : (x : VmxRot) (y : Lease) → Bol
+VmxRot-makes x y =
     List.any (x.region ∷ List.map (λ z. z.0) x.active) λ a. a ≤ᵇ y.start && y.start ≤ᵇ a + 8
 
 -- An unusable segment with any limit.
@@ -138,7 +138,7 @@ VmxGuest-hostRegs v r =
 unfoldable pub VmxGuest-loadHostData : (v : Vmcs) (seg : Seg) → Sem Unit
 VmxGuest-loadHostData v seg = do
   let s = VmxGuest-selectorIn v (Vmcs-hostSelector seg)
-  let given = Option.map (Vmcs.get v) (List.lookup seg [ (fs, hostFsBase), (gs, hostGsBase) ])
+  let given = Option.map (Vmcs.get v) (List.lokup seg [ (fs, hostFsBase), (gs, hostGsBase) ])
   if ! Selector-isNull s
       then setSegment seg (record (Segment.flatData s ring0) { base = Option.getD given (0 # 64) })
       else do
@@ -152,7 +152,7 @@ VmxGuest-loadHostData v seg = do
 unfoldable pub VmxGuest-checkHostPdptes : (g : VmxGuest) (before : Regs) → Sem Unit
 VmxGuest-checkHostPdptes g before = do
   r ← regs
-  checkShortRoot (Regs-paging r)
+  checkShortRot (Regs-paging r)
   bad ← badPdptes (Regs-paging r) (← pdptes (Regs-paging r))
   let same = Paging.usesPae (Regs-paging before) && Cr3-toBits before.cr3 == Cr3-toBits r.cr3
   let fail = VmxGuest-abort g VmxAbort-pdptes
@@ -170,14 +170,14 @@ unfoldable pub VmxGuest-loadHost : {α : Type 0} (g : VmxGuest) (saved : Vmcs) �
 VmxGuest-loadHost g saved = do
   v ← VmxGuest-withLog saved
   before ← regs
-  Virt-setLeases (List.filter (VmxRoot-makes g.root))
+  Virt-setLeases (List.filter (VmxRot-makes g.rot))
   writeApic λ a. record a { preemptionTimer = PreemptionTimer.stopped }
   modifyRegs (VmxGuest-hostRegs v)
   Sem.forM (VmxGuest-loadHostData v) [ es, ss, ds, fs, gs ]
   Sem.forM (Vmcs-loadPlace v) (Vmcs-select v VmcsRegister-loadedAtExit)
   Sem.forM (VmcsRegister-write (0 # 64)) (Vmcs-select v VmcsRegister-clearedAtExit)
   Virt-setVirt
-      λ s. record s { mode = VirtMode.vmxRoot (VmxRoot-hold g.root g.address v); injected = none }
+      λ s. record s { mode = VirtMode.vmxRot (VmxRot-hold g.rot g.address v); injected = none }
   Virt-leaveSpace (some (Vmcs-space v (← startRegs) (VmxSupport.eptVpid (← cpu).vmx)))
   VmxGuest-checkHostPdptes g before
   Sem.forM (λ a. onFault (void (Vmcs-loadMsr a)) λ _. VmxGuest-abort g VmxAbort-loadingMsrs)
@@ -187,7 +187,7 @@ VmxGuest-loadHost g saved = do
 unfoldable pub VmxGuest-apic : (g : VmxGuest) → VirtualApic
 VmxGuest-apic g = Bits.toNat (Vmcs.get g.vmcs virtualApic)
 
-unfoldable pub VmxGuest-delivers : (g : VmxGuest) → Bool
+unfoldable pub VmxGuest-delivers : (g : VmxGuest) → Bol
 VmxGuest-delivers g = Vmcs-has g.vmcs VmxControl.interruptDelivery
 
 unfoldable pub VmxGuest-savePpr : (g : VmxGuest) → Sem Unit
@@ -240,5 +240,5 @@ VmxGuest-exit g x during = do
     nmiBlocked =
         VmxExit-byVector x VectorOf-nmi || (r.nmiBlocked && ! Vmcs-has v VmxControl.virtualNmis);
   }
-  let left = (g.address, v) ∷ List.filter (λ y. y.0 != g.address) g.root.left
-  VmxGuest-loadHost (record g { root.left = left }) v
+  let left = (g.address, v) ∷ List.filter (λ y. y.0 != g.address) g.rot.left
+  VmxGuest-loadHost (record g { rot.left = left }) v

@@ -67,13 +67,13 @@ def kind : Interrupt → EventKind
   | .software .systemCall _ => .other
 
 /-- An instruction asked for `e`. Unlike `isSoftware`, this includes INT1. -/
-def byInstruction (e : Interrupt) : Bool :=
+def byInstruction (e : Interrupt) : Bol :=
   [EventKind.softwareInterrupt, .privilegedException, .softwareException, .other].contains e.kind
 
-abbrev isDoubleFault (e : Interrupt) : Bool := e.exceptionClass == .doubleFault
+abbrev isDoubleFault (e : Interrupt) : Bol := e.exceptionClass == .doubleFault
 
 /-- Whether a fault during the delivery of `e` sets the external bit of its error code. -/
-abbrev setsExt (e : Interrupt) : Bool := !e.isSoftware
+abbrev setsExt (e : Interrupt) : Bol := !e.isSoftware
 
 /-- The code of a fault during the delivery. -/
 abbrev faultCode (e : Interrupt) (index : ErrorIndex) : ErrorCode := ⟨index, e.setsExt⟩

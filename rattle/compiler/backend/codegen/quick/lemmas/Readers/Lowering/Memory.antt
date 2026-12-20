@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Bytes under a pointer: their parts, and the rooms that hold them.
+-- Bytes under a pointer: their parts, and the roms that hold them.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Data use
-    Extends, IsFree, IsMade, IsRoom, IsRoomIn, IsUnder, MayPut, made_of, mark_for, mark_of_object
+    Extends, IsFree, IsMade, IsRom, IsRomIn, IsUnder, MayPut, made_of, mark_for, mark_of_object
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use has_op
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Spelling use stands_for_uninit
 from Rattle.flat.specs.Open use IsEnd, IsStart
@@ -34,10 +34,10 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use from_offset, range
 from RattleLanguage.Value use uninit
 from RattleLists.Cases use by_test
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
 from native.Nat use add-zero, zero-add
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -48,7 +48,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (mark : Option �
       → IsReached it.program it.placement regs.state.base object address total
       → IsReached it.program it.placement regs.state.base object (address + offset) size
   reached_part _ _ _ _ _ inside reached = record {
-    room = reached.room;
+    rom = reached.rom;
     exists = reached.exists;
     is_hidden = reached.is_hidden;
     is_inside = omega only (inside, reached.is_inside);
@@ -206,7 +206,7 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState} (ready : IsReady
       → IsReached it.program it.placement regs.state.base object address size
       → address + size < 2 ^ 64
   reached_fits object _ _ reached = omega only (rw has_base at reached.is_inside.1,
-      (object_is_word it.is_running object reached.room reached.exists ready.well_formed).1)
+      (object_is_word it.is_running object reached.rom reached.exists ready.well_formed).1)
 
   pub put_fits : (mark : Option ℕ) (address size : ℕ)
       → 0 < size
@@ -223,23 +223,23 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState} (ready : IsReady
   under_fits _ address size _ _ (inr (object, _, hidden)) =
       reached_fits object address size hidden.reaches
 
-pub room_lasts : (it : Run) {b : Builder} {pointer object size : ℕ}
+pub rom_lasts : (it : Run) {b : Builder} {pointer object size : ℕ}
     → IsEnd b it.program
-    → IsRoom b pointer object size
+    → IsRom b pointer object size
     → IsLasting it object
-room_lasts _ {object = object} ends room = (_, ends.objects object _ room.room, refl)
+rom_lasts _ {object = object} ends rom = (_, ends.objects object _ rom.rom, refl)
 
 mod _ (it : Run) {b : Builder} {outer pointer object size : ℕ} (ends : IsEnd b it.program)
-    (room : IsRoomIn outer b pointer object size) where
-  pub room_has : (part : Mir.Range)
+    (rom : IsRomIn outer b pointer object size) where
+  pub rom_has : (part : Mir.Range)
       → (start_of it object ≤ part.start)
         × (part.start + part.size ≤ start_of it object + padded size)
       → IsInside it part object
-  room_has _ inside = (_, ends.objects object _ room.room, inside.0, inside.1)
+  rom_has _ inside = (_, ends.objects object _ rom.rom, inside.0, inside.1)
 
-  pub room_object : (op_at it.program pointer).c ≡ object
-  room_object =
-      rw (op_found it.program pointer _ (has_op pointer _ ends room.op λ never. cc only never))
+  pub rom_object : (op_at it.program pointer).c ≡ object
+  rom_object =
+      rw (op_found it.program pointer _ (has_op pointer _ ends rom.op λ never. cc only never))
 
   pub aside_is_free : {made : Made} {known : Known} {now : MirState} (regs : Regs) (bytes : Bytes)
       → IsReady it made known now × IsAside it object
@@ -251,7 +251,7 @@ mod _ (it : Run) {b : Builder} {outer pointer object size : ℕ} (ends : IsEnd b
           regs bytes
   aside_is_free {now} regs bytes (ready, aside) has_base =
       let same =
-        op_found it.program pointer _ (has_op pointer _ ends room.op λ never. cc only never) in
+        op_found it.program pointer _ (has_op pointer _ ends rom.op λ never. cc only never) in
       let later : eqb pointer 0 ≡ false =
         by_test (eqb pointer 0)
           (λ first.
@@ -263,7 +263,7 @@ mod _ (it : Run) {b : Builder} {outer pointer object size : ℕ} (ends : IsEnd b
       let start = start_of it object in
       let mark = mark_of_object it now object in
       let fits =
-        (object_is_word it.is_running object _ (ends.objects object _ room.room)
+        (object_is_word it.is_running object _ (ends.objects object _ rom.rom)
           ready.well_formed).1 in
       let whole : ((start + 0) % 2 ^ 64 ≡ start) × (start % 256 ^ 8 ≡ start) = omega only fits in
       ((pointing mark start, rw (later, same, has_base, whole.0),
@@ -271,11 +271,11 @@ mod _ (it : Run) {b : Builder} {outer pointer object size : ℕ} (ends : IsEnd b
           λ _ marked. target_of-pointing mark start ∙ marked),
         clear_may_put it ready.well_formed ready.is_settled object start (padded size) regs bytes
           (aside_is_clear it ready.well_formed ready.is_settled object aside)
-          (room_has (range start (padded size)) (omega only, omega only)) has_base)
+          (rom_has (range start (padded size)) (omega only, omega only)) has_base)
 
-pub room_is_free :
+pub rom_is_free :
     (it : Run) {b : Builder} {pointer object size : ℕ} (ends : IsEnd b it.program)
-    (room : IsRoom b pointer object size) {made : Made} {known : Known} {now : MirState}
+    (rom : IsRom b pointer object size) {made : Made} {known : Known} {now : MirState}
     (regs : Regs) (bytes : Bytes)
     → IsReady it made known now
     → regs.state.base ≡ base it
@@ -284,10 +284,10 @@ pub room_is_free :
         (start_of it object)
         (padded size)
         regs bytes
-room_is_free it ends room regs bytes ready =
-    aside_is_free it ends room regs bytes (ready, inl (room_lasts it ends room))
+rom_is_free it ends rom regs bytes ready =
+    aside_is_free it ends rom regs bytes (ready, inl (rom_lasts it ends rom))
 
--- ## A room that has just been made
+-- ## A rom that has just been made
 
 mod _ (it : Run) (old new : Lowerer) (object : ℕ) where
   abbrev pub WasMade : Type 0
@@ -303,11 +303,11 @@ mod _ (it : Run) (old new : Lowerer) (object : ℕ) where
       → IsMade old new pointer object size
       → WasMade
   was_made (first, last) made =
-      let found = last object _ made.is_room.room in
+      let found = last object _ made.is_rom.rom in
       elim made.is_open [
         | inl (was, is) ↦ inl ((_, found, was), is)
         | inr (is_open, around) ↦
-            inr ((λ other room there. last other room (first other room there), is_open,
+            inr ((λ other rom there. last other rom (first other rom there), is_open,
                 directly found),
               elim around [ inl same ↦ inl same | inr inside ↦ inr (inside_first last inside) ])
       ]
@@ -326,7 +326,7 @@ mod _ (it : Run) (old new : Lowerer) (object : ℕ) where
       → IsKept it (mark_for new) object
   made_is_kept _ early (inl (lasts, is)) = rw is (record { is_early = early; how = inl lasts })
   made_is_kept within _ (inr ((begins, differs, inside), around)) =
-      let shares = inside_is_shared it _ object (within.roots.1 begins) (differs, inside) in
+      let shares = inside_is_shared it _ object (within.rots.1 begins) (differs, inside) in
       let small = inner_is_small it shared object shares in
       let order : (object ≤ new.inner) × (new.inner < 2 ^ 31) = elim around [
         | inl same ↦ omega only (same, small)
@@ -346,7 +346,7 @@ mod _ (it : Run) (old new : Lowerer) (object : ℕ) where
     is_early = early;
     how =
         inr
-          (inside_is_shared it _ object (within.roots.1 begins) (differs, inside), λ _. inr around);
+          (inside_is_shared it _ object (within.rots.1 begins) (differs, inside), λ _. inr around);
   }
 
 pub still_was_made : (it : Run) (old new : Lowerer) (object : ℕ) {last : Lowerer}

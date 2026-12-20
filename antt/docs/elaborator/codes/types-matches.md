@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/matches.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -40,7 +40,7 @@ Why a function of a `mutual` block cannot recurse on one of its arguments, whate
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `no-below` | `NoBelow` | a recursion on it would have to be the function's first match, and is not `closed_by`: why it would have to be. `in_every_clause`: every clause writes a constructor there, and at an earlier argument too, which is matched first; else: some clause writes none there. | `closed_by: ClosedBy`; `in_every_clause: bool` |
+| `no-below` | `NoBelow` | a recursion on it would have to be the function's first match, and is not `closed_by`: why it would have to be. `in_every_clause`: every clause writes a constructor there, and at an earlier argument to, which is matched first; else: some clause writes none there. | `closed_by: ClosedBy`; `in_every_clause: bol` |
 | `no-constructor` | `NoConstructor` | no clause of the function writes a constructor there | none |
 | `no-data-type` | `NoDataType` | its type is no data type | none |
 
@@ -225,7 +225,7 @@ The last entry after `before` that a value or a type depends on, so that it does
 | Field | Type | What it is |
 |---|---|---|
 | `entry` | `Entry` | the entry |
-| `typed_over_before` | `bool` | The entry's own type, read back, names `before`: as the two are declared, the entry cannot be bound before it. |
+| `typed_over_before` | `bol` | The entry's own type, read back, names `before`: as the two are declared, the entry cannot be bound before it. |
 
 ## `HeadKind`
 
@@ -323,7 +323,7 @@ Of which match a refusal is: every finding's first field, boxed. Whether a refus
 
 | Field | Type | What it is |
 |---|---|---|
-| `label` | `Skeleton` | `f p̄` as it stood where the premise failed |
+| `label` | `Skeleton` | `f p̄` as it stod where the premise failed |
 | `written_as` | `Form` | Which form of text the match is. Section 18.2 of the matches specification calls this field `form`, a name that the JSON keeps for itself (`super::may_name_a_field`). |
 
 ## `Passed`
@@ -398,7 +398,7 @@ A call in a `mutual` block, with where it gets smaller.
 |---|---|---|
 | `call` | `Call` | the call |
 | `caller` | `NamedItem` | the function in whose clause it stands |
-| `of_a_sibling` | `bool` | it calls another function of the block than that one |
+| `of_a_sibling` | `bol` | it calls another function of the block than that one |
 | `descends` | `Vec<Across>` | every pair of arguments between which it gets smaller |
 | `parted` | `Option<Box<Cut>>` | if the function that is called never calls the caller: the cut that puts it first |
 
@@ -409,7 +409,7 @@ Why a recursion generalizes from the argument from which it does (the matches sp
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `block` | `Block` | in a block of functions the recursion generalizes all that stands before the argument that is recursed on (the matches specification, 11.9) | none |
-| `call` | `Call` | a call that counts writes something other than the argument's own variable at this place `call`: the call. `place`: the place. `one_element`: The argument's type has one element, so what the call writes there converts with the variable. Sought in the second run of a refused declaration (the matches specification, 18.2): `false` means either that it has not one element or that this has not yet been sought. | `call: Call`; `place: PatPlace`; `one_element: bool` |
+| `call` | `Call` | a call that counts writes something other than the argument's own variable at this place `call`: the call. `place`: the place. `one_element`: The argument's type has one element, so what the call writes there converts with the variable. Sought in the second run of a refused declaration (the matches specification, 18.2): `false` means either that it has not one element or that this has not yet been sought. | `call: Call`; `place: PatPlace`; `one_element: bol` |
 | `index` | `Index` | an index of the type of the argument that is recursed on names it | `place: TargetPlace` |
 
 ## `Rule`
@@ -439,7 +439,7 @@ A rule of the specification, by the step's name.
 | `rec` | `Rec` | `rec y` (the matches specification, 11.7) | none |
 | `record` | `Record` | Record (the matches specification, 7.2) | none |
 | `refute` | `Refute` | Refute (the matches specification, 7.4) | none |
-| `root` | `Root` | the initial state (the matches specification, 3.8) | none |
+| `rot` | `Rot` | the initial state (the matches specification, 3.8) | none |
 | `search` | `Search` | the search for recursion nodes (the matches specification, 11.3) | none |
 | `split` | `Split` | a split (the matches specification, 5.1) | none |
 | `statement` | `Statement` | the statement of a clause (the matches specification, section 13) | none |
@@ -464,12 +464,12 @@ The two sides of a `ComparedAt`.
 
 ## `Skeleton`
 
-A label as a clause's left-hand side (the matches specification, 3.5, 4.8). It is FLAT: a pattern nests as deep as its author likes, and no type here nests with it, so that every walk over one is a loop.
+A label as a clause's left-hand side (the matches specification, 3.5, 4.8). It is FLAT: a pattern nests as deep as its author likes, and no type here nests with it, so that every walk over one is a lop.
 
 | Field | Type | What it is |
 |---|---|---|
 | `head` | `Option<NamedItem>` | The function, as a clause that stands where its clauses stand writes it before its arguments: `f`, `◌+◌`, and `(x)` where the bare word would be read as a part of an operator's name. None at an `elim` expression. SPELLED ONLY: it has no whole name here, since a `where` function is no item of its module, and whether the function is one is not known where a refusal is made. |
-| `operator` | `bool` | Whether the function's name is an operator's that is sure to be read in operator form there: `a + b`. |
+| `operator` | `bol` | Whether the function's name is an operator's that is sure to be read in operator form there: `a + b`. |
 | `arguments` | `u32` | how many arguments there are, the implicit ones counted (a missing case of an `elim` can leave out the implicit binders that the form opens) |
 | `places` | `Vec<SkeletonPlace>` | The places IN PREORDER: each argument, and after a place that has parts, its parts, each again followed by its own. |
 
@@ -479,7 +479,7 @@ What stands at a place of a `Skeleton`.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `con` | `Con` | A split put `c Δc` there (the matches specification, 5.1): so many of the places that follow are its fields. In a missing case it may be a definition marked `pattern`, and those places its arguments. `constructor` is spelled as a PATTERN at that place of the text writes it: `(x)`, `D.c`. `operator`: its name is an operator's that is sure to be read in operator form there. | `constructor: NamedItem`; `parts: u32`; `operator: bool` |
+| `con` | `Con` | A split put `c Δc` there (the matches specification, 5.1): so many of the places that follow are its fields. In a missing case it may be a definition marked `pattern`, and those places its arguments. `constructor` is spelled as a PATTERN at that place of the text writes it: `(x)`, `D.c`. `operator`: its name is an operator's that is sure to be read in operator form there. | `constructor: NamedItem`; `parts: u32`; `operator: bol` |
 | `decided` | `Decided` | the equations decided it: a clause writes a blank there | `value: ShownTerm` |
 | `dimension` | `Dimension` | a dimension | `name: Option<NamedItem>` |
 | `record` | `Record` | an opening put a record there that takes no tuple pattern: one of the places that follow for each label | `labels: Vec<NamedItem>` |
@@ -511,8 +511,8 @@ Where an entry of the state stands in the patterns of the function's clauses (th
 | Field | Type | What it is |
 |---|---|---|
 | `argument` | `u32` | which argument of the function, from 1, the implicit ones counted |
-| `whole` | `bool` | Whether it is that argument whole, which the signature declares. Otherwise it is a part of it: a field of a constructor pattern, a component of a tuple. |
-| `named_in_the_text` | `bool` | Whether the entry's name is one that a clause of the text writes at that place. Otherwise it is the signature's or a declaration's name for it, or is made up. |
+| `whole` | `bol` | Whether it is that argument whole, which the signature declares. Otherwise it is a part of it: a field of a constructor pattern, a component of a tuple. |
+| `named_in_the_text` | `bol` | Whether the entry's name is one that a clause of the text writes at that place. Otherwise it is the signature's or a declaration's name for it, or is made up. |
 | `part_of` | `Option<NamedItem>` | Where the text has a variable and the match has taken its value apart (an opening in the equations, 8.2): that variable, as the text names it. |
 
 ## `TargetPlace`

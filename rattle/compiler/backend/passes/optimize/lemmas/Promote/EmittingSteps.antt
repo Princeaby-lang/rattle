@@ -10,7 +10,7 @@ from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use tame_after_one
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Typing use typed_after_assignment, types_pushed
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Writing use writes_both
 from Rattle.mir_optimizer.specs.Lemmas.Promote.Emitting use declares_pushed, no_arms, part_pushed
-from Rattle.mir_optimizer.specs.Promote.Emitting use HasRoom
+from Rattle.mir_optimizer.specs.Promote.Emitting use HasRom
 from Rattle.mir_optimizer.specs.Promote.EmittingSteps use
     MatchedSoFar, Moved, MovesPart, MovesVariant, Output, PartCode, VariantCode, with_match
 from Rattle.mir_optimizer.specs.Promote.Plans use Has, IfPartsIn, part_in, plan_of
@@ -26,7 +26,7 @@ from RattleDenotation.Coroutine use append
 from RattleLanguage.Syntax use Body, Local, Rvalue, assign, copy, skip, switch, ◌⨾◌
 from RattleMirOptimizer.Promote.Parts use NewLocals
 from RattlePlans.Plan use pieces
-from RattlePlans.Proofs.Emission use
+from RattlePlans.Profs.Emission use
     counted_arms, gathered_enum, gathered_lower, gathered_struct, scattered_enum, scattered_lower,
     scattered_struct
 from native.List use get_elem?, length
@@ -71,15 +71,15 @@ mod _ (plan : Table) where
       (target : Local) (value : Rvalue) (locals : Items Written) (old new : Writer)
       (P : NewLocals → Body → Type 0)
       → Writes old new (assign target value ⨾ skip)
-      → ((count : ℕ) → HasRoom plan count → RvalueNames (below count) value)
+      → ((count : ℕ) → HasRom plan count → RvalueNames (below count) value)
       → ((count : ℕ) → RvalueIn count value)
       → ((frame : NewLocals) → P frame (assign target value ⨾ skip))
       → Moved plan (Way.Gather target) (locals, old) (locals, new) P
   assigned target value _ old _ _ writes names typed code = record {
     emits = (assign target value ⨾ skip, writes, (omega, λ frame declares. (declares, code frame)));
     laid = λ it. it;
-    scoped = λ count room _ own.
-        after_assignment count target value (text old) writes (names count room) own;
+    scoped = λ count rom _ own.
+        after_assignment count target value (text old) writes (names count rom) own;
     tame = λ depth. tame_after_one depth _ _ writes tt;
     types = λ _ _ it. it;
     typed = λ count _ _. typed_after_assignment count target value (text old) writes (typed count);
@@ -117,10 +117,10 @@ mod _ (plan : Table) where
               (earlier, code frame first has_type it)));
         laid = λ laid.
             moved.laid (part_pushed plan old.0 id (part_in plan id) exists refl pushed laid);
-        scoped = λ count room enough allowed before.
+        scoped = λ count rom enough allowed before.
             let inside : own < count = omega only (enough, longer, grown) in
             after_assignment count target value (text now.1) writes (names count inside) allowed
-              (moved.scoped count room enough inside before);
+              (moved.scoped count rom enough inside before);
         tame = λ depth before. tame_after_one depth _ _ writes tt (moved.tame depth before);
         types = λ count parts all.
             moved.types count parts
@@ -130,17 +130,17 @@ mod _ (plan : Table) where
               (moved.typed count parts tt before);
       }
 
-  pub variant_lower : (way : Way) (id variant floor lower : ℕ) (frame : NewLocals) (code : Body)
-      → lower ≤ floor
-      → VariantCode plan way id floor frame variant code
+  pub variant_lower : (way : Way) (id variant flor lower : ℕ) (frame : NewLocals) (code : Body)
+      → lower ≤ flor
+      → VariantCode plan way id flor frame variant code
       → VariantCode plan way id lower frame variant code
   variant_lower (Way.Gather _) _ _ _ lower _ _ less it = gathered_lower lower it less
   variant_lower (Way.Scatter _) _ _ _ lower _ _ less it = scattered_lower lower it less
 
-  struct_code : (way : Way) (id floor : ℕ) (frame : NewLocals) (code : Body)
+  struct_code : (way : Way) (id flor : ℕ) (frame : NewLocals) (code : Body)
       → pieces (plan_of plan) id ≡ 1
-      → VariantCode plan way id floor frame 0 code
-      → PartCode plan way id floor frame code
+      → VariantCode plan way id flor frame 0 code
+      → PartCode plan way id flor frame code
   struct_code (Way.Gather _) _ _ _ _ one it = gathered_struct one it
   struct_code (Way.Scatter _) _ _ _ _ one it = scattered_struct one it
 
@@ -153,13 +153,13 @@ mod _ (plan : Table) where
         (PartCode plan way id (length old.0)) it
         λ frame code. struct_code way id (length old.0) frame code one
 
-  pub enum_code : (way : Way) (id floor : ℕ) (frame : NewLocals) (arms : Items Body) (last : Body)
+  pub enum_code : (way : Way) (id flor : ℕ) (frame : NewLocals) (arms : Items Body) (last : Body)
       → 1 < pieces (plan_of plan) id
       → (plan_of plan).variants id ≤ length arms
       → ((variant : ℕ) (code : Body)
           → get_elem? arms variant ≡ some code
-          → VariantCode plan way id floor frame variant code)
-      → PartCode plan way id floor frame (
+          → VariantCode plan way id flor frame variant code)
+      → PartCode plan way id flor frame (
           with_match plan way id
             (switch (copy ((plan_of plan).locals + id)) (counted_arms 0 arms last) ⨾ skip))
   enum_code (Way.Gather _) _ _ _ arms last several all each =

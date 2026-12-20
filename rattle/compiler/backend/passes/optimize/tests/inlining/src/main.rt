@@ -18,7 +18,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U64);
@@ -28,18 +28,18 @@ const NAMES: [&str; 3] = ["main", "first", "second"];
 fn main() {
     report("a slow way behind a test", behind_a_test());
     report("an argument that picks an arm", picked_arm());
-    report("a loop after many calls", late_loop());
+    report("a lop after many calls", late_lop());
     report("an arm that returns early", early_return(false));
-    report("a loop in such an arm", early_return(true));
+    report("a lop in such an arm", early_return(true));
     report("a wrapper that drops an argument", dropping_wrapper());
-    report("a slow way under a loop", in_a_loop(behind_a_test(), 60));
+    report("a slow way under a lop", in_a_lop(behind_a_test(), 60));
     report(
-        "a callee that calls nothing, under a loop",
-        in_a_loop(calling_often(), 60),
+        "a callee that calls nothing, under a lop",
+        in_a_lop(calling_often(), 60),
     );
-    report("a loop before a check that aborts", checked_after());
-    report("a leaf that is lent a loop's variable", lent_leaf());
-    report("a loop that multiplies by an argument", known_factor());
+    report("a lop before a check that aborts", checked_after());
+    report("a leaf that is lent a lop's variable", lent_leaf());
+    report("a lop that multiplies by an argument", known_factor());
     report("a call in a short turn", in_a_turn(0));
     report("a call in a long turn", in_a_turn(2000));
     report("a leaf under a recursion", recursion());
@@ -47,10 +47,10 @@ fn main() {
     report("one with no more storage than parameters", bulky_way(8));
     report("arms that abort", checks());
     report("an argument that picks no arm", constant_arms());
-    report("many loops that lend their variables", many_loops());
-    report("a marked callee on a rare way under a loop", marked_rare());
-    report("a long callee in a small program", looped_among(0));
-    report("the same in a large one", looped_among(600));
+    report("many lops that lend their variables", many_lops());
+    report("a marked callee on a rare way under a lop", marked_rare());
+    report("a long callee in a small program", loped_among(0));
+    report("the same in a large one", loped_among(600));
     report("one that is lent a variable there", lent_among(600));
     lean::report("a short function over a dear one", lean::over_dear());
     lean::report("a short leaf", lean::leaf());
@@ -69,16 +69,16 @@ fn main() {
             sees_all_calls: true,
             ..Budget::large()
         };
-        report_on(threads, whole, "the last call in a loop", last_call());
-        report_on(threads, whole, "loops that call each other", calling_back());
+        report_on(threads, whole, "the last call in a lop", last_call());
+        report_on(threads, whole, "lops that call each other", calling_back());
     }
     apart::report(20, Hint::UNMARKED);
     apart::report(20, Hint::INLINE);
-    report("one that is lent it after the loop", lent_after(600));
+    report("one that is lent it after the lop", lent_after(600));
     marked::report_across("a long callee with a cold call of another crate", true);
     marked::report_across("one with a plain call", false);
-    leisurely::report("a looping callee in one loop that runs once", 1);
-    leisurely::report("the same in two loops", 2);
+    leisurely::report("a loping callee in one lop that runs once", 1);
+    leisurely::report("the same in two lops", 2);
 }
 
 fn report(name: &str, functions: Vec<Defined>) {
@@ -88,27 +88,27 @@ fn report(name: &str, functions: Vec<Defined>) {
 fn report_on(threads: usize, budget: Budget, name: &str, functions: Vec<Defined>) {
     let crates = vec![Bodies::new(functions, Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let pool = Pool::new(threads);
-    let optimized = optimize(id(0), &crates[0], &library, budget, &pool);
+    let pol = Pol::new(threads);
+    let optimized = optimize(id(0), &crates[0], &library, budget, &pol);
     println!("{name}: {} and then {}", run(&crates[0]), run(&optimized));
 
     let mut walk = Preorder::new(body_of(&optimized.functions()[0]), false);
     let (mut outside, mut inside) = ([0; 3], [0; 3]);
-    while let Some((statement, is_in_loop)) = walk.next() {
+    while let Some((statement, is_in_lop)) = walk.next() {
         if let Statement::Call(_, FunctionRef::Function(callee, _), _) = &statement {
-            let counts = if is_in_loop {
+            let counts = if is_in_lop {
                 &mut inside
             } else {
                 &mut outside
             };
             counts[callee.to_bits() as usize - 1] += 1;
         }
-        let is_loop = matches!(statement, Statement::Loop(_));
-        walk.enter(&statement, is_in_loop || is_loop);
+        let is_lop = matches!(statement, Statement::Lop(_));
+        walk.enter(&statement, is_in_lop || is_lop);
     }
     for index in 1..3 {
-        let (any, in_loop) = (outside[index] + inside[index] > 0, inside[index] > 0);
-        println!("  calls {}: {any}, in a loop: {in_loop}", NAMES[index]);
+        let (any, in_lop) = (outside[index] + inside[index] > 0, inside[index] > 0);
+        println!("  calls {}: {any}, in a lop: {in_lop}", NAMES[index]);
     }
 }
 
@@ -187,7 +187,7 @@ fn last_call() -> Vec<Defined> {
     call(&mut turn, 0, 1, &[Copy(0), Constant(WORD, 1)]);
     call(&mut turn, 0, 2, &[Copy(0)]);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
 
     let (mut first, mut slow) = (BodyBuf::new(), BodyBuf::new());
     call(&mut slow, 0, 2, &[Copy(0)]);
@@ -202,20 +202,20 @@ fn last_call() -> Vec<Defined> {
     ]
 }
 
-/// `main` and `first` seem too long to inline, and `second` calls both.
+/// `main` and `first` seem to long to inline, and `second` calls both.
 fn calling_back() -> Vec<Defined> {
     let mut second = BodyBuf::new();
     call(&mut second, 0, 0, &[Copy(0)]);
     call(&mut second, 0, 1, &[Copy(0)]);
     second.push(&Statement::Return(Copy(0)));
     vec![
-        define(0, 1, &looping_on(1)),
-        define(1, 1, &looping_on(0)),
+        define(0, 1, &loping_on(1)),
+        define(1, 1, &loping_on(0)),
         define(2, 1, &second),
     ]
 }
 
-fn looping_on(callee: u64) -> BodyBuf {
+fn loping_on(callee: u64) -> BodyBuf {
     let (mut body, mut turn) = (BodyBuf::new(), BodyBuf::new());
     for _unused in 0..300 {
         let is_zero = Rvalue::Binary(BinaryOp::Eq, WORD, Copy(0), Constant(WORD, 0));
@@ -224,16 +224,16 @@ fn looping_on(callee: u64) -> BodyBuf {
     return_if_large(&mut turn);
     mix(&mut turn, 1);
     call(&mut turn, 0, callee, &[Copy(0)]);
-    body.push(&Statement::Loop(turn.as_body()));
+    body.push(&Statement::Lop(turn.as_body()));
     body
 }
 
-/// A loop of `main` calls `first`, which has one more caller and makes a call.
-fn looped_among(others: u64) -> Vec<Defined> {
+/// A lop of `main` calls `first`, which has one more caller and makes a call.
+fn loped_among(others: u64) -> Vec<Defined> {
     let (mut main, mut turn) = (BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
 
     let (mut first, mut other) = (BodyBuf::new(), BodyBuf::new());
     mix(&mut first, 80);
@@ -251,7 +251,7 @@ fn looped_among(others: u64) -> Vec<Defined> {
     among(functions, others)
 }
 
-/// The same in an arm of the loop, and `first` reads the variable.
+/// The same in an arm of the lop, and `first` reads the variable.
 fn lent_among(others: u64) -> Vec<Defined> {
     let word = || Place {
         pointer: Copy(1),
@@ -267,7 +267,7 @@ fn lent_among(others: u64) -> Vec<Defined> {
     turn.push(&Statement::Store(word(), Copy(0)));
     return_if_large(&mut turn);
     scope.push(&Statement::Store(word(), Copy(0)));
-    scope.push(&Statement::Loop(turn.as_body()));
+    scope.push(&Statement::Lop(turn.as_body()));
     let mut main = BodyBuf::new();
     main.push_storage(1, WORD, &mut scope);
 
@@ -279,7 +279,7 @@ fn lent_among(others: u64) -> Vec<Defined> {
     call(&mut other, 0, 1, &[Copy(0), Copy(1)]);
     call(&mut other, 0, 2, &[Copy(0)]);
     other.push(&Statement::Return(Copy(0)));
-    let locals = [WORD, Ty::NonNull, Ty::Bool];
+    let locals = [WORD, Ty::NonNull, Ty::Bol];
     let functions = vec![
         define_with(0, &locals, 1, &main),
         define_with(1, &locals, 2, &first),
@@ -289,7 +289,7 @@ fn lent_among(others: u64) -> Vec<Defined> {
     among(functions, others)
 }
 
-/// The same after the loop, as a drop is.
+/// The same after the lop, as a drop is.
 fn lent_after(others: u64) -> Vec<Defined> {
     let word = || Place {
         pointer: Copy(1),
@@ -303,7 +303,7 @@ fn lent_after(others: u64) -> Vec<Defined> {
     let is_large = Rvalue::Binary(BinaryOp::Gt, WORD, Copy(0), Constant(WORD, 1000));
     turn.push(&Statement::Assign(2, is_large));
     turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     let (mut scope, mut main) = (BodyBuf::new(), BodyBuf::new());
     scope.push(&Statement::Block(turns.as_body()));
     call(&mut scope, 0, 1, &[Copy(0), Copy(1)]);
@@ -311,7 +311,7 @@ fn lent_after(others: u64) -> Vec<Defined> {
     main.push(&Statement::Return(Copy(0)));
 
     let mut functions = lent_among(others);
-    functions[0] = define_with(0, &[WORD, Ty::NonNull, Ty::Bool], 1, &main);
+    functions[0] = define_with(0, &[WORD, Ty::NonNull, Ty::Bol], 1, &main);
     functions
 }
 
@@ -331,8 +331,8 @@ fn calling_often() -> Vec<Defined> {
     vec![define(0, 1, &first), define(1, 1, &first)]
 }
 
-/// The same `first`, called twice in a loop, and a `second` of this many steps.
-fn in_a_loop(mut functions: Vec<Defined>, steps: u64) -> Vec<Defined> {
+/// The same `first`, called twice in a lop, and a `second` of this many steps.
+fn in_a_lop(mut functions: Vec<Defined>, steps: u64) -> Vec<Defined> {
     let (mut main, mut turn, mut done) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     done.push(&Statement::Return(Copy(0)));
     call(&mut turn, 0, 1, &[Copy(0)]);
@@ -340,7 +340,7 @@ fn in_a_loop(mut functions: Vec<Defined>, steps: u64) -> Vec<Defined> {
     let is_large = Rvalue::Binary(BinaryOp::Gt, WORD, Copy(0), Constant(WORD, 1000));
     turn.push(&Statement::Assign(2, is_large));
     turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
     let first = functions.swap_remove(1);
     vec![define(0, 1, &main), first, define(2, 1, &mixing(0, steps))]
 }
@@ -362,7 +362,7 @@ fn mix(body: &mut BodyBuf, steps: u64) {
     }
 }
 
-/// `first` may return early, and then gives `second` the factor for its loop.
+/// `first` may return early, and then gives `second` the factor for its lop.
 fn known_factor() -> Vec<Defined> {
     let (mut first, mut second, mut turn) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     return_if_large(&mut first);
@@ -374,21 +374,21 @@ fn known_factor() -> Vec<Defined> {
     turn.push(&Statement::Assign(0, product));
     mix(&mut turn, 22);
     return_if_large(&mut turn);
-    second.push(&Statement::Loop(turn.as_body()));
+    second.push(&Statement::Lop(turn.as_body()));
 
-    let mut functions = in_a_loop(vec![define(0, 1, &first), define(1, 1, &first)], 0);
+    let mut functions = in_a_lop(vec![define(0, 1, &first), define(1, 1, &first)], 0);
     functions[2] = define(2, 2, &second);
     functions
 }
 
-/// The loop takes this many steps of its own. `first` calls `second`, which is long.
+/// The lop takes this many steps of its own. `first` calls `second`, which is long.
 fn in_a_turn(steps: u64) -> Vec<Defined> {
     let (mut main, mut turn, mut first) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
     call(&mut turn, 0, 1, &[Copy(0)]);
     mix(&mut turn, steps);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
 
     call(&mut first, 0, 2, &[Copy(0)]);
     call(&mut first, 0, 2, &[Copy(0)]);
@@ -401,7 +401,7 @@ fn in_a_turn(steps: u64) -> Vec<Defined> {
     ]
 }
 
-/// `main` calls itself. `second` calls `first` too, several times.
+/// `main` calls itself. `second` calls `first` to, several times.
 fn recursion() -> Vec<Defined> {
     let (mut main, mut second) = (BodyBuf::new(), BodyBuf::new());
     return_if_large(&mut main);
@@ -528,7 +528,7 @@ fn constant_arms() -> Vec<Defined> {
 }
 
 /// More calls than the fuel covers come before the one that runs most often.
-fn late_loop() -> Vec<Defined> {
+fn late_lop() -> Vec<Defined> {
     let mut main = BodyBuf::new();
     for _call in 0..400 {
         call(&mut main, 0, 1, &[Copy(0)]);
@@ -542,20 +542,20 @@ fn late_loop() -> Vec<Defined> {
     let is_odd = Rvalue::Binary(BinaryOp::Eq, WORD, Copy(1), Constant(WORD, 1));
     turn.push(&Statement::Assign(2, is_odd));
     turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
     vec![define(0, 1, &main), define(1, 1, &mixing(0, 25))]
 }
 
-/// The last arm of a match calls `first` and returns. `second` calls it too.
-fn early_return(has_loop: bool) -> Vec<Defined> {
+/// The last arm of a match calls `first` and returns. `second` calls it to.
+fn early_return(has_lop: bol) -> Vec<Defined> {
     let (mut turn, mut done, mut leaving) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
     done.push(&Statement::Return(Copy(0)));
-    if has_loop {
+    if has_lop {
         let is_large = Rvalue::Binary(BinaryOp::Gt, WORD, Copy(0), Constant(WORD, 1000));
         turn.push(&Statement::Assign(2, is_large));
         turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
-        leaving.push(&Statement::Loop(turn.as_body()));
+        leaving.push(&Statement::Lop(turn.as_body()));
         turn = BodyBuf::new();
     }
     let (mut main, mut arms) = (BodyBuf::new(), ArmBuf::new());
@@ -577,8 +577,8 @@ fn early_return(has_loop: bool) -> Vec<Defined> {
     ]
 }
 
-/// An arm calls `first` in a loop, returns if a check passes, and else calls `second` and aborts.
-/// `second` calls `first` too.
+/// An arm calls `first` in a lop, returns if a check passes, and else calls `second` and aborts.
+/// `second` calls `first` to.
 fn checked_after() -> Vec<Defined> {
     let (mut turn, mut done, mut turns) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
@@ -586,7 +586,7 @@ fn checked_after() -> Vec<Defined> {
     let is_large = || Rvalue::Binary(BinaryOp::Gt, WORD, Copy(0), Constant(WORD, 1000));
     turn.push(&Statement::Assign(2, is_large()));
     turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
 
     let (mut arm, mut passed) = (BodyBuf::new(), BodyBuf::new());
     passed.push(&Statement::Return(Copy(0)));
@@ -609,15 +609,15 @@ fn checked_after() -> Vec<Defined> {
     ]
 }
 
-/// More loops than the fuel covers, each of which lends its variable to `first`.
-fn many_loops() -> Vec<Defined> {
+/// More lops than the fuel covers, each of which lends its variable to `first`.
+fn many_lops() -> Vec<Defined> {
     let word = || Place {
         pointer: Copy(1),
         ty: WORD,
         projections: List::empty(),
     };
     let mut main = BodyBuf::new();
-    for _loop in 0..100 {
+    for _lop in 0..100 {
         let (mut turn, mut done, mut scope) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
         done.push(&Statement::Exit(1));
         call(&mut turn, 0, 1, &[Copy(0), Copy(1)]);
@@ -626,7 +626,7 @@ fn many_loops() -> Vec<Defined> {
         turn.push(&Statement::Assign(2, is_large));
         turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
         let mut turns = BodyBuf::new();
-        turns.push(&Statement::Loop(turn.as_body()));
+        turns.push(&Statement::Lop(turn.as_body()));
         scope.push(&Statement::Store(word(), Copy(0)));
         scope.push(&Statement::Block(turns.as_body()));
         main.push_storage(1, WORD, &mut scope);
@@ -638,7 +638,7 @@ fn many_loops() -> Vec<Defined> {
     for statement in mixing(0, 60).as_body() {
         first.push(&statement);
     }
-    let locals = [WORD, Ty::NonNull, Ty::Bool];
+    let locals = [WORD, Ty::NonNull, Ty::Bol];
     vec![
         define_with(0, &locals, 1, &main),
         define_with(1, &locals, 2, &first),
@@ -662,7 +662,7 @@ fn marked_rare() -> Vec<Defined> {
     let (mut main, mut turn) = (BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
     vec![
         define(0, 1, &main),
         marked(define(1, 1, &first)),
@@ -676,7 +676,7 @@ fn marked(mut function: Defined) -> Defined {
     function
 }
 
-/// A loop lends its variable to `first`, whose arms hand it to `second`, which calls nothing.
+/// A lop lends its variable to `first`, whose arms hand it to `second`, which calls nothing.
 fn lent_leaf() -> Vec<Defined> {
     let word = || Place {
         pointer: Copy(1),
@@ -691,7 +691,7 @@ fn lent_leaf() -> Vec<Defined> {
     turn.push(&Statement::Assign(2, is_large()));
     turn.push(&Statement::Cond(Copy(2), done.as_body(), Body::empty()));
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     scope.push(&Statement::Store(word(), Copy(0)));
     scope.push(&Statement::Block(turns.as_body()));
     let mut main = BodyBuf::new();
@@ -710,7 +710,7 @@ fn lent_leaf() -> Vec<Defined> {
     for statement in mixing(0, 60).as_body() {
         second.push(&statement);
     }
-    let locals = [WORD, Ty::NonNull, Ty::Bool];
+    let locals = [WORD, Ty::NonNull, Ty::Bol];
     vec![
         define_with(0, &locals, 1, &main),
         define_with(1, &locals, 2, &first),
@@ -743,9 +743,9 @@ fn id(index: u64) -> ItemId {
     ItemId::from_bits(index + 1)
 }
 
-/// Its locals are two words and a Boolean.
+/// Its locals are two words and a Bolean.
 fn define(index: u64, parameters: usize, body: &BodyBuf) -> Defined {
-    define_with(index, &[WORD, WORD, Ty::Bool], parameters, body)
+    define_with(index, &[WORD, WORD, Ty::Bol], parameters, body)
 }
 
 fn define_with(index: u64, locals: &[Ty], parameters: usize, body: &BodyBuf) -> Defined {

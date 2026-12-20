@@ -13,12 +13,12 @@ namespace X86.User.Linux
 abbrev FileMap.frames (v : FileMap) : FrameRange := ⟨v.frame, v.pages.count⟩
 
 /-- It may change the file. -/
-def FileMap.writesThrough (v : FileMap) : Bool := v.shared && !v.neverWritable
+def FileMap.writesThrough (v : FileMap) : Bol := v.shared && !v.neverWritable
 
 /-- Its pages are not copies. -/
-def FileMap.tracksFile (v : FileMap) : Bool := v.shared || v.neverWritable
+def FileMap.tracksFile (v : FileMap) : Bol := v.shared || v.neverWritable
 
-def MmState.writesFiles (x : MmState) : Bool := x.files.any (·.writesThrough)
+def MmState.writesFiles (x : MmState) : Bol := x.files.any (·.writesThrough)
 
 /-- The frame into which it read a page of a file. -/
 def FileMap.frameOf (v : FileMap) (file : U64) (source : Nat) : Option Nat :=
@@ -38,23 +38,23 @@ def Frames.fileOffsetAt (x : Frames) (a : PAddr) : Option (U64 × Nat) :=
 def FileMap.filePage (v : FileMap) (page : Nat) : Nat := v.offset + (page - v.pages.first)
 
 /-- The page still belongs to the mapping. -/
-def MmState.stillMaps (x : MmState) (v : FileMap) (page : Nat) : Bool :=
+def MmState.stillMaps (x : MmState) (v : FileMap) (page : Nat) : Bol :=
   let frame := if v.shared then x.pageCacheFrame v.file (v.filePage page)
     else v.frameOf v.file (v.filePage page)
   v.pages.contains page && x.lastMapping.get page == v.number
     && (x.pages.get page).any (frame == some ·.frame)
 
-abbrev MmState.showsFile (x : MmState) (page : Nat) : Bool := x.files.any (x.stillMaps · page)
+abbrev MmState.showsFile (x : MmState) (page : Nat) : Bol := x.files.any (x.stillMaps · page)
 
-def MmState.stillMapsIn (x : MmState) (p : PageRange) (v : FileMap) : Bool :=
+def MmState.stillMapsIn (x : MmState) (p : PageRange) (v : FileMap) : Bol :=
   !p.disjoint v.pages && p.toList.any (x.stillMaps v)
 
 /-- Something is left of the mapping, and only in `old`. -/
-def MmState.endsIn (x : MmState) (old : PageRange) (v : FileMap) : Bool :=
+def MmState.endsIn (x : MmState) (old : PageRange) (v : FileMap) : Bol :=
   x.stillMapsIn old v && v.pages.toList.all fun page => old.contains page || !x.stillMaps v page
 
 /-- The frame is shared, and the thread is in the space, which surely cannot run code from it. -/
-def State.cannotRun (x : State) (thread frame : Nat) : Bool :=
+def State.cannotRun (x : State) (thread frame : Nat) : Bol :=
   x.shared.get frame && x.spaceThreads.contains thread
     && x.files.all fun v => v.pages.toList.all fun page =>
       (x.pages.get page).all fun m => m.frame != frame || (!m.executable && x.rightsExact.get page)
@@ -66,7 +66,7 @@ def MmState.viewsOf (x : MmState) (page : Nat) : List Nat :=
 
 /-- Processors may still fetch from the page's frame through a page that has no rights in the model
 but may have them in Linux, as after a failed call. -/
-def MmState.mayStillRun (x : MmState) (page : Nat) : Bool :=
+def MmState.mayStillRun (x : MmState) (page : Nat) : Bol :=
   (x.pages.get page).any fun own => (page :: x.viewsOf page).any fun view =>
     !x.rightsExact.get view && (x.pages.get view).any fun m => !m.readable && m.frame == own.frame
 
@@ -94,14 +94,14 @@ def releaseFileMaps (x : MmState) (old : PageRange) : M Unit :=
     when reply.isSome (modifyState (forgetFileMaps gone))
 
 /-- New states for these mappings, given the page of the file and the old state. -/
-def setFilePageStates (chosen : FileMap → Bool) (new : FileMap → Nat → PageState → PageState)
+def setFilePageStates (chosen : FileMap → Bol) (new : FileMap → Nat → PageState → PageState)
     (x : MmState) : MmState :=
   let newState := fun v page old => if x.stillMaps v page then new v (v.filePage page) old else old
   let step := fun v =>
     editPages v.pages fun page m => { m with state := newState v page m.state }
   (x.files.filter chosen).foldr step x
 
-def noteWritable (chosen : FileMap → Bool) (x : MmState) : MmState :=
+def noteWritable (chosen : FileMap → Bol) (x : MmState) : MmState :=
   { x with files := x.files.map fun v => { v with neverWritable := v.neverWritable && !chosen v } }
 
 /-- A private page is promised no more if one of `writers` maps that page of its file. -/
@@ -123,7 +123,7 @@ def makeWritable (p : PageRange) (change : MmState → MmState) : M Unit := do
   when (!opened.isEmpty) (notify (.mappingsWritable (opened.map (·.number))))
 
 /-- Linux may be copying a page of `p` from its file, so none that has changed may be read again
-meanwhile. What can run beside the call can run between these two looks. -/
+meanwhile. What can run beside the call can run between these two loks. -/
 def demandCopiesStay (p : PageRange) : M Unit := do
   let x ← getMm
   let changed := fun page => p.contains page && (x.pages.get page).any (·.state == .lost)

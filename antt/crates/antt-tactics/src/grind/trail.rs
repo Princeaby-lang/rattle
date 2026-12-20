@@ -8,7 +8,7 @@
 use antt_values::{Map, Set};
 use std::hash::Hash;
 
-/// Where each part of the state stood.
+/// Where each part of the state stod.
 pub type Marks = Vec<u64>;
 
 pub trait Undo {
@@ -89,7 +89,7 @@ impl<T: Undo, const N: usize> Undo for [T; N] {
 }
 
 #[derive(Default, Clone, Copy)]
-pub struct Flag(pub bool);
+pub struct Flag(pub bol);
 
 impl Undo for Flag {
     fn mark(&self, to: &mut Marks) {
@@ -116,7 +116,7 @@ impl<T> Stack<T> {
 }
 
 impl<T: Clone> Stack<T> {
-    /// A copy, for a loop under which the list may grow.
+    /// A copy, for a lop under which the list may grow.
     pub fn so_far(&self) -> Vec<T> {
         self.0.clone()
     }
@@ -173,14 +173,14 @@ impl<K> Default for Once<K> {
 
 impl<K: Eq + Hash + Clone> Once<K> {
     /// Whether it is new.
-    pub fn insert(&mut self, k: K) -> bool {
+    pub fn insert(&mut self, k: K) -> bol {
         let new = self.0.insert(k.clone());
         if new {
             self.1.push(k);
         }
         new
     }
-    pub fn contains(&self, k: &K) -> bool {
+    pub fn contains(&self, k: &K) -> bol {
         self.0.contains(k)
     }
     /// In the order in which they came.

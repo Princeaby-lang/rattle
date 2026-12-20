@@ -25,12 +25,12 @@ from Rattle.x86_processor.specs.Lemmas.User.Thread use
     InUserMode, IsTied, before_instruction, before_retry, is_between
 from Rattle.x86_processor.specs.Processor use Abi, x86
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use cond_of_true, eqb_self
+from RattleLemmas.Profs.Tests use cond_of_true, eqb_self
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Kernel use Service
 from RattleThreads.Machine use Host as Executable, Process, ProcessStep, Task, UserStep, code_bytes
 from RattleThreads.Runs use ProcessSteps
-from RattleX86Words.Proofs.Words use ofNat-toNat
+from RattleX86Words.Profs.Words use ofNat-toNat
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
 from X86.Decode.Parser use Parser
@@ -45,8 +45,8 @@ from X86User.Linux.Mm.Touch use residentSpace
 from X86User.Linux.State use State
 from X86User.Machine.Kernel use Kernel
 from X86User.Machine.UserMachine use Thread, Threads-get, UserMachine, seenBy, space
-from X86User.Proofs.Threads use Threads-get_nil
-from std.Bool use Bool, false, true
+from X86User.Profs.Threads use Threads-get_nil
+from std.Bol use Bol, false, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some
@@ -54,7 +54,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)}
     {K : Kernel interface State} {real : UserMachine interface State} {frame_of : ℕ → ℕ}
-    {is_spare : ℕ → Bool} {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ}
+    {is_spare : ℕ → Bol} {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ}
     {id : ThreadId} (tied : IsTied machine abi host K real frame_of is_spare seat now slot id) where
   decodes_alike : (it : Instr) (parser : Parser Instr) (address : ℕ)
       → decode_code host.image parser address ≡ some it
@@ -76,7 +76,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)}
                               (ap is_some found)).0
                           ∙ tied.matches.has_image address byte found) in
                     rw
-                      (tied.has_pages.looks_up AccessKind.execute address
+                      (tied.has_pages.loks_up AccessKind.execute address
                         (sym (has_code_byte host.image address) ∙ ap is_some found))
                       (ap
                           (λ first.
@@ -116,7 +116,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)}
           tied.is_running in
       (sound.instruction registers [] (cond_of_true _ _ _ (eqb_self id))).2.may_run.2 _ at_first
 
-  when_between : {u : UserRegs} {has_retired : Bool} (task : Task (x86 machine abi))
+  when_between : {u : UserRegs} {has_retired : Bol} (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → InUserMode machine abi host frame_of now.mapped
           (now.stable id)
@@ -125,7 +125,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)}
           (Thread.ready u)
           task has_retired
       → IsOrdinary u
-        × (((resumes : Bool) → EntersOnly (registers_with resumes u))
+        × (((resumes : Bol) → EntersOnly (registers_with resumes u))
             → IsAtSubset machine host.image (toNat u.rip))
   unfolding MayRun
   when_between _ is_task (is_between (before_instruction {resumes} ordinary _)) =

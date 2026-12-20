@@ -29,9 +29,9 @@ from Rattle.x64_double_theory.specs.Table use
     Adds, Broadcasts, FromLane, Gets, Loaded, Same, SpreadFrom, Table, Zips, nothing, unknown
 from Rattle.x64_halves.types use Fact, Halves, Name, Seat, Term, Value
 from RattleLanguage.Bits use bit_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -41,7 +41,7 @@ abbrev pub no_fact : Fact
 no_fact = Fact.Twice (record { n = 0 }) (record { n = 0 })
 
 -- each of the first blocks has eight words, with a bit for each fact
-abbrev pub known_bit : Seats → ℕ → ℕ → Bool
+abbrev pub known_bit : Seats → ℕ → ℕ → Bol
 known_bit s b k = ltb b 65536 && ltb k 512 && bit_at (get_or s.known (8 * b + k / 64) 0) (k % 64)
 
 abbrev pub seats_plan : Seats → ℕ → ℕ → Plan
@@ -126,7 +126,7 @@ pub record Did (t t' : Tables) (A : Type 0) : Type 0 where
   pub holds : t'.bad ≡ false → A
 
 -- the tables with another list of registers
-abbrev pub with_list : Tables → List ℕ → ℕ → Bool → Tables
+abbrev pub with_list : Tables → List ℕ → ℕ → Bol → Tables
 with_list t l n b = record {
   before = t.before;
   above = t.above;
@@ -151,7 +151,7 @@ pub record Touched (t t' : Tables) (x : ℕ) : Type 0 where
   pub ok : WalkOk t'
   pub listed : t'.bad ≡ false → (k : ℕ) × (k < t'.ntouched) × (get_or t'.touched k 0 ≡ x)
 
-abbrev pub Drops : Tables → Tables → Line → Bool → Type 0
+abbrev pub Drops : Tables → Tables → Line → Bol → Type 0
 Drops t t' x r =
     (r ≡ false → t' ≡ t) × (r ≡ true → Did t t' (Dropped (plan_of t) (view_of t) x (view_of t')))
 
@@ -159,7 +159,7 @@ abbrev pub LaneIs : Terms → Terms → Value → Width → Option Value → Typ
 LaneIs t t' a w Option.none = t' ≡ t
 LaneIs t t' a w (Option.some v) = FromLane (table_of t) a w v (table_of t')
 
-abbrev pub SpreadIs : Terms → Terms → Bool → Width → Mem → Option Value → Type 0
+abbrev pub SpreadIs : Terms → Terms → Bol → Width → Mem → Option Value → Type 0
 SpreadIs t t' first w p Option.none = t' ≡ t
 SpreadIs t t' first w p (Option.some v) = SpreadFrom (table_of t) first w p v (table_of t')
 
@@ -167,24 +167,24 @@ abbrev pub MiddleOf : Width → Width → Option Width → Type 0
 MiddleOf u v Option.none = Unit {0}
 MiddleOf u v (Option.some m) = GrowsFour u m v
 
-abbrev pub GrowsIs : Terms → Terms → Bool → Width → Width → Name → Option Halves → Type 0
+abbrev pub GrowsIs : Terms → Terms → Bol → Width → Width → Name → Option Halves → Type 0
 GrowsIs t t' s u v a Option.none = t' ≡ t
 GrowsIs t t' s u v a (Option.some h) = Grows s u v a (table_of t) h.low h.high (table_of t')
 
 -- the line made this in the table
-pub record Spreads (t t' : Tables) (first : Bool) (w : Width) (p : Lane) (v : Value) : Type 0 where
+pub record Spreads (t t' : Tables) (first : Bol) (w : Width) (p : Lane) (v : Value) : Type 0 where
   pub table : Table
   pub made : Broadcasts (view_of t).table first (read_of (view_of t) first) w p v table
   pub is : view_of t' ≡ with_table (view_of t) table
 
-abbrev pub SpreadBy : Tables → Tables → Bool → Width → Lane → Option Value → Type 0
+abbrev pub SpreadBy : Tables → Tables → Bol → Width → Lane → Option Value → Type 0
 SpreadBy t t' first w p Option.none = t' ≡ t
 SpreadBy t t' first w p (Option.some v) = Did t t' (Spreads t t' first w p v)
 
-abbrev pub Zeroing : Bool → Whole → Vreg → Vreg → Type 0
+abbrev pub Zeroing : Bol → Whole → Vreg → Vreg → Type 0
 Zeroing r by a b = r ≡ true → (by ≡ Whole.Packed PackedOp.Xorps) × (a ≡ b)
 
-abbrev pub AddsLine : Tables → Tables → Line → Bool → Type 0
+abbrev pub AddsLine : Tables → Tables → Line → Bol → Type 0
 AddsLine t t' x r =
     (r ≡ false → t' ≡ t) × (r ≡ true → Did t t' (Added (plan_of t) (view_of t) x (view_of t')))
 
@@ -198,7 +198,7 @@ abbrev pub NextHalf : Mem → Option Mem → Type 0
 NextHalf at Option.none = Unit {0}
 NextHalf at (Option.some m) = Follows at m
 
-abbrev pub FollowsIf : Mem → Mem → Bool → Type 0
+abbrev pub FollowsIf : Mem → Mem → Bol → Type 0
 FollowsIf a b r = r ≡ true → Follows a b
 
 abbrev pub LongFound : Table → Mem → Option Halves → Type 0
@@ -252,7 +252,7 @@ pub record Given (P : Plan) (σ : View) (x l : ℕ) (τ : View) : Type 0 where
 abbrev pub PairsOps : Plan → View → Op → Op → View → Type 0
 PairsOps P σ a b τ = (π : ℕ → Places) → Paired P π σ (Inst.Op a) (Inst.Op b) τ
 
-abbrev pub PlainPair : Bool → Loc → Loc → Type 0
+abbrev pub PlainPair : Bol → Loc → Loc → Type 0
 PlainPair r a b = r ≡ true → (a ≡ b) × Plain a
 
 -- ---- calls
@@ -274,16 +274,16 @@ RealAt (At.Gpr n) = Unit {0}
 RealAt (At.Xmm n) = n < 32
 RealAt (At.Stack k) = Unit {0}
 
-abbrev pub AllReal : Signatures → Run → Bool → Type 0
+abbrev pub AllReal : Signatures → Run → Bol → Type 0
 AllReal s r b =
     b ≡ true → (r.first + r.len ≤ ATS) × ((k : ℕ) → k < r.len → RealAt (at_at s (r.first + k)))
 
-abbrev pub IsReal : Signatures → ℕ → Bool → Type 0
+abbrev pub IsReal : Signatures → ℕ → Bol → Type 0
 IsReal s g b =
     b ≡ true → (g < FNS) × AllReal s (sig_at s g).params true × AllReal s (sig_at s g).results true
 
 -- ---- the stores of two halves
-abbrev pub StoredBy : View → Mem → Mem → Vreg → Vreg → Mem → Vreg → Bool → Type 0
+abbrev pub StoredBy : View → Mem → Mem → Vreg → Vreg → Mem → Vreg → Bol → Type 0
 StoredBy σ at upper a b long w r =
     r ≡ true
     → (at ≡ long)
@@ -304,7 +304,7 @@ pub record Stored (σ : View) (first second after : Line) : Type 0 where
   pub low : Same (σ.before a.n).low (σ.after w.n).low
   pub high : Same (σ.before b.n).low (σ.after w.n).high
 
-abbrev pub StoresOk : View → Line → Line → Line → Bool → Type 0
+abbrev pub StoresOk : View → Line → Line → Line → Bol → Type 0
 StoresOk σ a b c r = r ≡ true → Stored σ a b c
 
 abbrev pub SameConst : Line → Line → Option Constant → Type 0
@@ -312,6 +312,6 @@ SameConst a b Option.none = Unit {0}
 SameConst a b (Option.some h) =
     (a ≡ Inst.Op (Op.Const h.reg h.bits)) × (b ≡ Inst.Op (Op.Const h.reg h.bits))
 
-abbrev pub WordsOk : Tables → Tables → Op → Op → Bool → Type 0
+abbrev pub WordsOk : Tables → Tables → Op → Op → Bol → Type 0
 WordsOk t t' a b r =
     (r ≡ false → t' ≡ t) × (r ≡ true → Did t t' (PairsOps (plan_of t) (view_of t) a b (view_of t')))

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop on floats around a call that doesn't return.
+//! A lop on floats around a call that doesn't return.
 
 use crate::writer::{FLOAT, WORD, Writer};
 use base::ItemId;
@@ -23,7 +23,7 @@ fn call(id: u64) -> FunctionRef<'static> {
 
 fn when(w: &mut Writer, count: u64, then: &[Statement<'_>]) {
     let test = Rvalue::Binary(Eq, WORD, Copy(1), Constant(WORD, count));
-    let (is_so, mut body) = (w.compute(Ty::Bool, test), BodyBuf::new());
+    let (is_so, mut body) = (w.compute(Ty::Bol, test), BodyBuf::new());
     for statement in then {
         body.push(statement);
     }
@@ -47,7 +47,7 @@ fn subject() -> PackedFunction {
 
     let turn = std::mem::replace(&mut w.body, BodyBuf::new());
     let mut block = BodyBuf::new();
-    block.push(&Statement::Loop(turn.as_body()));
+    block.push(&Statement::Lop(turn.as_body()));
     w.body.push(&Statement::Assign(2, Rvalue::Operand(Copy(0))));
     w.body.push(&Statement::Block(block.as_body()));
     w.finish(2, FLOAT, Copy(2))
@@ -74,7 +74,7 @@ fn main_function() -> PackedFunction {
     let arguments = [float(1.5), Constant(WORD, 4)];
     w.body
         .push(&Statement::Call(1, call(SUBJECT), List::new(&arguments)));
-    let differs = w.compute(Ty::Bool, Rvalue::Binary(Ne, FLOAT, Copy(1), float(7.5)));
+    let differs = w.compute(Ty::Bol, Rvalue::Binary(Ne, FLOAT, Copy(1), float(7.5)));
     w.report(differs)
 }
 
@@ -90,7 +90,7 @@ pub fn program() -> Program {
 }
 
 /// Whether a move between a vector register and memory counts from `rsp`.
-pub fn uses_frame(code: &[u8]) -> bool {
+pub fn uses_frame(code: &[u8]) -> bol {
     code.windows(4)
         .any(|it| it[0] == 0x0F && matches!(it[1], 0x10 | 0x11) && it[2] & 7 == 4 && it[3] == 0x24)
 }

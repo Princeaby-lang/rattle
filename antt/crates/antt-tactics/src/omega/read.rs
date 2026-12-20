@@ -44,7 +44,7 @@ pub enum Shape {
 
 /// The top of a number: what it is read as, the value with its calls folded, and what was read.
 #[derive(Clone, Copy)]
-pub struct Look {
+pub struct Lok {
     pub shape: Shape,
     pub folded: Val,
     pub head: Val,
@@ -56,7 +56,7 @@ pub struct Known {
     /// [`Call::extent`]
     sizes: Vec<[u64; 3]>,
     statements: Map<Val, Option<Stated>>,
-    looks: Map<Val, Look>,
+    loks: Map<Val, Lok>,
     /// with products whole, and multiplied out
     numbers: [Map<Val, Ex>; 2],
     /// the atom that a product is while it is whole
@@ -97,7 +97,7 @@ impl Call<'_, '_, '_> {
                 };
                 let ends = (m.node(end(from)?), m.node(end(to)?));
                 matches!(ends, (Tn::Zero, Tn::One) | (Tn::One, Tn::Zero)).then_some(())?;
-                let varies = m.terms.mentions(family, 0, 1) || m.terms.rooted(family);
+                let varies = m.terms.mentions(family, 0, 1) || m.terms.roted(family);
                 let along = match varies {
                     true => Val::dim(m.fresh(ty.flags())),
                     false => Val::ZERO,
@@ -171,7 +171,7 @@ impl Call<'_, '_, '_> {
         self.known.sizes[e.0 as usize]
     }
 
-    pub fn multiplies_out(&self, product: Ex) -> bool {
+    pub fn multiplies_out(&self, product: Ex) -> bol {
         let [_, terms, degree] = self.extent(product);
         terms <= MONOMIALS && degree <= DEGREE
     }
@@ -183,8 +183,8 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    pub fn top(&mut self, v: Val) -> Look {
-        if let Some(&known) = self.known.looks.get(&v) {
+    pub fn top(&mut self, v: Val) -> Lok {
+        if let Some(&known) = self.known.loks.get(&v) {
             return known;
         }
         // (a recursion is run, and not read layer by layer: a call of its own that a clause has left, and what is closed)
@@ -216,17 +216,17 @@ impl Call<'_, '_, '_> {
             shape = self.shape(head, false);
         }
         let shape = shape.unwrap_or(Shape::Whole);
-        let it = Look {
+        let it = Lok {
             shape,
             folded,
             head,
         };
-        self.known.looks.insert(v, it);
+        self.known.loks.insert(v, it);
         it
     }
 
     /// Whether an eliminator is about to take a constructor apart.
-    fn fires(&mut self, mut v: Val) -> bool {
+    fn fires(&mut self, mut v: Val) -> bol {
         let m = &mut *self.tc.m;
         while v.waits() && m.is_frame(v) {
             let on = m.open(m.part(v, 0));
@@ -240,7 +240,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// What the value is at sight.
-    fn shape(&mut self, v: Val, written: bool) -> Option<Shape> {
+    fn shape(&mut self, v: Val, written: bol) -> Option<Shape> {
         match self.tc.m.view(v) {
             View::Nat(_) | View::Big => {
                 let n = self.tc.number(v)?;
@@ -261,9 +261,9 @@ impl Call<'_, '_, '_> {
     }
 
     /// The number over its atoms. A product of unknowns is an atom, unless `products` are multiplied out.
-    pub fn number(&mut self, cx: Cx, root: Val, products: bool) -> Ex {
+    pub fn number(&mut self, cx: Cx, rot: Val, products: bol) -> Ex {
         self.enters(cx);
-        let mut todo = vec![(root, products)];
+        let mut todo = vec![(rot, products)];
         while let Some(&(v, products)) = todo.last() {
             if self.known.numbers[usize::from(products)].contains_key(&v) {
                 todo.pop();
@@ -275,17 +275,17 @@ impl Call<'_, '_, '_> {
                 Err(first) => todo.push(first),
             }
         }
-        self.known.numbers[usize::from(products)][&root]
+        self.known.numbers[usize::from(products)][&rot]
     }
 
     /// `Err`: this is to be read first.
-    fn one_number(&mut self, cx: Cx, v: Val, products: bool) -> Result<Ex, (Val, bool)> {
+    fn one_number(&mut self, cx: Cx, v: Val, products: bol) -> Result<Ex, (Val, bol)> {
         let of = |it: &Self, v, products| {
             let known = it.known.numbers[usize::from(products)].get(&v);
             known.copied().ok_or((v, products))
         };
-        let look = self.top(v);
-        let (op, a, b) = match look.shape {
+        let lok = self.top(v);
+        let (op, a, b) = match lok.shape {
             Shape::Numeral(e) => return Ok(e),
             Shape::Suc(a) => {
                 let a = of(self, a, products)?;
@@ -294,7 +294,7 @@ impl Call<'_, '_, '_> {
             }
             Shape::Op(op, a, b) => (op, a, b),
             // (an atom is the same however products are read)
-            _ if products && !matches!(look.shape, Shape::Pred(_)) => return of(self, v, false),
+            _ if products && !matches!(lok.shape, Shape::Pred(_)) => return of(self, v, false),
             Shape::Whole => return Ok(self.at(cx, v, Is::Plain, None)),
             Shape::Pred(a) => {
                 let e = of(self, a, products)?;
@@ -353,7 +353,7 @@ impl Call<'_, '_, '_> {
             K::Add => a + b,
             K::Mul => a * b,
             K::Sub => (a - b).max(Int::ZERO),
-            K::Div => a.div_floor(b),
+            K::Div => a.div_flor(b),
             K::Mod => a.rem_euclid(b),
             K::Min => a.min(b).clone(),
             _ => a.max(b).clone(),
@@ -363,7 +363,7 @@ impl Call<'_, '_, '_> {
     /// The terms of the statement that are atoms while products are whole, in the order of reading: the left side before the right, operands
     /// before their operation, a divisor before its dividend. With each: whether it stands under an operation that is an atom itself.
     /// They may name a pattern's variables, and are made no atoms of the call.
-    pub fn atoms_written(&mut self, it: Stated) -> Vec<(Val, bool)> {
+    pub fn atoms_written(&mut self, it: Stated) -> Vec<(Val, bol)> {
         let mut found = (Vec::new(), Map::default());
         if let Stated::Le(a, b) | Stated::Eq(a, b) | Stated::NotLe(a, b) | Stated::NotEq(a, b) = it
         {
@@ -378,9 +378,9 @@ impl Call<'_, '_, '_> {
     fn atoms_in(
         &mut self,
         v: Val,
-        under: bool,
-        found: &mut (Vec<(Val, bool)>, Map<(Val, bool), bool>),
-    ) -> bool {
+        under: bol,
+        found: &mut (Vec<(Val, bol)>, Map<(Val, bol), bol>),
+    ) -> bol {
         self.tc.m.deeper();
         if let Some(&has) = found.1.get(&(v, under)) {
             return has;

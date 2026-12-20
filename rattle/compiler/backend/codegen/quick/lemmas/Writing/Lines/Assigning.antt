@@ -5,9 +5,9 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Effects use
-    CanMove, Fetches, PutsAway, Runs, Spares, operand_for, room_for, word_at
+    CanMove, Fetches, PutsAway, Runs, Spares, operand_for, rom_for, word_at
 from Rattle.flat.specs.Internal.Writing.Moving use
-    Assigns, CanStore, IsStorable, Receives, Spills, StoresTo, is_stored, room_from
+    Assigns, CanStore, IsStorable, Receives, Spills, StoresTo, is_stored, rom_from
 from Rattle.flat.specs.Lemmas.Writing.Lines.Fetching use slot_is_memory
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use
     gpr_kept, keeps_less, keeps_now, keeps_then, reaches_less, reaches_now, reaches_then,
@@ -18,10 +18,10 @@ from Rattle.flat_machine.specs.Internal.Shows use register_word
 from Rattle.flat_machine.specs.Lines use Line
 from Rattle.x64_layout_theory.specs.Lemmas.Reading use load_low
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes, store_bytes_outside
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes, store_bytes_outside
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -147,8 +147,8 @@ mod _ (to slot from : ℕ) where
       → StoresTo (operand_for (Place.Slot slot)) 8 (Place.Register from) 0 second
       → PutsAway (to, slot) from (first ++ second)
   keeps_in_both _ _ (there, apart, real) is_word does stores place core low fits may =
-      let room : room_for from ≡ 8 = grind_qf only is_word in
-      let (near, (inside, allowed)) = rw room at (may there) in
+      let rom : rom_for from ≡ 8 = grind_qf only is_word in
+      let (near, (inside, allowed)) = rw rom at (may there) in
       reaches_then (does place core low fits tt) λ middle (spares, still, has).
         let same = gpr_kept spares.0 4 (omega only) (grind_qf only apart) in
         let at = slot_address middle slot near (omega only (inside, same)) in
@@ -163,7 +163,7 @@ mod _ (to slot from : ℕ) where
                   let outside =
                     store_bytes_outside core.mem 8 (core.gpr 4 + slot) (register_word core from)
                       address in
-                  rw (bytes, room) (grind_qf only (outside, there));
+                  rw (bytes, rom) (grind_qf only (outside, there));
               in_register = λ is_there.
                   keeps.registers to (grind_qf only (real, is_there)) (λ never. never)
                   ∙ has is_there;
@@ -177,7 +177,7 @@ mod _ (to slot from : ℕ) where
       → SpillsWhole slot from second
       → PutsAway (to, slot) from (first ++ second)
   keeps_whole _ _ (there, apart, real) is_float does spills place core low fits may =
-      let room : room_for from ≡ 16 = grind_qf only is_float in
+      let rom : rom_for from ≡ 16 = grind_qf only is_float in
       let test : ltb from 16 ≡ false = grind_qf only is_float in
       reaches_then (does place core low fits tt) λ middle (spares, still, has).
         let same = gpr_kept spares.0 4 (omega only) (grind_qf only apart) in
@@ -186,14 +186,14 @@ mod _ (to slot from : ℕ) where
         let half = sym own ∙ still in
         reaches_less
           (spills place middle low spares.0.fits
-            (rw (same, spares.0.rights) (rw room at (may there))))
+            (rw (same, spares.0.rights) (rw rom at (may there))))
           λ new (keeps, stored).
             let bytes = rw (same, spares.1) at stored in
             record {
               keeps = keeps_then spares.0 keeps λ _ never. absurd never;
               bytes = λ address.
                   let outside = store_bytes_outside core.mem 16 (core.gpr 4 + slot) all address in
-                  rw (bytes, room) (grind_qf only (outside, there));
+                  rw (bytes, rom) (grind_qf only (outside, there));
               in_register = λ is_there.
                   keeps.registers to (grind_qf only (real, is_there)) (λ never. never)
                   ∙ has is_there;
@@ -206,18 +206,18 @@ mod _ (to slot from : ℕ) where
             }
 
 pub receives_word : (slot : ℕ) (from : Place) (lines : List Line)
-    → (slot ≡ 0xffffffff) ⊎ (room_from from ≡ 8)
+    → (slot ≡ 0xffffffff) ⊎ (rom_from from ≡ 8)
     → Spills slot from lines
     → Receives slot from lines
 receives_word slot from _ narrow spills place core low fits (can, may) =
-    let room : ¬ (slot ≡ 0xffffffff) → room_from from ≡ 8 = grind_qf only narrow in
+    let rom : ¬ (slot ≡ 0xffffffff) → rom_from from ≡ 8 = grind_qf only narrow in
     let word = word_at core from % 2 ^ 64 in
-    reaches_less (spills place core low fits (can, λ there. rw (room there) at (may there)))
+    reaches_less (spills place core low fits (can, λ there. rw (rom there) at (may there)))
       λ _ (keeps, bytes). record {
         keeps = keeps;
         bytes = λ address.
             let outside = store_bytes_outside core.mem 8 (core.gpr 4 + slot) word address in
-            rw bytes (grind_qf only (outside, room));
+            rw bytes (grind_qf only (outside, rom));
         in_slot = λ there.
             let test : eqb slot 0xffffffff ≡ false = grind_qf only there in
             rw (bytes, test) (load_bytes-store_bytes core.mem 8 _ word (omega only));
@@ -228,15 +228,15 @@ pub receives_whole : (slot from : ℕ) (lines : List Line)
     → SpillsWhole slot from lines
     → Receives slot (Place.Register from) lines
 receives_whole slot from _ (there, is_float) spills place core low fits (_, may) =
-    let room : room_for from ≡ 16 = grind_qf only is_float in
+    let rom : rom_for from ≡ 16 = grind_qf only is_float in
     let test : ltb from 16 ≡ false = grind_qf only is_float in
     let all = core.vec (from - 16) in
-    reaches_less (spills place core low fits (rw room at (may there))) λ new (keeps, bytes).
+    reaches_less (spills place core low fits (rw rom at (may there))) λ new (keeps, bytes).
       record {
         keeps = keeps;
         bytes = λ address.
             let outside = store_bytes_outside core.mem 16 (core.gpr 4 + slot) all address in
-            rw (bytes, room) (grind_qf only (outside, there));
+            rw (bytes, rom) (grind_qf only (outside, there));
         in_slot = λ _.
             let whole : load_bytes new.mem 16 (core.gpr 4 + slot) ≡ all =
               rw bytes (load_bytes-store_bytes core.mem 16 _ all (fits.1 _)) in

@@ -22,7 +22,7 @@ use crate::{faces, judge, lower, split, unify};
 ///
 /// Premises, in this order: T's head form is a record type, which each pattern at x's slot fits; the type of every variable after x that stays lives before x (15.2); G is
 /// a Kan type (15.4), which [`crate::unify::open`] asks after the node is recorded. Then x leaves
-/// Δ, the components stand where x stood, everything goes through `[⟨c̄⟩/x]`, and every clause alive
+/// Δ, the components stand where x stod, everything goes through `[⟨c̄⟩/x]`, and every clause alive
 /// goes into the one case.
 pub(super) fn open<S: Sem>(
     s: &mut S,

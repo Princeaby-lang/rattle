@@ -16,7 +16,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, Nat, [], addBits, eqBits, eqBool, eqNat, false, modNat, mulNat, subBits, subNat, true, !◌,
+  Bol, Nat, [], addBits, eqBits, eqBol, eqNat, false, modNat, mulNat, subBits, subNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{effectiveAddress, linearStart, readGpr, writeGpr}
@@ -56,7 +56,7 @@ unfoldable pub requireShadowStack : Sem Unit
 requireShadowStack = do udIf (! Regs-shadowActive (← regs))
 
 -- SDM 2B RDSSP does not exclude the 8086 modes.
-unfoldable pub readsShadow : Sem Bool
+unfoldable pub readsShadow : Sem Bol
 readsShadow = do
   r ← regs
   if Regs-shadowEnabled r && Regs-in8086Mode r
@@ -102,7 +102,7 @@ unfoldable pub tokenSlot : (ssp : Bits 64) → Bits 64
 tokenSlot ssp = (ssp &&& ~~~ 7 # 64) - 8 # 64
 
 unfoldable pub restoreToken : (r : Regs) (ssp : Bits 64) → Bits 64
-restoreToken r ssp = Bits.splice ssp 0 (Bits.ofBool 2 (Regs-in64BitMode r))
+restoreToken r ssp = Bits.splice ssp 0 (Bits.ofBol 2 (Regs-in64BitMode r))
 
 unfoldable pub previousToken : (r : Regs) → Bits 64
 previousToken r = Bits.setBit (restoreToken r r.ssp) 1 true
@@ -147,7 +147,7 @@ run (rstorssp token) = do
   la ← alignedAddress rstorsspAlignedFirst token 8
   r ← regs
   let previous = previousToken r
-  let valid : Bits 64 → Bool =
+  let valid : Bits 64 → Bol =
       λ t. Size32Up-wrap (Regs-addressWidth r) t == restoreToken r t && tokenSlot t == la
   old ← lockedRmw (← locateShadow la 8 shadowWrite) λ t. if valid t then previous else t
   raiseIf (! valid old) (Exception.controlProtection ControlFault.rstorssp)

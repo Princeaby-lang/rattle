@@ -80,7 +80,7 @@ fn spare_the_field<T: Types>(st: &mut State<T>, q: &Equation<T>) {
     }
 }
 
-/// Every unsolved component of the field becomes spared (3.7). It is a loop, since a field opens as
+/// Every unsolved component of the field becomes spared (3.7). It is a lop, since a field opens as
 /// deep as its type.
 fn spare<T: Types>(field: &mut FieldNow<T>) {
     let mut to_spare = vec![field];
@@ -97,7 +97,7 @@ fn spare<T: Types>(field: &mut FieldNow<T>) {
 
 /// The first half of each of Record's guards (7.2a, 7.2b; 7.5 and 7.6's pass on): T's head form is a record type with one
 /// field or more.
-pub(super) fn has_fields<T: Types>(head: &TypeHead<T>) -> bool {
+pub(super) fn has_fields<T: Types>(head: &TypeHead<T>) -> bol {
     matches!(head, TypeHead::Record { fields, .. } if !fields.is_empty())
 }
 
@@ -176,7 +176,7 @@ fn the_side_is_shut<S: Sem>(
 }
 
 /// Record (7.2). `by` is the guard's yes: why the equation is taken apart; with it T's head form is a record type with one
-/// field or more. The step takes one field and the rest: q₁, and q₂ unless one field was all, stand where q stood, and
+/// field or more. The step takes one field and the rest: q₁, and q₂ unless one field was all, stand where q stod, and
 /// everything goes through `[ap(u, q₁, q₂)/q]`.
 pub(super) fn record<S: Sem>(
     s: &mut S,
@@ -328,7 +328,7 @@ fn first_and_rest<S: Sem>(
         return Ok(None);
     };
     // At three fields or more the rest is the × type of the later ones, made by `tele_rest`, and the shape wants that
-    // type's own field names. At two it is the second field's type, which is not looked into.
+    // type's own field names. At two it is the second field's type, which is not loked into.
     let later = if fields.len() > 2 {
         let TypeHead::Record { fields: later, .. } = judge::type_head_or_none(s, at_u)?.0 else {
             return Ok(None);

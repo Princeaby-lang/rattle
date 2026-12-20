@@ -11,18 +11,18 @@ from Rattle.mid.types use LaneOp, VectorOp
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Bits use count_low_ones, count_ones
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Bits.Counting use count_ones_parts
-from RattleLemmas.Widths use bits, bytes, of_bool
+from RattleLemmas.Profs.Bits.Counting use count_ones_parts
+from RattleLemmas.Widths use bits, bytes, of_bol
 from RattleLemmas.Words use sign_bit
 from native.Bits use two-pow-pos
 from native.Nat use mul-add, mul-le-mul_left, mul-mod_right, mul-zero, mul_comm, pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- top bits and totals
 -- the top bit of a lane of a mask
-pub msb_ones : (u : Width) (t : Bool) → sign_bit (width u) (ones_if (width u) t) ≡ t
+pub msb_ones : (u : Width) (t : Bol) → sign_bit (width u) (ones_if (width u) t) ≡ t
 msb_ones Width.W8 true = refl
 msb_ones Width.W8 false = refl
 msb_ones Width.W16 true = refl
@@ -41,15 +41,15 @@ pub total_added : (n : ℕ) (f g : ℕ → ℕ) → total n (λ i. f i + g i) �
 total_added zero f g = refl
 total_added (suc n) f g = omega (total_added n f g)
 
-pub bits_below : (n : ℕ) (g : ℕ → Bool) → total n (λ i. 2 ^ i * of_bool (g i)) < 2 ^ n
+pub bits_below : (n : ℕ) (g : ℕ → Bol) → total n (λ i. 2 ^ i * of_bol (g i)) < 2 ^ n
 bits_below zero g = omega
 bits_below (suc n) g =
     let rest = bits_below n g in
-    let top : of_bool (g n) ≤ 1 = by (g n) in
-    let most : 2 ^ n * of_bool (g n) ≤ 2 ^ n * 1 = mul-le-mul_left (2 ^ n) top in
+    let top : of_bol (g n) ≤ 1 = by (g n) in
+    let most : 2 ^ n * of_bol (g n) ≤ 2 ^ n * 1 = mul-le-mul_left (2 ^ n) top in
     omega (pow-suc 2 n)
   where
-    by : (t : Bool) → of_bool t ≤ 1
+    by : (t : Bol) → of_bol t ≤ 1
     by true = omega
     by false = omega
 
@@ -57,18 +57,18 @@ pub top_below : (u : Width) (x : ℕ) → top_bits u x < 2 ^ per u
 top_below u x = bits_below (per u) λ i. sign_bit (width u) (lane u x i)
 
 -- ---- the count of top bits
-one_bit : (t : Bool) → count_ones (of_bool t) ≡ of_bool t
+one_bit : (t : Bol) → count_ones (of_bol t) ≡ of_bol t
 unfolding count_ones count_low_ones
 one_bit true = refl
 one_bit false = refl
 
-ones_bits : (n : ℕ) (g : ℕ → Bool)
-    → count_ones (total n λ i. 2 ^ i * of_bool (g i)) ≡ total n λ i. of_bool (g i)
+ones_bits : (n : ℕ) (g : ℕ → Bol)
+    → count_ones (total n λ i. 2 ^ i * of_bol (g i)) ≡ total n λ i. of_bol (g i)
 unfolding count_ones count_low_ones
 ones_bits zero g = refl
 ones_bits (suc n) g =
-    let r = total n λ i. 2 ^ i * of_bool (g i) in
-    let b = of_bool (g n) in
+    let r = total n λ i. 2 ^ i * of_bol (g i) in
+    let b = of_bol (g n) in
     let same : r + 2 ^ n * b ≡ b * 2 ^ n + r = omega (mul_comm b (2 ^ n)) in
     ap count_ones same
     ∙ count_ones_parts n b r (bits_below n g)
@@ -76,7 +76,7 @@ ones_bits (suc n) g =
     ∙ omega
 
 abbrev top_count : Width → ℕ → ℕ
-top_count u x = total (per u) λ i. of_bool (sign_bit (width u) (lane u x i))
+top_count u x = total (per u) λ i. of_bol (sign_bit (width u) (lane u x i))
 
 -- each lane of a mask that is set is one less than a whole lane
 mask_lanes : (u : Width) (x : ℕ)
@@ -86,15 +86,15 @@ mask_lanes u x m =
     let M = 2 ^ bits (width u) in
     let one : (i : ℕ)
         → i < per u
-        → lane u x i + of_bool (sign_bit (width u) (lane u x i))
-          ≡ M * of_bool (sign_bit (width u) (lane u x i)) =
+        → lane u x i + of_bol (sign_bit (width u) (lane u x i))
+          ≡ M * of_bol (sign_bit (width u) (lane u x i)) =
       λ i h.
         let p = m i h in rw (p.1, msb_ones u p.0) (whole M p.0 (two-pow-pos (bits (width u)))) in
-    sym (total_added (per u) (lane u x) λ i. of_bool (sign_bit (width u) (lane u x i)))
+    sym (total_added (per u) (lane u x) λ i. of_bol (sign_bit (width u) (lane u x i)))
     ∙ total_ext (per u) _ _ one
-    ∙ total_scaled M (per u) λ i. of_bool (sign_bit (width u) (lane u x i))
+    ∙ total_scaled M (per u) λ i. of_bol (sign_bit (width u) (lane u x i))
   where
-    whole : (M : ℕ) (t : Bool) → 0 < M → cond t (M - 1) 0 + of_bool t ≡ M * of_bool t
+    whole : (M : ℕ) (t : Bol) → 0 < M → cond t (M - 1) 0 + of_bol t ≡ M * of_bol t
     whole M true pos = omega
     whole M false pos = omega
 

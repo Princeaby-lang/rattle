@@ -4,10 +4,10 @@
 //! Testing each item when a check first reaches it.
 
 ghost { from Rattle.types.specs.Internal.Library use MarksLibrary, MarksLibraryIf };
-ghost { from Rattle.types.specs.Internal.Marking use HasRoom };
+ghost { from Rattle.types.specs.Internal.Marking use HasRom };
 ghost { from Rattle.types.specs.Checks.Kinds use IsScope };
-ghost { from Rattle.types.specs.Layout.Lookup use item_at };
-ghost { from Rattle.types.specs.Checks.Reachable use AreShared, HasLibrary, IsGood, or_local };
+ghost { from Rattle.types.specs.Layout.Lokup use item_at };
+ghost { from Rattle.types.specs.Checks.Reachable use AreShared, HasLibrary, IsGod, or_local };
 ghost {
   from Rattle.types.specs.Checks.Tested use AreTested, NamesSeen, StayMarked, is_marked, is_seen
 };
@@ -29,8 +29,8 @@ use std::sync::Arc;
 pub struct Tested<'a> {
     items: &'a Items,
     search: Search<'a>,
-    has_library: bool,
-    ghost has_room: { HasRoom items.now search },
+    has_library: bol,
+    ghost has_rom: { HasRom items.now search },
     ghost are_tested: { AreTested items.now search.marks },
     ghost library: { MarksLibraryIf has_library items.now search.marks },
 }
@@ -79,7 +79,7 @@ impl<'a> Tested<'a> {
         self.items
     }
 
-    /// It finds sooner what was tested last.
+    /// It finds soner what was tested last.
     #[inline]
     pub fn view<'b>(&'b self, local: &'b [Item]) -> View<'b>
         ensures items { result.items.now ≡ self.now.items.now }
@@ -88,7 +88,7 @@ impl<'a> Tested<'a> {
         self.search.view(self.items, local)
     }
 
-    pub fn marks(&self) -> Snapshot<Vec<bool>>
+    pub fn marks(&self) -> Snapshot<Vec<bol>>
         ensures { result.value ≡ marks_of self.now }
     {
         self.search.marks()
@@ -96,7 +96,7 @@ impl<'a> Tested<'a> {
 
     /// Whether there is such an item, and it passes with all that it leads to. The answer doesn't
     /// depend on earlier calls.
-    pub fn reach(&mut self, id: ItemId) -> bool
+    pub fn reach(&mut self, id: ItemId) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures marked {
@@ -104,7 +104,7 @@ impl<'a> Tested<'a> {
         }
         ensures found { IsTrue result → IsSome (item_at self.old.items.now id) }
         ensures complete {
-            (good : _) → IsGood self.old.items.now good → IsTrue (good id) → IsTrue result
+            (god : _) → IsGod self.old.items.now god → IsTrue (god id) → IsTrue result
         }
     {
         self.search.reach(self.items, id)
@@ -112,16 +112,16 @@ impl<'a> Tested<'a> {
 
     /// The same, but it may also be one of a function's own items, which this doesn't test.
     #[inline]
-    pub fn see(&mut self, local: &[Item], id: ItemId) -> bool
+    pub fn see(&mut self, local: &[Item], id: ItemId) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures seen {
             IsTrue result → IsTrue (is_seen self.old.items.now (marks_of self.new) local.now id)
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → IsTrue (or_local good local.now id)
+            (god : _)
+            → IsGod self.old.items.now god
+            → IsTrue (or_local god local.now id)
             → IsTrue result
         }
         ensures found { IsTrue result → IsSome (world_of self.old.items.now local.now id) }
@@ -131,7 +131,7 @@ impl<'a> Tested<'a> {
 
     /// The same, but it finds those by the index.
     #[inline]
-    pub fn see_indexed(&mut self, local: &[Item], by_id: LocalIndex<'_>, id: ItemId) -> bool
+    pub fn see_indexed(&mut self, local: &[Item], by_id: LocalIndex<'_>, id: ItemId) -> bol
         requires { IsIndexOf by_id local.now }
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
@@ -139,9 +139,9 @@ impl<'a> Tested<'a> {
             IsTrue result → IsTrue (is_seen self.old.items.now (marks_of self.new) local.now id)
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → IsTrue (or_local good local.now id)
+            (god : _)
+            → IsGod self.old.items.now god
+            → IsTrue (or_local god local.now id)
             → IsTrue result
         }
         ensures found { IsTrue result → IsSome (world_of self.old.items.now local.now id) }
@@ -154,7 +154,7 @@ impl<'a> Tested<'a> {
             || self.reach(id)
     }
 
-    pub fn reach_table(&mut self, local: &[Item], table: &Table) -> bool
+    pub fn reach_table(&mut self, local: &[Item], table: &Table) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures seen {
@@ -162,9 +162,9 @@ impl<'a> Tested<'a> {
             → NamesSeen (is_seen self.old.items.now (marks_of self.new) local.now) table.now
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → NamesSeen (or_local good local.now) table.now
+            (god : _)
+            → IsGod self.old.items.now god
+            → NamesSeen (or_local god local.now) table.now
             → IsTrue result
         }
     {
@@ -176,14 +176,14 @@ impl<'a> Tested<'a> {
         true
     }
 
-    /// The same, along with the test of the table itself, which looks up the same items.
+    /// The same, along with the test of the table itself, which loks up the same items.
     pub fn reach_scope<'b>(
         &mut self,
         local: &'b [Item],
         by_id: LocalIndex<'b>,
         table: &Table,
         generics: &Generics,
-    ) -> bool
+    ) -> bol
     where
         'a: 'b,
         requires { IsIndexOf by_id local.now }
@@ -197,10 +197,10 @@ impl<'a> Tested<'a> {
             IsTrue result → IsScope (world_of self.old.items.now local.now) table.now generics.now
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → AreShared self.old.items.now good local.now
-            → NamesSeen (or_local good local.now) table.now
+            (god : _)
+            → IsGod self.old.items.now god
+            → AreShared self.old.items.now god local.now
+            → NamesSeen (or_local god local.now) table.now
             → IsScope (world_of self.old.items.now local.now) table.now generics.now
             → IsTrue result
         }
@@ -211,14 +211,14 @@ impl<'a> Tested<'a> {
 
     /// What lowering calls by name. Only the first success costs anything.
     #[inline]
-    pub fn reach_library(&mut self) -> bool
+    pub fn reach_library(&mut self) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures marked { IsTrue result → MarksLibrary self.old.items.now (marks_of self.new) }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → HasLibrary self.old.items.now good
+            (god : _)
+            → IsGod self.old.items.now god
+            → HasLibrary self.old.items.now god
             → IsTrue result
         }
     {
@@ -228,14 +228,14 @@ impl<'a> Tested<'a> {
         self.has_library
     }
 
-    fn test_library(&mut self) -> bool
+    fn test_library(&mut self) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures marked { IsTrue result → MarksLibrary self.old.items.now (marks_of self.new) }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → HasLibrary self.old.items.now good
+            (god : _)
+            → IsGod self.old.items.now god
+            → HasLibrary self.old.items.now god
             → IsTrue result
         }
     {
@@ -250,7 +250,7 @@ impl<'a> Tested<'a> {
         self.reach_present(&impls)
     }
 
-    fn reach_any(&mut self, id: Option<ItemId>) -> bool
+    fn reach_any(&mut self, id: Option<ItemId>) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures marked {
@@ -258,9 +258,9 @@ impl<'a> Tested<'a> {
             → IfSome id λ it. IsTrue (is_marked self.old.items.now (marks_of self.new) it)
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → IfSome id (λ it. IsTrue (good it))
+            (god : _)
+            → IsGod self.old.items.now god
+            → IfSome id (λ it. IsTrue (god it))
             → IsTrue result
         }
     {
@@ -270,7 +270,7 @@ impl<'a> Tested<'a> {
         }
     }
 
-    fn reach_present(&mut self, ids: &[ItemId]) -> bool
+    fn reach_present(&mut self, ids: &[ItemId]) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures marked {
@@ -282,9 +282,9 @@ impl<'a> Tested<'a> {
                 ids.now
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → All (λ id. IsSome (item_at self.old.items.now id) → IsTrue (good id)) ids.now
+            (god : _)
+            → IsGod self.old.items.now god
+            → All (λ id. IsSome (item_at self.old.items.now id) → IsTrue (god id)) ids.now
             → IsTrue result
         }
     {
@@ -297,7 +297,7 @@ impl<'a> Tested<'a> {
     }
 
     #[inline]
-    fn see_any(&mut self, local: &[Item], id: Option<ItemId>) -> bool
+    fn see_any(&mut self, local: &[Item], id: Option<ItemId>) -> bol
         ensures items { self.new.items.now ≡ self.old.items.now }
         ensures kept { StayMarked self.old.items.now (marks_of self.old) (marks_of self.new) }
         ensures seen {
@@ -305,9 +305,9 @@ impl<'a> Tested<'a> {
             → IfSome id λ it. IsTrue (is_seen self.old.items.now (marks_of self.new) local.now it)
         }
         ensures complete {
-            (good : _)
-            → IsGood self.old.items.now good
-            → IfSome id (λ it. IsTrue (or_local good local.now it))
+            (god : _)
+            → IsGod self.old.items.now god
+            → IfSome id (λ it. IsTrue (or_local god local.now it))
             → IsTrue result
         }
     {

@@ -5,10 +5,10 @@
 from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Iterator.Counted use firsts, seconds
-from Rattle.std.specs.Collections.Hashed use Map, Passes, lookup
+from Rattle.std.specs.Collections.Hashed use Map, Passes, lokup
 from Rattle.std.specs.Collections.Sifting use Keeper
 from RattleOwnership.References use MutValue, RefValue
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, Permᴰ, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -19,13 +19,13 @@ mod _ {K V : Type 0} where
   abbrev pub values_in : MutValue (Map K V) → MutValue (List V)
   values_in it = record { old = seconds it.old; new = seconds it.new }
 
-  abbrev pub IsLoanOf : MutValue (Map K V) → (test : K → Bool) → Option (MutValue V) → Type 0
-  IsLoanOf it test none = lookup it.old test ≡ none
+  abbrev pub IsLoanOf : MutValue (Map K V) → (test : K → Bol) → Option (MutValue V) → Type 0
+  IsLoanOf it test none = lokup it.old test ≡ none
   IsLoanOf it test (some value) =
-      (lookup it.old test ≡ some value.old) × (lookup it.new test ≡ some value.new)
+      (lokup it.old test ≡ some value.old) × (lokup it.new test ≡ some value.new)
 
   -- Each query gets its key's value, and the other values stay.
-  pub record LendsEach {Q : Type 0} (test : Q → K → Bool) (queries : List Q)
+  pub record LendsEach {Q : Type 0} (test : Q → K → Bol) (queries : List Q)
       (it : MutValue (Map K V)) (values : List (Option (MutValue V))) : Type 0 where
     pub each : (index : ℕ) (query : Q) (value : Option (MutValue V))
         → HasAt queries index query
@@ -38,7 +38,7 @@ mod _ {K V : Type 0} where
         → HasAt it.new position entry
 
   -- Two of the queries find one entry.
-  abbrev pub Overlap : {Q : Type 0} (test : Q → K → Bool) (queries : List Q) → Map K V → Type 0
+  abbrev pub Overlap : {Q : Type 0} (test : Q → K → Bol) (queries : List Q) → Map K V → Type 0
   Overlap {Q} test queries it =
       let Finds = λ (index position : ℕ). (query : Q) × HasAt queries index query × Passes it (test query) position in
       (first : ℕ) × (second : ℕ) × (position : ℕ) × first < second × Finds first position × Finds second position
@@ -72,7 +72,7 @@ extracting it test = record {
 
 mod _ {𝓁} {K V F : Type 0} (gives : Keeper {𝓁} F K V) where
   -- One of the rest is tested, which leaves this value. The map loses it if it passes.
-  pub record Tests (before : Progress K V F) (entry : K × V) (value : V) (passes : Bool)
+  pub record Tests (before : Progress K V F) (entry : K × V) (value : V) (passes : Bol)
       (after : Progress K V F) : Type 𝓁 where
     pub rest : Permᴰ before.rest (entry ∷ after.rest)
     pub answer :
@@ -102,7 +102,7 @@ abbrev pub as_entry : {K : Type 0} → Option K → Option (K × Unit {0})
 as_entry none = none
 as_entry (some key) = some (key, tt)
 
-mod _ {𝓁} {K F : Type 0} (gives : F → RefValue K → Bool → F → Type 𝓁) where
+mod _ {𝓁} {K F : Type 0} (gives : F → RefValue K → Bol → F → Type 𝓁) where
   abbrev pub OnKeys : Keeper {𝓁} F K (Unit {0})
   OnKeys test entry = gives test entry.0
 

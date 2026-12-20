@@ -122,7 +122,7 @@ fn keep_unless_thunk(main: ItemId, it: Definition, kept: &mut Vec<Definition>)
 }
 
 #[never_panics]
-fn is_thunk(symbol: Symbol, main: ItemId) -> bool
+fn is_thunk(symbol: Symbol, main: ItemId) -> bol
     ensures { result ≡ is_thunk main symbol }
 {
     match symbol {
@@ -133,7 +133,7 @@ fn is_thunk(symbol: Symbol, main: ItemId) -> bool
 
 /// It can't abort before it has its frame, so a full cache may count as that frame's overflow.
 #[never_panics]
-fn has_plain_main(sides: &Sides<'_>) -> bool
+fn has_plain_main(sides: &Sides<'_>) -> bol
     ensures { IsTrue result → HasPlainMain sides.now }
 {
     let Some(main) = present::function_with(sides.crates, sides.main) else {
@@ -158,10 +158,10 @@ fn define_each(
             (HasEach (HasCopy (IsPresent sides.now) copies.now) ids)
     }
 {
-    let (mut ids, mut room) = (Vec::new(), Room::new(limits));
+    let (mut ids, mut rom) = (Vec::new(), Rom::new(limits));
     for copy in copies {
         let id = declaration_of_copy(copy.id());
-        if !define_one(sides, copy, declared_later, &mut room, id, declared, out)? {
+        if !define_one(sides, copy, declared_later, &mut rom, id, declared, out)? {
             continue;
         }
         ids.push(id);
@@ -175,11 +175,11 @@ fn define_one(
     sides: &Sides<'_>,
     copy: &Named<PackedFunction>,
     declared_later: &HashSet<u64>,
-    room: &mut Room,
+    rom: &mut Rom,
     id: ItemId,
     declared: &Declaration,
     out: &mut Vec<Definition>,
-) -> Result<bool, Refusal>
+) -> Result<bol, Refusal>
     requires { IsPlaced sides.now }
     ensures {
         IfOk result λ is_defined.
@@ -187,7 +187,7 @@ fn define_one(
             λ whole. IsTrue is_defined → DefinesCopy (IsPresent sides.now) copy.now id whole
     }
 {
-    if declared_later.contains(&copy.id().to_bits()) || !room.takes(copy) {
+    if declared_later.contains(&copy.id().to_bits()) || !rom.takes(copy) {
         return Ok(false);
     }
     let Some(recipe) = recipe_for(copy) else {
@@ -206,7 +206,7 @@ fn define_one(
 
 /// Its tables are built even if it never runs, so they have to be few, and within the runtime's depth.
 #[never_panics]
-pub(crate) fn is_small(copy: &Named<PackedFunction>, limits: CompilationConfig) -> bool {
+pub(crate) fn is_small(copy: &Named<PackedFunction>, limits: CompilationConfig) -> bol {
     copy.item().get().generics.terms.len().saturating_add(2) <= most_depth(limits) as usize
 }
 
@@ -220,22 +220,22 @@ fn most_depth(limits: CompilationConfig) -> u32 {
 
 /// What is left for the terms of copies that aren't small. Each one's recipe spells all of its own.
 #[derive(Drop)]
-pub struct Room {
+pub struct Rom {
     left: usize,
     limits: CompilationConfig,
 }
 
-impl Room {
+impl Rom {
     #[never_panics]
     pub fn new(limits: CompilationConfig) -> Self {
-        Room {
+        Rom {
             left: MAX_LARGE_DESCRIPTIONS,
             limits,
         }
     }
 
     #[never_panics]
-    pub fn takes(&mut self, copy: &Named<PackedFunction>) -> bool {
+    pub fn takes(&mut self, copy: &Named<PackedFunction>) -> bol {
         if is_small(copy, self.limits) {
             return true;
         }
@@ -279,7 +279,7 @@ fn depth_of(terms: List<'_, Term<'_>>) -> u32 {
     deepest
 }
 
-/// A term that isn't an earlier one is too deep.
+/// A term that isn't an earlier one is to deep.
 #[never_panics]
 fn deepest_of(terms: List<'_, TermIndex>, depths: &[u32]) -> u32 {
     let mut deepest = 0;

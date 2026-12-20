@@ -145,7 +145,7 @@ mod Subtype where
   pub from mathlib.Core.Ext.Subtype use ext_iff
   pub from mathlib.Core.Prelude.Subtype use coded, property
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Quotient
 
   pub mod Quotient where
@@ -631,9 +631,9 @@ pub mod IndexedPartition where
           out_false
             (Set.Subset.unfold (Disjoint.le-bot (dis ⬝ x' ⬝ x'' ⬝ in_not h)) x (in_and hxi hxj));
       some = λ i. Set.Nonempty.some {s = s i} (nonempty i);
-      some_mem' = λ i. Exists.choose_spec (nonempty i);
-      index = λ x. Exists.choose (ex x);
-      mem_index' = λ x. Exists.choose_spec (ex x);
+      some_mem' = λ i. Exists.chose_spec (nonempty i);
+      index = λ x. Exists.chose (ex x);
+      mem_index' = λ x. Exists.chose_spec (ex x);
     }
 
     -- On a unique index set there is the obvious trivial partition
@@ -688,14 +688,14 @@ pub mod IndexedPartition where
   -- The quotient associated to an indexed partition.
   unfoldable pub Quotient {ℓ κ} :
       {ι : Type ℓ} {α : Type κ} {s : ι → Set α} (hs : IndexedPartition s) → Type κ
-  Quotient hs = Root.Quotient (setoid hs)
+  Quotient hs = Rot.Quotient (setoid hs)
 
   pub mod Quotient where
     instance unfoldable abbrev pub coded {ℓ κ} :
         {ι : Type ℓ} {α : Type κ} ⦃cα : Coded α⦄ {s : ι → Set α} {hs : IndexedPartition s}
         → Coded (Quotient hs)
     unfolding Quotient
-    coded = Root.Quotient.coded
+    coded = Rot.Quotient.coded
 
   from Quotient use coded as Quotient-coded
 
@@ -703,7 +703,7 @@ pub mod IndexedPartition where
   unfoldable pub proj {ℓ κ} :
       {ι : Type ℓ} {α : Type κ} {s : ι → Set α} (hs : IndexedPartition s) → α → Quotient hs
   unfolding Quotient
-  proj hs a = Root.Quotient.mk'' a
+  proj hs a = Rot.Quotient.mk'' a
 
   pub mod Quotient where
     mod _ {ℓ κ} {ι : Type ℓ} {α : Type κ} {s : ι → Set α} where
@@ -712,20 +712,20 @@ pub mod IndexedPartition where
       inhabited hs = record { default = proj hs default }
 
       unfoldable abbrev pub unwrap :
-          {hs : IndexedPartition s} (x : Quotient hs) → Root.Quotient (setoid hs)
+          {hs : IndexedPartition s} (x : Quotient hs) → Rot.Quotient (setoid hs)
       unfolding Quotient
       unwrap x = x
 
     mod _ {ℓ κ} {ι : Type ℓ} {α : Type κ} {s : ι → Set α} {hs : IndexedPartition s} where
-      unfoldable abbrev pub wrap : (x : Root.Quotient (setoid hs)) → Quotient hs
+      unfoldable abbrev pub wrap : (x : Rot.Quotient (setoid hs)) → Quotient hs
       unfolding Quotient
       wrap x = x
 
       instance abbrev pub wrap-cast : Wrap (Quotient hs)
-      wrap-cast = record { Inner = Root.Quotient (setoid hs); fn = wrap }
+      wrap-cast = record { Inner = Rot.Quotient (setoid hs); fn = wrap }
 
       instance abbrev pub unwrap-cast : Unwrap (Quotient hs)
-      unwrap-cast = record { Inner = Root.Quotient (setoid hs); fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Quotient (setoid hs); fn = unwrap }
 
   from Quotient use inhabited as Quotient-inhabited
 
@@ -761,7 +761,7 @@ pub mod IndexedPartition where
     pub equiv_quotient-index : ⟦ equiv_quotient ⟧ ∘ hs.index ≡ proj hs
     equiv_quotient-index = fun_ext equiv_quotient-index_apply
 
-    -- A map choosing a representative for each element of the quotient associated to an indexed
+    -- A map chosing a representative for each element of the quotient associated to an indexed
     -- partition.
     unfoldable pub out : Quotient hs ↪ α
     out = Embedding.trans (Equiv.to_embedding (Equiv.symm equiv_quotient)) (record {
@@ -777,7 +777,7 @@ pub mod IndexedPartition where
 
     -- The indices of `Quotient.out` and `out` are equal.
     pub index-out :
-        (x : Quotient hs) → hs.index (Root.Quotient.out (Quotient.unwrap x)) ≡ hs.index (⟦ out ⟧ x)
+        (x : Quotient hs) → hs.index (Rot.Quotient.out (Quotient.unwrap x)) ≡ hs.index (⟦ out ⟧ x)
     unfolding DFunLike.coe Embedding.trans equiv_quotient out
         Setoid.quotient_ker_equiv_of_right_inverse
     index-out x = dec (

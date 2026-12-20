@@ -119,10 +119,10 @@ def plain_args(n, level):
 
 def demangled(symbols):
     # ('-i': without it binutils prints each crate's disambiguator, as in 'antt_elab[846817f741e279d3]::')
-    for tool in (["rustfilt"], ["llvm-cxxfilt"], ["c++filt", "-i"]):
+    for tol in (["rustfilt"], ["llvm-cxxfilt"], ["c++filt", "-i"]):
         try:
             out = subprocess.run(
-                tool,
+                tol,
                 input="\n".join(symbols),
                 capture_output=True,
                 text=True,
@@ -143,15 +143,15 @@ def demangled(symbols):
 
 
 def cycles(nodes, out):
-    """the strongly connected components that hold a cycle (Tarjan's, by a loop)"""
+    """the strongly connected components that hold a cycle (Tarjan's, by a lop)"""
     index, low, on, stack, found = {}, {}, set(), [], []
-    for root in nodes:
-        if root in index:
+    for rot in nodes:
+        if rot in index:
             continue
-        index[root] = low[root] = len(index)
-        stack.append(root)
-        on.add(root)
-        work = [(root, iter(out(root)))]
+        index[rot] = low[rot] = len(index)
+        stack.append(rot)
+        on.add(rot)
+        work = [(rot, iter(out(rot)))]
         while work:
             v, rest = work[-1]
             for w in rest:
@@ -235,7 +235,7 @@ def asks_late(paths, wanted, is_ask, same_cycle):
         for b in order:
             asked = asked_at[b]
             for m, symbols in names[b]:
-                asked = asked or bool(m and is_ask(m.group(1)))
+                asked = asked or bol(m and is_ask(m.group(1)))
                 for c in (
                     ()
                     if asked
@@ -400,7 +400,7 @@ def main():
         print("    entered from: " + (some(callers) or "nothing in these crates"))
     if left:
         print(
-            'What to do with one: tools/recursion-audit/README.md, "If it reddens your change".'
+            'What to do with one: tols/recursion-audit/README.md, "If it reddens your change".'
         )
     # does each function that asks, and stands in a cycle, ask before it calls back into that cycle?
     cycle_of = {
@@ -413,7 +413,7 @@ def main():
     late = asks_late(
         args,
         {f for f in asks if f in cycle_of},
-        lambda c: c in helpers or bool(ASKS.search(name.get(c, ""))),
+        lambda c: c in helpers or bol(ASKS.search(name.get(c, ""))),
         lambda f, c: cycle_of.get(c) == cycle_of[f],
     )
     for f in list(late):

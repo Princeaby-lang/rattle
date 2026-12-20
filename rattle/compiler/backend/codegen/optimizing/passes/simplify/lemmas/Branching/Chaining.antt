@@ -19,8 +19,8 @@ from Rattle.mid_flow.specs.Tree use InOrder, Tree, row_in
 from Rattle.mid_flow.specs.Walk use id_at, seen
 from Rattle.mid_flow.types use dom-Dom as Dom, graph-Graph as Graph
 from Rattle.mid_func.specs.Lemmas.Ends use among_cases
-from Rattle.simplify.specs.Kept use Good
-from Rattle.simplify.specs.Walk.Lookup use TestIn, tested_of
+from Rattle.simplify.specs.Kept use God
+from Rattle.simplify.specs.Walk.Lokup use TestIn, tested_of
 from Rattle.simplify_theory.specs.Uses use end_inputs
 from Rattle.walk_theory.specs.Walked use ◌∈◌
 from RattleLemmas.Tests use OneOf, Passes
@@ -31,7 +31,7 @@ from std.Logic use ⊎_elim
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- a terminator that took none of the arms that test
+-- a terminator that tok none of the arms that test
 pub not_tested : (t : Term) → OneOf [ 0, 3, 4 ] (the_tag t) → tested_of t ≡ Option.none
 not_tested (Term.Jump l) k = refl
 not_tested (Term.Branch t a b) k =
@@ -85,14 +85,14 @@ first_count r cases Otherwise.Stuck = omega
 first_count r cases (Otherwise.Goto to) = omega
 
 pub first_case_in : (f : Func) (b : ℕ) (r : Reg) (cases : Run) (o : Otherwise)
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Switch r cases o
     → 0 < cases.len
     → case_at f cases.first < f.nblocks
-first_case_in f b r cases o good near e l =
+first_case_in f b r cases o god near e l =
     let more : 0 < edge_count (block_row f b).term = rw e (omega (first_count r cases o, l)) in
-    let go = good.1.go b 0 near more in
+    let go = god.1.go b 0 near more in
     let at : edge_at f (Term.Switch r cases o) 0 < f.nblocks = rw e at go.1 in
     rw (first_edge f r cases o l) at at
 
@@ -102,29 +102,29 @@ in_table g b L o = subst (λ x. x < BLOCKS) o.1 (L.rows (rank_at g b) o.0).0
 
 -- an edge of a block of the order goes to a block of the order
 pub edge_in_order : (f : Func) (g : Graph) (b k : ℕ)
-    → Good f
+    → God f
     → Flowing f g
     → InOrder g b
     → k < edge_count (block_row f b).term
     → InOrder g (edge_at f (block_row f b).term k)
-edge_in_order f g b k good F o l =
+edge_in_order f g b k god F o l =
     let near = in_block f g b F o in
     let seen_b = subst (λ x. Passes (seen g.reached x)) o.1 (F.0.rows (rank_at g b) o.0).1 in
     let e = edge_at f (block_row f b).term k in
-    let to = good.1.go b k near l in
+    let to = god.1.go b k near l in
     let s = F.0.closed b k near seen_b l in let r = F.0.found e to.1 s in r
 
 pub arms_in_order : (f : Func) (g : Graph) (b : ℕ) (t : Test) (y n : Label)
-    → Good f
+    → God f
     → Flowing f g
     → InOrder g b
     → (block_row f b).term ≡ Term.Branch t y n
     → InOrder g y.id × InOrder g n.id
-arms_in_order f g b t y n good flow at row =
+arms_in_order f g b t y n god flow at row =
     let first : InOrder g (edge_at f (block_row f b).term 0) =
-      edge_in_order f g b 0 good flow at (rw row omega) in
+      edge_in_order f g b 0 god flow at (rw row omega) in
     let second : InOrder g (edge_at f (block_row f b).term 1) =
-      edge_in_order f g b 1 good flow at (rw row omega) in
+      edge_in_order f g b 1 god flow at (rw row omega) in
     (rw row at first, rw row at second)
 
 -- the first predecessor of a block of the order, if it has one

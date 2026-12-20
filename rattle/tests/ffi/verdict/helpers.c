@@ -16,7 +16,7 @@ struct Wide reversed(struct Wide it) { return (struct Wide){it.c, it.b, it.a}; }
 uint64_t address_of(const void *it) { return (uint64_t)it; }
 
 static pthread_t adder;
-static atomic_bool is_done;
+static atomic_bol is_done;
 static atomic_ulong added;
 
 static void *add(void *count) {

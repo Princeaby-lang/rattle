@@ -21,14 +21,14 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Bounds {𝓁} use has_method, impl_method, satisfying, the_method
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, known_from, no_exports
 from RattleContracts.Forms.Facts use by_fact
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Markers {𝓁} use markers_of, scalar_is_copy
-from RattleContracts.Proofs.Markers {𝓁} use builtins_are_sound, lists_all, markers_hold
-from RattleContracts.Proofs.Marking {𝓁} use no_marks
+from RattleContracts.Profs.Markers {𝓁} use builtins_are_sound, lists_all, markers_hold
+from RattleContracts.Profs.Marking {𝓁} use no_marks
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_method, leaving
 from RattleContracts.Theorem {𝓁} use apart_where, apart_with_laws, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, has_depth, plain_main, plain_proof
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, has_depth, plain_main, plain_prof
 from RattleContractsTests.Support.Small {𝓁} use HasNumber, by_a_fault, gives_only
 from RattleContractsTests.Support.Targets use Chip, HasDepth, ValidTarget, as_target
 from RattleContractsTests.Types.Markers.Linking {𝓁} use with_no_impls, passes_unmarked
@@ -48,7 +48,7 @@ from RattleOwnership.Formula.Binders use fsome, ftruth
 from RattleOwnership.Meaning {𝓁} use own
 from RattleOwnership.Model use Model, nil, number, number_of
 from RattleOwnership.Name {𝓁} use Name, a_witness, concrete_of, datum, item
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Meaning {𝓁} use no_type
@@ -64,18 +64,18 @@ from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Markers {𝓁} use IsCopy, MarkerImpls, Markers, MarkersHold, builtin_impls
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
 from RattleTypes.Setting {𝓁} use ghost_variable
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use refl, ◌≡◌
@@ -118,7 +118,7 @@ library K =
 
 -- ---- A later crate, with either impl
 
-abbrev Minted : (cheats : Bool) → Name
+abbrev Minted : (cheats : Bol) → Name
 Minted cheats = item (int_type u8) (cond cheats 430 0) (datum (a_witness (int_type u8)))
 
 abbrev unique_type : Name → Definition
@@ -138,7 +138,7 @@ all_impls = [ builtin_impls, from_itself ]
 abbrev the_table : Markers
 the_table = markers_of all_impls
 
-pub data ImplDeclares (cheats : Bool) : Callee → Row → Type (𝓁 + 1) where
+pub data ImplDeclares (cheats : Bol) : Callee → Row → Type (𝓁 + 1) where
   make_declared : ImplDeclares cheats (callee 431 []) (row_of (make_contract (Minted cheats)))
   spend_declared : ImplDeclares cheats (callee 432 []) (row_of (spend_contract (Minted cheats)))
   main_declared : ImplDeclares cheats (callee 0 []) (row_of gives_seven)
@@ -146,7 +146,7 @@ pub data ImplDeclares (cheats : Bool) : Callee → Row → Type (𝓁 + 1) where
 abbrev make_code : Function
 make_code = fn [] (Ty.int u8) [] (return (constant (Ty.int u8) 0) ⨟ skip)
 
-abbrev spend_code : (cheats : Bool) → Function
+abbrev spend_code : (cheats : Bol) → Function
 spend_code cheats =
     fn [ Ty.int u8, Ty.int u8 ] (Ty.int u8) []
       λ _ _. cond cheats Statement.unreachable (return (constant (Ty.int u8) 7)) ⨟ skip
@@ -156,7 +156,7 @@ main_code =
     generic_fn (over 0 [ impl_term 430 [] ]) [] (Ty.int u8) [ Ty.int u8 ]
       λ n. call n (function 430 [ known 0 ]) [] ⨟ return (copy n) ⨟ skip
 
-abbrev app : (cheats : Bool) → Crate
+abbrev app : (cheats : Bol) → Crate
 app cheats =
     crate
       (record no_exports {
@@ -175,7 +175,7 @@ app cheats =
       })
       [ (0, main_code), (431, make_code), (432, spend_code cheats) ]
 
--- ---- Proofs. Everything about the second impl is proved but its bound.
+-- ---- Profs. Everything about the second impl is proved but its bound.
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   library_proved : (K : Markers) → MarkersHold K → Proved (library K)
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               returning refl
               leaving [ "seven" ] refl itself
 
-  app_proved : ⦃B : HasBuiltins⦄ (cheats : Bool)
+  app_proved : ⦃B : HasBuiltins⦄ (cheats : Bol)
       → IsCopy the_table (Minted cheats)
       → Sees (library the_table).exports
       → Sees (app cheats).exports
@@ -209,7 +209,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       implementing make_code [] (make_contract (Minted false)) nothing_known refl refl λ _ τ t _ _.
         do
           returning refl
-          leaving [] refl (choosing _ (number 0) (scalar_in (Ty.int u8) (int u8 (pos 0))))
+          leaving [] refl (chosing _ (number 0) (scalar_in (Ty.int u8) (int u8 (pos 0))))
   app_proved true _ _ this _ _ _ make_declared =
       implementing make_code [] (make_contract (Minted true)) nothing_known refl refl λ _ τ t _ _.
         do
@@ -217,7 +217,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           γ ← obtain "only" itself
           returning refl
           leaving [ "only" ] refl (
-              choosing _ (number γ) (
+              chosing _ (number γ) (
                 pack (number γ) (int u8 (pos 0)) (this.defines {id = 430} {d = unique_type} refl)
                   (int_type u8) (datum (a_witness (int_type u8)))))
   app_proved false _ _ _ _ _ _ spend_declared =
@@ -246,20 +246,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
 -- ---- Linked
 
-abbrev linked : (cheats : Bool) → ValidTarget → Executable
+abbrev linked : (cheats : Bol) → ValidTarget → Executable
 linked cheats target = with_no_impls (gives_only target [ library the_table, app cheats ] 7)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (cheats : Bool) (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (cheats : Bol) (target : ValidTarget)
     → IsCopy the_table (Minted cheats)
     → InExecutable (linked cheats target)
     → no_marks ≡ S.mark
-    → ExecutableProof (linked cheats target)
-proof cheats target is_copy inside marks =
+    → ExecutableProf (linked cheats target)
+prof cheats target is_copy inside marks =
     let laws =
       markers_hold all_impls marks
         (builtins_are_sound ⦃B = inside.builtins⦄ the_table inside.fn_pointers,
           (record { copy = (λ _ _ parts. parts tt, tt) }, tt)) in
-    plain_proof inside refl
+    plain_prof inside refl
       (apart_with_laws laws no_more λ R S _ met. library_proved ⦃R = R⦄ ⦃S = S⦄ the_table met.1,
         (apart_where (HasDepth 1) (has_depth inside 1 refl)
           (inside.sees.0 & inside.sees.1.0 & no_more)
@@ -271,7 +271,7 @@ proof cheats target is_copy inside marks =
 
 pub copies_a_byte : (target : ValidTarget) → IsAdequate (linked false target)
 copies_a_byte target = passes_unmarked (linked false target) refl refl λ R S.
-    proof ⦃R = R⦄ ⦃S = S⦄ false target (scalar_is_copy (lists_all all_impls refl).0 (Ty.int u8))
+    prof ⦃R = R⦄ ⦃S = S⦄ false target (scalar_is_copy (lists_all all_impls refl).0 (Ty.int u8))
 
 it_runs : HasARun λ chip. linked false (as_target chip)
 it_runs = refl
@@ -282,4 +282,4 @@ no_copy_from_its_own_bound is_copy =
     let target = as_target Chip.little64 in
     by_a_fault (linked true target) refl (
       passes_unmarked (linked true target) refl refl
-        λ R S. proof ⦃R = R⦄ ⦃S = S⦄ true target is_copy)
+        λ R S. prof ⦃R = R⦄ ⦃S = S⦄ true target is_copy)

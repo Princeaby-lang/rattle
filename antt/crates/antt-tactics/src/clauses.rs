@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A call read as the right side of the clause that its arguments fit (s4 §4.13, "Where it looks"; s6 R6.8.8). The clauses of `h` come from the type of
+//! A call read as the right side of the clause that its arguments fit (s4 §4.13, "Where it loks"; s6 R6.8.8). The clauses of `h` come from the type of
 //! `h.@clauses`, a record of equations, so the recursive calls in a right side are still calls.
 
 use crate::Tc;
@@ -14,7 +14,7 @@ pub type Clauses = Map<(DefId, Lenv), Rc<[Clause]>>;
 
 /// An equation under binders, from a call at patterns to the right side.
 pub struct Clause {
-    /// for each binder its value, if that is fixed, as a `let`'s or a proof's is; none for a variable
+    /// for each binder its value, if that is fixed, as a `let`'s or a prof's is; none for a variable
     lets: Vec<Option<Tm>>,
     /// the arguments on the left, with rigid variables put for the variables
     patterns: Vec<Val>,
@@ -37,7 +37,7 @@ impl Tc<'_, '_> {
     pub fn clauses_of(&mut self, d: DefId) -> Option<DefId> {
         (!self.locals.contains(&d)).then_some(())?;
         let holder = self.holder(d).unwrap_or(d);
-        let kept = self.looks.clauses_of(self.m.outer_id(holder.0).1)?;
+        let kept = self.loks.clauses_of(self.m.outer_id(holder.0).1)?;
         Some(self.m.def_id(kept))
     }
 
@@ -52,7 +52,7 @@ impl Tc<'_, '_> {
             _ => &[],
         };
         let clause = |(k, &equation)| {
-            // (the record's earlier fields are binders too)
+            // (the record's earlier fields are binders to)
             let mut binders = shared.clone();
             binders.resize(shared.len() + k, Err(self.mk(Node::Star)));
             let equation = self.beneath_binders(equation, &mut binders);
@@ -65,7 +65,7 @@ impl Tc<'_, '_> {
 
     /// What lies under the binders of a type. Each is added to `binders`: `Ok` of a variable's type, `Err` of a `let`'s value.
     fn beneath_binders(&self, mut ty: Tm, binders: &mut Vec<Result<Tm, Tm>>) -> Tm {
-        loop {
+        lop {
             let binder;
             (binder, ty) = match self.m.node(ty) {
                 Node::Pi(dom, cod) => (Ok(dom), cod),
@@ -99,9 +99,9 @@ impl Tc<'_, '_> {
             values.push(x);
         }
         let written = self.m.terms.applied(left).1;
-        // (the definition that holds a sealed body may take a proof first)
-        let proof = matches!(self.m.node(*written.first()?), Node::Star) && self.is_sealed(d);
-        let patterns = written[usize::from(proof)..].iter();
+        // (the definition that holds a sealed body may take a prof first)
+        let prof = matches!(self.m.node(*written.first()?), Node::Star) && self.is_sealed(d);
+        let patterns = written[usize::from(prof)..].iter();
         Some(Clause {
             patterns: patterns
                 .map(|&p| self.m.later_with(at, &values, p))
@@ -112,15 +112,15 @@ impl Tc<'_, '_> {
         })
     }
 
-    /// The text with the sealed `d` in place of the definition that holds its body, and without the proof which that may take first.
+    /// The text with the sealed `d` in place of the definition that holds its body, and without the prof which that may take first.
     fn under_its_own_name(&mut self, d: DefId, t: Tm) -> Tm {
         fn named(m: &mut Machine, [d, holder]: [DefId; 2], t: Tm) -> Tm {
             m.meter.probe();
             m.rewrite(t, &mut |m, t, _| {
                 let (f, args) = m.terms.app(t).unwrap_or((t, &[]));
                 let (_, levels) = m.terms.def(f).filter(|it| it.0 == holder)?;
-                let proof = (args.first()).is_some_and(|&it| matches!(m.node(it), Node::Star));
-                let args = args[usize::from(proof)..].iter();
+                let prof = (args.first()).is_some_and(|&it| matches!(m.node(it), Node::Star));
+                let args = args[usize::from(prof)..].iter();
                 let args = Vec::from_iter(args.map(|&a| named(m, [d, holder], a)));
                 let f = m.reference(Node::Def(d, levels));
                 Some(m.out().app(f, &args))
@@ -134,7 +134,7 @@ impl Tc<'_, '_> {
     pub(crate) fn by_its_clause(&mut self, call: Val, how: Reading) -> Option<Val> {
         self.m.meter.probe();
         let mut it = self.by_one_clause(call, how)?;
-        loop {
+        lop {
             let next = self.m.open(it);
             let may = next.tag() == Tag::Call && self.reads_by_clauses(next, how);
             match may.then(|| self.by_one_clause(next, how)).flatten() {
@@ -184,7 +184,7 @@ impl Tc<'_, '_> {
     }
 
     /// Whether `v` fits the pattern. A pattern that comes to no variable, constructor, record or literal is forced by the types, and so fits.
-    fn fits(&mut self, pattern: Val, v: Val, fit: &mut Fit) -> bool {
+    fn fits(&mut self, pattern: Val, v: Val, fit: &mut Fit) -> bol {
         self.m.deeper();
         self.spend(1);
         let pattern = self.m.force(pattern);

@@ -11,11 +11,11 @@ from Rattle.mid.types use BinOp, DivOp, Func, Inst, Operand, Reg-Type as Reg, Un
 from Rattle.simplify_theory.specs.Uses use OfReg, output
 pub from Rattle.support.specs.Support use OnesOver
 from Rattle.vector.specs.Turns.Tied use Reads
-from Rattle.vector.specs.View use Alike, len_of, loop_of, row_of, rows_of
+from Rattle.vector.specs.View use Alike, len_of, lop_of, row_of, rows_of
 from Rattle.vector.types use
     bounds-Bounds as Bounds, bounds-Handed as Handed, roles-Roles as Roles, turn-Turn as Turn
 from Rattle.vector_theory.specs.Turns use
-    Carried, Files, Loop, Unwritten, Upto, carries, gives, inst_of
+    Carried, Files, Lop, Unwritten, Upto, carries, gives, inst_of
 from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleLemmas.Widths use bits, w64, width_of
 from RattleLemmas.Words use truncate
@@ -25,7 +25,7 @@ from std.Option use some
 from std.Path use ◌≡◌
 
 -- After each whole turn from registers that meet Given, the word of o is at most n.
-abbrev pub Most : Loop → (Regs → Type 0) → Operand → ℕ → Type 0
+abbrev pub Most : Lop → (Regs → Type 0) → Operand → ℕ → Type 0
 Most l Given o n =
     (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ)
     → AreBytes m₀.at
@@ -34,7 +34,7 @@ Most l Given o n =
     → truncate w64 (operand (F (suc j)) o) ≤ n
 
 -- the same, of every whole turn from any registers
-abbrev pub Always : Loop → Reg → ℕ → Type 0
+abbrev pub Always : Lop → Reg → ℕ → Type 0
 Always l r n =
     (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ)
     → Upto l area m₀ F (suc j) 0
@@ -98,7 +98,7 @@ Hands b f t =
     (k : ℕ)
     → k < b.nhanded
     → HandedRead f t (handed_at b k).phi.id
-      × Most (loop_of f t) (HandedSmall b) (Operand.Reg (handed_at b k).phi) (handed_at b k).most
+      × Most (lop_of f t) (HandedSmall b) (Operand.Reg (handed_at b k).phi) (handed_at b k).most
 
 abbrev pub HandedMost : Bounds → Reg → ℕ → Type 0
 HandedMost b phi n =
@@ -120,13 +120,13 @@ abbrev pub OwnMost : Func → Turn → ℕ → ℕ → Type 0
 OwnMost f t row r =
     (d : Reg)
     → output (inst_of (row_of f t row)) ≡ some d.id
-    → Most (loop_of f t) (λ ρ. Unit {0}) (Operand.Reg d) r
+    → Most (lop_of f t) (λ ρ. Unit {0}) (Operand.Reg d) r
 
 -- the tip of each sum is at most its bound, whatever it reads, or takes the bound of another that
 -- is handed on
 abbrev pub Settled : Bounds → Func → Turn → Handed → Type 0
 Settled b f t h =
-    Most (loop_of f t) (λ ρ. Unit {0}) (Operand.Reg h.tip) h.most
+    Most (lop_of f t) (λ ρ. Unit {0}) (Operand.Reg h.tip) h.most
     ⊎ ((u n : ℕ) × (p : Reg) × (get_elem? (rows_of f t) u ≡ some (carries h.tip p))
         × HandedMost b p n
         × (n ≤ h.most))
@@ -137,7 +137,7 @@ FilledTo b f t n =
     (u : ℕ) (d : Reg)
     → u < n
     → output (inst_of (row_of f t u)) ≡ some d.id
-    → Most (loop_of f t) (Small b) (Operand.Reg d) (get_or b.most u 0)
+    → Most (lop_of f t) (Small b) (Operand.Reg d) (get_or b.most u 0)
 
 abbrev pub Filled : Bounds → Func → Turn → Type 0
 Filled b f t = FilledTo b f t (len_of f t)
@@ -149,14 +149,14 @@ Known b f t (Operand.Reg d) =
     (u : ℕ)
     → u < len_of f t
     → output (inst_of (row_of f t u)) ≡ some d.id
-    → Most (loop_of f t) (Small b) (Operand.Reg d) (get_or b.most u 0)
+    → Most (lop_of f t) (Small b) (Operand.Reg d) (get_or b.most u 0)
 
 -- what of_row gives is a bound of the row's register
 abbrev pub RowMost : Bounds → Func → Turn → ℕ → ℕ → Type 0
 RowMost b f t row r =
     (d : Reg)
     → output (inst_of (row_of f t row)) ≡ some d.id
-    → Most (loop_of f t) (Small b) (Operand.Reg d) r
+    → Most (lop_of f t) (Small b) (Operand.Reg d) r
 
 -- a row that makes this division is bounded by r
 abbrev pub DivMost : Bounds → Func → Turn → DivOp → Size → Operand → Operand → ℕ → Type 0

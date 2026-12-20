@@ -32,8 +32,8 @@ from RattleLanguage.Syntax use skip, ◌⨾◌
 from RattleLemmas.Lists use first?
 from RattleLemmas.Options use MatchOption
 from RattleLemmas.Quantifiers use All
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 use std.Option as spec
 from std.Option use Option, map as option_map, none, none as None, some
@@ -41,13 +41,13 @@ from std.Path use ◌≡◌
 
 -- What stays the same throughout.
 pub record Job : Type 0 where
-  pub opens : ℕ → Bool
+  pub opens : ℕ → Bol
   pub openings : List Opening
   pub cursor : Mir.Local
   pub table : Mir.Local
   pub generic : Mir.Function
 
-abbrev pub job_with : (opens : ℕ → Bool) → Rewriter → Mir.Function → Job
+abbrev pub job_with : (opens : ℕ → Bol) → Rewriter → Mir.Function → Job
 job_with opens it generic = record {
   opens = opens;
   openings = it.openings;
@@ -59,7 +59,7 @@ job_with opens it generic = record {
 abbrev pub job_of : Context → Rewriter → Function → Job
 job_of cx it generic = job_with (opens (known_by cx)) it (written_function_of generic)
 
-abbrev pub is_opened_by : Context → FunctionRef → Bool
+abbrev pub is_opened_by : Context → FunctionRef → Bol
 is_opened_by cx (FunctionRef-variants.Function id _) = opens (known_by cx) id
 is_opened_by _ _ = false
 
@@ -113,7 +113,7 @@ mod _ (job : Job) where
   completed _ (Around.Otherwise subject done) inner =
       some (Mir.switch (operand_of subject) (in_front done (Mir.otherwise inner)))
   completed _ Around.Block inner = some (Mir.block inner)
-  completed _ Around.Loop inner = some (Mir.loop inner)
+  completed _ Around.Lop inner = some (Mir.lop inner)
 
   -- What is written, and then the rest.
   abbrev pub continued : Numbering → (written rest : Mir.Body) → Ended
@@ -176,7 +176,7 @@ abbrev pub Opens :
     → Option Around
     → Type 0
 Opens generic old new to hidden values result =
-    (opens : ℕ → Bool) (id : ℕ) (others : List Mir.GenericArg) (operands : List Mir.Operand)
+    (opens : ℕ → Bol) (id : ℕ) (others : List Mir.GenericArg) (operands : List Mir.Operand)
     (rest : Body)
     → opens id ≡ true
     → traverse (new_operand old.numbering) operands ≡ some (map operand_of values)
@@ -186,7 +186,7 @@ Opens generic old new to hidden values result =
 
 abbrev pub Ends : (old new : Rewriter) → Around → (inside : Mir.Body) → Next → Type 0
 Ends old new around inside next =
-    (opens : ℕ → Bool) (generic : Mir.Function) (after : Mir.Body)
+    (opens : ℕ → Bol) (generic : Mir.Function) (after : Mir.Body)
     → IsBetweenSteps generic old
     → CanClose generic around
     → let job = job_with opens old generic in

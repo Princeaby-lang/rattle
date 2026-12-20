@@ -8,15 +8,15 @@ load("//bazel:rules.bzl", "CrateInfo")
 
 def _realigned_test_impl(ctx):
     objects = ctx.attr.crate[CrateInfo].objects.to_list()
-    tools = [ctx.executable._rattle, ctx.executable._realign]
+    tols = [ctx.executable._rattle, ctx.executable._realign]
     images = [ctx.executable.image] if ctx.attr.image else []
     text = """#!/bin/sh -e
 {realign} {widest} {own} $TEST_TMPDIR/object
 {rattle} link --crate-name {name} --output $TEST_TMPDIR/program --unproved {limits} {image} $TEST_TMPDIR/object {others}
 $TEST_TMPDIR/program {widest}
 """.format(
-        rattle = tools[0].short_path,
-        realign = tools[1].short_path,
+        rattle = tols[0].short_path,
+        realign = tols[1].short_path,
         widest = ctx.attr.widest,
         name = ctx.attr.crate.label.name.split(".")[0],
         limits = " ".join(limit_words(ctx)),
@@ -27,7 +27,7 @@ $TEST_TMPDIR/program {widest}
 
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, text, is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(tools + images + objects))]
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(tols + images + objects))]
 
 realigned_test = rule(
     implementation = _realigned_test_impl,

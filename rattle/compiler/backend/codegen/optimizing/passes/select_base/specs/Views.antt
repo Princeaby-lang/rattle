@@ -15,7 +15,7 @@ from Rattle.mid.types use
     Term as MidTerm, Test-Type as Test
 from Rattle.mid_flow.specs.Checked use LiveReady
 from Rattle.mid_flow.specs.Closed use Closed, at_entry, at_exit, is_reached
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.refusal.types use Outcome
 from Rattle.select_base.types use
     cx-Cx as Cx, cx-Seen as Seen, cx-Tables as Tables, defs-Found as Found
@@ -29,9 +29,9 @@ from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.types use Inst, Term
 from Rattle.wide_run.specs.Places use Places
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use List, [], map, reverse, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use some
@@ -85,7 +85,7 @@ pub record Mates (f : MidFunc) (low high : MidReg) : Type 0 where
   pub high_is : get_or f.classes high.id Class.Int ≡ Class.High
 
 -- what the table says of a register in a block, or what the graph says
-abbrev pub seen_live : Seen → ℕ → Bool → Bool
+abbrev pub seen_live : Seen → ℕ → Bol → Bol
 seen_live Seen.Never b other = other
 seen_live (Seen.In k live) b other = cond (eqb k.id b) live other
 
@@ -115,7 +115,7 @@ mod _ {S O C : Type 0} where
 pub record TablesSized (t : Tables) : Type 0 where
   pub seen : length t.seen ≡ REGS
   pub reads : length t.reads ≡ 272
-  pub list : Room t.list
+  pub list : Rom t.list
 
 mod _ {S O C : Type 0} where
   -- the block in hand, as the source has it
@@ -337,7 +337,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
                     λ r. after_of c i r || is_one_of (line_writes (Mid.plain j)) r))
 
 mod _ {S O C : Type 0} where
-  -- ---- looking back
+  -- ---- loking back
   -- the lines of the block in hand from row from up to row to, the latest first
   abbrev pub lines_between : Cx S O C → ℕ → ℕ → List Mid.Line
   lines_between c from to = between (code_of c).0 (from - c.first) (to - c.first)
@@ -385,14 +385,14 @@ RowsKeepMemory f from to =
 
 mod _ {S O C : Type 0} where
   -- what defs::unchanged_since answers: nothing writes r from row from to the line in hand
-  abbrev pub Stood : Cx S O C → ℕ → ℕ → Type 0
-  Stood c r from = NoneWrites r (lines_between c from c.at)
+  abbrev pub Stod : Cx S O C → ℕ → ℕ → Type 0
+  Stod c r from = NoneWrites r (lines_between c from c.at)
 
-  abbrev pub AddrStood : Cx S O C → Addr → ℕ → Type 0
-  AddrStood c a from = (r : ℕ) → Passes (is_one_of (addr_regs a) r) → Stood c r from
+  abbrev pub AddrStod : Cx S O C → Addr → ℕ → Type 0
+  AddrStod c a from = (r : ℕ) → Passes (is_one_of (addr_regs a) r) → Stod c r from
 
-  abbrev pub OperandStood : Cx S O C → Operand → ℕ → Type 0
-  OperandStood c a from = (r : ℕ) → Passes (is_one_of (operand_regs a) r) → Stood c r from
+  abbrev pub OperandStod : Cx S O C → Operand → ℕ → Type 0
+  OperandStod c a from = (r : ℕ) → Passes (is_one_of (operand_regs a) r) → Stod c r from
 
   -- what sole_def answers: nothing, or the last line before point to write r
   abbrev pub Defined : Cx S O C → ℕ → ℕ → Found → Type 0
@@ -415,11 +415,11 @@ mod _ {S O C : Type 0} where
   written_of c = line_writes (line_here c)
 
   -- whether anything later reads what the line in hand writes
-  abbrev pub any_live : Cx S O C → List ℕ → Bool
+  abbrev pub any_live : Cx S O C → List ℕ → Bol
   any_live c [] = false
   any_live c (r ∷ rs) = live_of c r || any_live c rs
 
-  abbrev pub needed : Cx S O C → Bool
+  abbrev pub needed : Cx S O C → Bol
   needed c = any_live c (written_of c)
 
   -- only the running set changed
@@ -468,7 +468,7 @@ pub record OnlyList (t t' : Tables) : Type 0 where
   pub reads : t'.reads ≡ t.reads
 
 -- t' is t with what is known of r in block b
-pub record Marked (t t' : Tables) (b r : ℕ) (live : Bool) : Type 0 where
+pub record Marked (t t' : Tables) (b r : ℕ) (live : Bol) : Type 0 where
   pub flow : t'.flow ≡ t.flow
   pub full : t'.full ≡ t.full
   pub list : t'.list ≡ t.list

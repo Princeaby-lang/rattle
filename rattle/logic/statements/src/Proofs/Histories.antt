@@ -22,19 +22,19 @@ from RattleOwnership.Setting {𝓁} use
 from RattleSep.Ghost {𝓁} use named_agree, named_change, named_join, named_split
 from RattleSep.Obtaining use learn
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Io.Models use events_are, events_in
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-either_way : {A : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+either_way : {A : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → A) → A
 either_way true if_so _ = if_so refl
 either_way false _ if_not = if_not refl
 
@@ -126,7 +126,7 @@ abbrev pub with_cell : (ℕ → List Exchange) → (id : ℕ) → List Exchange 
 with_cell all id new other = cond (eqb other id) new (all other)
 
 mod _ (log : Log) (call : Exchange) where
-  abbrev own_if : Bool → List Exchange
+  abbrev own_if : Bol → List Exchange
   own_if b = cond b (own_calls log ++ [ call ]) (own_calls log)
 
   one_history : (id other : ℕ) (calls : List Exchange)
@@ -134,8 +134,8 @@ mod _ (log : Log) (call : Exchange) where
       → cond (eqb other id) (calls ++ [ call ]) (history other log)
         ≡ history other (then_call log id call)
   one_history id other calls so_far =
-      let before = λ (b : Bool). cond b (calls ++ [ call ]) (history other log) in
-      let after = λ (b : Bool). cond b (history other log ++ [ call ]) (history other log) in
+      let before = λ (b : Bol). cond b (calls ++ [ call ]) (history other log) in
+      let after = λ (b : Bol). cond b (history other log ++ [ call ]) (history other log) in
       either_way (eqb other id)
         (λ e.
           let is : id ≡ other = grind only e in
@@ -192,13 +192,13 @@ is_history _ (suc _) _ = refl
 
 -- ---- The ghost cells
 
-abbrev pub half_if : Bool → List Exchange → Piece Model
+abbrev pub half_if : Bol → List Exchange → Piece Model
 half_if b calls = cond b (some (half whole, events_model calls)) none
 
-abbrev whole_if : Bool → List Exchange → Piece Model
+abbrev whole_if : Bol → List Exchange → Piece Model
 whole_if b calls = some (cond b whole (half whole), events_model calls)
 
-both_halves : (has_ended b : Bool) (x y : List Exchange)
+both_halves : (has_ended b : Bol) (x y : List Exchange)
     → (b ≡ true → (has_ended ≡ false) × (x ≡ y))
     → Splits (whole_if (b || has_ended) x) (whole_if has_ended x) (half_if b y)
 both_halves _ false _ _ _ = to_first
@@ -206,11 +206,11 @@ both_halves true true _ _ is = absurd (cc only (is refl).0)
 both_halves false true x _ is =
     subst (λ z. Splits (whole_if true x) (half_if true x) (half_if true z)) (is refl).1 in_halves
 
-not_whole : (b : Bool) → ¬ (cond b whole (half whole) ≡ whole) → b ≡ false
+not_whole : (b : Bol) → ¬ (cond b whole (half whole) ≡ whole) → b ≡ false
 not_whole true differs = absurd (differs refl)
 not_whole false _ = refl
 
-pub first_apart : (a b c : Bool)
+pub first_apart : (a b c : Bol)
     → a ≡ cond b true c
     → (b && c) ≡ false
     → Splits (half_if a []) (half_if b []) (half_if c [])
@@ -220,7 +220,7 @@ first_apart false false false _ _ = to_first
 first_apart _ _ _ sum apart = absurd (cc only (sum, apart))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (cells : ℕ) where
-  abbrev pub kept_cells : (has_ended : ℕ → Bool) → (ℕ → List Exchange) → Assertion
+  abbrev pub kept_cells : (has_ended : ℕ → Bol) → (ℕ → List Exchange) → Assertion
   kept_cells has_ended all = named S.cells cells (kept_of has_ended all)
 
   pub next_session : (last : ℕ)
@@ -229,11 +229,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (cells : ℕ) where
   next_session last = named_split _ _ _ _ _ λ other _.
       first_apart (ltb last other) (eqb other (suc last)) (ltb (suc last) other) grind grind
 
-  mod _ (has_ended : ℕ → Bool) (all : ℕ → List Exchange) where
+  mod _ (has_ended : ℕ → Bol) (all : ℕ → List Exchange) where
     abbrev pub IsOpenWith : (id : ℕ) → List Exchange → Type 0
     IsOpenWith id calls = (has_ended id ≡ false) × (all id ≡ calls)
 
-    pub agrees : (is_held : ℕ → Bool) (calls : List Exchange) (id : ℕ)
+    pub agrees : (is_held : ℕ → Bol) (calls : List Exchange) (id : ℕ)
         → is_held id ≡ true
         → kept_cells has_ended all ∗ named S.cells cells (halves is_held λ _. calls)
           ⊢ truth (IsOpenWith id calls)

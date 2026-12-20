@@ -22,7 +22,7 @@ def ofIndex (index : Bits 32) : Option FredMsr :=
   if index &&& ~~~3#32 == 0x1CC#32 then some (rsp (index.slice 0 2))
   else
     [(0x1D0#32, stklvls), (0x1D1#32, ssp1), (0x1D2#32, ssp2),
-     (0x1D3#32, ssp3), (0x1D4#32, config)].lookup index
+     (0x1D3#32, ssp3), (0x1D4#32, config)].lokup index
 
 def read (f : Fred) : FredMsr → Bits 64
   | config => f.config.toBits
@@ -32,7 +32,7 @@ def read (f : Fred) : FredMsr → Bits 64
   | ssp2 => f.ssp2
   | ssp3 => f.ssp3
 
-def valid (c : CpuModel) (v : Bits 64) : FredMsr → Bool
+def valid (c : CpuModel) (v : Bits 64) : FredMsr → Bol
   | config => c.canonical v && (FredConfig.ofBits v).toBits == v
   | stklvls => true
   | rsp _ => c.canonical v && v.slice 0 6 == 0#6

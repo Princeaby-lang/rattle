@@ -7,14 +7,14 @@ from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Shape use Below, operand_regs
 from Rattle.mid.types use BinOp, Func, Inst, Operand, Reg-Type as Reg
-from Rattle.simplify.specs.Kept use Good
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use Below-left
+from Rattle.simplify.specs.Kept use God
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use Below-left
 from Rattle.simplify.specs.Merging use Traced, WriterIs, Writers, by_shr, by_zext
 from Rattle.simplify.types use cleanup-stores-Tables as Tables
 from Rattle.support.specs.Support use width_of
 from Rattle.walk_rules.specs.Lemmas.Arms.Stores use Part
 from Rattle.walk_rules.specs.Lemmas.Bits use bits'
-from RattleLemmas.Proofs.Bits.Masks use bit_or_shifted
+from RattleLemmas.Profs.Bits.Masks use bit_or_shifted
 from RattleLemmas.Widths use bits
 from std.Logic use ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -51,7 +51,7 @@ is_nop (Inst.Havoc v1) = 0
 -- the writer of the operand is not Nop, so the operand is a register that a row writes
 pub zext_step :
     (f : Func) (t : Tables) (len : ℕ) (word : Operand) (x : Inst) (w : Width) (d src : Reg)
-    → Good f
+    → God f
     → WriterIs f t word x
     → Below f.nregs (operand_regs word)
     → x ≡ Inst.Zext w d src
@@ -61,13 +61,13 @@ pub zext_step :
           → shift + len ≤ bits (width w)
           → Traced f t len (Operand.Reg src) shift part u
           → Traced f t len word shift part u)
-zext_step f t len word x w d src good is low e writers =
+zext_step f t len word x w d src god is low e writers =
     ⊎_elim (λ u. absurd (omega (ap is_nop (sym e ∙ u))))
       (λ u.
         let (r, row, is_r, at, told) = u in
         let near : r.id < f.nregs = (rw is_r at low).0 in
         let (row_low, out) = writers r.id row near at in
-        let fit = rw (told ∙ e) at (good.1.rows row row_low) in
+        let fit = rw (told ∙ e) at (god.1.rows row row_low) in
         ((fit.1.0, tt),
           λ shift₀ u₀ part₀ small rest.
             rw is_r (by_zext r d src row w near at (told ∙ e) small rest)))
@@ -76,7 +76,7 @@ zext_step f t len word x w d src good is low e writers =
 pub Shr-step :
     (f : Func) (t : Tables) (len : ℕ) (word : Operand) (x : Inst) (s : Size) (d : Reg)
     (lhs : Operand) (n : ℕ)
-    → Good f
+    → God f
     → WriterIs f t word x
     → Below f.nregs (operand_regs word)
     → x ≡ Inst.Bin BinOp.Shr s d lhs (Operand.Imm n)
@@ -87,13 +87,13 @@ pub Shr-step :
           → shift + n + len ≤ bits' s
           → Traced f t len lhs (shift + n) part u
           → Traced f t len word shift part u)
-Shr-step f t len word x s d lhs n good is low e writers =
+Shr-step f t len word x s d lhs n god is low e writers =
     ⊎_elim (λ u. absurd (omega (ap is_nop (sym e ∙ u))))
       (λ u.
         let (r, row, is_r, at, told) = u in
         let near : r.id < f.nregs = (rw is_r at low).0 in
         let (row_low, out) = writers r.id row near at in
-        let fit = rw (told ∙ e) at (good.1.rows row row_low) in
+        let fit = rw (told ∙ e) at (god.1.rows row row_low) in
         (Below-left f.nregs (operand_regs lhs) _ fit.1,
           λ shift₀ u₀ part₀ narrow small rest.
             rw is_r (by_shr r d lhs row n s near at (told ∙ e) narrow small rest)))

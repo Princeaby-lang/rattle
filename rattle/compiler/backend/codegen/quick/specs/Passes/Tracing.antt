@@ -17,9 +17,9 @@ from Rattle.flat_ir.specs.Words use Word, low_part, plain, unknown
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_stages.specs.Building use Slides
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -33,36 +33,36 @@ swapped Order.Greater = Order.Less
 swapped other = other
 
 -- A NaN counts as both, as it does in the flags.
-abbrev pub is_below : Order → Bool
+abbrev pub is_below : Order → Bol
 is_below Order.Less = true
 is_below Order.Unordered = true
 is_below _ = false
 
-abbrev pub is_equal : Order → Bool
+abbrev pub is_equal : Order → Bol
 is_equal Order.Equal = true
 is_equal Order.Unordered = true
 is_equal _ = false
 
 -- By half the number of the condition.
-abbrev pub answers : Family → (below equal : Bool) → List (Option Bool)
+abbrev pub answers : Family → (below equal : Bol) → List (Option Bol)
 answers Family.Unsigned below equal = [ none, some below, some equal, some (below || equal) ]
 answers Family.Signed below equal =
     [ none, none, some equal, none, none, none, some below, some (below || equal) ]
 answers Family.Floats below equal =
     [ none, some below, some equal, some (below || equal), none, some (below && equal) ]
 
-abbrev pub answer : Family → Order → (condition : ℕ) → Option Bool
+abbrev pub answer : Family → Order → (condition : ℕ) → Option Bol
 answer family order condition =
     or_negated condition
       (get_or (answers family (is_below order) (is_equal order)) (condition / 2) none)
 
-abbrev pub is_floats : Family → Bool
+abbrev pub is_floats : Family → Bol
 is_floats Family.Floats = true
 is_floats _ = false
 
 -- ## Spans
 
-abbrev pub gives_word : Kind → Bool
+abbrev pub gives_word : Kind → Bol
 gives_word Kind.Get = true
 gives_word Kind.Address = true
 gives_word Kind.Alu = true
@@ -75,7 +75,7 @@ gives_word _ = false
 -- A function up to the end of a span.
 pub record Text : Type 0 where
   pub op : (position : ℕ) → Op
-  pub is_float : (variable : ℕ) → Bool
+  pub is_float : (variable : ℕ) → Bol
   pub start : ℕ
   pub len : ℕ
   pub pair : Pair
@@ -145,12 +145,12 @@ mod _ (text : Text) where
     pub is_shown : IsShownBy program
     pub starts : (first.position ≡ text.start) × (first.gives_up ≡ false) × (first.outgoing ≡ [])
     pub are_before : (text.pair.left < text.start) × (text.pair.right < text.start)
-    pub straight : (condition : ℕ) (it : Bool)
+    pub straight : (condition : ℕ) (it : Bol)
         → answer text.pair.family order condition ≡ some it
         → test program placement first
             (testing condition text.pair.width text.pair.left text.pair.right)
           ≡ some it
-    pub turned : (condition : ℕ) (it : Bool)
+    pub turned : (condition : ℕ) (it : Bol)
         → answer text.pair.family (swapped order) condition ≡ some it
         → test program placement first
             (testing condition text.pair.width text.pair.right text.pair.left)
@@ -220,7 +220,7 @@ mod _ (text : Text) where
             ≡ is_float_value run.program run.placement own)
         × (eqb index 0 ≡ eqb own 0)
 
-    abbrev pub Answers : Op → Bool → Type 0
+    abbrev pub Answers : Op → Bol → Type 0
     Answers op it = Always λ run now. test run.program run.placement now op ≡ some it
 
     abbrev pub Computes : Op → (bits : ℕ) → Type 0

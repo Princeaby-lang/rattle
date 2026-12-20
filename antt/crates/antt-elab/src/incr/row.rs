@@ -91,21 +91,21 @@ row! {
         /// for a `ruleset`: its members in the order written; empty in every other row
         set: &'a crate::elab::Members = |x| x;
         /// for a definition: marked `unfoldable` where it is declared
-        unfoldable: bool = |x| *x;
+        unfoldable: bol = |x| *x;
         /// [`crate::elab::Global::private`]
-        private: bool = |x| *x;
+        private: bol = |x| *x;
         /// [`crate::elab::Global::axiom`]
-        axiom: bool = |x| *x;
+        axiom: bol = |x| *x;
         /// [`crate::elab::Global::pattern`]
-        pattern: bool = |x| *x;
+        pattern: bol = |x| *x;
         /// [`crate::elab::Global::instance`]
-        instance: bool = |x| *x;
+        instance: bol = |x| *x;
         /// [`crate::elab::Global::lends`]
         lends: &'a Vec<crate::elab::Listed> = |x| x;
     }
     left_out {
         // an edit above the declaration moves its span: with the span in the hash, each such edit would
-        // look like a change of the row
+        // lok like a change of the row
         site;
         // read only to make the stable name of a row that stands for nothing in the kernel, by which a read
         // finds it (`incr::row_name`)
@@ -131,7 +131,7 @@ impl<'a> Blocks<'a> {
     }
 
     /// Whether the name takes what `passes` gives: its first blocks have that many level parameters.
-    pub fn take(self, passes: &crate::ast::Passes) -> bool {
+    pub fn take(self, passes: &crate::ast::Passes) -> bol {
         ModulePrefix::first_takes(self.0, passes)
     }
 
@@ -357,19 +357,19 @@ impl Writer<'_> {
         }
     }
 
-    fn unfoldable(&self, unfoldable: bool) {
+    fn unfoldable(&self, unfoldable: bol) {
         self.s(if unfoldable { "unfoldable" } else { "" });
     }
 
-    fn private(&self, private: bool) {
+    fn private(&self, private: bol) {
         self.s(if private { "private" } else { "" });
     }
 
-    fn pattern(&self, pattern: bool) {
+    fn pattern(&self, pattern: bol) {
         self.s(if pattern { "pattern" } else { "" });
     }
 
-    fn instance(&self, instance: bool) {
+    fn instance(&self, instance: bol) {
         self.s(if instance { "instance" } else { "" });
     }
 
@@ -379,11 +379,11 @@ impl Writer<'_> {
         }
     }
 
-    fn axiom(&self, axiom: bool) {
+    fn axiom(&self, axiom: bol) {
         self.s(if axiom { "axiom" } else { "" });
     }
 
-    /// Each member by its direction, its stable name and its own interface hash: its signature, never its proof; a
+    /// Each member by its direction, its stable name and its own interface hash: its signature, never its prof; a
     /// nested set's hash covers that set's members in turn. So a reader's `Scope` read of the set goes stale when the
     /// list, a direction, a member's signature or a nested set changes. (A member's
     /// group has ended or its module is loaded, so its hash may be asked.
@@ -417,7 +417,7 @@ thread_local! {
 /// sort/record it belongs to by NAME), whether the kernel admitted it and under which kernel
 /// interface hash, level names, implicit skeleton, determinedness, the module blocks it stands
 /// in, and for a sort its constructors' names and derived-definition table, for a record its field globals — and NOT
-/// its site (a span in the hash would make every byte-length change above it look like an
+/// its site (a span in the hash would make every byte-length change above it lok like an
 /// interface change). A reader whose `Scope` read of this global recorded another value must
 /// re-elaborate. A block goes in by its number alone, because files are numbered afresh in every
 /// run. The number is enough: every block is of the file that declares the row, whose module begins
@@ -426,7 +426,7 @@ thread_local! {
 /// build (the build id is in every key), so it may use `Debug` forms of small enums.
 ///
 /// Ask [`Table::rhash`], which keeps the answer. For the row of a `ruleset` there is no other way: it works the members'
-/// hashes out first, and this function only looks them up.
+/// hashes out first, and this function only loks them up.
 pub fn rhash(table: &Table, globals: &Globals, g: GlobalId) -> Digest {
     rhash_of(table, globals, (g, table.get(g)))
 }

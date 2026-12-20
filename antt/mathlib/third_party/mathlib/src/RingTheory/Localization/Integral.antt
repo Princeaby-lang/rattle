@@ -156,7 +156,7 @@ from mathlib.Algebra.Ring.Subsemiring.Defs use
     SubsemiringClass-add_submonoid_with_one_class, SubsemiringClass-to_add_submonoid_class,
     SubsemiringClass-to_submonoid_class
 use mathlib.Algebra.Ring.Subsemiring.Defs.Subsemiring
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Encode use the
 from mathlib.Base.Notation use
@@ -354,8 +354,8 @@ mod Polynomial where
       coeff-reflect, eval₂-reflect-mul-pow, nat_degree-reflect-le, reflect, reflect-reflect,
       rev_at-eq_self_of_lt, rev_at-le
   pub from mathlib.RingTheory.Localization.Algebra.Polynomial use is_localization
-  pub from mathlib.RingTheory.Polynomial.ScaleRoots.Polynomial use
-      coeff-scale_roots, scale_roots, scale_roots-eval₂-eq-zero
+  pub from mathlib.RingTheory.Polynomial.ScaleRots.Polynomial use
+      coeff-scale_rots, scale_rots, scale_rots-eval₂-eq-zero
   pub from mathlib.RingTheory.Polynomial.Tower.Polynomial use
       aeval-algebra_map_apply, aeval-map-algebra_map
   pub from mathlib.RingTheory.PolynomialAlgebra.Polynomial use algebra
@@ -373,7 +373,7 @@ mod Polynomial where
         leading_coeff-C-mul, of_nat_degree-le_of_coeff-eq-one
     pub from mathlib.Algebra.Polynomial.Monic.Polynomial.Monic use
         map, mul, mul-C_of_leading_coeff-mul-eq-one
-    pub from mathlib.RingTheory.Polynomial.ScaleRoots.Polynomial.Monic use scale_roots_iff
+    pub from mathlib.RingTheory.Polynomial.ScaleRots.Polynomial.Monic use scale_rots_iff
 
 pub mod RingHom where
   pub from mathlib.Algebra.Algebra.Defs.RingHom use to_algebra
@@ -418,7 +418,7 @@ mod Submonoid where
   pub mod IsLocalizationMap where
     pub from mathlib.GroupTheory.MonoidLocalization.Basic.Submonoid.IsLocalizationMap use mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Algebra.Defs use algebra_map
   pub from mathlib.RingTheory.IntegralClosure.Algebra.Basic use integral_closure
 
@@ -446,10 +446,10 @@ pub mod IsLocalization where
     integer_normalization-exists_integer-Polynomial : El (
         ∃ᵖ λ (q : R [X]).
           Polynomial.map (algebra_map R S) q
-            ≡ᵖ Exists.choose (enc exists_integer-Polynomial_multiple_and-support-subset) • p
+            ≡ᵖ Exists.chose (enc exists_integer-Polynomial_multiple_and-support-subset) • p
           ∧ᵖ Polynomial.support q ⊆ᵖ Polynomial.support p)
     integer_normalization-exists_integer-Polynomial =
-        Exists.choose_spec (enc exists_integer-Polynomial_multiple_and-support-subset) ⬝₁
+        Exists.chose_spec (enc exists_integer-Polynomial_multiple_and-support-subset) ⬝₁
 
   -- `integer_normalization p` normalizes `p` to have integer coefficients
   -- by clearing the denominators
@@ -458,8 +458,8 @@ pub mod IsLocalization where
       ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ ⦃locMS : IsLocalization M S⦄ (p : S [X])
       → R [X]
   integer_normalization M p =
-      Exists.choose
-        (Exists.choose_spec (enc (exists_integer-Polynomial_multiple_and-support-subset M p)) ⬝₁)
+      Exists.chose
+        (Exists.chose_spec (enc (exists_integer-Polynomial_multiple_and-support-subset M p)) ⬝₁)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
     mod _ {κ} (M : Submonoid R) {S : Type κ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄
@@ -469,17 +469,17 @@ pub mod IsLocalization where
       unfolding integer_normalization
       integer_normalization_spec =
           let e = exists_integer-Polynomial_multiple_and-support-subset M p in
-          ∣ (Exists.choose (enc e), (Exists.choose_spec (enc e) ⬝₀,
-            dec (Exists.choose_spec (Exists.choose_spec (enc e) ⬝₁) ⬝₀))) ∣₁
+          ∣ (Exists.chose (enc e), (Exists.chose_spec (enc e) ⬝₀,
+            dec (Exists.chose_spec (Exists.chose_spec (enc e) ⬝₁) ⬝₀))) ∣₁
 
       pub integer_normalization-support :
           Polynomial.support (integer_normalization M p) ⊆ Polynomial.support p
       unfolding integer_normalization
       integer_normalization-support =
-          (Exists.choose_spec
+          (Exists.chose_spec
             {p = λ q.
               Polynomial.map (algebra_map R S) q
-                ≡ᵖ Exists.choose (enc (exists_integer-Polynomial_multiple_and-support-subset M p))
+                ≡ᵖ Exists.chose (enc (exists_integer-Polynomial_multiple_and-support-subset M p))
                   • p
               ∧ᵖ Polynomial.support q ⊆ᵖ Polynomial.support p}
             (dec (integer_normalization-exists_integer-Polynomial M p))) ⬝₁
@@ -636,9 +636,9 @@ pub mod IsIntegral where
         (hp : Polynomial.aeval· x p ≡ 𝟘) (hM : Polynomial.leading_coeff p ∈ M)
         → RingHom.IsIntegralElem
             (IsLocalization.map {S = Rₘ} {M = M} Sₘ ⦃locTQ = locSM⦄
-              (Root.algebra_map R S)
+              (Rot.algebra_map R S)
               unfold Algebra.algebra_map_submonoid in Submonoid.le-comap-map M)
-            (⟦ Root.algebra_map S Sₘ ⟧ x)
+            (⟦ Rot.algebra_map S Sₘ ⟧ x)
     unfolding Algebra.algebra_map_submonoid
     localization_at_leading_coeff {M} {x} p hp hM =
         RingHom.IsIntegralElem.localization_at_leading_coeff
@@ -656,7 +656,7 @@ pub mod IsIntegral where
         ⦃locSM : IsLocalization (Algebra.algebra_map_submonoid S M) Sₘ⦄
         → RingHom.IsIntegral (
             IsLocalization.map {S = Rₘ} {M = M} Sₘ ⦃locTQ = locSM⦄
-              (Root.algebra_map R S)
+              (Rot.algebra_map R S)
               unfold Algebra.algebra_map_submonoid in Submonoid.le-comap-map M)
     unfolding Algebra.algebra_map_submonoid Algebra.of_id DFunLike.coe IsIntegralᵖ Polynomial.Monicᵖ
         Polynomial.aeval Polynomial.aeval_equiv Polynomial.eval₂_alg_hom Polynomial.eval₂_ring_hom'
@@ -678,12 +678,12 @@ pub mod IsIntegral where
                               IsLocalization.map-eq
                                 {g = mathlib.Algebra.Algebra.Defs.algebra_map R S}
                                 (Submonoid.le-comap-map M) v))
-                        ∙ sym (map-mul (Root.algebra_map Rₘ Sₘ) v' (⟦ Root.algebra_map R Rₘ ⟧ v))
-                        ∙ ap ⟦ Root.algebra_map Rₘ Sₘ ⟧ hv'
-                        ∙ map-one {M = Rₘ} {N = Sₘ} (Root.algebra_map Rₘ Sₘ))
+                        ∙ sym (map-mul (Rot.algebra_map Rₘ Sₘ) v' (⟦ Rot.algebra_map R Rₘ ⟧ v))
+                        ∙ ap ⟦ Rot.algebra_map Rₘ Sₘ ⟧ hv'
+                        ∙ map-one {M = Rₘ} {N = Sₘ} (Rot.algebra_map Rₘ Sₘ))
                       (obtain
                         {P = λ p.
-                          Polynomial.Monic p × Polynomial.eval₂ (Root.algebra_map R S) s p ≡ 𝟘}
+                          Polynomial.Monic p × Polynomial.eval₂ (Rot.algebra_map R S) s p ≡ 𝟘}
                         (RingHom.IsIntegralElem-unfold (Algebra.IsIntegral.is_integral s))
                         λ (p : R [X]) hp. rw hx (
                           localization_at_leading_coeff {x = s} p hp.1
@@ -705,16 +705,16 @@ pub mod IsIntegral where
       localization ⦃intRS = this⦄
 
 pub mod IsLocalization where
-  pub scale_roots-common_denom-mem-lifts {ℓ κ} :
+  pub scale_rots-common_denom-mem-lifts {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (M : Submonoid R) {Rₘ : Type κ} ⦃cRₘ : Coded Rₘ⦄
       ⦃rRₘ : CommRing Rₘ⦄ ⦃algRRₘ : Algebra R Rₘ⦄ ⦃locMRₘ : IsLocalization M Rₘ⦄ (p : Rₘ [X])
       (hp : Polynomial.leading_coeff p ∈ RingHom.range (algebra_map R Rₘ))
-      → Polynomial.scale_roots p
+      → Polynomial.scale_rots p
           (⟦ algebra_map R Rₘ ⟧ (common_denom M (Polynomial.support p) ⟦ Polynomial.coeff p ⟧).0)
         ∈ Polynomial.lifts (algebra_map R Rₘ)
   unfolding RingHom.range Set.range Subring.copy ◌∈ᵖ◌
-  scale_roots-common_denom-mem-lifts {R} ⦃cR⦄ ⦃rR⦄ M {Rₘ} ⦃cRₘ⦄ ⦃rRₘ⦄ ⦃algRRₘ⦄ p hp =
-      (Polynomial.lifts_iff_coeff-lifts _).1 λ n. rw (Polynomial.coeff-scale_roots p _ n) (G n)
+  scale_rots-common_denom-mem-lifts {R} ⦃cR⦄ ⦃rR⦄ M {Rₘ} ⦃cRₘ⦄ ⦃rRₘ⦄ ⦃algRRₘ⦄ p hp =
+      (Polynomial.lifts_iff_coeff-lifts _).1 λ n. rw (Polynomial.coeff-scale_rots p _ n) (G n)
     where
       R1 : (y X : Rₘ) → y * X ^ₙ 0 ≡ y
       R1 y X = by_ring (reify terms) tt
@@ -780,9 +780,9 @@ pub mod IsIntegral where
       obtain (RingHom.IsIntegralElem-unfold hx) λ p (hp₁, hp₂).
         let this =
           Polynomial.lifts-and-nat_degree-eq-and-Monic
-            (IsLocalization.scale_roots-common_denom-mem-lifts M p
+            (IsLocalization.scale_rots-common_denom-mem-lifts M p
               (rw (Polynomial.Monic.leading_coeff hp₁) (one-mem {S = Subring Rₘ} {M = Rₘ} _)))
-            ((Polynomial.Monic.scale_roots_iff _).1 hp₁) in
+            ((Polynomial.Monic.scale_rots_iff _).1 hp₁) in
         obtain this λ p' (hp'₁, (_, hp'₂)).
           ∣ (IsLocalization.common_denom M (Polynomial.support p) ⟦ Polynomial.coeff p ⟧,
             RingHom.IsIntegralElem.fold (
@@ -792,7 +792,7 @@ pub mod IsIntegral where
                     IsScalarTower.algebra_map_apply R Rₘ S
                       (IsLocalization.common_denom M (Polynomial.support p)
                         ⟦ Polynomial.coeff p ⟧).0)
-                  (Polynomial.scale_roots-eval₂-eq-zero (Root.algebra_map Rₘ S) hp₂))) ∣₁)) ∣₁
+                  (Polynomial.scale_rots-eval₂-eq-zero (Rot.algebra_map Rₘ S) hp₂))) ∣₁)) ∣₁
 
 pub mod IsLocalization where
   -- If `t` is `R`-integral in S[M⁻¹] where `M` is a submonoid of `R`,
@@ -841,29 +841,29 @@ pub mod IsLocalization where
                 obtain ((Submonoid.mem-powers_iff m.0 r).0 m.1)
                   λ n hn. ∣ (n, K p n (rw (← hn) at hm) hp.0) ∣₁
         where
-          a : ↥ Root.integral_closure R S
+          a : ↥ Rot.integral_closure R S
           a = (r, (mem-integral_closure_iff R S).1 hr)
 
           e :
               ⟦ algebra_map
-                  (↥ (Root.integral_closure R S))
+                  (↥ (Rot.integral_closure R S))
                   S
-                  ⦃i = Subalgebra.to_algebra (Root.integral_closure R S)⦄ ⟧
+                  ⦃i = Subalgebra.to_algebra (Rot.integral_closure R S)⦄ ⟧
                 a
               ≡ r
           e = unfold Algebra.of_subsemiring-cast DFunLike.coe Subsemiring.subtype in refl
 
           M : (n : ℕ)
               → ⟦ algebra_map
-                    (↥ (Root.integral_closure R S))
+                    (↥ (Rot.integral_closure R S))
                     S
-                    ⦃i = Subalgebra.to_algebra (Root.integral_closure R S)⦄ ⟧
+                    ⦃i = Subalgebra.to_algebra (Rot.integral_closure R S)⦄ ⟧
                   (a ^ n)
                 ≡ r ^ n
           M n =
               map-pow
-                (algebra_map (↥ (Root.integral_closure R S)) S
-                  ⦃i = Subalgebra.to_algebra (Root.integral_closure R S)⦄)
+                (algebra_map (↥ (Rot.integral_closure R S)) S
+                  ⦃i = Subalgebra.to_algebra (Rot.integral_closure R S)⦄)
                 a n
               ∙ ap (λ y. y ^ n) e
 
@@ -874,14 +874,14 @@ pub mod IsLocalization where
           K p n h hm =
               rw (← M n, ← Algebra.smul_def (a ^ n) x)
                 (IsIntegral.trans (a ^ n • x) (
-                  subst (λ c. IsIntegral (↥ (Root.integral_closure R S)) (c • x))
+                  subst (λ c. IsIntegral (↥ (Rot.integral_closure R S)) (c • x))
                     (Polynomial.Monic.leading_coeff-C-mul
-                      (Polynomial.Monic.map (algebra_map R (↥ (Root.integral_closure R S))) hm)
+                      (Polynomial.Monic.map (algebra_map R (↥ (Rot.integral_closure R S))) hm)
                       (a ^ n))
                     (IsIntegral.leading_coeff-smul _ x (
                       Polynomial.aeval-mul x
                       ∙ ap₂ (λ u v. u * v) (Polynomial.aeval-C x (a ^ n) ∙ M n)
-                          (Polynomial.aeval-map-algebra_map (↥ (Root.integral_closure R S)) x p
+                          (Polynomial.aeval-map-algebra_map (↥ (Rot.integral_closure R S)) x p
                             ∙ Polynomial.aeval_def x p)
                       ∙ h))))
 
@@ -915,7 +915,7 @@ pub mod IsIntegral where
       φ = RingHomClass.to_ring_hom (Polynomial.aeval {R = R} s)
 
       ι : ↥ (Algebra.adjoin R ｛ s ｝ˢ) →+* S
-      ι = Root.algebra_map _ S
+      ι = Rot.algebra_map _ S
 
       mem : (x : ↥ (Algebra.adjoin R ｛ s ｝ˢ)) → x.0 ∈ Set.range ⟦ φ ⟧
       mem x =
@@ -976,7 +976,7 @@ pub mod IsIntegral where
       re q i =
           Polynomial.aeval_def t _
           ∙ sym (Polynomial.eval₂-reflect-mul-pow _ _ ⦃invx = inv⦄ _ _ (bnd q i))
-          ∙ ap (λ p. Polynomial.eval₂ (Root.algebra_map R S) s p * t ^ Nq q)
+          ∙ ap (λ p. Polynomial.eval₂ (Rot.algebra_map R S) s p * t ^ Nq q)
               Polynomial.reflect-reflect
           ∙ mul_comm _ _
           ∙ ap (t ^ Nq q *◌) (sym (Polynomial.aeval_def s _))
@@ -1060,7 +1060,7 @@ pub mod IsIntegral where
 
       ev : (q : (R [X]) [X])
           → Polynomial.eval₂ φ t q ≡ 𝟘
-          → Polynomial.eval₂ (Root.algebra_map R S) t (q' q) ≡ 𝟘
+          → Polynomial.eval₂ (Rot.algebra_map R S) t (q' q) ≡ 𝟘
       ev q he =
           sym (Polynomial.aeval_def t (q' q))
           ∙ map-sum {G = R [X] →ₐ⟨ R ⟩ S} (Polynomial.aeval t) _ _
@@ -1166,13 +1166,13 @@ pub mod IsLocalization where
       ⦃rRf : CommRing Rf⦄ ⦃rSf : CommRing Sf⦄ ⦃algRRf : Algebra R Rf⦄ ⦃algSSf : Algebra S Sf⦄
       ⦃algRfSf : Algebra Rf Sf⦄ ⦃algRSf : Algebra R Sf⦄ ⦃stR : IsScalarTower R S Sf⦄
       ⦃stR' : IsScalarTower R Rf Sf⦄ (M : Submonoid R)
-      ⦃algSR : Algebra (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf))⦄
-      ⦃stS : IsScalarTower (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf)) Sf⦄
-      ⦃stR'' : IsScalarTower R (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf))⦄
+      ⦃algSR : Algebra (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf))⦄
+      ⦃stS : IsScalarTower (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf)) Sf⦄
+      ⦃stR'' : IsScalarTower R (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf))⦄
       ⦃locMRf : IsLocalization M Rf⦄ ⦃locSM : IsLocalization (Algebra.algebra_map_submonoid S M) Sf⦄
       → IsLocalization
-          (Algebra.algebra_map_submonoid (↥ (Root.integral_closure R S)) M)
-          (↥ (Root.integral_closure Rf Sf))
+          (Algebra.algebra_map_submonoid (↥ (Rot.integral_closure R S)) M)
+          (↥ (Rot.integral_closure Rf Sf))
   integral_closure {R} {S} {Rf} {Sf} M = record {
     to_is_localization_map' =
         Submonoid.IsLocalizationMap.mk hu
@@ -1197,7 +1197,7 @@ pub mod IsLocalization where
                           ∙ sym E2)
                         (IsIntegral.mul hm₂s is_integral-algebra_map)))
                     λ m₃ (hm₃, hm₃s).
-                      let w : ↥ Root.integral_closure R S =
+                      let w : ↥ Rot.integral_closure R S =
                         (m₃ • m₂.0 • x, (mem-integral_closure_iff R S).1 hm₃s) in
                       let n = m₁ * (m₂.0 * m₃) in
                       let K : z.0 * g n ≡ ⟦ algebra_map S Sf ⟧ w.0 =
@@ -1206,33 +1206,33 @@ pub mod IsLocalization where
                           ∙ ap (g m₁ *◌) (map-mul (algebra_map R Sf) m₂.0 m₃))
                         ∙ rg _ _ _ _
                         ∙ sym (sm m₃ (m₂.0 • x) ∙ ap (g m₃ *◌) E2) in
-                      in_ex (w, (⟦ algebra_map R (↥ Root.integral_closure R S) ⟧ n,
+                      in_ex (w, (⟦ algebra_map R (↥ Rot.integral_closure R S) ⟧ n,
                           mi n (Submonoid.mul-mem M hm₁ (Submonoid.mul-mem M m₂.1 hm₃))))
                         (in_eq (
                           Injective.unfold
-                            (FaithfulSMul.algebra_map-Injective (↥ Root.integral_closure Rf Sf) Sf)
+                            (FaithfulSMul.algebra_map-Injective (↥ Rot.integral_closure Rf Sf) Sf)
                             _ _
-                            (map-mul (algebra_map (↥ Root.integral_closure Rf Sf) Sf) z _
+                            (map-mul (algebra_map (↥ Rot.integral_closure Rf Sf) Sf) z _
                               ∙ ap₂ ◌*◌
-                                  (Subalgebra.algebra_map_apply (Root.integral_closure Rf Sf) z)
+                                  (Subalgebra.algebra_map_apply (Rot.integral_closure Rf Sf) z)
                                   (t _
                                     ∙ ap ⟦ algebra_map S Sf ⟧
-                                        (Subalgebra.coe-algebra_map (Root.integral_closure R S) n)
+                                        (Subalgebra.coe-algebra_map (Rot.integral_closure R S) n)
                                     ∙ sym (IsScalarTower.algebra_map_apply R S Sf n))
                               ∙ K
                               ∙ sym (t w)))))
           λ x y e.
             obtain
               ((eq_iff_exists (Algebra.algebra_map_submonoid S M) Sf).0
-                (sym (t x) ∙ ap ⟦ algebra_map (↥ Root.integral_closure Rf Sf) Sf ⟧ e ∙ t y))
+                (sym (t x) ∙ ap ⟦ algebra_map (↥ Rot.integral_closure Rf Sf) Sf ⟧ e ∙ t y))
               λ c hc. obtain (Submonoid.mem-map.0 (mS c)) λ m (hm, em).
-                let a = ⟦ algebra_map R (↥ Root.integral_closure R S) ⟧ m in
-                let pa = c1 a ∙ Subalgebra.coe-algebra_map (Root.integral_closure R S) m ∙ em in
-                let f = algebra_map (↥ Root.integral_closure R S) S in
+                let a = ⟦ algebra_map R (↥ Rot.integral_closure R S) ⟧ m in
+                let pa = c1 a ∙ Subalgebra.coe-algebra_map (Rot.integral_closure R S) m ∙ em in
+                let f = algebra_map (↥ Rot.integral_closure R S) S in
                 in_ex (a, mi m hm)
                   (in_eq (
                     Injective.unfold
-                      (FaithfulSMul.algebra_map-Injective (↥ Root.integral_closure R S) S) _ _
+                      (FaithfulSMul.algebra_map-Injective (↥ Rot.integral_closure R S) S) _ _
                       (RingHom.map-mul f a x
                         ∙ ap₂ ◌*◌ pa (c1 x)
                         ∙ hc
@@ -1249,24 +1249,24 @@ pub mod IsLocalization where
           ∙ map-mul (algebra_map S Sf) (⟦ algebra_map R S ⟧ r) s
           ∙ ap (◌* ⟦ algebra_map S Sf ⟧ s) (sym (IsScalarTower.algebra_map_apply R S Sf r))
 
-      c1 : (w : ↥ Root.integral_closure R S)
-          → ⟦ algebra_map (↥ Root.integral_closure R S) S ⟧ w ≡ w.0
-      c1 w = Subalgebra.algebra_map_apply (Root.integral_closure R S) w
+      c1 : (w : ↥ Rot.integral_closure R S)
+          → ⟦ algebra_map (↥ Rot.integral_closure R S) S ⟧ w ≡ w.0
+      c1 w = Subalgebra.algebra_map_apply (Rot.integral_closure R S) w
 
-      t : (w : ↥ Root.integral_closure R S)
-          → ⟦ algebra_map (↥ Root.integral_closure Rf Sf) Sf ⟧
-              (⟦ algebra_map (↥ Root.integral_closure R S) (↥ Root.integral_closure Rf Sf) ⟧ w)
+      t : (w : ↥ Rot.integral_closure R S)
+          → ⟦ algebra_map (↥ Rot.integral_closure Rf Sf) Sf ⟧
+              (⟦ algebra_map (↥ Rot.integral_closure R S) (↥ Rot.integral_closure Rf Sf) ⟧ w)
             ≡ ⟦ algebra_map S Sf ⟧ w.0
       t w =
           sym (
-            IsScalarTower.algebra_map_apply (↥ Root.integral_closure R S)
-              (↥ Root.integral_closure Rf Sf) Sf w)
-          ∙ ap (λ f. ⟦ f ⟧ w) (Subalgebra.algebra_map-eq {α = Sf} (Root.integral_closure R S))
+            IsScalarTower.algebra_map_apply (↥ Rot.integral_closure R S)
+              (↥ Rot.integral_closure Rf Sf) Sf w)
+          ∙ ap (λ f. ⟦ f ⟧ w) (Subalgebra.algebra_map-eq {α = Sf} (Rot.integral_closure R S))
           ∙ unfold DFunLike.coe RingHomClass.to_ring_hom Subalgebra.val in refl
 
-      ms : (y : ↥ (Algebra.algebra_map_submonoid (↥ Root.integral_closure R S) M))
-          → y.0 ∈ Submonoid.map {N = ↥ Root.integral_closure R S}
-              (algebra_map R (↥ Root.integral_closure R S))
+      ms : (y : ↥ (Algebra.algebra_map_submonoid (↥ Rot.integral_closure R S) M))
+          → y.0 ∈ Submonoid.map {N = ↥ Rot.integral_closure R S}
+              (algebra_map R (↥ Rot.integral_closure R S))
               M
       ms y = unfold Algebra.algebra_map_submonoid in y.1
 
@@ -1276,22 +1276,22 @@ pub mod IsLocalization where
 
       mi : (m : R)
           → m ∈ M
-          → ⟦ algebra_map R (↥ Root.integral_closure R S) ⟧ m
-            ∈ Algebra.algebra_map_submonoid (↥ Root.integral_closure R S) M
+          → ⟦ algebra_map R (↥ Rot.integral_closure R S) ⟧ m
+            ∈ Algebra.algebra_map_submonoid (↥ Rot.integral_closure R S) M
       mi m hm =
           unfold Algebra.algebra_map_submonoid in
-          Submonoid.mem-map_of_mem (algebra_map R (↥ Root.integral_closure R S)) hm
+          Submonoid.mem-map_of_mem (algebra_map R (↥ Rot.integral_closure R S)) hm
 
-      hu : (y : ↥ (Algebra.algebra_map_submonoid (↥ Root.integral_closure R S) M))
+      hu : (y : ↥ (Algebra.algebra_map_submonoid (↥ Rot.integral_closure R S) M))
           → IsUnit
-              (⟦ algebra_map (↥ Root.integral_closure R S) (↥ Root.integral_closure Rf Sf) ⟧ y.0)
+              (⟦ algebra_map (↥ Rot.integral_closure R S) (↥ Rot.integral_closure Rf Sf) ⟧ y.0)
       hu y = obtain (Submonoid.mem-map.0 (ms y)) λ f (hf, ef).
           subst (λ a. IsUnit a)
-            (sym (IsScalarTower.algebra_map_apply R Rf (↥ Root.integral_closure Rf Sf) f)
-              ∙ IsScalarTower.algebra_map_apply R (↥ Root.integral_closure R S)
-                  (↥ Root.integral_closure Rf Sf) f
-              ∙ ap ⟦ algebra_map (↥ Root.integral_closure R S) (↥ Root.integral_closure Rf Sf) ⟧ ef)
-            (IsUnit.map (algebra_map Rf (↥ Root.integral_closure Rf Sf)) (map_units Rf (f, hf)))
+            (sym (IsScalarTower.algebra_map_apply R Rf (↥ Rot.integral_closure Rf Sf) f)
+              ∙ IsScalarTower.algebra_map_apply R (↥ Rot.integral_closure R S)
+                  (↥ Rot.integral_closure Rf Sf) f
+              ∙ ap ⟦ algebra_map (↥ Rot.integral_closure R S) (↥ Rot.integral_closure Rf Sf) ⟧ ef)
+            (IsUnit.map (algebra_map Rf (↥ Rot.integral_closure Rf Sf)) (map_units Rf (f, hf)))
 
   pub mod Away where
     pub integral_closure {ℓ κ μ ν} :
@@ -1300,15 +1300,15 @@ pub mod IsLocalization where
         ⦃rRf : CommRing Rf⦄ ⦃rSf : CommRing Sf⦄ ⦃algRRf : Algebra R Rf⦄ ⦃algSSf : Algebra S Sf⦄
         ⦃algRfSf : Algebra Rf Sf⦄ ⦃algRSf : Algebra R Sf⦄ ⦃stR : IsScalarTower R S Sf⦄
         ⦃stR' : IsScalarTower R Rf Sf⦄ (f : R)
-        ⦃algSR : Algebra (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf))⦄
-        ⦃stS : IsScalarTower (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf)) Sf⦄
-        ⦃stR'' : IsScalarTower R (↥ (Root.integral_closure R S)) (↥ (Root.integral_closure Rf Sf))⦄
+        ⦃algSR : Algebra (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf))⦄
+        ⦃stS : IsScalarTower (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf)) Sf⦄
+        ⦃stR'' : IsScalarTower R (↥ (Rot.integral_closure R S)) (↥ (Rot.integral_closure Rf Sf))⦄
         ⦃awayfRf : Away f Rf⦄ ⦃awayRS : Away (⟦ algebra_map R S ⟧ f) Sf⦄
         → Away
-            (⟦ algebra_map R (↥ (Root.integral_closure R S)) ⟧ f)
-            (↥ (Root.integral_closure Rf Sf))
+            (⟦ algebra_map R (↥ (Rot.integral_closure R S)) ⟧ f)
+            (↥ (Rot.integral_closure Rf Sf))
     integral_closure {Rf} {Sf} f =
-        subst (λ M. IsLocalization M (↥ Root.integral_closure Rf Sf))
+        subst (λ M. IsLocalization M (↥ Rot.integral_closure Rf Sf))
           (Algebra.algebra_map_submonoid-powers f)
           (IsLocalization.integral_closure (Submonoid.powers f))
 

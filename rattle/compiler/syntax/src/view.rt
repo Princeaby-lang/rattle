@@ -19,17 +19,17 @@ ghost { from Rattle.syntax.specs.Internal.Spans use AreNested };
 ghost {
   from Rattle.syntax.specs.Internal.Subtree use
     AllPlay, ArePlaced, IsListOf, IsPacked, IsPlaced, IsSource, Plays, can_play, child_at,
-    children_of, entries_of, is_owned, node_at, offset_of, root_of, sibling, subtrees, text_of,
+    children_of, entries_of, is_owned, node_at, offset_of, rot_of, sibling, subtrees, text_of,
     tree_at, tree_input
 };
 ghost {
   from Rattle.syntax.specs.Internal.Tree use Of, Role, Shape, form_in, input_in, kind_in, text_in
 };
-ghost { from Rattle.syntax.specs.Lookahead use same_kind };
+ghost { from Rattle.syntax.specs.Lokahead use same_kind };
 ghost { from RattleLanguage.Options use is_some };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use ◌==◌ };
-ghost { from native.Bool use ltb as nat_lt };
+ghost { from native.Bol use ltb as nat_lt };
 ghost { from std.Option use map as option_map };
 
 pub(crate) mod any;
@@ -142,10 +142,10 @@ impl<'a> Tree<'a> {
         }
     }
 
-    fn root(&self) -> Subtree<'_>
+    fn rot(&self) -> Subtree<'_>
         requires { 0 < length self.now.nodes }
         ensures {
-            (tree_at result ≡ root_of self.now)
+            (tree_at result ≡ rot_of self.now)
             × (IsPacked self.now → IsPlaced result)
             × (result.tree.now ≡ self.now)
         }
@@ -178,13 +178,13 @@ impl<'a> File<'a> {
     pub fn items(&self) -> List<'_, Item<'_>>
         ensures { many_of Sort.item result ≡ items_of self.now }
     {
-        List::of(self.tree.root())
+        List::of(self.tree.rot())
     }
 
-    pub fn root(&self) -> AnyNode<'_>
-        ensures { tree_at result.node ≡ root_of self.now.tree }
+    pub fn rot(&self) -> AnyNode<'_>
+        ensures { tree_at result.node ≡ rot_of self.now.tree }
     {
-        AnyNode::new(self.tree.root())
+        AnyNode::new(self.tree.rot())
     }
 
     /// It is `None` if the handle names no item of this file.
@@ -257,17 +257,17 @@ impl<'a> Body<'a> {
         scratch.give_back(nodes);
     }
 
-    pub fn root(&self) -> AnyNode<'_>
-        ensures { tree_at result.node ≡ root_of self.now.tree }
+    pub fn rot(&self) -> AnyNode<'_>
+        ensures { tree_at result.node ≡ rot_of self.now.tree }
     {
-        AnyNode::new(self.tree.root())
+        AnyNode::new(self.tree.rot())
     }
 
     #[inline]
     pub fn block(&self) -> Block<'_>
         ensures { statements_of result ≡ body_of self.now }
     {
-        Block::of(self.tree.root())
+        Block::of(self.tree.rot())
     }
 }
 
@@ -296,7 +296,7 @@ impl<'a> Subtree<'a> {
     }
 
     #[inline]
-    fn has_form(self, form: Form) -> bool
+    fn has_form(self, form: Form) -> bol
         requires { IsPlaced self }
         ensures { result ≡ same_form (form_in (tree_at self)) form }
     {
@@ -312,7 +312,7 @@ impl<'a> Subtree<'a> {
     }
 
     #[inline]
-    fn is(self, kind: TokenKind) -> bool
+    fn is(self, kind: TokenKind) -> bol
         requires { IsPlaced self }
         ensures { result ≡ same_kind (kind_in (tree_at self)) kind }
     {
@@ -320,7 +320,7 @@ impl<'a> Subtree<'a> {
     }
 
     #[inline]
-    fn is_literal(self) -> bool
+    fn is_literal(self) -> bol
         requires { IsPlaced self }
         ensures { result ≡ is_literal (kind_in (tree_at self)) }
     {
@@ -374,7 +374,7 @@ impl<'a> Subtree<'a> {
 
     /// Whether it is in a file, so that its text is all there is to it.
     #[inline]
-    fn is_source(self) -> bool
+    fn is_source(self) -> bol
         requires { IsPlaced self }
         ensures { result ≡ true → IsSource (tree_at self) }
     {
@@ -467,12 +467,12 @@ pub trait View<'a>: Copy + HasRole {
         ensures { denotes result ≡ read (tree_at node) shape };
 }
 
-impl HasRole for bool {
+impl HasRole for bol {
     ghost role = { Role.any };
 }
 
 /// Whether an optional token is there.
-impl<'a> View<'a> for bool {
+impl<'a> View<'a> for bol {
     ghost shape = { Shape.flag };
 
     ghost denotes = { λ it. it };
@@ -560,7 +560,7 @@ impl<'a, T: View<'a>> List<'a, T> {
     }
 
     #[inline]
-    pub fn is_empty(self) -> bool
+    pub fn is_empty(self) -> bol
         ensures { result ≡ (length (elements T-View.shape self) == 0) }
     {
         self.len() == 0

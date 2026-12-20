@@ -23,7 +23,7 @@ pub(crate) struct Plan {
 pub(crate) fn waits_for(
     ts: &Terms,
     ty: TmId,
-    hold: &dyn Fn(DefId) -> bool,
+    hold: &dyn Fn(DefId) -> bol,
     name: &dyn Fn(DefId) -> Option<std::sync::Arc<str>>,
 ) -> Vec<String> {
     let K::SubTy(_, psi, _) = ts.get(ty) else {
@@ -39,7 +39,7 @@ pub(crate) fn waits_for(
 pub(crate) fn unfolds_with_its_line<T>(
     ts: &Terms,
     (whole, ty): (&str, TmId),
-    hold: &dyn Fn(DefId) -> bool,
+    hold: &dyn Fn(DefId) -> bol,
     name: &dyn Fn(DefId) -> Option<std::sync::Arc<str>>,
     may_be_named: &dyn Fn(&str) -> Option<T>,
 ) -> Option<Vec<T>> {

@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86.Proofs.Bytes
+import X86.Profs.Bytes
 
 /-! Memory contents behind an interface, and a store buffer whose entries know their range. -/
 namespace X86.Fast
@@ -55,7 +55,7 @@ def entries (q : List Slot) : List BufferEntry := q.map (·.entry)
 theorem entries_of (q : List BufferEntry) : entries (q.map .of) = q := by
   simp [entries, Function.comp_def, Slot.of]
 
-@[inline] def Slot.matters (s : Slot) (first past : Nat) : Bool :=
+@[inline] def Slot.matters (s : Slot) (first past : Nat) : Bol :=
   (first ≤ s.high && s.low < past) || s.entry matches .fence .mfence
 
 /-- The entries that matter to a load. -/
@@ -111,7 +111,7 @@ theorem forwards_near : forwardsWhole (stores (near q a size)) (List.range' a si
     simp [h, Slot.matters]
     omega
 
-def isRun (a : Nat) : Loc → Bool
+def isRun (a : Nat) : Loc → Bol
   | [] => true
   | x :: rest => x == a && isRun (a + 1) rest
 
@@ -146,7 +146,7 @@ theorem seen_eq (queue : m.buffer.get i = entries q) (contents : m.contents = Ra
     refine congrArg (Bits.ofBytes _) (List.map_congr_left fun x h => ?_)
     rw [seenBy_near queue h, contents, Ram.get_eq]
 
-def canLoad (p : Profile) (close : List Slot) (loc : Loc) : Bool :=
+def canLoad (p : Profile) (close : List Slot) (loc : Loc) : Bol :=
   close.isEmpty || (!(entries close).any (·.isFence .mfence) &&
     (forwardsWhole (stores close) loc || p.allows .partialForwarding))
 
@@ -157,8 +157,8 @@ theorem canLoad_near {p} (queue : m.buffer.get i = entries q)
     simp [Memory.pending, queue, entries, stores, Function.comp_def]
   rw [Memory.canLoad, Memory.fenced, queue, pending, ← fenced_near (a := a) (size := size),
     ← forwards_near]
-  rcases Bool.or_eq_true_iff.1 h with e | h
+  rcases Bol.or_eq_true_iff.1 h with e | h
   · simp [List.isEmpty_iff.1 e, entries, stores, forwardsWhole]
-  · rwa [Bool.or_comm]
+  · rwa [Bol.or_comm]
 
 end X86.Fast

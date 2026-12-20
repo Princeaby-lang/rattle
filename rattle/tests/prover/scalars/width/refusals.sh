@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# A crate is proved for both widths, and no proof can pick one.
+# A crate is proved for both widths, and no prof can pick one.
 set -euo pipefail
 
 work=$1
@@ -23,7 +23,7 @@ proving_step() {
 }
 
 header='from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where'
+mod profs ⦃this_target : ThisTarget⦄ where'
 imports='use Rattle.lib.crate.needs as needs
 from RattleLanguage.Target use x86_64
 use RattleStatements.ThisTarget as Stated
@@ -40,9 +40,9 @@ prove() {
 #[total] pub fn add(a: usize, b: usize) -> usize requires { a + b < $1 } { a + b }
 ${more:-}
 END
-  printf '%s\n' "$2" "$imports" "$3" > "$work/proofs.antt"
+  printf '%s\n' "$2" "$imports" "$3" > "$work/profs.antt"
   proving_step contracts &&
-    proving_step theorem --contracts "$work/lib.contracts" --antt "Lib.antt=$work/proofs.antt"
+    proving_step theorem --contracts "$work/lib.contracts" --antt "Lib.antt=$work/profs.antt"
 }
 
 # refused MESSAGE COMMAND...

@@ -5,20 +5,20 @@
 
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleIntegers.Integer use
-    floor_div, ltb_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌%ℤ◌, ◌+ℤ◌
-from RattleIntegers.Proofs.Integer use negative_part-rem, positive_part-rem
-from RattleIntegers.Proofs.Modulo use modulo-add
+    flor_div, ltb_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌%ℤ◌, ◌+ℤ◌
+from RattleIntegers.Profs.Integer use negative_part-rem, positive_part-rem
+from RattleIntegers.Profs.Modulo use modulo-add
 from RattleLanguage.Bits use bit_at, count_places, extracted, from_places
 from RattleLanguage.Operators use bitwise, clamp, wrap
-from RattleLanguage.Proofs.Value use fits-from_bits, fits_iff, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use fits-from_bits, fits_iff, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, u8
 from RattleLanguage.Value use fits, from_bits, max_value, min_value, to_bits, width
 from native.Bits use bit_and-le_left, bit_or-lt-two-pow, bit_xor-lt-two-pow, two-pow-pos
 from native.Nat use div-le_self, mod-le
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use refl, ◌≡◌
 
-pub count_places-le : (count : ℕ) (test : ℕ → Bool) → count_places count test ≤ count
+pub count_places-le : (count : ℕ) (test : ℕ → Bol) → count_places count test ≤ count
 count_places-le zero test = omega
 count_places-le (suc n) test =
     let one : cond (test n) 1 0 ≤ 1 = elim (test n) as (λ b. cond b 1 0 ≤ 1) [
@@ -28,13 +28,13 @@ count_places-le (suc n) test =
     let rest = count_places-le n test in
     let sum : cond (test n) 1 0 + count_places n test ≤ suc n = omega only (one, rest) in sum
 
-one_more_place : (is_set : Bool) (place rest : ℕ)
+one_more_place : (is_set : Bol) (place rest : ℕ)
     → rest < 2 ^ place
     → cond is_set (2 ^ place) 0 + rest < 2 ^ suc place
 one_more_place true place rest below = grind
 one_more_place false place rest below = grind
 
-pub from_places-lt : (count : ℕ) (is_set : ℕ → Bool) → from_places count is_set < 2 ^ count
+pub from_places-lt : (count : ℕ) (is_set : ℕ → Bol) → from_places count is_set < 2 ^ count
 from_places-lt zero is_set = omega
 from_places-lt (suc n) is_set =
     one_more_place (is_set n) n (from_places n is_set) (from_places-lt n is_set)
@@ -44,7 +44,7 @@ two-pow-le zero b _ = omega (two-pow-pos b)
 two-pow-le (suc a) zero less = absurd omega
 two-pow-le (suc a) (suc b) less = let rest = two-pow-le a b omega in grind
 
-one_more_masked : (in_mask is_set : Bool) (place rest : ℕ)
+one_more_masked : (in_mask is_set : Bol) (place rest : ℕ)
     → rest < 2 ^ place
     → cond (in_mask && is_set) (2 ^ place) 0 + rest < 2 ^ (cond in_mask 1 0 + place)
 one_more_masked true true place rest below = grind
@@ -62,7 +62,7 @@ pub fits-small : (ty : IntTy) (n : ℕ) → n ≤ width ty → fits ty (pos n) �
 fits-small u8 n small = grind_qf
 fits-small _ n small = grind_qf
 
-fits-end : (ty : IntTy) (is_low : Bool) → fits ty (cond is_low (min_value ty) (max_value ty)) ≡ true
+fits-end : (ty : IntTy) (is_low : Bol) → fits ty (cond is_low (min_value ty) (max_value ty)) ≡ true
 fits-end u8 _ = grind_qf
 fits-end _ _ = grind_qf
 
@@ -77,7 +77,7 @@ fits-clamp ty a =
 
 mod _ (ty : IntTy) where
   pub fits-from_places :
-      (is_set : ℕ → Bool) → fits ty (from_bits ty (from_places (width ty) is_set)) ≡ true
+      (is_set : ℕ → Bol) → fits ty (from_bits ty (from_places (width ty) is_set)) ≡ true
   fits-from_places is_set = fits-from_bits ty _ (from_places-lt (width ty) is_set)
 
   pub fits-extracted : (a b : ℤ) → fits ty (bitwise (extracted (width ty)) ty a b) ≡ true
@@ -133,8 +133,8 @@ mod _ (ty : IntTy) where
       fits_of_nearer_zero a (a %ℤ b) a_fits
         (rw (positive_part-rem a b) (mod-le _ _), rw (negative_part-rem a b) (mod-le _ _))
 
-  pub fits-floor_div : (a : ℤ) (n : ℕ) → fits ty a ≡ true → fits ty (floor_div a n) ≡ true
-  fits-floor_div (pos m) n a_fits =
+  pub fits-flor_div : (a : ℤ) (n : ℕ) → fits ty a ≡ true → fits ty (flor_div a n) ≡ true
+  fits-flor_div (pos m) n a_fits =
       fits_of_nearer_zero (pos m) (pos (m / n)) a_fits (omega (div-le_self m n))
-  fits-floor_div (negsuc m) n a_fits =
+  fits-flor_div (negsuc m) n a_fits =
       fits_of_nearer_zero (negsuc m) (negsuc (m / n)) a_fits (omega (div-le_self m n))

@@ -14,7 +14,7 @@ from mathlib.Algebra.Order.Ring.Unbundled.Basic use neg-one-lt-zero
 use mathlib.Algebra.Ring.Defs.NonUnitalNonAssocCommRing
 use mathlib.Algebra.Ring.Defs.NonUnitalNonAssocCommSemiring
 use mathlib.Analysis.InnerProductSpace.Basic.RcLike
-from mathlib.Analysis.SpecialFunctions.PolarCoord use polar_coord-target
+from mathlib.Analysis.SpecialFunctions.PolarCord use polar_cord-target
 from mathlib.Analysis.SpecialFunctions.Trigonometric.Basic use π
 from mathlib.Base.Notation use ◌≢◌
 use mathlib.Data.Set.Operations.EqOn
@@ -65,8 +65,8 @@ use mathlib.Tactic.Linarith.Lemmas.Linarith
 from mathlib.Topology.Algebra.Group.Basic use
     SeparableWeaklyLocallyCompactAddGroup-sigma_compact_space
 pub mod Complex where
-  pub from mathlib.Analysis.SpecialFunctions.PolarCoord.Complex use
-      integral-comp-polar_coord_symm, norm-polar_coord_symm
+  pub from mathlib.Analysis.SpecialFunctions.PolarCord.Complex use
+      integral-comp-polar_cord_symm, norm-polar_cord_symm
 mod MeasurableSet where
   pub from mathlib.MeasureTheory.Constructions.BorelSpace.Order.MeasurableSet use ioi
   pub from mathlib.MeasureTheory.MeasurableSpace.Defs.MeasurableSet use univ
@@ -80,10 +80,10 @@ mod Real where
   pub from mathlib.Analysis.SpecialFunctions.Pow.Real.Real use
       mul-rpow, rpow-add, rpow-mul, rpow-neg-one, rpow-one, rpow-pos_of_pos, rpow-zero
   pub from mathlib.Analysis.SpecialFunctions.Trigonometric.Basic.Real use pi_nonneg
-  pub from mathlib.MeasureTheory.Measure.Lebesgue.Basic.Real use volume-real-Ioo_of_le
+  pub from mathlib.MeasureTheory.Measure.Lebesgue.Basic.Real use volume-real-Io_of_le
 mod Set where
   pub from mathlib.Data.Set.Basic.Set use univ-inter
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ioo, mem-Ioi
+  pub from mathlib.Order.Interval.Set.Defs.Set use Io, mem-Ioi
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi
 
 pub integral-rpow-mul-exp-neg-rpow : {p q : ℝ} (hp : 𝟘 < p) (hq : - 𝟙 < q)
@@ -172,10 +172,10 @@ pub mod Complex where
       → ∫ (λ (x : ℂ). ‖ x ‖ ^ q * Real.exp (- ‖ x ‖ ^ p)) ≡ # 2 * π / p * Real.gamma ((q + # 2) / p)
   integral-rpow-mul-exp-neg-rpow {p} {q} hp hq =
       let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
-      sym (Complex.integral-comp-polar_coord_symm _)
-      ∙ ap₂ ∫∈ polar_coord-target (
+      sym (Complex.integral-comp-polar_cord_symm _)
+      ∙ ap₂ ∫∈ polar_cord-target (
           fun_ext λ z.
-            ap (λ t. z.0 • (t ^ q * Real.exp (- t ^ p))) (Complex.norm-polar_coord_symm z)
+            ap (λ t. z.0 • (t ^ q * Real.exp (- t ^ p))) (Complex.norm-polar_cord_symm z)
             ∙ e1 _ _ _)
       ∙ b (λ x. x * ∣ x ∣ ^ q * Real.exp (- ∣ x ∣ ^ p))
       ∙ ap₂ ◌*◌ d c
@@ -207,19 +207,19 @@ pub mod Complex where
       b :
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
           (g : ℝ → ℝ)
-          → ∫∈ (Set.Ioi 𝟘 ×ˢ Set.Ioo (- π) π) (λ (z : ℝ × ℝ). g z.0 * 𝟙)
-            ≡ ∫∈ (Set.Ioi 𝟘) g * ∫∈ (Set.Ioo (- π) π) λ _. 𝟙
+          → ∫∈ (Set.Ioi 𝟘 ×ˢ Set.Io (- π) π) (λ (z : ℝ × ℝ). g z.0 * 𝟙)
+            ≡ ∫∈ (Set.Ioi 𝟘) g * ∫∈ (Set.Io (- π) π) λ _. 𝟙
       b g = rw (Measure.volume-eq-prod ℝ ℝ) (set_integral-prod-mul g (λ _. 𝟙) _ _)
 
       c :
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
-          ∫∈ (Set.Ioo (- π) π) (λ _. 𝟙) ≡ # 2 * π
+          ∫∈ (Set.Io (- π) π) (λ _. 𝟙) ≡ # 2 * π
       c =
           integral-const _
           ∙ ap (λ m. m • 𝟙)
               (measure_real-restrict_apply MeasurableSet.univ
                 ∙ ap (Measure.real volume) (Set.univ-inter _)
-                ∙ Real.volume-real-Ioo_of_le pp)
+                ∙ Real.volume-real-Io_of_le pp)
           ∙ rw (sub-neg-eq-add π π, ← two-mul π, smul-eq-mul, mul-one) refl
 
       d :
@@ -260,15 +260,15 @@ pub mod Complex where
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
           ∫ (λ (x : ℂ). ‖ x ‖ ^ q * Real.exp (- b * ‖ x ‖ ^ p))
           ≡ ∫∈
-              (Set.Ioi 𝟘 ×ˢ Set.Ioo (- π) π)
+              (Set.Ioi 𝟘 ×ˢ Set.Io (- π) π)
               λ z. z.0 * ∣ z.0 ∣ ^ q * Real.exp (- b * ∣ z.0 ∣ ^ p) * 𝟙
       a =
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
-          sym (Complex.integral-comp-polar_coord_symm _)
-          ∙ ap₂ ∫∈ polar_coord-target (
+          sym (Complex.integral-comp-polar_cord_symm _)
+          ∙ ap₂ ∫∈ polar_cord-target (
               fun_ext λ z.
                 ap (λ (t : ℝ). z.0 • (t ^ q * Real.exp (- b * t ^ p)))
-                  (Complex.norm-polar_coord_symm z)
+                  (Complex.norm-polar_cord_symm z)
                 ∙ smul-eq-mul z.0 _
                 ∙ sym (mul_assoc z.0 _ _)
                 ∙ sym (mul-one _))
@@ -276,19 +276,19 @@ pub mod Complex where
       b' :
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
           (g : ℝ → ℝ)
-          → ∫∈ (Set.Ioi 𝟘 ×ˢ Set.Ioo (- π) π) (λ z. g z.0 * 𝟙)
-            ≡ ∫∈ (Set.Ioi 𝟘) g * ∫∈ (Set.Ioo (- π) π) λ _. 𝟙
+          → ∫∈ (Set.Ioi 𝟘 ×ˢ Set.Io (- π) π) (λ z. g z.0 * 𝟙)
+            ≡ ∫∈ (Set.Ioi 𝟘) g * ∫∈ (Set.Io (- π) π) λ _. 𝟙
       b' g = rw (Measure.volume-eq-prod ℝ ℝ) (set_integral-prod-mul g (λ _. 𝟙) _ _)
 
       c :
           let instance j = RcLike.to_inner_product_space_real {𝕜 = ℝ} in
-          ∫∈ (Set.Ioo (- π) π) (λ _. 𝟙) ≡ # 2 * π
+          ∫∈ (Set.Io (- π) π) (λ _. 𝟙) ≡ # 2 * π
       c =
           integral-const 𝟙
           ∙ ap (λ (t : ℝ). t • 𝟙)
               (measure_real-restrict_apply MeasurableSet.univ
                 ∙ ap (Measure.real volume) (Set.univ-inter _)
-                ∙ Real.volume-real-Ioo_of_le (neg-le_self Real.pi_nonneg)
+                ∙ Real.volume-real-Io_of_le (neg-le_self Real.pi_nonneg)
                 ∙ sub-neg-eq-add π π
                 ∙ sym (two-mul π))
           ∙ smul-eq-mul _ 𝟙

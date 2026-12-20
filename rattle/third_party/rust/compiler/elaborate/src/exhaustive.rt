@@ -39,7 +39,7 @@ enum Case {
     Wrapped(u32),
     /// A number's position among those of its type.
     Number(u128),
-    /// A slice's or an array's length. The greatest of a column stands for all longer ones too.
+    /// A slice's or an array's length. The greatest of a column stands for all longer ones to.
     Length(usize),
     /// An address-sized integer that only a wider target has.
     Below,
@@ -66,7 +66,7 @@ struct Pair {
     left: Pattern,
     right: Pattern,
     /// One of the pairs that a `|` makes has to match. Of those that fields make, each one has to.
-    is_alternative: bool,
+    is_alternative: bol,
 }
 
 /// A value behind a pointer isn't known to be valid, so there even an empty variant needs a pattern.
@@ -75,7 +75,7 @@ pub(crate) fn covers_everything(
     tree: &ClosedTree<'_>,
     patterns: &[Pattern],
     ty: Ty,
-    is_valid: bool,
+    is_valid: bol,
 ) -> Result<(), Error>
     requires known {
         Agree cx.old.types tree.now × All (HasPattern tree.now) patterns.now × HasTy cx.old.types ty
@@ -100,19 +100,19 @@ pub(crate) fn covers_everything(
     covers(cx, tree, &rows, &[ty], valid_columns)
 }
 
-pub(crate) fn needs_no_test(cx: &Context<'_>, tree: &ClosedTree<'_>, pattern: Pattern) -> bool
+pub(crate) fn needs_no_test(cx: &Context<'_>, tree: &ClosedTree<'_>, pattern: Pattern) -> bol
     requires known { Agree cx.now.types tree.now × HasPattern tree.now pattern }
 {
     none_needs_a_test(cx, tree, Patterns::new(tree, pattern))
 }
 
-pub(crate) fn fields_need_no_test(cx: &Context<'_>, tree: &ClosedTree<'_>, fields: Run) -> bool
+pub(crate) fn fields_need_no_test(cx: &Context<'_>, tree: &ClosedTree<'_>, fields: Run) -> bol
     requires known { Agree cx.now.types tree.now × HasRun tree.now Column.subpatterns fields }
 {
     none_needs_a_test(cx, tree, Patterns::over(tree, fields))
 }
 
-fn none_needs_a_test(cx: &Context<'_>, tree: &ClosedTree<'_>, mut walk: Patterns<'_>) -> bool
+fn none_needs_a_test(cx: &Context<'_>, tree: &ClosedTree<'_>, mut walk: Patterns<'_>) -> bol
     requires known { Agree cx.now.types tree.now × (walk ≡ tree.now) }
 {
     while let Some((pattern, kind)) = walk.next() {
@@ -128,7 +128,7 @@ fn none_needs_a_test(cx: &Context<'_>, tree: &ClosedTree<'_>, mut walk: Patterns
     true
 }
 
-fn has_one_variant(cx: &Context<'_>, ty: Ty) -> bool
+fn has_one_variant(cx: &Context<'_>, ty: Ty) -> bol
     requires known { HasTy cx.now.types ty }
 {
     cx.variant_count(ty) == 1 && !cx.may_gain_variants(ty)
@@ -195,7 +195,7 @@ fn split(
     types: &[Ty],
     valid_columns: usize,
     open: &mut Vec<Split>,
-) -> bool
+) -> bol
     requires known {
         Agree cx.old.types tree.now
         × All (HasCells tree.now) rows.now
@@ -245,8 +245,8 @@ fn has_unnamed_value(
     rows: &[SimpleRow],
     cases: &[Case],
     ty: Ty,
-    is_valid: bool,
-) -> bool
+    is_valid: bol,
+) -> bol
     requires known {
         Agree cx.old.types tree.now × All (HasSimpleRow tree.now) rows.now × HasTy cx.old.types ty
     }
@@ -260,7 +260,7 @@ fn has_unnamed_value(
     false
 }
 
-fn is_named(cx: &Context<'_>, tree: &ClosedTree<'_>, rows: &[SimpleRow], case: Case) -> bool
+fn is_named(cx: &Context<'_>, tree: &ClosedTree<'_>, rows: &[SimpleRow], case: Case) -> bol
     requires known { Agree cx.now.types tree.now × All (HasSimpleRow tree.now) rows.now }
 {
     for row in rows {
@@ -275,7 +275,7 @@ fn is_named(cx: &Context<'_>, tree: &ClosedTree<'_>, rows: &[SimpleRow], case: C
     false
 }
 
-fn has_empty_field(cx: &mut Context<'_>, ty: Ty, case: Case) -> bool
+fn has_empty_field(cx: &mut Context<'_>, ty: Ty, case: Case) -> bol
     requires known { HasTy cx.old.types ty }
     ensures typed { Extends cx.old.types cx.new.types }
 {
@@ -301,7 +301,7 @@ fn valid_after(cx: &Context<'_>, ty: Ty, others: usize, valid_columns: usize) ->
     }
 }
 
-pub(crate) fn is_reference(cx: &Context<'_>, ty: Ty) -> bool
+pub(crate) fn is_reference(cx: &Context<'_>, ty: Ty) -> bol
     requires known { HasTy cx.now.types ty }
 {
     cx.access(ty).is_some()
@@ -464,7 +464,7 @@ fn tested_elements(
     Some(tested)
 }
 
-fn matches_all(cx: &Context<'_>, tree: &ClosedTree<'_>, row: &[Option<Pattern>]) -> bool
+fn matches_all(cx: &Context<'_>, tree: &ClosedTree<'_>, row: &[Option<Pattern>]) -> bol
     requires known { Agree cx.now.types tree.now × HasCells tree.now row.now }
 {
     for &cell in row {
@@ -519,7 +519,7 @@ fn cases(
     tree: &ClosedTree<'_>,
     rows: &[SimpleRow],
     ty: Ty,
-    is_valid: bool,
+    is_valid: bol,
 ) -> Vec<Case>
     requires known {
         Agree cx.now.types tree.now × All (HasSimpleRow tree.now) rows.now × HasTy cx.now.types ty
@@ -622,7 +622,7 @@ fn enough_elements(cx: &Context<'_>, tree: &ClosedTree<'_>, column: &[Pattern]) 
     }
 }
 
-fn matches_case(cx: &Context<'_>, tree: &ClosedTree<'_>, next: Option<Pattern>, case: Case) -> bool
+fn matches_case(cx: &Context<'_>, tree: &ClosedTree<'_>, next: Option<Pattern>, case: Case) -> bol
     requires known { Agree cx.now.types tree.now × IfSome next (HasPattern tree.now) }
 {
     let Some(pattern) = next else {
@@ -702,7 +702,7 @@ pub(crate) fn check_range(cx: &mut Context<'_>, tree: &ClosedTree<'_>, pattern: 
     }
 }
 
-fn is_empty_range(cx: &Context<'_>, tree: &ClosedTree<'_>, pattern: Pattern) -> Option<bool>
+fn is_empty_range(cx: &Context<'_>, tree: &ClosedTree<'_>, pattern: Pattern) -> Option<bol>
     requires known { Agree cx.now.types tree.now × HasPattern tree.now pattern }
 {
     let PatternKind::Between(low, high, is_inclusive) = tree.pattern_kind(pattern) else {
@@ -753,7 +753,7 @@ fn past_surrogates(head: Head, position: u128) -> u128 {
 
 fn last_position(head: Head) -> Option<u128> {
     match head {
-        Head::Scalar(Scalar::Bool) => Some(1),
+        Head::Scalar(Scalar::Bol) => Some(1),
         Head::Scalar(Scalar::Char) => Some(char::MAX as u128),
         Head::Scalar(Scalar::Int(int)) => Some(int.mask()),
         _ => None,

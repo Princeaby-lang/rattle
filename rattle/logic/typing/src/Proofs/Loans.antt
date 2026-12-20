@@ -6,7 +6,7 @@ mod Loans {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleLanguage.Options use is_some
 from RattleOwnership.Lifetime use Among, Lifetime, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
 from RattleOwnership.Tokens use Token, entire, with_atom
 from RattleTypes.Lifetime use ⊑_child
 from RattleTyping.Context.Pieces {𝓁} use piece_of
@@ -17,8 +17,8 @@ from RattleTyping.Loans {𝓁} use
     in_variant, is_live_key, keys_fit, left, loans_fit, marks, marks_at, marks_fit, node, only,
     right, shared_with, spare_of, stale_spare, still_out, with_exact, with_marks, with_variant,
     without_key
-from native.Bool use eqb, eqb-eq-true_iff, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, eqb-eq-true_iff, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -27,24 +27,24 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 impossible : {A : Type 0} → false ≡ true → A
 impossible e = absurd (subst (λ b. cond {A = Type 0} b ⊥ (Unit {0})) e tt)
 
-pub neither : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+pub neither : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 neither true b e = impossible (sym e)
 neither false b e = (refl, e)
 
-pub each_of : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub each_of : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 each_of true b e = (refl, e)
 each_of false b e = impossible e
 
-pub one_of : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub one_of : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 one_of true b e = inl refl
 one_of false b e = inr e
 
-pub not_both : {b : Bool} → b ≡ false → b ≡ true → ⊥
+pub not_both : {b : Bol} → b ≡ false → b ≡ true → ⊥
 not_both p q = impossible (sym p ∙ q)
 
 -- ---- Conditions
 
-nowhere : (deep : Bool) (t : Trouble) (path : List Side) (L : Loans)
+nowhere : (deep : Bol) (t : Trouble) (path : List Side) (L : Loans)
     → Sees deep path
     → anywhere deep t L ≡ false
     → has t (marks_at path L) ≡ false
@@ -65,7 +65,7 @@ nowhere deep t (side ∷ path) (node m a b c) sees e =
         ]
       sees
 
-lacks_all : (deep : Bool) (troubles : List Trouble) (L : Loans)
+lacks_all : (deep : Bol) (troubles : List Trouble) (L : Loans)
     → any_of deep troubles L ≡ false
     → (path : List Side) → Sees deep path
     → Lacks troubles (marks_at path L)
@@ -74,12 +74,12 @@ lacks_all deep (t ∷ rest) L e path sees =
     let (here, others) = neither (anywhere deep t L) (any_of deep rest L) e in
     (nowhere deep t path L sees here, lacks_all deep rest L others path sees)
 
-pub computed : {deep : Bool} {troubles : List Trouble} {L : Loans}
+pub computed : {deep : Bol} {troubles : List Trouble} {L : Loans}
     → any_of deep troubles L ≡ false
     → Without deep troubles L
 computed {deep} {troubles} {L} e = record { at_path = lacks_all deep troubles L e }
 
-mod _ {deep : Bool} {troubles : List Trouble} where
+mod _ {deep : Bol} {troubles : List Trouble} where
   pub without_here : {L : Loans} → Without deep troubles L → Lacks troubles (marks L)
   without_here h = h.at_path [] tt
 
@@ -178,7 +178,7 @@ kept_key : (key k : Key) (keys : List Key)
 kept_key key k [] differs m = m
 kept_key key k (j ∷ rest) differs m =
     let others = without_key key rest in
-    let Goal = λ (b : Bool). Among k (cond b others (j ∷ others)) in
+    let Goal = λ (b : Bol). Among k (cond b others (j ∷ others)) in
     elim m [
       | inl same ↦ subst Goal (sym differs ∙ ap (λ n. eqb n key) same) (inl same)
       | inr later ↦
@@ -339,11 +339,11 @@ stays_live new (entry ∷ rest) key α h =
         | false ↦ inr h
       ]
 
-or_later : (a : Bool) {b : Bool} → b ≡ true → (a || b) ≡ true
+or_later : (a : Bol) {b : Bol} → b ≡ true → (a || b) ≡ true
 or_later true _ = refl
 or_later false e = e
 
-or_mono : (a : Bool) {b c : Bool} → (b ≡ true → c ≡ true) → (a || b) ≡ true → (a || c) ≡ true
+or_mono : (a : Bol) {b c : Bol} → (b ≡ true → c ≡ true) → (a || b) ≡ true → (a || c) ≡ true
 or_mono true _ e = e
 or_mono false f e = f e
 
@@ -492,9 +492,9 @@ spare_expires most ending keys [] ended τ _ found = impossible found
 spare_expires most ending keys (entry ∷ rest) ended τ held found =
     let σ = spare_of most keys rest τ in
     let gone = now_ended ending rest ended in
-    let Lasts = λ (a : ℕ) (b : Bool).
+    let Lasts = λ (a : ℕ) (b : Bol).
       (cond b (with_atom entry.1 (piece_of most entire) σ) σ).lifetime ⊑ [ a ] in
-    let IsGone = λ (a : ℕ) (b : Bool). Among a (cond b (entry.1 ∷ gone) gone) in
+    let IsGone = λ (a : ℕ) (b : Bol). Among a (cond b (entry.1 ∷ gone) gone) in
     elim (one_of (eqb ending entry.0) (is_live_key ending rest) found) [
       | inl this ↦
           let e = (eqb-eq-true_iff ending entry.0).0 this in
@@ -540,7 +540,7 @@ fits_end E key L real = record {
       });
 }
 
-pub implied : (a b : Bool) → cond a b true ≡ true → a ≡ true → b ≡ true
+pub implied : (a b : Bol) → cond a b true ≡ true → a ≡ true → b ≡ true
 implied a b e h = ap (λ c. cond c b true) (sym h) ∙ e
 
 marks_computed :
@@ -585,7 +585,7 @@ node_fits L n a b c e =
         | behind ↦ (each_of second third y).1
       ])
 
-not_exact : (is_empty : Bool) (guard : Option (List Key))
+not_exact : (is_empty : Bol) (guard : Option (List Key))
     → not (is_empty || is_some guard) ≡ true
     → ◌≡◌ {A = Exact} (record { is_empty = is_empty; guard = guard }) (marks clean).exact
 not_exact false none _ = refl
@@ -643,7 +643,7 @@ sees_all (right ∷ path) = sees_all path
 sees_all (behind ∷ path) = (refl, sees_all path)
 
 -- The same with no exact marks, as among an array's elements.
-abbrev pub fits_plainly : Loans → Loans → Bool
+abbrev pub fits_plainly : Loans → Loans → Bol
 fits_plainly L K =
     loans_fit L K && not (any_of true [ a_move, a_guard ] L || any_of true [ a_move, a_guard ] K)
 
@@ -668,7 +668,7 @@ plain_fit E L K e =
     }
 
 abbrev pub FitsByComputing : Loans → Loans → Type 0
-FitsByComputing L K = ◌≡◌ {A = Bool × Loans} (loans_fit L K, with_exact L K) (true, K)
+FitsByComputing L K = ◌≡◌ {A = Bol × Loans} (loans_fit L K, with_exact L K) (true, K)
 
 pub fits_computed : (E : Atoms) (L K : Loans) → FitsByComputing L K → Fits E L E K
 fits_computed E L K e = record {

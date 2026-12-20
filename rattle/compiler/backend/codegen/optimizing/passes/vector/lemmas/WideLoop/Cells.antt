@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- From the check of the cells and the tests between ranges to what the theory asks of a copy of a
--- loop.
+-- lop.
 pub mod Fed
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
@@ -22,10 +22,10 @@ from Rattle.vector.specs.Lemmas.Planning.Sparing use tells
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of
 from Rattle.vector.specs.Lemmas.Source.Rows use id_of, row_output
 from Rattle.vector.specs.Lemmas.Source.Viewing use Row-as, kind_inst, row_back, written_below
-from Rattle.vector.specs.Lemmas.WideLoop.Cells.Fed use
+from Rattle.vector.specs.Lemmas.WideLop.Cells.Fed use
     asked_rows, fed_rows, gap_of, no_touch, size_most, swap_Clear, swap_Needs
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use rows_Wordy
-from Rattle.vector.specs.Lemmas.WideLoop.Leaving use Runs
+from Rattle.vector.specs.Lemmas.WideLop.Counting use rows_Wordy
+from Rattle.vector.specs.Lemmas.WideLop.Leaving use Runs
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Sizes use AllNear
 from Rattle.vector.specs.Turns.Apart use Stays, all_of
@@ -33,7 +33,7 @@ from Rattle.vector.specs.Turns.Ranged use
     Ranged, RangesOk, Way, heading, is_store, no_range, range_of, stride_of, touch_of
 from Rattle.vector.specs.Turns.Roles use KeptAt, KeptIn, Stepping
 from Rattle.vector.specs.View use
-    Found, len_of, list_from, loop_of, row_at, row_of, writes_after, written_by
+    Found, len_of, list_from, lop_of, row_at, row_of, writes_after, written_by
 from Rattle.vector.types use
     hold-Cells as Cells, ranges-Range as Range, ranges-Ranges as Ranges, ranges-Touch as Touch,
     ranges-Trip as Trip, roles-Roles as Roles, turn-Turn as Turn
@@ -48,17 +48,17 @@ from Rattle.vector_theory.specs.Lemmas.Places.Stepping use Upto-before
 from Rattle.vector_theory.specs.Lemmas.Places.Windows use far_apart, near_apart
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
 from Rattle.vector_theory.specs.Turns use
-    Loop, Row, Seen, Unwritten, access, carries, gives, inst_of, loads, skips, stores
+    Lop, Row, Seen, Unwritten, access, carries, gives, inst_of, loads, skips, stores
 from Rattle.vector_theory.specs.Windows use reach
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use negative_part, positive_part
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
 from RattleLemmas.Widths use bytes, of_ℤ, w64
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or
 from native.Nat use mul-zero, zero-mul
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use []
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -271,7 +271,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
       of_range : (u v : ℕ) → same_range u v → range_of rs u ≡ range_of rs v
       of_range u v same = ap (λ (i : ℕ). get_or rs.all i no_range) same
 
-      -- a cell that the loop writes has a row that stores it, so its range is written
+      -- a cell that the lop writes has a row that stores it, so its range is written
       stored_by : (k v : ℕ) (x : Touch) (o : Option ℕ)
           → StoreIs f t c k o
           → is_stored o ≡ true
@@ -358,7 +358,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
           → touch_of (row_at f t u) ≡ Option.some x
           → RowOn f t c rs u x k
           → k < c.len
-          → OnCell K place N (loop_of f t) u k x.w
+          → OnCell K place N (lop_of f t) u k x.w
       on_cell u k x low is on low_k =
           let (here, kind) = touch_at u x low is in
           let at_k = start_at u k x here on in
@@ -371,7 +371,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
       held_line u k i is low = rw (is, true_of_Passes (ltb k c.len) (Passes-ltb k c.len low)) refl
 
       abbrev Twin' : ℕ → Row → Inst → Type 0
-      Twin' u x y = Twin K place N (loop_of f t) u x y
+      Twin' u x y = Twin K place N (lop_of f t) u x y
 
       load_twin : (u : ℕ) (w : Width) (d : Reg) (a : Addr) (o : Option ℕ)
           → u < len_of f t
@@ -393,15 +393,15 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
       store_put : (u k : ℕ) (w : Width) (a : Addr) (v : Operand)
           → Puts f t u (Inst.Store w a v) (cell_at c k)
           → Put K place N
-              (loop_of f t)
+              (lop_of f t)
               u k w v
               (held_of (cell_at c k) (cell_reg c k) (Inst.Store w a v))
       store_put u k w a (Operand.Imm n) puts = refl
       store_put u k w a (Operand.Reg r) puts = by (cell_at c k).cuts refl
         where
-          by : (b : Bool)
+          by : (b : Bol)
               → (cell_at c k).cuts ≡ b
-              → Put K place N (loop_of f t) u k w (Operand.Reg r) (
+              → Put K place N (lop_of f t) u k w (Operand.Reg r) (
                   cond
                     (cell_at c k).cuts
                     (Inst.Zext w (cell_reg c k) r)
@@ -450,7 +450,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
       twins_from : (found : Found f t) (n i : ℕ)
           → i + n ≡ len_of f t
           → Twins K place N
-              (loop_of f t)
+              (lop_of f t)
               i
               (list_from (row_of f t) i n)
               (insts_from (λ row. line_for c (row_at f t row) row) i n)
@@ -519,8 +519,8 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (c : Cells) (trip : Trip) (top : ℕ) 
           (ranged : Ranged f t (Stepping f t g H area ρ₀) rs trip.way N area ρ₀ ρ)
           (runs : Runs f t g H N area ρ₀) (source : f.nregs ≤ top) (first : top ≤ c.first)
           (words₀ : (r : ℕ) → ρ₀ r < 2 ^ 64) (unkept : (u : ℕ) → KeptAt f t g u → ⊥) where
-        abbrev l : Loop
-        l = loop_of f t
+        abbrev l : Lop
+        l = lop_of f t
 
         abbrev S : Stepper
         S = Stepping f t g H area ρ₀

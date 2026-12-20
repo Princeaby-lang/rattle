@@ -13,15 +13,15 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Lemmas.Existing.Arguments use has_argument
 from Rattle.flat.specs.Lemmas.Existing.Filling use argument_put
-from Rattle.flat.specs.Lemmas.Readers.Lookups.Callees use
+from Rattle.flat.specs.Lemmas.Readers.Lokups.Callees use
     callee_by_code, callee_by_descriptor, callee_by_site, descriptor_by_method,
     descriptor_by_pointer, descriptor_by_site, descriptor_by_symbol, is_not_plain, one_more_term,
     part_by_pointer, plain_callee, reads_own_word, reads_pointer_in, table_by_part, table_by_pointer
-from Rattle.flat.specs.Lemmas.Readers.Lookups.Calling use
-    chooses_declared, chooses_directly, chooses_words, computes_call, declines_call
-from Rattle.flat.specs.Lemmas.Readers.Lookups.Generic use
+from Rattle.flat.specs.Lemmas.Readers.Lokups.Calling use
+    choses_declared, choses_directly, choses_words, computes_call, declines_call
+from Rattle.flat.specs.Lemmas.Readers.Lokups.Generic use
     method_after, method_by_routine, method_in_vtable
-from Rattle.flat.specs.Lemmas.Readers.Lookups.Signatures use
+from Rattle.flat.specs.Lemmas.Readers.Lokups.Signatures use
     are_parameters, same_count, takes_one_more
 from Rattle.flat.specs.Lemmas.Readers.Mir.Assigning use reads_computed
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
@@ -29,14 +29,14 @@ from Rattle.flat.types use data-Datum as Datum
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.flat.specs.Internal.Mir use plain
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use function_ref_of, generic_arg_of, operand_of
 from Rattle.tables.specs.Lemmas.Lists use gave_all, gives_one, same_length
 from Rattle.x64_backend.types use signature-Passing as Passing
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌≤ℤ◌
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
 from RattleLemmas.Widths use FitsSigned, w32
 from RattleLists.Elements use is_below
 from RattleLists.Ends use is_empty
@@ -46,15 +46,15 @@ from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub from_mir-callees-are_terms-loop-argument-preserved :
-    goal.from_mir-callees-are_terms-loop-argument-preserved-goal
-from_mir-callees-are_terms-loop-argument-preserved known =
-    let argument-loop = known.loop-argument.invariant in
-    let argument-holds = argument-loop.holds in
-    let argument-steps : known.loop-argument.argument-iterator ≡ known.in-Some.field-0
+pub from_mir-callees-are_terms-lop-argument-preserved :
+    goal.from_mir-callees-are_terms-lop-argument-preserved-goal
+from_mir-callees-are_terms-lop-argument-preserved known =
+    let argument-lop = known.lop-argument.invariant in
+    let argument-holds = argument-lop.holds in
+    let argument-steps : known.lop-argument.argument-iterator ≡ known.in-Some.field-0
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step argument-loop argument-steps
+    lops.yielded_step argument-lop argument-steps
       let (given, earlier, count) = argument-holds in
         (gives_one given known.in-Some.field-0 _
             (rw known.in-Some.is at known.next.ensures.value.lower),
@@ -62,10 +62,10 @@ from_mir-callees-are_terms-loop-argument-preserved known =
 
 pub from_mir-callees-are_terms-returns : goal.from_mir-callees-are_terms-returns-goal
 from_mir-callees-are_terms-returns known =
-    let argument-loop = known.loop-argument.invariant in
-    let argument-holds = argument-loop.holds in
+    let argument-lop = known.lop-argument.invariant in
+    let argument-holds = argument-lop.holds in
     λ _.
-      let is_all : argument-loop.yielded ≡ known.args.arguments =
+      let is_all : argument-lop.yielded ≡ known.args.arguments =
         gave_all argument-holds.0 grind_qf ∙ cc in
       rw is_all at argument-holds.1
 
@@ -146,39 +146,39 @@ from_mir-callees-callee-returns-clause-exists known = elim known.match-function.
       rw way.value-is (way.descriptor.ensures.exists.0, omega only way.descriptor.ensures.exists.1)
 ]
 
-pub from_mir-callees-choose_ways-take_signature-requires :
-    goal.from_mir-callees-choose_ways-take_signature-requires-goal
-from_mir-callees-choose_ways-take_signature-requires known = grind_qf
+pub from_mir-callees-chose_ways-take_signature-requires :
+    goal.from_mir-callees-chose_ways-take_signature-requires-goal
+from_mir-callees-chose_ways-take_signature-requires known = grind_qf
 
-pub from_mir-callees-choose_ways-returns-clause-meaning :
-    goal.from_mir-callees-choose_ways-returns-clause-meaning-goal
-from_mir-callees-choose_ways-returns-clause-meaning known = elim known.match-callee.branch [
+pub from_mir-callees-chose_ways-returns-clause-meaning :
+    goal.from_mir-callees-chose_ways-returns-clause-meaning-goal
+from_mir-callees-chose_ways-returns-clause-meaning known = elim known.match-callee.branch [
   | inl way ↦ elim way.if-descriptor-eq0.branch [
     | inl way_2 ↦ bridge.but known.args.r.new (
         simp (way.value-is, way_2.value-is, way_2.end-r)
           (rw (way.in-Function.is, way_2.if-descriptor-eq0.is, way_2.returning.ensures.meaning)
-              (chooses_directly _ _ _ (refl, λ _ (_, is_plain). grind_qf only is_plain)),
+              (choses_directly _ _ _ (refl, λ _ (_, is_plain). grind_qf only is_plain)),
             refl))
     | inr way_2 ↦ bridge.but (way.value-is 0) (
         simp (way.value-is, way_2.value-is)
           (rw way.in-Function.is (
-              chooses_declared _ _ _ _ _ _ way_2.if-descriptor-eq0.is
+              choses_declared _ _ _ _ _ _ way_2.if-descriptor-eq0.is
                 way_2.take_signature.ensures.meaning),
             refl))
   ]
   | inr (inl way) ↦ bridge.but known.args.r.new (
       simp (way.end-r, way.value-is)
         (rw (way.in-Code.is, way.returning-in-Code.ensures.meaning)
-            (chooses_directly _ _ _ (refl, λ _ is_plain. ap length is_plain)),
+            (choses_directly _ _ _ (refl, λ _ is_plain. ap length is_plain)),
           refl))
   | inr (inr way) ↦ bridge.but known.args.r.new (
       simp (way.end-r, way.value-is)
-        (rw (way.in-Descriptor.is, way.by_size.ensures.meaning) (chooses_words _ _ _), refl))
+        (rw (way.in-Descriptor.is, way.by_size.ensures.meaning) (choses_words _ _ _), refl))
 ]
 
-pub from_mir-callees-choose_ways-returns-clause-exists :
-    goal.from_mir-callees-choose_ways-returns-clause-exists-goal
-from_mir-callees-choose_ways-returns-clause-exists known = elim known.match-callee.branch [
+pub from_mir-callees-chose_ways-returns-clause-exists :
+    goal.from_mir-callees-chose_ways-returns-clause-exists-goal
+from_mir-callees-chose_ways-returns-clause-exists known = elim known.match-callee.branch [
   | inl way ↦ elim way.if-descriptor-eq0.branch [
     | inl way_2 ↦
         rw (way_2.end-r, way.value-is, way_2.value-is)
@@ -437,9 +437,9 @@ from_mir-callees-result-callee-callee-requires known = grind_qf
 pub from_mir-callees-result-list-requires : goal.from_mir-callees-result-list-requires-goal
 from_mir-callees-result-list-requires known = grind_qf
 
-pub from_mir-callees-result-choose_ways-way-requires :
-    goal.from_mir-callees-result-choose_ways-way-requires-goal
-from_mir-callees-result-choose_ways-way-requires known = grind_qf
+pub from_mir-callees-result-chose_ways-way-requires :
+    goal.from_mir-callees-result-chose_ways-way-requires-goal
+from_mir-callees-result-chose_ways-way-requires known = grind_qf
 
 pub from_mir-callees-result-returns-then-not-is_supported-clause-meaning :
     goal.from_mir-callees-result-returns-then-not-is_supported-clause-meaning-goal
@@ -450,7 +450,7 @@ from_mir-callees-result-returns-then-not-is_supported-clause-meaning known =
             (map operand_of known.args.arguments) _
             ((simp known.end-r at
               (bridge.beside known.args.r.new known.callee-callee.ensures.meaning)).0)
-            known.list.ensures.meaning _ _ _ _ known.choose_ways-way.ensures.meaning
+            known.list.ensures.meaning _ _ _ _ known.chose_ways-way.ensures.meaning
             λ is. cc only (is, known.if-not-is_supported.is),
           refl))
 
@@ -463,28 +463,28 @@ from_mir-callees-result-returns-then-not-is_supported-clause-exists known =
             (simp known.end-r at (bridge.beside known.args.r.new known.home-ty.ensures.typed.0)).0,
             (simp known.end-r at
               (bridge.beside known.args.r.new known.callee-callee.ensures.exists)).0,
-            known.list.ensures.exists, known.choose_ways-way.ensures.exists),
+            known.list.ensures.exists, known.chose_ways-way.ensures.exists),
           refl))
 
-pub from_mir-callees-result-room-room-requires-clause-given :
-    goal.from_mir-callees-result-room-room-requires-clause-given-goal
-from_mir-callees-result-room-room-requires-clause-given known =
-    rw known.choose_ways-way.ensures.meaning.keeps (
+pub from_mir-callees-result-rom-rom-requires-clause-given :
+    goal.from_mir-callees-result-rom-rom-requires-clause-given-goal
+from_mir-callees-result-rom-rom-requires-clause-given known =
+    rw known.chose_ways-way.ensures.meaning.keeps (
       omega only (known.requires.given, ap length known.callee-callee.ensures.meaning.keeps.homes,
         ap length known.list.ensures.meaning.keeps.homes, same_length plain known.args.r.old.homes,
         same_length plain known.borrow-callee.new.homes,
         same_length plain known.borrow-list.new.homes))
 
-pub from_mir-callees-result-room-room-requires-clause-exist :
-    goal.from_mir-callees-result-room-room-requires-clause-exist-goal
-from_mir-callees-result-room-room-requires-clause-exist known = search bounds
+pub from_mir-callees-result-rom-rom-requires-clause-exist :
+    goal.from_mir-callees-result-rom-rom-requires-clause-exist-goal
+from_mir-callees-result-rom-rom-requires-clause-exist known = search bounds
 
 pub from_mir-callees-result-call-requires : goal.from_mir-callees-result-call-requires-goal
 from_mir-callees-result-call-requires known =
-    let chosen = known.choose_ways-way.ensures.exists in
+    let chosen = known.chose_ways-way.ensures.exists in
     grind_qf only (known.callee-callee.ensures.exists, known.list.ensures.exists, chosen.0,
       chosen.1 (grind_qf only known.if-not-is_supported.is), known.home-ty.ensures.typed.0,
-      known.room-room.ensures.exists)
+      known.rom-rom.ensures.exists)
 
 pub from_mir-callees-result-returns-clause-meaning :
     goal.from_mir-callees-result-returns-clause-meaning-goal
@@ -497,8 +497,8 @@ from_mir-callees-result-returns-clause-meaning known = bridge.but known.args.r.n
           known.list.ensures.meaning _ _ known.home-ty.result _ _ _
           (got _ known.args.local (
             (simp known.end-r at (bridge.beside known.args.r.new known.home-ty.ensures.meaning)).0))
-          (known.choose_ways-way.ensures.meaning, grind_qf only known.if-not-is_supported.is)
-          known.room-room.ensures.meaning known.call.ensures.writes,
+          (known.chose_ways-way.ensures.meaning, grind_qf only known.if-not-is_supported.is)
+          known.rom-rom.ensures.meaning known.call.ensures.writes,
         refl))
 
 pub from_mir-callees-result-returns-clause-exists :
@@ -509,27 +509,27 @@ from_mir-callees-result-returns-clause-exists known = bridge.but known.args.r.ne
           ((simp known.end-r at (bridge.beside known.args.r.new known.home-ty.ensures.typed.0)).0,
             (simp known.end-r at
               (bridge.beside known.args.r.new known.callee-callee.ensures.exists)).0,
-            known.list.ensures.exists, known.choose_ways-way.ensures.exists,
-            known.room-room.ensures.exists, known.call.ensures.exists),
+            known.list.ensures.exists, known.chose_ways-way.ensures.exists,
+            known.rom-rom.ensures.exists, known.call.ensures.exists),
         refl))
 
 pub from_mir-callees-result-returns-clause-flows :
     goal.from_mir-callees-result-returns-clause-flows-goal
 from_mir-callees-result-returns-clause-flows known = rw known.end-r λ flow was.
     known.call.ensures.flows flow (
-      known.choose_ways-way.ensures.flows flow
+      known.chose_ways-way.ensures.flows flow
         (known.list.ensures.flows flow (known.callee-callee.ensures.flows flow was)))
 
-pub from_mir-callees-take_signature-loop-index-preserved :
-    goal.from_mir-callees-take_signature-loop-index-preserved-goal
-from_mir-callees-take_signature-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub from_mir-callees-take_signature-lop-index-preserved :
+    goal.from_mir-callees-take_signature-lop-index-preserved-goal
+from_mir-callees-take_signature-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let item = known.item-argument.result in
           let found = got _ index known.item-argument.ensures.value in
           record {
@@ -540,7 +540,7 @@ from_mir-callees-take_signature-loop-index-preserved known =
             flows = λ _ was. was;
             exists =
                 let last = record known.args.r.old.l {
-                  arguments = known.loop-index.r-l-arguments;
+                  arguments = known.lop-index.r-l-arguments;
                 } in
                 let has = (has_argument last index item index-holds.exists.0.1 found).0 in
                 let goes = known.suits.ensures.exists known.if-not-suits.is has.1 in
@@ -552,16 +552,16 @@ from_mir-callees-take_signature-loop-index-preserved known =
 pub from_mir-callees-take_signature-returns-clause-meaning :
     goal.from_mir-callees-take_signature-returns-clause-meaning-goal
 from_mir-callees-take_signature-returns-clause-meaning known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let taking = index-holds.meaning in
-    let arguments = known.loop-index.r-l-arguments in
+    let arguments = known.lop-index.r-l-arguments in
     let count = same_count taking in
     let all =
       λ (index : ℕ) (own : Datum) (way : Passing)
           (listed : get_elem? arguments index ≡ some (own, way)).
         taking.are_taken index own way listed (
-          omega only (is_below arguments index listed, count, known.loop-index-test.is,
+          omega only (is_below arguments index listed, count, known.lop-index-test.is,
             known.len-3.ensures.value)) in
     rw known.end-r (record {
       keeps = refl;

@@ -1,17 +1,17 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Choosing among the assumptions, and the bounds that a trait declares of an associated type.
+//! Chosing among the assumptions, and the bounds that a trait declares of an associated type.
 
 ghost { from Rattle.traits.specs.Assumptions use AssumeTraits, HasAssumed };
-ghost { from Rattle.traits.specs.Pending use CanAsk, CanChoose, IsFinding };
+ghost { from Rattle.traits.specs.Pending use CanAsk, CanChose, IsFinding };
 ghost { from Rattle.traits.specs.Solving use Continues, IsReady };
 ghost { from Rattle.types.specs.Ranges use AddsGoals, HasBoth };
 ghost { from Rattle.types.specs.Table use Has };
 ghost { from RattleLemmas.Options use IfSome };
 
 use super::{Assumed, add, bounds_on};
-use crate::assumed::lookup::choose;
+use crate::assumed::lokup::chose;
 use crate::assumed::supertraits::add_supertraits_toward;
 use crate::bounds::as_part;
 use crate::proved::Solver;
@@ -45,7 +45,7 @@ impl Declared {
 impl<'a> Solver<'a> {
     /// A sole assumption about `Self` decides the trait's other arguments, unless an impl could fit.
     /// A search that it returns goes on to imports, impls and rules for `otherwise`.
-    pub(crate) fn choose_assumed(
+    pub(crate) fn chose_assumed(
         &self,
         inference: &mut Inference,
         trait_id: ItemId,
@@ -62,7 +62,7 @@ impl<'a> Solver<'a> {
         ensures has { IsFinding self.now inference.new goals.old goals.new result }
     {
         let Some((index, whole)) = crate::bounds::as_part(inference, subject) else {
-            return Outcome::Ready(choose(
+            return Outcome::Ready(chose(
                 self,
                 inference,
                 self.assumed(),
@@ -90,14 +90,14 @@ impl<'a> Solver<'a> {
     }
 
     /// Goes on once the subgoals have been tried and removed.
-    pub(crate) fn choose_declared(
+    pub(crate) fn chose_declared(
         &self,
         inference: &mut Inference,
         mut declared: Declared,
         goals: &mut Vec<Goal>,
     ) -> Finding<'a>
         requires ready { IsReady self.now inference.old }
-        requires has { CanChoose self.now.items.now inference.old.table declared }
+        requires has { CanChose self.now.items.now inference.old.table declared }
         ensures keeps { Continues self.now inference.old inference.new }
         ensures goals { AddsGoals inference.new.table goals.old goals.new }
         ensures has { IsFinding self.now inference.new goals.old goals.new result }
@@ -108,7 +108,7 @@ impl<'a> Solver<'a> {
 
         // A generic associated type has its bounds only where its `where` clauses hold.
         let (trait_id, bound) = (declared.trait_id, declared.bound);
-        let found = choose(
+        let found = chose(
             self,
             inference,
             all.as_slice(),

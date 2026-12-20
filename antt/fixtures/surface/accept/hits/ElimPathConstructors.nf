@@ -1,1 +1,1 @@
-λ i. loop i
+λ i. lop i

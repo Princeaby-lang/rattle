@@ -16,7 +16,7 @@ from Rattle.mid_flow.specs.Walk use edge_of, nedges, seen
 from Rattle.mid_flow.types use graph-Graph as Graph
 from Rattle.mid_func.specs.Fits use at_row, get_or-rows
 from Rattle.simplify.specs.Bounds.Ssa use ResultsBelow
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Renaming use CasesIn, EndCopied, Pushed_operands, Pushed_results
 from Rattle.walk_theory.specs.Walked use writes
 from RattleLemmas.Tests use Passes
@@ -38,34 +38,34 @@ end_stays f o o' (Term.Switch on cases d) r e =
     let grows = p.rows_stay.2 in
     let first = p.first in let len = p.len in (p.rows_stay, rw e.1 omega)
 
-pub term_runs : (f : Func) → Good f → (b : ℕ) → b < f.nblocks → TermRuns f (block_row f b).term
-term_runs f good b l =
-    (good.1.block_runs b (block_row f b) l
-      (at_row f.blocks b no_block (omega (good.0.blocks, good.0.nblocks)))).1
+pub term_runs : (f : Func) → God f → (b : ℕ) → b < f.nblocks → TermRuns f (block_row f b).term
+term_runs f god b l =
+    (god.1.block_runs b (block_row f b) l
+      (at_row f.blocks b no_block (omega (god.0.blocks, god.0.nblocks)))).1
 
 -- a successor of a block in the order is in the order
 pub succ_in_order : (f : Func) (g : Graph)
-    → Good f
+    → God f
     → Ordered f g
     → (h : ℕ) → InOrder g h
     → (k : ℕ) → k < nedges f h
     → InOrder g (edge_of f h k)
-succ_in_order f g good O h ino k kl =
+succ_in_order f g god O h ino k kl =
     let r = O.rows (rank_at g h) ino.0 in
     let small : h < f.nblocks = rw ino.1 at r.0 in
     let seen_h : Passes (seen g.reached h) = rw ino.1 at r.1 in
-    let go = good.1.go h k small kl in
+    let go = god.1.go h k small kl in
     let found = O.found (edge_of f h k) go.1 (O.closed h k small seen_h kl) in (found.0, found.1)
 
 -- both ends of a branch
 pub Branch-in : (f : Func) (g : Graph)
-    → Good f
+    → God f
     → Ordered f g
     → (h : ℕ) → InOrder g h
     → (t : Test) (y n : Label) → (block_row f h).term ≡ Term.Branch t y n
     → InOrder g y.id × InOrder g n.id
-Branch-in f g good O h ino t y n e = (rw e at (succ_in_order f g good O h ino 0 (rw e omega)),
-    rw e at (succ_in_order f g good O h ino 1 (rw e omega)))
+Branch-in f g god O h ino t y n e = (rw e at (succ_in_order f g god O h ino 0 (rw e omega)),
+    rw e at (succ_in_order f g god O h ino 1 (rw e omega)))
 
 pub in_small : (f : Func) (g : Graph) → Ordered f g → (h : ℕ) → InOrder g h → h < f.nblocks
 in_small f g O h ino = rw ino.1 at (O.rows (rank_at g h) ino.0).0
@@ -106,14 +106,14 @@ writes-Line (call g a r) = refl
 
 -- the row of a block's run, below the rows of the function
 pub run_index : (f : Func)
-    → Good f
+    → God f
     → (b : ℕ) → b < f.nblocks
     → (k : ℕ) → k < (block_row f b).insts.len
     → (block_row f b).insts.first + k < f.ninsts
-run_index f good b l k less =
+run_index f god b l k less =
     let run =
-      (good.1.block_runs b (block_row f b) l
-        (at_row f.blocks b no_block (omega (good.0.blocks, good.0.nblocks)))).0 in
+      (god.1.block_runs b (block_row f b) l
+        (at_row f.blocks b no_block (omega (god.0.blocks, god.0.nblocks)))).0 in
     omega
 
 pub one_below : (f : Func) (x : Inst) (n : ℕ) (r : Reg)
@@ -145,12 +145,12 @@ many_Below f x n run i d below e l fit =
         omega)
 
 pub block_Within :
-    (f : Func) → Good f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
-block_Within f good b l =
-    (good.1.block_runs b (block_row f b) l
-      (at_row f.blocks b no_block (omega (good.0.blocks, good.0.nblocks)))).0
+    (f : Func) → God f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
+block_Within f god b l =
+    (god.1.block_runs b (block_row f b) l
+      (at_row f.blocks b no_block (omega (god.0.blocks, god.0.nblocks)))).0
 
--- the parameters of a good function are its registers
+-- the parameters of a god function are its registers
 pub params-Below : (f : Func) → Sized f → Shaped f → ResultsBelow f f.params
 unfolding graph
 params-Below f s h k l =
@@ -173,7 +173,7 @@ at_code g (x ∷ xs) zero b l m = absurd omega
 at_code g (x ∷ xs) (suc n) zero l m = refl
 at_code g (x ∷ xs) (suc n) (suc b) l m = at_code g xs n b omega omega
 
--- what a block's end reads are registers of a good function
+-- what a block's end reads are registers of a god function
 pub end_Below : (f : Func)
     → Sized f
     → Shaped f

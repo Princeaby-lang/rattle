@@ -44,7 +44,7 @@ def legacyFields (pointers : Size32Up) (a : Address) : Sem (List XsaveField) := 
   let registers := if wide then [XsaveComponent.x87, .sse] else [.x87]
   let controls :=
     if ← showsIf .fxsaveWithoutSseFree (!r.cr4.osfxsr) then [] else [XsaveComponent.sse]
-  pure (registers.flatMap (XsaveComponent.fields view) ++ view.looseFields controls)
+  pure (registers.flatMap (XsaveComponent.fields view) ++ view.loseFields controls)
 
 def touchLegacy (a : Address) (kind : AccessKind) : Sem Unit :=
   touchSmallArea a kind headerStart [(headerStart - 1, 1), (0, 1)]
@@ -64,11 +64,11 @@ def execFxrstor (pointers : Size32Up) (a : Address) : Sem Unit := do
   modifyRegs fun r => { r with xrstorInfo := r.xrstorInfo.map (XrstorInfo.afterFxrstor r) }
 
 /-- The choice under which an area is checked in any order. -/
-def areaDoubt (supervisor : Bool) : Choice :=
+def areaDoubt (supervisor : Bol) : Choice :=
   if supervisor then .supervisorAreaChecksFree else .areaChecksFree
 
 /-- The components the instruction may act on. -/
-def enabledComponents (supervisor : Bool) (a : Address) : Sem (Bits 64) := do
+def enabledComponents (supervisor : Bol) (a : Address) : Sem (Bits 64) := do
   let r ← regs
   when supervisor requireCpl0
   requireAreaAligned a 64
@@ -112,11 +112,11 @@ def SaveOp.written (view : XsaveView) (a : Address) (requested used : List Xsave
 
 /-- MXCSR is stored apart from the SSE registers in the standard layout, and by AMD's XSAVES
 when it skips them. -/
-def SaveOp.looseFields (view : XsaveView) (requested skipped : List XsaveComponent) :
+def SaveOp.loseFields (view : XsaveView) (requested skipped : List XsaveComponent) :
     SaveOp → List XsaveField
   | .xsaves =>
     if view.cpu.hasQuirk .mxcsrSavedApart && skipped.contains .sse then [.mxcsr view.cpu] else []
-  | .xsave | .xsaveopt | .xsavec => view.looseFields requested
+  | .xsave | .xsaveopt | .xsavec => view.loseFields requested
 
 /-- The first word of a standard header may be checked for reading before it is written. -/
 def headerWrites (a : Address) (requested used : Bits 64) : XsaveFormat → Sem (List AreaWrite)
@@ -142,7 +142,7 @@ def XsaveComponent.anyWrites (view : XsaveView) (k : XsaveComponent) : Sem (List
       let x ← anyBits 64
       storeAs .bytewise .plain loc (if k == .pt && i == 0 then x.setBit 0 false else x)⟩)
 
-def movesMxcsr (compacted : Bool) (set : Bits 64) : Bool :=
+def movesMxcsr (compacted : Bol) (set : Bits 64) : Bol :=
   XsaveComponent.sse.isIn set || (!compacted && XsaveComponent.avx.isIn set)
 
 /-- The first byte that these components use, up to the header. -/
@@ -170,11 +170,11 @@ def execXsave (op : SaveOp) (pointers : Size32Up) (a : Address) : Sem Unit := do
   modifyRegs fun r => { r with xrstorInfo := r.xrstorInfo.map (XrstorInfo.unmodified view r) }
   let written ← op.written view a ks used
   let fields := (written.filter (·.tracked)).flatMap (XsaveComponent.fields view)
-  let loose := op.looseFields view ks (used.filter fun k => !written.contains k)
+  let lose := op.loseFields view ks (used.filter fun k => !written.contains k)
   let unknown ← Sem.mapM (XsaveComponent.anyWrites view) (written.filter (!·.tracked))
   let saved ← savedRegs
   when (used.contains .uintr) (maybe stopNotifications)
-  writeArea .accessesReorder a ((← fieldWrites saved (fields ++ loose)) ++ unknown.flatten
+  writeArea .accessesReorder a ((← fieldWrites saved (fields ++ lose)) ++ unknown.flatten
     ++ (← headerWrites a requested (XsaveComponent.toBits used) view.format))
   when (written.contains .uintr) stopNotifications
 
@@ -183,7 +183,7 @@ def xstateBv (header : Bits 512) : Bits 64 := header.zext 64
 
 def xcompBv (header : Bits 512) : Bits 64 := header.lane 64 1
 
-def namesCompacted (header : Bits 512) : Bool := header.bit 127
+def namesCompacted (header : Bits 512) : Bol := header.bit 127
 
 /-- Word `k` of the header, in its place. -/
 def headerWord (a : Address) (k : Nat) : Sem (Bits 512) := do
@@ -208,7 +208,7 @@ def checkHeader (op : RestoreOp) (enabled : Bits 64) (header : Bits 512) : Xsave
 
 /-- User-interrupt state faults if it is loaded while notifications are on, and may fault if it is
 reset (SDM 1 13.5.11). Any value of an untracked component may be refused. -/
-def XsaveComponent.source (k : XsaveComponent) (a : Address) (saved : Bool) (c : XsaveField) :
+def XsaveComponent.source (k : XsaveComponent) (a : Address) (saved : Bol) (c : XsaveField) :
     Sem RegUpdate := do
   let busy := k == .uintr && (← regs).uintr.uinv != 0#8
   gpIf (busy && saved)
@@ -262,7 +262,7 @@ def execXrstor (op : RestoreOp) (pointers : Size32Up) (a : Address) : Sem Unit :
   let ks := XsaveComponent.among requested
   let sources := ks.flatMap fun k => (k.fields view).map fun c =>
     (c, if moved && c.offset == mxcsrStart then mxcsr else k.source a (header.bit k.number) c)
-  restoreFields (ks.contains .tiledata) (pure ()) (sources ++ (view.looseFields ks).map (·, mxcsr))
+  restoreFields (ks.contains .tiledata) (pure ()) (sources ++ (view.loseFields ks).map (·, mxcsr))
   noteRestore view a requested loaded
 
 /-- Register 1 reads as the components in use, counting MXCSR as the compacted layout does. -/

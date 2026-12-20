@@ -13,10 +13,10 @@ open Sem
 
 variable {n : Nat} {size : Size}
 
-def setBitTestFlags (bit : Bool) : Sem Unit := do
+def setBitTestFlags (bit : Bol) : Sem Unit := do
   setFlag .cf bit
-  undefine .bitTest [Bits.ofBool 1 bit] [.pf, .af, .sf, .of]
-  whenShown .bitTestFreesZero do setFlag .zf (← anyBool)
+  undefine .bitTest [Bits.ofBol 1 bit] [.pf, .af, .sf, .of]
+  whenShown .bitTestFreesZero do setFlag .zf (← anyBol)
 
 /-- A register holds a signed offset into a bit string; a constant stays inside one word. -/
 def bitOffset : RegImm size → Sem (Bits 64)
@@ -29,18 +29,18 @@ def bitAddress (size : Size) (k : Bits 64) (a : Address) : Sem (Size × Address)
   let bytes := Bits.sshiftRight k 3 &&& -Bits.ofNat 64 accessed.bytes
   pure (accessed, { a with disp := a.disp + bytes })
 
-def readBit (k : Bits 64) : RegMem size → Sem Bool
+def readBit (k : Bits 64) : RegMem size → Sem Bol
   | .reg r => do return (← readReg r).bit (k.toNat % size.bits)
   | .mem a => do
     let (width, word) ← bitAddress size k a
     pure ((← readMem width word).bit (k.toNat % width.bits))
 
-def BtOp.inWord (op : BtOp) (k : Bits 64) (size : Size) (word : RmwDest size) : Sem Bool := do
+def BtOp.inWord (op : BtOp) (k : Bits 64) (size : Size) (word : RmwDest size) : Sem Bol := do
   let i := k.toNat % size.bits
   word.flagsFirst fun a => setBitTestFlags (a.bit i)
   pure ((← word.modify fun a => op.apply a i).bit i)
 
-def BtOp.run (op : BtOp) (k : Bits 64) : RmwDest size → Sem Bool
+def BtOp.run (op : BtOp) (k : Bits 64) : RmwDest size → Sem Bol
   | .reg r => op.inWord k size (.reg r)
   | .mem lock a => do
     let (width, word) ← bitAddress size k a
@@ -71,12 +71,12 @@ def BlsOp.undefined : BlsOp → ChipResult
   | .blsr => .blsr
 
 /-- PF and AF are undefined, and so are the flags in `more`. -/
-def bitFieldFlags (u : ChipResult) (x : Bits n) (carry : Bool) (more : List Flag) : FlagChange :=
+def bitFieldFlags (u : ChipResult) (x : Bits n) (carry : Bol) (more : List Flag) : FlagChange :=
   .leaving (fun f => { resultFlags x f with cf := carry, of := false })
     (.pf :: .af :: more) u [x]
 
 def writeWithFlags (effect : FlagEffect) (u : ChipResult) (size : Size) (dst : Gpr)
-    (x : Bits size.bits) (carry : Bool) : Sem Unit := do
+    (x : Bits size.bits) (carry : Bol) : Sem Unit := do
   writeGpr size dst x
   effect.write (bitFieldFlags u x carry [])
 
@@ -114,8 +114,8 @@ def BitOps.run : BitOps → Sem Unit
     writeGpr size.size dst (Bits.pdep (← readGpr size.size src) (← mask.read))
   | .pext size dst src mask => do
     writeGpr size.size dst (Bits.pext (← readGpr size.size src) (← mask.read))
-  | .setcc cond dst => do dst.write (Bits.ofBool 8 (cond.holds (← regs).flags))
-  | .setzucc cond dst => do setGpr dst (Bits.ofBool 64 (cond.holds (← regs).flags))
+  | .setcc cond dst => do dst.write (Bits.ofBol 8 (cond.holds (← regs).flags))
+  | .setzucc cond dst => do setGpr dst (Bits.ofBol 64 (cond.holds (← regs).flags))
   | .crc32 _ dst src => do writeGpr .b32 dst (crc32c (← readGpr .b32 dst) (← src.read))
 
 end X86.Insn

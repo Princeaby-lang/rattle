@@ -19,18 +19,18 @@ from Rattle.flat_ir.specs.Words use Word, is_marked, low_part, number_in, plain,
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through, is_pure
 from Rattle.wide_run.specs.Run use Junk
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from native.Bool use eqb, leb, ltb
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, subst⁻¹, ◌≡◌
 
-abbrev pub may_wait : Kind → Bool
+abbrev pub may_wait : Kind → Bol
 may_wait Kind.Store = true
 may_wait Kind.Copy = true
 may_wait Kind.Atomic = true
@@ -38,8 +38,8 @@ may_wait Kind.Call = true
 may_wait Kind.Return = true
 may_wait _ = false
 
--- It gives no value, sets no variable and starts no loop.
-abbrev pub only_passes : Kind → Bool
+-- It gives no value, sets no variable and starts no lop.
+abbrev pub only_passes : Kind → Bol
 only_passes Kind.Nothing = true
 only_passes Kind.Constant = true
 only_passes Kind.Frame = true
@@ -50,7 +50,7 @@ only_passes Kind.Barrier = true
 only_passes Kind.Outgoing = true
 only_passes Kind.Call = true
 only_passes Kind.Label = true
-only_passes Kind.EndLoop = true
+only_passes Kind.EndLop = true
 only_passes Kind.Branch = true
 only_passes _ = false
 
@@ -86,8 +86,8 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
     pub values : later.values ≡ now.values
     pub variables : later.variables ≡ changed now.variables here.c word
 
-  pub record Loops (later : State) : Type 0 where
-    pub is_loop : here.kind ≡ Kind.Loop
+  pub record Lops (later : State) : Type 0 where
+    pub is_lop : here.kind ≡ Kind.Lop
     pub base : later.base ≡ now.base
     pub values : later.values ≡ before now
     pub variables : later.variables ≡ now.variables
@@ -115,7 +115,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
         → Changes later
     gives : later.position ≡ suc now.position → Gives later → Changes later
     sets : later.position ≡ suc now.position → Sets later → Changes later
-    loops : later.position ≡ suc now.position → Loops later → Changes later
+    lops : later.position ≡ suc now.position → Lops later → Changes later
 
   abbrev pub GaveUp : (number : ℕ) → State → Type 0
   GaveUp number later = (number ≡ never) × (later.position ≡ length program.ops) × AreSame now later
@@ -162,21 +162,21 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
   then none _ = stuck
   then (some it) makes = makes it refl
 
-  either : (test : Bool) {first second : Option Move}
+  either : (test : Bol) {first second : Option Move}
       → MayMake first
       → MayMake second
       → MayMake (cond test first second)
   either true first _ = first
   either false _ second = second
 
-  one_of : (test : Bool) {first second : Move}
+  one_of : (test : Bol) {first second : Move}
       → MayMake (some first)
       → MayMake (some second)
       → MayMake (some (cond test first second))
   one_of true first _ = first
   one_of false _ second = second
 
-  if_so : (test : Bool) {it : Move} → (test ≡ true → MayMake (some it)) → MayMake (only_if test it)
+  if_so : (test : Bol) {it : Move} → (test ≡ true → MayMake (some it)) → MayMake (only_if test it)
   if_so true makes = makes refl
   if_so false _ = stuck
 
@@ -295,7 +295,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
 
     setting :
         here.kind ≡ Kind.Set
-        → (word : Word) (is_any : Bool) → value program placement now here.a ≡ some word
+        → (word : Word) (is_any : Bol) → value program placement now here.a ≡ some word
         → Changes
             (record (cond is_any (next program placement now) (onward program placement now)) {
               variables = changed now.variables here.c word;
@@ -349,8 +349,8 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
         one_of (eqb here.x 3 || placement.may_call)
           (sends same refl (map (pending now.outgoing) (parameter_keys stack)) action λ _ _. inr (
             by_test (eqb here.x 3)
-              (λ for_good.
-                ends (same, rw (same, for_good)) (rw for_good) (unchanged (refl, refl, refl)))
+              (λ for_god.
+                ends (same, rw (same, for_god)) (rw for_god) (unchanged (refl, refl, refl)))
               λ comes_back. goes_on same (refl, rw comes_back) (rw comes_back, refl, refl, refl)))
           gives_up
 
@@ -448,10 +448,10 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
             rw same (sends same refl (map (pending now.outgoing) result_keys) returns λ _. tt)
         by_kind Kind.Unreachable same = rw same stuck
         by_kind Kind.Label same = rw same (goes_to (goes_on same (refl, refl) all_same))
-        by_kind Kind.Loop same = rw same (
+        by_kind Kind.Lop same = rw same (
             made λ _.
-              loops refl (record { is_loop = same; base = refl; values = refl; variables = refl }))
-        by_kind Kind.EndLoop same = rw same (goes_to (goes_on same (refl, refl) all_same))
+              lops refl (record { is_lop = same; base = refl; values = refl; variables = refl }))
+        by_kind Kind.EndLop same = rw same (goes_to (goes_on same (refl, refl) all_same))
         by_kind Kind.Jump same = rw same (jumps_to same (grind_qf only))
         by_kind Kind.Branch same = rw same (
             then (test program placement now here) λ holds _.

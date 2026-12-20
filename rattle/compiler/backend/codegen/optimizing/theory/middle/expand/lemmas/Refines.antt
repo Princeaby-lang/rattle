@@ -19,14 +19,14 @@ from Rattle.simplify_theory.specs.Blocks use next
 from Rattle.wide_run.specs.Calls use Calls
 from Rattle.wide_run.specs.Lemmas.Acts use acts_differ, go_same
 from Rattle.wide_run.specs.Lemmas.Lagging use
-    CatchesUp, Goal, Lags, Lags-refines, MayPause, Phase, Replies, Soon, calls, goes, has_lines,
-    moves, only_at_lines, returns, soon_after, soon_here, soon_stuck, stands_still
+    CatchesUp, Goal, Lags, Lags-refines, MayPause, Phase, Replies, Son, calls, goes, has_lines,
+    moves, only_at_lines, returns, son_after, son_here, son_stuck, stands_still
 from Rattle.wide_run.specs.Run use
     Act, AreBytes, AreWords, Around, Bytes, Junk, Mem, call as calling, go, grant, refill, ret,
     stuck as halt, ◌⊑◌
 from RattleLemmas.Memory use update
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -42,7 +42,7 @@ Flows-run G X Q P t m (there p) k = k t m p
 Flows-run G X Q P t m (steps f m' e next) k = goes f m' e λ z. Flows-run G X Q P (f z) m' (next z) k
 
 Moves-run :
-    {G : Graph} {X : Calls} {Q : Goal State} {b : Bool} {P : State → Mem → Type 0} {t : State}
+    {G : Graph} {X : Calls} {Q : Goal State} {b : Bol} {P : State → Mem → Type 0} {t : State}
     {m : Mem}
     → Moves G P t m
     → ((t' : State) (m' : Mem) → P t' m' → Replies X (meaning G) Q (Phase.before true) t' m')
@@ -83,7 +83,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
   Stands-Related c e ls ρ area m t m' s bytes walk = level s.4 (s.2, s.3, bytes, rw (s.0, s.1) walk)
 
   -- The target may stand still at a line, and the source may run ahead from an end.
-  abbrev Allowed : Calls → Goal State → Bool → State → Mem → Type 0
+  abbrev Allowed : Calls → Goal State → Bol → State → Mem → Type 0
   Allowed X Q may_stop s m =
       MayPause (has_lines s.lines) may_stop
       × (has_lines s.lines ≡ false
@@ -91,7 +91,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
           → Ahead H.old G G' t n (k λ _. 0) m'
           → Replies X (meaning G') Q (Phase.before may_stop) t n)
 
-  mod _ (X : Calls) (Q : Goal State) (may_stop : Bool) (t : State) where
+  mod _ (X : Calls) (Q : Goal State) (may_stop : Bol) (t : State) where
     abbrev Handle : Mem → Act State → Type 0
     Handle m halt = Unit {0}
     Handle m (go k m') =
@@ -274,7 +274,7 @@ mod _ (G G' : Graph) (H : Expanded G G') where
         → Handle m (step G ls e ρ area m)
     advance ls e ρ area m held r = walking e r.3 refl ρ area m r.0 r.1 r.2 held
 
-  mod _ (X : Calls) (Q : Goal State) (may_stop : Bool) where
+  mod _ (X : Calls) (Q : Goal State) (may_stop : Bol) where
     abbrev Target : State → Mem → Type 0
     Target = Replies X (meaning G') Q (Phase.before may_stop)
 
@@ -457,11 +457,11 @@ mod _ (G G' : Graph) (H : Expanded G G') where
     catches_up : {t : State} {n : Mem} {s : State} {m : Mem}
         → Ahead H.old G G' t n s m
         → Sane G s m
-        → Soon (meaning G) (CatchesUp (meaning G) (meaning G') (at_lines G) Both X Q t n) s m
-    catches_up (halts p) _ = soon_stuck p
+        → Son (meaning G) (CatchesUp (meaning G) (meaning G') (at_lines G) Both X Q t n) s m
+    catches_up (halts p) _ = son_stuck p
     catches_up {s} {m} (runs _ m' p rest) sane =
-        soon_after _ m' p (λ _. 0) (catches_up rest (Sane-go G s m _ m' sane p λ _. 0))
-    catches_up {s} {m} (lands l q bytes flows) sane = soon_here λ cont.
+        son_after _ m' p (λ _. 0) (catches_up rest (Sane-go G s m _ m' sane p λ _. 0))
+    catches_up {s} {m} (lands l q bytes flows) sane = son_here λ cont.
         let (b', q', walk) = H.blocks l (s.lines, s.end) q in
         Moves-run (flows b' q') λ t' m' p.
           cont t' m' (sane, Stands-Related b' s.end s.lines s.regs s.area m t' m' p bytes walk)

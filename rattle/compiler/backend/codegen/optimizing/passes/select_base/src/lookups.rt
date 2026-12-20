@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! An `Or` of the look-ups in the two halves of a table, which one instruction does.
+//! An `Or` of the lok-ups in the two halves of a table, which one instruction does.
 
 ghost { from Rattle.select_base.specs.Joints use SidesOk };
 ghost {
-  from Rattle.select_base.specs.Lookups use Exact, Found as Finds, Halved, LineFor, MadeBy, Standing
+  from Rattle.select_base.specs.Lokups use Exact, Found as Finds, Halved, LineFor, MadeBy, Standing
 };
 ghost { from Rattle.select_base.specs.Views use OperandOk, Ready as Ready_, point_of };
 
@@ -20,7 +20,7 @@ use mid_func::{lanes, operand};
 
 /// The bytes that `at` names in the table of these two words.
 #[derive(Clone, Copy)]
-pub struct Lookup {
+pub struct Lokup {
     pub low: Operand,
     pub high: Operand,
     pub at: Operand,
@@ -114,30 +114,30 @@ pub fn made_by<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, word: Operand) -> Option<S
     Some(Sides { lhs, rhs })
 }
 
-fn of_halves<S: Chip>(cx: &mut CxOf<S>, low: Operand, high: Operand) -> Option<Lookup>
+fn of_halves<S: Chip>(cx: &mut CxOf<S>, low: Operand, high: Operand) -> Option<Lokup>
     requires ready_halves {
         Ready_ S-Chip.chip cx.old × OperandOk cx.old low × OperandOk cx.old high
     }
     ensures { Halved S-Chip.chip cx.old cx.new low high result }
 {
-    let Some(first) = made_by(cx, LaneOp::Lookup { high: false }, low) else {
+    let Some(first) = made_by(cx, LaneOp::Lokup { high: false }, low) else {
         return None;
     };
-    let Some(second) = made_by(cx, LaneOp::Lookup { high: true }, high) else {
+    let Some(second) = made_by(cx, LaneOp::Lokup { high: true }, high) else {
         return None;
     };
     if !operand::same(first.rhs, second.rhs) {
         return None;
     }
-    Some(Lookup {
+    Some(Lokup {
         low: first.lhs,
         high: second.lhs,
         at: first.rhs,
     })
 }
 
-/// The look-up that `op` of these operands is, if it is one.
-pub fn lookup_of<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, of: Sides) -> Option<Lookup>
+/// The lok-up that `op` of these operands is, if it is one.
+pub fn lokup_of<S: Chip>(cx: &mut CxOf<S>, op: LaneOp, of: Sides) -> Option<Lokup>
     requires ready_sides { Ready_ S-Chip.chip cx.old × SidesOk cx.old of }
     ensures { Finds S-Chip.chip cx.old cx.new op of result }
 {

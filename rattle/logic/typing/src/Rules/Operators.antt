@@ -29,20 +29,20 @@ from RattleOwnership.Values use integer_of, or_nan, plain
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Floats use given_bits
 from RattleSep.Statements.Control {𝓁} use Position, Stack, before_body, settled, to_go_on
-from RattleSep.Statements.Floats {𝓁} use Result, choosing_bits, operating, operation
+from RattleSep.Statements.Floats {𝓁} use Result, chosing_bits, operating, operation
 from RattleSep.Statements.Steps {𝓁} use switching, typing
 from RattleSep.Statements.Symbolic use Assigned, Frame, Typed, local_value, operand_in, operands_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use Plain, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use Plain, have, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in, scalar_out
 from RattleTypes.Observing use observed_from_both, observed_mono, observed_possible, observed_twice
 from RattleTyping.Context {𝓁} use
     Before, Context, Derivation, Evaluated, Past, Shows, Typing, foperands, going_on, with_operand,
     with_operands
 from RattleTyping.Facts use with_fact
-from RattleTyping.Proofs.Scalars {𝓁} use
+from RattleTyping.Profs.Scalars {𝓁} use
     Gives, IsScalar, IsTyped, arithmetic_gives, binary_in, cast_gives, cast_operand, chosen_bits,
     comparison_gives, convert_value, decodes, is_keyed, is_scalar, is_sort, scalar_of, shift_gives,
     showing, unary_gives
@@ -51,11 +51,11 @@ from RattleTyping.Rules.Control {𝓁} use typing_operand
 from RattleTyping.Rules.Switches {𝓁} use ForEachArm, all_keys, for_chosen_arm
 from RattleTyping.Rules.Variables {𝓁} use by_constant, knowing, pop
 from RattleTyping.Scalars {𝓁} use
-    Conversion, InRange, IsNoneOf, IsOneOf, Partial, Sort, ValueOf, are_keys, arithmetic, booleans,
+    Conversion, InRange, IsNoneOf, IsOneOf, Partial, Sort, ValueOf, are_keys, arithmetic, boleans,
     comparison, converted, decode_scalar, floats, literal_value, on_one, shifted, sort_of, sort_ty
 from RattleTyping.Values {𝓁} use Later, valued_at
-from native.Bool use eqb-eq-true_iff
-from std.Bool use Bool, false, true
+from native.Bol use eqb-eq-true_iff
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -101,7 +101,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           map (λ (a : Sort × Value). typed_as a.0 a.1) operands,
           some (types, (mode, (types, outcome))))
 
-  -- The rest of the proof, for any result of which P holds.
+  -- The rest of the prof, for any result of which P holds.
   abbrev pub WithResult :
       Typing
       → Context
@@ -255,7 +255,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           λ y it. cast_gives {x = y} how after it (is_sort S.declarations.target to)
 
     -- A NaN gets any NaN's bits.
-    pub by_choose_bits : (format : Format)
+    pub by_chose_bits : (format : Format)
         → let before = floats (or_nan format) in
           let after = floats (plain format) in
           Γ.operands ≡ scalar_operand before a v ∷ rest
@@ -265,14 +265,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               A s x after
               (λ y π. canonicalize y ≡ decode_scalar before (v π))
           → Before X Γ A (assign x expression) s
-    by_choose_bits format top code next =
+    by_chose_bits format top code next =
         let before = floats (or_nan format) in
         let Δ = with_fact (λ π. v π ≡ scalar_model a) (with_operands rest Γ) in
         pop_scalar {X = X} {Γ = Γ} {A = A} (Ty.maybe_nan format) source top
           (λ i. typed_at 0 (code i).1)
           λ it. record {
             it = λ ended.
-                choosing_bits {v = a} (λ i. (code i).2) refl
+                chosing_bits {v = a} (λ i. (code i).2) refl
                   λ choice.
                     (push_scalar {X = X} {Γ = Δ} {A = A} s x (floats (plain format))
                         (given_bits a choice) Γ.Facts
@@ -324,11 +324,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
       pub by_compare : (op : BinaryOp) (ty : Ty)
           → let sort = sort_for ty in
-            TwoOperands X Γ A s x expression source a v rest other b w sort sort booleans op
+            TwoOperands X Γ A s x expression source a v rest other b w sort sort boleans op
               (comparison op sort)
       by_compare op ty =
           let sort = sort_for ty in
-          two_operands ty ty booleans op (comparison op sort) (comparison_gives op sort a b)
+          two_operands ty ty boleans op (comparison op sort) (comparison_gives op sort a b)
 
       pub by_shift : (op : BinaryOp) (ty amount : Ty)
           → let sort = sort_for ty in
@@ -393,12 +393,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               A
               (before_body body s) in
           Γ.operands ≡ [ scalar_operand sort r v ]
-          → ◌≡◌ {A = Option Typed × Bool}
+          → ◌≡◌ {A = Option Typed × Bol}
               (operand_in A source, are_keys sort (all_keys arms))
               (typed_as sort r, true)
           → ForEachArm (λ keys. Arm (IsOneOf sort keys)) (Arm (IsNoneOf sort (all_keys arms))) arms
           → Before X Γ A (switch source arms) s
-    by_number_cases {s} {source} {arms} {r} {v} ty top code proofs =
+    by_number_cases {s} {source} {arms} {r} {v} ty top code profs =
         let sort = sort_for ty in
         let Δ = with_fact (λ π. v π ≡ scalar_model r) (with_operands [] Γ) in
         let Arm = λ (P : ValueOf sort → Type 0) (body : Body).
@@ -418,7 +418,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 (for_chosen_arm (λ keys. Arm (IsOneOf sort keys))
                       (Arm (IsNoneOf sort (all_keys arms)))
                       (λ body. Past X Δ A (before_body body s)) (to_bits keyed.ty (integer_of r))
-                      arms proofs
+                      arms profs
                       (λ keys body found.
                         in_case (IsOneOf sort keys) body (keyed.listed keys found))
                       λ body absent.

@@ -21,7 +21,7 @@ const LEAST: &str = "least_length";
 struct Least<'a> {
     length: Expr<'a>,
     count: u64,
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
 /// What a fact says of a length.
@@ -55,7 +55,7 @@ pub(crate) struct Position<'a> {
 struct Item<'a> {
     index: Expr<'a>,
     value: Expr<'a>,
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
 /// A part of a join's entry.
@@ -108,7 +108,7 @@ fn read_offset<'a>(x: &'a Exprs, index: Expr<'a>, length: Expr<'a>) -> Option<Of
     }
 }
 
-/// Of the numbers that a length isn't, each with its proof.
+/// Of the numbers that a length isn't, each with its prof.
 fn ruling_out<'a>(others: &[(u64, Expr<'a>)], count: u64) -> Option<Expr<'a>> {
     Some(others.iter().find(|it| it.0 == count)?.1)
 }
@@ -117,23 +117,23 @@ impl<'a> Least<'a> {
     /// That the length is at least this.
     fn shows(self, x: &'a Exprs, count: u64) -> Option<Expr<'a>> {
         if count >= self.count {
-            return (count == self.count).then_some(self.proof);
+            return (count == self.count).then_some(self.prof);
         }
         let (fewer, least) = (number(x, count), number(x, self.count));
         Some(x.call(
             "at_least_fewer",
-            &[fewer, least, self.length, x.refl(), self.proof],
+            &[fewer, least, self.length, x.refl(), self.prof],
         ))
     }
 
-    fn raised_to(self, count: u64, proof: Expr<'a>) -> Self {
+    fn raised_to(self, count: u64, prof: Expr<'a>) -> Self {
         if count <= self.count {
             return self;
         }
         Least {
             length: self.length,
             count,
-            proof,
+            prof,
         }
     }
 }
@@ -145,15 +145,15 @@ impl<'a> Builder<'a> {
         let mut least = Least {
             length,
             count: 0,
-            proof: x.call("at_least_zero", &[length]),
+            prof: x.call("at_least_zero", &[length]),
         };
         for &(subject, test, fact) in &self.tests_in(&state.entries()) {
             match test {
                 _ if subject != length => {}
                 Tested::AtLeast(count) => least = least.raised_to(count, fact),
                 Tested::Is(count) => {
-                    let proof = x.call("at_least_equal", &[number(x, count), length, fact]);
-                    least = least.raised_to(count, proof);
+                    let prof = x.call("at_least_equal", &[number(x, count), length, fact]);
+                    least = least.raised_to(count, prof);
                 }
                 Tested::IsNot(count) => others.push((count, fact)),
                 Tested::IsNoneOf(keys) => add_keys(x, keys, fact, &mut others),
@@ -163,13 +163,13 @@ impl<'a> Builder<'a> {
         while let Some(differs) = ruling_out(&others, least.count)
             && let Some(next) = least.count.checked_add(1)
         {
-            let arguments = [number(x, least.count), length, least.proof, differs];
+            let arguments = [number(x, least.count), length, least.prof, differs];
             least = least.raised_to(next, x.call("at_least_next", &arguments));
         }
         least
     }
 
-    /// Each has its length, what it says and its proof.
+    /// Each has its length, what it says and its prof.
     fn tests_in(&self, entries: &[Entry<'a>]) -> Vec<(Expr<'a>, Tested<'a>, Expr<'a>)> {
         let (x, mut tests) = (self.exprs, Vec::new());
         for entry in entries {
@@ -188,9 +188,9 @@ impl<'a> Builder<'a> {
     pub(crate) fn may_count_back(&self, length: Typed<'a>, count: u64) -> Option<Expr<'a>> {
         let x = self.exprs;
         x.split(length.term, "length_in")?;
-        let proof = self.least(&self.state, length.term).shows(x, count)?;
+        let prof = self.least(&self.state, length.term).shows(x, count)?;
         let sides = [Typed::fixed(number(x, count)), length];
-        Some(Typed::apply(x, x.library("NaturalAtMost"), &sides).backward(x, proof))
+        Some(Typed::apply(x, x.library("NaturalAtMost"), &sides).backward(x, prof))
     }
 
     // Elements
@@ -229,7 +229,7 @@ impl<'a> Builder<'a> {
                     items.push(Item {
                         index,
                         value,
-                        proof: part.term,
+                        prof: part.term,
                     });
                 }
             }
@@ -248,7 +248,7 @@ impl<'a> Builder<'a> {
         let (x, [ty, list, index]) = (self.exprs, at);
         let items = self.items_of(ty, list);
         let it = *items.iter().find(|it| it.index == index)?;
-        let arguments = [ty, list, index, decoded, it.value, is_item, it.proof];
+        let arguments = [ty, list, index, decoded, it.value, is_item, it.prof];
         Some(Typed {
             term: it.value,
             path: x.on(x.call("same_item", &arguments)),
@@ -265,7 +265,7 @@ impl<'a> Builder<'a> {
         is_item: Expr<'a>,
     ) {
         let (x, [ty, list, index]) = (self.exprs, at);
-        let (rest, proof) = match position.offset {
+        let (rest, prof) = match position.offset {
             Offset::FromStart(count) => (
                 x.call("drop", &[number(x, count.saturating_add(1)), list]),
                 x.call("starts_with_item", &[ty, list, index, item, is_item]),
@@ -297,7 +297,7 @@ impl<'a> Builder<'a> {
             from_here,
             x.call("cons", &[item, rest]),
         ];
-        self.add_part(entry, "starts", x.call("Equal", &sides), proof);
+        self.add_part(entry, "starts", x.call("Equal", &sides), prof);
     }
 
     // Joins
@@ -360,11 +360,11 @@ impl<'a> Builder<'a> {
         facts: &mut Vec<(Binder<'a>, Expr<'a>)>,
     ) {
         for it in kept {
-            if let Some(proof) = self
+            if let Some(prof) = self
                 .least(&self.state, it.length)
                 .shows(self.exprs, it.count)
             {
-                facts.push((it.name, proof));
+                facts.push((it.name, prof));
             }
         }
     }

@@ -10,7 +10,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, DecidableEq, Nat, Option, [], eqBits, false, none, ofDiscrete, some, true, if◌then◌else◌,
+  Bol, DecidableEq, Nat, Option, [], eqBits, false, none, ofDiscrete, some, true, if◌then◌else◌,
   ◌!=◌, ◌#◌, ◌&&◌, ◌+++◌, ◌<<<◌, ◌==◌, ◌∷◌,
 }
 use X86.Std.BitVec
@@ -35,21 +35,21 @@ pub data ApicSignal : Type 0 where
   sipi : (page : Bits 8) → ApicSignal
   -- The timer's pending interrupt, if any, is requested.
   timer : ApicSignal
-  -- Asks an AMD guest to look at its virtual controller. APM 2 15.29.8.2.
-  doorbell : ApicSignal
+  -- Asks an AMD guest to lok at its virtual controller. APM 2 15.29.8.2.
+  dorbell : ApicSignal
 
 instance abbrev pub eqApicSignal : DecidableEq ApicSignal
 eqApicSignal = ofDiscrete (hlevel BitVec.discreteBits)
 
 -- The signals that start a processor.
-unfoldable pub ApicSignal-boots : ApicSignal → Bool
-ApicSignal-boots init = true
-ApicSignal-boots (sipi _) = true
-ApicSignal-boots (fixed _ _) = false
-ApicSignal-boots (extInt _) = false
-ApicSignal-boots (nmi _) = false
-ApicSignal-boots timer = false
-ApicSignal-boots doorbell = false
+unfoldable pub ApicSignal-bots : ApicSignal → Bol
+ApicSignal-bots init = true
+ApicSignal-bots (sipi _) = true
+ApicSignal-bots (fixed _ _) = false
+ApicSignal-bots (extInt _) = false
+ApicSignal-bots (nmi _) = false
+ApicSignal-bots timer = false
+ApicSignal-bots dorbell = false
 
 pub data Destination : Type 0 where
   one : (apicId : Bits 32) → Destination
@@ -62,7 +62,7 @@ pub data Destination : Type 0 where
 unfoldable pub logicalId : (apicId : Bits 32) → Bits 32
 logicalId apicId = Bits.slice apicId 4 16 +++ (1 # 16 <<< Bits.field apicId 0 4)
 
-unfoldable pub Destination-includes : (apicId : Bits 32) → Destination → Bool
+unfoldable pub Destination-includes : (apicId : Bits 32) → Destination → Bol
 Destination-includes apicId (one i) = i == apicId
 Destination-includes apicId (cluster d) =
     Bits.slice d 16 16 == Bits.slice apicId 4 16 && Bits.bit d (Bits.field apicId 0 4)
@@ -74,13 +74,13 @@ pub record ApicMessage : Type 0 where
   pub dest : Destination
 
 pub data Countdown : Type 0 where
-  counting : (periodic : Bool) (initial current : Bits 32) → Countdown
+  counting : (periodic : Bol) (initial current : Bits 32) → Countdown
   deadline : (time : Bits 64) → Countdown
 
 pub record Timer : Type 0 where
   pub countdown : Countdown
   pub vector : Bits 8
-  pub masked : Bool
+  pub masked : Bol
 
 -- Intel's timer that makes a guest exit, set by the processor's clock. SDM 3C 28.5.1.
 pub data PreemptionTimer : Type 0 where
@@ -130,10 +130,10 @@ DeliveryMode-toBits extInt = 7 # 3
 pub record LvtEntry : Type 0 where
   pub vector : Bits 8
   pub mode : DeliveryMode
-  pub masked : Bool
+  pub masked : Bol
   -- How a pin is sensed; stored only.
-  pub activeLow : Bool
-  pub levelSensed : Bool
+  pub activeLow : Bol
+  pub levelSensed : Bol
 
 unfoldable pub LvtEntry-toBits : (e : LvtEntry) → Bits 64
 LvtEntry-toBits e =
@@ -178,7 +178,7 @@ unfoldable pub priorityClass : (vector : Bits 8) → Bits 4
 priorityClass vector = Bits.slice vector 4 4
 
 -- The controller refuses the lowest class.
-unfoldable pub legalVector : (vector : Bits 8) → Bool
+unfoldable pub legalVector : (vector : Bits 8) → Bol
 legalVector vector = priorityClass vector != 0 # 4
 
 -- `offered`, `priorityRaced`, `priorityReset`, `priorityMoved` and `timerEarly` are not registers:
@@ -194,35 +194,35 @@ pub record Apic : Type 0 where
   -- clears the set.
   pub offered : VectorSet
   pub extIntPending : Option (Bits 8)
-  pub nmiPending : Bool
-  pub initPending : Bool
+  pub nmiPending : Bol
+  pub initPending : Bol
   -- The sources seen since the last non-maskable interrupt was taken. SDM 3A 7.7.3.
   pub nmiSources : Bits 16
   -- The last startup signal since INIT arrived.
   pub sipiVector : Option (Bits 8)
-  -- After INIT this processor boots at once; the others wait for a startup signal.
-  pub bsp : Bool
-  pub x2Mode : Bool
+  -- After INIT this processor bots at once; the others wait for a startup signal.
+  pub bsp : Bol
+  pub x2Mode : Bol
   -- Bit 8 of the spurious-vector register.
-  pub enabled : Bool
+  pub enabled : Bol
   pub spuriousVector : Bits 8
   -- The low half of the priority register, which has no effect; CR8 is the high half.
   pub subPriority : Bits 4
   -- A new priority masked the interrupt being signalled, or INIT dropped it.
-  pub priorityRaced : Bool
+  pub priorityRaced : Bol
   -- The priority has not been written since INIT.
-  pub priorityReset : Bool
+  pub priorityReset : Bol
   -- A write through CR8 may still be on its way to the priority register.
-  pub priorityMoved : Bool
+  pub priorityMoved : Bol
   -- Devices are not told when a `level` interrupt ends.
-  pub suppressEoiBroadcast : Bool
+  pub suppressEoiBroadcast : Bol
   pub timer : Timer
   -- How long before the written deadline the timer is due.
   pub timerEarly : Bits 64
   -- The vector of a timer interrupt on its way.
   pub timerPending : Option (Bits 8)
   pub preemptionTimer : PreemptionTimer
-  pub doorbell : Bool
+  pub dorbell : Bol
   -- How each local source interrupts.
   pub lvt : Table LvtSource LvtEntry
   -- The errors since the error register was last written, and those it shows.
@@ -231,7 +231,7 @@ pub record Apic : Type 0 where
   -- The timer's rate; stored only.
   pub divider : Bits 4
   -- A hint for lowest-priority delivery; stored only.
-  pub focusOff : Bool
+  pub focusOff : Bol
 
 -- Enabled and in x2APIC mode, with nothing pending and the timer stopped.
 unfoldable pub idle : Apic
@@ -257,7 +257,7 @@ idle = record {
   timerEarly = 0 # 64;
   timerPending = none;
   preemptionTimer = stopped;
-  doorbell = false;
+  dorbell = false;
   lvt = Table.const LvtEntry-initial;
   newErrors = 0 # 8;
   esr = 0 # 8;

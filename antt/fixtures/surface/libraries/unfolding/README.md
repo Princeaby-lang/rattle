@@ -20,7 +20,7 @@ Each module's header says it in full. (A wrapper here holds a `let` so that the 
 | ABodyOfSixtyFourNodesIsNoCliff with ABodyOfSixtyFiveNodesIsNoCliff | the size of a body that is never opened decides nothing |
 | UsesFun3, UsesFun4, UsesFunLifted | neither a module's name nor a `use` line that nothing uses decides anything |
 | PickUses, with PickF and PickQ | a `use` line that nothing uses raises no module: with PickF's line counted, `uses` would have another body, and taking the line off would move it (`crates/antt/tests/unused_oracle.rs`) |
-| AHeadBehindAWrapperIsNotMetTooSoon | two sides are not taken to meet at a head that stands behind a wrapper, where the arguments would be compared first |
+| AHeadBehindAWrapperIsNotMetToSon | two sides are not taken to meet at a head that stands behind a wrapper, where the arguments would be compared first |
 | TheSideThatNeedNotUnfoldStaysFolded | the side that need not unfold is not run |
 
 ## Modules that import one another

@@ -14,7 +14,7 @@ from Rattle.x64_refinement.specs.Internal.Intrinsic use LoadOperands, Operate
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, DescribedIn, Heap, HoldsIn, PublicIn, Shared, along, at_address, at_fault,
     the_context, the_declarations
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use at_root, world_on
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use at_rot, world_on
 from Rattle.x64_refinement.specs.Lemmas.Invariant use Ready, Scope, kept
 from Rattle.x64_refinement.specs.Lemmas.Operands use run_load_scalar
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents, holds_of_represents, holds_unit
@@ -26,21 +26,21 @@ from RattleDenotation.Intrinsics use intrinsic_action
 from RattleDenotation.Operations use Builtin, BuiltinAnswer
 from RattleFunction.Agreement use is_own
 from RattleFunction.Operations use at_builtin
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, fits_iff
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, fits_iff
 from RattleLanguage.Syntax use IntTy, Intrinsic, Operand, u64
 from RattleLanguage.Target use unsigned_word
 from RattleLanguage.Value use Provenance, Value, eqb_IntTy, int, unit
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -106,7 +106,7 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {h : Heap} {
   no_action = along (fault-bind next) at_fault
 
   -- MIR faults on what the target lacks.
-  pub if_available : (is_available : Bool) (action : Option Action)
+  pub if_available : (is_available : Bol) (action : Option Action)
       → At aim (run_action action >>= next) h pc s
       → At aim (run_action (cond is_available action none) >>= next) h pc s
   if_available false _ _ = no_action
@@ -130,7 +130,7 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {h : Heap} {
             h)
           pc s
       → At aim (run_action (performs o result) >>= next) h pc s
-  performing o result rest = along (node-bind _ next) (at_root _ rest)
+  performing o result rest = along (node-bind _ next) (at_rot _ rest)
 
 keeps_length : {A B : Type 0} (f : A → Option B) (items : List A) (results : List B)
     → traverse f items ≡ some results
@@ -194,16 +194,16 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         rest s (refl, ap length is_nil) (λ _ _. refl)
           (subst⁻¹ (InRegisters (PublicIn this h.shared) s.register first) takes_none tt))
   run_load_operands (source ∷ others) values first zero _ _ s is_full _ code found rest =
-      let no_room : ltb first 6 ≡ false = grind_qf only is_full in
-      at_address (rw no_room at code) (
+      let no_rom : ltb first 6 ≡ false = grind_qf only is_full in
+      at_address (rw no_rom at code) (
         rest s (refl,
             keeps_length (Expressions.read (the_context this) locals) (source ∷ others) values
               found)
           (λ _ _. refl) tt)
-  run_load_operands (source ∷ others) values first (suc left) from to s room ready loads found
+  run_load_operands (source ∷ others) values first (suc left) from to s rom ready loads found
         rest =
-      let has_room : ltb first 6 ≡ true = grind_qf only room in
-      let code = rw has_room at loads in
+      let has_rom : ltb first 6 ≡ true = grind_qf only rom in
+      let code = rw has_rom at loads in
       let (value, has_value, more) =
         bind_found (Expressions.read (the_context this) locals source) _ found in
       let (later, has_later, joins) =
@@ -213,19 +213,19 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         λ word represents.
           let loaded = set_register (word_register first) word s in
           let same = keeps_frame first word s in
-          run_load_operands others later (suc first) left code.middle to loaded (omega only room)
+          run_load_operands others later (suc first) left code.middle to loaded (omega only rom)
             (subst⁻¹ (Ready scope scope.bottom locals h.shared) same ready) code.rest has_later
             λ t facts keeps in_registers.
               let has_word = keeps first omega ∙ set_register-same (word_register first) word s in
               rest t (facts.0 ∙ same, ap suc facts.1 ∙ ap length is_cons)
                 (λ earlier is_earlier.
                   keeps earlier (omega only is_earlier)
-                  ∙ keeps_earlier first earlier word s is_earlier (omega only room))
+                  ∙ keeps_earlier first earlier word s is_earlier (omega only rom))
                 (subst
                   (λ it. InRegisters (PublicIn this h.shared) t.register first (take (suc left) it))
                   is_cons
                   (record {
-                    is_register = omega only room;
+                    is_register = omega only rom;
                     represents =
                         subst⁻¹ (λ n. Represents (PublicIn this h.shared) n value) has_word
                           represents;

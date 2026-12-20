@@ -19,7 +19,7 @@ from RattleDenotation.Operations use
 from RattleLanguage.MemoryOp use MemoryOp, map_pages, unmap_pages
 from RattleLanguage.Options use all, any, bind, find, is_some
 from RattleLanguage.Value use Pointer
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use
     Entry, allowed, has_command, has_no_address, has_report_form, lacks_address, same_name
 from X86.Base.Bits use ofNat, toNat
@@ -28,14 +28,14 @@ from X86User.Abi.Sysno use Sysno, decode, number, numbers
 from X86User.Exec.Load use load
 from X86User.Linux.Execve.Loaded use Launch
 from X86User.Linux.External.Marshal use argNat
-from X86User.Linux.Host use boot
+from X86User.Linux.Host use bot
 from X86User.Linux.State use SeccompAction
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Load use load_loaded
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
+from X86User.Profs.Load use load_loaded
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -44,11 +44,11 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 -- ## Names and needs
 
 no_number_is_shared : (call : Sysno) → decode (number call) ≡ some call
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 no_number_is_shared Sysno.read = refl
 no_number_is_shared _ = refl
 
-abbrev is_among : (numbers : List ℕ) → Sysno → Bool
+abbrev is_among : (numbers : List ℕ) → Sysno → Bol
 is_among numbers call = any (eqb (number call)) numbers
 
 abbrev number_of : Entry → ℕ
@@ -57,7 +57,7 @@ number_of it = Listed.number it.1
 abbrev every_call : List ℕ
 every_call = [ 9, 11, 13, 14, 24, 25, 28, 56, 60, 97, 99, 202 ] ++ map number_of allowed
 
-has_a_number : (n : ℕ) (fits : Entry → Bool) (entries : List Entry)
+has_a_number : (n : ℕ) (fits : Entry → Bol) (entries : List Entry)
     → is_some
         (bind (find (λ (it : Entry). eqb (number_of it) n && fits it) entries) λ it. some it.0)
       ≡ true
@@ -66,11 +66,11 @@ has_a_number _ _ [] never = never
 has_a_number n fits (_ ∷ rest) found = grind_qf only (found, has_a_number n fits rest)
 
 in_the_rest :
-    (test : ℕ → Bool) (front rest : List ℕ) → any test rest ≡ true → any test (front ++ rest) ≡ true
+    (test : ℕ → Bol) (front rest : List ℕ) → any test rest ≡ true → any test (front ++ rest) ≡ true
 in_the_rest _ [] _ holds = holds
 in_the_rest test (_ ∷ front) rest holds = grind_qf only (in_the_rest test front rest holds)
 
-abbrev suits : (n : ℕ) (args : List U64) → Entry → Bool
+abbrev suits : (n : ℕ) (args : List U64) → Entry → Bol
 suits n args it =
     (not (has_no_address it) || lacks_address n (map toNat args))
     && has_command it (low_halves args)
@@ -82,7 +82,7 @@ unfolding number numbers
 report_or_listed n args {name} =
     either (eqb n 328) (has_report_form (map (argNat args) [ 0, 2, 3, 4, 5 ])) (name_in n args) refl
   where
-    either : (is_its has_words : Bool) (listed : Option String)
+    either : (is_its has_words : Bol) (listed : Option String)
         → eqb n 328 ≡ is_its
         → cond (is_its && has_words) (some "report") listed ≡ some name
         → ((n ≡ 328) × (some "report" ≡ some name)) ⊎ (listed ≡ some name)
@@ -92,7 +92,7 @@ report_or_listed n args {name} =
 takes_one_of_them : (operation : Builtin) (call : Sysno) (args : List U64)
     → IsCallFor operation call args
     → is_among every_call call ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 takes_one_of_them (on_world (plain (map_pages _))) _ _ (inl same) = ap (is_among every_call) same
 takes_one_of_them (on_world (plain (map_pages _))) _ _ (inr advises) =
     ap (is_among every_call) advises.0
@@ -119,7 +119,7 @@ takes_one_of_them _ _ _ never = absurd never
 no_program_needs_more : (source : Source) (call : Sysno) (args : List U64)
     → NeedsCall source call args
     → is_among every_call call ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 no_program_needs_more _ _ _ (inl (inl member)) = of_member (is_among every_call) _ member refl
 no_program_needs_more _ _ _ (inl (inr probes)) = ap (is_among every_call) probes.0
 no_program_needs_more _ call args (inr (operation, _, is_for)) =
@@ -129,11 +129,11 @@ no_program_needs_more _ call args (inr (operation, _, is_for)) =
 abbrev seven_calls : List ℕ
 seven_calls = [ 1, 13, 14, 97, 99, 219, 231 ]
 
-abbrev names_write : Option String → Bool
+abbrev names_write : Option String → Bol
 names_write (some name) = same_name "write" name
 names_write none = false
 
-only_one_writes : (n : ℕ) (fits : Entry → Bool) (entries : List Entry)
+only_one_writes : (n : ℕ) (fits : Entry → Bol) (entries : List Entry)
     → all (λ (it : Entry). not (same_name "write" it.0) || eqb (number_of it) 1) entries ≡ true
     → names_write
         (bind (find (λ (it : Entry). eqb (number_of it) n && fits it) entries) λ it. some it.0)
@@ -152,7 +152,7 @@ if_write n args named =
 
 hello_needs_no_more :
     (call : Sysno) (args : List U64) → NeedsCall hello call args → is_among seven_calls call ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 hello_needs_no_more _ _ (inl (inl member)) = of_member (is_among seven_calls) _ member refl
 hello_needs_no_more _ _ (inl (inr probes)) = ap (is_among seven_calls) probes.0
 hello_needs_no_more call args (inr (operation, reached, is_for)) =
@@ -203,7 +203,7 @@ advice_has_its_operation : (pointer : Pointer) (size : ℕ)
       × ¬ (Needs (unmap_pages pointer size) 14)
       × ¬ (Needs (map_pages size) 4)
       × (is_usual_use Sysno.madvise (advice 16) ≡ false)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 advice_has_its_operation _ _ = (inr (refl, refl),
     elim [ inl never ↦ cc only never | inr never ↦ omega only never.1 ],
     elim [ inl never ↦ cc only never | inr never ↦ cc only never.1 ], refl)
@@ -214,7 +214,7 @@ NeedsOperation how =
 
 -- A program that blocks signals needs neither SIG_UNBLOCK nor SIG_SETMASK.
 needs_only_to_block : NeedsOperation 0 × ¬ (NeedsOperation 1) × ¬ (NeedsOperation 2)
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 needs_only_to_block = ((refl, refl), λ needed. none-ne-some "rt_sigprocmask_block" needed.0,
     λ needed. none-ne-some "rt_sigprocmask_block" needed.0)
 
@@ -227,7 +227,7 @@ passing numbers = record launch {
 }
 
 strict_host_exists : IsHost hello plain_host (passing seven_calls)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 strict_host_exists =
     let lax = host_exists {source = hello} refl in
     record {
@@ -237,7 +237,7 @@ strict_host_exists =
       enables_avx = refl;
       has_avx512 = lax.has_avx512;
       lets_sigpipe_in = refl;
-      is_loose = refl;
+      is_lose = refl;
       is_unfiltered = λ call args needed _.
           ap (λ passes. cond passes none (some SeccompAction.killProcess))
             (hello_needs_no_more call args needed);
@@ -245,7 +245,7 @@ strict_host_exists =
     }
 
 write_must_pass : ¬ (IsHost hello plain_host (passing [ 13, 14, 97, 99, 219, 231 ]))
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 write_must_pass it = none-ne-some SeccompAction.killProcess (
     sym (
       it.is_unfiltered Sysno.write []
@@ -273,21 +273,21 @@ also_wakes = writes_then [ 0xb8, 202, 0, 0, 0, 0xbe, 129, 0, 0, 0, 0x0f, 0x05 ]
 
 abbrev loaded_by : Launch → File → Option Machine
 loaded_by how file =
-    load (boot plain_host) file how (record { random = ofNat 128 0; pid = ofNat 64 2 })
+    load (bot plain_host) file how (record { random = ofNat 128 0; pid = ofNat 64 2 })
 
 abbrev EndsAs : Status → Machine → Type 0
 EndsAs status first = (snapshot (later (in_world first) 520)).status ≡ status
 
 writing_survives : WhenLoaded (loaded_by (passing seven_calls) only_writes) (EndsAs (exited 1))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 writing_survives = refl
 
 waking_is_unseen : WhenLoaded (loaded_by launch also_wakes) (EndsAs (exited 1))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 waking_is_unseen = refl
 
 waking_is_killed : WhenLoaded (loaded_by (passing seven_calls) also_wakes) (EndsAs crashed)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 waking_is_killed = refl
 
 -- ioctl(-1, TIOCSTI), which Linux fails with no request.
@@ -305,11 +305,11 @@ one_command = record launch {
 }
 
 typing_is_unseen : WhenLoaded (loaded_by launch also_types) (EndsAs (exited 255))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 typing_is_unseen = refl
 
 typing_is_killed : WhenLoaded (loaded_by one_command also_types) (EndsAs crashed)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 typing_is_killed = refl
 
 abbrev NeedsCommand : (command : ℕ) → Type 0
@@ -318,7 +318,7 @@ NeedsCommand command =
 
 -- So the theorem holds under that filter.
 needs_only_its_command : NeedsCommand 0x5401 × ¬ (NeedsCommand 0x5412)
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 needs_only_its_command = ((refl, refl), λ needed. none-ne-some "ioctl_tcgets" needed.0)
 
 needs_no_other_word : (descriptor command : U64) (rest : List U64)
@@ -326,14 +326,14 @@ needs_no_other_word : (descriptor command : U64) (rest : List U64)
     → toNat command ≡ 0x5401
 unfolding number numbers call_table
 needs_no_other_word _ _ _ needed =
-    let is_it : Option String → Bool = elim [ some it ↦ same_name "ioctl_tcgets" it | _ ↦ false ] in
+    let is_it : Option String → Bol = elim [ some it ↦ same_name "ioctl_tcgets" it | _ ↦ false ] in
     grind_qf only (ap is_it needed.0, needed.1)
 
 starts : (file : File) (first : Machine)
     → loaded_by (passing seven_calls) file ≡ some first
     → IsStart plain_host never_hangs file (passing seven_calls) (in_world first)
 starts file first found = record {
-  machine = load_loaded (boot plain_host) file (passing seven_calls) _ first found;
+  machine = load_loaded (bot plain_host) file (passing seven_calls) _ first found;
   world = refl;
   trace = refl;
 }

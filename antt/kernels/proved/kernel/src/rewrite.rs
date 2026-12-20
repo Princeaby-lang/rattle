@@ -6,7 +6,7 @@ use crate::advice::code as how;
 use crate::prelude::*;
 
 /// `forced` is noted in place of a type, for advice.
-pub fn register(m: &mut M, k: usize, forced: bool) -> T {
+pub fn register(m: &mut M, k: usize, forced: bol) -> T {
     let note = mk0(m, NAT, how::note(forced));
     mk1(m, FVAR, k as u64, note)
 }
@@ -35,11 +35,11 @@ pub fn fixed(t: T) -> usize {
 }
 
 /// The other kids are terms, each of which may be reduced in its place.
-pub fn is_plain(k: u8) -> bool {
+pub fn is_plain(k: u8) -> bol {
     (k >= PRF && k <= THE) || (k >= TUPLE && k <= HCOM) || k == CON || k == REC
 }
 
-fn all_shaped(m: &mut M, t: T) -> bool {
+fn all_shaped(m: &mut M, t: T) -> bol {
     let mut i = 0;
     while i < len(t) {
         if !knot::shaped(m, kid(t, i)) {
@@ -50,7 +50,7 @@ fn all_shaped(m: &mut M, t: T) -> bool {
     true
 }
 
-fn shaped_telescope(m: &mut M, mut t: T) -> bool {
+fn shaped_telescope(m: &mut M, mut t: T) -> bol {
     while tag(t) == PI {
         if !knot::shaped(m, kid(t, 0)) {
             return false;
@@ -60,20 +60,20 @@ fn shaped_telescope(m: &mut M, mut t: T) -> bool {
     tag(t) == NIL
 }
 
-fn shaped_node(m: &mut M, t: T) -> bool {
+fn shaped_node(m: &mut M, t: T) -> bol {
     if tag(t) == RECTY {
         shaped_telescope(m, kid(t, 1))
     } else if tag(t) == TUPLETY {
         shaped_telescope(m, kid(t, 0))
     } else if tag(t) == EXT {
-        aux(t) == 0 && loose(kid(t, 1)) <= 1 && all_shaped(m, t)
+        aux(t) == 0 && lose(kid(t, 1)) <= 1 && all_shaped(m, t)
     } else {
         (is_plain(tag(t)) || is_closure(t) || tag(t) >= BINDERS) && all_shaped(m, t)
     }
 }
 
 /// The text's variables stand where terms do, so that their values may be reduced in their places.
-pub fn shaped(m: &mut M, t: T) -> bool {
+pub fn shaped(m: &mut M, t: T) -> bol {
     if closed(t)
         || tag(t) == BVAR
         || !is_none(store::get(&m.memo, MEMO_SHAPED, none(), t, none(), none()))

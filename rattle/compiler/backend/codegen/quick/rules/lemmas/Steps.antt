@@ -6,7 +6,7 @@
 from Prim.Native.Nat use max, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Equations use
     alu_result, call_step, computing_step, constant_step, copy_step, frame_step, gives_up,
-    incoming_result, incoming_step, jump_step, load_step, loop_step, only_computes, outgoing_step,
+    incoming_result, incoming_step, jump_step, load_step, lop_step, only_computes, outgoing_step,
     return_step, store_step
 from Rattle.flat_ir.specs.Meaning use
     Move, State, about_to_send, act, address, after_call, alu_mark, calls, changed, computed,
@@ -37,15 +37,15 @@ from Rattle.o3_tracking.specs.Activation use Activation, Ends, Goes
 from Rattle.o3_tracking.specs.Builtins.Memory use Allows, MayRead, MayWrite
 from Rattle.o3_tracking.specs.Tracks use Tracks
 from Rattle.wide_run.specs.Run use Act, Bytes, Junk, go, load, perm_of, store
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, ◌>>=◌
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use allowed_of_each
-from RattleLemmas.Proofs.Tests use true_of_Passes
-from native.Bool use eqb, leb, ltb
+from RattleLemmas.Profs.Memory use allowed_of_each
+from RattleLemmas.Profs.Tests use true_of_Passes
+from native.Bol use eqb, leb, ltb
 from native.List use length
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -108,8 +108,8 @@ mod _ (program : Program) (placement : Placement) (now : State) (symbol : ℕ �
       alu_result program placement now symbol op kind ∙ rw (has_operator, wide, has_left, has_right)
 
 -- A round starts without the values of the one before.
-abbrev pub in_loop : Program → Placement → State → State
-in_loop program placement now = record (onward program placement now) {
+abbrev pub in_lop : Program → Placement → State → State
+in_lop program placement now = record (onward program placement now) {
   values = λ index. cond (ltb index now.position) (now.values index) none;
 }
 
@@ -133,14 +133,14 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
   is_never = ap (λ (names : Names). names.callee never) running.has_names
 
   mod _ (held : Held) where
-    is_real : (start width : ℕ) (can : Permission → Bool) (is_float : Bool)
+    is_real : (start width : ℕ) (can : Permission → Bol) (is_float : Bol)
         → cond is_float (fits_vector width) (is_width width) ≡ true
         → Allows can (ground call.frame program placement held) start width
         → leb (2 ^ 63) start ≡ false
     is_real _ width _ _ fits may =
         let has_bytes : 0 < width = grind_qf only fits in grind_qf only (may 0 has_bytes).1
 
-    is_allowed : (bytes : Bytes) (start width : ℕ) (can : Permission → Bool)
+    is_allowed : (bytes : Bytes) (start width : ℕ) (can : Permission → Bol)
         → Allows can (ground call.frame program placement held) start width
         → allowed can (perm_of (memory_of (space call.frame) held bytes)) width start ≡ true
     is_allowed _ start width can may =
@@ -287,11 +287,11 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
 
       -- ## Control
 
-      pub at_loop :
-          op.kind ≡ Kind.Loop
-          → Runs call.frame program placement held Next (in_loop program placement now) bytes
+      pub at_lop :
+          op.kind ≡ Kind.Lop
+          → Runs call.frame program placement held Next (in_lop program placement now) bytes
           → Steps call.frame program placement held Next now bytes
-      at_loop kind = by_going _ (loop_step program placement now _ op kind)
+      at_lop kind = by_going _ (lop_step program placement now _ op kind)
 
       pub at_jump : (position : ℕ)
           → op.kind ≡ Kind.Jump
@@ -461,7 +461,7 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
                         inr (rw (reads, writes, same) λ _. then))
 
       -- Of what the first step changes, `action` depends only on whether it gave up.
-      pub by_sending : (words : List Word) (action : (gives_up : Bool) → List ℕ → Move)
+      pub by_sending : (words : List Word) (action : (gives_up : Bol) → List ℕ → Move)
           → ((junk : Junk) (numbers : List ℕ)
               → let ready = about_to_send program placement now junk numbers in
                 step program placement ready (space call.frame).symbol op
@@ -561,7 +561,7 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
 
   -- ## Beside MIR
 
-  mod _ {points : Points (meaning program placement)} {mir mid : Bool} {now : MirState}
+  mod _ {points : Points (meaning program placement)} {mir mid : Bol} {now : MirState}
       {Holds : State → Bytes → Type 0} where
     pub by_running : (Next : State → Bytes → Type 0)
         → ((s : State) (bytes : Bytes)

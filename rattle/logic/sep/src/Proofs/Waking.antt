@@ -8,13 +8,13 @@ from RattleMachine.World use Sleeper, left_asleep
 from RattleMemory.Memory use ThreadId
 from RattleTriples.State.Counting use is_at, is_thread, one_if, tally, times_listed
 from native.List use drop, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub true_or_false : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
+pub true_or_false : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
 true_or_false true = inl refl
 true_or_false false = inr refl
 
@@ -22,21 +22,21 @@ abbrev pub NoMore : (new old : List Sleeper) → Type 0
 NoMore new old =
     (t : ThreadId) (address : ℕ) → times_listed new t address ≤ times_listed old t address
 
-mod _ (test : Sleeper → Bool) where
+mod _ (test : Sleeper → Bol) where
   tally_append : (a b : List Sleeper) → tally test (a ++ b) ≡ tally test a + tally test b
   tally_append [] b = omega
   tally_append (s ∷ a) b = let rest = tally_append a b in omega
 
-  tally_unless : (b : Bool) (s : Sleeper) (rest : List Sleeper)
+  tally_unless : (b : Bol) (s : Sleeper) (rest : List Sleeper)
       → tally test (cond b rest (s ∷ rest)) ≡ one_if (not b && test s) + tally test rest
   tally_unless true s rest = omega
   tally_unless false s rest = refl
 
-  either_side : (a b : Bool) → one_if (not (not a) && b) + one_if (not a && b) ≡ one_if b
+  either_side : (a b : Bol) → one_if (not (not a) && b) + one_if (not a && b) ≡ one_if b
   either_side true b = omega
   either_side false b = omega
 
-  tally_split : (p : Sleeper → Bool) (all : List Sleeper)
+  tally_split : (p : Sleeper → Bol) (all : List Sleeper)
       → tally test (without (λ s. not (p s)) all) + tally test (without p all) ≡ tally test all
   tally_split p [] = refl
   tally_split p (s ∷ rest) =
@@ -44,7 +44,7 @@ mod _ (test : Sleeper → Bool) where
       let b = tally_unless (p s) s (without p rest) in
       let c = either_side (p s) (test s) in let d = tally_split p rest in omega
 
-  tally_without : (p : Sleeper → Bool)
+  tally_without : (p : Sleeper → Bol)
       → ((s : Sleeper) → (not (p s) && test s) ≡ false)
       → (all : List Sleeper) → tally test (without p all) ≡ 0
   tally_without p gone [] = refl
@@ -56,7 +56,7 @@ removed index first rest = take index (first ∷ rest) ++ drop index rest
 
 one_removed : (index : ℕ) (first : Sleeper) (rest : List Sleeper)
     → index ≤ length rest
-    → (s : Sleeper) × ((test : Sleeper → Bool)
+    → (s : Sleeper) × ((test : Sleeper → Bol)
         → one_if (test s) + tally test (removed index first rest) ≡ tally test (first ∷ rest))
 one_removed zero first rest _ = (first, λ _. refl)
 one_removed (suc index) first [] h = absurd omega
@@ -74,7 +74,7 @@ mod _ (pick : ℕ → ℕ) where
   abbrev picked : (count : ℕ) → List Sleeper → ℕ
   picked count rest = min (pick count) (length rest)
 
-  fewer_left : (test : Sleeper → Bool) (count : ℕ) (all : List Sleeper)
+  fewer_left : (test : Sleeper → Bol) (count : ℕ) (all : List Sleeper)
       → tally test (left_asleep count pick all) ≤ tally test all
   fewer_left test zero all = omega
   fewer_left test (suc count) [] = omega

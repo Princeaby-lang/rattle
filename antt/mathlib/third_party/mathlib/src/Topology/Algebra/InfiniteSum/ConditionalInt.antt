@@ -8,7 +8,7 @@
 -- This file contains some lemmas about sums over symmetric integer intervals Ixx (-N) N used, for
 -- example in the definition of the Eisenstein series `E2`. In particular we define
 -- `SummationFilter.symmetric_icc`, `SummationFilter.symmetric_ico`, `SummationFilter.symmetric_ioc`
--- and `SummationFilter.symmetric_ioo` as `SummationFilter`s corresponding to the intervals
+-- and `SummationFilter.symmetric_io` as `SummationFilter`s corresponding to the intervals
 -- `Icc (- N) N`, `Finset.Ico (- N) N`, `Finset.Ioc (- N) N` respectively. We also prove that these
 -- filters are all `SummationFilter.NeBot` and `SummationFilter.LeAtTop`.
 
@@ -80,8 +80,8 @@ mod Finset where
   pub from mathlib.Data.Finset.Insert.Finset use mem-insert, mem-singleton
   pub from mathlib.Data.Int.Interval.Finset use Icc-succ-succ
   pub from mathlib.Order.Filter.AtTopBot.Interval.Finset use
-      Tendsto-Ico-neg-at_top-at_top, Tendsto-Ioc-neg-at_top-at_top, Tendsto-Ioo-neg-at_top-at_top
-  pub from mathlib.Order.Interval.Finset.Defs.Finset use Ico, Ioc, Ioo, mem-Icc, mem-Ioo
+      Tendsto-Ico-neg-at_top-at_top, Tendsto-Ioc-neg-at_top-at_top, Tendsto-Io-neg-at_top-at_top
+  pub from mathlib.Order.Interval.Finset.Defs.Finset use Ico, Ioc, Io, mem-Icc, mem-Io
   unfoldable pub from mathlib.Order.Interval.Finset.Defs.Finset use Icc
 pub mod HasProd where
   pub from mathlib.Topology.Algebra.InfiniteSum.Defs.HasProd use multipliable, tprod-eq
@@ -116,7 +116,7 @@ mod Tendsto where
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use
       const-mul, of_div-Tendsto-one, of_sub-Tendsto-zero
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use NeBot
 
   pub mod NeBot where
@@ -136,17 +136,17 @@ pub mod SummationFilter where
   symmetric_icc-filter G = refl
 
   -- The SummationFilter on a locally finite order `G` corresponding to the symmetric intervals
-  -- `Finset.Ioo (- N) N`· Note that for `G ≡ ℤ` this coincides with `symmetric_icc`
-  -- so one should use that. See `SummationFilter.symmetric_icc-eq-symmetric_ioo_int`.
-  unfoldable pub symmetric_ioo {ℓ} :
+  -- `Finset.Io (- N) N`· Note that for `G ≡ ℤ` this coincides with `symmetric_icc`
+  -- so one should use that. See `SummationFilter.symmetric_icc-eq-symmetric_io_int`.
+  unfoldable pub symmetric_io {ℓ} :
       (G : Type ℓ) ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄ → SummationFilter G
-  symmetric_ioo G = record { filter = Filter.map (λ (g : G). Finset.Ioo (- g) g) at_top }
+  symmetric_io G = record { filter = Filter.map (λ (g : G). Finset.Io (- g) g) at_top }
 
-  pub symmetric_ioo-filter {ℓ} :
+  pub symmetric_io-filter {ℓ} :
       (G : Type ℓ) ⦃cG : Coded G⦄ ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄
-      → (symmetric_ioo G).filter ≡ Filter.map (λ (g : G). Finset.Ioo (- g) g) at_top
-  unfolding symmetric_ioo
-  symmetric_ioo-filter G = refl
+      → (symmetric_io G).filter ≡ Filter.map (λ (g : G). Finset.Io (- g) g) at_top
+  unfolding symmetric_io
+  symmetric_io-filter G = refl
 
   -- The SummationFilter on a locally finite order `G` corresponding to the symmetric
   -- intervals `Finset.Ico (- N) N`·
@@ -174,31 +174,31 @@ pub mod SummationFilter where
 
   instance pub ne_bot_symmetric_icc {ℓ} :
       (G : Type ℓ) ⦃cG : Coded G⦄ ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄
-      ⦃h : Root.NeBot (at_top {α = G})⦄
+      ⦃h : Rot.NeBot (at_top {α = G})⦄
       → NeBot (symmetric_icc G)
   unfolding symmetric_icc
-  ne_bot_symmetric_icc G = search Root.NeBot.map
+  ne_bot_symmetric_icc G = search Rot.NeBot.map
 
   instance pub ne_bot_symmetric_ico {ℓ} :
       (G : Type ℓ) ⦃cG : Coded G⦄ ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄
-      ⦃h : Root.NeBot (at_top {α = G})⦄
+      ⦃h : Rot.NeBot (at_top {α = G})⦄
       → NeBot (symmetric_ico G)
   unfolding symmetric_ico
-  ne_bot_symmetric_ico G = search Root.NeBot.map
+  ne_bot_symmetric_ico G = search Rot.NeBot.map
 
   instance pub ne_bot_symmetric_ioc {ℓ} :
       (G : Type ℓ) ⦃cG : Coded G⦄ ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄
-      ⦃h : Root.NeBot (at_top {α = G})⦄
+      ⦃h : Rot.NeBot (at_top {α = G})⦄
       → NeBot (symmetric_ioc G)
   unfolding symmetric_ioc
-  ne_bot_symmetric_ioc G ⦃h⦄ = NeBot.mk (Root.NeBot.map h _)
+  ne_bot_symmetric_ioc G ⦃h⦄ = NeBot.mk (Rot.NeBot.map h _)
 
-  instance pub ne_bot_symmetric_ioo {ℓ} :
+  instance pub ne_bot_symmetric_io {ℓ} :
       (G : Type ℓ) ⦃cG : Coded G⦄ ⦃negG : Neg G⦄ ⦃oG : Preorder G⦄ ⦃oG' : LocallyFiniteOrder G⦄
-      ⦃h : Root.NeBot (at_top {α = G})⦄
-      → NeBot (symmetric_ioo G)
-  unfolding symmetric_ioo
-  ne_bot_symmetric_ioo G ⦃h⦄ = NeBot.mk (Root.NeBot.map h _)
+      ⦃h : Rot.NeBot (at_top {α = G})⦄
+      → NeBot (symmetric_io G)
+  unfolding symmetric_io
+  ne_bot_symmetric_io G ⦃h⦄ = NeBot.mk (Rot.NeBot.map h _)
 
   mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : AddCommGroup G⦄ ⦃oG : PartialOrder G⦄
       ⦃oamG : IsOrderedAddMonoid G⦄ ⦃oG' : LocallyFiniteOrder G⦄ where
@@ -220,29 +220,29 @@ pub mod SummationFilter where
     unfolding symmetric_ioc Tendstoᵖ
     le_at_top_symmetric_ioc = LeAtTop.mk Finset.Tendsto-Ioc-neg-at_top-at_top
 
-    instance pub le_at_top_symmetric_ioo :
-        ⦃ntoG : NoTopOrder G⦄ ⦃nboG : NoBotOrder G⦄ → LeAtTop (symmetric_ioo G)
-    unfolding symmetric_ioo Tendstoᵖ
-    le_at_top_symmetric_ioo = LeAtTop.mk Finset.Tendsto-Ioo-neg-at_top-at_top
+    instance pub le_at_top_symmetric_io :
+        ⦃ntoG : NoTopOrder G⦄ ⦃nboG : NoBotOrder G⦄ → LeAtTop (symmetric_io G)
+    unfolding symmetric_io Tendstoᵖ
+    le_at_top_symmetric_io = LeAtTop.mk Finset.Tendsto-Io-neg-at_top-at_top
 
   pub symmetric_icc-eq-map-Icc_nat :
       (symmetric_icc ℤ).filter ≡ Filter.map (λ (N : ℕ). Finset.Icc (- ↑ℤ N) (↑ℤ N)) at_top
   unfolding symmetric_icc
   symmetric_icc-eq-map-Icc_nat = rw (← Nat.map-cast-Int-at_top, Filter.map-map) refl
 
-  pub symmetric_icc-eq-symmetric_ioo_int : symmetric_icc ℤ ≡ symmetric_ioo ℤ
-  unfolding symmetric_icc symmetric_ioo
-  symmetric_icc-eq-symmetric_ioo_int =
+  pub symmetric_icc-eq-symmetric_io_int : symmetric_icc ℤ ≡ symmetric_io ℤ
+  unfolding symmetric_icc symmetric_io
+  symmetric_icc-eq-symmetric_io_int =
       let E : Filter.map (λ (g : ℤ). Finset.Icc (- g) g) at_top
-          ≡ Filter.map (λ (g : ℤ). Finset.Ioo (- g) g) at_top =
+          ≡ Filter.map (λ (g : ℤ). Finset.Io (- g) g) at_top =
         Filter.ext λ s.
           simp (← Nat.map-cast-Int-at_top, Filter.mem-map, Filter.mem-at_top_sets, Set.mem-preimage,
               ∥∥₁_congr)
             (λ x. obtain x λ a ha. ∣ (a + 1,
                 λ b hb.
-                  let e : Finset.Ioo (- ℕ↑ {R = ℤ} b) (ℕ↑ b)
+                  let e : Finset.Io (- ℕ↑ {R = ℤ} b) (ℕ↑ b)
                       ≡ Finset.Icc (- ℕ↑ (b - 1)) (ℕ↑ (b - 1)) =
-                    simp (Finset.ext_iff, Finset.mem-Ioo, Finset.mem-Icc)
+                    simp (Finset.ext_iff, Finset.mem-Io, Finset.mem-Icc)
                       λ y.
                         (λ (h1, h2). (omega (nat_arith, int_arith), omega (nat_arith, int_arith)),
                           λ (h1, h2).
@@ -251,8 +251,8 @@ pub mod SummationFilter where
               λ x. obtain x λ a ha. ∣ (a - 1,
                 λ b hb.
                   let e : Finset.Icc (- ℕ↑ {R = ℤ} b) (ℕ↑ b)
-                      ≡ Finset.Ioo (- ℕ↑ (b + 1)) (ℕ↑ (b + 1)) =
-                    simp (Finset.ext_iff, Finset.mem-Icc, Finset.mem-Ioo)
+                      ≡ Finset.Io (- ℕ↑ (b + 1)) (ℕ↑ (b + 1)) =
+                    simp (Finset.ext_iff, Finset.mem-Icc, Finset.mem-Io)
                       λ y.
                         (λ (h1, h2). (omega (nat_arith, int_arith), omega (nat_arith, int_arith)),
                           λ (h1, h2).
@@ -264,11 +264,11 @@ pub from SummationFilter use
     ne_bot_symmetric_icc as SummationFilter-ne_bot_symmetric_icc,
     ne_bot_symmetric_ico as SummationFilter-ne_bot_symmetric_ico,
     ne_bot_symmetric_ioc as SummationFilter-ne_bot_symmetric_ioc,
-    ne_bot_symmetric_ioo as SummationFilter-ne_bot_symmetric_ioo,
+    ne_bot_symmetric_io as SummationFilter-ne_bot_symmetric_io,
     le_at_top_symmetric_icc as SummationFilter-le_at_top_symmetric_icc,
     le_at_top_symmetric_ico as SummationFilter-le_at_top_symmetric_ico,
     le_at_top_symmetric_ioc as SummationFilter-le_at_top_symmetric_ioc,
-    le_at_top_symmetric_ioo as SummationFilter-le_at_top_symmetric_ioo
+    le_at_top_symmetric_io as SummationFilter-le_at_top_symmetric_io
 
 pub mod HasSum where
   pub HasSum-symmetric_ico_of_HasSum-symmetric_icc {ℓ} :
@@ -475,4 +475,4 @@ pub mod Summable where
 
 -- ── rulesets
 pub ruleset simps = (SummationFilter.symmetric_ioc-filter, SummationFilter.symmetric_icc-filter,
-    SummationFilter.symmetric_ioo-filter, SummationFilter.symmetric_ico-filter)
+    SummationFilter.symmetric_io-filter, SummationFilter.symmetric_ico-filter)

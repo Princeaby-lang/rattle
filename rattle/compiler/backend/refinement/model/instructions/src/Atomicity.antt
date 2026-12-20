@@ -12,7 +12,7 @@ from X86.Base.Address use Contents
 from X86.Base.Bits use toNat
 from X86.Base.Size use Size, bytes
 use X86.Base.Table
-from X86.Init use Bool, false, some, true, ◌≡◌
+from X86.Init use Bol, false, some, true, ◌≡◌
 from X86.Insn.Instr use exec
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req, Req-Ans
@@ -27,8 +27,8 @@ from std.List use map
 abbrev pub at_most_once : {A : Type 0}
     → Space
     → (IsAccess : Req → Type 0) → Contents
-    → (Then : A → Bool → Type 0) → Prog A
-    → (has_asked : Bool) → Type 0
+    → (Then : A → Bol → Type 0) → Prog A
+    → (has_asked : Bol) → Type 0
 at_most_once _ _ _ Then (Prog.ret result) has_asked = Then result has_asked
 at_most_once _ _ _ _ (Prog.exit (Exit.raise _)) has_asked = has_asked ≡ false
 at_most_once _ _ _ _ (Prog.exit _) _ = ⊥
@@ -47,14 +47,14 @@ at_most_once space IsAccess memory Then (Prog.ask request next) has_asked =
 
 -- The same from the start of a tree.
 pub record AtMostOnce {A : Type 0} (env : Environment) (IsAccess : Req → Type 0) (memory : Contents)
-    (tree : Prog A) (Then : A → Bool → Type 0) : Type 0 where
+    (tree : Prog A) (Then : A → Bol → Type 0) : Type 0 where
   pub out : at_most_once env.space IsAccess memory Then tree false
 
 -- The instruction makes such a request exactly when `asks`, and doesn't turn on single steps.
 abbrev pub OnlyAsks :
-    Environment → (IsAccess : Req → Type 0) (asks : Bool) → Contents → Instr → Regs → Type 1
+    Environment → (IsAccess : Req → Type 0) (asks : Bol) → Contents → Instr → Regs → Type 1
 OnlyAsks env IsAccess asks memory instruction regs =
-    (Then : Unit → Regs → Bool → Type 0)
+    (Then : Unit → Regs → Bol → Type 0)
     → ((after : Regs) → after.systemFlags.tf ≡ false → Then tt after asks)
     → AtMostOnce env IsAccess memory (exec instruction (context_of env) regs)
         λ result. Then result.0 result.1

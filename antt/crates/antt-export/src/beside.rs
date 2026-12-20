@@ -7,7 +7,7 @@
 //! kernel's public fields. A reader can hold the signature's parts to the digest by deriving the
 //! formation, constructor and eliminator types from them and comparing with the hashed streams.
 
-use crate::stream::{Bytes, root};
+use crate::stream::{Bytes, rot};
 use antt_terms::Globals;
 use antt_terms::data::{DataDecl, FieldKind};
 use antt_terms::globals::ItemRef;
@@ -27,14 +27,14 @@ fn telescope(g: &Globals, fs: Fields, out: &mut Vec<u8>) {
     for k in 0..fs.len() {
         let (f, a) = g.terms().field(fs, k);
         out.str(&g.terms().name_str(f));
-        root(g.terms(), g, a, out);
+        rot(g.terms(), g, a, out);
     }
 }
 
 fn terms(g: &Globals, run: Args, out: &mut Vec<u8>) {
     out.count(run.len());
     for k in 0..run.len() {
-        root(g.terms(), g, g.terms().arg(run, k), out);
+        rot(g.terms(), g, g.terms().arg(run, k), out);
     }
 }
 
@@ -64,8 +64,8 @@ fn signature(g: &Globals, d: &DataDecl, out: &mut Vec<u8>) {
             for &i in &p.dims {
                 out.str(&g.terms().name_str(i));
             }
-            root(g.terms(), g, p.sort_tm, out);
-            root(g.terms(), g, p.fn_ty, out);
+            rot(g.terms(), g, p.sort_tm, out);
+            rot(g.terms(), g, p.fn_ty, out);
         }
     }
 }

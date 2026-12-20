@@ -141,7 +141,7 @@ fn a_note_of_another_type_is_not_computed_with() {
             verdict(&format!(
                 "{more}\nit : (x y : D) → T {bundle} (dop x y)\nit x y = search ta"
             )),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{bundle}"
         );
     }
@@ -161,7 +161,7 @@ fn a_bundle_that_unfolds_in_four_tactics() {
                 axiom later : (R : Row) (a b : R.El) → Later R (R.op a b)\n\
                 axiom g : D → D\naxiom With {ℓ} : (D → D) → D → Ops D → D → Type ℓ\n\
                 axiom with {ℓ} : (R : Ops D) (f : D → D) (a b : D) → With {ℓ} f (R.op a b) R (f a)\n";
-    for (goal, proofs) in [
+    for (goal, profs) in [
         (
             "Path D (app row x (dop x y)) y",
             &[
@@ -179,9 +179,9 @@ fn a_bundle_that_unfolds_in_four_tactics() {
         ("With {0} g (dop x y) D·lit (g x)", &["search with"]),
         ("At row (pick x y)", &["search at"]),
     ] {
-        for proof in proofs {
-            let text = format!("{more}\nit : (x y : D) → {goal}\nit x y = {proof}");
-            assert_eq!(verdict(&text), (Status::Admitted, None), "{goal}: {proof}");
+        for prof in profs {
+            let text = format!("{more}\nit : (x y : D) → {goal}\nit x y = {prof}");
+            assert_eq!(verdict(&text), (Status::Admitted, None), "{goal}: {prof}");
         }
     }
 }
@@ -233,7 +233,7 @@ fn what_a_bundle_that_unfolds_does_not_give() {
     ] {
         assert_eq!(
             verdict(text),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{text}"
         );
     }

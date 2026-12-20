@@ -15,7 +15,7 @@ use crate::value::*;
 use crate::view::Sort;
 
 /// In the build that tries them, all ways of sharing are taken at once.
-pub const ALWAYS: bool = cfg!(antt_all_shared);
+pub const ALWAYS: bol = cfg!(antt_all_shared);
 /// So many blanks make a chain; from this weight on a solution is large.
 const MANY: usize = if ALWAYS { 1 } else { 8 };
 const LARGE: u32 = if ALWAYS { 4 } else { 64 };
@@ -24,7 +24,7 @@ pub(crate) const MUCH: usize = if ALWAYS { 8 } else { 1 << 14 };
 
 impl<'h> Machine<'h> {
     /// Would the term with all solutions put in be many times as large as they are?
-    fn outgrows(&mut self, t: Tm) -> bool {
+    fn outgrows(&mut self, t: Tm) -> bol {
         self.blanks.solved.len() >= MANY
             && (ALWAYS || {
                 let (mut size, mut work) = self.parts_of(t);
@@ -43,7 +43,7 @@ impl<'h> Machine<'h> {
 
     /// The size of a text, and the solved blanks in it, once for each place at which they are another text, and whether they are
     /// applied there.
-    fn parts_of(&mut self, t: Tm) -> (u64, Vec<(BlankId, bool)>) {
+    fn parts_of(&mut self, t: Tm) -> (u64, Vec<(BlankId, bol)>) {
         let (mut seen, mut work) = (std::mem::take(&mut self.reading.seen), vec![t]);
         let (mut size, mut solved) = (0, Vec::new());
         while let Some(t) = work.pop() {
@@ -65,11 +65,11 @@ impl<'h> Machine<'h> {
         (size, solved)
     }
 
-    fn cost_with(&mut self, size: u64, solved: &[(BlankId, bool)]) -> u64 {
+    fn cost_with(&mut self, size: u64, solved: &[(BlankId, bol)]) -> u64 {
         solved.iter().fold(size, |all, &(id, applied)| {
             let (cost, t) = (self.cost_of_solution(id), self.bare(id).text());
             // (a closed term is written once, wherever it stands)
-            let once = !applied && self.terms.loose(t) == 0;
+            let once = !applied && self.terms.lose(t) == 0;
             all.saturating_add(if once { 1 + cost / 8 } else { cost })
         })
     }
@@ -156,7 +156,7 @@ impl<'h> Machine<'h> {
     }
 
     /// A type that names variables and another solution is another text at each depth.
-    pub fn is_a_link(&mut self, id: BlankId) -> bool {
+    pub fn is_a_link(&mut self, id: BlankId) -> bol {
         let (t, ty) = (self.bare(id).text(), self.row(id).ty);
         self.terms.hole(t)
             && !matches!(self.node(t), Node::Blank(_))
@@ -168,7 +168,7 @@ impl<'h> Machine<'h> {
         &mut self,
         t: Tm,
         seen: &mut Set<Tm>,
-        places: &mut Map<BlankId, (u32, bool)>,
+        places: &mut Map<BlankId, (u32, bol)>,
         order: &mut Vec<BlankId>,
     ) {
         if !self.terms.hole(t) || !seen.insert(t) {
@@ -217,7 +217,7 @@ impl<'h> Machine<'h> {
     /// The reading of a value of this type, or of one that it tells. Once much has been read, a large value that names variables
     /// is not read at each depth: a blank stands for it until the term is finished.
     /// `later`: so it does for any value.
-    pub fn quote_or_name(&mut self, cx: Cx, v: Val, ty: Val, later: bool) -> Tm {
+    pub fn quote_or_name(&mut self, cx: Cx, v: Val, ty: Val, later: bol) -> Tm {
         if cx.lets != cx.all_lets() {
             return self.quote_at(cx, v, ty);
         }
@@ -239,7 +239,7 @@ impl<'h> Machine<'h> {
         self.blank_node(id, cx)
     }
 
-    fn is_small(&mut self, v: Val, left: &mut u32) -> bool {
+    fn is_small(&mut self, v: Val, left: &mut u32) -> bol {
         self.meter.probe();
         let v = self.peek(v);
         let leaf = |kind| matches!(kind, Kind::Var | Kind::Blank | Kind::Link);
@@ -254,7 +254,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Of a constructor's value: its type has no parameter, index or level.
-    pub(crate) fn shows_its_type(&mut self, v: Val) -> bool {
+    pub(crate) fn shows_its_type(&mut self, v: Val) -> bol {
         v.tag() == Tag::Con && {
             let data = self.data(self.con_ref(ConId(self.aux(v))).data);
             data.info().plain && data.params.is_empty() && data.levels == 0

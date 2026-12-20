@@ -130,7 +130,7 @@ mod StronglyMeasurable where
       aestrongly_measurable
   pub from mathlib.MeasureTheory.Function.StronglyMeasurable.Basic.StronglyMeasurable use
       mono, smul, sub, sup
-mod Root where
+mod Rot where
   pub from mathlib.MeasureTheory.Function.ConditionalExpectation.Basic use cond_exp
 
 mod _ {ℓ₁ ℓ₂ ℓ₃} {Ω₀ : Type ℓ₁} ⦃cΩ₀ : Coded Ω₀⦄ {E : Type ℓ₂} ⦃cE : Coded E⦄ {ι : Type ℓ₃}
@@ -179,7 +179,7 @@ pub mod Martingale where
         {m0 : MeasurableSpace Ω₀} ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
         {f : ι → Ω₀ → E} {ℱ : Filtration ι m0} {μ : Measure⟬ m0 ⟭}
         (h : StronglyAdapted ℱ f
-          × ((i j : ι) → i ≤ j → Root.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i))
+          × ((i j : ι) → i ≤ j → Rot.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i))
         → Martingale f ℱ μ
     unfolding Martingaleᵖ
     fold h = enc h
@@ -209,7 +209,7 @@ pub mod Martingale where
     pub «unfold» :
         {m0 : MeasurableSpace Ω₀} ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
         {f : ι → Ω₀ → E} {ℱ : Filtration ι m0} {μ : Measure⟬ m0 ⟭} (h : Martingale f ℱ μ)
-        → StronglyAdapted ℱ f × ((i j : ι) → i ≤ j → Root.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i)
+        → StronglyAdapted ℱ f × ((i j : ι) → i ≤ j → Rot.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i)
     unfolding Martingaleᵖ
     «unfold» h = dec h
 
@@ -221,7 +221,7 @@ pub mod Martingale where
       pub strongly_measurable : (i : ι) → StronglyMeasurable⟬ ℱ.seq i ⟭ (f i)
       strongly_measurable i = StronglyAdapted.unfold strongly_adapted i
 
-      pub cond_exp-ae-eq : {i j : ι} (hij : i ≤ j) → Root.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i
+      pub cond_exp-ae-eq : {i j : ι} (hij : i ≤ j) → Rot.cond_exp (ℱ.seq i) μ (f j) =ᵐ⟨ μ ⟩ f i
       cond_exp-ae-eq {i} {j} hij = («unfold» hf).1 i j hij
 
     mod _ ⦃m0 : MeasurableSpace Ω₀⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
@@ -374,7 +374,7 @@ pub mod Martingale where
 
     pub cond_exp :
         (f : Ω₀ → E) (ℱ : Filtration ι m0) (μ : Measure Ω₀) ⦃sffμℱ : SigmaFiniteFiltration μ ℱ⦄
-        → Martingale (λ i. Root.cond_exp (ℱ.seq i) μ f) ℱ μ
+        → Martingale (λ i. Rot.cond_exp (ℱ.seq i) μ f) ℱ μ
     cond_exp f ℱ μ = fold (StronglyAdapted.fold λ i. StronglyMeasurable.cond_exp,
         λ i j hij.
           cond_exp-cond_exp_of_le (Filtration.mono ℱ hij) (Filtration.le ℱ j)
@@ -842,7 +842,7 @@ pub mod Martingale where
       ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ ⦃cplE : CompleteSpace E⦄ {μ : Measure Ω₀}
       {𝒢 : Filtration ℕ m0} ⦃fmμ : IsFiniteMeasure μ⦄ {f : ℕ → Ω₀ → E} (hadp : StronglyAdapted 𝒢 f)
       (hint : (i : ℕ) → Integrable (f i) μ) where
-    pub nat : (hf : (i : ℕ) → f i =ᵐ⟨ μ ⟩ Root.cond_exp (𝒢.seq i) μ (f (i + 1))) → Martingale f 𝒢 μ
+    pub nat : (hf : (i : ℕ) → f i =ᵐ⟨ μ ⟩ Rot.cond_exp (𝒢.seq i) μ (f (i + 1))) → Martingale f 𝒢 μ
     nat hf = fold (hadp,
         λ i j.
           Nat.le_induction
@@ -862,7 +862,7 @@ pub mod Martingale where
         → Martingale f 𝒢 μ
     of_set_integral-eq-succ hf = nat λ n. ae-eq_of_ae-eq-trim (
         Integrable.ae-eq_of_forall_set_integral-eq ⦃m0 = 𝒢.seq n⦄ (f n)
-          (Root.cond_exp (𝒢.seq n) μ (f (n + 1)))
+          (Rot.cond_exp (𝒢.seq n) μ (f (n + 1)))
           (Integrable.trim (Filtration.le 𝒢 n) (hint n) (StronglyAdapted.unfold hadp n))
           (Integrable.trim (Filtration.le 𝒢 n) Integrable.cond_exp StronglyMeasurable.cond_exp)
           λ s ms hs.
@@ -872,7 +872,7 @@ pub mod Martingale where
             ∙ set_integral-trim (Filtration.le 𝒢 n) StronglyMeasurable.cond_exp ms)
 
     pub of_cond_exp-sub-eq-zero_nat :
-        (hf : (i : ℕ) → Root.cond_exp (𝒢.seq i) μ (f (i + 1) - f i) =ᵐ⟨ μ ⟩ 𝟘) → Martingale f 𝒢 μ
+        (hf : (i : ℕ) → Rot.cond_exp (𝒢.seq i) μ (f (i + 1) - f i) =ᵐ⟨ μ ⟩ 𝟘) → Martingale f 𝒢 μ
     of_cond_exp-sub-eq-zero_nat hf = nat λ i. EventuallyEq.symm (EventuallyEq.iff_sub.1 (
           rw
             (cond_exp_of_StronglyMeasurable (Filtration.le 𝒢 i) (StronglyAdapted.unfold hadp i)

@@ -14,16 +14,16 @@ from Rattle.vector.types use rows-clamps-Order as Order
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, false_unless_Passes, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use signed_integers, to_ℤ-of_ℤ, to_ℤ_injective
+from RattleLemmas.Profs.Widths use signed_integers, to_ℤ-of_ℤ, to_ℤ_injective
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, Width as W, bits, of_ℤ, sign_place, to_ℤ, w64
 from RattleLemmas.Words use truncate
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, beq, cond, false, not, true, true≢false
+from std.Bol use Bol, beq, cond, false, not, true, true≢false
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -87,36 +87,36 @@ cut_small Width.W16 x l = omega
 cut_small Width.W32 x l = omega
 cut_small Width.W64 x l = omega
 
-pub cond_is : (c : Bool) (v a b : ℕ) → (c ≡ true → v ≡ a) → (c ≡ false → v ≡ b) → v ≡ cond c a b
+pub cond_is : (c : Bol) (v a b : ℕ) → (c ≡ true → v ≡ a) → (c ≡ false → v ≡ b) → v ≡ cond c a b
 cond_is true v a b on off = on refl
 cond_is false v a b on off = off refl
 
-pub cond_lt : (c : Bool) (a b n : ℕ) → a < n → b < n → cond c a b < n
+pub cond_lt : (c : Bol) (a b n : ℕ) → a < n → b < n → cond c a b < n
 cond_lt true a b n p q = p
 cond_lt false a b n p q = q
 
-pub differ : (a b : Bool) → beq a b ≡ false → a ≡ not b
+pub differ : (a b : Bol) → beq a b ≡ false → a ≡ not b
 differ true true e = absurd (true≢false e)
 differ true false e = refl
 differ false true e = refl
 differ false false e = absurd (true≢false e)
 
 pub cut_cond :
-    (w : W) (t : Bool) (a b : ℕ) → truncate w (cond t a b) ≡ cond t (truncate w a) (truncate w b)
+    (w : W) (t : Bol) (a b : ℕ) → truncate w (cond t a b) ≡ cond t (truncate w a) (truncate w b)
 cut_cond w true a b = refl
 cut_cond w false a b = refl
 
 -- a choice between two values is one of them
-pub either_arm : (t : Bool) (p q : ℕ) → (cond t p q ≡ p) ⊎ (cond t p q ≡ q)
+pub either_arm : (t : Bol) (p q : ℕ) → (cond t p q ≡ p) ⊎ (cond t p q ≡ q)
 either_arm true p q = inl refl
 either_arm false p q = inr refl
 
-abbrev Premise : Bool → W → ℕ → ℕ → Type 0
+abbrev Premise : Bol → W → ℕ → ℕ → Type 0
 Premise unsigned w x b =
     unsigned ≡ true
     → Passes (leb_by_signs (pos 0) (to_ℤ w x)) × Passes (leb_by_signs (pos 0) (to_ℤ w b))
 
-pub limits_first : (above unsigned : Bool) (w : W) (b x r : ℕ) (t : Bool)
+pub limits_first : (above unsigned : Bol) (w : W) (b x r : ℕ) (t : Bol)
     → (Premise unsigned w x b
         → (Passes (past above (Z w x) (Z w b)) → t ≡ true)
           × (Passes (past (not above) (Z w x) (Z w b)) → t ≡ false))
@@ -124,7 +124,7 @@ pub limits_first : (above unsigned : Bool) (w : W) (b x r : ℕ) (t : Bool)
 limits_first above unsigned w b x r t facts =
     (either_arm t b r, λ p. (λ h. rw ((facts p).0 h) refl, λ h. rw ((facts p).1 h) refl))
 
-pub limits_second : (above unsigned : Bool) (w : W) (b x r : ℕ) (t : Bool)
+pub limits_second : (above unsigned : Bol) (w : W) (b x r : ℕ) (t : Bol)
     → (Premise unsigned w x b
         → (Passes (past above (Z w x) (Z w b)) → t ≡ false)
           × (Passes (past (not above) (Z w x) (Z w b)) → t ≡ true))
@@ -433,7 +433,7 @@ mod _ (w : W) (l h x : ℕ) (fit_l : l < 2 ^ bits w) (fit_h : h < 2 ^ bits w) (f
     ]
   ]
 
-pub stays_x : (above unsigned : Bool) (w : W) (b x v : ℕ)
+pub stays_x : (above unsigned : Bol) (w : W) (b x v : ℕ)
     → b < 2 ^ bits w
     → x < 2 ^ bits w
     → Limits above unsigned w b x x v
@@ -464,25 +464,25 @@ mod _ (w : W) (l h x v : ℕ) (fit_l : l < 2 ^ bits w) (fit_h : h < 2 ^ bits w)
   Goal = v ≡ within w l h x
 
   -- clamp: the lower bound is tested first, and the rest is the test of the upper one
-  pub nested_lower : (r : ℕ) (u : Bool)
+  pub nested_lower : (r : ℕ) (u : Bol)
       → Limits false false w l x r v
       → Limits true u w h x x r
       → (u ≡ true → Passes (leb_by_signs (pos 0) (Z w l)))
       → Goal
-  nested_lower r u o i floor =
+  nested_lower r u o i flor =
       let O = o.1 (no_premise w x l) in
       regions w l h x fit_l fit_h fit_x ranked Goal
         (λ below. O.0 below ∙ sym (within_low w l h x fit_l fit_h fit_x ranked below))
         (λ above.
           let P : Premise u w x h = λ on.
-            let z = floor on in
+            let z = flor on in
             (omega (signed_integers, z, ranked, above), omega (signed_integers, z, ranked)) in
           O.1 (omega (signed_integers, ranked, above))
           ∙ (i.1 P).0 above
           ∙ sym (within_high w l h x fit_l fit_h fit_x ranked above))
         λ up down.
           let P : Premise u w x h = λ on.
-            let z = floor on in
+            let z = flor on in
             (omega (signed_integers, z, up), omega (signed_integers, z, ranked)) in
           let rest : r ≡ x = stays_x true u w h x r fit_h fit_x i P down in
           stays_x false false w l x v fit_l fit_x (rw rest at o) (no_premise w x l) up
@@ -505,30 +505,30 @@ mod _ (w : W) (l h x v : ℕ) (fit_l : l < 2 ^ bits w) (fit_h : h < 2 ^ bits w)
           ∙ sym (within_mid w l h x fit_l fit_h fit_x ranked up down)
 
   -- x.max(l).min(h): the test of the upper bound reads what the lower one left
-  pub chained_upper : (y : ℕ) (u : Bool)
+  pub chained_upper : (y : ℕ) (u : Bol)
       → Limits false false w l x x y
       → Limits true u w h y y v
       → (u ≡ true → Passes (leb_by_signs (pos 0) (Z w l)))
       → Goal
-  chained_upper y u i o floor =
+  chained_upper y u i o flor =
       let I = i.1 (no_premise w x l) in
       regions w l h x fit_l fit_h fit_x ranked Goal
         (λ below.
           let at_l : y ≡ l = I.0 below in
           let P : Premise u w l h =
-            λ on. let z = floor on in (z, omega (signed_integers, z, ranked)) in
+            λ on. let z = flor on in (z, omega (signed_integers, z, ranked)) in
           stays_x true u w h l v fit_h fit_l (rw at_l at o) P ranked
           ∙ sym (within_low w l h x fit_l fit_h fit_x ranked below))
         (λ above.
           let at_x : y ≡ x = I.1 (omega (signed_integers, ranked, above)) in
           let P : Premise u w x h = λ on.
-            let z = floor on in
+            let z = flor on in
             (omega (signed_integers, z, ranked, above), omega (signed_integers, z, ranked)) in
           ((rw at_x at o).1 P).0 above ∙ sym (within_high w l h x fit_l fit_h fit_x ranked above))
         λ up down.
           let at_x : y ≡ x = stays_x false false w l x y fit_l fit_x i (no_premise w x l) up in
           let P : Premise u w x h = λ on.
-            let z = floor on in
+            let z = flor on in
             (omega (signed_integers, z, up), omega (signed_integers, z, ranked)) in
           stays_x true u w h x v fit_h fit_x (rw at_x at o) P down
           ∙ sym (within_mid w l h x fit_l fit_h fit_x ranked up down)
@@ -552,7 +552,7 @@ mod _ (w : W) (l h x v : ℕ) (fit_l : l < 2 ^ bits w) (fit_h : h < 2 ^ bits w)
           ∙ sym (within_mid w l h x fit_l fit_h fit_x ranked up down)
 
 -- the two sides, from their fields
-pub nested_sides : (w : W) (l h x v bo bi ro ri : ℕ) (oa ia ou iu : Bool)
+pub nested_sides : (w : W) (l h x v bo bi ro ri : ℕ) (oa ia ou iu : Bol)
     → l < 2 ^ bits w
     → h < 2 ^ bits w
     → x < 2 ^ bits w
@@ -568,21 +568,21 @@ pub nested_sides : (w : W) (l h x v bo bi ro ri : ℕ) (oa ia ou iu : Bool)
     → Limits ia iu w bi x ri ro
     → v ≡ within w l h x
 nested_sides w l h x v bo bi ro ri true true ou iu fl fh fx ranked turned low_is high_is plain_o
-      side floor same o i =
+      side flor same o i =
     absurd (true≢false turned)
 nested_sides w l h x v bo bi ro ri false false ou iu fl fh fx ranked turned low_is high_is plain_o
-      side floor same o i =
+      side flor same o i =
     absurd (true≢false (sym turned))
 nested_sides w l h x v bo bi ro ri true false ou iu fl fh fx ranked turned low_is high_is plain_o
-      side floor same o i =
+      side flor same o i =
     nested_upper w l h x v fl fh fx ranked ro (rw (plain_o, ← high_is) at o)
       (rw (side refl, ← low_is, same) at i)
 nested_sides w l h x v bo bi ro ri false true ou iu fl fh fx ranked turned low_is high_is plain_o
-      side floor same o i =
+      side flor same o i =
     nested_lower w l h x v fl fh fx ranked ro iu (rw (plain_o, ← low_is) at o)
-      (rw (← high_is, same) at i) floor
+      (rw (← high_is, same) at i) flor
 
-pub chained_sides : (w : W) (l h x y v bo bi ro ri : ℕ) (oa ia ou iu : Bool)
+pub chained_sides : (w : W) (l h x y v bo bi ro ri : ℕ) (oa ia ou iu : Bol)
     → l < 2 ^ bits w
     → h < 2 ^ bits w
     → x < 2 ^ bits w
@@ -599,17 +599,17 @@ pub chained_sides : (w : W) (l h x y v bo bi ro ri : ℕ) (oa ia ou iu : Bool)
     → Limits oa ou w bo y ro v
     → v ≡ within w l h x
 chained_sides w l h x y v bo bi ro ri true true ou iu fl fh fx ranked turned low_is high_is plain_i
-      side floor same same' i o =
+      side flor same same' i o =
     absurd (true≢false turned)
 chained_sides w l h x y v bo bi ro ri false false ou iu fl fh fx ranked turned low_is high_is
-      plain_i side floor same same' i o =
+      plain_i side flor same same' i o =
     absurd (true≢false (sym turned))
 chained_sides w l h x y v bo bi ro ri true false ou iu fl fh fx ranked turned low_is high_is plain_i
-      side floor same same' i o =
+      side flor same same' i o =
     chained_upper w l h x v fl fh fx ranked y ou (rw (plain_i, ← low_is, same) at i)
-      (rw (← high_is, same') at o) floor
+      (rw (← high_is, same') at o) flor
 chained_sides w l h x y v bo bi ro ri false true ou iu fl fh fx ranked turned low_is high_is plain_i
-      side floor same same' i o =
+      side flor same same' i o =
     chained_lower w l h x v fl fh fx ranked y (rw (plain_i, ← high_is, same) at i)
       (rw (side refl, ← low_is, same') at o)
 

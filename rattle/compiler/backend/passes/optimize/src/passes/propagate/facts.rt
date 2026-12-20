@@ -23,7 +23,7 @@ ghost { from Rattle.mir_optimizer.specs.Promote.Reading use step_operands };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, below };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow };
 ghost { from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsEvent use Event };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLanguage.Syntax use copy, field_of };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use IsTrue };
@@ -59,10 +59,10 @@ pub enum Fact {
     /// A pointer's address.
     Addr(Local),
     /// The size of this many values of the type, and whether the product may have wrapped.
-    Scaled(Operand, Ty, bool),
+    Scaled(Operand, Ty, bol),
     /// A pointer's address, plus the size of this many values of the type, and whether it may have
     /// wrapped.
-    Further(Local, Operand, Ty, bool),
+    Further(Local, Operand, Ty, bol),
     /// A vector's lanes.
     Numbers(Table<u32>),
     /// The same, as constants.
@@ -148,12 +148,12 @@ fn first_variant_field(step: Projection) -> Option<u32>
 #[derive(Drop)]
 pub struct Event {
     local: Local,
-    is_assignment: bool,
+    is_assignment: bol,
     fact: Fact,
     /// The local's entries in `times` and `latest` before this.
     previous: (Time, Option<Time>),
     /// The same of `unnamed`.
-    was_unnamed: bool,
+    was_unnamed: bol,
 }
 
 #[derive(Drop)]
@@ -165,9 +165,9 @@ pub struct Facts {
     /// Each local's last event.
     latest: Table<Option<Time>>,
     /// True only of a local that no fact is about or mentions, so forgetting it changes nothing.
-    unnamed: Table<bool>,
+    unnamed: Table<bol>,
     /// Whether stores are all that read the local, which is only a hint.
-    only_stored: Table<bool>,
+    only_stored: Table<bol>,
     ghost invariant: {
         AreTimes (newest_first events) times latest
           × AreOwn (length times) (newest_first events)
@@ -185,7 +185,7 @@ impl Model for Facts {
 }
 
 impl Facts {
-    pub fn new(local_count: u32, only_stored: Table<bool>) -> Self
+    pub fn new(local_count: u32, only_stored: Table<bol>) -> Self
         requires { local_count ≤ length only_stored }
         ensures { result ≡ record { events = []; count = local_count } }
     {
@@ -200,7 +200,7 @@ impl Facts {
 
     /// An assignment's fact speaks of the values from before it.
     #[inline]
-    pub fn push(&mut self, local: Local, is_assignment: bool, fact: Fact)
+    pub fn push(&mut self, local: Local, is_assignment: bol, fact: Fact)
         requires { (local < self.old.count) × HasNames self.old.count fact }
         ensures events { Pushed self.old.events self.new.events local is_assignment fact }
         ensures count { self.new.count ≡ self.old.count }
@@ -223,7 +223,7 @@ impl Facts {
     }
 
     #[inline]
-    pub fn is_unnamed(&self, local: Local) -> bool
+    pub fn is_unnamed(&self, local: Local) -> bol
         requires { local < self.now.count }
         ensures {
             IsTrue result → forget local (facts_of self.now.events) ≡ facts_of self.now.events
@@ -232,7 +232,7 @@ impl Facts {
         self.unnamed.item(local)
     }
 
-    pub fn is_only_stored(&self, local: Local) -> bool
+    pub fn is_only_stored(&self, local: Local) -> bol
         requires { local < self.now.count }
     {
         self.only_stored.item(local)
@@ -345,7 +345,7 @@ impl Facts {
     }
 
     #[inline]
-    pub fn scaled(&self, operand: Operand) -> Option<(Operand, Ty, bool)>
+    pub fn scaled(&self, operand: Operand) -> Option<(Operand, Ty, bol)>
         requires { Has self.now.count operand }
         ensures learns {
             IfSome result λ it.
@@ -369,7 +369,7 @@ impl Facts {
     }
 
     #[inline]
-    pub fn further(&self, operand: Operand) -> Option<(Local, Operand, Ty, bool)>
+    pub fn further(&self, operand: Operand) -> Option<(Local, Operand, Ty, bol)>
         requires { Has self.now.count operand }
         ensures learns {
             IfSome result λ it.
@@ -488,7 +488,7 @@ impl Facts {
         }
     }
 
-    fn are_unchanged(&self, operands: &Table<Operand>, since: Time) -> bool
+    fn are_unchanged(&self, operands: &Table<Operand>, since: Time) -> bol
         requires { HasEach self.now.count operands.now }
         ensures { IsTrue result → Every (IsUnchanged self.now.events since) operands.now }
     {
@@ -549,7 +549,7 @@ impl Facts {
     }
 
     #[inline]
-    fn is_fresh(&self, fact: &Fact, since: Time) -> bool
+    fn is_fresh(&self, fact: &Fact, since: Time) -> bol
         requires { HasNames self.now.count fact.now }
         ensures { IsTrue result → IsFresh self.now.events since fact.now }
     {
@@ -567,7 +567,7 @@ impl Facts {
         }
     }
 
-    fn is_same_place(&self, place: &PlaceBuf, since: Time) -> bool
+    fn is_same_place(&self, place: &PlaceBuf, since: Time) -> bol
         requires { HasPlace self.now.count place.now }
         ensures {
             IsTrue result
@@ -583,7 +583,7 @@ impl Facts {
         self.is_unchanged(place.pointer, since)
     }
 
-    fn is_same_step(&self, step: Projection, since: Time) -> bool
+    fn is_same_step(&self, step: Projection, since: Time) -> bol
         requires { All (IsAllowed (below self.now.count)) (step_operands step) }
         ensures { IsTrue result → StepIsUnchanged self.now.events since step }
     {
@@ -595,7 +595,7 @@ impl Facts {
     }
 
     #[inline]
-    fn is_unchanged(&self, operand: Operand, since: Time) -> bool
+    fn is_unchanged(&self, operand: Operand, since: Time) -> bol
         requires { Has self.now.count operand }
         ensures { IsTrue result → IsUnchanged self.now.events since operand }
     {
@@ -620,7 +620,7 @@ fn field_of(fact: &Fact, variant: u32, index: u32) -> Option<Operand>
 }
 
 #[inline]
-fn forgets(is_assignment: bool, fact: &Fact) -> bool
+fn forgets(is_assignment: bol, fact: &Fact) -> bol
     ensures { IsTrue result → (is_assignment ≡ true) × (claims fact.now ≡ []) }
 {
     match fact {
@@ -630,7 +630,7 @@ fn forgets(is_assignment: bool, fact: &Fact) -> bool
 }
 
 #[inline]
-fn either(condition: bool, first: Time, second: Time) -> Time
+fn either(condition: bol, first: Time, second: Time) -> Time
     ensures { result ≡ cond condition first second }
 {
     if condition { first } else { second }

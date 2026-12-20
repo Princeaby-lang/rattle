@@ -7,18 +7,18 @@
 
 use crate::slice::words::{LANES, match_bits};
 
-/// A match that fails within this many bytes costs too little to matter.
+/// A match that fails within this many bytes costs to little to matter.
 const SHORT_MATCH: usize = 8;
 
 /// The needle's first position from `start` on.
 #[inline(always)]
-pub(crate) fn find(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> Option<usize>
+pub(crate) fn find(text: &[u8], needle: &[u8], start: usize, is_back: bol) -> Option<usize>
     requires { 0 < length needle.now × start ≤ length text.now }
     ensures { specs.two_way.Finds is_back text.now needle.now start result }
 {
     let (text_len, len) = (text.len(), needle.len());
     let mut position = start;
-    loop {
+    lop {
         position = next_candidate(text, needle, position, is_back);
         if text_len - position < len {
             return None;
@@ -36,7 +36,7 @@ pub(crate) fn find(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> O
 }
 
 /// This compares what is right of the cut, and then what is left of it.
-fn two_way(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> Option<usize>
+fn two_way(text: &[u8], needle: &[u8], start: usize, is_back: bol) -> Option<usize>
     requires { 0 < length needle.now × start ≤ length text.now }
     ensures { specs.two_way.Finds is_back text.now needle.now start result }
 {
@@ -68,7 +68,7 @@ fn two_way(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> Option<us
 
 /// A position from `start` on, with no match before it.
 #[inline(always)]
-fn next_candidate(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> usize
+fn next_candidate(text: &[u8], needle: &[u8], start: usize, is_back: bol) -> usize
     requires { 0 < length needle.now × start ≤ length text.now }
     ensures { specs.two_way.Skips is_back text.now needle.now start result }
 {
@@ -96,7 +96,7 @@ fn next_candidate(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> us
 
 /// How many of the 16 positions from `start` on come before one where both of the needle's ends match.
 #[inline(always)]
-fn ruled_out(text: &[u8], needle: &[u8], start: usize, is_back: bool) -> usize
+fn ruled_out(text: &[u8], needle: &[u8], start: usize, is_back: bol) -> usize
     requires { 0 < length needle.now × start + length needle.now + 15 ≤ length text.now }
     ensures within { result ≤ 16 }
     ensures absent { specs.two_way.Nowhere (specs.two_way.Occurs is_back text.now needle.now) start (start + result) }
@@ -119,7 +119,7 @@ struct Cut {
 }
 
 /// The cut is at the later of the two greatest suffixes, one by each order of bytes.
-fn cut_of(needle: &[u8], is_back: bool) -> Cut
+fn cut_of(needle: &[u8], is_back: bol) -> Cut
     requires { 0 < length needle.now }
     ensures {
         specs.two_way.IsCut (specs.two_way.item is_back needle.now) (length needle.now)
@@ -134,7 +134,7 @@ fn cut_of(needle: &[u8], is_back: bool) -> Cut
     cut_at(needle, rising.start, rising.period, is_back)
 }
 
-fn cut_at(needle: &[u8], index: usize, period: usize, is_back: bool) -> Cut
+fn cut_at(needle: &[u8], index: usize, period: usize, is_back: bol) -> Cut
     requires { specs.two_way.IsCutPlace (specs.two_way.item is_back needle.now) (length needle.now) index period }
     ensures {
         specs.two_way.IsCut (specs.two_way.item is_back needle.now) (length needle.now)
@@ -157,7 +157,7 @@ struct Suffix {
     period: usize,
 }
 
-fn greatest_suffix(needle: &[u8], is_falling: bool, is_back: bool) -> Suffix
+fn greatest_suffix(needle: &[u8], is_falling: bol, is_back: bol) -> Suffix
     requires { 0 < length needle.now }
     ensures {
         specs.two_way.IsSuffixAt (specs.two_way.Precedes is_falling) (specs.two_way.item is_back needle.now)
@@ -194,7 +194,7 @@ fn greatest_suffix(needle: &[u8], is_falling: bool, is_back: bool) -> Suffix
 }
 
 #[inline]
-fn precedes(one: u8, other: u8, is_falling: bool) -> bool
+fn precedes(one: u8, other: u8, is_falling: bol) -> bol
     ensures { result ≡ specs.two_way.precedes is_falling one other }
 {
     if is_falling { other < one } else { one < other }
@@ -204,7 +204,7 @@ fn precedes(one: u8, other: u8, is_falling: bool) -> bool
 
 /// The first index from `start` on where the needle, laid at `position`, differs from the text. It stops at `end`.
 #[inline(always)]
-pub(crate) fn match_end(text: &[u8], needle: &[u8], position: usize, start: usize, end: usize, is_back: bool) -> usize
+pub(crate) fn match_end(text: &[u8], needle: &[u8], position: usize, start: usize, end: usize, is_back: bol) -> usize
     requires { end ≤ length needle.now × position + end ≤ length text.now }
     ensures {
         specs.two_way.IsMatchEnd (specs.two_way.item is_back needle.now) (specs.two_way.item is_back text.now)
@@ -226,7 +226,7 @@ pub(crate) fn match_end(text: &[u8], needle: &[u8], position: usize, start: usiz
 
 /// The byte's first position from `start` on, or else the text's length.
 #[inline(always)]
-fn position_of(byte: u8, text: &[u8], start: usize, is_back: bool) -> usize
+fn position_of(byte: u8, text: &[u8], start: usize, is_back: bol) -> usize
     requires { start ≤ length text.now }
     ensures within { start ≤ result × result ≤ length text.now }
     ensures first { specs.two_way.Nowhere (λ i. specs.two_way.item is_back text.now i ≡ byte) start result }
@@ -249,7 +249,7 @@ fn position_of(byte: u8, text: &[u8], start: usize, is_back: bool) -> usize
 }
 
 #[inline(always)]
-fn item(bytes: &[u8], len: usize, index: usize, is_back: bool) -> u8
+fn item(bytes: &[u8], len: usize, index: usize, is_back: bol) -> u8
     requires { (len ≡ length bytes.now) × index < len }
     ensures { result ≡ specs.two_way.item is_back bytes.now index }
 {

@@ -12,7 +12,7 @@ pub(super) fn match_each<K: Hash, V: PartialEq, S: BuildHasher>(
     whole: &RawMap<K, V>,
     part: &RawMap<K, V>,
     hasher: &S,
-) -> Option<Vec<bool>>
+) -> Option<Vec<bol>>
     ensures {
         elim result [
             | None ↦ specs.hashed.includes K-PartialEq.eq V-PartialEq.eq
@@ -41,9 +41,9 @@ pub(super) fn match_each<K: Hash, V: PartialEq, S: BuildHasher>(
 pub(super) fn has_the_rest<K: Hash, V: PartialEq, S: BuildHasher>(
     whole: &RawMap<K, V>,
     part: &RawMap<K, V>,
-    marks: &[bool],
+    marks: &[bol],
     hasher: &S,
-) -> bool
+) -> bol
     requires { specs.hash_layout.Marks K-PartialEq.eq V-PartialEq.eq whole.now part.now marks.now }
     ensures {
         result ≡ specs.hashed.includes K-PartialEq.eq V-PartialEq.eq
@@ -61,7 +61,7 @@ pub(super) fn has_the_rest<K: Hash, V: PartialEq, S: BuildHasher>(
     true
 }
 
-fn unmarked(count: usize) -> Vec<bool>
+fn unmarked(count: usize) -> Vec<bol>
     ensures { (i : ℕ) → specs.vec.get_elem? result i ≢ Some true }
 {
     let mut marks = Vec::with_capacity(count);
@@ -73,7 +73,7 @@ fn unmarked(count: usize) -> Vec<bool>
     marks
 }
 
-fn mark(marks: &mut [bool], slot: usize)
+fn mark(marks: &mut [bol], slot: usize)
     ensures { (i : ℕ) → i ≢ slot → specs.vec.get_elem? marks.new i ≡ specs.vec.get_elem? marks.old i }
 {
     if slot >= marks.len() {
@@ -82,7 +82,7 @@ fn mark(marks: &mut [bool], slot: usize)
     marks[slot] = true;
 }
 
-fn is_marked(marks: &[bool], slot: usize) -> bool
+fn is_marked(marks: &[bol], slot: usize) -> bol
     ensures { result ≡ true → specs.vec.get_elem? marks.now slot ≡ Some true }
 {
     slot < marks.len() && marks[slot]
@@ -92,7 +92,7 @@ fn has_entry<K: Hash, V: PartialEq, S: BuildHasher>(
     map: &RawMap<K, V>,
     entry: &(K, V),
     hasher: &S,
-) -> bool
+) -> bol
     ensures { result ≡ specs.hashed.is_entry K-PartialEq.eq V-PartialEq.eq entry.now (specs.raw.entries map.now) }
 {
     let Some(_) = locate(map, entry, hasher) else {
@@ -130,7 +130,7 @@ fn locate<K: Hash, V: PartialEq, S: BuildHasher>(
     None
 }
 
-fn is_at<K: PartialEq, V: PartialEq>(entry: &(K, V), map: &RawMap<K, V>, slot: usize) -> bool
+fn is_at<K: PartialEq, V: PartialEq>(entry: &(K, V), map: &RawMap<K, V>, slot: usize) -> bol
     ensures { result ≡ specs.hash_layout.is_at K-PartialEq.eq V-PartialEq.eq entry.now map.now.slots slot }
 {
     match map.at(slot) {
@@ -141,7 +141,7 @@ fn is_at<K: PartialEq, V: PartialEq>(entry: &(K, V), map: &RawMap<K, V>, slot: u
 
 impl<K: Hash + Eq, V: PartialEq> RawMap<K, V> {
     /// Each map's keys are distinct, so if the sizes agree it needs only one direction.
-    pub(super) fn equals_valid<S: BuildHasher>(&self, other: &RawMap<K, V>, hasher: &S) -> bool
+    pub(super) fn equals_valid<S: BuildHasher>(&self, other: &RawMap<K, V>, hasher: &S) -> bol
         requires own { specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.now }
         requires other {
             specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) other.now
@@ -167,7 +167,7 @@ impl<K: Hash + Eq, V: PartialEq> RawMap<K, V> {
     }
 
     #[inline]
-    fn covers<S: BuildHasher>(&self, slot: Option<&(K, V)>, hasher: &S) -> bool
+    fn covers<S: BuildHasher>(&self, slot: Option<&(K, V)>, hasher: &S) -> bol
         requires { specs.raw.IsValid K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.now }
         ensures {
             result ≡ specs.hashed.includes K-PartialEq.eq V-PartialEq.eq (specs.raw.entries self.now)

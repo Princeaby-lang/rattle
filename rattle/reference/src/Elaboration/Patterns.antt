@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A pattern is tested first, which only reads. Nothing is moved until its guard holds too.
+-- A pattern is tested first, which only reads. Nothing is moved until its guard holds to.
 
 use Rattle.body.specs.Syntax as Code
 from Rattle.body.specs.Syntax use Variable
@@ -25,10 +25,10 @@ from RattleReference.Elaboration.Uses use
 from RattleReference.Names.Items use lang
 from RattleReference.Names.Queries use has_written_drop
 from RattleReference.Prelude use
-    Bool, List, Option, [], any, count_from, done, false, filter, filter_map, flat_map, for_each,
+    Bol, List, Option, [], any, count_from, done, false, filter, filter_map, flat_map, for_each,
     get_or, is_some, length, map, none, not, only_if, pure, require, some, true, try_filter,
     try_map, when, without, ℕ, if◌then◌else◌, ◌++◌, ◌+◌, ◌-◌, ◌<◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
-from RattleReference.Types use Ty, bool, of_named, reference_ty, shape, usize
+from RattleReference.Types use Ty, bol, of_named, reference_ty, shape, usize
 from RattleReference.Typing.Literals use is_unsized
 from RattleReference.Typing.Tree use
     Expr, Mode, Pattern, Tree, absent, between, binding, by_ref, by_value, cons, either, elements,
@@ -53,7 +53,7 @@ Way = List (Place × Check)
 pub record PatternVariable : Type 0 where
   pub name : Place
   pub access : Option Access
-  pub is_written_ref : Bool
+  pub is_written_ref : Bol
   pub source : Place
 
 abbrev pub bound_in : Way → List PatternVariable
@@ -113,7 +113,7 @@ mod _ (merge : Place → List Way → List Way) where
     ways_at (equal_to τ value) at = [ [ (at τ, equals value) ] ]
     ways_at (elements τ front rest back) at =
         let (before, after) : ℕ × ℕ = (length (from_many front), length (from_many back)) in
-        let has_rest : Bool = elim rest [ absent ↦ false | present _ ↦ true ] in
+        let has_rest : Bol = elim rest [ absent ↦ false | present _ ↦ true ] in
         let last_few = map (λ n. project (at τ) (from_end (after - n))) (count_from 0 after) in
         [ [ (at τ, has_length (if has_rest then Mir.ge else Mir.eq) (before + after)) ] ]
         and_then ways_of_fields front
@@ -208,7 +208,7 @@ mod _ ⦃inner : Elaborator⦄ where
   run_test (place, order_test op bound) fail = do
     left ← copy_or_move place
     right ← as_value ordinary bound
-    fail_unless (← compute bool (Code.binary op (Code.move left) (Code.move right))) fail
+    fail_unless (← compute bol (Code.binary op (Code.move left) (Code.move right))) fail
 
   abbrev perform : Place × Check → Fallible
   perform (_, one_of choices) fail =
@@ -222,11 +222,11 @@ mod _ ⦃inner : Elaborator⦄ where
     let τ = type_at place
     answer ← in_new temporary_scope λ _. do
       right ← as_place ordinary reading value >>= borrow shared
-      call_trait bool "partial_eq" [ τ ] [ (← borrow shared place), right ]
+      call_trait bol "partial_eq" [ τ ] [ (← borrow shared place), right ]
     fail_unless answer fail
   perform (place, has_length op n) fail = do
     count ← use_place reading place >>= length_at (type_at place)
-    fail_unless (← compute bool (Code.binary op (Code.move count) (Code.move (← constant usize n))))
+    fail_unless (← compute bol (Code.binary op (Code.move count) (Code.move (← constant usize n))))
         fail
   perform (place, binds _ _) _ = use_place reading place >> done
 

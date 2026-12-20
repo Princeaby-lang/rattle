@@ -46,14 +46,14 @@ from Rattle.machine.types use FloatUn
 from Rattle.mid.specs.Floats use arith, fused, to_int
 from Rattle.mid.specs.Ops use bin, div, un
 from Rattle.mid.types use BinOp, DivOp, FloatOp, UnOp
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Floats use convert, from_int
-from RattleLemmas.Widths use of_bool, w64
-from native.Bool use eqb, leb, ltb
+from RattleLemmas.Widths use of_bol, w64
+from native.Bol use eqb, leb, ltb
 from native.Nat use add-zero, mod-eq_of_lt, mod-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -180,14 +180,14 @@ ends_below width n found short number =
       (short_ends width n none short)
 
 -- Every byte of a number that is extended is known.
-pub extended_number : (n width z : ℕ) (is_signed : Bool)
+pub extended_number : (n width z : ℕ) (is_signed : Bol)
     → is_width width ≡ true
     → IsExtended n width is_signed z
     → number_in 8 (cut width is_signed (plain n)) ≡ some (z % 256 ^ 8)
 extended_number n width z is_signed is_so is_extended =
-    let Known = λ (signed : Bool) (own : ℕ).
+    let Known = λ (signed : Bol) (own : ℕ).
       number_in 8 (cut own signed (plain n)) ≡ some (settled 8 (cut own signed (plain n)) 0) in
-    let either : (signed : Bool) → Known signed width = elim [
+    let either : (signed : Bol) → Known signed width = elim [
       | true ↦ by_width (Known true) refl refl refl refl width is_so
       | false ↦ by_width (Known false) refl refl refl refl width is_so
     ] in
@@ -294,7 +294,7 @@ mod _ {old new : Builder} {made : ℕ} {facts : List Fact} where
             is_compared in
         reaches facts _ does.0.1 λ it now _ held.
           let (one, other) = both has it now held in
-          (plain (of_bool answer),
+          (plain (of_bol answer),
             compare_result it.whole it.placement now it.symbol
                 (ideal Kind.Compare width condition a b 0) refl
               ∙ rw (word_number it now a x width is_so one,
@@ -316,7 +316,7 @@ mod _ {old new : Builder} {made : ℕ} {facts : List Fact} where
         (found, is_found, more_still (whole_word made _ none) more)
 
   -- Only the low bytes have to be known.
-  pub extends : {a x width : ℕ} (is_signed : Bool) (z : ℕ)
+  pub extends : {a x width : ℕ} (is_signed : Bol) (z : ℕ)
       → Follows facts (record (word_is a x) { width = width })
       → is_width width ≡ true
       → IsExtended x width is_signed z
@@ -376,16 +376,16 @@ mod _ {old new : Builder} {made : ℕ} {facts : List Fact} where
           ∙ ap some
               (sym (mod-eq_of_lt (more_bytes _ width 8 range.1 (part_fits width range.1 x))))))
 
-  pub compares_floats : {width a b x y : ℕ} (condition : ℕ) (answer : Bool)
+  pub compares_floats : {width a b x y : ℕ} (condition : ℕ) (answer : Bol)
       → Follows facts (float_is width a x) × Follows facts (float_is width b y)
       → is_wide width ≡ true
       → floats_test condition (format_of width) (x % 256 ^ width) (y % 256 ^ width) ≡ some answer
       → Does old new made Kind.Compare width condition a b 0
-      → Reaches old new facts (word_is made (of_bool answer))
+      → Reaches old new facts (word_is made (of_bol answer))
   compares_floats {width} {a} {b} {x} {y} condition answer has wide is_answer does =
       reaches facts _ does.0.1 λ it now _ held.
         let one = has.0.follows it now held in
-        (plain (of_bool answer),
+        (plain (of_bol answer),
           compare_result it.whole it.placement now it.symbol
               (ideal Kind.Compare width condition a b 0) refl
             ∙ rw (float_number it now a x width wide one,
@@ -393,8 +393,8 @@ mod _ {old new : Builder} {made : ℕ} {facts : List Fact} where
                 (float_itself it now a x width wide one).has_class),
           whole_word made _ none)
 
-  pub selects : {test a b x y : ℕ} (holds : Bool)
-      → Follows facts (word_is test (of_bool holds))
+  pub selects : {test a b x y : ℕ} (holds : Bol)
+      → Follows facts (word_is test (of_bol holds))
         × Follows facts (word_is a x)
         × Follows facts (word_is b y)
       → Computes old new made (result_of (selecting test a b))
@@ -455,7 +455,7 @@ mod _ {old new : Builder} {made : ℕ} {facts : List Fact} where
         → Follows facts (word_is a x) × Follows facts (word_is b y) × Follows facts (word_is c z)
         → Appends old new (record (ideal Kind.Carry 8 0 a b 0) { c = c }) made
         → Reaches old new facts
-            (word_is made ((x % 256 ^ 8 + of_bool (ltb (y % 256 ^ 8) (z % 256 ^ 8))) % 2 ^ 64))
+            (word_is made ((x % 256 ^ 8 + of_bol (ltb (y % 256 ^ 8) (z % 256 ^ 8))) % 2 ^ 64))
     carries {a} {b} {c} {x} {y} {z} has appends =
         is_pushed _ _ _ appends (refl, refl, refl) (whole_word made _ none)
           λ it now held.

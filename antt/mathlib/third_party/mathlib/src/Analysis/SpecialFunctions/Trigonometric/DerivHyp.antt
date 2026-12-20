@@ -142,7 +142,7 @@ pub mod Real where
     pub from mathlib.Analysis.SpecialFunctions.Trigonometric.Basic.Real.Continuous use cosh, sinh
 
 mod Set where
-  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ioo, mem-Ioi
+  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Io, mem-Ioi
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ici
 
@@ -155,7 +155,7 @@ mod StrictMonoOn where
   pub from mathlib.Analysis.Calculus.Deriv.MeanValue.StrictMonoOn use of_deriv-pos
   pub from mathlib.Order.Monotone.Basic.StrictMonoOn use le_iff_le
 
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.Calculus.Deriv.Basic use HasDerivAt
 
   pub mod Continuous where
@@ -189,7 +189,7 @@ pub mod Complex where
   pub mod HasDerivAt where
     -- The complex hyperbolic sine function is everywhere differentiable, with the derivative
     -- `cosh x`.
-    pub sinh : (x : ℂ) → Root.HasDerivAt Complex.sinh (Complex.cosh x) x
+    pub sinh : (x : ℂ) → Rot.HasDerivAt Complex.sinh (Complex.cosh x) x
     sinh x = HasStrictDerivAt.has_deriv_at (HasStrictDerivAt-sinh x)
 
   pub IsEquivalent-sinh : sinh ~⟨ 𝓝 𝟘 ⟩ id
@@ -200,7 +200,7 @@ pub mod Complex where
       let g : (λ (x : ℂ). x - 𝟘) ≡ (λ (x : ℂ). x) = fun_ext sub-zero in
       subst (IsLittleO (𝓝 𝟘) λ (x : ℂ). sinh x - x) g (
         subst (λ F. IsLittleO (𝓝 𝟘) F λ (x : ℂ). x - 𝟘) e
-          (Root.HasDerivAt.is_little_o (Complex.HasDerivAt.sinh 𝟘)))
+          (Rot.HasDerivAt.is_little_o (Complex.HasDerivAt.sinh 𝟘)))
 
   pub ContDiff-sinh : {n : WithTop ℕ∞} → ContDiff ℂ n sinh
   unfolding sinh
@@ -208,7 +208,7 @@ pub mod Complex where
 
   pub Differentiable-sinh : Differentiable ℂ sinh
   Differentiable-sinh =
-      Differentiable.fold λ x. Root.HasDerivAt.differentiable_at (Complex.HasDerivAt.sinh x)
+      Differentiable.fold λ x. Rot.HasDerivAt.differentiable_at (Complex.HasDerivAt.sinh x)
 
   pub DifferentiableAt-sinh : {x : ℂ} → DifferentiableAt ℂ sinh x
   DifferentiableAt-sinh {x} = Differentiable.unfold Differentiable-sinh x
@@ -231,7 +231,7 @@ pub mod Complex where
   AnalyticOn-sinh = ContDiffOn.analytic_on (ContDiff.cont_diff_on ContDiff-sinh)
 
   pub deriv-sinh : deriv sinh ≡ cosh
-  deriv-sinh = fun_ext λ x. Root.HasDerivAt.deriv (Complex.HasDerivAt.sinh x)
+  deriv-sinh = fun_ext λ x. Rot.HasDerivAt.deriv (Complex.HasDerivAt.sinh x)
 
   -- The complex hyperbolic cosine function is everywhere strictly differentiable, with the
   -- derivative `sinh x`.
@@ -254,7 +254,7 @@ pub mod Complex where
   pub mod HasDerivAt where
     -- The complex hyperbolic cosine function is everywhere differentiable, with the derivative
     -- `sinh x`.
-    pub cosh : (x : ℂ) → Root.HasDerivAt Complex.cosh (Complex.sinh x) x
+    pub cosh : (x : ℂ) → Rot.HasDerivAt Complex.cosh (Complex.sinh x) x
     cosh x = HasStrictDerivAt.has_deriv_at (HasStrictDerivAt-cosh x)
 
   pub ContDiff-cosh : {n : WithTop ℕ∞} → ContDiff ℂ n cosh
@@ -263,7 +263,7 @@ pub mod Complex where
 
   pub Differentiable-cosh : Differentiable ℂ cosh
   Differentiable-cosh =
-      Differentiable.fold λ x. Root.HasDerivAt.differentiable_at (Complex.HasDerivAt.cosh x)
+      Differentiable.fold λ x. Rot.HasDerivAt.differentiable_at (Complex.HasDerivAt.cosh x)
 
   pub DifferentiableAt-cosh : {x : ℂ} → DifferentiableAt ℂ cosh x
   DifferentiableAt-cosh {x} = Differentiable.unfold Differentiable-cosh x
@@ -286,7 +286,7 @@ pub mod Complex where
   AnalyticOn-cosh = ContDiffOn.analytic_on (ContDiff.cont_diff_on ContDiff-cosh)
 
   pub deriv-cosh : deriv cosh ≡ sinh
-  deriv-cosh = fun_ext λ x. Root.HasDerivAt.deriv (Complex.HasDerivAt.cosh x)
+  deriv-cosh = fun_ext λ x. Rot.HasDerivAt.deriv (Complex.HasDerivAt.cosh x)
 
 -- #### `Complex.cosh`
 
@@ -666,7 +666,7 @@ pub mod Real where
 
   pub cosh-StrictMonoOn : StrictMonoOn cosh (Set.Ici 𝟘)
   cosh-StrictMonoOn =
-      StrictMonoOn.of_deriv-pos (Convex.ici 𝟘) (Root.Continuous.continuous_on Real.Continuous.cosh)
+      StrictMonoOn.of_deriv-pos (Convex.ici 𝟘) (Rot.Continuous.continuous_on Real.Continuous.cosh)
         λ y hy. rw deriv-cosh (sinh-pos_iff.1 (Set.mem-Ioi.0 (rw interior-Ici at hy)))
 
   pub cosh-le-cosh : {x y : ℝ} → cosh x ≤ cosh y ↔ ∣ x ∣ ≤ ∣ y ∣
@@ -689,8 +689,8 @@ pub mod Real where
   sinh-sub-id-StrictMono =
       StrictMono.of_odd_StrictMonoOn_nonneg (λ x. rw (sinh-neg x) (by_abel (reify vectors) tt))
         (StrictMonoOn.of_deriv-pos (Convex.ici 𝟘)
-          (Root.Continuous.continuous_on
-            (Root.Continuous.sub Real.Continuous.sinh Root.Continuous.id))
+          (Rot.Continuous.continuous_on
+            (Rot.Continuous.sub Real.Continuous.sinh Rot.Continuous.id))
           λ x hx.
             let h = one-lt-cosh.1 (ne_of_gt (Set.mem-Ioi.0 (rw interior-Ici at hx))) in
             let e : deriv (λ y. sinh y - y) x ≡ cosh x - 𝟙 =
@@ -826,17 +826,17 @@ pub mod Real where
         iterated_deriv_within-eq-iterated_deriv (UniqueDiffOn.icc h)
           (ContDiff.cont_diff_at ContDiff-cosh) hx
 
-  mod _ (n : ℕ) {a b x : ℝ} (hx : x ∈ Set.Ioo a b) where
-    pub iterated_deriv_within-sinh-Ioo :
-        iterated_deriv_within n sinh (Set.Ioo a b) x ≡ iterated_deriv n sinh x
-    iterated_deriv_within-sinh-Ioo =
-        iterated_deriv_within-eq-iterated_deriv (UniqueDiffOn.ioo a b)
+  mod _ (n : ℕ) {a b x : ℝ} (hx : x ∈ Set.Io a b) where
+    pub iterated_deriv_within-sinh-Io :
+        iterated_deriv_within n sinh (Set.Io a b) x ≡ iterated_deriv n sinh x
+    iterated_deriv_within-sinh-Io =
+        iterated_deriv_within-eq-iterated_deriv (UniqueDiffOn.io a b)
           (ContDiff.cont_diff_at ContDiff-sinh) hx
 
-    pub iterated_deriv_within-cosh-Ioo :
-        iterated_deriv_within n cosh (Set.Ioo a b) x ≡ iterated_deriv n cosh x
-    iterated_deriv_within-cosh-Ioo =
-        iterated_deriv_within-eq-iterated_deriv (UniqueDiffOn.ioo a b)
+    pub iterated_deriv_within-cosh-Io :
+        iterated_deriv_within n cosh (Set.Io a b) x ≡ iterated_deriv n cosh x
+    iterated_deriv_within-cosh-Io =
+        iterated_deriv_within-eq-iterated_deriv (UniqueDiffOn.io a b)
           (ContDiff.cont_diff_at ContDiff-cosh) hx
 
 -- #### `Real.cosh`
@@ -1120,10 +1120,10 @@ pub ruleset simps = (DifferentiableAt.cosh, Complex.deriv-cosh, Complex.iterated
     Real.iterated_deriv_even_cosh, Real.iterated_deriv_even_sinh, Real.self_lt-sinh_iff,
     Real.DifferentiableAt-cosh, Real.sinh-neg_iff, Real.sinh_inj, Complex.DifferentiableAt-cosh,
     Real.sinh-lt_self_iff, fderiv-sinh, Differentiable.csinh, Real.sinh-eq-zero,
-    Real.iterated_deriv_within-sinh-Ioo, Real.one-le-cosh, Differentiable.cosh,
+    Real.iterated_deriv_within-sinh-Io, Real.one-le-cosh, Differentiable.cosh,
     Complex.log_deriv-cosh, Real.iterated_deriv_within-sinh-Icc, deriv-cosh, deriv-ccosh,
     Differentiable.sinh, Real.log_deriv-cosh, Real.iterated_deriv_within-cosh-Icc,
-    Real.iterated_deriv_within-cosh-Ioo, fderiv-cosh, fderiv-ccosh, deriv-sinh)
+    Real.iterated_deriv_within-cosh-Io, fderiv-cosh, fderiv-ccosh, deriv-sinh)
 
 pub ruleset fun_prop = (DifferentiableAt.cosh, DifferentiableAt.ccosh, Differentiable.ccosh,
     Complex.ContDiff-sinh, Complex.ContDiff-cosh, Real.ContDiff-cosh, Complex.AnalyticAt-sinh,

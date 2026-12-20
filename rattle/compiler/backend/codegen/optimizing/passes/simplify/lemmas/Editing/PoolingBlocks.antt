@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What pool::write builds, by blocks: a row that became a load, the rows of a block, and the whole
+-- What pol::write builds, by blocks: a row that became a load, the rows of a block, and the whole
 -- function.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.check_reshape.specs.Lemmas.Ways use block_is, has_block
@@ -17,22 +17,22 @@ from Rattle.mid.types use Block-Type as Block, Func, Inst, Operand, Reg-Type as 
 from Rattle.mid_func.specs.Copied use Pushed_cases
 from Rattle.mid_func.specs.Fits use Successor-row, rows_short
 from Rattle.simplify.specs.Bounds.Marks use row_at
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.Carrying use End-low
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use code_lines, lines_none, lines_step
 from Rattle.simplify.specs.Lemmas.Editing.Copying use same_rows
-from Rattle.simplify.specs.Lemmas.Editing.Pooling use
+from Rattle.simplify.specs.Lemmas.Editing.Poling use
     Adds-after, Adds-fresh, Adds-operands, Adds-pushed, Adds-self, Adds-then, Grows-then,
     Leads-then, end_stays, inst_up, lines_cat, lines_stay, term_up
 from Rattle.simplify.specs.Lemmas.Editing.Pushing use get_other, get_set_at
-from Rattle.simplify.specs.Pooling use
+from Rattle.simplify.specs.Poling use
     Adds, Agrees, Closed, Done, Filled, Grows, Handed, High, Leads, Loaded, Open, Partly, RowsRun,
     Whole, Wrote, named
 from Rattle.simplify.specs.Renaming use Began, EndCopied, Labeled
-from Rattle.simplify_theory.specs.Pooled use Pooled, done, load_of, loads, sets
+from Rattle.simplify_theory.specs.Poled use Poled, done, load_of, loads, sets
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, get_or, length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Opt, some
@@ -54,14 +54,14 @@ pub Wrote-loaded : (ns : List ℕ) (f o o' : Func) (held last : Opt Reg) (d r : 
     → Loaded held last d k o o' r
     → Wrote ns f o o' (Inst.Move d (Operand.Imm v)) held (Opt.some r)
 Wrote-loaded ns f o o' Opt.none Opt.none d r k v s s' w was_open got small low new
-      (o₁, s₁, I, e, room) =
+      (o₁, s₁, I, e, rom) =
     let at₁ : o₁.full ≡ false = ap (λ (y : Func). y.full) (sym e) ∙ w in
     let at₀ : o.full ≡ false = ap (λ (y : Func). y.full) (sym I.1) ∙ at₁ in
     let first : Adds o o₁ [ plain (Inst.Address r 0) ] = rw I.1 (
       Adds-after refl (Adds-fresh o Class.Int at₀)
         (Adds-pushed (fresh_row o Class.Int) (Inst.Address r 0) s.insts at₀ I.2 tt)) in
     let second : Adds o₁ o' [ plain (load_of r d k) ] =
-      rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ room tt) in
+      rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ rom tt) in
     let high : f.nregs ≤ r.id = omega ((was_open at₀).0, I.0) in
     record {
       ys = (plain (Inst.Address r 0) ∷ []) ++ (plain (load_of r d k) ∷ []);
@@ -69,13 +69,13 @@ Wrote-loaded ns f o o' Opt.none Opt.none d r k v s s' w was_open got small low n
       leads = λ wanted xs ys p. sets r high (loads r d k v got small low p);
     }
 Wrote-loaded ns f o o' Opt.none (Opt.some l) d r k v s s' w was_open got small low new
-      (o₁, s₁, I, e, room) =
+      (o₁, s₁, I, e, rom) =
     let at₁ : o₁.full ≡ false = ap (λ (y : Func). y.full) (sym e) ∙ w in
     let at₀ : o.full ≡ false = ap (λ (y : Func). y.full) (sym I.1) ∙ at₁ in
     let first : Adds o o₁ [ plain (Inst.Address r 0) ] =
       rw I.1 (Adds-pushed o (Inst.Address r 0) s.insts at₀ I.2 tt) in
     let second : Adds o₁ o' [ plain (load_of r d k) ] =
-      rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ room tt) in
+      rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ rom tt) in
     let high : f.nregs ≤ r.id = rw I.0 new in
     record {
       ys = (plain (Inst.Address r 0) ∷ []) ++ (plain (load_of r d k) ∷ []);
@@ -83,7 +83,7 @@ Wrote-loaded ns f o o' Opt.none (Opt.some l) d r k v s s' w was_open got small l
       leads = λ wanted xs ys p. sets r high (loads r d k v got small low p);
     }
 Wrote-loaded ns f o o' (Opt.some i) last d r k v s s' w was_open got small low new
-      (o₁, s₁, I, e, room) =
+      (o₁, s₁, I, e, rom) =
     let at₁ : o₁.full ≡ false = ap (λ (y : Func). y.full) (sym e) ∙ w in
     let lead : Leads ns f.nregs (some r) (some r) [ plain (Inst.Move d (Operand.Imm v)) ]
         [ plain (load_of r d k) ] =
@@ -92,7 +92,7 @@ Wrote-loaded ns f o o' (Opt.some i) last d r k v s s' w was_open got small low n
       ys = [ plain (load_of r d k) ];
       adds =
           subst (λ (q : Func). Adds q o' [ plain (load_of r d k) ]) I.1
-            (rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ room tt));
+            (rw e (Adds-pushed o₁ (load_of r d k) s₁.insts at₁ rom tt));
       leads =
           subst
             (λ (q : Reg).
@@ -141,11 +141,11 @@ Partly-handed ns f o₁ o o' run first held last s s' runs new part handed w = e
       let (ys, adds, leads) = part (ap (λ (y : Func). y.full) (sym same.1) ∙ w) in
       (ys, rw same.1 adds, rw (append-nil _, append-nil ys) at (leads last [] [] (done same.0)))
   | inr set ↦
-      let (r, is, e, room) = set in
+      let (r, is, e, rom) = set in
       let at₀ : o.full ≡ false = ap (λ (y : Func). y.full) (sym e) ∙ w in
       let (ys, adds, leads) = part at₀ in
       let more : Adds o o' [ plain (Inst.Address r 0) ] =
-        rw e (Adds-pushed o (Inst.Address r 0) s.insts at₀ room tt) in
+        rw e (Adds-pushed o (Inst.Address r 0) s.insts at₀ rom tt) in
       let high : f.nregs ≤ r.id = rw is at new in
       (ys ++ [ plain (Inst.Address r 0) ],
         Adds-then s s' (adds.grows.runs (runs adds.grows.full)) adds more,
@@ -240,7 +240,7 @@ Grows-closed o b t w = record {
 
 -- ---- a block
 pub Closed-of : (ns : List ℕ) (f o o₁ o₂ o₃ o₄ : Func) (b : ℕ) (t t' : Term) (first last : Opt Reg)
-    → Good f
+    → God f
     → b < f.nblocks
     → Sized o
     → Sized o₂
@@ -255,12 +255,12 @@ pub Closed-of : (ns : List ℕ) (f o o₁ o₂ o₃ o₄ : Func) (b : ℕ) (t t'
     → EndCopied f o₂ o₃ t t'
     → o₄ ≡ closed o₃ b t'
     → Closed ns f first last o o₄ b
-Closed-of ns f o o₁ o₂ o₃ o₄ b t t' first last good near s s₂ s₃ s₄ w was_open e₁ part is_t runs C
+Closed-of ns f o o₁ o₂ o₃ o₄ b t t' first last god near s s₂ s₃ s₄ w was_open e₁ part is_t runs C
       e₄ =
     let at₃ : o₃.full ≡ false = ap (λ (y : Func). y.full) (sym e₄) ∙ w in
     let E = end_copied f o₂ o₃ t t' runs C at₃ in
     let at₂ : o₂.full ≡ false = E.0.grows.full in
-    let (ys, adds, pools) = part at₂ in
+    let (ys, adds, pols) = part at₂ in
     let at₁ : o₁.full ≡ false = adds.grows.full in
     let at₀ : o.full ≡ false = ap (λ (y : Func). y.full) (sym e₁) ∙ at₁ in
     let O = was_open at₀ in
@@ -268,7 +268,7 @@ Closed-of ns f o o₁ o₂ o₃ o₄ b t t' first last good near s s₂ s₃ s�
     let run₂ : RowsRun o₂ = adds.grows.runs (G₁.runs O.1) in
     let run₃ : RowsRun o₃ = E.0.grows.runs run₂ in
     let G₃ : Grows o₃ o₄ = rw e₄ (Grows-closed o₃ b t' at₃) in
-    let below : b < BLOCKS = omega good.0.nblocks in
+    let below : b < BLOCKS = omega god.0.nblocks in
     let start : Block = record {
       insts = record { first = o.ninsts; len = (block_row o b).insts.len };
       term = (block_row o b).term;
@@ -312,7 +312,7 @@ Closed-of ns f o o₁ o₂ o₃ o₄ b t t' first last good near s s₂ s₃ s�
       grows = Grows-then (Grows-then (Grows-then G₁ adds.grows) E.0.grows) G₃;
       done = record {
         ys = ys;
-        pools = rw (code_lines f b) pools;
+        pols = rw (code_lines f b) pols;
         code = ap₂ (λ (x : List Line) (y : End). (x, y)) lines₄ end₄;
         within = omega (first₄, len₄);
         term = rw term₄ (term_up o₃ o₄ G₃ t' E.3);
@@ -350,7 +350,7 @@ Done-stays ns f enters leaves o o' b s s' runs G same D =
     let t : (code_at o' b).1 ≡ (code_at o b).1 = rw term (end_stays o o' G _ D.term) in
     record {
       ys = D.ys;
-      pools = D.pools;
+      pols = D.pols;
       code = ap₂ (λ (x : List Line) (y : End). (x, y)) l t ∙ D.code;
       within = rw (first, len) (omega (D.within, G.ninsts));
       term = rw term (term_up o o' G _ D.term);
@@ -371,8 +371,8 @@ Filled-step ns f enters leaves o₀ o o' b s s' runs w F C = (Grows-then F.0 C.g
     ])
 
 -- ---- the whole function
-pub Pooled-of : (ns : List ℕ) (f : Func) (enters leaves : List (Opt Reg)) (o₀ o₁ o₂ o : Func)
-    → Good f
+pub Poled-of : (ns : List ℕ) (f : Func) (enters leaves : List (Opt Reg)) (o₀ o₁ o₂ o : Func)
+    → God f
     → Agrees f enters leaves
     → Sized o
     → o.full ≡ false
@@ -381,13 +381,13 @@ pub Pooled-of : (ns : List ℕ) (f : Func) (enters leaves : List (Opt Reg)) (o�
     → o₁.nblocks ≡ f.nblocks
     → (o₂.full ≡ false → Grows o₁ o₂)
     → Filled ns f enters leaves o₂ o f.nblocks
-    → Pooled ns (graph f) (graph o)
+    → Poled ns (graph f) (graph o)
 unfolding graph
-Pooled-of ns f enters leaves o₀ o₁ o₂ o good agrees s w B L count more F =
+Poled-of ns f enters leaves o₀ o₁ o₂ o god agrees s w B L count more F =
     let G = Grows-then (more F.0.full) F.0 in
     let at₁ : o₁.full ≡ false = G.full in
     let at₀ : o₀.full ≡ false = ap (λ (y : Func). y.full) (sym (L.same at₁)) ∙ at₁ in
-    let whole = good.1.whole in
+    let whole = god.1.whole in
     let E = B.whole at₀ in
     let same₁ = L.same at₁ in
     let results₁ : o₁.results ≡ o₀.results = ap (λ (y : Func). y.results) same₁ in
@@ -410,8 +410,8 @@ Pooled-of ns f enters leaves o₀ o₁ o₂ o good agrees s w B L count more F =
           let (near, is) = block_is f whole l c e in
           let D = F.1 l near in
           let inside : l < o.nblocks = omega (G.nblocks, count) in
-          (D.ys, rw (← is) D.pools, rw (← is, ← D.code) (has_block o known l inside),
-            End-low f.nregs c.1 (good.1.ends l c e),
+          (D.ys, rw (← is) D.pols, rw (← is, ← D.code) (has_block o known l inside),
+            End-low f.nregs c.1 (god.1.ends l c e),
             λ k next.
               let row = Successor-row f (block_row f l).term k (rw (← is) at next) in
               let to : edge_at f (block_row f l).term row.0 ≡ k = row.2 in

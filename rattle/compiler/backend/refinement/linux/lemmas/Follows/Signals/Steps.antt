@@ -8,12 +8,12 @@ from Rattle.linux.specs.Executable use Subscription, may_dump
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay
 from Rattle.linux.specs.Lemmas.Follows.Group use
     Feels, HasMask, IgnoresPipe, IsAtEase, IsCalm, IsCornered, IsGroup, IsPlainTask, IsSole,
-    IsSpared, KeepsHeld, Mood, all_let_through, calm, cornered, dying, given_to, has_mask,
+    IsSpared, KeepsHeld, Mod, all_let_through, calm, cornered, dying, given_to, has_mask,
     has_signal, has_trap, heard_out, hurried, is_deadly, is_from_outside, is_quiet, is_threatened,
-    listing, looked, masked, other_than, spawning, struck, trap_is_fatal, trapped, unaware, warned
+    listing, loked, masked, other_than, spawning, struck, trap_is_fatal, trapped, unaware, warned
 from Rattle.linux.specs.Lemmas.Follows.Rules use memory_unchanged, only_events
 from Rattle.linux.specs.Lemmas.Follows.Scene use
-    AsksToEnd, IsLoose, IsSeating, Knows, Local, Scene, Sees, Setup, is_leaving, pages_in
+    AsksToEnd, IsLose, IsSeating, Knows, Local, Scene, Sees, Setup, is_leaving, pages_in
 from Rattle.linux.specs.Lemmas.Follows.Signals.Held use stays_known
 from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use
     same_or_not, the_value, updated, updated_lets_through, updated_other, updated_own
@@ -26,7 +26,7 @@ from RattleThreads.Machine use Task
 from RattleThreads.Runs use stays
 from X86.Base.Bits use toNat
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌==◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Flags use isTaskId
@@ -34,8 +34,8 @@ from X86User.Abi.Signal use Signo
 from X86User.Linux.Interface use ExitStatus, SigInfo
 from X86User.Linux.State use KernelTask, ProcessState, State, updateTask
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use forall_mem_map
-from std.Bool use Bool, false, false≢true, true
+from X86User.Profs.Basics use forall_mem_map
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ pub record KeepsOthers (slot : ℕ) (old new : ProcessState) : Type 0 where
       → other ≢ slot
       → listing old.tasks other ≡ some it
       → (listing new.tasks other ≡ some it)
-        × ((wanted : Signo → Bool)
+        × ((wanted : Signo → Bol)
             → has_trap wanted new.pending (toNat it.tid)
               ≡ has_trap wanted old.pending (toNat it.tid))
   pub threats : (other : ℕ) (it : KernelTask)
@@ -63,7 +63,7 @@ pub record KeepsOthers (slot : ℕ) (old new : ProcessState) : Type 0 where
       → List.contains new.spuriouslyWoken other ≡ false
   pub ending : is_some old.groupExit ≡ true → is_some new.groupExit ≡ true
   pub fatal :
-      (is_panic : Bool) → trap_is_fatal is_panic old ≡ true → trap_is_fatal is_panic new ≡ true
+      (is_panic : Bol) → trap_is_fatal is_panic old ≡ true → trap_is_fatal is_panic new ≡ true
   pub pipe : IgnoresPipe old → IgnoresPipe new
   pub filter : (number : ℕ) (args : List U64)
       → all_let_through old.tasks number args ≡ true
@@ -137,10 +137,10 @@ mod _ {world : Subscription} {slot : ℕ} {old new : ProcessState} (is_group : I
       let rest = still_rests it found (asleep, at_ease) in
       (it, is_listed it found, same_traps it found ∙ no_trap, rest.0, (uncut, rest.1))
 
-  pub feels_kept : (mood : Mood)
-      → (is_quiet mood ≡ false → IsSole other old → IsSole other new)
-      → Feels world other mood old
-      → Feels world other mood new
+  pub feels_kept : (mod : Mod)
+      → (is_quiet mod ≡ false → IsSole other old → IsSole other new)
+      → Feels world other mod old
+      → Feels world other mod new
   unfolding Feels
   feels_kept calm _ h = still_calm h
   feels_kept warned _ (it, found, no_trap, asleep, (uncut, due)) =
@@ -159,7 +159,7 @@ mod _ {world : Subscription} {slot : ℕ} {old new : ProcessState} (is_group : I
   feels_kept heard_out sole (it, found, no_trap, rests, why) = (it, is_listed it found,
       same_traps it found ∙ no_trap, λ uncut. still_rests it found (rests uncut),
       elim why [ inl late ↦ inl late | inr alone ↦ inr (sole refl alone) ])
-  feels_kept looked sole (it, found, no_trap, why) = (it, is_listed it found,
+  feels_kept loked sole (it, found, no_trap, why) = (it, is_listed it found,
       same_traps it found ∙ no_trap,
       elim why [
         | inl (late, spared) ↦ inl (late, still_spared it found spared)
@@ -176,14 +176,14 @@ mod _ {world : Subscription} {slot : ℕ} {old new : ProcessState} (is_group : I
   feels_kept dying _ ending = kept.ending ending
   feels_kept unaware _ _ = tt
 
-pub knows_mood : {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
+pub knows_mod : {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     → Knows slot local now
-    → (mood : Mood) (group : ProcessState) → Feels now.world slot mood group
-    → Knows slot (record local { mood = mood }) (record now { kernel.current = group })
-knows_mood it _ _ feels = record {
+    → (mod : Mod) (group : ProcessState) → Feels now.world slot mod group
+    → Knows slot (record local { mod = mod }) (record now { kernel.current = group })
+knows_mod it _ _ feels = record {
   seat = it.seat;
   task = it.task;
-  mood = feels;
+  mod = feels;
   reserved = it.reserved;
   drained = it.drained;
   seen = it.seen;
@@ -191,17 +191,17 @@ knows_mood it _ _ feels = record {
 
 pub sees_as : {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     → Sees slot local now
-    → (mood : Mood) → Feels now.world slot mood now.kernel.current
-    → Sees slot (record local { mood = mood }) now
-sees_as {now} sees mood feels =
-    assumption (sees, knows_mood sees.knows mood now.kernel.current feels)
+    → (mod : Mod) → Feels now.world slot mod now.kernel.current
+    → Sees slot (record local { mod = mod }) now
+sees_as {now} sees mod feels =
+    assumption (sees, knows_mod sees.knows mod now.kernel.current feels)
 
-pub from_mood :
+pub from_mod :
     {setup : Setup} {slot : ℕ} {stay : Stay setup} {now : Scene setup} {kernel : State}
-    {events : List LinuxEvent} {local : Local setup} (mood : Mood)
-    → Becomes slot (record stay { local.mood = mood }) now kernel events local
+    {events : List LinuxEvent} {local : Local setup} (mod : Mod)
+    → Becomes slot (record stay { local.mod = mod }) now kernel events local
     → Becomes slot stay now kernel events local
-from_mood _ it = record {
+from_mod _ it = record {
   process = it.process;
   reserved = it.reserved;
   moves = it.moves;
@@ -215,10 +215,10 @@ from_mood _ it = record {
 
 pub feels_as : {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     → Knows slot local now
-    → (mood : Mood) → local.mood ≡ mood
-    → Feels now.world slot mood now.kernel.current
+    → (mod : Mod) → local.mod ≡ mod
+    → Feels now.world slot mod now.kernel.current
 feels_as {slot} {now} it _ same =
-    subst (λ mood. Feels now.world slot mood now.kernel.current) same it.mood
+    subst (λ mod. Feels now.world slot mod now.kernel.current) same it.mod
 
 pub seating_group :
     {processor : Processor} {seats : ℕ → Option ThreadId} {tasks : ThreadId → Task processor}
@@ -253,14 +253,14 @@ seating_group it _ same_threads was_alive stays_listed cause = record {
 
 mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
     (sees : Sees slot stay.local now) where
-  pub learns : (mood : Mood)
-      → Feels now.world slot mood now.kernel.current
-      → Becomes slot stay now now.kernel now.events (record stay.local { mood = mood })
-  learns mood feels = record {
+  pub learns : (mod : Mod)
+      → Feels now.world slot mod now.kernel.current
+      → Becomes slot stay now now.kernel now.events (record stay.local { mod = mod })
+  learns mod feels = record {
     process = now.process;
     reserved = now.reserved;
     moves = only_events sees now.events sees.scene.ordinary sees.scene.trace sees.scene.ledger;
-    knows = knows_mood sees.knows mood now.kernel.current feels;
+    knows = knows_mod sees.knows mod now.kernel.current feels;
     same_count = refl;
     table = same_table;
     opens = λ _ _ _ found. inl found;
@@ -268,16 +268,16 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
     guards = λ _ _ it. it;
   }
 
-  pub changes_group : (group : ProcessState) (mood : Mood)
+  pub changes_group : (group : ProcessState) (mod : Mod)
       → IsGroup now.world group
       → KeepsOthers slot now.kernel.current group
       → IsSeating now.seats now.process.tasks now.process.task_count group
-      → Feels now.world slot mood group
+      → Feels now.world slot mod group
       → Becomes slot stay now
           (record now.kernel { current = group })
           now.events
-          (record stay.local { mood = mood })
-  changes_group group mood is_group kept seating feels =
+          (record stay.local { mod = mod })
+  changes_group group mod is_group kept seating feels =
       let plain = sees.scene.plain in
       record {
         process = now.process;
@@ -288,7 +288,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
           is_scene = record {
             plain = (plain.0, plain.1, plain.2, plain.3, plain.4, plain.5,
                 λ number args it. kept.filter number args (plain.6 number args it), plain.7,
-                plain.8, subst IsLoose (sym kept.given) plain.9);
+                plain.8, subst IsLose (sym kept.given) plain.9);
             group = is_group;
             layout = sees.scene.layout;
             movable = sees.scene.movable;
@@ -305,14 +305,14 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
           keeps_stable = λ _ _ _ it. it;
           keeps_ending = kept.ending;
           keeps_held = kept.held;
-          keeps_others = λ other theirs differ knows. knows_mood knows theirs.mood group (
-              feels_kept sees.scene.group kept other differ theirs.mood
+          keeps_others = λ other theirs differ knows. knows_mod knows theirs.mod group (
+              feels_kept sees.scene.group kept other differ theirs.mod
                 (λ _ alone who is_thread.
                   alone who (
                     sees.scene.seating.are_threads who ∙ sym (seating.are_threads who) ∙ is_thread))
-                knows.mood);
+                knows.mod);
         };
-        knows = knows_mood sees.knows mood group feels;
+        knows = knows_mod sees.knows mod group feels;
         same_count = refl;
         table = keeping kept.table;
         opens = λ _ _ _ found. inl found;
@@ -483,24 +483,24 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (keeps : KeepsIdentity f) whe
 
   pub changes_entry : {setup : Setup} (stay : Stay setup) {now : Scene setup}
       → Sees slot stay.local now
-      → (picked : Option SigInfo) (mood : Mood)
+      → (picked : Option SigInfo) (mod : Mod)
       → KeepsHeld now.kernel.tasks (updated slot f now.kernel.tasks)
-      → ((blocks_pipe : Bool) (it : KernelTask)
+      → ((blocks_pipe : Bol) (it : KernelTask)
           → HasMask blocks_pipe it
           → HasMask blocks_pipe (f it))
-      → Feels now.world slot mood
+      → Feels now.world slot mod
           (record now.kernel.current { tasks = updated slot f now.kernel.tasks; picked = picked })
       → Becomes slot stay now
           (updateTask slot f (record now.kernel { picked = picked }))
           now.events
-          (record stay.local { mood = mood })
+          (record stay.local { mod = mod })
   unfolding updateTask
-  changes_entry stay {now} sees picked mood holds same_mask feels =
+  changes_entry stay {now} sees picked mod holds same_mask feels =
       let group = record now.kernel.current {
         tasks = updated slot f now.kernel.tasks;
         picked = picked;
       } in
-      changes_group stay sees group mood
+      changes_group stay sees group mod
         (with_pick picked (updated_is_group sees.scene.group holds (same_mask _)))
         (record {
           entries = λ other _ differ found.
@@ -523,10 +523,10 @@ mod _ (slot : ℕ) (f : KernelTask → KernelTask) (keeps : KeepsIdentity f) whe
   pub updates_entry : {setup : Setup} (stay : Stay setup) {now : Scene setup}
       → Sees slot stay.local now
       → KeepsHeld now.kernel.tasks (updated slot f now.kernel.tasks)
-      → ((blocks_pipe : Bool) (it : KernelTask)
+      → ((blocks_pipe : Bol) (it : KernelTask)
           → HasMask blocks_pipe it
           → HasMask blocks_pipe (f it))
-      → Feels now.world slot stay.local.mood
+      → Feels now.world slot stay.local.mod
           (record now.kernel.current { tasks = updated slot f now.kernel.tasks })
       → Becomes slot stay now (updateTask slot f now.kernel) now.events stay.local
-  updates_entry stay {now} sees = changes_entry stay sees now.kernel.picked stay.local.mood
+  updates_entry stay {now} sees = changes_entry stay sees now.kernel.picked stay.local.mod

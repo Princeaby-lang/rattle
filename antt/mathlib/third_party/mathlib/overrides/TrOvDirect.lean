@@ -7,7 +7,7 @@
 -- Modified by Anthropic, 2026-12-13
 import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
 import Mathlib.ModelTheory.Complexity
-/-! The last equations of three matchers, by cases alone: Lean's proofs repeat the bodies, which src/decast.rs changes. -/
+/-! The last equations of three matchers, by cases alone: Lean's profs repeat the bodies, which src/decast.rs changes. -/
 open Lean Meta Elab Term in
 elab "equation% " m:ident k:num : term => do
   return (← getConstInfo (← Match.getEquationsFor (← realizeGlobalConstNoOverloadWithInfo m)).eqnNames[k.getNat - 1]!).type

@@ -6,7 +6,7 @@
 -- # Real logarithm
 --
 -- In this file we define `Real.log` to be the logarithm of a real number. As usual, we extend it
--- from its domain (0, +∞) to a globally defined function. We choose to do it so that `log 𝟘 ≡ 𝟘`
+-- from its domain (0, +∞) to a globally defined function. We chose to do it so that `log 𝟘 ≡ 𝟘`
 -- and `log (- x) ≡ log x`.
 --
 -- We prove some basic properties of this function and show that it is continuous.
@@ -147,7 +147,7 @@ pub mod ContinuousOn where
   pub from mathlib.Topology.Defs.Filter.ContinuousOn use fold, «unfold»
   pub from mathlib.Topology.Order.IntermediateValue.ContinuousOn use
       image-Icc_of_MonotoneOn, image-Ici_of_MonotoneOn, image-Ico_of_StrictMonoOn,
-      image-Ioc_of_StrictMonoOn, image-Ioi_of_StrictMonoOn, image-Ioo_of_StrictMonoOn,
+      image-Ioc_of_StrictMonoOn, image-Ioi_of_StrictMonoOn, image-Io_of_StrictMonoOn,
       image-u_icc_of_MonotoneOn
 pub mod ContinuousWithinAt where
   pub from mathlib.Topology.ContinuousOn.ContinuousWithinAt use continuous_at
@@ -180,7 +180,7 @@ mod IsLittleO where
   pub from mathlib.Analysis.Asymptotics.Lemmas.IsLittleO use iff_Tendsto', of_Tendsto'
 mod IsOpen where
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.Order.OrderClosed.IsOpen use ioi
   pub from mathlib.Topology.Separation.Basic.IsOpen use compl-singleton
 mod List where
@@ -245,9 +245,9 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use ext
   pub from mathlib.Data.Set.Image.Set use image-comp, image-id
   pub from mathlib.Data.Set.Operations.Set use mem-univ, range
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       mem-compl-singleton_iff, subset-compl-singleton_iff
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Iic, Ioc, Ioo, mem-Ioi
+  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Iic, Ioc, Io, mem-Ioi
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ, image, singleton, univ
   unfoldable pub from mathlib.Data.Set.Restrict.Set use dom_restrict
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Iio, Ioi
@@ -277,10 +277,10 @@ pub mod Tendsto where
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use add
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use div-at_top
   pub from mathlib.Topology.Algebra.Order.Group.Tendsto use abs-nhds_ne-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Separation.Basic.Tendsto use const-nhds_iff
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use ContinuousOn, Continuous
 
   pub mod Continuous where
@@ -735,33 +735,33 @@ pub mod Real where
         (nhds_within_mono 𝟘 (Set.Subset.fold λ x hx. in_not λ e. ne_of_lt hx (out_eq e)))
 
   pub mod ContinuousOn where
-    pub log : Root.ContinuousOn Real.log (｛ 𝟘 ｝ˢ ᶜ)
+    pub log : Rot.ContinuousOn Real.log (｛ 𝟘 ｝ˢ ᶜ)
     unfolding Set Set.Ioi Set.dom_restrict Set.singleton ◌∈ᵖ◌ norm
-    log = Root.ContinuousOn.iff_Continuous-dom_restrict.1 (
+    log = Rot.ContinuousOn.iff_Continuous-dom_restrict.1 (
         simp (λ (x : ↥ (｛ 𝟘 {α = ℝ} ｝ˢ ᶜ)). log_of_ne-zero {x = x.0} (dec x.1))
-          (Root.Continuous.comp (OrderIso.continuous (OrderIso.symm exp_order_iso))
-            (Root.Continuous.Subtype-mk (Root.Continuous.norm continuous-Subtype-val) _)))
+          (Rot.Continuous.comp (OrderIso.continuous (OrderIso.symm exp_order_iso))
+            (Rot.Continuous.Subtype-mk (Rot.Continuous.norm continuous-Subtype-val) _)))
 
   pub mod Continuous where
     -- The real logarithm is continuous as a function from nonzero reals.
-    pub log : Root.Continuous λ (x : Subtype λ (x : ℝ). x ≢ᵖ 𝟘). Real.log x.0
+    pub log : Rot.Continuous λ (x : Subtype λ (x : ℝ). x ≢ᵖ 𝟘). Real.log x.0
     unfolding Set.Subsetᵖ Set.Unwrapᵖ Set.dom_restrict Set.singleton ∀ᵖ ◌∈ᵖ◌ ◌≡ᵖ◌ ◌≤ᵖ◌
     log =
-        Root.ContinuousOn.iff_Continuous-dom_restrict.0 (
-          Root.ContinuousOn.mono Real.ContinuousOn.log
+        Rot.ContinuousOn.iff_Continuous-dom_restrict.0 (
+          Rot.ContinuousOn.mono Real.ContinuousOn.log
             (Set.Subset.fold λ x hx. in_not (out_not hx)))
 
     -- The real logarithm is continuous as a function from positive reals.
-    pub log' : Root.Continuous λ (x : Subtype λ (x : ℝ). 𝟘 <ᵖ x). Real.log x.0
+    pub log' : Rot.Continuous λ (x : Subtype λ (x : ℝ). 𝟘 <ᵖ x). Real.log x.0
     unfolding Set Set.Subsetᵖ Set.dom_restrict Set.singleton ◌∈ᵖ◌ ◌≤ᵖ◌
-    log' = Root.ContinuousOn.iff_Continuous-dom_restrict.0 (
-        Root.ContinuousOn.mono Real.ContinuousOn.log
+    log' = Rot.ContinuousOn.iff_Continuous-dom_restrict.0 (
+        Rot.ContinuousOn.mono Real.ContinuousOn.log
           (Set.Subset.fold λ x hx. in_not λ e. ne_of_gt hx (out_eq e)))
 
   pub ContinuousAt-log : {x : ℝ} (hx : x ≢ 𝟘) → ContinuousAt log x
   ContinuousAt-log {x} hx =
       let m : x ∈ ｛ 𝟘 ｝ˢ ᶜ = Set.mem-compl-singleton_iff.1 hx in
-      ContinuousWithinAt.continuous_at (Root.ContinuousOn.unfold Real.ContinuousOn.log x m)
+      ContinuousWithinAt.continuous_at (Rot.ContinuousOn.unfold Real.ContinuousOn.log x m)
         (IsOpen.mem-nhds IsOpen.compl-singleton m)
 
   pub ContinuousAt-log_iff : {x : ℝ} → ContinuousAt log x ↔ x ≢ 𝟘
@@ -896,7 +896,7 @@ pub mod Real where
       continuous_on_to_fun' = Real.ContinuousOn.exp;
       continuous_on_inv_fun' =
           unfold Set Set.Ioi ◌∈ᵖ◌ in
-          Root.ContinuousOn.fold
+          Rot.ContinuousOn.fold
             λ _ hx. ContinuousAt.continuous_within_at (ContinuousAt-log (ne_of_gt hx));
     };
     open_source' = IsOpen.univ;
@@ -924,16 +924,16 @@ pub mod Real where
   pub image-log-Ioi : {a : ℝ} (ha : 𝟘 < a) → log '' Set.Ioi a ≡ Set.Ioi (log a)
   unfolding Set Set.Ici Set.Ioi Set.Subsetᵖ Set.singleton ◌∈ᵖ◌ ◌≡ᵖ◌ ◌≤ᵖ◌
   image-log-Ioi ha =
-      Root.ContinuousOn.image-Ioi_of_StrictMonoOn
-        (Root.ContinuousOn.mono Real.ContinuousOn.log
+      Rot.ContinuousOn.image-Ioi_of_StrictMonoOn
+        (Rot.ContinuousOn.mono Real.ContinuousOn.log
           (in_all₂ λ x hx. in_not λ e. ne_of_gt (lt_of_lt_of_le ha hx) (out_eq e)))
         (StrictMonoOn.mono StrictMonoOn-log (in_all₂ λ x. lt_of_lt_of_le ha)) Tendsto-log-at_top
 
   pub image-log-Ici : {a : ℝ} (ha : 𝟘 < a) → log '' Set.Ici a ≡ Set.Ici (log a)
   unfolding Set Set.Ici Set.Ioi Set.Subsetᵖ Set.singleton ◌∈ᵖ◌ ◌≡ᵖ◌ ◌≤ᵖ◌
   image-log-Ici ha =
-      Root.ContinuousOn.image-Ici_of_MonotoneOn
-        (Root.ContinuousOn.mono Real.ContinuousOn.log
+      Rot.ContinuousOn.image-Ici_of_MonotoneOn
+        (Rot.ContinuousOn.mono Real.ContinuousOn.log
           (in_all₂ λ x hx. in_not λ e. ne_of_gt (lt_of_lt_of_le ha hx) (out_eq e)))
         (MonotoneOn.mono (StrictMonoOn.monotone_on StrictMonoOn-log)
           (in_all₂ λ x. lt_of_lt_of_le ha))
@@ -965,10 +965,10 @@ pub mod Real where
             (in_all₂ λ x hx. in_not λ e. ne_of_gt (lt_of_lt_of_le ha ((out_and hx).0)) (out_eq e)))
           (StrictMonoOn.mono StrictMonoOn-log (in_all₂ λ x hx. lt_of_lt_of_le ha ((out_and hx).0)))
 
-    pub image-log-Ioo : log '' Set.Ioo a b ≡ Set.Ioo (log a) (log b)
+    pub image-log-Io : log '' Set.Io a b ≡ Set.Io (log a) (log b)
     unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
-    image-log-Ioo =
-        mathlib.Topology.Order.IntermediateValue.ContinuousOn.image-Ioo_of_StrictMonoOn hab
+    image-log-Io =
+        mathlib.Topology.Order.IntermediateValue.ContinuousOn.image-Io_of_StrictMonoOn hab
           (mathlib.Topology.ContinuousOn.ContinuousOn.mono Real.ContinuousOn.log (
             Set.subset-compl-singleton_iff.1
               λ m. ne_of_gt (lt_of_lt_of_le ha ((out_and m).0)) refl))
@@ -978,15 +978,15 @@ pub mod Real where
       {a b : ℝ} (ha : 𝟘 < a) (hb : 𝟘 < b) → log '' ⟦⟦ a ， b ⟧⟧ ≡ ⟦⟦ log a ， log b ⟧⟧
   unfolding Set.Icc Set.Unwrapᵖ Set.u_icc ◌∈ᵖ◌ ◌∧ᵖ◌
   image-log-u_icc ha hb =
-      Root.ContinuousOn.image-u_icc_of_MonotoneOn
-        (Root.ContinuousOn.mono Real.ContinuousOn.log (
+      Rot.ContinuousOn.image-u_icc_of_MonotoneOn
+        (Rot.ContinuousOn.mono Real.ContinuousOn.log (
           Set.subset-compl-singleton_iff.1
             λ m. ne_of_gt (lt_of_lt_of_le (lt-min ha hb) ((out_and m).0)) refl))
         (MonotoneOn.mono (StrictMonoOn.monotone_on StrictMonoOn-log)
           ((Set.Icc.subset-Ioi_iff inf-le-sup).1 (lt-min ha hb)))
 
-  pub image-log-Ioo-zero : {a : ℝ} (ha : 𝟘 < a) → log '' Set.Ioo 𝟘 a ≡ Set.Iio (log a)
-  image-log-Ioo-zero ha =
+  pub image-log-Io-zero : {a : ℝ} (ha : 𝟘 < a) → log '' Set.Io 𝟘 a ≡ Set.Iio (log a)
+  image-log-Io-zero ha =
       rw (← exp-log ha, ← image-exp-Iio, ← Set.image-comp, log-comp-exp, Set.image-id, exp-log ha)
 
   pub image-log-Ioc-zero : {a : ℝ} (ha : 𝟘 < a) → log '' Set.Ioc 𝟘 a ≡ Set.Iic (log a)
@@ -1158,11 +1158,11 @@ pub mod Positivity where
 -- ── rulesets
 pub ruleset simps = (Real.log-zero, Real.log-one, Real.log-exp, Real.log-pow, Real.image-log-Ico,
     Real.log-abs, Real.log-neg-eq-log, Real.log-inv, Real.log-zpow, Real.image-log-u_icc,
-    Real.log-eq-zero, Real.exp_partial_homeomorph_symm_apply, Real.image-log-Ioo,
+    Real.log-eq-zero, Real.exp_partial_homeomorph_symm_apply, Real.image-log-Io,
     Real.image-log-Ici, Real.exp_partial_homeomorph-target, Real.image-log-Icc,
     Real.exp_partial_homeomorph_apply, Real.image-log-Ioi, Real.exp_partial_homeomorph-source,
     Real.range-log, Real.ContinuousAt-log_iff, Real.log-div_self, Real.log-comp-exp,
-    Real.image-log-Ioo-zero, Real.image-log-Ioc-zero, Real.image-log-Ioc)
+    Real.image-log-Io-zero, Real.image-log-Ioc-zero, Real.image-log-Ioc)
 
 pub ruleset gcongr = (Real.log-lt-log, Real.log-le-log)
 

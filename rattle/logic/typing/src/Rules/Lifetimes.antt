@@ -14,9 +14,9 @@ from RattleOwnership.Tokens use Token, entire
 from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', itself, mono, rotate, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
     Plain, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use atom_join, atom_split
 from RattleTypes.Builtin.Owned {𝓁} use interchange
@@ -28,15 +28,15 @@ from RattleTyping.Context.Reserves {𝓁} use Tally, in_reserve, of_atom, reserv
 from RattleTyping.Holder {𝓁} use all_dead
 from RattleTyping.Holders.Shell {𝓁} use atom_expires
 from RattleTyping.Loans {𝓁} use Key, Live, after_end, forever, is_live_key
-from RattleTyping.Proofs.Context {𝓁} use variables_keep, variables_weaken, with_loans
-from RattleTyping.Proofs.Loans {𝓁} use
+from RattleTyping.Profs.Context {𝓁} use variables_keep, variables_weaken, with_loans
+from RattleTyping.Profs.Loans {𝓁} use
     begin_key, each_of, end_key, fits_begin, fits_end, now_ended, now_live, still_live
-from native.Bool use eqb, eqb-eq-true_iff, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, eqb-eq-true_iff, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub may_end : Key → (guards : List (List Key)) → Bool
+abbrev pub may_end : Key → (guards : List (List Key)) → Bol
 may_end key guards = not (eqb forever key) && eqb ((tally guards).of_key key) 0
 
 pub has_an_atom :
@@ -48,7 +48,7 @@ has_an_atom key guards =
         | false ↦ λ _. refl
       ]
 
-abbrev pub may_begin : Key → List Live → (guards : List (List Key)) → Bool
+abbrev pub may_begin : Key → List Live → (guards : List (List Key)) → Bol
 may_begin key live guards = not (is_live_key key live) && eqb ((tally guards).of_key key) 0
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
@@ -144,10 +144,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         have [ "atom" ] [ "atom" ] (
             atom_split a entire
             ⨾ along (of_entry Γ.most_guards a) (sym ((eqb-eq-true_iff (t.of_key key) 0).0 both.1)))
-        have [ "tools" ] [ "alive", "dead" ] itself
+        have [ "tols" ] [ "alive", "dead" ] itself
         have [ "atom", "alive", "reserves" ] [ "alive", "reserves" ]
             (atom_added Γ.most_guards (key, a) Γ.live Γ.token t)
-        have [ "alive", "dead" ] [ "tools" ] itself
+        have [ "alive", "dead" ] [ "tols" ] itself
         have [ "variables" ] [ "variables" ]
             (variables_keep E (begin_key (key, a) E) Γ.variables (fits_begin E (key, a) is_new))
         going_on (next a) ended itself;
@@ -168,10 +168,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       run = λ next. record {
         it = λ ended. do
           let E = atoms_of Γ ended
-          have [ "tools" ] [ "alive", "dead" ] itself
+          have [ "tols" ] [ "alive", "dead" ] itself
           update [ "dead", "alive", "reserves" ] [ "dead", "alive", "reserves" ]
               (atoms_end Γ.most_guards key Γ.live ended Γ.token Γ.guards may)
-          have [ "alive", "dead" ] [ "tools" ] itself
+          have [ "alive", "dead" ] [ "tols" ] itself
           have [ "variables" ] [ "variables" ] (
               variables_weaken E (end_key key E) (after_end key) Γ.variables
                 λ L. fits_end E key L (has_an_atom key Γ.guards may))

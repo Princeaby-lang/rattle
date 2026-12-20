@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Proofs.Cycle
+public import X86Demo.ProfInfra.Profs.Cycle
 
 /-! Address computations in ordinary user mode: their checks pass in the lower half. -/
 
@@ -21,7 +21,7 @@ theorem canonical_high {a : U64} (high : 2 ^ 64 - 2 ^ 47 ≤ a.toNat) : canonica
     rw [BitVec.toNat_not]
     omega
   have flipped := canonical_low (r := r) low
-  rwa [canonical, canonicalAt, BitVec.not_not, Bool.or_comm] at flipped
+  rwa [canonical, canonicalAt, BitVec.not_not, Bol.or_comm] at flipped
 
 theorem toNat_add {k : Nat} (low : la.toNat + k < 2 ^ 47) :
     (la + Bits.ofNat 64 k).toNat = la.toNat + k := by
@@ -57,8 +57,8 @@ theorem clearTop_low (low : la.toNat < 2 ^ 47) : la.setBit 63 false = la := by
   exact BitVec.xor_zero
 
 theorem Ordinary.untag (o : Ordinary h r) (low : la.toNat < 2 ^ 47) : untag r la = la := by
-  have ⟨tags, upper⟩ := Bool.or_eq_false_iff.1 o.system.noPointerMasking
-  have ⟨wide, narrow⟩ := Bool.or_eq_false_iff.1 tags
+  have ⟨tags, upper⟩ := Bol.or_eq_false_iff.1 o.system.noPointerMasking
+  have ⟨wide, narrow⟩ := Bol.or_eq_false_iff.1 tags
   have start : r.tagStart la = 63 := by
     rw [Regs.tagStart, msb_low low, wide, narrow]
     rfl
@@ -105,7 +105,7 @@ theorem Names.flat (unbased : longModeBase r seg = 0#64) (span : Span la size) :
 theorem Ordinary.segment (o : Ordinary h r) (names : Names r seg offset size la)
     (span : Span la size) :
     Segmentation.linear r seg offset size kind = .ret la := by
-  have ⟨_, upper⟩ := Bool.or_eq_false_iff.1 o.system.noPointerMasking
+  have ⟨_, upper⟩ := Bol.or_eq_false_iff.1 o.system.noPointerMasking
   simp only [Segmentation.linear, o.mode, Segmentation.flat, o.start, names.linear, upper,
     o.checkedData span.low span.some, Segmentation.checked, canonicalRange_low span.low span.some]
   exact ite_self _
@@ -117,8 +117,8 @@ theorem Ordinary.linear (o : Ordinary h r) (names : Names r seg offset size la)
   refine bind_done rfl ?_
   simp only [o.segment names span, names.offset, names.base]
   refine bind_done rfl ?_
-  iterate 2 refine bind_done (when_false (Bool.and_false _)) ?_
-  refine bind_done (when_false (by rw [first, Bool.and_false])) ?_
+  iterate 2 refine bind_done (when_false (Bol.and_false _)) ?_
+  refine bind_done (when_false (by rw [first, Bol.and_false])) ?_
   exact bind_done (when_done (o.checkSeparation seg kind first last)) rfl
 
 theorem attempt_done {α : Type} {m : Sem α} {a} (done : m env r = .ret (a, r)) :
@@ -130,7 +130,7 @@ theorem attempt_done {α : Type} {m : Sem α} {a} (done : m env r = .ret (a, r))
 theorem Ordinary.checkAlignment (o : Ordinary h r) :
     Sem.checkAlignment la size env r = .ret ((), r) := by
   refine bind_done rfl (when_false ?_)
-  rw [checksAlignment, o.user.noAlignment, Bool.and_false]
+  rw [checksAlignment, o.user.noAlignment, Bol.and_false]
   rfl
 
 theorem Ordinary.linearAligned (o : Ordinary h r) (names : Names r seg offset size la)

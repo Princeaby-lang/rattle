@@ -283,7 +283,7 @@ fn nodes_in_preorder_make_a_term() {
 }
 
 #[test]
-fn a_term_that_is_too_deep_is_refused() {
+fn a_term_that_is_to_deep_is_refused() {
     let deep = (0..400_000).fold(Term::Number(0), |body, _| {
         Term::let_in("x", native("ℕ"), body)
     });
@@ -429,8 +429,8 @@ fn a_tactic_proves_only_what_is_true() {
         let claim = call(native("◌≤◌"), [Term::Number(low), Term::Number(high)]);
         let first = Term::tactic(tactic, Fields::default());
         let second = Term::tactic("grind_qf", Fields::default());
-        let proof = Term::tactic("first_of", fields([("", first), ("", second)]));
-        check(vec![("holds", claim, proof)], "")
+        let prof = Term::tactic("first_of", fields([("", first), ("", second)]));
+        check(vec![("holds", claim, prof)], "")
     };
 
     prove("omega", 1, 2).unwrap();

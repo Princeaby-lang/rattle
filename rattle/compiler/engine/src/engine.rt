@@ -20,7 +20,7 @@ use crate::rules::Rules;
 use crate::schedule::Schedule;
 use crate::store::Store;
 use crate::wave::{request_all, run_wave};
-use pool::Pool;
+use pol::Pol;
 use std::marker::Model;
 
 /// The inputs of the queries that follow `R`, and the results built from them so far.
@@ -128,7 +128,7 @@ pub fn build<R: Queries<Q>, Q: Send + Sync>(
     engine: &mut Engine<R>,
     queries: &Q,
     goals: &[R::Key],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), Cycle<R::Key>>
     requires used { AreInputs engine.old.inputs (R-Queries.uses queries.now) }
     requires presumed { All (λ goal. AreInputs engine.old.inputs (R-Rules.presumes goal)) goals.now }
@@ -145,8 +145,8 @@ pub fn build<R: Queries<Q>, Q: Send + Sync>(
           (λ cycle. Any (λ goal. ReachesCycle R-Rules.needs engine.new.results goal cycle) goals.now)
     }
 {
-    'rounds: loop {
-        run_waves(engine, queries, goals, pool);
+    'rounds: lop {
+        run_waves(engine, queries, goals, pol);
 
         let Some(goal) = engine.first_unbuilt(goals) else {
             return Ok(());
@@ -163,7 +163,7 @@ fn run_waves<R: Queries<Q>, Q: Send + Sync>(
     engine: &mut Engine<R>,
     queries: &Q,
     goals: &[R::Key],
-    pool: &Pool,
+    pol: &Pol,
 )
     requires used { AreInputs engine.old.inputs (R-Queries.uses queries.now) }
     requires presumed { All (λ goal. AreInputs engine.old.inputs (R-Rules.presumes goal)) goals.now }
@@ -182,7 +182,7 @@ fn run_waves<R: Queries<Q>, Q: Send + Sync>(
             &mut engine.store,
             &mut engine.schedule,
             &mut engine.executed,
-            pool,
+            pol,
         );
     }
 

@@ -29,7 +29,7 @@ struct Asked {
     s: Size,
     a: Operand,
     by: u64,
-    is_not: bool,
+    is_not: bol,
 }
 
 /// A divisor as an odd number and a power of two, and what undoes a product by the odd number.
@@ -52,7 +52,7 @@ fn parts_of(s: Size, by: u64) -> Parts {
     Parts { odd, twos, undo }
 }
 
-fn undoes(s: Size, by: u64, p: Parts) -> bool
+fn undoes(s: Size, by: u64, p: Parts) -> bol
     ensures { T result → Undoes s by p }
 {
     let width = word::width_of(s);
@@ -66,7 +66,7 @@ fn undoes(s: Size, by: u64, p: Parts) -> bool
 }
 
 /// Whether a turn of `a` by `n` bits wrote `x`.
-fn is_turned(out: &Func, v: &Values, x: Operand, s: Size, a: Operand, n: u64) -> bool
+fn is_turned(out: &Func, v: &Values, x: Operand, s: Size, a: Operand, n: u64) -> bol
     requires { Readable_ out.now v.now × Live out.now x }
     ensures { T result → Made out.now v.now x BinOp.Rol s a (Operand.Imm n) }
 {
@@ -154,7 +154,7 @@ fn by_parts(w: &mut Walk, test: Test, asked: Asked) -> Test
 /// How many rows of a block are read for other uses of a remainder.
 const MAX_ROWS: u32 = 24;
 
-fn computes_on(f: &Func, b: Label, rest: Operand) -> bool {
+fn computes_on(f: &Func, b: Label, rest: Operand) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     for k in 0..insts.len.min(MAX_ROWS) {
         let inst = f.insts[(insts.first as usize % INSTS + k as usize) % INSTS];
@@ -173,7 +173,7 @@ fn computes_on(f: &Func, b: Label, rest: Operand) -> bool {
 }
 
 /// Whether the block or one after it wants the remainder itself.
-fn is_wanted(f: &Func, b: Label, rest: Operand) -> bool {
+fn is_wanted(f: &Func, b: Label, rest: Operand) -> bol {
     let follows = match f.blocks[b.id as usize % BLOCKS].term {
         Term::Branch { yes, no, .. } => computes_on(f, yes, rest) || computes_on(f, no, rest),
         _ => false,

@@ -24,12 +24,12 @@ use types::{FloatTy, Head, IntTy, Items, Parameter, Part, Scalar, Sort, Ty};
 use walk::Members;
 
 impl<'a> Solver<'a> {
-    pub(super) fn is_contested_lookup(
+    pub(super) fn is_contested_lokup(
         &self,
         inference: &Inference,
         trait_id: ItemId,
         self_ty: Ty,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
@@ -41,7 +41,7 @@ impl<'a> Solver<'a> {
 
     /// Whether a witness is undecided, or has an impl where a guess might have taken an assumption.
     /// If not, any such guess was right.
-    pub fn may_contradict_guess(&self, inference: &Inference, witness: Ty) -> bool
+    pub fn may_contradict_guess(&self, inference: &Inference, witness: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table witness }
     {
@@ -50,7 +50,7 @@ impl<'a> Solver<'a> {
         })
     }
 
-    fn head_may_contradict_guess(&self, inference: &Inference, witness: Ty) -> bool
+    fn head_may_contradict_guess(&self, inference: &Inference, witness: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table witness }
     {
@@ -78,9 +78,9 @@ impl<'a> Solver<'a> {
         &self,
         inference: &Inference,
         trait_id: ItemId,
-        is_blanket: bool,
+        is_blanket: bol,
         head: Head,
-    ) -> bool
+    ) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -101,7 +101,7 @@ impl<'a> Solver<'a> {
 
     /// Whether a guess might give a number its type. That includes goals that the solver never
     /// raises, as for a projection in a callee's header.
-    pub fn may_guess_number(&self, inference: &Inference) -> bool
+    pub fn may_guess_number(&self, inference: &Inference) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -115,7 +115,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether an assumption of this trait invites a guess at an argument that isn't its `Self`.
-    pub fn assumes_two_types(&self, inference: &Inference, trait_id: ItemId) -> bool
+    pub fn assumes_two_types(&self, inference: &Inference, trait_id: ItemId) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -131,7 +131,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether an assumption of this trait is about `left` and another type, even if no impl contests it.
-    pub fn assumes_two_types_of(&self, inference: &Inference, trait_id: ItemId, left: Ty) -> bool
+    pub fn assumes_two_types_of(&self, inference: &Inference, trait_id: ItemId, left: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires left { Has inference.now.table left }
     {
@@ -154,7 +154,7 @@ impl<'a> Solver<'a> {
         trait_id: ItemId,
         left: Ty,
         right: Ty,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires left { Has inference.now.table left }
         requires right { Has inference.now.table right }
@@ -173,7 +173,7 @@ impl<'a> Solver<'a> {
 
     /// Whether an assumption is about a type with a number inside. Any use of such a type may then
     /// invite a guess, even one that is built in here.
-    pub fn assumes_around_number(&self, inference: &Inference) -> bool
+    pub fn assumes_around_number(&self, inference: &Inference) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -195,7 +195,7 @@ impl<'a> Solver<'a> {
         inference: &Inference,
         trait_id: ItemId,
         bound: Ty,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table bound }
     {
@@ -215,8 +215,8 @@ impl<'a> Solver<'a> {
         &self,
         inference: &Inference,
         trait_id: ItemId,
-        counts_itself: bool,
-    ) -> bool
+        counts_itself: bol,
+    ) -> bol
         requires { IsReady self.now inference.now }
     {
         for it in self.assumed() {
@@ -234,12 +234,12 @@ impl<'a> Solver<'a> {
         false
     }
 
-    fn reaches(&self, from: ItemId, to: ItemId, counts_itself: bool) -> bool {
+    fn reaches(&self, from: ItemId, to: ItemId, counts_itself: bol) -> bol {
         (counts_itself && from == to) || self.impls().leads_to(from, to)
     }
 
-    /// Whether a guess at an inherent impl's bounds might make lookup pass over its methods.
-    pub fn is_contested_impl(&self, inference: &Inference, id: ItemId, self_ty: Ty) -> bool
+    /// Whether a guess at an inherent impl's bounds might make lokup pass over its methods.
+    pub fn is_contested_impl(&self, inference: &Inference, id: ItemId, self_ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
         requires is_item { IsItem self.now.items.now id }
@@ -283,7 +283,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether a goal with an unknown could fit both this assumption and an impl or a rule.
-    fn is_contestable(&self, inference: &Inference, trait_id: ItemId, it: &Assumed) -> bool
+    fn is_contestable(&self, inference: &Inference, trait_id: ItemId, it: &Assumed) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { HasAssumption inference.now.table it.now }
         requires is_trait { IsTrait self.now.items.now trait_id }
@@ -298,7 +298,7 @@ impl<'a> Solver<'a> {
     }
 
     /// These bounds may be left unwritten, so no reader takes a type from one.
-    pub(crate) fn suggests_nothing(&self, trait_id: ItemId) -> bool {
+    pub(crate) fn suggests_nothing(&self, trait_id: ItemId) -> bol {
         matches!(
             self.impls().rule(trait_id),
             Some(Rule::Drop | Rule::Unconditional)
@@ -307,7 +307,7 @@ impl<'a> Solver<'a> {
 
     /// Whether a goal about this type could lead to one that an assumption fits. That takes a
     /// parameter, if each assumption has one.
-    pub fn may_reach_assumption(&self, inference: &Inference, ty: Ty) -> bool
+    pub fn may_reach_assumption(&self, inference: &Inference, ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table ty }
     {
@@ -360,7 +360,7 @@ pub(crate) fn declared_contests(
 }
 
 /// The types that numbers default to don't count.
-fn names_number(inference: &Inference, ty: Ty) -> bool
+fn names_number(inference: &Inference, ty: Ty) -> bol
     requires { Has inference.now.table ty }
 {
     inference.any_part(ty, |part| match inference.head(part) {
@@ -387,7 +387,7 @@ fn traits_in_parts(items: &Items, trait_id: ItemId) -> SmallVec<ItemId>
     found
 }
 
-fn may_hold_type(inference: &Inference, whole: Ty, ty: Ty) -> bool
+fn may_hold_type(inference: &Inference, whole: Ty, ty: Ty) -> bol
     requires { Has inference.now.table whole × Has inference.now.table ty }
 {
     inference.any_part(

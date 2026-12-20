@@ -28,13 +28,13 @@ from RattleAssembly.Bytes use
     index_number, indirect, prefix_code, three_fields, vex
 from RattleAssembly.Forms use is_address
 from RattleAssembly.State use Register, Size, number
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleX86Decoding.Decoding use Decodes
 from RattleX86Decoding.Encoded use Encoded, IsReadable, NamesOperand, NamesReg, with_limits
 from RattleX86Decoding.Fields use Immediate, IsEncodedBy, Operand, after_opcode
 from RattleX86Decoding.Heads use IsPlain, head_of_evex, parse_head
-from RattleX86Decoding.Proofs.Evex use parse_evex
-from RattleX86Decoding.Proofs.Simulation use
+from RattleX86Decoding.Profs.Evex use parse_evex
+from RattleX86Decoding.Profs.Simulation use
     IsReadable-with_limits, decodes_as_encoded, simulate_encoded, simulation
 from RattleX86Decoding.Readers use everywhere, unknown
 from X86.Base.Bits use Byte
@@ -42,9 +42,9 @@ from X86.Config.Config use CpuModel, CpuModel-has
 from X86.Config.Feature use Feature, avx512f
 from X86.Decode.Head use Head, empty
 from X86.Syntax.Instr use Instr
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -55,18 +55,18 @@ pub record Counts : Type 0 where
   pub second : ℕ
   pub last : ℕ
 
-abbrev pub is_within : ℕ → Place → Bool
+abbrev pub is_within : ℕ → Place → Bol
 is_within count (direct r) = ltb r count
 is_within count (indirect a) = ltb 0 count && is_address a
 
-abbrev pub are_within : Counts → (r second : ℕ) → Place → Bool
+abbrev pub are_within : Counts → (r second : ℕ) → Place → Bol
 are_within counts r second place =
     ltb r counts.first && ltb second counts.second && is_within counts.last place
 
-abbrev pub are_at_most : ℕ → Counts → Bool
+abbrev pub are_at_most : ℕ → Counts → Bol
 are_at_most n counts = leb counts.first n && leb counts.second n && leb counts.last n
 
-abbrev pub is_readable : Counts → Form → Bool
+abbrev pub is_readable : Counts → Form → Bol
 is_readable counts (evex _ _ opcode r second mask place last) =
     (leb 0x100 opcode && ltb opcode 0x400 && ltb mask 16 && ltb (length last) 2)
     && are_at_most 32 counts
@@ -135,8 +135,8 @@ is_spelled [] _ = (nothing, omega, refl)
 is_spelled [ n ] _ = (u8 n, omega, refl)
 is_spelled (_ ∷ _ ∷ _) _long = absurd omega
 
-mod _ (c : CpuModel) (apx : Bool) (features : List Feature) (counts : Counts) (prefix : Prefix)
-    (is_wide : Bool) (opcode r second mask : ℕ) (last : List ℕ) where
+mod _ (c : CpuModel) (apx : Bol) (features : List Feature) (counts : Counts) (prefix : Prefix)
+    (is_wide : Bol) (opcode r second mask : ℕ) (last : List ℕ) where
   abbrev pub head : Place → Head
   head place =
       head_of_evex (opcode / 256) is_wide (r % 16 / 8 * 8 + r / 16 * 16) (index_bit place * 8)
@@ -209,7 +209,7 @@ mod _ (c : CpuModel) (apx : Bool) (features : List Feature) (counts : Counts) (p
         ≡ some (head place, after_opcode (view place).fields)
   reads_head place is_valid has =
       let bits = has_bits r place (grind_qf only is_valid) in
-      let same_bit : bit is_wide ≡ of_bool is_wide = grind_qf only in
+      let same_bit : bit is_wide ≡ of_bol is_wide = grind_qf only in
       rw (after_head place, bits.2, same_bit, ← (is_laid r place last).0)
         (parse_evex c apx 14 _ _ (r % 16 / 8) (index_bit place) (base_bit place) (r / 16)
           (opcode / 256) is_wide (second % 16) (prefix_code prefix) (mask / 8) 2 (second / 16)
@@ -229,7 +229,7 @@ known counts last = record {
 }
 
 abbrev pub vex_parts :
-    Prefix → (is_long is_wide : Bool) (opcode r second : ℕ) → Place → List ℕ → Parts
+    Prefix → (is_long is_wide : Bol) (opcode r second : ℕ) → Place → List ℕ → Parts
 vex_parts prefix is_long is_wide opcode r second place last = record {
   prefix = to_prefix prefix;
   force_rex = false;
@@ -246,7 +246,7 @@ reading opcode seen it = elim (eqb opcode 0) [
   | false ↦ let read = simulate_encoded seen in (read, everywhere it read)
 ]
 
-unfoldable pub claim : CpuModel → Bool → List Feature → Counts → Form → Instr → Claim
+unfoldable pub claim : CpuModel → Bol → List Feature → Counts → Form → Instr → Claim
 claim c apx features counts (evex prefix is_wide opcode r second mask place last) =
     reading opcode (view c apx features counts prefix is_wide opcode r second mask last place)
 claim c apx features counts (vex prefix is_long is_wide opcode r second place last) =
@@ -260,7 +260,7 @@ unfoldable pub computes : Unit {0}
 unfolding claim simulation
 computes = tt
 
-abbrev pub is_evex : Form → Bool
+abbrev pub is_evex : Form → Bol
 is_evex (evex _ _ _ _ _ _ _ _) = true
 is_evex _ = false
 
@@ -278,7 +278,7 @@ is_near _ (direct _) _given = (grind_qf, grind_qf, grind_qf, λ _. tt)
 is_near _ (indirect a) _given = (grind_qf, is_real_mem a grind_qf, grind_qf, λ _. tt)
 
 pub checked : (c : CpuModel) (features : List Feature) (counts : Counts) (form : Form) (it : Instr)
-    → ((apx : Bool) → Holds (claim c apx features counts form it))
+    → ((apx : Bol) → Holds (claim c apx features counts form it))
     → is_readable counts form ≡ true
     → Has c features
     → (is_evex form ≡ true → CpuModel-has c avx512f ≡ true)

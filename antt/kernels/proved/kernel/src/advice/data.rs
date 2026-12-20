@@ -6,7 +6,7 @@ use super::*;
 use crate::decl;
 use std::collections::HashSet;
 
-fn shaped(it: bool) {
+fn shaped(it: bol) {
     if !it {
         refuse(INVALID_SIGNATURE)
     }
@@ -71,7 +71,7 @@ impl Walk<'_> {
         }
     }
 
-    fn is_dimension(&self, t: T) -> bool {
+    fn is_dimension(&self, t: T) -> bol {
         matches!(tag(t), I0 | I1)
             || tag(t) == BVAR && self.class(aux(t) as usize) == Class::Dimension
     }

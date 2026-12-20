@@ -4,22 +4,22 @@
 -- A float's digits up to a given place. It is m * 2 ^ twos times the least one.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Floats.Fewest use unit_pos
-from Rattle.core.crate.proofs.Numbers.Floats.Limbs use weight_in_bits
-from Rattle.core.crate.proofs.Numbers.Floats.Quotients use
+from Rattle.core.crate.profs.Numbers.Floats.Fewest use unit_pos
+from Rattle.core.crate.profs.Numbers.Floats.Limbs use weight_in_bits
+from Rattle.core.crate.profs.Numbers.Floats.Quotients use
     divided_twice, halved_is, parts, quotient_of, same_fraction
-from Rattle.core.crate.proofs.Numbers.Floats.Tens use ten_to_pos, tens_are
+from Rattle.core.crate.profs.Numbers.Floats.Tens use ten_to_pos, tens_are
 from Rattle.core.specs.Numbers.FloatDigits use scale, unit
-from Rattle.core.specs.Numbers.FloatPlaces use EndsBy, HasRoom, halved, rounded_at, worth
+from Rattle.core.specs.Numbers.FloatPlaces use EndsBy, HasRom, halved, rounded_at, worth
 from Rattle.core.specs.Numbers.FloatSteps use IsScaled
 from Rattle.core.specs.Numbers.Limbs use IsQuotient, limb_weight
-from RattleSep.Proofs.Ieee.Numbers use pow-add, pow_mono, pow_pos
-from native.Bool use eqb
+from RattleSep.Profs.Ieee.Numbers use pow-add, pow_mono, pow_pos
+from native.Bol use eqb
 from native.Decide use dec_le
 from native.Nat use
     le_of_mul-le-mul_right, lt_of_mul-lt-mul_right, mod-lt, mul-le-mul, mul-le-mul_left,
     mul-le-mul_right, mul-lt-mul_of_pos_right, mul-pos, pow-le-pow_left, pow-le-pow_right
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 powers_eq : (base i j k l : ℕ) → i + j ≡ k + l → base ^ i * base ^ j ≡ base ^ k * base ^ l
@@ -32,14 +32,14 @@ split base i n part =
 pub tens_mono : (i j : ℕ) → i ≤ j → 10 ^ i ≤ 10 ^ j
 tens_mono i j h = let ten : 0 < 10 = omega only in pow-le-pow_right ten h
 
-as_quotient : {quarters twos place whole : ℕ} {is_whole : Bool}
+as_quotient : {quarters twos place whole : ℕ} {is_whole : Bol}
     → IsScaled quarters twos place whole is_whole
     → IsQuotient (quarters * scale twos place) unit whole is_whole
 as_quotient it = record { value = it.value; rest = it.rest }
 
 -- ---- The first digit
 
-mod _ {m twos place whole : ℕ} {is_whole : Bool}
+mod _ {m twos place whole : ℕ} {is_whole : Bol}
     (it : IsScaled (4 * m) twos place whole is_whole) where
   from : whole * unit ≤ worth (m * 2 ^ twos) place
   from = omega only (parts (as_quotient it))
@@ -83,12 +83,12 @@ ends_by m twos =
         (omega only (ap (λ x. 4 * m * 5 ^ places * 10 ^ 309 * x) halves, ap (λ x. digits * 10 ^ 309 * x) four)) in
     grind_qf only (quotient_of _ unit digits 0 true unit_pos all refl).rest
 
-pub has_room : (m twos place : ℕ)
+pub has_rom : (m twos place : ℕ)
     → m < 2 ^ 53
     → twos < 2047
     → place - 309 ≤ 1074 - twos
-    → HasRoom (m * 2 ^ twos) place
-has_room m twos place small few early =
+    → HasRom (m * 2 ^ twos) place
+has_rom m twos place small few early =
     let most : 2 ^ twos * 10 ^ (place - 309) ≤ 10 ^ 1074 = elim (dec_le twos 1074) [
       | yes part ↦
           let two : 2 ≤ 10 = omega only in
@@ -101,28 +101,28 @@ has_room m twos place small few early =
     omega only (mul-le-mul fits most)
 
 pub fits_limbs : (m twos place shift : ℕ)
-    → HasRoom (m * 2 ^ twos) place
+    → HasRom (m * 2 ^ twos) place
     → shift ≤ twos + 64
     → m * 10 ^ (place - 309) * 2 ^ shift < limb_weight 74
-fits_limbs m twos place shift room few =
+fits_limbs m twos place shift rom few =
     let most = rw (pow-add 2 twos 64) at (pow_mono {i = shift} {j = twos + 64} few) in
     rw (weight_in_bits 74)
-      (omega only (room, mul-le-mul_left (m * 10 ^ (place - 309)) most))
+      (omega only (rom, mul-le-mul_left (m * 10 ^ (place - 309)) most))
 
-pub fits_digits : (magnitude place : ℕ) → HasRoom magnitude place → rounded_at magnitude place < 10 ^ 767
-fits_digits magnitude place room =
+pub fits_digits : (magnitude place : ℕ) → HasRom magnitude place → rounded_at magnitude place < 10 ^ 767
+fits_digits magnitude place rom =
     let value = worth magnitude place in
     let it : IsQuotient (2 * value) unit (2 * value / unit) (eqb (2 * value % unit) 0) =
       record { value = refl; rest = refl } in
     let tens = rw (pow-add 10 (place - 309) 309) at (tens_mono place (place - 309 + 309) (omega only)) in
     let halves : 2 * value / unit < 10 ^ 767 =
       lt_of_mul-lt-mul_right unit
-        (omega only (parts it, mul-le-mul_left magnitude tens, mul-le-mul_right (10 ^ 309) room)) in
+        (omega only (parts it, mul-le-mul_left magnitude tens, mul-le-mul_right (10 ^ 309) rom)) in
     rw (← halved_is value unit unit_pos it) (grind_qf only halves)
 
 -- ---- Rounding
 
-pub by_word : {m twos known halves kept : ℕ} {first second : Bool} (place : ℕ)
+pub by_word : {m twos known halves kept : ℕ} {first second : Bol} (place : ℕ)
     → place ≤ known
     → IsScaled (8 * m) twos known halves first
     → IsQuotient halves (10 ^ (known - place)) kept second
@@ -135,7 +135,7 @@ by_word {m} {twos} {known} place early scaled cut =
         (omega only (ap (λ tens. 8 * m * 2 ^ twos * unit * tens) (split 10 place known early)))
         (divided_twice unit_pos (ten_to_pos _) (as_quotient scaled) cut))
 
-pub by_limbs : {whole kept : ℕ} {first second : Bool} (m twos place shift limbs : ℕ)
+pub by_limbs : {whole kept : ℕ} {first second : Bol} (m twos place shift limbs : ℕ)
     → shift + 1073 ≡ twos + 64 * limbs
     → IsQuotient (m * 10 ^ (place - 309) * 2 ^ shift) (limb_weight limbs) whole first
     → IsQuotient whole (10 ^ (309 - place)) kept second

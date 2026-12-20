@@ -5,23 +5,23 @@
 
 use crate::{Build, read};
 use base::ItemId;
-use pool::Pool;
+use pol::Pol;
 
 #[unconfined]
-pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
+pub fn run_all(build: &mut Build, pol: &Pol, core: &str, cases: &str) {
     // These have no core, or a small one of their own.
-    accept(build, pool, cases, &[("app", "traits")]);
+    accept(build, pol, cases, &[("app", "traits")]);
     build.keep(0);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[("core", "levels/library"), ("app", "levels/app")],
     );
     build.keep(0);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[
             ("alloc", "types/library"),
@@ -31,7 +31,7 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
     );
     refuse(
         build,
-        pool,
+        pol,
         cases,
         "types/refused",
         &["DifferentParameters", "OtherInvariant"],
@@ -39,7 +39,7 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
     build.keep(0);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[
             ("core", "futures/library"),
@@ -49,7 +49,7 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
     );
     refuse(
         build,
-        pool,
+        pol,
         cases,
         "futures/refused",
         &[
@@ -61,7 +61,7 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
     build.keep(0);
     refuse(
         build,
-        pool,
+        pol,
         cases,
         "lang_items",
         &[
@@ -74,10 +74,10 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
     );
     build.keep(0);
 
-    accept(build, pool, core, &[("core", ".")]);
+    accept(build, pol, core, &[("core", ".")]);
     refuse(
         build,
-        pool,
+        pol,
         cases,
         "families",
         &[
@@ -88,19 +88,19 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
         ],
     );
     build.keep(1);
-    accept(build, pool, cases, &[("std", "boxes")]);
+    accept(build, pol, cases, &[("std", "boxes")]);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[("code", "code"), ("meaning", "code/meaning")],
     );
     build.keep(2);
-    accept(build, pool, cases, &[("app", "declarations")]);
+    accept(build, pol, cases, &[("app", "declarations")]);
     build.keep(2);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[("app", "guarantees/app"), ("meaning", "guarantees/meaning")],
     );
@@ -108,53 +108,53 @@ pub fn run_all(build: &mut Build, pool: &Pool, core: &str, cases: &str) {
         assert!(
             build
                 .summaries
-                .find(ItemId::root("app").child(name))
+                .find(ItemId::rot("app").child(name))
                 .is_some_and(|it| it.is_plain),
             "a mark is a claim"
         );
     }
 
-    each_indent(build, pool, cases);
-    each_section(build, pool, cases, "refused.rt", 2);
-    each_section(build, pool, cases, "refused_guarantees.rt", 2);
-    each_section(build, pool, cases, "refused_names.rt", 2);
-    each_section(build, pool, cases, "refused_positions.rt", 2);
-    each_section(build, pool, cases, "trait_specs.rt", 2);
+    each_indent(build, pol, cases);
+    each_section(build, pol, cases, "refused.rt", 2);
+    each_section(build, pol, cases, "refused_guarantees.rt", 2);
+    each_section(build, pol, cases, "refused_names.rt", 2);
+    each_section(build, pol, cases, "refused_positions.rt", 2);
+    each_section(build, pol, cases, "trait_specs.rt", 2);
 
     build.keep(1);
     accept(
         build,
-        pool,
+        pol,
         cases,
         &[("alloc", "boxes"), ("std", "prelude")],
     );
-    each_section(build, pool, cases, "refused_rings.rt", 3);
+    each_section(build, pol, cases, "refused_rings.rt", 3);
 }
 
 #[unconfined]
-fn each_indent(build: &mut Build, pool: &Pool, cases: &str) {
+fn each_indent(build: &mut Build, pol: &Pol, cases: &str) {
     let text = read(&format!("{cases}/indents/app/src/lib.rt")).expect("the file is there");
 
     for line_start in ["\n", "\n  ", "\n           "] {
         build.keep(2);
-        build.add_root(pool, "app", cases, text.replace("\n", line_start));
+        build.add_rot(pol, "app", cases, text.replace("\n", line_start));
         assert!(has_outcome(build, "indents/app", "accepted"));
         assert!(
             build
                 .summaries
-                .find(ItemId::root("app").child("by_spec"))
+                .find(ItemId::rot("app").child("by_spec"))
                 .is_some_and(|it| it.may_be_total),
             "a spec's triples are found"
         );
 
-        accept(build, pool, cases, &[("meaning", "indents/meaning")]);
+        accept(build, pol, cases, &[("meaning", "indents/meaning")]);
     }
 }
 
 #[unconfined]
-fn accept(build: &mut Build, pool: &Pool, parent: &str, crates: &[(&str, &str)]) {
+fn accept(build: &mut Build, pol: &Pol, parent: &str, crates: &[(&str, &str)]) {
     for (name, folder) in crates {
-        build.add_crate(pool, name, &format!("{parent}/{folder}"));
+        build.add_crate(pol, name, &format!("{parent}/{folder}"));
         assert!(has_outcome(build, folder, "accepted"));
     }
 }
@@ -164,9 +164,9 @@ const DESCRIBED: &str = "// Described: ";
 
 /// The crate depends on just the first one.
 #[unconfined]
-fn refuse(build: &mut Build, pool: &Pool, parent: &str, folder: &str, errors: &[&str]) {
+fn refuse(build: &mut Build, pol: &Pol, parent: &str, folder: &str, errors: &[&str]) {
     build.keep(1);
-    build.add_crate(pool, "refused", &format!("{parent}/{folder}"));
+    build.add_crate(pol, "refused", &format!("{parent}/{folder}"));
 
     for expected in errors {
         assert!(has_outcome(build, folder, expected));
@@ -175,7 +175,7 @@ fn refuse(build: &mut Build, pool: &Pool, parent: &str, folder: &str, errors: &[
 
 /// Each depends on the first `below` crates.
 #[unconfined]
-fn each_section(build: &mut Build, pool: &Pool, cases: &str, file: &str, below: usize) {
+fn each_section(build: &mut Build, pol: &Pol, cases: &str, file: &str, below: usize) {
     let text = read(&format!("{cases}/{file}")).expect("the file is there");
     let mut outcomes = Vec::new();
 
@@ -189,7 +189,7 @@ fn each_section(build: &mut Build, pool: &Pool, cases: &str, file: &str, below: 
         let name = format!("{}_{}", file.replace(".rt", ""), outcomes.len());
         let renamed = source.replace("Rattle.app.", format!("Rattle.{name}.").as_str());
         build.keep(below);
-        build.add_root(pool, &name, cases, renamed);
+        build.add_rot(pol, &name, cases, renamed);
         outcomes.push(has_outcome(build, title, expected));
 
         // `statements` isn't trusted to refuse it.
@@ -217,7 +217,7 @@ fn each_section(build: &mut Build, pool: &Pool, cases: &str, file: &str, below: 
 
 /// Prints the errors if it doesn't.
 #[unconfined]
-fn has_outcome(build: &Build, title: &str, expected: &str) -> bool {
+fn has_outcome(build: &Build, title: &str, expected: &str) -> bol {
     let has_it = if expected == "accepted" {
         build.errors.is_empty()
     } else {

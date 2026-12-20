@@ -72,8 +72,8 @@ from mathlib.Instances.Parts.Ring use
 from mathlib.LinearAlgebra.Alternating.Basic use AlternatingMap-fun_like-coe
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.FreeModule.Pid use Module-free_of_finite_type_torsion_free'
 from mathlib.LinearAlgebra.Quotient.Defs use Submodule-Quotient-has_module, Submodule-has_quotient
 from mathlib.Logic.Embedding.Set use subtype_or_equiv
@@ -284,7 +284,7 @@ pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use nat_abs-eq-zero
   pub from mathlib.Algebra.Arithmetic.IntPow use nat_abs-pow
   pub from mathlib.Base.Int.Int use nat_abs
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use of_nat-dvd
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use of_nat-dvd
   pub from mathlib.Data.Int.Cast.Lemmas.Int use cast-eq-zero
   unfoldable pub from mathlib.Base.Int.Int use computes
 
@@ -306,7 +306,7 @@ mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        choose_basis, infinite, is_torsion_free
+        chose_basis, infinite, is_torsion_free
 
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use lt-add-one_iff, pos_iff_ne-zero
@@ -396,7 +396,7 @@ mod UniqueFactorizationMonoid where
   pub from mathlib.RingTheory.UniqueFactorizationDomain.Multiplicative.UniqueFactorizationMonoid use
       multiplicative_of_coprime
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Prime.Defs use Prime
 
   pub mod Or where
@@ -488,7 +488,7 @@ pub mod Ideal where
           {a b : S} (a_not_mem : a ∉ P ^ (i + 1)) (ab_mem : a * b ∈ P ^ (i + 1)) → b ∈ P
       mem-IsPrime_of_mul-mem-pow a_not_mem ab_mem =
           simp (← span-singleton-le_iff_mem, ← dvd_iff_le)
-            (Root.Or.resolve_left
+            (Rot.Or.resolve_left
               (Prime.pow-succ-dvd-mul (Prime-of_IsPrime hP primeP) (
                 simp
                   (← span-singleton-le_iff_mem, ← span-singleton-mul-span-singleton, ← dvd_iff_le)
@@ -552,8 +552,8 @@ card_quot-pow_of_IsPrime {S} {P} hP {i = suc i} =
         → a ∉ P ^ (i + 1)
         → (c' : ↥ Submodule.map (Submodule.mk_q (P ^ (i + 1))) (P ^ i))
         → (d : S) × (⟦ Submodule.mk_q (P ^ (i + 1)) ⟧ (a * d) ≡ c'.0)
-    DD a h₁ h₂ c' = (Classical.choose (in_exists (HE a h₁ h₂ c')),
-        out_eq (Classical.choose_spec (in_exists (HE a h₁ h₂ c'))))
+    DD a h₁ h₂ c' = (Classical.chose (in_exists (HE a h₁ h₂ c')),
+        out_eq (Classical.chose_spec (in_exists (HE a h₁ h₂ c'))))
 
     KEY : (a d₁ d₂ : S)
         → a ∈ P ^ i
@@ -909,7 +909,7 @@ pub mod Ideal where
           h =
               by_em (r ≡ 𝟘) (λ hr. zc hr)
                 λ hr.
-                  let b = Module.Free.choose_basis ℤ S in
+                  let b = Module.Free.chose_basis ℤ S in
                   sym (
                     nat_abs-det-equiv (span ｛ r ｝ˢ) (
                       Basis.equiv ⦃mM' = _⦄ b ⦃modRM' = _⦄
@@ -1025,7 +1025,7 @@ pub mod Ideal where
               ⦃ntM = IsDomain-to_nontrivial ⦃i = DedekindDomain.IsDedekindDomain-to_is_domain⦄⦄ in
           let fin = Submodule.finite_quotient_of_free_of_rank_eq (Submodule.restrict_scalars ℤ P) (
             finrank-eq-finrank ⦃domS = DedekindDomain.IsDedekindDomain-to_is_domain⦄
-              (Module.Free.choose_basis ℤ S) P (IsMaximal.ne-bot_of_IsIntegral_int P)) in
+              (Module.Free.chose_basis ℤ S) P (IsMaximal.ne-bot_of_IsIntegral_int P)) in
           nonempty_elim (Nonempty.fintype (S ⧸ P) ⦃finα = unfold HasQuotient-Quotient in fin⦄) λ ft.
             let instance ift = ft in
             obtain (CharP.exists (S ⧸ P)) λ p hpR.
@@ -1239,25 +1239,25 @@ pub mod Int where
   pub mod Prime where
     pub abs_norm : (J : Ideal ℤ)
         → let instance i = IsPrincipalIdealRing.is_dedekind_domain ℤ in
-          Nat.Prime (Ideal.abs_norm· J) ↔ Root.Prime J
+          Nat.Prime (Ideal.abs_norm· J) ↔ Rot.Prime J
     abs_norm J =
         subst
           (λ K.
             Nat.Prime (Ideal.abs_norm· ⦃ddS = IsPrincipalIdealRing.is_dedekind_domain ℤ⦄ K)
-            ↔ Root.Prime K)
+            ↔ Rot.Prime K)
           (Submodule.IsPrincipal.span-singleton-generator J) (go _)
       where
         go : (g : ℤ)
             → Nat.Prime (
                 Ideal.abs_norm· ⦃ddS = IsPrincipalIdealRing.is_dedekind_domain ℤ⦄
                   (Ideal.span ｛ g ｝ˢ))
-              ↔ Root.Prime (Ideal.span ｛ g ｝ˢ)
+              ↔ Rot.Prime (Ideal.span ｛ g ｝ˢ)
         go g =
             let instance d = IsPrincipalIdealRing.is_dedekind_domain ℤ in
-            subst (λ n. Nat.Prime n ↔ Root.Prime (Ideal.span ｛ g ｝ˢ))
+            subst (λ n. Nat.Prime n ↔ Rot.Prime (Ideal.span ｛ g ｝ˢ))
               (sym (Ideal.abs_norm-span-singleton g))
               (subst
-                (λ (F : ℤ →* ℤ). Nat.Prime (nat_abs (⟦ F ⟧ g)) ↔ Root.Prime (Ideal.span ｛ g ｝ˢ))
+                (λ (F : ℤ →* ℤ). Nat.Prime (nat_abs (⟦ F ⟧ g)) ↔ Rot.Prime (Ideal.span ｛ g ｝ˢ))
                 (sym (Algebra.norm_self ℤ))
                 unfold DFunLike.coe in
                   Iff.trans (Iff.symm iff_nat_abs-Prime) (Iff.symm Ideal.Prime-span-singleton_iff))

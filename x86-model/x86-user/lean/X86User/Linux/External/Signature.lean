@@ -71,7 +71,7 @@ inductive Param
   /-- A `long` or an address, and the row covers only zero. -/
   | null
   /-- An `int` that must be open, for such a file. If `early`, Linux tests that first. -/
-  | descriptor (needs : FdNeed) (early : Bool)
+  | descriptor (needs : FdNeed) (early : Bol)
   /-- Read up to the first zero byte, and no further than `PATH_MAX`. -/
   | cString
   /-- Read up to the first zero byte, and no further than 15 bytes. -/
@@ -105,9 +105,9 @@ inductive Param
   | outPartialSized (arg : Nat)
   /-- As many bytes as an argument says. The result is at most their number. -/
   | inCounted (arg : Nat)
-  /-- Room for as many items as an argument says. The result is the number written. -/
+  /-- Rom for as many items as an argument says. The result is the number written. -/
   | outCounted (arg itemBytes : Nat)
-  /-- As `outCounted`, but if there is no room at all, the result is the number needed. -/
+  /-- As `outCounted`, but if there is no rom at all, the result is the number needed. -/
   | outOrCount (arg itemBytes : Nat)
   /-- As `outCounted` for bytes, which have this shape unless some are in a shared mapping. -/
   | outShaped (arg : Nat) (shape : Shape)
@@ -115,12 +115,12 @@ inductive Param
   | outReceived (arg : Nat)
   /-- As many (address, length) pairs (`iovec`) as an argument says, naming bytes to send. -/
   | inIovec (arg : Nat)
-  /-- Such pairs, naming room elsewhere filled in order, as for `outReceived`. -/
+  /-- Such pairs, naming rom elsewhere filled in order, as for `outReceived`. -/
   | outIovec (arg : Nat)
   /-- As `outIovec`, but the result says nothing of what is written. -/
   | outIovecPartial (arg : Nat)
   /-- The number of pairs at an argument. The request shows their lengths, or the number if it is
-  too large. -/
+  to large. -/
   | iovcnt (arg : Nat)
   /-- Null stands for no buffer. -/
   | optional (p : Param)
@@ -212,7 +212,7 @@ inductive NewFile
 inductive FdUse
   /-- The row records no change. -/
   | keeps
-  /-- As `keeps`, and it looks up no descriptors but its arguments. -/
+  /-- As `keeps`, and it loks up no descriptors but its arguments. -/
   | uses
   /-- It moves bytes with one buffer. -/
   | reads | writes
@@ -251,13 +251,13 @@ def Param.core : Param → Param
   | .optional p | .perhaps p | .checked _ p => p.core
   | p => p
 
-/-- The part of a register that the kernel looks at. -/
+/-- The part of a register that the kernel loks at. -/
 def Param.truncate (word : U64) : Param → U64
   | .int | .const _ | .flags _ | .descriptor _ _ => (word.zext 32).zext 64
   | .checked _ p => p.truncate word
   | _ => word
 
-def Param.accepts (word : U64) : Param → Bool
+def Param.accepts (word : U64) : Param → Bol
   | .const value => word.field 0 32 == value
   | .flags mask => word.slice 0 32 &&& ~~~Bits.ofNat 32 mask == 0#32
   | .null => word == 0#64
@@ -314,7 +314,7 @@ def socklen : Param := inout (fixed 4)
 /-- `doSyscall` lets `socket` and `socketpair` of other families only fail. -/
 def socketFamilies : List Nat := [AF_UNIX, AF_INET, AF_INET6, AF_NETLINK, AF_PACKET, AF_VSOCK]
 
-def accepts (c : Signature) (number : Sysno) (words : List U64) : Bool :=
+def accepts (c : Signature) (number : Sysno) (words : List U64) : Bol :=
   c.call == number && (c.params.zip words).all fun x => x.1.accepts x.2
 
 end Signature

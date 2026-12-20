@@ -5,13 +5,13 @@
 //! meta solutions), stated in kernel STEPS, not seconds: the
 //! step counts a declaration's elaboration task and its kernel check take
 //! (`DeclReport::steps`, the same number on every machine and every run), so the guard is exact
-//! where a wall-clock bound would have to be loose enough for a loaded test host. What steps
+//! where a wall-clock bound would have to be lose enough for a loaded test host. What steps
 //! see is the kernel-visible part of elaboration — every evaluation, conversion (unification
 //! runs through the kernel's conversion with a flex handler) and read-back the elaborator asks
 //! for; the unifier's own passes over its arena (zonking, scope and occurs checks, the
-//! metavariable context's bookkeeping) charge no steps and are covered only in that they follow
+//! metavariable context's bokkeeping) charge no steps and are covered only in that they follow
 //! counted read-backs of proportional size. A blow-up confined to those passes would not show
-//! here; the loose wall-clock backstop at the end exists for that and only that.
+//! here; the lose wall-clock backstop at the end exists for that and only that.
 //!
 //! The program is András Kovács's `pairTest` from smalltt's `bench/asymptotics` in antt's
 //! surface language (`bench/cross/gen_elab.py` writes the same text for the cross-system runs): `x₀ = tt`,
@@ -25,7 +25,7 @@
 //! of: for an affine cost s(256) − s(128) = 2·(s(128) − s(64)) exactly, and the test allows that
 //! ratio 10 % slack, separately for elaboration and for the kernel check — a quadratic term of a
 //! twentieth of a step per level² already breaks it, an exponential astronomically — and
-//! bounds depth 256 absolutely so that a linear algorithm with a tenfold constant fails too.
+//! bounds depth 256 absolutely so that a linear algorithm with a tenfold constant fails to.
 //!
 //! Kovács's `idTest` (`id id … id`, each `id`'s implicit the type of the rest) has the same
 //! guard: its elaboration is exponential if the sort obligation of each solution
@@ -34,7 +34,7 @@
 //! measured at this file's depths 250/500/1000: elaboration 10,356/19,606/38,106 and kernel
 //! 10,533/18,033/33,033 — 37 and 30 a level over small constants (the decision records' ≈71 a level was measured on a variant that applies the chain to no
 //! argument, at type `{A : Type 0} → A → A`, over a `data ℕ` prelude). Its WALL time is cubic in the unifier's
-//! bookkeeping if each implicit's universe obligation, woken once per later
+//! bokkeeping if each implicit's universe obligation, woken once per later
 //! link, re-scans the whole chain (16 s at depth 900); a wake advances the obligation's
 //! frontier instead (0.4 s at 900); the guard's depths reach
 //! 1000 and its wall-clock bound is 10 s so that it catches that shape (measured below).
@@ -126,12 +126,12 @@ fn nested_pairs_elaborate_in_linear_steps() {
             total < 60_000,
             "pairTest at depth 256 takes {total} steps ({report})"
         );
-        // the loose backstop for work the step counts cannot see (the header says which):
+        // the lose backstop for work the step counts cannot see (the header says which):
         // measured ≈45 ms for all three depths; an exponential regression in
         // the uncounted passes would be minutes. Nothing polynomial is meant to be caught here.
         assert!(
             elapsed.as_secs() < 20,
-            "[needs a calm machine] pairTest at depths 64/128/256 took {elapsed:?} of wall time — the step counts are linear, so the elaborator's uncounted passes are not ({report})"
+            "[needs a calm machine] pairTest at depths 64/128/256 tok {elapsed:?} of wall time — the step counts are linear, so the elaborator's uncounted passes are not ({report})"
         );
     });
 }
@@ -210,12 +210,12 @@ fn id_chains_elaborate_in_linear_steps() {
             "idTest at depth 1000 takes {total} steps ({report})"
         );
         // the backstop for what steps cannot see, tighter than pairTest's because this one HAD
-        // a cubic residue in the unifier's bookkeeping (each universe obligation re-scanning the
+        // a cubic residue in the unifier's bokkeeping (each universe obligation re-scanning the
         // chain at every wake): measured
         // for these three depths (debug, under load), 0.8 s with the fix and 27.5 s without
         assert!(
             elapsed.as_secs() < 10,
-            "[needs a calm machine] idTest at depths 250/500/1000 took {elapsed:?} of wall time — the step counts are linear, so the elaborator's uncounted passes are not ({report})"
+            "[needs a calm machine] idTest at depths 250/500/1000 tok {elapsed:?} of wall time — the step counts are linear, so the elaborator's uncounted passes are not ({report})"
         );
     });
 }

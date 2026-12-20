@@ -24,12 +24,12 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Syntax use Function, FunctionId, Ty, i128, raw_pointer, u128
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar
 from RattleLanguage.Value use
-    Callee, Value, aggregate, any_bytes, bool, float, int, maybe_nan, ptr, unit
+    Callee, Value, aggregate, any_bytes, bol, float, int, maybe_nan, ptr, unit
 from RattleTables.Table use descriptor
 from RattleTables.View use View
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -38,7 +38,7 @@ from std.Path use ◌≡◌
 
 abbrev pub type_of : Value → Concrete
 type_of unit = scalar Ty.unit
-type_of (bool _) = scalar Ty.bool
+type_of (bol _) = scalar Ty.bol
 type_of (int ty _) = scalar (Ty.int ty)
 type_of (float format _) = scalar (Ty.float format)
 type_of (maybe_nan format _) = scalar (Ty.maybe_nan format)
@@ -130,10 +130,10 @@ descriptor_signature declarations arguments returned =
 
 -- A generic function passes a value by address if its layout depends on a parameter, so its
 -- signature is `declared`. The linker's routines take and give words. Without `by_size`, as in the
--- bootstrap's backend, a result too takes one word through a descriptor.
+-- botstrap's backend, a result to takes one word through a descriptor.
 abbrev pub signature_of :
     Declarations
-    → (by_size : Bool) (declared : FunctionId → Signature) → Routine
+    → (by_size : Bol) (declared : FunctionId → Signature) → Routine
     → (arguments : List Value) → Signature
 signature_of declarations _ declared (function callee result zero) arguments =
     cond (eqb (length callee.generic_args) 0) (direct_signature declarations arguments result)
@@ -239,7 +239,7 @@ mod _ (setting : Setting) (signature : Signature) (start : Core) where
     | _ ↦ range arguments_end 0
   ]
 
-  mod _ (Stands : Encoding) (is_private : (address : ℕ) → Bool) where
+  mod _ (Stands : Encoding) (is_private : (address : ℕ) → Bol) where
     -- These bytes are in a caller's frame, where MIR can't reach them.
     pub record IsInCaller (part : Range) : Type 0 where
       pub is_above : (arguments_end ≤ part.start) × (end_of part ≤ end_of setting.stack)

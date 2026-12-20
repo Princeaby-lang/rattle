@@ -3,7 +3,7 @@
 
 //! Vectors and frames.
 
-use crate::tools::props::{at, rgb};
+use crate::tols::props::{at, rgb};
 use optics::{Color, Point};
 use std::f64::consts::TAU;
 use std::ops::{Add, Mul, Sub};

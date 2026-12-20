@@ -6,7 +6,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Code.Lending use
     IsQuiet, Plan, is_private, is_whole, last_use, made_by, source_of
 from Rattle.flat.specs.Internal.Code.Loans use
-    CopiesValue, FindsAtWord, FindsStay, HasOwner, HoldsRoom, Inspects, IsAtWord, IsInMemory,
+    CopiesValue, FindsAtWord, FindsStay, HasOwner, HoldsRom, Inspects, IsAtWord, IsInMemory,
     IsLeftAlone, Lies, Settles, Surveys, is_lent, newest, noting, owner_for, unnoted
 from Rattle.flat.specs.Internal.Code.Reading use
     Fact, IsAbout, IsHeld, IsReady, IsRow, MayStay, Outlasts, Reads, Runs, Source, State, Whenever,
@@ -21,7 +21,7 @@ from Rattle.flat.specs.Lemmas.Readers.Code.Living use no_new_jump
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
     goes_on, only_lowerer, owes_after, reads_alone, reads_less, reads_then, ready_again, runs_after,
     runs_straight, with_lowerer
-from Rattle.flat.specs.Lemmas.Readers.Code.Types use looks_and_tests
+from Rattle.flat.specs.Lemmas.Readers.Code.Types use loks_and_tests
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use pointer_is_there
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_kept, was_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use same_lists
@@ -46,13 +46,13 @@ from RattleLists.Cases use by_test, none_or_some
 use RattleSpecializer.Code
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use Frame, Ready
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or-set_same, length, set
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
--- ## Looking without writing
+-- ## Loking without writing
 
 mod _ {old new : State} {Claim : Source → Type 0} where
   pub inspects_less : {Other : Source → Type 0}
@@ -131,8 +131,8 @@ mod _ {old new : State} {Claim : Source → Type 0}
       l.is_supported = new.r.l.is_supported;
       own.types = new.r.own.types;
     }) where
-  by_looking : Reads old new (λ source. Fact (Claim source)) → Inspects old new Claim
-  by_looking reads = record {
+  by_loking : Reads old new (λ source. Fact (Claim source)) → Inspects old new Claim
+  by_loking reads = record {
     keeps = rw keeps refl;
     reads = reads_less reads λ source _ (is, _) did. record {
       holds = λ here ready.
@@ -141,27 +141,27 @@ mod _ {old new : State} {Claim : Source → Type 0}
           (ready_again source old.r new.r
               (goes_on {fresh = 0} old.r new.r ready (rw same (idle.extends, idle.builds.follows))
                 (rw keeps (refl, refl, refl)))
-              here (rw keeps (refl, refl, ready.rooms.1)) ready,
+              here (rw keeps (refl, refl, ready.roms.1)) ready,
             did.holds);
     };
   }
 
-pub by_padding : {old new : State} (row : Instruction) {result : Bool}
+pub by_padding : {old new : State} (row : Instruction) {result : Bol}
     → FindsAtWord old new row result
     → Inspects old new λ source.
       ((instruction_of row).op ≡ Op.extract → row.a < length (frame_in source).listing)
       → result ≡ true
       → IsAtWord source (instruction_of row)
-by_padding _ (keeps, reads) = by_looking keeps reads
+by_padding _ (keeps, reads) = by_loking keeps reads
 
-pub by_type : {old new : State} (term : ℕ) (ty : Written-Type) (test : Bool)
+pub by_type : {old new : State} (term : ℕ) (ty : Written-Type) (test : Bol)
     → FindsType old new term ty
     → Inspects old
         (both (record new.r { l.is_supported = new.r.l.is_supported && test }) new.s)
         λ _. Unit {0}
-by_type _ _ test looks =
-    let tested = looks_and_tests looks {Other = λ _ _. Unit {0}} test λ _ _ _ _ _. tt in
-    by_looking tested.keeps (reads_less tested.reads λ _ _ _ _. record { holds = tt })
+by_type _ _ test loks =
+    let tested = loks_and_tests loks {Other = λ _ _. Unit {0}} test λ _ _ _ _ _. tt in
+    by_loking tested.keeps (reads_less tested.reads λ _ _ _ _. record { holds = tt })
 
 -- ## The owner
 
@@ -213,7 +213,7 @@ mod _ (source : Source) (r : Reader) (here : ℕ) where
   made_early it _ ready _ = lasting_is_earlier ready it 0 (omega only)
 
   may_stay : (later : Reader) (owner : Owner)
-      → (later.l ≡ r.l) × (later.own.variables ≡ r.own.variables) × (later.own.rooms ≡ r.own.rooms)
+      → (later.l ≡ r.l) × (later.own.variables ≡ r.own.variables) × (later.own.roms ≡ r.own.roms)
       → (value_at later here).ty.form ≡ Form.Memory
       → IsLender owner × IsLeftAlone source r here owner
       → MayStay source later here owner
@@ -221,7 +221,7 @@ mod _ (source : Source) (r : Reader) (here : ℕ) where
   may_stay _ (Owner.Short _ _) same form ((_, early, _, outlasts, held), alone) = (form,
       record {
         uses = alone;
-        loops = λ start (late, inside). outlasts.loops start (omega only (early, late), inside);
+        lops = λ start (late, inside). outlasts.lops start (omega only (early, late), inside);
       },
       record { exists = rw same.0 held.exists; how = rw same.2 held.how })
   may_stay _ (Owner.Caller _) _ form (quiet, alone) = (form, alone, quiet)
@@ -288,10 +288,10 @@ mod _ (old middle : State) (row : Instruction) (here : ℕ) (value : Datum) wher
                   rw same (moves_nothing it λ _ _ _ (_, holds). holds)));
           }
 
--- ## A room of its own
+-- ## A rom of its own
 
 mod _ (old kept : State) (row : Instruction) (here : ℕ) (value result : Datum) where
-  record IsInRoom (source : Source) (before : Ready) : Type 1 where
+  record IsInRom (source : Source) (before : Ready) : Type 1 where
     has_type : result.ty ≡ value.ty
     is_there : IsThere kept.r.l result
     lists : KeepsLists old.r.l kept.r.l
@@ -308,12 +308,12 @@ mod _ (old kept : State) (row : Instruction) (here : ℕ) (value result : Datum)
               (Holds it now old.r.l value address image)
               (Holds it now kept.r.l result other image)
 
-  abbrev PutsInRoom : Type 1
-  PutsInRoom = Reads old kept λ source.
+  abbrev PutsInRom : Type 1
+  PutsInRom = Reads old kept λ source.
       IsRow row here source × (here < length (frame_in source).listing)
       → IsThere old.r.l value × IsType value.ty × (value.ty.form ≡ Form.Memory)
       → HasOwner source old.r here
-      → Whenever source old kept here λ before. IsInRoom source before
+      → Whenever source old kept here λ before. IsInRom source before
 
   private_is_whole : (frame : Frame) (owner : Owner)
       → is_private owner ≡ true
@@ -324,7 +324,7 @@ mod _ (old kept : State) (row : Instruction) (here : ℕ) (value result : Datum)
   private_is_whole _ _ never = absurd (cc only never)
 
   settles_by_holding :
-      (new : State) → PutsInRoom → HoldsRoom kept new here → Settles old new here row value result
+      (new : State) → PutsInRom → HoldsRom kept new here → Settles old new here row value result
   settles_by_holding new puts holds =
       reads_then puts holds.reads
         λ source (_, later) (_, fit) putting holding (is_row, listed) given has before ready early.
@@ -375,7 +375,7 @@ mod _ (old kept : State) (row : Instruction) (here : ℕ) (value result : Datum)
 
 pub settles_as_made : (old new : State) (row : Instruction) (here : ℕ) (value : Datum)
     → is_lent (instruction_of row).op ≡ false
-    → HoldsRoom old new here
+    → HoldsRom old new here
     → Settles old new here row value value
 settles_as_made old new row here value unlent =
     settles_by_holding old old row here value value new (
@@ -416,7 +416,7 @@ pub settles_by_copy :
     → is_lent (instruction_of row).op ≡ true
     → Inspects old middle Claim
     → CopiesValue middle.r.l l value copy
-    → HoldsRoom (with_lowerer middle l) new here
+    → HoldsRom (with_lowerer middle l) new here
     → Settles old new here row value copy
 settles_by_copy old middle new row here value l copy lent inspects copies =
     settles_by_holding old (with_lowerer middle l) row here value copy new (
@@ -433,7 +433,7 @@ settles_by_copy old middle new row here value l copy lent inspects copies =
               (rw (← is_row) at has) in
           record {
             has_type = copied.has_type;
-            is_there = pointer_is_there l copy (rw copied.has_type form) copied.is_made.is_room.has;
+            is_there = pointer_is_there l copy (rw copied.has_type form) copied.is_made.is_rom.has;
             lists = rw (← same) copied.lists;
             runs =
                 runs_after
@@ -449,13 +449,13 @@ settles_by_copy old middle new row here value l copy lent inspects copies =
                       λ _. inr (object,
                         made_is_kept it middle.r.l l object within (omega only copied.objects) (
                           was_made it middle.r.l l object
-                            (copied.runs.writes.extends.rooms, objects) copied.is_made),
+                            (copied.runs.writes.extends.roms, objects) copied.is_made),
                         elim (none_or_some (it.owner object)) [
                           | inl unowned ↦ unowned
                           | inr (lender, owned) ↦
-                              absurd (omega only (within.rooms object lender owned))
+                              absurd (omega only (within.roms object lender owned))
                         ],
-                        (_, objects object _ copied.is_made.is_room.room, omega only,
+                        (_, objects object _ copied.is_made.is_rom.rom, omega only,
                         rw copied.has_type (omega only))),
                       rw (← same) (
                         moves_when_ready it λ is_ready. moves known now address image λ in_place.

@@ -18,7 +18,7 @@
 -- sometimes convenient to have.
 --
 -- There is also a `CommMonoidWithZero` structure on `EReal`, but `mathlib.Data.EReal.Basic` only
--- provides `MulZeroOneClass` because a proof of associativity by hand would have 125 cases. The
+-- provides `MulZeroOneClass` because a prof of associativity by hand would have 125 cases. The
 -- `CommMonoidWithZero` structure is instead delivered in `mathlib.Data.EReal.Inv`.
 --
 -- We define 0 * x = x * 0 = 0 for any `x`, with the other cases defined non-ambiguously. This does
@@ -45,7 +45,7 @@ from mathlib.Algebra.Order.Monoid.Unbundled.WithTop use WithTop-add_monoid
 from mathlib.Algebra.Order.Ring.Unbundled.Basic use mul-pos_iff
 from mathlib.Algebra.Order.Sub.Basic use tsub_self, zero-tsub
 from mathlib.Algebra.Order.Sub.Defs use tsub-le_iff_right
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded
@@ -209,7 +209,7 @@ mod Nat where
 
 mod Order where
   pub mod Coframe where
-    pub from mathlib.Order.CompleteBooleanAlgebra.Order.Coframe use to_coheyting_algebra
+    pub from mathlib.Order.CompleteBoleanAlgebra.Order.Coframe use to_coheyting_algebra
 
 mod Real where
   pub from mathlib.Basic.NnReal.Defs.Real use coe-to_nn_real, to_nn_real, to_nn_real_of_nonpos
@@ -234,7 +234,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use
       sub_self, sub_nonneg, neg_nonneg, add-sub_cancel_right, sub-add_cancel_right, mul_comm,
       neg-mul
@@ -780,7 +780,7 @@ pub mod EReal where
       WithTop.some
   sub_self {x} h_top h_bot =
       rec {motive = λ a. x ≡ a → x - x ≡ 𝟘} (λ e. absurd (h_bot e))
-        (λ _ e. rw e (simp (Root.sub_self _))) (λ e. absurd (h_top e)) x refl
+        (λ _ e. rw e (simp (Rot.sub_self _))) (λ e. absurd (h_top e)) x refl
 
   pub sub_self_le-zero : {x : EReal} → x - x ≤ 𝟘
   sub_self_le-zero {x} =
@@ -809,7 +809,7 @@ pub mod EReal where
         (λ a _.
           rec {motive = λ y. le z (Real.to_ereal a - y) ↔ le y (Real.to_ereal a)}
             (simp (sub-bot (coe-ne-bot a), le-top ⦃leα = _⦄, bot-le, logic) tt)
-            (λ _. simp (coe_nonneg, Root.sub_nonneg, coe-le-coe_iff) Iff.rfl)
+            (λ _. simp (coe_nonneg, Rot.sub_nonneg, coe-le-coe_iff) Iff.rfl)
             (simp (sub-top, le-bot_iff, zb, top-le_iff ⦃oα = o⦄ ⦃oα' = s⦄, ↔-false (coe-ne-top a))
               Iff.rfl)
             y)
@@ -933,7 +933,7 @@ pub mod EReal where
           sub-zero {G = EReal}, coe-NnReal-eq-coe_real, Real.coe-to_nn_real x h))
         λ h. rw (Real.to_nn_real_of_nonpos h, EnnReal.coe-zero, coe-EnnReal-zero,
           zero-sub {G = EReal}, coe-NnReal-eq-coe_real,
-          Real.coe-to_nn_real (- x) (Root.neg_nonneg.1 h), coe-neg, neg-neg)
+          Real.coe-to_nn_real (- x) (Rot.neg_nonneg.1 h), coe-neg, neg-neg)
 
   pub to_real-sub : {x y : EReal} (hx : x ≢ ⊤) (h'x : x ≢ ⊥ₒ) (hy : y ≢ ⊤) (h'y : y ≢ ⊥ₒ)
       → to_real (x - y) ≡ to_real x - to_real y
@@ -992,7 +992,7 @@ pub mod EReal where
       go : (a : EReal) → a + Real.to_ereal b - Real.to_ereal b ≡ a
       go none = refl
       go (some none) = refl
-      go (some (some r)) = ap (λ z. some (some z)) (Root.add-sub_cancel_right r b)
+      go (some (some r)) = ap (λ z. some (some z)) (Rot.add-sub_cancel_right r b)
 
   pub add-sub_cancel_left : {a : EReal} {b : ℝ} → Real.to_ereal b + a - Real.to_ereal b ≡ a
   add-sub_cancel_left {a} {b} = rw (add_comm (Real.to_ereal b) a, add-sub_cancel_right)
@@ -1009,7 +1009,7 @@ pub mod EReal where
       go : (a : EReal) → Real.to_ereal b - (a + Real.to_ereal b) ≡ - a
       go none = refl
       go (some none) = refl
-      go (some (some r)) = ap (λ z. some (some z)) (Root.sub-add_cancel_right b r)
+      go (some (some r)) = ap (λ z. some (some z)) (Rot.sub-add_cancel_right b r)
 
   pub sub-add_cancel_left : {a : EReal} {b : ℝ} → Real.to_ereal b - (Real.to_ereal b + a) ≡ - a
   sub-add_cancel_left {a} {b} = rw (add_comm (Real.to_ereal b) a, sub-add_cancel_right)
@@ -1312,7 +1312,7 @@ pub mod EReal where
       let b = zero-mul {M₀ = ℝ} in
       dec (
         induction₂_symm {P = λ x y. El (to_real (x * y) ≡ᵖ to_real x * to_real y)}
-          (λ x y h. rw (Root.mul_comm (to_real y), mul_comm) h) (in_eq (simp (a _)))
+          (λ x y h. rw (Rot.mul_comm (to_real y), mul_comm) h) (in_eq (simp (a _)))
           (λ _ h. in_eq (simp (top-mul-coe_of_pos h, b _))) (in_eq (simp (mul-zero _)))
           (λ _ h. in_eq (simp (top-mul-coe_of_neg h, b _))) (in_eq (simp (a _)))
           (λ _ h. in_eq (simp (coe-mul-bot_of_pos h, a _))) (λ _ _. in_refl)
@@ -1406,7 +1406,7 @@ pub mod EReal where
                 ⦃i = IsOrderedCancelAddMonoid.to_is_cancel_add⦄⦄ in
           rw (← coe-mul x y) (
             Iff.trans coe-pos (
-              Iff.trans (Root.mul-pos_iff ⦃alsmR = l⦄) (
+              Iff.trans (Rot.mul-pos_iff ⦃alsmR = l⦄) (
                 Iff.or (Iff.and (Iff.symm coe-pos) (Iff.symm coe-pos))
                   (Iff.and (Iff.symm coe-neg') (Iff.symm coe-neg')))))
 
@@ -1507,7 +1507,7 @@ pub mod EReal where
           in_eq (
             rw (coe-mul-bot_of_pos h, neg-bot, ← coe-neg x, coe-mul-bot_of_neg (neg-neg_of_pos h))))
         (λ x y.
-          in_eq (rw (← coe-neg x, ← coe-mul (- x) y, ← coe-mul x y, Root.neg-mul x y, coe-neg)))
+          in_eq (rw (← coe-neg x, ← coe-mul (- x) y, ← coe-mul x y, Rot.neg-mul x y, coe-neg)))
         x y)
 
   instance abbrev pub has_distrib_neg : HasDistribNeg EReal
@@ -1648,7 +1648,7 @@ pub mod EReal where
   -- hypothesis on the first variable, see `to_enn_real-mul`.
   pub to_enn_real-mul' :
       {x y : EReal} (hy : 𝟘 ≤ y) → to_enn_real (x * y) ≡ to_enn_real x * to_enn_real y
-  to_enn_real-mul' {x} {y} hy = rw (mul_comm x y, to_enn_real-mul hy, Root.mul_comm (to_enn_real y))
+  to_enn_real-mul' {x} {y} hy = rw (mul_comm x y, to_enn_real-mul hy, Rot.mul_comm (to_enn_real y))
 
   pub right_distrib_of_nonneg :
       {a b c : EReal} (ha : 𝟘 ≤ a) (hb : 𝟘 ≤ b) → (a + b) * c ≡ a * c + b * c
@@ -1738,7 +1738,7 @@ pub mod EReal where
   pub sub-mul_of_nonneg_of_ne-top :
       {a b c : EReal} (ha : 𝟘 ≤ a) (ha' : a ≢ ⊤) → (b - c) * a ≡ b * a - c * a
   sub-mul_of_nonneg_of_ne-top {a} {b} {c} ha ha' = rw (sub-eq-add-neg b c,
-      right_distrib_of_nonneg_of_ne-top ha ha', Root.neg-mul c a, sub-eq-add-neg (b * a) (c * a))
+      right_distrib_of_nonneg_of_ne-top ha ha', Rot.neg-mul c a, sub-eq-add-neg (b * a) (c * a))
 
   pub nsmul-eq-mul : (n : ℕ) (x : EReal) → n • x ≡ ℕ↑ n * x
   nsmul-eq-mul zero x = rw (zero-smul ℕ x, Nat.cast-zero, zero-mul x)

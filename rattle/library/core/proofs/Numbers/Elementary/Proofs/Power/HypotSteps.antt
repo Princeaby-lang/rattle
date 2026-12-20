@@ -1,17 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The root of a sum of two squares, between the two scalings.
+-- The rot of a sum of two squares, between the two scalings.
 
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Numbers.Elementary.Models.Power use diagonal
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Power.Diagonal use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Power.Diagonal use
     rest, share, squares, squares_near, step_near
-from Rattle.core.crate.proofs.Numbers.Elementary.Tracked.Root use root_near
+from Rattle.core.crate.profs.Numbers.Elementary.Tracked.Rot use rot_near
 from Prim.Native.Nat use ◌^◌
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Good, mul_add_good
-from RattleFloats.Proofs.Results use mul_add_rounds
+from RattleFloats.Profs.ErrorFree use God, mul_add_god
+from RattleFloats.Profs.Results use mul_add_rounds
 from RattleFloats.Rounds use bit, round_rat
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌, ◌✕◌
 from RattleFloats.Value use fl, val
@@ -73,18 +73,18 @@ square_moves a U m h p q k =
         → Sides (a * a - U * U) (bit 500 * (m * m))
     product a U m h k l = lin (h & k & l) (reify atom) unfold follows in tt
 
--- What the last rounding of the root takes.
-abbrev pub IsRoot : (W : ℚ) → Float → ℚ → Type 0
-IsRoot W y q =
-    Good y
+-- What the last rounding of the rot takes.
+abbrev pub IsRot : (W : ℚ) → Float → ℚ → Type 0
+IsRot W y q =
+    God y
     × (val y ≡ fl binary64 q)
     × (bit 452 ≤ q)
     × Sides (q * q - W) (bit 92 * W)
     × (y ≡ round_rat binary64 q)
 
-pub root_of_squares : (a b : Float) (U V m : ℚ)
-    → Good a
-    → Good b
+pub rot_of_squares : (a b : Float) (U V m : ℚ)
+    → God a
+    → God b
     → (𝟘 ≤ val b) × (val b ≤ val a)
     → abs (val a - U) ≤ bit 1075
     → abs (val b - V) ≤ bit 1075
@@ -92,9 +92,9 @@ pub root_of_squares : (a b : Float) (U V m : ℚ)
     → (𝟘 ≤ V) × (V ≤ m)
     → m * m ≤ U * U + V * V
     → (bit 400 ≤ m) × (m ≤ nat (2 ^ 400))
-    → (q : ℚ) × IsRoot (U * U + V * V) (diagonal a b) q
+    → (q : ℚ) × IsRot (U * U + V * V) (diagonal a b) q
 unfolding diagonal
-root_of_squares a b U V m A B order p q u v most range =
+rot_of_squares a b U V m A B order p q u v most range =
     let (s, i) = square_moves _ U m (sides _ _ p) u.0 u.1 range.0 in
     let (_, j) = square_moves _ V m (sides _ _ q) v.0 v.1 range.0 in
     let (least, large) = ranged m range in
@@ -107,13 +107,13 @@ root_of_squares a b U V m A B order p q u v most range =
     let (k, l, n, o) =
       sum _ _ _ _ _ _ m i j (sides _ _ both) (sides _ _ low) most twice below above in
     let (R, S, miss, small) = step_near y H L k l (of_sides _ _ n) in
-    let (G, root_least, root_most, root) = root_near y.0 H k l in
+    let (G, rot_least, rot_most, rot) = rot_near y.0 H k l in
     let r = val (Ops.sqrt y.0) in
     let c = val (rest y) * val (share y) in
-    let (w, x, turned) = last r c (sides _ _ small) root_least root_most in
-    let (good, value) = mul_add_good _ _ _ R S G (of_sides _ _ x) in
-    (r + c, (good, value ∙ ap (fl binary64) turned, w,
-      near _ _ _ _ _ (sides _ _ miss) (sides _ _ root) n o k,
+    let (w, x, turned) = last r c (sides _ _ small) rot_least rot_most in
+    let (god, value) = mul_add_god _ _ _ R S G (of_sides _ _ x) in
+    (r + c, (god, value ∙ ap (fl binary64) turned, w,
+      near _ _ _ _ _ (sides _ _ miss) (sides _ _ rot) n o k,
       mul_add_rounds binary64 _ _ R.0 S.0 _ G.0 (apart _ _ w turned)
         ∙ ap (round_rat binary64) turned))
   where

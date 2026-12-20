@@ -9,7 +9,7 @@ use crate::ops::{Add, Mul};
 #[default_in_dyn]
 pub trait Sum<A = Self> {
     ghost start_gives: { Option Self → Type 0 } = { λ _. ⊤ };
-    ghost step_gives: { Self → A → Bool → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
+    ghost step_gives: { Self → A → Bol → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
 
     fn sum<I: Iterator<Item = A> + Drop>(terms: I) -> Self;
 
@@ -22,7 +22,7 @@ pub trait Sum<A = Self> {
 
     /// Returns whether it wants more.
     #[partial]
-    fn sum_one(so_far: &mut Self, term: A) -> bool
+    fn sum_one(so_far: &mut Self, term: A) -> bol
         ensures { step_gives so_far.old term result so_far.new }
     {
         abort()
@@ -32,7 +32,7 @@ pub trait Sum<A = Self> {
 #[default_in_dyn]
 pub trait Product<A = Self> {
     ghost start_gives: { Option Self → Type 0 } = { λ _. ⊤ };
-    ghost step_gives: { Self → A → Bool → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
+    ghost step_gives: { Self → A → Bol → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
 
     fn product<I: Iterator<Item = A> + Drop>(factors: I) -> Self;
 
@@ -45,7 +45,7 @@ pub trait Product<A = Self> {
 
     /// Returns whether it wants more.
     #[partial]
-    fn product_one(so_far: &mut Self, factor: A) -> bool
+    fn product_one(so_far: &mut Self, factor: A) -> bol
         ensures { step_gives so_far.old factor result so_far.new }
     {
         abort()
@@ -149,7 +149,7 @@ impl<A: Drop, T: Sum<A> + Drop> Sum<Option<A>> for Option<T> {
 
     #[inline]
     #[partial]
-    fn sum_one(so_far: &mut Option<T>, term: Option<A>) -> bool {
+    fn sum_one(so_far: &mut Option<T>, term: Option<A>) -> bol {
         let Some(value) = term else {
             *so_far = None;
             return false;
@@ -182,7 +182,7 @@ impl<A: Drop, E: Drop, T: Sum<A> + Drop> Sum<Result<A, E>> for Result<T, E> {
 
     #[inline]
     #[partial]
-    fn sum_one(so_far: &mut Result<T, E>, term: Result<A, E>) -> bool {
+    fn sum_one(so_far: &mut Result<T, E>, term: Result<A, E>) -> bol {
         match term {
             Ok(value) => match so_far {
                 Ok(total) => return T::sum_one(total, value),
@@ -217,7 +217,7 @@ impl<A: Drop, T: Product<A> + Drop> Product<Option<A>> for Option<T> {
 
     #[inline]
     #[partial]
-    fn product_one(so_far: &mut Option<T>, factor: Option<A>) -> bool {
+    fn product_one(so_far: &mut Option<T>, factor: Option<A>) -> bol {
         let Some(value) = factor else {
             *so_far = None;
             return false;
@@ -250,7 +250,7 @@ impl<A: Drop, E: Drop, T: Product<A> + Drop> Product<Result<A, E>> for Result<T,
 
     #[inline]
     #[partial]
-    fn product_one(so_far: &mut Result<T, E>, factor: Result<A, E>) -> bool {
+    fn product_one(so_far: &mut Result<T, E>, factor: Result<A, E>) -> bol {
         match factor {
             Ok(value) => match so_far {
                 Ok(total) => return T::product_one(total, value),
@@ -288,7 +288,7 @@ macro_rules! integers {
             }
 
             #[inline]
-            fn $one(so_far: &mut $number, item: $number) -> bool
+            fn $one(so_far: &mut $number, item: $number) -> bol
                 panics_only_if { $at usize_bits λ bits. ¬ $fits bits ($with so_far.old item) }
             {
                 *so_far = $both(*so_far, item);
@@ -315,7 +315,7 @@ macro_rules! integers {
             }
 
             #[inline]
-            fn $one(so_far: &mut $number, item: &'a $number) -> bool
+            fn $one(so_far: &mut $number, item: &'a $number) -> bol
                 panics_only_if { $at usize_bits λ bits. ¬ $fits bits ($with so_far.old item.now) }
             {
                 *so_far = $both(*so_far, *item);

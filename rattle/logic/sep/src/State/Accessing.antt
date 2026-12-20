@@ -17,10 +17,10 @@ from RattleSep.State.Values {𝓁} use Contains, may_be_written, replaced
 from RattleTriples.Locations use covers, located
 from RattleTriples.State.Bytes {𝓁} use
     Contents, Shapes, absent, contents_of, shape, shape_of, shapes, stored, stored_in
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -41,7 +41,7 @@ pub unnoticed : {X : Type 0} (f : Option Block → X) (s : Shapes) (b : BlockId)
     → ◌≡◌ {A = BlockId → X} (λ j. f (s j)) λ j. f (with_block s b it j)
 unnoticed f s b it e = λ i j. one j (eqb j b) refl i
   where
-    one : (j : BlockId) (t : Bool) → eqb j b ≡ t → f (s j) ≡ f (cond t (some it) (s j))
+    one : (j : BlockId) (t : Bol) → eqb j b ≡ t → f (s j) ≡ f (cond t (some it) (s j))
     one j false _ = refl
     one j true here = let is : j ≡ b = grind only here in ap (λ k. f (s k)) is ∙ e
 
@@ -65,7 +65,7 @@ pub shapes_with : (memory later : Memory) (b : BlockId) (it : Block)
     → with_block (shapes memory) b (shape it) ≡ shapes later
 shapes_with memory later b it e = λ i j. (pushed j (eqb j b) ∙ ap shape_of (sym (e j))) i
   where
-    pushed : (j : BlockId) (t : Bool)
+    pushed : (j : BlockId) (t : Bol)
         → cond t (some (shape it)) (shapes memory j)
           ≡ shape_of (cond t (some it) (get_elem? memory j))
     pushed j true = refl
@@ -88,12 +88,12 @@ overwrite_is r new old i =
         (elim t as (λ _. Byte) [ true ↦ new (i - r.start) | false ↦ old i ])
         ≡ cond t (new (i - r.start)) (old i)) [ true ↦ refl | false ↦ refl ]
 
-pub stored_there : (it : Block) (a : ℕ) (x : Byte) (w : Bool)
+pub stored_there : (it : Block) (a : ℕ) (x : Byte) (w : Bol)
     → stored_in (some it) a ≡ stored x w
     → (has_address it a ≡ true) × (it.contents a ≡ x) × (it.writable ≡ w)
 stored_there it a x w = by_test (has_address it a)
   where
-    by_test : (t : Bool)
+    by_test : (t : Bol)
         → cond {A = RattleTriples.State.Bytes.Stored {𝓁}} t (stored (it.contents a) it.writable) absent
           ≡ stored x w
         → (t ≡ true) × (it.contents a ≡ x) × (it.writable ≡ w)
@@ -148,7 +148,7 @@ pub access_done : {memory : Memory} {q : Share} {id size : ℕ} {f : ℕ → Byt
     → block_id p ≡ some id
     → (found : Found memory q id p.address size f) → access memory p size ≡ done (id, found.it)
 access_done {memory} {id} {size} p e found =
-    let past_holes = λ (b : BlockId) (it : Block) (hits : Bool).
+    let past_holes = λ (b : BlockId) (it : Block) (hits : Bol).
       and_next {B = BlockId × Block} (require (not hits)) (done (b, it)) in
     let within = λ (b : BlockId) (it : Block).
       and_next {B = BlockId × Block}
@@ -173,7 +173,7 @@ trimmed_alike size xs ys e = fun_ext {f = trimmed size xs} {g = trimmed size ys}
     ∙ one i (in_range (range 0 size) i) refl
     ∙ sym (overwrite_is (range 0 size) ys (λ _. uninit) i)
   where
-    one : (i : ℕ) (t : Bool)
+    one : (i : ℕ) (t : Bol)
         → in_range (range 0 size) i ≡ t
         → cond t (xs (i - 0)) uninit ≡ cond t (ys (i - 0)) uninit
     one i false _ = refl
@@ -189,7 +189,7 @@ trimmed_at size xs i below =
 -- Both accesses have this form.
 checked : {A : Type 0} (address align size : ℕ) (empty full : Result A)
     → address % align ≡ 0
-    → (t : Bool) → eqb size 0 ≡ t
+    → (t : Bol) → eqb size 0 ≡ t
     → and_next (require (eqb (address % align) 0)) (cond (eqb size 0) empty full)
       ≡ cond t empty full
 checked address align size empty full aligned t e i =
@@ -250,7 +250,7 @@ pub record Written (memory : Memory) (id : BlockId) (p : Pointer) (size align : 
 one_write : (it : Block) (p : Pointer) (size : ℕ) (xs : Bytes) (a : ℕ)
     → (in_range (range p.address size) a ≡ true → has_address it a ≡ true)
     → it.writable ≡ true
-    → (t : Bool) → in_range (range p.address size) a ≡ t
+    → (t : Bol) → in_range (range p.address size) a ≡ t
     → cond t (stored (by_address p xs a) true) (stored_in (some it) a)
       ≡ cond
           (has_address it a)
@@ -300,7 +300,7 @@ store_done {id} memory p size align f xs e aligned has = elim (ℕ_discrete size
       }
 ]
   where
-    at_block : (found : Found memory whole id p.address size f) (b a : ℕ) (t : Bool)
+    at_block : (found : Found memory whole id p.address size f) (b a : ℕ) (t : Bol)
         → eqb b id ≡ t
         → cond
             (t && in_range (range p.address size) a)

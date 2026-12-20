@@ -5,7 +5,7 @@
 
 use crate::cells::Key;
 use engine::{Engine, Mode, Pending, Queries, Reader, Rules};
-use pool::Pool;
+use pol::Pol;
 
 /// One of cells 0 and 1 copies the other. Which one is no input, so the engine can't see it change.
 #[derive(Drop)]
@@ -27,7 +27,7 @@ impl Rules for Copier {
     ghost names = { λ _ _ _. ⊥ };
 
     #[total]
-    fn is_unchanged(_key: Key, old: &u32, new: &u32) -> bool {
+    fn is_unchanged(_key: Key, old: &u32, new: &u32) -> bol {
         *old == *new
     }
 }
@@ -56,7 +56,7 @@ fn a_cycle_through_an_old_read_is_no_cycle() {
     for copier in 0..2u32 {
         sheet.set(Key::Typed(0), copier);
         let goals = [Key::Shown(copier)];
-        assert!(engine::build(&mut sheet, &Copier(copier), &goals, &Pool::new(1)).is_ok());
+        assert!(engine::build(&mut sheet, &Copier(copier), &goals, &Pol::new(1)).is_ok());
         assert!(sheet.get(Key::Shown(copier)).copied() == Some(copier));
     }
 }

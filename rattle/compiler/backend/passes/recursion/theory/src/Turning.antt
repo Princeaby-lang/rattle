@@ -3,7 +3,7 @@
 
 -- What the pass may make of a body.
 --
--- The new body is one loop around the old. A last call of the function to itself becomes moves to
+-- The new body is one lop around the old. A last call of the function to itself becomes moves to
 -- the parameters and a jump to the top. If the function joins a value with that call's result, the
 -- gatherer takes the value instead, and each `return` joins the gatherer with what it gives.
 
@@ -12,20 +12,20 @@ from RattleDenotation.Expressions use holds_of
 from RattleLanguage.Options use any, bind, is_some, only_if
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionId, FunctionRef, GenericArg, Local, Operand, Statement, arm,
-    assign, binary, block, bulk, call, constant, copy, exit, function, known, local_types, loop,
+    assign, binary, block, bulk, call, constant, copy, exit, function, known, local_types, lop,
     operand, otherwise, read_constant, return, skip, switch, vector, with_storage, with_witness, ◌⨾◌
 from RattleRecursion.Moves use Move, moving, pass_arguments
 from RattleRecursion.Owed use
     Ending, Join, Owed, after_call, elsewhere, ending, is_constant_of, is_same_type, joined_with,
     just_result, neutral, push, type_of, wrapping_form
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub are_parameters : (first count : ℕ) → List GenericArg → Bool
+abbrev pub are_parameters : (first count : ℕ) → List GenericArg → Bol
 are_parameters _ zero [] = true
 are_parameters first (suc count) (known index ∷ rest) =
     eqb index first && are_parameters (suc first) count rest
@@ -41,23 +41,23 @@ destination_of (with_storage target _ _) = some target
 destination_of _ = none
 
 -- Every statement passes the test, nested ones included.
-mod _ (test : Statement → Bool) where
+mod _ (test : Statement → Bol) where
   abbrev mutual
-    pub every_in_body : Body → Bool
+    pub every_in_body : Body → Bol
     every_in_body skip = true
     every_in_body (first ⨾ rest) = test first && (every_inside first && every_in_body rest)
 
-    pub every_inside : Statement → Bool
+    pub every_inside : Statement → Bol
     every_inside (with_storage _ _ body) = every_in_body body
     every_inside (with_witness _ _ _ _ body) = every_in_body body
     every_inside (Statement.cond _ on_true on_false) =
         every_in_body on_true && every_in_body on_false
     every_inside (switch _ arms) = every_in_arms arms
     every_inside (block body) = every_in_body body
-    every_inside (loop body) = every_in_body body
+    every_inside (lop body) = every_in_body body
     every_inside _ = true
 
-    pub every_in_arms : Arms → Bool
+    pub every_in_arms : Arms → Bol
     every_in_arms (arm _ body rest) = every_in_body body && every_in_arms rest
     every_in_arms (otherwise body) = every_in_body body
 
@@ -72,7 +72,7 @@ abbrev mutual
   calls_in (Statement.cond _ on_true on_false) = calls_in_body on_true + calls_in_body on_false
   calls_in (switch _ arms) = calls_in_arms arms
   calls_in (block body) = calls_in_body body
-  calls_in (loop body) = calls_in_body body
+  calls_in (lop body) = calls_in_body body
   calls_in _ = 0
 
   pub calls_in_arms : Arms → ℕ
@@ -84,7 +84,7 @@ gathering it other =
     assign it.gatherer
       (binary (wrapping_form it.operation) (type_of it.word) (copy it.gatherer) other)
 
-abbrev pub is_gatherer : Option Join → Local → Bool
+abbrev pub is_gatherer : Option Join → Local → Bol
 is_gatherer join local = holds_of join λ it. eqb local it.gatherer
 
 abbrev pub returning : Option Join → Operand → Body
@@ -97,7 +97,7 @@ starting (some it) rest =
 starting none rest = rest
 
 -- The gatherer is a variable of the result's type.
-abbrev pub can_join : Function → Option Join → Bool
+abbrev pub can_join : Function → Option Join → Bol
 can_join f (some it) =
     not (ltb it.gatherer (length f.parameters))
     && (is_same_type f.result (type_of it.word)
@@ -106,7 +106,7 @@ can_join _ none = true
 
 -- Where a statement stands in the function.
 pub record Scope : Type 0 where
-  pub depth : ℕ  -- of blocks and loops, so `exit depth` goes to the top of the new loop
+  pub depth : ℕ  -- of blocks and lops, so `exit depth` goes to the top of the new lop
   pub next : Ending
   pub exits : ℕ → Ending
   pub assigned : List Local  -- variables that are sure to have values
@@ -115,21 +115,21 @@ abbrev pub outermost : Scope
 outermost = record { depth = 0; next = elsewhere; exits = λ _. elsewhere; assigned = [] }
 
 mod _ (join : Option Join) (id : FunctionId) (f : Function) where
-  abbrev pub is_parameter : Local → Bool
+  abbrev pub is_parameter : Local → Bol
   is_parameter local = ltb local (length f.parameters)
 
   -- Itself, with the same generic arguments.
-  abbrev pub is_itself : FunctionRef → Bool
+  abbrev pub is_itself : FunctionRef → Bol
   is_itself (function callee arguments) =
       eqb callee id && are_parameters 0 f.generics.parameter_count arguments
   is_itself _ = false
 
-  abbrev pub may_stay : Statement → Bool
+  abbrev pub may_stay : Statement → Bol
   may_stay (return _) = not (is_some join)
   may_stay it = not (holds_of (destination_of it) (is_gatherer join))
 
   -- It is joined before the call and not after, so reading it must not fault.
-  abbrev pub can_gather : (assigned : List Local) → Join → Operand → Bool
+  abbrev pub can_gather : (assigned : List Local) → Join → Operand → Bol
   can_gather assigned it (copy local) =
       (is_parameter local || any (eqb local) assigned)
       && holds_of (get_elem? (local_types f) local) (is_same_type (type_of it.word))
@@ -203,9 +203,9 @@ mod _ (join : Option Join) (id : FunctionId) (f : Function) where
       in_block : {scope : Scope} {old new : Body}
           → Turns (inside scope scope.next) old new
           → TurnsStatement scope (block old) (block new)
-      in_loop : {scope : Scope} {old new : Body}
+      in_lop : {scope : Scope} {old new : Body}
           → Turns (inside scope elsewhere) old new
-          → TurnsStatement scope (loop old) (loop new)
+          → TurnsStatement scope (lop old) (lop new)
 
     pub data TurnsArms : Scope → (old new : Arms) → Type 0 where
       in_arm : {scope : Scope} (keys : List ℕ) {old new : Body} {old_rest new_rest : Arms}

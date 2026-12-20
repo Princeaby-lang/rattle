@@ -7,26 +7,26 @@ from Rattle.specializer_rules.specs.Following use Side
 from RattleDenotation.Context use concrete
 from RattleDenotation.Denotation use Flow, aborting, finish_with, normally, or_fault, reserving
 from RattleDenotation.Expressions use Locals, update
-from RattleDenotation.Operations use Call, Invocation, Op, Room, abort, reserve
+from RattleDenotation.Operations use Call, Invocation, Op, Rom, abort, reserve
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use AbortKind, Local
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Copying use local_type
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Laws use
     acting_alone, by_one_step, hides_at, hides_bind, hides_fault, keeps_at
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Carries, Grows, Hides, Known, KnowsCall, KnowsValue, Relation, Secrets, both_call, both_perform,
     knowing, source_takes
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits
-from RattleMirOptimizer.Proofs.Promote.Accesses use source_gets
-from RattleMirOptimizer.Proofs.Promote.Assignments use accepts, finish_with-accepts
-from RattleMirOptimizer.Proofs.Promote.Matching use accepted_fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting, is_optional
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits
+from RattleMirOptimizer.Profs.Promote.Accesses use source_gets
+from RattleMirOptimizer.Profs.Promote.Assignments use accepts, finish_with-accepts
+from RattleMirOptimizer.Profs.Promote.Matching use accepted_fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting, is_optional
 from RattleTrees.Node use fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, root-node, trigger-bind
-from RattleTrees.Tree use node, pure, root, trigger, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, rot-node, trigger-bind
+from RattleTrees.Tree use node, pure, rot, trigger, ◌>>=◌
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
   pub same_abort : (kind : AbortKind) → Hides setting Q now (aborting kind) (aborting kind)
   same_abort kind =
       by_one_step {I = ⊥} {w = absurd} {t = absurd} {s = absurd} (λ never. absurd never)
-        (root-node _) (root-node _)
+        (rot-node _) (rot-node _)
         λ _ _ _. both_perform now (inl (abort kind)) absurd absurd tt λ _ never _ _. absurd never
 
   pub source_goes_on : {C : Type 0} {P : Relation A C} {t : Code A} {s : Code C} (g : C → Code B)
@@ -59,15 +59,15 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
   source_gets_then found next last rest =
       hides_at refl (bind_assoc (or_fault found) next last) (source_gets found _ rest)
 
-  pub source_reserves : {t : Code A} {s : Code B} (room : Room)
-      → is_optional (reserve room) ≡ true
+  pub source_reserves : {t : Code A} {s : Code B} (rom : Rom)
+      → is_optional (reserve rom) ≡ true
       → ((more : Known)
           → Grows now more
           → Carries now.known.stored more
           → Hides setting Q (knowing now more) t s)
-      → Hides setting Q now t (reserving true room s)
-  source_reserves {s} room optional rest =
-      acting_alone (reserve room) (λ _. s) optional tt λ more _ grows _. rest more grows
+      → Hides setting Q now t (reserving true rom s)
+  source_reserves {s} rom optional rest =
+      acting_alone (reserve rom) (λ _. s) optional tt λ more _ grows _. rest more grows
 
   pub source_enters :
       {t : Code A} (invocation : Invocation) (body : Code Value) (s : Value → Code B)
@@ -76,7 +76,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t (trigger (inr invocation) >>= s)
   source_enters invocation body s offers rest =
       by_one_step (λ (_ : Unit {0}). rest) refl
-        (ap root (trigger-bind {E = Op ⊕ Call} (inr invocation) s) ∙ root-node _)
+        (ap rot (trigger-bind {E = Op ⊕ Call} (inr invocation) s) ∙ rot-node _)
         λ _ _ keeps. source_takes now _ invocation body s offers (keeps tt)
 
   -- The same call, or one that stands for the other.
@@ -92,8 +92,8 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       by_one_step {I = (more : Known) × (value : Value) × Grows now more × KnowsValue more value}
         {w = λ it. knowing now it.0} {t = λ it. t it.1} {s = λ it. s it.1}
         (λ it. rest it.0 it.1 it.2 it.3)
-        (ap root (trigger-bind {E = Op ⊕ Call} (inr new) t) ∙ root-node _)
-        (ap root (trigger-bind {E = Op ⊕ Call} (inr old) s) ∙ root-node _)
+        (ap rot (trigger-bind {E = Op ⊕ Call} (inr new) t) ∙ rot-node _)
+        (ap rot (trigger-bind {E = Op ⊕ Call} (inr old) s) ∙ rot-node _)
         λ _ next _. elim stands [
           | inl same ↦
               keeps_at (λ i. op (inr (same i)) t) refl
@@ -139,7 +139,7 @@ source_finishes {setting} {Q} {now} {t} old m y value rest =
     hides_at refl (finish_with-accepts old.context old.types m y value)
       (by_test (accepts old.context old.types y value) refl)
   where
-    by_test : (b : Bool)
+    by_test : (b : Bol)
         → accepts old.context old.types y value ≡ b
         → Hides setting Q now t (cond b (pure (normally (update m y value))) (node fault))
     by_test true p = rest (accepted_fits old.context old.types y value p)

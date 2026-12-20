@@ -25,19 +25,19 @@ pub struct Cases {
     /// the sums of which a listed lemma speaks; `None` until the call has failed without them
     pub sums: Option<Vec<Sum>>,
     /// it has been asked of a data type that it is a set
-    pub a_set: bool,
+    pub a_set: bol,
     /// of the data type that was last seen as a sum: whether it is itself one of `sums`, and whether one of them was used
-    pub last: (bool, bool),
+    pub last: (bol, bol),
     /// a record has been seen in halves
-    pub halved: bool,
+    pub halved: bol,
     /// records are to be seen as a row of pairs
-    pub in_a_row: bool,
+    pub in_a_row: bol,
     /// the call's goal ends in a level
-    pub a_level: bool,
+    pub a_level: bol,
 }
 
 /// One type, with no index, no recursion and no path constructor.
-pub fn goes_by_cases(it: &Data) -> bool {
+pub fn goes_by_cases(it: &Data) -> bol {
     it.sorts.len() == 1
         && it.info().plain
         && it
@@ -67,7 +67,7 @@ pub trait Shapes {
     fn pair(&mut self) -> (Labels, [Name; 2]);
     fn lam(&mut self, body: Tm) -> Tm;
     fn index(&mut self, x: usize) -> Tm;
-    fn nested(&mut self, parts: &[Tm], types: bool) -> Option<Tm>;
+    fn nested(&mut self, parts: &[Tm], types: bol) -> Option<Tm>;
     fn parts_of_the_pairs(&mut self, n: usize) -> Vec<Tm>;
     fn halved(
         &mut self,
@@ -148,7 +148,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
     }
 
     /// As nested pairs, of types or of terms.
-    fn nested(&mut self, parts: &[Tm], types: bool) -> Option<Tm> {
+    fn nested(&mut self, parts: &[Tm], types: bol) -> Option<Tm> {
         let labels = self.pair().0;
         parts.iter().copied().rev().reduce(|rest, part| {
             let both = [part, rest];
@@ -233,7 +233,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
             }
             [(con, fields)] => {
                 let (unit, levels) = (
-                    self.m.record_id(self.looks.prim()?.unit),
+                    self.m.record_id(self.loks.prim()?.unit),
                     self.m.levels(&[level]),
                 );
                 let ty = self
@@ -358,7 +358,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
     }
 
     /// Of a record type that is no plain pair and hides no field: its fields as pairs, the function to them, the one back, and, under a binder for each, the
-    /// proof that there and back is the identity. `Some(None)`: it has no field. A data type is seen as a sum if there is a `way`, and else noted.
+    /// prof that there and back is the identity. `Some(None)`: it has no field. A data type is seen as a sum if there is a `way`, and else noted.
     fn as_pairs(
         &mut self,
         cx: Cx,
@@ -407,7 +407,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
         Some(Some([pairs, to, from, back]))
     }
 
-    /// If the goal says a level: a function from a proof of the same statement about what its type is made of.
+    /// If the goal says a level: a function from a prof of the same statement about what its type is made of.
     #[expect(
         clippy::disallowed_methods,
         reason = "bindings are in the key of the session"
@@ -431,7 +431,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
             let literals = [Extension::Nat, Extension::Char, Extension::String]
                 .iter()
                 .any(|&x| self.m.literal_sort(x) == Some(d));
-            let derived = self.looks.derived(ids::Sort {
+            let derived = self.loks.derived(ids::Sort {
                 data: self.m.outer_id(d.0).1,
                 sort,
             });
@@ -477,7 +477,7 @@ impl<'h> Shapes for Tc<'_, 'h> {
         let retract = self.of_levels(level as usize - 1, &levels)?;
         let (d, levels) = self.m.terms.def(retract)?;
         let mut whole = self.m.def_type(d, Lenv::new(levels, cx.held()));
-        // past these five arguments the lemma's type names neither function nor the proof
+        // past these five arguments the lemma's type names neither function nor the prof
         for arg in [
             ty,
             self.m.eval_in(cx.env, pairs),

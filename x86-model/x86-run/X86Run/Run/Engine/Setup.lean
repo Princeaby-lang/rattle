@@ -18,7 +18,7 @@ def Linux.Request.call : Request → Sysno
   | .threadId => .clone
   | .changed q _ => q.call
 
-def Linux.Request.cut : Request → Bool
+def Linux.Request.cut : Request → Bol
   | .syscall _ _ cut | .execve _ _ _ _ cut => cut
   | _ => false
 
@@ -56,32 +56,32 @@ structure Setup (κ : Type) where
   host : UserConfig
   valid : host.Valid .manual
   kernel : Kernel interface κ
-  system : (hasTiles : Option Bool) → SystemRegs
+  system : (hasTiles : Option Bol) → SystemRegs
   userMode : ∀ x, ThreadMode host x (system x)
   /-- The answer to a choice of the kernel, given the steps taken so far. -/
   pick : κ → (time : Nat) → (seed : UInt64) → (c : KernelChoice) → c.Ans
   /-- The choices of the processor to take where the manuals allow both. -/
-  wish : Choice → Bool
+  wish : Choice → Bol
   /-- The state without the signals that are left to other threads. -/
   ownSignals : (thread : Nat) → κ → κ
   /-- A thread or process has this ID. -/
-  inUse : κ → U64 → Bool
+  inUse : κ → U64 → Bol
   /-- The host serves this many threads at a time. -/
   maxThreads : Nat
   /-- Run whole instructions and write stores at once, where possible. This field and those
   below let a caller of `runCommand` explore other runs. -/
-  fast : Bool := true
+  fast : Bol := true
   /-- A step to take in place of the usual one of the interpreter. -/
   divert : Option (∀ s : UserMachine interface κ, (thread : Nat) → (seed : UInt64) →
     Option { a : UserMachineAction host.lastCore interface κ // a.Valid host kernel s }) := none
   /-- A further reason to stop the run before the next step of the thread. -/
   objects : Option (UserMachine interface κ → (thread : Nat) → Option String) := none
   /-- The thread, in this state, ends its turn early. -/
-  lingers : κ → (thread : Nat) → Thread interface κ → (seed : UInt64) → Bool := fun _ _ _ _ => false
+  lingers : κ → (thread : Nat) → Thread interface κ → (seed : UInt64) → Bol := fun _ _ _ _ => false
   /-- An error to give without asking the host. -/
   fail : Request → (time : Nat) → (seed : UInt64) → Option U64 := fun _ _ _ => none
 
-def Setup.takes {κ : Type} (setup : Setup κ) (d : Choice) : Bool :=
+def Setup.takes {κ : Type} (setup : Setup κ) (d : Choice) : Bol :=
   (setup.host.cfg.profile d).pick (setup.wish d)
 
 def emptyOracle : KernelOracle interface := ⟨fun _ => none, 0, fun _ => none, none, []⟩

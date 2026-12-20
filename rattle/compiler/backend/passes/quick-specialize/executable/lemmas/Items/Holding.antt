@@ -16,9 +16,9 @@ from Rattle.codegen.specs.Internal.Parts use
 from Rattle.codegen.specs.Internal.Pieces use HasPlainOrigin, assumed_by
 from Rattle.codegen.specs.Internal.Pointed use head_of, ids_of, pointed_in, static_heads
 from Rattle.codegen.specs.Internal.Scopes use Mention, mentions_in
-from Rattle.codegen.specs.Lemmas.Closed.Lookups use all_code_of, found_is_in, from_selected
+from Rattle.codegen.specs.Lemmas.Closed.Lokups use all_code_of, found_is_in, from_selected
 from Rattle.codegen.specs.Lemmas.Lists use
-    each_true, from_mapped, in_back, in_front, lookup_of, not_some, not_true, same_value, test_of
+    each_true, from_mapped, in_back, in_front, lokup_of, not_some, not_true, same_value, test_of
 from Rattle.codegen.specs.Lemmas.Parts.Holding use Fills, holds_all
 from Rattle.codegen.specs.Lemmas.Parts.Items.Functions use
     PartOf, declared_in, function_part, is_main, no_function
@@ -72,22 +72,22 @@ from Rattle.x64_refinement.specs.Internal.Startup use AlwaysFills, IsLikeMain
 from RattleBehavior.Budget use RuntimeConfig
 from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use CrateCode, with_id
-from RattleInstances.Proofs.Calls.Text use may_call_any
+from RattleInstances.Profs.Calls.Text use may_call_any
 from RattleLanguage.Options use any, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Declarations
-from RattleLemmas.Proofs.Tests use and_of_both
+from RattleLemmas.Profs.Tests use and_of_both
 from RattleLists.Members use gathers, in_map
 from RattleLists.Tests use among, is_among
 from RattleMirOptimizer.Foreign use Foreign
 from RattleMirOptimizer.Inlined use with_functions
 from RattlePruning.Names use in_impl, in_term, in_type_definition
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Lists use value_in
 from RattleTables.Requests use Needs
 from RattleTables.Table use IsIn, function_item, gather, impl_item, startup_item, type_item
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -129,7 +129,7 @@ mod _ (scene : Scene)
   abbrev declarations : List (Named Declaration)
   declarations = declarations_of scene.crates
 
-  abbrev has_recipe : ℕ → Bool
+  abbrev has_recipe : ℕ → Bol
   has_recipe id = scene.keeps id && scene.is_whole id
 
   abbrev Declared : Named Declaration → Type 0
@@ -211,7 +211,7 @@ mod _ (scene : Scene)
         scene.keeps scene.is_whole
 
   has_none : (id : ℕ) → Scoped id []
-  has_none _ = record { have_room = λ _ low. absurd (omega only low); are_met = λ _. absurd }
+  has_none _ = record { have_rom = λ _ low. absurd (omega only low); are_met = λ _. absurd }
 
   record Part (id : ℕ) : Type 1 where
     it :
@@ -314,11 +314,11 @@ mod _ (scene : Scene)
               };
               has_steps = false;
               uses = [];
-              holds = λ _ choices _ chooses.
-                  code.holds choices chooses.needs λ chosen. has_thunk (sym chooses.thunk ∙ chosen);
-              recipe = λ has tables chooses _ _.
-                  code.recipe (has_thunk has) tables chooses.needs chooses.globals
-                    (chooses.thunk ∙ has, chooses.descriptor ∙ has);
+              holds = λ _ choices _ choses.
+                  code.holds choices choses.needs λ chosen. has_thunk (sym choses.thunk ∙ chosen);
+              recipe = λ has tables choses _ _.
+                  code.recipe (has_thunk has) tables choses.needs choses.globals
+                    (choses.thunk ∙ has, choses.descriptor ∙ has);
               mentions = [];
               scopes_follow = λ _ _ never. absurd (not_some never);
               scope_recipe = λ _ _ never. absurd (not_some never);
@@ -353,7 +353,7 @@ mod _ (scene : Scene)
     ])
 
   part_at : (id : ℕ) → Part id
-  part_at id = elim (lookup_of (program.functions id)) [
+  part_at id = elim (lokup_of (program.functions id)) [
     | inr missing ↦
         let it =
           no_function program scene.known declarations scene.whole scene.is_whole (λ _. true) Scoped
@@ -574,8 +574,8 @@ mod _ (scene : Scene)
   scopes_fit id =
       let checked = (part_at id).it.is_checked in
       record {
-        have_room = λ index low. elim (lookup_of (program.functions (id + 1 + index))) [
-          | inl (_, found) ↦ absurd (is_absent _ (checked.have_room index low) (ap is_some found))
+        have_rom = λ index low. elim (lokup_of (program.functions (id + 1 + index))) [
+          | inl (_, found) ↦ absurd (is_absent _ (checked.have_rom index low) (ap is_some found))
           | inr missing ↦ missing
         ];
         are_known = λ it listed. is_known it (checked.are_met it listed);
@@ -673,7 +673,7 @@ mod _ (scene : Scene)
           is_defined startup leads_within scopes_fit copy_fits
           (λ id it listed. absurd ((part_at id).it.uses it listed).3) routines table_runtime
 
-    holds : (linked : List Definition) (by_thunk : Bool)
+    holds : (linked : List Definition) (by_thunk : Bol)
         → Enters scene.main (copies_in (versions scene)) startup.ids scene.whole linked by_thunk
         → HasTables linked
         → (statics : HoldsStatics program linked) × (chosen : Choices) × HoldsCode program chosen
@@ -711,7 +711,7 @@ mod _ (scene : Scene)
 
 is_still_held :
     (main : ℕ) (copies : List Body) (ids : List ℕ) {compiled linked : List Definition}
-    {uses_avx512 : Bool} {foreign : Foreign} (by_thunk : Bool)
+    {uses_avx512 : Bol} {foreign : Foreign} (by_thunk : Bol)
     → Enters main copies ids compiled linked by_thunk
     → HoldsForeign uses_avx512 foreign compiled
     → HoldsForeign uses_avx512 foreign linked
@@ -738,7 +738,7 @@ is_still_held _ _ _ true (_, drops, _) was = record {
 }
 
 pub holds_program :
-    (config : RuntimeConfig) (scene : Scene) (objects : List Object) (by_thunk : Bool)
+    (config : RuntimeConfig) (scene : Scene) (objects : List Object) (by_thunk : Bol)
     (startup : Startup (linked_in scene) scene.whole)
     → AreChecked scene startup
     → Enters scene.main

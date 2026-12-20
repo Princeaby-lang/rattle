@@ -3,7 +3,7 @@
 -- The end of a thread or process.
 use X86.Base.Bits
 use X86.Init.{
-  Bool, Nat, [], eqBits, eqNat, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌++◌,
+  Bol, Nat, [], eqBits, eqNat, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌++◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.{AccessKind}
@@ -60,7 +60,7 @@ unpinAndDrain = do request (unpin λ _. false); drain
 -- The last user of the space may leave alone the word to clear, which shows if it is shared. A
 -- dying process counts as leaving a private word, unless it `endsLate` or `vfork` made it. With
 -- no other thread and no shared mapping no one can see the store, so a bad word is passed over.
-unfoldable pub leavesWord : (x : State) (t : KernelTask) → M Bool
+unfoldable pub leavesWord : (x : State) (t : KernelTask) → M Bol
 leavesWord x t =
     let key = FutexKey-shared t.clearChildTid in
     let last =
@@ -76,7 +76,7 @@ leavesWord x t =
 
 -- What Linux does to memory at the end of a thread. It ignores a fault on the word to clear. In a
 -- `dying` process no waiter returns with a lock.
-unfoldable pub releaseThreadMemory : (t : KernelTask) (dying : Bool) → M Unit
+unfoldable pub releaseThreadMemory : (t : KernelTask) (dying : Bol) → M Unit
 releaseThreadMemory t dying = do
   exitRobustList t
   when (! dying) (releasePiLocks t.thread)
@@ -103,24 +103,24 @@ threadEnd i status x =
       family = State-familyWithout x i;
     } in
     let final = Option.getD x.groupExit status in
-    let root = if x.isRoot then some final else x.rootStatus in
+    let rot = if x.isRot then some final else x.rotStatus in
     if ! List.isEmpty left.threads
     then record { state = left; notice = some Notice.threadExited; status = none }
     else record {
-      state = record (dropProcess left) { rootStatus = root };
+      state = record (dropProcess left) { rotStatus = rot };
       notice = some (Notice.finished final);
-      status = if State.alone x then root else none;
+      status = if State.alone x then rot else none;
     }
 
 -- If the first process is alone, the run ends without waiting for its other threads.
 unfoldable pub processEnd : (i : Nat) (status : ExitStatus) (x : State) → ThreadEnd interface State
 processEnd i status x =
     let ending = setGroupExit status x in
-    if x.isRoot && State.alone x
+    if x.isRot && State.alone x
     then record { state = x; notice = none; status = ending.groupExit }
     else threadEnd i status ending
 
--- The world takes a last look at what was stored in files.
+-- The world takes a last lok at what was stored in files.
 unfoldable pub syncFiles : M Unit
 syncFiles = do when (MmState-writesFiles (← get).mm) (askEvenIfDying Request.syncAtExit)
 
@@ -138,7 +138,7 @@ exitThread i status = do
 
 -- Files may be written, other processes are left, or the end of a thread in `tasks` touches memory
 -- or may cut a call.
-unfoldable pub State-exitObservable : (x : State) → Bool
+unfoldable pub State-exitObservable : (x : State) → Bol
 State-exitObservable x =
     MmState-writesFiles x.mm
     || ! State.alone x

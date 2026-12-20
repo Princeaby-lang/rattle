@@ -13,7 +13,7 @@ from Rattle.mir.specs.Types.Rvalues.RvaluePlace use Place
 from Rattle.mir.types use rvalue-Operand as Operand
 from Rattle.o3_tracking.specs.Homes use is_overlaid, shared, unread
 from Rattle.o3_tracking.specs.Known use
-    IsInCallers, Run, base, is_home_of, is_spot_of, result_room, size_of, types
+    IsInCallers, Run, base, is_home_of, is_spot_of, result_rom, size_of, types
 from Rattle.o3_tracking.specs.Shared.Borrowing use Lends
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Loans
 from Rattle.o3_tracking.specs.Shared.Open use own_loan
@@ -36,7 +36,7 @@ from RattleLanguage.Bytes use end_of
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some
@@ -52,19 +52,19 @@ pub record IsSpot (basis : Fixed) (spot : Spot) : Type 0 where
 abbrev pub start_of : Run → Spot → ℕ
 start_of it spot = origin it spot.base + spot.start
 
-abbrev pub LiesAt : Run → Zone → Base → (offset room : ℕ) → Type 0
-LiesAt it _ Base.Area offset room = offset + room ≤ it.call.scene.area
-LiesAt it zone (Base.Reg register) offset room =
+abbrev pub LiesAt : Run → Zone → Base → (offset rom : ℕ) → Type 0
+LiesAt it _ Base.Area offset rom = offset + rom ≤ it.call.scene.area
+LiesAt it zone (Base.Reg register) offset rom =
     let start = it.pin register.id + offset in
     (it.plan.is_pinned register.id ≡ true)
-    × IsInCallers it start room
+    × IsInCallers it start rom
     × (is_writable zone (Base.Reg register) ≡ true
         → (it.result_passing ≡ by_address)
-          × (((result_room it).start ≤ start) × (start + room ≤ end_of (result_room it))))
+          × (((result_rom it).start ≤ start) × (start + rom ≤ end_of (result_rom it))))
 
 abbrev pub Anchors : Fixed → Fragment
 Anchors basis graph from to =
-    ((basis.zone.room ≡ 0) × (from ≡ to))
+    ((basis.zone.rom ≡ 0) × (from ≡ to))
     ⊎ ((result : Reg) × (basis.result_address ≡ Some result)
         × Instructions [ Inst.Move basis.zone.anchor (Word.Reg result) ] graph from to)
 
@@ -101,7 +101,7 @@ AreSpotted basis loans =
     → (loan ≡ own_loan loan.local) × (is_shared_in basis loan.local ≡ true)
 
 -- The code can't read these locals.
-abbrev pub AreGone : Lowering → (is_gone : ℕ → Bool) → Type 0
+abbrev pub AreGone : Lowering → (is_gone : ℕ → Bol) → Type 0
 AreGone pass is_gone =
     (local : ℕ)
     → is_gone local ≡ true

@@ -3,7 +3,7 @@
 
 -- Functions whose own specs bind the account.
 --
---     fn serve(g: Guard) { unlock(g); loop {} }
+--     fn serve(g: Guard) { unlock(g); lop {} }
 --     fn relay(g: Guard) { serve(g) }
 --     fn hand_on(g: Guard) { unlock(g); idle() }
 --     fn afterwards<J: Job>(g: Guard) { unlock(g); J::run() }
@@ -17,10 +17,10 @@ from RattleChecker.Function.Locking {𝓁} use
 from RattleChecker.Generics.Openings {𝓁} use no_openings
 from RattleChecker.Goals {𝓁} use a_cut, a_head, has_no_debts, only_if_total
 from RattleChecker.Goals.Accounts {𝓁} use account_in
-from RattleChecker.Proofs.Locking {𝓁} use by_changing_checker
-from RattleChecker.Proofs.Locking.Accounts {𝓁} use owes_only_base
+from RattleChecker.Profs.Locking {𝓁} use by_changing_checker
+from RattleChecker.Profs.Locking.Accounts {𝓁} use owes_only_base
 from RattleChecker.Steps {𝓁} use
-    Binding, a_case, binding, call, call_with, close, literal, loop, move_of, next, return, state,
+    Binding, a_case, binding, call, call_with, close, literal, lop, move_of, next, return, state,
     to_head, unreachable
 from RattleChecker.Tables {𝓁} use callee_info, scheme
 from RattleChecker.Tests use one_item
@@ -39,21 +39,21 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSpecs.Accounts use Account
 from RattleStatements.Changing {𝓁} use ChangingGoal
-from RattleStatements.Proofs.Effects {𝓁} use does_nothing
+from RattleStatements.Profs.Effects {𝓁} use does_nothing
 from RattleStatements.Use {𝓁} use calls_partially
 from RattleStatementsTests.Accounts.Guards {𝓁} use
     Runs, guard, never_returns, owes_nothing, paying_all, serve-mir, serving_links, unlock, unlocks
 from RattleTyping.Givens {𝓁} use no_constraints, own_constraint
 from RattleTyping.Loans {𝓁} use clean
 from RattleTyping.Rules.Calls.Changes {𝓁} use ChangeSubject, by_change_entry
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  serve-proof : ChangingGoal unlocks serve-mir (changes_from (paying_all never_returns))
-  serve-proof =
+  serve-prof : ChangingGoal unlocks serve-mir (changes_from (paying_all never_returns))
+  serve-prof =
       by_change_entry (paying never_returns serve-mir unlocks) (λ _. (refl, refl, tt))
         (record {
           it = λ it. by_changing_checker it λ γ.
@@ -64,7 +64,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 parameters = [ of_type 3 ];
                 steps =
                     next (call_with the_account 1 (of_type 1) 0 [] [ move_of 0 ])
-                      (loop (state [] [ done, whole_ghost the_account 5 ]) 0 (close (to_head 0 0)));
+                      (lop (state [] [ done, whole_ghost the_account 5 ]) 0 (close (to_head 0 0)));
                 callees = [];
                 changing = [
                   (0,
@@ -84,7 +84,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 bounds = λ _. tt;
                 fits = λ _. refl;
                 starred = refl;
-                hand_proofs = tt;
+                hand_profs = tt;
                 openings = no_openings;
                 accepted = refl;
                 is_its_code = refl;
@@ -124,8 +124,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         }
 
   -- It hands its debt to another such function.
-  relay-proof : ChangingGoal relay-subject.uses relay-subject.mir relay-subject.contract
-  relay-proof =
+  relay-prof : ChangingGoal relay-subject.uses relay-subject.mir relay-subject.contract
+  relay-prof =
       by_change_entry relay-subject (λ _. (refl, refl, tt))
         (record {
           it = λ it. by_changing_checker it λ γ.
@@ -151,7 +151,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 bounds = λ _. tt;
                 fits = λ _. refl;
                 starred = refl;
-                hand_proofs = tt;
+                hand_profs = tt;
                 openings = no_openings;
                 accepted = refl;
                 is_its_code = refl;
@@ -186,8 +186,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   hand_on-uses = calls_partially idle ∷ unlocks
 
   -- Once it has paid, it calls code that has no measure.
-  hand_on-proof : ChangingGoal hand_on-uses hand_on-mir (changes_from (paying_all owes_nothing))
-  hand_on-proof =
+  hand_on-prof : ChangingGoal hand_on-uses hand_on-mir (changes_from (paying_all owes_nothing))
+  hand_on-prof =
       by_change_entry (paying owes_nothing hand_on-mir hand_on-uses) (λ _. (refl, refl, tt))
         (record {
           it = λ it. by_changing_checker it λ γ.
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 bounds = λ _. tt;
                 fits = λ _. refl;
                 starred = refl;
-                hand_proofs = tt;
+                hand_profs = tt;
                 openings = no_openings;
                 accepted = refl;
                 is_its_code = refl;
@@ -269,8 +269,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   }
 
   -- The same with a bound, whose method may have only partial rows.
-  afterwards-proof : ChangingGoal unlocks afterwards-subject.mir (changes_from afterwards)
-  afterwards-proof =
+  afterwards-prof : ChangingGoal unlocks afterwards-subject.mir (changes_from afterwards)
+  afterwards-prof =
       by_change_entry afterwards-subject (λ _. (refl, refl, tt))
         (record {
           it = λ it. by_changing_checker it λ γ.
@@ -303,7 +303,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 bounds = λ _. tt;
                 fits = λ _. refl;
                 starred = refl;
-                hand_proofs = tt;
+                hand_profs = tt;
                 openings = no_openings;
                 accepted = refl;
                 is_its_code = refl;
@@ -343,6 +343,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               };
         })
 
--- It links in place of the proof by hand.
+-- It links in place of the prof by hand.
 serve_is_called : Runs serve-mir 7
-serve_is_called = serving_links λ R S. serve-proof ⦃R = R⦄ ⦃S = S⦄
+serve_is_called = serving_links λ R S. serve-prof ⦃R = R⦄ ⦃S = S⦄

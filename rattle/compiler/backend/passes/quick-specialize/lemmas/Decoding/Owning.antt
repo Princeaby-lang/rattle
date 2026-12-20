@@ -25,10 +25,10 @@ from Rattle.specializer.types use terms-Kind as Kind
 from RattleDenotation.Context use Context, type_layout
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use all, bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, array_of, concrete_type, instance_of, lookup,
+    Concrete, Declarations, Environment, array_of, concrete_type, instance_of, lokup,
     maybe_uninit_of, scalar, simd_of, to_args
 from RattleLists.Cases use both_true, by_test
 from RattleLists.Elements use at_below, is_below
@@ -37,9 +37,9 @@ from RattleLists.Members use at_in, in_at
 from RattleLists.Tests use all_hold, passes_in
 from RattleMirOptimizer.Copying use Starts
 from RattleTables.Table use IsIn
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length, length-map, length-replicate, replicate
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -115,7 +115,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
         all is_some environment ≡ true
         → (index term : ℕ) → get_elem? terms.own index ≡ some term
         → (value : Concrete) × (value_in scope graph term ≡ some value)
-          × (lookup environment index ≡ some value)
+          × (lokup environment index ≡ some value)
     own_value each index term found =
         let (entry, there) = at_below environment index (
           omega only (is_below terms.own index found, ap length means.each,
@@ -123,8 +123,8 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
         let (value, is) =
           is_there entry
             (passes_in is_some environment entry each (in_at environment index there)) in
-        let looked : lookup environment index ≡ some value = rw there is in
-        (value, type_value (Ty.Term index) term found ∙ looked, looked)
+        let loked : lokup environment index ≡ some value = rw there is in
+        (value, type_value (Ty.Term index) term found ∙ loked, loked)
 
     -- Each term that means something has a value, so the function can start if its types are laid
     -- out.
@@ -163,14 +163,14 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
       where
         there_is : (it : Environment) (index : ℕ) (entry : Option Concrete)
             → get_elem? it index ≡ some entry
-            → lookup it index ≡ entry
+            → lokup it index ≡ entry
         there_is _ _ _ there = rw there refl
 
         is_valued : (entry : Option Concrete) → is_some (valued entry) ≡ true → is_some entry ≡ true
         is_valued (some _) _ = refl
         is_valued none never = never
 
-        all_mapped : (test : Mir.Ty → Bool) (those : List Ty)
+        all_mapped : (test : Mir.Ty → Bol) (those : List Ty)
             → ((ty : Ty) → IsIn ty those → test (ty_of ty) ≡ true)
             → all test (map ty_of those) ≡ true
         all_mapped _ [] _ = refl

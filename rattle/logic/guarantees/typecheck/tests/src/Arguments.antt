@@ -14,8 +14,8 @@ from RattleLanguage.Target use bits32, bits64, x86_64
 from RattleTypeCheck.Items use function_ok, impl_ok, signature_ok, static_ok
 from RattleTypeCheckTests.Bodies use OnlyFirst, byte, passes
 from RattleTypeCheckTests.Library use declarations, headers, over, signature
-from native.Bool use eqb
-from std.Bool use Bool, cond, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl, ◌≡◌
@@ -38,7 +38,7 @@ that_part_is_of_a_pointer : OnlyFirst {A = Ty} non_null usize λ ty.
     passes [] [ ty, non_null ] (assign 1 (function_pointer (method (table_part (copy 0) 0) 1 0 [])))
 that_part_is_of_a_pointer = (refl, refl)
 
-abbrev is_a_place : (Place → Place) → (term : ℕ) → Bool
+abbrev is_a_place : (Place → Place) → (term : ℕ) → Bol
 is_a_place around term =
     passes [] [ non_null ] (assign 0 (address_of (around (deref (copy 0) (generic term)))))
 
@@ -54,7 +54,7 @@ an_openings_variable :
       λ n. passes [] [ non_null ] (with_witness (copy 0) 1 [ part_term 4 1 ] [ generic n ] skip)
 an_openings_variable = (refl, refl)
 
--- `fn f<T>() -> usize { f::<[T; 1]>() }`. Only a run finds that its type gets too deep.
+-- `fn f<T>() -> usize { f::<[T; 1]>() }`. Only a run finds that its type gets to deep.
 a_growing_argument_passes :
     function_ok declarations headers 4 (record {
       generics = over 1 [ const_term 1, array_term 0 1 ];
@@ -69,7 +69,7 @@ a_growing_argument_passes = refl
 -- ---- Items
 
 -- Its term 0 is a type and term 1 is a witness.
-abbrev starts_as : Ty → Constant → Bool
+abbrev starts_as : Ty → Constant → Bol
 starts_as ty initial = static_ok declarations headers (record {
   id = 0;
   terms = [ type_term byte, impl_term 0 [] ];
@@ -90,11 +90,11 @@ and_is_a_pointer = (refl, refl)
 a_statics_table : OnlyFirst {A = ℕ} 1 0 λ n. starts_as non_null (table_constant n)
 a_statics_table = (refl, refl)
 
-is_one_too : OnlyFirst {A = Ty} non_null usize λ ty. starts_as ty (table_constant 1)
-is_one_too = (refl, refl)
+is_one_to : OnlyFirst {A = Ty} non_null usize λ ty. starts_as ty (table_constant 1)
+is_one_to = (refl, refl)
 
 -- In place of `impl Drop for Counter`, with this for its `Self`.
-abbrev drops : Term → Bool
+abbrev drops : Term → Bol
 drops self =
     let it : Impl = record {
       trait = 0;

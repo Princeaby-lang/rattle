@@ -21,16 +21,16 @@ from RattleGuarantees.Guarantee use main_call
 from RattleGuarantees.Verified use IsVerified, Loader, StartsWith, with_statics
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Target use x86_64
-from RattleLinuxDescriptors.Proofs.Checking use by_checking
-from RattleLinuxDescriptors.Proofs.Seen use IsSeenOf, same_calls
+from RattleLinuxDescriptors.Profs.Checking use by_checking
+from RattleLinuxDescriptors.Profs.Seen use IsSeenOf, same_calls
 from RattleLinuxDescriptors.Table use Descriptors, IsRunFrom
 from RattleLinuxInputs.Inputs use Inputs
 from RattleMachine.Machine use MayHaveTrace
 from RattleReordering.Early use CanReorder, bare, early_calls, next_reply, result_of
-from RattleReordering.Proofs.Claims use named
-from native.Bool use eqb, ltb
+from RattleReordering.Profs.Claims use named
+from native.Bol use eqb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inr, ∥∥₁_map
 from std.Option use Option, none, some
@@ -49,7 +49,7 @@ ReachesB n latest (call ∷ rest) =
 
 -- ---- From the sessions to the calls
 
-abbrev is_called : String → SystemRequest → Bool
+abbrev is_called : String → SystemRequest → Bol
 is_called name it = is_named name it.name
 
 has_a_name : {call : Exchange} {file : ℕ} → IsExpected call file → false ≡ is_called "" call.request
@@ -124,7 +124,7 @@ mod _ (n : ℕ) where
         grind only is_named_ in
       let is_own : eqb n n ≡ true = grind in
       subst
-        (λ (b : Bool).
+        (λ (b : Bol).
           Agrees (owner n (then_call earlier file call)) (cond b (calls ++ [ call ]) calls))
         is_kept
         (one_more none calls call reaches λ is.
@@ -139,7 +139,7 @@ mod _ (n : ℕ) where
       expected : IsExpected call file
       expected = ((kept.1).1).1
 
-      either : (a b : Bool)
+      either : (a b : Bol)
           → is_called "openat" call.request ≡ a
           → (owner n earlier ≡ 2 → CreatedB (latest_after none (all_calls earlier)))
           → cond (a && b) file (owner n earlier) ≡ 2
@@ -168,7 +168,7 @@ mod _ (n : ℕ) where
         → ReachesB n latest (early trace)
         → ReachesB n latest (calls_of trace)
 
-    a_request : (call : Exchange) (rest : List Exchange) (latest : Option Exchange) (b : Bool)
+    a_request : (call : Exchange) (rest : List Exchange) (latest : Option Exchange) (b : Bol)
         → is_called "close" call.request ≡ b
         → ReachesB n latest (cond b (call ∷ rest) rest)
         → ReachesB n latest rest
@@ -176,7 +176,7 @@ mod _ (n : ℕ) where
         subst (λ it. ReachesB n it rest) (passing call latest is) all.1
     a_request _ _ _ false _ all = all
 
-    a_reply : (call : Exchange) (rest : List Event) (latest : Option Exchange) (b : Bool)
+    a_reply : (call : Exchange) (rest : List Event) (latest : Option Exchange) (b : Bol)
         → is_called "close" call.request ≡ b
         → Carries rest
         → ReachesB n latest (cond b (early rest) (call ∷ early rest))
@@ -202,7 +202,7 @@ mod _ (n : ℕ) where
 
 -- ---- The theorem
 --
--- A crate's proofs can't name Linux's calls. `logic/reordering/tests` shows `CanReorder` of them.
+-- A crate's profs can't name Linux's calls. `logic/reordering/tests` shows `CanReorder` of them.
 
 pub the_byte_reaches_b {𝓁} :
     (limits : _) (calls : String → Option SystemCall) (loader : Loader Inputs)

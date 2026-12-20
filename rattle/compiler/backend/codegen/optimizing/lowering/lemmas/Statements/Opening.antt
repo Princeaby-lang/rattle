@@ -40,7 +40,7 @@ from Rattle.o3_tracking.specs.Shared.Open use FindsBuffer, own_loan
 from Rattle.o3_tracking.specs.Statements use Computes, ComputesOn, Facts, ground_at
 from Rattle.o3_tracking.specs.Within use IsMore, IsTemporary, Taken
 from Rattle.to_mid.specs.Internal.Builtins.Acting use Acts, CallsPlainly, Deed, Hosts, taken_by
-from Rattle.to_mid.specs.Internal.Builtins.Loops use BeginsLoop, SetsTo
+from Rattle.to_mid.specs.Internal.Builtins.Lops use BeginsLop, SetsTo
 from Rattle.to_mid.specs.Internal.Code use Binds, EndsWith, Instructions, SkipsUnless, Writes, ◌▹◌
 from Rattle.to_mid.specs.Internal.Control.Walking use IsClosed, Joins
 from Rattle.to_mid.specs.Internal.Moves use AddressesIn, Nowhere, nothing
@@ -77,18 +77,18 @@ from Rattle.to_mid.types use
     place-bulk-Counted as Counted, shared-Shared as Shared
 from Rattle.wide_run.specs.Run use Bytes
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use uninit
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, List as Vec, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none as None, some, some as Some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- With the room that the code has.
+-- With the rom that the code has.
 acting : (pass : Lowering) (shared : Shared) {out : Builder} {Done : Deed}
     → Acts pass.out out Done
     → Steps pass
@@ -98,10 +98,10 @@ acting : (pass : Lowering) (shared : Shared) {out : Builder} {Done : Deed}
 acting pass shared acts =
     steps_by_acting shared pass (acts_so _ acts λ _ _ _ _ hosts done. (done, hosts))
 
-has_room : {it : Run} {graph : Graph} {old new : Builder}
+has_rom : {it : Run} {graph : Graph} {old new : Builder}
     → Hosts it graph old new
     → new.depth ≤ it.call.scene.area
-has_room hosts = omega only (hosts.has_depth, hosts.has_area)
+has_rom hosts = omega only (hosts.has_depth, hosts.has_area)
 
 relending : (pass : Lowering) (shared : Shared) (loans : Vec Loan)
     → Steps pass (record pass { loans = loans }) shared shared λ _ _ from to. (from ≡ to) × Unit {1}
@@ -204,7 +204,7 @@ selects_open old first second joined tested between _ before middle after saved 
                   (testing, _))
                 is_free.
               let is_done = found_block fits done found in
-              let picks : (b : Bool)
+              let picks : (b : Bol)
                   → get_elem? it.graph.blocks (cond b entered.id otherwise.id)
                     ≡ some (cond b top_true top_false) =
                 elim [
@@ -422,15 +422,15 @@ repeats_uninit old found _ before buffered _ loans local _ buffers forgets defin
 pub repeats_open :
     (old sized stepped found written new : Lowering) (entered indexed ended : Builder)
     (before buffered middle after : Shared) (loans : Vec Loan) (local : ℕ) (source : Mir.Operand)
-    (size stride : Word) (start place : Addr) (loop : Counted)
+    (size stride : Word) (start place : Addr) (lop : Counted)
     → MeasuresOperand old sized before (Mir.copy local) size
     → MeasuresOperand sized stepped before source stride
     → Addresses stepped found before buffered start
         (λ it _ from to. FindsBuffer it (taken_by stepped.out) from to local start)
     → Forgets (loans_in found) (loans_of loans) (buffer local)
-    → BeginsLoop found.out entered size loop
+    → BeginsLop found.out entered size lop
     → AddressesIn entered indexed place
-        (λ world regs. address_at world regs start + regs loop.index.id * 1)
+        (λ world regs. address_at world regs start + regs lop.index.id * 1)
     → Steps
         (record found { out = indexed; loans = loans })
         written buffered middle
@@ -438,16 +438,16 @@ pub repeats_open :
           Delivers it (taken_by indexed) from to place (buffer local) source (loans_of loans))
     → (IsSharing (record found { out = indexed; loans = loans }) buffered
         → loans_in written ≡ loans_of loans)
-    → EndsStride written.out ended loop stride
+    → EndsStride written.out ended lop stride
     → Defining (with_out written ended) new middle after (own_loan local) start
     → (ty : Mir.Ty) (rest : List Mir.Operand)
     → AssignsOpen old new before after local
         (Mir.intrinsic (Mir.Intrinsic.repeat ty) (source ∷ rest))
 repeats_open old sized stepped found written _ entered indexed ended _ buffered middle _ loans local
-      source size stride start place loop sizes steps buffers forgets (zeroed, starts, enters)
+      source size stride start place lop sizes steps buffers forgets (zeroed, starts, enters)
       indexes delivers same_loans (advanced, adds, leaves) defines ty rest =
     let unlent = record found { loans = loans } in
-    let zeroing = acts_by_moving (begins_fresh loop.index Nowhere (λ _ _. Unit) starts) in
+    let zeroing = acts_by_moving (begins_fresh lop.index Nowhere (λ _ _. Unit) starts) in
     let indexing = acts_by_moving (moves_by_computing (when_of_in _ _ indexes) nothing Nowhere) in
     steps_so _
       (steps_then sizes.steps (
@@ -458,7 +458,7 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
                 steps_then (acting (with_out unlent zeroed) buffered (acts_by_writing enters)) (
                   steps_then (acting (with_out unlent entered) buffered indexing) (
                     steps_then (noting delivers same_loans) (
-                      steps_then (acting written middle (acts_by_setting loop.index _ adds)) (
+                      steps_then (acting written middle (acts_by_setting lop.index _ adds)) (
                         steps_then
                           (acting (with_out written advanced) middle (acts_by_writing leaves))
                           defines))))))))))
@@ -477,7 +477,7 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
               (b, _)),
             (a, _))
           is_free.
-        let is_start = found_block fits loop.start is_head in
+        let is_start = found_block fits lop.start is_head in
         let kept : (regs other : Regs)
             → ((register : ℕ) → register < count found.out → other register ≡ regs register)
             → (address (base it) other start ≡ address (base it) regs start)
@@ -491,14 +491,14 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
                 λ register early. same register (omega only (early, c.registers))) in
         let later : (register : ℕ) → register < count found.out → register < count entered =
           λ _ early. omega only (early, d.registers, e.registers) in
-        let is_counter : loop.index.id < count entered = omega only (starts.0, e.registers) in
-        repeat_rule it start size stride loop.index local ty source rest finds_buffer.start
+        let is_counter : lop.index.id < count entered = omega only (starts.0, e.registers) in
+        repeat_rule it start size stride lop.index local ty source rest finds_buffer.start
           (omega only, more_still a (more_still b (more_still c (more_still d e)))) is_free
           (finds_buffer.is_open, finds_buffer.is_buffer)
           (λ known now tree own whole part exists whole_typed part_typed.
             let is_own = found_or (types it) local own exists in
             rw (ap (size_in it.context) exists, ← is_own)
-              (counts_from_zero it start size stride loop.index _ _ loop.start.id (a, b, c)
+              (counts_from_zero it start size stride lop.index _ _ lop.start.id (a, b, c)
                 (is_early sized.out size sizes.is_there, is_early stepped.out stride steps.is_there,
                   λ _ _ _ regs _ _ other _ left has. (kept regs other left.registers).0 ∙ has)
                 finds_total finds_step finds_buffer
@@ -512,7 +512,7 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
             more = taken_by ended;
             place = place;
             body = body.id;
-            end = loop.done.id;
+            end = lop.done.id;
             first = first;
             middle = located;
             written = done;
@@ -520,30 +520,30 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
             writing = more_still g (more_still h i);
             tests = tests;
             has_body = found_block fits body has_body;
-            has_end = found_block fits loop.done has_end;
+            has_end = found_block fits lop.done has_end;
             lasts = λ _ _ _ _ _ _ regs _ _ other _ left old.
                 let same = kept regs other λ own early. left.registers own (later own early) in
                 record {
                   is_at = same.0 ∙ old.is_at;
                   has_total = same.1 ∙ old.has_total;
                   has_step = same.2 ∙ old.has_step;
-                  has_offset = left.registers loop.index.id is_counter ∙ old.has_offset;
+                  has_offset = left.registers lop.index.id is_counter ∙ old.has_offset;
                 };
             finds = λ known now tree _ _.
                 locates known now tree _ _ (λ _ _ _ _ _ _ _. refl)
                   λ regs _ last _ _ (is_at, has_offset) _ (_, keeps, is_place).
                     let same = kept regs last λ own early. keeps own (inl (later own early)) in
                     is_place
-                    ∙ rw (same.0 ∙ is_at, keeps loop.index.id (inl is_counter) ∙ has_offset) omega;
+                    ∙ rw (same.0 ∙ is_at, keeps lop.index.id (inl is_counter) ∙ has_offset) omega;
             delivers = delivering;
             advances = λ scope known now any_bytes at total step offset (deep, small) settled valid.
                 let Then : Facts = λ regs bytes.
                   Shows it known now regs bytes
-                  × Counts it start size stride loop.index at total step (offset + step) regs
+                  × Counts it start size stride lop.index at total step (offset + step) regs
                       bytes in
                 computes_then it.graph (ground_at it now) done jumping head _ Then Then
                   (counts scope known now any_bytes _ Then (omega only (deep, f.depth, g.depth))
-                    settled valid (hosts.are_temporary loop.index.id starts.0.0 starts.0.1)
+                    settled valid (hosts.are_temporary lop.index.id starts.0.0 starts.0.1)
                     (λ _ _ both. both.0)
                     λ regs _ other (_, old) shows others has.
                       let same = kept regs other λ register early.
@@ -557,7 +557,7 @@ repeats_open old sized stepped found written _ entered indexed ended _ buffered 
                           has_step = same.2 ∙ old.has_step;
                           has_offset = has ∙ rw (old.has_offset, old.has_step) (omega only small);
                         })).1
-                  (inr (rw goes_back (jumps it now Then loop.start.id is_start)));
+                  (inr (rw goes_back (jumps it now Then lop.start.id is_start)));
           })
           (rw (← kept_loans) (is_defined finds_buffer.is_open))
   where

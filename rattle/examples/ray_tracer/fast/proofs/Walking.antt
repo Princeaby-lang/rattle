@@ -6,13 +6,13 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Walking ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.fast.crate.proofs.Frames use
+from Rattle.fast.crate.profs.Frames use
     Nothing, by_test, pops, reached, restacked, still_bears, walking, ◌≼◌
-from Rattle.fast.crate.proofs.Geometry.Fused use ball_meets, box_meets
-from Rattle.fast.crate.proofs.Keys use ball_key, box_key, counted, gathered
-from Rattle.fast.crate.proofs.Light.Tests use split
-from Rattle.fast.crate.proofs.Search.Duties use Clears-sooner
-from Rattle.fast.crate.proofs.Search.Stopping use ends
+from Rattle.fast.crate.profs.Geometry.Fused use ball_meets, box_meets
+from Rattle.fast.crate.profs.Keys use ball_key, box_key, counted, gathered
+from Rattle.fast.crate.profs.Light.Tests use split
+from Rattle.fast.crate.profs.Search.Duties use Clears-soner
+from Rattle.fast.crate.profs.Search.Stopping use ends
 from Rattle.fast.specs.Balls use IsRound, orb
 from Rattle.fast.specs.Refines use Course, IsTime, Tracks, far
 from Rattle.fast.specs.Shapes use Box, Clears, Encloses, Fits, IsBallOf, IsBlockOf, Meets
@@ -24,7 +24,7 @@ from Rattle.fast.specs.Walkers use
 from Rattle.kernel.specs.Steps use
     CAUSE, Crowd, DEAD, DEPTH, END, Hit, KEYS, LANES, LINK, NODES, Outcome, PARTS, PLACE, TIME,
     Words, across, advanced, at_node, column, count, in_rows, keys_of, put, put_lanes, ray_of,
-    sooner, step, stop
+    soner, step, stop
 from Rattle.kernel.specs.Tests use ball_time, bits, box_time, float, meets_box
 from Rattle.lanes.specs.Lanes use lt
 from Rattle.lemmas.specs.Floats use lt_false, lt_true, real
@@ -32,9 +32,9 @@ from Rattle.lemmas.specs.Prelude use Float, whole, ℝ_field, ≤_of_not-≤, �
 from Rattle.optics.specs.Solids use Ray
 use Rattle.optics.specs.Space as Real
 from Rattle.optics.types use Shape, Thing
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst⁻¹, ◌≡◌
@@ -78,27 +78,27 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
 
   pub sets_out : (w : Words)
       → Bears w it
-      → (float (w END) ≡ far) × (w LINK ≡ tree.root) × (w DEPTH ≡ 0) × (w CAUSE ≡ 1)
+      → (float (w END) ≡ far) × (w LINK ≡ tree.rot) × (w DEPTH ≡ 0) × (w CAUSE ≡ 1)
       → ((lane : ℕ) → lane < LANES → keys_of w 0 lane ≡ DEAD)
       → Walks w
   sets_out _ bears (end, link, depth, cause) empty = record {
     bears = bears;
     hit = record { time = subst⁻¹ IsTime end ends.1.0; row = omega only cause; why = inl end };
-    next = λ kind. absurd (omega only (kind, link, grown.root));
+    next = λ kind. absurd (omega only (kind, link, grown.rot));
     stack =
         rw (link, depth)
           record {
             shallow = omega only;
             keys = λ d lane h. let is : d ≡ 0 = omega only h in inl (rw is (empty lane h.1));
             covers = λ _ holds. inr (
-                inl (omega only grown.root, λ _. holds,
-                  λ kind. absurd (omega only (kind, grown.root)),
-                  λ kind. absurd (omega only (kind, grown.root))));
+                inl (omega only grown.rot, λ _. holds,
+                  λ kind. absurd (omega only (kind, grown.rot)),
+                  λ kind. absurd (omega only (kind, grown.rot))));
           };
   }
 
-  -- A test of one thing keeps the old end, or gives a sooner one.
-  tested : {Is : Shape → Type 0} {end cause : ℕ} {t : Float} (met : Bool) (key why : ℕ)
+  -- A test of one thing keeps the old end, or gives a soner one.
+  tested : {Is : Shape → Type 0} {end cause : ℕ} {t : Float} (met : Bol) (key why : ℕ)
       → IsHit things tree it r end cause
       → Meets Is Is it (float end) met t
       → (float key ≡ t) × (why % 2 ≡ 0 → why / (2 * LANES) < length tree.balls)
@@ -109,7 +109,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
         × ((shape : Shape) → Is shape → Clears r shape (float (cond met key end)))
   tested false _ _ hit meets _ _ _ = (hit, ≤_refl _, λ shape. meets.clears r shape tracks)
   tested true _ _ hit meets (is, row) (thing, found, own) fits =
-      let (time, early) = meets.sooner refl in
+      let (time, early) = meets.soner refl in
       (record {
         time = rw is time;
         row = row;
@@ -122,7 +122,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
   mod _ (w : Words) (was : Walks w) where
     -- ---- A node
 
-    abbrev met : (lane : ℕ) → Bool
+    abbrev met : (lane : ℕ) → Bol
     met lane = meets_box (ray_of w) (column tree.boxes (w LINK / 8) lane) (float (w END))
 
     abbrev entry : (lane : ℕ) → Float
@@ -150,7 +150,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
           → Reaches things tree it r (lane + PARTS * w LINK) (key lane)
       enters lane inside is =
           let meets = rw is at (meets_lane lane inside) in
-          let (time, early) = meets.sooner refl in
+          let (time, early) = meets.soner refl in
           let (unsigned, back) = box_key (ray_of w) (column tree.boxes (w LINK / 8) lane) in
           rw is record {
             bounds = (unsigned, omega only (inside, is_node));
@@ -262,7 +262,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
         stops enough _ (hit, order, λ shape due. own.clears shape (due.2 kind))
           λ _. (own, link, ≤_refl _)
 
-    pub at_ball : (is_met : Bool) (time : ℕ) {t : Float}
+    pub at_ball : (is_met : Bol) (time : ℕ) {t : Float}
         → w LINK % 8 ≡ 6
         → let own = IsBallOf (box_of tree (w PLACE)) in
           Meets own own it (float (w END)) is_met t
@@ -330,7 +330,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
           λ row shape h round.
             let cases : (row < last) ⊎ (row ≡ last) = omega only h in
             elim cases [
-              | inl earlier ↦ Clears-sooner _ _ new.1 (old.2 row shape (h.0, earlier) round)
+              | inl earlier ↦ Clears-soner _ _ new.1 (old.2 row shape (h.0, earlier) round)
               | inr same ↦ new.2 shape (rw same at round)
             ])
 
@@ -341,8 +341,8 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
     both : {hits : ℕ → Hit} {P Q : ℕ → Type 0} {a b : Hit}
         → Beats hits P a
         → Beats hits Q b
-        → Beats hits (λ lane. P lane ⊎ Q lane) (sooner a b)
-    unfolding sooner
+        → Beats hits (λ lane. P lane ⊎ Q lane) (soner a b)
+    unfolding soner
     both {hits} {P} {Q} {a} {b} one other =
         let wins : (c : Hit)
             → IsHit things tree it r c.0 c.1
@@ -366,25 +366,25 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
 
     at_rows : (enough : ℕ)
         → (0 < w LINK % 8) × (w LINK % 8 ≤ 4) × (w LINK / 8 + w LINK % 8 ≤ length tree.balls)
-        → Walks (stop (tables_of tree) enough (across sooner (best (w LINK % 8))) w).0
+        → Walks (stop (tables_of tree) enough (across soner (best (w LINK % 8))) w).0
     at_rows enough kind =
         let hits = best (w LINK % 8) in
         let each = λ (lane : ℕ) (h : lane < LANES). down_a_lane (w LINK % 8) lane (kind.2, h) in
         let (_, has, all) =
-          gathered (Beats hits) sooner hits
+          gathered (Beats hits) soner hits
             (λ k h. record { is_hit = (each k h).0; order = λ _ is. rw is (≤_refl _) })
             λ _ _ _ _ one other. both one other in
         stops enough _ (all.is_hit,
             ≤_trans _ _ _ (all.order 0 (has 0 (omega only))) (each 0 (omega only)).1,
             λ shape due.
               let (row, lane, own, inside, round) = in_a_row (due.1 kind.1) kind.0 in
-              Clears-sooner _ _ (all.order lane (has lane inside))
+              Clears-soner _ _ (all.order lane (has lane inside))
                 ((each lane inside).2 row shape own round))
           λ never. absurd (omega only (never, kind))
 
     -- ---- Any step
 
-    if_so : (test : Bool) {next : Outcome}
+    if_so : (test : Bol) {next : Outcome}
         → (test ≡ true → Walks next.0)
         → Walks (cond test next (w, false)).0
     if_so test {next} way = by_test Walks test {one = next} {other = (w, false)} way λ _. was
@@ -393,11 +393,11 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
     unfolding step
     steps enough =
         let kind = w LINK % 8 in
-        if_so (ltb (w DEPTH) 16) λ room.
+        if_so (ltb (w DEPTH) 16) λ rom.
           by_test Walks (eqb kind 0)
             (λ node.
               if_so (ltb (w LINK) (8 * length tree.links))
-                λ h. visits (grind_qf only (room, node, h, grown.sound.wired.nodes)))
+                λ h. visits (grind_qf only (rom, node, h, grown.sound.wired.nodes)))
             λ leaf.
               by_test Walks (ltb kind 5)
                 (λ rows.
@@ -413,7 +413,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray}
 
     pub has_arrived :
         (w LINK % 8 ≡ 7) × (w DEPTH ≡ 0)
-        → (shape : Shape) → Holds tree shape tree.root
+        → (shape : Shape) → Holds tree shape tree.rot
         → Clears r shape (float (w END))
     has_arrived done shape holds = elim (was.stack.covers shape holds) [
       | inl clear ↦ clear

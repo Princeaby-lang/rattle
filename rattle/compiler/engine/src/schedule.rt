@@ -53,7 +53,7 @@ impl Schedule {
     pub(crate) fn start(&mut self, slot: SlotId)
         ensures { Moves self.old slot (after_start (status self.old slot)) self.new }
     {
-        make_room(&mut self.waiters, slot);
+        make_rom(&mut self.waiters, slot);
 
         if self.waiters.at(slot).is_none() {
             *self.waiters.at_mut(slot) = Some(Vec::new());
@@ -67,7 +67,7 @@ impl Schedule {
         requires { status self.old slot ≡ taken }
         ensures { Moves self.old slot queued self.new }
     {
-        make_room(&mut self.waiters, blocker);
+        make_rom(&mut self.waiters, blocker);
 
         match self.waiters.at_mut(blocker) {
             Some(waiters) => waiters.push(slot),
@@ -95,7 +95,7 @@ impl Schedule {
         }
     }
 
-    pub(crate) fn has_ready(&self) -> bool {
+    pub(crate) fn has_ready(&self) -> bol {
         !self.ready.is_empty()
     }
 
@@ -107,8 +107,8 @@ impl Schedule {
     }
 }
 
-fn make_room(waiters: &mut IdVec<Slot, Option<Vec<SlotId>>>, slot: SlotId)
-    ensures room { slot < length waiters.new }
+fn make_rom(waiters: &mut IdVec<Slot, Option<Vec<SlotId>>>, slot: SlotId)
+    ensures rom { slot < length waiters.new }
     ensures fits { length waiters.new < 0x1_0000_0000 }
     ensures same { SameWaiters waiters.old waiters.new }
 {

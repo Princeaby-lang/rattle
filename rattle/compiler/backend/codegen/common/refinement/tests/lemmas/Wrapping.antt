@@ -16,7 +16,7 @@ from Rattle.assembler.specs.Machine use
 from Rattle.o3_interface.specs.Boundary use AtReturn, HasOpened
 from Rattle.o3_interface.specs.Compiled use scene_of
 from Rattle.o3_interface.specs.Frame use CpuOf, Scene, frame_at, top
-from Rattle.o3_interface.specs.Lowered use MayOpen, Soon, beside, mir_of
+from Rattle.o3_interface.specs.Lowered use MayOpen, Son, beside, mir_of
 from Rattle.o3_refinement_tests.specs.Lemmas.Boundaries use exits, spills_are_private
 from Rattle.o3_refinement_tests.specs.Lemmas.Entering use after_prologue
 from Rattle.o3_refinement_tests.specs.Lemmas.Written.WrapperCode use HasWrapper
@@ -57,25 +57,25 @@ from RattleFunction.Frames use Frame as StackFrame
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use IsOverflowing, resumed
 use RattleFunction.Processor as Target
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use InFrame, no_slots
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use InFrame, no_slots
 from RattleFunction.Simulation use State, TablesGrow, arrives
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use end_of, in_range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Syntax use u64, usize
-from RattleLanguage.Types use Concrete, Environment, lookup
+from RattleLanguage.Types use Concrete, Environment, lokup
 from RattleLanguage.Value use Value, int
 from RattleMachine.Thread use Computation, at_node
 from RattleTables.Requests use in_argument, term_request
 from RattleTables.Stored use Tables
 from RattleTables.Table use function_item
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use pure
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some, some-injective
@@ -128,7 +128,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
     shapes = record shapes { terms_have_values = false };
     signatures = λ _. none;
     system_call_id = host.linking.system_call_id;
-    room = 0;
+    rom = 0;
     greatest_depth = 16;
     instantiates = true;
     needs = needs;
@@ -172,7 +172,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
   pub record Measures (known : Known) : Type 0 where
     pub ty : Concrete
     pub layout : Layout
-    pub has_value : lookup known.environment 0 ≡ some ty
+    pub has_value : lokup known.environment 0 ≡ some ty
     pub has_layout : layout_of host.setting.program.declarations ty ≡ some layout
     pub gives : tree ≡ pure (size_value layout.size)
     pub is_typed :
@@ -222,7 +222,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
     frames = start.frames;
   }
 
-  soon_from :
+  son_from :
       {now : State (the_processor (runner_of host))} (opened : Opened now) (cpu : CpuOf scene)
       (count : ℕ)
       → At
@@ -231,8 +231,8 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
           (heap opened.known opened.tables)
           (host.chip.program_counter cpu.registers)
           (core_of host.chip cpu)
-      → Soon scene Done (beside scene (mir_of scene now) cpu count)
-  soon_from {now} opened cpu count rest =
+      → Son scene Done (beside scene (mir_of scene now) cpu count)
+  son_from {now} opened cpu count rest =
       from_state (aim_at opened.known Done).goal (beside scene (mir_of scene now) cpu count)
         (omega only)
         (subst⁻¹
@@ -272,7 +272,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
         is_free = λ address inside.
             subst⁻¹ (λ it. is_private host.setting it address ≡ true) (same_memory opened)
               (is_free (this known) address (grind_qf only (inside, limits)));
-        may_overflow = λ cpu count overflows. soon_from opened cpu count (
+        may_overflow = λ cpu count overflows. son_from opened cpu count (
             (frame_overflows refl).stops _ _
               (host.is_linked.entry Target.overflow ∙ ap some (sym overflows.is_at)));
       }
@@ -301,8 +301,8 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
         → (stack_limit (this known) ≤ checked.register Rsp)
           × (checked.register Rsp + 16 ≤ frame_base (this known))
         → At aim tree (heap known tables) (at.base + 83) checked
-    calls_body measures tables table checked updates is_laid_out placed has_room =
-        let limits = bounds (this known) & has_room & has_top known in
+    calls_body measures tables table checked updates is_laid_out placed has_rom =
+        let limits = bounds (this known) & has_rom & has_top known in
         let last = push (at.base + 88) checked in
         record {
           from =
@@ -365,8 +365,8 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
           × (frame_base (this known) ≤ s.register Rsp + size + 32)
           × (s.register Rsp % 16 ≡ 0)
         → Placed known size tables table (push (at.base + 88) s)
-    places size tables table s registers others in_frame saves keeps has_room =
-        let limits = bounds (this known) & registers & has_top known & has_room in
+    places size tables table s registers others in_frame saves keeps has_rom =
+        let limits = bounds (this known) & registers & has_top known & has_rom in
         let rsp = s.register Rsp in
         let last = push (at.base + 88) s in
         let changes = stored_or_same 8 (rsp - 8) (at.base + 88) s.bytes in
@@ -415,7 +415,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
             let size = load 8 (effective (size_in Rdi) s) s.bytes in
             let same_layout : shown.layout ≡ measures.layout =
               cc only (shown.has_layout, measures.has_layout) in
-            let room = (size + 16) / 16 * 16 in
+            let rom = (size + 16) / 16 * 16 in
             let facts =
               shown.size.has_word
               & ap (λ (it : Layout). it.size) same_layout
@@ -427,19 +427,19 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
             let lowered = subtract_with Rsp 1 0 (subtract_with Rsp size 0 s) in
             let rsp = bit_and (lowered.register Rsp) (2 ^ 64 - 16) in
             let aligned = mask_with Rsp (2 ^ 64 - 16) lowered in
-            let is_rsp : rsp ≡ wrap (s.register Rsp + 2 ^ 64 - room) =
+            let is_rsp : rsp ≡ wrap (s.register Rsp + 2 ^ 64 - rom) =
               rounds_down (lowered.register Rsp) (omega only)
               ∙ lowers (s.register Rsp) size (omega only facts) in
             go code.takes tt shown.size.can_read refl (
               go code.pads tt tt refl (
                 go code.aligns tt tt refl (
-                  run_check_stack at (at.base + 80) {s = aligned} (s.register Rsp) room
+                  run_check_stack at (at.base + 80) {s = aligned} (s.register Rsp) rom
                     code.checks_again
                     (ap (λ it. get_or it 4 0) others, omega only facts, omega only facts, is_rsp)
                     (λ _. frame_overflows refl)
-                    λ flags has_room.
+                    λ flags has_rom.
                       let checked = set_register Rsi rsp (set_flags flags aligned) in
-                      let limits = facts & is_rsp & has_room in
+                      let limits = facts & is_rsp & has_rom in
                       let placed =
                         places measures.layout.size tables table checked (registers.0, registers.1)
                           others in_frame saves keeps (omega only limits) in
@@ -547,7 +547,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
       (has_opened : HasOpened (frame_at scene now.cpu base) first) where
     pub closes : (cpu : CpuOf scene) (count : ℕ)
         → AtReturn (frame_at scene now.cpu base) [ opened.measures.layout.size ] first.bytes cpu
-        → Soon scene Done (beside scene (mir_of scene now) cpu count)
+        → Son scene Done (beside scene (mir_of scene now) cpu count)
     closes cpu count at_return =
         let known = opened.known in
         let placed = opened.is_placed in
@@ -595,7 +595,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
           ∙ ap (λ a. load 8 a start.cpu.bytes) entry_rsp in
         let is_top : top (frame_at scene start.cpu 0) ≡ arguments_top (this known) =
           omega only limits in
-        soon_from opened cpu count (
+        son_from opened cpu count (
           at_address (sym (at_return.is_back.is_at ∙ placed.returns_to)) (
             go code.closes tt tt refl (
               go code.restores tt
@@ -617,7 +617,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
                               exits scene measure site start starts 0 is_top _ (size_value size)
                                 [ host.chip.register registers Rax ] cpu.bytes
                                 (ap (λ n. at_node n site.callers)
-                                  (root-node (ret (size_value size))))
+                                  (rot-node (ret (size_value size))))
                                 refl opened.updates
                                 (spills_are_private scene measure site start starts 0 is_top
                                   known.is_valid)

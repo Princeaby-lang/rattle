@@ -81,7 +81,7 @@ macro_rules! nothing { () => {}; }
 $(seq 270000 | sed 's/.*/nothing!();/')
 END
 
-# The default allocator is expanded last, and counts too.
+# The default allocator is expanded last, and counts to.
 echo '#[macro_export] macro_rules! default_allocator { () => {}; }' > std.rt
 "$rattle" interface --crate-name std --library-crates core,std --output std.rti --codegen-output std.rtc \
     --interface core.rti --codegen-interface core.rtc std.rt
@@ -180,7 +180,7 @@ impl<B: Copy> Seven for (No3, B) {}
 END
 refuses mir --max-nested-screenings --max-nested-screenings 3
 
-# A crate that chooses between such impls needs the option too.
+# A crate that choses between such impls needs the option to.
 mv app.rt below.rt
 "$rattle" interface --crate-name below --output below.rti --codegen-output below.rtc --interface core.rti \
     --codegen-interface core.rtc --max-nested-screenings 4 below.rt

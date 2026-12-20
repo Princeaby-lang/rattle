@@ -34,11 +34,11 @@ from RattleSpecs.Accounts use Thread, new_thread
 from RattleSpecs.Ambient {𝓁} use
     HasGlobals, fcells_except, feach_local, flocals, fstatic, fstatics, static_entry
 from RattleSpecs.Contract {𝓁} use mean_on, on_home, the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use fambient, flocals_last, fown_share, fstanding, fthread
 from RattleTriples.Memory {𝓁} use
     ThreadLocal, enrolled, has_stake, obligations, running, static_at, thread_locals, thread_start,
@@ -47,8 +47,8 @@ from RattleTriples.Obligations use Obligation
 from RattleTypes.Rules.Borrows {𝓁} use ghost, lend
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.Rules.Ownership {𝓁} use pack, share, shared_twice, unpack
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -80,7 +80,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
   ambient_in id home =
       mono itself (
         mono (statics_owned _)
-          (for_each λ z. choosing _ z (mono itself (mono itself (locals_owned home z.0 z.1)))))
+          (for_each λ z. chosing _ z (mono itself (mono itself (locals_owned home z.0 z.1)))))
       ⨾ pack (pair (number id) (number home)) unit G.defines (scalar Ty.unit) nothing
 
   -- ---- Statics
@@ -89,7 +89,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
       → mean (fstatic id T m) ⊢ mean (fstatic id T m) ∗ mean (fstatic id T m)
   static_twice id T m = for_each λ p.
       both_twice (for_each λ e. add_emp ⨾ mono (give e) (give e)) (shared_twice _ _ _ _)
-      ⨾ mono (choosing _ p itself) (choosing _ p itself)
+      ⨾ mono (chosing _ p itself) (chosing _ p itself)
 
   statics_twice : (list : List (StaticId × Name × Model))
       → mean (fstatics list) ⊢ mean (fstatics list) ∗ mean (fstatics list)
@@ -120,7 +120,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
     where
       pick :
           (static_entry rest id ≡ some (T, m) → mean (fstatics rest) ⊢ mean (fstatic id T m))
-          → (b : Bool) → eqb s.0 id ≡ b
+          → (b : Bol) → eqb s.0 id ≡ b
           → cond b (some (s.1, s.2)) (static_entry rest id) ≡ some (T, m)
           → mean (fstatics (s ∷ rest)) ⊢ mean (fstatic id T m)
       pick later false _ found = second _ ⨾ later found
@@ -145,10 +145,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
   static_begins id T m p v = by do
     begin [ "at", "place" ]
     facts ← learn [ "place" ] (first _ ⨾ lent_typed _ _ _ _)
-    have [ "place" ] [ "place" ] (choosing _ v itself ⨾ same (mean (flent_place T whole m p)))
+    have [ "place" ] [ "place" ] (chosing _ v itself ⨾ same (mean (flent_place T whole m p)))
     update [ "place" ] [ "borrow", "_" ] (lend _ [] (flent_place T whole m p))
     update [ "borrow" ] [ "shared" ] (share _ _ T whole m p)
-    finish [ "at", "shared" ] (choosing _ (p, place_non_null facts.1) itself)
+    finish [ "at", "shared" ] (chosing _ (p, place_non_null facts.1) itself)
 
   -- ---- A thread's start
 
@@ -164,9 +164,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
     ν ← obtain "last" itself
     have [ "last" ] [ "name", "copy", "alive" ] (mono (atom_of_twice home 1 ν) itself ⨾ assoc _ _ _)
     have [ "copy", "locals" ] [ "locals" ]
-        (choosing _ (ν, [], refl) (mono itself alone) ⨾ same (mean (flocals G.globals id home)))
+        (chosing _ (ν, [], refl) (mono itself alone) ⨾ same (mean (flocals G.globals id home)))
     have [ "cells", "statics", "locals" ] [ "ambient" ] (ambient_in id home)
-    finish [ "ambient", "name", "alive" ] (mono itself (choosing _ ν itself))
+    finish [ "ambient", "name", "alive" ] (mono itself (chosing _ ν itself))
 
   abbrev pub fresh_thread : (id : ℕ) → Home → List Obligation → Option Share → Extent → Thread
   fresh_thread id home debts part level = record {
@@ -205,7 +205,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
     update [ "home", "statics", "locals" ] [ "ambient" ] (ambient_begins id level)
     finish [ "ambient", "owes", "standing" ] (as_fresh_thread id S.home debts part level)
 
--- A new thread has a home of its own, so the rest of its proof is in that home's setting.
+-- A new thread has a home of its own, so the rest of its prof is in that home's setting.
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
   pub begins_with : (id : ℕ) (debts : List Obligation) (part : Option Share) (level : Extent)
       → all_statics ∗ thread_locals id [] ∗ obligations id debts ∗ mean (fown_share id part)
@@ -223,9 +223,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
         ])
     update [ "home", "statics", "locals", "owes", "standing" ] [ "thread" ]
         (begins_here ⦃S = on_home home⦄ ⦃G = globals_on home G⦄ id debts part level)
-    finish [ "thread" ] (choosing _ home itself)
+    finish [ "thread" ] (chosing _ home itself)
 
-  -- Its parent hands it a share, so that it can start threads too.
+  -- Its parent hands it a share, so that it can start threads to.
   pub thread_begins : (id : ℕ) (q : Share)
       → all_statics ∗ thread_start id ∗ running q
         ⇛ exists λ home. mean_on home (fthread (new_thread id home q))
@@ -251,4 +251,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ where
     update [ "statics", "locals", "owes", "retired" ] [ "thread" ]
         (begins_with id [ farewell_at level i ] none unbounded)
     home ← obtain "thread" itself
-    finish [ "receipt", "thread" ] (mono itself (choosing _ (home, i) itself))
+    finish [ "receipt", "thread" ] (mono itself (chosing _ (home, i) itself))

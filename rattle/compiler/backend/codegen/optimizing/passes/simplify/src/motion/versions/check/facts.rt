@@ -19,7 +19,7 @@ ghost { from RattleLemmas.Widths use of_ℤ as of_z, w64 };
 use crate::blocks::depends_on;
 use crate::edit;
 use crate::edit::Written;
-use crate::motion::versions::check::room::{HALF, derives, most_of};
+use crate::motion::versions::check::rom::{HALF, derives, most_of};
 use crate::motion::versions::plan::{AT_ONCE, Claim, FACTS, Fact, Plan};
 use crate::walk::memory::address::factor;
 use ids::Run;
@@ -28,21 +28,21 @@ use mid::{Addr, Base, Func, Index, Inst, LISTS, Reg, Test};
 use mid_func::operand::{same_addr, same_start, same_test};
 use support::{run, word};
 
-/// The facts of a loop, and which of them hold.
+/// The facts of a lop, and which of them hold.
 #[derive(Clone, Copy)]
 pub struct Alive {
     pub set: Run,
-    pub on: [bool; AT_ONCE],
+    pub on: [bol; AT_ONCE],
 }
 
-fn has(mask: u64, k: usize) -> bool
+fn has(mask: u64, k: usize) -> bol
     requires { k < 64 }
     ensures { result ≡ has mask k }
 {
     (mask >> k) % 2 == 1
 }
 
-fn reads(fact: Fact, r: Reg) -> bool
+fn reads(fact: Fact, r: Reg) -> bol
     ensures { result ≡ false → Unread fact r }
 {
     match fact {
@@ -52,7 +52,7 @@ fn reads(fact: Fact, r: Reg) -> bool
         Fact::Apart { at, from, .. } => depends_on(at, r) || depends_on(from, r),
         Fact::Tested { .. } => true,
         Fact::Most { of, .. } => of.id == r.id,
-        Fact::Room { of, space } => of.id == r.id || space.turns.id == r.id,
+        Fact::Rom { of, space } => of.id == r.id || space.turns.id == r.id,
         Fact::Flip { dst, of, .. } => dst.id == r.id || of.id == r.id,
         Fact::Above { dst, of } => dst.id == r.id || of.id == r.id,
         Fact::Same { one, other } => one.id == r.id || other.id == r.id,
@@ -61,14 +61,14 @@ fn reads(fact: Fact, r: Reg) -> bool
     }
 }
 
-fn names_memory(fact: Fact) -> bool
+fn names_memory(fact: Fact) -> bol
     ensures { result ≡ names_memory fact }
 {
     matches!(fact, Fact::Readable { .. } | Fact::Held { .. })
 }
 
 /// Whether a call with these results leaves the fact alone.
-fn is_unharmed(f: &Func, results: Run, fact: Fact) -> bool
+fn is_unharmed(f: &Func, results: Run, fact: Fact) -> bol
     requires { Sized f.now }
     ensures { T result → Unharmed f.now results fact }
 {
@@ -93,7 +93,7 @@ pub fn disp_of(at: Addr) -> u64
 }
 
 /// Whether the line makes the fact true.
-fn gains(inst: &Inst, fact: Fact) -> bool
+fn gains(inst: &Inst, fact: Fact) -> bol
     ensures { T result → Gains inst.now fact }
 {
     match *inst {
@@ -112,7 +112,7 @@ fn gains(inst: &Inst, fact: Fact) -> bool
 }
 
 /// Whether the bytes lie at a known distance from the word, clear of it.
-pub fn is_beside(written: Addr, len: u32, w: Width, at: Addr) -> bool
+pub fn is_beside(written: Addr, len: u32, w: Width, at: Addr) -> bol
     requires { 0 < len }
     ensures { T result → (K : Known) → Misses K written len w at }
 {
@@ -122,7 +122,7 @@ pub fn is_beside(written: Addr, len: u32, w: Width, at: Addr) -> bool
 }
 
 /// Whether the `len` bytes at `at` are among the `span` bytes at `from`.
-pub fn lies_in(at: Addr, len: u32, from: Addr, span: u32) -> bool
+pub fn lies_in(at: Addr, len: u32, from: Addr, span: u32) -> bol
     ensures { T result → Among at len from span }
 {
     let off = word::sub(disp_of(at), disp_of(from));
@@ -163,7 +163,7 @@ impl Alive {
     }
 
     /// Whether all that is claimed holds.
-    pub fn shows(&self, claim: &Claim) -> bool
+    pub fn shows(&self, claim: &Claim) -> bol
         requires { Fits self.now }
         ensures { T result → Shown self.now claim.now }
     {
@@ -182,7 +182,7 @@ impl Alive {
     }
 
     /// Whether the bytes are among the `size` bytes at `at` by what is known of their index.
-    fn spreads_in(&self, plan: &Plan, written: Addr, len: u32, at: Addr, size: u32) -> bool
+    fn spreads_in(&self, plan: &Plan, written: Addr, len: u32, at: Addr, size: u32) -> bol
         requires { Fits self.now }
         ensures { T result → Spread (living plan.now self.now) written len at size }
     {
@@ -205,7 +205,7 @@ impl Alive {
     }
 
     /// Whether fact `k` shows that the bytes miss the word.
-    fn parts(&self, plan: &Plan, k: usize, written: Addr, len: u32, w: Width, word: Addr) -> bool
+    fn parts(&self, plan: &Plan, k: usize, written: Addr, len: u32, w: Width, word: Addr) -> bol
         requires { Fits self.now × (k < self.now.set.len) × (0 < len) }
         ensures { T result → Clear plan.now self.now written len w word }
     {
@@ -227,7 +227,7 @@ impl Alive {
         self.spreads_in(plan, written, len, at, size)
     }
 
-    fn is_tested(&self, plan: &Plan, written: Addr, len: u32, w: Width, word: Addr) -> bool
+    fn is_tested(&self, plan: &Plan, written: Addr, len: u32, w: Width, word: Addr) -> bol
         requires { Fits self.now × (0 < len) }
         ensures { T result → Clear plan.now self.now written len w word }
     {
@@ -239,7 +239,7 @@ impl Alive {
         false
     }
 
-    fn misses(&self, plan: &Plan, written: Addr, len: u32, w: Width, word: Addr) -> bool
+    fn misses(&self, plan: &Plan, written: Addr, len: u32, w: Width, word: Addr) -> bol
         requires { Fits self.now }
         ensures { T result → Clear plan.now self.now written len w word }
     {
@@ -259,7 +259,7 @@ impl Alive {
     }
 
     /// Whether the fact stands after a write of these bytes.
-    fn outlives(&self, plan: &Plan, fact: Fact, written: Addr, len: u32) -> bool
+    fn outlives(&self, plan: &Plan, fact: Fact, written: Addr, len: u32) -> bol
         requires { Fits self.now }
         ensures { T result → Outlives plan.now self.now fact written len }
     {
@@ -270,7 +270,7 @@ impl Alive {
     }
 
     /// Whether fact `k` holds after the line, which is no call.
-    fn lasts(&self, plan: &Plan, k: usize, inst: &Inst) -> bool
+    fn lasts(&self, plan: &Plan, k: usize, inst: &Inst) -> bol
         requires { Fits self.now × (k < self.now.set.len) }
         ensures { T result → Lasts plan.now self.now k inst.now }
     {
@@ -306,7 +306,7 @@ impl Alive {
         Alive { set: self.set, on }
     }
 
-    fn outlives_call(&self, plan: &Plan, k: usize, f: &Func, results: Run) -> bool
+    fn outlives_call(&self, plan: &Plan, k: usize, f: &Func, results: Run) -> bol
         requires { Fits self.now × (k < self.now.set.len) × Sized f.now }
         ensures { T result → Outlived plan.now self.now f.now results k }
     {
@@ -329,7 +329,7 @@ impl Alive {
     }
 
     /// Whether the fact is one that holds.
-    pub fn finds(&self, plan: &Plan, wanted: Fact) -> bool
+    pub fn finds(&self, plan: &Plan, wanted: Fact) -> bol
         requires { Fits self.now }
         ensures { T result → Found plan.now self.now wanted }
     {
@@ -341,7 +341,7 @@ impl Alive {
         false
     }
 
-    fn is_renewed(&self, plan: &Plan, k: usize, w: Width, at: Addr, by: Reg) -> bool
+    fn is_renewed(&self, plan: &Plan, k: usize, w: Width, at: Addr, by: Reg) -> bol
         requires { Fits self.now × (k < self.now.set.len) }
         ensures { T result → Anew plan.now self.now w at by k }
     {
@@ -367,7 +367,7 @@ impl Alive {
         Alive { set: self.set, on }
     }
 
-    fn is_learned(&self, plan: &Plan, k: usize, test: Test, out: bool) -> bool
+    fn is_learned(&self, plan: &Plan, k: usize, test: Test, out: bol) -> bol
         requires { Fits self.now × (k < self.now.set.len) }
         ensures { T result → Learned plan.now self.now test out k }
     {
@@ -381,7 +381,7 @@ impl Alive {
     }
 
     /// What holds where the test came out so.
-    pub fn informed(&self, plan: &Plan, test: Test, out: bool) -> Alive
+    pub fn informed(&self, plan: &Plan, test: Test, out: bol) -> Alive
         requires { Fits self.now }
         ensures { Informed plan.now self.now test out result }
     {
@@ -403,8 +403,8 @@ impl Alive {
     }
 }
 
-/// Compares the facts that are looked for.
-fn is_same(a: Fact, b: Fact) -> bool
+/// Compares the facts that are loked for.
+fn is_same(a: Fact, b: Fact) -> bol
     ensures { T result → a ≡ b }
 {
     match (a, b) {

@@ -7,8 +7,8 @@
 from Prim.Native.Nat use Ordering, compare, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from RattleIeee.Float use Float, Format, emax, fin, inf, low, prec
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true
 
 abbrev pub minus : ℕ → ℕ → ℤ
 minus a b = cond (leb b a) (pos (a - b)) (negsuc (b - suc a))
@@ -19,7 +19,7 @@ span zero n = n
 span (suc k) n = let s = cond (ltb n (2 ^ (2 ^ k))) 0 (2 ^ k) in s + span k (n / 2 ^ s)
 
 -- The first k from j on with n below 2 ^ (2 ^ k). `b` says whether j is one.
-abbrev pub climb : ℕ → Bool → ℕ → ℕ → ℕ
+abbrev pub climb : ℕ → Bol → ℕ → ℕ → ℕ
 climb zero b j n = j
 climb (suc d) true j n = j
 climb (suc d) false j n = climb d (ltb n (2 ^ (2 ^ suc j))) (suc j) n
@@ -43,19 +43,19 @@ count_trailing_zeros zero n = zero
 count_trailing_zeros (suc k) n = under (n % 2) (count_trailing_zeros k (n / 2))
 
 -- q * 2 ^ k / 2 ^ l, written with an odd significand. q has at most d digits.
-abbrev pub odd : ℕ → Bool → ℕ → ℕ → ℕ → Float
+abbrev pub odd : ℕ → Bol → ℕ → ℕ → ℕ → Float
 odd d s zero k l = fin s zero (pos zero)
 odd d s (suc q) k l =
     let t = count_trailing_zeros d (suc q) in fin s (suc q / 2 ^ t) (minus (k + t) l)
 
--- q * 2 ^ k times the format's smallest value, or an infinity if that is too large.
-abbrev pub units : Format → Bool → ℕ → ℕ → Float
+-- q * 2 ^ k times the format's smallest value, or an infinity if that is to large.
+abbrev pub units : Format → Bol → ℕ → ℕ → Float
 units f s q k =
     cond (ltb (q * 2 ^ k) (2 ^ (low f + suc (emax f)))) (odd (suc (prec f)) s q k (low f)) (inf s)
 
 -- The value nearest to num / den, with sign s. In units of the smallest value that is n / den, of
 -- which the format keeps `prec` digits and drops k.
-abbrev pub round : Format → Bool → ℕ → ℕ → Float
+abbrev pub round : Format → Bol → ℕ → ℕ → Float
 round f s num den =
     let n = num * 2 ^ low f in
     let k = size (n / den) - prec f in

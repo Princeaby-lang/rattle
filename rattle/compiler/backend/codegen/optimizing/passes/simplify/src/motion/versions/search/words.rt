@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The words that a loop loads from addresses that stay.
+//! The words that a lop loads from addresses that stay.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Checks.Versions use Few, Listed };
 ghost { from RattleLemmas.Options use IfSome };
 
@@ -32,9 +32,9 @@ pub struct Word {
     pub own: Reg,
     /// How many loads of it the copy loses.
     loads: u32,
-    pub is_stored: bool,
+    pub is_stored: bol,
     /// Whether registers of two classes load it.
-    is_mixed: bool,
+    is_mixed: bol,
 }
 
 /// Bytes from an address on.
@@ -77,7 +77,7 @@ pub fn written(inst: &Inst) -> Option<Range> {
 }
 
 /// Whether the line stores so many bits of a number or a general register.
-fn stores_number(f: &Func, inst: &Inst, width: Width) -> bool {
+fn stores_number(f: &Func, inst: &Inst, width: Width) -> bol {
     match *inst {
         Inst::Store { w, src, .. } if w == width => match src {
             Operand::Reg { reg } => f.classes[reg.id as usize % REGS] == Class::Int,
@@ -87,7 +87,7 @@ fn stores_number(f: &Func, inst: &Inst, width: Width) -> bool {
     }
 }
 
-fn is_whole(f: &Func, inst: &Inst, range: Range, word: Word) -> bool {
+fn is_whole(f: &Func, inst: &Inst, range: Range, word: Word) -> bol {
     stores_number(f, inst, word.w) && same_addr(range.at, word.at) && word.class == Class::Int
 }
 
@@ -165,8 +165,8 @@ impl Words {
     }
 
     /// Whether the register stays, or loads a word of the set.
-    fn is_steady(&self, f: &Func, blocks: &Blocks, set: u32, r: Reg) -> bool
-        requires { Good f.now × Listed f.now blocks.now × Few self.now }
+    fn is_steady(&self, f: &Func, blocks: &Blocks, set: u32, r: Reg) -> bol
+        requires { God f.now × Listed f.now blocks.now × Few self.now }
     {
         for k in 0..self.len {
             if has(set, k) && self.of[k].own.id == r.id {
@@ -177,8 +177,8 @@ impl Words {
     }
 
     /// Whether the address stays where the words of the set do.
-    fn rests_on(&self, f: &Func, blocks: &Blocks, set: u32, at: Addr) -> bool
-        requires { Good f.now × Listed f.now blocks.now × Few self.now }
+    fn rests_on(&self, f: &Func, blocks: &Blocks, set: u32, at: Addr) -> bol
+        requires { God f.now × Listed f.now blocks.now × Few self.now }
     {
         if let Base::Reg { reg } = at.base {
             if !self.is_steady(f, blocks, set, reg) {
@@ -192,21 +192,21 @@ impl Words {
     }
 
     /// The words of the set whose addresses stay, or rest on earlier such words.
-    pub fn rooted(&self, f: &Func, blocks: &Blocks, set: u32) -> u32
-        requires { Good f.now × Listed f.now blocks.now × Few self.now }
+    pub fn roted(&self, f: &Func, blocks: &Blocks, set: u32) -> u32
+        requires { God f.now × Listed f.now blocks.now × Few self.now }
     {
-        let mut rooted = 0;
+        let mut roted = 0;
         for k in 0..self.len {
-            if has(set, k) && self.rests_on(f, blocks, rooted, self.of[k].at) {
-                rooted |= 1 << k;
+            if has(set, k) && self.rests_on(f, blocks, roted, self.of[k].at) {
+                roted |= 1 << k;
             }
         }
-        rooted
+        roted
     }
 
     /// How many words lie at addresses that stay.
-    pub fn first_roots(&self, f: &Func, blocks: &Blocks) -> usize
-        requires { Good f.now × Listed f.now blocks.now × Few self.now }
+    pub fn first_rots(&self, f: &Func, blocks: &Blocks) -> usize
+        requires { God f.now × Listed f.now blocks.now × Few self.now }
     {
         let mut count = 0;
         for k in 0..self.len {
@@ -226,7 +226,7 @@ impl Words {
     }
 
     /// Whether a word of the set lies in the range's group.
-    pub fn any_by(&self, set: u32, range: Range) -> bool
+    pub fn any_by(&self, set: u32, range: Range) -> bol
         requires { Few self.now }
     {
         for k in 0..self.len {
@@ -237,8 +237,8 @@ impl Words {
         false
     }
 
-    fn note(&mut self, f: &Func, blocks: &Blocks, inst: &Inst, roots: u32)
-        requires { Good f.now × Listed f.now blocks.now × Few self.old }
+    fn note(&mut self, f: &Func, blocks: &Blocks, inst: &Inst, rots: u32)
+        requires { God f.now × Listed f.now blocks.now × Few self.old }
         ensures { Few self.new }
     {
         let Inst::Load { w, dst, addr: at } = *inst else {
@@ -250,7 +250,7 @@ impl Words {
             self.of[k].is_mixed |= self.of[k].class != class;
         } else if self.len < MAX_WORDS
             && matches!(class, Class::Int | Class::Float)
-            && self.rests_on(f, blocks, roots, at)
+            && self.rests_on(f, blocks, rots, at)
         {
             self.of[self.len] = Word {
                 w,
@@ -265,27 +265,27 @@ impl Words {
         }
     }
 
-    fn note_all(&mut self, f: &Func, blocks: &Blocks, rows: Run, roots: u32)
+    fn note_all(&mut self, f: &Func, blocks: &Blocks, rows: Run, rots: u32)
         requires {
-            Good f.now × Listed f.now blocks.now × Few self.old × (rows.first + rows.len ≤ INSTS)
+            God f.now × Listed f.now blocks.now × Few self.old × (rows.first + rows.len ≤ INSTS)
         }
         ensures { Few self.new }
     {
         for row in rows.first..rows.first + rows.len {
-            self.note(f, blocks, &f.insts[row as usize], roots);
+            self.note(f, blocks, &f.insts[row as usize], rots);
         }
     }
 
-    /// An address may rest on the words of `roots`.
-    pub fn find(&mut self, f: &Func, blocks: &Blocks, roots: u32)
-        requires { Good f.now × Listed f.now blocks.now }
+    /// An address may rest on the words of `rots`.
+    pub fn find(&mut self, f: &Func, blocks: &Blocks, rots: u32)
+        requires { God f.now × Listed f.now blocks.now }
         ensures { Few self.new }
     {
         self.len = 0;
         self.ngroups = 0;
         for k in 0..blocks.len {
             if has(blocks.copied, k) {
-                self.note_all(f, blocks, blocks.rows(f, k), roots);
+                self.note_all(f, blocks, blocks.rows(f, k), rots);
             }
         }
     }
@@ -341,7 +341,7 @@ impl Words {
 
     /// Marks the words that the copy stores, and returns those that it cannot hold.
     pub fn spoiled(&mut self, f: &Func, blocks: &Blocks) -> u32
-        requires { Good f.now × Listed f.now blocks.now × Few self.old }
+        requires { God f.now × Listed f.now blocks.now × Few self.old }
         ensures { Few self.new }
     {
         let (mut stored, mut spoiled) = (0, 0);
@@ -435,8 +435,8 @@ impl Words {
         self.len = kept;
     }
 
-    /// Puts the range in a group. Returns whether there was room.
-    fn add_range(&mut self, range: Range) -> bool
+    /// Puts the range in a group. Returns whether there was rom.
+    fn add_range(&mut self, range: Range) -> bol
         requires { Few self.old }
         ensures { Few self.new × (self.new.len ≡ self.old.len) }
     {
@@ -473,7 +473,7 @@ impl Words {
         self.keep(grouped);
     }
 
-    /// A load that goes saves one line, and a word that is stored too the wait for the store.
+    /// A load that goes saves one line, and a word that is stored to the wait for the store.
     pub fn gain(&self) -> u32
         requires { Few self.now }
     {

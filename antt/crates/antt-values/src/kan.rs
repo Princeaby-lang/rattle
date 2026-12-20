@@ -171,12 +171,12 @@ impl<'h> Machine<'h> {
     }
 
     /// It is part of a rule's text.
-    pub fn is_of_a_rule(&self, t: Tm) -> bool {
+    pub fn is_of_a_rule(&self, t: Tm) -> bol {
         self.rules().texts.last().is_some_and(|last| t <= *last)
     }
 
     /// Such a part that is no term of the theory as it stands: its lets have no types, its λs no classes, its faces may be ⊥.
-    pub(crate) fn is_run_alone(&self, t: Tm) -> bool {
+    pub(crate) fn is_run_alone(&self, t: Tm) -> bol {
         let face = matches!(self.terms.tag(t), tag::ITYPE..=tag::PRF);
         self.terms.flags(t) & DIM != 0 && self.is_of_a_rule(t) && t > self.rules().from && !face
     }
@@ -285,7 +285,7 @@ impl<'h> Machine<'h> {
     }
 
     /// A native function may be given a dimension where it stands.
-    pub fn takes_a_dimension(&self, f: Val) -> bool {
+    pub fn takes_a_dimension(&self, f: Val) -> bol {
         self.aux(f) != TUBES || Self::live(self.parts(f)).is_some()
     }
 
@@ -754,7 +754,7 @@ impl<'h> Machine<'h> {
         Some(self.con(c, self.pushed(mark)))
     }
 
-    /// The type of `tcoe r s (z. X (ps z)) ⟨ē⟩ t`: X (ps s) (mcoe r s ē). The line may give the sort with indices too.
+    /// The type of `tcoe r s (z. X (ps z)) ⟨ē⟩ t`: X (ps s) (mcoe r s ē). The line may give the sort with indices to.
     pub fn tcoe_type(&mut self, r: Val, s: Val, line: Val, indices: Run<'h>) -> Val {
         let (end, mark) = (self.at(line, s), self.sp);
         let front = self.as_kind(end, SORTS).to(2 + self.params(end).len());
@@ -774,7 +774,7 @@ impl<'h> Machine<'h> {
 
     /// The constructor x = [its number, fields at r…, dimensions…] at the parameters and the fillers of its fields at y; or its
     /// target's indices there.
-    fn stage(&mut self, line: Val, r: Val, x: Val, y: Val, target: bool) -> Val {
+    fn stage(&mut self, line: Val, r: Val, x: Val, y: Val, target: bol) -> Val {
         let (ty, mark) = (self.at(line, y), self.sp);
         self.as_kind(ty, SORTS);
         let data = self.data(DataId(self.aux(ty)));

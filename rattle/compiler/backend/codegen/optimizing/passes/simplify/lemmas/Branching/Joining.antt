@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One join on a good function: the block's rows copied to the table's end, one new line and one new
+-- One join on a god function: the block's rows copied to the table's end, one new line and one new
 -- test. What it keeps, by the relation Joined.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.check_reshape.specs.Lemmas.Ways use block_is, has_block
@@ -22,7 +22,7 @@ from Rattle.pipeline_theory.specs.Lemmas.Stages use Joined-step, Keeps-same, Kee
 from Rattle.simplify.specs.Bounds.Lent use ScratchSized, Stepped
 from Rattle.simplify.specs.Bounds.Marks use row_at
 from Rattle.simplify.specs.Flattening use Frame
-from Rattle.simplify.specs.Kept use Good, Kept
+from Rattle.simplify.specs.Kept use God, Kept
 from Rattle.simplify.specs.Lemmas.Branching.Searching use run_in
 from Rattle.simplify.specs.Lemmas.Branching.Spanning use out_within, within_in, word_of
 from Rattle.simplify.specs.Lemmas.Checking.Carrying use End-low, each-low, lines_cut, rows_same
@@ -31,10 +31,10 @@ from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use
 from Rattle.simplify.specs.Lemmas.Editing.Pushing use get_other, get_set_at
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFits use RowOk
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFlat use Frame-pushed
-from Rattle.simplify.specs.Lemmas.Flattening.ArmGood use relaid_Good, row_on
+from Rattle.simplify.specs.Lemmas.Flattening.ArmGod use relaid_God, row_on
 from Rattle.simplify.specs.Lemmas.Flattening.ArmStep use Frame-then
 from Rattle.simplify.specs.Lemmas.Flattening.FlatMid use end_Frame, line_Frame, rows-Frame
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use Below-left, Shaped-fresh, Sized-fresh
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use Below-left, Shaped-fresh, Sized-fresh
 from Rattle.simplify.specs.Walk.Conditions.Spans use
     Exactly, IsOf, Joinable, Joins, OneTest, Outcome, PairOk, SameKey, Seconded, Sound, Spanned,
     TestKey, within
@@ -45,12 +45,12 @@ from Rattle.simplify_theory.specs.Blocks use next
 from Rattle.simplify_theory.specs.Joined use Joined
 from Rattle.simplify_theory.specs.Uses use All
 from Rattle.support.specs.Support use size_for
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_elem?, get_or, length, length-set
-from std.Bool use Bool, cond, false, true, true≢false, ◌||◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option, Option as Opt, none, none-ne-some, some
@@ -92,7 +92,7 @@ pub Branch-edges : (g : Func) (t : Test) (a c : Label) (k : ℕ)
     → (0 < edge_at g (Term.Branch t a c) k) × (edge_at g (Term.Branch t a c) k < g.nblocks)
 Branch-edges g t a c k p q = by (eqb k 0) refl
   where
-    by : (v : Bool)
+    by : (v : Bol)
         → eqb k 0 ≡ v
         → (0 < edge_at g (Term.Branch t a c) k) × (edge_at g (Term.Branch t a c) k < g.nblocks)
     by true e = rw e p
@@ -114,7 +114,7 @@ nops_of f a (suc n) l h =
     rw (lines_step f a (a + suc n) omega omega, e₁) (head₁, rest)
 
 mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside outside : Label)
-    (good : Good f) (room : f.nregs < REGS) (near : b < f.nblocks)
+    (god : God f) (rom : f.nregs < REGS) (near : b < f.nblocks)
     (J : OneTest f b above u inside.id outside.id) (R : Relaid f g b above u inside outside) where
   abbrev len : ℕ
   len = (block_row f b).insts.len
@@ -122,8 +122,8 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
   abbrev from : ℕ
   from = (block_row f b).insts.first
 
-  good₁ : Good (fresh_of f)
-  good₁ = (Sized-fresh f Class.Int good.0 room, Shaped-fresh f Class.Int roles good room)
+  god₁ : God (fresh_of f)
+  god₁ = (Sized-fresh f Class.Int god.0 rom, Shaped-fresh f Class.Int roles god rom)
 
   up : (n : ℕ) → n < f.nblocks → n < g.nblocks
   up n l = rw R.frame.nblocks l
@@ -142,15 +142,15 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
         let j = i - f.ninsts in
         let is : i ≡ f.ninsts + j = omega in
         let below : j < len = omega R.count in
-        let near₂ : from + j < f.ninsts = omega (run_in f b good near, below) in
+        let near₂ : from + j < f.ninsts = omega (run_in f b god near, below) in
         let source : RowOk (fresh_of f) (row_at f (from + j)) =
-          (good₁.1.rows (from + j) near₂, good₁.1.words.insts (from + j) near₂) in
+          (god₁.1.rows (from + j) near₂, god₁.1.words.insts (from + j) near₂) in
         rw (is, R.copied j below) (row_on (fresh_of f) g (row_at f (from + j)) R.frame source)
   ]
 
-  pub Good-of : Good g
-  Good-of =
-      relaid_Good (fresh_of f) g b _ _ _ good₁ R.sized R.frame R.row R.others near J.row refl refl
+  pub God-of : God g
+  God-of =
+      relaid_God (fresh_of f) g b _ _ _ god₁ R.sized R.frame R.row R.others near J.row refl refl
         end_fits J.reads.1 (omega R.count) row_of_copy
 
   line_on : (x : Inst) → line_of g x ≡ line_of f x
@@ -161,13 +161,13 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
   map_on (x ∷ xs) = rw (line_on x, map_on xs) refl
 
   sized₁ : Sized (fresh_of f)
-  sized₁ = good₁.0
+  sized₁ = god₁.0
 
   -- a block of f that did not change
   same_code : (x : ℕ) → ¬ (x ≡ b) → x < f.nblocks → code_at g x ≡ code_at f x
   same_code x ne l =
       let e = R.others x ne in
-      let run = run_in f x good l in
+      let run = run_in f x god l in
       let r = rows-Frame R.frame sized₁ R.sized (block_row f x).insts run in
       let lines₁ : (code_at g x).0 ≡ (code_at f x).0 = rw (e, r) (map_on _) in
       let end₁ : (code_at g x).1 ≡ (code_at f x).1 =
@@ -175,10 +175,10 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
       rw (lines₁, end₁) refl
 
   known₁ : Known f
-  known₁ = Known-of f good
+  known₁ = Known-of f god
 
   known₂ : Known g
-  known₂ = Known-of g Good-of
+  known₂ = Known-of g God-of
 
   pub others_same :
       (x : ℕ) → ¬ (x ≡ b) → get_elem? (graph g).blocks x ≡ get_elem? (graph f).blocks x
@@ -190,14 +190,14 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
           → o ≡ o'
       by none none p q = refl
       by none (some c) p q =
-          let is = block_is f good.1.whole x c q in
+          let is = block_is f god.1.whole x c q in
           absurd (none-ne-some _ (sym p ∙ has_block g known₂ x (up x is.0)))
       by (some c) none p q =
-          let is = block_is g Good-of.1.whole x c p in
+          let is = block_is g God-of.1.whole x c p in
           absurd (none-ne-some _ (sym q ∙ has_block f known₁ x (rw R.frame.nblocks at is.0)))
       by (some c) (some c') p q =
-          let a = block_is g Good-of.1.whole x c p in
-          let d = block_is f good.1.whole x c' q in
+          let a = block_is g God-of.1.whole x c p in
+          let d = block_is f god.1.whole x c' q in
           ap some (sym a.1 ∙ same_code x ne (rw R.frame.nblocks at a.0) ∙ d.1)
 
   abbrev joined_end : End
@@ -208,10 +208,10 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
   target_code =
       let count = R.count in
       let most = R.sized.ninsts in
-      let run = run_in f b good near in
-      let most₀ = good.0.ninsts in
+      let run = run_in f b god near in
+      let most₀ = god.0.ninsts in
       let same : lines g f.ninsts (f.ninsts + len) ≡ lines f from (from + len) =
-        rows_same f g from f.ninsts len (omega good.0.insts) (omega R.sized.insts)
+        rows_same f g from f.ninsts len (omega god.0.insts) (omega R.sized.insts)
           λ k l. ap (line_of g) (R.copied k l) ∙ line_on _ in
       let cut₁ = lines_cut g f.ninsts (f.ninsts + (len + 1)) len omega (omega R.sized.insts) in
       let none₁ = lines_none g (f.ninsts + len + 1) (f.ninsts + (len + 1)) omega in
@@ -234,8 +234,8 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
 
   second_empty : All (λ l. l ≡ plain Inst.Nop) (code_at f J.second).0
   second_empty =
-      let run = run_in f J.second good J.near in
-      rw (code_lines f J.second) (nops_of f _ _ (omega (good.0.insts, good.0.ninsts)) J.empty)
+      let run = run_in f J.second god J.near in
+      rw (code_lines f J.second) (nops_of f _ _ (omega (god.0.insts, god.0.ninsts)) J.empty)
 
   pub Joined-of : Joined (graph f) (graph g)
   unfolding graph
@@ -257,7 +257,7 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
     area = R.frame.area;
     params = rw (R.frame.results, R.frame.params) refl;
     low = λ x c e.
-        (each-low f.nregs c.0 (good.1.lines x c e), End-low f.nregs c.1 (good.1.ends x c e));
+        (each-low f.nregs c.0 (god.1.lines x c e), End-low f.nregs c.1 (god.1.ends x c e));
     fresh = omega;
     source = has_block f known₁ b near;
     target = has_block g known₂ b (up b near) ∙ ap some target_code;
@@ -272,7 +272,7 @@ mod _ (f g : Func) (roles : Roles) (b : ℕ) (above : Inst) (u : Test) (inside o
   }
 
   pub kept_of : Kept f g
-  kept_of = record { good = Good-of; keeps = Joined-step (graph f) (graph g) Joined-of }
+  kept_of = record { god = God-of; keeps = Joined-step (graph f) (graph g) Joined-of }
 
 -- ---- the rows of the block, copied to the end of the table
 pub Frame-same : (f : Func) → Frame f f
@@ -354,7 +354,7 @@ pub copy_step : (f f₂ g g' : Func) (k₀ k : ℕ) (x : Inst)
     → Sized g'
     → g.ninsts < INSTS
     → Copying f f₂ g' k₀ (k + 1)
-copy_step f f₂ g g' k₀ k x C e row z room =
+copy_step f f₂ g g' k₀ k x C e row z rom =
     let long = C.sized.insts in
     let c = C.count in
     let s = C.started in
@@ -378,7 +378,7 @@ copy_step f f₂ g g' k₀ k x C e row z room =
     }
 
 mod _ (f g : Func) (b : ℕ) (above : Inst) (u : Test) (inside outside : Label) (z : Sized f)
-    (near : b < f.nblocks) (room₁ : g.ninsts < INSTS)
+    (near : b < f.nblocks) (rom₁ : g.ninsts < INSTS)
     (C : Copying f
       (opened (fresh_of f) b)
       g
@@ -437,32 +437,32 @@ mod _ (f g : Func) (b : ℕ) (above : Inst) (u : Test) (inside outside : Label) 
         get_other g.insts g.ninsts (f.ninsts + j) _ Inst.Nop (λ a. absurd omega) ∙ C.copied j below;
     last =
         let c = count₁ in
-        rw (← c) (get_set_at g.insts g.ninsts _ Inst.Nop (omega (C.sized.insts, room₁)));
+        rw (← c) (get_set_at g.insts g.ninsts _ Inst.Nop (omega (C.sized.insts, rom₁)));
   }
 
 -- ---- the pair that the search found
-goes : (t : Test) (a c : ℕ) (o : Bool) (ρ : Regs)
+goes : (t : Test) (a c : ℕ) (o : Bol) (ρ : Regs)
     → test ρ t ≡ o
     → next (branch t a c) ρ ≡ some (cond o a c)
 goes t a c o ρ e = rw e refl
 
-other : (o v : Bool) → ¬ (v ≡ o) → (a c : ℕ) → cond v a c ≡ cond o c a
+other : (o v : Bol) → ¬ (v ≡ o) → (a c : ℕ) → cond v a c ≡ cond o c a
 other true true n a c = absurd (n refl)
 other true false n a c = refl
 other false true n a c = refl
 other false false n a c = absurd (n refl)
 
-leaves_to : (t : Test) (a c : ℕ) (o : Bool) (ρ : Regs)
+leaves_to : (t : Test) (a c : ℕ) (o : Bol) (ρ : Regs)
     → ¬ (test ρ t ≡ o)
     → next (branch t a c) ρ ≡ some (cond o c a)
 leaves_to t a c o ρ n = by (test ρ t) refl
   where
-    by : (v : Bool) → test ρ t ≡ v → next (branch t a c) ρ ≡ some (cond o c a)
+    by : (v : Bol) → test ρ t ≡ v → next (branch t a c) ρ ≡ some (cond o c a)
     by v e = rw e (ap some (other o v (λ q. n (e ∙ q)) a c))
 
 -- which way the second test goes to the inside
 record Way (s first : Spanned) (t₂ : Test) (yes no : Label) (outside inside : ℕ) : Type 0 where
-  pub o : Bool
+  pub o : Bol
   pub in_is : inside ≡ cond o yes.id no.id
   pub out-is : outside ≡ cond o no.id yes.id
   pub exact : Exactly s λ ρ. within first ρ × Outcome t₂ o ρ
@@ -476,18 +476,18 @@ Way-of f first s second outside inside S =
       (λ a. record { o = false; in_is = a.1; out-is = sym a.0; exact = a.2 }) S.way
 
 key_in : (f : Func) (b : ℕ) (x y : Span) (t : Test) (yes no : Label)
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Branch t yes no
     → x.of ≡ y.of
     → TestKey t (Opt.some y)
     → (r : Reg) × (x.of ≡ Operand.Reg r) × (r.id < f.nregs)
-key_in f b x y (Test.Int c w (Operand.Reg r) rhs) y₀ n₀ good near row e k =
-    let ends = ends_Below f good.0 good.1 b near in
+key_in f b x y (Test.Int c w (Operand.Reg r) rhs) y₀ n₀ god near row e k =
+    let ends = ends_Below f god.0 god.1 b near in
     let below : Below f.nregs [ r.id ] = Below-left f.nregs [ r.id ] _ (rw row at ends) in
     (r, e ∙ k, below.0)
-key_in f b x y (Test.Int c w (Operand.Imm n) rhs) y₀ n₀ good near row e k = absurd k
-key_in f b x y (Test.Float c g a d) y₀ n₀ good near row e k = absurd k
+key_in f b x y (Test.Int c w (Operand.Imm n) rhs) y₀ n₀ god near row e k = absurd k
+key_in f b x y (Test.Float c g a d) y₀ n₀ god near row e k = absurd k
 
 first_is_of : (s first : Spanned) → IsOf s → SameKey s first → IsOf first
 first_is_of (Opt.some x) (Opt.some y) u k = tt
@@ -495,38 +495,38 @@ first_is_of (Opt.some x) Opt.none u k = absurd k
 first_is_of Opt.none first u k = absurd u
 
 key_of : (f : Func) (b : ℕ) (x : Span) (t : Test) (yes no : Label) (first : Spanned)
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Branch t yes no
     → SameKey (Opt.some x) first
     → TestKey t first
     → (r : Reg) × (x.of ≡ Operand.Reg r) × (r.id < f.nregs)
-key_of f b x t y₀ n₀ (Opt.some y) good near row e k = key_in f b x y t y₀ n₀ good near row e k
-key_of f b x t y₀ n₀ Opt.none good near row e k = absurd e
+key_of f b x t y₀ n₀ (Opt.some y) god near row e k = key_in f b x y t y₀ n₀ god near row e k
+key_of f b x t y₀ n₀ Opt.none god near row e k = absurd e
 
-pub edge_id : (g : Func) (x : ℕ) (t : Test) (y n : Label) (v : Bool)
-    → Good g
+pub edge_id : (g : Func) (x : ℕ) (t : Test) (y n : Label) (v : Bol)
+    → God g
     → x < g.nblocks
     → (block_row g x).term ≡ Term.Branch t y n
     → (0 < cond v y.id n.id) × (cond v y.id n.id < g.nblocks)
-edge_id g x t y n true good l row = rw row at (good.1.go x 0 l (rw row omega))
-edge_id g x t y n false good l row = rw row at (good.1.go x 1 l (rw row omega))
+edge_id g x t y n true god l row = rw row at (god.1.go x 0 l (rw row omega))
+edge_id g x t y n false god l row = rw row at (god.1.go x 1 l (rw row omega))
 
-edge_other : (g : Func) (x : ℕ) (t : Test) (y n : Label) (v : Bool)
-    → Good g
+edge_other : (g : Func) (x : ℕ) (t : Test) (y n : Label) (v : Bol)
+    → God g
     → x < g.nblocks
     → (block_row g x).term ≡ Term.Branch t y n
     → (0 < cond v n.id y.id) × (cond v n.id y.id < g.nblocks)
-edge_other g x t y n true good l row = edge_id g x t y n false good l row
-edge_other g x t y n false good l row = edge_id g x t y n true good l row
+edge_other g x t y n true god l row = edge_id g x t y n false god l row
+edge_other g x t y n false god l row = edge_id g x t y n true god l row
 
-Bool-eq : (x y : Bool) → (x ≡ y) ⊎ ¬ (x ≡ y)
-Bool-eq true true = inl refl
-Bool-eq true false = inr std.Bool.true≢false
-Bool-eq false true = inr λ e. std.Bool.true≢false (sym e)
-Bool-eq false false = inl refl
+Bol-eq : (x y : Bol) → (x ≡ y) ⊎ ¬ (x ≡ y)
+Bol-eq true true = inl refl
+Bol-eq true false = inr std.Bol.true≢false
+Bol-eq false true = inr λ e. std.Bol.true≢false (sym e)
+Bol-eq false false = inl refl
 
-mod _ (f : Func) (b : ℕ) (t : Test) (yes no : Label) (o : Bool) (first : Spanned) (good : Good f)
+mod _ (f : Func) (b : ℕ) (t : Test) (yes no : Label) (o : Bol) (first : Spanned) (god : God f)
     (near : b < f.nblocks) (row : (block_row f b).term ≡ Term.Branch t yes no)
     (exact : Exactly first (Outcome t o)) (key : TestKey t first) where
   pub Joins-of : (p : Pair)
@@ -544,10 +544,10 @@ mod _ (f : Func) (b : ℕ) (t : Test) (yes no : Label) (o : Bool) (first : Spann
           let S = h tt in
           let W =
             Way-of f first (Opt.some x) (cond o yes.id no.id) (cond o no.id yes.id) inside S in
-          let here = edge_id f b t yes no o good near row in
-          let there = edge_other f b t yes no o good near row in
+          let here = edge_id f b t yes no o god near row in
+          let there = edge_other f b t yes no o god near row in
           let first_of = first_is_of (Opt.some x) first tt S.key in
-          let key' = key_of f b x t yes no first good near row S.key key in
+          let key' = key_of f b x t yes no first god near row S.key key in
           (key'.0, key'.1,
             record {
               second = cond o yes.id no.id;
@@ -563,7 +563,7 @@ mod _ (f : Func) (b : ℕ) (t : Test) (yes no : Label) (o : Bool) (first : Spann
               empty = S.empty;
               bounds = sound;
               key = key'.2;
-              into = rw W.in_is (edge_id f _ S.t S.yes S.no W.o good here.1 S.row);
+              into = rw W.in_is (edge_id f _ S.t S.yes S.no W.o god here.1 S.row);
               away = rw e there;
               inner = λ ρ i.
                   let q = (W.exact tt ρ).0 (rw key'.1 i.0, rw key'.1 i.1) in
@@ -577,15 +577,15 @@ mod _ (f : Func) (b : ℕ) (t : Test) (yes no : Label) (o : Bool) (first : Spann
                         let i = (W.exact tt ρ).1 (w₁, q) in
                         ni (rw key'.1 at i.0, rw key'.1 at i.1) in
                       inr (goes t _ _ o ρ a, rw (e ∙ W.out-is) (leaves_to S.t _ _ W.o ρ n₂)))
-                    (λ n₁. inl (rw e (leaves_to t _ _ o ρ n₁))) (Bool-eq (test ρ t) o);
+                    (λ n₁. inl (rw e (leaves_to t _ _ o ρ n₁))) (Bol-eq (test ρ t) o);
             })
 
-pub Kept-same : (f : Func) → Good f → Kept f f
-Kept-same f good = record { good = good; keeps = Keeps-same (graph f) }
+pub Kept-same : (f : Func) → God f → Kept f f
+Kept-same f god = record { god = god; keeps = Keeps-same (graph f) }
 
 pub Kept-then : {f g h : Func} → Kept f g → Kept g h → Kept f h
 Kept-then {f} {g} {h} a c = record {
-  good = c.good;
+  god = c.god;
   keeps = Keeps-then (graph f) (graph g) (graph h) a.keeps c.keeps;
 }
 
@@ -593,7 +593,7 @@ Kept-then {f} {g} {h} a c = record {
 pub join_Kept :
     (f f₂ g g₃ g₄ : Func) (roles : Roles) (b : ℕ) (x : Inst) (u : Test) (inside outside : Label)
     (k₀ k : ℕ)
-    → Good f
+    → God f
     → f.nregs < REGS
     → b < f.nblocks
     → OneTest f b x u inside.id outside.id
@@ -606,7 +606,7 @@ pub join_Kept :
     → g₄ ≡ closed g₃ b (Term.Branch u inside outside)
     → Sized g₄
     → Kept f g₄ × (g₄.nblocks ≡ f.nblocks)
-join_Kept f f₂ g g₃ g₄ roles b x u inside outside k₀ k good room near J e₂ C ek ek₂ room₁ e₃ e₄ z =
+join_Kept f f₂ g g₃ g₄ roles b x u inside outside k₀ k god rom near J e₂ C ek ek₂ rom₁ e₃ e₄ z =
     let C₀ = rw (ek₂, ek) at (rw e₂ at C) in
     let C₁ : Copying f (opened (fresh_of f) b) g (block_row f b).insts.first
         ((block_row f b).insts.first + (block_row f b).insts.len) =
@@ -619,8 +619,8 @@ join_Kept f f₂ g g₃ g₄ roles b x u inside outside k₀ k good room near J 
         copied = C₀.copied;
       } in
     let z₁ = rw (e₄, e₃) at z in
-    let R = Relaid-of f g b x u inside outside good.0 near room₁ C₁ z₁ in
-    rw (e₄, e₃) (kept_of f _ roles b x u inside outside good room near J R, R.frame.nblocks)
+    let R = Relaid-of f g b x u inside outside god.0 near rom₁ C₁ z₁ in
+    rw (e₄, e₃) (kept_of f _ roles b x u inside outside god rom near J R, R.frame.nblocks)
 
 -- a difference and its test against the span's length
 pub span_test : (f : Func) (b : ℕ) (of : Reg) (w : Width) (lo hi inside outside : ℕ)
@@ -660,25 +660,25 @@ span_test f b of w lo hi inside outside J =
 
 -- what build::end asks of the block that the copy opened
 pub close_facts : (f f₂ g g₃ : Func) (b : ℕ) (x : Inst) (k₀ k : ℕ)
-    → Good f
+    → God f
     → b < f.nblocks
     → f₂ ≡ opened (fresh_of f) b
     → Copying f₂ f₂ g k₀ k
     → g₃ ≡ push_row g x
     → (g₃.full ≡ false) × ((block_row g₃ b).insts.first ≤ g₃.ninsts)
-close_facts f f₂ g g₃ b x k₀ k good near e₂ C e₃ =
-    let in_table : b < length f.blocks = omega (good.0.blocks, good.0.nblocks) in
+close_facts f f₂ g g₃ b x k₀ k god near e₂ C e₃ =
+    let in_table : b < length f.blocks = omega (god.0.blocks, god.0.nblocks) in
     let up : f₂.ninsts ≤ g.ninsts = C.frame.ninsts in
     let first : (block_row g b).insts.first ≡ f₂.ninsts =
       ap (λ l. (get_or l b no_block).insts.first) C.blocks
       ∙ rw e₂ (
           ap (λ (r : Rattle.mid.types.Block-Type). r.insts.first)
             (get_set_at f.blocks b _ no_block in_table)) in
-    rw e₃ (C.frame.full ∙ rw e₂ good.1.whole, omega)
+    rw e₃ (C.frame.full ∙ rw e₂ god.1.whole, omega)
 
 -- the same, where the pair's labels are the function's by equations
 pub Joins-Pair :
-    (f : Func) (b : ℕ) (t : Test) (y n : Label) (o : Bool) (first : Spanned) (p : Pair) {t' : Test}
+    (f : Func) (b : ℕ) (t : Test) (y n : Label) (o : Bol) (first : Spanned) (p : Pair) {t' : Test}
     {second outside : ℕ}
     → Exactly first (Outcome t' o)
     → TestKey t' first
@@ -686,12 +686,12 @@ pub Joins-Pair :
     → t' ≡ t
     → second ≡ cond o y.id n.id
     → outside ≡ cond o n.id y.id
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Branch t y n
     → Joins f b p.span p.inside.id p.outside.id
-Joins-Pair f b t y n o first p {t'} {second} {outside} ex key ok et es eo good near row =
-    Joins-of f b t y n o first good near row
+Joins-Pair f b t y n o first p {t'} {second} {outside} ex key ok et es eo god near row =
+    Joins-of f b t y n o first god near row
       (subst (λ (u : Test). Exactly first (Outcome u o)) et ex)
       (subst (λ (u : Test). TestKey u first) et key) p
       (subst (λ (u : ℕ). PairOk f first (cond o y.id n.id) u p) eo
@@ -738,7 +738,7 @@ pub Stepped-Kept : {f g h sp : Func} {s s' : Scratch}
     → Stepped f h sp s'
 Stepped-Kept a k z = record { kept = Kept-then a.kept k; spare = a.spare; sized = z }
 
-pub or-false : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+pub or-false : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 or-false true b e = absurd (true≢false e)
 or-false false true e = absurd (true≢false e)
 or-false false false e = (refl, refl)

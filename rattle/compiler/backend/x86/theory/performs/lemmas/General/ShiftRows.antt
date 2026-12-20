@@ -24,26 +24,26 @@ from Rattle.x64_performs.specs.Lemmas.General.Scalar use
 from RattleLemmas.Instructions use perform, read, to_gpr, write, write_back
 from RattleLemmas.Memory use load_bytes, store_bytes
 from RattleLemmas.Processor use load, set_flags, set_mem, store
-from RattleLemmas.Proofs.Instructions.Running use reading1_ran, reading2_ran, wrote_before_flags
-from RattleLemmas.Proofs.Memory use store_bytes_inside, store_bytes_outside
-from RattleLemmas.Proofs.Tests use by_order, not-eqb_of_ne
+from RattleLemmas.Profs.Instructions.Running use reading1_ran, reading2_ran, wrote_before_flags
+from RattleLemmas.Profs.Memory use store_bytes_inside, store_bytes_outside
+from RattleLemmas.Profs.Tests use by_order, not-eqb_of_ne
 from RattleLemmas.Widths use Width, bits
 from RattleLemmas.Words use low_part
 from RattleLists.Cases use same_some
-from RattleX86Arithmetic.Proofs.Shifts use ShiftOp-apply-zero
+from RattleX86Arithmetic.Profs.Shifts use ShiftOp-apply-zero
 from RattleX86Execution.Environment use CanFault, Environment, HasBytes, Permits, Post, Wp
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Representation use
     Represents-set_mem, Represents-with_flags, Represents_of_eq, Represents_of_some
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-if, Wp-pure, Wp-shows, Wp-when, Wp_weaken
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-if, Wp-pure, Wp-shows, Wp-when, Wp_weaken
 from RattleX86Execution.Representation use CanFaultLate, Represents
 from RattleX86Instructions.Operands use IsOperand, without_lock as the-without_lock
-from RattleX86Instructions.Proofs.Addresses use
+from RattleX86Instructions.Profs.Addresses use
     Represents-IsAddress, Represents-load, Represents-load_fits, Represents-store, Wp-modifyMem,
     Wp-readMem
-from RattleX86Instructions.Proofs.Operands use Wp-flagsFirst, Wp-modify
-from RattleX86Instructions.Proofs.Registers use IsRegister-rcx, Wp-readGpr
-from RattleX86Words.Proofs.Sizes use Size-bits_bounds, Size-bytes_bounds, pow-Size-bytes
-from RattleX86Words.Proofs.Words use field_value, toNat-ofNat_of_lt
+from RattleX86Instructions.Profs.Operands use Wp-flagsFirst, Wp-modify
+from RattleX86Instructions.Profs.Registers use IsRegister-rcx, Wp-readGpr
+from RattleX86Words.Profs.Sizes use Size-bits_bounds, Size-bytes_bounds, pow-Size-bytes
+from RattleX86Words.Profs.Words use field_value, toNat-ofNat_of_lt
 from X86.Arith.Scalar use ShiftOp-apply, countBits
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, field, ofNat, toNat
@@ -60,9 +60,9 @@ from X86.State.Regs use Regs
 from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt, toNat_ofNat
 from X86.Syntax.Operand use Ndd, RegMem, ShiftCount
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-div-eq-div-mul
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -192,12 +192,12 @@ flags_is op s a n f =
     ∙ sets_is op (size s) (low_part (size s) a) (masked s n) f
     ∙ ap (λ k. shift_flags op (size s) (low_part (size s) a) k f) (sym (masked_is s n))
 
-abbrev pub lost : ShiftOp → ℕ → C.Flag → Bool
+abbrev pub lost : ShiftOp → ℕ → C.Flag → Bol
 lost op zero x = false
 lost ShiftOp.Rol (suc k) x = elim x [ C.Flag.cf ↦ true | C.Flag.of ↦ true | _ ↦ false ]
 lost _ (suc k) x = true
 
-abbrev pub shift_lost : ShiftOp → Size → ℕ → C.Flag → Bool
+abbrev pub shift_lost : ShiftOp → Size → ℕ → C.Flag → Bol
 shift_lost op s n = lost op (n % bits (size s))
 
 unread : (op : ShiftOp) (w : Width) (a k : ℕ) (f : Flags)
@@ -222,7 +222,7 @@ left op a k f g y = record { cf = tt; pf = tt; zf = tt; sf = tt; of = tt }
 mod _ (op : ShiftOp) (s : Size) (p : Rm) (real : RealRm p) where
   W-early :
       {E : Environment} {c u : Core} {pc a : ℕ} {r : Regs} {m : Contents} {Q : Post Unit}
-      (b d : Bool) (k v : ℕ)
+      (b d : Bol) (k v : ℕ)
       → Represents view E c pc r m
       → CanFault E m
       → read c (rm (size s) p) ≡ some a

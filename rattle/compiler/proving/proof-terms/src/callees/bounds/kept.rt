@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! An impl that meets a `for<'a>` bound needs its own bounds at each `'a`. Most of them don't mention it, so
-//! their proof at `'static` serves.
+//! their prof at `'static` serves.
 
 use super::sharing::{is_identical_need, ranked_at};
 use super::{Called, Need};
@@ -14,17 +14,17 @@ use crate::callees::relaxed::Span;
 use crate::terms::expr::{Expr, count};
 use types::HeadRef;
 
-/// A proof of the bounds of an impl's method, at `'static`.
+/// A prof of the bounds of an impl's method, at `'static`.
 #[derive(Clone, Drop)]
 pub(crate) struct Kept<'a> {
     /// The logic's `Kept`.
-    pub(super) proof: Expr<'a>,
+    pub(super) prof: Expr<'a>,
     pub(super) method: Called<'a>,
     pub(super) span: Span<'a>,
 }
 
 impl<'a> Builder<'a> {
-    /// Of that method's needs at other lifetimes, each that is the same, by its position and with its proof.
+    /// Of that method's needs at other lifetimes, each that is the same, by its position and with its prof.
     pub(super) fn shown_by_kept(
         &mut self,
         kept: &Kept<'a>,
@@ -46,7 +46,7 @@ impl<'a> Builder<'a> {
                 && let Some(lasts) = self.ends_in_time(*span, *longer)
             {
                 let index = x.number(count(position));
-                let evidence = x.call("from_kept", &[kept.proof, index, self.identity(), lasts]);
+                let evidence = x.call("from_kept", &[kept.prof, index, self.identity(), lasts]);
                 shown.push((position, self.by_evidence(evidence)));
             }
         }
@@ -67,16 +67,16 @@ impl<'a> Builder<'a> {
             rest = parts.1;
         }
 
-        let mut proof = x.call("within_itself", &[whole]);
+        let mut prof = x.call("within_itself", &[whole]);
         while let Some((picked, inner)) = outer.pop() {
-            proof = x.call("ends_with_span", &[picked, inner, proof]);
+            prof = x.call("ends_with_span", &[picked, inner, prof]);
         }
-        Some(proof)
+        Some(prof)
     }
 }
 
 /// Its witness then says all about its constraint, as a pointer's doesn't.
-pub(super) fn is_method_of_impl(need: &Need<'_>) -> bool {
+pub(super) fn is_method_of_impl(need: &Need<'_>) -> bol {
     match need {
         Need::Method(witness, _) | Need::GenericMethod(witness, _) =>
             matches!(witness.named, HeadRef::Impl(_)) && as_closure(witness).is_none(),

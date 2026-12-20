@@ -34,7 +34,7 @@ impl Judge<'_, '_, '_> {
         nodes: &Nodes<K>,
         of: (u32, &[u32]),
         hypotheses: &[u32],
-        (most, short): (usize, bool),
+        (most, short): (usize, bol),
     ) -> Vec<Pair> {
         let mut pairs = Vec::new();
         for node in &nodes.list {
@@ -132,14 +132,14 @@ impl Judge<'_, '_, '_> {
         Ok(all)
     }
 
-    /// With a variable for each argument that a call may choose; if `short`, then with the last of them left off, one by one.
+    /// With a variable for each argument that a call may chose; if `short`, then with the last of them left off, one by one.
     fn its_calls(
         &mut self,
         nodes: &Nodes<K>,
         node: &NodeRecord<K>,
         callee: &Callee,
         hypothesis: Tm,
-        ([mut part, ty], short): ([Val; 2], bool),
+        ([mut part, ty], short): ([Val; 2], bol),
     ) -> Ask<Vec<Pair>> {
         // What stands on the hypothesis: values, a cube's by its first dimension; none: a component.
         let (from, mut on, mut names) =

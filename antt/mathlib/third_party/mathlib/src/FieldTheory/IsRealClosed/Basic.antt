@@ -8,7 +8,7 @@
 -- A field `R` is real closed if all of the following hold:
 -- 1. `R` is real (that is, `- 𝟙` is not a sum of squares in `R`).
 -- 2. for every `x` in `R`, one of `x` or `- x` is a square.
--- 3. every odd-degree polynomial over `R` has a root in `R`.
+-- 3. every odd-degree polynomial over `R` has a rot in `R`.
 --
 -- A real closed field is an algebraic generalization of the real numbers.
 --
@@ -70,12 +70,12 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Domain.Polynomial use nat_degree-pow
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use nat_degree-sub-C
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, IsRootᵖ, eval-C, eval-X, eval-pow, eval-sub
+      IsRot, IsRotᵖ, eval-C, eval-X, eval-pow, eval-sub
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod IsSquare where
@@ -84,13 +84,13 @@ mod Root where
 -- A field `R` is real closed if all of the following hold:
 -- 1. `R` is real (that is, `- 𝟙` is not a sum of squares in `R`).
 -- 2. for every `x` in `R`, one of `x` or `- x` is a square.
--- 3. every odd-degree polynomial over `R` has a root in `R`.
+-- 3. every odd-degree polynomial over `R` has a rot in `R`.
 pub record IsRealClosed {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃fR : Field R⦄ : Type ℓ where
   pub to_is_semireal : IsSemireal R
   pub open to_is_semireal use *
   pub is_square_or_is_square_neg' : (x : R) → El (IsSquareᵖ x ∨ᵖ IsSquareᵖ (- x))
-  pub exists_is_root_of_odd_nat_degree' :
-      (f : R [X]) → Odd (Polynomial.nat_degree f) → El (∃ᵖ λ (x : R). Polynomial.IsRootᵖ f x)
+  pub exists_is_rot_of_odd_nat_degree' :
+      (f : R [X]) → Odd (Polynomial.nat_degree f) → El (∃ᵖ λ (x : R). Polynomial.IsRotᵖ f x)
 
 abbrev pub IsRealClosedᵖ {ℓ} : (R : Type ℓ) ⦃cR : Coded R⦄ ⦃fR : Field R⦄ → Ω
 IsRealClosedᵖ R = ⟪ IsRealClosed R ⟫
@@ -101,32 +101,32 @@ pub mod IsRealClosed where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsRealClosed R)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃to_is_semireal : IsSemireal R⦄
         (is_square_or_is_square_neg : (x : R) → El (IsSquareᵖ x ∨ᵖ IsSquareᵖ (- x)))
-        (exists_is_root_of_odd_nat_degree : (f : R [X])
+        (exists_is_rot_of_odd_nat_degree : (f : R [X])
           → Odd (Polynomial.nat_degree f)
-          → El (∃ᵖ λ (x : R). Polynomial.IsRootᵖ f x))
+          → El (∃ᵖ λ (x : R). Polynomial.IsRotᵖ f x))
         → IsRealClosed R
-    mk ⦃to_is_semireal⦄ is_square_or_is_square_neg exists_is_root_of_odd_nat_degree = record {
+    mk ⦃to_is_semireal⦄ is_square_or_is_square_neg exists_is_rot_of_odd_nat_degree = record {
       to_is_semireal = to_is_semireal;
       is_square_or_is_square_neg' = is_square_or_is_square_neg;
-      exists_is_root_of_odd_nat_degree' = exists_is_root_of_odd_nat_degree;
+      exists_is_rot_of_odd_nat_degree' = exists_is_rot_of_odd_nat_degree;
     }
 
   pub intro {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Field R⦄ ⦃to_is_semireal : IsSemireal R⦄
       (is_square_or_is_square_neg : (x : R) → IsSquare x ∨₁ IsSquare (- x))
-      (exists_is_root_of_odd_nat_degree : (f : R [X])
+      (exists_is_rot_of_odd_nat_degree : (f : R [X])
         → Odd (Polynomial.nat_degree f)
-        → ∃ λ (x : R). Polynomial.IsRoot f x)
+        → ∃ λ (x : R). Polynomial.IsRot f x)
       → IsRealClosed R
-  intro ⦃to_is_semireal⦄ is_square_or_is_square_neg exists_is_root_of_odd_nat_degree = record {
+  intro ⦃to_is_semireal⦄ is_square_or_is_square_neg exists_is_rot_of_odd_nat_degree = record {
     to_is_semireal = to_is_semireal;
     is_square_or_is_square_neg' = λ x. enc (is_square_or_is_square_neg x);
-    exists_is_root_of_odd_nat_degree' = λ f h. enc (exists_is_root_of_odd_nat_degree f h);
+    exists_is_rot_of_odd_nat_degree' = λ f h. enc (exists_is_rot_of_odd_nat_degree f h);
   }
 
 pub from IsRealClosed use encodes as IsRealClosed-encodes, mere as IsRealClosed-mere
@@ -140,19 +140,19 @@ pub mod IsRealClosed where
     pub IsSquare-or-IsSquare-neg : ⦃i : IsRealClosed R⦄ (x : R) → IsSquare x ∨₁ IsSquare (- x)
     IsSquare-or-IsSquare-neg ⦃i⦄ x = dec (i.is_square_or_is_square_neg' x)
 
-    pub exists_IsRoot_of_Odd-nat_degree :
+    pub exists_IsRot_of_Odd-nat_degree :
         ⦃i : IsRealClosed R⦄ {f : R [X]} (hf : Odd (Polynomial.nat_degree f))
-        → ∃ λ (x : R). Polynomial.IsRoot f x
-    exists_IsRoot_of_Odd-nat_degree ⦃i⦄ {f} hf = dec (i.exists_is_root_of_odd_nat_degree' f hf)
+        → ∃ λ (x : R). Polynomial.IsRot f x
+    exists_IsRot_of_Odd-nat_degree ⦃i⦄ {f} hf = dec (i.exists_is_rot_of_odd_nat_degree' f hf)
 
     pub of_linear_ordered_field :
         ⦃oR : LinearOrder R⦄ ⦃sorR : IsStrictOrderedRing R⦄
         (is_square_of_nonneg : (x : R) → 𝟘 ≤ x → IsSquare x)
-        (exists_is_root_of_odd_nat_degree : (f : R [X])
+        (exists_is_rot_of_odd_nat_degree : (f : R [X])
           → Odd (Polynomial.nat_degree f)
-          → ∃ λ (x : R). Polynomial.IsRoot f x)
+          → ∃ λ (x : R). Polynomial.IsRot f x)
         → IsRealClosed R
-    of_linear_ordered_field is_square_of_nonneg exists_is_root_of_odd_nat_degree =
+    of_linear_ordered_field is_square_of_nonneg exists_is_rot_of_odd_nat_degree =
         mk
           (λ x.
             let o : IsSquare x ∨₁ IsSquare (- x) =
@@ -161,7 +161,7 @@ pub mod IsRealClosed where
                 λ p. or_inl (is_square_of_nonneg x p) in
             enc o)
           λ f h.
-            let e : ∃ λ (x : R). Polynomial.IsRoot f x = exists_is_root_of_odd_nat_degree f h in
+            let e : ∃ λ (x : R). Polynomial.IsRot f x = exists_is_rot_of_odd_nat_degree f h in
             enc e
 
 pub mod IsSquare where
@@ -181,14 +181,14 @@ pub mod IsRealClosed where
     pub exists_eq-pow_of_Odd : (x : R) {n : ℕ} (hn : Odd n) → ∃ λ (r : R). x ≡ r ^ n
     exists_eq-pow_of_Odd x {n} hn =
         obtain
-          (exists_IsRoot_of_Odd-nat_degree {f = 𝐗 ^ n - 𝐂 x} (
+          (exists_IsRot_of_Odd-nat_degree {f = 𝐗 ^ n - 𝐂 x} (
             rw (Polynomial.nat_degree-sub-C, Polynomial.nat_degree-pow, Polynomial.nat_degree-X,
                 mul-one n)
               hn))
           λ r hr. ∣ (r,
             sym (LinearCombination.eq_rearrange (
                 rw (Polynomial.eval-sub, Polynomial.eval-pow, Polynomial.eval-X, Polynomial.eval-C)
-                  at (Polynomial.IsRoot.unfold hr)))) ∣₁
+                  at (Polynomial.IsRot.unfold hr)))) ∣₁
 
     pub exists_eq-zpow_of_Odd : (x : R) {k : ℤ} (hk : Odd k) → ∃ λ (r : R). x ≡ r ^ k
     exists_eq-zpow_of_Odd x {k} hk = obtain (Int.eq-Nat-or-neg k) λ n h.
@@ -241,7 +241,7 @@ pub mod IsRealClosed where
     nonneg_iff_IsSquare {x} =
         (λ h.
             or_elim (IsSquare-or-IsSquare-neg x) (λ s. s)
-              λ s. rw (le_antisymm (nonpos_of_neg_nonneg (IsSquare.nonneg s)) h) Root.IsSquare.zero,
+              λ s. rw (le_antisymm (nonpos_of_neg_nonneg (IsSquare.nonneg s)) h) Rot.IsSquare.zero,
           IsSquare.nonneg)
 
 pub mod IsSquare where

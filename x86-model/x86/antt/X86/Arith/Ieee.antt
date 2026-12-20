@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareInt, compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, DecidableEq, Int, List, Nat, [], addNat, divNat, eqBool, eqNat, false, modNat, mulNat, none,
+  Bol, DecidableEq, Int, List, Nat, [], addNat, divNat, eqBol, eqNat, false, modNat, mulNat, none,
   ofDiscrete, some, subBits, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
   ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌,
 }
@@ -33,18 +33,18 @@ pub record FloatResult (n : Nat) : Type 0 where
 
 -- A finite magnitude is a number of units; the unit is the smallest subnormal.
 pub data FloatValue : Type 0 where
-  finite : (negative : Bool) (units : Nat) → FloatValue
-  infinity : (negative : Bool) → FloatValue
-  nan : (signaling : Bool) → FloatValue
+  finite : (negative : Bol) (units : Nat) → FloatValue
+  infinity : (negative : Bol) → FloatValue
+  nan : (signaling : Bol) → FloatValue
 
 instance abbrev pub eqFloatValue : DecidableEq FloatValue
 eqFloatValue = ofDiscrete (hlevel Nat.discreteNat)
 
 -- The exact result of an operation on operands that are not NaN. A ratio counts units.
 pub data ExactResult : Type 0 where
-  ratio : (negative : Bool) (numerator denominator : Nat) → ExactResult
-  infinite : (negative : Bool) → ExactResult
-  dividedByZero : (negative : Bool) → ExactResult
+  ratio : (negative : Bol) (numerator denominator : Nat) → ExactResult
+  infinite : (negative : Bol) → ExactResult
+  dividedByZero : (negative : Bol) → ExactResult
   invalid : ExactResult
 
 pub data FloatOrder : Type 0 where
@@ -65,7 +65,7 @@ single = record { exponent = 8; fraction = 23 }
 abbrev pub double : FloatFormat
 double = record { exponent = 11; fraction = 52 }
 
-unfoldable pub raisedIf : (b : Bool) (e : FloatException) → List FloatException
+unfoldable pub raisedIf : (b : Bol) (e : FloatException) → List FloatException
 raisedIf b e = if b then [ e ] else []
 
 -- The number one, in units.
@@ -79,11 +79,11 @@ smallestNormal t = 2 ^ t.fraction
 unfoldable pub infinityCode : (t : FloatFormat) → Nat
 infinityCode t = (2 ^ t.exponent - 1) * 2 ^ t.fraction
 
-unfoldable pub pack : (t : FloatFormat) (negative : Bool) (code : Nat) → Bits (FloatFormat-width t)
+unfoldable pub pack : (t : FloatFormat) (negative : Bol) (code : Nat) → Bits (FloatFormat-width t)
 pack t negative code =
     Bits.setBit (Bits.ofNat (FloatFormat-width t) code) (FloatFormat-width t - 1) negative
 
-unfoldable pub isInfinity : (t : FloatFormat) (x : Bits (FloatFormat-width t)) → Bool
+unfoldable pub isInfinity : (t : FloatFormat) (x : Bits (FloatFormat-width t)) → Bol
 isInfinity t x = Bits.field x 0 (FloatFormat-width t - 1) == infinityCode t
 
 unfoldable pub quiet :
@@ -103,7 +103,7 @@ unpack t c x =
     else if m == 0 then infinity (Bits.msb x)
     else nan (! Bits.bit x (t.fraction - 1))
 
-unfoldable pub subnormal : (t : FloatFormat) → FloatValue → Bool
+unfoldable pub subnormal : (t : FloatFormat) → FloatValue → Bol
 subnormal t (finite _ units) = units != 0 && units <ᵇ smallestNormal t
 subnormal t _ = false
 
@@ -115,25 +115,25 @@ asRead t c x =
     then pack t (Bits.msb x) 0
     else x
 
-unfoldable pub isNan : FloatValue → Bool
+unfoldable pub isNan : FloatValue → Bol
 isNan (nan _) = true
 isNan _ = false
 
-unfoldable pub isSignaling : FloatValue → Bool
+unfoldable pub isSignaling : FloatValue → Bol
 isSignaling (nan signaling) = signaling
 isSignaling _ = false
 
 -- The mode rounds every inexact magnitude of this sign up.
-unfoldable pub away : (negative : Bool) → RoundMode → Bool
+unfoldable pub away : (negative : Bol) → RoundMode → Bol
 away negative RoundMode.down = negative
 away negative RoundMode.up = ! negative
 away negative _ = false
 
 -- `a / b` rounded to a whole number.
-unfoldable pub roundDiv : (mode : RoundMode) (negative : Bool) (a b : Nat) → Nat
+unfoldable pub roundDiv : (mode : RoundMode) (negative : Bol) (a b : Nat) → Nat
 roundDiv mode negative a b =
     let twice = 2 * (a % b) in
-    let up : Bool = elim mode as (λ _. Bool) [
+    let up : Bol = elim mode as (λ _. Bol) [
       | RoundMode.nearest ↦ b <ᵇ twice || (b == twice && a / b % 2 == 1)
       | _ ↦ away negative mode && twice != 0
     ] in
@@ -144,17 +144,17 @@ unfoldable pub excess : (t : FloatFormat) (a b : Nat) → Nat
 excess t a b = Nat.log2 (a / b) - t.fraction
 
 -- `a / b` would be exact if the exponent were unbounded.
-unfoldable pub fitsSignificand : (t : FloatFormat) (a b : Nat) → Bool
+unfoldable pub fitsSignificand : (t : FloatFormat) (a b : Nat) → Bol
 fitsSignificand t a b =
     let scaled = a * 2 ^ (Nat.log2 b + t.fraction + 1) in scaled % (b * 2 ^ excess t scaled b) == 0
 
-unfoldable pub overflowCode : (t : FloatFormat) (negative : Bool) → RoundMode → Nat
+unfoldable pub overflowCode : (t : FloatFormat) (negative : Bol) → RoundMode → Nat
 overflowCode t negative RoundMode.nearest = infinityCode t
 overflowCode t negative mode = if away negative mode then infinityCode t else infinityCode t - 1
 
 -- Round `a / b` units. Tininess is detected after rounding.
 unfoldable pub round :
-    (t : FloatFormat) (c : Mxcsr) (negative : Bool) (a b : Nat) → FloatResult (FloatFormat-width t)
+    (t : FloatFormat) (c : Mxcsr) (negative : Bol) (a b : Nat) → FloatResult (FloatFormat-width t)
 round t c negative a b =
     let shift = excess t a b in
     let code = shift * smallestNormal t + roundDiv c.mode negative a (b * 2 ^ shift) in
@@ -243,13 +243,13 @@ mulAdd t mode a b c = match (mul t a b) c
     match (infinite s) _ = add mode (infinity s) c
     match e _ = e
 
--- An irrational root is replaced by a ratio that no rounding can tell from it.
+-- An irrational rot is replaced by a ratio that no rounding can tell from it.
 unfoldable pub sqrt : (t : FloatFormat) → FloatValue → ExactResult
 sqrt t (finite s u) =
-    let root = Nat.sqrt (4 * u * one t) in
+    let rot = Nat.sqrt (4 * u * one t) in
     if s && u != 0
     then invalid
-    else ratio s (if root * root == 4 * u * one t then 2 * root else 2 * root + 1) 4
+    else ratio s (if rot * rot == 4 * u * one t then 2 * rot else 2 * rot + 1) 4
 sqrt t (infinity false) = infinite false
 sqrt t _ = invalid
 

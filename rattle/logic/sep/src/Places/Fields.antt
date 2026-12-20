@@ -12,20 +12,20 @@ from RattleLanguage.Layout use Layout, layout_of, layout_within, shape_of
 from RattleLanguage.Layout.Shapes use
     Field, Shape, decode_aggregate, decode_fields, field_range, read_variant
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Usable.Checks use holds_the_tags
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Usable.Checks use holds_the_tags
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, Values, aggregate, next_value, no_values, uninit, unit
 from RattleOwnership.Place {𝓁} use
     bytes_with, covers, has_tag, lent_points, only_partly, points, raw_bytes, remainder,
-    remainder_with, room, variant_bytes
+    remainder_with, rom, variant_bytes
 from RattleOwnership.Values use
     AreBytes, FieldValues, HasLayout, HasVariants, IsPlace, IsVariant, Represents, field_pointer,
     fields_for, layout_for, offset_in, or_else, shape_for, type_size, variant_in
 from RattleSep.Ghost {𝓁} use each_mono
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use
-    each_field, each_type, field_rooms, field_share, fields_at, has_tag_bytes, lent_fields,
+    each_field, each_type, field_roms, field_share, fields_at, has_tag_bytes, lent_fields,
     lent_remainder, tag_bytes
 from RattleSep.Places.Laws {𝓁} use points_with, same_shares
 from RattleSep.Places.Layouts use gives_within
@@ -42,16 +42,16 @@ from RattleSep.Places.Typing use
 use RattleSep.Places.Variants
 from RattleSep.Quantifiers use learned
 from RattleSep.Typing use HaveTypes, field_values
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assuming, comm, first, forget, itself, mono, rotate,
     same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, others, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, others, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, bytes_at
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -207,7 +207,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         → some_bytes (covers fields) shares p size b ∗ last
           ⊢ each_field (field_with fields) types values last
     fields_out [] [] _ _ _ _ _ _ _ _ _ = second _
-    fields_out (T ∷ types) (field ∷ fields) values b last m ordered inside good typed decodes =
+    fields_out (T ∷ types) (field ∷ fields) values b last m ordered inside god typed decodes =
         let own = from_offset field.offset b in
         let (v, head, more) =
           bind_found (field.layout.decode own)
@@ -221,12 +221,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
           typed = typed.0;
           decodes = ap (λ (l : Layout). l.decode own) (layout_is T field.layout m.0) ∙ head ∙ λ j.
               some (is j).0;
-          are_bytes = λ j. good (field.offset + j);
+          are_bytes = λ j. god (field.offset + j);
         } in
         mono (take_field T field fields m.0 (inside 0 T refl).1 ordered.1 b) itself
         ⨾ assoc _ _ _
-        ⨾ mono (choosing _ own (give represents)) (
-            fields_out types fields values.1 b last m.1 ordered.2 (λ i. inside (suc i)) good typed.1
+        ⨾ mono (chosing _ own (give represents)) (
+            fields_out types fields values.1 b last m.1 ordered.2 (λ i. inside (suc i)) god typed.1
               (tail ∙ λ j. some (is j).1))
     fields_out _ _ _ _ _ m _ _ _ _ _ = absurd m
 
@@ -247,7 +247,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     fields_in [] [] _ _ _ _ _ =
         add_emp
         ⨾ mono
-            (choosing _ (λ _. uninit)
+            (chosing _ (λ _. uninit)
               (each_free size _ (λ _ _. itself) ⨾ give (λ _. refl, (tt, refl))))
             itself
     fields_in (T ∷ types) (field ∷ fields) values last m ordered inside = by do
@@ -276,7 +276,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
       have [ "field", "rest" ] [ "all" ] (put_field T field fields m.0 (inside 0 T refl).1 a b)
       exact [ "all", "last" ] (
           mono
-            (choosing _ both (
+            (chosing _ both (
               give
                 (mixed_are_bytes (in_range r) moved b (λ i. own.are_bytes (i - field.offset))
                     others.0,
@@ -285,10 +285,10 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
             itself)
     fields_in _ _ _ _ m _ _ = absurd m
 
-  abbrev field_room : Pointer → List Field → ℕ → Concrete → Assertion
-  field_room p fields i T = room T (offset_by p (offset_in fields i))
+  abbrev field_rom : Pointer → List Field → ℕ → Concrete → Assertion
+  field_rom p fields i T = rom T (offset_by p (offset_in fields i))
 
-  rooms_out :
+  roms_out :
       (p : Pointer) (size : ℕ) (types : List Concrete) (fields : List Field) (b : Bytes)
       (last : Assertion)
       → Matches (layout_of D) types fields
@@ -296,36 +296,36 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
       → Inside (λ _. whole) p size types fields
       → AreBytes b
       → some_bytes (covers fields) (λ _. whole) p size b ∗ last
-        ⊢ each_type (field_room p fields) types last
-  unfolding room raw_bytes bytes_at
-  rooms_out _ _ [] [] _ _ _ _ _ _ = second _
-  rooms_out p size (T ∷ types) (field ∷ fields) b last m ordered inside good =
+        ⊢ each_type (field_rom p fields) types last
+  unfolding rom raw_bytes bytes_at
+  roms_out _ _ [] [] _ _ _ _ _ _ = second _
+  roms_out p size (T ∷ types) (field ∷ fields) b last m ordered inside god =
       mono (take_field (λ _. whole) p size T field fields m.0 (inside 0 T refl).1 ordered.1 b)
         itself
       ⨾ assoc _ _ _
       ⨾ mono
-          (choosing _ (inside 0 T refl).0
-            (choosing _ (from_offset field.offset b) (give λ j. good (field.offset + j))))
-          (rooms_out p size types fields b last m.1 ordered.2 (λ i. inside (suc i)) good)
-  rooms_out _ _ _ _ _ _ m _ _ _ = absurd m
+          (chosing _ (inside 0 T refl).0
+            (chosing _ (from_offset field.offset b) (give λ j. god (field.offset + j))))
+          (roms_out p size types fields b last m.1 ordered.2 (λ i. inside (suc i)) god)
+  roms_out _ _ _ _ _ _ m _ _ _ = absurd m
 
-  rooms_in :
+  roms_in :
       (p : Pointer) (size : ℕ) (types : List Concrete) (fields : List Field) (last : Assertion)
       → Matches (layout_of D) types fields
       → Inside (λ _. whole) p size types fields
-      → each_type (field_room p fields) types last
+      → each_type (field_rom p fields) types last
         ⊢ gathered (λ _. whole) p size fields (λ _. Unit {0}) ∗ last
-  unfolding room raw_bytes bytes_at
-  rooms_in _ size [] [] _ _ _ =
+  unfolding rom raw_bytes bytes_at
+  roms_in _ size [] [] _ _ _ =
       add_emp
-      ⨾ mono (choosing _ (λ _. uninit) (each_free size _ (λ _ _. itself) ⨾ give (λ _. refl, tt)))
+      ⨾ mono (chosing _ (λ _. uninit) (each_free size _ (λ _ _. itself) ⨾ give (λ _. refl, tt)))
           itself
-  rooms_in p size (T ∷ types) (field ∷ fields) last m inside = by do
+  roms_in p size (T ∷ types) (field ∷ fields) last m inside = by do
     from [ "field", "rest" ]
-    have [ "rest" ] [ "rest", "last" ] (rooms_in p size types fields last m.1 λ i. inside (suc i))
+    have [ "rest" ] [ "rest", "last" ] (roms_in p size types fields last m.1 λ i. inside (suc i))
     _ ← obtain "field" itself
     a ← obtain "field" itself
-    good ← obtain "field" itself
+    god ← obtain "field" itself
     b ← obtain "rest" itself
     others ← obtain "rest" itself
     let mask = in_range (field_range field)
@@ -334,23 +334,23 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         (put_field (λ _. whole) p size T field fields m.0 (inside 0 T refl).1 a b)
     exact [ "all", "last" ] (
         mono
-          (choosing _ (mixed mask moved b)
-            (give (mixed_are_bytes mask moved b (λ i. good (i - field.offset)) others.0, tt)))
+          (chosing _ (mixed mask moved b)
+            (give (mixed_are_bytes mask moved b (λ i. god (i - field.offset)) others.0, tt)))
           itself)
-  rooms_in _ _ _ _ _ m _ = absurd m
+  roms_in _ _ _ _ _ m _ = absurd m
 
-  some_or_other : (P : Assertion) (b : Bool) → cond (b || not b) P emp ⊢ P
+  some_or_other : (P : Assertion) (b : Bol) → cond (b || not b) P emp ⊢ P
   some_or_other P true = itself
   some_or_other P false = itself
 
-  all_parted : (mask : ℕ → Bool) (shares : ℕ → Share) (p : Pointer) (size : ℕ) (b : Bytes)
+  all_parted : (mask : ℕ → Bol) (shares : ℕ → Share) (p : Pointer) (size : ℕ) (b : Bytes)
       → bytes_with shares p size b
         ⊢ some_bytes mask shares p size b ∗ some_bytes (λ i. not (mask i)) shares p size b
   all_parted mask shares p size b =
       masked_parted _ (λ i. byte_of shares p i (b i)) (λ _. true) mask (λ i. not (mask i))
         (λ i. grind_qf) λ _ _. refl
 
-  all_merged : (mask : ℕ → Bool) (shares : ℕ → Share) (p : Pointer) (size : ℕ) (a b : Bytes)
+  all_merged : (mask : ℕ → Bol) (shares : ℕ → Share) (p : Pointer) (size : ℕ) (a b : Bytes)
       → some_bytes mask shares p size a ∗ some_bytes (λ i. not (mask i)) shares p size b
         ⊢ bytes_with shares p size (mixed mask a b)
   all_merged mask shares p size a b =
@@ -376,7 +376,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
       Variants.niche_is_inside (layout_within D D.limits.max_type_depth)
         (gives_within D.limits.max_type_depth).proper (gives_within D.limits.max_type_depth).lawful
 
-  mod _ {c : Concrete} {hides : Bool} {variants : List (List Concrete)}
+  mod _ {c : Concrete} {hides : Bol} {variants : List (List Concrete)}
       (declared : HasVariants c hides variants) where
     decoded : {p : Pointer} {k : ℕ} {vs : Values} {b : Bytes}
         → Represents c p (aggregate c k vs) b
@@ -384,7 +384,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     decoded {k} {vs} {b} h =
         let structure = structure_of h.place.has_layout declared in
         let parts =
-          Variants.split c (shape_for c) structure.has.good structure.has.lawful b
+          Variants.split c (shape_for c) structure.has.god structure.has.lawful b
             (aggregate c k vs) (ap (λ (l : Layout). l.decode b) structure.is ∙ h.decodes) in
         let is_k = ap variant_of_value parts.is_value in
         (parts.has_variant ∙ ap some is_k,
@@ -407,12 +407,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         let held = bytes_at q (offset_by p (tag_bytes c).start) (tag_bytes c).size b in
         let P = λ (r : Range).
           held ⊢ variant_bytes r c q p k ∗ (variant_bytes r c q p k -∗ has_tag_bytes c q p k) in
-        let back : held ⊢ has_tag_bytes c q p k = choosing _ b (give h) in
+        let back : held ⊢ has_tag_bytes c q p k = chosing _ b (give h) in
         elim (structure_of h.0.has_layout declared).shaped.tag_is as (λ _. P (shape_for c).tag) [
           | inl e ↦ subst P (sym e) (alone ⨾ mono back (assuming _ _ _ (second _)))
           | inr empty ↦
               subst P (sym empty.0)
-                (add_emp ⨾ mono (choosing _ b (give h)) (assuming _ _ _ (first _ ⨾ back)))
+                (add_emp ⨾ mono (chosing _ b (give h)) (assuming _ _ _ (first _ ⨾ back)))
         ]
 
     mod _ (shares : ℕ → Share) (q : Share) (p : Pointer) (k : ℕ)
@@ -426,12 +426,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
           thin shares q p (type_size c) (tag_bytes c) (tag_within h.place.has_layout) even b
           ⨾ comm _ _
           ⨾ mono
-              (choosing _ (from_offset (tag_bytes c).start b) (
+              (chosing _ (from_offset (tag_bytes c).start b) (
                 give (h.place,
                   read_at_niche (shape_for c)
                       (structure_of h.place.has_layout declared).shaped.tag_is b
                     ∙ (decoded h).0)))
-              (choosing _ b (give h))
+              (chosing _ b (give h))
 
       tag_back : (v : Value)
           → has_tag_bytes c (half q) p k ∗ points_with c (thinned (tag_bytes c) shares) p v
@@ -444,12 +444,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         b ← obtain "rest" itself
         h ← obtain "rest" itself
         exact [ "rest", "tag" ] (
-            choosing _ b (
+            chosing _ b (
               thicken shares q p (type_size c) (tag_bytes c) (tag_within h.place.has_layout) even b
                 other
               ⨾ give h))
 
-  mod _ {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete}
+  mod _ {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete}
       (variant : IsVariant c hides k types) (shares : ℕ → Share) (p : Pointer) where
     all_inside : IsPlace c p → Inside shares p (type_size c) types (fields_for c k)
     unfolding field_pointer
@@ -469,7 +469,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     aggregate_out values = for_each λ b. for_each λ h.
         let (has_variant, decodes) = decoded variant.has_variants h in
         all_parted (covers (fields_for c k)) shares p (type_size c) b
-        ⨾ mono itself (choosing _ b (give (h.place, h.are_bytes, inr has_variant)))
+        ⨾ mono itself (chosing _ b (give (h.place, h.are_bytes, inr has_variant)))
         ⨾ fields_out shares p (type_size c) types (fields_for c k) values b
             (remainder_with c shares p k) (variant_fields h.place.has_layout variant).1
             (all_ordered h.place.has_layout) (all_inside h.place) h.are_bytes
@@ -493,19 +493,19 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         ap (λ (l : Layout). l.decode both) (sym structure.is)
         ∙ elim known as (λ _. decode_aggregate D.target c shape both ≡ some (aggregate c k vs)) [
           | inl untagged ↦
-              Variants.rejoin c shape structure.has.good structure.has.lawful k fields found both
+              Variants.rejoin c shape structure.has.god structure.has.lawful k fields found both
                 both vs
                 (let (host, avoids, holds) =
-                    Variants.avoided c shape structure.has.good structure.has.lawful k fields found
+                    Variants.avoided c shape structure.has.god structure.has.lawful k fields found
                       (holds_the_tags shape) both vs decodes
-                      (Variants.untagged_hosts c shape structure.has.good structure.has.lawful k
+                      (Variants.untagged_hosts c shape structure.has.god structure.has.lawful k
                         fields found untagged).0 in
-                  Variants.reads_untagged c shape structure.has.good structure.has.lawful host both
+                  Variants.reads_untagged c shape structure.has.god structure.has.lawful host both
                     holds avoids
                   ∙ untagged)
                 (λ _ _ _. refl) decodes
           | inr tagged ↦
-              Variants.rejoin c shape structure.has.good structure.has.lawful k fields found b both
+              Variants.rejoin c shape structure.has.god structure.has.lawful k fields found b both
                 vs tagged
                 (λ i _ outside. ap (λ t. cond t (a i) (b i)) (not_covered fields i outside)) decodes
         ]
@@ -532,7 +532,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
       b ← obtain "rest" itself
       g ← obtain "rest" itself
       exact [ "fields", "rest" ] (
-          choosing _ (mixed (covers fields) a b) (
+          chosing _ (mixed (covers fields) a b) (
             all_merged (covers fields) shares p (type_size c) a b
             ⨾ give (record {
               place = place;
@@ -572,7 +572,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
   -- ---- The laws
 
   pub points_fields :
-      {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
+      {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
       (variant : IsVariant c hides k types) (values : FieldValues types)
       → points c q p (aggregate c k (field_values types values)) ⊢ fields_at c q p k types values
   unfolding points bytes_at remainder field_pointer
@@ -580,7 +580,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
 
   -- The fields may have any new values, even if the tag is in one of them.
   pub fields_points :
-      {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
+      {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
       (variant : IsVariant c hides k types) (values : FieldValues types)
       → fields_at c q p k types values ⊢ points c q p (aggregate c k (field_values types values))
   unfolding points bytes_at remainder field_pointer
@@ -588,7 +588,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
 
   -- One field, for an array of unknown length.
   pub points_field :
-      {c T : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
+      {c T : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} (q : Share) (p : Pointer)
       (variant : IsVariant c hides k types) (values : FieldValues types) (index : ℕ)
       → get_elem? types index ≡ some T
       → points c q p (aggregate c k (field_values types values))
@@ -607,7 +607,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
             ⨾ fields_points _ _ variant (set_field types values index v)))
 
   pub points_tag :
-      {c : Concrete} {hides : Bool} {variants : List (List Concrete)} (q : Share) (p : Pointer)
+      {c : Concrete} {hides : Bol} {variants : List (List Concrete)} (q : Share) (p : Pointer)
       (k : ℕ) (vs : Values)
       → HasVariants c hides variants
       → points c q p (aggregate c k vs)
@@ -627,46 +627,46 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
                   (tag_back declared (λ _. q) q p k (λ _ _. refl) (aggregate c k vs))))
 
   -- After the fields have been moved out.
-  pub rooms_room : {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} (p : Pointer)
+  pub roms_rom : {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} (p : Pointer)
       → IsVariant c hides k types
-      → field_rooms c p k types ⊢ room c p
-  unfolding remainder field_pointer room raw_bytes bytes_at
-  rooms_room {c} {k} {types} p variant = by do
+      → field_roms c p k types ⊢ rom c p
+  unfolding remainder field_pointer rom raw_bytes bytes_at
+  roms_rom {c} {k} {types} p variant = by do
     from [ "all" ]
     let fields = fields_for c k
     let rest = remainder_with c (λ _. whole) p k
     place ← learn [ "all" ] (
-        last_type (field_room p fields) types rest
+        last_type (field_rom p fields) types rest
         ⨾ for_each λ b. for_each λ h. forget ⨾ give {fact = IsPlace c p} h.0)
     have [ "all" ] [ "fields", "rest" ] (
-        rooms_in p (type_size c) types fields rest (variant_fields place.has_layout variant).1
+        roms_in p (type_size c) types fields rest (variant_fields place.has_layout variant).1
           (all_inside variant (λ _. whole) p place))
     a ← obtain "fields" itself
     f ← obtain "fields" itself
     b ← obtain "rest" itself
     g ← obtain "rest" itself
     exact [ "fields", "rest" ] (
-        choosing _ place (
-          choosing _ (mixed (covers fields) a b) (
+        chosing _ place (
+          chosing _ (mixed (covers fields) a b) (
             all_merged (covers fields) (λ _. whole) p (type_size c) a b
             ⨾ give (mixed_are_bytes (covers fields) a b f.0 g.1))))
 
   -- A struct or an array can be built a field at a time, unless its `repr` gives it a tag.
-  pub room_rooms : {c : Concrete} {hides : Bool} {types : List Concrete} (p : Pointer)
+  pub rom_roms : {c : Concrete} {hides : Bol} {types : List Concrete} (p : Pointer)
       → HasVariants c hides [ types ]
       → (shape_for c).untagged ≡ some 0
-      → room c p ⊢ field_rooms c p 0 types
-  unfolding remainder field_pointer room raw_bytes bytes_at
-  room_rooms {c} {types} p declared untagged = for_each λ place. for_each λ b. for_each λ good.
+      → rom c p ⊢ field_roms c p 0 types
+  unfolding remainder field_pointer rom raw_bytes bytes_at
+  rom_roms {c} {types} p declared untagged = for_each λ place. for_each λ b. for_each λ god.
       let variant = the_variant declared 0 refl in
       all_parted (covers (fields_for c 0)) (λ _. whole) p (type_size c) b
-      ⨾ mono itself (choosing _ b (give (place, good, inl untagged)))
-      ⨾ rooms_out p (type_size c) types (fields_for c 0) b (remainder_with c (λ _. whole) p 0)
+      ⨾ mono itself (chosing _ b (give (place, god, inl untagged)))
+      ⨾ roms_out p (type_size c) types (fields_for c 0) b (remainder_with c (λ _. whole) p 0)
           (variant_fields place.has_layout variant).1
           (all_ordered variant (λ _. whole) p place.has_layout)
-          (all_inside variant (λ _. whole) p place) good
+          (all_inside variant (λ _. whole) p place) god
 
-  thinner : (r : Share) (b : Bool)
+  thinner : (r : Share) (b : Bol)
       → cond b (half (cond b r whole)) (cond b r whole) ≡ cond b (half r) whole
   thinner r true = refl
   thinner r false = refl

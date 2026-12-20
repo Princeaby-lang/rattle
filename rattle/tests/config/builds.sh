@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Builds programs with other limits than the build's, at each level and with no proofs, and runs them.
+# Builds programs with other limits than the build's, at each level and with no profs, and runs them.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")
@@ -48,7 +48,7 @@ exits 42 "$here/many_generics.rt" "${levels[@]}"
 limits=(--max-type-depth 30 --search-depth 70)
 step mir app chain.rt
 limits=(--max-type-depth 30 --search-depth 50)
-! step mir app chain.rt 2> errors && grep -q 'too large or deep' errors || { echo "the search should give up"; exit 1; }
+! step mir app chain.rt 2> errors && grep -q 'to large or deep' errors || { echo "the search should give up"; exit 1; }
 
 # The largest depth is allowed.
 limits=(--max-type-depth 4294967295)

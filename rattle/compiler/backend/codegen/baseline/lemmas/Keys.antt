@@ -1,25 +1,25 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas for the proofs of `src/statement/keys.rt` and `src/statement/cases.rt`.
+-- Lemmas for the profs of `src/statement/keys.rt` and `src/statement/cases.rt`.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Traits.Cmp use nat_cmp
 from Rattle.x64_backend.specs.Statements.Keys use EndsWithKey, IsRising, Replaces
 from Rattle.x64_refinement.specs.Internal.Statement.Cases use target_of
 from RattleLemmas.Lists use filter
-from RattleLemmas.Proofs.Lists.Appending use get_or-push
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Lists.Appending use get_or-push
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-nil, All-push, All_of_Contains, All_weaken, Contains-append_left,
     Contains-push
-from RattleLemmas.Proofs.Sorting use Contains-permutation, IsPermutation-sym
+from RattleLemmas.Profs.Sorting use Contains-permutation, IsPermutation-sym
 from RattleLemmas.Quantifiers use All, Contains
 from RattleLemmas.Sorting use IsNonDecreasingBy, IsPermutation, IsStableBy
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use
     drop, get_or, get_or-append, get_or-drop, get_or_irrel, length, length-append, length-drop, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -31,14 +31,14 @@ mod _ {T : Type 0} where
   target_of-append (one ∷ rest) second default bits =
       ap (cond (eqb bits one.0) one.1) (target_of-append rest second default bits)
 
-  target_of-filter : (test : ℕ × T → Bool) (cases : List (ℕ × T)) (default : T) (bits : ℕ)
+  target_of-filter : (test : ℕ × T → Bol) (cases : List (ℕ × T)) (default : T) (bits : ℕ)
       → ((case : ℕ × T) → test case ≡ false → eqb bits case.0 ≡ false)
       → target_of (filter test cases) default bits ≡ target_of cases default bits
   target_of-filter _ [] _ _ _ = refl
   target_of-filter test (one ∷ rest) default bits differs =
       by_test (test one) refl (target_of-filter test rest default bits differs)
     where
-      by_test : (passes : Bool)
+      by_test : (passes : Bol)
           → test one ≡ passes
           → target_of (filter test rest) default bits ≡ target_of rest default bits
           → target_of (cond passes (one ∷ filter test rest) (filter test rest)) default bits

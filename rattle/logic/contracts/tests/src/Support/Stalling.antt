@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Showing that `main` never ends though another thread keeps running. After a finite run, the first
--- of two threads sleeps, and the second goes round a loop.
+-- of two threads sleeps, and the second goes round a lop.
 
 from Prim.Native.Nat use suc, zero
 from RattleContractsTests.Support.Endless.Control use
-    Activation, IfSome, IsRoot, enters, entry_of, next_is_root, node_at, tree_at
+    Activation, IfSome, IsRot, enters, entry_of, next_is_rot, node_at, tree_at
 from RattleContractsTests.Support.Turns use
     RunsOn, at_top, beginning, begins_there, both_true, earlier, is_done, is_fair_and_quiet,
     one_earlier
@@ -15,16 +15,16 @@ from RattleDenotation.Program use Program, enter
 from RattleLanguage.Value use Value
 from RattleMachine.Fairness use missed_writes, mover
 from RattleMachine.Machine use Step, has_ended, is_asleep, is_blocked, moves, running, schedules
-from RattleMachine.Thread use Caller, Computation, Thread, at_node, calls, chooses, reserves
+from RattleMachine.Thread use Caller, Computation, Thread, at_node, calls, choses, reserves
 from RattleMachine.World use World
 from RattleMachineTests.Deadlock use Point, Turns, at_script, state_at, take_turns
 from RattleMachineTests.Run use first_memory, live, thread_of
 from RattleMachineTests.Script use no_scripts
 from RattleSep.Conclusion use Guarantee, Guarantees, may_hang, sets_back
-from RattleTrees.Tree use Node, choose, fin, op, root, ◌⊕◌
+from RattleTrees.Tree use Node, chose, fin, op, rot, ◌⊕◌
 from RattleTriples.Fold use may_deadlock
 from RattleTriples.Outside use Outside
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -32,12 +32,12 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (program : Program) (outside : Outside) where
   abbrev spinning : Activation → List Caller → Thread
-  spinning a = at_node (choose (fin 0) λ _. tree_at a)
+  spinning a = at_node (chose (fin 0) λ _. tree_at a)
 
   mod _ (w : World) (waiter : Thread) (awake : is_asleep w 1 ≡ false)
       (asleep : is_asleep w 0 ≡ true) (blocked : is_blocked w 0 ≡ true) where
     behind_spinner : (a : Activation) (callers : List Caller)
-        → choose (fin 0) (λ _. tree_at a) ≡ root (tree_at a)
+        → chose (fin 0) (λ _. tree_at a) ≡ rot (tree_at a)
         → RunsOn program outside (running [ waiter, spinning a callers ] w)
     behind_spinner a callers again =
         let owner = spinning a callers in
@@ -49,7 +49,7 @@ mod _ (program : Program) (outside : Outside) where
         let round =
           subst (λ top. Round (at_node top callers)) (sym again)
             (schedules [ waiter, owner ] w 1 owner refl awake
-                (moves (chooses (fin 0) (λ _. tree_at a) callers (0, native.Nat.zero-lt-suc 0))),
+                (moves (choses (fin 0) (λ _. tree_at a) callers (0, native.Nat.zero-lt-suc 0))),
               refl, refl, refl) in
         record {
           run = record { threads = λ _. [ waiter, owner ]; world = λ _. w; step = λ _. round.0 };
@@ -78,7 +78,7 @@ content none h = absurd h
 
 abbrev pub going_round : Option Activation → Option Activation
 going_round (some a) = elim (node_at a) [
-  | some (choose (fin zero) next) ↦ some (next (0, native.Nat.zero-lt-suc 0))
+  | some (chose (fin zero) next) ↦ some (next (0, native.Nat.zero-lt-suc 0))
   | _ ↦ none
 ]
 going_round none = none
@@ -90,22 +90,22 @@ with_a_frame (some a) = elim (node_at a) [
 ]
 with_a_frame none = none
 
--- This call runs `loop {}`. Every equation is `refl`.
+-- This call runs `lop {}`. Every equation is `refl`.
 pub record Spins (program : Program) (i : Invocation) : Type 0 where
   pub entry : Activation
   pub framed : Activation
   pub top : Activation
   pub enters : entry_of program i ≡ some entry
   pub reserves_first : node_at entry ≡ some (op (inl (reserve for_frame)) λ _. framed)
-  pub first_round : node_at framed ≡ some (choose (fin 0) λ _. top)
-  pub next_round : node_at top ≡ some (choose (fin 0) λ _. top)
+  pub first_round : node_at framed ≡ some (chose (fin 0) λ _. top)
+  pub next_round : node_at top ≡ some (chose (fin 0) λ _. top)
 
 abbrev pub next_call : Thread → Option Invocation
 next_call (at_node (op (inr i) _) _) = some i
 next_call _ = none
 
 mod _ (program : Program) (main : Invocation) (turns : Turns) where
-  abbrev pub only_first_sleeps : World → Bool
+  abbrev pub only_first_sleeps : World → Bol
   only_first_sleeps w = not (is_asleep w 1) && (is_asleep w 0 && is_blocked w 0)
 
   abbrev pub owner_at : Point program → Option Invocation
@@ -119,12 +119,12 @@ mod _ (program : Program) (main : Invocation) (turns : Turns) where
       × (owner_at (take_turns program turns (beginning program main)).0 ≡ some i)
 
   mod _ {κ} (g : Guarantee {κ}) (i : Invocation) (spins : Spins program i) where
-    rooted : {n : Node (Op ⊕ Call) Value Activation} (a : Activation)
+    roted : {n : Node (Op ⊕ Call) Value Activation} (a : Activation)
         → node_at a ≡ some n
-        → IsRoot (tree_at a) n
-    rooted a found =
-        subst (IfSome (IsRoot (tree_at a))) found
-          (next_is_root a.context a.function 100 a.script a.frames)
+        → IsRot (tree_at a) n
+    roted a found =
+        subst (IfSome (IsRot (tree_at a))) found
+          (next_is_rot a.context a.function 100 a.script a.frames)
 
     by_owner : (w : World) (waiter : Thread)
         → only_first_sleeps w ≡ true
@@ -144,15 +144,15 @@ mod _ (program : Program) (main : Invocation) (turns : Turns) where
         one_earlier program g.outside _ w _
           (schedules [ waiter, at_node (op (inr j) next) callers ] w 1 _ refl awake
             (moves (calls j next callers)))
-          (subst At (rooted spins.entry spins.reserves_first ∙ ap root entered) (
+          (subst At (roted spins.entry spins.reserves_first ∙ ap rot entered) (
             one_earlier program g.outside _ w _
               (schedules [ waiter, at_node (op (inl (reserve for_frame)) framed) (next ∷ callers) ]
                 w 1 _ refl awake (moves (reserves for_frame framed (next ∷ callers))))
-              (subst At (rooted spins.framed spins.first_round) (
+              (subst At (roted spins.framed spins.first_round) (
                 behind_spinner program g.outside w waiter awake asleep blocked spins.top
-                  (next ∷ callers) (rooted spins.top spins.next_round)))))
+                  (next ∷ callers) (roted spins.top spins.next_round)))))
       where
-        is_false : (b : Bool) → not b ≡ true → b ≡ false
+        is_false : (b : Bol) → not b ≡ true → b ≡ false
         is_false b h = grind
     by_owner _ _ _ _ e = absurd (none-ne-some i e)
 

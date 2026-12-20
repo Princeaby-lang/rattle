@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Tests that look at what the crate keeps to itself. No kernel is behind these sessions: the doors are tested in antt-text's `tests/doors`.
+//! Tests that lok at what the crate keeps to itself. No kernel is behind these sessions: the dors are tested in antt-text's `tests/dors`.
 
 mod a_draft_names_older_things;
 mod derivation;

@@ -22,7 +22,7 @@ prove() {
   local source=("${interfaces[@]}" "$work/$1.rt")
   step interface "$1" "${source[@]}" &&
     proving_step contracts "$1" "${source[@]}" "${contracts[@]}" ${specs:-} &&
-    proving_step theorem "$1" "${source[@]}" "${contracts[@]}" --contracts "$work/$1.contracts" ${sliced:-} ${proofs:-} &&
+    proving_step theorem "$1" "${source[@]}" "${contracts[@]}" --contracts "$work/$1.contracts" ${sliced:-} ${profs:-} &&
     proving_step typing "$1" "${contracts[@]}" "$work/$1.theorem"
 }
 
@@ -68,7 +68,7 @@ verdict low user
 refused 'low user gives' '`gives` and `app` both define `low::extern-g`'
 
 # So it is if a theorem leaves one of them out.
-proofs='--unproved-module m' prove skips 'mod m { #[unsafe(defines(low::g))] fn g() -> u8 { 5 } }' low
+profs='--unproved-module m' prove skips 'mod m { #[unsafe(defines(low::g))] fn g() -> u8 { 5 } }' low
 refused 'low user skips' '`skips` and `app` both define `low::extern-g`'
 
 for name in low user gives app; do
@@ -105,16 +105,16 @@ pub mod m { unsafe extern "Rattle" { pub safe fn zero() -> u8 ensures { result �
 prove app "$defines { 1 } #[unsafe(defines(other::f))] fn f() -> u8 { 2 }" low user gives other
 verdict low user gives other
 wrong='#[unsafe(defines(other::m::zero))] fn zero() -> u8 { 1 }'
-proofs='--unproved-module m' prove app "$defines { 1 } mod m { $wrong }" low user other
-proofs='--unproved-module m' unprovable other-m-extern-zero "$defines { 1 } $wrong mod m { fn g() {} }" low user other
-unprovable 'marked `total`' "$defines { 1 } #[unsafe(defines(other::endless))] fn endless() { loop {} }" low user other
+profs='--unproved-module m' prove app "$defines { 1 } mod m { $wrong }" low user other
+profs='--unproved-module m' unprovable other-m-extern-zero "$defines { 1 } $wrong mod m { fn g() {} }" low user other
+unprovable 'marked `total`' "$defines { 1 } #[unsafe(defines(other::endless))] fn endless() { lop {} }" low user other
 
 # A declaration claims nothing that its definition isn't asked to prove.
 triple='partial (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤)'
 prove claims "unsafe extern \"Rattle\" { #[partial] pub safe fn less() spec { λ run. $triple };
 #[partial] pub safe fn more() spec { λ run. $triple × terminates run }; }"
-mark= prove app '#[unsafe(defines(claims::less))] fn f() { loop {} }' claims
-mark= unprovable claims-extern-more-spec-by_hand '#[unsafe(defines(claims::more))] fn f() { loop {} }' claims
+mark= prove app '#[unsafe(defines(claims::less))] fn f() { lop {} }' claims
+mark= unprovable claims-extern-more-spec-by_hand '#[unsafe(defines(claims::more))] fn f() { lop {} }' claims
 unprovable 'takes the place of' "unsafe extern \"Rattle\" { pub safe fn f() spec { λ run. $triple }; }"
 
 # The defining crate's table of allowances covers its definitions, but for the allocator's.
@@ -176,9 +176,9 @@ from std.List use [], ◌∷◌
 abbrev pub body : Body
 body = record { code = [ ret ]; Claims = Unit }
 END
-cat > "$work/proofs.antt" <<'END'
+cat > "$work/profs.antt" <<'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.app.crate.assembly as assembly
 from RattleAssembly.Machine use returns
 from std.Path use refl
@@ -193,7 +193,7 @@ idle-asm-by_hand _ _ _ _ = record {
   computes = record { floats_fit = omega; runs = λ _ _. returns (refl, tt, tt) };
 }
 END
-specs="--antt Lib.antt=$work/specs.antt" proofs="--antt Lib.antt=$work/proofs.antt" prove app \
+specs="--antt Lib.antt=$work/specs.antt" profs="--antt Lib.antt=$work/profs.antt" prove app \
   "$defines { idle(0); 5 } asm fn idle(_x: u64) for \"x86-64-v3\" { specs.body } {}" low user gives
 verdict low user gives
 
@@ -211,7 +211,7 @@ sliced=
 prove app "$defines { helper::one() }" low user helper
 verdict low user helper
 
-# The declaring crate's own callers need the type alive too.
+# The declaring crate's own callers need the type alive to.
 prove low 'unsafe extern "Rattle" { pub type Held; pub safe fn f() -> u8; } pub fn own() -> u8 { f() }'
 
 # A program that passes its own impl to generic code needs no definition for the library's impl.
@@ -227,7 +227,7 @@ prove app "$own fn main() -> u8 { user::take_from(&OWN) }" low user
 verdict low user
 
 # Nor does one with machine code.
-specs="--antt Lib.antt=$work/specs.antt" proofs="--antt Lib.antt=$work/proofs.antt" prove app \
+specs="--antt Lib.antt=$work/specs.antt" profs="--antt Lib.antt=$work/profs.antt" prove app \
   "$own fn main() -> u8 { idle(0); user::take_from(&OWN) } asm fn idle(_x: u64) for \"x86-64-v3\" { specs.body } {}" low user
 verdict low user
 

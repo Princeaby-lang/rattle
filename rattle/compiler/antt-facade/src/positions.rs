@@ -60,12 +60,12 @@ fn outer_part(head: &str) -> Option<&str> {
 
 /// Whether the left side of one of the term's cases has a `$name`, which it would then bind afresh. A term
 /// that doesn't parse may have one.
-pub(crate) fn has_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> bool {
+pub(crate) fn has_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> bol {
     let may_have = snippet.text.contains('$') && snippet.text.contains('↦');
     may_have && read_dollar_pattern(snippet, stack).unwrap_or(true)
 }
 
-fn read_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> Option<bool> {
+fn read_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> Option<bol> {
     let file = as_file(&(" ".repeat(snippet.column as usize) + &snippet.text));
     let tokens = layout(&file, lex(&file).ok()?).ok()?;
     let tree = parse(&file, &tokens, stack).ok()?;

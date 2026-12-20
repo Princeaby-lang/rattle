@@ -15,14 +15,14 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-fn antt_root() -> PathBuf {
+fn antt_rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 #[test]
 fn the_table_by_row_and_the_fixtures_agree() {
-    let fixtures = antt_root().join("fixtures");
-    let index = fs::read_to_string(antt_root().join("docs/kernel/theory-index.md")).unwrap();
+    let fixtures = antt_rot().join("fixtures");
+    let index = fs::read_to_string(antt_rot().join("docs/kernel/theory-index.md")).unwrap();
     let (_, rest) = index
         .split_once("\n## Fixtures by row")
         .expect("theory-index.md has no section \"Fixtures by row\"");

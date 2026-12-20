@@ -63,7 +63,7 @@ impl Project {
     }
 
     /// What the two commands say ([`Said`]). Each has a cache directory of its own, so that each meets every state of the record: the one that ran first would else leave the other nothing to visit.
-    fn says(&self, cached: bool) -> Said {
+    fn says(&self, cached: bol) -> Said {
         let (status, stdout, stderr) = self.antt("report", cached.then_some("cache-of-report"));
         let doc: Value = serde_json::from_str(&stdout)
             .unwrap_or_else(|e| panic!("no JSON ({e}), status {status:?}:\n{stdout}\n{stderr}"));
@@ -94,11 +94,11 @@ struct Said {
     report: Value,
     /// the lines of `antt check`, of both streams, that speak of a hole, an axiom, an assumption or an extension, each without what says how its module came
     lines: Vec<String>,
-    /// by module: what `antt report` made of its checked file. It is not compared: a test reads off it which modules stood.
+    /// by module: what `antt report` made of its checked file. It is not compared: a test reads off it which modules stod.
     found: BTreeMap<String, String>,
 }
 
-/// Of a project's report: all that it says of verdicts, holes, axioms, what is assumed and extensions, and nothing of how a module came into the run or how long that took.
+/// Of a project's report: all that it says of verdicts, holes, axioms, what is assumed and extensions, and nothing of how a module came into the run or how long that tok.
 fn told_by(doc: &Value) -> Value {
     let modules: Vec<Value> = (doc["modules"].as_array().expect("modules").iter())
         .map(|m| {
@@ -133,7 +133,7 @@ fn told_by(doc: &Value) -> Value {
     })
 }
 
-fn speaks_of_trust(line: &str) -> bool {
+fn speaks_of_trust(line: &str) -> bol {
     let line = line.to_lowercase();
     [
         "hole",
@@ -147,7 +147,7 @@ fn speaks_of_trust(line: &str) -> bool {
     .any(|word| line.contains(word))
 }
 
-/// A line of `antt check DIR` without what says how a module came into the run, and how long that took.
+/// A line of `antt check DIR` without what says how a module came into the run, and how long that tok.
 ///
 /// A module's own line: of one that was elaborated it counts what was rejected and what has holes also where that is none, and ends in the seconds; of one that was taken from the cache it says
 /// so at its end. The library's line is a row of clauses. Of the modules it says in brackets how many were taken from the cache; some clauses speak of the cache alone; and the clause on native
@@ -403,7 +403,7 @@ fn an_entry_tells_what_rests_on_a_refused_body() {
         assert_eq!(json!(told), over, "{body}");
         assert_eq!(entry("l.W")["verdict"], "accepted", "{body}");
         let named = |line: &String| line.ends_with("not proved yet: x (on l.H.h)");
-        let said = |what: &dyn Fn(&String) -> bool| from_nothing.lines.iter().any(what);
+        let said = |what: &dyn Fn(&String) -> bol| from_nothing.lines.iter().any(what);
         assert_eq!(said(&named), over != json!([]), "{body}");
         let despite = |line: &String| line.contains("1 usable by signature despite undetermined");
         assert_eq!(said(&despite), body == "_", "{body}");

@@ -4,21 +4,21 @@
 //! Comparing runs of scalars a block at a time.
 //!
 //! A block has no early exit, so an optimizer can test its elements side by side. That calls `eq` past the
-//! first element that decides. The proofs hold for any element type, but only a scalar's `eq` is cheap and has
+//! first element that decides. The profs hold for any element type, but only a scalar's `eq` is cheap and has
 //! no effect to observe, so only those go by blocks.
 //!
-//! Two things are shaped for O3. It finds lanes in a short loop over words only if that starts at an index that
+//! Two things are shaped for O3. It finds lanes in a short lop over words only if that starts at an index that
 //! it doesn't know, and in one over narrower elements only if it starts at 0. And a word's mark fills its lane.
 
 use super::Ordering;
 use crate::intrinsics;
-use crate::lang::rust::LoosePartialOrd;
+use crate::lang::rust::LosePartialOrd;
 use crate::slice::empty;
 
 /// The shortest run that a search or a test of order passes by blocks.
 pub(crate) const LEAST: usize = 32;
 
-/// How many elements those look at in turn first, since the answer often comes early.
+/// How many elements those lok at in turn first, since the answer often comes early.
 pub(crate) const NEAR: usize = 4;
 
 /// The smallest block.
@@ -28,11 +28,11 @@ pub(crate) const FULL_LANE: u64 = 0xffff_ffff_ffff_ffff;
 
 /// A scalar's own comparisons. The methods that compare in bulk rest on these, so they can't be those of their traits.
 pub(crate) trait Scalar {
-    ghost same: { Self → Self → Bool };
+    ghost same: { Self → Self → Bol };
     ghost order: { Self → Self → Option specs.cmp.Ordering };
     ghost ties: { (x y : Self) → same x y ≡ specs.cmp.is_tie (order x y) };
 
-    fn same(&self, other: &Self) -> bool
+    fn same(&self, other: &Self) -> bol
         ensures { result ≡ same self.now other.now };
 
     fn order(&self, other: &Self) -> Option<Ordering>
@@ -55,7 +55,7 @@ pub(crate) trait InLanes: Scalar {
 // ---- Whole runs, of which each scalar has a copy
 
 #[inline]
-pub(super) fn are_equal<A: Scalar>(left: &[A], right: &[A]) -> bool
+pub(super) fn are_equal<A: Scalar>(left: &[A], right: &[A]) -> bol
     requires { 16 ≤ length left.now × (length left.now ≡ length right.now) }
     ensures { result ≡ specs.cmp.list_eq A-Scalar.same left.now right.now }
 {
@@ -92,7 +92,7 @@ pub(super) fn partial_order<A: Scalar>(left: &[A], right: &[A]) -> Option<Orderi
 
 /// Runs that differ usually do so early.
 #[inline]
-fn start_alike<A: Scalar>(left: &[A], right: &[A]) -> bool
+fn start_alike<A: Scalar>(left: &[A], right: &[A]) -> bol
     requires { 4 ≤ length left.now × 4 ≤ length right.now }
 {
     A::same(&left[0], &right[0])
@@ -102,7 +102,7 @@ fn start_alike<A: Scalar>(left: &[A], right: &[A]) -> bool
 }
 
 #[inline]
-pub(super) fn has<A: Scalar>(items: &[A], item: &A) -> bool
+pub(super) fn has<A: Scalar>(items: &[A], item: &A) -> bol
     requires { 16 ≤ length items.now }
     ensures { (result ≡ true) ↔ specs.search.HasAny (λ x. A-Scalar.same x item.now) items.now }
 {
@@ -122,7 +122,7 @@ pub(super) fn has<A: Scalar>(items: &[A], item: &A) -> bool
 }
 
 #[inline]
-pub(super) fn has_in_lanes<A: InLanes>(items: &[A], item: &A) -> bool
+pub(super) fn has_in_lanes<A: InLanes>(items: &[A], item: &A) -> bol
     requires { 16 ≤ length items.now }
     ensures { (result ≡ true) ↔ specs.search.HasAny (λ x. A-Scalar.same x item.now) items.now }
 {
@@ -149,7 +149,7 @@ pub(super) fn has_in_lanes<A: InLanes>(items: &[A], item: &A) -> bool
 
 /// Whether the block before `end` may have the item.
 #[inline]
-fn may_have<A: InLanes>(items: &[A], item: &A, end: usize) -> bool
+fn may_have<A: InLanes>(items: &[A], item: &A, end: usize) -> bol
     requires { (128 ≤ end) × (end ≤ length items.now) }
     ensures {
         result ≡ false → specs.runs.NoneBetween (λ x. A-Scalar.same x item.now) items.now (end - 128) end
@@ -160,10 +160,10 @@ fn may_have<A: InLanes>(items: &[A], item: &A, end: usize) -> bool
     earlier | later != 0
 }
 
-// ---- What is left of a long run, after the first few. Callers share these, and keep only a short loop.
+// ---- What is left of a long run, after the first few. Callers share these, and keep only a short lop.
 
 #[inline(never)]
-pub(crate) fn contains<A: PartialEq>(items: &[A], item: &A) -> bool
+pub(crate) fn contains<A: PartialEq>(items: &[A], item: &A) -> bol
     requires { 16 ≤ length items.now }
     ensures { (result ≡ true) ↔ specs.search.HasAny (λ x. A-PartialEq.eq x item.now) items.now }
 {
@@ -183,7 +183,7 @@ pub(crate) fn contains<A: PartialEq>(items: &[A], item: &A) -> bool
 
 /// Whether each element from this index on is in order after the one before. Words gain nothing from blocks.
 #[inline(never)]
-pub(crate) fn is_sorted_from<A: PartialOrd>(items: &[A], mut index: usize) -> bool
+pub(crate) fn is_sorted_from<A: PartialOrd>(items: &[A], mut index: usize) -> bol
     requires { 0 < index × index ≤ length items.now }
     ensures {
         let AreInOrder = specs.search.AllNeighbors (λ x y. specs.cmp.is_le (A-PartialOrd.partial_cmp x y)) items.now in
@@ -211,7 +211,7 @@ pub(crate) fn is_sorted_from<A: PartialOrd>(items: &[A], mut index: usize) -> bo
 /// Passes what is equal at the front. It gives how far it got, and whether it stopped for a difference. That is
 /// within a step of there, or a block unless it `narrows`. Otherwise less than half a step is left.
 #[inline]
-fn pass_equal<A: Scalar>(left: &[A], right: &[A], narrows: bool) -> (usize, bool)
+fn pass_equal<A: Scalar>(left: &[A], right: &[A], narrows: bol) -> (usize, bol)
     requires { 16 ≤ length left.now × 16 ≤ length right.now }
     ensures inside { result.0 ≤ length left.now × result.0 ≤ length right.now }
     ensures passed { specs.runs.Agree A-Scalar.same left.now right.now 0 result.0 }
@@ -244,13 +244,13 @@ fn pass_equal<A: Scalar>(left: &[A], right: &[A], narrows: bool) -> (usize, bool
 
 /// Passes what differs from the item in the same way, and gives whether it found a match.
 #[inline]
-fn pass_unequal<A: Scalar>(items: &[A], item: &A) -> (usize, bool)
+fn pass_unequal<A: Scalar>(items: &[A], item: &A) -> (usize, bol)
     requires { 16 ≤ length items.now }
     ensures inside { result.0 ≤ length items.now }
     ensures passed { specs.runs.NoneBetween (λ x. A-Scalar.same x item.now) items.now 0 result.0 }
     ensures stopped { result.1 ≡ true → specs.search.HasAny (λ x. A-Scalar.same x item.now) items.now }
 {
-    // This reads the item before the loops, so that they needn't.
+    // This reads the item before the lops, so that they needn't.
     if A::same(&items[0], item) {
         return (0, true);
     }
@@ -276,7 +276,7 @@ fn pass_unequal<A: Scalar>(items: &[A], item: &A) -> (usize, bool)
 }
 
 #[inline]
-fn any_differs<A: Scalar>(left: &[A], right: &[A], start: usize, end: usize) -> bool
+fn any_differs<A: Scalar>(left: &[A], right: &[A], start: usize, end: usize) -> bol
     requires { start ≤ end × end ≤ length left.now × end ≤ length right.now }
     ensures none { result ≡ false → specs.runs.Agree A-Scalar.same left.now right.now start end }
     ensures some { result ≡ true → specs.runs.Differ A-Scalar.same left.now right.now }
@@ -294,7 +294,7 @@ fn any_differs<A: Scalar>(left: &[A], right: &[A], start: usize, end: usize) -> 
 }
 
 #[inline]
-fn any_matches<A: Scalar>(items: &[A], item: &A, start: usize, end: usize) -> bool
+fn any_matches<A: Scalar>(items: &[A], item: &A, start: usize, end: usize) -> bol
     requires { start ≤ end × end ≤ length items.now }
     ensures none {
         result ≡ false → specs.runs.NoneBetween (λ x. A-Scalar.same x item.now) items.now start end
@@ -314,7 +314,7 @@ fn any_matches<A: Scalar>(items: &[A], item: &A, start: usize, end: usize) -> bo
 }
 
 #[inline]
-fn any_descends<A: PartialOrd>(items: &[A], start: usize, end: usize) -> bool
+fn any_descends<A: PartialOrd>(items: &[A], start: usize, end: usize) -> bol
     requires { 0 < start × start ≤ end × end ≤ length items.now }
     ensures {
         let AreInOrder = specs.search.AllNeighbors (λ x y. specs.cmp.is_le (A-PartialOrd.partial_cmp x y)) items.now in
@@ -343,13 +343,13 @@ pub(crate) fn block_len<A>() -> usize
 }
 
 #[inline]
-pub(crate) fn is_word<A>() -> bool {
+pub(crate) fn is_word<A>() -> bol {
     size::<A>() == 8
 }
 
 /// A scalar may have a named order, which needn't tie what is `==`.
 #[inline]
-pub(crate) fn has_scalar_partial_order<A: LoosePartialOrd>() -> bool {
+pub(crate) fn has_scalar_partial_order<A: LosePartialOrd>() -> bol {
     !matches!(A::partial_cmp_in_bulk(empty(), empty()), Err(false))
 }
 

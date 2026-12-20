@@ -14,7 +14,7 @@ use types::{Form, Head, IntTy, Items, LangItem, Scalar, Table, Ty, Variant};
 
 pub(super) fn check_repr(
     entry: &Declared<'_>,
-    lacks_tag: bool,
+    lacks_tag: bol,
     variants: &[Variant],
 ) -> Outcome<()> {
     if lacks_tag && variants.iter().any(|it| it.form() != Form::Unit) {
@@ -43,11 +43,11 @@ pub(super) fn align_of(entry: &Declared<'_>) -> Outcome<u32> {
 }
 
 /// C would take a transparent struct as its field, which is supported only inside another struct.
-pub(super) fn fixes_layout(entry: &Declared<'_>) -> Outcome<bool> {
+pub(super) fn fixes_layout(entry: &Declared<'_>) -> Outcome<bol> {
     Ok(!reprs(entry)?.is_empty() && transparent(entry)?.is_none())
 }
 
-fn is_transparent(repr: syntax::Path<'_>) -> bool {
+fn is_transparent(repr: syntax::Path<'_>) -> bol {
     repr.as_ident()
         .is_some_and(|name| name.as_str() == "transparent")
 }
@@ -84,7 +84,7 @@ pub(super) fn check_transparent(
     Ok(())
 }
 
-fn is_marker(items: &Items, table: &Table, ty: Ty) -> bool {
+fn is_marker(items: &Items, table: &Table, ty: Ty) -> bol {
     table.has(ty)
         && match table.head_at(ty) {
             Head::Named(id) => items.lang(LangItem::PhantomData) == Some(id),
@@ -112,12 +112,12 @@ pub(super) fn tag_of(entry: &Declared<'_>) -> Outcome<Option<IntTy>> {
     Ok(tag)
 }
 
-fn is_c(repr: syntax::Path<'_>) -> bool {
+fn is_c(repr: syntax::Path<'_>) -> bol {
     matches!(repr.as_ident(), Some(name) if name.as_str() == "C")
 }
 
 /// MIR lays out a struct's fields as C does, in the order that we give them.
-pub(super) fn keeps_order(attributes: Attributes<'_>) -> bool {
+pub(super) fn keeps_order(attributes: Attributes<'_>) -> bol {
     if let Ok(all) = &attributes::reprs(attributes) {
         for &path in &all.words {
             if is_c(path) {

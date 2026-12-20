@@ -9,7 +9,7 @@ use X86.Config.Choice.{Choice}
 use X86.Delivery.EventKind.{
   Interrupt-int1, Interrupt-int3, Interrupt-into, Interrupt-syscall, Interrupt-sysenter,
 }
-use X86.Init.{Bool, Nat, [], eqBits, false, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌}
+use X86.Init.{Bol, Nat, [], eqBits, false, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌}
 use X86.Insn.ExecUnit.{requireXsave}
 use X86.Insn.General.PortInstr
 use X86.Insn.General.SegmentInstr.{RegMem16-write}
@@ -86,7 +86,7 @@ use X86.Virt.Vmx.ControlReg.{
   VmxGuest-writeCr,
 }
 use X86.Virt.Vmx.Event.{VmxGuest-debugQualification, VmxGuest-mayDropNoted, VmxGuest-recallNoted}
-use X86.Virt.Vmx.Field.{VmxRoot-readField, VmxRoot-writeField}
+use X86.Virt.Vmx.Field.{VmxRot-readField, VmxRot-writeField}
 use X86.Virt.Vmx.Format.{VmxGuest-persistGuest}
 use X86.Virt.Vmx.GuestOps.{
   VmxGuest-armed, VmxGuest-enterKernel, VmxGuest-execMwait, VmxGuest-execVmfunc,
@@ -110,7 +110,7 @@ use X86.Virt.Vmx.Report.{
 }
 use X86.Virt.Vmx.Timer.{VmxGuest-endTimeout}
 
-unfoldable pub Instr-jumps : (i : Instr) → Bool
+unfoldable pub Instr-jumps : (i : Instr) → Bol
 Instr-jumps i = elim (Instr-control i) [
   | near _ ↦ true
   | farTransfer ↦ true
@@ -207,7 +207,7 @@ VmxGuest-runPrivileged g i =
           unlessOn VmxControl.wbinvdExiting VmxExit.wbinvd (pure (ExitReport-value (1 # 64)))
       | repneWbinvd ↦
           unlessOn VmxControl.wbinvdExiting VmxExit.wbinvd
-            do pure (ExitReport-value (Bits.ofBool 64 (← shows Choice.wbinvdHeedsRepne)))
+            do pure (ExitReport-value (Bits.ofBol 64 (← shows Choice.wbinvdHeedsRepne)))
       | sysret _ ↦ do run; VmxGuest-mayDropNoted g
       | sysexit _ ↦ do run; VmxGuest-mayDropNoted g
       | swapgs ↦ run
@@ -312,7 +312,7 @@ VmxGuest-runVmx g op =
         VmxGuest-shadowed g vmreadBitmap field
             (do
               VmxGuest-exitWith VmxExit.vmread (← ExitReport-second field (ExitReport-operand dst)))
-            λ a v. VmxRoot-readField (VmxGuest-vmFailValid g a v) v size dst field
+            λ a v. VmxRot-readField (VmxGuest-vmFailValid g a v) v size dst field
       | vmwrite size field src ↦ do
         VmxOp-requireDefined op
         VmxGuest-shadowed g vmwriteBitmap field
@@ -320,7 +320,7 @@ VmxGuest-runVmx g op =
               VmxGuest-exitWith VmxExit.vmwrite
                   (← ExitReport-second field (ExitReport-operand src)))
             λ a v.
-              VmxRoot-writeField (VmxGuest-vmFailValid g a v) (VmxGuest-setShadowVmcs g a) v size
+              VmxRot-writeField (VmxGuest-vmFailValid g a v) (VmxGuest-setShadowVmcs g a) v size
                 field src
       | invept kind a ↦ exit VmxExit.invept (ExitReport-second kind (ExitReport-memory a))
       | invvpid kind a ↦ exit VmxExit.invvpid (ExitReport-second kind (ExitReport-memory a))

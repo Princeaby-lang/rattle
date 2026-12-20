@@ -31,7 +31,7 @@ use mathlib.Core.Data.Function.Surjective
 from mathlib.Core.Prelude use
     Applicative-to_seq, Decidable, Decidable-coded, DecidablePred, Inhabited, Monad,
     Monad-to_applicative, decide, default, id, ◌∘◌, ◌≍◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Monad
 use mathlib.Core.PropLemmas.Exists
 from mathlib.Instances.Parts.Base use encodings, mere_types
@@ -70,7 +70,7 @@ pub mod Quotient where
 pub mod Setoid where
   pub from mathlib.Core.Core.Setoid use rᵖ, symm, trans
 
-mod Root where
+mod Rot where
   pub mod Setoid where
     pub from mathlib.Core.Core.Setoid use refl
 
@@ -284,7 +284,7 @@ pub mod Quot where
       (ha : (a : α) (b₁ b₂ : β) → El (s b₁ b₂) → f a b₁ ≐ f a b₂)
       (hb : (a₁ a₂ : α) (b : β) → El (r a₁ a₂) → f a₁ b ≐ f a₂ b)
       ⦃hf : (a : α) → DecidablePred (f a)⦄ (a : α) (b : β)
-      → Bool.Reflects (decide (f a b)) (lift₂ f ha hb (mk r a) (mk s b))
+      → Bol.Reflects (decide (f a b)) (lift₂ f ha hb (mk r a) (mk s b))
   unfolding lift₂
   lift₂-decidable_pred-reflects_decide r s f ha hb ⦃hf⦄ a b = (hf a b).reflects_decide'
 
@@ -338,7 +338,7 @@ pub mod Quotient where
     unique s = Unique.mk' (Quotient s)
 
     instance pub is_equiv_equiv : ⦃setα : Setoid α⦄ → IsEquiv α ◌≈ᵖ◌
-    is_equiv_equiv = search (Setoid.trans, Setoid.symm, Root.Setoid.refl)
+    is_equiv_equiv = search (Setoid.trans, Setoid.symm, Rot.Setoid.refl)
 
     -- Induction on two `Quotient` arguments `a` and `b`, result type depends on `Quotient.mk sa a`
     -- and `Quotient.mk sb b`.
@@ -400,7 +400,7 @@ pub mod Quotient where
         (h : (a₁ : α) (b₁ : β) (a₂ : α) (b₂ : β) → a₁ ≈ a₂ → b₁ ≈ b₂ → f a₁ b₁ ≐ f a₂ b₂)
         ⦃hf : (a : α) → DecidablePred (f a)⦄ where
       pub lift₂-decidable_pred-reflects_decide :
-          (a : α) (b : β) → Bool.Reflects (decide (f a b)) (lift₂ f h (mk sa a) (mk sb b))
+          (a : α) (b : β) → Bol.Reflects (decide (f a b)) (lift₂ f h (mk sa a) (mk sb b))
       unfolding mk
       lift₂-decidable_pred-reflects_decide a b = (hf a b).reflects_decide'
 
@@ -540,18 +540,18 @@ pub mod Quotient where
 
 pub mod Quot where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    -- Choose an element of the equivalence class using the axiom of choice.
+    -- Chose an element of the equivalence class using the axiom of choice.
     unfoldable pub out : {r : α → α → Ω} (q : Quot r) → α
-    out q = Classical.choose (enc (exists_rep q))
+    out q = Classical.chose (enc (exists_rep q))
 
     pub out-eq : {r : α → α → Ω} (q : Quot r) → mk r (out q) ≡ q
     unfolding out
     out-eq q =
-        out_eq (Classical.choose_spec (in_exists (∥∥₁_map (exists_rep q) λ (a, e). (a, in_eq e))))
+        out_eq (Classical.chose_spec (in_exists (∥∥₁_map (exists_rep q) λ (a, e). (a, in_eq e))))
 
 pub mod Quotient where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    -- Choose an element of the equivalence class using the axiom of choice.
+    -- Chose an element of the equivalence class using the axiom of choice.
     unfoldable pub out : {s : Setoid α} → Quotient s → α
     unfolding Quotient
     out a = Quot.out a
@@ -584,7 +584,7 @@ mod _ {ℓ κ} {ι : Type ℓ} {α : ι → Type κ} ⦃cα : (a : ι) → Coded
     ⦃setα : (i : ι) → Setoid (α i)⦄ where
   pub pi_setoid-iseqv : Lean.Equivalence λ (a b : (i : ι) → α i). ∀ᵖ λ (i : ι). a i ≈ᵖ b i
   pi_setoid-iseqv = record {
-    refl' = λ x. in_all λ x'. (Root.Setoid.refl (x x')).out;
+    refl' = λ x. in_all λ x'. (Rot.Setoid.refl (x x')).out;
     symm' = λ x y h. in_all λ x'. (Setoid.symm {b = y x'} (dec (h ⬝ x'))).out;
     trans' =
         λ x y z h₁ h₂. in_all λ x'. (Setoid.trans {b = y x'} (dec (h₁ ⬝ x')) (dec (h₂ ⬝ x'))).out;
@@ -982,7 +982,7 @@ pub mod Quotient where
         (c : (a₁ : α) (b₁ : β) (a₂ : α) (b₂ : β) → a₁ ≈ a₂ → b₁ ≈ b₂ → f a₁ b₁ ≍ f a₂ b₂) (x : α)
         (qb : Quotient s₂)
         → hrec_on₂' (mk'' x) qb f c
-          ≡ hrec_on' {φ = φ (mk'' x)} qb (f x) λ x' x''. c x x' x x'' (Root.Setoid.refl x)
+          ≡ hrec_on' {φ = φ (mk'' x)} qb (f x) λ x' x''. c x x' x x'' (Rot.Setoid.refl x)
     unfolding Quot.hrec_on₂ hrec_on' hrec_on₂ hrec_on₂'
     hrec_on₂'-mk'' f c x qb = refl
 
@@ -1017,7 +1017,7 @@ pub mod Quotient where
       unfoldable pub map₂' : Quotient s₁ → Quotient s₂ → Quotient s₃
       map₂' a b = map₂ f (recode h) a b
 
-      pub map₂'-mk'' : (x : α) → map₂' (mk'' x) ≡ map' (f x) (h x x (Root.Setoid.refl x).out)
+      pub map₂'-mk'' : (x : α) → map₂' (mk'' x) ≡ map' (f x) (h x x (Rot.Setoid.refl x).out)
       unfolding Quot.map map' map₂ map₂'
       map₂'-mk'' x = refl
 

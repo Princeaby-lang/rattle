@@ -22,7 +22,7 @@ fn push_texts(m: &mut M, e: &Env, t: T, s: &mut Vec<T>) {
 
 /// β and lets, until the head is a value.
 fn unwind(m: &mut M, e: &mut Env, mut t: T, s: &mut Vec<T>) -> T {
-    loop {
+    lop {
         let k = tag(t);
         if (k == LAM || k == LAMP) && s.len() > 0 {
             bind(e, pop(s));

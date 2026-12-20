@@ -11,9 +11,9 @@ use super::*;
 #[derive(Clone, Copy)]
 enum Want<'a> {
     /// admitted, and the definition `g` or `t` has this normal form. With a warning or not.
-    Means(&'a str, bool),
+    Means(&'a str, bol),
     /// admitted, with nothing to read. With a warning or not.
-    Admitted(bool),
+    Admitted(bol),
     Refused,
 }
 use Want::{Admitted, Means, Refused};
@@ -604,13 +604,13 @@ fn reads(f: &Family, k: usize) -> String {
     let mut files = vec![LIB];
     files.extend_from_slice(f.files);
     files.push((f.reader, &text));
-    // (the modules at the top, for the library's root, and the project's own file is no module)
+    // (the modules at the top, for the library's rot, and the project's own file is no module)
     let at_the_top = |file: &&(&str, &str)| {
         let name = file.0.strip_prefix("src/")?.strip_suffix(".antt")?;
         (!name.contains('/')).then(|| format!("pub mod {name}\n"))
     };
-    let root: String = files.iter().filter_map(|file| at_the_top(&file)).collect();
-    files.push(("src/Lib.antt", &root));
+    let rot: String = files.iter().filter_map(|file| at_the_top(&file)).collect();
+    files.push(("src/Lib.antt", &rot));
     let tree = Tree::new(
         &format!(
             "four-columns-{}-{k}",

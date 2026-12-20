@@ -83,10 +83,10 @@ fn goal(c: &Checked) -> (&Goal, &str) {
 }
 
 /// `text`, in which `?` stands once, with `print` read at the hole as the hole's type: whether antt takes it.
-fn reads_back(text: &str, print: &str) -> bool {
+fn reads_back(text: &str, print: &str) -> bol {
     let pasted = text.replacen('?', &format!("{{! let hh : {print} = ?rest in hh !}}"), 1);
     let c = check(&pasted);
-    let probes: Vec<bool> = (a(&c).goals.iter())
+    let probes: Vec<bol> = (a(&c).goals.iter())
         .filter_map(|g| Some(g.probe.as_ref()?.fits))
         .collect();
     probes == [true]
@@ -115,7 +115,7 @@ fn texts(deep: usize) -> [(String, &'static str); 4] {
     ]
 }
 
-/// At 24 steps the tree has 3²⁴ nodes, so every implicit argument but the innermost few is too large to copy (`antt_text::show::Node::Uncopied`). It stands only in what the
+/// At 24 steps the tree has 3²⁴ nodes, so every implicit argument but the innermost few is to large to copy (`antt_text::show::Node::Uncopied`). It stands only in what the
 /// text leaves out: the text is whole, and antt reads it back at the hole as the hole's type.
 #[test]
 fn the_goal_is_the_text_that_one_would_write_and_reads_back() {
@@ -147,7 +147,7 @@ fn a_nest_over_a_hole_is_shown_whole() {
     }
 }
 
-/// Twice as deep a nest costs less than four times as much. (As a tree it is 3¹² times as large: walked so, the first text took 2.7 million steps at 12.) Where the hole is
+/// Twice as deep a nest costs less than four times as much. (As a tree it is 3¹² times as large: walked so, the first text tok 2.7 million steps at 12.) Where the hole is
 /// met after the nest is solved, the steps hold one try at writing the tree out, which stops at `SHOWN_STEPS`.
 #[test]
 fn the_steps_grow_with_the_graph_and_not_with_the_tree() {
@@ -222,7 +222,7 @@ fn a_goal_whose_text_would_be_cut_names_the_lets() {
 }
 
 /// Forty written `let`s that each hold a nest, and a hole. Each line's type loses a try at its tree before it comes to its graph, where without the graph the first of
-/// them ends the record. The graphs of one record have one grant among them: when it is spent the next such line says that its type is too large to write out, and the lines after it
+/// them ends the record. The graphs of one record have one grant among them: when it is spent the next such line says that its type is to large to write out, and the lines after it
 /// are granted less. So the showing of a goal does not cost a sketch the step limit.
 #[test]
 fn the_graphs_of_one_record_have_one_grant() {

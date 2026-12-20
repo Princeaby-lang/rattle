@@ -9,19 +9,19 @@ from Rattle.flat.specs.Passes.Shortcutting use Shortcut, Shortcuts, falling, pas
 from Rattle.flat_ir.specs.Lemmas.Positions use
     is_inside, listed_at, op_found, target_exists, target_is_bound
 from Rattle.flat_ir.specs.Program use
-    AreBetween, Binds, IsLoop, IsOperand, IsShaped, Program, has_right_sides, is_frame_of,
-    is_jump_to, is_label, is_loop, is_loop_end, is_valid, kind_at, mentions, nothing, op_at, target,
+    AreBetween, Binds, IsLop, IsOperand, IsShaped, Program, has_right_sides, is_frame_of,
+    is_jump_to, is_label, is_lop, is_lop_end, is_valid, kind_at, mentions, nothing, op_at, target,
     third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_ahead, lands_on
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, true, ◌&&◌
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_jump : Kind → Bool
+abbrev pub is_jump : Kind → Bol
 is_jump Kind.Jump = true
 is_jump Kind.Branch = true
 is_jump _ = false
@@ -76,7 +76,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     pub fits : (op_at old position).x < 16 → condition < 16
     pub is_earlier : position < it.at
     pub is_inside : (outer start end : ℕ)
-        → IsLoop old outer start end
+        → IsLop old outer start end
         → (start < it.at) × (it.at < end)
         → start < position
 
@@ -85,7 +85,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     gone : (position ≡ it.at) × (it.drops ≡ true) → op_at new position ≡ nothing → Change position
     aims : IsAimed position → Change position
 
-  at_from : {from : ℕ} {instead : Op} {drops : Bool}
+  at_from : {from : ℕ} {instead : Op} {drops : Bol}
       → Shortcut old it.at it.to from instead drops
       → (from ≡ it.from) × (drops && eqb from it.at ≡ false)
       → op_at new from ≡ instead
@@ -100,10 +100,10 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
         is = same;
         fits = λ small. small;
         is_earlier = omega only (ahead, next);
-        is_inside = λ outer start end loop within.
+        is_inside = λ outer start end lop within.
             let apart : ¬ (start ≡ place) =
-              λ equal. grind_qf only (rw equal at loop.starts, kind) in
-            shaped.loops_have_one_way_in outer start end _ from place loop is_it there
+              λ equal. grind_qf only (rw equal at lop.starts, kind) in
+            shaped.lops_have_one_way_in outer start end _ from place lop is_it there
               (omega only (within, apart, next));
       }
   at_from {from} (turned {condition = condition} next kind _ opposite) here same = record {
@@ -113,8 +113,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     is = same;
     fits = λ small. omega only (small, opposite.0);
     is_earlier = omega only next;
-    is_inside = λ outer start end loop within.
-        let apart : ¬ (start ≡ from) = λ equal. grind_qf only (rw equal at loop.starts, kind) in
+    is_inside = λ outer start end lop within.
+        let apart : ¬ (start ≡ from) = λ equal. grind_qf only (rw equal at lop.starts, kind) in
         omega only (within, apart, next);
   }
   at_from (falling _ _) never _ = absurd (grind_qf only never.1)
@@ -149,7 +149,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     | aims aimed ↦ absurd (cc only (rw aimed.is at other.1, aimed.kind))
   ]
 
-  alike : (test : Op → Bool) (position : ℕ)
+  alike : (test : Op → Bol) (position : ℕ)
       → test nothing ≡ false
       → ((op : Op) → is_jump op.kind ≡ true → test op ≡ false)
       → test (op_at new position) ≡ test (op_at old position)
@@ -166,11 +166,11 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     pub same_label : is_label name (op_at new position) ≡ is_label name (op_at old position)
     same_label = alike (is_label name) position refl λ _ may. grind_qf only may
 
-    pub same_loop : is_loop name (op_at new position) ≡ is_loop name (op_at old position)
-    same_loop = alike (is_loop name) position refl λ _ may. grind_qf only may
+    pub same_lop : is_lop name (op_at new position) ≡ is_lop name (op_at old position)
+    same_lop = alike (is_lop name) position refl λ _ may. grind_qf only may
 
-    same_end : is_loop_end name (op_at new position) ≡ is_loop_end name (op_at old position)
-    same_end = alike (is_loop_end name) position refl λ _ may. grind_qf only may
+    same_end : is_lop_end name (op_at new position) ≡ is_lop_end name (op_at old position)
+    same_end = alike (is_lop_end name) position refl λ _ may. grind_qf only may
 
     pub was_jump :
         is_jump_to name (op_at new position) ≡ true
@@ -185,18 +185,18 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
     ]
 
     was_bound : Binds new position name → Binds old position name
-    was_bound binds = rw (same_label, same_loop) at binds
+    was_bound binds = rw (same_label, same_lop) at binds
 
-  was_loop : (name start end : ℕ) → IsLoop new name start end → IsLoop old name start end
-  was_loop name start end loop = record {
-    starts = sym (same_loop name start) ∙ loop.starts;
-    ends = sym (same_end name end) ∙ loop.ends;
+  was_lop : (name start end : ℕ) → IsLop new name start end → IsLop old name start end
+  was_lop name start end lop = record {
+    starts = sym (same_lop name start) ∙ lop.starts;
+    ends = sym (same_end name end) ∙ lop.ends;
   }
 
-  is_still_loop : (name start end : ℕ) → IsLoop old name start end → IsLoop new name start end
-  is_still_loop name start end loop = record {
-    starts = same_loop name start ∙ loop.starts;
-    ends = same_end name end ∙ loop.ends;
+  is_still_lop : (name start end : ℕ) → IsLop old name start end → IsLop new name start end
+  is_still_lop name start end lop = record {
+    starts = same_lop name start ∙ lop.starts;
+    ends = same_end name end ∙ lop.ends;
   }
 
   pub mentions_less : (object : ℕ) → mentions old object ≡ false → mentions new object ≡ false
@@ -234,7 +234,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
   still_lands from name to found =
       let (other, also) =
         target_exists new from name to
-          (rw (same_label name to, same_loop name to) (target_is_bound old from name to found)) in
+          (rw (same_label name to, same_lop name to) (target_is_bound old from name to found)) in
       let bound = λ (program : Program) (place : ℕ) (is : target program from name ≡ some place).
         let result : Binds program place name = elim (lands_on program from name place is) [
           | inl ahead ↦ inl ahead.1
@@ -286,8 +286,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
   still_between _ _ _ other among between after before =
       let was = among between after before in rw (stays between (grind_qf only (was, other))) was
 
-  is_no_loop : (start : ℕ) → ¬ (is_loop label (op_at old start) ≡ true)
-  is_no_loop start is_it =
+  is_no_lop : (start : ℕ) → ¬ (is_lop label (op_at old start) ≡ true)
+  is_no_lop start is_it =
       let same = shaped.binds_once label start it.to (inr is_it) (inl it.is_ahead.1) in
       grind_qf only (rw same at is_it, it.is_ahead.1)
 
@@ -380,36 +380,36 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new) where
       | inr (same, aimed) ↦
           (it.to, rw same (lands_instead from (omega only (aimed.is_earlier, is_forward))))
     ];
-    loops_have_one_way_in = λ outer begin end name from to loop is_it there within.
-        let own = was_loop outer begin end loop in
+    lops_have_one_way_in = λ outer begin end name from to lop is_it there within.
+        let own = was_lop outer begin end lop in
         let found = sym (same_label name to) ∙ there in
         elim (was_jump name from is_it) [
           | inl (was, _) ↦
-              shaped.loops_have_one_way_in outer begin end name from to own was found within
+              shaped.lops_have_one_way_in outer begin end name from to own was found within
           | inr (same, aimed) ↦
               let here =
                 shaped.binds_once label to it.to (inl (rw same at found)) (inl it.is_ahead.1) in
               let entered =
-                shaped.loops_have_one_way_in outer begin end label it.at it.to own jumps_there
+                shaped.lops_have_one_way_in outer begin end label it.at it.to own jumps_there
                   it.is_ahead.1 (rw here at within) in
               aimed.is_inside outer begin end own (entered, omega only (within, here, is_forward))
         ];
     binds_once = binds_once;
-    loops_end = λ name begin is_it.
-        let (end, loop) = shaped.loops_end name begin (sym (same_loop name begin) ∙ is_it) in
-        (end, is_still_loop name begin end loop);
+    lops_end = λ name begin is_it.
+        let (end, lop) = shaped.lops_end name begin (sym (same_lop name begin) ∙ is_it) in
+        (end, is_still_lop name begin end lop);
     ends_once = λ name end is_it.
-        let (begin, loop, earlier, only) =
+        let (begin, lop, earlier, only) =
           shaped.ends_once name end (sym (same_end name end) ∙ is_it) in
-        (begin, is_still_loop name begin end loop, earlier,
+        (begin, is_still_lop name begin end lop, earlier,
           λ other also. only other (sym (same_end name other) ∙ also));
-    loops_nest = λ outer inner begin end inner_begin inner_end loop other.
-        shaped.loops_nest outer inner begin end inner_begin inner_end
-          (was_loop outer begin end loop) (was_loop inner inner_begin inner_end other);
-    jumps_stay_inside = λ name begin end from loop is_it. elim (was_jump name from is_it) [
+    lops_nest = λ outer inner begin end inner_begin inner_end lop other.
+        shaped.lops_nest outer inner begin end inner_begin inner_end
+          (was_lop outer begin end lop) (was_lop inner inner_begin inner_end other);
+    jumps_stay_inside = λ name begin end from lop is_it. elim (was_jump name from is_it) [
       | inl (was, _) ↦
-          shaped.jumps_stay_inside name begin end from (was_loop name begin end loop) was
-      | inr (same, _) ↦ absurd (is_no_loop begin (rw same at (was_loop name begin end loop).starts))
+          shaped.jumps_stay_inside name begin end from (was_lop name begin end lop) was
+      | inr (same, _) ↦ absurd (is_no_lop begin (rw same at (was_lop name begin end lop).starts))
     ];
     jumps_go_forward = λ name from to is_it there.
         let found = sym (same_label name to) ∙ there in

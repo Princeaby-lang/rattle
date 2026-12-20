@@ -13,8 +13,8 @@ from Rattle.mid.types use
     Addr, BinOp, Cond as MidCond, FloatOp, Inst as MidInst, LaneOp, Operand, Reg-Type as MidReg,
     Test-Type as Test, UnOp, VectorOp
 from Rattle.select_base.specs.Views use
-    AddrStood, Emitted, Fine, ListAt, NoneWrites, OperandOk, OperandStood, Point, RowsKeepMemory,
-    SameFrame, Stood, block_of, graph_of, lines_between, noted_of, out, past_of, row_of, source
+    AddrStod, Emitted, Fine, ListAt, NoneWrites, OperandOk, OperandStod, Point, RowsKeepMemory,
+    SameFrame, Stod, block_of, graph_of, lines_between, noted_of, out, past_of, row_of, source
 from Rattle.select_base.types use joints-Sides as Sides
 from Rattle.selected.specs.Built use Finally
 from Rattle.selected.specs.Lemmas.Lines use Gives, Value
@@ -44,7 +44,7 @@ from Rattle.x64_select_theory.specs.Lemmas.Operands use set_code
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use Pairs
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use CarryOp, pick
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Keys use keyed, order_of
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use
     Compared, ComparedAs, Ran, Says, apart, same, when
 from Rattle.x64_select_theory.specs.Lemmas.Rules.FloatKit use xorps
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Floats use float_at
@@ -53,11 +53,11 @@ from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
 from RattleLanguage.Bits use bit_at
 from RattleLemmas.Lanes use Halves, sign_mask
 from RattleLemmas.Tests use Passes, is_one_of
-from RattleLemmas.Widths use FitsSigned, bits, bytes, of_bool, of_ℤ, to_ℤ, w32, w64
+from RattleLemmas.Widths use FitsSigned, bits, bytes, of_bol, of_ℤ, to_ℤ, w32, w64
 from RattleLemmas.Words use low_part, truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -145,8 +145,8 @@ MadeIs s i (Folded.Negated r) =
     (d : MidReg) × (i ≡ MidInst.Bin BinOp.Sub s d (Operand.Imm 0) (Operand.Reg r))
 MadeIs s i Folded.Other = Unit {0}
 
-abbrev pub MemoryStood : Cx → ℕ → Type 0
-MemoryStood c from = RowsKeepMemory (source c) from c.at
+abbrev pub MemoryStod : Cx → ℕ → Type 0
+MemoryStod c from = RowsKeepMemory (source c) from c.at
 
 -- what operand::from_memory answers: the instruction at point read the low w bits in memory at the
 -- address, which stands
@@ -158,8 +158,8 @@ InMemory c w a point (Option.some addr) =
     × (at < point)
     × (get_elem? (source c).insts at ≡ some (MidInst.Load got record { id = r } addr))
     × NoneWrites r (lines_between c (at + 1) point)
-    × AddrStood c addr at
-    × MemoryStood c at
+    × AddrStod c addr at
+    × MemoryStod c at
     × (bytes (width w) ≤ bytes (width got))
 
 abbrev pub says_of : Holds → Says
@@ -199,7 +199,7 @@ Spelled c c' a by m =
     × FitsSigned w64 (a.disp +ℤ pos (by + 8 * (out c).outgoing))
 
 -- ---- small pieces of the pass, as the theory has them
-abbrev pub same_reg : Operand → MidReg → Bool
+abbrev pub same_reg : Operand → MidReg → Bol
 same_reg (Operand.Reg a) r = eqb a.id r.id
 same_reg (Operand.Imm n) r = false
 
@@ -333,7 +333,7 @@ FlagBy c x (Option.some g) =
     × OperandOk c g.rhs
     × ((area : ℕ) (ρ : MidRegs) (m : RunMem)
         → Past area (past_of c) ρ m
-        → operand ρ x ≡ of_bool (test ρ (Test.Int g.cond g.w g.lhs g.rhs)))
+        → operand ρ x ≡ of_bol (test ρ (Test.Int g.cond g.w g.lhs g.rhs)))
 
 -- what made::by_select finds: the operand holds what a select of two others gives
 abbrev pub PickedBy : Cx → Operand → Option Picked → Type 0
@@ -354,7 +354,7 @@ abbrev pub SideOf : Flag → Operand → Type 0
 SideOf g x = (x ≡ g.lhs) ⊎ ((x ≡ g.rhs) ⊎ ((n : ℕ) × (x ≡ Operand.Imm n) × (n < 2 ^ 64)))
 
 -- the test that X reads is that the one side is below the other, or the opposite
-abbrev pub BorrowFor : Flag → (MidRegs → Bool) → Bool → Option Borrow → Type 0
+abbrev pub BorrowFor : Flag → (MidRegs → Bol) → Bol → Option Borrow → Type 0
 BorrowFor g X below Option.none = Unit {0}
 BorrowFor g X below (Option.some b) =
     SideOf g b.a
@@ -362,14 +362,14 @@ BorrowFor g X below (Option.some b) =
     × ((ρ : MidRegs) → pick below (X ρ) ≡ pick b.below (test ρ (Test.Int MidCond.Ult g.w b.a b.b)))
 
 -- what the keys say: the one is below the other, and where they are equal the tie's flag
-abbrev pub keys_hold : Keys → MidRegs → Bool
+abbrev pub keys_hold : Keys → MidRegs → Bol
 keys_hold k ρ =
     keyed k.signed (size k.s) (truncate (size k.s) (operand ρ k.low))
       (truncate (size k.s) (operand ρ k.high))
       (pick k.tie.below (test ρ (Test.Int MidCond.Ult k.tie_w k.tie.a k.tie.b)))
 
 -- the same of two operands: the one is below the other, and where they are equal the borrow is set
-abbrev pub keys_sub : Keys → Operand → Operand → MidRegs → Bool
+abbrev pub keys_sub : Keys → Operand → Operand → MidRegs → Bol
 keys_sub k a b ρ =
     keyed k.signed (size k.s) (truncate (size k.s) (operand ρ a))
       (truncate (size k.s) (operand ρ b)) (test ρ (Test.Int MidCond.Ult k.tie_w k.tie.a k.tie.b))
@@ -401,7 +401,7 @@ KeysApart c a t w l r (Option.some k) =
         → Past area (past_of c) ρ m
         → cond (eqb (truncate (width w) (operand ρ l)) (truncate (width w) (operand ρ r)))
             (operand ρ t) (operand ρ a)
-          ≡ of_bool (keys_hold k ρ))
+          ≡ of_bol (keys_hold k ρ))
 
 -- what keys::of_select finds: the select gives what the keys say
 abbrev pub KeysBy : Cx → Test → Operand → Operand → Option Keys → Type 0
@@ -410,7 +410,7 @@ KeysBy c t y n (Option.some k) =
     KeysOk c k
     × ((area : ℕ) (ρ : MidRegs) (m : RunMem)
         → Past area (past_of c) ρ m
-        → cond (test ρ t) (operand ρ y) (operand ρ n) ≡ of_bool (keys_hold k ρ))
+        → cond (test ρ t) (operand ρ y) (operand ρ n) ≡ of_bol (keys_hold k ρ))
 
 -- what keys::of_operand finds: the operand is 0 or 1, as the keys say
 abbrev pub KeysAt : Cx → Operand → Option Keys → Type 0
@@ -419,10 +419,10 @@ KeysAt c x (Option.some k) =
     KeysOk c k
     × ((area : ℕ) (ρ : MidRegs) (m : RunMem)
         → Past area (past_of c) ρ m
-        → operand ρ x ≡ of_bool (keys_hold k ρ))
+        → operand ρ x ≡ of_bol (keys_hold k ρ))
 
 -- code after which the flags say X by one condition
-abbrev pub FlaggedAs : Cx → Cx → List LowInst → (MidRegs → Bool) → XCond → Type 0
+abbrev pub FlaggedAs : Cx → Cx → List LowInst → (MidRegs → Bol) → XCond → Type 0
 FlaggedAs c c' code X r =
     (π : ℕ → Places) (live after : Live) (d : ℕ)
     → ((x : ℕ) → Passes (is_one_of (noted_of c') x) → Passes (live x))
@@ -431,7 +431,7 @@ FlaggedAs c c' code X r =
     → Finally π (graph_of c) (frame_of c) (block_of c) (row_of c) (out c')
         λ L κ f. ComparedAs π (graph_of c) L κ (past_of c) live after d code (when r) X
 
-abbrev pub AsFlagged : Cx → Cx → (MidRegs → Bool) → XCond → Type 0
+abbrev pub AsFlagged : Cx → Cx → (MidRegs → Bol) → XCond → Type 0
 AsFlagged c c' X r =
     Ready c'
     × SameFrame c c'
@@ -439,7 +439,7 @@ AsFlagged c c' X r =
 
 -- code after which a register holds a word and the flags an answer
 abbrev pub Ends :
-    Cx → Cx → List LowInst → XReg → (ℕ → MidRegs → RunMem → ℕ) → (MidRegs → Bool) → Type 0
+    Cx → Cx → List LowInst → XReg → (ℕ → MidRegs → RunMem → ℕ) → (MidRegs → Bol) → Type 0
 Ends c c' code acc V Y =
     (π : ℕ → Places) (live after : Live) (d : ℕ)
     → ((x : ℕ) → Passes (is_one_of (noted_of c') x) → Passes (live x))
@@ -449,7 +449,7 @@ Ends c c' code acc V Y =
         λ L κ f. Ran π (graph_of c) L κ (past_of c) live after d code acc V Y
 
 -- what a step of a carry chain leaves in a new register and in CF
-abbrev pub Stepped : Cx → Cx → XReg → (ℕ → MidRegs → RunMem → ℕ) → (MidRegs → Bool) → Type 0
+abbrev pub Stepped : Cx → Cx → XReg → (ℕ → MidRegs → RunMem → ℕ) → (MidRegs → Bol) → Type 0
 Stepped c c' acc V Y =
     Ready c'
     × SameFrame c c'
@@ -461,7 +461,7 @@ Stepped c c' acc V Y =
           × Ends c c' code acc V Y)
 
 -- the low bit of a word, as bt reads it
-abbrev pub low_bit : Operand → MidRegs → Bool
+abbrev pub low_bit : Operand → MidRegs → Bol
 low_bit x ρ = bit_at (truncate (size Size.S32) (operand ρ x)) 0
 
 -- the word is 0 or 1, which CF can hold
@@ -469,7 +469,7 @@ abbrev pub OneBit : Cx → Operand → Type 0
 OneBit c x =
     (area : ℕ) (ρ : MidRegs) (m : RunMem)
     → Past area (past_of c) ρ m
-    → of_bool (low_bit x ρ) ≡ operand ρ x
+    → of_bol (low_bit x ρ) ≡ operand ρ x
 
 -- the sum is below the one term just where it is below the other
 abbrev pub SameCarry : Cx → Width → Operand → Operand → Operand → Type 0
@@ -490,17 +490,17 @@ BelowFor c x (Option.some b) =
         → low_bit x ρ ≡ test ρ (Test.Int MidCond.Ult b.w b.a b.b))
 
 -- the operation gives x with a flag, by the carry as CF holds it
-abbrev pub Takes : Cx → BinOp → Size → Operand → Bool → Carried → Type 0
+abbrev pub Takes : Cx → BinOp → Size → Operand → Bol → Carried → Type 0
 Takes c kind s x below r =
     OperandOk c r.lhs
     × OperandOk c r.rhs
     × CarryOp r.op
     × ((area : ℕ) (ρ : MidRegs) (m : RunMem)
         → Past area (past_of c) ρ m
-        → (v : Bool)
-        → alu_val r.op (of_bool v) (size s) (truncate (size s) (operand ρ r.lhs))
+        → (v : Bol)
+        → alu_val r.op (of_bol v) (size s) (truncate (size s) (operand ρ r.lhs))
             (truncate (size s) (operand ρ r.rhs))
-          ≡ bin kind (size s) (truncate (size s) (operand ρ x)) (of_bool (pick below v)))
+          ≡ bin kind (size s) (truncate (size s) (operand ρ x)) (of_bol (pick below v)))
 
 -- n is the place of the one bit that the operand sets
 abbrev pub PlaceOf : Cx → Size → Operand → Option Operand → Type 0
@@ -514,7 +514,7 @@ PlaceOf c s x (Option.some n) =
 -- code after which CF says any test that agrees with one bit of x
 abbrev pub BitOf : Cx → Cx → List LowInst → Size → Operand → Operand → Type 0
 BitOf c c' code s x n =
-    (X : MidRegs → Bool)
+    (X : MidRegs → Bol)
     → ((area : ℕ) (ρ : MidRegs) (m : RunMem)
         → Past area (past_of c) ρ m
         → X ρ ≡ bit_at (truncate (size s) (operand ρ x)) (operand ρ n % bits (size s)))
@@ -578,8 +578,8 @@ Made c s r t =
     × (at < c.at)
     × (get_elem? (source c).insts at ≡ some (MidInst.Bin o inner r (Operand.Reg a) y))
     × NoneWrites r.id (lines_between c (at + 1) c.at)
-    × Stood c a.id at
-    × OperandStood c y at
+    × Stod c a.id at
+    × OperandStod c y at
     × TermIs s o a y t
     × Wider s inner
 

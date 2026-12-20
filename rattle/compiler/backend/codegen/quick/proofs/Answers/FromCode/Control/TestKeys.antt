@@ -14,11 +14,11 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Picking use
 from Rattle.flat.types use data-Lowerer as Lowerer
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleLemmas.Profs.Rules use bounds as rules
 from RattleSpecializer.Code use slice
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
@@ -43,9 +43,9 @@ from_code-control-test_keys-label-taken-requires known = grind_qf
 pub from_code-control-test_keys-jump-requires : goal.from_code-control-test_keys-jump-requires-goal
 from_code-control-test_keys-jump-requires known = grind_qf
 
-pub from_code-control-test_keys-loop-left-init :
-    goal.from_code-control-test_keys-loop-left-init-goal
-from_code-control-test_keys-loop-left-init known =
+pub from_code-control-test_keys-lop-left-init :
+    goal.from_code-control-test_keys-lop-left-init-goal
+from_code-control-test_keys-lop-left-init known =
     let old = known.args.l.old in
     let keys = known.args.keys in
     let next = known.args.next in
@@ -123,15 +123,15 @@ pub from_code-control-test_keys-test_key-requires :
     goal.from_code-control-test_keys-test_key-requires-goal
 from_code-control-test_keys-test_key-requires known = grind_qf
 
-pub from_code-control-test_keys-loop-left-preserved :
-    goal.from_code-control-test_keys-loop-left-preserved-goal
-from_code-control-test_keys-loop-left-preserved known = bridge.but known.left.result (
+pub from_code-control-test_keys-lop-left-preserved :
+    goal.from_code-control-test_keys-lop-left-preserved-goal
+from_code-control-test_keys-lop-left-preserved known = bridge.but known.left.result (
     simp known.left.is
       (record {
         meaning =
-            let (few, was, goes_on) = known.loop-left.invariant.meaning in
+            let (few, was, goes_on) = known.lop-left.invariant.meaning in
             let all = (tables_in known.args.s.now).keys in
-            let left = known.loop-left.left in
+            let left = known.lop-left.left in
             let end = known.args.keys.start + known.args.keys.len in
             (omega only few,
               λ is. was (
@@ -146,16 +146,16 @@ from_code-control-test_keys-loop-left-preserved known = bridge.but known.left.re
                   is_or all (end - left) 0
                     (rw (known.store.ensures.value, index) at known.item-key.ensures.value)) in
                 goes_on fits last (
-                  rw (first_key all end left (omega only (few, known.loop-left-test.is)), key)
-                    (tests_key known.args.tested _ known.args.next _ known.loop-left.l
+                  rw (first_key all end left (omega only (few, known.lop-left-test.is)), key)
+                    (tests_key known.args.tested _ known.args.next _ known.lop-left.l
                       known.borrow-test_key.new last known.item-key.result _ _
                       (is_last all _ (left - 1))
                       ((simp known.left.is at
                         (bridge.beside known.left.result known.test_key.ensures.meaning)).0)
                       rest)));
         flows =
-            tries_more known.args.l.old.b known.loop-left.l.b known.borrow-test_key.new.b _
-              known.args.next known.loop-left.invariant.flows
+            tries_more known.args.l.old.b known.lop-left.l.b known.borrow-test_key.new.b _
+              known.args.next known.lop-left.invariant.flows
               ((simp known.left.is at
                 (bridge.beside known.left.result known.test_key.ensures.flows)).0);
         exists = search rules;
@@ -169,37 +169,37 @@ pub from_code-control-test_keys-returns-clause-meaning :
     goal.from_code-control-test_keys-returns-clause-meaning-goal
 from_code-control-test_keys-returns-clause-meaning known = elim known.if-taken-next.branch [
   | inl way ↦
-      let none_left : known.loop-left.left ≡ 0 = omega only known.loop-left-test.is in
+      let none_left : known.lop-left.left ≡ 0 = omega only known.lop-left-test.is in
       bridge.but known.args.l.new (
         simp (known.end-l, way.l-b-is)
           (record {
             was_supported =
                 (simp (known.end-l, way.l-b-is) at
-                  (bridge.beside known.args.l.new known.loop-left.invariant.meaning.1)).0;
+                  (bridge.beside known.args.l.new known.lop-left.invariant.meaning.1)).0;
             tests = λ fits.
                 ((simp (known.end-l, way.l-b-is) at
-                    (bridge.beside known.args.l.new known.loop-left.invariant.meaning.2)).0)
+                    (bridge.beside known.args.l.new known.lop-left.invariant.meaning.2)).0)
                   fits _
                   (rw none_left (
-                    binds_taken known.args.tested _ known.args.next _ known.loop-left.l
+                    binds_taken known.args.tested _ known.args.next _ known.lop-left.l
                       way.borrow-bind.new (λ same. way.if-taken-next.is (sym same))
                       way.bind.ensures.meaning));
           },
             refl))
   | inr way ↦
-      let none_left : known.loop-left.left ≡ 0 = omega only known.loop-left-test.is in
+      let none_left : known.lop-left.left ≡ 0 = omega only known.lop-left-test.is in
       bridge.but known.args.l.new (
         simp (known.end-l, way.l-b-is)
           (record {
             was_supported =
                 (simp (known.end-l, way.l-b-is) at
-                  (bridge.beside known.args.l.new known.loop-left.invariant.meaning.1)).0;
+                  (bridge.beside known.args.l.new known.lop-left.invariant.meaning.1)).0;
             tests = λ fits.
                 ((simp (known.end-l, way.l-b-is) at
-                    (bridge.beside known.args.l.new known.loop-left.invariant.meaning.2)).0)
+                    (bridge.beside known.args.l.new known.lop-left.invariant.meaning.2)).0)
                   fits _
                   (rw none_left (
-                    tests_no_more known.args.tested _ known.args.next _ known.loop-left.l
+                    tests_no_more known.args.tested _ known.args.next _ known.lop-left.l
                       (sym way.if-taken-next.is)));
           },
             refl))
@@ -211,7 +211,7 @@ from_code-control-test_keys-returns-clause-exists known = bridge.but known.args.
     simp known.end-l
       (grind (usual,
           (simp known.end-l at
-            (bridge.beside known.args.l.new known.loop-left.invariant.exists)).0),
+            (bridge.beside known.args.l.new known.lop-left.invariant.exists)).0),
         refl))
 
 pub from_code-control-test_keys-returns-clause-flows :
@@ -219,13 +219,13 @@ pub from_code-control-test_keys-returns-clause-flows :
 from_code-control-test_keys-returns-clause-flows known = elim known.if-taken-next.branch [
   | inl way ↦ bridge.but known.args.l.new (
       simp (known.end-l, way.l-b-is)
-        (tried_all known.args.l.old.b known.loop-left.l.b way.borrow-bind.new _ known.args.next
+        (tried_all known.args.l.old.b known.lop-left.l.b way.borrow-bind.new _ known.args.next
             ((simp (known.end-l, way.l-b-is) at
-              (bridge.beside known.args.l.new known.loop-left.invariant.flows)).0)
+              (bridge.beside known.args.l.new known.lop-left.invariant.flows)).0)
             way.if-taken-next.is
             (grind_qf only
               ((simp (known.end-l, way.l-b-is) at
-                  (bridge.beside known.args.l.new known.loop-left.invariant.exists)).0,
+                  (bridge.beside known.args.l.new known.lop-left.invariant.exists)).0,
                 way.bind.ensures.exists))
             way.bind.ensures.flows.0,
           refl))

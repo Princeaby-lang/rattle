@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^�
 from Rattle.flat_ir.specs.Meaning use State, is_as, value, word
 from Rattle.flat_ir.specs.Program use Placement, Program, address_of
 from Rattle.flat_ir.specs.Words use Word, ends_at, number_in, target_of
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Holding use Hiding, IsInWords, Stands
 from Rattle.o3_interface.specs.Lowered use MirState, held_at
 use Rattle.o3_tracking.specs.Activation as Shared
@@ -17,9 +17,9 @@ from RattleFunction.Agreement use is_outside_mir
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Value use uninit
 from RattleLemmas.Memory use can_read, can_write
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -30,7 +30,7 @@ pub data Form : Type 0 where
   sign : Form
   float : Form
 
-abbrev pub is_float : Form → Bool
+abbrev pub is_float : Form → Bol
 is_float float = true
 is_float _ = false
 
@@ -67,12 +67,12 @@ IsExtended float _ _ = Unit
 -- These bytes are in the hidden object.
 pub record IsReached (program : Program) (placement : Placement) (base object address size : ℕ)
     : Type 0 where
-  pub room : Room
-  pub exists : get_elem? program.objects object ≡ some room
+  pub rom : Rom
+  pub exists : get_elem? program.objects object ≡ some rom
   pub is_hidden : placement.is_hidden object ≡ true
   pub is_inside :
       (address_of placement base object ≤ address)
-      × (address + size ≤ address_of placement base object + room.size)
+      × (address + size ≤ address_of placement base object + rom.size)
 
 mod _ (call : Activation) (program : Program) (placement : Placement) (now : MirState) (regs : Regs)
     (bytes : Bytes) where
@@ -120,13 +120,13 @@ mod _ (call : Activation) (program : Program) (placement : Placement) (now : Mir
       ⊎ ((object : ℕ) × (mark ≡ some object)
           × IsReached program placement regs.state.base object address size)
 
-  abbrev pub read_value : (is_float : Bool) (at : ℕ) → Option Word
+  abbrev pub read_value : (is_float : Bol) (at : ℕ) → Option Word
   read_value kind at = elim (is_as program placement kind at) [
     | true ↦ value program placement regs.state at
     | false ↦ none
   ]
 
-  abbrev pub read_variable : (is_float : Bool) (at : ℕ) → Option Word
+  abbrev pub read_variable : (is_float : Bol) (at : ℕ) → Option Word
   read_variable true at = elim (program.is_float at) [
     | true ↦ some (regs.state.variables at)
     | false ↦ none
@@ -145,7 +145,7 @@ mod _ (call : Activation) (program : Program) (placement : Placement) (now : Mir
         ⊎ ((object : ℕ) × (mark ≡ some object) × IsInObject object address size image)
 
     -- `read is_float at` is the word that a number names, if it is of that class.
-    abbrev pub IsKept : (read : (is_float : Bool) (at : ℕ) → Option Word)
+    abbrev pub IsKept : (read : (is_float : Bol) (at : ℕ) → Option Word)
         → Datum
         → (address size : ℕ) → Mir.Bytes
         → Type 0
@@ -170,7 +170,7 @@ mod _ (call : Activation) (program : Program) (placement : Placement) (now : Mir
   abbrev pub Holds : Datum → (address size : ℕ) → Mir.Bytes → Type 0
   Holds = IsKept MayGet read_value
 
-  -- In variables, or in a room.
+  -- In variables, or in a rom.
   abbrev pub Stores : Datum → (address size : ℕ) → Mir.Bytes → Type 0
   Stores = IsKept MayGet read_variable
 

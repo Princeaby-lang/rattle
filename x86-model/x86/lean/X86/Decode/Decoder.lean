@@ -36,7 +36,7 @@ def candidates (h : Head) (ls : List Line) : List (Variant × DecodeM Instr) :=
   (ls.filter fun l => l.first / 256 == escape).flatMap fun l =>
     (l.variants.filter (·.encoding == h.encoding)).map fun v => (v, l.read)
 
-def allHold : List When → DecodeM Bool
+def allHold : List When → DecodeM Bol
   | [] => pure true
   | c :: rest => do
     match ← c.holds with
@@ -125,7 +125,7 @@ def onSomeIntel : DecodeM Instr := do
   pure (.cache (.clwb (← mem)))
 
 /-- VEX.L is set on a scalar floating-point instruction of map 0F, other than an estimate. -/
-def Head.isLongScalar (h : Head) : Bool :=
+def Head.isLongScalar (h : Head) : Bol :=
   let scalar := if h.pp.rep == .none then [0x2E, 0x2F] else
     [0x10, 0x11, 0x2A, 0x2C, 0x2D, 0x51, 0x58, 0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F, 0xC2]
   h.encoding == .vex && h.map == 1 && h.ll != 0#2 && scalar.contains h.opcode.toNat
@@ -139,13 +139,13 @@ def decodeLenient : DecodeM Instr := do
   pure i
 
 def Head.setFields (h : Head) : List PrefixField :=
-  List.filterMap (fun (x : PrefixField × Bool) => if x.2 then some x.1 else none)
+  List.filterMap (fun (x : PrefixField × Bol) => if x.2 then some x.1 else none)
     [(.lock, h.lock), (.x4, h.x4 != 0 && !h.rex2), (.vvvv, h.vvvv != 0),
      (.v4, h.v4 != 0), (.aaa, h.aaa != 0#3), (.z, h.z), (.evexB, h.evexB),
      (.nd, h.nd)]
 
 /-- UD1 and UD0 act as UD2 with an operand. -/
-def Head.isUdWithOperand (h : Head) : Bool :=
+def Head.isUdWithOperand (h : Head) : Bol :=
   h.encoding == .legacy && [0x0FB9, 0x0FFF].contains h.opcodeKey
 
 def afterHead (d : Dialect) (h : Head) : Parser Instr :=

@@ -18,7 +18,7 @@ plus (suc m) n = suc (plus m n)
 dbl : ℕ → ℕ
 dbl n = plus n n
 
-even? : ℕ → Bool
+even? : ℕ → Bol
 even? zero          = true
 even? (suc zero)    = false
 even? (suc (suc n)) = even? n

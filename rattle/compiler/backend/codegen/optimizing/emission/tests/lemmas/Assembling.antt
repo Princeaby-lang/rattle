@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, byte_of, item_of, pool, pool_byte, pool_header, referent_of, symbol
+    Line, Referent, byte_of, item_of, pol, pol_byte, pol_header, referent_of, symbol
 from Rattle.o3_bytes.specs.Relocated use Relocated, Waits, reference
 from Rattle.object.specs.Code use Code, distance
 from Rattle.object.types use relocation-Relocation as Relocation, symbol-Symbol as Symbol
@@ -15,10 +15,10 @@ from Rattle.parts.specs.Table use Fit
 from Rattle.x64_asm.specs.Behaves use ItemRuns
 from Rattle.x64_asm.types use Item
 from Rattle.x64_assemble_theory.specs.Assembled use Lie, Piece, Written
-from native.Bool use all_below, leb, ltb, of_all_below
+from native.Bol use all_below, leb, ltb, of_all_below
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or, length, length-map
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -130,15 +130,15 @@ mod _ (own : Line → (end index : ℕ) → ℕ) where
 abbrev pub draft_byte : Line → (end index : ℕ) → ℕ
 draft_byte line _ index = get_or (item_bytes (item_of line)) index 0
 
-abbrev pub is_pool : Option Referent → Bool
-is_pool (some pool) = true
-is_pool _ = false
+abbrev pub is_pol : Option Referent → Bol
+is_pol (some pol) = true
+is_pol _ = false
 
--- The last four bytes of a line that names the pool hold the distance to it.
-abbrev pub final_byte : (pool_place : ℕ) → Line → (end index : ℕ) → ℕ
-final_byte pool_place line end index =
-    cond (is_pool (referent_of line) && leb (size line) (index + 4))
-      (byte_of (distance end pool_place) (index + 4 - size line)) (draft_byte line end index)
+-- The last four bytes of a line that names the pol hold the distance to it.
+abbrev pub final_byte : (pol_place : ℕ) → Line → (end index : ℕ) → ℕ
+final_byte pol_place line end index =
+    cond (is_pol (referent_of line) && leb (size line) (index + 4))
+      (byte_of (distance end pol_place) (index + 4 - size line)) (draft_byte line end index)
 
 abbrev pub with_relocation :
     Option Referent → Line → (end : ℕ) → List (Relocation Symbol) → List (Relocation Symbol)
@@ -155,8 +155,8 @@ assemble lines constants =
     let end = end_of 0 lines in
     record {
       bytes = listed (end + 8 * length constants) λ address.
-          cond (ltb address end) (byte_in (final_byte (end - pool_header)) 0 lines address)
-            (pool_byte constants (address - end));
+          cond (ltb address end) (byte_in (final_byte (end - pol_header)) 0 lines address)
+            (pol_byte constants (address - end));
       relocations = relocations_of 0 lines;
     }
 
@@ -310,7 +310,7 @@ mod _ (label : ℕ → ℕ) (lines : List Line) where
       bytes = (assemble lines constants).bytes
 
       abbrev final : Line → (end index : ℕ) → ℕ
-      final = final_byte (end_of 0 lines - pool_header)
+      final = final_byte (end_of 0 lines - pol_header)
 
       text_byte : (index : ℕ) (line : Line) (k : ℕ)
           → get_elem? lines index ≡ some line
@@ -326,12 +326,12 @@ mod _ (label : ℕ → ℕ) (lines : List Line) where
           get_or-listed _ _ address (omega only is_text)
           ∙ (rw passes (byte_of_line final 0 lines index line k found inside))
 
-      reaches_pool : (end i : ℕ)
-          → Waits lines piece_of pool end
+      reaches_pol : (end i : ℕ)
+          → Waits lines piece_of pol end
           → i < 4
-          → get_or bytes (end - 4 + i) 0 ≡ byte_of (distance end (end_of 0 lines - pool_header)) i
-      reaches_pool end i (index, line, found, refers, ends) small =
-          let long = is_long index line pool found refers in
+          → get_or bytes (end - 4 + i) 0 ≡ byte_of (distance end (end_of 0 lines - pol_header)) i
+      reaches_pol end i (index, line, found, refers, ends) small =
+          let long = is_long index line pol found refers in
           let start = start_of 0 lines index in
           let is_end : start + size line ≡ end =
             omega only (ends, start-suc 0 lines index line found) in
@@ -343,15 +343,15 @@ mod _ (label : ℕ → ℕ) (lines : List Line) where
           ∙ text_byte index line k found (omega only (long, small))
           ∙ (rw (refers, is_last, back, is_end))
 
-      is_kept : (referent : Option Referent) (test : Bool)
-          → (referent ≡ some pool → test ≡ false)
-          → is_pool referent && test ≡ false
-      is_kept (some pool) _ fails = fails refl
+      is_kept : (referent : Option Referent) (test : Bol)
+          → (referent ≡ some pol → test ≡ false)
+          → is_pol referent && test ≡ false
+      is_kept (some pol) _ fails = fails refl
       is_kept _ _ _ = refl
 
       has_draft : (i : ℕ)
           → 0 + i < end_of 0 lines
-          → ((end : ℕ) → Waits lines piece_of pool end → (i + 4 < end) ⊎ (end ≤ i))
+          → ((end : ℕ) → Waits lines piece_of pol end → (i + 4 < end) ⊎ (end ≤ i))
           → get_or bytes i 0 ≡ get_or draft (0 + i) 0
       has_draft i inside apart =
           let (index, line, found, from, to) = line_around 0 lines i omega omega in
@@ -372,8 +372,8 @@ mod _ (label : ℕ → ℕ) (lines : List Line) where
 
       pub is_relocated :
           ((it : ℕ) → label it ≤ end_of 0 lines)
-          → (pool_header ≤ end_of 0 lines)
-            ⊎ ((constants ≡ []) × ((end : ℕ) → ¬ Waits lines piece_of pool end))
+          → (pol_header ≤ end_of 0 lines)
+            ⊎ ((constants ≡ []) × ((end : ℕ) → ¬ Waits lines piece_of pol end))
           → all_below (length bytes) (λ i. ltb (get_or bytes i 0) 256) ≡ true
           → ltb (end_of 0 lines) (2 ^ 31) ≡ true
           → Relocated lines constants (assemble lines constants)
@@ -391,17 +391,17 @@ mod _ (label : ℕ → ℕ) (lines : List Line) where
         };
         has_labels = λ _. omega only;
         can_run = λ index it found. (item_is_written index it found).1;
-        pool_start = end_of 0 lines;
-        pool_follows = omega only;
+        pol_start = end_of 0 lines;
+        pol_follows = omega only;
         has_header = has_header;
-        pool_fits = rw length-listed (omega only);
+        pol_fits = rw length-listed (omega only);
         is_small = grind_qf only is_small;
-        has_pool = λ i inside.
+        has_pol = λ i inside.
             let end = end_of 0 lines in
             let fails : ltb (end + i) end ≡ false = grind_qf only in
             let back : end + i - end ≡ i = omega only in
             get_or-listed _ _ (end + i) (omega only inside) ∙ (rw (fails, back));
-        reaches_pool = reaches_pool;
+        reaches_pol = reaches_pol;
         has_draft = has_draft;
         are_bytes = λ i. elim (dec_lt i (length bytes)) [
           | yes inside ↦ grind_qf only (of_all_below _ _ are_small i inside)

@@ -4,7 +4,7 @@
 //! An item that the session keeps as another than the core has put is a fault of antt's, though the kernel accepts it.
 
 use crate::session::check_file;
-use crate::session::hooks::{LIES, Lies};
+use crate::session::hoks::{LIES, Lies};
 
 const TEXT: &str = "data B : Type 0 where\n  t f : B\ndata P (b : B) : Type 0 where\n  p : P b\n\
     honest : B\nhonest = t\nliar : B\nliar = f\n\

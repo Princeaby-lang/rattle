@@ -8,7 +8,7 @@
 -- The files `mathlib.Computability.TuringMachine.Config` and
 -- `mathlib.Computability.TuringMachine.ToPartrec` define a simplified basis for partial recursive
 -- functions, and a TM2 model Turing machine for evaluating these functions. This amounts to a
--- constructive proof that every `Partrec` function can be evaluated by a Turing machine.
+-- constructive prof that every `Partrec` function can be evaluated by a Turing machine.
 --
 -- ## Main definitions
 --
@@ -33,7 +33,7 @@ use mathlib.Core.Prelude
 use mathlib.Core.Prelude.And
 use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.Inhabited
-use mathlib.Data.Bool.Basic.Bool
+use mathlib.Data.Bol.Basic.Bol
 use mathlib.Data.Fintype.Defs.Fintype
 from mathlib.Data.Fintype.Option use Option-fintype
 use mathlib.Data.Multiset.Defs.Multiset
@@ -46,7 +46,7 @@ from mathlib.Instances.Parts.Data use basics, class_codes, decidables, finsets, 
 use mathlib.Logic.Function.Basic.Function
 from mathlib.Prelude.Algebra use AddMonoidWithOne-to_nat_cast, Nat-has_add, ℕ↑
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-reads, List, Option, Prf, V⁰, ap, ap₂, by_em, by_paths, code_of, dec, enc,
+    Bol, Coded, El, El-reads, List, Option, Prf, V⁰, ap, ap₂, by_em, by_paths, code_of, dec, enc,
     enc_iff, eqv, false, fun_ext, funext_iff, iff_by, in_all, in_and, in_eq, in_ex, in_refl,
     in_true, insert, none, obtain, or_elim, or_inl, or_inr, out_and, out_eq, out_ex, out_iff,
     recode, refl, some, subst, suc, sym, true, zero, Π_coded, Π_reads, Ω, ℕ, ∀ᵖ, ∃, ∃ᵖ, ∅, ∥∥₁_map,
@@ -86,7 +86,7 @@ mod List where
       append-eq-nil_iff, mem-append, mem-cons, mem-cons_of_mem, mem-cons_self, mem_iff_get_elem?,
       mem_of_mem-tail, not-mem-nil, reverse-reverse, reverse_aux-eq
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      Subsetᵖ, head?, range, range-loop, reverse, reverse_aux, tail
+      Subsetᵖ, head?, range, range-lop, reverse, reverse_aux, tail
   unfoldable pub from mathlib.Data.List.Defs.List use head_i
 
   pub mod Mem where
@@ -145,7 +145,7 @@ pub mod Turing where
       pub from mathlib.Computability.TuringMachine.Config.Turing.ToPartrec.Code use
           decidable_eq, eval
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert
 
   pub mod Id where
@@ -190,7 +190,7 @@ mod Root where
 -- evaluation.
 --
 -- The only local store we need is `Option Γ'`, which stores the result of the last pop
--- operation. (Most of our working data are natural numbers, which are too large to fit in the local
+-- operation. (Most of our working data are natural numbers, which are to large to fit in the local
 -- store.)
 --
 -- The continuations from the previous section are data-carrying, containing all the values that
@@ -202,7 +202,7 @@ mod Root where
 --
 -- Because we want to have subroutines for e.g. moving an entire stack to another place, we use an
 -- infinite inductive type `Λ'` so that we can execute a program and then return to do something
--- else without having to define too many different kinds of intermediate states. (We must
+-- else without having to define to many different kinds of intermediate states. (We must
 -- nevertheless prove that only finitely many labels are accessible.) The labels are:
 --
 -- * `move p k₁ k₂ q`: move elements from stack `k₁` to `k₂` while `p` holds of the value being
@@ -307,7 +307,7 @@ pub mod Turing where
 
     pub Γ'-enum_list_nodup : List.Nodup Γ'-enum_list
     Γ'-enum_list_nodup =
-        unfold List.range List.range-loop in
+        unfold List.range List.range-lop in
         List.Nodup.of_map Γ'-ctor_idx (List.Nodup.range {n = 4})
 
     pub Γ'-enum_list_get_elem?_ctor_idx_eq : (x : Γ') → Γ'-enum_list ⟬ Γ'-ctor_idx x ⟭? ≡ some x
@@ -399,15 +399,15 @@ pub mod Turing where
       abbrev pub code_inj : (x y : Cont') → Prf (code x ≡ code y) → Id {0} Cont' x y
       code_inj Cont'.halt Cont'.halt _ = Id.refl
       code_inj (Cont'.cons₁ _ a) (Cont'.cons₁ _ a') p =
-          Root.Id.cong₂ Cont'.cons₁ (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₂ Cont'.cons₁ (leaf_inj (first_of (untag p)))
             (code_inj a a' (rest_of (untag p)))
       code_inj (Cont'.cons₂ a) (Cont'.cons₂ a') p =
-          Root.Id.cong Cont'.cons₂ (code_inj a a' (untag p))
+          Rot.Id.cong Cont'.cons₂ (code_inj a a' (untag p))
       code_inj (Cont'.comp _ a) (Cont'.comp _ a') p =
-          Root.Id.cong₂ Cont'.comp (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₂ Cont'.comp (leaf_inj (first_of (untag p)))
             (code_inj a a' (rest_of (untag p)))
       code_inj (Cont'.fix _ a) (Cont'.fix _ a') p =
-          Root.Id.cong₂ Cont'.fix (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₂ Cont'.fix (leaf_inj (first_of (untag p)))
             (code_inj a a' (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
@@ -430,11 +430,11 @@ pub mod Turing where
     -- The set of program positions. We make extensive use of inductive types here to let us
     -- describe "subroutines"; for example `clear p k q` is a program that clears stack `k`, then
     -- does `q` where `q` is another label. In order to prevent this from resulting in an infinite
-    -- number of distinct accessible states, we are careful to be non-recursive (although loops are
+    -- number of distinct accessible states, we are careful to be non-recursive (although lops are
     -- okay). See the section documentation for a description of all the programs.
     pub data Λ' : Type 0 where
-      move : (Γ' → Bool) → K' → K' → Λ' → Λ'
-      clear : (Γ' → Bool) → K' → Λ' → Λ'
+      move : (Γ' → Bol) → K' → K' → Λ' → Λ'
+      clear : (Γ' → Bol) → K' → Λ' → Λ'
       copy : Λ' → Λ'
       push : K' → (Option Γ' → Option Γ') → Λ' → Λ'
       read : (Option Γ' → Λ') → Λ'
@@ -445,11 +445,11 @@ pub mod Turing where
     unfoldable pub Λ'-code : Λ' → V⁰ {0}
     Λ'-code x = elim x as (λ _. V⁰) [
       | Λ'.move p k₁ k₂ (_ → ih) ↦ ind_tag 0 (
-          ind_pair (ind_field (Γ' → Bool) Π_coded p)
+          ind_pair (ind_field (Γ' → Bol) Π_coded p)
             (ind_pair (ind_field K' K'.coded k₁) (ind_pair (ind_field K' K'.coded k₂) ih)))
       | Λ'.clear p k₂ (_ → ih) ↦
           ind_tag 1
-            (ind_pair (ind_field (Γ' → Bool) Π_coded p) (ind_pair (ind_field K' K'.coded k₂) ih))
+            (ind_pair (ind_field (Γ' → Bol) Π_coded p) (ind_pair (ind_field K' K'.coded k₂) ih))
       | Λ'.copy (_ → ih) ↦ ind_tag 2 ih
       | Λ'.push k s (_ → ih) ↦ ind_tag 3 (
           ind_pair (ind_field K' K'.coded k)
@@ -468,7 +468,7 @@ pub mod Turing where
             | Λ'.move p' k₁' k₂' q ↦ λ p''.
                 let p₃ = ind_untag p'' in
                 let p₄ = ind_snd p₃ in
-                let e = ind_field_path (λ _. Γ' → Bool) (λ _. Π_coded) p p' (ind_fst p₃) in
+                let e = ind_field_path (λ _. Γ' → Bol) (λ _. Π_coded) p p' (ind_fst p₃) in
                 let p₅ = ind_snd p₄ in
                 let e' = ind_field_path (λ _. K') (λ _. K'.coded) k₁ k₁' (ind_fst p₄) in
                 let p₆ = ind_snd p₅ in
@@ -481,7 +481,7 @@ pub mod Turing where
             | Λ'.clear p' k₂' q ↦ λ p''.
                 let p₃ = ind_untag p'' in
                 let p₄ = ind_snd p₃ in
-                let e = ind_field_path (λ _. Γ' → Bool) (λ _. Π_coded) p p' (ind_fst p₃) in
+                let e = ind_field_path (λ _. Γ' → Bol) (λ _. Π_coded) p p' (ind_fst p₃) in
                 let p₅ = ind_snd p₄ in
                 let e' = ind_field_path (λ _. K') (λ _. K'.coded) k₂ k₂' (ind_fst p₄) in
                 let e'' = ih q p₅ in λ i. Λ'.clear (e i) (e' i) (e'' i)
@@ -538,8 +538,8 @@ pub mod Turing where
 
     abbrev pub Λ'-rec {ℓ} :
         {motive : Λ' → Type ℓ}
-        (move' : (p : Γ' → Bool) (k₁ k₂ : K') (q : Λ') → motive q → motive (Λ'.move p k₁ k₂ q))
-        (clear' : (p : Γ' → Bool) (k : K') (q : Λ') → motive q → motive (Λ'.clear p k q))
+        (move' : (p : Γ' → Bol) (k₁ k₂ : K') (q : Λ') → motive q → motive (Λ'.move p k₁ k₂ q))
+        (clear' : (p : Γ' → Bol) (k : K') (q : Λ') → motive q → motive (Λ'.clear p k q))
         (copy' : (q : Λ') → motive q → motive (Λ'.copy q))
         (push' : (k : K') (s : Option Γ' → Option Γ') (q : Λ') → motive q → motive (Λ'.push k s q))
         (read' : (f : Option Γ' → Λ') → ((a : Option Γ') → motive (f a)) → motive (Λ'.read f))
@@ -558,7 +558,7 @@ pub mod Turing where
       | Λ'.ret k ↦ ret' k
     ]
 
-    Λ'-move-inj : {p₁ : Γ' → Bool} {k₁ k₂ : K'} {q₁ : Λ'} {p₂ : Γ' → Bool} {k₁' k₂' : K'} {q₂ : Λ'}
+    Λ'-move-inj : {p₁ : Γ' → Bol} {k₁ k₂ : K'} {q₁ : Λ'} {p₂ : Γ' → Bol} {k₁' k₂' : K'} {q₂ : Λ'}
         → Λ'.move p₁ k₁ k₂ q₁ ≡ Λ'.move p₂ k₁' k₂' q₂
         → p₁ ≡ p₂ × (k₁ ≡ k₁' × (k₂ ≡ k₂' × q₁ ≡ q₂))
     Λ'-move-inj {p₁} {k₁} {k₂} {q₁} {p₂} {k₁'} {k₂'} {q₂} h =
@@ -568,7 +568,7 @@ pub mod Turing where
         let q_eq : q₁ ≡ q₂ = cc only h in (p_eq, (k₁_eq, (k₂_eq, q_eq)))
 
     Λ'-move-inj_eq :
-        (p₁ : Γ' → Bool) (k₁ k₂ : K') (q₁ : Λ') (p₂ : Γ' → Bool) (k₁' k₂' : K') (q₂ : Λ')
+        (p₁ : Γ' → Bol) (k₁ k₂ : K') (q₁ : Λ') (p₂ : Γ' → Bol) (k₁' k₂' : K') (q₂ : Λ')
         → Λ'.move p₁ k₁ k₂ q₁ ≡ᵖ Λ'.move p₂ k₁' k₂' q₂
           ≡ p₁ ≡ᵖ p₂ ∧ᵖ k₁ ≡ᵖ k₁' ∧ᵖ k₂ ≡ᵖ k₂' ∧ᵖ q₁ ≡ᵖ q₂
     Λ'-move-inj_eq p₁ k₁ k₂ q₁ p₂ k₁' k₂' q₂ =
@@ -584,14 +584,14 @@ pub mod Turing where
                   let (h₁, h₂) = out_and h₂ in
                     rw (← out_eq h₁) (in_eq (ap (Λ'.move p₁ k₁ k₂) (out_eq h₂)))
 
-    Λ'-clear-inj : {p₁ : Γ' → Bool} {k₁ : K'} {q₁ : Λ'} {p₂ : Γ' → Bool} {k₂ : K'} {q₂ : Λ'}
+    Λ'-clear-inj : {p₁ : Γ' → Bol} {k₁ : K'} {q₁ : Λ'} {p₂ : Γ' → Bol} {k₂ : K'} {q₂ : Λ'}
         → Λ'.clear p₁ k₁ q₁ ≡ Λ'.clear p₂ k₂ q₂
         → p₁ ≡ p₂ × (k₁ ≡ k₂ × q₁ ≡ q₂)
     Λ'-clear-inj {p₁} {k₁} {q₁} {p₂} {k₂} {q₂} h =
         let p_eq : p₁ ≡ p₂ = cc only h in
         let k_eq : k₁ ≡ k₂ = cc only h in let q_eq : q₁ ≡ q₂ = cc only h in (p_eq, (k_eq, q_eq))
 
-    Λ'-clear-inj_eq : (p₁ : Γ' → Bool) (k₁ : K') (q₁ : Λ') (p₂ : Γ' → Bool) (k₂ : K') (q₂ : Λ')
+    Λ'-clear-inj_eq : (p₁ : Γ' → Bol) (k₁ : K') (q₁ : Λ') (p₂ : Γ' → Bol) (k₂ : K') (q₂ : Λ')
         → Λ'.clear p₁ k₁ q₁ ≡ᵖ Λ'.clear p₂ k₂ q₂ ≡ p₁ ≡ᵖ p₂ ∧ᵖ k₁ ≡ᵖ k₂ ∧ᵖ q₁ ≡ᵖ q₂
     Λ'-clear-inj_eq p₁ k₁ q₁ p₂ k₂ q₂ =
         Eq.prop_intro
@@ -669,12 +669,12 @@ pub mod Turing where
     Λ'-inhabited = record { default = Λ'.ret Cont'.halt }
 
     pub Λ'-decidable_eq-move-inj :
-        (p : Γ' → Bool) (k₁ k₂ : K') (q : Λ') (p' : Γ' → Bool) (k₁' k₂' : K') (q' : Λ')
+        (p : Γ' → Bol) (k₁ k₂ : K') (q : Λ') (p' : Γ' → Bol) (k₁' k₂' : K') (q' : Λ')
         → Λ'.move p k₁ k₂ q ≐ Λ'.move p' k₁' k₂' q' ↔ p ≐ p' × (k₁ ≐ k₁' × (k₂ ≐ k₂' × q ≐ q'))
     Λ'-decidable_eq-move-inj p k₁ k₂ q p' k₁' k₂' q' = iff_by (rw Λ'-move-inj_eq)
 
     pub Λ'-decidable_eq-clear-inj :
-        (p : Γ' → Bool) (k : K') (q : Λ') (p' : Γ' → Bool) (k' : K') (q' : Λ')
+        (p : Γ' → Bol) (k : K') (q : Λ') (p' : Γ' → Bol) (k' : K') (q' : Λ')
         → Λ'.clear p k q ≐ Λ'.clear p' k' q' ↔ p ≐ p' × (k ≐ k' × q ≐ q')
     Λ'-decidable_eq-clear-inj p k q p' k' q' = iff_by (rw Λ'-clear-inj_eq)
 
@@ -848,7 +848,7 @@ pub mod Turing where
     -- A predicate that detects the end of a natural number, either the cons symbol or the consₗ
     -- symbol of `Γ'` (or implicitly the end of the list), for use in predicate-taking
     -- functions like `move` and `clear`.
-    unfoldable pub nat_end : Γ' → Bool
+    unfoldable pub nat_end : Γ' → Bol
     nat_end a = elim a [ Γ'.consₗ ↦ true | Γ'.cons ↦ true | _ ↦ false ]
 
     -- Pop a value from the stack and place the result in local store.
@@ -871,12 +871,12 @@ pub mod Turing where
     unrev q = Λ'.move (λ _. false) K'.rev K'.main q
 
     -- Move elements from `k₁` to `k₂` while `p` holds, with the last element being left on `k₁`.
-    unfoldable pub move_excl : (p : Γ' → Bool) (k₁ k₂ : K') (q : Λ') → Λ'
+    unfoldable pub move_excl : (p : Γ' → Bol) (k₁ k₂ : K') (q : Λ') → Λ'
     move_excl p k₁ k₂ q = Λ'.move p k₁ k₂ (Λ'.push k₁ id q)
 
     -- Move elements from `k₁` to `k₂` without reversion, by performing a double move via the `rev`
     -- stack.
-    unfoldable pub move₂ : (p : Γ' → Bool) (k₁ k₂ : K') (q : Λ') → Λ'
+    unfoldable pub move₂ : (p : Γ' → Bol) (k₁ k₂ : K') (q : Λ') → Λ'
     move₂ p k₁ k₂ q = move_excl p k₁ K'.rev (Λ'.move (λ _. false) K'.rev k₂ q)
 
     -- Assuming `Turing.PartrecToTm2.tr_list v` is on the front of stack `k`, remove it, and push
@@ -987,7 +987,7 @@ pub mod Turing where
       instance abbrev pub unwrap-cast : Unwrap Stmt'
       unwrap-cast = record { Inner = Tm2.Stmt (λ (_ : K'). Γ') Λ' (Option Γ'); fn = unwrap }
 
-    pub tr-move : (p : Γ' → Bool) (k₁ k₂ : K') (q : Λ')
+    pub tr-move : (p : Γ' → Bol) (k₁ k₂ : K') (q : Λ')
         → tr (Λ'.move p k₁ k₂ q)
           ≡ pop' k₁ (
               Stmt'.wrap (
@@ -1012,7 +1012,7 @@ pub mod Turing where
     unfolding tr
     tr-read q = refl
 
-    pub tr-clear : (p : Γ' → Bool) (k : K') (q : Λ')
+    pub tr-clear : (p : Γ' → Bol) (k : K') (q : Λ')
         → tr (Λ'.clear p k q)
           ≡ pop' k (
               Stmt'.wrap (
@@ -1332,14 +1332,14 @@ pub mod Turing where
     -- returns `(l₁, (some a, l₂))`. Otherwise, if there is no such element, it returns
     -- `(L, (none, []))`.
     unfoldable pub split_at_pred {ℓ} :
-        {α : Type ℓ} (p : α → Bool) → List α → List α × (Option α × List α)
+        {α : Type ℓ} (p : α → Bol) → List α → List α × (Option α × List α)
     split_at_pred p [] = ([], (none, []))
     split_at_pred p (a ∷ as') =
         cond (p a) ([], (some a, as'))
           (a ∷ (split_at_pred p as').0, ((split_at_pred p as').1.0, (split_at_pred p as').1.1))
 
     pub split_at_pred-eq {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (L l₁ : List α) (o : Option α) (l₂ : List α)
+        {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (L l₁ : List α) (o : Option α) (l₂ : List α)
         → ((x : α) → x ∈ l₁ → p x ≡ false)
         → El (Option.elim' (L ≡ᵖ l₁ ∧ᵖ l₂ ≡ᵖ []) (λ a. p a ≡ᵖ true ∧ᵖ L ≡ᵖ l₁ ++ a ∷ l₂) o)
         → split_at_pred p L ≡ (l₁, (o, l₂))
@@ -1363,7 +1363,7 @@ pub mod Turing where
     split_at_pred-false L = split_at_pred-eq _ L L none [] (λ _ _. refl) (in_and in_refl in_refl)
 
     pub move-ok :
-        {p : Γ' → Bool} {k₁ k₂ : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
+        {p : Γ' → Bol} {k₁ k₂ : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
         {L₂ : List Γ'} {S : K' → List Γ'} (h₁ : k₁ ≢ k₂)
         (e : split_at_pred p (S k₁) ≡ (L₁, (o, L₂)))
         → StateTransition.Reaches₁
@@ -1377,7 +1377,7 @@ pub mod Turing where
         split_at_pred tr Tm2.step Tm2.step_aux
     move-ok {p} {k₁} {k₂} {q} {s} {L₁} {o} {L₂} {S} h₁ e = go (S k₁) S s (L₁, (o, L₂)) _ refl refl e
       where
-        st : (S : K' → List Γ') (s : Option Γ') (xs : List Γ') (b : Bool)
+        st : (S : K' → List Γ') (s : Option Γ') (xs : List Γ') (b : Bol)
             → S k₁ ≡ xs
             → Option.elim (List.head? xs) true p ≡ b
             → Tm2.step (λ a. Stmt'.unwrap (tr a)) (Tm2.Cfg.mk (some (Λ'.move p k₁ k₂ q)) s S)
@@ -1392,7 +1392,7 @@ pub mod Turing where
 
         go :
             (xs : List Γ') (S : K' → List Γ') (s : Option Γ') (z : List Γ' × (Option Γ' × List Γ'))
-            (b : Bool)
+            (b : Bol)
             → S k₁ ≡ xs
             → Option.elim (List.head? xs) true p ≡ b
             → split_at_pred p xs ≡ z
@@ -1471,7 +1471,7 @@ pub mod Turing where
           (split_at_pred-false _)
 
     pub move₂-ok :
-        {p : Γ' → Bool} {k₁ k₂ : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
+        {p : Γ' → Bol} {k₁ k₂ : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
         {L₂ : List Γ'} {S : K' → List Γ'} (h₁ : k₁ ≢ K'.rev × (k₂ ≢ K'.rev × k₁ ≢ k₂))
         (h₂ : S K'.rev ≡ []) (e : split_at_pred p (S k₁) ≡ (L₁, (o, L₂)))
         → StateTransition.Reaches₁
@@ -1517,7 +1517,7 @@ pub mod Turing where
               (move-ok {q = q} {s = some c} {S = U} (Ne.symm h₁.1.0) (split_at_pred-false _))))
 
     pub clear-ok :
-        {p : Γ' → Bool} {k : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
+        {p : Γ' → Bol} {k : K'} {q : Λ'} {s : Option Γ'} {L₁ : List Γ'} {o : Option Γ'}
         {L₂ : List Γ'} {S : K' → List Γ'} (e : split_at_pred p (S k) ≡ (L₁, (o, L₂)))
         → StateTransition.Reaches₁
             (Tm2.step λ a. Stmt'.unwrap (tr a))
@@ -1741,7 +1741,7 @@ pub mod Turing where
                           (clear-ok (
                             ap (split_at_pred _) (K'.elim_main _ _ _ _)
                             ∙ split_at_pred-eq _ _ _ none []
-                                (λ x h. Bool.decide-false λ e. tr_list-ne-consₗ _ _ h (out_eq e))
+                                (λ x h. Bol.decide-false λ e. tr_list-ne-consₗ _ _ h (out_eq e))
                                 (in_and in_refl in_refl)))
                           (W _ _ (
                             simp (K'.elim_update-main, K'.elim_update_rev, List.reverse_aux-eq)
@@ -1802,7 +1802,7 @@ pub mod Turing where
                       (clear-ok (
                         ap (split_at_pred _) (K'.elim_stack _ _ _ _)
                         ∙ split_at_pred-eq _ _ (tr_list L₂) (some Γ'.consₗ) L₃
-                            (λ x h. Bool.decide-false λ e. tr_list-ne-consₗ _ _ h (out_eq e))
+                            (λ x h. Bol.decide-false λ e. tr_list-ne-consₗ _ _ h (out_eq e))
                             (in_and in_refl in_refl)))
                       (W _ _ _ (
                         simp (K'.elim_update-stack, K'.elim_update_rev, K'.elim_update-main,
@@ -2301,7 +2301,7 @@ pub mod Turing where
                       (move₂-ok (nk refl, (nk refl, nk refl)) refl
                         (split_at_pred-eq (λ x. decide (x ≡ᵖ Γ'.consₗ)) _ (tr_list xs)
                           (some Γ'.consₗ) _
-                          (λ x m. Bool.decide-false λ q. tr_list-ne-consₗ xs x m (out_eq q))
+                          (λ x m. Bol.decide-false λ q. tr_list-ne-consₗ xs x m (out_eq q))
                           (in_and in_refl in_refl)))
                       (ap (λ ff. Function.update ff K'.main (std.List.◌++◌ (tr_list xs) []))
                           K'.elim_update-stack
@@ -2698,7 +2698,7 @@ pub mod Turing where
 
     -- The statement `Λ'-Supports S q` means that
     -- `cont_supp k ⊆ S` for any `ret k` reachable from `q`.
-    -- (This is a technical condition used in the proof that the machine is supported.)
+    -- (This is a technical condition used in the prof that the machine is supported.)
     abbrev pub Λ'-Supports : (S : Finset Λ') → Λ' → Type 0
     Λ'-Supports S a = El (Λ'-Supportsᵖ S a)
 
@@ -2710,7 +2710,7 @@ pub mod Turing where
       -- A shorthand for the predicate that we are proving in the main theorems
       -- `Turing.PartrecToTm2.tr_stmts₁-Supports`, `Turing.PartrecToTm2.code_supp'-Supports`,
       -- `Turing.PartrecToTm2.cont_supp-Supports`, `Turing.PartrecToTm2.code_supp-Supports`. The set
-      -- `S` is fixed throughout the proof, and denotes the full set of states in the machine, while
+      -- `S` is fixed throughout the prof, and denotes the full set of states in the machine, while
       -- `K` is a subset that we are currently proving a property about. The predicate asserts that
       -- every state in `K` is closed in `S` under forward simulation, i.e. stepping forward through
       -- evaluation starting from any state in `K` stays entirely within `S`.
@@ -2729,7 +2729,7 @@ pub mod Turing where
         «unfold» h = dec h
 
       pub insert : {K S : Finset Λ'} {q : Λ'}
-          → Supports (Root.insert q K) S ↔ Tm2.SupportsStmt S (Stmt'.unwrap (tr q)) × Supports K S
+          → Supports (Rot.insert q K) S ↔ Tm2.SupportsStmt S (Stmt'.unwrap (tr q)) × Supports K S
       unfolding Supportsᵖ
       insert {q} =
           (λ h. (h ⬝ q ⬝ Finset.mem-insert.1 (or_inl refl),
@@ -2765,7 +2765,7 @@ pub mod Turing where
     unfolding code_supp code_supp' cont_supp pop' tr Tm2.SupportsStmtᵖ ◌≤ᵖ◌
     ret_supports {S} {k} H₁ = g k H₁
       where
-        sel : {x y : Λ'} (b : Bool) → El (x ∈ᵖ S) → El (y ∈ᵖ S) → El (cond b x y ∈ᵖ S)
+        sel : {x y : Λ'} (b : Bol) → El (x ∈ᵖ S) → El (y ∈ᵖ S) → El (cond b x y ∈ᵖ S)
         sel false _ h = h
         sel true h _ = h
 

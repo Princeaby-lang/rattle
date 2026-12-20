@@ -4,7 +4,7 @@
 -- The steps on a promised notification's permit and word.
 mod Notice {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌
-from Rattle.std.crate.proofs.Concurrency.Thread.Latch {𝓁} use
+from Rattle.std.crate.profs.Concurrency.Thread.Latch {𝓁} use
     Reader, four_bytes, has_ledger, latch_ended
 from Rattle.std.specs.Concurrency.Latch use
     Latch, Shows, debt_named, flatch, flatch_body, fnamed, latch_futex
@@ -46,16 +46,16 @@ from RattleSep.Script {𝓁} use both_twice, refute, resuming, without_world, �
 from RattleSep.Triple {𝓁} use frame
 from RattleSpecs.Accounts use Account, Thread, account_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', at_mono, at_split, emp_objective, first, itself, mono,
     same, second, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleStatements.Proofs.Locking {𝓁} use owes_or_not
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleStatements.Profs.Locking {𝓁} use owes_or_not
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use obligations, word_at
 from RattleTriples.Milestones {𝓁} use credit
@@ -92,14 +92,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (brand : Name) where
 
   pub kept_twice : mean (fkept brand) ⊢ mean (fkept brand) ∗ mean (fkept brand)
   kept_twice =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   pub not_yet_kept : mean (fkept brand) ∗ mean (fpending brand) ⊢ never
   not_yet_kept = for_each_beside _ _ λ _.
       agree _ _ _ _ _ _ ⨾ for_each λ e. let clash : 1 ≡ 0 = ap number_of e in absurd (omega only clash)
 
   pub keeping : mean (fpending brand) ∗ mean (fpending brand) ⇛ mean (fkept brand)
-  keeping = basic (rejoin _ _ _ _ ⨾ change _ _ _ (number 1) ⨾ under (choosing _ whole itself))
+  keeping = basic (rejoin _ _ _ _ ⨾ change _ _ _ (number 1) ⨾ under (chosing _ whole itself))
 
   abbrev pub any_reader : (level : ℕ) (site : Site) → Reader (latch_at level site) (fkept brand)
   any_reader _ _ = record {
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (brand : Name) where
       → let it = mean (fnotice brand κ level site) in it ⊢ it ∗ it
   notice_twice _ level site = for_each λ z.
       both_twice (included_twice _ _) (latch_twice z.0 (latch_at level site))
-      ⨾ mono (choosing _ z itself) (choosing _ z itself)
+      ⨾ mono (chosing _ z itself) (chosing _ z itself)
 
   as_loan : (κ : Lifetime) (P : Formula) → borrow κ P ⊢ exists λ β. included κ β ∗ loan β P
   unfolding RattleOwnership.Stored.Setting.borrow
@@ -146,7 +146,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (brand : Name) where
         update [ "tracks" ] [ "tracks", "_" ] (tracks_set δ x y (scalar_model v))
         have [ "word" ] [ "word" ]
             (alone ⨾ mono itself (scalar_in (Ty.int u32) v) ⨾ place_in (scalar_model v) l.flag v U32)
-        finish [ "word", "tracks" ] (choosing _ (scalar_model v) itself))
+        finish [ "word", "tracks" ] (chosing _ (scalar_model v) itself))
 
   -- One credit pays for the promise, and one for its store to show. The credit k can be spent later.
   pub notice_begins :
@@ -198,7 +198,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (brand : Name) where
         (mono itself (there_is (λ (z : (n : ℕ) × n < credits). credit z.0) (j, fit.1)))
     let body = flatch_body l (fkept brand)
     have [ "word", "named", "promise" ] [ "body" ] (
-        choosing _ none (mono itself (choosing _ promised (mono itself (on_left _))))
+        chosing _ none (mono itself (chosing _ promised (mono itself (on_left _))))
         ⨾ same (mean body))
     _ ← obtain "lending" (start_lending _ _ (⊑_refl {α = κ}))
     update [ "lending", "body" ] [ "lending", "body" ] (lend_part _ _ _ _ _ _ _ body)
@@ -213,8 +213,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (brand : Name) where
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ longer.1)
     update [ "back", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "start", "word" ] [ "notice" ]
-        (choosing _ (β, is_unset) itself ⨾ same (mean (fnotice brand κ level site)))
-    finish [ "alive", "debts", "notice", "setter" ] (choosing _ (site, promised, refl, fit.2) itself)
+        (chosing _ (β, is_unset) itself ⨾ same (mean (fnotice brand κ level site)))
+    finish [ "alive", "debts", "notice", "setter" ] (chosing _ (site, promised, refl, fit.2) itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- The debt comes first, if the thread owes it at all.
@@ -230,8 +230,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       elim (owes_or_not (account_of t) it) [
         | inl owes ↦
             ghost _ (on_ledger (reorder t.id t.owes sorted owes.forth owes.back))
-            ▸ entailed (choosing _ (sorted, inl refl) itself)
-        | inr e ↦ entailed (choosing _ (t.owes, inr (ap (λ (a : Account). a.owes) (sym e))) itself)
+            ▸ entailed (chosing _ (sorted, inl refl) itself)
+        | inr e ↦ entailed (chosing _ (t.owes, inr (ap (λ (a : Account). a.owes) (sym e))) itself)
       ]
 
   pub waking_waiters :

@@ -16,7 +16,7 @@ from RattleContracts.Weakening {𝓁} use weakened
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use
     AllOutlive, Callable, Regions, clauses_at, first_regions, meet_all, row_at
-from RattleDescriptions.Calls use Calling, Floor
+from RattleDescriptions.Calls use Calling, Flor
 from RattleDescriptions.Function {𝓁} use Constraint, for_lifetimes
 from RattleDescriptions.Linking.Refinement {𝓁} use
     Supposition, consequence, has_consequence, unstarred
@@ -30,11 +30,11 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Values use or_else
 from RattleSpecs.Weakening {𝓁} use MayWeaken
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, finds_method
-from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, floor_at
-from RattleTyping.Relaxed {𝓁} use floor_in, met_inside, relaxed_as
-from std.Bool use false, false≢true
+from RattleStatements.Profs.Flors {𝓁} use same_flor
+from RattleStatements.Profs.Refinement {𝓁} use Finds, finds_method
+from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, flor_at
+from RattleTyping.Relaxed {𝓁} use flor_in, met_inside, relaxed_as
+from std.Bol use false, false≢true
 from std.List use [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option
@@ -59,15 +59,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev found_at : Place → Option Callee
   found_at place = method_of S.declarations place.0 place.1 place.2 []
 
-  -- The lookup has to find a callee even if `Holds` is false, and `other` is only to show that.
-  finds_supposing : {lookup : Option Callee} {how : Calling} {other : Callable}
+  -- The lokup has to find a callee even if `Holds` is false, and `other` is only to show that.
+  finds_supposing : {lokup : Option Callee} {how : Calling} {other : Callable}
       (it : Calling) (c : Callable) (Holds : Type 0)
       → MayWeaken consequence
       → ((g : c.Ghost) → AllOutlive (c.stated g).outlives → Holds)
-      → Finds lookup how other
-      → (Holds → Finds lookup it (unstarred c))
-      → Finds lookup it (unstarred c)
-  finds_supposing {lookup} {how} it c Holds may gives any code = record {
+      → Finds lokup how other
+      → (Holds → Finds lokup it (unstarred c))
+      → Finds lokup it (unstarred c)
+  finds_supposing {lokup} {how} it c Holds may gives any code = record {
     rows = λ i.
         let x : Supposition = record {
           receiver = c.receiver;
@@ -78,8 +78,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           Holds = Holds;
           holds = λ g _ _ h. gives g h.3;
         } in
-        let first = any.rows (record i.0 { is_total = false }, first_order how.floor,
-            same_floor (first_order how.floor), λ e. absurd (false≢true e)) in
+        let first = any.rows (record i.0 { is_total = false }, first_order how.flor,
+            same_flor (first_order how.flor), λ e. absurd (false≢true e)) in
         record {
           callee = first.callee;
           found = first.found;
@@ -91,22 +91,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   }
 
   mod _ {G : Givens} where
-    abbrev pub IsMetAt : Floor → Constraint → Type (𝓁 + 1)
+    abbrev pub IsMetAt : Flor → Constraint → Type (𝓁 + 1)
     IsMetAt = IsMet G.basics G.budget.wanted.is_total
 
-    finds_plain : {place : Place} {floor : Floor} (c : Constraint)
+    finds_plain : {place : Place} {flor : Flor} (c : Constraint)
         → IsPlainAt place c
-        → IsMetAt floor c
+        → IsMetAt flor c
         → Finds (found_at (place_of c))
-            (record { is_total = G.budget.wanted.is_total; floor = floor_in c floor })
+            (record { is_total = G.budget.wanted.is_total; flor = flor_in c flor })
             (unstarred (method_in c).3)
-    finds_plain {place} {floor} c is_plain met =
+    finds_plain {place} {flor} c is_plain met =
         finds_method (
           met_inside G.basics G.budget.wanted.is_total c
-            (with_callable c (unstarred (method_in c).3)) floor
-            (subst (IsMetAt floor) (λ i. (is_plain i).2) met))
+            (with_callable c (unstarred (method_in c).3)) flor
+            (subst (IsMetAt flor) (λ i. (is_plain i).2) met))
 
-    pub met_supposing : {floor elsewhere : Floor} (c other : Constraint) (pairs : Pairs)
+    pub met_supposing : {flor elsewhere : Flor} (c other : Constraint) (pairs : Pairs)
         → Uses G has_consequence
         → IsAMethod c
         → IsPlainAt (place_of other) c
@@ -115,17 +115,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             → AllOutlive ((method_in c).3.stated g).outlives
             → AllOutlive pairs)
         → IsMetAt elsewhere other
-        → (AllOutlive pairs → IsMetAt floor c)
-        → IsMetAt floor c
-    met_supposing {floor} {elsewhere} c other pairs weakens is_method is_plain is_other gives
+        → (AllOutlive pairs → IsMetAt flor c)
+        → IsMetAt flor c
+    met_supposing {flor} {elsewhere} c other pairs weakens is_method is_plain is_other gives
         any met =
         let is_total = G.budget.wanted.is_total in
-        let it : Calling = record { is_total = is_total; floor = floor_in c floor } in
-        let how : Calling = record { is_total = is_total; floor = floor_in other elsewhere } in
+        let it : Calling = record { is_total = is_total; flor = flor_in c flor } in
+        let how : Calling = record { is_total = is_total; flor = flor_in other elsewhere } in
         let has_callee =
           subst (λ (place : Place). Finds (found_at place) how (unstarred (method_in other).3))
             (λ i. (is_plain i).0) (finds_plain other is_other any) in
-        met_if_found G.basics is_total floor c is_method (
+        met_if_found G.basics is_total flor c is_method (
           subst (Finds (found_at (place_of c)) it) (λ i. (is_plain i).1) (
             finds_supposing it (method_in c).3 (AllOutlive pairs) (by_use G has_consequence weakens)
               gives has_callee λ h. finds_plain c is_plain (met h)))
@@ -140,7 +140,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → AllOutlive ((method_in (c more)).3.stated g).outlives
           → AllOutlive (pairs more))
         (shown : (more : Regions) (β : Lifetime)
-          → (floor_at G β 0).during ⊑ (floor_at G α 0).during
+          → (flor_at G β 0).during ⊑ (flor_at G α 0).during
           → ((i : ℕ) → β ⊑ with_more_lifetimes κ first count more i)
           → AllOutlive (pairs more)
           → Shown G β [ c more ])
@@ -149,7 +149,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             shown any (meet_all all α) (while_all_last {G = G} {α = α} all)
               (more_last κ first count any lasts) are_related in
           (more : Regions) (β : Lifetime)
-          (is_shorter : (floor_at G β 0).during ⊑ (floor_at G α 0).during)
+          (is_shorter : (flor_at G β 0).during ⊑ (flor_at G α 0).during)
           (all_last : (i : ℕ) → β ⊑ with_more_lifetimes κ first count more i)
           (h : AllOutlive (pairs more))
           → (shown more β is_shorter all_last h).height ≡ one.height)
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             met =
                 (met_supposing (c more) (c any) (pairs more) weakens (is_method more)
                     (is_plain more) (is_plain any) (gives more) one.met.0
-                    λ h. subst (λ height. IsMetAt (floor_at G β height) (c more))
+                    λ h. subst (λ height. IsMetAt (flor_at G β height) (c more))
                       (same more β is_shorter all_last h)
                       (shown more β is_shorter all_last h).met.0,
                   tt);

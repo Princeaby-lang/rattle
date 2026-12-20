@@ -10,7 +10,7 @@
 //!     spoke : (s : Sp) (f : Sp → D p̄) (i : 𝕀) → D p̄ [ i = 0 ↦ hub f | i = 1 ↦ f s ]
 //! and one of the groupoid-truncation shape, one pair of binders more,
 //!     squash : (x y : D p̄) (p q : x ≡ y) (r s : p ≡ q) → r ≡ s        (Agda's 'isGroupoid (D p̄)')
-//! as the same two constructors over its sphere Sp², named hub₃/spoke₃ (HoTT Book §7.3: the
+//! as the same two constructors over its sphere Sp², named hub₃/spoke₃ (HoTT Bok §7.3: the
 //! n-truncation's spokes range over Sⁿ⁺¹; the subscript is the h-level, as in the library's
 //! ∥_∥₃/squash₃). The original name becomes a definition (squash = hub_spoke→IsSet (D p̄) hub spoke,
 //! resp. hub_spoke→IsGroupoid (D p̄) hub₃ spoke₃), and a function whose Agda clauses matched
@@ -34,7 +34,7 @@ pub const GENERATED_CONSTRUCTORS: [&str; 4] = ["hub", "spoke", "hub₃", "spoke�
 
 /// The names of the support module that this rewriting writes as text (Trunc::sphere and the
 /// rest): binders and parameters keep off them and an import so spelled is written qualified
-/// (emit_module's taboo), and beside one of the module's own names of that spelling they are
+/// (emit_module's tabo), and beside one of the module's own names of that spelling they are
 /// written qualified themselves (Emitter::hubspoke). A unit test below checks that every name
 /// Trunc's methods return is in the list.
 pub const SUPPORT_NAMES: [&str; 8] = [
@@ -159,7 +159,7 @@ impl Emitter<'_> {
         // the first typed by the path type between the previous pair's two variables, ending in
         // that path type for the last pair
         let mut pairs = 0;
-        loop {
+        lop {
             ty = self.unfold_to_shape(ty, &is_path_of);
             match ty {
                 Term::Pi(x, _, t1) => {
@@ -194,7 +194,7 @@ impl Emitter<'_> {
     fn unfold_to_shape(
         &self,
         mut t: Term,
-        is_path_of: &dyn Fn(&Term, usize, usize) -> bool,
+        is_path_of: &dyn Fn(&Term, usize, usize) -> bol,
     ) -> Term {
         // (bounded: the h-level definitions nest three deep; a cycle of definitions cannot come
         // out of Agda, but a bound costs nothing)
@@ -222,7 +222,7 @@ impl Emitter<'_> {
     }
 
     /// Does this constructor belong to a data type rewritten to hub/spoke?
-    pub fn in_squashed_type(&self, c: &QName) -> bool {
+    pub fn in_squashed_type(&self, c: &QName) -> bol {
         self.ctors
             .get(c)
             .is_some_and(|(d, _)| self.squash_of(d).is_some())
@@ -231,7 +231,7 @@ impl Emitter<'_> {
     /// The recursive fields of constructor c (positions among its proper arguments, past the
     /// type's parameters), and whether each is infinitary — a FUNCTION into the type,
     /// 'hub : (f : S₊ n → ∥ A ∥ n) → ∥ A ∥ n'.
-    pub fn recursive_fields(&self, c: &QName) -> Vec<(usize, bool)> {
+    pub fn recursive_fields(&self, c: &QName) -> Vec<(usize, bol)> {
         let Some((d, npars)) = self.ctors.get(c) else {
             return Vec::new();
         };
@@ -254,7 +254,7 @@ impl Emitter<'_> {
     }
 
     /// Is c a constructor of a data type one of whose constructors has an infinitary field?
-    pub fn in_infinitary_type(&self, c: &QName) -> bool {
+    pub fn in_infinitary_type(&self, c: &QName) -> bol {
         let Some((d, _)) = self.ctors.get(c) else {
             return false;
         };
@@ -282,24 +282,24 @@ impl Emitter<'_> {
 
     /// The two constructor lines that replace the squash constructor inside 'data D … where';
     /// 'target' is the printed 'D p̄'. Their three binders keep off the data type's parameter
-    /// names ('avoid'), the words of 'target' and every spelling in 'taboo' (the set that no
+    /// names ('avoid'), the words of 'target' and every spelling in 'tabo' (the set that no
     /// variable of the module may take).
     pub fn hub_spoke_ctor_lines(
         &self,
         target: &str,
         avoid: &[String],
-        taboo: &HashSet<String>,
+        tabo: &HashSet<String>,
         lv: Trunc,
     ) -> String {
         self.fired("truncation");
         let sp = self.hubspoke_name(lv.sphere());
         let (hub, spoke) = (lv.hub(), lv.spoke());
         // binder names that no parameter of the data type uses (SetCoequalizer f g …), that are
-        // no word of the target and that the module's taboo set does not hold
+        // no word of the target and that the module's tabo set does not hold
         let pick = |base: &str| {
             let mut n = base.to_string();
             while avoid.contains(&n)
-                || taboo.contains(&n)
+                || tabo.contains(&n)
                 || target
                     .split(|c: char| c.is_whitespace() || "(){}".contains(c))
                     .any(|t| t == n)
@@ -644,10 +644,10 @@ mod tests {
             em.hub_spoke_ctor_lines("D f", &["f".to_string()], &HashSet::new(), Trunc::Groupoid)
                 .starts_with("\n  hub₃ : (f' : Sp² → D f) → D f")
         );
-        // (and for a spelling in the taboo set: a name part of an operator the module mentions, '_s_')
-        let taboo: HashSet<String> = ["s".to_string()].into();
+        // (and for a spelling in the tabo set: a name part of an operator the module mentions, '_s_')
+        let tabo: HashSet<String> = ["s".to_string()].into();
         assert!(
-            em.hub_spoke_ctor_lines("D A", &["A".to_string()], &taboo, Trunc::Set)
+            em.hub_spoke_ctor_lines("D A", &["A".to_string()], &tabo, Trunc::Set)
                 .contains("spoke : (s' : Sp) → (f : Sp → D A) → (i : 𝕀) → (D A) [ i = 0 ↦ hub f | i = 1 ↦ f s' ]")
         );
     }

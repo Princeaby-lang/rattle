@@ -112,7 +112,7 @@ fn paths_in(text: &str, tokens: &Tokens, file: &Cst) -> BTreeSet<String> {
 }
 
 fn fields_of(file: &Cst, mut result: ExprId) -> &[RecField] {
-    loop {
+    lop {
         result = match file.expr(result) {
             Expr::Lam { body, .. } | Expr::Let { body, .. } | Expr::Unfold { body, .. } => *body,
             Expr::Seq(items) => match items.as_slice() {
@@ -126,7 +126,7 @@ fn fields_of(file: &Cst, mut result: ExprId) -> &[RecField] {
 }
 
 /// The declarations that are in no function, each with whether it is marked `pub`.
-fn outermost_in(file: &Cst) -> Vec<(DeclId, bool)> {
+fn outermost_in(file: &Cst) -> Vec<(DeclId, bol)> {
     let mut found = Vec::new();
     let mut pending = Vec::from_iter(file.file.iter().rev().map(|&id| (id, false)));
 

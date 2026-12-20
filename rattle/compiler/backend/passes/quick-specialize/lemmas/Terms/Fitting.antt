@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The room that is noted for a type holds its layout.
+-- The rom that is noted for a type holds its layout.
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.specializer.specs.Internal.Terms.Meaning use AreIn, Graph, Head, closed, value_in
@@ -41,32 +41,32 @@ mod _ {declarations : Declarations} where
     still_fits term _ inside it known small ty has =
         it known small ty (sym (same_value before closed term inside) ∙ has)
 
-    pub all_still_fit : {fields : List ℕ} {height room : ℕ}
+    pub all_still_fit : {fields : List ℕ} {height rom : ℕ}
         → AreIn old fields
-        → AllFit declarations old fields height room
-        → AllFit declarations new fields height room
+        → AllFit declarations old fields height rom
+        → AllFit declarations new fields height rom
     all_still_fit are_in it = record {
       each = λ field ty is_in has.
           it.each field ty is_in (sym (same_value before closed field (are_in field is_in)) ∙ has);
     }
 
   pub one_more_fits :
-      {graph : Graph} {fields : List ℕ} {height room : ℕ} (field : ℕ) (bound : Bound)
+      {graph : Graph} {fields : List ℕ} {height rom : ℕ} (field : ℕ) (bound : Bound)
       (taller larger : ℕ)
-      → (¬ (room ≡ no_index) → AllFit declarations graph fields height room)
+      → (¬ (rom ≡ no_index) → AllFit declarations graph fields height rom)
       → FitsIf declarations graph field bound
       → ¬ (bound.height ≡ no_index)
       → (height ≤ taller) × (bound.height ≤ taller)
-      → (room ≤ larger) × (bound.room ≤ larger) × (larger < no_index)
+      → (rom ≤ larger) × (bound.rom ≤ larger) × (larger < no_index)
       → AllFit declarations graph (fields ++ [ field ]) taller larger
-  one_more_fits {fields} field bound _ _ earlier last known heights rooms = record {
+  one_more_fits {fields} field bound _ _ earlier last known heights roms = record {
     each = λ other ty is_in has. elim (in_parts fields [ field ] other is_in) [
       | inl before ↦
-          fits_in_more declarations heights.0 rooms.0
-            ((earlier λ never. omega only (never, rooms)).each other ty before has)
+          fits_in_more declarations heights.0 roms.0
+            ((earlier λ never. omega only (never, roms)).each other ty before has)
       | inr (inl same) ↦
-          fits_in_more declarations heights.1 rooms.1
-            (last known (λ never. omega only (never, rooms)) ty (rw same at has))
+          fits_in_more declarations heights.1 roms.1
+            (last known (λ never. omega only (never, roms)) ty (rw same at has))
       | inr (inr never) ↦ absurd never
     ];
   }
@@ -101,30 +101,30 @@ mod _ {declarations : Declarations} where
 
       pub wrapper_fits :
           head.kind ≡ Kind.MaybeUninit
-          → around.room ≡ bound.room
+          → around.rom ≡ bound.rom
           → FitsIf declarations (graph_of terms) ty around
-      wrapper_fits kind room other small whole has =
+      wrapper_fits kind rom other small whole has =
           let (term, own, place, holds, same) =
             uninit_parts table.is_graph ty head there whole has kind in
           let is = same_found place (first (is_below head.arguments 0 place)) in
-          rw (same, height other, room)
+          rw (same, height other, rom)
             (uninit_fits declarations
-              (fits (known other) (λ never. small (room ∙ never)) own (rw is at holds)))
+              (fits (known other) (λ never. small (rom ∙ never)) own (rw is at holds)))
 
       pub elements_fit : (most : ℕ)
-          → (¬ (around.room ≡ no_index)
+          → (¬ (around.rom ≡ no_index)
               → (head.kind ≡ Kind.Array)
-                × (around.room ≡ bound.room * most)
-                × ¬ (bound.room ≡ no_index))
-          → around.room < 2 ^ 32
+                × (around.rom ≡ bound.rom * most)
+                × ¬ (bound.rom ≡ no_index))
+          → around.rom < 2 ^ 32
           → ((counter count : ℕ)
               → get_elem? head.arguments 1 ≡ some counter
               → value_of terms counter ≡ some (a_const count)
-              → ¬ (around.room ≡ no_index)
+              → ¬ (around.rom ≡ no_index)
               → count ≤ most)
           → FitsIf declarations (graph_of terms) ty around
-      elements_fit most room few counted other small whole has =
-          let (kind, product, inner_small) = room small in
+      elements_fit most rom few counted other small whole has =
+          let (kind, product, inner_small) = rom small in
           let (term, own, counter, count, place, holds, second, counts, same) =
             array_parts table.is_graph ty head there whole has kind in
           let is = same_found place (first (is_below head.arguments 0 place)) in

@@ -4,7 +4,7 @@
 //! The executable's sections. Each one starts on a new page, after a page of headers.
 
 ghost { from Rattle.limits.specs.TheConstants use MAX_IMAGE_BYTES };
-ghost { from Rattle.link.specs.Link use IsAlignment, max_footprint };
+ghost { from Rattle.link.specs.Link use IsAlignment, max_fotprint };
 ghost { from Rattle.link.specs.TheConstants use section-PAGE_BYTES as PAGE_BYTES };
 
 use crate::align::padding_at;
@@ -16,7 +16,7 @@ pub const PAGE_BYTES: u64 = 4096;
 /// A page of headers, and a page of padding for each section.
 const OVERHEAD_BYTES: u64 = 8 * PAGE_BYTES;
 
-/// The most room that all items take together.
+/// The most rom that all items take together.
 const MAX_FOOTPRINT: u64 = MAX_IMAGE_BYTES - OVERHEAD_BYTES;
 
 /// The size of an entry in `Section::Pointers`.
@@ -37,7 +37,7 @@ pub enum Section {
 }
 
 impl Section {
-    ghost { from Rattle.link.specs.Internal.Sections use room_in, same_section, section_of };
+    ghost { from Rattle.link.specs.Internal.Sections use rom_in, same_section, section_of };
     ghost { from Rattle.link.specs.Link use slot_size };
     ghost { from Rattle.object.specs.Contents use size_of };
 
@@ -59,7 +59,7 @@ impl Section {
     }
 
     #[inline]
-    pub fn holds(self, contents: &Contents) -> bool
+    pub fn holds(self, contents: &Contents) -> bol
         ensures { result ≡ same_section self (section_of contents.now) }
     {
         self as u8 == Section::of(contents) as u8
@@ -67,8 +67,8 @@ impl Section {
 
     /// How many bytes of this section the item takes.
     #[inline]
-    pub fn room_for(self, contents: &Contents) -> u128
-        ensures value { result ≡ room_in self contents.now }
+    pub fn rom_for(self, contents: &Contents) -> u128
+        ensures value { result ≡ rom_in self contents.now }
         ensures is_small { result < 2 ^ 70 }
     {
         if let Section::Pointers = self {
@@ -94,20 +94,20 @@ impl Section {
 
 /// The slot of the first thread local with the largest alignment, if that is more than a page.
 ///
-/// A thread's copy of the thread locals starts at the first multiple of `align` in its room, up to
+/// A thread's copy of the thread locals starts at the first multiple of `align` in its rom, up to
 /// `align - PAGE_BYTES` bytes in. This item moves to the front, where it needs no padding. That saves
 /// as much, so the copy still fits.
 #[derive(Clone, Copy)]
 pub struct Widest {
     align: u64,
     slot: u64,
-    room: u64,
+    rom: u64,
     ghost fits: {
         IsAlignment align
         × (4096 ≤ align)
-        × (align ≤ room + 4096)
-        × (slot + room ≤ max_footprint)
-        × (room ≡ 0 → slot ≡ 0)
+        × (align ≤ rom + 4096)
+        × (slot + rom ≤ max_fotprint)
+        × (rom ≡ 0 → slot ≡ 0)
     },
 }
 
@@ -123,7 +123,7 @@ impl Widest {
     {
         let spare = self.align - PAGE_BYTES;
         if slot < self.slot {
-            slot + (self.room - spare)
+            slot + (self.rom - spare)
         } else if slot == self.slot {
             0
         } else {
@@ -154,21 +154,21 @@ pub struct Sizes {
     align: u64,
     widest: Widest,
     ghost aligns: {
-        IsAlignment align × (widest.align ≤ align) × (widest.slot + widest.room ≤ thread_locals)
+        IsAlignment align × (widest.align ≤ align) × (widest.slot + widest.rom ≤ thread_locals)
     },
     ghost fits: {
         pointers + rodata + text + variables + bss + tables + thread_locals + (align - 4096)
-        ≤ max_footprint
+        ≤ max_fotprint
     },
 }
 
 impl Sizes {
     ghost {
       from Rattle.link.specs.Internal.Sections use
-        Grows, IsEmpty, end_of, first_local, locals_end, padded_total, room_in, site_at, size_in,
+        Grows, IsEmpty, end_of, first_local, locals_end, padded_total, rom_in, site_at, size_in,
         slot_address, start_of, total as total_
     };
-    ghost { from Rattle.link.specs.Link use footprint };
+    ghost { from Rattle.link.specs.Link use fotprint };
     ghost { from Rattle.object.specs.Contents use align_of };
     ghost { from RattleLemmas.Options use IfSome };
 
@@ -187,7 +187,7 @@ impl Sizes {
             widest: Widest {
                 align: PAGE_BYTES,
                 slot: 0,
-                room: 0,
+                rom: 0,
             },
         }
     }
@@ -199,8 +199,8 @@ impl Sizes {
         ensures some { IfSome result (Grows self.now contents.now) }
         ensures none {
             result ≡ None
-            → max_footprint + 4096
-              < total_ self.now + footprint contents.now + max self.now.align (align_of contents.now)
+            → max_fotprint + 4096
+              < total_ self.now + fotprint contents.now + max self.now.align (align_of contents.now)
         }
     {
         let pointers = self.grown(Section::Pointers, contents);
@@ -222,7 +222,7 @@ impl Sizes {
             Widest {
                 align,
                 slot: self.thread_locals,
-                room: thread_locals as u64 - self.thread_locals,
+                rom: thread_locals as u64 - self.thread_locals,
             }
         } else {
             self.widest
@@ -242,10 +242,10 @@ impl Sizes {
 
     #[inline(always)]
     fn grown(&self, section: Section, contents: &Contents) -> u128
-        ensures value { result ≡ size_in self.now section + room_in section contents.now }
+        ensures value { result ≡ size_in self.now section + rom_in section contents.now }
         ensures is_small { result < 2 ^ 80 }
     {
-        self.size(section) as u128 + section.room_for(contents)
+        self.size(section) as u128 + section.rom_for(contents)
     }
 
     #[inline]
@@ -377,7 +377,7 @@ impl std::marker::Model for Widest {
     ghost { use Rattle.link.specs.Types.SectionWidest as whole };
 
     ghost Value = { whole.Widest };
-    ghost Widest = { λ align slot room. whole.view align slot room };
+    ghost Widest = { λ align slot rom. whole.view align slot rom };
 }
 
 impl std::marker::Model for Sizes {

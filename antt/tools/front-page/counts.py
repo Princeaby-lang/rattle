@@ -63,7 +63,7 @@ def mask(src: str) -> str:
     return "".join(out) + src[at:]
 
 
-def item_end(text: str, at: int, is_item: bool) -> int:
+def item_end(text: str, at: int, is_item: bol) -> int:
     depth = 0
     for j in range(at, len(text)):
         c = text[j]
@@ -99,7 +99,7 @@ def without_tests(text: str) -> tuple[str, list[str]]:
                 if depth == 0:
                     break
             head += 1
-        end = item_end(text, head, bool(ITEM.match(text, head)))
+        end = item_end(text, head, bol(ITEM.match(text, head)))
         if declared := MOD.match(text, head):
             modules.append(declared[3])
         out += [text[at : found.start()], fill(text[found.start() : end], " ")]
@@ -129,10 +129,10 @@ def code_lines(crate: str) -> dict[str, int]:
         name = path.relative_to(src).as_posix()
         text, modules = without_tests(mask(path.read_text()))
         lines[name] = sum(1 for line in text.split("\n") if line.strip())
-        at_root = name in ("lib.rs", "main.rs")
+        at_rot = name in ("lib.rs", "main.rs")
         folder = (
             ""
-            if at_root
+            if at_rot
             else name.removesuffix("mod.rs").removesuffix(".rs").rstrip("/") + "/"
         )
         gated += [folder + module for module in modules]
@@ -158,12 +158,12 @@ def figures() -> dict[str, int]:
         "proved": sum(total(it) for it in crates() if it.startswith("antt-proved")),
         "unproved": total("antt-proved", "(?!grammar)")
         + total("antt-proved-kernel", r"knot\.rs")
-        + total("antt-proved-store", r"(raw|life|pool)\.rs")
+        + total("antt-proved-store", r"(raw|life|pol)\.rs")
         + total("antt-proved-wide"),
         "advice": total("antt-proved-kernel", "advice/")
         + total("antt-proved", "grammar")
         + total("antt-proved-store", r"hint\.rs"),
-        "wire": total("antt-text", r"door(\.rs|/(client|read|write)\.rs)")
+        "wire": total("antt-text", r"dor(\.rs|/(client|read|write)\.rs)")
         + total("antt-bytes", r"wire\.rs")
         + total("antt-elab", r"session/kernel\.rs")
         + total("antt-terms", r"(behind|globals|published|syntax|native|trust)\.rs")
@@ -183,7 +183,7 @@ def figures() -> dict[str, int]:
         + total("antt-terms", r"prelude\.rs"),
         "printer": total(
             "antt-text",
-            r"(print|names|quoted|digest|lexer|invisible_table|session|hashed|door(/write)?)\.rs",
+            r"(print|names|quoted|digest|lexer|invisible_table|session|hashed|dor(/write)?)\.rs",
         )
         + total(
             "antt-terms",

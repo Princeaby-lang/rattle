@@ -54,15 +54,15 @@ from RattleSep.Places.Laws {𝓁} use points_place, points_typed
 from RattleSep.Places.Typing use the_variant
 from RattleSep.Script {𝓁} use both_twice, refute, resuming
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, at_join, at_later, at_mono, both_objective, emp_objective, first,
     forget, from_view, itself, mono, same, second, to_view, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use word_at
 from RattleTriples.Obligations use Obligation
@@ -79,8 +79,8 @@ from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Words {𝓁} use still_represents, word_from, word_to_place
 from RattleTypes.Setting {𝓁} use borrow, ghost_variable
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -110,13 +110,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub unlocked_semaphore : (level : Option ℕ) → emp ⊢ mean (semaphore_at_rest level (unlocked_lock {𝓁}))
   unlocked_semaphore level =
-      add_emp ⨾ mono (choosing _ (0, refl, omega) itself) (unlocked_rests level) ⨾ give refl
+      add_emp ⨾ mono (chosing _ (0, refl, omega) itself) (unlocked_rests level) ⨾ give refl
 
   pub semaphore_defining : (level : Option ℕ) (v : Value)
       → mean (semaphore_at_rest level v) ⊢ defining (semaphore_at_rest level v)
   semaphore_defining level _ = for_each λ is_null.
-      mono (for_each λ z. choosing _ z (unless_open_defining level (eqb z.0 0)))
-        (for_each λ z. choosing _ z (unless_open_defining level (is_open z.0)))
+      mono (for_each λ z. chosing _ z (unless_open_defining level (eqb z.0 0)))
+        (for_each λ z. chosing _ z (unless_open_defining level (is_open z.0)))
       ⨾ give is_null
 
   pub is_semaphore_defining : (s : Semaphore) (Kept : ℕ → Formula)
@@ -133,13 +133,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- The end. If any weight is left, so is a promise.
 
   -- With no level there is no promise, so it may as well be awaited.
-  pub as_promised : (level : Option ℕ) (o : Obligation) (i : ℕ) (b : Bool)
+  pub as_promised : (level : Option ℕ) (o : Obligation) (i : ℕ) (b : Bol)
       → mean (fpromised level o b ⋆ cond b ftrue (fwhen level (fatom (has_credit i))))
-        ⊢ exists λ (a : Bool). mean (fpromised level o a ⋆ cond a ftrue (fatom (has_credit i)))
-  as_promised none _ _ _ = choosing _ true (mono itself forget)
-  as_promised (some _) _ _ b = choosing _ b itself
+        ⊢ exists λ (a : Bol). mean (fpromised level o a ⋆ cond a ftrue (fatom (has_credit i)))
+  as_promised none _ _ _ = chosing _ true (mono itself forget)
+  as_promised (some _) _ _ b = chosing _ b itself
 
-  some_holder : (w : Count) (b : Bool) (roll : Roll) (i : ℕ)
+  some_holder : (w : Count) (b : Bol) (roll : Roll) (i : ℕ)
       → 0 < total_of roll
       → mean (froll w b roll i) ⊢ mean (fleft_held w.word.level)
   some_holder _ _ [] _ is_any = absurd (omega only is_any)
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         still_promised 0 ftrue w.word.level (hold_debt w e.0) a (e.0).1 omega
           (record { has_level = refl; has_credits = refl; is_first = refl; is_paid = refl })
 
-  last_roll : (w : Count) (t : ℕ) (roll : Roll) (is_free : Bool)
+  last_roll : (w : Count) (t : ℕ) (roll : Roll) (is_free : Bol)
       → t ≡ total_of roll + w.lost
       → eqb t 0 ≡ is_free
       → mean (froll w false roll 0) ∗ mean (fforsaken w) ⊢ mean (funless_open w.word.level is_free)
@@ -221,14 +221,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ from_view _ (exists_objective λ _. held_objective w.word.level (eqb t 0)))
         is_small ← obtain "held" itself
         exact [ "word", "held" ]
-            (choosing _ (a_u32 t) (mono itself (choosing _ (t, refl, is_small) itself)))
+            (chosing _ (a_u32 t) (mono itself (chosing _ (t, refl, is_small) itself)))
 
   -- ---- The start
 
-  forsaking_unless : (G : Assertion) (level : Option ℕ) (is_free : Bool)
+  forsaking_unless : (G : Assertion) (level : Option ℕ) (is_free : Bol)
       → Update (world G) (mean (funless_open level is_free))
           (exists λ credits. mean (fwhen (cond is_free none level) (for_ever level credits)))
-  forsaking_unless _ _ true = entailed (choosing _ 0 itself)
+  forsaking_unless _ _ true = entailed (chosing _ 0 itself)
   forsaking_unless G level false = forsaking G level
 
   all_blank : (w : Count) → ghost_variable w.word.holder whole nil ⊢ mean (fblank_from w 0)
@@ -293,7 +293,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "roll" ] [ "roll" ] (all_blank w)
       have [] [ "is" ] (give omega ⨾ same (truth (t ≡ 0 + t)))
       have [ "demander", "is", "roll", "kept" ] [ "carried" ] (
-          choosing _ ([], none, omega only is_small) itself
+          chosing _ ([], none, omega only is_small) itself
           ⨾ same (mean (fcounting w Kept t m.access [])))
       V ← obtain "carried" release
       let start = join bytes.0 V
@@ -303,8 +303,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (mono (at_later _ (⊆_trans (⊆_right bytes.0 V) (⊆_left start m.view))) itself)
       have [ "start", "seen" ] [ "start" ] (seen_both _ _)
       have [ "word", "addresses", "carried" ] [ "word" ] (
-          choosing _ (bytes.0, [ m ], ⊆_left bytes.0 V, λ e. cc only e)
-            (mono itself (mono itself (choosing _ ((t, still_represents bytes.2), tt) itself)))
+          chosing _ (bytes.0, [ m ], ⊆_left bytes.0 V, λ e. cc only e)
+            (mono itself (mono itself (chosing _ ((t, still_represents bytes.2), tt) itself)))
           ⨾ same (mean body))
       update [ "lending", "key" ] [ "lending", "key" ] (lend_part _ _ _ _ _ _ _ (fkey key whole))
       update [ "lending", "word" ] [ "lending", "word" ] (lend_part _ _ _ _ _ _ _ body)
@@ -326,7 +326,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "start", "word" ] [ "word" ] itself
       have [ "included", "word", "lost" ] [ "shared" ] itself
       finish [ "shared", "mine", "key", "alive" ]
-          (choosing _ ((key, (γ, start, roll, demander)), t, credits) itself)
+          (chosing _ ((key, (γ, start, roll, demander)), t, credits) itself)
 
     split_semaphore :
         HasLockFields
@@ -355,11 +355,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       is_null ← obtain "resting" itself
       have [ "resting" ] [ "word rests", "seat rests" ] itself
       have [ "word", "word rests" ] [ "word" ]
-          (choosing _ values.0 itself ⨾ same (mean (fcount_place level (field 0))))
+          (chosing _ values.0 itself ⨾ same (mean (fcount_place level (field 0))))
       have [ "seat", "seat rests" ] [ "seat" ]
-          (choosing _ values.1.0 itself ⨾ same (mean (fword_place level (field 1))))
+          (chosing _ values.1.0 itself ⨾ same (mean (fword_place level (field 1))))
       have [ "tail" ] [ "tail" ]
-          (choosing _ (values.1.1.0, is_null) itself ⨾ same (mean (fempty_tail (field 2))))
+          (chosing _ (values.1.1.0, is_null) itself ⨾ same (mean (fempty_tail (field 2))))
       update [ "lending", "tail" ] [ "lending", "tail" ]
           (lend_part _ _ _ _ _ _ _ (fempty_tail (field 2)))
       update [ "lending", "seat" ] [ "lending", "seat" ]
@@ -380,7 +380,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               have [ "word", "seat", "tail", "remainder" ] [ "place" ]
                   (fields_points whole p only (word, (seat, (tail.0, tt))))
               exact [ "place", "word rests", "seat rests" ]
-                  (choosing _ (lock_value {𝓁} word seat tail.0) (mono itself (give tail.1)))))
+                  (chosing _ (lock_value {𝓁} word seat tail.0) (mono itself (give tail.1)))))
       finish [ "word", "seat", "tail", "alive" ] (give is_place)
 
     pub semaphore_begins : ⦃W : HasAtomicPointers⦄
@@ -405,10 +405,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let names : ℕ × ℕ → LockNames × ℕ × ℕ =
           λ queue. (record { word = z.0; seat = seat; queue = queue }, z.1, z.2)
       let of_seat = fmay_sit_before (semaphore_at level β p (names (0, 0)))
-      have [ "claim" ] [ "claim" ] (choosing _ (0, omega) itself ⨾ same (mean (of_seat 1)))
+      have [ "claim" ] [ "claim" ] (chosing _ (0, omega) itself ⨾ same (mean (of_seat 1)))
       update [ "tail", "claim", "alive" ] [ "queue" ]
           (queue_begins G σ (field 2) level of_seat 1 lasts)
       queue ← obtain "queue" itself
       have [ "queue" ] [ "queue", "alive" ] itself
       have [ "word", "mark", "seat", "key", "queue" ] [ "lock" ] itself
-      finish [ "lock", "alive" ] (choosing _ (names queue) (mono (give is_place) itself))
+      finish [ "lock", "alive" ] (chosing _ (names queue) (mono (give is_place) itself))

@@ -6,7 +6,7 @@ use X86.Base.Bits
 use X86.Config.Config.{CpuModel, CpuModel-has}
 use X86.Config.Feature
 use X86.Config.Feature.{hypervisor, sgx, svmLock}
-use X86.Init.{Bool, eqBits, eqBool, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌||◌}
+use X86.Init.{Bol, eqBits, eqBol, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌||◌}
 use X86.Machine.Prog.Unmodelled.{instruction, system}
 use X86.Msr.VmxSupport
 use X86.Msr.VmxSupport.{EptCapability-invept, EptCapability-invvpid}
@@ -24,7 +24,7 @@ use X86.Syntax.System.VmxOp.{
   enclv, invept, invvpid, seamcall, seamops, seamret, vmcall, vmfunc, vmxon,
 }
 
-unfoldable pub VmxOp-offered : (c : CpuModel) → VmxOp → Bool
+unfoldable pub VmxOp-offered : (c : CpuModel) → VmxOp → Bol
 VmxOp-offered c (invept _ _) =
     VmxSupport.allows c.vmx VmxControl.ept
     && Bits.bit (VmxSupport.eptVpid c.vmx) EptCapability-invept
@@ -38,7 +38,7 @@ VmxOp-offered c seamops = false
 VmxOp-offered c seamret = false
 VmxOp-offered c _ = true
 
--- Holds in a guest too, except for VMCALL and VMFUNC.
+-- Holds in a guest to, except for VMCALL and VMFUNC.
 unfoldable pub VmxOp-requireDefined : (op : VmxOp) → Sem Unit
 VmxOp-requireDefined op = do
   r ← regs
@@ -58,27 +58,27 @@ VmxOp-requireOutside vmcall = hypercall
 VmxOp-requireOutside vmfunc = hypercall
 VmxOp-requireOutside _ = udWithoutVm
 
-unfoldable pub VmxOp-requireInRoot : VmxOp → Sem Unit
-VmxOp-requireInRoot enclv = do
+unfoldable pub VmxOp-requireInRot : VmxOp → Sem Unit
+VmxOp-requireInRot enclv = do
   VmxOp-requireDefined enclv
   when ((← regs).cpl != ring0) (maybe ud)
   requireCpl0
-VmxOp-requireInRoot vmcall = do
+VmxOp-requireInRot vmcall = do
   when (CpuModel-has (← cpu) hypervisor) hypercall
   VmxOp-requireDefined vmcall
   requireCpl0
-VmxOp-requireInRoot vmfunc = hypercall
-VmxOp-requireInRoot op = do VmxOp-requireDefined op; requireCpl0
+VmxOp-requireInRot vmfunc = hypercall
+VmxOp-requireInRot op = do VmxOp-requireDefined op; requireCpl0
 
 unfoldable pub VmxOp-require : (op : VmxOp) → Sem Unit
 VmxOp-require op = do
-  if Virt.isBare (← regs).virt then VmxOp-requireOutside op else VmxOp-requireInRoot op
+  if Virt.isBare (← regs).virt then VmxOp-requireOutside op else VmxOp-requireInRot op
 
 unfoldable pub VmxOp-run : (op : VmxOp) → Sem Unit
 VmxOp-run op = do VmxOp-require op; stuck system
 
 -- Runs even if EFER.SVME is clear. APM 3 STGI and SKINIT.
-unfoldable pub SvmOp-alwaysEnabled : (c : CpuModel) → SvmOp → Bool
+unfoldable pub SvmOp-alwaysEnabled : (c : CpuModel) → SvmOp → Bol
 SvmOp-alwaysEnabled c stgi = CpuModel-has c svmLock || CpuModel-has c Feature.skinit
 SvmOp-alwaysEnabled c skinit = CpuModel-has c svmLock || CpuModel-has c Feature.skinit
 SvmOp-alwaysEnabled c _ = false

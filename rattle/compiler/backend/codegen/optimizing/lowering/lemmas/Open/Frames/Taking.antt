@@ -61,7 +61,7 @@ from RattleLanguage.Bytes use Bytes
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use uninit
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Option use none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -79,7 +79,7 @@ steps_by_achieving {old} {new} _ same achieves = record {
 pub same_loans : (old new : Lowering) → setting new ≡ setting old → loans_in new ≡ loans_in old
 same_loans _ _ = ap λ (it : Setting). loans_of it.course.loans
 
-pub told_open : {it : Run} (pass : Lowering) {shared : Shared} (local : ℕ) (answer : Bool)
+pub told_open : {it : Run} (pass : Lowering) {shared : Shared} (local : ℕ) (answer : Bol)
     → HasOpen it pass.layouts.now shared
     → TellsOpen pass shared (Operand.Copy local) answer
     → it.plan.is_open local ≡ answer
@@ -102,7 +102,7 @@ mod _ {old new : Lowering} {before : Shared} (place : Addr) (offer : Loan) where
           → IsReady old
           → Achieves old new λ it _ from to.
             IsFree it offer.local
-            → (scope : Scope) (lender : Tracked.Source) (is_whole : Bool)
+            → (scope : Scope) (lender : Tracked.Source) (is_whole : Bol)
             → scope.owned offer.local ≡ none
             → Takes it scope
                 (taken_by old.out)
@@ -112,18 +112,18 @@ mod _ {old new : Lowering} {before : Shared} (place : Addr) (offer : Loan) where
       → TakesOffer old new before before place offer
   takes_closed told same takes based =
       steps_so _ (steps_by_achieving before same (takes based))
-        λ _ _ _ _ _ (has, _) took scope loans is_free.
+        λ _ _ _ _ _ (has, _) tok scope loans is_free.
           rw (same_loans old new same, ← loans)
-            (took (unshared_is_free (told_open old offer.local false has told) has.is_unshared)
+            (tok (unshared_is_free (told_open old offer.local false has told) has.is_unshared)
               scope _ _ is_free)
 
 pub fills_buffer :
-    {a b c last : Lowering} {s t u : Shared} {room : Addr} (other : Lowering) (local : ℕ)
+    {a b c last : Lowering} {s t u : Shared} {rom : Addr} (other : Lowering) (local : ℕ)
     (source : Operand)
-    → Addresses a b s t room (λ it _ from to. FindsBuffer it (taken_by a.out) from to local room)
+    → Addresses a b s t rom (λ it _ from to. FindsBuffer it (taken_by a.out) from to local rom)
     → Forgets (loans_in b) (loans_in other) (Tracked.buffer local)
-    → Delivering (record b { loans = other.loans }) c t u room (Source.Buffer local) source
-    → Defining c last u u (own_loan local) room
+    → Delivering (record b { loans = other.loans }) c t u rom (Source.Buffer local) source
+    → Defining c last u u (own_loan local) rom
     → FillsBuffer a last s u local (operand_of source)
 fills_buffer {b = b} {t = t} other local source finds forgets writes ends =
     let first = steps_then finds.steps (steps_with_loans b other t) in
@@ -233,13 +233,13 @@ copies_by_taking {a} local source loan _ told sources is_offer takes =
     let whole : loan.is_whole && true ≡ loan.is_whole = grind_qf only in
     let loans = ap (λ own. loans_of own) sources.finds.same_loans in
     steps_so _ (steps_then sources.finds.steps (takes sources.finds.is_based))
-      λ _ _ _ _ _ (has, _) (_, found, took, (grows, _)) scope same is_free.
+      λ _ _ _ _ _ (has, _) (_, found, tok, (grows, _)) scope same is_free.
         let (_, finds) = found λ other is_other.
           let equal : source ≡ other = cc only is_other in
           rw (← equal) (told_open a source true has told) in
         rw (← sources.is_local source refl) (
           copies_open local grows (loan_of loan) (rw same finds)
-            (rw (is_offer, whole) at (took scope (same ∙ sym loans) (rw is_offer is_free))))
+            (rw (is_offer, whole) at (tok scope (same ∙ sym loans) (rw is_offer is_free))))
 
 mod _ {it : Run} {graph : Graph} {pass : Lowering} (fits : Fits it graph pass) where
   offset_is :
@@ -268,18 +268,18 @@ is_copy (Operand.Constant _ _) _ never = absurd (cc only never)
 is_copy (Operand.WideConstant _ _) _ never = absurd (cc only never)
 
 pub extracts_from_area :
-    {a b c d last : Lowering} {s t : Shared} {out : Builder} {room part : Addr} {size : Word}
+    {a b c d last : Lowering} {s t : Shared} {out : Builder} {rom part : Addr} {size : Word}
     (other : Lowering) (local term : ℕ) (whole : Operand) (shape : ShapeId)
     (variant index offset : ℕ)
     → IsOpenOperand a.layouts.now s (Operand.Copy local) (Some term)
     → HasShape a whole shape
     → offset_of a.layouts.now shape variant index ≡ some offset
-    → Addresses a b s t room (λ it _ from to. FindsBuffer it (taken_by a.out) from to local room)
+    → Addresses a b s t rom (λ it _ from to. FindsBuffer it (taken_by a.out) from to local rom)
     → Forgets (loans_in b) (loans_in other) (Tracked.buffer local)
     → Measures (record b { loans = other.loans }) c term size
     → FindsInArea c d whole offset part
-    → Acts d.out out (λ it _ from to. CopiesBytes it (taken_by d.out) from to room part size)
-    → Defining (record d { out = out }) last t t (own_loan local) room
+    → Acts d.out out (λ it _ from to. CopiesBytes it (taken_by d.out) from to rom part size)
+    → Defining (record d { out = out }) last t t (own_loan local) rom
     → IsOpenOperand a.layouts.now s whole None
     → WalksOpen a last s t (Mir.assign local (Mir.extract (operand_of whole) variant index))
 extracts_from_area {a} {b} {c} {d} {last} {s} {t} other local term whole shape variant index offset

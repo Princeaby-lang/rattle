@@ -13,7 +13,7 @@ use X86.Config.Feature.{hypervisor}
 use X86.Config.Quirk
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqBool, false, inl, inr, none, some, subNat, !◌, if◌then◌else◌, ◌!=◌,
+  Bol, List, Nat, Option, [], eqBol, false, inl, inr, none, some, subNat, !◌, if◌then◌else◌, ◌!=◌,
   ◌-◌, ◌^◌, ◌∷◌, ◌⊎◌,
 }
 use X86.Machine.Guest.GuestNotice.{GuestNotice}
@@ -105,10 +105,10 @@ commit = do r ← regs; persist λ _. r
 
 -- ## Sequencing and catching faults
 
-unfoldable pub when : (b : Bool) (m : Sem Unit) → Sem Unit
+unfoldable pub when : (b : Bol) (m : Sem Unit) → Sem Unit
 when b m = if b then m else pure tt
 
-unfoldable pub raiseIf : (b : Bool) (e : Exception) → Sem Unit
+unfoldable pub raiseIf : (b : Bol) (e : Exception) → Sem Unit
 raiseIf b e = when b (raise e)
 
 -- Run `m`, which may fault, and drop its result.
@@ -151,11 +151,11 @@ notifyHost x = do when (Virt.inGuest (← regs).virt) (ask (Req.virt (VirtReq.no
 abbrev pub anyUpTo : (bound : Nat) → Sem Nat
 anyUpTo bound = lift (Prog.anyUpTo bound)
 
-unfoldable pub anyBool : Sem Bool
-anyBool = lift Prog.anyBool
+unfoldable pub anyBol : Sem Bol
+anyBol = lift Prog.anyBol
 
-abbrev pub anyBoolIf : (matters : Bool) → Sem Bool
-anyBoolIf matters = if matters then anyBool else pure false
+abbrev pub anyBolIf : (matters : Bol) → Sem Bol
+anyBolIf matters = if matters then anyBol else pure false
 
 unfoldable pub anyBits : (n : Nat) → Sem (Bits n)
 anyBits n = do pure (Bits.ofNat n (← anyUpTo (2 ^ n - 1)))
@@ -164,62 +164,62 @@ unfoldable pub anyOf : {α : Type 0} (first : α) (rest : List α) → Sem α
 anyOf first rest = do pure (List.getD rest (← anyUpTo (List.length rest)) first)
 
 unfoldable pub maybe : (m : Sem Unit) → Sem Unit
-maybe m = do when (← anyBool) m
+maybe m = do when (← anyBol) m
 
 -- As `maybe`, but the answer `false` runs `m`.
 unfoldable pub maySkip : (m : Sem Unit) → Sem Unit
-maySkip m = do when (! (← anyBool)) m
+maySkip m = do when (! (← anyBol)) m
 
 -- ## How chips differ
 
-unfoldable pub shows : (d : Choice) → Sem Bool
+unfoldable pub shows : (d : Choice) → Sem Bol
 shows d = lift (Prog.shows d)
 
 -- `shows d` if it `matters`, and otherwise false without asking.
-unfoldable pub showsIf : (d : Choice) (matters : Bool) → Sem Bool
+unfoldable pub showsIf : (d : Choice) (matters : Bol) → Sem Bol
 showsIf d matters = if matters then shows d else pure false
 
 -- `shows d`, but either answer under a hypervisor, which may carry out the step itself.
-unfoldable pub showsBare : (d : Choice) → Sem Bool
-showsBare d = do if CpuModel-has (← cpu) hypervisor then anyBool else shows d
+unfoldable pub showsBare : (d : Choice) → Sem Bol
+showsBare d = do if CpuModel-has (← cpu) hypervisor then anyBol else shows d
 
 unfoldable pub whenShown : (d : Choice) (m : Sem Unit) → Sem Unit
 whenShown d m = do when (← shows d) m
 
-abbrev pub whenShownIf : (d : Choice) (matters : Bool) (m : Sem Unit) → Sem Unit
+abbrev pub whenShownIf : (d : Choice) (matters : Bol) (m : Sem Unit) → Sem Unit
 whenShownIf d matters m = when matters (whenShown d m)
 
 unfoldable pub unlessShown : (d : Choice) (m : Sem Unit) → Sem Unit
 unlessShown d m = do when (! (← shows d)) m
 
-abbrev pub unlessShownIf : (d : Choice) (matters : Bool) (m : Sem Unit) → Sem Unit
+abbrev pub unlessShownIf : (d : Choice) (matters : Bol) (m : Sem Unit) → Sem Unit
 unlessShownIf d matters m = do when (! (← showsIf d matters)) m
 
 abbrev pub unlessShownBare : (d : Choice) (m : Sem Unit) → Sem Unit
 unlessShownBare d m = do when (! (← showsBare d)) m
 
 -- The `usual` answer, or under `d` the opposite.
-unfoldable pub usually : (d : Choice) (usual : Bool) → Sem Bool
+unfoldable pub usually : (d : Choice) (usual : Bol) → Sem Bol
 usually d usual = do pure (usual != (← shows d))
 
 -- `usually d usual` if it `matters`, and otherwise false.
-unfoldable pub usuallyIf : (d : Choice) (usual matters : Bool) → Sem Bool
+unfoldable pub usuallyIf : (d : Choice) (usual matters : Bol) → Sem Bol
 usuallyIf d usual matters = if matters then usually d usual else pure false
 
 -- Whether the processor follows `q`: chips of `q.vendor` do and others do not, and the reverse
 -- where `q.liftedBy` is shown.
-unfoldable pub quirk : (q : Quirk) → Sem Bool
+unfoldable pub quirk : (q : Quirk) → Sem Bol
 quirk q = do
   let usual = CpuModel-hasQuirk (← cpu) q
   elim (Quirk.liftedBy q) [ some d ↦ usually d usual | none ↦ pure usual ]
 
-unfoldable pub quirkIf : (q : Quirk) (matters : Bool) → Sem Bool
+unfoldable pub quirkIf : (q : Quirk) (matters : Bol) → Sem Bol
 quirkIf q matters = if matters then quirk q else pure false
 
 unfoldable pub whenQuirk : (q : Quirk) (m : Sem Unit) → Sem Unit
 whenQuirk q m = do when (← quirk q) m
 
-abbrev pub whenQuirkIf : (q : Quirk) (matters : Bool) (m : Sem Unit) → Sem Unit
+abbrev pub whenQuirkIf : (q : Quirk) (matters : Bol) (m : Sem Unit) → Sem Unit
 whenQuirkIf q matters m = when matters (whenQuirk q m)
 
 -- An undefined result as a function of the inputs: the processor's own, or any constant.
@@ -231,7 +231,7 @@ undefinedResult u n = do
 
 -- The processor's own value for `f`. A value that is not `ok` is replaced by `exact`.
 unfoldable pub boundedResult :
-    (f : ChipResult) (inputs : List Nat) {n : Nat} (ok : Bits n → Bool) (exact : Bits n)
+    (f : ChipResult) (inputs : List Nat) {n : Nat} (ok : Bits n → Bol) (exact : Bits n)
     → Sem (Bits n)
 boundedResult f inputs {n} ok exact = do
   let x = (← cpu).result f n inputs

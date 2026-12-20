@@ -31,7 +31,7 @@ const COUNTS: [u32; 9] = [0, 1, 31, 32, 33, 63, 64, 200, u32::MAX];
 const FEW_BYTES: usize = 28;
 
 /// Whether it has 64 bits, and whether it turns to the left.
-type Case = (bool, bool);
+type Case = (bol, bol);
 
 const CASES: [(&str, Case); 4] = [
     ("half_left", (false, true)),
@@ -53,7 +53,7 @@ fn expected(case: Case, count: u32) -> u64 {
 struct Flat {
     backend: flat::Backend,
     declined: u64,
-    is_short: bool,
+    is_short: bol,
 }
 
 impl Backend for Flat {
@@ -66,7 +66,7 @@ impl Backend for Flat {
     ) -> Option<Compiled> {
         let compiled = self.backend.compile(id, function, layouts, signatures);
         self.declined += compiled.is_none() as u64;
-        if let (Some(it), true) = (&compiled, id == ItemId::root("subject")) {
+        if let (Some(it), true) = (&compiled, id == ItemId::rot("subject")) {
             self.is_short = it.code.bytes().len() <= FEW_BYTES;
         }
         compiled
@@ -98,7 +98,7 @@ fn program(case: Case) -> Program {
     turns.push(&Statement::Assign(2, Rvalue::Binary(operator, ty, Copy(0), Copy(1))));
     turns.push(&Statement::Return(Copy(2)));
 
-    let (mut body, id) = (BodyBuf::new(), ItemId::root("subject"));
+    let (mut body, id) = (BodyBuf::new(), ItemId::rot("subject"));
     for count in COUNTS {
         let callee = FunctionRef::Function(id, List::empty());
         let given = [Constant(ty, value), Constant(HALF, count as u64)];
@@ -110,7 +110,7 @@ fn program(case: Case) -> Program {
         body.push_cond(Copy(1), &mut BodyBuf::new(), &mut aborts);
     }
     body.push(&Statement::Return(Constant(BYTE, 0)));
-    let main = function(&[], &[ty, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[ty, Ty::Bol], BYTE, &body);
     let subject = function(&[ty, HALF], &[ty], ty, &turns);
     Program {
         functions: vec![(Fixed::Main.id(), main), (id, subject)],

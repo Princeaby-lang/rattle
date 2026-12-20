@@ -1,22 +1,22 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Picks the loops whose turns are written out. A trial run follows the numbers that are known, through
-//! the loops inside too. It wants a loop that ends after a few turns, and that indexes storage or
+//! Picks the lops whose turns are written out. A trial run follows the numbers that are known, through
+//! the lops inside to. It wants a lop that ends after a few turns, and that indexes storage or
 //! switches by a number that differs between them. Any answer is correct.
 
 ghost { from Rattle.mir.specs.Bodies use body_of, statement_of };
 ghost { from Rattle.mir.specs.Left use bodies_left, tagged_left };
 ghost { from Rattle.mir.specs.Meaning use place_of, rvalue_of };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Facts use Has };
-ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, room };
+ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, rom };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Propagation use AreCounters };
 ghost {
   from Rattle.mir_optimizer.specs.Traversal.Scoping use
     IsScoped, PlaceNames, RvalueNames, WholeNames, below
 };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Walking use IsBranch };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All as Each };
 
@@ -45,13 +45,13 @@ const FOR_SMALL: u64 = 6;
 
 const SMALL_SIDE: u64 = 4;
 
-/// Multiplies `FEW_TURNS` for a loop over a table of constants, since much of it then folds.
+/// Multiplies `FEW_TURNS` for a lop over a table of constants, since much of it then folds.
 const FOR_TABLES: u64 = 4;
 
-/// Likewise where a loop may fill a vector or a shuffle's indices, which takes a turn for each lane.
+/// Likewise where a lop may fill a vector or a shuffle's indices, which takes a turn for each lane.
 const FOR_LANES: u64 = 8;
 
-/// How often a loop that may not run is taken to go round.
+/// How often a lop that may not run is taken to go round.
 const INNER_TURNS: u64 = 4;
 
 /// The turn to write out.
@@ -59,8 +59,8 @@ const INNER_TURNS: u64 = 4;
 pub struct Turn {
     pub size: u64,
     pub counters: Option<(Local, Local)>,
-    /// The loop should end in it.
-    pub is_last: bool,
+    /// The lop should end in it.
+    pub is_last: bol,
 }
 
 /// How a turn ends.
@@ -68,7 +68,7 @@ pub struct Turn {
 enum End {
     Again,
     Leaves,
-    /// Propagation would not know enough for the next one, or the turns are too long.
+    /// Propagation would not know enough for the next one, or the turns are to long.
     Lost,
 }
 
@@ -78,8 +78,8 @@ enum Mark {
     Rest,
     /// The end of this block.
     Block,
-    /// The end of this loop, with the turns that it has taken and the sum at its start.
-    Loop(u64, u64),
+    /// The end of this lop, with the turns that it has taken and the sum at its start.
+    Lop(u64, u64),
 }
 
 /// What lies around a statement that may not run.
@@ -98,42 +98,42 @@ struct Trial<'k> {
     /// What the limits are multiplied by.
     scale: u64,
     /// An entry of a static table is an index.
-    is_steered: bool,
-    /// No turn stores or may leave early. A backend does better with a long loop that maps or searches.
-    only_sums: bool,
+    is_steered: bol,
+    /// No turn stores or may leave early. A backend does better with a long lop that maps or searches.
+    only_sums: bol,
     /// The pointers that are loaded through at an index, and whether one of them is stored through later,
-    /// inside another loop.
+    /// inside another lop.
     read: HashSet<Local>,
-    carries: bool,
-    fills_lanes: bool,
-    /// It works on numbers of 8 or 16 bits, which a backend takes better from a loop.
-    is_narrow: bool,
+    carries: bol,
+    fills_lanes: bol,
+    /// It works on numbers of 8 or 16 bits, which a backend takes better from a lop.
+    is_narrow: bol,
     /// It works on floats or wider numbers.
-    is_wide: bool,
+    is_wide: bol,
     assigned: HashMap<Local, Value>,
     turn: u64,
     size: u64,
     /// An address has moved on from an earlier turn's.
-    moves: bool,
+    moves: bol,
     /// A sum over the numbers that this turn has indexed storage or switched by.
     used: u64,
     /// One more than the largest index into storage.
     reach: u64,
-    is_lost: bool,
+    is_lost: bol,
     /// The locals that this turn has assigned.
     written: Vec<Local>,
     /// Whether propagation will follow counters through the early ends of a turn.
-    follows: bool,
+    follows: bol,
     /// The counters that all the ends so far agree on, if this turn has an early one.
     kept: Option<Vec<(Local, u64)>>,
     /// A known number has chosen the arm of a `Cond`.
-    has_chosen: bool,
+    has_chosen: bol,
     ghost sized: { IsSized knowledge.now },
-    ghost targets: { Each (below (room knowledge.now)) written },
-    ghost counters: { IfSome kept (Each λ it. it.0 < room knowledge.now) },
+    ghost targets: { Each (below (rom knowledge.now)) written },
+    ghost counters: { IfSome kept (Each λ it. it.0 < rom knowledge.now) },
 }
 
-fn has_index(place: &Place<'_>) -> bool {
+fn has_index(place: &Place<'_>) -> bol {
     for step in place.projections.clone() {
         if let Projection::Element(_) = step {
             return true;
@@ -148,7 +148,7 @@ fn inside(statement: &Statement<'_>, around: Around) -> Around {
             targets: around.targets.saturating_add(1),
             ..around
         },
-        Statement::Loop(_) => Around {
+        Statement::Lop(_) => Around {
             targets: around.targets.saturating_add(1),
             weight: around.weight.saturating_mul(INNER_TURNS),
         },
@@ -158,7 +158,7 @@ fn inside(statement: &Statement<'_>, around: Around) -> Around {
 
 impl<'k> Trial<'k> {
     fn value(&self, operand: Operand) -> Value
-        requires { Has (room self.now.knowledge.now) operand }
+        requires { Has (rom self.now.knowledge.now) operand }
     {
         match operand {
             Operand::Copy(local) => match self.assigned.get(&local) {
@@ -171,13 +171,13 @@ impl<'k> Trial<'k> {
     }
 
     /// Whether it is a pointer that moves on from turn to turn.
-    fn is_carried(&self, pointer: Value) -> bool {
+    fn is_carried(&self, pointer: Value) -> bol {
         matches!(pointer, Value::Moved(turn) if turn < self.turn)
     }
 
     /// Notes an index into storage that is known in this turn.
     fn place(&mut self, place: &Place<'_>)
-        requires { PlaceNames (below (room self.old.knowledge.now)) (place_of place.now) }
+        requires { PlaceNames (below (rom self.old.knowledge.now)) (place_of place.now) }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         let pointer = self.value(place.pointer);
@@ -213,8 +213,8 @@ impl<'k> Trial<'k> {
     }
 
     /// Whether the place is in a static, at indices that are known.
-    fn is_entry(&self, place: &Place<'_>) -> bool
-        requires { PlaceNames (below (room self.now.knowledge.now)) (place_of place.now) }
+    fn is_entry(&self, place: &Place<'_>) -> bol
+        requires { PlaceNames (below (rom self.now.knowledge.now)) (place_of place.now) }
     {
         let mut is_known = matches!(self.value(place.pointer), Value::Static);
         for step in place.projections.clone() {
@@ -226,7 +226,7 @@ impl<'k> Trial<'k> {
     }
 
     fn store(&mut self, place: &Place<'_>)
-        requires { PlaceNames (below (room self.old.knowledge.now)) (place_of place.now) }
+        requires { PlaceNames (below (rom self.old.knowledge.now)) (place_of place.now) }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         self.only_sums = false;
@@ -257,7 +257,7 @@ impl<'k> Trial<'k> {
     }
 
     fn set(&mut self, target: Local, value: Value)
-        requires { target < room self.old.knowledge.now }
+        requires { target < rom self.old.knowledge.now }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         self.assigned.insert(target, value);
@@ -294,7 +294,7 @@ impl<'k> Trial<'k> {
     }
 
     fn counters(&self) -> Option<(Local, Local)>
-        ensures { AreCounters (room self.now.knowledge.now) result }
+        ensures { AreCounters (rom self.now.knowledge.now) result }
     {
         let kept = self.kept.as_ref()?;
         Some((kept.first()?.0, kept.last()?.0))
@@ -326,7 +326,7 @@ impl<'k> Trial<'k> {
     }
 
     fn rvalue(&mut self, rvalue: &Rvalue<'_>) -> Value
-        requires { RvalueNames (below (room self.old.knowledge.now)) (rvalue_of rvalue.now) }
+        requires { RvalueNames (below (rom self.old.knowledge.now)) (rvalue_of rvalue.now) }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         match rvalue {
@@ -369,7 +369,7 @@ impl<'k> Trial<'k> {
     }
 
     fn moved(&mut self, pointer: Option<Operand>) -> Value
-        requires { IfSome pointer (Has (room self.old.knowledge.now)) }
+        requires { IfSome pointer (Has (rom self.old.knowledge.now)) }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         let Some(pointer) = pointer else {
@@ -384,10 +384,10 @@ impl<'k> Trial<'k> {
     }
 
     /// Forgets what the bodies may assign. Gives how many of the blocks around them they may leave,
-    /// among the first `open` and the loop.
+    /// among the first `open` and the lop.
     fn pass(&mut self, mut walk: Preorder<'_, Around>, open: u32) -> u32
         requires {
-            All (λ it. WholeNames (below (room self.old.knowledge.now)) it.0) (tagged_left walk)
+            All (λ it. WholeNames (below (rom self.old.knowledge.now)) it.0) (tagged_left walk)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
@@ -423,11 +423,11 @@ impl<'k> Trial<'k> {
     /// stay open.
     fn leave<'b>(&mut self, later: &mut BodyList<'b, Mark>, mut count: u32, mut open: u32) -> u32
         requires later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.old)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.old)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
         ensures later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.new)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.new)
         }
     {
         while count > 0 {
@@ -441,7 +441,7 @@ impl<'k> Trial<'k> {
             count = count.saturating_sub(1);
             open = open.saturating_sub(1);
             let size = self.size;
-            if let Mark::Loop(_, used) = mark {
+            if let Mark::Lop(_, used) = mark {
                 self.used = used;
             }
             count = count.max(self.pass(Preorder::new(body, IN_BLOCK), open));
@@ -452,7 +452,7 @@ impl<'k> Trial<'k> {
         open
     }
 
-    /// Starts the next turn of a loop inside, or gives it up. Gives how many blocks stay open.
+    /// Starts the next turn of a lop inside, or gives it up. Gives how many blocks stay open.
     fn again<'b>(
         &mut self,
         body: Body<'b>,
@@ -461,16 +461,16 @@ impl<'k> Trial<'k> {
         later: &mut BodyList<'b, Mark>,
         open: u32,
     ) -> u32
-        requires body { IsScoped (room self.old.knowledge.now) (body_of body) }
+        requires body { IsScoped (rom self.old.knowledge.now) (body_of body) }
         requires later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.old)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.old)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
         ensures later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.new)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.new)
         }
     {
-        later.push(body.clone(), Mark::Loop(turns.saturating_add(1), used));
+        later.push(body.clone(), Mark::Lop(turns.saturating_add(1), used));
         if turns > MAX_TURNS {
             return self.leave(later, 1, open);
         }
@@ -479,7 +479,7 @@ impl<'k> Trial<'k> {
     }
 
     fn turn(&mut self, turn: u64, body: Body<'_>) -> End
-        requires { IsScoped (room self.old.knowledge.now) (body_of body) }
+        requires { IsScoped (rom self.old.knowledge.now) (body_of body) }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
     {
         self.turn = turn;
@@ -494,7 +494,7 @@ impl<'k> Trial<'k> {
                     open = open.saturating_sub(1);
                     continue;
                 }
-                Mark::Loop(turns, used) => {
+                Mark::Lop(turns, used) => {
                     open = self.again(rest, turns, used, &mut later, open);
                     continue;
                 }
@@ -512,7 +512,7 @@ impl<'k> Trial<'k> {
                 Statement::Exit(depth) => {
                     let (ends, mut left) = (*depth == open, false);
                     open = jump(&mut later, depth.saturating_add(1), open, &mut left);
-                    // Propagation keeps only counters where a turn ends inside a loop that stays.
+                    // Propagation keeps only counters where a turn ends inside a lop that stays.
                     if ends && left && self.follows {
                         self.keep();
                     }
@@ -525,8 +525,8 @@ impl<'k> Trial<'k> {
                     later.push(inner.clone(), Mark::Rest);
                     open = open.saturating_add(1);
                 }
-                Statement::Loop(inner) => {
-                    later.push(inner.clone(), Mark::Loop(0, self.used));
+                Statement::Lop(inner) => {
+                    later.push(inner.clone(), Mark::Lop(0, self.used));
                     open = open.saturating_add(1);
                 }
                 _ => open = self.statement(&statement, &mut later, open),
@@ -546,14 +546,14 @@ impl<'k> Trial<'k> {
         open: u32,
     ) -> u32
         requires names {
-            WholeNames (below (room self.old.knowledge.now)) (statement_of statement.now)
+            WholeNames (below (rom self.old.knowledge.now)) (statement_of statement.now)
         }
         requires later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.old)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.old)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
         ensures later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.new)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.new)
         }
     {
         match statement {
@@ -592,16 +592,16 @@ impl<'k> Trial<'k> {
         open: u32,
     ) -> u32
         requires branch { IsBranch (statement_of statement.now) }
-        requires test { Has (room self.old.knowledge.now) test }
+        requires test { Has (rom self.old.knowledge.now) test }
         requires names {
-            WholeNames (below (room self.old.knowledge.now)) (statement_of statement.now)
+            WholeNames (below (rom self.old.knowledge.now)) (statement_of statement.now)
         }
         requires later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.old)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.old)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
         ensures later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.new)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.new)
         }
     {
         let Value::Number(bits) = self.value(test) else {
@@ -623,14 +623,14 @@ impl<'k> Trial<'k> {
         open: u32,
     ) -> u32
         requires names {
-            WholeNames (below (room self.old.knowledge.now)) (statement_of statement.now)
+            WholeNames (below (rom self.old.knowledge.now)) (statement_of statement.now)
         }
         requires later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.old)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.old)
         }
         ensures same { self.new.knowledge.now ≡ self.old.knowledge.now }
         ensures later {
-            All (λ it. IsScoped (room self.old.knowledge.now) it.0) (bodies_left later.new)
+            All (λ it. IsScoped (rom self.old.knowledge.now) it.0) (bodies_left later.new)
         }
     {
         if let Some(target) = target_of(statement) {
@@ -643,9 +643,9 @@ impl<'k> Trial<'k> {
     }
 }
 
-/// Drops what is left of this many blocks and loops, the last of which may go round again. Gives
-/// how many stay open, and notes in `left` whether a loop was left.
-fn jump(later: &mut BodyList<'_, Mark>, mut count: u32, mut open: u32, left: &mut bool) -> u32
+/// Drops what is left of this many blocks and lops, the last of which may go round again. Gives
+/// how many stay open, and notes in `left` whether a lop was left.
+fn jump(later: &mut BodyList<'_, Mark>, mut count: u32, mut open: u32, left: &mut bol) -> u32
     ensures {
         (locals : ℕ)
         → All (λ it. IsScoped locals it.0) (bodies_left later.old)
@@ -658,12 +658,12 @@ fn jump(later: &mut BodyList<'_, Mark>, mut count: u32, mut open: u32, left: &mu
         };
         match mark {
             Mark::Rest => {}
-            Mark::Loop(..) if count == 1 => {
+            Mark::Lop(..) if count == 1 => {
                 later.push(body, mark);
                 return open;
             }
             _ => {
-                *left |= matches!(mark, Mark::Loop(..));
+                *left |= matches!(mark, Mark::Lop(..));
                 count = count.saturating_sub(1);
                 open = open.saturating_sub(1);
             }
@@ -687,11 +687,11 @@ pub fn next_turn(
     body: Body<'_>,
     knowledge: &Knowledge,
     storages: &Storages,
-    follows: bool,
+    follows: bol,
 ) -> Option<Turn>
     requires sized { IsSized knowledge.now }
-    requires names { IsScoped (room knowledge.now) (body_of body) }
-    ensures { IfSome result λ it. AreCounters (room knowledge.now) it.counters }
+    requires names { IsScoped (rom knowledge.now) (body_of body) }
+    ensures { IfSome result λ it. AreCounters (rom knowledge.now) it.counters }
 {
     let turn = try_turns(
         body.clone(),
@@ -706,7 +706,7 @@ pub fn next_turn(
     try_turns(body, knowledge, storages, storages, follows)
 }
 
-/// A backend may turn a loop with turns this short into one copy, where its storage stays in memory.
+/// A backend may turn a lop with turns this short into one copy, where its storage stays in memory.
 const SHORT: u64 = 24;
 
 fn try_turns(
@@ -714,11 +714,11 @@ fn try_turns(
     knowledge: &Knowledge,
     storages: &Storages,
     lent: &Storages,
-    follows: bool,
+    follows: bol,
 ) -> Option<Turn>
     requires sized { IsSized knowledge.now }
-    requires names { IsScoped (room knowledge.now) (body_of body) }
-    ensures { IfSome result λ it. AreCounters (room knowledge.now) it.counters }
+    requires names { IsScoped (rom knowledge.now) (body_of body) }
+    ensures { IfSome result λ it. AreCounters (rom knowledge.now) it.counters }
 {
     let mut trial = Trial {
         knowledge,

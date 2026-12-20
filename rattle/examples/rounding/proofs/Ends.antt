@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Near 0 and far from it, a curve is too near a float, or too far out of range, to need a search.
+-- Near 0 and far from it, a curve is to near a float, or to far out of range, to need a search.
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use
@@ -10,20 +10,20 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_10_near, ln
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_above
 from Rattle.core.specs.Numbers.Elementary use signed
 from Rattle.core.specs.Numbers.Elementary.Functions use cosh, ln_10, ln_2, sinh, tanh
-from Rattle.rounding.crate.proofs.Balls use
+from Rattle.rounding.crate.profs.Balls use
     Holds, add, counts, exact, holds_one, holds_opposite, holds_signed, holds_zero, lifted, mul,
     opposite, over, real-mul, size, unit, with_sign, within_size
-from Rattle.rounding.crate.proofs.Curves use
+from Rattle.rounding.crate.profs.Curves use
     Curve, IsOn, Rate, binary, decimal, expands_curve, expansion, natural, of_cos, of_cosh, of_cube,
     of_exp_m1, of_power, of_sin, of_sinh, of_tan, of_tanh, one, rate
-from Rattle.rounding.crate.proofs.Expansions use
+from Rattle.rounding.crate.profs.Expansions use
     Expands, Expansion, expands_constant, expands_sum, expands_turned, from_zero, holds_hull, hull,
     sum, taylor, turned
-from Rattle.rounding.crate.proofs.Lines use both
-from RattleFloats.Proofs.Real use rat-mul, ≤_refl
+from Rattle.rounding.crate.profs.Lines use both
+from RattleFloats.Profs.Real use rat-mul, ≤_refl
 from RattleFloats.Solve.Real use
     atom, follows, lin, multiple, of_≡, square, to_≡, ℝ_algebra, ◌&◌, ◌✕◌
-from native.Bool use leb, leb-eq-true_iff
+from native.Bol use leb, leb-eq-true_iff
 from reals.Analysis.Exp use exp, exp-add, exp-neg, exp-zero, exp-≤-one, exp_injective, exp_nonneg
 from reals.Analysis.Trig use cos, cos-neg, cos_upper
 from reals.Dedekind use ℝ
@@ -34,7 +34,7 @@ from reals.Field.Size use mul_cancel, whole-pos, ≤±-mul, ≤±_cancel, ≤±_
 from reals.Rational.Rat use ◌//◌
 from reals.Rational.RatLaws use //-mul
 use reals.Solver.Order as Order
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -46,7 +46,7 @@ first of_cube = unit
 first _ = 2 ^ 241
 
 -- It ends here, in whole numbers.
-abbrev pub last : Curve → (is_negative : Bool) → ℕ
+abbrev pub last : Curve → (is_negative : Bol) → ℕ
 last (of_power natural) s = cond s 105 91
 last (of_power binary) s = cond s 152 131
 last (of_power decimal) s = cond s 46 40
@@ -72,9 +72,9 @@ pub data IsDull (u w : ℝ) : Type 1 where
   tiny : w ≤± rat (1 // (2 ^ 151)) → ¬ (w ≡ 𝟘) → IsDull u w
 
 abbrev pub Dull : (u y : ℝ) → Type 1
-Dull u y = (s : Bool) × IsDull u (signed s y)
+Dull u y = (s : Bol) × IsDull u (signed s y)
 
-pub unsigned_dull : (u w : ℝ) (s : Bool) → 𝟘 ≤ℝ u → 𝟘 ≤ℝ w → IsDull u (signed s w) → IsDull u w
+pub unsigned_dull : (u w : ℝ) (s : Bol) → 𝟘 ≤ℝ u → 𝟘 ≤ℝ w → IsDull u (signed s w) → IsDull u w
 unsigned_dull _ _ false _ _ h = h
 unsigned_dull u w true a b h = go h
   where
@@ -88,19 +88,19 @@ unsigned_dull u w true a b h = go h
 
 -- ---- Near 0
 
-abbrev opening : Curve → Bool → Expansion
+abbrev opening : Curve → Bol → Expansion
 opening curve s = expansion curve 15 (exact 0) (with_sign s (exact (2 * first curve)))
 
-abbrev is_flat : (width : ℕ) → Expansion → Bool
+abbrev is_flat : (width : ℕ) → Expansion → Bol
 is_flat _ [] = true
 is_flat width (b ∷ p) = leb (size b) (2 ^ 56) && leb (2 ^ 27 * size (hull p)) width
 
-unfoldable pub starts_flat : Curve → Bool → Bool
+unfoldable pub starts_flat : Curve → Bol → Bol
 starts_flat curve s =
     is_flat (2 * first curve)
       (sum (turned s (opening curve s)) [ exact 0, opposite (exact (2 * first curve)) ])
 
-unfoldable pub starts_level : Curve → Bool → Bool
+unfoldable pub starts_level : Curve → Bol → Bol
 starts_level curve s = leb (size (hull (sum (opening curve s) [ opposite one ]))) (2 ^ 229)
 
 pub share : (n : ℕ) (u : ℝ)
@@ -114,7 +114,7 @@ share n u positive small =
         cancels _ _ (lin (is & small) (reify atom) unfold follows in tt)),
       to_≡ (lin is (reify atom) unfold follows in tt))
 
-mod _ (curve : Curve) (negative : Bool) {u y : ℝ}
+mod _ (curve : Curve) (negative : Bol) {u y : ℝ}
     (small : In 𝟘 (whole (2 * first curve)) (whole unit *ℝ u)) (moderate : y ≤± whole (2 ^ 130))
     (on : IsOn curve (signed negative u) y) (positive : 0 < first curve) where
   opens :
@@ -131,7 +131,7 @@ mod _ (curve : Curve) (negative : Bool) {u y : ℝ}
           subst (λ x. IsOn curve x y)
             (along negative _ s (to_≡ (lin (of_≡ is) (reify atom) unfold follows in tt))) on))
     where
-      along : (n : Bool) (h s : ℝ) → u ≡ h *ℝ s → signed n u ≡ 𝟘 +ℝ signed n h *ℝ s
+      along : (n : Bol) (h s : ℝ) → u ≡ h *ℝ s → signed n u ≡ 𝟘 +ℝ signed n h *ℝ s
       along false h s e =
           let it : u ≡ 𝟘 +ℝ h *ℝ s = to_≡ (lin (of_≡ e) (reify atom) unfold follows in tt) in it
       along true h s e =
@@ -183,7 +183,7 @@ unfoldable pub expands : Unit {0}
 unfolding expansion taylor from_zero add over mul starts_flat starts_level
 expands = tt
 
-either_sign : (test : Bool → Bool) → (test false && test true) ≡ true → (s : Bool) → test s ≡ true
+either_sign : (test : Bol → Bol) → (test false && test true) ≡ true → (s : Bol) → test s ≡ true
 either_sign _ h false = (both h).0
 either_sign _ h true = (both h).1
 
@@ -192,15 +192,15 @@ large_rate natural = let it : ½ {R = ℝ} ≤ℝ 𝟙 = lin tt (reify atom) unf
 large_rate binary = let it : ½ ≤ℝ ln_2 = lin ln_2_near (reify atom) unfold follows in tt in it
 large_rate decimal = let it : ½ ≤ℝ ln_10 = lin ln_10_near (reify atom) unfold follows in tt in it
 
-even : (f : ℝ → ℝ) → ((x : ℝ) → f (neg x) ≡ f x) → (s : Bool) (u : ℝ) → f (signed s u) ≡ f u
+even : (f : ℝ → ℝ) → ((x : ℝ) → f (neg x) ≡ f x) → (s : Bol) (u : ℝ) → f (signed s u) ≡ f u
 even _ _ false _ = refl
 even _ h true u = h u
 
-pub size_within : (s : Bool) (u m : ℝ) → signed s u ≤± m → u ≤± m
+pub size_within : (s : Bol) (u m : ℝ) → signed s u ≤± m → u ≤± m
 size_within false _ _ h = h
 size_within true u m h = let h : neg u ≤± m = h in lin h (reify atom) unfold follows in tt
 
-pub near_zero : (curve : Curve) (s : Bool) {u y : ℝ}
+pub near_zero : (curve : Curve) (s : Bol) {u y : ℝ}
     → In 𝟘 (whole (2 * first curve)) (whole unit *ℝ u)
     → y ≤± whole (2 ^ 130)
     → IsOn curve (signed s u) y
@@ -271,7 +271,7 @@ falls n x z large e =
         unfold follows in tt,
       λ it. lin (inverse & multiple (exp (neg x)) (of_≡ it)) (reify atom) unfold follows in tt)
 
-far_power : (c u y : ℝ) (s : Bool) (m : ℕ)
+far_power : (c u y : ℝ) (s : Bol) (m : ℕ)
     → whole m -ℝ rat (1 // 16) ≤ℝ u
     → (𝟘 ≤ℝ c) × (rat (6932 // 10000) *ℝ whole (cond s 151 130) ≤ℝ (whole m -ℝ rat (1 // 16)) *ℝ c)
     → exp (signed s u *ℝ c) ≡ y
@@ -286,7 +286,7 @@ far_power c u y true m large (sign, enough) e =
     let small : y ≤± rat (1 // (2 ^ 151)) = lin small (reify atom) unfold follows in tt in
     (false, tiny small apart)
 
-odd_dull : (u y z : ℝ) (s : Bool) → signed s z ≡ y → IsDull u z → Dull u y
+odd_dull : (u y z : ℝ) (s : Bol) → signed s z ≡ y → IsDull u z → Dull u y
 odd_dull u _ _ false e h = (false, subst (IsDull u) e h)
 odd_dull u y z true e h =
     let e : neg z ≡ y = e in
@@ -294,14 +294,14 @@ odd_dull u y z true e h =
 
 odd : (f : ℝ → ℝ)
     → ((x : ℝ) → f (neg x) ≡ neg (f x))
-    → (s : Bool) (u : ℝ) → f (signed s u) ≡ signed s (f u)
+    → (s : Bol) (u : ℝ) → f (signed s u) ≡ signed s (f u)
 odd _ _ false _ = refl
 odd _ h true u = h u
 
 abbrev IsPast : ℕ → ℝ → Type 0
 IsPast n u = whole n -ℝ rat (1 // 16) ≤ℝ u
 
-beyond_reach : (s : Bool) (u : ℝ) → IsPast 7 u → ¬ (signed s u ≤± rat (13 // 2))
+beyond_reach : (s : Bol) (u : ℝ) → IsPast 7 u → ¬ (signed s u ≤± rat (13 // 2))
 beyond_reach s u large reach =
     lin (large & size_within s u _ reach) (reify atom) unfold follows in tt
 
@@ -329,7 +329,7 @@ far_tanh u large = go (tanh u) (tanh-mul-cosh u)
           λ it. absurd (apart (to_≡
               (lin (is & multiple (𝟙 +ℝ d *ℝ d) (of_≡ it)) (reify atom) unfold follows in tt)))
 
-far_exp_m1 : (s : Bool) (u y : ℝ) → IsPast (cond s 19 91) u → exp (signed s u) -ℝ 𝟙 ≡ y → Dull u y
+far_exp_m1 : (s : Bol) (u y : ℝ) → IsPast (cond s 19 91) u → exp (signed s u) -ℝ 𝟙 ≡ y → Dull u y
 far_exp_m1 false u y large e =
     let e : exp u -ℝ 𝟙 ≡ y = e in
     let it : whole (2 ^ 130) ≤ℝ y =
@@ -344,7 +344,7 @@ far_exp_m1 true u y large e =
         λ it. absurd (apart (to_≡ (lin (of_≡ e & of_≡ it) (reify atom) unfold follows in tt))) in
     (true, it)
 
-pub far_out : (curve : Curve) (s : Bool) {u y : ℝ}
+pub far_out : (curve : Curve) (s : Bol) {u y : ℝ}
     → whole (last curve s) -ℝ rat (1 // 16) ≤ℝ u
     → IsOn curve (signed s u) y
     → IsInReach curve (signed s u)
@@ -373,7 +373,7 @@ far_out of_cos s {u} large _ reach = absurd (beyond_reach s u large reach)
 far_out of_tan s {u} large _ reach = absurd (beyond_reach s u large reach)
 far_out of_cube _ _ _ reach = absurd reach
 
-pub ends : (curve : Curve) (s : Bool) → (2 ^ 24 ≤ first curve) × (last curve s ≤ 256)
+pub ends : (curve : Curve) (s : Bol) → (2 ^ 24 ≤ first curve) × (last curve s ≤ 256)
 ends (of_power natural) false = omega
 ends (of_power natural) true = omega
 ends (of_power binary) false = omega

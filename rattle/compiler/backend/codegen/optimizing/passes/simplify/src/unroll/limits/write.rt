@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Writes the rooms, then empty blocks for the tests, and then the copies and the tests.
+//! Writes the roms, then empty blocks for the tests, and then the copies and the tests.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.TheConstants use unroll-limits-WANTS as WANTS };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
@@ -14,12 +14,12 @@ ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
 use crate::blocks::{in_order, way_to};
-use crate::branches::copies::{has_room, redirect};
+use crate::branches::copies::{has_rom, redirect};
 use crate::edit;
 use crate::ssa::roles::Roles;
 use crate::unroll::copying::{branch, copy_rest, copy_up_to_phis, set_end};
-use crate::unroll::limits::{PLANS, Plan, Plans, ROOMS, Room, STEPS, WANTS, Want, int};
-use crate::unroll::peel::{Loop, Twins};
+use crate::unroll::limits::{PLANS, Plan, Plans, ROOMS, Rom, STEPS, WANTS, Want, int};
+use crate::unroll::peel::{Lop, Twins};
 use crate::unroll::unswitch::close;
 use check_reshape::Origin;
 use ids::{Class, Label};
@@ -28,16 +28,16 @@ use mid::{BLOCKS, BinOp, Cond, Func, Inst, Operand, Reg, Test, UnOp};
 use mid_func::build;
 use mid_func::operand::{imm, reg};
 
-/// A lower limit leaves too few turns to earn back the tests.
+/// A lower limit leaves to few turns to earn back the tests.
 const FEW_TURNS: u64 = 4;
 
 impl Plan {
-    /// The register that holds the room of a want.
-    fn holder(&self, nth: usize, room: Room) -> Reg {
-        match room {
-            Room::Value { of } => of,
+    /// The register that holds the rom of a want.
+    fn holder(&self, nth: usize, rom: Rom) -> Reg {
+        match rom {
+            Rom::Value { of } => of,
             _ => Reg {
-                id: self.rooms.wrapping_add((nth % WANTS) as u32),
+                id: self.roms.wrapping_add((nth % WANTS) as u32),
             },
         }
     }
@@ -48,17 +48,17 @@ impl Plan {
         }
     }
 
-    fn push_rooms(&self, out: &mut Func)
+    fn push_roms(&self, out: &mut Func)
         requires { Sized out.old }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         let s = Size::S64;
         for k in 0..WANTS {
-            if let Want::Within { room, .. } = self.wants[k] {
-                let dst = self.holder(k, room);
-                match room {
-                    Room::Value { .. } => {}
-                    Room::Rest { end, base } => {
+            if let Want::Within { rom, .. } = self.wants[k] {
+                let dst = self.holder(k, rom);
+                match rom {
+                    Rom::Value { .. } => {}
+                    Rom::Rest { end, base } => {
                         let (op, lhs, rhs) = (BinOp::Sub, reg(end), reg(base));
                         build::push(
                             out,
@@ -71,7 +71,7 @@ impl Plan {
                             },
                         );
                     }
-                    Room::Flipped { base } => {
+                    Rom::Flipped { base } => {
                         let (op, src) = (UnOp::Not, base);
                         build::push(out, Inst::Un { op, s, dst, src });
                     }
@@ -81,31 +81,31 @@ impl Plan {
     }
 }
 
-fn push_rooms(out: &mut Func, plans: &Plans, b: Label)
+fn push_roms(out: &mut Func, plans: &Plans, b: Label)
     requires { Sized out.old }
     ensures { Sized out.new × RowsGrew out.old out.new }
 {
     for k in 0..PLANS {
         if let Some(plan) = &plans.all[k] {
             if plan.entry.id == b.id {
-                plan.push_rooms(out);
+                plan.push_roms(out);
             }
         }
     }
 }
 
-fn copy_with_rooms(f: &Func, out: &mut Func, roles: &Roles, plans: &Plans, b: Label)
-    requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) }
+fn copy_with_roms(f: &Func, out: &mut Func, roles: &Roles, plans: &Plans, b: Label)
+    requires { God f.now × Sized out.old × (b.id < f.now.nblocks) }
     ensures { Sized out.new }
 {
     let rest = copy_up_to_phis(f, out, roles, b);
-    push_rooms(out, plans, b);
+    push_roms(out, plans, b);
     copy_rest(f, out, b, rest);
 }
 
-/// Writes to `out` the function with the rooms computed before their loops.
-pub fn add_rooms(f: &Func, out: &mut Func, roles: &Roles, plans: &Plans)
-    requires { Good f.now × Sized out.old }
+/// Writes to `out` the function with the roms computed before their lops.
+pub fn add_roms(f: &Func, out: &mut Func, roles: &Roles, plans: &Plans)
+    requires { God f.now × Sized out.old }
     ensures { Sized out.new }
 {
     edit::begin(f, out);
@@ -114,7 +114,7 @@ pub fn add_rooms(f: &Func, out: &mut Func, roles: &Roles, plans: &Plans)
         build::fresh(out, Class::Int);
     }
     for b in 0..f.nblocks {
-        copy_with_rooms(f, out, roles, plans, Label { id: b as u32 });
+        copy_with_roms(f, out, roles, plans, Label { id: b as u32 });
     }
 }
 
@@ -127,8 +127,8 @@ fn turn(out: &mut Func, from: Label, old: Label, new: Label)
     }
 }
 
-/// Turns the edges into the loop's head from `old` to `new`.
-fn turn_all(turns: &Loop, out: &mut Func, old: Label, new: Label)
+/// Turns the edges into the lop's head from `old` to `new`.
+fn turn_all(turns: &Lop, out: &mut Func, old: Label, new: Label)
     requires { Turns turns.now × Sized out.old × EndsIn out.old }
     ensures { Grew out.old out.new }
 {
@@ -138,7 +138,7 @@ fn turn_all(turns: &Loop, out: &mut Func, old: Label, new: Label)
     }
 }
 
-fn add_steps_of(turns: &Loop, out: &mut Func, origins: &mut [Origin], plan: &Plan)
+fn add_steps_of(turns: &Lop, out: &mut Func, origins: &mut [Origin], plan: &Plan)
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
@@ -159,7 +159,7 @@ pub fn add_steps<'a>(
     plans: &Plans,
 )
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -171,7 +171,7 @@ pub fn add_steps<'a>(
         if let Some(plan) = &plans.all[k] {
             let head = plan.head;
             if in_order(&analyses.graph, head) {
-                add_steps_of(&Loop { f, analyses, head }, out, origins, plan);
+                add_steps_of(&Lop { f, analyses, head }, out, origins, plan);
             }
         }
     }
@@ -184,7 +184,7 @@ struct Ways {
     old: Label,
 }
 
-fn ask(out: &mut Func, origins: &mut [Origin], at: Label, test: Test, holds: bool, ways: Ways)
+fn ask(out: &mut Func, origins: &mut [Origin], at: Label, test: Test, holds: bol, ways: Ways)
     requires { Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
@@ -206,11 +206,11 @@ fn ask_want(out: &mut Func, origins: &mut [Origin], plan: &Plan, nth: usize, aft
     match plan.wants[nth] {
         Want::None => {}
         Want::Kept { test, holds } => ask(out, origins, at, test, holds, ways),
-        Want::Within { room, below } => {
+        Want::Within { rom, below } => {
             let cond = if below { Cond::Ugt } else { Cond::Uge };
-            let fits = int(cond, reg(plan.holder(nth, room)), plan.counter.limit);
+            let fits = int(cond, reg(plan.holder(nth, rom)), plan.counter.limit);
             ask(out, origins, at, fits, true, ways);
-            if let Room::Rest { end, base } = room {
+            if let Rom::Rest { end, base } = rom {
                 let starts = int(Cond::Ule, reg(base), reg(end));
                 ask(out, origins, then, starts, true, after);
             }
@@ -232,8 +232,8 @@ fn ask_wants(out: &mut Func, origins: &mut [Origin], plan: &Plan, after: Ways)
     }
 }
 
-/// The loop's head is its front, whose copy tests the limit. The old loop goes round without it.
-fn split(turns: &Loop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins, plan: &Plan)
+/// The lop's head is its front, whose copy tests the limit. The old lop goes round without it.
+fn split(turns: &Lop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins, plan: &Plan)
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
@@ -257,8 +257,8 @@ fn split(turns: &Loop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins
     ask_wants(out, origins, plan, Ways { on: gate, old });
 }
 
-/// Copies the loops in `out`, a copy of `f`.
-pub fn copy_loops<'a>(
+/// Copies the lops in `out`, a copy of `f`.
+pub fn copy_lops<'a>(
     f: &'a Func,
     out: &mut Func,
     origins: &mut [Origin],
@@ -267,7 +267,7 @@ pub fn copy_loops<'a>(
     twins: &mut Twins,
 )
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -279,8 +279,8 @@ pub fn copy_loops<'a>(
     for k in 0..PLANS {
         if let Some(plan) = &plans.all[k] {
             let head = plan.step(STEPS - 1);
-            if has_room(out) && in_order(&analyses.graph, head) {
-                split(&Loop { f, analyses, head }, out, origins, twins, plan);
+            if has_rom(out) && in_order(&analyses.graph, head) {
+                split(&Lop { f, analyses, head }, out, origins, twins, plan);
             }
         }
     }

@@ -8,12 +8,12 @@ from RattleDenotation.Context use Context, concrete
 from RattleLanguage.Options use bind, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
     BulkOp, Intrinsic, Local, Operand, Place, Rvalue, Statement, address_of, align_from, align_of,
-    assign, black_box, bulk, choose_bits, compare_bytes, const_value, construct, copy_bytes,
+    assign, black_box, bulk, chose_bits, compare_bytes, const_value, construct, copy_bytes,
     copy_nonoverlapping, expose_provenance, extract, fill_bytes, function_pointer, intrinsic,
-    is_same, known, load, operand, prefetch, read_constant, repeat, size_from, size_of, spin_loop,
+    is_same, known, load, operand, prefetch, read_constant, repeat, size_from, size_of, spin_lop,
     static_pointer, store, table_pointer, thread_local_pointer, transmute, variant_at, variant_of,
     wide, with_exposed_provenance
-from RattleLanguage.Types use as_const, lookup
+from RattleLanguage.Types use as_const, lokup
 use RattleMini.Arithmetic
 from RattleMini.Frames use Plan
 from RattleMini.Item use Places, local_item, static_item
@@ -27,7 +27,7 @@ from RattleMini.Statements.Scalars use as_int, computed
 from RattleMini.Statements.Vectors use vector
 use RattleMini.Words
 from RattleMini.Words use Command, Word, branch, move_bytes, skip
-from native.Bool use eqb
+from native.Bol use eqb
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 mod Simple (context : Context) (plan : Plan) (places : Places) where
@@ -64,13 +64,13 @@ run_intrinsic _ to (transmute from _) [ a ] = do
 run_intrinsic _ to expose_provenance [ a ] = read context plan places a >>= set to
 run_intrinsic _ to with_exposed_provenance [ a ] = read context plan places a >>= set to
 run_intrinsic _ _ prefetch _ = some skip
-run_intrinsic _ _ spin_loop _ = some skip
+run_intrinsic _ _ spin_lop _ = some skip
 run_intrinsic _ to name operands =
     computed context (reader context plan places) (intrinsic name operands) >>= set to
 
 unfoldable pub evaluate : Local → (to : Object) → Rvalue → Option Command
 evaluate _ to (operand a) = write context plan places a to
-evaluate _ to (choose_bits _ a) = source context plan places a >>= move context.declarations to
+evaluate _ to (chose_bits _ a) = source context plan places a >>= move context.declarations to
 evaluate index to (construct _ variant operands) =
     unless_among index operands
       (build context.declarations variant (map (write context plan places) operands) to)
@@ -91,7 +91,7 @@ evaluate _ to (align_of ty) =
 evaluate _ to (size_from of) = bind (table context plan places of) λ it. set_word to (word_at it 0)
 evaluate _ to (align_from of) = bind (table context plan places of) λ it. set_word to (word_at it 8)
 evaluate _ to (const_value term) =
-    bind (lookup context.environment term >>= as_const) λ n. set to (literal n)
+    bind (lokup context.environment term >>= as_const) λ n. set to (literal n)
 evaluate _ to (is_same a b) = do
   first ← table context plan places a
   second ← table context plan places b
@@ -124,7 +124,7 @@ simple (bulk index op operands) = do
 simple (read_constant index (known witness) trait which) = do
   to ← local context plan places index
   held ←
-      bind (lookup context.environment witness)
+      bind (lokup context.environment witness)
         λ it. constant_of context.declarations it trait which
   elim held [
     | by_static id ↦

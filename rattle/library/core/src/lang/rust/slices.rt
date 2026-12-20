@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::impls::are_equal;
-use super::{LooseOrd, LoosePartialEq, LoosePartialOrd, blocks};
+use super::{LoseOrd, LosePartialEq, LosePartialOrd, blocks};
 use crate::cmp::Ordering;
 use crate::cmp::blocks::{LEAST, NEAR};
 use crate::marker::Unconditional;
-use crate::slice::sort::{ByLooseOrd, select_nth, unstable_sort};
+use crate::slice::sort::{ByLoseOrd, select_nth, unstable_sort};
 use crate::slice::{MutSlice, RefSlice};
 
 type Parts<'a, T> = (&'a mut [T], &'a mut T, &'a mut [T]);
 
 impl<'a, T> RefSlice<'a, T> {
     #[inline]
-    pub fn contains(self, item: &T) -> bool
+    pub fn contains(self, item: &T) -> bol
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         let len = self.len();
         let (mut index, near) = (0, if len < LEAST { len } else { NEAR });
@@ -31,30 +31,30 @@ impl<'a, T> RefSlice<'a, T> {
         false
     }
 
-    pub fn starts_with(self, needle: &[T]) -> bool
+    pub fn starts_with(self, needle: &[T]) -> bol
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         after(self, needle).is_some()
     }
 
-    pub fn ends_with(self, needle: &[T]) -> bool
+    pub fn ends_with(self, needle: &[T]) -> bol
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         before(self, needle).is_some()
     }
 
     pub fn strip_prefix(self, prefix: &[T]) -> Option<&'a [T]>
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         after(self, prefix)
     }
 
     pub fn strip_suffix(self, suffix: &[T]) -> Option<&'a [T]>
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         before(self, suffix)
     }
@@ -62,7 +62,7 @@ impl<'a, T> RefSlice<'a, T> {
     #[partial]
     pub fn binary_search(self, item: &T) -> Result<usize, usize>
     where
-        T: LooseOrd,
+        T: LoseOrd,
     {
         self.binary_search_by(|element| T::cmp(element, item))
     }
@@ -70,16 +70,16 @@ impl<'a, T> RefSlice<'a, T> {
     #[partial]
     pub fn binary_search_by_key<K, F>(self, key: &K, mut key_of: F) -> Result<usize, usize>
     where
-        K: LooseOrd + Drop,
+        K: LoseOrd + Drop,
         F: FnMut(&'a T) -> K + Unconditional + Drop,
     {
         self.binary_search_by(|element| K::cmp(&key_of(element), key))
     }
 
     #[partial]
-    pub fn is_sorted(self) -> bool
+    pub fn is_sorted(self) -> bol
     where
-        T: LoosePartialOrd,
+        T: LosePartialOrd,
     {
         let len = self.len();
         let (mut index, near) = (1, if len < LEAST { len } else { NEAR });
@@ -93,10 +93,10 @@ impl<'a, T> RefSlice<'a, T> {
     }
 
     #[partial]
-    pub fn is_sorted_by_key<F, K>(self, mut key_of: F) -> bool
+    pub fn is_sorted_by_key<F, K>(self, mut key_of: F) -> bol
     where
         F: FnMut(&'a T) -> K + Unconditional + Drop,
-        K: LoosePartialOrd + Drop,
+        K: LosePartialOrd + Drop,
     {
         let Some((first, rest)) = self.split_first() else { return true };
 
@@ -115,14 +115,14 @@ impl<'a, T> RefSlice<'a, T> {
 impl<'a, T> MutSlice<'a, T> {
     pub fn sort_unstable(self)
     where
-        T: LooseOrd,
+        T: LoseOrd,
     {
-        unstable_sort(self, ByLooseOrd);
+        unstable_sort(self, ByLoseOrd);
     }
 
     pub fn sort_unstable_by_key<K, F>(self, mut key_of: F)
     where
-        K: LooseOrd + Drop,
+        K: LoseOrd + Drop,
         F: FnMut(&T) -> K + Unconditional + Drop,
     {
         self.sort_unstable_by(|left, right| {
@@ -133,16 +133,16 @@ impl<'a, T> MutSlice<'a, T> {
     #[track_caller]
     pub fn select_nth_unstable(self, index: usize) -> Parts<'a, T>
     where
-        T: LooseOrd,
+        T: LoseOrd,
         panics_only_if { length self.old ≤ index ⊎ bounds-panic }
     {
-        select_nth(self, index, ByLooseOrd)
+        select_nth(self, index, ByLoseOrd)
     }
 
     #[track_caller]
     pub fn select_nth_unstable_by_key<K, F>(self, index: usize, mut key_of: F) -> Parts<'a, T>
     where
-        K: LooseOrd + Drop,
+        K: LoseOrd + Drop,
         F: FnMut(&T) -> K + Unconditional + Drop,
         panics_only_if { length self.old ≤ index ⊎ bounds-panic }
     {
@@ -152,12 +152,12 @@ impl<'a, T> MutSlice<'a, T> {
     }
 }
 
-fn after<'a, T: LoosePartialEq>(items: &'a [T], prefix: &[T]) -> Option<&'a [T]> {
+fn after<'a, T: LosePartialEq>(items: &'a [T], prefix: &[T]) -> Option<&'a [T]> {
     let (front, rest) = items.split_at_checked(prefix.len())?;
     if are_equal(prefix, front) { Some(rest) } else { None }
 }
 
-fn before<'a, T: LoosePartialEq>(items: &'a [T], suffix: &[T]) -> Option<&'a [T]> {
+fn before<'a, T: LosePartialEq>(items: &'a [T], suffix: &[T]) -> Option<&'a [T]> {
     let (rest, back) = items.split_at_checked(items.len().checked_sub(suffix.len())?)?;
     if are_equal(suffix, back) { Some(rest) } else { None }
 }

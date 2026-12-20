@@ -1,29 +1,29 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Rounding a float's square, and then the root of that, gives the float back.
+-- Rounding a float's square, and then the rot of that, gives the float back.
 
 from Prim.Native.Nat use ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Basics use In, error, to_abs
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use rounded_to
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Turns use Is
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Basics use In, error, to_abs
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use rounded_to
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Turns use Is
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Ordered use root_slack
-from RattleFloats.Proofs.ErrorFree use Good, in_range
-from RattleFloats.Proofs.FloatOps use root_nonneg, root_squares, root_to_round_near, sqrt_val
-from RattleFloats.Proofs.RoundRat use round_rat_near, val-round_rat
-from RattleFloats.Proofs.Rounding use fl_mono
+from RattleFloats.Ordered use rot_slack
+from RattleFloats.Profs.ErrorFree use God, in_range
+from RattleFloats.Profs.FloatOps use rot_nonneg, rot_squares, rot_to_round_near, sqrt_val
+from RattleFloats.Profs.RoundRat use round_rat_near, val-round_rat
+from RattleFloats.Profs.Rounding use fl_mono
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌, ◌✕◌
-from RattleFloats.Value use IsFinite, fl, root, root_to_round, val
+from RattleFloats.Value use IsFinite, fl, rot, rot_to_round, val
 from reals.Rational.Rat use nat, ℚ, 𝟘, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from reals.Rational.RatLaws use ℚ_algebra
 use reals.Solver.Order as Ord
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
 fl_near : (x : Float) (y : ℚ)
-    → Good x
+    → God x
     → 𝟘 < val x
     → In (y - val x) (bit 54 * val x)
     → fl binary64 y ≡ val x
@@ -33,9 +33,9 @@ fl_near x y G positive near =
         (lin near (reify atom) unfold follows in tt) in
     sym (val-round_rat binary64 y (subst IsFinite (sym same) G.0)) ∙ ap val same
 
--- So the root of w is on the same side of x as w is of its square.
+-- So the rot of w is on the same side of x as w is of its square.
 pub same_side : (x square : Float) (w : ℚ)
-    → Good x × Is square (fl binary64 w)
+    → God x × Is square (fl binary64 w)
     → bit 30 ≤ val x × bit 36 ≤ w × w ≤ nat (2 ^ 801)
     → (val x * val x ≤ w → val x ≤ val (Ops.sqrt square))
       × (w ≤ val x * val x → val (Ops.sqrt square) ≤ val x)
@@ -45,10 +45,10 @@ same_side x square w (G, (H, is)) range =
     let known =
       range & is & error w w (lin range (reify atom) unfold follows in tt) & range.0 ✕ range.0 in
     let positive : 𝟘 ≤ v = lin known (reify atom) unfold follows in tt in
-    let squares = known & root_squares v positive in
-    let near = root_to_round_near v & root_nonneg v in
+    let squares = known & rot_squares v positive in
+    let near = rot_to_round_near v & rot_nonneg v in
     let most =
-      Ord.≤_of_squares ℚ_algebra (root v) (nat (2 ^ 401)) (lin tt (reify atom) unfold follows in tt)
+      Ord.≤_of_squares ℚ_algebra (rot v) (nat (2 ^ 401)) (lin tt (reify atom) unfold follows in tt)
         (lin squares (reify atom) unfold follows in tt) in
     let (_, value) =
       sqrt_val binary64 square H.0 positive
@@ -61,23 +61,23 @@ same_side x square w (G, (H, is)) range =
           Ord.abs_of_nonneg ℚ_algebra (fl binary64 w)
             (lin known (reify atom) unfold follows in tt) in
         let it =
-          Ord.≤_of_squares ℚ_algebra (low + bit 200 * q) (root v + root_slack)
+          Ord.≤_of_squares ℚ_algebra (low + bit 200 * q) (rot v + rot_slack)
             (lin near (reify atom) unfold follows in tt)
             (lin (h & squares & rounded_to w & size) (reify atom) unfold follows in tt) in
         lin
           (value
             & back low (lin range (reify atom) unfold follows in tt)
-            & fl_mono binary64 low (root_to_round v)
+            & fl_mono binary64 low (rot_to_round v)
                 (lin (it & range & near) (reify atom) unfold follows in tt))
           (reify atom) unfold follows in tt,
       λ h.
         let it =
-          Ord.≤_of_squares ℚ_algebra (root v) (high - bit 200 * q)
+          Ord.≤_of_squares ℚ_algebra (rot v) (high - bit 200 * q)
             (lin range (reify atom) unfold follows in tt)
             (lin (h & squares) (reify atom) unfold follows in tt) in
         lin
           (value
             & back high (lin range (reify atom) unfold follows in tt)
-            & fl_mono binary64 (root_to_round v) high
+            & fl_mono binary64 (rot_to_round v) high
                 (lin (it & range & near) (reify atom) unfold follows in tt))
           (reify atom) unfold follows in tt)

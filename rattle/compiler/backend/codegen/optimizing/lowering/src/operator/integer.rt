@@ -3,7 +3,7 @@
 
 //! Operators on integers of up to 64 bits.
 //!
-//! The common ones take the forms that the passes look for.
+//! The common ones take the forms that the passes lok for.
 
 ghost { from Rattle.mid.specs.Meaning use operand };
 ghost { from Rattle.mid.types use Test-Type as Test };
@@ -23,7 +23,7 @@ use machine::{Size, Width};
 use mid::{BinOp, Cond, Test, UnOp};
 use mir::{BinaryOp, Mode, UnaryOp};
 
-pub fn condition(op: BinaryOp, signed: bool) -> Option<Cond>
+pub fn condition(op: BinaryOp, signed: bol) -> Option<Cond>
     ensures { result ≡ Words.condition op signed }
 {
     match op {
@@ -37,7 +37,7 @@ pub fn condition(op: BinaryOp, signed: bool) -> Option<Cond>
     }
 }
 
-fn less(signed: bool) -> Cond
+fn less(signed: bol) -> Cond
     ensures { result ≡ Words.less signed }
 {
     if signed { Cond::Slt } else { Cond::Ult }
@@ -49,13 +49,13 @@ pub fn is_less(int: Int, left: Word, right: Word) -> Test
     test(less(int.signed), int.width, left, right)
 }
 
-pub(crate) fn bool_binary(out: &mut Builder, op: BinaryOp, left: Word, right: Word) -> Word
+pub(crate) fn bol_binary(out: &mut Builder, op: BinaryOp, left: Word, right: Word) -> Word
     requires { Has out.old left × Has out.old right }
     ensures value {
         covers_binary (binary_op_of op) ≡ true
         → GivesIf out.old out.new result
             (λ regs. Words.can_operate Words.u8 op (operand regs left) (operand regs right))
-            λ regs. Words.on_bools op (operand regs left) (operand regs right)
+            λ regs. Words.on_bols op (operand regs left) (operand regs right)
     }
     ensures declined { covers_binary (binary_op_of op) ≡ false → Declines out.old out.new }
     ensures exists { Makes out.old out.new result }
@@ -64,12 +64,12 @@ pub(crate) fn bool_binary(out: &mut Builder, op: BinaryOp, left: Word, right: Wo
         return integer_binary(out, op, U8, left, right);
     };
     let both = out.binary(BinOp::And, Size::S32, left, right);
-    bool_not(out, both)
+    bol_not(out, both)
 }
 
-pub(crate) fn bool_not(out: &mut Builder, value: Word) -> Word
+pub(crate) fn bol_not(out: &mut Builder, value: Word) -> Word
     requires { Has out.old value }
-    ensures value { Gives out.old out.new result λ regs. Words.bool_not (operand regs value) }
+    ensures value { Gives out.old out.new result λ regs. Words.bol_not (operand regs value) }
     ensures exists { Makes out.old out.new result }
 {
     out.binary(BinOp::Xor, Size::S32, value, number(1))
@@ -207,13 +207,13 @@ fn not(out: &mut Builder, int: Int, value: Word) -> Word
     narrow(out, int, flipped)
 }
 
-pub fn is_strict(mode: Mode) -> bool
+pub fn is_strict(mode: Mode) -> bol
     ensures { result ≡ Words.is_strict mode }
 {
     matches!(mode, Mode::Strict)
 }
 
-fn widens(from: Width, to: Size) -> bool
+fn widens(from: Width, to: Size) -> bol
     ensures { result ≡ Words.widens from to }
 {
     !matches!((from, to), (Width::W64, _) | (Width::W32, Size::S32))

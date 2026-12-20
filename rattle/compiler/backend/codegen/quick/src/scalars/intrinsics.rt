@@ -55,15 +55,15 @@ pub fn any_intrinsic<level l>(
     intrinsic: Intrinsic<'_>,
     accessed: Type,
     ty: Type,
-    room: Value,
+    rom: Value,
 ) -> Datum
 where
     l >= 1,
     logic l
-    requires exist { IsBacked l.old × ArgumentsExist l.old × IsType ty × ValueExists l.old.b room }
+    requires exist { IsBacked l.old × ArgumentsExist l.old × IsType ty × ValueExists l.old.b rom }
     requires sized { IsType accessed }
     ensures repeats {
-        IsTrue (is_repeat intrinsic) → RepeatsArgument l.old l.new ty room result
+        IsTrue (is_repeat intrinsic) → RepeatsArgument l.old l.new ty rom result
     }
     ensures acts {
         is_repeat intrinsic ≡ false
@@ -73,7 +73,7 @@ where
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
     if let Intrinsic::Repeat(_) = intrinsic {
-        return repeat_argument(l, ty, room);
+        return repeat_argument(l, ty, rom);
     }
     if let Intrinsic::Transmute(from, to) = intrinsic {
         return transmute(l, from, to, accessed, ty);
@@ -91,12 +91,12 @@ where
 }
 
 /// As many copies of the only argument as the type holds.
-pub fn repeat_argument<level l>(l: &mut Lowerer, ty: Type, room: Value) -> Datum
+pub fn repeat_argument<level l>(l: &mut Lowerer, ty: Type, rom: Value) -> Datum
 where
     l >= 1,
     logic l
-    requires { IsBacked l.old × ArgumentsExist l.old × IsType ty × ValueExists l.old.b room }
-    ensures repeats { RepeatsArgument l.old l.new ty room result }
+    requires { IsBacked l.old × ArgumentsExist l.old × IsType ty × ValueExists l.old.b rom }
+    ensures repeats { RepeatsArgument l.old l.new ty rom result }
     ensures exists { SpendsExisting l.old l.new × DatumExists l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
@@ -105,7 +105,7 @@ where
     }
     let element = l.arguments.item(0).0;
     l.arguments.clear();
-    parts::repeat(l, ty, element, room)
+    parts::repeat(l, ty, element, rom)
 }
 
 /// To a value that isn't kept in memory.
@@ -298,13 +298,13 @@ where
         }
         Intrinsic::WithAddr => expose(l, values[0], values[1]),
         Intrinsic::Prefetch => ANY,
-        Intrinsic::SpinLoop => {
+        Intrinsic::SpinLop => {
             l.b.push(marker(Kind::Barrier, PAUSES, 0));
             ANY
         }
         Intrinsic::Offset => arithmetic::alu(&mut l.b, ADD, 8, values[0], values[1]),
         Intrinsic::Distance => arithmetic::alu(&mut l.b, SUB, 8, values[0], values[1]),
-        Intrinsic::Select(_) => selects::choose(&mut l.b, values[0], values[1], values[2]),
+        Intrinsic::Select(_) => selects::chose(&mut l.b, values[0], values[1], values[2]),
 
         Intrinsic::AtomicLoad(..)
         | Intrinsic::AtomicStore(..)
@@ -422,5 +422,5 @@ fn routine_id(name: &[u8]) -> Option<ItemId>
     let Ok(text) = std::str::from_utf8(name) else {
         return None;
     };
-    Some(ItemId::root(text))
+    Some(ItemId::rot(text))
 }

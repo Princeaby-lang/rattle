@@ -12,14 +12,14 @@ from Rattle.core.specs.Numbers.FloatDigits use last_digits, text
 from Rattle.core.specs.Numbers.FloatPlaces use rounded_at
 from Rattle.core.specs.Text.Str use is_utf8, repeated
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Integer {𝓁} use nothing_after, run_is, runs_add
+from Rattle.std.crate.profs.Integer {𝓁} use nothing_after, run_is, runs_add
 from Rattle.std.specs.Fmt use Formatter, Writes, is_ok
 from RattleGenerated.Prelude use Ok, Result
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, drop_left, drop_of_length-le, length, lengths, replicate, take, take_left
 from native.Nat use
     div-div-eq-div-mul, eq-zero-or-pos, mul-pos, mul_assoc, one-le-pow, pow-suc, pow-succ'
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option
@@ -114,7 +114,7 @@ unfolding replicate
 zeros_are_digits zero = tt
 zeros_are_digits (suc count) = ((omega only, omega only), zeros_are_digits count)
 
-and_then : {W Early Late : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool)
+and_then : {W Early Late : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bol)
     (first second : List ℕ) {start middle end : Formatter W}
     {early : Result (Unit {0}) Early} {late : Result (Unit {0}) Late}
     → Writes written failed first start middle early
@@ -244,9 +244,9 @@ fmt-float-plain-write_digits-returns g it =
         (and_then g.W-Write.written g.W-Write.failed _ _ (rw (it.len-2.ensures.value, text) at it.write_zeros-2.ensures.value) grind
           (rw text at it.write_ascii-2.ensures.value)))
 
-pub fmt-float-plain-write_zeros-loop-count-init :
-    needs.fmt-float-plain-write_zeros-loop-count-init-goal
-fmt-float-plain-write_zeros-loop-count-init g it =
+pub fmt-float-plain-write_zeros-lop-count-init :
+    needs.fmt-float-plain-write_zeros-lop-count-init-goal
+fmt-float-plain-write_zeros-lop-count-init g it =
     let none : it.args.count - it.args.count ≡ 0 = omega only in
     (omega only, refl,
       (λ says. (refl, (says, λ never. absurd (cc only never))),
@@ -257,18 +257,18 @@ pub fmt-float-plain-write_zeros-write_ascii-requires :
 fmt-float-plain-write_zeros-write_ascii-requires g it =
     rw (it.split_at.ensures.front, it.as_slice.ensures.value) (digits_take _ _ (zeros_are_digits 64))
 
-pub fmt-float-plain-write_zeros-loop-count-preserved :
-    needs.fmt-float-plain-write_zeros-loop-count-preserved-goal
-fmt-float-plain-write_zeros-loop-count-preserved g it =
+pub fmt-float-plain-write_zeros-lop-count-preserved :
+    needs.fmt-float-plain-write_zeros-lop-count-preserved-goal
+fmt-float-plain-write_zeros-lop-count-preserved g it =
     let len = it.if-count-lt64.len in
-    let done = it.args.count - it.loop-count.count in
+    let done = it.args.count - it.lop-count.count in
     let run : it.split_at.result.0.now ≡ repeated len [ 48 ] =
       rw (it.split_at.ensures.front, it.as_slice.ensures.value) (run_is len 64 48 grind_qf) in
     let more : it.args.count - it.count.result ≡ done + len = grind_qf in
     (grind_qf, refl,
       rw (more, runs_add done len [ digit 0 ])
         (and_then {Early = Unit {0}} {Late = Unit {0}} g.W-Write.written g.W-Write.failed _ _ {early = Ok tt} {late = Ok tt}
-          it.loop-count.invariant.2 refl
+          it.lop-count.invariant.2 refl
           (rw (run, it.in_ok-write_ascii.is) at it.write_ascii.ensures.value)))
 
 pub fmt-float-plain-write_ascii-from_utf8_unchecked-requires :

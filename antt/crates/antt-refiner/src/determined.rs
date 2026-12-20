@@ -20,7 +20,7 @@ use antt_values::{
 use antt_values::{Exact, Map, Set};
 use std::collections::VecDeque;
 
-/// The work that goes into telling which places determine one exactly. What is not found costs a use time, and a print room.
+/// The work that goes into telling which places determine one exactly. What is not found costs a use time, and a print rom.
 const TO_TELL: u64 = 16_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,8 +34,8 @@ enum Class {
 #[derive(Clone, Copy)]
 struct Slot {
     ty: Val,
-    hidden: bool,
-    instance: bool,
+    hidden: bol,
+    instance: bol,
     /// met whole; the first explicit place whose type has it
     whole: Class,
     /// met whole or field by field, as far as that was asked
@@ -58,7 +58,7 @@ struct Job {
     /// the places that it would tell exactly
     exact: u64,
     /// it is the result, or what that comes to behind its binders
-    end: bool,
+    end: bol,
     /// how many calls were opened on the way to it
     deep: u32,
 }
@@ -80,10 +80,10 @@ struct Walk {
     /// implicit places that count as heads which a use gives
     known: u64,
     /// nothing counts under an instance
-    wary: bool,
-    rigid_names: bool,
-    /// the walk looks for the places that tell an implicit one exactly
-    prints: bool,
+    wary: bol,
+    rigid_names: bol,
+    /// the walk loks for the places that tell an implicit one exactly
+    prints: bol,
     /// the most calls that were opened on a way
     reached: u32,
 }
@@ -158,7 +158,7 @@ pub enum Reads {
     AFunction,
     /// its fields and target are all compared by arguments, in one reading
     AConstructor,
-    /// as a function of its type's parameters too, for what its fields tell at any depth
+    /// as a function of its type's parameters to, for what its fields tell at any depth
     AConstructorForPrints,
     /// a name that does not unfold shows its arguments
     AnInstance,
@@ -211,7 +211,7 @@ impl<'h> El<'_, 'h> {
         all
     }
 
-    fn names_what_is_wanted(&mut self, w: &mut Walk, job: &Job, v: Val, wanted: u64) -> bool {
+    fn names_what_is_wanted(&mut self, w: &mut Walk, job: &Job, v: Val, wanted: u64) -> bol {
         match self.places_in(w, v) & wanted {
             shared if shared == bit(63) => {
                 let far = self.far_places_in(w, v);
@@ -238,7 +238,7 @@ impl<'h> El<'_, 'h> {
         }
     }
 
-    fn is_own_face(&mut self, job: &Job, phi: Val) -> bool {
+    fn is_own_face(&mut self, job: &Job, phi: Val) -> bol {
         let (mut left, mut met) = (vec![phi], Set::default());
         while let Some(c) = left.pop() {
             // (a short face is paid for by what has made it)
@@ -264,7 +264,7 @@ impl<'h> El<'_, 'h> {
         }
     }
 
-    fn is_own_dim(&self, job: &Job, r: Val) -> bool {
+    fn is_own_dim(&self, job: &Job, r: Val) -> bol {
         matches!(self.m.view(r), View::Dim(l) if l >= job.given)
     }
 
@@ -314,7 +314,7 @@ impl<'h> El<'_, 'h> {
             _ if v.waits() => w.queue.push_back(Job { v, end, ..job }),
             View::Pi(_, cod) => {
                 let dom = self.m.pi_dom(v);
-                if let View::ProofSort(phi) = self.m.view(dom) {
+                if let View::ProfSort(phi) = self.m.view(dom) {
                     for s in self.own_faces(&job, phi) {
                         let v = self.m.subst(v, s);
                         let v = self.m.force(v);
@@ -361,7 +361,7 @@ impl<'h> El<'_, 'h> {
                 self.walk(w, Job { v: a, ..job });
                 self.walk_faces(w, Job { v: a, ..job }, self.m.parts(v).from(1));
             }
-            View::Lam(Binder::Proof(phi), _) => {
+            View::Lam(Binder::Prof(phi), _) => {
                 let phi = self.m.eval_in(self.m.scope_of(v), phi);
                 for s in self.own_faces(&job, phi) {
                     let body = self.on(v, s);
@@ -567,7 +567,7 @@ impl<'h> El<'_, 'h> {
         let mut ty = self.m.force(ty);
         while ty.tag() == Tag::Pi {
             let dom = self.m.pi_dom(ty);
-            if self.m.kind_of(dom) == Some(Kind::ProofSort) {
+            if self.m.kind_of(dom) == Some(Kind::ProfSort) {
                 return met.unwrap_or(Class::Not);
             }
             let x = self.untyped(depth, dom);
@@ -709,7 +709,7 @@ impl<'h> El<'_, 'h> {
 
     /// Finds which later places tell each place exactly. Calls are opened about as deep as the first walk had to, and without bound if that
     /// was more than eight; all within `TO_TELL`.
-    fn tells_exactly(&mut self, w: &mut Walk, jobs: &[Job], at_any_depth: bool) {
+    fn tells_exactly(&mut self, w: &mut Walk, jobs: &[Job], at_any_depth: bol) {
         let (until, most) = (
             self.m.meter.spent() + TO_TELL,
             w.reached.next_power_of_two(),
@@ -767,7 +767,7 @@ impl<'h> El<'_, 'h> {
                 first: u32::MAX,
                 exact: 0,
             });
-            if let View::ProofSort(phi) = self.m.view(dom) {
+            if let View::ProfSort(phi) = self.m.view(dom) {
                 let (all, at) = (self.branches(phi), self.m.push_on(at, Val::STAR));
                 if all.is_empty() {
                     found.push(self.read_way(base, &slots, None, it));
@@ -820,7 +820,7 @@ impl<'h> El<'_, 'h> {
             let never = match self.past_a_pi(&mut ty).map(|dom| self.m.node(dom)) {
                 Some(Node::Interval) => Some(NeverInferred::Dimension),
                 Some(Node::CofSort) => Some(NeverInferred::Cofibration),
-                Some(Node::PrfSort(_)) => Some(NeverInferred::ProofOfACofibration),
+                Some(Node::PrfSort(_)) => Some(NeverInferred::ProfOfACofibration),
                 _ => None,
             };
             match (place, never) {
@@ -925,13 +925,13 @@ impl<'h> El<'_, 'h> {
 
     /// What a type ends in, or is stuck on there, past its binders, which get the levels from `depth` on.
     pub fn ends_on(&mut self, mut depth: u32, mut ty: Val) -> Val {
-        loop {
+        lop {
             self.m.meter.walk(1);
             ty = self.m.force(ty);
             ty = match self.m.view(ty) {
                 View::Pi(..) => {
                     let dom = self.m.pi_dom(ty);
-                    if self.m.kind_of(dom) == Some(Kind::ProofSort) {
+                    if self.m.kind_of(dom) == Some(Kind::ProfSort) {
                         return ty;
                     }
                     let x = self.m.variable(depth, dom).1;

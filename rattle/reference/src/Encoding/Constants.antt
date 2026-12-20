@@ -18,13 +18,13 @@ from RattleReference.Encoding.Tables use callee, empty_table, entry
 from RattleReference.Names.Items use Id, Item, Items, a_constant, is_trait, item, no_item
 from RattleReference.Names.Queries use has_written_body
 from RattleReference.Prelude use
-    Action, Bool, List, Option, Result, [], accepted, expect, false, find, get, in_declared_order,
+    Action, Bol, List, Option, Result, [], accepted, expect, false, find, get, in_declared_order,
     invalid, is_empty, is_some, length, lift, map, nested, no_fuel, none, not, pure, require, some,
     starting_from, suc, true, try_map, undecided, unwrap, when, zero, zip, ℕ, if◌then◌else◌, ◌&&◌,
     ◌==◌, ◌>>=◌, ◌>>◌, ◌||◌, ◌∷◌
 from RattleReference.Traits use ParamEnv, normalize_fully, param_env
 from RattleReference.Types use
-    Ty, array_ty, bool, fuel, has_parameter, head, leaf, of_number, of_pointer, reference_ty, same,
+    Ty, array_ty, bol, fuel, has_parameter, head, leaf, of_number, of_pointer, reference_ty, same,
     substitute, unit
 from RattleReference.Typing.Bodies use type_body
 from RattleReference.Typing.Literals use literal_bits
@@ -34,7 +34,7 @@ from RattleReference.Typing.Tree use
     repeat, static, to_const, to_pointer, to_raw, to_slice, type_of, unary, unchanged, written
 from RattleTypeCheck.Scalars use on_target
 
-abbrev pub is_constant : Item → Bool
+abbrev pub is_constant : Item → Bol
 is_constant it = elim it.kind [ a_constant _ _ ↦ true | _ ↦ false ]
 
 abbrev to_constants : List Constant → Constants
@@ -47,7 +47,7 @@ as_value (scalar_constant ty bits) =
 as_value _ = invalid "a constant computes with an address"
 
 abbrev from_value : Mir.Ty → Option Value → Action Table Constant
-from_value ty (some (Value.bool it)) = pure (scalar_constant ty (if it then 1 else 0))
+from_value ty (some (Value.bol it)) = pure (scalar_constant ty (if it then 1 else 0))
 from_value ty (some (Value.int width it)) = pure (scalar_constant ty (to_bits width it))
 from_value ty (some (Value.float _ bits)) = pure (scalar_constant ty bits)
 from_value ty (some (Value.maybe_nan _ (some bits))) = pure (scalar_constant ty bits)
@@ -77,14 +77,14 @@ fold_operation _ _ (adjusted reborrow) [ a ] = pure a
 fold_operation _ _ (adjusted unchanged) [ a ] = pure a
 fold_operation _ _ _ _ = undecided "this operation in a static or a pattern's constant"
 
-abbrev takes_address : Operation → Bool
+abbrev takes_address : Operation → Bol
 takes_address (written (autoref _)) = true
 takes_address (adjusted (autoref _)) = true
 takes_address (written to_raw) = true
 takes_address (adjusted to_raw) = true
 takes_address _ = false
 
-abbrev is_just_variable : ℕ → Pattern → Bool
+abbrev is_just_variable : ℕ → Pattern → Bol
 is_just_variable x (binding _ own by_value _) = own == x
 is_just_variable _ _ = false
 
@@ -184,13 +184,13 @@ mod _ (env : ParamEnv) (owner : Id) where
         (if is_some (promoted_static (number, value))
             || not (is_empty (item env.items owner).generics.parameters)
           then []
-          else [ (id, type_of value), (nested id 0, bool) ])
+          else [ (id, type_of value), (nested id 0, bol) ])
         λ (it : Id × Ty). do
           (type, table) ← starting_from (empty_table env.items 0) (entry env 0 it.1)
           pure (it.0,
               record { terms = (erase_table core table).terms; type = erase core table type })
 
--- Of a number or a `bool`.
+-- Of a number or a `bol`.
 abbrev pub bits_of : Items → Expr → Result ℕ
 bits_of items e = do
   env ← param_env items no_item.generics

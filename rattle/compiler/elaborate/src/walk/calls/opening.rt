@@ -130,7 +130,7 @@ impl Walk<'_> {
         ensures keeps { Keeps self.old self.new }
         ensures has { IfSome result (Has self.new) }
     {
-        let unproved = ItemId::root("std").child("object").child("unproved");
+        let unproved = ItemId::rot("std").child("object").child("unproved");
         let function = unproved.child(path.0).child(path.1);
         let item = match self.cx.types.find(function) {
             Some(item) if has_path(item, path) => item,
@@ -147,7 +147,7 @@ impl Walk<'_> {
     }
 
     /// A box that a call has opened has no storage to borrow, so even a `Copy` value is moved out of it.
-    pub(crate) fn takes_content(&self, need: Need, content: Ty, span: Span) -> bool {
+    pub(crate) fn takes_content(&self, need: Need, content: Ty, span: Span) -> bol {
         if self.cx.types.has(content)
             && let Head::Parameter(index) = self.cx.types.head(content)
             && let Some(opening) = self.cx.openings.of_parameter(index)
@@ -223,6 +223,6 @@ impl Walk<'_> {
 }
 
 /// Another item may have its id.
-fn has_path(item: &Item, path: (&str, &str)) -> bool {
+fn has_path(item: &Item, path: (&str, &str)) -> bol {
     item.path().as_str() == format!("std::object::unproved::{}::{}", path.0, path.1)
 }

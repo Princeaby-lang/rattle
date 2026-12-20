@@ -41,7 +41,7 @@ def stopAgain : Option Stop → Sem Unit
 def process (stopped : Option Stop) : Sem Unit := do
   notifyHost (.delivering (.external (← regs).uintr.uinv) (← regs).rip)
   asEvent collect
-  unlessTrapped anyBool (stopAgain stopped)
+  unlessTrapped anyBol (stopAgain stopped)
 
 /-- The notification is normally in service at the APIC, and is ended there. SDM 3A 9.5.1 does not
 cover spurious interrupts or those of an external controller, which never enter service. They are
@@ -51,7 +51,7 @@ def notify (stopped : Option Stop) : Sem Unit := do
   if (← ask .readApic).isr.highest == some vector then do
     writeEoi
     process stopped
-  else if ← anyBool then Delivery.run (.external vector)
+  else if ← anyBol then Delivery.run (.external vector)
   else do
     maybe writeEoi
     process stopped

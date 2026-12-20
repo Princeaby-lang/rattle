@@ -4,7 +4,7 @@
 //! What is at hand: the list's terms, the goal's binders, the variables in reach, and the fields of those that are records.
 
 use super::Call;
-use super::proof::{Node, Pf};
+use super::prof::{Node, Pf};
 use super::read::Stated;
 use super::rules::{Given, Lemma};
 use super::solve::{From, Gives, Hyp, Sum};
@@ -15,11 +15,11 @@ use antt_values::globals::Field;
 use antt_values::{ConId, Cx, Entry, Map, Name, Val, View};
 use std::rc::Rc;
 
-/// The sums that are taken apart within the counts, and those that are looked at for that.
+/// The sums that are taken apart within the counts, and those that are loked at for that.
 const SUMS: [u64; 2] = [16, 64];
 /// The cases of one sum.
 const CASES: u32 = 16;
-/// How many parts of one term's type are looked at: a type may compute to pairs without end.
+/// How many parts of one term's type are loked at: a type may compute to pairs without end.
 const PARTS: u32 = 1_024;
 
 /// The steps in which a type may compute the binder of a case away.
@@ -43,11 +43,11 @@ pub struct Item {
     pub is: Is,
     from: From,
     /// of a field: the item that the walk began at
-    root: Id,
+    rot: Id,
     /// the depth of the context in which it was met
     cx: Cx,
     /// whether the forward rules were tried; the first that fitted, and what it made
-    asked: bool,
+    asked: bol,
     turned: Option<(usize, Rc<[Gives]>)>,
     sum: Option<Option<Rc<Sum>>>,
     lemma: Option<Option<Rc<Lemma>>>,
@@ -67,8 +67,8 @@ pub struct Hand {
     /// the goal's binders around the part in hand, the outermost first
     pub binders: Vec<Id>,
     reach: Option<Rc<[Id]>>,
-    /// by the roots, and whether the walk had counts
-    walks: Map<(Vec<Id>, bool), Rc<Walked>>,
+    /// by the rots, and whether the walk had counts
+    walks: Map<(Vec<Id>, bol), Rc<Walked>>,
     projected: Map<(Pf, Name), Pf>,
     reaches: antt_values::Reach,
 }
@@ -77,19 +77,19 @@ pub struct Hand {
 #[derive(Clone, Default)]
 pub struct Laid {
     pub items: Vec<Id>,
-    /// what the walks over fields did not look into, if they met a field or a seal
+    /// what the walks over fields did not lok into, if they met a field or a seal
     pub missed: Option<Missed>,
 }
 
 impl Call<'_, '_, '_> {
-    pub fn item(&mut self, cx: Cx, given: Given, from: From, root: Option<Id>) -> Id {
+    pub fn item(&mut self, cx: Cx, given: Given, from: From, rot: Option<Id>) -> Id {
         let is = self.what_is(cx, given.ty);
         let id = self.hand.items.len();
         self.hand.items.push(Item {
             given,
             is,
             from,
-            root: root.unwrap_or(id),
+            rot: rot.unwrap_or(id),
             cx,
             asked: false,
             turned: None,
@@ -120,12 +120,12 @@ impl Call<'_, '_, '_> {
         let l = cx.depth - 1;
         let (value, ty) = (self.tc.m.value_at(cx, l), self.tc.m.type_at(cx, l));
         let var = self.tc.var(cx, l);
-        let proof = self.pf(Node::Tm(var, cx.depth));
-        self.item(cx, Given { proof, value, ty }, From::AtHand, None)
+        let prof = self.pf(Node::Tm(var, cx.depth));
+        self.item(cx, Given { prof, value, ty }, From::AtHand, None)
     }
 
     /// Nothing is built on what holds an unknown. A hole of the text is a term like another.
-    pub fn is_open(&mut self, cx: Cx, both: [Val; 2]) -> bool {
+    pub fn is_open(&mut self, cx: Cx, both: [Val; 2]) -> bol {
         self.tc.m.open_blanks() != [0; 2]
             && both.iter().any(|&it| unknown(self.tc, cx, it).is_some())
     }
@@ -148,8 +148,8 @@ impl Call<'_, '_, '_> {
                 && (!self.is_open(cx, [value; 2]) || self.statement(cx, ty).is_some())
             {
                 let var = self.tc.var(cx, l);
-                let proof = self.pf(Node::Tm(var, cx.depth));
-                all.push(self.item(cx, Given { proof, value, ty }, From::AtHand, None));
+                let prof = self.pf(Node::Tm(var, cx.depth));
+                all.push(self.item(cx, Given { prof, value, ty }, From::AtHand, None));
             }
         }
         self.hand.reach.insert(all.into()).clone()
@@ -182,9 +182,9 @@ impl Call<'_, '_, '_> {
     }
 
     /// The fields of those that may be records.
-    pub fn walked(&mut self, cx: Cx, roots: &[Id], counted: bool) -> Rc<Walked> {
+    pub fn walked(&mut self, cx: Cx, rots: &[Id], counted: bol) -> Rc<Walked> {
         let may = |&it: &Id| matches!(self.hand.items[it].is, Is::Record | Is::Other);
-        let key = (Vec::from_iter(roots.iter().copied().filter(may)), counted);
+        let key = (Vec::from_iter(rots.iter().copied().filter(may)), counted);
         if let Some(known) = self.hand.walks.get(&key) {
             return known.clone();
         }
@@ -197,17 +197,17 @@ impl Call<'_, '_, '_> {
         let mut fields = Vec::new();
         for it in &found.fields {
             // (a listed record is read by its fields at once, as if they were listed; its term may hold a hole)
-            let root = key.0[it.root];
-            let listed = self.hand.listed.contains(&root);
+            let rot = key.0[it.rot];
+            let listed = self.hand.listed.contains(&rot);
             let written = listed && !self.for_search;
             if self.is_open(cx, [it.ty, if written { it.ty } else { it.value }]) {
                 continue;
             }
-            let from = self.hand.items[root].given.proof;
-            let proof = (found.path(it).into_iter()).fold(from, |of, f| self.projected(of, f));
+            let from = self.hand.items[rot].given.prof;
+            let prof = (found.path(it).into_iter()).fold(from, |of, f| self.projected(of, f));
             let (value, ty) = (it.value, it.ty);
             let from = if listed { From::AtHand } else { From::Field };
-            fields.push(self.item(cx, Given { proof, value, ty }, from, Some(root)));
+            fields.push(self.item(cx, Given { prof, value, ty }, from, Some(rot)));
         }
         let missed = found.missed;
         let it = Rc::new(Walked { fields, missed });
@@ -215,8 +215,8 @@ impl Call<'_, '_, '_> {
         it
     }
 
-    fn lay(&mut self, cx: Cx, roots: &[Id], counted: bool, laid: &mut Laid) {
-        let walked = self.walked(cx, roots, counted);
+    fn lay(&mut self, cx: Cx, rots: &[Id], counted: bol, laid: &mut Laid) {
+        let walked = self.walked(cx, rots, counted);
         laid.items.extend(&walked.fields);
         let its = &walked.missed;
         if walked.fields.is_empty() && its.seals.is_empty() && its.cut == Cut::No {
@@ -234,7 +234,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// The list's terms, with their fields; the goal's binders, the innermost first; what is in reach.
-    pub fn laid_out(&mut self, counted: bool) -> Laid {
+    pub fn laid_out(&mut self, counted: bol) -> Laid {
         let (listed, mut laid) = (self.hand.listed.clone(), Laid::default());
         laid.items.extend(&listed);
         self.lay(self.cx, &listed, counted, &mut laid);
@@ -244,7 +244,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// The fields of the binders and of what is in reach are added: each has a walk of its own.
-    pub fn add_fields(&mut self, cx: Cx, counted: bool, laid: &mut Laid) {
+    pub fn add_fields(&mut self, cx: Cx, counted: bol, laid: &mut Laid) {
         let binders = Vec::from_iter(self.hand.binders.iter().rev().copied());
         self.lay(cx, &binders, counted, laid);
         let reach = self.reach();
@@ -252,7 +252,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// The first forward rule is tried on each that has not been asked. Whether one fitted.
-    pub fn turn(&mut self, items: &[Id]) -> bool {
+    pub fn turn(&mut self, items: &[Id]) -> bol {
         let unasked = |it: &Item| !it.asked && !matches!(it.is, Is::Number | Is::Stated(_));
         let items = Vec::from_iter(items.iter().filter(|&&it| unasked(&self.hand.items[it])));
         if items.is_empty() {
@@ -305,7 +305,7 @@ impl Call<'_, '_, '_> {
         let mut all = Vec::new();
         for it in items.iter().map(|&it| &self.hand.items[it]) {
             let own = match it.is {
-                Is::Stated(says) => Some(Gives::Fact(says, it.given.proof)),
+                Is::Stated(says) => Some(Gives::Fact(says, it.given.prof)),
                 _ => None,
             };
             let turned = it.turned.iter().flat_map(|it| it.1.iter().cloned());
@@ -321,18 +321,18 @@ impl Call<'_, '_, '_> {
     }
 
     /// The sums among the items, and how many a count has left out.
-    pub fn sums(&mut self, items: &[Id], counted: bool) -> (Vec<Hyp>, usize) {
-        let [most, looks] = SUMS.map(|n| if counted { self.tc.more(n) } else { u64::MAX });
-        let (mut all, mut looked, mut left_out) = (Vec::new(), 0, 0);
+    pub fn sums(&mut self, items: &[Id], counted: bol) -> (Vec<Hyp>, usize) {
+        let [most, loks] = SUMS.map(|n| if counted { self.tc.more(n) } else { u64::MAX });
+        let (mut all, mut loked, mut left_out) = (Vec::new(), 0, 0);
         for &id in items {
             let it = &self.hand.items[id];
             let turned = it.turned.iter().flat_map(|it| it.1.iter().cloned());
             let mut found = Vec::from_iter(turned.filter(|it| matches!(it, Gives::Sum(_))));
             let from = it.from;
-            if it.is == Is::Sum && looked == looks {
+            if it.is == Is::Sum && loked == loks {
                 left_out += 1;
             } else if it.is == Is::Sum {
-                looked += 1;
+                loked += 1;
                 found.extend(self.sum_of(id).map(Gives::Sum));
             }
             for gives in found {
@@ -362,7 +362,7 @@ impl Call<'_, '_, '_> {
             .for_each(|it| (it.sum, it.asked, it.turned) = (None, false, None));
     }
 
-    /// `left`: the parts to look at, and the splits to take.
+    /// `left`: the parts to lok at, and the splits to take.
     fn sum(
         &mut self,
         cx: Cx,
@@ -373,11 +373,11 @@ impl Call<'_, '_, '_> {
         let (head, had) = (self.tc.m.force(it.ty), left[1]);
         let case = case.or(Some(self.tc.next_rigid()));
         let mut side = |call: &mut Self, ty| {
-            let ((name, proof), value, mut gives) = (call.own(), call.tc.rigid(ty).1, Vec::new());
+            let ((name, prof), value, mut gives) = (call.own(), call.tc.rigid(ty).1, Vec::new());
             call.collect(
                 cx,
                 rules,
-                (Given { proof, value, ty }, case),
+                (Given { prof, value, ty }, case),
                 &mut gives,
                 left,
             );
@@ -388,10 +388,10 @@ impl Call<'_, '_, '_> {
         match (sides, left[1].checked_sub(1)) {
             (Some(sides), Some(less)) => {
                 left[1] = less;
-                let (on, ty) = (it.proof, head);
+                let (on, ty) = (it.prof, head);
                 Some(Rc::new(Sum { on, ty, sides }))
             }
-            // (one that says nothing takes no room; one that has too many cases leaves none, so that those around it are not read)
+            // (one that says nothing takes no rom; one that has to many cases leaves none, so that those around it are not read)
             (sides, _) => {
                 left[1] = if sides.is_none() && left[1] > 0 {
                     had
@@ -426,7 +426,7 @@ impl Call<'_, '_, '_> {
         self.tc.m.deeper();
         let is = self.what_is(cx, it.ty);
         if let Is::Stated(says) = is {
-            return all.push(Gives::Fact(says, it.proof));
+            return all.push(Gives::Fact(says, it.prof));
         } else if is == Is::Number {
             return;
         }
@@ -456,8 +456,8 @@ impl Call<'_, '_, '_> {
                     && let Some(ty) = (self.free_of(cx, ty, case.filter(|_| names_one)))
                         .or_else(|| (self.what_is(cx, ty) == Is::Record).then_some(ty))
                 {
-                    let proof = self.projected(it.proof, label);
-                    self.collect(cx, rules, (Given { proof, value, ty }, case), all, left);
+                    let prof = self.projected(it.prof, label);
+                    self.collect(cx, rules, (Given { prof, value, ty }, case), all, left);
                 }
             }
         }
@@ -481,7 +481,7 @@ impl Call<'_, '_, '_> {
             if it.is == Is::Function && it.lemma.is_none() {
                 let (cx, given) = (it.cx, it.given);
                 let function = Function {
-                    term: self.written(cx, given.proof),
+                    term: self.written(cx, given.prof),
                     ty: given.ty,
                     levels: Vec::new(),
                     in_brackets: Vec::new(),
@@ -493,27 +493,27 @@ impl Call<'_, '_, '_> {
         all
     }
 
-    /// A variable that is a number is no proof of a premise, unless the list names it.
+    /// A variable that is a number is no prof of a premise, unless the list names it.
     pub fn givens(&self, items: &[Id]) -> Vec<Given> {
         let all = &self.hand.items;
-        let a_variable = |id: Id| all[id].is == Is::Number && all[id].root == id;
+        let a_variable = |id: Id| all[id].is == Is::Number && all[id].rot == id;
         let serves = |id: &&Id| !a_variable(**id) || self.hand.listed.contains(id);
         Vec::from_iter(items.iter().filter(serves).map(|&it| all[it].given))
     }
 
     /// As a statement or a sum, or by what a rule makes of it.
-    pub fn has_been_read(&self, id: Id) -> bool {
+    pub fn has_been_read(&self, id: Id) -> bol {
         let it = &self.hand.items[id];
         matches!(it.is, Is::Stated(_)) || it.turned.is_some() || matches!(it.sum, Some(Some(_)))
     }
 
     /// Whether a listed term brings something.
-    pub fn serves(&mut self, id: Id) -> bool {
+    pub fn serves(&mut self, id: Id) -> bol {
         let walked = self.walked(self.cx, &self.hand.listed.clone(), true);
         let own = walked
             .fields
             .iter()
-            .filter(|&&it| self.hand.items[it].root == id);
+            .filter(|&&it| self.hand.items[it].rot == id);
         let all = Vec::from_iter([id].into_iter().chain(own.copied()));
         self.turn(&all);
         all.iter().any(|&it| self.has_been_read(it)) || !self.sums(&all, true).0.is_empty()
@@ -525,7 +525,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// How many of the variables in reach are no numbers and are not read; `as_lemmas`: nor as lemmas.
-    pub fn unread_in_reach(&self, as_lemmas: bool) -> usize {
+    pub fn unread_in_reach(&self, as_lemmas: bol) -> usize {
         let a_lemma =
             |it: &Item| (it.lemma.iter().flatten()).any(|it| it.at_atoms && !it.to_be_turned);
         let serves = |it: &Item| it.is == Is::Number || as_lemmas && a_lemma(it);

@@ -40,23 +40,23 @@ from RattleLists.Elements use mapped_at
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Op, slice
 from RattleSpecializer.Meaning use Frame, at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     drop, drop-eq-get_or-cons as drop-cons, get_elem?, get_elem?-eq-get_or, get_or, length,
     length-append, length-map, take
-from std.Bool use false, false≢true, true, true≢false
+from std.Bol use false, false≢true, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub is_block : (op : Own-Op)
     → (opens (op_of op) ≡ true) × (closes (op_of op) ≡ false)
-    → ¬ (op ≡ Own-Op.Switch) × ¬ (op ≡ Own-Op.Storage) × ¬ (op ≡ Own-Op.Loop)
+    → ¬ (op ≡ Own-Op.Switch) × ¬ (op ≡ Own-Op.Storage) × ¬ (op ≡ Own-Op.Lop)
     → op_of op ≡ Op.block
 is_block Own-Op.Block _ _ = refl
 is_block Own-Op.Switch _ never = absurd (never.0 refl)
 is_block Own-Op.Storage _ never = absurd (never.1 refl)
-is_block Own-Op.Loop _ never = absurd (never.2 refl)
+is_block Own-Op.Lop _ never = absurd (never.2 refl)
 is_block Own-Op.Case never _ = absurd (true≢false never.1)
 is_block _ never _ = absurd (false≢true never.0)
 
@@ -198,7 +198,7 @@ mod _ (store : Store) (code : Code) (row : Instruction) (own : ℕ) (targets : L
           (λ it. IsInBody it own row (λ _. Is) × AreBefore own targets × (from ≡ suc own))
           (AddsOne before after next)
 
-    -- ## Storage, blocks and loops
+    -- ## Storage, blocks and lops
 
     pub storage_row :
         {terms middle later : Terms} {graph : Graph} {values more : List Usage}

@@ -29,7 +29,7 @@ from Rattle.simplify_theory.specs.Uses use All, Each, base, index, lhs, rhs
 from Rattle.wide_low.types use Loc
 from RattleLemmas.Options use IfSome
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -124,7 +124,7 @@ OpsOk st a b =
 abbrev pub RunsOk : Run → Run → Type 0
 RunsOk a b = (a.len ≡ b.len) × (a.first + a.len ≤ LISTS) × (b.first + b.len ≤ LISTS)
 
-abbrev pub RunsAlike : Bool → Run → Run → Type 0
+abbrev pub RunsAlike : Bol → Run → Run → Type 0
 RunsAlike r a b = r ≡ true → RunsOk a b
 
 pub record ReadList (st st' : State) (xs ys : List Operand) : Type 0 where
@@ -166,7 +166,7 @@ pub record SideStep (s s' : Table) : Type 0 where
 abbrev pub Whole : Table → Type 0
 Whole s = (s.bad ≡ false) × (s.values.full ≡ false)
 
-pub record FreeStep (s s' : Table) (i : Inst) (r : Bool) : Type 0 where
+pub record FreeStep (s s' : Table) (i : Inst) (r : Bol) : Type 0 where
   pub step : SideStep s s'
   pub taken :
       r ≡ true
@@ -197,7 +197,7 @@ LinePair here σ l l' τ =
     → Walk E here e e' τ xs ys
     → Walk E here e e' σ (l ∷ xs) (l' ∷ ys)
 
-abbrev pub is_call : Inst → Bool
+abbrev pub is_call : Inst → Bol
 is_call (Inst.Call g args results) = true
 is_call Inst.Nop = false
 is_call (Inst.Move a b) = false
@@ -252,11 +252,11 @@ pub record PairedLines (st st' : State) (f g : Func) (x y : ℕ) : Type 0 where
             (line_of g (get_or g.insts y Inst.Nop))
             τ
 
-abbrev pub PairsRoom : Pairs → Type 0
-PairsRoom p = (length p.reads ≡ 6) × (p.nreads ≤ 6)
+abbrev pub PairsRom : Pairs → Type 0
+PairsRom p = (length p.reads ≡ 6) × (p.nreads ≤ 6)
 
 -- what take leaves: the list was read, and the register of the write, if any, is new
-pub record Took (st st' : State) (p : Pairs) : Type 0 where
+pub record Tok (st st' : State) (p : Pairs) : Type 0 where
   pub stepped : Stepped st st'
   pub alike : st'.differ ≡ false → p.alike ≡ true
   pub reads : Sound st' → st'.needs.len ≡ st.needs.len → Each (OpsOk st) (sources p) (targets p)
@@ -267,13 +267,13 @@ pub record Took (st st' : State) (p : Pairs) : Type 0 where
       → Tracks st' (wrote σ (writes p.write).0 (writes p.write).1)
 
 abbrev pub NoCalls : State → State → Inst → Inst → Type 0
-NoCalls st st' i j = (p : Pairs) × Paired p i j × Took st st' p
+NoCalls st st' i j = (p : Pairs) × Paired p i j × Tok st st' p
 
 -- the pairs of a line that reads two operands or one register, and writes a register
 abbrev no_pair : Operands
 no_pair = record { source = Operand.Imm 0; target = Operand.Imm 0 }
 
-abbrev pub pairs_two : Bool → Two → Reg → Reg → Pairs
+abbrev pub pairs_two : Bol → Two → Reg → Reg → Pairs
 pairs_two alike x d d2 = record {
   alike = alike;
   reads = [ record { source = x.a; target = x.a2 }, record { source = x.b; target = x.b2 }, no_pair,
@@ -282,7 +282,7 @@ pairs_two alike x d d2 = record {
   write = Written.Both d d2;
 }
 
-abbrev pub pairs_one : Bool → Reg → Reg → Reg → Reg → Pairs
+abbrev pub pairs_one : Bol → Reg → Reg → Reg → Reg → Pairs
 pairs_one alike a a2 d d2 = record {
   alike = alike;
   reads = [ record { source = Operand.Reg a; target = Operand.Reg a2 }, no_pair, no_pair, no_pair,
@@ -291,7 +291,7 @@ pairs_one alike a a2 d d2 = record {
   write = Written.Both d d2;
 }
 
-abbrev pub pairs_pair : Bool → Two → Pairs
+abbrev pub pairs_pair : Bol → Two → Pairs
 pairs_pair alike x = record {
   alike = alike;
   reads = [ record { source = x.a; target = x.a2 }, record { source = x.b; target = x.b2 }, no_pair,
@@ -300,7 +300,7 @@ pairs_pair alike x = record {
   write = Written.Nothing;
 }
 
-abbrev pub pairs_store : Bool → Two → Operand → Operand → Pairs
+abbrev pub pairs_store : Bol → Two → Operand → Operand → Pairs
 pairs_store alike x s s2 = record {
   alike = alike;
   reads = [ record { source = x.a; target = x.a2 }, record { source = x.b; target = x.b2 },
@@ -317,11 +317,11 @@ abbrev pub test_two : Test → Test → Two
 test_two s t = record { a = lhs s; a2 = lhs t; b = rhs s; b2 = rhs t }
 
 -- what common leaves: two lines taken, neither a call, or nothing done
-abbrev pub Common : State → State → Inst → Inst → Bool → Type 0
+abbrev pub Common : State → State → Inst → Inst → Bol → Type 0
 Common st st' a b true = NoCalls st st' a b × (is_call a ≡ false) × (is_call b ≡ false)
 Common st st' a b false = st' ≡ st
 
-abbrev pub NoneLeft : Bool → ℕ → ℕ → ℕ → ℕ → Type 0
+abbrev pub NoneLeft : Bol → ℕ → ℕ → ℕ → ℕ → Type 0
 NoneLeft r x x_end y y_end = r ≡ false → (x_end ≤ x) × (y_end ≤ y)
 
 -- a walk from the state's names leads back to a walk of the whole lines
@@ -531,7 +531,7 @@ row_of f b = get_or f.blocks b no_block
 abbrev pub block_lines : Func → ℕ → List Line
 block_lines f b = lines_from f (row_of f b).insts.first (row_of f b).insts.len
 
-pub record Walked (r : Bool) (st st' : State) (t : Entries) (s : Steady) (f g : Func)
+pub record Walked (r : Bol) (st st' : State) (t : Entries) (s : Steady) (f g : Func)
     (block : Label) : Type 0 where
   pub ok : StateFit st'
   pub limits-before : st'.before.limits ≡ st.before.limits
@@ -600,12 +600,12 @@ StartsWell t s =
     (ks : List (ℕ × ℕ)) × (proposed t s 0 ≡ map (λ (p : ℕ × ℕ). same p.0 p.1) ks)
     × Distinct (keys_of ks)
 
-abbrev pub IsConst : Name → Bool
+abbrev pub IsConst : Name → Bol
 IsConst (Name.Const n) = true
 IsConst (Name.Entry x) = false
 IsConst (Name.Local n) = false
 
-pub record Marked (r : Bool) (st st' : State) (row : Row) : Type 0 where
+pub record Marked (r : Bol) (st st' : State) (row : Row) : Type 0 where
   pub ok : StateFit st'
   pub limits-before : st'.before.limits ≡ st.before.limits
   pub limits-after : st'.after.limits ≡ st.after.limits

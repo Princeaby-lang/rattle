@@ -8,9 +8,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌^◌, ◌≤◌
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Digits use from_le_bytes
 from RattleLemmas.Widths use w32, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, length, take
-from std.Bool use Bool, cond, not
+from std.Bol use Bol, cond, not
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -88,8 +88,8 @@ first_byte (first ∷ rest) = (first, rest)
 unfoldable pub byte : Parser ℕ
 byte = record { run = first_byte; shrinks = elim [ [] ↦ omega | _ ∷ _ ↦ omega ] }
 
-abbrev pub bool : Parser Bool
-bool = map1 (λ n. not (eqb n 0)) byte
+abbrev pub bol : Parser Bol
+bol = map1 (λ n. not (eqb n 0)) byte
 
 unfoldable pub four_bytes : Parser ℕ
 four_bytes = map1 (from_le_bytes w32) (take_bytes 4)
@@ -123,7 +123,7 @@ u128 = one_of u32 [ u64, map2 (λ low high. low + 2 ^ 64 * high) u64 u64 ]
 
 -- A sign, and then the distance from 0 or from -1.
 unfoldable pub i64 : Parser ℤ
-i64 = map2 (λ is_negative n. cond is_negative (negsuc n) (pos n)) bool u64
+i64 = map2 (λ is_negative n. cond is_negative (negsuc n) (pos n)) bol u64
 
 unfoldable pub option : {A : Type 0} → Parser A → Parser (Option A)
 option value = one_of (return None) [ map1 Some value ]

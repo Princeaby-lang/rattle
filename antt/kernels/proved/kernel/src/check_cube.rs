@@ -15,7 +15,7 @@ pub fn sides(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, ty: T) {
     agree_under(m, g, cx, both, ty, a, b)
 }
 
-fn is_system_on(face: T, t: T) -> bool {
+fn is_system_on(face: T, t: T) -> bol {
     tag(t) == SPLIT
         && tag(face) == COR
         && same(kid(face, 0), kid(t, 0))
@@ -41,7 +41,7 @@ fn check_split(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, ty: T) {
 }
 
 /// The value, as it stands, is not 𝕀, 𝔽 or [φ].
-fn no_binder_sort(v: T) -> bool {
+fn no_binder_sort(v: T) -> bol {
     let k = former(v);
     if k == DIMT
         || k == COFT
@@ -102,7 +102,7 @@ pub fn infer_out_s(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T) -> T {
 }
 
 /// A dimension of a face, where the bound ones are at these ends.
-fn is_one(r: T, ends: &Vec<bool>) -> bool {
+fn is_one(r: T, ends: &Vec<bol>) -> bol {
     if tag(r) == BVAR {
         want((aux(r) as usize) < ends.len(), EXT_BOUNDARY_SCOPE);
         ends[aux(r) as usize]
@@ -115,7 +115,7 @@ fn is_one(r: T, ends: &Vec<bool>) -> bool {
 }
 
 /// The text is a cofibration on the bound dimensions alone; the answer is whether it holds at these ends.
-fn holds_at(m: &mut M, face: T, ends: &Vec<bool>) -> bool {
+fn holds_at(m: &mut M, face: T, ends: &Vec<bol>) -> bol {
     advice::stack(&m.adv);
     advice::tick(&mut m.adv, 1);
     if tag(face) == CEQ {

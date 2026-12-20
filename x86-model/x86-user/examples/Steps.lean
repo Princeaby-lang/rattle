@@ -27,7 +27,7 @@ def pick (s : UserMachine interface State) : Option (UserMachineAction 0 interfa
 
 def main : IO Unit := do
   let bytes ← IO.FS.readBinFile "../examples/hello"
-  let some start := load host.boot (.ofList (bytes.toList.map (·.toBitVec))) launch ⟨0, 1⟩
+  let some start := load host.bot (.ofList (bytes.toList.map (·.toBitVec))) launch ⟨0, 1⟩
     | throw (.userError "not loadable")
   let mut s := start
   while true do

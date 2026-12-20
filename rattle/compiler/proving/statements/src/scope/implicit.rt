@@ -28,7 +28,7 @@ ghost { from Rattle.statements.specs.Subjects use Backs, HasSubject };
 ghost { from RattleLemmas.Tests use IsTrue };
 
 use crate::functions::is_exported;
-use crate::names::{Library, is_of_closure, list, logic, quote_bool};
+use crate::names::{Library, is_of_closure, list, logic, quote_bol};
 use crate::opaque::async_function_of;
 use crate::scope::{
     Arguments, Form, Level, LevelVariable, Mention, Scope, Shape, Slots, Sort, Value, own_levels,
@@ -142,10 +142,10 @@ impl<'a> Scope<'a> {
         &mut self,
         owner: ItemRef<'a>,
         ty: TypeRef<'a>,
-        wants_code: bool,
+        wants_code: bol,
     ) -> Result<(), Error> {
         let mut walk = Postorder::new(ty);
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter(ty) => walk.open(ty, ty.children_list().as_slice()),
                 Step::Leave(ty) => {
@@ -162,7 +162,7 @@ impl<'a> Scope<'a> {
         &mut self,
         owner: ItemRef<'a>,
         ty: TypeRef<'a>,
-        wants_code: bool,
+        wants_code: bol,
     ) -> Result<(), Error> {
         let mut found = Vec::new();
         match &ty.head_ref() {
@@ -191,7 +191,7 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    /// The types with ghost parameters in the fields of one that has no `impl Owns`. It takes those too.
+    /// The types with ghost parameters in the fields of one that has no `impl Owns`. It takes those to.
     pub fn held_by(&mut self, ty: DataRef<'a>) -> Result<Vec<(DataRef<'a>, Value<'a>)>, Error> {
         let mut held = Vec::new();
         for (source, _) in &ty.ghost_sources().ok_or(Error::UnknownGhostArguments)? {
@@ -270,7 +270,7 @@ impl<'a> Scope<'a> {
 
 impl<'a> Terms<'a> {
     /// The type that another item's slot belongs to, at these arguments. If this item has no slot for
-    /// it, a proof that calls the other has to choose.
+    /// it, a prof that calls the other has to chose.
     pub fn subject_at(
         &mut self,
         other: &Scope<'a>,
@@ -364,7 +364,7 @@ impl<'a> Terms<'a> {
     pub fn pointer_is_total(&self, pointer: &Value<'a>) -> Term {
         match self.slot_of_pointer(pointer, Sort::PointerIsTotal) {
             Some(own) => own,
-            None => quote_bool(self.own_measure(pointer).is_some()),
+            None => quote_bol(self.own_measure(pointer).is_some()),
         }
     }
 
@@ -414,7 +414,7 @@ impl<'a> Terms<'a> {
                 Ok(ghosts)
             }
             Sort::AnyDyn => Ok(logic("AnyDyn")),
-            Sort::DynIsTotal | Sort::PointerIsTotal => Ok(logic("Bool")),
+            Sort::DynIsTotal | Sort::PointerIsTotal => Ok(logic("Bol")),
             Sort::PointerMeasure => Ok(logic("PointerMeasure")),
             Sort::DynDrop => {
                 let ty = self.scope.follow(path, &own)?;
@@ -510,7 +510,7 @@ impl<'a> Terms<'a> {
 }
 
 /// Whether an item has the bound `Unconditional` on a function pointer's type.
-fn is_unconditional_pointer(item: ItemRef<'_>, ty: TypeRef<'_>) -> bool {
+fn is_unconditional_pointer(item: ItemRef<'_>, ty: TypeRef<'_>) -> bol {
     for bound in bounds_of(item) {
         if is_bound_of(bound, LangItem::Unconditional) && bound.children().any(|it| it.is(ty)) {
             return true;
@@ -519,7 +519,7 @@ fn is_unconditional_pointer(item: ItemRef<'_>, ty: TypeRef<'_>) -> bool {
     false
 }
 
-pub(crate) fn is_bound_of(bound: TypeRef<'_>, lang: LangItem) -> bool {
+pub(crate) fn is_bound_of(bound: TypeRef<'_>, lang: LangItem) -> bol {
     matches!(&bound.head_ref(), HeadRef::Bound { of, .. } if of.item().lang() == Some(lang))
 }
 
@@ -535,7 +535,7 @@ pub(crate) fn bounds_of<'a>(item: ItemRef<'a>) -> Vec<TypeRef<'a>> {
 }
 
 /// Whether a parameter has the bound `DynDrop`.
-pub(crate) fn is_droppable_dyn(item: ItemRef<'_>, index: u32) -> bool {
+pub(crate) fn is_droppable_dyn(item: ItemRef<'_>, index: u32) -> bol {
     dyn_drop_bound(item, index).is_some()
 }
 
@@ -600,7 +600,7 @@ pub(crate) fn signature_with(item: ItemRef<'_>, implementation: ItemRef<'_>) -> 
 }
 
 /// Whether its definitions take further levels.
-pub(crate) fn has_levels(item: ItemRef<'_>) -> bool {
+pub(crate) fn has_levels(item: ItemRef<'_>) -> bol {
     !binder_of_levels(item).get().generics().levels().is_empty()
 }
 
@@ -653,14 +653,14 @@ fn binder_of_levels<'a>(item: ItemRef<'a>) -> ItemRef<'a> {
 }
 
 /// Whether a `dyn` lists `Unconditional`, and so has its traits' default members.
-fn is_unconditional(object: TypeRef<'_>) -> bool {
+fn is_unconditional(object: TypeRef<'_>) -> bol {
     object
         .children()
         .any(|bound| is_bound_of(bound, LangItem::Unconditional))
 }
 
 /// A `dyn`'s `Drop`, `Future` and `fmt::Write` always have their default ones.
-pub fn has_a_contract(of: TraitRef<'_>) -> bool {
+pub fn has_a_contract(of: TraitRef<'_>) -> bol {
     !of.get().is_marker()
         && of.get().ghosts() != GhostMembers::Absent
         && !matches!(

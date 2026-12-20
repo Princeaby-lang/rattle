@@ -4,12 +4,12 @@
 -- The pages that threads have discarded, and have yet to unmap.
 
 from Prim.Native.Nat use ℕ
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleLanguage.Bytes use Range, in_range
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Kernel use whole_pages
-from RattleThreads.Proofs.Protocol use Spare, discarded
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from RattleThreads.Profs.Protocol use Spare, discarded
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -23,10 +23,10 @@ OwesNoMore old new = (part : Range) → owed_by new ≡ some part → owed_by ol
 pub owes_nothing : {old new : Option Spare} → owed_by new ≡ none → OwesNoMore old new
 owes_nothing is_none part never = absurd (none-ne-some part (sym is_none ∙ never))
 
-abbrev pub IsAway : (mapped leaving : ℕ → Bool) (address : ℕ) → Type 0
+abbrev pub IsAway : (mapped leaving : ℕ → Bol) (address : ℕ) → Type 0
 IsAway mapped leaving address = (leaving address ≡ true) × (mapped address ≡ false)
 
-abbrev pub StaysAway : (mapped leaving new_mapped new_leaving : ℕ → Bool) → Type 0
+abbrev pub StaysAway : (mapped leaving new_mapped new_leaving : ℕ → Bol) → Type 0
 StaysAway mapped leaving new_mapped new_leaving =
     (address : ℕ) → IsAway mapped leaving address → IsAway new_mapped new_leaving address
 
@@ -35,7 +35,7 @@ IsOwed spares id address =
     (part : Range) × (owed_by (spares id) ≡ some part)
     × (in_range (whole_pages part) address ≡ true)
 
-pub record Owes (mapped leaving : ℕ → Bool) (spares : ThreadId → Option Spare) : Type 0 where
+pub record Owes (mapped leaving : ℕ → Bol) (spares : ThreadId → Option Spare) : Type 0 where
   pub away :
       (id : ThreadId) (address : ℕ) → IsOwed spares id address → IsAway mapped leaving address
   pub apart : (id other : ThreadId) (address : ℕ)
@@ -43,9 +43,9 @@ pub record Owes (mapped leaving : ℕ → Bool) (spares : ThreadId → Option Sp
       → IsOwed spares other address
       → other ≡ id
 
-mod _ {mapped leaving : ℕ → Bool} {spares : ThreadId → Option Spare}
+mod _ {mapped leaving : ℕ → Bol} {spares : ThreadId → Option Spare}
     (owes : Owes mapped leaving spares) where
-  pub owes_less : (new_mapped new_leaving : ℕ → Bool) (new : ThreadId → Option Spare)
+  pub owes_less : (new_mapped new_leaving : ℕ → Bol) (new : ThreadId → Option Spare)
       → ((id : ThreadId) → OwesNoMore (spares id) (new id))
       → ((id : ThreadId) (address : ℕ)
           → IsOwed new id address
@@ -63,7 +63,7 @@ mod _ {mapped leaving : ℕ → Bool} {spares : ThreadId → Option Spare}
 
   mod _ (id : ThreadId) (part : Range) (new : ThreadId → Option Spare)
       (others : (other : ThreadId) → ¬ (other ≡ id) → new other ≡ spares other) where
-    abbrev inside : ℕ → Bool
+    abbrev inside : ℕ → Bol
     inside = in_range (whole_pages part)
 
     was_owed : (other : ThreadId) (address : ℕ)
@@ -121,7 +121,7 @@ mod _ {mapped leaving : ℕ → Bool} {spares : ThreadId → Option Spare}
         }
 
     -- What the others owe lies elsewhere.
-    pub owes_released : (new_mapped new_leaving : ℕ → Bool)
+    pub owes_released : (new_mapped new_leaving : ℕ → Bol)
         → owed_by (spares id) ≡ some part
         → owed_by (new id) ≡ none
         → ((address : ℕ)

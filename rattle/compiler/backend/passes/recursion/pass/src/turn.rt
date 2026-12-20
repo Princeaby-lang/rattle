@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Writes one round of the loop.
+//! Writes one round of the lop.
 
 ghost { from Rattle.mir.specs.Bodies use append, body_of, statement_of };
 ghost { from Rattle.mir.specs.Items use function_of, written_function_of };
@@ -83,7 +83,7 @@ pub fn pack(function: &Function<'_>, turned: &Turned) -> PackedFunction
     ensures {
         function_of result ≡ record (written_function_of function.now) {
           body =
-              starting (maybe_join turned.now.join) (Syntax.loop (body_of turned.now.round) ⨾ skip);
+              starting (maybe_join turned.now.join) (Syntax.lop (body_of turned.now.round) ⨾ skip);
         }
     }
 {
@@ -92,7 +92,7 @@ pub fn pack(function: &Function<'_>, turned: &Turned) -> PackedFunction
         let start = Operand::Constant(join.word.ty(), join.operation.neutral());
         body.push(&Statement::Assign(join.gatherer, Rvalue::Operand(start)));
     }
-    body.push(&Statement::Loop(turned.round.as_body()));
+    body.push(&Statement::Lop(turned.round.as_body()));
     PackedFunction::new(&Function {
         generics: Generics {
             parameter_count: function.generics.parameter_count,
@@ -106,7 +106,7 @@ pub fn pack(function: &Function<'_>, turned: &Turned) -> PackedFunction
     })
 }
 
-fn can_join(header: &Header, join: Option<Join>) -> bool
+fn can_join(header: &Header, join: Option<Join>) -> bol
     ensures gathers { IsTrue result → GathersInVariable header.now join }
     ensures theory {
         IsTrue result
@@ -123,13 +123,13 @@ fn can_join(header: &Header, join: Option<Join>) -> bool
     is_declared(header, join.gatherer, join.word)
 }
 
-fn is_word(ty: Ty, word: Word) -> bool
+fn is_word(ty: Ty, word: Word) -> bol
     ensures { IsTrue result → ty_of ty ≡ type_of (word_of word) }
 {
     ty == word.ty()
 }
 
-fn is_declared(header: &Header, local: Local, word: Word) -> bool
+fn is_declared(header: &Header, local: Local, word: Word) -> bol
     ensures { IsTrue result → IsDeclared header.now local word }
 {
     match header.declared_type(local) {
@@ -165,13 +165,13 @@ fn destination_of(statement: &Statement<'_>) -> Option<Local>
     }
 }
 
-fn may_stay(join: Join, statement: &Statement<'_>) -> bool
+fn may_stay(join: Join, statement: &Statement<'_>) -> bol
     ensures { IsTrue result → Passes (beside join) λ may. may (statement_of statement.now) }
 {
     !matches!(statement, Statement::Return(_)) && destination_of(statement) != Some(join.gatherer)
 }
 
-fn may_stay_inside(join: Join, statement: &Statement<'_>) -> bool
+fn may_stay_inside(join: Join, statement: &Statement<'_>) -> bol
     ensures {
         IsTrue result → Passes (beside join) λ may. every_inside may (statement_of statement.now)
     }
@@ -188,7 +188,7 @@ fn may_stay_inside(join: Join, statement: &Statement<'_>) -> bool
 }
 
 /// On every target.
-fn is_constant_of(word: Word, bits: u128) -> bool
+fn is_constant_of(word: Word, bits: u128) -> bol
     ensures { IsTrue result → is_constant_of (word_of word) bits ≡ true }
 {
     match word {
@@ -261,7 +261,7 @@ impl<'h, 'a> Machine<(Body<'a>, u32)> for Turner<'h, 'a> {
     }
 }
 
-// In these methods, `depth` counts the blocks and loops around the code.
+// In these methods, `depth` counts the blocks and lops around the code.
 impl<'h, 'a> Turner<'h, 'a> {
     /// Writes as far as the next statement that has bodies to rewrite.
     fn statements(&mut self, mut it: Partway<'a>) -> Next<'a>
@@ -296,7 +296,7 @@ impl<'h, 'a> Turner<'h, 'a> {
     {
         let level = match &inner {
             Inner::Block => Level::Block,
-            Inner::Loop => Level::Loop,
+            Inner::Lop => Level::Lop,
             _ => return Step::Call((body, outer.depth), (inner, outer)),
         };
         let Some(deeper) = outer.depth.checked_add(1) else {
@@ -319,9 +319,9 @@ impl<'h, 'a> Turner<'h, 'a> {
                 outer.out.push_block(&mut written);
                 self.after(outer)
             }
-            Inner::Loop => {
+            Inner::Lop => {
                 self.walk.levels.pop();
-                outer.out.push_loop(&mut written);
+                outer.out.push_lop(&mut written);
                 self.after(outer)
             }
             Inner::OnTrue(test, on_false) => {
@@ -352,7 +352,7 @@ impl<'h, 'a> Turner<'h, 'a> {
         self.statements(outer)
     }
 
-    fn keep(&mut self, statement: &Statement<'_>, out: &mut BodyBuf) -> bool
+    fn keep(&mut self, statement: &Statement<'_>, out: &mut BodyBuf) -> bol
         ensures {
             IsTrue result
             → (depth : ℕ) (rest : Syntax.Body)
@@ -373,7 +373,7 @@ impl<'h, 'a> Turner<'h, 'a> {
         true
     }
 
-    fn stays(&self, statement: &Statement<'_>) -> bool
+    fn stays(&self, statement: &Statement<'_>) -> bol
         ensures {
             IsTrue result → Stays (maybe_join self.now.walk.join) (statement_of statement.now)
         }
@@ -391,7 +391,7 @@ impl<'h, 'a> Turner<'h, 'a> {
         rest: Body<'a>,
         depth: u32,
         out: &mut BodyBuf,
-    ) -> bool
+    ) -> bol
         requires { GathersInVariable self.old.header.now self.old.walk.join }
         ensures {
             Ended self.old self.new depth
@@ -438,7 +438,7 @@ impl<'h, 'a> Turner<'h, 'a> {
         rest: Body<'a>,
         depth: u32,
         out: &mut BodyBuf,
-    ) -> bool
+    ) -> bol
         requires { GathersInVariable self.old.header.now self.old.walk.join }
         ensures {
             Ended self.old self.new depth
@@ -477,7 +477,7 @@ impl<'h, 'a> Turner<'h, 'a> {
     }
 
     /// Writes nothing if it fails.
-    fn pay(&self, owed: Owed, out: &mut BodyBuf) -> bool
+    fn pay(&self, owed: Owed, out: &mut BodyBuf) -> bol
         requires { (other : Operand) → owed ≡ Owed.JoinedWith other → IsSome self.now.walk.join }
         ensures { Paid self.now owed (body_of out.old) (body_of out.new) result }
     {
@@ -493,7 +493,7 @@ impl<'h, 'a> Turner<'h, 'a> {
     }
 
     /// It is joined before the call and not after, so reading it must not fault.
-    fn can_gather(&self, join: Join, other: Operand) -> bool
+    fn can_gather(&self, join: Join, other: Operand) -> bol
         ensures {
             IsTrue result
             → OfFunction self.now λ f.
@@ -519,7 +519,7 @@ impl<'h, 'a> Turner<'h, 'a> {
         }
     }
 
-    fn has_value(&self, local: Local) -> bool
+    fn has_value(&self, local: Local) -> bol
         ensures { IsTrue result → HasValue self.now local }
     {
         if local < self.header.parameter_count {

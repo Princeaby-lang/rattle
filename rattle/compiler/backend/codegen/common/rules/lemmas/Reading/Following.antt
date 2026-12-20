@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from Rattle.o3_interface.specs.Held use ◌≼◌
 from Rattle.o3_interface.specs.Lowered use MirState, Points, held_at
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use HasStepped, assuming, by_fault, by_step
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved, inside_loop, knowing_more
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved, inside_lop, knowing_more
 from Rattle.o3_tracking.specs.Activation use Activation, Agrees, IsLaidOut, setting
 from Rattle.o3_tracking.specs.Known use Known, Scope
 from Rattle.o3_tracking.specs.Reading.Laws use Obeys
@@ -16,21 +16,21 @@ from Rattle.o3_tracking.specs.Reading.Statements use At, Computes, IsAt
 from Rattle.o3_tracking.specs.Tracks use Tracks, either
 from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Denotation use or_fault, reserving
-from RattleDenotation.Operations use Call, Op, Room
+from RattleDenotation.Operations use Call, Op, Rom
 from RattleFunction.Agreement use IsWellFormed, block_is, is_real, is_visible
 from RattleFunction.Operations use HasFaulted, IsShared, MayFollow, resumed
 from RattleFunction.Processor use program_in
-from RattleFunction.Proofs.Frame use Grows, Slots, block_found, grows_reflexive, grows_transitive
+from RattleFunction.Profs.Frame use Grows, Slots, block_found, grows_reflexive, grows_transitive
 from RattleInstances.Thread use ThreadStep
 from RattleLanguage.Value use BlockId, Pointer
 from RattleMachine.Thread use Computation, at_node
 from RattleMemory.Memory use Block, Memory, block_id
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Stored use Tables
 from RattleTrees.Node use fault, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use Tree, node, ◌>>=◌
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -193,7 +193,7 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} where
   }
 
   -- What the code's state shows of MIR's may be used before it moves, if a test decides it.
-  pub learning : {tree : Computation} {code : it.Code} {Holds : Facts it} (test : Bool)
+  pub learning : {tree : Computation} {code : it.Code} {Holds : Facts it} (test : Bol)
       → ((regs : it.Regs) (bytes : Bytes) → Holds regs bytes → test ≡ true)
       → (test ≡ true → At it points tree now code Holds)
       → At it points tree now code Holds
@@ -220,7 +220,7 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} where
   pub at_fault : {code : it.Code} {Holds : Facts it} → At it points (node fault) now code Holds
   at_fault = record {
     goes = λ is_running. by_fault it.call (
-        subst⁻¹ HasFaulted (is_running ∙ ap (λ n. at_node n it.call.site.callers) (root-node fault))
+        subst⁻¹ HasFaulted (is_running ∙ ap (λ n. at_node n it.call.site.callers) (rot-node fault))
           tt);
   }
 
@@ -269,14 +269,14 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} where
     by_computing {Before} (inl (same, implies)) at = as_code same (knowing Before implies at)
     by_computing (inr steps) at = by_steps steps at
 
-  pub in_loop : {tree : Computation} {code : it.Code} {Holds : Facts it} (head : Points it.call.mid)
+  pub in_lop : {tree : Computation} {code : it.Code} {Holds : Facts it} (head : Points it.call.mid)
       → At it points tree now code Holds
       → At it (either points head) tree now code Holds
-  in_loop head at = record {
-    goes = λ is_running. inside_loop it.call.frame it.call.mid _ head (at.goes is_running);
+  in_lop head at = record {
+    goes = λ is_running. inside_lop it.call.frame it.call.mid _ head (at.goes is_running);
   }
 
-  -- MIR chooses, or passes a reserve.
+  -- MIR choses, or passes a reserve.
   pub by_silent_step :
       {tree : Computation} {code : it.Code} {Holds : Facts it} {slots : Slots} (next : Computation)
       → IsLaidOut it.call slots now
@@ -298,8 +298,8 @@ mod _ {it : Reader} {points : Points it.call.mid} {now : MirState} where
   }
 
 pub reserving-bind :
-    {A B : Type 0} (is_needed : Bool) (room : Room) (tree : Tree (Op ⊕ Call) A)
+    {A B : Type 0} (is_needed : Bol) (rom : Rom) (tree : Tree (Op ⊕ Call) A)
     (next : A → Tree (Op ⊕ Call) B)
-    → (reserving is_needed room tree >>= next) ≡ reserving is_needed room (tree >>= next)
+    → (reserving is_needed rom tree >>= next) ≡ reserving is_needed rom (tree >>= next)
 reserving-bind true _ _ next = node-bind _ next
 reserving-bind false _ _ _ = refl

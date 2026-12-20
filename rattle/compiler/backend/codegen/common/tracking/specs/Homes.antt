@@ -15,9 +15,9 @@ from RattleLanguage.Options use any
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Byte, Value, uninit
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -44,9 +44,9 @@ pub data Home : Type 0 where
 pub record Plan : Type 0 where
   pub home : Local → Home
   -- Only a table has its type's layout, or only a loan says where it is.
-  pub is_open : Local → Bool
+  pub is_open : Local → Bol
   -- These registers hold the same word for the whole body.
-  pub is_pinned : (register : ℕ) → Bool
+  pub is_pinned : (register : ℕ) → Bol
   pub table : Option ℕ  -- the one with the function's own table
   pub result : Option ℕ  -- the one with the address of its result
   -- The part of the area's spots that the pointer's storage takes.
@@ -54,12 +54,12 @@ pub record Plan : Type 0 where
   -- No statement names a spare local. Its spot has the bytes of this pointer's storage.
   pub mirrors : (spare : Local) → Option Local
 
-abbrev pub uses : Home → (register : ℕ) → Bool
+abbrev pub uses : Home → (register : ℕ) → Bol
 uses (in_pieces pieces) register = any (λ (it : Piece). eqb it.register register) pieces
 uses (pointed own _) register = eqb own register
 uses _ _ = false
 
-abbrev pub is_for_open : Home → Bool
+abbrev pub is_for_open : Home → Bol
 is_for_open (in_buffer _) = true
 is_for_open (pointed _ _) = true
 is_for_open (shared _) = true
@@ -86,15 +86,15 @@ abbrev pub seen_at : Home → Option ℕ
 seen_at (seen address) = some address
 seen_at _ = none
 
-abbrev pub is_shared : Home → Bool
+abbrev pub is_shared : Home → Bol
 is_shared (shared _) = true
 is_shared _ = false
 
-abbrev pub is_seen : Home → Bool
+abbrev pub is_seen : Home → Bol
 is_seen (seen _) = true
 is_seen _ = false
 
-abbrev pub is_overlaid : Home → Bool
+abbrev pub is_overlaid : Home → Bol
 is_overlaid (in_result _) = true
 is_overlaid (shared _) = true
 is_overlaid (seen _) = true
@@ -154,7 +154,7 @@ AreApart pieces =
     → i < j
     → (¬ (a.register ≡ b.register)) × (a.offset + a.size ≤ b.offset)
 
-abbrev pub IsHome : (is_pinned : ℕ → Bool) → Home → Type 0
+abbrev pub IsHome : (is_pinned : ℕ → Bol) → Home → Type 0
 IsHome is_pinned (in_pieces pieces) =
     AreApart pieces
     × ((i : ℕ) (it : Piece)

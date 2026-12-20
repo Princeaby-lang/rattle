@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether a function that a loop calls takes in a short one.
+//! Whether a function that a lop calls takes in a short one.
 
 use crate::{WORD, body_of, call, id, mix, return_if_large};
 use base::Name;
@@ -13,7 +13,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const SHORT: u64 = 2;
@@ -21,7 +21,7 @@ const SHORT: u64 = 2;
 pub fn report(name: &str, functions: Vec<Defined>) {
     let crates = vec![Bodies::new(functions, Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let optimized = optimize(id(0), &crates[0], &library, Budget::large(), &Pool::new(1));
+    let optimized = optimize(id(0), &crates[0], &library, Budget::large(), &Pol::new(1));
 
     let mut walk = Preorder::new(body_of(&optimized.functions()[1]), ());
     let mut is_called = false;
@@ -34,7 +34,7 @@ pub fn report(name: &str, functions: Vec<Defined>) {
     println!("{name}: called: {is_called}");
 }
 
-/// A loop calls the second, which calls the short one. That gives a number to a wrapper of the last,
+/// A lop calls the second, which calls the short one. That gives a number to a wrapper of the last,
 /// which the number makes cheaper.
 pub fn over_dear() -> Vec<Defined> {
     let (mut user, mut short, mut wrapper) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
@@ -53,9 +53,9 @@ pub fn over_dear() -> Vec<Defined> {
     last.push(&Statement::Cond(Copy(2), long.as_body(), Body::empty()));
     mix(&mut last, 49);
 
-    let tested = [WORD, WORD, Ty::Bool];
+    let tested = [WORD, WORD, Ty::Bol];
     vec![
-        define(0, &tested, 2, Hint::UNMARKED, looping()),
+        define(0, &tested, 2, Hint::UNMARKED, loping()),
         define(1, &tested, 2, Hint::NEVER, returning(user)),
         define(SHORT, &tested, 2, Hint::UNMARKED, returning(short)),
         define(3, &[WORD; 3], 3, Hint::INLINE, wrapper),
@@ -71,19 +71,19 @@ pub fn leaf() -> Vec<Defined> {
     }
     mix(&mut short, 50);
 
-    let tested = [WORD, WORD, Ty::Bool];
+    let tested = [WORD, WORD, Ty::Bol];
     vec![
-        define(0, &tested, 2, Hint::UNMARKED, looping()),
+        define(0, &tested, 2, Hint::UNMARKED, loping()),
         define(1, &tested, 2, Hint::NEVER, returning(user)),
         define(SHORT, &tested, 2, Hint::UNMARKED, returning(short)),
     ]
 }
 
-fn looping() -> BodyBuf {
+fn loping() -> BodyBuf {
     let (mut main, mut turn) = (BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0), Copy(1)]);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
     main
 }
 

@@ -4,7 +4,7 @@
 -- Instructions on vector, mask and tile registers.
 use X86.Base.Bits.{Bits}
 use X86.Base.Size.{Size, Size16Down, Size16Up, Size32Down, Size32Up}
-use X86.Init.{Bool, Option}
+use X86.Init.{Bol, Option}
 use X86.State.Mxcsr.{RoundMode}
 use X86.State.Regs.{Gpr, KReg, MReg, Seg, VReg}
 use X86.State.Tiles.{TReg}
@@ -285,7 +285,7 @@ pub data VpermOp : Type 0 where
 pub data PackSize : Type 0 where
   wb dw : PackSize
 
--- The sign bits of `selector` choose between the sources. In SSE it is XMM0.
+-- The sign bits of `selector` chose between the sources. In SSE it is XMM0.
 pub data SignBlend : Type 0 where
   legacy : (dst : VReg) (right : VecMem) → SignBlend
   vex : (length : VexLength) (dst left : VReg) (right : VecMem) (selector : VReg) → SignBlend
@@ -315,7 +315,7 @@ pub data SimdShuffle : Type 0 where
   -- PBLENDW, VPBLENDD, BLENDPS and BLENDPD.
   blend : (lane : Lane) (operands : Packed ⊥) (control : Bits 8) → SimdShuffle
   blendv : (lane : Size) (operands : SignBlend) → SimdShuffle
-  -- The mask chooses between the sources.
+  -- The mask choses between the sources.
   vblendm : (lane : Lane) (operands : Packed VecSource) → SimdShuffle
   vbroadcast : (lane : Lane) (operands : Unary VecMem) → SimdShuffle
   vpbroadcastGpr :
@@ -381,10 +381,10 @@ pub data CompareKind : Type 0 where
 
 -- The answer of a comparison for each way two floats can be related.
 pub record FloatPredicate : Type 0 where
-  pub less : Bool
-  pub equal : Bool
-  pub greater : Bool
-  pub unordered : Bool
+  pub less : Bol
+  pub equal : Bol
+  pub greater : Bol
+  pub unordered : Bol
   pub kind : CompareKind
 
 -- A product and a third term, either of which may be negated.
@@ -547,9 +547,9 @@ pub data Conversion : Type 0 where
 pub data Format8 : Type 0 where
   bf8 hf8 : Format8
 
--- What infinity and numbers too large for the format become.
-pub data TooLarge : Type 0 where
-  notFinite largest : TooLarge
+-- What infinity and numbers to large for the format become.
+pub data ToLarge : Type 0 where
+  notFinite largest : ToLarge
 
 -- The 16-bit elements of memory that are read into 32-bit lanes.
 pub data Elements : Type 0 where
@@ -589,12 +589,12 @@ pub data SimdConvert : Type 0 where
   vcvtne2ps2bf16 : (operands : Packed VecSource) → SimdConvert
   vcvt2ps2phx : (operands : Packed FloatSource) → SimdConvert
   -- VCVTPH2BF8, VCVTPH2HF8S and the like.
-  halfToFp8 : (format : Format8) (tooLarge : TooLarge) (operands : Unary VecSource) → SimdConvert
+  halfToFp8 : (format : Format8) (toLarge : ToLarge) (operands : Unary VecSource) → SimdConvert
   -- VCVT2PH2BF8 and the like.
   halfPairToFp8 :
-      (format : Format8) (tooLarge : TooLarge) (operands : Packed VecSource) → SimdConvert
+      (format : Format8) (toLarge : ToLarge) (operands : Packed VecSource) → SimdConvert
   -- VCVTBIASPH2BF8 and the like: bytes of the left source bias the rounding.
-  biasedToFp8 : (format : Format8) (tooLarge : TooLarge) (operands : Packed VecSource) → SimdConvert
+  biasedToFp8 : (format : Format8) (toLarge : ToLarge) (operands : Packed VecSource) → SimdConvert
   vcvthf82ph : (operands : Unary VecMem) → SimdConvert
   -- VCVTNEEPH2PS, VCVTNEOPH2PS, VBCSTNESH2PS and their BF16 versions.
   loadSingles :

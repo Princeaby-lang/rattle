@@ -10,16 +10,16 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
     Arms, BinaryOp, Body, BulkOp, Function, FunctionRef, GenericArg, Intrinsic, Local, Mode,
     Operand, Place, Rvalue, Statement, Ty, UnaryOp, VectorOp, address_of, align_from, align_of, arm,
-    assign, binary, bit_cast, block, bulk, c_function_pointer, call, cast, choose_bits, const_value,
+    assign, binary, bit_cast, block, bulk, c_function_pointer, call, cast, chose_bits, const_value,
     construct, copy, deref, element_of, exit, extract, field_of, from_table, function,
-    function_pointer, further, indirect, indirect_c, intrinsic, is_same, known, load, loop, method,
+    function_pointer, further, indirect, indirect_c, intrinsic, is_same, known, load, lop, method,
     mul_add, operand, otherwise, read_constant, rounding_cast, saturating_cast, size_from, size_of,
     skip, static_pointer, switch, table_part, table_pointer, thread_local_pointer, truncating_cast,
     unaligned, unary, variant_at, variant_of, vector, with_storage, with_witness, ◌⨾◌
 from RattleMirOptimizer.Vectors use SameVector
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -28,12 +28,12 @@ abbrev pub given : {A B : Type 0} → Option A → (A → List B) → List B
 given (some a) each = each a
 given none _ = []
 
-abbrev pub root_type : Place → Ty
-root_type (deref _ ty) = ty
-root_type (field_of place _ _) = root_type place
-root_type (element_of place _) = root_type place
-root_type (further place _) = root_type place
-root_type (unaligned place) = root_type place
+abbrev pub rot_type : Place → Ty
+rot_type (deref _ ty) = ty
+rot_type (field_of place _ _) = rot_type place
+rot_type (element_of place _) = rot_type place
+rot_type (further place _) = rot_type place
+rot_type (unaligned place) = rot_type place
 
 pub data EachBy {A B : Type 0} (R : A → B → Type 0) : List A → List B → Type 0 where
   both_empty : EachBy R [] []
@@ -99,9 +99,9 @@ mod _ (R : Operand → Operand → Type 0) where
     in_rounding_cast : {a b : Operand} (mode : Mode) (from to : Ty)
         → R a b
         → RvalueBy (rounding_cast mode from to a) (rounding_cast mode from to b)
-    in_choose_bits : {a b : Operand} (format : RattleIeee.Float.Format)
+    in_chose_bits : {a b : Operand} (format : RattleIeee.Float.Format)
         → R a b
-        → RvalueBy (choose_bits format a) (choose_bits format b)
+        → RvalueBy (chose_bits format a) (chose_bits format b)
     in_construct : {old new : List Operand} (ty : Ty) (variant : ℕ)
         → EachBy R old new
         → RvalueBy (construct ty variant old) (construct ty variant new)
@@ -156,16 +156,16 @@ arm_for (arm keys body rest) bits =
     cond (is_some (RattleLanguage.Options.find (eqb bits) keys)) body (arm_for rest bits)
 arm_for (otherwise body) _ = body
 
--- Whether the body has an exit to the block or loop around it at this depth.
+-- Whether the body has an exit to the block or lop around it at this depth.
 abbrev mutual
-  pub leaves : Body → (depth : ℕ) → Bool
+  pub leaves : Body → (depth : ℕ) → Bol
   leaves skip _ = false
   leaves (first ⨾ rest) depth = statement_leaves first depth || leaves rest depth
 
-  pub statement_leaves : Statement → (depth : ℕ) → Bool
+  pub statement_leaves : Statement → (depth : ℕ) → Bol
   statement_leaves (exit own) depth = eqb own depth
   statement_leaves (block body) depth = leaves body (suc depth)
-  statement_leaves (loop body) depth = leaves body (suc depth)
+  statement_leaves (lop body) depth = leaves body (suc depth)
   statement_leaves (with_storage _ _ body) depth = leaves body depth
   statement_leaves (with_witness _ _ _ _ body) depth = leaves body depth
   statement_leaves (Statement.cond _ on_true on_false) depth =
@@ -173,7 +173,7 @@ abbrev mutual
   statement_leaves (switch _ arms) depth = arms_leave arms depth
   statement_leaves _ _ = false
 
-  pub arms_leave : Arms → (depth : ℕ) → Bool
+  pub arms_leave : Arms → (depth : ℕ) → Bol
   arms_leave (arm _ body rest) depth = leaves body depth || arms_leave rest depth
   arms_leave (otherwise body) depth = leaves body depth
 
@@ -187,7 +187,7 @@ pub data IsSwitch (test : Operand) (arms : Arms) : Body → Type 0 where
   empty_switch : ((bits : ℕ) → arm_for arms bits ≡ skip) → IsSwitch test arms skip
 
 -- Whether it is a constant, or one of these locals.
-abbrev pub is_among : (types : List Ty) → Operand → Bool
+abbrev pub is_among : (types : List Ty) → Operand → Bol
 is_among types (copy x) = ltb x (length types)
 is_among _ _ = true
 
@@ -195,5 +195,5 @@ is_among _ _ = true
 abbrev pub with_body : Function → (more : List Ty) → Body → Function
 with_body f more body = record f { variables = f.variables ++ more; body = body }
 
-abbrev pub have_layouts : Context → List Ty → Bool
+abbrev pub have_layouts : Context → List Ty → Bol
 have_layouts context = RattleLanguage.Options.all λ ty. is_some (type_layout context ty)

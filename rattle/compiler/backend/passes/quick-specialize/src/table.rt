@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A list that is indexed by `u32`. It aborts only if it has no room for another index.
+//! A list that is indexed by `u32`. It aborts only if it has no rom for another index.
 
 ghost { from Rattle.specializer.specs.Internal.Lists use AreDescending, grown, overwritten };
 ghost { from RattleLemmas.Lists use slice as slice_range };
@@ -21,11 +21,11 @@ pub const NONE: u32 = u32::MAX;
 
 #[derive(Drop)]
 pub struct Table<T> {
-    /// The first `len` of these. The others are room.
+    /// The first `len` of these. The others are rom.
     items: Vec<T>,
     len: u32,
-    /// The least room that it has after growing.
-    least_room: usize,
+    /// The least rom that it has after growing.
+    least_rom: usize,
     ghost invariant: {
         (len ≤ length items) × (length items < 2 ^ 32 - 1)
     },
@@ -68,7 +68,7 @@ impl Span {
     }
 }
 
-/// How many items a table has room for once it has any.
+/// How many items a table has rom for once it has any.
 const LEAST_ROOM: usize = 256;
 
 /// The last two numbers are never indices.
@@ -79,34 +79,34 @@ const ROOM_AT_ONCE: usize = 128;
 #[cold]
 #[inline(never)]
 #[total]
-fn make_room<T>(items: &mut Vec<T>, len: usize, least: usize)
+fn make_rom<T>(items: &mut Vec<T>, len: usize, least: usize)
     requires { (vec_len items.old ≤ len) × (len < 2 ^ 32) }
     ensures same { (items.new ≡ items.old) × (vec_len items.new ≡ vec_len items.old) }
     ensures fits { len < 2 ^ 32 - 1 }
 {
     let len = checked::to_u32(len + 1) as usize - 1;
-    let room = (4 * items.capacity().min(MOST_ROOM))
+    let rom = (4 * items.capacity().min(MOST_ROOM))
         .max(least)
         .min(MOST_ROOM)
         .max(len);
-    items.reserve(room - items.len());
+    items.reserve(rom - items.len());
 }
 
-/// The room is written a little at a time, so that no page is touched long before its use.
+/// The rom is written a little at a time, so that no page is touched long before its use.
 #[cold]
 #[inline(never)]
 #[total]
-fn add_room<T: Copy>(items: &mut Vec<T>, len: usize, value: T, least: usize)
+fn add_rom<T: Copy>(items: &mut Vec<T>, len: usize, value: T, least: usize)
     requires { (length items.old < len) × (len < 2 ^ 32) }
     ensures items { take (length items.old) items.new ≡ items.old }
-    ensures room { (len ≤ length items.new) × (length items.new < 2 ^ 32 - 1) }
+    ensures rom { (len ≤ length items.new) × (length items.new < 2 ^ 32 - 1) }
 {
     reserve(items, len, least);
     let end = (len + ROOM_AT_ONCE).min(items.capacity()).min(MOST_ROOM);
     items.resize_with_copies(end.max(len), value);
 }
 
-/// One test covers the room and the range of the indices.
+/// One test covers the rom and the range of the indices.
 #[inline(always)]
 #[total]
 fn reserve<T>(items: &mut Vec<T>, len: usize, least: usize)
@@ -115,7 +115,7 @@ fn reserve<T>(items: &mut Vec<T>, len: usize, least: usize)
     ensures fits { len < 2 ^ 32 - 1 }
 {
     if items.capacity().min(MOST_ROOM) < len {
-        make_room(items, len, least);
+        make_rom(items, len, least);
     }
 }
 
@@ -138,7 +138,7 @@ impl<T: Copy> Table<T> {
         Table {
             items: Vec::new(),
             len: 0,
-            least_room: LEAST_ROOM,
+            least_rom: LEAST_ROOM,
         }
     }
 
@@ -150,16 +150,16 @@ impl<T: Copy> Table<T> {
         Table {
             items: Vec::with_capacity(capacity),
             len: 0,
-            least_room: LEAST_ROOM,
+            least_rom: LEAST_ROOM,
         }
     }
 
-    /// For a table that mostly gets much larger once it outgrows its first room.
+    /// For a table that mostly gets much larger once it outgrows its first rom.
     #[total]
-    pub fn leap_to(&mut self, room: usize)
+    pub fn leap_to(&mut self, rom: usize)
         ensures { self.new ≡ self.old }
     {
-        self.least_room = room;
+        self.least_rom = rom;
     }
 
     #[inline(always)]
@@ -172,7 +172,7 @@ impl<T: Copy> Table<T> {
 
     #[inline(always)]
     #[total]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { IsTrue result ↔ (length self.now ≡ 0) }
     {
         self.len == 0
@@ -187,7 +187,7 @@ impl<T: Copy> Table<T> {
         self.as_slice()[index as usize]
     }
 
-    /// For an item that is too large to copy.
+    /// For an item that is to large to copy.
     #[inline(always)]
     #[total]
     pub fn lend(&self, index: u32) -> &T
@@ -271,7 +271,7 @@ impl<T: Copy> Table<T> {
         self.as_slice().get(index as usize).copied()
     }
 
-    /// Returns the item's index. It aborts if there is no room for another index.
+    /// Returns the item's index. It aborts if there is no rom for another index.
     #[inline(always)]
     #[total]
     pub fn push(&mut self, value: T) -> u32
@@ -282,7 +282,7 @@ impl<T: Copy> Table<T> {
     {
         let len = self.len;
         if len as usize == self.items.len() {
-            add_room(&mut self.items, len as usize + 1, value, self.least_room);
+            add_rom(&mut self.items, len as usize + 1, value, self.least_rom);
         }
         self.items[len as usize] = value;
         self.len = len + 1;
@@ -329,7 +329,7 @@ impl<T: Copy> Table<T> {
     {
         if self.len < len {
             if self.items.len() < len as usize {
-                add_room(&mut self.items, len as usize, value, self.least_room);
+                add_rom(&mut self.items, len as usize, value, self.least_rom);
             }
             overwrite(&mut self.items[self.len as usize..], len - self.len, value);
             self.len = len;

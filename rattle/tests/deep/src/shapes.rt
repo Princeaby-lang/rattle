@@ -18,12 +18,12 @@ fn same<T>(value: T) -> T { value }
 fn none() -> Option<u8> { None }
 macro_rules! same { ($value:expr) => { $value }; }
 fn run<F: Future>(mut future: F) {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     while let Poll::Pending = F::poll(&pin mut future, &mut context) {}
 }
 ";
 
-pub const IN_FUNCTION: &str = "fn f(a: u64, b: bool) -> u64 { $SHAPE } fn main() { f(1, true); }";
+pub const IN_FUNCTION: &str = "fn f(a: u64, b: bol) -> u64 { $SHAPE } fn main() { f(1, true); }";
 
 /// Bodies of that function.
 pub const BODIES: &str = "\
@@ -47,7 +47,7 @@ ifs_in_conditions*: («if (»b«) { b } else { false }») as u64
 else_ifs: «if a == $I { $I } else »{ 1 }
 matches: «match a { 0 => 0, _ => »a« }»
 matched_matches: «match (»a«) { 0 => 1, x => x }»
-loops*: «loop { break »a« }»
+lops*: «lop { break »a« }»
 labels*: «'l$I: { if b { break 'l0 a; } »a« }»
 lets: «let x = { »let x = a; « x };» x
 let_elses*: «let Some(_) = none() else { »return 0; « }; return 1;»
@@ -82,14 +82,14 @@ modules*: pub fn g() {} «pub mod m { »pub fn h() { «super::»g() } « }» fn 
 import_tree*: «pub mod m { »pub fn g() {} « }» use crate::«m::{»g«}»; fn main() { g(); }
 awaits: async fn g() {} pub async fn h() { «g().await; »} fn main() { run(h()); }
 awaited_arguments*: async fn g(x: u8) -> u8 { x } pub async fn h() -> u8 { «g(»1«).await» } fn main() { run(h()); }
-await_in_ifs: async fn g() {} pub async fn h(b: bool) { «if b { »g().await; « }» } fn main() { run(h(false)); }
+await_in_ifs: async fn g() {} pub async fn h(b: bol) { «if b { »g().await; « }» } fn main() { run(h(false)); }
 locals_across_await*: async fn g() {} pub async fn h() { «let _d$I = Noisy; » g().await; } fn main() { run(h()); }
 ";
 
 /// Crates that have an error.
 pub const REFUSED: &str = "\
 mismatch: fn g(x: «Option<»u8«>») -> «Option<»u16«>» { x } fn main() {}
-missing_arm*: fn g(x: «(»bool«,)») -> u8 { match x { «(»true«,)» => 1 } } fn main() {}
+missing_arm*: fn g(x: «(»bol«,)») -> u8 { match x { «(»true«,)» => 1 } } fn main() {}
 moved*: fn g(x: «Wrap<»Noisy«>») -> Noisy { let _y = x« .0»; x« .0» } fn main() {}
 unclosed: fn main() { «(»
 syntax: fn main() { «{ let = »« }» }

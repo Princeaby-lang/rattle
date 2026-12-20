@@ -57,16 +57,16 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use CarryOp, carry_to_wor
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Chains use
     chain_byte, chain_carry, chain_flag, chain_of, chain_reads, chain_word
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Keys use to_word_low
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use
     Answers, Ran, exec_Const, exec_set, put_byte, when
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_same
-from RattleLemmas.Proofs.Tests use either_passes
+from RattleLemmas.Profs.Memory use update_same
+from RattleLemmas.Profs.Tests use either_passes
 from RattleLemmas.Tests use Passes, is_one_of
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLemmas.Words use low_part
-from std.Bool use Bool, not
+from std.Bol use Bol, not
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -79,20 +79,20 @@ imm_not_reg b h = subst IsReg h.1 tt
 ran_to :
     (π : ℕ → Places) (G : Mid.Graph) (L : Graph) (κ : Choice) (past : List Mid.Line)
     (live after : Live) (d : ℕ) (pre : List LowInst) (acc g : XReg) (o : AluOp)
-    (V : ℕ → Words → Mem → ℕ) (Y : Words → Bool)
+    (V : ℕ → Words → Mem → ℕ) (Y : Words → Bol)
     → CarryOp o
     → ¬ (StaysGeneral κ after d acc.n)
     → Moment π G L κ past live (λ area ρ m t first. Runs pre t m λ t₁ m₁.
       (m₁ ≡ m)
       × Keeps κ after d t t₁
-      × (v : Bool) × (holds XCond.B t₁.flags ≡ some v)
+      × (v : Bol) × (holds XCond.B t₁.flags ≡ some v)
       × (put w64
             (t₁.gpr acc.n)
-            (alu_val o (of_bool v) w64 (low_part w64 (t₁.gpr acc.n)) (low_part w64 (t₁.gpr g.n)))
+            (alu_val o (of_bol v) w64 (low_part w64 (t₁.gpr acc.n)) (low_part w64 (t₁.gpr g.n)))
           ≡ V area ρ m)
       × Answers
           (when XCond.B)
-          (alu_flags o (of_bool v) w64 (low_part w64 (t₁.gpr acc.n)) (low_part w64 (t₁.gpr g.n)))
+          (alu_flags o (of_bol v) w64 (low_part w64 (t₁.gpr acc.n)) (low_part w64 (t₁.gpr g.n)))
           (Y ρ))
     → Ran π G L κ past live after d
         (pre ++ [ Inst.Op (Op.AluTo o Width.W64 (Rm.Reg acc) g) ])
@@ -115,20 +115,20 @@ ran_to π G L κ past live after d pre acc g o V Y op free k area ρ m t first q
         (k area ρ m t first q st))
 
 -- what the flags and the first word leave
-abbrev Ready₁ : (Words → Bool) → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
+abbrev Ready₁ : (Words → Bol) → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
 Ready₁ X acc l area ρ t₀ t₁ m =
     Answers (when XCond.B) t₁.flags (X ρ) × (t₁.gpr acc.n ≡ operand ρ l) × Fit t₁
 
 -- the same with the second word in a register
 abbrev Ready₂ :
-    (Words → Bool) → XReg → Operand → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
+    (Words → Bol) → XReg → Operand → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
 Ready₂ X acc l g r area ρ t₀ t₁ m = Ready₁ X acc l area ρ t₀ t₁ m × (t₁.gpr g.n ≡ operand ρ r)
 
 code_to : (a b p : List LowInst) (y : LowInst) → a ++ (b ++ (p ++ [ y ])) ≡ ((a ++ b) ++ p) ++ [ y ]
 code_to a b p y = rw (append_assoc (a ++ b) p [ y ], append_assoc a b (p ++ [ y ]))
 
 -- the flag in CF, the word in a new register, and the step
-pub chain_stepped : (c c₁ c₂ c₃ c₄ : Cx) (less : Bool) (a b k : Reg) (acc : XReg)
+pub chain_stepped : (c c₁ c₂ c₃ c₄ : Cx) (less : Bol) (a b k : Reg) (acc : XReg)
     → Ready c
     → AsFlagged c c₁ (low_bit (Operand.Reg k)) XCond.B
     → Did c₁ c₂ []
@@ -254,7 +254,7 @@ chain_stepped c c₁ c₂ c₃ c₄ less a b k acc ready compared fresh at put' 
                                 (operand ρ r) (x.2.general gr.n) h.2.1 in
                             (h.0, Keeps-fewer κ in_after dead_after h.1, X ρ, x.0,
                               carry_to_word Size.S64 Width.W64 (wide_is Size.S64) (chain_of less)
-                                  (of_bool (X ρ)) (t₁.gpr acc.n) (t₁.gpr gr.n) (operand ρ l)
+                                  (of_bol (X ρ)) (t₁.gpr acc.n) (t₁.gpr gr.n) (operand ρ l)
                                   (operand ρ r) (x.2.general acc.n) (x.2.general gr.n) x.1 h.2.1
                                 ∙ chain_word m.space.floats less (ρ a.id) (ρ b.id) (ρ k.id),
                               rw (lo, lg) (chain_flag less (ρ a.id) (ρ b.id) (ρ k.id))))
@@ -263,7 +263,7 @@ chain_stepped c c₁ c₂ c₃ c₄ less a b k acc ready compared fresh at put' 
 
 -- what the flags say after a step
 pub ends_flagged :
-    (c c' : Cx) (code : List LowInst) (acc : XReg) (V : ℕ → Words → Mem → ℕ) (Y : Words → Bool)
+    (c c' : Cx) (code : List LowInst) (acc : XReg) (V : ℕ → Words → Mem → ℕ) (Y : Words → Bol)
     → Ends c c' code acc V Y
     → FlaggedAs c c' code Y XCond.B
 ends_flagged c c' code acc V Y e π live after d noted small small' live₀ enter g grew whole area ρ m
@@ -274,18 +274,18 @@ ends_flagged c c' code acc V Y e π live after d noted small small' live₀ ente
 -- 0 in a register, and then the flag in its low byte
 flag_runs :
     (π : ℕ → Places) (G : Mid.Graph) (L : Graph) (κ : Choice) (k : XReg) (t : Regs) (m : Mem)
-    (v : Bool)
+    (v : Bol)
     → holds XCond.B t.flags ≡ some v
     → Runs
         [ Inst.Op (Op.Const k 0), Inst.Op (Op.Set XCond.B (Rm.Reg k)) ]
         t m
-        λ t' m'. (m' ≡ m) × (t'.gpr k.n ≡ of_bool v) × Only k.n t t' × (t'.flags ≡ t.flags)
+        λ t' m'. (m' ≡ m) × (t'.gpr k.n ≡ of_bol v) × Only k.n t t' × (t'.flags ≡ t.flags)
 unfolding Runs
 flag_runs π G L κ k t m v h =
     let c₁ = set_gpr (set_flags (core t m) t.flags) k.n (0 % 2 ^ 64) in
     let t₁ = wrote t m k.n (0 % 2 ^ 64) t.flags in
     let goal : Regs → Mem → Type 0 =
-      λ t' m'. (m' ≡ m) × (t'.gpr k.n ≡ of_bool v) × Only k.n t t' × (t'.flags ≡ t.flags) in
+      λ t' m'. (m' ≡ m) × (t'.gpr k.n ≡ of_bol v) × Only k.n t t' × (t'.flags ≡ t.flags) in
     runs-op (Op.Const k 0) [ Inst.Op (Op.Set XCond.B (Rm.Reg k)) ] t m goal c₁
       (exec_Const π G L κ k 0 (core t m))
       (runs-op (Op.Set XCond.B (Rm.Reg k)) [] t₁ m goal _
@@ -297,7 +297,7 @@ flag_runs π G L κ k t m v h =
 pub pair_code :
     (π : ℕ → Places) (G : Mid.Graph) (L : Graph) (κ : Choice) (past : List Mid.Line)
     (live after : Live) (d : ℕ) (sum k : Reg) (acc : XReg) (code : List LowInst)
-    (V : ℕ → Words → Mem → ℕ) (Y : Words → Bool)
+    (V : ℕ → Words → Mem → ℕ) (Y : Words → Bol)
     → sum.id ≢ k.id
     → acc.n ≢ 32 + k.id
     → ¬ (StaysGeneral κ after d (32 + sum.id))
@@ -313,14 +313,14 @@ pub pair_code :
           (m' ≡ m)
           × Keeps κ after d t t'
           × (t'.gpr (32 + sum.id) ≡ V area ρ m)
-          × (t'.gpr (32 + k.id) ≡ of_bool (Y ρ))
+          × (t'.gpr (32 + k.id) ≡ of_bol (Y ρ))
 pair_code π G L κ past live after d sum k acc code V Y ne apart free-s free-k ran area ρ m t first q
       st =
     let goal : Regs → Mem → Type 0 = λ t' m'.
       (m' ≡ m)
       × Keeps κ after d t t'
       × (t'.gpr (32 + sum.id) ≡ V area ρ m)
-      × (t'.gpr (32 + k.id) ≡ of_bool (Y ρ)) in
+      × (t'.gpr (32 + k.id) ≡ of_bol (Y ρ)) in
     let set = [ Inst.Op (Op.Const (vreg k) 0), Inst.Op (Op.Set XCond.B (Rm.Reg (vreg k))) ] in
     Runs-append code (set ++ mov_code (vreg sum) acc) t m goal (
       Runs-map code t m _ _
@@ -341,7 +341,7 @@ pair_code π G L κ past live after d sum k acc code V Y ne apart free-s free-k 
 -- what a step left, at the point where the code after it has run
 ended_at :
     (c c₂ c' : Cx) (π : ℕ → Places) (live : Live) (enter : List LowInst) (g : Func)
-    (a code rest : List LowInst) (acc : XReg) (V : ℕ → Words → Mem → ℕ) (Y : Words → Bool)
+    (a code rest : List LowInst) (acc : XReg) (V : ℕ → Words → Mem → ℕ) (Y : Words → Bol)
     (after : Live) (e : ℕ)
     → Ready c₂
     → Ready c'
@@ -386,7 +386,7 @@ three_blind op a b k d apart area ρ m v =
       refl
 
 -- the step, the carry as a word and the word in its register
-pub carried_pair : (c c₁ c₂ c₃ c₄ : Cx) (less : Bool) (s k a b d : Reg) (acc dst : XReg)
+pub carried_pair : (c c₁ c₂ c₃ c₄ : Cx) (less : Bol) (s k a b d : Reg) (acc dst : XReg)
     → Ready c
     → RegOk c s
     → RegOk c k

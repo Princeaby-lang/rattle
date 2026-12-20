@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop of visits has reached each entry so far.
+-- A lop of visits has reached each entry so far.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Lemmas.Built use all_at, built_parts, has_at_found, has_at_passes
-from Rattle.body.specs.Storage use is_place, is_root, stored
+from Rattle.body.specs.Storage use is_place, is_rot, stored
 from Rattle.body.specs.Types.Function use Function
 from Rattle.body.types use
     function-Declaration as Declaration, place-Entry as Entry, place-Place as Place
@@ -13,23 +13,23 @@ from Rattle.lower.specs.Internal.Erasures.Erasable use
     CanVisit, HasVisitedAll, IsOn, Matches, StaysOn, VisitsBody, Widens
 from Rattle.lower.specs.Internal.Ready use
     HasVisited, IsFor, KnowsEntry, KnowsType, Serves, world_by
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Keeping use Widens-refl, stays_then, still_visited
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Shown use gets_term, shown_is
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Keeping use Widens-refl, stays_then, still_visited
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Shown use gets_term, shown_is
 from Rattle.lower.types use context-Context as Context, erasure-Erasure as Erasure
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.specs.Lemmas.Closure.Closed use All-found
 from Rattle.types.specs.Table use Has
 from Rattle.types.types use item-Generics as Generics, table-Ty as Ty
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Quantifiers use All-append, All-cons, All-nil, All-take_next
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Quantifiers use All-append, All-cons, All-nil, All-take_next
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use below_or_beyond, both_true
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length, take
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -120,14 +120,14 @@ mod _ (cx : Context) (table : Table) where
   }
 
 -- A variable's place has its type.
-root_has_type : (f : Function) (x place : ℕ) (entry : Entry) (declared : Declaration)
+rot_has_type : (f : Function) (x place : ℕ) (entry : Entry) (declared : Declaration)
     → get_elem? f.tables.declarations x ≡ Some declared
-    → entry.root.field-0 ≡ x
+    → entry.rot.field-0 ≡ x
     → entry.from ≡ None
     → IsTrue (is_place (stored f.tables) place entry)
     → declared.ty.index ≡ entry.ty.index
-root_has_type f x _ _ declared found root from passes =
-    let (_, typed) = both_true _ _ (rw (from, root) at passes) in
+rot_has_type f x _ _ declared found rot from passes =
+    let (_, typed) = both_true _ _ (rw (from, rot) at passes) in
     eq_of_eqb _ _ (has_at_passes f.tables.declarations x _ declared found typed)
 
 no_parent :
@@ -140,20 +140,20 @@ declared_has_place : (f : Function) (Holds : Ty → Type 0)
     → All (λ (its : Declaration). Holds its.ty) f.tables.declarations
 declared_has_place f Holds each x other inside =
     let built = built_parts (stored f.tables) f.body f.is_built in
-    let count = eq_of_eqb _ _ built.root_count in
-    let roots = f.tables.places.roots in
+    let count = eq_of_eqb _ _ built.rot_count in
+    let rots = f.tables.places.rots in
     let places = f.tables.places.entries in
-    let place : Place = get_or roots x (record { field-0 = 0 }) in
-    let root =
-      get_elem?-eq-get_or roots (record { field-0 = 0 }) {n = x} (omega only (inside, count)) in
+    let place : Place = get_or rots x (record { field-0 = 0 }) in
+    let rot =
+      get_elem?-eq-get_or rots (record { field-0 = 0 }) {n = x} (omega only (inside, count)) in
     let (entry, found, passes) =
       has_at_found places place.field-0
         (λ (entry : Entry).
-          eqb entry.root.field-0 x && elim entry.from [ None ↦ true | Some _ ↦ false ])
-        (all_at (is_root (stored f.tables)) roots x place built.roots root) in
+          eqb entry.rot.field-0 x && elim entry.from [ None ↦ true | Some _ ↦ false ])
+        (all_at (is_rot (stored f.tables)) rots x place built.rots rot) in
     let (is_its, from) = both_true _ _ passes in
     let same =
-      root_has_type f x place.field-0 entry _
+      rot_has_type f x place.field-0 entry _
         (get_elem?-eq-get_or f.tables.declarations other {n = x} inside) (eq_of_eqb _ _ is_its)
         (no_parent entry.from from)
         (all_at (is_place (stored f.tables)) places place.field-0 entry built.places found) in

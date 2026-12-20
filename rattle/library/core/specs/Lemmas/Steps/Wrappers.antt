@@ -4,7 +4,7 @@
 -- Lemmas for proving a type that wraps an atomic. No contract rests on them.
 mod Wrappers {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌
-from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use callee_floor, with_plain
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use callee_flor, with_plain
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given, truth
 from RattleDescriptions.Calls use asked_at
@@ -36,17 +36,17 @@ from RattleSep.Statements.Effects {𝓁} use known_variant
 from RattleSep.Statements.Known use Known, known_part, known_variants
 from RattleSep.Statements.Symbolic use field_types
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, for_each_beside, give
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, for_each_beside, give
 from RattleStatements.Goal {𝓁} use AreMet, Budget, MayRoam
-from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields, parameters_vary, same_fixed_part
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
-from RattleStatements.Proofs.Rows {𝓁} use row_declared
-from RattleStatements.Proofs.Variance {𝓁} use as_equal
+from RattleStatements.Profs.DataType {𝓁} use owns_its_fields, parameters_vary, same_fixed_part
+from RattleStatements.Profs.Flors {𝓁} use same_flor
+from RattleStatements.Profs.Rows {𝓁} use row_declared
+from RattleStatements.Profs.Variance {𝓁} use as_equal
 from RattleTypes.Name {𝓁} use sub_refl, sub_trans
 from RattleTypes.Observing use observed_always
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, unpack
-from std.Bool use Bool, false
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, unpack
+from std.Bol use Bol, false
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
@@ -80,12 +80,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (g : f.Generics)
       → UseHolds G B.callees (calls_rows lower_rank f rows)
       → MayRoam f
-        × AreMet G B.wanted.is_total (callee_floor B 0) (f.at_generics S.declarations g).constraints
-      → rows S.declarations g (asked_at B.wanted (callee_floor B 1)) row
+        × AreMet G B.wanted.is_total (callee_flor B 0) (f.at_generics S.declarations g).constraints
+      → rows S.declarations g (asked_at B.wanted (callee_flor B 1)) row
       → Declared (callee_at f S.declarations g) row
   the_row G B f rows g it (may_roam, met) =
-      row_declared G f rows lower_rank g B.wanted (callee_floor B 0) (callee_floor B 1) it
-        (same_floor (callee_floor B 1)) may_roam met
+      row_declared G f rows lower_rank g B.wanted (callee_flor B 0) (callee_flor B 1) it
+        (same_flor (callee_flor B 1)) may_roam met
 
   -- For a callee that has an `ensures*` and no `requires*`.
   pub without_starred : {P : Assertion} {fact : Type 𝓁} → fact → P ⊢ P ∗ observed (λ _. fact) ∗ emp
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   StartsWithField c = HasLayout c → (p : Pointer) → field_pointer c 0 0 p ≡ p
 
   pub known_start :
-      {id : ℕ} {arguments : GenericArgs} {hides : Bool} {T : Concrete} {it : TypeDefinition}
+      {id : ℕ} {arguments : GenericArgs} {hides : Bol} {T : Concrete} {it : TypeDefinition}
       (K : Known)
       → HasVariants (instance_of id arguments) hides [ [ T ] ]
       → K.types id ≡ some it
@@ -173,11 +173,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         along (λ (e : Definition). defining (e.owned m v)) (it.steady a (sub_refl a))
         ⨾ pack m v it.defines c a
 
-    pub look_at : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer) (Q : Assertion)
+    pub lok_at : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer) (Q : Assertion)
         → τ.lifetime ⊑ κ
         → ((b : Name) (β : Lifetime) → Means id b d → Shares (item c id b) d τ.lifetime κ β m p Q)
         → shared (item c id a) κ m p ∗ alive τ ⇛ Q ∗ alive τ
-    look_at {κ} τ m p Q is_within shares = look c τ m p Q it.defines a is_within λ b β below.
+    lok_at {κ} τ m p Q is_within shares = lok c τ m p Q it.defines a is_within λ b β below.
         subst (λ e. Shares (item c id b) e τ.lifetime κ β m p Q) (it.steady b below)
           (shares b β (record {
             family = it.family;

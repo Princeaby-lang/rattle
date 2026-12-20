@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- The source of `Prim.Native.Nat.Arith`'s core text. No proof looks through an operation: each goes by the operation's equations, so it
+-- The source of `Prim.Native.Nat.Arith`'s core text. No prof loks through an operation: each goes by the operation's equations, so it
 -- runs once the operations are bound. What the tactics name and need not compute is shut; the rest unfolds.
 from Prim.Native.Nat use
     Ordering, compare, div_helper, max, min, mod_helper, one, pred, suc, suc-le-suc, zero, zero-le,
@@ -390,13 +390,13 @@ pub data Ex : Type 0 where
   add : Ex → Ex → Ex
   mul : Ex → Ex → Ex
 
--- A search tree from keys to atoms. It is data, so that proofs at equal atoms are congruent terms.
+-- A search tree from keys to atoms. It is data, so that profs at equal atoms are congruent terms.
 pub data Atoms : Type 0 where
   leaf : ℕ → Atoms
   fork : ℕ → ℕ → Atoms → Atoms → Atoms
 
-abbrev pub look : Atoms → ℕ → ℕ
-look ρ i = elim ρ as (λ _. ℕ) [
+abbrev pub lok : Atoms → ℕ → ℕ
+lok ρ i = elim ρ as (λ _. ℕ) [
   | leaf x ↦ x
   | fork k x (_ → l) (_ → r) ↦ elim (compare i k) as (λ _. ℕ) [
     | Ordering.lt ↦ l
@@ -408,7 +408,7 @@ look ρ i = elim ρ as (λ _. ℕ) [
 abbrev pub ev : Atoms → Ex → ℕ
 ev ρ e = elim e as (λ _. ℕ) [
   | num n ↦ n
-  | at i ↦ look ρ i
+  | at i ↦ lok ρ i
   | up (_ → h) ↦ suc h
   | add (_ → g) (_ → h) ↦ g + h
   | mul (_ → g) (_ → h) ↦ g * h
@@ -420,7 +420,7 @@ pub data Mono : Type 0 where
   times : ℕ → Mono → Mono
 
 abbrev pub val : Atoms → Mono → ℕ
-val ρ m = elim m as (λ _. ℕ) [ unit ↦ one | times i (_ → h) ↦ look ρ i * h ]
+val ρ m = elim m as (λ _. ℕ) [ unit ↦ one | times i (_ → h) ↦ lok ρ i * h ]
 
 abbrev pub ins : ℕ → Mono → Mono
 ins i m = elim m as (λ _. Mono) [
@@ -432,9 +432,9 @@ ins i m = elim m as (λ _. Mono) [
   ]
 ]
 
-abbrev pub ins_val : (ρ : Atoms) (i : ℕ) (m : Mono) → Path ℕ (val ρ (ins i m)) (look ρ i * val ρ m)
-ins_val ρ i m = elim m as (λ m. Path ℕ (val ρ (ins i m)) (look ρ i * val ρ m)) [
-  | unit ↦ λ _. look ρ i * one
+abbrev pub ins_val : (ρ : Atoms) (i : ℕ) (m : Mono) → Path ℕ (val ρ (ins i m)) (lok ρ i * val ρ m)
+ins_val ρ i m = elim m as (λ m. Path ℕ (val ρ (ins i m)) (lok ρ i * val ρ m)) [
+  | unit ↦ λ _. lok ρ i * one
   | times j (n → h) ↦
       elim (compare i j)
         as (λ o.
@@ -444,10 +444,10 @@ ins_val ρ i m = elim m as (λ m. Path ℕ (val ρ (ins i m)) (look ρ i * val �
               | Ordering.eq ↦ times i (times j n)
               | Ordering.gt ↦ times j (ins i n)
             ]))
-            (look ρ i * (look ρ j * val ρ n))) [
-              | Ordering.lt ↦ λ _. look ρ i * (look ρ j * val ρ n)
-              | Ordering.eq ↦ λ _. look ρ i * (look ρ j * val ρ n)
-              | Ordering.gt ↦ (λ ι. look ρ j * (h ι)) then mul_swap (look ρ j) (look ρ i) (val ρ n)
+            (lok ρ i * (lok ρ j * val ρ n))) [
+              | Ordering.lt ↦ λ _. lok ρ i * (lok ρ j * val ρ n)
+              | Ordering.eq ↦ λ _. lok ρ i * (lok ρ j * val ρ n)
+              | Ordering.gt ↦ (λ ι. lok ρ j * (h ι)) then mul_swap (lok ρ j) (lok ρ i) (val ρ n)
             ]
 ]
 
@@ -478,8 +478,8 @@ order_val ρ unit unit = λ _. one
 order_val ρ unit (times j n) = tt
 order_val ρ (times i m) unit = tt
 order_val ρ (times i m) (times j n) =
-    let x = look ρ i * val ρ m in
-    let y = look ρ j * val ρ n in
+    let x = lok ρ i * val ρ m in
+    let y = lok ρ j * val ρ n in
     (elim (compare i j)
         as (λ o.
           Says i j o
@@ -492,7 +492,7 @@ order_val ρ (times i m) (times j n) =
             | Ordering.eq ↦ λ e.
                 (elim (order m n) as (λ o. IfSame (val ρ m) (val ρ n) o → IfSame x y o) [
                   | Ordering.lt ↦ λ _. tt
-                  | Ordering.eq ↦ λ p k. look ρ (e k) * p k
+                  | Ordering.eq ↦ λ p k. lok ρ (e k) * p k
                   | Ordering.gt ↦ λ _. tt
                 ])
                   (order_val ρ m n)
@@ -557,7 +557,7 @@ abbrev pub gap : (ℕ → ℕ → ℕ) → Tally → ℕ
 gap d t = elim t as (λ _. ℕ) [ tip ↦ zero | node (_ → hl) i m a b (_ → hr) ↦ d a b + (hl + hr) ]
 
 abbrev pub first : Atoms → ℕ → ℕ
-first ρ k = elim k as (λ _. ℕ) [ zero ↦ one | suc i ↦ look ρ i ]
+first ρ k = elim k as (λ _. ℕ) [ zero ↦ one | suc i ↦ lok ρ i ]
 
 -- The side that `s` picks.
 abbrev pub side : Atoms → (ℕ → ℕ → ℕ) → Tally → ℕ
@@ -680,8 +680,8 @@ each_side ρ s picks e =
               adds_as ρ s (f a b (ins i m))
                 (under (λ u. s a b * u)
                   ((λ ι. w * ins_val ρ i m ι)
-                    then mul_swap w (look ρ i) v
-                    then back (mul_assoc (look ρ i) w v)))
+                    then mul_swap w (lok ρ i) v
+                    then back (mul_assoc (lok ρ i) w v)))
                 (h a b (ins i m))
           | up (x → g) ↦ λ f w h.
               coe 1 0 (ι. Weighs ρ s (each (up x) f) (Mul.suc (ev ρ x) w ι))
@@ -706,7 +706,7 @@ tally_side ρ s picks e a b =
           adds_as ρ s (tally (num n) a b)
             ((λ ι. picks.1 a b n ι * mul_one one ι) then mul_one (k * n))
             (p (a * n) (b * n) zero unit)
-      | at i ↦ adds_as ρ s (tally (at i) a b) (λ ι. k * mul_one (look ρ i) ι) (p a b (suc i) unit)
+      | at i ↦ adds_as ρ s (tally (at i) a b) (λ ι. k * mul_one (lok ρ i) ι) (p a b (suc i) unit)
       | up (x → g) ↦
           let z = k * ev ρ x in
           adds_as ρ s (tally (up x) a b)
@@ -726,7 +726,7 @@ tally_side ρ s picks e a b =
                 | unit ↦ p a b zero unit
                 | times i n ↦
                     adds_as ρ s (put a b (suc i) n)
-                      (back λ ι. s a b * one_mul (look ρ i * val ρ n) ι) (p a b (suc i) n)
+                      (back λ ι. s a b * one_mul (lok ρ i * val ρ n) ι) (p a b (suc i) n)
               ])
               a b unit)
     ]
@@ -780,7 +780,7 @@ le_of_sub (suc a) zero h = le_by (back (Sub.zero (suc a))) (λ _. zero) h
 le_of_sub (suc a) (suc b) h =
     suc-le-suc (le_of_sub a b (le_by (back (Sub.suc-suc a b)) (λ _. zero) h))
 
--- Facts with their factors. They are data, so that text which looks at a proof finds nothing to compute in them.
+-- Facts with their factors. They are data, so that text which loks at a prof finds nothing to compute in them.
 pub data Sum (ρ : Atoms) : Type 0 where
   start : Sum ρ
   le : ℕ → (a b : Ex) → ev ρ a ≤ ev ρ b → Sum ρ → Sum ρ
@@ -845,7 +845,7 @@ pub clash :
     (ρ : Atoms) (s : Sum ρ) → gap (λ a b. b - a) (put zero one zero unit (total ρ tip s)) ≤ zero → ⊥
 clash ρ s h = refuted ρ (total ρ tip s) (holds ρ tip zero-le s) h
 
--- The denial, `c` times, clashes with the facts. They stand outside any function into ⊥, where proofs would not be compared.
+-- The denial, `c` times, clashes with the facts. They stand outside any function into ⊥, where profs would not be compared.
 -- It is added first, so that the cases of a split share that work.
 pub follows : (ρ : Atoms) (c : ℕ) (a b : Ex) (s : Sum ρ)
     → gap

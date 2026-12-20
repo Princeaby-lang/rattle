@@ -17,10 +17,10 @@ from RattleFunction.Processor use Image
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use bind, find, only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
-from RattleLinux.Proofs use Row, indirect_calls, indirect_row, rows
+from RattleLinux.Profs use Row, indirect_calls, indirect_row, rows
 from RattleLinux.SystemCalls use has_command, kinds_named, padded, passes_test
 from RattleLists.Cases use both_true, both_true as and_right
 from RattleThreads.Kernel use
@@ -35,9 +35,9 @@ from X86.State.Regs use Gpr, eqGpr, r10, r11, r8, r9, rax, rcx, rdi, rdx, rsi, r
 from X86User.Abi.Sysno use Sysno, number
 from X86User.Linux.External.Marshal use argNat
 from X86User.Machine.Interface use U64
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -53,10 +53,10 @@ least_woken count = cond (leb count (2 ^ 22)) (some count) (cond (ltb count (2 ^
 abbrev pub argument_register : (index : ℕ) → Gpr
 argument_register index = get_or [ rdi, rsi, rdx, r10, r8 ] index r9
 
-abbrev pub may_discard : (value : Gpr → ℕ) → Bool
+abbrev pub may_discard : (value : Gpr → ℕ) → Bol
 may_discard value = eqb (value rdi % 4096) 0 && ltb 0 (value rsi)
 
-abbrev pub may_advise : (value : Gpr → ℕ) → Bool
+abbrev pub may_advise : (value : Gpr → ℕ) → Bol
 may_advise value =
     eqb (value rdi % 4096) 0
     && leb 4096 (value rdi)
@@ -77,7 +77,7 @@ pub which_advice : (value : Gpr → ℕ) (service : Service)
       ⊎ (may_advise value ≡ true) × (advises (range (value rdi) (value rsi)) ≡ service)
 which_advice value service found = by (eqb (value rdx) 4) refl
   where
-    by : (test : Bool)
+    by : (test : Bol)
         → eqb (value rdx) 4 ≡ test
         → (value rdx ≡ 4)
             × (may_discard value ≡ true)
@@ -140,7 +140,7 @@ list_services value =
       indirect_calls
 
 -- The runtime claims its stack by `rt_sigprocmask`, with an operation that doesn't exist.
-abbrev pub is_probe : (value : Gpr → ℕ) (number : ℕ) → Bool
+abbrev pub is_probe : (value : Gpr → ℕ) (number : ℕ) → Bol
 is_probe value number = eqb number 14 && eqb (value rdi) 3
 
 abbrev pub probe_service : (value : Gpr → ℕ) → Option Service
@@ -153,7 +153,7 @@ probe_service value =
         && eqb (value rdx) 0)
       (claims_stack (value rsi))
 
-abbrev pub row_service : (value : Gpr → ℕ) (number : ℕ) (probes : Bool) → Option Service
+abbrev pub row_service : (value : Gpr → ℕ) (number : ℕ) (probes : Bol) → Option Service
 row_service value number probes =
     cond probes (probe_service value) (service_by number λ i. value (argument_register i))
 
@@ -171,7 +171,7 @@ row_is_no_probe {row} value member asks =
       ((both_true _ (passes_test (row.name, row.call) (padded (arguments row)))
         ((and_right (is_apart row word) _ asks).1)).0)
   where
-    by_command : (is_it starts : Bool)
+    by_command : (is_it starts : Bol)
         → (is_it && starts) ≡ (is_it && (eqb (value rdi % 2 ^ 32) 0 && true))
         → starts ≡ true
         → is_it && eqb (value rdi) 3 ≡ false
@@ -225,12 +225,12 @@ IsCallOf _ (reads_size stack_limit _) call = call ≡ Sysno.getrlimit
 IsCallOf _ (reads_size memory_size _) call = call ≡ Sysno.sysinfo
 IsCallOf args (claims_stack _) call = (call ≡ Sysno.rt_sigprocmask) × (argNat args 0 ≡ 3)
 
-abbrev pub has_code : Image → (start : ℕ) → List ℕ → Bool
+abbrev pub has_code : Image → (start : ℕ) → List ℕ → Bol
 has_code _ _ [] = true
 has_code image start (first ∷ rest) = has_byte image start first && has_code image (start + 1) rest
 
 -- The new action lies among the code, and its handler is SIG_IGN.
-abbrev pub has_settings : Image → Service → Bool
+abbrev pub has_settings : Image → Service → Bol
 has_settings image (sets_up settings) = has_code image settings.start [ 1, 0, 0, 0, 0, 0, 0, 0 ]
 has_settings _ _ = true
 
@@ -238,7 +238,7 @@ abbrev pub checked_call : Image → Registers → Option Service
 checked_call image registers =
     bind (service_of_call registers) λ service. only_if (has_settings image service) service
 
-abbrev pub trap_status : (is_panic : Bool) → Status
+abbrev pub trap_status : (is_panic : Bol) → Status
 trap_status true = panicked
 trap_status false = overflowed
 

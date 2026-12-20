@@ -12,26 +12,26 @@ from RattleDenotation.Program use Program
 from RattleDenotation.Tables use builds_tables
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Syntax use
-    Body, Function, FunctionId, constant, local_types, loop, operand, skip, type_overflow, ◌⨾◌
+    Body, Function, FunctionId, constant, local_types, lop, operand, skip, type_overflow, ◌⨾◌
 from RattleLanguage.Types use Concrete, same_type
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Copying.Guarded use source_is, target_is
-from RattleMirOptimizer.Proofs.Refinement use enters_refining, refines_abort, refines_fault
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, EntersRefining, Refines, Same
+from RattleMirOptimizer.Profs.Copying.Guarded use source_is, target_is
+from RattleMirOptimizer.Profs.Refinement use enters_refining, refines_abort, refines_fault
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, EntersRefining, Refines, Same
 from RattleRecursion.Owed use Join, neutral, type_of
-from RattleRecursion.Proofs.Bodies use body_is_cut
-from RattleRecursion.Proofs.Cutting use CutBody
-from RattleRecursion.Proofs.Gatherer use result_is_word, sets_gatherer
-from RattleRecursion.Proofs.Joins use neutral_is_neutral
-from RattleRecursion.Proofs.Locals use agree_at_start
-from RattleRecursion.Proofs.Rounds use loop_refines, runs_whole, whole
-from RattleRecursion.Proofs.Setup use Case, IsResult, setting_of, total
+from RattleRecursion.Profs.Bodies use body_is_cut
+from RattleRecursion.Profs.Cutting use CutBody
+from RattleRecursion.Profs.Gatherer use result_is_word, sets_gatherer
+from RattleRecursion.Profs.Joins use neutral_is_neutral
+from RattleRecursion.Profs.Locals use agree_at_start
+from RattleRecursion.Profs.Rounds use lop_refines, runs_whole, whole
+from RattleRecursion.Profs.Setup use Case, IsResult, setting_of, total
 from RattleRecursion.Recurred use IsTurned
 from RattleRecursion.Turning use outermost, starting
-from RattleTrees.Proofs.Tree use bind-pure, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind-pure, fault-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -40,15 +40,15 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ (c : Case) (round : Body) (cut : CutBody c outermost round c.f.body) (values : List Value)
     (typed : have_types c.context values c.f.parameters ≡ true) where
   from_start : (start : Value) (new : Locals)
-      → RattleRecursion.Proofs.Setup.Agree c start [] new (get_elem? values)
+      → RattleRecursion.Profs.Setup.Agree c start [] new (get_elem? values)
       → ((value : Value) → IsResult c value → total c.join start value ≡ some value)
       → Refines
           (setting_of c.source)
           Same
-          (whole c (loop round ⨾ skip) new)
+          (whole c (lop round ⨾ skip) new)
           (whole c c.f.body (get_elem? values))
   from_start start new agree adds_nothing = source_is (sym (bind-pure _)) (
-      loop_refines c round cut start new values pure agree
+      lop_refines c round cut start new values pure agree
         λ value is_result. inr (value, refl, is_result, adds_nothing value is_result))
 
   body_refines : (join : Option Join)
@@ -56,13 +56,13 @@ mod _ (c : Case) (round : Body) (cut : CutBody c outermost round c.f.body) (valu
       → Refines
           (setting_of c.source)
           Same
-          (whole c (starting join (loop round ⨾ skip)) (get_elem? values))
+          (whole c (starting join (lop round ⨾ skip)) (get_elem? values))
           (whole c c.f.body (get_elem? values))
   body_refines none p =
       from_start Value.unit (get_elem? values)
         (subst
           (λ (join : Option Join).
-            RattleRecursion.Proofs.Setup.Agree c Value.unit []
+            RattleRecursion.Profs.Setup.Agree c Value.unit []
               (elim join as (λ _. Locals) [
                 | some it ↦ update (get_elem? values) it.gatherer Value.unit
                 | none ↦ get_elem? values
@@ -78,13 +78,13 @@ mod _ (c : Case) (round : Body) (cut : CutBody c outermost round c.f.body) (valu
       target_is
         (λ i.
           sets_gatherer c it p (operand (constant (type_of it.word) (neutral it.operation))) start
-            (loop round ⨾ skip) (get_elem? values)
+            (lop round ⨾ skip) (get_elem? values)
             (λ j. bind (is_read j) RattleDenotation.Context.gives) is_word refl i
-          >>= RattleRecursion.Proofs.Rounds.finish c)
+          >>= RattleRecursion.Profs.Rounds.finish c)
         (from_start start (update (get_elem? values) it.gatherer start)
           (subst
             (λ (join : Option Join).
-              RattleRecursion.Proofs.Setup.Agree c start []
+              RattleRecursion.Profs.Setup.Agree c start []
                 (elim join as (λ _. Locals) [
                   | some own ↦ update (get_elem? values) own.gatherer start
                   | none ↦ get_elem? values
@@ -101,8 +101,8 @@ mod _ (c : Case) (round : Body) (cut : CutBody c outermost round c.f.body) (valu
 mod _ (source : Program) (id : FunctionId) (old : Function)
     (is_defined : source.functions id ≡ some old) (generic_args : List Concrete)
     (values : List Value) (result : Concrete) (new : Function) (parts : IsTurned id old new) where
-  abbrev looped : Function
-  looped = record old { body = starting parts.join (loop parts.round ⨾ skip) }
+  abbrev loped : Function
+  loped = record old { body = starting parts.join (lop parts.round ⨾ skip) }
 
   abbrev after_checks : Function → Context → Code Value
   after_checks f context =
@@ -121,14 +121,14 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
   has_started context it goes checked typed =
       by_tests _ _ _ _ goes (by_type (concrete context old.result) checked) typed
     where
-      by_tests : (a b c d : Bool) → a || b && not (c && d) ≡ true → c ≡ true → d ≡ true → a ≡ true
+      by_tests : (a b c d : Bol) → a || b && not (c && d) ≡ true → c ≡ true → d ≡ true → a ≡ true
       by_tests _ _ _ _ p q r = grind_qf
 
       by_type : (found : Option Concrete)
           → bind found (λ own. only_if (same_type own result) tt) ≡ some it
           → holds_of found (λ own. same_type own result) ≡ true
       by_type (some own) p =
-          (RattleLanguage.Proofs.Options.only_if_found (same_type own result) tt p).0
+          (RattleLanguage.Profs.Options.only_if_found (same_type own result) tt p).0
       by_type none never = absurd (none-ne-some it never)
 
   mod _ (context : Context)
@@ -136,11 +136,11 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
       (goes : goes_on context old values result ≡ true) where
     by_arguments : (it : Unit {0})
         → check_result context old result ≡ some it
-        → (typed : Bool) → have_types context values old.parameters ≡ typed
+        → (typed : Bol) → have_types context values old.parameters ≡ typed
         → Refines
             (setting_of source)
             Same
-            (run_function context looped values)
+            (run_function context loped values)
             (run_function context old values)
     by_arguments _ _ false p =
         source_is
@@ -163,8 +163,8 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
           joins = parts.joins;
         } in
         target_is
-          ((λ i. or_fault (only_if (p i) (get_elem? values)) >>= whole c looped.body)
-            ∙ pure-bind (get_elem? values) (whole c looped.body))
+          ((λ i. or_fault (only_if (p i) (get_elem? values)) >>= whole c loped.body)
+            ∙ pure-bind (get_elem? values) (whole c loped.body))
           (source_is (runs_whole c values p)
             (body_refines c parts.round (body_is_cut c parts.turns) values p parts.join refl))
 
@@ -173,7 +173,7 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
         → Refines
             (setting_of source)
             Same
-            (or_fault found >>= λ _. run_function context looped values)
+            (or_fault found >>= λ _. run_function context loped values)
             (or_fault found >>= λ _. run_function context old values)
     by_result none _ = source_is (fault-bind _) refines_fault
     by_result (some it) p =
@@ -181,11 +181,11 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
 
   by_start : (context : Context)
       → context_of source.declarations old generic_args ≡ some context
-      → (goes : Bool) → goes_on context old values result ≡ goes
+      → (goes : Bol) → goes_on context old values result ≡ goes
       → Refines
           (setting_of source)
           Same
-          (cond goes (after_checks looped context) (aborting type_overflow))
+          (cond goes (after_checks loped context) (aborting type_overflow))
           (cond goes (after_checks old context) (aborting type_overflow))
   by_start _ _ false _ = refines_abort type_overflow
   by_start context has_context true goes = by_result context has_context goes _ refl
@@ -195,19 +195,19 @@ mod _ (source : Program) (id : FunctionId) (old : Function)
       → Refines
           (setting_of source)
           Same
-          (or_fault found >>= after_tables looped)
+          (or_fault found >>= after_tables loped)
           (or_fault found >>= after_tables old)
   by_context none _ = source_is (fault-bind _) refines_fault
   by_context (some context) p =
       target_is (pure-bind context _) (source_is (pure-bind context _) (by_start context p _ refl))
 
-  looped_refines :
+  loped_refines :
       EntersRefining
         (setting_of source)
-        (denotation source.declarations looped generic_args values result)
+        (denotation source.declarations loped generic_args values result)
         (denotation source.declarations old generic_args values result)
-  looped_refines =
-      enters_refining (builds_tables looped) (builds_tables old) (by_context _ refl)
+  loped_refines =
+      enters_refining (builds_tables loped) (builds_tables old) (by_context _ refl)
 
 pub function_refines : (source : Program) (id : FunctionId) (old new : Function)
     → source.functions id ≡ some old
@@ -223,5 +223,5 @@ function_refines source id old new is_defined parts generic_args values result =
         EntersRefining (setting_of source)
           (denotation source.declarations f generic_args values result)
           (denotation source.declarations old generic_args values result))
-      parts.is_loop
-      (looped_refines source id old is_defined generic_args values result new parts)
+      parts.is_lop
+      (loped_refines source id old is_defined generic_args values result new parts)

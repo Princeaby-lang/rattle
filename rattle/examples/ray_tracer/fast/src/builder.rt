@@ -41,10 +41,10 @@ where
             links,
             balls,
             numbers,
-            root: 0,
+            rot: 0,
         };
         let top = builder.fit(&mut tree, plan.items.as_slice(), plan.steps.len(), LANES);
-        tree.root = builder.adopt(&mut tree, top.as_slice()).link;
+        tree.rot = builder.adopt(&mut tree, top.as_slice()).link;
         tree
     }
 }
@@ -54,24 +54,24 @@ where
     l >= 1,
     logic l
 {
-    /// Makes nodes and rows of the items, until there is room for what is left.
+    /// Makes nodes and rows of the items, until there is rom for what is left.
     /// Their step is the one before `end`.
-    fn fit(self, tree: &mut Tree, items: &[Item], end: usize, room: usize) -> Vec<Branch>
-        requires { IsSound self.things.now tree.old × 0 < room × room ≤ LANES }
-        ensures { Grows self.things.now tree.old tree.new items.now result × length result ≤ room }
+    fn fit(self, tree: &mut Tree, items: &[Item], end: usize, rom: usize) -> Vec<Branch>
+        requires { IsSound self.things.now tree.old × 0 < rom × rom ≤ LANES }
+        ensures { Grows self.things.now tree.old tree.new items.now result × length result ≤ rom }
     {
         let at = end.saturating_sub(1);
-        let (step, share) = self.step(at, room);
+        let (step, share) = self.step(at, rom);
         if items.len()
             <= if share > 0 && step.lefts == 0 {
-                room
+                rom
             } else {
                 1
             }
         {
             return Branch::leaves(self.things, items);
         }
-        if room < if share == 0 { LANES } else { 2 } {
+        if rom < if share == 0 { LANES } else { 2 } {
             if let Some(heap) = self.heap(tree, items, step.is_heap) {
                 return vec![heap];
             }
@@ -80,15 +80,15 @@ where
             return vec![node];
         }
         let (left, right) = items.split_at(within(step.lefts, items.len()));
-        let own = within(share, room);
+        let own = within(share, rom);
         let mut first = self.fit(tree, left, at.saturating_sub(step.skip), own);
-        let mut second = self.fit(tree, right, at, room - own);
+        let mut second = self.fit(tree, right, at, rom - own);
         first.append(&mut second);
         first
     }
 
-    /// A step, and how much of the room it gives to its left part.
-    fn step(self, at: usize, room: usize) -> (Step, usize) {
+    /// A step, and how much of the rom it gives to its left part.
+    fn step(self, at: usize, rom: usize) -> (Step, usize) {
         if self.steps.len() <= at {
             return (
                 Step {
@@ -103,8 +103,8 @@ where
         let step = self.steps[at];
         (
             step,
-            step.shares[if 0 < room && room < LANES {
-                room - 1
+            step.shares[if 0 < rom && rom < LANES {
+                rom - 1
             } else {
                 0
             }] as usize,
@@ -125,7 +125,7 @@ where
         }
     }
 
-    fn heap(self, tree: &mut Tree, items: &[Item], wanted: bool) -> Option<Branch>
+    fn heap(self, tree: &mut Tree, items: &[Item], wanted: bol) -> Option<Branch>
         requires { IsSound self.things.now tree.old }
         ensures { MayGrow self.things.now tree.old tree.new items.now result }
     {

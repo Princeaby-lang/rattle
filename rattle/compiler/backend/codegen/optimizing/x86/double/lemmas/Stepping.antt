@@ -9,18 +9,18 @@ from Rattle.x64_double.types use check-Tables as Tables
 from Rattle.x64_double_theory.specs.Doubled.Views use at, set_after, set_both_before
 from Rattle.x64_double_theory.specs.Table use nothing, unknown
 from Rattle.x64_halves.types use Halves, Value
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, true_of_Passes
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- the lists are all that change
-pub list_ok : (t : Tables) (l : List ℕ) (n : ℕ) (b : Bool)
+pub list_ok : (t : Tables) (l : List ℕ) (n : ℕ) (b : Bol)
     → WalkOk t
     → length l ≡ REGS
     → n ≤ REGS
@@ -53,7 +53,7 @@ listed t x = with_list t (set t.touched t.ntouched x) (t.ntouched + 1) t.bad
 pub touch_more :
     (t : Tables) (x : ℕ) → WalkOk t → x < REGS → (t.ntouched ≡ REGS → ⊥) → Touched t (listed t x) x
 touch_more t x w l full =
-    let more : t.ntouched < length t.touched = room in
+    let more : t.ntouched < length t.touched = rom in
     record {
       same = refl;
       bad = λ b. b;
@@ -66,16 +66,16 @@ touch_more t x w l full =
       listed = λ b. (t.ntouched, omega, get_or-set_same t.touched t.ntouched x 0 more);
     }
   where
-    room : t.ntouched < length t.touched
-    room = omega (w.count, w.tables.touched, full)
+    rom : t.ntouched < length t.touched
+    rom = omega (w.count, w.tables.touched, full)
 
     go : (k : ℕ)
         → k < t.ntouched + 1
-        → (c : Bool) → eqb k t.ntouched ≡ c
+        → (c : Bol) → eqb k t.ntouched ≡ c
         → get_or (set t.touched t.ntouched x) k 0 < REGS
     go k h true e =
         let is : k ≡ t.ntouched = eq_of_Passes-eqb _ _ (rw e tt) in
-        rw (is, get_or-set_same t.touched t.ntouched x 0 room) l
+        rw (is, get_or-set_same t.touched t.ntouched x 0 rom) l
     go k h false e =
         let other : k ≡ t.ntouched → ⊥ = λ q.
           rw e at
@@ -127,7 +127,7 @@ stamp_le : (l : List ℕ) (x s n e : ℕ)
     → get_or (set l x s) n 0 ≤ s
 stamp_le l x s n e h size m k = go (eqb n x) refl
   where
-    go : (c : Bool) → eqb n x ≡ c → get_or (set l x s) n 0 ≤ s
+    go : (c : Bol) → eqb n x ≡ c → get_or (set l x s) n 0 ≤ s
     go true e =
         let is : n ≡ x = eq_of_Passes-eqb _ _ (rw e tt) in
         rw (is, get_or-set_same l x s 0 (omega (size, m))) omega
@@ -140,7 +140,7 @@ stamp_le l x s n e h size m k = go (eqb n x) refl
 stamped_row : (l : List ℕ) (x s n : ℕ) → get_or (set l x s) n 0 ≡ s → (n ≡ x) ⊎ (get_or l n 0 ≡ s)
 stamped_row l x s n e = go (eqb n x) refl
   where
-    go : (c : Bool) → eqb n x ≡ c → (n ≡ x) ⊎ (get_or l n 0 ≡ s)
+    go : (c : Bol) → eqb n x ≡ c → (n ≡ x) ⊎ (get_or l n 0 ≡ s)
     go true c = inl (eq_of_Passes-eqb _ _ (rw c tt))
     go false c =
         let other : n ≡ x → ⊥ =
@@ -162,7 +162,7 @@ view_row_before t x v u w l m =
       })
       (fun_ext λ y. go y (eqb y x) refl)
   where
-    go : (y : ℕ) (c : Bool)
+    go : (y : ℕ) (c : Bol)
         → eqb y x ≡ c
         → (view_of (row_before t x v u)).before y
           ≡ cond c (record { low = v; high = u }) ((view_of t).before y)
@@ -195,7 +195,7 @@ view_row_after t x l u w h m =
       })
       (fun_ext λ y. go y (eqb y x) refl)
   where
-    go : (y : ℕ) (c : Bool)
+    go : (y : ℕ) (c : Bol)
         → eqb y x ≡ c
         → (view_of (row_after t x (record { low = l; high = u }))).after y
           ≡ cond c (record { low = l; high = u }) ((view_of t).after y)
@@ -298,7 +298,7 @@ kept_then a b c p q = record {
   ok = q.ok;
 }
 
-pub not_bad : (a b : Bool) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
+pub not_bad : (a b : Bol) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
 not_bad true b f e = absurd (true≢false (sym (f refl) ∙ e))
 not_bad false b f e = refl
 

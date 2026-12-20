@@ -1,15 +1,15 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Looking up and altering a list of entries.
+-- Loking up and altering a list of entries.
 mod Entries {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from Rattle.core.specs.Lemmas.Traits.Cmp use by_ordering, flipped
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, IsTotalOrder, Less, Ordering
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use each_of_parts, each_so, split_at
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use each_of_parts, each_so, split_at
 from Rattle.std.specs.Collections.BTree use
-    Ascends, Each, altered, keyed, keys, lookup, lookup_key, pick, put
+    Ascends, Each, altered, keyed, keys, lokup, lokup_key, pick, put
 from Rattle.std.specs.Collections.Nodes use AreBelow
 from Rattle.std.specs.Collections.RawTree use IsHeldAt
 from RattleOwnership.References use MutValue, RefValue
@@ -56,19 +56,19 @@ mod _ {K V : Type 0} where
         parts.1)
 
 mod _ {K V : Type 0} (query : K → Ordering) where
-  pub lookup_past : (front back : List (K × V))
+  pub lokup_past : (front back : List (K × V))
       → AreBelow query front
-      → lookup query (front ++ back) ≡ lookup query back
-  lookup_past [] _ _ = refl
-  lookup_past (first ∷ rest) back below = grind only (below.0, lookup_past rest back below.1)
+      → lokup query (front ++ back) ≡ lokup query back
+  lokup_past [] _ _ = refl
+  lokup_past (first ∷ rest) back below = grind only (below.0, lokup_past rest back below.1)
 
   pub key_past : (front back : List (K × V))
       → AreBelow query front
-      → lookup_key query (front ++ back) ≡ lookup_key query back
+      → lokup_key query (front ++ back) ≡ lokup_key query back
   key_past [] _ _ = refl
   key_past (first ∷ rest) back below = grind only (below.0, key_past rest back below.1)
 
-  pub no_key : (list : List (K × V)) → lookup query list ≡ none → lookup_key query list ≡ none
+  pub no_key : (list : List (K × V)) → lokup query list ≡ none → lokup_key query list ≡ none
   no_key [] _ = refl
   no_key (first ∷ rest) absent =
       by_ordering (query first.0) (λ e. grind only e) (λ e. absurd (grind only (e, absent)))
@@ -76,8 +76,8 @@ mod _ {K V : Type 0} (query : K → Ordering) where
 
   pub stores : (added : K × V) (value : Option V) (list : List (K × V))
       → query added.0 ≡ Equal
-      → lookup query list ≡ none
-      → lookup_key query (altered query (some added) value list) ≡ some added.0
+      → lokup query list ≡ none
+      → lokup_key query (altered query (some added) value list) ≡ some added.0
   stores _ _ [] tie _ = grind only tie
   stores added value (first ∷ rest) tie absent =
       by_ordering (query first.0) (λ e. grind only (e, tie)) (λ e. absurd (grind only (e, absent)))
@@ -91,14 +91,14 @@ mod _ {K V : Type 0} (query : K → Ordering) where
       grind only (below.0, altered_past added value rest back below.1)
 
   pub unaltered : (value : Option V) (list : List (K × V))
-      → lookup query list ≡ none
+      → lokup query list ≡ none
       → altered query none value list ≡ list
   unaltered _ [] _ = refl
   unaltered value (first ∷ rest) absent = grind only (absent, unaltered value rest)
 
   pub altered_length : (added : Option (K × V)) (value : Option V) (list : List (K × V))
-      → length (altered query added value list) + count (lookup query list)
-        ≡ length list + gained (lookup query list) added value
+      → length (altered query added value list) + count (lokup query list)
+        ≡ length list + gained (lokup query list) added value
   altered_length added value [] = grind only
   altered_length added value (first ∷ rest) =
       by_ordering (query first.0) (λ e. grind only e) (λ e. grind only e)

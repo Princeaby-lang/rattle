@@ -9,19 +9,19 @@ from Rattle.flat.specs.Lemmas.Passes.Placing use
 from Rattle.flat.specs.Passes.Replacing use
     IsExit, Replaces, arithmetic, branch, compare, constant, idle, jump, set
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    label_fields, loop_fields, target_exists, target_is_bound
+    label_fields, lop_fields, target_exists, target_is_bound
 from Rattle.flat_ir.specs.Program use
-    Binds, IsLoop, IsShaped, Program, is_jump_to, is_label, is_loop, is_loop_end, op_at, target
+    Binds, IsLop, IsShaped, Program, is_jump_to, is_label, is_lop, is_lop_end, op_at, target
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from native.Bool use ltb
-from std.Bool use false, true
+from native.Bol use ltb
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-end_kind : (label : ℕ) (op : Op) → is_loop_end label op ≡ true → op.kind ≡ Kind.EndLoop
-end_kind _ record { kind = Kind.EndLoop; .. } _ = refl
+end_kind : (label : ℕ) (op : Op) → is_lop_end label op ≡ true → op.kind ≡ Kind.EndLop
+end_kind _ record { kind = Kind.EndLop; .. } _ = refl
 end_kind _ _ never = absurd (cc only never)
 
 mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) where
@@ -30,47 +30,47 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) where
     new_label is_it =
         out_of_new it position _ (label_fields label (op_at new position) is_it).0 refl
 
-    pub new_loop : is_loop label (op_at new position) ≡ true → Out it position
-    new_loop is_it = out_of_new it position _ (loop_fields label (op_at new position) is_it).0 refl
+    pub new_lop : is_lop label (op_at new position) ≡ true → Out it position
+    new_lop is_it = out_of_new it position _ (lop_fields label (op_at new position) is_it).0 refl
 
-    pub old_loop : is_loop label (op_at old position) ≡ true → Out it position
-    old_loop is_it = out_of_old it position _ (loop_fields label (op_at old position) is_it).0 refl
+    pub old_lop : is_lop label (op_at old position) ≡ true → Out it position
+    old_lop is_it = out_of_old it position _ (lop_fields label (op_at old position) is_it).0 refl
 
-    pub new_end : is_loop_end label (op_at new position) ≡ true → Out it position
+    pub new_end : is_lop_end label (op_at new position) ≡ true → Out it position
     new_end is_it = out_of_new it position _ (end_kind label (op_at new position) is_it) refl
 
-    pub old_end : is_loop_end label (op_at old position) ≡ true → Out it position
+    pub old_end : is_lop_end label (op_at old position) ≡ true → Out it position
     old_end is_it = out_of_old it position _ (end_kind label (op_at old position) is_it) refl
 
     pub was_label :
         is_label label (op_at new position) ≡ true → is_label label (op_at old position) ≡ true
     was_label is_it = rw (it.same_outside position (new_label is_it)) at is_it
 
-    pub was_loop :
-        is_loop label (op_at new position) ≡ true → is_loop label (op_at old position) ≡ true
-    was_loop is_it = rw (it.same_outside position (new_loop is_it)) at is_it
+    pub was_lop :
+        is_lop label (op_at new position) ≡ true → is_lop label (op_at old position) ≡ true
+    was_lop is_it = rw (it.same_outside position (new_lop is_it)) at is_it
 
     pub was_end :
-        is_loop_end label (op_at new position) ≡ true
-        → is_loop_end label (op_at old position) ≡ true
+        is_lop_end label (op_at new position) ≡ true
+        → is_lop_end label (op_at old position) ≡ true
     was_end is_it = rw (it.same_outside position (new_end is_it)) at is_it
 
     was_bound : Binds new position label → Binds old position label
     was_bound (inl is_it) = inl (was_label is_it)
-    was_bound (inr is_it) = inr (was_loop is_it)
+    was_bound (inr is_it) = inr (was_lop is_it)
 
-  pub was_whole_loop :
-      (label start end : ℕ) → IsLoop new label start end → IsLoop old label start end
-  was_whole_loop label start end loop = record {
-    starts = was_loop label start loop.starts;
-    ends = was_end label end loop.ends;
+  pub was_whole_lop :
+      (label start end : ℕ) → IsLop new label start end → IsLop old label start end
+  was_whole_lop label start end lop = record {
+    starts = was_lop label start lop.starts;
+    ends = was_end label end lop.ends;
   }
 
-  pub is_whole_loop :
-      (label start end : ℕ) → IsLoop old label start end → IsLoop new label start end
-  is_whole_loop label start end loop = record {
-    starts = rw (it.same_outside start (old_loop label start loop.starts)) loop.starts;
-    ends = rw (it.same_outside end (old_end label end loop.ends)) loop.ends;
+  pub is_whole_lop :
+      (label start end : ℕ) → IsLop old label start end → IsLop new label start end
+  is_whole_lop label start end lop = record {
+    starts = rw (it.same_outside start (old_lop label start lop.starts)) lop.starts;
+    ends = rw (it.same_outside end (old_end label end lop.ends)) lop.ends;
   }
 
   pub binds_once :
@@ -148,7 +148,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) where
       → Out it to
   lands_out label _ to aimed source found = elim (bound_by old source label to found) [
     | inl is_it ↦ aimed.leads_out to is_it
-    | inr is_it ↦ old_loop label to is_it
+    | inr is_it ↦ old_lop label to is_it
   ]
 
   pub same_landing : (label source from to other : ℕ)

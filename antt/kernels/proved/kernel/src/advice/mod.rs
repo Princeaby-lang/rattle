@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Strategy, limits and bookkeeping. The proof assumes nothing of what these functions answer, so they are any safe Rust.
+//! Strategy, limits and bokkeeping. The prof assumes nothing of what these functions answer, so they are any safe Rust.
 //! They make, keep and hand back no tree, and what one answers depends on its arguments alone, unless it takes `&mut Advice`.
 use crate::prelude::*;
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ pub mod code;
 pub mod cof;
 pub mod conv;
 pub mod data;
-pub mod door;
+pub mod dor;
 pub mod eval;
 pub mod kan;
 pub mod native;
@@ -24,8 +24,8 @@ pub struct Advice {
     pub most: u64,
     pub until: u64,
     /// the lowest address of the stack that may be used
-    pub floor: usize,
-    pub door: door::State,
+    pub flor: usize,
+    pub dor: dor::State,
     pub cof: cof::State,
     pub eval: eval::State,
     pub code: code::State,
@@ -110,7 +110,7 @@ pub const KINDS: &[&str] = &[
     "InvalidSignature",
     "LevelArity",
     "LevelScope",
-    "LevelTooLarge",
+    "LevelToLarge",
     "NotKan",
     "TypeMismatch",
     "UnboundVariable",
@@ -135,7 +135,7 @@ pub fn refuse(kind: u8) {
 
 pub fn begin_task(a: &mut Advice) {
     (a.spent, a.until) = (0, u64::MAX);
-    a.door.begin_task();
+    a.dor.begin_task();
     a.cof.begin_task();
     a.eval.begin_task();
     a.code.begin_task();
@@ -148,13 +148,13 @@ pub fn begin_task(a: &mut Advice) {
 #[inline]
 fn stack_address() -> usize {
     let here = 0u8;
-    // (address: of the stack, for its floor)
+    // (address: of the stack, for its flor)
     std::ptr::from_ref(&here).addr()
 }
 
 #[inline(always)]
 pub fn stack(a: &Advice) {
-    if stack_address() < a.floor {
+    if stack_address() < a.flor {
         stop(Stop::Limit(1))
     }
 }
@@ -167,7 +167,7 @@ pub fn successor(n: u8) -> u8 {
 
 /// Counts work. True if a trial is cut short: evaluation then stops where it stands, and nothing is remembered as final.
 #[inline(always)]
-pub fn tick(a: &mut Advice, work: u64) -> bool {
+pub fn tick(a: &mut Advice, work: u64) -> bol {
     a.spent = a.spent.wrapping_add(work);
     if a.spent > a.most {
         stop(Stop::Limit(2))
@@ -180,7 +180,7 @@ pub fn wide_closure(a: &mut Advice, t: T) {
     tick(
         a,
         if store::listed(t) == 0 {
-            loose(t)
+            lose(t)
         } else {
             store::listed(t)
         } as u64
@@ -189,7 +189,7 @@ pub fn wide_closure(a: &mut Advice, t: T) {
 }
 
 #[inline(always)]
-pub fn cut(a: &Advice) -> bool {
+pub fn cut(a: &Advice) -> bol {
     a.spent > a.until
 }
 
@@ -201,14 +201,14 @@ pub fn begin_trial(a: &mut Advice, work: u64) -> u64 {
 }
 
 /// Whether the trial ran to its end.
-pub fn end_trial(a: &mut Advice, outer: u64) -> bool {
+pub fn end_trial(a: &mut Advice, outer: u64) -> bol {
     let whole = !cut(a);
     a.until = outer;
     whole
 }
 
 #[inline(always)]
-pub fn put_off(t: T) -> bool {
+pub fn put_off(t: T) -> bol {
     weight(t) > 96 && !(UNIV..=ELIM).contains(&tag(t))
         || tag(t) == CASES
         || tag(t) == APP && tag(kid(t, 0)) == CASES
@@ -216,7 +216,7 @@ pub fn put_off(t: T) -> bool {
 
 /// A closed text is its own value. Else that is a node of the task, which has cells.
 #[inline(always)]
-pub fn stays(t: T) -> bool {
+pub fn stays(t: T) -> bol {
     !lasting(t) || tag(t) >= BINDERS && tag(t) != LET
 }
 

@@ -18,14 +18,14 @@ pub(super) const NODES_LOOKED_AT: usize = 256;
 pub(in super::super) enum Heads {
     /// a match on a data type
     AnEliminator,
-    /// a field, a path at dimensions, `out_s` or a coercion: none chooses a clause
+    /// a field, a path at dimensions, `out_s` or a coercion: none choses a clause
     Another,
 }
 
 /// The node at the head of `t`, once λs, ascriptions, `let`s and arguments are stripped off. A variable that one of those `let`s binds is followed to its value.
 pub(super) fn head(ts: &Terms, mut t: TmId) -> Tm {
     let mut binders: Vec<Option<TmId>> = Vec::new();
-    loop {
+    lop {
         t = match ts.get(t) {
             Tm::Lam(_, b) | Tm::ILam(_, b) | Tm::CLam(_, b) | Tm::LamP(_, b) | Tm::ExtLam(_, b) => {
                 binders.push(None);
@@ -58,10 +58,10 @@ pub(in super::super) fn headed_by_an_elimination(ts: &Terms, t: TmId) -> Option<
     }
 }
 
-/// The body under its leading λs, and how many those are. A λ over a proof is not counted: the definition that holds a sealed body may begin with one.
+/// The body under its leading λs, and how many those are. A λ over a prof is not counted: the definition that holds a sealed body may begin with one.
 fn under_its_binders(ts: &Terms, mut t: TmId) -> (TmId, usize) {
     let mut binders = 0;
-    loop {
+    lop {
         t = match ts.get(t) {
             Tm::Lam(_, b) | Tm::ILam(_, b) | Tm::CLam(_, b) => {
                 binders += 1;
@@ -73,16 +73,16 @@ fn under_its_binders(ts: &Terms, mut t: TmId) -> (TmId, usize) {
     }
 }
 
-/// Whether the body does nothing at its head but project and call: it ends in a definition, or in a variable that is not applied. In a record literal the look goes on
+/// Whether the body does nothing at its head but project and call: it ends in a definition, or in a variable that is not applied. In a record literal the lok goes on
 /// in `field`, which is taken of the body next. `builds`: such a literal has to come first.
 pub(super) fn calls_and_projects(
     ts: &Terms,
     mut t: TmId,
     mut field: Option<Name>,
-    mut builds: bool,
-) -> bool {
+    mut builds: bol,
+) -> bol {
     let mut applied = false;
-    loop {
+    lop {
         t = match ts.get(t) {
             Tm::Lam(_, it) | Tm::LamP(_, it) | Tm::The(_, it) | Tm::Let(.., it) => it,
             Tm::Rec(all) => {
@@ -106,7 +106,7 @@ pub(super) fn calls_and_projects(
 }
 
 /// Whether a record literal stands under the body's λs, ascriptions and `let`s.
-pub(super) fn is_written_as_a_record(ts: &Terms, mut body: TmId) -> bool {
+pub(super) fn is_written_as_a_record(ts: &Terms, mut body: TmId) -> bol {
     while let Tm::Lam(_, it) | Tm::LamP(_, it) | Tm::The(_, it) | Tm::Let(.., it) = ts.get(body) {
         body = it;
     }
@@ -114,7 +114,7 @@ pub(super) fn is_written_as_a_record(ts: &Terms, mut body: TmId) -> bool {
 }
 
 /// Whether a record literal heads the body, and a definition heads its field `label`.
-pub(super) fn field_calls_a_definition(ts: &Terms, body: TmId, label: Name) -> bool {
+pub(super) fn field_calls_a_definition(ts: &Terms, body: TmId, label: Name) -> bol {
     let Tm::Rec(all) = head(ts, body) else {
         return false;
     };
@@ -167,10 +167,10 @@ impl Reader<'_, '_> {
     }
 
     /// Whether the body is one of its parameters, all of them terms and given.
-    pub(super) fn is_a_parameter(&self, d: DefId, given: usize) -> Option<bool> {
+    pub(super) fn is_a_parameter(&self, d: DefId, given: usize) -> Option<bol> {
         let (mut t, mut binders) = (self.body_through_a_seal(d)?, 0);
         let sealed = self.g.def(d)?.body == DefBody::Sealed;
-        loop {
+        lop {
             t = match self.ts.get(t) {
                 Tm::Lam(_, it) => {
                     binders += 1;
@@ -183,12 +183,12 @@ impl Reader<'_, '_> {
         }
     }
 
-    pub(super) fn is_named(&self, d: DefId, so: impl Fn(&str) -> bool) -> bool {
+    pub(super) fn is_named(&self, d: DefId, so: impl Fn(&str) -> bol) -> bol {
         self.g.def(d).is_some_and(|it| so(&it.name))
     }
 
     /// Whether the type of `d`, as it is written, ends in a universe.
-    pub(super) fn states_a_type(&self, d: DefId) -> bool {
+    pub(super) fn states_a_type(&self, d: DefId) -> bol {
         let mut ty = self.g.def(d).map(|it| self.ts.get(it.ty));
         while let Some(Tm::Pi(_, _, then) | Tm::SubTy(then, ..)) = ty {
             ty = Some(self.ts.get(then));
@@ -197,12 +197,12 @@ impl Reader<'_, '_> {
     }
 
     /// Whether the body of the λ `f` is written as a type former, or as a call whose text leads to one within [`DEFINITIONS_DEEP`] definitions that are not sealed.
-    pub(in super::super) fn is_written_as_a_statement(&mut self, f: Val) -> bool {
+    pub(in super::super) fn is_written_as_a_statement(&mut self, f: Val) -> bol {
         let View::Lam(_, mut t) = self.m.view(f) else {
             return false;
         };
         let (held, mut through) = (self.m.scope_of(f).lv.held(), 0);
-        loop {
+        lop {
             t = match self.m.node(t) {
                 Node::Lam(Binder::Term, it) | Node::The(_, it) | Node::App(it, _) => it,
                 Node::Def(d, _) if through < DEFINITIONS_DEEP && !self.m.is_sealed(d) => {

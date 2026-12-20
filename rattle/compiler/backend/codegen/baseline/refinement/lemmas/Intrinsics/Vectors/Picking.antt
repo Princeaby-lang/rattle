@@ -8,14 +8,14 @@ from Rattle.assembler.specs.Assembler use Fragment, Nothing, Placement
 from Rattle.assembler.specs.Machine use Core, compute, wrap
 from Rattle.x64_refinement.specs.Instructions use AboveOrEqual, Rax, Rcx, Reg
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use in_lane
-from Rattle.x64_refinement.specs.Internal.Intrinsic.Vector use IndexInLane, LookUp, Pick, Swizzle
+from Rattle.x64_refinement.specs.Internal.Intrinsic.Vector use IndexInLane, LokUp, Pick, Swizzle
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, Heap, at_address, go, the_context
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Branches use run_either
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Choosing use holds_number
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Chosing use holds_number
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use
     AtLane, no_lanes_yet, run_fetch, with_fewer
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use run_count_lanes
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use run_count_lanes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Masks use run_load_index
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use
     Seen, lane_read, lanes_seen, run_load_lane, run_load_lane_number, seen_vector
@@ -26,19 +26,19 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use Ready, Scope, kept
 from Rattle.x64_refinement.specs.Lemmas.Operands use run_load_word
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use Vector, as_index, as_vector
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Local, Operand, constant, copy, u8
 from RattleLanguage.Value use Value, fits, int
 from RattleLists.Elements use at_below, at_drop, at_take, front_or_back, is_below, long_drop, or_is
 from RattleMachine.Thread use Computation
 from native.Bits use two-pow-lt-two-pow, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or, get_or-eq_default, length, length-take, take
 from native.Nat use div-add-mod', div-mul-le_self, mul-le-mul_right, zero-add
-from std.Bool use true, ◌&&◌
+from std.Bol use true, ◌&&◌
 from std.List use List, ◌++◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -68,9 +68,9 @@ block_is_inside lane size count total is_inside has_size facts =
 block_length : {A : Type 0} (items : List A) (first size : ℕ)
     → first + size ≤ length items
     → length (take size (drop first items)) ≡ size
-block_length items first size has_room =
+block_length items first size has_rom =
     omega only
-      (has_room, length-take size (drop first items), long_drop items first (omega only has_room))
+      (has_rom, length-take size (drop first items), long_drop items first (omega only has_rom))
 
 abbrev pub entries_of : (count lane : ℕ) (block : Option ℕ) → List Value → Option (List Value)
 entries_of count lane block values = elim block as (λ _. Option (List Value)) [
@@ -128,10 +128,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           ])
 
   -- `rcx` names an entry, or is past them all. They are the table's lanes from `first` on.
-  run_look_up :
+  run_lok_up :
       {table : Local} (it : Seen this locals table) (size start : Fragment) (entries : List Value)
       (first index bound : ℕ) (own : IntTy)
-      → LookUp this.plan size start table at from to
+      → LokUp this.plan size start table at from to
       → s.register Rcx ≡ min index (2 ^ 64 - 1)
       → (length entries ≡ bound) × (bound < 2 ^ 63)
       → ((i : ℕ) → i < bound → get_elem? entries i ≡ get_elem? (lanes_seen it) (first + i))
@@ -153,7 +153,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → InRegisters this h.shared t (get_or entries index (int own (pos 0)))
           → At aim tree h to t)
       → At aim tree h from s
-  run_look_up it size start entries first index bound own code has_index has_bound are_lanes sizes
+  run_lok_up it size start entries first index bound own code has_index has_bound are_lanes sizes
         starts rest =
       run_either at to size _ _ Rcx AboveOrEqual (Reg Rax) code λ middle measures goes.
         sizes middle measures λ t facts.
@@ -183,11 +183,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                         (holds_number this h.shared own 0 (zero_fits own))))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {loop count lane : ℕ}
-    (here : AtLane aim scope locals loop count lane)
+    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {lop count lane : ℕ}
+    (here : AtLane aim scope locals lop count lane)
     (ready : Ready scope scope.bottom locals h.shared (kept s)) where
   pub run_index_in_lane : (indices : Operand) (index : ℕ)
-      → IndexInLane this.plan loop indices at from to
+      → IndexInLane this.plan lop indices at from to
       → bind (lane_read this locals count lane indices) as_index ≡ some index
       → ((t : Core)
           → Ready scope scope.bottom locals h.shared (kept t)
@@ -206,7 +206,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   pub run_swizzle :
       {table : Local} (it : Seen this locals table) (block : Option ℕ) (entries : List Value)
       (index : ℕ) (own : IntTy)
-      → Swizzle this.plan loop block table at from to
+      → Swizzle this.plan lop block table at from to
       → entries_of count lane block (lanes_seen it) ≡ some entries
       → s.register Rcx ≡ min index (2 ^ 64 - 1)
       → ((t : Core)
@@ -216,7 +216,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → At aim tree h from s
   run_swizzle {table} it none entries index own code are_entries has_index rest =
       let same : lanes_seen it ≡ entries = cc only are_entries in
-      run_look_up at to ready it _ Nothing entries 0 index it.type.count own code has_index
+      run_lok_up at to ready it _ Nothing entries 0 index it.type.count own code has_index
         (rw (← same) it.held.is_counted, (size_bounds it.type).2) (λ i _. rw (← same, zero-add i))
         (λ middle counts next.
           run_count_lanes at middle ready table it.type counts (next _ (refl, refl, refl)))
@@ -232,7 +232,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let has_block : first + size ≤ length values =
         block_is_inside lane size count (length values) here.is_inside.0 is_short.0
           (grind_qf only passes) in
-      run_look_up at to ready it _ _ entries first index size own code has_index
+      run_lok_up at to ready it _ _ entries first index size own code has_index
         (rw (← same) (block_length values first size has_block), omega only is_short)
         (λ i inside.
           rw (← same) (at_take (drop first values) size i inside ∙ at_drop values first i))
@@ -242,7 +242,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           let still = subst⁻¹ (Ready scope scope.bottom locals h.shared) facts.0 ready in
           let is_first : wrap (lane / 2 ^ (log % 64) * 2 ^ (log % 64)) ≡ first =
             rw (is_log, ← is_size) (omega only (div-mul-le_self lane size, here.is_inside)) in
-          run_load_lane_number at _ still loop lane Rax moves.first here.has_lane (
+          run_load_lane_number at _ still lop lane Rax moves.first here.has_lane (
             go moves.rest.first tt tt refl (
               go moves.rest.rest.first tt tt refl (
                 go moves.rest.rest.rest tt tt refl (

@@ -16,7 +16,7 @@ use base::{ItemId, Name};
 use syntax::{GenericKind, ItemKind};
 use types::{
     Definition, DropUse, GhostParameter, Head, Item, Items, LangItem, Lifetime, Parameter,
-    ProofView, Table, Ty,
+    ProfView, Table, Ty,
 };
 use walk::Seen;
 
@@ -115,13 +115,13 @@ fn note_written_impl(
     }
 
     let view = match lang {
-        LangItem::Model => ProofView::Modeled,
-        LangItem::Owns => ProofView::Custom,
+        LangItem::Model => ProfView::Modeled,
+        LangItem::Owns => ProfView::Custom,
         _ => return,
     };
 
-    let view = before.proof_view().max(view);
-    item.set_proof_view(view);
+    let view = before.prof_view().max(view);
+    item.set_prof_view(view);
     if lang == LangItem::Owns
         && let Head::Named(id) = table.head_at(self_ty)
     {
@@ -135,7 +135,7 @@ fn note_written_impl(
     }
 }
 
-fn has_member(item: syntax::Item<'_>, wanted: &str) -> bool {
+fn has_member(item: syntax::Item<'_>, wanted: &str) -> bol {
     let ItemKind::Impl(written) = item.kind() else {
         return false;
     };
@@ -149,7 +149,7 @@ fn has_member(item: syntax::Item<'_>, wanted: &str) -> bool {
 }
 
 /// Unless its `drop` is plainly written with none, as a macro's call may stand for it.
-fn has_a_body(item: syntax::Item<'_>) -> bool {
+fn has_a_body(item: syntax::Item<'_>) -> bol {
     let ItemKind::Impl(written) = item.kind() else {
         return false;
     };
@@ -183,7 +183,7 @@ fn ghost_parameters(ty: ItemId, item: syntax::Item<'_>) -> Vec<GhostParameter> {
 
 /// For each of an impl's named lifetimes, or else each of its other parameters, whether it is marked
 /// `#[may_dangle]`.
-fn may_dangle(item: syntax::Item<'_>, of_lifetimes: bool) -> Vec<bool> {
+fn may_dangle(item: syntax::Item<'_>, of_lifetimes: bol) -> Vec<bol> {
     let mut marked = Vec::new();
     let ItemKind::Impl(written) = item.kind() else {
         return marked;
@@ -201,7 +201,7 @@ fn may_dangle(item: syntax::Item<'_>, of_lifetimes: bool) -> Vec<bool> {
 }
 
 /// Takes the mark off whatever these types name.
-fn unmark_all(header: &Item, types: &[Ty], lifetimes: &mut Vec<bool>, parameters: &mut Vec<bool>) {
+fn unmark_all(header: &Item, types: &[Ty], lifetimes: &mut Vec<bol>, parameters: &mut Vec<bol>) {
     let (table, mut pending, mut seen) = (header.table(), types.to_vec(), Seen::new());
     while let Some(ty) = pending.pop() {
         if !table.has(ty) || !seen.is_new(ty) {
@@ -260,7 +260,7 @@ fn bound_at(header: &Item, parameter: usize) -> Option<Ty> {
     }
 }
 
-fn unmark_lifetimes(marked: &mut Vec<bool>, named: &[Lifetime]) {
+fn unmark_lifetimes(marked: &mut Vec<bol>, named: &[Lifetime]) {
     for position in 0..named.len() {
         if let Lifetime::Declared(index) = named[position] {
             unmark(marked, index);
@@ -268,7 +268,7 @@ fn unmark_lifetimes(marked: &mut Vec<bool>, named: &[Lifetime]) {
     }
 }
 
-fn unmark(marked: &mut Vec<bool>, index: u32) {
+fn unmark(marked: &mut Vec<bol>, index: u32) {
     if let Some(mark) = marked.get_mut(index as usize) {
         *mark = false;
     }
@@ -283,7 +283,7 @@ fn written_drop_uses(
     table: &Table,
     self_ty: Ty,
     written: syntax::Item<'_>,
-    is_destructor: bool,
+    is_destructor: bol,
 ) -> Vec<DropUse>
     requires traits { HasTraits items.now }
     requires has { Has table.now self_ty }

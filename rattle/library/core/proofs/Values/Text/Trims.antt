@@ -7,7 +7,7 @@ mod Trims {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
 from Rattle.core.specs.Text.Char use is_ascii_whitespace
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_end, at_front, same_or_not
 from Rattle.core.specs.Lemmas.Text.Str use before_last, test_ascii, test_cut
 from Rattle.core.specs.Lemmas.Text.Utf8 use encode_ascii, encode_length
@@ -19,7 +19,7 @@ from Rattle.core.specs.Text.Utf8 use IsFirst, IsLast, encode
 from native.List use
     drop, get_elem?, length, lengths, take, take-append_of_le, take-nil, take_left,
     take_of_length-le
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], reverse, reverse-append, reverse-cons, reverse-reverse, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -80,7 +80,7 @@ strips_start _ [] so_far =
     (so_far, inl λ c rest first _. grind only (lengths, ap length first.1, (encode_length c).0))
 strips_start whole (byte ∷ text) so_far =
     let later = strips_start whole text in
-    by_bool (is_ascii_whitespace byte)
+    by_bol (is_ascii_whitespace byte)
       (λ test.
         let is = encode_ascii (blank_is_ascii byte test) in
         let first : IsFirst (byte ∷ text) byte text = (grind only (blank_is_ascii byte test), rw is refl) in
@@ -92,7 +92,7 @@ start_is_text : (text : List ℕ) → is_utf8 text ≡ true → is_utf8 (trimmed
 start_is_text [] is_text = is_text
 start_is_text (byte ∷ text) is_text =
     let later = start_is_text text in
-    by_bool (is_ascii_whitespace byte)
+    by_bol (is_ascii_whitespace byte)
       (λ test. rw test (later (sym (test_ascii byte text (blank_is_ascii byte test)) ∙ is_text)))
       λ test. rw test is_text
 
@@ -124,7 +124,7 @@ strips_end whole (byte ∷ back) so_far =
     let later = strips_end whole back in
     let text = reverse back ++ [ byte ] in
     let here = subst (Strips ends_blank drop_last whole) (reverse-cons byte back) so_far in
-    by_bool (is_ascii_whitespace byte)
+    by_bol (is_ascii_whitespace byte)
       (λ test.
         let last = blank_is_last (reverse back) byte test in
         let step = another text 1 here (byte, reverse back, last.0, test, last.1) in
@@ -141,7 +141,7 @@ end_is_text : (back : List ℕ) → is_utf8 (reverse back) ≡ true → is_utf8 
 end_is_text [] is_text = is_text
 end_is_text (byte ∷ back) is_text =
     let later = end_is_text back in
-    by_bool (is_ascii_whitespace byte)
+    by_bol (is_ascii_whitespace byte)
       (λ test.
         let text = reverse back ++ [ byte ] in
         let last = blank_is_last (reverse back) byte test in

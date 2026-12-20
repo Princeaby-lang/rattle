@@ -6,11 +6,11 @@ mod Own {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.base_slices.specs.Lemmas.Items use found_in
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use generic_arg_of
 from Rattle.mir.types use rvalue-GenericArg as GenericArg
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Terms.Meaning use counted
 from Rattle.specializer.specs.Internal.Terms.Reading use IsKnown
 from Rattle.specializer.specs.Internal.Terms.Steps use IsPicked
@@ -33,17 +33,17 @@ from Rattle.specializer.specs.Valid.Terms use IsValidTerms
 from Rattle.specializer_rules.specs.Decoding use is_known
 from RattleLanguage.Options use all
 from RattleLanguage.Types use a_const
-from RattleLemmas.Proofs.Options use IfSome_weaken
-from RattleLemmas.Proofs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Options use IfSome_weaken
+from RattleLemmas.Profs.Rules use bounds, common_steps
 from native.List use drop_left, length, length-set, set
-from std.Bool use false, true≢false
+from std.Bol use false, true≢false
 from std.List use [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub terms-own-close_own-loop-index-init : goal.terms-own-close_own-loop-index-init-goal
-terms-own-close_own-loop-index-init known = record {
+pub terms-own-close_own-lop-index-init : goal.terms-own-close_own-lop-index-init-goal
+terms-own-close_own-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (known.ranges.terms-invariant,
@@ -57,9 +57,9 @@ terms-own-close_own-loop-index-init known = record {
 
 pub terms-own-close_own-value-value-requires : goal.terms-own-close_own-value-value-requires-goal
 terms-own-close_own-value-value-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let terms = known.loop-index.terms in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let terms = known.lop-index.terms in
     (known.ranges-terms.value-invariant.owns_terms _
         (found_in terms.own _ known.item-term.ensures.value),
       omega only known.ranges-terms.value-invariant.counted.0,
@@ -68,37 +68,37 @@ terms-own-close_own-value-value-requires known =
 pub terms-own-close_own-is_usable-requires-clause-table :
     goal.terms-own-close_own-is_usable-requires-clause-table-goal
 terms-own-close_own-is_usable-requires-clause-table known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     table_after (when_closed known.value-value.ensures.steps)
       (table_after index-holds.1.steps known.requires)
 
 pub terms-own-close_own-returns-then-not-is_usable-clause-steps :
     goal.terms-own-close_own-returns-then-not-is_usable-clause-steps-goal
 terms-own-close_own-returns-then-not-is_usable-clause-steps known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     rw (ended_at known.args.terms known.end-terms) (
       steps_then index-holds.1.steps
         (steps_then (when_closed known.value-value.ensures.steps) known.is_usable.ensures.steps
           λ _ _ _ _ _. tt)
         λ _ _ _ _ _ _ never. absurd (true≢false (sym never)))
 
-pub terms-own-close_own-loop-index-preserved : goal.terms-own-close_own-loop-index-preserved-goal
-terms-own-close_own-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-own-close_own-lop-index-preserved : goal.terms-own-close_own-lop-index-preserved-goal
+terms-own-close_own-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let it = index-holds.1 in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let value = known.value-value.result in
           let checked = known.borrow-is_usable.new in
           let own = known.is_usable.ensures.own ∙ known.value-value.ensures.leaves.own in
           let is_set = known.put.ensures.items ∙ ap (λ all. set all index value) own in
-          let before = known.loop-index.terms.own in
+          let before = known.lop-index.terms.own in
           let is_found = (rw known.if-not-is_usable.is at known.is_usable.ensures).found refl in
           let current =
             sym (it.later index omega) ∙ found before index known.item-term.ensures.value in
@@ -163,13 +163,13 @@ terms-own-close_own-loop-index-preserved known =
 
 pub terms-own-close_own-returns-clause-steps : goal.terms-own-close_own-returns-clause-steps-goal
 terms-own-close_own-returns-clause-steps known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let it = index-holds.1 in
-    let done : length known.args.terms.old.own ≤ known.loop-index.index = grind_qf in
+    let done : length known.args.terms.old.own ≤ known.lop-index.index = grind_qf in
     rw (ended_at known.args.terms known.end-terms) (
       steps_to it.steps λ declarations _ _ grows each environment _ means.
-        closed_own declarations known.args.terms.old.own known.loop-index.terms environment it.long
+        closed_own declarations known.args.terms.old.own known.lop-index.terms environment it.long
           (still_mean grows.graph means)
           λ index term value was.
             each index term value (omega only (done, is_below _ index was)) was)
@@ -483,12 +483,12 @@ terms-own-picked-returns known =
     } in
     pick_below known.args.terms.now _ _ known.pick.ensures.value
 
-pub terms-own-push_all-loop-index-init : goal.terms-own-push_all-loop-index-init-goal
-terms-own-push_all-loop-index-init known = ([], [], sym (append-nil _), refl, tt)
+pub terms-own-push_all-lop-index-init : goal.terms-own-push_all-lop-index-init-goal
+terms-own-push_all-lop-index-init known = ([], [], sym (append-nil _), refl, tt)
 
-pub terms-own-push_all-loop-index-preserved : goal.terms-own-push_all-loop-index-preserved-goal
-terms-own-push_all-loop-index-preserved known =
-    let (picked, done, pending, whole, picks) = known.loop-index.invariant in
+pub terms-own-push_all-lop-index-preserved : goal.terms-own-push_all-lop-index-preserved-goal
+terms-own-push_all-lop-index-preserved known =
+    let (picked, done, pending, whole, picks) = known.lop-index.invariant in
     (picked ++ [ known.pick.result ], done ++ [ known.in-Some.field-0 ],
       rw (known.push.ensures.items, pending)
         (append_assoc known.args.pending.old picked [ known.pick.result ]),
@@ -499,17 +499,17 @@ terms-own-push_all-loop-index-preserved known =
 pub terms-own-push_all-returns : goal.terms-own-push_all-returns-goal
 terms-own-push_all-returns known = search bounds
 
-pub terms-own-push_known-loop-argument-init : goal.terms-own-push_known-loop-argument-init-goal
-terms-own-push_known-loop-argument-init known = ([], [], sym (append-nil _), refl, tt)
+pub terms-own-push_known-lop-argument-init : goal.terms-own-push_known-lop-argument-init-goal
+terms-own-push_known-lop-argument-init known = ([], [], sym (append-nil _), refl, tt)
 
 pub terms-own-push_known-returns-else-argument-clause-unknown :
     goal.terms-own-push_known-returns-else-argument-clause-unknown-goal
 terms-own-push_known-returns-else-argument-clause-unknown known = grind (usual, common_steps)
 
-pub terms-own-push_known-loop-argument-preserved :
-    goal.terms-own-push_known-loop-argument-preserved-goal
-terms-own-push_known-loop-argument-preserved known =
-    let (picked, done, pending, whole, picks) = known.loop-argument.invariant in
+pub terms-own-push_known-lop-argument-preserved :
+    goal.terms-own-push_known-lop-argument-preserved-goal
+terms-own-push_known-lop-argument-preserved known =
+    let (picked, done, pending, whole, picks) = known.lop-argument.invariant in
     let argument = known.in-Some.field-0 in
     (picked ++ [ known.pick.result ], done ++ [ argument ],
       rw (known.push.ensures.items, pending)
@@ -534,9 +534,9 @@ terms-own-read-intern-parameter-requires-clause-terms known = grind (usual, comm
 
 pub terms-own-read-parameters-preserved : goal.terms-own-read-parameters-preserved-goal
 terms-own-read-parameters-preserved known =
-    let parameters-loop = known.parameters.invariant in
-    let parameters-holds = parameters-loop.holds in
-    loops.ranged_at (known.parameters.index + 1) grind_qf (record {
+    let parameters-lop = known.parameters.invariant in
+    let parameters-holds = parameters-lop.holds in
+    lops.ranged_at (known.parameters.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -585,8 +585,8 @@ terms-own-read-parameters-preserved known =
 
 pub terms-own-read-terms-init : goal.terms-own-read-terms-init-goal
 terms-own-read-terms-init known =
-    let parameters-loop = known.parameters.invariant in
-    let parameters-holds = parameters-loop.holds in
+    let parameters-lop = known.parameters.invariant in
+    let parameters-holds = parameters-lop.holds in
     let it = parameters-holds.1 in
     let done : known.parameters.index ≡ known.args.generics.now.parameter_count = grind_qf in
     ([], sym known.copy.ensures.value,

@@ -25,12 +25,12 @@ from Rattle.types.types use lang-LangItem as LangItem, table-Ty as Ty
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use skip, ◌⨾◌
-from RattleLemmas.Proofs.Lists.Maps use get_elem?-map
-from RattleLemmas.Proofs.Tests use eqb-suc-suc, not-eqb_of_ne, not-eqb_of_ne as eqb-zero-suc
+from RattleLemmas.Profs.Lists.Maps use get_elem?-map
+from RattleLemmas.Profs.Tests use eqb-suc-suc, not-eqb_of_ne, not-eqb_of_ne as eqb-zero-suc
 from RattleLemmas.Text use codes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-map, take
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, map-map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use
@@ -38,7 +38,7 @@ from std.Option use
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- Unlike `eqb`, it computes on the length of a list whose end is unknown.
-abbrev is_count : ℕ → ℕ → Bool
+abbrev is_count : ℕ → ℕ → Bol
 is_count zero zero = true
 is_count (suc m) (suc n) = is_count m n
 is_count _ _ = false
@@ -62,7 +62,7 @@ pub record Parts : Type 0 where
   pub operands : List Mir.Operand
 
 -- Not one that `intrinsic` itself has an arm for.
-abbrev is_other : prelude-Option Intrinsic → Bool
+abbrev is_other : prelude-Option Intrinsic → Bol
 is_other (Some (it.abort _)) = false
 is_other (Some it.load) = false
 is_other (Some it.store) = false
@@ -154,7 +154,7 @@ mod _ (drop_trait cursor to : ℕ) where
     for_other_names name differs =
         for_others _ (otherwise is_other (names_of (take 15 values)) name differs refl refl)
 
-  abbrev parts_by : (same : ℕ → ℕ → Bool) → List (Mir.Ty × Mir.TermIndex) → List Mir.Operand → Parts
+  abbrev parts_by : (same : ℕ → ℕ → Bol) → List (Mir.Ty × Mir.TermIndex) → List Mir.Operand → Parts
   parts_by same types operands =
       let type_at = λ (index : ℕ).
         option_map (λ (pair : Mir.Ty × Mir.TermIndex). pair.0) (get_elem? types index) in
@@ -169,7 +169,7 @@ mod _ (drop_trait cursor to : ℕ) where
         operands = operands;
       }
 
-  abbrev checked_by : (same : ℕ → ℕ → Bool)
+  abbrev checked_by : (same : ℕ → ℕ → Bol)
       → prelude-Option Intrinsic
       → List (Mir.Ty × Mir.TermIndex)
       → List Mir.Operand
@@ -191,9 +191,9 @@ mod _ (drop_trait cursor to : ℕ) where
   by_shapes (it.atomic op) [ (ty, _) ] operands =
       by_test (it.has_atomics ty) (λ has. rw has (if_found (it.if_typed (op ty)) operands))
         λ lacks. rw lacks
-  by_shapes it.choose_bits ((Mir.maybe_nan _, _) ∷ _) [ _ ] = refl
-  by_shapes it.choose_bits _ [ _ ] = refl
-  by_shapes it.choose_bits ((Mir.maybe_nan _, _) ∷ _) _ = refl
+  by_shapes it.chose_bits ((Mir.maybe_nan _, _) ∷ _) [ _ ] = refl
+  by_shapes it.chose_bits _ [ _ ] = refl
+  by_shapes it.chose_bits ((Mir.maybe_nan _, _) ∷ _) _ = refl
   by_shapes _ [ _, _, _, _ ] [ _, _, _ ] = refl
   by_shapes _ [ _, _, _ ] [ _, _, _ ] = refl
   by_shapes _ [ _, _ ] [ _, _, _ ] = refl
@@ -226,7 +226,7 @@ parts_in emitter ty other =
       operands = map operand_of emitter.work.operands;
     }
 
-map_if : {A B : Type 0} (f : A → B) (test : Bool) (it : prelude-Option A)
+map_if : {A B : Type 0} (f : A → B) (test : Bol) (it : prelude-Option A)
     → option_map f (cond test it None) ≡ cond test (option_map f it) None
 map_if _ true _ = refl
 map_if _ false _ = refl
@@ -237,7 +237,7 @@ mod _ {old ready : Emitter} (to : ℕ) (name : Text) (types : List Ty)
   abbrev operands : List Mir.Operand
   operands = map operand_of old.work.operands
 
-  abbrev is_allowed : Bool
+  abbrev is_allowed : Bol
   is_allowed =
       allows (intrinsic_named name) (length ready.work.arguments) (length ready.work.operands)
 

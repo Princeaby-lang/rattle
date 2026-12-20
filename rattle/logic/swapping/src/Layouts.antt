@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A struct's layout computes from the declarations that a proof uses. With no padding, its fields fill it.
+-- A struct's layout computes from the declarations that a prof uses. With no padding, its fields fill it.
 mod Layouts {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌⊢◌
@@ -23,14 +23,14 @@ from RattleOwnership.Values use
 from RattleSep.Places.Typing use structure_of
 from RattleSep.Statements.Known use
     Extends, Known, bind_extends, known_part, known_variants, nothing_extends, traverse_extends
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
 from RattleSwapping.Entries {𝓁} use as_equal, both_true
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -89,11 +89,11 @@ mod _ ⦃D : Declarations⦄ (K : Known) where
         | _ ↦ λ _ found. found
       ]
 
-abbrev pub lie_tight : List Field → (start end : ℕ) → Bool
+abbrev pub lie_tight : List Field → (start end : ℕ) → Bol
 lie_tight [] start end = eqb start end
 lie_tight (it ∷ rest) start end = eqb it.offset start && lie_tight rest (start + it.layout.size) end
 
-abbrev pub is_tight : Option Shape → Bool
+abbrev pub is_tight : Option Shape → Bol
 is_tight none = false
 is_tight (some shape) =
     eqb (or_else 1 shape.untagged) 0
@@ -103,7 +103,7 @@ is_tight (some shape) =
 abbrev pub ANY_DEPTH : ℕ
 ANY_DEPTH = 0x100000000
 
-abbrev pub has_no_padding : Declarations → Concrete → Bool
+abbrev pub has_no_padding : Declarations → Concrete → Bol
 has_no_padding D c = is_tight (shape_by D (layout_within D ANY_DEPTH) c)
 
 is_first : (variant : Option ℕ) → eqb (or_else 1 variant) 0 ≡ true → variant ≡ some 0
@@ -174,9 +174,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       {c : Concrete} {p : Pointer} → IsTight c → IsPlace c p → emp ⊢ remainder c whole p 0
   unfolding remainder
   nothing_remains {c} {p} tight is_place =
-      let spare = λ (i : ℕ) (is_covered : Bool).
+      let spare = λ (i : ℕ) (is_covered : Bol).
         cond (not is_covered) (byte_at whole (offset_by p i) uninit) emp in
-      choosing _ (λ _. uninit)
+      chosing _ (λ _. uninit)
         (all_empty (type_size c) (λ i. spare i (covers (fields_for c 0) i))
             (λ i less.
               along (spare i)

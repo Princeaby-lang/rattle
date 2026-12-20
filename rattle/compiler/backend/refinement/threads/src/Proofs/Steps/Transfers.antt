@@ -8,7 +8,7 @@
 from Prim.Native.Nat use ℕ
 from RattleDenotation.Platform use Exchange, SystemCall, replied, requested
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use the_cache
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Syntax use i64
@@ -22,23 +22,23 @@ from RattleThreads.Kernel use
     request_for, sent_from, transfers
 from RattleThreads.Machine use
     Process, answered, asking, copying, entered, holding, in_kernel, with_action, with_task
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Lending use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Lending use
     SameBeside, filled_is_written, lent_for, still_agrees, written_is_filled
-from RattleThreads.Proofs.Protocol use MayTransfer, same_sent, transfer_in
-from RattleThreads.Proofs.SharingLaws use Local, RetagsFor
-from RattleThreads.Proofs.Steps.Calling use
+from RattleThreads.Profs.Protocol use MayTransfer, same_sent, transfer_in
+from RattleThreads.Profs.SharingLaws use Local, RetagsFor
+from RattleThreads.Profs.Steps.Calling use
     gets_reply, makes_request, still_transfers, writable_is_readable
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Steps.Invariant use
     Awaits, Core, Delay, Ghost, IsPoised, MayResume, Premises, WereBuilt, is_plain_answer, living,
     local_of, scene_of, sequel_of, slice_of, unranked, whole_of, with_bytes
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Followed, assigned_here, changes_local, followed, inside_of, plain_of, renews, seeing,
     sets_local, sync_of
-from RattleThreads.Proofs.Steps.Serving use
+from RattleThreads.Profs.Steps.Serving use
     changes_task, has_entered, is_living, plainly_answered, poise
-from RattleThreads.Proofs.Steps.Sleepers use naps_of
-from std.Bool use false, false≢true, true
+from RattleThreads.Profs.Steps.Sleepers use naps_of
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -126,7 +126,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
             can_act retags) in
         followed given id core false after new_tags
           (in_kernel registers (transfers transfer) (holding sent)) (delays id) changed.1
-          changed.2.books changed.2.shared (λ _ _. (refl, refl)) (λ _ away. away)
+          changed.2.boks changed.2.shared (λ _ _. (refl, refl)) (λ _ away. away)
           (living (transfer, refl,
             record {
               region = it.region;
@@ -156,7 +156,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           followed given id core false
             (record now { trace = now.trace ++ [ requested id (request_for transfer sent) ] }) tags
             (in_kernel registers (transfers transfer) (asking sent)) unranked made.logged.moves
-            made.logged.is_inside.books made.logged.is_inside.shared (λ _ _. (refl, refl))
+            made.logged.is_inside.boks made.logged.is_inside.shared (λ _ _. (refl, refl))
             (λ _ away. away)
             (living (record {
               region = it.region;
@@ -198,7 +198,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
             result (sym (given.same_calls transfer.name) ∙ is_row)
             (ap (row.allows ghost.world.trace) (sym is_event)
               ∙ given.ignores_refusals transfer.name row ghost.world.trace event is_row
-              ∙ ap (λ trace. row.allows trace event) core.books.same_trace
+              ∙ ap (λ trace. row.allows trace event) core.boks.same_trace
               ∙ allowed)
             is_small fit in
         subst (FollowsReply registers transfer received result) (sym is_event) (
@@ -206,7 +206,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
             tags
             (in_kernel registers (transfers transfer)
               (copying (filled_with transfer.filled received (seen_by now.memory id)) result))
-            unranked got.logged.moves got.logged.is_inside.books got.logged.is_inside.shared
+            unranked got.logged.moves got.logged.is_inside.boks got.logged.is_inside.shared
             (λ _ _. (refl, refl)) (λ _ away. away) (living got.is_copying) (inl refl))
 
     mod _ {service : Service} {wanted : ℕ → ℕ} {result : ℤ}
@@ -234,7 +234,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
                 can_act retags) in
           followed given id core false after new_tags
             (in_kernel registers service (copying wanted result)) (delays id) changed.1
-            changed.2.books changed.2.shared (λ _ _. (refl, refl)) (λ _ away. away)
+            changed.2.boks changed.2.shared (λ _ _. (refl, refl)) (λ _ away. away)
             (living (record {
               region = it.region;
               spare = it.spare;
@@ -284,12 +284,12 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           let seen = seeing given id last once.0 in
           let own = local_of it.region it.spare seen in
           let changed =
-            sets_local given id core.books tags (some own) ghost.tables core.books.tables_built
+            sets_local given id core.boks tags (some own) ghost.tables core.boks.tables_built
               λ found same.
                 subst (λ (found : Local processor). WereBuilt given found.tables)
-                  (some-injective own found same) core.books.tables_built in
+                  (some-injective own found same) core.boks.tables_built in
           let synced =
-            renews given id core.books it.region it.spare last once.0
+            renews given id core.boks it.region it.spare last once.0
               (plain_of given id inside).others_update (whole_of (scene_of now tags) ghost)
               once.1 in
           followed given id core false now tags (in_kernel registers service (answered result))

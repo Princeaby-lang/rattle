@@ -4,15 +4,15 @@
 -- The series of a small number, summed from its last term, and the doubling of a squared sine.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Fractions use fraction-range, fraction-zero
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Parts use
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Fractions use fraction-range, fraction-zero
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Parts use
     by, part-add, part-is, part-pos, part-range, part_anti, reciprocal, same, two^-add
 from Rattle.core.specs.Numbers.Elementary.Refined.Comparisons use
     IsSeries, IsSmall, IsSquaredSine, series_of
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use
     Divides, Lacks, Multiplies, Scales, fraction, part, unit
 from Rattle.core.specs.Numbers.Limbs use number
-from RattleFloats.Proofs.Real use rat_mono
+from RattleFloats.Profs.Real use rat_mono
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, square, ◌&◌, ◌✕◌
 from reals.Analysis.Exp use exp_remainder
 from reals.Analysis.Series use
@@ -26,21 +26,21 @@ from reals.Field.CompleteField use neg, rat, whole, 𝟘, 𝟙, ◌*◌, ◌+◌
 from reals.Field.Size use whole_mono, ≤±-mul
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev first_terms : (is_cosine : Bool) → ℝ → ℕ → ℝ
+abbrev first_terms : (is_cosine : Bol) → ℝ → ℕ → ℝ
 first_terms true x k = partial (next wave) k x
 first_terms false x k = partial (λ _. Q.𝟙) k (neg x)
 
 -- What the later terms have as a factor.
-abbrev common : (is_cosine : Bool) → ℝ → ℕ → ℝ
+abbrev common : (is_cosine : Bol) → ℝ → ℕ → ℝ
 common true x k = (rat (wave (suc k)) - rat (wave k)) * divided k x
 common false x k = divided k (neg x)
 
-pub record IsSumming (n : ℕ) (is_cosine : Bool) (small sum : List ℕ) (k : ℕ) : Type 0 where
+pub record IsSumming (n : ℕ) (is_cosine : Bol) (small sum : List ℕ) (k : ℕ) : Type 0 where
   near :
       let x = fraction n small in
       series_of is_cosine x - first_terms is_cosine x k - common is_cosine x k * fraction n sum
@@ -78,7 +78,7 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
   within : (x ≤± rat (1 // (2 ^ 16))) × (neg x ≤± rat (1 // (2 ^ 16)))
   within = lin (size & fraction-range n small) (reify atom) unfold follows in tt
 
-  pub sums_from : {sum : List ℕ} (is_cosine : Bool) (k : ℕ)
+  pub sums_from : {sum : List ℕ} (is_cosine : Bol) (k : ℕ)
       → k ≡ 4 *ℕ n
       → number sum ≡ 0
       → IsSumming n is_cosine small sum k
@@ -93,7 +93,7 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
           (reify atom) unfold follows in tt;
   }
     where
-      rest : (is_cosine : Bool)
+      rest : (is_cosine : Bol)
           → series_of is_cosine x - first_terms is_cosine x k ≤± whole 2 * divided k x
       rest true =
           cos_remainder k x x (lin (fraction-range n small) (reify atom) unfold follows in tt)
@@ -102,7 +102,7 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
           exp_remainder k (neg x) x (lin (fraction-range n small) (reify atom) unfold follows in tt)
             (lin (size & whole_mono ℝ 1 (suc k) omega) (reify atom) unfold follows in tt)
 
-  pub summed : {sum : List ℕ} (is_cosine : Bool)
+  pub summed : {sum : List ℕ} (is_cosine : Bol)
       → IsSumming n is_cosine small sum 0
       → IsSeries n is_cosine small sum
   summed {sum} is_cosine it =
@@ -114,7 +114,7 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
         (reify atom) unfold follows in tt
     where
       start :
-          (is_cosine : Bool) → (first_terms is_cosine x 0 ≤± 𝟘) × (common is_cosine x 0 - 𝟙 ≤± 𝟘)
+          (is_cosine : Bol) → (first_terms is_cosine x 0 ≤± 𝟘) × (common is_cosine x 0 - 𝟙 ≤± 𝟘)
       start true =
           lin
             (of_≡ (partial-zero (next wave) x)
@@ -127,12 +127,12 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
             unfold follows in tt
 
   -- The series has a term of degree k, or else skips it.
-  abbrev pub Folds : (is_cosine : Bool) → ℕ → (quotient new : List ℕ) → Type 0
+  abbrev pub Folds : (is_cosine : Bol) → ℕ → (quotient new : List ℕ) → Type 0
   Folds is_cosine k quotient new =
       ((is_cosine ≡ true → k % 2 ≡ 0) × Lacks n quotient new)
       ⊎ ((is_cosine ≡ true) × (k % 2 ≡ 1) × (new ≡ quotient))
 
-  pub sums_on : {sum product quotient new : List ℕ} (is_cosine : Bool) (k : ℕ)
+  pub sums_on : {sum product quotient new : List ℕ} (is_cosine : Bol) (k : ℕ)
       → IsSumming n is_cosine small sum (suc k)
       → Multiplies n sum small product
       → Divides n product (suc k) quotient
@@ -183,7 +183,7 @@ mod _ {n : ℕ} {small : List ℕ} (size : IsSmall n small) where
               (term-size x within.0 k))
             h
 
-      step : (is_cosine : Bool)
+      step : (is_cosine : Bol)
           → Folds is_cosine k quotient new
           → first_terms is_cosine x (suc k)
               + common is_cosine x (suc k) * fraction n sum
@@ -238,7 +238,7 @@ doubles_from {n} {small} {cosine} near product lacks =
         & of_≡ angle)
       (reify atom) unfold follows in tt
 
-pub doubles_on : {n k : ℕ} {small old lack product new : List ℕ} (fits : Bool)
+pub doubles_on : {n k : ℕ} {small old lack product new : List ℕ} (fits : Bol)
     → IsSquaredSine n small k old
     → Lacks n old lack
     → Multiplies n old lack product

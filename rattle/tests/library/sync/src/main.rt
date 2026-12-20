@@ -24,7 +24,7 @@ impl<'a> Clone for Noisy<'a> {
     }
 }
 
-fn atomics() -> bool {
+fn atomics() -> bol {
     let word = AtomicUsize::new(!0);
     let wrapped = word.fetch_add(2, Relaxed) == !0 && word.load(SeqCst) == 1;
     let swapped = match (word.compare_exchange(1, 5, SeqCst, Relaxed), word.compare_exchange(1, 6, Relaxed, Relaxed)) {
@@ -42,7 +42,7 @@ fn atomics() -> bool {
     wrapped && swapped && updated && refused
 }
 
-fn arcs() -> bool {
+fn arcs() -> bol {
     let drops = AtomicUsize::new(0);
     let mut first = Arc::new(Noisy(&drops, 1));
     let second = first.clone();
@@ -65,14 +65,14 @@ fn arcs() -> bool {
     is_shared && is_apart && in_place && one_left && is_taken && drops.load(Relaxed) == 2
 }
 
-fn is_ok<T: Drop, E: Drop>(result: Result<T, E>) -> bool {
+fn is_ok<T: Drop, E: Drop>(result: Result<T, E>) -> bol {
     match result {
         Ok(_) => true,
         Err(_) => false,
     }
 }
 
-fn cells() -> bool {
+fn cells() -> bol {
     let cell = RefCell::new(1u32);
     let shared = match (cell.try_borrow(), cell.try_borrow()) {
         (Ok(a), Ok(b)) => *a + *b == 2 && !is_ok(cell.try_borrow_mut()),
@@ -88,7 +88,7 @@ fn cells() -> bool {
     shared && written && is_ok(cell.try_borrow()) && cell.into_inner() == 2
 }
 
-fn once() -> bool {
+fn once() -> bol {
     let drops = AtomicUsize::new(0);
     let cell = OnceCell::new();
     assert!(cell.get().is_none());
@@ -110,7 +110,7 @@ fn count(total: &AtomicUsize, shared: Arc<u32>) {
     }
 }
 
-fn scopes() -> bool {
+fn scopes() -> bol {
     let total = &AtomicUsize::new(0);
     let drops = &AtomicUsize::new(0);
     let shared = &Arc::new(1u32);
@@ -137,7 +137,7 @@ fn scopes() -> bool {
     answer == 8 && total.load(Relaxed) == 16000 && drops.load(Relaxed) == 8 && *locked.lock() == 8
 }
 
-fn builders() -> bool {
+fn builders() -> bol {
     let shared = Arc::new(7u32);
     let theirs = shared.clone();
     match Builder::new().stack_size(1 << 20).spawn(move || *theirs + 1) {
@@ -156,7 +156,7 @@ fn keep(drops: &'static AtomicUsize) {
 }
 
 /// Each kind of thread that can be waited for drops its own first.
-fn thread_locals() -> bool {
+fn thread_locals() -> bol {
     let drops: &'static AtomicUsize = Box::leak(Box::new(AtomicUsize::new(0)));
 
     thread::scope(|scope| {

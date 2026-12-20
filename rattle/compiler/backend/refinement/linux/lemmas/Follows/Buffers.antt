@@ -45,11 +45,11 @@ from X86User.Linux.Monad use M
 from X86User.Machine.AddressSpace use Buffer
 use X86User.Machine.Interface
 from X86User.Machine.Interface use U64
-from X86User.Machine.Pins use Thread-contested, Thread-pinned, Thread-pinnedForWrite, underLoose
+from X86User.Machine.Pins use Thread-contested, Thread-pinned, Thread-pinnedForWrite, underLose
 from X86User.Machine.UserMachine use Pin, Pins, Thread
-from X86User.Proofs.Basics use mem_filter, mem_flatMap
+from X86User.Profs.Basics use mem_filter, mem_flatMap
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -62,7 +62,7 @@ IsExpected _ _ = Unit
 
 pub between_is_awake :
     {chip : Host} {abi : Abi} {host : Middle.Host (x86 chip abi)} {frame_of : ℕ → ℕ}
-    {mapped stable : ℕ → Bool} {context : UserRegs} {task : Task (x86 chip abi)}
+    {mapped stable : ℕ → Bol} {context : UserRegs} {task : Task (x86 chip abi)}
     → IsBetween chip abi host frame_of mapped stable context task
     → sleeps_on task ≡ none
 between_is_awake (before_instruction _ _) = refl
@@ -80,7 +80,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
   pub waits_on_word : Throughout start 4 (is_waiting_on (now.process.tasks local.id))
   waits_on_word address low high =
       let here =
-        ap (λ (test : ℕ → Bool). test address) waiting ∙ in_range_of start 4 address low high in
+        ap (λ (test : ℕ → Bol). test address) waiting ∙ in_range_of start 4 address low high in
       ap (λ task. is_waiting_on task address)
         (own_task seeing (waiting_is_awake local.task address here))
       ∙ here
@@ -115,7 +115,7 @@ mod _ {processor : Processor} (host : Middle.Host processor) (id : ThreadId) whe
   in_any_buffer _ _ _ never _ _ _ = absurd (false≢true never)
 
   one_piece :
-      {task : Task processor} {area : ℕ → Bool} (process : Middle.Process processor) (piece : Store)
+      {task : Task processor} {area : ℕ → Bol} (process : Middle.Process processor) (piece : Store)
       → StoresIn task area
       → process.tasks id ≡ task
       → CanAct process.memory id (stores piece)
@@ -126,7 +126,7 @@ mod _ {processor : Processor} (host : Middle.Host processor) (id : ThreadId) whe
   one_piece _ piece lent_stack = λ same can within. by_kernel same (uses_stack piece can within)
 
   pub all_pieces :
-      (process : Middle.Process processor) (task : Task processor) {area : ℕ → Bool}
+      (process : Middle.Process processor) (task : Task processor) {area : ℕ → Bol}
       {before after : Buffered}
       → process.ended ≡ none
       → StoresIn task area
@@ -176,7 +176,7 @@ stored_holds start bytes old view address n holds found =
       (numbers_length bytes)
     ∙ either (in_range (range (toNat start) (length bytes)) address) found
   where
-    either : (inside : Bool)
+    either : (inside : Bol)
         → cond inside (some (get_or (numbers bytes) (address - toNat start) 0)) (old address)
           ≡ some n
         → cond inside (get_or (numbers bytes) (address - toNat start) 0) (view address) ≡ n
@@ -212,7 +212,7 @@ pinned_for_write {setup} {pages} {stay} {pins} has _ it member =
         found.0 (in_range_of _ _ _ found.2 found.3))
 
 pub thread_fills :
-    {setup : Setup} (now : Scene setup) (slot : ℕ) (thread : RealThread) (has_retired : Bool)
+    {setup : Setup} (now : Scene setup) (slot : ℕ) (thread : RealThread) (has_retired : Bol)
     → IsThread now slot thread has_retired
     → (it : ℕ) → it ∈ Thread-pinnedForWrite thread
     → (local : Local setup) × Knows slot local now
@@ -228,17 +228,17 @@ thread_fills _ _ (Thread.inKernel _ rest) _ (_, paging _ _ _ _ _ inside _ _) it 
 thread_fills _ _ _ _ _ _ member = elim member [ ]
 
 pub is_uncontested :
-    {setup : Setup} (now : Scene setup) (slot : ℕ) (thread : RealThread) (has_retired : Bool)
+    {setup : Setup} (now : Scene setup) (slot : ℕ) (thread : RealThread) (has_retired : Bol)
     → IsThread now slot thread has_retired
     → Thread-contested thread ≡ []
-unfolding Thread-contested underLoose
+unfolding Thread-contested underLose
 is_uncontested _ _ (Thread.inKernel pins _) _ (_, working _ _ inside _) =
-    ap (underLoose pins) inside.has_pins.uncontested
+    ap (underLose pins) inside.has_pins.uncontested
 is_uncontested _ _ (Thread.inKernel pins _) _ (_, paging _ _ _ _ _ inside _ _) =
-    ap (underLoose pins) inside.has_pins.uncontested
+    ap (underLose pins) inside.has_pins.uncontested
 is_uncontested _ _ _ _ _ = refl
 
-pub in_larger_area : {id : ThreadId} {small large : ℕ → Bool} {before after : Buffered}
+pub in_larger_area : {id : ThreadId} {small large : ℕ → Bol} {before after : Buffered}
     → ((address : ℕ) → small address ≡ true → large address ≡ true)
     → Buffers id small before after
     → Buffers id large before after
@@ -247,7 +247,7 @@ in_larger_area within (first_piece piece can inside more) =
     first_piece piece can (λ address here. within address (inside address here))
       (in_larger_area within more)
 
-pub area_is_filled : {processor : Processor} {task : Task processor} {area : ℕ → Bool}
+pub area_is_filled : {processor : Processor} {task : Task processor} {area : ℕ → Bol}
     → StoresIn task area
     → (address : ℕ) → area address ≡ true
     → is_being_filled task address ≡ true
@@ -257,7 +257,7 @@ area_is_filled lent_stack _ inside = rw inside
 -- Where the pieces of a store may fall.
 pub record StoreArea {setup : Setup} (pages : Pages) (stay : Stay setup) (pins : Pins)
     (buffer : Buffer) : Type 0 where
-  pub area : (address : ℕ) → Bool
+  pub area : (address : ℕ) → Bol
   pub is_allowed : StoresIn stay.local.task area
   pub has_buffer : (address : ℕ) → in_range (range_of buffer) address ≡ true → area address ≡ true
   pub has_pieces : (rest : M UserRegs) (it : ℕ)
@@ -290,7 +290,7 @@ store_area {pages} buffer has _ (inr (is_first, area, is_allowed, within)) = rec
       (address, is_at, within address (in_range_of _ _ _ low high));
 }
 
-pub stored_is_within : (start : U64) (bytes : List Byte) (old : Patch) (area : ℕ → Bool)
+pub stored_is_within : (start : U64) (bytes : List Byte) (old : Patch) (area : ℕ → Bol)
     → IsWithin old area
     → ((address : ℕ)
         → in_range (range (toNat start) (List.length bytes)) address ≡ true

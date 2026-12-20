@@ -10,8 +10,8 @@
 -- This file defines six predicates of the form IsAB, where `A` is `Min`, `Max`, or `Extr`, and `B`
 -- is `Filter` or `On`.
 --
--- * `EventuallyLe.is_min_filter f l a` means that `f a ≤ f x` in some `l`-neighborhood of `a`;
--- * `IsMaxFilter f l a` means that `f x ≤ f a` in some `l`-neighborhood of `a`;
+-- * `EventuallyLe.is_min_filter f l a` means that `f a ≤ f x` in some `l`-neighborhod of `a`;
+-- * `IsMaxFilter f l a` means that `f x ≤ f a` in some `l`-neighborhod of `a`;
 -- * `IsExtrFilter f l a` means `IsMinFilter f l a` or `IsMaxFilter f l a`.
 --
 -- Similar predicates with `on` suffix are particular cases for `l ≡ 𝓟 s`.
@@ -176,7 +176,7 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use mem-Ici, mem-Iic
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, inter, univ
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Ico, Iic, Iio, Ioc, Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Ico, Iic, Iio, Ioc, Ioi, Io
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
@@ -187,14 +187,14 @@ mod _ {ℓ κ} {α : Type ℓ} {β : Type κ} ⦃oβ : Preorder β⦄ (f : α �
   unfoldable pub IsMinFilterᵖ : α → Ω
   IsMinFilterᵖ a = ∀ᶠᵖ l λ x. f a ≤ᵖ f x
 
-  -- `IsMinFilter f l a` means that `f a ≤ f x` for all `x` in some `l`-neighborhood of `a`
+  -- `IsMinFilter f l a` means that `f a ≤ f x` for all `x` in some `l`-neighborhod of `a`
   abbrev pub IsMinFilter : α → Type 0
   IsMinFilter a = El (IsMinFilterᵖ a)
 
   unfoldable pub IsMaxFilterᵖ : α → Ω
   IsMaxFilterᵖ a = ∀ᶠᵖ l λ x. f x ≤ᵖ f a
 
-  -- `IsMaxFilter f l a` means that `f x ≤ f a` for all `x` in some `l`-neighborhood of `a`
+  -- `IsMaxFilter f l a` means that `f x ≤ f a` for all `x` in some `l`-neighborhod of `a`
   abbrev pub IsMaxFilter : α → Type 0
   IsMaxFilter a = El (IsMaxFilterᵖ a)
 
@@ -1201,14 +1201,14 @@ pub mod IsMaxOn where
     -- ### Extrema from monotonicity and antitonicity
 
     -- If `f` is monotone on `Ioc a b` and antitone on `Ico b c`, then the maximum of `f` on
-    -- `Ioo a c` is attained at `b`.
-    pub Ioo_of_mono_anti :
+    -- `Io a c` is attained at `b`.
+    pub Io_of_mono_anti :
         ⦃oα : LinearOrder α⦄ ⦃oβ : Preorder β⦄ {a b c : α} {f : α → β}
         (h₀ : MonotoneOn f (Set.Ioc a b)) (h₁ : AntitoneOn f (Set.Ico b c))
-        → IsMaxOn f (Set.Ioo a c) b
-    unfolding Eventuallyᵖ Filter.principal IsMaxFilterᵖ IsMaxOnᵖ Set.Ico Set.Ioc Set.Ioo Set.Subsetᵖ
+        → IsMaxOn f (Set.Io a c) b
+    unfolding Eventuallyᵖ Filter.principal IsMaxFilterᵖ IsMaxOnᵖ Set.Ico Set.Ioc Set.Io Set.Subsetᵖ
         Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌ ◌≤ᵖ◌
-    Ioo_of_mono_anti {b} h₀ h₁ = dec (
+    Io_of_mono_anti {b} h₀ h₁ = dec (
         Set.Subset.fold λ x hx.
           by_em (x ≤ b)
             (λ g.
@@ -1220,14 +1220,14 @@ pub mod IsMaxOn where
 
 pub mod IsMinOn where
   -- If `f` is antitone on `Ioc a b` and monotone on `Ico b c`, then the minimum of `f` on
-  -- `Ioo a c` is attained at `b`.
-  pub Ioo_of_anti_mono {ℓ κ} :
+  -- `Io a c` is attained at `b`.
+  pub Io_of_anti_mono {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : LinearOrder α⦄ ⦃oβ : Preorder β⦄
       {a b c : α} {f : α → β} (h₀ : AntitoneOn f (Set.Ioc a b)) (h₁ : MonotoneOn f (Set.Ico b c))
-      → IsMinOn f (Set.Ioo a c) b
+      → IsMinOn f (Set.Io a c) b
   unfolding AntitoneOnᵖ IsMaxFilterᵖ IsMaxOnᵖ IsMinFilterᵖ IsMinOnᵖ MonotoneOnᵖ ◌≤ᵖ◌
-  Ioo_of_anti_mono {β} ⦃oβ⦄ h₀ h₁ =
-      unfold OrderDual in IsMaxOn.Ioo_of_mono_anti ⦃oβ = OrderDual.preorder β ⦃oα = oβ⦄⦄ h₀ h₁
+  Io_of_anti_mono {β} ⦃oβ⦄ h₀ h₁ =
+      unfold OrderDual in IsMaxOn.Io_of_mono_anti ⦃oβ = OrderDual.preorder β ⦃oα = oβ⦄⦄ h₀ h₁
 
 pub mod IsMaxOn where
   -- If `f` is monotone on `Icc a b` and antitone on `Ico b c`, then the maximum of `f` on

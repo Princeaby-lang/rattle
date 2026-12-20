@@ -5,7 +5,7 @@
 use X86.Base.Bits
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, mulNat, none, some, subBits, suc,
+  Bol, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, mulNat, none, some, subBits, suc,
   true, zero, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{UserRegs, eqGpr}
@@ -21,7 +21,7 @@ use X86User.Abi.Sysno
 use X86User.Abi.Sysno.Sysno.{
   clock_nanosleep, futex, kill, nanosleep, poll, restart_syscall, rt_sigprocmask, rt_sigqueueinfo,
 }
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Exit.{exitGroup, exitThread}
 use X86User.Linux.External.Marshal.{disjointFrom}
 use X86User.Linux.Interface.{ExitStatus, KernelChoice, Notice, SigInfo}
@@ -32,7 +32,7 @@ use X86User.Linux.Monad.{
   notify, syscallArgs, void, when,
 }
 use X86User.Linux.Rseq.{refreshRseq, rseqAreaBytes, updateRseqCpu}
-use X86User.Linux.Signal.Frame.{Overlay, State-sigframeRoom, findsRoom, setupSigframe}
+use X86User.Linux.Signal.Frame.{Overlay, State-sigframeRom, findsRom, setupSigframe}
 use X86User.Linux.Signal.Pending.{
   State-checked, State-disposition, State-effectiveDisposition, State-mustDeliver, State-nextSignal,
   State-recipients, State-signalPending, State-unblocked, changeMask, checkTimer, dequeueSignal,
@@ -74,9 +74,9 @@ exitLeaving i u = do
 
 -- The signals to take now: none if the thread is to end. Without `takeAll`, those that stop or are
 -- ignored stay pending.
-unfoldable pub State-deliverable : (x : State) (i : Nat) (takeAll : Bool) → U64
+unfoldable pub State-deliverable : (x : State) (i : Nat) (takeAll : Bol) → U64
 State-deliverable x i takeAll =
-    let idle : Signo → Bool =
+    let idle : Signo → Bol =
       λ signo. List.contains [ ignore, stop ] (State-effectiveDisposition x signo) in
     if ThreadGroup-dying x.group then 0 # 64
     else if takeAll then State-unblocked x i
@@ -90,7 +90,7 @@ spendHandler g x =
     else x
 
 -- Join a stop if `takeAll`, or take the next signal. Taking STOP stops the process at once.
-unfoldable pub dequeueForDelivery : (i : Nat) (takeAll : Bool) (x : State) → State
+unfoldable pub dequeueForDelivery : (i : Nat) (takeAll : Bol) (x : State) → State
 dequeueForDelivery i takeAll x =
     let set = State-deliverable x i takeAll in
     let next = State-nextSignal x i set in
@@ -104,8 +104,8 @@ dequeueForDelivery i takeAll x =
 
 -- The state that gives the action for a signal taken in `x`. For a timer Linux reads the action
 -- later.
-unfoldable pub lookUpAction : (g : SigInfo) (x : State) → M State
-lookUpAction g x = if Option.isSome (timerOf g) then getModifyState (spendHandler g) else pure x
+unfoldable pub lokUpAction : (g : SigInfo) (x : State) → M State
+lokUpAction g x = if Option.isSome (timerOf g) then getModifyState (spendHandler g) else pure x
 
 -- The thread has taken a signal that stops. Nothing stops if CONT has emptied `halting` meanwhile.
 -- Only STOP stops an orphaned group.
@@ -141,10 +141,10 @@ startHandler i a g trap u = do
   drain
   x ← get
   refreshRseq i x
-  room ← findsRoom i a (Table.get u.gpr rsp)
-  let frame = [ State-sigframeRoom x i a (Table.get u.gpr rsp) ]
+  rom ← findsRom i a (Table.get u.gpr rsp)
+  let frame = [ State-sigframeRom x i a (Table.get u.gpr rsp) ]
   v ←
-      if room
+      if rom
       then fillingFreed x.mm frame (λ _. frame) (setupSigframe i a g trap u)
       else loseFrame i g.signo u
   refreshRseq i x
@@ -175,14 +175,14 @@ restoreMaskThen i u more = do
       else exitLeaving i u
 
 -- A thread that may have been woken for nothing may leave what other threads can take.
-unfoldable pub leavesSignals : (i : Nat) (x : State) → M Bool
+unfoldable pub leavesSignals : (i : Nat) (x : State) → M Bol
 leavesSignals i x =
     if List.contains x.spuriouslyWoken i && ! State-mustDeliver x i
     then chance signalStolen
     else pure false
 
--- Signals that came after the thread took one may be left, unless the handler changes the mask.
-unfoldable pub leavesAfterTaking : (i : Nat) (mask : U64) → M Bool
+-- Signals that came after the thread tok one may be left, unless the handler changes the mask.
+unfoldable pub leavesAfterTaking : (i : Nat) (mask : U64) → M Bol
 leavesAfterTaking i mask = do
   x ← get
   if (State.task x i).blocked == mask
@@ -197,34 +197,34 @@ Resume = Option Sigaction → UserRegs
 
 -- Each turn takes a signal or, only if `takeAll`, waits out a stop. Later frames pile up on the
 -- first. `after` runs when the turns are used up.
-unfoldable pub deliverLoop :
-    (i : Nat) (trap : Overlay) (takeAll : Bool) (after : Resume → M UserRegs) (regs : Resume)
+unfoldable pub deliverLop :
+    (i : Nat) (trap : Overlay) (takeAll : Bol) (after : Resume → M UserRegs) (regs : Resume)
     (left : Nat)
     → M UserRegs
-deliverLoop i trap takeAll after regs zero = after regs
-deliverLoop i trap takeAll after regs (suc left) = do
+deliverLop i trap takeAll after regs zero = after regs
+deliverLop i trap takeAll after regs (suc left) = do
   void (unlessGroupExit i)
-  let loop : Resume → M UserRegs = λ r. deliverLoop i trap takeAll after r left
+  let lop : Resume → M UserRegs = λ r. deliverLop i trap takeAll after r left
   let take = dequeueForDelivery i takeAll
   x ← if takeAll then getModifyState take else takeAtOnce i (λ y. State-deliverable y i false) take
   if takeAll && x.stopped
-      then do waitWhileStopped i; loop regs
+      then do waitWhileStopped i; lop regs
       else elim (State-nextSignal x i (State-deliverable x i takeAll)) [
-        | none ↦ restoreMaskThen i (regs none) (loop λ _. regs none)
+        | none ↦ restoreMaskThen i (regs none) (lop λ _. regs none)
         | some g ↦ do
           elim (← (if takeAll then checkTimer g else pure (State-checked x g))) [
-            | none ↦ loop regs
+            | none ↦ lop regs
             | some info ↦ do
-              y ← lookUpAction g x
+              y ← lokUpAction g x
               elim (State-effectiveDisposition y g.signo) [
-                | ignore ↦ loop regs
-                | stop ↦ do stopProcess i g.signo; loop regs
+                | ignore ↦ lop regs
+                | stop ↦ do stopProcess i g.signo; lop regs
                 | kill ↦ exitGroup i (ExitStatus.killed g.signo)
                 | handle ↦ do
                   let a = Table.get y.actions g.signo
                   demand (! (State.task y i).hasTiles)
                   u ← startHandler i a info trap (regs (some a))
-                  let more = loop λ _. u
+                  let more = lop λ _. u
                   if (← leavesAfterTaking i (State.task y i).blocked)
                       then restoreMaskThen i u more
                       else more
@@ -241,9 +241,9 @@ State-deliveryFuel x = 2 * List.length x.pending + 2
 unfoldable pub deliver : (i : Nat) (trap : Overlay) (regs : Resume) → M UserRegs
 deliver i trap regs = do
   let last : Resume → M UserRegs = λ rest. do
-    deliverLoop i trap false (λ r. restoreMaskAndReturn i (r none)) rest
+    deliverLop i trap false (λ r. restoreMaskAndReturn i (r none)) rest
         (State-deliveryFuel (← get))
-  deliverLoop i trap true last regs (State-deliveryFuel (← get) + (← choose KernelChoice.retries))
+  deliverLop i trap true last regs (State-deliveryFuel (← get) + (← chose KernelChoice.retries))
 
 unfoldable pub deliverSignal : (i : Nat) (u : UserRegs) → M UserRegs
 deliverSignal i u = deliver i [] λ _. u
@@ -267,11 +267,11 @@ rewindSyscall u code =
     record u { rip = u.rip - 2 # 64; gpr = Table.set u.gpr rax number }
 
 -- The results that ask to repeat any call.
-abbrev pub asksToRepeat : (code : Errno) → Bool
+abbrev pub asksToRepeat : (code : Errno) → Bol
 asksToRepeat code = List.contains [ ERESTARTSYS, ERESTARTNOINTR, ERESTARTNOHAND ] code
 
 -- The waits that `restart_syscall` repeats.
-unfoldable pub timedWait : (u : UserRegs) → Bool
+unfoldable pub timedWait : (u : UserRegs) → Bol
 timedWait u = Sysno.among [ poll, nanosleep, futex, clock_nanosleep ] (callNumber u)
 
 -- A call that was cut short starts again, or fails with EINTR if `code` and the first handler say
@@ -279,7 +279,7 @@ timedWait u = Sysno.among [ poll, nanosleep, futex, clock_nanosleep ] (callNumbe
 unfoldable pub handleRestart : (i : Nat) (u : UserRegs) (code : Errno) → M UserRegs
 handleRestart i u code = do
   let again = rewindSyscall u code
-  let fails : Sigaction → Bool =
+  let fails : Sigaction → Bol =
       λ a. code != ERESTARTNOINTR && ! (code == ERESTARTSYS && has a.flags SA_RESTART)
   let keep = setRestart i (Restart.again (Table.get u.gpr rax) (syscallArgs u))
   x ← getModifyState λ y. if code == ERESTART_RESTARTBLOCK then keep y else y
@@ -290,7 +290,7 @@ handleRestart i u code = do
 
 -- Take a due signal, or return. A thread that was woken may leave it to others if it `waited`.
 -- A thread that returns is no longer `spuriouslyWoken`.
-unfoldable pub exitOrDeliver : (i : Nat) (u : UserRegs) (waited : Bool) (x : State) → M UserRegs
+unfoldable pub exitOrDeliver : (i : Nat) (u : UserRegs) (waited : Bol) (x : State) → M UserRegs
 exitOrDeliver i u waited x =
     if (State.task x i).sigpending && waited then deliverOrLeave i x (λ _. u)
     else if (State.task x i).sigpending || State-mustDeliver x i then deliverSignal i u
@@ -298,15 +298,15 @@ exitOrDeliver i u waited x =
     else if State-signalPending x i then exitLeaving i u
     else exitToUser i u
 
--- Whether a thread that lives on finds a cause to look for signals.
-unfoldable pub looksForSignals : (i : Nat) → M Bool
-looksForSignals i = do
+-- Whether a thread that lives on finds a cause to lok for signals.
+unfoldable pub loksForSignals : (i : Nat) → M Bol
+loksForSignals i = do
   x ← get
   if ! ThreadGroup-dying x.group && (State-signalPending x i || List.contains x.spuriouslyWoken i)
       then (do pure (! (← chance signalUnnoticed)))
       else pure false
 
--- The call starts again or gets its result. A signal may come after Linux has looked for signals,
+-- The call starts again or gets its result. A signal may come after Linux has loked for signals,
 -- during work left for the way back. Linux then updates the `rseq` area first.
 unfoldable pub syscallReturn : (i : Nat) (u : UserRegs) (result : U64) → M UserRegs
 syscallReturn i u result = do
@@ -326,7 +326,7 @@ rseqReturn i u result = do
   let fill = when (result == 0 # 64 && t.rseq != 0 # 64) (updateRseqCpu i x t.rseq t.rseqLen)
   late ← chance notMigrated
   when (! late) fill
-  when (← looksForSignals i) (modifyState (setSigpending i))
+  when (← loksForSignals i) (modifyState (setSigpending i))
   v ← syscallReturn i u result
   when late fill
   pure v

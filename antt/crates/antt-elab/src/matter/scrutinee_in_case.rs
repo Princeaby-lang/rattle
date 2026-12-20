@@ -26,7 +26,7 @@ pub struct Case {
     /// the case's pattern, as the term that it matches: a name for a hypothesis is left out, and what a host built is `…`
     pub pattern: Quoted,
     /// the pattern has a `_` outside braces
-    pub has_a_blank: bool,
+    pub has_a_blank: bol,
     /// the same where the value's type has other parameters than the blocks around, if that is written otherwise
     pub apart: Option<Quoted>,
 }
@@ -53,7 +53,7 @@ impl Case {
     }
 
     /// It is `_ ↦ e`.
-    fn is_a_blank(&self) -> bool {
+    fn is_a_blank(&self) -> bol {
         self.pattern.text() == Some("_")
     }
 
@@ -105,7 +105,7 @@ impl Worded for Finding {
                     to.words("write `").quoted(&case.pattern).words("`");
                     case.or_apart(to);
                     if case.has_a_blank {
-                        to.words(", with a name for each `_`, in the pattern too");
+                        to.words(", with a name for each `_`, in the pattern to");
                     }
                 }
                 to.words(" — for the unmatched value, as in the type of a variable bound before the `elim`, write `_` where the rest decides it, or give the `elim` a motive, `elim ")

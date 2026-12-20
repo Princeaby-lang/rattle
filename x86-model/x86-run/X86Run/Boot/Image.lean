@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86Run.Boot.Board
+import X86Run.Bot.Board
 import X86Run.Fast.Block
 
 /-! The machine at reset, with firmware, a kernel and its parameters in memory. -/
-namespace X86.Boot
+namespace X86.Bot
 
-/-- At FFFFFF80H. It enters 64-bit mode and follows the 64-bit boot protocol of Linux. -/
+/-- At FFFFFF80H. It enters 64-bit mode and follows the 64-bit bot protocol of Linux. -/
 def firmware : List Byte :=
   [0x66, 0xB9, 0x1B, 0, 0, 0,                 -- mov ecx, APIC_BASE
    0x0F, 0x32,                                -- rdmsr
@@ -48,7 +48,7 @@ structure Kernel where
   /-- The end of the memory it needs to start. -/
   past : Nat
   pieces : List Piece
-  /-- The setup header of the boot protocol. -/
+  /-- The setup header of the bot protocol. -/
   header : ByteArray
 
 /-- A 64-bit vmlinux (ELF) or bzImage file. -/
@@ -91,9 +91,9 @@ def size : Nat := b.megabytes * 2 ^ 20
 
 def initrdAt : Nat := (b.size - files.initrd.size) / pageBytes * pageBytes
 
-def holds : Bool :=
-  let room (a) := 2 ^ 20 ≤ a && a ≤ b.initrdAt files
-  room files.kernel.past && files.kernel.pieces.all fun (a, x) => room a && room (a + x.size)
+def holds : Bol :=
+  let rom (a) := 2 ^ 20 ≤ a && a ≤ b.initrdAt files
+  rom files.kernel.past && files.kernel.pieces.all fun (a, x) => rom a && rom (a + x.size)
 
 def pieces : List Piece :=
   let (params, command, low) := (0x7000, 0x20000, 0x9FC00)
@@ -132,10 +132,10 @@ def kept : Regs :=
     cr2 := 0, cr3 := .ofBits 0, cr4 := .ofBits 0, cr8 := 0, efer := .initial }
 
 def reset (contents : Contents) : X86Machine b.cores :=
-  let held := Table.ofFn fun index => ((msrs b.vendor).lookup index.toNat).getD 0
+  let held := Table.ofFn fun index => ((msrs b.vendor).lokup index.toNat).getD 0
   Machine.reset b.config 0 (fun _ => kept) contents ⟨.const held, .const 0, [], []⟩
 
 def start : X86Machine b.cores := b.reset (b.memory files).contents
 
 end Board
-end X86.Boot
+end X86.Bot

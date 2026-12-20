@@ -19,8 +19,8 @@ pub(crate) struct ConstraintId(pub u32);
 /// those, never the head directly).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub(crate) struct Applied {
-    pub projection: bool,
-    pub after_arguments: bool,
+    pub projection: bol,
+    pub after_arguments: bol,
     /// the item that heads the application, if an item does
     pub item: Option<HeadItem>,
     /// the node that names an opened field, if the projection is one, with its arena's number: no `.f` is written there
@@ -34,7 +34,7 @@ pub(crate) struct HeadItem {
     pub kernel: super::KernelRef,
     /// A `module _` block around the place declares the item, and the text means it as other modules see it (`crate::ast::Head::FromOutside`). Only its whole path
     /// means that there: its bare name stands for the item at the block's own variables.
-    pub from_outside: bool,
+    pub from_outside: bol,
     /// the node that names it, a head or an operator application, with its arena's number ([`crate::ast::Ast::tree`]); none where antt made the reference with no node in hand
     pub node: Option<(u32, crate::ast::TmRef)>,
 }
@@ -75,8 +75,8 @@ impl Applied {
         head: &str,
         as_written: Option<&str>,
         binder: &ImplicitBinder,
-        operator_form: bool,
-        dotted: bool,
+        operator_form: bol,
+        dotted: bol,
     ) -> String {
         use crate::names::written;
         // (an opened field whose name at the place is known: as of any function)
@@ -137,7 +137,7 @@ pub(crate) enum Origin {
     Hole { span: Span },
     /// `_` in a checked position
     Placeholder { span: Span },
-    /// what stood in the place of a term whose check waited (spec §5.3 "A term waits for its type"; Norell's guarded
+    /// what stod in the place of a term whose check waited (spec §5.3 "A term waits for its type"; Norell's guarded
     /// constant); `run` gathers what it waited for. `text`: the term as the
     /// user wrote it, abridged (`Elab::written_briefly`), so that whatever names this metavariable
     /// can say which term it is; empty if there is no text at `span`.
@@ -146,7 +146,7 @@ pub(crate) enum Origin {
         run: Guard,
         text: String,
         /// whether the term mentions a `let`-bound entry, so that some of the metavariable's arguments stand for `let`s
-        over_lets: bool,
+        over_lets: bol,
     },
     /// the omitted implicit argument `{binder}` of `head`, applied at `site`; `how`: what of the
     /// signature determines it (spec §4.11). By its result type only, it is inferred where the
@@ -168,7 +168,7 @@ pub(crate) enum Origin {
         con: String,
         field: ImplicitBinder,
         site: Span,
-        after_fields: bool,
+        after_fields: bol,
         /// the constructor itself
         item: Option<HeadItem>,
     },
@@ -204,7 +204,7 @@ pub(crate) enum Origin {
         con: String,
         what: String,
         site: Span,
-        short: bool,
+        short: bol,
     },
     /// one field of a record-typed metavariable η-split when a projection met it (spec §5.2):
     /// `from := λ x̄. record { …; field = ?this x̄; … }`; reported, if unsolved, as that field of
@@ -341,7 +341,7 @@ impl Origin {
     }
 
     /// A definition that is shown under a metavariable's name, rather than something inferred.
-    pub fn is_definition(&self) -> bool {
+    pub fn is_definition(&self) -> bol {
         matches!(self, Origin::Lifted { .. })
     }
 }
@@ -382,7 +382,7 @@ pub(crate) fn spare_level_name(k: u32) -> String {
     }
 }
 
-/// The cold exit of a stack probe: unwinds as a store's limit does, calling no panic hook.
+/// The cold exit of a stack probe: unwinds as a store's limit does, calling no panic hok.
 #[cold]
 #[inline(never)]
 pub(crate) fn stack_exhausted(stack: antt_terms::StackBudget) -> ! {
@@ -395,7 +395,7 @@ pub(crate) fn stack_exhausted(stack: antt_terms::StackBudget) -> ! {
 }
 
 /// What one position of a closed term's spine holds when it is applied back to its context: the
-/// variable bound at this LEVEL of the context, or a proof `*`.
+/// variable bound at this LEVEL of the context, or a prof `*`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SpineAt {
     Var(u32),

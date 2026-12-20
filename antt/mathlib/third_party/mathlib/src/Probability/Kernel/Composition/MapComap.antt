@@ -98,7 +98,7 @@ mod Set where
   pub from mathlib.Data.Set.Operations.Set use mem-of_predᵖ, mem-univᵖ
   unfoldable pub from mathlib.Data.Set.Defs.Set use univ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id
   pub from mathlib.MeasureTheory.Integral.Lebesgue.Map use lintegral-map
   pub from mathlib.Probability.Kernel.Defs use
@@ -185,7 +185,7 @@ pub mod Kernel where
 
   mod _ {ℓ₁ ℓ₂} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
       ⦃mβ : MeasurableSpace β⦄ where
-    pub map-id : (κ : Kernel α β) → map κ Root.id ≡ κ
+    pub map-id : (κ : Kernel α β) → map κ Rot.id ≡ κ
     map-id κ = ext λ a. map_apply κ Measurable.id a ∙ Measure.map-id
 
     pub map-id' : (κ : Kernel α β) → map κ (λ a. a) ≡ κ
@@ -195,7 +195,7 @@ pub mod Kernel where
         {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {f : β → γ} (κ : Kernel α β)
         (hf : Measurable f) (a : α) {g' : γ → ℝ≥0∞} (hg : Measurable g')
         → ∫⁻∂ (⟦ map κ f ⟧ a) g' ≡ ∫⁻∂ (⟦ κ ⟧ a) λ a. g' (f a)
-    lintegral-map κ hf a hg = rw (map_apply _ hf) (Root.lintegral-map hg hf)
+    lintegral-map κ hf a hg = rw (map_apply _ hf) (Rot.lintegral-map hg hf)
 
     pub map_apply_eq_iff_map_symm_apply_eq {ℓ₃} :
         {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) {f : β ≃ᵐ γ}
@@ -209,7 +209,7 @@ pub mod Kernel where
 
     pub sum-map-seq {ℓ₃} :
         {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β)
-        ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (f : β → γ)
+        ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (f : β → γ)
         → sum (λ (n : ℕ). map (seq κ n) f) ≡ map κ f
     sum-map-seq κ f =
         by_em (Measurable f)
@@ -223,9 +223,9 @@ pub mod Kernel where
     pub map {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {f : β → γ}
-        (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄ (hf : Measurable f)
-        → Root.IsMarkovKernel (Kernel.map κ f)
-    map κ hf = Root.IsMarkovKernel.mk (dec (
+        (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄ (hf : Measurable f)
+        → Rot.IsMarkovKernel (Kernel.map κ f)
+    map κ hf = Rot.IsMarkovKernel.mk (dec (
           in_all λ a. enc ⦃d = IsProbabilityMeasure.encodes⦄ (
             IsProbabilityMeasure.mk (in_eq
               (rw (map_apply' κ hf a MeasurableSet.univ, Set.preimage-univ) measure-univ)))))
@@ -234,15 +234,15 @@ pub mod Kernel where
     instance pub map {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄ (f : β → γ)
-        → Root.IsZeroOrMarkovKernel (Kernel.map κ f)
+        (κ : Kernel α β) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄ (f : β → γ)
+        → Rot.IsZeroOrMarkovKernel (Kernel.map κ f)
     map κ f =
         by_em (Measurable f)
           (λ hf.
             or_elim (eq-zero-or-IsMarkovKernel κ)
               (λ e. rw (e, map-zero) is_zero_or_markov_kernel_of_nat_kernel)
               λ h.
-                Root.IsMarkovKernel.is_zero_or_markov_kernel
+                Rot.IsMarkovKernel.is_zero_or_markov_kernel
                   ⦃h = Kernel.IsMarkovKernel.map κ ⦃mkκ = h⦄ hf⦄)
           λ n. rw (map_of_not-Measurable κ n) is_zero_or_markov_kernel_of_nat_kernel
 
@@ -252,10 +252,10 @@ pub mod Kernel where
     instance pub map {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄ (f : β → γ)
-        → Root.IsFiniteKernel (Kernel.map κ f)
+        (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄ (f : β → γ)
+        → Rot.IsFiniteKernel (Kernel.map κ f)
     unfolding DFunLike.coe
-    map κ f = Root.IsFiniteKernel.mk (
+    map κ f = Rot.IsFiniteKernel.mk (
         in_ex (bound κ) (
           in_and (bound-lt-top κ) (
             in_all λ a.
@@ -270,9 +270,9 @@ pub mod Kernel where
     instance pub map {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (f : β → γ)
-        → Root.IsSFiniteKernel (Kernel.map κ f)
-    map κ f = Root.IsSFiniteKernel.mk (
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (f : β → γ)
+        → Rot.IsSFiniteKernel (Kernel.map κ f)
+    map κ f = Rot.IsSFiniteKernel.mk (
         in_ex (λ n. Kernel.map (seq κ n) f)
           (in_and (in_all λ n. enc (IsFiniteKernel.map (seq κ n) f))
             (in_eq (sym (sum-map-seq κ f)))))
@@ -327,7 +327,7 @@ pub mod Kernel where
 
   mod _ {ℓ₁ ℓ₂} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
       ⦃mβ : MeasurableSpace β⦄ where
-    pub comap-id : (κ : Kernel α β) → comap κ Root.id Measurable.id ≡ κ
+    pub comap-id : (κ : Kernel α β) → comap κ Rot.id Measurable.id ≡ κ
     unfolding DFunLike.coe comap
     comap-id κ = refl
 
@@ -343,7 +343,7 @@ pub mod Kernel where
 
     pub sum-comap-seq {ℓ₃} :
         {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {g : γ → α} (κ : Kernel α β)
-        ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (hg : Measurable g)
+        ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (hg : Measurable g)
         → sum (λ (n : ℕ). comap (seq κ n) g hg) ≡ comap κ g hg
     sum-comap-seq {g} κ hg = ext λ a. Measure.ext λ s hs.
         rw (sum_apply, comap_apply' κ hg a s, Measure.sum_apply _ hs, ← measure-sum-seq κ (g a),
@@ -354,10 +354,10 @@ pub mod Kernel where
     instance pub comap {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {g : γ → α}
-        (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄ (hg : Measurable g)
-        → Root.IsMarkovKernel (Kernel.comap κ g hg)
+        (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄ (hg : Measurable g)
+        → Rot.IsMarkovKernel (Kernel.comap κ g hg)
     comap κ hg =
-        Root.IsMarkovKernel.mk λ _. IsProbabilityMeasure.mk (rw comap_apply' (in_eq measure-univ))
+        Rot.IsMarkovKernel.mk λ _. IsProbabilityMeasure.mk (rw comap_apply' (in_eq measure-univ))
 
   from IsMarkovKernel use comap as IsMarkovKernel-comap
 
@@ -365,13 +365,13 @@ pub mod Kernel where
     instance pub comap {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {g : γ → α}
-        (κ : Kernel α β) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄ (hg : Measurable g)
-        → Root.IsZeroOrMarkovKernel (Kernel.comap κ g hg)
+        (κ : Kernel α β) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄ (hg : Measurable g)
+        → Rot.IsZeroOrMarkovKernel (Kernel.comap κ g hg)
     comap κ hg =
         or_elim (eq-zero-or-IsMarkovKernel κ)
           (λ h. rw (h, comap-zero hg) is_zero_or_markov_kernel_of_nat_kernel)
           λ h.
-            Root.IsMarkovKernel.is_zero_or_markov_kernel
+            Rot.IsMarkovKernel.is_zero_or_markov_kernel
               ⦃h = Kernel.IsMarkovKernel.comap κ ⦃mkκ = h⦄ hg⦄
 
   from IsZeroOrMarkovKernel use comap as IsZeroOrMarkovKernel-comap
@@ -380,9 +380,9 @@ pub mod Kernel where
     instance pub comap {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {g : γ → α}
-        (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄ (hg : Measurable g)
-        → Root.IsFiniteKernel (Kernel.comap κ g hg)
-    comap {g} κ hg = Root.IsFiniteKernel.mk (
+        (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄ (hg : Measurable g)
+        → Rot.IsFiniteKernel (Kernel.comap κ g hg)
+    comap {g} κ hg = Rot.IsFiniteKernel.mk (
         in_ex (bound κ) (
           in_and (bound-lt-top κ)
             (in_all λ a. rw comap_apply' (measure-le-bound κ (g a) Set.univ))))
@@ -393,9 +393,9 @@ pub mod Kernel where
     instance pub comap {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {g : γ → α}
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (hg : Measurable g)
-        → Root.IsSFiniteKernel (Kernel.comap κ g hg)
-    comap {g} κ hg = Root.IsSFiniteKernel.mk (
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (hg : Measurable g)
+        → Rot.IsSFiniteKernel (Kernel.comap κ g hg)
+    comap {g} κ hg = Rot.IsSFiniteKernel.mk (
         in_ex (λ n. Kernel.comap (seq κ n) g hg)
           (in_and (in_all λ n. enc (IsFiniteKernel.comap (seq κ n) hg))
             (in_eq (sym (sum-comap-seq κ hg)))))
@@ -516,13 +516,13 @@ pub mod Kernel where
     mod _ {ℓ₁ ℓ₂ ℓ₃} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃}
         ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
         ⦃mγ : MeasurableSpace γ⦄ where
-      instance pub prod_mk_left : (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄
-          → Root.IsMarkovKernel (Kernel.prod_mk_left γ κ)
+      instance pub prod_mk_left : (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+          → Rot.IsMarkovKernel (Kernel.prod_mk_left γ κ)
       unfolding Kernel.prod_mk_left
       prod_mk_left κ = comap κ measurable-snd
 
-      instance pub prod_mk_right : (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄
-          → Root.IsMarkovKernel (Kernel.prod_mk_right γ κ)
+      instance pub prod_mk_right : (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+          → Rot.IsMarkovKernel (Kernel.prod_mk_right γ κ)
       unfolding Kernel.prod_mk_right
       prod_mk_right κ = comap κ _
 
@@ -533,13 +533,13 @@ pub mod Kernel where
     mod _ {ℓ₁ ℓ₂ ℓ₃} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃}
         ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
         ⦃mγ : MeasurableSpace γ⦄ where
-      instance pub prod_mk_left : (κ : Kernel α β) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-          → Root.IsZeroOrMarkovKernel (Kernel.prod_mk_left γ κ)
+      instance pub prod_mk_left : (κ : Kernel α β) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+          → Rot.IsZeroOrMarkovKernel (Kernel.prod_mk_left γ κ)
       unfolding Kernel.prod_mk_left
       prod_mk_left κ = comap κ measurable-snd
 
-      instance pub prod_mk_right : (κ : Kernel α β) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-          → Root.IsZeroOrMarkovKernel (Kernel.prod_mk_right γ κ)
+      instance pub prod_mk_right : (κ : Kernel α β) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+          → Rot.IsZeroOrMarkovKernel (Kernel.prod_mk_right γ κ)
       unfolding Kernel.prod_mk_right
       prod_mk_right κ = comap κ measurable-fst
 
@@ -551,13 +551,13 @@ pub mod Kernel where
     mod _ {ℓ₁ ℓ₂ ℓ₃} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃}
         ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
         ⦃mγ : MeasurableSpace γ⦄ where
-      instance pub prod_mk_left : (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄
-          → Root.IsFiniteKernel (Kernel.prod_mk_left γ κ)
+      instance pub prod_mk_left : (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+          → Rot.IsFiniteKernel (Kernel.prod_mk_left γ κ)
       unfolding Kernel.prod_mk_left
       prod_mk_left κ = comap κ measurable-snd
 
-      instance pub prod_mk_right : (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄
-          → Root.IsFiniteKernel (Kernel.prod_mk_right γ κ)
+      instance pub prod_mk_right : (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+          → Rot.IsFiniteKernel (Kernel.prod_mk_right γ κ)
       unfolding Kernel.prod_mk_right
       prod_mk_right κ = comap κ _
 
@@ -568,19 +568,19 @@ pub mod Kernel where
     mod _ {ℓ₁ ℓ₂} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ where
       mod _ {ℓ₃} {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
           ⦃mγ : MeasurableSpace γ⦄ where
-        instance pub prod_mk_left : (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-            → Root.IsSFiniteKernel (Kernel.prod_mk_left γ κ)
+        instance pub prod_mk_left : (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+            → Rot.IsSFiniteKernel (Kernel.prod_mk_left γ κ)
         unfolding Kernel.prod_mk_left
         prod_mk_left κ = search comap
 
-        instance pub prod_mk_right : (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-            → Root.IsSFiniteKernel (Kernel.prod_mk_right γ κ)
+        instance pub prod_mk_right : (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+            → Rot.IsSFiniteKernel (Kernel.prod_mk_right γ κ)
         unfolding Kernel.prod_mk_right
         prod_mk_right κ = search comap
 
       mod _ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ {κ : Kernel α β} where
         pub prod_mk_left-Unit :
-            Root.IsSFiniteKernel (Kernel.prod_mk_left (Unit {0}) κ) ↔ Root.IsSFiniteKernel κ
+            Rot.IsSFiniteKernel (Kernel.prod_mk_left (Unit {0}) κ) ↔ Rot.IsSFiniteKernel κ
         unfolding DFunLike.coe Kernel.comap Kernel.prod_mk_left
         prod_mk_left-Unit =
             (λ x.
@@ -589,7 +589,7 @@ pub mod Kernel where
               λ x. prod_mk_left κ ⦃sfkκ = x⦄)
 
         pub prod_mk_right-Unit :
-            Root.IsSFiniteKernel (Kernel.prod_mk_right (Unit {0}) κ) ↔ Root.IsSFiniteKernel κ
+            Rot.IsSFiniteKernel (Kernel.prod_mk_right (Unit {0}) κ) ↔ Rot.IsSFiniteKernel κ
         unfolding DFunLike.coe Kernel.comap Kernel.prod_mk_right
         prod_mk_right-Unit =
             (λ x.
@@ -670,8 +670,8 @@ pub mod Kernel where
     instance pub swap_left {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel (α × β) γ) ⦃mkκ : Root.IsMarkovKernel κ⦄
-        → Root.IsMarkovKernel (Kernel.swap_left κ)
+        (κ : Kernel (α × β) γ) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+        → Rot.IsMarkovKernel (Kernel.swap_left κ)
     unfolding Kernel.swap_left
     swap_left κ = comap κ Measurable.swap
 
@@ -681,8 +681,8 @@ pub mod Kernel where
     instance pub swap_left {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel (α × β) γ) ⦃fkκ : Root.IsFiniteKernel κ⦄
-        → Root.IsFiniteKernel (Kernel.swap_left κ)
+        (κ : Kernel (α × β) γ) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+        → Rot.IsFiniteKernel (Kernel.swap_left κ)
     unfolding Kernel.swap_left
     swap_left κ = comap κ Measurable.swap
 
@@ -692,8 +692,8 @@ pub mod Kernel where
     instance pub swap_left {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel (α × β) γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        → Root.IsSFiniteKernel (Kernel.swap_left κ)
+        (κ : Kernel (α × β) γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        → Rot.IsSFiniteKernel (Kernel.swap_left κ)
     unfolding Kernel.swap_left
     swap_left κ = comap κ Measurable.swap
 
@@ -753,8 +753,8 @@ pub mod Kernel where
     instance pub swap_right {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃mkκ : Root.IsMarkovKernel κ⦄
-        → Root.IsMarkovKernel (Kernel.swap_right κ)
+        (κ : Kernel α (β × γ)) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+        → Rot.IsMarkovKernel (Kernel.swap_right κ)
     swap_right κ = rw swap_right-eq (map κ Measurable.swap)
 
   from IsMarkovKernel use swap_right as IsMarkovKernel-swap_right
@@ -763,8 +763,8 @@ pub mod Kernel where
     instance pub swap_right {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-        → Root.IsZeroOrMarkovKernel (Kernel.swap_right κ)
+        (κ : Kernel α (β × γ)) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+        → Rot.IsZeroOrMarkovKernel (Kernel.swap_right κ)
     swap_right κ = rw swap_right-eq (map κ Prod.swap)
 
   from IsZeroOrMarkovKernel use swap_right as IsZeroOrMarkovKernel-swap_right
@@ -773,8 +773,8 @@ pub mod Kernel where
     instance pub swap_right {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃fkκ : Root.IsFiniteKernel κ⦄
-        → Root.IsFiniteKernel (Kernel.swap_right κ)
+        (κ : Kernel α (β × γ)) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+        → Rot.IsFiniteKernel (Kernel.swap_right κ)
     swap_right κ = rw swap_right-eq (map κ Prod.swap)
 
   from IsFiniteKernel use swap_right as IsFiniteKernel-swap_right
@@ -783,8 +783,8 @@ pub mod Kernel where
     instance pub swap_right {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        → Root.IsSFiniteKernel (Kernel.swap_right κ)
+        (κ : Kernel α (β × γ)) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        → Rot.IsSFiniteKernel (Kernel.swap_right κ)
     swap_right κ = rw swap_right-eq (map κ Prod.swap)
 
   from IsSFiniteKernel use swap_right as IsSFiniteKernel-swap_right
@@ -839,8 +839,8 @@ pub mod Kernel where
     instance pub fst {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃mkκ : Root.IsMarkovKernel κ⦄
-        → Root.IsMarkovKernel (Kernel.fst κ)
+        (κ : Kernel α (β × γ)) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+        → Rot.IsMarkovKernel (Kernel.fst κ)
     fst κ = rw fst-eq (map κ measurable-fst)
 
   from IsMarkovKernel use fst as IsMarkovKernel-fst
@@ -849,8 +849,8 @@ pub mod Kernel where
     instance pub fst {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-        → Root.IsZeroOrMarkovKernel (Kernel.fst κ)
+        (κ : Kernel α (β × γ)) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+        → Rot.IsZeroOrMarkovKernel (Kernel.fst κ)
     fst κ = rw fst-eq (map κ λ a. a.0)
 
   from IsZeroOrMarkovKernel use fst as IsZeroOrMarkovKernel-fst
@@ -859,8 +859,8 @@ pub mod Kernel where
     instance pub fst {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃fkκ : Root.IsFiniteKernel κ⦄
-        → Root.IsFiniteKernel (Kernel.fst κ)
+        (κ : Kernel α (β × γ)) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+        → Rot.IsFiniteKernel (Kernel.fst κ)
     fst κ = rw fst-eq (map κ λ a. a.0)
 
   from IsFiniteKernel use fst as IsFiniteKernel-fst
@@ -869,8 +869,8 @@ pub mod Kernel where
     instance pub fst {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        → Root.IsSFiniteKernel (Kernel.fst κ)
+        (κ : Kernel α (β × γ)) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        → Rot.IsSFiniteKernel (Kernel.fst κ)
     fst κ = rw fst-eq (map κ λ a. a.0)
 
   from IsSFiniteKernel use fst as IsSFiniteKernel-fst
@@ -879,8 +879,8 @@ pub mod Kernel where
     mod _ {ℓ₃} {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
         ⦃mγ : MeasurableSpace γ⦄ where
       instance pub is_finite_kernel_of_is_finite_kernel_fst :
-          {κ : Kernel α (β × γ)} ⦃h : Root.IsFiniteKernel (fst κ)⦄ → Root.IsFiniteKernel κ
-      is_finite_kernel_of_is_finite_kernel_fst {κ} = Root.IsFiniteKernel.mk (
+          {κ : Kernel α (β × γ)} ⦃h : Rot.IsFiniteKernel (fst κ)⦄ → Rot.IsFiniteKernel κ
+      is_finite_kernel_of_is_finite_kernel_fst {κ} = Rot.IsFiniteKernel.mk (
           in_ex (bound (fst κ)) (
             in_and (bound-lt-top (fst κ)) (
               in_all λ a.
@@ -962,8 +962,8 @@ pub mod Kernel where
     instance pub snd {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃mkκ : Root.IsMarkovKernel κ⦄
-        → Root.IsMarkovKernel (Kernel.snd κ)
+        (κ : Kernel α (β × γ)) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+        → Rot.IsMarkovKernel (Kernel.snd κ)
     snd κ = rw snd-eq (map κ measurable-snd)
 
   from IsMarkovKernel use snd as IsMarkovKernel-snd
@@ -972,8 +972,8 @@ pub mod Kernel where
     instance pub snd {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-        → Root.IsZeroOrMarkovKernel (Kernel.snd κ)
+        (κ : Kernel α (β × γ)) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+        → Rot.IsZeroOrMarkovKernel (Kernel.snd κ)
     snd κ = rw (snd-eq κ) (map κ λ a. a.1)
 
   from IsZeroOrMarkovKernel use snd as IsZeroOrMarkovKernel-snd
@@ -982,8 +982,8 @@ pub mod Kernel where
     instance pub snd {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃fkκ : Root.IsFiniteKernel κ⦄
-        → Root.IsFiniteKernel (Kernel.snd κ)
+        (κ : Kernel α (β × γ)) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+        → Rot.IsFiniteKernel (Kernel.snd κ)
     snd κ ⦃fkκ⦄ = rw (snd-eq κ) (map κ ⦃fkκ = fkκ⦄ _)
 
   from IsFiniteKernel use snd as IsFiniteKernel-snd
@@ -992,8 +992,8 @@ pub mod Kernel where
     instance pub snd {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α (β × γ)) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        → Root.IsSFiniteKernel (Kernel.snd κ)
+        (κ : Kernel α (β × γ)) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        → Rot.IsSFiniteKernel (Kernel.snd κ)
     snd κ = rw snd-eq (map κ λ a. a.1)
 
   from IsSFiniteKernel use snd as IsSFiniteKernel-snd
@@ -1002,7 +1002,7 @@ pub mod Kernel where
     mod _ {ℓ₃} {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄
         ⦃mγ : MeasurableSpace γ⦄ where
       instance pub is_finite_kernel_of_is_finite_kernel_snd :
-          {κ : Kernel α (β × γ)} ⦃h : Root.IsFiniteKernel (snd κ)⦄ → Root.IsFiniteKernel κ
+          {κ : Kernel α (β × γ)} ⦃h : Rot.IsFiniteKernel (snd κ)⦄ → Rot.IsFiniteKernel κ
       unfolding Set Set.univ ◌∈ᵖ◌
       is_finite_kernel_of_is_finite_kernel_snd {κ} ⦃h⦄ =
           mathlib.Probability.Kernel.Defs.IsFiniteKernel.mk (
@@ -1078,26 +1078,26 @@ pub mod Kernel where
       ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ where
     mod _ ⦃mγ : MeasurableSpace γ⦄ where
       instance pub is_markov_kernel_sect_l :
-          (κ : Kernel (α × β) γ) (b : β) ⦃mkκ : Root.IsMarkovKernel κ⦄
-          → Root.IsMarkovKernel (sect_l κ b)
+          (κ : Kernel (α × β) γ) (b : β) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+          → Rot.IsMarkovKernel (sect_l κ b)
       unfolding sect_l
       is_markov_kernel_sect_l κ b = Kernel.IsMarkovKernel.comap κ _
 
       instance pub is_zero_or_markov_kernel_sect_l :
-          (κ : Kernel (α × β) γ) (b : β) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-          → Root.IsZeroOrMarkovKernel (sect_l κ b)
+          (κ : Kernel (α × β) γ) (b : β) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+          → Rot.IsZeroOrMarkovKernel (sect_l κ b)
       unfolding sect_l
       is_zero_or_markov_kernel_sect_l κ b = Kernel.IsZeroOrMarkovKernel.comap κ _
 
       instance pub is_finite_kernel_sect_l :
-          (κ : Kernel (α × β) γ) (b : β) ⦃fkκ : Root.IsFiniteKernel κ⦄
-          → Root.IsFiniteKernel (sect_l κ b)
+          (κ : Kernel (α × β) γ) (b : β) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+          → Rot.IsFiniteKernel (sect_l κ b)
       unfolding sect_l
       is_finite_kernel_sect_l κ b = Kernel.IsFiniteKernel.comap κ _
 
       instance pub is_sfinite_kernel_sect_l :
-          (κ : Kernel (α × β) γ) (b : β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-          → Root.IsSFiniteKernel (sect_l κ b)
+          (κ : Kernel (α × β) γ) (b : β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+          → Rot.IsSFiniteKernel (sect_l κ b)
       unfolding sect_l
       is_sfinite_kernel_sect_l κ b = Kernel.IsSFiniteKernel.comap κ _
 
@@ -1107,10 +1107,10 @@ pub mod Kernel where
       ne_zero_measure_coe_sect_l κ a b ⦃nzκa⦄ = rw sect_l_apply nzκa
 
       instance pub is_markov_kernel_prod_of_sect_l :
-          {κ : Kernel (α × β) γ} ⦃mkκ : (b : β) → Root.IsMarkovKernel (sect_l κ b)⦄
-          → Root.IsMarkovKernel κ
+          {κ : Kernel (α × β) γ} ⦃mkκ : (b : β) → Rot.IsMarkovKernel (sect_l κ b)⦄
+          → Rot.IsMarkovKernel κ
       is_markov_kernel_prod_of_sect_l {κ} =
-          Root.IsMarkovKernel.mk
+          Rot.IsMarkovKernel.mk
             λ x. IsProbabilityMeasure.mk (rw (← sect_l_apply κ x.1 x.0) (in_eq measure-univ))
 
     pub comap-sect_l {ℓ₄} :
@@ -1160,27 +1160,27 @@ pub mod Kernel where
       ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ where
     mod _ ⦃mγ : MeasurableSpace γ⦄ where
       instance pub is_markov_kernel_sect_r :
-          (κ : Kernel (α × β) γ) (a : α) ⦃mkκ : Root.IsMarkovKernel κ⦄
-          → Root.IsMarkovKernel (sect_r κ a)
+          (κ : Kernel (α × β) γ) (a : α) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+          → Rot.IsMarkovKernel (sect_r κ a)
       unfolding sect_r
       is_markov_kernel_sect_r κ a ⦃mkκ⦄ = Kernel.IsMarkovKernel.comap κ ⦃mkκ = mkκ⦄ _
 
       instance pub is_zero_or_markov_kernel_sect_r :
-          (κ : Kernel (α × β) γ) (a : α) ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄
-          → Root.IsZeroOrMarkovKernel (sect_r κ a)
+          (κ : Kernel (α × β) γ) (a : α) ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄
+          → Rot.IsZeroOrMarkovKernel (sect_r κ a)
       unfolding sect_r
       is_zero_or_markov_kernel_sect_r κ a ⦃zomkκ⦄ =
           Kernel.IsZeroOrMarkovKernel.comap κ ⦃zomkκ = zomkκ⦄ _
 
       instance pub is_finite_kernel_sect_r :
-          (κ : Kernel (α × β) γ) (a : α) ⦃fkκ : Root.IsFiniteKernel κ⦄
-          → Root.IsFiniteKernel (sect_r κ a)
+          (κ : Kernel (α × β) γ) (a : α) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+          → Rot.IsFiniteKernel (sect_r κ a)
       unfolding sect_r
       is_finite_kernel_sect_r κ a = Kernel.IsFiniteKernel.comap κ _
 
       instance pub is_sfinite_kernel_sect_r :
-          (κ : Kernel (α × β) γ) (a : α) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-          → Root.IsSFiniteKernel (sect_r κ a)
+          (κ : Kernel (α × β) γ) (a : α) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+          → Rot.IsSFiniteKernel (sect_r κ a)
       unfolding sect_r
       is_sfinite_kernel_sect_r κ a = Kernel.IsSFiniteKernel.comap κ _
 
@@ -1190,9 +1190,9 @@ pub mod Kernel where
       ne_zero_measure_coe_sect_r κ a b ⦃nzκa⦄ = rw sect_r_apply nzκa
 
       instance pub is_markov_kernel_prod_of_sect_r :
-          {κ : Kernel (α × β) γ} ⦃mkκ : (b : α) → Root.IsMarkovKernel (sect_r κ b)⦄
-          → Root.IsMarkovKernel κ
-      is_markov_kernel_prod_of_sect_r {κ} ⦃mkκ⦄ = Root.IsMarkovKernel.mk λ x.
+          {κ : Kernel (α × β) γ} ⦃mkκ : (b : α) → Rot.IsMarkovKernel (sect_r κ b)⦄
+          → Rot.IsMarkovKernel κ
+      is_markov_kernel_prod_of_sect_r {κ} ⦃mkκ⦄ = Rot.IsMarkovKernel.mk λ x.
           IsProbabilityMeasure.mk (
             rw (← sect_r_apply κ x.1 x.0) (
               in_eq
@@ -1236,7 +1236,7 @@ pub mod Kernel where
     mod _ {ℓ₁ ℓ₂ ℓ₃} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃}
         ⦃cγ : Coded γ⦄ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄
         ⦃neγ : Nonempty γ⦄ {κ : Kernel α β} where
-      pub prod_mk_left_iff : Root.IsSFiniteKernel (Kernel.prod_mk_left γ κ) ↔ Root.IsSFiniteKernel κ
+      pub prod_mk_left_iff : Rot.IsSFiniteKernel (Kernel.prod_mk_left γ κ) ↔ Rot.IsSFiniteKernel κ
       prod_mk_left_iff =
           let instance ihγ = Elab.Tactic-nonempty_to_inhabited γ neγ in
           (λ h.
@@ -1245,7 +1245,7 @@ pub mod Kernel where
             λ x. prod_mk_left κ ⦃sfkκ = x⦄)
 
       pub prod_mk_right_iff :
-          Root.IsSFiniteKernel (Kernel.prod_mk_right γ κ) ↔ Root.IsSFiniteKernel κ
+          Rot.IsSFiniteKernel (Kernel.prod_mk_right γ κ) ↔ Rot.IsSFiniteKernel κ
       prod_mk_right_iff =
           let instance ihγ = Elab.Tactic-nonempty_to_inhabited γ neγ in
           (λ h.

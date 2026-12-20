@@ -16,11 +16,11 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use
     held_is_hidden, offered_is_fatal, pipe_is_hidden, task_is, threat_is_due, trap_is_for
 from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use KeepsOthers
 from RattleLanguage.Options use is_some
-from RattleX86Words.Proofs.Bits use bit-zero
+from RattleX86Words.Profs.Bits use bit-zero
 from X86.Base.Bits use toNat
 from X86.Base.Prelude use compareNat, ◌≤ᵇ◌
 from X86.Init use eqBits, eqNat, eqOption, eqPair, !◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq, false_of_not
+from X86.Profs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq, false_of_not
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Signal use SIGKILL, SIGPIPE, Signo
@@ -32,22 +32,22 @@ from X86User.Linux.Signal.Pending use
 use X86User.Linux.State
 from X86User.Linux.State use KernelTask, ProcessState, State
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     all_of_forall, all_of_mem, any_append, any_map, any_of_mem, forall_mem_cons, mem_filter,
     mem_of_any, of_find?
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub finds_any : {A : Type 0} (test : A → Bool) (items : List A)
+pub finds_any : {A : Type 0} (test : A → Bol) (items : List A)
     → List.any items test ≡ true
     → Option.isSome (List.find? test items) ≡ true
 finds_any _ [] never = never
 finds_any test (first ∷ rest) holds = grind_qf (finds_any test rest)
 
-pub in_filter : {A : Type 0} (test : A → Bool) {it : A} (items : List A)
+pub in_filter : {A : Type 0} (test : A → Bol) {it : A} (items : List A)
     → it ∈ items
     → test it ≡ true
     → it ∈ List.filter test items
@@ -131,7 +131,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
   lacks_kill =
       by_option kernel.groupExit (λ alive. rw alive) λ _ ending. simp ending (bit-zero 64 8)
 
-  abbrev is_offered : SigInfo → Bool
+  abbrev is_offered : SigInfo → Bol
   is_offered it = isFor (State.task kernel slot).tid it && sigismember set it.signo
 
   is_alive : (it : SigInfo) → is_offered it ≡ true → kernel.groupExit ≡ none
@@ -154,7 +154,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
           facts.1,
         is_alive it facts.1)
 
-  pub has_signo : (is_panic : Bool)
+  pub has_signo : (is_panic : Bol)
       → has_trap (other_than is_panic) kernel.pending (toNat own.tid) ≡ false
       → (it : SigInfo) → it ∈ kernel.pending
       → is_trap_for (toNat own.tid) it ≡ true
@@ -182,7 +182,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
       let (it, member, due) = threat_is_due kernel slot group own found threatened in
       has_next it (in_filter is_offered kernel.pending member (simp alive due)) nothing
 
-  mod _ (is_panic : Bool)
+  mod _ (is_panic : Bol)
       (no_other : has_trap (other_than is_panic) kernel.pending (toNat own.tid) ≡ false)
       (due : has_signal kernel.pending (toNat own.tid) ≡ true)
       (is_open : kernel.groupExit ≡ none → sigismember set (trap_signo is_panic) ≡ true) where
@@ -218,7 +218,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
         grind_qf only (fatal, is_first, is_later,
           all_of_mem (λ other. dequeueRank it ≤ᵇ dequeueRank other) member is_least)
 
-  abbrev is_taken : Option SigInfo → SigInfo → Bool
+  abbrev is_taken : Option SigInfo → SigInfo → Bol
   is_taken next other = next == some other
 
   abbrev hearing : Option SigInfo → List ℕ
@@ -249,7 +249,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
     is_apart : toNat theirs.tid ≢ toNat own.tid
     is_apart same = differ (group.listed.distinct other slot theirs own listed found same)
 
-    leaves_alone : (test : SigInfo → Bool)
+    leaves_alone : (test : SigInfo → Bol)
         → ((it : SigInfo) → next ≡ some it → test it ≡ false)
         → List.any (after_taking next).pending test ≡ List.any kernel.pending test
     leaves_alone test fails =
@@ -269,7 +269,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
       does_not_hear =
           by_option next (λ nothing. rw nothing)
             λ it is_next.
-              let test : ℕ → Bool = λ who. other == who in
+              let test : ℕ → Bol = λ who. other == who in
               let unheard : List.any (State-recipients kernel it) test ≡ false =
                 false_of_not _ λ on. false≢true (
                   sym (is_not_theirs it is_next)
@@ -281,8 +281,8 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
       is_not_woken :
           List.contains (woken_by next) other ≡ List.contains kernel.spuriouslyWoken other
       is_not_woken =
-          let test : ℕ → Bool = λ who. other == who in
-          let is_new : ℕ → Bool = λ who. ! List.contains (hearing next) who in
+          let test : ℕ → Bol = λ who. other == who in
+          let is_new : ℕ → Bol = λ who. ! List.contains (hearing next) who in
           grind_qf only (does_not_hear,
             any_append (hearing next) (List.filter is_new kernel.spuriouslyWoken) test,
             filter_keeps_any test is_new

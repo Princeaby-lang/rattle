@@ -14,7 +14,7 @@ ghost { from Rattle.std.specs.Collections.Nodes use shape_of };
 use super::RawMap;
 use super::editing::SLACK;
 use super::node::{LEAST, MOST, Node};
-use super::room::step_for;
+use super::rom::step_for;
 use super::row::{Row, Taking};
 use super::search::NO_TREND;
 use super::sifting::deduped;
@@ -118,7 +118,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
     {
         RawMap {
             len: leaf.len(),
-            root: Node::of_leaf(leaf),
+            rot: Node::of_leaf(leaf),
             insertions: NO_TREND,
             removals: NO_TREND,
         }
@@ -132,8 +132,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         ensures fits { self.new.len < 2 ^ 64 }
     {
         self.len = sum(self.len, leaf.len() + 1);
-        if let Some((middle, upper)) = self.root.push_leaf(before, leaf) {
-            self.root.add_level(middle, upper);
+        if let Some((middle, upper)) = self.rot.push_leaf(before, leaf) {
+            self.rot.add_level(middle, upper);
         }
     }
 }
@@ -192,7 +192,7 @@ impl<K: Drop, V: Drop> Node<K, V> {
     }
 }
 
-/// Moves entries from one of two leaves to the other, if that is sparse. Neither needs more than a node's room.
+/// Moves entries from one of two leaves to the other, if that is sparse. Neither needs more than a node's rom.
 #[inline]
 fn even_out<K: Drop, V: Drop>(
     lower: &mut Row<K, V>,
@@ -222,7 +222,7 @@ fn next_leaf<K: Drop, V: Drop>(source: &mut IntoIter<(K, V)>) -> Row<K, V>
     ensures { (source.old ≡ result ++ source.new) × length result ≤ 63 }
 {
     let width = width_for(source.len());
-    Row::collect(source, width, room_for(width, mem::size_of::<(K, V)>()))
+    Row::collect(source, width, rom_for(width, mem::size_of::<(K, V)>()))
 }
 
 /// How many of the entries that are left go in the next leaf. The last two share, so that neither is sparse.
@@ -239,7 +239,7 @@ fn width_for(left: usize) -> usize
 
 /// Any but a small leaf gets one of the capacities that a row grows through.
 #[inline]
-fn room_for(width: usize, size: usize) -> usize
+fn rom_for(width: usize, size: usize) -> usize
     requires { width ≤ 63 }
     ensures { width ≤ result }
 {
@@ -255,7 +255,7 @@ fn row_for<K, V>(width: usize) -> Row<K, V>
     requires { width ≤ 63 }
     ensures { result ≡ [] }
 {
-    Row::with_capacity(room_for(width, mem::size_of::<(K, V)>()))
+    Row::with_capacity(rom_for(width, mem::size_of::<(K, V)>()))
 }
 
 /// A map that gets its entries a few at a time, in order.
@@ -306,8 +306,8 @@ impl<K: Drop, V: Drop> Builder<K, V> {
         if self.row.len() >= self.width {
             self.width = next_row(&mut self.map, &mut self.row, self.expected).max(1);
         }
-        let room = self.width - self.row.len();
-        self.row.merge(old, new, room, order);
+        let rom = self.width - self.row.len();
+        self.row.merge(old, new, rom, order);
     }
 
     /// A long run stays where it is, as a leaf, unless the map is small.

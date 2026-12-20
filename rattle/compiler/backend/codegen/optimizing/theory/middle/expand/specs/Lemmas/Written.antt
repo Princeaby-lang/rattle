@@ -5,9 +5,9 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Becomes
 from Rattle.expand_theory.specs.Lemmas.Copies.Copy use
-    Down, Ranges, Sizes, Up, down_lines, part, piece, rest_lines, start_loop
+    Down, Ranges, Sizes, Up, down_lines, part, piece, rest_lines, start_lop
 from Rattle.expand_theory.specs.Lemmas.Copies.Long use long_apart, long_overlap, lower
-from Rattle.expand_theory.specs.Lemmas.Copies.Loop use body, bump, more
+from Rattle.expand_theory.specs.Lemmas.Copies.Lop use body, bump, more
 from Rattle.expand_theory.specs.Lemmas.Running use Hand-lines
 from Rattle.expand_theory.specs.Lemmas.Steps use
     Adds-Lines, Adds-then, Fills-of, Goes-of, Goes-so, ends_labeled, step_End, step_fewer,
@@ -29,7 +29,7 @@ from Rattle.simplify_theory.specs.Uses use inputs
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use none, some
@@ -50,20 +50,20 @@ pub copy_rest : (r : Ranges) (k : ℕ) → copy_lines r Index.None (pos r.whole)
 copy_rest r zero = refl
 copy_rest r (suc k) = refl
 
--- The block h ended with the start of a loop, in a new block, that leaves for next.
-abbrev pub LoopedBy : Func → Func → ℕ → (Reg → Inst) → ℕ → ℕ → ℕ → Type 0
-LoopedBy o o' h line first by next = Goes o o' (some h) λ w w'.
+-- The block h ended with the start of a lop, in a new block, that leaves for next.
+abbrev pub LopedBy : Func → Func → ℕ → (Reg → Inst) → ℕ → ℕ → ℕ → Type 0
+LopedBy o o' h line first by next = Goes o o' (some h) λ w w'.
     (w'.here ≡ none)
     × (i : Reg) × (b : ℕ) × (o.nregs ≤ i.id)
     × ((G : Graph)
         → Extends w' G
-        → Hand w G ([ start_loop i first ], jump b)
+        → Hand w G ([ start_lop i first ], jump b)
           × (get_elem? G.blocks b ≡ some (body (line i) i by b next)))
 
-abbrev pub Looped : Func → Func → ℕ → Ranges → ℕ → ℕ → ℤ → ℕ → Type 0
-Looped o o' h r first by disp next = LoopedBy o o' h (λ i. piece r i disp) first by next
+abbrev pub Loped : Func → Func → ℕ → Ranges → ℕ → ℕ → ℤ → ℕ → Type 0
+Loped o o' h r first by disp next = LopedBy o o' h (λ i. piece r i disp) first by next
 
--- The block h ended with a loop upwards and the bytes after it, and they go to next.
+-- The block h ended with a lop upwards and the bytes after it, and they go to next.
 abbrev pub Upped : Func → Func → ℕ → Ranges → ℕ → Type 0
 Upped o o' h r next = Goes o o' (some h) λ w w'.
     (w'.here ≡ none)
@@ -71,9 +71,9 @@ Upped o o' h r next = Goes o o' (some h) λ w w'.
     × ((G : Graph)
         → Extends w' G
         → (c : Code) → get_elem? G.blocks next ≡ some c
-        → Hand w G ([ start_loop i (2 ^ 64 - r.whole) ], jump b) × Up G r i b tail next c)
+        → Hand w G ([ start_lop i (2 ^ 64 - r.whole) ], jump b) × Up G r i b tail next c)
 
--- The block h ended with the bytes after the loop and then a loop downwards, which goes to next.
+-- The block h ended with the bytes after the lop and then a lop downwards, which goes to next.
 abbrev pub Downed : Func → Func → ℕ → Ranges → ℕ → Type 0
 Downed o o' h r next = Goes o o' (some h) λ w w'.
     (w'.here ≡ none)
@@ -92,20 +92,20 @@ Lines-new o o' c at =
         (ap (λ (x : Func). x.blocks) is, ap (λ (x : Func). x.nblocks) is, (rw is omega,
           ap (λ (x : Func). x.area) is, ap (λ (x : Func). x.params) is)))
 
--- the steps of one loop, from build::fresh in pieces to its last branch
-pub looped_by :
+-- the steps of one lop, from build::fresh in pieces to its last branch
+pub loped_by :
     (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ : Func) (h : ℕ) (line : Reg → Inst) (first by : ℕ) (next : Label)
     (i : Reg) (b : Label)
     → (Whole o₁ → (o₁ ≡ fresh_row o Class.Int) × (i.id ≡ o.nregs))
     → (Whole o₂ → (o₂ ≡ labeled o₁) × (b.id ≡ o₁.nblocks) × (o₁.nblocks < length o₁.blocks))
-    → Lines o₂ o₃ (start_loop i first ∷ [])
+    → Lines o₂ o₃ (start_lop i first ∷ [])
     → (Whole o₄ → o₄ ≡ closed o₃ h (Term.Jump b))
     → (o₅ ≡ opened o₄ b.id)
     → Lines o₅ o₆ (plain (line i) ∷ [])
     → Lines o₆ o₇ (plain (bump i by) ∷ [])
     → (Whole o₈ → o₈ ≡ closed o₇ b.id (Term.Branch (more i) b next))
-    → LoopedBy o o₈ h line first by next.id
-looped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h line first by next i b fresh label start ended started
+    → LopedBy o o₈ h line first by next.id
+loped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h line first by next i b fresh label start ended started
       piece_line bump_line branched whole =
     let w₇ : Whole o₇ = rw (branched whole) at whole in
     let w₆ = (bump_line.0 w₇).0 in
@@ -118,7 +118,7 @@ looped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h line first by next i b fre
     let nblocks₁ : o₁.nblocks ≡ o.nblocks = ap (λ (x : Func). x.nblocks) (fresh w₁).0 in
     let beyond : o.nblocks ≤ b.id = omega ((label w₂).1) in
     let first_half =
-      ends_labeled o o₁ o₂ o₃ o₄ h b.id [] [ start_loop i first ] (Term.Jump b) (jump b.id)
+      ends_labeled o o₁ o₂ o₃ o₄ h b.id [] [ start_lop i first ] (Term.Jump b) (jump b.id)
         (Adds-Lines _ o o₁ (some h) [] (Lines-new o o₁ Class.Int λ x. (fresh x).0)) label
         (Adds-Lines _ o₂ o₃ (some h) _ start) ended λ f p. refl in
     let second_half =
@@ -136,42 +136,42 @@ looped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h line first by next i b fre
           omega ((fresh w₁).1), λ G x. (hand G (Extends-back v u G went.1 x), holds G x)))
       whole
 
-pub looped :
+pub loped :
     (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ : Func) (h : ℕ) (r : Ranges) (first by : ℕ) (disp : ℤ) (next : Label)
     (i : Reg) (b : Label)
     → (Whole o₁ → (o₁ ≡ fresh_row o Class.Int) × (i.id ≡ o.nregs))
     → (Whole o₂ → (o₂ ≡ labeled o₁) × (b.id ≡ o₁.nblocks) × (o₁.nblocks < length o₁.blocks))
-    → Lines o₂ o₃ (start_loop i first ∷ [])
+    → Lines o₂ o₃ (start_lop i first ∷ [])
     → (Whole o₄ → o₄ ≡ closed o₃ h (Term.Jump b))
     → (o₅ ≡ opened o₄ b.id)
     → Lines o₅ o₆ (plain (piece r i disp) ∷ [])
     → Lines o₆ o₇ (plain (bump i by) ∷ [])
     → (Whole o₈ → o₈ ≡ closed o₇ b.id (Term.Branch (more i) b next))
-    → Looped o o₈ h r first by disp next.id
-looped o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h r first by disp next i b =
-    looped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h (λ y. piece r y disp) first by next i b
+    → Loped o o₈ h r first by disp next.id
+loped o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h r first by disp next i b =
+    loped_by o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ h (λ y. piece r y disp) first by next i b
 
 -- the steps of upwards
 pub upped : (o o₁ o₂ o₃ o₄ o₅ : Func) (h : ℕ) (r : Ranges) (next tail : Label)
     → (Whole o₁ → (o₁ ≡ labeled o) × (tail.id ≡ o.nblocks) × (o.nblocks < length o.blocks))
-    → Looped o₁ o₂ h r (2 ^ 64 - r.whole) 128 (pos r.whole) tail.id
+    → Loped o₁ o₂ h r (2 ^ 64 - r.whole) 128 (pos r.whole) tail.id
     → (o₃ ≡ opened o₂ tail.id)
     → Lines o₃ o₄ (rest_lines r r.rest)
     → (Whole o₅ → o₅ ≡ closed o₄ tail.id (Term.Jump next))
     → Upped o o₅ h r next.id
-upped o o₁ o₂ o₃ o₄ o₅ h r next tail label loop started rest ended whole =
+upped o o₁ o₂ o₃ o₄ o₅ h r next tail label lop started rest ended whole =
     let w₄ : Whole o₄ = rw (ended whole) at whole in
     let w₃ = (rest.0 w₄).0 in
     let w₂ : Whole o₂ = rw started at w₃ in
-    let y = loop w₂ in
+    let y = lop w₂ in
     let w₁ = y.0 in
-    let (at, is, room) = label w₁ in
+    let (at, is, rom) = label w₁ in
     let regs : o₁.nregs ≡ o.nregs = ap (λ (x : Func). x.nregs) at in
     let n = suc tail.id in
     let beyond : o.nblocks ≤ tail.id = omega in
     let first_half =
       step_then n o o₁ o₂ _ _ _ _ (step_label n o o₁ (some h) tail.id label)
-        (step_of_lem n o₁ o₂ (some h) _ loop) λ w v here p. p.0.here ∙ here in
+        (step_of_lem n o₁ o₂ (some h) _ lop) λ w v here p. p.0.here ∙ here in
     let second_half =
       Fills-of o.nblocks o₂ o₃ o₄ o₅ tail.id (rest_lines r r.rest) (Term.Jump next) (jump next.id)
         (λ x. beyond) started (Adds-Lines _ o₃ o₄ _ _ rest) ended λ f p. refl in
@@ -206,7 +206,7 @@ pub record Taken (n : ℕ) (r : Ranges) (o : Func) : Type 0 where
 abbrev pub Crossed : Func → Func → ℕ → Ranges → Addr → Addr → ℕ → Type 0
 Crossed o o' h r dst src next = Goes o o' (some h) λ w w'.
     (w'.here ≡ none)
-    × ((old : ℕ → Bool) (G G' : Graph) (n : ℕ)
+    × ((old : ℕ → Bol) (G G' : Graph) (n : ℕ)
         → Olds old n
         → Taken n r o
         → Sizes r
@@ -217,7 +217,7 @@ Crossed o o' h r dst src next = Goes o o' (some h) λ w w'.
           × Becomes old G G' (copy_of r dst src)
               (plain (Inst.Lea r.dst dst) ∷ plain (Inst.Lea r.src src) ∷ c₀.0, c₀.1) c)
 
-pub new_reg : (old : ℕ → Bool) (n d : ℕ) → Olds old n → n ≤ d → Passes (old d) → ⊥
+pub new_reg : (old : ℕ → Bol) (n d : ℕ) → Olds old n → n ≤ d → Passes (old d) → ⊥
 new_reg old n d below far t = let near = below d t in omega
 
 pub Crossed-apart : (o o' : Func) (h : ℕ) (r : Ranges) (dst src : Addr) (next : ℕ)
@@ -229,13 +229,13 @@ Crossed-apart o o' h r dst src next is_apart up =
       λ old G G' n below taken sizes read ext c found.
         let (hand, code) = holds G' ext c found in
         let (d, s) = taken.held in
-        (([ start_loop i (2 ^ 64 - r.whole) ], jump b), hand,
+        (([ start_lop i (2 ^ 64 - r.whole) ], jump b), hand,
           long_apart old G G' r sizes dst src (new_reg old n _ below taken.dst)
             (new_reg old n _ below taken.src) taken.two read i
             (new_reg old n _ below (omega taken.dst)) (λ e. omega) (λ e. omega) is_apart b tail next
             c code))
 
--- the steps of a copy whose ranges may overlap, from the first label to the end of the loop
+-- the steps of a copy whose ranges may overlap, from the first label to the end of the lop
 -- downwards
 pub Crossed-overlap :
     (o₀ o₁ o₂ o₃ o₄ o₅ o₆ o₇ : Func) (h : ℕ) (r : Ranges) (dst src : Addr) (next : ℕ)
@@ -257,9 +257,9 @@ Crossed-overlap o₀ o₁ o₂ o₃ o₄ o₅ o₆ o₇ h r dst src next up down
     let w₄ = y₅.0 in
     let w₃ : Whole o₃ = rw at_up at w₄ in
     let w₂ : Whole o₂ = rw (ended w₃) at w₃ in
-    let (at₂, is₂, room₂) = label₂ w₂ in
+    let (at₂, is₂, rom₂) = label₂ w₂ in
     let w₁ : Whole o₁ = rw at₂ at w₂ in
-    let (at₁, is₁, room₁) = label w₁ in
+    let (at₁, is₁, rom₁) = label w₁ in
     let same₁ : o₁.nblocks ≡ o₀.nblocks + 1 = ap (λ (x : Func). x.nblocks) at₁ in
     let n = suc down.id in
     let m = o₀.nblocks in
@@ -282,7 +282,7 @@ Crossed-overlap o₀ o₁ o₂ o₃ o₄ o₅ o₆ o₇ h r dst src next up down
             Hand-lines w v₁ [] G _ p.0.here p.0.lines
               (Hand-lines v₁ v₂ [] G _ q.0.here q.0.lines closes),
           went₂.2 up.id omega (went₁.2 up.id omega p.1), went₂.2 down.id omega q.1) in
-    let loops =
+    let lops =
       step_then m o₃ o₅ o₇ _ _ _ _
         (step_then m o₃ o₄ o₅ _ _ _ _
           (step_given m o₃ o₄ _ (λ w. (w.here ≡ none) × Waits w up.id × Waits w down.id) _
@@ -297,7 +297,7 @@ Crossed-overlap o₀ o₁ o₂ o₃ o₄ o₅ o₆ o₇ h r dst src next up down
     let regs₆ : o₀.nregs ≤ o₆.nregs = rw at_down (omega y₅.2.0) in
     Goes-of o₀ o₇ (some h) _
       (step_so m o₀ o₇ _ _ _
-        (step_then m o₀ o₃ o₇ _ _ _ _ (step_fewer n m o₀ o₃ _ _ (λ x. omega) opening) loops
+        (step_then m o₀ o₃ o₇ _ _ _ _ (step_fewer n m o₀ o₃ _ _ (λ x. omega) opening) lops
           λ w v here (gone, hand, up_waits, down_waits). (gone, up_waits, down_waits))
         λ w u here (v₃, (gone₀, hand₀, up_waits, down_waits), went₀, (v₅,
               (v₄, (given, (is₄, others)), went₄, (waited₄, (gone₄, i, b, tail, fresh, holds))),
@@ -328,7 +328,7 @@ long_Expands o o₁ o₂ o₃ o₄ o₅ h r dst src next sizes to from label cro
     let w₄ : Whole o₄ = rw started at whole in
     let y₄ = crossed w₄ in
     let w₃ = y₄.0 in
-    let (at₃, is₃, room₃) = label w₃ in
+    let (at₃, is₃, rom₃) = label w₃ in
     let w₂ : Whole o₂ = rw at₃ at w₃ in
     let w₁ = (from.0.0 w₂).0 in
     let (far_dst, in_dst) = to.1 w₁ in
@@ -374,22 +374,22 @@ long_Expands o o₁ o₂ o₃ o₄ o₅ h r dst src next sizes to from label cro
       whole
 
 down_is :
-    (r : Ranges) (i : Reg) (k : ℕ) → rest_lines r k ++ start_loop i r.whole ∷ [] ≡ down_lines r i k
+    (r : Ranges) (i : Reg) (k : ℕ) → rest_lines r k ++ start_lop i r.whole ∷ [] ≡ down_lines r i k
 down_is r i zero = refl
 down_is r i (suc k) = refl
 
 -- the steps of downwards
 pub downed : (o o₁ o₂ : Func) (h : ℕ) (r : Ranges) (next : ℕ)
     → Lines o o₁ (rest_lines r r.rest)
-    → Looped o₁ o₂ h r r.whole (2 ^ 64 - 128) (negsuc 127) next
+    → Loped o₁ o₂ h r r.whole (2 ^ 64 - 128) (negsuc 127) next
     → Downed o o₂ h r next
-downed o o₁ o₂ h r next rest loop whole =
-    let y = loop whole in
+downed o o₁ o₂ h r next rest lop whole =
+    let y = lop whole in
     let x = rest.0 y.0 in
     Goes-of o o₂ (some h) _
       (step_so o.nblocks o o₂ _ _ _
         (step_then o.nblocks o o₁ o₂ _ _ _ _ (Adds-Lines _ o o₁ (some h) _ rest)
-          (step_of_lem _ o₁ o₂ (some h) _ loop) λ w v here p. p.here ∙ here)
+          (step_of_lem _ o₁ o₂ (some h) _ lop) λ w v here p. p.here ∙ here)
         λ w u here (v, added, went, (gone, i, b, fresh, holds)). (gone, i, b, omega x.2,
           λ G e c found.
             let held = holds G e in

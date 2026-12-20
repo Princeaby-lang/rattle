@@ -6,7 +6,7 @@
 use codegen::Unit;
 use o3_worker::Worker;
 use backend::{Config, Scope};
-use pool::Pool;
+use pol::Pol;
 use program_corpus::{Program, Way, build, input_of, worker, written};
 
 const WHOLE: (&str, Way) = ("whole-o3", Way::AtOnce(Scope::WholeProgram));
@@ -25,20 +25,20 @@ fn main() {
     let Some(folder) = std::env::args().nth(1) else {
         return;
     };
-    let (pool, mut workers) = (Pool::new(1), vec![worker()]);
+    let (pol, mut workers) = (Pol::new(1), vec![worker()]);
 
-    for program in &written(&pool) {
+    for program in &written(&pol) {
         let name = program.name.as_str();
         for (way_name, way) in builds(name) {
             let file = format!("{}-{}", name, way_name);
-            let is_written = match build(program, way, &mut workers, &pool) {
+            let is_written = match build(program, way, &mut workers, &pol) {
                 Some(bytes) => std::fs::write(&format!("{}/{}", folder, file), &bytes).is_ok(),
                 None => false,
             };
             println!("{}: {}", file, is_written);
         }
         if name == "queue" {
-            let is_rewritten = is_rewritten_without(UNPROVED, program, &mut workers, &pool);
+            let is_rewritten = is_rewritten_without(UNPROVED, program, &mut workers, &pol);
             println!(
                 "queue, with only what is proved: rewritten {}",
                 is_rewritten
@@ -52,8 +52,8 @@ fn is_rewritten_without(
     module: &str,
     program: &Program,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
-) -> bool {
+    pol: &Pol,
+) -> bol {
     let mut proved = Vec::new();
     for unit in &program.units {
         let mut functions = unit.functions().to_vec();
@@ -64,7 +64,7 @@ fn is_rewritten_without(
         crates: &proved,
         ..input_of(program)
     };
-    let built = backend::build(input, Config::o3(Scope::EachCrate), workers, pool);
+    let built = backend::build(input, Config::o3(Scope::EachCrate), workers, pol);
     built.is_ok_and(|it| it.rewrites > 0)
 }
 

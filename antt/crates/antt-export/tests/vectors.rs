@@ -38,7 +38,7 @@ data Vec (A : Type 0) : ℕ → Type 0 where
 
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+  lop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
 
 data D : Type 0 where
   pt : D

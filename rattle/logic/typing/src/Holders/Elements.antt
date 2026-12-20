@@ -18,10 +18,10 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Tokens use Token
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Operands {𝓁} use present
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, applied, assoc, assoc', assuming, comm, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use interchange
 from RattleTypes.Observing use observed_always, observed_from_both, observed_twice
@@ -34,11 +34,11 @@ from RattleTyping.Holders.Pair {𝓁} use
 from RattleTyping.Loans {𝓁} use
     Atoms, Fits, IsFree, IsIntact, IsPresent, IsSettled, IsUnguarded, IsWritable, Loans, MayTidy,
     below, left, without_ended
-from RattleTyping.Proofs.Holder {𝓁} use
+from RattleTyping.Profs.Holder {𝓁} use
     holding_as, holding_full, holding_rejoin, holding_returns, holding_settle, holding_share,
     holding_split, holding_tidy, holding_vacate, holding_weaken, may_share_below, may_tidy_below,
     settled_here
-from RattleTyping.Proofs.Loans {𝓁} use fits_below, without_left
+from RattleTyping.Profs.Loans {𝓁} use fits_below, without_left
 from RattleTyping.Values {𝓁} use
     Later, Scope, ends_as, ends_as_itself, ends_as_trans, ends_as_under, fends_as, has_model,
     valued, valued_as
@@ -79,7 +79,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ valued_as O v λ π. pair (left_of (v π)) (right_of (v π))
 
   with_none : (v : Later) → ends_as v (λ _. nil) ⊢ valued (λ m. ftruth (m ≡ nil)) v
-  with_none v = choosing _ nil (add_emp ⨾ mono (give refl) itself)
+  with_none v = chosing _ nil (add_emp ⨾ mono (give refl) itself)
 
   mod _ {ϝ : Lifetime} {cell : Pointer → Cell} {form : (p : Pointer) → Form (cell p)}
       (H : (p : Pointer) → Holder ϝ (form p)) where
@@ -215,7 +215,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             → IsSettled L
             → let all = elements count address E scope L v in Steps E σ all (all ∗ has_model v)
         unfolding felements
-        all_settle zero _ _ _ _ = entailed (observed_twice _ ⨾ mono itself (choosing _ nil add_emp))
+        all_settle zero _ _ _ _ = entailed (observed_twice _ ⨾ mono itself (chosing _ nil add_emp))
         all_settle (suc count) address v in_use settled = by do
           begin [ "both", "pair" ]
           let this : Later = λ π. left_of (v π)
@@ -284,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       weaken = λ E F scope L K v fits.
           all_weaken E scope (below left L) F (below left K) count address v (fits_below left fits);
       split = λ E σ scope L m _ free _. entailed (
-          choosing _ (λ _. m)
+          chosing _ (λ _. m)
             (all_split E scope (below left L) count address m (without_left free)
               ⨾ ends_as_itself λ _. m));
       rejoin = λ E σ scope L v in_use free.
@@ -293,16 +293,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           all_vacate E scope (below left L) σ count address v (without_left writable);
       tidy = λ E σ scope L v in_use may.
           all_tidy E scope (below left L) σ count address v in_use (may_tidy_below left may)
-          ▸ entailed (choosing _ v (ends_as_itself v));
+          ▸ entailed (chosing _ v (ends_as_itself v));
       returns = λ E scope L v intact.
           all_return E scope (below left L) count address v (without_left intact);
       share = λ E σ scope L v α may.
           all_share E scope (below left L) σ α count address v (may_share_below left may)
-          ▸ entailed (mono (choosing _ v (ends_as_itself v)) itself);
+          ▸ entailed (mono (chosing _ v (ends_as_itself v)) itself);
       settle = λ E σ scope L v in_use settled.
           all_settle E scope (below left L) σ count address v in_use
             ((settled_here L settled).parts left)
-          ▸ entailed (mono (choosing _ v (ends_as_itself v)) itself);
+          ▸ entailed (mono (chosing _ v (ends_as_itself v)) itself);
     }
 
     pub enter_elements :
@@ -315,7 +315,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     unfolding felements
     enter_elements count address E σ scope L v present =
         holding_split (each_element count address) E scope L σ v present (λ m free. entailed (
-          choosing _ (λ _. m)
+          chosing _ (λ _. m)
             (all_split E scope (below left L) count address m (without_left free)
               ⨾ ends_as_itself λ _. m)))
         ▸ entailed (for_each λ w. elements_as count address w v)

@@ -24,7 +24,7 @@ pub fn probes() -> Group {
     anywhere(&mut group);
     with_scalar(&mut group);
     top_bits(&mut group);
-    in_loop(&mut group);
+    in_lop(&mut group);
     carried(&mut group);
     joined(&mut group);
     overwritten(&mut group);
@@ -57,7 +57,7 @@ fn sums(group: &mut Group) {
     }
 }
 
-/// The same probe on thirty-two bytes, which keeps its mask too, and sums of bytes.
+/// The same probe on thirty-two bytes, which keeps its mask to, and sums of bytes.
 pub fn wide_probes() -> Group {
     let mut group = Group::new("wide");
     let mut s = Subject::new();
@@ -72,12 +72,12 @@ pub fn wide_probes() -> Group {
     let mut s = Subject::new();
     let (simd, first) = (s.w.simd(BYTE, 32), s.w.load_lanes(s.data, 1, BYTE, 32));
     let sum = s.w.variable(simd, first);
-    let index = s.w.open_loop();
+    let index = s.w.open_lop();
     let at = s.w.bytes_on(s.data, Copy(index));
     let bytes = s.w.load_lanes(at, 0, BYTE, 32);
     let added = s.w.lanes(Add(Wrapping), BYTE, 32, Copy(sum), bytes);
     s.w.assign(sum, added);
-    s.w.close_loop(index, 5);
+    s.w.close_lop(index, 5);
     let bits = s.w.bitmask(Copy(sum));
     group.add("carried", s, bits);
     sums(&mut group);
@@ -163,11 +163,11 @@ fn top_bits(group: &mut Group) {
     group.add("top-bits", s, bits);
 }
 
-fn in_loop(group: &mut Group) {
+fn in_lop(group: &mut Group) {
     let mut s = Subject::new();
     let wanted = s.wanted();
     let found = s.w.variable(WORD, Constant(WORD, 0));
-    let index = s.w.open_loop();
+    let index = s.w.open_lop();
     let bytes = s.group_at(Copy(index));
     let bits = s.matches(bytes, wanted);
     let mixed = s.w.mix(Copy(found), bits);
@@ -177,21 +177,21 @@ fn in_loop(group: &mut Group) {
     s.w.open();
     s.w.push(Statement::Exit(1));
     s.w.close_if(is_full);
-    s.w.close_loop(index, 8);
-    group.add("in-loop", s, Copy(found));
+    s.w.close_lop(index, 8);
+    group.add("in-lop", s, Copy(found));
 }
 
 fn carried(group: &mut Group) {
     let mut s = Subject::new();
     let (simd, first, wanted) = (s.w.simd(BYTE, 16), s.bytes_at(1), s.wanted());
     let (sum, last) = (s.w.variable(simd, first), s.w.variable(simd, wanted));
-    let index = s.w.open_loop();
+    let index = s.w.open_lop();
     let bytes = s.group_at(Copy(index));
     let changed = s.w.lanes(BitXor, BYTE, 16, bytes, Copy(last));
     let added = s.w.lanes(Add(Wrapping), BYTE, 16, Copy(sum), changed);
     s.w.assign(last, Copy(sum));
     s.w.assign(sum, added);
-    s.w.close_loop(index, 5);
+    s.w.close_lop(index, 5);
     s.keep(Copy(sum));
     let bits = s.w.bitmask(Copy(last));
     group.add("carried", s, bits);
@@ -236,7 +236,7 @@ fn across_call(group: &mut Group) {
     group.add("across-call", s, both);
 }
 
-fn many(group: &mut Group, calls: bool) {
+fn many(group: &mut Group, calls: bol) {
     let mut s = Subject::new();
     let mut all = Vec::new();
     for index in 0..MANY {
@@ -296,31 +296,31 @@ fn in_storage(group: &mut Group, part: Part) {
     let mut s = Subject::new();
     let (simd, bytes) = (s.w.simd(BYTE, 16), s.bytes_at(2));
     let result = s.w.variable(WORD, Constant(WORD, 0));
-    let room = s.w.open_storage();
-    s.w.store(Copy(room), 0, simd, bytes);
+    let rom = s.w.open_storage();
+    s.w.store(Copy(rom), 0, simd, bytes);
     let name = match part {
         Part::Whole => "stored-whole",
         Part::Read => {
-            let half = s.w.load(Copy(room), 12, HALF);
+            let half = s.w.load(Copy(rom), 12, HALF);
             let word = s.w.widened(HALF, half);
             s.w.assign(result, word);
             "stored-read"
         }
         Part::Written => {
             let byte = s.w.truncated(BYTE, s.word);
-            s.w.store(Copy(room), 11, BYTE, byte);
+            s.w.store(Copy(rom), 11, BYTE, byte);
             "stored-written"
         }
     };
     let is_odd = s.is_odd();
     s.w.open();
-    let (old, other) = (s.w.load(Copy(room), 0, simd), s.bytes_at(40));
+    let (old, other) = (s.w.load(Copy(rom), 0, simd), s.bytes_at(40));
     let new = s.w.lanes(Add(Wrapping), BYTE, 16, old, other);
-    s.w.store(Copy(room), 0, simd, new);
+    s.w.store(Copy(rom), 0, simd, new);
     s.w.close_if(is_odd);
-    let back = s.w.load(Copy(room), 0, simd);
+    let back = s.w.load(Copy(rom), 0, simd);
     s.keep(back);
-    s.w.close_storage(room, simd);
+    s.w.close_storage(rom, simd);
     group.add(name, s, Copy(result));
 }
 

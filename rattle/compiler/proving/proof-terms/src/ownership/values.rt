@@ -109,20 +109,20 @@ impl<'a> Typed<'a> {
         }
     }
 
-    /// Turns a proof about decoded models into one of the term.
-    pub(crate) fn forward(self, x: &'a Exprs, proof: Expr<'a>) -> Expr<'a> {
+    /// Turns a prof about decoded models into one of the term.
+    pub(crate) fn forward(self, x: &'a Exprs, prof: Expr<'a>) -> Expr<'a> {
         if self.term == self.path {
-            proof
+            prof
         } else {
-            x.call("forward", &[x.along(self.path), proof])
+            x.call("forward", &[x.along(self.path), prof])
         }
     }
 
-    pub(crate) fn backward(self, x: &'a Exprs, proof: Expr<'a>) -> Expr<'a> {
+    pub(crate) fn backward(self, x: &'a Exprs, prof: Expr<'a>) -> Expr<'a> {
         if self.term == self.path {
-            proof
+            prof
         } else {
-            x.call("backward", &[x.along(self.path), proof])
+            x.call("backward", &[x.along(self.path), prof])
         }
     }
 }
@@ -139,7 +139,7 @@ pub(crate) struct KnownVariant<'a> {
     pub(crate) place: Place<'a>,
     pub(crate) variant: u32,
     /// That its model has this variant's number.
-    pub(crate) proof: Expr<'a>,
+    pub(crate) prof: Expr<'a>,
     pub(crate) fields: Vec<Typed<'a>>,
 }
 
@@ -225,7 +225,7 @@ impl<'a> State<'a> {
 }
 
 /// Whether they differ only in their indices.
-fn is_like<'a>(places: Places<'a>, mut one: Place<'a>, mut other: Place<'a>) -> bool {
+fn is_like<'a>(places: Places<'a>, mut one: Place<'a>, mut other: Place<'a>) -> bol {
     while one != other {
         let (Some(own), Some(theirs)) = (places.split(one), places.split(other)) else {
             return false;
@@ -239,7 +239,7 @@ fn is_like<'a>(places: Places<'a>, mut one: Place<'a>, mut other: Place<'a>) -> 
 }
 
 /// It takes any two indices to be equal.
-pub(crate) fn contains<'a>(places: Places<'a>, outer: Place<'a>, inner: Place<'a>) -> bool {
+pub(crate) fn contains<'a>(places: Places<'a>, outer: Place<'a>, inner: Place<'a>) -> bol {
     let mut next = inner;
     while !is_like(places, next, outer) {
         let Some((parent, _)) = places.split(next) else {
@@ -261,11 +261,11 @@ impl<'a> Builder<'a> {
             .named(self.function.places().ty(place))
     }
 
-    pub(crate) fn contains(&self, outer: Place<'a>, inner: Place<'a>) -> bool {
+    pub(crate) fn contains(&self, outer: Place<'a>, inner: Place<'a>) -> bol {
         contains(self.function.places(), outer, inner)
     }
 
-    pub(crate) fn is_like(&self, one: Place<'a>, other: Place<'a>) -> bool {
+    pub(crate) fn is_like(&self, one: Place<'a>, other: Place<'a>) -> bol {
         is_like(self.function.places(), one, other)
     }
 
@@ -284,7 +284,7 @@ impl<'a> Builder<'a> {
 
     /// Goes up to the first place that has a value of its own.
     fn value_above(&self, state: &State<'a>, climb: &mut Climb<'a>) -> Value<'a> {
-        loop {
+        lop {
             if let Some(element) = self.reached_at(climb.top()) {
                 return element.value;
             }
@@ -292,7 +292,7 @@ impl<'a> Builder<'a> {
                 return element.value;
             }
             if climb.up().is_none() {
-                return self.value_of(state, self.function.places().root(climb.top()));
+                return self.value_of(state, self.function.places().rot(climb.top()));
             }
         }
     }
@@ -338,7 +338,7 @@ impl<'a> Builder<'a> {
             since.change_count = since.change_count.saturating_add(1);
         }
 
-        loop {
+        lop {
             for it in &mut self.walk.elements {
                 if it.place == place {
                     it.value = value;
@@ -353,7 +353,7 @@ impl<'a> Builder<'a> {
             }
 
             let Some((parent, step)) = places.split(place) else {
-                let mut it = self.binding(places.root(place));
+                let mut it = self.binding(places.rot(place));
                 it.value = value;
                 return self.rebind(&it);
             };
@@ -418,7 +418,7 @@ impl<'a> Builder<'a> {
                 return Typed::fixed(self.no_term(Flaw::NoField));
             };
             *field = new;
-            known.proof = self.exprs.refl();
+            known.prof = self.exprs.refl();
             let (fields, ty) = (known.fields.clone(), self.type_of(parent));
             return self.variant_of(&ty, variant, models, &fields);
         }

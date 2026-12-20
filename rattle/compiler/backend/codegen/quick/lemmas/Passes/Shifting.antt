@@ -4,17 +4,17 @@
 -- Where the old program's operations are once new ones are put in.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat.specs.Passes.Inserting use MakesRoom, Searches, base, moved
+from Rattle.flat.specs.Passes.Inserting use MakesRom, Searches, base, moved
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, op_found, target_exists, target_is_bound
 from Rattle.flat_ir.specs.Program use
-    Binds, IsLoop, IsOperand, IsShaped, Program, SameHeader, has_right_sides, has_true_class,
-    is_jump_to, is_label, is_loop, is_loop_end, is_silent, is_valid, kind_at, op_at, target, third
+    Binds, IsLop, IsOperand, IsShaped, Program, SameHeader, has_right_sides, has_true_class,
+    is_jump_to, is_label, is_lop, is_lop_end, is_silent, is_valid, kind_at, op_at, target, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, leb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -23,22 +23,22 @@ mod _ (all : Searches) where
   pub moved_label : (name : ℕ) (op : Op) → is_label name (moved all op) ≡ is_label name op
   moved_label _ _ = grind_qf only
 
-  pub moved_loop : (name : ℕ) (op : Op) → is_loop name (moved all op) ≡ is_loop name op
-  moved_loop _ _ = grind_qf only
+  pub moved_lop : (name : ℕ) (op : Op) → is_lop name (moved all op) ≡ is_lop name op
+  moved_lop _ _ = grind_qf only
 
-  pub moved_end : (name : ℕ) (op : Op) → is_loop_end name (moved all op) ≡ is_loop_end name op
+  pub moved_end : (name : ℕ) (op : Op) → is_lop_end name (moved all op) ≡ is_lop_end name op
   moved_end _ _ = grind_qf only
 
   pub moved_jump : (name : ℕ) (op : Op) → is_jump_to name (moved all op) ≡ is_jump_to name op
   moved_jump _ _ = grind_qf only
 
-  mod _ (room : MakesRoom all) where
+  mod _ (rom : MakesRom all) where
     pub apart : (a b : ℕ) → a < b → all.shift a + all.len b < all.shift b
     apart _ zero never = absurd (omega only never)
     apart a (suc b) earlier =
         by_test (eqb a b)
-          (λ next. let same : a ≡ b = grind_qf only next in rw same (omega only (room.1 b)))
-          λ other. omega only (room.1 b, apart a b (grind_qf only (other, earlier)))
+          (λ next. let same : a ≡ b = grind_qf only next in rw same (omega only (rom.1 b)))
+          λ other. omega only (rom.1 b, apart a b (grind_qf only (other, earlier)))
 
     -- How two positions lie, before and after.
     abbrev pub Lie : (a b : ℕ) → Type 0
@@ -63,14 +63,14 @@ mod _ (all : Searches) where
     shift_same a b = grind_qf only (order a b)
 
     pub shift_any : (a : ℕ) → eqb (all.shift a) 0 ≡ eqb a 0
-    shift_any a = rw room.0 at (shift_same a 0)
+    shift_any a = rw rom.0 at (shift_same a 0)
 
     pub moved_third : (op : Op) → third (moved all op) ≡ all.shift (third op)
-    moved_third _ = grind_qf only room.0
+    moved_third _ = grind_qf only rom.0
 
     pub shift_grows : (a : ℕ) → a ≤ all.shift a
     shift_grows zero = omega only
-    shift_grows (suc a) = omega only (room.1 a, shift_grows a)
+    shift_grows (suc a) = omega only (rom.1 a, shift_grows a)
 
     -- A position of the new program is one of the old one's, or one of a search's.
     pub data Source (position : ℕ) : Type 0 where
@@ -81,7 +81,7 @@ mod _ (all : Searches) where
           → Source position
 
     source_below : (bound position : ℕ) → position ≤ all.shift bound → Source position
-    source_below zero _ within = was 0 (omega only (within, room.0))
+    source_below zero _ within = was 0 (omega only (within, rom.0))
     source_below (suc bound) position within =
         by_test (leb position (all.shift bound))
           (λ earlier. source_below bound position (grind_qf only earlier))
@@ -90,8 +90,8 @@ mod _ (all : Searches) where
               (λ here. was (suc bound) (grind_qf only here))
               λ gap.
                 is_new (suc bound) (position - base all (suc bound))
-                  (grind_qf only (later, gap, within, room.1 bound))
-                  (grind_qf only (later, room.1 bound))
+                  (grind_qf only (later, gap, within, rom.1 bound))
+                  (grind_qf only (later, rom.1 bound))
 
     pub source_of : (position : ℕ) → Source position
     source_of position = source_below position position (shift_grows position)
@@ -107,13 +107,13 @@ branch_is_later {program} shaped position kind =
         absurd (cc only (rw (same, op_found program 0 _ shaped.starts_with_any) at kind)))
       λ later. grind_qf only later
 
-abbrev pub is_added : Kind → Bool
+abbrev pub is_added : Kind → Bol
 is_added Kind.Incoming = false
 is_added Kind.Outgoing = false
 is_added Kind.Call = false
 is_added Kind.Return = false
-is_added Kind.Loop = false
-is_added Kind.EndLoop = false
+is_added Kind.Lop = false
+is_added Kind.EndLop = false
 is_added _ = true
 
 -- What the shape asks of one operation.
@@ -134,7 +134,7 @@ pub record IsFine (program : Program) (position : ℕ) (op : Op) : Type 0 where
 -- The old operations have moved apart, and new ones are between them.
 pub record Moves (old new : Program) : Type 0 where
   pub all : Searches
-  pub room : MakesRoom all
+  pub rom : MakesRom all
   pub header : SameHeader old new
   pub floats : new.is_float ≡ old.is_float
   pub size : (length new.ops ≡ all.shift (length old.ops)) × (length new.ops < 2 ^ 31)
@@ -146,10 +146,10 @@ pub record Moves (old new : Program) : Type 0 where
       → Binds old position label ⊎ (is_jump_to label (op_at old position) ≡ true)
       → label < all.first_label
 
--- A loop around the second position is around the first.
+-- A lop around the second position is around the first.
 abbrev pub StaysIn : Program → (from to : ℕ) → Type 0
 StaysIn old from to =
-    (outer first end : ℕ) → IsLoop old outer first end → (first < to) × (to < end) → first < from
+    (outer first end : ℕ) → IsLop old outer first end → (first < to) × (to < end) → first < from
 
 mod _ {old new : Program} (it : Moves old new) where
   pub data Aims (start index name : ℕ) : Type 0 where
@@ -163,8 +163,8 @@ mod _ {old new : Program} (it : Moves old new) where
           × (is_label name (it.all.op (it.all.owner name) (it.all.landing name)) ≡ true)
         → StaysIn old start (it.all.owner name)
         → Aims start index name
-    at_loop : (first end : ℕ)
-        → IsLoop old name first end
+    at_lop : (first end : ℕ)
+        → IsLop old name first end
         → (first < start) × (start < end)
         → Aims start index name
 
@@ -203,12 +203,12 @@ mod _ {old new : Program} (it : Moves old new) where
     still_label =
         ap (is_label name) (it.outside source) ∙ moved_label it.all name (op_at old source)
 
-    pub still_loop : is_loop name (op_at new (shift source)) ≡ is_loop name (op_at old source)
-    still_loop = ap (is_loop name) (it.outside source) ∙ moved_loop it.all name (op_at old source)
+    pub still_lop : is_lop name (op_at new (shift source)) ≡ is_lop name (op_at old source)
+    still_lop = ap (is_lop name) (it.outside source) ∙ moved_lop it.all name (op_at old source)
 
     pub still_end :
-        is_loop_end name (op_at new (shift source)) ≡ is_loop_end name (op_at old source)
-    still_end = ap (is_loop_end name) (it.outside source) ∙ moved_end it.all name (op_at old source)
+        is_lop_end name (op_at new (shift source)) ≡ is_lop_end name (op_at old source)
+    still_end = ap (is_lop_end name) (it.outside source) ∙ moved_end it.all name (op_at old source)
 
     pub still_jump : is_jump_to name (op_at new (shift source)) ≡ is_jump_to name (op_at old source)
     still_jump =
@@ -224,25 +224,25 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
       → kind_at new position ≡ kind
       → is_added kind ≡ false
       → (source : ℕ) × (position ≡ up source)
-  from_old position _ same other = elim (source_of it.all it.room position) [
+  from_old position _ same other = elim (source_of it.all it.rom position) [
     | was source place ↦ (source, place)
     | is_new start index inside place ↦ absurd (
         cc only (other, (wide.parts start index inside.1).kind,
           rw (place, it.inside start index inside.1) at same))
   ]
 
-  pub loop_source : (name position : ℕ)
-      → is_loop name (op_at new position) ≡ true
-      → (source : ℕ) × (position ≡ up source) × (is_loop name (op_at old source) ≡ true)
-  loop_source name position is_it =
-      let (source, place) = from_old position Kind.Loop (grind_qf only is_it) refl in
-      (source, place, sym (still_loop it name source) ∙ rw place at is_it)
+  pub lop_source : (name position : ℕ)
+      → is_lop name (op_at new position) ≡ true
+      → (source : ℕ) × (position ≡ up source) × (is_lop name (op_at old source) ≡ true)
+  lop_source name position is_it =
+      let (source, place) = from_old position Kind.Lop (grind_qf only is_it) refl in
+      (source, place, sym (still_lop it name source) ∙ rw place at is_it)
 
   pub end_source : (name position : ℕ)
-      → is_loop_end name (op_at new position) ≡ true
-      → (source : ℕ) × (position ≡ up source) × (is_loop_end name (op_at old source) ≡ true)
+      → is_lop_end name (op_at new position) ≡ true
+      → (source : ℕ) × (position ≡ up source) × (is_lop_end name (op_at old source) ≡ true)
   end_source name position is_it =
-      let (source, place) = from_old position Kind.EndLoop (grind_qf only is_it) refl in
+      let (source, place) = from_old position Kind.EndLop (grind_qf only is_it) refl in
       (source, place, sym (still_end it name source) ∙ rw place at is_it)
 
   -- A label is bound where it was, or by the operations that own it.
@@ -253,10 +253,10 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
           × Binds old source name)
         ⊎ (it.all.first_label ≤ name)
           × (position ≡ base it.all (it.all.owner name) + it.all.landing name)
-  binder name position binds = elim (source_of it.all it.room position) [
+  binder name position binds = elim (source_of it.all it.rom position) [
     | was source place ↦
         let there : Binds old source name =
-          rw (← still_label it name source, ← still_loop it name source, ← place) binds in
+          rw (← still_label it name source, ← still_lop it name source, ← place) binds in
         inl (it.labels_are_old name source (inl there), source, place, there)
     | is_new start index inside place ↦
         let here = rw (place, it.inside start index inside.1) at binds in
@@ -301,10 +301,10 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
       lands_at (up from) name (up to)
         (elim (lands_on old from name to found) [
           | inl ahead ↦ inl (still_label it name to ∙ ahead.1)
-          | inr behind ↦ inr (still_loop it name to ∙ behind.1)
+          | inr behind ↦ inr (still_lop it name to ∙ behind.1)
         ])
         (target_exists new (up from) name (up to) (
-          rw (shift_order it.all it.room from to, still_label it name to, still_loop it name to)
+          rw (shift_order it.all it.rom from to, still_label it name to, still_lop it name to)
             (target_is_bound old from name to found)))
 
   pub lands_ahead : (from name to : ℕ)
@@ -317,7 +317,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
 
   pub lands_behind : (from name to : ℕ)
       → to < from
-      → is_loop name (op_at new to) ≡ true
+      → is_lop name (op_at new to) ≡ true
       → target new from name ≡ some to
   lands_behind from name to behind is_it =
       let back : ltb from to ≡ false = grind_qf only behind in

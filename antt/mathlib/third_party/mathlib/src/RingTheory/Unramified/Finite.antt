@@ -115,7 +115,7 @@ from mathlib.Data.Finsupp.SMul use Finsupp-has_module
 from mathlib.Data.Int.Cast.Defs use AddGroupWithOne-to_add_monoid_with_one
 from mathlib.Data.Nat.Cast.Defs use AddMonoidWithOne-to_one
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded, Module-Free-self
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded, Module-Free-self
 from mathlib.LinearAlgebra.Span.Defs use ◌∙ₛ◌
 from mathlib.LinearAlgebra.TensorProduct.Basic use TensorProduct-add_comm_group
 from mathlib.LinearAlgebra.TensorProduct.Defs use
@@ -229,7 +229,7 @@ mod Module where
     pub from mathlib.RingTheory.Flat.Basic.Module.Flat use of_retract
 
   pub mod Free where
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChooseBasisIndex, choose_basis
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChoseBasisIndex, chose_basis
 
   pub mod Projective where
     pub from mathlib.Algebra.Module.Projective.Module.Projective use of_split
@@ -263,7 +263,7 @@ mod Submodule where
 mod TensorProduct where
   pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct use smul_comm_class_left
 
-mod Root where
+mod Rot where
   pub mod TensorProduct where
     pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct use
         sum-tmul, smul-tmul', smul_comm_class_left, induction_on
@@ -487,7 +487,7 @@ pub mod Algebra where
                 ≡ y ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ k
           inner y k =
               Finset.sum_congr refl (λ j _. t.1 _ _ _)
-              ∙ sym (Root.TensorProduct.sum-tmul _ _ _)
+              ∙ sym (Rot.TensorProduct.sum-tmul _ _ _)
               ∙ ap (λ m. m ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ k)
                   (sym (lc (⟦ b.repr ⟧ y)) ∙ Basis.linear_combination-repr b y)
 
@@ -501,7 +501,7 @@ pub mod Algebra where
         (R : Type ℓ) ⦃cR : Coded R⦄ (S : Type κ) ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄
         ⦃algRS : Algebra R S⦄ ⦃fuRS : FormallyUnramified R S⦄ ⦃eftRS : EssFiniteType R S⦄
         → S ⊗⟨ R ⟩ S
-    elem R S ⦃fuRS⦄ = Exists.choose (enc (iff_exists_TensorProduct.0 fuRS))
+    elem R S ⦃fuRS⦄ = Exists.chose (enc (iff_exists_TensorProduct.0 fuRS))
 
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄
         ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ ⦃fuRS : FormallyUnramified R S⦄
@@ -509,7 +509,7 @@ pub mod Algebra where
       pub one-tmul-sub-tmul-one-mul-elem : (s : S) → (𝟙 ⊗ₜ⟨ R ⟩ s - s ⊗ₜ⟨ R ⟩ 𝟙) * elem R S ≡ 𝟘
       unfolding elem
       one-tmul-sub-tmul-one-mul-elem s = out_eq (
-          (out_and (Exists.choose_spec (in_exists (
+          (out_and (Exists.chose_spec (in_exists (
               ∥∥₁_map (iff_exists_TensorProduct.0 fuRS)
                 λ (t, (a, b)). (t, in_and (in_all λ s'. in_eq (a s')) (in_eq b)))))).0
           ⬝ s)
@@ -522,7 +522,7 @@ pub mod Algebra where
       unfolding elem
       lmul-elem =
           out_eq
-            (out_and (Exists.choose_spec (in_exists (
+            (out_and (Exists.chose_spec (in_exists (
                 ∥∥₁_map (iff_exists_TensorProduct.0 fuRS)
                   λ (t, (a, b)). (t, in_and (in_all λ s'. in_eq (a s')) (in_eq b)))))).1
 
@@ -535,25 +535,25 @@ pub mod Algebra where
       Finite-of_Free = obtain hf0 λ f hf. Module.Finite.of_fg_top (Submodule.Fg.fold
             (∣ (_, Submodule.eq-top_iff'.1 (mem _ _ step f hf)) ∣₁))
         where
-          base : Basis (Module.Free.ChooseBasisIndex R S) R S
-          base = Module.Free.choose_basis R S
+          base : Basis (Module.Free.ChoseBasisIndex R S) R S
+          base = Module.Free.chose_basis R S
 
-          T0 : Basis (PUnit {0} × Module.Free.ChooseBasisIndex R S) S (S ⊗⟨ R ⟩ S)
+          T0 : Basis (PUnit {0} × Module.Free.ChoseBasisIndex R S) S (S ⊗⟨ R ⟩ S)
           T0 = Basis.tensor_product (Basis.singleton (PUnit {0}) S) base
 
-          B : Basis (Module.Free.ChooseBasisIndex R S) S (S ⊗⟨ R ⟩ S)
+          B : Basis (Module.Free.ChoseBasisIndex R S) S (S ⊗⟨ R ⟩ S)
           B = Basis.reindex T0 (Equiv.punit_prod _)
 
           step :
-              (i : Module.Free.ChooseBasisIndex R S) (c : S) → c • ⟦ B ⟧ᵇ i ≡ c ⊗ₜ⟨ R ⟩ ⟦ base ⟧ᵇ i
+              (i : Module.Free.ChoseBasisIndex R S) (c : S) → c • ⟦ B ⟧ᵇ i ≡ c ⊗ₜ⟨ R ⟩ ⟦ base ⟧ᵇ i
           step i c =
               ap (λ g. c • g i)
-                (Basis.coe-reindex T0 (Equiv.punit_prod (Module.Free.ChooseBasisIndex R S)))
+                (Basis.coe-reindex T0 (Equiv.punit_prod (Module.Free.ChoseBasisIndex R S)))
               ∙ ap (λ p. c • ⟦ T0 ⟧ᵇ p)
-                  (Equiv.punit_prod_symm_apply (Module.Free.ChooseBasisIndex R S) i)
+                  (Equiv.punit_prod_symm_apply (Module.Free.ChoseBasisIndex R S) i)
               ∙ ap (c •◌)
                   (Basis.tensor_product_apply (Basis.singleton (PUnit {0}) S) base PUnit.unit i)
-              ∙ Root.TensorProduct.smul-tmul' c _ _
+              ∙ Rot.TensorProduct.smul-tmul' c _ _
               ∙ ap (λ s. s ⊗ₜ⟨ R ⟩ ⟦ base ⟧ᵇ i)
                   (ap (c •◌) (
                       fun_ext⁻ (Basis.coe-singleton {ι = PUnit {0}} {R = S}) PUnit.unit
@@ -561,7 +561,7 @@ pub mod Algebra where
                     ∙ smul-eq-mul c 𝟙
                     ∙ mul-one c)
 
-          hf0 : ∃ λ (a : Module.Free.ChooseBasisIndex R S →₀ S).
+          hf0 : ∃ λ (a : Module.Free.ChoseBasisIndex R S →₀ S).
               elem R S ≡ Finsupp.sum a λ i x. x ⊗ₜ⟨ R ⟩ ⟦ base ⟧ᵇ i
           hf0 = ∣ (⟦ B.repr ⟧ (elem R S),
               sym (Basis.linear_combination-repr B _)
@@ -613,8 +613,8 @@ pub mod Algebra where
                     ≡ y ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ k
               tm y k =
                   unfold Finsupp.sum in
-                  Finset.sum_congr refl (λ j _. Root.TensorProduct.smul-tmul' _ _ _)
-                  ∙ sym (Root.TensorProduct.sum-tmul _ _ _)
+                  Finset.sum_congr refl (λ j _. Rot.TensorProduct.smul-tmul' _ _ _)
+                  ∙ sym (Rot.TensorProduct.sum-tmul _ _ _)
                   ∙ ap (λ (z : S). z ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ k)
                       (sym (Finsupp.linear_combination_apply R _)
                         ∙ Basis.linear_combination-repr b y)
@@ -697,14 +697,14 @@ pub mod Algebra where
 
             x : M →ₗ⟨ R ⟩ S ⊗⟨ R ⟩ M
             x =
-                ⟦ LinearMap.flip ⦃scS₂ = Root.TensorProduct.smul_comm_class_left⦄ (
-                    ⟦ Root.TensorProduct.AlgebraTensorModule.map_bilinear R S S S S S M ⟧
+                ⟦ LinearMap.flip ⦃scS₂ = Rot.TensorProduct.smul_comm_class_left⦄ (
+                    ⟦ Rot.TensorProduct.AlgebraTensorModule.map_bilinear R S S S S S M ⟧
                       LinearMap.id) ⟧
                   (elem R S)
                 ∘ₗ g
 
             φ : M → S ⊗⟨ R ⟩ S →ₗ⟨ S ⟩ S ⊗⟨ R ⟩ M
-            φ m = Root.TensorProduct.AlgebraTensorModule.map (LinearMap.id {M = S}) (⟦ g ⟧ m)
+            φ m = Rot.TensorProduct.AlgebraTensorModule.map (LinearMap.id {M = S}) (⟦ g ⟧ m)
 
             gm : (m : M) (b : S) → ⟦ ⟦ g ⟧ m ⟧ b ≡ b • m
             gm m b =
@@ -716,19 +716,19 @@ pub mod Algebra where
             mt n a b =
                 let h : ⟦ φ n ⟧ (a ⊗ₜ⟨ R ⟩ b)
                     ≡ (⟦ LinearMap.id {R = S} {M = S} ⟧ a ⊗ₜ⟨ R ⟩ ⟦ ⟦ g ⟧ n ⟧ b) =
-                  Root.TensorProduct.AlgebraTensorModule.map-tmul _ _ a b in
+                  Rot.TensorProduct.AlgebraTensorModule.map-tmul _ _ a b in
                 rw (LinearMap.id_apply {R = S} {M = S} a, gm n b) at h
 
             e₀ : (m : M) → x.to_fun m ≡ ⟦ φ m ⟧ (elem R S)
             e₀ m =
                 let h : ⟦ x ⟧ m ≡ ⟦ φ m ⟧ (elem R S) =
                   LinearMap.comp_apply ⦃rhctσ₁₂ = RingHomCompTriple.ids⦄ _ g m
-                  ∙ LinearMap.flip_apply ⦃scS₂ = Root.TensorProduct.smul_comm_class_left⦄
-                      (⟦ Root.TensorProduct.AlgebraTensorModule.map_bilinear R S S S S S M ⟧
+                  ∙ LinearMap.flip_apply ⦃scS₂ = Rot.TensorProduct.smul_comm_class_left⦄
+                      (⟦ Rot.TensorProduct.AlgebraTensorModule.map_bilinear R S S S S S M ⟧
                         LinearMap.id)
                       (⟦ g ⟧ m) (elem R S)
                   ∙ ap (λ h. ⟦ h ⟧ (elem R S))
-                      (Root.TensorProduct.AlgebraTensorModule.map_bilinear_apply
+                      (Rot.TensorProduct.AlgebraTensorModule.map_bilinear_apply
                         (LinearMap.id {R = S} {M = S}) (⟦ g ⟧ m)) in
                 fun_ext⁻ (LinearMap.to_fun-eq-coe {f = x}) m ∙ h
 
@@ -743,7 +743,7 @@ pub mod Algebra where
 
             c₁ : (r : S) (m : M) (t : S ⊗⟨ R ⟩ S) → ⟦ φ (r • m) ⟧ t ≡ ⟦ φ m ⟧ ((𝟙 ⊗ₜ⟨ R ⟩ r) * t)
             c₁ r m t =
-                Root.TensorProduct.induction_on
+                Rot.TensorProduct.induction_on
                   {motive = λ t. ⟦ φ (r • m) ⟧ t ≡ ⟦ φ m ⟧ ((𝟙 ⊗ₜ⟨ R ⟩ r) * t)} t
                   (λ a b.
                     rw (mt (r • m) a b,
@@ -754,19 +754,19 @@ pub mod Algebra where
 
             c₂ : (r : S) (m : M) (t : S ⊗⟨ R ⟩ S) → ⟦ φ m ⟧ ((r ⊗ₜ⟨ R ⟩ 𝟙) * t) ≡ r • ⟦ φ m ⟧ t
             c₂ r m t =
-                Root.TensorProduct.induction_on
+                Rot.TensorProduct.induction_on
                   {motive = λ t. ⟦ φ m ⟧ ((r ⊗ₜ⟨ R ⟩ 𝟙) * t) ≡ r • ⟦ φ m ⟧ t} t
                   (λ a b.
                     rw (Algebra.TensorProduct.tmul-mul-tmul {R = R} {A = S} {B = S} r a 𝟙 b,
                         one-mul b, mt m (r * a) b, mt m a b,
-                        Root.TensorProduct.smul-tmul' {R = R} {R' = S} {M = S} {N = M},
+                        Rot.TensorProduct.smul-tmul' {R = R} {R' = S} {M = S} {N = M},
                         smul-eq-mul {α = S})
                       refl)
                   λ a b ha hb.
                     rw (ad m (r ⊗ₜ⟨ R ⟩ 𝟙) a b, ha, hb, LinearMap.map-add) (sym (smul-add r _ _))
 
         pub comp-sec :
-            Root.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip
+            Rot.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip
               (LinearMap.restrict_scalars R (LinearMap.flip (AlgHom.to_linear_map (lsmul S S M)))))
               ∘ₗ sec
             ≡ LinearMap.id
@@ -777,19 +777,19 @@ pub mod Algebra where
             h x (elem R S) ∙ ap (◌• x) (lmul-elem {S = S}) ∙ one-smul S x
           where
             Lm : S ⊗⟨ R ⟩ M →ₗ⟨ S ⟩ M
-            Lm = Root.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip (
+            Lm = Rot.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip (
                   LinearMap.restrict_scalars R
                     (LinearMap.flip (AlgHom.to_linear_map (lsmul S S M)))))
 
             Gm : M → S ⊗⟨ R ⟩ S →ₗ⟨ S ⟩ S ⊗⟨ R ⟩ M
             Gm x =
-                Root.TensorProduct.AlgebraTensorModule.map LinearMap.id
+                Rot.TensorProduct.AlgebraTensorModule.map LinearMap.id
                   (⟦ LinearMap.flip (AlgHom.to_linear_map (lsmul R {A = S} R M)) ⟧ x)
 
             h : (x : M) (z : S ⊗⟨ R ⟩ S)
                 → ⟦ Lm ⟧ (⟦ Gm x ⟧ z) ≡ ⟦ Algebra.TensorProduct.lmul' R {S = S} ⟧ z • x
             h x z =
-                Root.TensorProduct.induction_on
+                Rot.TensorProduct.induction_on
                   {motive = λ w.
                     ⟦ Lm ⟧ (⟦ Gm x ⟧ w) ≡ ⟦ Algebra.TensorProduct.lmul' R {S = S} ⟧ w • x}
                   z

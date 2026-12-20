@@ -65,7 +65,7 @@ fn a_use_finds_the_level_from_the_bound_up() {
     }
 }
 
-/// A `use` line passes a bounded level as a term would, and a `mod … where` line may have a bound too.
+/// A `use` line passes a bounded level as a term would, and a `mod … where` line may have a bound to.
 #[test]
 fn a_use_line_passes_the_join() {
     let low = "mod Low {a (b ≥ a + 1)} where\n\npub K : Type b → Type b\nK A = A\n";

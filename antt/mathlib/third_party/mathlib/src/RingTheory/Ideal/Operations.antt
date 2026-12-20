@@ -120,7 +120,7 @@ from mathlib.Data.Int.Cast.Defs use AddGroupWithOne-to_add_group
 from mathlib.Data.Multiset.Defs use Multiset
 from mathlib.Data.Multiset.ZeroCons use ◌::ₘ◌
 from mathlib.Data.Nat.Cast.Defs use AddMonoidWithOne-to_add_monoid
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 from mathlib.Data.Nat.Init use AtLeastTwo, AtLeastTwo-to_ne_zero
 from mathlib.Data.Set.Defs use Set, set_of, ◌''◌, ｛◌，◌，◌，◌｝ˢ, ｛◌，◌｝ˢ, ｛◌｝ˢ
 from mathlib.Instances.Parts.Ring use
@@ -198,7 +198,7 @@ pub mod Associates where
 mod Classical where
   pub from mathlib.Basic.Logic.Basic.Classical use dec_eq
   pub from mathlib.Core.Classical.Classical use
-      choose, choose_spec, prop_decidable, type_decidable_eq
+      chose, chose_spec, prop_decidable, type_decidable_eq
 
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use prod-insert, prod-insert'
@@ -316,7 +316,7 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use exists_eq-add_of_le
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Nat use cast-prod
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-succ
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   pub from mathlib.Order.Interval.Finset.Nat.Nat use pow_imp_self_of_one-lt
 
   pub mod Coprime where
@@ -402,7 +402,7 @@ mod Subsingleton where
   pub from mathlib.Algebra.Notation.Defs.Subsingleton use eq-zero
   pub from mathlib.Basic.Nontrivial.Defs.Subsingleton use or-Nontrivial
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Action.Defs use mul-smul
   pub from mathlib.Algebra.Group.Semigroup use mul_assoc, mul_comm
   pub from mathlib.Algebra.Group.Subsemigroup.Defs use add-mem
@@ -423,7 +423,7 @@ pub mod Submodule where
             (subst (λ z. z ∈ s • N) (sym (Finset.sum-smul {R = R'}))
               (sum-mem _ λ i hi.
                 subst (λ z. z ∈ s • N)
-                  (sym (ap (◌• n) (smul-eq-mul (⟦ c ⟧ i) i) ∙ Root.mul-smul (⟦ c ⟧ i) i n))
+                  (sym (ap (◌• n) (smul-eq-mul (⟦ c ⟧ i) i) ∙ Rot.mul-smul (⟦ c ⟧ i) i n))
                   (smul-mem _ (⟦ c ⟧ i) (
                     mem-Set-smul_of_mem-mem ⦃actSM = Module-to_distrib_mul_action⦄
                       (Set.mem_of_subset_of_mem hc.0 (Finset.mem-coe.1 hi)) hn)))))
@@ -612,7 +612,7 @@ pub mod Submodule where
                 (λ c x _ a. obtain₂ a λ a p e.
                   witness₂ (c • a) (in_all λ i. Ideal.mul-mem_left I c (dec (p ⬝ i))) (
                     Finsupp.sum-smul_index {g = a} {h = λ i c. c • f i} (λ i. zero-smul R (f i))
-                    ∙ ap (Finsupp.sum a) (fun_ext λ i. fun_ext λ r. Root.mul-smul c r (f i))
+                    ∙ ap (Finsupp.sum a) (fun_ext λ i. fun_ext λ r. Rot.mul-smul c r (f i))
                     ∙ sym (Finsupp.smul-sum {v = a} {c = c} {h = λ i c. c • f i})
                     ∙ ap (c •◌) e))
                 ((mem-smul-span ⦃tsI = tsI⦄).0 h),
@@ -654,14 +654,14 @@ pub mod Submodule where
           let h' : (r : ↥ s) → ∥ ((n : ℕ) × El (r.0 ^ n • x ∈ᵖ M')) ∥₁ =
             λ r. ∥∥₁_map (H r) λ (n, hn). (n, hn) in
           let f : ↥ s → ℕ = λ r.
-            Classical.choose (
+            Classical.chose (
               ∃ᵖ_intro ℕ (λ n. r.0 ^ n • x ∈ᵖ M') (λ n. El (r.0 ^ n • x ∈ᵖ M')) (λ _ y. y)
                 (h' r)) in
           mem_of_span-top_of_smul-mem M' (Set.range λ y. y.0 ^ f y)
             (Ideal.span-range-pow-eq-top s hs f) x
             λ r.
               obtain (out_ex r.1) λ y hy.
-                subst (λ z. z • x ∈ M') (out_eq hy) (Classical.choose_spec (in_exists (h' y)))
+                subst (λ z. z • x ∈ M') (out_eq hy) (Classical.chose_spec (in_exists (h' y)))
 
   pub map_pointwise_smul {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ {M' : Type μ} ⦃cM' : Coded M'⦄
@@ -796,10 +796,10 @@ pub mod Ideal where
               Submodule.mul_induction_on {C = λ x. El (x * b ∈ᵖ I * J)} {M = I} {N = J} ha
                 (λ i hi j hj.
                   let p : i * (j * b) ∈ I * J = mul-mem-mul hi (mul-mem_right b J hj) in
-                  rw (← Root.mul_assoc i j b) at p)
+                  rw (← Rot.mul_assoc i j b) at p)
                 λ x y hx hy.
                   rw (right_distrib x y b)
-                    (Root.add-mem ⦃i = AddSubmonoidClass-to_add_mem_class⦄ hx hy)
+                    (Rot.add-mem ⦃i = AddSubmonoidClass-to_add_mem_class⦄ hx hy)
 
       instance pub hpow_nat : {I : Ideal R} ⦃tsI : IsTwoSided I⦄ (n : ℕ) → IsTwoSided (I ^ n)
       hpow_nat {I} n = go n
@@ -1050,7 +1050,7 @@ pub mod Ideal where
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ where
     pub mul-mem-mul_rev : {I J : Ideal R} {r s : R} (hr : r ∈ I) (hs : s ∈ J) → s * r ∈ I * J
-    mul-mem-mul_rev {r} {s} hr hs = rw (Root.mul_comm s r) (mul-mem-mul hr hs)
+    mul-mem-mul_rev {r} {s} hr hs = rw (Rot.mul_comm s r) (mul-mem-mul hr hs)
 
     pub prod-mem-prod {κ} : {ι : Type κ} ⦃cι : Coded ι⦄ {s : Finset ι} {I : ι → Ideal R} {x : ι → R}
         → ((i : ι) → i ∈ s → x i ∈ I i)
@@ -1080,12 +1080,12 @@ pub mod Ideal where
             (Finset.sup-le λ i hi.
               by_em (n ≤ i)
                 (λ hn.
-                  le_trans (mul-le_left {J = ℕ↑ (Nat.choose (n + m) i)} ⦃tsI = comm_is_two_sided _⦄)
+                  le_trans (mul-le_left {J = ℕ↑ (Nat.chose (n + m) i)} ⦃tsI = comm_is_two_sided _⦄)
                     (le_trans (mul-le_left {J = J ^ (n + m - i)})
                       (le_trans (pow-le-pow_right hn) le-sup_left)))
                 λ hn.
                   let hk : m ≤ n + m - i = omega nat_arith in
-                  le_trans (mul-le_left {J = ℕ↑ (Nat.choose (n + m) i)} ⦃tsI = comm_is_two_sided _⦄)
+                  le_trans (mul-le_left {J = ℕ↑ (Nat.chose (n + m) i)} ⦃tsI = comm_is_two_sided _⦄)
                     (le_trans (mul-le_right {I = I ^ i})
                       (le_trans (pow-le-pow_right hk) le-sup_right))))
 
@@ -1097,10 +1097,10 @@ pub mod Ideal where
     pub mem-span-singleton-mul :
         {x y : R} {I : Ideal R} → x ∈ span ｛ y ｝ˢ * I ↔ ∃ λ (z : R). z ∈ I × y * z ≡ x
     mem-span-singleton-mul {x} {y} {I} =
-        Iff.trans (subst (λ K. x ∈ span ｛ y ｝ˢ * I ↔ x ∈ K) (Root.mul_comm (span ｛ y ｝ˢ) I) Iff.rfl)
+        Iff.trans (subst (λ K. x ∈ span ｛ y ｝ˢ * I ↔ x ∈ K) (Rot.mul_comm (span ｛ y ｝ˢ) I) Iff.rfl)
           (Iff.trans mem-mul-span-singleton
-            (λ h. ∥∥₁_map h λ (z, (hz, e)). (z, (hz, Root.mul_comm y z ∙ e)),
-              λ h. ∥∥₁_map h λ (z, (hz, e)). (z, (hz, Root.mul_comm z y ∙ e))))
+            (λ h. ∥∥₁_map h λ (z, (hz, e)). (z, (hz, Rot.mul_comm y z ∙ e)),
+              λ h. ∥∥₁_map h λ (z, (hz, e)). (z, (hz, Rot.mul_comm z y ∙ e))))
 
     pub range-mul {κ} :
         (A : Type κ) ⦃cA : Coded A⦄ ⦃sA : CommSemiring A⦄ ⦃modRA : Module R A⦄
@@ -1431,7 +1431,7 @@ pub mod Ideal where
         mp h = IsCoprime.fold (
             obtain h λ a hb. obtain hb λ b p.
               obtain (exists_eq-mul_right_of_dvd (mem-span-singleton.0 p.0))
-                λ c hc. ∣ (a, ∣ (c, rw (Root.mul_comm c y, ← hc) p.1) ∣₁) ∣₁)
+                λ c hc. ∣ (a, ∣ (c, rw (Rot.mul_comm c y, ← hc) p.1) ∣₁) ∣₁)
 
         mpr : IsCoprime x y → ∥ ((a : R) × ∥ ((b : R) × (b ∈ span ｛ y ｝ˢ × a * x + b ≡ 𝟙)) ∥₁) ∥₁
         mpr h = obtain (IsCoprime.unfold h) λ a ha.
@@ -1990,7 +1990,7 @@ pub mod Ideal where
             → ⟦ I ⟧ ⊆ ⟦ f c ⟧ ∪ ⟦ f d ⟧ ∪ ⋃∈ ⟦ t ⟧ (λ k. ⟦ f k ⟧)
             → I ≤ f c ∨₁ I ≤ f d ∨₁ ∃ λ (k : ι). k ∈ t × I ≤ f k
         go zero t c d _ hn h =
-            Root.Or.imp (λ x. x) or_inl
+            Rot.Or.imp (λ x. x) or_inl
               (subset-union.0 (
                 rw (Finset.card-eq-zero.0 hn, Finset.coe-empty, Set.bi_union-empty, Set.union-empty)
                   at h))
@@ -2007,7 +2007,7 @@ pub mod Ideal where
                   let e = Finset.insert-erase p.0 in
                   let wu = rw e at (Finset.subset-insert j (Finset.erase u j)) in
                   let sub' = Finset.insert-subset-insert i wu in
-                  Root.Or.imp (λ x. x) (Root.Or.imp (λ x. x) (widen sub'))
+                  Rot.Or.imp (λ x. x) (Rot.Or.imp (λ x. x) (widen sub'))
                     (go n (insert i (Finset.erase u j)) c d
                       (λ k hk. hq k (Finset.mem_of_subset sub' hk))
                       (Finset.card-insert_of_not_mem (λ m. hx.0 (Finset.mem_of_subset wu m))
@@ -2048,7 +2048,7 @@ pub mod Ideal where
                             let m1 = Submodule.mem-inf.0 (SetLike.mem-coe.0 pr.0) in
                             let m2 = Submodule.mem-inf.0 m1.0 in
                             let m3 = Submodule.mem-inf.0 m2.0 in
-                            Root.Or.imp (λ x. x) (Root.Or.imp (λ x. x) lift)
+                            Rot.Or.imp (λ x. x) (Rot.Or.imp (λ x. x) lift)
                               (go n u c d hu hx.1.1 (
                                 suppose_not λ nI. obtain (Set.not-subset.0 nI) λ x ps.
                                   or_elim (mem_or (sub hI x ps.0)) (λ q. ps.1 (in_l q))
@@ -2203,8 +2203,8 @@ pub mod Ideal where
           aux : (y0 i : R) → y0 * x + i ≡ 𝟙 → (m : ℕ) → ∥ ((y : R) × y * x + i ^ m ≡ 𝟙) ∥₁
           aux y0 i e zero = ∣ (𝟘, rw (zero-mul x, pow-zero i, zero-add 𝟙)) ∣₁
           aux y0 i e (suc m) = ∥∥₁_map (aux y0 i e m) λ p. (p.0 * i + y0,
-              rw (add-mul (p.0 * i) y0 x, pow-add i m 1, pow-one i, Root.mul_comm p.0 i,
-                  Root.mul_assoc i p.0 x, Root.mul_comm (i ^ m) i,
+              rw (add-mul (p.0 * i) y0 x, pow-add i m 1, pow-one i, Rot.mul_comm p.0 i,
+                  Rot.mul_assoc i p.0 x, Rot.mul_comm (i ^ m) i,
                   add_right_comm (i * (p.0 * x)) (y0 * x) (i * i ^ m),
                   ← mul-add i (p.0 * x) (i ^ m), p.1, mul-one i, add_comm i (y0 * x))
                 e)
@@ -2214,12 +2214,12 @@ pub mod Ideal where
       mul-mem-pow {a} {b} {n} h = by_em (a ∈ I) or_inl λ ha. or_inr (
           obtain (exists_inv-pow ha n) λ c r. obtain r λ i q.
             let hb : (c * a + i) * b ≡ b = ap (◌* b) q.1 ∙ one-mul b in
-            rw (← hb, add-mul (c * a) i b, Root.mul_assoc c a b)
+            rw (← hb, add-mul (c * a) i b, Rot.mul_assoc c a b)
               (add-mem _ (mul-mem_left _ c h) (mul-mem_right b _ q.0)))
 
       -- See also `Ideal.IsPrime.mem-pow-mul` for prime ideal in Dedekind domain.
       pub mem-pow-mul : {a b : R} {n : ℕ} (h : a * b ∈ I ^ n) → a ∈ I ^ n ∨₁ b ∈ I
-      mem-pow-mul {a} {b} h = Or.symm (mul-mem-pow (rw (Root.mul_comm a b) at h))
+      mem-pow-mul {a} {b} h = Or.symm (mul-mem-pow (rw (Rot.mul_comm a b) at h))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ where
     -- If `I` divides `J`, then `I` contains `J`.
@@ -2596,7 +2596,7 @@ pub mod Ideal where
         hz z = dec (Set.Subset.unfold hs z.0 z.1)
 
         m : ↥ s → ℕ
-        m z = Classical.choose (in_exists (hz z))
+        m z = Classical.chose (in_exists (hz z))
 
         P : ↥ s → R → Ω
         P z y = y ∈ᵖ I ∧ᵖ (∃ᵖ λ b. b ∈ᵖ J ∧ᵖ (y + b ≡ᵖ z.0 ^ m z))
@@ -2604,15 +2604,15 @@ pub mod Ideal where
         ex : (z : ↥ s) → ∃ λ (y : R). El (P z y)
         ex z =
             ∥∥₁_map
-              ((Submodule.mem-sup {p = I} {p' = J}).0 (Classical.choose_spec (in_exists (hz z))))
+              ((Submodule.mem-sup {p = I} {p' = J}).0 (Classical.chose_spec (in_exists (hz z))))
               λ (y, (hy, hb)).
                 (y, in_and hy (in_exists (∥∥₁_map hb λ (b, (hb', e)). (b, in_and hb' (in_eq e)))))
 
         a : ↥ s → R
-        a z = Classical.choose (in_exists (ex z))
+        a z = Classical.chose (in_exists (ex z))
 
         spec : (z : ↥ s) → El (P z (a z))
-        spec z = Classical.choose_spec (in_exists (ex z))
+        spec z = Classical.chose_spec (in_exists (ex z))
 
         R2 : (w : ↥ s) → El (w.0 ^ m w ∈ᵖ span (Set.range a) ⊔ J)
         R2 w =

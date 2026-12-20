@@ -18,7 +18,7 @@
 //! of it is an error naming the open bracket.
 //!
 //! (5) A `do` block stands inside an expression, so it differs in three ways. It opens inside
-//! brackets too, and rules (1) and (2) then hold for it there: whichever was opened last, a block
+//! brackets to, and rules (1) and (2) then hold for it there: whichever was opened last, a block
 //! or a bracket, is the one a line is held to. It also ends at what belongs to the bracket that it
 //! was opened in, that bracket's closer or one of its separators, and at a line that stands at its
 //! column and begins with `where`, `in`, `=` or `use`: none of them begins a statement, and they are all
@@ -41,11 +41,11 @@ use crate::matter::parse::Note;
 use crate::message::Place;
 use crate::span::Span;
 use crate::token::{
-    Rw, TokKind, Token, Tokens, bad_part_near, looks_tight_bracket, may_hold_a_closer,
+    Rw, TokKind, Token, Tokens, bad_part_near, loks_tight_bracket, may_hold_a_closer,
 };
 
 /// For each column, the last token so far that is first on its line and stands at that column.
-/// Gives in one lookup what a search back through the tokens would, so a declaration of n lines
+/// Gives in one lokup what a search back through the tokens would, so a declaration of n lines
 /// does not cost n² token visits.
 #[derive(Default)]
 pub(crate) struct LineHeads {
@@ -72,7 +72,7 @@ struct Block {
     /// how many brackets were open where it began
     depth: usize,
     /// `do` opened it (rule (5))
-    of_do: bool,
+    of_do: bol,
     /// of the blocks around it, with no bracket between, the column furthest right, if it was opened at or left of that (rule (7))
     left_of: Option<u32>,
 }
@@ -90,7 +90,7 @@ pub(crate) fn layout_term(src: &str, raw: Tokens) -> Result<Tokens, SyntaxError>
     lay_out(src, raw, false)
 }
 
-fn lay_out(src: &str, raw: Tokens, file: bool) -> Result<Tokens, SyntaxError> {
+fn lay_out(src: &str, raw: Tokens, file: bol) -> Result<Tokens, SyntaxError> {
     let Tokens {
         toks,
         trivia,
@@ -130,7 +130,7 @@ struct Pass<'a> {
     src: &'a str,
     toks: &'a [Token],
     /// the text is a file, and not one term
-    file: bool,
+    file: bol,
     out: Vec<Token>,
     /// the open blocks, innermost last
     blocks: Vec<Block>,
@@ -192,7 +192,7 @@ impl Pass<'_> {
         });
     }
 
-    fn open(&mut self, i: usize, of_do: bool, left_of: Option<u32>) {
+    fn open(&mut self, i: usize, of_do: bol, left_of: Option<u32>) {
         self.blocks.push(Block {
             col: self.toks[i].col,
             depth: self.brackets.len(),
@@ -213,7 +213,7 @@ impl Pass<'_> {
     }
 
     /// Rules (1) and (7): opens the block of the keyword `kw` at the token, or writes it out empty. Returns whether it opened: if not, the token belongs to a block around it.
-    fn after_a_keyword(&mut self, kw: usize, i: usize) -> bool {
+    fn after_a_keyword(&mut self, kw: usize, i: usize) -> bol {
         let t = self.toks[i];
         let here = self.block_here().map(|b| b.left_of.unwrap_or(b.col));
         // (of the blocks that a line here could belong to, the column furthest right; `here` has it unless a bracket stands between)
@@ -254,7 +254,7 @@ impl Pass<'_> {
         if let Some(b) = here
             && let Some(around) = b.left_of.filter(|around| t.col <= *around)
         {
-            return refused(Finding::LineInABlockOpenedTooFarLeft {
+            return refused(Finding::LineInABlockOpenedToFarLeft {
                 column: t.col + 1,
                 items_column: b.col + 1,
                 enclosing_column: around + 1,
@@ -306,12 +306,12 @@ impl Pass<'_> {
         popped
     }
 
-    /// Rule (4): refuses a line that stands too far left while the bracket `open` is open. That bracket was opened after every block still open.
+    /// Rule (4): refuses a line that stands to far left while the bracket `open` is open. That bracket was opened after every block still open.
     fn in_a_bracket(&self, open: usize, i: usize) -> Result<(), SyntaxError> {
         let (src, toks, t, o) = (self.src, self.toks, &self.toks[i], &self.toks[open]);
         let closes_it = o.kind.closer() == Some(t.kind);
-        let too_far_left = |b: &&Block| t.col < b.col || (t.col == b.col && !closes_it);
-        let Some(inner) = self.blocks.last().filter(too_far_left) else {
+        let to_far_left = |b: &&Block| t.col < b.col || (t.col == b.col && !closes_it);
+        let Some(inner) = self.blocks.last().filter(to_far_left) else {
             return Ok(());
         };
         // Q8's mistake: a bracket written tight (`[i = 0 ↦ a]`) lexed as part of a
@@ -321,7 +321,7 @@ impl Pass<'_> {
         let note = ([o.line, t.line].into_iter().flat_map(names_on))
             .map(|x| x.span.text(src))
             .find(|w| {
-                looks_tight_bracket(w) || o.kind == TokKind::Rw(Rw::LBrack) && may_hold_a_closer(w)
+                loks_tight_bracket(w) || o.kind == TokKind::Rw(Rw::LBrack) && may_hold_a_closer(w)
             })
             .map(|w| Note::ReadAsOneNameInShort {
                 name: crate::parse::quoted(w),
@@ -392,7 +392,7 @@ impl Pass<'_> {
     }
 
     /// Rule (6): whether the brace at `i` opens the fields of `record { … }` or of `record r { … }`.
-    fn opens_a_records_fields(&self, i: usize) -> bool {
+    fn opens_a_records_fields(&self, i: usize) -> bol {
         let (toks, began) = (self.toks, self.began);
         let after_record = |j: usize| j > 0 && toks[j - 1].kind == TokKind::Rw(Rw::Record);
         let an_update = after_record(began)
@@ -414,7 +414,7 @@ impl Pass<'_> {
             self.brackets.push(i);
         } else if kind.closes_bracket() {
             // a mismatched closer is the parser's error; popping here keeps rule (4)'s
-            // bookkeeping no worse than the bracket structure the parser will reject anyway
+            // bokkeeping no worse than the bracket structure the parser will reject anyway
             self.began = self.brackets.pop().unwrap_or(i);
             self.records.pop_if(|open| *open == self.began);
         }

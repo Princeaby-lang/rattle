@@ -19,11 +19,11 @@ from Rattle.wide_run.specs.Run use
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Floats use convert, from_int, negated, other_format
 from RattleLemmas.Memory use update
-from RattleLemmas.Widths use bits, bytes, of_bool, w64, width_of
+from RattleLemmas.Widths use bits, bytes, of_bol, w64, width_of
 from RattleLemmas.Words use displace, sign_extend, truncate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, not, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
@@ -34,18 +34,18 @@ abbrev pub operand : Regs → Operand → ℕ
 operand ρ (Operand.Reg r) = ρ r.id
 operand ρ (Operand.Imm n) = n
 
-abbrev pub test : Regs → Test → Bool
+abbrev pub test : Regs → Test → Bol
 test ρ (Test.Int c w a b) =
     compare c (width w) (truncate (width w) (operand ρ a)) (truncate (width w) (operand ρ b))
 test ρ (Test.Float c f a b) =
     compare_floats c (format f) (truncate (width_of (format f)) (ρ a.id))
       (truncate (width_of (format f)) (ρ b.id))
 
-abbrev pub lies_in : Lengths → ℕ → Bool
+abbrev pub lies_in : Lengths → ℕ → Bol
 lies_in k n = leb k.least n && leb n k.most
 
 -- whether the work may copy n bytes from a to d
-abbrev pub suits : Work → ℕ → ℕ → ℕ → Bool
+abbrev pub suits : Work → ℕ → ℕ → ℕ → Bol
 suits Work.Move a d n = ltb (a + n) (2 ^ 64)
 suits Work.Up a d n = ltb (a + n) (2 ^ 64) && (leb d a || leb (a + n) d)
 suits Work.Down a d n = ltb (a + n) (2 ^ 64) && (leb a d || leb (d + n) a)
@@ -90,7 +90,7 @@ mod _ (area : ℕ) (ρ : Regs) where
         set d.id (truncate (size s) (sign_extend (width w) (size s) (truncate (width w) (ρ a.id)))))
   effect m (Inst.AssumeFits w d a) = only_if (ltb (ρ a.id) (2 ^ bits (width w))) (set d.id (ρ a.id))
   effect m (Inst.AssumeIs d a w) = only_if (eqb (ρ a.id) w) (set d.id (ρ a.id))
-  effect m (Inst.Set t d) = to d (of_bool (test ρ t))
+  effect m (Inst.Set t d) = to d (of_bol (test ρ t))
   effect m (Inst.Select t d a b) = to d (cond (test ρ t) (operand ρ a) (operand ρ b))
   effect m (Inst.Lea d a) = to d (address a)
   effect m (Inst.Load w d a) =

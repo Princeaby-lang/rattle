@@ -41,9 +41,9 @@ from RattleLanguage.Value use Value
 from RattleLemmas.Options use IfSome
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use Frame, Ready, at
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, get_or, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, some
@@ -59,7 +59,7 @@ mod _ (old new : Builder) where
         × (new.store.instructions ≡ old.store.instructions)
     pub lasts : Lasts (state_of old) (state_of new)
     pub opens : KeepsOpen (state_of old).out (state_of new).out (2 ^ 32)
-    pub same : (new.floor ≡ old.floor) × (new.first_list ≡ old.first_list)
+    pub same : (new.flor ≡ old.flor) × (new.first_list ≡ old.first_list)
     pub gains : GainsExits old new IsSent
     pub narrows : (block : ℕ)
         → ((row (state_of old).out block).op ≡ Op.block)
@@ -136,7 +136,7 @@ IsArmBlock done count arm block =
 
 -- ## The switch
 
--- The call's result if it is a `bool`, and else its variant. A store of it may come between.
+-- The call's result if it is a `bol`, and else its variant. A store of it may come between.
 abbrev pub IsTestOf : Frame → (call result tested : ℕ) → Type 0
 IsTestOf it call result tested =
     ((result ≡ 1) × (tested ≡ call))
@@ -179,7 +179,7 @@ FindsTest store own call result found =
     → HasRows store own it len × (call + 3 < len)
     → IfSome found (IsTestOf it call result)
 
-abbrev pub FindsKeys : (old new : Terms) (result first : ℕ) → Bool → Type 0
+abbrev pub FindsKeys : (old new : Terms) (result first : ℕ) → Bol → Type 0
 FindsKeys old new result first found =
     Steps old new λ declarations. found ≡ true → HasKeys declarations new result first
 
@@ -203,7 +203,7 @@ pub record BindsResult (own : Own-Frame) (old new : Builder) (w later : Walker)
     (call switch number only : ℕ) : Type 1 where
   pub value : ℕ
   pub tag : ℕ
-  pub touches : Touches old new λ _. 0 < old.floor
+  pub touches : Touches old new λ _. 0 < old.flor
   pub no_leaf : AddsNoLeaf old new
   pub is_reachable : new.is_reachable ≡ old.is_reachable
   pub at :
@@ -223,7 +223,7 @@ pub record Threads (g : Graph) (own : Own-Frame) (old new : Builder) (w later : 
           (frame_in job source)
           own call switch len code.result
 
--- ## What the look-ups need
+-- ## What the lok-ups need
 
 pub record CanSend (b : Builder) (tested value done : ℕ) (switch : Instruction) : Type 0 where
   pub whole : IsWhole b

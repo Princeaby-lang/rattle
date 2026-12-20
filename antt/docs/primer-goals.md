@@ -1,11 +1,11 @@
-# AnTT's primer, the fine print of §2 and §3: the loop, goals, printed terms, errors, finding things
+# AnTT's primer, the fine print of §2 and §3: the lop, goals, printed terms, errors, finding things
 
 The short form is `primer.md`, beside this page, under the same section numbers.
 Read that first.
 `rg -n '^#' docs/primer-goals.md` lists what is here.
 AnTT's tests (`crates/antt/tests/primer.rs`) check the snippets, the quoted output and the errors named.
 
-## 2. The loop: `antt check`, holes `?`, probes `{! e !}`, goals, errors, exit status
+## 2. The lop: `antt check`, holes `?`, probes `{! e !}`, goals, errors, exit status
 
 ### 2.1 What to run: a file, a project, a scratch file
 
@@ -17,13 +17,13 @@ antt check DIR                   # the finishing line: exit 0 only when no hole 
 
 A source file is checked only as a module of a library; a core file (`.core.antt`, §3) is checked by itself.
 An `antt-project.json` in the file's folder or above must name a library whose `src` holds the file; where none stands there, the nearest one in or above the working directory.
-`mod` lines must lead to the file from the library's root module, `src/Lib.antt` (§4.8).
-For a scratch file, call it `Lib.antt`, so that it is a root itself, and put an `antt-project.json` beside it that holds `{"name": "scratch", "src": "."}`.
+`mod` lines must lead to the file from the library's rot module, `src/Lib.antt` (§4.8).
+For a scratch file, call it `Lib.antt`, so that it is a rot itself, and put an `antt-project.json` beside it that holds `{"name": "scratch", "src": "."}`.
 
 A check of the project's directory goes through every module of the library and of all that it mounts, the dependencies' hundreds included, and prints a line for each.
 A check of your library's `src` goes through your modules, and of the dependencies only what those reach.
 Both count the holes, and show their goals only under `--goals`. Or check the file to see its goals.
-Keep only what is not finished, your modules' notes and the count lines (over the project's directory the dependencies' notes stay too):
+Keep only what is not finished, your modules' notes and the count lines (over the project's directory the dependencies' notes stay to):
 
 ```
 antt check src 2>&1 | grep -v -e 'admitted (unchanged' -e ' 0 rejected, 0 with holes'
@@ -55,7 +55,7 @@ antt check src 2>&1 | grep -v -e 'admitted (unchanged' -e ' 0 rejected, 0 with h
   With a hole in its signature a declaration is never admitted, but its body is read and its other goals are shown (not in a `mutual` block, which stops at its signatures).
   While a member of a `mutual` block is a hole that matches on nothing, AnTT doesn't check that calls between members get smaller.
   If a pattern in the block names a `pattern abbrev` or a constructor of a type with a path constructor, the block is refused: split that hole's argument first.
-  A match or a tactic's call that has to look into a hole, as in `(?, search)`, is refused until the hole is filled: fill that one first.
+  A match or a tactic's call that has to lok into a hole, as in `(?, search)`, is refused until the hole is filled: fill that one first.
   So is a call whose goal only names the hole, as `c` in `record { e = mk f ?law; c = search L }`: write `e` as a record, or state the goal, `let it : Q f = search L in it`.
   `{! e !}` is a probe: a hole with a candidate in it.
   You get the goal and, if `e` does not fit, why.
@@ -86,7 +86,7 @@ antt check src 2>&1 | grep -v -e 'admitted (unchanged' -e ' 0 rejected, 0 with h
   So `Vec ℕ (?0 k)`, `Vec ℕ (?0 (suc k))` and `Vec ℕ (?0 k).0` are read as `Vec ℕ _`.
   An argument is typed first, and refused if it has no type, unless it is a variable or a literal (a numeral, `0`, `1` or a quoted text).
   No argument decides the blank.
-  Where a level is written, `?ℓ3` is read as `_` too.
+  Where a level is written, `?ℓ3` is read as `_` to.
   So most goals that show one can be pasted back as they stand, and a note says what `?0` was read as.
   It fails where a variable is shown under a primed name, `k'`.
   It fails where you paste it at another place and one of the variables is not in scope there.
@@ -120,23 +120,23 @@ How to read it:
   At most 96 fields and 24 opened names are listed. The declaration's next hole may say "(opened names and fields as in the goal above)".
   Behind a field's or an opened name's line, `(implicit: {x})` says that `x` is implicit, though the type shows it as explicit: do not paste that remark.
   Such a line leaves out its leading implicit binders at a record with no field, such as `Unit`, if the rest of the type doesn't name them.
-  A field's line has one type, computed where that is much shorter. If it is too wide it is cut, with ` …`: `let h = r.x in ?` shows it whole.
+  A field's line has one type, computed where that is much shorter. If it is to wide it is cut, with ` …`: `let h = r.x in ?` shows it whole.
   What a match solved, what a `let` or a λ's tuple pattern binds, and what an `open` line names, is shown with its value, behind `≔`.
   The names of an `open` in a `where` block have no line if it opens a call, as in `open mk k use e`.
   `h ≔ … : T` leaves out a `let`'s value that is longer than a line or would name a stuck `unfold … in`, since your text has it; so does the line of a tuple that a `let` takes apart.
-  It is shown if it holds a hole or an open blank, if a type names `h` in a goal that is too large to write out, or if a line shows `x.@unfold-1`. `antt report` has it.
-  An entry marked `(not in scope)` is a binder your text did not name, usually an implicit of the signature: bind it on the left, `foo {a} ⦃m⦄ h = …`.
+  It is shown if it holds a hole or an open blank, if a type names `h` in a goal that is to large to write out, or if a line shows `x.@unfold-1`. `antt report` has it.
+  An entry marked `(not in scope)` is a binder your text did not name, usually an implicit of the signature: bind it on the left, `fo {a} ⦃m⦄ h = …`.
   In a record's field bind it by `λ {a} x. …`.
-  A binder that a later one of the same name hides is marked so too, and has a prime: rename one of the two.
+  A binder that a later one of the same name hides is marked so to, and has a prime: rename one of the two.
   If it is shown with a prime that the signature does not have, `two'`, and is no field (below), then `two` means something else at the hole.
-  Bind it as `foo {two = two'} h = …`, and what the goal shows can be pasted as it stands.
+  Bind it as `fo {two = two'} h = …`, and what the goal shows can be pasted as it stands.
   In a case of an `elim`, or under a constructor's pattern, it is an implicit field of the constructor: name it in the pattern, `cons {n = m} a w`.
   Such a field has a prime, `n'`, if the signature calls another argument `n`.
   Under a record's pattern it is a field under `..` or `_`: name it there, `record { a = x; b = y }`.
   Under a catch-all it is a field of the case at hand (`n ≔ suc x`): give that case a clause of its own to name it.
   A hole there has a goal for each case, and such a goal may paste back only in a clause for that case alone.
   Cases in which the goal and the hypotheses' types read alike share one, whose lines may say "(in the first of several cases with this goal)".
-  The tuple that a `let` or a λ takes apart can be marked `(not in scope)` too: use the names that the pattern binds, and `(a, b)` for the whole.
+  The tuple that a `let` or a λ takes apart can be marked `(not in scope)` to: use the names that the pattern binds, and `(a, b)` for the whole.
   A `let` that a later binder of the same name hides mostly has no line: its value is written where its name would stand.
 - After `⊢` a short goal stands mostly as the statement was written, and then comes a second form of the same type, if that reads otherwise.
   A call or a type that is the definition of a `let` shows the name of the `let`, also where you wrote it out.
@@ -154,11 +154,11 @@ How to read it:
   One that stands for a call of another such definition gives way to that call if a clause then fires among the call's arguments.
   So with `Longer s t = len t < len (cons 0 s)`, `Longer s t` reads `len t < suc (len s)`.
   That holds of a definition that stands for a type: one that makes a term gives way only where that makes a long call much shorter.
-  But in some places the type alone tells how a proof begins.
+  But in some places the type alone tells how a prof begins.
   These places are the type itself, the result of a `→`, and the parts of a `×`.
   In these places, a definition that stands for a function type, a tuple type or a record type is opened, if it unfolds there.
   So a goal `Computes body` reads as the nest of `→` and `×` that your λs and tuples have to follow.
-  A definition that stands for one of its own arguments is opened there too: with `Same X = X`, `Same (a < b)` reads `a < b`.
+  A definition that stands for one of its own arguments is opened there to: with `Same X = X`, `Same (a < b)` reads `a < b`.
 - A goal whose two forms take over 160 bytes together, and whose computed form is a `→` or a `×`, is laid out BY SHAPE.
   The computed form comes first:
 
@@ -173,12 +173,12 @@ How to read it:
       (computed from: Computes (seq (load 0) (test 1 skip (load 0))))
   ```
 
-  Each line is one thing that your proof supplies or is given.
+  Each line is one thing that your prof supplies or is given.
   `A →` wants a λ. A run of hypotheses, `A → B → C → …`, stands in one column, and what follows the last arrow stands two columns further in.
   Each part of a `×` wants a part of a tuple.
   The brackets are those of your tuples: `A × ( B × C )` wants `(a, (b, c))`, and `A × B × C` wants `(a, b, c)`.
   A pair that is the last part of a pair goes on in the same column, behind `× ( `; such brackets close together at the end (a long chain's go on, on lines of their own).
-  So a proof of the goal above begins `λ s. (_, (λ t. _, λ t. (tt, _)))`.
+  So a prof of the goal above begins `λ s. (_, (λ t. _, λ t. (tt, _)))`.
   "(computed from: …)" is the goal as the statement was written, cut short if it is long and the display leaves nothing out.
   With nothing left out, and no line under it that says otherwise, the display pastes back where a type is written.
   Set each pasted line further in than the declaration that you paste into.
@@ -192,29 +192,29 @@ How to read it:
   A goal in which nothing computes, and whose type is wider than a line, is laid out in the same way; no "(computed from: …)" stands under it.
   Two forms that have no display and do not fit a line together have a line each: the computed form, and "(computed from: …)" under it, which there holds the stated type whole.
   So it does under a computed form that is no function type and no product and is broken over lines.
-  A stated type that is too wide for that line follows "(computed from:" on lines of its own, two columns further in, filled. Those lines paste back.
-  A hypothesis has its type computed, if that fits a line or is much shorter; a block's parameter only if its line would be too wide. So `let h = e in ?` often shows what the type of `e` comes to.
+  A stated type that is to wide for that line follows "(computed from:" on lines of its own, two columns further in, filled. Those lines paste back.
+  A hypothesis has its type computed, if that fits a line or is much shorter; a block's parameter only if its line would be to wide. So `let h = e in ?` often shows what the type of `e` comes to.
   But a definition that only stands for a `→` or a `×` is, as a rule, opened after `⊢` alone: a hypothesis keeps its name.
-  The computed form stands behind the stated type, `h : m + 0 ≡ n + 0  (computed: m ≡ n)`, or under it. If the stated type is too wide for its line, the computed form stands alone.
+  The computed form stands behind the stated type, `h : m + 0 ≡ n + 0  (computed: m ≡ n)`, or under it. If the stated type is to wide for its line, the computed form stands alone.
   A stated type of over 184 bytes mostly gives way to a record type with labels, even a longer one.
-  What is still too wide is filled likewise: the first line behind `name : `, the others two columns in.
+  What is still to wide is filled likewise: the first line behind `name : `, the others two columns in.
   So is a normal form after "(unfolded:".
-  A hypothesis with a value that is too wide for a line has its type under the value, behind `:`, and each of the two is filled if it is too wide.
-  A boundary too wide for a line has a line for each face.
+  A hypothesis with a value that is to wide for a line has its type under the value, behind `:`, and each of the two is filled if it is to wide.
+  A boundary to wide for a line has a line for each face.
   Of a value or a normal form that 24 lines do not hold, only the first 150 bytes may be shown. `antt report` has the rest.
   More lines can stand under a display.
-  "(`s` is not in scope at this hole…)": your text did not name that binder. Bind it on the left first, as for an entry marked `(not in scope)`: `foo {a} {b} h = …`.
+  "(`s` is not in scope at this hole…)": your text did not name that binder. Bind it on the left first, as for an entry marked `(not in scope)`: `fo {a} {b} h = …`.
   "(`‹private lib.M.f›` cannot be named from this module…)": if you need to name the item, mark it `pub` where it is declared.
   The mark `‹out of reach …›` is told of further down, with the names of other modules.
-  A goal whose context shows an item in a mark, or whose type does while no line names it, has a line too:
+  A goal whose context shows an item in a mark, or whose type does while no line names it, has a line to:
   "(… mark an item that antt has no text for here, so a form that holds one does not paste back. Put `_` for the term that holds the mark: antt fills it in if it can infer it)".
   A goal shows `_` for what an `unfold … in` gives if its type plainly has one element at most (an equation of numbers, a negation), and a line says so.
-  So has a goal that shows the constant of such a form, `x.@unfold-1`. Where what it names unfolds, a goal shows the term after `in`, if that is not too long.
+  So has a goal that shows the constant of such a form, `x.@unfold-1`. Where what it names unfolds, a goal shows the term after `in`, if that is not to long.
   A line of a display that would pass 190 bytes, its margin among them, is broken over lines, each piece further in.
-  Where a piece is still too wide, as in a long list written `cons a (cons b …)`, or the display's room (400 lines, 16,384 bytes) is passed, the wide lines are filled:
+  Where a piece is still to wide, as in a long list written `cons a (cons b …)`, or the display's rom (400 lines, 16,384 bytes) is passed, the wide lines are filled:
   as many words on each line as fit.
   Where that cannot be done either, it loses what stands in its innermost brackets: `get_or b (…) 0`.
-  Past that room, every branch is shown equally far down, and beyond that a function type reads `A → …` and a tuple type ends in `× …`.
+  Past that rom, every branch is shown equally far down, and beyond that a function type reads `A → …` and a tuple type ends in `× …`.
   If one part alone passes 65,536 bytes, the parts after it can be missing with no `× …`: count them in the stated type.
   To see more, put the hole further in.
   `antt report` has both forms on one line each, up to 65,536 bytes (`goal.glued`, `computed`), and the lines under `by_shape.lines` and `stated_lines`.
@@ -227,10 +227,10 @@ How to read it:
   What is cut does not paste back. `antt report FILE` holds up to 65,536 bytes of each text: `goal.glued`, `goal.normal` (the unfolded form), `computed`.
 - On one line, the second form has these marks:
   `…[not reached]` stands for a part that the display's steps did not reach.
-  A hypothesis whose type is too large to write out has it too: `kp : (its type begins … …[not reached]: writing it out takes more than 65536 steps)`.
+  A hypothesis whose type is to large to write out has it to: `kp : (its type begins … …[not reached]: writing it out takes more than 65536 steps)`.
   At a large unary numeral it may be `kp : …[not reached]` alone.
-  Each line after it gets only 4,096 steps. After nine lines that are too large, a goal's further ones say only "its type is not shown: …".
-  A refusal's side that is too large has it too, unless the message's cap comes first.
+  Each line after it gets only 4,096 steps. After nine lines that are to large, a goal's further ones say only "its type is not shown: …".
+  A refusal's side that is to large has it to, unless the message's cap comes first.
   Where nothing fires, `(unfolded: …)` stands in its place: the normal form, with what unfolds there opened (a `pattern abbrev` or your `≡` may stay), each stuck call shown as the call.
   It can be very long.
   An argument that such a function never uses is shown as any term of its type, which may not be the one that you wrote.
@@ -255,12 +255,12 @@ How to read it:
   An operator is written in prefix form, as in `◌+◌ m n`, in several cases.
   An operator is prefix where its name is qualified, or where the file cannot use it in operator form everywhere.
   The file cannot do so when it needs a fixity and none is in scope.
-  Nor can it when another name shares a name part, or when a part is a name in the file too.
+  Nor can it when another name shares a name part, or when a part is a name in the file to.
   An operator is prefix where it is a variable that no `mod _` block around the place binds.
-  It is prefix too where its block has no fixity line for it and it needs one.
+  It is prefix to where its block has no fixity line for it and it needs one.
   (`◌⊓◌` above is a block's parameter with the line `infixl 70 ◌⊓◌` in its block, so it reads `u ⊓ a`.)
   An operator is prefix where a brace is written after it.
-  An operator is prefix where it has too few arguments or too many.
+  An operator is prefix where it has to few arguments or to many.
   An operator is prefix in the part in which a text is cut.
   (A long type is cut at the display's cap.
   In a goal its leaves, which are what stands under its `→`s and `×`s, read as usual where they are shown whole, and the one in which the cut falls is written in full.
@@ -284,10 +284,10 @@ How to read it:
   An argument whose type the text tells can be a function of a dimension, `λ (i : 𝕀). b`, if `b` is such a term.
   An argument whose type the text tells is not any other λ or its variable, a tuple, any other constructor or a number.
   In a message, an argument whose type the text tells is not a variable that AnTT has renamed or that you cannot write there.
-  An implicit argument is left out too where it is the call's whole type, the place fixes that type, and the arguments of that type are numbers: `P (idf 3)`, where `P` takes a `ℕ`.
+  An implicit argument is left out to where it is the call's whole type, the place fixes that type, and the arguments of that type are numbers: `P (idf 3)`, where `P` takes a `ℕ`.
   In such a place a λ's variable tells its type.
   An instance argument is left out where AnTT finds it again: `a · b` for `◌·◌ {R = ℕ} ⦃m = nat_mul⦄ a b`.
-  A goal's types, and the two types of a mismatch, leave out an instance for which the look-up finds an equal one, such as `monoid→semigroup ⦃m⦄`, where AnTT can read the print back.
+  A goal's types, and the two types of a mismatch, leave out an instance for which the lok-up finds an equal one, such as `monoid→semigroup ⦃m⦄`, where AnTT can read the print back.
   So, as a rule, does the type that `antt info` or the editor's hover gives at a place.
   Other terms write it if another instance may fit there, as under a face that can change an instance's type, or if it takes arguments or levels; `antt type` always writes it.
   So nothing is left out that the rest of the printed term, or the instances in scope, do not fix.
@@ -297,9 +297,9 @@ How to read it:
   Not where the qualifier is also a type's name and the type has a member of that spelling: beside the field `R.f`, `antt type` prints `c.R.f`, and a goal prints `f`, as below.
   Where a constructor of the file shares its spelling with an imported one, the imported one is printed behind its type, `ℕ.suc n`, and an operator in prefix form.
   If the type cannot be written, it is printed through a module that passes the constructor on.
-  A name of the prelude is printed bare too, and an operator of the prelude as it is written, `¬ A`.
-  If your file gives such a name, say `refl`, to something else, by a declaration, a `use` or an `open` line, it is printed `Prim.refl`, and you write it so, above an `open` line too.
-  In a goal or a refusal any other name is printed by its last word too, if nothing in your file's text or scope is spelled so, and its module is not below your file's own.
+  A name of the prelude is printed bare to, and an operator of the prelude as it is written, `¬ A`.
+  If your file gives such a name, say `refl`, to something else, by a declaration, a `use` or an `open` line, it is printed `Prim.refl`, and you write it so, above an `open` line to.
+  In a goal or a refusal any other name is printed by its last word to, if nothing in your file's text or scope is spelled so, and its module is not below your file's own.
   An `instance` is printed whole, `⦃m = c.A.nat_mul⦄`.
   A line under the print then names the `use` lines that it supposes: `(to paste this, add: from std.List use length)`.
   Such a line may apply the module, `from c.A {ℓ} use f`: the print then leaves those levels out, and at other levels the name is printed whole.
@@ -311,21 +311,21 @@ How to read it:
   This holds also for a name that comes from another module of your own library.
   For example, `antt type` prints `toy.Toy.IsMeet` for a `toy.Holes` that does not bring it.
   You can write a qualified name as it is printed, with no `use` line, if it is `pub` where you stand and its library is your own or one that yours declares.
-  Shorter: bring the name in by a `use` line, or write it down from a qualifier that you have, as in `Circle.Winding.winding-loop` after `use std.Circle`.
+  Shorter: bring the name in by a `use` line, or write it down from a qualifier that you have, as in `Circle.Winding.winding-lop` after `use std.Circle`.
   An item of a library that yours does not declare, or behind a `mod` line that is private to others, cannot be written so.
   A qualifier for a module above that line does not help: after `use A`, `A.In.x` is refused if `mod In` is private to `A`, and is not printed.
   Such an item is printed through a module that passes it on, by that module's whole path: `face.S.x` for `home.A.x`.
   Or through one that passes on the item's module: `face.S.A.x`, where `face.S` has `pub use home.A`; and so on, row after row.
-  You can write that as it is printed too.
+  You can write that as it is printed to.
   `‹out of reach home.A.x›` is a mark: AnTT found no module through which your file can write the item.
-  It looks in the modules that your file reaches through its imports, and then in all modules of other libraries. It can miss a module of your own library, or one that a host makes.
+  It loks in the modules that your file reaches through its imports, and then in all modules of other libraries. It can miss a module of your own library, or one that a host makes.
   If another module `M` that your file can name passes the item on, write `M.x`.
   Otherwise add the library `home` to your library's `mounts`, or mark `pub` the `mod` line on the way to `home.A` that is not.
   Or write `pub from home.A use x`, or `pub use home.A`, in a module that your file can name.
   An `abbrev` with no `unfolding` line of its own, private to another module or out of reach, is shown unfolded: as its body at the arguments, and if it is a function by clauses as its `elim`.
   So is a private definition that an `unfolding` line opens at the hole.
-  Any other private item, or one whose unfolding is too large or could not be read, is printed as a mark, `‹private toy.Low.hid›`, or in a few places by its whole name, and you can write neither.
-  A private field of another module's record is marked too, `r.‹private toy.Low.R.b›`, where the declared types tell the record; a computed form that has one is left out.
+  Any other private item, or one whose unfolding is to large or could not be read, is printed as a mark, `‹private toy.Low.hid›`, or in a few places by its whole name, and you can write neither.
+  A private field of another module's record is marked to, `r.‹private toy.Low.R.b›`, where the declared types tell the record; a computed form that has one is left out.
   Outside a named block, `mod X where`, a name that the block keeps is marked in the same way.
   If you need to name the item, mark it `pub` where it is declared.
   In a goal of over 65,536 bytes with all unfolded, or where a name does not unfold in its place, AnTT binds such definitions once, by `let`s of its own in front of the type.
@@ -359,28 +359,28 @@ How to read it:
   Such a field is printed as the projection, `𝓜.mul a 𝓜.one`, in five cases.
   The first case is every text about a declaration that binds a variable or a `where` function of the name's spelling.
   The second case is where the field's own type has an implicit argument, and the print cannot tell the value's record.
-  The third case is the part in which a text is cut; a call that the name unfolds to reads as the projection there too.
+  The third case is the part in which a text is cut; a call that the name unfolds to reads as the projection there to.
   The fourth case is a refusal that the kernel words itself.
   The fifth case is an opened term with more in it than variables, definitions, named types, calls and projections: `open mk zero use …`.
   A call that such a name unfolds to may still be printed by it.
   A record literal that keeps two or more fields of one value may be printed as an update, `record x {a = 0}`.
-  A path applied to a dimension is printed as you write it too, `p i`, and `p i x` where it is applied further.
+  A path applied to a dimension is printed as you write it to, `p i`, and `p i x` where it is applied further.
   A refusal that the kernel words itself prints a projection, a tuple and a path's application in the same way.
   In a source file write `p i`: AnTT refuses the character `@`.
   A path constructor is printed as you write it, `push a i`, without its type's levels and parameters.
   A point constructor is printed the same way.
   So it is in a refusal that the kernel words itself.
-  A λ over a dimension is printed as you write it, `λ i. t`, in a refusal that the kernel words itself too.
+  A λ over a dimension is printed as you write it, `λ i. t`, in a refusal that the kernel words itself to.
   You write the surface form back, and some printed forms are not surface syntax (see `docs/primer-cubes.md`).
   A closed number is printed in digits (`2` for `suc (suc zero)`), in an error and in a goal alike; only `antt nf`, `antt type` and `antt print` write its constructors, each under its printed name.
-  At the native numbers `antt nf` writes digits too, and `antt type` keeps a numeral in digits.
-  You may write either, digits up to 700,000 (`NumeralTooLarge` past that; near it the stack may end first). The native numbers take larger numerals.
+  At the native numbers `antt nf` writes digits to, and `antt type` keeps a numeral in digits.
+  You may write either, digits up to 700,000 (`NumeralToLarge` past that; near it the stack may end first). The native numbers take larger numerals.
   A unary numeral costs time and stack by its size: half a second at 300,000, over a second at 700,000.
   A large unary number is printed `suc (suc …` and cut: `70000` is, while `30000` is still in digits.
 #### Metavariables, a path's `boundary`, holes that wait, holes in a function by clauses
 
 - `?7 A ◌⊓◌ …` is a metavariable, an implicit argument not yet determined; the legend after the dash says whose.
-  It is shown applied to the variables that it may depend on, except those that you cannot write where the goal stands; an argument that is a λ or holds another metavariable is left out too.
+  It is shown applied to the variables that it may depend on, except those that you cannot write where the goal stands; an argument that is a λ or holds another metavariable is left out to.
 - A hole directly under the `λ i.` of a path has one more line, `boundary i = 0 ↦ x | i = 1 ↦ y`: what the term must be at the two ends.
   So has a hole under more binders, or under a `let`. One inside a record, a tuple, an application or an `elim` (`λ i. record { f = ? }`) shows no ends.
   A filling with the wrong ends is refused with `BoundaryMismatch` at the λ.
@@ -412,7 +412,7 @@ Where the lines on the two sides show nothing (a side could not be computed; the
 So it does where it fits its line and no line begins "as printed": the two types as they are written lead, and what they compute to follows.
 A line "computed as far as they go, the two types differ only where …" that fits its line still leads: it says all that differs.
 Each long term ends its line, after the words that lead up to it.
-A long `note:` on a declaration goes on in indented lines too, a sentence to a line.
+A long `note:` on a declaration goes on in indented lines to, a sentence to a line.
 
 - `TypeMismatch`: expected type `X`, but this has type `Y`, both in the printed form above.
   If one type has over 160 bytes, each that is much shorter when computed is quoted computed, as a goal is, and a remark says so.
@@ -434,9 +434,9 @@ A long `note:` on a declaration goes on in indented lines too, a sentence to a l
     The cut goes by bytes, so the place where the two differ may lie in what is left out, and such a text does not paste back.
     Go by the lines "expected type …, but this has type …" and "as printed, the two types differ only where …".
   - "what the two types compute to is not shown, because one could not be computed (…)": the brackets say why.
-    Most often a side took more than 200,000 steps (a closed one may take more), or was too large.
+    Most often a side tok more than 200,000 steps (a closed one may take more), or was to large.
     "neither could" says the same of both.
-    Where every other line on the two sides shows nothing too, the message's own sentence comes before them, with the two types as they are written.
+    Where every other line on the two sides shows nothing to, the message's own sentence comes before them, with the two types as they are written.
     To see what a type computes to, state it as a definition and run `antt nf` (§3).
   - "the first 4096 bytes of the two types are identical": they differ further on than AnTT reads them.
     For "expected type …, but this has type …" it reads up to 65,536 bytes of each. It reads the computed sides of `a ≟ b`, of values on a face and of indices as far.
@@ -445,7 +445,7 @@ A long `note:` on a declaration goes on in indented lines too, a sentence to a l
   - "compared part by part, the two types first differ where one has … and the other has …", on the message's last line, or on its first where both types are long.
     It is what AnTT's own comparison found when it compared the two types once more.
     AnTT does that only where the clauses above show nothing or both types are long, and it may find nothing to say.
-    It does so too where the two types agree for the 4,096 bytes that the message prints and "as printed" tells a place further on.
+    It does so to where the two types agree for the 4,096 bytes that the message prints and "as printed" tells a place further on.
   - `…[+N bytes]` at the end, or before the `use` lines to paste: the message as a whole passed 4,096 bytes, and its last pieces are left out.
   - `…` at the end of a term that `omega` or `grind` lists with its value: the term passed 300 bytes. `antt report` has it whole.
   - `[cut: the text would exceed the display's cap]`: the printer stopped, at 4,096 bytes in a message and at 65,536 in a goal, and the rest of that term is left out.
@@ -453,9 +453,9 @@ A long `note:` on a declaration goes on in indented lines too, a sentence to a l
 - `unsolved ?k` means that nothing forces an implicit or a level.
   The indented `to decide it, write:` line shows what to write, `f {x = ▢}`.
   Where a line before the `to decide it, write:` line says to try another `?j`'s edit first, that one edit may be enough.
-  "… under an elimination the solver does not invert": it stands under a function that computes, and several terms may fit, as in `_ && _` at `x && y`, or its cases were too dear to run.
+  "… under an elimination the solver does not invert": it stands under a function that computes, and several terms may fit, as in `_ && _` at `x && y`, or its cases were to dear to run.
   `length _` at `length xs` is solved.
-  A note "`x` fits `_`" tells a guess with which a trial run got through, past holes and with other blanks guessed too: write it, if it is what you mean, or let `search` apply the lemma that you call.
+  A note "`x` fits `_`" tells a guess with which a trial run got through, past holes and with other blanks guessed to: write it, if it is what you mean, or let `search` apply the lemma that you call.
   It can also stand beside a tactic that was refused for want of the blank.
 - `ImplicitNotDetermined`: an implicit that no use can give (§4.3): name it, or make it explicit.
 - `CannotInfer`: a λ with an untyped binder, a tuple or record, an `elim`, a tactic's call (not `rw` or `simp` with `at`), a numeral, a quoted text, a `_` or a hole where no type is expected.
@@ -483,7 +483,7 @@ A long `note:` on a declaration goes on in indented lines too, a sentence to a l
   Without such a `use` line, `refl` is the prelude's constructor of `Id`.
   To fix the error, add `refl` to the `use` line of `std.Path`.
 - `DependsOnUnadmitted`: it uses something rejected or holed: fix that first.
-- `ResourceLimit`: stopped at the step limit (§6), or, rarely, after going over the parts of very large terms too often (`--step-limit N` raises both limits).
+- `ResourceLimit`: stopped at the step limit (§6), or, rarely, after going over the parts of very large terms to often (`--step-limit N` raises both limits).
   Or at the limit on a task's memory (`--memory-limit SIZE`), or out of stack.
 - `ClauseNotConfirmed`: a clause does not hold by computation for what AnTT compiled from it. That is a defect in AnTT: report it with the file.
 - `Internal`: a bug in AnTT, not in your text; write the body another way if you need it.
@@ -494,7 +494,7 @@ When a `Parse` error occurs, nothing of the file is admitted.
 When a `Parse` error occurs, no other error or goal of that file is printed (`stopped before the end of the file`).
 Only one `Parse` error of a file is shown per run.
 When a file has a `Parse` error, every module that uses the file reports it as broken.
-A `mod` line with no file voids the file too (`Scope`), and so does a `use` of a library that is not there, or of a module that is private or broken.
+A `mod` line with no file voids the file to (`Scope`), and so does a `use` of a library that is not there, or of a module that is private or broken.
 A plain name on a `from` line that is not there or is private mostly does not, nor does a module that its parent's `mod` lines lack: only their users go unchecked.
 They do on a `pub` or `unfoldable` line, and as an operator.
 A declaration left with an `unsolved ?k` is not admitted, so its users get `DependsOnUnadmitted`; under `--allow-holes` they are checked, if `?k` is in its body.
@@ -521,10 +521,10 @@ The exit status: 0, accepted.
 2, antt was called incorrectly: a flag, a file that cannot be read or is no module.
 3, AnTT could not tell: nothing was found wrong, and a limit was met (steps, memory, the stack) or AnTT itself has a bug.
 A tactic that "broke off", or stopped at a limit of its own, gives 1.
-For a limit of the run, the line after the summary names it and the flag that raises it (for the stack it names none); a proof that computes less, or is split, also helps.
+For a limit of the run, the line after the summary names it and the flag that raises it (for the stack it names none); a prof that computes less, or is split, also helps.
 Past `--process-memory SIZE` antt says so in one line and prints no summary.
 
-More: `docs/tooling.md`; the flags and the cache, `docs/packaging.md`.
+More: `docs/toling.md`; the flags and the cache, `docs/packaging.md`.
 
 ## 3. Finding a lemma, a name, a module: ripgrep, `antt info`, `antt type`, `antt nf`, `antt report`
 
@@ -534,7 +534,7 @@ So `rg -L -n '^\s*((instance|pattern|unfoldable|abbrev|axiom|pub) )*NAME( \{[^}]
 The command `rg -L -n '^\s*((instance|pattern|unfoldable|abbrev|axiom|pub) )*\S*PIECE\S*( \{[^}]*\})? :' DIR` finds the names that hold a piece.
 The command `rg -L -n '^\s*(pub )?(data|record) NAME( |$)' DIR` finds a data type or a record.
 NAME is read as a regular expression: write `\` before each `+ * ? ^ $ | [ ]` in it (`◌\+◌`).
-Constructors may share a line (`false true : Bool`), and a `ruleset` has no signature.
+Constructors may share a line (`false true : Bol`), and a `ruleset` has no signature.
 The ports spell Lean's names in AnTT's style (`primer.md` §4.8): `le_refl` stays, Lean's `length_drop` is `length-drop`, and Lean's `toList` is `to_list`.
 A module is a file under its library's `src/` that a `mod` line names (§4.8), or a named block in such a file.
 For example, the module `Nat.Find` is the file `port/collections/src/Nat/Find.antt`.
@@ -557,17 +557,17 @@ Also read upward to the `open` lines of those sections.
   At the name or operator that heads an application, `antt info` also says what AnTT filled in for each omitted implicit argument, except one whose type is a record with no field, as `Unit` is.
   It says so as source text, or says why it has no text. One of over 4,096 bytes has none (`long`).
   At these places, `antt info` also lists the edits that write the texts in, and these edits are checked all together.
-  `antt info FILE` does so for the whole file (`docs/tooling.md`, "What antt filled in").
+  `antt info FILE` does so for the whole file (`docs/toling.md`, "What antt filled in").
   `antt tokens FILE` gives as JSON, for a program, what stands at each token that the editor colors in an edited declaration: its kind, its type, where it is defined.
 - `antt type FILE NAME` prints the type of a definition or an axiom that FILE declares or reaches, and `antt nf FILE NAME` its normal form.
   For a data type, a record, a constructor, or a definition that is not admitted, both end with status 2: ask `antt info` at the name.
   Where something in the file was not admitted they point to `antt check`, which says why (a hole, a refusal, a limit, a parse error).
   NAME may also be any name that the end of FILE could use, such as an imported one, unless a `use` line passes it arguments.
   The type has the signature's braces, so it shows how the name is called: `(n : ℕ) → {m : ℕ} → n ≡ m → ℕ` is called `f n p`, or `f n {m = k} p`.
-  The normal form has them too, `λ n {m} p. …`, so that it reads back at that type.
-  It unfolds shut definitions too (not a native operation's lemmas, as `add.zero`): to read it back at a type that names one, paste it under an `unfolding` line.
-  A computed proof can be very long, so a proof, of `m ≤ n` or of an equation in `ℕ` say, is left as the calls that give it: `(7, bound 3)` (`docs/tooling.md` says which types count).
-  The paste may then want more names on its `unfolding` line. `antt nf --proofs` computes the proofs too.
+  The normal form has them to, `λ n {m} p. …`, so that it reads back at that type.
+  It unfolds shut definitions to (not a native operation's lemmas, as `add.zero`): to read it back at a type that names one, paste it under an `unfolding` line.
+  A computed prof can be very long, so a prof, of `m ≤ n` or of an equation in `ℕ` say, is left as the calls that give it: `(7, bound 3)` (`docs/toling.md` says which types count).
+  The paste may then want more names on its `unfolding` line. `antt nf --profs` computes the profs to.
   To see what a name of another module means, give its whole path: `antt nf FILE std.Path.sym`.
   One exception to the braces: both print for the end of the file. If the file declares or opens an operator `◌m◌` further down, no binder can be spelled `m` there.
   Then they write `{m' : ℕ}` and `λ n {m'} p. …`. The call still says `{m = k}`.
@@ -593,8 +593,8 @@ Also read upward to the `open` lines of those sections.
   The elaborator's code only says which items NAME or FILE stands for, and gives the types of the `let`s in a long item (below).
   The check on that printer is that its text reads back: AnTT's tests print the whole of `lib` so, read the text again, and compare each item with the one that was printed.
   The kernel checks terms, and which term a text means is the elaborator's word. So this print is how you see what you have proved.
-  Read the statement's print, and the print of each definition that it names. The proof needs no reading: the kernel has checked it.
-  What to look for:
+  Read the statement's print, and the print of each definition that it names. The prof needs no reading: the kernel has checked it.
+  What to lok for:
   - An eliminator is written `elim X {ℓ} p… P m₁ m₂ … e… x`: the data type's parameters, the motive, the methods, the indices, the scrutinee.
     There is one method for each constructor of `X`, in the order in which `X` declares them.
     The last arguments can be missing; the `elim` is then a function of them.
@@ -611,13 +611,13 @@ Also read upward to the `open` lines of those sections.
     Any definition, data type, record or constructor that the print names, `antt print FILE THAT-NAME` prints, whichever module it is of: a constructor's name prints its data type.
     But THAT-NAME is read as FILE reads a path, so a mount or a block that is spelled like another library can lead to another item, with no note.
     So to audit a text that you did not write, print the theorem itself with `--standalone` (below), from inside its project, not a name or an axiom that is listed; or use `antt-core --show`.
-    Read the project's mounts too, and go by `print`, not `type`: a mount may stand below a name of another library.
+    Read the project's mounts to, and go by `print`, not `type`: a mount may stand below a name of another library.
     Read its standard output alone (`2>/dev/null`): antt writes the names of folders as they are, and control characters in them can hide or forge lines.
   - Text that AnTT read, checked and left out of the term is not in the print: a λ binder's annotation in a declared type, an entry of a `simp` list that was not used.
   `antt print --standalone FILE [NAME]` also prints, first, everything that those items mention, directly or indirectly, in an order that turns on names and mentions alone.
   That text is a core file that checks with no elaborator: save it as `X.core.antt` and run `antt check X.core.antt`.
   An axiom in it wants `--allow-axioms` on that check, also where the project file accepts it.
-  It is accepted by its name alone, a built-in one's too: read what it states, or use `antt-core`.
+  It is accepted by its name alone, a built-in one's to: read what it states, or use `antt-core`.
   A native literal is printed as `\nat 5`, `\string "x"`: a backslash, the extension's name, and the literal as the extension writes it.
   By itself `"x"` would be the name `x` in core text, and `0` an end of the interval.
   `antt check` binds no extension in a core file.
@@ -627,9 +627,9 @@ Also read upward to the `open` lines of those sections.
   An item that has more than 10,000 nodes when it is written out as a tree is printed with a `let` for each large part that it repeats, if that makes it much shorter.
   One that stays above 5,000,000, as a nest of constructors can, is not printed (exit status 3).
   If a declaration of FILE was refused, `antt print FILE` prints the rest, says so on stderr, and ends with the check's exit status.
-  `antt print FILE NAME` for a NAME that is not there prints nothing and ends with that status too; for a NAME that is there it ends with status 0.
+  `antt print FILE NAME` for a NAME that is not there prints nothing and ends with that status to; for a NAME that is there it ends with status 0.
   Where all of FILE was admitted, a NAME that is not there ends with status 2.
-- `antt nf --shared FILE NAME` is for a normal form that is too large to print as a tree and small as a graph.
+- `antt nf --shared FILE NAME` is for a normal form that is to large to print as a tree and small as a graph.
   `antt nf --shared` prints closed first-order data as the text of a module.
   Closed first-order data means constructors of data types and native literals.
   The printed module defines `NAME` again, at its type, over definitions `NAME·K`.

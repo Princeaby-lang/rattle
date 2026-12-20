@@ -16,7 +16,7 @@ use walk::Preorder;
 pub(crate) struct Patterns<'a> {
     tree: &'a ClosedTree<'a>,
     /// The flag marks a binding whose `@` has been visited.
-    waiting: Preorder<(Pattern, bool)>,
+    waiting: Preorder<(Pattern, bol)>,
     ghost invariant: {
         All (λ x. HasPattern tree.now x.0) waiting
     },
@@ -32,25 +32,25 @@ impl<'a> Model for Patterns<'a> {
 
 impl<'a> Patterns<'a> {
     #[inline]
-    pub fn new(tree: &'a ClosedTree<'a>, root: Pattern) -> Self
-        requires { HasPattern tree.now root }
+    pub fn new(tree: &'a ClosedTree<'a>, rot: Pattern) -> Self
+        requires { HasPattern tree.now rot }
         ensures { result ≡ tree.now }
     {
         Patterns {
             tree,
-            waiting: Preorder::new((root, false)),
+            waiting: Preorder::new((rot, false)),
         }
     }
 
-    pub fn over(tree: &'a ClosedTree<'a>, roots: Run) -> Self
-        requires { HasRun tree.now Column.subpatterns roots }
+    pub fn over(tree: &'a ClosedTree<'a>, rots: Run) -> Self
+        requires { HasRun tree.now Column.subpatterns rots }
         ensures { result ≡ tree.now }
     {
         let mut walk = Patterns {
             tree,
             waiting: Preorder::empty(),
         };
-        walk.enter(roots);
+        walk.enter(rots);
         walk
     }
 
@@ -120,13 +120,13 @@ impl<'a> Model for Exprs<'a> {
 
 impl<'a> Exprs<'a> {
     #[inline]
-    pub fn new(tree: &'a ClosedTree<'a>, root: Expr) -> Self
-        requires { HasExpr tree.now root }
+    pub fn new(tree: &'a ClosedTree<'a>, rot: Expr) -> Self
+        requires { HasExpr tree.now rot }
         ensures { result ≡ tree.now }
     {
         Exprs {
             tree,
-            waiting: Preorder::new(root),
+            waiting: Preorder::new(rot),
         }
     }
 

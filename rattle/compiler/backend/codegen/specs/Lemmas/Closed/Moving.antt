@@ -10,14 +10,14 @@ from RattleLanguage.Floats use is_pattern, some_nan
 from RattleLanguage.Layout use
     can_restrict, composite_layout, if_small, is_vector, layout_of, layout_within, shape_by
 from RattleLanguage.Layout.Scalars use
-    Layout, bool_layout, float_layout, int_layout, maybe_nan_layout, maybe_uninit_layout, no_niche,
+    Layout, bol_layout, float_layout, int_layout, maybe_nan_layout, maybe_uninit_layout, no_niche,
     pattern_bytes, pointer_layout, restricted, scalar_layout, unit_layout
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, elements, encode_fields, encode_variant,
     field_range, is_number, tag_of_variant, with_tag
 from RattleLanguage.Options use bind, is_some, only_if, pair_up, traverse
-from RattleLanguage.Proofs.EveryLayout use Arranged, arranged
-from RattleLanguage.Proofs.Options use All, all_at, bind_found, only_if_found, traverse_found
+from RattleLanguage.Profs.EveryLayout use Arranged, arranged
+from RattleLanguage.Profs.Options use All, all_at, bind_found, only_if_found, traverse_found
 from RattleLanguage.Syntax use IntTy, Ty, TypeDefinition
 from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Types use
@@ -25,9 +25,9 @@ from RattleLanguage.Types use
     simd_of
 from RattleLanguage.Value use
     Pointer, Value, Values, aggregate, eqb_Format, next_value, no_provenance, no_values, ptr
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -52,12 +52,12 @@ mod _ (target : Target) where
           → AllMove (next_value a old) (next_value b new)
 
 -- If the first has bytes then so does the second. A range of valid numbers needs them to be the same.
-abbrev Follows : (is_exact : Bool) → Option Bytes → Option Bytes → Type 0
+abbrev Follows : (is_exact : Bol) → Option Bytes → Option Bytes → Type 0
 Follows _ none _ = Unit
 Follows _ (some _) none = ⊥
 Follows is_exact (some old) (some new) = is_exact ≡ true → old ≡ new
 
-mod _ (is_exact : Bool) where
+mod _ (is_exact : Bol) where
   itself : (found : Option Bytes) → Follows is_exact found found
   itself none = tt
   itself (some _) = λ _. refl
@@ -70,7 +70,7 @@ mod _ (is_exact : Bool) where
   follows_bind (some _) none _ _ never _ = absurd never
   follows_bind (some a) (some b) _ _ same next = next a b same
 
-  follows_cond : (test : Bool) (old new : Option Bytes)
+  follows_cond : (test : Bol) (old new : Option Bytes)
       → Follows is_exact old new
       → Follows is_exact (cond test old none) (cond test new none)
   follows_cond true _ _ follows = follows
@@ -84,7 +84,7 @@ after_exact (some _) none _ never = absurd never
 after_exact (some a) (some _) f same =
     subst (λ it. Follows false (f a) (f it)) (same refl) (itself false (f a))
 
-when_allowed : (old : Option Bytes) (test : Bool) (bytes : Bytes)
+when_allowed : (old : Option Bytes) (test : Bol) (bytes : Bytes)
     → test ≡ true
     → Follows false old (only_if test bytes)
 when_allowed none _ _ _ = tt
@@ -94,7 +94,7 @@ when_allowed (some _) false _ never = false≢true never
 nan_is_pattern : (format : Format) (choice : ℕ) → is_pattern format (some_nan format choice) ≡ true
 nan_is_pattern _ _ = grind_qf
 
-mod _ (target : Target) (is_exact : Bool) where
+mod _ (target : Target) (is_exact : Bol) where
   abbrev Keeps : Layout → Type 0
   Keeps layout =
       (m n : ℕ) (old new : Value)
@@ -251,8 +251,8 @@ mod _ (declarations : Declarations) where
 
   scalar_keeps : (ty : Ty) → IfAny Holds (scalar_layout declarations.target ty)
   scalar_keeps Ty.unit = plain_keeps (unit_layout.encode 0) (λ _. refl) λ _ _ _. refl
-  scalar_keeps Ty.bool =
-      plain_keeps ((bool_layout declarations.target).encode 0) (λ _. refl) λ _ _ _. refl
+  scalar_keeps Ty.bol =
+      plain_keeps ((bol_layout declarations.target).encode 0) (λ _. refl) λ _ _ _. refl
   scalar_keeps (Ty.float format) =
       plain_keeps ((float_layout declarations.target format).encode 0) (λ _. refl) λ _ _ _. refl
   scalar_keeps (Ty.int ty) = int_keeps declarations.target false ty
@@ -277,10 +277,10 @@ mod _ (declarations : Declarations) where
     abbrev inner : Concrete → Option Layout
     inner = layout_within declarations depth
 
-    abbrev ShapeKeeps : (is_exact : Bool) → Shape → Type 0
+    abbrev ShapeKeeps : (is_exact : Bol) → Shape → Type 0
     ShapeKeeps is_exact shape = All (AllKeep declarations.target is_exact) shape.variants
 
-    composite_keeps : (is_exact : Bool) (ty : Concrete)
+    composite_keeps : (is_exact : Bol) (ty : Concrete)
         → IfAny (ShapeKeeps is_exact) (shape_by declarations inner ty)
         → IfAny (Keeps declarations.target is_exact) (composite_layout declarations inner ty)
     composite_keeps is_exact ty keep =
@@ -298,7 +298,7 @@ mod _ (declarations : Declarations) where
       abbrev instance : Concrete
       instance = instance_of id arguments
 
-      instance_keeps : (is_exact : Bool)
+      instance_keeps : (is_exact : Bol)
           → ((shape : Shape) (it : Arranged declarations depth id shape)
               → All (All (Keeps declarations.target is_exact)) it.variants)
           → IfAny

@@ -32,13 +32,13 @@ from RattleSep.Place {𝓁} use each_field
 from RattleSep.Places.Fields {𝓁} use points_fields, points_tag
 from RattleSep.Places.Laws {𝓁} use points_place, points_split
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, assoc', first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, assoc', first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use is_variant, spread_typed, typed_values
 from RattleTypes.Rules.Borrows {𝓁} use fracture, lend
 from RattleTypes.Rules.Ownership {𝓁} use at_a_place, pack_shared_elastic, share_lent
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -58,8 +58,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       Freezes T (left_of m) (first_value values) × AllFreeze rest (right_of m) (other_values values)
   AllFreeze _ _ _ = Unit {𝓁 + 1}
 
-  pub readable_for_good : (Φ : Share → Formula) (q : Share) → mean (Φ q) ⇛ fractured [] Φ
-  readable_for_good Φ q = lend emp [] (Φ q) ▸ entailed (first _) ▸ fracture emp [] Φ q
+  pub readable_for_god : (Φ : Share → Formula) (q : Share) → mean (Φ q) ⇛ fractured [] Φ
+  readable_for_god Φ q = lend emp [] (Φ q) ▸ entailed (first _) ▸ fracture emp [] Φ q
 
   -- A type's own crate says how one of its values is shared.
   pub freezes_by : {m : Model} {v : Value} (T : Name) (d : Definition)
@@ -79,8 +79,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   scalar_freezes ty v =
       let a = datum (a_witness (scalar ty)) in
       freezes_by (Scalar ty) (scalar_type a) (ap (or_no_type a) B.scalars.is) λ q p.
-        readable_for_good (λ r. fpoints (scalar ty) r p v) q
-        ▸ entailed (choosing _ (v, refl) itself)
+        readable_for_god (λ r. fpoints (scalar ty) r p v) q
+        ▸ entailed (chosing _ (v, refl) itself)
 
   fields_freeze :
       (q : Share) (last : Assertion) (fields : Name) (m : Model) (values : Values)
@@ -123,11 +123,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             fields_freeze (half q) (remainder c (half q) p k) fields (right_of m) (values_in v)
               (λ i. field_pointer c k i p) each)
         update [ "tag" ] [ "tag" ]
-            (readable_for_good (λ r. fatom (has_variant c r p k)) (half (half q)))
+            (readable_for_god (λ r. fatom (has_variant c r p k)) (half (half q)))
         update [ "padding" ] [ "padding" ]
-            (readable_for_good (λ r. fatom (has_remainder c r p k)) (half q))
+            (readable_for_god (λ r. fatom (has_remainder c r p k)) (half q))
         finish [ "padding", "tag", "fields" ]
-            (mono (choosing _ (is.in_range, is.model_is, is.is_trimmed) itself) itself)
+            (mono (chosing _ (is.in_range, is.model_is, is.is_trimmed) itself) itself)
 
   -- A reference also needs what it points to, so a struct that holds one isn't covered.
   pub frozen_ref : (T : Name) (m : Model) (q : Share) (l p : Pointer)
@@ -136,8 +136,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     let a = args (region []) T
     begin [ "pointer", "target" ]
     is_place ← learn [ "pointer" ] (points_place _ _ _ _)
-    update [ "pointer" ] [ "pointer" ] (readable_for_good (λ r. fpoints reference r l (ptr p)) q)
+    update [ "pointer" ] [ "pointer" ] (readable_for_god (λ r. fpoints reference r l (ptr p)) q)
     have [ "pointer", "target" ] [ "lent" ]
-        (choosing _ p itself ⨾ same (mean ((ref_type a).lent [] m l)))
+        (chosing _ p itself ⨾ same (mean ((ref_type a).lent [] m l)))
     update [ "lent" ] [ "shared" ] (pack_shared_elastic emp B.refs reference a [] m l is_place)
     finish [ "shared" ] itself

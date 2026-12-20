@@ -14,24 +14,24 @@ use engine::Mode;
 use layout::{Items, Missing};
 use limits::{BATCHES_PER_SERIES, CompilationConfig, SERIES_PER_THREAD};
 use mir::PackedFunction;
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 
 /// What the queries would give, or `None` if they have to run, as for an error.
 pub fn code(
     session: &Session,
     batches: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<Vec<Arc<Compiled>>> {
     if matches!(session.passes.mode, Mode::Incremental) {
         return None;
     }
 
-    let others = pool.threads().saturating_sub(1);
+    let others = pol.threads().saturating_sub(1);
     let wanted = others.saturating_mul(SERIES_PER_THREAD).saturating_add(1);
     let size = batches.len().div_ceil(wanted).min(BATCHES_PER_SERIES);
     let mut all = Vec::with_capacity(batches.len());
-    for some in pool.map(&parallel::pieces(batches, size), |it| {
+    for some in pol.map(&parallel::pieces(batches, size), |it| {
         in_series(session, it)
     }) {
         all.append(&mut some?);

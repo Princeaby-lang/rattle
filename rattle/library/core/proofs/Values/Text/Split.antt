@@ -16,7 +16,7 @@ from Rattle.core.specs.Text.Utf8 use IsLast, encode
 from native.List use
     drop, drop_left, get_elem?, get_elem?-eq-get_or, length, length-append, length-eq-zero_iff,
     lengths, take, take-append_of_le, take_left
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -38,7 +38,7 @@ pub str-search-impl-RefStr-a-last_match-invariant_of-result :
 str-search-impl-RefStr-a-last_match-invariant_of-result _ it =
     let at_end = it.is_char_boundary.ensures.value.0 it.if-is_char_boundary.is in
     let cuts = it.cut_at-rest.ensures in
-    let parts = test_cut it.loop-self.end _ it.is_char_boundary.ensures.is_utf8 at_end in
+    let parts = test_cut it.lop-self.end _ it.is_char_boundary.ensures.is_utf8 at_end in
     let fits = it.suffix_len.ensures.fits _ it.in-Some-suffix_len.is in
     let inner = test_cut _ it.cut_at-rest.result.0.now (rw cuts.front parts.0) fits.1 in
     record { are_text = (rw (it.cut_back-before.ensures.value fits.1).1 inner.1, rw cuts.rest parts.1) }
@@ -66,10 +66,10 @@ before_char : (text rest : List ℕ) (c i : ℕ)
     → i + 1 ≤ length text
     → IsBoundary text i
     → i ≤ length rest
-before_char text rest c i last room at = le_of_not-lt λ past.
+before_char text rest c i last rom at = le_of_not-lt λ past.
     let k = i - length rest in
     let long : length text ≡ length rest + length (encode c) = ap length last.1 ∙ length-append rest (encode c) in
-    let next = get_elem?-eq-get_or (encode c) 0 {n = k} (omega only (past, room, long)) in
+    let next = get_elem?-eq-get_or (encode c) 0 {n = k} (omega only (past, rom, long)) in
     let place : i ≡ length rest + k = omega only past in
     at.1 _ (omega only past) ((λ j. get_elem? (last.1 j) (place j)) ∙ in_suffix rest (encode c) k ∙ next)
       (continues c k _ (omega only past) next)
@@ -78,8 +78,8 @@ none_before : (ends : Matcher) (text rest : List ℕ) (c low : ℕ)
     → IsLast text c rest
     → NoneEnds ends rest low
     → NoneEndsBefore ends text low 1
-none_before ends text rest c low last h i from room at =
-    let within = before_char text rest c i last room at in
+none_before ends text rest c low last h i from rom at =
+    let within = before_char text rest c i last rom at in
     let start : length text - length (encode c) ≡ length rest = grind only (lengths, last.1) in
     let front : take (length rest) text ≡ rest = ap (take (length rest)) last.1 ∙ take_left rest (encode c) in
     let there = boundary_in_front text i (length rest) (within, at, rw start at (before_last text c rest last)) in

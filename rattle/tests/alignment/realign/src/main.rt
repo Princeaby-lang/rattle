@@ -10,7 +10,7 @@ use base::ItemIndex;
 use file_header::Header;
 use limits::CompilationConfig;
 use object::{Contents, Data, Definition, Object};
-use pool::Pool;
+use pol::Pol;
 use std::process::ExitCode;
 
 const WIDE: u64 = 8192;
@@ -31,12 +31,12 @@ fn run() -> Option<()> {
     let widest = arguments.next()?.parse().ok()?;
     let file = std::fs::read(&arguments.next()?).ok()?;
 
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let (header, rest) = Header::split(&file)?;
     let (versions, contents) = file_header::split_versions(rest)?;
     let size = encoding::to_bytes(&CompilationConfig::default()).len();
     let (limits, rest) = contents.split_at_checked(size)?;
-    let object = Object::from_bytes(object::without_listing(rest)?, &pool)?;
+    let object = Object::from_bytes(object::without_listing(rest)?, &pol)?;
 
     let mut definitions = Vec::new();
     for batch in object.batches() {
@@ -49,7 +49,7 @@ fn run() -> Option<()> {
     let mut out = header.to_bytes();
     file_header::push_versions(&mut out, versions);
     out.extend_from_slice(limits);
-    out.append(&mut object.to_file(&ItemIndex::new(), &pool).ok()?.concat());
+    out.append(&mut object.to_file(&ItemIndex::new(), &pol).ok()?.concat());
     std::fs::write(&arguments.next()?, out.as_slice()).ok()
 }
 

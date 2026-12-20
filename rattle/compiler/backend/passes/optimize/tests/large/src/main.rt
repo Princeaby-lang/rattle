@@ -15,7 +15,7 @@ use limits::{CompilationConfig, MAX_OPTIMIZED_LABELS};
 use mir::{AllStatements, Statement};
 use mir_library::{Bodies, Library};
 use mir_optimizer::{Budget, rewrite};
-use pool::Pool;
+use pol::Pol;
 use rewritten::count_refused;
 use programs::{LARGE, MAIN};
 
@@ -28,30 +28,30 @@ fn main() {
             programs::coroutine(300, 0),
             100
         ),
-        ("100 labels in two loops", programs::coroutine(100, 2), 40),
+        ("100 labels in two lops", programs::coroutine(100, 2), 40),
         (
-            "too many labels",
+            "to many labels",
             programs::coroutine(MAX_OPTIMIZED_LABELS + 1, 0),
             0
         ),
-        ("too many copies", programs::coroutine(1000, 200), 0),
+        ("to many copies", programs::coroutine(1000, 200), 0),
         ("a split value passed whole", programs::passes_whole(40), 7),
         ("a large recursive function", programs::recursive(30_000), 3),
         ("calls in 100 blocks", programs::nested(12_000, 100), 0),
         ("calls in 1,000 blocks", programs::nested(12_000, 1000), 0),
     ];
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     for (name, program, argument) in cases {
-        report(name, program, argument, &pool);
+        report(name, program, argument, &pol);
     }
 }
 
-fn report(name: &str, program: Bodies, argument: u128, pool: &Pool) {
+fn report(name: &str, program: Bodies, argument: u128, pol: &Pol) {
     let (main, crates) = (ItemId::from_bits(MAIN), vec![program]);
     let library = Library::new(&crates, CompilationConfig::default());
     let (own, budget) = (&crates[0], Budget::large());
-    let refused = count_refused(main, own, &library, budget, pool);
-    let result = rewrite(main, own, library.lend(), library.lend(), budget, pool);
+    let refused = count_refused(main, own, &library, budget, pol);
+    let result = rewrite(main, own, library.lend(), library.lend(), budget, pol);
 
     let (mut before, mut after) = (load(own), load(own));
     let (mut size, mut calls, mut locals) = (None, 0, 0);
@@ -73,7 +73,7 @@ fn report(name: &str, program: Bodies, argument: u128, pool: &Pool) {
     );
 }
 
-fn is_call(statement: &Statement<'_>) -> bool {
+fn is_call(statement: &Statement<'_>) -> bol {
     matches!(statement, Statement::Call(..))
 }
 

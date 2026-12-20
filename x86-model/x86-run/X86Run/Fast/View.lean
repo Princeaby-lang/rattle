@@ -10,7 +10,7 @@ variable {n : Nat}
 structure Decoded (cfg : Config n) where
   core : Fin n
   mode : Mode
-  apx : Bool
+  apx : Bol
   bytes : List Byte
   instr : Instr
   length : Nat
@@ -31,9 +31,9 @@ structure View (cfg : Config n) (σ : Type) where
   memo : Memo cfg
   retired : UInt64
   /-- A choice was just offered, so the next choice may size a batch. -/
-  small : Bool
+  small : Bol
   /-- The next step needs the interpreter. -/
-  blocked : Bool
+  blocked : Bol
 
 variable {cfg : Config n} {σ : Type} [Ram σ] (s : X86Machine n) (i : Fin n)
 

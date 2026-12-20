@@ -21,7 +21,7 @@ use X86.Config.Choice.Choice.{
 use X86.Delivery.Tss
 use X86.Delivery.Tss.{SystemTable-ioMapBase, longModeTask}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqNat, false, modNat, mulNat, subBits,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqNat, false, modNat, mulNat, subBits,
   subNat, suc, zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌||◌,
   ◌∷◌,
 }
@@ -76,7 +76,7 @@ Port-checkMap p = do
 unfoldable pub Port-authorize : (p : Port) → Sem Unit
 Port-authorize p = do r ← regs; when (! Regs-ioPrivileged r || Regs-inV86Mode r) (Port-checkMap p)
 
-unfoldable pub Port-aligned : (p : Port) → Bool
+unfoldable pub Port-aligned : (p : Port) → Bol
 Port-aligned p = Bits.toNat p.number % Port-bytes p == 0
 
 -- The offset and width of the largest aligned parts of a misaligned access.
@@ -196,8 +196,8 @@ Port-writeString p permit seg addressSize times =
     Port-permittedFirst permit s (StringInstr.source s seg 0)
       (Port-writing permit (Port-transfer s do Port-write p (← StringInstr.loadSource s seg 0)))
 
--- The permission is not looked up again if it was `granted` already.
-unfoldable pub runAfter : (granted : Bool) → PortInstr → Sem Unit
+-- The permission is not loked up again if it was `granted` already.
+unfoldable pub runAfter : (granted : Bol) → PortInstr → Sem Unit
 runAfter granted (inPort size number) = do
   let port : Port = record { number = (← Port-numbered number); width = size }
   Port-reading (when (! granted) (Port-authorize port))

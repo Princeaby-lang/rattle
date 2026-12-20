@@ -20,20 +20,20 @@ from RattleMini.Words use Half, Word, high, low
 from RattleMini.X64 use
     Target, comparing, comparison, in_half, is_chain, is_working, item_address, long_division,
     long_operands, operands, reload, skipping, small, source, spill
-use RattleMiniProof.Machine.Meaning as Meaning
-from RattleMiniProof.Machine.Meaning use AllIn, CanCompute, address_for, half_of, joined, value
-from RattleMiniProof.Machine.Placed use
+use RattleMiniProf.Machine.Meaning as Meaning
+from RattleMiniProf.Machine.Meaning use AllIn, CanCompute, address_for, half_of, joined, value
+from RattleMiniProf.Machine.Placed use
     At, first_of, given_code, not_invalid, past, past-join, rest_of, size_of-nothing, was_given
-from RattleMiniProof.Machine.Processor use IsAt, SameBut, Station, still_at
-from RattleMiniProof.Machine.X64.Comparison use compares
-from RattleMiniProof.Machine.X64.Division use divides
-from RattleMiniProof.Machine.X64.Operands use
+from RattleMiniProf.Machine.Processor use IsAt, SameBut, Station, still_at
+from RattleMiniProf.Machine.X64.Comparison use compares
+from RattleMiniProf.Machine.X64.Division use divides
+from RattleMiniProf.Machine.X64.Operands use
     Sets, by_setting, can_read, changed_then, changes_only_working, effective_under, operands_run,
     register_is_working, reloads, saves, sets, sets_as, sets_twice, slot_is_kept, source_is
-from RattleMiniProof.Machine.X64.Runs use Changed, Computes, Runs, changed_is_kept, working_is_kept
-from RattleMiniProof.Machine.X64.Steps use step, step_branch
-from native.Bool use eqb
-from std.Bool use Bool, true
+from RattleMiniProf.Machine.X64.Runs use Changed, Computes, Runs, changed_is_kept, working_is_kept
+from RattleMiniProf.Machine.X64.Steps use step, step_branch
+from native.Bol use eqb
+from std.Bol use Bol, true
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -59,8 +59,8 @@ working_sets {depth} r is first last =
     changed_then (λ other is_kept. (is_kept, register_is_working r other is is_kept)) (omega only)
       first (by_setting {depth = depth} last)
 
-as_working : {stack depth : ℕ} {s t : Core} (chain : Bool)
-    → Changed stack depth (RattleMiniProof.Machine.X64.Runs.changes chain Rax) s t
+as_working : {stack depth : ℕ} {s t : Core} (chain : Bol)
+    → Changed stack depth (RattleMiniProf.Machine.X64.Runs.changes chain Rax) s t
     → Changed stack depth is_working s t
 as_working chain it = record {
   registers = λ r is_kept. it.registers r (changes_only_working chain Rax r refl is_kept);
@@ -110,13 +110,13 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
             let (near, is_low) = station.fits.places item offset is_place in
             let is_slot : effective (under Rbp image_depth) s
                 ≡ station.frame.pointer - image_depth =
-              effective_under Rbp image_depth s (omega only (at.pointer, station.has_room))
+              effective_under Rbp image_depth s (omega only (at.pointer, station.has_rom))
                 (omega only (at.pointer, station.fits.pointer))
               ∙ ap (◌- image_depth) at.pointer in
             let image : read 8 (effective (under Rbp image_depth) s) s.bytes ≡ station.frame.image =
               ap (λ a. read 8 a s.bytes) is_slot
               ∙ load_cong 8 _ _ bytes s.bytes
-                  (λ i _. ap (◌% 256) (at.has_bytes _ (omega only station.has_room)))
+                  (λ i _. ap (◌% 256) (at.has_bytes _ (omega only station.has_rom)))
               ∙ at.image in
             let word = read 8 (effective (under Rbp image_depth) s) s.bytes in
             let first = set_register r word s in
@@ -145,7 +145,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                         lands)))))
 
   -- The flags come from comparing these.
-  pub comparing_runs : {chain : Bool} {a : ℕ} (first second : Target) (b : Word)
+  pub comparing_runs : {chain : Bol} {a : ℕ} (first second : Target) (b : Word)
       → Computes goal station bytes chain a first
       → Computes goal station bytes (is_chain b) (value station.frame bytes b) second
       → CanCompute station.frame station.rights bytes b
@@ -190,7 +190,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
         × Changed station.stack depth is_working s t
 
   pub skips :
-      {chain : Bool} {n : ℕ} (found : Option (Code × Condition)) (plain : Target)
+      {chain : Bol} {n : ℕ} (found : Option (Code × Condition)) (plain : Target)
       (depth distance from : ℕ) (s : Core)
       → ((it : Code × Condition) → found ≡ some it → Tests n depth it)
       → Computes goal station bytes chain n plain
@@ -223,7 +223,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
             is_low refl (λ holds. taken (grind_qf only (holds, has)) _ still)
             λ fails. same_address end (not_taken (grind_qf only (fails, has)) _ still))
 
-  long_operands_run : {ca cb cc cd : Bool} {na nb nc nd : ℕ} (a b c d : Target)
+  long_operands_run : {ca cb cc cd : Bol} {na nb nc nd : ℕ} (a b c d : Target)
       → Computes goal station bytes ca na a
       → Computes goal station bytes cb nb b
       → Computes goal station bytes cc nc c
@@ -283,17 +283,17 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                                   ∙ has4,
                                 set7.has
                                   ∙ ap (read 8 _) (set6.bytes ∙ set5.bytes)
-                                  ∙ slot_is_kept from3 (omega only (in3, station.has_room))
+                                  ∙ slot_is_kept from3 (omega only (in3, station.has_rom))
                                   ∙ has3,
                                 set7.others Rcx refl
                                   ∙ set6.has
                                   ∙ ap (read 8 _) set5.bytes
-                                  ∙ slot_is_kept from2 (omega only (in2, station.has_room))
+                                  ∙ slot_is_kept from2 (omega only (in2, station.has_rom))
                                   ∙ has2,
                                 set7.others R8 refl
                                   ∙ set6.others R8 refl
                                   ∙ set5.has
-                                  ∙ slot_is_kept from1 (omega only (in1, station.has_room))
+                                  ∙ slot_is_kept from1 (omega only (in1, station.has_rom))
                                   ∙ has1,
                                 working_sets Rdx refl
                                   (working_sets Rcx refl
@@ -311,7 +311,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       step (Mov Rax (Reg r)) code tt tt refl (rest _ (sets_as (sets Rax _ s.flags s) has))
 
   pub divides_long :
-      {ca cb cc cd : Bool} {na nb nc nd : ℕ} (a b c d : Target) (half : Half)
+      {ca cb cc cd : Bol} {na nb nc nd : ℕ} (a b c d : Target) (half : Half)
       (low_word high_word : Register) (n : ℕ)
       → Computes goal station bytes ca na a
       → Computes goal station bytes cb nb b
@@ -345,7 +345,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                     working_sets Rax refl
                       (working_then {deeper = 0} changed (in_registers same same_bytes)) last))
 
-  pub compares_bytes : {cl cr : Bool} {left right count : ℕ} (a b c : Target) (chain : Bool)
+  pub compares_bytes : {cl cr : Bol} {left right count : ℕ} (a b c : Target) (chain : Bol)
       → Computes goal station bytes cl left a
       → Computes goal station bytes cr right b
       → Computes goal station bytes chain count c
@@ -378,7 +378,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               let has_left : s3.register Rax ≡ left = set.others Rax refl ∙ is_left in
               let has_count : s3.register Rcx ≡ count = set.others Rcx refl ∙ is_count in
               let has_right : s3.register Rsi ≡ right =
-                set.has ∙ slot_is_kept to2 (omega only (inside, station.has_room)) ∙ has in
+                set.has ∙ slot_is_kept to2 (omega only (inside, station.has_rom)) ∙ has in
               compares goal s3 bytes (rest_of code2)
                 (rw (has_left, has_count) (can_read station at3 left count reads_left).0)
                 (rw (has_right, has_count) (can_read station at3 right count reads_right).0)

@@ -3,10 +3,10 @@
 module
 
 public import X86User.Linux.Execve.Loaded
-public import X86User.Proofs.Fair
-public import X86User.Proofs.Plain
-public import X86Demo.ProofInfra.Proofs.Calls
-public import X86Demo.ProofInfra.Proofs.Linear
+public import X86User.Profs.Fair
+public import X86User.Profs.Plain
+public import X86Demo.ProfInfra.Profs.Calls
+public import X86Demo.ProfInfra.Profs.Linear
 
 /-! A program whose every state steps follows its plan. -/
 
@@ -24,7 +24,7 @@ theorem upper_half {a : U64} (high : a.field 47 17 = 0x1FFFF) : 2 ^ 64 - 2 ^ 47 
 theorem masked_tf (mask : U64) (off : r.systemFlags.tf = false) :
     (SystemFlags.ofBits (r.rflags &&& mask)).tf = false := by
   simp [SystemFlags.ofBits, Regs.rflags, Flags.toBits, SystemFlags.toBits, Bits.ofFlags, off,
-    Bits.setBit, Bits.splice, Bits.slice, Bits.zext, Bits.bit, Bits.ofBool]
+    Bits.setBit, Bits.splice, Bits.slice, Bits.zext, Bits.bit, Bits.ofBol]
 
 theorem RestoreKept.same : ∀ x, RestoreKept x x
   | none => trivial
@@ -49,7 +49,7 @@ theorem WpEnv.Runs.systemCall {s : WpEnv} {x Q} (o : Ordinary s.config r)
   have enabled := o.system.syscall
   have long := o.system.longMode
   have entry := o.system.lstar
-  simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at enabled long entry
+  simp only [Bol.and_eq_true, Bol.not_eq_true', beq_iff_eq] at enabled long entry
   have canonical := canonical_high (r := r) (upper_half entry.1)
   have shadow : r.shadowEnabled = false := by
     simp [Regs.shadowEnabled, o.enforcement, CetControl.ofBits, Bits.bit]
@@ -79,7 +79,7 @@ theorem WpEnv.Runs.systemCall {s : WpEnv} {x Q} (o : Ordinary s.config r)
   all_goals exact tracked _ _
 
 namespace Linux
-variable {f : Footprint} {W : World interface ω} {goal : TraceSpec interface} {i : Nat}
+variable {f : Fotprint} {W : World interface ω} {goal : TraceSpec interface} {i : Nat}
   {p : Program σ} {x : σ} {v : View interface State} {subset : InstrSet}
 
 theorem Program.again {u} (now : (p.plan i).Inv x u v) : Resumed ((p.plan i).After x true) u v :=

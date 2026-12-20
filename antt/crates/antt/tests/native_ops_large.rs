@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The `nat` extension's operations on large numerals, through the kernel: both numerals large, but for a power's exponent.
-//! The unary bodies of `native_ops_law.rs` cannot reach them. The right answers are `big::Big`'s, by schoolbook arithmetic
+//! The unary bodies of `native_ops_law.rs` cannot reach them. The right answers are `big::Big`'s, by scholbok arithmetic
 //! that shares no code with `nat`'s library.
 
 use antt_elab::elab::error::ElabErrorKind;
@@ -18,7 +18,7 @@ mod big;
 /// Each claim has a twin that claims one more, or for `compare` another constructor. The twin must be refused: a kernel
 /// that compared nothing would fail here.
 #[test]
-fn on_large_numerals_the_kernel_accepts_the_schoolbook_answer_and_no_other() {
+fn on_large_numerals_the_kernel_accepts_the_scholbok_answer_and_no_other() {
     use big::Big;
     use std::cmp::Ordering;
     let small = Big::from_u128;
@@ -137,7 +137,7 @@ fn on_large_numerals_the_kernel_accepts_the_schoolbook_answer_and_no_other() {
         let amiss: Vec<_> = expected.iter().filter(|e| !found(e)).collect();
         assert!(
             amiss.is_empty(),
-            "these declarations did not get the status that schoolbook arithmetic expects, which stands beside each: {amiss:?}"
+            "these declarations did not get the status that scholbok arithmetic expects, which stands beside each: {amiss:?}"
         );
         let claims = expected.len() / 2;
         eprintln!("{claims} claims on large numerals admitted, and their {claims} twins refused");

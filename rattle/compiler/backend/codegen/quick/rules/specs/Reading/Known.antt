@@ -8,7 +8,7 @@ from Rattle.flat_ir.specs.Meaning use State, move, number, returns, word
 from Rattle.flat_ir.specs.Program use
     Encloses, IsShaped, Placement, Program, address_of, kind_at, lasting, op_at, outermost, shared,
     target
-from Rattle.flat_ir.types use Kind, Room
+from Rattle.flat_ir.types use Kind, Rom
 from Rattle.flat_rules.specs.Holding use AreHidden
 from Rattle.flat_rules.specs.Knowing use IsInformed
 from Rattle.flat_rules.specs.Reading.Data use
@@ -44,7 +44,7 @@ from RattleLemmas.Memory use can_read
 from RattleMemory.Memory use Block
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -62,40 +62,40 @@ locals_in (further place source) = local_in source ++ locals_in place
 locals_in (unaligned place) = locals_in place
 
 pub data Home : Type 0 where
-  stored : Datum → Home  -- in variables, or in a room of its own
+  stored : Datum → Home  -- in variables, or in a rom of its own
   computed : Datum → Home  -- in values, while the local has a loan
   nowhere : Home
 
-abbrev pub AreFirst : (rooms objects : List Room) → Type 0
-AreFirst rooms objects =
-    (object : ℕ) (room : Room)
-    → get_elem? rooms object ≡ some room
-    → get_elem? objects object ≡ some room
+abbrev pub AreFirst : (roms objects : List Rom) → Type 0
+AreFirst roms objects =
+    (object : ℕ) (rom : Rom)
+    → get_elem? roms object ≡ some rom
+    → get_elem? objects object ≡ some rom
 
--- How far the making of rooms has come.
+-- How far the making of roms has come.
 pub record Mark : Type 0 where
   pub objects : ℕ
-  -- The innermost room that is open, or `shared`. If it is `lasting`, each new room lasts.
+  -- The innermost rom that is open, or `shared`. If it is `lasting`, each new rom lasts.
   pub inner : ℕ
-  pub rooms : List Room  -- some first objects, which the claims about `inner` rest on
-  pub shares : Bool  -- the caller's memory may be the room for the result
+  pub roms : List Rom  -- some first objects, which the claims about `inner` rest on
+  pub shares : Bol  -- the caller's memory may be the rom for the result
 
--- Rooms that last, among this many first objects.
+-- Roms that last, among this many first objects.
 abbrev pub lasting_among : (objects : ℕ) → Mark
-lasting_among objects = record { objects = objects; inner = shared; rooms = []; shares = false }
+lasting_among objects = record { objects = objects; inner = shared; roms = []; shares = false }
 
-mod _ (all : List Room) where
+mod _ (all : List Rom) where
   abbrev pub LastsIn : (object : ℕ) → Type 0
-  LastsIn object = (room : Room) × (get_elem? all object ≡ some room) × (room.outer ≡ lasting)
+  LastsIn object = (rom : Rom) × (get_elem? all object ≡ some rom) × (rom.outer ≡ lasting)
 
   abbrev pub BeginsIn : Mark → Type 0
-  BeginsIn mark = AreFirst mark.rooms all
+  BeginsIn mark = AreFirst mark.roms all
 
-  -- A room that is made inside `inner` is inside this one.
+  -- A rom that is made inside `inner` is inside this one.
   abbrev pub IsAroundIn : (object inner : ℕ) → Type 0
   IsAroundIn object inner = (inner ≡ lasting) ⊎ (object ≡ inner) ⊎ Encloses all object inner
 
-  -- No room that is made from here on has its bytes.
+  -- No rom that is made from here on has its bytes.
   pub record IsKeptIn (mark : Mark) (object : ℕ) : Type 0 where
     pub is_early : object < mark.objects
     pub how :
@@ -125,7 +125,7 @@ pub record Run : Type 1 where
       context_of (setting call).program.declarations call.function call.site.callee.generic_args
       ≡ some context
   pub home : Local → Home
-  pub owner : (object : ℕ) → Option Local  -- of a variable's room
+  pub owner : (object : ℕ) → Option Local  -- of a variable's rom
   pub made_before : Local → Mark  -- once the local is computed
   -- MIR has no such local. The code keeps the place's address in its name.
   pub aims : Local → Place → Type 0
@@ -160,17 +160,17 @@ mod _ (it : Run) where
   -- These bytes are the object's.
   abbrev pub IsInside : Range → (object : ℕ) → Type 0
   IsInside part object =
-      (room : Room) × (get_elem? it.program.objects object ≡ some room)
+      (rom : Rom) × (get_elem? it.program.objects object ≡ some rom)
       × (start_of object ≤ part.start)
-      × (end_of part ≤ start_of object + room.size)
+      × (end_of part ≤ start_of object + rom.size)
 
   -- A block may start further in than its object, unless that is hidden.
   abbrev pub StartsIn : (start object : ℕ) → Type 0
   StartsIn start object =
       (it.placement.is_hidden object ≡ true → start ≡ start_of object)
-      × ((room : Room)
-          → get_elem? it.program.objects object ≡ some room
-          → start < start_of object + max 1 room.size)
+      × ((rom : Rom)
+          → get_elem? it.program.objects object ≡ some rom
+          → start < start_of object + max 1 rom.size)
 
   abbrev pub IsLasting : (object : ℕ) → Type 0
   IsLasting = LastsIn it.program.objects
@@ -201,16 +201,16 @@ mod _ (it : Run) where
   abbrev pub IsNoLater : (mark later : Mark) → Type 0
   IsNoLater = IsNoLaterIn it.program.objects
 
-  abbrev pub result_room : Range
-  result_room = range it.result_address (padded (size_in it.context (some it.call.function.result)))
+  abbrev pub result_rom : Range
+  result_rom = range it.result_address (padded (size_in it.context (some it.call.function.result)))
 
   abbrev pub IsForResult : (address : ℕ) → Type 0
-  IsForResult address = (it.result_passing ≡ by_address) × (in_range result_room address ≡ true)
+  IsForResult address = (it.result_passing ≡ by_address) × (in_range result_rom address ≡ true)
 
   -- ## What doesn't depend on the program's state
 
-  -- A variable's room is an object that lasts, named by the operation that makes it.
-  pub record HasRoom (local pointer : ℕ) : Type 0 where
+  -- A variable's rom is an object that lasts, named by the operation that makes it.
+  pub record HasRom (local pointer : ℕ) : Type 0 where
     pub is_frame : (kind_at it.program pointer ≡ Kind.Frame) × ((op_at it.program pointer).d ≡ 0)
     pub is_owned : it.owner (op_at it.program pointer).c ≡ some local
     pub lasts : IsLasting (op_at it.program pointer).c
@@ -226,8 +226,8 @@ mod _ (it : Run) where
   uses _ _ _ = ⊥
 
   pub record IsPlaced : Type 0 where
-    pub rooms :
-        (local pointer : ℕ) → it.home local ≡ stored (memory pointer) → HasRoom local pointer
+    pub roms :
+        (local pointer : ℕ) → it.home local ≡ stored (memory pointer) → HasRom local pointer
     pub owned : (object local : ℕ)
         → it.owner object ≡ some local
         → IsLasting object × IsInside (range (start_of object) (size_of local)) object
@@ -241,8 +241,8 @@ mod _ (it : Run) where
         → first ≡ second
     pub result_is_above :
         it.result_passing ≡ by_address
-        → ((the_start this).top ≤ result_room.start)
-          × (end_of result_room ≤ end_of (setting it.call).stack)
+        → ((the_start this).top ≤ result_rom.start)
+          × (end_of result_rom ≤ end_of (setting it.call).stack)
 
   -- Each open storage is inside the scope of the next.
   abbrev pub AreNested : (objects : List ℕ) → Type 0

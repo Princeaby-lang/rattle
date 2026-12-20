@@ -17,7 +17,7 @@ from Rattle.mir.types use
 from Rattle.o3_graph.types use Graph
 from Rattle.o3_tracking.specs.Admitting use IsFree, is_closed, place_is_closed
 from Rattle.o3_tracking.specs.Known use Run, Scope, lending, size_of
-from Rattle.o3_tracking.specs.Places use root_pointer
+from Rattle.o3_tracking.specs.Places use rot_pointer
 from Rattle.o3_tracking.specs.Reaching use Aborts
 use Rattle.o3_tracking.specs.Shared.Laid
 from Rattle.o3_tracking.specs.Shared.Laid use FindsLaid, IsLaid, MayFill
@@ -45,14 +45,14 @@ from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IfSome
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use Option as prelude-Option, some, some as Some
 from std.Path use ◌≡◌
 
 -- The spot is that of the spare local that has the bytes of the pointer's storage.
-pub record IsRoot (pass : Lowering) (pointer : ℕ) (spot : Spot) : Type 0 where
+pub record IsRot (pass : Lowering) (pointer : ℕ) (spot : Spot) : Type 0 where
   pub is_spot : IsSpot (fixed pass) spot
   pub is_mirrored : mirror_in (fixed pass) spot.local ≡ some pointer
   pub is_open : is_some (owned_in pass.owned pointer) ≡ true
@@ -71,44 +71,44 @@ starting pass first = record (scope_of pass) { loans = first.loans; owned = owne
 abbrev pub IsStart : Fixed → Start → Type 0
 IsStart basis first = AreSpotted basis first.loans × OwnsSpares basis first.owned
 
-abbrev pub IsApartFrom : Lowering → (written : Spot) (keeps_own : Bool) (local : ℕ) → Type 0
+abbrev pub IsApartFrom : Lowering → (written : Spot) (keeps_own : Bol) (local : ℕ) → Type 0
 IsApartFrom pass written keeps_own local =
     (other : Spot)
     → IsSpot (fixed pass) other
     → other.local ≡ local
     → ((keeps_own ≡ true) × (local ≡ written.local)) ⊎ AreApart written other
 
-abbrev pub AreClearOf : Lowering → prelude-Option Spot → (keeps_own : Bool) → Loans → Type 0
+abbrev pub AreClearOf : Lowering → prelude-Option Spot → (keeps_own : Bol) → Loans → Type 0
 AreClearOf pass written keeps_own loans =
     IfSome written
       λ spot. (loan : Loan) → IsIn loan loans → IsApartFrom pass spot keeps_own loan.local
 
-abbrev pub is_access : Statement → Bool
+abbrev pub is_access : Statement → Bol
 is_access (Statement-variants.Assign _ (Rvalue-variants.Load _)) = true
 is_access (Statement-variants.Store _ _) = true
 is_access _ = false
 
-abbrev pub is_store : Mir.Statement → Bool
+abbrev pub is_store : Mir.Statement → Bol
 is_store (Mir.store _ _) = true
 is_store _ = false
 
-abbrev pub without_root : Mir.Place → Mir.Place
-without_root (Mir.deref _ ty) = Mir.deref (Mir.constant Mir.raw_pointer 0) ty
-without_root (Mir.field_of place variant index) = Mir.field_of (without_root place) variant index
-without_root (Mir.element_of place index) = Mir.element_of (without_root place) index
-without_root (Mir.further place count) = Mir.further (without_root place) count
-without_root (Mir.unaligned place) = Mir.unaligned (without_root place)
+abbrev pub without_rot : Mir.Place → Mir.Place
+without_rot (Mir.deref _ ty) = Mir.deref (Mir.constant Mir.raw_pointer 0) ty
+without_rot (Mir.field_of place variant index) = Mir.field_of (without_rot place) variant index
+without_rot (Mir.element_of place index) = Mir.element_of (without_rot place) index
+without_rot (Mir.further place count) = Mir.further (without_rot place) count
+without_rot (Mir.unaligned place) = Mir.unaligned (without_rot place)
 
-abbrev pub HasRoot : Mir.Statement → (pointer : ℕ) → Type 0
-HasRoot (Mir.assign _ (Mir.load place)) pointer = root_pointer place ≡ Mir.copy pointer
-HasRoot (Mir.store place _) pointer = root_pointer place ≡ Mir.copy pointer
-HasRoot _ _ = ⊥
+abbrev pub HasRot : Mir.Statement → (pointer : ℕ) → Type 0
+HasRot (Mir.assign _ (Mir.load place)) pointer = rot_pointer place ≡ Mir.copy pointer
+HasRot (Mir.store place _) pointer = rot_pointer place ≡ Mir.copy pointer
+HasRot _ _ = ⊥
 
-abbrev pub rest_is_closed : (is_open : ℕ → Bool) → Mir.Statement → Bool
+abbrev pub rest_is_closed : (is_open : ℕ → Bol) → Mir.Statement → Bol
 rest_is_closed is_open (Mir.assign _ (Mir.load place)) =
-    place_is_closed is_open (without_root place)
+    place_is_closed is_open (without_rot place)
 rest_is_closed is_open (Mir.store place source) =
-    place_is_closed is_open (without_root place) && is_closed is_open source
+    place_is_closed is_open (without_rot place) && is_closed is_open source
 rest_is_closed _ _ = true
 
 -- What the view gives a load or a store through such a pointer.
@@ -130,9 +130,9 @@ abbrev pub UsesLaid :
     (old new : Lowering) (before after : Loans) (pointer : ℕ) → Spot → Mir.Statement → Type 1
 UsesLaid old new before after pointer spot statement =
     MayWrite old statement
-    → HasRoot statement pointer
+    → HasRot statement pointer
     → IsReady old
-    → (is_passed : ℕ → Bool) → is_passed spot.local ≡ true
+    → (is_passed : ℕ → Bol) → is_passed spot.local ≡ true
     → AreCarried (fixed old) is_passed before
     → (AreCarried (fixed old) is_passed after × AsksMore old new)
       × Achieves old new λ it _ from to.
@@ -149,7 +149,7 @@ abbrev pub PassesOn : (old new : Lowering) (pointer : ℕ) → Mir.Statement →
 PassesOn old new pointer statement =
     (new ≡ record old { loans = new.loans })
     × (MayWrite old statement
-        → HasRoot statement pointer
+        → HasRot statement pointer
         → AreOwn (loans_in old)
         → AreOwn (loans_in new)
           × ((it : Run) (graph : Graph) (code : _)
@@ -196,10 +196,10 @@ pub record FindsInSpot (old new : Lowering) (place : Place) (spot : Spot) (there
   pub finds :
       IsReady old
       → Achieves old new λ it _ from to. (scope : Scope) (pointer : ℕ)
-          → root_pointer (place_of place) ≡ Mir.copy pointer
+          → rot_pointer (place_of place) ≡ Mir.copy pointer
           → IsLaid it scope pointer spot.local (start_of it spot)
           → IsSpotOf it old.zone spot
-          → place_is_closed it.plan.is_open (without_root (place_of place)) ≡ true
+          → place_is_closed it.plan.is_open (without_rot (place_of place)) ≡ true
           → Aborts it scope from (place_of place)
             × FindsLaid it scope from
                 (place_of place)

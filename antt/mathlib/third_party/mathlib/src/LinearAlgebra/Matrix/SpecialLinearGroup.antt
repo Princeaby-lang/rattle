@@ -244,9 +244,9 @@ from mathlib.Prelude.Basic use
     not-false-eq-true, of_decide-eq-true, smul_of_mul, ⊤, ⊥ₒ, if◌then◌else◌, ◌on◌, ♯◌, ⟮◌∶◌，◌⟯,
     ⟮◌，◌⟯
 from mathlib.RingTheory.Coprime.Basic use IsCoprime
-from mathlib.RingTheory.RootsOfUnity.Basic use
-    mem-roots_of_unity, roots_of_unity, roots_of_unity-coe-mk_of_pow_eq,
-    roots_of_unity-mk_of_pow_eq, roots_of_unity-one
+from mathlib.RingTheory.RotsOfUnity.Basic use
+    mem-rots_of_unity, rots_of_unity, rots_of_unity-coe-mk_of_pow_eq,
+    rots_of_unity-mk_of_pow_eq, rots_of_unity-one
 from mathlib.Solve.Omega use nat_arith
 from mathlib.SolverAdapter.Equations use in_ring, ring_using
 from mathlib.SolverAdapter.Plain use by_default
@@ -278,7 +278,7 @@ mod Fin where
   pub from mathlib.Core.Prelude.Fin use law, mk
   pub from mathlib.Data.Fintype.Basic.Fin use fintype
   unfoldable pub from mathlib.Algebra.Arithmetic.FinLemmas use cases, induction, induction-go
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
   unfoldable pub from mathlib.Data.Fin.Tuple.Basic.Fin use cons
 
 mod Finset where
@@ -956,7 +956,7 @@ pub mod Sl where
     scalar-eq-coe_self_center A i = search scalar-eq_self_of_mem-center
 
     -- The center of a special linear group of degree `n` is the subgroup of scalar matrices, for
-    -- which the scalars are the `n`-th roots of unity.
+    -- which the scalars are the `n`-th rots of unity.
     pub mem-center_iff : {A : Sl n R}
         → A ∈ Subgroup.center (Sl n R)
           ↔ ∃ λ (r : R).
@@ -987,53 +987,53 @@ pub mod Sl where
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
-    pub center_equiv_roots_of_unity'-pow-card-eq-one : (i : n) (A : ↥ (Subgroup.center (Sl n R)))
+    pub center_equiv_rots_of_unity'-pow-card-eq-one : (i : n) (A : ↥ (Subgroup.center (Sl n R)))
         → ⇓ (Matrix.SpecialLinearGroup.unwrap A.0).0 i i ^ Fintype.card n ≐ 𝟙
     unfolding DFunLike.coe Function.const Matrix.diagonal_ring_hom Matrix.scalar Pi.const_ring_hom
-    center_equiv_roots_of_unity'-pow-card-eq-one i A =
+    center_equiv_rots_of_unity'-pow-card-eq-one i A =
         obtain (mem-center_iff.0 A.1) λ r (hr, hr'). in_eq (rw (← hr', Matrix.diagonal_apply_eq) hr)
 
-    pub center_equiv_roots_of_unity'-det-smul-one :
-        (a : ↥ (roots_of_unity (Fintype.card n) R)) → Matrix.det {n = n} {R = R} (a • 𝟙) ≐ 𝟙
-    center_equiv_roots_of_unity'-det-smul-one a = in_eq (
+    pub center_equiv_rots_of_unity'-det-smul-one :
+        (a : ↥ (rots_of_unity (Fintype.card n) R)) → Matrix.det {n = n} {R = R} (a • 𝟙) ≐ 𝟙
+    center_equiv_rots_of_unity'-det-smul-one a = in_eq (
         rw (Matrix.det-smul_of_tower a 𝟙, Matrix.det-one)
-          (mul-one _ ∙ ap (λ u'. u'.val) ((mem-roots_of_unity _ a.0).0 a.1)))
+          (mul-one _ ∙ ap (λ u'. u'.val) ((mem-rots_of_unity _ a.0).0 a.1)))
 
-    pub center_equiv_roots_of_unity'-coe-mul_comm :
-        (a : ↥ (roots_of_unity (Fintype.card n) R)) (B : Sl n R)
+    pub center_equiv_rots_of_unity'-coe-mul_comm :
+        (a : ↥ (rots_of_unity (Fintype.card n) R)) (B : Sl n R)
         → (Matrix.SpecialLinearGroup.unwrap (
             B
             * Matrix.SpecialLinearGroup.wrap
-                (a • 𝟙, center_equiv_roots_of_unity'-det-smul-one a))).0
+                (a • 𝟙, center_equiv_rots_of_unity'-det-smul-one a))).0
           ≐ (Matrix.SpecialLinearGroup.unwrap (
-              Matrix.SpecialLinearGroup.wrap (a • 𝟙, center_equiv_roots_of_unity'-det-smul-one a)
+              Matrix.SpecialLinearGroup.wrap (a • 𝟙, center_equiv_rots_of_unity'-det-smul-one a)
               * B)).0
     unfolding Matrix.SpecialLinearGroup
-    center_equiv_roots_of_unity'-coe-mul_comm a B =
+    center_equiv_rots_of_unity'-coe-mul_comm a B =
         in_eq (simp (mul-smul-one {N = Matrix n n R} a _, smul-one-mul {N = Matrix n n R} a _))
 
-  -- An equivalence of groups, from the center of the special linear group to the roots of unity.
-  unfoldable pub center_equiv_roots_of_unity' {ℓ κ} :
+  -- An equivalence of groups, from the center of the special linear group to the rots of unity.
+  unfoldable pub center_equiv_rots_of_unity' {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {R : Type κ} ⦃cR : Coded R⦄
       ⦃rR : CommRing R⦄ (i : n)
-      → ↥ (Subgroup.center (Sl n R)) ≃* ↥ (roots_of_unity (Fintype.card n) R)
+      → ↥ (Subgroup.center (Sl n R)) ≃* ↥ (rots_of_unity (Fintype.card n) R)
   unfolding DFunLike.coe Function.const Injectiveᵖ Matrix Matrix.SpecialLinearGroup
       Matrix.diagonal_ring_hom Matrix.scalar Pi.const_ring_hom Set Units.left_of_mul Units.of_pow
-      Units.of_pow_eq_one roots_of_unity-mk_of_pow_eq ◌∈ᵖ◌ Units-computes
-  center_equiv_roots_of_unity' {n} {R} i =
+      Units.of_pow_eq_one rots_of_unity-mk_of_pow_eq ◌∈ᵖ◌ Units-computes
+  center_equiv_rots_of_unity' {n} {R} i =
       let instance ii = Nonempty.intro i in
       record {
         to_equiv =
             Equiv.mk
               (λ A.
-                roots_of_unity-mk_of_pow_eq (A.0.0 i i)
-                  (center_equiv_roots_of_unity'-pow-card-eq-one i A))
+                rots_of_unity-mk_of_pow_eq (A.0.0 i i)
+                  (center_equiv_rots_of_unity'-pow-card-eq-one i A))
               (λ a.
                 let s =
                   ⟮ (◌•◌ ⦃i = Matrix.smul⦄ a
-                    (𝟙 ⦃i = Matrix.one⦄)) ， center_equiv_roots_of_unity'-det-smul-one a ⟯ in
+                    (𝟙 ⦃i = Matrix.one⦄)) ， center_equiv_rots_of_unity'-det-smul-one a ⟯ in
                 ⟮ s ， (Subgroup.mem-center_iff).1
-                  (λ B. Subtype.ext (out_eq (center_equiv_roots_of_unity'-coe-mul_comm a B))) ⟯)
+                  (λ B. Subtype.ext (out_eq (center_equiv_rots_of_unity'-coe-mul_comm a B))) ⟯)
               (in_all λ A. in_eq (Subtype.ext (Subtype.ext
                   (Matrix.smul-one-eq-diagonal (A.0.0 i i) ∙ scalar-eq-coe_self_center A i))))
               (in_all λ a. in_eq (Subtype.ext (Units.ext
@@ -1045,59 +1045,59 @@ pub mod Sl where
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
-    pub center-equiv-roots_of_unity'_symm_apply_coe-coe :
-        (i : n) (a : ↥ (roots_of_unity (Fintype.card n) R))
+    pub center-equiv-rots_of_unity'_symm_apply_coe-coe :
+        (i : n) (a : ↥ (rots_of_unity (Fintype.card n) R))
         → (Matrix.SpecialLinearGroup.unwrap
-            (⟦ MulEquiv.symm (center_equiv_roots_of_unity' {R = R} i) ⟧ a).0).0
+            (⟦ MulEquiv.symm (center_equiv_rots_of_unity' {R = R} i) ⟧ a).0).0
           ≡ a • 𝟙
-    unfolding DFunLike.coe MulEquiv.symm center_equiv_roots_of_unity'
-    center-equiv-roots_of_unity'_symm_apply_coe-coe i a = refl
+    unfolding DFunLike.coe MulEquiv.symm center_equiv_rots_of_unity'
+    center-equiv-rots_of_unity'_symm_apply_coe-coe i a = refl
 
-    pub center-equiv-roots_of_unity'_apply : (i : n) (A : ↥ (Subgroup.center (Sl n R)))
+    pub center-equiv-rots_of_unity'_apply : (i : n) (A : ↥ (Subgroup.center (Sl n R)))
         → let instance ii = Nonempty.intro i in
-          ⟦ center_equiv_roots_of_unity' {R = R} i ⟧ A
-          ≡ roots_of_unity-mk_of_pow_eq
+          ⟦ center_equiv_rots_of_unity' {R = R} i ⟧ A
+          ≡ rots_of_unity-mk_of_pow_eq
               (⇓ (Matrix.SpecialLinearGroup.unwrap A.0).0 i i)
-              (center_equiv_roots_of_unity'-pow-card-eq-one i A)
-    unfolding DFunLike.coe center_equiv_roots_of_unity' roots_of_unity-mk_of_pow_eq
-    center-equiv-roots_of_unity'_apply i A = refl
+              (center_equiv_rots_of_unity'-pow-card-eq-one i A)
+    unfolding DFunLike.coe center_equiv_rots_of_unity' rots_of_unity-mk_of_pow_eq
+    center-equiv-rots_of_unity'_apply i A = refl
 
-    pub center_equiv_roots_of_unity-card-eq-zero : (hn : IsEmpty n)
-        → ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (roots_of_unity (max (Fintype.card n) 1) R) ⟩
-          ≐ ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (roots_of_unity (max 0 1) R) ⟩
-    center_equiv_roots_of_unity-card-eq-zero hn = in_eq (
-        ap (λ k. ⟨ ↥ ⊥ₒ {α = Subgroup (Sl n R)} ≃* ↥ roots_of_unity (max k 1) R ⟩)
+    pub center_equiv_rots_of_unity-card-eq-zero : (hn : IsEmpty n)
+        → ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (rots_of_unity (max (Fintype.card n) 1) R) ⟩
+          ≐ ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (rots_of_unity (max 0 1) R) ⟩
+    center_equiv_rots_of_unity-card-eq-zero hn = in_eq (
+        ap (λ k. ⟨ ↥ ⊥ₒ {α = Subgroup (Sl n R)} ≃* ↥ rots_of_unity (max k 1) R ⟩)
           (Fintype.card-eq-zero ⦃empα = hn⦄))
 
-    pub center_equiv_roots_of_unity-roots_of_unity-one-eq-bot :
-        ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (roots_of_unity 1 R) ⟩
+    pub center_equiv_rots_of_unity-rots_of_unity-one-eq-bot :
+        ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (rots_of_unity 1 R) ⟩
         ≐ ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (⊥ₒ {α = Subgroup (R ˣ)}) ⟩
-    center_equiv_roots_of_unity-roots_of_unity-one-eq-bot =
-        in_eq (ap (λ S. ⟨ ↥ ⊥ₒ {α = Subgroup (Sl n R)} ≃* ↥ S ⟩) (roots_of_unity-one R))
+    center_equiv_rots_of_unity-rots_of_unity-one-eq-bot =
+        in_eq (ap (λ S. ⟨ ↥ ⊥ₒ {α = Subgroup (Sl n R)} ≃* ↥ S ⟩) (rots_of_unity-one R))
 
-    pub center_equiv_roots_of_unity-center-eq-bot : (hn : IsEmpty n)
-        → ⟨ ↥ (Subgroup.center (Sl n R)) ≃* ↥ (roots_of_unity (max (Fintype.card n) 1) R) ⟩
-          ≐ ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (roots_of_unity (max (Fintype.card n) 1) R) ⟩
-    center_equiv_roots_of_unity-center-eq-bot hn =
+    pub center_equiv_rots_of_unity-center-eq-bot : (hn : IsEmpty n)
+        → ⟨ ↥ (Subgroup.center (Sl n R)) ≃* ↥ (rots_of_unity (max (Fintype.card n) 1) R) ⟩
+          ≐ ⟨ ↥ (⊥ₒ {α = Subgroup (Sl n R)}) ≃* ↥ (rots_of_unity (max (Fintype.card n) 1) R) ⟩
+    center_equiv_rots_of_unity-center-eq-bot hn =
         let instance ihn = hn in
         in_eq (
-          ap (λ S. ⟨ ↥ S ≃* ↥ roots_of_unity (max (Fintype.card n) 1) R ⟩)
+          ap (λ S. ⟨ ↥ S ≃* ↥ rots_of_unity (max (Fintype.card n) 1) R ⟩)
             (center-eq-bot_of_Subsingleton {n = n} {R = R}))
 
-    -- An equivalence of groups, from the center of the special linear group to the roots of unity.
+    -- An equivalence of groups, from the center of the special linear group to the rots of unity.
     --
-    -- See also `center_equiv_roots_of_unity'`.
-    unfoldable pub center_equiv_roots_of_unity :
-        ↥ (Subgroup.center (Sl n R)) ≃* ↥ (roots_of_unity (max (Fintype.card n) 1) R)
+    -- See also `center_equiv_rots_of_unity'`.
+    unfoldable pub center_equiv_rots_of_unity :
+        ↥ (Subgroup.center (Sl n R)) ≃* ↥ (rots_of_unity (max (Fintype.card n) 1) R)
     unfolding Nat.greater
-    center_equiv_roots_of_unity =
+    center_equiv_rots_of_unity =
         Or.by_cases ⦃dp = classical⦄ (enc (IsEmpty.or-Nonempty n))
-          (λ hn. Eq.mpr (center_equiv_roots_of_unity-center-eq-bot (dec hn)) (
-            Eq.mpr (center_equiv_roots_of_unity-card-eq-zero (dec hn))
-              (Eq.mpr center_equiv_roots_of_unity-roots_of_unity-one-eq-bot MulEquiv.of_unique)))
+          (λ hn. Eq.mpr (center_equiv_rots_of_unity-center-eq-bot (dec hn)) (
+            Eq.mpr (center_equiv_rots_of_unity-card-eq-zero (dec hn))
+              (Eq.mpr center_equiv_rots_of_unity-rots_of_unity-one-eq-bot MulEquiv.of_unique)))
           λ x.
-            Eq.rec {motive = λ x _. ↥ (Subgroup.center (Sl n R)) ≃* ↥ (roots_of_unity x R)}
-              (center_equiv_roots_of_unity' (Classical.arbitrary n ⦃h = x⦄))
+            Eq.rec {motive = λ x _. ↥ (Subgroup.center (Sl n R)) ≃* ↥ (rots_of_unity x R)}
+              (center_equiv_rots_of_unity' (Classical.arbitrary n ⦃h = x⦄))
               (in_eq (sym (max-eq_left (NeZero.one-le ⦃nzn = Fintype.ne_zero_nat_card ⦃neα = x⦄⦄))))
 
     pub coe-Matrix-coe : (g : Sl n ℤ)
@@ -1115,13 +1115,13 @@ pub mod Sl where
         ∙ (ext_iff _ _).0 e i j
         ∙ ap (λ M. ⇓ M i j) (map_apply_coe (Int.cast_ring_hom R) h ∙ RingHom.map_matrix_apply _ _))
 
-  pub eq-scalar-center-equiv-roots_of_unity {ℓ κ} :
+  pub eq-scalar-center-equiv-rots_of_unity {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {R : Type κ} ⦃cR : Coded R⦄
       ⦃rR : CommRing R⦄ (A : ↥ (Subgroup.center (Sl n R)))
       → (Matrix.SpecialLinearGroup.unwrap A.0).0
-        ≡ ⟦ Matrix.scalar {α = R} n ⟧ (⟦ center_equiv_roots_of_unity {n = n} {R = R} ⟧ A).0.val
-  unfolding Or.by_cases center_equiv_roots_of_unity
-  eq-scalar-center-equiv-roots_of_unity {n} {R} A =
+        ≡ ⟦ Matrix.scalar {α = R} n ⟧ (⟦ center_equiv_rots_of_unity {n = n} {R = R} ⟧ A).0.val
+  unfolding Or.by_cases center_equiv_rots_of_unity
+  eq-scalar-center-equiv-rots_of_unity {n} {R} A =
       or_elim (IsEmpty.or-Nonempty n) (λ e. unfold Matrix in fun_ext λ i. absurd (e.false' i))
         λ hne.
           let i = Classical.arbitrary n ⦃h = hne⦄ in
@@ -1132,30 +1132,30 @@ pub mod Sl where
               ∙ ap (λ r. ⟦ Matrix.scalar {α = R} n ⟧ r)
                   (sym (
                     gen i _ _
-                    ∙ ap (λ z. z.0.val) (center-equiv-roots_of_unity'_apply i A)
-                    ∙ roots_of_unity-coe-mk_of_pow_eq ⦃nzn = _⦄
-                        (center_equiv_roots_of_unity'-pow-card-eq-one i A))))
+                    ∙ ap (λ z. z.0.val) (center-equiv-rots_of_unity'_apply i A)
+                    ∙ rots_of_unity-coe-mk_of_pow_eq ⦃nzn = _⦄
+                        (center_equiv_rots_of_unity'-pow-card-eq-one i A))))
     where
       gen : (i : n) (c : ℕ) (e : El (Fintype.card n ≡ᵖ c))
-          → (⟦ Eq.rec {motive = λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ roots_of_unity x R}
-                (center_equiv_roots_of_unity' i)
+          → (⟦ Eq.rec {motive = λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ rots_of_unity x R}
+                (center_equiv_rots_of_unity' i)
                 e ⟧
               A).0.val
-            ≡ (⟦ center_equiv_roots_of_unity' {R = R} i ⟧ A).0.val
+            ≡ (⟦ center_equiv_rots_of_unity' {R = R} i ⟧ A).0.val
       gen i c e =
           subst
             (λ c.
               (e : El (Fintype.card n ≡ᵖ c))
-              → (⟦ Eq.rec {motive = λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ roots_of_unity x R}
-                    (center_equiv_roots_of_unity' i) e ⟧
+              → (⟦ Eq.rec {motive = λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ rots_of_unity x R}
+                    (center_equiv_rots_of_unity' i) e ⟧
                   A).0.val
-                ≡ (⟦ center_equiv_roots_of_unity' {R = R} i ⟧ A).0.val)
+                ≡ (⟦ center_equiv_rots_of_unity' {R = R} i ⟧ A).0.val)
             (out_eq e)
             (λ e'.
               rw
                 (Eq.rec_refl ℕ ℕ_coded (Fintype.card n)
-                  (λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ roots_of_unity x R)
-                  (center_equiv_roots_of_unity' i) e')
+                  (λ x _. ↥ Subgroup.center (Sl n R) ≃* ↥ rots_of_unity x R)
+                  (center_equiv_rots_of_unity' i) e')
                 refl)
             e
 
@@ -2500,7 +2500,7 @@ pub mod ModularGroup where
 
   pub S-inv : S ⁻¹ ≡ - S
   unfolding DFunLike.coe Equiv.Perm.sign Equiv.Perm.sign_aux2 Equiv.Perm.sign_aux3 Equiv.equiv_congr
-      Equiv.refl Equiv.swap Equiv.swap_core Equiv.trans Fin.cases Fin.cons Fin.foldr Fin.foldr-loop
+      Equiv.refl Equiv.swap Equiv.swap_core Equiv.trans Fin.cases Fin.cons Fin.foldr Fin.foldr-lop
       Fin.induction Fin.induction-go Finset.card Finset.map Finset.prod Finset.sum Finset.univ
       Fintype.card Fintype.trunc_equiv_fin Function.update Int.computes IsLinearMap.mk'
       LinearMap.proj List.Nodup.get_equiv_of_forall_mem_list List.find_idx List.find_idx-go
@@ -2646,7 +2646,7 @@ pub mod ModularGroup where
 
   pub S-mul-S-eq :
       (Matrix.SpecialLinearGroup.unwrap S).0 *ₘ (Matrix.SpecialLinearGroup.unwrap S).0 ≡ - 𝟙
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.sum Finset.univ Int.computes List.foldr List.of_fn Matrix
       Matrix.SpecialLinearGroup Matrix.diagonal Matrix.of Matrix.vec_cons Matrix.vec_head
       Matrix.vec_mul S Multiset.foldr Multiset.map Multiset.of_list Multiset.sum dot_product
@@ -2654,7 +2654,7 @@ pub mod ModularGroup where
 
   pub T-S-rel : S • S • S • T • S • T • S ≡ T ⁻¹
   unfolding DFunLike.coe Equiv.Perm.sign Equiv.Perm.sign_aux2 Equiv.Perm.sign_aux3 Equiv.equiv_congr
-      Equiv.refl Equiv.swap Equiv.swap_core Equiv.trans Fin.cases Fin.cons Fin.foldr Fin.foldr-loop
+      Equiv.refl Equiv.swap Equiv.swap_core Equiv.trans Fin.cases Fin.cons Fin.foldr Fin.foldr-lop
       Fin.induction Fin.induction-go Finset.map Finset.prod Finset.sum Finset.univ
       Fintype.trunc_equiv_fin Function.update Int.computes IsLinearMap.mk' LinearMap.proj
       List.Nodup.get_equiv_of_forall_mem_list List.ctor_idx List.find_idx List.find_idx-go
@@ -2719,6 +2719,6 @@ pub ruleset simps = (Sl.coe-one, Sl.coe-mul, Sl.coe-pow, Sl.det-coe, Sl.transvec
     Sl.center-eq-bot_of_Subsingleton, Sl.map_apply_coe, Sl.map-int_cast_inj,
     Sl.coe_monoid_hom_apply, Matrix.TransvectionStruct.to_special_linear_group-coe,
     Sl.coe-transpose, ModularGroup.T-pow-mul_apply_one, ModularGroup.T-inv-mul_apply_one,
-    ModularGroup.coe-S, Sl.center-equiv-roots_of_unity'_symm_apply_coe-coe, Sl.coe-neg, Sl.coe-inv,
-    ModularGroup.T-mul_apply_one, Sl.center-equiv-roots_of_unity'_apply, ModularGroup.coe-T,
+    ModularGroup.coe-S, Sl.center-equiv-rots_of_unity'_symm_apply_coe-coe, Sl.coe-neg, Sl.coe-inv,
+    ModularGroup.T-mul_apply_one, Sl.center-equiv-rots_of_unity'_apply, ModularGroup.coe-T,
     Matrix.TransvectionStruct.to_special_linear_group-mk, Sl.coe-Int-neg)

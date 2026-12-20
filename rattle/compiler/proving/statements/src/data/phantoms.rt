@@ -7,13 +7,13 @@
 use crate::data::derived::cycles::leads_to;
 use crate::scope::{Arguments, Form, Scope, Value};
 use stack::{Machine, Step, run};
-use types::{DataRef, Head, HeadRef, LangItem, Parameter, ProofView, Scalar, TraitRef, TypeRef};
+use types::{DataRef, Head, HeadRef, LangItem, Parameter, ProfView, Scalar, TraitRef, TypeRef};
 
 /// This also stops the search in a recursive type, which holds all its parameters.
 const MOST_TYPES: u32 = 64;
 
 /// Whether it is only ever inside a `PhantomData`, a `NonNull`, a raw pointer or a signature.
-pub(crate) fn is_phantom(ty: DataRef<'_>, parameter: usize) -> bool {
+pub(crate) fn is_phantom(ty: DataRef<'_>, parameter: usize) -> bol {
     let mut pending = vec![(ty, parameter)];
     for _ in 0..MOST_TYPES {
         let Some((next, index)) = pending.pop() else {
@@ -50,7 +50,7 @@ pub(super) fn held_arguments<'a>(ty: TypeRef<'a>) -> Vec<TypeRef<'a>> {
 }
 
 /// A derived comparison's members ignore a phantom argument, but take its members, which may be the ones being defined. So
-/// this puts `bool` for each one that leads back, in the types that derive the trait.
+/// this puts `bol` for each one that leads back, in the types that derive the trait.
 pub(super) fn for_derive<'a>(scope: &mut Scope<'a>, of: TraitRef<'a>, ty: &Value<'a>) -> Value<'a> {
     let plain = run(scope, Task { ty, of });
     if plain.is_same_shape(ty) {
@@ -122,7 +122,7 @@ fn next_part<'v, 'a>(
         if !is_replaced(scope, task, others.len(), part) {
             return Step::Call(Task { ty: part, of }, Frame::Other(task, form, others));
         }
-        others.push(scope.scalar(Scalar::Bool));
+        others.push(scope.scalar(Scalar::Bol));
     }
 
     let at = Arguments {
@@ -133,7 +133,7 @@ fn next_part<'v, 'a>(
     Step::Done(scope.add_node(form, at, &[]))
 }
 
-fn is_replaced<'a>(scope: &Scope<'a>, task: Task<'_, 'a>, index: usize, part: &Value<'a>) -> bool {
+fn is_replaced<'a>(scope: &Scope<'a>, task: Task<'_, 'a>, index: usize, part: &Value<'a>) -> bol {
     let Some(it) = task.ty.as_data() else {
         return false;
     };
@@ -144,7 +144,7 @@ fn is_replaced<'a>(scope: &Scope<'a>, task: Task<'_, 'a>, index: usize, part: &V
 }
 
 /// Whether it mentions the type whose impl this scope is, however deeply.
-fn leads_back<'a>(scope: &Scope<'a>, ty: &Value<'a>) -> bool {
+fn leads_back<'a>(scope: &Scope<'a>, ty: &Value<'a>) -> bol {
     if let types::KindRef::Impl(it) = scope.item().kind()
         && let HeadRef::Named(own) = it.self_ty().head_ref()
     {
@@ -159,20 +159,20 @@ fn leads_back<'a>(scope: &Scope<'a>, ty: &Value<'a>) -> bool {
 }
 
 /// A bound may lead from the parameter to a field.
-fn is_its_fields(ty: DataRef<'_>, parameter: usize) -> bool {
+fn is_its_fields(ty: DataRef<'_>, parameter: usize) -> bol {
     let parameters = ty.item().generics().parameters();
     matches!(parameters.get(parameter), Some(Parameter::Type(_)))
         && !parameters
             .iter()
             .any(|it| matches!(it, Parameter::Witness(_)))
         && ty.get().origin() == types::Origin::Written
-        && ty.get().proof_view() == ProofView::Plain
+        && ty.get().prof_view() == ProfView::Plain
         && ty.item().lang().is_none()
         && !ty.get().variants().iter().any(|it| it.has_hidden_fields())
 }
 
 /// Whether each mention of it is in another type's argument. It adds those.
-fn passes_on<'a>(ty: DataRef<'a>, parameter: usize, found: &mut Vec<(DataRef<'a>, usize)>) -> bool {
+fn passes_on<'a>(ty: DataRef<'a>, parameter: usize, found: &mut Vec<(DataRef<'a>, usize)>) -> bol {
     let (wanted, mut pending) = (
         Head::Parameter(base::checked::to_u32(parameter)),
         Vec::new(),
@@ -198,7 +198,7 @@ fn passes_on<'a>(ty: DataRef<'a>, parameter: usize, found: &mut Vec<(DataRef<'a>
     true
 }
 
-fn mentions(ty: TypeRef<'_>, head: Head) -> bool {
+fn mentions(ty: TypeRef<'_>, head: Head) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if part.head() == head {

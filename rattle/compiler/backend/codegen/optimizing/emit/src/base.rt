@@ -44,25 +44,25 @@ pub struct Bases {
     /// How far `rbp` is above the stack pointer.
     pub base: u32,
     /// By item and by label: `rbp` is that far up, or the item makes it so.
-    pub items: Vec<bool>,
-    pub labels: Vec<bool>,
+    pub items: Vec<bol>,
+    pub labels: Vec<bol>,
 }
 
 impl Bases {
-    pub fn at(&self, item: usize) -> bool
+    pub fn at(&self, item: usize) -> bol
         ensures { result ≡ based_at self.now item }
     {
         item < self.items.len() && self.items[item]
     }
 
-    fn label(&self, label: Label) -> bool
+    fn label(&self, label: Label) -> bol
         ensures { result ≡ based_label self.now label.id }
     {
         (label.id as usize) < self.labels.len() && self.labels[label.id as usize]
     }
 }
 
-fn is_far(mem: Mem, base: u32) -> bool
+fn is_far(mem: Mem, base: u32) -> bol
     requires { base < 2 ^ 31 }
     ensures { result ≡ spec_is_far base mem }
 {
@@ -116,7 +116,7 @@ pub fn rebase(op: Op, base: u32) -> Op
     }
 }
 
-pub fn sets_base(op: Op, base: u32) -> bool
+pub fn sets_base(op: Op, base: u32) -> bol
     ensures { result ≡ spec_sets_base base op }
 {
     match op {
@@ -129,7 +129,7 @@ pub fn sets_base(op: Op, base: u32) -> bool
     }
 }
 
-fn writes(op: Op, register: Reg, written: &mut Locs) -> bool
+fn writes(op: Op, register: Reg, written: &mut Locs) -> bol
     ensures { IsFalse result → Each (WritesOther register.n) (meaning op).writes }
 {
     written.len = 0;
@@ -144,7 +144,7 @@ fn writes(op: Op, register: Reg, written: &mut Locs) -> bool
     false
 }
 
-fn spares(item: &Item, written: &mut Locs) -> bool
+fn spares(item: &Item, written: &mut Locs) -> bol
     ensures { IsTrue result → SparesBase item.now }
 {
     match *item {
@@ -156,7 +156,7 @@ fn spares(item: &Item, written: &mut Locs) -> bool
     }
 }
 
-fn item_sets(items: &[Item], index: usize, base: u32) -> bool
+fn item_sets(items: &[Item], index: usize, base: u32) -> bol
     ensures { IsTrue result → SetsBase items.now base index }
 {
     if index >= items.len() {
@@ -170,7 +170,7 @@ fn item_sets(items: &[Item], index: usize, base: u32) -> bool
     }
 }
 
-fn may_rebase(op: Op, base: u32, written: &mut Locs) -> bool
+fn may_rebase(op: Op, base: u32, written: &mut Locs) -> bol
     requires { base < 2 ^ 31 }
     ensures { IsTrue result → MayRebase base op }
 {
@@ -180,7 +180,7 @@ fn may_rebase(op: Op, base: u32, written: &mut Locs) -> bool
     }
 }
 
-fn keeps_if(is_wanted: bool, coding: Coding, op: Op, base: u32, written: &mut Locs) -> bool
+fn keeps_if(is_wanted: bol, coding: Coding, op: Op, base: u32, written: &mut Locs) -> bol
     ensures {
         IsTrue result
         → is_wanted ≡ true
@@ -193,18 +193,18 @@ fn keeps_if(is_wanted: bool, coding: Coding, op: Op, base: u32, written: &mut Lo
     !is_wanted || sets_base(op, base) || spares(&item, written)
 }
 
-fn rebases_if(is_based: bool, op: Op, base: u32, written: &mut Locs) -> bool
+fn rebases_if(is_based: bol, op: Op, base: u32, written: &mut Locs) -> bol
     requires { base < 2 ^ 31 }
     ensures { IsTrue result → is_based ≡ true → MayRebase base op }
 {
     !is_based || may_rebase(op, base, written)
 }
 
-fn traps(graph: &Graph, callee: FnId) -> bool {
+fn traps(graph: &Graph, callee: FnId) -> bol {
     matches!(need(graph, callee), Need::Trap)
 }
 
-fn stays(graph: &Graph, items: &[Item], bases: &Bases, index: usize) -> bool
+fn stays(graph: &Graph, items: &[Item], bases: &Bases, index: usize) -> bol
     requires { index < 2 ^ 62 }
     ensures { IsTrue result → Stays graph.now items.now bases.now index (index + 1) }
 {
@@ -217,13 +217,13 @@ fn is_sparing(
     bases: &Bases,
     index: usize,
     written: &mut Locs,
-) -> bool
+) -> bol
     ensures { IsTrue result → IsSparing graph.now items.now bases.now index }
 {
     index >= items.len() || spares(&items[index], written)
 }
 
-fn reaches(graph: &Graph, items: &[Item], bases: &Bases, index: usize, to: Label) -> bool
+fn reaches(graph: &Graph, items: &[Item], bases: &Bases, index: usize, to: Label) -> bol
     ensures { IsTrue result → Reaches graph.now items.now bases.now index to.id }
 {
     !bases.label(to) || bases.at(index)
@@ -236,7 +236,7 @@ fn passes(
     index: usize,
     item: &Item,
     written: &mut Locs,
-) -> bool
+) -> bol
     requires { index < 2 ^ 62 × bases.now.base < 2 ^ 31 }
     ensures { IsTrue result → PassesHere graph.now items.now bases.now index item.now }
 {
@@ -271,7 +271,7 @@ fn passes(
     }
 }
 
-fn are_right(graph: &Graph, items: &[Item], bases: &Bases) -> bool
+fn are_right(graph: &Graph, items: &[Item], bases: &Bases) -> bol
     requires { length items.now < 2 ^ 30 × bases.now.base < 2 ^ 31 }
     ensures { IsTrue result → AreBases graph.now items.now bases.now }
 {
@@ -312,7 +312,7 @@ fn find_base(items: &[Item]) -> Option<u32>
 }
 
 /// Returns whether the label had its mark until now.
-fn unmark(labels: &mut [bool], label: Label) -> bool {
+fn unmark(labels: &mut [bol], label: Label) -> bol {
     match labels.get_mut(label.id as usize) {
         Some(mark) => std::mem::replace(mark, false),
         None => false,
@@ -320,7 +320,7 @@ fn unmark(labels: &mut [bool], label: Label) -> bool {
 }
 
 /// Marks the items by the labels' marks, and returns whether a label lost its own.
-fn sweep(graph: &Graph, items: &[Item], bases: &mut Bases) -> bool
+fn sweep(graph: &Graph, items: &[Item], bases: &mut Bases) -> bol
     ensures { bases.new.base ≡ bases.old.base }
 {
     let mut written = Locs::new();
@@ -380,7 +380,7 @@ fn search(graph: &Graph, items: &[Item], labels: usize) -> Option<Bases>
     None
 }
 
-pub fn choose(graph: &Graph, items: &[Item], labels: usize, refused: &mut Refused) -> Bases
+pub fn chose(graph: &Graph, items: &[Item], labels: usize, refused: &mut Refused) -> Bases
     requires { length items.now < 2 ^ 30 }
     ensures { AreBases graph.now items.now result }
 {

@@ -4,13 +4,13 @@
 //! Names each step after the source. `README.md` has the rule.
 
 mod arms;
-mod loops;
+mod lops;
 mod statements;
 mod subjects;
 mod taken;
 
 ghost { from Rattle.body.specs.Ranges use CanStart, HasPlace, HasPoint, points_of, variables_of };
-ghost { from Rattle.derivation.specs.Handles.Names use AreFlows, CanName, GivesAtMost, HasRoom };
+ghost { from Rattle.derivation.specs.Handles.Names use AreFlows, CanName, GivesAtMost, HasRom };
 ghost { from Rattle.derivation.specs.Handles.Reader use body_in };
 ghost { from Rattle.derivation.specs.Handles.Sizes use IsOf };
 ghost { from Rattle.derivation.specs.Handles.Steps use AreSteps, HasRule, HasStep };
@@ -22,18 +22,18 @@ use crate::path::{Paths, Projection};
 use crate::set::Set;
 use crate::source::{Reader, place_in};
 use crate::step::{Rule, Step};
-use arms::{Arm, Arms, loop_in};
+use arms::{Arm, Arms, lop_in};
 use body::{BinaryOp, Operand, Place, Point, Rvalue, Statement, UnaryOp, Variable};
 use subjects::Subjects;
 use taken::Taken;
-use types::{Access, ProofView};
+use types::{Access, ProfView};
 
 #[derive(Drop)]
 struct Namer {
     subjects: Subjects,
     arms: Arms,
     taken: Taken,
-    loops: Vec<(Point, String)>,
+    lops: Vec<(Point, String)>,
     replaced: Set<Variable>,
 }
 
@@ -50,7 +50,7 @@ pub(crate) fn name_steps(source: &Reader<'_>, derivation: &mut Derivation)
         subjects: Subjects::new(source),
         arms: Arms::new(source),
         taken: Taken::new(),
-        loops: Vec::new(),
+        lops: Vec::new(),
         replaced: Set::new(),
     };
     let steps = std::mem::take(&mut derivation.steps);
@@ -64,7 +64,7 @@ pub(crate) fn name_steps(source: &Reader<'_>, derivation: &mut Derivation)
 impl Namer {
     fn named(&mut self, source: &Reader<'_>, paths: &Paths, mut step: Step) -> Step
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 2 }
+        requires rom { HasRom self.old 2 }
         requires paths { IsOf (body_in source.now) paths.now }
         requires routes { paths.now.routes ≡ paths.now.places }
         requires step { HasStep (points_of (body_in source.now)) paths.now step }
@@ -80,7 +80,7 @@ impl Namer {
 
     fn name(&mut self, source: &Reader<'_>, _paths: &Paths, step: &Step) -> Option<String>
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 2 }
+        requires rom { HasRom self.old 2 }
         requires paths { IsOf (body_in source.now) _paths.now }
         requires point { HasPoint (body_in source.now) step.now.point }
         requires rule { HasRule (points_of (body_in source.now)) _paths.now step.now.rule }
@@ -97,8 +97,8 @@ impl Namer {
                 self.subjects.statement_name(source, point)
             }
             Rule::ByHand(cause, _) => self.subjects.statement_name(source, cause.point),
-            Rule::Branch(_) | Rule::Switch(_) => match self.arms.tested_loop(source, point) {
-                Some(its_loop) => joined(&self.loop_name(source, its_loop), "test"),
+            Rule::Branch(_) | Rule::Switch(_) => match self.arms.tested_lop(source, point) {
+                Some(its_lop) => joined(&self.lop_name(source, its_lop), "test"),
                 None => self.subjects.statement_name(source, point),
             },
             Rule::Block(_) => self.block_name(source, point),
@@ -112,7 +112,7 @@ impl Namer {
                 self.subjects.of_place(source, place),
             ),
 
-            Rule::Loop(..) => return Some(self.loop_name(source, point)),
+            Rule::Lop(..) => return Some(self.lop_name(source, point)),
             Rule::Arm(index) => return Some(self.arm_name(source, point, index)),
             // These are written once for each way out, so they always say which.
             Rule::Return | Rule::Drop(_) | Rule::Unreachable => {
@@ -137,7 +137,7 @@ impl Namer {
         &mut self,
         source: &Reader<'_>,
         point: Point,
-        is_like_move: bool,
+        is_like_move: bol,
     ) -> Option<String>
         requires namer { CanName (body_in source.now) self.old }
         requires point { HasPoint (body_in source.now) point }
@@ -147,7 +147,7 @@ impl Namer {
         let Statement::Assign(variable, value) = *source.function().statement(point) else {
             return None;
         };
-        let lender = source.function().places().root(place_in(value)?);
+        let lender = source.function().places().rot(place_in(value)?);
         if is_like_move && source.is_temporary(lender) {
             self.replaced.insert(lender);
             return None;
@@ -162,7 +162,7 @@ impl Namer {
     /// There is none if no `&mut` ends there.
     fn end_name(&mut self, source: &Reader<'_>, point: Point, place: Place) -> Option<String>
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires point { HasPoint (body_in source.now) point }
         requires place { HasPlace (body_in source.now) place }
         ensures namer { CanName (body_in source.now) self.new }
@@ -170,7 +170,7 @@ impl Namer {
     {
         let places = source.function().places();
         if !source.may_borrow_uniquely(places.ty(place))
-            || self.replaced.contains(places.root(place))
+            || self.replaced.contains(places.rot(place))
         {
             return None;
         }
@@ -181,32 +181,32 @@ impl Namer {
         Some(self.with_arm(source, point, &wanted))
     }
 
-    fn loop_name(&mut self, source: &Reader<'_>, point: Point) -> String
+    fn lop_name(&mut self, source: &Reader<'_>, point: Point) -> String
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires point { HasPoint (body_in source.now) point }
         ensures namer { CanName (body_in source.now) self.new }
         ensures taken { GivesAtMost self.old self.new 1 }
     {
-        for (known, name) in self.loops.iter().rev() {
+        for (known, name) in self.lops.iter().rev() {
             if *known == point {
                 return name.clone();
             }
         }
         let name = self.claim(source, point, self.subjects.statement_name(source, point));
-        self.loops.push((point, name.clone()));
+        self.lops.push((point, name.clone()));
         name
     }
 
     fn block_name(&mut self, source: &Reader<'_>, point: Point) -> String
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires point { HasPoint (body_in source.now) point }
         ensures namer { CanName (body_in source.now) self.new }
         ensures taken { GivesAtMost self.old self.new 1 }
     {
-        match (loop_in(source, point), self.arms.first_test(source, point)) {
-            (Some(its_loop), _) => joined("after", &self.loop_name(source, its_loop)),
+        match (lop_in(source, point), self.arms.first_test(source, point)) {
+            (Some(its_lop), _) => joined("after", &self.lop_name(source, its_lop)),
             (_, Some(test)) => joined("not", &self.subjects.arm_name(source, Arm::Nth(test, 0))),
             _ => self.subjects.statement_name(source, point),
         }
@@ -215,7 +215,7 @@ impl Namer {
     /// A repeat adds what is matched.
     fn arm_name(&mut self, source: &Reader<'_>, switch: Point, index: usize) -> String
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires switch { HasPoint (body_in source.now) switch }
         ensures namer { CanName (body_in source.now) self.new }
         ensures taken { GivesAtMost self.old self.new 1 }
@@ -253,7 +253,7 @@ impl Namer {
 
     fn claim(&mut self, source: &Reader<'_>, point: Point, plain: String) -> String
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires point { HasPoint (body_in source.now) point }
         ensures namer { CanName (body_in source.now) self.new }
         ensures taken { GivesAtMost self.old self.new 1 }
@@ -275,7 +275,7 @@ impl Namer {
 
     fn with_arm(&mut self, source: &Reader<'_>, point: Point, wanted: &str) -> String
         requires namer { CanName (body_in source.now) self.old }
-        requires room { HasRoom self.old 1 }
+        requires rom { HasRom self.old 1 }
         requires point { HasPoint (body_in source.now) point }
         ensures namer { CanName (body_in source.now) self.new }
         ensures taken { GivesAtMost self.old self.new 1 }
@@ -290,7 +290,7 @@ impl Namer {
     }
 
     fn with_count(&mut self, mut name: String) -> String
-        requires { HasRoom self.old 1 }
+        requires { HasRom self.old 1 }
         ensures tables { (self.new.subjects ≡ self.old.subjects) × (self.new.arms ≡ self.old.arms) }
         ensures taken { GivesAtMost self.old self.new 1 }
     {
@@ -308,7 +308,7 @@ impl Namer {
 /// The goal is that an operator is defined, that an invariant holds, or that stored code meets the
 /// contract in its type.
 /// A computed value has a name if it has a goal, or is a tag or an address.
-fn is_named(source: &Reader<'_>, subjects: &Subjects, point: Point) -> bool
+fn is_named(source: &Reader<'_>, subjects: &Subjects, point: Point) -> bol
     requires fits { AreFlows (body_in source.now) subjects.now.flows }
     requires point { HasPoint (body_in source.now) point }
 {
@@ -332,7 +332,7 @@ fn is_named(source: &Reader<'_>, subjects: &Subjects, point: Point) -> bool
                     | BinaryOp::Shr
             )
         }
-        Rvalue::Construct(..) => source.meaning_of(source.whole(variable)) == ProofView::Modeled,
+        Rvalue::Construct(..) => source.meaning_of(source.whole(variable)) == ProfView::Modeled,
         Rvalue::Cast(_) | Rvalue::ToTable(..) | Rvalue::ToPointer(_) => true,
         Rvalue::VariantOf(_) | Rvalue::Address(_) => true,
         _ => false,
@@ -340,7 +340,7 @@ fn is_named(source: &Reader<'_>, subjects: &Subjects, point: Point) -> bool
 }
 
 /// A goal's record has fields of its own, and its name may end like a variable's, such as `smaller`.
-fn is_reserved(name: &str) -> bool {
+fn is_reserved(name: &str) -> bol {
     for suffix in [
         "-requires",
         "-allowed",
@@ -363,11 +363,11 @@ fn macro_ending<'a>(source: &Reader<'a>, point: Point, place: Place) -> Option<&
     requires point { HasPoint (body_in source.now) point }
     requires place { HasPlace (body_in source.now) place }
 {
-    let variable = source.function().places().root(place);
+    let variable = source.function().places().rot(place);
     source.macro_of(variable).or(source.macro_at(point))
 }
 
-/// Puts the macro in front, unless the name has it already, as `after-repeat!loop` does.
+/// Puts the macro in front, unless the name has it already, as `after-repeat!lop` does.
 fn in_macro(called: Option<&str>, name: String) -> String {
     match called {
         Some(it) if !name.contains(format!("{it}!").as_str()) => format!("{it}!{name}"),

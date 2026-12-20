@@ -40,12 +40,12 @@ def overflow (c : Settings) : IdKind → Nat
   | .group => c.overflowGid
 
 /-- Whether a shown value stays. An identity may get a number in its namespace later. -/
-def lasts (c : Settings) (v : AttrValue) : Attr → Bool
+def lasts (c : Settings) (v : AttrValue) : Attr → Bol
   | realId k | effectiveId k | savedId k | fileId k => v != [overflow c k]
   | _ => true
 
 /-- The program may change identity. -/
-def keptByExec : Attr → Bool
+def keptByExec : Attr → Bol
   | effectiveId _ | savedId _ | fileId _ => false
   | _ => true
 
@@ -63,13 +63,13 @@ def inAuxv (auxv : List (U64 × U64)) : Attrs :=
   [(Attr.realId .user, AT_UID), (.effectiveId .user, AT_EUID), (.savedId .user, AT_EUID),
    (.fileId .user, AT_EUID), (.realId .group, AT_GID), (.effectiveId .group, AT_EGID),
    (.savedId .group, AT_EGID), (.fileId .group, AT_EGID)].filterMap
-    fun y => (auxv.lookup y.2).map fun id => (y.1, [id.field 0 32])
+    fun y => (auxv.lokup y.2).map fun id => (y.1, [id.field 0 32])
 
 /-- For the thread of a new program. -/
 def atStart (c : Settings) (auxv : List (U64 × U64)) : Attrs :=
   (inAuxv auxv).filter fun y => y.1.lasts c y.2
 
-def agree (t u : Attrs) : Bool := t.all fun y => (u.lookup y.1).all (· == y.2)
+def agree (t u : Attrs) : Bol := t.all fun y => (u.lokup y.1).all (· == y.2)
 
 end Attrs
 end X86.User.Linux

@@ -6,10 +6,10 @@ mod Part {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use operand_of, option_of, rvalue_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use
     after_statement, after_written, all_then, numbered_are_scoped
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use
@@ -31,11 +31,11 @@ from Rattle.mir_optimizer.specs.Traversal.Scoping use IsScoped
 from Rattle.mir_optimizer.specs.Traversal.Taming use IsTame
 from Rattle.mir_optimizer.specs.Traversal.Writing use Writes, numbered_arms, text, texts
 from RattleDenotation.Coroutine use append
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Body, Local, Rvalue, assign, copy, skip, unreachable, variant_of, ◌⨾◌
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleMirOptimizer.Proofs.Bodies use append-skip
-from RattleMirOptimizer.Proofs.Lists use found_below
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleMirOptimizer.Profs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Lists use found_below
 from RattleMirOptimizer.Split use assign_each, for_enum, for_struct, scatters, set_tag
 from native.List use drop, get_elem?, length, length-append
 from std.List use List, [], append_assoc, map, map-append, ◌++◌, ◌∷◌
@@ -54,9 +54,9 @@ pub passes-split-part-add_fields-returns-clause-fields :
     goal.passes-split-part-add_fields-returns-clause-fields-goal
 passes-split-part-add_fields-returns-clause-fields known = search bounds
 
-pub passes-split-part-assign_each-loop-index-init :
-    goal.passes-split-part-assign_each-loop-index-init-goal
-passes-split-part-assign_each-loop-index-init known = record {
+pub passes-split-part-assign_each-lop-index-init :
+    goal.passes-split-part-assign_each-lop-index-init-goal
+passes-split-part-assign_each-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -68,18 +68,18 @@ passes-split-part-assign_each-loop-index-init known = record {
         refl));
 }
 
-pub passes-split-part-assign_each-loop-index-preserved :
-    goal.passes-split-part-assign_each-loop-index-preserved-goal
-passes-split-part-assign_each-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub passes-split-part-assign_each-lop-index-preserved :
+    goal.passes-split-part-assign_each-lop-index-preserved-goal
+passes-split-part-assign_each-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (first, wrote, same) =
             (simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0 in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let value = value_from known.args.source.now in
           let second : Body = assign known.item.result (rvalue_of known.value_at.result) ⨾ skip in
           let is_first : index ≡ index + 0 = omega in
@@ -102,15 +102,15 @@ passes-split-part-assign_each-loop-index-preserved known =
 
 pub passes-split-part-assign_each-returns : goal.passes-split-part-assign_each-returns-goal
 passes-split-part-assign_each-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (written, wrote, same) =
       (simp (known.len.ensures.value, known.end-out) at
         (bridge.beside known.len.result index-holds)).0 in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-out)
-        (subst (Writes known.args.out.old known.loop-index.out)
+        (subst (Writes known.args.out.old known.lop-index.out)
             (sym (
                 ap
                   (λ list.
@@ -119,29 +119,29 @@ passes-split-part-assign_each-returns known =
                   (drop_all known.args.targets.now index (
                     omega only
                       ((simp (known.len.ensures.value, known.end-out) at
-                          (bridge.beside known.len.result known.loop-index-test.is)).0,
+                          (bridge.beside known.len.result known.lop-index-test.is)).0,
                         known.len.ensures.value)))
                 ∙ append-skip written)
               ∙ same)
             wrote,
           refl))
 
-pub passes-split-part-copies-loop-index-preserved :
-    goal.passes-split-part-copies-loop-index-preserved-goal
-passes-split-part-copies-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub passes-split-part-copies-lop-index-preserved :
+    goal.passes-split-part-copies-lop-index-preserved-goal
+passes-split-part-copies-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          ap (λ list. list ++ map copy (drop (known.loop-index.index + 1) known.args.locals.now))
+          ap (λ list. list ++ map copy (drop (known.lop-index.index + 1) known.args.locals.now))
             (ap (map operand_of) known.push.ensures.items
-              ∙ map-append operand_of known.loop-index.operands [ _ ])
-          ∙ append_assoc (map operand_of known.loop-index.operands) [ copy known.item.result ] _
-          ∙ ap (λ list. map operand_of known.loop-index.operands ++ map copy list)
+              ∙ map-append operand_of known.lop-index.operands [ _ ])
+          ∙ append_assoc (map operand_of known.lop-index.operands) [ copy known.item.result ] _
+          ∙ ap (λ list. map operand_of known.lop-index.operands ++ map copy list)
               (sym
-                (drop_next known.args.locals.now known.loop-index.index known.item.ensures.value))
+                (drop_next known.args.locals.now known.lop-index.index known.item.ensures.value))
           ∙ index-holds;
     })
 
@@ -180,24 +180,24 @@ passes-split-part-impl-Part-by_variant-returns-else-tag-clause-typed known =
     let (fields, _, wrote) = known.for_variant.ensures.value in
     λ count job. typed_after count _ _ wrote (code_is_typed count known.args.job _ _ 0 fields job)
 
-pub passes-split-part-impl-Part-by_variant-loop-variant-preserved :
-    goal.passes-split-part-impl-Part-by_variant-loop-variant-preserved-goal
-passes-split-part-impl-Part-by_variant-loop-variant-preserved known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    loops.ranged_at (known.loop-variant.variant + 1) grind_qf (record {
+pub passes-split-part-impl-Part-by_variant-lop-variant-preserved :
+    goal.passes-split-part-impl-Part-by_variant-lop-variant-preserved-goal
+passes-split-part-impl-Part-by_variant-lop-variant-preserved known =
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    lops.ranged_at (known.lop-variant.variant + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let before = variant-holds in
-          let arms = texts known.loop-variant.arms in
+          let arms = texts known.lop-variant.arms in
           let (fields, found, wrote) = known.for_variant-2.ensures.value in
           let code =
             code_for known.args.job (part_in known.args.self.now) (part_in known.args.other.now) in
-          let variant = known.loop-variant.variant in
+          let variant = known.lop-variant.variant in
           let body = code variant fields in
           let added =
-            next_text known.loop-variant.arms _ known.close_arm.ensures.arms
+            next_text known.lop-variant.arms _ known.close_arm.ensures.arms
               (writes_inside body known.open-outer.ensures.inner wrote) in
           rw added (record {
             same = known.close_arm.ensures.outer ∙ known.open-outer.ensures.outer ∙ before.same;
@@ -210,9 +210,9 @@ passes-split-part-impl-Part-by_variant-loop-variant-preserved known =
                     → own ≡ code number list)
                   arms _ variant body refl before.count before.each
                   λ list h. ap (code variant) (some-injective fields list (sym found ∙ h));
-            scoped = λ room own other job.
-                all_then (IsScoped room) arms body refl (before.scoped room own other job)
-                  (code_is_scoped room known.args.job variant fields own other job found);
+            scoped = λ rom own other job.
+                all_then (IsScoped rom) arms body refl (before.scoped rom own other job)
+                  (code_is_scoped rom known.args.job variant fields own other job found);
             tame = λ depth.
                 all_then (IsTame depth) arms body refl (before.tame depth)
                   (code_is_tame depth known.args.job _ _ variant fields);
@@ -225,13 +225,13 @@ passes-split-part-impl-Part-by_variant-loop-variant-preserved known =
 pub passes-split-part-impl-Part-by_variant-returns-clause-code :
     goal.passes-split-part-impl-Part-by_variant-returns-clause-code-goal
 passes-split-part-impl-Part-by_variant-returns-clause-code known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-stays = variant-loop.stays in
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-stays = variant-lop.stays in
     let it = variant-holds in
-    let arms = texts known.loop-variant.arms in
+    let arms = texts known.lop-variant.arms in
     let is_all : length arms ≡ known.len-count.result =
-      omega only (it.count, known.loop-variant-test.is, variant-stays) in
+      omega only (it.count, known.lop-variant-test.is, variant-stays) in
     let same_count : length arms ≡ length known.args.self.now.variants =
       is_all ∙ known.len-count.ensures.value.0 in
     (_, rw it.same at known.write_match.ensures.value,
@@ -247,8 +247,8 @@ passes-split-part-impl-Part-by_variant-returns-clause-code known =
 pub passes-split-part-impl-Part-by_variant-returns-clause-scoped :
     goal.passes-split-part-impl-Part-by_variant-returns-clause-scoped-goal
 passes-split-part-impl-Part-by_variant-returns-clause-scoped known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
     let it = variant-holds in
     λ count own other job.
       after_statement count _ _ (rw it.same at known.write_match.ensures.value)
@@ -258,8 +258,8 @@ passes-split-part-impl-Part-by_variant-returns-clause-scoped known =
 pub passes-split-part-impl-Part-by_variant-returns-clause-tame :
     goal.passes-split-part-impl-Part-by_variant-returns-clause-tame-goal
 passes-split-part-impl-Part-by_variant-returns-clause-tame known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
     λ depth.
       let it = variant-holds in
       tame_after_one depth _ _ (rw it.same at known.write_match.ensures.value)
@@ -268,54 +268,54 @@ passes-split-part-impl-Part-by_variant-returns-clause-tame known =
 pub passes-split-part-impl-Part-by_variant-returns-clause-typed :
     goal.passes-split-part-impl-Part-by_variant-returns-clause-typed-goal
 passes-split-part-impl-Part-by_variant-returns-clause-typed known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
     λ count job.
       let it = variant-holds in
       typed_after_one count _ _ (rw it.same at known.write_match.ensures.value)
         (match_is_typed count known.in-Some.field-0 _ _ (it.typed count job) (tt, tt, tt))
 
-pub passes-split-part-impl-Part-new-loop-variant-init :
-    goal.passes-split-part-impl-Part-new-loop-variant-init-goal
-passes-split-part-impl-Part-new-loop-variant-init known = record {
+pub passes-split-part-impl-Part-new-lop-variant-init :
+    goal.passes-split-part-impl-Part-new-lop-variant-init-goal
+passes-split-part-impl-Part-new-lop-variant-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = grind (usual, common_steps);
 }
 
-pub passes-split-part-impl-Part-new-loop-variant-preserved :
-    goal.passes-split-part-impl-Part-new-loop-variant-preserved-goal
-passes-split-part-impl-Part-new-loop-variant-preserved known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    loops.ranged_at (known.loop-variant.variant + 1) grind_qf (record {
+pub passes-split-part-impl-Part-new-lop-variant-preserved :
+    goal.passes-split-part-impl-Part-new-lop-variant-preserved-goal
+passes-split-part-impl-Part-new-lop-variant-preserved known =
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    lops.ranged_at (known.lop-variant.variant + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let row = known.at.result.now in
-          let rest = drop (known.loop-variant.variant + 1) known.args.tys.now in
+          let rest = drop (known.lop-variant.variant + 1) known.args.tys.now in
           let next =
-            drop_next known.args.tys.now known.loop-variant.variant known.at.ensures.value in
-          let locals : known.borrow-add_fields.new ≡ known.loop-variant.locals ++ row =
+            drop_next known.args.tys.now known.lop-variant.variant known.at.ensures.value in
+          let locals : known.borrow-add_fields.new ≡ known.lop-variant.locals ++ row =
             known.add_fields.ensures.locals
-            ∙ ap (λ list. known.loop-variant.locals ++ list) known.since.ensures.value in
+            ∙ ap (λ list. known.lop-variant.locals ++ list) known.since.ensures.value in
           let fields =
             known.add_fields.ensures.fields
-            ∙ ap (numbered (length known.loop-variant.locals)) known.since.ensures.value in
+            ∙ ap (numbered (length known.lop-variant.locals)) known.since.ensures.value in
           (ap (λ list. list ++ flattened rest) locals
-              ∙ append_assoc known.loop-variant.locals row (flattened rest)
-              ∙ ap (λ list. known.loop-variant.locals ++ flattened list) (sym next)
+              ∙ append_assoc known.lop-variant.locals row (flattened rest)
+              ∙ ap (λ list. known.lop-variant.locals ++ flattened list) (sym next)
               ∙ variant-holds.0,
             ap₂ (λ a b. a ++ all_numbered b rest)
                 (known.push.ensures.value
-                  ∙ ap (λ list. known.loop-variant.variants ++ [ list ]) fields)
-                (ap length locals ∙ length-append known.loop-variant.locals row)
-              ∙ append_assoc known.loop-variant.variants
-                  [ numbered (length known.loop-variant.locals) row ] _
+                  ∙ ap (λ list. known.lop-variant.variants ++ [ list ]) fields)
+                (ap length locals ∙ length-append known.lop-variant.locals row)
+              ∙ append_assoc known.lop-variant.variants
+                  [ numbered (length known.lop-variant.locals) row ] _
               ∙ ap
                   (λ list.
-                    known.loop-variant.variants
-                    ++ all_numbered (length known.loop-variant.locals) list)
+                    known.lop-variant.variants
+                    ++ all_numbered (length known.lop-variant.locals) list)
                   (sym next)
               ∙ variant-holds.1);
     })

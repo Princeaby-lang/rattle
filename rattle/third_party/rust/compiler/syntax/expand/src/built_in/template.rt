@@ -14,7 +14,7 @@ pub(super) struct Template {
 
 impl Template {
     /// Whether it names an argument more than once.
-    pub(super) fn repeats_name(&self) -> bool {
+    pub(super) fn repeats_name(&self) -> bol {
         let mut names = HashSet::new();
         for (hole, _) in &self.holes {
             for name in hole.names().into_iter().flatten() {
@@ -44,9 +44,9 @@ pub(super) struct Hole {
     pub(super) argument: Argument,
     /// The fill, and a variant of `fmt::Alignment`.
     pub(super) alignment: Option<(char, &'static str)>,
-    pub(super) has_plus: bool,
-    pub(super) is_alternate: bool,
-    pub(super) has_zero: bool,
+    pub(super) has_plus: bol,
+    pub(super) is_alternate: bol,
+    pub(super) has_zero: bol,
     pub(super) width: Option<Count>,
     pub(super) precision: Option<Count>,
     /// The methods of `fmt::Arguments` that show the argument.
@@ -55,7 +55,7 @@ pub(super) struct Hole {
 
 impl Hole {
     /// Whether an argument gives its width or precision.
-    pub(super) fn reads_count(&self) -> bool {
+    pub(super) fn reads_count(&self) -> bol {
         matches!(self.width, Some(Count::From(_))) || matches!(self.precision, Some(Count::From(_)))
     }
 
@@ -82,7 +82,7 @@ fn name_in(count: &Option<Count>) -> Option<&str> {
     }
 }
 
-pub(super) fn read(text: &str, is_in_rs: bool) -> Result<Template, Error> {
+pub(super) fn read(text: &str, is_in_rs: bol) -> Result<Template, Error> {
     let mut reader = Reader {
         rest: text,
         is_in_rs,
@@ -98,7 +98,7 @@ pub(super) fn read(text: &str, is_in_rs: bool) -> Result<Template, Error> {
 #[derive(Clone, Copy)]
 struct Reader<'a> {
     rest: &'a str,
-    is_in_rs: bool,
+    is_in_rs: bol,
     /// The argument of the next `{}`.
     next_position: usize,
 }
@@ -107,7 +107,7 @@ impl<'a> Reader<'a> {
     /// Reads up to the next hole.
     fn text(&mut self) -> Result<String, Error> {
         let mut text = String::new();
-        loop {
+        lop {
             if self.eat("{{") {
                 text.push('{');
             } else if self.eat("}}") {
@@ -266,7 +266,7 @@ impl<'a> Reader<'a> {
         Some(first)
     }
 
-    fn eat(&mut self, prefix: &str) -> bool {
+    fn eat(&mut self, prefix: &str) -> bol {
         let is_next = self.rest.starts_with(prefix);
         if is_next {
             self.take(prefix.len());
@@ -282,7 +282,7 @@ impl<'a> Reader<'a> {
 }
 
 /// `{type}` stands for `r#type`.
-fn spelled(name: &str, is_in_rs: bool) -> String {
+fn spelled(name: &str, is_in_rs: bol) -> String {
     let raw = format!("r#{name}");
     let is_name = is_in_rs && syntax::first_token(name.as_bytes()).0.is_name_in_rs(name);
     if !is_name && syntax::first_token(raw.as_bytes()).1 == raw.len() {

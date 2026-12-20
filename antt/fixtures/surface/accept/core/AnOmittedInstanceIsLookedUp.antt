@@ -106,8 +106,8 @@ mod _ (s : Sorted ℕ) where
   instance inside : Tagged (Sorted ℕ ⦃t = nat⦄)
   inside = record { tag = 0 }
 
-  instance inside_too : Tagged ℕ
-  inside_too = other
+  instance inside_to : Tagged ℕ
+  inside_to = other
 
   the_same : Sorted ℕ ⦃t = nat⦄
   the_same = s
@@ -115,16 +115,16 @@ mod _ (s : Sorted ℕ) where
   data InTheBlock : Type 0 where
     in_the_block : Id (Sorted ℕ ⦃t = nat⦄) s s → InTheBlock
 
-  record InTheBlockToo : Type 0 where
+  record InTheBlockTo : Type 0 where
     field : Id (Sorted ℕ ⦃t = nat⦄) s s
 
 in_scope : ℕ → Sorted ℕ → Sorted ℕ
 in_scope n s = insert n (insert n none)
 
 -- what `⦃ ⦄` binds, named or not
-data Bool' : Type 0 where
-  yes' : Bool'
-  no' : Bool'
+data Bol' : Type 0 where
+  yes' : Bol'
+  no' : Bol'
 
 abbrev named : {A : Type 0} ⦃t : Tagged A⦄ → A → ℕ
 named {A} ⦃t = u⦄ a = tag_of (List A)
@@ -163,25 +163,25 @@ past_the_written_binders : {A : Type 0} ⦃t : Tagged A⦄ → OnLists A
 past_the_written_binders nil = 0
 past_the_written_binders (cons x xs) = unnamed x
 
-abbrev trailing : Bool' → ⦃t : Tagged Bool'⦄ → ℕ
-trailing yes' = tag_of Bool'
+abbrev trailing : Bol' → ⦃t : Tagged Bol'⦄ → ℕ
+trailing yes' = tag_of Bol'
 trailing no' ⦃t⦄ = suc t.tag
 
 trailing_is : Id ℕ (trailing yes' ⦃t = record { tag = 5 }⦄) 5
 trailing_is = refl
 
-seen_by_where : ⦃t : Tagged Bool'⦄ → ℕ
+seen_by_where : ⦃t : Tagged Bol'⦄ → ℕ
 seen_by_where = go
   where
     go : ℕ
-    go = tag_of Bool'
+    go = tag_of Bol'
 
-beside_a_lambda : Bool' → ⦃t : Tagged Bool'⦄ → ℕ
-beside_a_lambda yes' = tag_of Bool'
+beside_a_lambda : Bol' → ⦃t : Tagged Bol'⦄ → ℕ
+beside_a_lambda yes' = tag_of Bol'
 beside_a_lambda no' = λ ⦃t⦄. t.tag
 
-in_the_cases : List ℕ → ⦃t : Tagged Bool'⦄ → ℕ
-in_the_cases = elim [ nil ↦ tag_of Bool' | cons x xs ↦ let y = x in tag_of (List Bool') ]
+in_the_cases : List ℕ → ⦃t : Tagged Bol'⦄ → ℕ
+in_the_cases = elim [ nil ↦ tag_of Bol' | cons x xs ↦ let y = x in tag_of (List Bol') ]
 
 before_an_elim : {A : Type 0} ⦃t : Tagged A⦄ → List A → ℕ
 before_an_elim = elim [ nil ↦ 0 | cons x xs ↦ unnamed x ]
@@ -237,7 +237,7 @@ packed A a = pack A a
 abbrev field_behind_a_name : Packed → ℕ
 field_behind_a_name (packed A a) = tag_of A
 
-fields : Id (ℕ × ℕ × ℕ × ℕ × ℕ) ((unnamed_field (pack ℕ ⦃t = other⦄ 0)).1, blank_field (pack ℕ ⦃t = other⦄ 0), nested_field (pack Bool' ⦃t = record { tag = 0 }⦄ yes', pack Bool' ⦃t = record { tag = 5 }⦄ no'), field_of_a_case (pack ℕ ⦃t = other⦄ 0), field_behind_a_name (pack ℕ ⦃t = other⦄ 0)) (8, 7, 5, 7, 7)
+fields : Id (ℕ × ℕ × ℕ × ℕ × ℕ) ((unnamed_field (pack ℕ ⦃t = other⦄ 0)).1, blank_field (pack ℕ ⦃t = other⦄ 0), nested_field (pack Bol' ⦃t = record { tag = 0 }⦄ yes', pack Bol' ⦃t = record { tag = 5 }⦄ no'), field_of_a_case (pack ℕ ⦃t = other⦄ 0), field_behind_a_name (pack ℕ ⦃t = other⦄ 0)) (8, 7, 5, 7, 7)
 fields = refl
 
 -- each constructor of a name has its own fields
@@ -245,7 +245,7 @@ data Plain : Type 0 where
   pack : ℕ → ℕ → Plain
 
 data Both : Type 0 where
-  pack : ⦃t : Tagged Bool'⦄ → ℕ → ⦃t : Tagged Plain⦄ → ℕ → Both
+  pack : ⦃t : Tagged Bol'⦄ → ℕ → ⦃t : Tagged Plain⦄ → ℕ → Both
 
 of_the_plain_one : Plain → ℕ
 of_the_plain_one (pack m n) = tag_of ℕ
@@ -266,7 +266,7 @@ an_argument_catches ⦃zero = suc n⦄ = n
 an_argument_catches = 0
 
 two_of_a_name : Both → ℕ × ℕ
-two_of_a_name (pack m n) = (tag_of Bool', tag_of Plain)
+two_of_a_name (pack m n) = (tag_of Bol', tag_of Plain)
 
 record Poly : Type 1 where
   run : (A : Type 0) ⦃t : Tagged A⦄ → ℕ
@@ -337,26 +337,26 @@ shut_tag_is : {A : Type 0} ⦃u : Tagged (List A)⦄ ⦃t : Tagged A⦄ (a : A) 
 unfolding shut_tag
 shut_tag_is a = λ i. a
 
-matched_then_looked_up : (n : ℕ) → Path ℕ (shut_tag ⦃t = other⦄ n) n
-matched_then_looked_up n = rw shut_tag_is (λ i. n)
+matched_then_loked_up : (n : ℕ) → Path ℕ (shut_tag ⦃t = other⦄ n) n
+matched_then_loked_up n = rw shut_tag_is (λ i. n)
 
 mod _ {A : Type 0} (t : Tagged A) (u : Tagged (List A)) where
   matched_where_none_fits : (a : A) → Path A (shut_tag ⦃t = t⦄ a) a
   matched_where_none_fits a = rw (shut_tag_is ⦃u = u⦄ ⦃t = _⦄ a) (λ i. a)
 
 -- `let` and `where`
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
-by_a_let : Id ℕ (let instance b : Tagged Bool = record { tag = 4 } in tag_of (List Bool)) 5
+by_a_let : Id ℕ (let instance b : Tagged Bol = record { tag = 4 } in tag_of (List Bol)) 5
 by_a_let = refl
 
 abbrev by_where : ℕ → ℕ
-by_where n = tag_of (Bool × Bool)
+by_where n = tag_of (Bol × Bol)
   where
-    instance bool : Tagged Bool
-    bool = record { tag = n }
+    instance bol : Tagged Bol
+    bol = record { tag = n }
     instance pairs : {A : Type 0} ⦃t : Tagged A⦄ → Tagged (A × A)
     pairs ⦃t⦄ = record { tag = suc t.tag }
 
@@ -369,11 +369,11 @@ two_that_are_equal = let instance again = nat in tag_of ℕ
 abbrev any_tag : {A : Type 0} → Tagged A
 any_tag = record { tag = 0 }
 
-at_bool : Tagged Bool → ℕ
-at_bool t = t.tag
+at_bol : Tagged Bol → ℕ
+at_bol t = t.tag
 
 it_waits_for_a_candidate : ℕ
-it_waits_for_a_candidate = let instance x = any_tag in let y = tag_of ℕ in at_bool x
+it_waits_for_a_candidate = let instance x = any_tag in let y = tag_of ℕ in at_bol x
 
 -- a family
 abbrev at : {A : Type 0} (F : A → Type 0) ⦃t : (x : A) → Tagged (F x)⦄ → A → ℕ
@@ -479,21 +479,21 @@ Inner = List (Numbers × Numbers)
 a_part_behind_a_name : ℕ × ℕ
 a_part_behind_a_name = (twice_of (List Inner), twice_of (List (List (List ℕ × Numbers))))
 
-Of : Bool → Type 0
+Of : Bol → Type 0
 Of true = ℕ
-Of false = Bool
+Of false = Bol
 
-instance of : (b : Bool) → Tagged (Of b)
+instance of : (b : Bol) → Tagged (Of b)
 of b = record { tag = 0 }
 
-under_a_shut_name : Bool → ℕ
+under_a_shut_name : Bol → ℕ
 under_a_shut_name b = tag_of (Of b)
 
 -- a class that computes away
 abbrev Discrete : Type 0 → Type 0
 Discrete A = (x y : A) → Dec (Path A x y)
 
-mod _ ⦃on_bool : Discrete Bool⦄ where
+mod _ ⦃on_bol : Discrete Bol⦄ where
   instance on_lists : {A : Type 0} ⦃d : Discrete A⦄ → Discrete (List A)
   on_lists ⦃d⦄ = hlevel d
 
@@ -501,7 +501,7 @@ mod _ ⦃on_bool : Discrete Bool⦄ where
   decided A = 0
 
   two_levels_down : ℕ
-  two_levels_down = decided (List (List Bool))
+  two_levels_down = decided (List (List Bol))
 
 -- a premise on other terms than the goal's parts is answered by what has no premise
 record Config : Type 0 where
@@ -525,7 +525,7 @@ marked : (A : Type 0) ⦃m : Marker A⦄ ⦃f : A → Marker A⦄ → ℕ
 marked A = 0
 
 one_element : ℕ
-one_element = marked Bool
+one_element = marked Bol
 
 -- the word is a mark only in a mark's place
 instance {ℓ} : {A : Type ℓ} → A → {B : Type ℓ} → B → A
@@ -618,12 +618,12 @@ mod _ (q : Three → (i : 𝕀) → Three [ i = 0 ↦ t0 ]) (d0 : On t0) (w : (k
 record Label (A : Type 0) : Type 0 where
   label : ℕ
 
-mod _ (h g : Label ℕ → ℕ) (e : (t : Label ℕ) → Path ℕ (h t) (g t)) (at_bool : Label Bool → ℕ) where
+mod _ (h g : Label ℕ → ℕ) (e : (t : Label ℕ) → Path ℕ (h t) (g t)) (at_bol : Label Bol → ℕ) where
   by_e : ⦃t : Label ℕ⦄ → ℕ → Path ℕ (h t) (g t)
   by_e ⦃t⦄ n = e t
 
   beside_an_open_variable : (t : Label ℕ) → Path ℕ (h t) (g t) × ℕ
-  beside_an_open_variable t = let instance y : Label _ = record { label = 0 } in (rw (by_e ⦃t = _⦄ 0), at_bool y)
+  beside_an_open_variable t = let instance y : Label _ = record { label = 0 } in (rw (by_e ⦃t = _⦄ 0), at_bol y)
 
 -- a candidate that fits at no premise is apart, also where the types differ only past a projection of the premise
 record Move (M : Type 0) : Type 0 where

@@ -69,7 +69,7 @@ fn mov(f: &mut Func, dst: Reg, src: Reg) {
 
 /// It returns its word at once if that is 0, and else keeps it in slots across a call. If `saves`,
 /// the first of the slots is written at the entry.
-fn write(f: &mut Func, callee: u32, slots: u32, saves: bool) {
+fn write(f: &mut Func, callee: u32, slots: u32, saves: bol) {
     let slot = Reg { n: FIRST_VIRTUAL };
     let block = |id| Label { id };
     build::clear::<X64>(f, FnId { id: 0 }, 3);
@@ -108,7 +108,7 @@ fn checks(code: &[u8]) -> usize {
     code.windows(3).filter(|bytes| is_check(bytes)).count()
 }
 
-fn opens(code: &[u8]) -> bool {
+fn opens(code: &[u8]) -> bol {
     (code[..2] == SUB_RSP || code[..2] == SUB_RSP_FAR) && code[2] == 0xec
 }
 
@@ -136,5 +136,5 @@ fn main() {
 }
 
 fn zeroed<T: Drop + 'static>() -> &'static mut T {
-    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("room for a table")
+    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("rom for a table")
 }

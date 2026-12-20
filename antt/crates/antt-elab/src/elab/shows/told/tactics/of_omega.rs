@@ -36,7 +36,7 @@ pub(super) fn added(
             "`{entry}` was not used: nothing that fits it shows its levels. If it is needed, write them, as in ",
             "`lemma {1}`",
         ),
-        "omega-chooses-by-a-term" => (
+        "omega-choses-by-a-term" => (
             "`omega` takes `{atom}` for an unknown number, and does not try each value of `{on}`: call `grind` with the same list, which does",
             "",
         ),
@@ -54,7 +54,7 @@ pub(super) fn added(
                 (field(fields, "goal").and_then(|it| by.placed(it)), quoted)
             {
                 let goal = cx.k.eval(by.t.st, t);
-                (by.t.el).look_later_for_what_it_is_stuck_on(
+                (by.t.el).lok_later_for_what_it_is_stuck_on(
                     &cx,
                     by.t.st,
                     by.at,
@@ -76,7 +76,7 @@ pub(super) fn doing(by: &mut Maker<'_, '_, '_, '_, '_>, fields: &Fields) -> Opti
         way.iter()
             .any(|it| matches!(it, WayStep::Under { binder } if binder.spelled() == p))
     };
-    let proof = ["p", "q", "r", "s"]
+    let prof = ["p", "q", "r", "s"]
         .into_iter()
         .find(|p| !taken(p))
         .unwrap_or("p");
@@ -85,7 +85,7 @@ pub(super) fn doing(by: &mut Maker<'_, '_, '_, '_, '_>, fields: &Fields) -> Opti
         .filter(|it| matches!(it, [WayStep::Under { .. }, WayStep::Field { .. }]))
         .count();
     if closes > 0 {
-        written = "(".repeat(closes) + proof;
+        written = "(".repeat(closes) + prof;
     }
     for step in &way {
         let (joint, name) = match step {
@@ -104,7 +104,7 @@ pub(super) fn doing(by: &mut Maker<'_, '_, '_, '_, '_>, fields: &Fields) -> Opti
     };
     Some([
         format!("whether {what} follows from the hypotheses by linear arithmetic (`omega`)"),
-        "`omega` brings the type of each hypothesis in reach to its head form, and compares the terms that it does not look into with one another. Ways round: list the hypotheses that the call needs after `only`, `omega only h`, or prove the fact as a lemma of its own, with fewer hypotheses in reach".into(),
+        "`omega` brings the type of each hypothesis in reach to its head form, and compares the terms that it does not lok into with one another. Ways round: list the hypotheses that the call needs after `only`, `omega only h`, or prove the fact as a lemma of its own, with fewer hypotheses in reach".into(),
     ])
 }
 

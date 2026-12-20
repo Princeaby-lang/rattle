@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a loop's head says of a place that may be missing. The checker marks each part that is given up.
+//! What a lop's head says of a place that may be missing. The checker marks each part that is given up.
 
 use crate::builder::Builder;
 use crate::flow::flags::Flag;
@@ -15,7 +15,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn with_given_up(
         &mut self,
         moved: Place<'a>,
-        flags: &[(Flag<'a>, bool)],
+        flags: &[(Flag<'a>, bol)],
         mut loans: Expr<'a>,
     ) -> Expr<'a> {
         loans = self.with_missing(moved, flags, loans);
@@ -55,7 +55,7 @@ impl<'a> Builder<'a> {
     fn with_missing(
         &mut self,
         place: Place<'a>,
-        flags: &[(Flag<'a>, bool)],
+        flags: &[(Flag<'a>, bol)],
         mut loans: Expr<'a>,
     ) -> Expr<'a> {
         if self.has_flag_around(place, flags) || self.has_flag_inside(place, flags) {
@@ -67,10 +67,10 @@ impl<'a> Builder<'a> {
         // A `&mut` that is released is moved from inside its place.
         let is_slice = self.slice_access(self.named_at(place)) == Some(true);
         if is_slice || (self.is_mut(place) && self.is_in_memory(place)) {
-            let inside = self.from_root(place, x.call("on_contents", &[moved]));
+            let inside = self.from_rot(place, x.call("on_contents", &[moved]));
             loans = x.apply(inside, &[loans]);
         }
-        x.apply(self.from_root(place, moved), &[loans])
+        x.apply(self.from_rot(place, moved), &[loans])
     }
 
     fn with_missing_field(
@@ -82,7 +82,7 @@ impl<'a> Builder<'a> {
     ) -> Expr<'a> {
         let (x, moved) = (self.exprs, self.exprs.library("maybe_moved"));
         let change = x.call("on_field", &[x.number(variant), x.number(index), moved]);
-        x.apply(self.from_root(place, change), &[loans])
+        x.apply(self.from_rot(place, change), &[loans])
     }
 
     /// Each one's variant and index.
@@ -102,7 +102,7 @@ impl<'a> Builder<'a> {
         found
     }
 
-    fn has_flag_around(&self, place: Place<'a>, flags: &[(Flag<'a>, bool)]) -> bool {
+    fn has_flag_around(&self, place: Place<'a>, flags: &[(Flag<'a>, bol)]) -> bol {
         for (flag, is_set) in flags {
             if *is_set && self.contains(flag.place, place) {
                 return true;
@@ -111,7 +111,7 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn has_flag_inside(&self, place: Place<'a>, flags: &[(Flag<'a>, bool)]) -> bool {
+    fn has_flag_inside(&self, place: Place<'a>, flags: &[(Flag<'a>, bol)]) -> bol {
         for (flag, is_set) in flags {
             if *is_set && self.contains(place, flag.place) {
                 return true;

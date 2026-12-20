@@ -19,9 +19,9 @@ from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Body, Rvalue, assign, binary, operand, ◌⨾◌
 use RattleRecursion.Owed as Theory
 from RattleRecursion.Owed use Ending, elsewhere, ending, holding, push
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.Option as maybe
 from std.Option use Option
@@ -44,7 +44,7 @@ abbrev pub beyond : Walk → Ending × (ℕ → Ending) → maybe.Option Level �
 beyond walk outer (maybe.some (Level.Rest rest)) =
     (ending (maybe_join walk.join) (ty_of walk.result) outer.0 outer.1 (body_of rest), outer.1)
 beyond _ outer (maybe.some Level.Block) = (outer.0, push outer.0 outer.1)
-beyond _ outer (maybe.some Level.Loop) = (elsewhere, push elsewhere outer.1)
+beyond _ outer (maybe.some Level.Lop) = (elsewhere, push elsewhere outer.1)
 beyond _ _ maybe.none = (elsewhere, λ _. elsewhere)
 
 found_level : (levels : List Level) (index : ℕ) (level : Level)
@@ -79,7 +79,7 @@ pub exits_further : (walk : Walk) (outer : Ending × (ℕ → Ending)) (level : 
 exits_further _ _ (Level.Rest rest) _ never _ = absurd (never rest refl)
 exits_further _ _ _ zero _ never = absurd (never refl)
 exits_further _ outer Level.Block (suc count) _ _ = ap outer.1 omega
-exits_further _ outer Level.Loop (suc count) _ _ = ap outer.1 omega
+exits_further _ outer Level.Lop (suc count) _ _ = ap outer.1 omega
 
 mod _ (old new : Walk) (join : new.join ≡ old.join) (result : new.result ≡ old.result) where
   same_beyond : (outer : Ending × (ℕ → Ending)) (level : maybe.Option Level)
@@ -99,7 +99,7 @@ mod _ (old new : Walk) (join : new.join ≡ old.join) (result : new.result ≡ o
 
 pub same_inside : (old new : Walk)
     → SameWalk old new
-    → (depth : ℕ) (rest : Body) (is_block : Bool) (inner : Body)
+    → (depth : ℕ) (rest : Body) (is_block : Bol) (inner : Body)
     → ending_inside new depth rest is_block inner ≡ ending_inside old depth rest is_block inner
 same_inside old new (join, result, levels) depth rest is_block inner =
     let outer =
@@ -209,7 +209,7 @@ after_write old new target held written tested =
       ∙ by_test (eqb local target) (last_entry old.written start local) in
     λ i. record { at = at i; tested = mir-specs-Meaning-option_of (tested i) }
   where
-    by_test : (test : Bool) (other : Held)
+    by_test : (test : Bol) (other : Held)
         → held_of (cond test held other) ≡ cond test (held_of held) (held_of other)
     by_test true _ = refl
     by_test false _ = refl

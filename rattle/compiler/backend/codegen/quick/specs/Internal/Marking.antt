@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What `promote.rt` notes before it chooses.
+-- What `promote.rt` notes before it choses.
 
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Cells use Peeks, before, is_halved
@@ -15,7 +15,7 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Rebuilt use HasWord, may_be_dropped, missing
 from Rattle.limits.specs.TheConstants use MAX_FLAT_PROMOTED_BYTES
 from native.List use get_elem?, get_or, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -123,7 +123,7 @@ mod _ (b : Builder) where
       ⊎ (IsBased op × (result ≡ 1) × NotesAccess old new op)
       ⊎ (¬ (op.kind ≡ Kind.Frame) × (result ≡ 3) × (new ≡ old))
 
-  abbrev pub IsNeeded : (old new : List ℕ) → Op → (position mark : ℕ) → Bool → Type 0
+  abbrev pub IsNeeded : (old new : List ℕ) → Op → (position mark : ℕ) → Bol → Type 0
   IsNeeded old new op position mark result =
       ((result ≡ false)
         × (new ≡ old)
@@ -194,7 +194,7 @@ HasTables b p =
     × (length p.accesses ≡ length b.objects)
     × (length p.last_sets ≡ length b.variables)
 
--- ## Choosing
+-- ## Chosing
 
 pub record AddsVariables (old new : Builder) : Type 0 where
   pub keeps : new ≡ record old { variables = new.variables }
@@ -242,7 +242,7 @@ mod _ (old new : Builder) (noted chosen : List Accesses) where
         → (program_of new).is_float variable ≡ true
 
   -- The objects below this one have their variables.
-  pub record IsChoosing (next : ℕ) : Type 0 where
+  pub record IsChosing (next : ℕ) : Type 0 where
     pub all_objects : length chosen ≡ length noted
     pub same : (object : ℕ)
         → access_of chosen object
@@ -254,7 +254,7 @@ mod _ (old new : Builder) (noted chosen : List Accesses) where
         → IsPromoted object × IsPromoted later
         → end_of object ≤ (access_of chosen later).first
 
--- What `choose` needs of the marks.
+-- What `chose` needs of the marks.
 abbrev pub AreFresh : Builder → List Accesses → Type 0
 AreFresh b accesses =
     (object : ℕ)
@@ -262,9 +262,9 @@ AreFresh b accesses =
       × ((access_of accesses object).halved < 2 ^ words_of b object)
       × ((access_of accesses object).is_used ≡ true → IsTame b accesses object)
 
-abbrev pub HasChosen : (p q : Promoter) (old new : Builder) (promotes : Bool) (next : ℕ) → Type 0
+abbrev pub HasChosen : (p q : Promoter) (old new : Builder) (promotes : Bol) (next : ℕ) → Type 0
 HasChosen p q old new promotes next =
     (q ≡ record p { accesses = q.accesses })
     × AddsVariables old new
     × (promotes ≡ false → new ≡ old)
-    × (AreFresh old p.accesses → IsChoosing old new p.accesses q.accesses next)
+    × (AreFresh old p.accesses → IsChosing old new p.accesses q.accesses next)

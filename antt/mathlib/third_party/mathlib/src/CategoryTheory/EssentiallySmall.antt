@@ -111,7 +111,7 @@ mod Small where
   pub from mathlib.Logic.Small.Basic.Small use of_Injective, of_Surjective
   pub from mathlib.Logic.Small.Defs.Small use equiv-Small, intro, map, max
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Logic.Small.Defs use Shrink
 
@@ -132,7 +132,7 @@ pub mod EssentiallySmall where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {μ} : Mere (EssentiallySmall {ℓ, κ, μ} 𝒞)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     pub mk {μ} :
@@ -163,17 +163,17 @@ unfoldable pub SmallModel {ℓ κ μ} :
     {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) ⦃esC : EssentiallySmall {ℓ, κ, μ} 𝒞⦄
     → Type μ
 SmallModel 𝒞 =
-    (Classical.choose (enc (EssentiallySmall.equiv-SmallCategory {ℓ, κ, μ} ⦃𝒞 = 𝒞⦄))).carrier
+    (Classical.chose (enc (EssentiallySmall.equiv-SmallCategory {ℓ, κ, μ} ⦃𝒞 = 𝒞⦄))).carrier
 
 pub mod SmallModel where
   mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C}
       {esC : EssentiallySmall {ℓ, κ, μ} 𝒞} where
     instance unfoldable abbrev pub coded : Coded (SmallModel 𝒞 ⦃esC = esC⦄)
     unfolding SmallModel
-    coded = (Classical.choose (enc (EssentiallySmall.equiv-SmallCategory ⦃𝒞 = 𝒞⦄ ⦃i = esC⦄))).coded
+    coded = (Classical.chose (enc (EssentiallySmall.equiv-SmallCategory ⦃𝒞 = 𝒞⦄ ⦃i = esC⦄))).coded
 
     unfoldable abbrev pub wrap :
-        (x : (Classical.choose (enc
+        (x : (Classical.chose (enc
             (EssentiallySmall.equiv-SmallCategory ⦃𝒞 = 𝒞⦄ ⦃i = esC⦄))).carrier)
         → SmallModel 𝒞 ⦃esC = esC⦄
     unfolding SmallModel
@@ -187,7 +187,7 @@ pub mod SmallModel where
       let instance ccC = cC in
       record {
         Inner =
-            (Classical.choose (enc
+            (Classical.chose (enc
                 (EssentiallySmall.equiv-SmallCategory ⦃𝒞 = 𝒞⦄ ⦃i = esC⦄))).carrier;
         fn = wrap;
       }
@@ -196,15 +196,15 @@ unfoldable pub from SmallModel use coded as SmallModel-coded
 pub from SmallModel use wrap-cast as SmallModel-wrap-cast
 
 pub mod Category where
-  abbrev pub via_choose {ℓ κ μ} :
+  abbrev pub via_chose {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃catα : Category {ℓ, κ} α⦄ ⦃esα : EssentiallySmall {ℓ, κ, μ} catα⦄
       (x : SmallCategory (SmallModel catα ⦃esC = esα⦄))
       → Category {μ, μ}
-          (Classical.choose (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esα⦄))).carrier
-  via_choose ⦃catα⦄ ⦃esα⦄ x = record {
+          (Classical.chose (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esα⦄))).carrier
+  via_chose ⦃catα⦄ ⦃esα⦄ x = record {
     to_category_struct =
         let instance cesα =
-          (Classical.choose (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esα⦄))).coded in
+          (Classical.chose (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esα⦄))).coded in
         record {
           to_quiver = record { Hom = λ a a'. (x ˢᵗ).to_quiver.Hom (⇑ a) (⇑ a') };
           id = λ X. ⇑ (⇓ ((x ˢᵗ).id (⇑ X)));
@@ -220,18 +220,18 @@ pub small_category_small_model-exists_Equivalence {ℓ κ μ} :
     → El (
         ∃ᵖ λ (x : SmallCategory (SmallModel {ℓ, κ, μ} 𝒞)). Nonemptyᵖ (
           ◌≌◌
-            ⦃cD = (Classical.choose (enc
+            ⦃cD = (Classical.chose (enc
                 (EssentiallySmall.equiv-SmallCategory {ℓ, κ, μ} ⦃𝒞 = 𝒞⦄))).coded⦄
             𝒞
-            (Category.via_choose x)))
+            (Category.via_chose x)))
 unfolding SmallModel
 small_category_small_model-exists_Equivalence C ⦃esC⦄ =
-    Classical.choose_spec (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esC⦄))
+    Classical.chose_spec (enc (EssentiallySmall.equiv-SmallCategory ⦃i = esC⦄))
 
 instance abbrev pub small_category_small_model {ℓ κ μ} :
     (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃esC : EssentiallySmall {ℓ, κ, μ} 𝒞⦄
     → SmallCategory (SmallModel {ℓ, κ, μ} 𝒞)
-small_category_small_model C = Classical.choose (small_category_small_model-exists_Equivalence C)
+small_category_small_model C = Classical.chose (small_category_small_model-exists_Equivalence C)
 
 mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C)
     ⦃esC : EssentiallySmall {ℓ, κ, μ} 𝒞⦄ where
@@ -240,8 +240,8 @@ mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C
   unfolding SmallModel
   equiv_small_model-Nonempty-equiv =
       let instance i𝒞 = 𝒞 in
-      Classical.choose_spec ⦃cα = _⦄ (
-        Classical.choose_spec (
+      Classical.chose_spec ⦃cα = _⦄ (
+        Classical.chose_spec (
           enc
             {P = ∃₂ λ (x : U {μ}).
               let instance cx = x.coded in λ (x : SmallCategory x.carrier). Nonempty (𝒞 ≌ x)}
@@ -305,7 +305,7 @@ pub mod LocallySmall where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {μ} : Mere (LocallySmall {ℓ, κ, μ} 𝒞)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   pub mk {ℓ κ μ} :
       {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ (hom_small : (X Y : C) → Small {κ, μ} (X ⟶⟨ 𝒞 ⟩ Y))
@@ -703,7 +703,7 @@ pub mod CategoryTheory where
   pub mod Shrink where
     instance abbrev pub category {ℓ κ μ} :
         (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃smallC : Small {ℓ, μ} C⦄
-        → Category {μ, κ} (Root.Shrink C)
+        → Category {μ, κ} (Rot.Shrink C)
     category C ⦃𝒞⦄ ⦃smallC⦄ = record {
       to_category_struct = record {
         to_quiver = record {

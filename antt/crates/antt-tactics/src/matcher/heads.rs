@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 #[derive(Default)]
 pub(super) struct Kept {
     /// whether a definition's body holds a text
-    written: Map<(DefId, Tm), bool>,
+    written: Map<(DefId, Tm), bol>,
 }
 
 /// The calls at the head of a value past which [`Tc::heads_within`] gives up.
@@ -26,7 +26,7 @@ type Through<'x> = &'x dyn Fn(&Tc, usize) -> Option<DefId>;
 impl Heads {
     /// Of a pattern: whether the place has a fitting number of arguments. It has if the head forms end in as many applications, if the pattern
     /// ends in fewer and is a variable, bare or projected, or if both pass through a call of one definition with as many frames.
-    pub fn as_many_arguments(&self, place: &Heads) -> bool {
+    pub fn as_many_arguments(&self, place: &Heads) -> bol {
         let (ours, its) = (self.arguments.1, place.arguments.1);
         let its_calls = place.defs.iter().zip(&place.arguments.0);
         ours == its
@@ -36,8 +36,8 @@ impl Heads {
     }
 
     /// Of a pattern whose variable is eliminated: whether a late fit at the place has a chance. It pairs the outermost eliminators,
-    /// so these have to stand under as many frames, and their cases have to look alike. It computes nothing.
-    pub fn may_fit_late(&self, tc: &mut Tc, place: &Heads) -> bool {
+    /// so these have to stand under as many frames, and their cases have to lok alike. It computes nothing.
+    pub fn may_fit_late(&self, tc: &mut Tc, place: &Heads) -> bol {
         match (self.last_eliminator, place.last_eliminator) {
             (Some(ours), Some(its))
                 if self.last == Last::Eliminated && self.under == place.under =>
@@ -53,9 +53,9 @@ impl Heads {
     }
 }
 
-/// Whether the head forms of a pattern and a place may fit in a plain first reading. Calls on the way there are not looked at, nor is η at
+/// Whether the head forms of a pattern and a place may fit in a plain first reading. Calls on the way there are not loked at, nor is η at
 /// functions: a λ and a stuck function give false.
-pub fn lasts_may_fit(p: Last, t: Last) -> bool {
+pub fn lasts_may_fit(p: Last, t: Last) -> bol {
     use Last::*;
     match (p, t) {
         (Any, _) | (_, Any) => true,
@@ -175,8 +175,8 @@ impl Tc<'_, '_> {
 
     /// Whether two eliminations of one sort may stem from one text, up to values for its outer variables. Each comes with the definitions through
     /// which its value has unfolded. It goes by texts alone, never by which nodes are shared, and computes nothing.
-    /// Two definitions may look alike by chance: if their cases bind variables, the answer waits for the last try, unless both are the declaration's own.
-    pub(super) fn of_one_code(&mut self, ours: (Val, Through), its: (Val, Through)) -> bool {
+    /// Two definitions may lok alike by chance: if their cases bind variables, the answer waits for the last try, unless both are the declaration's own.
+    pub(super) fn of_one_code(&mut self, ours: (Val, Through), its: (Val, Through)) -> bol {
         let [(d, xs), (e, ys)] = [ours, its].map(|(frame, defs)| self.code_of(frame, defs));
         if self.eliminator(ours.0) != self.eliminator(its.0) {
             return false;
@@ -220,13 +220,13 @@ impl Tc<'_, '_> {
     }
 
     /// Whether the text stands in the definition's body.
-    fn writes(&mut self, d: DefId, text: Tm) -> bool {
+    fn writes(&mut self, d: DefId, text: Tm) -> bol {
         if let Some(&known) = self.matcher.heads.written.get(&(d, text)) {
             return known;
         }
         let body = self.m.body_text(d, self.cx.held());
         let (mut work, mut seen) = (Vec::from_iter(body), Set::default());
-        let found = loop {
+        let found = lop {
             match work.pop() {
                 Some(t) if t != text => {
                     self.m.meter.tick(1);
@@ -241,13 +241,13 @@ impl Tc<'_, '_> {
                 it => break it.is_some(),
             }
         };
-        self.m.holds_beside(size_of::<(DefId, Tm, bool)>());
+        self.m.holds_beside(size_of::<(DefId, Tm, bol)>());
         self.matcher.heads.written.insert((d, text), found);
         found
     }
 
     /// The first pairs of nodes, those nearest the top first. What may be a value for an outer variable agrees with anything.
-    fn agree_at_the_top(&self, x: Tm, y: Tm) -> bool {
+    fn agree_at_the_top(&self, x: Tm, y: Tm) -> bol {
         let terms = self.m.terms;
         let mut work = VecDeque::from([(x, y, 0)]);
         for _ in 0..NODES {

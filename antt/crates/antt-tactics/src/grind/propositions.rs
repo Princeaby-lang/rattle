@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Opening and proving truncations, and joining two proofs of a proposition. `hlevel` proves that a type is a proposition.
+//! Opening and proving truncations, and joining two profs of a proposition. `hlevel` proves that a type is a proposition.
 
 use super::facts::{Fact, From};
-use super::proof::{Of, P, Pf};
+use super::prof::{Of, P, Pf};
 use super::read::quoted;
 use super::says::{Says, St};
 use super::search::Goal;
@@ -19,7 +19,7 @@ use antt_values::cube::FIELDS;
 use antt_values::{Binder, ConId, Entry, Lenv, Map, Name, Node, Scope, Set, Tm, Val, View};
 use std::rc::Rc;
 
-/// The steps that `hlevel` has in a search, and those of a try with truncations or proofs.
+/// The steps that `hlevel` has in a search, and those of a try with truncations or profs.
 const FOR_LEVELS: u64 = 100_000;
 const A_TRY: u64 = 30_000;
 
@@ -38,16 +38,16 @@ undone! {
 #[derive(Default)]
 pub struct Kept {
     /// the steps that `hlevel` has taken
-    took: u64,
+    tok: u64,
     /// it has proved something
-    found: bool,
-    looked: bool,
+    found: bol,
+    loked: bol,
     /// whether an entry ends in a level, once that is asked
-    listed: Option<bool>,
+    listed: Option<bol>,
     /// whether a type asks for no value, is plainly a proposition, or ends in a level
-    no_values: Map<St, bool>,
-    plain: Map<St, bool>,
-    levels: Map<St, bool>,
+    no_values: Map<St, bol>,
+    plain: Map<St, bol>,
+    levels: Map<St, bol>,
 }
 
 impl Search<'_, '_, '_> {
@@ -68,28 +68,28 @@ impl Search<'_, '_, '_> {
         matches!(head, Node::Data(it, ..) if it == d).then_some((args.get(0), data.first_con))
     }
 
-    /// The same, if `Means::proofs` is on; else that is noted as wanted.
+    /// The same, if `Means::profs` is on; else that is noted as wanted.
     pub fn holds_inside(&mut self, it: St) -> Option<(Val, ConId)> {
         let found = self.truncates(it).filter(|_| !self.call.for_search)?;
-        self.met.wants.proofs = true;
-        self.how.means.proofs.then_some(found)
+        self.met.wants.profs = true;
+        self.how.means.profs.then_some(found)
     }
 
-    pub fn has_a_shut_truncation(&self) -> bool {
+    pub fn has_a_shut_truncation(&self) -> bol {
         self.propositions.opened.at() < self.propositions.truncated.len()
     }
 
-    /// Two terms differed in what may be proofs, and no type was shown to be a proposition.
-    pub fn proofs_stay_apart(&self) -> bool {
-        self.met.proofs_apart && !self.of_propositions.found
+    /// Two terms differed in what may be profs, and no type was shown to be a proposition.
+    pub fn profs_stay_apart(&self) -> bol {
+        self.met.profs_apart && !self.of_propositions.found
     }
 
-    /// A proof that any two elements of the type are equal.
+    /// A prof that any two elements of the type are equal.
     pub fn is_a_proposition(&mut self, it: St) -> Option<P> {
         kept!(self.propositions.known, it, {
-            self.by_hlevel(it).map(|(proof, wanted)| {
-                let proof = self.tc.m.later_in(self.cx.env, proof);
-                self.val(proof, wanted)
+            self.by_hlevel(it).map(|(prof, wanted)| {
+                let prof = self.tc.m.later_in(self.cx.env, prof);
+                self.val(prof, wanted)
             })
         })
     }
@@ -116,7 +116,7 @@ impl Search<'_, '_, '_> {
             let term = (self.tc.reading(cx, value)).filter(|_| self.tc.reading(cx, its).is_some());
             entries.extend(term.map(|t| (Lemma::Term(t), Rc::default(), its, 0)));
         }
-        let says_one = |s: &mut Self, it: &(Lemma, Rc<[bool]>, Val, usize)| {
+        let says_one = |s: &mut Self, it: &(Lemma, Rc<[bol]>, Val, usize)| {
             hlevel::says_a_level(s.tc, cx, it.2)
         };
         let needs_a_lemma = self.says(it) != Says::Empty
@@ -132,48 +132,48 @@ impl Search<'_, '_, '_> {
         let path = self.tc.path_type(family, x, y);
         let text = self.tc.m.out().pis(&[a, inner], path);
         let wanted = self.tc.m.eval_with(Scope::empty(Lenv::NONE), &[ty], text);
-        let left = FOR_LEVELS.saturating_sub(self.of_propositions.took);
+        let left = FOR_LEVELS.saturating_sub(self.of_propositions.tok);
         let began = self.steps();
         let reach = self.tc.reach.len();
         let bound = self.bound_here().into_iter();
         let terms = bound.filter(|&l| self.tc.m.entry_at(cx, l) == Entry::Var);
         let terms = Vec::from_iter(terms);
         self.tc.reach.extend(terms);
-        let found = self.tc.a_look(left, |tc| {
+        let found = self.tc.a_lok(left, |tc| {
             let rules = hlevel::rules_of(tc, cx, &entries)?;
             hlevel::by_these_rules(tc, cx, &rules, wanted)
         });
         self.tc.reach.truncate(reach);
-        let took = self.steps() - began;
-        (self.of_propositions.took, self.until) =
-            (self.of_propositions.took + took, self.until + took);
+        let tok = self.steps() - began;
+        (self.of_propositions.tok, self.until) =
+            (self.of_propositions.tok + tok, self.until + tok);
         self.of_propositions.found |= matches!(found, Some(Some(_)));
         Some((found.or_broken(&self.broken)??, wanted))
     }
 
-    /// Whether the term may be a proof and `Means::proofs` is on. If only the first, the means is noted as wanted.
-    pub fn may_be_a_proof(&mut self, n: N) -> bool {
+    /// Whether the term may be a prof and `Means::profs` is on. If only the first, the means is noted as wanted.
+    pub fn may_be_a_prof(&mut self, n: N) -> bol {
         let ty = self.type_of(n);
         if ty == Val::NONE || self.call.for_search {
             return false;
         }
         let it = self.stated(ty);
-        let looks_so = *(self.of_propositions.no_values.entry(it))
+        let loks_so = *(self.of_propositions.no_values.entry(it))
             .or_insert_with(|| super::plain::no_value(self.tc, &self.kit, self.cx, ty));
-        let may = looks_so || self.says(it) == Says::Opaque && !self.levels_at_hand().is_empty();
-        self.met.wants.proofs |= may;
-        may && self.how.means.proofs
+        let may = loks_so || self.says(it) == Says::Opaque && !self.levels_at_hand().is_empty();
+        self.met.wants.profs |= may;
+        may && self.how.means.profs
     }
 
     /// By its form alone.
-    pub fn is_plainly_a_proposition(&mut self, it: St) -> bool {
+    pub fn is_plainly_a_proposition(&mut self, it: St) -> bol {
         let ty = self.ty(it);
         *(self.of_propositions.plain.entry(it))
             .or_insert_with(|| super::plain::a_proposition(self.tc, &self.kit, self.cx, ty))
     }
 
     /// An entry or a function at hand says that a type is a proposition, a set or the like.
-    pub fn a_level_is_said(&mut self) -> bool {
+    pub fn a_level_is_said(&mut self) -> bol {
         let (call, tc) = (self.call, &mut *self.tc);
         let says = |it: &super::list::Listed| hlevel::says_a_level(tc, call.cx, it.function.ty);
         let listed =
@@ -182,11 +182,11 @@ impl Search<'_, '_, '_> {
     }
 
     /// Joins the arguments and fields that prove one proposition, however deep they stand. Whether there were such.
-    pub fn join_proofs(&mut self) -> Try<bool> {
-        if !self.how.means.proofs || !self.a_level_is_said() {
+    pub fn join_profs(&mut self) -> Try<bol> {
+        if !self.how.means.profs || !self.a_level_is_said() {
             return Ok(false);
         }
-        let (mut met, mut proofs) = (Set::default(), Vec::new());
+        let (mut met, mut profs) = (Set::default(), Vec::new());
         self.toil(self.terms.len() as u64);
         for n in (0..self.terms.len() as u32).map(N) {
             let from = match self.head(n) {
@@ -203,23 +203,23 @@ impl Search<'_, '_, '_> {
                 if met.insert(x)
                     && !self.is_a_former(x)
                     && !self.is_a_number(x)
-                    && self.may_be_a_proof(x)
+                    && self.may_be_a_prof(x)
                 {
                     let ty = self.type_of(x);
                     let says = self.stated(ty);
                     let ty = self.type_term(says);
                     self.add(ty);
-                    proofs.push((x, ty));
+                    profs.push((x, ty));
                 }
             }
             self.has_steps()?;
         }
         self.follow()?;
         let (mut first, mut any) = (Map::default(), false);
-        for (x, ty) in proofs {
-            let other = *first.entry(self.root(ty)).or_insert(x);
+        for (x, ty) in profs {
+            let other = *first.entry(self.rot(ty)).or_insert(x);
             if !self.same(other, x)
-                && let Some(path) = self.equal_proofs(other, x)
+                && let Some(path) = self.equal_profs(other, x)
             {
                 self.join(path);
                 any = true;
@@ -252,8 +252,8 @@ impl Search<'_, '_, '_> {
         .collect()
     }
 
-    /// Joins two values of one constructor or record type whose fields are the same, but for proofs whose types move with them.
-    pub fn join_over_proofs(&mut self, a: N, b: N) -> Option<()> {
+    /// Joins two values of one constructor or record type whose fields are the same, but for profs whose types move with them.
+    pub fn join_over_profs(&mut self, a: N, b: N) -> Option<()> {
         let [ty, other] = [a, b].map(|n| self.type_of(n));
         self.one_type(ty, other).then_some(())?;
         let head = self.force(ty);
@@ -318,14 +318,14 @@ impl Search<'_, '_, '_> {
     }
 
     /// The path between two elements of one proposition.
-    pub fn equal_proofs(&mut self, a: N, b: N) -> Option<P> {
-        let on = self.may_be_a_proof(a);
+    pub fn equal_profs(&mut self, a: N, b: N) -> Option<P> {
+        let on = self.may_be_a_prof(a);
         let [ty, other] = [a, b].map(|n| self.type_of(n));
         let it = self.stated(ty);
-        let looks_so = self.of_propositions.no_values.get(&it) == Some(&true);
-        (on || looks_so && !self.met.proofs_apart).then_some(())?;
+        let loks_so = self.of_propositions.no_values.get(&it) == Some(&true);
+        (on || loks_so && !self.met.profs_apart).then_some(())?;
         (other != Val::NONE && self.one_type(ty, other)).then_some(())?;
-        self.met.proofs_apart |= looks_so;
+        self.met.profs_apart |= loks_so;
         let equal = on.then(|| self.is_a_proposition(it))??;
         let both = [self.term(a), self.term(b)];
         Some(self.app(equal, &both, Of::Path(a, b)))
@@ -334,7 +334,7 @@ impl Search<'_, '_, '_> {
     /// Where a proposition is to be proved, the next truncation at hand gives what it holds. Elsewhere see `beside_truncations`.
     pub fn open_a_truncation(&mut self, goal: Goal) -> Try<Option<P>> {
         self.probe();
-        if !self.how.means.proofs || !self.has_a_shut_truncation() {
+        if !self.how.means.profs || !self.has_a_shut_truncation() {
             return Ok(None);
         }
         let Some(equal) = self.is_a_proposition(goal.is) else {
@@ -352,7 +352,7 @@ impl Search<'_, '_, '_> {
         self.under(|s, place| {
             let (x, _) = s.assume(place, Name(0), inside, it.from)?;
             let body = s.close(goal)?;
-            if !s.proofs.names(body, place) {
+            if !s.profs.names(body, place) {
                 return Ok(Some(body));
             }
             let rec = s.tc.def(rec, &[l, k]);
@@ -363,26 +363,26 @@ impl Search<'_, '_, '_> {
         })
     }
 
-    /// At the first dead end, a short try under `Means::proofs`, which stays on if it succeeds.
-    pub fn a_look_inside(&mut self, goal: Goal) -> Option<P> {
-        let due = self.tries == 0 && !self.how.means.proofs && !self.how.means.holds_back;
+    /// At the first dead end, a short try under `Means::profs`, which stays on if it succeeds.
+    pub fn a_lok_inside(&mut self, goal: Goal) -> Option<P> {
+        let due = self.tries == 0 && !self.how.means.profs && !self.how.means.holds_back;
         if !due
             || self.call.for_search
             || !(self.has_a_shut_truncation() || self.a_level_is_said())
-            || std::mem::replace(&mut self.of_propositions.looked, true)
+            || std::mem::replace(&mut self.of_propositions.loked, true)
         {
             return None;
         }
-        self.how.means.proofs = true;
+        self.how.means.profs = true;
         let found = self.a_stage(A_TRY, |s| s.close(goal)).ok();
-        self.how.means.proofs = found.is_some();
+        self.how.means.profs = found.is_some();
         found
     }
 
     /// For a goal that is no proposition: by way of ⊥, and not in a case that a late means has made, if a choice hangs on it.
     fn beside_truncations(&mut self, goal: Goal) -> Try<Option<P>> {
         let shut = self.propositions.truncated.len() as u64;
-        let late = self.way.stage.0 > 0 && self.chooses();
+        let late = self.way.stage.0 > 0 && self.choses();
         if late || !(self.propositions.tried).insert((goal.is, shut << 16 | self.way.depth.0)) {
             return Ok(None);
         }
@@ -394,7 +394,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A goal `∥ A ∥₁` from `A`: as a try, once in a case; or, if `last`, with all that is left.
-    pub fn by_what_it_holds(&mut self, goal: Goal, last: bool) -> Try<Option<P>> {
+    pub fn by_what_it_holds(&mut self, goal: Goal, last: bol) -> Try<Option<P>> {
         let Some((inside, c)) = self.holds_inside(goal.is) else {
             return Ok(None);
         };

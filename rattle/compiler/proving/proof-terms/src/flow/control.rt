@@ -7,7 +7,7 @@ use crate::Unsupported;
 use crate::builder::{Binding, Builder, Holes, State};
 use crate::certificate::cuts::Label;
 use crate::certificate::known::Record;
-use crate::flow::loops::Loop;
+use crate::flow::lops::Lop;
 use crate::handles::steps::Step;
 use crate::handles::{Home, Variable};
 use crate::ownership::values::{Typed, Value};
@@ -27,7 +27,7 @@ pub(crate) struct Fork<'a> {
     pub(crate) lemma: Hole,
 }
 
-/// It isn't derived, so that a proof sees one call and not each field's drop.
+/// It isn't derived, so that a prof sees one call and not each field's drop.
 impl<'a> Drop for Fork<'a> {
     fn drop(&mut self);
 }
@@ -37,7 +37,7 @@ impl<'a> Drop for Fork<'a> {
 pub(crate) enum Target<'a> {
     /// With the state at its start.
     Block(Label, Arc<State<'a>>),
-    Loop(Arc<Loop<'a>>),
+    Lop(Arc<Lop<'a>>),
 }
 
 /// What a scope's end needs.
@@ -72,7 +72,7 @@ impl<'a> Builder<'a> {
         };
 
         let (last, earlier) = arms.split_last().unwrap();
-        let proofs: Vec<Expr<'a>> = earlier.iter().map(|arm| x.at(arm.proof)).collect();
+        let profs: Vec<Expr<'a>> = earlier.iter().map(|arm| x.at(arm.prof)).collect();
         let lemmas: Vec<Expr<'a>> = arms.iter().map(|arm| x.at(arm.lemmas)).collect();
         x.fill(
             rest.steps,
@@ -82,7 +82,7 @@ impl<'a> Builder<'a> {
             ),
         );
         x.fill(rest.lemmas, x.nested(&lemmas, x.at(fork.lemma)));
-        self.conclude(x.nested(&proofs, x.at(last.proof)));
+        self.conclude(x.nested(&profs, x.at(last.prof)));
         fork
     }
 
@@ -106,16 +106,16 @@ impl<'a> Builder<'a> {
         self.state.copy()
     }
 
-    /// Ends the steps, and leaves all but the first `loop_count` loops.
-    pub(crate) fn jump(&mut self, kind: &str, label: u32, loop_count: usize, depth: Option<u32>) {
+    /// Ends the steps, and leaves all but the first `lop_count` lops.
+    pub(crate) fn jump(&mut self, kind: &str, label: u32, lop_count: usize, depth: Option<u32>) {
         let x = self.exprs;
-        let left = match self.state.measures.len().checked_sub(loop_count) {
+        let left = match self.state.measures.len().checked_sub(lop_count) {
             Some(left) => x.number(count(left)),
             None => self.no_term(Flaw::NoTarget),
         };
         let jump = x.call(kind, &[x.number(label), left]);
         self.note_label(label);
-        self.state.measures.truncate(loop_count);
+        self.state.measures.truncate(lop_count);
         match depth {
             Some(it) => self.last_step("exit", &[x.number(it), jump]),
             None => self.last_step("close", &[jump]),
@@ -253,7 +253,7 @@ impl<'a> Builder<'a> {
                 let end = self.leave_for(*label, start, Some(depth));
                 self.walk.exits.push((label.number, end));
             }
-            Target::Loop(it) => {
+            Target::Lop(it) => {
                 self.check_none_left_repinned(Some(&it.head))?;
                 self.vacate_since(Some(&it.head));
                 self.go_again(it, Some(depth))?;

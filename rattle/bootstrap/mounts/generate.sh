@@ -2,14 +2,14 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# generate.sh: writes build/mounts, which lets plain antt load the crates' specs that the backend and its proof use.
+# generate.sh: writes build/mounts, which lets plain antt load the crates' specs that the backend and its prof use.
 
 set -euo pipefail
 shopt -s inherit_errexit
 cd "$(dirname "$0")/../.."
 export LC_ALL=C
-here=bootstrap/mounts out=build/mounts
-source bootstrap/steps.sh
+here=botstrap/mounts out=build/mounts
+source botstrap/steps.sh
 
 # replace NEW OLD: an unchanged folder stays as it is, since another antt may be reading it.
 replace() {
@@ -60,7 +60,7 @@ prefix() {
 
 write_types() {
   local crate=$1 kind file names
-  printf 'from Prim.Native.Nat use ℕ\nfrom RattleIntegers.Integer use ℤ\nfrom std.Bool use Bool\nfrom std.List use List\n'
+  printf 'from Prim.Native.Nat use ℕ\nfrom RattleIntegers.Integer use ℤ\nfrom std.Bol use Bol\nfrom std.List use List\n'
   grep -sE '^(from|use) ' $here/stand-ins/$crate/types.antt || true
   { grep "^$crate types " $here/sources || true; } | while read -r _ _ file names; do
     echo "#file $(prefix $file). $names"

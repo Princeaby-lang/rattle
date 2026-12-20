@@ -21,7 +21,7 @@ from RattleLanguage.Syntax use u32
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Callee, Pointer, ptr, unit
 from RattleMachine.History use Message, View
-from RattleOwnership.Atom {𝓁} use has_promise, has_room, has_word, is_due
+from RattleOwnership.Atom {𝓁} use has_promise, has_rom, has_word, is_due
 from RattleOwnership.Formula {𝓁} use
     Formula, Row, fatom, fatomic, feither, fown, fshared, ftrue, fvariable, fwand, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven, fsome, ftruth
@@ -38,8 +38,8 @@ from RattleSpecs.Forms.Needs use AllFrom
 from RattleSpecs.Termination use returns
 from RattleTriples.Measure use Measure, no_calls
 from RattleTriples.Obligations use Futex, Obligation
-from native.Bool use eqb
-from std.Bool use Bool, cond, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Path use ◌≡◌
@@ -127,7 +127,7 @@ mod _ ⦃D : Declarations⦄ where
   fcondvar c = fseen c.start ⋆ fatomic [] (fcondvar_body c)
 
   -- fn notify_all(&self). It makes notification j, and promises the next if `again`.
-  abbrev pub notify_spec : Condvar → (again : Bool) → Row
+  abbrev pub notify_spec : Condvar → (again : Bol) → Row
   notify_spec c again = record {
     Ghost = Lift {0, 𝓁} (Token × Thread × ℕ × ℕ);
     claim = λ record { lower = z }. record { thread = z.1.id; fold = returns no_calls };
@@ -159,7 +159,7 @@ mod _ ⦃D : Declarations⦄ where
     -- The notification that it waits for, and that one's obligation.
     pub next : ℕ
     pub name : ℕ
-    -- Any count that it has seen, for its loop's measure.
+    -- Any count that it has seen, for its lop's measure.
     pub earlier : ℕ
     pub most : ℕ
     pub no_lap : most < next + 4294967296
@@ -186,7 +186,7 @@ mod _ ⦃D : Declarations⦄ where
     post = λ z v. fsome ((y : ℕ × ℕ × Model) × (now : ℕ) × z.earlier ≤ z.next × z.next < now) λ r.
         let ticket : Ticket = (r.0.0, r.0.1, z.ticket.2) in
         frunning (halved z.ticket.2) (holding_lock level ticket z.thread) (
-          fatom (has_room (guard_of (concrete_of T)) z.guard)
+          fatom (has_rom (guard_of (concrete_of T)) z.guard)
           ⋆ fown (LeveledGuard [] level ticket I T) (guarding r.0.2) v
           ⋆ fown I r.0.2 unit
           ⋆ fcounted c.log r.1
@@ -194,7 +194,7 @@ mod _ ⦃D : Declarations⦄ where
   }
 
   pub data TurnsDeclares (waits : Measure) : Callee → Row → Type (𝓁 + 1) where
-    notify_declared : (c : Condvar) (again : Bool)
+    notify_declared : (c : Condvar) (again : Bol)
         → TurnsDeclares waits
             (record { id = notify_all_id; generic_args = [] })
             (notify_spec c again)

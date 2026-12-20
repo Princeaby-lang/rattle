@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.Proofs.Logic
-public import X86Demo.ProofInfra.Proofs.Start
-public import X86User.Proofs.Load
+public import X86Demo.Profs.Logic
+public import X86Demo.ProfInfra.Profs.Start
+public import X86User.Profs.Load
 
 /-! The compiler is correct. -/
 
@@ -17,16 +17,16 @@ variable {X : Setting} {rest : Code} {g : Table Gpr U64} {stack : List U64}
 /-! ## The code -/
 
 theorem Ends.expr {e : Expr} (rsp : g.get .rsp = pointer stack)
-    (room : stack.length + (assemble e.code).length ≤ X.file.length)
+    (rom : stack.length + (assemble e.code).length ≤ X.file.length)
     (k : ∀ g, g.get .rsp = pointer stack → g.get .rax = e.eval.toBitVec → Ends X rest g stack out) :
     Ends X (e.code ++ rest) g stack out := by
   induction e generalizing rest g stack with
   | const n => exact .movImm (k _ rsp rfl)
   | un op e ih =>
-    simp only [Expr.code, List.append_assoc, assemble_append, List.length_append] at room ⊢
+    simp only [Expr.code, List.append_assoc, assemble_append, List.length_append] at rom ⊢
     exact ih rsp (by omega) fun g rsp rax => .unary (k _ rsp (by erw [rax]; rfl))
   | bin op left right ihLeft ihRight =>
-    simp only [Expr.code, List.append_assoc, assemble_append, List.length_append] at room ⊢
+    simp only [Expr.code, List.append_assoc, assemble_append, List.length_append] at rom ⊢
     have : (assemble [Demo.push .rax]).length = 1 := by decide +kernel
     exact ihRight rsp (by omega) fun g rsp second => .push second rsp (by omega) <|
       ihLeft rfl (by simp; omega) fun g rsp first => .pop rsp <| .binary <|
@@ -34,10 +34,10 @@ theorem Ends.expr {e : Expr} (rsp : g.get .rsp = pointer stack)
 
 def word (c : Char) : U64 := .ofNat 64 c.toNat
 
-theorem Ends.pushChar {c} (rsp : g.get .rsp = pointer stack) (room : stack.length < X.file.length)
+theorem Ends.pushChar {c} (rsp : g.get .rsp = pointer stack) (rom : stack.length < X.file.length)
     (k : Ends X rest ((g.set .rdx (word c)).set .rsp (pointer (word c :: stack))) (word c :: stack)
       out) : Ends X (pushChar c ++ rest) g stack out :=
-  .movImm (.push rfl rsp room k)
+  .movImm (.push rfl rsp rom k)
 
 theorem word_digit {d} (digit : d < 10) : Bits.ofNat 64 d + word '0' = word d.digitChar := by
   rw [word, word, Nat.toNat_digitChar_of_lt_ten digit, Nat.add_comm]
@@ -45,22 +45,22 @@ theorem word_digit {d} (digit : d < 10) : Bits.ofNat 64 d + word '0' = word d.di
 
 theorem Ends.digits {n sign} (small : n < 2 ^ 64) (rax : g.get .rax = .ofNat 64 n)
     (rbx : g.get .rbx = sign) (rsp : g.get .rsp = pointer stack)
-    (room : stack.length + (Nat.toDigits 10 n).length ≤ X.file.length)
+    (rom : stack.length + (Nat.toDigits 10 n).length ≤ X.file.length)
     (k : ∀ g, g.get .rbx = sign → g.get .rsp = pointer ((Nat.toDigits 10 n).map word ++ stack) →
       Ends X rest g ((Nat.toDigits 10 n).map word ++ stack) out) :
     Ends X (Demo.repeatUntilZero .rax pushDigit ++ rest) g stack out := by
   induction n using Nat.strongRecOn generalizing g stack with | ind n ih => ?_
-  rw [Nat.toDigits_eq_if (by omega)] at room k
+  rw [Nat.toDigits_eq_if (by omega)] at rom k
   refine .repeatUntilZero (by decide +kernel) fun tail again => ?_
   refine .movImm <| .movImm <| .divTen small rax rfl rfl <| .movImm <| .alu <|
     .push (word_digit (d := n % 10) (by omega)) rsp ?_ ?_
-  · split at room <;> simp at room <;> omega
+  · split at rom <;> simp at rom <;> omega
   have zero : Bits.ofNat 64 (n / 10) = 0#64 ↔ n < 10 := by simp [← BitVec.toNat_inj]; omega
   refine again _ _ _ (fun more => ?_) fun done => ?_
-  · rw [if_neg (mt zero.2 more)] at room k
+  · rw [if_neg (mt zero.2 more)] at rom k
     have := mt zero.2 more
     exact ih (n / 10) (by omega) (by omega) rfl rbx rfl
-      (by simp at room ⊢; omega) (by simpa using k)
+      (by simp at rom ⊢; omega) (by simpa using k)
   · rw [if_pos (zero.1 done)] at k
     rw [Nat.mod_eq_of_lt (zero.1 done)]
     exact k _ rbx rfl
@@ -79,7 +79,7 @@ theorem toList_toString {n : Int64} : (toString n).toList =
   · simp [show (-n.toInt).toNat = n.toInt.natAbs by omega, show n.toInt < 0 by omega]
 
 theorem Ends.pushNumber {n : Int64} (rax : g.get .rax = n.toBitVec)
-    (rsp : g.get .rsp = pointer stack) (room : stack.length + 20 < X.file.length)
+    (rsp : g.get .rsp = pointer stack) (rom : stack.length + 20 < X.file.length)
     (k : ∀ g, g.get .rsp = pointer ((toString n).toList.map word ++ stack) →
       Ends X rest g ((toString n).toList.map word ++ stack) out) :
     Ends X (pushNumber ++ rest) g stack out := by
@@ -107,11 +107,11 @@ theorem Ends.printStack {text : List Char} {bytes} (some : text ≠ [])
     Ends X (printStack ++ rest) g (text.map word) (Wrote bytes) := by
   induction text generalizing g bytes with | nil => contradiction | cons c text ih => ?_
   refine fun here _ _ m => repeatUntilZero (by decide +kernel) (fun tail again => ?_) here _ _ m
-  have room := And.intro m.room X.small
+  have rom := And.intro m.rom X.small
   have empty : pointer [] - pointer (text.map word) = 0#64 ↔ text = [] := by
     rw [BitVec.sub_eq_iff_eq_add, BitVec.zero_add, ← BitVec.toNat_inj, ← List.length_eq_zero_iff]
     simp only [toNat_pointer, stackTop, ELF_ET_DYN_BASE,
-      List.length_map, List.length_nil] at room ⊢
+      List.length_map, List.length_nil] at rom ⊢
     omega
   simp only [List.append_assoc]
   refine .movImm <| .movImm <| .mov <| .movImm <| .write rfl rfl rsp rfl
@@ -122,10 +122,10 @@ theorem Ends.printStack {text : List Char} {bytes} (some : text ≠ [])
     exact (due ▸ k _ :)
 
 theorem Ends.program {e : Expr} (text : X.text = ascii s!"{e.eval}\n")
-    (room : headerSize + (assemble (program e)).length ≤ X.file.length) :
+    (rom : headerSize + (assemble (program e)).length ≤ X.file.length) :
     Ends X (program e) g [] (Wrote []) := by
   simp only [Demo.program, print, List.append_assoc, assemble_append, List.length_append,
-    headerSize] at room ⊢
+    headerSize] at rom ⊢
   refine .movImm <| .expr rfl (by simp; omega) fun g rsp rax => .pushChar rsp (by simp; omega) <|
     .pushNumber rax rfl (by simp; omega) fun g rsp => ?_
   rw [← List.map_singleton, ← List.map_append] at rsp ⊢
@@ -183,7 +183,7 @@ theorem parse_image {size code} {f : File} (is : f = .ofList (header size ++ cod
     omega
   have ordered : Elf.ordered Elf.Kind.exec.lowest [codeSegment f, stackSegment f.size] = true := by
     simp only [Elf.ordered, Elf.Segment.pageStart, Elf.Segment.pageEnd, Elf.Kind.lowest, leb_iff,
-      and_true, codeSegment, stackSegment, stackTop, pageBytes, Bool.and_eq_true, ← whole]
+      and_true, codeSegment, stackSegment, stackTop, pageBytes, Bol.and_eq_true, ← whole]
     omega
   have plain : Elf.mappings [codeSegment f, stackSegment f.size] =
       [codeSegment f, stackSegment f.size] := by
@@ -202,14 +202,14 @@ theorem parse_image {size code} {f : File} (is : f = .ofList (header size ++ cod
   have filled : (stackSegment f.size).isEmpty = false := by
     simp [Elf.Segment.isEmpty, stackSegment, ← whole]
     omega
-  have room : (image f).fitsWith 0 := by
-    have : vdsoRoom + maxShift ≤ taskSize / 6 ∧ vdsoRoom + stackTop ≤ taskSize / 6 * 5 := by decide
-    simp only [Elf.fitsWith, Bool.and_eq_true, leb_iff, beq_iff_eq]
+  have rom : (image f).fitsWith 0 := by
+    have : vdsoRom + maxShift ≤ taskSize / 6 ∧ vdsoRom + stackTop ≤ taskSize / 6 * 5 := by decide
+    simp only [Elf.fitsWith, Bol.and_eq_true, leb_iff, beq_iff_eq]
     simp only [Elf.stop, image, reduceCtorEq, if_false, codeSegment, stackSegment,
       Elf.Segment.pageEnd, List.foldl, stackTop, pageBytes, ← whole] at this ⊢
     omega
   simp only [Elf.parse, Option.ite_none_right_eq_some, Option.bind_eq_some_iff,
-    Option.filter_eq_some_iff, room, and_true]
+    Option.filter_eq_some_iff, rom, and_true]
   simp [Elf.isElf, Elf.Kind.parse, Elf.ofHeaders, Elf.phoff, File.uint, image,
     Elf.ProgramHeader.isLoad, Elf.ProgramHeader.isInterpreter, Elf.ProgramHeader.isStack,
     PT_INTERP, PT_GNU_STACK, ofBytes_toBytes, words, others, headers, ordered, plain, filled]
@@ -219,14 +219,14 @@ theorem parse_image {size code} {f : File} (is : f = .ofList (header size ++ cod
   omega
 
 theorem compilerCorrect : CompilerCorrect := by
-  rintro e small h launch _ ⟨good, valid, writes, exits, output, rfl⟩
+  rintro e small h launch _ ⟨god, valid, writes, exits, output, rfl⟩
   unfold compile executable elf at small ⊢
   generalize is : header _ ++ assemble (program e) = file at small ⊢
   have size : file.length = headerSize + (assemble (program e)).length :=
     is ▸ List.length_append
   have parsed := parse_image (congrArg File.ofList is.symm) size.symm (size ▸ small)
   have ok : loadable (.ofList file) launch = true := by rw [loadable, parsed, valid]; rfl
-  refine ⟨(startExists _ _ _ _ _ 1#64 () good ok (by decide) rfl).imp fun _ => And.left, ?_⟩
+  refine ⟨(startExists _ _ _ _ _ 1#64 () god ok (by decide) rfl).imp fun _ => And.left, ?_⟩
   rintro ⟨s, _, _⟩ ⟨⟨⟨⟨g, _, _⟩, _, pages, _⟩, l, rfl, wellFormed⟩, -, ⟨⟩⟩
   obtain rfl : File.ofList file = g := l.parsed.1.symm
   cases parsed.symm.trans l.parsed.2
@@ -235,7 +235,7 @@ theorem compilerCorrect : CompilerCorrect := by
   have apart := wellFormed.spaceApart rfl
   simp only [fits, base, stackSize, stackTop, ELF_ET_DYN_BASE, pageBytes, File.ofList] at small
   refine Halts.total (X := ⟨h.config, .alone, _, file, by omega, _⟩) ?_
-    pages.space.footprint_valid (ProcessImage.alone _ ()) ProcessImage.ready l.regs.plain
+    pages.space.fotprint_valid (ProcessImage.alone _ ()) ProcessImage.ready l.regs.plain
     (ProcessImage.plain ⟨writes, exits⟩ output)
   have entry : 0 + (base + headerSize) = base + file.length - (assemble (program e)).length :=
     by omega
@@ -253,7 +253,7 @@ theorem compilerCorrect : CompilerCorrect := by
     refine ⟨?_, value⟩
     simp only [Elf.Segment.contains, Elf.Segment.pageStart, Elf.Segment.pageEnd, stackSegment,
       stackSize, stackTop, ELF_ET_DYN_BASE, pageBytes,
-      Bool.and_eq_true, leb_iff, ltb_iff, File.ofList]
+      Bol.and_eq_true, leb_iff, ltb_iff, File.ofList]
     omega
 
 end X86.Demo

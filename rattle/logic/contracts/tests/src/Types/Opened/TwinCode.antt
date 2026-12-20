@@ -7,11 +7,11 @@ from Prim.Native.Nat use ℕ, ◌+◌
 from RattleContractsTests.Types.Opened.Code {𝓁} use both_tables, shape_id
 from RattleContractsTests.Types.Vec.Interface {𝓁} use vec_type
 from RattleLanguage.Syntax use
-    Body, Function, Local, Statement, Ty, call, constant, copy, extract, generic, int, known, loop,
+    Body, Function, Local, Statement, Ty, call, constant, copy, extract, generic, int, known, lop,
     method, named_term, non_null, operand, part_term, return, skip, store, table_pointer, u32,
     usize, with_storage, with_witness, ◌⨾◌
 from RattleMachineTests.Build use at, generic_fn, word, ◌≔◌
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use [], ◌∷◌
 
 abbrev Names : Type 0
@@ -20,7 +20,7 @@ Names = (self narrow wide table again count : Local) → Body
 -- A scope's variable is local 6, and one nested in it is local 7.
 abbrev with_two_tables : Names → Function
 with_two_tables body =
-    generic_fn both_tables [] usize [ non_null, non_null, non_null, non_null, Ty.bool, usize ]
+    generic_fn both_tables [] usize [ non_null, non_null, non_null, non_null, Ty.bol, usize ]
       λ self narrow wide table again count.
         with_storage self (int u32) (
           store (at self (int u32)) (constant (int u32) 1)
@@ -39,25 +39,25 @@ with_vec table trait next part =
 abbrev listing : (result self : Local) (witness : ℕ) → Statement
 listing result self witness = call result (method (known witness) shape_id 1 []) [ copy self ]
 
--- Goes round a loop once for each table, and may use the first pass's vector on the second.
-abbrev pub two_passes : (reuses : Bool) → Function
+-- Goes round a lop once for each table, and may use the first pass's vector on the second.
+abbrev pub two_passes : (reuses : Bol) → Function
 two_passes reuses = with_two_tables λ self narrow wide table again count.
     let fetch = listing 6 self 2 ⨾ skip in
     table ≔ operand (copy narrow)
-    ⨾ again ≔ operand (constant Ty.bool 1)
-    ⨾ loop (
+    ⨾ again ≔ operand (constant Ty.bol 1)
+    ⨾ lop (
         with_vec table shape_id 2 0 (
           Statement.cond (copy again) fetch (cond reuses skip fetch)
           ⨾ count ≔ extract (copy 6) 0 2
           ⨾ skip)
         ⨾ Statement.cond (copy again) skip (return (copy count) ⨾ skip)
         ⨾ table ≔ operand (copy wide)
-        ⨾ again ≔ operand (constant Ty.bool 0)
+        ⨾ again ≔ operand (constant Ty.bol 0)
         ⨾ skip)
     ⨾ skip
 
 -- Copies a vector into an inner scope, which may be of the other table.
-abbrev pub nested : (mixes : Bool) → Function
+abbrev pub nested : (mixes : Bol) → Function
 nested mixes = with_two_tables λ self narrow wide _ _ count.
     with_vec narrow shape_id 2 0 (
       listing 6 self 2

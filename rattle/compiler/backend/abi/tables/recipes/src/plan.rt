@@ -10,8 +10,8 @@ ghost {
 };
 ghost { from Rattle.recipes.specs.Data use AddsStep };
 ghost { from Rattle.recipes.specs.Graphs use call_of };
-ghost { from Rattle.recipes.specs.Loops use Reaches, Repeats };
-ghost { from Rattle.recipes.specs.Order use AreAmong, LookBack, uses_of };
+ghost { from Rattle.recipes.specs.Lops use Reaches, Repeats };
+ghost { from Rattle.recipes.specs.Order use AreAmong, LokBack, uses_of };
 ghost {
   from Rattle.recipes.specs.Plans use
     AreHeld, AreNeeded, HoldsNode, IsFree, IsHeld, IsMarked, IsPlan, Marks, MayPlace, MaySpread,
@@ -59,7 +59,7 @@ impl Model for Plan {
 /// Buffers for making a plan.
 #[derive(Drop)]
 pub struct Work {
-    needed: Vec<bool>,
+    needed: Vec<bol>,
     last_uses: Vec<usize>,
     /// Where each node's result goes.
     cells: Vec<usize>,
@@ -87,7 +87,7 @@ impl Work {
 #[derive(Clone, Copy)]
 pub(crate) struct Chosen<'a> {
     nodes: &'a Nodes,
-    needed: &'a [bool],
+    needed: &'a [bol],
     last_uses: &'a [usize],
     cells: &'a [usize],
 }
@@ -101,19 +101,19 @@ impl Plan {
         }
     }
 
-    /// Replaces it by a plan for these roots, which tries to put `kept` in the first slots.
+    /// Replaces it by a plan for these rots, which tries to put `kept` in the first slots.
     pub fn make(
         &mut self,
         nodes: &Nodes,
-        roots: &[Value],
+        rots: &[Value],
         kept: &[Value],
         first: usize,
         work: &mut Work,
     ) -> Result<(), Error>
-        requires ordered { LookBack nodes.now × AreAmong (length nodes.now) roots.now }
-        requires kept { Each (λ index. IsIn (Value.Node index) roots.now) kept.now }
-        ensures plan { OnOk result (IsPlan nodes.now roots.now first self.new) }
-        ensures held { OnOk result (Each (IsAtCell self.new work.new.cells) roots.now) }
+        requires ordered { LokBack nodes.now × AreAmong (length nodes.now) rots.now }
+        requires kept { Each (λ index. IsIn (Value.Node index) rots.now) kept.now }
+        ensures plan { OnOk result (IsPlan nodes.now rots.now first self.new) }
+        ensures held { OnOk result (Each (IsAtCell self.new work.new.cells) rots.now) }
     {
         let Work {
             needed,
@@ -121,11 +121,11 @@ impl Plan {
             cells,
             inputs,
         } = work;
-        find_needed(nodes, roots, needed);
+        find_needed(nodes, rots, needed);
         if needed.len() > MAX_OFFSET as usize || kept.len() > MAX_OFFSET as usize {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
-        find_last_uses(nodes, needed.as_slice(), roots, last_uses);
+        find_last_uses(nodes, needed.as_slice(), rots, last_uses);
         let count = allocate(needed.as_slice(), last_uses.as_slice(), kept, cells);
 
         self.restart(first, count)?;
@@ -142,7 +142,7 @@ impl Plan {
         ensures { OnOk result (self.new ≡ unplanned first count) }
     {
         if first > MAX_OFFSET as usize || count > MAX_OFFSET as usize {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
 
         self.first = first;
@@ -309,7 +309,7 @@ impl Plan {
 }
 
 #[inline(always)]
-pub fn needed_node<'a>(nodes: &'a Nodes, needed: &[bool], index: usize) -> Option<Node<'a>>
+pub fn needed_node<'a>(nodes: &'a Nodes, needed: &[bol], index: usize) -> Option<Node<'a>>
     requires { index < length needed.now × length needed.now ≤ length nodes.now }
     ensures found { IfSome result λ it. IsMarked nodes.now needed.now index (call_of it) }
     ensures missing { result ≡ None → ¬ IsSet_ needed.now index }
@@ -320,44 +320,44 @@ pub fn needed_node<'a>(nodes: &'a Nodes, needed: &[bool], index: usize) -> Optio
     None
 }
 
-/// It says nothing of the nodes after the last root.
-fn find_needed(nodes: &Nodes, roots: &[Value], marks: &mut Vec<bool>)
-    requires { LookBack nodes.now × AreAmong (length nodes.now) roots.now }
-    ensures only { AreNeeded nodes.now roots.now marks.new }
+/// It says nothing of the nodes after the last rot.
+fn find_needed(nodes: &Nodes, rots: &[Value], marks: &mut Vec<bol>)
+    requires { LokBack nodes.now × AreAmong (length nodes.now) rots.now }
+    ensures only { AreNeeded nodes.now rots.now marks.new }
     ensures size { length marks.new ≤ length nodes.now }
-    ensures all { Each (IsSet_ marks.new) roots.now × AreClosed nodes.now marks.new 0 }
+    ensures all { Each (IsSet_ marks.new) rots.now × AreClosed nodes.now marks.new 0 }
 {
-    let count = end_of(roots, nodes.len());
+    let count = end_of(rots, nodes.len());
     fill(marks, false, count);
-    mark_all(marks, roots);
+    mark_all(marks, rots);
     spread(marks, nodes, count);
 }
 
-fn end_of(roots: &[Value], limit: usize) -> usize
-    requires { Each (λ index. index < limit) roots.now }
-    ensures { result ≤ limit × Each (λ index. index < result) roots.now }
+fn end_of(rots: &[Value], limit: usize) -> usize
+    requires { Each (λ index. index < limit) rots.now }
+    ensures { result ≤ limit × Each (λ index. index < result) rots.now }
 {
     let mut end = 0;
-    for root in roots {
-        end = end_with(end, *root, limit);
+    for rot in rots {
+        end = end_with(end, *rot, limit);
     }
     end
 }
 
 #[inline(always)]
-fn end_with(end: usize, root: Value, limit: usize) -> usize
-    requires { end ≤ limit × IfNode (λ index. index < limit) root }
-    ensures { end ≤ result × result ≤ limit × IfNode (λ index. index < result) root }
+fn end_with(end: usize, rot: Value, limit: usize) -> usize
+    requires { end ≤ limit × IfNode (λ index. index < limit) rot }
+    ensures { end ≤ result × result ≤ limit × IfNode (λ index. index < result) rot }
 {
-    match root {
+    match rot {
         Value::Node(index) => end.max(index + 1),
         _ => end,
     }
 }
 
 /// A node uses only earlier ones, so one pass from the last is enough.
-fn spread(marks: &mut Vec<bool>, nodes: &Nodes, count: usize)
-    requires { LookBack nodes.now × (length marks.old ≡ count) × count ≤ length nodes.now }
+fn spread(marks: &mut Vec<bol>, nodes: &Nodes, count: usize)
+    requires { LokBack nodes.now × (length marks.old ≡ count) × count ≤ length nodes.now }
     ensures only { Reaches (MaySpread nodes.now) marks.old marks.new }
     ensures all { AreClosed nodes.now marks.new 0 }
 {
@@ -366,9 +366,9 @@ fn spread(marks: &mut Vec<bool>, nodes: &Nodes, count: usize)
     }
 }
 
-fn mark_inputs(marks: &mut Vec<bool>, nodes: &Nodes, index: usize)
+fn mark_inputs(marks: &mut Vec<bol>, nodes: &Nodes, index: usize)
     requires inside {
-        LookBack nodes.now
+        LokBack nodes.now
         × index < length marks.old
         × length marks.old ≤ length nodes.now
     }
@@ -383,7 +383,7 @@ fn mark_inputs(marks: &mut Vec<bool>, nodes: &Nodes, index: usize)
 }
 
 #[inline(always)]
-fn mark_all(marks: &mut Vec<bool>, values: &[Value])
+fn mark_all(marks: &mut Vec<bol>, values: &[Value])
     requires { Each (λ index. index < length marks.old) values.now }
     ensures only { Repeats Marks marks.old values.now marks.new }
     ensures all { Each (IsSet_ marks.new) values.now }
@@ -394,7 +394,7 @@ fn mark_all(marks: &mut Vec<bool>, values: &[Value])
 }
 
 #[inline(always)]
-fn mark(marks: &mut Vec<bool>, value: Value)
+fn mark(marks: &mut Vec<bol>, value: Value)
     requires { IfNode (λ index. index < length marks.old) value }
     ensures only { Marks marks.old value marks.new }
     ensures all { IfNode (IsSet_ marks.new) value }

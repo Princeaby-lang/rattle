@@ -6,13 +6,13 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, is_refusal, replied, requested
 from RattleIntegers.Integer use negsuc
-from RattleLinuxDescriptors.Proofs.Steps use
+from RattleLinuxDescriptors.Profs.Steps use
     bit, either_way, is_close, of_each_thread, one_fewer, times_in
 from RattleLinuxDescriptors.Table use
     Descriptors, IsRunFrom, Progress, Runs, Table, acted_on, acts, idle, ignores, is_close_of,
     may_remove, replies, requests, steps, stops, under_way, with_call, with_live
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -99,12 +99,12 @@ by_checking inherited trace same = subst (IsRunFrom inherited) same (replays tra
 
 -- ---- Traces that aren't runs
 
-neither : (a b : Bool) → a || b ≡ false → a ≡ false
+neither : (a b : Bol) → a || b ≡ false → a ≡ false
 neither _ _ = grind_qf
 
 mod _ (n : ℕ) where
   -- Whether the calls keep the number unique, up to the first two that overlap.
-  abbrev pub is_unique_in_turn : (in_call was_live : Bool) → List Event → Bool
+  abbrev pub is_unique_in_turn : (in_call was_live : Bol) → List Event → Bol
   is_unique_in_turn in_call was_live (requested _ _ ∷ rest) =
       in_call || is_unique_in_turn true was_live rest
   is_unique_in_turn _ was_live (replied _ call ∷ rest) =
@@ -114,7 +114,7 @@ mod _ (n : ℕ) where
           rest
   is_unique_in_turn _ _ _ = true
 
-  abbrev Fits : (in_call was_live is_live : Bool) (caller thread : ℕ) → Progress → Type 0
+  abbrev Fits : (in_call was_live is_live : Bol) (caller thread : ℕ) → Progress → Type 0
   Fits in_call was_live is_live _ _ idle = in_call ≡ false → is_live ≡ was_live
   Fits in_call was_live is_live caller thread (under_way call left) =
       let times = times_in n (acted_on call) in
@@ -124,11 +124,11 @@ mod _ (n : ℕ) where
       × (may_remove call.request n ≡ false → bit was_live + times ≤ 1 + times_in n left)
       × (is_live ≡ cond (eqb times (times_in n left)) was_live (not (is_close_of call.request n)))
 
-  abbrev IsAlone : (in_call was_live : Bool) (caller : ℕ) → Table → Type 0
+  abbrev IsAlone : (in_call was_live : Bol) (caller : ℕ) → Table → Type 0
   IsAlone in_call was_live caller now =
       (thread : ℕ) → Fits in_call was_live (now.live n) caller thread (now.calls thread)
 
-  mod _ {in_call was_live : Bool} {caller : ℕ} (now : Table)
+  mod _ {in_call was_live : Bol} {caller : ℕ} (now : Table)
       (alone : IsAlone in_call was_live caller now) where
     fits : (thread : ℕ) {it : Progress}
         → now.calls thread ≡ it
@@ -142,7 +142,7 @@ mod _ (n : ℕ) where
         from idle _ = refl
         from (under_way _ _) it = absurd (grind_qf only (differs, it.0, it.1))
 
-    still_alone : (calling before is_live : Bool) (thread : ℕ) (it : Progress)
+    still_alone : (calling before is_live : Bol) (thread : ℕ) (it : Progress)
         → (in_call ≡ true → caller ≡ thread)
         → Fits calling before is_live thread thread idle
         → Fits calling before is_live thread thread it
@@ -154,7 +154,7 @@ mod _ (n : ℕ) where
 
   in_turn : {now : Table} {trace : List Event}
       → Runs now trace
-      → (in_call was_live : Bool) (caller : ℕ) → IsAlone in_call was_live caller now
+      → (in_call was_live : Bol) (caller : ℕ) → IsAlone in_call was_live caller now
       → is_unique_in_turn in_call was_live trace ≡ true
   in_turn stops _ _ _ _ = refl
   in_turn (steps (requests _ _) _) true _ _ _ = refl
@@ -175,7 +175,7 @@ mod _ (n : ℕ) where
           (under_way call (before ++ after)) (λ _. old.1) (grind_qf only old.0)
           (old.0, refl, new.0, new.1, new.2))
     where
-      sums : {was_left left : ℕ} (removes closes : ℕ → Bool) (times : ℕ)
+      sums : {was_left left : ℕ} (removes closes : ℕ → Bol) (times : ℕ)
           → (removes n ≡ false → closes n ≡ false)
           → was_left ≤ times
           → (removes n ≡ false → bit was_live + times ≤ 1 + was_left)
@@ -196,7 +196,7 @@ mod _ (n : ℕ) where
           λ _. old.4) in
       rw later (passes (may_remove call.request n) _ old.3)
     where
-      passes : (removes : Bool) (times : ℕ)
+      passes : (removes : Bol) (times : ℕ)
           → (removes ≡ false → times ≤ 1)
           → (removes || leb times 1) && true ≡ true
       passes _ _ = grind_qf only tt

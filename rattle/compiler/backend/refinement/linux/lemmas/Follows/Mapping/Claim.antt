@@ -30,7 +30,7 @@ from Rattle.x86_processor.specs.Lemmas.User.Kernel use buffer_is_placed
 from Rattle.x86_processor.specs.Lemmas.User.Thread use IsContext
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Bytes use in_range, is_inside, range
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleMemory.Memory use ThreadId
@@ -63,13 +63,13 @@ from X86User.Linux.Signal.Calls use sigprocmask
 from X86User.Linux.State use
     AllocRequest, MmState, PageMap-space, PageRange, PageState, Scope-alone, VdsoMap
 from X86User.Linux.Syscalls use doSyscall
-from X86User.Machine.AddressSpace use Buffer, Buffer-accessible, Buffer-addresses, lookup
+from X86User.Machine.AddressSpace use Buffer, Buffer-accessible, Buffer-addresses, lokup
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get
-from X86User.Proofs.Reach use extendStack_pages
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, true≢false, ◌&&◌
+from X86User.Profs.Reach use extendStack_pages
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, true≢false, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -81,27 +81,27 @@ word_facts :
     × (toNat (3 # 64) ≡ 3)
     × (toNat (8 # 64) ≡ 8)
     × (from_bits i64 (toNat (negErrno EFAULT)) ≡ negsuc 13)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 word_facts = (refl, refl, refl, refl, refl, refl)
 
-covers_only : (part : PageRange) (f : ℕ → Bool) (table : Table.Table ℕ Bool) (page : ℕ)
+covers_only : (part : PageRange) (f : ℕ → Bol) (table : Table.Table ℕ Bol) (page : ℕ)
     → PageRange.contains part page ≡ false
     → Table.get (PageRange.cover part f table) page ≡ Table.get table page
 unfolding PageRange.contains PageRange.cover Table.cover Table.get
 covers_only _ _ _ _ outside = grind_qf
 
-same_rights : (old new : ℕ) (executable : Bool)
+same_rights : (old new : ℕ) (executable : Bol)
     → mappingOf (UserPage-rights (stack_page old executable)) new PageState.normal
       ≡ stack_page new executable
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 same_rights _ _ true = refl
 same_rights _ _ false = refl
 
-mod _ {loading : Loading} {reserved : Reservations} {mapped : ℕ → Bool} (vdso : VdsoMap)
+mod _ {loading : Loading} {reserved : Reservations} {mapped : ℕ → Bol} (vdso : VdsoMap)
     (mm : MmState) (was : IsUnclaimed loading (layout_with vdso mm) reserved mapped (growth_of mm))
     (page : ℕ) where
   is_free :
-      loading.stack_room.start / 4096 ≤ page × page < mm.stack.low
+      loading.stack_rom.start / 4096 ≤ page × page < mm.stack.low
       → MmState-surelyFree mm page ≡ true
   unfolding MmState-surelyFree MmState-surelyUnmapped PageRange.contains
   is_free inside =
@@ -134,9 +134,9 @@ mod _ {loading : Loading} {reserved : Reservations} {mapped : ℕ → Bool} (vds
           rw contains_is (grind_qf only is_below) in
         rw (inside, lowest.1, lowest.2, was.frames.0, same_rights)
 
-    grows : {has_stack : Bool}
+    grows : {has_stack : Bol}
         → IsLayout loading (layout_with vdso mm) reserved mapped has_stack (growth_of mm)
-        → loading.stack_room.start / 4096 ≤ page
+        → loading.stack_rom.start / 4096 ≤ page
         → let new = extendStack page mm in
           (rest_of new ≡ rest_of mm)
           × IsLayout loading (layout_with vdso new) reserved mapped has_stack (growth_of new)
@@ -172,7 +172,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (prob
 
     is_first :
         (now.process.has_stack ≡ false)
-        × (is_inside (range (toNat probe) 8) setup.loading.stack_room ≡ true)
+        × (is_inside (range (toNat probe) 8) setup.loading.stack_rom ≡ true)
     is_first = (sees.sound id).claims_once registers (toNat probe) (own_task sees refl)
 
     was :
@@ -302,7 +302,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (prob
     is_free_below below = is_free now.kernel.vdsoMap mm was page (grind_qf only is_first.1, below)
 
     has_grown : Buffer-accessible word (PageMap-space mm.pages) ≡ true → mm.stack.low ≤ page
-    unfolding Buffer-accessible Buffer-addresses lookup Table.get Table.ofFn
+    unfolding Buffer-accessible Buffer-addresses lokup Table.get Table.ofFn
     has_grown readable = grind_qf only (readable, was.free page, is_first.1)
 
     claims :
@@ -318,7 +318,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (prob
         let bytes = λ (address : ℕ). cond (now.process.mapped address) (ram address) 0 in
         let is_above : (address : ℕ)
             → in_range part address ≡ true
-            → (in_range setup.loading.stack_room address ≡ true) × mm.stack.low ≤ address / 4096 =
+            → (in_range setup.loading.stack_rom address ≡ true) × mm.stack.low ≤ address / 4096 =
           λ _ inside. grind_qf only (inside, is_first.1, has_grown) in
         let new = after_claiming sees.scene.layout was (in_range part) is_above in
         changes_space (at_phase entered) sees mm
@@ -386,7 +386,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (prob
         Returns tt (at_phase entered) → Probes (probeBelowStack (allocator_of setup) page)
     unfolding probeBelowStack askToGrow allocateAt getMm
     probes_below next =
-        let either : (granted : Bool) → Probes (failIf (not granted) EFAULT) =
+        let either : (granted : Bol) → Probes (failIf (not granted) EFAULT) =
           λ _. wp_fail_if _ _ (λ _. is_refused) λ _. next in
         wp_bind _ _ (
           wp_bind _ _ (

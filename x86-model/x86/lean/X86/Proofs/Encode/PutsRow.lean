@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsVector
+public import X86.Profs.Encode.PutsVector
 
 /-! Ends of lines that read in their own way. -/
 
@@ -58,7 +58,7 @@ theorem bfloat16 (h : Puts U m a o) :
     Puts U (do DecodeM.require (!(← hasEmbeddedRounding)); m) a ((needing .noRounding).merge o) :=
   ⟨h.only.need rfl, h.finds.noRounding h.only⟩
 
-theorem _root_.X86.Encode.Twin.Row.bfloat16 (h : Twin U m o) :
+theorem _rot_.X86.Encode.Twin.Row.bfloat16 (h : Twin U m o) :
     Twin U (do DecodeM.require (!(← hasEmbeddedRounding)); m) ((needing .noRounding).merge o) :=
   ⟨h.only.need rfl, h.finds.noRounding h.only⟩
 
@@ -173,7 +173,7 @@ theorem cmpScalarToMask {q p k dst left right} :
   exact ⟨b.only, b.finds.scalarCompare (k := fun a b c d => do
     return Instr.simdFloat (.cmpScalarToMask (← Decode.floatPredicate) p a b c d)) b.only⟩
 
-theorem _root_.X86.Encode.Twin.Row.cmpScalarToMask {q p k dst left right} :
+theorem _rot_.X86.Encode.Twin.Row.cmpScalarToMask {q p k dst left right} :
     Twin (.imm :: scalarSlots (.rounding :: rmSlots))
       (do let v ← Field.maskOperands (Field.floatScalar Field.sae)
           return Instr.simdFloat

@@ -32,7 +32,7 @@ use crate::state::{
     State, Variable, served_among,
 };
 
-use crate::text::{CallArg, CallId, Clause, Function, Pat, PatPlace, PatVar, Pool, Unserved};
+use crate::text::{CallArg, CallId, Clause, Function, Pat, PatPlace, PatVar, Pol, Unserved};
 use crate::tree::{self, Alive};
 use crate::why::{
     CallAt, Column, Descent, EntryKind, FailedOf, Fault, HeadKind, Invariant, Made, Passed,
@@ -84,7 +84,7 @@ pub fn is_written_again<T: Types>(
     clause: &Clause<T>,
     j: usize,
     a: &CallArg<T>,
-) -> bool {
+) -> bol {
     descent::column(f, clause, j).is_some_and(|p| descent::same(a, &p))
 }
 
@@ -133,7 +133,7 @@ fn call_at<T: Types>(c: InClause<'_, T>) -> CallAt<T> {
 }
 
 /// Whether `place` is `above`, or lies beneath it.
-pub(crate) fn at_or_beneath<T: Types>(place: &PatPlace<T>, above: &PatPlace<T>) -> bool {
+pub(crate) fn at_or_beneath<T: Types>(place: &PatPlace<T>, above: &PatPlace<T>) -> bol {
     place.column == above.column && place.path.starts_with(&above.path)
 }
 
@@ -147,16 +147,16 @@ fn read_at<'a, T: Types>(
     clause.map_or(place, |a| a.reads_at(place))
 }
 
-pub(crate) fn same_place<T: Types>(a: &PatPlace<T>, b: &PatPlace<T>) -> bool {
+pub(crate) fn same_place<T: Types>(a: &PatPlace<T>, b: &PatPlace<T>) -> bol {
     a.path.len() == b.path.len() && at_or_beneath(a, b)
 }
 
 /// Beneath N₀, a split at a type that is declared with a path constructor, an entry is **later** if it
-/// stands after the place where N₀'s variable stood: the reach's copies, Δ₂, and what splits and openings
-/// have made of them. Any other is **earlier**: what stood before, and a case's own fields (11.3, "Beneath a
+/// stands after the place where N₀'s variable stod: the reach's copies, Δ₂, and what splits and openings
+/// have made of them. Any other is **earlier**: what stod before, and a case's own fields (11.3, "Beneath a
 /// split at a higher inductive type"). Later entries answer to each other across N₀'s cases by their
 /// places. `node` is N₀'s record.
-fn later<T: Types>(node: &NodeRecord<T>, place: &PatPlace<T>) -> bool {
+fn later<T: Types>(node: &NodeRecord<T>, place: &PatPlace<T>) -> bol {
     node.telescope.iter().any(|row| {
         matches!(row.part, Part::Reach | Part::After)
             && row
@@ -178,11 +178,11 @@ fn taken_at<T: Types>(label: &Label<T>, place: &PatPlace<T>) -> Option<T::Con> {
     }
 }
 
-/// S for a candidate, with what the pool's rule wants known of it.
+/// S for a candidate, with what the pol's rule wants known of it.
 struct Searched<'a, T: Types> {
     /// S: the node's own; for a later candidate, S⁺(N) together with the node's own.
     calls: Vec<CallId>,
-    /// The records of all the splits with a pool that the candidate is later than, N₀'s, the outermost's, first. Empty: it
+    /// The records of all the splits with a pol that the candidate is later than, N₀'s, the outermost's, first. Empty: it
     /// is later than no such split.
     later_than: Vec<&'a NodeRecord<T>>,
 }
@@ -205,7 +205,7 @@ fn place_in_hand<T: Types>(node: &NodeRecord<T>) -> Option<&PatPlace<T>> {
 
 /// S, for a candidate that stands at `place` (11.3, "Beneath a split at a higher inductive type"). A candidate
 /// that is later than no N₀ above has the node's own. One that is later has S⁺(N), made from the
-/// [`crate::text::Pool`] of the outermost such N₀, together with the node's own.
+/// [`crate::text::Pol`] of the outermost such N₀, together with the node's own.
 fn s_at<'a, S: Sem>(
     s: &mut S,
     f: &Function<S::T>,
@@ -214,19 +214,19 @@ fn s_at<'a, S: Sem>(
     place: &PatPlace<S::T>,
 ) -> Made<S, Searched<'a, S::T>> {
     let is_later = |node: u32| later(st.node(NodeId(node)), place);
-    let Some(pool) = unserved.pools.iter().find(|pool| is_later(pool.node)) else {
+    let Some(pol) = unserved.pols.iter().find(|pol| is_later(pol.node)) else {
         return Ok(Searched::own(unserved));
     };
-    // "Later" is told against every split with a pool that the candidate is later than, N₀ first.
-    let later_than: Vec<&NodeRecord<S::T>> = (unserved.pools.iter())
-        .filter(|pool| is_later(pool.node))
-        .map(|pool| st.node(NodeId(pool.node)))
+    // "Later" is told against every split with a pol that the candidate is later than, N₀ first.
+    let later_than: Vec<&NodeRecord<S::T>> = (unserved.pols.iter())
+        .filter(|pol| is_later(pol.node))
+        .map(|pol| st.node(NodeId(pol.node)))
         .collect();
     let by = Asked::new(Rule::Search, Premise::Declared);
-    // S⁺ is the pool, which is S at N₀ less what N₀ itself serves, less each call that descends at a place
+    // S⁺ is the pol, which is S at N₀ less what N₀ itself serves, less each call that descends at a place
     // beneath such a split's column in its own clause: that one stays in its own case's S.
     let mut calls = Vec::new();
-    for c in descent::calls(f, &pool.calls) {
+    for c in descent::calls(f, &pol.calls) {
         let mut for_its_own_case = false;
         for x in later_than.iter().filter_map(|n| place_in_hand(n)) {
             let descends = descent::descends_beneath(s, f, c, x);
@@ -236,7 +236,7 @@ fn s_at<'a, S: Sem>(
             calls.push(c.call.id);
         }
     }
-    for (number, node) in st.nodes.iter().enumerate().skip(pool.node as usize + 1) {
+    for (number, node) in st.nodes.iter().enumerate().skip(pol.node as usize + 1) {
         let Some(split_at) = place_in_hand(node) else {
             continue;
         };
@@ -248,11 +248,11 @@ fn s_at<'a, S: Sem>(
         if let NodeKind::Ind(recursion) | NodeKind::Rec(recursion) = &node.kind {
             calls.retain(|c| served_among(&recursion.serves, *c).is_none());
         }
-        // A `rec` node and an opening restrict nothing. A split with a pool of its own restricts unless the
-        // candidate is later than that split too.
-        let another_pool = |pool: &Pool| pool.node as usize == number && is_later(pool.node);
+        // A `rec` node and an opening restrict nothing. A split with a pol of its own restricts unless the
+        // candidate is later than that split to.
+        let another_pol = |pol: &Pol| pol.node as usize == number && is_later(pol.node);
         if matches!(node.kind, NodeKind::Rec(_) | NodeKind::Opening(_))
-            || unserved.pools.iter().any(another_pool)
+            || unserved.pols.iter().any(another_pol)
         {
             continue;
         }
@@ -385,7 +385,7 @@ type Sorted<'f, T> = (
 );
 
 impl<'a, T: Types> Search<'a, T> {
-    fn is_alive(&self, c: &InClause<'_, T>) -> bool {
+    fn is_alive(&self, c: &InClause<'_, T>) -> bol {
         self.alive.iter().any(|a| a.clause == c.clause.id)
     }
 
@@ -410,7 +410,7 @@ impl<'a, T: Types> Search<'a, T> {
         &self,
         s: &mut S,
         i: usize,
-        keeping: bool,
+        keeping: bol,
     ) -> Made<S, Option<Placed<T>>> {
         let (f, st) = (self.f, self.st);
         // A dimension's pattern holds no constructor, so no call descends at one.
@@ -495,7 +495,7 @@ impl<'a, T: Types> Search<'a, T> {
         s: &mut S,
         later_than: &[&NodeRecord<T>],
         place: &PatPlace<T>,
-    ) -> Result<bool, FailedOf<S>> {
+    ) -> Result<bol, FailedOf<S>> {
         let own = (self.column).and_then(|x| self.st.delta[x].as_variable()?.place.as_ref());
         if !own.is_some_and(|own| later_than.iter().all(|n| later(n, own))) {
             return Ok(false);
@@ -518,7 +518,7 @@ impl<'a, T: Types> Search<'a, T> {
         s: &mut S,
         calls: &[InClause<'f, T>],
         place: &PatPlace<T>,
-        keeping: bool,
+        keeping: bol,
     ) -> Result<Option<(Vec<(InClause<'f, T>, Reads<'f, T>)>, T::At)>, FailedOf<S>> {
         let mut read = Vec::new();
         for c in calls {
@@ -533,7 +533,7 @@ impl<'a, T: Types> Search<'a, T> {
         };
         // "A proper part at X" (11.2) wants X, but a text that is a proper part of the pattern at the data type of NO
         // candidate of the pattern's is one at no X. So where no call descends at any X, or a call alive here does
-        // neither at every X, the entry is no candidate, and its type is not asked. (Of a pooled call that is not alive
+        // neither at every X, the entry is no candidate, and its type is not asked. (Of a poled call that is not alive
         // here, "neither" is not final until X is known: [`Search::sorted_at`].)
         let (mut descends_at_some, mut neither_at_every) = (false, false);
         for (c, reads) in &read {
@@ -567,14 +567,14 @@ impl<'a, T: Types> Search<'a, T> {
         read: Vec<(InClause<'f, T>, Reads<'f, T>)>,
         place: &PatPlace<T>,
         data: &AtData<T>,
-        keeping: bool,
+        keeping: bol,
     ) -> Result<Option<Sorted<'f, T>>, FailedOf<S>>
     where
         'a: 'f,
     {
         let (mut served, mut left) = (Vec::new(), Vec::new());
         for (c, reads) in read {
-            // A pooled call whose clause writes at y's place a constructor of another data type is not read at
+            // A poled call whose clause writes at y's place a constructor of another data type is not read at
             // y: a later entry's type can hang on N₀'s variable, and be another type in that call's case. That
             // type is not in hand, so the name's candidates in the text decide.
             let mut may_be_anothers = false;
@@ -676,12 +676,12 @@ pub fn node<S: Sem>(
     let span = descent::calls(f, &served)
         .first()
         .map_or(f.at, |c| c.call.at);
-    let at_the_root = st.root_bound_from.take();
+    let at_the_rot = st.rot_bound_from.take();
     let split = premises(s, &mut st, y, span, at)?;
     let head = lower::motive(s, &split);
     let head = st.asked(head, s, EMISSION, &[], span)?;
-    // At the root the step is admitted once, over the entries that the node does not bind again, if each is a variable (9.8a).
-    let outside = at_the_root.and_then(|_| split::not_bound_again(&split, &st.delta));
+    // At the rot the step is admitted once, over the entries that the node does not bind again, if each is a variable (9.8a).
+    let outside = at_the_rot.and_then(|_| split::not_bound_again(&split, &st.delta));
     let once = outside.is_some();
     // What the step binds, and all that stands beneath it, in one scope: a binder ends with the scope in which
     // it was made.
@@ -814,7 +814,7 @@ fn beneath<S: Sem>(
     mut st: State<S::T>,
     split: &Split<S::T>,
     front: &Front<S::T>,
-    (span, the_step_is_admitted_once): (At<S>, bool),
+    (span, the_step_is_admitted_once): (At<S>, bol),
     alive: Vec<Alive<S::T>>,
     unserved: Unserved,
 ) -> Made<S, Beneath<S::T>> {
@@ -879,7 +879,7 @@ fn beneath<S: Sem>(
         return Err(at_the_node.refused(s, Why::Internal(fault), span).into());
     };
     let (goal, trail) = (state.goal, state.label.trail.clone());
-    // 9.8a: at a type with no index a split of y' binds again all that the step binds, so its eliminator can stand above the step. (Not under a cube with a face, as at the root.)
+    // 9.8a: at a type with no index a split of y' binds again all that the step binds, so its eliminator can stand above the step. (Not under a cube with a face, as at the rot.)
     let named = Rc::new(RefCell::new(None));
     if !faces::any_has_a_face(&state.delta) {
         state.step_names = match front.index_variables.is_empty() {
@@ -904,7 +904,7 @@ fn beneath<S: Sem>(
     Ok(Beneath { begun, rest, named })
 }
 
-/// A call that was in S where the path split `place`, and does neither there: so no node stood there (11.3, 1). For a refusal's words.
+/// A call that was in S where the path split `place`, and does neither there: so no node stod there (11.3, 1). For a refusal's words.
 fn barred_by<S: Sem>(
     s: &mut S,
     f: &Function<S::T>,
@@ -968,7 +968,7 @@ pub fn left_at_a_leaf<S: Sem>(
         }
     }
     let at = c.call.at;
-    // Every place on the path: those of the nodes' telescopes, from the root down, then the leaf's.
+    // Every place on the path: those of the nodes' telescopes, from the rot down, then the leaf's.
     let mut places: Vec<PatPlace<S::T>> = Vec::new();
     let recorded = st
         .nodes
@@ -1003,7 +1003,7 @@ pub fn left_at_a_leaf<S: Sem>(
         }
     }
     // The refusal is certain. What follows is for its words, and is sought in the second run alone (18.2): at each place
-    // at which the call descends, whether another call bars it, or what stood there was passed over.
+    // at which the call descends, whether another call bars it, or what stod there was passed over.
     let mut passed = Vec::new();
     if s.seeking() {
         for column in columns.iter_mut().filter(|c| c.does == Descent::Descends) {
@@ -1018,10 +1018,10 @@ pub fn left_at_a_leaf<S: Sem>(
                 Err(stopped) => return stopped,
             }
             let rows = st.nodes.iter().flat_map(|node| &node.telescope);
-            let stood = rows
+            let stod = rows
                 .filter(|row| row.place.as_ref().is_some_and(|p| same_place(p, place)))
                 .last();
-            let Some(row) = stood else {
+            let Some(row) = stod else {
                 continue;
             };
             let held = row.held.read(s, &st.label.trail);
@@ -1088,7 +1088,7 @@ pub fn takes_by_the_calls_choice<T: Types>(
 fn taken<T: Types>(
     nodes: &Nodes<T>,
     call: CallId,
-    what_an_index_holds_too: bool,
+    what_an_index_holds_to: bol,
 ) -> Option<Vec<&PatPlace<T>>> {
     nodes.list.iter().find_map(|node| {
         let (NodeKind::Ind(recursion) | NodeKind::Rec(recursion)) = &node.kind else {
@@ -1102,7 +1102,7 @@ fn taken<T: Types>(
         };
         let bound_again = (telescope.iter())
             .filter(|present| matches!(present.part, Part::Reach | Part::After))
-            .filter(|present| what_an_index_holds_too || !recursion.pinned.contains(&present.was));
+            .filter(|present| what_an_index_holds_to || !recursion.pinned.contains(&present.was));
         Some(
             bound_again
                 .filter_map(|present| present.place.as_ref())

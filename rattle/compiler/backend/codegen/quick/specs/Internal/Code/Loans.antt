@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Code.Lending use
     IsSpared, is_private, is_whole, last_use, made_by, may_write, source_of
 from Rattle.flat.specs.Internal.Code.Reading use
     Fact, IsReady, IsRow, MayStay, Outlasts, Reads, Runs, Source, State, Whenever, frame_in,
-    is_loop, is_made, is_pair, owner_at, sets_memory, value_at, variable_at
+    is_lop, is_made, is_pair, owner_at, sets_memory, value_at, variable_at
 from Rattle.flat.specs.Internal.Code.Values use GetsWord
 use Rattle.flat.specs.Internal.Data
 from Rattle.flat.specs.Internal.Data use
@@ -22,10 +22,10 @@ from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer,
     data-Type as Written-Type, fold-Address as Address, from_code-Owner as Owner,
-    from_code-rooms-Held as Held, from_code-rooms-Rooms as Rooms
+    from_code-roms-Held as Held, from_code-roms-Roms as Roms
 from Rattle.flat_ir.specs.Meaning use word
 from Rattle.flat_ir.specs.Program use Encloses, op_at, shared
-from Rattle.flat_ir.types use Kind, Room
+from Rattle.flat_ir.types use Kind, Rom
 from Rattle.flat_rules.specs.Reading.Known use IsSettled, LiesUnder, Run, reader_of, start_of
 from Rattle.flat_rules.specs.Reading.Moving use nothing
 from Rattle.flat_rules.specs.Reading.Staging use IsOld
@@ -45,9 +45,9 @@ from RattleLanguage.Types use Concrete
 use RattleSpecializer.Code
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use Acts, CanRun, Ready, also, at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length, set, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -56,13 +56,13 @@ from std.Path use ◌≡◌
 abbrev pub IsInMemory : Datum → Type 0
 IsInMemory value = (value.ty.form ≡ Form.Memory) × ¬ (value.at ≡ 2 ^ 32 - 1)
 
--- Of a value in the room that was made last, before it is known for how long.
+-- Of a value in the rom that was made last, before it is known for how long.
 abbrev pub newest : Reader → Owner
 newest r =
     cond (ltb r.l.inner shared) (Owner.Short r.l.inner 0) (Owner.Itself (length r.l.b.objects))
 
--- No room is made for its value.
-abbrev pub is_lent : Op → Bool
+-- No rom is made for its value.
+abbrev pub is_lent : Op → Bol
 is_lent Op.load = true
 is_lent Op.get = true
 is_lent Op.extract = true
@@ -111,10 +111,10 @@ mod _ (source : Source) where
   IsLeftAlone _ position (Owner.Short _ until) = last_use (frame_in source) position ≤ until
   IsLeftAlone _ position (Owner.Caller until) = last_use (frame_in source) position ≤ until
   IsLeftAlone r position (Owner.Variable _) =
-      IsSpared (frame_in source) position (is_loop source)
+      IsSpared (frame_in source) position (is_lop source)
       × IsSpared (frame_in source) position (sets_memory source r)
   IsLeftAlone _ position Owner.Program =
-      IsSpared (frame_in source) position (is_loop source)
+      IsSpared (frame_in source) position (is_lop source)
       × IsSpared (frame_in source) position λ other. may_write (at (frame_in source) other).op
   IsLeftAlone _ _ Owner.Gone = ⊥
 
@@ -162,26 +162,26 @@ mod _ (source : Source) where
               value.ty.size)
 
     -- The next instruction puts the value here.
-    pub data IsRoomFor (may_set may_store : Bool) (room : ℕ) : Type 0 where
+    pub data IsRomFor (may_set may_store : Bol) (rom : ℕ) : Type 0 where
       for_result :
           (next.op ≡ Op.return) × (next.a ≡ here)
-          → room ≡ r.l.result_address
+          → rom ≡ r.l.result_address
           → ((ty : Written-Type) → IsFormAt row.ty ty → ty.form ≡ Form.Memory → r.l.result ≡ ty)
           → returning_of r.l.result ≡ Passing.Address
-          → IsRoomFor may_set may_store room
+          → IsRomFor may_set may_store rom
       for_variable :
           (next.op ≡ Op.set) × (next.a ≡ here) × (may_set ≡ true)
-          → (next.c < (frame_in source).variable_count) × (room ≡ (variable_at r next.c).at)
+          → (next.c < (frame_in source).variable_count) × (rom ≡ (variable_at r next.c).at)
           → ((ty : Written-Type)
               → IsFormAt row.ty ty
               → ty.form ≡ Form.Memory
               → ((variable_at r next.c).ty ≡ ty)
                 × (is_pair source next.c (variable_at r next.c) ≡ false))
-          → IsRoomFor may_set may_store room
+          → IsRomFor may_set may_store rom
       for_place :
           (next.op ≡ Op.store) × (next.b ≡ here) × (may_store ≡ true)
           → ¬ (next.a ≡ here) × (next.c ≡ row.ty)
-          → IsRoomFor may_set may_store room
+          → IsRomFor may_set may_store rom
 
 -- ## Uses
 
@@ -213,16 +213,16 @@ mod _ (old new : State) where
       Surveys
         λ source. position < length (frame_in source).listing → Outlasts source position result
 
-  abbrev pub FindsSpared : (is_shared : Bool) (position : ℕ) (result : Bool) → Type 1
+  abbrev pub FindsSpared : (is_shared : Bol) (position : ℕ) (result : Bol) → Type 1
   FindsSpared is_shared position result = Surveys λ source.
       position < length (frame_in source).listing
       → result ≡ true
-      → IsSpared (frame_in source) position (is_loop source)
+      → IsSpared (frame_in source) position (is_lop source)
         × IsSpared (frame_in source) position (
             cond is_shared (λ other. may_write (at (frame_in source) other).op)
               (sets_memory source old.r))
 
-  abbrev pub FindsAtWord : Instruction → (result : Bool) → Type 1
+  abbrev pub FindsAtWord : Instruction → (result : Bol) → Type 1
   FindsAtWord row result =
       (new.r ≡ record old.r { l.is_supported = new.r.l.is_supported; own.types = new.r.own.types })
       × Reads old new λ source. Fact (
@@ -230,7 +230,7 @@ mod _ (old new : State) where
           → result ≡ true
           → IsAtWord source (instruction_of row))
 
-  -- It writes no code, and may look up types and list the uses.
+  -- It writes no code, and may lok up types and list the uses.
   pub record Inspects (Claim : Source → Type 0) : Type 1 where
     pub keeps : new.r ≡ record old.r {
       l.is_supported = new.r.l.is_supported;
@@ -240,7 +240,7 @@ mod _ (old new : State) where
     pub reads : Reads old new λ source.
         Fact ((here : ℕ) → IsReady source old.r here → IsReady source new.r here × Claim source)
 
-  abbrev pub FindsStay : Instruction → Owner → (position : ℕ) (result : Bool) → Type 1
+  abbrev pub FindsStay : Instruction → Owner → (position : ℕ) (result : Bol) → Type 1
   FindsStay row owner position result = Inspects λ source.
       IsRow row position source × (position < length (frame_in source).listing)
       → ((instruction_of row).op ≡ Op.extract → row.a < length (frame_in source).listing)
@@ -248,9 +248,9 @@ mod _ (old new : State) where
       → (is_whole (frame_in source) owner ≡ true → IsAtWord source (instruction_of row))
         × IsLeftAlone source old.r position owner
 
--- ## Rooms that take turns
+-- ## Roms that take turns
 
-pub record Releases (old new : Rooms) (position result : ℕ) : Type 0 where
+pub record Releases (old new : Roms) (position result : ℕ) : Type 0 where
   pub released : new.released ≡ position
   pub count : ℕ
   pub held : (new.held ≡ take count old.held) × (count ≤ length old.held)
@@ -272,13 +272,13 @@ pub record IsSpent (held : List Held) (object here : ℕ) : Type 0 where
   pub below :
       (first ≡ 0) ⊎ ((it : Held) × (get_elem? held (first - 1) ≡ some it) × ¬ (it.object ≡ object))
 
--- An argument starts the innermost room, which nothing needs after `here`.
+-- An argument starts the innermost rom, which nothing needs after `here`.
 pub record IsEnding (r : Reader) (here pointer size : ℕ) : Type 0 where
   pub is_open : r.l.inner < shared
-  pub is_spent : IsSpent r.own.rooms.held r.l.inner here
+  pub is_spent : IsSpent r.own.roms.held r.l.inner here
   pub op : get_elem? r.l.b.ops pointer ≡ some (record (marker Kind.Frame r.l.inner) { x = 1 })
   pub outer : ℕ
-  pub room :
+  pub rom :
       get_elem? r.l.b.objects r.l.inner
       ≡ some (record { size = padded size; align = 8; outer = outer })
   pub argument :
@@ -288,10 +288,10 @@ pub record IsEnding (r : Reader) (here pointer size : ℕ) : Type 0 where
       × (own.at ≡ pointer)
 
 -- What a call gets for its result.
-abbrev pub IsGivenFor : Reader → (here : ℕ) → Written-Type → Passing → (room given : ℕ) → Type 0
-IsGivenFor r here ty way room given =
-    (given ≡ room)
-    ⊎ (((room ≡ 0) × ¬ (given ≡ 0) × (way ≡ Passing.Address) × (ty.form ≡ Form.Memory))
+abbrev pub IsGivenFor : Reader → (here : ℕ) → Written-Type → Passing → (rom given : ℕ) → Type 0
+IsGivenFor r here ty way rom given =
+    (given ≡ rom)
+    ⊎ (((rom ≡ 0) × ¬ (given ≡ 0) × (way ≡ Passing.Address) × (ty.form ≡ Form.Memory))
         × IsEnding r here given ty.size)
 
 -- The reader before it notes the owner of the value at `here`.
@@ -307,11 +307,11 @@ mod _ (old new : State) (here : ℕ) where
         → value.ty.form ≡ Form.Memory
         → MayStay source (noting new.r here value) here (owner_at new.r here)
 
-  pub record HoldsRoom : Type 1 where
+  pub record HoldsRom : Type 1 where
     pub keeps : new.r ≡ record old.r {
       own.owners = new.r.own.owners;
       own.last_uses = new.r.own.last_uses;
-      own.rooms = new.r.own.rooms;
+      own.roms = new.r.own.roms;
     }
     pub owners : (owner : Owner) × (new.r.own.owners ≡ set old.r.own.owners here owner)
     pub reads : Reads old new λ source.
@@ -326,9 +326,9 @@ IsOpenIn b object = (object ≡ b.scope) ⊎ Encloses b.objects object b.scope
 pub record IsAllOf (b : Builder) (pointer size : ℕ) : Type 0 where
   pub is_frame :
       ((op_at (program_of b) pointer).kind ≡ Kind.Frame) × ((op_at (program_of b) pointer).d ≡ 0)
-  pub room : Room
-  pub exists : get_elem? b.objects (op_at (program_of b) pointer).c ≡ some room
-  pub has_size : room.size ≡ size
+  pub rom : Rom
+  pub exists : get_elem? b.objects (op_at (program_of b) pointer).c ≡ some rom
+  pub has_size : rom.size ≡ size
   pub is_open : IsOpenIn b (op_at (program_of b) pointer).c
 
 abbrev pub CannotOverlap : Reader → (to : Address) (source : ℕ) → Type 0
@@ -384,16 +384,16 @@ mod _ (old new : State) (here : ℕ) where
       → HasOwner source old.r here
       → Whenever source old new here λ before. HasSettled source before value result
 
-  -- ## Rooms
+  -- ## Roms
 
-  pub record HasRoom (source : Source) (before : Ready) (may_set may_store : Bool) (result : ℕ)
+  pub record HasRom (source : Source) (before : Ready) (may_set may_store : Bol) (result : ℕ)
       : Type 1 where
     pub is_word : IsWord new.r.l result
     pub lists : KeepsLists old.r.l new.r.l
     pub if_found :
         ¬ (result ≡ 0)
         → (last_use (frame_in source) here ≡ suc here)
-          × IsRoomFor source old.r here may_set may_store result
+          × IsRomFor source old.r here may_set may_store result
     pub runs : Runs source old new here before λ it _ scope. (known : Known) (now : MirState)
         → IsSettled it scope known now
         → let next = at (frame_in source) (suc here) in
@@ -403,7 +403,7 @@ mod _ (old new : State) (here : ℕ) where
               → GetsWord source it known now next.a old new
                   λ state. word it.program it.placement state result)
 
-  abbrev pub FindsRoom : (may_set may_store : Bool) (result : ℕ) → Type 1
-  FindsRoom may_set may_store result = Reads old new λ source.
+  abbrev pub FindsRom : (may_set may_store : Bol) (result : ℕ) → Type 1
+  FindsRom may_set may_store result = Reads old new λ source.
       Whenever source old new here
-        λ before. MayRun source before here → HasRoom source before may_set may_store result
+        λ before. MayRun source before here → HasRom source before may_set may_store result

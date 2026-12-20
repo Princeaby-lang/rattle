@@ -7,10 +7,10 @@ use X86.Base.Bits.{Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, modNat, mulNat, none, some,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, modNat, mulNat, none, some,
   subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌,
 }
-use X86.Std.Bool
+use X86.Std.Bol
 use X86.Std.List
 use X86.Std.Nat
 use X86.Std.Option
@@ -54,7 +54,7 @@ State-turn x n =
     Option.filter (λ _. State-fdState x n == FdState.live)
       (Option.map (λ (t : FdTable). Table.get t.files.gives n) x.fds)
 
-unfoldable pub State-holdsFile : (x : State) (name : Nat) → Bool
+unfoldable pub State-holdsFile : (x : State) (name : Nat) → Bol
 State-holdsFile x name = Option.isSome (Table.get x.openFiles.files name)
 
 -- The offset or count is no longer known.
@@ -63,7 +63,7 @@ FileBody-blur (offset _) = offset none
 FileBody-blur (count _ semaphore) = count none semaphore
 FileBody-blur other = other
 
-unfoldable pub FileBody-isList : FileBody → Bool
+unfoldable pub FileBody-isList : FileBody → Bol
 FileBody-isList (watches _ _ _) = true
 FileBody-isList _ = false
 
@@ -71,9 +71,9 @@ FileBody-isList _ = false
 -- what is sure of the file now. It gives the file after the call, or refuses the reply.
 pub record FileUse : Type 0 where
   pub number : Nat
-  pub setsFlags : Bool
-  pub moves : Bool
-  pub releases : Bool
+  pub setsFlags : Bol
+  pub moves : Bol
+  pub releases : Bol
   pub starts : OpenFile → OpenFile
   pub ends : Answered → FileBody → OpenFile → Option OpenFile
 
@@ -122,7 +122,7 @@ FileUse-onFlags n new = record (FileUse-atStart n λ f. f) {
   ends = λ r _ f. some (record f { flags = if Answered-failed r then f.flags else new f.flags });
 }
 
-unfoldable pub FileUse-setsBlocking : (n : Nat) (blocks : Bool) → FileUse
+unfoldable pub FileUse-setsBlocking : (n : Nat) (blocks : Bol) → FileUse
 FileUse-setsBlocking n blocks =
     FileUse-onFlags n (
       Option.map λ old. Nat.land old (SETFL_MASK - O_NONBLOCK) + (if blocks then 0 else O_NONBLOCK))
@@ -138,7 +138,7 @@ FileUse-getsFlags n = record (FileUse-atStart n λ f. f) {
 
 -- Other than for files and sockets, only nonblocking calls give EAGAIN, and only blocking
 -- ones are interrupted.
-unfoldable pub FileUse-waitsRightly : (n : Nat) (r : Answered) (f : OpenFile) → Bool
+unfoldable pub FileUse-waitsRightly : (n : Nat) (r : Answered) (f : OpenFile) → Bol
 FileUse-waitsRightly n r f =
     Option.all (List.contains [ named, socket, memfd ]) (State-fdInfo r.before n).kind
     || Option.all
@@ -148,7 +148,7 @@ FileUse-waitsRightly n r f =
 
 -- ## Offsets and counts
 
-unfoldable pub FileUse-advanced : (writes : Bool) (r : Answered) (f : OpenFile) → FileBody
+unfoldable pub FileUse-advanced : (writes : Bol) (r : Answered) (f : OpenFile) → FileBody
 FileUse-advanced writes r f = elim f.body [
   | offset position ↦
       let appends = writes && Option.all (λ y. Nat.land y O_APPEND != 0) f.flags in
@@ -156,7 +156,7 @@ FileUse-advanced writes r f = elim f.body [
   | other ↦ FileBody-blur other
 ]
 
-unfoldable pub FileUse-transfers : (n : Nat) (writes : Bool) → FileUse
+unfoldable pub FileUse-transfers : (n : Nat) (writes : Bol) → FileUse
 FileUse-transfers n writes =
     FileUse-moving n λ r f. admitIf (FileUse-waitsRightly n r) f (FileUse-advanced writes r f)
 
@@ -170,14 +170,14 @@ FileUse-seeks n = FileUse-moving n λ r f. elim f.body [
         if Answered-number r 2 == SEEK_SET
         then some 0
         else Option.filter (λ _. Answered-number r 2 == SEEK_CUR) position in
-      let lands : Nat → Bool = λ k. (k + Answered-number r 1) % 2 ^ 64 == Answered-count r in
+      let lands : Nat → Bol = λ k. (k + Answered-number r 1) % 2 ^ 64 == Answered-count r in
       if Answered-failed r
       then some f.body
       else admitIf (Option.all lands) start (offset (some (Answered-count r)))
   | other ↦ some other
 ]
 
-unfoldable pub FileUse-isWait : (r : Answered) → Bool
+unfoldable pub FileUse-isWait : (r : Answered) → Bol
 FileUse-isWait r = List.contains [ negErrno EAGAIN, negErrno ERESTARTSYS ] r.result
 
 unfoldable pub FileUse-reads : (n : Nat) → FileUse
@@ -194,7 +194,7 @@ FileUse-reads n = FileUse-moving n λ r f. elim f.body [
   | _ ↦ admitIf (FileUse-waitsRightly n r) f (FileUse-advanced false r f)
 ]
 
-unfoldable pub FileUse-writes : (n : Nat) (fixed : Bool) → FileUse
+unfoldable pub FileUse-writes : (n : Nat) (fixed : Bol) → FileUse
 FileUse-writes n fixed = FileUse-moving n λ r f. elim f.body [
   | count value semaphore ↦
       let sum =
@@ -218,7 +218,7 @@ FileUse-prune waits list = List.filter (λ w. ! w.gone || waits.begun != waits.d
 -- is surely `listed`, surely `unlisted`, or neither. A changed entry that equals a later one is
 -- dropped.
 unfoldable pub FileUse-settle :
-    (i : Nat) (r : Answered) (calm : Bool) (entries : List Watch) → Option (List Watch)
+    (i : Nat) (r : Answered) (calm : Bol) (entries : List Watch) → Option (List Watch)
 FileUse-settle i r calm entries =
     let turn = Option.filter (λ _. calm) (State-turn r.before (Answered-number r 2)) in
     let name = Option.bind turn λ _. Table.get r.before.openFiles.names (Answered-number r 2) in
@@ -280,14 +280,14 @@ FileUse-controls n i target event =
       ]
 
 -- The event has the data of the entry, and only what it asked for, errors and hang-ups.
-unfoldable pub FileUse-reports : (x : State) (event : U64 × U64) (w : Watch) → Bool
+unfoldable pub FileUse-reports : (x : State) (event : U64 × U64) (w : Watch) → Bol
 FileUse-reports x event w =
     let allowed = Nat.lor (Nat.lor w.events EPOLLERR) EPOLLHUP in
     w.«data» == Bits.toNat event.1
     && Nat.lor (Bits.field event.0 0 32) allowed == allowed
     && Option.all (State-holdsFile x) w.file
 
-unfoldable pub FileUse-awaits : (n : Nat) (apart : Bool) → FileUse
+unfoldable pub FileUse-awaits : (n : Nat) (apart : Bol) → FileUse
 FileUse-awaits n apart =
     FileUse-onBody n
       (λ b. elim b [
@@ -306,7 +306,7 @@ FileUse-awaits n apart =
 
 -- `asked` has no reply. No one else can change the data at argument 1 if it is `fixed`, nor the
 -- output there if it is `apart`.
-unfoldable pub fileUses : (i : Nat) (asked : Answered) (fixed apart : Bool) → Sysno → List FileUse
+unfoldable pub fileUses : (i : Nat) (asked : Answered) (fixed apart : Bol) → Sysno → List FileUse
 fileUses i asked fixed apart =
     let arg = Answered-number asked in
     λ call. elim call [
@@ -407,10 +407,10 @@ change name f o = record o {
   files = List.foldr (λ k t. Table.set t k (f (Table.get t k))) o.files (List.ofOption name);
 }
 
-unfoldable pub loseIf : (raced : Bool) (o : OpenFiles) → OpenFiles
+unfoldable pub loseIf : (raced : Bol) (o : OpenFiles) → OpenFiles
 loseIf raced o = if raced then OpenFiles-lose o else o
 
-unfoldable pub inUse : (o : OpenFiles) (n : Nat) → Bool
+unfoldable pub inUse : (o : OpenFiles) (n : Nat) → Bol
 inUse o n = List.any o.users λ y. y.1 == n
 
 -- All is lost if another file may be at the number, or a list is shared.
@@ -418,8 +418,8 @@ unfoldable pub start : (i : Nat) (t : FdTable) («use» : FileUse) (o : OpenFile
 start i t «use» o =
     let count : OpenFile → OpenFile = λ f. «use».starts (record f {
       shared = f.shared || Table.get t.slots «use».number == FdState.unknown;
-      flagSets = CallCount-begin f.flagSets (Bool.toNat «use».setsFlags);
-      moves = CallCount-begin f.moves (Bool.toNat «use».moves);
+      flagSets = CallCount-begin f.flagSets (Bol.toNat «use».setsFlags);
+      moves = CallCount-begin f.moves (Bol.toNat «use».moves);
     }) in
     let name = Table.get o.names «use».number in
     let listGoes =
@@ -437,7 +437,7 @@ stop old r «use» o =
       | some e ↦ elim (Option.filter (λ f. ! f.shared) (Option.bind name (Table.get o.files))) [
         | some f ↦
             let flagsHeld =
-              CallCount-calmUntil e.flagSets f.flagSets (Bool.toNat «use».setsFlags) in
+              CallCount-calmUntil e.flagSets f.flagSets (Bol.toNat «use».setsFlags) in
             let calm = ! «use».moves || CallCount-calmUntil e.moves f.moves 1 in
             let blur : FileBody → FileBody = λ b. if calm then b else FileBody-blur b in
             let sure = record f {
@@ -456,8 +456,8 @@ stop old r «use» o =
                           then g.flags
                           else Option.filter (λ _. ! «use».setsFlags) f.flags;
                       body = blur g.body;
-                      flagSets = CallCount-finish f.flagSets (Bool.toNat «use».setsFlags);
-                      moves = CallCount-finish f.moves (Bool.toNat «use».moves);
+                      flagSets = CallCount-finish f.flagSets (Bol.toNat «use».setsFlags);
+                      moves = CallCount-finish f.moves (Bol.toNat «use».moves);
                     }))
                   o)
               (Option.or («use».ends r e.body sure)
@@ -483,8 +483,8 @@ put old p y o = elim (Option.filter (λ _. old.losses == o.losses) (p.fresh y.1)
   }
 ]
 
--- It runs in `FdUse.around`, so the table does not show the reply yet. Linux may look numbers up
--- from `first` on. All is lost if a number that the call looks up or fills changes hands meanwhile:
+-- It runs in `FdUse.around`, so the table does not show the reply yet. Linux may lok numbers up
+-- from `first` on. All is lost if a number that the call loks up or fills changes hands meanwhile:
 -- before this step (`late`), at the request (`aim`) or by the reply (`raced`).
 unfoldable pub followingFiles :
     (i : Nat) (first : Option FdTable) (uses : List FileUse) (p : Placing)

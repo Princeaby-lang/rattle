@@ -42,7 +42,7 @@ from Rattle.x64_refinement.specs.Internal.Statement use trap_for
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use AbortKind, FunctionId
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -120,7 +120,7 @@ abbrev pub IsRunOf : (table : List At) → Run → List At → Type 0
 IsRunOf table run locations = (run.first + run.len ≤ length table) × (rows table run ≡ locations)
 
 -- The row is written already.
-pub record IsWrittenAs (leaves : Bool) (graph : Graph) (number : ℕ) (target : Target)
+pub record IsWrittenAs (leaves : Bol) (graph : Graph) (number : ℕ) (target : Target)
     (parameters results : List At) : Type 0 where
   pub row : Row-Callee
   pub is_at : get_elem? graph.callees number ≡ some row
@@ -129,7 +129,7 @@ pub record IsWrittenAs (leaves : Bool) (graph : Graph) (number : ℕ) (target : 
   pub has_results : IsRunOf graph.locations row.results results
   pub has_leave : row.leaves ≡ leaves
 
-abbrev pub callee_as : (leaves : Bool) → Target → (parameters results : List At) → Callee
+abbrev pub callee_as : (leaves : Bol) → Target → (parameters results : List At) → Callee
 callee_as leaves target parameters results = record {
   action = action_of target;
   parameters = map place_of parameters;
@@ -141,14 +141,14 @@ abbrev pub callee_for : Target → (parameters results : List At) → Callee
 callee_for = callee_as false
 
 abbrev pub IsRowAs :
-    (leaves : Bool) → Graph → (number : ℕ) → Target → (parameters results : List At) → Type 0
+    (leaves : Bol) → Graph → (number : ℕ) → Target → (parameters results : List At) → Type 0
 IsRowAs leaves graph number target parameters results =
     callee_of graph number ≡ callee_as leaves target parameters results
 
 abbrev pub IsRow : Graph → (number : ℕ) → Target → (parameters results : List At) → Type 0
 IsRow = IsRowAs false
 
-abbrev pub HasRowAs : (leaves : Bool) → FnId → Target → (parameters results : List At) → Fragment
+abbrev pub HasRowAs : (leaves : Bol) → FnId → Target → (parameters results : List At) → Fragment
 HasRowAs leaves callee target parameters results graph from to =
     (from ≡ to) × IsRowAs leaves graph callee.id target parameters results
 
@@ -174,7 +174,7 @@ HasFirstRow id parameters result graph from to =
     })
 
 -- The row is new, or was there already.
-abbrev pub IsNumberedAs : (leaves : Bool) (old new : Graph) (number : ℕ)
+abbrev pub IsNumberedAs : (leaves : Bol) (old new : Graph) (number : ℕ)
     → Target
     → (parameters results : List At) → Type 0
 IsNumberedAs leaves old new number target parameters results =
@@ -189,7 +189,7 @@ IsNumbered = IsNumberedAs false
 
 -- ## The line that calls
 
-abbrev pub CallsRowAs : (leaves : Bool)
+abbrev pub CallsRowAs : (leaves : Bol)
     → Target
     → (parameters results : List At) → List Word
     → (returned : List Reg) → Fragment
@@ -238,7 +238,7 @@ pub record MakesCall (old new : Builder) (target : Target) (parameters results :
   pub gives : returned ≡ map Word.Reg registers
 
 abbrev pub CallsWithWords :
-    (leaves : Bool) → FunctionId → List Word → (returned : List Reg) → Fragment
+    (leaves : Bol) → FunctionId → List Word → (returned : List Reg) → Fragment
 CallsWithWords leaves id words returned graph from to =
     (number : ℕ) × (callee_of graph number ≡ record {
       action = to_symbol (Symbol.Function id);
@@ -261,7 +261,7 @@ mod _ (old new : Builder) (value : Value) (world : World) (regs new_regs : Regs)
   IsHandedOver by_address [ pointer ] =
       let start = operand new_regs pointer in
       ((start_of world regs value ≡ some start)
-        ⊎ ((0 < world.room) × IsScratch old new world start (padded value.size)))
+        ⊎ ((0 < world.rom) × IsScratch old new world start (padded value.size)))
       × Matches world regs value λ i. new_bytes (start + i)
   IsHandedOver in_word [ word ] = value.size ≤ 8 → IsWordOf world regs value (operand new_regs word)
   IsHandedOver in_float [ word ] =

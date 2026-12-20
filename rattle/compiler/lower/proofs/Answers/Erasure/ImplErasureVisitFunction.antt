@@ -9,7 +9,7 @@ from Rattle.body.specs.Types.Function use Function
 from Rattle.body.types use
     place-Entry as Entry, statement-Rvalue as Rvalue, statement-Statement as Statement
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Erasures.Erasing use Advances, Stops, known_by
 from Rattle.lower.specs.Lemmas.Erasing.Filling use PointsToBodies
@@ -18,10 +18,10 @@ from Rattle.lower.specs.Lemmas.Erasing.Uses use
     stops_at_place, stops_at_result, stops_at_statement, visits_all
 from Rattle.lower.specs.Lemmas.Erasing.Visiting use
     advances_then, stays, stops_for_terms, stops_otherwise
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Bodies use
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Bodies use
     covers_body, covers_place, covers_statement, still_typed, typed_now, types_place
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Covering use Covers, covers_none, stays_put
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Keeping use Widens-trans
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Covering use Covers, covers_none, stays_put
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Keeping use Widens-trans
 from Rattle.lower.specs.Order use statement_uses, values_use
 from Rattle.lower.specs.Refusals use HasNoBody, PointsTo, PointsToIntrinsic
 from Rattle.lower.types use
@@ -29,7 +29,7 @@ from Rattle.lower.types use
 from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.types use table-Ty as Ty
 from RattleLemmas.Options use IsSomeAnd
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLemmas.Quantifiers use All
 from native.List use get_elem?, length, take, take_of_length-le as take_all
 from std.List use [], map, ◌∷◌
@@ -130,10 +130,10 @@ erasure-impl-Erasure-visit_function-returns-in_err-visit_value-clause-visits kno
 pub erasure-impl-Erasure-visit_function-returns-in_err-visit_value-2-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-visit_value-2-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-visit_value-2-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let given-fact =
-      stops_at_place _ known.args.function.now known.loop-index.index known.ty.result
+      stops_at_place _ known.args.function.now known.lop-index.index known.ty.result
         (rw
           (known.places-2.ensures.value, known.proved.ensures.value, known.from_index.ensures.value)
           at known.ty.ensures.value)
@@ -144,18 +144,18 @@ erasure-impl-Erasure-visit_function-returns-in_err-visit_value-2-clause-visits k
           (rw known.in_err-visit_value-2.is at known.visit_value-2.ensures).visits) in
     grind_qf
 
-pub erasure-impl-Erasure-visit_function-loop-index-preserved :
-    goal.erasure-impl-Erasure-visit_function-loop-index-preserved-goal
-erasure-impl-Erasure-visit_function-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub erasure-impl-Erasure-visit_function-lop-index-preserved :
+    goal.erasure-impl-Erasure-visit_function-lop-index-preserved-goal
+erasure-impl-Erasure-visit_function-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let cx = known.args.cx.now in
           let f = known.args.function.now in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let table = known.table.ensures.value in
           let before = index-holds in
           let it = rw known.in_ok-visit_value-2.is at known.visit_value-2.ensures in
@@ -179,42 +179,42 @@ erasure-impl-Erasure-visit_function-loop-index-preserved known =
 pub erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
     let statement = known.statement.result.now in
     let is_at =
       rw (known.proved.ensures.value, known.from_index-2.ensures.value) at
         known.statement.ensures.value in
-    let stops : StopsAt cx f statement known.loop-index-2.self known.in_err-visit_callee.field-0 =
+    let stops : StopsAt cx f statement known.lop-index-2.self known.in_err-visit_callee.field-0 =
       rw known.in-Call.is
         (stops_for_terms (rw known.in_err-visit_callee.is at known.visit_callee.ensures.visits)) in
-    stops_at_statement (known_by cx) f known.loop-index-2.index statement is_at
+    stops_at_statement (known_by cx) f known.lop-index-2.index statement is_at
       (rw known.table.ensures.value at index-2-holds.visits) values stops
 
 pub erasure-impl-Erasure-visit_function-returns-in_err-check_pointer_to-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-check_pointer_to-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-check_pointer_to-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
     let statement = known.statement.result.now in
     let is_at =
@@ -229,81 +229,81 @@ erasure-impl-Erasure-visit_function-returns-in_err-check_pointer_to-clause-visit
           (Rvalue.ToPointer known.in-ToPointer.field-0) =
       rw (← known.in-ToPointer.is) known.in-Assign.is in
     let points : PointsTo (known_by cx) f id statement = rw takes (rw found refl) in
-    let stops : StopsAt cx f statement known.loop-index-2.self
+    let stops : StopsAt cx f statement known.lop-index-2.self
         known.in_err-check_pointer_to.field-0 =
       rw error (
         stops_otherwise (statement_uses (stored f.tables) statement) (
-          points_here (known_by cx) f known.loop-index-2.index statement is_at id points
+          points_here (known_by cx) f known.lop-index-2.index statement is_at id points
             has_none)) in
-    stops_at_statement (known_by cx) f known.loop-index-2.index statement is_at
+    stops_at_statement (known_by cx) f known.lop-index-2.index statement is_at
       (rw known.table.ensures.value at index-2-holds.visits) values stops
 
 pub erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-2-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-2-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-visit_callee-2-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
     let statement = known.statement.result.now in
     let is_at =
       rw (known.proved.ensures.value, known.from_index-2.ensures.value) at
         known.statement.ensures.value in
-    let stops : StopsAt cx f statement known.loop-index-2.self known.in_err-visit_callee-2.field-0 =
+    let stops : StopsAt cx f statement known.lop-index-2.self known.in_err-visit_callee-2.field-0 =
       rw (known.in-Assign.is, known.in-ToPointer.is)
         (stops_for_terms
           (rw known.in_err-visit_callee-2.is at known.visit_callee-in-ToPointer.ensures.visits)) in
-    stops_at_statement (known_by cx) f known.loop-index-2.index statement is_at
+    stops_at_statement (known_by cx) f known.lop-index-2.index statement is_at
       (rw known.table.ensures.value at index-2-holds.visits) values stops
 
 pub erasure-impl-Erasure-visit_function-returns-in_err-visit-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-visit-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-visit-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
     let statement = known.statement.result.now in
     let is_at =
       rw (known.proved.ensures.value, known.from_index-2.ensures.value) at
         known.statement.ensures.value in
-    let stops : StopsAt cx f statement known.loop-index-2.self known.in_err-visit.field-0 =
+    let stops : StopsAt cx f statement known.lop-index-2.self known.in_err-visit.field-0 =
       rw known.in-Await.is (
         stops_for_terms
           (rw (known.in_err-visit.is, known.table.ensures.value) at known.visit.ensures.visits)) in
-    stops_at_statement (known_by cx) f known.loop-index-2.index statement is_at
+    stops_at_statement (known_by cx) f known.lop-index-2.index statement is_at
       (rw known.table.ensures.value at index-2-holds.visits) values stops
 
 pub erasure-impl-Erasure-visit_function-returns-in_err-visit-2-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-in_err-visit-2-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-in_err-visit-2-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
     let statement = known.statement.result.now in
     let is_at =
@@ -317,28 +317,28 @@ erasure-impl-Erasure-visit_function-returns-in_err-visit-2-clause-visits known =
         | inr (inr (inr (inl it))) ↦ rw (it.ty-is, it.in-Assign-statement.is, it.in-ConstValue.is)
         | inr (inr (inr (inr it))) ↦ rw (it.ty-is, it.in-Assign-statement.is, it.in-ToTable.is)
       ] in
-    let stops : StopsAt cx f statement known.loop-index-2.self known.in_err-visit-2.field-0 =
+    let stops : StopsAt cx f statement known.lop-index-2.self known.in_err-visit-2.field-0 =
       rw uses (
         stops_for_terms (
           rw (known.in_err-visit-2.is, known.table.ensures.value) at
             known.visit-2.ensures.visits)) in
-    stops_at_statement (known_by cx) f known.loop-index-2.index statement is_at
+    stops_at_statement (known_by cx) f known.lop-index-2.index statement is_at
       (rw known.table.ensures.value at index-2-holds.visits) values stops
 
-pub erasure-impl-Erasure-visit_function-loop-index-2-preserved :
-    goal.erasure-impl-Erasure-visit_function-loop-index-2-preserved-goal
-erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
+pub erasure-impl-Erasure-visit_function-lop-index-2-preserved :
+    goal.erasure-impl-Erasure-visit_function-lop-index-2-preserved-goal
+erasure-impl-Erasure-visit_function-lop-index-2-preserved known =
     elim known.after-match-statement.branch [
       | inl way ↦
-          let index-loop = known.loop-index.invariant in
-          let index-holds = index-loop.holds in
-          let index-starts = index-loop.starts in
-          let index-stays = index-loop.stays in
-          let index-2-loop = known.loop-index-2.invariant in
-          let index-2-holds = index-2-loop.holds in
-          let index-2-starts = index-2-loop.starts in
-          let index-2-stays = index-2-loop.stays in
-          loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+          let index-lop = known.lop-index.invariant in
+          let index-holds = index-lop.holds in
+          let index-starts = index-lop.starts in
+          let index-stays = index-lop.stays in
+          let index-2-lop = known.lop-index-2.invariant in
+          let index-2-holds = index-2-lop.holds in
+          let index-2-starts = index-2-lop.starts in
+          let index-2-stays = index-2-lop.stays in
+          lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
             starts = omega;
             stays = grind_qf;
             holds =
@@ -350,7 +350,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                 let before = rw known.table.ensures.value at index-2-holds.visits in
                 let statement = known.statement.result.now in
                 let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self
+                      known.lop-index-2.self (known).after-match-statement.self
                     × ((id : ℕ)
                         → PointsTo knowledge f id statement
                         → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -358,7 +358,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                 let covers = rw known.table.ensures.value at index-2-holds.covers in
                 let cx = known.args.cx.now in
                 let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                    known.loop-index-2.self (known).after-match-statement.self =
+                    known.lop-index-2.self (known).after-match-statement.self =
                   grind_qf in
                 record {
                   visits =
@@ -371,15 +371,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
           })
       | inr (inl way) ↦ elim way.after-match-callee.branch [
         | inl way_2 ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -391,7 +391,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -399,7 +399,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -412,15 +412,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr way_2 ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -432,7 +432,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -440,7 +440,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -454,15 +454,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
             })
       ]
       | inr (inr (inl way)) ↦
-          let index-loop = known.loop-index.invariant in
-          let index-holds = index-loop.holds in
-          let index-starts = index-loop.starts in
-          let index-stays = index-loop.stays in
-          let index-2-loop = known.loop-index-2.invariant in
-          let index-2-holds = index-2-loop.holds in
-          let index-2-starts = index-2-loop.starts in
-          let index-2-stays = index-2-loop.stays in
-          loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+          let index-lop = known.lop-index.invariant in
+          let index-holds = index-lop.holds in
+          let index-starts = index-lop.starts in
+          let index-stays = index-lop.stays in
+          let index-2-lop = known.lop-index-2.invariant in
+          let index-2-holds = index-2-lop.holds in
+          let index-2-starts = index-2-lop.starts in
+          let index-2-stays = index-2-lop.stays in
+          lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
             starts = omega;
             stays = grind_qf;
             holds =
@@ -474,7 +474,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                 let before = rw known.table.ensures.value at index-2-holds.visits in
                 let statement = known.statement.result.now in
                 let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self
+                      known.lop-index-2.self (known).after-match-statement.self
                     × ((id : ℕ)
                         → PointsTo knowledge f id statement
                         → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -482,7 +482,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                 let covers = rw known.table.ensures.value at index-2-holds.covers in
                 let cx = known.args.cx.now in
                 let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                    known.loop-index-2.self (known).after-match-statement.self =
+                    known.lop-index-2.self (known).after-match-statement.self =
                   grind_qf in
                 record {
                   visits =
@@ -495,15 +495,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
           })
       | inr (inr (inr (inl way))) ↦ elim way.after-match-statement-3.branch [
         | inl way_2 ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -515,7 +515,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -523,7 +523,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -536,15 +536,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr (inl way_2) ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -556,7 +556,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -564,7 +564,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -577,15 +577,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr (inr (inl way_2)) ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -597,7 +597,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -605,7 +605,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -618,15 +618,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr (inr (inr (inl way_2))) ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -638,7 +638,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -646,7 +646,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -659,15 +659,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr (inr (inr (inr way_2))) ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -679,7 +679,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let before = rw known.table.ensures.value at index-2-holds.visits in
                   let statement = known.statement.result.now in
                   let here : Advances knowledge f.table (statement_uses (stored f.tables) statement)
-                        known.loop-index-2.self (known).after-match-statement.self
+                        known.lop-index-2.self (known).after-match-statement.self
                       × ((id : ℕ)
                           → PointsTo knowledge f id statement
                           → ¬ IsSomeAnd (knowledge.implementation id) HasNoBody) =
@@ -687,7 +687,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   let covers = rw known.table.ensures.value at index-2-holds.covers in
                   let cx = known.args.cx.now in
                   let reached : Covers cx f.table (statement_uses (stored f.tables) statement)
-                      known.loop-index-2.self (known).after-match-statement.self =
+                      known.lop-index-2.self (known).after-match-statement.self =
                     grind_qf in
                   record {
                     visits =
@@ -702,15 +702,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
       ]
       | inr (inr (inr (inr way))) ↦ elim way.after-match-statement-2.branch [
         | inl way_2 ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -731,7 +731,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                           | inr it ↦ grind_qf only (assigns, it.in_default-statement.is)
                         ]) in
                   let (visits, covers, points) =
-                    past_idle cx f known.loop-index-2.index statement
+                    past_idle cx f known.lop-index-2.index statement
                       (rw (known.proved.ensures.value, known.from_index-2.ensures.value) at
                         known.statement.ensures.value)
                       idle (rw known.table.ensures.value at index-2-holds.visits)
@@ -743,15 +743,15 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                   };
             })
         | inr way_2 ↦
-            let index-loop = known.loop-index.invariant in
-            let index-holds = index-loop.holds in
-            let index-starts = index-loop.starts in
-            let index-stays = index-loop.stays in
-            let index-2-loop = known.loop-index-2.invariant in
-            let index-2-holds = index-2-loop.holds in
-            let index-2-starts = index-2-loop.starts in
-            let index-2-stays = index-2-loop.stays in
-            loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
+            let index-lop = known.lop-index.invariant in
+            let index-holds = index-lop.holds in
+            let index-starts = index-lop.starts in
+            let index-stays = index-lop.stays in
+            let index-2-lop = known.lop-index-2.invariant in
+            let index-2-holds = index-2-lop.holds in
+            let index-2-starts = index-2-lop.starts in
+            let index-2-stays = index-2-lop.stays in
+            lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
               starts = omega;
               stays = grind_qf;
               holds =
@@ -772,7 +772,7 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
                         | inr it ↦ grind_qf only (same, it.in_default-statement.is)
                       ] in
                   let (visits, covers, points) =
-                    past_idle cx f known.loop-index-2.index statement
+                    past_idle cx f known.lop-index-2.index statement
                       (rw (known.proved.ensures.value, known.from_index-2.ensures.value) at
                         known.statement.ensures.value)
                       idle (rw known.table.ensures.value at index-2-holds.visits)
@@ -789,21 +789,21 @@ erasure-impl-Erasure-visit_function-loop-index-2-preserved known =
 pub erasure-impl-Erasure-visit_function-returns-clause-body :
     goal.erasure-impl-Erasure-visit_function-returns-clause-body-goal
 erasure-impl-Erasure-visit_function-returns-clause-body known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let table = known.table.ensures.value in
-    let values : length f.tables.places.entries ≤ known.loop-index.index =
+    let values : length f.tables.places.entries ≤ known.lop-index.index =
       omega only
         (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-          known.loop-index-test.is) in
-    let done : length f.tables.nodes ≤ known.loop-index-2.index =
+          known.lop-index-test.is) in
+    let done : length f.tables.nodes ≤ known.lop-index-2.index =
       omega only (rw known.proved.ensures.value at known.on_cancel.ensures.end,
-        known.end-2.ensures.value, known.index.ensures.value, known.loop-index-2-test.is) in
-    let all = take_all f.tables.places.entries {i = known.loop-index.index} values in
+        known.end-2.ensures.value, known.index.ensures.value, known.lop-index-2-test.is) in
+    let all = take_all f.tables.places.entries {i = known.lop-index.index} values in
     let ready = rw (known.in_ok-visit_value.is, table) at known.visit_value.ensures.ready in
     let visited =
       rw (known.in_ok-visit_value.is, table, known.result.ensures.value) at
@@ -812,7 +812,7 @@ erasure-impl-Erasure-visit_function-returns-clause-body known =
         known.borrow-visit_value.new =
       record { stays = ready; visited = visited } in
     let covers = covers_body cx f first (rw (table, all) at index-holds.covers) (
-      rw (table, take_all f.tables.nodes {i = known.loop-index-2.index} done) at
+      rw (table, take_all f.tables.nodes {i = known.lop-index-2.index} done) at
         index-2-holds.covers) in
     let typed = rw (table, all) at index-holds.typed in
     let later = index-2-holds.covers.stays.1 in
@@ -829,24 +829,24 @@ erasure-impl-Erasure-visit_function-returns-clause-body known =
 pub erasure-impl-Erasure-visit_function-returns-clause-visits :
     goal.erasure-impl-Erasure-visit_function-returns-clause-visits-goal
 erasure-impl-Erasure-visit_function-returns-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-2-loop = known.loop-index-2.invariant in
-    let index-2-holds = index-2-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-2-lop = known.lop-index-2.invariant in
+    let index-2-holds = index-2-lop.holds in
     let cx = known.args.cx.now in
     let f = known.args.function.now in
     let values =
-      values_done cx f known.loop-index.index known.table.ensures.value known.result.ensures.value
+      values_done cx f known.lop-index.index known.table.ensures.value known.result.ensures.value
         (omega only
           (rw (known.places.ensures.value, known.proved.ensures.value) at known.len.ensures.value,
-            known.loop-index-test.is))
+            known.lop-index-test.is))
         (rw known.in_ok-visit_value.is at known.visit_value.ensures.visits) index-holds.visits in
-    let done : length f.tables.nodes ≤ known.loop-index-2.index =
+    let done : length f.tables.nodes ≤ known.lop-index-2.index =
       omega only (rw known.proved.ensures.value at known.on_cancel.ensures.end,
-        known.end-2.ensures.value, known.index.ensures.value, known.loop-index-2-test.is) in
+        known.end-2.ensures.value, known.index.ensures.value, known.lop-index-2-test.is) in
     rw known.end-self (
       visits_all (known_by cx) f values (
-        rw (known.table.ensures.value, take_all f.tables.nodes {i = known.loop-index-2.index} done)
+        rw (known.table.ensures.value, take_all f.tables.nodes {i = known.lop-index-2.index} done)
           at index-2-holds.visits))
 
 pub erasure-impl-Erasure-visit_function-returns-clause-accepts :

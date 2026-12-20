@@ -23,7 +23,7 @@ from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Observations {𝓁} use follows_names
 from RattleOwnership.Observations.Tracking {𝓁} use follows, tracks
 from RattleOwnership.Place.Pin {𝓁} use PinMut, fpinned_referent, pinned_place
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -37,11 +37,11 @@ from RattleSep.Statements.Accesses {𝓁} use LoadsInto, loading
 from RattleSep.Statements.Control {𝓁} use Position, Stack, about, settled, to_go_on, to_run
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use current_shape, only_part
 from RattleTypes.Lifetime use meet_left, meet_right
@@ -63,9 +63,9 @@ from RattleTyping.Holders.Pinned {𝓁} use as_pin_mut
 from RattleTyping.Holders.Reference {𝓁} use Borrows, value_cell
 from RattleTyping.Loans {𝓁} use Atoms, EndsBy, IsAmong, IsUnguarded, Key, Loans, lent_to, still_out
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Context {𝓁} use held_as
-from RattleTyping.Proofs.Holder {𝓁} use holding_in
-from RattleTyping.Proofs.Loans {𝓁} use computed, ends_by_shorter
+from RattleTyping.Profs.Context {𝓁} use held_as
+from RattleTyping.Profs.Holder {𝓁} use holding_in
+from RattleTyping.Profs.Loans {𝓁} use computed, ends_by_shorter
 from RattleTyping.Rules.Accesses {𝓁} use Free, take_whole
 from RattleTyping.Skeleton {𝓁} use Skeleton, holder_of
 from RattleTyping.Values {𝓁} use
@@ -120,19 +120,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
     have [ "last" ] [ "last", "copy" ] (observed_twice _)
     have [ "theirs", "copy" ] [ "theirs" ] follow
     have [ "place", "theirs" ] [ "referent" ] itself
-    exact [ "referent", "mine", "last" ] (mono (choosing _ y itself) (choosing _ y itself))
+    exact [ "referent", "mine", "last" ] (mono (chosing _ y itself) (chosing _ y itself))
 
   reborrowing :
-      (α κ : Lifetime) (T : Name) (γ : ℕ) (x : Model) (r : Value) (σ : Token) (age floor : ℕ)
+      (α κ : Lifetime) (T : Name) (γ : ℕ) (x : Model) (r : Value) (σ : Token) (age flor : ℕ)
       → σ.lifetime ⊑ κ
       → α ⊑ κ
       → own (PinMut κ T) (mut γ x) r ∗ alive σ
-        ⇛ exists λ (ε : (name : ℕ) × floor < name).
+        ⇛ exists λ (ε : (name : ℕ) × flor < name).
           own (PinMut α T) (mut ε.0 x) r
           ∗ eventually age α (exists λ y. own (PinMut κ T) (mut γ y) r ∗ ended_with ε.0 y)
           ∗ alive σ
   unfolding RattleTypes.Stored.Borrows.opened RattleOwnership.Shift.as_read
-  reborrowing α κ T γ x r σ age floor lasts shorter = by do
+  reborrowing α κ T γ x r σ age flor lasts shorter = by do
     begin [ "reference", "alive" ]
     z ← obtain "reference" (pin_mut_parts κ T (mut γ x) r)
     let old = fpinned_referent T γ z.0
@@ -145,12 +145,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
     have [ "opened" ] [ "included", "owed", "step" ] itself
     let ω = meet α t.0
     let older = age + suc t.2
-    update [] [ "name" ] (ghost _ (new_tracker_after floor x))
+    update [] [ "name" ] (ghost _ (new_tracker_after flor x))
     ε ← obtain "name" itself
     let new = fpinned_referent T ε.0 z.0
     have [ "name" ] [ "name", "its" ] itself
     update [ "place", "its" ] [ "loan", "lender" ]
-        (entailed (choosing _ x itself) ▸ ghost _ (make_loan older ω new))
+        (entailed (chosing _ x itself) ▸ ghost _ (make_loan older ω new))
     have [ "included" ] [ "included", "copy" ]
         (included_twice _ _ ⨾ mono itself (included_shorter _ shorter ⨾ included_meet _ _))
     have [ "name", "copy", "loan" ] [ "reference" ] (
@@ -176,10 +176,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
             have [ "included", "back", "dead" ] [ "borrow" ]
                 (mono itself (applied _ ⨾ as_borrow t.0 old) ⨾ borrow_included κ t.0 old)
             have [ "mine", "borrow" ] [ "reference" ] (pin_mut_at κ T γ y z.0 r z.1)
-            exact [ "reference", "last" ] (choosing _ y itself))
+            exact [ "reference", "last" ] (chosing _ y itself))
         ⨾ eventually_younger ω Back age older omega
         ⨾ eventually_longer age Back (meet_left α t.0))
-    finish [ "reference", "back", "alive" ] (choosing _ ε itself)
+    finish [ "reference", "back", "alive" ] (chosing _ ε itself)
 
 -- The value that the lender of a reborrow comes back with.
 abbrev pub after_reborrow : (ε : ℕ) → Later → Later
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
     shape ← learn [ "reference" ] (pin_mut_shape κ T m r)
     update [ "reference", "alive" ] [ "all" ] (
         entailed (mono (along (λ n. own (PinMut κ T) n r) shape) itself)
-        ▸ reborrowing ω κ T γ x r σ scope.age scope.floor lasts
+        ▸ reborrowing ω κ T γ x r σ scope.age scope.flor lasts
             (⊑_trans (meet_left α scope.bound) shorter))
     ε ← obtain "all" itself
     let last : Later = λ π. mut γ (π ε.0)
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
               have [ "back" ] [ "reference", "last" ]
                   (mono itself (ends_as_under (mut γ) (λ π. π ε.0) λ _. y))
               have [ "rest", "reference" ] [ "place" ] (refill (mut γ y))
-              exact [ "place", "last" ] (choosing _ (mut γ y) itself)))
+              exact [ "place", "last" ] (chosing _ (mut γ y) itself)))
         ▸ promise scope.age ω (fvalued C.full last)
         ▸ foreseen_loan scope C.full (mut γ) ε.0 within ε.1)
     let listed : IsAmong E [ key ] ω =
@@ -259,7 +259,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
         (mono (included_meet _ _) itself ⨾ pin_mut_included α ω T ε.0 x r)
     have [ "reference", "same" ] [ "value" ] itself
     finish [ "place", "value", "alive" ]
-        (choosing _ ε.0 (mono itself (mono (choosing _ (mut ε.0 x) itself) itself)))
+        (chosing _ ε.0 (mono itself (mono (chosing _ (mut ε.0 x) itself) itself)))
 
   mod _ {X : Typing} {Γ : Context} {route : Route} {ϝ : Lifetime} {L : Loans} {v : Later}
       (may : MayReborrow α κ key Γ route ϝ L) where
@@ -278,11 +278,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
       it = λ ended spot. do
         let E = atoms_of Γ ended
         let scope = scope_at spot
-        update [ "tools", "place" ] [ "tools", "place" ]
+        update [ "tols", "place" ] [ "tols", "place" ]
             (take_whole H E scope spot.token L v (⊑_trans spot.extends may.in_use) may.free)
         m ← obtain "place" itself
         have [ "place" ] [ "value", "same" ] itself
-        have [ "tools" ] [ "alive", "dead" ] itself
+        have [ "tols" ] [ "alive", "dead" ] itself
         have [ "included" ] [ "included", "copy" ]
             (included_twice _ _ ⨾ mono itself (included_shorter _ may.within))
         update [ "value", "same", "copy", "alive" ] [ "all" ] (
@@ -292,7 +292,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
         ε ← obtain "all" itself
         have [ "all" ] [ "place", "value", "alive" ] itself
         have [ "value", "operands" ] [ "operands" ] itself
-        have [ "alive", "dead" ] [ "tools" ] itself
+        have [ "alive", "dead" ] [ "tols" ] itself
         staying (next ε) ended spot itself;
     }
 
@@ -314,22 +314,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃P : HasPin�
       it = λ ended spot. do
         let E = atoms_of Γ ended
         let scope = scope_at spot
-        update [ "tools", "place" ] [ "tools", "place" ]
+        update [ "tols", "place" ] [ "tols", "place" ]
             (take_whole H E scope spot.token L v (⊑_trans spot.extends may.in_use) may.free)
         m ← obtain "place" itself
         have [ "place" ] [ "place", "same" ] itself
         r ← obtain "place" itself
         have [ "place" ] [ "bytes", "value" ] itself
         loading whole r "bytes" code itself
-        have [ "tools" ] [ "alive", "dead" ] itself
+        have [ "tols" ] [ "alive", "dead" ] itself
         have [ "included" ] [ "included", "copy" ]
             (included_twice _ _ ⨾ mono itself (included_shorter _ may.within))
         update [ "bytes", "value", "same", "copy", "alive" ] [ "all" ] (
-            lend_reference H E scope spot.token _ v m r (λ _. choosing _ r itself)
+            lend_reference H E scope spot.token _ v m r (λ _. chosing _ r itself)
               (⊑_trans spot.extends may.lasts) may.shorter may.ends_by)
         ε ← obtain "all" itself
         have [ "all" ] [ "place", "value", "alive" ] itself
         have [ "value", "operands" ] [ "operands" ] itself
-        have [ "alive", "dead" ] [ "tools" ] itself
+        have [ "alive", "dead" ] [ "tols" ] itself
         staying (next ε r) ended spot itself;
     }

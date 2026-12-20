@@ -31,7 +31,7 @@ pub(super) const HIDDEN: Head = Head::DynTable;
 impl Scope<'_> {
     /// This adds the bound and its supertraits to `listed`, so that each has a part of the table.
     /// If a supertrait has an open associated type, it adds only the bound, so that one route leads to that.
-    /// It always adds `Send` and `Sync`, which have no part, since proofs go by what a `dyn` lists.
+    /// It always adds `Send` and `Sync`, which have no part, since profs go by what a `dyn` lists.
     pub(crate) fn add_dyn_bound(
         &self,
         types: &mut Inference,
@@ -76,7 +76,7 @@ impl Scope<'_> {
         Ok(())
     }
 
-    fn is_send_or_sync(&self, trait_id: ItemId) -> bool {
+    fn is_send_or_sync(&self, trait_id: ItemId) -> bol {
         let items = self.items();
         items.lang(LangItem::Send) == Some(trait_id) || items.lang(LangItem::Sync) == Some(trait_id)
     }
@@ -87,8 +87,8 @@ impl Scope<'_> {
         types: &mut Inference,
         fact: Fact,
         written: Ty,
-        is_written: bool,
-        has_inner_binder: bool,
+        is_written: bol,
+        has_inner_binder: bol,
         listed: &mut Vec<TraitBound>,
     ) -> Result<(), Error>
         requires ready { IsReady self.now types.old }
@@ -131,7 +131,7 @@ impl Scope<'_> {
     }
 
     /// Whether any but the first has a `for<..>` and leads to this trait.
-    fn may_be_under_binder(&self, types: &Inference, facts: &[Fact], trait_id: ItemId) -> bool
+    fn may_be_under_binder(&self, types: &Inference, facts: &[Fact], trait_id: ItemId) -> bol
         requires bounds { All (λ it. Has types.now.table it.bound) facts.now }
         requires traits { All (λ it. HasTrait (items_of self.now) it.trait_id) facts.now }
     {
@@ -147,7 +147,7 @@ impl Scope<'_> {
     }
 
     /// Whether any but the first has an associated type that isn't fixed.
-    fn inherits_open_type(&self, types: &Inference, facts: &[Fact]) -> Result<bool, Error>
+    fn inherits_open_type(&self, types: &Inference, facts: &[Fact]) -> Result<bol, Error>
         requires { AreFacts (items_of self.now) types.now.table facts.now }
     {
         let mut is_open = false;
@@ -160,7 +160,7 @@ impl Scope<'_> {
         Ok(is_open)
     }
 
-    fn has_open_type(&self, types: &Inference, fact: Fact) -> bool
+    fn has_open_type(&self, types: &Inference, fact: Fact) -> bol
         requires { IsFact (items_of self.now) types.now.table fact }
     {
         let arguments = types.children(fact.bound);
@@ -189,8 +189,8 @@ fn as_listed(
     types: &mut Inference,
     bound: TraitBound,
     written: Ty,
-    is_written: bool,
-    has_inner_binder: bool,
+    is_written: bol,
+    has_inner_binder: bol,
 ) -> Option<Ty>
     requires { HasBoth types.old.table bound.ty written }
     ensures keeps { Adds items.now types.old types.new }
@@ -209,7 +209,7 @@ fn as_listed(
     }
 }
 
-fn has_binder(types: &Inference, bound: Ty) -> bool
+fn has_binder(types: &Inference, bound: Ty) -> bol
     requires { Has types.now.table bound }
 {
     !matches!(types.head(bound), Head::Bound { binds: 0, .. })
@@ -222,7 +222,7 @@ fn listed_supertrait(
     types: &mut Inference,
     bound: TraitBound,
     written: Ty,
-    has_inner_binder: bool,
+    has_inner_binder: bol,
 ) -> Option<Ty>
     requires { HasBoth types.old.table bound.ty written }
     ensures keeps { Adds items.now types.old types.new }
@@ -285,14 +285,14 @@ fn without_subject(
     rest.make_counted(items, types, head)
 }
 
-fn mentions_hidden(types: &Inference, ty: Ty) -> bool
+fn mentions_hidden(types: &Inference, ty: Ty) -> bol
     requires { Has types.now.table ty }
 {
     !types.is_plain(ty) && types.contains(ty, HIDDEN)
 }
 
 /// Types are compared without their lifetimes, so one that differs only in those would be lost.
-fn is_among(types: &Inference, listed: &[TraitBound], bound: Ty) -> Result<bool, Error>
+fn is_among(types: &Inference, listed: &[TraitBound], bound: Ty) -> Result<bol, Error>
     requires listed { All (λ it. Has types.now.table it.ty) listed.now }
     requires has { Has types.now.table bound }
 {

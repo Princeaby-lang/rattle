@@ -4,7 +4,7 @@
 //! The oracle for `use` leaves that nothing uses.
 //!
 //! THE CONTRACT: a leaf that antt calls unused can be taken off its line, and nothing moves. Not a verdict, not a kernel item's content hash,
-//! not what an item mentions or what its check read (the numbers by which conversion chooses what to unfold first are among the reads), not
+//! not what an item mentions or what its check read (the numbers by which conversion choses what to unfold first are among the reads), not
 //! a step.
 //!
 //! A tree is checked without a cache. Every leaf that the check calls unused is taken off, all at once, in a copy of the tree. The copy is
@@ -44,7 +44,7 @@ mod seen;
 use seen::*;
 
 /// `src` without the leaves of its `use` lines that stand at `unused` (`antt_elab::session::ModuleReport::unused`). A group that is left empty goes
-/// with them, and so does a line. A line of which something stays is written anew on one line, and a comment that stood inside it is lost.
+/// with them, and so does a line. A line of which something stays is written anew on one line, and a comment that stod inside it is lost.
 fn without(src: &str, unused: &[Span], stack: antt_terms::StackBudget) -> String {
     let (toks, cst) = antt_elab::parse_file(src, stack).expect("a text that was checked parses");
     let text = |t| toks.text(src, t);
@@ -57,7 +57,7 @@ fn without(src: &str, unused: &[Span], stack: antt_terms::StackBudget) -> String
         line: &UseDecl,
         tree: &UseTree,
         text: &dyn Fn(antt_elab::token::TokIx) -> String,
-        gone: &dyn Fn(antt_elab::token::TokIx) -> bool,
+        gone: &dyn Fn(antt_elab::token::TokIx) -> bol,
     ) -> Option<String> {
         match tree {
             UseTree::Leaf { path, .. } if gone(*path) => None,
@@ -134,7 +134,7 @@ fn marked_pub(src: &str, unused: &[Span], stack: antt_terms::StackBudget) -> Str
     out
 }
 
-/// What is compared of one run over the project at `root`, and the leaves that it called unused, by file.
+/// What is compared of one run over the project at `rot`, and the leaves that it called unused, by file.
 struct Shot {
     /// by library, module and declaration: its status and its steps
     decls: BTreeMap<String, String>,
@@ -163,12 +163,12 @@ struct Over<'a> {
     /// as `-j` counts them
     threads: usize,
     /// `CheckOptions::session_wanted`
-    session_wanted: bool,
+    session_wanted: bol,
 }
 
 /// `cache`: the cache to go over. `None`: a run from nothing, which asks for the session.
-fn shot(root: &Path, stack: antt_terms::StackBudget, cache: Option<Over<'_>>) -> Shot {
-    let project = antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+fn shot(rot: &Path, stack: antt_terms::StackBudget, cache: Option<Over<'_>>) -> Shot {
+    let project = antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
         .expect("a project file");
     let mut shot = Shot {
         decls: BTreeMap::new(),
@@ -181,7 +181,7 @@ fn shot(root: &Path, stack: antt_terms::StackBudget, cache: Option<Over<'_>>) ->
         believed_unopened: 0,
         warned_unopened: 0,
     };
-    for lib in own_libraries(root, &project) {
+    for lib in own_libraries(rot, &project) {
         let name = &project.libraries[lib].name;
         // (as in `antt check` with no flag, the native extensions that are enabled are those that the project file names)
         let registry = antt_terms::native::NativeRegistry::new(antt_native::ALL);
@@ -249,14 +249,14 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
-/// The oracle over `trees`, folders under antt's root, each with a project file. They are copied together, as they lie, since a project may
-/// list a library of another tree. It gives how many leaves it took off, and what differed.
+/// The oracle over `trees`, folders under antt's rot, each with a project file. They are copied together, as they lie, since a project may
+/// list a library of another tree. It gives how many leaves it tok off, and what differed.
 fn take_them_off(tag: &str, trees: &[&str]) -> (usize, Vec<String>) {
     let base =
         std::env::temp_dir().join(format!("antt-unused-oracle-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     for tree in trees {
-        copy(&antt_root().join(tree), &base.join(tree));
+        copy(&antt_rot().join(tree), &base.join(tree));
     }
     let trees: Vec<PathBuf> = trees.iter().map(|tree| base.join(tree)).collect();
     let found = antt_terms::with_large_stack(move |stack| {
@@ -346,7 +346,7 @@ fn over_a_cache(tag: &str, trees: &[&str]) -> OverACache {
     ));
     let _ = std::fs::remove_dir_all(&base);
     for tree in trees {
-        copy(&antt_root().join(tree), &base.join(tree));
+        copy(&antt_rot().join(tree), &base.join(tree));
     }
     let trees: Vec<(PathBuf, PathBuf)> = (trees.iter().enumerate())
         .map(|(n, tree)| (base.join(tree), base.join(format!("cache-{n}"))))
@@ -394,7 +394,7 @@ fn over_a_cache(tag: &str, trees: &[&str]) -> OverACache {
                 ("with every other file's lines marked", marked, plain),
                 ("with those marks off", plain, plain),
                 ("with the other files' lines marked", plain, marked),
-                ("with those marks off too", plain, plain),
+                ("with those marks off to", plain, plain),
                 ("with every other file's leaves off", off, plain),
                 ("with those leaves back", plain, plain),
                 ("with the other files' leaves off", plain, off),
@@ -537,10 +537,10 @@ fn holds(tag: &str, trees: &[&str], at_least: usize) {
 /// `PickUses` would then have another body with the line than without.
 #[test]
 fn a_leaf_that_is_called_unused_can_go_in_the_fixture_libraries() {
-    let root = antt_root();
+    let rot = antt_rot();
     let trees: Vec<String> = (fixture_libraries().iter())
         .map(|tree| {
-            let under = tree.strip_prefix(&root).expect("under antt's root");
+            let under = tree.strip_prefix(&rot).expect("under antt's rot");
             under.display().to_string()
         })
         .collect();
@@ -556,10 +556,10 @@ fn a_leaf_that_is_called_unused_can_go_in_the_fixture_libraries() {
 /// The fixture libraries over a cache. In `unfolding`, the mark on `PickF`'s line raises it over `PickQ`, and `PickUses` gets another body.
 #[test]
 fn over_a_cache_the_unused_leaves_count_as_they_do_from_nothing() {
-    let root = antt_root();
+    let rot = antt_rot();
     let trees: Vec<String> = (fixture_libraries().iter())
         .map(|tree| {
-            let under = tree.strip_prefix(&root).expect("under antt's root");
+            let under = tree.strip_prefix(&rot).expect("under antt's rot");
             under.display().to_string()
         })
         .collect();
@@ -596,7 +596,7 @@ fn over_a_cache_the_unused_leaves_count_as_they_do_from_nothing() {
         "with every other file's lines marked",
         "with those marks off",
         "with the other files' lines marked",
-        "with those marks off too",
+        "with those marks off to",
         "with every other file's leaves off",
         "with those leaves back",
         "with the other files' leaves off",

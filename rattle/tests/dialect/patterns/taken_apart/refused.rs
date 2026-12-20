@@ -88,7 +88,7 @@ fn after_a_question(mut number: u32) -> Result<u32, u8> {
     Ok(try_lock(&mut number)? + number)
 }
 
-fn in_an_arm_too_many(text: String) {
+fn in_an_arm_to_many(text: String) {
     drop(text);
     match shared() {
         Some(it) => drop(it),

@@ -21,32 +21,32 @@ from Rattle.x64_performs.specs.Lemmas.General.Scalar use addr_is_64_bit
 from Rattle.x64_performs.specs.Lemmas.Performs use view
 from RattleAssembly.Forms use is_address, is_far
 from RattleAssembly.Operands use Address, sign_extended
-from RattleAssembly.Proofs.Lanes use joined-cong, lane-lt
+from RattleAssembly.Profs.Lanes use joined-cong, lane-lt
 from RattleAssembly.State use Size, bits, done, joined, lane, set_vector, size64
 use RattleAssembly.Vector as V
 use RattleAssembly.Wide as W
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLemmas.Instructions use Destination, Source, gives, move, perform, reading2, write_all
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use at, get_whole, set_mem
-from RattleLemmas.Proofs.Instructions.Running use move_ran
-from RattleLemmas.Proofs.Options use by_bind
+from RattleLemmas.Profs.Instructions.Running use move_ran
+from RattleLemmas.Profs.Options use by_bind
 from RattleLists.Cases use same_some
-from RattleX86Arithmetic.Proofs.Packed use Agrees-Sign-extend_signed, Agrees-Sign-extend_unsigned
-from RattleX86Arithmetic.Proofs.Wide use toNat-laneAt, toNat_set_upper_half
-from RattleX86Execution.Proofs.Places use allowed_within
-from RattleX86Execution.Proofs.Representation use Represents_of_state
-from RattleX86Execution.Proofs.Rules use Wp-bind
-from RattleX86Instructions.Proofs.Addresses use Represents-IsAddress
-from RattleX86Instructions.Proofs.Vectors.Memory use
+from RattleX86Arithmetic.Profs.Packed use Agrees-Sign-extend_signed, Agrees-Sign-extend_unsigned
+from RattleX86Arithmetic.Profs.Wide use toNat-laneAt, toNat_set_upper_half
+from RattleX86Execution.Profs.Places use allowed_within
+from RattleX86Execution.Profs.Representation use Represents_of_state
+from RattleX86Execution.Profs.Rules use Wp-bind
+from RattleX86Instructions.Profs.Addresses use Represents-IsAddress
+from RattleX86Instructions.Profs.Vectors.Memory use
     Wp-checkMoveAlignment, Wp-loadUnmasked, Wp-storeUnmasked
-from RattleX86Instructions.Proofs.Vectors.Wide use
+from RattleX86Instructions.Profs.Vectors.Wide use
     PerformsVector-narrow, PerformsVector-widen_wide, PerformsVector_mixed, Wp-readVec_wide_source,
     Wp-writeLanes_wide
 from RattleX86Instructions.Vectors use
     IsPartialSource, IsRegisterSource, IsVectorSource, PerformsVector, vector_meaning, widen_lanes
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt, toNat-zext, zext-zext_wider, zext_self
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt, toNat-zext, zext-zext_wider, zext_self
 from X86.Arith.Packed use Narrowing-apply
 from X86.Base.Bits use Bits, toNat
 use X86.Base.Size as Z
@@ -62,8 +62,8 @@ from X86.Syntax.Simd use Narrowing
 from X86.Syntax.VecShape use
     Packed-operands, Unary-operands, VecDest-shape, VecDest-src, VecForm-shape, VecMem-source,
     VexLength-length, merging
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inr
 from std.Option use some
@@ -185,18 +185,18 @@ widths : Unit {0}
 unfolding Model.exec Widths-narrow Widths-narrowBits Widths-wide
 widths = tt
 
-abbrev widened : (is_signed : Bool) → Size → ℕ → ℕ
+abbrev widened : (is_signed : Bol) → Size → ℕ → ℕ
 widened is_signed size n =
     joined (V.twice size) (V.lane_count V.bits512 (V.twice size))
       λ k. cond is_signed (sign_extended size (V.twice size) (lane size k n)) (lane size k n)
 
-widened-mod : (size : Size) (is_signed : Bool) (n : ℕ)
+widened-mod : (size : Size) (is_signed : Bol) (n : ℕ)
     → bits size < 64
     → widened is_signed size (n % 2 ^ 256) ≡ widened is_signed size n
 widened-mod size64 _ _ _never = absurd omega
 widened-mod size _ n _ = joined-cong (V.twice size) _ _ _ λ k is_in. rw (lane-long size k n is_in)
 
-wider-eq : (size : Size) (is_signed : Bool) (x : Bits (Widths-narrowBits (doubling size) 512))
+wider-eq : (size : Size) (is_signed : Bol) (x : Bits (Widths-narrowBits (doubling size) 512))
     → bits size < 64
     → toNat (widen_lanes (sign is_signed) (doubling size) 512 x) ≡ widened is_signed size (toNat x)
 unfolding widths
@@ -209,7 +209,7 @@ wider-eq size true x _ = toNat-ofLanes 512 (V.twice size) _ _ λ k _.
     ∙ ap (◌% 2 ^ bits (V.twice size))
         (rw (toNat-lane size x k) (extend-eq size (V.twice size) _ omega (lane-lt size k _)))
 
-pub widen : (is_signed : Bool) (size : Size) (to : ℕ) (from : V.Source)
+pub widen : (is_signed : Bol) (size : Size) (to : ℕ) (from : V.Source)
     → IsRight (W.widen is_signed size to from)
 unfolding widths Unary-operands VecMem-source perform
 widen _ size64 _ _ never = absurd (cc only never)
@@ -254,7 +254,7 @@ shorten size to from is_valid =
 
 -- ## Halves
 
-pub half : (to from : ℕ) (is_high : Bool) → IsRight (W.half to from is_high)
+pub half : (to from : ℕ) (is_high : Bol) → IsRight (W.half to from is_high)
 unfolding runs
 half to from is_high is_valid =
     let has_from : is_far from ≡ true = grind_qf only is_valid in
@@ -270,7 +270,7 @@ half to from is_high is_valid =
                     (same_some writes));
       })
   where
-    start : (it : Bool) → 2 ^ (256 * toNat (byte (cond it 1 0)) % 512) ≡ cond it (2 ^ 256) 1
+    start : (it : Bol) → 2 ^ (256 * toNat (byte (cond it 1 0)) % 512) ≡ cond it (2 ^ 256) 1
     start true = rw (toNat-ofNat_of_lt 8 1 omega)
     start false = rw (toNat-ofNat_of_lt 8 0 omega)
 

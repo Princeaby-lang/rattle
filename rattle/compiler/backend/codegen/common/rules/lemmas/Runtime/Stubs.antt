@@ -24,8 +24,8 @@ from Rattle.x64_refinement.specs.Internal.TableRuntime use IsInCall
 from RattleFunction.Agreement use is_private
 from RattleFunction.Cache use no_updates
 from RattleFunction.Operations use is_writable
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use Slots
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use Slots
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Layout use shape_of
 from RattleLanguage.Layout.Shapes use Shape, tag_of_variant
@@ -34,9 +34,9 @@ from RattleLanguage.Types use Concrete, Declarations
 from RattleLemmas.Memory use can_read, can_write
 use RattleMachine.History
 use RattleTables.Prepared
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_or
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -122,7 +122,7 @@ mod _ (this : Activation) (now : MirState) (address : ℕ) where
         × (is_writable (setting this) now.memory now.touched address ≡ true)
   write_is_granted can = (grind_qf only can, grind_qf only can)
 
-mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirState) (bytes : Bytes)
+mod _ (this : Activation) (points : Points this.mid) (mir : Bol) (now : MirState) (bytes : Bytes)
     (slots : Slots) (number : ℕ) (words : List ℕ) (next : List ℕ → Junk → this.mid.S) where
   mod _ (ty : Concrete) (table address : ℕ) where
     abbrev pub tag_place : Range
@@ -215,7 +215,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
             let has_variant : s.register Rdx ≡ variant = nth _ _ 2 given in
             let writes = λ (it : ℕ) (low : tag_place.start ≤ it) (high : it < end_of tag_place).
               write_is_granted this now it (can it low high) in
-            let room = entered.is_called.has_room in
+            let rom = entered.is_called.has_rom in
             this.scene.host.has_table_runtime.writes_tag goal
               (world this points mir now bytes slots number words next now.tables) _ s ty
               entered.is_called running (rw has_table ready) (rw has_variant inside)
@@ -228,9 +228,9 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                   λ meets.
                     let shared = max tag_place.start (setting this).stack.start in
                     let on_stack : in_range (setting this).stack shared ≡ true =
-                      grind_qf only (meets, room) in
+                      grind_qf only (meets, rom) in
                     absurd (
-                      grind_qf only (meets, room,
+                      grind_qf only (meets, rom,
                         entered.is_below shared on_stack
                           (writes shared (omega only) (grind_qf only (meets, has_bytes))).0))))
               λ t tag between is_back is_tag scratch has_written.
@@ -260,7 +260,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                             | inl same ↦ same ∙ entered.shows it shown
                             | inr below ↦
                                 let on_stack : in_range (setting this).stack it ≡ true =
-                                  grind_qf only (below, room) in
+                                  grind_qf only (below, rom) in
                                 absurd (omega only (below, entered.is_below it on_stack shown))
                           ]);
                       are_bytes = still.has_bytes;

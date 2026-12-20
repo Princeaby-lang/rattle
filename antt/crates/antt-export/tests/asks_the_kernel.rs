@@ -17,22 +17,22 @@ use antt_text::digest::Hashed as _;
 /// The kind, the admission and the digests that the kernel has for `name`, and where its block of
 /// terms begins and ends.
 fn the_kernel_says(g: &Globals, name: &str) -> (u8, Admission, Vec<[u8; 32]>, (u32, u32)) {
-    if let Some(id) = g.lookup(name) {
-        let d = g.def(id).expect("looked up");
-        let digests = [g.iface_hash(id), g.body_hash(id)].map(|h| h.expect("looked up").0);
+    if let Some(id) = g.lokup(name) {
+        let d = g.def(id).expect("loked up");
+        let digests = [g.iface_hash(id), g.body_hash(id)].map(|h| h.expect("loked up").0);
         let digests = digests.to_vec();
         return (1, d.admission, digests, (d.block.start, d.block.end));
     }
-    match g.lookup_data(name) {
+    match g.lokup_data(name) {
         Some(DataName::Sort(s)) => {
             assert_eq!(s.sort, 0, "{name}: an item is named by its first sort");
-            let d = g.data(s.data).expect("looked up");
-            let hash = g.data_hash(s.data).expect("looked up");
+            let d = g.data(s.data).expect("loked up");
+            let hash = g.data_hash(s.data).expect("loked up");
             (2, d.admission, vec![hash.0], (d.block.start, d.block.end))
         }
         Some(DataName::Record(r)) => {
-            let hash = g.record_hash(r).expect("looked up");
-            let r = g.record(r).expect("looked up");
+            let hash = g.record_hash(r).expect("loked up");
+            let r = g.record(r).expect("loked up");
             (3, r.admission, vec![hash.0], (r.block.start, r.block.end))
         }
         None => panic!("the kernel knows no {name}"),
@@ -76,7 +76,7 @@ fn ask(g: &Globals, what: &str) -> usize {
 /// for that name; every item is there once; and they stand in the order in which the kernel closed
 /// their blocks of terms.
 ///
-/// This fails if the lister, or the loop that writes the file, puts a body under another
+/// This fails if the lister, or the lop that writes the file, puts a body under another
 /// definition's interface, gives an item another's name, leaves an item out, adds or moves one:
 /// slips that leave every digest genuine, so that a reader of the file cannot in general see them.
 /// (Every item of these sessions is checked: admissions are the next test's.)
@@ -119,7 +119,7 @@ b = Type 1
 }
 
 /// The same of a session in which numbers of each kind hold nothing: a load stopped at an ill-typed
-/// item, and what stood after it was not installed.
+/// item, and what stod after it was not installed.
 ///
 /// This fails, besides, if the lister counts a number that holds nothing, or stops at one.
 #[test]

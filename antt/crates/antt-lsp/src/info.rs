@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `antt info FILE:LINE:COL` and `antt tokens FILE` — the editor's questions asked from the command line
-//! (`docs/tooling.md`: "every query it answers … is also a command-line/JSON query, because the
+//! (`docs/toling.md`: "every query it answers … is also a command-line/JSON query, because the
 //! agent will mostly use the latter and reviewers the former"). Same front ends, same
 //! [`antt_ide::Analysis`]; only the rendering differs: plain text for a terminal, or one JSON
 //! object (`antt info --json`; `antt tokens` always). Kinds are named in antt's words (`constructor`,
@@ -173,7 +173,7 @@ pub fn write_tokens(
 }
 
 /// [`write_tokens`] from an analysis that is already made: `a` is a front end's analysis of `text`, the file `path`. For a
-/// caller that asks the analysis other things too, and would not make it twice.
+/// caller that asks the analysis other things to, and would not make it twice.
 pub fn write_tokens_of(
     a: &dyn Analysis,
     path: &str,
@@ -425,7 +425,7 @@ pub struct Place {
     /// What that glob joins ([`Analysis::joins`]).
     pub joins: Option<Vec<BroughtRow>>,
     /// Whether the answer is about a chosen stretch ([`info_of_a_stretch`]) and not about a position.
-    pub of_a_stretch: bool,
+    pub of_a_stretch: bol,
     /// In an answer about a chosen stretch: the term that the answer is about, which begins at `pos`: the position just past its end, and its
     /// text. `None` where no term holds the stretch, which then begins at `pos`.
     pub term: Option<(Pos, String)>,
@@ -437,7 +437,7 @@ pub type NameRow = (antt_ide::Span, usize, Option<(Pos, Option<usize>)>);
 
 /// A name that a glob brings or joins: the name as a text writes it, the kind that a token of it has, each of its binding sites with what that lies in, and
 /// whether the glob passes on the right to unfold it ([`antt_ide::Brought::unfoldable`]).
-pub type BroughtRow = (String, TokenKind, Vec<(Site, Home)>, bool);
+pub type BroughtRow = (String, TokenKind, Vec<(Site, Home)>, bol);
 
 /// A binding site: the file and, when it could be read, the position in it at which the site starts and the
 /// column just past its end, if it ends on the same line. For a text compiled into the front end the file reads
@@ -513,7 +513,7 @@ impl<'a> Home<&'a str> {
     }
 }
 
-/// Which form [`Info::json`] and [`write_tokens`] give (docs/tooling.md says what each form held). It goes up when a
+/// Which form [`Info::json`] and [`write_tokens`] give (docs/toling.md says what each form held). It goes up when a
 /// reader of the form before could misread the answer.
 const VERSION: u32 = 3;
 
@@ -623,7 +623,7 @@ impl Info {
             out += &format!("  {label:12} {kind} `{name}`, {sites}{mark}\n");
         }
         // What stands at the position asked about, whole. Of the rest: the first few errors and
-        // warnings, since they bear on what is said above, and the counts. A file of erased proofs
+        // warnings, since they bear on what is said above, and the counts. A file of erased profs
         // has a hundred goals; `antt check --allow-holes` lists them.
         const ELSEWHERE: usize = 3;
         let here = |start: &Pos, end: &Pos| *start <= place.pos && place.pos <= *end;
@@ -656,7 +656,7 @@ impl Info {
         // (whatever else is said: a check of the front end's own failed)
         if !self.caught.is_empty() {
             out += &format!(
-                "{}: internal checks of the tool failed while this file was analyzed, {} time(s), and the analysis went on: some of its answers may be missing. That is a bug in the tool, not a mistake in your source. Please report the lines below, with the file, to the tool's owners.\n",
+                "{}: internal checks of the tol failed while this file was analyzed, {} time(s), and the analysis went on: some of its answers may be missing. That is a bug in the tol, not a mistake in your source. Please report the lines below, with the file, to the tol's owners.\n",
                 self.path,
                 self.caught.len()
             );

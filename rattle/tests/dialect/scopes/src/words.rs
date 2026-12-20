@@ -8,7 +8,7 @@ struct Package {
     requires: u8,
     #[cfg(any())]
     ensures: Missing,
-    ghost: bool,
+    ghost: bol,
 }
 
 trait Needy {

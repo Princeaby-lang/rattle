@@ -31,7 +31,7 @@ pub struct Trial {
     /// each argument in braces that is left out, by the application to it or the constructor's node
     left_out: Vec<(NodeId, LeftOut)>,
     /// an argument in `⦃ ⦄` is left out
-    pub looks_up: bool,
+    pub loks_up: bol,
 }
 
 /// An argument in braces that a [`Trial`] leaves out.
@@ -40,9 +40,9 @@ pub struct LeftOut {
     pub name: Arc<str>,
     pub site: Site,
     /// it names what no text at the place can
-    pub is_hindered: bool,
+    pub is_hindered: bol,
     /// its head is an operator, which cannot stand between its operands if the argument is written
-    pub of_an_operator: bool,
+    pub of_an_operator: bol,
     /// of an instance: the definition at its head
     pub calls: Option<DefId>,
 }
@@ -55,7 +55,7 @@ pub enum Word {
     Item(Referent),
     /// a definition or a constructor at the variables of the blocks around
     AtTheBlocks(Referent),
-    /// a constructor by a name that others have too
+    /// a constructor by a name that others have to
     Shared(Referent),
 }
 
@@ -92,12 +92,12 @@ impl Term {
         self.of_the_context.iter().map(|it| it.1)
     }
 
-    pub(crate) fn writes_an_instance(&self) -> bool {
+    pub(crate) fn writes_an_instance(&self) -> bol {
         (self.nodes.iter()).any(|it| matches!(it, Node::Implicit(x, _, false) if x.instance))
     }
 
     /// Whether the head of the application `id` is written by an operator's name.
-    fn heads_an_operator(&self, mut id: NodeId) -> bool {
+    fn heads_an_operator(&self, mut id: NodeId) -> bol {
         while let (Node::App(f, _) | Node::Sibling(f, _), None) =
             (self.node(id), self.opened_as(Syntax::Surface, id))
         {
@@ -117,7 +117,7 @@ impl Term {
     pub(crate) fn for_a_trial(
         &self,
         (referents, noted): &(Vec<(NodeId, Referent)>, ForATrial),
-        [in_hand, hidden]: [&dyn Fn(u32) -> bool; 2],
+        [in_hand, hidden]: [&dyn Fn(u32) -> bol; 2],
     ) -> Option<Trial> {
         let shown = layout_as(Syntax::Surface, self, None, None);
         if shown.contains(['‹', '@', '…', Trial::MARK])
@@ -194,7 +194,7 @@ impl Term {
                 name: Trial::word(k).into(),
                 past: 0,
                 private: false,
-                rooted: false,
+                roted: false,
                 written: Spelling::ByName,
                 a_part: false,
             }
@@ -239,7 +239,7 @@ impl Term {
                 case.constructor = Item::Known(named(Word::Item(it)));
             }
         }
-        let lost = |(node, unnamed): (&Node, &bool)| match node {
+        let lost = |(node, unnamed): (&Node, &bol)| match node {
             Node::Var(..) | Node::Def(..) | Node::PathCon(..) | Node::Con(..) => *unnamed,
             Node::DataTy(..) | Node::RecordTy(..) => *unnamed,
             Node::Written(text) => &**text != "_",
@@ -293,13 +293,13 @@ impl Term {
             return None;
         }
         let left_out = noted.sites.iter().filter_map(left_out).collect();
-        let looked_up = |it: &Node| matches!(it, Node::Implicit(x, _, true) if x.instance);
-        let looks_up = term.nodes.iter().any(looked_up);
+        let loked_up = |it: &Node| matches!(it, Node::Implicit(x, _, true) if x.instance);
+        let loks_up = term.nodes.iter().any(loked_up);
         Some(Trial {
             term,
             words,
             left_out,
-            looks_up,
+            loks_up,
         })
     }
 }

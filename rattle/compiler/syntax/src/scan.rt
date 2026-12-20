@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The byte loops under the lexer.
+//! The byte lops under the lexer.
 
 ghost { from Rattle.core.specs.Text.Char use is_ascii_whitespace };
 ghost { from Rattle.syntax.specs.Characters use has_forbidden, is_forbidden };
@@ -92,14 +92,14 @@ fn wide_len(text: &[u8]) -> usize
     end
 }
 
-fn is_quote(byte: u8) -> bool
+fn is_quote(byte: u8) -> bol
     ensures { result ≡ is_quote byte }
 {
     byte == b'"' || byte == b'\''
 }
 
 #[inline(always)]
-fn starts_prefixed(text: &[u8]) -> bool
+fn starts_prefixed(text: &[u8]) -> bol
     ensures { result ≡ starts_prefixed text.now }
 {
     let (first, second) = (byte_at(text, 0), byte_at(text, 1));
@@ -108,27 +108,27 @@ fn starts_prefixed(text: &[u8]) -> bool
 }
 
 /// As in `b'a`, which is a name and a lifetime.
-fn lifetime_is_second(text: &[u8]) -> bool
+fn lifetime_is_second(text: &[u8]) -> bol
     ensures { result ≡ lifetime_is_second text.now }
 {
     byte_at(text, 1) == b'\'' && is_word(byte_at(text, 2)) && byte_at(text, 3) != b'\''
 }
 
 #[inline(always)]
-fn starts_raw_name(text: &[u8]) -> bool
+fn starts_raw_name(text: &[u8]) -> bol
     ensures { result ≡ starts_raw_name text.now }
 {
     has_raw_prefix(text) && may_be_raw(word_kind(&text[2..word_end(text, 2)]))
 }
 
 #[inline(always)]
-fn has_raw_prefix(text: &[u8]) -> bool
+fn has_raw_prefix(text: &[u8]) -> bol
     ensures { result ≡ has_raw_prefix text.now }
 {
     byte_at(text, 0) == b'r' && byte_at(text, 1) == b'#' && is_word(byte_at(text, 2))
 }
 
-fn may_be_raw(kind: TokenKind) -> bool
+fn may_be_raw(kind: TokenKind) -> bol
     ensures { result ≡ may_be_raw kind }
 {
     use TokenKind::*;
@@ -156,7 +156,7 @@ fn number_len(text: &[u8]) -> usize
 }
 
 /// Whether this is the point of `1.`, and not that of `1..2` or `1.max(2)`.
-fn is_last_point(text: &[u8], index: usize) -> bool
+fn is_last_point(text: &[u8], index: usize) -> bol
     requires { index ≤ length text.now }
     ensures { result ≡ is_last_point text.now index }
 {
@@ -176,7 +176,7 @@ fn decimal_end(text: &[u8], start: usize) -> usize
 }
 
 /// Whether this is the `e-` of `1e-3`. An exponent with no sign is read as a suffix is.
-fn starts_signed_exponent(text: &[u8], index: usize) -> bool
+fn starts_signed_exponent(text: &[u8], index: usize) -> bol
     ensures { result ≡ starts_signed_exponent text.now index }
 {
     index < text.len()
@@ -245,14 +245,14 @@ const WORD_BYTES: [u8; 256] = [
 ];
 
 #[inline(always)]
-pub fn is_word(byte: u8) -> bool
+pub fn is_word(byte: u8) -> bol
     ensures { result ≡ is_word_byte byte }
 {
     WORD_BYTES[byte as usize] == 1
 }
 
 #[inline(always)]
-fn is_space(byte: u8) -> bool
+fn is_space(byte: u8) -> bol
     ensures { result ≡ is_ascii_whitespace byte }
 {
     matches!(byte, b'\t' | b'\n' | 0x0c | b'\r' | b' ')
@@ -361,7 +361,7 @@ pub fn trivia_len(text: &[u8]) -> usize
 }
 
 #[inline(always)]
-fn starts_block(text: &[u8]) -> bool
+fn starts_block(text: &[u8]) -> bol
     ensures { result ≡ starts_block text.now }
 {
     byte_at(text, 0) == b'/' && byte_at(text, 1) == b'*'
@@ -482,13 +482,13 @@ pub(crate) fn close_brackets(text: &[u8], unclosed: usize) -> Result<usize, usiz
     Err(depth)
 }
 
-pub(crate) fn is_opener(byte: u8) -> bool
+pub(crate) fn is_opener(byte: u8) -> bol
     ensures { result ≡ is_opener byte }
 {
     byte == b'(' || byte == b'[' || byte == b'{'
 }
 
-fn is_closer(byte: u8) -> bool
+fn is_closer(byte: u8) -> bol
     ensures { result ≡ is_closer byte }
 {
     byte == b')' || byte == b']' || byte == b'}'
@@ -532,7 +532,7 @@ pub fn find_forbidden(text: &[u8]) -> Option<usize>
     None
 }
 
-fn is_forbidden(first: u8, second: u8, third: u8) -> bool
+fn is_forbidden(first: u8, second: u8, third: u8) -> bol
     ensures { result ≡ is_forbidden first second third }
 {
     match first {

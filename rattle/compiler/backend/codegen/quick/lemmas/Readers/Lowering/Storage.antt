@@ -15,7 +15,7 @@ from Rattle.flat.specs.Lemmas.Fine.Words use idle_after_one
 from Rattle.flat.specs.Lemmas.Readers.Code.Living use aims_after_one
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Folding use is_value, read_is
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use goes_less, goes_next
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Padding use
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Padding use
     AreStraight, IsStraight, adds_straight, is_lack, lack, makes_raised, only_adds, rises,
     straight_then
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use has_op, pushed_or_none
@@ -28,7 +28,7 @@ from Rattle.flat_ir.specs.Meaning use is_as
 from Rattle.flat_ir.specs.Operators use widened
 from Rattle.flat_ir.specs.Program use Encloses, directly, is_among, lasting
 from Rattle.flat_ir.specs.Words use Word, number_in, target_of
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_rules.specs.Lemmas.Pointing use marked_everywhere, target_of-pointing
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use
     IsReady, covers_itself, covers_nothing, moves_less, moves_then, moves_to, moves_when_ready,
@@ -55,9 +55,9 @@ from RattleLanguage.Syntax use Body, Local, Ty, with_storage
 from RattleLanguage.Value use Pointer, ptr
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, still_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -68,15 +68,15 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev starting : (object : ℕ) → Op
 starting object = record (marker Kind.Frame object) { x = 1 }
 
-mod _ (it : Run) (made : Made) (object : ℕ) (room : Room)
-    (exists : get_elem? it.program.objects object ≡ some room)
+mod _ (it : Run) (made : Made) (object : ℕ) (rom : Rom)
+    (exists : get_elem? it.program.objects object ≡ some rom)
     (found : get_elem? it.program.ops made.position ≡ some (starting object))
     (is_new : IsNew it made (object + 1) object) (known : Known) (now : MirState)
     (Needs : Facts) where
   abbrev IsAtStart : Facts
   IsAtStart regs bytes =
       Points it now made.position (mark_of it object) (start_of it object) regs bytes
-      × (start_of it object + room.size < 2 ^ 64)
+      × (start_of it object + rom.size < 2 ^ 64)
 
   is_frame :
       IsReady it made known now → (regs : Regs) → regs.state.base ≡ base it → IsAtStart regs λ _. 0
@@ -87,7 +87,7 @@ mod _ (it : Run) (made : Made) (object : ℕ) (room : Room)
             let same : made.position ≡ 0 = grind_qf only first in
             absurd (cc only (sym (rw same at found) ∙ it.is_shaped.starts_with_any)))
           λ other. other in
-      let small = (object_is_word it.is_running object room exists ready.well_formed).1 in
+      let small = (object_is_word it.is_running object rom exists ready.well_formed).1 in
       let whole : (start_of it object + widened 0) % 2 ^ 64 ≡ start_of it object =
         omega only small in
       let is_word : is_as it.program it.placement false made.position ≡ true =
@@ -123,10 +123,10 @@ is_pointer _ object start own reads marks = (own, refl,
 -- ## What the code does
 
 pub record Opened (l : Lowerer) (b : Builder) (size align result : ℕ) : Type 1 where
-  pub room : Room
+  pub rom : Rom
   pub keeps : b ≡ record l.b { ops = b.ops; objects = b.objects; scope = b.scope }
-  pub adds : b.objects ≡ l.b.objects ++ [ room ]
-  pub scopes : (b.scope ≡ length l.b.objects) × (room.outer ≡ l.b.scope)
+  pub adds : b.objects ≡ l.b.objects ++ [ rom ]
+  pub scopes : (b.scope ≡ length l.b.objects) × (rom.outer ≡ l.b.scope)
   pub longer : (count l.b < count b) × IsStart l.b.ops b.ops
   pub builds : Builds l.b b (λ _. Unit) λ _. Unit
   pub makes : Makes l.b b false result
@@ -137,7 +137,7 @@ pub record Opened (l : Lowerer) (b : Builder) (size align result : ℕ) : Type 1
   pub lies : (it : Run)
       → IsEnd b it.program
       → let first = start_of it (length l.b.objects) in
-        ((first ≤ start it) × (start it + size ≤ first + room.size))
+        ((first ≤ start it) × (start it + size ≤ first + rom.size))
         × StartsIn it (start it) (length l.b.objects)
         × (start it % align ≡ 0)
   pub points : (it : Run) (known : Known) (now : MirState) (Needs : Facts)
@@ -160,14 +160,14 @@ mod _ (l : Lowerer) (b : Builder) (size align start : ℕ) (added : AddsObject l
   abbrev newest : ℕ
   newest = length l.b.objects
 
-  abbrev room : Room
-  room = record { size = size; align = align; outer = l.b.scope }
+  abbrev rom : Rom
+  rom = record { size = size; align = align; outer = l.b.scope }
 
   is_next : count b ≡ suc (count l.b)
   is_next = grind (ap length added.pushes, length-append)
 
-  is_listed : (it : Run) → IsEnd b it.program → get_elem? it.program.objects newest ≡ some room
-  is_listed it is_end = is_end.objects newest room (rw added.adds (at_end l.b.objects room))
+  is_listed : (it : Run) → IsEnd b it.program → get_elem? it.program.objects newest ≡ some rom
+  is_listed it is_end = is_end.objects newest rom (rw added.adds (at_end l.b.objects rom))
 
   starts_object : (it : Run) (known : Known) (now : MirState) (Needs : Facts)
       → IsEnd b it.program
@@ -187,12 +187,12 @@ mod _ (l : Lowerer) (b : Builder) (size align start : ℕ) (added : AddsObject l
           λ never. cc only never in
       moves_to it (ap some is_next) (
         rw added.is_next.0 (
-          makes_object it (made_of l) newest room (is_listed it is_end) found
+          makes_object it (made_of l) newest rom (is_listed it is_end) found
             (omega only, inr (inl (directly (is_listed it is_end)))) known now Needs))
 
   opened_plainly : Opened l b size align start
   opened_plainly = record {
-    room = room;
+    rom = rom;
     keeps = added.keeps;
     adds = added.adds;
     scopes = (added.is_next.1, refl);
@@ -221,7 +221,7 @@ mod _ (l : Lowerer) (b : Builder) (size align start : ℕ) (added : AddsObject l
           ]);
     start = λ it. start_of it newest;
     lies = λ it is_end. ((omega only, omega only), (λ _. refl, λ _ _. omega only),
-        object_is_aligned it.is_running newest room (is_listed it is_end) (grind_qf only may.0));
+        object_is_aligned it.is_running newest rom (is_listed it is_end) (grind_qf only may.0));
     points = λ it known now Needs (is_end, _, _).
         moves_less it (covers_itself it _ _) (λ _ _ _ needed. needed) (λ _ _ _ _ _ _ gave. gave.0)
           (starts_object it known now Needs is_end);
@@ -236,10 +236,10 @@ mod _ (l : Lowerer) (b : Builder) (size align result : ℕ) (pads : Pads l.b b s
   abbrev middle : Lowerer
   middle = record l { b = pads.first; words = [] }
 
-  is_longer : pads.room ≡ max size 1 + (align - 16)
+  is_longer : pads.rom ≡ max size 1 + (align - 16)
   is_longer = pads.is_longer.1
 
-  early : Opened l pads.first pads.room 16 pads.start
+  early : Opened l pads.first pads.rom 16 pads.start
   early =
       opened_plainly l pads.first _ _ _ pads.added fine
         (refl, omega only (pads.is_longer, is_small), may.0, may.1)
@@ -256,7 +256,7 @@ mod _ (l : Lowerer) (b : Builder) (size align result : ℕ) (pads : Pads l.b b s
       let made =
         makes_raised middle b _ align result pads.raises early.makes.0.are_fine early.makes.1 in
       record {
-        room = record { size = pads.room; align = 16; outer = l.b.scope };
+        rom = record { size = pads.rom; align = 16; outer = l.b.scope };
         keeps = rw (same, pads.added.keeps);
         adds = rw same pads.added.adds;
         scopes = (rw same pads.added.is_next.1, refl);
@@ -273,29 +273,29 @@ mod _ (l : Lowerer) (b : Builder) (size align result : ℕ) (pads : Pads l.b b s
         start = λ it. start_of it object + lack align (start_of it object);
         lies = λ it is_end.
             let before = late.writes.builds.back it.program is_end in
-            let room : Room = record { size = pads.room; align = 16; outer = l.b.scope } in
-            let exists : get_elem? it.program.objects object ≡ some room =
-              before.objects object room (rw pads.added.adds (at_end l.b.objects room)) in
-            let even = object_is_aligned it.is_running object room exists refl in
+            let rom : Rom = record { size = pads.rom; align = 16; outer = l.b.scope } in
+            let exists : get_elem? it.program.objects object ≡ some rom =
+              before.objects object rom (rw pads.added.adds (at_end l.b.objects rom)) in
+            let even = object_is_aligned it.is_running object rom exists refl in
             let (short, whole, level) = is_lack align (start_of it object) listed wide even in
             ((omega only, omega only (short, is_longer)),
               (λ hidden.
                   let shadowed = it.is_running.is_placement.shadowed object hidden in
                   omega only (level (rw hidden (omega only shadowed))),
                 λ other found.
-                  let size_is : other.size ≡ pads.room = cc only (sym found ∙ exists) in
+                  let size_is : other.size ≡ pads.rom = cc only (sym found ∙ exists) in
                   omega only (short, is_longer, size_is)),
               whole);
         points = λ it known now Needs (is_end, few, is_open).
             let before = late.writes.builds.back it.program is_end in
-            let room : Room = record { size = pads.room; align = 16; outer = l.b.scope } in
-            let exists : get_elem? it.program.objects object ≡ some room =
-              before.objects object room (rw pads.added.adds (at_end l.b.objects room)) in
-            let even = object_is_aligned it.is_running object room exists refl in
+            let rom : Rom = record { size = pads.rom; align = 16; outer = l.b.scope } in
+            let exists : get_elem? it.program.objects object ≡ some rom =
+              before.objects object rom (rw pads.added.adds (at_end l.b.objects rom)) in
+            let even = object_is_aligned it.is_running object rom exists refl in
             goes_next it (made_of middle)
               (record {
                 counts = omega only (early.longer.0, ap (λ own. length own.variables) early.keeps,
-                    ap length early.adds, length-append l.b.objects [ early.room ]);
+                    ap length early.adds, length-append l.b.objects [ early.rom ]);
                 scope = inr (rw early.scopes.0 (directly exists));
                 inner = λ begins.
                     (λ other own there.
@@ -345,8 +345,8 @@ mod _ (old : Lowerer) (first : Builder) (size align start : ℕ)
   abbrev object : ℕ
   object = length old.b.objects
 
-  exists : get_elem? it.program.objects object ≡ some made.room
-  exists = is_end.objects object made.room (rw made.adds (at_end old.b.objects made.room))
+  exists : get_elem? it.program.objects object ≡ some made.rom
+  exists = is_end.objects object made.rom (rw made.adds (at_end old.b.objects made.rom))
 
   -- The body begins in the object's scope.
   pub within_object : (more : Made) (owned : Local → Option Ty)
@@ -376,9 +376,9 @@ mod _ (old : Lowerer) (first : Builder) (size align start : ℕ)
           | inr listed ↦ (omega only ((within.storages other listed).0, within.depth),
               (later.storages other listed).1)
         ];
-        roots = later.roots;
+        rots = later.rots;
         variables = later.variables;
-        rooms = later.rooms;
+        roms = later.roms;
         loans = later.loans;
         pins = later.pins;
       }
@@ -399,7 +399,7 @@ mod _ (old : Lowerer) (first : Builder) (size align start : ℕ)
         let (fits, starts, even) = made.lies it is_end in
         record {
           has_layout = suits.has_layout;
-          room = made.room;
+          rom = made.rom;
           exists = exists;
           is_inner = (made.scopes.1, λ same. omega only (same, suits.is_scoped));
           start = made.start it;
@@ -414,7 +414,7 @@ mod _ (old : Lowerer) (first : Builder) (size align start : ℕ)
     mod _ {targets : List ℕ} {left : Flow → Loans} {to : Code it} (body : Body) (suits : Suits)
         (are_hidden : (flow : Flow) → AreHidden (left flow))
         (may_run : (length first.variables < 2 ^ 31) × IsOpen old.b it.program) where
-      pub storage_in_variable : (second : Builder) (variable : ℕ) (is_final : Bool)
+      pub storage_in_variable : (second : Builder) (variable : ℕ) (is_final : Bol)
           → Sets first second variable start is_final × IsEnd second it.program
           → uses it (it.home pointer) (size_of it pointer) variable
             × (it.program.is_float variable ≡ false)

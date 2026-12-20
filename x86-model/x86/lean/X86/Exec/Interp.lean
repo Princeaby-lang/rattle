@@ -14,11 +14,11 @@ namespace X86
 /-- An answer for each kind of request. -/
 structure Oracle where
   number : Nat
-  flag : Bool
+  flag : Bol
   code : Option (List Byte)
   register : Option (Bits 64)
   entry : PageEntry
-  lookup : TranslateOracle
+  lokup : TranslateOracle
 
 inductive ProcessorAction
   | execute (reply : Oracle)
@@ -46,9 +46,9 @@ inductive Action (n : Nat)
   | deviceInterrupt (m : ApicMessage)
   | tick (i : Fin n)
   | timer (i : Fin n) (which : TimerKind)
-  | shootdown (k : Nat) (keepCode : Bool)
-  | skipShootdown (k : Nat)
-  | splitShootdown (k : Nat)
+  | shotdown (k : Nat) (keepCode : Bol)
+  | skipShotdown (k : Nat)
+  | splitShotdown (k : Nat)
 
 namespace Interp
 section
@@ -116,18 +116,18 @@ def platformAnswer (x : Oracle) : (q : PlatformReq) → q.Ans
   | .portIn port => Bits.ofNat port.width.size.bits x.number
   | .clock => x.number
 
-def lookUpForGuest (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (c : Processor)
-    (x : Oracle) (q : Lookup) : Option (Translation × ProcessorEvent × Processor) := do
-  let y ← GuestTlb.translate p cpu isRam c.regs.paging c.guestTlb x.entry q x.lookup
+def lokUpForGuest (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (c : Processor)
+    (x : Oracle) (q : Lokup) : Option (Translation × ProcessorEvent × Processor) := do
+  let y ← GuestTlb.translate p cpu isRam c.regs.paging c.guestTlb x.entry q x.lokup
   pure (y.2.1, .ofTranslation y.1, { c with guestTlb := y.2.2 })
 
-def answer (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (c : Processor) (x : Oracle) :
+def answer (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (c : Processor) (x : Oracle) :
     (q : Req) → Option (q.Ans × ProcessorEvent × Processor)
   | .any bound => guardThen (x.number ≤ᵇ bound) (x.number, .tau, c)
   | .choice d => guardThen ((p d).admits x.flag) (x.flag, .tau, c)
   | .translate la acc =>
-    if c.regs.virt.inGuest then lookUpForGuest p cpu isRam c x (.linear la acc) else do
-      let y ← Tlb.translate p cpu isRam c.regs.paging la acc c.tlb x.entry x.lookup
+    if c.regs.virt.inGuest then lokUpForGuest p cpu isRam c x (.linear la acc) else do
+      let y ← Tlb.translate p cpu isRam c.regs.paging la acc c.tlb x.entry x.lokup
       pure (y.2.1, .ofTranslation y.1, { c with tlb := y.2.2 })
   | .fetch loc => some (x.code, .memory (.fetch loc x.code), c)
   | .load loc =>
@@ -139,14 +139,14 @@ def answer (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (c : Processo
     some (old, .memory (.rmw who (loc.change old (f old))), c)
   | .fence f => some ((), .memory (.fence f), c)
   | .persist f => some ((), .tau, { c with regs := f c.regs })
-  | .translatePhysical a kind => lookUpForGuest p cpu isRam c x (.physical a kind)
+  | .translatePhysical a kind => lokUpForGuest p cpu isRam c x (.physical a kind)
   | .virt q => some (c.answerVirt isRam q, .tau, c)
   | .changeTlb v => some ((), .tau, c.changeTlb v)
   | .readApic => some (c.apic, .tau, c)
   | .writeApic f => some ((), .tau, { c with apic := f c.apic })
   | .platform q => some (platformAnswer x q, .platform q (platformAnswer x q), c)
 
-def execute (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (c : Processor)
+def execute (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (c : Processor)
     (x : Oracle) : Status → Option (ProcessorEvent × Processor)
   | .ready => some (.tau, c.enter isa cpu .instruction)
   | .stopped (.waiting _) => some (.tau, { c with status := .ready })
@@ -166,15 +166,15 @@ def translating : Status → Option (Bits 64 × Access)
   | .running _ (.ask (.translate la acc) _) => some (la, acc)
   | _ => none
 
-def lookingUp : Status → Option Lookup
-  | .running _ (.ask q _) => q.lookup
+def lokingUp : Status → Option Lokup
+  | .running _ (.ask q _) => q.lokup
   | _ => none
 
 def answeredEarly (x : ReadAhead) : Status → Option (MemEvent × Status)
   | .running entry (.ask q k) => (x.answer q).map fun y => (y.2, .running entry (k y.1))
   | _ => none
 
-def stepProcessor (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool)
+def stepProcessor (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol)
     (c : Processor) :
     ProcessorAction → Option (ProcessorEvent × Processor)
   | .execute x => execute isa p cpu isRam c x c.status
@@ -192,7 +192,7 @@ def stepProcessor (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → 
     let y ← Tlb.fill p cpu c.regs.paging c.tlb entry a
     guardThen (!c.regs.virt.inGuest) (.speculative y.1, { c with tlb := y.2 })
   | .setDirty entry j k => do
-    let x ← (← lookingUp c.status).linear?
+    let x ← (← lokingUp c.status).linear?
     let y ← Tlb.setDirty p cpu c.regs.paging x.1 x.2 c.tlb entry j k
     guardThen (!c.regs.virt.inGuest) (.speculative y.1, { c with tlb := y.2, readAhead := none })
   | .readAhead a => do
@@ -210,7 +210,7 @@ def stepProcessor (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → 
     let y ← GuestTlb.fill p cpu c.regs.paging c.guestTlb entry a
     guardThen c.regs.virt.inGuest (.speculative y.1, { c with guestTlb := y.2 })
   | .guestSetDirty entry a => do
-    let y ← GuestTlb.setDirty p cpu c.regs.paging c.guestTlb entry (← lookingUp c.status) a
+    let y ← GuestTlb.setDirty p cpu c.regs.paging c.guestTlb entry (← lokingUp c.status) a
     guardThen c.regs.virt.inGuest
       (.speculative y.1,
        { c with guestTlb := y.2, readAhead := if a.isNested then c.readAhead else none })
@@ -225,8 +225,8 @@ def stepProcessor (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → 
 
 def servePlatform (cfg : Config n) (s : Platform n) (i : Fin n) :
     (q : PlatformReq) → q.Ans → Option (Platform n)
-  | .invlpgb f, _ => some (s.startShootdown i f)
-  | .tlbsync, pending => guardThen (pending == s.shootdownPending i) s
+  | .invlpgb f, _ => some (s.startShotdown i f)
+  | .tlbsync, pending => guardThen (pending == s.shotdownPending i) s
   | .readMsr index, v => guardThen (v == s.getMsr cfg i index) s
   | .writeMsr index v, _ => some (s.setMsr cfg i index v)
   | .clock, time => guardThen (time == s.time.get i) s
@@ -245,10 +245,10 @@ def serve (i : Fin n) (k : Nat) : ProcessorEvent → Option (X86Machine n)
     guardThen (sent[k]? == some (i, m) && Platform.mayArrive cfg (sent.take k) i m)
       { s with platform.inFlight := sent.take k ++ sent.drop (k + 1) }
 
-def shootdownOrdered (x : PendingShootdown n) (i : Fin n) : Bool :=
+def shotdownOrdered (x : PendingShotdown n) (i : Fin n) : Bol :=
   s.mem.drained (.processor i) || cfg.profile.allows (x.passing i)
 
-def shootdownPrefetch (i : Fin n) : (keepCode : Bool) → Option (Memory (Fin n))
+def shotdownPrefetch (i : Fin n) : (keepCode : Bol) → Option (Memory (Fin n))
   | true => guardThen (cfg.profile.allows .invlpgbKeepsCode) s.mem
   | false => some (s.mem.setPrefetched (.processor i) [])
 
@@ -265,28 +265,28 @@ def next : Action n → Option (Label n × X86Machine n)
     some (.deviceInterrupt m, { s with platform := s.platform.post (Platform.targets cfg m) })
   | .tick i => some (.tick i, { s with platform := s.platform.tick i })
   | .timer i which => some (.timer i which, s.timerStep i which)
-  | .shootdown k keepCode => do
-    let x ← s.platform.shootdowns[k]?
-    let m ← shootdownPrefetch cfg s x.target keepCode
-    let rest := s.platform.shootdowns.take k ++ s.platform.shootdowns.drop (k + 1)
+  | .shotdown k keepCode => do
+    let x ← s.platform.shotdowns[k]?
+    let m ← shotdownPrefetch cfg s x.target keepCode
+    let rest := s.platform.shotdowns.take k ++ s.platform.shotdowns.drop (k + 1)
     guardThen
-      (!(s.processors.get x.target).status.asking && shootdownOrdered cfg s x x.issuer
-        && shootdownOrdered cfg s x x.target)
-      (.shootdown x, Machine.shootdown { s with mem := m } x rest)
-  | .skipShootdown k => do
-    let x ← s.platform.shootdowns[k]?
-    let rest := s.platform.shootdowns.take k ++ s.platform.shootdowns.drop (k + 1)
+      (!(s.processors.get x.target).status.asking && shotdownOrdered cfg s x x.issuer
+        && shotdownOrdered cfg s x x.target)
+      (.shotdown x, Machine.shotdown { s with mem := m } x rest)
+  | .skipShotdown k => do
+    let x ← s.platform.shotdowns[k]?
+    let rest := s.platform.shotdowns.take k ++ s.platform.shotdowns.drop (k + 1)
     guardThen
       (cfg.profile.allows ((s.processors.get x.target).skippedUnder x.request)
         && (s.processors.get x.target).bystander x
-        && shootdownOrdered cfg s x x.issuer)
-      (.shootdown x, { s with platform.shootdowns := rest })
-  | .splitShootdown k => do
-    let x ← s.platform.shootdowns[k]?
-    let rest := s.platform.shootdowns.take k ++ s.platform.shootdowns.drop (k + 1)
+        && shotdownOrdered cfg s x x.issuer)
+      (.shotdown x, { s with platform.shotdowns := rest })
+  | .splitShotdown k => do
+    let x ← s.platform.shotdowns[k]?
+    let rest := s.platform.shotdowns.take k ++ s.platform.shotdowns.drop (k + 1)
     guardThen
-      (cfg.profile.allows .invlpgbSplits && !x.expired && shootdownOrdered cfg s x x.issuer)
-      (.shootdown x, s.splitShootdown x rest)
+      (cfg.profile.allows .invlpgbSplits && !x.expired && shotdownOrdered cfg s x x.issuer)
+      (.shotdown x, s.splitShotdown x rest)
 
 /-- Fill in the parts of an oracle that memory and the platform determine. -/
 def complete (i : Fin n) (x : Oracle) : Req → Oracle
@@ -295,7 +295,7 @@ def complete (i : Fin n) (x : Oracle) : Req → Oracle
     { x with number := ((s.mem.view (.processor i)).read (8 * loc.length) loc).toNat }
   | .rmw _ loc _ => { x with number := (s.mem.contents.read (8 * loc.length) loc).toNat }
   | .platform (.readMsr index) => { x with register := s.platform.getMsr cfg i index }
-  | .platform .tlbsync => { x with flag := s.platform.shootdownPending i }
+  | .platform .tlbsync => { x with flag := s.platform.shotdownPending i }
   | .platform .clock => { x with number := s.platform.time.get i }
   | _ => x
 

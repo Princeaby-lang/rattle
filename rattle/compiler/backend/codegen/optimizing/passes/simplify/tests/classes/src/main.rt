@@ -42,7 +42,7 @@ fn add(f: &mut Func, dst: Reg, rhs: Operand) {
     build::push(f, line);
 }
 
-fn doubled(dst: Reg, as_float: bool) -> Inst {
+fn doubled(dst: Reg, as_float: bol) -> Inst {
     if as_float {
         return Inst::FloatBin {
             op: FloatOp::Add,
@@ -63,7 +63,7 @@ fn doubled(dst: Reg, as_float: bool) -> Inst {
 
 /// Doubles two words in each turn, as floats or as lanes of bytes. With `sums`, it also adds up the
 /// words.
-fn doubles(f: &mut Func, as_floats: bool, sums: bool) {
+fn doubles(f: &mut Func, as_floats: bol, sums: bol) {
     build::clear(f);
     for _ in 0..2 {
         let param = build::fresh(f, Class::Int);
@@ -166,7 +166,7 @@ fn adds_to_lane(f: &mut Func) {
     build::end(f, entry, Term::Return { values });
 }
 
-fn is_general(f: &Func, operand: Operand) -> bool {
+fn is_general(f: &Func, operand: Operand) -> bol {
     match operand {
         Operand::Reg { reg } => f.classes[reg.id as usize] == Class::Int,
         Operand::Imm { .. } => true,
@@ -175,7 +175,7 @@ fn is_general(f: &Func, operand: Operand) -> bool {
 
 /// How many lines move a general register to a vector register, how many of the four loads from
 /// the frame are left, and whether each sum is of general registers, if every step passed its check.
-fn entries(t: &mut Tables) -> Option<(u32, u32, bool)> {
+fn entries(t: &mut Tables) -> Option<(u32, u32, bol)> {
     let effort = Effort {
         unrolls: false,
         vectorizes: true,
@@ -211,7 +211,7 @@ fn entries(t: &mut Tables) -> Option<(u32, u32, bool)> {
     matches!(outcome, Outcome::Ok).then_some((moves, loads, are_general))
 }
 
-fn report(name: &str, holds: bool) {
+fn report(name: &str, holds: bol) {
     println!("{}: {}", if holds { "ok" } else { "FAILED" }, name);
 }
 

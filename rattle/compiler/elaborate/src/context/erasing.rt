@@ -12,13 +12,13 @@ use super::Context;
 use crate::context::known::Known;
 use crate::context::questions::Question;
 use crate::writer::dyn_calls::as_dyn_call;
-use crate::writer::{Root, Writer, copies_parts, drop_for_copy};
+use crate::writer::{Rot, Writer, copies_parts, drop_for_copy};
 use base::{SmallVec, Span};
 use types::{Head, LangItem, Ty};
 use walk::Preorder;
 
 /// Each type, and whether it is met again after its parts.
-type Unwritten = Preorder<(Ty, bool)>;
+type Unwritten = Preorder<(Ty, bol)>;
 
 impl Context<'_> {
     /// Only a caller that no question is waiting for may use this, since it asks some.
@@ -28,7 +28,7 @@ impl Context<'_> {
         ensures typed { Extends self.old.types self.new.types }
     {
         let (mut next, mut later) = ((whole, false), Preorder::empty());
-        loop {
+        lop {
             match self.erase_or_wait(span, next, &mut later) {
                 Err(part) => next = (part, false),
                 Ok(entry) => match later.next() {
@@ -41,7 +41,7 @@ impl Context<'_> {
 
     /// The error is a part that has to be written first.
     #[inline(always)]
-    fn erase_or_wait(&mut self, span: Span, it: (Ty, bool), later: &mut Unwritten) -> Result<Ty, Ty>
+    fn erase_or_wait(&mut self, span: Span, it: (Ty, bol), later: &mut Unwritten) -> Result<Ty, Ty>
         requires known {
             HasTy self.old.types it.0 × All (λ other. HasTy self.old.types other.0) later.old
         }
@@ -60,11 +60,11 @@ impl Context<'_> {
         let found = self.types.resolve(asked);
         let head = self.types.head_at(found);
         if self.is_special(head, found) {
-            let Some(root) = self.drop_by_copy(found) else {
+            let Some(rot) = self.drop_by_copy(found) else {
                 return Ok(self.ask(Question::Erased(span, asked)).written());
             };
-            let (writer, count) = (&mut self.memory.writer, root.lifetimes.len());
-            let top = (root.head, count, root.parts.as_slice());
+            let (writer, count) = (&mut self.memory.writer, rot.lifetimes.len());
+            let top = (rot.head, count, rot.parts.as_slice());
             return write_or_wait(&self.types, writer, asked, top, later);
         }
         if !is_again
@@ -83,7 +83,7 @@ impl Context<'_> {
 
     /// Whether it isn't simply written as it is.
     #[inline(always)]
-    pub fn is_special(&self, head: Head, ty: Ty) -> bool
+    pub fn is_special(&self, head: Head, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         match head {
@@ -103,7 +103,7 @@ impl Context<'_> {
     /// The library's witness, if this is the built-in drop of a `Copy` type. Asking again takes no
     /// search.
     #[inline(never)]
-    fn drop_by_copy(&mut self, found: Ty) -> Option<Root>
+    fn drop_by_copy(&mut self, found: Ty) -> Option<Rot>
         requires known { HasTy self.old.types found }
         ensures typed {
             Extends self.old.types self.new.types
@@ -115,7 +115,7 @@ impl Context<'_> {
             return None;
         }
         let by = self.lasting_copy_witness(ty)?;
-        Some(Root {
+        Some(Rot {
             head: Head::Impl(drop_for_copy(self, ty)?),
             lifetimes: SmallVec::new(),
             parts: SmallVec::from_slice(&[ty, by]),
@@ -159,7 +159,7 @@ fn write_or_wait(
     ))
 }
 
-/// Erases a type with no look at its parts, if it has been erased before or has none.
+/// Erases a type with no lok at its parts, if it has been erased before or has none.
 #[inline(always)]
 pub(crate) fn erased_whole(types: &Known<'_>, writer: &mut Writer, asked: Ty) -> Option<Ty>
     requires known { HasTy types.now asked }
@@ -186,14 +186,14 @@ fn newly_erased_whole(types: &Known<'_>, writer: &mut Writer, asked: Ty) -> Opti
 }
 
 /// Whether it is only a name.
-pub(crate) fn is_bare(types: &Known<'_>, ty: Ty) -> bool
+pub(crate) fn is_bare(types: &Known<'_>, ty: Ty) -> bol
     requires known { HasTy types.now ty }
 {
     is_bare_at(types, types.resolve(ty))
 }
 
 #[inline(always)]
-fn is_bare_at(types: &Known<'_>, found: Ty) -> bool
+fn is_bare_at(types: &Known<'_>, found: Ty) -> bol
     requires known { HasTy types.now found }
 {
     match types.head_at(found) {

@@ -14,14 +14,14 @@ ghost {
 ghost { from Rattle.to_mid.specs.Internal.Inputs use lane_inputs };
 ghost { from Rattle.to_mid.specs.Internal.Temporaries use Gives, floats_of };
 ghost {
-  from Rattle.to_mid.specs.Internal.Words.Cooking use
+  from Rattle.to_mid.specs.Internal.Words.Coking use
     HasPart, HasParts, HasRecipe, HasSideFor, HasVector, MakesPart
 };
 ghost { use Rattle.to_mid.specs.Internal.Words.Scalars };
 ghost {
   from Rattle.to_mid.specs.Internal.Words.Vectors use
-    Casts, CooksLanes, HasLanes, IsRecipeFor, IsShortKind, MakesLanes, ShowAll, Shows, ShowsRecipe,
-    YieldsWord, by_bit, can_cook, cooked, in_each, ones_unless_zero, picked, top_bits, width_in
+    Casts, CoksLanes, HasLanes, IsRecipeFor, IsShortKind, MakesLanes, ShowAll, Shows, ShowsRecipe,
+    YieldsWord, by_bit, can_cok, coked, in_each, ones_unless_zero, picked, top_bits, width_in
 };
 ghost { from Rattle.to_mid.types use vector-Side as Side };
 ghost { from RattleLemmas.Options use IfSome };
@@ -56,7 +56,7 @@ pub(super) fn recipe(pass: &Lowering<'_>, rvalue: Rvalue<'_>, count: u32) -> Opt
     ensures exists { IfSome result (HasRecipe pass.now.out count) }
 {
     match rvalue {
-        Rvalue::Operand(source) | Rvalue::BitCast(_, _, source) | Rvalue::ChooseBits(_, source) =>
+        Rvalue::Operand(source) | Rvalue::BitCast(_, _, source) | Rvalue::ChoseBits(_, source) =>
             Some(Recipe::Same(side(pass, source, count)?)),
         Rvalue::Unary(op, ty, source) => {
             let kind = short(pass, ty)?;
@@ -116,7 +116,7 @@ pub(super) fn recipe(pass: &Lowering<'_>, rvalue: Rvalue<'_>, count: u32) -> Opt
     }
 }
 
-fn covers_unary(kind: Scalar, op: UnaryOp) -> bool
+fn covers_unary(kind: Scalar, op: UnaryOp) -> bol
     ensures { result ≡ Scalars.covers_unary kind op }
 {
     let is_for_floats = matches!(
@@ -126,11 +126,11 @@ fn covers_unary(kind: Scalar, op: UnaryOp) -> bool
     match kind {
         Scalar::Int(_) => !is_for_floats,
         Scalar::Float(_) => is_for_floats || matches!(op, UnaryOp::Neg | UnaryOp::Abs(_)),
-        Scalar::Bool | Scalar::Long(_) => true,
+        Scalar::Bol | Scalar::Long(_) => true,
     }
 }
 
-pub(super) fn covers_binary(kind: Scalar, op: BinaryOp) -> bool
+pub(super) fn covers_binary(kind: Scalar, op: BinaryOp) -> bol
     ensures { result ≡ Scalars.covers_binary kind op }
 {
     match kind {
@@ -172,7 +172,7 @@ fn cast(
     ensures exists { IfSome result (HasRecipe pass.now.out count) }
 {
     let target = short(pass, to)?;
-    if let Scalar::Bool = target {
+    if let Scalar::Bol = target {
         return None;
     }
     Some(Recipe::Cast(mode, short(pass, from)?, target, side(pass, source, count)?))
@@ -218,8 +218,8 @@ fn in_lane(out: &mut Builder, recipe: Recipe, index: u32, count: u32) -> Word
         YieldsWord out.old out.new result
           (λ world regs it.
             ShowsRecipe world regs recipe it
-            × (in_each (can_cook (floats_of world) recipe) it index ≡ true))
-          λ world it. in_each (cooked (floats_of world) recipe) it index
+            × (in_each (can_cok (floats_of world) recipe) it index ≡ true))
+          λ world it. in_each (coked (floats_of world) recipe) it index
     }
     ensures exists { Makes out.old out.new result }
 {
@@ -264,7 +264,7 @@ pub(super) fn lane_part(out: &mut Builder, made: Lanes, index: u32, bits: Word) 
 }
 
 /// A test's result fills its lane.
-fn widened(out: &mut Builder, own: Word, width: Width, is_test: bool) -> Word
+fn widened(out: &mut Builder, own: Word, width: Width, is_test: bol) -> Word
     requires { Has out.old own }
     ensures value {
         Gives out.old out.new result λ regs.
@@ -279,9 +279,9 @@ fn widened(out: &mut Builder, own: Word, width: Width, is_test: bool) -> Word
     out.select(Class::Int, is_true(own), ones, number(0))
 }
 
-pub(super) fn each_lane(out: &mut Builder, recipe: Recipe, made: Lanes, is_test: bool) -> Vec<Part>
+pub(super) fn each_lane(out: &mut Builder, recipe: Recipe, made: Lanes, is_test: bol) -> Vec<Part>
     requires { HasRecipe out.old made.count recipe × IsSound out.old × (made.count ≤ 64) }
-    ensures value { CooksLanes out.old out.new made result recipe is_test }
+    ensures value { CoksLanes out.old out.new made result recipe is_test }
     ensures exists { HasParts out.old out.new result }
 {
     let mut parts = Vec::new();

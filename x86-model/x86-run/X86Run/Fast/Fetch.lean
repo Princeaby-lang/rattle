@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import X86.Chip.Claim
-import X86.Proofs.Bare
-import X86.Proofs.Monad
+import X86.Profs.Bare
+import X86.Profs.Monad
 
 /-! Fetching a whole instruction: what the cycle becomes once every byte has been answered. -/
 namespace X86.Fast
@@ -27,7 +27,7 @@ def codeAccess (r : Regs) : Access :=
   ⟨.execute, if r.inUserMode then .user else .supervisor r.systemFlags.ac, r.addressWidth⟩
 
 /-- The code segment maps this offset to itself. -/
-def flatAt (r : Regs) (la : Bits 64) : Bool :=
+def flatAt (r : Regs) (la : Bits 64) : Bol :=
   Segmentation.canonical r la && !Segmentation.lassViolation r (codeAccess r) la 1 &&
     (r.in64BitMode || (r.cs.base == 0#64 && r.cs.contains 0 (2 ^ 32 - 1) && la.toNat < 2 ^ 32))
 
@@ -53,9 +53,9 @@ theorem nextByte_leads {env r b a} (flat : flatAt r r.rip = true)
     (reads : Reads ok code) (new : ∀ y ∈ (a, b) :: held, code y) :
     ∃ block, (∀ y ∈ block, code y) ∧ Leads ok (nextByte held env r)
       (.ret (some (b, block), { r with rip := r.rip + 1#64 })) := by
-  have ⟨reached, mode⟩ := Bool.and_eq_true_iff.1 flat
-  have ⟨canonical, allowed⟩ := Bool.and_eq_true_iff.1 reached
-  simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at mode
+  have ⟨reached, mode⟩ := Bol.and_eq_true_iff.1 flat
+  have ⟨canonical, allowed⟩ := Bol.and_eq_true_iff.1 reached
+  simp only [Bol.or_eq_true, Bol.and_eq_true, beq_iff_eq, decide_eq_true_eq] at mode
   have range : Segmentation.canonicalRange r r.rip 1 = true := by
     simp [Segmentation.canonicalRange, Segmentation.lastByte, canonical]
   have wrap : r.addressWidth.wrap r.rip = r.rip := by
@@ -84,7 +84,7 @@ theorem nextByte_leads {env r b a} (flat : flatAt r r.rip = true)
     simp [linearAddress, bind, pure, regs, lift, Prog.bind, segment, when]
   have access : programAccess .execute env r = .ret (codeAccess r, r) := rfl
   have half : checkLass .cs r.rip 1 .execute env r = .ret ((), r) := by
-    simp only [checkLass, bind, regs, Prog.bind, access, Bool.not_eq_true' _ ▸ allowed]
+    simp only [checkLass, bind, regs, Prog.bind, access, Bol.not_eq_true' _ ▸ allowed]
     rfl
   rw [← wrap] at found
   have new : ∀ y ∈ (a, b) :: if Physical.aligned a 8 then [] else held, code y := by
@@ -121,11 +121,11 @@ theorem fetch_leads {env i} {bytes seen : List Byte} {p} {r : Regs} {la : Bits 6
     | _ => cases fed
 
 /-- Nothing to check before the fetch. -/
-def plain (r : Regs) : Bool :=
+def plain (r : Regs) : Bol :=
   r.interruptShadow == .none && r.debug.dr7.enables == 0#8 && !r.trapPending &&
     !r.systemFlags.vip && !r.efer.uaie && !r.virt.injected.isSome
 
-def apxOn (r : Regs) : Bool := r.cr4.osxsave && r.xcr0.apx
+def apxOn (r : Regs) : Bol := r.cr4.osxsave && r.xcr0.apx
 
 def finish (i : Instr) (env : Env) (x : Unit × Regs) : Prog Regs :=
   if x.2.systemFlags.tf || env.start.systemFlags.tf then
@@ -152,7 +152,7 @@ theorem cycle_leads {run cpu r i bytes} (quiet : plain r = true)
     (runs : ∀ start, finish' start (some i) = i.runWithTrapsAs start (run i)) :
     Leads ok ((cycleWith finish' fun _ _ _ => true).run cpu r)
       (afterFetch run cpu r i (Bits.ofNat 64 bytes.length)) := by
-  simp only [plain, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at quiet
+  simp only [plain, Bol.and_eq_true, beq_iff_eq, Bol.not_eq_true'] at quiet
   obtain ⟨⟨⟨⟨⟨shadow, off⟩, touched⟩, vip⟩, untagged⟩, -⟩ := quiet
   have parser : dialectOf r ⟨cpu, r⟩ r = .ret (⟨cpu, r.mode, apxOn r, false⟩, r) := by
     simp [dialectOf, untagged, apxOn, bind, pure, X86.Sem.cpu, Prog.bind]
@@ -168,7 +168,7 @@ theorem cycle_leads {run cpu r i bytes} (quiet : plain r = true)
     split
     · rfl
     next h =>
-      simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at h
+      simp only [Bol.or_eq_true, not_or, Bol.not_eq_true] at h
       have : i.stepTrap r ⟨cpu, r⟩ x.2 = .ret (false, x.2) := by
         simp only [Instr.stepTrap, bind, regs, Prog.bind]
         simp only [h.1, h.2]
@@ -180,7 +180,7 @@ theorem cycle_leads {run cpu r i bytes} (quiet : plain r = true)
     unfold advanced
     split
     · rw [← shadow]
-    next rf => rw [← shadow, ← Bool.eq_false_iff.2 rf]
+    next rf => rw [← shadow, ← Bol.eq_false_iff.2 rf]
   have wide (v : Bits 64) : Regs.addressWidth { r with rip := v } = r.addressWidth := rfl
   have watch (v : Bits 64) :
       watchingAccesses i.trapChoice (run i) ⟨cpu, r⟩ (advanced r v) =
@@ -201,7 +201,7 @@ theorem cycle_leads {run cpu r i bytes} (quiet : plain r = true)
   exact .refl _
 
 /-- Nothing is owed to a guest or its host before the instruction. -/
-def owesNothing (r : Regs) (a : Apic) : Bool :=
+def owesNothing (r : Regs) (a : Apic) : Bol :=
   match r.virt.mode with
   | .vmxGuest g =>
     !g.awaitsNmiWindow r && !g.beforeInterrupt r a.preemptionTimer && a.preemptionTimer != .expired &&
@@ -210,7 +210,7 @@ def owesNothing (r : Regs) (a : Apic) : Bool :=
   | _ => true
 
 /-- Requests that guest mode only passes on. -/
-def passes : Req → Bool
+def passes : Req → Bol
   | .translate _ _ | .fetch _ | .readApic => true
   | _ => false
 
@@ -242,7 +242,7 @@ theorem supervise_leads {t u d env r a} {f : _ → Prog α} (calm : owesNothing 
       split
       · rw [regs_bind]
         unfold owesNothing at calm
-        cases o : r.virt.mode <;> simp only [o, Bool.and_eq_true, Bool.not_eq_true'] at calm ⊢
+        cases o : r.virt.mode <;> simp only [o, Bol.and_eq_true, Bol.not_eq_true'] at calm ⊢
         simp only [VmxGuest.translate, Option.isNone_iff_eq_none.1 calm.2]
         rfl
       · rfl
@@ -255,7 +255,7 @@ theorem started_eq {m env r a} (calm : owesNothing r a = true) :
     Virt.started none m env r = Virt.supervised none m env r := by
   unfold owesNothing at calm
   rw [Virt.started, bind_apply, Virt.whenVmx, Virt.byGuest, regs_bind]
-  cases o : r.virt.mode <;> simp only [o, Bool.and_eq_true, Bool.not_eq_true'] at calm ⊢
+  cases o : r.virt.mode <;> simp only [o, Bol.and_eq_true, Bol.not_eq_true'] at calm ⊢
   case vmxGuest => rw [VmxGuest.startTimeout, regs_bind, calm.1.2]; rfl
   all_goals rfl
 
@@ -267,22 +267,22 @@ theorem boundary_leads {m : Sem Unit} {env} {r : Regs} {a u} {f : _ → Prog α}
   cases o : r.virt.mode <;> simp only [o] at idle ⊢
   case vmxGuest g =>
     simp only [VmxGuest.beforeInterrupt, VmxGuest.beforeNmi, VmxGuest.beforeTimer,
-      VmxGuest.beforeInit, Bool.and_eq_true, Bool.not_eq_true', Bool.or_eq_false_iff, bne,
+      VmxGuest.beforeInit, Bol.and_eq_true, Bol.not_eq_true', Bol.or_eq_false_iff, bne,
       Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at idle
     rw [VmxGuest.boundary, if_neg (by simp [idle]), regs_bind]
-    simp only [idle, Bool.false_eq_true, if_false]
+    simp only [idle, Bol.false_eq_true, if_false]
     show Leads ok (((g.exitIfDue >>= fun _ => m) env r).bind f) u
     rw [bind_apply, VmxGuest.exitIfDue, regs_bind]
-    simp only [VmxGuest.expired, idle, Bool.and_false, Bool.false_and]
+    simp only [VmxGuest.expired, idle, Bol.and_false, Bol.false_and]
     cases g.vmcs.has .preemption
     · exact h
     · refine .ask apic ?_
       simp only [Prog.bind, pure, idle]
       exact h
   case svmGuest g =>
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at idle
+    simp only [Bol.and_eq_true, Bol.not_eq_true'] at idle
     rw [SvmGuest.boundary, regs_bind]
-    simp only [idle, Bool.false_eq_true, if_false]
+    simp only [idle, Bol.false_eq_true, if_false]
     exact h
   all_goals exact h
 

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A vector owns its allocator and one of its blocks, which has the elements and then room for more.
+-- A vector owns its allocator and one of its blocks, which has the elements and then rom for more.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.alloc.specs.Heap use allocation
 use Rattle.alloc.types as types
@@ -12,7 +12,7 @@ from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Traits.Iterator use Steps, YieldsFirst, YieldsLast
 from Rattle.core.specs.Traits.Iterator.Ending use Remaining
 from Rattle.core.specs.Unsafe.Memory use
-    IsSize, align_of, bytes_at, element, rooms_at, size_of, values_at
+    IsSize, align_of, bytes_at, element, roms_at, size_of, values_at
 from Rattle.core.specs.Sequences.Slice use AreParts
 pub from Rattle.core.specs.Sequences.Slice use HasAt, reverse, set
 from Rattle.core.specs.Unsafe.Span use IsSpan
@@ -36,10 +36,10 @@ from RattleOwnership.References use MutValue, RefValue
 pub from RattleOwnership.References use decode_list
 from RattleOwnership.Slice use fshared_places
 from RattleOwnership.Values use IsPlace, a_usize, field_pointer, first_value, pointer_of, type_size
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
 pub from native.List use get_elem?, replicate
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 pub from std.List use reverse
 from std.Logic use Lift, ◌⊎◌
@@ -68,13 +68,13 @@ swap_remove list index x =
 
 mod _ {𝓁} {State A : Type 0} where
   -- A closure is asked about each element in turn, and these are the ones that it can have kept.
-  abbrev pub Retains : (gives : State → RefValue A → Bool → State → Type 𝓁)
+  abbrev pub Retains : (gives : State → RefValue A → Bol → State → Type 𝓁)
       → State
       → List A
       → (kept : List A) → Type 𝓁
   Retains _ _ [] kept = Lift {0, 𝓁} (kept ≡ [])
   Retains gives state (x ∷ rest) kept =
-      (is_kept : Bool) × (next : State) × (later : List A)
+      (is_kept : Bol) × (next : State) × (later : List A)
       × gives state (record { now = x }) is_kept next
       × Retains gives next rest later
       × (kept ≡ cond is_kept (x ∷ later) later)
@@ -85,11 +85,11 @@ mod _ {𝓁} {State A : Type 0} where
   Makes gives state (x ∷ rest) = (next : State) × gives state tt x next × Makes gives next rest
 
 -- A closure gives this function of what it is lent, and changes nothing.
-abbrev pub Tests {𝓁} : {A : Type 0} (gives : MutValue A → Bool → Type 𝓁) (test : A → Bool) → Type 𝓁
+abbrev pub Tests {𝓁} : {A : Type 0} (gives : MutValue A → Bol → Type 𝓁) (test : A → Bol) → Type 𝓁
 Tests {A} gives test =
-    (it : MutValue A) (answer : Bool) → gives it answer → (answer ≡ test it.old) × (it.new ≡ it.old)
+    (it : MutValue A) (answer : Bol) → gives it answer → (answer ≡ test it.old) × (it.new ≡ it.old)
 
-abbrev pub PopsIf : {A : Type 0} (test : A → Bool) (old : List A) → Option A → (new : List A) → Type 0
+abbrev pub PopsIf : {A : Type 0} (test : A → Bol) (old : List A) → Option A → (new : List A) → Type 0
 PopsIf {A} test old result new =
     let end = length old - 1 in
     (last : A)
@@ -183,7 +183,7 @@ mod _ {𝓁} {A : Type 0} (allocate : A → ℕ → ℕ → Effects {𝓁})
   abbrev pub Sometimes : Type 𝓁
   Sometimes = by_allocator panic
 
--- The same in some call. A call under a lock has no generated proof if the clauses name `this-call`.
+-- The same in some call. A call under a lock has no generated prof if the clauses name `this-call`.
 abbrev pub InSomeCall {𝓁} : {A : Type 0}
     → (ThisCall → A → ℕ → ℕ → Effects {𝓁})
     → (ThisCall → A → Pointer → ℕ → ℕ → Effects {𝓁})
@@ -224,12 +224,12 @@ mod _ ⦃D : Declarations⦄ where
   Dangles T address = (address % align_of T ≡ 0) × 0 < address × address < address_space D.target
 
   -- Such a buffer needs no block, and owns nothing. So a static can start with one.
-  abbrev pub HasNoRoom {𝓁} : Name {𝓁} → Pointer → (capacity : ℕ) → Type 0
-  HasNoRoom T p capacity = (capacity ≡ 0) × IsBuffer T p capacity
+  abbrev pub HasNoRom {𝓁} : Name {𝓁} → Pointer → (capacity : ℕ) → Type 0
+  HasNoRom T p capacity = (capacity ≡ 0) × IsBuffer T p capacity
 
   abbrev pub allocation_if_any {𝓁} : Name {𝓁} → Pointer → (capacity : ℕ) → Formula {𝓁}
   allocation_if_any T p capacity =
-      feither (ftruth (HasNoRoom T p capacity)) (allocation T p capacity)
+      feither (ftruth (HasNoRom T p capacity)) (allocation T p capacity)
 
   -- A buffer in a block of `Global`'s, owned outright.
   abbrev pub contents {𝓁} : Name {𝓁} → (buffer : Pointer) (capacity : ℕ) → List Model → Formula {𝓁}
@@ -237,7 +237,7 @@ mod _ ⦃D : Declarations⦄ where
       let len = length models in
       fgiven (len ≤ capacity × IsCapacity (concrete_of T) capacity) (
         values_at T buffer models
-        ⋆ rooms_at T (element T buffer len) (capacity - len)
+        ⋆ roms_at T (element T buffer len) (capacity - len)
         ⋆ allocation_if_any T buffer capacity)
 
   -- The tuple is a buffer with this vector's elements, their count, and its capacity.
@@ -257,7 +257,7 @@ mod _ ⦃D : Declarations⦄ where
   elements T buffer capacity models =
       let len = length models in
       fgiven (len ≤ capacity × IsBuffer T buffer capacity)
-        (values_at T buffer models ⋆ rooms_at T (element T buffer len) (capacity - len))
+        (values_at T buffer models ⋆ roms_at T (element T buffer len) (capacity - len))
 
   -- The elements, in bytes that go back when `life` ends.
   unfoldable pub elements_in {𝓁} :
@@ -270,7 +270,7 @@ mod _ ⦃D : Declarations⦄ where
               (bytes_at buffer (capacity * size_of z.0)) (listed models))
 
   mod _ {𝓁} (heap : Model → HeapModel) (Extra T A : Name {𝓁}) where
-    -- A buffer in a block of the allocator whose model is `alloc`, unless it has no room.
+    -- A buffer in a block of the allocator whose model is `alloc`, unless it has no rom.
     abbrev pub buffer : (alloc : Model) → Pointer → (capacity : ℕ) → List Model → Formula {𝓁}
     buffer alloc p capacity models =
         let life = life_for (heap alloc) capacity in

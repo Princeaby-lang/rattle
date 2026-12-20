@@ -35,7 +35,7 @@ use crate::error::Error;
 use crate::evaluate;
 use crate::item::{Item, ItemMap};
 use crate::layout::Layout;
-use crate::lookup::Unshared;
+use crate::lokup::Unshared;
 use crate::shape::Shape;
 use crate::table::{Budget, Table};
 use base::ItemId;
@@ -104,14 +104,14 @@ impl<'a> Types<'a> {
     }
 
     /// Whether the handle can have come from this table.
-    pub fn owns(&self, handle: Concrete) -> bool
+    pub fn owns(&self, handle: Concrete) -> bol
         ensures owned { result ≡ true → Owns self.now handle }
         ensures foreign { Owns self.now handle → result ≡ true }
     {
         self.table.nodes.knows(handle)
     }
 
-    pub fn owns_all(&self, handles: &[Concrete]) -> bool
+    pub fn owns_all(&self, handles: &[Concrete]) -> bol
         ensures owned { result ≡ true → Each (Owns self.now) handles.now }
         ensures foreign { Each (Owns self.now) handles.now → result ≡ true }
     {
@@ -200,7 +200,7 @@ impl<'a> Types<'a> {
         match self.table.nodes.as_witness(witness) {
             Ok(found) => {
                 let arguments = self.table.nodes.unpack(found.1, Environment::new());
-                arguments.lookup(index)
+                arguments.lokup(index)
             }
             Err(error) => Err(error),
         }
@@ -351,7 +351,7 @@ impl<'a> Types<'a> {
         self.try_shape(ty).unwrap()
     }
 
-    /// Does nothing, but tells the caller's proof how shapes and sizes fit.
+    /// Does nothing, but tells the caller's prof how shapes and sizes fit.
     #[inline]
     pub fn show(&self)
         ensures { IsTidy self.now }
@@ -360,7 +360,7 @@ impl<'a> Types<'a> {
     }
 }
 
-/// An environment with these arguments, and room for this many values.
+/// An environment with these arguments, and rom for this many values.
 fn environment_of(arguments: &[Concrete], capacity: usize) -> Environment
     ensures agrees { (m : Meaning) → Agrees m result (map some (map (value_of m) arguments.now)) }
     ensures known { (nodes : _) → Each (Knows nodes) arguments.now → KnowsAll nodes result }

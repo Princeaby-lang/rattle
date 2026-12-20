@@ -33,15 +33,15 @@ from RattleDenotation.Denotation use finish_with, run_action
 from RattleDenotation.Expressions use Locals, update
 from RattleFunction.Agreement use IsWellFormed
 use RattleLanguage.Bytes as Mir
-from RattleLanguage.Proofs.Information use BytesBelow
+from RattleLanguage.Profs.Information use BytesBelow
 from RattleLanguage.Syntax use Local, Ty
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -49,7 +49,7 @@ from std.Path use fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {it : Run} {known : Known} {now : MirState} where
   pub offers_less :
-      {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bool} (less : Mir.Bytes)
+      {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bol} (less : Mir.Bytes)
       → BytesBelow size less image
       → Offers it known now image size source is_whole start
       → Offers it known now less size source is_whole start
@@ -79,20 +79,20 @@ mod _ {it : Run} {known : Known} {now : MirState} where
           stands = λ regs bytes. source_is_shown value regs bytes found source;
         }
 
-    pub offer_in_reach : {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bool}
+    pub offer_in_reach : {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bol}
         → Offers it known now image size source is_whole start
         → MayRead (ground_at it now) start size
     offer_in_reach {size = size} {start} {source} {is_whole} offers =
         lies_in_reach it scope valid settled start size is_whole source offers.lies
 
-    pub offer_ends : {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bool}
+    pub offer_ends : {image : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bol}
         → Offers it known now image size source is_whole start
         → start + size < 2 ^ 64
     offer_ends {size = zero} offers = omega only offers.is_word
     offer_ends {size = suc last} offers = omega only (offer_in_reach offers last omega).1
 
     pub offers_part :
-        {whole : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bool} (image : Mir.Bytes)
+        {whole : Mir.Bytes} {size start : ℕ} {source : Source} {is_whole : Bol} (image : Mir.Bytes)
         (offset part : ℕ)
         → offset + part ≤ size
         → ((i : ℕ) → i < part → whole (offset + i) ≡ image i)
@@ -121,7 +121,7 @@ pub update_drafted :
 update_drafted known _ target _ _ value =
     fun_ext λ local. same (eqb local target) (known.locals local)
   where
-    same : (test : Bool) (old : Option Value)
+    same : (test : Bol) (old : Option Value)
         → cond test (some value) (cond test none old) ≡ cond test (some value) old
     same true _ = refl
     same false _ = refl
@@ -238,14 +238,14 @@ takes_by_defining {it} {scope} {loan = loan} {before = before} {after} is_free i
 
 pub giving_rule :
     {it : Run} {scope : Scope} {from to : Code} (taken : Taken) (target : Local) (after : Loans)
-    (action : Locals → Option Action) (Good : Known → Value → Type 0)
+    (action : Locals → Option Action) (God : Known → Value → Type 0)
     → (scope.depth ≤ taken.depth) × (taken.depth ≤ it.call.scene.area)
     → ((known : Known) (now : MirState)
         → IsSettled it scope known now
-        → CanGive (Good known) (action known.locals))
+        → CanGive (God known) (action known.locals))
     → ((known : Known) (value : Value) (now : MirState) (tree : Computation) (ty : Ty)
         → IsSettled it scope known now
-        → Good known value
+        → God known value
         → get_elem? (types it) target ≡ some ty
         → has_type it.context value ty ≡ true
         → Assigns it scope taken from to known now tree (λ _ _. Unit) target value after)
@@ -253,11 +253,11 @@ pub giving_rule :
         (leaving after [])
         (λ locals. run_action (action locals) >>= finish_with it.context (types it) locals target)
         from to
-giving_rule {it} taken target after action Good fits can_give =
-    defining_rule {taken = taken} {IsAnswer = λ known value _. Good known value}
+giving_rule {it} taken target after action God fits can_give =
+    defining_rule {taken = taken} {IsAnswer = λ known value _. God known value}
       {Gives = λ _ _ _ _ _. Unit} fits taken target (λ value. value) after (omega, fits.1)
       λ known now rest settled points own Extra fit lasts still given then.
         let finish = finish_with it.context (types it) known.locals target in
         as_tree (bind_assoc (run_action (action known.locals)) finish rest) (
-          finds_by_giving (Good known) (λ value. finish value >>= rest) (action known.locals)
+          finds_by_giving (God known) (λ value. finish value >>= rest) (action known.locals)
             (can_give known now settled) points own Extra fit lasts still given then)

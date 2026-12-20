@@ -27,7 +27,7 @@ from Rattle.x86_processor.specs.Processor use Abi, x86
 from RattleFunction.Processor use Access, Processor, Rights, atomic
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use cond_of_true, eqb_self
+from RattleLemmas.Profs.Tests use cond_of_true, eqb_self
 from RattleLists.Cases use by_test
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
@@ -36,9 +36,9 @@ from RattleThreads.Buffers use
 from RattleThreads.Machine use
     Host as Executable, Label, MayBeAlone, MayRetire, Process, ProcessStep, Task
 from RattleThreads.Runs use MayWrite, ProcessSteps, is_being_filled, is_update
-from RattleX86Words.Proofs.Addresses use canonical_of_low
-from RattleX86Words.Proofs.Equality use beq_of_eq
-from RattleX86Words.Proofs.Lists use map_source, mem_of_contains, not-mem-nil, range'_bounds
+from RattleX86Words.Profs.Addresses use canonical_of_low
+from RattleX86Words.Profs.Equality use beq_of_eq
+from RattleX86Words.Profs.Lists use map_source, mem_of_contains, not-mem-nil, range'_bounds
 from X86.Base.Address use Contents, Contents-read, Contents-write, Loc, Loc-Value, Loc-place, PAddr
 from X86.Base.Bits use toNat
 use X86.Base.Table
@@ -46,7 +46,7 @@ from X86.Init use eqNat, if◌then◌else◌, ◌==◌, ◌∈◌
 from X86.Machine.Memory use Agent, RmwKind, view
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req, Req-Ans
-from X86.Proofs.Bytes use
+from X86.Profs.Bytes use
     Contents-holds_place, Contents-read_congr, Contents-read_write_place, Loc-place_loc, nodup
 from X86.State.Interrupt use Exception
 from X86.State.Mode use Regs-inUserMode
@@ -62,7 +62,7 @@ from X86User.Machine.Kernel use Kernel
 from X86User.Machine.Modelled use CommitsInModel, Thread-Modelled
 from X86User.Machine.Pins use Thread-accesses, Thread-updates
 from X86User.Machine.UserMachine use Thread, UserMachine
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -117,7 +117,7 @@ patched_in_vain patch old unchanged address =
         ])
       refl
 
-unless_listed : (test : Bool) (loc : Loc) {it : PAddr}
+unless_listed : (test : Bol) (loc : Loc) {it : PAddr}
     → it ∈ (if test then [] else loc)
     → (test ≡ false) × it ∈ loc
 unless_listed true _ listed = absurd (not-mem-nil listed)
@@ -140,7 +140,7 @@ updated_word (atomic (Access.updates word)) _ = (word, refl)
 updated_word _ never = absurd (false≢true never)
 
 mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : Interface}
-    {κ : Type 0} {K : Kernel I κ} {real : UserMachine I κ} {frame_of : ℕ → ℕ} {is_spare : ℕ → Bool}
+    {κ : Type 0} {K : Kernel I κ} {real : UserMachine I κ} {frame_of : ℕ → ℕ} {is_spare : ℕ → Bol}
     {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ} {id : ThreadId}
     (tied : IsTied machine abi host K real frame_of is_spare seat now slot id) where
   abbrev pub EachExecutes : Registers → Log → (saved : Regs) → Prog Regs → Type 0
@@ -237,10 +237,10 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
             })
           (witness.4 address (sym (same_write_rights witness.0 address) ∙ may))
 
-  abbrev Runs : Regs → Bool → Prog Regs → Task (x86 machine abi) → Bool → Type 0
+  abbrev Runs : Regs → Bol → Prog Regs → Task (x86 machine abi) → Bol → Type 0
   Runs = IsRunning machine abi host frame_of now.mapped (now.stable id)
 
-  commit_is_modeled : {saved r : Regs} {delayed has_retired : Bool} (task : Task (x86 machine abi))
+  commit_is_modeled : {saved r : Regs} {delayed has_retired : Bol} (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → Runs saved delayed (Prog.ret r) task has_retired
       → CommitsInModel saved r (Regs-inUserMode r)
@@ -260,7 +260,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
       subst⁻¹ (CommitsInModel saved r) in_user unchanged
 
   only_raises :
-      {saved : Regs} {delayed has_retired : Bool} (how : Exit) (task : Task (x86 machine abi))
+      {saved : Regs} {delayed has_retired : Bol} (how : Exit) (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → Runs saved delayed (Prog.exit how) task has_retired
       → (fault : Exception) × (how ≡ Exit.raise fault)
@@ -273,7 +273,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   only_raises _ _ _ (in_entry _ _ _ is_entry each) =
       let inside = each true λ _. refl in absurd (enters inside.attempt is_entry _ inside.gets)
 
-  fetch_is_modeled : (saved : Regs) (delayed : Bool) (rest : Prog Regs)
+  fetch_is_modeled : (saved : Regs) (delayed : Bol) (rest : Prog Regs)
       → toNat saved.rip < 2 ^ 47
       → IsOrdinary saved.user
       → IsFetching saved.rip rest
@@ -285,7 +285,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   fetch_is_modeled _ _ (Prog.exit (Exit.raise _)) _ _ _ = tt
   fetch_is_modeled _ _ _ _ _ never = absurd never
 
-  pub thread_is_modeled : (thread : Thread I κ) {has_retired : Bool}
+  pub thread_is_modeled : (thread : Thread I κ) {has_retired : Bol}
       → InUserMode machine abi host frame_of now.mapped
           (now.stable id)
           thread
@@ -294,7 +294,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
       → Thread-Modelled K real.kernel slot thread
   thread_is_modeled thread = by_task thread _ refl
     where
-      by_task : (it : Thread I κ) (task : Task (x86 machine abi)) {has_retired : Bool}
+      by_task : (it : Thread I κ) (task : Task (x86 machine abi)) {has_retired : Bol}
           → now.tasks id ≡ task
           → InUserMode machine abi host frame_of now.mapped (now.stable id) it task has_retired
           → Thread-Modelled K real.kernel slot it
@@ -324,7 +324,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
           → MayWrite host now id address)
 
   changed_is_calm :
-      {saved : Regs} {delayed has_retired : Bool} {loc : Loc} {f : Loc-Value loc → Loc-Value loc}
+      {saved : Regs} {delayed has_retired : Bol} {loc : Loc} {f : Loc-Value loc → Loc-Value loc}
       {next : Loc-Value loc → Prog Regs} (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → Runs saved delayed (Prog.ask (Req.rmw RmwKind.lock loc f) next) task has_retired
@@ -373,7 +373,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
           own written)
 
   request_uses :
-      (saved : Regs) (delayed : Bool) {has_retired : Bool} (request : Req)
+      (saved : Regs) (delayed : Bol) {has_retired : Bol} (request : Req)
       (next : Req-Ans request → Prog Regs)
       → Runs saved delayed (Prog.ask request next) (now.tasks id) has_retired
       → IsJustified tied saved request next
@@ -410,7 +410,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   request_uses _ _ _ _ _ _ _ _ _ _ (inl listed) = absurd (not-mem-nil listed)
   request_uses _ _ _ _ _ _ _ _ _ _ (inr listed) = absurd (not-mem-nil listed)
 
-  fetch_uses_nothing : (saved : Regs) (delayed : Bool) (rest : Prog Regs)
+  fetch_uses_nothing : (saved : Regs) (delayed : Bol) (rest : Prog Regs)
       → IsFetching saved.rip rest
       → (space : AddressSpace) (seen : Contents) (kind : AccessKind) (it : PAddr)
       → ¬ Uses {I = I} {κ = κ} space seen (Thread.running saved delayed rest) kind it
@@ -423,7 +423,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   fetch_uses_nothing _ _ (Prog.exit _) _ _ _ _ _ (inr listed) = not-mem-nil listed
   fetch_uses_nothing _ _ _ never _ _ _ _ _ = absurd never
 
-  pub uses_soundly : (thread : Thread I κ) {has_retired : Bool}
+  pub uses_soundly : (thread : Thread I κ) {has_retired : Bol}
       → InUserMode machine abi host frame_of now.mapped
           (now.stable id)
           thread
@@ -435,7 +435,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   unfolding Thread-accesses Thread-updates
   uses_soundly thread = by_task thread _ refl
     where
-      by_task : (own : Thread I κ) (task : Task (x86 machine abi)) {has_retired : Bool}
+      by_task : (own : Thread I κ) (task : Task (x86 machine abi)) {has_retired : Bol}
           → now.tasks id ≡ task
           → InUserMode machine abi host frame_of now.mapped (now.stable id) own task has_retired
           → (space : AddressSpace) (seen : Contents) (kind : AccessKind) (it : PAddr)

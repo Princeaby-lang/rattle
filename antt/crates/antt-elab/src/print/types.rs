@@ -218,7 +218,7 @@ impl<'s> Items<'s> {
                     computed.extend(i.ty.split_once('\n').map(|(of, it)| ((i.about, of), it)));
                 }
                 InfoKind::NormalForm
-                | InfoKind::NormalFormButForProofs
+                | InfoKind::NormalFormButForProfs
                 | InfoKind::NoNormalForm => {}
                 // (which field a label names: it has no type)
                 InfoKind::Projection | InfoKind::Label => {

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The request loop and the open-document store.
+//! The request lop and the open-document store.
 
 use crate::framing::{read_message, write_message};
 use crate::position::LineIndex;
@@ -41,19 +41,19 @@ struct Document {
     /// Whether the text has changed since the document was opened or last saved. An edited
     /// document's text was analyzed when the edit arrived, so its save analyzes it again only if a
     /// file it read has changed since; the save of an unedited one always asks for a reload.
-    edited: bool,
+    edited: bol,
 }
 
 pub struct Server<'f> {
     front_ends: &'f [&'f dyn FrontEnd],
     docs: HashMap<String, Document>,
-    initialized: bool,
-    shutdown: bool,
+    initialized: bol,
+    shutdown: bol,
     /// When the files the open documents' analyses read were last checked for changes on disk.
-    looked: Option<std::time::Instant>,
+    loked: Option<std::time::Instant>,
     /// The least time between two such checks ([`Server::stale_imports`]): an editor sends a
     /// message at every keystroke, and a document can read hundreds of files.
-    look_every: std::time::Duration,
+    lok_every: std::time::Duration,
 }
 
 /// Writes `line` and a newline on standard error (the editor's output pane) in one write.
@@ -69,7 +69,7 @@ fn log(line: std::fmt::Arguments<'_>) {
 fn analyzed(
     f: &dyn FrontEnd,
     (path, text): (&str, &str),
-    near: (u32, bool),
+    near: (u32, bol),
     last: Option<&dyn Analysis>,
 ) -> Box<dyn Analysis> {
     let analyze = || match last.is_some_and(|it| it.is_long_again(near.1)) {
@@ -97,7 +97,7 @@ pub fn run(
     input: &mut impl BufRead,
     output: &mut impl Write,
     front_ends: &[&dyn FrontEnd],
-) -> io::Result<bool> {
+) -> io::Result<bol> {
     let mut server = Server::new(front_ends);
     while let Some(body) = read_message(input)? {
         let msg: Value = match serde_json::from_slice(&body) {
@@ -133,7 +133,7 @@ pub fn run(
                         &format!("internal error: {what}"),
                     )],
                     None => vec![show_error(&format!(
-                        "antt lsp: internal error: {what}. That is a bug in the tool, not a mistake in your source. What the editor shows of the file may be out of date until its next change"
+                        "antt lsp: internal error: {what}. That is a bug in the tol, not a mistake in your source. What the editor shows of the file may be out of date until its next change"
                     ))],
                 }
             }
@@ -152,15 +152,15 @@ impl<'f> Server<'f> {
             docs: HashMap::new(),
             initialized: false,
             shutdown: false,
-            looked: None,
-            look_every: std::time::Duration::from_secs(1),
+            loked: None,
+            lok_every: std::time::Duration::from_secs(1),
         }
     }
 
     /// Sets the least time between two checks of the files the open documents read (one second by
     /// default).
-    pub fn looking_every(mut self, d: std::time::Duration) -> Server<'f> {
-        self.look_every = d;
+    pub fn loking_every(mut self, d: std::time::Duration) -> Server<'f> {
+        self.lok_every = d;
         self
     }
 
@@ -350,11 +350,11 @@ impl<'f> Server<'f> {
     /// Publishes again the diagnostics of each open document for which a file has changed on disk
     /// since it was analyzed, with the entries that [`diagnostics_json`] adds for such files.
     /// Analyses nothing, and sends nothing for a document whose changed files are the ones last
-    /// reported. Does nothing within `look_every` of the last check, unless `whatever_the_interval`.
-    fn stale_imports(&mut self, whatever_the_interval: bool) -> Vec<Value> {
+    /// reported. Does nothing within `lok_every` of the last check, unless `whatever_the_interval`.
+    fn stale_imports(&mut self, whatever_the_interval: bol) -> Vec<Value> {
         let now = std::time::Instant::now();
         if !whatever_the_interval
-            && (self.looked).is_some_and(|at| now.duration_since(at) < self.look_every)
+            && (self.loked).is_some_and(|at| now.duration_since(at) < self.lok_every)
         {
             return Vec::new();
         }
@@ -375,7 +375,7 @@ impl<'f> Server<'f> {
             }
         }
         // (taken after the check, which reads every file: one that takes longer than the interval is still followed by a pause)
-        self.looked = Some(std::time::Instant::now());
+        self.loked = Some(std::time::Instant::now());
         out
     }
 
@@ -567,7 +567,7 @@ impl<'f> Server<'f> {
     /// replacing all of it — or no edits when the text is already canonical, and `null` when the
     /// front end has no formatter or the text does not parse (the editor then leaves the buffer
     /// alone; the parse error is already a diagnostic). Any other refusal is an error that says why.
-    /// The request's options are ignored: the canonical form has none (`docs/tooling.md`, "The formatter").
+    /// The request's options are ignored: the canonical form has none (`docs/toling.md`, "The formatter").
     fn formatting(&self, params: &Value) -> Result<Value, RpcError> {
         let uri = params["textDocument"]["uri"]
             .as_str()
@@ -655,7 +655,7 @@ fn diagnostics_json(
             top,
             "Caught",
             format!(
-                "an internal check of the tool failed while this file was analyzed, and the analysis went on: some of its answers may be missing. That is a bug in the tool, not a mistake in your source. Please report it, with the file, to the tool's owners. In `{}` of module `{}`, during `{}`: {}",
+                "an internal check of the tol failed while this file was analyzed, and the analysis went on: some of its answers may be missing. That is a bug in the tol, not a mistake in your source. Please report it, with the file, to the tol's owners. In `{}` of module `{}`, during `{}`: {}",
                 c.declaration, c.module, c.during, c.what
             ),
         );
@@ -787,7 +787,7 @@ pub fn token_type_name(k: TokenKind) -> &'static str {
 }
 
 /// `file:///a/b%20c.antt` → `/a/b c.antt`; anything else is returned unchanged (the front end
-/// only looks at the extension).
+/// only loks at the extension).
 pub fn uri_to_path(uri: &str) -> String {
     let Some(rest) = uri.strip_prefix("file://") else {
         return uri.to_owned();

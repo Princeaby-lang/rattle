@@ -53,7 +53,7 @@ from mathlib.Prelude.Algebra use
     Pi-has_zero, ZeroHom, ZeroHom-coded, ZeroHom-fun_like, ZeroHom-fun_like-coe,
     ZeroHom-zero_hom_class, ZeroHomClass, map-eq-zero_iff, map-zero
 from mathlib.Prelude.Base use
-    Coded, Nonempty, Zero, ap, ap_proof, back, by_em, codes, congr_fun, dec, enc, eqv, fun_ext,
+    Coded, Nonempty, Zero, ap, ap_prof, back, by_em, codes, congr_fun, dec, enc, eqv, fun_ext,
     in_eq, in_ex, in_not, in_refl, in_true, law, logic, none, nonempty_elim, obtain, obtain₂,
     or_elim, out_eq, propext, refl, some, subst, suppose_not, sym, via, ↔_mp, ↔_mpr, ∃, ∅, 𝟘, ¬ᵖ◌,
     ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₁, ◌⬝◌, ⟦◌⟧
@@ -120,7 +120,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use rec_top_coe, some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map, untop
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-zero
 
 -- If `Γ` is linearly ordered and `R` has zero, then `HahnSeries Γ R` consists of formal series over
@@ -255,7 +255,7 @@ pub mod HahnSeries where
       map-coeff x f g = refl
 
       pub map-zero : (f : ZeroHom R S) → map 𝟘 f ≡ 𝟘
-      map-zero f = ext (fun_ext λ g. map-coeff 𝟘 f g ∙ Root.map-zero f)
+      map-zero f = ext (fun_ext λ g. map-coeff 𝟘 f g ∙ Rot.map-zero f)
 
       pub support-map-subset :
           (x : HahnSeries Γ R) (f : ZeroHom R S) → support (map x f) ⊆ support x
@@ -400,7 +400,7 @@ pub mod HahnSeries where
   map-single {a} f = ext (
       fun_ext λ g.
         by_em (g ≡ a) (λ e. rw (map-coeff, e, coeff-single_same, coeff-single_same))
-          λ n. rw (map-coeff, coeff-single_of_ne n, coeff-single_of_ne n, Root.map-zero))
+          λ n. rw (map-coeff, coeff-single_of_ne n, coeff-single_of_ne n, Rot.map-zero))
 
   mod _ {ℓ κ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ {R : Type κ} ⦃cR : Coded R⦄ ⦃oΓ : PartialOrder Γ⦄
       ⦃zeroR : Zero R⦄ where
@@ -485,7 +485,7 @@ pub mod HahnSeries where
 
     pub order_top-single-le : {a : Γ} {r : R} → ↑⊤ a ≤ order_top (⟦ single {R = R} a ⟧ r)
     order_top-single-le {a} {r} =
-        by_em (r ≡ 𝟘) (λ hr. rw (hr, Root.map-zero (single a), order_top-zero) le-top)
+        by_em (r ≡ 𝟘) (λ hr. rw (hr, Rot.map-zero (single a), order_top-zero) le-top)
           λ n. rw (order_top-single n) (le_refl _)
 
     pub lt-order_top-single :
@@ -610,7 +610,7 @@ pub mod HahnSeries where
     leading_coeff-eq {x} =
         by_em (x ≡ 𝟘) (λ h. rw (h, leading_coeff-zero))
           λ h. grind only (leading_coeff_of_ne-zero h,
-            ap_proof WithTop.untop (order_top_of_ne-zero h) (order_top-ne-top.1 h), order_of_ne h)
+            ap_prof WithTop.untop (order_top_of_ne-zero h) (order_top-ne-top.1 h), order_of_ne h)
 
     -- Create a `HahnSeries` with a `Finsupp` as coefficients.
     unfoldable pub of_finsupp : ZeroHom (Γ →₀ R) (HahnSeries Γ R)
@@ -648,7 +648,7 @@ pub mod HahnSeries where
       unfoldable pub emb_domain : (f : Γ ↪o Γ') → HahnSeries Γ R → HahnSeries Γ' R
       unfolding Set Set.image ◌∈ᵖ◌
       emb_domain f a = record {
-        coeff = λ b. diteᶜ (b ∈ᵖ ⟦ f ⟧ '' support a) (λ h. a.coeff (Classical.choose h)) λ _. 𝟘;
+        coeff = λ b. diteᶜ (b ∈ᵖ ⟦ f ⟧ '' support a) (λ h. a.coeff (Classical.chose h)) λ _. 𝟘;
         is_pwo_support'' =
             unfold ◌≤ᵖ◌ in
             Set.IsPwo.mono
@@ -665,8 +665,8 @@ pub mod HahnSeries where
           by_em (a ∈ support x)
             (λ ha. rw (dite-eq_left (Set.mem-image_of_mem ⟦ f ⟧ ha) {α = R},
               Injective.unfold (RelEmbedding.injective f)
-                (Classical.choose (Set.mem-image_of_mem ⟦ f ⟧ ha)) a
-                (dec (Classical.choose_spec (Set.mem-image_of_mem ⟦ f ⟧ ha) ⬝₁))))
+                (Classical.chose (Set.mem-image_of_mem ⟦ f ⟧ ha)) a
+                (dec (Classical.chose_spec (Set.mem-image_of_mem ⟦ f ⟧ ha) ⬝₁))))
             λ ha.
               rw
                 (dite-eq_right
@@ -699,7 +699,7 @@ pub mod HahnSeries where
           → (emb_domain f x).coeff b ≡ 𝟘
       unfolding emb_domain
       emb_domain-notin-image-support {x} hb =
-          dite-eq_right hb {t = λ h. x.coeff (Classical.choose h)} {e = λ _. 𝟘}
+          dite-eq_right hb {t = λ h. x.coeff (Classical.chose h)} {e = λ _. 𝟘}
 
     mod _ {μ} {R : Type μ} ⦃cR : Coded R⦄ ⦃oΓ : PartialOrder Γ⦄ ⦃zeroR : Zero R⦄
         ⦃oΓ' : PartialOrder Γ'⦄ {f : Γ ↪o Γ'} where
@@ -735,7 +735,7 @@ pub mod HahnSeries where
                   (emb_domain-notin-image-support (
                       by_em (r ≡ 𝟘)
                         (λ hr.
-                          simp (hr, Root.map-zero, support-zero, Set.image-empty,
+                          simp (hr, Rot.map-zero, support-zero, Set.image-empty,
                               Set.mem-empty_iff_false, logic)
                             tt)
                         λ hr.

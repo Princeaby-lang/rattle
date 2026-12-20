@@ -20,7 +20,7 @@ from RattleMachine.World use World, access_at, perform_plain, plain_access, refu
 from RattleMemory.Memory use
     Block, BlockKind, Memory, MemoryChoice, ThreadId, access, allocate, block_id, deallocate,
     has_address, is_clear_of, is_pages, new_block, pages, perform_memory, pointer_into
-from RattleMemory.Proofs.Memory use is_clear
+from RattleMemory.Profs.Memory use is_clear
 from RattleMemory.Result use
     Result, assume, done, impossible, require, ◌>>=◌ as and_with, ◌>>◌ as and_next
 from RattleSep.Assertion {𝓁} use ⊆_least
@@ -36,13 +36,13 @@ from RattleSep.State.Spans {𝓁} use by_address, bytes_close, bytes_open
 from RattleSep.State.Steps {𝓁} use
     after_plain, access_is, heap_step, plain_done, plainly, stepped, with_heap
 from RattleSep.State.Values {𝓁} use replaced, values_insert, values_remove
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', at_join, at_mono, first, forget, itself, mono, same,
     second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use covers, located
 from RattleTriples.Memory {𝓁} use
     BlockState, Machine, allocation, bytes_at, freed, in_use, untouched, values_at
@@ -53,9 +53,9 @@ from RattleTriples.State.Blocks {𝓁} use
 from RattleTriples.State.Bytes {𝓁} use
     Contents, Shapes, Stored, absent, bytes_state, contents_of, shape, shape_of, shapes, share_of,
     stored, stored_in
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem?-eq-none, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -76,10 +76,10 @@ get_snoc {A} new (x ∷ xs) (suc j) =
 pub unborn : (memory : Memory) → get_elem? memory (length memory) ≡ none
 unborn memory = get_elem?-eq-none memory {n = length memory} omega
 
-and_left : (a b : Bool) → (a && b) ≡ true → a ≡ true
+and_left : (a b : Bol) → (a && b) ≡ true → a ≡ true
 and_left a b e = grind_qf only e
 
-and_right : (a b : Bool) → (a && b) ≡ true → b ≡ true
+and_right : (a b : Bol) → (a && b) ≡ true → b ≡ true
 and_right a b e = grind_qf only e
 
 clear_unused : (r : Range) (a : ℕ)
@@ -142,7 +142,7 @@ mod _ ⦃D : Declarations⦄ where
                 h.3)
         ]
     where
-      three : (a b c : Bool) (r : Result (Pointer × Memory))
+      three : (a b c : Bol) (r : Result (Pointer × Memory))
           → (and_next (assume a) (and_next (assume b) (and_next (assume c) r)) ≡ impossible)
             ⊎ ((and_next (assume a) (and_next (assume b) (and_next (assume c) r)) ≡ r)
                 × (a ≡ true)
@@ -166,7 +166,7 @@ contents_with :
 contents_with memory later b it old r new got e inside =
     λ i j a. (one j a (eqb j b) refl ∙ ap (λ o. stored_in o a) (sym (e j))) i
   where
-    one : (j a : ℕ) (t : Bool)
+    one : (j a : ℕ) (t : Bol)
         → eqb j b ≡ t
         → cond (t && in_range r a) (new a) (contents_of memory j a)
           ≡ stored_in (cond t (some it) (get_elem? memory j)) a
@@ -176,15 +176,15 @@ contents_with memory later b it old r new got e inside =
         ap (λ o. cond (in_range r a) (new a) (stored_in o a)) (ap (get_elem? memory) is ∙ got)
         ∙ inside a
 
-abbrev pub fresh_block : BlockKind → Range → (ℕ → Byte) → (writable : Bool) → Block
+abbrev pub fresh_block : BlockKind → Range → (ℕ → Byte) → (writable : Bol) → Block
 fresh_block kind r contents writable = record (new_block kind r contents) { writable = writable }
 
 -- The live block that an `allocation` describes. It may have holes, whose bytes nobody owns.
 pub record Described (memory : Memory) (b : BlockId) (kind : BlockKind) (r : Range) : Type 0 where
   pub contents : ℕ → Byte
   pub holes : List Range
-  pub exposed : Bool
-  pub writable : Bool
+  pub exposed : Bol
+  pub writable : Bol
   pub got :
       get_elem? memory b
       ≡ some (record (fresh_block kind r contents writable) { holes = holes; exposed = exposed })
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       ∙ ap {B = Labels} (λ (s : Shapes) j. label_of (s j)) (shapes_with memory later b it e)
 
   pub core_add :
-      (memory : Memory) (h : History) (kind : BlockKind) (r : Range) (f : ℕ → Byte) (w : Bool)
+      (memory : Memory) (h : History) (kind : BlockKind) (r : Range) (f : ℕ → Byte) (w : Bol)
       → all (is_clear_of r) memory ≡ true
       → Update emp (heap_core memory h) (
           heap_core (memory ++ [ fresh_block kind r f w ]) h
@@ -256,7 +256,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           (along layout_state (shapes_with memory (memory ++ [ it ]) b it (get_snoc it memory))))
     finish [ "core", "token", "values", "rest" ] itself
     where
-      no_holes : (t : Bool) → t ≡ (t && true)
+      no_holes : (t : Bol) → t ≡ (t && true)
       no_holes true = refl
       no_holes false = refl
 
@@ -279,7 +279,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     where
       by_life : (it : Block)
           → get_elem? memory b ≡ some it
-          → (t : Bool) → it.live ≡ t
+          → (t : Bol) → it.live ≡ t
           → cond {A = BlockState} t (in_use (it.kind, it.addresses)) (freed (it.kind, it.addresses))
             ≡ in_use (kind, r)
           → Described memory b kind r
@@ -356,7 +356,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                 (bytes_close {id = b} whole p r.size (λ _. x) (h.views me) refl)
             have [ "token" ] [ "token" ] (
                 to_view (h.views me) (variable_objective _ _ _ _)
-                ⨾ at_mono _ (choosing _ (b, refl) itself ⨾ same (allocation kind p r.size)))
+                ⨾ at_mono _ (chosing _ (b, refl) itself ⨾ same (allocation kind p r.size)))
             have [ "lasting" ] [ "lasting" ] (
                 along lasting_state (
                   same_labels w.memory later b it (get_snoc it w.memory)
@@ -378,7 +378,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     -- An operation that takes some bytes out of a block, by a hole or by ending its life.
     heap_remove :
         (o : MemoryOp) (choice : MemoryChoice o) (answer : MemoryAnswer o) (kind : BlockKind)
-        (r : Range) (holes : List Range → List Range) (lives : Bool) (b : BlockId) (p : Pointer)
+        (r : Range) (holes : List Range → List Range) (lives : Bol) (b : BlockId) (p : Pointer)
         (size : ℕ) (xs : Bytes)
         → block_id p ≡ some b
         → is_inside (range p.address size) r ≡ true
@@ -478,7 +478,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                   ])
               refl
 
-        gone : (s : Stored) (had lost : Bool)
+        gone : (s : Stored) (had lost : Bol)
             → cond lost absent (cond had s absent) ≡ cond (had && not lost) s absent
         gone s true true = refl
         gone s true false = refl
@@ -515,7 +515,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         inside_itself : (r : Range) → is_inside r r ≡ true
         inside_itself r = grind
 
-        nothing_left : (inside mapped : Bool) → false ≡ ((inside && mapped) && not inside)
+        nothing_left : (inside mapped : Bol) → false ≡ ((inside && mapped) && not inside)
         nothing_left false _ = refl
         nothing_left true true = refl
         nothing_left true false = refl
@@ -537,7 +537,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
     pub heap_free :
         (o : MemoryOp) (choice : MemoryChoice o) (answer : MemoryAnswer o) (kind : BlockKind)
-        (may_free : BlockKind → Bool) (b : BlockId) (p : Pointer) (size : ℕ) (xs : Bytes)
+        (may_free : BlockKind → Bol) (b : BlockId) (p : Pointer) (size : ℕ) (xs : Bytes)
         → block_id p ≡ some b
         → may_free kind ≡ true
         → perform_memory D.target o choice w.memory
@@ -549,7 +549,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         heap_end o choice answer kind (λ holes. holes) b p size xs in_block
           (λ d found.
             let allowed : (eqb size size && may_free kind) ≡ true = grind only may in
-            let freeing = λ (y : BlockId × Block) (t : Bool).
+            let freeing = λ (y : BlockId × Block) (t : Bol).
               and_next (require t) (succeeds (set w.memory y.0 (record y.1 { live = false }))) in
             on_memory
             ∙ ap (λ y. and_with y λ m. succeeds {A = MemoryAnswer o × Memory} (answer, m))
@@ -560,7 +560,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                   ∙ ap (freeing (b, block_of d)) allowed))
           λ _. is_access
 
-    unmaps : (b : BlockId) (p : Pointer) (size : ℕ) (r : Range) (lives : Bool)
+    unmaps : (b : BlockId) (p : Pointer) (size : ℕ) (r : Range) (lives : Bol)
         → p.address % D.target.page_size ≡ 0
         → (size % D.target.page_size ≡ 0) ⊎ (p.address + size ≡ end_of r)
         → ltb size r.size ≡ lives
@@ -575,7 +575,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           is_pages it.kind
           && eqb (p.address % page) 0
           && (eqb (size % page) 0 || eqb (p.address + size) (end_of it.addresses)) in
-        let unmapping = λ (y : BlockId × Block) (t live : Bool). and_next (require t) (
+        let unmapping = λ (y : BlockId × Block) (t live : Bol). and_next (require t) (
           succeeds (
             set w.memory y.0
               (record y.1 { holes = range p.address size ∷ y.1.holes; live = live }))) in
@@ -621,6 +621,6 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             one_more (in_range mapping a) (in_range hole a) (any (λ old. in_range old a) d.holes))
           (unmaps b p size mapping true part.starts_a_page part.ends_a_page lives) (λ _. refl) refl
       where
-        one_more : (inside new old : Bool)
+        one_more : (inside new old : Bol)
             → (inside && not (new || old)) ≡ ((inside && not old) && not new)
         one_more inside new old = grind_qf

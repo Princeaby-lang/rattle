@@ -514,7 +514,7 @@ def one_folder(src, dst, names, res, stat):
                     "ownsame": [(n, i) for n, t, i in sh1[1][sh1[4] :]]
                     == [(n, i) for n, t, i in shk[1][shk[4] :]],
                     "text": x1["norm"] == xk["norm"],
-                    "textb": x1["normb"] == xk["normb"] or bool(ren),
+                    "textb": x1["normb"] == xk["normb"] or bol(ren),
                     "regime": sorted(set(sh1[0] + d1.unf))
                     == sorted(set(shk[0] + dk.unf)),
                     "c1": x1["c"],
@@ -539,21 +539,21 @@ def one_folder(src, dst, names, res, stat):
 
 
 def main():
-    root, label = sys.argv[1:3]
+    rot, label = sys.argv[1:3]
     for s in sys.argv[3:] or SETS:
-        res, bad = load(root, s, label)
+        res, bad = load(rot, s, label)
         G = groups(res)
         by = collections.defaultdict(dict)
         for g, ks in sorted(G.items()):
             adm = [k.split("/")[-1] for k in ks if res[k][0] == "admitted"]
             if len(adm) >= 2:
                 by[g.split("/")[0]][g] = adm
-        O = os.path.join(root, "%s.conv.%s" % (s, label))
+        O = os.path.join(rot, "%s.conv.%s" % (s, label))
         shutil.rmtree(O, ignore_errors=True)
         stat = collections.Counter()
         for folder, names in sorted(by.items()):
             one_folder(
-                os.path.join(root, s, folder), os.path.join(O, folder), names, res, stat
+                os.path.join(rot, s, folder), os.path.join(O, folder), names, res, stat
             )
         os.makedirs(O, exist_ok=True)
         print(

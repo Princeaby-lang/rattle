@@ -46,7 +46,7 @@ impl<'a> Leaves<'a> {
         t
     }
 
-    /// `z. t`, a line or a tube: the walks look through the `Bind` and list `t` under one binder.
+    /// `z. t`, a line or a tube: the walks lok through the `Bind` and list `t` under one binder.
     fn bound(&mut self) -> TmId {
         let t = self.under();
         self.ts.add(Tm::Bind(self.ts.name("z"), t))
@@ -54,7 +54,7 @@ impl<'a> Leaves<'a> {
 
     /// A head of `plain` leaves and then `groups` groups, each of whose parts is a leaf or, where
     /// `group` says `true`, a `Bind` over one.
-    fn run(&mut self, plain: usize, groups: usize, group: &[bool]) -> Args {
+    fn run(&mut self, plain: usize, groups: usize, group: &[bol]) -> Args {
         let mut parts = self.leaves(plain);
         for _ in 0..groups {
             for &binds in group {

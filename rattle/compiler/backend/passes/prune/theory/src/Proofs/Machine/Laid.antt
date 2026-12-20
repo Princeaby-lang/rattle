@@ -12,23 +12,23 @@ from RattleLanguage.Value use BlockId
 from RattleLists.Elements use front_or_end, still_at
 from RattleMemory.Memory use
     Block, BlockKind, Memory, has_address, holds_static, is_clear_of, static
-from RattleMemory.Proofs.Memory use is_clear
-from RattleMirOptimizer.Proofs.Lists use snoc_length
-from RattlePruning.Proofs.Live use Every, LiveBytes, Scene, Unseen, Visible, hidden, old
-from RattlePruning.Proofs.Machine.Restoring use clear_if, passes_at
-from RattlePruning.Proofs.Options use every_both, every_cons, no_element
-from native.Bool use eqb
+from RattleMemory.Profs.Memory use is_clear
+from RattleMirOptimizer.Profs.Lists use snoc_length
+from RattlePruning.Profs.Live use Every, LiveBytes, Scene, Unseen, Visible, hidden, old
+from RattlePruning.Profs.Machine.Restoring use clear_if, passes_at
+from RattlePruning.Profs.Options use every_both, every_cons, no_element
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub lacks : StaticId → Memory → Bool
+abbrev pub lacks : StaticId → Memory → Bol
 lacks id = all λ block. not (holds_static id block)
 
-passes_if : (test : Block → Bool) (memory : Memory)
+passes_if : (test : Block → Bol) (memory : Memory)
     → ((id : ℕ) (block : Block) → get_elem? memory id ≡ some block → test block ≡ true)
     → all test memory ≡ true
 passes_if _ [] _ = refl
@@ -61,7 +61,7 @@ mod _ (scene : Scene) where
     pub found : Has new at block
     pub takes : (address : ℕ) → in_range hole address ≡ true → has_address block address ≡ true
     pub is_possible : (0 < hole.start) × (end_of hole < address_space (old scene).target)
-    pub has_room : (hole.start ≤ next) × (next + more ≤ end_of hole)
+    pub has_rom : (hole.start ≤ next) × (next + more ≤ end_of hole)
     pub apart : (id : BlockId) (other : Block) (address : ℕ)
         → Visible scene id
         → Has new id other
@@ -76,14 +76,14 @@ mod _ (scene : Scene) where
   by_kind : {P : Type 0} (id : BlockId) → (Visible scene id → P) → (hidden scene id ≡ true → P) → P
   by_kind {P} id visible stored = by_test _ refl
     where
-      by_test : (test : Bool) → hidden scene id ≡ test → P
+      by_test : (test : Bol) → hidden scene id ≡ test → P
       by_test false is = visible is
       by_test true is = stored is
 
   not_both : {id : BlockId} → Visible scene id → ¬ (hidden scene id ≡ true)
   not_both visible is = false≢true (sym visible ∙ is)
 
-  is_false : (test : Bool) → ¬ (test ≡ true) → test ≡ false
+  is_false : (test : Bol) → ¬ (test ≡ true) → test ≡ false
   is_false false _ = refl
   is_false true never = absurd (never refl)
 
@@ -161,7 +161,7 @@ mod _ (scene : Scene) where
                 sym (
                   is_clear range holed.block address
                     (passes_at _ new holed.at holed.block clear holed.found) within)
-                ∙ holed.takes address (grind_qf only (inside, holed.has_room))))
+                ∙ holed.takes address (grind_qf only (inside, holed.has_rom))))
             λ id block _ found. passes_at _ new id block clear found
 
       pub clear_of_filled : (range : Range)
@@ -175,7 +175,7 @@ mod _ (scene : Scene) where
                 λ has. grind_qf only (holed.within id block address is found has, within, after))
             λ id block is found. clear_if range block λ address within.
               holed.apart id block address is found
-                (grind_qf only (within, after, before, holed.has_room))
+                (grind_qf only (within, after, before, holed.has_rom))
 
       -- Both get a block that is clear of the hole.
       pub still_holed : (a : Block)
@@ -189,7 +189,7 @@ mod _ (scene : Scene) where
         found = still_at new [ a ] holed.at holed.found;
         takes = holed.takes;
         is_possible = holed.is_possible;
-        has_room = holed.has_room;
+        has_rom = holed.has_rom;
         apart = λ id other address is found inside. elim (front_or_end new a id found) [
           | inl earlier ↦ holed.apart id other address is earlier inside
           | inr (_, same) ↦ is_false _ λ has.
@@ -219,7 +219,7 @@ mod _ (scene : Scene) where
         found = still_at new [ a ] holed.at holed.found;
         takes = holed.takes;
         is_possible = holed.is_possible;
-        has_room = omega only (holed.has_room, after, before);
+        has_rom = omega only (holed.has_rom, after, before);
         apart = λ id other address is found inside. elim (front_or_end new a id found) [
           | inl earlier ↦ holed.apart id other address is earlier inside
           | inr (last, _) ↦ absurd (not_both (rw last at is) stored)
@@ -228,6 +228,6 @@ mod _ (scene : Scene) where
           | inl earlier ↦ omega only (holed.within id other address is earlier has, after)
           | inr (_, same) ↦
               let own : has_address b address ≡ true = rw same has in
-              grind_qf only (own, after, holed.has_room)
+              grind_qf only (own, after, holed.has_rom)
         ];
       }

@@ -4,13 +4,13 @@
 -- A float direction stands for the real one that it points in exactly.
 
 from Prim.Native.Nat use ℕ
-from Rattle.fast.crate.proofs.Geometry.Planes use Near-one, one
+from Rattle.fast.crate.profs.Geometry.Planes use Near-one, one
 from Rattle.fast.specs.Refines use AllFinite, IsAlong, IsModest, IsUnitOf, Triple, exact, triple, ε
 from Rattle.lanes.specs.Lanes use Vectors, dot, over, times
-from Rattle.lemmas.specs.Estimate use Estimate, add_product, check, div, given, mul, root
+from Rattle.lemmas.specs.Estimate use Estimate, add_product, check, div, given, mul, rot
 from Rattle.lemmas.specs.Floats use IsFinite, real
 from Rattle.lemmas.specs.Lengths use
-    coordinates, direction, length-≤, length_moves, length_nonneg, length_squared, projection,
+    cordinates, direction, length-≤, length_moves, length_nonneg, length_squared, projection,
     same_vec
 from Rattle.lemmas.specs.Linear use
     atom, follows, linear, multiple, of_≡, to_≡, ℝ_algebra, ◌&◌, ◌≤±◌, ◌✕◌
@@ -42,7 +42,7 @@ mod _ where
       → (scale - 𝟙 ≤± ε / 64) × (exact u ∈ block (d ⊛ scale) (d ⊛ scale))
       → IsAlong u d
   along_by u d scale finite unit (close, scaled) =
-      let (x, y, z) = rw unit at (coordinates d) in
+      let (x, y, z) = rw unit at (cordinates d) in
       record {
         near = ((finite.0, (x, linear (scaled.0 & x ✕± close) (reify atom))),
             (finite.1, (y, linear (scaled.1 & y ✕± close) (reify atom))), (finite.2, (z,
@@ -83,7 +83,7 @@ mod _ where
           (float.1.1 & of_≡ same & size ✕± h.close & size ✕± k.close & size ✕± h.close ✕± k.close)
           (reify atom)))
 
--- Each size is a coordinate's own, so that a short vector does as well as a long one.
+-- Each size is a cordinate's own, so that a short vector does as well as a long one.
 mod _ (v : Vectors) (i : ℕ) (modest : IsModest (triple v i)) where
   unfolding follows
 
@@ -114,15 +114,15 @@ mod _ (v : Vectors) (i : ℕ) (modest : IsModest (triple v i)) where
   unit_scales =
       let w = exact (triple v i) in
       let (finite, long) = modest in
-      let (x, xx) = sized (v.x i) finite.0 (coordinates w).0 in
-      let (y, yy) = sized (v.y i) finite.1 (coordinates w).1 in
-      let (z, zz) = sized (v.z i) finite.2 (coordinates w).2 in
+      let (x, xx) = sized (v.x i) finite.0 (cordinates w).0 in
+      let (y, yy) = sized (v.y i) finite.1 (cordinates w).1 in
+      let (z, zz) = sized (v.z i) finite.2 (cordinates w).2 in
       let squares = xx & yy & zz & of_≡ (length_squared w) & long & long ✕ length_nonneg w in
       let sum =
         add_product binary32 (given z) (given z)
           (add_product binary32 (given y) (given y) (mul binary32 (given x) (given x))) in
       let divisor : Near L (L * ε / 108) _ L =
-        check (root binary32 sum L (L * ε / 145) L) (linear squares (reify atom)) in
+        check (rot binary32 sum L (L * ε / 145) L) (linear squares (reify atom)) in
       let apart : (L < 𝟘) ⊎ (𝟘 < L) = inr (by_margin 24 (linear long (reify atom))) in
       let k = inv L apart in
       let back = of_≡ (mul-inv L apart) in
@@ -144,9 +144,9 @@ mod _ (v : Vectors) (i : ℕ) (modest : IsModest (triple v i)) where
               (it.1.1 ✕ length_nonneg w & multiple (size a) back & multiple (real a) back & h.1.0)
               (reify atom)) in
       let (a, (b, c)) =
-        scales _ (coordinates w).0 x
-        & scales _ (coordinates w).1 y
-        & scales _ (coordinates w).2 z in
+        scales _ (cordinates w).0 x
+        & scales _ (cordinates w).1 y
+        & scales _ (cordinates w).2 z in
       let u : Triple = record { x = scaled (v.x i); y = scaled (v.y i); z = scaled (v.z i) } in
       let gap =
         length-≤ (exact u ⊛ L ⊖ w) {bound = ε / 64 * L} (linear long (reify atom))
@@ -180,4 +180,4 @@ mod _ (v : Vectors) (i : ℕ) (modest : IsModest (triple v i)) where
               & ≤±-abs (real a))
             (reify atom) in
       (d, h, (a.1, b.1, c.1), (M, (ahead, linear (undo & ahead ✕ large) (reify atom)),
-        (once _ (coordinates w).0 x, once _ (coordinates w).1 y, once _ (coordinates w).2 z)))
+        (once _ (cordinates w).0 x, once _ (cordinates w).1 y, once _ (cordinates w).2 z)))

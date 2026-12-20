@@ -8,7 +8,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use Share, half, whole
 from RattleContracts.Link {𝓁} use Loads
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Context use Context, concrete, type_layout
 from RattleDenotation.Expressions use nonzero_addresses
 from RattleDenotation.Program use Program
@@ -33,13 +33,13 @@ from RattleSep.State.Allocating {𝓁} use Placed
 from RattleSep.State.Initial {𝓁} use Loaded, initial_bytes, loaded_at, static_bytes, static_from
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Loading {𝓁} use context_with, first_value, terms_in, terms_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use others
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use others
 from RattleTrees.Node use Choice
 from RattleTriples.Memory {𝓁} use Machine, bytes_at, static_at
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -73,7 +73,7 @@ allocated target new align memory =
     three_checks _ (ltb 0 new.addresses.start && eqb (new.addresses.start % align) 0)
       (ltb (end_of new.addresses) (address_space target)) (all (is_clear_of new.addresses) memory)
   where
-    three_checks : (p : Pointer) (a b c : Bool)
+    three_checks : (p : Pointer) (a b c : Bol)
         → Defined
             (λ (r : Pointer × Memory). memory ++ [ new ] ≡ r.1)
             (and_then
@@ -82,7 +82,7 @@ allocated target new align memory =
     three_checks p true true true = refl
     three_checks p _ _ _ = tt
 
-abbrev pub is_other : ℕ → List Static → Bool
+abbrev pub is_other : ℕ → List Static → Bol
 is_other id [] = true
 is_other id (one ∷ rest) = not (eqb id one.id) && is_other id rest
 
@@ -91,7 +91,7 @@ Absent [] memory = Unit {0}
 Absent (one ∷ rest) memory =
     (all (λ old. not (holds_static one.id old)) memory ≡ true) × Absent rest memory
 
-all_with : (test : Block → Bool) (new : Block) (memory : Memory)
+all_with : (test : Block → Bol) (new : Block) (memory : Memory)
     → all test memory ≡ true
     → test new ≡ true
     → all test (memory ++ [ new ]) ≡ true
@@ -128,7 +128,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
         bind (type_layout ((context_with program placement) environment) one.type)
           λ layout. bind (contents one ((context_with program placement) environment) layout) some
 
-    abbrev pub can_add : List Static → Bool
+    abbrev pub can_add : List Static → Bol
     can_add [] = true
     can_add (one ∷ rest) =
         (is_some (bind ((terms_of program placement) one) (bytes_for one)) && is_other one.id rest)
@@ -193,7 +193,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
           (add_statics program placement contents rest)
           (one_added one rest memory head.0 head.1 missing) λ larger. all_added rest larger parts.1
 
-  abbrev pub has_first_values : Bool
+  abbrev pub has_first_values : Bol
   has_first_values =
       can_add (λ _ _ _. some λ _. uninit) program.statics
       && can_add (initial_bytes program placement) program.statics
@@ -244,11 +244,11 @@ packed program = record {
   of_table = λ _ _. first_address program.declarations.target;
 }
 
-abbrev pub is_loaded : Result Memory → Bool
+abbrev pub is_loaded : Result Memory → Bol
 is_loaded (done _) = true
 is_loaded _ = false
 
-abbrev pub can_load : (program : Program) → Placement program.declarations.target → Bool
+abbrev pub can_load : (program : Program) → Placement program.declarations.target → Bol
 can_load program placement =
     has_first_values program placement && is_loaded (initial_memory program (packed program))
 
@@ -304,7 +304,7 @@ has_an_address target new align memory =
       (ltb (end_of new.addresses) (address_space target)) (all (is_clear_of new.addresses) memory)
       refl refl
   where
-    three_checks : (made : Pointer × Memory) (a aligned b c : Bool)
+    three_checks : (made : Pointer × Memory) (a aligned b c : Bol)
         → ltb 0 new.addresses.start ≡ a
         → ltb (end_of new.addresses) (address_space target) ≡ b
         → IfDone (IsAddress target new.addresses.start) (
@@ -482,7 +482,7 @@ as_place :
 unfolding points
 as_place valid c q p v layout nans bytes laid_out encoded placed =
     along (λ (l : Layout). bytes_at q p l.size bytes) (sym (layout_is c layout laid_out))
-    ⨾ choosing _ bytes (give (stored valid c p v layout nans bytes laid_out encoded placed))
+    ⨾ chosing _ bytes (give (stored valid c p v layout nans bytes laid_out encoded placed))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- The second equation is `refl`. The pointer is the one that another static's first value has.
@@ -513,7 +513,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (subst (λ (d : Declarations). IsValidTarget d.target) (sym same_types) S.valid_target) c q
           p v it.layout (placement.of_nans one.id) it.bytes facts.0 facts.1 it.placed
         ⨾ along (λ (d : Declarations). points ⦃D = d⦄ c q p v) same_types
-        ⨾ choosing _ (p, sym (is_at.1 one.id) ∙ is_at.0) (add_emp ⨾ mono (give is_at.0) itself)
+        ⨾ chosing _ (p, sym (is_at.1 one.id) ∙ is_at.0) (add_emp ⨾ mono (give is_at.0) itself)
 
   pub static_points :
       {c : Concrete} {v : Value} (program : Program)
@@ -524,4 +524,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⊢ exists λ p. static_at one.id p ∗ points c (cond one.writable whole (half whole)) p v
   static_points program placement one same_types is_value =
       placed_static_points program placement one same_types is_value
-      ⨾ for_each λ z. choosing _ z.0 itself
+      ⨾ for_each λ z. chosing _ z.0 itself

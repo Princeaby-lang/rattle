@@ -20,7 +20,7 @@ from Rattle.simplify.specs.Walk.Told.Flags use
 from Rattle.simplify.specs.Walk.Told.Tops use and_op, or_op
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes, w32, w64
@@ -28,9 +28,9 @@ from RattleLemmas.Words use truncate
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_and-zero, bit_and_self, bit_or-add-bit_and,
     bit_or-lt-two-pow, bit_or-zero, bit_or_self, zero-bit_and, zero-bit_or
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use add-mul, div-div-eq-div-mul, div-one, mod-eq_of_lt, pow-add, pow-zero, zero-div
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -55,21 +55,21 @@ units_lane Width.W16 i h = lane_splat Width.W16 1 i h
 units_lane Width.W32 i h = lane_splat Width.W32 1 i h
 units_lane Width.W64 i h = lane_splat Width.W64 1 i h
 
-flag_small : (h t : Bool) → flag_of h t ≤ 1
+flag_small : (h t : Bol) → flag_of h t ≤ 1
 flag_small true true = omega
 flag_small true false = omega
 flag_small false true = omega
 flag_small false false = omega
 
 -- ---- flags of a mask
-and_flag : (u : Width) (t : Bool) → bit_and (ones_if (width u) t) 1 ≡ flag_of true t
+and_flag : (u : Width) (t : Bol) → bit_and (ones_if (width u) t) 1 ≡ flag_of true t
 and_flag Width.W8 true = refl
 and_flag Width.W16 true = refl
 and_flag Width.W32 true = refl
 and_flag Width.W64 true = refl
 and_flag u false = zero-bit_and 1
 
-not_flag : (u : Width) (t : Bool)
+not_flag : (u : Width) (t : Bol)
     → bit_and (2 ^ bits (width u) - 1 - ones_if (width u) t) 1 ≡ flag_of false t
 not_flag Width.W8 true = refl
 not_flag Width.W16 true = refl
@@ -103,7 +103,7 @@ and_not_flags φ v u m n mask is i h =
         ∙ ap₂ bit_and (ap (λ (z : ℕ). 2 ^ bits (width u) - 1 - z) p.1) (rw is (units_lane u i h))
         ∙ not_flag u p.0)
 
-pub read_flags : (φ : Floats) (op : LaneOp) (v u : Width) (h : Bool) (m n : ℕ)
+pub read_flags : (φ : Floats) (op : LaneOp) (v u : Width) (h : Bol) (m n : ℕ)
     → Reading op (Option.some h)
     → Mask u m
     → n ≡ units u
@@ -111,14 +111,14 @@ pub read_flags : (φ : Floats) (op : LaneOp) (v u : Width) (h : Bool) (m n : ℕ
 read_flags φ op v u true m n read mask is = rw read (and_flags φ v u m n mask is)
 read_flags φ op v u false m n read mask is = rw read (and_not_flags φ v u m n mask is)
 
-xor_flag : (h t : Bool) → bit_xor (flag_of h t) 1 ≡ flag_of (not h) t
+xor_flag : (h t : Bol) → bit_xor (flag_of h t) 1 ≡ flag_of (not h) t
 xor_flag true true = refl
 xor_flag true false = refl
 xor_flag false true = refl
 xor_flag false false = refl
 
 -- a flag's opposite
-pub flipped_flags : (φ : Floats) (v u : Width) (h : Bool) (m x n : ℕ)
+pub flipped_flags : (φ : Floats) (v u : Width) (h : Bol) (m x n : ℕ)
     → Flags u h m x
     → n ≡ units u
     → Flags u (not h) m (result φ (LaneOp.Each BinOp.Xor) v x n)
@@ -131,11 +131,11 @@ flipped_flags φ v u h m x n flags is i k =
         ∙ xor_flag h p.0))
 
 -- what the line that joins two masks does to a lane
-abbrev join_bits : Bool → ℕ → ℕ → ℕ
+abbrev join_bits : Bol → ℕ → ℕ → ℕ
 join_bits true = bit_or
 join_bits false = bit_and
 
-join_lane : (φ : Floats) (h : Bool) (u : Width) (a b i : ℕ)
+join_lane : (φ : Floats) (h : Bol) (u : Width) (a b i : ℕ)
     → i < per u
     → lane u (result φ (join_op h) u a b) i ≡ join_bits h (lane u a i) (lane u b i)
 join_lane φ true u a b i k = rw (Each-or φ u a b) (
@@ -145,8 +145,8 @@ join_lane φ false u a b i k = rw (Each-and φ u a b) (
     lane_and u (truncate w64 a) (truncate w64 b) i
     ∙ ap₂ bit_and (lane-cut u a i k) (lane-cut u b i k))
 
-join_flag : (u : Width) (h s t : Bool)
-    → (r : Bool) × (join_bits h (ones_if (width u) s) (ones_if (width u) t) ≡ ones_if (width u) r)
+join_flag : (u : Width) (h s t : Bol)
+    → (r : Bol) × (join_bits h (ones_if (width u) s) (ones_if (width u) t) ≡ ones_if (width u) r)
       × (bit_or (flag_of h s) (flag_of h t) ≡ flag_of h r)
 join_flag u true true true = (true, bit_or_self (ones_if (width u) true), refl)
 join_flag u true true false = (true, bit_or-zero (ones_if (width u) true), refl)
@@ -158,7 +158,7 @@ join_flag u false false true = (false, zero-bit_and (ones_if (width u) true), re
 join_flag u false false false = (false, zero-bit_and (ones_if (width u) false), refl)
 
 -- flags joined by Or at any width, of masks joined by the line for that reading
-pub joined_flags : (φ : Floats) (v u : Width) (h : Bool) (m n x y : ℕ)
+pub joined_flags : (φ : Floats) (v u : Width) (h : Bol) (m n x y : ℕ)
     → Flags u h m x
     → Flags u h n y
     → Flags u h (result φ (join_op h) u m n) (result φ or_op v x y)
@@ -172,7 +172,7 @@ joined_flags φ v u h m n x y fx fy i k =
         ∙ ap₂ bit_or (lane-cut u x i k ∙ p.2) (lane-cut u y i k ∙ q.2)
         ∙ r.2))
 
-pub flags_mask : (u : Width) (h : Bool) (m x : ℕ) → Flags u h m x → Mask u m
+pub flags_mask : (u : Width) (h : Bol) (m x : ℕ) → Flags u h m x → Mask u m
 flags_mask u h m x f i k = let p = f i k in (p.0, p.1)
 
 -- ---- what flags say of their masks
@@ -183,26 +183,26 @@ lane_zero u i =
     ∙ omega
 
 -- the mask where no flag is 1
-abbrev empty_of : Bool → ℕ
+abbrev empty_of : Bol → ℕ
 empty_of true = 0
 empty_of false = 2 ^ 64 - 1
 
-empty_small : (h : Bool) → empty_of h < 2 ^ 64
+empty_small : (h : Bol) → empty_of h < 2 ^ 64
 empty_small true = omega
 empty_small false = omega
 
 empty_lane :
-    (u : Width) (h : Bool) (i : ℕ) → i < per u → lane u (empty_of h) i ≡ ones_if (width u) (not h)
+    (u : Width) (h : Bol) (i : ℕ) → i < per u → lane u (empty_of h) i ≡ ones_if (width u) (not h)
 empty_lane u true i k = lane_zero u i
 empty_lane u false i k = lane_ones u i k
 
-flag_zero : (h t : Bool) → flag_of h t ≡ 0 → t ≡ not h
+flag_zero : (h t : Bol) → flag_of h t ≡ 0 → t ≡ not h
 flag_zero true true e = absurd omega
 flag_zero true false e = refl
 flag_zero false true e = refl
 flag_zero false false e = absurd omega
 
-zero_flag : (h : Bool) → flag_of h (not h) ≡ 0
+zero_flag : (h : Bol) → flag_of h (not h) ≡ 0
 zero_flag true = refl
 zero_flag false = refl
 
@@ -212,7 +212,7 @@ ones_differ Width.W16 e = omega
 ones_differ Width.W32 e = omega
 ones_differ Width.W64 e = omega
 
-ones_same : (u : Width) (s t : Bool) → ones_if (width u) s ≡ ones_if (width u) t → s ≡ t
+ones_same : (u : Width) (s t : Bol) → ones_if (width u) s ≡ ones_if (width u) t → s ≡ t
 ones_same u true true e = refl
 ones_same u true false e = absurd (ones_differ u e)
 ones_same u false true e = absurd (ones_differ u (sym e))
@@ -222,7 +222,7 @@ word_small : (x : ℕ) → truncate w64 x < 2 ^ 64
 word_small x = omega
 
 -- no flag is 1 just where the mask is the empty one
-flags_tell : (u : Width) (h : Bool) (m x : ℕ)
+flags_tell : (u : Width) (h : Bol) (m x : ℕ)
     → Flags u h m x
     → (truncate w64 x ≡ 0 → truncate w64 m ≡ empty_of h)
       × (truncate w64 m ≡ empty_of h → truncate w64 x ≡ 0)
@@ -246,7 +246,7 @@ flags_tell u h m x f =
         ∙ sym (lane_zero u i))
 
 -- the top bits of masks hold the number for no flag just where both masks are empty
-tops_tell : (φ : Floats) (u : Width) (h : Bool) (m n q : ℕ)
+tops_tell : (φ : Floats) (u : Width) (h : Bol) (m n q : ℕ)
     → Mask u m
     → Mask u n
     → NoneIs u h q
@@ -273,7 +273,7 @@ top_small Width.W16 = omega
 top_small Width.W32 = omega
 top_small Width.W64 = omega
 
-pub none_fits : (u : Width) (h : Bool) (q : ℕ) → NoneIs u h q → q < 2 ^ 32
+pub none_fits : (u : Width) (h : Bol) (q : ℕ) → NoneIs u h q → q < 2 ^ 32
 none_fits u true q is = omega
 none_fits u false q is = let s = top_small u in omega
 
@@ -419,7 +419,7 @@ gathers_step φ u a x o k wide is word g =
 
 -- ---- the flag that the top bits of masks tell
 -- what a fold of two words of flags leaves in the low bits
-pub any_flag : (φ : Floats) (u read : Width) (h : Bool) (a o x y m n q : ℕ)
+pub any_flag : (φ : Floats) (u read : Width) (h : Bol) (a o x y m n q : ℕ)
     → bits (width read) ≤ bits (width u)
     → Gathers u a o
     → Flags u h m x

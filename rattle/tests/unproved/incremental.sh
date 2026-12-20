@@ -177,7 +177,7 @@ static SOME: [Option<&u8>; 3] = [Some(&BITS[0]), None, None];
 struct Aligned(u8);
 static ALIGNED: Aligned = Aligned(0);
 fn at(index: usize) -> u8 { match SOME[index] { Some(it) => *it, None => 0 } }
-fn is_off() -> bool { &ALIGNED as *const Aligned as usize % core::mem::align_of::<Aligned>() != 0 }
+fn is_off() -> bol { &ALIGNED as *const Aligned as usize % core::mem::align_of::<Aligned>() != 0 }
 pub fn get() -> u8 { *ONE + 8 * (at(0) + at(1) + at(2)) + 100 * is_off() as u8 }
 END
 rebuild 22

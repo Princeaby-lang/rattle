@@ -43,7 +43,7 @@ impl El<'_, '_> {
             by_result,
         };
         let out = match place.instance {
-            true => self.look_up(cx, ty, at, (head, place.name), None)?,
+            true => self.lok_up(cx, ty, at, (head, place.name), None)?,
             false => self.blank(cx, ty, at, origin, Role::Free).1,
         };
         let told = match head {
@@ -167,7 +167,7 @@ impl El<'_, '_> {
             all.push(out);
         }
         for (b, ty, name) in late {
-            let found = self.look_up(cx, ty, at, (sort, name), self.m.solution(b))?;
+            let found = self.lok_up(cx, ty, at, (sort, name), self.m.solution(b))?;
             if self.is_open(b) {
                 self.fill(b, found);
                 self.settle()?;
@@ -252,7 +252,7 @@ impl El<'_, '_> {
         let (written, at) = (self.tree.at(t), self.tree.at(named));
         let a_type = match self.tree[head] {
             Text::Global(g, _) | Text::FromOutside(g) => matches!(
-                self.looks.row(g).kernel,
+                self.loks.row(g).kernel,
                 Kernel::Sort(_) | Kernel::Record(_) | Kernel::Def(_) | Kernel::Sealed(_)
             ),
             it => matches!(
@@ -426,7 +426,7 @@ impl El<'_, '_> {
     }
 
     /// The constructor's own target; none: the sort at its parameters.
-    fn lands(&mut self, sig: &Sig, cx: Cx, con: &mut Con, target: Option<TmId>, path: bool) -> Res {
+    fn lands(&mut self, sig: &Sig, cx: Cx, con: &mut Con, target: Option<TmId>, path: bol) -> Res {
         use NotASignature::*;
         let Some(t) = target else {
             return Ok(());
@@ -475,7 +475,7 @@ impl El<'_, '_> {
         let (mut ty, mut vars, mut doms) = (self.m.def_type(d, lv), Vec::new(), Vec::new());
         for l in 0..places as u32 {
             let dom = self.m.pi_dom(ty);
-            if matches!(self.m.view(dom), View::ProofSort(_)) {
+            if matches!(self.m.view(dom), View::ProfSort(_)) {
                 return Err(FurtherArguments);
             }
             vars.push(self.m.variable(l, dom).1);
@@ -530,7 +530,7 @@ impl El<'_, '_> {
 
     /// A constructor's type ends in `h ā` (s4 §4.9).
     fn spelled_path(&mut self, sig: &mut Sig, cx: Cx, mut con: Con, t: TmId, h: Item) -> Res<Con> {
-        let (row, at, path_type) = (self.looks.row(h), self.tree.at(t), Thing::Item(h));
+        let (row, at, path_type) = (self.loks.row(h), self.tree.at(t), Thing::Item(h));
         let sort = &sig.sorts[con.sort as usize];
         let declared = Thing::Decl(sort.d);
         let (head, args) = self.head_and_args(t);
@@ -540,7 +540,7 @@ impl El<'_, '_> {
             _ => None,
         };
         let shared = row
-            .shared_with(&self.looks.around().blocks)
+            .shared_with(&self.loks.around().blocks)
             .unwrap_or_default();
         let silent = self.passed_silently(cx, h, shared, passes, at)?;
         let mut levels = Vec::from_iter((0..silent.shared.0).map(|p| self.m.level_param(p)));
@@ -613,7 +613,7 @@ impl El<'_, '_> {
             .at(it.label.at));
         }
         if written.len() < places.len() {
-            return Err(TypeMismatch::PathTypeGivenTooFewArguments {
+            return Err(TypeMismatch::PathTypeGivenToFewArguments {
                 path_type,
                 nth: written.len() as u32 + 1,
             }
@@ -624,7 +624,7 @@ impl El<'_, '_> {
                 ArgKind::Explicit(e) | ArgKind::Named(_, e) => self.tree.at(e),
                 ArgKind::Levels(_) => arg.upto,
             };
-            return Err(TypeMismatch::PathTypeGivenTooManyArguments { path_type }.at(place));
+            return Err(TypeMismatch::PathTypeGivenToManyArguments { path_type }.at(place));
         }
         let [Some(a), Some(b)] = shape.ends.map(|k| written[k]) else {
             return Err(TypeMismatch::EndpointsOfAPathTypeLeftImplicit { path_type }.at(at));

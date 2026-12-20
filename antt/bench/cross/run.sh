@@ -11,7 +11,7 @@
 # to run, by absolute path: ANTT=…/antt  LEAN=…/lean  AGDA=…/agda  SMALLTT=…/smalltt-load.sh
 # (the wrapper beside this script, with SMALLTT_BIN exported — smalltt itself is interactive).
 # LEAN_FLAGS and AGDA_FLAGS are passed through (e.g. LEAN_FLAGS=--tstack=16000000: Lean's default
-# thread stack is too small for NatConv); ANTT_FLAGS too, defaulting to a lifted step limit
+# thread stack is to small for NatConv); ANTT_FLAGS to, defaulting to a lifted step limit
 # (--no-cache --step-limit 1000000000000): the larger cases are tens to hundreds of millions of kernel steps
 # by design, many of them past the checker's default of fifty million.
 # Every (system, case) is run REPS times, round-robin over cases so that drift on the machine is
@@ -40,14 +40,14 @@ cases=("$@")
 if [[ ${#cases[@]} -eq 0 ]]; then
   # every case any system has a file for (base first); a system without a file for a case skips it
   mapfile -t cases < <(echo base; cd "$CASE_DIR" && find . -maxdepth 2 -type f \( -name '*.antt' -o -name '*.lean' -o -name '*.agda' -o -name '*.stt' \) -printf '%f\n' \
-               | sed -E 's/\.(core\.antt|antt|lean|agda|stt)$//' | grep -vE '^(base|all|Lib)$|_rfl$|^negpath|^BoolBench' | sort -uV)
+               | sed -E 's/\.(core\.antt|antt|lean|agda|stt)$//' | grep -vE '^(base|all|Lib)$|_rfl$|^negpath|^BolBench' | sort -uV)
   # (Lean's `rfl` spelling of ForceTree, forcetN_rfl, runs for minutes a case: name those cases
   # explicitly to run them)
 fi
 # the main-thread stack limit, lifted for every system alike (Kovács ran Lean this way); antt's
 # kernel thread and Lean's --tstack workers size their own stacks regardless
 ulimit -s unlimited 2>/dev/null || true
-trap 'exit 130' INT   # ^C stops the loop after the current run (timeout shields the run itself)
+trap 'exit 130' INT   # ^C stops the lop after the current run (timeout shields the run itself)
 tmp=$(mktemp)
 [[ -s "$OUT" ]] || printf 'system\tcase\trep\twall_s\tuser_s\tsys_s\tmaxrss_kb\texit\tload1\tdetail\n' > "$OUT"
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The loops that iterators leave.
+//! The lops that iterators leave.
 
 use crate::lines::{at, bin, branch, give, jump, load, local, open, set, store, tests_of, words};
 use ids::{FnId, Label};
@@ -16,9 +16,9 @@ const PLACE: Reg = Reg { id: 0 };
 pub const END: Reg = Reg { id: 1 };
 
 /// Counts the words of a list that are odd, as `filter` and `count` do: each find goes out to the
-/// outer loop, and back in. An arm of `work` lines keeps the outer loop. With `restarts`, each find
+/// outer lop, and back in. An arm of `work` lines keeps the outer lop. With `restarts`, each find
 /// starts the list again.
-pub fn filtered_count(f: &mut Func, work: u32, end: Operand, restarts: bool) {
+pub fn filtered_count(f: &mut Func, work: u32, end: Operand, restarts: bol) {
     let entry = open(f, 2);
     let (i, count, kept, x, odd) = (local(f), local(f), local(f), local(f), local(f));
     let (outer, inner, body, found, exit) = (
@@ -61,7 +61,7 @@ const IN_SECOND: u64 = 6;
 
 /// Two parts in turn, as `chain` goes. With `back`, the second part goes back to the first on a way
 /// round, so that the flag is no state that changes once.
-pub fn chained(f: &mut Func, start: Operand, back: bool) {
+pub fn chained(f: &mut Func, start: Operand, back: bol) {
     let entry = open(f, 3);
     let (flag, i, sum) = (local(f), local(f), local(f));
     let (head, first, first_body, first_done, second, second_body, latch, again, exit) = (
@@ -136,7 +136,7 @@ pub const SPENT: u64 = 41;
 
 /// Two runs in turn, each with a count of its own, as a ring's iterator goes. With `refills`, the
 /// second run gives the first a new count, which is then no state.
-pub fn halves(f: &mut Func, start: Operand, refills: bool) {
+pub fn halves(f: &mut Func, start: Operand, refills: bol) {
     let entry = open(f, 3);
     let (front, back, sum) = (local(f), local(f), local(f));
     let (head, first, ask, second, latch, exit) = (
@@ -173,8 +173,8 @@ pub fn halves(f: &mut Func, start: Operand, refills: bool) {
 }
 
 /// Whether some block branches back to itself, or to a block that jumps back, by a test for 0. In
-/// `halves` only a loop of the second run alone does.
-pub fn has_untested_loop(f: &Func) -> bool {
+/// `halves` only a lop of the second run alone does.
+pub fn has_untested_lop(f: &Func) -> bol {
     for b in 0..f.nblocks {
         if let Term::Branch {
             test: Test::Int { rhs, .. },
@@ -190,7 +190,7 @@ pub fn has_untested_loop(f: &Func) -> bool {
     false
 }
 
-fn comes_back(f: &Func, from: Label, to: usize) -> bool {
+fn comes_back(f: &Func, from: Label, to: usize) -> bol {
     match f.blocks[from.id as usize].term {
         Term::Jump { to: next } => from.id as usize == to || next.id as usize == to,
         _ => from.id as usize == to,
@@ -198,8 +198,8 @@ fn comes_back(f: &Func, from: Label, to: usize) -> bool {
 }
 
 /// Steps a counter up to its end, and then takes the next part, as `flat_map` does. With
-/// `stepping` false, taking the next part steps the counter too.
-pub fn flat(f: &mut Func, stepping: bool) {
+/// `stepping` false, taking the next part steps the counter to.
+pub fn flat(f: &mut Func, stepping: bol) {
     let entry = open(f, 2);
     let (i, end, j, sum) = (local(f), local(f), local(f), local(f));
     let (head, body, next, take, exit) = (
@@ -236,12 +236,12 @@ pub fn flat(f: &mut Func, stepping: bool) {
     give(f, exit, reg(sum));
 }
 
-/// Looks for a byte below 8 and starts again after it, as `split` does. The search starts at
+/// Loks for a byte below 8 and starts again after it, as `split` does. The search starts at
 /// `from`.
 pub fn searches(f: &mut Func, from: Operand) {
     let entry = open(f, 3);
     let (i, x, sum) = (local(f), local(f), local(f));
-    let (head, look, step, found, exit) = (
+    let (head, lok, step, found, exit) = (
         build::label(f),
         build::label(f),
         build::label(f),
@@ -252,10 +252,10 @@ pub fn searches(f: &mut Func, from: Operand) {
     set(f, sum, imm(0));
     jump(f, entry, head);
     build::start(f, head);
-    branch(f, head, words(Cond::Ult, i, reg(END)), look, exit);
-    build::start(f, look);
+    branch(f, head, words(Cond::Ult, i, reg(END)), lok, exit);
+    build::start(f, lok);
     load(f, Width::W8, x, at(PLACE, 0));
-    branch(f, look, words(Cond::Ult, x, imm(8)), found, step);
+    branch(f, lok, words(Cond::Ult, x, imm(8)), found, step);
     build::start(f, step);
     bin(f, BinOp::Add, i, reg(i), imm(1));
     jump(f, step, head);
@@ -297,7 +297,7 @@ pub fn flag_tested(f: &mut Func, wanted: Operand) {
     give(f, no, imm(2));
 }
 
-/// A loop that steps by 1 on its first turn and by 2 on the others, as `step_by(2)` does, taking
+/// A lop that steps by 1 on its first turn and by 2 on the others, as `step_by(2)` does, taking
 /// the extra step from a flag.
 pub fn skips_later(f: &mut Func, later: Operand) {
     let entry = open(f, 3);
@@ -320,7 +320,7 @@ pub fn skips_later(f: &mut Func, later: Operand) {
     give(f, exit, reg(i));
 }
 
-/// A short loop round a loop that starts from its counter, as in an insertion sort: the outer loop
+/// A short lop round a lop that starts from its counter, as in an insertion sort: the outer lop
 /// ends at `turns`, and the inner counts down from the outer one's counter.
 pub fn triangle(f: &mut Func, turns: Operand) {
     let entry = open(f, 3);
@@ -385,7 +385,7 @@ pub fn never_entered(f: &mut Func, start: Operand) {
 }
 
 /// A state that is set partway round: the block after the change may be left for one that lies on a
-/// cycle without it, so an edge from the change into a second loop would be a second way into that
+/// cycle without it, so an edge from the change into a second lop would be a second way into that
 /// cycle.
 pub fn set_partway(f: &mut Func) {
     let entry = open(f, 2);
@@ -423,7 +423,7 @@ pub fn set_partway(f: &mut Func) {
     give(f, exit, reg(state));
 }
 
-/// A loop that counts down from a size, which the loop round it hands on from turn to turn.
+/// A lop that counts down from a size, which the lop round it hands on from turn to turn.
 pub fn chunks(f: &mut Func, first: Operand) {
     let entry = open(f, 3);
     let (i, size, n, product) = (local(f), local(f), local(f), local(f));
@@ -448,14 +448,14 @@ pub fn chunks(f: &mut Func, first: Operand) {
     give(f, exit, reg(product));
 }
 
-/// Whether a block tests a register against 0, as the inner loop of `chunks` does.
-pub fn counts_down(f: &Func) -> bool {
+/// Whether a block tests a register against 0, as the inner lop of `chunks` does.
+pub fn counts_down(f: &Func) -> bol {
     tests_of(f, 0).0 > 0
 }
 
 /// Mixes bytes while a test passes, and steps the counter after the test, as `..=` does. The test
-/// is of the counter, or with `counted` false of the byte. The turn is too long to be unrolled.
-pub fn stepped_late(f: &mut Func, counted: bool) {
+/// is of the counter, or with `counted` false of the byte. The turn is to long to be unrolled.
+pub fn stepped_late(f: &mut Func, counted: bol) {
     let entry = open(f, 2);
     let (i, place, sum, x) = (local(f), local(f), local(f), local(f));
     let (body, step, exit) = (build::label(f), build::label(f), build::label(f));
@@ -482,9 +482,9 @@ pub fn stepped_late(f: &mut Func, counted: bool) {
 pub const SPLIT: u64 = 77;
 
 /// Folds what `map` gives: a test whose arms give one value, and then the test for `Some`, which
-/// the way through the arms decides. Six lines lie between: few enough to be copied, and too many
+/// the way through the arms decides. Six lines lie between: few enough to be copied, and to many
 /// to flatten once each arm has them. With `stores`, one arm also writes memory.
-pub fn same_arms(f: &mut Func, stores: bool) {
+pub fn same_arms(f: &mut Func, stores: bol) {
     let entry = open(f, 2);
     let (i, sum, x, y, flag) = (local(f), local(f), local(f), local(f), local(f));
     let (head, body, low, high) = (
@@ -559,7 +559,7 @@ pub fn stepped_early(f: &mut Func) {
 }
 
 /// The same, with an arm that stores, and may call, between the load and the end of the turn.
-pub fn stepped_over_arm(f: &mut Func, calls: bool) {
+pub fn stepped_over_arm(f: &mut Func, calls: bol) {
     let entry = open(f, 2);
     let (place, next, sum, x) = (local(f), local(f), local(f), local(f));
     let (body, arm) = (build::label(f), build::label(f));
@@ -591,7 +591,7 @@ pub fn stepped_over_arm(f: &mut Func, calls: bool) {
 }
 
 /// Whether the step comes just after the load.
-pub fn steps_after_load(f: &Func) -> bool {
+pub fn steps_after_load(f: &Func) -> bol {
     for k in 1..f.ninsts {
         if let Inst::Bin {
             rhs: Operand::Imm { bits: STRIDE },
@@ -617,11 +617,11 @@ pub enum Key {
     Sum,
     /// The low half of the word, with its sign.
     Signed,
-    /// As `Shifted`, of words that a cursor of their own reads, at neither place that the loop
+    /// As `Shifted`, of words that a cursor of their own reads, at neither place that the lop
     /// picks.
     Elsewhere,
     /// Three shifts and two `Xor`s over the word, five lines, and with `sixth` one `Xor` more.
-    Deep { sixth: bool },
+    Deep { sixth: bol },
 }
 
 fn shifted(f: &mut Func, x: Reg, by: u64) -> Reg {

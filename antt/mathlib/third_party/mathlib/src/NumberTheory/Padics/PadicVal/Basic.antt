@@ -33,18 +33,18 @@
 -- * `sub-one-mul-padic_val_nat-factorial`: Legendre's Theorem.  Taking (`p - 1`) times
 --   the `p`-adic valuation of `n !` equals `n` minus the sum of base `p` digits of `n`.
 --
--- * `padic_val_nat-choose`: Kummer's Theorem. The `p`-adic valuation of `Nat.choose n k` is the
+-- * `padic_val_nat-chose`: Kummer's Theorem. The `p`-adic valuation of `Nat.chose n k` is the
 --   number of carries when `k` and `n - k` are added in base `p`. This sum is expressed over the
 --   finset [1, b) where `b` is any bound greater than `log p n`.
 --
--- * `sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits`: Kummer's Theorem. Taking (`p - 1`) times
+-- * `sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits`: Kummer's Theorem. Taking (`p - 1`) times
 --   the `p`-adic valuation of the binomial `n` over `k` equals the sum of the digits of `k` plus
 --   the sum of the digits of `n - k` minus the sum of digits of `n`, all base `p`.
 --
 -- ## References
 --
 -- * [F. Q. Gouvêa, *p-adic numbers*][gouvea1997]
--- * [R. Y. Lewis, *A formal proof of Hensel's lemma over the p-adic integers*][lewis2019]
+-- * [R. Y. Lewis, *A formal prof of Hensel's lemma over the p-adic integers*][lewis2019]
 -- * <https://en.wikipedia.org/wiki/P-adic_number>
 --
 -- ## Tags
@@ -168,7 +168,7 @@ mod Int where
   pub from mathlib.Base.Int.Int use nat_abs
   pub from mathlib.Base.Int.Facts.Int use nat_abs-mul
   pub from mathlib.Base.Int.Laws.Int use nat_abs-neg
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use of_nat-dvd_left
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use of_nat-dvd_left
   pub from mathlib.Data.Int.Basic.Int use nat_cast-dvd
   pub from mathlib.Data.Int.Init.Int use neg_induction
   pub from mathlib.Data.Nat.Factorization.Defs.Int use IsSquare-iff_nonneg_Even-factorization
@@ -180,7 +180,7 @@ mod List where
   pub from mathlib.Core.Data.List.Basic.List use sum
   pub from mathlib.Core.Data.List.Lemmas.List use get_last-mem
   pub from mathlib.Core.Data.List.Nat.Sum.List use sum-pos_iff_exists_pos_nat
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, range, range-loop
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, range, range-lop
 
 mod Multiset where
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Multiset.Defs.Multiset use sum
@@ -205,8 +205,8 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast_nonnegᵖ
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-eq-factorial-div-factorial, choose-ne-zero,
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-eq-factorial-div-factorial, chose-ne-zero,
       factorial-mul-factorial-dvd-factorial
   pub from mathlib.Data.Nat.Digits.Defs.Nat use digit_sum-le, digits, digits-ne-nil_iff_ne-zero
   pub from mathlib.Data.Nat.Digits.Lemmas.Nat use
@@ -226,7 +226,7 @@ pub mod Nat where
 
   pub mod Prime where
     pub from mathlib.Data.Nat.Multiplicity.Nat.Prime use
-        emultiplicity-choose, emultiplicity-choose', emultiplicity-factorial,
+        emultiplicity-chose, emultiplicity-chose', emultiplicity-factorial,
         emultiplicity-factorial-mul
     pub from mathlib.Data.Nat.Prime.Defs.Nat.Prime use
         Coprime-iff_not-dvd, dvd-Prime_iff_eq, ne-one, ne-zero, one-lt, pos, two-le
@@ -250,9 +250,9 @@ pub mod Rat where
 
 mod Set where
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Io
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use mul-one
 
 -- If `p ≢ 0` and `p ≢ 1`, then `padic_val_nat p p` is `1`.
@@ -603,7 +603,7 @@ pub padic_val_rat-sum-pos_of_pos :
     {p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ {n : ℕ} {F : ℕ → ℚ}
     (hF : (i : ℕ) → i < n → 𝟘 < padic_val_rat p (F i)) (hn0 : ∑∈ (Finset.range n) F ≢ 𝟘)
     → 𝟘 < padic_val_rat p (∑∈ (Finset.range n) F)
-unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr Multiset.map
+unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr Multiset.map
     Multiset.range Multiset.sum
 padic_val_rat-sum-pos_of_pos {n = zero} _ hn0 = absurd (hn0 refl)
 padic_val_rat-sum-pos_of_pos {n = suc d} {F} hF hn0 =
@@ -849,7 +849,7 @@ pub mod Nat where
   log-ne-padic_val_nat-succ {n} hn =
       simp (log-eq_iff (or_inr (succ-le_iff.0 (Std.le_refl 2), hn))) λ (h1, h2).
         not-dvd_of_lt_of_lt-mul-succ
-          (rw (← Root.mul-one (ℕ# 2 ^ padic_val_nat 2 (n + 1))) at (simp (← lt-add-one_iff) at h1))
+          (rw (← Rot.mul-one (ℕ# 2 ^ padic_val_nat 2 (n + 1))) at (simp (← lt-add-one_iff) at h1))
           (lt_of_le_of_ne' (simp (← add-one-le_iff) at h2)
             λ x. pow-succ-padic_val_nat-not-dvd (succ-ne-zero n) (dvd_of_eq x))
           pow-padic_val_nat-dvd
@@ -909,21 +909,21 @@ padic_val_nat-factorial-mul n = out_eq (
 
 -- The `p`-adic valuation of `m` equals zero if it is between `p * k` and `p * (k + 1)` for
 -- some `k`.
-pub padic_val_nat-eq-zero_of_mem-Ioo :
-    {p m k : ℕ} (hm : m ∈ Set.Ioo (p * k) (p * (k + 1))) → padic_val_nat p m ≡ 0
-unfolding Set.Ioo Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
-padic_val_nat-eq-zero_of_mem-Ioo hm =
+pub padic_val_nat-eq-zero_of_mem-Io :
+    {p m k : ℕ} (hm : m ∈ Set.Io (p * k) (p * (k + 1))) → padic_val_nat p m ≡ 0
+unfolding Set.Io Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
+padic_val_nat-eq-zero_of_mem-Io hm =
     padic_val_nat-eq-zero_of_not-dvd
       (Nat.not-dvd_of_lt_of_lt-mul-succ (out_and hm).0 (out_and hm).1)
 
 pub padic_val_nat-factorial-mul-add : {p n : ℕ} (m : ℕ) ⦃hp : Fact (Nat.Primeᵖ p)⦄ (h : n < p)
     → padic_val_nat p ((p * m + n) !) ≡ padic_val_nat p ((p * m) !)
-unfolding Set Set.Ioo ◌∈ᵖ◌
+unfolding Set Set.Io ◌∈ᵖ◌
 padic_val_nat-factorial-mul-add {n = zero} m _ = refl
 padic_val_nat-factorial-mul-add {p} {n = suc n'} m h' = rw (Nat.factorial-succ (p * m + n'),
     padic_val_nat-mul (Nat.succ-ne-zero (p * m + n')) (Nat.factorial-ne-zero (p * m + n')),
     padic_val_nat-factorial-mul-add {n = n'} m (Nat.lt_of_succ-lt h'),
-    padic_val_nat-eq-zero_of_mem-Ioo {p = p} {m = p * m + suc n'} {k = m} (
+    padic_val_nat-eq-zero_of_mem-Io {p = p} {m = p * m + suc n'} {k = m} (
       in_and (Nat.lt-add_of_pos_right (Nat.succ-pos n')) (
         rw (Nat.mul-add p m 1, Nat.mul-one)
           ((add-lt-add_iff_left
@@ -990,39 +990,39 @@ mod _ (p : ℕ) ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
 mod _ {p n k b : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
   -- **Kummer's Theorem**
   --
-  -- The `p`-adic valuation of `Nat.choose n k` is the number of carries when `k` and `n - k` are
+  -- The `p`-adic valuation of `Nat.chose n k` is the number of carries when `k` and `n - k` are
   -- added in base `p`. This sum is expressed over the finset `Ico 1 b` where `b` is any bound
   -- greater than `log p n`.
-  pub padic_val_nat-choose : (hkn : k ≤ n) (hnb : Nat.log p n < b)
-      → padic_val_nat p (Nat.choose n k)
+  pub padic_val_nat-chose : (hkn : k ≤ n) (hnb : Nat.log p n < b)
+      → padic_val_nat p (Nat.chose n k)
         ≡ ♯ (Finset.filter (λ i. p ^ i ≤ᵖ k % p ^ i + (n - k) % p ^ i) (Finset.Ico 1 b))
-  padic_val_nat-choose hkn hnb = Nat.cast_inj.0 (
-      padic_val_nat-eq-emultiplicity (Nat.choose-ne-zero hkn)
-      ∙ Nat.Prime.emultiplicity-choose Fact.out hkn hnb)
+  padic_val_nat-chose hkn hnb = Nat.cast_inj.0 (
+      padic_val_nat-eq-emultiplicity (Nat.chose-ne-zero hkn)
+      ∙ Nat.Prime.emultiplicity-chose Fact.out hkn hnb)
 
   -- **Kummer's Theorem**
   --
-  -- The `p`-adic valuation of `Nat.choose (n + k) k` is the number of carries when `k` and `n` are
+  -- The `p`-adic valuation of `Nat.chose (n + k) k` is the number of carries when `k` and `n` are
   -- added in base `p`. This sum is expressed over the finset `Ico 1 b` where `b` is any bound
   -- greater than `log p (n + k)`.
-  pub padic_val_nat-choose' : (hnb : Nat.log p (n + k) < b)
-      → padic_val_nat p (Nat.choose (n + k) k)
+  pub padic_val_nat-chose' : (hnb : Nat.log p (n + k) < b)
+      → padic_val_nat p (Nat.chose (n + k) k)
         ≡ ♯ (Finset.filter (λ i. p ^ i ≤ᵖ k % p ^ i + n % p ^ i) (Finset.Ico 1 b))
-  padic_val_nat-choose' hnb = Nat.cast_inj.0 (
-      padic_val_nat-eq-emultiplicity (Nat.choose-ne-zero (Nat.le-add_left k n))
-      ∙ Nat.Prime.emultiplicity-choose' Fact.out hnb)
+  padic_val_nat-chose' hnb = Nat.cast_inj.0 (
+      padic_val_nat-eq-emultiplicity (Nat.chose-ne-zero (Nat.le-add_left k n))
+      ∙ Nat.Prime.emultiplicity-chose' Fact.out hnb)
 
 -- **Kummer's Theorem** Taking (`p - 1`) times the `p`-adic valuation of the binomial `n + k` over
 -- `k` equals the sum of the digits of `k` plus the sum of the digits of `n` minus the sum of digits
 -- of `n + k`, all base `p`.
-pub sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits' : {p k n : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
-    → (p - 1) * padic_val_nat p (Nat.choose (n + k) k)
+pub sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits' : {p k n : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
+    → (p - 1) * padic_val_nat p (Nat.chose (n + k) k)
       ≡ List.sum (Nat.digits p k) + List.sum (Nat.digits p n) - List.sum (Nat.digits p (n + k))
-sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits' {p} {k} {n} =
+sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits' {p} {k} {n} =
     let h = Nat.le-add_left k n in
     let a = Nat.digit_sum-le p k in
     let b = Nat.digit_sum-le p n in
-    rw (Nat.choose-eq-factorial-div-factorial h,
+    rw (Nat.chose-eq-factorial-div-factorial h,
         padic_val_nat-div_of_dvd (Nat.factorial-mul-factorial-dvd-factorial h),
         Nat.add-sub_cancel n k, Nat.mul-sub_left_distrib,
         padic_val_nat-mul (Nat.factorial-ne-zero _) (Nat.factorial-ne-zero _), Nat.mul-add,
@@ -1033,12 +1033,12 @@ sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits' {p} {k} {n} =
 -- **Kummer's Theorem**
 -- Taking (`p - 1`) times the `p`-adic valuation of the binomial `n` over `k` equals the sum of the
 -- digits of `k` plus the sum of the digits of `n - k` minus the sum of digits of `n`, all base `p`.
-pub sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits :
+pub sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits :
     {p k n : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ (h : k ≤ n)
-    → (p - 1) * padic_val_nat p (Nat.choose n k)
+    → (p - 1) * padic_val_nat p (Nat.chose n k)
       ≡ List.sum (Nat.digits p k) + List.sum (Nat.digits p (n - k)) - List.sum (Nat.digits p n)
-sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits {p} {k} {n} h =
-    let e = sub-one-mul-padic_val_nat-choose-eq-sub-sum-digits' {p = p} {k = k} {n = n - k} in
+sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits {p} {k} {n} h =
+    let e = sub-one-mul-padic_val_nat-chose-eq-sub-sum-digits' {p = p} {k = k} {n = n - k} in
     let q : n - k + k ≡ n = omega nat_arith in rw q at e
 
 pub padic_val_int-dvd_iff_of_ne-one :

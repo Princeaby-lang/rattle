@@ -6,31 +6,31 @@
 from Prim.Native.Nat use ℕ
 from Rattle.link.types use Bss, Data, Rodata, Text, ThreadLocals
 from Rattle.object.types use symbol-Symbol as Symbol
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     Contains-append_left, Contains-append_right, Contains-cons, Contains-head
 from RattleLemmas.Quantifiers use Contains
 from RattleMini.Item use Item, function_item, local_item, routine_item, static_item
 from RattleMini.Linker.Directory use
     Batch, Batches, Entries, Entry, Hints, batch, batches_before, compare_items, compare_symbols,
-    entries_before, entries_of, entry, entry_for, hash, is_listed, look_up, no_entries, places,
+    entries_before, entries_of, entry, entry_for, hash, is_listed, lok_up, no_entries, places,
     same_item, same_symbol, search, search_all, search_entries, sections_for, split
 from RattleMini.Symbols use symbol_at
-from RattleMiniProof.Link.Entries use all_entries, entries_in
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, true
+from RattleMiniProf.Link.Entries use all_entries, entries_in
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, ◌≡◌
 
 decided :
-    {A : Type 0} (it : Dec A) → (elim it as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ]) ≡ true → A
+    {A : Type 0} (it : Dec A) → (elim it as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ]) ≡ true → A
 decided (yes holds) _ = holds
 decided (no _) never = absurd (cc only never)
 
 decides :
-    {A : Type 0} (it : Dec A) → A → (elim it as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
+    {A : Type 0} (it : Dec A) → A → (elim it as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
 decides (yes _) _ = refl
 decides (no fails) holds = absurd (fails holds)
 
@@ -73,7 +73,7 @@ mod _ (by : (key offset : ℕ) → ℕ) (wanted : ℕ) where
           (search_entries by wanted left ≡ some it
             → Contains (entries_before left (here ∷ entries_before right rest)) it)
           → (search_entries by wanted right ≡ some it → Contains (entries_before right rest) it)
-          → (below same : Bool)
+          → (below same : Bol)
           → (elim below as (λ _. Option Entry) [
             | true ↦ search_entries by wanted left
             | false ↦ elim same as (λ _. Option Entry) [
@@ -103,7 +103,7 @@ mod _ (by : (key offset : ℕ) → ℕ) (wanted : ℕ) where
             → Contains (flat_map entries_of (batches_before left (batches_before right rest))) it)
           → (search by wanted right ≡ some it
               → Contains (flat_map entries_of (batches_before right rest)) it)
-          → (below : Bool)
+          → (below : Bol)
           → (elim below as (λ _. Option Entry) [
             | true ↦ search by wanted left
             | false ↦ search by wanted right
@@ -173,11 +173,11 @@ mod _ (hints : Hints) where
   sections_are_covered (routine_item _) = (covers.1, (covers.3, tt))
   sections_are_covered _ = (covers.2, (covers.0, (covers.3, tt)))
 
-  looked_up : (item : Item) (it : Entry)
-      → look_up hints item ≡ some it
+  loked_up : (item : Item) (it : Entry)
+      → lok_up hints item ≡ some it
       → Contains (all_entries hints) it × (it.item ≡ item)
-  unfolding look_up
-  looked_up item it found =
+  unfolding lok_up
+  loked_up item it found =
       let (other, is_other, same) =
         bind_found (search_all (λ key _. key) (hash item) (sections_for hints item)) _ found in
       let (passes, is_it) = only_if_found (same_item other.item item) other same in
@@ -190,8 +190,8 @@ mod _ (hints : Hints) where
       → Contains (all_entries hints) (record { item = item; offset = offset })
   unfolding places
   placed_is_listed item offset placed =
-      let (it, found, same) = bind_found (look_up hints item) _ placed in
-      let (listed, is_item) = looked_up item it found in
+      let (it, found, same) = bind_found (lok_up hints item) _ placed in
+      let (listed, is_item) = loked_up item it found in
       let is_offset = some-injective it.offset offset same in
       subst (Contains (all_entries hints)) (λ i. record { item = is_item i; offset = is_offset i })
         listed
@@ -204,9 +204,9 @@ mod _ (hints : Hints) where
       finds_any _ _ _ [ hints.variables, hints.rodata ] it (covers.2, (covers.0, tt))
   entry_is_listed (Symbol.Recipe _) it =
       finds_any _ _ _ [ hints.variables, hints.rodata ] it (covers.2, (covers.0, tt))
-  entry_is_listed (Symbol.Static id) it = λ found. (looked_up (static_item id) it found).0
-  entry_is_listed (Symbol.ThreadLocal id) it = λ found. (looked_up (local_item id) it found).0
-  entry_is_listed (Symbol.Runtime name) it = λ found. (looked_up (routine_item name) it found).0
+  entry_is_listed (Symbol.Static id) it = λ found. (loked_up (static_item id) it found).0
+  entry_is_listed (Symbol.ThreadLocal id) it = λ found. (loked_up (local_item id) it found).0
+  entry_is_listed (Symbol.Runtime name) it = λ found. (loked_up (routine_item name) it found).0
   entry_is_listed _ _ = λ never. absurd (cc only never)
 
   pub listed_has_entry : (symbol : Symbol)
@@ -217,7 +217,7 @@ mod _ (hints : Hints) where
     where
       by_result : (result : Option Entry)
           → entry_for hints symbol ≡ result
-          → (elim result as (λ _. Bool) [
+          → (elim result as (λ _. Bol) [
             | some it ↦ same_symbol (symbol_at it.item it.offset) symbol
             | none ↦ false
           ])

@@ -24,7 +24,7 @@ const ANY: u32 = u32::MAX;
 #[derive(Clone, Default)]
 pub struct Classes {
     /// of each term, the term that names its class
-    root: Vec<Id>,
+    rot: Vec<Id>,
     /// the members of a class, in a ring
     next: Vec<Id>,
     size: Vec<u32>,
@@ -36,7 +36,7 @@ pub struct Classes {
     edge: Vec<Option<(Id, Why)>>,
     queue: VecDeque<(Id, Id, Why)>,
     /// the terms of which a part has changed its class, and for each term whether it is among them
-    stale: (Vec<Id>, Vec<bool>),
+    stale: (Vec<Id>, Vec<bol>),
     /// of a class, its constructors' applications, literals and record values
     built: Vec<Vec<Id>>,
     /// pairs that are built alike and do not tell their types, of which a type has not been read, or not to its end
@@ -51,30 +51,30 @@ pub struct Classes {
     pub work: u64,
 }
 
-/// The terms that are one by computing alone: a forest, in which the smaller tree hangs on the root of the larger.
-/// A root has the size of its tree, and the shortest term in it.
+/// The terms that are one by computing alone: a forest, in which the smaller tree hangs on the rot of the larger.
+/// A rot has the size of its tree, and the shortest term in it.
 #[derive(Clone, Default)]
 pub struct Forms(Map<Id, Result<Id, (u32, Id)>>);
 
 impl Forms {
-    pub fn root(&self, mut n: Id) -> Id {
+    pub fn rot(&self, mut n: Id) -> Id {
         while let Some(&Ok(up)) = self.0.get(&n) {
             n = up;
         }
         n
     }
 
-    fn tree(&self, root: Id) -> (u32, Id) {
-        let known = self.0.get(&root).and_then(|it| it.err());
-        known.unwrap_or((1, root))
+    fn tree(&self, rot: Id) -> (u32, Id) {
+        let known = self.0.get(&rot).and_then(|it| it.err());
+        known.unwrap_or((1, rot))
     }
 
     pub fn shortest(&self, n: Id) -> Id {
-        self.tree(self.root(n)).1
+        self.tree(self.rot(n)).1
     }
 
     pub fn join(&mut self, both: [Id; 2], length: impl Fn(Id) -> u8) {
-        let mut both = both.map(|n| self.root(n)).map(|n| (self.tree(n), n));
+        let mut both = both.map(|n| self.rot(n)).map(|n| (self.tree(n), n));
         both.sort();
         let [((few, a), low), ((more, b), high)] = both;
         let shortest = std::cmp::min_by_key(a, b, |&n| (length(n), n));
@@ -94,7 +94,7 @@ impl Classes {
     }
 
     pub fn add(&mut self, graph: &Graph, n: Id) {
-        self.root.push(n);
+        self.rot.push(n);
         self.next.push(n);
         self.size.push(1);
         self.uses.push(Vec::new());
@@ -106,17 +106,17 @@ impl Classes {
             .push((Vec::from_iter(graph.is_built(n).then_some(n)), 0));
     }
 
-    pub fn root(&self, n: Id) -> Id {
-        self.root[n.ix()]
+    pub fn rot(&self, n: Id) -> Id {
+        self.rot[n.ix()]
     }
 
-    pub fn same(&self, a: Id, b: Id) -> bool {
-        self.root(a) == self.root(b)
+    pub fn same(&self, a: Id, b: Id) -> bol {
+        self.rot(a) == self.rot(b)
     }
 
     /// How many members its class has.
     pub fn size(&self, n: Id) -> u32 {
-        self.size[self.root(n).ix()]
+        self.size[self.rot(n).ix()]
     }
 
     pub fn members(&self, n: Id) -> impl Iterator<Item = Id> {
@@ -127,16 +127,16 @@ impl Classes {
 
     /// The constructors' applications, literals and record values of its class, the first to come first.
     pub fn built(&self, n: Id) -> &[Id] {
-        &self.built[self.root(n).ix()]
+        &self.built[self.rot(n).ix()]
     }
 
     /// Those of them that the laws have related to no other, and how many of these they have held against each other.
     pub fn apart(&mut self, n: Id) -> &mut (Vec<Id>, usize) {
-        &mut self.apart[self.root[n.ix()].ix()]
+        &mut self.apart[self.rot[n.ix()].ix()]
     }
 
     fn signature(&self, graph: &Graph, n: Id, ty: u32) -> Box<[u32]> {
-        let parts = graph.parts(n).iter().map(|&it| self.root(it).0);
+        let parts = graph.parts(n).iter().map(|&it| self.rot(it).0);
         let [form, which] = graph[n].shape.words(graph[n].term);
         [form, which, ty].into_iter().chain(parts).collect()
     }
@@ -146,7 +146,7 @@ impl Classes {
         let ty = match graph[n].tells {
             true if graph[n].shape == Shape::Whole => return None,
             true => ANY,
-            false => self.root(graph[n].of?).0,
+            false => self.rot(graph[n].of?).0,
         };
         Some(self.signature(graph, n, ty))
     }
@@ -154,7 +154,7 @@ impl Classes {
     /// To be called when all parts of the term are there.
     pub fn sign(&mut self, graph: &Graph, n: Id) {
         for &part in graph.parts(n).iter().chain(&graph[n].of) {
-            let class = self.root(part).ix();
+            let class = self.rot(part).ix();
             if self.uses[class].last() != Some(&n) {
                 self.uses[class].push(n);
             }
@@ -164,7 +164,7 @@ impl Classes {
 
     /// To be called when its type has been read.
     pub fn typed(&mut self, graph: &Graph, n: Id) {
-        let class = self.root(graph[n].of.expect("a type")).ix();
+        let class = self.rot(graph[n].of.expect("a type")).ix();
         self.uses[class].push(n);
         self.sign_anew(graph, n);
     }
@@ -182,7 +182,7 @@ impl Classes {
         if it.tells {
             return self.join(n, like, Why::Parts);
         }
-        let types = [n, like].map(|it| graph[it].of.map(|ty| self.root(ty)));
+        let types = [n, like].map(|it| graph[it].of.map(|ty| self.rot(ty)));
         if like != n && (types[0].is_none() || types[0] != types[1]) {
             self.untyped.push([like, n]);
         }
@@ -223,13 +223,13 @@ impl Classes {
             if self.same(a, b) {
                 continue;
             }
-            let smaller = self.size[self.root(a).ix()] <= self.size[self.root(b).ix()];
+            let smaller = self.size[self.rot(a).ix()] <= self.size[self.rot(b).ix()];
             let (a, b) = if smaller { (a, b) } else { (b, a) };
-            let (old, new) = (self.root(a), self.root(b));
+            let (old, new) = (self.rot(a), self.rot(b));
             self.hang(a, b, why);
             let mut member = old;
-            loop {
-                self.root[member.ix()] = new;
+            lop {
+                self.rot[member.ix()] = new;
                 member = self.next[member.ix()];
                 if member == old {
                     break;
@@ -260,7 +260,7 @@ impl Classes {
         }
     }
 
-    /// Turns the tree of `a` so that `a` is its root, and hangs it on `b`.
+    /// Turns the tree of `a` so that `a` is its rot, and hangs it on `b`.
     fn hang(&mut self, a: Id, b: Id, why: Why) {
         let (mut at, mut on) = (a, Some((b, why)));
         while let Some((up, why)) = std::mem::replace(&mut self.edge[at.ix()], on) {

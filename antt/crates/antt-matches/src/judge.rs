@@ -7,14 +7,14 @@
 //! module, so only a yes can make one; a step of a derivation ([`crate::deriv`]) has one
 //! constructor, which takes the tokens of its premises and takes its data out of them. So a step
 //! whose premise was not asked does not compile, and a step cannot be made at other values than
-//! those asked about. A conversion's no is a value too: [`Differs`] holds what was compared, and
+//! those asked about. A conversion's no is a value to: [`Differs`] holds what was compared, and
 //! every refusal that comes of a failed conversion takes one (18.2).
 //!
 //! The implementation lies in another crate and cannot fill a private field, so the trait's own
 //! operations answer plainly (`converts_plainly` and its like); this module wraps them. Deciding
 //! code can call a plain operation, and gets nothing by it that a step's constructor takes.
 //!
-//! It is evidence in the small: no proof term, and the kernel never sees it. Nor does a token know
+//! It is evidence in the small: no prof term, and the kernel never sees it. Nor does a token know
 //! its state: one made at one state can be spent at a later one (19.9, 6).
 //!
 //! [`depend`] is a child of this module, so that 6.3's "lives before w but for Σ°" can make a
@@ -47,7 +47,7 @@ clone_struct!(LivesBefore {
 });
 
 /// 15.2's premise said yes of EVERY variable that stays after the variable in hand, under the copy of this
-/// segment. Made by [`what_stays`], which walks Δ itself, so that the list cannot be too short; and by
+/// segment. Made by [`what_stays`], which walks Δ itself, so that the list cannot be to short; and by
 /// [`whole_from`], of a whole final segment, which skips nothing. It can be cloned.
 ///
 /// **It is what "lives before" is asked under** ([`lives_before`], [`type_lives_before`], [`holds_before`]): the
@@ -66,7 +66,7 @@ clone_struct!(AllStay {
 
 /// What [`Sem::surely_free_of`], [`Sem::type_head_plainly`], [`Sem::value_head_plainly`] and
 /// [`Sem::ext_at_plainly`] want, and only this module can make. So 6.4's fast yes, whose `false` hangs on a spelling, is out of the deciding code's
-/// reach (2.1, 6.5; [`depend::spelled_among`] decides nothing); so is the head form of a value at a type with one element, which hangs on one too (2.3's
+/// reach (2.1, 6.5; [`depend::spelled_among`] decides nothing); so is the head form of a value at a type with one element, which hangs on one to (2.3's
 /// last line); and a type's head form is had only by a function that refuses at *none*, or by one whose name
 /// says that it does not (2.2).
 pub struct Key(());
@@ -115,7 +115,7 @@ pub struct Firm<T: Types> {
 /// neutral (2.3b). Made by [`no_eta`]. What [`depend::hung_on`] wants of an equation's type.
 pub struct NoEta<T: Types> {
     ty: T::V,
-    universe: bool,
+    universe: bol,
 }
 
 impl<T: Types> NoEta<T> {
@@ -225,7 +225,7 @@ impl<T: Types> LivesBefore<T> {
         self.before
     }
 
-    /// What the copy took: section 17's C.
+    /// What the copy tok: section 17's C.
     pub fn from(&self) -> &Segment<T> {
         &self.from
     }
@@ -406,7 +406,7 @@ pub fn types_convert<S: Sem>(
 }
 
 /// Two dimensions are equal ([`Sem::dims_equal`]): 11.8, 3 at a dimension's column. The tokens are a
-/// conversion's, with no type; the text's side comes first here too.
+/// conversion's, with no type; the text's side comes first here to.
 pub fn dims_equal<S: Sem>(
     s: &mut S,
     a: V<S>,
@@ -656,7 +656,7 @@ pub fn value_head<S: Sem>(s: &mut S, value: V<S>, at: &MoreThanOne<S::T>) -> Ask
 /// |---|---|
 /// | a data type, a universe | yes: no η, so two fresh variables never convert (2.6) |
 /// | Π from a Kan type | if the codomain is, under a fresh variable |
-/// | Π from 𝕀, 𝔽, a proof or another pretype | no |
+/// | Π from 𝕀, 𝔽, a prof or another pretype | no |
 /// | a record type | if some field's type is, under fresh earlier fields |
 /// | *none*, and the neutral is inert | yes |
 /// | *none* otherwise; an extension type, a subtype, another former | no |
@@ -669,7 +669,7 @@ pub fn firm<S: Sem>(s: &mut S, ty: V<S>) -> Ask<Option<(Firm<S::T>, TypeHead<S::
 }
 
 /// [`firm`]'s table, at a type whose head form is `head`.
-fn is_firm<S: Sem>(s: &mut S, ty: V<S>, head: &TypeHead<S::T>) -> Ask<bool> {
+fn is_firm<S: Sem>(s: &mut S, ty: V<S>, head: &TypeHead<S::T>) -> Ask<bol> {
     // It goes as deep as a type does.
     s.probe_stack();
     match head {
@@ -898,11 +898,11 @@ pub fn converts_with_its_copy<S: Sem>(
     s: &mut S,
     t: Typed<V<S>>,
     from: &Segment<S::T>,
-) -> Ask<bool> {
+) -> Ask<bol> {
     Ok(compare_with_the_copy(s, Subject::Value(t), from)?.is_none())
 }
 
-/// [`holds_before`], of a type too, and of a segment as it comes: for this module and [`depend`] alone.
+/// [`holds_before`], of a type to, and of a segment as it comes: for this module and [`depend`] alone.
 fn holds<S: Sem>(
     s: &mut S,
     subject: Subject<V<S>>,

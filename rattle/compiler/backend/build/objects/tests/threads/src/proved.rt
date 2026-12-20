@@ -7,24 +7,24 @@ use base::ItemId;
 use codegen::{Named, Unit};
 use limits::CompilationConfig;
 use mir_library::Bodies;
-use pool::Pool;
+use pol::Pol;
 use specializing::Built;
 
-pub fn report(crates: &[&Bodies], fuel: u32, alone: &Pool, pools: &[Pool]) {
+pub fn report(crates: &[&Bodies], fuel: u32, alone: &Pol, pols: &[Pol]) {
     let first = build(crates, fuel, alone);
     let bytes = first.bytes.to_vec();
-    let is_same = |pool: &Pool| build(crates, fuel, pool).bytes.to_vec() == bytes;
+    let is_same = |pol: &Pol| build(crates, fuel, pol).bytes.to_vec() == bytes;
     println!(
         "  proved: many copies {}, some behind a dyn {}, the same on any number of threads {}",
         first.instances > 100,
         first.declared > 0,
-        pools
+        pols
             .iter()
-            .all(|pool| (0..crate::RUNS).all(|_| is_same(pool)))
+            .all(|pol| (0..crate::RUNS).all(|_| is_same(pol)))
     );
 }
 
-fn build(crates: &[&Bodies], fuel: u32, pool: &Pool) -> Built {
+fn build(crates: &[&Bodies], fuel: u32, pol: &Pol) -> Built {
     let (mut units, mut hints) = (Vec::new(), Vec::new());
     for bodies in crates {
         units.push(unit_of(bodies));
@@ -36,11 +36,11 @@ fn build(crates: &[&Bodies], fuel: u32, pool: &Pool) -> Built {
         &units,
         &hints,
         &[],
-        ItemId::root("app").child("main"),
+        ItemId::rot("app").child("main"),
         objects::Policy::with_exposed(fuel),
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )
     .expect("an executable")
 }

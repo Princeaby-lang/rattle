@@ -28,7 +28,7 @@ from RattleSep.Operations.Atomics {𝓁} use OpenWord
 from RattleSep.Operations.Ledger {𝓁} use
     expects_wake, may_sleep_on, obligations_objective, will_wake_objective
 from RattleSep.Operations.Requests {𝓁} use acts_anyhow, acts_freshly, requesting
-from RattleSep.Proofs.Waking use after_waking, rising_adds_none, waking_adds_none, waking_everyone
+from RattleSep.Profs.Waking use after_waking, rising_adds_none, waking_adds_none, waking_everyone
 from RattleSep.Quantifiers use for_all_facts
 from RattleSep.Rule {𝓁} use replies
 from RattleSep.Script {𝓁} use without_world, ◌▸◌
@@ -39,15 +39,15 @@ from RattleSep.State.Steps {𝓁} use despite_update
 from RattleSep.State.Wait {𝓁} use
     AreNumbers, futex_read, heap_after_wake, heap_wait, number_in, wait_defined, wait_step
 from RattleSep.Triple {𝓁} use trigger_rule
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_split, both_objective,
     comm, emp_objective, forget, from_view, itself, mono, same, second, to_view, unchanged, under,
     ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepRule {𝓁} use acts_mono
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepRule {𝓁} use acts_mono
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, framed, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Allows, may_deadlock
 from RattleTriples.Memory {𝓁} use Machine, Sleep, obligations, word_at
@@ -60,8 +60,8 @@ from RattleTriples.State.Ledger {𝓁} use ledger, will_wake
 from RattleTriples.State.Sleep {𝓁} use sleep_state, ticket
 from RattleTriples.State.Trace {𝓁} use trace_state
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -71,7 +71,7 @@ pub result_of : {A : Type 0} {x y : A} → ◌≡◌ {A = Result A} (done x) (do
 result_of {A} {x} e = ap {B = A} (λ (r : Result A). elim r [ done a ↦ a | _ ↦ x ]) e
 
 pub assumed_is_defined :
-    {A : Type 0} (b : Bool) (x : A) → ¬ (and_after (assume b) (done x) ≡ undefined)
+    {A : Type 0} (b : Bol) (x : A) → ¬ (and_after (assume b) (done x) ≡ undefined)
 assumed_is_defined true x e = cc
 assumed_is_defined false x e = cc
 
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   -- ---- Waiting
 
-  abbrev fallen : ThreadId → Pointer → (has_timeout : Bool) → World → List Sleeper
+  abbrev fallen : ThreadId → Pointer → (has_timeout : Bol) → World → List Sleeper
   fallen me p has_timeout w =
       record { thread = me; address = p.address; has_timeout = has_timeout } ∷ w.sleepers
 
@@ -164,7 +164,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   }
 
   mod _ {p : Pointer} {P Q : Assertion} (a : WaitAccessor p P Q) (expected : ℕ) where
-    mod _ (c : Claim) (has_timeout : Bool) where
+    mod _ (c : Claim) (has_timeout : Bol) where
       abbrev waited : World → (held : ℕ) → History → Unit {0} × World
       waited w held h = (tt,
           record w {
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 finish [ "heap", "word", "rest", "mine", "state" ] (
                     assuming _ _ _ (
                       comm _ _
-                      ⨾ choosing _ safe (
+                      ⨾ chosing _ safe (
                           for_all
                             λ r. (replied w n x facts r).it ⨾ under (assoc' _ _ _ ⨾ assoc' _ _ _))))
             in assoc _ _ _ ⨾ assoc _ _ _ ⨾ opened.it ⨾ under (comm _ _ ⨾ applied _)
@@ -246,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (position : Position
                 (join (w.history.views c.thread) (w.history.woken p.address))
                 x.messages)
-              (sleeps : Bool)
+              (sleeps : Bol)
               → (sleeps ≡ true → number_in position.found ≡ some expected)
               → Update L.world
                   (sleep_state w.sleepers w.history.woken
@@ -309,7 +309,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       -- The thread leaves its obligations in a bed, until it wakes.
       pub wait_in_bed : ⦃allowed : Allows c.fold (on_world (wait p expected has_timeout))⦄
           → HasLedger
-          → (s : Sleep) (is_owed : Bool) → s.futex.address ≡ p.address
+          → (s : Sleep) (is_owed : Bol) → s.futex.address ≡ p.address
           → (is_owed ≡ true
               → PrecedesAll s.futex s.owes × IfExpected a expected (may_sleep_on s.futex))
           → (has_timeout ≡ false → Q ⊢ cond is_owed emp (truth (AllowsResting c s)))
@@ -337,7 +337,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               cases "mine" itself
                   (exact [ "mine" ] (there_is (obligations c.thread) s.owes ⨾ on_left _))
               exact [ "mine", "q" ] (
-                  choosing _ (s, is_owed) (mono itself (resting h))
+                  chosing _ (s, is_owed) (mono itself (resting h))
                   ⨾ same (may_sleep c)
                   ⨾ on_right _)
           ]) in
@@ -454,7 +454,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         ⨾ mono nothing_visible itself
         ⨾ acts_freshly c P 0 (wake address count) (λ _. Q)
             λ w n.
-              choosing _ (λ _. assumed_is_defined true _)
+              chosing _ (λ _. assumed_is_defined true _)
                 (for_all λ z.
                   assoc _ _ _
                   ⨾ assoc _ _ _

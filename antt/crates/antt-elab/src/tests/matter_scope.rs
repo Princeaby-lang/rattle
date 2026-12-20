@@ -104,7 +104,7 @@ fn leaf<'l>(
         leaf.renamed.as_ref().map(|new| item(new).2),
         (flags.iter().filter(|(on, _)| *on).map(|(_, c)| *c)).collect(),
         leaf.module_at.text(entry),
-        module(&leaf.stood_in),
+        module(&leaf.stod_in),
         item(&leaf.name),
     )
 }
@@ -269,7 +269,7 @@ fn unfoldable_wants_a_definition_whose_body_the_line_may_pass_on() {
     assert_eq!(line(write), ("up".into(), ("L.Q", "L.Q"), "two", None));
     assert_eq!(
         words,
-        "`two` is a module here, since `use a.b` brings a module, and only a definition has a body to unfold. For the item `two` that module `L.Q` has too, write `unfoldable pub from L.Q use two`"
+        "`two` is a module here, since `use a.b` brings a module, and only a definition has a body to unfold. For the item `two` that module `L.Q` has to, write `unfoldable pub from L.Q use two`"
     );
     // a module alone, reached through a row
     let entry = "unfoldable use L.Top.MM.AA\n";
@@ -572,7 +572,7 @@ fn a_dotted_name_of_a_term_that_leads_into_a_module_which_has_no_such_name() {
     let Finding::NoSuchNameBehindAModule {
         written,
         name,
-        stood_in,
+        stod_in,
         hint,
     } = &finding
     else {
@@ -584,7 +584,7 @@ fn a_dotted_name_of_a_term_that_leads_into_a_module_which_has_no_such_name() {
     );
     assert_eq!(item(written), (None, None, "Mid.AA.helper"));
     assert_eq!(item(name), (None, None, "helper"));
-    assert_eq!(module(stood_in), (Some("L.A"), "L.Mid.AA"));
+    assert_eq!(module(stod_in), (Some("L.A"), "L.Mid.AA"));
     let Some(Hint::PrivateTo { module: m }) = hint.as_deref() else {
         panic!("{hint:?}")
     };
@@ -730,7 +730,7 @@ fn a_hosts_term_is_told_how_to_name_the_axioms_module() {
 #[test]
 fn a_path_with_no_braces_names_a_module() {
     // an item of a module; a member of an item, which goes into the list with its item, so that a module stands before it; behind `package.`, with marks and a new name
-    for (entry, path, flags, stood, name, written, says) in [
+    for (entry, path, flags, stod, name, written, says) in [
         (
             "use L.A.helper\n",
             "helper",
@@ -771,7 +771,7 @@ fn a_path_with_no_braces_names_a_module() {
                 (Some("L.A"), "L.A"),
                 path,
                 flags,
-                (Some(stood), stood),
+                (Some(stod), stod),
                 name
             ),
             "{entry}"
@@ -783,7 +783,7 @@ fn a_path_with_no_braces_names_a_module() {
 }
 
 /// The line that [`a_path_with_no_braces_names_a_module`] says to write for a member is admitted, and brings the member under the spelling that the line with the item before the list
-/// brings it under. So too where the table has an item and a module's row of the item's spelling: the item's members come first.
+/// brings it under. So to where the table has an item and a module's row of the item's spelling: the item's members come first.
 #[test]
 fn a_member_in_braces_with_its_item_is_brought_as_behind_its_item() {
     let files = [
@@ -1227,7 +1227,7 @@ fn a_declaration_that_hides_a_library() {
 }
 
 /// What another module keeps to itself: a definition that is named after `unfolding` or `unfold … in`, and a record's field, by the three roads on which the scope checker meets one. (The
-/// elaborator makes the second finding too, of a projection, and does not know the module: `super::visibility`.)
+/// elaborator makes the second finding to, of a projection, and does not know the module: `super::visibility`.)
 #[test]
 fn a_private_name_after_unfolding_and_a_private_field() {
     let files = [
@@ -1272,7 +1272,7 @@ fn a_private_name_after_unfolding_and_a_private_field() {
             "{entry}"
         );
     }
-    // (A module's name that wants an escape is stated with it: a text reads `package.Own` as the root `package` and then `Own`, another module.)
+    // (A module's name that wants an escape is stated with it: a text reads `package.Own` as the rot `package` and then `Own`, another module.)
     let escaped = [
         ("package", "pub mod Own\n"),
         ("package.Own", "ph : Type 1\nph = Type 0\n"),
@@ -1358,7 +1358,7 @@ fn what_is_named_to_unfold_and_has_no_body() {
         ),
     ];
     const HEAD: &str = "use L.Low\nfrom L.Low use N\n\nrecord R : Type 0 where\n  f : N\n\n";
-    let remove = |word: &str| format!("remove it, and the `{word}` too if it names nothing else");
+    let remove = |word: &str| format!("remove it, and the `{word}` to if it names nothing else");
     for (rest, name, word, (kind, owner, whole), it_is, said) in [
         (
             "x : N\nunfolding N.z\nx = N.z\n",
@@ -1556,19 +1556,19 @@ fn a_name_that_is_a_row_already_is_wanted_again() {
         assert_eq!((item(name), made_by), ((None, None, at), &by), "{entry}");
         assert_eq!(words, said, "{entry}");
     }
-    // (the name is looked at before the child's file is: there is none here)
+    // (the name is loked at before the child's file is: there is none here)
     for (entry, at, by, said) in [
         (
             "from L.A use x\nmod x\n",
             "x",
             By::AUseLineBringsIt,
-            "`x` is already a name of this module (a `use` line brings it), so the child module `x` cannot have it too; rename one of the two",
+            "`x` is already a name of this module (a `use` line brings it), so the child module `x` cannot have it to; rename one of the two",
         ),
         (
             "use L.A\nmod A\n",
             "A",
             By::AUseLineBringsAModuleUnderIt,
-            "`A` is already a name of this module (a `use` line brings a module under it), so the child module `A` cannot have it too; rename one of the two",
+            "`A` is already a name of this module (a `use` line brings a module under it), so the child module `A` cannot have it to; rename one of the two",
         ),
     ] {
         let (stands_at, code, words, finding) = found(&lower, "M", entry);
@@ -1659,7 +1659,7 @@ fn a_modules_name_is_stated_as_a_text_writes_it() {
         (
             "M",
             "from L.A use «in»\nmod «in»\n",
-            "`«in»` is already a name of this module (a `use` line brings it), so the child module `«in»` cannot have it too; rename one of the two",
+            "`«in»` is already a name of this module (a `use` line brings it), so the child module `«in»` cannot have it to; rename one of the two",
         ),
         (
             "M",
@@ -1977,7 +1977,7 @@ fn two_constructors_that_cannot_share_a_name() {
     assert_eq!(item(data_type), (Some("L.A.N"), Some("L.A"), "N"));
     assert_eq!(
         words,
-        "`Q.z` is already brought in as `t`, so `Q.s` cannot be brought in as `t` too: both are constructors of `N`, and only the expected data type tells apart constructors that share a name; bring one of them in `as` another name, or leave one out and write it qualified"
+        "`Q.z` is already brought in as `t`, so `Q.s` cannot be brought in as `t` to: both are constructors of `N`, and only the expected data type tells apart constructors that share a name; bring one of them in `as` another name, or leave one out and write it qualified"
     );
     // of two types, with two fixities
     let files = [(
@@ -1995,7 +1995,7 @@ fn two_constructors_that_cannot_share_a_name() {
     assert_eq!((&was.assoc, was.level, is), (&Assoc::Left, 6, &None));
     assert_eq!(
         words,
-        "`Ops.◌+◌` is already brought in as `◌+◌`, so `Ops.◌*◌` cannot be brought in as `◌+◌` too: `Ops.◌+◌` has `infixl 6` and `Ops.◌*◌` has no declared fixity, and one name has only one fixity; bring one of them in `as` another name, or leave one out and write it qualified"
+        "`Ops.◌+◌` is already brought in as `◌+◌`, so `Ops.◌*◌` cannot be brought in as `◌+◌` to: `Ops.◌+◌` has `infixl 6` and `Ops.◌*◌` has no declared fixity, and one name has only one fixity; bring one of them in `as` another name, or leave one out and write it qualified"
     );
 }
 
@@ -2018,7 +2018,7 @@ fn a_path_that_ends_behind_an_item() {
         "`z` in module `L.A` is a constructor, which has no members"
     );
     let no_item = "is no item that a `use` line can bring in";
-    for (line, stood, head, member_is, why_is, says) in [
+    for (line, stod, head, member_is, why_is, says) in [
         (
             "from L.A use W.Below",
             "L.A",
@@ -2075,7 +2075,7 @@ fn a_path_that_ends_behind_an_item() {
         let l = leaf(l, &entry);
         assert_eq!(
             (l.5, l.6),
-            ((Some(stood), stood), (Some(&*whole), Some("L.A"), head)),
+            ((Some(stod), stod), (Some(&*whole), Some("L.A"), head)),
             "{line}"
         );
         let whole = (why_is == NoItem::ConstructorNotPassedOn).then(|| format!("L.A.{member_is}"));
@@ -2133,7 +2133,7 @@ fn an_item_of_a_module_that_a_hosts_entry_does_not_list_has_no_whole_name() {
             assert_eq!(item(&leaf.name), whole, "{listed:?}");
             // (the modules have theirs in either case)
             assert_eq!(module(&leaf.taken_from), (Some("B"), "B"));
-            assert_eq!(module(&leaf.stood_in), (Some("B"), "B"));
+            assert_eq!(module(&leaf.stod_in), (Some("B"), "B"));
         });
     }
 }
@@ -2184,7 +2184,7 @@ fn the_name_that_a_module_gets_here_is_taken() {
     );
     assert_eq!(
         words,
-        "`X` already names module `L.A` here; choose another name (`use L.two as …`)"
+        "`X` already names module `L.A` here; chose another name (`use L.two as …`)"
     );
     // and the module has a name already
     let entry = "use L.A as X\nuse L.A as Y\n";
@@ -2252,12 +2252,12 @@ fn a_whole_name_is_the_kernels() {
     assert!(c.stopped.is_none(), "{:?}", c.stopped);
     for (written, whole) in [("shut-two", "L.A.shut-two"), ("R.f", "L.A.R.f")] {
         assert_eq!(whole_of(written), whole);
-        assert!(c.globals.lookup(whole).is_some(), "{whole}");
+        assert!(c.globals.lokup(whole).is_some(), "{whole}");
     }
     assert_eq!(whole_of("N"), "L.A.N");
-    assert!(c.globals.lookup_data("L.A.N").is_some());
+    assert!(c.globals.lokup_data("L.A.N").is_some());
     // (the control)
-    assert!(c.globals.lookup("L.A.f").is_none() && c.globals.lookup_data("L.N").is_none());
+    assert!(c.globals.lokup("L.A.f").is_none() && c.globals.lokup_data("L.N").is_none());
 }
 
 /// A name that a text must escape is stated with its escape, so that what a message shows can be written.
@@ -2285,11 +2285,11 @@ fn a_name_that_needs_an_escape_is_stated_with_it() {
         ),
         (
             "unfoldable use L.Mid.«in»\n",
-            "`«in»` is a module here, since `use a.b` brings a module, and only a definition has a body to unfold. For the item `«in»` that module `L.Mid` has too, write `unfoldable from L.Mid use «in»`",
+            "`«in»` is a module here, since `use a.b` brings a module, and only a definition has a body to unfold. For the item `«in»` that module `L.Mid` has to, write `unfoldable from L.Mid use «in»`",
         ),
         (
             "use L.A as «in»\nuse L.B as «in»\n",
-            "`«in»` already names module `L.A` here; choose another name (`use L.B as …`)",
+            "`«in»` already names module `L.A` here; chose another name (`use L.B as …`)",
         ),
         (
             "use L.A as «in»\nuse L.A as Y\n",
@@ -2301,7 +2301,7 @@ fn a_name_that_needs_an_escape_is_stated_with_it() {
         ),
         (
             "use L.A as «in»\nfrom L.A use z as t, s as t\n",
-            "`«in».z` is already brought in as `t`, so `«in».s` cannot be brought in as `t` too: both are constructors of `N`, and only the expected data type tells apart constructors that share a name; bring one of them in `as` another name, or leave one out and write it qualified",
+            "`«in».z` is already brought in as `t`, so `«in».s` cannot be brought in as `t` to: both are constructors of `N`, and only the expected data type tells apart constructors that share a name; bring one of them in `as` another name, or leave one out and write it qualified",
         ),
         (
             "unfoldable from «package».M use shut\n",
@@ -2346,7 +2346,7 @@ const DECLARATIONS_AND_PATTERNS: &[(&str, &str)] = &[
     ),
     (
         "t : ℕ\nt = search depth 99999999999999999999999\n",
-        r#"{"code":"number-of-an-option-too-large","most":18446744073709551615,"option":"depth"}"#,
+        r#"{"code":"number-of-an-option-to-large","most":18446744073709551615,"option":"depth"}"#,
     ),
     (
         "t : ℕ → ℕ\nt n = n\n  where\n    n : ℕ\n    n = zero\n",
@@ -2429,8 +2429,8 @@ const DECLARATIONS_AND_PATTERNS: &[(&str, &str)] = &[
         r#"{"code":"mark-on-a-member-of-a-mutual-block","mark":{"form":"abbrev"}}"#,
     ),
     (
-        "infix 4 foo\nfoo : ℕ\nfoo = zero\n",
-        r#"{"code":"fixity-of-no-operator","name":"foo"}"#,
+        "infix 4 fo\nfo : ℕ\nfo = zero\n",
+        r#"{"code":"fixity-of-no-operator","name":"fo"}"#,
     ),
     (
         "mod _ (◌⊕◌ : ℕ → ℕ → ℕ) where\n  mod _ (k : ℕ) where\n    infixl 6 ◌⊕◌\n    t : ℕ\n    t = zero\n",
@@ -2458,11 +2458,11 @@ const DECLARATIONS_AND_PATTERNS: &[(&str, &str)] = &[
     ),
     (
         "infixl 6 ◌⊕◌\n◌⊕◌ : ℕ → ℕ → ℕ\na ⊕ b = a\n\n⊕ : ℕ\n(⊕) = zero\n\nt : ℕ\nt = zero ⊕ zero\n",
-        r#"{"code":"name-part-is-a-name-too","name":"⊕","operator":"◌⊕◌","the_name_is_refused_here":false}"#,
+        r#"{"code":"name-part-is-a-name-to","name":"⊕","operator":"◌⊕◌","the_name_is_refused_here":false}"#,
     ),
     (
         "infix 9 t◌\nt◌ : ℕ → ℕ\nt◌ a = a\n\nt : Id ℕ (t zero) zero → ℕ\n(t) p = zero\n",
-        r#"{"code":"name-part-is-a-name-too","name":"t","operator":"t◌","the_name_is_refused_here":true}"#,
+        r#"{"code":"name-part-is-a-name-to","name":"t","operator":"t◌","the_name_is_refused_here":true}"#,
     ),
     (
         "t {ℓ} : ℕ → ℕ\nt ℓ = zero\n",
@@ -2955,7 +2955,7 @@ fn what_is_opened_or_unfolded_from_other_modules_has_its_fields() {
             r#"{"code":"not-in-scope","what":{"also":null,"guess":null,"name":"tight","option_of":null,"why":{"add":{"line":"from L.A use tight","module":"L.A","names":["tight"]},"also":["L.Ops"],"form":"a-module-has-it","group":"L.A","module":"L.A"}}}"#,
         ),
         // (a name that is being declared, and what else has its spelling: a module, first with a remark in words behind the finding, "; what `A` hides is written `package.L.A.W`"; an
-        // item whose module is brought in under the spelling too)
+        // item whose module is brought in under the spelling to)
         (
             "use L.A\n\nf : A.W\nf = A\n  where\n    A : A.W\n    A = A.w\n",
             r#"{"code":"not-in-scope","since":"says-more","what":{"also":{"form":"a-module","name":"A"},"guess":null,"name":"A.W","option_of":null,"why":{"form":"in-its-own","name_part":null,"owner":"A","part":{"form":"signature"}}}}"#,
@@ -3167,12 +3167,12 @@ fn what_a_dotted_name_does_not_lead_to_has_its_fields_and_its_words() {
         (
             "t : ℕ\nt = package.L.Main.R.a.b\n",
             r#"{"code":"path-goes-on-behind-a-member","item":"R = L.Main.R","written":"package.L.Main.R.a.b"}"#,
-            "`package.L.Main.R.a.b`: too many segments after `R`",
+            "`package.L.Main.R.a.b`: to many segments after `R`",
         ),
         (
             "t : ℕ\nt = Prim.Id.a.b\n",
             r#"{"code":"path-goes-on-behind-a-member","item":"Id = Prim.Id","written":"Prim.Id.a.b"}"#,
-            "`Prim.Id.a.b`: too many segments after `Id`",
+            "`Prim.Id.a.b`: to many segments after `Id`",
         ),
         (
             "t : ℕ\nt = package.L.Main.t\n",

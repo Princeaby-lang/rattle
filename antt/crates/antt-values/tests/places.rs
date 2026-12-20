@@ -19,7 +19,7 @@ const T: [&[u8]; 3] = [
 struct One(Vec<u8>);
 
 impl Source for One {
-    fn has_holes(&self, _: u32) -> bool {
+    fn has_holes(&self, _: u32) -> bol {
         false
     }
 
@@ -50,8 +50,8 @@ fn line(m: &mut Machine, ty: Tm) -> Tm {
 /// p : 𝕀 → T, h : (φ : 𝔽) → ([φ] → T) → T, F : T → Type, mk : (t : T) → F t, ix : (t : T) → F t → T
 fn first(m: &mut Machine, ty: Tm) -> Cx {
     let (p, phi) = (line(m, ty), m.out().var(0));
-    let proofs = m.out().mk(Node::PrfSort(phi));
-    let partial = m.out().pi(Name(0), proofs, ty);
+    let profs = m.out().mk(Node::PrfSort(phi));
+    let partial = m.out().pi(Name(0), profs, ty);
     let h = m.out().pi(Name(0), partial, ty);
     let cofs = m.out().mk(Node::CofSort);
     let h = m.out().pi(Name(0), cofs, h);
@@ -103,7 +103,7 @@ impl Made {
     }
 
     /// Of type T, naming the levels that `may` lets through.
-    fn term(&mut self, m: &mut Machine, cx: Cx, size: u32, may: &dyn Fn(u32) -> bool) -> Tm {
+    fn term(&mut self, m: &mut Machine, cx: Cx, size: u32, may: &dyn Fn(u32) -> bol) -> Tm {
         let dead = Vec::from_iter((0..cx.depth).filter(|&l| m.entry_at(cx, l) == Entry::Dead));
         let (ty, all) = (self.ty, (0..cx.depth).all(|l| may(l) || dead.contains(&l)));
         let term = |m: &Machine, l| m.entry_at(cx, l) <= Entry::Let;
@@ -121,13 +121,13 @@ impl Made {
                 let [h, i] = [1, i].map(|l| m.out().var(cx.depth - 1 - l));
                 let zero = m.out().mk(Node::Zero);
                 let face = m.out().mk(Node::Eq(i, zero));
-                let proofs = m.out().mk(Node::PrfSort(face));
-                let (phi, proofs) = (m.eval_in(cx.env, face), m.eval_in(cx.env, proofs));
+                let profs = m.out().mk(Node::PrfSort(face));
+                let (phi, profs) = (m.eval_in(cx.env, face), m.eval_in(cx.env, profs));
                 let s = m.clauses(phi).next().expect("it is 0, or may be");
-                let inner = m.assume(cx, proofs).0;
+                let inner = m.assume(cx, profs).0;
                 let inner = m.under(inner, s);
                 let body = self.term(m, inner, size - 1, &|_| true);
-                let u = m.out().lam(Name(0), Binder::Proof(face), body);
+                let u = m.out().lam(Name(0), Binder::Prof(face), body);
                 m.out().app(h, &[face, u])
             }
             // ix t ?, where ? : F t is to be mk t
@@ -214,7 +214,7 @@ impl Made {
         }
     }
 
-    fn solve_some(&mut self, m: &mut Machine, all: bool) {
+    fn solve_some(&mut self, m: &mut Machine, all: bol) {
         for (id, it, mut lost) in std::mem::take(&mut self.owed) {
             if !lost.is_empty() && self.roll(2) == 0 {
                 let (first, depth) = (lost[0], it.cx.depth);
@@ -361,7 +361,7 @@ fn a_term_keeps_its_value_wherever_it_goes() {
     let limits = Limits {
         steps: u64::MAX,
         bytes: 1 << 30,
-        floor: 0,
+        flor: 0,
     };
     let mut worker = Worker::new(&Session::new());
     for seed in 0..30_000 {
@@ -415,7 +415,7 @@ fn another_contexts_variable_is_not_taken_for_a_let() {
     let limits = Limits {
         steps: u64::MAX,
         bytes: 1 << 30,
-        floor: 0,
+        flor: 0,
     };
     Worker::new(&Session::new()).task(&One(T.concat()), limits, |m| {
         let d = m.data_id(7);

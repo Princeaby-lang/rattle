@@ -5,39 +5,39 @@
 
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use Action, Context, concrete, gives, has_type, type_layout
-from RattleDenotation.Denotation use choose_nans, or_fault, run_action, run_actions
+from RattleDenotation.Denotation use chose_nans, or_fault, run_action, run_actions
 from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleDenotation.Vectors use
     Plan, Vector, as_index, as_vector, becomes_bytes, build, for_lanes, is_active, lane_of,
     lane_pointer, loads, plan_for, read_lane, read_lane_as, read_numbers, read_vector, shuffled,
     stores
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     IntTy, Mask, Operand, Rvalue, Ty, VectorOp, copy, from_array, generic, shuffle, shuffle_by, u32,
     unit, works_on_lanes
 from RattleLanguage.Types use Concrete, Declarations, Environment, array_of, scalar, simd_of
 from RattleLanguage.Value use Value, Values, aggregate, to_values
 from RattleMirOptimizer.Matching use Pairs, next_pair, no_pairs
-from RattleMirOptimizer.Proofs.Copying.Agreement use refines_unless
-from RattleMirOptimizer.Proofs.Copying.Guarded use source_is, target_is
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Copying.Agreement use refines_unless
+from RattleMirOptimizer.Profs.Copying.Guarded use source_is, target_is
+from RattleMirOptimizer.Profs.Refinement use
     drop_choice, refines_bind, refines_fault, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleMirOptimizer.Profs.Renaming use
     Kept, kept_bind, kept_found, kept_then, mapped, unchanged, was_faulty, with_two
 from RattleMirOptimizer.Vectors use
     SameMask, SameVector, same_all_ones_if, same_each_lane, same_first_lanes, same_fold,
     same_from_array, same_gather, same_get_lane, same_lane_indices, same_masked_load,
     same_masked_store, same_reinterpret, same_scatter, same_select, same_set_bits, same_set_lane,
     same_sha256_rounds, same_sha256_schedule, same_shuffle, same_shuffle_by, same_swizzle,
-    same_to_array, same_to_bitmask, same_to_bools, same_top_bits, same_true_lanes
-from RattleTrees.Node use choose, fault, ω
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+    same_to_array, same_to_bitmask, same_to_bols, same_top_bits, same_true_lanes
+from RattleTrees.Node use chose, fault, ω
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -57,7 +57,7 @@ abbrev pub run_vector : {A : Type 0}
     → (Value → Code A)
     → Code A
 run_vector context locals destination operation finish = do
-  nans ← choose_nans (bind (becomes_bytes operation) (read context locals))
+  nans ← chose_nans (bind (becomes_bytes operation) (read context locals))
   plan ← or_fault (bind destination λ ty. plan_for context locals ty nans operation)
   lanes ← run_actions plan.lanes
   finish (plan.result lanes)
@@ -248,7 +248,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
   kept_active (same_set_bits r) _ _ = kept_then _ (alike.reads _ _ r)
   kept_active (same_first_lanes r) _ _ = kept_then _ (kept_then _ (alike.reads _ _ r))
 
-  kept_address : (is_scattered : Bool) {a b : Operand}
+  kept_address : (is_scattered : Bol) {a b : Operand}
       → R a b
       → (count lane size : ℕ)
       → Kept
@@ -283,7 +283,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
   shuffles _ _ r s index = built _ _ λ _ count lane _.
       kept_bind (kept_vector r) λ _. kept_bind (kept_vector s) λ _. kept_then _ (index count lane)
 
-  both_load : (is_scattered : Bool) {m n : Mask} {a b a' b' : Operand}
+  both_load : (is_scattered : Bol) {m n : Mask} {a b a' b' : Operand}
       → SameMask R m n
       → R a b
       → R a' b'
@@ -295,7 +295,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
         kept_bind (kept_layout it p)
           λ layout. kept_then _ (kept_address is_scattered r count lane layout.size)
 
-  both_store : (is_scattered : Bool) {m n : Mask} {a b a' b' : Operand}
+  both_store : (is_scattered : Bol) {m n : Mask} {a b a' b' : Operand}
       → SameMask R m n
       → R a b
       → R a' b'
@@ -331,7 +331,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
       shuffles _ _ r s λ count lane. kept_then _ (kept_lane t count lane)
   plans_alike (same_swizzle r s) = built _ _ λ _ count lane _.
       kept_bind (kept_vector r) λ _. kept_then _ (kept_then _ (kept_lane s count lane))
-  plans_alike (same_to_bools mask) =
+  plans_alike (same_to_bols mask) =
       built _ _ λ _ count lane _. kept_then _ (kept_active mask count lane)
   plans_alike (same_to_bitmask r) = same_plan (kept_then _ (kept_then _ (kept_vector r)))
   plans_alike (same_from_array r) = same_plan (kept_then _ (alike.reads _ _ r))
@@ -438,7 +438,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
             (run_vector earlier old was from finish)
     built_refines {from} {to} value_of items ty own action same bytes built (declared, typed) each
           next =
-        refines_unless (unchanged (ap choose_nans bytes)) λ nans.
+        refines_unless (unchanged (ap chose_nans bytes)) λ nans.
           let planned =
             ap (λ it. bind it λ u. plan_for earlier old u nans from) declared ∙ built nans in
           source_is (ap (λ it. or_fault it >>= running finish) planned) (
@@ -504,7 +504,7 @@ mod _ {declarations : Declarations} {old_terms new_terms : Environment} {old new
               λ ty own p typed. shuffles alike ty own p typed nans _ _ r s known)
             λ plan values _. next (plan.result values)
 
--- Both choose bits for the same NaNs, or the old operation has no plan.
+-- Both chose bits for the same NaNs, or the old operation has no plan.
 same_bytes :
     {R : Operand → Operand → Type 0} {Lanes : Rvalue → Rvalue → Type 0} {from to : VectorOp}
     (before after : Context) (old new : Locals)
@@ -540,7 +540,7 @@ pub vectors_refine :
 vectors_refine {setting} {A} {B} {Q} {declarations} {old_terms} {new_terms} {old} {new} {was} {is}
       {from} {to} finish' finish alike same next =
     elim (same_bytes before after old new alike.reads same) [
-      | inl p ↦ refines_unless (unchanged (ap choose_nans p)) λ nans.
+      | inl p ↦ refines_unless (unchanged (ap chose_nans p)) λ nans.
           plans_refine finish' finish _ _
             (for_destination alike from to nans
               λ ty own p typed. plans_alike alike ty own p typed nans same)
@@ -566,10 +566,10 @@ vectors_refine {setting} {A} {B} {Q} {declarations} {old_terms} {new_terms} {old
     no_plan _ _ none = refl
     no_plan never nans (some ty) = never ty nans
 
-    any_nans : {t : Code A} (test : Bool) (k : ℕ → Code B)
+    any_nans : {t : Code A} (test : Bol) (k : ℕ → Code B)
         → ((nans : ℕ) → k nans ≡ node fault)
-        → Refines setting Q t (cond test (node (choose ω pure)) (pure 0) >>= k)
+        → Refines setting Q t (cond test (node (chose ω pure)) (pure 0) >>= k)
     any_nans true k faults =
-        source_is (node-bind (choose ω pure) k)
+        source_is (node-bind (chose ω pure) k)
           (drop_choice ω _ 0 (source_is (pure-bind 0 k ∙ faults 0) refines_fault))
     any_nans false k faults = source_is (pure-bind 0 k ∙ faults 0) refines_fault

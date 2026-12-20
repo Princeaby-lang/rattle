@@ -7,23 +7,23 @@ use cli::arguments::Arguments;
 use cli::{disk, render, steps};
 use codegen::Unit;
 use driver::{Session, Test, Tests};
-use pool::Pool;
+use pol::Pol;
 use resolve::Expectation;
 use std::sync::Arc;
 
 #[never_panics]
 #[unconfined]
-pub fn list(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let mut session = steps::open_lazily(arguments, Tests::Kept, pool)?;
+pub fn list(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let mut session = steps::open_lazily(arguments, Tests::Kept, pol)?;
     if session.tests_what_ships() {
-        let without = steps::open_lazily(arguments, Tests::Compared, pool)?;
-        let (_, shipped) = with_mir(arguments, without, pool)?;
-        let outcome = session.check_unchanged(&shipped, pool);
+        let without = steps::open_lazily(arguments, Tests::Compared, pol)?;
+        let (_, shipped) = with_mir(arguments, without, pol)?;
+        let outcome = session.check_unchanged(&shipped, pol);
         steps::check_layouts(arguments, &session)?;
         outcome.map_err(|errors| render::errors(&session, &errors))?;
     }
 
-    let outcome = session.tests(pool);
+    let outcome = session.tests(pol);
     steps::check_layouts(arguments, &session)?;
     let tests = outcome.map_err(|errors| render::errors(&session, &errors))?;
     if tests.is_empty() {
@@ -35,19 +35,19 @@ pub fn list(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
 /// Whether `--tests` adds anything to what the crate's ordinary theorem covers.
 #[never_panics]
 #[unconfined]
-pub fn has_test_code(arguments: &Arguments<'_>, pool: &Pool) -> Result<bool, String> {
-    let without = steps::open_with(arguments, Tests::Compared, pool)?;
-    let (shipped, mir) = with_mir(arguments, without, pool)?;
-    let mut session = steps::open_with(arguments, Tests::Kept, pool)?;
+pub fn has_test_code(arguments: &Arguments<'_>, pol: &Pol) -> Result<bol, String> {
+    let without = steps::open_with(arguments, Tests::Compared, pol)?;
+    let (shipped, mir) = with_mir(arguments, without, pol)?;
+    let mut session = steps::open_with(arguments, Tests::Kept, pol)?;
     session
-        .has_test_code(&mir, shipped.items(), pool)
+        .has_test_code(&mir, shipped.items(), pol)
         .map_err(|errors| render::errors(&session, &errors))
 }
 
-/// Whether `with_io_tests` lists anything, given these interfaces. Its list comes from `add_tests` too.
+/// Whether `with_io_tests` lists anything, given these interfaces. Its list comes from `add_tests` to.
 #[never_panics]
 #[unconfined]
-pub fn has_io_test(interfaces: &[&str]) -> Result<bool, String> {
+pub fn has_io_test(interfaces: &[&str]) -> Result<bol, String> {
     let mut tests = Vec::new();
     for &path in interfaces {
         let (_, interface) = disk::read_interface(path)?;
@@ -66,9 +66,9 @@ pub fn has_io_test(interfaces: &[&str]) -> Result<bool, String> {
 fn with_mir(
     arguments: &Arguments<'_>,
     mut session: Session,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Session, Vec<Arc<Unit>>), String> {
-    let outcome = session.check(pool);
+    let outcome = session.check(pol);
     steps::check_layouts(arguments, &session)?;
     let mir = outcome.map_err(|errors| render::errors(&session, &errors))?;
     Ok((session, mir))

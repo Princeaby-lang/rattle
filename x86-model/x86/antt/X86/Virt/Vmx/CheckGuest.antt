@@ -12,7 +12,7 @@ use X86.Config.Vmx.{Vmcs}
 use X86.Delivery.EventKind.{VectorOf-debug, VectorOf-machineCheck}
 use X86.Delivery.EventKind.EventKind.{external, nmi}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqBool, eqNat, false, mulNat, true, !◌,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqBol, eqNat, false, mulNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌<<<◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.PageEntry
@@ -24,7 +24,7 @@ use X86.Msr.VmxSupport
 use X86.Msr.VmxSupport.{Vmcs-checkedInCr0}
 use X86.Sem.Fault.{stuckUnless}
 use X86.Sem.Segmentation
-use X86.Sem.Sem.{Sem, anyBoolIf, cpu, parAll, pure, regs, showsIf, ◌>>=◌, ◌>>◌}
+use X86.Sem.Sem.{Sem, anyBolIf, cpu, parAll, pure, regs, showsIf, ◌>>=◌, ◌>>◌}
 use X86.State.Control.{Cr3-ofBits, Cr3-toBits, Efer-known}
 use X86.State.Debug.{DebugCtl, DebugCtl-ofBits}
 use X86.State.Mode.{Regs-paging}
@@ -60,7 +60,7 @@ use X86.Virt.Vmx.Format.{
 use X86.Virt.Vmx.Swap.{Vmcs-lostGuest, VmcsRegister-loadedAtEntry}
 
 -- Present, with no reserved bit and a limit that fits the granularity.
-unfoldable pub SegmentFields-wellFormed : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-wellFormed : (s : SegmentFields) → Bol
 SegmentFields-wellFormed s =
     SegmentFields-present s
     && Bits.subsetOf s.rights Vmcs.definedRights
@@ -68,12 +68,12 @@ SegmentFields-wellFormed s =
         then Bits.field s.limit 0 12 == 0xFFF
         else Bits.field s.limit 20 12 == 0)
 
-unfoldable pub SegmentFields-like8086 : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-like8086 : (s : SegmentFields) → Bol
 SegmentFields-like8086 s =
     s.base == s.selector <<< 4 && s.limit == 0xFFFF # 64 && s.rights == 0xF3 # 64
 
 -- The bits above the widest address are equal, which is less than canonical.
-unfoldable pub Vmcs-evenAbove : (v : Vmcs) (c : CpuModel) (field : Nat) → Bool
+unfoldable pub Vmcs-evenAbove : (v : Vmcs) (c : CpuModel) (field : Nat) → Bol
 Vmcs-evenAbove v c field = CpuModel-canonical c (Bits.sshiftRight (Vmcs.get v field) 1)
 
 unfoldable pub Vmcs-registerRules : (v : Vmcs) (c : CpuModel) → EntryRules
@@ -198,7 +198,7 @@ Vmcs-activityRules v c =
       (Vmcs-inState v waitForSipi, [ ! injecting ]),
     ]
 
-unfoldable pub Vmcs-blockingRules : (v : Vmcs) (c : CpuModel) (hidden : Bool) → EntryRules
+unfoldable pub Vmcs-blockingRules : (v : Vmcs) (c : CpuModel) (hidden : Bol) → EntryRules
 Vmcs-blockingRules v c hidden = [
   (true, [ Vmcs-fits v 5 Vmcs.interruptibility, ! Vmcs-blockedBySmi v ]),
   (Vmcs-blockedBySti v,
@@ -210,7 +210,7 @@ Vmcs-blockingRules v c hidden = [
 
 -- The DEBUGCTL that counts is the `host`'s, unless the entry loads the field.
 unfoldable pub Vmcs-pendingDebugRules :
-    (v : Vmcs) (c : CpuModel) (host : DebugCtl) (hidden : Bool) → EntryRules
+    (v : Vmcs) (c : CpuModel) (host : DebugCtl) (hidden : Bol) → EntryRules
 Vmcs-pendingDebugRules v c host hidden =
     let x = Vmcs.get v Vmcs.pendingDebug in
     let always =
@@ -233,7 +233,7 @@ Vmcs-pendingDebugRules v c host hidden =
     ]
 
 unfoldable pub Vmcs-eventRules :
-    (v : Vmcs) (c : CpuModel) (host : DebugCtl) (hidden : Bool) → EntryRules
+    (v : Vmcs) (c : CpuModel) (host : DebugCtl) (hidden : Bol) → EntryRules
 Vmcs-eventRules v c host hidden =
     Vmcs-activityRules v c
     ++ Vmcs-blockingRules v c hidden
@@ -247,38 +247,38 @@ Vmcs-segmentNumbers =
 
 -- Rules that already failed at the exit may be skipped while their `fields` are unchanged.
 unfoldable pub Vmcs-accepts :
-    (v : Vmcs) (left : Option Vmcs) (fields : List Nat) (rules : Vmcs → EntryRules) → Sem Bool
+    (v : Vmcs) (left : Option Vmcs) (fields : List Nat) (rules : Vmcs → EntryRules) → Sem Bol
 Vmcs-accepts v left fields rules =
     if EntryRules-hold (rules v)
     then pure true
-    else anyBoolIf (
+    else anyBolIf (
         Option.any (λ w. Vmcs-agrees v fields w && EntryRules-noWorseThan (rules v) (rules w)) left)
 
-unfoldable pub Vmcs-segmentsAccepted : (v : Vmcs) (c : CpuModel) (left : Option Vmcs) → Sem Bool
+unfoldable pub Vmcs-segmentsAccepted : (v : Vmcs) (c : CpuModel) (left : Option Vmcs) → Sem Bol
 Vmcs-segmentsAccepted v c left = Vmcs-accepts v left Vmcs-segmentNumbers λ x. Vmcs-segmentRules x c
 
 -- A hypervisor may hide enclaves and transactions.
-unfoldable pub Vmcs-eventsAccepted : (v : Vmcs) (c : CpuModel) (left : Option Vmcs) → Sem Bool
+unfoldable pub Vmcs-eventsAccepted : (v : Vmcs) (c : CpuModel) (left : Option Vmcs) → Sem Bol
 Vmcs-eventsAccepted v c left = do
   let host = (← regs).debug.debugCtl
   hidden ←
-      anyBoolIf
+      anyBolIf
         (CpuModel-has c hypervisor && (Vmcs-leftEnclave v || Vmcs-pends v PendingDebug-transaction))
   Vmcs-accepts v left [ Vmcs.activityState, Vmcs.interruptibility, Vmcs.pendingDebug ]
       λ x. Vmcs-eventRules x c host hidden
 
-unfoldable pub Vmcs-eferAccepted : (v : Vmcs) (left : Option Vmcs) → Sem Bool
+unfoldable pub Vmcs-eferAccepted : (v : Vmcs) (left : Option Vmcs) → Sem Bol
 Vmcs-eferAccepted v left =
     Vmcs-accepts v left [ Vmcs.entryControls, Vmcs.guestEfer, Vmcs.guestCr0, Vmcs.guestCr3 ]
       Vmcs-eferRules
 
-unfoldable pub Vmcs-ripFitsPaging : (v : Vmcs) → Sem Bool
+unfoldable pub Vmcs-ripFitsPaging : (v : Vmcs) → Sem Bol
 Vmcs-ripFitsPaging v = do
   let guest = record (← regs) { cr4 = Vmcs-cr4 v }
   let fits = Segmentation.canonical guest (Bits.sshiftRight (Vmcs.get v Vmcs.guestRip) 1)
   pure (fits || (← showsIf Choice.guestRipWide (! fits)))
 
-unfoldable pub Vmcs-linkValid : (v : Vmcs) (c : CpuModel) (current : PAddr) → Sem Bool
+unfoldable pub Vmcs-linkValid : (v : Vmcs) (c : CpuModel) (current : PAddr) → Sem Bol
 Vmcs-linkValid v c current = do
   let link = Vmcs.get v Vmcs.linkPointer
   if link == everyBit then pure true
@@ -286,10 +286,10 @@ Vmcs-linkValid v c current = do
       else do
         pure (
             (← Virt-loadPhysical 32 (Bits.toNat link))
-            == Bits.ofBool 1 (Vmcs-has v VmxControl.shadowing) +++ VmxSupport.revision c.vmx)
+            == Bits.ofBol 1 (Vmcs-has v VmxControl.shadowing) +++ VmxSupport.revision c.vmx)
 
 -- Entries that the host already uses need not be checked.
-unfoldable pub Vmcs-pdptesValid : (v : Vmcs) → Sem Bool
+unfoldable pub Vmcs-pdptesValid : (v : Vmcs) → Sem Bol
 Vmcs-pdptesValid v = do
   let r = Regs-paging (← regs)
   let guest = record r {
@@ -298,7 +298,7 @@ Vmcs-pdptesValid v = do
     cr4 = Vmcs-cr4 v;
     efer.lma = Vmcs-has v VmxControl.guest64;
   }
-  skipped ← anyBoolIf (Paging.usesPae r && Cr3-toBits r.cr3 == Vmcs.get v Vmcs.guestCr3)
+  skipped ← anyBolIf (Paging.usesPae r && Cr3-toBits r.cr3 == Vmcs.get v Vmcs.guestCr3)
   top ←
       if ! Paging.usesPae guest then pure []
       else if Vmcs-has v VmxControl.ept then pure (List.map (Vmcs.get v) Vmcs.guestPdptes)
@@ -316,7 +316,7 @@ unfoldable pub VmxGuest-guestFailure : (g : VmxGuest) → Sem (Option Nat)
 VmxGuest-guestFailure g = do
   let v = g.vmcs
   c ← cpu
-  let last = List.lookup g.address g.root.left
+  let last = List.lokup g.address g.rot.left
   let left = Option.filter (λ x. ! Vmcs-lostGuest x) last
   failure ← EntryCheck-anyFailure [
     record {

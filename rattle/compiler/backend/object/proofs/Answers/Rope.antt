@@ -7,13 +7,13 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.encoding.specs.Lemmas.Rules use formats
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.object.crate.needs {𝓁} as goal
 from Rattle.object.specs.Rope use joined
-from RattleLemmas.Proofs.Lists.Maps use flat_map-append
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Quantifiers use All-append
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Lists.Maps use flat_map-append
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Quantifiers use All-append
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.List use
     drop, get_or, length, length-append, replicate-append-replicate, take, take-append-drop
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
@@ -75,31 +75,31 @@ pub rope-impl-Rope-append-returns-clause-bytes :
     goal.rope-impl-Rope-append-returns-clause-bytes-goal
 rope-impl-Rope-append-returns-clause-bytes known = grind (usual, common_steps)
 
-pub rope-impl-Rope-extend-loop-run-init : goal.rope-impl-Rope-extend-loop-run-init-goal
-rope-impl-Rope-extend-loop-run-init known = record {
+pub rope-impl-Rope-extend-lop-run-init : goal.rope-impl-Rope-extend-lop-run-init-goal
+rope-impl-Rope-extend-lop-run-init known = record {
   yielded = [];
   whole = refl;
   holds = search bounds;
 }
 
-pub rope-impl-Rope-extend-loop-run-preserved : goal.rope-impl-Rope-extend-loop-run-preserved-goal
-rope-impl-Rope-extend-loop-run-preserved known =
-    let run-loop = known.loop-run.invariant in
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
+pub rope-impl-Rope-extend-lop-run-preserved : goal.rope-impl-Rope-extend-lop-run-preserved-goal
+rope-impl-Rope-extend-lop-run-preserved known =
+    let run-lop = known.lop-run.invariant in
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step run-loop run-steps (grind (usual, common_steps))
+    lops.yielded_step run-lop run-steps (grind (usual, common_steps))
 
 pub rope-impl-Rope-extend-returns : goal.rope-impl-Rope-extend-returns-goal
 rope-impl-Rope-extend-returns known = search bounds
 
-pub rope-impl-Rope-from_chunks-loop-chunk-preserved :
-    goal.rope-impl-Rope-from_chunks-loop-chunk-preserved-goal
-rope-impl-Rope-from_chunks-loop-chunk-preserved known =
-    let chunk-loop = known.loop-chunk.invariant in
-    let chunk-steps : known.loop-chunk.chunk-iterator ≡ known.in-Some.field-0
+pub rope-impl-Rope-from_chunks-lop-chunk-preserved :
+    goal.rope-impl-Rope-from_chunks-lop-chunk-preserved-goal
+rope-impl-Rope-from_chunks-lop-chunk-preserved known =
+    let chunk-lop = known.lop-chunk.invariant in
+    let chunk-steps : known.lop-chunk.chunk-iterator ≡ known.in-Some.field-0
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step chunk-loop chunk-steps (grind (usual, common_steps))
+    lops.yielded_step chunk-lop chunk-steps (grind (usual, common_steps))
 
 pub rope-impl-Rope-from_chunks-returns : goal.rope-impl-Rope-from_chunks-returns-goal
 rope-impl-Rope-from_chunks-returns known = search bounds
@@ -120,24 +120,24 @@ rope-impl-Rope-push_run-invariant_of-self known = grind (usual, common_steps)
 pub rope-impl-Rope-push_run-returns : goal.rope-impl-Rope-push_run-returns-goal
 rope-impl-Rope-push_run-returns known = grind (usual, common_steps)
 
-pub rope-impl-Rope-write_to-loop-run-init : goal.rope-impl-Rope-write_to-loop-run-init-goal
-rope-impl-Rope-write_to-loop-run-init known = record {
+pub rope-impl-Rope-write_to-lop-run-init : goal.rope-impl-Rope-write_to-lop-run-init-goal
+rope-impl-Rope-write_to-lop-run-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = search bounds;
 }
 
-pub rope-impl-Rope-write_to-loop-run-preserved :
-    goal.rope-impl-Rope-write_to-loop-run-preserved-goal
-rope-impl-Rope-write_to-loop-run-preserved known =
+pub rope-impl-Rope-write_to-lop-run-preserved :
+    goal.rope-impl-Rope-write_to-lop-run-preserved-goal
+rope-impl-Rope-write_to-lop-run-preserved known =
     let run-same : known.into_iter.result ≡ known.runs.result.now = grind_qf in
-    let run-loop = known.loop-run.invariant in
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some.field-0.now
+    let run-lop = known.lop-run.invariant in
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let run-item = loops.counted_item run-loop run-same run-steps known.in-Some.field-0.now in
-    loops.counted_step run-loop run-steps (grind (usual, common_steps))
+    let run-item = lops.counted_item run-lop run-same run-steps known.in-Some.field-0.now in
+    lops.counted_step run-lop run-steps (grind (usual, common_steps))
 
 pub rope-impl-Rope-write_to-returns : goal.rope-impl-Rope-write_to-returns-goal
 rope-impl-Rope-write_to-returns known = grind (usual, common_steps)
@@ -179,37 +179,37 @@ pub rope-len_of-returns-in_err-checked_add-clause-none :
     goal.rope-len_of-returns-in_err-checked_add-clause-none-goal
 rope-len_of-returns-in_err-checked_add-clause-none known =
     let run-same : known.into_iter.result ≡ known.args.runs.now = grind_qf in
-    let run-loop = known.loop-run.invariant in
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some.field-0.now
+    let run-lop = known.lop-run.invariant in
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let run-test = loops.counted_inside run-loop run-same run-steps in
-    let run-item = loops.counted_item run-loop run-same run-steps known.in-Some.field-0.now in
+    let run-test = lops.counted_inside run-lop run-same run-steps in
+    let run-item = lops.counted_item run-lop run-same run-steps known.in-Some.field-0.now in
     λ _. grind (within _ _ _ run-test run-item)
 
 pub rope-len_of-returns-in_err-len-clause-none :
     goal.rope-len_of-returns-in_err-len-clause-none-goal
 rope-len_of-returns-in_err-len-clause-none known =
     let run-same : known.into_iter.result ≡ known.args.runs.now = grind_qf in
-    let run-loop = known.loop-run.invariant in
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some.field-0.now
+    let run-lop = known.lop-run.invariant in
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let run-test = loops.counted_inside run-loop run-same run-steps in
-    let run-item = loops.counted_item run-loop run-same run-steps known.in-Some.field-0.now in
+    let run-test = lops.counted_inside run-lop run-same run-steps in
+    let run-item = lops.counted_item run-lop run-same run-steps known.in-Some.field-0.now in
     λ _. grind (within _ _ _ run-test run-item)
 
-pub rope-len_of-loop-run-preserved : goal.rope-len_of-loop-run-preserved-goal
-rope-len_of-loop-run-preserved known =
+pub rope-len_of-lop-run-preserved : goal.rope-len_of-lop-run-preserved-goal
+rope-len_of-lop-run-preserved known =
     let run-same : known.into_iter.result ≡ known.args.runs.now = grind_qf in
-    let run-loop = known.loop-run.invariant in
-    let run-holds = run-loop.holds in
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some.field-0.now
+    let run-lop = known.lop-run.invariant in
+    let run-holds = run-lop.holds in
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let run-test = loops.counted_inside run-loop run-same run-steps in
-    let run-item = loops.counted_item run-loop run-same run-steps known.in-Some.field-0.now in
-    loops.counted_step run-loop run-steps (
+    let run-test = lops.counted_inside run-lop run-same run-steps in
+    let run-item = lops.counted_item run-lop run-same run-steps known.in-Some.field-0.now in
+    lops.counted_step run-lop run-steps (
       rw (one_more _ _ _ run-test run-item) (rw length-append grind,
         All-append (λ byte. byte < 256) _ _ run-holds.1 known.parts-bytes.ensures.in_range))
 

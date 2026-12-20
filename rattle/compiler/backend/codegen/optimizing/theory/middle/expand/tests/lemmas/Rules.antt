@@ -8,19 +8,19 @@ from Rattle.mid.types use Index, Inst
 from Rattle.wide_run.specs.Lemmas.Acts use acts_differ
 from RattleIntegers.Integer use pos
 from RattleLemmas.Memory use can_read, can_write, load_bytes, writable
-from RattleLemmas.Proofs.Memory use allowed_of_each, store_bytes_inside
+from RattleLemmas.Profs.Memory use allowed_of_each, store_bytes_inside
 from RattleLemmas.Tests use Passes
 from native.List use length
-from std.Bool use true≢false
+from std.Bol use true≢false
 from std.Path use sym
--- A function that expansion leaves as it is, a target that returns another word, and a loop that is
+-- A function that expansion leaves as it is, a target that returns another word, and a lop that is
 -- sound and one that is not.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌^◌
 from Rattle.expand_theory.specs.Expanded use
     Closes, Expanded, Flows, Many, Returns, Stands, Walk, ends, steps, there
 from Rattle.expand_theory.specs.Lemmas.Bulk.Sounding use Steps-index
 from Rattle.expand_theory.specs.Lemmas.Rules use return_kept
-from Rattle.expand_theory.specs.Turning use Loop, Same, Sound, byte, loaded
+from Rattle.expand_theory.specs.Turning use Lop, Same, Sound, byte, loaded
 from Rattle.machine.types use Scale, Width
 from Rattle.mid.specs.Graph use Code, End, Graph, return, stuck
 from Rattle.mid.specs.Meaning use Regs, State, address, finish, state, step, write
@@ -28,10 +28,10 @@ from Rattle.mid.types use Addr, Base, Index, Operand, Reg-Type as Reg
 from Rattle.wide_run.specs.Run use
     Act, AreBytes, Mem, call as calling, go, perm_of, ret, stuck as halt
 from RattleIntegers.Integer use pos
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -39,7 +39,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev answers : List Operand → Graph
 answers vs = record { blocks = [ ([], return vs) ]; params = []; area = 0 }
 
-abbrev none_old : ℕ → Bool
+abbrev none_old : ℕ → Bol
 none_old r = false
 
 -- the block of a function of one block
@@ -68,14 +68,14 @@ answer (calling g ws k) = Option.none
 answer (ret ws) = some (length ws)
 
 -- No flow from the return of a word ends where no word is returned.
-no_flow : (old : ℕ → Bool) (G : Graph) (m : Mem) (t : State) (x : Mem)
+no_flow : (old : ℕ → Bol) (G : Graph) (m : Mem) (t : State) (x : Mem)
     → step G t.lines t.end t.regs t.area x ≡ ret (1 ∷ [])
     → ¬ (Flows G (Returns old G G [] m) t x)
 no_flow old G m t x act (there p) =
     let same : ◌≡◌ {A = ℕ} 1 0 = some-injective _ _ (ap answer (sym act ∙ p.1)) in omega
 no_flow old G m t x act (steps k m' e next) = none-ne-some _ (ap answer (sym e ∙ act))
 
-closed : {old : ℕ → Bool} {G G' : Graph} {e : End} {c : Code}
+closed : {old : ℕ → Bol} {G G' : Graph} {e : End} {c : Code}
     → Walk old G G' e [] c
     → Closes old G G' e c
 closed (ends k) = k
@@ -88,7 +88,7 @@ wrong_word m H =
     no_flow H.old (answers [ Operand.Imm 1 ]) m (state b' (λ r. 0) 0) m (rw is refl)
       (closed walk 0 (λ r. 0) (λ r. 0) m λ r t. refl)
 
--- a loop that copies a byte a turn
+-- a lop that copies a byte a turn
 abbrev reg_of : ℕ → Reg
 reg_of n = record { id = n }
 
@@ -99,7 +99,7 @@ scaled b = record {
   disp = pos 0;
 }
 
-abbrev byte_copy : Loop
+abbrev byte_copy : Lop
 byte_copy = record {
   head = 0;
   phi = reg_of 0;
@@ -127,8 +127,8 @@ copies = record {
   phi-sum = λ e. omega;
 }
 
--- a loop that stores at one address each turn
-abbrev one_place : Loop
+-- a lop that stores at one address each turn
+abbrev one_place : Lop
 one_place = record {
   head = 0;
   phi = reg_of 0;
@@ -151,14 +151,14 @@ stays_put h =
 
 -- What a chain may not do: a copy writes a byte that is not there yet, so a target that stops where
 -- it stands does not do what the line does.
-stops_same : (old : ℕ → Bool) (G : Graph) (ρ ρ₁ : Regs) (m m₁ : Mem)
+stops_same : (old : ℕ → Bol) (G : Graph) (ρ ρ₁ : Regs) (m m₁ : Mem)
     → Flows G (Stands old ([], stuck) ρ₁ 0 m₁) (state ([], stuck) ρ 0) m
     → m ≡ m₁
 unfolding step finish
 stops_same old G ρ ρ₁ m m₁ (there p) = p.4
 stops_same old G ρ ρ₁ m m₁ (steps k m' e next) = absurd (acts_differ e tt)
 
-pub Copy-moves : (old : ℕ → Bool) (G : Graph) (m : Mem) (r : Reg)
+pub Copy-moves : (old : ℕ → Bol) (G : Graph) (m : Mem) (r : Reg)
     → ((x : ℕ) → m.space.fixed x ≡ true)
     → ((x : ℕ) → m.space.rom x ≡ false)
     → ((x : ℕ) → m.world.held x ≡ writable)

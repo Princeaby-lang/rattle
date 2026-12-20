@@ -17,42 +17,42 @@ fn assert_type(text: &str, path: &str, expected: &str) {
 #[test]
 fn elided_lifetimes() {
     assert_type(
-        "fn f(x: &bool) -> &bool {}",
+        "fn f(x: &bol) -> &bol {}",
         "app::f",
-        "fn<Shared<'0, Bool>, Shared<'0, Bool>>",
+        "fn<Shared<'0, Bol>, Shared<'0, Bol>>",
     );
     assert_type(
-        "struct S; impl S { fn f(&self, x: &bool) -> &bool {} }",
+        "struct S; impl S { fn f(&self, x: &bol) -> &bol {} }",
         "app::impl-S::f",
-        "fn<Shared<'0, Bool>, Shared<'0, S>, Shared<'1, Bool>>",
+        "fn<Shared<'0, Bol>, Shared<'0, S>, Shared<'1, Bol>>",
     );
     assert_type(
-        "fn f(g: fn(&bool) -> &bool) {}",
+        "fn f(g: fn(&bol) -> &bol) {}",
         "app::f",
-        "fn<Unit, fn<Shared<'0.0, Bool>, Shared<'0.0, Bool>>>",
+        "fn<Unit, fn<Shared<'0.0, Bol>, Shared<'0.0, Bol>>>",
     );
 }
 
 #[test]
 fn an_alias_does_not_capture_a_lifetime() {
     assert_type(
-        "type A<T> = fn(&bool, T); fn f(g: for<'a> fn(A<&'a bool>)) {}",
+        "type A<T> = fn(&bol, T); fn f(g: for<'a> fn(A<&'a bol>)) {}",
         "app::f",
-        "fn<Unit, fn<Unit, fn<Unit, Shared<'0.0, Bool>, Shared<'1.0, Bool>>>>",
+        "fn<Unit, fn<Unit, fn<Unit, Shared<'0.0, Bol>, Shared<'1.0, Bol>>>>",
     );
 }
 
 #[test]
 fn a_search_that_needs_itself_ends() {
-    app("trait Foo { type X; } trait Tr { type A<'a>: Foo where Self::A<'a>: Send; }");
+    app("trait Fo { type X; } trait Tr { type A<'a>: Fo where Self::A<'a>: Send; }");
     app(
         "
         trait X { fn x(&self); }
         trait Top { type T; }
         trait Mid: Top { type M<'a>; }
         trait Sub: Mid {}
-        impl<T: X> Top for T { type T = bool; }
-        impl<T: X> Mid for T { type M<'a> = bool; }
+        impl<T: X> Top for T { type T = bol; }
+        impl<T: X> Mid for T { type M<'a> = bol; }
         struct W<T>(T);
         impl<T: X> W<T> { fn f(x: &<T as Top>::T) where T: Sub {} }
     ",
@@ -73,100 +73,100 @@ fn a_search_that_shrinks_has_no_depth() {
     assert_deep_type(
         "
         trait A { type X; }
-        impl A for bool { type X = bool; }
+        impl A for bol { type X = bol; }
         impl<T: A> A for W<T> { type X = T::X; }
     ",
-        "bool",
+        "bol",
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_deep_type(
         "
         trait A { type X<'a, U>; }
-        impl A for bool { type X<'a, U> = &'a U; }
+        impl A for bol { type X<'a, U> = &'a U; }
         impl<T: A> A for W<T> { type X<'a, U> = T::X<'a, U>; }
     ",
-        "bool",
-        "X<'static, bool>",
-        "fn<Shared<Static, Bool>>",
+        "bol",
+        "X<'static, bol>",
+        "fn<Shared<Static, Bol>>",
     );
     assert_deep_type(
         "
         trait A { type X; }
         trait B { type Y; }
-        impl A for bool { type X = bool; }
-        impl B for bool { type Y = bool; }
+        impl A for bol { type X = bol; }
+        impl B for bol { type Y = bol; }
         impl<T: A + B> A for W<T> { type X = T::X; }
         impl<T: B> B for W<T> { type Y = T::Y; }
     ",
-        "bool",
+        "bol",
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_deep_type(
         "
         trait A { type X; }
         trait B { type Y; }
-        impl B for bool { type Y = bool; }
+        impl B for bol { type Y = bol; }
         impl<T: B> A for T { type X = T::Y; }
         impl<T: A> B for W<T> { type Y = T::X; }
     ",
-        "bool",
+        "bol",
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_deep_type(
         "
         trait A { type X; }
         trait B { type Y; }
         struct V<T>(*const T);
-        impl A for bool { type X = bool; }
+        impl A for bol { type X = bol; }
         impl<T> A for W<T> where V<T>: B { type X = <V<T> as B>::Y; }
         impl<T: A> B for V<T> { type Y = T::X; }
     ",
-        "bool",
+        "bol",
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_deep_type(
         "
         trait A { type X; }
         trait B { type Y; }
         struct V<T>(*const T);
-        impl A for bool { type X = bool; }
+        impl A for bol { type X = bol; }
         impl<T: A> A for W<T> { type X = <V<T> as B>::Y; }
         impl<T: A> B for V<T> { type Y = T::X; }
     ",
-        "bool",
+        "bol",
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_deep_type(
         "
         trait A { type X; }
-        impl A for bool { type X = bool; }
+        impl A for bol { type X = bol; }
         impl<T: A> A for W<W<T>> { type X = T::X; }
     ",
-        &format!("{}bool{}", "W<".repeat(200), ">".repeat(200)),
+        &format!("{}bol{}", "W<".repeat(200), ">".repeat(200)),
         "X",
-        "fn<Bool>",
+        "fn<Bol>",
     );
 }
 
 #[test]
 fn an_alias_is_measured_without_the_witnesses_that_it_drops() {
-    let deep = format!("{}bool{}", "W<".repeat(200), ">".repeat(200));
+    let deep = format!("{}bol{}", "W<".repeat(200), ">".repeat(200));
     let text = "
         trait A { type X; }
         struct W<T>(*const T);
-        impl A for bool { type X = bool; }
+        impl A for bol { type X = bol; }
         impl<T: A> A for W<T> { type X = T::X; }
         type N<T: A> = T::X;
     ";
     assert_type(
         &format!("{text} fn f() -> N<{deep}> {{}}"),
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
 }
 
@@ -174,30 +174,30 @@ fn an_alias_is_measured_without_the_witnesses_that_it_drops() {
 fn a_deep_type_may_have_bound_lifetimes() {
     let text = "
         trait A { type X; }
-        impl A for fn(&bool) { type X = bool; }
-        impl<'a> A for &'a bool { type X = &'a bool; }
+        impl A for fn(&bol) { type X = bol; }
+        impl<'a> A for &'a bol { type X = &'a bol; }
         impl<T: A> A for W<T> { type X = T::X; }
     ";
-    assert_deep_type(text, "fn(&bool)", "X", "fn<Bool>");
+    assert_deep_type(text, "fn(&bol)", "X", "fn<Bol>");
 
-    let deep = format!("{}&'a bool{}", "W<".repeat(200), ">".repeat(200));
-    let function = format!("for<'a> fn(&'a bool, <{deep} as A>::X)");
+    let deep = format!("{}&'a bol{}", "W<".repeat(200), ">".repeat(200));
+    let function = format!("for<'a> fn(&'a bol, <{deep} as A>::X)");
     assert_type(
         &format!("struct W<T>(*const T); {text} fn f(g: {function}) {{}}"),
         "app::f",
-        "fn<Unit, fn<Unit, Shared<'0.0, Bool>, Shared<'0.0, Bool>>>",
+        "fn<Unit, fn<Unit, Shared<'0.0, Bol>, Shared<'0.0, Bol>>>",
     );
 }
 
 #[test]
 fn a_projection_that_remains_may_have_a_deep_witness() {
-    let deep = format!("{}bool{}", "W<".repeat(200), ">".repeat(200));
+    let deep = format!("{}bol{}", "W<".repeat(200), ">".repeat(200));
     let text = "
         trait S { type X; }
         trait A: S { type Y; }
         struct W<T>(*const T);
-        impl S for bool { type X = bool; }
-        impl A for bool { type Y = bool; }
+        impl S for bol { type X = bol; }
+        impl A for bol { type Y = bol; }
         impl<T: A> S for W<T> { type X = T::Y; }
         impl<T: A> A for W<T> { type Y = T::X; }
     ";
@@ -206,7 +206,7 @@ fn a_projection_that_remains_may_have_a_deep_witness() {
 
 #[test]
 fn a_chain_of_different_impls_has_no_depth() {
-    let mut traits = String::from("trait L0 { type X; } impl L0 for bool { type X = bool; }");
+    let mut traits = String::from("trait L0 { type X; } impl L0 for bol { type X = bol; }");
     let mut structs = String::from("trait M {} struct S0; impl M for S0 {}");
     for below in 0..200 {
         let next = below + 1;
@@ -218,11 +218,11 @@ fn a_chain_of_different_impls_has_no_depth() {
         ));
     }
 
-    traits.push_str("fn f() -> <bool as L200>::X {}");
-    assert_type(&traits, "app::f", "fn<Bool>");
-    structs.push_str("trait A { type X; } impl<T: M> A for T { type X = bool; }");
+    traits.push_str("fn f() -> <bol as L200>::X {}");
+    assert_type(&traits, "app::f", "fn<Bol>");
+    structs.push_str("trait A { type X; } impl<T: M> A for T { type X = bol; }");
     structs.push_str("fn f() -> <S200 as A>::X {}");
-    assert_type(&structs, "app::f", "fn<Bool>");
+    assert_type(&structs, "app::f", "fn<Bol>");
 }
 
 #[test]
@@ -231,7 +231,7 @@ fn an_impl_that_needs_itself_is_passed_over() {
         "
         trait A { type X; }
         struct S;
-        impl<T: A> A for T { type X = bool; }
+        impl<T: A> A for T { type X = bol; }
         fn f() -> <S as A>::X where S: A {}
     ",
         "app::f",
@@ -242,14 +242,14 @@ fn an_impl_that_needs_itself_is_passed_over() {
 #[test]
 fn slices_and_objects_are_structs() {
     assert_type(
-        "fn f(x: &[bool]) {}",
+        "fn f(x: &[bol]) {}",
         "app::f",
-        "fn<Unit, RefSlice<'0, Bool>>",
+        "fn<Unit, RefSlice<'0, Bol>>",
     );
     assert_type(
-        "fn f(x: Box<dyn Send + FnOnce(&bool)>) {}",
+        "fn f(x: Box<dyn Send + FnOnce(&bol)>) {}",
         "app::f",
-        "fn<Unit, BoxDyn<Dyn<Static, FnOnce<Tuple<Shared<'0.0, Bool>>, Binding(1)<Unit>>, Send>>>",
+        "fn<Unit, BoxDyn<Dyn<Static, FnOnce<Tuple<Shared<'0.0, Bol>>, Binding(1)<Unit>>, Send>>>",
     );
 }
 
@@ -261,9 +261,9 @@ fn associated_types() {
         "fn<Part(1)<w1>>",
     );
     assert_type(
-        "fn f<F: Future<Output = bool>>() -> F::Output {}",
+        "fn f<F: Future<Output = bol>>() -> F::Output {}",
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_type(
         "trait Sub: Future {} fn f<F: Sub>() -> F::Output {}",
@@ -271,9 +271,9 @@ fn associated_types() {
         "fn<Part(1)<Part(1)<w1>>>",
     );
     assert_type(
-        "trait Sub: Future {} fn f<F: Sub<Output = bool>>() -> F::Output {}",
+        "trait Sub: Future {} fn f<F: Sub<Output = bol>>() -> F::Output {}",
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_type(
         "fn f<G: FnOnce(F::Output), F: Future>() -> G::Output {}",
@@ -292,18 +292,18 @@ fn an_impls_associated_type_is_normal_at_its_arguments() {
     assert_type(
         "trait Lend { type Of<T>; } struct Plain; impl Lend for Plain { type Of<T> = T; }
          trait Gives { type Out; } struct Through<F>(F);
-         impl<F: Lend> Gives for Through<F> { type Out = F::Of<bool>; }
+         impl<F: Lend> Gives for Through<F> { type Out = F::Of<bol>; }
          fn f() -> <Through<Plain> as Gives>::Out {}",
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
 }
 
 #[test]
 fn an_impls_type_may_be_that_of_another_impl() {
     assert_type(
-        "trait A { type X; } impl A for bool { type X = !; } impl<T: A> A for (T,) { type X = T::X; }
-         type Of<T: A> = T::X; fn f(x: Of<((bool,),)>) -> <(bool,) as A>::X {}",
+        "trait A { type X; } impl A for bol { type X = !; } impl<T: A> A for (T,) { type X = T::X; }
+         type Of<T: A> = T::X; fn f(x: Of<((bol,),)>) -> <(bol,) as A>::X {}",
         "app::f",
         "fn<Never, Never>",
     );
@@ -311,15 +311,15 @@ fn an_impls_type_may_be_that_of_another_impl() {
 
 #[test]
 fn a_blanket_impls_type_meets_a_binding_or_another_impl() {
-    let traits = "trait A { type X; } trait B { type Y; } impl A for bool { type X = !; }
+    let traits = "trait A { type X; } trait B { type Y; } impl A for bol { type X = !; }
         impl<T: A> B for T { type Y = <T as A>::X; }";
     assert_type(
-        &format!("{traits} fn f<G: A<X = bool>>() -> <G as B>::Y {{}}"),
+        &format!("{traits} fn f<G: A<X = bol>>() -> <G as B>::Y {{}}"),
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
     assert_type(
-        &format!("{traits} fn f() -> <bool as B>::Y {{}}"),
+        &format!("{traits} fn f() -> <bol as B>::Y {{}}"),
         "app::f",
         "fn<Never>",
     );
@@ -330,20 +330,20 @@ fn a_bound_type_has_its_impls_associated_type() {
     assert_type(
         "trait Lend { type Of<T>; } struct Plain; impl Lend for Plain { type Of<T> = T; }
          trait Gives { type Out; } struct Through<F>(F);
-         impl<F: Lend> Gives for Through<F> { type Out = F::Of<bool>; }
+         impl<F: Lend> Gives for Through<F> { type Out = F::Of<bol>; }
          trait Holds { type Held: Gives; }
          fn f<H: Holds<Held = Through<Plain>>>() -> <H::Held as Gives>::Out {}",
         "app::f",
-        "fn<Bool>",
+        "fn<Bol>",
     );
 }
 
 #[test]
 fn an_impl_gives_a_supertraits_associated_type() {
     assert_type(
-        "trait B: A { fn f() -> Self::X; } impl B for bool { fn f() -> Self::X {} }
-         trait A { type X; } impl A for bool { type X = !; }",
-        "app::impl-B-for-bool::f",
+        "trait B: A { fn f() -> Self::X; } impl B for bol { fn f() -> Self::X {} }
+         trait A { type X; } impl A for bol { type X = !; }",
+        "app::impl-B-for-bol::f",
         "fn<Never>",
     );
 }
@@ -356,10 +356,10 @@ fn a_type_takes_the_witnesses_that_its_fields_may_need() {
         "fn<Unit, S<F, w2>>",
     );
     assert_type(
-        "fn f(s: S<(bool,)>) {} struct S<T: A>(T::X); trait A { type X; }
+        "fn f(s: S<(bol,)>) {} struct S<T: A>(T::X); trait A { type X; }
          impl<T> A for (T,) { type X = T; }",
         "app::f",
-        "fn<Unit, S<Tuple<Bool>, impl-A-for-T<Bool>>>",
+        "fn<Unit, S<Tuple<Bol>, impl-A-for-T<Bol>>>",
     );
 }
 
@@ -408,7 +408,7 @@ fn a_signature_implies_bounds_on_its_lifetimes() {
     assert!(implied("fn f<'a, 'b>(x: &'a u8, g: fn(&'a &'b u8)) {}").is_empty());
 }
 
-fn future_is_drop(text: &str) -> bool {
+fn future_is_drop(text: &str) -> bol {
     app(text)
         .items()
         .find(id("app::f::future::impl-Drop"))
@@ -459,7 +459,7 @@ fn a_word_that_differs_at_32_bits_is_not_inlined() {
 
 #[test]
 fn elision_ignores_the_lifetimes_of_a_bound() {
-    app("trait T<'a> {} fn f(x: &Box<dyn for<'a> T<'a>>) -> &bool {}");
+    app("trait T<'a> {} fn f(x: &Box<dyn for<'a> T<'a>>) -> &bol {}");
 }
 
 #[test]

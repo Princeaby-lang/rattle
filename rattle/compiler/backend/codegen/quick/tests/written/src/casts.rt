@@ -56,7 +56,7 @@ impl Cast {
             Ty::Float(_) => w.compute(self.result(), Rvalue::BitCast(to, self.result(), cast)),
             Ty::MaybeNan(format) => {
                 let float = Ty::Float(format);
-                let chosen = w.compute(float, Rvalue::ChooseBits(format, cast));
+                let chosen = w.compute(float, Rvalue::ChoseBits(format, cast));
                 w.compute(self.result(), Rvalue::BitCast(float, self.result(), chosen))
             }
             _ => cast,
@@ -161,7 +161,7 @@ pub fn program(integer: IntTy, format: Format) -> (Program, u64) {
         body: BodyBuf::new(),
     };
     let (mut functions, mut checked) = (Vec::new(), 0);
-    let mut differs = Constant(Ty::Bool, 0);
+    let mut differs = Constant(Ty::Bol, 0);
     for cast in casts(Ty::Int(integer), format) {
         let id = ItemId::from_bits(FIRST_SUBJECT + functions.len() as u64);
         functions.push((id, cast.subject()));
@@ -172,9 +172,9 @@ pub fn program(integer: IntTy, format: Format) -> (Program, u64) {
         let ty = cast.result();
         w.locals.push(ty);
         let found = w.locals.len() as u32 - 1;
-        let any = w.compute(Ty::Bool, Rvalue::Operand(differs));
+        let any = w.compute(Ty::Bol, Rvalue::Operand(differs));
         let wrong = w.locals.len() as u32;
-        w.locals.push(Ty::Bool);
+        w.locals.push(Ty::Bol);
         for bits in values {
             let Some(wanted) = cast.expected(bits) else {
                 continue;
@@ -182,7 +182,7 @@ pub fn program(integer: IntTy, format: Format) -> (Program, u64) {
             let arguments = [Operand::constant(cast.from, bits)];
             let callee = FunctionRef::Function(id, List::new(&[]));
             let test = Rvalue::Binary(Ne, ty, Copy(found), Operand::constant(ty, wanted));
-            let either = Rvalue::Binary(BitOr, Ty::Bool, any, Copy(wrong));
+            let either = Rvalue::Binary(BitOr, Ty::Bol, any, Copy(wrong));
             w.body
                 .push(&Statement::Call(found, callee, List::new(&arguments)));
             w.body.push(&Statement::Assign(wrong, test));

@@ -17,9 +17,9 @@ from RattleMachine.History use empty_history
 from RattleMachine.World use World, perform
 from RattleMemory.Memory use ThreadId, load_bytes, perform_memory
 from RattleMemory.Result use Result, assume, done, impossible, undefined, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
@@ -85,7 +85,7 @@ outcomes threads = elim (perform_memory x86_64 (map_pages 4096) (some 4096) []) 
   | _ ↦ []
 ]
 
-abbrev same_numbers : List ℕ → List ℕ → Bool
+abbrev same_numbers : List ℕ → List ℕ → Bol
 same_numbers [] [] = true
 same_numbers (a ∷ rest) (b ∷ others) = eqb a b && same_numbers rest others
 same_numbers _ _ = false
@@ -153,13 +153,13 @@ mixing_is_weaker = refl
 abbrev Move : Type 0
 Move = ThreadId → (last_read age : ℕ) → World → Result (ℕ × World)
 
-abbrev on_word : (is_seq_cst : Bool) → AtomicOp → Pointer → Move
+abbrev on_word : (is_seq_cst : Bol) → AtomicOp → Pointer → Move
 on_word is_seq_cst o p me _ age world =
     cond is_seq_cst (perform x86_64 me (atomic seq_cst o p 4) age world)
       (perform x86_64 me (atomic acquire_release o p 4) age world)
     >>= λ it. done (cond (any (eqb 1) (answered o it.0)) 1 0, it.1)
 
-abbrev handshake : (is_seq_cst : Bool) (word asleep : Pointer) → List (List Move × ℕ)
+abbrev handshake : (is_seq_cst : Bol) (word asleep : Pointer) → List (List Move × ℕ)
 handshake is_seq_cst word asleep =
     let waits : Move =
       λ me _ age world. perform x86_64 me (wait word 0 false) age world >>= λ it. done (0, it.1) in
@@ -172,7 +172,7 @@ handshake is_seq_cst word asleep =
     ]
 
 -- Whether some run faults, or leaves a thread asleep.
-abbrev goes_wrong : (left taken : ℕ) → List (List Move × ℕ) → World → Bool
+abbrev goes_wrong : (left taken : ℕ) → List (List Move × ℕ) → World → Bol
 goes_wrong zero _ _ world = any (λ _. true) world.sleepers
 goes_wrong (suc left) taken threads world =
     any
@@ -189,7 +189,7 @@ goes_wrong (suc left) taken threads world =
       ])
       (below (length threads))
 
-abbrev loses_a_wake : (is_seq_cst : Bool) → Bool
+abbrev loses_a_wake : (is_seq_cst : Bol) → Bol
 loses_a_wake is_seq_cst = elim (perform_memory x86_64 (map_pages 4096) (some 4096) []) [
   | done (some page, memory) ↦
       goes_wrong 5 0 (handshake is_seq_cst page (byte_at page 4))

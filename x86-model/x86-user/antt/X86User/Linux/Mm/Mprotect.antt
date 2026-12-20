@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, [], addNat, eqBits, eqNat, min, subNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
+  Bol, Nat, [], addNat, eqBits, eqNat, min, subNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌+◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -14,7 +14,7 @@ use X86User.Abi.Errno.{EACCES, EINVAL, ENOMEM, EPERM}
 use X86User.Abi.Flags.{
   PROT_EXEC, PROT_GROWSDOWN, PROT_GROWSUP, PROT_NONE, PROT_SEM, PROT_WRITE, has, hasFlags,
 }
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.KernelChoice.{upTo}
 use X86User.Linux.Mm.Allocator.{Allocator, allocateAt, failRefused, grantOrFail}
 use X86User.Linux.Mm.Allocator.AllocResult.{granted, refused}
@@ -41,7 +41,7 @@ use X86User.Machine.KernelProg.{KernelReq, pure, ◌>>=◌, ◌>>◌}
 
 -- The frame is private, and behind a page of `p` that passes the test.
 unfoldable pub MmState-backsPrivatePage :
-    (x : MmState) (p : PageRange) (test : UserPage → Bool) (frame : Nat) → Bool
+    (x : MmState) (p : PageRange) (test : UserPage → Bol) (frame : Nat) → Bol
 MmState-backsPrivatePage x p test frame =
     ! MmState-allPages x p (λ y. Option.all (λ m. m.frame != frame || ! test m) y)
     && ! Table.get x.shared frame
@@ -54,7 +54,7 @@ changeProtection p prot = do
   demand (! has prot PROT_EXEC || ! List.any (PageRange.toList p) (MmState-mayStillRun old))
   let closed = MmState-backsPrivatePage old p λ x. x.writable && ! has prot PROT_WRITE
   when (has prot PROT_WRITE) (makeWritable p λ x. x)
-  let drops : Nat → State → Nat → Nat → Bool = λ j x thread frame.
+  let drops : Nat → State → Nat → Nat → Bol = λ j x thread frame.
       thread == j
       && (State-cannotRun (onMm (setProt p prot) x) thread frame
           || MmState-backsPrivatePage x.mm p (λ _. ! has prot PROT_EXEC) frame
@@ -73,7 +73,7 @@ mprotectPages A cause p prot = do
     | granted _ _ ↦ changeProtection p prot
     | refused x error ↦ do
       let last = PageRange.find p λ page. MmState-surelyFree x page || Table.get x.sealed page
-      part ← choose (upTo (p.count - 1))
+      part ← chose (upTo (p.count - 1))
       let stop = if Option.isNone error then last else min last (p.first + part)
       changeProtection (PageRange.span p.first stop) prot
       failIf (MmState-surelyFree x stop) ENOMEM
@@ -84,7 +84,7 @@ mprotectPages A cause p prot = do
 -- The lowest page that may be in one mapping with this page of the stack.
 unfoldable pub MmState-stackPartFrom : (x : MmState) (page : Nat) → Nat
 MmState-stackPartFrom x page =
-    let alike : Nat → Bool = λ q.
+    let alike : Nat → Bol = λ q.
       Option.isNone (Table.get x.pages q)
       || (MmState-isStack x q
           && (MmState-rightsAt x q == MmState-rightsAt x page
@@ -95,7 +95,7 @@ MmState-stackPartFrom x page =
     - List.length (List.takeWhile (λ k. alike (page - k)) (List.range (page + 1 - x.stack.low)))
 
 -- `PROT_GROWSDOWN` starts where the first mapping in `p` starts, which must be stack. A failure
--- within one mapping changes nothing. What the stack gains meanwhile changes too.
+-- within one mapping changes nothing. What the stack gains meanwhile changes to.
 unfoldable pub mprotectStack :
     (A : Allocator) (cause : SyscallArgs) (p : PageRange) (prot : U64) → M Unit
 mprotectStack A cause p prot = do
@@ -109,7 +109,7 @@ mprotectStack A cause p prot = do
   first ←
       if found <ᵇ x.stack.seam
       then pure x.stack.low
-      else do pure (least + (← choose (upTo (found - least))))
+      else do pure (least + (← chose (upTo (found - least))))
   let q = PageRange.span first (PageRange.stop p)
   let gained =
       when (first == x.stack.low) (modifyMm λ y. setProt (PageRange.span y.stack.low first) prot y)
@@ -155,7 +155,7 @@ mseal A cause a size flags = do
     elim (← allocateAt A (λ _. modify cause p) (sealPages p)) [
       | granted _ _ ↦ pure tt
       | refused _ error ↦ do
-        part ← choose (upTo (p.count - 1))
+        part ← chose (upTo (p.count - 1))
         when (Option.isSome error) (modifyMm (sealPages (record { first = p.first; count = part })))
         fail ENOMEM
     ]

@@ -17,7 +17,7 @@
 --
 -- * `Multiset.of_list`: turn a list into a multiset by forgetting the order.
 -- * `Multiset.pmap`: map a partial function defined on a superset of the multiset's elements.
--- * `Multiset.attach`: add a proof of membership to the elements of the multiset.
+-- * `Multiset.attach`: add a prof of membership to the elements of the multiset.
 -- * `Multiset.card`: number of elements of a multiset (counted with repetition).
 --
 -- * `Membership α (Multiset α)` instance: `x ∈ s` if `x` has multiplicity at least one in `s`.
@@ -57,9 +57,9 @@ from mathlib.Core.Data.List.Basic use
     ◌~◌
 from mathlib.Core.Data.List.Perm use List-is_setoid
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Decidable, Decidable-coded, DecidableEq, DecidableLe, DecidablePred,
+    Bol-decidable_eq, Decidable, Decidable-coded, DecidableEq, DecidableLe, DecidablePred,
     beq_of_decidable_eq, decide, id, ⟮◌，◌⟯
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Subtype
 from mathlib.Core.PropLemmas use decidable_of_iff, decidable_of_iff'
 from mathlib.Core.SimpLemmas use iff_self
@@ -81,7 +81,7 @@ from mathlib.Prelude.Base use
     ap, code_of, dec, dec_iff, enc, enc_iff, eq-true, eqv, false, fun_ext, fun_ext⁻, funext_iff,
     iff_by, in_all, in_all₃, in_and, in_eq, in_ex, in_iff, in_refl, in_true, logicᵖ, obtain,
     obtain₂, of_true, out_eq, out_false, out_iff, propext, quot_ind, quot_induction_on, recode,
-    refl, subst, true, Π_coded, Π_encodes, Π_proof_encodes, Ω, ℕ, →_encodes, ↔_trans, ⇑, ⇓, ∀ᵖ, ∀₂ᵖ,
+    refl, subst, true, Π_coded, Π_encodes, Π_prof_encodes, Ω, ℕ, →_encodes, ↔_trans, ⇑, ⇓, ∀ᵖ, ∀₂ᵖ,
     ∃, ∃ᵖ, ∃₂, ∃₂ᵖ, ≡_encodes, ⊤ᵖ, ¬ᵖ◌, ◌<ᵖ◌, ◌<◌, ◌<⟬◌⟭◌, ◌→ᵖ◌, ◌↔ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌,
     ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊂ₗᵖ◌, ◌⊆ₗᵖ◌, ◌⊆ₗ◌, ◌⬝◌
 use std.Logic.Iff
@@ -140,7 +140,7 @@ mod Subrelation where
   pub from mathlib.Core.Core.Subrelation use fold
   pub from mathlib.Core.Wf.Subrelation use wf
 
-mod Root where
+mod Rot where
   pub mod Le where
     pub from mathlib.Base.Notation.Classes.Le use mk
 
@@ -200,11 +200,11 @@ pub mod Multiset where
     coe-eq-coe = let e = Quotient.eq in (λ p. dec (e.0 p), λ q. e.1 q.out)
 
     pub decidable_equiv_list-reflects_decide : ⦃dα : DecidableEq α⦄ (l₁ l₂ : List α)
-        → Bool.Reflects (decide (List.is_perm l₁ l₂ ≡ᵖ true)) (l₁ ~ᵖ l₂)
+        → Bol.Reflects (decide (List.is_perm l₁ l₂ ≡ᵖ true)) (l₁ ~ᵖ l₂)
     decidable_equiv_list-reflects_decide l₁ l₂ =
-        subst (Bool.Reflects (decide (List.is_perm l₁ l₂ ≡ᵖ true)))
+        subst (Bol.Reflects (decide (List.is_perm l₁ l₂ ≡ᵖ true)))
           (propext (λ h. (List.is_perm_iff.0 (dec h)).out, λ h. in_eq (List.is_perm_iff.1 (dec h))))
-          (Bool.decidable_eq (List.is_perm l₁ l₂) true).reflects_decide'
+          (Bol.decidable_eq (List.is_perm l₁ l₂) true).reflects_decide'
 
     instance abbrev pub decidable_equiv_list :
         ⦃dα : DecidableEq α⦄ (l₁ l₂ : List α) → Decidable (l₁ ≈ᵖ l₂)
@@ -260,13 +260,13 @@ pub mod Multiset where
     mem-coe = Iff.rfl
 
     pub decidable_mem-reflects_decide : ⦃dα : DecidableEq α⦄ (a : α) (l : List α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (List.elem a l ≡ᵖ true))
             (a ∈ᵖ wrap {α = α} (⇑ (Quot.mk Setoid.rᵖ l)))
     unfolding Memᵖ ◌∈ᵖ◌
     decidable_mem-reflects_decide a l =
         elim (decide (List.elem a l ≡ᵖ true))
-            as (λ x. Bool.Reflects x (List.elem a l ≡ᵖ true) → Bool.Reflects x (a ∈ᵖ l)) [
+            as (λ x. Bol.Reflects x (List.elem a l ≡ᵖ true) → Bol.Reflects x (a ∈ᵖ l)) [
               | false ↦ λ hp.
                   dec (
                     in_all
@@ -362,12 +362,12 @@ pub mod Multiset where
     Le s t = El (Leᵖ s t)
 
     pub partial_order-le_trans :
-        let instance i = Root.Le.mk Leᵖ in (a b c : Multiset α) → a ≤ b → b ≤ c → a ≤ c
+        let instance i = Rot.Le.mk Leᵖ in (a b c : Multiset α) → a ≤ b → b ≤ c → a ≤ c
     unfolding Leᵖ Quotient ◌≤ᵖ◌
     partial_order-le_trans = quot_ind λ l₁. quot_ind λ l₂. quot_ind λ _. List.Subperm.trans
 
     pub partial_order-lt_iff_le-not-ge :
-        let instance i = Root.Le.mk Leᵖ in
+        let instance i = Rot.Le.mk Leᵖ in
         (a b : Multiset α)
         → a <⟬ Lt.mk (λ (a b : Multiset α). Leᵖ a b ∧ᵖ ¬ᵖ Leᵖ b a) ⟭ b ↔ a ≤ b × ¬ b ≤ a
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
@@ -388,7 +388,7 @@ pub mod Multiset where
     }
 
     pub decidable_le-reflects_decide : ⦃dα : DecidableEq α⦄ (a b : List α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (a <+~ᵖ b))
             (wrap (Quotient.mk (List.is_setoid α) a) ≤ᵖ wrap (Quotient.mk (List.is_setoid α) b))
     unfolding Leᵖ Quotient.mk ◌≤ᵖ◌
@@ -556,11 +556,11 @@ pub mod Multiset where
               List.pmap_congr_left l (
                 dec
                   ⦃d = Π_encodes
-                    ⦃a = λ _. →_encodes ⦃b = Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄
+                    ⦃a = λ _. →_encodes ⦃b = Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄
                   C))))
         ⬝ enc H₁
         ⬝ enc H₂
-        ⬝ enc ⦃d = Π_encodes ⦃a = λ _. →_encodes ⦃b = Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄
+        ⬝ enc ⦃d = Π_encodes ⦃a = λ _. →_encodes ⦃b = Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄
             h)
 
     pub mem-pmap :
@@ -582,7 +582,7 @@ pub mod Multiset where
           {motive = λ x. (x' : (a : α) → a ∈ x → El (p a)) → card (pmap f x x') ≡ card x} s
           (λ x h. List.length-pmap) H
 
-  -- "Attach" a proof that `a ∈ s` to each element `a` in `s` to produce
+  -- "Attach" a prof that `a ∈ s` to each element `a` in `s` to produce
   -- a multiset on `Subtype λ x. x ∈ᵖ s`.
   unfoldable pub attach {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ (s : Multiset α) → Multiset (Subtype λ (x : α). x ∈ᵖ s)
@@ -645,7 +645,7 @@ pub mod Multiset where
     decidable_dforall_multiset {m} {p} =
         decidable_of_iff (∀ᵖ λ (a : Subtype λ (x : α). x ∈ᵖ m). a ∈ᵖ attach m →ᵖ p a.0 a.1)
           (out_iff (
-            enc_iff ⦃b = Π_encodes ⦃a = λ _. Π_proof_encodes⦄⦄
+            enc_iff ⦃b = Π_encodes ⦃a = λ _. Π_prof_encodes⦄⦄
               (decidable_dforall_multiset-forall_attach_iff {p = p})))
           ⦃da = decidable_forall_multiset {m = attach m}⦄
 
@@ -654,8 +654,8 @@ pub mod Multiset where
         → ((a : α) (h : a ∈ m) → f a h ≐ g a h) ↔ f ≐ g
     decidable_eq_pi_multiset-funext_iff f g =
         simp (eqv (funext_iff {f = f} {g = g}),
-            λ (x : α). eqv ⦃b = Π_proof_encodes⦄ (funext_iff {f = f x} {g = g x}))
-          (iff_by ⦃a = Π_encodes ⦃a = λ _. Π_proof_encodes⦄⦄ refl)
+            λ (x : α). eqv ⦃b = Π_prof_encodes⦄ (funext_iff {f = f x} {g = g x}))
+          (iff_by ⦃a = Π_encodes ⦃a = λ _. Π_prof_encodes⦄⦄ refl)
 
     -- decidable equality for functions whose domain is bounded by multisets
     instance abbrev pub decidable_eq_pi_multiset {κ} :
@@ -665,7 +665,7 @@ pub mod Multiset where
     decidable_eq_pi_multiset {m} f g =
         decidable_of_iff (∀₂ᵖ λ (a : α) (h : a ∈ m). f a h ≡ᵖ g a h) (
           out_iff (
-            enc_iff ⦃a = Π_encodes ⦃a = λ _. Π_proof_encodes⦄⦄
+            enc_iff ⦃a = Π_encodes ⦃a = λ _. Π_prof_encodes⦄⦄
               (decidable_eq_pi_multiset-funext_iff f g)))
 
     -- If `p` is a decidable predicate,
@@ -799,7 +799,7 @@ pub mod Multiset where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub nodup_decidable-reflects_decide : ⦃dα : DecidableEq α⦄ (l : List α)
-        → Bool.Reflects (decide (List.Nodupᵖ l)) (Nodupᵖ (wrap (Quotient.mk (List.is_setoid α) l)))
+        → Bol.Reflects (decide (List.Nodupᵖ l)) (Nodupᵖ (wrap (Quotient.mk (List.is_setoid α) l)))
     unfolding Nodupᵖ Quotient.mk
     nodup_decidable-reflects_decide l = (List.nodup_decidable l).reflects_decide'
 

@@ -9,12 +9,12 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleDenotation.Bulk use Transfer, bulk_transfer, finally, loading
 from RattleDenotation.Constants use Held, by_static, by_table, constant_of
 from RattleDenotation.Context use
-    Action, Context, as_bits, as_bool, concrete, has_type, have_types, type_layout, usize_value
+    Action, Context, as_bits, as_bol, concrete, has_type, have_types, type_layout, usize_value
 from RattleDenotation.Expressions use
-    Locals, as_witness, begin_storage, callee_too_deep, end_storage, evaluate, holds_of, load_from,
-    part_too_deep, read, read_callee, read_generic, store_action, update
+    Locals, as_witness, begin_storage, callee_to_deep, end_storage, evaluate, holds_of, load_from,
+    part_to_deep, read, read_callee, read_generic, store_action, update
 from RattleDenotation.Operations use
-    AtomicOp, Call, Op, Room, abort, atomic, atomic_load, call, end_of_scope, for_frame, for_scope,
+    AtomicOp, Call, Op, Rom, abort, atomic, atomic_load, call, end_of_scope, for_frame, for_scope,
     for_tables, on_memory, on_world, reserve, update_if
 from RattleDenotation.Tables use builds_tables, late_method
 from RattleDenotation.Vectors use becomes_bytes, plan_for
@@ -24,17 +24,17 @@ from RattleLanguage.Options use all, bind, find, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     AbortKind, Arms, BinaryOp, Body, Function, Local, Ordering, Rvalue, Statement, Term, TraitId,
     Ty, abort, add, arm, assign, block, bulk, call, exit, fetch, intrinsic, label, local_types,
-    loop, otherwise, read_constant, return, skip, store, sub, switch, type_overflow, unreachable,
+    lop, otherwise, read_constant, return, skip, store, sub, switch, type_overflow, unreachable,
     vector, with_storage, with_witness, ◌⨾◌
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Declarations, add_terms, from_args, instantiate, part_of, same_type, witness_of
 from RattleLanguage.Value use Pointer, Value, has_nan
-from RattleTrees.Node use choose, fault, map_children, op, ω, ◌⊕◌
+from RattleTrees.Node use chose, fault, map_children, op, ω, ◌⊕◌
 from RattleTrees.Tree use Tree, iterate, node, pure, trigger, ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -46,15 +46,15 @@ or_fault none = node fault
 abbrev pub aborting : {A : Type 0} → AbortKind → Tree (Op ⊕ Call) A
 aborting kind = node (op (inl (abort kind)) absurd)
 
-abbrev pub reserving : {A : Type 0} (needed : Bool) → Room → Tree (Op ⊕ Call) A → Tree (Op ⊕ Call) A
-reserving true room next = node (op (inl (reserve room)) λ _. next)
+abbrev pub reserving : {A : Type 0} (needed : Bol) → Rom → Tree (Op ⊕ Call) A → Tree (Op ⊕ Call) A
+reserving true rom next = node (op (inl (reserve rom)) λ _. next)
 reserving false _ next = next
 
 abbrev pub run_action : Option Action → Tree (Op ⊕ Call) Value
 run_action (some action) = node (map_children or_fault action)
 run_action none = node fault
 
--- An update, as a load and a loop of compare-exchanges. It need never end while other threads keep
+-- An update, as a load and a lop of compare-exchanges. It need never end while other threads keep
 -- changing the value.
 abbrev pub by_tries :
     Target → Ordering → (Bytes → Bytes) → Pointer → (size : ℕ) → Tree (Op ⊕ Call) Bytes
@@ -66,7 +66,7 @@ by_tries target order change pointer size =
       n ← or_fault (read_number target.endianness size found)
       pure (cond (eqb n expected) (inr found) (inl found))
 
--- A `fetch`'s update is a loop, unless the target has an instruction for it.
+-- A `fetch`'s update is a lop, unless the target has an instruction for it.
 abbrev pub run_fetch : Target → BinaryOp → Option Action → Tree (Op ⊕ Call) Value
 run_fetch target how
       (some (op (inl (on_world (atomic order (AtomicOp.update change) pointer size))) result)) =
@@ -84,8 +84,8 @@ run_rvalue target (intrinsic (fetch how _ _) _) action = run_fetch target how ac
 run_rvalue _ _ action = run_action action
 
 -- A value that is about to become bytes needs bits for its NaNs, if it has any without.
-abbrev pub choose_nans : Option Value → Tree (Op ⊕ Call) ℕ
-choose_nans value = cond (holds_of value has_nan) (node (choose ω pure)) (pure 0)
+abbrev pub chose_nans : Option Value → Tree (Op ⊕ Call) ℕ
+chose_nans value = cond (holds_of value has_nan) (node (chose ω pure)) (pure 0)
 
 abbrev pub run_transfer : Transfer → Tree (Op ⊕ Call) Value
 run_transfer (loading from size next) =
@@ -120,7 +120,7 @@ after_block (exiting zero locals) = normally locals
 after_block (exiting (suc depth) locals) = exiting depth locals
 after_block flow = flow
 
--- A loop either goes round again (`inl`) or is left (`inr`).
+-- A lop either goes round again (`inl`) or is left (`inr`).
 abbrev pub after_iteration : Flow → Locals ⊎ Flow
 after_iteration (normally locals) = inl locals
 after_iteration (exiting zero locals) = inl locals
@@ -142,7 +142,7 @@ with_terms context witness terms = record context {
 }
 
 -- Every term has a value, and every local has a layout.
-abbrev pub can_enter : Context → List Ty → Bool
+abbrev pub can_enter : Context → List Ty → Bol
 can_enter context types =
     all is_some context.environment && all (λ ty. is_some (type_layout context ty)) types
 
@@ -179,10 +179,10 @@ abbrev mutual
       run_rvalue context.declarations.target rvalue (evaluate context locals rvalue)
       >>= finish_with context types locals target
   run_statement context types (store place source) locals =
-      choose_nans (read context locals source) >>= λ nans.
+      chose_nans (read context locals source) >>= λ nans.
       run_action (store_action context locals place source nans) >>= λ _. pure (normally locals)
   run_statement context types (vector target operation) locals = do
-    nans ← choose_nans (bind (becomes_bytes operation) (read context locals))
+    nans ← chose_nans (bind (becomes_bytes operation) (read context locals))
     plan ← or_fault (bind (get_elem? types target) λ ty. plan_for context locals ty nans operation)
     lanes ← run_actions plan.lanes
     finish_with context types locals target (plan.result lanes)
@@ -192,14 +192,14 @@ abbrev mutual
     run_transfer transfer >>= finish_with context types locals target
   run_statement context types (call target name arguments) locals = do
     callee ←
-        cond (callee_too_deep context locals name) (aborting type_overflow)
+        cond (callee_to_deep context locals name) (aborting type_overflow)
           (or_fault (read_callee context locals name))
     values ← or_fault (traverse (read context locals) arguments)
     result ← or_fault (bind (get_elem? types target) (concrete context))
     trigger (inr (call callee values result)) >>= finish_with context types locals target
   run_statement context types (read_constant target source trait index) locals = do
     witness ←
-        cond (part_too_deep context locals source) (aborting type_overflow)
+        cond (part_to_deep context locals source) (aborting type_overflow)
           (or_fault (read_generic context locals source))
     held ← or_fault (constant_of context.declarations witness trait index)
     ty ← or_fault (get_elem? types target)
@@ -222,14 +222,14 @@ abbrev mutual
             reserving true end_of_scope (pure (after_scope (length types) flow))))
           (aborting type_overflow))
   run_statement context types (Statement.cond condition on_true on_false) locals = do
-    holds ← or_fault (bind (read context locals condition) as_bool)
+    holds ← or_fault (bind (read context locals condition) as_bol)
     cond holds (run_body context types on_true locals) (run_body context types on_false locals)
   run_statement context types (switch source arms) locals = do
     bits ← or_fault (bind (read context locals source) as_bits)
     run_arms context types arms bits locals
   run_statement context types (block body) locals =
       run_body context types body locals >>= λ flow. pure (after_block flow)
-  run_statement context types (loop body) locals =
+  run_statement context types (lop body) locals =
       iterate
         (λ current. run_body context types body current >>= λ flow. pure (after_iteration flow))
         locals
@@ -274,12 +274,12 @@ context_of declarations f generic_args =
       λ environment. some (record { declarations = declarations; environment = environment })
 
 -- Every term has a value, and every local has a layout.
-abbrev pub can_start : Context → Function → Bool
+abbrev pub can_start : Context → Function → Bol
 can_start context f = can_enter context (f.result ∷ local_types f)
 
 -- Once the terms have values, an ill-typed call goes on to its fault even if the function can't
 -- start. So compiled code may trust its arguments before it has laid out its locals.
-abbrev pub goes_on : Context → Function → (arguments : List Value) (result : Concrete) → Bool
+abbrev pub goes_on : Context → Function → (arguments : List Value) (result : Concrete) → Bol
 goes_on context f arguments result =
     let is_well_typed =
       holds_of (concrete context f.result) (λ own. same_type own result)

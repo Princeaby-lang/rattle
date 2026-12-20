@@ -10,23 +10,23 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, decode_fields, encode_fields, encode_variant, field_range,
     index_of_tag, is_number, tag_of_variant, with_tag
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Bytes use same_type_iff
-from RattleLanguage.Proofs.Copying.Bytes use
+from RattleLanguage.Profs.Bytes use same_type_iff
+from RattleLanguage.Profs.Copying.Bytes use
     byte_refl, digit, digit_of_shifted, number_grows, overwrite_below, overwrite_grows, rewritten
-from RattleLanguage.Proofs.Copying.Scalars use Laws, Restorable
-from RattleLanguage.Proofs.EveryLayout use decoded
-from RattleLanguage.Proofs.Information use
+from RattleLanguage.Profs.Copying.Scalars use Laws, Restorable
+from RattleLanguage.Profs.EveryLayout use decoded
+from RattleLanguage.Profs.Information use
     AreBytes, ByteBelow, BytesBelow, LoadsGrow, ValueBelow, ValuesBelow, fields_below, next_below,
     none_below, same_value
-from RattleLanguage.Proofs.Layout use Apart, Covered, GoodShape, OfFields, same_type_found
-from RattleLanguage.Proofs.Options use All, Finds, all_at, bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Checks use is_recognized
+from RattleLanguage.Profs.Layout use Apart, Covered, GodShape, OfFields, same_type_found
+from RattleLanguage.Profs.Options use All, Finds, all_at, bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Checks use is_recognized
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, Values, aggregate, next_value, no_provenance, no_values, uninit
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -76,7 +76,7 @@ tag_found n first variant (some m ∷ rest) otherwise found =
             ⊎ ((index : ℕ) × (first + index ≡ variant)
                 × (get_elem? {A = Option ℕ} (some m ∷ rest) index ≡ some (some n)))) [
                   | true ↦ λ same here. inr (0, omega only (some-injective first variant here),
-                      λ i. some (some ((native.Bool.eqb-eq-true_iff m n).0 same i)))
+                      λ i. some (some ((native.Bol.eqb-eq-true_iff m n).0 same i)))
                   | false ↦ λ _ later. elim (tag_found n (first + 1) variant rest otherwise later) [
                     | inl untagged ↦ inl untagged
                     | inr (index, sum, has) ↦ inr (suc index, omega only sum, has)
@@ -153,7 +153,7 @@ mod _ (target : Target) where
           it.has_first in
       let (later, restores_rest) =
         copied_fields fields bytes it.rest others apart valid it.has_rest in
-      let wanted = λ (i : ℕ) (inside : Bool). cond inside (own (i - field.offset)) (later i) in
+      let wanted = λ (i : ℕ) (inside : Bol). cond inside (own (i - field.offset)) (later i) in
       (λ i. wanted i (in_range here i),
         λ nans offers.
           let head = restores (nans / 256 ^ field.offset) λ i inside.
@@ -176,7 +176,7 @@ mod _ (target : Target) where
                 λ _. tail.2 i))
 
   mod _ (ty : Concrete) (shape : Shape) (each : All (OfFields Laws) shape.variants)
-      (good : GoodShape target shape) where
+      (god : GodShape target shape) where
     abbrev whole : Layout
     whole = aggregate_layout target ty shape
 
@@ -186,13 +186,13 @@ mod _ (target : Target) where
         let has_tag =
           number_grows target.endianness shape.tag.size (from_offset shape.tag.start less)
             (from_offset shape.tag.start more) it.tag
-            (λ i inside. below (shape.tag.start + i) (omega only (inside, good.tag_inside)))
+            (λ i inside. below (shape.tag.start + i) (omega only (inside, god.tag_inside)))
             it.has_tag in
         let (values, has_values, above) =
           loaded_fields_grow it.fields less more it.values
             (all_at _ shape.variants it.variant it.fields each it.has_fields)
             (λ i covered.
-              below i ((good.variant it.variant it.fields it.has_fields).inside i covered))
+              below i ((god.variant it.variant it.fields it.has_fields).inside i covered))
             it.has_values in
         let result : Value = aggregate ty it.variant values in
         (result, rw (has_tag, it.has_variant, it.has_fields, has_values),
@@ -287,7 +287,7 @@ mod _ (target : Target) where
         → Restorable whole value bytes
     copies_lose bytes value valid found =
         let it = decoded target ty shape bytes value found in
-        let own = good.variant it.variant it.fields it.has_fields in
+        let own = god.variant it.variant it.fields it.has_fields in
         let (wanted, restores) =
           copied_fields it.fields bytes it.values
             (all_at _ shape.variants it.variant it.fields each it.has_fields) own.apart valid
@@ -297,7 +297,7 @@ mod _ (target : Target) where
           elim (tag_found it.tag 0 it.variant shape.tags shape.untagged it.has_variant) [
             | inl untagged ↦ inl (
                 ap (is_number it.variant) untagged
-                ∙ (native.Bool.eqb-eq-true_iff it.variant it.variant).1 refl)
+                ∙ (native.Bol.eqb-eq-true_iff it.variant it.variant).1 refl)
             | inr (index, sum, has) ↦ inr (
                 ap (tag_of_variant shape) (sym sum ∙ native.Nat.zero-add index) ∙ λ j.
                 bind (has j) λ tag. tag)

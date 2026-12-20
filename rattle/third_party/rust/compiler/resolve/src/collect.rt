@@ -94,11 +94,11 @@ pub(crate) struct Collector<'a, 's> {
     files: &'a Files<'s>,
     pub(crate) file: FileId,
     source: ItemId,
-    has_calls: bool,
-    is_tested: bool,
-    is_rs: bool,
-    is_rs_root: bool,
-    is_expansion: bool,
+    has_calls: bol,
+    is_tested: bol,
+    is_rs: bol,
+    is_rs_rot: bol,
+    is_expansion: bol,
     input: syntax::Input<'s>,
     /// The names of the files before it, and of the dependencies.
     outer: &'a Names,
@@ -130,7 +130,7 @@ impl<'a, 's> Collector<'a, 's> {
             has_calls: source.has_calls,
             is_tested: source.is_tested(outer),
             is_rs: source.extension == Extension::Rs,
-            is_rs_root: source.extension == Extension::Rs && source.module == outer.names().root(),
+            is_rs_rot: source.extension == Extension::Rs && source.module == outer.names().rot(),
             is_expansion: source.is_expansion,
             input: source.file.input(),
             outer: outer.names(),
@@ -227,7 +227,7 @@ impl<'a, 's> Collector<'a, 's> {
         }
     }
 
-    fn check_module(&self, item: Item<'s>, has_file: bool) -> Outcome<()> {
+    fn check_module(&self, item: Item<'s>, has_file: bol) -> Outcome<()> {
         // The driver reads a `path`.
         let (attributes, has_paths) = (
             item.attributes(),
@@ -375,11 +375,11 @@ impl<'a, 's> Collector<'a, 's> {
             ItemKind::InnerAttribute(attribute) if attribute.name().as_str() == "macro_use" => {
                 return self.open_macros(module.id(), attribute);
             }
-            ItemKind::InnerAttribute(attribute) if module.id() == self.names.root() => {
+            ItemKind::InnerAttribute(attribute) if module.id() == self.names.rot() => {
                 return if is_option(attribute) {
                     Ok(())
                 } else {
-                    check_on_crate(attribute, self.is_rs_root)
+                    check_on_crate(attribute, self.is_rs_rot)
                 };
             }
             ItemKind::InnerAttribute(attribute) => return refuse_inner(attribute),
@@ -474,7 +474,7 @@ impl<'a, 's> Collector<'a, 's> {
     }
 
     /// Says whether an expansion will take the item's place.
-    fn add_sites(&mut self, module: &FullName, item: Item<'s>) -> Outcome<bool> {
+    fn add_sites(&mut self, module: &FullName, item: Item<'s>) -> Outcome<bol> {
         if (self.has_calls && !item.calls().is_empty())
             || !early_bodies(self.writers, item).is_empty()
         {
@@ -491,7 +491,7 @@ impl<'a, 's> Collector<'a, 's> {
         if find(item.attributes(), "global_allocator").is_some() {
             self.add_site(module, item, SiteKind::Allocator);
         }
-        if module.id() == self.names.root() && may_be_run(item) && defined_path(item).is_none() {
+        if module.id() == self.names.rot() && may_be_run(item) && defined_path(item).is_none() {
             self.add_site(module, item, SiteKind::Program);
         }
         Ok(false)
@@ -525,13 +525,13 @@ impl<'a, 's> Collector<'a, 's> {
         }
 
         let path = self.fresh_path(module, &format!("{}!", name.as_str()));
-        let is_rooted = is_rooted(item)?;
-        if is_rooted && self.names.is_block(module.id()) {
+        let is_roted = is_roted(item)?;
+        if is_roted && self.names.is_block(module.id()) {
             return Err((name.span(), Error::MisplacedAttribute));
         }
         let mut rules = at(
             name.span(),
-            Macro::new(self.names.root(), written, is_rooted).map_err(Error::Macro),
+            Macro::new(self.names.rot(), written, is_roted).map_err(Error::Macro),
         )?;
         rules.set_home(MacroHome::new(self.source, name.as_str(), written));
         crate::macros::helpers::declare(item, &mut rules)?;
@@ -547,7 +547,7 @@ impl<'a, 's> Collector<'a, 's> {
         Ok(())
     }
 
-    fn is_left_out(&self, module: ItemId) -> bool {
+    fn is_left_out(&self, module: ItemId) -> bol {
         matches!(self.files.get(&module), Some(found) if found.1.is_left_out)
     }
 
@@ -568,7 +568,7 @@ impl<'a, 's> Collector<'a, 's> {
         if attribute.value().is_some() || !attribute.arguments().is_empty() {
             return Err((attribute.name().span(), Error::MalformedAttribute));
         }
-        // A body's calls look for its macros only among its own items.
+        // A body's calls lok for its macros only among its own items.
         if matches!(self.names.parent(module), Some(outer) if self.names.is_block(outer)) {
             return Err((attribute.name().span(), Error::MisplacedAttribute));
         }
@@ -599,9 +599,9 @@ impl<'a, 's> Collector<'a, 's> {
     }
 
     /// A function may have a type's name, but not its path. A program starts at the path `main`, so any
-    /// other item of that name in the root gets `item-1::main`.
+    /// other item of that name in the rot gets `item-1::main`.
     fn path_for(&mut self, module: &FullName, item: Item<'s>, name: &str) -> FullName {
-        if name != "main" || module.id() != self.names.root() || is_named_main(item) {
+        if name != "main" || module.id() != self.names.rot() || is_named_main(item) {
             return self.fresh_path(module, name);
         }
         let parent = module.counted(1);
@@ -616,7 +616,7 @@ impl<'a, 's> Collector<'a, 's> {
         let Some(mut count) = self.path_counts.insert(String::from(first.as_str()), 1) else {
             return first;
         };
-        loop {
+        lop {
             count = checked::to_u32(count as usize + 1);
             let path = if name.contains("-") {
                 module.child(&format!("{name}-{count}"))
@@ -664,25 +664,25 @@ pub(crate) fn bind(
 }
 
 /// Whether a macro says `#[macro_export(local_inner_macros)]`.
-fn is_rooted(item: Item<'_>) -> Outcome<bool> {
+fn is_roted(item: Item<'_>) -> Outcome<bol> {
     let Some(export) = crate::attributes::find_only(item.attributes(), "macro_export")? else {
         return Ok(false);
     };
     let arguments = export.arguments();
-    let is_rooted = arguments.len() == 1
+    let is_roted = arguments.len() == 1
         && crate::attributes::is_word(arguments.element(0), "local_inner_macros");
-    if export.value().is_some() || !(is_rooted || arguments.is_empty()) {
+    if export.value().is_some() || !(is_roted || arguments.is_empty()) {
         return Err((export.name().span(), Error::MalformedAttribute));
     }
-    Ok(is_rooted)
+    Ok(is_roted)
 }
 
-pub(crate) fn is_named_main(item: Item<'_>) -> bool {
+pub(crate) fn is_named_main(item: Item<'_>) -> bol {
     matches!(item.kind(), ItemKind::Function(it) if it.name().as_str() == "main")
 }
 
 /// A library's `main` may have parameters.
-fn may_be_run(item: Item<'_>) -> bool {
+fn may_be_run(item: Item<'_>) -> bol {
     is_named_main(item)
         && matches!(item.kind(), ItemKind::Function(it) if it.parameters().is_empty())
 }
@@ -717,7 +717,7 @@ fn enclosing_module(names: &Names, module: ItemId, path: syntax::Path<'_>) -> Op
         }
         let name = segment.name().as_str();
         found = match name {
-            "crate" if index == 0 => names.root(),
+            "crate" if index == 0 => names.rot(),
             "self" if index == 0 => module,
             "super" if may_climb => names.named_parent(found)?,
             _ if index == 0 => return None,
@@ -731,7 +731,7 @@ fn enclosing_module(names: &Names, module: ItemId, path: syntax::Path<'_>) -> Op
 /// The child of `outer` that holds `inner`, if it has this name.
 fn toward(names: &Names, outer: ItemId, inner: ItemId, name: &str) -> Option<ItemId> {
     let mut current = inner;
-    loop {
+    lop {
         let parent = names.named_parent(current)?;
         if parent == outer {
             return if names.path_of(current)?.last() == name {
@@ -747,7 +747,7 @@ fn toward(names: &Names, outer: ItemId, inner: ItemId, name: &str) -> Option<Ite
 /// A struct's visibility, but no wider than its crate if it is `#[non_exhaustive]`.
 fn complete_within(names: &Names, item: Item<'_>, visibility: Visibility) -> Visibility {
     if visibility == Visibility::Public && is_non_exhaustive(item.attributes()) {
-        Visibility::Within(names.root())
+        Visibility::Within(names.rot())
     } else {
         visibility
     }

@@ -14,7 +14,7 @@ use X86.Config.Config.{CpuModel-has}
 use X86.Config.Feature.{decodeAssists, hypervisor, sev, tlbiControl, vmcbAddressCheck}
 use X86.Delivery.EventKind.{VectorOf-breakpoint, VectorOf-overflow}
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, divNat, eqBits, eqNat, mulNat, none, some, true, !◌,
+  Bol, Nat, Option, [], addBits, addNat, divNat, eqBits, eqNat, mulNat, none, some, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌/◌, ◌==◌, ◌^^^◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ExecUnit.{requireXsave}
@@ -41,7 +41,7 @@ use X86.Sem.Fault.{gpIf, mayGpIf, requireCpl0, ud, udIf}
 use X86.Sem.Registers.{setMonitored}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyBoolIf, anyOf, cpu, maybe, par, persist, pure, regs, showsIf, stuck,
+  Sem, anyBits, anyBol, anyBolIf, anyOf, cpu, maybe, par, persist, pure, regs, showsIf, stuck,
   unlessShown, when, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Cr0-toBits}
@@ -98,7 +98,7 @@ SvmOp-exitCode stgi = SvmExit.stgi
 SvmOp-exitCode clgi = SvmExit.clgi
 SvmOp-exitCode skinit = SvmExit.skinit
 
-unfoldable pub Req-onlyReads : Req → Bool
+unfoldable pub Req-onlyReads : Req → Bol
 Req-onlyReads (translate _ _) = true
 Req-onlyReads (load _) = true
 Req-onlyReads (fence _) = true
@@ -122,7 +122,7 @@ SvmGuest-exitAfter g first code assist = when (Vmcb.intercepts g.vmcb code) do
   first
   c ← cpu
   hidden ←
-      anyBoolIf
+      anyBolIf
         (Option.isSome assist && CpuModel-has c hypervisor && ! CpuModel-has c decodeAssists)
   SvmGuest-exitWith code (if CpuModel-has c decodeAssists || hidden then assist else none) none
 
@@ -147,7 +147,7 @@ SvmGuest-portAddressing _ = do
 unfoldable pub SvmGuest-execPort : (g : SvmGuest) (i : PortInstr) → Sem Unit
 SvmGuest-execPort g i = do
   u ← Virt-portUse i
-  early ← anyBool
+  early ← anyBol
   let closed = Virt-anyMapBit (SvmGuest-page g iopmBase) (Virt-PortUse-numbers u)
   when (← par (when early (Port-authorize u.port)) closed).1 do
     when (! early) (Port-authorize u.port)
@@ -198,7 +198,7 @@ SvmGuest-requireInvlpgb g = do
 
 -- No virtual event would end a halt, whatever the interrupt shadow. One that is held back counts
 -- as pending under `heldEventNotIdle`, and may under a clear GIF or a trap that is due.
-unfoldable pub SvmGuest-idle : (g : SvmGuest) → Sem Bool
+unfoldable pub SvmGuest-idle : (g : SvmGuest) → Sem Bol
 SvmGuest-idle g = do
   let r = record (← regs) { interruptShadow = InterruptShadow.none }
   requests ←
@@ -207,7 +207,7 @@ SvmGuest-idle g = do
       else pure (0 # 256)
   let pending = SvmGuest-requested g || SvmGuest-nmiPending g || requests != 0 # 256
   counts ←
-      if pending && ! SvmGuest-acceptsEvents r then anyBool else showsIf heldEventNotIdle pending
+      if pending && ! SvmGuest-acceptsEvents r then anyBol else showsIf heldEventNotIdle pending
   pure (! (counts || SvmGuest-nmiDue g r || SvmGuest-interruptDue g r))
 
 unfoldable pub SvmGuest-interceptPrivileged : (g : SvmGuest) (i : Privileged) → Sem Unit

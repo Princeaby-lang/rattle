@@ -15,8 +15,8 @@ attribute [local simp] AT_NULL AT_PLATFORM AT_RANDOM AT_EXECFN
 theorem initial {read : ByteView} (valid : q.valid top = true)
     (stored : ∀ p ∈ q.pieces top, read.Contains p.1 p.2) :
     Initial read (.ofNat 64 (q.rsp top)) q.path q.args q.env (q.fullAuxv top) := by
-  simp only [Args.valid, Bool.and_eq_true, List.all_eq_true, ltb_iff] at valid
-  obtain ⟨⟨⟨noZero, keys⟩, room⟩, small⟩ := valid
+  simp only [Args.valid, Bol.and_eq_true, List.all_eq_true, ltb_iff] at valid
+  obtain ⟨⟨⟨noZero, keys⟩, rom⟩, small⟩ := valid
   simp at keys
   simp only [pieces, List.forall_mem_cons] at stored
   have extras : (q.layout top).randomAndPlatform.length = 23 := rfl
@@ -30,7 +30,7 @@ theorem initial {read : ByteView} (valid : q.valid top = true)
     holdsExtras := stored.2.1
     holdsStrings := stored.2.2.1
     argBlockFirst := by rw [rsp]; unfold Args.rsp argBlock at *; omega
-    stringsLast := by unfold Args.rsp at room; omega
+    stringsLast := by unfold Args.rsp at rom; omega
     noZeroByte := fun s h => by simpa using noZero s h
     noZeroKey := by simpa [fullAuxv] using fun a b h => (keys a b h).1
     platform := by simpa [Auxv.Maps, Bits.ofNat, fullAuxv] using fun a b h => (keys a b h).2.1

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! What the kernel's public Rust API promises a caller beyond its refusals, which
-//! `api_refusals.rs` holds. This file stands outside the crate too, so the compiler holds it to
+//! `api_refusals.rs` holds. This file stands outside the crate to, so the compiler holds it to
 //! public items. Each test is named for the promise, those on content hashes together with their
 //! module.
 
@@ -105,11 +105,11 @@ fn the_report_lists_what_came_in_on_trust_by_kind_and_then_in_order() {
 
 /// One worker for the load, or a new one for each item: the same verdicts in the same words, and the same session
 /// afterward. Six items on trust, each after a check through the same worker: one is ill typed, which
-/// no door on trust minds; the last two are refused, for a name that is taken and for an open term.
+/// no dor on trust minds; the last two are refused, for a name that is taken and for an open term.
 /// (That the worker's arena is emptied between a check and an admission cannot be seen from outside.)
 #[test]
-fn a_workers_door_on_trust() {
-    let session = |through_a_worker: bool| {
+fn a_workers_dor_on_trust() {
+    let session = |through_a_worker: bol| {
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let ts = g.terms();
         let (type1, type0) = (universe(ts, Level::constant(1)), universe(ts, zero()));
@@ -146,7 +146,7 @@ fn a_workers_door_on_trust() {
             .collect();
         let installed = g.finish_checking(checking);
         let hashes: Vec<Digest> = (g.defs().iter().flatten())
-            .map(|d| g.lookup(&d.name).expect("held"))
+            .map(|d| g.lokup(&d.name).expect("held"))
             .flat_map(|d| [g.iface_hash(d), g.body_hash(d)])
             .flatten()
             .chain((g.datas().iter().flatten()).map(|d| g.data_hash(d.id).expect("held")))
@@ -162,7 +162,7 @@ fn a_workers_door_on_trust() {
         (9, ErrorKind::DuplicateDefinition),
         (11, ErrorKind::UnboundVariable),
     ];
-    assert_eq!(refused, due, "what the checker's doors refuse");
+    assert_eq!(refused, due, "what the checker's dors refuse");
     assert_eq!(installed, 9, "the items before the first that is refused");
     let on_trust: Vec<&str> = report.on_trust.iter().map(|n| &**n).collect();
     assert_eq!(
@@ -397,8 +397,8 @@ mod content_hashes_tell_apart {
 
 // ---- what is installed is published ----
 // What the driver builds is published "when it becomes final: at each admission"
-// (`docs/parallelism.md`, "The writer"), so an arena opened over the shared tables after a door has
-// answered (`Terms::over`) holds what that door installed, and reads it.
+// (`docs/parallelism.md`, "The writer"), so an arena opened over the shared tables after a dor has
+// answered (`Terms::over`) holds what that dor installed, and reads it.
 
 /// The type of `Two`'s eliminator, after `Globals::add_data`, with nothing admitted since.
 #[test]
@@ -430,7 +430,7 @@ fn a_new_session_holds_the_seven_built_in_definitions() {
     let names = ["Prim.Fiber", "Prim.IsContr", "Prim.Equiv"];
     let kan = ["hcom:V", "coe:V/along", "coe:V/across", "hcom:composite"];
     for name in names.into_iter().chain(kan) {
-        assert!(g.lookup(name).is_some_and(|d| g.is_prelude(d)), "{name}");
+        assert!(g.lokup(name).is_some_and(|d| g.is_prelude(d)), "{name}");
     }
     assert_eq!(g.item_refs().count(), 7);
 }

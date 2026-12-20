@@ -8,12 +8,12 @@ from Rattle.alloc.specs.Heap use block
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use
     allocation_defining, allocation_span, allocation_subtype
 from Rattle.alloc.specs.Slots {𝓁} use IsBlock, definition, shared_slots, start_of
-from Rattle.alloc.specs.Vec use HasNoRoom, IsCapacity, allocation_if_any, contents
+from Rattle.alloc.specs.Vec use HasNoRom, IsCapacity, allocation_if_any, contents
 use Rattle.alloc.types {𝓁} as types
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, values_defining, values_subtype
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms, values_defining, values_subtype
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use
     AllFull, AreSlots, MayBeSlots, Slot, blanks_length, for_subtype, full, full_in, full_out,
-    fulls_in, fulls_out, rooms_in, rooms_out, slot_meaning, slot_type
+    fulls_in, fulls_out, roms_in, roms_out, slot_meaning, slot_type
 from Rattle.core.specs.Unsafe.Memory use IsAddressable, align_of, element, size_of, values_at
 from Rattle.core.specs.Sequences.Slice use AreParts
 from Rattle.core.specs.Unsafe.Slot.Owning use if_full
@@ -52,12 +52,12 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Arrays {𝓁} use element_aligned
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSep.Script {𝓁} use both_twice
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc, assoc', comm, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Shared {𝓁} use
     borrow_peek, both_included, freeze_bytes, lent_place, place_lent, read_close, read_open,
@@ -66,7 +66,7 @@ from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use
     borrow_close, borrow_iff, borrow_open, borrow_split, fractured_included, fractured_twice
 from RattleTypes.Rules.Ownership {𝓁} use
-    Shares, look, pack, share, share_lent, shared_included, shared_subtype, shared_twice, unpack
+    Shares, lok, pack, share, share_lent, shared_included, shared_subtype, shared_twice, unpack
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice.Elements {𝓁} use
     listed_length, places, places_join, places_split, shared_places, unlisted_listed
@@ -99,7 +99,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → mean (allocation_if_any U p capacity) ⊢ mean (allocation_if_any T p capacity)
   right_below {U} {T} p capacity below =
       either
-        (along (λ c. truth (HasNoRoom (item c 0 T) p capacity)) (same_concrete below) ⨾ on_left _)
+        (along (λ c. truth (HasNoRom (item c 0 T) p capacity)) (same_concrete below) ⨾ on_left _)
         (allocation_subtype p capacity below ⨾ on_right _)
 
   block_below : {U T : Name} (m : Model) (v : Value) → Subtype U T → block_at U m v ⊢ block_at T m v
@@ -144,11 +144,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let by_one : address % 1 ≡ 0 = omega in
           ap (λ it. address % (or_else unit_layout it).align) e ∙ by_one
 
-  pub any_rooms : {T : Name} (p : Pointer) (ms : List Model)
+  pub any_roms : {T : Name} (p : Pointer) (ms : List Model)
       → IfAny T (length ms)
-      → places (Slot T) p ms ⊢ rooms T p (length ms)
-  any_rooms _ [] _ = itself
-  any_rooms p (m ∷ rest) it = rooms_out (it grind) p (m ∷ rest)
+      → places (Slot T) p ms ⊢ roms T p (length ms)
+  any_roms _ [] _ = itself
+  any_roms p (m ∷ rest) it = roms_out (it grind) p (m ∷ rest)
 
   any_fulls : {T : Name} (p : Pointer) (ms : List Model)
       → IfAny T (length ms)
@@ -159,9 +159,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   any_vacant : {T : Name} (p : Pointer) (count : ℕ)
       → IfAny T count
-      → rooms T p count ⊢ places (Slot T) p (repeat count nil)
+      → roms T p count ⊢ places (Slot T) p (repeat count nil)
   any_vacant _ zero _ = itself
-  any_vacant p (suc count) it = rooms_in (it omega) p (suc count)
+  any_vacant p (suc count) it = roms_in (it omega) p (suc count)
 
   pub block_vacated : {T : Name} (m : Model) (v : Value)
       → MayBeSlots T
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let count = length (unlisted m) in
       let if_any : IfAny T count = λ any. slots (facts.0 (omega only (any, (facts.1).1))) in
       mono
-        (any_rooms (start_of v) (unlisted m) if_any
+        (any_roms (start_of v) (unlisted m) if_any
           ⨾ any_vacant (start_of v) count if_any
           ⨾ along (places (Slot T) (start_of v)) (sym (unlisted_listed (repeat count nil))))
         itself
@@ -186,7 +186,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ for_each λ span.
         let total : length (unlisted m) * size_of (Slot T) ≡ slice_length v * size_of T =
           ap (λ count. count * size_of (Slot T)) (facts.1).1
-          ∙ same_size (slice_length v) λ has_room. slots (facts.0 has_room) in
+          ∙ same_size (slice_length v) λ has_rom. slots (facts.0 has_rom) in
         give ((facts.1).1,
           (span.not_null, slot_aligned (start_of v).address slots span.aligned,
             omega only (span.in_space, total), omega only ((facts.2).1, total)))
@@ -314,13 +314,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (share_each W σ lasts (start_of v) ms λ some_slot.
                   for_subtype below slots (facts.0 (omega only (some_slot, parts.0))))
             finish [ "bytes", "values", "alive" ]
-                (assoc' _ _ _ ⨾ mono (choosing _ (v, typed, is_place, parts.0, parts.1) itself) itself);
+                (assoc' _ _ _ ⨾ mono (chosing _ (v, typed, is_place, parts.0, parts.1) itself) itself);
           begins_pinned = tt;
           twice = for_each λ z.
               both_twice (fractured_twice _ _) (each_twice U _ β (start_of z.0) ms)
-              ⨾ mono (choosing _ z itself) (choosing _ z itself);
+              ⨾ mono (chosing _ z itself) (chosing _ z itself);
           shortens = comm _ _ ⨾ for_each_beside _ _ λ z.
-              choosing _
+              chosing _
                 (z.0, z.1, z.2, z.3,
                   subst (λ c. AreParts {𝓁} (item (slot_type c) 0 nothing) (start_of z.0) (length ms))
                     (same_concrete below) z.4)
@@ -331,12 +331,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           (same_concrete below)));
         }
 
-    pub look_block : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer)
+    pub lok_block : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer)
         → MayBeSlots T
         → τ.lifetime ⊑ κ
         → shared (Slots T) κ m p ∗ alive τ ⇛ slots_view κ m p ∗ alive τ
-    look_block {κ} τ m p slots lasts =
-        look self τ m p _ defined (arguments_of (Slots T)) lasts
+    lok_block {κ} τ m p slots lasts =
+        lok self τ m p _ defined (arguments_of (Slots T)) lasts
           (slots_share slots τ.lifetime κ m p)
 
   -- ---- A vector's contents
@@ -363,7 +363,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       assoc' _ _ _
       ⨾ mono
           (mono (fulls_in it p models)
-              (rooms_in it _ spare ⨾ along (λ q. places (Slot T) q (repeat spare nil)) after)
+              (roms_in it _ spare ⨾ along (λ q. places (Slot T) q (repeat spare nil)) after)
             ⨾ places_join (Slot T) p (map full models) (repeat spare nil)
             ⨾ along (places (Slot T) p) (sym (unlisted_listed (padded models capacity))))
           itself
@@ -393,8 +393,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⨾ places_split (Slot T) p front rear
           ⨾ mono (any_fulls p front (among (length front) omega) are_full) (
               along (λ q. places (Slot T) q rear) after
-              ⨾ any_rooms _ rear (among (length rear) omega)
-              ⨾ along (rooms T (element T p kept)) spare))
+              ⨾ any_roms _ rear (among (length rear) omega)
+              ⨾ along (roms T (element T p kept)) spare))
         itself
       ⨾ assoc _ _ _
       ⨾ give (omega only (total, (facts.1).1, length-map front left_of), facts.2)

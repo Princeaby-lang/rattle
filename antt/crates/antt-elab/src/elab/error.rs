@@ -15,7 +15,7 @@ pub enum ElabErrorKind {
     Parse,
     Layout,
     /// the text is nested deeper than the reader's stack can follow (the parser's refusal; the
-    /// kernel's refusal of a too-deep value is `KernelRejected(ResourceLimit)`, the same name);
+    /// kernel's refusal of a to-deep value is `KernelRejected(ResourceLimit)`, the same name);
     /// also the kind of the editor's diagnostic when an analysis could not begin or go on
     ResourceLimit,
     /// the file is no module of a library, so nothing of it was elaborated (docs/packaging.md §2.2): no project file
@@ -40,11 +40,11 @@ pub enum ElabErrorKind {
     /// on a face (spec §4.4, §4.8; compared by the elaborator before the kernel sees the term)
     BoundaryMismatch,
     /// a written or inferred level beyond the kernel's bound for levels in terms (`Level::INPUT_MAX`; the
-    /// kernel's own refusal of one is `KernelRejected(LevelTooLarge)`, the same name)
-    LevelTooLarge,
+    /// kernel's own refusal of one is `KernelRejected(LevelToLarge)`, the same name)
+    LevelToLarge,
     /// a numeral above the bound (spec §4.5 "numerals") checked against a data type shaped like the
     /// natural numbers, where it would be written out in constructors
-    NumeralTooLarge,
+    NumeralToLarge,
     /// a type that is being declared stands in a field's type where it may not: left of an arrow, above all
     NotStrictlyPositive,
     /// a `data` declaration is not in the grammar of signatures, or a face of a constructor's boundary not in that of faces (docs/kernel/signatures.md, hits.md)
@@ -95,8 +95,8 @@ pub enum ElabErrorKind {
     RewriteIntoPretype,
     /// a tactic's own refusal of a call (`No::in_words`)
     TacticRefused,
-    /// `search` found no proof of the goal within its bounds; `cc`'s equations do not join the goal's two sides (spec §4.13)
-    NoProofFound,
+    /// `search` found no prof of the goal within its bounds; `cc`'s equations do not join the goal's two sides (spec §4.13)
+    NoProfFound,
     /// the elaborator broke one of its own invariants
     Internal,
 }
@@ -110,7 +110,7 @@ impl ElabErrorKind {
     }
 }
 
-/// A place in the source that a message names in prose, given as data too: the report's
+/// A place in the source that a message names in prose, given as data to: the report's
 /// `related` (docs/elaborator/s7 §7.2), for a program that reads the report and should not have to
 /// parse a sentence for a position.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -139,7 +139,7 @@ pub enum Related {
     /// that the refused text waited on, by its kernel name. It is no place in the source. It is what the refusal ASKED FOR:
     /// the session runs the declaration again with it unfolded, and says what came of that (spec §4.14, "What a refusal
     /// asked for"). (Where neither type of a mismatch could be written out, it is one that the text mentions, and the refusal MAY
-    /// wait on it. So too where the walks over a mismatch's two sides find nothing: it is then what the refusal's own hint
+    /// wait on it. So to where the walks over a mismatch's two sides find nothing: it is then what the refusal's own hint
     /// advises to unfold.)
     Abstract { definition: String },
     /// The same of a call's refusal that asks for none: one that its goal, its words or its types name. It is a guess, which no run tries
@@ -171,7 +171,7 @@ pub enum Related {
     Beneath { binders: String },
     /// An argument of the goal around the refusal. The message does not mention it, and it is there only if a host asks ([`crate::session::CheckOptions::parts_of_the_goal`])
     PartOfTheGoal(Box<PartOfTheGoal>),
-    /// A part of the goal of which a tactic has found no proof, taken apart
+    /// A part of the goal of which a tactic has found no prof, taken apart
     PartLeft(Box<PartLeft>),
     /// What heads a term of the refusal. The message does not mention it, and it is there only if a host asks ([`crate::session::CheckOptions::heads`], [`ElabError::head_of`])
     HeadOf(Box<HeadOf>),
@@ -181,7 +181,7 @@ pub enum Related {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HeadOf {
     pub shown: std::sync::Arc<antt_text::show::Term>,
-    /// none if the term is stuck, comes to another form, or takes too many steps
+    /// none if the term is stuck, comes to another form, or takes to many steps
     pub call: Option<Call>,
 }
 
@@ -211,7 +211,7 @@ impl Call {
 /// A step of [`Call::then`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Then {
-    /// Implicit ones count, and so do dimensions, faces and their proofs.
+    /// Implicit ones count, and so do dimensions, faces and their profs.
     Argument {
         /// none if the steps did not suffice, or for a parameter of a `module _` block that the definition does not use and the call came without
         term: Option<crate::message::Part>,
@@ -221,7 +221,7 @@ pub enum Then {
     Field(String),
 }
 
-/// A part of a call's goal that has no proof.
+/// A part of a call's goal that has no prof.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PartLeft {
     /// the variables that the goal or the search binds around it, outermost first, each with its type, computed as `computed` is or else as stated
@@ -245,7 +245,7 @@ pub struct PartOfTheGoal {
     pub place: u32,
     /// the term that was checked against the type
     pub at: Span,
-    /// the argument, with what was solved when the declaration ended; words in its place if it is too large to write out
+    /// the argument, with what was solved when the declaration ended; words in its place if it is to large to write out
     pub stated: crate::message::Part,
     /// the argument with its head unfolded and the rest computed as a hole's goal is, if that reads otherwise and was done within the display's steps
     pub computed: Option<crate::message::Part>,
@@ -253,7 +253,7 @@ pub struct PartOfTheGoal {
 
 /// "beneath `n (i : 𝕀)`, ", for a refusal all of whose terms stand beneath `binders`, which no text binds at its place: each by its name, and whether it is a dimension. And
 /// the same as data, added to `places` ([`Related::Beneath`]). Nothing for no binder.
-pub(crate) fn beneath_unwritten(binders: &[(String, bool)], places: &mut Vec<Related>) -> String {
+pub(crate) fn beneath_unwritten(binders: &[(String, bol)], places: &mut Vec<Related>) -> String {
     if binders.is_empty() {
         return String::new();
     }
@@ -385,7 +385,7 @@ impl Legend {
     }
 
     /// Nothing to say, and so no place named.
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.text.is_empty()
     }
 
@@ -482,7 +482,7 @@ impl Legend {
 
 /// Why a comparison of two values failed: the solver's reason, and then what each `?N` that the refusal shows stands for (`Elab::because_and_whose`).
 ///
-/// It has no way of its own into an error. The refusal is made by `Elab::noting_what_has_holes`, which is handed the two values too: an earlier declaration with a hole
+/// It has no way of its own into an error. The refusal is made by `Elab::noting_what_has_holes`, which is handed the two values to: an earlier declaration with a hole
 /// does not compute, and may be all that keeps the two apart, and then the refusal says so. So whoever turns this reason into an error has to name the two
 /// values. `Why::clause` is the one way round, for a reason that has none. (A comparison whose reason is never asked for is not held to this: a plain test by conversion, say.)
 #[must_use]
@@ -511,7 +511,7 @@ fn as_shown_and_plainly(parts: [&crate::message::Part; 2]) -> [[String; 2]; 2] {
 }
 
 /// [`crate::report::where_they_differ`] of a mismatch's two types; `further_on`: [`crate::report::where_they_differ_further_on`].
-fn where_the_types_differ(expected: &str, found: &str, further_on: bool) -> String {
+fn where_the_types_differ(expected: &str, found: &str, further_on: bol) -> String {
     let sides = (("expected", expected), ("found", found));
     match further_on {
         true => crate::report::where_they_differ_further_on("types", sides.0, sides.1),
@@ -527,7 +527,7 @@ pub(crate) fn begin_with_where_the_sides_differ(
     message: &mut crate::message::Message,
     compared: &crate::matter::Compared,
     [one, other]: [(&crate::matter::SideIs, &crate::message::Part); 2],
-) -> bool {
+) -> bol {
     let prints = as_shown_and_plainly([one.1, other.1]);
     // (Two that agree as far as one of them was written out: of those the clause says nothing, and conversion is asked where it refused, as it is of two that
     // agree as far as they are printed. This is asked of the plain prints: what antt does next must not hang on how a stuck eliminator is displayed.)
@@ -547,7 +547,7 @@ pub(crate) fn begin_with_where_the_sides_differ_further_on(
     message: &mut crate::message::Message,
     quoted: [&crate::message::Part; 2],
     further: [&crate::message::Part; 2],
-) -> bool {
+) -> bol {
     // (Of the longer texts there may be nothing to say where there is of the quoted ones: a name with a backtick further on. And that they agree as far as they
     // are printed says no more than it says of the quoted ones; how far that is is not known either: a print in full can stop before its cap.)
     let quoted = as_shown_and_plainly(quoted)
@@ -574,15 +574,15 @@ pub struct Sides {
     pub expected: Option<crate::message::Part>,
     pub actual: Option<crate::message::Part>,
     /// of a refusal at a resource limit inside the comparison of the two: they are shown with what that comparison had solved
-    /// before it stopped, and not as they stood when it began
-    pub as_solved: bool,
+    /// before it stopped, and not as they stod when it began
+    pub as_solved: bol,
     /// of such a refusal: two calls of one definition that the comparison went on to compute because it did not find their arguments
     /// equal: the first such pair whose comparison a second run could not finish
     pub unfolded_first: Option<[crate::message::Part; 2]>,
     /// The two agree as far as the message quotes them, and the clause in front says where they part further on ([`ElabError::with_sides_that_part_further_on`]), or says
     /// nothing, since one of them was written out only so far ([`ElabError::with_sides`]). The
     /// run that asks conversion where it refused is still made, as it is where that clause has nothing to show (`report::says_nothing_of_where_they_differ`).
-    pub alike_as_quoted: bool,
+    pub alike_as_quoted: bol,
 }
 
 /// What stopped the task ([`ElabError::cut_short`]).
@@ -611,12 +611,12 @@ pub struct ElabError {
     /// §7.1's `depends_on_unadmitted`); `None` for every other kind
     pub name: Option<Box<str>>,
     /// The number of the metavariable, or level metavariable, that the message names as not yet determined; `u32::MAX` where it names none. (No metavariable of a declaration's table has that
-    /// number. Two marks elsewhere do, and neither is handed to [`Self::about`], whose callers have looked theirs up in the table.) (Four bytes
-    /// where an `Option` takes eight: with `arena`'s four they make up what the `Option` took. Every `Err` here is to stay small, and so is
+    /// number. Two marks elsewhere do, and neither is handed to [`Self::about`], whose callers have loked theirs up in the table.) (Four bytes
+    /// where an `Option` takes eight: with `arena`'s four they make up what the `Option` tok. Every `Err` here is to stay small, and so is
     /// the frame of each function that holds one: `tests::message::an_error_stays_small`.)
     pub(crate) open: u32,
     /// whether `open` numbers a level metavariable
-    pub(crate) open_is_a_level: bool,
+    pub(crate) open_is_a_level: bol,
     /// a limit or a call's ceiling stopped the task, while this refusal's words were being made, or more was sought to say after it, or the call was at work: the session gave it
     /// afterward from what the task had noted, its kind and place or the finished refusal (`session::limit_built`). A block of functions reads the mark: its task says which member failed only as
     /// it returns an error, so for this one the session finds the member afterward, by the arena that the refusal says, or else by the place
@@ -638,7 +638,7 @@ pub struct ElabError {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub(crate) struct Others(Vec<ElabError>);
 
-/// A limit that a task met, with the kernel's figures (`antt_terms::store::ResourceLimitExceeded`): which limit it was, what it stood at, and what the task had taken by then. The limit's own
+/// A limit that a task met, with the kernel's figures (`antt_terms::store::ResourceLimitExceeded`): which limit it was, what it stod at, and what the task had taken by then. The limit's own
 /// sentence is made of these alone (`antt_text::words::in_words`), so whoever holds one can say the sentence, and a caller can read the figures.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct LimitMet(antt_terms::store::ResourceLimitExceeded);
@@ -651,7 +651,7 @@ impl From<antt_terms::store::ResourceLimitExceeded> for LimitMet {
 
 impl LimitMet {
     /// Of a refusal of the kernel's that is a limit's sentence and nothing more: what a task that ends early gives (`Globals::in_task_with_cost` and its likes). `None` of any other: a
-    /// refusal of an admitting call says first where it stood ("in the check of …").
+    /// refusal of an admitting call says first where it stod ("in the check of …").
     pub fn of(refused: &antt_terms::Error) -> Option<LimitMet> {
         match refused.parts() {
             [antt_terms::error::Part::Limit(met)] => Some(LimitMet(*met)),
@@ -699,7 +699,7 @@ impl Limit {
     }
 
     /// Whether a checked file can say that it serves this limit's very value alone (`crate::artifact::MadeUnder`; toil goes by the step limit).
-    pub(crate) fn is_stated_in_a_file(self) -> bool {
+    pub(crate) fn is_stated_in_a_file(self) -> bol {
         matches!(self, Limit::Steps | Limit::Toil | Limit::Bytes)
     }
 
@@ -786,7 +786,7 @@ impl ElabError {
 
     /// The error's kind is no longer the one that its matter was found under: later code has classed it otherwise (a refusal that is told as antt's own fault, say). Whoever
     /// matches on the matter should ask this first. `false` of an error with no matter.
-    pub fn reclassed(&self) -> bool {
+    pub fn reclassed(&self) -> bol {
         (self.message.matter()).is_some_and(|matter| matter.kind() != self.kind)
     }
 
@@ -811,7 +811,7 @@ impl ElabError {
         self
     }
 
-    /// This error's message, whole, with the kind that it is of, to be a field of ANOTHER error's finding: for a tactic that has asked another for a proof, goes on without one, and quotes what
+    /// This error's message, whole, with the kind that it is of, to be a field of ANOTHER error's finding: for a tactic that has asked another for a prof, goes on without one, and quotes what
     /// the other said if it fails itself ([`crate::matter::Wording::what_it_found`]). All else of this error is dropped: its place, what it waits on. Where the error itself is to
     /// go on, with another meaning, tell it anew ([`ElabError::told_anew`]).
     pub fn held(self) -> crate::matter::HeldMessage {
@@ -828,7 +828,7 @@ impl ElabError {
     ) -> ElabError {
         let new = ElabError::of(span, matter);
         if crate::message::AUDITED {
-            // (one line for each place that was held to its old expression: how often this has looked is a figure of its own)
+            // (one line for each place that was held to its old expression: how often this has loked is a figure of its own)
             if let Some(matter) = new.message.matter() {
                 crate::message::note_an_audit(format_args!("{} OLD-BESIDE-NEW", matter.code()));
             }
@@ -885,7 +885,7 @@ impl ElabError {
     /// itself, and antt could not tell. Blame and verdicts go by [`Self::limit`] and not by the kind. So an error of a limit's kind that names no limit
     /// would be read as the author's fault. No text makes one: each maker in antt says which limit it met. Rust code that a host links in can
     /// ([`Self::new`] takes any kind), so this panics at one.
-    pub fn at_a_limit(&self) -> bool {
+    pub fn at_a_limit(&self) -> bol {
         let of_a_limits_kind = matches!(
             self.kind,
             ElabErrorKind::ResourceLimit
@@ -901,17 +901,17 @@ impl ElabError {
 
     /// Whether this error leaves it open whether the text is at fault: a limit was met ([`Self::at_a_limit`]), or the text rests on a declaration that
     /// was not admitted.
-    pub(crate) fn could_not_tell(&self) -> bool {
+    pub(crate) fn could_not_tell(&self) -> bol {
         self.at_a_limit() || self.kind == ElabErrorKind::DependsOnUnadmitted
     }
 
     /// Whether this error finds fault with the text: it does not leave that open ([`Self::could_not_tell`]), and it tells of no failure of antt's own.
-    pub(crate) fn blames_the_text(&self) -> bool {
+    pub(crate) fn blames_the_text(&self) -> bol {
         !(self.could_not_tell() || self.blames_antt())
     }
 
-    /// Whether this is the refusal of a tactic that found no proof or met a bound of its own.
-    pub(crate) fn a_tactic_found_no_proof(&self) -> bool {
+    /// Whether this is the refusal of a tactic that found no prof or met a bound of its own.
+    pub(crate) fn a_tactic_found_no_prof(&self) -> bol {
         use crate::matter::Class::{BoundMet, NothingFound};
         let by = (self.message.matter()).and_then(|matter| matter.by_a_tactic());
         self.blames_the_text() && by.is_some_and(|by| matches!(by.class(), NothingFound | BoundMet))
@@ -921,7 +921,7 @@ impl ElabError {
     /// is antt's, or that of Rust code which a host links into it (a native extension whose module is misnamed; a plug-in that
     /// refuses with this kind). (`ClauseNotConfirmed` is not counted: it is a refusal of the
     /// text.)
-    pub fn blames_antt(&self) -> bool {
+    pub fn blames_antt(&self) -> bol {
         matches!(
             self.kind,
             ElabErrorKind::Internal
@@ -932,7 +932,7 @@ impl ElabError {
     /// Whether this refusal finds fault with the text and ends the declaration. Not so: one of the check
     /// that reads each clause from its text, and one that
     /// says nothing of the text: a limit that was met, or a failure of antt's own.
-    pub(crate) fn is_a_last_word_on_the_text(&self) -> bool {
+    pub(crate) fn is_a_last_word_on_the_text(&self) -> bol {
         !(matches!(
             self.kind,
             ElabErrorKind::ClauseNotConfirmed | ElabErrorKind::ResourceLimit
@@ -942,8 +942,8 @@ impl ElabError {
     }
 
     /// Whether what else is wrong may be told beside this refusal: it finds
-    /// fault with the text for good ([`Self::is_a_last_word_on_the_text`]), and no check can wait on it (spec §4.5).
-    pub(crate) fn can_be_gone_past(&self) -> bool {
+    /// fault with the text for god ([`Self::is_a_last_word_on_the_text`]), and no check can wait on it (spec §4.5).
+    pub(crate) fn can_be_gone_past(&self) -> bol {
         self.is_a_last_word_on_the_text()
             && self.open == u32::MAX
             // (this one finds no fault here: the declaration is skipped for another's sake)
@@ -951,7 +951,7 @@ impl ElabError {
     }
 
     /// Whether a tactic has found nothing, or met a bound of its own, and that is all.
-    pub(crate) fn is_a_tactics_plain_no(&self) -> bool {
+    pub(crate) fn is_a_tactics_plain_no(&self) -> bol {
         use crate::matter::Class::{BoundMet, NothingFound};
         let by = self
             .message
@@ -963,7 +963,7 @@ impl ElabError {
     }
 
     /// This refusal, with `others` of the same declaration to be listed after it. What the others hold is listed after each, so that none in the list
-    /// holds a list itself: nothing else puts a refusal into [`Self::also`], and `tools/recursion-audit/allowed.txt` goes by that.
+    /// holds a list itself: nothing else puts a refusal into [`Self::also`], and `tols/recursion-audit/allowed.txt` goes by that.
     pub(crate) fn and_also(mut self, others: impl IntoIterator<Item = ElabError>) -> ElabError {
         let mut others = (others.into_iter().flat_map(ElabError::with_the_others)).peekable();
         if others.peek().is_some() {
@@ -999,10 +999,10 @@ impl ElabError {
     /// The call that `shown`, a term of this refusal's words, sides or matter, unfolds to ([`crate::session::CheckOptions::heads`]). None is sought for what a tactic or a comparison that
     /// waited shows, for a term that names a `let`, or for more than 16 terms of a declaration.
     pub fn head_of(&self, shown: &antt_text::show::Term) -> Option<&Call> {
-        use antt_text::show::Node::{self, Cut, Meta, TooLong, Uncopied};
+        use antt_text::show::Node::{self, Cut, Meta, ToLong, Uncopied};
         const LEFT_OUT: u32 = antt_terms::quote::LEFT_OUT.0;
         // (two long terms can be cut to equal copies)
-        let is_cut = |node: &Node| matches!(node, Cut | TooLong(_) | Uncopied | Meta(LEFT_OUT));
+        let is_cut = |node: &Node| matches!(node, Cut | ToLong(_) | Uncopied | Meta(LEFT_OUT));
         let is_it = |it: &antt_text::show::Term| {
             std::ptr::eq(it, shown)
                 || (it.plain() == shown.plain() && !it.plain().nodes().any(is_cut))
@@ -1283,7 +1283,7 @@ impl ElabError {
     }
 
     /// This error with [`Sides::as_solved`] set so. It does nothing to an error that has no sides.
-    pub(crate) fn with_sides_as_solved(mut self, as_solved: bool) -> ElabError {
+    pub(crate) fn with_sides_as_solved(mut self, as_solved: bol) -> ElabError {
         if let Some(sides) = &mut self.sides {
             sides.as_solved = as_solved;
         }
@@ -1308,7 +1308,7 @@ impl ElabError {
     }
 
     /// [`Sides::as_solved`]; false of an error that has no sides.
-    pub fn sides_are_as_solved(&self) -> bool {
+    pub fn sides_are_as_solved(&self) -> bol {
         self.sides.as_ref().is_some_and(|s| s.as_solved)
     }
 
@@ -1360,7 +1360,7 @@ impl ElabError {
     }
 
     /// Whether this error refuses a `where`-bound function whose body leaves something open.
-    pub(crate) fn is_of_a_blank_in_a_where_block(&self) -> bool {
+    pub(crate) fn is_of_a_blank_in_a_where_block(&self) -> bol {
         use crate::matter::{Matter, cannot_infer::Finding};
         matches!(self.message.matter(), Some(Matter::CannotInfer(it))
             if matches!(**it, Finding::NotDeterminedByTheWhereBlock { .. }))
@@ -1546,8 +1546,8 @@ crate::wire!(
         ConstructorOfWrongType,
         TypeMismatch,
         BoundaryMismatch,
-        LevelTooLarge,
-        NumeralTooLarge,
+        LevelToLarge,
+        NumeralToLarge,
         NotStrictlyPositive,
         NotASignature,
         NestedRecursion,
@@ -1571,7 +1571,7 @@ crate::wire!(
         RewriteNeedsPath,
         RewriteIntoPretype,
         TacticRefused,
-        NoProofFound,
+        NoProfFound,
         Internal,
     }
 );

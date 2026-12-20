@@ -17,13 +17,13 @@ from Rattle.x64_refinement.specs.Convention use type_size
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Types use Concrete
 from RattleLemmas.Memory use load_bytes, store_bytes
-from RattleLemmas.Widths use of_bool
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, true
+from RattleLemmas.Widths use of_bol
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, true
 from std.List use List, map
 from std.Path use ◌≡◌
 
-abbrev pub is_set : Regs → (flag : Word) → Bool
+abbrev pub is_set : Regs → (flag : Word) → Bol
 is_set regs flag = eqb (operand regs flag) 1
 
 -- The bytes that come back in registers.
@@ -33,7 +33,7 @@ small_size size = cond (leb size 56) size 0
 mod _ (old new : Builder) where
   abbrev pub TellsScalar : (table result : Word) → Type 0
   TellsScalar table result = Answers old new (IsTableOf table) λ (it : Cache × Concrete) _ regs.
-      operand regs result ≡ of_bool (takes_word (declared it.0) it.1)
+      operand regs result ≡ of_bol (takes_word (declared it.0) it.1)
 
   abbrev pub TellsSmall : (table result : Word) → Type 0
   TellsSmall table result = Answers old new (IsTableOf table) λ (it : Cache × Concrete) _ regs.
@@ -52,34 +52,34 @@ mod _ (old new : Builder) where
             × (operand new_regs result
                 ≡ cond (is_set regs flag) (load_bytes world.memory.at 8 address) address)
 
-  abbrev pub StoresIfSet : (flag : Word) (room : Addr) (value : Word) → Type 0
-  StoresIfSet flag room value =
+  abbrev pub StoresIfSet : (flag : Word) (rom : Addr) (value : Word) → Type 0
+  StoresIfSet flag rom value =
       (new.depth ≡ old.depth)
       × Moves old new nothing
           (λ world regs it.
-            (is_set regs flag ≡ true) × (in_range (range (address_at world regs room) 8) it ≡ true))
+            (is_set regs flag ≡ true) × (in_range (range (address_at world regs rom) 8) it ≡ true))
           (λ world regs.
             operand regs flag < 2
-            × (is_set regs flag ≡ true → CanWrite world (address_at world regs room) 8))
+            × (is_set regs flag ≡ true → CanWrite world (address_at world regs rom) 8))
           λ world regs _ new_bytes.
             new_bytes ≡ cond (is_set regs flag)
-              (store_bytes world.memory.at 8 (address_at world regs room) (operand regs value))
+              (store_bytes world.memory.at 8 (address_at world regs rom) (operand regs value))
               world.memory.at
 
-  -- The first words are in the room, as far as `size` goes.
-  abbrev pub StoresWords : (size : Word) (room : Addr) (words : List Word) (done : ℕ) → Type 0
-  StoresWords size room words done =
+  -- The first words are in the rom, as far as `size` goes.
+  abbrev pub StoresWords : (size : Word) (rom : Addr) (words : List Word) (done : ℕ) → Type 0
+  StoresWords size rom words done =
       (new.depth ≡ old.depth)
       × Moves old new nothing
           (λ world regs it.
-            in_range (range (address_at world regs room) (padded (operand regs size))) it ≡ true)
+            in_range (range (address_at world regs rom) (padded (operand regs size))) it ≡ true)
           (λ world regs.
             (operand regs size ≤ 56)
             × (0 < operand regs size
-                → CanWrite world (address_at world regs room) (padded (operand regs size))))
+                → CanWrite world (address_at world regs rom) (padded (operand regs size))))
           λ world regs _ new_bytes.
             (operand regs size ≡ 0 → new_bytes ≡ world.memory.at)
             × ((i : ℕ)
                 → (i < operand regs size) × (i < 8 * done)
-                → new_bytes (address_at world regs room + i)
+                → new_bytes (address_at world regs rom + i)
                   ≡ many_bytes (map (operand regs) words) i)

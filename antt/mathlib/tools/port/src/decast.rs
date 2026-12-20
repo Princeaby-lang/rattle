@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 /// The places of the two ends and of what is cast, and the number of arguments.
 const CASTS: [(&str, usize, usize, usize, usize); 7] = [("Eq.rec", 1, 4, 3, 6), ("Eq.ndrec", 1, 4, 3, 6), ("Eq.recOn", 1, 3, 5, 6), ("Eq.casesOn", 1, 3, 5, 6),
     ("cast", 0, 1, 3, 4), ("Eq.mp", 0, 1, 3, 4), ("Eq.mpr", 0, 1, 3, 4)];
-/// A proof of Mathlib's repeats the body of this.
+/// A prof of Mathlib's repeats the body of this.
 const KEEP: &str = "SimpleGraph.ConnectedComponent.walk_toSimpleGraph._unary";
 static CHANGED: std::sync::Mutex<Vec<(Name, &str)>> = std::sync::Mutex::new(vec![]);
 /// The declarations changed so far, a line each: name, module, what.
@@ -27,8 +27,8 @@ fn casts() -> &'static Map<Name, (usize, usize, usize, usize)> {
     C.get_or_init(|| CASTS.iter().filter_map(|&(s, a, b, x, n)| Some((find(s)?, (a, b, x, n)))).collect())
 }
 #[derive(Default)]
-struct St { has: Map<E, bool>, done: Map<E, E>, ctx: Vec<E>, cases: bool, fired: bool, /// prune.rs: in a proof, with the names of the variables
-    proofs: bool, names: Map<E, Name> }
+struct St { has: Map<E, bol>, done: Map<E, E>, ctx: Vec<E>, cases: bol, fired: bol, /// prune.rs: in a prof, with the names of the variables
+    profs: bol, names: Map<E, Name> }
 /// An index of the family at a case analysis: a variable, or a constructor (of this type, at these levels and parameters) on variables.
 #[derive(Clone)]
 enum Ix { Var(E), Con(Name, Name, Ls, Vec<E>, Vec<Ix>) }
@@ -37,7 +37,7 @@ struct Gen { from: Vec<E>, to: Vec<E>, base: u32, done: Map<E, E> }
 struct Cases { ixs: Vec<Ix>, own: Vec<E>, fam: E, goal: E, used: Vec<E>, level: L, old: E, motive: E }
 fn ctors(j: Name) -> &'static [Name] { if let Kind::Ind(i) = &decl(j).kind { &i.ctors } else { unreachable!() } }
 /// names_any on the type or the value of c, asked once for each of two tests.
-fn names(c: Name, raw: Raw, which: u8, test: impl Fn(Name) -> bool) -> bool {
+fn names(c: Name, raw: Raw, which: u8, test: impl Fn(Name) -> bol) -> bol {
     use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
     static KNOWN: std::sync::LazyLock<Vec<AtomicU8>> = std::sync::LazyLock::new(|| env().names.iter().map(|_| AtomicU8::new(0)).collect());
     if raw != decl(c).ty && !matches!(decl(c).kind, Kind::Def(v, _) | Kind::Thm(v) | Kind::Opaque(v) if v == raw) { return env().names_any(raw, test) }
@@ -45,20 +45,20 @@ fn names(c: Name, raw: Raw, which: u8, test: impl Fn(Name) -> bool) -> bool {
     if x.load(Relaxed) >> at & 1 == 0 { x.fetch_or((1 | (env().names_any(raw, test) as u8) << 1) << at, Relaxed); }
     x.load(Relaxed) >> at & 2 != 0
 }
-fn confusion(c: Name) -> bool { decl(c).no_confusion || show(c).ends_with(".noConfusion") }
+fn confusion(c: Name) -> bol { decl(c).no_confusion || show(c).ends_with(".noConfusion") }
 
 impl Cx {
     /// v is the value of the definition c, or with no ty the type of a theorem, which changes only if it repeats a changed body.
     pub(crate) fn decast(&mut self, c: Name, ls: Ls, ty: Option<E>, raw: Raw, v: E) -> E {
         if !names(c, raw, 0, |k| casts().contains_key(&k)) || casts().contains_key(&c) || confusion(c) || show(c).ends_with(KEEP) { return v }
         let k = &mut self.k;
-        let old = (k.trail.len(), std::mem::take(&mut k.eager), std::mem::take(&mut k.mode), k.proofs, std::mem::take(&mut k.minimize));
+        let old = (k.trail.len(), std::mem::take(&mut k.eager), std::mem::take(&mut k.mode), k.profs, std::mem::take(&mut k.minimize));
         let mut r = v;
         for cases in [true, false] {
             let mut st = St { cases, ..St::default() };
             let w = self.dc(v, &mut st);
             if w == v || ty.is_none() && !st.fired { break }
-            // the proofs inside may speak of the old body
+            // the profs inside may speak of the old body
             if let (None, Kind::Thm(p)) = (ty, &decl(c).kind) {
                 let l = self.ls(ls);
                 let p = self.import(*p, &decl(c).levels, &l);
@@ -72,7 +72,7 @@ impl Cx {
         }
         let k = &mut self.k;
         k.trail.truncate(old.0);
-        (k.eager, k.mode, k.proofs, k.minimize) = (old.1, old.2, old.3, old.4);
+        (k.eager, k.mode, k.profs, k.minimize) = (old.1, old.2, old.3, old.4);
         r
     }
     /// Lean's body of Quot.rec, where a term has it written out, as Quot.rec, which base makes primitive.
@@ -162,7 +162,7 @@ impl Cx {
         }
         go(self, e, cases, &mut 0, &mut Map::default())
     }
-    fn has_cast(&self, e: E, st: &mut St) -> bool {
+    fn has_cast(&self, e: E, st: &mut St) -> bol {
         match self.n(e) {
             Const(c, _) => casts().contains_key(&c) || confusion(c),
             App(..) | Lam(..) | Pi(..) | Let(..) | Proj(..) => {
@@ -179,14 +179,14 @@ impl Cx {
     fn dc(&mut self, e: E, st: &mut St) -> E {
         if !self.has_cast(e, st) { return e }
         if let Some(&r) = st.done.get(&e) { return r }
-        let r = if self.is_proof(e) != st.proofs { e } else {
+        let r = if self.is_prof(e) != st.profs { e } else {
             match self.n(e) {
                 Lam(a, b) | Pi(a, b) | Let(a, _, b) => {
                     let (a, level) = (self.dc(a, st), self.next_level(st));
                     let v = if let Let(_, v, _) = self.n(e) { self.dc(v, st) } else { 0 };
                     let x = if let Let(..) = self.n(e) { self.let_local(level, a, v, 0) } else { self.local(level, a, 0) };
                     let b = self.kinst(b, &[x]);
-                    if let (true, Some(n)) = (st.proofs, self.binder_name(e)) { st.names.insert(x, n); }
+                    if let (true, Some(n)) = (st.profs, self.binder_name(e)) { st.names.insert(x, n); }
                     st.ctx.push(x);
                     let b = self.dc(b, st);
                     st.ctx.pop();
@@ -196,7 +196,7 @@ impl Cx {
                 Proj(s, i, x) => { let x = self.dc(x, st); self.mk(Proj(s, i, x)) }
                 App(..) => {
                     let (h, xs) = self.spine(e);
-                    if let Some(r) = self.idle(h, &xs, st.proofs).or_else(|| self.direct_cases(h, &xs, st)) { self.dc(r, st) } else {
+                    if let Some(r) = self.idle(h, &xs, st.profs).or_else(|| self.direct_cases(h, &xs, st)) { self.dc(r, st) } else {
                         let h = self.dc(h, st);
                         let xs: Vec<E> = xs.iter().map(|&x| self.dc(x, st)).collect();
                         self.apps(h, &xs)
@@ -208,20 +208,20 @@ impl Cx {
         st.done.insert(e, r);
         r
     }
-    /// A proof with its case analyses at variable indices made direct. ctx: the variables in scope, by level, with their names.
-    pub(crate) fn direct_proof(&mut self, e: E, ctx: &[E], names: Map<E, Name>) -> E {
-        let mut st = St { cases: true, proofs: true, ctx: ctx.to_vec(), names, ..St::default() };
+    /// A prof with its case analyses at variable indices made direct. ctx: the variables in scope, by level, with their names.
+    pub(crate) fn direct_prof(&mut self, e: E, ctx: &[E], names: Map<E, Name>) -> E {
+        let mut st = St { cases: true, profs: true, ctx: ctx.to_vec(), names, ..St::default() };
         let r = self.quiet(|c| c.dc(e, &mut st));
         if st.fired { r } else { e }
     }
     fn name_binders(&mut self, mut e: E, xs: &[E], names: &Map<E, Name>) {
         for x in xs { let (Lam(_, b) | Pi(_, b)) = self.n(e) else { return }; if let Some(&n) = names.get(x) { self.named.entry(e).or_insert(n); } e = b }
     }
-    fn idle(&mut self, h: E, xs: &[E], written: bool) -> Option<E> {
+    fn idle(&mut self, h: E, xs: &[E], written: bol) -> Option<E> {
         let Const(c, _) = self.n(h) else { return None };
         if confusion(c) {
             let mut e = self.apps(h, xs);
-            loop {
+            lop {
                 e = self.whc(e, false);
                 let h = self.head(e);
                 let Const(d, _) = self.n(h) else { return Some(e) };
@@ -234,7 +234,7 @@ impl Cx {
         if written { return (xs.len() >= n && xs[a] == xs[b]).then(|| self.kbeta(xs[x], &xs[n..])) }
         (xs.len() >= n && self.bounded(100_000, |c| c.in_mode(SOFT, |c| c.deq(xs[a], xs[b]))) == Some(true)).then(|| self.kbeta(xs[x], &xs[n..]))
     }
-    fn mentions(&mut self, e: E, xs: &[E]) -> bool { if self.k.minimize { self.k.steps += 200; self.tick() } let mut s = xs.to_vec(); s.sort_by_key(|&x| self.level(x)); self.abstr(e, &s) != e }
+    fn mentions(&mut self, e: E, xs: &[E]) -> bol { if self.k.minimize { self.k.steps += 200; self.tick() } let mut s = xs.to_vec(); s.sort_by_key(|&x| self.level(x)); self.abstr(e, &s) != e }
     /// e with ys for the locals xs, in any order.
     fn replace(&mut self, e: E, xs: &[E], ys: &[E]) -> E {
         let mut p: Vec<(E, E)> = xs.iter().copied().zip(ys.iter().copied()).collect();
@@ -255,7 +255,7 @@ impl Cx {
     /// I.casesOn (fun is' x' => is = is' → x ≍ x' → G) is x minors rfl … as I.casesOn (fun is x => G) is x minors'.
     fn direct_cases(&mut self, h: E, xs: &[E], st: &mut St) -> Option<E> {
         let Const(c, ls) = self.n(h) else { return None };
-        let sparse = !st.proofs && show(c).contains("._sparseCasesOn");
+        let sparse = !st.profs && show(c).contains("._sparseCasesOn");
         if !st.cases || !decl(c).aux_rec && !sparse { return None }
         let (i, all) = if !sparse { (find(show(c).strip_suffix(".casesOn")?)?, 0) } else {
             // the result is the motive at the indices and the major premise
@@ -267,10 +267,10 @@ impl Cx {
         let Kind::Ind(ind) = &decl(i).kind else { return None };
         let (p, n) = (ind.params, ind.indices + 1);
         let k = if sparse { all - p - 1 - n } else { ind.ctors.len() };
-        if n == 1 && st.proofs || xs.len() < p + 1 + 2 * n + k || decl(c).levels.len() == decl(i).levels.len() && !st.proofs { return None }
+        if n == 1 && st.profs || xs.len() < p + 1 + 2 * n + k || decl(c).levels.len() == decl(i).levels.len() && !st.profs { return None }
         let (args, minors, base) = (&xs[p + 1..p + 1 + n], &xs[p + 1 + n..p + 1 + n + k], self.next_level(st));
         let (mut ixs, mut vars, mut terms) = (vec![], vec![], vec![]);
-        for &a in args { ixs.push(self.pattern(a, true, !st.proofs, &mut vars, &mut terms)?) }
+        for &a in args { ixs.push(self.pattern(a, true, !st.profs, &mut vars, &mut terms)?) }
         if !terms.is_empty() { return self.generalized(h, xs, terms, args[n - 1], st) }
         let vars = &vars[..];
         if !matches!(ixs[n - 1], Ix::Var(_)) || !(0..vars.len()).all(|j| matches!(self.n(vars[j]), Local(..)) && !vars[..j].contains(&vars[j])) { return None }
@@ -315,7 +315,7 @@ impl Cx {
         let g = self.kbeta(g, &own[n - 1..]);
         let motive = self.bind(Lam, &own, g);
         cs.motive = motive;
-        if st.proofs { self.name_binders(motive, &[args, &used].concat(), &st.names) }
+        if st.profs { self.name_binders(motive, &[args, &used].concat(), &st.names) }
         // the minor premises, read off the type at a variable for the motive
         let mut t = self.const_type(c, ls);
         let mut ys = xs[..p].to_vec();
@@ -335,9 +335,9 @@ impl Cx {
             let (_, at) = self.spine(at);
             let b = self.kbeta(minor, &fields);
             let b = self.new_minor(&cs, &fields, &at, b, base + 1 + fields.len() as u32)?;
-            if st.proofs { self.name_binders(b, &used, &st.names) }
+            if st.profs { self.name_binders(b, &used, &st.names) }
             let made = self.bind(Lam, &fields, b);
-            if st.proofs {
+            if st.profs {
                 let (mut old, mut names) = (minor, Map::default());
                 for &f in &fields { let Lam(_, r) = self.n(old) else { break }; if let Some(n) = self.binder_name(old) { names.insert(f, n); } old = r }
                 self.name_binders(made, &fields, &names)
@@ -386,7 +386,7 @@ impl Cx {
         Some(self.apps(h, &out))
     }
     /// An index as constructors over variables; what is neither goes to terms.
-    fn pattern(&mut self, a: E, top: bool, wide: bool, vars: &mut Vec<E>, terms: &mut Vec<E>) -> Option<Ix> {
+    fn pattern(&mut self, a: E, top: bol, wide: bol, vars: &mut Vec<E>, terms: &mut Vec<E>) -> Option<Ix> {
         if let Local(..) = self.n(a) { vars.push(a); return Some(Ix::Var(a)) }
         if !top && !wide { return None }
         let con = self.as_con(a).filter(|x| matches!(decl(x.0).kind, Kind::Ctor { ind: j, .. } if matches!(&decl(j).kind, Kind::Ind(Ind { indices: 0, .. }))));

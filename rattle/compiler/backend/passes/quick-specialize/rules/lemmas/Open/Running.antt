@@ -18,16 +18,16 @@ from RattleDenotation.Operations use for_tables
 from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use
-    Arms, Body, Statement, Ty, abort, arm, block, exit, loop, otherwise, return, skip, switch,
+    Arms, Body, Statement, Ty, abort, arm, block, exit, lop, otherwise, return, skip, switch,
     unreachable, with_storage, ◌⨾◌
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_body-append, run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Locals.Simulation use run_body-append, run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Op
 use RattleSpecializer.Meaning
 from RattleTrees.Node use fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use iterate, node, pure, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl
 from std.Option use none, some
@@ -51,7 +51,7 @@ mod _ (rest : Locals → Code Flow) where
       → IsOver (first >>= next)
   over_after first next over = bind_assoc first next (and_then rest) ∙ λ i. first >>= λ a. over a i
 
-  over_choice : (test : Bool) (a b : Code Flow) → IsOver a → IsOver b → IsOver (cond test a b)
+  over_choice : (test : Bol) (a b : Code Flow) → IsOver a → IsOver b → IsOver (cond test a b)
   over_choice true _ _ p _ = p
   over_choice false _ _ _ q = q
 
@@ -60,10 +60,10 @@ left (normally l) = exiting 0 l
 left flow = flow
 
 mod _ (context : Context) (types : List Ty) where
-  loop_is_left : (body : Body) (l : Locals)
-      → run_statement context types (loop body) l
-        ≡ mapped left (run_statement context types (loop body) l)
-  loop_is_left body l =
+  lop_is_left : (body : Body) (l : Locals)
+      → run_statement context types (lop body) l
+        ≡ mapped left (run_statement context types (lop body) l)
+  lop_is_left body l =
       let round = λ (m : Locals). mapped after_iteration (run_body context types body m) in
       (λ i. iterate (λ m. same m i) l) ∙ iterate-mapped left round l
     where
@@ -129,8 +129,8 @@ mod _ (context : Context) (types : List Ty) where
           λ holds. over_choice rest holds _ _ (is_over a stops.0 rest l) (is_over b stops.1 rest l)
     statement_is_over (switch _ arms) stops rest l =
         over_after rest _ _ λ bits. arms_are_over arms stops rest bits l
-    statement_is_over (loop body) _ rest l =
-        let same = loop_is_left body l in
+    statement_is_over (lop body) _ rest l =
+        let same = lop_is_left body l in
         ap (λ t. t >>= and_then rest) same
         ∙ over_after rest _ (λ flow. pure (left flow))
             (elim [

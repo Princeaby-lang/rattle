@@ -11,10 +11,10 @@ from Rattle.heap.specs.Sizes use IsBinFor, IsBlockSize, bin_size, full, max_size
 from RattleLanguage.Target use Target, address_space, bits32, bits64, unsigned_word
 from RattleLanguage.Value use width
 from RattleSep.Statements.Scalars use of_size, space_at_least
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.Nat use mod-eq_of_lt, pow-suc
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -110,41 +110,41 @@ mod _ (target : Target) (size k : ℕ) (h : k < 8 × 1024 * 2 ^ k < size) where
 
 pub size-spaced_bin_of : needs.size-spaced_bin_of-needs
 size-spaced_bin_of = record {
-  loop-doubling-init = λ it. (omega, it.requires.0);
-  overflow_shl-doubling = λ it. omega only (it.loop-doubling.invariant.0, word_is_wide it.target);
-  overflow_add-doubling = λ it. omega only (it.loop-doubling.invariant.0, space_at_least it.target);
-  loop-doubling-preserved = λ it.
-      let k = it.loop-doubling.doubling in
+  lop-doubling-init = λ it. (omega, it.requires.0);
+  overflow_shl-doubling = λ it. omega only (it.lop-doubling.invariant.0, word_is_wide it.target);
+  overflow_add-doubling = λ it. omega only (it.lop-doubling.invariant.0, space_at_least it.target);
+  lop-doubling-preserved = λ it.
+      let k = it.lop-doubling.doubling in
       let small =
-        subst (λ n. n < it.args.size) (exact it.target it.args.size k it.loop-doubling.invariant).0
-          it.loop-doubling-test.is in
+        subst (λ n. n < it.args.size) (exact it.target it.args.size k it.lop-doubling.invariant).0
+          it.lop-doubling-test.is in
       let more =
-        (power_bounds k it.loop-doubling.invariant.0).2 (omega only (small, it.requires.1)) in
+        (power_bounds k it.lop-doubling.invariant.0).2 (omega only (small, it.requires.1)) in
       let next : suc k ≡ it.doubling.result = omega only it.doubling.is in
       subst (λ n. n < 8 × 1024 * 2 ^ n < it.args.size) next
         (omega only more, omega only (small, pow-suc 2 k));
-  loop-doubling-smaller = λ it. omega only (it.loop-doubling.invariant.0, it.doubling.is);
-  overflow_mul-result = λ it. omega only (it.loop-doubling.invariant.0, space_at_least it.target);
-  overflow_add-result = λ it. omega only (it.loop-doubling.invariant.0, space_at_least it.target);
+  lop-doubling-smaller = λ it. omega only (it.lop-doubling.invariant.0, it.doubling.is);
+  overflow_mul-result = λ it. omega only (it.lop-doubling.invariant.0, space_at_least it.target);
+  overflow_add-result = λ it. omega only (it.lop-doubling.invariant.0, space_at_least it.target);
   overflow_sub-result = λ it. omega only it.requires.0;
-  overflow_shl-result = λ it. omega only (it.loop-doubling.invariant.0, word_is_wide it.target);
+  overflow_shl-result = λ it. omega only (it.lop-doubling.invariant.0, word_is_wide it.target);
   overflow_sub-result-2 = λ it.
-      let h = it.loop-doubling.invariant in
-      omega only ((exact it.target it.args.size it.loop-doubling.doubling h).1, h.1);
-  overflow_shl-result-2 = λ it. omega only (it.loop-doubling.invariant.0, word_is_wide it.target);
+      let h = it.lop-doubling.invariant in
+      omega only ((exact it.target it.args.size it.lop-doubling.doubling h).1, h.1);
+  overflow_shl-result-2 = λ it. omega only (it.lop-doubling.invariant.0, word_is_wide it.target);
   nonzero_div-result = λ it.
-      let k = it.loop-doubling.doubling in
-      let h = it.loop-doubling.invariant in
+      let k = it.lop-doubling.doubling in
+      let h = it.lop-doubling.invariant in
       omega only ((exact it.target it.args.size k h).2, (power_bounds k h.0).0);
   overflow_add-result-2 = λ it.
-      let h = it.loop-doubling.invariant in
+      let h = it.lop-doubling.invariant in
       let step =
-        found_step it.target it.args.size it.loop-doubling.doubling h it.loop-doubling-test.is in
+        found_step it.target it.args.size it.lop-doubling.doubling h it.lop-doubling-test.is in
       omega only (h.0, step.0, space_at_least it.target);
   returns = λ it.
-      let k = it.loop-doubling.doubling in
-      let h = it.loop-doubling.invariant in
-      let step = found_step it.target it.args.size k h it.loop-doubling-test.is in
+      let k = it.lop-doubling.doubling in
+      let h = it.lop-doubling.invariant in
+      let step = found_step it.target it.args.size k h it.lop-doubling-test.is in
       spaced_bin it.args.size k _ h.0 step.0 step.1;
 }
 
@@ -159,8 +159,8 @@ direct_bin size h = (omega, enough)
 
 tight_bin : (size : ℕ) → size ≤ 1024 → IsTightBin size ((size + 15) / 16)
 unfolding bin_size
-tight_bin size h = (omega, λ room is_size fits. elim (ℕ_discrete size 0) [
-  | yes e ↦ subst (λ n. bin_size ((n + 15) / 16) ≤ room) (sym e) is_size.0
+tight_bin size h = (omega, λ rom is_size fits. elim (ℕ_discrete size 0) [
+  | yes e ↦ subst (λ n. bin_size ((n + 15) / 16) ≤ rom) (sym e) is_size.0
   | no e ↦ omega only (direct_size ((size + 15) / 16) omega omega, is_size.1, fits)
 ])
 

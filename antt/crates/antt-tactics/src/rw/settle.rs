@@ -45,7 +45,7 @@ pub struct Settling<'c> {
     /// the notes on the place, which are told once it has served
     pub notes: Vec<(Place, &'static str, Fields)>,
     /// the side conditions that were sought in vain, each with the bound that cut the search short, if one did
-    vain: Vec<(BlankId, Option<bool>)>,
+    vain: Vec<(BlankId, Option<bol>)>,
 }
 
 pub const OF_ANOTHER_TYPE: (Kind, Class, &str) = (
@@ -124,7 +124,7 @@ impl Settling<'_> {
         if let Some(&(arg, there)) = self.waiting.first() {
             let code = "rw-part-cannot-be-checked-yet";
             let no = (Kind::RewriteUndetermined, Class::NotDeterminedYet, code);
-            return Err(self.looks_like(tc, no, arg.blank, there));
+            return Err(self.loks_like(tc, no, arg.blank, there));
         }
         tc.notes.append(&mut self.notes);
         self.takes_from_the_list(tc)?;
@@ -157,7 +157,7 @@ impl Settling<'_> {
     }
 
     /// Has the core go on with what waits in the entry's text. Whether that has solved something.
-    pub fn goes_on(&mut self, tc: &mut Tc, last: bool) -> Res<bool> {
+    pub fn goes_on(&mut self, tc: &mut Tc, last: bol) -> Res<bol> {
         let moves = tc.m.moves();
         settle(tc, &self.call.list.equations[self.k].entry, last)?;
         Ok(tc.m.moves() != moves)
@@ -169,14 +169,14 @@ impl Settling<'_> {
     }
 
     /// Has the core make the comparisons that an argument waits for, after something has been solved. Whether that has solved more.
-    pub fn compares(&mut self, tc: &mut Tc) -> Res<bool> {
+    pub fn compares(&mut self, tc: &mut Tc) -> Res<bol> {
         let waits = self.open(tc).iter().any(|it| it.stands == For::Guard);
         Ok(waits && self.goes_on(tc, false)?)
     }
 
     /// Solves what is noted, but for the notes that wait. `Err`: the first argument that does not take its note.
     /// After each value the core makes the comparisons that wait, so that these win over later notes; not while a noted instance is unsolved,
-    /// since the core would look up another.
+    /// since the core would lok up another.
     pub fn commits(
         &mut self,
         tc: &mut Tc,
@@ -201,7 +201,7 @@ impl Settling<'_> {
 
     /// Each value that waits has its own type compared with its argument's, if it tells one, and is taken once that type is known.
     /// Whether something has been solved.
-    fn decides(&mut self, tc: &mut Tc) -> Res<bool> {
+    fn decides(&mut self, tc: &mut Tc) -> Res<bol> {
         let (cx, moves, mut compared) = (tc.cx, tc.m.moves(), false);
         let instances = self.waiting.iter().any(|it| it.0.is_an_instance());
         for (arg, there) in self.waiting.clone() {
@@ -214,7 +214,7 @@ impl Settling<'_> {
                 continue;
             }
             if !(fits && tc.held(cx, there, ty)) {
-                return Err(self.looks_like(tc, OF_ANOTHER_TYPE, arg.blank, there));
+                return Err(self.loks_like(tc, OF_ANOTHER_TYPE, arg.blank, there));
             }
             if !tc.unify(Some(ty), arg.val, there) {
                 // (a comparison in the entry may have chosen otherwise, and no `first_of` goes past that)
@@ -249,7 +249,7 @@ impl Settling<'_> {
     }
 
     /// The checks that have waited for the match. A refusal of one may come of the choice among places.
-    fn checks(&mut self, tc: &mut Tc, last: bool) -> Res<bool> {
+    fn checks(&mut self, tc: &mut Tc, last: bol) -> Res<bol> {
         let checks = !self.that_wait(tc, For::Check).is_empty();
         let done = self.goes_on(tc, last);
         if done.is_err() && checks && self.path.chosen {
@@ -269,7 +269,7 @@ impl Settling<'_> {
         all
     }
 
-    fn units_and_instances(&mut self, tc: &mut Tc) -> bool {
+    fn units_and_instances(&mut self, tc: &mut Tc) -> bol {
         let (all, moves) = (self.unfilled(tc), tc.m.moves());
         if all.is_empty() {
             return false;
@@ -278,7 +278,7 @@ impl Settling<'_> {
         for it in all {
             if it.is_an_instance()
                 && tc.m.solution(it.blank).is_none()
-                && let Some(found) = tc.look_up(tc.cx, it.var.ty)
+                && let Some(found) = tc.lok_up(tc.cx, it.var.ty)
             {
                 _ = tc.unify(Some(it.var.ty), it.val, found);
             }
@@ -296,7 +296,7 @@ impl Settling<'_> {
         self.vain.clear();
         for it in all {
             match (self.call.list.lent).side_condition(tc, it.var.ty, self.at)? {
-                Ok(proof) if goes_in(tc, it, proof, true) => {}
+                Ok(prof) if goes_in(tc, it, prof, true) => {}
                 Ok(_) => self.vain.push((it.blank, None)),
                 Err(bound) => {
                     (tc.matcher.cut_short).update(|was| was || bound.is_some());
@@ -307,7 +307,7 @@ impl Settling<'_> {
         self.checks(tc, true).map(drop)
     }
 
-    /// Holds each of `these` that an end, their type or an argument's type mentions once redexes are gone; it may hold other blanks too.
+    /// Holds each of `these` that an end, their type or an argument's type mentions once redexes are gone; it may hold other blanks to.
     fn named(&self, tc: &mut Tc, these: &[Open]) -> Set<BlankId> {
         let these = Set::from_iter(these.iter().map(|it| it.blank));
         let (path, mut written, mut all) = (self.path, Written::default(), Vec::new());
@@ -369,7 +369,7 @@ impl Settling<'_> {
         self.call.list.equations[self.k].entry.ty
     }
 
-    pub fn looks_like(
+    pub fn loks_like(
         &self,
         tc: &mut Tc,
         (kind, class, code): (Kind, Class, &'static str),
@@ -384,7 +384,7 @@ impl Settling<'_> {
                 ("stands_there", Part::Val(tc.cx, there)),
                 ("argument", self.argument(tc, b)),
             ]);
-            No::new(kind, class, code, self.at).with("looks_like", Part::Row(it))
+            No::new(kind, class, code, self.at).with("loks_like", Part::Row(it))
         })
     }
 

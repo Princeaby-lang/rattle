@@ -22,7 +22,7 @@ pub(crate) type TailId = usize;
 pub(crate) struct Tail {
     pub(crate) place: Place,
     pub(crate) scope: ScopeId,
-    pub(crate) is_waiting: bool,
+    pub(crate) is_waiting: bol,
     /// A return's is the outermost scope.
     pub(crate) target: Depth,
     pub(crate) rest: Option<TailId>,
@@ -61,7 +61,7 @@ impl Tails {
         &mut self,
         cleanups: &[Cleanup],
         scope: ScopeId,
-        is_waiting: bool,
+        is_waiting: bol,
         target: Depth,
         mut rest: Option<TailId>,
     ) -> Option<TailId>
@@ -84,7 +84,7 @@ impl Tails {
     }
 
     /// In `(a()?, b()?, c()?)`, each exit has a new temporary to release after the same operands.
-    /// It is put into the earlier exits' lists too, where it is still empty.
+    /// It is put into the earlier exits' lists to, where it is still empty.
     #[inline(always)]
     fn add(&mut self, it: Tail) -> TailId
         ensures { tails_end self.new ≤ max (tails_end self.old) (place_end it.place) }
@@ -227,7 +227,7 @@ impl Draft {
 }
 
 #[inline(always)]
-fn released(cleanup: Cleanup, is_waiting: bool) -> Option<Place>
+fn released(cleanup: Cleanup, is_waiting: bol) -> Option<Place>
     ensures { IfSome result (λ it. place_end it ≤ cleanup_end cleanup) }
 {
     match cleanup {
@@ -237,7 +237,7 @@ fn released(cleanup: Cleanup, is_waiting: bool) -> Option<Place>
     }
 }
 
-fn has_finally(cleanups: &[Cleanup]) -> bool {
+fn has_finally(cleanups: &[Cleanup]) -> bol {
     cleanups.iter().any(|it| matches!(it, Cleanup::Finally(_)))
 }
 

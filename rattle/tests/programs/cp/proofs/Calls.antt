@@ -22,10 +22,10 @@ from RattleDescriptions.Io.Sessions use Log, history, then_call
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -51,7 +51,7 @@ pub named : {request : SystemRequest} (name : String) (call : Exchange)
 named name _ is i = is_named name (sym is i).name
 
 mod _ (name : String) (bytes : Exchange → List ℕ) (call : Exchange) where
-  moved_after : {b : Bool} (calls : List Exchange)
+  moved_after : {b : Bol} (calls : List Exchange)
       → is_a name call ≡ b
       → moved name bytes (calls ++ [ call ]) ≡ moved name bytes calls ++ cond b (bytes call) []
   moved_after [] is = append-nil _ ∙ ap (λ b. cond b (bytes call) []) is
@@ -59,7 +59,7 @@ mod _ (name : String) (bytes : Exchange → List ℕ) (call : Exchange) where
       let start = cond (is_a name first) (bytes first) [] in
       ap (λ (rest : List ℕ). start ++ rest) (moved_after later is) ∙ sym (regroup start _ _)
 
-  pub moves_nothing : (is_own : Bool) (calls : List Exchange)
+  pub moves_nothing : (is_own : Bol) (calls : List Exchange)
       → is_a name call ≡ false
       → moved name bytes (cond is_own (calls ++ [ call ]) calls) ≡ moved name bytes calls
   moves_nothing true calls is = moved_after calls is ∙ append-nil _

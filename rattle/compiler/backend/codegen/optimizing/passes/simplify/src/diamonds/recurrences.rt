@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Which tests wait for a value that their loop carries from turn to turn: a float, or a number
+//! Which tests wait for a value that their lop carries from turn to turn: a float, or a number
 //! that a turn picks, as the place of the greatest item. A select on such a test may feed the next
 //! turn and so lengthen each one, where a branch that is well predicted costs nothing.
 
 ghost { from Rattle.mid.specs.Shape use Below as Below_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_, ids_of };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_, ids_of };
 ghost { from Rattle.simplify.specs.Checks.Hoisting use Fit };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
@@ -20,34 +20,34 @@ use crate::ssa::roles::{Role, Roles};
 use ids::{Class, Label};
 use mid::{BLOCKS, Base, Func, Index, Inst, Operand, REGS, Reg};
 use mid_flow::graph::Graph;
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::regs::{Regs, reads, term_reads};
 
 #[derive(Drop)]
 pub struct Recurrences {
     /// The register takes one of several values, by a select or at a join. For a phi register of a
-    /// loop's head, the value that a turn hands on does.
-    pub picked: [bool; REGS],
-    /// The loop whose carried value the register is computed from.
+    /// lop's head, the value that a turn hands on does.
+    pub picked: [bol; REGS],
+    /// The lop whose carried value the register is computed from.
     pub of: [Within; REGS],
     /// The test that ends the block waits for such a value. Valid for reached blocks.
-    pub waits: [bool; BLOCKS],
+    pub waits: [bol; BLOCKS],
 }
 
-fn is_in(within: Within, head: Label) -> bool {
+fn is_in(within: Within, head: Label) -> bol {
     match within {
         Within::None => false,
-        Within::Loop { head: own } => own.id == head.id,
+        Within::Lop { head: own } => own.id == head.id,
     }
 }
 
 /// A walk may leave a join with one way in.
-fn joins(g: &Graph, b: Label) -> bool {
+fn joins(g: &Graph, b: Label) -> bol {
     g.preds[b.id as usize % BLOCKS].len > 1
 }
 
 impl Recurrences {
-    /// `head` heads the innermost loop around the line.
+    /// `head` heads the innermost lop around the line.
     fn note_pick(&mut self, g: &Graph, roles: &Roles, inst: &Inst, head: Label)
         requires { Fit inst.now }
     {
@@ -75,7 +75,7 @@ impl Recurrences {
     }
 
     fn note_picks(&mut self, f: &Func, g: &Graph, roles: &Roles, b: Label, head: Label)
-        requires { Good f.now × (b.id < f.now.nblocks) }
+        requires { God f.now × (b.id < f.now.nblocks) }
     {
         let insts = f.blocks[b.id as usize].insts;
         for row in insts.first..insts.first + insts.len {
@@ -83,8 +83,8 @@ impl Recurrences {
         }
     }
 
-    /// Whether the line, in a loop's head, takes a float or a picked number from the turn before.
-    fn takes_carried(&self, f: &Func, roles: &Roles, inst: &Inst) -> bool
+    /// Whether the line, in a lop's head, takes a float or a picked number from the turn before.
+    fn takes_carried(&self, f: &Func, roles: &Roles, inst: &Inst) -> bol
         requires { Fit inst.now }
     {
         match *inst {
@@ -99,8 +99,8 @@ impl Recurrences {
         }
     }
 
-    fn any_carried(&self, list: &Regs, head: Label) -> bool
-        requires { Room_ list.now × Below_ REGS (ids_of list.now) }
+    fn any_carried(&self, list: &Regs, head: Label) -> bol
+        requires { Rom_ list.now × Below_ REGS (ids_of list.now) }
     {
         for k in 0..list.len {
             if is_in(self.of[list.regs[k].id as usize], head) {
@@ -110,7 +110,7 @@ impl Recurrences {
         false
     }
 
-    /// A copy in an inner loop waits for what an outer one carries, as a pointer that it steps does.
+    /// A copy in an inner lop waits for what an outer one carries, as a pointer that it steps does.
     fn hand_in(&mut self, inst: &Inst) {
         if let Inst::Move {
             dst,
@@ -118,16 +118,16 @@ impl Recurrences {
         } = *inst
         {
             let from = self.of[reg.id as usize % REGS];
-            if let Within::Loop { .. } = from {
+            if let Within::Lop { .. } = from {
                 self.of[dst.id as usize % REGS] = from;
             }
         }
     }
 
-    /// `head` heads the innermost loop around `b`.
+    /// `head` heads the innermost lop around `b`.
     fn mark_block(&mut self, f: &Func, roles: &Roles, b: Label, head: Label, list: &mut Regs)
-        requires { Good f.now × (b.id < f.now.nblocks) × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × (b.id < f.now.nblocks) × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         let insts = f.blocks[b.id as usize].insts;
         for row in insts.first..insts.first + insts.len {
@@ -137,7 +137,7 @@ impl Recurrences {
                 if (b.id == head.id && self.takes_carried(f, roles, inst))
                     || self.any_carried(list, head)
                 {
-                    self.of[dst.id as usize] = Within::Loop { head };
+                    self.of[dst.id as usize] = Within::Lop { head };
                 } else {
                     self.hand_in(inst);
                 }
@@ -148,7 +148,7 @@ impl Recurrences {
     }
 
     pub fn fill(&mut self, f: &Func, a: &Analyses, roles: &Roles)
-        requires { Good f.now × Analyzed a.now f.now }
+        requires { God f.now × Analyzed a.now f.now }
     {
         for r in 0..f.nregs {
             self.picked[r] = false;
@@ -156,27 +156,27 @@ impl Recurrences {
         }
         for i in 0..a.graph.norder {
             let b = a.graph.order[i];
-            if let Within::Loop { head } = a.loops.innermost(b) {
+            if let Within::Lop { head } = a.lops.innermost(b) {
                 self.note_picks(f, &a.graph, roles, b, head);
             }
         }
         let mut list = Regs::new();
         for i in 0..a.graph.norder {
             let b = a.graph.order[i];
-            match a.loops.innermost(b) {
+            match a.lops.innermost(b) {
                 Within::None => self.waits[b.id as usize] = false,
-                Within::Loop { head } => self.mark_block(f, roles, b, head, &mut list),
+                Within::Lop { head } => self.mark_block(f, roles, b, head, &mut list),
             }
         }
     }
 
-    fn is_of(&self, r: Reg, head: Label) -> bool {
+    fn is_of(&self, r: Reg, head: Label) -> bol {
         is_in(self.of[r.id as usize % REGS], head)
     }
 
-    /// Whether the block loads from an address that waits for a value which that loop carries.
-    pub fn loads_by(&self, f: &Func, b: Label, head: Label) -> bool
-        requires { Good f.now }
+    /// Whether the block loads from an address that waits for a value which that lop carries.
+    pub fn loads_by(&self, f: &Func, b: Label, head: Label) -> bol
+        requires { God f.now }
     {
         let insts = rows_of(f, b);
         for row in insts.first..insts.first + insts.len {
@@ -196,8 +196,8 @@ impl Recurrences {
         false
     }
 
-    /// Whether the test that ends the block waits for a value that its loop carries.
-    pub fn waits_at(&self, b: Label) -> bool
+    /// Whether the test that ends the block waits for a value that its lop carries.
+    pub fn waits_at(&self, b: Label) -> bol
         requires { b.id < BLOCKS }
     {
         self.waits[b.id as usize]

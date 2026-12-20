@@ -226,8 +226,8 @@ pub(crate) fn old_derived((sort, it): (Sort, new::Derived)) -> SortDerived {
     }
 }
 
-pub(crate) fn prim(it: &crate::session::Prim) -> antt_tree::looks::Prim {
-    antt_tree::looks::Prim {
+pub(crate) fn prim(it: &crate::session::Prim) -> antt_tree::loks::Prim {
+    antt_tree::loks::Prim {
         id: sort(it.id),
         refl: con(it.refl),
         j: it.j.0,

@@ -21,9 +21,9 @@ from Rattle.link.specs.Memory use HasProgram, rights_of
 from Rattle.linux.specs.Internal.Executable use IsExecutableOf, IsHost
 from Rattle.linux.specs.Lemmas.Clock use Clock
 from Rattle.linux.specs.Lemmas.Executable use chip_of
-from Rattle.linux.specs.Lemmas.Follows.Mapping.Loaded use room_ends_at_pointer
+from Rattle.linux.specs.Lemmas.Follows.Mapping.Loaded use rom_ends_at_pointer
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Stack use
-    floor_is_high, pointer_is_aligned, pointer_is_below_top, size_fits, top_is_low
+    flor_is_high, pointer_is_aligned, pointer_is_below_top, size_fits, top_is_low
 from Rattle.linux.specs.Lemmas.Follows.Scene use linux_host
 use Rattle.linux.specs.Lemmas.Follows.Space as Pages
 from Rattle.linux.specs.Lemmas.Linked use IsLinkedAt, linked_is_executable, rows_ignore_trace
@@ -59,7 +59,7 @@ from Rattle.runtime_theory.specs.Lemmas.Memory.Loads use
     build_of, cache_starts_zeroed, has_align, image_is_present, is_in_some_item, is_laid_out,
     is_loaded, locals_bounds, prepared_is_well_formed, present_is_low, settings_pass,
     tables_are_given, writable_is_present
-from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRoom, needed_size
+from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRom, needed_size
 from Rattle.runtime_theory.specs.Lemmas.Memory.Pointers use filling_is_pointwise
 from Rattle.runtime_theory.specs.Lemmas.Memory.Space use
     IsSpace, filling_keeps_bytes, holds_clock, holds_settings, prepared_ram, settings_are_in_image,
@@ -91,7 +91,7 @@ from RattleDenotation.Platform use Event
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Cache use Cache, Updates, no_updates
 from RattleFunction.Processor use Cpu, Routine, in_cache
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleInstances.Declaring use declaring
 from RattleInstances.Machine use no_steps
 from RattleInstances.Program use Instances
@@ -100,7 +100,7 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Value use Provenance
 from RattleLemmas.Quantifiers use All, Any
 from RattleLemmas.Text use codes
-from RattleLinux.Proofs use rows
+from RattleLinux.Profs use rows
 use RattleMachine.Machine
 from RattleMachine.Machine use State, faulted, halted
 from RattleMachine.Statics use Placement, initial_memory
@@ -114,10 +114,10 @@ from RattleThreads.Theorem use IsLinked
 use package.X86.Std.BitVec
 from X86User.Linux.Execve.Loaded use Launch
 use X86User.Linux.Host as Linux
-from X86User.Linux.Host use boot
-from native.Bool use ltb
+from X86User.Linux.Host use bot
+from native.Bol use ltb
 from native.List use get_or
-from std.Bool use false, not, true, ◌&&◌, ◌||◌
+from std.Bol use false, not, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ∥∥₁_elim
@@ -126,7 +126,7 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
     (follows : Follows (x86_chip host)) (runtime : IsServed given mapped.objects) (size : ℕ)
-    (has_room : locals_size (linked_of mapped) ≤ bytes_for size)
+    (has_rom : locals_size (linked_of mapped) ≤ bytes_for size)
     (compiled : IsBacked
       (launched mapped.launch size given)
       host mapped runtime.main runtime.entry runtime.is_runtime.ids runtime.is_runtime.holes)
@@ -265,7 +265,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
                 symbol = it.symbol;
                 has_symbol = it.has_symbol;
                 has_code = it.has_code;
-                has_room = it.has_room;
+                has_rom = it.has_rom;
                 is_readable = it.is_readable;
                 is_in_cache = it.is_in_cache;
               };
@@ -337,7 +337,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
   claimed_is_space it = record {
     has_tables = omega only (it.has_tables, same_tables, runtime.is_runtime.has_page);
     has_size = omega only (it.has_size, size_is_small);
-    is_inside = omega only (it.has_stack, room_ends_at_pointer mapped.is_valid,
+    is_inside = omega only (it.has_stack, rom_ends_at_pointer mapped.is_valid,
         pointer_is_below_top mapped.is_valid, top_is_low mapped.is_valid);
     is_apart = λ address inside. (it.is_free address inside).0;
     has_bytes = λ address inside. (it.is_free address inside).1;
@@ -367,7 +367,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
   has_overhead :
       (locals_size linked + reserve + 16 + 4095) / 4096 * 4096 ≤ source.config.thread_overhead
   has_overhead = grind_qf only (runtime.is_runtime.counts_reserve, runtime.is_runtime.reserve_fits,
-      has_room, (locals_bounds mapped).1)
+      has_rom, (locals_bounds mapped).1)
 
   is_linked : (place : layouts.Place) → IsLinked (layouts.build place)
   is_linked (space, claimed) =
@@ -423,7 +423,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
         has_bytes = image_has_bytes mapped no_space symbol_for;
         are_bytes = ram_has_bytes mapped.process;
         has_clock = wants_clock runtime.wanted;
-        can_look_up = rw (stack_pointer host mapped.process) (record {
+        can_lok_up = rw (stack_pointer host mapped.process) (record {
           bounds = bounds_of valid;
           end = lists.0;
           strings = lists.1;
@@ -457,8 +457,8 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
         has_sizes = (runtime.is_runtime.reserve_fits, omega only bounds.is_above_null);
         end = end;
         has_strings = rw (stack_pointer host mapped.process) strings;
-        has_room = omega only (stack_pointer host mapped.process, room_ends_at_pointer valid,
-            floor_is_high valid, size_fits valid, same_largest, is_near, valid.stackSize.0,
+        has_rom = omega only (stack_pointer host mapped.process, rom_ends_at_pointer valid,
+            flor_is_high valid, size_fits valid, same_largest, is_near, valid.stackSize.0,
             pointer_is_below_top valid, top_is_low valid);
       }
 
@@ -513,7 +513,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
         let (statics, is_initial, is_first) = first_memory own space final in
         let loaded =
           is_loaded mapped space symbol_for build.host.kernel source is_space
-            (claimed.has_stack.1, claimed.has_stack.2 ∙ room_ends_at_pointer mapped.is_valid)
+            (claimed.has_stack.1, claimed.has_stack.2 ∙ rom_ends_at_pointer mapped.is_valid)
             statics tables finished has_cache tt is_first in
         record {
           are_bytes = finished.are_bytes;
@@ -532,7 +532,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
                   (main_begins built compiled.main_way runtime.main main known cpu
                     (main_region linked space) compiled.has_entry
                     (omega only (claimed.has_stack, is_space.is_inside,
-                      room_ends_at_pointer mapped.is_valid, pointer_is_aligned mapped.is_valid))
+                      rom_ends_at_pointer mapped.is_valid, pointer_is_aligned mapped.is_valid))
                     λ readable writable may_write. rw is_ours at (
                       calls_main site main code readable writable (core_of (x86_chip host) cpu)
                         (main_stack linked reserve space) (rw is_ours on_stack) may_write))));
@@ -619,7 +619,7 @@ mod _ (given : Behavior.Source) {host : Processor.Host} {mapped : Mapped}
   }
 
   compiled_is_linked :
-      IsLinkedAt (declaring source mapped.instances) host mapped.process mapped.boot mapped.launch
+      IsLinkedAt (declaring source mapped.instances) host mapped.process mapped.bot mapped.launch
   compiled_is_linked =
       let in_file = is_loaded_as mapped no_space symbol_for clock_routine.0 clock_routine.1 in
       record {
@@ -692,7 +692,7 @@ pub backed_is_executable :
     → Loading.WhenLoaded bytes
         (λ process. (it : HasProgram objects process) × HasOffsets Known it.offset)
     → (runtime : IsServed given objects)
-    → All (FitsRoom given.program.declarations) (definitions_of objects)
+    → All (FitsRom given.program.declarations) (definitions_of objects)
     → (instances : Instances)
     → ((host : Linux.Host) (launch : Launch) (size : ℕ)
           (is_host : IsHost (declaring (launched launch size given) instances) host launch)
@@ -705,7 +705,7 @@ pub backed_is_executable :
             (chip_of is_host)
             mapped runtime.main runtime.entry runtime.is_runtime.ids runtime.is_runtime.holes)
     → IsExecutableOf (declaring given instances) (Loading.file_of bytes)
-unfolding boot
+unfolding bot
 backed_is_executable given objects bytes can_link is_pie Known when_loaded runtime fit instances
       is_backed =
     let (size, needed, is_at_most, is_enough) =
@@ -725,7 +725,7 @@ backed_is_executable given objects bytes can_link is_pie Known when_loaded runti
             is_valid.vdso
             λ it is_it. (rw is_it at is_host.is_modeled.vdso,
               λ reads. is_host.lists_clock it reads.0 is_it reads.1) in
-        let (loaded, known) = when_loaded (boot host) launch process is_valid well_formed in
+        let (loaded, known) = when_loaded (bot host) launch process is_valid well_formed in
         let moved =
           with_strings_at can_link loaded (strings_start is_valid - loaded.base)
             (lists_start is_valid - loaded.base) in
@@ -733,7 +733,7 @@ backed_is_executable given objects bytes can_link is_pie Known when_loaded runti
           vdso = vdso;
           objects = objects;
           process = process;
-          boot = boot host;
+          bot = bot host;
           file = Loading.file_of bytes;
           launch = launch;
           is_valid = is_valid;

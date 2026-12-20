@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Size.{Size16To32}
 use X86.Init.{
-  Bool, DecidableEq, Nat, addBits, addNat, eqBits, false, ofDiscrete, true, !◌, if◌then◌else◌, ◌#◌,
+  Bol, DecidableEq, Nat, addBits, addNat, eqBits, false, ofDiscrete, true, !◌, if◌then◌else◌, ◌#◌,
   ◌&&◌, ◌+++◌, ◌+◌, ◌==◌, ◌^◌, ◌|||◌, ◌||◌,
 }
 
@@ -25,12 +25,12 @@ ring3 = 3 # 2
 pub record Selector : Type 0 where
   pub index : Bits 13
   -- Indexes the local table rather than the global one.
-  pub isLocal : Bool
+  pub isLocal : Bol
   -- The requested privilege level.
   pub rpl : Bits 2
 
 unfoldable pub Selector-toBits : (s : Selector) → Bits 16
-Selector-toBits s = s.index +++ Bits.ofBool 1 s.isLocal +++ s.rpl
+Selector-toBits s = s.index +++ Bits.ofBol 1 s.isLocal +++ s.rpl
 
 unfoldable pub Selector-ofBits : (x : Bits 16) → Selector
 Selector-ofBits x = record {
@@ -42,7 +42,7 @@ Selector-ofBits x = record {
 unfoldable pub Selector-null : (rpl : Bits 2) → Selector
 Selector-null rpl = record { index = 0 # 13; isLocal = false; rpl = rpl }
 
-unfoldable pub Selector-isNull : (s : Selector) → Bool
+unfoldable pub Selector-isNull : (s : Selector) → Bol
 Selector-isNull s = s.index == 0 # 13 && ! s.isLocal
 
 -- The selector `k` entries further on.
@@ -50,7 +50,7 @@ unfoldable pub Selector-plus : (s : Selector) (k : Bits 13) → Selector
 Selector-plus s k = record s { index = s.index + k }
 
 -- Code at level `cpl` may use a descriptor of level `dpl` through `s`.
-unfoldable pub visibleAt : (cpl : Bits 2) (s : Selector) (dpl : Bits 2) → Bool
+unfoldable pub visibleAt : (cpl : Bits 2) (s : Selector) (dpl : Bits 2) → Bol
 visibleAt cpl s dpl = Bits.ule s.rpl dpl && Bits.ule cpl dpl
 
 -- ## Segments
@@ -66,9 +66,9 @@ pub data SegmentKind : Type 0 where
   -- Loaded from a null selector.
   unusable : SegmentKind
   -- Conforming code runs at its caller's privilege level.
-  codeSegment : (size : CodeSize) (readable conforming : Bool) → SegmentKind
+  codeSegment : (size : CodeSize) (readable conforming : Bol) → SegmentKind
   -- `big` selects 32-bit rather than 16-bit stack offsets.
-  dataSegment : (big writable expandsDown : Bool) → SegmentKind
+  dataSegment : (big writable expandsDown : Bol) → SegmentKind
 
 pub record Segment : Type 0 where
   pub selector : Selector
@@ -139,7 +139,7 @@ initial s base = record {
 unfoldable pub v86 : (s : Selector) → Segment
 v86 s = record (initial s (Bits.zext 64 (Selector-toBits s +++ 0 # 4))) { dpl = ring3 }
 
-unfoldable pub isCode : (s : Segment) → Bool
+unfoldable pub isCode : (s : Segment) → Bol
 isCode s = elim s.kind [ codeSegment _ _ _ ↦ true | _ ↦ false ]
 
 -- In the 8086 modes CS may hold a data segment, whose width then gives the size.
@@ -150,31 +150,31 @@ codeSize s = elim s.kind [
   | unusable ↦ code16
 ]
 
-unfoldable pub conforming : (s : Segment) → Bool
+unfoldable pub conforming : (s : Segment) → Bol
 conforming s = elim s.kind [ codeSegment _ _ b ↦ b | _ ↦ false ]
 
-unfoldable pub readable : (s : Segment) → Bool
+unfoldable pub readable : (s : Segment) → Bol
 readable s = elim s.kind [ unusable ↦ false | codeSegment _ b _ ↦ b | dataSegment _ _ _ ↦ true ]
 
-unfoldable pub writable : (s : Segment) → Bool
+unfoldable pub writable : (s : Segment) → Bol
 writable s = elim s.kind [ dataSegment _ b _ ↦ b | _ ↦ false ]
 
-unfoldable pub big : (s : Segment) → Bool
+unfoldable pub big : (s : Segment) → Bol
 big s = elim s.kind [
   | dataSegment b _ _ ↦ b
   | codeSegment size _ _ ↦ size == code32 || size == reserved
   | unusable ↦ false
 ]
 
-unfoldable pub usableAt : (d : Segment) (cpl : Bits 2) → Bool
+unfoldable pub usableAt : (d : Segment) (cpl : Bits 2) → Bol
 usableAt d cpl = conforming d || visibleAt cpl d.selector d.dpl
 
 -- Whether the segment can run at level `cpl`.
-unfoldable pub runsAt : (d : Segment) (cpl : Bits 2) → Bool
+unfoldable pub runsAt : (d : Segment) (cpl : Bits 2) → Bol
 runsAt d cpl = if conforming d then Bits.ule d.dpl cpl else d.dpl == cpl
 
 -- The offsets from `first` to `last` are inside the segment.
-unfoldable pub contains : (s : Segment) (first last : Nat) → Bool
+unfoldable pub contains : (s : Segment) (first last : Nat) → Bol
 contains s first last = elim s.kind [
   | dataSegment big _ true ↦ Bits.toNat s.limit <ᵇ first && last <ᵇ (if big then 2 ^ 32 else 2 ^ 16)
   | _ ↦ last ≤ᵇ Bits.toNat s.limit
@@ -202,11 +202,11 @@ pub record SystemSegment : Type 0 where
   -- Bits 40 to 55 of the descriptor as loaded, before LTR marks it busy. A host can read them.
   pub accessRights : Bits 16
 
-unfoldable pub SystemSegment-present : (s : SystemSegment) → Bool
+unfoldable pub SystemSegment-present : (s : SystemSegment) → Bol
 SystemSegment-present s = Bits.bit s.accessRights 7
 
 -- A host may have left a code or read-only data segment here.
-unfoldable pub SystemSegment-readOnly : (s : SystemSegment) → Bool
+unfoldable pub SystemSegment-readOnly : (s : SystemSegment) → Bol
 SystemSegment-readOnly s =
     Bits.bit s.accessRights 4 && (Bits.bit s.accessRights 3 || ! Bits.bit s.accessRights 1)
 

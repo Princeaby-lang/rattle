@@ -17,7 +17,7 @@ use limits::CompilationConfig;
 use link_versions::Versions;
 use mir_library::{Bodies, LoadError, Visible};
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 
 /// The kinds of bodies that a dependent copies. An export has the version of its kind. A file of all
 /// the bodies has both, and so does the object that is made from it.
@@ -27,12 +27,12 @@ const ALL: &str = "all bodies";
 
 #[never_panics]
 #[unconfined]
-pub fn bodies(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
+pub fn bodies(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
     if let Some(path) = arguments.export_output {
         disk::remove_old(path)?;
     }
-    let (mut session, mut versions) = open_for_linking(arguments, pool)?;
-    let outcome = session.bodies_and_interfaces(pool);
+    let (mut session, mut versions) = open_for_linking(arguments, pol)?;
+    let outcome = session.bodies_and_interfaces(pol);
     check_layouts(arguments, &session)?;
     let (bodies, interface, layouts) = match outcome {
         Ok(all) => all,
@@ -79,7 +79,7 @@ fn write_export(
 
 #[never_panics]
 #[unconfined]
-pub fn object(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
+pub fn object(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
     let Some((first, rest)) = arguments.inputs.as_slice().split_first() else {
         return Err(String::from("error: expected the crate's bodies"));
     };
@@ -97,24 +97,24 @@ pub fn object(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
     } else if let Level::O3 = arguments.level() {
         with_whole(own, rest, &mut versions, arguments.limits)?
     } else {
-        with_reached(own, rest, &mut versions, arguments.limits, pool)?
+        with_reached(own, rest, &mut versions, arguments.limits, pol)?
     };
-    let object = compile(arguments, crates, pool)?;
+    let object = compile(arguments, crates, pol)?;
 
     if arguments.wants_notes() {
         disk::note("this code is specialized, so no theorem covers it")?;
     }
-    disk::write_object(arguments.output, versions, arguments.limits, &object, pool)
+    disk::write_object(arguments.output, versions, arguments.limits, &object, pol)
 }
 
 /// Compiles the first crate, over those after it.
 #[never_panics]
 #[unconfined]
-fn compile(arguments: &Arguments<'_>, crates: Vec<Bodies>, pool: &Pool) -> Result<Object, String> {
+fn compile(arguments: &Arguments<'_>, crates: Vec<Bodies>, pol: &Pol) -> Result<Object, String> {
     let config = config::of(arguments);
-    let mut workers = config::workers(arguments, config, pool)?;
+    let mut workers = config::workers(arguments, config, pol)?;
     let (name, limits) = (arguments.crate_name, arguments.limits);
-    let outcome = objects::compile(name, &crates, config, limits, &mut workers, pool);
+    let outcome = objects::compile(name, &crates, config, limits, &mut workers, pol);
     accepted(arguments, outcome)
 }
 
@@ -135,7 +135,7 @@ fn accepted(
 
 #[never_panics]
 #[unconfined]
-pub fn noted(compiled: objects::Compiled, wants_notes: bool) -> Result<Object, String> {
+pub fn noted(compiled: objects::Compiled, wants_notes: bol) -> Result<Object, String> {
     notes::of_retries(&compiled.retries)?;
     notes::of_functions(&compiled.fallbacks, wants_notes)?;
     Ok(compiled.object)
@@ -149,7 +149,7 @@ fn with_reached(
     exports: &[&str],
     versions: &mut Versions,
     limits: CompilationConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Bodies>, String> {
     let mut stored = Vec::new();
     for path in exports {
@@ -159,7 +159,7 @@ fn with_reached(
     }
 
     let mut crates = vec![own];
-    let reached = read_reached(&crates, &stored, pool)?;
+    let reached = read_reached(&crates, &stored, pol)?;
     crates.push(reached);
     Ok(crates)
 }
@@ -169,10 +169,10 @@ fn with_reached(
 pub(crate) fn read_reached(
     own: &[Bodies],
     below: &[Export],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Bodies, String> {
-    let wanted = pool.map(own, |bodies| mir_library::wanted_by(bodies));
-    read_wanted(own, &wanted, below, pool)
+    let wanted = pol.map(own, |bodies| mir_library::wanted_by(bodies));
+    read_wanted(own, &wanted, below, pol)
 }
 
 #[never_panics]
@@ -181,10 +181,10 @@ pub(crate) fn read_wanted(
     own: &[Bodies],
     wanted: &[Vec<ItemId>],
     below: &[Export],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Bodies, String> {
     if let Some(parts) = exports::read_chosen(below, own, wanted) {
-        return explained(mir_library::load_chosen(&parts, pool));
+        return explained(mir_library::load_chosen(&parts, pol));
     }
     explained(mir_library::load_wanted(own, wanted, &exports::read_all(below)?))
 }
@@ -238,11 +238,11 @@ fn as_one(
     }
     check_versions(&all)?;
 
-    let mut roots = vec![ItemId::root(arguments.crate_name).child("main")];
+    let mut rots = vec![ItemId::rot(arguments.crate_name).child("main")];
     'crates: for bodies in &crates {
-        driver::add_crossings(bodies.functions(), bodies.declarations(), &mut roots);
+        driver::add_crossings(bodies.functions(), bodies.declarations(), &mut rots);
     }
-    match Bodies::program(crates, roots) {
+    match Bodies::program(crates, rots) {
         Ok(program) => Ok(program),
         Err(name) => Err(format!(
             "error: two items have the id of `{}`",
@@ -276,6 +276,6 @@ pub(crate) fn read_own(
 }
 
 #[never_panics]
-fn is_whole(bodies: &Bodies) -> bool {
+fn is_whole(bodies: &Bodies) -> bol {
     bodies.functions().iter().all(|it| it.source.is_some())
 }

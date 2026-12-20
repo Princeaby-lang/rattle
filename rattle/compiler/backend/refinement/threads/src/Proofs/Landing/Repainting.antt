@@ -9,25 +9,25 @@ from RattleLanguage.Value use BlockId
 from RattleMachine.History use Access, Location, Message
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Buffered, Store, seen_by
-from RattleThreads.Proofs.Foresight use Tag, Tags
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Foresight use Tag, Tags
+from RattleThreads.Profs.Landing.Facts use
     Has, IsAmong, IsSorted, covers_parts, is_false, plain_write_conflicts, share_a_byte,
     true_or_false
-from RattleThreads.Proofs.Landing.Ghost use Lands, scene_of
-from RattleThreads.Proofs.Landing.Invariant use
+from RattleThreads.Profs.Landing.Ghost use Lands, scene_of
+from RattleThreads.Profs.Landing.Invariant use
     AnyPuts, Bars, Final, HasWritten, IsCoherent, IsListed, IsSettled, Release, Scene, UnlistedPuts,
     final_of_equal, final_of_same, written_is_unsettled
-from RattleThreads.Proofs.Landing.Ledger use HoldsWrite, IsCalm, Ledger
-from RattleThreads.Proofs.Landing.Queue use
+from RattleThreads.Profs.Landing.Ledger use HoldsWrite, IsCalm, Ledger
+from RattleThreads.Profs.Landing.Queue use
     Entry, IsQueue, LandsBefore, ListPuts, Queue, QueueFirm, QueuePuts, puts_is_buffered,
     seen_is_final, store_of, tag_of
-from RattleThreads.Proofs.Landing.Views use write_is_alone
-from std.Bool use Bool, false, true
+from RattleThreads.Profs.Landing.Views use write_is_alone
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-mod _ (scene : Scene) (id : ThreadId) (area : ℕ → Bool) (ram flat : ℕ → ℕ)
+mod _ (scene : Scene) (id : ThreadId) (area : ℕ → Bol) (ram flat : ℕ → ℕ)
     (Puts : ThreadId → (due address value : ℕ) → Type 0)
     (Firm : ThreadId → (due stamp : ℕ) → Type 0) where
   record Repaints : Type 0 where
@@ -137,11 +137,11 @@ mod _ (scene : Scene) (id : ThreadId) (area : ℕ → Bool) (ram flat : ℕ → 
                 (it.is_written address new.location.block inside placed)))
         | inr outside ↦ holds.guarded other due address n new (it.from_puts outside puts) placed has
       ];
-      loose_alone = λ one other due theirs address a b first second.
+      lose_alone = λ one other due theirs address a b first second.
           elim (true_or_false (area address)) [
             | inl inside ↦ inl (it.is_own inside second ∙ sym (it.is_own inside first))
             | inr outside ↦
-                elim (holds.loose_alone one other due theirs address a b
+                elim (holds.lose_alone one other due theirs address a b
                   (it.from_puts outside first) (it.from_puts outside second)) [
                     | inl same ↦ inl same
                     | inr firm ↦ inr (firm.0, it.to_firm firm.1)
@@ -163,7 +163,7 @@ mod _ (scene : Scene) (id : ThreadId) (area : ℕ → Bool) (ram flat : ℕ → 
       listed = λ location entry found. still_listed (holds.listed location entry found);
     }
 
-mod _ (area : ℕ → Bool) where
+mod _ (area : ℕ → Bol) where
   abbrev pub SameStoreOutside : (old new : Store) → Type 0
   SameStoreOutside old new =
       (new.is_unordered ≡ old.is_unordered)

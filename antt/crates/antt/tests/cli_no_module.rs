@@ -145,14 +145,14 @@ fn a_file_of_mod_lines_says_what_was_not_checked() {
     assert!(err.contains("note: 1 module(s) that its `mod`"), "{err}");
 }
 
-/// The fifth case: a file in a library's `src` to which no chain of `mod` lines leads from the root. The refusal gives the
+/// The fifth case: a file in a library's `src` to which no chain of `mod` lines leads from the rot. The refusal gives the
 /// line to add, and the module whose header wants it.
 #[test]
 fn a_file_that_no_mod_line_names_is_not_checked() {
     let dir = Dir::new("unlisted");
     dir.write("src/A.antt", TEXT);
     dir.write("antt-project.json", ONE_LIBRARY);
-    // (the library has no root file yet)
+    // (the library has no rot file yet)
     dir.is_no_module("src/A.antt", "no `mod` line names this file");
     dir.is_no_module(
         "src/A.antt",
@@ -201,7 +201,7 @@ fn a_file_in_none_of_its_projects_libraries_is_not_checked() {
         "A.antt",
         "lies in none of its libraries' `src/` directories",
     );
-    // (in the library, named by the root, it is a module)
+    // (in the library, named by the rot, it is a module)
     dir.write("src/A.antt", TEXT);
     dir.write("src/Lib.antt", "mod A\n");
     let (code, _, err) = dir.antt(&["check", "--no-cache", "src/A.antt"]);

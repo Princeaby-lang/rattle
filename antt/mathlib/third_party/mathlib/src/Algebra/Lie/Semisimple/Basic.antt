@@ -12,8 +12,8 @@
 -- ## Main declarations
 --
 -- * `LieAlgebra.IsSemisimple.has_trivial_radical`: A semisimple Lie algebra has trivial radical.
--- * `LieAlgebra.IsSemisimple.boolean_algebra`:
---   The lattice of ideals in a semisimple Lie algebra is a Boolean algebra.
+-- * `LieAlgebra.IsSemisimple.bolean_algebra`:
+--   The lattice of ideals in a semisimple Lie algebra is a Bolean algebra.
 --   In particular, this implies that the lattice of ideals is atomistic:
 --   every ideal is a direct sum of atoms (simple ideals) in a unique way.
 -- * `LieAlgebra.HasTrivialRadical.iff_no_IsSolvable_ideals`
@@ -84,7 +84,7 @@ from mathlib.Algebra.Ring.CompTypeclasses use RingHomSurjective-ids
 from mathlib.Algebra.Ring.Defs use
     CommRing, CommRing-to_comm_monoid, CommRing-to_comm_semiring, CommSemiring-to_semiring,
     Distrib-to_mul, Semiring-to_monoid, Semiring-to_non_assoc_semiring, distrib_of_semiring
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded
@@ -104,8 +104,8 @@ from mathlib.Order.Atoms use
     eq-bot-or-eq-top, eq-bot-or_exists_IsAtom-le
 use mathlib.Order.Atoms.IsAtom
 use mathlib.Order.Atoms.IsSimpleOrder
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra
-use mathlib.Order.BooleanGenerators.IsCompactlyGenerated
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra
+use mathlib.Order.BoleanGenerators.IsCompactlyGenerated
 from mathlib.Order.Bounds.Basic use s_sup-singleton
 from mathlib.Order.CompactlyGenerated.Basic use is_atomic_of_complemented_lattice
 use mathlib.Order.Disjoint.Disjoint
@@ -121,7 +121,7 @@ from mathlib.Prelude.Base use
     ∥∥₁_mere, ∨_encodes, ≡_encodes, ≡_mere, ⊥_encodes, ⊥_mere, ⊥ᵖ, ↥◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∖◌,
     ◌∙◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊔◌, ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    BooleanAlgebra-to_complemented_lattice, BoundedOrder-to_order_bot, BoundedOrder-to_order_top,
+    BoleanAlgebra-to_complemented_lattice, BoundedOrder-to_order_bot, BoundedOrder-to_order_top,
     CompleteLattice-to_bounded_order, CompleteLattice-to_complete_semilattice_sup,
     CompleteLattice-to_conditionally_complete_lattice, CompleteLattice-to_lattice,
     CompleteSemilatticeSup-to_order_sup_set,
@@ -203,7 +203,7 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use wrap
   pub from mathlib.Data.Set.Insert.Set use singleton-subset_iff
   pub from mathlib.Data.Set.Operations.Set use mem-of_pred
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use union-sdiff_self
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use union-sdiff_self
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, singleton
 
   pub mod Subset where
@@ -217,7 +217,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Lie.Ideal use LieIdeal
 
   pub mod LieIdeal where
@@ -237,7 +237,7 @@ pub mod LieAlgebra where
   pub mod HasTrivialRadical where
     pub eq-bot_of_IsSolvable {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-        ⦃algRL : LieAlgebra R L⦄ ⦃trRL : HasTrivialRadical R L⦄ (I : Root.LieIdeal R L)
+        ⦃algRL : LieAlgebra R L⦄ ⦃trRL : HasTrivialRadical R L⦄ (I : Rot.LieIdeal R L)
         ⦃hI : IsSolvable (↥ I)⦄
         → I ≡ ⊥ₒ
     unfolding radical Set.Unwrapᵖ ◌∈ᵖ◌
@@ -252,7 +252,7 @@ pub mod LieAlgebra where
   pub mod HasTrivialRadical where
     pub of_no_IsSolvable_ideals {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-        ⦃algRL : LieAlgebra R L⦄ (h : (I : Root.LieIdeal R L) → IsSolvable (↥ I) → I ≡ ⊥ₒ)
+        ⦃algRL : LieAlgebra R L⦄ (h : (I : Rot.LieIdeal R L) → IsSolvable (↥ I) → I ≡ ⊥ₒ)
         → HasTrivialRadical R L
     unfolding radical Set.Unwrapᵖ ◌∈ᵖ◌
     of_no_IsSolvable_ideals h = mk (in_eq (s_sup-eq-bot.1 λ I m. h I (dec m)))
@@ -260,12 +260,12 @@ pub mod LieAlgebra where
     mod _ {ℓ κ} (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄
         ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ where
       pub iff_no_IsSolvable_ideals :
-          HasTrivialRadical R L ↔ ((I : Root.LieIdeal R L) → IsSolvable (↥ I) → I ≡ ⊥ₒ)
+          HasTrivialRadical R L ↔ ((I : Rot.LieIdeal R L) → IsSolvable (↥ I) → I ≡ ⊥ₒ)
       iff_no_IsSolvable_ideals =
           (λ i I hI. eq-bot_of_IsSolvable ⦃trRL = i⦄ I ⦃hI = hI⦄, of_no_IsSolvable_ideals)
 
       pub iff_no_abelian_ideals :
-          HasTrivialRadical R L ↔ ((I : Root.LieIdeal R L) → IsLieAbelian (↥ I) → I ≡ ⊥ₒ)
+          HasTrivialRadical R L ↔ ((I : Rot.LieIdeal R L) → IsLieAbelian (↥ I) → I ≡ ⊥ₒ)
       iff_no_abelian_ideals =
           Iff.trans iff_no_IsSolvable_ideals (λ h I a. h I (of_abelian_is_solvable (↥ I) ⦃laL = a⦄),
             λ h I s.
@@ -297,12 +297,12 @@ pub mod LieAlgebra where
               absurd
                 (non_abelian R (LieModule.is_trivial ⦃ssM = not-Nontrivial_iff_Subsingleton.0 n⦄))
 
-      pub IsAtom-top : IsAtom (⊤ {α = Root.LieIdeal R L})
+      pub IsAtom-top : IsAtom (⊤ {α = Rot.LieIdeal R L})
       IsAtom-top = IsAtom.top
 
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄
         ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ ⦃simRL : IsSimple R L⦄
-        (I : Root.LieIdeal R L) where
+        (I : Rot.LieIdeal R L) where
       pub IsAtom-iff_eq-top : IsAtom I ↔ I ≡ ⊤
       IsAtom-iff_eq-top = IsAtom.iff_eq-top
 
@@ -315,13 +315,13 @@ pub mod LieAlgebra where
         → HasTrivialRadical R L
     has_trivial_radical R L = (HasTrivialRadical.iff_no_abelian_ideals R L).1 λ I hI.
         Or.resolve_right (IsSimple-eq-bot-or-eq-top I) λ e. non_abelian R (
-          (lie-abelian_iff_equiv-lie-abelian Root.LieIdeal.top_equiv).0
+          (lie-abelian_iff_equiv-lie-abelian Rot.LieIdeal.top_equiv).0
             (subst (λ J. IsLieAbelian (↥ J)) e hI))
 
     pub iff_of_not-IsLieAbelian {ℓ κ} :
         (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ (hL : ¬ IsLieAbelian L)
-        → IsSimpleOrder (Root.LieIdeal R L) ↔ IsSimple R L
+        → IsSimpleOrder (Rot.LieIdeal R L) ↔ IsSimple R L
     iff_of_not-IsLieAbelian R L hL =
         (λ i. mk (dec (in_all λ I. enc (eq-bot-or-eq-top ⦃i = i⦄ I))) hL,
           λ h. search is_irreducible)
@@ -342,7 +342,7 @@ pub mod LieAlgebra where
   pub mod IsSemisimple where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄
         ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ ⦃semRL : IsSemisimple R L⦄ where
-      pub IsSimple-of_IsAtom : (I : Root.LieIdeal R L) (hI : IsAtom I) → IsSimple R (↥ I)
+      pub IsSimple-of_IsAtom : (I : Rot.LieIdeal R L) (hI : IsAtom I) → IsSimple R (↥ I)
       IsSimple-of_IsAtom I hI =
           IsSimple.intro
             (λ J. by_em (J ≡ ⊤) or_inr λ hJ. or_inl (eq-bot_iff.1 (
@@ -360,10 +360,10 @@ pub mod LieAlgebra where
                         ((mJ J x.0).1 (∣ (x, (hx, refl)) ∣₁))))))))
             (non_abelian_of_IsAtom I hI)
         where
-          S : Root.LieIdeal R L
-          S = s_sup (set_of (λ (I' : Root.LieIdeal R L). IsAtomᵖ I') ∖ ｛ I ｝ˢ)
+          S : Rot.LieIdeal R L
+          S = s_sup (set_of (λ (I' : Rot.LieIdeal R L). IsAtomᵖ I') ∖ ｛ I ｝ˢ)
 
-          hA : I ∈ set_of λ (I' : Root.LieIdeal R L). IsAtomᵖ I'
+          hA : I ∈ set_of λ (I' : Rot.LieIdeal R L). IsAtomᵖ I'
           hA = unfold Set ◌∈ᵖ◌ in hI
 
           sup_eq : I ⊔ S ≡ ⊤
@@ -375,20 +375,20 @@ pub mod LieAlgebra where
                   ∙ Set.union-eq_self_of_subset_left (Set.singleton-subset_iff.1 hA))
               ∙ s_sup_atoms_eq-top
 
-          P : Root.LieIdeal R (↥ I) → Submodule R L
-          P J = Submodule.map (Root.LieIdeal.incl I).to_linear_map J.to_submodule
+          P : Rot.LieIdeal R (↥ I) → Submodule R L
+          P J = Submodule.map (Rot.LieIdeal.incl I).to_linear_map J.to_submodule
 
-          mP : (J : Root.LieIdeal R (↥ I)) (m : L) → m ∈ P J ↔ ∃ λ (y : ↥ I). y ∈ J × y.0 ≡ m
+          mP : (J : Rot.LieIdeal R (↥ I)) (m : L) → m ∈ P J ↔ ∃ λ (y : ↥ I). y ∈ J × y.0 ≡ m
           mP J m = Iff.trans Submodule.mem-map (
               ∃_congr λ y.
                 and_congr (LieSubmodule.mem-to_submodule J)
                   unfold DFunLike.coe mathlib.Algebra.Lie.Ideal.LieIdeal.incl LieSubalgebra.incl in
                     Iff.rfl)
 
-          cv : (J : Root.LieIdeal R (↥ I)) (m : L) → m ∈ (P J).carrier ↔ m ∈ P J
+          cv : (J : Rot.LieIdeal R (↥ I)) (m : L) → m ∈ (P J).carrier ↔ m ∈ P J
           cv J m = unfold SetLike.coe ◌∈ᵖ◌ in Iff.rfl
 
-          lm : (J : Root.LieIdeal R (↥ I)) (x m : L) → m ∈ (P J).carrier → ⁅ x ， m ⁆ ∈ (P J).carrier
+          lm : (J : Rot.LieIdeal R (↥ I)) (x m : L) → m ∈ (P J).carrier → ⁅ x ， m ⁆ ∈ (P J).carrier
           lm J x m hm = (cv J _).1 (
               obtain ((mP J m).0 ((cv J m).0 hm)) λ y hy.
                 obtain
@@ -409,18 +409,18 @@ pub mod LieAlgebra where
                                   (lie-mem_right R L I b y.0 y.1, lie-mem_left R L S b y.0 hb.0)))))
                           (zero-mem (P J)))))
 
-          J' : Root.LieIdeal R (↥ I) → Root.LieIdeal R L
+          J' : Rot.LieIdeal R (↥ I) → Rot.LieIdeal R L
           J' J = LieSubmodule.mk (P J) (enc (lm J))
 
-          mJ : (J : Root.LieIdeal R (↥ I)) (x : L) → x ∈ J' J ↔ ∃ λ (y : ↥ I). y ∈ J × y.0 ≡ x
+          mJ : (J : Rot.LieIdeal R (↥ I)) (x : L) → x ∈ J' J ↔ ∃ λ (y : ↥ I). y ∈ J × y.0 ≡ x
           mJ J x = Iff.trans (LieSubmodule.mem-mk_iff' (P J) (enc (lm J))) (mP J x)
 
-          lf : {A B : Root.LieIdeal R L} → ((x : L) → x ∈ A → x ∈ B) → A ≤ B
+          lf : {A B : Rot.LieIdeal R L} → ((x : L) → x ∈ A → x ∈ B) → A ≤ B
           lf {A} {B} f = inf-eq_left.0 (
               LieSubmodule.ext _ _
                 λ m. let e = LieSubmodule.mem-inf A B m in (λ h. (e.0 h).0, λ h. e.1 (h, f m h)))
 
-          lg : {A B : Root.LieIdeal R (↥ I)} → ((x : ↥ I) → x ∈ A → x ∈ B) → A ≤ B
+          lg : {A B : Rot.LieIdeal R (↥ I)} → ((x : ↥ I) → x ∈ A → x ∈ B) → A ≤ B
           lg {A} {B} f = inf-eq_left.0 (
               LieSubmodule.ext _ _
                 λ m. let e = LieSubmodule.mem-inf A B m in (λ h. (e.0 h).0, λ h. e.1 (h, f m h)))
@@ -432,40 +432,40 @@ pub mod LieAlgebra where
       -- By a compactness argument, this statement can be extended to arbitrary sets of atoms.
       -- See `atomistic`.
       --
-      -- The proof is by induction on the finite set of atoms.
-      finitely_atomistic : (s : Finset (Root.LieIdeal R L))
+      -- The prof is by induction on the finite set of atoms.
+      finitely_atomistic : (s : Finset (Rot.LieIdeal R L))
           → ⟦ s ⟧ ⊆ set_of (λ I. IsAtomᵖ I)
-          → (I : Root.LieIdeal R L) → I ≤ Finset.sup s id
-          → ∃ λ (t : Finset (Root.LieIdeal R L)). t ⊆ s × I ≡ Finset.sup t id
+          → (I : Rot.LieIdeal R L) → I ≤ Finset.sup s id
+          → ∃ λ (t : Finset (Rot.LieIdeal R L)). t ⊆ s × I ≡ Finset.sup t id
       finitely_atomistic s h₁ I h₂ = WellFounded.Nat.fix Finset.card go s h₁ I h₂
         where
-          mem : {A B : Root.LieIdeal R L} {x : L} → A ≤ B → x ∈ A → x ∈ B
+          mem : {A B : Rot.LieIdeal R L} {x : L} → A ≤ B → x ∈ A → x ∈ B
           mem {A} {B} {x} h hx = ((LieSubmodule.mem-inf A B x).0 (rw (inf-eq_left.1 h) hx)).1
 
-          le_of : {A B : Root.LieIdeal R L} → ((x : L) → x ∈ A → x ∈ B) → A ≤ B
+          le_of : {A B : Rot.LieIdeal R L} → ((x : L) → x ∈ A → x ∈ B) → A ≤ B
           le_of {A} {B} h = inf-eq_left.0 (
               LieSubmodule.ext _ _ λ m. (λ hm. ((LieSubmodule.mem-inf A B m).0 hm).0,
                 λ hm. (LieSubmodule.mem-inf A B m).1 (hm, h m hm)))
 
-          go : (u : Finset (Root.LieIdeal R L))
-              → ((v : Finset (Root.LieIdeal R L))
+          go : (u : Finset (Rot.LieIdeal R L))
+              → ((v : Finset (Rot.LieIdeal R L))
                   → ♯ v < ♯ u
                   → ⟦ v ⟧ ⊆ set_of IsAtomᵖ
-                  → (B : Root.LieIdeal R L) → B ≤ Finset.sup v id
+                  → (B : Rot.LieIdeal R L) → B ≤ Finset.sup v id
                   → ∃ λ t. t ⊆ v × B ≡ Finset.sup t id)
               → ⟦ u ⟧ ⊆ set_of IsAtomᵖ
-              → (A : Root.LieIdeal R L) → A ≤ Finset.sup u id
+              → (A : Rot.LieIdeal R L) → A ≤ Finset.sup u id
               → ∃ λ t. t ⊆ u × A ≡ Finset.sup t id
           go u ih hu A hA =
               or_elim (eq-or-lt_of_le hA) (λ e. ∣ (u, (Finset.Subset.rfl, e)) ∣₁)
                 λ lt.
-                  let ex : ∃ λ (J : Root.LieIdeal R L). J ∈ u × ¬ J ≤ A = suppose_not λ H.
+                  let ex : ∃ λ (J : Rot.LieIdeal R L). J ∈ u × ¬ J ≤ A = suppose_not λ H.
                     ne_of_lt lt (
                       le_antisymm (le_of_lt lt) (
                         Finset.sup-le
                           λ b hb. Classical.by_contradiction λ n. H (∣ (b, (hb, n)) ∣₁))) in
                   obtain ex λ J hJ.
-                    let instance d = classical_eq {α = Root.LieIdeal R L} in
+                    let instance d = classical_eq {α = Rot.LieIdeal R L} in
                     let hs = Set.Subset.trans (Finset.coe-subset.1 (Finset.erase-subset J u)) hu in
                     let m0 = Set.mem_of_subset_of_mem hu (Finset.mem-coe.1 hJ.0) in
                     let a : IsAtom J = Set.mem-of_pred.0 m0 in
@@ -476,7 +476,7 @@ pub mod LieAlgebra where
                           Finset.not_mem-erase J u ((Finset.mem-coe {s = Finset.erase u J}).0 m)) in
                     let h' : A ≤ id J ⊔ Finset.sup (Finset.erase u J) id =
                       rw
-                        (← Finset.sup-insert {α = Root.LieIdeal R L} {β = Root.LieIdeal R L}
+                        (← Finset.sup-insert {α = Rot.LieIdeal R L} {β = Rot.LieIdeal R L}
                             {s = Finset.erase u J} {f = id} {b = J},
                           Finset.insert-erase hJ.0)
                         hA in
@@ -510,30 +510,30 @@ pub mod LieAlgebra where
                                 hz.0))
                       λ t ht. ∣ (t, (le_trans ht.0 (Finset.erase-subset J u), ht.1)) ∣₁
 
-    pub boolean_generators {ℓ κ} :
+    pub bolean_generators {ℓ κ} :
         (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ ⦃semRL : IsSemisimple R L⦄
-        → IsCompactlyGenerated.BooleanGenerators (set_of λ (I : Root.LieIdeal R L). IsAtomᵖ I)
+        → IsCompactlyGenerated.BoleanGenerators (set_of λ (I : Rot.LieIdeal R L). IsAtomᵖ I)
     unfolding Set.Unwrapᵖ ◌∈ᵖ◌
-    boolean_generators R L =
-        IsCompactlyGenerated.BooleanGenerators.intro (λ I h. h)
+    bolean_generators R L =
+        IsCompactlyGenerated.BoleanGenerators.intro (λ I h. h)
           λ s a hs _. finitely_atomistic s hs a
 
     instance abbrev pub distrib_lattice {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ ⦃semRL : IsSemisimple R L⦄
-        → DistribLattice (Root.LieIdeal R L)
+        → DistribLattice (Rot.LieIdeal R L)
     distrib_lattice {R} {L} =
-        IsCompactlyGenerated.BooleanGenerators.distrib_lattice_of_s_sup_eq_top
-          (boolean_generators R L) (in_eq s_sup_atoms_eq-top)
+        IsCompactlyGenerated.BoleanGenerators.distrib_lattice_of_s_sup_eq_top
+          (bolean_generators R L) (in_eq s_sup_atoms_eq-top)
 
-    instance abbrev pub boolean_algebra {ℓ κ} :
+    instance abbrev pub bolean_algebra {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ ⦃semRL : IsSemisimple R L⦄
-        → BooleanAlgebra (Root.LieIdeal R L)
-    boolean_algebra {R} {L} =
-        record (IsCompactlyGenerated.BooleanGenerators.boolean_algebra_of_s_sup_eq_top
-          (boolean_generators R L) (in_eq s_sup_atoms_eq-top)) {
+        → BoleanAlgebra (Rot.LieIdeal R L)
+    bolean_algebra {R} {L} =
+        record (IsCompactlyGenerated.BoleanGenerators.bolean_algebra_of_s_sup_eq_top
+          (bolean_generators R L) (in_eq s_sup_atoms_eq-top)) {
             to_distrib_lattice = distrib_lattice;
           }
 
@@ -553,7 +553,7 @@ pub mod LieAlgebra where
 
   from IsSemisimple use
       distrib_lattice as IsSemisimple-distrib_lattice,
-      boolean_algebra as IsSemisimple-boolean_algebra,
+      bolean_algebra as IsSemisimple-bolean_algebra,
       has_trivial_radical as IsSemisimple-has_trivial_radical
 
   pub mod IsSimple where
@@ -567,10 +567,10 @@ pub mod LieAlgebra where
         IsSemisimple.intro (ap s_sup e ∙ s_sup-singleton)
           (subst SSupIndep (sym e) (SSupIndep.singleton ⊤))
           λ I h1 h2. non_abelian R (
-            (lie-abelian_iff_equiv-lie-abelian Root.LieIdeal.top_equiv).0
+            (lie-abelian_iff_equiv-lie-abelian Rot.LieIdeal.top_equiv).0
               (subst (λ J. IsLieAbelian (↥ J)) ((IsAtom-iff_eq-top I).0 h1) h2))
       where
-        e : set_of (λ (I : Root.LieIdeal R L). IsAtomᵖ I) ≡ ｛ ⊤ ｝ˢ
+        e : set_of (λ (I : Rot.LieIdeal R L). IsAtomᵖ I) ≡ ｛ ⊤ ｝ˢ
         e = ap Set.wrap (
             fun_ext λ I.
               propext
@@ -590,17 +590,17 @@ pub mod LieAlgebra where
     pub abelian-radical_of_HasTrivialRadical :
         ⦃trRL : HasTrivialRadical R L⦄ → IsLieAbelian (↥ (radical R L))
     abelian-radical_of_HasTrivialRadical = rw radical-eq-bot (
-        Root.LieIdeal.is_lie_abelian_of_trivial R L ⊥ₒ
+        Rot.LieIdeal.is_lie_abelian_of_trivial R L ⊥ₒ
           ⦃h = LieModule.IsTrivial.mk (dec
               (in_all₂ λ x m. in_eq (Subtype.ext ((LieSubmodule.mem-bot _).0 (⁅ x ， m ⁆).1))))⦄)
 
     pub abelian-radical_iff_IsSolvable-IsAbelian : ⦃noeRL : IsNoetherian R L⦄
         → IsLieAbelian (↥ (radical R L))
-          ↔ ((I : Root.LieIdeal R L) → IsSolvable (↥ I) → IsLieAbelian (↥ I))
+          ↔ ((I : Rot.LieIdeal R L) → IsSolvable (↥ I) → IsLieAbelian (↥ I))
     abelian-radical_iff_IsSolvable-IsAbelian =
         (λ h₁ I h₂.
             Injective.is_lie_abelian
-              (Root.LieIdeal.inclusion-Injective
+              (Rot.LieIdeal.inclusion-Injective
                 ((LieAlgebra.LieIdeal.IsSolvable-iff_le-radical R L I).0 h₂))
               h₁,
           λ h. h _ (radical_is_solvable R L))
@@ -617,5 +617,5 @@ pub from LieAlgebra.IsSimple use
     is_semisimple as LieAlgebra-IsSimple-is_semisimple
 pub from LieAlgebra.IsSemisimple use
     distrib_lattice as LieAlgebra-IsSemisimple-distrib_lattice,
-    boolean_algebra as LieAlgebra-IsSemisimple-boolean_algebra,
+    bolean_algebra as LieAlgebra-IsSemisimple-bolean_algebra,
     has_trivial_radical as LieAlgebra-IsSemisimple-has_trivial_radical

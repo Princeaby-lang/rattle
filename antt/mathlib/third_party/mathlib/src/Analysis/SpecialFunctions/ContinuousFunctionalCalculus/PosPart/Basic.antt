@@ -196,7 +196,7 @@ mod Unitization where
       quasispectrum-eq-spectrum-inr
   pub from mathlib.Algebra.Algebra.Unitization.Unitization use inr, inr-neg
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Order.Group.PosPart use
       pos_part-zero, neg_part-zero, pos_part-sub-neg_part, pos_part_def, pos_part_nonneg,
       neg_part_nonneg, pos_part-eq_self
@@ -256,8 +256,8 @@ pub mod Cfc where
             (λ _.
               sym (
                 cfcₙ-mul ◌⁺ ◌⁻ a (Continuous.continuous_on (Continuous.pos_part ⦃oamα = o⦄))
-                  Root.pos_part-zero (Continuous.continuous_on Continuous.neg_part)
-                  Root.neg_part-zero)
+                  Rot.pos_part-zero (Continuous.continuous_on Continuous.neg_part)
+                  Rot.neg_part-zero)
               ∙ cfcₙ_congr' refl (λ x _.
                 or_elim (le_total x 𝟘) (λ h. mul-eq-zero.1 (or_inl (sup-eq_right.1 h)))
                   λ h. mul-eq-zero.1 (or_inr (neg_part_of_nonneg h)))
@@ -274,8 +274,8 @@ pub mod Cfc where
         ∙ by_em (IsSelfAdjoint a)
             (λ _.
               sym (
-                cfcₙ-mul ◌⁻ ◌⁺ a (Continuous.continuous_on Continuous.neg_part) Root.neg_part-zero
-                  (Continuous.continuous_on (Continuous.pos_part ⦃oamα = o⦄)) Root.pos_part-zero)
+                cfcₙ-mul ◌⁻ ◌⁺ a (Continuous.continuous_on Continuous.neg_part) Rot.neg_part-zero
+                  (Continuous.continuous_on (Continuous.pos_part ⦃oamα = o⦄)) Rot.pos_part-zero)
               ∙ cfcₙ_congr' refl (λ x _.
                 or_elim (le_total x 𝟘) (λ h. mul-eq-zero.1 (or_inr (sup-eq_right.1 h)))
                   λ h. mul-eq-zero.1 (or_inl (neg_part_of_nonneg h)))
@@ -292,10 +292,10 @@ pub mod Cfc where
         ap₂ ◌-◌ (pos_part_def a) (neg_part_def a)
         ∙ sym (
             cfcₙ-sub (λ (x : ℝ). x ⁺) ◌⁻ a
-              (Continuous.continuous_on (Continuous.pos_part ⦃oamα = o⦄)) Root.pos_part-zero
+              (Continuous.continuous_on (Continuous.pos_part ⦃oamα = o⦄)) Rot.pos_part-zero
               (Continuous.continuous_on (Continuous.neg_part ⦃oamα = o⦄))
               (neg_part_of_nonpos ⦃almα = al⦄ (le_refl 𝟘) ∙ neg-zero))
-        ∙ cfcₙ_congr' refl (λ x _. Root.pos_part-sub-neg_part ⦃almα = al⦄ x)
+        ∙ cfcₙ_congr' refl (λ x _. Rot.pos_part-sub-neg_part ⦃almα = al⦄ x)
         ∙ cfcₙ-id' ℝ a ha
 
     pub pos_part-neg : ⦃t2A : T2Space A⦄ (a : A) → (- a) ⁺ ≡ a ⁻
@@ -307,7 +307,7 @@ pub mod Cfc where
                 cfcₙ-comp-neg (λ x. x ⁺) a
                   (Continuous.continuous_on
                     (Continuous.pos_part ⦃oamα = Real.is_ordered_add_monoid⦄))
-                  Root.pos_part-zero h)
+                  Rot.pos_part-zero h)
             ∙ cfcₙ_congr' refl (λ x hx. refl)
             ∙ sym (neg_part_def a))
           λ n.
@@ -357,7 +357,7 @@ pub mod Cfc where
       where
         P : (x : ℝ) → (NnReal.to_real r • x) ⁺ ≡ NnReal.to_real r • x ⁺
         P x =
-            simp (Root.pos_part_def {α = ℝ}, smul-eq-mul {α = ℝ})
+            simp (Rot.pos_part_def {α = ℝ}, smul-eq-mul {α = ℝ})
               (sym (
                 mul-max_of_nonneg x 𝟘 (NnReal.coe_nonneg r)
                 ∙ ap (λ y. NnReal.to_real r * x ⊔ y) (mul-zero (NnReal.to_real r))))
@@ -416,10 +416,10 @@ pub mod Cfc where
         ∙ pos_part-smul_of_nonneg (Left.nonneg_neg_iff.1 hr)
 
     pub pos_part_nonneg : ⦃oA : PartialOrder A⦄ ⦃sorA : StarOrderedRing A⦄ (a : A) → 𝟘 ≤ a ⁺
-    pos_part_nonneg a = cfcₙ_nonneg λ x _. Root.pos_part_nonneg x
+    pos_part_nonneg a = cfcₙ_nonneg λ x _. Rot.pos_part_nonneg x
 
     pub neg_part_nonneg : ⦃oA : PartialOrder A⦄ ⦃sorA : StarOrderedRing A⦄ (a : A) → 𝟘 ≤ a ⁻
-    neg_part_nonneg a = cfcₙ_nonneg λ x _. Root.neg_part_nonneg x
+    neg_part_nonneg a = cfcₙ_nonneg λ x _. Rot.neg_part_nonneg x
 
   instance pub self_adjoint_decompose {ℓ} :
       {A : Type ℓ} ⦃cA : Coded A⦄ ⦃rA : NonUnitalRing A⦄ ⦃modA : Module ℝ A⦄
@@ -636,7 +636,7 @@ pub mod Cfc where
                   ∙ cfcₙhom-eq-cfcₙ-extend (λ x. x) hb' _
                   ∙ cfcₙ_congr' refl (λ x hx.
                     Injective.extend_apply Subtype.val-Injective _ _ (x, hx)
-                    ∙ (Root.pos_part-eq_self {α = ℝ}).1 (quasispectrum_nonneg_of_nonneg b hb x hx))
+                    ∙ (Rot.pos_part-eq_self {α = ℝ}).1 (quasispectrum_nonneg_of_nonneg b hb x hx))
                   ∙ cfcₙ-id' ℝ b hb')
                 (cfcₙhom_superset_apply hc' hcs fp
                   ∙ cfcₙhom-eq-cfcₙ-extend (λ _. 𝟘) hc' _
@@ -671,7 +671,7 @@ pub mod Cfc where
         pos_part_def _
         ∙ cfcₙ-eq-cfc
             (Continuous.continuous_on (Continuous.pos_part ⦃oamα = Real.is_ordered_add_monoid⦄))
-            Root.pos_part-zero
+            Rot.pos_part-zero
         ∙ cfc_apply_one
         ∙ ap (λ x. ⟦ algebra_map ℝ A ⟧ x) (pos_part_of_nonneg zero-le-one)
         ∙ map-one _
@@ -681,7 +681,7 @@ pub mod Cfc where
         let o = Real.is_ordered_add_monoid in
         let l = IsOrderedAddMonoid.to_add_left_mono ⦃oamα = o⦄ in
         neg_part_def 𝟙
-        ∙ cfcₙ-eq-cfc (Continuous.continuous_on (Continuous.neg_part ⦃oamα = o⦄)) Root.neg_part-zero
+        ∙ cfcₙ-eq-cfc (Continuous.continuous_on (Continuous.neg_part ⦃oamα = o⦄)) Rot.neg_part-zero
         ∙ cfc_apply_one
         ∙ ap (λ z. ⟦ algebra_map ℝ A ⟧ z) (neg_part_of_nonneg ⦃almα = l⦄ zero-le-one)
         ∙ map-zero (algebra_map ℝ A)
@@ -691,7 +691,7 @@ pub mod Cfc where
         pos_part_def (⟦ algebra_map ℝ A ⟧ r)
         ∙ cfcₙ-eq-cfc
             (Continuous.continuous_on (Continuous.pos_part ⦃oamα = Real.is_ordered_add_monoid⦄))
-            Root.pos_part-zero
+            Rot.pos_part-zero
         ∙ cfc-algebra_map r λ (x : ℝ). x ⁺
 
     pub neg_part-algebra_map : (r : ℝ) → (⟦ algebra_map ℝ A ⟧ r) ⁻ ≡ ⟦ algebra_map ℝ A ⟧ (r ⁻)
@@ -699,7 +699,7 @@ pub mod Cfc where
         neg_part_def _
         ∙ cfcₙ-eq-cfc
             (Continuous.continuous_on (Continuous.neg_part ⦃oamα = Real.is_ordered_add_monoid⦄))
-            Root.neg_part-zero
+            Rot.neg_part-zero
         ∙ cfc-algebra_map r _
 
     pub pos_part-algebra_map_nn_real :

@@ -21,11 +21,11 @@ use std::collections::HashMap;
 pub struct Embeddings<'x, 'a> {
     terms: &'x Terms<'a>,
     /// The answer for each pair that has been decided.
-    decided: HashMap<u64, bool>,
+    decided: HashMap<u64, bol>,
 }
 
 /// The error is a pair that has to be decided first.
-type Answer = Result<bool, (TermId, TermId)>;
+type Answer = Result<bol, (TermId, TermId)>;
 
 impl<'x, 'a> Embeddings<'x, 'a> {
     pub fn new(terms: &'x Terms<'a>) -> Self
@@ -37,7 +37,7 @@ impl<'x, 'a> Embeddings<'x, 'a> {
         }
     }
 
-    pub fn is_embedded(&mut self, inner: TermId, outer: TermId) -> bool
+    pub fn is_embedded(&mut self, inner: TermId, outer: TermId) -> bol
         requires right { IsRightFor self.old.terms.now self.old }
         requires inner { inner < count_of self.old.terms.now }
         requires outer { outer < count_of self.old.terms.now }
@@ -50,14 +50,14 @@ impl<'x, 'a> Embeddings<'x, 'a> {
         }
     }
 
-    fn search(&mut self, inner: TermId, outer: TermId) -> bool
+    fn search(&mut self, inner: TermId, outer: TermId) -> bol
         requires right { IsRightFor self.old.terms.now self.old }
         requires pair { AreAwaited self.old.terms.now (inner, outer) }
         ensures decides { Decides result (Embeds self.old.terms.now inner outer) }
         ensures right { IsRightFor self.old.terms.now self.new }
     {
         let (mut pair, mut waiting) = ((inner, outer), Table::new());
-        'pairs: loop {
+        'pairs: lop {
             match self.decide(pair.0, pair.1) {
                 Err(needed) => {
                     waiting.push(pair);

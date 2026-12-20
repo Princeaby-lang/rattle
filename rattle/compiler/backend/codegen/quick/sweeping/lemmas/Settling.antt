@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A pass that changes no loop's row, or that has one loop, finds all that may be live.
+-- A pass that changes no lop's row, or that has one lop, finds all that may be live.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use loop_fields, op_found
+from Rattle.flat_ir.specs.Lemmas.Positions use lop_fields, op_found
 from Rattle.flat_ir.specs.Meaning use changed
-from Rattle.flat_ir.specs.Program use Binds, Program, is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Binds, Program, is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use goes_on
 from Rattle.flat_sweeping.specs.Course use ◌⊆◌
@@ -15,13 +15,13 @@ from Rattle.flat_sweeping.specs.Lemmas.Steering use at_changed, not_changed, not
 from Rattle.flat_sweeping.specs.Midway use AreSettled, IsGiven
 from Rattle.flat_sweeping.specs.Settling use IsSettling, Pass, settled
 from Rattle.flat_sweeping.specs.Steps use Fixed, Row, absent
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌||◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-record Does (fixed : Fixed) (op : Op) (differs : Bool) (it after : Pass) : Type 0 where
+record Does (fixed : Fixed) (op : Op) (differs : Bol) (it after : Pass) : Type 0 where
   falls : (number : ℕ)
       → goes_on op ≡ true
       → it.live number ≡ true
@@ -31,18 +31,18 @@ record Does (fixed : Fixed) (op : Op) (differs : Bool) (it after : Pass) : Type 
       op.kind ≡ Kind.Get → ¬ (fixed.number op.c ≡ absent) → after.live (fixed.number op.c) ≡ true
   follows : (label : ℕ) → is_jump_to label op ≡ true → it.rows label ⊆ after.live
   saves : (label : ℕ)
-      → (is_label label op ≡ true) ⊎ (is_loop label op ≡ true)
+      → (is_label label op ≡ true) ⊎ (is_lop label op ≡ true)
       → (after.rows label ≡ after.live) × (after.live ≡ it.live)
   others : (label : ℕ)
-      → (is_label label op ≡ false) × (is_loop label op ≡ false)
+      → (is_label label op ≡ false) × (is_lop label op ≡ false)
       → after.rows label ≡ it.rows label
   changes :
-      after.has_changed ≡ false → (it.has_changed ≡ false) × (op.kind ≡ Kind.Loop → differs ≡ false)
+      after.has_changed ≡ false → (it.has_changed ≡ false) × (op.kind ≡ Kind.Lop → differs ≡ false)
   depth :
-      (op.kind ≡ Kind.EndLoop) × (after.depth ≡ suc it.depth)
-      ⊎ ¬ (op.kind ≡ Kind.EndLoop) × (after.depth ≡ it.depth)
+      (op.kind ≡ Kind.EndLop) × (after.depth ≡ suc it.depth)
+      ⊎ ¬ (op.kind ≡ Kind.EndLop) × (after.depth ≡ it.depth)
 
-does : (fixed : Fixed) (op : Op) (differs : Bool) (it : Pass)
+does : (fixed : Fixed) (op : Op) (differs : Bol) (it : Pass)
     → Does fixed op differs it (settled fixed op differs it)
 does _ (record { kind = Kind.Label; c = c; .. }) _ it = record {
   falls = λ _ _ found. inl found;
@@ -54,7 +54,7 @@ does _ (record { kind = Kind.Label; c = c; .. }) _ it = record {
   changes = λ still. grind_qf only still;
   depth = inr (cc only, refl);
 }
-does _ (record { kind = Kind.Loop; c = c; .. }) _ it = record {
+does _ (record { kind = Kind.Lop; c = c; .. }) _ it = record {
   falls = λ _ _ found. inl found;
   reads = λ never. absurd (cc only never);
   follows = λ _ never. absurd (cc only never);
@@ -64,7 +64,7 @@ does _ (record { kind = Kind.Loop; c = c; .. }) _ it = record {
   changes = λ still. grind_qf only still;
   depth = inr (cc only, refl);
 }
-does _ record { kind = Kind.EndLoop; .. } _ _ = record {
+does _ record { kind = Kind.EndLop; .. } _ _ = record {
   falls = λ _ _ found. inl found;
   reads = λ never. absurd (cc only never);
   follows = λ _ never. absurd (cc only never);
@@ -152,10 +152,10 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
     ends = λ first _ (past, never). absurd (cc only (rw (nothing_past given first past) at never));
   }
 
-  pub stays_settling : (position : ℕ) (differs : Bool) (it : Pass)
+  pub stays_settling : (position : ℕ) (differs : Bol) (it : Pass)
       → let op = op_at old position in
         position < fixed.count
-        → (op.kind ≡ Kind.Loop → differs ≡ false → it.rows op.c ≡ it.live)
+        → (op.kind ≡ Kind.Lop → differs ≡ false → it.rows op.c ≡ it.live)
         → IsSettling old fixed before (suc position) it
         → IsSettling old fixed before position (settled fixed op differs it)
   stays_settling position differs it inside same_row was =
@@ -177,7 +177,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
             (by_test (is_label label op)
                 (λ here. absurd (apart (shaped.binds_once label other position binds (inl here))))
                 λ no. no,
-              by_test (is_loop label op)
+              by_test (is_lop label op)
                 (λ here. absurd (apart (shaped.binds_once label other position binds (inr here))))
                 λ no. no) in
       record {
@@ -205,8 +205,8 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
             ]);
         back = λ label from start done is_jump is_it. elim (either from done) [
           | inl here ↦
-              let (end, loop) = shaped.loops_end label start is_it in
-              let (begun, _) = shaped.jumps_stay_inside label start end from loop is_jump in
+              let (end, lop) = shaped.lops_end label start is_it in
+              let (begun, _) = shaped.jumps_stay_inside label start end from lop is_jump in
               rw (here, own, ← was.kept label start is_it (inl (omega only (begun, here))))
                 (step.follows label (rw here at is_jump))
           | inr beyond ↦ rw (later from beyond) (was.back label from start beyond is_jump is_it)
@@ -223,7 +223,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
               (λ here.
                 let equal : start ≡ position = grind_qf only here in
                 let is_own = rw equal at is_it in
-                let (kind, named) = loop_fields label op is_own in
+                let (kind, named) = lop_fields label op is_own in
                 let (saves, live) = step.saves label (inr is_own) in
                 elim why [
                   | inl early ↦ absurd (omega only (early, equal))
@@ -251,7 +251,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
           | inl (_, deeper) ↦ (omega only deeper,
               λ one.
                 let is_here : (other : ℕ)
-                    → (position ≤ other) × ((op_at old other).kind ≡ Kind.EndLoop)
+                    → (position ≤ other) × ((op_at old other).kind ≡ Kind.EndLop)
                     → other ≡ position =
                   λ other (from, kind). elim (either other from) [
                     | inl here ↦ here
@@ -262,7 +262,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
                 is_here first a ∙ sym (is_here second b))
           | inr (other_kind, level) ↦
               let is_later : (other : ℕ)
-                  → (position ≤ other) × ((op_at old other).kind ≡ Kind.EndLoop)
+                  → (position ≤ other) × ((op_at old other).kind ≡ Kind.EndLop)
                   → position < other =
                 λ other (from, kind). elim (either other from) [
                   | inl here ↦ absurd (other_kind (rw here at kind))
@@ -283,11 +283,11 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
 
     with_more : (more : Row)
         → ((label start : ℕ)
-            → is_loop label (op_at old start) ≡ true
+            → is_lop label (op_at old start) ≡ true
             → (it.rows label ≡ before label) × (more ≡ λ _. false) ⊎ (it.rows label ≡ more))
         → AreSettled old fixed it.rows
             λ position number. eqb position 0 || more number || was.seen position number
-    with_more more loops = record {
+    with_more more lops = record {
       falls = λ position number goes inside found.
           by_test (eqb position 0 || more number) (λ any. inl (rw any refl))
             λ neither.
@@ -304,16 +304,16 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
           grind_qf only (found, late,
             was.onward label from to (after_first from λ never. cc only (rw never at is_jump))
               is_jump is_it number);
-      back = λ label from start is_jump is_it number found. elim (loops label start is_it) [
+      back = λ label from start is_jump is_it number found. elim (lops label start is_it) [
         | inl (same, _) ↦ grind_qf only (
             was.back label from start (after_first from λ never. cc only (rw never at is_jump))
               is_jump is_it number (rw same at found))
         | inr same ↦ grind_qf only (rw same at found)
       ];
-      at_loop = λ label start is_it number found.
+      at_lop = λ label start is_it number found.
           let late = after_first start λ never. cc only (rw never at is_it) in
           let saved = was.saved label start late (inr is_it) in
-          elim (loops label start is_it) [
+          elim (lops label start is_it) [
             | inl (_, none) ↦ rw saved (grind_qf only (rw none at found, late))
             | inr same ↦
                 by_test (more number) (λ there. rw same there)
@@ -332,7 +332,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
         let label = (op_at old end).c in
         (_,
           with_more (it.rows label) λ other begin also.
-            let (last, own) = given.is_shaped.loops_end other begin also in
+            let (last, own) = given.is_shaped.lops_end other begin also in
             let (own_kind, own_name) = end_fields other (op_at old last) own.ends in
             let same =
               (was.ends end last (after_first end λ never. cc only (never, kind), kind)
@@ -340,15 +340,15 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
                 one in
             inr (ap it.rows (sym own_name ∙ ap (λ at. (op_at old at).c) (sym same))))
 
-  pub without_loops :
-      ((label start : ℕ) → ¬ (is_loop label (op_at old start) ≡ true))
+  pub without_lops :
+      ((label start : ℕ) → ¬ (is_lop label (op_at old start) ≡ true))
       → AreSettled old fixed before λ _ _. true
-  without_loops none = record {
+  without_lops none = record {
     falls = λ _ _ _ _ _. inl refl;
     reads = λ _ _. refl;
     onward = λ _ _ _ _ _ _ _. refl;
     back = λ _ _ _ _ _ _ _. refl;
-    at_loop = λ label start never. absurd (none label start never);
+    at_lop = λ label start never. absurd (none label start never);
   }
 
   pub without_reads :
@@ -359,5 +359,5 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) (before : ℕ 
     reads = λ position never. absurd (none position never);
     onward = λ _ _ _ _ _ _ never. never;
     back = λ _ _ _ _ _ _ never. never;
-    at_loop = λ _ _ _ _ never. never;
+    at_lop = λ _ _ _ _ never. never;
   }

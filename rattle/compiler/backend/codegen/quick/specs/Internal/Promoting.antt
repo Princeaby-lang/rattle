@@ -12,9 +12,9 @@ from Rattle.flat.types use
     builder-Builder as Builder, cells-Cells as Table, fold-Address as Address,
     promote-Accesses as Accesses, promote-Promoter as Promoter
 from Rattle.flat_ir.specs.Program use
-    IsShaped, Program, SameHeader, is_jump_to, is_loop, is_valid, kind_at, mentions, nothing, op_at,
+    IsShaped, Program, SameHeader, is_jump_to, is_lop, is_valid, kind_at, mentions, nothing, op_at,
     third
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_rules.specs.Cells use Cells
 from Rattle.flat_rules.specs.Knowing use AreAvailable, IsAvailable, is_set_of
 from Rattle.flat_rules.specs.Rebuilt use
@@ -22,9 +22,9 @@ from Rattle.flat_rules.specs.Rebuilt use
     address_in, if_so, keeps_index, keeps_second, may_be_dropped, missing
 from Rattle.flat_stages.specs.Building use Begins, result_of, the_value_as
 from RattleLanguage.Options use only_if, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, ◌++◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -32,14 +32,14 @@ from std.Path use ◌≡◌
 
 -- ## What is chosen
 
-abbrev pub keeps_whole : Accesses → Bool
+abbrev pub keeps_whole : Accesses → Bol
 keeps_whole it = not it.by_parts && (not it.is_peeked || it.is_loaded)
 
-abbrev pub table_of : List Accesses → List Room → (object : ℕ) → Option Table
+abbrev pub table_of : List Accesses → List Rom → (object : ℕ) → Option Table
 table_of accesses objects object = get_elem? accesses object >>= λ (it : Accesses).
-    get_elem? objects object >>= λ (room : Room). only_if (not (eqb it.first missing)) (record {
+    get_elem? objects object >>= λ (rom : Rom). only_if (not (eqb it.first missing)) (record {
       first = it.first;
-      size = room.size;
+      size = rom.size;
       halved = it.halved;
       are_vectors = keeps_whole it;
     })
@@ -96,7 +96,7 @@ mod _ (old : Program) (choice : Choice) where
 -- The labels that the program names, and the variables of its promoted objects.
 pub record HasNames (old : Program) (accesses : List Accesses) (b : Builder) : Type 0 where
   pub labels : (position label : ℕ)
-      → (is_loop label (op_at old position) ≡ true) ⊎ (is_jump_to label (op_at old position) ≡ true)
+      → (is_lop label (op_at old position) ≡ true) ⊎ (is_jump_to label (op_at old position) ≡ true)
       → label < length b.targets
   pub cells : (object : ℕ) (it : Table)
       → table_of accesses old.objects object ≡ some it
@@ -106,7 +106,7 @@ pub record HasNames (old : Program) (accesses : List Accesses) (b : Builder) : T
       → it.are_vectors ≡ true
       → AreFloats b it
 
--- After `mark` and `choose`. The builder has only gained variables.
+-- After `mark` and `chose`. The builder has only gained variables.
 pub record IsChosen (p : Promoter) (old new : Builder) : Type 0 where
   pub keeps : new ≡ record old { variables = new.variables }
   pub floats : (variable : ℕ)
@@ -118,8 +118,8 @@ pub record IsChosen (p : Promoter) (old new : Builder) : Type 0 where
   pub is_choice :
       IsChoice (program_of old) (choice_of p.values p.accesses old) p.accesses p.last_sets
 
-abbrev pub Chooses : Promoter → (old new : Builder) (promotes : Bool) → Type 0
-Chooses p old new promotes =
+abbrev pub Choses : Promoter → (old new : Builder) (promotes : Bol) → Type 0
+Choses p old new promotes =
     (new ≡ record old { variables = new.variables })
     × (promotes ≡ false → new ≡ old)
     × (IsShaped (program_of old) × IsCounted old → IsChosen p old new × IsNumbered new)
@@ -159,8 +159,8 @@ IsPromotedFrame p frame =
     × (it : Accesses) × (get_elem? p.accesses frame.c ≡ some it)
     × ¬ (it.first ≡ missing)
 
-abbrev pub IsLoose : Promoter → Op → Type 0
-IsLoose p frame =
+abbrev pub IsLose : Promoter → Op → Type 0
+IsLose p frame =
     frame.kind ≡ Kind.Frame
     → (it : Accesses) → get_elem? p.accesses frame.c ≡ some it
     → it.first ≡ missing
@@ -168,7 +168,7 @@ IsLoose p frame =
 abbrev pub IsFramed : Promoter → (op frame : Op) → Type 0
 IsFramed p op frame = (frame ≡ get_or p.source op.a nothing) × IsPromotedFrame p frame
 
-abbrev pub is_folded : Kind → Bool
+abbrev pub is_folded : Kind → Bol
 is_folded Kind.Alu = true
 is_folded Kind.Multiply = true
 is_folded Kind.Shift = true
@@ -207,8 +207,8 @@ mod _ (old new : Builder) (op : Op) (x y : ℕ) where
 
 -- ## One operation
 
-abbrev pub is_binder : Op → Bool
-is_binder op = elim op.kind [ Kind.Label ↦ true | Kind.Loop ↦ true | _ ↦ false ]
+abbrev pub is_binder : Op → Bol
+is_binder op = elim op.kind [ Kind.Label ↦ true | Kind.Lop ↦ true | _ ↦ false ]
 
 pub record Job : Type 0 where
   pub old : Program
@@ -277,7 +277,7 @@ mod _ (job : Job) where
       pub more : List Op
       pub pushes : new.ops ≡ old.ops ++ more
       pub mentions_less : MentionsLess old → MentionsLess new
-      -- Only a loop starts a loop.
+      -- Only a lop starts a lop.
       pub lands : (at : ℕ)
           → count old ≤ at
           → is_binder (op_at (program_of new) at) ≡ true
@@ -325,7 +325,7 @@ Again p old new op position result =
     (job : Job)
     → IsDoing job p old × (op ≡ op_at job.old position)
     → IsDue job p.values old position
-    → ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLoop)
+    → ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLop)
     → IsAgain job p.values old new position result
 
 -- ## The rebuild
@@ -333,8 +333,8 @@ Again p old new op position result =
 mod _ (job : Job) (values marks : List ℕ) (b : Builder) (position : ℕ) where
   pub record Trail : Type 0 where
     pub place : ℕ → ℕ
-    pub is_reached : ℕ → Bool
-    pub has_jumped : ℕ → Bool
+    pub is_reached : ℕ → Bol
+    pub has_jumped : ℕ → Bol
 
   mod _ (trail : Trail) where
     pub record Continues (plan : Plan) : Type 0 where

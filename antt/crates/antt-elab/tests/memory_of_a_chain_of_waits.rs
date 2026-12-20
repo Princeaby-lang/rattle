@@ -196,7 +196,7 @@ fn high_water(chain: usize, n: usize) -> f64 {
     let out = std::process::Command::new(std::env::current_exe().expect("this binary"))
         .args(["--exact", "one_chain", "--ignored", "--nocapture"])
         .env("ANTT_CHAIN", format!("{chain}:{n}"))
-        // (under it glibc writes over every block that it hands out, so room that a growing list has
+        // (under it glibc writes over every block that it hands out, so rom that a growing list has
         // reserved and never used counts as resident)
         .env_remove("MALLOC_PERTURB_")
         .output()

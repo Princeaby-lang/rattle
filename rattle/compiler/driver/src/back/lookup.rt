@@ -22,7 +22,7 @@ use mir::PackedFunction;
 
 /// The engine sees none of its reads until they are passed to [`record_reads`].
 #[derive(Drop)]
-pub struct Lookup<'r, 'a> {
+pub struct Lokup<'r, 'a> {
     db: &'r Db<'a>,
     limits: CompilationConfig,
     /// The batch that is being compiled, if one is.
@@ -30,13 +30,13 @@ pub struct Lookup<'r, 'a> {
 
     /// Each key that was asked for, in order. Only the last may be unbuilt.
     keys: Vec<Key>,
-    is_stuck: bool,
+    is_stuck: bol,
     ghost are_of_items: { All IsOfAnItem keys },
 }
 
-impl<'r, 'a> Lookup<'r, 'a> {
+impl<'r, 'a> Lokup<'r, 'a> {
     pub fn new(db: &'r Db<'a>, limits: CompilationConfig, batch: Option<&'a Checked>) -> Self {
-        Lookup {
+        Lokup {
             db,
             limits,
             batch,
@@ -48,7 +48,7 @@ impl<'r, 'a> Lookup<'r, 'a> {
     pub fn into_keys(self) -> Vec<Key>
         ensures { All IsOfAnItem result }
     {
-        let Lookup { keys, .. } = self;
+        let Lokup { keys, .. } = self;
         keys
     }
 
@@ -67,7 +67,7 @@ impl<'r, 'a> Lookup<'r, 'a> {
     }
 }
 
-impl<'a> Items<'a> for Lookup<'_, 'a> {
+impl<'a> Items<'a> for Lokup<'_, 'a> {
     #[total]
     fn get(&mut self, id: ItemId) -> Option<&'a layout::Item> {
         self.read(Key::Layout(id))?.layout()
@@ -79,7 +79,7 @@ impl<'a> Items<'a> for Lookup<'_, 'a> {
     }
 }
 
-impl<'a> Context<'a> for Lookup<'_, 'a> {
+impl<'a> Context<'a> for Lokup<'_, 'a> {
     fn header(&mut self, id: ItemId) -> Result<&'a Header, Missing> {
         match self.read(Key::Header(id)) {
             Some(value) => value.header().ok_or(Missing(id)),

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Attacks on who may name what under a plug-in's root (docs/packaging.md §1). The attacker writes a
+//! Attacks on who may name what under a plug-in's rot (docs/packaging.md §1). The attacker writes a
 //! text (a file, or the text of a plug-in's module), or data that a host takes from an author: the path of a `use` line, the name of
 //! a stated import. The plug-in itself is trusted.
 //!
@@ -36,7 +36,7 @@ enum Made {
     /// filled, that is, handed over as data: the imports stated, the `use` lines, and the definitions that it declares, each
     /// `name : Type 1 = Type 0`, with its marks (`private`, `abstract`, `unfoldable`)
     Built(Vec<String>, Vec<UseLine>, Vec<(&'static str, &'static str)>),
-    /// filled: the `use` trees that an AUTHOR wrote, each read by antt's own door and stated leaf by leaf; and one definition `x`, whose type and body are terms that the author
+    /// filled: the `use` trees that an AUTHOR wrote, each read by antt's own dor and stated leaf by leaf; and one definition `x`, whose type and body are terms that the author
     /// wrote, read with those leaves. A tree behind a `!` comes with the terms and is not stated. With an empty type the module declares nothing and hands antt
     /// no term. A body `= M.x` is no term: the plug-in cites the item `x` of the import `M`
     Ghost(Vec<String>, String, String),
@@ -46,9 +46,9 @@ enum Made {
 struct Mod {
     name: String,
     /// whether its parent has it as a `pub` child, where the plug-in states the parent's children
-    public: bool,
+    public: bol,
     /// whether the plug-in states its children; if not, the `mod` lines of its text do
-    children_stated: bool,
+    children_stated: bol,
     made: Made,
     /// of a [`Made::Ghost`] module: its `use` lines
     uses: Vec<UseLine>,
@@ -143,7 +143,7 @@ fn ghost(name: &str, trees: &[&str], ty: &str, body: &str) -> Mod {
 }
 
 /// The text of a [`Made::Ghost`] module, and where each of its trees stands in it, with whether the tree is stated.
-fn ghost_text(trees: &[String], ty: &str, body: &str) -> (String, Vec<(Span, bool)>) {
+fn ghost_text(trees: &[String], ty: &str, body: &str) -> (String, Vec<(Span, bol)>) {
     let mut text = format!("x {ty} {body}");
     let places = (trees.iter())
         .map(|tree| {
@@ -159,8 +159,8 @@ fn ghost_text(trees: &[String], ty: &str, body: &str) -> (String, Vec<(Span, boo
 /// The leaves of the trees at `places` of `text`: all of them, or those that are `stated` alone.
 fn ghost_leaves(
     text: &str,
-    places: &[(Span, bool)],
-    stated: bool,
+    places: &[(Span, bol)],
+    stated: bol,
 ) -> Result<Vec<GuestUse>, Refusal> {
     let stack = antt_terms::StackBudget::UNLIMITED;
     let read = (places.iter().filter(|(_, is)| *is || !stated))
@@ -171,18 +171,18 @@ fn ghost_leaves(
 /// A plug-in that has the modules `mods`. A module's children are the modules one name below it.
 #[derive(Clone)]
 struct Tree {
-    root: String,
+    rot: String,
     mods: Vec<Mod>,
     /// the names of the attacks and controls among `mods`: what [`Tree::with`] added
     tried: Vec<String>,
 }
 
 impl Tree {
-    /// The root is a node with no text.
-    fn new(root: &str, below: Vec<Mod>) -> Tree {
+    /// The rot is a node with no text.
+    fn new(rot: &str, below: Vec<Mod>) -> Tree {
         Tree {
-            root: root.into(),
-            mods: std::iter::once(node(root)).chain(below).collect(),
+            rot: rot.into(),
+            mods: std::iter::once(node(rot)).chain(below).collect(),
             tried: Vec::new(),
         }
     }
@@ -198,8 +198,8 @@ impl Tree {
 }
 
 impl Plugin for Tree {
-    fn root(&self) -> &str {
-        &self.root
+    fn rot(&self) -> &str {
+        &self.rot
     }
     fn describe(&self) -> String {
         "the attacked plug-in".into()
@@ -357,8 +357,8 @@ fn over<'r>(inner: Box<Resolve<'r>>, trees: Vec<Tree>) -> WithPlugins<'r> {
         }
     }
     let plugins = (trees.into_iter().map(|t| Arc::new(t) as Arc<dyn Plugin>)).collect();
-    let plugins = Plugins::new(plugins).expect("one for each root");
-    WithPlugins::new(Box::new(held), plugins).expect("each root is a library")
+    let plugins = Plugins::new(plugins).expect("one for each rot");
+    WithPlugins::new(Box::new(held), plugins).expect("each rot is a library")
 }
 
 /// How a refusal begins that says who may name, pass on or unfold what, with `_` for what stands between backticks. An attack that is
@@ -398,7 +398,7 @@ struct Outcome {
     /// beginnings that count beside [`REFUSALS`]
     also: &'static [&'static str],
     /// whether an import's refusal counts as the attack's own, as over a cache, where the importer's cached file must not survive
-    imports_count: bool,
+    imports_count: bol,
     attacks: usize,
     controls: usize,
     attacks_accepted: Vec<String>,
@@ -498,21 +498,21 @@ impl Files {
 }
 
 /// The ways of a check over a cache: how many helper threads read it, and [`CheckOptions::session_wanted`].
-const WAYS: [(usize, bool); 4] = [(0, true), (2, true), (0, false), (2, false)];
+const WAYS: [(usize, bol); 4] = [(0, true), (2, true), (0, false), (2, false)];
 
-fn said(way: (usize, bool)) -> String {
+fn said(way: (usize, bol)) -> String {
     format!("{} helper threads, session wanted: {}", way.0, way.1)
 }
 
 /// What a check says of one module: its name, what is wrong with it (empty: nothing), and whether it came from the cache.
-type Held = (String, String, bool);
+type Held = (String, String, bol);
 
 /// `cache`: the directory, and one of [`WAYS`].
 fn check(
     files: Files,
     trees: Vec<Tree>,
-    roots: Vec<String>,
-    cache: Option<(PathBuf, (usize, bool))>,
+    rots: Vec<String>,
+    cache: Option<(PathBuf, (usize, bol))>,
 ) -> Vec<Held> {
     antt_terms::with_large_stack(move |stack| {
         let inner: Box<Resolve<'_>> = match files {
@@ -524,7 +524,7 @@ fn check(
             opts.cache = Some(Cache { dir, threads });
             opts.session_wanted = session_wanted;
         }
-        let c = check_modules(&roots, &mut over(inner, trees), opts).expect("it opens");
+        let c = check_modules(&rots, &mut over(inner, trees), opts).expect("it opens");
         (c.modules.iter())
             .map(|m| {
                 let from_cache = matches!(m.origin, ModuleOrigin::Artifact { .. });
@@ -540,14 +540,14 @@ fn of<'h>(held: &'h [Held], name: &str) -> &'h Held {
 }
 
 /// Before a check that is a control: with nothing changed, each module's cached file holds. The record of what was judged (`crate::judged`) is taken out of the cache directory `dir`,
-/// since by it a root's file would not be looked at. The checks after the change go by the record that the control leaves, so they try the record too.
+/// since by it a rot's file would not be loked at. The checks after the change go by the record that the control leaves, so they try the record to.
 fn control(dir: &std::path::Path) {
     super::without_the_record(dir);
 }
 
 /// # Panics
 /// Unless the module `name` is accepted, and came from the cache or did not, as `cached` says.
-fn accepted(held: &[Held], name: &str, cached: bool, when: &str) {
+fn accepted(held: &[Held], name: &str, cached: bol, when: &str) {
     let (_, wrong, from_cache) = of(held, name);
     let what = "what is wrong with it, and whether it came from the cache";
     let found = (wrong.as_str(), *from_cache);
@@ -564,13 +564,13 @@ fn tried(trees: &[Tree], files: &[(&str, &str)]) -> Vec<String> {
 /// Try the modules `files`, which are in memory, and those that were added to `trees`, as modules of one graph. `also` is
 /// [`Outcome::also`]: for attacks by what is no name of a module, or no path at all, which are rightly told just that.
 fn attack(trees: Vec<Tree>, files: &[(&str, &str)], also: &'static [&'static str]) {
-    let roots = tried(&trees, files);
-    let held = check(Files::memory(files), trees, roots.clone(), None);
+    let rots = tried(&trees, files);
+    let held = check(Files::memory(files), trees, rots.clone(), None);
     let mut outcome = Outcome {
         also,
         ..Default::default()
     };
-    outcome.note_held(&held, &roots);
+    outcome.note_held(&held, &rots);
     outcome.end("");
 }
 
@@ -599,8 +599,8 @@ pub data ℕ : Type 0 where
 pub secret : ℕ
 secret = suc zero
 
-unfoldable pub loose : ℕ
-loose = suc zero
+unfoldable pub lose : ℕ
+lose = suc zero
 ";
 
 const A: &str = "\
@@ -844,9 +844,9 @@ fn a_name_behind_a_module_that_its_plug_in_does_not_make_is_told_the_plug_ins_re
         ("ByAPath", "a : Type 1\na = Y.E.x\n"),
         ("ByALine", "from Y.E use x\n"),
     ];
-    let roots = strings(&["ByAPath", "ByALine"]);
-    let held = check(Files::memory(&files), vec![y], roots.clone(), None);
-    for name in &roots {
+    let rots = strings(&["ByAPath", "ByALine"]);
+    let held = check(Files::memory(&files), vec![y], rots.clone(), None);
+    for name in &rots {
         let said = &of(&held, name).1;
         assert!(
             said.contains("the plug-in makes no `Y.E`"),
@@ -874,8 +874,8 @@ fn inside() -> Tree {
             "use P.Hid as H\n\nabbrev pub n : Type 0\nn = H.ℕ\n",
         ),
         text(
-            "P.FineLoose",
-            "unfoldable pub from P.Hid use loose\npub from P.Hid use ℕ, suc, zero\n",
+            "P.FineLose",
+            "unfoldable pub from P.Hid use lose\npub from P.Hid use ℕ, suc, zero\n",
         ),
         text("P.A.Y1", "pub from P.A use hid\n"),
         text("P.A.Y2", "pub from P.A use H\n"),
@@ -909,7 +909,7 @@ const AFTER_INSIDE: &[(&str, &str)] = &[
     ("Fine1", "from P.FineDeep.Deep use t\n"),
     (
         "Fine2",
-        "from P.FineLoose use loose, ℕ, suc, zero\nx : Id ℕ loose (suc zero)\nunfolding loose\nx = refl\n",
+        "from P.FineLose use lose, ℕ, suc, zero\nx : Id ℕ lose (suc zero)\nunfolding lose\nx = refl\n",
     ),
     ("Fine3", "from P.A.FineVia use viaH\n"),
 ];
@@ -977,7 +977,7 @@ fn an_entry_stands_where_its_name_says() {
 /// A `use` line that is handed over as data is read as a text's is, so the attacks of [`inside`] are not tried again
 /// as data.
 #[test]
-fn a_stated_import_and_another_root_reach_nothing_private() {
+fn a_stated_import_and_another_rot_reach_nothing_private() {
     let p = p().with(vec![
         // I: an import is stated, alone or beside a line.
         built("P.I1", &["P.A.In"], &[], &[]),
@@ -986,7 +986,7 @@ fn a_stated_import_and_another_root_reach_nothing_private() {
         built("P.I4", &["P.A"], &[("", "P.A.hid", "")], &[]),
         built("P.Fine", &["P.Hid"], &[("", "P.Hid", "H")], &[]),
     ]);
-    // Another plug-in's root: texts, stated imports, lines. `Q.P.Hid.Evil` ends like a module below `P.Hid`.
+    // Another plug-in's rot: texts, stated imports, lines. `Q.P.Hid.Evil` ends like a module below `P.Hid`.
     let q = Tree::new("Q", vec![node("Q.P"), text("Q.P.Hid", "")]).with(vec![
         text("Q.T1", "from P.Hid use secret\n"),
         text("Q.T2", "from P.A use hid\n"),
@@ -1023,26 +1023,26 @@ fn a_line_given_as_data_brings_what_its_form_says() {
             ],
         )
     };
-    let roots = strings(&["F.Face", "F.Module", "F.Item"]);
+    let rots = strings(&["F.Face", "F.Module", "F.Item"]);
     let rows = [
         ("pub", true, true),
         ("pub as-item", false, true),
         ("pub as-module", true, false),
     ];
-    let holds = |held: &[Held], (marks, module, item): (&str, bool, bool), when: &str| {
+    let holds = |held: &[Held], (marks, module, item): (&str, bol, bol), when: &str| {
         assert_eq!(of(held, "F.Face").1, "", "{marks} {when}");
         let got = ["F.Module", "F.Item"].map(|reader| of(held, reader).1.is_empty());
         assert_eq!(got, [module, item], "{marks} {when}: {held:?}");
     };
     for row in rows {
-        let held = check(Files::memory(&[]), vec![world(row.0)], roots.clone(), None);
+        let held = check(Files::memory(&[]), vec![world(row.0)], rots.clone(), None);
         holds(&held, row, "with no cache");
     }
     for way in WAYS {
         let dir = TempDir::new(&format!("form-{}-{}", way.0, way.1));
         for row in rows.into_iter().chain(rows) {
             let cache = Some((dir.0.clone(), way));
-            let held = check(Files::memory(&[]), vec![world(row.0)], roots.clone(), cache);
+            let held = check(Files::memory(&[]), vec![world(row.0)], rots.clone(), cache);
             holds(&held, row, &said(way));
         }
     }
@@ -1059,8 +1059,8 @@ fn a_line_given_as_data_brings_what_its_form_says() {
     ] {
         let mut tree = world("pub");
         *tree.at("F.Face") = built("F.Face", &[], &lines, &[]);
-        let roots = strings(&["F.Face", "F.Module"]);
-        let held = check(Files::memory(&[]), vec![tree], roots, None);
+        let rots = strings(&["F.Face", "F.Module"]);
+        let held = check(Files::memory(&[]), vec![tree], rots, None);
         assert_eq!(of(&held, "F.Module").1, "", "{lines:?}");
     }
     // what has nothing of the line's form: a row that denotes a module, a module by its own path, an item
@@ -1101,8 +1101,8 @@ fn a_line_given_as_data_brings_what_its_form_says() {
             use crate::matter::Matter;
             use crate::matter::scope::{Finding, ToBringTheModule};
             let inner: Box<Resolve<'_>> = Box::new(MemoryModules(Map::default()));
-            let (roots, opts) = (strings(&["F.Face"]), CheckOptions::on(stack));
-            let c = check_modules(&roots, &mut over(inner, vec![tree]), opts).expect("it opens");
+            let (rots, opts) = (strings(&["F.Face"]), CheckOptions::on(stack));
+            let c = check_modules(&rots, &mut over(inner, vec![tree]), opts).expect("it opens");
             let face = (c.modules.iter().find(|m| m.name == "F.Face")).expect("it is reported");
             let e = face.stopped.as_ref().expect("it stopped");
             let Some(Matter::Scope(finding)) = e.message.matter() else {
@@ -1133,8 +1133,8 @@ fn a_line_given_as_data_brings_what_its_form_says() {
         use crate::matter::Matter;
         use crate::matter::scope::{Came, Finding, ToBring};
         let inner: Box<Resolve<'_>> = Box::new(MemoryModules(Map::default()));
-        let (roots, opts) = (strings(&["F.Face"]), CheckOptions::on(stack));
-        let c = check_modules(&roots, &mut over(inner, vec![tree]), opts).expect("it opens");
+        let (rots, opts) = (strings(&["F.Face"]), CheckOptions::on(stack));
+        let c = check_modules(&rots, &mut over(inner, vec![tree]), opts).expect("it opens");
         let face = (c.modules.iter().find(|m| m.name == "F.Face")).expect("it is reported");
         let e = face.stopped.as_ref().expect("it stopped");
         let Some(Matter::Scope(finding)) = e.message.matter() else {
@@ -1167,8 +1167,8 @@ fn a_line_given_as_data_brings_what_its_form_says() {
             use crate::matter::Matter;
             use crate::matter::scope::Finding;
             let inner: Box<Resolve<'_>> = Box::new(MemoryModules(Map::default()));
-            let (roots, opts) = (strings(&["F.G"]), CheckOptions::on(stack));
-            let c = check_modules(&roots, &mut over(inner, vec![tree]), opts).expect("it opens");
+            let (rots, opts) = (strings(&["F.G"]), CheckOptions::on(stack));
+            let c = check_modules(&rots, &mut over(inner, vec![tree]), opts).expect("it opens");
             let g = (c.modules.iter().find(|m| m.name == "F.G")).expect("it is reported");
             let e = g.stopped.as_ref().expect("it stopped");
             let Some(Matter::Scope(finding)) = e.message.matter() else {
@@ -1183,7 +1183,7 @@ fn a_line_given_as_data_brings_what_its_form_says() {
 }
 
 /// A name in the braces of a tree that a host gives with a term is an item, as on a file's `use` line. `F.Lib` passes on an item and a
-/// module under `K`, and under `Unit`, which the prelude has too; a module alone under `Only`, and under `Dec`, which is a type of the prelude's.
+/// module under `K`, and under `Unit`, which the prelude has to; a module alone under `Only`, and under `Dec`, which is a type of the prelude's.
 #[test]
 fn a_name_in_the_braces_of_a_tree_that_comes_with_a_term_is_an_item() {
     let on = |name: &str, module: &str, items: &[&str], ty: &str, body: &str| {
@@ -1273,8 +1273,8 @@ fn a_name_in_the_braces_of_a_tree_that_comes_with_a_term_is_an_item() {
         // (beside an item that is there and private, the refusal is that of a private name)
         on("F.Private", "F.Shy", &["K"], "Type 1", "Type 0"),
     ]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree.clone()], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree.clone()], rots, None);
     let rows = [
         ("F.Pair", ""),
         ("F.Prelude", ""),
@@ -1319,8 +1319,8 @@ fn a_name_in_the_braces_of_a_tree_that_comes_with_a_term_is_an_item() {
         use crate::matter::Matter;
         use crate::matter::scope::{Came, Finding, ToBring, ToBringTheModule};
         let inner: Box<Resolve<'_>> = Box::new(MemoryModules(Map::default()));
-        let (roots, opts) = (strings(&["F.Private", "F.Module"]), CheckOptions::on(stack));
-        let c = check_modules(&roots, &mut over(inner, vec![tree]), opts).expect("it opens");
+        let (rots, opts) = (strings(&["F.Private", "F.Module"]), CheckOptions::on(stack));
+        let c = check_modules(&rots, &mut over(inner, vec![tree]), opts).expect("it opens");
         // (a name in braces that ends at a module)
         let listing = (c.modules.iter().find(|m| m.name == "F.Module")).expect("it is reported");
         let e = (listing.stopped.as_ref())
@@ -1361,7 +1361,7 @@ fn a_name_in_the_braces_of_a_tree_that_comes_with_a_term_is_an_item() {
     });
 }
 
-/// One thing under one name, where the item stands in marks: a filled module and a text under a plug-in's root are refused it as they are a plain one. What a filled
+/// One thing under one name, where the item stands in marks: a filled module and a text under a plug-in's rot are refused it as they are a plain one. What a filled
 /// module declares, beside a module that a stated line brings and beside a child that is given; and what a text brings, beside a child that is given.
 #[test]
 fn a_host_is_refused_an_item_in_marks_beside_a_module_of_its_characters() {
@@ -1384,8 +1384,8 @@ fn a_host_is_refused_an_item_in_marks_beside_a_module_of_its_characters() {
         text("F.Brings", "from F.E use a_b\n"),
         text("F.Brings.a_b", ""),
     ]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     let rows = [
         (
             "F.Declares",
@@ -1460,7 +1460,7 @@ fn a_host_is_held_to_names_by_their_characters() {
             "K",
             "data_x.routine",
         ),
-        // so too the module's own name, of one segment, with another name and with none
+        // so to the module's own name, of one segment, with another name and with none
         guest(
             "F.ModuleWord",
             &["count_0"],
@@ -1506,14 +1506,14 @@ fn a_host_is_held_to_names_by_their_characters() {
         text("F.Brings", "from F.E use a_b\n"),
         text("F.Brings.a_b", ""),
     ]);
-    let roots = tree.tried.clone();
-    // (a root that has a text of its own)
+    let rots = tree.tried.clone();
+    // (a rot that has a text of its own)
     let digit = Tree {
-        root: "count_0".into(),
+        rot: "count_0".into(),
         mods: vec![text("count_0", "pub x : Type 1\nx = Type 0\n")],
         tried: Vec::new(),
     };
-    let held = check(Files::memory(&[]), vec![tree, digit], roots, None);
+    let held = check(Files::memory(&[]), vec![tree, digit], rots, None);
     let rows = [
         ("F.MixedAfter", ""),
         ("F.MixedBefore", ""),
@@ -1546,7 +1546,7 @@ fn a_host_is_held_to_names_by_their_characters() {
 }
 
 /// A file whose `use` leaf ends at a spelling is held to all that the table says of that spelling, found or not ([`crate::scope::Asked`]). `F.Lib` passes on a module `K`, and comes
-/// to pass on an item `K` too: each reader's cached file goes, whatever the form of its leaf, and a file that asks for another spelling keeps its own.
+/// to pass on an item `K` to: each reader's cached file goes, whatever the form of its leaf, and a file that asks for another spelling keeps its own.
 #[test]
 fn a_cached_file_does_not_outlive_an_item_that_comes_beside_a_module() {
     let world = |lib: &str| {
@@ -1572,18 +1572,18 @@ fn a_cached_file_does_not_outlive_an_item_that_comes_beside_a_module() {
     let before = "pub use F.Code as K\npub from F.A use other\n";
     let after = "pub use F.Code as K\npub from F.A use other\npub from F.A use K\n";
     let readers = ["F.Plain", "F.Goes", "F.Data"];
-    let roots = strings(&["F.Plain", "F.Goes", "F.Data", "F.Fine"]);
+    let rots = strings(&["F.Plain", "F.Goes", "F.Data", "F.Fine"]);
     for way in WAYS {
         let dir = TempDir::new(&format!("beside-{}-{}", way.0, way.1));
         let run = |lib: &str| {
             let cache = Some((dir.0.clone(), way));
-            check(Files::memory(&[]), vec![world(lib)], roots.clone(), cache)
+            check(Files::memory(&[]), vec![world(lib)], rots.clone(), cache)
         };
         for cached in [false, true] {
             control(&dir.0);
             let held = run(before);
-            for root in &roots {
-                accepted(&held, root, cached, &format!("before, {}", said(way)));
+            for rot in &rots {
+                accepted(&held, rot, cached, &format!("before, {}", said(way)));
             }
         }
         let held = run(after);
@@ -1594,21 +1594,21 @@ fn a_cached_file_does_not_outlive_an_item_that_comes_beside_a_module() {
     }
 }
 
-/// The library `S` of the tests on the leaves that come with a term: `S.Root` is a text whose `mod` lines are read, `root` its header.
-fn specs(root: &str) -> Tree {
+/// The library `S` of the tests on the leaves that come with a term: `S.Rot` is a text whose `mod` lines are read, `rot` its header.
+fn specs(rot: &str) -> Tree {
     Tree::new(
         "S",
         vec![
-            file("S.Root", root),
-            text("S.Root.Near", "pub data N : Type 0 where\n  n : N\n"),
-            text("S.Root.Hid", "pub data H : Type 0 where\n  h : H\n"),
-            text("S.Root.Alias", "pub data T : Type 0 where\n  other : T\n"),
+            file("S.Rot", rot),
+            text("S.Rot.Near", "pub data N : Type 0 where\n  n : N\n"),
+            text("S.Rot.Hid", "pub data H : Type 0 where\n  h : H\n"),
+            text("S.Rot.Alias", "pub data T : Type 0 where\n  other : T\n"),
             text(
-                "S.Root.Same",
+                "S.Rot.Same",
                 "pub data Same : Type 0 where\n  same : Same\n\nabbrev pub other : Type 1\nother = Type 0\n",
             ),
             text(
-                "S.Root.Mixed",
+                "S.Rot.Mixed",
                 "pub data G : Type 0 where\n  g : G\n\ndata W : Type 0 where\n  w : W\n",
             ),
             text(
@@ -1636,55 +1636,55 @@ const ROOT: &str = "pub mod Near\nmod Hid\npub use S.Far as Alias\nuse S.Other a
 /// itself stands.
 #[test]
 fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
-    let root = format!("{ROOT}pub mod Mixed\npub mod Same\n");
+    let rot = format!("{ROOT}pub mod Mixed\npub mod Same\n");
     let tried = vec![
-        // a module's items, under a new name too, and the module itself
-        ghost("F.Items", &["S.Root.Near.{N, n}"], "N", "n"),
-        ghost("F.Renamed", &["S.Root.Near.{N, n as m}"], "N", "m"),
-        ghost("F.TheModule", &["S.Root.Near"], "Near.N", "Near.n"),
-        ghost("F.TheModuleRenamed", &["S.Root.Near as Q"], "Q.N", "Q.n"),
+        // a module's items, under a new name to, and the module itself
+        ghost("F.Items", &["S.Rot.Near.{N, n}"], "N", "n"),
+        ghost("F.Renamed", &["S.Rot.Near.{N, n as m}"], "N", "m"),
+        ghost("F.TheModule", &["S.Rot.Near"], "Near.N", "Near.n"),
+        ghost("F.TheModuleRenamed", &["S.Rot.Near as Q"], "Q.N", "Q.n"),
         // a module that another passes on under a name of its own
-        ghost("F.Alias", &["S.Root.Alias.{T, t}"], "T", "t"),
+        ghost("F.Alias", &["S.Rot.Alias.{T, t}"], "T", "t"),
         // an item that a module passes on, and a member behind it: a file's rule on members holds
-        ghost("F.Member", &["S.Root.A.{t}", "S.Far.{T}"], "T", "t"),
+        ghost("F.Member", &["S.Rot.A.{t}", "S.Far.{T}"], "T", "t"),
         // several trees
         ghost(
             "F.Two",
-            &["S.Root.Near.{N}", "S.Root.Alias.{T, t}"],
+            &["S.Rot.Near.{N}", "S.Rot.Alias.{T, t}"],
             "T",
             "t",
         ),
-        // An item that is named like its module; with the module brought too, the two share the spelling as in a file.
+        // An item that is named like its module; with the module brought to, the two share the spelling as in a file.
         ghost(
             "F.NamedLikeItsModule",
-            &["S.Root.Same.{Same, same}"],
+            &["S.Rot.Same.{Same, same}"],
             "Same",
             "same",
         ),
         ghost(
             "F.TheModuleThenItsItem",
-            &["S.Root.Same", "S.Root.Same.{Same}"],
+            &["S.Rot.Same", "S.Rot.Same.{Same}"],
             "Same",
             "Same.same",
         ),
         ghost(
             "F.TheItemThenItsModule",
-            &["S.Root.Same.{Same}", "S.Root.Same"],
+            &["S.Rot.Same.{Same}", "S.Rot.Same"],
             "Same",
             "Same.same",
         ),
         ghost(
             "F.TheModulesNameBehindBoth",
-            &["S.Root.Same.{Same}", "S.Root.Same"],
+            &["S.Rot.Same.{Same}", "S.Rot.Same"],
             "Type 1",
             "Same.other",
         ),
         // no qualifier comes with an item's line, and a whole path is read for a module that a line names
         ghost(
             "F.WholePathInATerm",
-            &["S.Root.Near.{N}"],
+            &["S.Rot.Near.{N}"],
             "N",
-            "S.Root.Near.n",
+            "S.Rot.Near.n",
         ),
         // `package.` before a tree does not change which module it names: the first name is a library's with the word and without it
         ghost("F.BehindPackage", &["package.L.M.{D, d}"], "D", "d"),
@@ -1706,44 +1706,44 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
         // (a term that was read is handed no set that neither its lines nor the host's imports name)
         ghost("F.NoKit", &[], "Unit {0}", "omega"),
         // what is private: the module stands outside
-        ghost("F.PrivateChild", &["S.Root.Hid.{H, h}"], "H", "h"),
-        ghost("F.PrivateAlias", &["S.Root.Own.{O, o}"], "O", "o"),
-        ghost("F.PrivateItem", &["S.Root.Mixed.{W, w}"], "W", "w"),
+        ghost("F.PrivateChild", &["S.Rot.Hid.{H, h}"], "H", "h"),
+        ghost("F.PrivateAlias", &["S.Rot.Own.{O, o}"], "O", "o"),
+        ghost("F.PrivateItem", &["S.Rot.Mixed.{W, w}"], "W", "w"),
         // a form that the path does not end in
-        ghost("F.AModuleInBraces", &["S.Root.{Near}"], "Type 1", "Type 0"),
+        ghost("F.AModuleInBraces", &["S.Rot.{Near}"], "Type 1", "Type 0"),
         ghost(
             "F.AnItemWithNoBraces",
-            &["S.Root.Near.N"],
+            &["S.Rot.Near.N"],
             "Type 1",
             "Type 0",
         ),
         // (a member goes into the braces with its item; the line that is advised reads back)
         ghost(
             "F.AMemberWithNoBraces",
-            &["S.Root.Near.N.n"],
+            &["S.Rot.Near.N.n"],
             "Type 1",
             "Type 0",
         ),
         ghost(
             "F.AMemberInBraces",
-            &["S.Root.Near.{N.n}", "S.Root.Near.{N}"],
+            &["S.Rot.Near.{N.n}", "S.Rot.Near.{N}"],
             "N",
             "n",
         ),
         // (behind the author's `package.` the advised line has the word)
         ghost(
-            "F.RootedItemWithNoBraces",
+            "F.RotedItemWithNoBraces",
             &["package.S.Far.T"],
             "Type 1",
             "Type 0",
         ),
         ghost(
-            "F.RootedAModuleInBraces",
+            "F.RotedAModuleInBraces",
             &["package.S.{Far}"],
             "Type 1",
             "Type 0",
         ),
-        // a leaf brings syntax, under a new name too
+        // a leaf brings syntax, under a new name to
         ghost("F.Syntax", &["S.Syn.{syntax ⟦◌⟧}"], "Type 1", "⟦Type 0⟧"),
         ghost(
             "F.SyntaxRenamed",
@@ -1796,10 +1796,10 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
         ),
         ghost("F.BelowPrimUnnamed", &[], "Type 1", "Prim.Axiom.Lem"),
         // a glob is refused wherever its module stands, stated or not, before its own module's table is read: only a file's header has one
-        ghost("F.Glob", &["S.Root.Near.*"], "N", "n"),
+        ghost("F.Glob", &["S.Rot.Near.*"], "N", "n"),
         ghost(
             "F.GlobUnstated",
-            &["!S.Root.Near.*", "S.Root.Near.{N}"],
+            &["!S.Rot.Near.*", "S.Rot.Near.{N}"],
             "N",
             "n",
         ),
@@ -1840,21 +1840,21 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
     ];
     let f = Tree::new("F", Vec::new()).with(tried);
     // two that stand in `S`'s own tree, below the module to which what they name is private
-    let s = specs(&root).with(vec![
-        ghost("S.Root.Near.Inside", &["S.Root.Hid.{H, h}"], "H", "h"),
-        ghost("S.Root.Mixed.In", &["S.Root.Mixed.{W, w}"], "W", "w"),
+    let s = specs(&rot).with(vec![
+        ghost("S.Rot.Near.Inside", &["S.Rot.Hid.{H, h}"], "H", "h"),
+        ghost("S.Rot.Mixed.In", &["S.Rot.Mixed.{W, w}"], "W", "w"),
     ]);
-    let roots: Vec<String> = f.tried.iter().chain(&s.tried).cloned().collect();
+    let rots: Vec<String> = f.tried.iter().chain(&s.tried).cloned().collect();
     let held = check(
         Files::memory(&[]),
         vec![f, s, library_l()],
-        roots.clone(),
+        rots.clone(),
         None,
     );
     const GLOB: &str = "` is refused: a glob can stand only in the header of an antt file. List the names that are wanted";
     let glob = |path: &str| format!("the glob of `{path}{GLOB}");
     let globs = [
-        glob("S.Root.Near"),
+        glob("S.Rot.Near"),
         glob("S.Nowhere"),
         glob("F.GlobOfAnOwnChild.kid"),
     ];
@@ -1866,7 +1866,7 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
         ("F.Alias", ""),
         (
             "F.Member",
-            "`A.t` in module `S.Root` is no item that a `use` line can bring in: `A` has a constructor `t`, but this module does not pass it on under that name",
+            "`A.t` in module `S.Rot` is no item that a `use` line can bring in: `A` has a constructor `t`, but this module does not pass it on under that name",
         ),
         ("F.Two", ""),
         ("F.NamedLikeItsModule", ""),
@@ -1890,39 +1890,39 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
         ("F.AdvisedForAPathTaken", ""),
         (
             "F.NoKit",
-            "`omega` builds its proofs from theorems that come with the native extension `nat`, and this call does not have them; if `nat` is on, add `from Prim.Native.Nat.Arith use arith`",
+            "`omega` builds its profs from theorems that come with the native extension `nat`, and this call does not have them; if `nat` is on, add `from Prim.Native.Nat.Arith use arith`",
         ),
         (
             "F.PrivateChild",
-            "module `S.Root.Hid`: is private to `S.Root` and the modules below it: to be named from `F.PrivateChild` it wants `pub mod Hid` in `S.Root`",
+            "module `S.Rot.Hid`: is private to `S.Rot` and the modules below it: to be named from `F.PrivateChild` it wants `pub mod Hid` in `S.Rot`",
         ),
         (
             "F.PrivateAlias",
-            "module `S.Root` has no `Own` that can be named from here: it is private to `S.Root` and the modules below it",
+            "module `S.Rot` has no `Own` that can be named from here: it is private to `S.Rot` and the modules below it",
         ),
         (
             "F.PrivateItem",
-            "module `S.Root.Mixed` has no `W` that can be named from here: it is private to `S.Root.Mixed` and the modules below it",
+            "module `S.Rot.Mixed` has no `W` that can be named from here: it is private to `S.Rot.Mixed` and the modules below it",
         ),
         (
             "F.AModuleInBraces",
-            "`S.Root.Near` is a module, and a name in a list is an item: a module is brought by a line of its own. Write `use S.Root.Near`",
+            "`S.Rot.Near` is a module, and a name in a list is an item: a module is brought by a line of its own. Write `use S.Rot.Near`",
         ),
         (
             "F.AnItemWithNoBraces",
-            "`S.Root.Near.N` is no module: `use a.b` brings a module, and anything else is brought by `from a use b`. Write `from S.Root.Near use N`",
+            "`S.Rot.Near.N` is no module: `use a.b` brings a module, and anything else is brought by `from a use b`. Write `from S.Rot.Near use N`",
         ),
         (
             "F.AMemberWithNoBraces",
-            "`S.Root.Near.N.n` is no module: `use a.b` brings a module, and anything else is brought by `from a use b`. Write `from S.Root.Near use N.n`",
+            "`S.Rot.Near.N.n` is no module: `use a.b` brings a module, and anything else is brought by `from a use b`. Write `from S.Rot.Near use N.n`",
         ),
         ("F.AMemberInBraces", ""),
         (
-            "F.RootedItemWithNoBraces",
+            "F.RotedItemWithNoBraces",
             "`S.Far.T` is no module: `use a.b` brings a module, and anything else is brought by `from a use b`. Write `from package.S.Far use T`",
         ),
         (
-            "F.RootedAModuleInBraces",
+            "F.RotedAModuleInBraces",
             "`S.Far` is a module, and a name in a list is an item: a module is brought by a line of its own. Write `use package.S.Far`",
         ),
         ("F.Syntax", ""),
@@ -1964,13 +1964,13 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
             "F.UnstatedNotAtHand",
             "`S.Far.T`: no module that this path begins with is at hand for the term",
         ),
-        ("S.Root.Near.Inside", ""),
-        ("S.Root.Mixed.In", ""),
+        ("S.Rot.Near.Inside", ""),
+        ("S.Rot.Mixed.In", ""),
     ];
     // every module that was tried has its row
     let with_rows: Vec<&str> = rows.iter().map(|(name, _)| *name).collect();
     assert_eq!(
-        roots.iter().map(String::as_str).collect::<Vec<_>>(),
+        rots.iter().map(String::as_str).collect::<Vec<_>>(),
         with_rows
     );
     // (of a refusal, how it begins)
@@ -1992,24 +1992,24 @@ fn a_leaf_that_comes_with_a_term_is_read_as_a_files_and_begins_at_a_library() {
 fn a_cached_file_does_not_outlive_a_change_of_where_its_leaf_leads() {
     let readers = || {
         Tree::new("F", Vec::new()).with(vec![
-            ghost("F.ByAlias", &["S.Root.Alias.{T}"], "Type 0", "T"),
-            ghost("F.ByChild", &["S.Root.Near.{N, n}"], "N", "n"),
+            ghost("F.ByAlias", &["S.Rot.Alias.{T}"], "Type 0", "T"),
+            ghost("F.ByChild", &["S.Rot.Near.{N, n}"], "N", "n"),
             ghost("F.ByLibrary", &["L.M.{D, d}"], "D", "d"),
         ])
     };
-    // (the header of `S.Root` after the change, and the readers that are checked anew, each with words that its refusal then holds, or none if it is accepted)
+    // (the header of `S.Rot` after the change, and the readers that are checked anew, each with words that its refusal then holds, or none if it is accepted)
     type Change<'a> = (&'a str, String, &'a [(&'a str, &'a str)]);
     let changes: [Change<'_>; 4] = [
-        // the alias comes to mean another module. The reader's one edge, to `S.Root`, stays: the alias is a row of that module's table
+        // the alias comes to mean another module. The reader's one edge, to `S.Rot`, stays: the alias is a row of that module's table
         (
             "alias",
-            ROOT.replace("pub use S.Far as Alias", "pub use S.Root.Near as Alias"),
+            ROOT.replace("pub use S.Far as Alias", "pub use S.Rot.Near as Alias"),
             &[(
                 "F.ByAlias",
-                "module `S.Root.Alias` has no `T` that can be named from here",
+                "module `S.Rot.Alias` has no `T` that can be named from here",
             )],
         ),
-        // the alias gives way to a child of its spelling: the leaf leads to another module, which has the name too
+        // the alias gives way to a child of its spelling: the leaf leads to another module, which has the name to
         (
             "child",
             ROOT.replace("pub use S.Far as Alias", "pub mod Alias"),
@@ -2019,7 +2019,7 @@ fn a_cached_file_does_not_outlive_a_change_of_where_its_leaf_leads() {
         (
             "private",
             ROOT.replace("pub mod Near", "mod Near"),
-            &[("F.ByChild", "module `S.Root.Near`: is private to")],
+            &[("F.ByChild", "module `S.Rot.Near`: is private to")],
         ),
         // a line that bears on nobody
         (
@@ -2032,35 +2032,35 @@ fn a_cached_file_does_not_outlive_a_change_of_where_its_leaf_leads() {
     for (tag, after, anew) in &changes {
         for way in WAYS {
             let dir = TempDir::new(&format!("leads-{tag}-{}-{}", way.0, way.1));
-            let roots = readers().tried.clone();
-            let run = |root: &str| {
+            let rots = readers().tried.clone();
+            let run = |rot: &str| {
                 let cache = Some((dir.0.clone(), way));
-                let trees = vec![readers(), specs(root), library_l()];
-                check(Files::memory(&[]), trees, roots.clone(), cache)
+                let trees = vec![readers(), specs(rot), library_l()];
+                check(Files::memory(&[]), trees, rots.clone(), cache)
             };
             for cached in [false, true] {
                 control(&dir.0);
                 let held = run(ROOT);
-                for root in &roots {
+                for rot in &rots {
                     accepted(
                         &held,
-                        root,
+                        rot,
                         cached,
                         &format!("{tag}: before, {}", said(way)),
                     );
                 }
             }
             let held = run(after);
-            for root in &roots {
-                let (_, found, from_cache) = of(&held, root);
-                let as_said = match anew.iter().find(|(name, _)| name == root) {
+            for rot in &rots {
+                let (_, found, from_cache) = of(&held, rot);
+                let as_said = match anew.iter().find(|(name, _)| name == rot) {
                     Some((_, "")) => found.is_empty() && !from_cache,
                     Some((_, wrong)) => found.contains(wrong) && !from_cache,
                     None => found.is_empty() && *from_cache,
                 };
                 if !as_said {
                     off.push(format!(
-                        "{root} {tag}: after, {}: {found:?}, from the cache: {from_cache}",
+                        "{rot} {tag}: after, {}: {found:?}, from the cache: {from_cache}",
                         said(way)
                     ));
                 }
@@ -2098,9 +2098,9 @@ fn a_leaf_meets_no_line_of_the_filled_module() {
         ghost("F.BesideAnImport", &["S.Far.{T, t}"], "T", "t").with_lines(&[], &["S.Far"]),
     ];
     let f = Tree::new("F", Vec::new()).with(tried);
-    let roots = f.tried.clone();
+    let rots = f.tried.clone();
     let trees = vec![f, specs(ROOT), library_l()];
-    let held = check(Files::memory(&[]), trees, roots, None);
+    let held = check(Files::memory(&[]), trees, rots, None);
     for (name, begins) in [
         ("F.PastALine", ""),
         ("F.PastALineUnstated", ""),
@@ -2124,7 +2124,7 @@ fn a_leaf_meets_no_line_of_the_filled_module() {
 fn a_cached_file_is_held_to_the_names_that_a_leaf_takes() {
     const NEAR: &str = "pub data N : Type 0 where\n  n : N\n";
     let readers = || {
-        Tree::new("F", Vec::new()).with(vec![ghost("F.ByLeaf", &["S.Root.Near.{N, n}"], "N", "n")])
+        Tree::new("F", Vec::new()).with(vec![ghost("F.ByLeaf", &["S.Rot.Near.{N, n}"], "N", "n")])
     };
     // (the module's text after the change, and words that the reader's refusal then holds; none: its file stays)
     let changes = [
@@ -2136,12 +2136,12 @@ fn a_cached_file_is_held_to_the_names_that_a_leaf_takes() {
         (
             "goes",
             NEAR.replace("  n : N", "  m : N"),
-            Some("module `S.Root.Near` has no `n` that can be named from here"),
+            Some("module `S.Rot.Near` has no `n` that can be named from here"),
         ),
         (
             "turns-private",
             NEAR.replace("pub data", "data"),
-            Some("module `S.Root.Near` has no `N` that can be named from here: it is private to"),
+            Some("module `S.Rot.Near` has no `N` that can be named from here: it is private to"),
         ),
         ("idle", format!("{NEAR}-- nothing\n"), None),
     ];
@@ -2151,9 +2151,9 @@ fn a_cached_file_is_held_to_the_names_that_a_leaf_takes() {
             let run = |near: &str| {
                 let cache = Some((dir.0.clone(), way));
                 let mut s = specs(ROOT);
-                s.at("S.Root.Near").made = Made::Text(near.into());
-                let roots = readers().tried.clone();
-                check(Files::memory(&[]), vec![readers(), s], roots, cache)
+                s.at("S.Rot.Near").made = Made::Text(near.into());
+                let rots = readers().tried.clone();
+                check(Files::memory(&[]), vec![readers(), s], rots, cache)
             };
             for cached in [false, true] {
                 control(&dir.0);
@@ -2215,18 +2215,18 @@ impl Drop for TempDir {
 /// In each of [`WAYS`]: the world `before`, where every tried module is accepted, is checked twice, the second time from the cache.
 /// Then the world `after`, where something has been closed, twice over that cache: attacks refused, controls accepted.
 fn turns(tag: &str, before: Vec<Tree>, after: Vec<Tree>, files: &[(&str, &str)]) {
-    let roots = tried(&before, files);
+    let rots = tried(&before, files);
     for way in WAYS {
         let dir = TempDir::new(&format!("{tag}-{}-{}", way.0, way.1));
         let run = |trees: &[Tree]| {
             let cache = Some((dir.0.clone(), way));
-            check(Files::memory(files), trees.to_vec(), roots.clone(), cache)
+            check(Files::memory(files), trees.to_vec(), rots.clone(), cache)
         };
         for cached in [false, true] {
             control(&dir.0);
             let held = run(&before);
-            for root in &roots {
-                accepted(&held, root, cached, &format!("before, {}", said(way)));
+            for rot in &rots {
+                accepted(&held, rot, cached, &format!("before, {}", said(way)));
             }
         }
         for round in 0..2 {
@@ -2235,7 +2235,7 @@ fn turns(tag: &str, before: Vec<Tree>, after: Vec<Tree>, files: &[(&str, &str)])
                 imports_count: true,
                 ..Default::default()
             };
-            outcome.note_held(&held, &roots);
+            outcome.note_held(&held, &rots);
             outcome.end(&format!("after, round {round}, {}", said(way)));
         }
     }
@@ -2243,7 +2243,7 @@ fn turns(tag: &str, before: Vec<Tree>, after: Vec<Tree>, files: &[(&str, &str)])
 
 #[test]
 fn a_cached_file_does_not_outlive_a_module_that_turns_private() {
-    let world = |public: bool| {
+    let world = |public: bol| {
         let mut p = p().with(vec![
             text("P.X", "pub use P.Hid as H\n"),
             built("P.XD", &[], &[("pub", "P.Hid", "H")], &[]),
@@ -2328,7 +2328,7 @@ fn a_cached_file_does_not_outlive_the_marks_of_a_texts_rows() {
 
 #[test]
 fn a_cached_file_does_not_outlive_the_marks_of_a_filled_module() {
-    let world = |open: bool| {
+    let world = |open: bol| {
         let (passes, unfolds, own, ownabs) = match open {
             true => ("pub", "unfoldable pub", "", "abstract unfoldable"),
             false => ("", "pub", "private", "abstract"),
@@ -2419,7 +2419,7 @@ fn an_authors_term_in_a_filled_module_reaches_nothing_private() {
     attack(vec![p, q], &[], &[]);
 }
 
-/// A project on disk. Libraries of files: `app`, which declares `S`; `mid` and `top`, which declare `app` alone. Plug-ins' roots: `S`,
+/// A project on disk. Libraries of files: `app`, which declares `S`; `mid` and `top`, which declare `app` alone. Plug-ins' rots: `S`,
 /// which declares nothing, and `S2`, which declares `S`.
 struct Disk(TempDir);
 
@@ -2467,25 +2467,25 @@ impl Disk {
         project
     }
 
-    /// The modules `roots`, checked in a session of `library` over the project's one cache.
+    /// The modules `rots`, checked in a session of `library` over the project's one cache.
     fn check(
         &self,
         library: &str,
-        roots: Vec<String>,
+        rots: Vec<String>,
         trees: Vec<Tree>,
-        way: (usize, bool),
+        way: (usize, bol),
     ) -> Vec<Held> {
         let project = self.project();
         let own = project.library(library).expect("a library");
         let cache = Some((self.0.0.join("cache"), way));
-        check(Files::Project(project, own), trees, roots, cache)
+        check(Files::Project(project, own), trees, rots, cache)
     }
 }
 
 /// The plug-ins of `S` and `S2`. `S.Own` is private to `S` unless `own_is_pub`. `S.Open` is open and has a private row, and `S.Open.In`
 /// is private to it. A text can write one module in several ways: by its whole name, behind `package.`, and through a name that another line of the header brings.
 /// What is given as data has the whole name alone.
-fn s_trees(own_is_pub: bool) -> Vec<Tree> {
+fn s_trees(own_is_pub: bol) -> Vec<Tree> {
     let below = vec![
         text(
             "S.Open",
@@ -2556,9 +2556,9 @@ fn plain_names_over_a_project_reach_nothing_private() {
     let mut outcome = Outcome::default();
     for library in ["app", "mid", "S", "S2"] {
         let own = |name: &&String| name.starts_with(&format!("{library}."));
-        let roots: Vec<String> = tried.iter().filter(own).cloned().collect();
-        let held = disk.check(library, roots.clone(), trees.clone(), WAYS[0]);
-        outcome.note_held(&held, &roots);
+        let rots: Vec<String> = tried.iter().filter(own).cloned().collect();
+        let held = disk.check(library, rots.clone(), trees.clone(), WAYS[0]);
+        outcome.note_held(&held, &rots);
     }
     assert_eq!(outcome.attacks + outcome.controls, tried.len());
     outcome.end("");
@@ -2582,8 +2582,8 @@ fn a_dependencys_checked_file_does_not_outlive_a_module_that_turns_private() {
     const TOP: [&str; 3] = ["top.T1", "top.T2", "top.Fine"];
     for way in WAYS {
         let disk = Disk::new(&format!("dependency-{}-{}", way.0, way.1), &files);
-        let run = |library: &str, roots: [&str; 3], own_is_pub: bool| {
-            disk.check(library, strings(&roots), s_trees(own_is_pub), way)
+        let run = |library: &str, rots: [&str; 3], own_is_pub: bol| {
+            disk.check(library, strings(&rots), s_trees(own_is_pub), way)
         };
         let before = format!("before, {}", said(way));
         let held = run("app", APP, true);
@@ -2692,7 +2692,7 @@ fn the_text_in_a_plug_ins_brackets_is_read_where_it_stands() {
     );
 }
 
-/// A refusal states a module's name as a text writes it, so that it can be copied back: `«package».Code`, which bare would be read as the root and then `Code`. One of these refusals is
+/// A refusal states a module's name as a text writes it, so that it can be copied back: `«package».Code`, which bare would be read as the rot and then `Code`. One of these refusals is
 /// of a term that a host hands in. The other is of a module that exports syntax, which only a plug-in's module can.
 #[test]
 fn a_modules_name_is_stated_as_a_text_writes_it_where_a_plug_in_has_the_module() {
@@ -2721,8 +2721,8 @@ fn a_modules_name_is_stated_as_a_text_writes_it_where_a_plug_in_has_the_module()
         ),
     ];
     let tree = tree.with(rows.iter().map(|(module, _)| module.clone()).collect());
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     for (module, says) in rows {
         assert_eq!(of(&held, &module.name).1, says, "{}", module.name);
     }
@@ -2749,11 +2749,11 @@ fn the_line_advised_for_a_path_in_marks_counts_a_modules_name_of_its_characters_
         "Type 1",
         "F.a_b.x",
     )]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     let says = &of(&held, "F.Hosted").1;
     assert!(
-        says.contains("`a_b` means something else here, so choose a name that is free here, say `X`: add `use F.a_b as X`"),
+        says.contains("`a_b` means something else here, so chose a name that is free here, say `X`: add `use F.a_b as X`"),
         "{says}"
     );
 }
@@ -2764,8 +2764,8 @@ fn a_path_behind_an_item_spelled_like_prim_is_refused_as_any_dotted_name_is() {
     let m = text("F.M", "pub record Prim : Type 1 where\n  pub x : Type 0\n");
     let r = "from F.M use Prim\n\nabbrev pub t : Type 1\nt = Prim.x.y\n";
     let tree = Tree::new("F", vec![m]).with(vec![text("F.R", r)]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     let says = &of(&held, "F.R").1;
     assert!(
         says.starts_with("`Prim.x.y`: no module, record or data type `Prim.x` is in scope"),
@@ -2773,7 +2773,7 @@ fn a_path_behind_an_item_spelled_like_prim_is_refused_as_any_dotted_name_is() {
     );
 }
 
-/// In the words of a refusal a name in marks meets the module of its characters also where it is hidden in its own signature: that it names a module too is told, as for a plain name.
+/// In the words of a refusal a name in marks meets the module of its characters also where it is hidden in its own signature: that it names a module to is told, as for a plain name.
 #[test]
 fn a_name_in_marks_that_is_hidden_in_its_own_signature_is_told_of_a_module_of_its_characters() {
     let tree = Tree::new(
@@ -2784,8 +2784,8 @@ fn a_name_in_marks_that_is_hidden_in_its_own_signature_is_told_of_a_module_of_it
         "F.U",
         "use F.Top as a_b\n\nf : Type 1\nf = g\n  where\n    a_b : a_b.T\n    a_b = a_b.tt\n    g : Type 1\n    g = Type 0\n",
     )]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     let says = &of(&held, "F.U").1;
     assert!(
         says.contains("`a_b` also names a module here, which is not meant either"),
@@ -2793,14 +2793,14 @@ fn a_name_in_marks_that_is_hidden_in_its_own_signature_is_told_of_a_module_of_it
     );
 }
 
-/// A function that is spelled like a module which a line brings hides that module in its own clauses too, and the refusal of a path behind it says that the module is not meant.
+/// A function that is spelled like a module which a line brings hides that module in its own clauses to, and the refusal of a path behind it says that the module is not meant.
 #[test]
 fn a_name_that_is_being_declared_is_told_of_a_module_of_its_spelling() {
     let top = text("F.Top", "pub data T : Type 0 where\n  tt : T\n");
     let user = "use F.Top\n\nf : Type 0\nf = Top\n  where\n    Top : Type 0\n    Top = Top.T\n";
     let tree = Tree::new("F", vec![top]).with(vec![text("F.U", user)]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     let says = &of(&held, "F.U").1;
     assert!(
         says.starts_with("`Top.T`: `Top` is being declared here, so `Top.` names nothing here. `Top` also names a module here, which is not meant either"),
@@ -2832,7 +2832,7 @@ fn a_given_child_that_comes_beside_a_thing_of_its_characters_is_seen_over_a_cach
             ("built", String::new(), None),
         ] {
             for public in [true, false] {
-                let world = |child: bool| -> Tree {
+                let world = |child: bol| -> Tree {
                     let r = |path: &str| match scene {
                         "built" => format!("pub t : Type 1\nt = {path}.{n}\n"),
                         _ => format!("pub t : Type 0\nt = Id _ {path}.{n}.y {path}.{n}.y\n"),
@@ -2862,15 +2862,15 @@ fn a_given_child_that_comes_beside_a_thing_of_its_characters_is_seen_over_a_cach
                     }
                     Tree::new("F", mods)
                 };
-                let roots: Vec<String> = (["F.P", "F.X", "F.Z", "F.Q", "F.R"].iter())
+                let rots: Vec<String> = (["F.P", "F.X", "F.Z", "F.Q", "F.R"].iter())
                     .map(|s| s.to_string())
                     .collect();
                 for way in WAYS {
-                    let run = |child: bool, d: &std::path::Path| {
+                    let run = |child: bol, d: &std::path::Path| {
                         let mut held = check(
                             Files::memory(&[]),
                             vec![world(child)],
-                            roots.clone(),
+                            rots.clone(),
                             Some((d.to_path_buf(), way)),
                         );
                         held.sort();
@@ -2892,7 +2892,7 @@ fn a_given_child_that_comes_beside_a_thing_of_its_characters_is_seen_over_a_cach
     }
 }
 
-/// A file's operator `a_b`, declared or bound by a clause, is another name than the atom `a_b`, and does not hide a path that begins with the atom. Here `a_b` is a plug-in's root with no text, so the
+/// A file's operator `a_b`, declared or bound by a clause, is another name than the atom `a_b`, and does not hide a path that begins with the atom. Here `a_b` is a plug-in's rot with no text, so the
 /// path's head is nothing, and the tree has the child `M`.
 #[test]
 fn a_files_operator_does_not_hide_a_path_that_begins_with_the_atom_of_its_characters() {
@@ -2909,8 +2909,8 @@ fn a_files_operator_does_not_hide_a_path_that_begins_with_the_atom_of_its_charac
         ),
     ];
     let tree = Tree::new("F", vec![]).with(texts.iter().map(|(n, t)| text(n, t)).collect());
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree, below], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree, below], rots, None);
     for (name, _) in texts {
         let said = &of(&held, name).1;
         assert!(said.starts_with("`a_b.M` is a module"), "{name}: {said}");
@@ -2922,13 +2922,13 @@ fn a_files_operator_does_not_hide_a_path_that_begins_with_the_atom_of_its_charac
 #[test]
 fn a_stated_leaf_is_read_though_no_term_comes_with_it() {
     let rows = [
-        ("F.Good", "package.S.Far.{T, t}", ""),
-        ("F.GoodModule", "package.S.Far", ""),
+        ("F.God", "package.S.Far.{T, t}", ""),
+        ("F.GodModule", "package.S.Far", ""),
         ("F.Twice", "package.S.Far.{T, T}", ""),
         // (a leaf that leads into the module itself is read only with a term, where the module lends syntax; of any other module it is refused)
         ("F.OwnModuleSyn", "package.F.OwnModuleSyn", ""),
         ("F.OwnSyn", "package.F.OwnSyn.{syntax ⟦◌⟧}", ""),
-        ("F.OwnUnrootedSyn", "F.OwnUnrootedSyn.{syntax ⟦◌⟧}", ""),
+        ("F.OwnUnrotedSyn", "F.OwnUnrotedSyn.{syntax ⟦◌⟧}", ""),
         ("F.LentSyn", "package.S.Syn.{syntax ⟦◌⟧}", ""),
         (
             "F.OwnPlain",
@@ -2958,18 +2958,18 @@ fn a_stated_leaf_is_read_though_no_term_comes_with_it() {
         // (a child that no `mod` line declares; a private row; a module behind a private `mod` line)
         (
             "F.NoModLine",
-            "package.S.Root.Mixed.{W}",
-            "module `S.Root` has no `Mixed` that can be named from here",
+            "package.S.Rot.Mixed.{W}",
+            "module `S.Rot` has no `Mixed` that can be named from here",
         ),
         (
             "F.APrivateRow",
-            "package.S.Root.Own.{O}",
-            "module `S.Root` has no `Own` that can be named from here: it is private to `S.Root` and the modules below it",
+            "package.S.Rot.Own.{O}",
+            "module `S.Rot` has no `Own` that can be named from here: it is private to `S.Rot` and the modules below it",
         ),
         (
             "F.APrivateModule",
-            "package.S.Root.Hid.{H}",
-            "module `S.Root.Hid`: is private to `S.Root` and the modules below it",
+            "package.S.Rot.Hid.{H}",
+            "module `S.Rot.Hid`: is private to `S.Rot` and the modules below it",
         ),
         // (a glob, which only a file's header has)
         (
@@ -2983,15 +2983,15 @@ fn a_stated_leaf_is_read_though_no_term_comes_with_it() {
             "the glob of `S.Far` is refused: a glob can stand only in the header of an antt file",
         ),
     ];
-    let told = |with_a_term: bool| {
+    let told = |with_a_term: bol| {
         let made = |(name, tree, _): &(&str, &str, &str)| match with_a_term {
             true => ghost(name, &[tree], "Type 1", "Type 0"),
             false => ghost(name, &[tree], "", ""),
         };
         let readers = Tree::new("F", Vec::new()).with(rows.iter().map(made).collect());
-        let roots = readers.tried.clone();
+        let rots = readers.tried.clone();
         let trees = vec![readers, specs(ROOT), library_l()];
-        let c = check(Files::memory(&[]), trees, roots, None);
+        let c = check(Files::memory(&[]), trees, rots, None);
         (rows.iter().map(|(name, ..)| of(&c, name).1.clone())).collect::<Vec<_>>()
     };
     let (with, without) = (told(true), told(false));
@@ -3004,7 +3004,7 @@ fn a_stated_leaf_is_read_though_no_term_comes_with_it() {
     }
 }
 
-/// A filled module's checked file is held to what its stated leaves asked of other tables and looked at, though no term comes with them: after an edit of the module that a leaf leads
+/// A filled module's checked file is held to what its stated leaves asked of other tables and loked at, though no term comes with them: after an edit of the module that a leaf leads
 /// to, a check over the cache says what a check from nothing says, in all four ways. (Without the one record a kept file outlives a name that goes, behind a row;
 /// without the other, a record's field that goes.)
 #[test]
@@ -3012,7 +3012,7 @@ fn a_file_is_held_to_what_its_stated_leaves_asked() {
     const FAR: &str = "pub data T : Type 0 where\n  t : T\n\npub data U : Type 0 where\n  u : U\n";
     const REC: &str = "pub record R : Type 2 where\n  pub f : Type 1\n  pub g : Type 1\n";
     let no_item = ROOT.replace("pub from S.Far use T as A\n", "");
-    // (what is edited; the readers, each with its leaf; `S.Root`'s text; `S.Far`'s text before and after)
+    // (what is edited; the readers, each with its leaf; `S.Rot`'s text; `S.Far`'s text before and after)
     type Scene<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str, &'a str, String);
     let scenes: [Scene<'_>; 7] = [
         (
@@ -3067,22 +3067,22 @@ fn a_file_is_held_to_what_its_stated_leaves_asked() {
     ];
     const NAMES: [(&str, &str); 3] = [
         ("F.Straight", "package.S.Far.{U}"),
-        ("F.BehindARow", "package.S.Root.Alias.{U}"),
-        ("F.AMember", "package.S.Root.Alias.{U.u}"),
+        ("F.BehindARow", "package.S.Rot.Alias.{U}"),
+        ("F.AMember", "package.S.Rot.Alias.{U.u}"),
     ];
     const FIELD: [(&str, &str); 1] = [("F.AField", "package.S.Far.{R.f}")];
     let mut off = Vec::new();
-    for (what, leaves, root, before, after) in &scenes {
+    for (what, leaves, rot, before, after) in &scenes {
         let trees = |far: &str| {
             let made = |(name, tree): &(&str, &str)| ghost(name, &[tree], "", "");
-            let mut s = specs(root);
+            let mut s = specs(rot);
             s.at("S.Far").made = Made::Text(far.into());
             vec![
                 Tree::new("F", Vec::new()).with(leaves.iter().map(made).collect()),
                 s,
             ]
         };
-        let roots: Vec<String> = leaves.iter().map(|(name, _)| name.to_string()).collect();
+        let rots: Vec<String> = leaves.iter().map(|(name, _)| name.to_string()).collect();
         for way in WAYS {
             let tag = format!(
                 "stated-leaves-{}-{}-{}",
@@ -3093,27 +3093,27 @@ fn a_file_is_held_to_what_its_stated_leaves_asked() {
             let (kept, fresh) = (TempDir::new(&tag), TempDir::new(&format!("{tag}-cold")));
             let run = |far: &str, dir: &PathBuf| {
                 let cache = Some((dir.clone(), way));
-                check(Files::memory(&[]), trees(far), roots.clone(), cache)
+                check(Files::memory(&[]), trees(far), rots.clone(), cache)
             };
             for from_the_cache in [false, true] {
                 control(&kept.0);
                 let held = run(before, &kept.0);
-                for root in &roots {
-                    assert_eq!(of(&held, root).1, "", "{what}, {root}, before the edit");
+                for rot in &rots {
+                    assert_eq!(of(&held, rot).1, "", "{what}, {rot}, before the edit");
                     assert_eq!(
-                        of(&held, root).2,
+                        of(&held, rot).2,
                         from_the_cache,
-                        "{what}, {root}, {}",
+                        "{what}, {rot}, {}",
                         said(way)
                     );
                 }
             }
             let (warm, cold) = (run(after, &kept.0), run(after, &fresh.0));
-            for root in &roots {
-                let (warm, cold) = (&of(&warm, root).1, &of(&cold, root).1);
+            for rot in &rots {
+                let (warm, cold) = (&of(&warm, rot).1, &of(&cold, rot).1);
                 if warm != cold {
                     off.push(format!(
-                        "{what}, {root}, {}: over the cache {warm:?}, from nothing {cold:?}",
+                        "{what}, {rot}, {}: over the cache {warm:?}, from nothing {cold:?}",
                         said(way)
                     ));
                 }
@@ -3123,7 +3123,7 @@ fn a_file_is_held_to_what_its_stated_leaves_asked() {
     assert!(off.is_empty(), "{off:#?}");
 }
 
-/// A `use` line sees through a passed-on module's name what the file sees by the module's own path where a plug-in makes the modules too: the reader below the module is
+/// A `use` line sees through a passed-on module's name what the file sees by the module's own path where a plug-in makes the modules to: the reader below the module is
 /// admitted, and one that stands beside it is refused.
 #[test]
 fn a_plug_ins_text_below_a_module_brings_its_private_name_through_a_row() {
@@ -3136,8 +3136,8 @@ fn a_plug_ins_text_below_a_module_brings_its_private_name_through_a_row() {
         ],
     )
     .with(vec![text("F.D.K", reader), text("F.Out", reader)]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     assert_eq!(of(&held, "F.D.K").1, "");
     let outside = &of(&held, "F.Out").1;
     assert!(
@@ -3148,7 +3148,7 @@ fn a_plug_ins_text_below_a_module_brings_its_private_name_through_a_row() {
 }
 
 /// A host's lines see a library from outside, wherever the module stands that they are read for, and whatever else the host states. Through a row they go
-/// by what the row shows. A first cure took the module's table from whatever the text had at hand: so a line's meaning, and whether a private name could be had, hung on whether the
+/// by what the row shows. A first cure tok the module's table from whatever the text had at hand: so a line's meaning, and whether a private name could be had, hung on whether the
 /// host also imported the row's module, and a host is warned of nothing.
 #[test]
 fn a_hosts_line_goes_by_what_a_row_shows_whatever_else_the_host_imports() {
@@ -3186,8 +3186,8 @@ fn a_hosts_line_goes_by_what_a_row_shows_whatever_else_the_host_imports() {
         ],
     )
     .with(readers);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots, None);
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots, None);
     for n in 0..2 {
         assert_eq!(of(&held, &format!("F.R.Means{n}")).1, "", "{n}");
         let private = &of(&held, &format!("F.D.Private{n}")).1;
@@ -3236,7 +3236,7 @@ fn a_cached_file_does_not_outlive_a_given_child_that_comes_or_goes() {
         ),
     ];
     for (scene, (child, p, h, z)) in scenes.into_iter().enumerate() {
-        let world = |with_it: bool| {
+        let world = |with_it: bol| {
             let mut mods = vec![text("F.P", p), text("F.Z", z)];
             // (else the child that comes is the first, and the file states no children)
             if p.contains("F.P.") {
@@ -3246,9 +3246,9 @@ fn a_cached_file_does_not_outlive_a_given_child_that_comes_or_goes() {
             vec![Tree::new("F", mods)]
         };
         for way in WAYS {
-            let run = |with_it: bool, dir: &TempDir| {
-                let (roots, cache) = (strings(&["F.P", "F.Z"]), Some((dir.0.clone(), way)));
-                let held = check(Files::memory(&[]), world(with_it), roots, cache);
+            let run = |with_it: bol, dir: &TempDir| {
+                let (rots, cache) = (strings(&["F.P", "F.Z"]), Some((dir.0.clone(), way)));
+                let held = check(Files::memory(&[]), world(with_it), rots, cache);
                 ["F.P", "F.Z"].map(|name| of(&held, name).1.clone())
             };
             let kept = TempDir::new(&format!("given-{scene}-{}-{}", way.0, way.1));
@@ -3268,7 +3268,7 @@ fn a_cached_file_does_not_outlive_a_given_child_that_comes_or_goes() {
 #[test]
 fn a_goal_that_a_file_keeps_goes_with_a_child_that_hides_what_it_prints() {
     const Q: &str = "pub data Kk : Type 0 where\n  y : Kk\n\nabbrev pub w : Type 0\nw = Dec Kk\n\nabbrev pub w2 : Type 0\nw2 = w\n";
-    let goals = |with_it: bool, dir: &TempDir| {
+    let goals = |with_it: bol, dir: &TempDir| {
         let mut mods = vec![
             text("F.Q", Q),
             text("F.P", "from F.Q use w2\npub u : w2\nu = ?\n"),
@@ -3279,8 +3279,8 @@ fn a_goal_that_a_file_keeps_goes_with_a_child_that_hides_what_it_prints() {
             let inner: Box<Resolve<'_>> = Box::new(MemoryModules(Map::default()));
             let mut opts = CheckOptions::on(stack);
             (opts.cache, opts.allow_holes) = (Some(Cache { dir, threads: 0 }), true);
-            let roots = strings(&["F.P"]);
-            let c = check_modules(&roots, &mut over(inner, trees), opts).expect("it opens");
+            let rots = strings(&["F.P"]);
+            let c = check_modules(&rots, &mut over(inner, trees), opts).expect("it opens");
             let p = c.module("F.P").expect("reported");
             format!("{:?}", p.decls.iter().map(|d| &d.goals).collect::<Vec<_>>())
         })

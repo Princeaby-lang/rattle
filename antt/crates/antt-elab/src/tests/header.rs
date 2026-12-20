@@ -3,7 +3,7 @@
 
 //! Of the symbols of its own `unfolding` line, a declaration's blanks are closed over the last alone (`meta::Header`; spec §5.2, §4.14).
 //!
-//! With a proof binder for each symbol at the front of every blank's telescope, a proof with fifty symbols in force and six variables in
+//! With a prof binder for each symbol at the front of every blank's telescope, a prof with fifty symbols in force and six variables in
 //! its context has blanks of fifty-six arguments, and every use of a solved one goes through as many λs.
 
 use crate::session::{Checked, DeclReport, Status, check_file};
@@ -23,7 +23,7 @@ fn admitted(c: &Checked) -> &DeclReport {
     t
 }
 
-/// The shape of a user's `-spec` proof: a list with one element for each function that a body calls, over an indexed family, so
+/// The shape of a user's `-spec` prof: a list with one element for each function that a body calls, over an indexed family, so
 /// that each `more` leaves two arguments to be inferred; in a clause with a few parameters; under a line that names `symbols` abstract
 /// definitions, none of which unfolds another. `body` gets the list and gives `t`'s right-hand side.
 fn a_list(entries: usize, symbols: usize, body: &dyn Fn(String) -> String) -> String {
@@ -75,7 +75,7 @@ fn a_blank_costs_the_same_under_a_long_line_as_under_a_short_one() {
     );
 }
 
-/// Under a dimension too, a blank does not pay for each name on the line.
+/// Under a dimension to, a blank does not pay for each name on the line.
 #[test]
 fn a_blank_under_a_dimension_costs_the_same_under_a_long_line_as_under_a_short_one() {
     let steps = |blanks: usize, symbols| {

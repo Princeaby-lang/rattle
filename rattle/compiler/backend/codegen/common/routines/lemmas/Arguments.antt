@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The convention puts each argument where the tree looks for it.
+-- The convention puts each argument where the tree loks for it.
 
 from Prim use cc, grind_qf, omega
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
@@ -22,7 +22,7 @@ use RattleAssembly.State as Regs
 from RattleAssembly.State use Size, size16, size32, size64, size8
 from RattleFunction.Agreement use Encodes, IsPublic, is_own
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use Format, binary32, binary64
 from RattleLanguage.Bytes use number_bytes
 from RattleLanguage.Floats use is_pattern
@@ -30,8 +30,8 @@ from RattleLanguage.Layout use layout_of
 use RattleLanguage.Layout.Scalars
 from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use to_bits-lt
 from RattleLanguage.Syntax use IntTy, Ty, i128, i16, i32, i64, i8, u128, u16, u32, u64, u8
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use Concrete, Declarations
@@ -42,9 +42,9 @@ use RattleRoutines.Tree as Routines
 from RattleRoutines.Tree use
     Parameter, Piece, Place, as_scalar, by_value, floats_in, in_memory, in_register, int_size,
     passes, pieces_of, places_in, reference, slice, word_count
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -115,7 +115,7 @@ after_word : (taken : Taken) (words floats : ℕ)
     → Counts taken words floats
     → Counts (take_next in_word taken) (words + 1) floats
 after_word taken words floats counts =
-    let After = λ (has_register : Bool).
+    let After = λ (has_register : Bol).
       Counts (take_slot (cond has_register (word_slot taken.words) (stack_slot taken.stack)) taken)
         (words + 1) floats in
     by_test (ltb taken.words 6)
@@ -165,7 +165,7 @@ same_register (suc (suc (suc (suc zero)))) _ = refl
 same_register (suc (suc (suc (suc (suc zero))))) _ = refl
 same_register (suc (suc (suc (suc (suc (suc _)))))) never = absurd (omega only never)
 
-both_hold : (a b : ℕ) {rest : Bool} → a ≡ b → rest ≡ true → eqb a b && rest ≡ true
+both_hold : (a b : ℕ) {rest : Bol} → a ≡ b → rest ≡ true → eqb a b && rest ≡ true
 both_hold _ _ same holds = grind_qf only (same, holds)
 
 abbrev Suffices : (word n : ℕ) → Size → (bits : ℕ) → Type 0
@@ -230,7 +230,7 @@ mod _ (setting : Setting) (is_x86 : setting.program.declarations.target ≡ x86_
           → is_some (as_scalar own) ≡ true
           → direct_passing (record setting.program.declarations { target = x86_64 }) (type_of own)
             ≡ of_found (as_scalar own)
-      on_any (Value.bool _) _ = refl
+      on_any (Value.bol _) _ = refl
       on_any (Value.int u8 _) _ = refl
       on_any (Value.int i8 _) _ = refl
       on_any (Value.int u16 _) _ = refl
@@ -277,7 +277,7 @@ mod _ (setting : Setting) (is_x86 : setting.program.declarations.target ≡ x86_
 
     number_in :
         (word : ℕ) (value : Value) (ty : Ty) (layout : Scalars.Layout) (n : ℕ)
-        (provenance : Provenance) (test : Bool)
+        (provenance : Provenance) (test : Bol)
         → (type_of value ≡ Concrete.scalar ty) × (scalar_layout x86_64 ty ≡ some layout)
         → ((nans : ℕ)
             → layout.encode nans value
@@ -312,10 +312,10 @@ mod _ (setting : Setting) (is_x86 : setting.program.declarations.target ≡ x86_
         → as_scalar value ≡ some it
         → InWord value word
         → HasBits word it
-    has_bits word (Value.bool b) it _ found holds =
+    has_bits word (Value.bol b) it _ found holds =
         subst (HasBits word) (some-injective (Calls.word size8 (cond b 1 0)) it found) (
           grind_qf only
-            (number_in word (Value.bool b) Ty.bool _ (cond b 1 0) no_provenance true (refl, refl)
+            (number_in word (Value.bol b) Ty.bol _ (cond b 1 0) no_provenance true (refl, refl)
               (λ _. refl) holds).1)
     has_bits word (Value.int ty n) it is_word found holds =
         let (size, has_size, same) = bind_found (int_size ty) _ found in
@@ -334,7 +334,7 @@ mod _ (setting : Setting) (is_x86 : setting.program.declarations.target ≡ x86_
             held.1)
     has_bits _ _ it _ never _ = absurd (none-ne-some it never)
 
-    mod _ (signature : Signature) (core : Core) (is_hidden : ℕ → Bool) (entry : Entry)
+    mod _ (signature : Signature) (core : Core) (is_hidden : ℕ → Bol) (entry : Entry)
         (chosen : IsChosen entry core) where
       next_word_is : (taken : Taken) (words floats : ℕ)
           → Counts taken words floats
@@ -342,7 +342,7 @@ mod _ (setting : Setting) (is_x86 : setting.program.declarations.target ≡ x86_
           → let word = slot_word setting signature core (next_word taken) in
             (word_at entry words ≡ word) × word < 2 ^ 64
       next_word_is taken words _ counts is_low =
-          let Finds = λ (theirs own : Bool).
+          let Finds = λ (theirs own : Bol).
             let word =
               slot_word setting signature core
                 (cond own (word_slot taken.words) (stack_slot taken.stack)) in

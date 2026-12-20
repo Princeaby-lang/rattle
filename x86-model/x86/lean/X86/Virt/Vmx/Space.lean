@@ -25,21 +25,21 @@ def Vmcs.space (v : Vmcs) (host : Regs) (supported : Bits 64) : GuestSpace :=
     nested := if v.has .ept then some (.ept (PageEntry.frame pointer 12) controls) else none
     host := host.hostPaging, pdptes := guestPdptes.map v.get, refused := none
     sharesMisses := false
-    logRoom := if v.has .pml then some (logRoom (v.get pmlIndex)) else none
+    logRom := if v.has .pml then some (logRom (v.get pmlIndex)) else none
     apicPage :=
       if v.has .apicAccesses then some (.host ((v.get apicAccess).toNat / pageBytes)) else none }
 
 namespace Virt
 
 /-- A bit that a VMX exit leaves undefined, with its usual value. -/
-def usualBit (b : Bool) : Sem Bool := usually .vmxReportsFree b
+def usualBit (b : Bol) : Sem Bol := usually .vmxReportsFree b
 
 /-- What an exit saves. SDM 3C 30.3.4. -/
 def savedPdptes : Sem VmcsFields := do
   let r := (← regs).paging
-  let loose := if ← shows .vmxReportsFree then everyBit else 0#64
+  let lose := if ← shows .vmxReportsFree then everyBit else 0#64
   let blur := fun (e : Bits 64) =>
-    disturb (loose &&& if e.bit 0 then 0xE00#64 else ~~~1#64) e
+    disturb (lose &&& if e.bit 0 then 0xE00#64 else ~~~1#64) e
   let top ← if r.holdsPdptes then Sem.mapM blur r.guest.pdptes
     else Sem.mapM (fun _ => anyBits 64) Vmcs.guestPdptes
   pure (Vmcs.guestPdptes.zip top)
@@ -53,21 +53,21 @@ variable (f : NestedFault)
 def linear (address : Bits 64) : Option (Bits 64) :=
   if f.target.purpose == .direct || f.cause == .misconfigured then none else some address
 
-def pageBits (advanced : Bool) : GuestAccessKind → Sem (Bits 3)
+def pageBits (advanced : Bol) : GuestAccessKind → Sem (Bits 3)
   | .page user writable executable =>
     if advanced then pure (Bits.ofFlags 3 [(0, user), (1, writable), (2, !executable)])
     else anyBits 3
   | .largePage | .table | .direct => anyBits 3
 
 /-- A write that reads its place first may also count as a read. SDM 3C 30.2.1. -/
-def alsoRead : (readsFirst : Option Bool) → Sem Bool
+def alsoRead : (readsFirst : Option Bol) → Sem Bol
   | some true => Virt.usualBit true
   | some false => pure false
-  | none => anyBool
+  | none => anyBol
 
 /-- All but the bits that depend on the instruction. SDM 3C Table 30-7, Intel erratum EMR96. -/
-def qualification (pointer : EptPointer) (supported : Bits 64) (modeBased : Bool)
-    (readsFirst : Option Bool) : Sem (Bits 64) := do
+def qualification (pointer : EptPointer) (supported : Bits 64) (modeBased : Bol)
+    (readsFirst : Option Bol) : Sem (Bits 64) := do
   let acc := f.target.access
   let table := f.target.purpose.isTable
   let read ← if !acc.stores || (table && pointer.setsFlags) then pure !acc.isFetch

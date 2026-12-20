@@ -23,7 +23,7 @@ case $1 in
   mathlib | small | base | held | library) ;;
   *) wrong "no such target: $1 (grh, mathlib, small, base, client, held or library)" ;;
 esac
-top=$(cd "$(dirname "$0")/.." && pwd); tr=$top/tools/translate
+top=$(cd "$(dirname "$0")/.." && pwd); tr=$top/tols/translate
 if [ -z "${ANTT:-}" ]; then ANTT=$top/../antt; [ -d "$ANTT/lib" ] || ANTT=$top/..; fi
 [ -d "$ANTT/lib" ] || wrong "antt's folder isn't at $ANTT; name it in ANTT"
 case $1 in client | held | library) [ -f "$top/src/Lib.antt" ] && [ -d "$top/coded" ] && [ -d "$top/names" ] || wrong "this copy doesn't have the library (src, coded and names)" ;; esac
@@ -34,7 +34,7 @@ mkdir -p "$3"; work=$(cd "$3" && pwd)
 [ -z "$(ls -A "$work")" ] || [ -e "$work/.mathlib-antt" ] || wrong "WORK must be empty, or the folder of an earlier run: $work"
 touch "$work/.mathlib-antt"; rm -rf "$work/statements" "$work/out" "$work/held.txt"
 antt --version; ulimit -s hard
-if [ "$1" = library ]; then exec python3 "$top/tools/check.py" --library "$work" "$antt"; fi
+if [ "$1" = library ]; then exec python3 "$top/tols/check.py" --library "$work" "$antt"; fi
 
 co=$(cd "$2" && pwd); command -v lean > /dev/null || wrong "lean isn't on PATH"
 LEAN_SYSROOT=$(cd "$co" && lean --print-prefix)
@@ -49,9 +49,9 @@ mkdir -p "$work/lean"; dump=$work/lean/dump
 (cd "$tr/lean" && "$lean" -c "$work/lean/Dump.c" Dump.lean && "${lean}c" -O2 -o "$dump" "$work/lean/Dump.c" dump.c)
 if [ ${#names[@]} -gt 0 ]; then (cd "$top/grh" && for m in Bridge Converse Final; do "$lean" -E hasSorry -o "$work/lean/$m.olean" $m.lean; done); fi
 if [ "$1" = client ] || [ "$1" = held ]; then
-  bash "$top/tools/port/over.sh" "$top" "$work" "${names[@]}" || { [ $? -ne 2 ] || exit 2; false; }
+  bash "$top/tols/port/over.sh" "$top" "$work" "${names[@]}" || { [ $? -ne 2 ] || exit 2; false; }
   echo "== check"
-  exec python3 "$top/tools/check.py" --over "$work" "$antt" "${names[@]:---all}"
+  exec python3 "$top/tols/check.py" --over "$work" "$antt" "${names[@]:---all}"
 fi
 cargo build --release --offline --quiet --manifest-path "$tr/Cargo.toml" --target-dir "$work/target"
 rm -rf "$work/base"; cp -rL "$tr/base" "$work/base"
@@ -62,14 +62,14 @@ echo "== dump"
 case $1 in
   grh) "$dump" "$work/lean.dump" -i Mathlib -i Final $(printf -- '-r %s ' "${names[@]}") ;;
   mathlib)
-    "$dump" /dev/null -i Mathlib -p Mathlib -k Mathlib -t 1 -l "$work/roots.txt"
-    "$dump" "$work/lean.dump" -i Mathlib -f "$work/roots.txt" ;;
+    "$dump" /dev/null -i Mathlib -p Mathlib -k Mathlib -t 1 -l "$work/rots.txt"
+    "$dump" "$work/lean.dump" -i Mathlib -f "$work/rots.txt" ;;
   small)
     "$dump" "$work/lean.dump" -m Init.Core -m Init.Data.Nat.Basic -m Mathlib.Order.Lattice -m Mathlib.Algebra.Ring.Defs
     names=(--all) ;;
   base)
-    tail -n +2 "$tr/base/NAMES.tsv" | cut -f 1 | grep -v -e '^TrBase\.' -e '\.nat\(_eq\)\?$' | sort -u > "$work/roots.txt"
-    "$dump" "$work/lean.dump" -i Mathlib -f "$work/roots.txt"
+    tail -n +2 "$tr/base/NAMES.tsv" | cut -f 1 | grep -v -e '^TrBase\.' -e '\.nat\(_eq\)\?$' | sort -u > "$work/rots.txt"
+    "$dump" "$work/lean.dump" -i Mathlib -f "$work/rots.txt"
     export TR_SIGS=1; names=(--all) ;;
 esac
 
@@ -78,4 +78,4 @@ mkdir "$work/out"
 TR_OV=$work/overrides.dump "$work/target/release/tr" run "$work/lean.dump" "$work/out" "$work/base" $([ "$1" != grh ] || echo "${names[@]}")
 
 echo "== check"
-exec python3 "$top/tools/check.py" "$work" "$antt" "${names[@]}"
+exec python3 "$top/tols/check.py" "$work" "$antt" "${names[@]}"

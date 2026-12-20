@@ -10,8 +10,8 @@
 
 use antt_elab::session::{CheckOptions, check_path};
 
-fn workspace_root() -> std::path::PathBuf {
-    // crates/antt-elab → the workspace root two levels up
+fn workspace_rot() -> std::path::PathBuf {
+    // crates/antt-elab → the workspace rot two levels up
     std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(|p| p.parent())
@@ -27,11 +27,11 @@ fn workspace_root() -> std::path::PathBuf {
 #[test]
 fn hcom_cap_under_a_declared_face_is_cheap() {
     const BOUND: u64 = 50_000;
-    let path = workspace_root().join("fixtures/surface/accept/cubical/HcomCapUnderFace.antt");
+    let path = workspace_rot().join("fixtures/surface/accept/cubical/HcomCapUnderFace.antt");
     let src = std::fs::read_to_string(&path).expect("the fixture is in the tree");
     // (the declarations' names, whether each ended rejected and why, and its kernel steps —
     // read off on the checking thread: the session itself does not leave it)
-    let decls: Vec<(String, bool, String, u64, u64)> = antt_terms::with_large_stack(move |stack| {
+    let decls: Vec<(String, bol, String, u64, u64)> = antt_terms::with_large_stack(move |stack| {
         let limits = antt_terms::store::Limits::on(stack);
         let checked = check_path(&path, &src, CheckOptions::under(limits));
         checked
@@ -57,7 +57,7 @@ fn hcom_cap_under_a_declared_face_is_cheap() {
             let kernel_steps = *kernel_steps;
             assert!(
                 kernel_steps < BOUND,
-                "the kernel's check of `{name}` took {kernel_steps} steps (bound {BOUND}): the tube-against-cap \
+                "the kernel's check of `{name}` tok {kernel_steps} steps (bound {BOUND}): the tube-against-cap \
                  premise under i = 1 is no longer decided at the cap's declared face"
             );
         }
@@ -74,7 +74,7 @@ fn hcom_cap_under_a_declared_face_is_cheap() {
             let elab_steps = *elab_steps;
             assert!(
                 elab_steps < ELAB_BOUND,
-                "the elaboration of `{name}` took {elab_steps} steps (bound {ELAB_BOUND}): the elaborator's \
+                "the elaboration of `{name}` tok {elab_steps} steps (bound {ELAB_BOUND}): the elaborator's \
                  boundary or tube comparison no longer meets `cap₁ …` by head"
             );
         }

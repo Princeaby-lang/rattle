@@ -7,25 +7,25 @@ from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use Context
 from RattleDenotation.Denotation use Flow, returning, run_body
 from RattleLanguage.Syntax use
-    Body, Local, Operand, Statement, Ty, TypeDefinition, assign, bool, constant, construct, copy,
+    Body, Local, Operand, Statement, Ty, TypeDefinition, assign, bol, constant, construct, copy,
     default_repr, extract, operand, return, skip, ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Value use bool
+from RattleLanguage.Value use bol
 from RattleMirOptimizer.Operands use in_operand
-from RattleMirOptimizer.Proofs.Locals.Propagate use propagated_simulates
-from RattleMirOptimizer.Proofs.Locals.Simulation use Flows, Relation, Sides, Simulates, refines_at
-from RattleMirOptimizer.Proofs.Locals.Split use split_simulates
-from RattleMirOptimizer.Proofs.Refinement use matches_at
-from RattleMirOptimizer.Proofs.Refinement.Relation use Matches, Refines, Setting, both_return
+from RattleMirOptimizer.Profs.Locals.Propagate use propagated_simulates
+from RattleMirOptimizer.Profs.Locals.Simulation use Flows, Relation, Sides, Simulates, refines_at
+from RattleMirOptimizer.Profs.Locals.Split use split_simulates
+from RattleMirOptimizer.Profs.Refinement use matches_at
+from RattleMirOptimizer.Profs.Refinement.Relation use Matches, Refines, Setting, both_return
 from RattleMirOptimizer.Propagate use
     Ending, Fact, Knows, Propagated, Yields, by_fact, by_itself, equals, ignores, in_turn,
     of_assign, of_return, stays, yields_equal
 from RattleMirOptimizer.Split use IsWellFormed, Part, Split, Splitting
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use pure-bind, root-node
+from RattleTrees.Profs.Tree use pure-bind, rot-node
 from RattleTrees.Tree use pure
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -34,7 +34,7 @@ from std.Path use ap, refl, subst, sym, ◌≡◌
 abbrev pair : TypeDefinition
 pair = record {
   generics = record { parameter_count = 0; terms = [] };
-  variants = [ [ bool, bool ] ];
+  variants = [ [ bol, bol ] ];
   repr = default_repr;
   hides_niche = false;
 }
@@ -53,49 +53,49 @@ context = record {
 }
 
 abbrev flags : List Ty
-flags = [ bool, bool ]
+flags = [ bol, bol ]
 
 abbrev on : Operand
-on = constant bool 1
+on = constant bol 1
 
 abbrev off : Operand
-off = constant bool 0
+off = constant bol 0
 
-abbrev is_true : Flow → Bool
-is_true (returning (bool it)) = it
+abbrev is_true : Flow → Bol
+is_true (returning (bol it)) = it
 is_true _ = false
 
 -- No simulation makes a body that returns `false` return `true`.
 no_other_result : {sides : Sides} {exits : ℕ → Relation} {before after : Relation} {old new : Body}
     → Simulates sides exits before old new after
     → before (λ _. none) (λ _. none)
-    → run_body sides.context sides.old_types old (λ _. none) ≡ pure (returning (bool false))
-    → run_body sides.context sides.new_types new (λ _. none) ≡ pure (returning (bool true))
+    → run_body sides.context sides.old_types old (λ _. none) ≡ pure (returning (bol false))
+    → run_body sides.context sides.new_types new (λ _. none) ≡ pure (returning (bol true))
     → ⊥
 no_other_result {sides} {exits} {after} simulates start of_old of_new =
-    by_match (matches_at (sym (root-node _)) (sym (root-node _)) (it.matches _ _ it.start))
+    by_match (matches_at (sym (rot-node _)) (sym (rot-node _)) (it.matches _ _ it.start))
   where
     it :
         Refines sides.setting
           (Flows after exits)
-          (pure (returning (bool true)))
-          (pure (returning (bool false)))
+          (pure (returning (bol true)))
+          (pure (returning (bol false)))
     it = refines_at (sym of_new) (sym of_old) (simulates.runs (λ _. none) (λ _. none) start)
 
     by_match :
         Matches sides.setting
           (Flows after exits)
           it.Related
-          (ret (returning (bool true)))
-          (ret (returning (bool false)))
+          (ret (returning (bol true)))
+          (ret (returning (bol false)))
         → ⊥
     by_match (both_return _ _ same) =
-        std.Bool.true≢false (ap (λ value. is_true (returning value)) same)
+        std.Bol.true≢false (ap (λ value. is_true (returning value)) same)
 
 mod _ (setting : Setting) where
   not_propagated : (old new : Body) (after : Ending)
-      → run_body context flags old (λ _. none) ≡ pure (returning (bool false))
-      → run_body context flags new (λ _. none) ≡ pure (returning (bool true))
+      → run_body context flags old (λ _. none) ≡ pure (returning (bol false))
+      → run_body context flags new (λ _. none) ≡ pure (returning (bol true))
       → Propagated context flags flags [] [] old new after
       → ⊥
   not_propagated _ _ _ of_old of_new it =
@@ -147,8 +147,8 @@ mod _ (setting : Setting) where
   no_other_field : (parts : Local → Option Part) (first_temporary : Local)
       → let s : Splitting = record {
         context = context;
-        old_types = [ Ty.named 0, bool ];
-        new_types = [ Ty.named 0, bool, bool, bool ];
+        old_types = [ Ty.named 0, bol ];
+        new_types = [ Ty.named 0, bol, bol, bol ];
         parts = parts;
         first_temporary = first_temporary;
       } in

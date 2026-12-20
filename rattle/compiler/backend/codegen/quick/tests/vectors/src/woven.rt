@@ -26,13 +26,13 @@ fn pick(group: &mut Group, lane: Ty, size: u32, count: u32, places: &[u32]) {
         lanes.push(s.w.compute(lane, Rvalue::Extract(source, 0, place % count)));
     }
     let made = s.w.compute(to, Rvalue::Construct(to, 0, List::new(&lanes)));
-    let room = s.w.open_storage();
-    s.w.store(Copy(room), 0, to, made);
-    let whole = s.w.load_lanes(Copy(room), 0, lane, 16 / size);
+    let rom = s.w.open_storage();
+    s.w.store(Copy(rom), 0, to, made);
+    let whole = s.w.load_lanes(Copy(rom), 0, lane, 16 / size);
     let other = s.w.load_lanes(s.data, 64, lane, 16 / size);
     let sum = s.w.lanes(Add(Wrapping), lane, 16 / size, whole, other);
     s.w.store_lanes(s.data, 96, lane, 16 / size, sum);
-    s.w.close_storage(room, to);
+    s.w.close_storage(rom, to);
     group.add(&format!("{} {:?}", size, places), s, Constant(WORD, 0));
 }
 

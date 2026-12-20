@@ -12,7 +12,7 @@ from RattleDenotation.Intrinsics use intrinsic_action
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Copying use copies_lose
+from RattleLanguage.Profs.Copying use copies_lose
 from RattleLanguage.Syntax use Intrinsic, Operand, Ty, assign, intrinsic
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value, has_nan
@@ -26,15 +26,15 @@ from RattleSep.Statements.Operands {𝓁} use operand_reads
 from RattleSep.Statements.Rules {𝓁} use assign_rule, receive_rule
 from RattleSep.Statements.Steps {𝓁} use After, At
 from RattleSep.Statements.Symbolic use Assigned, local_type
-from RattleSep.Triple {𝓁} use choose_rule
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof, held
-from RattleTrees.Proofs.Tree use node-bind
-from RattleTrees.Tree use choose, ω, ◌>>=◌
+from RattleSep.Triple {𝓁} use chose_rule
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof, held
+from RattleTrees.Profs.Tree use node-bind
+from RattleTrees.Tree use chose, ω, ◌>>=◌
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -51,9 +51,9 @@ typed_from ⦃D⦄ c bytes v laid are decodes =
 abbrev reread : (old new : Layout) → Value → (nans : ℕ) → Option Value
 reread old new v nans = cond (eqb old.size new.size) (bind (old.encode nans v) new.decode) none
 
-abbrev rereads : (old new : Layout) → Value → (chooses : Bool) → Option Action
-rereads old new v chooses =
-    cond chooses (some (choose ω (reread old new v))) (bind (reread old new v 0) gives)
+abbrev rereads : (old new : Layout) → Value → (choses : Bol) → Option Action
+rereads old new v choses =
+    cond choses (some (chose ω (reread old new v))) (bind (reread old new v 0) gives)
 
 given_or_fault : (it : Option Value) → run_action (bind it gives) ≡ or_fault it
 given_or_fault (some _) = refl
@@ -62,7 +62,7 @@ given_or_fault none = refl
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ {X : Activation} {Γ : Hypotheses}
     {A : Assigned} {s : Stack} {x : ℕ} where
   abbrev pub Receives : Option Value → Type (𝓁 + 2)
-  Receives result = Proof (executing X) Γ (A, about (to_assign x result) s)
+  Receives result = Prof (executing X) Γ (A, about (to_assign x result) s)
 
   pub rereading : {from to : Ty} {source : Operand} {c d : Concrete} {v : Value}
       → Converts X.frame A x from to source c d v
@@ -96,8 +96,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (elim (has_nan v)
             as (λ b.
               Triple X.claim (held Γ) (run_action (rereads old new v b) >>= k) (post_of X s)) [
-                | true ↦ same_code (node-bind (choose ω value) k) (
-                    choose_rule ω (λ nans. value nans >>= k)
+                | true ↦ same_code (node-bind (chose ω value) k) (
+                    chose_rule ω (λ nans. value nans >>= k)
                       λ nans. same_code (λ i. or_fault (is nans i) >>= k) (goes_on nans))
                 | false ↦
                     same_code

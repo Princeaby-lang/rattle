@@ -66,11 +66,11 @@ pub struct Unopened {
     pub lemma: Lemma,
     pub entry: usize,
     /// marked `←`
-    pub back: bool,
+    pub back: bol,
     pub ty: Val,
     /// these two are those of [`Function`]
     pub levels: Rc<[u32]>,
-    pub in_brackets: Rc<[bool]>,
+    pub in_brackets: Rc<[bol]>,
     pub taken: Taken,
 }
 
@@ -78,13 +78,13 @@ pub struct Unopened {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Taken {
     /// `proves`: a round of ↔ steps may put `Unit` for its statement
-    Fact { given: Option<usize>, proves: bool },
+    Fact { given: Option<usize>, proves: bol },
     /// by a path or by `↔`
     Equation { given: Option<usize> },
 }
 
 impl Unopened {
-    pub fn new(lemma: Lemma, it: &Function, entry: usize, back: bool, taken: Taken) -> Unopened {
+    pub fn new(lemma: Lemma, it: &Function, entry: usize, back: bol, taken: Taken) -> Unopened {
         Unopened {
             lemma,
             entry,
@@ -104,7 +104,7 @@ pub struct Copied {
     pub entry: usize,
     /// the lemma's type
     pub whole: Val,
-    pub in_brackets: Rc<[bool]>,
+    pub in_brackets: Rc<[bol]>,
     pub levels: Rc<[u32]>,
     pub args: Vec<Arg>,
     /// those of `args` that are open
@@ -122,23 +122,23 @@ pub struct Copied {
 struct Premise {
     ty: Val,
     settled: Vec<Option<Val>>,
-    known: OnceCell<Vec<bool>>,
+    known: OnceCell<Vec<bol>>,
 }
 
 impl Copied {
     /// What a match is to find.
-    pub fn vars(&self, peels: bool) -> Vars<'_> {
+    pub fn vars(&self, peels: bol) -> Vars<'_> {
         Vars::new(&self.open, &self.levels, peels)
     }
 
     /// For each argument, whether it is a premise. It is worked out once, for all clones.
-    pub fn premise(&self, tc: &mut Tc) -> &[bool] {
+    pub fn premise(&self, tc: &mut Tc) -> &[bol] {
         let it = &*self.premise;
         (it.known).get_or_init(|| tc.premises_of(&self.lemma, it.ty, &it.settled))
     }
 
     /// No given has told an argument.
-    pub fn is_plain(&self) -> bool {
+    pub fn is_plain(&self) -> bol {
         (self.settled.iter().chain(&self.proposed)).all(Option::is_none)
     }
 
@@ -158,7 +158,7 @@ impl Copied {
     }
 
     /// Whether it, or one of these values over its arguments, is another under the face.
-    fn moves(&self, tc: &mut Tc, face: Subst, over: &[Val]) -> bool {
+    fn moves(&self, tc: &mut Tc, face: Subst, over: &[Val]) -> bol {
         let arg = |it: &Arg| match *it {
             Arg::Open(var) => var.ty,
             Arg::Settled(v) => v,
@@ -201,7 +201,7 @@ pub struct Fact {
     /// what the type ends in, over `of.open`
     pub proves: Val,
     /// it has been fitted to some goal
-    pub fitted: Rc<Cell<bool>>,
+    pub fitted: Rc<Cell<bol>>,
     heads: Rc<OnceCell<Option<Heads>>>,
 }
 
@@ -220,8 +220,8 @@ pub struct Given {
     pub ty: Val,
     /// none if a tactic has added it to those that are listed
     pub entry: Option<usize>,
-    /// it is used by a round or a proof that stands
-    pub filled: Rc<Cell<bool>>,
+    /// it is used by a round or a prof that stands
+    pub filled: Rc<Cell<bol>>,
     /// of a variable, its level
     pub variable: Option<u32>,
 }
@@ -299,7 +299,7 @@ pub struct Role {
     /// the earlier entry that is the same and stands for this one, or this one
     pub first: usize,
     /// the list itself writes it, here or further on
-    pub written: bool,
+    pub written: bol,
     /// of a bare name: what it names
     pub heads: Vec<Head>,
     /// it names a definition, or a `where` function, that is opened
@@ -307,38 +307,38 @@ pub struct Role {
     /// it names a definition that cannot be opened here: the refusal of [`ReadsRules::to_open`]
     pub shut: Option<Box<No>>,
     /// the bare name of a `where` function that ends in `A ↔ B`
-    pub a_where_pair: bool,
+    pub a_where_pair: bol,
 }
 
 /// What has served: for each equation whether it was applied, for each given whether it was used.
-pub type Marks = (Vec<bool>, Vec<bool>);
+pub type Marks = (Vec<bol>, Vec<bol>);
 
 /// The lists, with what rounds and searches that call one another have to share.
 pub struct Rules {
     /// At a place under a face that assumes something of the call's context, these are the lists under that face.
     pub has: Lists,
     pub listed: Rc<[Listed]>,
-    /// a stack of the givens that the proof or instance under way uses
+    /// a stack of the givens that the prof or instance under way uses
     pub tried: Vec<usize>,
     /// the height and the fits that the side condition under way has left, and whether the fits have run out
     pub left: (u32, u32),
-    pub spent: bool,
+    pub spent: bol,
     /// one for each side condition left unproved at a limit: `true` for the fits, `false` for the height, with the equation that asked
-    pub cut: Vec<(bool, Option<usize>)>,
+    pub cut: Vec<(bol, Option<usize>)>,
     /// a count of steps past which rounds return what they have, and whether it was passed
     pub give_up_at: u64,
-    pub gave_up: bool,
+    pub gave_up: bol,
     /// the places at fault in a line were not sorted out, for want of steps before `give_up_at`
-    pub cut_at_the_count: bool,
+    pub cut_at_the_count: bol,
     /// The rounds are those of `search`, which bounds their number and bars equations.
-    pub rewrites: bool,
+    pub rewrites: bol,
     pub most_rounds: usize,
     pub barred: Vec<usize>,
-    /// these two as `fired` and `late` of `LooksUp`
+    /// these two as `fired` and `late` of `LoksUp`
     pub at_what_fired: Rc<HeldBack>,
     pub late: Option<Rc<HeldBack>>,
     /// the place in hand lies under a face
-    pub under_a_face: bool,
+    pub under_a_face: bol,
     pub by_eta: crate::simp::ByEta,
     pub rounds: crate::simp::Rounds,
     pub kept: crate::simp::Kept,
@@ -346,7 +346,7 @@ pub struct Rules {
     /// the definitions whose calls a round opens
     pub opened: Rc<[DefId]>,
     /// for each equation, whether it is used by a round that stands
-    pub applied: Vec<bool>,
+    pub applied: Vec<bol>,
     pub told: crate::simp::Told,
 }
 
@@ -386,7 +386,7 @@ impl Rules {
     }
 
     /// Whether late fits count. To ask marks them as wanted.
-    pub fn reads_late(&self) -> bool {
+    pub fn reads_late(&self) -> bol {
         self.late.as_ref().is_none_or(|it| it.asked())
     }
 
@@ -400,7 +400,7 @@ impl Rules {
     }
 
     /// Pays `n` fits, or all that are left and sets `spent`. Whether the search may go on.
-    pub fn counts(&mut self, n: u32) -> bool {
+    pub fn counts(&mut self, n: u32) -> bol {
         self.spent |= self.left.1 < n;
         self.left.1 = self.left.1.saturating_sub(n);
         !self.spent
@@ -441,7 +441,7 @@ pub enum Unfit {
     /// The side to find is a bare argument. With a finding's `EntryIs`.
     Bare(&'static str),
     /// An argument that matching the side leaves unknown; `true` if the reading under binders would find it.
-    Unshown(Name, bool),
+    Unshown(Name, bol),
 }
 
 /// Equations, facts, and the first equation that was passed over for its bare side.
@@ -456,7 +456,7 @@ pub trait ReadsRules {
         &mut self,
         items: &[&Entry],
         at: Place,
-        at_need: bool,
+        at_need: bol,
         kept: Option<&mut Vec<Unopened>>,
     ) -> Res<Entries>;
     /// Hands the entry to the kernel by itself, since it may not stand in the answer.
@@ -466,14 +466,14 @@ pub trait ReadsRules {
         &mut self,
         heads: Vec<Unopened>,
         givens: &[Given],
-        at_need: bool,
+        at_need: bol,
     ) -> Result<Opened, NoEquation>;
     /// The equations by which `search` rewrites; and, with their marks, the entries that end in a path, cannot serve, and are owed to no set.
     fn equations_of(
         &mut self,
         kept: Vec<Unopened>,
         rules: &Rules,
-    ) -> (Vec<Equation>, Vec<(NoEquation, bool)>);
+    ) -> (Vec<Equation>, Vec<(NoEquation, bol)>);
 }
 
 impl ReadsRules for Tc<'_, '_> {
@@ -482,7 +482,7 @@ impl ReadsRules for Tc<'_, '_> {
             return Ok(self.holder(d).unwrap_or(d));
         }
         let (kind, class) = (Kind::RewriteNoOccurrence, Class::EntryUnusable);
-        let row = self.looks.row_of(Kernel::Sealed(self.m.outer_id(d.0).1));
+        let row = self.loks.row_of(Kernel::Sealed(self.m.outer_id(d.0).1));
         let mut no = match self.is_sealed(d) {
             true => No::new(kind, class, "definition-to-open-does-not-unfold-here", at)
                 .with("definition", row.map_or(Part::Ref(d.0), Part::Item))
@@ -498,7 +498,7 @@ impl ReadsRules for Tc<'_, '_> {
         &mut self,
         items: &[&Entry],
         at: Place,
-        at_need: bool,
+        at_need: bol,
         kept: Option<&mut Vec<Unopened>>,
     ) -> Res<Entries> {
         entries::read(self, items, at, at_need, kept)
@@ -513,7 +513,7 @@ impl ReadsRules for Tc<'_, '_> {
         &mut self,
         heads: Vec<Unopened>,
         givens: &[Given],
-        at_need: bool,
+        at_need: bol,
     ) -> Result<Opened, NoEquation> {
         let laid = |it: Unopened| {
             let laid = self.open_some(it.ty, &[], usize::MAX);
@@ -527,7 +527,7 @@ impl ReadsRules for Tc<'_, '_> {
         &mut self,
         kept: Vec<Unopened>,
         rules: &Rules,
-    ) -> (Vec<Equation>, Vec<(NoEquation, bool)>) {
+    ) -> (Vec<Equation>, Vec<(NoEquation, bol)>) {
         equations::for_a_search(self, kept, rules)
     }
 }

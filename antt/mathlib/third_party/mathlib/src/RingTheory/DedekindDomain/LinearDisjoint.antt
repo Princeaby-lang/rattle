@@ -59,8 +59,8 @@ from mathlib.Instances.Parts.Ring use finsupps, localizations, sets
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.FiniteDimensional.Defs use FiniteDimensional
 from mathlib.LinearAlgebra.FreeModule.Basic use
-    Module-Free-ChooseBasisIndex-coded, Module-Free-ChooseBasisIndex-decidable_eq
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+    Module-Free-ChoseBasisIndex-coded, Module-Free-ChoseBasisIndex-decidable_eq
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.LinearIndependent.Defs use LinearIndependent
 from mathlib.Prelude.Algebra use
     AddCommGroup-to_add_comm_monoid, AddCommMonoid-to_add_monoid, AlgHom-alg_hom_class,
@@ -228,7 +228,7 @@ mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, of_Basis
+        ChoseBasisIndex, chose_basis, of_Basis
 
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_right, sub
@@ -261,7 +261,7 @@ pub mod Submodule where
   pub from mathlib.RingTheory.DedekindDomain.Different.Submodule use
       mem-trace_dual, restrict_scalars-trace_dual, trace_dual, trace_dual-span_of_Basis
 
-mod Root where
+mod Rot where
   pub mod Iff where
     pub from mathlib.Basic.Logic.Basic.Iff use not
 
@@ -296,21 +296,21 @@ pub mod Submodule where
           ∙ ap (λ S. S.to_subalgebra) h₂
           ∙ IntermediateField.top-to_subalgebra
 
-      b₂ : Basis (Module.Free.ChooseBasisIndex A R₂) K (↥ F₂)
-      b₂ = Basis.localization_localization K (A ⁰) (↥ F₂) (Module.Free.choose_basis A R₂)
+      b₂ : Basis (Module.Free.ChoseBasisIndex A R₂) K (↥ F₂)
+      b₂ = Basis.localization_localization K (A ⁰) (↥ F₂) (Module.Free.chose_basis A R₂)
 
-      B₁ : Basis (Module.Free.ChooseBasisIndex A R₂) (↥ F₁) L
+      B₁ : Basis (Module.Free.ChoseBasisIndex A R₂) (↥ F₁) L
       B₁ = IntermediateField.LinearDisjoint.basis_of_basis_right h₁ (in_eq h₂') b₂
 
-      hmem : (i : Module.Free.ChooseBasisIndex A R₂) → ⟦ B₁ ⟧ᵇ i ∈ 𝟙 {α = Submodule B L}
+      hmem : (i : Module.Free.ChoseBasisIndex A R₂) → ⟦ B₁ ⟧ᵇ i ∈ 𝟙 {α = Submodule B L}
       hmem i = mem-one.1 (
-          ∣ (⟦ algebra_map R₂ B ⟧ (⟦ Module.Free.choose_basis A R₂ ⟧ᵇ i),
-            sym (IsScalarTower.algebra_map_apply R₂ B L (⟦ Module.Free.choose_basis A R₂ ⟧ᵇ i))
-              ∙ IsScalarTower.algebra_map_apply R₂ (↥ F₂) L (⟦ Module.Free.choose_basis A R₂ ⟧ᵇ i)
+          ∣ (⟦ algebra_map R₂ B ⟧ (⟦ Module.Free.chose_basis A R₂ ⟧ᵇ i),
+            sym (IsScalarTower.algebra_map_apply R₂ B L (⟦ Module.Free.chose_basis A R₂ ⟧ᵇ i))
+              ∙ IsScalarTower.algebra_map_apply R₂ (↥ F₂) L (⟦ Module.Free.chose_basis A R₂ ⟧ᵇ i)
               ∙ ap ⟦ algebra_map (↥ F₂) L ⟧ (
                   sym (
                     Basis.localization_localization_apply K (A ⁰) (↥ F₂)
-                      (Module.Free.choose_basis A R₂) i))
+                      (Module.Free.chose_basis A R₂) i))
               ∙ sym (
                   IntermediateField.LinearDisjoint.basis_of_basis_right_apply h₁ (in_eq h₂') b₂
                     i)) ∣₁)
@@ -350,7 +350,7 @@ pub mod Submodule where
                 Iff.trans LinearMap.mem-range
                   unfold DFunLike.coe IsScalarTower.to_alg_hom LinearMap.of_class in Iff.rfl))))
           ∙ sym
-              (Basis.localization_localization-span K (A ⁰) (↥ F₂) (Module.Free.choose_basis A R₂))
+              (Basis.localization_localization-span K (A ⁰) (↥ F₂) (Module.Free.chose_basis A R₂))
 
       k :
           span A (⟦ IsScalarTower.to_alg_hom A (↥ F₂) L ⟧ '' Set.range ⟦ Basis.trace_dual b₂ ⟧ᵇ)
@@ -477,11 +477,11 @@ pub mod IsDedekindDomain where
               at
               (rw (← coe_ideal-different_ideal R₁ (↥ F₁) L B) at (
                 (FractionalIdeal.le-inv_comm
-                    ((Root.Iff.not
+                    ((Rot.Iff.not
                         (FractionalIdeal.dual-eq-zero_iff {A = R₁} {L = L} {B = B} {I = 𝟙})).1
                       (one-ne-zero ⦃h = NeZero.one⦄))
                     ((map-ne-zero f).1 (
-                      (Root.Iff.not (FractionalIdeal.coe_ideal-eq-zero {K = ↥ F₂})).1 (
+                      (Rot.Iff.not (FractionalIdeal.coe_ideal-eq-zero {K = ↥ F₂})).1 (
                         different_ideal-ne-bot ⦃tfAB = Module.Flat.is_torsion_free⦄
                           ⦃sepAB = Algebra.IsSeparable.of_equiv-equiv (AlgEquiv.to_ring_equiv e₁)
                             (AlgEquiv.to_ring_equiv e₂)
@@ -1002,7 +1002,7 @@ pub mod IsDedekindDomain where
     range-sup-range-eq-top_of_IsCoprime-different_ideal {F₁} h₁ h₂ h₃ = Algebra.eq-top_iff.1 λ x.
         let B₁ =
           Basis.of_is_coprime_different_ideal A B R₁ R₂ {F₁ = F₁} h₁ (in_eq h₂) h₃
-            (Module.Free.choose_basis A R₂) in
+            (Module.Free.chose_basis A R₂) in
         subst
           (λ y.
             y ∈ AlgHom.range (IsScalarTower.to_alg_hom A R₁ B)
@@ -1020,11 +1020,11 @@ pub mod IsDedekindDomain where
                     ∣ (⟦ ⟦ B₁.repr ⟧ x ⟧ i, fun_ext⁻ (IsScalarTower.coe-to_alg_hom' A R₁ B) _) ∣₁)))
                 (Algebra.mem-sup_right (
                   (AlgHom.mem-range _).1 (
-                    ∣ (⟦ Module.Free.choose_basis A R₂ ⟧ᵇ i,
+                    ∣ (⟦ Module.Free.chose_basis A R₂ ⟧ᵇ i,
                       fun_ext⁻ (IsScalarTower.coe-to_alg_hom' A R₂ B) _
                         ∙ sym (
                             Basis.of_is_coprime_different_ideal_apply A B R₁ R₂ {F₁ = F₁} h₁
-                              (in_eq h₂) h₃ (Module.Free.choose_basis A R₂) i)) ∣₁)))))
+                              (in_eq h₂) h₃ (Module.Free.chose_basis A R₂) i)) ∣₁)))))
 
     pub adjoin-union-eq-top_of_IsCoprime-differential_ideal :
         ⦃freeAR₂ : Module.Free A R₂⦄ {F₁ F₂ : IntermediateField K L} ⦃algR₁L' : Algebra R₁ (↥ F₁)⦄

@@ -13,36 +13,36 @@ from RattleTableRuntime.Language use
 from RattleTableRuntime.Layouts use go_inside
 from RattleTableRuntime.Meaning use
     Caller, InFunctionFrame, Memory, Postcondition, Runs, in_cache, in_scratch, with_scratch
-from RattleTableRuntime.Proofs.Rules use Returns, counts, enter
-from RattleTableRuntime.Proofs.Shapes.BuiltIn use IsNext, is_next, lay_out_built_in_spec
-from RattleTableRuntime.Proofs.Shapes.Drafts use Words, frames_in, with_words, ◌&◌
-from RattleTableRuntime.Proofs.Shapes.Fills use fill_layout_spec
-from RattleTableRuntime.Proofs.Shapes.Headers use
+from RattleTableRuntime.Profs.Rules use Returns, counts, enter
+from RattleTableRuntime.Profs.Shapes.BuiltIn use IsNext, is_next, lay_out_built_in_spec
+from RattleTableRuntime.Profs.Shapes.Drafts use Words, frames_in, with_words, ◌&◌
+from RattleTableRuntime.Profs.Shapes.Fills use fill_layout_spec
+from RattleTableRuntime.Profs.Shapes.Headers use
     IsOwnType, Updates, fails_outside, fails_shallower, is_built, is_generic, read_info_spec,
     still_own
-from RattleTableRuntime.Proofs.Shapes.Members use
+from RattleTableRuntime.Profs.Shapes.Members use
     AreLaidOut, IsOpen, is_inner_field, own_type, still_open
-from RattleTableRuntime.Proofs.Shapes.Named use draft_named_spec
-from RattleTableRuntime.Proofs.Shapes.Opening use
+from RattleTableRuntime.Profs.Shapes.Named use draft_named_spec
+from RattleTableRuntime.Profs.Shapes.Opening use
     HasSlotTypes, KeepsOuter, by_frames, in_item, opens_all, still_slot_types
-from RattleTableRuntime.Proofs.Shapes.Rows use has_header
-from RattleTableRuntime.Proofs.Steps.Recipes use TypeAt, address_part, address_part_is, unit_fits
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Shapes.Rows use has_header
+from RattleTableRuntime.Profs.Steps.Recipes use TypeAt, address_part, address_part_is, unit_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls, Tries
 from RattleTableRuntime.Scratch use ring_size, type_ring
 from RattleTables.Format use depth_unit, first_address, max_depth
 from RattleTables.Metadata use HasLayout, all_fields, digit_of
 from RattleTables.Prepared use IsLaidOut
-from RattleTables.Proofs.Growing use still_laid_out
-from RattleTables.Proofs.Lists use element_at
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.Growing use still_laid_out
+from RattleTables.Profs.Lists use element_at
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Stored use Tables
 from RattleTables.View use Extends, Represents, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_elem?, length
-from std.Bool use cond
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some-injective
@@ -60,12 +60,12 @@ descend = go_inside (variable 1) (variable 2) (variable 3) (variable 4) (variabl
 
 mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
   next_in_slots_spec :
-      {tables : Tables} {words : Words} {room : ℕ} (table first : ℕ) (ty : Concrete)
-      → 1 < room
+      {tables : Tables} {words : Words} {rom : ℕ} (table first : ℕ) (ty : Concrete)
+      → 1 < rom
       → IsCache caller.is_linked tables
       → (¬ (first ≡ 0) → HasSlotTypes caller tables.view table ty)
       → (layout_of caller.executable.program.declarations ty ≡ none → caller.MayAbort)
-      → Updates caller tables words room next_in_slots [ table, first ] λ n later.
+      → Updates caller tables words rom next_in_slots [ table, first ] λ n later.
         ¬ (n ≡ 0)
         → HasSlotTypes caller later table ty
           × IsNext caller.executable.program.declarations later ty n
@@ -126,17 +126,17 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
             ≡ none
       fits : depth < 2 ^ 16
 
-    scan_fields_spec : {tables : Tables} {words : Words} {room : ℕ}
-        → 1 < room
+    scan_fields_spec : {tables : Tables} {words : Words} {rom : ℕ}
+        → 1 < rom
         → IsCache caller.is_linked tables
         → IsOpen caller at arguments tables.view (frames_in words)
         → (layout_of caller.executable.program.declarations (instance_of id arguments) ≡ none
             → caller.MayAbort)
-        → Updates caller tables words room scan_fields [ recipe ] λ n later.
+        → Updates caller tables words rom scan_fields [ recipe ] λ n later.
           (depth_unit ≤ n
             → IsNext caller.executable.program.declarations later (instance_of id arguments) n)
           × (n < depth_unit → IsDeepest later n (length (all_fields at.definition.variants)))
-    scan_fields_spec {tables} {words} {room} deep is_cache opened fails = record {
+    scan_fields_spec {tables} {words} {rom} deep is_cache opened fails = record {
       next = λ done. enter caller (omega only deep) (refl,
           λ _ any_index any_inner any_n.
             let header = has_header caller at in
@@ -165,7 +165,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                   is_inner_field caller at arguments right_count i declared inner listed
                     field.has_type in
                 (_, header.variants, (_, field.has_operand,
-                  field.fetches (room - 1) now words (omega only deep) now_cache grows refl _
+                  field.fetches (rom - 1) now words (omega only deep) now_cache grows refl _
                     λ address represents.
                       (read_info_spec caller address inner (omega only deep) now_cache represents
                           λ lacks. fails (
@@ -225,9 +225,9 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
     }
 
   lay_out_named_spec :
-      {tables : Tables} {words : Words} {room table : ℕ} {ty : Concrete} {Then : Postcondition}
+      {tables : Tables} {words : Words} {rom table : ℕ} {ty : Concrete} {Then : Postcondition}
       (own : IsOwnType caller tables.view table ty) (next : ℕ)
-      → 14 < room
+      → 14 < rom
       → IsCache caller.is_linked tables
       → first_address ≤ address_part own.n
       → (¬ (next ≡ 0) → HasSlotTypes caller tables.view table ty)
@@ -239,8 +239,8 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
           → (2 ^ 48 ≤ n → HasSlotTypes caller later.view table ty)
           → IsNext caller.executable.program.declarations later.view ty n
           → Then n (with_words later new))
-      → Calls caller room lay_out_named [ table, next ] (with_words tables words) Then
-  lay_out_named_spec {words} {room} {table} {ty} own next deep is_cache high if_resumed fails done =
+      → Calls caller rom lay_out_named [ table, next ] (with_words tables words) Then
+  lay_out_named_spec {words} {rom} {table} {ty} own next deep is_cache high if_resumed fails done =
       elim own.form [
         | is_built _ _ low _ ↦ absurd (omega only (low, high))
         | is_generic id arguments at _ has_recipe generic right_count same ↦
@@ -259,7 +259,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                       λ _.
                         let (_, has_position, fits, opens) =
                           opens_all caller at arguments right_count has_recipe may_run_out
-                            first_cache words table (a.table_at _ _ named.represents) (room - 1)
+                            first_cache words table (a.table_at _ _ named.represents) (rom - 1)
                             (omega only deep) generic lacking in
                         (_, in_cache (a.word _ _ own.has_word),
                           in_item caller refl & in_item caller refl & (_, has_position, (fits,
@@ -281,9 +281,9 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                                       let it = scanned.1 small in
                                       let grows = (a then b) then c in
                                       (omega only caller.is_linked.depth_fits, (omega only small,
-                                        (λ too_deep. lacking (
+                                        (λ to_deep. lacking (
                                           it.not_before (depth_limit caller.executable)
-                                            (omega only too_deep)),
+                                            (omega only to_deep)),
                                         λ shallow. (omega only small, (λ _. may_run_out,
                                           λ low.
                                             draft_named_spec caller at arguments right_count
@@ -355,9 +355,9 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
           → IsEntry tables.view own (words (own % 16 + type_ring))
 
   pub lays_out :
-      {tables : Tables} {words : Words} {room : ℕ} {Then : Postcondition} (goal : ℕ)
+      {tables : Tables} {words : Words} {rom : ℕ} {Then : Postcondition} (goal : ℕ)
       (whole : Concrete)
-      → 15 < room
+      → 15 < rom
       → IsCache caller.is_linked tables
       → Represents tables.view goal whole
       → (layout_of caller.executable.program.declarations whole ≡ none → caller.MayAbort)
@@ -367,7 +367,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
           → IsLaidOut caller.executable later.view goal whole
           → ((index : ℕ) → InFunctionFrame index → new index ≡ words index)
           → Then goal (with_words later new))
-      → Calls caller room lay_out [ goal ] (with_words tables words) Then
+      → Calls caller rom lay_out [ goal ] (with_words tables words) Then
   lays_out {tables} {words} goal whole deep is_cache represents fails done =
       let top : IsOnPath goal whole tables.view 0 goal 0 = record {
         ty = whole;
@@ -583,18 +583,18 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                                 },
                                 (omega only bounds, (omega only caller.is_linked.depth_fits,
                                 (omega only bounds,
-                                (λ too_deep. fails (
+                                (λ to_deep. fails (
                                   fails_shallower caller.executable.program.declarations whole
                                     (suc (depth_limit caller.executable)) (1 + it.level)
-                                    (omega only too_deep)
+                                    (omega only to_deep)
                                     (it.on_path.fails 1 (is_inner.fails 0 refl))),
                                 λ _. (omega only bounds, (λ _. may_run_out,
                                   λ low. (omega only bounds,
                                     (λ full. (omega only bounds,
                                       goes_down (it.oldest + 1) (omega only (bounds, low, full))),
-                                    λ roomy.
+                                    λ romy.
                                       goes_down it.oldest
-                                        (omega only (bounds, low, roomy))))))))))))))),
+                                        (omega only (bounds, low, romy))))))))))))))),
                             λ _. again (record {
                               tables = later;
                               words = new;
@@ -628,13 +628,13 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                             lacking rest))))
             λ _. may_run_out)
 
-pub lay_out_spec : (caller : Caller) {room : ℕ} {memory : Memory} (table : ℕ) (ty : Concrete)
-    → 17 ≤ room
+pub lay_out_spec : (caller : Caller) {rom : ℕ} {memory : Memory} (table : ℕ) (ty : Concrete)
+    → 17 ≤ rom
     → caller.MayRunOut
     → IsCache caller.is_linked memory.tables
     → Represents memory.tables.view table ty
     → (layout_of caller.executable.program.declarations ty ≡ none → caller.MayAbort)
-    → Returns caller room lay_out [ table ] memory λ result after.
+    → Returns caller rom lay_out [ table ] memory λ result after.
       (result ≡ table)
       × IsLaidOut caller.executable after.tables.view table ty
       × ((i : ℕ) → InFunctionFrame i → after.scratch_word i ≡ memory.scratch_word i)

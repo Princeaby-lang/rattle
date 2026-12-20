@@ -6,7 +6,7 @@ mod ReadMentioned {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Rattle.base_slices.specs.Lemmas.Items use found_at
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from Rattle.mir.specs.Meaning use operand_of
 from Rattle.mir.types use rvalue-Operand as Operand
 use Rattle.specializer.crate.needs {𝓁} as goal
@@ -17,7 +17,7 @@ from Rattle.specializer.specs.Lemmas.Decoding.Operands use list_grows, list_star
 from Rattle.specializer.specs.Lemmas.Decoding.Steps use step_to
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use finds_as
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from RattleLists.Elements use take_next
 from native.List use length, length-append, length-map, length-set, take, take-length
 from std.List use [], map, map-append, ◌∷◌
@@ -30,9 +30,9 @@ no_copy : (it : Operand) (local : ℕ)
 no_copy (Operand.Copy other) _ never _ = never other refl
 no_copy _ _ _ never = cc only never
 
-pub decode-leaves-read_mentioned-loop-index-init :
-    goal.decode-leaves-read_mentioned-loop-index-init-goal
-decode-leaves-read_mentioned-loop-index-init known = record {
+pub decode-leaves-read_mentioned-lop-index-init :
+    goal.decode-leaves-read_mentioned-lop-index-init-goal
+decode-leaves-read_mentioned-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -55,8 +55,8 @@ decode-leaves-read_mentioned-read_operand-value-requires known = search bounds
 
 pub decode-leaves-read_mentioned-put-requires : goal.decode-leaves-read_mentioned-put-requires-goal
 decode-leaves-read_mentioned-put-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let declared =
       known.read_operand-value.ensures.is_there _ (ap operand_of known.in-Copy.is)
         let said = known.if-is_late.is in grind_qf in
@@ -68,17 +68,17 @@ decode-leaves-read_mentioned-put-requires known =
             known.read_operand-value.ensures.counts),
           refl))
 
-pub decode-leaves-read_mentioned-loop-index-preserved :
-    goal.decode-leaves-read_mentioned-loop-index-preserved-goal
-decode-leaves-read_mentioned-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub decode-leaves-read_mentioned-lop-index-preserved :
+    goal.decode-leaves-read_mentioned-lop-index-preserved-goal
+decode-leaves-read_mentioned-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let so_far = index-holds in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let late = known.args.is_late in
           let operand = known.item-operand.result in
           let a = operand_of operand in
@@ -88,7 +88,7 @@ decode-leaves-read_mentioned-loop-index-preserved known =
           let front = map operand_of (take index all) in
           let next = take_next all index (
             rw so_far.mentions at (
-              found_at known.loop-index.d.mentions.operands index
+              found_at known.lop-index.d.mentions.operands index
                 known.item-operand.ensures.value)) in
           let same : length known.if-is_late.d-is_read_late
               ≡ length known.borrow-read_operand.new.is_read_late =
@@ -147,18 +147,18 @@ decode-leaves-read_mentioned-loop-index-preserved known =
 pub decode-leaves-read_mentioned-returns-clause-step :
     goal.decode-leaves-read_mentioned-returns-clause-step-goal
 decode-leaves-read_mentioned-returns-clause-step known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     let so_far =
       ((simp (known.len.ensures.value, known.end-d, known.end-b) at
         (bridge.beside known.len.result index-holds)).0
       ).step in
     let all = known.args.d.old.mentions.operands in
-    let whole : known.loop-index.index ≡ length all =
+    let whole : known.lop-index.index ≡ length all =
       omega only
         ((simp (known.len.ensures.value, known.end-d, known.end-b) at
-            (bridge.beside known.len.result known.loop-index-test.is)).0,
+            (bridge.beside known.len.result known.lop-index-test.is)).0,
           index-stays, known.len.ensures.value) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-d, known.end-b)

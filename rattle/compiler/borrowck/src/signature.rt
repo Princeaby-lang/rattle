@@ -216,11 +216,11 @@ impl Relations {
         }
     }
 
-    pub fn is_known(&self, longer: OriginId, shorter: OriginId) -> bool {
+    pub fn is_known(&self, longer: OriginId, shorter: OriginId) -> bol {
         self.is_each_known(Preorder::new(longer), shorter)
     }
 
-    pub fn are_known(&self, longer: Regions, shorter: OriginId) -> bool
+    pub fn are_known(&self, longer: Regions, shorter: OriginId) -> bol
         requires { longer.end ≤ self.now.tables.regions }
     {
         let mut origins = Preorder::empty();
@@ -228,7 +228,7 @@ impl Relations {
         self.is_each_known(origins, shorter)
     }
 
-    fn is_each_known(&self, mut origins: Preorder<OriginId>, shorter: OriginId) -> bool {
+    fn is_each_known(&self, mut origins: Preorder<OriginId>, shorter: OriginId) -> bol {
         while let Some(longer) = origins.next() {
             if !self.assumptions.surely_chains(longer, shorter)
                 && !self.assumptions.has_chain(longer, shorter)
@@ -242,7 +242,7 @@ impl Relations {
 
     /// An associated type outlives whatever all of its trait's lifetimes and arguments do, so this
     /// queues their origins. It gives `false` for any other origin.
-    pub fn enter_arguments(&self, origins: &mut Preorder<OriginId>, longer: OriginId) -> bool {
+    pub fn enter_arguments(&self, origins: &mut Preorder<OriginId>, longer: OriginId) -> bol {
         if let Some(it) = assumed_projection(self, longer) {
             self.enter_origins(origins, it.arguments, IdRange::empty());
             origins.push(it.family);
@@ -337,7 +337,7 @@ impl<'a> Requiring<'a> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.bounds.is_empty()
     }
 
@@ -562,7 +562,7 @@ pub fn assume_well_formed(relations: &mut Relations, shape: Shape, regions: Regi
 }
 
 /// Whether a chain of assumed bounds can go through this one. Those to a placeholder don't chain.
-fn is_link(relations: &Relations, regions: Regions, bound: Implied) -> bool
+fn is_link(relations: &Relations, regions: Regions, bound: Implied) -> bol
     requires regions { regions.end ≤ relations.now.tables.regions }
     requires bound { IsAmong (len regions) bound }
 {
@@ -666,7 +666,7 @@ pub fn still_unmet(relations: &mut Relations) -> Vec<Unmet>
 
 /// By lifetime, whether it surely has no unmet bound. Shorter lifetimes usually come first, so
 /// going backward lets each search stop where a longer one's has been.
-fn find_met(relations: &mut Relations, named: IdRange<key::Origin>) -> Vec<bool>
+fn find_met(relations: &mut Relations, named: IdRange<key::Origin>) -> Vec<bol>
     requires { named.end ≤ relations.old.tables.origins }
     ensures { Grows relations.old.tables relations.new.tables }
 {
@@ -689,9 +689,9 @@ fn find_met(relations: &mut Relations, named: IdRange<key::Origin>) -> Vec<bool>
 fn is_met(
     relations: &mut Relations,
     shorter: OriginId,
-    met: &[bool],
+    met: &[bol],
     searched_for: &mut [OriginId],
-) -> bool
+) -> bol
     requires { HasOrigin relations.old.tables shorter }
     ensures { Grows relations.old.tables relations.new.tables }
 {
@@ -714,9 +714,9 @@ fn needs_search(
     assumptions: &Assumptions,
     origin: OriginId,
     shorter: OriginId,
-    met: &[bool],
+    met: &[bol],
     searched_for: &mut [OriginId],
-) -> bool {
+) -> bol {
     if let Some(earlier) = searched_for.get_mut(origin.index() as usize) {
         if is_marked(met, *earlier) && assumptions.surely_chains(*earlier, shorter) {
             return false;
@@ -726,13 +726,13 @@ fn needs_search(
     true
 }
 
-fn is_marked(marks: &[bool], origin: OriginId) -> bool {
+fn is_marked(marks: &[bol], origin: OriginId) -> bol {
     matches!(marks.get(origin.index() as usize), Some(&true))
 }
 
 /// An opened lifetime has a name but is inferred, so nothing has to outlive it.
 #[inline]
-pub fn passes_bounds_on(relations: &Relations, origin: OriginId, shorter: OriginId) -> bool
+pub fn passes_bounds_on(relations: &Relations, origin: OriginId, shorter: OriginId) -> bol
     requires { HasOrigin relations.now.tables origin }
 {
     let is_callers = matches!(relations.tables.holder(origin), Holder::Caller);
@@ -740,7 +740,7 @@ pub fn passes_bounds_on(relations: &Relations, origin: OriginId, shorter: Origin
 }
 
 #[inline]
-pub fn is_unmet(relations: &Relations, longer: OriginId, shorter: OriginId) -> bool
+pub fn is_unmet(relations: &Relations, longer: OriginId, shorter: OriginId) -> bol
     requires { HasOrigin relations.now.tables longer }
 {
     matches!(relations.tables.holder(longer), Holder::Caller)

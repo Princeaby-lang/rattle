@@ -10,7 +10,7 @@ from Rattle.expand.specs.Lemmas.Composing.Running use
     Stepped-end, Stepped-next, Stepped-start, both_ran, counted, hold_ran, reads_at, reads_more
 from Rattle.expand_theory.specs.Lemmas.Running use Emits-line, Into-fresh
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.lower_build.specs.Emits use Whole
 from native.List use length
 from std.Path use refl, sym, ◌≡◌
@@ -59,8 +59,8 @@ composed-steps-hold-returns known =
       hold_ran _ _ _ known.fresh-low.result known.fresh-high.result known.args.bits first second
         λ whole. ((named whole).0, (named whole).1)))
 
-pub composed-steps-write-loop-index-init : goal.composed-steps-write-loop-index-init-goal
-composed-steps-write-loop-index-init known = record {
+pub composed-steps-write-lop-index-init : goal.composed-steps-write-lop-index-init-goal
+composed-steps-write-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (known.requires.0, omega, Stepped-start _ known.args.lines.now known.args.steps.now);
@@ -68,9 +68,9 @@ composed-steps-write-loop-index-init known = record {
 
 pub composed-steps-write-write_step-requires : goal.composed-steps-write-write_step-requires-goal
 composed-steps-write-write_step-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let k = known.loop-index.index in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let k = known.lop-index.index in
     let step = sym (
       bridge.element_is known.args.steps.now k known.element-steps.value no_step
         known.element-steps.is) in
@@ -79,15 +79,15 @@ composed-steps-write-write_step-requires known =
         reads_more (0 + k) 16 _ (omega known.requires.1.1)
           (reads_at 0 known.args.steps.now k known.requires.1.2 omega)))
 
-pub composed-steps-write-loop-index-preserved : goal.composed-steps-write-loop-index-preserved-goal
-composed-steps-write-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub composed-steps-write-lop-index-preserved : goal.composed-steps-write-lop-index-preserved-goal
+composed-steps-write-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let k = known.loop-index.index in
+          let k = known.lop-index.index in
           let step = sym (
             bridge.element_is known.args.steps.now k known.element-steps.value no_step
               known.element-steps.is) in
@@ -102,9 +102,9 @@ composed-steps-write-loop-index-preserved known =
 
 pub composed-steps-write-returns : goal.composed-steps-write-returns-goal
 composed-steps-write-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let all : known.loop-index.index ≡ length known.args.steps.now =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let all : known.lop-index.index ≡ length known.args.steps.now =
       omega
         (((simp (known.first.is, known.len.ensures.value, known.len-2.ensures.value, known.step.is,
                 known.end-out)
@@ -112,7 +112,7 @@ composed-steps-write-returns known =
             ).1,
           (simp (known.first.is, known.len.ensures.value, known.len-2.ensures.value, known.step.is,
               known.end-out)
-            at (bridge.beside known.first.result known.loop-index-test.is)).0) in
+            at (bridge.beside known.first.result known.lop-index-test.is)).0) in
     bridge.but known.first.result (
       simp (known.first.is, known.len.ensures.value, known.len-2.ensures.value, known.step.is,
           known.end-out)

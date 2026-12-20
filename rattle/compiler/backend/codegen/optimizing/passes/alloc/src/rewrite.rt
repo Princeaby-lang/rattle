@@ -53,9 +53,9 @@ pub struct RewriteCx<'a, M, Op, Cond> {
     fixed: &'a mut Occupancy,
     out: &'a mut Func<Op, Cond>,
     /// A reload found no free register, so the output is unusable.
-    failed: bool,
+    failed: bol,
     /// A dead havoc, or a bundle that is never live, names the slot after the last one.
-    uses_junk_slot: bool,
+    uses_junk_slot: bol,
     /// The point at which the current instruction reads.
     point: u32,
     /// The registers still free where the current instruction reads, and where it writes.
@@ -356,13 +356,13 @@ impl<'a, M: Machine<Op = Op, Cond = Cond>, Op: Copy, Cond: Copy> RewriteCx<'a, M
 
 /// The registers of `file` that are free where the operand is read, if it `reads`, and where it is
 /// written, if it `writes`.
-fn usable(file: u64, reads: bool, writes: bool, free_in: u64, free_out: u64) -> u64
+fn usable(file: u64, reads: bol, writes: bol, free_in: u64, free_out: u64) -> u64
     ensures { result < 2 ^ 64 }
 {
     file & (if reads { free_in } else { file }) & (if writes { free_out } else { file })
 }
 
-fn is_register(vs: &VRegs, loc: Loc) -> bool
+fn is_register(vs: &VRegs, loc: Loc) -> bol
     requires { Ranged vs.now }
 {
     match vs.kind_of(loc) {
@@ -446,7 +446,7 @@ fn rewrite_inst<M: Machine>(
     names: &Names,
     inst: &Inst<M::Op>,
     nth: u32,
-    dead: bool,
+    dead: bol,
 )
     requires { InBlock cx.old × (cx.old.point + 2 ≤ POINTS) }
     ensures { Stepped cx.old cx.new }
@@ -525,7 +525,7 @@ pub fn rewrite<M: Machine>(
     slots: SlotEnds,
     out: &mut FuncOf<M>,
     s: &mut Scratch,
-) -> bool
+) -> bol
     requires {
         Shaped f.now
         × Calls sigs.now f.now

@@ -15,8 +15,8 @@ use RattleDenotation.Expressions as Meaning
 from RattleDenotation.Expressions use Locals, holds_of, needed_align, store_action
 from RattleDenotation.Operations use Call, Op, on_memory
 use RattleFunction.Frames as Stack
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use stays_encoded
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use stays_encoded
 from RattleIeee.Bits use nan_bits
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Floats use forget_nan, is_pattern
@@ -24,7 +24,7 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use store
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Operand, Place, Ty, constant, copy
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar
@@ -36,28 +36,28 @@ from RattleMini.Objects use Object, size
 from RattleMini.Operands use local, place, read, write
 from RattleMini.Simple use simple, sized_place
 from RattleMini.Words use Command
-from RattleMiniProof.Activation.Accesses use HasStored, after_storing, is_aside, mirs_are_apart
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Accesses use HasStored, after_storing, is_aside, mirs_are_apart
+from RattleMiniProf.Activation.Assigning use
     Poised, home_is, poised, scene_in, temporary_is_scratch, view_of
-from RattleMiniProof.Activation.Changes use home_address, home_facts, value_is_of
-from RattleMiniProof.Activation.Trees use along, choosing, if_found, no_action, regrouped
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Changes use home_address, home_facts, value_is_of
+from RattleMiniProf.Activation.Trees use along, chosing, if_found, no_action, regrouped
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use
     Activation, AgreeOutside, At, Described, Heap, IsFrame, IsOwed, PublicIn, Scope, encoding_in
-from RattleMiniProof.Machine.Scene use after_in
-from RattleMiniProof.Objects.Building use copy_copies, move_found
-from RattleMiniProof.Objects.Claims use Changes, SameOutside
-from RattleMiniProof.Objects.Layouts use size_found
-from RattleMiniProof.Objects.Typing use is_of_encoded, size_of_value, stands_for
-from RattleMiniProof.Operands.Places use by_option, located, on_x86, still_points
-from RattleMiniProof.Operands.Reading use local_found, write_writes
-from RattleMiniProof.Simple.Claims use IsSimple
-from RattleMiniProof.Simple.Memory.Steps use as_action, layout_found, view_later
-from RattleTrees.Node use choose, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use node-bind, pure-bind
+from RattleMiniProf.Machine.Scene use after_in
+from RattleMiniProf.Objects.Building use copy_copies, move_found
+from RattleMiniProf.Objects.Claims use Changes, SameOutside
+from RattleMiniProf.Objects.Layouts use size_found
+from RattleMiniProf.Objects.Typing use is_of_encoded, size_of_value, stands_for
+from RattleMiniProf.Operands.Places use by_option, located, on_x86, still_points
+from RattleMiniProf.Operands.Reading use local_found, write_writes
+from RattleMiniProf.Simple.Claims use IsSimple
+from RattleMiniProf.Simple.Memory.Steps use as_action, layout_found, view_later
+from RattleTrees.Node use chose, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use node-bind, pure-bind
 from RattleTrees.Tree use Tree, node, pure, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -98,14 +98,14 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         ]
 
   picks_nans :
-      {goal : Goal (runner_of this.host)} {frames : List Stack.Frame} {pc : ℕ} (test : Bool)
+      {goal : Goal (runner_of this.host)} {frames : List Stack.Frame} {pc : ℕ} (test : Bol)
       (nans : ℕ) (next : ℕ → Computation)
       → At this goal frames (next (cond test nans 0)) h pc s
-      → At this goal frames (cond test (node (choose ω pure)) (pure 0) >>= next) h pc s
+      → At this goal frames (cond test (node (chose ω pure)) (pure 0) >>= next) h pc s
   picks_nans false _ next rest = along (pure-bind 0 next) rest
   picks_nans true nans next rest =
       along (node-bind _ next)
-        (choosing ω (λ it. pure it >>= next) nans (along (pure-bind nans next) rest))
+        (chosing ω (λ it. pure it >>= next) nans (along (pure-bind nans next) rest))
 
 scalar_has_bits : (ty : Ty) (bits : ℕ) (value : Value)
     → constant_value ty bits ≡ some value
@@ -118,7 +118,7 @@ scalar_has_bits (Ty.maybe_nan format) bits value found =
     by_test (nan_bits format bits) (λ is_nan. inr (format, refl, is_nan, ap type_of (sym same)))
       λ is_not. inl (ap has_nan (sym same) ∙ rw is_not)
 scalar_has_bits Ty.unit _ _ found = inl (ap has_nan (sym (only_if_found _ _ found).1))
-scalar_has_bits Ty.bool _ _ found = inl (ap has_nan (sym (only_if_found _ _ found).1))
+scalar_has_bits Ty.bol _ _ found = inl (ap has_nan (sym (only_if_found _ _ found).1))
 scalar_has_bits (Ty.int _) _ _ found = inl (ap has_nan (sym (only_if_found _ _ found).1))
 scalar_has_bits (Ty.float _) _ _ found = inl (ap has_nan (sym (only_if_found _ _ found).1))
 scalar_has_bits Ty.raw_pointer _ _ found = inl (ap has_nan (sym (some-injective _ _ found)))
@@ -222,8 +222,8 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         bind_found (local this.context this.plan this.host.places index) _ writes in
       let (home, is_home, is_object) = local_found {this = this} index from is_local in
       let same_home : home ≡ has.home = some-injective _ _ (sym is_home ∙ has.is_home) in
-      let (room, has_room, is_copy) = move_found this.context.declarations to from command moves in
-      let same_room : room ≡ layout.size = some-injective _ _ (sym has_room ∙ has_size) in
+      let (rom, has_rom, is_copy) = move_found this.context.declarations to from command moves in
+      let same_rom : rom ≡ layout.size = some-injective _ _ (sym has_rom ∙ has_size) in
       (has.holds.nans,
         λ encoded memory touched encodes stored.
           let later : Heap = record { memory = memory; touched = touched } in
@@ -245,8 +245,8 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
                 mirs_are_apart stored.hidden stored.are_mirs (home_address this has.home)
                   has.home.size
                   λ a low high. inl (inl (omega only (facts.is_inside, low, high))))) in
-          is_owed encoded memory touched stored (rw (is_copy, same_room) changes)
-            λ i inside. rw (is_copy, same_room, copies i inside) (stands i inside))
+          is_owed encoded memory touched stored (rw (is_copy, same_rom) changes)
+            λ i inside. rw (is_copy, same_rom, copies i inside) (stands i inside))
   stores_operand (constant ty bits) writes is_value = (0,
       λ encoded memory touched encodes stored.
         let later : Heap = record { memory = memory; touched = touched } in
@@ -278,10 +278,10 @@ stores this scope name a command found goal locals h pc s rest ready next =
       bind_found (sized_place this.context this.plan this.host.places name) _ found in
     let (to, is_place, more) =
       bind_found (place this.context this.plan this.host.places name) _ is_sized in
-    let (room, has_room, same) = bind_found (size this.context.declarations to.type) _ more in
-    let (layout, has_layout, is_room) =
-      size_found this.context.declarations to.type room has_room in
-    let has_size = has_room ∙ ap some (sym is_room) in
+    let (rom, has_rom, same) = bind_found (size this.context.declarations to.type) _ more in
+    let (layout, has_layout, is_rom) =
+      size_found this.context.declarations to.type rom has_rom in
+    let has_size = has_rom ∙ ap some (sym is_rom) in
     let source = Meaning.read this.context locals a in
     let ending : Value → Tree (Op ⊕ Call) Flow = λ _. pure (normally locals) in
     let then = λ (nans : ℕ). run_action (store_action this.context locals name a nans) >>= ending in

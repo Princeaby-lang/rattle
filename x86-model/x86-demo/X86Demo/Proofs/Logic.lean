@@ -2,12 +2,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.RoundTrip
+public import X86.Profs.Encode.RoundTrip
 public import X86Demo.Compiler
-public import X86Demo.Proofs.Instructions
-public import X86Demo.ProofInfra.Proofs.Adequate
-public import X86Demo.ProofInfra.Proofs.Program
-public import X86Demo.ProofInfra.Proofs.Trace
+public import X86Demo.Profs.Instructions
+public import X86Demo.ProfInfra.Profs.Adequate
+public import X86Demo.ProfInfra.Profs.Program
+public import X86Demo.ProfInfra.Profs.Trace
 
 /-! A program logic for the compiler's code, with one rule for each instruction. -/
 
@@ -19,7 +19,7 @@ open User Linux WpEnv
 structure Setting where
   config : UserConfig
   scope : Scope
-  footprint : Footprint
+  fotprint : Fotprint
   file : List Byte
   small : 9 * file.length + 2 ^ 22 < 0x555555554000
   text : List Byte
@@ -34,7 +34,7 @@ def goal (text : List Byte) : TraceSpec interface := ⟨fun _ => True, Prints te
 def Step (a : IntRegs) (v : View interface State)
     (Q : IntRegs → View interface State → Prop) : Prop :=
   ∀ σ (p : Program σ) x, (∀ b w, Q b w → p.After x b w) →
-    p.Steps (fun _ _ _ => true) X.config X.footprint (.reliableOutput 1#64)
+    p.Steps (fun _ _ _ => true) X.config X.fotprint (.reliableOutput 1#64)
       (goal X.text) 0 x a v
 
 /-- A tree of steps, each branch of which ends. -/
@@ -58,7 +58,7 @@ theorem Plan.ends (p : Plan X a v) : ((plans X).plan 0).Ends ⟨a, v, p⟩ := by
   | step _ _ _ ih => exact .step fun _ ⟨_, _, _, e⟩ => e ▸ ih ..
 
 theorem Halts.total {u} {s : UserMachine interface State} (halts : Halts X (intRegs u) v)
-    (valid : X.footprint.Valid) (alone : Alone X.footprint ⟨s, (), []⟩ 0 v)
+    (valid : X.fotprint.Valid) (alone : Alone X.fotprint ⟨s, (), []⟩ 0 v)
     (ready : s.threads.get 0 = .ready u) (plain : Plain u) (idle : v.kernel.Plain 0) :
     Total x86Isa X.config X.scope.linux (.reliableOutput 1#64) ⟨s, (), []⟩ fun _ =>
       (goal X.text).post := by
@@ -81,9 +81,9 @@ variable (X) in
 /-- The file and the stack are in memory, and the trace is one of `out`. -/
 structure Holds (stack : List U64) (out : Traces) (v : View interface State) : Prop where
   apart : v.kernel.space.Apart
-  code : PointsTo v.kernel.space X.footprint v.mem .execute base X.file
+  code : PointsTo v.kernel.space X.fotprint v.mem .execute base X.file
   slots : ∃ free : List Byte, free.length + 8 * stack.length = 8 * X.file.length ∧
-    ∀ kind ∈ [.read, .write], PointsTo v.kernel.space X.footprint v.mem kind
+    ∀ kind ∈ [.read, .write], PointsTo v.kernel.space X.fotprint v.mem kind
       (stackTop - 8 * X.file.length) (free ++ stack.flatMap Bits.toBytes)
   trace : out v.trace
 
@@ -93,7 +93,7 @@ def Setting.address (X : Setting) (code : Code) : U64 :=
 
 def pointer (stack : List U64) : U64 := .ofNat 64 (stackTop - 8 * stack.length)
 
-def encodes (i : Instr) : Bool := (encodePortably (Encode.baseline .long64 []) i).isSome
+def encodes (i : Instr) : Bol := (encodePortably (Encode.baseline .long64 []) i).isSome
 
 /-- The code ends the file, and each of its instructions has an encoding. -/
 def Setting.EndsWith (X : Setting) (code : Code) : Prop :=
@@ -112,15 +112,15 @@ theorem assemble_append : assemble (body ++ rest) = assemble body ++ assemble re
 
 theorem Setting.EndsWith.after (here : X.EndsWith (body ++ rest)) : X.EndsWith rest :=
   ⟨(List.suffix_append ..).trans (assemble_append ▸ here.1),
-    (Bool.and_eq_true_iff.1 (List.all_append ▸ here.2)).2⟩
+    (Bol.and_eq_true_iff.1 (List.all_append ▸ here.2)).2⟩
 
 theorem Setting.EndsWith.tail (here : X.EndsWith (i :: rest)) : X.EndsWith rest :=
   after (body := [i]) here
 
 theorem Holds.fetches (m : Holds X stack out v) (here : X.EndsWith (i :: rest)) : ∃ bytes,
-    Fetches (fun _ _ _ => true) X.config X.footprint ⟨g, X.address (i :: rest), flags⟩ v
+    Fetches (fun _ _ _ => true) X.config X.fotprint ⟨g, X.address (i :: rest), flags⟩ v
       bytes i (X.address rest) := by
-  have ⟨bytes, encoded⟩ := Option.isSome_iff_exists.1 (Bool.and_eq_true_iff.1 here.2).1
+  have ⟨bytes, encoded⟩ := Option.isSome_iff_exists.1 (Bol.and_eq_true_iff.1 here.2).1
   have decodes cpu : Decodes cpu bytes i :=
     fun _ => encodePortablyDecodes _ _ _ _ (Encode.extends_baseline rfl) encoded
   have first : assemble (i :: rest) = bytes ++ assemble rest := by simp [assemble, encoded]
@@ -136,32 +136,32 @@ theorem Holds.fetches (m : Holds X stack out v) (here : X.EndsWith (i :: rest)) 
 
 theorem Holds.compute (m : Holds X stack out v) (here : X.EndsWith (i :: rest))
     (computes : ∀ onFault env saved,
-      let s : WpEnv := ⟨X.config, v.kernel.space, X.footprint, onFault, env⟩
+      let s : WpEnv := ⟨X.config, v.kernel.space, X.fotprint, onFault, env⟩
       Plain saved.user → s.Restarts ⟨saved, v.mem, false⟩ →
       s.Computes i ⟨g, X.address rest, flags⟩ ⟨saved, v.mem, false⟩ fun b m =>
         Halts X b { v with mem := m }) :
     Halts X ⟨g, X.address (i :: rest), flags⟩ v :=
-  Step.halts fun _ _ _ after => .compute (m.fetches here).choose_spec
+  Step.halts fun _ _ _ after => .compute (m.fetches here).chose_spec
     fun _ _ _ saved _ restarts r o now => (computes _ _ _ saved.user restarts r o now).mono
       fun _ _ _ ⟨saved, b, same, halts⟩ => ⟨saved, b, same, after _ _ halts⟩
 
 theorem toNat_pointer : (pointer stack).toNat = stackTop - 8 * stack.length :=
   Nat.mod_eq_of_lt (by unfold stackTop ELF_ET_DYN_BASE; omega)
 
-theorem pointer_cons (room : stack.length < X.file.length) :
+theorem pointer_cons (rom : stack.length < X.file.length) :
     (pointer (w :: stack)).toNat % 8 = 0 ∧ (pointer (w :: stack)).toNat < 2 ^ 47 ∧
       pointer stack = pointer (w :: stack) + 8#64 := by
   have := X.small
   simp [← BitVec.toNat_inj, toNat_pointer, stackTop, ELF_ET_DYN_BASE]
   omega
 
-theorem Holds.room (m : Holds X (w :: stack) out v) : stack.length < X.file.length := by
+theorem Holds.rom (m : Holds X (w :: stack) out v) : stack.length < X.file.length := by
   have ⟨_, size, _⟩ := m.slots
   rw [List.length_cons] at size
   omega
 
 theorem Holds.top (m : Holds X (w :: stack) out v) :
-    PointsTo v.kernel.space X.footprint v.mem .read (pointer (w :: stack)).toNat w.toBytes := by
+    PointsTo v.kernel.space X.fotprint v.mem .read (pointer (w :: stack)).toNat w.toBytes := by
   have ⟨free, size, held⟩ := m.slots
   have := X.small
   have top := (held .read (.head _)).drop free.length
@@ -174,9 +174,9 @@ theorem Holds.pop (m : Holds X (w :: stack) out v) : Holds X stack out v :=
   have ⟨free, size, held⟩ := m.slots
   { m with slots := ⟨free ++ w.toBytes, by simp_all [length_toBytes]; omega, by simpa using held⟩ }
 
-theorem Holds.push (m : Holds X stack out v) (room : stack.length < X.file.length) :
+theorem Holds.push (m : Holds X stack out v) (rom : stack.length < X.file.length) :
     let sp := (pointer (w :: stack)).toNat
-    ∃ old, old.length = 8 ∧ PointsTo v.kernel.space X.footprint v.mem .write sp old ∧
+    ∃ old, old.length = 8 ∧ PointsTo v.kernel.space X.fotprint v.mem .write sp old ∧
       Holds X (w :: stack) out { v with mem := v.kernel.space.store v.mem sp w.toBytes } := by
   have ⟨free, size, held⟩ := m.slots
   have := X.small
@@ -237,13 +237,13 @@ theorem divTen {n} (small : n < 2 ^ 64) (rax : g.get .rax = .ofNat 64 n)
     .divTen small rax rdx rcx fun f => k here.tail f v m
 
 theorem push (value : g.get r = w) (rsp : g.get .rsp = pointer stack)
-    (room : stack.length < X.file.length)
+    (rom : stack.length < X.file.length)
     (k : Ends X rest (g.set .rsp (pointer (w :: stack))) (w :: stack) out) :
     Ends X (push r :: rest) g stack out := by
   intro here _ v m
   subst value
-  have ⟨old, eight, held, pushed⟩ := m.push (w := g.get r) room
-  have ⟨aligned, low, up⟩ := pointer_cons (w := g.get r) room
+  have ⟨old, eight, held, pushed⟩ := m.push (w := g.get r) rom
+  have ⟨aligned, low, up⟩ := pointer_cons (w := g.get r) rom
   exact m.compute here fun _ _ _ plain restarts =>
     .push plain restarts aligned low (rsp.trans up) held eight (k here.tail _ _ pushed)
 
@@ -251,12 +251,12 @@ theorem pop (rsp : g.get .rsp = pointer (w :: stack))
     (k : Ends X rest ((g.set .rsp (pointer stack)).set r w) stack out) :
     Ends X (pop r :: rest) g (w :: stack) out := by
   intro here _ v m
-  have ⟨aligned, low, up⟩ := pointer_cons (w := w) m.room
+  have ⟨aligned, low, up⟩ := pointer_cons (w := w) m.rom
   exact m.compute here fun _ _ _ plain restarts =>
     .pop plain restarts aligned low rsp m.top ((up ▸ k :) here.tail _ _ m.pop)
 
 /-- Test a register and jump to `target`. -/
-theorem branch {cond offset target} {taken : Bool}
+theorem branch {cond offset target} {taken : Bol}
     (tests : ∀ f : Flags, f.zf = (g.get r == 0#64) → f.sf = (g.get r).msb → cond.holds f = taken)
     (there : X.EndsWith target) (jumps : X.address target = X.address rest + offset)
     (yes : taken = true → Ends X target g stack out)
@@ -305,7 +305,7 @@ theorem write {bytes} (rax : g.get .rax = 1#64) (rdi : g.get .rdi = 1#64)
     Ends X (syscall :: rest) g (w :: stack) (Wrote bytes) := by
   refine fun here _ v m => Step.halts fun _ _ _ next => ?_
   have ⟨writes, output⟩ := m.trace
-  refine .write (fd := 1#64) (bytes := [w.zext 8]) (m.fetches here).choose_spec
+  refine .write (fd := 1#64) (bytes := [w.zext 8]) (m.fetches here).chose_spec
     ⟨rax, congrArg Param.int.truncate rdi, rsi, rdx, ?_⟩ rfl (m.top.take 1) rfl
     ⟨trivial, fun _ _ => ⟨rfl, .inr rfl⟩,
       fun _ _ _ => ⟨⟨1#64, [], none⟩, ⟨rfl, .inr (Nat.le_refl _)⟩, (), fun _ => ⟨rfl, rfl⟩⟩, ?_⟩
@@ -315,7 +315,7 @@ theorem write {bytes} (rax : g.get .rax = 1#64) (rdi : g.get .rdi = 1#64)
   intro reply sent ⟨_, _, _, allowed⟩
   let after := v.answered 0 _ reply
   have wrote : Wrote (bytes ++ _) after.trace := ⟨(all_note ..).trans
-    (Bool.and_eq_true_iff.2 ⟨(all_note ..).trans (writes.symm ▸ rfl), rfl⟩),
+    (Bol.and_eq_true_iff.2 ⟨(all_note ..).trans (writes.symm ▸ rfl), rfl⟩),
     output_answered.trans (congr (congrArg _ output) taken_write)⟩
   have ⟨moved, quiet⟩ := allowed rfl
   have one : reply.result = 1#64 := by
@@ -330,11 +330,11 @@ theorem write {bytes} (rax : g.get .rax = 1#64) (rdi : g.get .rdi = 1#64)
   exact taken g' (back.kept rfl rfl) (by rw [less, one]; rfl) here.tail _ _
     { m with trace := (one ▸ wrote :) }
 
-theorem exit {status} (good : ∀ trace, out trace →
+theorem exit {status} (god : ∀ trace, out trace →
       (goal X.text).post trace (.exited (status.slice 0 8))) :
     Ends X (exit status ++ rest) g stack out :=
   movImm (movImm fun here _ _ m => Step.halts fun _ _ _ _ =>
-    .exit (m.fetches here).choose_spec rfl (good _ m.trace))
+    .exit (m.fetches here).chose_spec rfl (god _ m.trace))
 
 end Ends
 end X86.Demo

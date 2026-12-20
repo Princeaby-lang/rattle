@@ -16,25 +16,25 @@ open Virt Vmcb VirtualApic
 variable (g : SvmGuest)
 
 /-- `count` registers from `first` on. -/
-def among (first count register : Nat) : Bool := first ≤ᵇ register && register <ᵇ first + 16 * count
+def among (first count register : Nat) : Bol := first ≤ᵇ register && register <ᵇ first + 16 * count
 
-def isExtendedLvt : Nat → Bool := among extendedLvt 8
+def isExtendedLvt : Nat → Bol := among extendedLvt 8
 
 /-- Extended LVT entries may fault even with the feature (AMD erratum 1458). Unused numbers
 among the extended registers usually fault (against APM 2 15.29.8.1; from 580H, Table 15-22). -/
-def faults (register : Nat) (writes : Bool) : Sem Bool := do
+def faults (register : Nat) (writes : Bol) : Sem Bol := do
   if isExtendedLvt register then
-    if (← cpu).has .avicExtendedLvt then anyBool else pure true
+    if (← cpu).has .avicExtendedLvt then anyBol else pure true
   else if among (extended + 0x30) 5 register || extendedLvt <ᵇ register then do
     pure (!(← shows .avicFree))
   else pure ([apr, currentCount].contains register || extended ≤ᵇ register ||
     (writes && ([version, ppr].contains register || among isr 24 register)))
 
-def traps (register : Nat) : Bool :=
+def traps (register : Nat) : Bol :=
   [apicId, esr, divider].contains register || among remoteRead 4 register ||
     among timer 7 register || isExtendedLvt register
 
-def exitIfFaults (register : Nat) (writes : Bool) : Sem Unit := do
+def exitIfFaults (register : Nat) (writes : Bol) : Sem Unit := do
   when (← faults register writes) do
     vmExit (.svm ⟨SvmExit.noAcceleration, some (accessInfo register writes), none,
       ← avicNextRip, []⟩)
@@ -68,13 +68,13 @@ which may be before older non-temporal stores. -/
 def throughAvic (m : Sem Unit) : Sem Unit := do
   let uses ← throughApicPage g.apic g.admit m
   Sem.forM (fun x => do
-    let waits ← anyBool
+    let waits ← anyBol
     if waits then fence .drain else g.apic.awaitWrite x.offset
     g.afterWrite x.offset
     when (!waits) (fence .drain))
     (uses.filter fun x => x.writes && ([tpr, eoi, icrLow].contains x.offset || traps x.offset))
 
-def isVirtualMsr (index : Bits 32) : Bool := g.vmcb.flag x2AvicEnable && ApicMsr.inRange index
+def isVirtualMsr (index : Bits 32) : Bol := g.vmcb.flag x2AvicEnable && ApicMsr.inRange index
 
 /-- The checks of x2APIC mode come first. The host must be in that mode. -/
 def msrRegister (index : Bits 32) : Sem Nat := do

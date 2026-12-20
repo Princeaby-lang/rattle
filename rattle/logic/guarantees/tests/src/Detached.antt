@@ -6,11 +6,11 @@
 from Prim.Native.Nat use suc, ℕ
 from RattleDenotation.Program use Program
 from RattleGuarantees.Guarantee use IsCorrect, main_call
-from RattleGuarantees.Proofs.Threads use leaves_none_stuck
+from RattleGuarantees.Profs.Threads use leaves_none_stuck
 from RattleGuaranteesTests.Endings use on_linux
 from RattleGuaranteesTests.Endless use terminating
 from RattleLanguage.Syntax use
-    acquire_release, atomic_store, bool, constant, copy, function, function_pointer, int, intrinsic,
+    acquire_release, atomic_store, bol, constant, copy, function, function_pointer, int, intrinsic,
     map_pages, non_null, raw_pointer, return, skip, spawn, u32, u64, u8, unit, wait, wake, ◌⨾◌
 from RattleLanguage.Value use Value
 from RattleMachine.Fairness use is_runnable
@@ -19,17 +19,17 @@ from RattleMachine.Thread use at_node
 from RattleMachineTests.Build use fn, word, ◌≔◌
 from RattleMachineTests.Deadlock use Later, Point, at_script, one_turn, state_at, take_turns, top_of
 from RattleMachineTests.Run use ScriptThread, callers_of, first_state, is_finished, live, placement
-from RattleMachineTests.Script use Script, choose_script, no_scripts, op_script, ret_script, tree_of
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use root
-from std.Bool use false, true
+from RattleMachineTests.Script use Script, chose_script, no_scripts, op_script, ret_script, tree_of
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use rot
+from std.Bol use false, true
 from std.List use [], map, ◌∷◌
 from std.Path use refl, subst, ◌≡◌
 
 abbrev leaving : Program
 leaving = on_linux [
   (0,
-      fn [] (int u8) [ raw_pointer, non_null, bool ] λ flag entry started.
+      fn [] (int u8) [ raw_pointer, non_null, bol ] λ flag entry started.
         flag ≔ intrinsic map_pages [ word 4 ]
         ⨾ entry ≔ function_pointer (function 1 [])
         ⨾ started ≔ intrinsic spawn [ copy entry, copy flag, constant (int u64) 0 ]
@@ -65,10 +65,10 @@ abbrev computed : Point leaving → State
 computed (live threads world) = running (map at_script threads) world
 computed other = state_at leaving other
 
-same_top : (script : Script Value) → root (tree_of script) ≡ top_of script
-same_top (op_script _ _) = root-node _
-same_top (ret_script _) = root-node _
-same_top (choose_script _ _) = root-node _
+same_top : (script : Script Value) → rot (tree_of script) ≡ top_of script
+same_top (op_script _ _) = rot-node _
+same_top (ret_script _) = rot-node _
+same_top (chose_script _ _) = rot-node _
 same_top _ = refl
 
 same_state : (point : Point leaving) → state_at leaving point ≡ computed point
@@ -83,6 +83,6 @@ none_can_run _ = refl
 a_hidden_deadlock : ¬ (IsCorrect leaving 0 terminating)
 a_hidden_deadlock correct =
     leaves_none_stuck leaving correct refl refl (state_at leaving beginning) (computed later.0)
-      (placement leaving (no_scripts leaving), rw root-node)
+      (placement leaving (no_scripts leaving), rw rot-node)
       (subst (Steps leaving (state_at leaving beginning)) (same_state later.0) (later.1 tt))
       none_can_run 1 (_, refl, refl)

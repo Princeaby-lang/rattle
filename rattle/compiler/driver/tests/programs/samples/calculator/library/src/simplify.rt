@@ -26,10 +26,10 @@ pub fn simplify(expression: Expression) -> Expression {
         Expression::Binary(operator, left, right) => {
             binary(operator, simplify(Box::into_inner(left)), simplify(Box::into_inner(right)))
         }
-        Expression::Choose(test, first, second) => match simplify(Box::into_inner(test)) {
+        Expression::Chose(test, first, second) => match simplify(Box::into_inner(test)) {
             Expression::Number(0) => simplify(Box::into_inner(second)),
             Expression::Number(_) => simplify(Box::into_inner(first)),
-            other => Expression::Choose(
+            other => Expression::Chose(
                 Box::new(other),
                 Box::new(simplify(Box::into_inner(first))),
                 Box::new(simplify(Box::into_inner(second))),
@@ -56,7 +56,7 @@ pub fn walk(expression: &Expression, depth: u32, visitor: &mut dyn Visitor) {
             walk(left, depth + 1, visitor);
             walk(right, depth + 1, visitor);
         }
-        Expression::Choose(test, first, second) => {
+        Expression::Chose(test, first, second) => {
             visitor.branch(depth, 3);
             walk(test, depth + 1, visitor);
             walk(first, depth + 1, visitor);

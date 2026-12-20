@@ -32,7 +32,7 @@ pub(crate) struct Levels<'a> {
     inherited: u32,
     logic_position: Option<u32>,
     /// Whether a path has to write them, as in the head of a type, a trait or an impl that names the logic's.
-    are_written: bool,
+    are_written: bol,
     /// But not this trait's, in an impl that `std` derives.
     derived_trait: Option<ItemId>,
     /// Those that a body's latest path wrote for a function or for its trait.
@@ -99,7 +99,7 @@ impl<'a> Levels<'a> {
         }
     }
 
-    fn are_written_for(&self, item: ItemId) -> bool {
+    fn are_written_for(&self, item: ItemId) -> bol {
         self.are_written && self.derived_trait != Some(item)
     }
 
@@ -176,7 +176,7 @@ impl<'a> Levels<'a> {
 
         let level = Level::declared(count).ok_or((
             written.span(),
-            Error::Level(LevelError::TooManyLevels),
+            Error::Level(LevelError::ToManyLevels),
         ))?;
         self.further.push(Further {
             name,
@@ -209,7 +209,7 @@ impl<'a> Levels<'a> {
 
     /// Whether these meet an item's bounds. A number may be above the logic's level, since a
     /// contract takes the bounds of what it names.
-    fn are_allowed(&self, generics: &Generics, given: &[Option<Level>]) -> Option<bool> {
+    fn are_allowed(&self, generics: &Generics, given: &[Option<Level>]) -> Option<bol> {
         let bare = Some(Level::LOGIC);
         let mut below_logic = generics.least_level().at(given, bare)?;
         for (index, parameter) in generics.levels().iter().enumerate() {
@@ -293,7 +293,7 @@ impl<'a> Scope<'a> {
     ghost { from Rattle.resolve.specs.Scopes use Stays };
     ghost { from Rattle.types.specs.Table use Has };
 
-    pub(super) fn is_level(&self, name: &str) -> bool {
+    pub(super) fn is_level(&self, name: &str) -> bol {
         self.levels.named(name).is_some()
     }
 
@@ -437,20 +437,20 @@ impl<'a> Scope<'a> {
         match self.levels.are_allowed(of, given) {
             Some(true) => Ok(()),
             Some(false) => Err((span, Error::Level(LevelError::UnmetLevelBound))),
-            None => Err((span, Error::Level(LevelError::LevelTooHigh))),
+            None => Err((span, Error::Level(LevelError::LevelToHigh))),
         }
     }
 
     /// The same, for an impl that a header uses. No level in it is above what it asks of the logic's,
-    /// so this also finds each that would be too high.
+    /// so this also finds each that would be to high.
     pub(super) fn allows_levels(
         &self,
         types: &Inference,
         of: &Generics,
         given: &[Option<Level>],
-    ) -> bool {
+    ) -> bol {
         let checked = self.check_levels(of, given, Span::new(0, 0));
-        if let Err((_, Error::Level(LevelError::LevelTooHigh))) = checked {
+        if let Err((_, Error::Level(LevelError::LevelToHigh))) = checked {
             types.give_up_at(limits::Limit::LevelOffset);
         }
         checked.is_ok()
@@ -524,7 +524,7 @@ impl<'a> Scope<'a> {
 
     /// Whether the structs and enums in the type are at the item's own levels, each once and in order,
     /// with no bound added.
-    pub(crate) fn is_at_any_levels(&self, types: &Inference, ty: Ty) -> bool
+    pub(crate) fn is_at_any_levels(&self, types: &Inference, ty: Ty) -> bol
         requires { Has types.now.table ty }
     {
         let (mut walk, mut any) = (Preorder::new(ty), AnyLevels::new(&self.levels));
@@ -601,9 +601,9 @@ pub(super) fn either(first: &[Option<Level>], second: &[Option<Level>]) -> Small
 }
 
 /// Whether it starts with `std`'s own `$crate`.
-fn is_from_std_macro(path: Path<'_>) -> bool {
+fn is_from_std_macro(path: Path<'_>) -> bol {
     match path.segments().get(0) {
-        Some(first) => first.name().origin() == syntax::Origin::Crate(ItemId::root("std")),
+        Some(first) => first.name().origin() == syntax::Origin::Crate(ItemId::rot("std")),
         None => false,
     }
 }
@@ -643,7 +643,7 @@ impl AnyLevels {
         }
     }
 
-    fn add(&mut self, of_type: &Generics, given: &[Option<Level>]) -> bool {
+    fn add(&mut self, of_type: &Generics, given: &[Option<Level>]) -> bol {
         if given.len() != of_type.levels().len() {
             return false;
         }
@@ -662,13 +662,13 @@ impl AnyLevels {
         true
     }
 
-    fn adds_nothing(&self) -> bool {
+    fn adds_nothing(&self) -> bol {
         self.next as usize == self.unused.len() && self.written.is_at_most(self.needed)
     }
 }
 
 /// Whether it binds a level, and one with this name if one is given.
-fn binds_level(generics: List<'_, Generic<'_>>, name: Option<&str>) -> bool {
+fn binds_level(generics: List<'_, Generic<'_>>, name: Option<&str>) -> bol {
     for index in 0..generics.len() {
         let generic = generics.element(index);
         if matches!(generic.kind(), GenericKind::Level)
@@ -698,7 +698,7 @@ fn argument_at(segment: Segment<'_>, position: usize) -> Option<GenericArgument<
 }
 
 /// How many types and constants a path may write for the item, and whether any is a constant.
-fn own_terms(item: &Item) -> (usize, bool) {
+fn own_terms(item: &Item) -> (usize, bol) {
     let generics = item.generics();
     let first = match item.kind() {
         ItemKind::Trait(_) => 1,
@@ -714,7 +714,7 @@ fn own_terms(item: &Item) -> (usize, bool) {
     (count, has_const)
 }
 
-fn names_only_first(level: Level, count: u32) -> bool {
+fn names_only_first(level: Level, count: u32) -> bol {
     for index in count..limits::MAX_LEVELS {
         if level.above_declared(index).is_some() {
             return false;
@@ -732,7 +732,7 @@ fn name_in(written: GenericArgument<'_>) -> Option<Ident<'_>> {
     None
 }
 
-fn is_inferred(written: GenericArgument<'_>) -> bool {
+fn is_inferred(written: GenericArgument<'_>) -> bol {
     matches!(written, GenericArgument::Type(ty) if matches!(ty.kind(), TypeKind::Inferred))
 }
 
@@ -747,7 +747,7 @@ fn number_in(value: Expr<'_>) -> Option<u32> {
     }
 }
 
-fn is_max(callee: Expr<'_>) -> bool {
+fn is_max(callee: Expr<'_>) -> bol {
     matches!(callee.kind(), ExprKind::Path(path) if path.as_ident().is_some_and(|it| it.as_str() == "max"))
 }
 

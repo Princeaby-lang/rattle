@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsOperand
-public import X86.Proofs.Encode.PutsConstant
+public import X86.Profs.Encode.PutsOperand
+public import X86.Profs.Encode.PutsConstant
 
 /-! Readers of general-purpose operands, built from the rules. -/
 
@@ -57,7 +57,7 @@ theorem regMem16 : {x : _} → Puts (.size :: .w :: rmSlots) Field.regMem16 x (E
   | .reg .. => Steps.ifReg (opSize.next <| rmGpr.next .done) (by rfl)
   | .mem _ => mem.map.one.ifMem rfl
 
-theorem _root_.X86.Encode.Twin.regMem16 :
+theorem _rot_.X86.Encode.Twin.regMem16 :
     {x : _} → Twin (.size :: .w :: rmSlots) Field.regMem16 (Encode.regMem16 x)
   | .reg s _ => Twins.ifReg (Twin.opSize.next s fun _ => rmGpr.still rfl fun _ => .done) (by rfl)
   | .mem _ => (Twin.same mem.map rfl).one.ifMem rfl

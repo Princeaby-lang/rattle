@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Evaluation on what a proof knows of a function's locals. It computes at unknown generic
+-- Evaluation on what a prof knows of a function's locals. It computes at unknown generic
 -- arguments, so each step of `Statements/Steps.antt` is checked by `refl`.
 from Prim.Native.Nat use zero, ℕ, ◌^◌
 from RattleDenotation.Expressions use method_of
@@ -14,29 +14,29 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use bind, find, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     Arms, BinaryOp, Body, FunctionRef, GenericArg, IntTy, Operand, Place, Rvalue, Statement, Ty,
-    addr, arm, assign, binary, bit_cast, block, bool, bulk, call, cast, choose_bits, const_value,
+    addr, arm, assign, binary, bit_cast, block, bol, bulk, call, cast, chose_bits, const_value,
     constant, construct, copy, deref, element_of, eq, extract, field_of, from_table, function,
-    further, ge, gt, i8, indirect, indirect_c, int, intrinsic, isize, known, le, loop, lt, method,
+    further, ge, gt, i8, indirect, indirect_c, int, intrinsic, isize, known, le, lop, lt, method,
     mul_add, ne, non_null, operand, otherwise, raw_pointer, rounding_cast, saturating_cast, seq,
     skip, switch, table_part, three_way, truncating_cast, u32, unary, unit, usize, variant_of,
     vector, with_addr, with_storage
 from RattleLanguage.Target use address_space, signed_word, unsigned_word
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, array_of, as_const, concrete_type, instance_of, lookup,
+    Concrete, Declarations, Environment, array_of, as_const, concrete_type, instance_of, lokup,
     part_of, scalar
 from RattleLanguage.Value use
-    Callee, Pointer, Value, aggregate, bool, eqb_IntTy, from_bits, from_values, int, no_provenance,
+    Callee, Pointer, Value, aggregate, bol, eqb_IntTy, from_bits, from_values, int, no_provenance,
     ptr, to_values, unit, width
 from RattleOwnership.Values use
-    HasType, IsValidTarget, a_usize, bool_type, field_pointer, int_type, integer_of, number_of,
+    HasType, IsValidTarget, a_usize, bol_type, field_pointer, int_type, integer_of, number_of,
     or_else, pointer_of, raw_pointer_type, unit_type
 pub from RattleOwnership.Values use IsAnyWitness, as_any
 from RattleSep.Statements.Known use Known, known_part, variants_in
 from RattleSep.Statements.Offsets use further_pointer, is_word
-from RattleSep.Statements.Scalars use bool_of, isize_type, usize_type
-from native.Bool use eqb, ltb
+from RattleSep.Statements.Scalars use bol_of, isize_type, usize_type
+from native.Bol use eqb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -57,30 +57,30 @@ local_value (entry ∷ rest) x = elim (eqb x entry.0) [
 
 pub data Kind : Type 0 where
   an_int : IntTy → Kind
-  a_bool a_pointer no_scalar : Kind
+  a_bol a_pointer no_scalar : Kind
 
 abbrev pub kind_of : Concrete → Kind
 kind_of (scalar (int t)) = an_int t
-kind_of (scalar bool) = a_bool
+kind_of (scalar bol) = a_bol
 kind_of (scalar raw_pointer) = a_pointer
 kind_of (scalar non_null) = a_pointer
 kind_of _ = no_scalar
 
-abbrev pub is_pointer : Kind → Bool
+abbrev pub is_pointer : Kind → Bol
 is_pointer a_pointer = true
 is_pointer _ = false
 
 -- The same value, with its constructor showing.
 abbrev pub shown : Kind → Value → Value
 shown (an_int t) v = int t (integer_of v)
-shown a_bool v = bool (bool_of v)
+shown a_bol v = bol (bol_of v)
 shown a_pointer v = ptr (pointer_of v)
 shown no_scalar v = v
 
 abbrev pub shown_value : Typed → Value
 shown_value a = shown (kind_of a.0) a.1
 
-abbrev pub is_comparison : BinaryOp → Bool
+abbrev pub is_comparison : BinaryOp → Bol
 is_comparison eq = true
 is_comparison ne = true
 is_comparison lt = true
@@ -91,7 +91,7 @@ is_comparison _ = false
 
 abbrev pub result_type : BinaryOp → IntTy → Concrete
 result_type three_way _ = int_type i8
-result_type o t = cond (is_comparison o) bool_type (int_type t)
+result_type o t = cond (is_comparison o) bol_type (int_type t)
 
 -- What an expression with no effect asks of its operands' types, its own type, and its value if it is defined.
 abbrev pub Outcome : Type 0
@@ -99,7 +99,7 @@ Outcome = (List Concrete × Concrete) × Option Value
 
 abbrev pub unary_outcome : RattleLanguage.Syntax.UnaryOp → Concrete → Value → Kind → Option Outcome
 unary_outcome o c v (an_int t) = some (([ c ], int_type t), unary_value o (int t (integer_of v)))
-unary_outcome o c v a_bool = some (([ c ], bool_type), unary_value o (bool (bool_of v)))
+unary_outcome o c v a_bol = some (([ c ], bol_type), unary_value o (bol (bol_of v)))
 unary_outcome o c v _ = none
 
 abbrev pub binary_outcome :
@@ -107,8 +107,8 @@ abbrev pub binary_outcome :
 binary_outcome o c right a b (an_int t) (an_int _) = some (([ c, cond (is_shift o) right c ],
       result_type o t),
     int_binary o t (integer_of a) (integer_of b))
-binary_outcome o c right a b a_bool a_bool =
-    some (([ c, c ], bool_type), binary_value o (bool (bool_of a)) (bool (bool_of b)))
+binary_outcome o c right a b a_bol a_bol =
+    some (([ c, c ], bol_type), binary_value o (bol (bol_of a)) (bol (bol_of b)))
 binary_outcome o c right a b _ _ = none
 
 abbrev pub cast_outcome :
@@ -135,7 +135,7 @@ operands_of (saturating_cast _ _ a) = [ a ]
 operands_of (mul_add _ _ a b c) = [ a, b, c ]
 operands_of (rounding_cast _ _ _ a) = [ a ]
 operands_of (bit_cast _ _ a) = [ a ]
-operands_of (choose_bits _ a) = [ a ]
+operands_of (chose_bits _ a) = [ a ]
 operands_of (construct _ _ fields) = fields
 operands_of (extract a _ _) = [ a ]
 operands_of (variant_of a) = [ a ]
@@ -165,7 +165,7 @@ chosen_arm bits (arm keys body rest) =
 chosen_arm bits (otherwise body) = body
 
 abbrev mutual
-  pub assigns : ℕ → Statement → Bool
+  pub assigns : ℕ → Statement → Bol
   assigns x (assign target _) = eqb x target
   assigns x (vector target _) = eqb x target
   assigns x (bulk target _ _) = eqb x target
@@ -175,14 +175,14 @@ abbrev mutual
   assigns x (Statement.cond _ a b) = body_assigns x a || body_assigns x b
   assigns x (switch _ arms) = arms_assign x arms
   assigns x (block body) = body_assigns x body
-  assigns x (loop body) = body_assigns x body
+  assigns x (lop body) = body_assigns x body
   assigns x _ = false
 
-  pub body_assigns : ℕ → Body → Bool
+  pub body_assigns : ℕ → Body → Bol
   body_assigns x skip = false
   body_assigns x (seq first rest) = assigns x first || body_assigns x rest
 
-  pub arms_assign : ℕ → Arms → Bool
+  pub arms_assign : ℕ → Arms → Bol
   arms_assign x (arm _ body rest) = body_assigns x body || arms_assign x rest
   arms_assign x (otherwise body) = body_assigns x body
 
@@ -206,7 +206,7 @@ mod _ ⦃D : Declarations⦄ where
   AllTyped _ _ = ⊥
 
   -- A type such as `NonZero`, not all of whose fields' values are valid. `restricting` builds one.
-  abbrev pub is_restricted : Known → Concrete → Bool
+  abbrev pub is_restricted : Known → Concrete → Bol
   is_restricted K (instance_of id _) = elim (K.types id) [
     | some definition ↦ is_some definition.repr.valid
     | none ↦ true
@@ -243,7 +243,7 @@ mod _ ⦃D : Declarations⦄ where
   -- other needs a known pointer size, which `at_pointer_size` gives.
   abbrev pub constant_in : Ty → (bits : ℕ) → Option Typed
   constant_in unit zero = some (unit_type, unit)
-  constant_in bool bits = only_if (ltb bits 2) (bool_type, bool (eqb bits 1))
+  constant_in bol bits = only_if (ltb bits 2) (bol_type, bol (eqb bits 1))
   constant_in (int t) bits = int_constant_in t bits
   constant_in (Ty.float format) bits =
       only_if (is_pattern format bits) (scalar (Ty.float format), Value.float format bits)
@@ -302,7 +302,7 @@ mod _ ⦃D : Declarations⦄ where
         bind (field_type F.known a.0 k i) λ c. some (([ a.0 ], c), field_of_value k i a.1)
     outcome_of (variant_of _) [ a ] = some (([ a.0 ], int_type u32), variant_of_value a.1)
     outcome_of (const_value i) [] =
-        bind (bind (lookup F.environment i) as_const)
+        bind (bind (lokup F.environment i) as_const)
           λ n. some (([], usize_type), exact (unsigned_word D.target) (pos n))
     outcome_of (intrinsic addr _) [ a ] =
         only_if (is_pointer (kind_of a.0))
@@ -320,19 +320,19 @@ mod _ ⦃D : Declarations⦄ where
           λ found. bind (outcome_of r found) λ outcome. some ((types_of found, c), outcome)
 
     abbrev pub element_in :
-        Pointer → (ok : Bool) → Value → Kind → Concrete → Option ((Concrete × Pointer) × Bool)
+        Pointer → (ok : Bol) → Value → Kind → Concrete → Option ((Concrete × Pointer) × Bol)
     element_in p ok v (an_int t) (array_of c n) = some ((c,
           field_pointer (array_of c n) 0 (number_of v) p),
         ok && (eqb_IntTy t (unsigned_word D.target) && ltb (number_of v) n))
     element_in p ok v _ _ = none
 
     abbrev pub further_in :
-        Pointer → (ok : Bool) → Value → Kind → Concrete → Option ((Concrete × Pointer) × Bool)
+        Pointer → (ok : Bol) → Value → Kind → Concrete → Option ((Concrete × Pointer) × Bol)
     further_in p ok v (an_int t) c = some ((c, further_pointer c (integer_of v) p), ok && is_word t)
     further_in p ok v _ _ = none
 
     -- A place's type and address, and whether its indices are in bounds.
-    abbrev pub place_in : Assigned → Place → Option ((Concrete × Pointer) × Bool)
+    abbrev pub place_in : Assigned → Place → Option ((Concrete × Pointer) × Bol)
     place_in L (deref source ty) =
         bind (operand_in L source)
           λ a. bind (type_in ty) λ c. only_if (is_pointer (kind_of a.0)) ((c, pointer_of a.1), true)
@@ -347,7 +347,7 @@ mod _ ⦃D : Declarations⦄ where
 
     -- `table` is a local that points to a table, with that table's witness.
     abbrev pub generic_in : (table : Option (ℕ × Concrete)) → GenericArg → Option Concrete
-    generic_in table (known i) = lookup F.environment i
+    generic_in table (known i) = lokup F.environment i
     generic_in (some table) (from_table (copy x)) = only_if (eqb x table.0) table.1
     generic_in _ _ = none
 

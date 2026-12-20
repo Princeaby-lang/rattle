@@ -89,7 +89,7 @@ def shiftedUnmasked : Shifted → Operands
   | .evex l .none dst src => join [encoding .evex, length l, vvvvVec dst, vecSource src]
   | _ => impossible
 
-def signals : CompareKind → Bool
+def signals : CompareKind → Bol
   | .quiet => false
   | .signaling => true
 
@@ -106,7 +106,7 @@ def floatPredicate (q : FloatPredicate) : Operands :=
   join [if predicateCode q <ᵇ 8 then blank else needing (.notEncoding .legacy),
     imm8 (byte (predicateCode q))]
 
-def suppresses : Inexact → Bool
+def suppresses : Inexact → Bol
   | .reported => false
   | .suppressed => true
 

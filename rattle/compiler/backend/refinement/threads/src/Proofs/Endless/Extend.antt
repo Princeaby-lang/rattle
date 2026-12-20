@@ -22,10 +22,10 @@ from RattleLanguage.Value use int
 from RattleMachine.Fairness use MayHang, in_calls
 from RattleMachine.Machine use State, aborted, halted, returned, running, stopped, trace_of
 from RattleMemory.Memory use ThreadId
-from RattleThreads.Proofs.Endless.Turns use IsTurn, turn
-from RattleThreads.Proofs.Forward use IsAlike
+from RattleThreads.Profs.Endless.Turns use IsTurn, turn
+from RattleThreads.Profs.Forward use IsAlike
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ∥∥₁_map
@@ -151,15 +151,15 @@ mod _ {program : Program} where
 
 -- ## What each state shows
 
-abbrev is_exit : Event → Bool
+abbrev is_exit : Event → Bol
 is_exit (requested _ record { arguments = [ _ ]; .. }) = true
 is_exit _ = false
 
-abbrev ends_in_exit : List Event → Bool
+abbrev ends_in_exit : List Event → Bol
 ends_in_exit [] = false
 ends_in_exit (first ∷ rest) = elim rest [ [] ↦ is_exit first | _ ∷ _ ↦ ends_in_exit rest ]
 
-abbrev can_show : State → Bool
+abbrev can_show : State → Bol
 can_show (running _ _) = true
 can_show (halted (aborted _) _) = true
 can_show (halted (returned (int u8 (pos _))) _) = true
@@ -208,11 +208,11 @@ shown_by (halted stopped trace) holds =
     ]
 shown_by _ never = absurd (false≢true never)
 
-pub is_true : (test : Bool) → ∥ test ≡ true ∥₁ → test ≡ true
+pub is_true : (test : Bol) → ∥ test ≡ true ∥₁ → test ≡ true
 is_true true _ = refl
 is_true false never = absurd (∥∥₁_elim never ⊥_prop false≢true)
 
-few_refusals : (has_size counts_spawn : ℕ → Bool) (trace : List Event)
+few_refusals : (has_size counts_spawn : ℕ → Bol) (trace : List Event)
     → refusals_in has_size counts_spawn trace ≤ length trace
 few_refusals _ _ [] = omega
 few_refusals has_size counts_spawn (_ ∷ rest) =

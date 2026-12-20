@@ -26,7 +26,7 @@ def setHomeNode (a size : U64) : M Unit := do
   modifyOrFail A cause (.of a size) [ENOENT, EINVAL, EOPNOTSUPP] fun x => x
 
 /-- A failure may leave pages locked. -/
-def mlock (a size : U64) (onFault : Bool) : M Unit := do
+def mlock (a size : U64) (onFault : Bol) : M Unit := do
   let p := PageRange.around a size.toNat
   demand ((← get).inSpace p)
   modifyMm (setLocked p true)
@@ -56,7 +56,7 @@ def munlockall : M Unit :=
   modifyMm fun x =>
     { noteChange .munlockall nowhere x with locked := .const false, locksNew := false }
 
-def residency : M Byte := do return Bits.ofBool 8 (!(← chance .notResident))
+def residency : M Byte := do return Bits.ofBol 8 (!(← chance .notResident))
 
 /-- One byte for each page. -/
 def mincore (a size bytes : U64) : M Unit := do

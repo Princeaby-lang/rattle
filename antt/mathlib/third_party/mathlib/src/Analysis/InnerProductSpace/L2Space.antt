@@ -8,7 +8,7 @@
 -- Given a family `G : ι → Type ℓ` of inner product spaces over `𝕜`, this file equips `lp G (# 2)`
 -- with an inner product space structure, where `lp G (# 2)` consists of those dependent functions
 -- `f : (i : ι) → G i` for which `∑' λ i. ‖ f i ‖ ^ₙ 2`, the sum of the norms-squared, is summable.
--- This construction is sometimes called the *Hilbert sum* of the family `G`. By choosing `G` to be
+-- This construction is sometimes called the *Hilbert sum* of the family `G`. By chosing `G` to be
 -- `ι → 𝕜`, the Hilbert space ℓ²(ι, 𝕜) may be seen as a special case of this construction.
 --
 -- We also define a *predicate* `IsHilbertSum 𝕜 G V`, where `V : (i : _) → G i →ₗᵢ⟨ 𝕜 ⟩ E`,
@@ -49,7 +49,7 @@
 --   `v : ι → E` of vectors in `E` whose span has trivial orthogonal complement.
 --
 -- * `HilbertBasis.to_unconditional_schauder_basis`: Convert a Hilbert basis of `E` into an
---   unconditional Schauder basis (`UnconditionalSchauderBasis`), with coordinate functionals
+--   unconditional Schauder basis (`UnconditionalSchauderBasis`), with cordinate functionals
 --   `λ x. ⟪ b i ， x ⟫_⟨ 𝕜 ⟩`.
 --
 -- * `HilbertBasis.to_schauder_basis`: Convert a Hilbert basis of `E` indexed by `ℕ` into a
@@ -142,7 +142,7 @@ from mathlib.Lean.Meta.CongrTheorems use
 from mathlib.LinearAlgebra.FiniteDimensional.Defs use FiniteDimensional-span_finset
 use mathlib.Logic.Equiv.Defs.Equiv
 use mathlib.Logic.Function.Defs.Bijective
-from mathlib.Order.CompleteLattice.Lemmas use i_sup-Bool-eq
+from mathlib.Order.CompleteLattice.Lemmas use i_sup-Bol-eq
 use mathlib.Order.Disjoint.Codisjoint
 use mathlib.Order.Filter.Basic.Eventually
 from mathlib.Prelude.Algebra use
@@ -173,7 +173,7 @@ from mathlib.Prelude.Analysis use
     inner-conj_symm, inner-smul_left, inner-smul_right, inner-zero_left, inner_self_eq-norm-sq_to_K,
     innerₛₗ, norm, norm-inner-le-norm, norm_nonneg, ℝ, ‖◌‖, ⟪◌，◌⟫_⟨◌⟩
 from mathlib.Prelude.Base use
-    Bool, Coded, Enc, Mere, Subtype, ap, by_em, by_prf, codes, dec, false, fun_ext, fun_ext⁻,
+    Bol, Coded, Enc, Mere, Subtype, ap, by_em, by_prf, codes, dec, false, fun_ext, fun_ext⁻,
     in_all, in_eq, in_ex, in_refl, le_of_le_of_eq, obtain, obtain₂, or_inr, recode, refl, subst,
     sym, true, witness₂, Ω, ℕ, ⇓, ∃₂, 𝟘, 𝟙, ↥◌, ◌*◌, ◌+◌, ◌<◌, ◌^ₙ◌, ◌^◌, ◌•◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌≐◌,
     ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝◌, ⟦◌⟧, ⟪◌⟫
@@ -336,7 +336,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use mono_left
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique_of_forall
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {𝕜 : Type κ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜⦄
@@ -613,7 +613,7 @@ pub mod IsHilbertSum {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {𝕜 : Ty
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {V : (i : ι) → G i →ₗᵢ⟨ 𝕜 ⟩ E} → Mere (IsHilbertSum 𝕜 G V)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     -- If `V : (i : _) → G i →ₗᵢ⟨ 𝕜 ⟩ E` is an orthogonal family such that the supremum of the
     -- ranges of `V i` is dense, then `(E, V)` is a Hilbert sum of `G`.
@@ -790,15 +790,15 @@ pub mod Submodule where
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
       (K : Submodule 𝕜 E) ⦃hK : CompleteSpace (↥ K)⦄
-      → IsHilbertSum 𝕜 (λ (b : Bool). ↥ (cond b K (K ᗮ))) λ b. subtypeₗᵢ (cond b K (K ᗮ))
+      → IsHilbertSum 𝕜 (λ (b : Bol). ↥ (cond b K (K ᗮ))) λ b. subtypeₗᵢ (cond b K (K ᗮ))
   unfolding norm
   is_hilbert_sum_orthogonal K ⦃hK⦄ =
-      let this : (b : Bool) → CompleteSpace (↥ (cond b K (K ᗮ))) = elim [
+      let this : (b : Bol) → CompleteSpace (↥ (cond b K (K ᗮ))) = elim [
         | false ↦ orthogonal_complete_space K
         | true ↦ hK
       ] in
       IsHilbertSum.mk_internal (λ b. cond b K (K ᗮ)) ⦃cplEF = this⦄ (OrthogonalFamily-self K)
-        (le_trans (rw i_sup-Bool-eq (Codisjoint.top-le (IsCompl.orthogonal K).codisjoint'))
+        (le_trans (rw i_sup-Bol-eq (Codisjoint.top-le (IsCompl.orthogonal K).codisjoint'))
           (le-topological_closure _))
 
 -- ### Hilbert bases
@@ -995,13 +995,13 @@ pub mod HilbertBasis where
       coe-to_orthonormal_basis b = OrthonormalBasis.coe-mk _ _
 
       -- A Hilbert basis is an unconditional Schauder basis (`UnconditionalSchauderBasis`), with
-      -- coordinate functionals `λ x. ⟪ b i ， x ⟫_⟨ 𝕜 ⟩`. The basis expansion
+      -- cordinate functionals `λ x. ⟪ b i ， x ⟫_⟨ 𝕜 ⟩`. The basis expansion
       -- `x ≡ ∑' λ i. ⟪ b i ， x ⟫_⟨ 𝕜 ⟩ • b i` converges unconditionally.
       unfoldable pub to_unconditional_schauder_basis :
           (b : HilbertBasis ι 𝕜 E) → UnconditionalSchauderBasis ι 𝕜 E
       to_unconditional_schauder_basis b = record {
         basis = ⟦ b ⟧ʰᵇ;
-        coord = λ i. ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i);
+        cord = λ i. ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i);
         ortho' =
             unfold DFunLike.coe LinearMap.mk_continuous_of_exists_bound
               LinearMap.mk_continuous_of_exists_bound₂ LinearMap.mk_continuous₂ LinearMap.mk₂'ₛₗ
@@ -1017,10 +1017,10 @@ pub mod HilbertBasis where
             λ x. simp (← repr_apply_apply {E = E}) (HasSum-repr b x);
       }
 
-      pub to_unconditional_schauder_basis-coord : (b : HilbertBasis ι 𝕜 E) (i : ι)
-          → (to_unconditional_schauder_basis b).coord i ≡ ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i)
+      pub to_unconditional_schauder_basis-cord : (b : HilbertBasis ι 𝕜 E) (i : ι)
+          → (to_unconditional_schauder_basis b).cord i ≡ ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i)
       unfolding to_unconditional_schauder_basis
-      to_unconditional_schauder_basis-coord b i = refl
+      to_unconditional_schauder_basis-cord b i = refl
 
       pub to_unconditional_schauder_basis-basis :
           (b : HilbertBasis ι 𝕜 E) (a : ι) → (to_unconditional_schauder_basis b).basis a ≡ ⟦ b ⟧ʰᵇ a
@@ -1029,12 +1029,12 @@ pub mod HilbertBasis where
 
   mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ (b : HilbertBasis ℕ 𝕜 E) where
-    -- Every Hilbert basis indexed by `ℕ` is a Schauder basis (`SchauderBasis`) with coordinate
+    -- Every Hilbert basis indexed by `ℕ` is a Schauder basis (`SchauderBasis`) with cordinate
     -- functionals `λ x. ⟪ b i ， x ⟫_⟨ 𝕜 ⟩`. The expansion x = ∑_i ⟪b i, x⟫ • b i converges.
     unfoldable pub to_schauder_basis : SchauderBasis 𝕜 E
     to_schauder_basis = record {
       basis = ⟦ b ⟧ʰᵇ;
-      coord = λ i. ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i);
+      cord = λ i. ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i);
       ortho' =
           unfold to_unconditional_schauder_basis in
           recode (GeneralSchauderBasis.ortho (to_unconditional_schauder_basis b));
@@ -1045,10 +1045,10 @@ pub mod HilbertBasis where
               (SummationFilter.le_at_top_conditional ℕ).le_at_top';
     }
 
-    pub to_schauder_basis-coord :
-        (i : ℕ) → to_schauder_basis.coord i ≡ ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i)
+    pub to_schauder_basis-cord :
+        (i : ℕ) → to_schauder_basis.cord i ≡ ⟦ inner_sl 𝕜 {E = E} ⟧ (⟦ b ⟧ʰᵇ i)
     unfolding to_schauder_basis
-    to_schauder_basis-coord i = refl
+    to_schauder_basis-cord i = refl
 
     pub to_schauder_basis-basis : (a : ℕ) → to_schauder_basis.basis a ≡ ⟦ b ⟧ʰᵇ a
     unfolding to_schauder_basis
@@ -1171,7 +1171,7 @@ pub ruleset simps = (HilbertBasis.repr_symm_single, HilbertBasis.orthonormal,
     OrthogonalFamily.linear_isometry_apply_single,
     IsHilbertSum.linear_isometry_equiv_symm_apply_single,
     IsHilbertSum.linear_isometry_equiv_apply_DFinsupp-sum-single, HilbertBasis.coe-mk,
-    OrthonormalBasis.coe-to_hilbert_basis, HilbertBasis.to_unconditional_schauder_basis-coord,
+    OrthonormalBasis.coe-to_hilbert_basis, HilbertBasis.to_unconditional_schauder_basis-cord,
     HilbertBasis.dense_span, HilbertBasis.coe-mk_of_orthogonal_eq_bot,
-    HilbertBasis.to_schauder_basis-coord, HilbertBasis.to_unconditional_schauder_basis-basis,
+    HilbertBasis.to_schauder_basis-cord, HilbertBasis.to_unconditional_schauder_basis-basis,
     HilbertBasis.to_schauder_basis-basis, HilbertBasis.coe-to_orthonormal_basis)

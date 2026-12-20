@@ -13,18 +13,18 @@ from Rattle.flat.specs.Lemmas.Tables.Defaults use numbered_exists
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, promote-Accesses as Accesses
 from Rattle.flat_ir.specs.Program use IsShaped, op_at, third
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_rules.specs.Rebuilt use HasWord, missing
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Ends use or_filled
 from native.Bits use bit_or-lt-two-pow, two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_or, get_or-eq_default, get_or-set-ne, get_or-set_same, length, length-replicate,
     length-set, replicate, set
 from native.Nat use pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -56,7 +56,7 @@ mod _ {old new : List ℕ} {index level : ℕ} (raises : Raises old new index le
   pub same_count : length new ≡ length old
   same_count = rw raises.is_set (length-set old index _)
 
-pub halves : (old offset width : ℕ) (is_half : Bool)
+pub halves : (old offset width : ℕ) (is_half : Bol)
     → (is_half ≡ true → width ≡ 4)
     → Halves old (bit_or old (cond is_half (2 ^ (offset / 8 % 32)) 0)) offset width
 halves old _ _ false _ size _ few = bit_or-lt-two-pow _ old 0 few (two-pow-pos _)
@@ -153,23 +153,23 @@ mod _ (b : Builder) (old new : List Accesses) (op : Op) (it entry : Accesses)
       },
         rw (was, same) refl, inl (rw (now, same) refl))
 
-  pub notes_inside : (room : Room)
-      → get_elem? b.objects (object_of b op) ≡ some room
-      → (offset_of b op + op.width ≤ room.size) × (room.size ≤ 256)
+  pub notes_inside : (rom : Rom)
+      → get_elem? b.objects (object_of b op) ≡ some rom
+      → (offset_of b op + op.width ≤ rom.size) × (rom.size ≤ 256)
       → ((entry.is_used ≡ it.is_used) × (entry.escapes ≡ it.escapes)) × (entry.first ≡ it.first)
       → Halves it.halved entry.halved (offset_of b op % 2 ^ 32) op.width
       → NotesWidth it entry (offset_of b op % 2 ^ 32) op.width (Peeks op (offset_of b op % 2 ^ 32))
       → NotesAccess b old new op
-  notes_inside room is_room inside ((used, escapes), first) halved (widths, has) =
-      let size : size_of b (object_of b op) ≡ room.size =
-        ap (λ (own : Room). own.size) (or_is b.objects _ _ is_room) in
+  notes_inside rom is_rom inside ((used, escapes), first) halved (widths, has) =
+      let size : size_of b (object_of b op) ≡ rom.size =
+        ap (λ (own : Rom). own.size) (or_is b.objects _ _ is_rom) in
       (record {
         entry = entry;
         exists = is_below old _ found;
         is_set = is_set;
         escapes = rw was λ before. escapes ∙ before;
         first = rw was first;
-        halved = rw (was, size) (halved room.size (omega only inside, inside.1));
+        halved = rw (was, size) (halved rom.size (omega only inside, inside.1));
         widths = rw was widths;
       },
         rw was used,

@@ -13,7 +13,7 @@ from RattleDenotation.Operations use
     find_thread_local, on_world, plain, remap_pages, spawn, system_call, wait, wake
 from RattleDenotation.Platform use Event, OpenCall, spawn_refused
 from RattleFunction.Operations use at_builtin, resumed
-from RattleFunction.Proofs.Blocks use when_done
+from RattleFunction.Profs.Blocks use when_done
 from RattleInstances.Behavior use MayReach, Source, StartsIn
 from RattleInstances.Fairness use mover
 from RattleInstances.Machine use
@@ -36,13 +36,13 @@ from RattleMachine.World use
     RequestChoice, Sleeper, World, after_seq_cst, atomic_answer, before_seq_cst, perform,
     perform_atomic, perform_plain, refusals, skips_nothing_fenced, start_call, written
 from RattleMemory.Memory use ThreadId
-from RattleMemory.Proofs.Memory use IfDone, if_done-bind
+from RattleMemory.Profs.Memory use IfDone, if_done-bind
 from RattleMemory.Result use Result, assume, assumed, done, undefined, ◌>>=◌
-from RattleThreads.Proofs.Forward use Stretch, no_stretch, starts_with
+from RattleThreads.Profs.Forward use Stretch, no_stretch, starts_with
 from RattleTrees.Tree use step
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, set
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ∥∥₁_elim, ◌⊎◌
@@ -153,13 +153,13 @@ mod _ (source : Source) where
     })
 
     -- A stretch, in which this thread moves if it is said to.
-    abbrev pub Leads : ThreadId → (moved : Bool) → State → Usage → State → Usage → Type 0
+    abbrev pub Leads : ThreadId → (moved : Bol) → State → Usage → State → Usage → Type 0
     Leads id moved first used last at_end =
         (movers : List ThreadId) × Stretch source MayMiss first used movers last at_end
         × (moved ≡ true → any (eqb id) movers ≡ true)
 
     stretch_then :
-        (id : ThreadId) (moved : Bool) {first middle last : State} {used midway at_end : Usage}
+        (id : ThreadId) (moved : Bol) {first middle last : State} {used midway at_end : Usage}
         {movers : List ThreadId}
         → Stretch source MayMiss first used movers middle midway
         → Leads id moved middle midway last at_end
@@ -177,7 +177,7 @@ mod _ (source : Source) where
               ])
 
     pub leads_then :
-        (id : ThreadId) (a b : Bool) {first middle last : State} {used midway at_end : Usage}
+        (id : ThreadId) (a b : Bol) {first middle last : State} {used midway at_end : Usage}
         → Leads id a first used middle midway
         → Leads id b middle midway last at_end
         → Leads id (a || b) first used last at_end
@@ -211,7 +211,7 @@ mod _ (source : Source) where
               (at_builtin (on_world (await_reply it)) next callers)
               after
       does_not_spawn :
-          {asked : ℕ} (invocation : Invocation) (next : Bool → Computation) (callers : List Caller)
+          {asked : ℕ} (invocation : Invocation) (next : Bol → Computation) (callers : List Caller)
           → Does id world
               (at_builtin (spawn invocation asked) next callers)
               (resumed (next false) callers)
@@ -246,7 +246,7 @@ mod _ (source : Source) (is_x86 : source.program.declarations.target ≡ x86_64)
         get_elem? threads id ≡ some thread
         → start_call x86_64 id (source.program.system_calls name) name operands junk world
           ≡ done (it, after)
-        → (stops : Bool) → it.row.exits ≡ stops
+        → (stops : Bol) → it.row.exits ≡ stops
         → Leads source MayMiss id true
             (running threads world)
             used

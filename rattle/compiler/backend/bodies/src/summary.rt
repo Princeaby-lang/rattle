@@ -21,9 +21,9 @@ use mir::{
 /// What the function's `inline` and `cold` attributes ask for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Hint {
-    pub is_inline: bool,
-    pub(crate) is_insistent: bool,
-    pub is_cold: bool,
+    pub is_inline: bol,
+    pub(crate) is_insistent: bol,
+    pub is_cold: bol,
 }
 
 impl Hint {
@@ -51,15 +51,15 @@ impl Hint {
         is_cold: false,
     };
 
-    pub fn with_cold(self, is_cold: bool) -> Hint {
+    pub fn with_cold(self, is_cold: bol) -> Hint {
         Hint { is_cold, ..self }
     }
 
-    pub fn is_always(self) -> bool {
+    pub fn is_always(self) -> bol {
         self.is_inline && self.is_insistent
     }
 
-    pub fn is_never(self) -> bool {
+    pub fn is_never(self) -> bol {
         !self.is_inline && self.is_insistent
     }
 }
@@ -76,9 +76,9 @@ impl Encode for Hint {
 
     #[total]
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
-        let is_inline = bool::decode(input)?;
-        let is_insistent = bool::decode(input)?;
-        let is_cold = bool::decode(input)?;
+        let is_inline = bol::decode(input)?;
+        let is_insistent = bol::decode(input)?;
+        let is_cold = bol::decode(input)?;
         Ok(Hint {
             is_inline,
             is_insistent,
@@ -92,10 +92,10 @@ pub struct Summary {
     pub hint: Hint,
     /// Its statements, or `None` if the optimizer leaves it alone.
     pub size: Option<u32>,
-    /// How deeply its loops nest.
-    pub loop_depth: u32,
+    /// How deeply its lops nest.
+    pub lop_depth: u32,
     /// Its terms, and the statements that name another item. Those have no operands, and in place of
-    /// a target each has the number of loops around it. A `WithWitness` is here for its terms.
+    /// a target each has the number of lops around it. A `WithWitness` is here for its terms.
     pub references: PackedFunction,
 }
 
@@ -122,7 +122,7 @@ impl Summary {
         Summary {
             hint,
             size: counter.optimized_size().ok(),
-            loop_depth: counter.loop_depth,
+            lop_depth: counter.lop_depth,
             references,
         }
     }
@@ -148,7 +148,7 @@ impl Summary {
         Summary {
             hint,
             size,
-            loop_depth: 0,
+            lop_depth: 0,
             references,
         }
     }
@@ -161,7 +161,7 @@ impl Encode for Summary {
     fn encode(&self, out: &mut Encoder) {
         self.hint.encode(out);
         self.size.encode(out);
-        self.loop_depth.encode(out);
+        self.lop_depth.encode(out);
         self.references.encode(out);
     }
 
@@ -169,12 +169,12 @@ impl Encode for Summary {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         let hint = Hint::decode(input)?;
         let size = <Option<u32>>::decode(input)?;
-        let loop_depth = u32::decode(input)?;
+        let lop_depth = u32::decode(input)?;
         let references = PackedFunction::decode(input)?;
         Ok(Summary {
             hint,
             size,
-            loop_depth,
+            lop_depth,
             references,
         })
     }
@@ -183,7 +183,7 @@ impl Encode for Summary {
 #[derive(Drop)]
 struct Counter {
     size: u32,
-    loop_depth: u32,
+    lop_depth: u32,
     labels: u32,
     /// The sum of the statements' depths.
     nesting: u64,
@@ -194,8 +194,8 @@ struct Counter {
 /// What is known of a body when the walk enters it.
 #[derive(Clone, Copy)]
 struct Around {
-    loops: u32,
-    /// The blocks, loops and branches.
+    lops: u32,
+    /// The blocks, lops and branches.
     depth: u32,
     /// How many times the statement that holds it is written.
     copies: u32,
@@ -207,7 +207,7 @@ impl Counter {
     fn of(function: &Function<'_>) -> Counter {
         let mut counter = Counter {
             size: 0,
-            loop_depth: 0,
+            lop_depth: 0,
             labels: 0,
             nesting: 0,
             unsupported: None,
@@ -228,14 +228,14 @@ impl Counter {
         if self.fits() {
             Ok(self.size)
         } else {
-            Err(LeftAlone::TooLarge)
+            Err(LeftAlone::ToLarge)
         }
     }
 
     /// A coroutine's plain form repeats what follows a label at most once for each body around it.
-    fn body(&mut self, body: Body<'_>, is_plain: bool) {
+    fn body(&mut self, body: Body<'_>, is_plain: bol) {
         let top = Around {
-            loops: 0,
+            lops: 0,
             depth: 0,
             copies: is_plain as u32,
             labels: 0,
@@ -243,28 +243,28 @@ impl Counter {
         let mut walk = Preorder::new(body, top);
         while let Some(statement) = &walk.next_untagged() {
             let around = walk.tag();
-            let is_loop = matches!(statement, Statement::Loop(_));
+            let is_lop = matches!(statement, Statement::Lop(_));
             let is_storage = matches!(statement, Statement::WithStorage(..));
             let is_label = !is_plain && matches!(statement, Statement::Label(_));
             self.labels = self.labels.saturating_add(is_label as u32);
             let inside = Around {
-                loops: around.loops.saturating_add(is_loop as u32),
+                lops: around.lops.saturating_add(is_lop as u32),
                 depth: around.depth.saturating_add(!is_storage as u32),
                 copies: around
                     .copies
                     .saturating_add((self.labels > around.labels) as u32),
                 labels: self.labels,
             };
-            self.loop_depth = self.loop_depth.max(inside.loops);
+            self.lop_depth = self.lop_depth.max(inside.lops);
             self.size = self.size.saturating_add(inside.copies);
             let depths = inside.copies as u64 * around.depth as u64;
             self.nesting = self.nesting.saturating_add(depths);
-            self.statement(statement, around.loops);
+            self.statement(statement, around.lops);
             walk.enter(statement, inside);
         }
     }
 
-    fn fits(&self) -> bool {
+    fn fits(&self) -> bol {
         // On average, a statement is inside the blocks of half the labels.
         let resuming = self.size as u64 * self.labels as u64 / 2;
         let nesting = self.nesting.saturating_add(resuming);
@@ -273,15 +273,15 @@ impl Counter {
             && (self.size <= MAX_ORDINARY_STATEMENTS || nesting <= MAX_OPTIMIZED_NESTING)
     }
 
-    fn statement(&mut self, statement: &Statement<'_>, loops: u32) {
+    fn statement(&mut self, statement: &Statement<'_>, lops: u32) {
         match statement {
             Statement::Call(_, callee, _) => {
                 self.references
-                    .push(&Statement::Call(loops, copy(callee), List::empty()));
+                    .push(&Statement::Call(lops, copy(callee), List::empty()));
             }
             Statement::Assign(_, rvalue) => {
                 if let Some(pointer) = pointer_to_item(rvalue) {
-                    self.references.push(&Statement::Assign(loops, pointer));
+                    self.references.push(&Statement::Assign(lops, pointer));
                 }
             }
             Statement::ReadConstant(..) => self.unsupported = Some(LeftAlone::ReadConstant),

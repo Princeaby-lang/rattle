@@ -10,7 +10,7 @@ from RattleDenotation.Program use Program
 from RattleFunction.Agreement use has_byte, is_real, own_part
 from RattleFunction.Cache use no_updates
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test, unknown_block, when_done
+from RattleFunction.Profs.Blocks use by_test, unknown_block, when_done
 from RattleFunction.Simulation use HoldsTables
 from RattleLanguage.Bytes use Bytes, overwrite, range
 from RattleLanguage.Layout use Layout
@@ -24,25 +24,25 @@ from RattleMachine.Statics use Placement, add_static, add_statics, initial_memor
 from RattleMemory.Memory use
     Block, BlockKind, Memory, ThreadId, allocate, holds_static, is_clear_of, is_thread_local,
     new_block, static
-from RattleMemory.Proofs.Memory use IfDone, if_done-bind, is_clear
+from RattleMemory.Profs.Memory use IfDone, if_done-bind, is_clear
 from RattleMemory.Result use Result, done, require, required, ◌>>=◌
 from RattleThreads.Buffers use Buffered, Store, assigned
 from RattleThreads.Build use Build, Region, in_region, in_slots, setting_of
 from RattleThreads.Loaded use IsLaidOut, IsLoaded
-from RattleThreads.Proofs.Landing.Laws use lands_at_start
-from RattleThreads.Proofs.Sharing.Aside use same_value
-from RattleThreads.Proofs.Sharing.Births use
+from RattleThreads.Profs.Landing.Laws use lands_at_start
+from RattleThreads.Profs.Sharing.Aside use same_value
+from RattleThreads.Profs.Sharing.Births use
     replaced_each, replaced_has, unknown_has_nothing, unowned
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Sharing.Blocks use
     agree_at, append_replaces, becomes_itself, block_at, block_cases, block_past, is_unbroken,
     own_part_at, own_view, some_has
-from RattleThreads.Proofs.Sharing.Invariant use Shared, shared_with
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Invariant use Shared, shared_with
+from RattleThreads.Profs.Sharing.Space use
     IsRegionOf, LiesAs, Map, Space, both_true, executable, is_empty_mapping, is_outside, is_sane,
     nobody, region_of, slots, space_is_well_formed
-from RattleThreads.Proofs.SharingLaws use Local, Whole, cache_of
+from RattleThreads.Profs.SharingLaws use Local, Whole, cache_of
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -50,11 +50,11 @@ from std.Path use ap, ap₂, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 -- ## MIR's first memory
 
-abbrev is_static : BlockKind → Bool
+abbrev is_static : BlockKind → Bol
 is_static (static _) = true
 is_static _ = false
 
-abbrev is_whole_static : Block → Bool
+abbrev is_whole_static : Block → Bol
 is_whole_static block = is_static block.kind && (block.live && is_unbroken block.holes)
 
 record OnlyStatics (memory : Memory) : Type 0 where
@@ -65,7 +65,7 @@ record OnlyStatics (memory : Memory) : Type 0 where
       → has_byte address (block_at memory b) ≡ true
       → a ≡ b
 
-pub all_blocks : (test : Block → Bool) (memory : Memory)
+pub all_blocks : (test : Block → Bol) (memory : Memory)
     → test unknown_block ≡ true
     → all test memory ≡ true
     → (block : BlockId) → test (block_at memory block) ≡ true
@@ -205,7 +205,7 @@ mod _ {processor : Processor} (build : Build processor) (main_region : Region) (
     tables = tables;
   }
 
-  abbrev pub first_whole : (mapped : ℕ → Bool) → Whole processor
+  abbrev pub first_whole : (mapped : ℕ → Bol) → Whole processor
   first_whole mapped = record {
     world = record { memory = statics; history = empty_history; sleepers = []; trace = [] };
     count = 1;
@@ -269,7 +269,7 @@ mod _ {processor : Processor} (build : Build processor) (main_region : Region) (
         which (static item) _ = (item, refl)
         which _ never = absurd (false≢true never)
 
-    mod _ (laid_out : IsLaidOut build) (mapped : ℕ → Bool)
+    mod _ (laid_out : IsLaidOut build) (mapped : ℕ → Bol)
         (none_mapped : (address : ℕ) → mapped address ≡ false) where
       executable_owns : (address : ℕ)
           → build.host.is_loaded address ≡ true

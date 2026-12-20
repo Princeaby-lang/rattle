@@ -1,12 +1,12 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Definitions on lists
 --
 -- This file contains various definitions on lists. It does not contain
--- proofs about these definitions, those are contained in other files in `mathlib.Data.List`
+-- profs about these definitions, those are contained in other files in `mathlib.Data.List`
 
 from mathlib.Algebra.Arithmetic.NatPrelude use has_add as Nat-has_add
 from mathlib.Algebra.Arithmetic.NatSizeOf use has_size_of
@@ -30,7 +30,7 @@ use mathlib.Core.Wf.WellFounded
 use mathlib.Core.Wf.WellFoundedRelation
 from mathlib.Instances.Parts.Base use coded_types, decidables, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-mere, List, Option, PUnit, SDiff, Subtype, U, ap, fun_ext, in_and,
+    Bol, Coded, El, El-mere, List, Option, PUnit, SDiff, Subtype, U, ap, fun_ext, in_and,
     in_exists, in_false, min, none, obtain, out_ex, out_false, refl, some, subst, suc, sym, true,
     zero, Ω, ℕ, ∃ᵖ, ⊤ᵖ, ◌++◌, ◌+◌, ◌∈ᵖ◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟨◌⟩
 from mathlib.Solve.Omega use nat_arith
@@ -105,23 +105,23 @@ pub mod List where
   -- `find_m?' p l` returns the first element `a` of `l` for which `p a` returns true.
   -- `find_m?'` short-circuits, so `p` is not necessarily run on every `a` in `l`.
   unfoldable pub find_m?' {ℓ κ} :
-      {m : U {ℓ} → Type κ} ⦃monadm : Monad m⦄ {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → m ⟨ ULift Bool ⟩)
+      {m : U {ℓ} → Type κ} ⦃monadm : Monad m⦄ {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → m ⟨ ULift Bol ⟩)
       → List α
       → m ⟨ Option α ⟩
   find_m?' ⦃monadm⦄ {α} p [] = pure⟨ monadm.to_pure ⟩ (none-at {α = α})
   find_m?' {m} ⦃monadm⦄ {α} p (x ∷ xs) =
-      ◌>>=⟨◌⟩◌ {β = Option α} (p x) monadm.to_bind λ (x' : ULift {ℓ, 0} Bool).
+      ◌>>=⟨◌⟩◌ {β = Option α} (p x) monadm.to_bind λ (x' : ULift {ℓ, 0} Bol).
         if x'.lower ≡ᵖ true then pure⟨ monadm.to_pure ⟩ (some x) else find_m?' {m = m} p xs
 
   mod _ {ℓ} {m : U {0} → Type ℓ} ⦃monadm : Monad m⦄ where
     -- `or_m xs` runs the actions in `xs`, returning true if any of them returns true.
     -- `or_m` short-circuits, so if an action returns true, later actions are not run.
-    unfoldable pub or_m : List (m ⟨ Bool ⟩) → m ⟨ Bool ⟩
+    unfoldable pub or_m : List (m ⟨ Bol ⟩) → m ⟨ Bol ⟩
     or_m l = any_m {m = m} id l
 
     -- `and_m xs` runs the actions in `xs`, returning true if all of them return true.
     -- `and_m` short-circuits, so if an action returns false, later actions are not run.
-    unfoldable pub and_m : List (m ⟨ Bool ⟩) → m ⟨ Bool ⟩
+    unfoldable pub and_m : List (m ⟨ Bol ⟩) → m ⟨ Bol ⟩
     and_m l = all_m {m = m} id l
 
   mod _ {ℓ κ μ} {m : U {ℓ} → Type κ} ⦃monadm : Monad m⦄ {α : Type μ} where
@@ -301,19 +301,19 @@ pub mod List where
     unfoldable pub destutter : List α → List α
     destutter l = elim l [ [] ↦ [] | h ∷ l ↦ destutter' h l ]
 
-  -- Given a decidable predicate `p` and a proof of existence of `a ∈ l` such that `p a`,
-  -- choose the first element with this property. This version returns both `a` and proofs
+  -- Given a decidable predicate `p` and a prof of existence of `a ∈ l` such that `p a`,
+  -- chose the first element with this property. This version returns both `a` and profs
   -- of `a ∈ l` and `p a`.
-  unfoldable pub choose_x {ℓ} :
+  unfoldable pub chose_x {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Ω) ⦃dp : DecidablePred p⦄ (l : List α)
       → El (∃ᵖ λ (a : α). a ∈ᵖ l ∧ᵖ p a)
       → Subtype λ (a : α). a ∈ᵖ l ∧ᵖ p a
-  choose_x {α} ⦃cα⦄ p ⦃dp⦄ [] hp =
+  chose_x {α} ⦃cα⦄ p ⦃dp⦄ [] hp =
       False.elim (obtain (out_ex hp) λ x h. in_false (not-mem-nil {a = x} (h ⬝₀)))
-  choose_x {α} ⦃cα⦄ p ⦃dp⦄ (l' ∷ ls) hp =
+  chose_x {α} ⦃cα⦄ p ⦃dp⦄ (l' ∷ ls) hp =
       dite (p l') (λ pl. (l', in_and mem-cons_self-IntList pl))
         λ pl.
-          let c = choose_x p ls (
+          let c = chose_x p ls (
             in_exists (
               Exists.imp
                 (λ x h.
@@ -324,14 +324,14 @@ pub mod List where
                 (out_ex hp))) in
           (c.0, in_and (mem-cons_of_mem-IntList l' (c.1 ⬝₀)) (c.1 ⬝₁))
 
-  -- Given a decidable predicate `p` and a proof of existence of `a ∈ l` such that `p a`,
-  -- choose the first element with this property. This version returns `a : α`, and properties
-  -- are given by `List.choose-mem` and `List.choose_property`.
-  unfoldable pub choose {ℓ} :
+  -- Given a decidable predicate `p` and a prof of existence of `a ∈ l` such that `p a`,
+  -- chose the first element with this property. This version returns `a : α`, and properties
+  -- are given by `List.chose-mem` and `List.chose_property`.
+  unfoldable pub chose {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Ω) ⦃dp : DecidablePred p⦄ (l : List α)
       (hp : El (∃ᵖ λ (a : α). a ∈ᵖ l ∧ᵖ p a))
       → α
-  choose p l hp = (choose_x p l hp).0
+  chose p l hp = (chose_x p l hp).0
 
   -- `map_diag_m' f l` calls `f` on all elements in the upper triangular part of `l × l`.
   -- That is, for each `e ∈ l`, it will run `f e e` and then `f e e'`
@@ -444,10 +444,10 @@ pub mod List where
     zip_with5 f (head ∷ tail) (head' ∷ tail') (head'' ∷ tail'') (head₃ ∷ tail₃) (v ∷ vs) =
         f head head' head'' head₃ v ∷ zip_with5 f tail tail' tail'' tail₃ vs
 
-  -- Given a starting list `old`, a list of Booleans and a replacement list `new`,
+  -- Given a starting list `old`, a list of Boleans and a replacement list `new`,
   -- read the items in `old` in succession and either replace them with the next element of `new` or
-  -- not, according as to whether the corresponding Boolean is `true` or `false`.
-  unfoldable pub replace_if {ℓ} : {α : Type ℓ} → List α → List Bool → List α → List α
+  -- not, according as to whether the corresponding Bolean is `true` or `false`.
+  unfoldable pub replace_if {ℓ} : {α : Type ℓ} → List α → List Bol → List α → List α
   replace_if [] _ [] = []
   replace_if [] _ (_ ∷ _) = []
   replace_if (head ∷ x) _ [] = head ∷ x
@@ -461,20 +461,20 @@ pub mod List where
     iterate _ zero = []
     iterate a' (suc n') = a' ∷ iterate (f a') n'
 
-    unfoldable pub iterate_tr-loop : α → (n : ℕ) (l : List α) → List α
-    iterate_tr-loop _ zero l' = reverse l'
-    iterate_tr-loop a' (suc n') l' = iterate_tr-loop (f a') n' (a' ∷ l')
+    unfoldable pub iterate_tr-lop : α → (n : ℕ) (l : List α) → List α
+    iterate_tr-lop _ zero l' = reverse l'
+    iterate_tr-lop a' (suc n') l' = iterate_tr-lop (f a') n' (a' ∷ l')
 
     -- A version of `iterate`.
     unfoldable pub iterate_tr : α → (n : ℕ) → List α
-    iterate_tr a n = iterate_tr-loop a n []
+    iterate_tr a n = iterate_tr-lop a n []
 
-  pub iterate_tr-loop-eq {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (f : α → α) (a : α) (n : ℕ) (l : List α)
-      → iterate_tr-loop f a n l ≡ reverse l ++ iterate f a n
-  unfolding iterate iterate_tr-loop
-  iterate_tr-loop-eq f a zero l = sym (append-nil (reverse l))
-  iterate_tr-loop-eq f a (suc n) l =
-      rw (iterate_tr-loop-eq f (f a) n (a ∷ l), reverse-cons, append_assoc) refl
+  pub iterate_tr-lop-eq {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (f : α → α) (a : α) (n : ℕ) (l : List α)
+      → iterate_tr-lop f a n l ≡ reverse l ++ iterate f a n
+  unfolding iterate iterate_tr-lop
+  iterate_tr-lop-eq f a zero l = sym (append-nil (reverse l))
+  iterate_tr-lop-eq f a (suc n) l =
+      rw (iterate_tr-lop-eq f (f a) n (a ∷ l), reverse-cons, append_assoc) refl
 
   pub iterate-eq-iterate_tr {ℓ} :
       Path
@@ -483,7 +483,7 @@ pub mod List where
         λ _. iterate_tr
   unfolding iterate_tr reverse reverse_aux
   iterate-eq-iterate_tr = fun_ext λ α. fun_ext λ f. fun_ext λ a.
-      fun_ext λ n. rw (iterate_tr-loop-eq ⦃cα = α.coded⦄ f a n [], nil-append ⦃cα = α.coded⦄) refl
+      fun_ext λ n. rw (iterate_tr-lop-eq ⦃cα = α.coded⦄ f a n [], nil-append ⦃cα = α.coded⦄) refl
 
   -- Runs a function over a list returning the intermediate results and a final result.
   unfoldable pub map_accumr {ℓ κ μ} :

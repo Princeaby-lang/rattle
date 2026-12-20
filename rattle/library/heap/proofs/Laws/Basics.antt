@@ -4,7 +4,7 @@
 -- Laws of products, shares and cells.
 mod Basics {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.heap.crate.proofs.Laws.Lists {𝓁} use
+from Rattle.heap.crate.profs.Laws.Lists {𝓁} use
     all_nothing, all_with, in_around, in_head, in_or_out, in_tail, length_middle
 from Rattle.heap.specs.Basics use
     IsIn, below, cell, cells_from, each, has_size, share, token, unless_failed
@@ -22,7 +22,7 @@ from RattleOwnership.Alive {𝓁} use alive, atom_alive, dead
 from RattleOwnership.Formula {𝓁} use Formula, falive, fpoints, ◌⋆◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, nil
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use world
@@ -31,24 +31,24 @@ from RattleOwnership.Values use type_size
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Ghost {𝓁} use apart, each_out, named_agree, named_change, named_join, named_split
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_agree, points_join, points_room, points_split, room_raw
+from RattleSep.Places.Laws {𝓁} use points_agree, points_join, points_rom, points_split, rom_raw
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Addresses {𝓁} use address_exclusive
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono,
     rotate, second, under, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use address_at, byte_at, bytes_at as owned_bytes
 from RattleTypes.Alive {𝓁} use alive_join, alive_or_dead, alive_split, atom_ends, dead_by_atom
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_variable
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -140,11 +140,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   ]
 
   pub cond_out :
-      {b : Bool} (c : Bool) (P Q : Formula) → b ≡ c → mean (cond b P Q) ⊢ mean (cond c P Q)
+      {b : Bol} (c : Bol) (P Q : Formula) → b ≡ c → mean (cond b P Q) ⊢ mean (cond c P Q)
   cond_out c P Q e = along (λ x. mean (cond x P Q)) e
 
   pub cond_in :
-      {b : Bool} (c : Bool) (P Q : Formula) → b ≡ c → mean (cond c P Q) ⊢ mean (cond b P Q)
+      {b : Bol} (c : Bol) (P Q : Formula) → b ≡ c → mean (cond c P Q) ⊢ mean (cond b P Q)
   cond_in c P Q e = along (λ x. mean (cond x P Q)) (sym e)
 
   mod _ (p : Pointer) (P : Formula) where
@@ -246,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let a = others k inside in
           let b = all k (subst (IsIn k) (sym h.2) (in_around h.0 n h.1 inside)) in omega
       exact [ "last", "rest" ]
-          (choosing _ (ys, less, ap length h.2 ∙ length_middle h.0 n h.1) itself)
+          (chosing _ (ys, less, ap length h.2 ∙ length_middle h.0 n h.1) itself)
 
     not_last : (n : ℕ) (xs : List ℕ)
         → All xs (λ k. k < suc n)
@@ -367,22 +367,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   bytes_overlap p q m n a h i j k =
       mono (raw_address p m a h i) (raw_address q n a j k) ⨾ address_exclusive _ _
 
-  pub room_excludes : (c : Concrete) (q : Share) (p : Pointer) (v : Value)
+  pub rom_excludes : (c : Concrete) (q : Share) (p : Pointer) (v : Value)
       → 0 < type_size c
-      → room c p ∗ points c q p v ⊢ never
-  room_excludes c q p v l =
-      mono (room_raw c p ⨾ raw_address p (type_size c) p.address omega omega)
+      → rom c p ∗ points c q p v ⊢ never
+  rom_excludes c q p v l =
+      mono (rom_raw c p ⨾ raw_address p (type_size c) p.address omega omega)
         (points_address c q p v l)
       ⨾ address_exclusive _ _
 
   pub points_excludes : (c : Concrete) (q : Share) (p : Pointer) (v w : Value)
       → 0 < type_size c
       → points c whole p v ∗ points c q p w ⊢ never
-  points_excludes c q p v w l = mono (points_room c p v) itself ⨾ room_excludes c q p w l
+  points_excludes c q p v w l = mono (points_rom c p v) itself ⨾ rom_excludes c q p w l
 
   -- ---- Cells
 
-  pub halves_if : (q : Share) (x : Model) (b : Bool)
+  pub halves_if : (q : Share) (x : Model) (b : Bol)
       → Splits
           (cond b (some (q, x)) none)
           (cond b (some (half q, x)) none)
@@ -390,7 +390,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   halves_if q x true = in_halves
   halves_if q x false = to_first
 
-  changes_if : (x y : Model) (b : Bool)
+  changes_if : (x y : Model) (b : Bol)
       → Changes (cond b (some (whole, x)) none) (cond b (some (whole, y)) none)
   changes_if x y true = becomes
   changes_if x y false = stays
@@ -450,7 +450,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   new_cells G =
       ghost _ (new_variable nil)
       ▸ entailed (
-          for_each λ γ. choosing _ γ (
+          for_each λ γ. chosing _ γ (
             named_split _ _ _ _ (λ _ _. none)
               (λ j _. apart (some (whole, nil)) (leb 0 j) false true grind grind)
             ⨾ first _))

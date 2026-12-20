@@ -18,10 +18,10 @@ inductive Shorthand | none | self | allIncludingSelf | allExcludingSelf
 namespace Icr
 
 def vector (v : Bits 64) : Bits 8 := v.slice 0 8
-def logical (v : Bits 64) : Bool := v.bit 11
-def asserts (v : Bits 64) : Bool := v.bit 14
-def levelTriggered (v : Bits 64) : Bool := v.bit 15
-def toAll (v : Bits 64) : Bool := v.bit 19
+def logical (v : Bits 64) : Bol := v.bit 11
+def asserts (v : Bits 64) : Bol := v.bit 14
+def levelTriggered (v : Bits 64) : Bol := v.bit 15
+def toAll (v : Bits 64) : Bol := v.bit 19
 def target (v : Bits 64) : Bits 32 := v.slice 32 32
 
 def shorthand (v : Bits 64) : Shorthand :=
@@ -49,10 +49,10 @@ def report (e : ApicError) : Sem Unit := writeApic (·.fail e)
 
 /-- A level-triggered command usually acts as an edge, or sends nothing if it lowers the level.
 Broadcasts and rarer modes may differ. -/
-def oddLevel (v : Bits 64) : Sem Bool :=
+def oddLevel (v : Bits 64) : Sem Bol :=
   let broadcast := toAll v || target v == Bits.allOnes 32
   if !broadcast && [.fixed, .nmi].contains (DeliveryMode.of v) then showsBare .apicCornersFree
-  else anyBool
+  else anyBol
 
 /-- A request for level triggering is followed or, as Intel documents, ignored. -/
 def trigger (v : Bits 64) : Sem Trigger :=
@@ -98,9 +98,9 @@ def sendAs (v : Bits 64) : DeliveryMode → Sem Unit
   | .smi | .reserved | .extInt => stuck .system
 
 /-- Chips compare only the low bits of a target: at least 25 on AMD, and on Intel 15, or 11 of a
-cluster's number. Intel reserves the largest ID, so it and its cluster count as wide too.
+cluster's number. Intel reserves the largest ID, so it and its cluster count as wide to.
 SDM 3A 13.12.1.3 and 13.12.10.1. -/
-def wideTarget (amd : Bool) (v : Bits 64) : Bool :=
+def wideTarget (amd : Bol) (v : Bits 64) : Bol :=
   let first := if amd then 0x2000000#32 else if logical v then 0x7FF0000#32 else 0x7FFF#32
   shorthand v == .none && target v != Bits.allOnes 32 && !Bits.ult (target v) first
 

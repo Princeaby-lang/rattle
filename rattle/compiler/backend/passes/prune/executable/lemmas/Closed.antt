@@ -10,33 +10,33 @@ from Rattle.codegen.specs.Closed use
 from Rattle.codegen.specs.Program use program_of
 from Rattle.pruned.specs.Pruned use ArePruned
 use Rattle.x64_refinement.specs.Internal.Uses
-from RattleBehavior.Locals use layout_of_local, room_for_local
-from RattleBehavior.Proofs.Locals use HasNoMoreLocals, has_no_more_locals
+from RattleBehavior.Locals use layout_of_local, rom_for_local
+from RattleBehavior.Profs.Locals use HasNoMoreLocals, has_no_more_locals
 from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use CrateCode, all_code, with_id
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Arms, Body, Constant, Constants, Function, FunctionId, FunctionRef, GenericArg, Generics, Impl,
     Statement, Static, Term, TermIndex, ThreadLocal, TypeDefinition, ◌⨾◌
 from RattleLanguage.Types use Environment
 from RattleMirOptimizer.Foreign use no_code_is_tame
-from RattleMirOptimizer.Proofs.Lists use gathers, in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use gathers, in_either, in_left, in_right
 from RattlePruning.Crates use filtered, only
-from RattlePruning.Declared use main_is_root
+from RattlePruning.Declared use main_is_rot
 from RattlePruning.Names use
     in_arms, in_body, in_constant, in_constants, in_statement, in_term, in_type
-from RattlePruning.Proofs.Code.Rvalues use same_local_layout
-from RattlePruning.Proofs.Crates use if_kept, was_kept
-from RattlePruning.Proofs.Live use plain_scene
-from RattlePruning.Proofs.Machine.Statics use pruning_keeps_statics
+from RattlePruning.Profs.Code.Rvalues use same_local_layout
+from RattlePruning.Profs.Crates use if_kept, was_kept
+from RattlePruning.Profs.Live use plain_scene
+from RattlePruning.Profs.Machine.Statics use pruning_keeps_statics
 from RattlePruning.Pruned use IsPruned, IsSameAt, context_in, items_of, static_terms, with_items
 from RattlePruning.Reaching use Reaches, from_function, from_impl, from_static, from_type
 from RattleTables.Table use IsIn, Item, function_item, gather, impl_item, type_item
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -84,7 +84,7 @@ mod _ (id : FunctionId) (arguments : List GenericArg) where
           (λ it. in_right id _ _ (body_names_it on_true it)) (body_names_it on_false) found
     statement_names_it (Mir.switch _ arms) found = in_right id _ _ (arms_name_it arms found)
     statement_names_it (Mir.block body) found = body_names_it body found
-    statement_names_it (Mir.loop body) found = body_names_it body found
+    statement_names_it (Mir.lop body) found = body_names_it body found
     statement_names_it _ never = absurd never
 
     arms_name_it :
@@ -122,20 +122,20 @@ mod _ (it : FunctionId × List TermIndex) where
   methods_name_it (_ ∷ rest) (inr later) = inr (methods_name_it rest later)
 
 -- It is reached from a function that is kept with all that it reaches.
-pub record HasRoot (program : Program) (keeps : ℕ → Bool) (id : ℕ) : Type 0 where
-  pub root : FunctionId
-  pub reaches : Reaches program root id
-  pub is_whole : (name : ℕ) → Reaches program root name → keeps name ≡ true
+pub record HasRot (program : Program) (keeps : ℕ → Bol) (id : ℕ) : Type 0 where
+  pub rot : FunctionId
+  pub reaches : Reaches program rot id
+  pub is_whole : (name : ℕ) → Reaches program rot name → keeps name ≡ true
 
-pub record KeepsRoots (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId)
+pub record KeepsRots (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId)
     : Type 0 where
-  pub keeps : ℕ → Bool
+  pub keeps : ℕ → Bol
   pub all_reached : (id : ℕ) → Reaches (program_of limits old) main id → keeps id ≡ true
-  pub only_reached : (id : ℕ) → keeps id ≡ true → HasRoot (program_of limits old) keeps id
+  pub only_reached : (id : ℕ) → keeps id ≡ true → HasRot (program_of limits old) keeps id
   pub is_filtered : all_code new ≡ filtered keeps (all_code old)
 
 mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId)
-    (it : KeepsRoots limits old new main) where
+    (it : KeepsRots limits old new main) where
   pub same_if_kept : (id : ℕ)
       → it.keeps id ≡ true
       → IsSameAt (items_of (program_of limits new)) (items_of (program_of limits old)) id
@@ -166,7 +166,7 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
   has_same_rest = λ i. record (program_of limits new) { statics = same_statics i }
 
   abbrev Reached : ℕ → Type 0
-  Reached = HasRoot (program_of limits old) it.keeps
+  Reached = HasRot (program_of limits old) it.keeps
 
   same_at : (id : ℕ)
       → Reached id
@@ -174,9 +174,9 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
   same_at id reached = same_if_kept id (reached.is_whole id reached.reaches)
 
   further : {id name : ℕ} (from : Reached id)
-      → Reaches (program_of limits old) from.root name
+      → Reaches (program_of limits old) from.rot name
       → Reached name
-  further from reaches = record { root = from.root; reaches = reaches; is_whole = from.is_whole }
+  further from reaches = record { rot = from.rot; reaches = reaches; is_whole = from.is_whole }
 
   from_old : {X : Type 0} (items : CrateCode → List (ℕ × X)) (id : ℕ) (item : X)
       → items (all_code new) ≡ only it.keeps (items (all_code old))
@@ -205,14 +205,14 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
 
   no_larger : (id : ℕ) (found : Option ThreadLocal)
       → (program_of limits new).declarations.thread_locals id ≡ found
-      → room_for_local (program_of limits new).declarations id
-        ≤ room_for_local (program_of limits old).declarations id
+      → rom_for_local (program_of limits new).declarations id
+        ≤ rom_for_local (program_of limits old).declarations id
   no_larger _ none missing = rw missing omega
   no_larger id (some item) found =
       let (from, _) =
         from_old (λ code. code.thread_locals) id item (λ i. (it.is_filtered i).thread_locals)
           found in
-      let pruned : IsPruned (program_of limits old) from.root (items_of (program_of limits new)) =
+      let pruned : IsPruned (program_of limits old) from.rot (items_of (program_of limits new)) =
         record {
           is_tame = no_code_is_tame;
           keeps = λ name reached. same_if_kept name (from.is_whole name reached);
@@ -220,7 +220,7 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
       let same : layout_of_local (program_of limits new).declarations id
           ≡ layout_of_local (program_of limits old).declarations id =
         same_local_layout (plain_scene pruned) id
-          (record { root = from.root; is_root = main_is_root; reaches = from.reaches }) in
+          (record { rot = from.rot; is_rot = main_is_rot; reaches = from.reaches }) in
       rw same omega
 
   pub adds_no_locals :
@@ -324,7 +324,7 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
           let was = subst (IsIn item) same_statics listed in
           same_head term
             (λ id own. record {
-              root = main;
+              rot = main;
               reaches =
                   from_static item was (
                     in_left id _ _ (in_left id _ _ (gathers in_term id item.terms term found own)));
@@ -335,7 +335,7 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
           let was = subst (IsIn item) same_statics listed in
           still_there entry.0
             (record {
-              root = main;
+              rot = main;
               reaches =
                   from_static item was
                     (in_right entry.0 _ _ (constant_names_it entry item.initial found));
@@ -349,12 +349,12 @@ mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId
 
 mod _ (limits : CompilationConfig) (old new : List CrateCode) (main : FunctionId)
     (it : ArePruned limits old new main) where
-  pub from_main : KeepsRoots limits old new main
+  pub from_main : KeepsRots limits old new main
   from_main = record {
     keeps = it.keeps;
     all_reached = it.all_reached;
     only_reached = λ id kept. record {
-      root = main;
+      rot = main;
       reaches = it.only_reached id kept;
       is_whole = it.all_reached;
     };

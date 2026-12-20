@@ -17,7 +17,7 @@ from RattleAssembly.State use Register, Size, number, size16, size32, size64, si
 use RattleAssembly.Vector as V
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use to_ℤ, w32, w64
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 
 -- ## Operands
@@ -133,11 +133,11 @@ to_pick S.and_not = X.ThreeOp.Andn
 to_pick S.extract = X.ThreeOp.Pext
 to_pick S.deposit = X.ThreeOp.Pdep
 
-abbrev pub to_lowest : Bool → X.BitsOp
+abbrev pub to_lowest : Bol → X.BitsOp
 to_lowest true = X.BitsOp.Blsi
 to_lowest false = X.BitsOp.Blsr
 
-abbrev pub to_bit_op : Bool → X.BitOp
+abbrev pub to_bit_op : Bol → X.BitOp
 to_bit_op true = X.BitOp.Set
 to_bit_op false = X.BitOp.Test
 
@@ -230,7 +230,7 @@ to_whole V.signed_products _ = X.Whole.Packed X.PackedOp.Pmaddwd
 to_whole V.byte_products _ = X.Whole.Packed X.PackedOp.Pmaddubsw
 
 abbrev pub to_blocks : V.InBlocks → X.Whole
-to_blocks V.look_up = X.Whole.Packed X.PackedOp.Pshufb
+to_blocks V.lok_up = X.Whole.Packed X.PackedOp.Pshufb
 to_blocks (V.align skip) = X.Whole.Align skip
 to_blocks (V.interleave false size) = X.Whole.Lanes X.LaneOp.UnpackLow (to_width size)
 to_blocks (V.interleave true size) = X.Whole.Lanes X.LaneOp.UnpackHigh (to_width size)
@@ -287,7 +287,7 @@ vector_op (V.join_halves to low high) =
     X.Op.Long (X.Long.Insert (to_vreg to) (to_vreg low) (to_vreg high) true)
 vector_op _ = X.Op.Movaps (to_vreg 0) (to_vreg 0)
 
-abbrev pub is_lacking : V.Vector → Bool
+abbrev pub is_lacking : V.Vector → Bol
 is_lacking (V.floats _ _ _ _ _ _) = true
 is_lacking (V.of_floats _ _ _ _ _) = true
 is_lacking (V.blend _ _ _ _ _ _) = true
@@ -295,7 +295,7 @@ is_lacking (V.permute_by _ _ _) = true
 is_lacking _ = false
 
 -- Whether it exists and the backend has it. `Direct` has the others.
-abbrev pub is_translated : Operation → Bool
+abbrev pub is_translated : Operation → Bol
 is_translated (scalar (S.keep_low_bits _ _ _ _)) = false
 is_translated (vector it) = cond (is_lacking it) false (exists (vector it))
 is_translated (wide _) = false

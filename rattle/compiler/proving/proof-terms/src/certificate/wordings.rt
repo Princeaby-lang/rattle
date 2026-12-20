@@ -16,7 +16,7 @@ pub(crate) fn term_of<'s>(summary: &'s Summary, part: &str) -> Option<Part<'s>> 
     None
 }
 
-pub(crate) fn is_true(term: Part<'_>) -> bool {
+pub(crate) fn is_true(term: Part<'_>) -> bol {
     term.is_name("⊤") || term.is_name("Unit")
 }
 
@@ -34,7 +34,7 @@ fn matched_by<'s>(clause: Part<'s>) -> Part<'s> {
 
 /// Whether such a clause is `⊤` at this value of its member, which is like `λ _ _. ⊤`. Or the value is
 /// like `λ _. None`, and the clause has the case `None ↦ ⊤`.
-pub(crate) fn is_true_at(clause: Part<'_>, value: Part<'_>) -> bool {
+pub(crate) fn is_true_at(clause: Part<'_>, value: Part<'_>) -> bol {
     let (body, binders) = value.body();
     if !matches!(matched_by(clause).head(), Some((_, count)) if count == binders) {
         return false;
@@ -51,7 +51,7 @@ pub(crate) fn is_true_at(clause: Part<'_>, value: Part<'_>) -> bool {
 }
 
 /// Whether a guard's limit is `no_effects`, `panics_only_if (Lift ⊥)`, or `specs.only_allocations`.
-pub(crate) fn states_no_panic(guard: &Summary) -> bool {
+pub(crate) fn states_no_panic(guard: &Summary) -> bol {
     let Some(limit) = guards_limit(guard) else {
         return false;
     };
@@ -80,7 +80,7 @@ fn guards_limit<'s>(guard: &'s Summary) -> Option<Part<'s>> {
 }
 
 /// Whether an impl's `pre` is just a bound's, like `F-Fn.pre` or `λ it. F-Fn.pre it`.
-pub(crate) fn forwards_pre(implementation: &Summary) -> bool {
+pub(crate) fn forwards_pre(implementation: &Summary) -> bol {
     let Some(pre) = term_of(implementation, "pre") else {
         return false;
     };
@@ -100,7 +100,7 @@ pub(crate) fn forwards_pre(implementation: &Summary) -> bool {
 }
 
 /// Whether it is a bound's at a field, like `λ it. F-Fn.pre it.inner`. A parse doesn't show fields.
-pub(crate) fn forwards_pre_to_field(implementation: &Summary) -> bool {
+pub(crate) fn forwards_pre_to_field(implementation: &Summary) -> bol {
     for wording in &implementation.wordings {
         if wording.part.as_str() == "pre"
             && let Some(rest) = wording.text.as_str().trim().strip_prefix("λ ")
@@ -114,6 +114,6 @@ pub(crate) fn forwards_pre_to_field(implementation: &Summary) -> bool {
     false
 }
 
-fn is_bounds_pre(name: &str) -> bool {
+fn is_bounds_pre(name: &str) -> bol {
     matches!(name.split_once("-"), Some((_, "Fn.pre" | "FnMut.pre" | "FnOnce.pre")))
 }

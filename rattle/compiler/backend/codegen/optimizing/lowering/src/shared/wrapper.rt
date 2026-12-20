@@ -47,7 +47,7 @@ pub const TABLE_OFFSET: i32 = -8;
 /// Where the list has the address at which the outermost storage ends.
 pub const STORAGE_OFFSET: i32 = -16;
 
-/// Aligns the body, and with it its constant pool. No proof relies on that.
+/// Aligns the body, and with it its constant pol. No prof relies on that.
 const CODE_ALIGN: usize = 16;
 
 /// A register that brings an argument.
@@ -72,7 +72,7 @@ pub struct Offsets {
 #[derive(Drop)]
 pub struct Wrapper {
     pub id: ItemId,
-    pub has_steps: bool,
+    pub has_steps: bol,
     pub saved: Vec<Saved>,
     pub stack_words: u32,
     /// These two say where the descriptor has each type.
@@ -124,7 +124,7 @@ fn in_table(slot: i32) -> Address
 }
 
 /// The wrapper reads these types' tables before the body runs.
-pub fn are_in_scope(chains: &[Chain], generics: &Generics<'_>) -> bool
+pub fn are_in_scope(chains: &[Chain], generics: &Generics<'_>) -> bol
     ensures {
         IsTrue result
         → AreInScope (generics.now.parameter_count + length generics.now.terms) chains.now
@@ -138,7 +138,7 @@ pub fn are_in_scope(chains: &[Chain], generics: &Generics<'_>) -> bool
     true
 }
 
-fn are_below(terms: &[TermIndex], generics: &Generics<'_>) -> bool
+fn are_below(terms: &[TermIndex], generics: &Generics<'_>) -> bol
     ensures {
         IsTrue result
         → AreBelow (generics.now.parameter_count + length generics.now.terms) terms.now
@@ -479,7 +479,7 @@ fn take_buffers(asm: &mut Assembler, buffers: &[i32])
     }
 }
 
-/// Lowers `r11` to where the storage starts. A type with no layout takes no room.
+/// Lowers `r11` to where the storage starts. A type with no layout takes no rom.
 fn lower(asm: &mut Assembler, slot: i32)
     requires { IsHome slot }
     ensures appends { (it : spec.Wrapper) → Appends asm.old asm.new (spec.Lower it (home_of slot)) }
@@ -560,9 +560,9 @@ fn take_storage(asm: &mut Assembler, it: &Wrapper)
     }
 }
 
-fn make_room(asm: &mut Assembler, words: u32)
+fn make_rom(asm: &mut Assembler, words: u32)
     requires { words < 256 }
-    ensures appends { Appends asm.old asm.new (spec.MakeRoom words) }
+    ensures appends { Appends asm.old asm.new (spec.MakeRom words) }
     ensures settles { SettlesWithin asm.old asm.new 16 }
 {
     if words > 0 {
@@ -588,7 +588,7 @@ fn forward_all(asm: &mut Assembler, it: &Wrapper)
     ensures appends { Appends asm.old asm.new (spec.ForwardAll (wrapper_of it.now)) }
     ensures settles { SettlesWithin asm.old asm.new 16384 }
 {
-    make_room(asm, it.stack_words);
+    make_rom(asm, it.stack_words);
     asm.emit(Alu(AluOp::And, Rsp, Imm(-16)));
     check_stack(asm);
     forward_words(asm, it);

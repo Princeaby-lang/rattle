@@ -41,7 +41,7 @@ fn parse(text: &str) -> Result<u8, Box<dyn Error>> {
     Ok(text.parse()?)
 }
 
-fn kinds(error: &(dyn Error + 'static)) -> [bool; 4] {
+fn kinds(error: &(dyn Error + 'static)) -> [bol; 4] {
     [error.is::<Failure>(), error.is::<ParseIntError>(), error.is::<ParseFloatError>(), error.is::<fmt::Error>()]
 }
 

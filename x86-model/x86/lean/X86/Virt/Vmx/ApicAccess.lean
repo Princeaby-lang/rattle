@@ -10,13 +10,13 @@ public import X86.Virt.Vmx.Event
 namespace X86
 open Sem Virt VirtualApic
 
-def Virt.ApicUse.touch (x : ApicUse) (reads : Bool) (loc : Loc) : ApicUse :=
+def Virt.ApicUse.touch (x : ApicUse) (reads : Bol) (loc : Loc) : ApicUse :=
   let size := loc.foldl (fun n a => max n (a + 1 - (apicWindow + x.offset))) x.size
   { x with size := size, reads := x.reads || (reads && x.size == 0 && size != 0) }
 
 /-- What the program does in the window, on a path where memory is zero and no page faults.
 A fault tells nothing once a value was `guessed`. -/
-def Prog.apicUse {α : Type} (guessed : Bool) (x : ApicUse) : Prog α → Option ApicUse
+def Prog.apicUse {α : Type} (guessed : Bol) (x : ApicUse) : Prog α → Option ApicUse
   | .ask (.translate la _) k => apicUse guessed x (k (.ok la.toNat))
   | .ask (.load loc) k => apicUse true (x.touch true loc) (k (Bits.ofNat (8 * loc.length) 0))
   | .ask (.rmw _ loc _) k =>
@@ -36,7 +36,7 @@ def Translation.apicOffset : Translation → Option Nat
   | .pageFault (.nested f) => if f.reachesApic then some (f.target.address % pageBytes) else none
   | _ => none
 
-def Exception.reachesApic : Exception → Bool
+def Exception.reachesApic : Exception → Bol
   | .pageFault _ _ cause => (Translation.pageFault cause).apicOffset.isSome
   | _ => false
 
@@ -53,7 +53,7 @@ def Exception.asWrite : Exception → Exception
     .pageFault la acc (.nested { f with target.access := write })
   | e => e
 
-def Choice.isProbe : Choice → Bool
+def Choice.isProbe : Choice → Bol
   | .repProbesTarget => true
   | _ => false
 
@@ -84,29 +84,29 @@ def writableRegisters : List Nat :=
 def readableRegisters : List Nat :=
   version :: writableRegisters ++ (List.range 24).map (isr + 16 * ·)
 
-def offers (registers : List Nat) (offset : Nat) : Bool :=
+def offers (registers : List Nat) (offset : Nat) : Bol :=
   offset == tpr || (g.delivers && [eoi, icrLow].contains offset) ||
     (g.vmcs.has .apicRegisters && registers.contains (offset - offset % 16))
 
-/-- Either answer. Unlike `anyBool`, the first choice gives `true`. -/
-def either : Prog Bool := (Prog.anyUpTo 1).bind fun k => .ret (k == 0)
+/-- Either answer. Unlike `anyBol`, the first choice gives `true`. -/
+def either : Prog Bol := (Prog.anyUpTo 1).bind fun k => .ret (k == 0)
 
 /-- `numeric` ones use x87, vector, mask or tile registers. SDM 3C 32.4.4. -/
 inductive Operation | basic | numeric | enter | other
   deriving DecidableEq
 
-def readable (x : ApicUse) : Bool := !x.reads || g.offers readableRegisters x.offset
+def readable (x : ApicUse) : Bol := !x.reads || g.offers readableRegisters x.offset
 
 /-- IPI virtualization may let the command register be read (Intel erratum SPR164). -/
-def fits (x : ApicUse) : Bool :=
+def fits (x : ApicUse) : Bol :=
   let sends := g.vmcs.has .ipiVirtualization
   let leaks := sends && [icrLow, icrHigh].contains (x.offset - x.offset % 16)
   let writable := !x.writes || g.offers writableRegisters x.offset || (sends && x.offset == icrLow)
   writable && (g.readable x || leaks) && x.offset % 16 + max x.size 1 ≤ᵇ 4
 
 /-- A read of the place just written need not exit, and a lock may, against SDM 3C 32.4. -/
-def virtualizes (kind : Operation) (doubtful : Bool) (write : Option ApicUse) (x : ApicUse) :
-    Prog Bool :=
+def virtualizes (kind : Operation) (doubtful : Bol) (write : Option ApicUse) (x : ApicUse) :
+    Prog Bol :=
   let sameSize := fun (y : ApicUse) => x.size == y.size || x.size == 0 || y.size == 0
   let usual := g.fits x && write.all fun y => x.offset == y.offset && sameSize y
   let unsure := doubtful || !g.readable x || x.locks || (!x.writes && write.isSome)

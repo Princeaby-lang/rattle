@@ -32,7 +32,7 @@ use base::{ItemId, Span};
 use borrowck::{Solution, Subject};
 use elaborate::Elaborated;
 use levels::OwnItems;
-use pool::Pool;
+use pol::Pol;
 use returned::is_returned;
 use statements::{Closure, Ghost, Stated, Summaries, state_closures, summarize_closures};
 use std::collections::BTreeMap;
@@ -61,7 +61,7 @@ pub fn state(
     solved: &[SolvedItem<'_>],
     headers: &mut Headers,
     stated: &mut Stated,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<BodyLevels>, Vec<Error>>
     requires { AreIn source.now headers.old.locations }
     panics_only_if { AnttMayPanic }
@@ -113,7 +113,7 @@ pub fn state(
             begun.push(tried);
         }
 
-        let parts = state_all(items, &summarized, &headers.summaries, stated, pool);
+        let parts = state_all(items, &summarized, &headers.summaries, stated, pol);
         for (((_, made, _), mut tried), part) in summarized.iter().zip(begun).zip(parts) {
             let known = stated.errors.len();
             tried.append(part?);
@@ -281,7 +281,7 @@ fn locate<'a>(
 }
 
 #[never_panics]
-fn has_code_for_dyn(elaborated: &Elaborated) -> bool {
+fn has_code_for_dyn(elaborated: &Elaborated) -> bol {
     for item in elaborated.items() {
         if item.is_upcast() || item.is_dyn_call() {
             return true;
@@ -325,7 +325,7 @@ fn summarize(
 
 /// Whether no function's items name another's. Then the order of their summaries doesn't matter.
 #[never_panics]
-fn are_apart(items: ClosedItems<'_>, all: &[(&SolvedItem<'_>, &BodyLevels, Made<'_>)]) -> bool {
+fn are_apart(items: ClosedItems<'_>, all: &[(&SolvedItem<'_>, &BodyLevels, Made<'_>)]) -> bol {
     let mut owners = BTreeMap::new();
     for (_, _, made) in all {
         for id in &made.ids {
@@ -352,11 +352,11 @@ fn state_all(
     all: &[(&Elaborated, Made<'_>, Ghosts)],
     summaries: &Summaries,
     start: &Stated,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Result<Stated, Vec<Error>>>
     panics_only_if { AnttMayPanic }
 {
-    pool.map_aside(
+    pol.map_aside(
         all,
         |it|
             panics_only_if { AnttMayPanic }
@@ -534,7 +534,7 @@ fn assumed_bounds(solved: &SolvedItem<'_>) -> Vec<(ItemId, Subject, Lifetime)> {
 
 /// Whether a closure's method, other than its body, assumes a bound between lifetimes that `stated` lacks.
 #[never_panics]
-pub(crate) fn assumes_more(elaborated: &Elaborated, stated: &Item, solution: &Solution) -> bool {
+pub(crate) fn assumes_more(elaborated: &Elaborated, stated: &Item, solution: &Solution) -> bol {
     if !impls_calling(elaborated, stated.id()).is_empty() {
         return false;
     }

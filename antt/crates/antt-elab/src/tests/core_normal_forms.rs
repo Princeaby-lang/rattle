@@ -76,7 +76,7 @@ fn a_cofibration_that_shares_meets_the_limit_before_it_is_written_out() {
     let short = s.normal_form("d2", BY).unwrap();
     assert_eq!(short.matches('α').count(), 1 + 4);
     let (g, mut nodes) = (s.globals(), 0);
-    let graph = BY(g, g.lookup("d12").expect("it is there")).unwrap();
+    let graph = BY(g, g.lokup("d12").expect("it is there")).unwrap();
     g.terms().for_each_reachable(&[graph], |_, _| nodes += 1);
     assert!(nodes < 200, "{nodes}");
     let long = s.normal_form("d40", BY).map_err(|e| e.kind);
@@ -87,7 +87,7 @@ fn a_cofibration_that_shares_meets_the_limit_before_it_is_written_out() {
 fn the_kernel_confirms_the_value_and_nothing_else() {
     let s = load(&format!("{NAT}\nT : Type 0\nT = ℕ\n")).unwrap();
     let g = s.globals();
-    let id = |name| g.lookup(name).expect("it is there");
+    let id = |name| g.lokup(name).expect("it is there");
     let asked = |it| crate::session::confirmed(g, id("it"), it, "its value").map_err(|e| e.kind);
     assert_eq!(asked(BY(g, id("it")).unwrap()), Ok(()));
     let [another, a_type] = ["two", "T"].map(|other| asked(BY(g, id(other)).unwrap()));
@@ -120,11 +120,11 @@ fn a_normal_form_is_its_own_normal_form() {
     assert_eq!(nf(&once), once);
 }
 
-/// `λ [φ].` binds its proof under the spelling `*`, which the printer cannot rename. So a binder whose hint
+/// `λ [φ].` binds its prof under the spelling `*`, which the printer cannot rename. So a binder whose hint
 /// is `*`, in a term that holds a `λ [φ].`, is printed under another name (`*'`), as a binder is whose hint
 /// is a label of the term. A variable that means the outer binder then reads back as that binder.
 #[test]
-fn a_binder_hinted_like_the_proof_is_not_hidden_by_it() {
+fn a_binder_hinted_like_the_prof_is_not_hidden_by_it() {
     let src = "F : (A : Type 0) → A → [⊤] → A\nF = λ A y. λ [⊤]. y\n\n\
                G : (A : Type 0) → A → [⊤] → A\nG = λ A \"*\". F A \"*\"\n";
     let s = load(src).unwrap_or_else(|e| panic!("{e}"));
@@ -132,7 +132,7 @@ fn a_binder_hinted_like_the_proof_is_not_hidden_by_it() {
         .normal_form("G", BY)
         .unwrap_or_else(|e| panic!("{}", e.message));
     assert_eq!(nf, "λ A *'. λ [⊤]. *'");
-    // (at this type the body can only be the outer variable: the proof would be a mismatch)
+    // (at this type the body can only be the outer variable: the prof would be a mismatch)
     load(&format!(
         "{src}\nH : (A : Type 0) → A → [⊤] → A\nH = {nf}\n"
     ))
@@ -180,7 +180,7 @@ fn a_name_that_is_hidden_is_printed_with_a_mark() {
             "{D : Type 0; b : {a : Type 0; D : Type 0; z : D@2}}",
         ),
         ("Type 1", "L D2.s", "{D2 : Type 0; z : E2 D2@1.s}"),
-        // a label under the proof of a `λ [φ].`
+        // a label under the prof of a `λ [φ].`
         (
             "(Q : ([⊤] → Type 0) → Type 0) → Type 1",
             "λ Q. {\"*\" : Type 0; g : P Q \"*\"}",

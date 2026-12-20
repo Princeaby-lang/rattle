@@ -170,7 +170,7 @@ from mathlib.Algebra.Ring.Hom.Defs use
 use mathlib.Algebra.Ring.Hom.Defs.RingHomClass
 from mathlib.Algebra.Ring.Int.Defs use Int-comm_semiring, Int-semiring
 from mathlib.Algebra.Ring.Nat use Nat-add_monoid_with_one, Nat-char_zero
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Encode use the
 from mathlib.Base.Notation use
@@ -281,7 +281,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use sum-le-sum
   pub from mathlib.Data.Finset.Basic.Finset use insert-erase
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-inter
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-inter
   pub from mathlib.Data.Finset.Defs.Finset use decidable_mem
   pub from mathlib.Data.Finset.Erase.Finset use erase, ne_of_mem-erase, not_mem-erase
   pub from mathlib.Data.Finset.Filter.Finset use filter
@@ -380,7 +380,7 @@ mod Polynomial where
       to_laurent, to_laurent-Injective, to_laurent-X, to_laurent-comp-C
   pub from mathlib.Algebra.Polynomial.Reverse.Polynomial use
       coeff-one-reverse, coeff-reverse, reflect-monomial, reflect-sub, rev_at-le
-  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_root
+  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_rot
   pub from mathlib.RingTheory.Polynomial.Basic.Polynomial use
       coeff-prod-mem-Ideal-pow-tsub, degree_lt, mem-degree_lt
   pub from mathlib.RingTheory.Polynomial.Nilpotent.Polynomial use
@@ -415,7 +415,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-mul
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
 
@@ -1103,7 +1103,7 @@ pub mod Matrix where
     pub aeval-eq-aeval-mod-charpoly : (M : Matrix n n R) (p : R [X])
         → Polynomial.aeval· M p ≡ Polynomial.aeval· M (p %ₘ charpoly M)
     aeval-eq-aeval-mod-charpoly M p =
-        simp (aeval_self_charpoly, Polynomial.aeval-mod_by_monic-eq_self_of_root)
+        simp (aeval_self_charpoly, Polynomial.aeval-mod_by_monic-eq_self_of_rot)
 
     -- Any matrix power can be computed as the sum of matrix powers less than `Fintype.card n`.
     pub pow-eq-aeval-mod-charpoly :
@@ -1276,7 +1276,7 @@ pub mod Matrix where
           ⟦ σ ⟧ (det (diagonal (λ (_ : n). τ 𝟙) - Mc)) * τ (ℕ↑ (Fintype.card n))
           ≡ det (𝟙 - τ 𝟙 • Mc)
       G = Injective.unfold (Involutive.injective LaurentPolynomial.Involutive-invert) _ _ (
-          Root.map-mul σ _ _
+          Rot.map-mul σ _ _
           ∙ ap₂ (λ x y. x * y) (Involutive.unfold LaurentPolynomial.Involutive-invert _) hT
           ∙ mul_comm _ _
           ∙ lhs
@@ -1286,10 +1286,10 @@ pub mod Matrix where
     pub charpoly_rev_of_IsNilpotent {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {n : Type κ} ⦃cn : Coded n⦄
         ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ {M : Matrix n n R} (hM : IsNilpotent M)
-        → Root.IsUnit (charpoly_rev M)
+        → Rot.IsUnit (charpoly_rev M)
     unfolding DFunLike.coe charpoly_rev det_monoid_hom
     charpoly_rev_of_IsNilpotent {R} {n} {M} hM = obtain (IsNilpotent.unfold hM) λ k hk.
-        Root.IsUnit.of_dvd-one (
+        Rot.IsUnit.of_dvd-one (
           subst (λ z. charpoly_rev M ∣ z) det-one
             (map-dvd {F = Matrix n n (R [X]) →* R [X]} det_monoid_hom (
               subst (λ z. 𝟙 - 𝐗 {R = R} • map M 𝐂◌ ∣ z) (ap (λ z. 𝟙 - z) (e k hk) ∙ sub-zero 𝟙)
@@ -1310,7 +1310,7 @@ pub mod Matrix where
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {n : Type κ} ⦃cn : Coded n⦄
       ⦃dn : DecidableEq n⦄ ⦃ftn : Fintype n⦄ where
-    pub charpoly-inv : (A : Matrix n n R) (h : Root.IsUnit A)
+    pub charpoly-inv : (A : Matrix n n R) (h : Rot.IsUnit A)
         → charpoly (A ⁻¹) ≡ (- 𝟙) ^ Fintype.card n * 𝐂 (Ring.inverse (det A)) * charpoly_rev A
     unfolding charpoly_rev charmatrix charpoly
     charpoly-inv A h =
@@ -1343,7 +1343,7 @@ pub mod Matrix where
                         mathlib.Algebra.Group.Hom.Defs.map-mul
                           (RingHom.map_matrix (Polynomial.C {R = R})) A (A ⁻¹))
                       ∙ ap (λ M. ⟦ RingHom.map_matrix {m = n} (Polynomial.C {R = R}) ⟧ M)
-                          (mul-inv_of_Invertible A ⦃invA = Root.IsUnit.invertible h⦄)
+                          (mul-inv_of_Invertible A ⦃invA = Rot.IsUnit.invertible h⦄)
                       ∙ RingHom.map-one (RingHom.map_matrix (Polynomial.C {R = R})))
                 ∙ sym (
                     neg-sub 𝟙 (

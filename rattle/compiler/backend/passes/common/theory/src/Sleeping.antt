@@ -9,12 +9,12 @@ from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
     Arms, Body, Function, Intrinsic, Rvalue, Statement, VectorOp, all_ones_if, arm, assign, block,
-    each_lane, intrinsic, loop, map_pages, otherwise, remap_pages, skip, spawn, switch, unmap_pages,
+    each_lane, intrinsic, lop, map_pages, otherwise, remap_pages, skip, spawn, switch, unmap_pages,
     vector, wait, with_storage, with_witness, ◌⨾◌
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 
-mod _ (may_sleep : Bool) where
-  abbrev pub intrinsic_keeps_to : Intrinsic → Bool
+mod _ (may_sleep : Bol) where
+  abbrev pub intrinsic_keeps_to : Intrinsic → Bol
   intrinsic_keeps_to wait = may_sleep
   intrinsic_keeps_to map_pages = not may_sleep
   intrinsic_keeps_to unmap_pages = not may_sleep
@@ -22,23 +22,23 @@ mod _ (may_sleep : Bool) where
   intrinsic_keeps_to spawn = not may_sleep
   intrinsic_keeps_to _ = true
 
-  abbrev pub rvalue_keeps_to : Rvalue → Bool
+  abbrev pub rvalue_keeps_to : Rvalue → Bol
   rvalue_keeps_to (intrinsic name _) = intrinsic_keeps_to name
   rvalue_keeps_to _ = true
 
-  abbrev pub vector_keeps_to : VectorOp → Bool
+  abbrev pub vector_keeps_to : VectorOp → Bol
   vector_keeps_to (each_lane rvalue) = rvalue_keeps_to rvalue
   vector_keeps_to (all_ones_if rvalue) = rvalue_keeps_to rvalue
   vector_keeps_to _ = true
 
   abbrev mutual
-    pub body_keeps_to : Body → Bool
+    pub body_keeps_to : Body → Bol
     body_keeps_to skip = true
     body_keeps_to (first ⨾ rest) =
         not (is_some (late_method first) && may_sleep)
         && (statement_keeps_to first && body_keeps_to rest)
 
-    pub statement_keeps_to : Statement → Bool
+    pub statement_keeps_to : Statement → Bol
     statement_keeps_to (assign _ rvalue) = rvalue_keeps_to rvalue
     statement_keeps_to (vector _ operation) = vector_keeps_to operation
     statement_keeps_to (with_storage _ _ body) = body_keeps_to body
@@ -47,12 +47,12 @@ mod _ (may_sleep : Bool) where
         body_keeps_to on_true && body_keeps_to on_false
     statement_keeps_to (switch _ arms) = arms_keep_to arms
     statement_keeps_to (block body) = body_keeps_to body
-    statement_keeps_to (loop body) = body_keeps_to body
+    statement_keeps_to (lop body) = body_keeps_to body
     statement_keeps_to _ = true
 
-    pub arms_keep_to : Arms → Bool
+    pub arms_keep_to : Arms → Bol
     arms_keep_to (arm _ body rest) = body_keeps_to body && arms_keep_to rest
     arms_keep_to (otherwise body) = body_keeps_to body
 
-abbrev pub sleeps_apart : Function → Bool
+abbrev pub sleeps_apart : Function → Bol
 sleeps_apart f = body_keeps_to false f.body || body_keeps_to true f.body

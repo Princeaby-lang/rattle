@@ -10,7 +10,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Size
 use X86.Base.Size.{Size32Up}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqNat, modNat, mulNat, if◌then◌else◌, ◌#◌, ◌%◌, ◌*◌, ◌+++◌,
+  Bol, List, Nat, [], addNat, divNat, eqNat, modNat, mulNat, if◌then◌else◌, ◌#◌, ◌%◌, ◌*◌, ◌+++◌,
   ◌+◌, ◌/◌, ◌<<<◌, ◌==◌, ◌>>>◌, ◌∷◌,
 }
 use X86.Std.List
@@ -56,16 +56,16 @@ ShuffleOp-apply control x vpermq = shuffleGroups 64 4 control x x
 ShuffleOp-apply control x vpermpd = shuffleGroups 64 4 control x x
 
 -- Four bits of `control` per block: a block of either source, or zero.
-unfoldable pub chooseBlocks : (control : Byte) (a b : Bits 256) → Bits 256
-chooseBlocks control a b = Bits.ofLanes 256 128 λ i.
+unfoldable pub choseBlocks : (control : Byte) (a b : Bits 256) → Bits 256
+choseBlocks control a b = Bits.ofLanes 256 128 λ i.
     if Bits.bit control (4 * i + 3)
     then 0 # 128
     else Bits.lane (b +++ a) 128 (Bits.field control (4 * i) 2)
 
-unfoldable pub blendLanes : {n : Nat} (w : Nat) (takeRight : Nat → Bool) (a b : Bits n) → Bits n
+unfoldable pub blendLanes : {n : Nat} (w : Nat) (takeRight : Nat → Bol) (a b : Bits n) → Bits n
 blendLanes {n} w takeRight a b = Bits.ofLanes n w λ i. Bits.lane (if takeRight i then b else a) w i
 
-unfoldable pub laneSign : {n : Nat} (w : Nat) (x : Bits n) (i : Nat) → Bool
+unfoldable pub laneSign : {n : Nat} (w : Nat) (x : Bits n) (i : Nat) → Bol
 laneSign w x i = Bits.msb (Bits.lane x w i)
 
 -- Indices wrap at the size of the table.

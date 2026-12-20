@@ -30,7 +30,7 @@ from RattleSpecializer.Code use Instruction, Op, Store, blank, is_address
 from RattleSpecializer.Meaning use Frame, Target, at
 from RattleTables.Table use IsIn
 from native.List use length, length-map
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -68,7 +68,7 @@ pub lasting_op : (old new : State)
     → (position : ℕ) → position < length old.out
     → is_lasting (row old.out position).op ≡ true
     → row new.out position ≡ row old.out position
-      ⊎ (((row old.out position).op ≡ Op.loop) × ((row new.out position).op ≡ Op.loop))
+      ⊎ (((row old.out position).op ≡ Op.lop) × ((row new.out position).op ≡ Op.lop))
 lasting_op old new lasts position inside lasting =
     let (now, there) = at_below old.out position inside in
     let is = or_is old.out position blank there in
@@ -82,13 +82,13 @@ pub address_stays : (old new : State)
     → is_address (row old.out position).op ≡ true
     → (row new.out position ≡ row old.out position) × (position < length new.out)
 address_stays old new lasts position inside is =
-    let (lasting, no_loop) = by_op _ is in
+    let (lasting, no_lop) = by_op _ is in
     elim (lasting_op old new lasts position inside lasting) [
       | inl same ↦ (same, op_is_inside new.out position λ p. false≢true (rw (← same, p) at is))
-      | inr (never, _) ↦ absurd (no_loop never)
+      | inr (never, _) ↦ absurd (no_lop never)
     ]
   where
-    by_op : (op : Op) → is_address op ≡ true → (is_lasting op ≡ true) × ¬ (op ≡ Op.loop)
+    by_op : (op : Op) → is_address op ≡ true → (is_lasting op ≡ true) × ¬ (op ≡ Op.lop)
     by_op Op.field _ = (refl, λ p. cc only p)
     by_op Op.element _ = (refl, λ p. cc only p)
     by_op Op.further _ = (refl, λ p. cc only p)
@@ -119,7 +119,7 @@ mod _ (first middle final : State) (one : Lasts first middle) (two : Lasts middl
           → (row first.out position).op ≡ op
           → is_target op ≡ true
           → is_target (row middle.out position).op ≡ true
-      by_op Op.loop p _ =
+      by_op Op.lop p _ =
           let inside = op_is_inside first.out position λ q. cc only (p, q) in
           elim (lasting_op first middle one position inside (rw p refl)) [
             | inl same ↦ rw (same, p) refl
@@ -180,7 +180,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
       → Kept a b u v from middle
       → Keeps job source own inner b c v w next to
       → Kept a c u w from last
-  keeps_inside {a} {b} {c} _ _ (onwards, sooner, soon) earlier outside one two =
+  keeps_inside {a} {b} {c} _ _ (onwards, soner, son) earlier outside one two =
       let (count, known, sleeps, asks) = one.walker in
       let (same_count, same_known, still_sleeps, still_asks) = two.walker in
       record {
@@ -225,14 +225,14 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
                 | inl is_new ↦ spared (inl (omega only (is_new, one.count)))
                 | inr (inl is) ↦ spared (inr (inl is))
                 | inr (inr (at, after, before, sets, is)) ↦ spared (inr
-                      (inr (at, omega only (after, onwards), omega only (before, soon), sets, is)))
+                      (inr (at, omega only (after, onwards), omega only (before, son), sets, is)))
               ])
               (one.spares mark number entry (p, long)
                 (elim [
                   | inl is_new ↦ spared (inl is_new)
                   | inr (inl is) ↦ spared (inr (inl is))
                   | inr (inr (at, after, before, sets, is)) ↦
-                      spared (inr (inr (at, after, omega only (before, sooner), sets, is)))
+                      spared (inr (inr (at, after, omega only (before, soner), sets, is)))
                 ])
                 untouched);
         values = λ index p. two.values index (omega only (p, onwards)) ∙ one.values index p;

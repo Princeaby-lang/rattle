@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The cache is right only if every look at another declaration is recorded. `crates/antt-elab/clippy.toml` lists the functions and fields
-//! that look and record nothing, so that each use has to say why it may. This test holds the lists complete
+//! The cache is right only if every lok at another declaration is recorded. `crates/antt-elab/clippy.toml` lists the functions and fields
+//! that lok and record nothing, so that each use has to say why it may. This test holds the lists complete
 //! for five types: each reader of theirs is on a list, or here with the reason why it need not be.
 //!
 //! A READER is: a function of the type that takes `&self` and is marked `pub` in some form, or stands in a trait's `impl` for the type; a field
@@ -70,7 +70,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "file_of",
-        "a row's stable name says its module, so whoever holds the id by a recorded look holds this too",
+        "a row's stable name says its module, so whoever holds the id by a recorded lok holds this to",
     ),
     ("Table", "a_shelf_is_damaged", "a yes gives the check up"),
     ("Table", "came_whole", "a no gives the check up"),
@@ -183,7 +183,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "GlobalTable",
         "file_of",
-        "a row's stable name says its module, so whoever holds the id by a recorded look holds this too",
+        "a row's stable name says its module, so whoever holds the id by a recorded lok holds this to",
     ),
     (
         "GlobalTable",
@@ -193,7 +193,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "ModuleExports",
         "module",
-        "the module's name: a checked file has a line, by name, for each module that its check looked at",
+        "the module's name: a checked file has a line, by name, for each module that its check loked at",
     ),
     (
         "ModuleExports",
@@ -234,7 +234,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "ModuleExports",
         "behind_rows",
-        "tables again, for the loop that opens modules",
+        "tables again, for the lop that opens modules",
     ),
     (
         "ModuleExports",
@@ -401,13 +401,13 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     ),
     (
         "Table",
-        "looks_up_the_members",
+        "loks_up_the_members",
         "it completes a row as its file has it; a refusal makes the check start over",
     ),
     (
         "Table",
         "begin_a_run",
-        "it hands nothing out: from then on a look at a row that waits is noted",
+        "it hands nothing out: from then on a lok at a row that waits is noted",
     ),
     (
         "Table",
@@ -417,7 +417,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "asked_of_the_unopened",
-        "a module that is still shut and in which a name was looked up. If there is one the check starts over, and nothing of the module in hand is saved",
+        "a module that is still shut and in which a name was loked up. If there is one the check starts over, and nothing of the module in hand is saved",
     ),
     (
         "Table",
@@ -427,7 +427,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "was_not_found",
-        "it hands nothing out: it notes that an item was looked up by name before it had entered, after which the check starts over",
+        "it hands nothing out: it notes that an item was loked up by name before it had entered, after which the check starts over",
     ),
     (
         "Table",
@@ -473,7 +473,7 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "keeps_from_here",
-        "it goes by a row that its caller has looked at, by the group's place, which is in its key, and by the ways to write the name, which whoever prints it records (Recorder::written)",
+        "it goes by a row that its caller has loked at, by the group's place, which is in its key, and by the ways to write the name, which whoever prints it records (Recorder::written)",
     ),
     (
         "Table",
@@ -483,12 +483,12 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "telescopes",
-        "the caller records each look through the `note` that it hands in",
+        "the caller records each lok through the `note` that it hands in",
     ),
     (
         "Table",
         "own_name_begins",
-        "the caller records the look through the `note` that it hands in",
+        "the caller records the lok through the `note` that it hands in",
     ),
     (
         "Table",
@@ -498,12 +498,12 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     (
         "Table",
         "named_by_a_row_that_is_private_elsewhere",
-        "the caller records the look through the `note` that it hands in",
+        "the caller records the lok through the `note` that it hands in",
     ),
     (
         "Table",
         "tell_what_is_derived",
-        "it copies which definitions are derived for a data type into the scope checker's table, where they are read through `scope::Looks`, which marks the type's row; it hands out only what that table held before",
+        "it copies which definitions are derived for a data type into the scope checker's table, where they are read through `scope::Loks`, which marks the type's row; it hands out only what that table held before",
     ),
     (
         "Table",
@@ -663,17 +663,17 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     ),
     (
         "Table",
-        "promised_looks",
-        "which promised rows were looked at: by it a run is kept, or made again when the rows are settled",
+        "promised_loks",
+        "which promised rows were loked at: by it a run is kept, or made again when the rows are settled",
     ),
     (
         "Table",
-        "promised_looks_are",
+        "promised_loks_are",
         "it hands nothing out: it puts that list back",
     ),
     (
         "Table",
-        "looks_at",
+        "loks_at",
         "it hands nothing out: it adds to that list",
     ),
     (
@@ -698,8 +698,8 @@ const HARMLESS: &[(&str, &str, &str)] = &[
     ),
     (
         "Table",
-        "as_it_stood",
-        "the row that the caller holds, or its form before it was settled: the caller is a listed reader, or the watch notes the look",
+        "as_it_stod",
+        "the row that the caller holds, or its form before it was settled: the caller is a listed reader, or the watch notes the lok",
     ),
     (
         "Table",
@@ -771,7 +771,7 @@ fn sources(under: &Path, into: &mut Vec<PathBuf>) {
     }
 }
 
-/// The text between the brace that `text[open..]` begins with and its partner. (It counts braces, those in strings and comments too: a lone
+/// The text between the brace that `text[open..]` begins with and its partner. (It counts braces, those in strings and comments to: a lone
 /// one there would end the block early or late. Then readers are missed, and the test says that listed ones are gone.)
 fn block(text: &str, open: usize) -> &str {
     let mut depth = 0usize;
@@ -852,7 +852,7 @@ fn opens(line: &str, ty: &str) -> Option<Opens> {
 }
 
 /// The readers of `ty` (this file's head says what counts as one): the functions, and the fields. `ours`: the type is this crate's.
-fn readers(ty: &str, folders: &[PathBuf], ours: bool) -> [BTreeSet<String>; 2] {
+fn readers(ty: &str, folders: &[PathBuf], ours: bol) -> [BTreeSet<String>; 2] {
     let mut files = Vec::new();
     for folder in folders {
         sources(folder, &mut files);

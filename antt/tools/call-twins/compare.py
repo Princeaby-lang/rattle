@@ -7,7 +7,7 @@
 Holds AFTER to BEFORE, declaration by declaration, and prints by class what moved. Exit status 1 if a BAR is broken:
   LOST      a declaration of a text with no hole that BEFORE admits and AFTER does not;
   PANIC     a text on which AFTER prints a panic, or gives no report, and BEFORE did not.
-Counted, and no bar: declarations gained; sketches (texts with a hole) that stood and no longer stand; refusals whose kinds moved; admitted declarations whose body's hash
+Counted, and no bar: declarations gained; sketches (texts with a hole) that stod and no longer stand; refusals whose kinds moved; admitted declarations whose body's hash
 moved; steps, in sum and the largest rises."""
 
 import sys

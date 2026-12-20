@@ -4,7 +4,7 @@
 import Main
 import Bridge
 
-/-! The proof is Levent Alpöge's, with Claude. This file joins it to the bridge. -/
+/-! The prof is Levent Alpöge's, with Claude. This file joins it to the bridge. -/
 
 universe u
 

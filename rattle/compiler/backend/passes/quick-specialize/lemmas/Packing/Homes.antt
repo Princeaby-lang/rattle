@@ -6,18 +6,18 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.base_slices.specs.Lemmas.Items use found_at
 from Rattle.specializer.specs.Internal.Homes use
-    DecidesRow, HaveRoom, IsFrameOf, IsRowAt, IsScannedTo, IsStoredAt, MayMove, NotesList, NotesUse,
+    DecidesRow, HaveRom, IsFrameOf, IsRowAt, IsScannedTo, IsStoredAt, MayMove, NotesList, NotesUse,
     OffersHome, Suits, scan_of, unused, usage_at, variables_of
 from Rattle.specializer.specs.Internal.Tables use has_flag, instruction_of, names_place, op_of
 from Rattle.specializer.specs.Lemmas.Sweep.Rows use at_index, flags_tell, row_at, row_count
 from Rattle.specializer.specs.Types.CodeStore use Store
 from Rattle.specializer.specs.Types.PackHomes use Homes
-from Rattle.specializer.specs.Types.PackLoops use Loops
+from Rattle.specializer.specs.Types.PackLops use Lops
 from Rattle.specializer.specs.Types.PackSpares use Spares
-from Rattle.specializer.specs.Valid.Loops use IsValidLoops, of_Loops
+from Rattle.specializer.specs.Valid.Lops use IsValidLops, of_Lops
 from Rattle.specializer.types use
     code-Code as Code, code-Instruction as Instruction, code-Op as Own-Op, pack-homes-Usage as Usage
-from Rattle.specializer_passes.specs.Lemmas.Packing.Rows use no_loops_after
+from Rattle.specializer_passes.specs.Lemmas.Packing.Rows use no_lops_after
 from Rattle.specializer_passes.specs.Lemmas.Packing.Scanning use
     after_end, after_get, after_other, after_set, after_start, notes_both, notes_fewer,
     notes_nothing
@@ -33,13 +33,13 @@ from RattleLists.Members use in_parts
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Op, indices, is_address, reads_a, reads_b, slice
 from RattleSpecializer.Meaning use Frame, at, operands_of, variable
-from RattleSpecializer.Proofs.Spans use length-indices
+from RattleSpecializer.Profs.Spans use length-indices
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     drop, get_elem?, get_elem? as slice_get, get_or, get_or-eq_default, get_or-set-ne,
     get_or-set_same, length, length-map, replicate, set
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use List, [], map, map-append, reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some, some as Some
@@ -59,7 +59,7 @@ pub one_more_listed : (old middle new : Homes) (lists : List ℕ) (start index p
     → NotesList old middle position (slice lists start (index - start))
     → NotesUse middle new value position no_home
     → NotesList old new position (slice lists start (index + 1 - start))
-one_more_listed _ _ _ lists start index _ value later found room first (_, second) =
+one_more_listed _ _ _ lists start index _ value later found rom first (_, second) =
     let item = λ (n : ℕ). get_or lists n 0 in
     let count = index - start in
     let more : index + 1 - start ≡ suc count = omega later in
@@ -80,11 +80,11 @@ one_more_listed _ _ _ lists start index _ value later found room first (_, secon
     notes_fewer _ _
       (λ it (p, inside). elim (parts it p) [
         | inl front ↦ inl (front, inside)
-        | inr same ↦ inr (same, rw room inside)
+        | inr same ↦ inr (same, rw rom inside)
       ])
       (λ it (p, inside) _. elim (parts it p) [
         | inl front ↦ inl (front, inside)
-        | inr same ↦ inr (same, rw room inside, refl)
+        | inr same ↦ inr (same, rw rom inside, refl)
       ])
       (notes_both first second)
 
@@ -96,33 +96,33 @@ popped _ new (Some last) was = rw (was, reverse-append new [ last ])
 
 pub is_other : (op : Own-Op)
     → ¬ (op ≡ Own-Op.Set)
-    → ¬ (op ≡ Own-Op.Loop)
-    → ¬ (op ≡ Own-Op.EndLoop)
+    → ¬ (op ≡ Own-Op.Lop)
+    → ¬ (op ≡ Own-Op.EndLop)
     → (is_level (op_of op) ≡ true) × ¬ (op_of op ≡ Op.set)
 is_other Own-Op.Set never _ _ = absurd (never refl)
-is_other Own-Op.Loop _ never _ = absurd (never refl)
-is_other Own-Op.EndLoop _ _ never = absurd (never refl)
+is_other Own-Op.Lop _ never _ = absurd (never refl)
+is_other Own-Op.EndLop _ _ never = absurd (never refl)
 is_other _ _ _ _ = (refl, λ p. cc only p)
 
 mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code it) where
-  pub scanned_at_first : (loops : Loops) ⦃valid-loops : IsValidLoops loops⦄ (spares : Spares)
-      → loops.all ≡ []
+  pub scanned_at_first : (lops : Lops) ⦃valid-lops : IsValidLops lops⦄ (spares : Spares)
+      → lops.all ≡ []
       → IsScannedTo store code it code.instructions.len (record {
         values = replicate code.instructions.len unused;
         next_sets = replicate code.variables.len no_home;
-        loops = loops;
+        lops = lops;
         spares = spares;
       })
-  scanned_at_first loops _ empty =
+  scanned_at_first lops _ empty =
       let count = code.instructions.len in
       let none_yet = or_filled count unused in
-      let no_loops = no_loops_after it.listing count (omega (row_count frame)) in
+      let no_lops = no_lops_after it.listing count (omega (row_count frame)) in
       let past : (position : ℕ) → count ≤ position → at it position ≡ Theory.blank =
         λ _ late. get_or-eq_default it.listing Theory.blank (omega (late, row_count frame)) in
       (λ _. 0,
         record {
-          loops = ap reverse empty ∙ sym no_loops;
-          innermost = (of_Loops loops).is_last ∙ ap first_start (ap reverse empty ∙ sym no_loops);
+          lops = ap reverse empty ∙ sym no_lops;
+          innermost = (of_Lops lops).is_last ∙ ap first_start (ap reverse empty ∙ sym no_lops);
           current = λ value _. rw (none_yet value);
           covered = λ _. omega;
           recent = λ value _. inl (rw (none_yet value));
@@ -208,7 +208,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
         by_op _ (inr never) _ = absurd (cc only never)
 
     mod _ (old : Homes)
-        (room : (length old.next_sets ≡ code.variables.len) × (here < length old.values))
+        (rom : (length old.next_sets ≡ code.variables.len) × (here < length old.values))
         (scanned : IsScannedTo store code it (suc here) old) where
       pub scans_get : (new : Homes)
           → i.op ≡ Op.get
@@ -216,7 +216,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
           → IsScannedTo store code it here new
       scans_get new own (_, offers) =
           let (local, inside) = is_variable row.c (names_variable (inl own)) in
-          after_get it frame.rows.loops _ here is.is_inside scanned.1 (scan_of new) (rw is.is own)
+          after_get it frame.rows.lops _ here is.is_inside scanned.1 (scan_of new) (rw is.is own)
             (rw is.is inside) (rw (is.is, ← local) offers)
 
       sets_next : suc row.a ≡ here → i.op ≡ Op.set → row.a < 2 ^ 31 → IsSetNext it row.a row.c
@@ -249,7 +249,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
         others = λ _ _. refl;
         own = inl refl;
         next_set = refl;
-        loops = refl;
+        lops = refl;
         innermost = refl;
       }
 
@@ -285,39 +285,39 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
             ] in
           let (offers, count, may) = offers_and_may in
           let within : row.c < length offered.next_sets =
-            omega only (number, count, grows.next_sets, room.0) in
+            omega only (number, count, grows.next_sets, rom.0) in
           let (local, inside) = is_variable row.c number in
           let same_sets = offers.next_set ∙ notes.next_set in
-          after_set it frame.rows.loops _ here is.is_inside scanned.1 (scan_of noted)
+          after_set it frame.rows.lops _ here is.is_inside scanned.1 (scan_of noted)
             (scan_of offered) (λ number. get_or next_sets number no_home) (rw is.is own)
             (rw is.is inside)
             (rw is.is (
-              notes_fewer _ _ (λ _ p. (p.0, omega only (p.1, room.1)))
-                (λ _ p _. (p.0, omega only (p.1, room.1), refl)) notes))
+              notes_fewer _ _ (λ _ p. (p.0, omega only (p.1, rom.1)))
+                (λ _ p _. (p.0, omega only (p.1, rom.1), refl)) notes))
             (rw (is.is, ← local) offers) (rw is.is may)
             (rw (is.is, changed) (get_or-set_same _ row.c here no_home within,
                 λ number differs.
                   get_or-set-ne _ row.c number here no_home (λ p. differs (sym p)) ∙ λ j.
                   same_sets j number))
 
-      pub scans_end : (loops : Loops) ⦃valid-loops : IsValidLoops loops⦄
-          → i.op ≡ Op.end_loop
-          → loops.all ≡ old.loops.all ++ [ (row.c, here) ]
-          → IsScannedTo store code it here (record old { loops = loops })
-      scans_end loops own entered =
-          let last : loops.innermost ≡ row.c =
-            (of_Loops loops).is_last
-            ∙ rw (entered, reverse-append old.loops.all [ (row.c, here) ]) in
+      pub scans_end : (lops : Lops) ⦃valid-lops : IsValidLops lops⦄
+          → i.op ≡ Op.end_lop
+          → lops.all ≡ old.lops.all ++ [ (row.c, here) ]
+          → IsScannedTo store code it here (record old { lops = lops })
+      scans_end lops own entered =
+          let last : lops.innermost ≡ row.c =
+            (of_Lops lops).is_last
+            ∙ rw (entered, reverse-append old.lops.all [ (row.c, here) ]) in
           rw (is.is, ← entered, ← last) at
-            (after_end it frame.rows.loops _ here is.is_inside scanned.1 (rw is.is own))
+            (after_end it frame.rows.lops _ here is.is_inside scanned.1 (rw is.is own))
 
-      pub scans_start : (loops : Loops) ⦃valid-loops : IsValidLoops loops⦄
-          → i.op ≡ Op.loop
-          → reverse loops.all ≡ drop 1 (reverse old.loops.all)
-          → IsScannedTo store code it here (record old { loops = loops })
-      scans_start loops own left =
-          after_start it frame.rows.loops _ here is.is_inside scanned.1 loops.all loops.innermost
-            (rw is.is own) left (of_Loops loops).is_last
+      pub scans_start : (lops : Lops) ⦃valid-lops : IsValidLops lops⦄
+          → i.op ≡ Op.lop
+          → reverse lops.all ≡ drop 1 (reverse old.lops.all)
+          → IsScannedTo store code it here (record old { lops = lops })
+      scans_start lops own left =
+          after_start it frame.rows.lops _ here is.is_inside scanned.1 lops.all lops.innermost
+            (rw is.is own) left (of_Lops lops).is_last
 
       listed_as : (op : Op) (value : ℕ)
           → IsIn value (operands_of it (record i { op = op }))
@@ -328,7 +328,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
       listed_as Op.other _ given = inr (refl, given)
       listed_as op value given = inl (by_reads (reads_a op) (reads_b op) given)
         where
-          by_reads : (x y : Bool)
+          by_reads : (x y : Bol)
               → IsIn value (cond x [ row.a ] [] ++ cond y [ row.b ] [])
               → ((x ≡ true) × (value ≡ row.a)) ⊎ ((y ≡ true) × (value ≡ row.b))
           by_reads true _ (inl same) = inl (refl, same)
@@ -364,7 +364,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
 
       pub scans_other : (decided first second new : Homes) (position places : ℕ)
           → (is_level i.op ≡ true) × ¬ (i.op ≡ Op.set)
-          → HaveRoom old decided × DecidesRow old decided it here position places
+          → HaveRom old decided × DecidesRow old decided it here position places
           → NotesIf 1 decided first row.a position places
           → NotesIf 2 first second row.b position no_home
           → ((has_flag row 4 ≡ false) × (new ≡ second))
@@ -375,7 +375,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
       scans_other decided first second new position places kind (grows, decides) a b list =
           let flags = flags_tell row is.has_flags in
           let (has_first, notes_first) =
-            noted_if 1 decided first row.a position places (omega only (room.1, grows.values)) a in
+            noted_if 1 decided first row.a position places (omega only (rom.1, grows.values)) a in
           let (has_second, notes_second) =
             noted_if 2 first second row.b position no_home has_first b in
           let Listed = λ (value : ℕ).
@@ -391,7 +391,7 @@ mod _ {store : Store} {code : Code} {it : Frame} (frame : IsFrameOf store code i
           ] in
           let which = λ (value : ℕ) (given : IsIn value (operands_of it (at it here))).
             listed_as i.op value (rw is.is at given) in
-          after_other it frame.rows.loops _ here is.is_inside scanned.1 (scan_of decided)
+          after_other it frame.rows.lops _ here is.is_inside scanned.1 (scan_of decided)
             (scan_of new) position (rw is.is kind) decides.only_folds decides.decides
             (notes_fewer _ _
               (λ value (given, early). elim (which value given) [

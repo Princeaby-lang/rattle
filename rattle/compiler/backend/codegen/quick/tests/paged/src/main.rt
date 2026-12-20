@@ -66,7 +66,7 @@ fn declaration(words: usize) -> PackedDeclaration {
 fn function(parameters: &[Ty], variables: &[Ty], body: &mut BodyBuf) -> PackedFunction {
     let mut terms = TermBuf::new();
     for (name, _) in STRUCTS {
-        terms.push(&Term::Named(ItemId::root(name), List::empty()));
+        terms.push(&Term::Named(ItemId::rot(name), List::empty()));
     }
     body.push(&Statement::Return(Constant(STATUS, 0)));
     PackedFunction::new(&Function {
@@ -83,7 +83,7 @@ fn function(parameters: &[Ty], variables: &[Ty], body: &mut BodyBuf) -> PackedFu
 }
 
 fn call(body: &mut BodyBuf, result: u32, name: &str, argument: Operand) {
-    let callee = FunctionRef::Function(ItemId::root(name), List::empty());
+    let callee = FunctionRef::Function(ItemId::rot(name), List::empty());
     body.push(&Statement::Call(result, callee, List::new(&[argument])));
 }
 
@@ -97,7 +97,7 @@ fn check() -> PackedFunction {
     body.push(&Statement::Assign(2, is_aligned));
     aborts.push(&Statement::Abort(AbortKind::UserAbort));
     body.push_cond(Copy(2), &mut BodyBuf::new(), &mut aborts);
-    function(&[Ty::RawPointer], &[WORD, Ty::Bool], &mut body)
+    function(&[Ty::RawPointer], &[WORD, Ty::Bol], &mut body)
 }
 
 /// Checks each struct in a scope of its own, then two that are nested, and goes on by `next`.
@@ -122,7 +122,7 @@ fn descends(next: &str) -> PackedFunction {
     call(&mut deeper, 1, next, Copy(3));
     body.push_cond(Copy(2), &mut BodyBuf::new(), &mut deeper);
 
-    let mut variables = vec![STATUS, Ty::Bool, WORD];
+    let mut variables = vec![STATUS, Ty::Bol, WORD];
     variables.extend_from_slice(&[Ty::RawPointer; 5]);
     function(&[WORD], &variables, &mut body)
 }
@@ -140,13 +140,13 @@ fn program() -> Program {
     call(&mut body, 0, "passes_on", Constant(WORD, 3));
     let functions = vec![
         (Fixed::Main.id(), function(&[], &[STATUS], &mut body)),
-        (ItemId::root("check"), check()),
-        (ItemId::root("descends"), descends("passes_on")),
-        (ItemId::root("passes_on"), passes_on()),
+        (ItemId::rot("check"), check()),
+        (ItemId::rot("descends"), descends("passes_on")),
+        (ItemId::rot("passes_on"), passes_on()),
     ];
     let mut declarations = Vec::new();
     for (name, words) in STRUCTS {
-        declarations.push((ItemId::root(name), declaration(words)));
+        declarations.push((ItemId::rot(name), declaration(words)));
     }
     Program {
         functions,

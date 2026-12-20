@@ -28,19 +28,19 @@ from RattleMachine.Machine use runs_out
 from RattleTableAssembly.Listings use number_of
 from RattleTableAssembly.Machine use
     Activation, IsFixed, IsWellFormed as IsSound, Registers, Stack, changed
-from RattleTableAssembly.Proofs.Registers use changed-other, changed-same
+from RattleTableAssembly.Profs.Registers use changed-other, changed-same
 from RattleTableAssembly.Reserve use frames_bytes, stack_bytes
 from RattleTableCache.Instance use byte_of, is_filled, is_table_word, table_cache, word_around
-from RattleTableCache.Proofs use filled_fits, reachable_is_a_cache, where_is, word_of_fits
+from RattleTableCache.Profs use filled_fits, reachable_is_a_cache, where_is, word_of_fits
 from RattleTableRuntime.Meaning use Caller, IsCacheWord
 from RattleTableRuntime.Protocol use IsCache, word_of
 from RattleTables.Executable use number_at
-from RattleTables.Proofs.Numbers use first_byte, has_byte, number_fits
+from RattleTables.Profs.Numbers use first_byte, has_byte, number_fits
 from RattleTables.Stored use Tables
 from RattleTables.Table use or_zero
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -51,7 +51,7 @@ pub record Host (linked : Linked) (caller : Caller) : Type 1 where
   pub chip : Chip
   pub follows : Follows chip
   pub Passes :
-      Setting → Tables → Encoding → (ℕ → Bool) → Routine → List Value → Cpu chip.Registers → Type 0
+      Setting → Tables → Encoding → (ℕ → Bol) → Routine → List Value → Cpu chip.Registers → Type 0
   pub Returns :
       Setting
       → Encoding
@@ -62,7 +62,7 @@ pub record Host (linked : Linked) (caller : Caller) : Type 1 where
       → Cpu chip.Registers
       → Type 0
   pub frame_top : Setting → Routine → List Value → Cpu chip.Registers → ℕ
-  pub is_lent : Setting → Routine → List Value → Cpu chip.Registers → ℕ → Bool
+  pub is_lent : Setting → Routine → List Value → Cpu chip.Registers → ℕ → Bol
   pub IsConstant : Provenance → Type 0
   pub setting : Setting
   pub has_code : HasCode setting.image linked
@@ -122,7 +122,7 @@ pub record Entry : Type 1 where
   pub start : Core
   pub may_call : MayCall host world start
 
-private_is_apart : (in_stack in_block in_image in_cache other : Bool)
+private_is_apart : (in_stack in_block in_image in_cache other : Bol)
     → in_stack && not in_block ≡ true
     → (in_image || in_cache ≡ true → in_stack || other ≡ false)
     → (in_cache ≡ false) × (in_block || in_stack || (in_image || in_cache) ≡ true)
@@ -135,7 +135,7 @@ mod _ (it : Entry) where
   abbrev pub high : ℕ
   high = low + stack_bytes
 
-  abbrev pub is_shared : (address : ℕ) → Bool
+  abbrev pub is_shared : (address : ℕ) → Bol
   is_shared = in_cache it.host.setting.image
 
   abbrev pub world_with : Tables → World (runner_of it.host)
@@ -348,7 +348,7 @@ mod _ (it : Entry) where
             }
       ]
     where
-      either_or_both : (a b c : Bool) → b ≡ true → c ≡ true → a || b && c ≡ true
+      either_or_both : (a b c : Bol) → b ≡ true → c ≡ true → a || b && c ≡ true
       either_or_both a b c first second = grind_qf only (first, second)
 
   pub reads_fixed : {tables : Tables} {stack : Stack} {bytes : ℕ → ℕ}

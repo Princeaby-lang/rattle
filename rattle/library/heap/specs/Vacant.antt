@@ -6,7 +6,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌�
 from Rattle.core.specs.Unsafe.Memory use bytes_at
 use Rattle.heap.mir
 from Rattle.heap.specs.Basics use
-    each, has_flag, has_pointer, has_size, if_null, room_for, unused_bytes
+    each, has_flag, has_pointer, has_size, if_null, rom_for, unused_bytes
 from Rattle.heap.specs.Layout use
     HasTypes, IsSegment, Padding, PageType, Segment, SegmentType, header_of, inside, segment_field
 from Rattle.heap.specs.Queue use queue, unlinked
@@ -25,7 +25,7 @@ from RattleOwnership.Values use
     usize_type
 from RattleOwnership.Word use fword_for
 from native.List use length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -37,8 +37,8 @@ abbrev pub most_spares : ℕ
 most_spares = 64
 
 -- An aligned segment fits in the mapping.
-abbrev pub HasRoom : (mapping : Pointer) (size : ℕ) → Type 0
-HasRoom p size =
+abbrev pub HasRom : (mapping : Pointer) (size : ℕ) → Type 0
+HasRom p size =
     let last = p.address + (segment_size - 1) in
     0 < p.address × last - last % segment_size + extent ≤ p.address + size
 
@@ -76,18 +76,18 @@ mod _ ⦃D : Declarations⦄ where
   unfoldable pub vacant {𝓁} : Segment → Formula {𝓁}
   vacant s = fgiven (IsSegment s) (
       surroundings s
-      ⋆ room_for Block (segment_field s 1)
-      ⋆ each [ 2, 3, 4, 5, 7 ] (λ k. room_for usize_type (segment_field s k))
-      ⋆ room_for Padding (segment_field s 8)
-      ⋆ room_for (array_of PageType 32) (segment_field s 9)
+      ⋆ rom_for Block (segment_field s 1)
+      ⋆ each [ 2, 3, 4, 5, 7 ] (λ k. rom_for usize_type (segment_field s k))
+      ⋆ rom_for Padding (segment_field s 8)
+      ⋆ rom_for (array_of PageType 32) (segment_field s 9)
       ⋆ bytes_at (inside s (type_size SegmentType)) (header - type_size SegmentType)
-      ⋆ fsome Bool λ is_new.
+      ⋆ fsome Bol λ is_new.
         has_flag (segment_field s 11) is_new ⋆ unused_bytes is_new (inside s header) (extent - header))
 
   abbrev pub some_vacant {𝓁} : Pointer → Formula {𝓁}
   some_vacant p = fsome ((s : Segment) × (p ≡ header_of s)) λ z. vacant z.0 ⋆ unlinked (header_of z.0)
 
-  abbrev pub vacant_unless {𝓁} : (is_kept : Bool) → Pointer → Formula {𝓁}
+  abbrev pub vacant_unless {𝓁} : (is_kept : Bol) → Pointer → Formula {𝓁}
   vacant_unless is_kept p = cond is_kept ftrue (some_vacant p)
 
   abbrev pub maybe_vacant {𝓁} : Pointer → Formula {𝓁}
@@ -125,7 +125,7 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub spares {𝓁} : Pointer → Formula {𝓁}
   spares p = fsome ℕ (spares_left p)
 
-  abbrev pub spares_if {𝓁} : (is_locked : Bool) → Pointer → Formula {𝓁}
+  abbrev pub spares_if {𝓁} : (is_locked : Bol) → Pointer → Formula {𝓁}
   spares_if is_locked p = cond is_locked (spares p) ftrue
 
   -- The last field has the others while it is null.

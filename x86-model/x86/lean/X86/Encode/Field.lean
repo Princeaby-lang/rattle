@@ -14,7 +14,7 @@ variable {α β : Type} {sz : Size}
 
 def needing (n : Need) : Operands := { blank with needs := [n] }
 def impossible : Operands := needing .impossible
-def require (ok : Bool) : Operands := if ok then blank else impossible
+def require (ok : Bol) : Operands := if ok then blank else impossible
 
 /-! ## Sizes -/
 

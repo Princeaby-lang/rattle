@@ -35,7 +35,7 @@ mod Prf where
 mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere, Nonempty, Nonemptyᵖ
 
 -- A property of objects in a category `C` is a predicate `C → Ω`.
@@ -77,7 +77,7 @@ pub mod ObjectProperty where
     instance pub mere {ℓ κ} :
         {C : Type ℓ} {catC : CategoryStruct {ℓ, κ} C} {P : ObjectProperty catC} {X : C}
         → Mere (Is catC P X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ} :
         {C : Type ℓ} ⦃catC : CategoryStruct {ℓ, κ} C⦄ {P : ObjectProperty catC} {X : C}
@@ -126,7 +126,7 @@ pub mod ObjectProperty where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (Nonempty catC P)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ} :
         {C : Type ℓ} ⦃catC : CategoryStruct {ℓ, κ} C⦄ {P : ObjectProperty catC}
@@ -166,13 +166,13 @@ pub mod ObjectProperty where
     -- Using `Classical.choice`, extracts an object from a `Nonempty` object property.
     unfoldable pub arbitrary {κ} :
         (catC : CategoryStruct {ℓ, κ} C) (P : ObjectProperty catC) ⦃neP : Nonempty catC P⦄ → C
-    arbitrary catC P = Exists.choose (in_exists (exists_prop_of_Nonempty ⦃catC = catC⦄ P))
+    arbitrary catC P = Exists.chose (in_exists (exists_prop_of_Nonempty ⦃catC = catC⦄ P))
 
     pub prop_arbitrary {κ} :
         ⦃catC : CategoryStruct {ℓ, κ} C⦄ (P : ObjectProperty catC) ⦃neP : Nonempty catC P⦄
         → El (P (arbitrary catC P))
     unfolding arbitrary
-    prop_arbitrary P = grind Exists.choose_spec
+    prop_arbitrary P = grind Exists.chose_spec
 
   pub mod Nonempty where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃catC : CategoryStruct {ℓ, κ} C⦄
@@ -239,7 +239,7 @@ pub mod ObjectProperty where
           g : {y : C} → ((i : ι) → El (P (X i))) → OfObjᴰ catC X y → El (P y)
           g h (of_obj-mkᴰ i) = h i
 
-      instance pub nonempty : (X : ι → C) ⦃neι : Root.Nonempty ι⦄ → Nonempty catC (of_obj catC X)
+      instance pub nonempty : (X : ι → C) ⦃neι : Rot.Nonempty ι⦄ → Nonempty catC (of_obj catC X)
       nonempty X = Nonempty.of_prop (of_obj_apply X (Classical.arbitrary ι))
 
     pub of_obj-subtype_val : (P : ObjectProperty catC) → of_obj catC (λ (a : Subtype P). a.0) ≡ P
@@ -303,12 +303,12 @@ pub mod ObjectProperty where
       {C : Type ℓ} {D : Type κ} ⦃𝒞 : Category {ℓ, μ} C⦄ ⦃𝒟 : Category {κ, ν} D⦄
       (P : ObjectProperty (𝒞 ˢᵗ)) (F : 𝒞 ⥤ 𝒟)
       → ObjectProperty (𝒟 ˢᵗ)
-  map {C} ⦃𝒟⦄ P F Y = ∃ᵖ λ (X : C). P X ∧ᵖ Root.Nonemptyᵖ (F.obj X ≅⟨ 𝒟 ⟩ Y)
+  map {C} ⦃𝒟⦄ P F Y = ∃ᵖ λ (X : C). P X ∧ᵖ Rot.Nonemptyᵖ (F.obj X ≅⟨ 𝒟 ⟩ Y)
 
   mod _ {ℓ κ μ ν} {C : Type ℓ} ⦃cC : Coded C⦄ {D : Type κ} ⦃cD : Coded D⦄ ⦃𝒞 : Category {ℓ, μ} C⦄
       ⦃𝒟 : Category {κ, ν} D⦄ where
     pub prop_map_iff : (P : ObjectProperty (𝒞 ˢᵗ)) (F : 𝒞 ⥤ 𝒟) (Y : D)
-        → El (map P F Y) ↔ ∃ λ (X : C). El (P X) × Root.Nonempty (F.obj X ≅⟨ 𝒟 ⟩ Y)
+        → El (map P F Y) ↔ ∃ λ (X : C). El (P X) × Rot.Nonempty (F.obj X ≅⟨ 𝒟 ⟩ Y)
     unfolding map
     prop_map_iff P F Y = (λ h. ∥∥₁_map (out_ex h) λ (x, hx). (x, ((out_and hx).0, (out_and hx).1)),
         λ h. obtain h λ x hx. in_ex x (in_and hx.0 hx.1))

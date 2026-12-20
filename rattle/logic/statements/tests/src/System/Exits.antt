@@ -30,21 +30,21 @@ from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use giving_up
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, second, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, second, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌
 from RattleSpecs.SystemCalls use stops_program
 from RattleStatements.Goal {𝓁} use Goal
 from RattleStatements.Linking.Closing {0, 0, 𝓁} use code_of
 from RattleStatements.Linking.Crates {𝓁} use crate_is_proved
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
-from RattleStatements.Proofs.Goals {𝓁} use by_goal
-from RattleStatements.Proofs.HostFacts {𝓁} use host_calls
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
+from RattleStatements.Profs.Goals {𝓁} use by_goal
+from RattleStatements.Profs.HostFacts {𝓁} use host_calls
 from RattleStatements.Use {𝓁} use calls_function
 from RattleStatementsTests.Hosts {𝓁} use
     ProgramIsCorrect, known_usual_linux, only_functions, ranked, usual_linux
 from RattleStatementsTests.InStages {𝓁} use linked_correctly, staged
 from RattleTypes.Observing use observed_possible
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use refl, ◌≡◌
@@ -78,8 +78,8 @@ supported = [ of_the_host 4 SupportsMapping ]
 abbrev quits-uses : List Use
 quits-uses = [ of_the_host 6 SupportsSystemCalls, makes_system_call "exit_group" stops_program ]
 
-quits-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal quits-uses quits quits-contract none
-quits-proof _ B g uses _ roams =
+quits-prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal quits-uses quits quits-contract none
+quits-prof _ B g uses _ roams =
     implementing quits [] (goal_contract quits-contract none B g) nothing_known refl refl
       λ _ _ _ _ _. do
         known ← learn [ "pre" ] (second _ ⨾ observed_possible _)
@@ -97,7 +97,7 @@ may_quit =
             (only_functions 1
               [ ranked 0 (
                   by_goal quits-uses quits quits-contract none
-                    λ R S. quits-proof ⦃R = R⦄ ⦃S = S⦄) ])
+                    λ R S. quits-prof ⦃R = R⦄ ⦃S = S⦄) ])
             refl)
           refl ]
       _ 0 (refl, tt) refl refl refl refl refl
@@ -109,9 +109,9 @@ gives_up = fn [] (Ty.int u8) [] (Statement.abort heap_overflow ⨟ skip)
 abbrev impossible : MainContract {0, 0}
 impossible = claiming (without_io λ _ _. ⊥)
 
-gives_up-proof :
+gives_up-prof :
     ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal supported gives_up (main_function impossible 0) none
-gives_up-proof _ B g _ _ _ =
+gives_up-prof _ B g _ _ _ =
     implementing gives_up [] (goal_contract (main_function impossible 0) none B g) nothing_known
       refl refl
       λ _ _ _ _ _. do
@@ -127,7 +127,7 @@ may_give_up =
           (crate_is_proved (only gives_up) supported [ calls_function f ]
             (only_functions 1
               [ ranked 0
-                  (by_goal supported gives_up f none λ R S. gives_up-proof ⦃R = R⦄ ⦃S = S⦄) ])
+                  (by_goal supported gives_up f none λ R S. gives_up-prof ⦃R = R⦄ ⦃S = S⦄) ])
             refl)
           refl ]
       _ 0 (refl, tt) refl refl refl refl refl

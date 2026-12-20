@@ -6,16 +6,16 @@ mod ImplPrunerRun {𝓁 ≥ 1} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Lemmas.Deciding.Dropping use inside_of_marked, none_yet, passes_next, prunes
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from native.List use length, length-replicate
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
-pub improve-prune-impl-Pruner-run-loop-position-init :
-    goal.improve-prune-impl-Pruner-run-loop-position-init-goal
-improve-prune-impl-Pruner-run-loop-position-init known = record {
+pub improve-prune-impl-Pruner-run-lop-position-init :
+    goal.improve-prune-impl-Pruner-run-lop-position-init-goal
+improve-prune-impl-Pruner-run-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
@@ -35,7 +35,7 @@ improve-prune-impl-Pruner-run-loop-position-init known = record {
       goes_on = λ _ never. absurd (omega only never);
       aims = λ _ _ never. absurd (omega only never);
       lands = λ _ _ _ never. absurd (omega only never);
-      loops = λ _ never. absurd (omega only never);
+      lops = λ _ never. absurd (omega only never);
       why = λ _ never. absurd (omega only never);
       more_sizes =
           (rw (known.fill-2.ensures.value, known.len-2.ensures.value) (length-replicate _ _), refl);
@@ -44,18 +44,18 @@ improve-prune-impl-Pruner-run-loop-position-init known = record {
       stays = λ _ never. absurd (omega only never);
       are_tests = λ _ _ never. absurd (omega only never);
       arrives = λ _ _ _ never. absurd (omega only never);
-      none_at_loops = λ _ never. absurd (omega only never);
+      none_at_lops = λ _ never. absurd (omega only never);
     };
     are_listed = λ _ never. absurd (cc only never);
     are_marked = rw known.clear.ensures.value λ _ never. absurd never;
   };
 }
 
-pub improve-prune-impl-Pruner-run-loop-position-preserved :
-    goal.improve-prune-impl-Pruner-run-loop-position-preserved-goal
-improve-prune-impl-Pruner-run-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-prune-impl-Pruner-run-lop-position-preserved :
+    goal.improve-prune-impl-Pruner-run-lop-position-preserved-goal
+improve-prune-impl-Pruner-run-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = elim known.if-not-falls-only_goes_on.branch [
@@ -64,14 +64,14 @@ improve-prune-impl-Pruner-run-loop-position-preserved known =
                 way.passed-is)
               way.mark-falls.ensures.value
         | inr way ↦
-            let all : (known.loop-position.falls ≡ true)
-                × (known.loop-position.passed ≡ 0)
+            let all : (known.lop-position.falls ≡ true)
+                × (known.lop-position.passed ≡ 0)
                 × (known.only_goes_on.result ≡ true) =
               grind_qf only way.if-not-falls-only_goes_on.is in
             rw (way.self-are_aimed-is, way.self-tests-is, way.self-dropped-is, way.falls-is,
                 way.passed-is, all.0, all.1)
-              (passes_next _ _ known.loop-position.position
-                (rw (all.0, all.1) at position-loop.holds)
+              (passes_next _ _ known.lop-position.position
+                (rw (all.0, all.1) at position-lop.holds)
                 (rw known.op.ensures.value at (known.only_goes_on.ensures.value all.2)))
       ];
     })
@@ -79,15 +79,15 @@ improve-prune-impl-Pruner-run-loop-position-preserved known =
 pub improve-prune-impl-Pruner-run-drop_listed-requires :
     goal.improve-prune-impl-Pruner-run-drop_listed-requires-goal
 improve-prune-impl-Pruner-run-drop_listed-requires known =
-    let position-loop = known.loop-position.invariant in
-    let all : known.loop-position.position ≡ length known.args.b.old.ops = omega in
-    inside_of_marked _ _ _ _ _ (rw all at position-loop.holds)
+    let position-lop = known.lop-position.invariant in
+    let all : known.lop-position.position ≡ length known.args.b.old.ops = omega in
+    inside_of_marked _ _ _ _ _ (rw all at position-lop.holds)
 
 pub improve-prune-impl-Pruner-run-returns-clause-betters :
     goal.improve-prune-impl-Pruner-run-returns-clause-betters-goal
 improve-prune-impl-Pruner-run-returns-clause-betters known =
-    let position-loop = known.loop-position.invariant in
-    let all : known.loop-position.position ≡ length known.args.b.old.ops = omega in
-    prunes known.args.b.old known.args.b.new known.loop-position.self known.loop-position.falls
-      known.loop-position.passed known.requires (rw all at position-loop.holds)
+    let position-lop = known.lop-position.invariant in
+    let all : known.lop-position.position ≡ length known.args.b.old.ops = omega in
+    prunes known.args.b.old known.args.b.new known.lop-position.self known.lop-position.falls
+      known.lop-position.passed known.requires (rw all at position-lop.holds)
       known.drop_listed.ensures.value

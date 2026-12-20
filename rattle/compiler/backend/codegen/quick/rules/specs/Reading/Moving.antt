@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use Encloses, lasting, op_at, outermost
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Reading.Data use Datum, IsEarlier, Regs, memory
 from Rattle.flat_rules.specs.Reading.Known use
     Begins, Code, IsInnermost, IsInside, IsLasting, IsNoLater, IsSettled, Mark, Run, base, computed,
@@ -24,7 +24,7 @@ from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Syntax use Local
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -39,14 +39,14 @@ pub record Made : Type 0 where
   pub variables : ℕ
   pub objects : ℕ
   pub scope : ℕ  -- the innermost object whose scope is open
-  pub inner : ℕ  -- the innermost room that is open, as in `Mark`
-  pub rooms : List Room  -- the objects
+  pub inner : ℕ  -- the innermost rom that is open, as in `Mark`
+  pub roms : List Rom  -- the objects
 
 abbrev pub mark_at : Made → Mark
 mark_at made = record {
   objects = made.objects;
   inner = made.inner;
-  rooms = made.rooms;
+  roms = made.roms;
   shares = true;
 }
 
@@ -73,7 +73,7 @@ behind it mark address size = record {
   objects = 0;
 }
 
--- The local's variables, or its room.
+-- The local's variables, or its rom.
 abbrev pub home_of : Run → Local → (bound : ℕ) → Allowed
 home_of it local bound = record {
   Variable = uses it (it.home local) (size_of it local);
@@ -95,13 +95,13 @@ mod _ (it : Run) (made : Made) where
         → IsIn object scope.given
         → (object < scope.depth)
           × ((object ≡ made.scope) ⊎ Encloses it.program.objects object made.scope)
-    pub roots :
+    pub rots :
         ((made.scope ≡ outermost) ⊎ Encloses it.program.objects outermost made.scope)
         × (Begins it (mark_at made) → IsInnermost it made.inner)
     pub variables : (local variable : ℕ)
         → uses it (it.home local) (size_of it local) variable
         → variable < made.variables
-    pub rooms : (object local : ℕ) → it.owner object ≡ some local → object < made.objects
+    pub roms : (object local : ℕ) → it.owner object ≡ some local → object < made.objects
     pub loans : (loan : Loan) (place : Datum)
         → IsIn loan scope.loans
         → it.home loan.local ≡ computed place

@@ -29,7 +29,7 @@ trap 'rm -rf -- "$TMP"' EXIT
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
 export ANTT_CACHE_DIR="$TMP/cache"
 
-# A fifth of the default, so that the toys that are meant to be refused end soon.
+# A fifth of the default, so that the toys that are meant to be refused end son.
 AT=(--step-limit 10000000)
 
 # The report of src/FILE.antt under the flags given, or else under AT; each is made once.
@@ -46,7 +46,7 @@ report() { # FILE [antt flags]
 ROW='.declarations[] | select(.name | test($re)) | .steps as $s
   | [$f, .name, ([.status, .errors[0].kind // empty] | join(" ")), $s.elaboration, $s.kernel, $s.largest_task.kernel,
      ($s.phases | to_entries | sort_by(-.value) | .[0:3]
-      | map("\(.key) \(.value * 100 / ([$s.elaboration, 1] | max) | floor)%") | join(" ")),
+      | map("\(.key) \(.value * 100 / ([$s.elaboration, 1] | max) | flor)%") | join(" ")),
      .memory.elaboration_peak_charged_bytes, .memory.kernel_peak_charged_bytes]
   | @tsv'
 rows() { # FILE REGEX [antt flags]
@@ -84,10 +84,10 @@ spent() { # FILE NAME TABLE [antt flags]
     '.declarations[] | select(.name == $n) | .steps.spent[$t][0] | del(.span) | "\($f) \($n) \($t): \(.)"'
 }
 
-# Look 2 of the index: the definitions that were unfolded for NAME.
+# Lok 2 of the index: the definitions that were unfolded for NAME.
 # shellcheck disable=SC2016  # $0 is awk's
 RECORD_OF='/^record/ { p = 0; split($0, a, " — "); k = split(a[2], b, ", "); for (i = 1; i <= k; i++) if (b[i] == n) p = 1 } p'
-look2() { # FILE NAME
+lok2() { # FILE NAME
   "$ANTT" check "${AT[@]}" "src/$1.antt" > /dev/null 2>&1
   printf '%s %s: ' "$1" "$2"
   "$ANTT" print "$ANTT_CACHE_DIR/records/toys.$1.decls.oantt" | awk -v n="$2" "$RECORD_OF" \
@@ -124,10 +124,10 @@ echo "--- the index, a chain (declaration, E, K, zonking steps, unknowns created
 report ZonkAllOrNothing \
   | jq -r '.declarations[] | select(.name | test("[0-9]$")) | [.name, .steps.elaboration, .steps.kernel, .steps.phases.zonking, .counters.metas_created] | @tsv'
 
-echo "--- the index, look 2"
-look2 E5OneProdLast plain
-look2 E5OneBoxLast plain
-look2 E5UseBoxLast long_line
+echo "--- the index, lok 2"
+lok2 E5OneProdLast plain
+lok2 E5OneBoxLast plain
+lok2 E5UseBoxLast long_line
 echo "(antt check --timings on the core text of E5OneProdLast's plain: item, kind, steps, interfaces read, bodies read, their names)"
 "$ANTT" print --standalone --no-cache src/E5OneProdLast.antt plain > "$TMP/plain.core.antt" 2> /dev/null
 "$ANTT" check --timings -j 1 "$TMP/plain.core.antt" 2> /dev/null | grep 'plain' | cut -f1,2,4-6,8

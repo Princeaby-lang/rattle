@@ -12,15 +12,15 @@ const TOTAL: u64 = 8;
 
 const SAVED: u64 = 16;
 
-/// `|step| { let mut total = 0; let sum = &mut total; loop { *sum += step; step = yield *sum; } }`
-fn resume(is_saved: bool) -> Code {
+/// `|step| { let mut total = 0; let sum = &mut total; lop { *sum += step; step = yield *sum; } }`
+fn resume(is_saved: bol) -> Code {
     let mut f = Code::new("resume", U64);
     let (state, step) = (f.parameter(Ty::NonNull), f.parameter(U64));
     f.resume_from(state, 2);
 
     f.push(Statement::Label(0));
     let sum = f.map_address(state, ADD, TOTAL);
-    f.begin(Scope::Loop);
+    f.begin(Scope::Lop);
     let old = f.load(sum, U64);
     let new = f.binary(ADD, old, step);
     f.store(sum, U64, new);
@@ -43,7 +43,7 @@ fn next(f: &mut Code, state: Operand, step: u64) -> Operand {
 }
 
 /// Resumes it with 3, 4 and 5. It may be moved after the first.
-fn summing(is_saved: bool, is_moved: bool) -> Program {
+fn summing(is_saved: bol, is_moved: bol) -> Program {
     let mut f = Code::new("main", U64);
     let mut state = f.map_pages(24);
     next(&mut f, state, 3);
@@ -64,7 +64,7 @@ fn summing(is_saved: bool, is_moved: bool) -> Program {
 
 #[test]
 #[unconfined]
-fn it_resumes_inside_a_loop() {
+fn it_resumes_inside_a_lop() {
     gives(&summing(true, false), 12);
 }
 

@@ -10,7 +10,7 @@ from Rattle.x64_refinement.specs.Convention use
     word_passing
 use Rattle.x64_refinement.specs.Internal.Frame
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Repr, a_bool, a_float, an_int, fixed_repr, no_repr, open_repr, passing_of, repr_of, scalar_repr,
+    Repr, a_bol, a_float, an_int, fixed_repr, no_repr, open_repr, passing_of, repr_of, scalar_repr,
     unit_repr
 from Rattle.x64_refinement.specs.Internal.Thunk use
     AreAlike, Conversion, NeedsNoTable, Returning, as_it_is, conversion_of, from_address, is_alike,
@@ -30,22 +30,22 @@ from Rattle.x64_refinement.specs.Lemmas.Thunks.Leaving use
 from Rattle.x64_refinement.specs.Lemmas.Values use own_layout, size_of_layout, value_size
 from RattleDenotation.Context use Context, concrete, has_type, have_types, type_layout
 from RattleFunction.Agreement use is_own
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Term, TermIndex, Ty, i128, named_term, u128
 from RattleLanguage.Target use Target
 use RattleLanguage.Types
 from RattleLanguage.Types use
-    Concrete, Environment, add_terms, concrete_term, instance_of, instantiate, lookup, to_args
+    Concrete, Environment, add_terms, concrete_term, instance_of, instantiate, lokup, to_args
 from RattleLanguage.Value use Value
 from RattleLists.Cases use both_true, of_cond
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Lists use value_in
 from RattleTables.View use View
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -79,7 +79,7 @@ mod _ (target : Target) (part : Concrete → ℕ → Option Concrete) where
       → word_passing ty ≡ by_address
   named_goes_by_address (named_term id indices) earlier ty _ found =
       let (arguments, _, same) =
-        bind_found (traverse (lookup earlier) indices) (λ it. some (instance_of id (to_args it)))
+        bind_found (traverse (lokup earlier) indices) (λ it. some (instance_of id (to_args it)))
           found in
       let is_instance : ty ≡ instance_of id (to_args arguments) = cc only same in
       ap word_passing is_instance
@@ -88,7 +88,7 @@ mod _ (target : Target) (part : Concrete → ℕ → Option Concrete) where
   named_among : (terms : List Term) (earlier : Environment) (position index : ℕ) (ty : Concrete)
       → index ≡ length earlier + position
       → is_named_term (get_elem? terms position) ≡ true
-      → lookup (add_terms target part terms earlier) index ≡ some ty
+      → lokup (add_terms target part terms earlier) index ≡ some ty
       → word_passing ty ≡ by_address
   named_among [] _ _ _ _ _ never _ = absurd (cc only never)
   named_among (term ∷ rest) earlier zero index ty is_index named found =
@@ -118,7 +118,7 @@ as_many [] = refl
 as_many (_ ∷ rest) = ap suc (as_many rest)
 
 word_or_address :
-    (ty : Concrete) → (is_word : Bool) × (word_passing ty ≡ cond is_word in_word by_address)
+    (ty : Concrete) → (is_word : Bol) × (word_passing ty ≡ cond is_word in_word by_address)
 word_or_address (Concrete.scalar (Ty.int u128)) = (false, refl)
 word_or_address (Concrete.scalar (Ty.int i128)) = (false, refl)
 word_or_address (Concrete.scalar _) = (true, refl)
@@ -155,7 +155,7 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
 
   pub is_an_argument : (term : TermIndex) (ty : Concrete)
       → term < this.plan.f.generics.parameter_count
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → get_elem? this.site.callee.generic_args term ≡ some ty
   is_an_argument term ty inside found =
       let (own, is_listed, is_first) =
@@ -171,13 +171,13 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
 
   if_named : (term : TermIndex) (ty : Concrete)
       → is_named this.plan term ≡ true
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → word_passing ty ≡ by_address
   if_named term ty named found =
       named_among (the_declarations this).target the_parts this.plan.f.generics.terms
         (map some this.site.callee.generic_args) (term - this.plan.f.generics.parameter_count) term
         ty (grind_qf only (named, is_environment.0, as_many this.site.callee.generic_args))
-        (grind_qf only named) (ap (λ it. lookup it term) is_environment.1 ∙ found)
+        (grind_qf only named) (ap (λ it. lokup it term) is_environment.1 ∙ found)
 
   pub as_its_type : (ty : Ty) (value : Value)
       → has_type (the_context this) value ty ≡ true
@@ -206,14 +206,14 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
   mod _ (view : View) (own : ℕ) where
     abbrev pub FindsTable : Conversion → Type 0
     FindsTable (spilled_if_scalar term) =
-        (ty : Concrete) → lookup this.environment term ≡ some ty → FindsTerm this view own term ty
+        (ty : Concrete) → lokup this.environment term ≡ some ty → FindsTerm this view own term ty
     FindsTable _ = Unit
 
     abbrev Suits : (size : ℕ) → Passing → Repr → Type 0
     Suits size outer repr =
         Converts (HasHead this view own) size outer (passing_of repr) (conversion_of this.plan repr)
 
-    by_head : (term : TermIndex) (ty : Concrete) (b : Bool)
+    by_head : (term : TermIndex) (ty : Concrete) (b : Bol)
         → HasHead this view own term b
         → word_passing ty ≡ cond b in_word by_address
         → Converts
@@ -235,7 +235,7 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
               (spilled_if_scalar term))
           same (not_spilling term found)
 
-    by_size : (size : ℕ) (a b c : Bool)
+    by_size : (size : ℕ) (a b c : Bol)
         → (eqb size 0 ≡ a) × (leb size 8 ≡ b) × (leb size 16 ≡ c)
         → Converts
             (HasHead this view own)
@@ -266,8 +266,8 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
         subst⁻¹
           (λ it. Suits (type_size (the_declarations this) ty) it (scalar_repr (a_float format)))
           facts.1 making_float
-    suits_type (scalar_repr a_bool) ty facts _ _ =
-        subst⁻¹ (λ it. Suits (type_size (the_declarations this) ty) it (scalar_repr a_bool)) facts.1
+    suits_type (scalar_repr a_bol) ty facts _ _ =
+        subst⁻¹ (λ it. Suits (type_size (the_declarations this) ty) it (scalar_repr a_bol)) facts.1
           keeping_word
     suits_type (scalar_repr (an_int kind)) ty facts _ _ =
         subst⁻¹ (λ it. Suits (type_size (the_declarations this) ty) it (scalar_repr (an_int kind)))
@@ -370,7 +370,7 @@ mod _ {linked : Linked} (this : Activation linked) ⦃whole : IsWhole this⦄ wh
       → TypeHasRepr this repr ty
       → is_alike this.plan repr ≡ true
       → word_passing ty ≡ passing_of repr
-  alike_passing (scalar_repr a_bool) _ facts _ = facts.1
+  alike_passing (scalar_repr a_bol) _ facts _ = facts.1
   alike_passing (scalar_repr (an_int _)) _ facts _ = facts.1
   alike_passing (fixed_repr size _) _ facts is_large = facts.1 ∙ grind_qf only is_large
   alike_passing (open_repr term) ty is_term named = if_named term ty named is_term

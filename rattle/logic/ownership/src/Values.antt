@@ -17,11 +17,11 @@ from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use Target, address_space, unsigned_word, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, instance_of, scalar, variants_of
 from RattleLanguage.Value use
-    Pointer, Value, Values, aggregate, bool, int, next_value, no_provenance, no_values, ptr, unit
+    Pointer, Value, Values, aggregate, bol, int, next_value, no_provenance, no_values, ptr, unit
 from RattleMachine.Machine use start
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -86,13 +86,13 @@ mod _ ⦃D : Declarations⦄ where
   -- A value of the type could lie at this address.
   pub record IsPlace (c : Concrete) (p : Pointer) : Type 0 where
     pub has_layout : HasLayout c
-    -- So its fields are aligned too.
+    -- So its fields are aligned to.
     pub valid_target : IsValidTarget D.target
     pub aligned : p.address % type_align c ≡ 0
     pub not_null : 0 < p.address
     pub in_space : p.address + type_size c < address_space D.target
 
-  unfoldable pub hides_niche : Concrete → Bool
+  unfoldable pub hides_niche : Concrete → Bol
   hides_niche (instance_of id _) = elim (D.types id) [
     | some definition ↦ definition.hides_niche
     | none ↦ false
@@ -108,13 +108,13 @@ mod _ ⦃D : Declarations⦄ where
   valid_range _ = none
 
   -- A struct, an enum or an array, with the field types of each variant. Any fields make a value.
-  pub record HasVariants (c : Concrete) (hides : Bool) (variants : List (List Concrete))
+  pub record HasVariants (c : Concrete) (hides : Bol) (variants : List (List Concrete))
       : Type 0 where
     pub variants_are : variants_of D c ≡ some variants
     pub hides_is : hides_niche c ≡ hides
     pub unrestricted : valid_range c ≡ none
 
-  pub record IsVariant (c : Concrete) (hides : Bool) (k : ℕ) (types : List Concrete) : Type 0 where
+  pub record IsVariant (c : Concrete) (hides : Bol) (k : ℕ) (types : List Concrete) : Type 0 where
     pub variants : List (List Concrete)
     pub has_variants : HasVariants c hides variants
     pub found : get_elem? variants k ≡ some types
@@ -122,8 +122,8 @@ mod _ ⦃D : Declarations⦄ where
 abbrev pub unit_type : Concrete
 unit_type = scalar Ty.unit
 
-abbrev pub bool_type : Concrete
-bool_type = scalar Ty.bool
+abbrev pub bol_type : Concrete
+bol_type = scalar Ty.bol
 
 abbrev pub int_type : IntTy → Concrete
 int_type ty = scalar (Ty.int ty)
@@ -170,9 +170,9 @@ abbrev pub float_ty : FloatTy → Ty
 float_ty ty = cond ty.is_maybe_nan (Ty.maybe_nan ty.format) (Ty.float ty.format)
 
 -- Each of these is for a value that is known to have the type.
-abbrev pub bool_of : Value → Bool
-bool_of (bool b) = b
-bool_of _ = false
+abbrev pub bol_of : Value → Bol
+bol_of (bol b) = b
+bol_of _ = false
 
 mod _ ⦃D : Declarations⦄ where
   abbrev pub usize_type : Concrete

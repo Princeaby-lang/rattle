@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.linux.specs.Lemmas.Follows.Calls use HasResult, Provides, entering
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, Mood, calm, dying, hurried, is_quiet, spawning
+    Feels, Mod, calm, dying, hurried, is_quiet, spawning
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Steps use
     changes_space, handed_over, no_change, same_pages, same_tasks, wp_allocate
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Updates use not_lifted
@@ -22,7 +22,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use
     if_signaled, quiet_may_spawn, quiet_unpicked, wp_fail_interrupted, wp_may_be_interrupted
 from Rattle.linux.specs.Lemmas.Follows.Signals.Return use ordinary_after, other_register
 from Rattle.linux.specs.Lemmas.Follows.Signals.Spawn use adds_if_alive, small_result, spawns_thread
-from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use from_mood, sees_as
+from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use from_mod, sees_as
 from Rattle.linux.specs.Lemmas.Follows.Table use same_table
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use truncated
 from Rattle.linux.specs.Lemmas.Services use Forks, register, services, thread_flags
@@ -45,8 +45,8 @@ from X86.Base.Bits use Bits, toNat
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, ◌#◌, ◌==◌
-from X86.Proofs.Basics use by_cases, by_option, get_set_same
-from X86.Proofs.Unfold use all
+from X86.Profs.Basics use by_cases, by_option, get_set_same
+from X86.Profs.Unfold use all
 from X86.State.Regs use Gpr, UserRegs, eqGpr, r10, r11, r8, rax, rcx, rdi, rdx, rsi, rsp
 use X86.State.Tiles
 use X86.Std.BitVec
@@ -59,7 +59,7 @@ from X86User.Abi.Flags use
 from X86User.Abi.Limits use taskSize
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.External.Signature use Param, Param-truncate
 from X86User.Linux.Fork use
     CloneArgs, addTask, askThreadId, clone, cloneLike, cloneThread, isThreadClone, isThreadReply,
@@ -81,10 +81,10 @@ use X86User.Machine.Interface
 from X86User.Machine.Interface use OrError, U64
 from X86User.Machine.KernelOps use admitIf, get
 from X86User.Machine.KernelProg use KernelReq, ◌>>◌
-from X86User.Proofs.Basics use by_eq, mem_of_contains, mem_range'
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, false≢true, not, true, true≢false, ◌&&◌
+from X86User.Profs.Basics use by_eq, mem_of_contains, mem_range'
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, false≢true, not, true, true≢false, ◌&&◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -107,7 +107,7 @@ refusal_code : (found : Option ℕ)
       0 < code × code < 4096
 refusal_code none = (omega, omega)
 refusal_code (some code) =
-    let cases : (listed : Bool)
+    let cases : (listed : Bol)
         → (listed ≡ true → 0 < code × code < 4096)
         → let it = Option.getD (Option.filter (λ (_ : ℕ). listed) (some code)) EAGAIN in
           0 < it × it < 4096 =
@@ -174,21 +174,21 @@ flag_facts :
     × (has (thread_flags # 64) CLONE_CHILD_SETTID ≡ false)
     × (isThreadClone (thread_flags # 64) ≡ true)
     × (toNat (0 # 64) <ᵇ taskSize ≡ true)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 flag_facts = (refl, refl, refl, refl, refl, refl, refl)
 
 mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
-  abbrev cloning : Mood → (drained : Bool) → Phase → Stay setup
-  cloning mood drained phase =
+  abbrev cloning : Mod → (drained : Bol) → Phase → Stay setup
+  cloning mod drained phase =
       record (entering setup id (in_kernel registers starts_thread phase)) {
-        local.mood = mood;
+        local.mod = mod;
         local.is_drained = drained;
       }
 
-  has_result : (mood : Mood) (drained : Bool) (result : ℤ) (word : U64)
-      → is_quiet mood ≡ true
+  has_result : (mod : Mod) (drained : Bol) (result : ℤ) (word : U64)
+      → is_quiet mod ≡ true
       → from_bits i64 (toNat word) ≡ result
-      → HasResult slot registers starts_thread word (cloning mood drained (answered result))
+      → HasResult slot registers starts_thread word (cloning mod drained (answered result))
   has_result calm drained result _ _ same = (refl,
       inr (refl,
         λ _ sees. (_, as_last_step ◁ unchanged {stay = cloning calm drained (answered result)} sees,
@@ -227,25 +227,25 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
         | some part ↦ rw (not_lifted wanted now.kernel.mm refl) (noted (some part) _)
       ]
 
-  mod _ (mood : Mood) (quiet : is_quiet mood ≡ true) where
+  mod _ (mod : Mod) (quiet : is_quiet mod ≡ true) where
     abbrev Refuses : (Fails : ℕ → Stay setup → Type 0) → Type 0
     Refuses Fails =
-        (drained : Bool) (code : ℕ)
+        (drained : Bol) (code : ℕ)
         → 0 < code
         → code < 4096
-        → Fails code (cloning mood drained entered)
+        → Fails code (cloning mod drained entered)
 
     wp_may_start :
         {Returns : Unit {0} → Stay setup → Type 0} {Fails : ℕ → Stay setup → Type 0}
         (cause : SyscallArgs)
         → Refuses Fails
-        → Returns tt (cloning mood false entered)
+        → Returns tt (cloning mod false entered)
         → Wp slot Returns Fails
             (mayStart (allocator_of setup) cause (thread_flags # 64))
-            (cloning mood false entered)
+            (cloning mod false entered)
     unfolding mayStart allocateAt failRefused
     wp_may_start {Returns} {Fails} cause refuses h =
-        let stay = cloning mood false entered in
+        let stay = cloning mod false entered in
         wp_bind _ _ (
           wp_weaken {Fails = Fails} {Returns = λ _ last. stay ≡ last}
             (wp_allocate nowhere none (λ _. AllocRequest.thread cause (thread_flags # 64))
@@ -259,26 +259,26 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
             λ _ _ it. it)
 
     wp_thread_number :
-        {Returns : U64 → Stay setup → Type 0} {Fails : ℕ → Stay setup → Type 0} (is_due : Bool)
+        {Returns : U64 → Stay setup → Type 0} {Fails : ℕ → Stay setup → Type 0} (is_due : Bol)
         → Refuses Fails
         → ((number : U64)
             → isTaskId number ≡ true
             → is_due ≡ true
-            → Returns number (cloning mood false entered))
+            → Returns number (cloning mod false entered))
         → ((number : U64)
             → isTaskId number ≡ true
             → is_due ≡ false
             → Returns number (cloning spawning false entered))
-        → Wp slot Returns Fails askThreadId (cloning mood false entered)
-    unfolding askThreadId failAny orFail choose isThreadReply KernelChoice-allows admitIf
+        → Wp slot Returns Fails askThreadId (cloning mod false entered)
+    unfolding askThreadId failAny orFail chose isThreadReply KernelChoice-allows admitIf
     wp_thread_number is_due refuses if_due if_not =
-        let stay = cloning mood false entered in
+        let stay = cloning mod false entered in
         wp_bind _ _ (
           wp_await Request.threadId isThreadReply (λ x. Option.isSome x.groupExit) (λ _. refl,
               λ now sees. (λ off. grind_qf only off,
                 λ _. (stay.local, unchanged sees,
                   wp_bind _ _ (
-                    wp_request (KernelReq.choose KernelChoice.anyErrno) λ (code : ℕ) valid.
+                    wp_request (KernelReq.chose KernelChoice.anyErrno) λ (code : ℕ) valid.
                       wp_fail code
                         (refuses false code (grind_qf only valid) (grind_qf only valid)))),
                 elim [
@@ -291,21 +291,21 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
                         (λ on. (stay.local, logs sees _ refl refl refl,
                           wp_pure (if_due number valid on)))
                         λ off. ((cloning spawning false entered).local,
-                          from_mood {stay = stay} spawning (
+                          from_mod {stay = stay} spawning (
                             logs {stay = cloning spawning false entered}
                               (sees_as sees spawning (quiet_may_spawn sees quiet may)) shown refl
                               refl refl),
                           wp_pure (if_not number valid off))
                 ])))
 
-  mod _ (mood : Mood) where
-    is_refused : (call : Sysno) (drained : Bool) (code : ℕ) {now : Scene setup}
-        → Sees slot (cloning mood drained entered).local now
+  mod _ (mod : Mod) where
+    is_refused : (call : Sysno) (drained : Bol) (code : ℕ) {now : Scene setup}
+        → Sees slot (cloning mod drained entered).local now
         → Becomes slot
-            (cloning mood drained entered)
+            (cloning mod drained entered)
             now now.kernel
             (now.events ++ [ Interface.notice slot (Notice.refused call) ])
-            (cloning mood drained (answered (negsuc code))).local
+            (cloning mod drained (answered (negsuc code))).local
     is_refused call _ code {now} sees =
         let event : LinuxEvent = Interface.notice slot (Notice.refused call) in
         let last : Task (processor_of setup) =
@@ -330,7 +330,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
           knows = record {
             seat = sees.knows.seat;
             task = inl (assigned_own now.process.tasks id last);
-            mood = sees.knows.mood;
+            mod = sees.knows.mod;
             reserved = tt;
             drained = sees.knows.drained;
             seen =
@@ -355,14 +355,14 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
               (child_of context (Table.get context.gpr rsi))
               none)
             (cloning spawning false entered)
-    unfolding spawnThread drain clobberOnReturn anyBits choose Feels
+    unfolding spawnThread drain clobberOnReturn anyBits chose Feels
     wp_spawn_thread number refuses valid h =
         let child = child_of context (Table.get context.gpr rsi) in
         wp_bind _ _ (
           wp_request KernelReq.drain (
             wp_bind _ _ (
               wp_bind _ _ (
-                wp_request (KernelReq.choose (KernelChoice.bits 896)) λ junk _. wp_pure (
+                wp_request (KernelReq.chose (KernelChoice.bits 896)) λ junk _. wp_pure (
                   wp_bind _ _ (
                     wp_request
                       (KernelReq.spawn (λ j. Notice.started j number) (addTask slot number (0 # 64))
@@ -372,9 +372,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
                         λ now sees new kernel is_next is_empty found. (_,
                           spawns_thread
                             (sees_as sees calm (
-                              sees.knows.mood.1
+                              sees.knows.mod.1
                                 (adds_if_alive slot number new now.kernel kernel found)))
-                            sees.knows.mood.0 number new registers (clobber child junk) kernel valid
+                            sees.knows.mod.0 number new registers (clobber child junk) kernel valid
                             refl is_next is_empty found refl refl
                             (child_forks registers context junk is_context)
                             (ordinary_after child.tiles context child.gpr junk
@@ -382,11 +382,11 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
                           λ _. refl,
                           wp_fail_if _ _ (λ never. absurd (false≢true never)) λ _. h))))))))
 
-  mod _ (mood : Mood) (quiet : is_quiet mood ≡ true) where
+  mod _ (mod : Mod) (quiet : is_quiet mod ≡ true) where
     wp_clone : (context : UserRegs)
         → IsContext registers context
         → {Fails : ℕ → Stay setup → Type 0} (a b c d : U64)
-        → ((later : Mood) (still : is_quiet later ≡ true) → Refuses later still Fails)
+        → ((later : Mod) (still : is_quiet later ≡ true) → Refuses later still Fails)
         → Fails EAGAIN (cloning spawning true entered)
         → 0 < toNat (Table.get context.gpr rsi)
         → Wp slot
@@ -394,7 +394,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
             Fails
             (clone Scope-alone slot context
               (clone_args (thread_flags # 64) (Table.get context.gpr rsi) a b c d))
-            (cloning mood false entered)
+            (cloning mod false entered)
     unfolding clone cloneThread get
     wp_clone context is_context {Fails} _ _ _ _ refuses gives_up positive =
         let has_stack : Table.get context.gpr rsi == 0 # 64 ≡ false =
@@ -409,7 +409,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
                 wp_get_modify (λ it. it)
                   λ now sees.
                     let (later, still, change, is_hurried) =
-                      if_signaled (cloning mood false entered) sees quiet in
+                      if_signaled (cloning mod false entered) sees quiet in
                     (_, change,
                       wp_bind _ _ (
                         wp_demand _ (ap not sees.scene.group.is_usual.1) (
@@ -450,14 +450,14 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
                 clone Scope-alone slot context
                     (clone_args (thread_flags # 64) (Table.get context.gpr rsi) a b c d))
               λ _. notify (Notice.refused cause.call))
-            (cloning mood false entered)
+            (cloning mod false entered)
     unfolding onFail notify
     wp_start context cause a b c d is_context positive =
         let Fails : ℕ → Stay setup → Type 0 = λ code.
           Wp slot (HasResult slot registers starts_thread)
             (λ it. HasResult slot registers starts_thread (negErrno it))
             (do notify (Notice.refused cause.call); fail code) in
-        let refuses : (later : Mood) (still : is_quiet later ≡ true) → Refuses later still Fails =
+        let refuses : (later : Mod) (still : is_quiet later ≡ true) → Refuses later still Fails =
           λ later still drained code low high. wp_bind _ _ (
             wp_request (KernelReq.notify (Notice.refused cause.call)) λ _ sees. (_,
               is_refused later cause.call drained (code - 1) sees,
@@ -470,26 +470,26 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
             wp_request (KernelReq.notify (Notice.refused cause.call)) λ now sees.
               by_option now.kernel.groupExit
                 (λ alive. ((cloning calm true (answered (negsuc (EAGAIN - 1)))).local,
-                  from_mood {stay = cloning spawning true entered} calm (
+                  from_mod {stay = cloning spawning true entered} calm (
                     is_refused calm cause.call true (EAGAIN - 1)
-                      (sees_as sees calm (sees.knows.mood.1 alive))),
+                      (sees_as sees calm (sees.knows.mod.1 alive))),
                   wp_fail EAGAIN (
                     has_result calm true _ (negErrno EAGAIN) refl
                       (failure_result EAGAIN omega omega))))
                 λ _ ending. ((cloning dying true (answered (negsuc (EAGAIN - 1)))).local,
-                  from_mood {stay = cloning spawning true entered} dying (
+                  from_mod {stay = cloning spawning true entered} dying (
                     is_refused dying cause.call true (EAGAIN - 1)
                       (sees_as sees dying (ap is_some ending))),
                   wp_fail EAGAIN (refl, inl refl))) in
         wp_bind _ _ (
           wp_attempt _ (
             wp_bind _ _ (
-              wp_may_start mood quiet cause (refuses mood quiet) (
+              wp_may_start mod quiet cause (refuses mod quiet) (
                 wp_weaken
                   (wp_clone context is_context {Fails = Fails} a b c d refuses gives_up positive)
                   (λ _ _ it. wp_pure it) λ _ _ it. it))))
 
-pub only_if_holds : {A : Type 0} (test : Bool) (it found : A)
+pub only_if_holds : {A : Type 0} (test : Bol) (it found : A)
     → only_if test it ≡ some found
     → (test ≡ true) × (it ≡ found)
 only_if_holds true it found same = (refl, some-injective it found same)
@@ -504,7 +504,7 @@ call_numbers :
     (Sysno.number Sysno.clone ≡ 56)
     × (Sysno.number Sysno.exit ≡ 60)
     × (Sysno.number Sysno.exit_group ≡ 231)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 call_numbers = (refl, refl, refl)
 
 mod _ (setup : Setup) where

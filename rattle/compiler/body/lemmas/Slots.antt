@@ -6,21 +6,21 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Rattle.body.specs.Internal.Slots use Adds, or_in, slot_in
 from Rattle.body.specs.Storage use slot_of
-from Rattle.body.specs.Writer.Keeping use has_room
+from Rattle.body.specs.Writer.Keeping use has_rom
 from Rattle.body.types use handle-Variable as Variable, slots-Slots as Slots
 from RattleLanguage.Options use any, is_some
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, get_or-set-ne, get_or-set_same, length, set
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, map as option_map, none as None, some as Some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev has : Variable → List Variable → Bool
+abbrev has : Variable → List Variable → Bol
 has x = any λ (y : Variable). eqb x.field-0 y.field-0
 
-by_test : {A : Type 0} (test : Bool) → (test ≡ true → A) → (test ≡ false → A) → A
+by_test : {A : Type 0} (test : Bol) → (test ≡ true → A) → (test ≡ false → A) → A
 by_test true passes _ = passes refl
 by_test false _ fails = fails refl
 
@@ -73,7 +73,7 @@ last_slot (first ∷ rest) last x =
     by_test (has x first) (λ is. rw is)
       λ is. rw (is, last_slot rest last x) (later (slot_of rest x) (has x last))
   where
-    later : (found : Option ℕ) (is_last : Bool)
+    later : (found : Option ℕ) (is_last : Bol)
         → let next = option_map λ (slot : ℕ). slot + 1 in
           next (cond (is_some found) found (cond is_last (Some (length rest)) None))
           ≡ cond (is_some (next found)) (next found) (cond is_last (Some (suc (length rest))) None)
@@ -96,27 +96,27 @@ further : (found : Option ℕ) → is_some (option_map (λ (slot : ℕ). slot + 
 further None = refl
 further (Some _) = refl
 
-pub slot_is_room : (fields : List Variable) (shared : List (List Variable)) (x : Variable)
-    → is_some (slot_of (map (λ y. [ y ]) fields ++ shared) x) ≡ has_room fields shared x
-slot_is_room [] _ _ = refl
-slot_is_room (first ∷ rest) shared x =
+pub slot_is_rom : (fields : List Variable) (shared : List (List Variable)) (x : Variable)
+    → is_some (slot_of (map (λ y. [ y ]) fields ++ shared) x) ≡ has_rom fields shared x
+slot_is_rom [] _ _ = refl
+slot_is_rom (first ∷ rest) shared x =
     by_test (eqb x.field-0 first.field-0) (λ is. rw is)
-      λ is. rw is (further _ ∙ slot_is_room rest shared x)
+      λ is. rw is (further _ ∙ slot_is_rom rest shared x)
 
-abbrev pub ShowsRoom : Slots → List Variable → List (List Variable) → Type 0
-ShowsRoom it fields shared = (x : Variable) → is_some (slot_in it x) ≡ has_room fields shared x
+abbrev pub ShowsRom : Slots → List Variable → List (List Variable) → Type 0
+ShowsRom it fields shared = (x : Variable) → is_some (slot_in it x) ≡ has_rom fields shared x
 
 pub shows_more :
     (old new : Slots) (fields : List Variable) (shared : List (List Variable)) (added : Variable)
     (slot : ℕ)
-    → ShowsRoom old fields shared
+    → ShowsRom old fields shared
     → Adds old new [ added ] slot
-    → ShowsRoom new (fields ++ [ added ]) shared
+    → ShowsRom new (fields ++ [ added ]) shared
 shows_more old new fields shared added slot shows adds x =
     rw (adds x, has_more x fields [ added ])
       (by_parts (slot_in old x) (has x fields) (has x [ added ]) _ (shows x))
   where
-    by_parts : (earlier : Option ℕ) (is_field is_added is_shared : Bool)
+    by_parts : (earlier : Option ℕ) (is_field is_added is_shared : Bol)
         → is_some earlier ≡ (is_field || is_shared)
         → is_some (cond (is_some earlier) earlier (cond is_added (Some slot) None))
           ≡ ((is_field || is_added) || is_shared)

@@ -29,7 +29,7 @@ fn deeper(p: Place) -> Place {
     }
 }
 
-fn shaped(it: bool) {
+fn shaped(it: bol) {
     want(it, INVALID_SIGNATURE)
 }
 
@@ -117,7 +117,7 @@ fn read_path(m: &mut M, p: Place, t: T) -> T {
     read_con(m, p, k, xs, rs)
 }
 
-fn again(m: &mut M, p: Place, t: T, length: usize, tubes: bool) -> T {
+fn again(m: &mut M, p: Place, t: T, length: usize, tubes: bol) -> T {
     knot::read_boundary(m, p.d, p.lv, p.c, p.under, t, length, tubes)
 }
 
@@ -170,7 +170,7 @@ pub fn read_boundary(
     under: usize,
     t: T,
     length: usize,
-    tubes: bool,
+    tubes: bol,
 ) -> T {
     advice::tick(&mut m.adv, 64);
     let p = Place { d, lv, c, under };

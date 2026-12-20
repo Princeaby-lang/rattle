@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The pure steps of the proofs of the check: what a table of the walk says, in the terms of a
+-- The pure steps of the profs of the check: what a table of the walk says, in the terms of a
 -- renaming.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.check_rename.specs.Lemmas.Passing use WroteOut
 from Rattle.check_rename.specs.Tracks use
     BothCalls, Frame, FreeRun, FreeStep, Gets, Has, Hears, LinePair, OnlyRegs, OpsOk, ReadList,
-    ReadOps, SideStep, Skipped, Stands, Took, Tracks, Whole, WroteList, gpr, here_from, ids,
+    ReadOps, SideStep, Skipped, Stands, Tok, Tracks, Whole, WroteList, gpr, here_from, ids,
     is_call, lines_from, none_free, one_free, pair_of, val_of, view, view_row
 from Rattle.equation.types use Equation as Row, Val as Name
 from Rattle.equation_func.specs.Lemmas.Steps use
@@ -31,14 +31,14 @@ from Rattle.simplify_theory.specs.Renamed use
     Agree, Assigned, Equation, Free, Names, Reads, Side, calls, const_entry, consts, ended, entries,
     entry_const, fresh, further, get, locals, move, nop, pair, put, wrote, ◌∈◌
 from Rattle.simplify_theory.specs.Uses use All, Each, done, inputs, more, output, shape
-from RattleLemmas.Proofs.Lists.Parts use take-take_of_le
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-leb
-from native.Bool use eqb, leb
+from RattleLemmas.Profs.Lists.Parts use take-take_of_le
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use
     drop, get_or, get_or-drop, get_or-take, length, length-drop, length-take_of_le, take, take-suc
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, not, true, true≢false, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌||◌
 from std.List use List, [], map-append, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Option use some
@@ -191,7 +191,7 @@ Tracks-wrote st st' σ s t F T W S =
       locals = rw T.locals (sym (W.locals S));
     }
 
-pub leb-le : (a b : ℕ) (r : Bool) → r ≡ leb a b → r ≡ true → a ≤ b
+pub leb-le : (a b : ℕ) (r : Bol) → r ≡ leb a b → r ≡ true → a ≤ b
 leb-le a b r e t = le_of_Passes-leb a b (rw (sym e ∙ t) tt)
 
 -- only differ moves
@@ -237,15 +237,15 @@ Each-snoc R (u ∷ us) (v ∷ vs) x y (more h t) r = more h (Each-snoc R us vs x
 Each-snoc R [] (v ∷ vs) x y x7 r = elim x7 [ ]
 Each-snoc R (u ∷ us) [] x y x7 r = elim x7 [ ]
 
-pub or_right : (a b : Bool) → (a || b) ≡ false → b ≡ false
+pub or_right : (a b : Bol) → (a || b) ≡ false → b ≡ false
 or_right true b e = absurd (true≢false e)
 or_right false b e = e
 
-pub not-false : (b : Bool) → not b ≡ false → b ≡ true
+pub not-false : (b : Bol) → not b ≡ false → b ≡ true
 not-false true e = refl
 not-false false e = absurd (true≢false e)
 
--- the loop of take: the first k pairs are read
+-- the lop of take: the first k pairs are read
 pub record Reading (st₀ : State) (xs ys : List Operand) (n : ℕ) (st : State) (k : ℕ) : Type 0 where
   pub stepped : Stepped st₀ st
   pub before : st.before.values ≡ st₀.before.values
@@ -378,8 +378,8 @@ mod _ (st st₁ st₂ : State) (p : Pairs) (k : ℕ) (before : st₁.before ≡ 
         false_of _ λ t. not-true _ off (T.differ (R.stepped.differ t)) in
       not-false p.alike (or_right st.differ (not p.alike) (sym raised ∙ low))
 
-  pub Took-by : (st₃ : State) → WroteOut st₂ st₃ p.write → Took st st₃ p
-  Took-by st₃ W = record {
+  pub Tok-by : (st₃ : State) → WroteOut st₂ st₃ p.write → Tok st st₃ p
+  Tok-by st₃ W = record {
     stepped = Stepped-then st st₂ st₃ (Stepped-then st st₁ st₂ first_step R.stepped) W.stepped;
     alike = λ off. alike_of st₃ W.stepped off;
     reads = λ S len. read_all st₃ W.stepped S len;
@@ -574,7 +574,7 @@ lines_next f x n d l =
         map-append (line_of f) (take n (drop x f.insts)) [ get_or f.insts (x + n) d ])
       refl
 
--- the loop of skip
+-- the lop of skip
 pub record Skipping (s₀ : Table) (f : Func) (from end : ℕ) (s : Table) (row : ℕ) : Type 0 where
   pub step : SideStep s₀ s
   pub bound : (from ≤ row) × (row ≤ end)
@@ -593,7 +593,7 @@ Skipping-begins s f from end ok l = record {
 }
 
 pub Skipping-step :
-    (s₀ : Table) (f : Func) (from end : ℕ) (s s' : Table) (row : ℕ) (i d : Inst) (r : Bool)
+    (s₀ : Table) (f : Func) (from end : ℕ) (s s' : Table) (row : ℕ) (i d : Inst) (r : Bol)
     → row < end
     → end ≤ length f.insts
     → i ≡ get_or f.insts row d
@@ -622,7 +622,7 @@ pub Skipped-at : (s₀ s : Table) (f : Func) (from end row : ℕ)
     → Skipped s₀ s f from row end
 Skipped-at s₀ s f from end row K = record { step = K.step; bound = K.bound; free = K.free }
 
-pub skip_stop : (s₀ s s' : Table) (f : Func) (from end row : ℕ) (i : Inst) (r : Bool)
+pub skip_stop : (s₀ s s' : Table) (f : Func) (from end row : ℕ) (i : Inst) (r : Bol)
     → FreeStep s s' i r
     → r ≡ false
     → Skipping s₀ f from end s row
@@ -718,7 +718,7 @@ Line-plain f (Inst.Havoc a) e = refl
 pub lines_paired : (st st' : State) (f g : Func) (p : Pairs) (i j : Inst)
     → (is_call i ≡ true → is_call j ≡ false)
     → Paired p i j
-    → Took st st' p
+    → Tok st st' p
     → Sound st'
     → st'.needs.len ≡ st.needs.len
     → Frame st

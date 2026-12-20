@@ -38,10 +38,10 @@ module M (firstLongParameter secondLongParameter : ℕ) where
   late = λ (x : ℕ) {h : ℕ} (b : Box h) (w : ℕ) → plus firstLongParameter (plus x (plus x (plus h w)))
 
   -- nothing determines u, which the converter's signature writes explicit, beside one that stays hidden
-  loose = λ {u : ℕ} {h : ℕ} (x : Box h) → plus u (plus u h)
+  lose = λ {u : ℕ} {h : ℕ} (x : Box h) → plus u (plus u h)
 
   -- nothing determines either: both are written explicit, plain λs are right, and the clause stays
-  allLoose = λ {u v : ℕ} (z : ℕ) → plus u (plus u (plus v z))
+  allLose = λ {u v : ℕ} (z : ℕ) → plus u (plus u (plus v z))
 
   -- the λ names its variable as the module names a parameter
   shadow = λ {firstLongParameter : ℕ} (x : Box firstLongParameter) → plus firstLongParameter secondLongParameter
@@ -100,11 +100,11 @@ between-is = refl
 late-is : M.late one two three (box four) five ≡ plus one (plus six (plus four five))
 late-is = refl
 
-loose-is : M.loose one two {three} (box four) ≡ plus six four
-loose-is = refl
+lose-is : M.lose one two {three} (box four) ≡ plus six four
+lose-is = refl
 
-allLoose-is : M.allLoose one two {three} {four} five ≡ plus six (plus four five)
-allLoose-is = refl
+allLose-is : M.allLose one two {three} {four} five ≡ plus six (plus four five)
+allLose-is = refl
 
 shadow-is : M.shadow one two (box five) ≡ seven
 shadow-is = refl

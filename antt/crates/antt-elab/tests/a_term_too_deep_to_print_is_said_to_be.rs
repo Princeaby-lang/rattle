@@ -30,7 +30,7 @@ deep = z
 /// `antt type`'s road. The type is asked for on the thread of the check with its budget, then on
 /// another thread with a small budget of that thread's, and there with no budget.
 #[test]
-fn an_admitted_type_too_deep_for_the_asking_threads_budget_is_refused_in_words() {
+fn an_admitted_type_to_deep_for_the_asking_threads_budget_is_refused_in_words() {
     let (c, whole) = antt_terms::with_large_stack(|all| {
         let limits = antt_terms::store::Limits::on(all);
         let options = CheckOptions::under(limits);
@@ -44,7 +44,7 @@ fn an_admitted_type_too_deep_for_the_asking_threads_budget_is_refused_in_words()
         let small = StackBudget::at_thread_entry(2 * StackBudget::MARGIN);
         let refused = c.type_of("deep", small).expect_err("2 MiB do not");
         assert_eq!(refused.kind, ErrorKind::ResourceLimit);
-        let words = "its type is nested too deep to print on the 2 MiB of stack";
+        let words = "its type is nested to deep to print on the 2 MiB of stack";
         assert!(refused.message.starts_with(words), "{refused:?}");
         // (the budget decides, and nothing that an earlier print left behind)
         assert_eq!(c.type_of("P", small).unwrap(), "N → Type 0");
@@ -57,7 +57,7 @@ fn an_admitted_type_too_deep_for_the_asking_threads_budget_is_refused_in_words()
 /// `antt nf`'s road. The text is shallow and checks on 8 MiB. The normal form of `b7` is 128,000
 /// constructors deep, and the task that computes it meets the stack limit before anything is printed.
 #[test]
-fn a_normal_form_too_deep_to_compute_is_said_to_be_that() {
+fn a_normal_form_to_deep_to_compute_is_said_to_be_that() {
     let mut text = String::from(
         "data N : Type 0 where\n  z : N\n  s : N → N\n\n\
          abbrev double : N → N\ndouble z = z\ndouble (s n) = s (s (double n))\n\nabbrev b0 : N\nb0 = 1000\n",
@@ -75,7 +75,7 @@ fn a_normal_form_too_deep_to_compute_is_said_to_be_that() {
             .normal_form("b7")
             .expect_err("8 MiB do not follow 128,000 levels");
         assert_eq!(refused.kind, ErrorKind::ResourceLimit);
-        let words = "its normal form is nested too deep to compute on the 8 MiB of stack that antt runs with";
+        let words = "its normal form is nested to deep to compute on the 8 MiB of stack that antt runs with";
         assert_eq!(refused.message, words);
     });
 }

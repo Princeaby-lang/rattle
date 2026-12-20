@@ -26,13 +26,13 @@ ghost { from Rattle.x64_select_theory.specs.Chip use chip };
 ghost { from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use Counts };
 ghost { from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Chains use chain_carry, chain_of };
 ghost { from RattleLemmas.Tests use Passes as T };
-ghost { from RattleLemmas.Widths use of_bool as bool_byte };
+ghost { from RattleLemmas.Widths use of_bol as bol_byte };
 ghost { from RattleLemmas.Words use truncate as cut };
 
 use crate::cx::Cx;
 use crate::ints::{arith, one_bit};
 use crate::made::{Flag, Made};
-use crate::{choose, compare, cx, made, operand};
+use crate::{chose, compare, cx, made, operand};
 use machine::{Size, Width};
 use mid::{BinOp, Cond, Operand, Reg};
 use mid_func::operand::{imm, is_imm, same};
@@ -42,13 +42,13 @@ use x64::AluOp;
 /// The flag is `a < b` where `below` is true, and its opposite where it is false.
 #[derive(Clone, Copy)]
 pub struct Borrow {
-    pub below: bool,
+    pub below: bol,
     pub a: Operand,
     pub b: Operand,
 }
 
 /// `a <= b` is `!(b < a)`, and `a <= n` is `a < n + 1`.
-fn under_next(below: bool, flag: Flag) -> Option<Borrow>
+fn under_next(below: bol, flag: Flag) -> Option<Borrow>
     ensures {
         BorrowFor flag (λ ρ. test_of ρ (Test.Int MidCond.Ule flag.w flag.lhs flag.rhs)) below result
     }
@@ -73,7 +73,7 @@ fn under_next(below: bool, flag: Flag) -> Option<Borrow>
     }
 }
 
-fn at_zero(below: bool, flag: Flag) -> Option<Borrow>
+fn at_zero(below: bol, flag: Flag) -> Option<Borrow>
     ensures {
         BorrowFor flag (λ ρ. test_of ρ (Test.Int MidCond.Eq flag.w flag.lhs flag.rhs)) below result
     }
@@ -108,7 +108,7 @@ struct Carried {
 }
 
 /// Whether the operand is a flag that `absorb` can use, set on the line before the one at `at`.
-fn is_fresh_carry(cx: &mut Cx, flag: Operand, at: u32) -> bool
+fn is_fresh_carry(cx: &mut Cx, flag: Operand, at: u32) -> bol
     requires { Ready_ cx.old × OperandOk cx.old flag }
     ensures { Did cx.old cx.new [] }
 {
@@ -123,7 +123,7 @@ fn is_fresh_carry(cx: &mut Cx, flag: Operand, at: u32) -> bool
 
 /// Whether `x` is an add of a flag set on the line before, which becomes an `adc` itself, so the
 /// caller leaves it and adds its own carry to `x`.
-fn takes_carry(cx: &mut Cx, made: Made) -> bool
+fn takes_carry(cx: &mut Cx, made: Made) -> bol
     requires { Ready_ cx.old × OperandOk cx.old made.lhs × OperandOk cx.old made.rhs }
     ensures { Did cx.old cx.new [] }
 {
@@ -191,7 +191,7 @@ fn against_carry(kind: BinOp, x: Operand) -> Carried
 
 /// Emits `x + flag` or `x - flag`, as `kind` says, if a comparison can leave the flag in CF.
 /// Returns whether it did.
-fn after_compare(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bool
+fn after_compare(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bol
     requires {
         Ready_ cx.old × RegOk cx.old to × OperandOk cx.old x × OperandOk cx.old flag × Counts kind
     }
@@ -296,14 +296,14 @@ fn raise_for(cx: &mut Cx, flag: Operand, reader: u32)
 }
 
 /// The operation of a step of a carry chain.
-fn chain_op(less: bool) -> AluOp
+fn chain_op(less: bol) -> AluOp
     ensures { result ≡ chain_of less }
 {
     if less { AluOp::Sbb } else { AluOp::Adc }
 }
 
 /// A step of a carry chain, which leaves the word in a new register and the carry in CF.
-fn step(cx: &mut Cx, less: bool, a: Reg, b: Reg, c: Reg) -> machine::Reg
+fn step(cx: &mut Cx, less: bol, a: Reg, b: Reg, c: Reg) -> machine::Reg
     requires { Ready_ cx.old × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c }
     ensures {
         Stepped cx.old cx.new result
@@ -320,7 +320,7 @@ fn step(cx: &mut Cx, less: bool, a: Reg, b: Reg, c: Reg) -> machine::Reg
 }
 
 /// One step of a carry chain, of which only the word is read.
-pub fn sum(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
+pub fn sum(cx: &mut Cx, less: bol, to: Reg, a: Reg, b: Reg, c: Reg)
     requires {
         Ready_ cx.old × RegOk cx.old to × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c
     }
@@ -335,7 +335,7 @@ pub fn sum(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
 }
 
 /// One step of a carry chain, of which only the carry is read.
-pub fn carry(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
+pub fn carry(cx: &mut Cx, less: bol, to: Reg, a: Reg, b: Reg, c: Reg)
     requires {
         Ready_ cx.old × RegOk cx.old to × ReadOk cx.old a × ReadOk cx.old b × ReadOk cx.old c
     }
@@ -343,11 +343,11 @@ pub fn carry(cx: &mut Cx, less: bool, to: Reg, a: Reg, b: Reg, c: Reg)
 {
     let dst = cx.def_gpr(to);
     step(cx, less, a, b, c);
-    choose::setcc(cx, x64::Cond::B, dst);
+    chose::setcc(cx, x64::Cond::B, dst);
 }
 
 /// One step of a carry chain whose word and carry are both read.
-pub fn sum_and_carry(cx: &mut Cx, less: bool, sum: Reg, carry: Reg, a: Reg, b: Reg, c: Reg)
+pub fn sum_and_carry(cx: &mut Cx, less: bol, sum: Reg, carry: Reg, a: Reg, b: Reg, c: Reg)
     requires {
         Ready_ cx.old
         × RegOk cx.old sum
@@ -360,7 +360,7 @@ pub fn sum_and_carry(cx: &mut Cx, less: bool, sum: Reg, carry: Reg, a: Reg, b: R
 {
     let acc = step(cx, less, a, b, c);
     let dst = cx.def_gpr(carry);
-    choose::setcc(cx, x64::Cond::B, dst);
+    chose::setcc(cx, x64::Cond::B, dst);
     arith::finish(cx, sum, acc);
 }
 
@@ -378,7 +378,7 @@ fn adc_of(cx: &mut Cx, s: Size, to: Reg, x: Operand, flag: Operand, n: Operand, 
         → ((area : ℕ) (ρ : MidRegs) (m : Mem)
             → Past area (past_of cx.old) ρ m
             → alu_val XAlu.Adc
-                (bool_byte (low_bit flag ρ))
+                (bol_byte (low_bit flag ρ))
                 (size s)
                 (cut (size s) (operand ρ x))
                 (cut (size s) (operand ρ n))
@@ -394,7 +394,7 @@ fn adc_of(cx: &mut Cx, s: Size, to: Reg, x: Operand, flag: Operand, n: Operand, 
 }
 
 /// `(x + flag) + n`, where the flag is the carry of a chain and `n` is a number.
-fn number_after_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, n: Operand) -> bool
+fn number_after_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, n: Operand) -> bol
     requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old n }
     ensures {
         (T (not result) → Did cx.old cx.new [])
@@ -426,7 +426,7 @@ fn number_after_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, n: Operand) -
 }
 
 /// `y + (flag + number)`, where the flag is the carry of a chain.
-fn number_in_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bool
+fn number_in_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bol
     requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old y }
     ensures {
         (T (not result) → Did cx.old cx.new [])
@@ -455,7 +455,7 @@ fn number_in_chain(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> b
 
 /// Whether a comparison that CF can say set the flag, on the line before the one at `reader`, which
 /// adds it to `x`. Where a sum or a test made `x`, or a shift `y`, other rules save as much.
-fn is_fresh_below(cx: &mut Cx, flag: Operand, x: Operand, y: Operand, reader: u32) -> bool
+fn is_fresh_below(cx: &mut Cx, flag: Operand, x: Operand, y: Operand, reader: u32) -> bol
     requires { Ready_ cx.old × OperandOk cx.old flag × OperandOk cx.old x × OperandOk cx.old y }
     ensures { Did cx.old cx.new [] × (T result → OneBit cx.old flag) }
 {
@@ -471,7 +471,7 @@ fn is_fresh_below(cx: &mut Cx, flag: Operand, x: Operand, y: Operand, reader: u3
     !is_taken(cx, x, y, reader)
 }
 
-fn is_taken(cx: &mut Cx, x: Operand, y: Operand, reader: u32) -> bool
+fn is_taken(cx: &mut Cx, x: Operand, y: Operand, reader: u32) -> bol
     requires { Ready_ cx.old × OperandOk cx.old x × OperandOk cx.old y }
     ensures { Did cx.old cx.new [] }
 {
@@ -485,7 +485,7 @@ fn is_taken(cx: &mut Cx, x: Operand, y: Operand, reader: u32) -> bool
     is_made_by(cx, y, BinOp::Shl, at)
 }
 
-fn is_made_by(cx: &mut Cx, x: Operand, op: BinOp, reader: u32) -> bool
+fn is_made_by(cx: &mut Cx, x: Operand, op: BinOp, reader: u32) -> bol
     requires { Ready_ cx.old × OperandOk cx.old x }
     ensures { Did cx.old cx.new [] }
 {
@@ -496,7 +496,7 @@ fn is_made_by(cx: &mut Cx, x: Operand, op: BinOp, reader: u32) -> bool
 }
 
 /// `(x + flag) + y`, as in the high word of a sum of 128 bits whose running term comes last.
-fn word_after_compare(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bool
+fn word_after_compare(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -> bol
     requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old sum × OperandOk cx.old y }
     ensures {
         (T (not result) → Did cx.old cx.new [])
@@ -528,7 +528,7 @@ fn word_after_compare(cx: &mut Cx, s: Size, to: Reg, sum: Operand, y: Operand) -
 }
 
 /// `x + flag` or `x - flag` with the flag in CF, if it can be there. Returns whether it did.
-pub fn absorb(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bool
+pub fn absorb(cx: &mut Cx, kind: BinOp, s: Size, to: Reg, x: Operand, flag: Operand) -> bol
     requires {
         Ready_ cx.old × RegOk cx.old to × OperandOk cx.old x × OperandOk cx.old flag × Counts kind
     }

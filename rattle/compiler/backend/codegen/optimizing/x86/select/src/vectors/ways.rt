@@ -6,7 +6,7 @@
 ghost { from Rattle.x64.types use vector-LaneOp as XLaneOp, vector-Whole as Whole };
 ghost {
   from Rattle.x64_select.specs.Ways use
-    choose, each, floats, pick, shift_and, shift_by, test, vector, way_of
+    chose, each, floats, pick, shift_and, shift_by, test, vector, way_of
 };
 ghost { from Rattle.x64_select.types use vectors-ways-Way as Way };
 ghost { from Rattle.x64_select_theory.specs.Lemmas.Rules.Lanes use arithmetic, comparison };
@@ -33,7 +33,7 @@ pub enum Way {
     Tops,
     /// The lanes of the first word that are at least those of the second.
     AtLeast,
-    Lookup { high: bool },
+    Lokup { high: bol },
     Slide { skip: u8 },
     /// A shift of lanes of 16 bits by lane, as shifts of lanes of 32.
     ShiftHalves { op: ShiftOp },
@@ -101,8 +101,8 @@ fn test(cond: Cond, w: Width) -> Way
     }
 }
 
-fn choose(cond: Cond, w: Width) -> Way
-    ensures { result ≡ choose cond w }
+fn chose(cond: Cond, w: Width) -> Way
+    ensures { result ≡ chose cond w }
 {
     match cond {
         Cond::Ult => lanewise(x64::LaneOp::MinUnsigned, w),
@@ -233,7 +233,7 @@ fn pick(low: u8, high: u8) -> Way
     }
 }
 
-fn shift_and(left: bool, count: u8, w: Width) -> Way
+fn shift_and(left: bol, count: u8, w: Width) -> Way
     ensures { result ≡ shift_and left count w }
 {
     let op = if left { ShiftOp::Shl } else { ShiftOp::Shr };
@@ -254,18 +254,18 @@ pub fn way_of(op: LaneOp, w: Width) -> Way
         LaneOp::Vector { op } => vector(op, w),
         LaneOp::Pick { low, high } => pick(low, high),
         LaneOp::ShiftAnd { left, count } => shift_and(left, count, w),
-        LaneOp::Choose { cond } => choose(cond, w),
-        LaneOp::Lookup { high } if w == Width::W8 => Way::Lookup { high },
-        LaneOp::Lookup { .. } => Way::Missing,
+        LaneOp::Chose { cond } => chose(cond, w),
+        LaneOp::Lokup { high } if w == Width::W8 => Way::Lokup { high },
+        LaneOp::Lokup { .. } => Way::Missing,
         LaneOp::Slide { skip } if w == Width::W64 && skip < 8 => Way::Slide { skip },
         LaneOp::Slide { .. } => Way::Missing,
-        LaneOp::FloatChoose { greater: false } => floats(FloatLaneOp::Min, w),
-        LaneOp::FloatChoose { greater: true } => floats(FloatLaneOp::Max, w),
+        LaneOp::FloatChose { greater: false } => floats(FloatLaneOp::Min, w),
+        LaneOp::FloatChose { greater: true } => floats(FloatLaneOp::Max, w),
         LaneOp::Lowest { .. } => Way::Missing,
     }
 }
 
-pub fn has_way(op: LaneOp, w: Width) -> bool {
+pub fn has_way(op: LaneOp, w: Width) -> bol {
     match way_of(op, w) {
         Way::Wordwise {
             by: Whole::Floats {

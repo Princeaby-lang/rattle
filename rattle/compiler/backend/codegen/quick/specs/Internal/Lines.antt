@@ -38,9 +38,9 @@ from RattleLemmas.Words use displace
 from RattleMachine.Thread use Computation
 from RattleTables.Requests use Home, Request
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -84,7 +84,7 @@ pub record CallsRoutine (it : Run) (from to : ℕ) (symbol : Symbol) (arguments 
       × (symbol_at it.program call.c ≡ symbol)
       × (to ≡ from + length arguments + 2)
   pub is_last : result + 1 ≡ to
-  pub starts : ¬ (kind_at it.program from ≡ Kind.Loop)
+  pub starts : ¬ (kind_at it.program from ≡ Kind.Lop)
   pub plain_line :
       IsLine it from to number
         (λ regs words. GoFirst it arguments regs words × (length words ≡ length (parameter_keys 0)))
@@ -126,7 +126,7 @@ slots_of it id = it.call.scene.linked.address (Symbols.Shortcut id)
 
 mod _ (old new : Lowerer) where
   -- The code finds a word, within a statement of any scope.
-  pub record LooksUp (result : ℕ) (Deed : Run → Scope → Type 1) : Type 1 where
+  pub record LoksUp (result : ℕ) (Deed : Run → Scope → Type 1) : Type 1 where
     pub keeps : new ≡ record old { b = new.b }
     pub is_word : IsWord new result
     pub same_reach : new.b.is_reached ≡ old.b.is_reached
@@ -148,14 +148,14 @@ mod _ (old new : Lowerer) where
   LoadsWord table offset result = Lowers old new (
       IsWord old table
       → ¬ (IsConstant new.b result)
-        × LooksUp result λ it scope.
+        × LoksUp result λ it scope.
           LoadsFilled (inside it scope) (taken_by old) (here old) (here new) table offset result)
 
   abbrev pub ReadsSlot : (table : ℕ) (offset : ℤ) (result : ℕ) → Type 1
   ReadsSlot table offset result = Lowers old new (
       IsWord old table
       → ¬ (IsConstant new.b result)
-        × LooksUp result λ it scope.
+        × LoksUp result λ it scope.
           ReadsCache (inside it scope) (taken_by old) (here old) (here new) table offset result)
 
   -- The same, with no word to show for it.
@@ -211,7 +211,7 @@ mod _ (old new : Lowerer) where
   abbrev pub LoadsSlot : Mir.FunctionId → (offset : ℤ) (result : ℕ) → Type 1
   LoadsSlot id offset result = Lowers old new (
       ¬ (IsConstant new.b result)
-      × LooksUp result λ it scope.
+      × LoksUp result λ it scope.
         (home : Home) (request : Request)
         → it.table ≡ some (slots_of it id)
         → IsAsked (inside it scope) home request × (offset ≡ offset_of (inside it scope) home)
@@ -220,7 +220,7 @@ mod _ (old new : Lowerer) where
   -- A function that isn't generic has a descriptor in the executable, if the program points to it.
   abbrev pub PointsToPlain : Mir.FunctionId → (result : ℕ) → Type 1
   PointsToPlain id result = Lowers old new (
-      LooksUp result λ it scope.
+      LoksUp result λ it scope.
         it.call.scene.host.linking.IsConstant (
           to_function (it.call.scene.linked.address (Symbols.Descriptors id) + 8)
             (record { id = id; generic_args = [] }))
@@ -231,7 +231,7 @@ mod _ (old new : Lowerer) where
   abbrev pub FindsPart : (whole index result : ℕ) → Type 1
   FindsPart whole index result = Lowers old new (
       IsWord old whole × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.Operand)
         → IsMore (inside it scope) taken (taken_by old)
         → ReadsPointer (inside it scope) taken from (here old) source whole
@@ -240,13 +240,13 @@ mod _ (old new : Lowerer) where
   abbrev pub Raises : (exponent result : ℕ) → Type 1
   Raises exponent result = Lowers old new (
       IsWord old exponent
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         RaisesTwo (inside it scope) (taken_by old) (here old) (here new) exponent result)
 
   abbrev pub TestsEquality : (first second result : ℕ) → Type 1
   TestsEquality first second result = Lowers old new (
       IsWord old first × IsWord old second
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (known : Known) (now : MirState) (tree : Computation) (a b : ℕ)
         → FindsWord (inside it scope) (taken_by old) (here old) (here new) known now tree
             (λ regs _.
@@ -258,7 +258,7 @@ mod _ (old new : Lowerer) where
   abbrev pub FindsWitnessIn : (table result : ℕ) → Type 1
   FindsWitnessIn table result = Lowers old new (
       IsWord old table × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.Operand)
         → IsMore (inside it scope) taken (taken_by old)
         → FindsTable (inside it scope) taken from (here old) (Mir.from_table source) table
@@ -268,7 +268,7 @@ mod _ (old new : Lowerer) where
   abbrev pub Measures : (table : ℕ) → Measurement → (result : ℕ) → Type 1
   Measures table which result = Lowers old new (
       IsWord old table × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.GenericArg)
         → IsMore (inside it scope) taken (taken_by old)
         → TrustsLayout (inside it scope) taken from (here old) source table
@@ -278,7 +278,7 @@ mod _ (old new : Lowerer) where
   abbrev pub MeasuresPart : (whole index : ℕ) → Measurement → (result : ℕ) → Type 1
   MeasuresPart whole index which result = Lowers old new (
       IsWord old whole × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.Operand)
         → IsMore (inside it scope) taken (taken_by old)
         → ReadsPointer (inside it scope) taken from (here old) source whole
@@ -289,7 +289,7 @@ mod _ (old new : Lowerer) where
   abbrev pub FindsMethod : (table index result : ℕ) → Type 1
   FindsMethod table index result = Lowers old new (
       IsWord old table × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.GenericArg) (trait : Mir.TraitId)
         → ((term : Mir.TermIndex) → ¬ (source ≡ Mir.known term))
         → IsMore (inside it scope) taken (taken_by old)
@@ -301,7 +301,7 @@ mod _ (old new : Lowerer) where
   abbrev pub FindsMethodOfPart : (whole part index result : ℕ) → Type 1
   FindsMethodOfPart whole part index result = Lowers old new (
       IsWord old whole × (old.b.is_reached ≡ true)
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (taken : Taken) (from : Option ℕ) (source : Mir.Operand) (trait : Mir.TraitId)
         → IsMore (inside it scope) taken (taken_by old)
         → ReadsPointer (inside it scope) taken from (here old) source whole

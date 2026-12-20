@@ -24,7 +24,7 @@
 -- This design aims to avoid certain problems arising from dependent type theory.
 -- In particular we never have to ensure morphisms `d i : X i ⟶ X (succ i)` compose as
 -- expected (which would often require rewriting by equations in the indexing type).
--- Instead such identities become separate proof obligations when verifying that a
+-- Instead such identities become separate prof obligations when verifying that a
 -- complex we've constructed is of the desired shape.
 --
 -- If `α` is an `AddRightCancelSemigroup`, then we define `up α : ComplexShape α`, the shape
@@ -52,7 +52,7 @@ from mathlib.Prelude.Base use
 from mathlib.Prelude.Basic use
     Bijective, DecidableEq, DecidableRel, Subsingleton, classical, decidable_of_iff, dite-eq_left,
     dite-eq_right, dite_congr, diteᶜ
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
 
 -- A `c : ComplexShape ι` describes the shape of a chain complex,
@@ -133,7 +133,7 @@ pub mod ComplexShape where
 
   pub symm_Rel {ℓ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ (c : ComplexShape ι) (i j : ι) → (symm c).Rel i j ≡ c.Rel j i
-  symm_Rel c i j = Root.refl
+  symm_Rel c i j = Rot.refl
 
   -- If `c : ComplexShape α` is such that `c.Rel` is decidable, it is also the
   -- case of `(symm c).Rel`.
@@ -143,7 +143,7 @@ pub mod ComplexShape where
 
   mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ where
     pub symm_symm : (c : ComplexShape ι) → symm (symm c) ≡ c
-    symm_symm c = Root.refl
+    symm_symm c = Rot.refl
 
     pub symm_Bijective : Bijective (symm {ι = ι})
     symm_Bijective =
@@ -180,15 +180,15 @@ pub mod ComplexShape where
               (in_all₂ λ x x'. enc (next-eq c {i = i} {j = x} {j' = x'})))
           λ _. i
 
-    pub next-eq_1 : (i : ι) → next i ≡ diteᶜ (∃ᵖ λ (j : ι). c.Rel i j) Exists.choose λ _. i
+    pub next-eq_1 : (i : ι) → next i ≡ diteᶜ (∃ᵖ λ (j : ι). c.Rel i j) Exists.chose λ _. i
     unfolding next
     next-eq_1 i =
-        dite_congr {db = classical} ⦃dc = classical⦄ {u = Exists.choose} mathlib.Prelude.Base.refl
+        dite_congr {db = classical} ⦃dc = classical⦄ {u = Exists.chose} mathlib.Prelude.Base.refl
           (λ h.
             next-eq c
               (the_unique_spec (λ (j : ι). c.Rel i j) h
                 (in_all₂ λ x x'. enc (next-eq c {i = i} {j = x} {j' = x'})))
-              (Exists.choose_spec h))
+              (Exists.chose_spec h))
           λ _. mathlib.Prelude.Base.refl
 
     -- The index `i` such that `c.Rel i j`, if such exists. Returns `j` otherwise.
@@ -200,15 +200,15 @@ pub mod ComplexShape where
               (in_all₂ λ x x'. enc (prev-eq c {i = x} {i' = x'} {j = i})))
           λ _. i
 
-    pub prev-eq_1 : (i : ι) → prev i ≡ diteᶜ (∃ᵖ λ (j : ι). c.Rel j i) Exists.choose λ _. i
+    pub prev-eq_1 : (i : ι) → prev i ≡ diteᶜ (∃ᵖ λ (j : ι). c.Rel j i) Exists.chose λ _. i
     unfolding prev
     prev-eq_1 i =
-        dite_congr {db = classical} ⦃dc = classical⦄ {u = Exists.choose} mathlib.Prelude.Base.refl
+        dite_congr {db = classical} ⦃dc = classical⦄ {u = Exists.chose} mathlib.Prelude.Base.refl
           (λ h.
             prev-eq c
               (the_unique_spec (λ (j : ι). c.Rel j i) h
                 (in_all₂ λ x x'. enc (prev-eq c {i = x} {i' = x'} {j = i})))
-              (Exists.choose_spec h))
+              (Exists.chose_spec h))
           λ _. mathlib.Prelude.Base.refl
 
     pub prev-eq' : {i j : ι} (h : ComplexShape-Rel c j i) → prev i ≡ j
@@ -274,10 +274,10 @@ pub mod ComplexShape where
     }
 
     pub up'-Rel : (a i j : α) → (up' a).Rel i j ≡ i + a ≡ᵖ j
-    up'-Rel a i j = Root.refl
+    up'-Rel a i j = Rot.refl
 
     pub down'-Rel : (a i j : α) → (down' a).Rel i j ≡ j + a ≡ᵖ i
-    down'-Rel a i j = Root.refl
+    down'-Rel a i j = Rot.refl
 
     pub up'-mk : (a i j : α) (h : i + a ≡ j) → ComplexShape-Rel (up' a) i j
     up'-mk a i j h = in_eq h
@@ -296,10 +296,10 @@ pub mod ComplexShape where
     down = down' 𝟙
 
     pub up-Rel : (i j : α) → up.Rel i j ≡ i + 𝟙 ≡ᵖ j
-    up-Rel i j = Root.refl
+    up-Rel i j = Rot.refl
 
     pub down-Rel : (i j : α) → down.Rel i j ≡ j + 𝟙 ≡ᵖ i
-    down-Rel i j = Root.refl
+    down-Rel i j = Rot.refl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃addα : Add α⦄ ⦃rcaα : IsRightCancelAdd α⦄
       ⦃oneα : One α⦄ where

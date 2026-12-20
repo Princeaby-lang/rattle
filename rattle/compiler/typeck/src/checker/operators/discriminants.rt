@@ -10,7 +10,7 @@ use crate::{Arm, Error, Expr, ExprKind, Origin, PatternKind};
 use base::{ItemId, Span, checked};
 use types::{Definition, Form, IntTy, LangItem, Scalar, Variant, Visibility};
 
-pub(crate) fn can_be_cast(definition: &Definition) -> bool {
+pub(crate) fn can_be_cast(definition: &Definition) -> bol {
     definition.is_enum()
         && !definition.variants().is_empty()
         && !definition.has_written_drop()
@@ -18,13 +18,13 @@ pub(crate) fn can_be_cast(definition: &Definition) -> bool {
         && numbers_only_units(definition)
 }
 
-fn is_fieldless(variant: &Variant) -> bool {
+fn is_fieldless(variant: &Variant) -> bol {
     variant.form() == Form::Unit
         || variant.fields().is_empty() && variant.complete_in() == Visibility::Public
 }
 
 /// Whether no variant with brackets has a written discriminant.
-fn numbers_only_units(definition: &Definition) -> bool {
+fn numbers_only_units(definition: &Definition) -> bol {
     let variants = definition.variants();
     definition.discriminants().iter().all(|written| {
         matches!(variants.get(written.0 as usize), Some(it) if it.form() == Form::Unit)
@@ -37,7 +37,7 @@ fn tag_of(definition: &Definition) -> IntTy {
 
 /// Whether there are several, and each is the first plus its position. Both have to fit on any
 /// target.
-fn are_consecutive(tag: IntTy, values: &[i128]) -> bool {
+fn are_consecutive(tag: IntTy, values: &[i128]) -> bol {
     let int = match tag {
         IntTy::Isize | IntTy::Usize => IntTy::I32,
         other => other,

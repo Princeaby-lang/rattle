@@ -18,19 +18,19 @@ from RattleChecker.Places {𝓁} use
     binding_of, changed_case, changed_within, forgetting, is_bound, is_no_resident, is_spare,
     no_binding, setting, without
 from RattleChecker.Places.Outlines {𝓁} use at_pointer, in_value, naming, outline, outlines
-from RattleChecker.Proofs.Keyed {𝓁} use found, found_after, found_elsewhere, not_found, picking
-pub from RattleChecker.Proofs.Keyed {𝓁} use told_apart
-from RattleChecker.Proofs.Paths.Footprints {𝓁} use within_refl
-from RattleChecker.Proofs.Paths.Ties {𝓁} use
+from RattleChecker.Profs.Keyed {𝓁} use found, found_after, found_elsewhere, not_found, picking
+pub from RattleChecker.Profs.Keyed {𝓁} use told_apart
+from RattleChecker.Profs.Paths.Fotprints {𝓁} use within_refl
+from RattleChecker.Profs.Paths.Ties {𝓁} use
     Describes, Flags, OneDescribes, describes_found, describes_split, ties_grafted, ties_moved,
     ties_within
-from RattleChecker.Proofs.Planting {𝓁} use
+from RattleChecker.Profs.Planting {𝓁} use
     Bare, Follows, Has, as_stored, base_of, outline_of, planted, planted_outline
-from RattleChecker.Proofs.Planting.Pinned {𝓁} use local_tree, pinned_bare, pinned_tree
-from RattleChecker.Proofs.Regions {𝓁} use type_laws
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, for_listed, is_itself, listed_map, same_number
+from RattleChecker.Profs.Planting.Pinned {𝓁} use local_tree, pinned_bare, pinned_tree
+from RattleChecker.Profs.Regions {𝓁} use type_laws
+from RattleChecker.Profs.Tests {𝓁} use by_truth, for_listed, is_itself, listed_map, same_number
 from RattleChecker.Rules.Cases {𝓁} use untied
-from RattleChecker.Rules.Damage {𝓁} use Footprint, grafted
+from RattleChecker.Rules.Damage {𝓁} use Fotprint, grafted
 from RattleChecker.Rules.Flags {𝓁} use has_a_value
 from RattleChecker.Rules.Keyed use Keyed
 from RattleChecker.Steps {𝓁} use Binding, Case, Resident, State, Variable
@@ -40,7 +40,7 @@ from RattleChecker.Tables {𝓁} use
 from RattleChecker.Tests use Passes, find, for_every, is
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Formula {𝓁} use fatom, ftrue
@@ -51,15 +51,15 @@ from RattleOwnership.Setting {𝓁} use
 from RattleSep.Statements.Control {𝓁} use Activation, Position, advance, advance_by, executing
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, second
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof
 from RattleTyping.Context {𝓁} use Holding, Variables, all_but, variable_in
 from RattleTyping.Holders.Pinned {𝓁} use pinned_cell
 from RattleTyping.Holders.Shell {𝓁} use leaf_form
 from RattleTyping.Loans {𝓁} use Loans, has
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -87,7 +87,7 @@ pub flag_of_is_flag : (P : Tables) (owner x : ℕ) → is_flag_of P owner x ≡ 
 flag_of_is_flag P owner x = by_use (find P.locals x)
   where
     by_use : (u : LocalUse)
-        → elim u as (λ _. Bool) [ a_flag its ↦ eqb its owner | _ ↦ false ] ≡ true
+        → elim u as (λ _. Bol) [ a_flag its ↦ eqb its owner | _ ↦ false ] ≡ true
         → is_a_flag u ≡ true
     by_use (a_flag _) _ = refl
     by_use (a_value _) e = e
@@ -105,7 +105,7 @@ still_bound x y all h =
     (differs, (λ i. (e i).0) ∙ h, λ i. (e i).1)
 
 -- What is said of a variable after `setting` goes by whether it is the one that was set.
-pub after_setting {ℓ} : (x y : Variable) (b : Binding) (s : State) (P : Bool × Binding → Type ℓ)
+pub after_setting {ℓ} : (x y : Variable) (b : Binding) (s : State) (P : Bol × Binding → Type ℓ)
     → P (picking no_binding (eqb y x) b (found no_binding (without x s.variables) y))
     → P (found no_binding (setting x b s).variables y)
 after_setting x y b s P = subst P (found_after no_binding 1 (x, b) s.variables y)
@@ -133,7 +133,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → variable_in (all_but x all) y ≡ variable_in all y
   other_variable x y [] _ = refl
   other_variable x y (z ∷ rest) differs =
-      let picking_by = λ (b : Bool) (later : Option Holding). cond b (some z.1) later in
+      let picking_by = λ (b : Bol) (later : Option Holding). cond b (some z.1) later in
       by_truth (eqb x z.0)
         (λ b. variable_in (cond b rest (z ∷ all_but x rest)) y ≡ variable_in (z ∷ rest) y)
         (λ e.
@@ -146,13 +146,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       {old new : Typed}
       → old ≡ new
       → Plain
-          (Proof (executing X) Δ ((x, new) ∷ A, position))
-          (Proof (executing X) Δ ((x, old) ∷ A, position))
+          (Prof (executing X) Δ ((x, new) ∷ A, position))
+          (Prof (executing X) Δ ((x, old) ∷ A, position))
   with_typed {X} {Δ} {position} {x} {A} e = record {
-    run = subst (λ (it : Typed). Proof (executing X) Δ ((x, it) ∷ A, position)) (sym e);
+    run = subst (λ (it : Typed). Prof (executing X) Δ ((x, it) ∷ A, position)) (sym e);
   }
 
-  -- A statement is where the proof stops.
+  -- A statement is where the prof stops.
   pub standing : (D : Position → Type (𝓁 + 2)) (n : ℕ) (position : Position)
       → advance position ≡ position
       → D position
@@ -184,24 +184,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   abbrev pub seat_with :
       {Z : Scene} {slot : Pointer} {A : Assigned} {x : Variable} {b : Binding}
-      (footprint : Footprint) (change : Loans → Loans)
+      (fotprint : Fotprint) (change : Loans → Loans)
       → Seat Z slot A x b
-      → Seat Z slot A x (changed_within footprint change b)
-  seat_with {Z} {A} {x} {b} footprint change it = record {
+      → Seat Z slot A x (changed_within fotprint change b)
+  seat_with {Z} {A} {x} {b} fotprint change it = record {
     value = it.value;
-    case = changed_case footprint change it.case;
-    listed = listed_map (changed_case footprint change) b.cases it.case it.listed;
+    case = changed_case fotprint change it.case;
+    listed = listed_map (changed_case fotprint change) b.cases it.case it.listed;
     local = it.local;
     flags = it.flags;
-    damage = grafted footprint (change it.case.loans) it.damage;
+    damage = grafted fotprint (change it.case.loans) it.damage;
     ties =
-        ties_grafted (FlagsIn Z.tables A x) it.damage footprint (change it.case.loans) it.case.ties
+        ties_grafted (FlagsIn Z.tables A x) it.damage fotprint (change it.case.loans) it.case.ties
           it.ties;
   }
 
   mod _ {Z : Scene} (laws : Laws Z) where
     pub bare_follows :
-        (is_in_memory : Bool) (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer) (value : Value)
+        (is_in_memory : Bol) (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer) (value : Value)
         → has_places Z.tables is_in_memory its_kind.type ≡ true
         → let site = site_for is_in_memory p value in
           Follows Z
@@ -253,38 +253,38 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → (bare_for laws its_kind κ (at_pointer p)).cell.empty
           ≡ cond
               (has_places Z.tables true its_kind.type)
-              (fatom (has_room (concrete_for Z.types its_kind.type) p))
+              (fatom (has_rom (concrete_for Z.types its_kind.type) p))
               ftrue
     empty_is its_kind κ p =
         let ϝ = lifetime_in Z its_kind κ in
         let tree = planted laws ϝ (full_depth Z.tables) its_kind.type κ (at_pointer p) in
-        let room_for = λ (c : Concrete). fatom (has_room c p) in
+        let rom_for = λ (c : Concrete). fatom (has_rom c p) in
         elim (has_places Z.tables true its_kind.type)
           as (λ b.
             (cond b tree.0 (pinned_bare laws ϝ its_kind.type κ p)).cell.empty
-            ≡ cond b (room_for (concrete_for Z.types its_kind.type)) ftrue) [
+            ≡ cond b (rom_for (concrete_for Z.types its_kind.type)) ftrue) [
               | true ↦
-                  is_room
+                  is_rom
                     (base_of Z ϝ (full_depth Z.tables) its_kind.type κ (at_pointer p) tree.0 tree.1)
-                  ∙ ap room_for ((type_laws laws its_kind.type).erases κ)
+                  ∙ ap rom_for ((type_laws laws its_kind.type).erases κ)
               | false ↦ refl
             ]
       where
-        is_room : {α : Lifetime} {U : Name} {b : Bare α}
+        is_rom : {α : Lifetime} {U : Name} {b : Bare α}
             → Has α U (at_pointer p) b
-            → b.cell.empty ≡ fatom (has_room (concrete_of U) p)
-        is_room (as_stored _ _) = refl
+            → b.cell.empty ≡ fatom (has_rom (concrete_of U) p)
+        is_rom (as_stored _ _) = refl
 
-    pub empty_is_room : (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer)
+    pub empty_is_rom : (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer)
         → has_places Z.tables true its_kind.type ≡ true
         → (bare_for laws its_kind κ (at_pointer p)).cell.empty
-          ≡ fatom (has_room (concrete_for Z.types its_kind.type) p)
-    empty_is_room its_kind κ p e =
+          ≡ fatom (has_rom (concrete_for Z.types its_kind.type) p)
+    empty_is_rom its_kind κ p e =
         empty_is its_kind κ p
-        ∙ ap (λ b. cond b (fatom (has_room (concrete_for Z.types its_kind.type) p)) ftrue) e
+        ∙ ap (λ b. cond b (fatom (has_rom (concrete_for Z.types its_kind.type) p)) ftrue) e
 
     abbrev pub planted_for :
-        (is_in_memory : Bool) (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer) (value : Value)
+        (is_in_memory : Bol) (its_kind : Kind) (κ : ℕ → Lifetime) (p : Pointer) (value : Value)
         → has_places Z.tables is_in_memory its_kind.type ≡ true
         → (b : Bare (lifetime_in Z its_kind κ)) × Follows Z
             (lifetime_in Z its_kind κ)
@@ -345,7 +345,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
       pub flag_value : (flag : ℕ)
           → Passes (for_every (λ (c : Case). is (has_a_value flag c)) b.cases)
-          → (is_set : Bool) × OwnFlags (flag, is_set)
+          → (is_set : Bol) × OwnFlags (flag, is_set)
       flag_value flag each_case =
           let c = it.seat.case in
           let (is_set, h, has_it) = describes_found OwnFlags it.loans flag c described in
@@ -445,7 +445,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       holds_setting x b h models inner others new holds y =
           let rest = without x s.variables in
           let later = variable_in (all_but x W.variables) y in
-          let IsSeated = λ (c : Bool).
+          let IsSeated = λ (c : Bol).
             Seated laws (inner.slots y) W.atoms W.assigned (cond c (some h) later) (λ π. models π y)
               y in
           after_setting x y b s (λ it. it.0 ≡ true → IsSeated (eqb y x) it.1)
@@ -486,7 +486,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             models = λ π. with_model x (v π) (W.models π);
           })
       holds_with_model x b h v new =
-          let picking_by = λ (y : Variable) (c : Bool) (π : Ends). cond c (v π) (W.models π y) in
+          let picking_by = λ (y : Variable) (c : Bol) (π : Ends). cond c (v π) (W.models π y) in
           holds_setting x b h (λ π. with_model x (v π) (W.models π)) around
             (λ y differs i. (picking_by y (sym differs i), around.slots y))
             (subst

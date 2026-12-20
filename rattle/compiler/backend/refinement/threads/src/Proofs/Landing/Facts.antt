@@ -10,14 +10,14 @@ from RattleLanguage.Value use BlockId
 from RattleMachine.History use
     Access, History, Location, View, collide, conflict, learn, record_access, same_location,
     sees_conflicts
-from RattleMachine.Proofs.History use sees_conflicts_iff
+from RattleMachine.Profs.History use sees_conflicts_iff
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use Result, done, impossible, require, undefined, ◌>>◌
 from RattleThreads.Buffers use Patch, assigned, patched
-from RattleThreads.Proofs.Landing.Ledger use covers, location_at
-from native.Bool use eqb, eqb-eq-true_iff
+from RattleThreads.Profs.Landing.Ledger use covers, location_at
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -26,27 +26,27 @@ from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 pub same_or_not : (a b : ℕ) → (a ≡ b) ⊎ ¬ (a ≡ b)
 same_or_not a b = omega
 
-pub true_or_false : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
+pub true_or_false : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
 true_or_false true = inl refl
 true_or_false false = inr refl
 
-pub either_true : (a b : Bool) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub either_true : (a b : Bol) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either_true true _ _ = inl refl
 either_true false _ holds = inr holds
 
-pub one_true : (a b : Bool) → (a ≡ true) ⊎ (b ≡ true) → a || b ≡ true
+pub one_true : (a b : Bol) → (a ≡ true) ⊎ (b ≡ true) → a || b ≡ true
 one_true true _ _ = refl
 one_true false _ (inl never) = absurd (false≢true never)
 one_true false _ (inr holds) = holds
 
-pub both_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_true true _ holds = (refl, holds)
 both_true false _ never = absurd (false≢true never)
 
-pub never_both : {b : Bool} → b ≡ true → b ≡ false → ⊥
+pub never_both : {b : Bol} → b ≡ true → b ≡ false → ⊥
 never_both one two = true≢false (sym one ∙ two)
 
-pub is_false : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+pub is_false : (b : Bol) → ¬ (b ≡ true) → b ≡ false
 is_false true never = absurd (never refl)
 is_false false _ = refl
 
@@ -172,7 +172,7 @@ mod _ {A : Type 0} (Before : A → A → Type 0) where
       inr (inr (subst⁻¹ (λ it. Before it a) two (sorted.0 a one)))
   sorted_pair (_ ∷ rest) a b sorted (inr one) (inr two) = sorted_pair rest a b sorted.1 one two
 
-mod _ {A : Type 0} (test : A → Bool) where
+mod _ {A : Type 0} (test : A → Bol) where
   abbrev pub StartsWith : List A → Type 0
   StartsWith [] = Unit
   StartsWith (first ∷ _) = test first ≡ true
@@ -231,7 +231,7 @@ mod _ {A B : Type 0} (f : A → B) where
       (first ∷ found.0, found.1, found.2, ap (first ∷◌) found.3, grind_qf only (same, found.4),
         found.5, found.6)
 
-  pub any_among : (test : B → Bool) (list : List A)
+  pub any_among : (test : B → Bol) (list : List A)
       → any test (map f list) ≡ true
       → (a : A) × IsAmong a list × (test (f a) ≡ true)
   any_among _ [] never = absurd (false≢true never)
@@ -240,7 +240,7 @@ mod _ {A B : Type 0} (f : A → B) where
     | inr later ↦ let it = any_among test rest later in (it.0, inr it.1, it.2)
   ]
 
-  pub among_any : (test : B → Bool) (list : List A) (a : A)
+  pub among_any : (test : B → Bol) (list : List A) (a : A)
       → IsAmong a list
       → test (f a) ≡ true
       → any test (map f list) ≡ true
@@ -339,7 +339,7 @@ record_succeeds id new before =
       result = refl;
     }
   where
-    by_races : (b : Bool) (after : History)
+    by_races : (b : Bol) (after : History)
         → (b ≡ true → Recorded id new before after)
         → Succeeds (require b >> done after) (Recorded id new before)
     by_races false _ _ = tt

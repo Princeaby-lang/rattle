@@ -53,19 +53,19 @@ def cases():
         )
     for k in TREE:
         # Forcing a complete Church tree by folding conjunction over it, decided by conversion
-        # against true. The Agda file routes the Church boolean through a two-constructor data
-        # type (toIBool) to make Agda compute it; Lean's forceTree already lands in its Bool; in
-        # antt and smalltt converting the Church boolean against true forces the same fold.
+        # against true. The Agda file routes the Church bolean through a two-constructor data
+        # type (toIBol) to make Agda compute it; Lean's forceTree already lands in its Bol; in
+        # antt and smalltt converting the Church bolean against true forces the same fold.
         out.append(
             (
                 f"forcet{k}",
                 {
-                    "antt": f"forcet{k} : Eq {{1}} Bool (forceTree t{k}) true\nforcet{k} = refl {{1}} Bool true\n",
-                    # Lean: `decide +kernel` has the kernel alone evaluate the boolean (one evaluation, no
+                    "antt": f"forcet{k} : Eq {{1}} Bol (forceTree t{k}) true\nforcet{k} = refl {{1}} Bol true\n",
+                    # Lean: `decide +kernel` has the kernel alone evaluate the bolean (one evaluation, no
                     # elaborator-side defeq); the _rfl variant below is what one writes first and costs an
                     # elaborator-side conversion (Meta.isDefEq) on top of the kernel's re-check.
                     "lean": f"theorem forcet{k} : forceTree t{k} = true := by decide +kernel\n",
-                    "agda": f"forcet{k} : Eq (toIBool (forceTree t{k})) itrue; forcet{k} = refl\n",
+                    "agda": f"forcet{k} : Eq (toIBol (forceTree t{k})) itrue; forcet{k} = refl\n",
                     "smalltt": f"forcet{k} : Eq (forceTree t{k}) true = refl\n",
                 },
             )

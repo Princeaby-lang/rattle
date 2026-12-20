@@ -9,7 +9,7 @@ from Rattle.wide_run.specs.Run use
     Act, AreBytes, AreWords, Around, Bytes, Comes, Ends, Explains, Fresh, Fun, IsCallOrReturn, Junk,
     LeavesRom, MayDo, MayDoLikewise, MayGetStuck, Mem, Refinement, call, comes_later, comes_now,
     ends_later, ends_now, go, grant, refill, ret, stuck
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use subst, sym, ◌≡◌
@@ -23,10 +23,10 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
         → ((z' : Junk) → Opens start m (k' z') n')
         → Opens start m t n
 
-  pub data Trails : (target_moved : Bool) → f.S → Mem → f'.S → Mem → Type 0 where
+  pub data Trails : (target_moved : Bol) → f.S → Mem → f'.S → Mem → Type 0 where
     source_halts :
-        {moved : Bool} {s : f.S} {t : f'.S} {m n : Mem} → f.act s m ≡ stuck → Trails moved s m t n
-    source_steps : {moved : Bool} {s : f.S} {t : f'.S} {m n : Mem} (k : Junk → f.S) (m' : Mem)
+        {moved : Bol} {s : f.S} {t : f'.S} {m n : Mem} → f.act s m ≡ stuck → Trails moved s m t n
+    source_steps : {moved : Bol} {s : f.S} {t : f'.S} {m n : Mem} (k : Junk → f.S) (m' : Mem)
         → f.act s m ≡ go k m'
         → (z : Junk) → Trails moved (k z) m' t n
         → Trails moved s m t n
@@ -34,12 +34,12 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
         → f.act s m ≡ go k m'
         → (z : Junk) → R (k z) m' t n
         → Trails true s m t n
-    target_steps : {moved : Bool} {s : f.S} {t : f'.S} {m n : Mem} (k' : Junk → f'.S) (n' : Mem)
+    target_steps : {moved : Bol} {s : f.S} {t : f'.S} {m n : Mem} (k' : Junk → f'.S) (n' : Mem)
         → f'.act t n ≡ go k' n'
         → ((z' : Junk) → Trails true s m (k' z') n')
         → Trails moved s m t n
     both_call :
-        {moved : Bool} {s : f.S} {t : f'.S} {m : Mem} (g : ℕ) (ws : List ℕ)
+        {moved : Bol} {s : f.S} {t : f'.S} {m : Mem} (g : ℕ) (ws : List ℕ)
         (k : List ℕ → Junk → f.S) (k' : List ℕ → Junk → f'.S)
         → f.act s m ≡ call g ws k
         → f'.act t m ≡ call g ws k'
@@ -49,7 +49,7 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
             → LeavesRom m at
             → Opens (k rs) (refill m at w) (k' rs z') (refill m at w))
         → Trails moved s m t m
-    both_return : {moved : Bool} {s : f.S} {t : f'.S} {m : Mem} (rs : List ℕ)
+    both_return : {moved : Bol} {s : f.S} {t : f'.S} {m : Mem} (rs : List ℕ)
         → f.act s m ≡ ret rs
         → f'.act t m ≡ ret rs
         → Trails moved s m t m
@@ -59,10 +59,10 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
     abbrev Offers : Act f.S → Type 0
     Offers stuck = ⊥
     Offers (go k m') =
-        (z : Junk) (moved : Bool) (t : f'.S) (n : Mem) → Trails moved (k z) m' t n → Ends f' t n
+        (z : Junk) (moved : Bol) (t : f'.S) (n : Mem) → Trails moved (k z) m' t n → Ends f' t n
     Offers _ = Unit {0}
 
-    answer : {moved : Bool} {s : f.S} {t : f'.S} {m n : Mem}
+    answer : {moved : Bol} {s : f.S} {t : f'.S} {m n : Mem}
         → Trails moved s m t n
         → Offers (f.act s m)
         → Ends f' t n
@@ -109,12 +109,12 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
       abbrev CanFollow : f'.S → Mem → Type 0
       CanFollow t n = MayGetStuck f start first ⊎ Followed n (f'.act t n)
 
-      abbrev OnArriving : (moved : Bool) → Type 0
+      abbrev OnArriving : (moved : Bol) → Type 0
       OnArriving false = Unit {0}
       OnArriving true =
           (s : f.S) (m : Mem) (t : f'.S) (n : Mem) → R s m t n → IsReached s m → CanFollow t n
 
-      follow_once : {moved : Bool} {s : f.S} {t : f'.S} {m n : Mem}
+      follow_once : {moved : Bol} {s : f.S} {t : f'.S} {m n : Mem}
           → Trails moved s m t n
           → OnArriving moved
           → IsReached s m
@@ -131,7 +131,7 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
       follow_once {m} (both_return rs e e') _ reached =
           inr (subst (Followed m) (sym e') (reached (ret rs) m (comes_now e)))
 
-      follow : (moved : Bool) {s : f.S} {t : f'.S} {m n : Mem}
+      follow : (moved : Bol) {s : f.S} {t : f'.S} {m n : Mem}
           → Trails moved s m t n
           → IsReached s m
           → CanFollow t n
@@ -148,7 +148,7 @@ mod _ (f f' : Fun) (R : f.S → Mem → f'.S → Mem → Type 0) where
 
       follow_to : {action : Act f'.S} {last n : Mem} {t : f'.S}
           → Comes f' action last t n
-          → (moved : Bool) (s : f.S) (m : Mem) → Trails moved s m t n
+          → (moved : Bol) (s : f.S) (m : Mem) → Trails moved s m t n
           → IsReached s m
           → Explained action last
       follow_to {action} {last} (comes_now e) moved _ _ h reached = elim (follow moved h reached) [

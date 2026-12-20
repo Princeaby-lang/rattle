@@ -3,11 +3,11 @@
 
 -- A walk of a function needs its join only at the function's registers.
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.mid.specs.Graph use Line, graph
 from Rattle.mid.specs.Shape use end_regs, line_reads, line_writes
 from Rattle.mid.types use Func, Operand
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Entering use Each-read, each_write
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Lines use
     below_in, end_reads, line_reads_lem, writes_are
@@ -20,7 +20,7 @@ use std.List.Memᴰ
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-mod _ (f : Func) (good : Good f) (j j' : ℕ → Option (ℕ × ℕ)) (O : List ℕ) (P : ℕ → Option ℕ)
+mod _ (f : Func) (god : God f) (j j' : ℕ → Option (ℕ × ℕ)) (O : List ℕ) (P : ℕ → Option ℕ)
     (F : Scoped (graph f) j O P) (low : (r : ℕ) → r < f.nregs → j' r ≡ j r)
     (high : (r : ℕ) → f.nregs ≤ r → j' r ≡ none) where
   -- a join register of j' is a register of f
@@ -29,10 +29,10 @@ mod _ (f : Func) (good : Good f) (j j' : ℕ → Option (ℕ × ℕ)) (O : List 
       either (r < f.nregs) r f.nregs (λ l. l) λ h. absurd (none-ne-some a (sym (high r h) ∙ e))
 
   written_low : (r a : ℕ) (q : Option ℕ) → WrittenAt (graph f) j O r a q → r < f.nregs
-  written_low r a q (param m) = below_in f.nregs (graph f).params r good.1.params m
+  written_low r a q (param m) = below_in f.nregs (graph f).params r god.1.params m
   written_low r a q (line {b} {i} {x} m row w) =
       let (c, at, e) = row in
-      below_in f.nregs (line_writes x) r (each_write f.nregs c.0 i x e (good.1.lines b c at))
+      below_in f.nregs (line_writes x) r (each_write f.nregs c.0 i x e (god.1.lines b c at))
         (rw (writes_are x) at w)
 
   to_j : (r a : ℕ) (q : Option ℕ) → WrittenAt (graph f) j' O r a q → WrittenAt (graph f) j O r a q
@@ -50,7 +50,7 @@ mod _ (f : Func) (good : Good f) (j j' : ℕ → Option (ℕ × ℕ)) (O : List 
       → r < f.nregs
   read_low b i r x o row inside names =
       let (c, at, e) = row in
-      below_in f.nregs (line_reads x) r (Each-read f.nregs c.0 i x e (good.1.lines b c at))
+      below_in f.nregs (line_reads x) r (Each-read f.nregs c.0 i x e (god.1.lines b c at))
         (line_reads_lem x o r inside names)
 
   pub Scoped-moved : Scoped (graph f) j' O P
@@ -84,7 +84,7 @@ mod _ (f : Func) (good : Good f) (j j' : ℕ → Option (ℕ × ℕ)) (O : List 
         (low r near ∙ jr, (a, q, to_j' r a q w, above, below));
     end_reads = λ b r c o m at inside names.
         let near =
-          below_in f.nregs (end_regs c.1) r (good.1.ends b c at) (end_reads c.1 o r inside names) in
+          below_in f.nregs (end_regs c.1) r (god.1.ends b c at) (end_reads c.1 o r inside names) in
         let (jr, (a, q, w, above)) = F.end_reads b r c o m at inside names in
         (low r near ∙ jr, (a, q, to_j' r a q w, above));
     no_self = λ b i d s a₀ m row jr.

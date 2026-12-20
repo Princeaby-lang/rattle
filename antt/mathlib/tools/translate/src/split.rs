@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Cuts large proofs into lemmas while tr.rs translates them, so that antt can check each part in little time and memory.
-//! run.rs translates each item through `translate` here, which tries again with smaller parts if the text is still too long.
+//! Cuts large profs into lemmas while tr.rs translates them, so that antt can check each part in little time and memory.
+//! run.rs translates each item through `translate` here, which tries again with smaller parts if the text is still to long.
 use crate::base;
 use crate::kernel::T;
 use crate::level;
@@ -15,7 +15,7 @@ use std::sync::LazyLock;
 
 /// A part of this many nodes becomes a lemma at the first try.
 const FIRST_LIMIT: usize = 12_000;
-/// A slot is too long if its text, or its fill_cost, passes these.
+/// A slot is to long if its text, or its fill_cost, passes these.
 const BYTES: usize = 900_000;
 const FILL: usize = 10_000_000;
 /// An estimate of antt's work on what the text leaves out (the types of λs and records, the ends of paths).
@@ -37,7 +37,7 @@ static CHOSEN: LazyLock<std::sync::Mutex<Map<level::ItemId, usize>>> = LazyLock:
 pub fn translate(t: &mut Tr, i: level::ItemId) -> crate::decl::Done {
     let chosen = CHOSEN.lock().unwrap().get(&i).copied();
     let mut limit = chosen.unwrap_or(FIRST_LIMIT);
-    loop {
+    lop {
         LIMIT.set(limit);
         let mut d = t.translate(i, true);
         if d.fail.is_some() && crate::lines::on() { crate::lines::OFF.set(true); d = t.translate(i, true); crate::lines::OFF.set(false) }
@@ -59,12 +59,12 @@ pub struct Split {
     /// The total size of the statements of the steps (see long_step) that were left in place.
     load: usize,
     /// The step that is being made.
-    inside: Option<(Sh, E, bool)>,
+    inside: Option<(Sh, E, bol)>,
     /// The steps that became lemmas, each as the lemma at its locals.
-    pub steps: Map<(Sh, E, bool), (A, T)>,
+    pub steps: Map<(Sh, E, bol), (A, T)>,
     /// The same lemmas by their closed statements, each with the locals whose codes it takes.
-    pub closed: Map<(Sh, bool, E, Vec<u32>), (A, Vec<bool>, T)>,
-    /// The whole proof, if the item is a theorem. It doesn't become a lemma.
+    pub closed: Map<(Sh, bol, E, Vec<u32>), (A, Vec<bol>, T)>,
+    /// The whole prof, if the item is a theorem. It doesn't become a lemma.
     pub whole: Option<E>,
     /// The names for AN::Unfold, by its key.
     pub unfolds: Vec<Vec<String>>,
@@ -77,15 +77,15 @@ impl Tr {
     pub fn split(&mut self, r: A, e: E, p: E, s: Sh, t: T, from: usize) -> (A, T) {
         let (w, limit) = (self.weight() - from, LIMIT.get());
         if w < limit / 2 { if w < 100 { self.l.split.refused = 0 } return (r, t) }
-        if self.open.is_none() || !self.l.in_proof || w < self.l.split.refused * 3 / 2 || self.l.split.whole == Some(e) { return (r, t) }
+        if self.open.is_none() || !self.l.in_prof || w < self.l.split.refused * 3 / 2 || self.l.split.whole == Some(e) { return (r, t) }
         let size = self.l.o.dag_size(&[r]);
         if size < limit { self.l.split.refused = w; return (r, t) }
         self.make_lemma(r, e, p, s, t, from, Some(size))
     }
-    /// The step of Tr::across on the proof t. Below FIRST_LIMIT, a long step becomes a lemma that all its uses share.
-    pub fn long_step(&mut self, t: A, s: Sh, p: E, enc: bool) -> Option<A> {
+    /// The step of Tr::across on the prof t. Below FIRST_LIMIT, a long step becomes a lemma that all its uses share.
+    pub fn long_step(&mut self, t: A, s: Sh, p: E, enc: bol) -> Option<A> {
         let limit = LIMIT.get();
-        if limit >= FIRST_LIMIT || self.open.is_none() || self.l.split.whole.is_none() || !self.l.in_proof || self.l.split.inside == Some((s, p, enc)) { return None }
+        if limit >= FIRST_LIMIT || self.open.is_none() || self.l.split.whole.is_none() || !self.l.in_prof || self.l.split.inside == Some((s, p, enc)) { return None }
         if !matches!(self.shape(s), Shape::Ex(_) | Shape::Pi(..) | Shape::And(..) | Shape::Or(..) | Shape::Iff(..)) { return None }
         if let Some(&(f, tr)) = self.l.split.steps.get(&(s, p, enc)) { self.cx.push(tr); return Some(self.l.o.app(f, t)) }
         let form = self.form_ty(s, p);
@@ -99,7 +99,7 @@ impl Tr {
             return Some(self.l.o.app(f, t));
         }
         let (m, from, load) = (self.cx.mark(), self.weight(), self.l.split.load);
-        let h = self.fresh_over(u32::MAX, p, proof_tag(if enc { s } else { EL }), &[p], t);
+        let h = self.fresh_over(u32::MAX, p, prof_tag(if enc { s } else { EL }), &[p], t);
         let hv = self.var(h, false);
         let outer = self.l.split.inside.replace((s, p, enc));
         let r = self.across(hv, s, p, enc);

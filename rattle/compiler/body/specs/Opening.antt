@@ -13,10 +13,10 @@ from RattleLanguage.Options use bind, find, is_some, only_if, repeat, traverse, 
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionId, GenericArg, Local, Operand, Statement, Term, TermIndex,
     TraitId, Ty, arm, assign, block, call, construct, copy, extract, function, known, local_types,
-    loop, otherwise, part_term, seq, skip, switch, type_term, unit, with_storage, with_witness
-from native.Bool use eqb, ltb
+    lop, otherwise, part_term, seq, skip, switch, type_term, unit, with_storage, with_witness
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -94,7 +94,7 @@ mod _ (generic : Function) where
   outermost_locals terms = declare_locals (some unit) terms (record { of = λ _. none; next = 0 })
 
 -- `cursor` and `table` are `generic`'s `cursor_local` and `table_local`.
-mod _ (opens : FunctionId → Bool) (openings : List Opening) (cursor table : Local)
+mod _ (opens : FunctionId → Bol) (openings : List Opening) (cursor table : Local)
     (generic : Function) where
   abbrev pub as_opening : Statement → Option (Local × List GenericArg × List Operand)
   as_opening (call x (function id given) operands) = only_if (opens id) (x, given, operands)
@@ -145,7 +145,7 @@ mod _ (opens : FunctionId → Bool) (openings : List Opening) (cursor table : Lo
     in_statement terms locals (switch subject arms) = do
       some (switch (← rename_operand terms.of locals.of subject) (← in_arms terms locals arms))
     in_statement terms locals (block body) = do some (block (← in_body terms locals body))
-    in_statement terms locals (loop body) = do some (loop (← in_body terms locals body))
+    in_statement terms locals (lop body) = do some (lop (← in_body terms locals body))
     in_statement terms locals simple = rename_statement terms.of locals.of simple
 
     pub in_arms : (terms locals : Numbers) → Arms → Option Arms

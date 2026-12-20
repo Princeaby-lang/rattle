@@ -9,7 +9,7 @@ check_guard() {
 
     sed -i '/Drop for MutexGuard/,/^}/s/unsafe { lock::release(self.lock) }/let _lock = self.lock;/' "$here/std/src/sync/mutex.rt"
     sed -i -e "$drops{/let \(callee\|declared\) =/,/returning refl/{/returning refl/!d}}" \
-        -e "$drops{/have \[ .post. \]/d}" "$here/std/proofs/Concurrency/Sync/Mutex.antt"
+        -e "$drops{/have \[ .post. \]/d}" "$here/std/profs/Concurrency/Sync/Mutex.antt"
     fails std "a guard's drop that keeps the lock" Sync/Mutex.antt caller.thread.owes paying debt_for
 }
 
@@ -18,7 +18,7 @@ hold() {
     local function="fn hold(mutex: &Mutex<u8, Leveled>) requires { mutex.now ≡ $1 } { let _guard = mutex.lock(); $2 }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
-    echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as hold-default_tactic' >> "$here/counter/proofs/Lib.antt"
+    echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as hold-default_tactic' >> "$here/counter/profs/Lib.antt"
 }
 
 # count_locked STEP adds a function that counts down under a mutex with a level, and never claims to end.
@@ -27,54 +27,54 @@ count_locked() {
 { let guard = mutex.lock(); while left > 0 { left -= $1; } guard.unlock(); }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
-    edit counter/proofs/Invariants.antt 'ThisTarget⦄ where' "ThisTarget⦄ where
-from Rattle.counter.crate.given use count_locked-loop-left-measure-given"
-    cat >> "$here/counter/proofs/Invariants.antt" << 'END'
-abbrev pub count_locked-loop-left-measure {𝓁} : count_locked-loop-left-measure-given {𝓁}
-count_locked-loop-left-measure now = now.left
+    edit counter/profs/Invariants.antt 'ThisTarget⦄ where' "ThisTarget⦄ where
+from Rattle.counter.crate.given use count_locked-lop-left-measure-given"
+    cat >> "$here/counter/profs/Invariants.antt" << 'END'
+abbrev pub count_locked-lop-left-measure {𝓁} : count_locked-lop-left-measure-given {𝓁}
+count_locked-lop-left-measure now = now.left
 END
 
-    edit counter/proofs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+    edit counter/profs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
+mod profs ⦃this_target : ThisTarget⦄ where
 from Rattle.counter.crate.needs use count_locked-needs
 from std.Path use refl
 pub mod Sums"
-    cat >> "$here/counter/proofs/Lib.antt" << 'END'
+    cat >> "$here/counter/profs/Lib.antt" << 'END'
 pub count_locked {𝓁} : count_locked-needs {𝓁}
 count_locked = record {
-  loop-left-settled = λ _ _ _. refl;
-  overflow_sub-left = λ known. omega only known.loop-left-test.is;
-  loop-left-smaller = λ known. omega only (known.left.is, known.loop-left-test.is);
+  lop-left-settled = λ _ _ _. refl;
+  overflow_sub-left = λ known. omega only known.lop-left-test.is;
+  lop-left-smaller = λ known. omega only (known.left.is, known.lop-left-test.is);
   unlock-releases = λ _. refl;
 }
 END
 }
 
-# stay LEVEL adds a loop with no measure, before a mutex at that level is unlocked.
+# stay LEVEL adds a lop with no measure, before a mutex at that level is unlocked.
 stay() {
-    local function="fn stay(mutex: &Mutex<u8, Leveled>, stays: bool) requires { mutex.now ≡ $1 }
+    local function="fn stay(mutex: &Mutex<u8, Leveled>, stays: bol) requires { mutex.now ≡ $1 }
 { let guard = mutex.lock(); while stays {} guard.unlock(); }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
-    edit counter/proofs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+    edit counter/profs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
+mod profs ⦃this_target : ThisTarget⦄ where
 pub from Rattle.core.specs.Lemmas.Auto use auto as stay-default_tactic
 pub mod Sums"
 }
 
-# serve LEVEL adds an endless loop that calls a partial function under a mutex at that level.
+# serve LEVEL adds an endless lop that calls a partial function under a mutex at that level.
 serve() {
     local function="fn serve(mutex: &Mutex<u8, Leveled>) requires { mutex.now ≡ $1 }
-{ loop { let guard = mutex.lock(); hang(); guard.unlock(); } }"
+{ lop { let guard = mutex.lock(); hang(); guard.unlock(); } }"
 
-    edit counter/src/main.rt 'fn count<' "fn hang() { loop {} } $function"$'\n''fn count<'
-    edit counter/proofs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+    edit counter/src/main.rt 'fn count<' "fn hang() { lop {} } $function"$'\n''fn count<'
+    edit counter/profs/Lib.antt 'pub mod Sums' "from RattleGenerated.Prelude use ThisTarget
+mod profs ⦃this_target : ThisTarget⦄ where
 from Rattle.counter.crate.needs use serve-needs
 from RattleLanguage.Options use is_some
 from std.Path use ap, refl, ◌∙◌
 pub mod Sums"
-    cat >> "$here/counter/proofs/Lib.antt" << 'END'
+    cat >> "$here/counter/profs/Lib.antt" << 'END'
 pub serve {𝓁} : serve-needs {𝓁}
 serve = record {
   hang-owes_nothing = λ known. known.lock-guard.ensures.value.is_owed ∙ ap is_some known.requires;
@@ -89,7 +89,7 @@ give_back() {
 spec { λ run. releasing (λ _ _. any_effects) (λ _ guard. guard.debt) run } { $1 }"
 
     edit counter/src/main.rt 'fn count<' "$function"$'\n''fn count<'
-    echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as give_back-default_tactic' >> "$here/counter/proofs/Lib.antt"
+    echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as give_back-default_tactic' >> "$here/counter/profs/Lib.antt"
 }
 
 # pass_closure BOUND BODY adds a closure that claims to pay a guard's debt, and a function that takes it.
@@ -105,17 +105,17 @@ fn pass_closure() {
     edit counter/src/main.rt 'fn count<' "$functions"$'\n''fn count<'
     echo 'pub from RattleDescriptions.Locking use paying' >> "$here/counter/specs/Lib.antt"
     echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as pass_closure-closure-1-FnOnce-call_once-default_tactic' \
-        >> "$here/counter/proofs/Lib.antt"
+        >> "$here/counter/profs/Lib.antt"
 }
 
 check_counter() {
     edit forks/src/main.rt 'taken.now ≡ Some 1' 'taken.now ≡ Some 3'
     fails forks 'joining a child that may wait for a lock that is held' join_under_lock beside-ends
 
-    hold None 'loop {}'
+    hold None 'lop {}'
     proves counter 'holding a mutex with no level for ever'
 
-    hold 'Some 1' 'loop {}'
+    hold 'Some 1' 'lop {}'
     fails counter 'holding a mutex with a level for ever' lock-_guard-owes_nothing
 
     hold 'Some 1' ''
@@ -143,16 +143,16 @@ check_counter() {
     fails counter 'a closure that pays, for a plain bound' 'unless it is passed as `OnAccount`'
 
     count_locked 1
-    proves counter 'a loop that ends, under a mutex with a level'
+    proves counter 'a lop that ends, under a mutex with a level'
 
     count_locked 0
-    fails counter 'a loop that may not end, under a mutex with a level' loop-left-smaller
+    fails counter 'a lop that may not end, under a mutex with a level' lop-left-smaller
 
     stay None
-    proves counter 'an endless loop before unlocking a mutex with no level'
+    proves counter 'an endless lop before unlocking a mutex with no level'
 
     stay 'Some 1'
-    fails counter 'an endless loop before unlocking a mutex with a level' loop-stays-owes_nothing
+    fails counter 'an endless lop before unlocking a mutex with a level' lop-stays-owes_nothing
 
     serve None
     proves counter 'a partial call before unlocking a mutex with no level'

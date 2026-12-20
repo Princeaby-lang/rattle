@@ -21,17 +21,17 @@ inductive Tracker
 
 structure CetControl where
   /-- Calls and returns use the shadow stack. -/
-  shStkEn : Bool
+  shStkEn : Bol
   /-- WRSS may write the shadow stack. -/
-  wrShStkEn : Bool
+  wrShStkEn : Bol
   /-- Indirect branches must land on ENDBR. -/
-  endbrEn : Bool
+  endbrEn : Bol
   /-- Pages marked in the legacy map may be entered anywhere. -/
-  legIwEn : Bool
+  legIwEn : Bol
   /-- A prefix may exempt a branch. -/
-  noTrackEn : Bool
+  noTrackEn : Bol
   /-- Entering a legacy page does not suppress tracking. -/
-  suppressDis : Bool
+  suppressDis : Bol
   tracker : Tracker
   /-- The page at which a map with one bit for each page of code starts. -/
   legacyMap : Bits 52

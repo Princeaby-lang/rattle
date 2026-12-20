@@ -109,7 +109,7 @@ fn a_list_that_cannot_be_had_is_refused_in_words() {
     for host in [none, one] {
         assert_eq!(
             refused(host, r#"["two"]"#),
-            format!(r#"{at}names "two", which requires "one"; name it too"#)
+            format!(r#"{at}names "two", which requires "one"; name it to"#)
         );
     }
     // a host with no extension built in does not pass the key over

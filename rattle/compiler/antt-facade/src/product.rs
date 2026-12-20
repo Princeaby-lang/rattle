@@ -28,7 +28,7 @@ pub(crate) fn as_file(term: &str) -> String {
 }
 
 /// Whether a name in the term may have this in it. One with an escape isn't spelled as it is written.
-pub(crate) fn may_spell(term: &str, part: &str) -> bool {
+pub(crate) fn may_spell(term: &str, part: &str) -> bol {
     term.contains(part) || term.contains(ESCAPE_OPEN)
 }
 
@@ -82,7 +82,7 @@ impl Product {
 /// Whether some λ in a term has this name at any other position among its binders. It skips tuple,
 /// record and implicit binders. It reads the text as a snippet at column 0, and finds no binders if
 /// that doesn't parse.
-pub fn binds_elsewhere(text: &str, name: &str, position: usize) -> bool {
+pub fn binds_elsewhere(text: &str, name: &str, position: usize) -> bol {
     // This only saves parsing. A pattern counts as `_`.
     if name != "_" && !may_spell(text, name) {
         return false;

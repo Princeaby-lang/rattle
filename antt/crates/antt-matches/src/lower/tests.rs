@@ -134,7 +134,7 @@ fn body(p: &mut Prelude, id: u32, head: Option<Val>, names: &'static [u32]) {
 }
 
 /// `term args ≡ expected : ty`: the clause holds by `refl`.
-fn holds(p: &mut Prelude, term: &Rc<Term>, args: &[Val], expected: Val, ty: Val) -> bool {
+fn holds(p: &mut Prelude, term: &Rc<Term>, args: &[Val], expected: Val, ty: Val) -> bol {
     let f = ok(p.m.eval(term));
     let value = apply(p, f, args);
     ok(judge::converts(&mut p.m, value, expected, ty)).is_ok()
@@ -264,7 +264,7 @@ fn a_position_that_is_not_plain_is_carried_and_the_motive_takes_the_later_ones()
 fn a_position_is_carried_only_along_those_on_which_it_rests() {
     // data Q : (n : ℕ) → Fin n → Fin n → Type 0
     let mut p = Prelude::new();
-    let three = |m: &mut Model, names: [&str; 3], outer: bool| {
+    let three = |m: &mut Model, names: [&str; 3], outer: bol| {
         let made = |m: &mut Model, name, ty| match outer {
             true => m.outer(name, ty),
             false => m.generic(name, ty),
@@ -338,7 +338,7 @@ fn keep() {
     //                         (λ b' a' t'. b') n q b a t ]) refl
     // (The motive's y prints as n, the declaration's name for the index; the kernel's method binds a
     // hypothesis after t, which the surface form does not show.)
-    // (9.4: the root's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
+    // (9.4: the rot's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
     assert_eq!(
         p.m.show_term(&term),
         "(λ A. (λ n. (λ b. ((λ elim. (λ v. ((elim n v) refl))) (λ y. (λ y. \
@@ -403,7 +403,7 @@ fn tail() {
     body(&mut p, 0, Some(rc), &[0, 2, 3, 4]);
     let term = made(compile(&mut p.m, &f));
     // X/TR1-tail, binder for binder: e₁ prints as q, e' as q', n a v as p1001 p1002 p1003.
-    // (9.4: the root's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
+    // (9.4: the rot's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
     assert_eq!(
         p.m.show_term(&term),
         "(λ m. ((λ elim. (λ x. (λ b. ((elim (suc m) x) refl b)))) (λ y. (λ y. (elim_Vec A \
@@ -472,7 +472,7 @@ fn one_element() {
     // f s x b = (elim x as (λ y x'. (q : Id ⊤ y s) (b' : ℕ) → G s (J ⊤ y (λ k _. D k) x' s q) b')
     //   [ d t n ↦ λ q b'. J ⊤ t (λ _ q'. (b'' : ℕ) → G s (J ⊤ t (λ k _. D k) (d t n) s q') b'')
     //                       (λ b''. r t n b'') s q b' ]) refl b
-    // (9.4: the root's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
+    // (9.4: the rot's eliminator is bound by a `let`, which the model states by a β-redex at `λ ȳ x'. elim_X … ȳ x'`.)
     assert_eq!(
         p.m.show_term(&term),
         "(λ s. ((λ elim. (λ x. (λ b. ((elim s x) refl b)))) (λ y. (λ y. (elim_D \
@@ -1079,13 +1079,13 @@ fn run_fixture(dir: &std::path::Path) -> String {
 #[test]
 #[ignore = "wants the fixtures' folder; run by name"]
 fn the_nights_fixtures() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fx-local");
-    let Ok(dirs) = std::fs::read_dir(root) else {
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fx-local");
+    let Ok(dirs) = std::fs::read_dir(rot) else {
         return;
     };
     let mut dirs: Vec<_> = dirs.flatten().map(|d| d.path()).collect();
     dirs.sort();
-    std::panic::set_hook(Box::new(|_| {}));
+    std::panic::set_hok(Box::new(|_| {}));
     let mut counts = std::collections::BTreeMap::new();
     for dir in dirs {
         let name = dir.file_name().unwrap().to_string_lossy().into_owned();

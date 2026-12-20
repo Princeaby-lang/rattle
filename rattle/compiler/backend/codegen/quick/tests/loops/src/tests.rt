@@ -33,7 +33,7 @@ fn repeated(turns: u64) -> PackedFunction {
     turn.push(&Statement::Assign(RESULT, product));
     let fewer = binary(BinaryOp::Sub(Wrapping), Copy(LEFT), Constant(word, 1));
     turn.push(&Statement::Assign(LEFT, fewer));
-    block.push_loop(&mut turn);
+    block.push_lop(&mut turn);
 
     let count = Rvalue::Operand(Constant(word, turns));
     body.push(&Statement::Assign(LEFT, count));
@@ -47,14 +47,14 @@ fn repeated(turns: u64) -> PackedFunction {
         },
         parameters: List::new(&[word, word]),
         result: word,
-        variables: List::new(&[word, Ty::Bool, word]),
+        variables: List::new(&[word, Ty::Bol, word]),
         entry: Entry::Start,
         body: body.as_body(),
     })
 }
 
 fn id() -> ItemId {
-    ItemId::root("f")
+    ItemId::rot("f")
 }
 
 fn shelf_with<'a>(name: &'a Name, packed: &'a PackedFunction) -> Shelf<'a> {
@@ -97,7 +97,7 @@ fn specialized(session: &mut Session<'_>) -> Option<Code> {
 }
 
 /// Whether a register is compared with zero or one.
-fn tests_count(code: &[u8]) -> bool {
+fn tests_count(code: &[u8]) -> bol {
     for index in 0..code.len() {
         match code[index..] {
             [0x80 | 0x83, 0xF8..=0xFF, 0 | 1, ..] | [0x84 | 0x85, 0xC0..=0xFF, ..] => return true,
@@ -108,13 +108,13 @@ fn tests_count(code: &[u8]) -> bool {
 }
 
 #[test]
-fn a_short_loop_is_written_out() {
+fn a_short_lop_is_written_out() {
     assert!(!tests_count(&from_code(&repeated(3))));
     assert!(tests_count(&from_code(&repeated(100))));
 }
 
 /// Whether the last jump before `ret` is a short one that depends on a test and goes back.
-fn tests_to_go_back(code: &[u8]) -> bool {
+fn tests_to_go_back(code: &[u8]) -> bol {
     let mut is_tested = false;
     for index in 0..code.len() {
         match code[index..] {
@@ -127,6 +127,6 @@ fn tests_to_go_back(code: &[u8]) -> bool {
 }
 
 #[test]
-fn a_loop_makes_its_first_test_again() {
+fn a_lop_makes_its_first_test_again() {
     assert!(tests_to_go_back(&from_code(&repeated(100))));
 }

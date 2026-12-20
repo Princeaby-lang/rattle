@@ -62,7 +62,7 @@ mod distant {
 }
 
 fn start_any<V: Vehicle>() -> u8 {
-    impl Vehicle for bool {
+    impl Vehicle for bol {
         type Motor = Drive;
     }
     V::Motor::start()
@@ -93,8 +93,8 @@ pub fn check() {
     }
 
     assert!(local::sum() == 3 && right::LEFT == 1);
-    assert!(shelf::one().twice() == shelf::hidden() && shelf::Book.pages() == 3);
+    assert!(shelf::one().twice() == shelf::hidden() && shelf::Bok.pages() == 3);
     assert!(Engine::to_string(&Engine) == 6 && A + Q + RIGHT == 4);
     assert!(u16::MAX == 7 && u16::MIN == 0);
-    assert!(start_any::<bool>() == 5 && <bool as Vehicle>::Motor::start() == 4);
+    assert!(start_any::<bol>() == 5 && <bol as Vehicle>::Motor::start() == 4);
 }

@@ -8,7 +8,7 @@ from RattleDenotation.Operations use plain
 from RattleFunction.Agreement use has_byte, is_own, is_private, is_real, lies_on
 from RattleFunction.Operations use IsLocal, MayFollow, perform_local
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test, unknown_block
+from RattleFunction.Profs.Blocks use by_test, unknown_block
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.MemoryOp use
     MemoryOp, allocate_stack, expose, find_static, free_stack, load, store
@@ -22,37 +22,37 @@ from RattleMemory.Memory use
     perform_memory, pointer_into, stack
 from RattleMemory.Result use Result, assume, done, impossible, require, undefined, ◌>>=◌
 from RattleThreads.Build use Build, setting_of
-from RattleThreads.Proofs.Sharing.Births use
+from RattleThreads.Profs.Sharing.Births use
     Birth, Death, core_born, core_freed, others_after_birth, others_after_death, unknown_has_nothing
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Sharing.Blocks use
     Replaces, append_length, append_replaces, becomes_place, becomes_view, block_at, block_cases,
     block_found_at, block_padded, block_past, set_length, set_replaces, view_shape, which_has
-from RattleThreads.Proofs.Sharing.Effect use may_manage
-from RattleThreads.Proofs.Sharing.Invariant use Global, Shared, global_of, shared_with
-from RattleThreads.Proofs.Sharing.Lookup use Spans, access_cases, access_is, spans_has
-from RattleThreads.Proofs.Sharing.Pictured use Twins, plain_at, present_accessed
-from RattleThreads.Proofs.Sharing.Recorded use memory_is_defined, or_second
-from RattleThreads.Proofs.Sharing.Rewrites use
+from RattleThreads.Profs.Sharing.Effect use may_manage
+from RattleThreads.Profs.Sharing.Invariant use Global, Shared, global_of, shared_with
+from RattleThreads.Profs.Sharing.Lokup use Spans, access_cases, access_is, spans_has
+from RattleThreads.Profs.Sharing.Pictured use Twins, plain_at, present_accessed
+from RattleThreads.Profs.Sharing.Recorded use memory_is_defined, or_second
+from RattleThreads.Profs.Sharing.Rewrites use
     LocalOutcome, SharedAfter, access_made, followed, local_outcome, no_other_block, noted_range,
     on_expose, on_find_static, on_load, on_store, seen_is_current, spans_in_picture
-from RattleThreads.Proofs.Sharing.Space use both_true, locals_are_off_stack, overlapping_is_own
-from RattleThreads.Proofs.SharingLaws use IsDefined, Local, Whole
-from native.Bool use all_below_of_forall, eqb, ltb, of_all_below
+from RattleThreads.Profs.Sharing.Space use both_true, locals_are_off_stack, overlapping_is_own
+from RattleThreads.Profs.SharingLaws use IsDefined, Local, Whole
+from native.Bol use all_below_of_forall, eqb, ltb, of_all_below
 from native.List use get_elem?, length, set
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-all_blocks : (test : Block → Bool) (memory : Memory)
+all_blocks : (test : Block → Bol) (memory : Memory)
     → ((id : BlockId) (block : Block) → get_elem? memory id ≡ some block → test block ≡ true)
     → all test memory ≡ true
 all_blocks _ [] _ = refl
 all_blocks test (first ∷ rest) each =
     ap₂ ◌&&◌ (each 0 first refl) (all_blocks test rest λ id. each (suc id))
 
-each_block : (test : Block → Bool) (memory : Memory)
+each_block : (test : Block → Bol) (memory : Memory)
     → all test memory ≡ true
     → (id : BlockId) (block : Block) → get_elem? memory id ≡ some block
     → test block ≡ true
@@ -66,10 +66,10 @@ repeat_length : (count : ℕ) (block : Block) → length (repeat count block) �
 repeat_length zero _ = refl
 repeat_length (suc count) block = ap suc (repeat_length count block)
 
-abbrev if_assumed : (a b c : Bool) → Pointer × Memory → Result (Pointer × Memory)
+abbrev if_assumed : (a b c : Bol) → Pointer × Memory → Result (Pointer × Memory)
 if_assumed a b c result = assume a >>= λ _. assume b >>= λ _. assume c >>= λ _. done result
 
-all_assumed : (a b c : Bool) (result : Pointer × Memory)
+all_assumed : (a b c : Bol) (result : Pointer × Memory)
     → ¬ (if_assumed a b c result ≡ impossible)
     → (a ≡ true) × (b ≡ true) × (c ≡ true)
 all_assumed true true true _ _ = (refl, refl, refl)
@@ -287,12 +287,12 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
             let part = range pointer.address size in
             let seen = block_at own.memory block in
             let actual = block_at whole.world.memory block in
-            let is_whole : Block → Bool = λ it. eqb size it.addresses.size && is_stack it.kind in
+            let is_whole : Block → Bol = λ it. eqb size it.addresses.size && is_stack it.kind in
             let freed : Memory → Memory =
               λ memory. set memory block (record (block_at memory block) { live = false }) in
             let frees : (memory : Memory)
                 → Spans memory pointer size block
-                → (test : Bool) → is_whole (block_at memory block) ≡ test
+                → (test : Bol) → is_whole (block_at memory block) ≡ test
                 → perform_memory x86_64 o tt memory
                   ≡ (require test >>= (λ _. done (freed memory)) >>= λ after. done (tt, after)) =
               λ memory inside _ known.

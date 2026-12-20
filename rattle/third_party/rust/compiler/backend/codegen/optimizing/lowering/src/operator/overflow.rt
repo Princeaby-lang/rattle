@@ -162,7 +162,7 @@ fn in_a_word(out: &mut Builder, op: BinOp, int: Int, left: Word, right: Word) ->
 fn word_overflows(
     out: &mut Builder,
     op: BinOp,
-    signed: bool,
+    signed: bol,
     left: Word,
     right: Word,
     wrapped: Word,
@@ -211,7 +211,7 @@ fn is_against_sign(out: &mut Builder, low: Word, high: Word, term: Word) -> Test
     test(Cond::Ne, Width::W8, is_below, is_negative)
 }
 
-pub(crate) fn high_product(out: &mut Builder, signed: bool, left: Word, right: Word) -> Word
+pub(crate) fn high_product(out: &mut Builder, signed: bol, left: Word, right: Word) -> Word
     requires { Has out.old left × Has out.old right }
     ensures value {
         Gives out.old out.new result
@@ -232,7 +232,7 @@ pub(crate) fn high_product(out: &mut Builder, signed: bool, left: Word, right: W
 }
 
 /// The word that extends another to 128 bits.
-pub(crate) fn high_word(out: &mut Builder, signed: bool, low: Word) -> Word
+pub(crate) fn high_word(out: &mut Builder, signed: bol, low: Word) -> Word
     requires { Has out.old low }
     ensures value { Gives out.old out.new result λ regs. Words.high_word signed (operand regs low) }
     ensures exists { Makes out.old out.new result }
@@ -260,7 +260,7 @@ fn saturating(out: &mut Builder, op: BinOp, int: Int, left: Word, right: Word) -
 }
 
 /// Whether the order of the wrapped result tells an overflow, as lanes of the width want it.
-fn is_ordered(op: BinOp, int: Int) -> bool
+fn is_ordered(op: BinOp, int: Int) -> bol
     ensures { result ≡ Words.is_ordered op int.width int.signed }
 {
     match (op, int.width, int.signed) {
@@ -337,8 +337,8 @@ fn passes_range(
         (BinOp::Add, Width::W64, true) => differs_from_both(out, wrapped, left, right),
         (BinOp::Sub, Width::W64, true) => differs_from_both(out, left, right, wrapped),
         (BinOp::Add, Width::W8 | Width::W16 | Width::W32, false) => {
-            let room = out.unary(UnOp::Not, Size::S32, right);
-            test(Cond::Ugt, int.width, left, room)
+            let rom = out.unary(UnOp::Not, Size::S32, right);
+            test(Cond::Ugt, int.width, left, rom)
         }
         (BinOp::Sub, Width::W8 | Width::W16 | Width::W32, false) => {
             test(Cond::Ult, int.width, left, right)

@@ -26,7 +26,7 @@ from RattleThreads.Machine use Task, with_task
 from RattleThreads.Runs use ProcessSteps, stays
 from X86.Init use if◌then◌else◌
 use X86.Std.List
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use Chance, Notice, Request, Request-Reply, interface
 from X86User.Linux.Mm.FileMap use demandCopiesStay
 from X86User.Linux.Monad use M, awaitReply, chance, demand, fail, failIf, getMm, modifyState, when
@@ -36,7 +36,7 @@ from X86User.Machine.Interface use OrError
 from X86User.Machine.KernelOps use admitIf, get, getModifyState, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelExit, KernelReq, KernelReq-Ans, ask, exit, pure, ret
-from std.Bool use Bool, cond, false, false≢true, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, true≢false, ◌&&◌
 from std.List use List, [], foldl, foldl-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -55,18 +55,18 @@ pub assigned_keeps : {A B : Type 0} (view : A → B) (table : ℕ → A) (id : �
     → (other : ℕ) → view (assigned table id new other) ≡ view (table other)
 assigned_keeps view table id new same other = grind_qf
 
-pub all_snoc : {A : Type 0} (test : A → Bool) (items : List A) (last : A)
+pub all_snoc : {A : Type 0} (test : A → Bol) (items : List A) (last : A)
     → List.all items test ≡ true
     → test last ≡ true
     → List.all (items ++ [ last ]) test ≡ true
 all_snoc _ [] _ _ holds = grind_qf
 all_snoc test (first ∷ rest) last before holds = grind_qf (all_snoc test rest last)
 
-count_cons : {A : Type 0} (test : A → Bool) (first : A) (rest : List A)
+count_cons : {A : Type 0} (test : A → Bol) (first : A) (rest : List A)
     → List.countP test (first ∷ rest) ≡ List.countP test rest + cond (test first) 1 0
 count_cons _ _ _ = grind_qf
 
-pub count_snoc : {A : Type 0} (test : A → Bool) (items : List A) (last : A)
+pub count_snoc : {A : Type 0} (test : A → Bol) (items : List A) (last : A)
     → List.countP test (items ++ [ last ]) ≡ List.countP test items + cond (test last) 1 0
 count_snoc _ [] _ = grind_qf
 count_snoc test (first ∷ rest) last = grind_qf (count_snoc test rest last)
@@ -77,7 +77,7 @@ pub trace_snoc : {trace : List Event} (events : List LinuxEvent) (event : LinuxE
 trace_snoc events event same =
     ap (λ it. add_event it event) same ∙ sym (foldl-append add_event [] events [ event ])
 
-pub memory_unchanged : (pages : Pages) (memory : Buffered) (stable : ThreadId → ℕ → Bool)
+pub memory_unchanged : (pages : Pages) (memory : Buffered) (stable : ThreadId → ℕ → Bol)
     → KeepsMemory pages pages memory memory stable stable
 memory_unchanged _ _ _ = record {
   same_frames = λ _ _ _. refl;
@@ -92,7 +92,7 @@ pub knows_with_events :
 knows_with_events _ it = record {
   seat = it.seat;
   task = it.task;
-  mood = it.mood;
+  mod = it.mod;
   reserved = it.reserved;
   drained = it.drained;
   seen = it.seen;
@@ -106,7 +106,7 @@ mod _ {old : Ledger} {events : List LinuxEvent} {allocations : List Allocation}
       → old.asked mapped_bytes ≤ new.asked mapped_bytes
         × old.asked unmappings ≤ new.asked unmappings
         × old.asked new_threads + cond (asks_for_thread event) 1 0 ≤ new.asked new_threads
-        × ((has_size : ℕ → Bool) → new.refused_maps has_size ≤ old.refused_maps has_size)
+        × ((has_size : ℕ → Bol) → new.refused_maps has_size ≤ old.refused_maps has_size)
         × new.refused_threads ≤ old.refused_threads + cond (refuses_thread event) 1 0
       → Accounts new (events ++ [ event ]) allocations
   accounts_event _ event (a, b, c, d, e) = record {
@@ -130,7 +130,7 @@ mod _ {old : Ledger} {events : List LinuxEvent} {allocations : List Allocation}
       → old.asked mapped_bytes + bytes_asked it ≤ new.asked mapped_bytes
         × old.asked unmappings + cond (asks_to_unmap it) 1 0 ≤ new.asked unmappings
         × old.asked new_threads ≤ new.asked new_threads
-        × ((has_size : ℕ → Bool)
+        × ((has_size : ℕ → Bol)
             → new.refused_maps has_size
               ≤ old.refused_maps has_size
                 + cond (refuses_memory it && has_size (bytes_asked it)) 1 0)
@@ -270,7 +270,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
         record {
           seat = knows.seat;
           task = elim knows.task [ inl it ↦ inl (same ∙ it) | inr it ↦ inr (it.0, same ∙ it.1) ];
-          mood = knows.mood;
+          mod = knows.mod;
           reserved = knows.reserved;
           drained = knows.drained;
           seen = knows.seen;
@@ -366,7 +366,7 @@ mod _ {setup : Setup} {slot : ℕ} where
 
 -- ## Programs
 
--- Application, so that a proof reads as one rule for each step.
+-- Application, so that a prof reads as one rule for each step.
 infixr 1 ◌◁◌
 abbrev pub ◌◁◌ : {A B : Type 0} → (A → B) → A → B
 rule ◁ rest = rule rest
@@ -378,7 +378,7 @@ mod _ {setup : Setup} (slot : ℕ) where
       → ((it : KernelReq-Ans asked) (next : Stay setup) → First it next → Second it next)
       → Asks slot stay asked First
       → Asks slot stay asked Second
-  asks_weaken _ (KernelReq.choose _) _ _ f h = λ it ok. f _ _ (h it ok)
+  asks_weaken _ (KernelReq.chose _) _ _ f h = λ it ok. f _ _ (h it ok)
   asks_weaken _ (KernelReq.getModify _) _ _ f h =
       λ now sees. let r = h now sees in (r.0, r.1, f _ _ r.2)
   asks_weaken _ (KernelReq.scanNonzero _) _ _ f h =
@@ -388,7 +388,7 @@ mod _ {setup : Setup} (slot : ℕ) where
   asks_weaken _ (KernelReq.pinRead _) _ _ f h =
       (h.0, λ now sees bytes same. let r = h.1 now sees bytes same in (r.0, r.1, f _ _ r.2))
   asks_weaken _ (KernelReq.pin _) _ _ f h = (h.0, f _ _ h.1)
-  asks_weaken _ (KernelReq.pinLoose _) _ _ f h =
+  asks_weaken _ (KernelReq.pinLose _) _ _ f h =
       (h.0, λ now sees bytes same. let r = h.1 now sees bytes same in (r.0, r.1, f _ _ r.2))
   asks_weaken _ (KernelReq.unpin _) _ _ f h = f _ _ h
   asks_weaken _ (KernelReq.load _ _) _ _ f h =
@@ -491,7 +491,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
     unfolding fail
     wp_fail _ h = record { holds = h }
 
-    pub wp_if : (test : Bool) (yes no : M A)
+    pub wp_if : (test : Bol) (yes no : M A)
         → (test ≡ true → Wp slot Returns Fails yes stay)
         → (test ≡ false → Wp slot Returns Fails no stay)
         → Wp slot Returns Fails (if test then yes else no) stay
@@ -513,7 +513,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
   wp_request _ h = record { holds = h }
 
   pub wp_await :
-      (asked : Request) (fits : Request-Reply asked → Bool) (is_over : State → Bool)
+      (asked : Request) (fits : Request-Reply asked → Bol) (is_over : State → Bol)
       {Returns : Option (Request-Reply asked) → Stay setup → Type 0}
       → IsPending stay.local.task is_over asked (admitIf fits)
         × Always slot stay (λ now.
@@ -546,10 +546,10 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
   unfolding request getModifyState
   wp_get_modify _ h = record { holds = h }
 
-  pub wp_chance : {Returns : Bool → Stay setup → Type 0} (what : Chance)
-      → ((it : Bool) → Returns it stay)
+  pub wp_chance : {Returns : Bol → Stay setup → Type 0} (what : Chance)
+      → ((it : Bol) → Returns it stay)
       → Wp slot Returns Fails (chance what) stay
-  unfolding request chance choose
+  unfolding request chance chose
   wp_chance _ h = record { holds = λ it _. h it }
 
   mod _ {Returns : Unit {0} → Stay setup → Type 0} where
@@ -559,7 +559,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
     unfolding request modifyState getModifyState KernelProg.bind
     wp_modify _ h = record { holds = h }
 
-    pub wp_when : (test : Bool) (body : M (Unit {0}))
+    pub wp_when : (test : Bol) (body : M (Unit {0}))
         → (test ≡ true → Wp slot Returns Fails body stay)
         → (test ≡ false → Returns tt stay)
         → Wp slot Returns Fails (when test body) stay
@@ -568,12 +568,12 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
     wp_when false _ _ h = wp_pure (h refl)
 
     pub wp_demand :
-        (test : Bool) → test ≡ true → Returns tt stay → Wp slot Returns Fails (demand test) stay
+        (test : Bol) → test ≡ true → Returns tt stay → Wp slot Returns Fails (demand test) stay
     unfolding demand
     wp_demand true _ h = wp_pure h
     wp_demand false never _ = absurd (false≢true never)
 
-    pub wp_fail_if : (test : Bool) (code : ℕ)
+    pub wp_fail_if : (test : Bol) (code : ℕ)
         → (test ≡ true → Fails code stay)
         → (test ≡ false → Returns tt stay)
         → Wp slot Returns Fails (failIf test code) stay

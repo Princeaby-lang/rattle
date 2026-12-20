@@ -15,7 +15,7 @@ use statements::{
 };
 use std::collections::BTreeSet;
 use std::mem::replace;
-use types::{DataRef, HeadRef, ItemRef, KindRef, ProofView};
+use types::{DataRef, HeadRef, ItemRef, KindRef, ProfView};
 
 /// An item of `RattleGlue.Shapes`.
 pub fn of_shapes(name: &str) -> Term {
@@ -144,7 +144,7 @@ impl<'a> Plan<'a> {
             return None;
         }
 
-        let key = ItemId::root(item.get().krate()).child(&part_name(item.path(), "first_value"));
+        let key = ItemId::rot(item.get().krate()).child(&part_name(item.path(), "first_value"));
         if self.in_specs.contains(&key) && !(self.is_own(id) && self.is_unstated(id)) {
             Some(Shaped { item })
         } else {
@@ -153,11 +153,11 @@ impl<'a> Plan<'a> {
     }
 
     /// Whether it is another crate's type, whose values only that crate's law shows to be owned.
-    pub(crate) fn has_foreign_law(&self, id: ItemId) -> bool {
+    pub(crate) fn has_foreign_law(&self, id: ItemId) -> bol {
         let Some(item) = self.items().find(id) else {
             return false;
         };
-        let key = ItemId::root(item.krate()).child(&part_name(item.path(), "first_values"));
+        let key = ItemId::rot(item.krate()).child(&part_name(item.path(), "first_values"));
         !self.is_own(id) && (self.in_specs.contains(&key) || self.shaped(id).is_some())
     }
 
@@ -188,11 +188,11 @@ impl<'a> Plan<'a> {
         uses
     }
 
-    /// The proof of a law assumes only other crates' laws, so none rests on itself.
+    /// The prof of a law assumes only other crates' laws, so none rests on itself.
     pub fn uses_for_first(&self, of: &Shaped<'_>) -> Uses {
         let mut uses = Vec::new();
         for id in self.reached_from(vec![of.id()]) {
-            uses.append(&mut self.for_a_proof(id, self.uses_of(id, Reach::Partial)));
+            uses.append(&mut self.for_a_prof(id, self.uses_of(id, Reach::Partial)));
         }
         uses.retain(|it| matches!(it.0, Use::Layout(_) | Use::Ownership(_) | Use::Impl(_)));
         self.add_unseen_layouts(of.id(), &mut uses);
@@ -257,7 +257,7 @@ impl<'a> Plan<'a> {
             let at = ty.arguments();
             push_each(at.values.clone(), &owners, &mut pending);
             if let Form::Other(HeadRef::Named(data)) = ty.form()
-                && data.get().proof_view() != ProofView::Custom
+                && data.get().prof_view() != ProfView::Custom
                 && !self.is_unstated(data.id())
                 && !owners.contains(&data.id())
             {
@@ -294,14 +294,14 @@ impl<'a> Plan<'a> {
     }
 }
 
-fn holds_its_arguments(ty: &Value<'_>) -> bool {
+fn holds_its_arguments(ty: &Value<'_>) -> bol {
     matches!(
         ty.form(),
         Form::Other(HeadRef::Named(_)) | Form::Tuple(_) | Form::Array(..)
     )
 }
 
-fn has_type(all: &[Value<'_>], ty: &Value<'_>) -> bool {
+fn has_type(all: &[Value<'_>], ty: &Value<'_>) -> bol {
     for other in all {
         if other.is_same_type(ty) {
             return true;

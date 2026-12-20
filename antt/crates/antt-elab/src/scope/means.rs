@@ -28,12 +28,12 @@ enum At {
 
 /// What the first name of a dotted name means ([`Scoper::head`]).
 enum Head {
-    /// a node that has members, and whether it stands at the roots, so that the names are a module's whole path
-    At(At, bool),
+    /// a node that has members, and whether it stands at the rots, so that the names are a module's whole path
+    At(At, bol),
     /// the library that is mounted at the path which so many names spell ([`crate::project::Mount`])
     Mounted(String, usize),
     /// two nodes under one name: an item that has members, and the module that a `use` line brings under the item's spelling, with its table.
-    /// The next name is looked for among the item's members first ([`Scoper::path_begins`])
+    /// The next name is loked for among the item's members first ([`Scoper::path_begins`])
     Shared(GlobalId, Arc<ModuleExports>),
     /// something that has no members, or several things that `use` lines or the prelude bring, which the first name's own reading refuses:
     /// what it is, in words
@@ -69,7 +69,7 @@ enum Step {
 #[derive(Clone, Copy)]
 pub(super) struct Dotted<'x> {
     /// it is written behind the keyword `package`: its first name is read among the libraries and `Prim` alone, whatever the text binds
-    pub(super) rooted: bool,
+    pub(super) roted: bol,
     /// its names as they are spelled, joined by dots. The keyword is none of them
     pub(super) names: &'x str,
 }
@@ -77,12 +77,12 @@ pub(super) struct Dotted<'x> {
 impl<'x> Dotted<'x> {
     /// `names` with no keyword before them.
     pub(super) fn plain(names: &'x str) -> Dotted<'x> {
-        let rooted = false;
-        Dotted { rooted, names }
+        let roted = false;
+        Dotted { roted, names }
     }
 
     /// The name at token `t` of `toks`, dotted or not. Here the lexer is asked what a dotted name begins with
-    /// ([`crate::token::segments`]). Past this nothing looks for the keyword in a spelling, where `«package».x` and `package.x` are alike.
+    /// ([`crate::token::segments`]). Past this nothing loks for the keyword in a spelling, where `«package».x` and `package.x` are alike.
     pub(super) fn at(src: &'x str, toks: &'x Tokens, t: TokIx) -> Dotted<'x> {
         let names = toks.text(src, t);
         // (only the lexer makes a dotted token, so one stands in the text)
@@ -91,7 +91,7 @@ impl<'x> Dotted<'x> {
             .flatten();
         match first {
             Some(first) if first.kind == TokKind::Rw(crate::token::Rw::Package) => Dotted {
-                rooted: true,
+                roted: true,
                 names: &names[first.text.len() + 1..],
             },
             _ => Dotted::plain(names),
@@ -102,7 +102,7 @@ impl<'x> Dotted<'x> {
 /// The name as a message states it, so that it reads back: the keyword as it is, and each name escaped where it must be.
 impl std::fmt::Display for Dotted<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self.rooted {
+        match self.roted {
             true => f.write_str(&crate::names::written_behind_package(self.names)),
             false => f.write_str(&crate::names::shown(self.names)),
         }
@@ -140,7 +140,7 @@ impl<'a, 't> Scoper<'a, 't> {
         if let Some(table) = self.taken_from.get(&unmarked) {
             return Some(Ok(table));
         }
-        // (`Prim`, or a library's root that no line has applied)
+        // (`Prim`, or a library's rot that no line has applied)
         let plain = |t: &&Arc<ModuleExports>| t.module == name && t.taken_at.is_empty();
         if let Some(table) =
             (self.frames.lines()).find_map(|it| it.qualifiers.get(&unmarked).filter(plain))
@@ -162,13 +162,13 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Whether `name`, a module's whole name, is that of the file's own module, in a text whose own path is read: a file's. (A term that a front end hands
     /// over names only the modules that its import lines name.)
-    pub(super) fn is_the_own_module(&self, name: &str) -> bool {
+    pub(super) fn is_the_own_module(&self, name: &str) -> bol {
         self.mentioned.is_some() && self.module_name.as_deref() == Some(name)
     }
 
     /// Whether the module `name`, a plain whole name, leads on to a module that the place's context holds: the loader was asked for a module below it, or a line names one. So do the file's
     /// own module, and each module above it.
-    pub(super) fn leads_on(&self, name: &str) -> bool {
+    pub(super) fn leads_on(&self, name: &str) -> bol {
         let below = |m: &str| m.strip_prefix(name).is_some_and(|r| r.starts_with('.'));
         let own = || (self.module_name.as_deref()).filter(|_| self.mentioned.is_some());
         let first_below = |all: &Vec<String>| {
@@ -181,7 +181,7 @@ impl<'a, 't> Scoper<'a, 't> {
             || self.taken_from.any(|path, _| below(path))
     }
 
-    /// The module `name` at the roots as a node, if its table is at hand or it leads on ([`Self::leads_on`]), then with no table. It is asked for.
+    /// The module `name` at the rots as a node, if its table is at hand or it leads on ([`Self::leads_on`]), then with no table. It is asked for.
     fn module_at(&self, name: String) -> Option<At> {
         let name = Unmarked::of(&name).to_string();
         self.asked.asks_for(&name);
@@ -221,7 +221,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The module `name`, a plain whole name, which is a module by the tree: it is asked for, so that the loader fetches it, and its table is given if that is at hand. `route`: the way by which
     /// the walk has come there, from a library's name on. Behind a row the loader has the module under that.
     fn child_at(&self, name: String, route: &str) -> (String, Option<Arc<ModuleExports>>) {
-        // (a child at which a library is mounted is that library's root, as behind a row)
+        // (a child at which a library is mounted is that library's rot, as behind a row)
         let mounted = self.mounted_as(&name).map(|(_, library)| library.clone());
         if mounted.is_some() {
             self.asked.goes_through_a_row();
@@ -240,8 +240,8 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Whether the module `module` has a child `name`. Of the file's own module its header tells, and of any other the `mod` lines that the session has read
     /// ([`Self::with_mod_lines`]). A text with no tree has the modules that its lines state, and so has every text below `Prim`: there a module has a child if such a module is among those, or
-    /// leads on to one. `whole`: the way began at the roots. From a name that the header brings, no way leads down in a term that a front end hands over.
-    pub(super) fn by_the_tree(&self, module: &str, name: &str, whole: bool) -> ByTheTree {
+    /// leads on to one. `whole`: the way began at the rots. From a name that the header brings, no way leads down in a term that a front end hands over.
+    pub(super) fn by_the_tree(&self, module: &str, name: &str, whole: bol) -> ByTheTree {
         if self.is_the_own_module(module) {
             return match self.own_child_named(name) {
                 Some(_) => ByTheTree::AChild,
@@ -288,7 +288,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `name` is a given child. The answer is noted for the checked file, if the text is a plug-in's or has such children.
-    pub(super) fn is_a_given_child(&self, name: &Unmarked<'_>) -> bool {
+    pub(super) fn is_a_given_child(&self, name: &Unmarked<'_>) -> bol {
         let is_one = self.given_children.contains(name);
         if !self.given_children.is_empty() || self.is_a_plugins() {
             let asked = AskedOutside::Given(name.characters().to_string(), is_one);
@@ -298,12 +298,12 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether a given child takes the name of a row that is to be made. A yes is noted. (After a no the row is in the checked file, which goes when a child takes its name.)
-    pub(super) fn some_given_child(&self, takes_it: impl Fn(&Unmarked<'_>) -> bool) -> bool {
+    pub(super) fn some_given_child(&self, takes_it: impl Fn(&Unmarked<'_>) -> bol) -> bol {
         let child = self.given_children.iter().find(|child| takes_it(child));
         child.is_some_and(|child| self.is_a_given_child(child))
     }
 
-    /// A line brings `name`. Below the header or in a named block that makes no such row, so a no is noted too.
+    /// A line brings `name`. Below the header or in a named block that makes no such row, so a no is noted to.
     pub(super) fn a_line_brings(&self, name: &Unmarked<'_>) {
         if self.mentioned.is_some() && (self.header_told || self.in_a_named_block()) {
             self.is_a_given_child(name);
@@ -312,25 +312,25 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// What the innermost of the file's own blocks that bind `name` binds it to, if that has members: a record or a data type.
     fn own_with_members(&self, name: &str) -> Option<GlobalId> {
-        match self.lookup_blocks(name) {
-            Some(Visible::Global(r)) if self.globals.looks().is_namespace(r) => Some(r),
+        match self.lokup_blocks(name) {
+            Some(Visible::Global(r)) if self.globals.loks().is_namespace(r) => Some(r),
             _ => None,
         }
     }
 
     /// Whether there is such a thing ([`Self::own_with_members`]): it hides a module's path that begins like it.
-    pub(super) fn has_members_here(&self, name: &str) -> bool {
+    pub(super) fn has_members_here(&self, name: &str) -> bol {
         self.own_with_members(name).is_some()
     }
 
     /// Whether the name that `item` of an `open` would bind means something here already ([`crate::session::entry::GuestScope::opened_outermost`]). It goes by what the
     /// host has stated, and by what the leaves found when they were read.
-    pub(crate) fn is_spoken_for(&self, item: &crate::session::entry::GuestItem) -> bool {
+    pub(crate) fn is_spoken_for(&self, item: &crate::session::entry::GuestItem) -> bol {
         let crate::session::entry::Brings::Item { path, rename } = &item.brought;
         (rename.as_ref().or(path.last())).is_some_and(|name| self.spoken_for(name))
     }
 
-    pub(crate) fn spoken_for(&self, name: &crate::names::Name) -> bool {
+    pub(crate) fn spoken_for(&self, name: &crate::names::Name) -> bol {
         let name = name.canonical();
         // (an operator's part is read as no name: so it would hide what is so spelled)
         let parts = crate::elab::parts_of(name);
@@ -339,10 +339,10 @@ impl<'a, 't> Scoper<'a, 't> {
             .any(|word| self.means_something(word))
     }
 
-    pub(super) fn means_something(&self, name: &str) -> bool {
-        self.lookup_frames(name).is_some()
+    pub(super) fn means_something(&self, name: &str) -> bol {
+        self.lokup_frames(name).is_some()
             || self.ops_at(usize::MAX).is_part(name)
-            || self.lookup_local(name).is_some()
+            || self.lokup_local(name).is_some()
             || self.frames.qualifier(name).is_some()
             || self.held(name).is_some()
             || self.leads_on(Unmarked::of(name).characters())
@@ -357,39 +357,39 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether a host lends names behind `name` alone ([`crate::session::entry::LentPath::behind`]), or refuses `name`. It hides what the header and the prelude bring.
-    pub(crate) fn is_lent_alone(&self, name: &str) -> bool {
+    pub(crate) fn is_lent_alone(&self, name: &str) -> bol {
         self.names_alone.iter().any(|alone| alone == name)
     }
 
-    /// What a dotted name begins at: the nearest binding of its first name, whatever that is. `rooted`: it is written behind `package` ([`Dotted::rooted`]).
+    /// What a dotted name begins at: the nearest binding of its first name, whatever that is. `roted`: it is written behind `package` ([`Dotted::roted`]).
     /// A binding that has no members hides what stands further out, as it does for a bare name. Such a binding is a
     /// binder, a `where`-bound function, an opened field, a constructor or a plain definition, of the file's, of a `use` line's or of the
     /// prelude's. So under a variable `r` the name `r.f` is never a path. ([`Scoper::refuse_behind_a_name_that_is_being_declared`] sees to a name that is being declared, which stands
     /// in no frame yet.)
     ///
     /// `past`: for the words of a refusal alone. What has no members is passed over, so that the refusal can say what it hides.
-    fn head(&self, rooted: bool, names: &[&str], past: bool) -> Head {
+    fn head(&self, roted: bol, names: &[&str], past: bol) -> Head {
         let first = names[0];
-        let with_members = |g: GlobalId| self.globals.looks().is_namespace(g);
+        let with_members = |g: GlobalId| self.globals.loks().is_namespace(g);
         let prim = crate::session::PRIM_MODULE_NAME;
         let module = |t: &Arc<ModuleExports>| At::Module {
             name: t.module.clone(),
             table: Some(Arc::clone(t)),
         };
         // (In a term that a front end hands over it leads only where a whole path leads there, into the modules that the term's lines name.)
-        if rooted {
+        if roted {
             let at = match first == prim {
                 true => self
                     .header()
                     .qualifiers
                     .get(&Unmarked::of(prim))
                     .map(module),
-                false => return self.at_the_roots(names, false),
+                false => return self.at_the_rots(names, false),
             };
             return at.map_or(Head::Nothing, |at| Head::At(at, true));
         }
         // a binder; then what the innermost of the file's own blocks that bind the name binds it to
-        if self.lookup_local(first).is_some() && !past {
+        if self.lokup_local(first).is_some() && !past {
             return Head::NoMembers("a local variable");
         }
         if let Some((block, beside)) = self.block_named(first) {
@@ -409,7 +409,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let gives_way = child.is_some() && self.frames.nearest_is_of_the_module(first);
         const OPENED: &str = "a field that an `open` line brings";
         let mut by_a_star = false;
-        match self.lookup_blocks(first).filter(|_| !gives_way) {
+        match self.lokup_blocks(first).filter(|_| !gives_way) {
             Some(Visible::Global(r)) if with_members(r) => return Head::At(At::Type(r), false),
             Some(_) if past => {}
             // (It yields to a path. So the walk is that of a reading which elaborates nothing, and does not know the name.)
@@ -433,7 +433,7 @@ impl<'a, 't> Scoper<'a, 't> {
             None if self.is_lent_alone(first) => return Head::Nothing,
             None => {}
         }
-        // a child of this module: its `mod` line puts it in the module's scope. (The one name is not the child's whole path, so it does not stand at the roots.)
+        // a child of this module: its `mod` line puts it in the module's scope. (The one name is not the child's whole path, so it does not stand at the rots.)
         if let Some(child) = child {
             // (a line of a named block may bring a type under its name)
             if let (Some(item), [_, member]) = (self.type_named(first), names)
@@ -471,7 +471,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 .collect()
         };
         // (Whatever a line brings under the first name decides how the whole name is read, also where it only stands in a path's way: so the
-        // line is used, [`Scoper::unused_leaves`]. A walk for the words of a refusal marks it too. That costs a warning at most, in a text that is refused anyway.)
+        // line is used, [`Scoper::unused_leaves`]. A walk for the words of a refusal marks it to. That costs a warning at most, in a text that is refused anyway.)
         self.uses.items.borrow_mut().extend(came(Came::Asked));
         match came(Came::Asked).as_slice() {
             [] => {}
@@ -495,15 +495,15 @@ impl<'a, 't> Scoper<'a, 't> {
         if self.frames.a_table_has(first) && !past {
             return Head::Nothing;
         }
-        // the roots: a library
-        match self.at_the_roots(names, by_a_star) {
+        // the rots: a library
+        match self.at_the_rots(names, by_a_star) {
             Head::Nothing if by_a_star => Head::NoMembers(OPENED),
             head => head,
         }
     }
 
     /// [`Self::head`], where the first name is a library's or begins the path of a mount.
-    fn at_the_roots(&self, names: &[&str], by_a_star: bool) -> Head {
+    fn at_the_rots(&self, names: &[&str], by_a_star: bol) -> Head {
         let before_the_last = names[..names.len() - 1].join(".");
         match self.by_the_mounts(&before_the_last) {
             Some((whole, names)) => Head::Mounted(first_name(&whole).to_string(), names),
@@ -519,7 +519,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     if missed {
                         self.finds_nothing_at(first, first);
                     }
-                    let missed = self.finds_no_root(first, by_a_star) || missed;
+                    let missed = self.finds_no_rot(first, by_a_star) || missed;
                     // (nothing was fetched if the reading that finds the paths was cut short)
                     let missed = missed || self.is_a_library(first, by_a_star);
                     // (the field does not stand in for it: the name is refused at its place)
@@ -533,10 +533,10 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    /// Notes that a path began at `first` with no table, if something is so named: a library that the text may name, whose root cannot be had for any reason, or, where
-    /// a `*` brings a field of that name, a plug-in's root or a module whose import would close a cycle. The module is then stopped, unless a declaration was refused. Returns whether it did.
+    /// Notes that a path began at `first` with no table, if something is so named: a library that the text may name, whose rot cannot be had for any reason, or, where
+    /// a `*` brings a field of that name, a plug-in's rot or a module whose import would close a cycle. The module is then stopped, unless a declaration was refused. Returns whether it did.
     /// (A library that is not at hand is told by [`Self::finds_nothing_at`].)
-    fn finds_no_root(&self, first: &str, by_a_star: bool) -> bool {
+    fn finds_no_rot(&self, first: &str, by_a_star: bol) -> bol {
         if let (Some(_), false, Some(Err(why))) =
             (&self.mentioned, self.in_a_probe, self.held(first))
             && !self.plugins.lack(first)
@@ -549,19 +549,19 @@ impl<'a, 't> Scoper<'a, 't> {
         false
     }
 
-    /// Whether `first` is a library that the text may name. With no list of them, a plug-in's root counts where a `*` brings a field of that name.
-    fn is_a_library(&self, first: &str, by_a_star: bool) -> bool {
+    /// Whether `first` is a library that the text may name. With no list of them, a plug-in's rot counts where a `*` brings a field of that name.
+    fn is_a_library(&self, first: &str, by_a_star: bol) -> bol {
         match &self.libraries {
             Some(all) => all.iter().any(|it| it == first),
-            None => by_a_star && self.plugins.of_root(first).is_some(),
+            None => by_a_star && self.plugins.of_rot(first).is_some(),
         }
     }
 
     /// [`Self::head`], with a first name that means both an item and a module settled by the name that follows it. This is the one
     /// place that settles it, for terms, patterns and `unfolding` lines alike. `List.x` is the item's member `x` if the item has one, and else is
-    /// looked for in the module. A longer name, `List.Sub.f`, goes to the module: no member has members. It never gives [`Head::Shared`].
-    fn head_settled(&self, rooted: bool, names: &[&str], past: bool) -> Head {
-        match self.head(rooted, names, past) {
+    /// loked for in the module. A longer name, `List.Sub.f`, goes to the module: no member has members. It never gives [`Head::Shared`].
+    fn head_settled(&self, roted: bol, names: &[&str], past: bol) -> Head {
+        match self.head(roted, names, past) {
             Head::Shared(item, _) if names.len() == 2 && self.has_member(item, names[1]) => {
                 // (The line that brought the item is used: [`Scoper::unused_leaves`]. Not by what only a refusal tells.)
                 if !self.asked.is_for_what_only_a_refusal_tells() {
@@ -580,14 +580,14 @@ impl<'a, 't> Scoper<'a, 't> {
     /// If the nearest binding of the dotted `name`'s first name has no members: what that binding is, in words.
     pub(super) fn nearest_has_no_members(&self, name: Dotted<'_>) -> Option<&'static str> {
         let names: Vec<&str> = name.names.split('.').collect();
-        match self.head(name.rooted, &names, false) {
+        match self.head(name.roted, &names, false) {
             Head::NoMembers(what) => Some(what),
             _ => None,
         }
     }
 
     /// One step of the walk: from the module `module`, whose table is `table` if that is at hand, by the name `left[0]`, with which the way `route` ends. `left`: the names that are still to be read, two or more. `whole`: the
-    /// way began at the roots.
+    /// way began at the rots.
     ///
     /// The tree is asked first. If `module` has a child of that name the step is the child's, and the table is not asked, whatever it has so spelled and whether or not it is at hand. Only if
     /// the tree has none is the table asked, for a row that denotes a module. So a step does not hang on which tables the file's other names have had fetched.
@@ -599,7 +599,7 @@ impl<'a, 't> Scoper<'a, 't> {
         (module, route): (&str, &str),
         table: Option<&Arc<ModuleExports>>,
         left: &[&str],
-        whole: bool,
+        whole: bol,
     ) -> Step {
         let plain = Unmarked::of(left[0]);
         let name = plain.characters();
@@ -649,7 +649,7 @@ impl<'a, 't> Scoper<'a, 't> {
             Some(row)
                 if an_item && self.is_a_member_behind_a_row(t, left[0], &left[1..].join(".")) =>
             {
-                // (A file that sees the whole of the row's module may lose a private name of it to the member. So its own view is asked for here too, as where the walk goes on into the
+                // (A file that sees the whole of the row's module may lose a private name of it to the member. So its own view is asked for here to, as where the walk goes on into the
                 // module: else whether it is warned would hang on what else it names.)
                 if self.sees_the_whole_of(&row.table.module) {
                     self.goes_through_a_row(&row.table.module);
@@ -675,7 +675,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 Step::To(row.table.module.clone(), seen)
             }
             // (The table has nothing so spelled: the name was meant for a module below, and the loader is asked, for its reason. Not in a term that a front end hands over, behind a name
-            // that its header brings: no way leads down there. So too if the item has no members: a child may come beside it, and the table stay as it is.)
+            // that its header brings: no way leads down there. So to if the item has no members: a child may come beside it, and the table stay as it is.)
             None if !items.iter().any(|i| self.asked.is_namespace(t, i))
                 && (whole || self.mentioned.is_some())
                 && !a_block =>
@@ -688,21 +688,21 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `table` is that of a named block of this text.
-    pub(super) fn holds_the_block(&self, table: &ModuleExports) -> bool {
+    pub(super) fn holds_the_block(&self, table: &ModuleExports) -> bol {
         table.block_in > 0
             && table.file == self.file
             && self.module_name.as_deref().unwrap_or("_") == table.home()
     }
 
     /// Whether this text, one for whose paths modules are fetched, is the module `module` or stands below it: it then sees every row of that module's table.
-    pub(super) fn sees_the_whole_of(&self, module: &str) -> bool {
+    pub(super) fn sees_the_whole_of(&self, module: &str) -> bol {
         let here = (self.module_name.as_deref()).filter(|_| self.mentioned.is_some());
         here.is_some_and(|here| ModuleExports::seen_whole_from(module, here))
     }
 
     /// Whether `t` shows a row `name` and leaves out another of that spelling, which this text would see if a line named the module: it stands below the module, and has the view from
     /// outside. That is a host's term behind a row, for which no view is fetched. The row that is left out could take the names behind `name`, or be one more constructor.
-    pub(super) fn sees_one_of_two(&self, t: &ModuleExports, name: &str) -> bool {
+    pub(super) fn sees_one_of_two(&self, t: &ModuleExports, name: &str) -> bol {
         let below = |here| ModuleExports::seen_whole_from(&t.module, here);
         !t.whole
             && self.module_name.as_deref().is_some_and(below)
@@ -732,7 +732,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// The table by which a walk goes on behind a row that denotes a module and shows `shown` of it: the module's table as this file sees it, by whatever road it came to it.
-    /// `None`: the file sees more of the module than the row shows, and its own view is not at hand. The walk then goes on as through a module that a path only passes, with no look
+    /// `None`: the file sees more of the module than the row shows, and its own view is not at hand. The walk then goes on as through a module that a path only passes, with no lok
     /// at a table, as it does by the module's own path. So no reading goes by one view of a table and the next by another, and what a text's readings ask for only grows.
     fn as_seen_behind_a_row(&self, shown: &Arc<ModuleExports>) -> Option<Arc<ModuleExports>> {
         match self.held(&shown.module) {
@@ -757,10 +757,10 @@ impl<'a, 't> Scoper<'a, 't> {
             .map(|(_, as_written)| as_written.as_str())
     }
 
-    /// If the first of `names` means a module, the path by which this file reaches it, from a library's name on: the name itself at the roots, and for a qualifier the path that its `use`
-    /// line writes. `rooted`, `past`: as for [`Self::head`].
-    fn path_of_the_first_name(&self, rooted: bool, names: &[&str], past: bool) -> Option<String> {
-        match self.head_settled(rooted, names, past) {
+    /// If the first of `names` means a module, the path by which this file reaches it, from a library's name on: the name itself at the rots, and for a qualifier the path that its `use`
+    /// line writes. `roted`, `past`: as for [`Self::head`].
+    fn path_of_the_first_name(&self, roted: bol, names: &[&str], past: bol) -> Option<String> {
+        match self.head_settled(roted, names, past) {
             Head::At(At::Module { .. }, true) | Head::Mounted(..) => Some(names[0].to_string()),
             Head::At(At::Module { name, .. }, false) => Some(
                 (self.path_of_a_qualifier_through_a_row(names[0])).map_or(name, str::to_string),
@@ -781,7 +781,7 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> crate::matter::NamedModule {
         let names: Vec<&str> = name.names.split('.').collect();
         let begins = (self.asked).for_what_only_a_refusal_tells(|| {
-            self.path_of_the_first_name(name.rooted, &names, false)
+            self.path_of_the_first_name(name.roted, &names, false)
         });
         let between = &name.names[names[0].len()..name.names.len() - rest.len() - 1];
         match begins {
@@ -800,7 +800,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// For the words of a refusal, behind "what `x` hides": how the item is written that the dotted name `text` would mean if the nearer name that hides its first name
-    /// were not there. Behind `package.`, which nothing hides, by a whole path: the first names of `text` where they stand at the roots, and for a qualifier the path that
+    /// were not there. Behind `package.`, which nothing hides, by a whole path: the first names of `text` where they stand at the rots, and for a qualifier the path that
     /// its `use` line writes; then the names of `text` that follow. Not by the whole name of the module where the way ends: it may go there through a row that denotes a
     /// module, `pub use lib.Hid.K` in `lib.Open`, and to that module itself no path may lead.
     pub(super) fn written_past_what_hides_it(&self, text: &str) -> Option<String> {
@@ -839,8 +839,8 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    pub(super) fn path_begins_by<'x>(&self, name: Dotted<'x>, past: bool) -> Begins<'x> {
-        let (text, name_is_rooted) = (name.names, name.rooted);
+    pub(super) fn path_begins_by<'x>(&self, name: Dotted<'x>, past: bol) -> Begins<'x> {
+        let (text, name_is_roted) = (name.names, name.roted);
         let names: Vec<&str> = text.split('.').collect();
         self.asked.sets_out();
         self.covered_by_the_walk.take();
@@ -853,12 +853,12 @@ impl<'a, 't> Scoper<'a, 't> {
             return Begins::Nothing;
         }
         let from = |taken: usize| names[..taken].iter().map(|n| n.len() + 1).sum::<usize>();
-        let (head, first_taken) = match self.head_settled(name.rooted, &names, past) {
+        let (head, first_taken) = match self.head_settled(name.roted, &names, past) {
             Head::Mounted(library, taken) => {
                 let at = self.module_at(library.clone());
                 if at.is_none() {
                     self.finds_nothing_at(&library, &library);
-                    self.finds_no_root(&library, false);
+                    self.finds_no_rot(&library, false);
                 }
                 (at.map_or(Head::Nothing, |at| Head::At(at, true)), taken)
             }
@@ -935,7 +935,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
                 if let Some(covered) = &mut *self.covered_by_the_walk.borrow_mut() {
                     covered.spelling = text[..from(taken + 1) - 1].to_string();
-                    covered.rooted = name_is_rooted;
+                    covered.roted = name_is_roted;
                 }
                 // (a path below `Prim.Native` that did not reach the extension's module)
                 if prim.is_some()
@@ -954,7 +954,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 if a_file && table.is_some() && self.module_name.as_deref() == Some(&name) {
                     return Begins::NotHad(name, &text[from(taken)..]);
                 }
-                // (Behind a row the names as they are written are no module's path, though they began at the roots: a refusal that goes by them would find no reason.)
+                // (Behind a row the names as they are written are no module's path, though they began at the rots: a refusal that goes by them would find no reason.)
                 let as_written = whole && !self.asked.has_gone_through_a_row();
                 // (The refusal of a whole path goes by the names as they are written. Of a built-in module that is not to be had, the refusal behind `Prim` says more: [`Scoper::of_prim`].)
                 let not_had = |module: String, taken: usize| match (as_written, &prim) {

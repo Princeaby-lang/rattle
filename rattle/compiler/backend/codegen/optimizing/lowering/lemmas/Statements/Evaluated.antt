@@ -72,32 +72,32 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use concrete_type, scalar
 from RattleLanguage.Value use Value, to_bits
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌
+from RattleLemmas.Profs.Memory use update_other, update_same
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub either_way :
-    {A B : Type 0} (test : Bool) → (test ≡ true → A) → (test ≡ false → B) → ((test ≡ true) × A) ⊎ B
+    {A B : Type 0} (test : Bol) → (test ≡ true → A) → (test ≡ false → B) → ((test ≡ true) × A) ⊎ B
 either_way true covered _ = inl (refl, covered refl)
 either_way false _ declined = inr (declined refl)
 
 pub not_long :
-    (kind : Scalar) → ((signed : Bool) → ¬ (kind ≡ Scalar.Long signed)) → is_long kind ≡ false
+    (kind : Scalar) → ((signed : Bol) → ¬ (kind ≡ Scalar.Long signed)) → is_long kind ≡ false
 not_long (Scalar.Long signed) never = absurd (never signed refl)
 not_long _ _ = refl
 
 abbrev pub Calculated :
-    Builder → Word → (needs : Floats → Regs → Bool) (value : Floats → Regs → ℕ) → Deed
+    Builder → Word → (needs : Floats → Regs → Bol) (value : Floats → Regs → ℕ) → Deed
 Calculated old word needs value it _ from to =
     Rules.Calculates it (taken_by old) from to word (needs it.call.scene.floats)
       (value it.call.scene.floats)
 
 pub acts_by_calculating :
-    {old new : Builder} (word : Word) (needs : Floats → Regs → Bool) (value : Floats → Regs → ℕ)
+    {old new : Builder} (word : Word) (needs : Floats → Regs → Bol) (value : Floats → Regs → ℕ)
     → Calculates old new word needs value ⊎ Declines old new
     → Acts old new (Calculated old word needs value)
 acts_by_calculating _ _ _ (inl gives) =
@@ -201,7 +201,7 @@ mod _ (old new : Lowering) (local : ℕ) (word : Word) where
 
 mod _ (old middle new : Lowering) (local : ℕ) (word : Word) (same : setting middle ≡ setting old)
     (sets : SetsWord middle new local word) where
-  calculated : (rvalue : Mir.Rvalue) (needs : Floats → Regs → Bool) (value : Floats → Regs → ℕ)
+  calculated : (rvalue : Mir.Rvalue) (needs : Floats → Regs → Bol) (value : Floats → Regs → ℕ)
       → Acts old.out middle.out (Calculated old.out word needs value)
       → IsOneAction rvalue
       → ((it : Run) (graph : Graph) (known : Known) (now : MirState)
@@ -234,7 +234,7 @@ mod _ (old middle new : Lowering) (local : ℕ) (word : Word) (same : setting mi
                 (λ known now. evaluates it graph known now fits (grind_qf only closed))
                 (rw (← moves) calculates))
 
-  pub evaluated : (rvalue : Mir.Rvalue) (needs : Floats → Regs → Bool) (value : Floats → Regs → ℕ)
+  pub evaluated : (rvalue : Mir.Rvalue) (needs : Floats → Regs → Bol) (value : Floats → Regs → ℕ)
       → Calculates old.out middle.out word needs value ⊎ Declines old.out middle.out
       → IsOneAction rvalue
       → ((it : Run) (graph : Graph) (known : Known) (now : MirState)
@@ -329,7 +329,7 @@ pub cast_is_one : (mode : Mode) (from to : Mir.Ty) (source : Mir.Operand)
 cast_is_one Mode.Strict _ _ _ = tt
 cast_is_one _ _ _ _ = tt
 
-pub cast_is_closed : (is_open : ℕ → Bool) (mode : Mode) (from to : Mir.Ty) (source : Mir.Operand)
+pub cast_is_closed : (is_open : ℕ → Bol) (mode : Mode) (from to : Mir.Ty) (source : Mir.Operand)
     → rvalue_is_closed is_open (cast_in mode from to source) ≡ true
     → is_closed is_open source ≡ true
 cast_is_closed _ Mode.Strict _ _ _ closed = closed
@@ -337,7 +337,7 @@ cast_is_closed _ _ _ _ _ closed = closed
 
 evaluates_in :
     (mode : Mode) (it : Run) (known : Known) (from to own : Mir.Ty) (source : Mir.Operand)
-    (word : Word) (needs : ℕ → Bool) (value : ℕ → ℕ)
+    (word : Word) (needs : ℕ → Bol) (value : ℕ → ℕ)
     → concrete it.context to ≡ some (scalar own)
     → ReadsAs it.context known.locals (IsShown it known) source word
     → ((a : Value) (x : ℕ)
@@ -553,7 +553,7 @@ mod _ (old new : Lowering) (out : Builder) (local : ℕ) (word : Word)
   mod _ (mode : Mode) (from to : Ty) (source_kind target_kind : Scalar) (source : Operand)
       (is_from : IsKindOf old.layouts.now from source_kind)
       (is_to : IsKindOf old.layouts.now to target_kind) where
-    converts : (needs : Floats → ℕ → Bool) (value : Floats → ℕ → ℕ)
+    converts : (needs : Floats → ℕ → Bol) (value : Floats → ℕ → ℕ)
         → Calculates old.out out word
             (λ floats regs. needs floats (operand regs (word_for source)))
             (λ floats regs. value floats (operand regs (word_for source)))

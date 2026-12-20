@@ -10,8 +10,8 @@ The backends reason about numbers, a flat memory and whole instructions. The mod
 | `decoding` | Its decoder reads given bytes as a given instruction |
 | `execution` | A weakest precondition for one instruction, and its rules for loads and stores |
 | `instructions` | The rules for general, vector and float operands, jumps, atomic accesses and a whole cycle of the processor |
-| `process` | What a thread sees through its store buffer, and that each request has a reply while Linux's state is loose |
+| `process` | What a thread sees through its store buffer, and that each request has a reply while Linux's state is lose |
 
-Each has its definitions in `src/` and its lemmas in `src/Proofs/`. `source` mounts the model itself, as `X86` and `X86User`.
+Each has its definitions in `src/` and its lemmas in `src/Profs/`. `source` mounts the model itself, as `X86` and `X86User`.
 
 A lemma's name keeps the model's spelling, so `toNat-zext` is about `toNat (zext n x)`.

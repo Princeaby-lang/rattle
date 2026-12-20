@@ -111,7 +111,7 @@ mod Set where
   pub from mathlib.Algebra.Notation.Indicator.Set use indicator
   pub from mathlib.Data.Set.Defs.Set use univ
 
-mod Root where
+mod Rot where
   pub from mathlib.Probability.Kernel.Defs use
       IsMarkovKernel, IsZeroOrMarkovKernel, IsFiniteKernel, IsSFiniteKernel
   pub from mathlib.Prelude.Algebra use pow-add
@@ -282,7 +282,7 @@ pub mod Kernel where
           lintegral-const, mul_comm (Set.indicator s 𝟙 PUnit.unit) (⟦ κ ⟧ᵏ a Set.univ), coe-mk,
           Measure.smul_apply _)
 
-      pub comp-discard {ℓ₃} : ⦃mkκ : Root.IsMarkovKernel κ⦄ → discard {ℓ₂, ℓ₃} β ∘ₖ κ ≡ discard α
+      pub comp-discard {ℓ₃} : ⦃mkκ : Rot.IsMarkovKernel κ⦄ → discard {ℓ₂, ℓ₃} β ∘ₖ κ ≡ discard α
       unfolding DFunLike.coe
       comp-discard ⦃mkκ⦄ =
           comp-discard'
@@ -304,7 +304,7 @@ pub mod Kernel where
               simp (Measure.smul_apply _)
                 (by_semiring ⦃md = mathlib.SolverAdapter.Plain.by_default⦄ (reify terms) tt))))
 
-      pub const-comp' : (μ : Measure γ) (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄
+      pub const-comp' : (μ : Measure γ) (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄
           → const β μ ∘ₖ κ ≡ const α μ
       const-comp' μ κ = ext λ a.
           rw (fun_ext⁻ (const-comp μ κ) a, measure-univ, one-smul EnnReal μ)
@@ -354,9 +354,9 @@ pub mod Kernel where
     instance pub comp {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄ (η : Kernel β γ)
-        ⦃mkη : Root.IsMarkovKernel η⦄ (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄
-        → Root.IsMarkovKernel (η ∘ₖ κ)
-    comp η κ = Root.IsMarkovKernel.mk λ _. rw comp_apply (
+        ⦃mkη : Rot.IsMarkovKernel η⦄ (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄
+        → Rot.IsMarkovKernel (η ∘ₖ κ)
+    comp η κ = Rot.IsMarkovKernel.mk λ _. rw comp_apply (
         IsProbabilityMeasure.mk (
           rw (Measure.bind_apply MeasurableSet.univ (aemeasurable η))
             (in_eq (simp (measure-univ, lintegral-const, mul-one {M = ℝ≥0∞} _)))))
@@ -367,8 +367,8 @@ pub mod Kernel where
     instance pub comp {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β)
-        ⦃zomkκ : Root.IsZeroOrMarkovKernel κ⦄ (η : Kernel β γ) ⦃zomkη : Root.IsZeroOrMarkovKernel η⦄
-        → Root.IsZeroOrMarkovKernel (η ∘ₖ κ)
+        ⦃zomkκ : Rot.IsZeroOrMarkovKernel κ⦄ (η : Kernel β γ) ⦃zomkη : Rot.IsZeroOrMarkovKernel η⦄
+        → Rot.IsZeroOrMarkovKernel (η ∘ₖ κ)
     comp κ η =
         or_elim (eq-zero-or-IsMarkovKernel κ)
           (λ e. rw (e, comp-zero η) is_zero_or_markov_kernel_of_nat_kernel)
@@ -376,7 +376,7 @@ pub mod Kernel where
             or_elim (eq-zero-or-IsMarkovKernel η)
               (λ e. rw (e, zero-comp κ) is_zero_or_markov_kernel_of_nat_kernel)
               λ hh.
-                Root.IsMarkovKernel.is_zero_or_markov_kernel
+                Rot.IsMarkovKernel.is_zero_or_markov_kernel
                   ⦃h = Kernel.IsMarkovKernel.comp η ⦃mkη = hh⦄ κ ⦃mkκ = hk⦄⦄
 
   from IsZeroOrMarkovKernel use comp as IsZeroOrMarkovKernel-comp
@@ -385,9 +385,9 @@ pub mod Kernel where
     instance pub comp {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄ (η : Kernel β γ)
-        ⦃fkη : Root.IsFiniteKernel η⦄ (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄
-        → Root.IsFiniteKernel (η ∘ₖ κ)
-    comp η κ = Root.IsFiniteKernel.mk (
+        ⦃fkη : Rot.IsFiniteKernel η⦄ (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄
+        → Rot.IsFiniteKernel (η ∘ₖ κ)
+    comp η κ = Rot.IsFiniteKernel.mk (
         in_ex (bound κ * bound η) (
           in_and (EnnReal.mul-lt-top (bound-lt-top κ) (bound-lt-top η)) (
             in_all λ a.
@@ -400,8 +400,8 @@ pub mod Kernel where
     instance pub comp {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄
         ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ ⦃mγ : MeasurableSpace γ⦄ (η : Kernel β γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        → Root.IsSFiniteKernel (η ∘ₖ κ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        → Rot.IsSFiniteKernel (η ∘ₖ κ)
     comp η κ =
         rw (← Kernel-sum-seq κ, ← Kernel-sum-seq η, comp-sum_left)
           (simp comp-sum_right is_sfinite_kernel_sum)
@@ -421,7 +421,7 @@ pub mod Kernel where
     -- The n+m-step transition kernel is the composition of the `n`-step and `m`-step kernels.
     -- Ref. *Meyn-Tweedie* Theorem 3.4.2, page 68
     pub pow-add : (κ : Kernel α α) (m n : ℕ) → κ ^ (m + n) ≡ (κ ^ m) ∘ₖ (κ ^ n)
-    pow-add κ m n = Root.pow-add _ _ _
+    pow-add κ m n = Rot.pow-add _ _ _
 
     -- The **Chapman-Kolmogorov equation**, integral version.
     pub pow-add_apply_eq-lintegral :

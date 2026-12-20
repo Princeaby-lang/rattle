@@ -5,12 +5,12 @@
 
 use super::course::{AtHand, Call, Done, Ended, Found, GoesOn, Of, SHARE};
 use super::fit::Built;
-use super::proof::{Head, Making, Proof};
+use super::prof::{Head, Making, Prof};
 use super::seeker::Seeker;
 use super::shapes::constructor;
 use super::words::{Left, Tried};
 use crate::no::Res;
-use antt_tree::looks::ForATest;
+use antt_tree::loks::ForATest;
 use antt_values::{Name, Val};
 
 /// The parts have what is left of so many steps of the attempt, if that is more than a share.
@@ -25,7 +25,7 @@ impl Call<'_, '_, '_> {
         Some((built, self.tc.m.terms.labels(labels).to_vec()))
     }
 
-    pub fn has_parts(&mut self, goal: Val) -> bool {
+    pub fn has_parts(&mut self, goal: Val) -> bol {
         self.applies_rules() && self.by_parts(goal).is_some()
     }
 
@@ -66,14 +66,14 @@ impl Call<'_, '_, '_> {
                 let apart = self.kept.began + self.asked.spent.iter().sum::<u64>();
                 let used = self.tc.steps().saturating_sub(apart);
                 let steps = self.share(OF_THE_ATTEMPT).saturating_sub(used);
-                let for_a_test = self.tc.looks.for_a_test(ForATest::StepsForParts);
+                let for_a_test = self.tc.loks.for_a_test(ForATest::StepsForParts);
                 let steps = for_a_test.unwrap_or(steps.max(self.share(SHARE)));
                 self.doing("search-tries-a-part", goal, tried);
                 self.parts_have = (steps, None);
             }
             let met = self.rules.search.met;
-            if let Some(proof) = self.each_part(parts, &had, (levels - 1, free), tried)? {
-                return Err(Done::Found((proof, "ItsParts")));
+            if let Some(prof) = self.each_part(parts, &had, (levels - 1, free), tried)? {
+                return Err(Done::Found((prof, "ItsParts")));
             }
             self.rules.search.met = met;
         }
@@ -85,13 +85,13 @@ impl Call<'_, '_, '_> {
     }
 
     /// Of each field, whether the means that were tried last prove it at a depth one less, under a variable for each that is left.
-    /// Empty, if the look breaks off.
+    /// Empty, if the lok breaks off.
     fn proved_by_themselves(
         &mut self,
         mut telescope: Val,
         fields: usize,
         tried: &mut Tried,
-    ) -> Res<Vec<bool>> {
+    ) -> Res<Vec<bol>> {
         let (mut cx, from, mut had) = (self.tc.cx, self.tc.cx.depth, Vec::new());
         let (met, marks) = (self.rules.search.met, self.tc.marks());
         self.as_it_was_tried(tried);
@@ -100,13 +100,13 @@ impl Call<'_, '_, '_> {
             (self.rules.left, self.rules.spent) = ((self.depth - 1, self.fits), false);
             let mut seeker = Seeker::new(self.tc, &mut self.rules, cx);
             seeker.hypotheses.retain(|it| it.level < from);
-            let proof = seeker.deepens(ty, self.depth - 1)?.ok();
+            let prof = seeker.deepens(ty, self.depth - 1)?.ok();
             if self.rules.gave_up {
                 had.clear();
                 break;
             }
-            had.push(proof.is_some());
-            let field = proof.map(|it| it.val).unwrap_or_else(|| {
+            had.push(prof.is_some());
+            let field = prof.map(|it| it.val).unwrap_or_else(|| {
                 let x;
                 (cx, x) = self.tc.m.assume(cx, ty);
                 x
@@ -131,14 +131,14 @@ impl Call<'_, '_, '_> {
             && !self.rules.search.rewriting.ran_out;
     }
 
-    /// The first part that has no proof ends it, and is told in `tried.left`.
+    /// The first part that has no prof ends it, and is told in `tried.left`.
     fn each_part(
         &mut self,
         ((head, telescope, _), labels): (Built, Vec<Name>),
-        had: &[bool],
-        (levels, free): (u32, bool),
+        had: &[bol],
+        (levels, free): (u32, bol),
         tried: &mut Tried,
-    ) -> Res<Option<Proof>> {
+    ) -> Res<Option<Prof>> {
         let (cx, n) = (self.tc.cx, labels.len());
         let mut order = Vec::from_iter(0..n);
         let had = |k: usize| had.get(k) == Some(&true);
@@ -153,7 +153,7 @@ impl Call<'_, '_, '_> {
         if types.is_some() {
             order.sort_by_key(|&k| had(k));
         }
-        let (mut proofs, mut rest) = (vec![None; n], telescope);
+        let (mut profs, mut rest) = (vec![None; n], telescope);
         for k in order {
             let (ty, pi) = match &types {
                 Some(types) => (types[k], Val::NONE),
@@ -161,10 +161,10 @@ impl Call<'_, '_, '_> {
             };
             let mut seeker = self.seeker();
             let written = seeker.written(ty);
-            let same = |it: &&(Proof, Val)| seeker.written(it.1) == written;
-            let again: Option<Proof> = proofs.iter().flatten().find(same).map(|it| it.0);
-            let (had_a_proof, (steps, from)) = (had(k), self.parts_have);
-            let free = free || had_a_proof;
+            let same = |it: &&(Prof, Val)| seeker.written(it.1) == written;
+            let again: Option<Prof> = profs.iter().flatten().find(same).map(|it| it.0);
+            let (had_a_prof, (steps, from)) = (had(k), self.parts_have);
+            let free = free || had_a_prof;
             let now = self
                 .tc
                 .steps()
@@ -172,13 +172,13 @@ impl Call<'_, '_, '_> {
             let spent = now.saturating_sub(from.unwrap_or(now)) > steps;
             self.parts_have.1 = from.or(Some(now));
             let came = match again {
-                Some(proof) => Ok((proof, "")),
+                Some(prof) => Ok((prof, "")),
                 None if spent && !free => Err(None),
                 None => {
                     self.begins_a_part();
                     let of = Of::APart {
                         levels,
-                        had_a_proof,
+                        had_a_prof,
                         free,
                     };
                     let came = self.whole_or_by_parts(ty, of)?;
@@ -189,8 +189,8 @@ impl Call<'_, '_, '_> {
                     came.map_err(Some)
                 }
             };
-            let proof = match came {
-                Ok((proof, _)) => proof,
+            let prof = match came {
+                Ok((prof, _)) => prof,
                 Err(its) => {
                     let inner = its.as_ref().and_then(|it| it.left.clone());
                     let mut left = inner.unwrap_or(match its {
@@ -205,12 +205,12 @@ impl Call<'_, '_, '_> {
                 }
             };
             tried.fields_left.retain(|it| *it != labels[k]);
-            proofs[k] = Some((proof, ty));
+            profs[k] = Some((prof, ty));
             if types.is_none() {
-                rest = self.tc.m.pi_cod(pi, proof.val);
+                rest = self.tc.m.pi_cod(pi, prof.val);
             }
         }
-        let (Head::Body(body), args) = (head, Vec::from_iter(proofs.into_iter().flatten())) else {
+        let (Head::Body(body), args) = (head, Vec::from_iter(profs.into_iter().flatten())) else {
             unreachable!("a record's value")
         };
         let values = Vec::from_iter(args.iter().map(|it| it.0.val));

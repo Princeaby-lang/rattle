@@ -78,7 +78,7 @@ fn link(out: &Func, v: &Values, x: Operand) -> Option<Link>
 }
 
 /// Whether the tests of the register are about to go by a tag.
-pub fn starts_chain(out: &Func, v: &Values, on: Reg) -> bool
+pub fn starts_chain(out: &Func, v: &Values, on: Reg) -> bol
     requires { Readable_ out.now v.now × (on.id < out.now.nregs) }
 {
     let Some(first) = link(out, v, reg(on)) else {
@@ -90,7 +90,7 @@ pub fn starts_chain(out: &Func, v: &Values, on: Reg) -> bool
     }
 }
 
-fn avoids(out: &Func, v: &Values, chain: Operand, number: u64) -> bool
+fn avoids(out: &Func, v: &Values, chain: Operand, number: u64) -> bol
     requires { Readable_ out.now v.now × Live out.now chain }
     ensures { T result → Avoids out.now v.now chain number }
 {
@@ -123,7 +123,7 @@ fn propose(out: &Func, v: &Values, chain: Operand, number: u64) -> Option<u64>
 }
 
 /// Whether the chain gives the number just where the tag holds the key.
-fn is_key_for(out: &Func, v: &Values, chain: Operand, number: u64, tag: Reg, key: u64) -> bool
+fn is_key_for(out: &Func, v: &Values, chain: Operand, number: u64, tag: Reg, key: u64) -> bol
     requires { Readable_ out.now v.now × Live out.now chain }
     ensures { T result → IsKeyFor out.now v.now chain number tag key }
 {
@@ -219,20 +219,20 @@ pub fn passes(out: &Func, v: &Values, x: Operand, cond: Cond, w: Width, n: u64) 
 }
 
 /// Where the key comes, if keys are to descend along the chain.
-fn rank(key: u64, rises: bool) -> u64
+fn rank(key: u64, rises: bol) -> u64
     ensures { result ≡ rank_of key rises }
 {
     if rises { u64::MAX - key } else { key }
 }
 
-fn keys_rise(out: &Func, v: &Values, first: Link) -> bool
+fn keys_rise(out: &Func, v: &Values, first: Link) -> bol
     requires { Readable_ out.now v.now × Live out.now first.rest }
 {
     matches!(link(out, v, first.rest), Some(second) if first.key < second.key)
 }
 
 /// Follows the chain once. It has to end in `last`, its numbers ascend, and its keys are in order.
-fn index(out: &Func, v: &Values, on: Reg, first: Link, last: u64, keys: &mut Keys) -> bool
+fn index(out: &Func, v: &Values, on: Reg, first: Link, last: u64, keys: &mut Keys) -> bol
     requires live { Readable_ out.now v.now × (on.id < out.now.nregs) × Live out.now first.rest }
     requires empty { HasNone keys.old }
     ensures { T result → AreKeys out.now v.now on first.tag keys.new }
@@ -345,8 +345,8 @@ fn unnamed_end(out: &Func, v: &Values, on: Reg, cases: Run) -> Option<u64>
     Some(bits)
 }
 
-/// Whether the table has room for the new rows, and for those that the walk may still copy.
-fn has_room(out: &Func, to_copy: usize, count: u32) -> bool {
+/// Whether the table has rom for the new rows, and for those that the walk may still copy.
+fn has_rom(out: &Func, to_copy: usize, count: u32) -> bol {
     count <= MAX_LINKS && out.ncases.saturating_add(to_copy) <= LISTS - MAX_LINKS as usize
 }
 
@@ -367,7 +367,7 @@ pub fn switch(
     let Some(first) = link(out, v, reg(on)) else {
         return tags::switch(out, v, stage, to_copy, on, cases, otherwise);
     };
-    if !has_room(out, to_copy, cases.len) {
+    if !has_rom(out, to_copy, cases.len) {
         return None;
     }
     let last = unnamed_end(out, v, on, cases)?;

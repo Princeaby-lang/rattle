@@ -63,7 +63,7 @@ pub enum Finding in ExpectedRecord {
     RecordValueAtNoRecordType = "record-value-at-no-record-type" {
         expected: ShownTerm,
         /// the type is a universe: a record TYPE may have been meant
-        at_a_universe: bool,
+        at_a_universe: bol,
         reason: Reason,
     },
     /// A tuple is checked against a declared record.
@@ -74,7 +74,7 @@ pub enum Finding in ExpectedRecord {
     TupleAtAnOpenType = "tuple-at-an-open-type" { undetermined: Box<Undetermined> },
     /// A tuple is checked against a type that is no `×` type and no record type.
     /// `a_lambda_was_meant`: the first component is a λ, and the type a function or path type.
-    TupleAtNoProduct = "tuple-at-no-product" { expected: ShownTerm, reason: Reason, a_lambda_was_meant: bool },
+    TupleAtNoProduct = "tuple-at-no-product" { expected: ShownTerm, reason: Reason, a_lambda_was_meant: bol },
     /// A tuple pattern binds at a record type with no name whose fields have labels, `fields`.
     TuplePatternAtALabeledRecord = "tuple-pattern-at-a-labeled-record" { expected: ShownTerm, fields: Vec<NamedItem>, reason: Reason },
     /// A tuple pattern binds at a type that is no `×` type and no record type.

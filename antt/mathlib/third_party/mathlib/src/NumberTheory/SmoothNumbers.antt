@@ -3,26 +3,26 @@
 -- Authors: Michael Stoll, Ralf Stephan
 -- Modified by Anthropic, 2026-12-13
 --
--- # Smooth numbers
+-- # Smoth numbers
 --
 -- For `s : Finset ℕ` we define the set `Nat.factored_numbers s` of "`s`-factored numbers"
 -- consisting of the positive natural numbers all of whose prime factors are in `s`, and
 -- we provide some API for this.
 --
--- We then define the set `Nat.smooth_numbers n` consisting of the positive natural numbers all of
+-- We then define the set `Nat.smoth_numbers n` consisting of the positive natural numbers all of
 -- whose prime factors are strictly less than `n`. This is the special case `s ≡ Finset.range n`
 -- of the set of `s`-factored numbers.
 --
--- The main definition `Nat.equiv_prod_nat_smooth_numbers` establishes the bijection between
--- `ℕ × (Nat.smooth_numbers p)` and `Nat.smooth_numbers (p + 1)` given by sending `(e, n)` to
+-- The main definition `Nat.equiv_prod_nat_smoth_numbers` establishes the bijection between
+-- `ℕ × (Nat.smoth_numbers p)` and `Nat.smoth_numbers (p + 1)` given by sending `(e, n)` to
 -- `p ^ e * n`. Here `p` is a prime number. It is obtained from the more general bijection between
 -- `ℕ × (Nat.factored_numbers s)` and `Nat.factored_numbers (s ∪ ｛ p ｝)`; see
 -- `Nat.equiv_prod_nat_factored_numbers`.
 --
--- Additionally, we define `Nat.smooth_numbers_up_to N n` as the `Finset` of `n`-smooth numbers up
+-- Additionally, we define `Nat.smoth_numbers_up_to N n` as the `Finset` of `n`-smoth numbers up
 -- to and including `N`, and similarly `Nat.rough_numbers_up_to` for its complement in {1, ..., N},
 -- and we provide some API, in particular bounds for their cardinalities; see
--- `Nat.smooth_numbers_up_to-card-le` and `Nat.rough_numbers_up_to-card-le`.
+-- `Nat.smoth_numbers_up_to-card-le` and `Nat.rough_numbers_up_to-card-le`.
 
 from mathlib.Algebra.Arithmetic.NatDvd use decidable_dvd
 use mathlib.Algebra.Divisibility.Basic.Dvd
@@ -70,9 +70,9 @@ from mathlib.SolverAdapter.Logic use prop, tauto
 use mathlib.Tactic.Linarith.Lemmas.Linarith
 from std.Equiv use ◌≃◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Data.Bool.Basic.Bool use decide_congr
+mod Bol where
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Data.Bol.Basic.Bol use decide_congr
 mod Equiv where
   pub from mathlib.Logic.Equiv.Defs.Equiv use mk
   unfoldable pub from mathlib.Logic.Equiv.Basic.Equiv use subtype_equiv, subtype_equiv_prop
@@ -113,7 +113,7 @@ mod List where
       filter-eq_self, filter_congr, prod-append
   pub from mathlib.Core.Data.List.Perm.List use filter-append-perm, perm-append_comm
   pub from mathlib.Data.List.Basic.List use mem_of_mem-filter, of_mem-filter
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use range, range-loop
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use range, range-lop
 
   pub mod Perm where
     pub from mathlib.Algebra.BigOperators.Group.List.Basic.List.Perm use prod-eq
@@ -178,7 +178,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Data.Set.Basic.Subtype use mem
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use decidable
 
@@ -457,7 +457,7 @@ pub mod Nat where
                   (List.perm-append_comm
                     {l₂ = List.filter (λ x. decide (x ∈ᵖ s)) (prime_factors_list m.0)})
                   (rw
-                    (List.filter_congr {p = λ x. Bool.not (decide (x ∈ᵖ s))}
+                    (List.filter_congr {p = λ x. Bol.not (decide (x ∈ᵖ s))}
                         {q = λ x. decide (x ≡ᵖ p)}
                         λ x hx.
                           or_elim (Finset.mem-insert.0 (h.1 x hx))
@@ -483,23 +483,23 @@ pub mod Nat where
   unfolding DFunLike.coe equiv_prod_nat_factored_numbers
   equiv_prod_nat_factored_numbers_apply' hp hs x = refl
 
-  -- ### `n`-smooth numbers
+  -- ### `n`-smoth numbers
 
-  -- `smooth_numbers n` is the set of *`n`-smooth positive natural numbers*, i.e., the
+  -- `smoth_numbers n` is the set of *`n`-smoth positive natural numbers*, i.e., the
   -- positive natural numbers all of whose prime factors are less than `n`.
-  unfoldable pub smooth_numbers : (n : ℕ) → Set ℕ
-  smooth_numbers n = set_of λ m. m ≢ᵖ 0 ∧ᵖ ∀ᵖ λ (p : ℕ). p ∈ᵖ prime_factors_list m →ᵖ p <ᵖ n
+  unfoldable pub smoth_numbers : (n : ℕ) → Set ℕ
+  smoth_numbers n = set_of λ m. m ≢ᵖ 0 ∧ᵖ ∀ᵖ λ (p : ℕ). p ∈ᵖ prime_factors_list m →ᵖ p <ᵖ n
 
-  pub mem-smooth_numbers :
-      {n m : ℕ} → m ∈ smooth_numbers n ↔ m ≢ 0 × ((p : ℕ) → p ∈ prime_factors_list m → p < n)
-  unfolding smooth_numbers Set ◌∈ᵖ◌
-  mem-smooth_numbers = (dec, enc)
+  pub mem-smoth_numbers :
+      {n m : ℕ} → m ∈ smoth_numbers n ↔ m ≢ 0 × ((p : ℕ) → p ∈ prime_factors_list m → p < n)
+  unfolding smoth_numbers Set ◌∈ᵖ◌
+  mem-smoth_numbers = (dec, enc)
 
-  -- The `n`-smooth numbers agree with the `Finset.range n`-factored numbers.
-  pub smooth_numbers-eq-factored_numbers :
-      (n : ℕ) → smooth_numbers n ≡ factored_numbers (Finset.range n)
-  unfolding smooth_numbers Set ◌∈ᵖ◌
-  smooth_numbers-eq-factored_numbers n = Set.ext λ m.
+  -- The `n`-smoth numbers agree with the `Finset.range n`-factored numbers.
+  pub smoth_numbers-eq-factored_numbers :
+      (n : ℕ) → smoth_numbers n ≡ factored_numbers (Finset.range n)
+  unfolding smoth_numbers Set ◌∈ᵖ◌
+  smoth_numbers-eq-factored_numbers n = Set.ext λ m.
       (λ h.
           let t : m ≢ 0 × ((p : ℕ) → p ∈ prime_factors_list m → p < n) = dec h in
           mem-factored_numbers.1 (t.0, λ p hp. Finset.mem-range.1 (t.1 p hp)),
@@ -509,21 +509,21 @@ pub mod Nat where
             (a, λ p hp. Finset.mem-range.0 (b p hp)) in
           enc t)
 
-  -- The `n`-smooth numbers agree with the `Nat.primes_below n`-factored numbers.
-  pub smooth_numbers-eq-factored_numbers-primes_below :
-      (n : ℕ) → smooth_numbers n ≡ factored_numbers (primes_below n)
+  -- The `n`-smoth numbers agree with the `Nat.primes_below n`-factored numbers.
+  pub smoth_numbers-eq-factored_numbers-primes_below :
+      (n : ℕ) → smoth_numbers n ≡ factored_numbers (primes_below n)
   unfolding primes_below Set.Subsetᵖ ◌≤ᵖ◌
-  smooth_numbers-eq-factored_numbers-primes_below n = rw (smooth_numbers-eq-factored_numbers n) (
+  smoth_numbers-eq-factored_numbers-primes_below n = rw (smoth_numbers-eq-factored_numbers n) (
       Set.Subset.antisymm
         (dec (
           Set.Subset.fold λ m hm. mem-factored_numbers'.1 λ p hp hp'.
             mem-primes_below.1 (Finset.mem-range.0 (mem-factored_numbers'.0 hm p hp hp'), hp)))
         (factored_numbers_mono (Finset.filter-subset _ _)))
 
-  -- Membership in `smooth_numbers n` is decidable.
-  instance abbrev pub decidable_pred_mem_set_smooth_numbers :
-      (n : ℕ) → DecidablePred λ (x : ℕ). x ∈ᵖ smooth_numbers n
-  decidable_pred_mem_set_smooth_numbers n a =
+  -- Membership in `smoth_numbers n` is decidable.
+  instance abbrev pub decidable_pred_mem_set_smoth_numbers :
+      (n : ℕ) → DecidablePred λ (x : ℕ). x ∈ᵖ smoth_numbers n
+  decidable_pred_mem_set_smoth_numbers n a =
       let instance ia = List.decidable_b_all (◌<ᵖ n) (prime_factors_list a) in
       let instance ia' = Not.decidable {p = a ≡ᵖ 0} in
       record {
@@ -533,122 +533,122 @@ pub mod Nat where
               ⦃i = Set.decidable_set_of a
                 λ m. m ≢ᵖ 0 ∧ᵖ ∀ᵖ λ (p : ℕ). p ∈ᵖ prime_factors_list m →ᵖ p <ᵖ n⦄;
         reflects_decide' =
-            unfold smooth_numbers in
+            unfold smoth_numbers in
             let instance ia'' = List.decidable_b_all (◌<ᵖ n) (prime_factors_list a) in
             let instance ia₃ = Not.decidable {p = a ≡ᵖ 0} in
             (Set.decidable_set_of a
               λ m. m ≢ᵖ 0 ∧ᵖ ∀ᵖ λ (p : ℕ). p ∈ᵖ prime_factors_list m →ᵖ p <ᵖ n).reflects_decide';
       }
 
-  -- A number that divides an `n`-smooth number is itself `n`-smooth.
-  pub mem-smooth_numbers_of_dvd :
-      {n m k : ℕ} (h : m ∈ smooth_numbers n) (h' : k ∣ m) → k ∈ smooth_numbers n
-  mem-smooth_numbers_of_dvd {n} h h' =
-      rw (smooth_numbers-eq-factored_numbers n)
-        (mem-factored_numbers_of_dvd (rw (smooth_numbers-eq-factored_numbers n) at h) h')
+  -- A number that divides an `n`-smoth number is itself `n`-smoth.
+  pub mem-smoth_numbers_of_dvd :
+      {n m k : ℕ} (h : m ∈ smoth_numbers n) (h' : k ∣ m) → k ∈ smoth_numbers n
+  mem-smoth_numbers_of_dvd {n} h h' =
+      rw (smoth_numbers-eq-factored_numbers n)
+        (mem-factored_numbers_of_dvd (rw (smoth_numbers-eq-factored_numbers n) at h) h')
 
-  -- `m` is `n`-smooth if and only if `m` is nonzero and all prime divisors `≤ m` of `m`
+  -- `m` is `n`-smoth if and only if `m` is nonzero and all prime divisors `≤ m` of `m`
   -- are less than `n`.
-  pub mem-smooth_numbers_iff_forall_le :
-      {n m : ℕ} → m ∈ smooth_numbers n ↔ m ≢ 0 × ((p : ℕ) → p ≤ m → Prime p → p ∣ m → p < n)
-  mem-smooth_numbers_iff_forall_le {n} = rw (smooth_numbers-eq-factored_numbers n) (
+  pub mem-smoth_numbers_iff_forall_le :
+      {n m : ℕ} → m ∈ smoth_numbers n ↔ m ≢ 0 × ((p : ℕ) → p ≤ m → Prime p → p ∣ m → p < n)
+  mem-smoth_numbers_iff_forall_le {n} = rw (smoth_numbers-eq-factored_numbers n) (
       Iff.trans mem-factored_numbers_iff_forall_le
         (λ h. (h.0, λ p a b c. Finset.mem-range.0 (h.1 p a b c)),
           λ h. (h.0, λ p a b c. Finset.mem-range.1 (h.1 p a b c))))
 
-  -- `m` is `n`-smooth if and only if all prime divisors of `m` are less than `n`.
-  pub mem-smooth_numbers' : {n m : ℕ} → m ∈ smooth_numbers n ↔ ((p : ℕ) → Prime p → p ∣ m → p < n)
-  mem-smooth_numbers' {n} = rw (smooth_numbers-eq-factored_numbers n) (
+  -- `m` is `n`-smoth if and only if all prime divisors of `m` are less than `n`.
+  pub mem-smoth_numbers' : {n m : ℕ} → m ∈ smoth_numbers n ↔ ((p : ℕ) → Prime p → p ∣ m → p < n)
+  mem-smoth_numbers' {n} = rw (smoth_numbers-eq-factored_numbers n) (
       Iff.trans mem-factored_numbers'
         (λ f p a b. Finset.mem-range.0 (f p a b), λ f p a b. Finset.mem-range.1 (f p a b)))
 
-  -- The `Finset` of prime factors of an `n`-smooth number is contained in the `Finset`
+  -- The `Finset` of prime factors of an `n`-smoth number is contained in the `Finset`
   -- of primes below `n`.
-  pub prime_factors-subset_of_mem-smooth_numbers :
-      {m n : ℕ} (hms : m ∈ smooth_numbers n) → prime_factors m ⊆ primes_below n
-  prime_factors-subset_of_mem-smooth_numbers {n} hms =
+  pub prime_factors-subset_of_mem-smoth_numbers :
+      {m n : ℕ} (hms : m ∈ smoth_numbers n) → prime_factors m ⊆ primes_below n
+  prime_factors-subset_of_mem-smoth_numbers {n} hms =
       prime_factors-subset_of_mem-factored_numbers
-        (rw (smooth_numbers-eq-factored_numbers-primes_below n) at hms)
+        (rw (smoth_numbers-eq-factored_numbers-primes_below n) at hms)
 
-  -- `m` is an `n`-smooth number if the `Finset` of its prime factors consists of numbers `< n`.
-  pub mem-smooth_numbers_of_prime_factors-subset :
-      {m n : ℕ} (hm : m ≢ 0) (hp : prime_factors m ⊆ Finset.range n) → m ∈ smooth_numbers n
-  mem-smooth_numbers_of_prime_factors-subset {n} hm hp =
-      rw (smooth_numbers-eq-factored_numbers n) (mem-factored_numbers_of_prime_factors-subset hm hp)
+  -- `m` is an `n`-smoth number if the `Finset` of its prime factors consists of numbers `< n`.
+  pub mem-smoth_numbers_of_prime_factors-subset :
+      {m n : ℕ} (hm : m ≢ 0) (hp : prime_factors m ⊆ Finset.range n) → m ∈ smoth_numbers n
+  mem-smoth_numbers_of_prime_factors-subset {n} hm hp =
+      rw (smoth_numbers-eq-factored_numbers n) (mem-factored_numbers_of_prime_factors-subset hm hp)
 
-  -- `m` is an `n`-smooth number if and only if `m ≢ 0` and the `Finset` of its prime factors
+  -- `m` is an `n`-smoth number if and only if `m ≢ 0` and the `Finset` of its prime factors
   -- is contained in the `Finset` of primes below `n`
-  pub mem-smooth_numbers_iff_prime_factors-subset :
-      {m n : ℕ} → m ∈ smooth_numbers n ↔ m ≢ 0 × prime_factors m ⊆ primes_below n
+  pub mem-smoth_numbers_iff_prime_factors-subset :
+      {m n : ℕ} → m ∈ smoth_numbers n ↔ m ≢ 0 × prime_factors m ⊆ primes_below n
   unfolding primes_below
-  mem-smooth_numbers_iff_prime_factors-subset =
-      (λ h. ((mem-smooth_numbers.0 h).0, prime_factors-subset_of_mem-smooth_numbers h),
+  mem-smoth_numbers_iff_prime_factors-subset =
+      (λ h. ((mem-smoth_numbers.0 h).0, prime_factors-subset_of_mem-smoth_numbers h),
         λ h.
-          mem-smooth_numbers_of_prime_factors-subset h.0 (le_trans h.1 (Finset.filter-subset _ _)))
+          mem-smoth_numbers_of_prime_factors-subset h.0 (le_trans h.1 (Finset.filter-subset _ _)))
 
-  -- Zero is never a smooth number
-  pub ne-zero_of_mem-smooth_numbers : {n m : ℕ} (h : m ∈ smooth_numbers n) → m ≢ 0
-  ne-zero_of_mem-smooth_numbers {n} h =
-      (mem-factored_numbers.0 (rw (smooth_numbers-eq-factored_numbers n) at h)).0
+  -- Zero is never a smoth number
+  pub ne-zero_of_mem-smoth_numbers : {n m : ℕ} (h : m ∈ smoth_numbers n) → m ≢ 0
+  ne-zero_of_mem-smoth_numbers {n} h =
+      (mem-factored_numbers.0 (rw (smoth_numbers-eq-factored_numbers n) at h)).0
 
-  pub smooth_numbers-zero : smooth_numbers 0 ≡ ｛ 1 ｝ˢ
-  unfolding Finset.empty Finset.range List.range List.range-loop Multiset.range Multiset.zero
-  smooth_numbers-zero = rw (smooth_numbers-eq-factored_numbers 0) factored_numbers-empty
+  pub smoth_numbers-zero : smoth_numbers 0 ≡ ｛ 1 ｝ˢ
+  unfolding Finset.empty Finset.range List.range List.range-lop Multiset.range Multiset.zero
+  smoth_numbers-zero = rw (smoth_numbers-eq-factored_numbers 0) factored_numbers-empty
 
-  -- The product of two `n`-smooth numbers is an `n`-smooth number.
-  pub mul-mem-smooth_numbers :
-      {m₁ m₂ n : ℕ} (hm1 : m₁ ∈ smooth_numbers n) (hm2 : m₂ ∈ smooth_numbers n)
-      → m₁ * m₂ ∈ smooth_numbers n
-  mul-mem-smooth_numbers {n} hm1 hm2 = rw (smooth_numbers-eq-factored_numbers n) (
-      mul-mem-factored_numbers (rw (smooth_numbers-eq-factored_numbers n) at hm1)
-        (rw (smooth_numbers-eq-factored_numbers n) at hm2))
+  -- The product of two `n`-smoth numbers is an `n`-smoth number.
+  pub mul-mem-smoth_numbers :
+      {m₁ m₂ n : ℕ} (hm1 : m₁ ∈ smoth_numbers n) (hm2 : m₂ ∈ smoth_numbers n)
+      → m₁ * m₂ ∈ smoth_numbers n
+  mul-mem-smoth_numbers {n} hm1 hm2 = rw (smoth_numbers-eq-factored_numbers n) (
+      mul-mem-factored_numbers (rw (smoth_numbers-eq-factored_numbers n) at hm1)
+        (rw (smoth_numbers-eq-factored_numbers n) at hm2))
 
-  -- The product of the prime factors of `n` that are less than `N` is an `N`-smooth number.
-  pub prod-mem-smooth_numbers : (n N : ℕ)
-      → List.prod (List.filter (λ x. decide (x <ᵖ N)) (prime_factors_list n)) ∈ smooth_numbers N
-  prod-mem-smooth_numbers n N =
-      simp (smooth_numbers-eq-factored_numbers,
+  -- The product of the prime factors of `n` that are less than `N` is an `N`-smoth number.
+  pub prod-mem-smoth_numbers : (n N : ℕ)
+      → List.prod (List.filter (λ x. decide (x <ᵖ N)) (prime_factors_list n)) ∈ smoth_numbers N
+  prod-mem-smoth_numbers n N =
+      simp (smoth_numbers-eq-factored_numbers,
           λ (x : ℕ).
-            Bool.decide_congr (iff_by {P = x < N} {Q = x ∈ Finset.range N} (sym Finset.mem-rangeᵖ)))
+            Bol.decide_congr (iff_by {P = x < N} {Q = x ∈ Finset.range N} (sym Finset.mem-rangeᵖ)))
         (prod-mem-factored_numbers (Finset.range N) n)
 
-  -- The sets of `N`-smooth and of (N+1)-smooth numbers are the same when `N` is not prime.
-  -- See `Nat.equiv_prod_nat_smooth_numbers` for when `N` is prime.
-  pub smooth_numbers-succ : {N : ℕ} (hN : ¬ Prime N) → smooth_numbers (N + 1) ≡ smooth_numbers N
-  smooth_numbers-succ {N} hN = rw (smooth_numbers-eq-factored_numbers (N + 1),
-      smooth_numbers-eq-factored_numbers N, Finset.range-add-one, factored_numbers-insert _ hN)
+  -- The sets of `N`-smoth and of (N+1)-smoth numbers are the same when `N` is not prime.
+  -- See `Nat.equiv_prod_nat_smoth_numbers` for when `N` is prime.
+  pub smoth_numbers-succ : {N : ℕ} (hN : ¬ Prime N) → smoth_numbers (N + 1) ≡ smoth_numbers N
+  smoth_numbers-succ {N} hN = rw (smoth_numbers-eq-factored_numbers (N + 1),
+      smoth_numbers-eq-factored_numbers N, Finset.range-add-one, factored_numbers-insert _ hN)
 
-  pub smooth_numbers-one : smooth_numbers 1 ≡ ｛ 1 ｝ˢ
-  smooth_numbers-one =
+  pub smoth_numbers-one : smoth_numbers 1 ≡ ｛ 1 ｝ˢ
+  smoth_numbers-one =
       simp
-        (smooth_numbers-succ {N = 0}
+        (smoth_numbers-succ {N = 0}
             (of_false (simp (eq-false_of_decide {dp = decidable_prime 0} refl))),
-          smooth_numbers-zero)
+          smoth_numbers-zero)
 
-  pub smooth_numbers_mono : {N M : ℕ} (hNM : N ≤ M) → smooth_numbers N ⊆ smooth_numbers M
+  pub smoth_numbers_mono : {N M : ℕ} (hNM : N ≤ M) → smoth_numbers N ⊆ smoth_numbers M
   unfolding ◌≤ᵖ◌
-  smooth_numbers_mono hNM = dec (
+  smoth_numbers_mono hNM = dec (
       Set.Subset.fold λ x hx.
-        let h = mem-smooth_numbers_iff_forall_le.0 hx in
-        mem-smooth_numbers_iff_forall_le.1 (h.0, λ p a b c. lt_of_lt_of_le (h.1 p a b c) hNM))
+        let h = mem-smoth_numbers_iff_forall_le.0 hx in
+        mem-smoth_numbers_iff_forall_le.1 (h.0, λ p a b c. lt_of_lt_of_le (h.1 p a b c) hNM))
 
-  -- All `m`, 0 < m < n are `n`-smooth numbers
-  pub mem-smooth_numbers_of_lt : {m n : ℕ} (hm : 0 < m) (hmn : m < n) → m ∈ smooth_numbers n
-  mem-smooth_numbers_of_lt hm hmn =
-      mem-smooth_numbers_iff_forall_le.1 (ne-zero_of_lt hm, λ p hp _ _. lt_of_le_of_lt hp hmn)
+  -- All `m`, 0 < m < n are `n`-smoth numbers
+  pub mem-smoth_numbers_of_lt : {m n : ℕ} (hm : 0 < m) (hmn : m < n) → m ∈ smoth_numbers n
+  mem-smoth_numbers_of_lt hm hmn =
+      mem-smoth_numbers_iff_forall_le.1 (ne-zero_of_lt hm, λ p hp _ _. lt_of_le_of_lt hp hmn)
 
-  -- The non-zero non-`N`-smooth numbers are `≥ N`.
-  pub smooth_numbers-compl : (N : ℕ) → (smooth_numbers N) ᶜ ∖ ｛ 0 ｝ˢ ⊆ set_of (N ≤ᵖ◌)
+  -- The non-zero non-`N`-smoth numbers are `≥ N`.
+  pub smoth_numbers-compl : (N : ℕ) → (smoth_numbers N) ᶜ ∖ ｛ 0 ｝ˢ ⊆ set_of (N ≤ᵖ◌)
   unfolding primes_below
-  smooth_numbers-compl N =
-      rw (smooth_numbers-eq-factored_numbers N)
+  smoth_numbers-compl N =
+      rw (smoth_numbers-eq-factored_numbers N)
         (factored_numbers-compl (Finset.filter-subset _ (Finset.range N)))
 
-  -- If `p` is positive and `n` is `p`-smooth, then every product `p ^ e * n` is (p + 1)-smooth.
-  pub pow-mul-mem-smooth_numbers : {p n : ℕ} (hp : p ≢ 0) (e : ℕ) (hn : n ∈ smooth_numbers p)
-      → p ^ e * n ∈ smooth_numbers (suc p)
-  unfolding smooth_numbers Set ◌∈ᵖ◌
-  pow-mul-mem-smooth_numbers {p} {n} hp e hn =
+  -- If `p` is positive and `n` is `p`-smoth, then every product `p ^ e * n` is (p + 1)-smoth.
+  pub pow-mul-mem-smoth_numbers : {p n : ℕ} (hp : p ≢ 0) (e : ℕ) (hn : n ∈ smoth_numbers p)
+      → p ^ e * n ∈ smoth_numbers (suc p)
+  unfolding smoth_numbers Set ◌∈ᵖ◌
+  pow-mul-mem-smoth_numbers {p} {n} hp e hn =
       let hn' : n ≢ 0 × ((q : ℕ) → q ∈ prime_factors_list n → q < p) = dec hn in
       let hp' = pow-ne-zero e hp in
       let r : p ^ e * n ≢ 0 × ((q : ℕ) → q ∈ prime_factors_list (p ^ e * n) → q < suc p) =
@@ -662,74 +662,74 @@ pub mod Nat where
       enc r
 
   pub mod Prime where
-    -- If `p` is a prime and `n` is `p`-smooth, then `p` and `n` are coprime.
-    pub smooth_numbers-Coprime : {p n : ℕ} (hp : Prime p) (hn : n ∈ smooth_numbers p) → Coprime p n
-    smooth_numbers-Coprime {p} hp hn =
+    -- If `p` is a prime and `n` is `p`-smoth, then `p` and `n` are coprime.
+    pub smoth_numbers-Coprime : {p n : ℕ} (hp : Prime p) (hn : n ∈ smoth_numbers p) → Coprime p n
+    smoth_numbers-Coprime {p} hp hn =
         factored_numbers-Coprime hp Finset.not_mem-range_self
-          (rw (smooth_numbers-eq-factored_numbers p) at hn)
+          (rw (smoth_numbers-eq-factored_numbers p) at hn)
 
-  -- If `f : ℕ → F` is multiplicative on coprime arguments, `p` is a prime and `m` is `p`-smooth,
+  -- If `f : ℕ → F` is multiplicative on coprime arguments, `p` is a prime and `m` is `p`-smoth,
   -- then `f (p ^ e * m) ≡ f (p ^ e) * f m`.
   pub map-Prime-pow-mul {ℓ} :
       {F : Type ℓ} ⦃cF : Coded F⦄ ⦃mulF : Mul F⦄ {f : ℕ → F}
       (hmul : (m n : ℕ) → Coprime m n → f (m * n) ≡ f m * f n) {p : ℕ} (hp : Prime p) (e : ℕ)
-      {m : ↥ (smooth_numbers p)}
+      {m : ↥ (smoth_numbers p)}
       → f (p ^ e * m.0) ≡ f (p ^ e) * f m.0
   map-Prime-pow-mul hmul hp e {m} =
-      hmul _ _ (Coprime-pow_left e (Prime.smooth_numbers-Coprime hp (Subtype.mem m)))
+      hmul _ _ (Coprime-pow_left e (Prime.smoth_numbers-Coprime hp (Subtype.mem m)))
 
-  -- We establish the bijection from `ℕ × smooth_numbers p` to `smooth_numbers (p + 1)`
-  -- given by `λ (e, n). p ^ e * n` when `p` is a prime. See `smooth_numbers-succ` for
+  -- We establish the bijection from `ℕ × smoth_numbers p` to `smoth_numbers (p + 1)`
+  -- given by `λ (e, n). p ^ e * n` when `p` is a prime. See `smoth_numbers-succ` for
   -- when `p` is not prime.
-  unfoldable pub equiv_prod_nat_smooth_numbers :
-      {p : ℕ} (hp : Prime p) → ℕ × ↥ (smooth_numbers p) ≃ ↥ (smooth_numbers (p + 1))
-  equiv_prod_nat_smooth_numbers {p} hp =
+  unfoldable pub equiv_prod_nat_smoth_numbers :
+      {p : ℕ} (hp : Prime p) → ℕ × ↥ (smoth_numbers p) ≃ ↥ (smoth_numbers (p + 1))
+  equiv_prod_nat_smoth_numbers {p} hp =
       Equiv.trans
         (Equiv.trans
           (Equiv.prod_congr_right
-            λ (_ : ℕ). Set.equiv_of_eq (in_eq (smooth_numbers-eq-factored_numbers p)))
+            λ (_ : ℕ). Set.equiv_of_eq (in_eq (smoth_numbers-eq-factored_numbers p)))
           (equiv_prod_nat_factored_numbers hp Finset.not_mem-range_self))
-        (Set.equiv_of_eq (rw (smooth_numbers-eq-factored_numbers, ← Finset.range-add-one) in_refl))
+        (Set.equiv_of_eq (rw (smoth_numbers-eq-factored_numbers, ← Finset.range-add-one) in_refl))
 
-  pub equiv_prod_nat_smooth_numbers_apply : {p e m : ℕ} (hp : Prime p) (hm : m ∈ smooth_numbers p)
-      → (⟦ equiv_prod_nat_smooth_numbers hp ⟧ (e, (m, hm))).0 ≡ p ^ e * m
+  pub equiv_prod_nat_smoth_numbers_apply : {p e m : ℕ} (hp : Prime p) (hm : m ∈ smoth_numbers p)
+      → (⟦ equiv_prod_nat_smoth_numbers hp ⟧ (e, (m, hm))).0 ≡ p ^ e * m
   unfolding DFunLike.coe Equiv.prod_congr_right Equiv.refl Equiv.subtype_equiv
       Equiv.subtype_equiv_prop Equiv.trans equiv_prod_nat_factored_numbers
-      equiv_prod_nat_smooth_numbers Set.equiv_of_eq
-  equiv_prod_nat_smooth_numbers_apply hp hm = refl
+      equiv_prod_nat_smoth_numbers Set.equiv_of_eq
+  equiv_prod_nat_smoth_numbers_apply hp hm = refl
 
-  pub equiv_prod_nat_smooth_numbers_apply' : {p : ℕ} (hp : Prime p) (x : ℕ × ↥ (smooth_numbers p))
-      → (⟦ equiv_prod_nat_smooth_numbers hp ⟧ x).0 ≡ p ^ x.0 * x.1.0
+  pub equiv_prod_nat_smoth_numbers_apply' : {p : ℕ} (hp : Prime p) (x : ℕ × ↥ (smoth_numbers p))
+      → (⟦ equiv_prod_nat_smoth_numbers hp ⟧ x).0 ≡ p ^ x.0 * x.1.0
   unfolding DFunLike.coe Equiv.prod_congr_right Equiv.refl Equiv.subtype_equiv
       Equiv.subtype_equiv_prop Equiv.trans equiv_prod_nat_factored_numbers
-      equiv_prod_nat_smooth_numbers Set.equiv_of_eq
-  equiv_prod_nat_smooth_numbers_apply' hp x = refl
+      equiv_prod_nat_smoth_numbers Set.equiv_of_eq
+  equiv_prod_nat_smoth_numbers_apply' hp x = refl
 
-  -- ### Smooth and rough numbers up to a bound
+  -- ### Smoth and rough numbers up to a bound
   --
-  -- We consider the sets of smooth and non-smooth ("rough") positive natural numbers `≤ N`
+  -- We consider the sets of smoth and non-smoth ("rough") positive natural numbers `≤ N`
   -- and prove bounds for their sizes.
 
-  -- The `k`-smooth numbers up to and including `N` as a `Finset`
-  unfoldable pub smooth_numbers_up_to : (N k : ℕ) → Finset ℕ
-  smooth_numbers_up_to N k = Finset.filter (◌∈ᵖ smooth_numbers k) (Finset.range (N + 1))
+  -- The `k`-smoth numbers up to and including `N` as a `Finset`
+  unfoldable pub smoth_numbers_up_to : (N k : ℕ) → Finset ℕ
+  smoth_numbers_up_to N k = Finset.filter (◌∈ᵖ smoth_numbers k) (Finset.range (N + 1))
 
-  pub mem-smooth_numbers_up_to :
-      {N k n : ℕ} → n ∈ smooth_numbers_up_to N k ↔ n ≤ N × n ∈ smooth_numbers k
-  unfolding smooth_numbers_up_to
-  mem-smooth_numbers_up_to =
+  pub mem-smoth_numbers_up_to :
+      {N k n : ℕ} → n ∈ smoth_numbers_up_to N k ↔ n ≤ N × n ∈ smoth_numbers k
+  unfolding smoth_numbers_up_to
+  mem-smoth_numbers_up_to =
       (λ h. let h2 = Finset.mem-filter.0 h in (lt-succ_iff.0 (Finset.mem-range.0 h2.0), h2.1),
         λ (a, b). Finset.mem-filter.1 (Finset.mem-range.1 (lt-succ_iff.1 a), b))
 
-  -- The positive non-`k`-smooth (so "`k`-rough") numbers up to and including `N` as a `Finset`
+  -- The positive non-`k`-smoth (so "`k`-rough") numbers up to and including `N` as a `Finset`
   unfoldable pub rough_numbers_up_to : (N k : ℕ) → Finset ℕ
   rough_numbers_up_to N k =
-      Finset.filter (λ n. n ≢ᵖ 0 ∧ᵖ n ∉ᵖ smooth_numbers k) (Finset.range (N + 1))
+      Finset.filter (λ n. n ≢ᵖ 0 ∧ᵖ n ∉ᵖ smoth_numbers k) (Finset.range (N + 1))
 
-  pub smooth_numbers_up_to-card-add-rough_numbers_up_to-card :
-      (N k : ℕ) → ♯ (smooth_numbers_up_to N k) + ♯ (rough_numbers_up_to N k) ≡ N
-  unfolding rough_numbers_up_to smooth_numbers_up_to sub
-  smooth_numbers_up_to-card-add-rough_numbers_up_to-card N k =
+  pub smoth_numbers_up_to-card-add-rough_numbers_up_to-card :
+      (N k : ℕ) → ♯ (smoth_numbers_up_to N k) + ♯ (rough_numbers_up_to N k) ≡ N
+  unfolding rough_numbers_up_to smoth_numbers_up_to sub
+  smoth_numbers_up_to-card-add-rough_numbers_up_to-card N k =
       rw
         (← Finset.card-union_of_Disjoint (
             ↔_mpr (Finset.Disjoint-filter ⦃dq = λ _. And.decidable⦄)
@@ -739,44 +739,44 @@ pub mod Nat where
             rw (Finset.filter-ne' {β = ℕ} _,
                 Finset.card-erase_of_mem (Finset.mem-range-succ_iff.1 (zero-le N)))
               (simp Finset.card-range) in
-          let hn' : (n : ℕ) → n ∈ smooth_numbers k ∨₁ n ≢ 0 × n ∉ smooth_numbers k ↔ n ≢ 0 = λ n.
-            let this' = ne-zero_of_mem-smooth_numbers {n = k} {m = n} in
+          let hn' : (n : ℕ) → n ∈ smoth_numbers k ∨₁ n ≢ 0 × n ∉ smoth_numbers k ↔ n ≢ 0 = λ n.
+            let this' = ne-zero_of_mem-smoth_numbers {n = k} {m = n} in
             dec_iff (tauto (enc this') (reify prop) tt) in
           rw
-            (Finset.filter_congr ⦃dp = λ _. Root.Or.decidable⦄
+            (Finset.filter_congr ⦃dp = λ _. Rot.Or.decidable⦄
               λ (n : ℕ) _. out_iff (enc_iff (hn' n)))
             this
 
-  -- A `k`-smooth number can be written as a square times a product of distinct primes `< k`.
-  pub eq-prod_primes_mul-sq_of_mem-smooth_numbers : {n k : ℕ} (h : n ∈ smooth_numbers k)
+  -- A `k`-smoth number can be written as a square times a product of distinct primes `< k`.
+  pub eq-prod_primes_mul-sq_of_mem-smoth_numbers : {n k : ℕ} (h : n ∈ smoth_numbers k)
       → ∃ λ (s : Finset ℕ). s ∈ Finset.powerset (primes_below k) × ∃ λ (m : ℕ). n ≡ m ^ₙ 2 * ∏∈ s id
-  eq-prod_primes_mul-sq_of_mem-smooth_numbers {n} h = obtain (exists_sq-mul-Squarefree n) λ m rest.
+  eq-prod_primes_mul-sq_of_mem-smoth_numbers {n} h = obtain (exists_sq-mul-Squarefree n) λ m rest.
       obtain rest λ l hh.
         let H1 = hh.0 in
         let H2 = hh.1 in
-        let hl = mem-smooth_numbers_of_dvd h (Dvd.intro_left (m ^ₙ 2) H1) in
+        let hl = mem-smoth_numbers_of_dvd h (Dvd.intro_left (m ^ₙ 2) H1) in
         ∣ (prime_factors l,
           (Finset.mem-powerset.1 (
             Finset.subset_iff.1 λ p hp.
               let hp' = mem-prime_factors.0 hp in
-              mem-primes_below.1 (mem-smooth_numbers'.0 hl p hp'.0 hp'.1.0, hp'.0)),
+              mem-primes_below.1 (mem-smoth_numbers'.0 hl p hp'.0 hp'.1.0, hp'.0)),
           ∣ (m, sym H1 ∙ ap (m ^ₙ 2 *◌) (sym (prod-prime_factors_of_Squarefree H2))) ∣₁)) ∣₁
 
-  -- The set of `k`-smooth numbers `≤ N` is contained in the set of numbers of the form
+  -- The set of `k`-smoth numbers `≤ N` is contained in the set of numbers of the form
   -- `m ^ₙ 2 * P`, where `m ≤ √ N` and `P` is a product of distinct primes `< k`.
-  pub smooth_numbers_up_to-subset-image : (N k : ℕ)
-      → smooth_numbers_up_to N k
+  pub smoth_numbers_up_to-subset-image : (N k : ℕ)
+      → smoth_numbers_up_to N k
         ⊆ Finset.image
             (λ x. x.1 ^ₙ 2 * ∏∈ x.0 id)
             (Finset.powerset (primes_below k) ×ˢᶠ Finset.erase (Finset.range (sqrt N + 1)) 0)
-  smooth_numbers_up_to-subset-image N k = Finset.subset_iff.1 λ n hn.
-      let hnn = mem-smooth_numbers_up_to.0 hn in
+  smoth_numbers_up_to-subset-image N k = Finset.subset_iff.1 λ n hn.
+      let hnn = mem-smoth_numbers_up_to.0 hn in
       let hn1 = hnn.0 in
       let hn2 = hnn.1 in
-      obtain (eq-prod_primes_mul-sq_of_mem-smooth_numbers hn2) λ s rest. obtain rest.1 λ m hm.
+      obtain (eq-prod_primes_mul-sq_of_mem-smoth_numbers hn2) λ s rest. obtain rest.1 λ m hm.
         let hn1' = rw hm at hn1 in
         let mne : m ≢ 0 = λ e.
-          ne-zero_of_mem-smooth_numbers hn2 (hm ∙ mul-eq-zero.1 (or_inl (sq-eq-zero_iff.1 e))) in
+          ne-zero_of_mem-smoth_numbers hn2 (hm ∙ mul-eq-zero.1 (or_inl (sq-eq-zero_iff.1 e))) in
         let hsub = Finset.subset_iff.0 (Finset.mem-powerset.0 rest.0) in
         let hone : 1 ≤ ∏∈ s id =
           Finset.one-le-prod λ p hp. Prime.one-le (Prime.of_mem-primes_below (hsub p hp)) in
@@ -787,15 +787,15 @@ pub mod Nat where
         let hpr = Finset.mem-product.1 (rest.0, Finset.mem-erase.1 (mne, hr)) in
         Finset.mem-image.1 (∣ ((s, m), (hpr, sym hm)) ∣₁)
 
-  -- The cardinality of the set of `k`-smooth numbers `≤ N` is bounded by 2^π(k-1) * √N.
-  pub smooth_numbers_up_to-card-le :
-      (N k : ℕ) → ♯ (smooth_numbers_up_to N k) ≤ 2 ^ ♯ (primes_below k) * sqrt N
+  -- The cardinality of the set of `k`-smoth numbers `≤ N` is bounded by 2^π(k-1) * √N.
+  pub smoth_numbers_up_to-card-le :
+      (N k : ℕ) → ♯ (smoth_numbers_up_to N k) ≤ 2 ^ ♯ (primes_below k) * sqrt N
   unfolding sqrt sub
-  smooth_numbers_up_to-card-le N k =
+  smoth_numbers_up_to-card-le N k =
       rw (Finset.card-product, Finset.card-powerset,
           Finset.card-erase_of_mem (Finset.mem-range.1 (zero-lt-succ (sqrt N))), Finset.card-range)
         at
-        (le_trans (Finset.card-le-card (smooth_numbers_up_to-subset-image N k))
+        (le_trans (Finset.card-le-card (smoth_numbers_up_to-subset-image N k))
           Finset.card-image-le)
 
   -- The set of `k`-rough numbers `≤ N` can be written as the union of the sets of multiples `≤ N`
@@ -809,9 +809,9 @@ pub mod Nat where
   rough_numbers_up_to-eq-bi_union N k = Finset.ext λ m.
       (λ h.
           let h1 = (Finset.mem-filter ⦃dp = λ _. And.decidable⦄).0 h in
-          let c : m ≢ 0 × ¬ (m ∈ smooth_numbers k) = dec h1.1 in
+          let c : m ≢ 0 × ¬ (m ∈ smoth_numbers k) = dec h1.1 in
           suppose_not λ n. c.1 (
-            mem-smooth_numbers_iff_forall_le.1 (c.0,
+            mem-smoth_numbers_iff_forall_le.1 (c.0,
               λ p hp pr d.
                 by_em (p < k) (λ x. x)
                   λ nl. absurd (n (Finset.mem-bi_union.1 (
@@ -825,9 +825,9 @@ pub mod Nat where
           let f = Finset.mem-filter.0 hp.1 in
           let g : m ≢ 0 × p ∣ m = dec f.1 in
           let pr = (mem-primes_below.0 s.0).1 in
-          let ns : ¬ (m ∈ smooth_numbers k) = λ hs. s.1 (
+          let ns : ¬ (m ∈ smoth_numbers k) = λ hs. s.1 (
             mem-primes_below.1
-              ((mem-smooth_numbers_iff_forall_le.0 hs).1 p (le_of_dvd (pos_of_ne-zero g.0) g.1) pr
+              ((mem-smoth_numbers_iff_forall_le.0 hs).1 p (le_of_dvd (pos_of_ne-zero g.0) g.1) pr
                   g.1,
                 pr)) in
           (Finset.mem-filter ⦃dp = λ _. And.decidable⦄).1 (f.0, in_and (enc g.0) (enc ns)))
@@ -842,13 +842,13 @@ pub mod Nat where
 
 pub from Nat use
     decidable_pred_mem_set_factored_numbers as Nat-decidable_pred_mem_set_factored_numbers,
-    decidable_pred_mem_set_smooth_numbers as Nat-decidable_pred_mem_set_smooth_numbers
+    decidable_pred_mem_set_smoth_numbers as Nat-decidable_pred_mem_set_smoth_numbers
 
 -- ── rulesets
-pub ruleset simps = (Nat.equiv_prod_nat_smooth_numbers_apply, Nat.factored_numbers-empty,
-    Nat.smooth_numbers-zero, Nat.equiv_prod_nat_factored_numbers_apply', Nat.smooth_numbers-one,
-    Nat.equiv_prod_nat_factored_numbers_apply, Nat.equiv_prod_nat_smooth_numbers_apply')
+pub ruleset simps = (Nat.equiv_prod_nat_smoth_numbers_apply, Nat.factored_numbers-empty,
+    Nat.smoth_numbers-zero, Nat.equiv_prod_nat_factored_numbers_apply', Nat.smoth_numbers-one,
+    Nat.equiv_prod_nat_factored_numbers_apply, Nat.equiv_prod_nat_smoth_numbers_apply')
 
-pub ruleset gcongr = (Nat.factored_numbers_mono, Nat.smooth_numbers_mono)
+pub ruleset gcongr = (Nat.factored_numbers_mono, Nat.smoth_numbers_mono)
 
-pub ruleset grw_rules = (Nat.factored_numbers_mono, Nat.smooth_numbers_mono)
+pub ruleset grw_rules = (Nat.factored_numbers_mono, Nat.smoth_numbers_mono)

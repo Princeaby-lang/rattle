@@ -128,26 +128,26 @@ fn turn(lane: Ty, op: BinaryOp) -> BodyBuf {
 fn program(lane: Ty) -> Program {
     let mut terms = TermBuf::new();
     let bytes = Ty::Term(terms.push(&Term::FixedSimd(lane, LANES)));
-    let bools = Ty::Term(terms.push(&Term::FixedSimd(Ty::Bool, LANES)));
+    let bols = Ty::Term(terms.push(&Term::FixedSimd(Ty::Bol, LANES)));
     let variables = [
         WORD,
         WORD,
         WORD,
         WORD,
-        Ty::Bool,
+        Ty::Bol,
         lane,
         bytes,
         bytes,
         bytes,
         bytes,
-        bools,
+        bols,
     ];
 
     let (mut body, status) = (BodyBuf::new(), Ty::Int(IntTy::U8));
     for op in [Eq, Ne, Lt, Le, Gt, Ge] {
         let (mut turns, zero) = (BodyBuf::new(), Rvalue::Operand(Constant(WORD, 0)));
         turns.push(&Statement::Assign(TURN, zero));
-        turns.push_loop(&mut turn(lane, op));
+        turns.push_lop(&mut turn(lane, op));
         body.push_block(&mut turns);
     }
     body.push(&Statement::Return(Constant(status, 0)));

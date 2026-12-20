@@ -21,29 +21,29 @@ from RattleLanguage.Floats use is_pattern
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use pointer_layout
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     IntTy, i128, i16, i32, i64, i8, non_null, raw_pointer, u128, u16, u32, u64, u8
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use
-    Pointer, Provenance, Value, bits_type, bool, fits, float, int, maybe_nan, ptr, to_bits, width
+    Pointer, Provenance, Value, bits_type, bol, fits, float, int, maybe_nan, ptr, to_bits, width
 from RattleMemory.Memory use Memory
 from RattleMini.Numbers use Number
 from RattleMini.Objects use Object, as_integer, get, load_integer, set, size, store_integer
 from RattleMini.Words use Command, Word, store, store_long
-from RattleMiniProof.Encodings.Laws use encoded_int_fits
-from RattleMiniProof.Encodings.Parts use the_value
-from RattleMiniProof.Machine.Meaning use AllIn, CanCompute, CanRun, after, joined, value as value_of
-from RattleMiniProof.Machine.Scene use Denotes, Gives, Is, Scene, after_in, value_in
-from RattleMiniProof.Machine.Words use value_is_word
-from RattleMiniProof.Objects.Addresses use plus_is
-from RattleMiniProof.Objects.Claims use Changes, IsOf, Writes
-from RattleMiniProof.Objects.Layouts use has_size
-from RattleMiniProof.Scalars use bits_of, scalar_size
-from native.Bool use leb, ltb
+from RattleMiniProf.Encodings.Laws use encoded_int_fits
+from RattleMiniProf.Encodings.Parts use the_value
+from RattleMiniProf.Machine.Meaning use AllIn, CanCompute, CanRun, after, joined, value as value_of
+from RattleMiniProf.Machine.Scene use Denotes, Gives, Is, Scene, after_in, value_in
+from RattleMiniProf.Machine.Words use value_is_word
+from RattleMiniProf.Objects.Addresses use plus_is
+from RattleMiniProf.Objects.Claims use Changes, IsOf, Writes
+from RattleMiniProf.Objects.Layouts use has_size
+from RattleMiniProf.Scalars use bits_of, scalar_size
+from native.Bol use leb, ltb
 from native.Nat use mod-eq_of_lt, pow-succ'
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -51,7 +51,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 -- The number that an operand stands for.
 abbrev pub number_of : Value → Option ℤ
 number_of (int _ n) = some n
-number_of (bool b) = some (pos (cond b 1 0))
+number_of (bol b) = some (pos (cond b 1 0))
 number_of (ptr pointer) = some (pos pointer.address)
 number_of (float _ bits) = some (pos bits)
 number_of (maybe_nan _ (some bits)) = some (pos bits)
@@ -69,7 +69,7 @@ HasPublicProvenance _ _ = Unit
 -- The integer type that a scalar is read as.
 abbrev kind_of : Value → IntTy
 kind_of (int ty _) = ty
-kind_of (bool _) = u8
+kind_of (bol _) = u8
 kind_of (float format _) = bits_type format
 kind_of (maybe_nan format _) = bits_type format
 kind_of _ = u64
@@ -81,7 +81,7 @@ kind_size : (value : Value) (n : ℤ)
     → number_of value ≡ some n
     → scalar_size value ≡ byte_size (kind_of value)
 kind_size (int _ _) _ _ = refl
-kind_size (bool _) _ _ = refl
+kind_size (bol _) _ _ = refl
 kind_size (ptr _) _ _ = refl
 kind_size (float _ _) _ _ = refl
 kind_size (maybe_nan _ _) _ _ = refl
@@ -91,7 +91,7 @@ own_kind : (value : Value) (n : ℤ)
     → number_of value ≡ some n
     → as_integer (type_of value) ≡ some (kind_of value)
 own_kind (int _ _) _ _ = refl
-own_kind (bool _) _ _ = refl
+own_kind (bol _) _ _ = refl
 own_kind (ptr _) _ _ = refl
 own_kind (float _ _) _ _ = refl
 own_kind (maybe_nan _ _) _ _ = refl
@@ -299,7 +299,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       → number_of value ≡ some n
       → value_size declarations value ≡ scalar_size value
   own_size (int _ _) _ _ = refl
-  own_size (bool _) _ _ = refl
+  own_size (bol _) _ _ = refl
   own_size (ptr _) _ _ = ap (λ target. (pointer_layout target 0).size) is_for_x86
   own_size (float _ _) _ _ = refl
   own_size (maybe_nan _ _) _ _ = refl
@@ -365,10 +365,10 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       let same : own ≡ n = cc only is_number in
       let it = (holds_int declarations is_for_x86 Describes memory ty own word).0 holds in
       subst (HasBits word ty) same (it.0, it.1, is_small)
-  held_bits (bool b) n word is_number is_small holds =
+  held_bits (bol b) n word is_number is_small holds =
       let same : pos (cond b 1 0) ≡ n = cc only is_number in
       let it =
-        represents_of_holds declarations is_for_x86 Describes memory word (bool b) _ refl
+        represents_of_holds declarations is_for_x86 Describes memory word (bol b) _ refl
           (omega only is_small) holds in
       subst (HasBits word u8) same (grind_qf only tt, grind_qf only it, is_small)
   held_bits (ptr pointer) n word is_number is_small holds =
@@ -442,8 +442,8 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   holds_own (int ty n) _ own bytes _ _ has_own encodes =
       (holds_int declarations is_for_x86 Describes memory ty n (to_bits ty n)).1
         (encoded_int_fits declarations ty n own 0 bytes has_own encodes, refl)
-  holds_own (bool b) _ _ _ _ _ _ _ =
-      holds_of_represents declarations is_for_x86 Describes memory _ (bool b) refl
+  holds_own (bol b) _ _ _ _ _ _ _ =
+      holds_of_represents declarations is_for_x86 Describes memory _ (bol b) refl
   holds_own (ptr pointer) _ own bytes _ is_public has_own encodes =
       let found : bind (layout_of declarations (scalar raw_pointer))
             (λ (it : Layout). it.encode 0 (ptr pointer))
@@ -533,7 +533,7 @@ same_low_bits : (value : Value) (n : ℤ)
     → modulo n (2 ^ 128) % 256 ^ scalar_size value ≡ bits_of value % 256 ^ scalar_size value
 same_low_bits (int ty own) n is_number =
     let same : own ≡ n = cc only is_number in rw (← same) (low_bits ty own)
-same_low_bits (bool b) n is_number =
+same_low_bits (bol b) n is_number =
     let same : pos (cond b 1 0) ≡ n = cc only is_number in rw (← same) omega
 same_low_bits (ptr pointer) n is_number =
     let same : pos pointer.address ≡ n = cc only is_number in rw (← same) omega

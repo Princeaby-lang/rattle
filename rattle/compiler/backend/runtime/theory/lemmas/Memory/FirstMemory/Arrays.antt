@@ -6,17 +6,17 @@
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from Rattle.runtime_theory.specs.Lemmas.Bounds use HoldsEach
 from Rattle.x64_refinement.specs.Convention use word_bytes
-from RattleBehavior.Proofs.Arrays use array_layout, has_array_layout
+from RattleBehavior.Profs.Arrays use array_layout, has_array_layout
 from RattleDenotation.Context use Context, type_layout
 from RattleDenotation.Program use Program
 from RattleFunction.Agreement use Encodes, has_byte
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes, Range, end_of, in_range, overwrite, range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Layout.Shapes use elements, encode_fields
 from RattleLanguage.Options use all, bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Constant, Static, StaticId, Ty
 from RattleLanguage.Target use Target, max_type_size, x86_64
 from RattleLanguage.Types use Concrete, array_of, concrete_type, same_type, scalar
@@ -25,9 +25,9 @@ from RattleLinuxInputs.Inputs use constants_of, read_only_array
 from RattleMachine.Statics use Placement, add_static, value_of_constant, values_of_constants
 from RattleMemory.Memory use Block, Memory, allocate, holds_static, is_clear_of, new_block, static
 from RattleMemory.Result use Result, done, require, required, undefined, ◌>>=◌
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -52,7 +52,7 @@ pub weakened : {A : Type 0} {First Second : A → Type 0} {result : Result A}
 weakened faults _ = faults
 weakened (gives holds) next = gives (next _ holds)
 
-if_passed : {Holds : Memory → Type 0} (test : Bool) (rest : Result Memory)
+if_passed : {Holds : Memory → Type 0} (test : Bol) (rest : Result Memory)
     → (test ≡ true → UnlessFaulty Holds rest)
     → UnlessFaulty Holds (require test >>= λ _. rest)
 if_passed true _ next = next refl
@@ -67,14 +67,14 @@ if_found (some it) _ next = next it refl
 abbrev pub context_of : Program → Context
 context_of program = record { declarations = program.declarations; environment = [] }
 
-when_chosen : (test : Bool) (found : Option Bytes) (bytes : Bytes)
+when_chosen : (test : Bol) (found : Option Bytes) (bytes : Bytes)
     → cond test (bind found λ it. some it) none ≡ some bytes
     → found ≡ some bytes
 when_chosen true (some _) _ same = same
 when_chosen true none _ same = same
 when_chosen false _ bytes never = absurd (none-ne-some bytes never)
 
--- An array that has room at its address.
+-- An array that has rom at its address.
 pub record Array : Type 0 where
   pub id : StaticId
   pub start : ℕ

@@ -44,7 +44,7 @@ pub trait Scope<'m> {
     fn find(&mut self, path: Vec<(Name, Origin)>) -> Option<&'m Macro>;
 
     /// The names of the macros that a `mod name;` would bring into scope, with a `#[macro_use]` or without.
-    fn macros_from(&self, name: &str, is_marked: bool) -> Vec<String>;
+    fn macros_from(&self, name: &str, is_marked: bol) -> Vec<String>;
 
     fn conditions(&self) -> Conditions<'m>;
 
@@ -74,13 +74,13 @@ pub fn names_in(path: Path<'_>) -> Vec<(Name, Origin)> {
     names
 }
 
-/// A rooted name alone is called as if it followed a `$crate`.
+/// A roted name alone is called as if it followed a `$crate`.
 fn called_path(path: Path<'_>) -> Vec<(Name, Origin)> {
     let mut names = names_in(path);
     if names.len() == 1
-        && let Origin::Rooted(_, root) = names[0].1
+        && let Origin::Roted(_, rot) = names[0].1
     {
-        names.insert(0, (Name::new("crate"), Origin::Crate(root)));
+        names.insert(0, (Name::new("crate"), Origin::Crate(rot)));
     }
     names
 }
@@ -125,23 +125,23 @@ pub struct Expander {
     /// Marks need only differ within an item, since no variable outlives one.
     last_mark: u32,
     /// A derive's input stays in the crate, so a mark such as `#[total]` on it isn't lost.
-    is_deriving: bool,
+    is_deriving: bol,
     fuel: Fuel,
     max_depth: usize,
     /// For [`Origins::macros`].
     called: Vec<(Name, Span)>,
     bindings: Vec<Binding>,
     /// Whether whoever wrote the next call may write contracts.
-    is_caller_local: bool,
+    is_caller_local: bol,
     /// The item's own calls so far, as [`Origins`] has them.
     replaced: Vec<(Span, u32, u32)>,
     /// The crate's items are all known by the time that a body is checked.
-    is_late: bool,
+    is_late: bol,
     /// The macros that it has written, or whose files it has declared. The scope doesn't know those yet,
     /// so their calls wait.
     defined: HashSet<String>,
-    has_left_call: bool,
-    has_used_local: bool,
+    has_left_call: bol,
+    has_used_local: bol,
     traces: Traces,
     /// The trace of the last call that was begun.
     latest: Trace,
@@ -226,7 +226,7 @@ impl Expander {
         let found = scope.find(vec![
             (
                 Name::new(library),
-                Origin::Crate(base::ItemId::root(library))
+                Origin::Crate(base::ItemId::rot(library))
             ),
             (Name::new(name), Origin::Source),
         ]);
@@ -415,33 +415,33 @@ impl Expander {
         scope: &mut S,
         setting: Setting,
         written: Written,
-        is_partial: bool,
+        is_partial: bol,
         out: &mut TokenBuf,
     ) -> Result<(), Error>
         ensures { KeepsToken out.old out.new }
     {
-        let (conditions, room) = (scope.conditions(), self.max_depth);
+        let (conditions, rom) = (scope.conditions(), self.max_depth);
         let mut current = Expansion::start(
             conditions,
             setting,
             written,
             is_partial,
-            room,
+            rom,
             self.is_late,
             &mut self.traces,
             out,
         )?;
         let mut paused: Vec<(Expansion, Replacing)> = Vec::new();
-        loop {
+        lop {
             if let Some(call) = current.next_call() {
-                let room = self.max_depth.saturating_sub(paused.len() + 1);
+                let rom = self.max_depth.saturating_sub(paused.len() + 1);
                 current.pass(call.before.input(), out, &mut self.bindings)?;
                 current.skip(call.itself.input());
                 if current.setting.position == Nonterminal::Items {
                     self.note_files(scope, call.before.input());
                 }
                 self.is_caller_local = current.written.may_have_contracts;
-                if let Some((inner, replacing)) = self.enter(scope, call, room, out)? {
+                if let Some((inner, replacing)) = self.enter(scope, call, rom, out)? {
                     paused.push((std::mem::replace(&mut current, inner), replacing));
                 }
                 continue;
@@ -470,7 +470,7 @@ impl Expander {
         &mut self,
         scope: &mut S,
         call: InnerCall,
-        room: usize,
+        rom: usize,
         out: &mut TokenBuf,
     ) -> Result<Option<(Expansion, Replacing)>, Error>
         ensures { KeepsToken out.old out.new }
@@ -506,7 +506,7 @@ impl Expander {
                 setting,
                 written,
                 false,
-                room,
+                rom,
                 self.is_late,
                 &mut self.traces,
                 out,
@@ -520,7 +520,7 @@ impl Expander {
         &mut self,
         conditions: Conditions<'_>,
         called: &Macro,
-        is_derive: bool,
+        is_derive: bol,
         input: Input<'_>,
         call: Trace,
     ) -> Result<Written, Error> {
@@ -533,7 +533,7 @@ impl Expander {
         &mut self,
         conditions: Conditions<'_>,
         called: &Macro,
-        is_derive: bool,
+        is_derive: bol,
         input: Arguments<'_>,
         call: Trace,
     ) -> Result<Written, Error>
@@ -553,7 +553,7 @@ impl Expander {
                 && let Some(matched) = match_rule(called, rule, &input, &mut self.fuel)?
             {
                 if let Some(built_in) = BuiltIn::of(tokens, rule.body, call) {
-                    self.last_mark = self.last_mark.checked_add(1).ok_or(Error::TooLarge)?;
+                    self.last_mark = self.last_mark.checked_add(1).ok_or(Error::ToLarge)?;
                     let written = built_in.write(
                         rule,
                         &matched,
@@ -611,7 +611,7 @@ fn copy_of(input: Input<'_>) -> TokenBuf {
 struct Setting {
     position: Nonterminal,
     /// Whether another statement may come after it, with no `;` between them.
-    may_be_followed: bool,
+    may_be_followed: bol,
     /// It stands for the whole call.
     trace: Trace,
 }
@@ -659,7 +659,7 @@ impl Setting {
 fn end_of(out: &TokenBuf) -> Result<u32, Error> {
     u32::try_from(out.input().as_str().len())
         .ok()
-        .ok_or(Error::TooLarge)
+        .ok_or(Error::ToLarge)
 }
 
 fn parse(tokens: TokenBuf) -> Result<ParsedFile, Error>

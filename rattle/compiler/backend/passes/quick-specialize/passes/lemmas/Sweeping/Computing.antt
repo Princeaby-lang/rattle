@@ -19,32 +19,32 @@ from RattleLanguage.Syntax use Operand, Place, Rvalue, Ty
 from RattleMirOptimizer.Copying use is_pure
 use RattleMirOptimizer.Matching as M
 from RattleMirOptimizer.Matching use SameRvalue, next_pair, no_pairs
-from RattleMirOptimizer.Operands use root_type
+from RattleMirOptimizer.Operands use rot_type
 from RattleMirOptimizer.Renaming use matching, same_constant, same_copy
 from RattleSpecializer.Code use Instruction, Op, reads_a, reads_b
 from RattleSpecializer.Meaning use
     Computes, Frame, IsOperand, IsType, PointsTo, Steps, at, by_folding, by_pointer, to_element,
     to_field, to_further, variable
 from native.List use length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use [], map, ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 mod _ (it : Frame) where
   mutual
-    pub root_is_laid_out : {value term : ℕ} {place : Place}
+    pub rot_is_laid_out : {value term : ℕ} {place : Place}
         → PointsTo it value term place
-        → is_some (type_layout it.context (root_type place)) ≡ true
-    root_is_laid_out (by_pointer _ (_, _, is, _, laid_out)) =
+        → is_some (type_layout it.context (rot_type place)) ≡ true
+    rot_is_laid_out (by_pointer _ (_, _, is, _, laid_out)) =
         (λ i. is_some (bind (is i) (layout_of it.context.declarations))) ∙ laid_out
-    root_is_laid_out (by_folding _ _ step _) = step_is_laid_out step
+    rot_is_laid_out (by_folding _ _ step _) = step_is_laid_out step
 
     pub step_is_laid_out : {i : Instruction} {place : Place}
         → Steps it i place
-        → is_some (type_layout it.context (root_type place)) ≡ true
-    step_is_laid_out (to_field _ points) = root_is_laid_out points
-    step_is_laid_out (to_element _ points _) = root_is_laid_out points
-    step_is_laid_out (to_further _ points _) = root_is_laid_out points
+        → is_some (type_layout it.context (rot_type place)) ≡ true
+    step_is_laid_out (to_field _ points) = rot_is_laid_out points
+    step_is_laid_out (to_element _ points _) = rot_is_laid_out points
+    step_is_laid_out (to_further _ points _) = rot_is_laid_out points
 
   pub type_is_laid_out :
       (term : ℕ) (ty : Ty) → IsType it term ty → is_some (type_layout it.context ty) ≡ true
@@ -67,8 +67,8 @@ mod _ (it : Frame) where
   computes_purely _ Op.construct _ (_, _, _, _, same) = rw same
   computes_purely _ Op.extract _ (_, _, same) = rw same
   computes_purely _ Op.variant_of _ (_, _, same) = rw same
-  computes_purely _ Op.load _ (_, points, same) = rw same (root_is_laid_out points)
-  computes_purely _ Op.variant_at _ (_, points, same) = rw same (root_is_laid_out points)
+  computes_purely _ Op.load _ (_, points, same) = rw same (rot_is_laid_out points)
+  computes_purely _ Op.variant_at _ (_, points, same) = rw same (rot_is_laid_out points)
   computes_purely _ _ _ never = absurd never
 
 mod _ (s : Sweep) where

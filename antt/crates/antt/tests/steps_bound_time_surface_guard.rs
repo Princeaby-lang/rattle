@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The limits bound a task's TIME, for SURFACE texts. Each text here stays inside its step limit and
-//! invites a checker to go over something long, again and again, for no step. Elaboration and the kernel admit each, and soon.
+//! invites a checker to go over something long, again and again, for no step. Elaboration and the kernel admit each, and son.
 //!
 //! The texts under `steps_bound_time/` are made by a generator for a step limit of
-//! 1,000,000. Which loop each is for is said at its name below. p5, p13 and p15 were changed by hand so that
-//! their loops still run: a last argument wants the types, and `K` names every earlier field.
+//! 1,000,000. Which lop each is for is said at its name below. p5, p13 and p15 were changed by hand so that
+//! their lops still run: a last argument wants the types, and `K` names every earlier field.
 //! p5's large text is one level deeper since no spine is copied.
 
 use antt_elab::session::{CheckOptions, Status, check_file_with};
@@ -16,16 +16,16 @@ fn numeral(k: usize) -> String {
     format!("({}zero{})", "suc (".repeat(k), ")".repeat(k))
 }
 
-/// Under a limit of 1,000,000 steps elaboration and the kernel admit `test`, and soon.
-fn admitted_soon(what: &'static str, src: String) {
+/// Under a limit of 1,000,000 steps elaboration and the kernel admit `test`, and son.
+fn admitted_son(what: &'static str, src: String) {
     antt_terms::with_large_stack(move |stack| {
         let limits = Limits::on(stack).with_max_steps(1_000_000);
         let began = std::time::Instant::now();
         let checked = check_file_with(&src, CheckOptions::under(limits));
-        let took = began.elapsed();
+        let tok = began.elapsed();
         assert!(
-            took.as_secs() < 30,
-            "[needs a calm machine] {what}: {took:?}"
+            tok.as_secs() < 30,
+            "[needs a calm machine] {what}: {tok:?}"
         );
         let d = (checked.decls.iter().find(|d| d.name == "test"))
             .unwrap_or_else(|| panic!("`test` is not in the report: {:?}", checked.stopped));
@@ -62,9 +62,9 @@ fn projections(d: usize, k: usize) -> String {
 }
 
 #[test]
-fn a_long_chain_of_projections_compared_again_and_again_is_admitted_soon() {
-    admitted_soon("projections", projections(8, 8));
-    admitted_soon("projections", projections(13, 13));
+fn a_long_chain_of_projections_compared_again_and_again_is_admitted_son() {
+    admitted_son("projections", projections(8, 8));
+    admitted_son("projections", projections(13, 13));
 }
 
 macro_rules! pair {
@@ -78,7 +78,7 @@ macro_rules! pair {
 }
 
 #[test]
-fn the_red_teams_texts_are_admitted_soon() {
+fn the_red_teams_texts_are_admitted_son() {
     for (what, small, large) in [
         pair!(
             "p5",
@@ -87,7 +87,7 @@ fn the_red_teams_texts_are_admitted_soon() {
         pair!("p7", "a chain of path applications"),
         pair!(
             "p13",
-            "six projections, each of the last of 63 fields: two short loops, one inside the other"
+            "six projections, each of the last of 63 fields: two short lops, one inside the other"
         ),
         pair!("p15", "projections out of a record of 500 parameters"),
         pair!("p18", "applications of extension types of 63 dimensions"),
@@ -96,7 +96,7 @@ fn the_red_teams_texts_are_admitted_soon() {
         pair!("l4", "one level, the maximum of 300"),
         pair!("l6", "a universe at the maximum of 100 levels"),
     ] {
-        admitted_soon(what, small.into());
-        admitted_soon(what, large.into());
+        admitted_son(what, small.into());
+        admitted_son(what, large.into());
     }
 }

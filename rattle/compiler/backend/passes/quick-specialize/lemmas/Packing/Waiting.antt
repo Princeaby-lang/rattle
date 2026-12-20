@@ -40,7 +40,7 @@ from RattleLemmas.Options use MatchOption
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use at
 from native.List use get_or
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -87,7 +87,7 @@ mod _ {store : Store} {row : Instruction} {old : Now} (can : CanOpen store row o
       }
 
   mod _ {start : Now} {op : Op} (it : InScope store row old start op)
-      (kind : (op ≡ Op.block) ⊎ (op ≡ Op.loop)) where
+      (kind : (op ≡ Op.block) ⊎ (op ≡ Op.lop)) where
     scoped_until : (next : ℕ)
         → IsOneTo store old.p old.position next
         → (end : ℕ) × IsClosedAt store start.p start.position end × (next ≡ suc end)
@@ -151,9 +151,9 @@ mod _ {store : Store} {row : Instruction} {old : Now} (can : CanOpen store row o
       let (set, closed, housed, outer) = scope_is_set it (inl refl) in
       record { awaits = it; set = set; closed = closed; housed = housed; outer = outer }
 
-  pub opens_loop :
-      {start : Now} → InScope store row old start Op.loop → IsOpen store row old start Open.Loop
-  opens_loop it =
+  pub opens_lop :
+      {start : Now} → InScope store row old start Op.lop → IsOpen store row old start Open.Lop
+  opens_lop it =
       let (set, closed, housed, outer) = scope_is_set it (inr refl) in
       record { awaits = it; set = set; closed = closed; housed = housed; outer = outer }
 
@@ -258,10 +258,10 @@ mod _ {store : Store} {p : Packer} {body : Body} where
         scope_ends it.can it.is_open.awaits (inl refl) scopes found writer _ it.wrote pops
           (λ _ _ same. New.encloses same) (rw it.outer at added)
 
-    pub ends_loop : (it : HasBody store p Open.Loop body)
-        → Appends p.writer.body writer.body (Mir.loop (body_of body))
+    pub ends_lop : (it : HasBody store p Open.Lop body)
+        → Appends p.writer.body writer.body (Mir.lop (body_of body))
         → Continues it (record p { scopes = scopes; writer = writer }) None
-    ends_loop it added =
+    ends_lop it added =
         scope_ends it.can it.is_open.awaits (inr refl) scopes found writer _ it.wrote pops
           (λ _ _ same. New.repeats same) (rw it.outer at added)
 

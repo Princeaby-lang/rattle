@@ -12,21 +12,21 @@ from Rattle.flat.specs.Lemmas.Readers.Operating.Composed.Steps use Evaluates, co
 from Rattle.mir.types use operator-BinaryOp as BinaryOp, operator-Mode as Mode
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word, to_word-lt
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use
-    fits-bit_and, fits-bit_or, fits-floor_div, fits-wrap, to_bits-add, to_bits-sub, to_bits-wrap
-from RattleFunction.Proofs.Blocks use by_test
+    fits-bit_and, fits-bit_or, fits-flor_div, fits-wrap, to_bits-add, to_bits-sub, to_bits-wrap
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, ltb_ℤ, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌,
+    eqb_ℤ, flor_div, ltb_ℤ, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌,
     ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use
+from RattleIntegers.Profs.Integer use
     eq_of_parts, integers, negative_part-negative, positive_part-negative
 from RattleLanguage.Operators use bitwise, clamp, wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, from_bits-to_bits
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, from_bits-to_bits
 from RattleLanguage.Syntax use IntTy, i64, u64
 from RattleLanguage.Value use fits, from_bits, is_signed, max_value, min_value, width
 from native.Bits use
     bit_and-two-pow-sub-one, bit_and-zero, bit_or-zero, digit_laws, eq_of_test_bit-eq
 from native.Nat use add-mul, mod-eq_of_lt, mul-add, mul-le-mul
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -47,11 +47,11 @@ mod _ (ty : IntTy) (a b : ℤ) (left : fits ty a ≡ true) (right : fits ty b �
   keeps_either = is_applied _ ty a b _ (record { left = left; right = right; gives = refl })
 
 has_count :
-    (answer : Bool) → (fits u64 (counted answer) ≡ true) × (fits i64 (counted answer) ≡ true)
+    (answer : Bol) → (fits u64 (counted answer) ≡ true) × (fits i64 (counted answer) ≡ true)
 has_count true = (refl, refl)
 has_count false = (refl, refl)
 
-abbrev pub is_negative : ℤ → Bool
+abbrev pub is_negative : ℤ → Bol
 is_negative n = ltb_ℤ n (pos 0)
 
 not_negative : (n : ℕ) → is_negative (pos n) ≡ false
@@ -62,7 +62,7 @@ below_zero _ = grind_qf only
 
 -- ## Without a sign
 
-abbrev every_bit_if : Bool → ℤ
+abbrev every_bit_if : Bol → ℤ
 every_bit_if answer = wrap u64 (pos 0 -ℤ counted answer)
 
 is_filled : (n : ℕ) → bit_or (n % 2 ^ 64) (2 ^ 64 - 1) ≡ 2 ^ 64 - 1
@@ -109,7 +109,7 @@ of_naturals (pos a) (pos b) left right =
 -- ## The high word, with a sign
 
 abbrev pub sign : ℤ → ℤ
-sign n = floor_div n (2 ^ 63)
+sign n = flor_div n (2 ^ 63)
 
 abbrev if_negative : (tested n : ℤ) → ℤ
 if_negative tested n = bitwise bit_and i64 n (sign tested)
@@ -128,7 +128,7 @@ owed_word (negsuc a) n has =
         ∙ to_bits-wrap i64 n)
 
 -- The product of the words, by the product of the numbers.
-abbrev IsProduct : (whole : ℕ) (product : ℤ) (one other : ℕ) (both : Bool) → Type 0
+abbrev IsProduct : (whole : ℕ) (product : ℤ) (one other : ℕ) (both : Bol) → Type 0
 IsProduct whole product one other both =
     whole + cond both (2 ^ 128) 0 + negative_part product
     ≡ positive_part product + 2 ^ 64 * (one + other)
@@ -168,12 +168,12 @@ of_words (negsuc a) (negsuc b) left right =
         on_right (2 ^ 64 - suc b) (suc b) (suc a) (omega only small.1)))
 
 abbrev upper : ℤ → ℤ
-upper product = floor_div product (2 ^ 64)
+upper product = flor_div product (2 ^ 64)
 
 abbrev less : (x y : ℕ) → ℕ
 less x y = (x + (2 ^ 64 - y)) % 2 ^ 64
 
-upper_word : (whole : ℕ) (product : ℤ) (one other : ℕ) (both : Bool)
+upper_word : (whole : ℕ) (product : ℤ) (one other : ℕ) (both : Bol)
     → IsProduct whole product one other both
     → (one < 2 ^ 64) × (other < 2 ^ 64)
     → less (less (whole / 2 ^ 64 % 2 ^ 64) one) other ≡ to_word (upper product)
@@ -193,7 +193,7 @@ is_half : (n : ℤ) → fits i64 n ≡ true → magnitude n ≤ 2 ^ 63
 is_half (pos _) has = grind_qf only has
 is_half (negsuc _) has = grind_qf only has
 
-either_word : (test : Bool) (n : ℤ) → cond test (to_word n) 0 < 2 ^ 64
+either_word : (test : Bol) (n : ℤ) → cond test (to_word n) 0 < 2 ^ 64
 either_word true n = to_word-lt n
 either_word false _ = omega only
 
@@ -223,7 +223,7 @@ mod _ (m n : ℤ) (left : fits i64 m ≡ true) (right : fits i64 n ≡ true) whe
 
 -- ## The result, with a sign
 
-abbrev overflows : ℤ → Bool
+abbrev overflows : ℤ → Bol
 overflows product = not (eqb_ℤ (upper product) (sign (wrap i64 product)))
 
 abbrev limit : ℤ → ℤ
@@ -265,7 +265,7 @@ is_clamped product short =
     let (none, once) = times_count (wrap i64 (limit product -ℤ low)) in
     let same : to_word (low +ℤ pos 0) ≡ to_word product =
       omega only (to_bits-add i64 low (pos 0), to_bits-wrap i64 product, to_word-lt product) in
-    let With = λ (over : Bool).
+    let With = λ (over : Bol).
       wrap i64 (low +ℤ wrap i64 (wrap i64 (limit product -ℤ low) *ℤ counted over)) in
     ap With (is_outside product short)
     ∙ by_test (fits i64 product)
@@ -296,7 +296,7 @@ of_integers m n left right =
     let high = upper product in
     let low = wrap i64 product in
     let rest = wrap i64 (limit product -ℤ low) in
-    let has_sign = λ (it : ℤ). fits-floor_div i64 it (2 ^ 63) in
+    let has_sign = λ (it : ℤ). fits-flor_div i64 it (2 ^ 63) in
     let has_high = has_upper product short in
     let has_low = fits-wrap i64 product in
     rw (← is_clamped product short) (fits-wrap i64 (low +ℤ change product),

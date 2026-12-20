@@ -27,10 +27,10 @@ from RattleMirOptimizer.Foreign use Foreign, IsTame
 from RattleMirOptimizer.Inlined use Functions, with_functions
 from RattleMirOptimizer.Operands use EachBy, both_empty, both_next
 from RattlePruning.Hollowed use IsHollowed
-from RattlePruning.Proofs.Theorem use hollowing_composes, hollowing_needs_no_more
+from RattlePruning.Profs.Theorem use hollowing_composes, hollowing_needs_no_more
 from RattleTables.Table use IsIn, Item, function_item
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, false, false≢true, true
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
@@ -39,7 +39,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev Entry : Type 0
 Entry = ℕ × Function
 
-mod _ (used : ℕ → Bool) where
+mod _ (used : ℕ → Bol) where
   record Kept (old new : Entry) : Type 0 where
     same_id : new.0 ≡ old.0
     function : (new.1 ≡ old.1) ⊎ ((used old.0 ≡ false) × IsHollow new.1)
@@ -48,7 +48,7 @@ mod _ (used : ℕ → Bool) where
   Found id old new =
       (new ≡ old) ⊎ ((used id ≡ false) × (g : Function) × (new ≡ some g) × IsHollow g)
 
-mod _ {used : ℕ → Bool} where
+mod _ {used : ℕ → Bol} where
   kept_entry : (old new : Named Stored)
       → IsReplaced used old new
       → Kept used (function_entry old) (function_entry new)
@@ -86,7 +86,7 @@ mod _ {used : ℕ → Bool} where
   found (both_next {a} {b} {old} {new} first rest) id =
       rw first.same_id (by_test (eqb a.0 id) refl (found rest id))
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → eqb a.0 id ≡ test
           → Found used id (with_id old id) (with_id new id)
           → Found used id
@@ -118,7 +118,7 @@ mod _ {used : ℕ → Bool} where
         thread_locals = own.thread_locals ++ others.thread_locals;
       }
 
-mod _ {source : Program} {functions : Functions} {used : ℕ → Bool}
+mod _ {source : Program} {functions : Functions} {used : ℕ → Bol}
     (each : (id : ℕ) → Found used id (source.functions id) (functions id))
     (closed : IsClosed source) where
   same_head :

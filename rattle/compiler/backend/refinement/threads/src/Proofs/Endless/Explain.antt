@@ -17,27 +17,27 @@ from RattleMachine.Machine use State, halted, running
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Machine use Host, Label, Process
-from RattleThreads.Proofs.Endless.Dues use due_is_below
-from RattleThreads.Proofs.Endless.Flatten use
+from RattleThreads.Profs.Endless.Dues use due_is_below
+from RattleThreads.Profs.Endless.Flatten use
     Eventually, Flat, by_descent, flatten, forwards, from_earlier, never_falls
-from RattleThreads.Proofs.Endless.Ghost use
+from RattleThreads.Profs.Endless.Ghost use
     AreFresh, Ghost, Link, MayMissAt, MirEdge, first_ghost, ghost_at, is_move_of, link, mir_pause
-from RattleThreads.Proofs.Endless.Growth use HasHistory, step_grows
-from RattleThreads.Proofs.Endless.Timeline use
+from RattleThreads.Profs.Endless.Growth use HasHistory, step_grows
+from RattleThreads.Profs.Endless.Timeline use
     FairTimeline, Rests, Timeline, fair_timeline, is_marked, path_timeline
-from RattleThreads.Proofs.Foresight use Foresight
-from RattleThreads.Proofs.Forward use Forward, IsAlike, history_length
-from RattleThreads.Proofs.Past use HasPast
-from RattleThreads.Runs use FollowsSource, LooksLike, ProcessSteps, is_advance_of
-from native.Bool use leb
+from RattleThreads.Profs.Foresight use Foresight
+from RattleThreads.Profs.Forward use Forward, IsAlike, history_length
+from RattleThreads.Profs.Past use HasPast
+from RattleThreads.Runs use FollowsSource, LoksLike, ProcessSteps, is_advance_of
+from native.Bol use leb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-all_by_index : {A : Type 0} (test : A → Bool) (items : List A)
+all_by_index : {A : Type 0} (test : A → Bol) (items : List A)
     → ((i : ℕ) (item : A) → get_elem? items i ≡ some item → test item ≡ true)
     → all test items ≡ true
 all_by_index _ [] _ = refl
@@ -48,7 +48,7 @@ has_own_history : (state : State) → HasHistory (history_length state) state
 has_own_history (running _ world) = omega
 has_own_history (halted _ _) = tt
 
-abbrev is_newer_than : State → Message → Bool
+abbrev is_newer_than : State → Message → Bol
 is_newer_than state write = leb (access_count state) write.access
 
 is_newer : (state : State) (write : Message)
@@ -185,23 +185,23 @@ mod _ {processor : Processor} {host : Host processor} {source : Source} {first :
           from_earlier {P = HasTurn (in_calls may_hang) run id} now time ordered has_turn
 
     explains : (time : ℕ) (seen : Snapshot)
-        → LooksLike (line.state time) seen
+        → LoksLike (line.state time) seen
         → Explains source run (flat.clock time) seen
-    explains time seen looks =
+    explains time seen loks =
         let it = ghost time in
         let Alike : State × Usage → Type 0 = λ point. IsAlike source.config point.0 point.1 seen in
         subst (λ (used : Usage). Alike (run.state (flat.clock time), used))
           (sym (same_usage (flat.clock time)))
           (at_clock Alike time (
-            forward.looks_alike (line.state time) it.foresight it.state it.used it.measures
-              it.related seen looks))
+            forward.loks_alike (line.state time) it.foresight it.state it.used it.measures
+              it.related seen loks))
 
   explanation : (may_hang : HangingCalls) (states : ℕ → Process processor) (behavior : Behavior)
       → FairTimeline host may_hang states
       → states 0 ≡ first
-      → ((time : ℕ) → LooksLike (states time) (behavior time))
+      → ((time : ℕ) → LoksLike (states time) (behavior time))
       → Explanation source may_hang behavior
-  explanation may_hang states behavior fair is_first looks =
+  explanation may_hang states behavior fair is_first loks =
       let starts : fair.line.state 0 ≡ first = fair.at_start ∙ is_first in
       let mir = flat fair.line starts in
       record {
@@ -218,8 +218,8 @@ mod _ {processor : Processor} {host : Host processor} {source : Source} {first :
         never_stops = λ target.
             (target, omega (fair.clock_is_late target, mir.clock_is_late (fair.clock target)));
         explains = λ time. explains fair.line starts (fair.clock time) (behavior time) (
-            subst (λ (it : Process processor). LooksLike it (behavior time))
-              (sym (fair.at_clock time)) (looks time));
+            subst (λ (it : Process processor). LoksLike it (behavior time))
+              (sym (fair.at_clock time)) (loks time));
       }
 
   record IsMatched (now : Process processor) : Type 0 where
@@ -253,12 +253,12 @@ mod _ {processor : Processor} {host : Host processor} {source : Source} {first :
     is_needed = λ _ now path.
         let it = is_matched path in
         forward.is_needed now it.foresight it.state it.used it.measures it.related it.past;
-    is_explained = λ _ _ path seen looks.
+    is_explained = λ _ _ path seen loks.
         let (line, starts, end, reaches) = path_timeline host path in
         (run line starts, _, run_starts line starts,
           explains line starts end seen
-            (subst (λ (it : Process processor). LooksLike it seen) (sym reaches) looks));
-    is_allowed = λ may_hang real behavior is_first looks.
+            (subst (λ (it : Process processor). LoksLike it seen) (sym reaches) loks));
+    is_allowed = λ may_hang real behavior is_first loks.
         ∣ explanation may_hang real.state behavior (fair_timeline host may_hang real) is_first
-          looks ∣₁;
+          loks ∣₁;
   }

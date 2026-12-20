@@ -7,7 +7,7 @@
 --
 -- This file defines two `ℤ`-valued analogs of the logarithm of `r : R` with base `b : ℕ`:
 --
--- * `Int.log b r`: Lower logarithm, or floor **log**. Greatest `k` such that `ℕ↑ b ^ k ≤ r`.
+-- * `Int.log b r`: Lower logarithm, or flor **log**. Greatest `k` such that `ℕ↑ b ^ k ≤ r`.
 -- * `Int.clog b r`: Upper logarithm, or **c**eil **log**. Least `k` such that `r ≤ ℕ↑ b ^ k`.
 --
 -- Note that `Int.log` gives the position of the left-most non-zero digit.
@@ -25,7 +25,7 @@
 -- * `Int.neg-log-inv-eq-clog`, `Int.neg-clog-inv-eq-log`: the link between the two definitions.
 
 use mathlib.Algebra.GroupWithZero.NeZero.NeZero
-use mathlib.Algebra.Order.Floor.Defs.FloorSemiring
+use mathlib.Algebra.Order.Flor.Defs.FlorSemiring
 from mathlib.Base.Encode use the
 from mathlib.Data.Int.Order.Basic use Int-linear_order
 from mathlib.Instances.Parts.Data use
@@ -43,8 +43,8 @@ from mathlib.Prelude.Algebra use
     AddGroupWithOne-to_add_monoid_with_one, AddMonoidWithOne-to_add_monoid,
     AddMonoidWithOne-to_nat_cast, AddMonoidWithOne-to_one, AddZero-to_add, AddZero-to_zero,
     CommRing-to_non_unital_comm_ring, CommSemiring-to_semiring, Distrib-to_mul,
-    DivInvMonoid-to_monoid, DivisionSemiring-to_group_with_zero, FloorSemiring,
-    FloorSemiring-zero_le_one_class, GroupWithZero-to_div_inv_monoid,
+    DivInvMonoid-to_monoid, DivisionSemiring-to_group_with_zero, FlorSemiring,
+    FlorSemiring-zero_le_one_class, GroupWithZero-to_div_inv_monoid,
     HasDistribNeg-to_involutive_neg, Int-add_comm_group, Int-comm_ring, Int-has_add,
     InvOneClass-to_inv, IsOrderedRing-to_is_ordered_add_monoid, IsStrictOrderedRing,
     Monoid-to_mul_one_class, MonoidWithZero-to_mul_zero_one_class, MulOne-to_one,
@@ -84,10 +84,10 @@ pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use eq-Nat-or-neg, nat_cast_nonneg
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use succ-le_of_lt
-  pub from mathlib.Algebra.Order.Floor.Defs.Nat use ceil-le, le-floor_iff, lt-ceil
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use
-      ceil-eq-zero, ceil-nat_cast, ceil-one, ceil-zero, ceil_mono, floor-le-one_of_le-one,
-      floor-nat_cast, floor-one, floor-pos, floor-zero, floor_mono, le-ceil, lt_of_floor-lt
+  pub from mathlib.Algebra.Order.Flor.Defs.Nat use ceil-le, le-flor_iff, lt-ceil
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use
+      ceil-eq-zero, ceil-nat_cast, ceil-one, ceil-zero, ceil_mono, flor-le-one_of_le-one,
+      flor-nat_cast, flor-one, flor-pos, flor-zero, flor_mono, le-ceil, lt_of_flor-lt
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le, cast-lt, cast-ltᵖ, one-lt-cast
@@ -101,7 +101,7 @@ mod Nat where
 
 pub mod Int where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ where
+      ⦃sR : FlorSemiring R⦄ where
     -- The greatest power of `b` such that `b ^ log b r ≤ r`.
     unfoldable pub log : (b : ℕ) (r : R) → ℤ
     log b r = if 𝟙 ≤ᵖ r then ↑ℤ (Nat.log b ⌊ r ⌋₊) else - ↑ℤ (Nat.clog b ⌈ r ⁻¹ ⌉₊)
@@ -114,7 +114,7 @@ pub mod Int where
     unfolding log
     log_of_right_le-one b {r} hr =
         or_elim (eq-or-lt_of_le hr)
-          (λ h. rw (h, ite-eq_left (rw h at hr), inv-one, Nat.ceil-one, Nat.floor-one,
+          (λ h. rw (h, ite-eq_left (rw h at hr), inv-one, Nat.ceil-one, Nat.flor-one,
             Nat.log-one_right, Nat.clog-one_right, neg-zero))
           λ hr. ite-eq_right (not-le_of_gt hr) {t = ↑ℤ Nat.log b ⌊ r ⌋₊}
 
@@ -124,13 +124,13 @@ pub mod Int where
             Nat.cast-zero {R = R}, inv-zero {G₀ = R}, Nat.ceil-zero {R = R}, Nat.clog-zero_right,
             Nat.log-zero_right)
           (simp neg-zero refl)
-    log-nat_cast b (suc n) = rw (log_of_one-le_right b h, Nat.floor-nat_cast)
+    log-nat_cast b (suc n) = rw (log_of_one-le_right b h, Nat.flor-nat_cast)
       where
         h1 : 1 ≤ suc n
         h1 = omega nat_arith
 
         h : 𝟙 ≤ ℕ↑ {R = R} (suc n)
-        h = subst (λ x. x ≤ ℕ↑ {R = R} (suc n)) Nat.cast-one (FloorSemiring.nat_cast-le_iff.1 h1)
+        h = subst (λ x. x ≤ ℕ↑ {R = R} (suc n)) Nat.cast-one (FlorSemiring.nat_cast-le_iff.1 h1)
 
     pub log-of_nat : (b n : ℕ) ⦃altn : AtLeastTwo n⦄ → log b (ℕ↑ n) ≡ ↑ℤ (Nat.log b (#' n))
     log-of_nat b n = log-nat_cast _ _
@@ -143,7 +143,7 @@ pub mod Int where
 
     pub log-one_right : (b : ℕ) → log b 𝟙 ≡ 𝟘
     log-one_right b =
-        rw (log_of_one-le_right b le_rfl, Nat.floor-one, Nat.log-one_right, of_nat-zero) refl
+        rw (log_of_one-le_right b le_rfl, Nat.flor-one, Nat.log-one_right, of_nat-zero) refl
 
     pub log-zero_left : (r : R) → log 0 r ≡ 𝟘
     unfolding log
@@ -167,8 +167,8 @@ pub mod Int where
           or_elim (le_total 𝟙 r)
             (λ hr1.
               rw (log_of_one-le_right b hr1, zpow-nat_cast {G = R}, ← Nat.cast-pow {α = R})
-                ((Nat.le-floor_iff (le_of_lt hr)).0
-                  (Nat.pow-log-le_self b (ne_of_gt (Nat.floor-pos.1 hr1)))))
+                ((Nat.le-flor_iff (le_of_lt hr)).0
+                  (Nat.pow-log-le_self b (ne_of_gt (Nat.flor-pos.1 hr1)))))
             λ hr1.
               rw (log_of_right_le-one b hr1, zpow-neg {α = R}, zpow-nat_cast {G = R},
                   ← Nat.cast-pow {α = R})
@@ -188,7 +188,7 @@ pub mod Int where
                 (λ hr1.
                   rw (log_of_one-le_right _ hr1, of_nat-add-one-out)
                     (simp (zpow-nat_cast {G = R} _, ← Nat.cast-pow)
-                      (Nat.lt_of_floor-lt (Nat.lt-pow-succ-log_self hb _))))
+                      (Nat.lt_of_flor-lt (Nat.lt-pow-succ-log_self hb _))))
                 λ hr1.
                   rw (log_of_right_le-one _ (le_of_lt hr1))
                     let c : 1 < ⌈ r ⁻¹ ⌉₊ =
@@ -214,7 +214,7 @@ pub mod Int where
                   log_of_one-le_right b (
                     one-le-zpow₀ {a = ℕ↑ {R = R} b}
                       (rw (← Nat.cast-one) (Nat.cast-le.1 (le_of_lt hb))) (nat_cast_nonneg n)),
-                  zpow-nat_cast, ← Nat.cast-pow, Nat.floor-nat_cast, Nat.log-pow hb)
+                  zpow-nat_cast, ← Nat.cast-pow, Nat.flor-nat_cast, Nat.log-pow hb)
                 refl)
             λ e.
               rw (e,
@@ -247,10 +247,10 @@ pub mod Int where
                 (λ h₂. rw (← le_antisymm h (le_trans h₂ h₁)) (le_refl (log b r₁)))
                 λ h₂.
                   rw (log_of_one-le_right b h₁, log_of_one-le_right _ h₂)
-                    (Nat.cast-le.1 (Nat.log_mono_right (Monotone.unfold Nat.floor_mono r₁ r₂ h)))
+                    (Nat.cast-le.1 (Nat.log_mono_right (Monotone.unfold Nat.flor_mono r₁ r₂ h)))
 
   mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) where
+      ⦃sR : FlorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) where
     pub zpow_log_gi-zpow-pos : (z : ℤ) → 𝟘 {α = R} < ℕ↑ b ^ z
     zpow_log_gi-zpow-pos z =
         zpow-pos {a = ℕ↑ b}
@@ -294,7 +294,7 @@ pub mod Int where
           λ x. in_eq (log-zpow hb x)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ where
+      ⦃sR : FlorSemiring R⦄ where
     -- `zpow b` and `log b` (almost) form a Galois connection.
     pub lt-zpow_iff_log-lt :
         ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) {x : ℤ} {r : R} (hr : 𝟘 < r)
@@ -323,28 +323,28 @@ pub mod Int where
     clog_of_right_le-one b {r} hr =
         or_elim (eq-or-lt_of_le hr)
           (λ e. rw (e, ite-eq_left {h = _} (rw e at hr), Nat.ceil-one {R = R}, inv-one {G = R},
-            Nat.floor-one {R = R}, Nat.log-one_right, Nat.clog-one_right, of_nat-zero,
+            Nat.flor-one {R = R}, Nat.log-one_right, Nat.clog-one_right, of_nat-zero,
             neg-zero {G = ℤ}))
           λ h.
             ite-eq_right {h = oR.to_decidable_le 𝟙 r} (not-le_of_gt h) {t = ℕ↑ (Nat.clog b ⌈ r ⌉₊)}
 
   pub clog-nat_cast {ℓ} :
-      {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄ ⦃sR : FloorSemiring R⦄
+      {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄ ⦃sR : FlorSemiring R⦄
       (b n : ℕ)
       → clog b (ℕ↑ {R = R} n) ≡ ↑ℤ (Nat.clog b n)
   clog-nat_cast {R} ⦃fR = fsR⦄ b zero =
       rw (Nat.clog-zero_right b, clog_of_right_le-one b (rw Nat.cast-zero zero-le-one),
-          Nat.cast-zero {R = R}, inv-zero {G₀ = R}, Nat.floor-zero {R = R}, Nat.log-zero_right,
+          Nat.cast-zero {R = R}, inv-zero {G₀ = R}, Nat.flor-zero {R = R}, Nat.log-zero_right,
           of_nat-zero, neg-zero {G = ℤ})
         refl
   clog-nat_cast b (suc n) =
       let h : 1 ≤ suc n = omega nat_arith in
-      rw (clog_of_one-le_right b (rw (← Nat.cast-one) (FloorSemiring.nat_cast-le_iff.1 h)),
+      rw (clog_of_one-le_right b (rw (← Nat.cast-one) (FlorSemiring.nat_cast-le_iff.1 h)),
           Nat.ceil-nat_cast)
         refl
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ where
+      ⦃sR : FlorSemiring R⦄ where
     pub clog-of_nat :
         (b n : ℕ) ⦃altn : AtLeastTwo n⦄ → clog b (ℕ↑ {R = R} n) ≡ ↑ℤ (Nat.clog b (#' n))
     clog-of_nat b n = clog-nat_cast _ _
@@ -369,7 +369,7 @@ pub mod Int where
           rw (ite-eq_right (not-le_of_gt (lt_of_le_of_lt hr (zero-lt-one ⦃h = NeZero.one⦄)))) (
             neg-eq-zero.1 (nat_cast-eq-zero.1 (Nat.log-eq-zero_iff.1 (
               or_elim (le-or-gt b 1) or_inr λ hb. or_inl (
-                lt_of_le_of_lt (Nat.floor-le-one_of_le-one (le_trans (inv_nonpos.1 hr) zero-le-one))
+                lt_of_le_of_lt (Nat.flor-le-one_of_le-one (le_trans (inv_nonpos.1 hr) zero-le-one))
                   hb)))))
 
       pub clog-inv : (b : ℕ) (r : R) → clog b (r ⁻¹) ≡ - log b r
@@ -425,7 +425,7 @@ pub mod Int where
             (neg-le-neg_iff.1 (log_mono_right (inv-pos_of_pos h₀') ((inv-le-inv₀ h₀' h₀).1 h)))
 
   mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) where
+      ⦃sR : FlorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) where
     pub clog_zpow_gi-zpow-mem-Ioi : (z : ℤ) → ℕ↑ {R = R} b ^ z ∈ Set.Ioi (𝟘 {α = R})
     unfolding Set Set.Ioi ◌∈ᵖ◌
     clog_zpow_gi-zpow-mem-Ioi z =
@@ -467,7 +467,7 @@ pub mod Int where
               z
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Semifield R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sR : FloorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) {x : ℤ} {r : R}
+      ⦃sR : FlorSemiring R⦄ ⦃sorR : IsStrictOrderedRing R⦄ {b : ℕ} (hb : 1 < b) {x : ℤ} {r : R}
       (hr : 𝟘 < r) where
     -- `clog b` and `zpow b` (almost) form a Galois connection.
     pub zpow-lt_iff_lt-clog : ℕ↑ b ^ x < r ↔ x < clog b r

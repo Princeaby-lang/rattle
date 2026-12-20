@@ -20,14 +20,14 @@ from X86User.Abi.Elf use File
 from X86User.Linux.Interface use interface
 from X86User.Linux.Kernel use linux
 from X86User.Linux.State use State
-from X86User.Machine.AddressSpace use AddressSpace, lookup
+from X86User.Machine.AddressSpace use AddressSpace, lokup
 use X86User.Machine.Closed
 from X86User.Machine.Closed use Label, ofMachine
 from X86User.Machine.Step use Activity, Step, UserStep
 from X86User.Machine.UserMachine use Thread, Threads-get, seenBy, setThread, space
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use all_below, eqb, of_all_below
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use all_below, eqb, of_all_below
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -46,7 +46,7 @@ guessed_page = 0x500
 
 abbrev place_in : Process → Option ℕ
 place_in now =
-    lookup (space linux (seenBy linux now.machine main_thread)) AccessKind.write
+    lokup (space linux (seenBy linux now.machine main_thread)) AccessKind.write
       (guessed_page * 4096)
 
 abbrev steps_to_grant : Process → (most : ℕ) → ℕ
@@ -65,14 +65,14 @@ abbrev child_steps : Process → ℕ → Process
 child_steps now zero = now
 child_steps now (suc n) = stepped child (child_steps now n)
 
-abbrev is_in_kernel : Thread interface State → Bool
+abbrev is_in_kernel : Thread interface State → Bol
 is_in_kernel (Thread.inKernel _ _) = true
 is_in_kernel _ = false
 
-abbrev has_window : Process → Bool
+abbrev has_window : Process → Bol
 has_window now = is_in_kernel (Threads-get now.threads main_thread) && is_some (place_in now)
 
-abbrev translates_there : Thread interface State → Bool
+abbrev translates_there : Thread interface State → Bol
 translates_there (Thread.running _ _ (Prog.ask (Req.translate address _) _)) =
     eqb (toNat address / 4096) guessed_page
 translates_there _ = false
@@ -99,7 +99,7 @@ faulted now = record now {
   machine = setThread now.machine child (after_fault (Threads-get now.threads child));
 }
 
-abbrev faults_there : Thread interface State → Bool
+abbrev faults_there : Thread interface State → Bol
 faults_there (Thread.running _ _ (Prog.exit (Exit.raise (Exception.pageFault address _ _)))) =
     eqb (toNat address / 4096) guessed_page
 faults_there _ = false
@@ -118,7 +118,7 @@ record Guesses (first : Machine) : Type 0 where
   faults : faults_there (Threads-get (faulted (at_store first)).threads child) ≡ true
 
 does_guess : WhenLoaded (loaded guesses) Guesses
-unfolding x86_user-specs-Proofs-Unfold-all proceed advance
+unfolding x86_user-specs-Profs-Unfold-all proceed advance
 does_guess = record {
   was_free = refl;
   was_inside = refl;
@@ -200,8 +200,8 @@ mod _ (first : Machine) (it : Guesses first) where
         (stays_new (is_new _ omega) (may_fault (at_store first) _ refl it.translates).1
           it.still_lasts))
 
-  translates_too_soon : ¬ WaitsForReturn host linux (outside never_hangs) (in_world first)
-  translates_too_soon waits =
+  translates_to_son : ¬ WaitsForReturn host linux (outside never_hangs) (in_world first)
+  translates_to_son waits =
       translates_into _ _ it.translates (
         waits (at_store first) child main_thread guessed_page (λ same. omega same) (is_new _ omega))
 

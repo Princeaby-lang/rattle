@@ -76,7 +76,7 @@ impl<'a> Plan<'a> {
         }
     }
 
-    pub(super) fn where_clause(&mut self, parts: &'a [Node<'a>], ends_in_comma: bool) {
+    pub(super) fn where_clause(&mut self, parts: &'a [Node<'a>], ends_in_comma: bol) {
         if let [keyword, predicates @ ..] = parts {
             self.node(keyword);
             self.predicates(predicates, Gap::Line, ends_in_comma);
@@ -84,7 +84,7 @@ impl<'a> Plan<'a> {
     }
 
     /// `gap` goes before each one.
-    pub(super) fn predicates(&mut self, parts: &'a [Node<'a>], gap: Gap, ends_in_comma: bool) {
+    pub(super) fn predicates(&mut self, parts: &'a [Node<'a>], gap: Gap, ends_in_comma: bol) {
         let (predicates, comma) = split_comma(parts);
 
         self.push(Piece::Indent);
@@ -232,7 +232,7 @@ fn split_comma<'n, 'a>(inside: &'n [Node<'a>]) -> (&'n [Node<'a>], Option<&'n No
     }
 }
 
-fn last_hangs(inside: &[Node<'_>]) -> bool {
+fn last_hangs(inside: &[Node<'_>]) -> bol {
     let [before @ .., last] = split_comma(inside).0 else {
         return false;
     };
@@ -253,7 +253,7 @@ fn last_hangs(inside: &[Node<'_>]) -> bool {
 }
 
 /// Whether an expression's first line can end in a delimiter of its own.
-fn can_hang(expression: &Node<'_>) -> bool {
+fn can_hang(expression: &Node<'_>) -> bol {
     let node = innermost_operand(expression);
     let Syntax(form) = node.kind else {
         return false;
@@ -263,7 +263,7 @@ fn can_hang(expression: &Node<'_>) -> bool {
         (Form::Array | Form::Repeat | Form::Tuple | Form::StructLiteral, _) => true,
         (Form::Block | Form::ConstBlock | Form::Unsafe | Form::Async | Form::If | Form::Match, _) =>
             true,
-        (Form::Loop | Form::While | Form::For, _) => true,
+        (Form::Lop | Form::While | Form::For, _) => true,
         (Form::Closure, [.., before_body, _]) => !before_body.has_form(Form::Clause),
         (Form::Try, [.., link, _]) => {
             link.has_form(Form::List)
@@ -276,7 +276,7 @@ fn can_hang(expression: &Node<'_>) -> bool {
 
 /// The `a` of `&-a? as u8`. A chain like `a.b()?` stays whole.
 fn innermost_operand<'n, 'a>(mut node: &'n Node<'a>) -> &'n Node<'a> {
-    loop {
+    lop {
         node = match (node.kind, node.parts.as_slice()) {
             (Syntax(Form::Unary | Form::Borrow), [.., operand]) => operand,
             (Syntax(Form::Cast), [operand, ..]) => operand,
@@ -286,7 +286,7 @@ fn innermost_operand<'n, 'a>(mut node: &'n Node<'a>) -> &'n Node<'a> {
     }
 }
 
-fn can_fill(form: Form, elements: &[Node<'_>]) -> bool {
+fn can_fill(form: Form, elements: &[Node<'_>]) -> bol {
     if form == Form::Array && elements.iter().all(|it| is_in_table(it)) {
         return true;
     }
@@ -303,12 +303,12 @@ fn can_fill(form: Form, elements: &[Node<'_>]) -> bool {
     true
 }
 
-fn ends_in_range(elements: &[Node<'_>]) -> bool {
+fn ends_in_range(elements: &[Node<'_>]) -> bol {
     matches!(elements.last(), Some(last) if last.has_form(Form::Range))
 }
 
 /// A number, perhaps negative, a character or a comma.
-fn is_in_table(element: &Node<'_>) -> bool {
+fn is_in_table(element: &Node<'_>) -> bol {
     let last = match (element.kind, element.parts.as_slice()) {
         (Syntax(Form::Unary), [_, operand]) => operand,
         _ => element,
@@ -333,7 +333,7 @@ fn simple_width(expression: &Node<'_>) -> usize {
     width
 }
 
-fn is_simple(form: Form) -> bool {
+fn is_simple(form: Form) -> bol {
     matches!(
         form,
         Form::Unary | Form::Borrow | Form::Cast | Form::FieldAccess | Form::Index | Form::Try
@@ -341,7 +341,7 @@ fn is_simple(form: Form) -> bool {
 }
 
 /// Whether a node is a list with commas, given its first token.
-pub(super) fn is_list(form: Form, first: TokenKind) -> bool {
+pub(super) fn is_list(form: Form, first: TokenKind) -> bol {
     match form {
         Form::List => first == TokenKind::OpenParen || first == TokenKind::Lt,
         Form::Tuple | Form::TupleType | Form::TuplePattern | Form::TupleFields => true,

@@ -23,11 +23,11 @@ use base::{ItemId, ItemPath, Name, checked};
 use std::collections::BTreeMap;
 use types::{
     BoundRef, ClosedItems, DataRef, Field, Head, ItemKind, LangItem, Origin, ParameterRef, PartRef,
-    ProofView, TraitImplRef, TraitRef, TypeRef, Variant,
+    ProfView, TraitImplRef, TraitRef, TypeRef, Variant,
 };
 
 /// Whether an impl's members go by its type's fields.
-pub fn goes_by_fields(it: TraitImplRef<'_>) -> bool {
+pub fn goes_by_fields(it: TraitImplRef<'_>) -> bol {
     it.implementation.get().origin() == Origin::Derived
         && matches!(
             it.bound.of.item().lang(),
@@ -48,7 +48,7 @@ pub fn deriving_module(of: TraitRef<'_>) -> ItemPath {
     Library::Specs.path(of.item().krate()).child("Derive")
 }
 
-/// Defines `derived`, a record with each member, and `steps` for the method's proof.
+/// Defines `derived`, a record with each member, and `steps` for the method's prof.
 pub(crate) fn define_derived<'a>(
     written: &Written<'a>,
     it: TraitImplRef<'a>,
@@ -67,7 +67,7 @@ pub(crate) fn define_derived<'a>(
         return Err(Error::Unsupported(Feature::DeriveOnType));
     }
 
-    // Its laws are about its supertraits' members too.
+    // Its laws are about its supertraits' members to.
     let witness = terms.scope.witness_of(it, own.clone());
     for (_, above) in &with_supertraits(&mut terms.scope, witness)? {
         if !matches!(above.as_impl(), Some(other) if other.get().origin() == Origin::Derived) {
@@ -266,16 +266,16 @@ pub fn constructors(ty: DataRef<'_>) -> ItemPath {
         item.lang(),
         Some(LangItem::Option | LangItem::Poll | LangItem::Result)
     ) {
-        return ItemPath::root("RattleGenerated").child("Prelude");
+        return ItemPath::rot("RattleGenerated").child("Prelude");
     }
     Library::Values.path(item.krate())
 }
 
-/// No proof is generated through an `impl Owns`, and a recursive type's laws take an induction.
-fn can_derive(summaries: &Summaries, ty: DataRef<'_>) -> bool {
-    ty.get().proof_view() != ProofView::Custom
+/// No prof is generated through an `impl Owns`, and a recursive type's laws take an induction.
+fn can_derive(summaries: &Summaries, ty: DataRef<'_>) -> bol {
+    ty.get().prof_view() != ProfView::Custom
         && built_in(ty.item().lang()).is_none()
-        && (ty.get().proof_view() == ProofView::Plain || !has_recursive_reader(summaries, ty))
+        && (ty.get().prof_view() == ProfView::Plain || !has_recursive_reader(summaries, ty))
         && !summaries.is_unseen(ty.id())
 }
 
@@ -342,7 +342,7 @@ fn as_sum(into_sum: Term, ty: DataRef<'_>, fields: &[(&Field, TypeRef<'_>)]) -> 
 }
 
 /// Like `as_sum`, from a type's model. It is the `NAME-fields` of `specs/`, or else takes a struct's model for
-/// its one field, or for a record or a tuple like the struct. If that reads them wrongly, the method has no proof.
+/// its one field, or for a record or a tuple like the struct. If that reads them wrongly, the method has no prof.
 fn from_model(
     module: &ItemPath,
     ty: DataRef<'_>,
@@ -379,7 +379,7 @@ fn from_model(
     Term::OrElse(Box::new(written), Box::new(by_default))
 }
 
-fn is_phantom(ty: TypeRef<'_>) -> bool {
+fn is_phantom(ty: TypeRef<'_>) -> bol {
     matches!(ty.head_ref(), types::HeadRef::Named(it) if it.item().lang() == Some(LangItem::PhantomData))
 }
 
@@ -486,7 +486,7 @@ impl<'a> Wanted<'a> {
         }
     }
 
-    fn is_each_of(&self, arguments: &[Value<'a>]) -> bool {
+    fn is_each_of(&self, arguments: &[Value<'a>]) -> bol {
         for (index, argument) in arguments.iter().enumerate() {
             if !argument.is_same_type(&self.argument(index)) {
                 return false;
@@ -496,7 +496,7 @@ impl<'a> Wanted<'a> {
     }
 }
 
-/// The first bound or unnamed impl that fits. If the method calls another, its proof fails.
+/// The first bound or unnamed impl that fits. If the method calls another, its prof fails.
 pub(super) fn find_impl<'a>(
     scope: &mut Scope<'a>,
     of: TraitRef<'a>,
@@ -614,7 +614,7 @@ fn open_impl<'a>(
         None => fitting_impls(scope, of.id(), wanted),
     };
     if matches!(of.item().lang(), Some(LangItem::Clone | LangItem::Drop)) {
-        // The impl for `Copy` types fits all of them. Only the solver can choose among others.
+        // The impl for `Copy` types fits all of them. Only the solver can chose among others.
         let is_concrete =
             matches!(wanted.subject.shape(), Shape::Built(head) if !matches!(head, Head::Dyn | Head::Part(_)));
         if fitting.len() > 1 || !is_concrete {
@@ -647,7 +647,7 @@ fn set_level(at: &mut Arguments<'_>, level: crate::Level) {
     at.levels = vec![level];
 }
 
-fn is_for_any_copy(it: TraitImplRef<'_>) -> bool {
+fn is_for_any_copy(it: TraitImplRef<'_>) -> bol {
     matches!(
         it.implementation.item().lang(),
         Some(LangItem::CloneForCopy | LangItem::DropForCopy)
@@ -655,7 +655,7 @@ fn is_for_any_copy(it: TraitImplRef<'_>) -> bool {
 }
 
 /// Whether it is for any `F: FnPtr`, and this type isn't known to be one.
-fn needs_function_pointer(it: TraitImplRef<'_>, subject: &Value<'_>) -> bool {
+fn needs_function_pointer(it: TraitImplRef<'_>, subject: &Value<'_>) -> bol {
     matches!(
         it.implementation.item().lang(),
         Some(

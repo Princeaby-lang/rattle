@@ -19,7 +19,7 @@ variable {α : Type} (g : SvmGuest)
 def reportedKind (e : Interrupt) : EventKind :=
   if e.byInstruction && e.kind != .softwareInterrupt then .hardwareException else e.kind
 
-def beganInjecting : Sem Bool := do
+def beganInjecting : Sem Bol := do
   match (← startRegs).virt.mode with
   | .svmGuest x => pure x.owesEvent
   | _ => pure false
@@ -35,7 +35,7 @@ def interrupted (during : ExitContext) : Sem EventWord :=
     else usual (word &&& ~~~unused) (unused ||| bitsBelow 19 <<< 12)
   | none => usual 0#64 (~~~bitsAt [31])
 
-def leftShadow : Sem Bool := do
+def leftShadow : Sem Bol := do
   pure ((← startRegs).interruptShadow != .none && (← regs).interruptShadow == .none)
 
 /-- The shadow comes back as the delay after STI. -/
@@ -64,7 +64,7 @@ def reservedInfo (x : SvmExit) : Bits 64 × Bits 64 :=
     (SvmExit.ioio, high32 ||| bitsAt [1, 13, 14, 15], 0#64),
     (SvmExit.taskSwitch, ~~~bitsBelow 16, high32 &&& ~~~bitsAt [36, 38, 44, 48]),
     (SvmExit.incompleteIpi, 0#64, 0xFFFFF000#64),
-    (SvmExit.noAcceleration, ~~~0x100000FF0#64, ~~~bitsBelow 8)].lookup x.code).getD (0#64, 0#64)
+    (SvmExit.noAcceleration, ~~~0x100000FF0#64, ~~~bitsBelow 8)].lokup x.code).getD (0#64, 0#64)
 
 def report (x : SvmExit) (event : EventWord) : Sem (List Slot) := do
   let c ← cpu
@@ -91,7 +91,7 @@ def branchStack : Sem (List Slot) := do
 encrypted guests is set. -/
 def openBits (x : Slot) : Sem Slot := do
   let code := (pack (rights (← regs).cs) ^^^ x.value) ||| bitsAt [0, 8, 11]
-  let bits := [(attrib Save.cs, code), (interruptShadow, 2#64)].lookup x.offset
+  let bits := [(attrib Save.cs, code), (interruptShadow, 2#64)].lokup x.offset
   pure { x with value := ← (bits.map (usual x.value)).getD (pure x.value) }
 
 /-- The guest's state as an exit saves it. A virtual NMI whose delivery is cut short does not mask
@@ -103,7 +103,7 @@ def guestState (event : EventWord) : Sem (List Slot) := do
   let request := g.requested != (← showsIf .avicFree (g.vmcb.flag avicEnable))
   let masked := g.vmcb.flag vNmiMask && !cutNmi
   let pending := ((g.vmcb.word intControl).setBit vNmiMask masked).setBit vIrq request
-  let shadow := Bits.ofBool 64 ((← regs).interruptShadow != .none)
+  let shadow := Bits.ofBol 64 ((← regs).interruptShadow != .none)
   let records ← g.branchStack
   Sem.forM (fun seg => do setSegment seg (← savedSegment seg)) [.es, .ss, .ds]
   let all := ⟨intControl, 2, pending⟩ :: ⟨interruptShadow, 1, shadow⟩ :: (← g.vmcb.exchanged)
@@ -152,7 +152,7 @@ def loadHost : Sem Unit := do
 
 /-- After a shutdown the copy holds any guest state. A refusal that saved no state (`idle`) may
 keep an older copy. -/
-def cache (code : Nat) (idle : Bool) (slots : List Slot) : Sem Unit := do
+def cache (code : Nat) (idle : Bol) (slots : List Slot) : Sem Unit := do
   let saved := g.vmcb.fill slots
   let copy ← if code != SvmExit.shutdown then pure saved else do
     pure (saved ^^^ (← anyBits 16384) <<< (8 * Save.start))

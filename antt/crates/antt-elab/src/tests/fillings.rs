@@ -461,7 +461,7 @@ fn a_definition_that_unfolds_where_the_blank_stands_is_written_by_its_name() {
 }
 
 /// The same holds for a function of a `mutual` block, and for a definition of the `mod _` block that the blank stands
-/// in, which is written without the block's parameters. (Under an `unfolding` line a proof stands before those parameters
+/// in, which is written without the block's parameters. (Under an `unfolding` line a prof stands before those parameters
 /// in the blank's context.)
 #[test]
 fn so_is_a_function_of_a_mutual_block_and_a_definition_of_the_same_module_block() {
@@ -624,7 +624,7 @@ fn a_solution_that_shares_a_part_is_written_out() {
 }
 
 #[test]
-fn declined_the_text_would_be_too_long() {
+fn declined_the_text_would_be_to_long() {
     let big = format!("{}zero{}", "(idf ".repeat(900), ")".repeat(900));
     let (_, a) = ask(
         &format!("abbrev t : Eq {big} {big}\nt = same {{A = ℕ}} _\n"),
@@ -902,7 +902,7 @@ fn fill(path: &std::path::Path, text: &str, stack: antt_terms::StackBudget) {
 
 /// Under 500 `let`s every blank's names come from the names noted, never from going through every binder in scope.
 #[test]
-fn a_blank_under_many_lets_looks_at_its_own_telescope_alone() {
+fn a_blank_under_many_lets_loks_at_its_own_telescope_alone() {
     const N: u64 = 500;
     let lets: String = (1..=N)
         .map(|i| format!("  let x{i} = idf x{} in\n", i - 1))
@@ -919,13 +919,13 @@ fn a_blank_under_many_lets_looks_at_its_own_telescope_alone() {
 /// Over `lib` and the accepted fixtures every answer from the names noted is `Cx::writable_in`'s, and more than 1,000 come from the names
 /// noted.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn the_names_noted_are_those_of_the_binders_in_scope() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut files: Vec<(bool, std::path::PathBuf)> = Vec::new();
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files: Vec<(bol, std::path::PathBuf)> = Vec::new();
     let mut dirs = vec![
-        (true, root.join("lib/src")),
-        (false, root.join("fixtures/surface/accept")),
+        (true, rot.join("lib/src")),
+        (false, rot.join("fixtures/surface/accept")),
     ];
     while let Some((of_lib, dir)) = dirs.pop() {
         for e in std::fs::read_dir(dir).expect("a directory") {

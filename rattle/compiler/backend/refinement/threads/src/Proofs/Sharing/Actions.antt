@@ -9,7 +9,7 @@ from RattleFunction.Agreement use Encodes, has_byte
 from RattleFunction.Cache use Purpose, no_updates
 from RattleFunction.Operations use is_readable
 from RattleFunction.Processor use Access, Processor, atomic, in_cache, reads, updates, writes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use HoldsTables, TablesGrow, is_cache_word
 from RattleLanguage.Options use all, any, is_some
 from RattleLanguage.Value use BlockId, Provenance
@@ -20,31 +20,31 @@ from RattleThreads.Buffers use
     Action, Buffered, CanAct, IsLocked, IsWithin, Patch, Permits, Store, after_action, assigned,
     loads, locks, no_patch, patched, seen_by, stores, through, written_by
 from RattleThreads.Build use Build, Region, setting_of
-from RattleThreads.Proofs.Foresight use IsFirstDue, Retags, Tag, Tags, keeps_tags
-from RattleThreads.Proofs.Landing.Laws use
+from RattleThreads.Profs.Foresight use IsFirstDue, Retags, Tag, Tags, keeps_tags
+from RattleThreads.Profs.Landing.Laws use
     Lands, calm_sees_flat, lands_acted, lands_landed, lands_leaked, lands_reshaped
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Aside use aside_along
-from RattleThreads.Proofs.Sharing.Blocks use block_at, encodes_grows
-from RattleThreads.Proofs.Sharing.Effect use
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Aside use aside_along
+from RattleThreads.Profs.Sharing.Blocks use block_at, encodes_grows
+from RattleThreads.Profs.Sharing.Effect use
     Effect, held_write_is_taken, holds_write, is_untouched, others_stay
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Invariant use
     Core, Global, HasBytes, Present, Settled, Shared, ghost_of, global_of, ledger_of, shared_with,
     writes_to
-from RattleThreads.Proofs.Sharing.Rights use
+from RattleThreads.Profs.Sharing.Rights use
     MayLoad, MayStore, cache_is_unreadable, either_true, from_outside, load_is_calm,
     load_is_not_aside, loader_is_alone, may_store, stored_is_inside, storer_holds, storer_may_load,
     to_held, to_private
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Space use
     both_true, byte_is_mapped, is_outside, locals_are_off_stack, locals_owner, stack_owner
-from RattleThreads.Proofs.Sharing.Sync use assigned_cases, same_settled
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.Sharing.Sync use assigned_cases, same_settled
+from RattleThreads.Profs.SharingLaws use
     Local, ReadsAlone, RetagsFor, Whole, cache_of, rights_of, with_local
 from RattleThreads.Runs use is_buffered
 from RattleTrees.Tree use step
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -52,7 +52,7 @@ from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Buffers
 
-mod _ {A : Type 0} (test : A → Bool) where
+mod _ {A : Type 0} (test : A → Bol) where
   any_joined : (front back : List A) → any test (front ++ back) ≡ any test front || any test back
   any_joined [] _ = refl
   any_joined (_ ∷ rest) back = grind_qf only (any_joined rest back)
@@ -73,10 +73,10 @@ patched_cases patch address = go (patch address) refl
     go (some n) found = inl (n, found, λ _. rw found)
     go none missing = inr (missing, λ _. rw missing)
 
-abbrev stores_byte : (address : ℕ) → Store → Bool
+abbrev stores_byte : (address : ℕ) → Store → Bol
 stores_byte address it = ltb (patched it.patch (λ _. 0) address) 256
 
-abbrev stores_at : (address : ℕ) → Store → Bool
+abbrev stores_at : (address : ℕ) → Store → Bol
 stores_at address it = is_some (it.patch address)
 
 through_is_byte : (buffer : List Store) (ram : ℕ → ℕ) (address : ℕ)
@@ -315,7 +315,7 @@ mod _ {processor : Processor} (build : Build processor) where
           λ address found. ap (any (stores_at address)) has_buffer ∙ grind_qf only found
 
     pub shared_on_leak :
-        (id : ThreadId) (older : List Store) (patch : Patch) (newer : List Store) (stays : Bool)
+        (id : ThreadId) (older : List Store) (patch : Patch) (newer : List Store) (stays : Bol)
         → whole.real.buffers id ≡ older ++ record { patch = patch; is_unordered = true } ∷ newer
         → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) older))
         → Shared build (record whole {

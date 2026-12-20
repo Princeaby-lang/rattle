@@ -8,19 +8,19 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Iterator use YieldsLast
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Balance {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Balance {𝓁} use
     MaySplit, are_level, around_so, dented_is_mended, each_around, each_drop, each_take,
     forked_is_balanced, holds_own, is_ragged, is_settled, mended_is_ragged, merged_at,
-    refills_dented, refills_ragged, sibling, still_loose
-from Rattle.std.crate.proofs.Collections.Ordered.Changes {𝓁} use
+    refills_dented, refills_ragged, sibling, still_lose
+from Rattle.std.crate.profs.Collections.Ordered.Changes {𝓁} use
     alike_loses, dents, even_is_wide, is_wide, leaf_is_balanced, leaf_is_dented, leaf_is_settled,
-    loose_child, loses, loses_settles, only_child
-from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use
+    lose_child, loses, loses_settles, only_child
+from Rattle.std.crate.profs.Collections.Ordered.Counts {𝓁} use
     child_of, empty_tree, full_child, has, is_inner, is_leaf, opened, parts, replaced, same_below,
     shapes
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use
     not_past, set_after_remove, set_then_insert, still_there
-from Rattle.std.crate.proofs.Collections.Ordered.Node {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Node {𝓁} use
     collections-btree_map-node-impl-Node-K-V-2-merge-returns-clause-keeps
 from Rattle.std.specs.Collections.BTree use Each
 from Rattle.std.specs.Collections.Nodes.Balance use
@@ -29,7 +29,7 @@ from Rattle.std.specs.Collections.Nodes.Balance use
 from Rattle.std.specs.Collections.Nodes use IsSplit, Node, PopsLast, node, shape_of
 from native.List use drop, length, lengths, map-drop, map-take, take
 from native.Nat use lt_of_not-le
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -55,7 +55,7 @@ sibling_is : (index value : ℕ) → (index ≡ 0 → value ≡ 1) → (¬ (inde
 sibling_is zero _ first _ = first refl
 sibling_is (suc _) _ _ later = grind only later
 
-merged_at_is : (index value : ℕ) (is_split : Bool)
+merged_at_is : (index value : ℕ) (is_split : Bol)
     → (index ≡ 0 → value ≡ 0) → (is_split ≡ true → value ≡ index)
     → (¬ (index ≡ 0) → is_split ≡ false → value ≡ index - 1)
     → value ≡ merged_at index is_split
@@ -63,13 +63,13 @@ merged_at_is zero _ _ first _ _ = first refl
 merged_at_is (suc _) _ true _ split _ = split refl
 merged_at_is (suc _) _ false _ _ later = grind only later
 
-may_split : (index : ℕ) (old new : Shape) (did : Bool)
+may_split : (index : ℕ) (old new : Shape) (did : Bol)
     → (did ≡ true → SplitsChild index 48 32 old new) → (did ≡ false → (new ≡ old) × HasAtMost index 48 old)
     → MaySplit index old did new
 may_split _ _ _ true splits _ = splits refl
 may_split _ _ _ false _ stays = stays refl
 
-still_has : (index : ℕ) (old new : Shape) (did : Bool)
+still_has : (index : ℕ) (old new : Shape) (did : Bol)
     → MaySplit (sibling index) old did new → 0 < own old → index ≤ own old
     → merged_at index did < own new × own old ≤ own new × own new ≤ own old + 1
 still_has zero _ _ true split some _ = (omega only (split.0, some), omega only split.0, omega only split.0)
@@ -258,8 +258,8 @@ collections-btree_map-node-impl-Node-K-V-2-refill-merge_children-requires _ it =
         (rw beside at it.split_child-is_split.ensures.stays) in
     let place = merged_at_is index it.after-if-index-eq0.lower did grind grind grind in
     let counts = still_has index old middle did split some inside in
-    let loose = still_loose height _ old did middle (mended_is_ragged height index old mended).1 split in
-    (are_level height _ middle (it.split_child-is_split.ensures.inner, loose),
+    let lose = still_lose height _ old did middle (mended_is_ragged height index old mended).1 split in
+    (are_level height _ middle (it.split_child-is_split.ensures.inner, lose),
       grind only (place, counts.0, (parts it.borrow-split_child.new).0))
 
 pub collections-btree_map-node-impl-Node-K-V-2-refill-returns-clause-shape :
@@ -388,10 +388,10 @@ pub collections-btree_map-node-impl-Node-K-V-2-pop_last-pop_last-entry-requires 
 collections-btree_map-node-impl-Node-K-V-2-pop_last-pop_last-entry-requires _ it =
     let f = it.fields_of-self in
     let (height, settled) = it.requires in
-    let (lower, loose) =
-      loose_child height _ _ _ (is_ragged height _ settled)
+    let (lower, lose) =
+      lose_child height _ _ _ (is_ragged height _ settled)
         (child_of _ f.entries f.children _ it.at_mut.result.old f.is it.at_mut.ensures.value) in
-    (lower, loose.1)
+    (lower, lose.1)
 
 pub collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-in_err-entry-clause-settled :
     needs.collections-btree_map-node-impl-Node-K-V-2-pop_last-returns-in_err-entry-clause-settled-goal

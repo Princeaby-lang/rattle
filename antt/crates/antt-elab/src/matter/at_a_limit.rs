@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a refusal at a limit tells of the task that met it: where it stood, and where its steps had gone. The finding is `kernel_rejected`'s.
+//! What a refusal at a limit tells of the task that met it: where it stod, and where its steps had gone. The finding is `kernel_rejected`'s.
 
 use super::{NotYet, Wording};
 use crate::elab::error::{Limit, LimitMet};
@@ -15,7 +15,7 @@ const AFTER_THE_KERNEL_STOPPED: &str =
     "in the kernel's check of it (a second elaboration, cut short, found no fault";
 
 shaped! {
-/// Where a declaration's elaboration stood when a limit stopped it, and where its steps had gone.
+/// Where a declaration's elaboration stod when a limit stopped it, and where its steps had gone.
 pub struct WhereATaskStopped {
     /// the steps that the task had taken; fewer than the finding's `met` names, if the kernel's check met the step limit and this task is a second elaboration, cut short
     pub steps: u64,
@@ -153,8 +153,8 @@ impl WhereATaskStopped {
         }
     }
 
-    /// Each kind of work that took 1 % or more of the steps (shares are rounded down), the largest first, and what follows where one kind took nine tenths.
-    fn where_the_steps_went(&self, to: &mut Wording, after_the_kernel: bool) {
+    /// Each kind of work that tok 1 % or more of the steps (shares are rounded down), the largest first, and what follows where one kind tok nine tenths.
+    fn where_the_steps_went(&self, to: &mut Wording, after_the_kernel: bol) {
         if self.phases.is_empty() {
             return;
         }

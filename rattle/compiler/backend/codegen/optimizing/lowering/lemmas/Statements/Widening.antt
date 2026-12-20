@@ -81,15 +81,15 @@ from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
 use RattleLanguage.Bytes as Images
 from RattleLanguage.Operators use as_integer, carry_in, funnel_value, int_wide, wide_values
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, eqb_IntTy, to_bits, to_values, unsigned_of, width
 from RattleTrees.Tree use ◌>>=◌
 from native.List use get_elem?
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some, some-injective
@@ -138,7 +138,7 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) {
 
 -- ## Funnel shifts
 
-record IsFunneled (it : Run) (known : Known) (to_the_left : Bool) (high low amount : Operand)
+record IsFunneled (it : Run) (known : Known) (to_the_left : Bol) (high low amount : Operand)
     (value : Value) : Type 0 where
   ty : Mir.IntTy
   other : Mir.IntTy
@@ -154,7 +154,7 @@ record IsFunneled (it : Run) (known : Known) (to_the_left : Bool) (high low amou
       ≡ some value
   is_integer : value ≡ Value.int ty result
 
-mod _ (it : Run) (known : Known) (to_the_left : Bool) (high low amount : Operand) where
+mod _ (it : Run) (known : Known) (to_the_left : Bol) (high low amount : Operand) where
   funneled : (a c b value : Value)
       → read it.context known.locals (operand_of high) ≡ some a
       → read it.context known.locals (operand_of low) ≡ some b
@@ -186,17 +186,17 @@ mod _ (it : Run) (known : Known) (to_the_left : Bool) (high low amount : Operand
       evaluate it.context known.locals
         (Mir.intrinsic (funnel_to to_the_left) (map operand_of [ high, low, amount ])))
   funnels =
-      let Good = IsFunneled it known to_the_left high low amount in
+      let God = IsFunneled it known to_the_left high low amount in
       let reading = λ (source : Operand). read it.context known.locals (operand_of source) in
       gives_from_values it.context known.locals (funnel_to to_the_left)
-        (map operand_of [ high, low, amount ]) Good
+        (map operand_of [ high, low, amount ]) God
         λ values found.
           let (a, b, c, has_a, has_b, has_c, listed) =
             three_read (reading high) (reading low) (reading amount) values found in
-          let given : CanGive Good (bind (funnel_value to_the_left [ a, b, c ]) gives) =
-            unless_none (CanGive Good) tt (funnel_value to_the_left [ a, b, c ]) gives
+          let given : CanGive God (bind (funnel_value to_the_left [ a, b, c ]) gives) =
+            unless_none (CanGive God) tt (funnel_value to_the_left [ a, b, c ]) gives
               λ value. funneled a c b value has_a has_b has_c in
-          rw listed (by_side to_the_left Good [ a, b, c ] given)
+          rw listed (by_side to_the_left God [ a, b, c ] given)
     where
       three_read : (first second third : Option Value) (values : List Value)
           → bind first (λ a.
@@ -212,9 +212,9 @@ mod _ (it : Run) (known : Known) (to_the_left : Bool) (high low amount : Operand
           (a, b, c, refl, refl, refl, sym (some-injective [ a, b, c ] values found))
       three_read _ _ _ _ never = absurd (cc only never)
 
-      by_side : (side : Bool) (Good : Value → Type 0) (values : List Value)
-          → CanGive Good (bind (funnel_value side values) gives)
-          → CanGive Good (intrinsic_action it.context (funnel_to side) values)
+      by_side : (side : Bol) (God : Value → Type 0) (values : List Value)
+          → CanGive God (bind (funnel_value side values) gives)
+          → CanGive God (intrinsic_action it.context (funnel_to side) values)
       by_side true _ _ given = given
       by_side false _ _ given = given
 
@@ -227,7 +227,7 @@ low_six Mir.u8 (negsuc _) _ same = omega only same
 low_six _ (negsuc _) _ same = omega only same
 
 pub lowers_funnel :
-    (old new : Lowering) (middle : Builder) (local : ℕ) (to_the_left : Bool)
+    (old new : Lowering) (middle : Builder) (local : ℕ) (to_the_left : Bol)
     (high low amount : Operand) (int : Int) (result : Word)
     → IsInteger old high int
     → Gives old.out middle result (λ regs.
@@ -256,40 +256,40 @@ lowers_funnel old new middle local to_the_left high low amount int result is_int
                 (λ _ value _ regs _.
                   IsNumberOf (operand regs result) value × operand regs result < 2 ^ 64)
                 (λ known _ _. funnels it known to_the_left high low amount)
-                (λ _ known now value tree _ settled good.
+                (λ _ known now value tree _ settled god.
                   finds_less (computed known now tree) (λ _ _ _ _. tt)
                     λ _ later _ _. (tt, refl, tt,
                       λ regs bytes shows found.
                         let is_type =
-                          has_kind fits settled high kind good.ty good.first high_closed
-                            good.has_first (rw is_kind is_integer) in
+                          has_kind fits settled high kind god.ty god.first high_closed
+                            god.has_first (rw is_kind is_integer) in
                         let word = λ (source : Operand) (n : ℤ).
                           low_bits fits settled source (type_for kind) n later regs bytes in
                         let a =
-                          (word high good.first high_closed (rw is_type at good.has_first)
+                          (word high god.first high_closed (rw is_type at god.has_first)
                             shows).1 in
                         let b =
-                          (word low good.second low_closed (rw is_type at good.has_second)
+                          (word low god.second low_closed (rw is_type at god.has_second)
                             shows).1 in
                         let c =
-                          low_bits fits settled amount good.other good.by later regs bytes
-                            (both_hold last).0 good.has_amount shows in
+                          low_bits fits settled amount god.other god.by later regs bytes
+                            (both_hold last).0 god.has_amount shows in
                         let right =
-                          funneling kind to_the_left good.first
-                            (Value.int (type_for kind) good.second) good.other good.by _
-                            (low_six good.other good.by _ c.0) in
+                          funneling kind to_the_left god.first
+                            (Value.int (type_for kind) god.second) god.other god.by _
+                            (low_six god.other god.by _ c.0) in
                         let is_number : IsNumberOf (operand regs result) value =
-                          rw (found, ← is_kind, a (is_word kind good.first),
-                              b (is_word kind good.second))
-                            (subst (IsResult true _) (rw is_type at good.is_value) right).1 in
+                          rw (found, ← is_kind, a (is_word kind god.first),
+                              b (is_word kind god.second))
+                            (subst (IsResult true _) (rw is_type at god.is_value) right).1 in
                         (is_number,
-                          rw (rw (good.is_integer, is_type) at is_number)
-                            (is_word kind good.result))))
-                λ known now value good.
+                          rw (rw (god.is_integer, is_type) at is_number)
+                            (is_word kind god.result))))
+                λ known now value god.
                   sets_number (taken_by middle) local result known now value (puts is_shut)
-                    (rw good.is_integer (refl, refl))))
+                    (rw god.is_integer (refl, refl))))
   where
-    one_step : (it : Run) (targets : List ℕ) (side : Bool) {from to : Code}
+    one_step : (it : Run) (targets : List ℕ) (side : Bol) {from to : Code}
         → let rvalue = Mir.intrinsic (funnel_to side) (map operand_of [ high, low, amount ]) in
           Does it
             (scope_of old)
@@ -379,7 +379,7 @@ sets_pair old new middle local both first_size second_size pair low high early (
             let closed = free.is_closed in
             let value = Value.aggregate ty 0 (to_values [ first, second ]) in
             sets_by_putting it local fits.are_covered closed (taken_by old.out) value
-              λ scope room due.
+              λ scope rom due.
                 let declarations = it.context.declarations in
                 let (any, is_any, _, _, _) = image_of_typed it.context value due.ty due.is_typed in
                 let field = field_image declarations (is_for_x86 it) ty 0 _ any is_any in
@@ -404,7 +404,7 @@ sets_pair old new middle local both first_size second_size pair low high early (
                         (sym is_type) has_id)) in
                 (tt, built.image, built.is_image,
                   λ Then then.
-                    constructing scope known now value _ sizes images room.0 due
+                    constructing scope known now value _ sizes images rom.0 due
                       (closed, free.is_written) built.are_arranged
                       (λ _ _ _ _ other _ _ _ is_read at_home.
                         absurd (free.is_clear other _ is_read at_home))
@@ -497,7 +497,7 @@ mod _ (it : Run) where
   unsigned_part as_u8 _ = record { has_size = (refl, omega); is_plain = (tt, refl, refl) }
   unsigned_part _ _ = record { has_size = (refl, omega); is_plain = (tt, refl, refl) }
 
-  flag_part : (flag : Bool) → IsPlainPart it 1 (Value.bool flag)
+  flag_part : (flag : Bol) → IsPlainPart it 1 (Value.bol flag)
   flag_part _ = record { has_size = (refl, omega); is_plain = (tt, refl, refl) }
 
   mod _ (kind : Kind) (a b : ℤ) where
@@ -592,13 +592,13 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) {
               (Mir.wide (wide_op_of operator) pair)
               (map operand_of (source ∷ sources))))
   widens pair =
-      let Good = IsWidened it known kind operator (source ∷ sources) in
+      let God = IsWidened it known kind operator (source ∷ sources) in
       gives_from_values it.context known.locals (Mir.wide (wide_op_of operator) pair)
-        (map operand_of (source ∷ sources)) Good
+        (map operand_of (source ∷ sources)) God
         λ values found.
-          unless_none (CanGive Good) tt (bind (concrete it.context pair) (as_struct it.context)) _
+          unless_none (CanGive God) tt (bind (concrete it.context pair) (as_struct it.context)) _
             λ ty _.
-              unless_none (CanGive Good) tt (wide_values (wide_op_of operator) values) _
+              unless_none (CanGive God) tt (wide_values (wide_op_of operator) values) _
                 λ fields. by_values ty values fields found
 
 pub is_covered : (operator : WideOp)
@@ -613,19 +613,19 @@ abbrev HasHalves :
     → Long.Halves
     → IsWidened it known kind operator sources value
     → Type 0
-HasHalves kind operator found good =
-    IsLowIn found.low (size_of kind) good.first
-    × IsLowIn found.high (Long.second_size operator (size_of kind)) good.second
+HasHalves kind operator found god =
+    IsLowIn found.low (size_of kind) god.first
+    × IsLowIn found.high (Long.second_size operator (size_of kind)) god.second
 
 has_halves :
     {it : Run} {known : Known} {sources : List Operand} {value : Value} (kind : Kind)
-    (operator : WideOp) (words : List ℕ) (good : IsWidened it known kind operator sources value)
+    (operator : WideOp) (words : List ℕ) (god : IsWidened it known kind operator sources value)
     → Long.covers_wide operator ≡ true
-    → AreNumbersOf words (Value.int (type_for kind) good.start ∷ good.more)
-    → HasHalves kind operator (Long.wide (int_for kind) operator words) good
-has_halves kind operator words good covered are_numbers =
+    → AreNumbersOf words (Value.int (type_for kind) god.start ∷ god.more)
+    → HasHalves kind operator (Long.wide (int_for kind) operator words) god
+has_halves kind operator words god covered are_numbers =
     let parts =
-      rw good.are_fields at (wide kind operator good.start good.more words covered are_numbers) in
+      rw god.are_fields at (wide kind operator god.start god.more words covered are_numbers) in
     ((parts.are_words.0, parts.has_first), (parts.are_words.1, parts.has_second))
 
 mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operator : WideOp) (source : Operand)
@@ -665,30 +665,30 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operator : WideOp) 
               standing_rule local (omega only) grows (may_write local refl) _
                 (λ known. IsWidened it known kind operator (source ∷ sources))
                 (λ known value _ regs _.
-                  (good : IsWidened it known kind operator (source ∷ sources) value)
-                  → HasHalves kind operator (Long.halves_in regs both) good)
+                  (god : IsWidened it known kind operator (source ∷ sources) value)
+                  → HasHalves kind operator (Long.halves_in regs both) god)
                 (λ _ _ settled.
                   widens fits settled kind operator source sources (both_hold closed).0 is_integer
                     pair)
                 (λ _ known now _ tree _ settled _.
                   finds_less (computed known now tree) (λ _ _ _ _. tt)
                     λ _ later _ _. (tt, refl, tt,
-                      λ regs bytes shows found good.
-                        let values = Value.int (type_for kind) good.start ∷ good.more in
+                      λ regs bytes shows found god.
+                        let values = Value.int (type_for kind) god.start ∷ god.more in
                         let words = map word_for (source ∷ sources) in
                         let (each, exact) =
-                          are_in_words fits settled (source ∷ sources) values closed good.are_read
+                          are_in_words fits settled (source ∷ sources) values closed god.are_read
                             are_words in
-                        subst⁻¹ (λ halves. HasHalves kind operator halves good) found
-                          (has_halves kind operator (map (operand regs) words) good covered (
+                        subst⁻¹ (λ halves. HasHalves kind operator halves god) found
+                          (has_halves kind operator (map (operand regs) words) god covered (
                             numbers_in it later regs words values each
                               (exact later regs bytes shows)))))
-                λ known now value good.
+                λ known now value god.
                   sets_given (taken_by middle) local value
-                    (subst⁻¹ (Sets it (taken_by middle) between to known now _ local) good.is_value
-                      (puts known now good.ty good.first good.second
-                        (is_free_of is_shut admits.spares) good.are_parts))
-                    λ _ _ given. given good)
+                    (subst⁻¹ (Sets it (taken_by middle) between to known now _ local) god.is_value
+                      (puts known now god.ty god.first god.second
+                        (is_free_of is_shut admits.spares) god.are_parts))
+                    λ _ _ given. given god)
 
   pub lowers_wide : (int : Int) → LowersWide int
   lowers_wide int = let (kind, is_kind) = kind_for int in subst LowersWide is_kind (of_kind kind)

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Blocks, loops and storage are opened and closed.
+-- Blocks, lops and storage are opened and closed.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.specializer_rules.specs.Building use
@@ -32,32 +32,32 @@ from Rattle.specializer_rules.specs.Lemmas.Open.Opening use
 from Rattle.specializer_rules.specs.Lemmas.Open.Shifting use
     iterate-then, mapped, mapped-bind, mapped_after, onward
 from Rattle.specializer_rules.specs.Moves use
-    AreReadyFor, Awaits, Begins, ClosesLoop, Entered, Frees, GoesRound, Implies, IsAtHead, IsOfType,
-    Leaving, Never, Next, OpensLoop, StartsTurn, StaysKnown, freeing, in_block, in_loop, in_storage,
+    AreReadyFor, Awaits, Begins, ClosesLop, Entered, Frees, GoesRound, Implies, IsAtHead, IsOfType,
+    Leaving, Never, Next, OpensLop, StartsTurn, StaysKnown, freeing, in_block, in_lop, in_storage,
     lasting, marker, opener, outside, round, turn_of, with_row
 from Rattle.specializer_rules.specs.Open use AreLike, Brings, Handles, IsSettled, allocates, repeats
 from RattleDenotation.Context use concrete, has_type
 from RattleDenotation.Denotation use Flow, after_iteration, exiting, normally, returning
 from RattleDenotation.Expressions use Locals
-from RattleLanguage.Syntax use Body, Local, Ty, block, loop, skip, with_storage, ◌⨾◌
+from RattleLanguage.Syntax use Body, Local, Ty, block, lop, skip, with_storage, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, ptr
 from RattleLists.Elements use at_end
 from RattleLists.Ends use length_next
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_bind, hides_iterate, hides_pure
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, run_single
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_bind, hides_iterate, hides_pure
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, run_single
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, Frame, HasType, IsType, Ready, Target, also, at, local_of
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use iterate, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -68,11 +68,11 @@ comes_out (normally _) = refl
 comes_out (exiting _ _) = refl
 comes_out (returning _) = refl
 
-loop-then : (side : Side) (body : Body) (k : Flow → Code Flow) (l : Locals)
-    → (run side (loop body ⨾ skip) l >>= k)
+lop-then : (side : Side) (body : Body) (k : Flow → Code Flow) (l : Locals)
+    → (run side (lop body ⨾ skip) l >>= k)
       ≡ iterate (λ m. mapped turn_of (run side body m >>= round k)) l
-loop-then side body k l =
-    ap (λ t. t >>= k) (run_single side.context side.types (loop body) l)
+lop-then side body k l =
+    ap (λ t. t >>= k) (run_single side.context side.types (lop body) l)
     ∙ iterate-then (λ m. mapped after_iteration (run side body m)) k l
     ∙ λ j. iterate (λ m. each_turn m j) l
   where
@@ -101,10 +101,10 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
   pub block_opens : (start last : State) (ready there : Ready) (Here Lands : Condition scene.Index)
       → let opened = with_row start (opener Op.block no_index (length start.trail)) in
         Begins scene start opened ready Here
-        → last.floor ≡ start.floor
+        → last.flor ≡ start.flor
         → Foresees scene start × Foresees (in_block scene start last ready there Here Lands) opened
         → IsUnderWay (in_block scene start last ready there Here Lands) opened ready Here
-  block_opens start last ready there Here Lands (way, alive, _) floor (foresees, ahead) =
+  block_opens start last ready there Here Lands (way, alive, _) flor (foresees, ahead) =
       let new = opener Op.block no_index (length start.trail) in
       let was_there =
         λ (number : ℕ) (entry : Variable)
@@ -113,31 +113,31 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
       a_body_opens (in_block scene start last ready there Here Lands) start.out new _ Here
         (refl, refl, alive) (λ p. cc only p, λ p. cc only p)
         (λ _ _ _ _ h. (knows_with_row scene is_world new h.0,
-          lasting_is_true scene start last _ foresees was_there (omega only floor) h.0 h.1, h.2))
+          lasting_is_true scene start last _ foresees was_there (omega only flor) h.0 h.1, h.2))
         (ready_after_row start new _ ready ready refl way.are_ready
             (way.are_ready.closed, λ _ p. inl p) (λ never. absurd (false≢true never))
             (λ never. absurd (false≢true never))
             λ _. hand_with_row new (way.are_ready.at_hand alive),
           omega only)
-        (lasting_at_hand scene start last _ foresees was_there (omega only floor) way alive)
+        (lasting_at_hand scene start last _ foresees was_there (omega only flor) way alive)
         (inner_targets new there way refl)
 
   mod _ (next : Next scene.Index) (body : Body) (start opened last : State) (ready : Ready) where
     abbrev inner : Scene
-    inner = in_loop scene next body start opened last ready
+    inner = in_lop scene next body start opened last ready
 
-    at_head : OpensLoop start opened → AreAtHand it start ready → AreAtHand it opened ready
+    at_head : OpensLop start opened → AreAtHand it start ready → AreAtHand it opened ready
     at_head opens_it hand = record {
       known = λ number entry found known counts.
           hand.known number entry (rw opens_it.same.0 at found) known
-            (omega only (counts, opens_it.floor));
+            (omega only (counts, opens_it.flor));
       held = λ never. absurd (never (rw opens_it.held refl));
     }
 
     mod _ (closed : State) (inside : Ready) (Inside : Condition (scene.Index × next.Ghost))
-        (way : IsUnderWay scene start ready (Awaits next (loop body)))
-        (opens_it : OpensLoop start opened)
-        (unchanged : (last.floor ≡ opened.floor) × StaysKnown opened last)
+        (way : IsUnderWay scene start ready (Awaits next (lop body)))
+        (opens_it : OpensLop start opened)
+        (unchanged : (last.flor ≡ opened.flor) × StaysKnown opened last)
         (lasts : Lasts opened last) (foreseen_at : Foresees scene start × Foresees scene last)
         (turn : IsUnderWay inner last inside Inside)
         (goes_round : Implies (Falls inner last inside Inside) (GoesRound scene next))
@@ -168,7 +168,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
               rw opens_it.same.0 at
                 (lasts.untouched _ number entry (rw opens_it.same.1 (omega only), turn.marked)
                   (what_lasts scene last _ number entry kept).0).0)
-            (omega only (unchanged.0, opens_it.floor)) knows keeps)
+            (omega only (unchanged.0, opens_it.flor)) knows keeps)
 
       mod _ (i : scene.Index) (g : next.Ghost) (k : Flow → Code Flow)
           (handles : Handles scene.setting
@@ -219,13 +219,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
           → Brings scene.setting
               (scene.Last i)
               (side_of it)
-              (Falls scene start ready (Awaits next (loop body)) i)
-              (loop turn.body ⨾ skip)
+              (Falls scene start ready (Awaits next (lop body)) i)
+              (lop turn.body ⨾ skip)
               (After scene closed ready Never ready i)
       turns i = record {
         runs = λ k handles now l _ (knows, keeps, (g, m, before, is)).
-            hides_at (loop-then (side_of it) turn.body k l)
-              (is ∙ loop-then next.side body (next.rest i g) m)
+            hides_at (lop-then (side_of it) turn.body k l)
+              (is ∙ lop-then next.side body (next.rest i g) m)
               (hides_iterate
                 {Q = λ later a b.
                   IsAtHead scene next body start opened last ready later a
@@ -239,53 +239,53 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
                 l m (first_at_head now l knows keeps, before));
       }
 
-    pub loop_opens :
-        Begins scene start opened ready (Awaits next (loop body))
-        → OpensLoop start opened
-        → Foresees scene start × Foresees inner opened × (last.floor ≡ opened.floor)
+    pub lop_opens :
+        Begins scene start opened ready (Awaits next (lop body))
+        → OpensLop start opened
+        → Foresees scene start × Foresees inner opened × (last.flor ≡ opened.flor)
         → IsUnderWay inner opened ready (StartsTurn scene next body)
-    loop_opens (way, alive, _) opens_it (foresees, ahead, floor) =
-        let new = opener Op.loop 0 0 in
+    lop_opens (way, alive, _) opens_it (foresees, ahead, flor) =
+        let new = opener Op.lop 0 0 in
         let (_, stands) =
           row_in_world ahead.expects (length start.out)
             (omega only (ap length opens_it.out, length_next start.out new))
             (rw (opens_it.out, row_end start.out new) refl) in
-        let loops : (at it (length start.out)).op ≡ Op.loop =
+        let lops : (at it (length start.out)).op ≡ Op.lop =
           same_op stands ∙ rw (opens_it.out, row_end start.out new) refl in
         a_body_opens inner start.out new opened _ (opens_it.out, refl, opens_it.is_reachable)
           (λ p. cc only p, λ p. cc only p) (λ _ _ _ _ h. (h.0.0, h.0.1, h.1))
           (ready_after_row start new opened ready ready opens_it.out way.are_ready
               (way.are_ready.closed, λ _ p. inl p)
-              (λ _ value p. absurd (no_operands_of it _ value Op.loop loops refl p))
-              (λ _. says_nothing it _ _ loops (refl, refl))
+              (λ _ value p. absurd (no_operands_of it _ value Op.lop lops refl p))
+              (λ _. says_nothing it _ _ lops (refl, refl))
               λ _. at_head opens_it (way.are_ready.at_hand alive),
             rw opens_it.same.1 (omega only))
           (lasting_at_hand scene start last _ foresees
             (λ number entry kept. rw opens_it.same.0 at (ahead.untouched number entry kept).0)
-            (omega only (floor, opens_it.floor)) way alive)
+            (omega only (flor, opens_it.flor)) way alive)
           (rw opens_it.out (inner_targets new ready way refl))
 
-    pub loop_closes :
+    pub lop_closes :
         (closed : State) (inside : Ready) (Inside : Condition (scene.Index × next.Ghost))
-        → Begins scene start opened ready (Awaits next (loop body))
-        → OpensLoop start opened × ClosesLoop last closed (length start.out)
-        → (last.floor ≡ opened.floor) × StaysKnown opened last
+        → Begins scene start opened ready (Awaits next (lop body))
+        → OpensLop start opened × ClosesLop last closed (length start.out)
+        → (last.flor ≡ opened.flor) × StaysKnown opened last
         → Lasts opened last × AreLike (λ target. target) start.out last.out 0 (length start.out)
         → Foresees scene start × Foresees scene last × Expects scene.world closed
         → IsUnderWay inner last inside Inside
         → Implies (Falls inner last inside Inside) (GoesRound scene next)
         → GoesOn scene start closed ready Never
-    loop_closes closed inside Inside (way, _, _) (opens_it, closes_it) (floor, stays)
+    lop_closes closed inside Inside (way, _, _) (opens_it, closes_it) (flor, stays)
           (lasts, earlier) (foresees, at_last, expects) turn goes_round =
         let here = length start.out in
-        let end = marker Op.end_loop here in
+        let end = marker Op.end_lop here in
         let longer = ap length closes_it.out ∙ length_next last.out end in
         let like : AreLike (λ other. other) last.out closed.out 0 (length last.out) =
           rw closes_it.out (like_front last.out end _ (omega only)) in
         let after_head = open_in_order turn.opened in
         let (later, found, is_row) =
-          lasts.rows here (opener Op.loop 0 0) (rw opens_it.out (at_end start.out _)) refl in
-        let head : IsRow (opener Op.loop 0 0) (at it here) =
+          lasts.rows here (opener Op.lop 0 0) (rw opens_it.out (at_end start.out _)) refl in
+        let head : IsRow (opener Op.lop 0 0) (at it here) =
           let (_, stands) =
             row_in_world at_last.expects here (omega only after_head)
               (rw (row_is last.out here later found, same_op is_row) refl) in
@@ -302,7 +302,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
         (extended way closed
           (like_then start.out last.out closed.out here earlier
             λ at p q. like at p (omega only (q, after_head)))
-          ready ready Never (loop turn.body ⨾ skip) (omega only (longer, after_head),
+          ready ready Never (lop turn.body ⨾ skip) (omega only (longer, after_head),
             λ p. cc only (
               rw ((like here (omega only) after_head).0.op, row_is last.out here later found,
                   same_op is_row)
@@ -313,7 +313,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
                 (record {
                   is_kept = elim head [ inl same ↦ rw same refl | inr (_, same) ↦ rw same refl ];
                   can_run = λ value p.
-                      absurd (no_operands_of it here value Op.loop (same_op head) refl p);
+                      absurd (no_operands_of it here value Op.lop (same_op head) refl p);
                 },
                   same_op head)
                 (λ _ p. p, λ value p. (way.are_ready.written value p).0)
@@ -322,13 +322,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
                 (rw is_end (refl, refl)))
               λ at p _. no_tail_left at (longer ∙ p) (omega only)))
           (λ _. tt)
-          (turns closed inside Inside way opens_it (floor, stays) lasts (foresees, at_last) turn
+          (turns closed inside Inside way opens_it (flor, stays) lasts (foresees, at_last) turn
             goes_round (like, no_tail_left))
           (ready_after_row (record last { is_reachable = false }) end closed ready ready
               closes_it.out (fewer_ready ready turn.are_ready turn.still_ready way.are_ready.closed)
               (way.are_ready.closed, λ _ p. inl p)
-              (λ _ value p. absurd (no_operands_of it _ value Op.end_loop (rw is_end refl) refl p))
-              (λ _. says_nothing it _ Op.end_loop (rw is_end refl) (refl, refl))
+              (λ _ value p. absurd (no_operands_of it _ value Op.end_lop (rw is_end refl) refl p))
+              (λ _. says_nothing it _ Op.end_lop (rw is_end refl) (refl, refl))
               λ p. absurd (false≢true (sym closes_it.is_over ∙ p)),
             λ _ p. p, rw closes_it.same.1 (omega only (way.marked, turn.marked)))
           (no_tail it closed scene.before ready no_tail_left
@@ -493,8 +493,8 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
         let after_head = open_in_order inner_way.opened in
         let at_start = expected lasts (expected (row_lasts last end) expects) in
         let is_lasting_row : is_lasting new.op ≡ true = rw can.is_storage.0 refl in
-        let no_loop : ¬ (new.op ≡ Op.loop) = λ p. cc only (p, can.is_storage.0) in
-        let (stands, in_world) = stands_at start new at_start is_lasting_row no_loop in
+        let no_lop : ¬ (new.op ≡ Op.lop) = λ p. cc only (p, can.is_storage.0) in
+        let (stands, in_world) = stands_at start new at_start is_lasting_row no_lop in
         let (is_end, _) = stands_at last end expects refl λ p. cc only p in
         let has_type : HasType it (local_of it here) new.ty = rw stands at (
           (is_world.values here in_world).1 (rw (stands, can.is_storage.0) refl)
@@ -529,7 +529,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
                 λ at p _. no_tail_left at (longer ∙ p) (omega only)))
             inner_way.stops
             (stores last inside Inside Then can inner_way frees
-              (new_value is_world way new at_start (is_lasting_row, no_loop) ready
+              (new_value is_world way new at_start (is_lasting_row, no_lop) ready
                   (can.is_storage.1, rw can.is_storage.0 refl),
                 omega only (in_world, is_world.is_small.0), has_type, rw stands can.is_storage.0)
               no_tail_left)

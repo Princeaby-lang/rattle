@@ -66,7 +66,7 @@ told() {
 }
 
 refused() {
-  told "$1" "no proof can be generated yet for $2"
+  told "$1" "no prof can be generated yet for $2"
 }
 
 # In an unproved module a function may have such a signature, and then only proved callers are refused.
@@ -76,7 +76,7 @@ raw='pub mod raw {
 }'
 prove "$raw pub trait A { fn a(&self); } pub fn f<T: A>(it: &T) { it.a() }" --unproved-module raw
 proving_step typing app --contracts "$work/lib.contracts" "$work/app.theorem"
-told "$raw" "proofs don't support a type here"
+told "$raw" "profs don't support a type here"
 told "$raw fn f() { raw::nothing(); }" 'a proved function uses `app::raw::nothing`' --unproved-module raw
 told "${raw/ \{ it \}/ always \{ ⊥ \} \{ it \}}" 'app.rt:2' --unproved-module raw
 told 'fn f() { lib::nothing(); }' 'a proved function uses `lib::nothing`'
@@ -84,11 +84,11 @@ told 'fn f() { lib::endless::<u8>() }' 'a proved function uses `lib::endless`'
 
 # The contracts step speaks of such an item only if an error is about it.
 told "$raw pub fn f(n: u8) requires { typo } {}" 'is not in scope'
-if grep -qF "proofs don't support" "$work/errors"; then
+if grep -qF "profs don't support" "$work/errors"; then
   cat "$work/errors"
   exit 1
 fi
-told 'pub struct S(pub lib::MaybeUninit<u8>); pub fn f() requires { types.S } {}' "proofs don't support"
+told 'pub struct S(pub lib::MaybeUninit<u8>); pub fn f() requires { types.S } {}' "profs don't support"
 
 refused 'fn g<T>() {} fn f() { g::<lib::MaybeUninit<u8>>() }' 'a function that uses a `MaybeUninit`'
 told 'fn g<T: lib::HasOutput>() {} fn f() { g::<u8>() }' 'given WithGhosts-ghosts'
@@ -115,7 +115,7 @@ told "$(law '(it : T) → Self-Base.heavy it ≡ 1')" 'bounds a type other than'
 told "$(law '(one other : T-Unit) → one ≡ other')" 'bounds a type other than'
 prove "$(law '(it : T) → it ≡ it')"
 
-# A type, a trait or an impl in an unproved module may be unsupported too. It costs only its users their proofs.
+# A type, a trait or an impl in an unproved module may be unsupported to. It costs only its users their profs.
 cat > "$work/lib.rt" << 'END'
 #[lang = "prelude"] pub mod prelude {}
 #[lang = "maybe_uninit"] pub struct MaybeUninit<T>;
@@ -130,8 +130,8 @@ pub mod raw {
   pub struct Holder(pub Buffer);
   impl crate::Has for u8 { type Of = Holder; fn count() -> u8 { 1 } }
 
-  pub trait Fill { fn fill(room: crate::MaybeUninit<u8>) -> crate::MaybeUninit<u8>; }
-  impl Fill for u8 { fn fill(room: crate::MaybeUninit<u8>) -> crate::MaybeUninit<u8> { room } }
+  pub trait Fill { fn fill(rom: crate::MaybeUninit<u8>) -> crate::MaybeUninit<u8>; }
+  impl Fill for u8 { fn fill(rom: crate::MaybeUninit<u8>) -> crate::MaybeUninit<u8> { rom } }
   pub fn pass(it: Holder) -> Holder { it }
 }
 END
@@ -151,6 +151,6 @@ told 'fn g<T>() {} fn f() { g::<lib::raw::Holder>() }' "$needs"
 told 'fn f() -> u8 { lib::count::<u8>() }' "$needs"
 told 'fn f<T: lib::raw::Fill>() {}' 'this needs `lib::raw::Fill'
 prove 'mod rest { pub struct Mine(lib::raw::Holder); }' --unproved-module rest
-told 'mod rest { pub struct Mine(lib::MaybeUninit<u8>); }' "proofs don't support a type here"
+told 'mod rest { pub struct Mine(lib::MaybeUninit<u8>); }' "profs don't support a type here"
 told 'mod rest { pub struct Mine(lib::MaybeUninit<u8>); } struct Outer(rest::Mine);' \
   'this needs `app::rest::Mine`' --unproved-module rest

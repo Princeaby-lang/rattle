@@ -13,7 +13,7 @@ pub enum Finding of a tactic {
     /// The type of what `cap` was given is an open unknown.
     CapOfWhatHasAnUnknownType = "cap-of-what-has-an-unknown-type" in TypeMismatch, NotDeterminedYet { its_type: Box<Undetermined> },
     /// A call of `simp`, `rw` or `rw⁻¹` with no last argument: what it leaves of the goal must then be a path whose two ends are equal, which the constant path proves, and it is none.
-    LeavesNoPathToClose = "tactic-leaves-no-path-to-close" in NoProofFound, NothingFound {
+    LeavesNoPathToClose = "tactic-leaves-no-path-to-close" in NoProfFound, NothingFound {
         /// the tactic, by the name that `Prim` exports it under
         tactic: NamedItem,
         /// what the call leaves of the goal
@@ -119,7 +119,7 @@ impl Worded for Finding {
                 to.words("`").name(tactic).words("` has no last argument, so what it leaves must be a path whose two ends are equal, and `");
                 to.term(left).words("` is none");
                 to.advice()
-                    .words("give a proof of that as the last argument, `");
+                    .words("give a prof of that as the last argument, `");
                 to.name(tactic).words(" L t` (`").name(tactic);
                 to.words(" L ?` shows it as a hole's goal), or add what is missing to the list");
             }

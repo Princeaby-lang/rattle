@@ -8,7 +8,7 @@ use cli::arguments::{Arguments, Level};
 use cli::disk;
 use limits::MAX_LIBRARY_WORKERS;
 use o3_worker::Worker;
-use pool::Pool;
+use pol::Pol;
 use profile::Profile;
 use std::sync::Arc;
 
@@ -37,16 +37,16 @@ pub fn of_whole_build(arguments: &Arguments<'_>) -> Config {
 pub fn workers(
     arguments: &Arguments<'_>,
     config: Config,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Worker>, String> {
     if config.optimizes_library() {
-        return workers_for_library(pool);
+        return workers_for_library(pol);
     }
     let Generator::Optimizing = config.generator() else {
         return Ok(Vec::new());
     };
 
-    let count = pool.threads();
+    let count = pol.threads();
     let mut workers = Worker::several(count);
     if workers.is_empty() {
         return Err(String::from(
@@ -56,7 +56,7 @@ pub fn workers(
     }
     if workers.len() < count {
         disk::note(&format!(
-            "the address space has room for O3's tables on only {} of {count} threads",
+            "the address space has rom for O3's tables on only {} of {count} threads",
             workers.len()
         ))?;
     }
@@ -73,12 +73,12 @@ pub fn workers(
 /// The build can do without them.
 #[never_panics]
 #[unconfined]
-fn workers_for_library(pool: &Pool) -> Result<Vec<Worker>, String> {
-    let workers = Worker::several(pool.threads().min(MAX_LIBRARY_WORKERS));
+fn workers_for_library(pol: &Pol) -> Result<Vec<Worker>, String> {
+    let workers = Worker::several(pol.threads().min(MAX_LIBRARY_WORKERS));
     if workers.is_empty() {
         disk::note(
-            "the address space has no room for O3's tables, so the library isn't optimized, and the \
-             executable differs from one built with more room",
+            "the address space has no rom for O3's tables, so the library isn't optimized, and the \
+             executable differs from one built with more rom",
         )?;
     }
     Ok(workers)

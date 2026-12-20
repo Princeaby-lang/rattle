@@ -7,24 +7,24 @@ pub mod Rvalue
 pub mod Inputs
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use operand_of, term_of, ty_of
 from Rattle.mir.specs.Types.TyTerm use Term
 from Rattle.mir.types use ty-Term as Term-variants, ty-Ty as Ty
 use Rattle.to_mid.crate.needs {𝓁} as goal
-use Rattle.to_mid.crate.proofs.Help as help
+use Rattle.to_mid.crate.profs.Help as help
 from Rattle.to_mid.specs.Internal.Existing use lacks
 from Rattle.to_mid.specs.Internal.Shared.Chains use closed_type
 from Rattle.to_mid.specs.Internal.Shared.Closing use is_uninit_in
 from Rattle.to_mid.specs.Lemmas.Building.Existing use greatest-append
-from Rattle.to_mid.specs.Lemmas.Building.Shaped use closed_are_small, closed_has_layout, have_room
+from Rattle.to_mid.specs.Lemmas.Building.Shaped use closed_are_small, closed_has_layout, have_rom
 from Rattle.to_mid.specs.Lemmas.Control.Closing use
     always, both, closes_less, never, projected_is_closed, second, whole
 from Rattle.to_mid.specs.Lemmas.Control.Inputs use same_inputs
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use deref
 from native.List use get_elem?, take-suc, take_of_length-le
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -71,9 +71,9 @@ shared-closed-target-returns known = elim known.after-if-not-is_generic.branch [
 
 pub shared-closed-operands-returns : goal.shared-closed-operands-returns-goal
 shared-closed-operands-returns known =
-    let none : known.loop-operands.operands ≡ [] =
+    let none : known.lop-operands.operands ≡ [] =
       grind_qf only (rw known.in-None.is at known.next.ensures.value.lower) in
-    let main = known.loop-operands.invariant.main in
+    let main = known.lop-operands.invariant.main in
     record {
       holds = λ _ it serves. main.holds it serves (rw none);
       finds = λ _ direct is_gone gone. main.finds direct is_gone gone (rw none);
@@ -81,9 +81,9 @@ shared-closed-operands-returns known =
 
 pub shared-closed-steps-returns : goal.shared-closed-steps-returns-goal
 shared-closed-steps-returns known =
-    let none : known.loop-steps.steps ≡ [] =
+    let none : known.lop-steps.steps ≡ [] =
       grind_qf only (rw known.in-None.is at known.next.ensures.value.lower) in
-    let main = known.loop-steps.invariant.main in
+    let main = known.lop-steps.invariant.main in
     record {
       holds = λ _ it serves. main.holds it serves (rw none);
       finds = λ _ direct is_gone gone. main.finds direct is_gone gone (rw none);
@@ -91,16 +91,16 @@ shared-closed-steps-returns known =
 
 pub shared-closed-arguments-returns : goal.shared-closed-arguments-returns-goal
 shared-closed-arguments-returns known =
-    let none : known.loop-arguments.arguments ≡ [] =
+    let none : known.lop-arguments.arguments ≡ [] =
       grind_qf only (rw known.in-None.is at known.next.ensures.value.lower) in
-    let main = known.loop-arguments.invariant.main in
+    let main = known.lop-arguments.invariant.main in
     record {
       holds = λ _ it serves. main.holds it serves (rw none);
       finds = λ _ direct is_gone gone. main.finds direct is_gone gone (rw none);
     }
 
-pub shared-closed-operands-loop-operands-init : goal.shared-closed-operands-loop-operands-init-goal
-shared-closed-operands-loop-operands-init known = record {
+pub shared-closed-operands-lop-operands-init : goal.shared-closed-operands-lop-operands-init-goal
+shared-closed-operands-lop-operands-init known = record {
   main = record { holds = λ _ _ rest. rest; finds = λ _ _ _ rest. rest };
   exists = (known.requires.1, λ sized. sized);
 }
@@ -109,8 +109,8 @@ pub shared-closed-operands-returns-then-not-operand :
     goal.shared-closed-operands-returns-then-not-operand-goal
 shared-closed-operands-returns-then-not-operand _ = never
 
-pub shared-closed-steps-loop-steps-init : goal.shared-closed-steps-loop-steps-init-goal
-shared-closed-steps-loop-steps-init known = record {
+pub shared-closed-steps-lop-steps-init : goal.shared-closed-steps-lop-steps-init-goal
+shared-closed-steps-lop-steps-init known = record {
   main = record { holds = λ _ _ rest. rest; finds = λ _ _ _ rest. rest };
   exists = known.requires.1;
 }
@@ -119,8 +119,8 @@ pub shared-closed-steps-returns-then-not-step :
     goal.shared-closed-steps-returns-then-not-step-goal
 shared-closed-steps-returns-then-not-step _ = never
 
-pub shared-closed-arguments-loop-arguments-init : goal.shared-closed-arguments-loop-arguments-init-goal
-shared-closed-arguments-loop-arguments-init known = record {
+pub shared-closed-arguments-lop-arguments-init : goal.shared-closed-arguments-lop-arguments-init-goal
+shared-closed-arguments-lop-arguments-init known = record {
   main = record { holds = λ _ _ rest. rest; finds = λ _ _ _ rest. rest };
   exists = known.requires.1;
 }
@@ -155,16 +155,16 @@ shared-closed-step-returns known = elim known.after-match-step.branch [
   | inr way ↦ elim way.in_default.is [ | inl it ↦ rw it.is always | inr it ↦ rw it.is always ]
 ]
 
-pub shared-closed-arguments-loop-arguments-preserved :
-    goal.shared-closed-arguments-loop-arguments-preserved-goal
-shared-closed-arguments-loop-arguments-preserved known = record {
+pub shared-closed-arguments-lop-arguments-preserved :
+    goal.shared-closed-arguments-lop-arguments-preserved-goal
+shared-closed-arguments-lop-arguments-preserved known = record {
   main = record {
-    holds = λ it serves rest. known.loop-arguments.invariant.main.holds it serves (
+    holds = λ it serves rest. known.lop-arguments.invariant.main.holds it serves (
         rw (rw known.in-Some.is at known.next.ensures.value.lower,
             (rw known.if-not-argument.is at known.argument.ensures.value).holds refl it serves)
           rest);
     finds = λ direct is_gone gone rest.
-        known.loop-arguments.invariant.main.finds direct is_gone gone (
+        known.lop-arguments.invariant.main.finds direct is_gone gone (
           rw (rw known.in-Some.is at known.next.ensures.value.lower,
               (rw known.if-not-argument.is at known.argument.ensures.value).finds refl direct
                 is_gone gone)
@@ -172,7 +172,7 @@ shared-closed-arguments-loop-arguments-preserved known = record {
   };
   exists = omega only (
       rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        known.loop-arguments.invariant.exists);
+        known.lop-arguments.invariant.exists);
 }
 
 found_uninit : (terms : List Term) (index : ℕ)
@@ -224,23 +224,23 @@ shared-closed-name-returns known = elim known.after-match-name.branch [
   ]
 ]
 
-pub shared-closed-operands-loop-operands-preserved :
-    goal.shared-closed-operands-loop-operands-preserved-goal
-shared-closed-operands-loop-operands-preserved known = record {
+pub shared-closed-operands-lop-operands-preserved :
+    goal.shared-closed-operands-lop-operands-preserved-goal
+shared-closed-operands-lop-operands-preserved known = record {
   main = record {
-    holds = λ it serves rest. known.loop-operands.invariant.main.holds it serves (
+    holds = λ it serves rest. known.lop-operands.invariant.main.holds it serves (
         rw (rw known.in-Some.is at known.next.ensures.value.lower,
             (rw known.if-not-operand.is at known.operand.ensures).value.holds refl it serves)
           rest);
     finds = λ direct is_gone gone rest.
-        known.loop-operands.invariant.main.finds direct is_gone gone (
+        known.lop-operands.invariant.main.finds direct is_gone gone (
           rw (rw known.in-Some.is at known.next.ensures.value.lower,
               (rw known.if-not-operand.is at known.operand.ensures).value.finds refl direct is_gone
                 gone)
             rest);
   };
   exists = grind only (rw known.in-Some.is at known.next.ensures.value.lower,
-      known.loop-operands.invariant.exists,
+      known.lop-operands.invariant.exists,
       (rw known.if-not-operand.is at known.operand.ensures).sized);
 }
 
@@ -361,21 +361,21 @@ shared-closed-statement-returns-clause-sized known = elim known.match-statement.
   | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ grind_qf only way.value-is
 ]
 
-pub shared-closed-steps-loop-steps-preserved : goal.shared-closed-steps-loop-steps-preserved-goal
-shared-closed-steps-loop-steps-preserved known = record {
+pub shared-closed-steps-lop-steps-preserved : goal.shared-closed-steps-lop-steps-preserved-goal
+shared-closed-steps-lop-steps-preserved known = record {
   main = record {
-    holds = λ it serves rest. known.loop-steps.invariant.main.holds it serves (
+    holds = λ it serves rest. known.lop-steps.invariant.main.holds it serves (
         rw (rw known.in-Some.is at known.next.ensures.value.lower,
             (rw known.if-not-step.is at known.step.ensures.value).holds refl it serves)
           rest);
-    finds = λ direct is_gone gone rest. known.loop-steps.invariant.main.finds direct is_gone gone (
+    finds = λ direct is_gone gone rest. known.lop-steps.invariant.main.finds direct is_gone gone (
         rw (rw known.in-Some.is at known.next.ensures.value.lower,
             (rw known.if-not-step.is at known.step.ensures.value).finds refl direct is_gone gone)
           rest);
   };
   exists = omega only (
       rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        known.loop-steps.invariant.exists);
+        known.lop-steps.invariant.exists);
 }
 
 pub shared-closed_type-returns-clause-sized : goal.shared-closed_type-returns-clause-sized-goal
@@ -386,22 +386,22 @@ shared-closed_type-returns-clause-sized known = elim known.match-open_term.branc
   | inr way ↦ grind_qf
 ]
 
-pub shared-closed_types-loop-ty-preserved : goal.shared-closed_types-loop-ty-preserved-goal
-shared-closed_types-loop-ty-preserved known =
+pub shared-closed_types-lop-ty-preserved : goal.shared-closed_types-lop-ty-preserved-goal
+shared-closed_types-lop-ty-preserved known =
     let ty-same : known.into_iter.result ≡ known.args.tys.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-holds = ty-loop.holds in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-holds = ty-lop.holds in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
-    loops.counted_step ty-loop ty-steps (
-      help.with_default (known).in-Some.field-0.now (loops.counted_item ty-loop ty-same ty-steps)
+    let ty-test = lops.counted_inside ty-lop ty-same ty-steps in
+    lops.counted_step ty-lop ty-steps (
+      help.with_default (known).in-Some.field-0.now (lops.counted_item ty-lop ty-same ty-steps)
         λ item-default item-spell.
           let same_0 = item-spell in
           let (closed, sized) =
             (simp same_0 at (bridge.beside known.in-Some.field-0.now ty-holds)).0 in
           let layouts = known.args.layouts.now in
-          let next : ty-loop.index + 1 ≡ suc ty-loop.index = omega only in
+          let next : ty-lop.index + 1 ≡ suc ty-lop.index = omega only in
           bridge.but known.in-Some.field-0.now (
             simp same_0
               (rw (known.push.ensures.value, next)
@@ -412,33 +412,33 @@ shared-closed_types-loop-ty-preserved known =
                               known.closed_type.ensures.value)).0))
                       ∙ sym (map-append (closed_type layouts) _ _)
                       ∙ ap (map (closed_type layouts))
-                          (sym (take-suc known.args.tys.now ty-loop.index item-default ty-test)),
+                          (sym (take-suc known.args.tys.now ty-lop.index item-default ty-test)),
                     omega only (sized,
                       (simp same_0 at (
                         bridge.beside known.in-Some.field-0.now known.closed_type.ensures.sized)).0,
-                      greatest-append (lacks layouts) known.loop-ty.closed
+                      greatest-append (lacks layouts) known.lop-ty.closed
                         [ known.closed_type.result ])),
                 refl)))
 
 pub shared-closed_types-returns : goal.shared-closed_types-returns-goal
 shared-closed_types-returns known =
     let ty-same : known.into_iter.result ≡ known.args.tys.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-holds = ty-loop.holds in
-    let ty-steps : known.loop-ty.ty-iterator ≡ [] =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-holds = ty-lop.holds in
+    let ty-steps : known.lop-ty.ty-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let ty-test = loops.counted_ended ty-loop ty-same ty-steps in
+    let ty-test = lops.counted_ended ty-lop ty-same ty-steps in
     rw (take_of_length-le known.args.tys.now (omega only ty-test)) at ty-holds.0
 
 pub shared-closed_types-returns-clause-sized : goal.shared-closed_types-returns-clause-sized-goal
 shared-closed_types-returns-clause-sized known =
     let ty-same : known.into_iter.result ≡ known.args.tys.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-holds = ty-loop.holds in
-    let ty-steps : known.loop-ty.ty-iterator ≡ [] =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-holds = ty-lop.holds in
+    let ty-steps : known.lop-ty.ty-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let ty-test = loops.counted_ended ty-loop ty-same ty-steps in
-    λ small. have_room _ _ ty-holds.1 (
+    let ty-test = lops.counted_ended ty-lop ty-same ty-steps in
+    λ small. have_rom _ _ ty-holds.1 (
       rw (rw (take_of_length-le known.args.tys.now (omega only ty-test)) at ty-holds.0)
         (closed_are_small _ _ small))
 

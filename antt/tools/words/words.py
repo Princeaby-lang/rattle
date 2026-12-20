@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Runs tools/antt_words.py: --write or --check."""
+"""Runs tols/antt_words.py: --write or --check."""
 
 import os
 import sys

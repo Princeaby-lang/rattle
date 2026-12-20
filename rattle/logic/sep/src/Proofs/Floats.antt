@@ -22,21 +22,21 @@ from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Ty, UnaryOp, add, any_nan, copy_sign, div, mul, rem, sqrt, strict, sub
 from RattleLanguage.Value use Value, eqb_Format, float, maybe_nan, width
 from RattleOwnership.Values use float_ty, or_nan, plain
-from RattleSep.Proofs.Ieee.Bits use of_bits-fits, of_bits-to_bits, to_bits-lt
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Exact use HasValue, round_exact
-from RattleSep.Proofs.Ieee.Fits use
+from RattleSep.Profs.Ieee.Bits use of_bits-fits, of_bits-to_bits, to_bits-lt
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Exact use HasValue, round_exact
+from RattleSep.Profs.Ieee.Fits use
     add-fits, div-fits, down_pos, mul-fits, nan-fits, rem-fits, rounded-fits, sqrt-fits, sub-fits
-from RattleSep.Proofs.Ieee.Nan use
+from RattleSep.Profs.Ieee.Nan use
     Canonical, add_canonical, div_canonical, is_nan-round, mul_canonical, rem_canonical,
     sqrt_canonical, sub_canonical
-from RattleSep.Proofs.Ieee.Numbers use and_l, and_r, leb→le, ltb→lt, pow-add, pow-lt, pow_pos
+from RattleSep.Profs.Ieee.Numbers use and_l, and_r, leb→le, ltb→lt, pow-add, pow-lt, pow_pos
 from RattleTriples.Tests use T
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use
     lt_of_mul-lt-mul_right, mul-div-mul_right, mul-lt-mul_of_pos_right, mul_assoc, mul_comm,
     mul_right_comm, not-le_of_lt, one-mul
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -49,7 +49,7 @@ pub data Denotes : FloatTy → Value → Float → Type 0 where
       → Denotes (or_nan format) (maybe_nan format (some bits)) (of_bits format bits)
   the_nan : (format : Format) → Denotes (or_nan format) (maybe_nan format none) canonical_nan
 
--- A result, whose bits a proof needn't see.
+-- A result, whose bits a prof needn't see.
 unfoldable pub a_float : FloatTy → Float → Value
 a_float ty x = float_value ty x
 
@@ -72,8 +72,8 @@ pub bits_are_pattern :
 bits_are_pattern format x it = below format (to_bits format x) (to_bits-lt format x it)
   where
     below : (own : Format) (bits : ℕ) → bits < 2 * top own → is_pattern own bits ≡ true
-    below binary32 bits = (native.Bool.ltb-eq-true_iff bits 4294967296).1
-    below binary64 bits = (native.Bool.ltb-eq-true_iff bits 18446744073709551616).1
+    below binary32 bits = (native.Bol.ltb-eq-true_iff bits 4294967296).1
+    below binary64 bits = (native.Bol.ltb-eq-true_iff bits 18446744073709551616).1
 
 pub result_denotes : (ty : FloatTy) (x : Float)
     → T (fits ty.format x)
@@ -84,7 +84,7 @@ result_denotes ty x it canonical =
   where
     by_class :
         Canonical x
-        → (test : Bool) → is_nan x ≡ test
+        → (test : Bol) → is_nan x ≡ test
         → Denotes
             (or_nan ty.format)
             (maybe_nan ty.format (only_if (not test) (to_bits ty.format x)))
@@ -96,7 +96,7 @@ result_denotes ty x it canonical =
         subst (Denotes (or_nan ty.format) (maybe_nan ty.format none))
           (sym (the_one (subst T (sym e) tt))) (the_nan ty.format)
 
-    by_kind : (is_maybe_nan : Bool)
+    by_kind : (is_maybe_nan : Bol)
         → (T is_maybe_nan → Canonical x)
         → let own = record ty { is_maybe_nan = is_maybe_nan } in Denotes own (float_value own x) x
     by_kind false _ =
@@ -126,7 +126,7 @@ as_units format (negsuc k) deep =
       | inr less ↦ absurd (not-le_of_lt (pow-lt less) deep)
     ]
 
-pub finite_bounds : (format : Format) (s : Bool) (m : ℕ) (e : ℤ)
+pub finite_bounds : (format : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits format (fin s (suc m) e))
     → (suc m < 2 ^ prec format)
       × (down e ≤ 2 ^ low format)
@@ -142,7 +142,7 @@ finite_bounds format s m e it =
       leb→le _ _ (and_r (is_odd && is_small) is_deep first),
       ltb→lt _ _ (and_r (is_odd && is_small && is_deep) is_finite it))
 
-keeps_value : (format : Format) (s : Bool) (m : ℕ) (e : ℤ)
+keeps_value : (format : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits format (fin s m e))
     → HasValue (rounded format (fin s m e)) s (m * up e) (down e)
 keeps_value format s zero e _ =
@@ -168,7 +168,7 @@ keeps_value format s (suc m) e it =
           (subst (λ n. suc m * up e * least < n) bound below)))
       same
 
-pub same_value : (format : Format) (near : Float) (s : Bool) (m : ℕ) (e : ℤ)
+pub same_value : (format : Format) (near : Float) (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits format near)
     → T (fits format (fin s m e))
     → HasValue near s (m * up e) (down e)
@@ -197,7 +197,7 @@ rounded_same _ _ _ = refl
 pub same_type_is_common : (ty : FloatTy) → common_type ty ty ≡ some ty
 same_type_is_common ty = by_parts ty.format ty.is_maybe_nan
   where
-    by_parts : (format : Format) (is_maybe_nan : Bool)
+    by_parts : (format : Format) (is_maybe_nan : Bol)
         → let own : FloatTy = record { format = format; is_maybe_nan = is_maybe_nan } in
           common_type own own ≡ some own
     by_parts binary32 true = refl
@@ -243,8 +243,8 @@ mul_add_on {ty} {x} {y} {z} mode first second third =
     ∙ (λ i. bind (bind (same_type_is_common ty i) (common_type ty)) result)
     ∙ λ i. bind (same_type_is_common ty i) result
 
--- `any_nan` chooses bits, so it can't give a `maybe_nan`.
-abbrev pub cannot_round : Mode → Ty → Bool
+-- `any_nan` choses bits, so it can't give a `maybe_nan`.
+abbrev pub cannot_round : Mode → Ty → Bol
 cannot_round any_nan (Ty.maybe_nan _) = true
 cannot_round _ _ = false
 
@@ -290,7 +290,7 @@ pub strictly : {result : Option Value} (ty : FloatTy) (x : Float)
     → Computes result ty x
 strictly ty x e it canonical may = record {
   is = e ∙ λ i.
-      only_if (RattleSep.Proofs.Ieee.Numbers.is_true (ty.is_maybe_nan || not (is_nan x)) may i)
+      only_if (RattleSep.Profs.Ieee.Numbers.is_true (ty.is_maybe_nan || not (is_nan x)) may i)
         (is_a_float ty x i);
   denotes = result_denotes ty x it λ _. canonical;
 }
@@ -342,16 +342,16 @@ mod _ {ty : FloatTy} {a : Value} {x : Float} (first : Denotes ty a x) where
           (rem-fits ty.format x y (denoted_fits first)) (rem_canonical ty.format x y)
 
     -- The last argument is `refl`.
-    pub compares : {answer : Bool} (o : BinaryOp)
-        → float_binary o ty x y ≡ some (Value.bool answer)
-        → binary_value o a b ≡ some (Value.bool answer)
+    pub compares : {answer : Bol} (o : BinaryOp)
+        → float_binary o ty x y ≡ some (Value.bol answer)
+        → binary_value o a b ≡ some (Value.bol answer)
     compares copy_sign clash = absurd (std.Option.none-ne-some _ clash)
     compares o e = binary_on o first second ∙ at_one_type o ∙ e
 
-  pub roots :
+  pub rots :
       let z = Arithmetic.sqrt ty.format x in
       MayGive ty z → Computes (unary_value (sqrt strict) a) ty z
-  roots =
+  rots =
       strictly ty (Arithmetic.sqrt ty.format x) (unary_on (sqrt strict) first)
         (sqrt-fits ty.format x) (sqrt_canonical ty.format x)
 

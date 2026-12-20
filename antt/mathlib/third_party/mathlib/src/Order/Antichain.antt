@@ -38,9 +38,9 @@ from mathlib.Instances.Parts.Order use basics, lattices, readings
 from mathlib.Logic.Equiv.Defs use Equiv-equiv_like-coe
 use mathlib.Logic.Function.Defs.Function
 from mathlib.Order.Basic use Pi-has_compl, Prop-has_compl, StrongLt, StrongLtᵖ, le_of_StrongLt
-from mathlib.Order.BooleanAlgebra.Basic use BooleanAlgebra-to_biheyting_algebra, compl_inj_iff
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra, BooleanAlgebra-to_compl
-from mathlib.Order.BooleanAlgebra.Set use Set-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Basic use BoleanAlgebra-to_biheyting_algebra, compl_inj_iff
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra, BoleanAlgebra-to_compl
+from mathlib.Order.BoleanAlgebra.Set use Set-bolean_algebra
 from mathlib.Order.BoundedOrder.Basic use OrderBot, OrderBot-to_bot, OrderTop, OrderTop-to_top
 from mathlib.Order.Bounds.Defs use IsGreatest, IsLeast, lower_bounds, upper_bounds
 from mathlib.Order.Defs.Lattice use SemilatticeInf-to_partial_order
@@ -116,7 +116,7 @@ pub mod Set where
       pairwise_insert_of_symm, pairwise_insert_of_symmᵖ, pairwise_insertᵖ
   pub from mathlib.Data.Set.Subsingleton.Set use Subsingleton
   pub from mathlib.Logic.Pairwise.Set use Pairwise
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use sdiff-subset
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use sdiff-subset
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, image, univ
   unfoldable pub from mathlib.Data.Set.Subsingleton.Set use Subsingletonᵖ
   unfoldable pub from mathlib.Logic.Pairwise.Set use Pairwiseᵖ
@@ -139,7 +139,7 @@ pub mod Std where
   pub mod Symm where
     pub from mathlib.Core.Core.Std.Symm use mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Core use flip
   pub from mathlib.Prelude.Base use insert
 
@@ -223,7 +223,7 @@ pub mod IsAntichain where
             or_elim (Trichotomous-of r a b) (eq h ha hb) λ h2. or_elim h2 (λ e. e) (eq' h ha hb) in
           enc g
 
-      pub flip : {s : Set α} (hs : IsAntichain r s) → IsAntichain (Root.flip r) s
+      pub flip : {s : Set α} (hs : IsAntichain r s) → IsAntichain (Rot.flip r) s
       unfolding mathlib.Core.Core.flip IsAntichainᵖ Set.Pairwiseᵖ
       flip hs =
           in_all₅
@@ -267,7 +267,7 @@ pub mod IsAntichain where
   pub insert {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Ω} {s : Set α} {a : α} (hs : IsAntichain r s)
       (hl : (b : α) → b ∈ s → a ≢ b → ¬ El (r b a)) (hr : (b : α) → b ∈ s → a ≢ b → ¬ El (r a b))
-      → IsAntichain r (Root.insert a s)
+      → IsAntichain r (Rot.insert a s)
   insert hs hl hr = grind is_antichain-insert
 
 pub is_antichain-insert_of_symm {ℓ} :
@@ -281,7 +281,7 @@ pub mod IsAntichain where
     pub insert_of_symm :
         {r : α → α → Ω} {s : Set α} {a : α} (hs : IsAntichain r s) ⦃symmr : Std.Symm r⦄
         (h : (b : α) → b ∈ s → a ≢ b → ¬ El (r a b))
-        → IsAntichain r (Root.insert a s)
+        → IsAntichain r (Rot.insert a s)
     insert_of_symm hs h = grind is_antichain-insert_of_symm
 
     mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ {r : α → α → Ω} {r' : β → β → Ω} where
@@ -377,7 +377,7 @@ pub mod IsAntichain where
     unfolding OrderDual Set ◌≤ᵖ◌
     to_dual_iff ⦃leα⦄ = (to_dual ⦃leα = leα⦄, to_dual ⦃leα = _⦄)
 
-    mod _ ⦃algα : BooleanAlgebra α⦄ {s : Set α} (hs : IsAntichain ◌≤ᵖ◌ s) where
+    mod _ ⦃algα : BoleanAlgebra α⦄ {s : Set α} (hs : IsAntichain ◌≤ᵖ◌ s) where
       pub image-compl : IsAntichain (λ (x₁ x₂ : α). x₁ ≤ᵖ x₂) (◌ᶜ '' s)
       unfolding mathlib.Core.Core.flip DFunLike.coe Equiv.refl OrderDual.to_dual OrderIso.compl
           OrderIso.to_order_embedding ◌≤ᵖ◌
@@ -658,7 +658,7 @@ pub mod IsStrongAntichain where
             λ a ha b hb. obtain (IsDirected.of r a b) λ c hc. eq h ha hb hc.0 hc.1
 
       pub flip :
-          ⦃symmr : Std.Symm r⦄ (hs : IsStrongAntichain r s) → IsStrongAntichain (Root.flip r) s
+          ⦃symmr : Std.Symm r⦄ (hs : IsStrongAntichain r s) → IsStrongAntichain (Rot.flip r) s
       unfolding mathlib.Core.Core.flip IsStrongAntichainᵖ
       flip hs = Set.Pairwise.fold λ x ha x' hb h. in_all λ c. enc (
           mathlib.Core.SimpLemmas.Or.imp (mt (symm_of r {a = c} {b = x}))
@@ -696,14 +696,14 @@ pub is_strong_antichain-insert {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {r :
 unfolding IsStrongAntichainᵖ
 is_strong_antichain-insert {α} {r} {s} {a} =
     let this : Std.Symm λ (a b : α). ∀ᵖ λ (c : α). ¬ᵖ r a c ∨ᵖ ¬ᵖ r b c = Std.Symm.mk λ x x' h.
-      in_all λ c. enc (Root.Or.symm {a = ¬ El (r x c)} {b = ¬ El (r x' c)} (dec (h ⬝ c))) in
+      in_all λ c. enc (Rot.Or.symm {a = ¬ El (r x c)} {b = ¬ El (r x' c)} (dec (h ⬝ c))) in
     iff_by (eqv (Set.pairwise_insert_of_symm {s = s} {a = a} ⦃symmr = this⦄))
 
 pub mod IsStrongAntichain where
   pub insert {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Ω} {s : Set α} {a : α} (hs : IsStrongAntichain r s)
       (h : (b : α) → b ∈ s → a ≢ b → (c : α) → ¬ El (r a c) ∨₁ ¬ El (r b c))
-      → IsStrongAntichain r (Root.insert a s)
+      → IsStrongAntichain r (Rot.insert a s)
   insert hs h = grind is_strong_antichain-insert
 
 pub mod Set where
@@ -821,7 +821,7 @@ pub mod IsWeakAntichain where
     pub insert : {a : (i : ι) → α i} (hs : IsWeakAntichain s)
         → ((b : (i : ι) → α i) → b ∈ s → a ≢ b → ¬ StrongLt b a)
         → ((b : (i : ι) → α i) → b ∈ s → a ≢ b → ¬ StrongLt a b)
-        → IsWeakAntichain (Root.insert a s)
+        → IsWeakAntichain (Rot.insert a s)
     unfolding IsWeakAntichainᵖ
     insert hs h₁ h₂ = grind IsAntichain.insert
 

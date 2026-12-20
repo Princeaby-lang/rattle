@@ -1,16 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Copies a loop that tests `base + counter` against values that it keeps, or for a carry, on ways
+//! Copies a lop that tests `base + counter` against values that it keeps, or for a carry, on ways
 //! that stop the program. The copy runs while the counter stays within a limit, and tests before it
 //! say that the limit passes each test, so that the next walk decides them
-//! (`walk::deciding::sums`). A turn past the limit goes to the old loop.
+//! (`walk::deciding::sums`). A turn past the limit goes to the old lop.
 
 mod small;
 pub mod write;
 
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.TheConstants use unroll-limits-ROOMS as ROOMS };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
 ghost { from Rattle.simplify.specs.View use Analyzed };
@@ -21,7 +21,7 @@ use crate::branches::copies::may_grow;
 use crate::unroll::count::{is_negative, sum_of};
 use crate::unroll::counted::Tables;
 use crate::unroll::measure::def;
-use crate::unroll::peel::{Loop, code_in};
+use crate::unroll::peel::{Lop, code_in};
 use crate::unroll::states::entry_of;
 use crate::unroll::unswitch::{Writers, is_entered_by_jump, is_innermost, keeps};
 use ids::{Label, Run};
@@ -30,10 +30,10 @@ use mid::{BinOp, Cond, Func, Inst, Operand, REGS, Reg, Term, Test, UnOp};
 use mid_func::operand::{is_imm, reg, same};
 use support::{run, word};
 
-/// The most blocks and instructions of a loop that is copied.
+/// The most blocks and instructions of a lop that is copied.
 const MAX_COST: u32 = 160;
 
-/// The most tests that leave a loop.
+/// The most tests that leave a lop.
 const WANTS: usize = 12;
 
 /// The fewest tests that pay for the copy and for the test of the limit in each turn.
@@ -48,12 +48,12 @@ struct Counter {
     phi: Reg,
     read: Reg,
     limit: Operand,
-    rises: bool,
+    rises: bol,
 }
 
 /// What the counter, with a number added, has to stay within.
 #[derive(Clone, Copy)]
-enum Room {
+enum Rom {
     Value { of: Reg },
     /// `end - base`.
     Rest { end: Reg, base: Reg },
@@ -64,20 +64,20 @@ enum Room {
 #[derive(Clone, Copy)]
 enum Want {
     None,
-    /// The outcome of a test of values that the loop keeps.
-    Kept { test: Test, holds: bool },
-    /// The limit lies at most at the room, or below it.
-    Within { room: Room, below: bool },
+    /// The outcome of a test of values that the lop keeps.
+    Kept { test: Test, holds: bol },
+    /// The limit lies at most at the rom, or below it.
+    Within { rom: Rom, below: bol },
 }
 
 #[derive(Clone, Copy)]
 struct Plan {
     entry: Label,
     head: Label,
-    /// The first register of the rooms, one for each want.
-    rooms: u32,
+    /// The first register of the roms, one for each want.
+    roms: u32,
     /// The first of the empty blocks on the way in: two for each want, one for the test of a short
-    /// run, and the loop's front.
+    /// run, and the lop's front.
     steps: u32,
     counter: Counter,
     wants: [Want; WANTS],
@@ -85,12 +85,12 @@ struct Plan {
     /// How many tests the copy loses.
     gains: u32,
     /// The copy gains little in a turn, so it is for longer runs alone.
-    waits: bool,
+    waits: bol,
 }
 
 impl Plan {
-    /// Returns whether it was a want, and had room.
-    fn add(&mut self, want: Want) -> bool {
+    /// Returns whether it was a want, and had rom.
+    fn add(&mut self, want: Want) -> bol {
         if matches!(want, Want::None) || self.len >= WANTS {
             return false;
         }
@@ -106,7 +106,7 @@ impl Plan {
     }
 }
 
-/// The most loops of a function that are copied.
+/// The most lops of a function that are copied.
 const PLANS: usize = 8;
 
 /// The most registers that the plans add.
@@ -131,7 +131,7 @@ fn int(cond: Cond, lhs: Operand, rhs: Operand) -> Test {
     Test::Int { cond, w, lhs, rhs }
 }
 
-fn is_kept(turns: &Loop, s: &Sight, a: Operand) -> bool
+fn is_kept(turns: &Lop, s: &Sight, a: Operand) -> bol
     requires { Turns turns.now }
 {
     match a {
@@ -140,14 +140,14 @@ fn is_kept(turns: &Loop, s: &Sight, a: Operand) -> bool
     }
 }
 
-fn has(turns: &Loop, b: Label) -> bool
+fn has(turns: &Lop, b: Label) -> bol
     requires { Turns turns.now }
 {
     in_order(&turns.analyses.graph, b) && turns.has(b)
 }
 
-fn stops(f: &Func, b: Label) -> bool
-    requires { Good f.now }
+fn stops(f: &Func, b: Label) -> bol
+    requires { God f.now }
 {
     (b.id as usize) < f.nblocks && matches!(f.blocks[b.id as usize].term, Term::Stuck)
 }
@@ -157,10 +157,10 @@ fn stops(f: &Func, b: Label) -> bool
 struct Order {
     low: Operand,
     high: Operand,
-    strict: bool,
+    strict: bol,
 }
 
-fn order_of(test: Test, holds: bool) -> Option<Order> {
+fn order_of(test: Test, holds: bol) -> Option<Order> {
     let Test::Int {
         cond,
         w: Width::W64,
@@ -182,7 +182,7 @@ fn order_of(test: Test, holds: bool) -> Option<Order> {
 
 /// How far the value may lie past the limit, if it is the counter and a number.
 fn past_limit(f: &Func, rows: &Tables, c: Counter, r: Reg) -> Option<i32>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let less = if c.rises { 1 } else { 0 };
     if r.id == c.read.id {
@@ -196,16 +196,16 @@ fn past_limit(f: &Func, rows: &Tables, c: Counter, r: Reg) -> Option<i32>
     }
 }
 
-fn within(room: Room, past: i32) -> Want {
+fn within(rom: Rom, past: i32) -> Want {
     if past > 1 {
         return Want::None;
     }
     let below = past == 1;
-    Want::Within { room, below }
+    Want::Within { rom, below }
 }
 
-/// The register that the loop keeps, and how far the other may lie past the limit.
-fn parts(turns: &Loop, s: &Sight, c: Counter, sum: Reg) -> Option<(Reg, i32)>
+/// The register that the lop keeps, and how far the other may lie past the limit.
+fn parts(turns: &Lop, s: &Sight, c: Counter, sum: Reg) -> Option<(Reg, i32)>
     requires { Turns turns.now }
 {
     let Inst::Bin {
@@ -227,7 +227,7 @@ fn parts(turns: &Loop, s: &Sight, c: Counter, sum: Reg) -> Option<(Reg, i32)>
     None
 }
 
-fn want_of(turns: &Loop, s: &Sight, c: Counter, test: Test, holds: bool) -> Want
+fn want_of(turns: &Lop, s: &Sight, c: Counter, test: Test, holds: bol) -> Want
     requires { Turns turns.now }
 {
     let Some(order) = order_of(test, holds) else {
@@ -239,14 +239,14 @@ fn want_of(turns: &Loop, s: &Sight, c: Counter, test: Test, holds: bool) -> Want
     let more = order.strict as i32;
     if is_kept(turns, s, order.high) {
         if let Some(past) = past_limit(turns.f, s.rows, c, low) {
-            return within(Room::Value { of: high }, past.saturating_add(more));
+            return within(Rom::Value { of: high }, past.saturating_add(more));
         }
         let moved = sum_of(turns.f, s.rows, low);
         if let Some((base, past)) = parts(turns, s, c, moved.base) {
             if order.strict {
                 let by = i32::try_from(word::signed(moved.by)).unwrap_or(i32::MAX);
                 let past = past.saturating_add(by).saturating_add(1);
-                return within(Room::Rest { end: high, base }, past);
+                return within(Rom::Rest { end: high, base }, past);
             }
         }
     }
@@ -259,20 +259,20 @@ fn want_of(turns: &Loop, s: &Sight, c: Counter, test: Test, holds: bool) -> Want
     {
         if let Some(past) = past_limit(turns.f, s.rows, c, src) {
             if is_kept(turns, s, order.low) {
-                return within(Room::Flipped { base: low }, past.saturating_add(more));
+                return within(Rom::Flipped { base: low }, past.saturating_add(more));
             }
         }
     }
     if let Some((base, past)) = parts(turns, s, c, high) {
         let is_part = low.id == base.id || past_limit(turns.f, s.rows, c, low).is_some();
         if !order.strict && is_part {
-            return within(Room::Flipped { base }, past);
+            return within(Rom::Flipped { base }, past);
         }
     }
     kept(turns, s, test, holds)
 }
 
-fn kept(turns: &Loop, s: &Sight, test: Test, holds: bool) -> Want
+fn kept(turns: &Lop, s: &Sight, test: Test, holds: bol) -> Want
     requires { Turns turns.now }
 {
     match test {
@@ -283,45 +283,45 @@ fn kept(turns: &Loop, s: &Sight, test: Test, holds: bool) -> Want
     }
 }
 
-/// The want of a test that ends the loop, if it is of a value other than the limit.
+/// The want of a test that ends the lop, if it is of a value other than the limit.
 fn other_end(c: Counter, want: Want) -> Want {
     match want {
         Want::Within {
-            room: Room::Value { of },
+            rom: Rom::Value { of },
             ..
         } if !same(reg(of), c.limit) => want,
         _ => Want::None,
     }
 }
 
-/// The most tests of a loop that is copied.
+/// The most tests of a lop that is copied.
 const ENDS: usize = 32;
 
-/// The most blocks of such a loop.
+/// The most blocks of such a lop.
 const RUNS: usize = 48;
 
-/// The ends of the loop's blocks that test, and then ends that don't.
+/// The ends of the lop's blocks that test, and then ends that don't.
 #[derive(Drop)]
 struct Ends {
     all: [Term; ENDS],
     /// The rows of each block.
     rows: [Run; RUNS],
-    /// The loop is short, and only reads.
-    searches: bool,
-    /// The loop is short.
-    is_short: bool,
+    /// The lop is short, and only reads.
+    searches: bol,
+    /// The lop is short.
+    is_short: bol,
     /// It is short, and may stop for what it loads, so `chain` doesn't take it.
-    checks: bool,
+    checks: bol,
 }
 
-fn only_reads(f: &Func, insts: Run) -> bool {
+fn only_reads(f: &Func, insts: Run) -> bol {
     let reads = |inst: &Inst| !matches!(*inst, Inst::Store { .. } | Inst::Call { .. });
     let rows = f.insts.iter().skip(insts.first as usize);
     rows.take(insts.len as usize).all(reads)
 }
 
-/// The ends, if the loop is small enough to copy.
-fn ends_of(turns: &Loop) -> Option<Ends>
+/// The ends, if the lop is small enough to copy.
+fn ends_of(turns: &Lop) -> Option<Ends>
     requires { Turns turns.now }
 {
     let g = &turns.analyses.graph;
@@ -356,7 +356,7 @@ fn ends_of(turns: &Loop) -> Option<Ends>
 }
 
 /// Which way the phi steps, if each way round adds a number of that sign.
-fn rises(turns: &Loop, s: &Sight, phi: Reg, read: Reg) -> Option<bool>
+fn rises(turns: &Lop, s: &Sight, phi: Reg, read: Reg) -> Option<bol>
     requires { Turns turns.now }
 {
     let g = &turns.analyses.graph;
@@ -378,8 +378,8 @@ fn rises(turns: &Loop, s: &Sight, phi: Reg, read: Reg) -> Option<bool>
     found
 }
 
-/// The value at which the end leaves the loop, if it tests the counter so.
-fn bound_at(turns: &Loop, s: &Sight, read: Reg, end: Term, searches: bool) -> Option<Operand>
+/// The value at which the end leaves the lop, if it tests the counter so.
+fn bound_at(turns: &Lop, s: &Sight, read: Reg, end: Term, searches: bol) -> Option<Operand>
     requires { Turns turns.now }
 {
     let Term::Branch { test, yes, no } = end else {
@@ -407,7 +407,7 @@ fn bound_at(turns: &Loop, s: &Sight, read: Reg, end: Term, searches: bool) -> Op
 }
 
 /// What ends a counter that rises.
-fn bound(turns: &Loop, s: &Sight, ends: &Ends, read: Reg) -> Option<Operand>
+fn bound(turns: &Lop, s: &Sight, ends: &Ends, read: Reg) -> Option<Operand>
     requires { Turns turns.now }
 {
     for k in 0..ENDS {
@@ -419,7 +419,7 @@ fn bound(turns: &Loop, s: &Sight, ends: &Ends, read: Reg) -> Option<Operand>
     None
 }
 
-fn counter_of(turns: &Loop, s: &Sight, ends: &Ends, phi: Reg, read: Reg) -> Option<Counter>
+fn counter_of(turns: &Lop, s: &Sight, ends: &Ends, phi: Reg, read: Reg) -> Option<Counter>
     requires { Turns turns.now }
 {
     let rises = rises(turns, s, phi, read)?;
@@ -439,8 +439,8 @@ fn counter_of(turns: &Loop, s: &Sight, ends: &Ends, phi: Reg, read: Reg) -> Opti
 /// How many lines are followed back to a load.
 const MAX_BACK: u32 = 6;
 
-/// Whether the value comes from a load in the loop, by the first operands that the loop changes.
-fn is_loaded(turns: &Loop, s: &Sight, value: Operand) -> bool
+/// Whether the value comes from a load in the lop, by the first operands that the lop changes.
+fn is_loaded(turns: &Lop, s: &Sight, value: Operand) -> bol
     requires { Turns turns.now }
 {
     let mut at = value;
@@ -466,7 +466,7 @@ fn is_loaded(turns: &Loop, s: &Sight, value: Operand) -> bool
     false
 }
 
-fn checks_loads(turns: &Loop, s: &Sight, ends: &Ends) -> bool
+fn checks_loads(turns: &Lop, s: &Sight, ends: &Ends) -> bol
     requires { Turns turns.now }
 {
     for k in 0..ENDS {
@@ -484,14 +484,14 @@ fn checks_loads(turns: &Loop, s: &Sight, ends: &Ends) -> bool
     false
 }
 
-/// The plan, if a select goes, or some test of data stays. Else `chain` takes the loop.
-fn plan_for(turns: &Loop, s: &Sight, ends: &Ends, counter: Counter) -> Option<Plan>
+/// The plan, if a select goes, or some test of data stays. Else `chain` takes the lop.
+fn plan_for(turns: &Lop, s: &Sight, ends: &Ends, counter: Counter) -> Option<Plan>
     requires { Turns turns.now }
 {
     let mut plan = Plan {
         entry: turns.analyses.dom.idom[turns.head.id as usize],
         head: turns.head,
-        rooms: 0,
+        roms: 0,
         steps: 0,
         counter,
         wants: [Want::None; WANTS],
@@ -531,7 +531,7 @@ fn plan_for(turns: &Loop, s: &Sight, ends: &Ends, counter: Counter) -> Option<Pl
         }
     }
     plan.add_needs(&wide);
-    // The lower bound sends more runs to the old loop, so it is asked only where it must be.
+    // The lower bound sends more runs to the old lop, so it is asked only where it must be.
     let least = if (ends.searches && !forks || checks && !parts) && stay > 1 {
         1
     } else if ends.is_short && !parts && stay == 2 {
@@ -555,7 +555,7 @@ fn plan_for(turns: &Loop, s: &Sight, ends: &Ends, counter: Counter) -> Option<Pl
 }
 
 /// The plan for the phi that the line reads.
-fn plan_at(turns: &Loop, s: &Sight, ends: &Ends, line: Inst) -> Option<Plan>
+fn plan_at(turns: &Lop, s: &Sight, ends: &Ends, line: Inst) -> Option<Plan>
     requires { Turns turns.now }
 {
     let Inst::Move {
@@ -571,7 +571,7 @@ fn plan_at(turns: &Loop, s: &Sight, ends: &Ends, line: Inst) -> Option<Plan>
     plan_for(turns, s, ends, counter_of(turns, s, ends, phi, read)?)
 }
 
-fn plan_of(turns: &Loop, s: &Sight) -> Option<Plan>
+fn plan_of(turns: &Lop, s: &Sight) -> Option<Plan>
     requires { Turns turns.now }
 {
     if !is_innermost(turns) {
@@ -592,7 +592,7 @@ fn plan_of(turns: &Loop, s: &Sight) -> Option<Plan>
 }
 
 fn plan_below(f: &Func, a: &Analyses, s: &Sight, b: Label) -> Option<Plan>
-    requires { Good f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
 {
     let Term::Jump { to: head } = f.blocks[b.id as usize].term else {
         return None;
@@ -603,7 +603,7 @@ fn plan_below(f: &Func, a: &Analyses, s: &Sight, b: Label) -> Option<Plan>
     if a.dom.idom[head.id as usize].id != b.id {
         return None;
     }
-    let turns = Loop {
+    let turns = Lop {
         f,
         analyses: a,
         head,
@@ -611,9 +611,9 @@ fn plan_below(f: &Func, a: &Analyses, s: &Sight, b: Label) -> Option<Plan>
     plan_of(&turns, s)
 }
 
-/// The plans for the function's loops.
+/// The plans for the function's lops.
 pub fn search(f: &Func, a: &Analyses, s: &Sight) -> Option<Plans>
-    requires { Good f.now × Analyzed a.now f.now × (f.now.nregs + ROOMS ≤ REGS) }
+    requires { God f.now × Analyzed a.now f.now × (f.now.nregs + ROOMS ≤ REGS) }
 {
     if !may_grow(f) {
         return None;
@@ -624,7 +624,7 @@ pub fn search(f: &Func, a: &Analyses, s: &Sight) -> Option<Plans>
         if len < PLANS {
             if let Some(plan) = plan_below(f, a, s, Label { id: k as u32 }) {
                 plans.all[len] = Some(Plan {
-                    rooms: (f.nregs + len * WANTS) as u32,
+                    roms: (f.nregs + len * WANTS) as u32,
                     steps: (f.nblocks + len * STEPS) as u32,
                     ..plan
                 });

@@ -4,13 +4,13 @@
 -- Each row of the table is a power of two times the polynomial's last coefficient.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌%◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ExpTable use root, root_above, root_below
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.About use About
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use powers-mul, powers_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Steps use splits, steps_of
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Turns use Is
-from Rattle.core.crate.proofs.Numbers.Elementary.Rows use all, all_rows, each, each_row
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ExpTable use rot, rot_above, rot_below
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.About use About
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use power
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use powers-mul, powers_mono
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Steps use splits, steps_of
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Turns use Is
+from Rattle.core.crate.profs.Numbers.Elementary.Rows use all, all_rows, each, each_row
 from Rattle.core.specs.Numbers.Elementary.Functions use exp2
 from Rattle.core.specs.Numbers.Elementary.Models.Exp use word
 from Rattle.core.specs.Numbers.Elementary.Models.NarrowPower use scaled_power
@@ -18,9 +18,9 @@ from Rattle.core.specs.Numbers.Elementary.Models.NarrowPowerTable use powers
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use from_bits
 from Rattle.core.specs.Numbers.Elementary.Models.QuarterTurns use at_or
 from RattleFloats.Ieee use Float
-from RattleFloats.Proofs.ErrorFree use canonicalize_finite
-from RattleFloats.Proofs.Patterns use of_bits_normal
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg
+from RattleFloats.Profs.ErrorFree use canonicalize_finite
+from RattleFloats.Profs.Patterns use of_bits_normal
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
@@ -34,7 +34,7 @@ from reals.Rational.Dec use T, T-not
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
 from reals.Rational.RatLaws use leb→≤, nat-add, ≤→leb
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
@@ -52,14 +52,14 @@ abbrev ratio : (j row : ℕ) → ℚ
 ratio j row =
     nat (digits j row) * (2 ^ N.◌-◌ (place j row) 1017) // (2 ^ 57) * (2 ^ 57) // 0x1c6b0dbd68d228
 
-abbrev checks : (j row : ℕ) → List Bool
+abbrev checks : (j row : ℕ) → List Bol
 checks j row =
     let wanted = nat (2 ^ N.◌+◌ j j) in
     [ Dec.leb 1017 (place j row), Dec.leb (place j row) 1022, Q.leb (99 // 100) (ratio j row),
       Q.leb (ratio j row) (nat 2), Q.ltb (Q.◌^◌ (ratio j row - bit 51) 128) wanted,
       Q.ltb wanted (Q.◌^◌ (ratio j row + bit 51) 128) ]
 
-abbrev passes : (j row : ℕ) → Bool
+abbrev passes : (j row : ℕ) → Bol
 passes j row = all (checks j row)
 
 all_pass : T (all_rows passes 0 powers)
@@ -70,7 +70,7 @@ abbrev Row : Float → (e j : ℕ) → Type 0
 Row it e j =
     (u : ℚ) × Is it (last * (power e * u))
     × (99 // 100 ≤ u × u ≤ nat 2)
-    × R.◌-◌ (rat u) (root j) ≤± rat (bit 51)
+    × R.◌-◌ (rat u) (rot j) ≤± rat (bit 51)
 
 row_of : (row steps e j : ℕ)
     → T (passes j row)
@@ -91,8 +91,8 @@ row_of row steps e j pass range counts =
       powers-mul (N.◌-◌ (place j row) 1017) e k 57 1200 1074 (omega only (range, places)) in
     let least = leb→≤ (99 // 100) u t₂ in
     let facts =
-      root_above (N.◌+◌ j j) (u - bit 51) (λ h. T-not _ t₄ (≤→leb _ _ h))
-      & root_below (N.◌+◌ j j) (u + bit 51) (lin least (reify atom) unfold follows in tt)
+      rot_above (N.◌+◌ j j) (u - bit 51) (λ h. T-not _ t₄ (≤→leb _ _ h))
+      & rot_below (N.◌+◌ j j) (u + bit 51) (lin least (reify atom) unfold follows in tt)
           (λ h. T-not _ t₅ (≤→leb _ _ h))
       & of_≡ (rat-sub u (bit 51))
       & of_≡ (rat-add u (bit 51)) in
@@ -127,10 +127,10 @@ start_is steps count range counts =
           & nat-add twice 153600
           & nat-add count count)
         (reify atom) unfold follows in tt in
-    let value : exp2 (rat (steps_of count * 1 // 64)) ≡ R.◌*◌ (rat (power e)) (root (N.◌+◌ j j)) =
+    let value : exp2 (rat (steps_of count * 1 // 64)) ≡ R.◌*◌ (rat (power e)) (rot (N.◌+◌ j j)) =
       ap (λ q. exp2 (rat q)) same
       ∙ splits twice
-      ∙ ap (λ i. R.◌*◌ (rat (power e)) (root i)) {x = twice % 128} {y = N.◌+◌ j j}
+      ∙ ap (λ i. R.◌*◌ (rat (power e)) (rot i)) {x = twice % 128} {y = N.◌+◌ j j}
           (omega only (range, counts)) in
     let scale =
       powers_mono 1076 e (2 ^ 1200) (omega only range)

@@ -8,7 +8,7 @@ use driver::Session;
 use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use types::Variance;
 
@@ -24,9 +24,9 @@ fn files_with(text: &str) -> Memory {
 }
 
 /// If it is damaged, `Odd` has a variance for a parameter that it lacks.
-fn library(is_damaged: bool) -> Interface {
-    let (pool, mut session) = (
-        Pool::new(1),
+fn library(is_damaged: bol) -> Interface {
+    let (pol, mut session) = (
+        Pol::new(1),
         Session::new(
             Mode::OneShot,
             "low",
@@ -36,18 +36,18 @@ fn library(is_damaged: bool) -> Interface {
             &[],
         ),
     );
-    assert!(session.load(&files_with(LIBRARY), ROOT, &pool).is_ok());
-    assert!(session.check(&pool).is_ok());
+    assert!(session.load(&files_with(LIBRARY), ROOT, &pol).is_ok());
+    assert!(session.check(&pol).is_ok());
 
     let mut definitions = session.take_definitions();
     if is_damaged
         && let Some(item) = definitions
             .items_mut()
-            .find_mut(ItemId::root("low").child("Odd"))
+            .find_mut(ItemId::rot("low").child("Odd"))
     {
         item.set_variances(vec![Variance::Covariant]);
     }
-    Interface::new(&definitions, &pool)
+    Interface::new(&definitions, &pol)
 }
 
 fn users(of: &[&str]) -> String {
@@ -60,7 +60,7 @@ fn users(of: &[&str]) -> String {
     text
 }
 
-fn open(mode: Mode, is_damaged: bool, text: &str, pool: &Pool) -> Session {
+fn open(mode: Mode, is_damaged: bol, text: &str, pol: &Pol) -> Session {
     let mut session = Session::new(
         mode,
         "app",
@@ -69,12 +69,12 @@ fn open(mode: Mode, is_damaged: bool, text: &str, pool: &Pool) -> Session {
         vec![library(is_damaged)],
         &[],
     );
-    assert!(session.load(&files_with(text), ROOT, pool).is_ok());
+    assert!(session.load(&files_with(text), ROOT, pol).is_ok());
     session
 }
 
-fn errors(session: &mut Session, pool: &Pool) -> String {
-    match session.check(pool) {
+fn errors(session: &mut Session, pol: &Pol) -> String {
+    match session.check(pol) {
         Ok(_) => String::new(),
         Err(errors) => format!("{errors:?}"),
     }
@@ -82,7 +82,7 @@ fn errors(session: &mut Session, pool: &Pool) -> String {
 
 #[test]
 fn the_errors_do_not_depend_on_threads_or_batches() {
-    let (text, one, eight) = (users(&["Both", "Sound", "Odd"]), Pool::new(1), Pool::new(8));
+    let (text, one, eight) = (users(&["Both", "Sound", "Odd"]), Pol::new(1), Pol::new(8));
     let expected = errors(&mut open(Mode::OneShot, true, &text, &one), &one);
     assert!(expected.contains("DamagedInterface"));
     for mode in [Mode::OneShot, Mode::Incremental] {
@@ -95,39 +95,39 @@ fn the_errors_do_not_depend_on_threads_or_batches() {
 
 #[test]
 fn an_item_that_nothing_reaches_is_not_tested() {
-    let pool = Pool::new(1);
-    let mut session = open(Mode::OneShot, true, &users(&["Sound"]), &pool);
-    assert_eq!(errors(&mut session, &pool), "");
+    let pol = Pol::new(1);
+    let mut session = open(Mode::OneShot, true, &users(&["Sound"]), &pol);
+    assert_eq!(errors(&mut session, &pol), "");
 }
 
 #[test]
 fn a_refused_function_is_checked_again_once_what_it_leads_to_is_mended() {
-    let pool = Pool::new(1);
-    let mut session = open(Mode::Incremental, true, &users(&["Both"]), &pool);
-    assert!(errors(&mut session, &pool).contains("DamagedInterface"));
+    let pol = Pol::new(1);
+    let mut session = open(Mode::Incremental, true, &users(&["Both"]), &pol);
+    assert!(errors(&mut session, &pol).contains("DamagedInterface"));
 
     session.set_interfaces(vec![library(false)]);
-    assert_eq!(errors(&mut session, &pool), "");
+    assert_eq!(errors(&mut session, &pol), "");
 }
 
 #[test]
 fn an_accepted_function_is_checked_again_once_what_it_leads_to_is_damaged() {
-    let pool = Pool::new(1);
-    let mut session = open(Mode::Incremental, false, &users(&["Both"]), &pool);
-    assert_eq!(errors(&mut session, &pool), "");
+    let pol = Pol::new(1);
+    let mut session = open(Mode::Incremental, false, &users(&["Both"]), &pol);
+    assert_eq!(errors(&mut session, &pol), "");
 
     session.set_interfaces(vec![library(true)]);
-    assert!(errors(&mut session, &pool).contains("DamagedInterface"));
+    assert!(errors(&mut session, &pol).contains("DamagedInterface"));
 }
 
 #[test]
 fn a_function_that_is_only_passed_on_is_tested_for_its_header() {
-    let pool = Pool::new(1);
-    let mut session = open(Mode::OneShot, true, "pub use low::take;", &pool);
-    match session.codegen_interface(&pool) {
+    let pol = Pol::new(1);
+    let mut session = open(Mode::OneShot, true, "pub use low::take;", &pol);
+    match session.codegen_interface(&pol) {
         Ok(_) => panic!("the interface is damaged"),
         Err(errors) => assert!(format!("{errors:?}").contains("DamagedInterface")),
     }
-    let mut session = open(Mode::OneShot, false, "pub use low::take;", &pool);
-    assert!(session.codegen_interface(&pool).is_ok());
+    let mut session = open(Mode::OneShot, false, "pub use low::take;", &pol);
+    assert!(session.codegen_interface(&pol).is_ok());
 }

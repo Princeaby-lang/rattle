@@ -108,7 +108,7 @@ fn alone<'b, R: Rewriter>(
     open(statement, Rest { body, nesting }, rewriter, out)
 }
 
-/// Starts on the statement's first body. If it is nested too deeply, refuses and goes on after it.
+/// Starts on the statement's first body. If it is nested to deeply, refuses and goes on after it.
 #[inline(always)]
 fn open<'b, R: Rewriter>(
     statement: &Statement<'b>,
@@ -139,11 +139,11 @@ fn open<'b, R: Rewriter>(
                 Frame::Block(outer, rest),
             )
         }
-        Statement::Loop(inner) => {
+        Statement::Lop(inner) => {
             let outer = out.open();
             Step::Call(
                 Task::Body(inner.clone(), nesting.in_target()),
-                Frame::Loop(outer, rest),
+                Frame::Lop(outer, rest),
             )
         }
         Statement::WithStorage(pointer, ty, inner) => {
@@ -233,8 +233,8 @@ fn close<'b, R: Rewriter>(frame: Frame<'b>, rewriter: &R, out: &mut Writer) -> N
             out.close_block(outer);
             Step::Tail(Task::Body(rest.body, rest.nesting))
         }
-        Frame::Loop(outer, rest) => {
-            out.close_loop(outer);
+        Frame::Lop(outer, rest) => {
+            out.close_lop(outer);
             Step::Tail(Task::Body(rest.body, rest.nesting))
         }
         Frame::Storage(outer, pointer, ty, rest) => {

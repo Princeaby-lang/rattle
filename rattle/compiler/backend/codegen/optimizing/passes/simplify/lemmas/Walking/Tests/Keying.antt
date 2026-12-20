@@ -34,17 +34,17 @@ from Rattle.simplify.types use
     walk-tables-values-Values as Values
 from Rattle.walk_rules.specs.Lemmas.Tests use tests, tests-negated
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Fits
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, lt_of_Passes-ltb,
     true_of_Passes
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, set, take
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -90,7 +90,7 @@ Links-of out v x w d key up n known it ok live e (a, low) b (is, fits) =
           rw (tested, is_number) at (read area ρ ρ' ε m under);
     }
 
-abbrev asked : Cond → Bool → Bool
+abbrev asked : Cond → Bol → Bol
 asked Cond.Ne equal = not equal
 asked _ equal = equal
 
@@ -138,7 +138,7 @@ unfolding compare
 tests_read _ _ _ _ (inl e) = rw e refl
 tests_read _ _ _ _ (inr e) = rw e refl
 
-mod _ (out : Func) (v : Values) (on tag : Reg) (last : ℕ) (rises : Bool) where
+mod _ (out : Func) (v : Values) (on tag : Reg) (last : ℕ) (rises : Bol) where
   -- The chain has been followed as far as `x`.
   pub record IsIndexing (x : Operand) (least higher : ℕ) (keys : List (Maybe ℕ)) : Type 0 where
     pub live : Live out x
@@ -251,7 +251,7 @@ held_read w wide x n small fits whole =
               (true_of_Passes _ (Passes-eqb_self _))
       ])
 
-not-not : (b : Bool) → not (not b) ≡ b
+not-not : (b : Bol) → not (not b) ≡ b
 not-not true = refl
 not-not false = refl
 
@@ -334,11 +334,11 @@ pub next_row : (f f' : Func) (cases : Run) (k : ℕ)
     → k < cases.len
     → let row = get_or f'.cases (cases.first + k) no_case in
       take (k + 1) (case_rows f cases) ≡ take k (case_rows f cases) ++ (row.key, row.to.id) ∷ []
-next_row f f' cases k (z, stay) room small =
+next_row f f' cases k (z, stay) rom small =
     let fits : cases.first + cases.len ≤ length f'.cases =
-      omega (room, stay.0, z.ncases, z.cases) in
+      omega (rom, stay.0, z.ncases, z.cases) in
     let next : k + 1 ≡ suc k = omega in
-    rw (← rows_kept f f' cases stay room, next,
+    rw (← rows_kept f f' cases stay rom, next,
         take_more (case_rows f' cases) k (rw (rows_long f' cases fits) small),
         ← key_row f' cases k fits small, ← to_row f' cases k fits small)
       refl
@@ -347,9 +347,9 @@ pub all_rows : (f : Func) (cases : Run)
     → Sized f
     → cases.first + cases.len ≤ f.ncases
     → take cases.len (case_rows f cases) ≡ case_rows f cases
-all_rows f cases z room =
+all_rows f cases z rom =
     ap (λ (n : ℕ). take n (case_rows f cases))
-      (sym (rows_long f cases (omega (room, z.ncases, z.cases))))
+      (sym (rows_long f cases (omega (rom, z.ncases, z.cases))))
     ∙ take_all (case_rows f cases)
   where
     take_all : (xs : List (ℕ × ℕ)) → take (length xs) xs ≡ xs
@@ -381,14 +381,14 @@ pub Switched-key :
     → Resends f v on first.tag (case_rows f cases) (pairs xs)
     → f'.full ≡ false
     → Switched f' v on cases o (Term.Switch first.tag r o)
-Switched-key f f' v on cases r o first xs room links p resends whole =
+Switched-key f f' v on cases r o first xs rom links p resends whole =
     let z = p.sized in
-    let old : case_rows f' cases ≡ case_rows f cases = rows_kept f f' cases p.stay room in
+    let old : case_rows f' cases ≡ case_rows f cases = rows_kept f f' cases p.stay rom in
     let new : case_rows f' r ≡ pairs xs = ap pairs (p.rows whole) in
     let inside : r.first + r.len ≤ f'.ncases = omega (p.first, p.len, p.stay.0) in
     let fits : r.first + r.len ≤ length f'.cases = omega (inside, z.ncases, z.cases) in
     let fits₀ : cases.first + cases.len ≤ length f'.cases =
-      omega (room, p.stay.0, z.ncases, z.cases) in
+      omega (rom, p.stay.0, z.ncases, z.cases) in
     let way : (l : ℕ)
         → IsWay (case_rows f' r) (otherwise f' o) l
         → IsWay (case_rows f' cases) (otherwise f' o) l =

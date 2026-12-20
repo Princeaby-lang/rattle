@@ -10,7 +10,7 @@ public import X86.State.VmxState
 namespace X86
 namespace Vmcs
 
-def get (v : Vmcs) (field : Nat) : Bits 64 := (v.fields.lookup field).getD 0#64
+def get (v : Vmcs) (field : Nat) : Bits 64 := (v.fields.lokup field).getD 0#64
 def set (v : Vmcs) (field : Nat) (x : Bits 64) : Vmcs :=
   { v with fields := (field, x) :: v.fields.filter (·.1 != field) }
 def setAll (v : Vmcs) (xs : VmcsFields) : Vmcs := xs.foldl (fun w x => w.set x.1 x.2) v
@@ -23,9 +23,9 @@ def widthCode (field : Nat) : Nat := field / 2 ^ 13 % 4
 def typeCode (field : Nat) : Nat := field / 2 ^ 10 % 4
 
 def width (field : Nat) : Nat := [16, 64, 32, 64].getD (widthCode field) 0
-def hasUpperHalf (field : Nat) : Bool := widthCode field == 1
-def reportsExit (field : Nat) : Bool := typeCode field == 1
-def holdsGuest (field : Nat) : Bool := typeCode field == 2
+def hasUpperHalf (field : Nat) : Bol := widthCode field == 1
+def reportsExit (field : Nat) : Bol := typeCode field == 1
+def holdsGuest (field : Nat) : Bol := typeCode field == 2
 
 /-! ## The fields -/
 
@@ -193,7 +193,7 @@ def hostFred (k : Nat) : Nat := 0x2C08 + 2 * k
 
 end Vmcs
 
-/-- The root of EPT, with controls in its low bits. SDM 3C 27.6.11. -/
+/-- The rot of EPT, with controls in its low bits. SDM 3C 27.6.11. -/
 abbrev EptPointer := Bits 64
 
 namespace EptPointer
@@ -201,8 +201,8 @@ variable (p : EptPointer)
 
 def memoryType : Nat := p.field 0 3
 def levels : Nat := p.field 3 3 + 1
-def setsFlags : Bool := p.bit 6
-def checksShadowStacks : Bool := p.bit 7
+def setsFlags : Bol := p.bit 6
+def checksShadowStacks : Bol := p.bit 7
 
 end EptPointer
 end X86

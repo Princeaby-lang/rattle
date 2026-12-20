@@ -69,9 +69,9 @@ from RattleLists.Members use at_in, in_at, in_map, in_parts
 from RattleLists.Tests use passes_in
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use false, true, ◌||◌
+from std.Bol use false, true, ◌||◌
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -114,7 +114,7 @@ pub is_elsewhere :
     → (0 < piece.held.ty.size) × (0 < size) × ¬ (piece.held.at ≡ 2 ^ 32 - 1)
     → (piece.held.ty.form ≡ Form.Memory → AreOutside it known now IsListed target size)
     → IsElsewhere piece.held piece.address target size
-is_elsewhere it {known} {now} piece target size settled lent (has_bytes, has_room, is_set) outside
+is_elsewhere it {known} {now} piece target size settled lent (has_bytes, has_rom, is_set) outside
       form =
     let own = lent form is_set in
     let (listed, apart) = outside form own.loan _ own.is_home.0 own.is_listed in
@@ -127,9 +127,9 @@ is_elsewhere it {known} {now} piece target size settled lent (has_bytes, has_roo
           apart _
             (lent_from it known now own.loan piece.held.at shared settled (listed, own.is_home.0)
               (grind_qf only (near, has_bytes, own.is_home.1)))
-            (grind_qf only (near, has_room, own.address)))
+            (grind_qf only (near, has_rom, own.address)))
 
--- ## A room that is given
+-- ## A rom that is given
 
 pub makes_none :
     (it : Run) {made : Made} {from to : Code it} {known : Known} {now : MirState}
@@ -240,7 +240,7 @@ same_tags _ _ _ _ _ _ (inr (_, one, tag)) (inr (_, other, also)) =
 
 -- ## Wherever it is wanted
 
-mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (room : ℕ)
+mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (rom : ℕ)
     (result : Datum) (target : Local) (rvalue : Rvalue) (sources : List Operand)
     (IsListed : Loan → Type 0) (Extra : Known → MirState → Facts) where
   abbrev pub YieldsThere : Type 1
@@ -253,17 +253,17 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
           → IsSettled it (lending scope left) known now
           → ((other : ℕ) → other < 2 ^ 47 → allowed.Address other → IsOwn (this it) now other)
             × Avoids it known allowed (without known lost).locals)
-      → (MirState → Covers it made (filling old new result.ty room it mark address) allowed)
+      → (MirState → Covers it made (filling old new result.ty rom it mark address) allowed)
       → StaysThere it IsWhere × ((known : Known) (now : MirState) → IsWhere known address now)
-      → (result.ty.form ≡ Form.Memory → room ≡ 0 → address ≡ start_of it (length old.b.objects))
+      → (result.ty.form ≡ Form.Memory → rom ≡ 0 → address ≡ start_of it (length old.b.objects))
       → ((known : Known) (now : MirState)
           → IsReady it made known now × IsSettled it scope known now
           → (result.ty.form ≡ Form.Memory
-              → AreOutside it known now IsListed address (span result.ty room))
+              → AreOutside it known now IsListed address (span result.ty rom))
             × ((regs : Regs) (bytes : Machine.Bytes)
                 → Shows (reader_of it) known now regs bytes
-                → IsGiven result.ty room
-                → IsFree it now room mark address result.ty.size regs bytes))
+                → IsGiven result.ty rom
+                → IsFree it now rom mark address result.ty.size regs bytes))
       → Yields it scope left target lost from (some (count new.b))
           (run_reserved (reader_of it) (Syntax.assign target rvalue)) IsWhere
           λ other image now. Holds it now new result other image
@@ -279,9 +279,9 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
       → AreAmong left scope.loans
         × AreHidden left
         × ((loan : Loan) → IsListed loan → IsIn loan left)
-      → IsGiven result.ty room
-        × (result.at ≡ room)
-        × (room < count old.b)
+      → IsGiven result.ty rom
+        × (result.at ≡ rom)
+        × (rom < count old.b)
         × (new.b.objects ≡ old.b.objects)
         × (0 < result.ty.size)
       → ((known : Known) (now : MirState)
@@ -295,14 +295,14 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
       → ((known : Known) (now : MirState) (found : Found) (regs : Regs) (bytes : Machine.Bytes)
           → Locates it.context known.locals place found
           → Extra known now regs bytes
-          → Aims it (λ state. word it.program it.placement state room) found.0 now regs bytes)
+          → Aims it (λ state. word it.program it.placement state rom) found.0 now regs bytes)
       → Passes (reader_of it) scope targets (λ _. left)
           (λ locals.
             run_reserved (reader_of it) (Syntax.assign target rvalue) locals
             >>= and_then (run_reserved (reader_of it) (Syntax.store place (Syntax.copy target))))
           from (some (count new.b))
 
-  -- The code up to `old` gets the operands, and the rest builds the value in the room.
+  -- The code up to `old` gets the operands, and the rest builds the value in the rom.
   pub record Places : Type 1 where
     pub is_type : IsType result.ty
     pub yields : YieldsThere
@@ -310,7 +310,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
 
 -- ## The whole
 
-mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (room : ℕ)
+mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (rom : ℕ)
     (result : Datum) (target : Local) (ty : Ty) (variant : ℕ) (sources : List Operand)
     (entries extra : Fields) (IsListed : Loan → Type 0) (Extra : Known → MirState → Facts) where
   pub record Gathered (known : Known) (now : MirState) (own : Concrete) (values : List Value)
@@ -341,8 +341,8 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
         → traverse (read it.context known.locals) sources ≡ some values
         → Gathered known now own values
     pub assembles : (known : Known) (now : MirState) (mark : Option ℕ) (address : ℕ)
-        → (result.ty.form ≡ Form.Memory → room ≡ 0 → address ≡ start_of it (length old.b.objects))
-        → Assembles it old new result.ty room result known now mark address
+        → (result.ty.form ≡ Form.Memory → rom ≡ 0 → address ≡ start_of it (length old.b.objects))
+        → Assembles it old new result.ty rom result known now mark address
 
   mod _ (builds : Builds) where
     all_entries :
@@ -362,7 +362,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
           (rw (← all_entries got) (in_map entry_of _ piece listed))
 
     yields_built :
-        YieldsThere it scope made from old new room result target
+        YieldsThere it scope made from old new rom result target
           (Syntax.construct ty variant sources)
           sources IsListed Extra
     yields_built left lost allowed IsWhere mark address fewer spares covers (stays, is_where) is_new
@@ -387,7 +387,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                       reaches_then it old (reaches_showing it old got.reaches) builds.is_within.1
                         (omega only, covers now)
                         (λ regs bytes _ (shows, (held, _)). (held, free regs bytes shows))
-                        (fills it old new result.ty room result known now mark address _ whole
+                        (fills it old new result.ty rom result known now mark address _ whole
                           (rw (all_entries got) builds.gathers) parts
                           (λ piece is_in. (are_there got piece is_in).0, builds.are_there.1)
                           (λ piece listed (has_bytes, is_set).
@@ -406,16 +406,16 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                 }
 
     stores_built :
-        StoresThere it scope made from old new room result target
+        StoresThere it scope made from old new rom result target
           (Syntax.construct ty variant sources)
           sources IsListed Extra
-    stores_built _ left place (is_free, apart, is_computed) (within, has_room)
-          (among, hidden, listed) (given, in_room, is_early, objects, has_bytes) is_laid_out unread
+    stores_built _ left place (is_free, apart, is_computed) (within, has_rom)
+          (among, hidden, listed) (given, in_rom, is_early, objects, has_bytes) is_laid_out unread
           aims =
         store_in_place it target is_free apart is_computed {middle = some (count old.b)} made
-          (made_of old) 0 (λ state. word it.program it.placement state room) place
+          (made_of old) 0 (λ state. word it.program it.placement state rom) place
           (λ locals. evaluate it.context locals (Syntax.construct ty variant sources))
-          (builds.is_within.0, within) has_room (among, hidden) is_laid_out
+          (builds.is_within.0, within) has_rom (among, hidden) is_laid_out
           λ known now settled. offers_if (concrete it.context ty) _ λ own is_own.
             offers_if (traverse (read it.context known.locals) sources) _ λ values are_read.
               at_once _ λ declared typed.
@@ -459,7 +459,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                             (aims next later found regs bytes is_stored.locates has, held);
                       writes = λ other final mark (settled_then, lent_at) (lies, _).
                           let address = found.0.address % 2 ^ 64 in
-                          let test : eqb room 0 ≡ false = grind_qf only given.1 in
+                          let test : eqb rom 0 ≡ false = grind_qf only given.1 in
                           moves_when_ready it λ ready.
                             moves_less it
                               (record {
@@ -470,16 +470,16 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                               })
                               (λ _ _ _ (points, may, held). (held, λ _. (points, may)))
                               (λ regs bytes next after (_, (points, may, _)) changes holds.
-                                under_own_mark it final regs next bytes after room mark address _
+                                under_own_mark it final regs next bytes after rom mark address _
                                   whole has_bytes (may,
-                                    points_again it changes final room mark address is_early points)
+                                    points_again it changes final rom mark address is_early points)
                                   (rw
                                     (kept_in_memory new result given.0
-                                        (omega only (in_room, is_early, builds.are_there.1)),
-                                      in_room)
+                                        (omega only (in_rom, is_early, builds.are_there.1)),
+                                      in_rom)
                                     at holds))
                               (makes_none it (rw objects (omega only)) (
-                                fills it old new result.ty room result other final mark address all
+                                fills it old new result.ty rom result other final mark address all
                                   whole (rw (all_entries got) builds.gathers) again
                                   (λ piece is_in. (are_there got piece is_in).0, builds.are_there.1)
                                   (λ piece is_in (has_some, has_value). inr (
@@ -499,7 +499,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                     }))
 
     pub places_built :
-        Places it scope made from old new room result target
+        Places it scope made from old new rom result target
           (Syntax.construct ty variant sources)
           sources IsListed Extra
     places_built = record { is_type = builds.is_type; yields = yields_built; stores = stores_built }
@@ -507,7 +507,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
 -- The code gets the fields, then the tag, and then what else it needs.
 pub all_gathered :
     (it : Run) (scope : Scope) (made : Made) (start : ℕ) (listed tagged old new : Lowerer)
-    (room : ℕ) (result : Datum) (target : Local) (ty : Ty) (variant : ℕ) (sources : List Operand)
+    (rom : ℕ) (result : Datum) (target : Local) (ty : Ty) (variant : ℕ) (sources : List Operand)
     (entries extra : Fields) (IsListed : Loan → Type 0) (Extra : Known → MirState → Facts)
     (known : Known) (now : MirState) (own : Concrete) (values : List Value)
     (pieces more : List Piece)
@@ -526,7 +526,7 @@ pub all_gathered :
     → Reaches it (made_of tagged) (some (count tagged.b)) 0 old known now (Extra known now)
     → Gathered it scope made
         (some start)
-        old new room result target ty variant sources entries extra IsListed Extra known now own
+        old new rom result target ty variant sources entries extra IsListed Extra known now own
         values
 all_gathered it _ _ _ listed tagged old _ _ _ _ _ _ _ entries extra _ _ _ now _ _ pieces more
       (have, images) offsets (are_extra, are_tags, are_scalars) (there, also)

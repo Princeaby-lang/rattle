@@ -20,11 +20,11 @@ structure Breakpoint where
   /-- Address bits left out of the comparison. -/
   ignored : Bits 64
 
-def Breakpoint.covers (b : Breakpoint) (la : Bits 64) : Bool :=
+def Breakpoint.covers (b : Breakpoint) (la : Bits 64) : Bol :=
   (la ^^^ b.address) &&& ~~~b.ignored == 0#64
 
-/-- On the page of a byte within 64 of `la`, as unselected lanes of a vector may match too. -/
-def Breakpoint.near (b : Breakpoint) (la : Bits 64) : Bool :=
+/-- On the page of a byte within 64 of `la`, as unselected lanes of a vector may match to. -/
+def Breakpoint.near (b : Breakpoint) (la : Bits 64) : Bol :=
   [la - 64#64, la + 64#64].any { b with ignored := b.ignored ||| 0xFFF#64 }.covers
 
 /-- How many low bits of its mask a breakpoint uses. -/
@@ -37,7 +37,7 @@ def maskBits (c : CpuModel) (i : Nat) : BreakpointKind → Nat
 def tagBits (r : Regs) (w : BreakpointKind) : Bits 64 :=
   if w == .memory && r.efer.uaie && r.in64BitMode then Bits.allOnes 64 <<< 57 else 0#64
 
-/-- While any breakpoint is enabled, the others may be compared and reported too. -/
+/-- While any breakpoint is enabled, the others may be compared and reported to. -/
 def comparedSlots : Sem Debug := do
   let d := (← regs).debug
   let all ← showsIf .disabledSlotsReported (d.dr7.enables != 0#8)
@@ -70,7 +70,7 @@ def activeBreakpoints : Sem ActiveBreakpoints := do
 structure AccessLog where
   translated : List (Bits 64 × PAddr)
   hits : Bits 4
-  near : Bool
+  near : Bol
 
 /-- Each byte is compared at every address that was translated to its page. -/
 def AccessLog.access (w : AccessLog) (bs : List Breakpoint) (loc : Loc) : AccessLog :=
@@ -80,7 +80,7 @@ def AccessLog.access (w : AccessLog) (bs : List Breakpoint) (loc : Loc) : Access
   { w with hits := w.hits ||| hitsAt bs linear }
 
 /-- Two linear pages were translated to one physical page. -/
-def AccessLog.aliased (w : AccessLog) : Bool :=
+def AccessLog.aliased (w : AccessLog) : Bol :=
   w.translated.any fun x => w.translated.any fun y =>
     x.2 / pageBytes == y.2 / pageBytes && x.1 >>> 12 != y.1 >>> 12
 
@@ -101,13 +101,13 @@ def AccessLog.after (w : AccessLog) (x : ActiveBreakpoints) : (q : Req) → q.An
 
 /-- The answer to `d` that puts the trap for finished parts before a later fault. A repeated
 instruction decides at its start. SDM 2 and APM 4 VPGATHERDD, SDM 3B 20.3.1.2. -/
-def AccessLog.trapFirst (w : AccessLog) : (d : Choice) → Option Bool
+def AccessLog.trapFirst (w : AccessLog) : (d : Choice) → Option Bol
   | .gatherDefersFault => if w.hits == 0#4 then none else some true
   | .repProbesTarget => if w.hits == 0#4 then none else some false
   | .repOutlivesCode => some false
   | _ => none
 
-def AccessLog.shows (w : AccessLog) (d : Choice) : Prog Bool :=
+def AccessLog.shows (w : AccessLog) (d : Choice) : Prog Bol :=
   match w.trapFirst d with
   | some b => (Prog.shows .debugTrapsInexact).bind fun free => if free then .shows d else .ret b
   | none => .shows d
@@ -128,7 +128,7 @@ namespace Sem
 def setDue (due : PendingBreakpoint) (r : Regs) : Regs := { r with breakpointDue := due }
 
 /-- Clear the pending breakpoint and bus-lock traps. If `b`, a breakpoint trap may still follow. -/
-def resetDue (b : Bool) (r : Regs) : Regs :=
+def resetDue (b : Bol) (r : Regs) : Regs :=
   { r with breakpointDue := if b then .perhaps else .no, busLockDue := false }
 
 /-- Code breakpoints with a length, and port breakpoints while CR4.DE is clear, need not match. -/
@@ -161,8 +161,8 @@ def rangeHits (la : Bits 64) (bytes : Nat) (kind : AccessKind) : Sem (Bits 4) :=
   pure (hitsAt (if kind == .write then all.stores else all.loads)
     ((List.range bytes).map fun i => width.wrap (start + Bits.ofNat 64 i)))
 
-/-- Bytes that are not accessed match too, if they are `watched`. -/
-def watchRange (watched : Sem Bool) (la : Bits 64) (bytes : Nat) (kind : AccessKind) :
+/-- Bytes that are not accessed match to, if they are `watched`. -/
+def watchRange (watched : Sem Bol) (la : Bits 64) (bytes : Nat) (kind : AccessKind) :
     Sem Unit := do
   let hits ← rangeHits la bytes kind
   when (hits != 0#4) do when (← watched) (noteHits .plainTrapsInexact hits)
@@ -240,7 +240,7 @@ def DebugCause.keepsHits : DebugCause → Choice
   | _ => .oldHitsKept
 
 /-- Whether DR6 also names breakpoints on the instruction at RIP. -/
-def DebugCause.reportsCode (r : Regs) : DebugCause → Sem Bool
+def DebugCause.reportsCode (r : Regs) : DebugCause → Sem Bol
   | .registerAccess => quirk .gdFaultNamesCode
   | cause => showsIf .nextBreakpointReported (cause.isTrap && !r.systemFlags.rf)
 
@@ -249,12 +249,12 @@ def DebugCause.heldHits (r : Regs) (cause : DebugCause) : Sem (Bits 4) := do
   if cause.isTrap || hits == 0#4 then pure hits
   else do pure (if ← quirk .faultNamesHeldHits then hits else 0#4)
 
-def DebugCause.mayKeep : DebugCause → Sem Bool
+def DebugCause.mayKeep : DebugCause → Sem Bol
   | .int1 => shows .int1KeepsControls
   | _ => pure false
 
-def DebugCause.setsBusLockBit : DebugCause → Sem Bool
-  | .taskSwitch => anyBool
+def DebugCause.setsBusLockBit : DebugCause → Sem Bol
+  | .taskSwitch => anyBol
   | _ => showsBare .debugSetsBusLockBit
 
 namespace Sem

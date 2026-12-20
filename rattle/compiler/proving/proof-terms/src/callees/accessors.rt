@@ -33,7 +33,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the function is the accessor that lends a thread local's value.
-    pub(crate) fn is_lender(&self) -> bool {
+    pub(crate) fn is_lender(&self) -> bol {
         for point in self.function.body().points() {
             if let Statement::Call(_, callee, _) = self.function.statement(point)
                 && let Callee::Function(declared, _) = self.function.callee(callee)
@@ -85,7 +85,7 @@ impl<'a> Builder<'a> {
         self.declare_subject(x.list(&[]));
 
         let (own, function) = (self.cite("accessor"), self.own);
-        let proof = x.apply(
+        let prof = x.apply(
             x.global(&access_module("Lending"), "lends"),
             &[
                 x.the("basics"),
@@ -107,7 +107,7 @@ impl<'a> Builder<'a> {
                 ),
             ],
         );
-        self.declare_accessor(x.unit(), proof);
+        self.declare_accessor(x.unit(), prof);
         Ok(())
     }
 
@@ -135,7 +135,7 @@ impl<'a> Builder<'a> {
         let shown = self.declare_inner("shown", Role::Lemma, ty, needs);
 
         let (basics, own) = (x.the("basics"), self.cite("accessor"));
-        let proof = x.apply(
+        let prof = x.apply(
             x.global(&access_module("Generated"), "accesses"),
             &[
                 basics,
@@ -165,16 +165,16 @@ impl<'a> Builder<'a> {
             ],
         );
         let entry = self.at_exit("exit_entry", &[own, basics, x.the("budget"), stage, level]);
-        Ok(self.declare_with_entry(entry, x.unit(), proof))
+        Ok(self.declare_with_entry(entry, x.unit(), prof))
     }
 
-    /// The function's lemma, from a proof that may cite an entry, which `entry` makes from the premises. The
+    /// The function's lemma, from a prof that may cite an entry, which `entry` makes from the premises. The
     /// entry and the answers are taken at `ghosts`, if the function has ghost parameters.
     pub(crate) fn declare_with_entry(
         &mut self,
         entry: Expr<'a>,
         ghosts: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) {
         let x = self.exprs;
         let entry = x.apply(
@@ -186,17 +186,17 @@ impl<'a> Builder<'a> {
                 x.the("roams"),
             ],
         );
-        let proof = x.add(Node::LetInstance(
+        let prof = x.add(Node::LetInstance(
             x.field(x.field(x.the("basics"), "runtime"), "builtins"),
-            x.add(Node::Let(x.common("entry"), entry, proof)),
+            x.add(Node::Let(x.common("entry"), entry, prof)),
         ));
-        self.declare_accessor(ghosts, proof);
+        self.declare_accessor(ghosts, prof);
     }
 
-    fn declare_accessor(&mut self, ghosts: Expr<'a>, proof: Expr<'a>) {
+    fn declare_accessor(&mut self, ghosts: Expr<'a>, prof: Expr<'a>) {
         let x = self.exprs;
         let needs = self.at_generics(x.the("answers"));
-        let proof = x.given("ghosts", ghosts, x.given("needs", needs, proof));
+        let prof = x.given("ghosts", ghosts, x.given("needs", needs, prof));
 
         let goal = self.import(&self.planned.cite(Library::Goals, ""), &[]);
         let answers = self.for_any_generics(self.needs_type());
@@ -216,12 +216,12 @@ impl<'a> Builder<'a> {
                     "met",
                     "roams",
                 ],
-                proof,
+                prof,
             ),
         );
     }
 
-    /// Everything else in the proof is about the subject that runs when the thread ends.
+    /// Everything else in the prof is about the subject that runs when the thread ends.
     pub(crate) fn exit_subject(&mut self, own: Expr<'a>, local: &FullName) -> Expr<'a> {
         self.declare_as(
             self.own_name("accessor"),
@@ -233,7 +233,7 @@ impl<'a> Builder<'a> {
         self.at_exit("exit_subject", &[self.cite("accessor"), stage])
     }
 
-    /// The highest level of lock that its destructor takes, and a proof that its `total_if` asks for that.
+    /// The highest level of lock that its destructor takes, and a prof that its `total_if` asks for that.
     fn exit_level(&mut self, local: &FullName) -> (Expr<'a>, Expr<'a>) {
         let x = self.exprs;
         let binders = ["ghost", "this-call", "value", "total"];

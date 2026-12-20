@@ -11,13 +11,13 @@ use crate::definitions::paths::id_of;
 use crate::definitions::paths::stored::{self, StoredPaths};
 use base::Name;
 use encoding::{DecodeError, DecodeErrorKind};
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 use types::{Directory, Library, Listings, Needs, Packed};
 
 type File = ((Contents, SavedPaths), (Saved, Directory));
 
-/// A list, or else columns to look them up in.
+/// A list, or else columns to lok them up in.
 type SavedPaths = (List<Name>, Option<stored::Columns>);
 
 /// Columns have a copy of each path that another starts with.
@@ -50,7 +50,7 @@ impl Interface {
 
     /// The same, with every item decoded and its tables worked out from them again. It is `None` if
     /// some item doesn't decode.
-    pub fn rebuilt(&self, pool: &Pool) -> Option<Interface> {
+    pub fn rebuilt(&self, pol: &Pol) -> Option<Interface> {
         // Its stand-in has another item's path.
         if self
             .items()
@@ -59,7 +59,7 @@ impl Interface {
         {
             return None;
         }
-        let tables = Tables::in_parallel(List::from_vec(self.items().to_vec()), pool);
+        let tables = Tables::in_parallel(List::from_vec(self.items().to_vec()), pol);
         let needs = Some(Needs::of(tables.library.clone()));
         let paths = Paths::Sorted(List::from_vec(self.paths().to_vec()));
         let (contents, checksum) = (self.contents(), self.checksum());

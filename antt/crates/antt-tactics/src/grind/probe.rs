@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The note of a probe of `grind`: a call of `grind_qf` on the instances that the proof has used, and whether it proves the goal.
+//! The note of a probe of `grind`: a call of `grind_qf` on the instances that the prof has used, and whether it proves the goal.
 
 use super::list::Listed;
-use super::proof::{Bound, P, Pf, V};
+use super::prof::{Bound, P, Pf, V};
 use super::read::quoted;
 use super::{Call, STEPS, Search, courses};
 use crate::Tc;
@@ -14,15 +14,15 @@ use crate::no::Part;
 use antt_values::{Binder, Cx, Name, Set, Tm, Val};
 use std::rc::Rc;
 
-/// An instance: its proof, the function with its type, and a term for each argument that is no premise.
+/// An instance: its prof, the function with its type, and a term for each argument that is no premise.
 pub type Use = (P, (P, Val), Vec<Option<Val>>);
 
 struct Entry {
     term: Tm,
     ty: Val,
     /// it begins with a λ for a premise
-    stated: bool,
-    plain: bool,
+    stated: bol,
+    plain: bol,
 }
 
 impl Search<'_, '_, '_> {
@@ -35,11 +35,11 @@ impl Search<'_, '_, '_> {
     /// The value of a term at hand, or of a field of one.
     pub fn value_at_hand(&mut self, mut p: P) -> Option<Val> {
         let mut labels = Vec::new();
-        while let Pf::Proj(of, label) = self.proofs.row(p).is {
+        while let Pf::Proj(of, label) = self.profs.row(p).is {
             labels.push(label);
             p = of;
         }
-        let whole = match self.proofs.row(p).is {
+        let whole = match self.profs.row(p).is {
             Pf::Val(v, _) => v,
             Pf::Tm(t) => self.tc.m.eval_in(self.call.cx.env, t),
             _ => return None,
@@ -47,21 +47,21 @@ impl Search<'_, '_, '_> {
         Some((labels.iter().rev()).fold(whole, |v, &label| self.tc.m.proj(v, label)))
     }
 
-    /// The rows on which the proof rests.
-    fn rows_of(&mut self, proof: P) -> Set<P> {
-        let (mut all, mut todo) = (Set::default(), vec![proof]);
+    /// The rows on which the prof rests.
+    fn rows_of(&mut self, prof: P) -> Set<P> {
+        let (mut all, mut todo) = (Set::default(), vec![prof]);
         while let Some(p) = todo.pop() {
             if !all.insert(p) {
                 continue;
             }
-            todo.extend(self.proofs.row(p).is.rows());
-            let named = match self.proofs.row(p).is {
+            todo.extend(self.profs.row(p).is.rows());
+            let named = match self.profs.row(p).is {
                 Pf::Val(v, _) => self.bound_in(v),
                 Pf::Term(n) => self.bound_in(self.shown(n)),
                 _ => Vec::new(),
             };
             let stands = |x| {
-                if let Bound::For(p) = self.proofs.var(x).is {
+                if let Bound::For(p) = self.profs.var(x).is {
                     Some(p)
                 } else {
                     None
@@ -170,8 +170,8 @@ fn came_to(
     }
 }
 
-/// Makes the note, once the proof has been checked.
-pub fn offer(mut s: Search, proof: P) {
+/// Makes the note, once the prof has been checked.
+pub fn offer(mut s: Search, prof: P) {
     let probe = s.tc.stands.probe;
     match probe.map(|it| it && s.can_be_shown(s.call.cx, s.call.goal)) {
         Some(true) if !s.ground => {}
@@ -180,8 +180,8 @@ pub fn offer(mut s: Search, proof: P) {
         }
         _ => return,
     }
-    let (call, rows, tried) = (s.call, s.rows_of(proof), s.how.offers);
-    let first = if let Pf::Lam(_, vars, _) = &s.proofs.row(proof).is {
+    let (call, rows, tried) = (s.call, s.rows_of(prof), s.how.offers);
+    let first = if let Pf::Lam(_, vars, _) = &s.profs.row(prof).is {
         vars.clone()
     } else {
         Rc::default()
@@ -198,7 +198,7 @@ pub fn offer(mut s: Search, proof: P) {
         let new;
         (cx, new) = s.tc.m.assume_so(cx, dom, false);
         goal = s.tc.m.pi_cod(pi, new);
-        let (old, name) = (s.proofs.var(x).val, s.proofs.var(x).name);
+        let (old, name) = (s.profs.var(x).val, s.profs.var(x).name);
         put.push((old, new));
         names.push(if name == Name(0) {
             s.tc.m.name("h")
@@ -226,7 +226,7 @@ pub fn offer(mut s: Search, proof: P) {
         let entry = written.and_then(|(f, _)| {
             let [f, ty] = [f, *ty].map(|v| tc.m.replaced(v, &put));
             let terms = Vec::from_iter(terms.iter().map(|it| Some(tc.m.replaced((*it)?, &put))));
-            let f = match s.proofs.row(*by).is {
+            let f = match s.profs.row(*by).is {
                 Pf::Tm(t) => tc.m.shift(t, far as u32),
                 _ => quoted(tc.m, cx, f, Val::NONE)?,
             };
@@ -243,7 +243,7 @@ pub fn offer(mut s: Search, proof: P) {
     }
     let (began, all) = (tc.steps(), Vec::from_iter(&entries));
     let with = match tried {
-        true => came_to(tc, call, (cx, goal), &all, STEPS.min(tc.room() / 2)),
+        true => came_to(tc, call, (cx, goal), &all, STEPS.min(tc.rom() / 2)),
         false => "not-tried",
     };
     let plain = Vec::from_iter(entries.iter().filter(|it| it.plain));
@@ -294,7 +294,7 @@ pub fn offer(mut s: Search, proof: P) {
 }
 
 /// It names no variable of the call's context that the text cannot write.
-fn is_plain(tc: &Tc, cx: Cx, t: Tm) -> bool {
+fn is_plain(tc: &Tc, cx: Cx, t: Tm) -> bol {
     let mut levels =
         tc.m.terms
             .all_free(t)

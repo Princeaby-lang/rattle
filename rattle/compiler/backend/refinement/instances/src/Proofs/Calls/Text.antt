@@ -9,7 +9,7 @@ from RattleDenotation.Coroutine use append, entries, from_label, inside, inside_
 from RattleInstances.Calls use arms_call_only, calls_only, statement_calls_only
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement, skip, ◌⨾◌
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.Option use Option
 from std.Path use refl, ◌≡◌
 
@@ -26,7 +26,7 @@ mutual
       grind_qf only (may_call_any on_true, may_call_any on_false)
   in_statement (Mir.switch _ arms) = in_arms arms
   in_statement (Mir.block body) = may_call_any body
-  in_statement (Mir.loop body) = may_call_any body
+  in_statement (Mir.lop body) = may_call_any body
   in_statement _ = refl
 
   in_arms : (arms : Arms) → arms_call_only (λ _. true) arms ≡ true
@@ -35,7 +35,7 @@ mutual
 
 -- ## What a coroutine resumes names no more than its body
 
-mod _ (may_call : (name : String) → Bool) where
+mod _ (may_call : (name : String) → Bol) where
   abbrev Fits : Option Body → Type 0
   Fits found = calls_only may_call (or_abort found) ≡ true
 
@@ -56,7 +56,7 @@ mod _ (may_call : (name : String) → Bool) where
       within : (it : Statement) → statement_calls_only may_call it ≡ true → Fits (inside number it)
       within (Mir.label _) _ = grind_qf
       within (Mir.block body) allowed = grind_qf only (allowed, after_label body)
-      within (Mir.loop body) allowed = grind_qf only (allowed, after_label body)
+      within (Mir.lop body) allowed = grind_qf only (allowed, after_label body)
       within (Statement.cond _ on_true on_false) allowed =
           grind_qf only (allowed, after_label on_true, after_label on_false)
       within (Mir.switch _ arms) allowed = within_arms arms allowed

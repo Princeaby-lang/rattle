@@ -52,9 +52,9 @@ inductive Nf where
   | zero | one | var (i : Nat) | cast (i : Nat) | inv (t : Nf) | term (c : Co) (m r : Nf) | fac (b e r : Nf)
 
 structure Flags where
-  ring : Bool
-  field : Bool
-  char0 : Bool
+  ring : Bol
+  field : Bol
+  char0 : Bol
 
 def byOrd {β : Type u} (o : Ordering) (l e g : β) : β := o.rec l e g
 def cmpNat (a b : Nat) : Ordering := pick (Fast.beq a b) .eq (pick (Fast.ble a b) .lt .gt)
@@ -65,7 +65,7 @@ def Co.of (n : Nat) : Co := ⟨n, 0, 1⟩
 def Co.minus : Co := ⟨0, 1, 1⟩
 def Co.mul (a b : Co) : Co :=
   ⟨Fast.add (Fast.mul a.p b.p) (Fast.mul a.n b.n), Fast.add (Fast.mul a.p b.n) (Fast.mul a.n b.p), Fast.mul a.d b.d⟩
-def Co.addable (F : Flags) (a b : Co) : Bool :=
+def Co.addable (F : Flags) (a b : Co) : Bol :=
   pick (Fast.beq a.d b.d) true (both F.char0 (both (Nat.ble 1 a.d) (Nat.ble 1 b.d)))
 def Co.add (a b : Co) : Co :=
   pick (Fast.beq a.d b.d) ⟨Fast.add a.p b.p, Fast.add a.n b.n, a.d⟩
@@ -73,18 +73,18 @@ def Co.add (a b : Co) : Co :=
 def Co.cancel (F : Flags) (c : Co) : Co := pick F.ring ⟨Fast.sub c.p c.n, Fast.sub c.n c.p, c.d⟩ c
 def euclid (fuel : Nat) : Nat → Nat → Nat :=
   fuel.rec (fun _ n => n) fun _ ih m n => pick (Nat.beq m 0) n (ih (Nat.modCore n m) m)
-def divides (g n : Nat) : Bool := Nat.beq (Nat.modCore n g) 0
+def divides (g n : Nat) : Bol := Nat.beq (Nat.modCore n g) 0
 def Co.over (c : Co) (g : Nat) : Co :=
   pick (both (Nat.ble 2 g) (both (divides g c.d) (both (divides g c.p) (divides g c.n)))) ⟨Nat.div c.p g, Nat.div c.n g, Nat.div c.d g⟩ c
 def Co.lowest (F : Flags) (c : Co) : Co :=
   pick (both F.char0 (Nat.ble 2 c.d)) (c.over (euclid 400 c.d (Fast.add c.p c.n))) c
 def Co.norm (F : Flags) (c : Co) : Co := (c.cancel F).lowest F
-def Co.isZero (c : Co) : Bool := both (Nat.beq c.p 0) (Nat.beq c.n 0)
-def Co.isOne (c : Co) : Bool := both (Nat.beq c.p 1) (both (Nat.beq c.n 0) (Nat.beq c.d 1))
-def Co.isUnit (c : Co) : Bool := both (Nat.beq (Fast.add c.p c.n) 1) (Nat.beq c.d 1)
+def Co.isZero (c : Co) : Bol := both (Nat.beq c.p 0) (Nat.beq c.n 0)
+def Co.isOne (c : Co) : Bol := both (Nat.beq c.p 1) (both (Nat.beq c.n 0) (Nat.beq c.d 1))
+def Co.isUnit (c : Co) : Bol := both (Nat.beq (Fast.add c.p c.n) 1) (Nat.beq c.d 1)
 def Co.cmp (a b : Co) : Ordering := andThen (cmpNat a.p b.p) (andThen (cmpNat a.n b.n) (cmpNat a.d b.d))
 def Co.pow (F : Flags) (c : Co) (k : Nat) : Co := k.rec (.of 1) fun _ ih => (ih.mul c).norm F
-def Co.invertible (F : Flags) (c : Co) : Bool :=
+def Co.invertible (F : Flags) (c : Co) : Bol :=
   pick c.isUnit true (both F.char0 (pick (Nat.beq c.n 0) true (Nat.beq c.p 0)))
 def Co.inv (c : Co) : Co := pick (Nat.beq c.n 0) ⟨c.d, 0, c.p⟩ ⟨0, c.d, c.n⟩
 
@@ -101,7 +101,7 @@ def onTerm {β : Type} (t : Nf) (k : Co → Nf → Nf → β) (d : β) : β :=
   t.rec d d (fun _ => d) (fun _ => d) (fun _ _ => d) (fun c m r _ _ => k c m r) (fun _ _ _ _ _ _ => d)
 def onFac {β : Type} (t : Nf) (k : Nf → Nf → Nf → β) (d : β) : β :=
   t.rec d d (fun _ => d) (fun _ => d) (fun _ _ => d) (fun _ _ _ _ _ => d) (fun b e r _ _ _ => k b e r)
-def is (t : Nf) (k : Nat) : Bool := Nat.beq t.tag k
+def is (t : Nf) (k : Nat) : Bol := Nat.beq t.tag k
 
 def cmp (a : Nf) : Nf → Ordering :=
   a.rec (fun b => cmpTag 0 b.tag) (fun b => cmpTag 1 b.tag)
@@ -182,10 +182,10 @@ def Expr.norm (F : Flags) (e : Expr) : Nf :=
     (fun _ _ a b => pick F.field (Nf.mul F a (Nf.inverse F b)) a) (fun _ a => Nf.neg F a) (fun _ a => pick F.field (Nf.inverse F a) a)
     (fun _ e a => Nf.pow F a e.norm) (fun e _ a => Nf.mul F e.norm a)
 
-def same (a b : Nf) : Bool := byOrd (a.cmp b) false true false
-def alike (F : Flags) (a b : Expr) : Bool := same (a.norm F) (b.norm F)
+def same (a b : Nf) : Bol := byOrd (a.cmp b) false true false
+def alike (F : Flags) (a b : Expr) : Bol := same (a.norm F) (b.norm F)
 
-def equal (_ : Flags) (a b : Exp) : Bool := same a.norm b.norm
+def equal (_ : Flags) (a b : Exp) : Bol := same a.norm b.norm
 
 /-! What normal forms mean -/
 structure Model (α : Type u) where
@@ -232,7 +232,7 @@ theorem nat_val (σ : Nat → Nat) (t : Nf) : (natModel σ).val t = nval σ t :=
 theorem Laws.to_plain {F : Flags} {M : Model α} (h : Laws F M) : Laws Nf.plain M :=
   ⟨h.sq, nofun, h.ι_one, h.ι_mul, nofun, h.inv_mul, h.inv_inv, h.inv_one, h.inv_zero, h.inv_μ, nofun⟩
 
-theorem pick_ind {β : Type v} (P : β → Prop) {b : Bool} {x y : β} (hx : b = true → P x) (hy : b = false → P y) : P (pick b x y) := by
+theorem pick_ind {β : Type v} (P : β → Prop) {b : Bol} {x y : β} (hx : b = true → P x) (hy : b = false → P y) : P (pick b x y) := by
   cases b
   · exact hy rfl
   · exact hx rfl
@@ -521,7 +521,7 @@ structure Fits (F : Flags) (X : More α) (μ : α) (f : α → α) : Prop where
   inv : ∀ a, X.inv a = pick F.field (f a) a
   div : ∀ a b, X.div a b = pick F.field (a * f b) a
 
-theorem val_pick (b : Bool) (s t : Nf) : M.val (pick b s t) = pick b (M.val s) (M.val t) := by cases b <;> rfl
+theorem val_pick (b : Bol) (s t : Nf) : M.val (pick b s t) = pick b (M.val s) (M.val t) := by cases b <;> rfl
 theorem val_norm (h : Laws F M) {X : More α} (k : Fits F X M.μ M.inv) {ρ : List α} {σ : List Nat} (hρ : M.ρ = nth 0 ρ) (hσ : M.σ = nth 0 σ)
     (e : Expr) : M.val (e.norm F) = e.run X ρ σ := by
   have he := fun e => val_exp σ e h.to_plain hσ
@@ -564,14 +564,14 @@ theorem laws_semifield {α : Type u} [Semifield α] (ρ σ) : Laws ⟨false, tru
 theorem laws_semifield₀ {α : Type u} [Semifield α] [CharZero α] (ρ σ) :
     Laws ⟨false, true, true⟩ (⟨ρ, σ, 1, fun d => (d : α)⁻¹, (·⁻¹)⟩ : Model α) := by
   constructor <;> simp +contextual [mul_comm]
-theorem fits_semifield {α : Type u} [Semifield α] (c : Bool) : Fits ⟨false, true, c⟩ (.semifield α) 1 (·⁻¹) := by
+theorem fits_semifield {α : Type u} [Semifield α] (c : Bol) : Fits ⟨false, true, c⟩ (.semifield α) 1 (·⁻¹) := by
   constructor <;> simp [More.semifield, pick, div_eq_mul_inv]
 theorem laws_field {α : Type u} [Field α] (ρ σ) : Laws ⟨true, true, false⟩ (⟨ρ, σ, -1, fun _ => 1, (·⁻¹)⟩ : Model α) := by
   constructor <;> simp [mul_comm, inv_neg]
 theorem laws_field₀ {α : Type u} [Field α] [CharZero α] (ρ σ) :
     Laws ⟨true, true, true⟩ (⟨ρ, σ, -1, fun d => (d : α)⁻¹, (·⁻¹)⟩ : Model α) := by
   constructor <;> simp +contextual [mul_comm, inv_neg]
-theorem fits_field {α : Type u} [Field α] (c : Bool) : Fits ⟨true, true, c⟩ (.field α) (-1) (·⁻¹) := by
+theorem fits_field {α : Type u} [Field α] (c : Bol) : Fits ⟨true, true, c⟩ (.field α) (-1) (·⁻¹) := by
   constructor <;> simp [More.field, pick, sub_eq_add_neg, div_eq_mul_inv]
 end Solver
 

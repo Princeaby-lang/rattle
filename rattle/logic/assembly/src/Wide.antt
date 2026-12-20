@@ -15,13 +15,13 @@ use RattleAssembly.Vector as V
 from RattleAssembly.Vector use
     Source, bits128, bits256, bits512, cut, fetch, give_lanes, lane_count, twice
 unfoldable pub from RattleAssembly.Vector use with_bits
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, not
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, not
 from std.Option use some
 
 -- ## Lanes
 
-abbrev pub has_bit : (n index : ℕ) → Bool
+abbrev pub has_bit : (n index : ℕ) → Bol
 has_bit n index = eqb (n / 2 ^ index % 2) 1
 
 -- Four products, of an unsigned byte of `a` and a signed one of `b`.
@@ -59,7 +59,7 @@ selected size (suc count) first mask vector =
 pub data Order : Type 0 where
   same different before not_after not_before after : Order
 
-abbrev pub is_in_order : Order → (is_signed : Bool) → Size → ℕ → ℕ → Bool
+abbrev pub is_in_order : Order → (is_signed : Bol) → Size → ℕ → ℕ → Bol
 is_in_order same _ _ a b = eqb a b
 is_in_order different _ _ a b = not (eqb a b)
 is_in_order before is_signed size a b = V.precedes is_signed size a b
@@ -86,25 +86,25 @@ pub data Wide : Type 0 where
   slide : Width → (to high : ℕ) → Source → (count : ℕ) → Wide
   -- Each pair of `order`'s bits picks 128 bits, twice of `a` and then twice of the source.
   pick_blocks : (to a : ℕ) → Source → (order : ℕ) → Wide
-  look_up : Size → (to indices : ℕ) → Source → Wide
+  lok_up : Size → (to indices : ℕ) → Source → Wide
   -- The table is the destination and then the source.
-  look_up_in_two : Size → (to indices : ℕ) → Source → Wide
+  lok_up_in_two : Size → (to indices : ℕ) → Source → Wide
   -- The destination holds the indices.
-  look_up_in_place : Size → (to low : ℕ) → Source → Wide
+  lok_up_in_place : Size → (to low : ℕ) → Source → Wide
   count_bits : Count → Width → (to : ℕ) → Source → Wide
   broadcast : Size → (to : ℕ) → Source → Wide
   broadcast_general : Size → (to : ℕ) → Register → Wide
   broadcast_block : (to : ℕ) → Address → Wide
-  widen : (is_signed : Bool) → Size → (to : ℕ) → Source → Wide
+  widen : (is_signed : Bol) → Size → (to : ℕ) → Source → Wide
   -- The low half of each lane, which has twice this size.
   shorten : Size → (to from : ℕ) → Wide
-  half : (to from : ℕ) (is_high : Bool) → Wide
+  half : (to from : ℕ) (is_high : Bol) → Wide
   join_halves : (to low high : ℕ) → Wide
   -- A block is 128 bits.
   block : (to from index : ℕ) → Wide
   insert_block : (to a : ℕ) → Source → (index : ℕ) → Wide
   -- A mask has a bit for each lane.
-  compare : Order → (is_signed : Bool) → Size → (mask a : ℕ) → Source → Wide
+  compare : Order → (is_signed : Bol) → Size → (mask a : ℕ) → Source → Wide
   compare_floats : F.Test → Width → (mask a : ℕ) → Source → Wide
   overlap : Size → (mask a : ℕ) → Source → Wide
   signs : Size → (mask from : ℕ) → Wide
@@ -143,12 +143,12 @@ wide_step (slide w to high from count) s =
 wide_step (pick_blocks to a from order) s = fetch 64 from s λ b.
     fill to s size64
       λ k. lane size64 (V.picked order (k / 2) * 2 + k % 2) (cond (ltb k 4) (s.vector a) b)
-wide_step (look_up size to indices from) s = fetch 64 from s λ table.
+wide_step (lok_up size to indices from) s = fetch 64 from s λ table.
     fill to s size λ k. lane size (lane size k (s.vector indices) % lane_count bits512 size) table
-wide_step (look_up_in_two size to indices from) s = fetch 64 from s λ high. fill to s size λ k.
+wide_step (lok_up_in_two size to indices from) s = fetch 64 from s λ high. fill to s size λ k.
     lane_of_two size (lane size k (s.vector indices) % (2 * lane_count bits512 size)) (s.vector to)
       high
-wide_step (look_up_in_place size to low from) s = fetch 64 from s λ high. fill to s size λ k.
+wide_step (lok_up_in_place size to low from) s = fetch 64 from s λ high. fill to s size λ k.
     lane_of_two size (lane size k (s.vector to) % (2 * lane_count bits512 size)) (s.vector low) high
 wide_step (count_bits o w to from) s =
     fetch 64 from s

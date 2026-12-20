@@ -8,7 +8,7 @@ use std::ops::Range;
 struct Even;
 
 impl PartialEq<Even> for u8 {
-    fn eq(&self, _: &Even) -> bool {
+    fn eq(&self, _: &Even) -> bol {
         self % 2 == 0
     }
 }

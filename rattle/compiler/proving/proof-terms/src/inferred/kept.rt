@@ -9,21 +9,21 @@ use crate::terms::expr::{Braces, Expr, Node};
 use statements::{BESIDE_KEPT, Kept};
 
 impl<'a> Builder<'a> {
-    /// A proof of the `post`, if it has such parts.
+    /// A prof of the `post`, if it has such parts.
     pub(crate) fn ensure_with_kept(&mut self, goal: &str, returned: Expr<'a>) -> Option<Expr<'a>> {
         let (x, kept) = (self.exprs, self.plan.summaries().kept(self.own.id())?);
         let (receiver, claim) = self.beside_kept(returned)?;
         let answer = self.ask(goal, Typed::fixed(claim));
 
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for capture in &kept.captures {
-            proofs.push(match self.known_to_keep(receiver, capture) {
-                Some(proof) => proof,
+            profs.push(match self.known_to_keep(receiver, capture) {
+                Some(prof) => prof,
                 None => self.ask_to_keep(goal, receiver, capture),
             });
         }
         let written = x.lowered(x.call("as_typed", &[claim, answer]));
-        Some(x.lifted(self.with_kept(kept, written, &proofs)?))
+        Some(x.lifted(self.with_kept(kept, written, &profs)?))
     }
 
     /// The `&mut` to the closure, and the written clauses.
@@ -69,18 +69,18 @@ impl<'a> Builder<'a> {
         self.ask(&format!("{goal}-keeps-{capture}"), Typed::fixed(claim))
     }
 
-    fn with_kept(&self, kept: &Kept, written: Expr<'a>, proofs: &[Expr<'a>]) -> Option<Expr<'a>> {
+    fn with_kept(&self, kept: &Kept, written: Expr<'a>, profs: &[Expr<'a>]) -> Option<Expr<'a>> {
         let (x, mut fields) = (self.exprs, Vec::new());
         if kept.fields.is_empty() {
-            let (last, earlier) = proofs.split_last()?;
+            let (last, earlier) = profs.split_last()?;
             return Some(x.pair(written, x.nested(earlier, *last)));
         }
 
         for name in &kept.fields {
             fields.push((x.common(name), x.field(written, name)));
         }
-        for (capture, proof) in kept.captures.iter().zip(proofs.iter()) {
-            fields.push((x.common(&format!("keeps-{capture}")), *proof));
+        for (capture, prof) in kept.captures.iter().zip(profs.iter()) {
+            fields.push((x.common(&format!("keeps-{capture}")), *prof));
         }
         Some(x.record(Braces::Value, &fields))
     }

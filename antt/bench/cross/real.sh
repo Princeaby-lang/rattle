@@ -19,7 +19,7 @@
 #
 # ANTT_FLAGS is passed through as in run.sh (default: the lifted step limit); MEMCAP_GB and TIMEOUT
 # likewise. The port modules are checked as single files inside their project (antt finds the
-# project's antt-project.json from the file's directory), so their imports are checked too, in
+# project's antt-project.json from the file's directory), so their imports are checked to, in
 # one session: the row is "this module and what it needs", the unit a user waits for.
 set -u
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

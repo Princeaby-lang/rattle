@@ -30,8 +30,8 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, FunctionRef, Statement, skip, ◌⨾◌
 from RattleLists.Members use gather-append, gathers
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
-from std.Bool use Bool, true
+from native.Bol use eqb
+from std.Bol use Bol, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -48,7 +48,7 @@ appends_both {old} {first = first} {second} before after = record {
   is_new = after.is_new ∙ ap (λ it. it ++ second) before.is_new ∙ append_assoc old first second;
 }
 
--- What a loop has left to add completes the whole.
+-- What a lop has left to add completes the whole.
 abbrev pub WillAppend : (start all now left : List ℕ) → Type 0
 WillAppend start all now left = (last : List ℕ) → Appends now left last → Appends start all last
 
@@ -149,8 +149,8 @@ mod _ (name : FunctionRef) where
           in_wrapped (from_label number body) (λ part. Mir.block part ⨾ skip) _
             (λ part from_part it. from_part (rw (append-nil (body_names part)) at it))
             (in_from_label body) found
-      in_inside (Mir.loop body) found =
-          in_wrapped (from_label number body) (λ part. Mir.block part ⨾ Mir.loop body ⨾ skip) _
+      in_inside (Mir.lop body) found =
+          in_wrapped (from_label number body) (λ part. Mir.block part ⨾ Mir.lop body ⨾ skip) _
             (λ part from_part it. elim (in_either name (body_names part) _ it) [
               | inl here ↦ from_part here
               | inr later ↦ rw (append-nil (body_names body)) at later
@@ -261,14 +261,14 @@ mod _ (id : ℕ) where
   impl_leads_to (Kinds.Impl _) is_picked = rw (← same_value is_picked)
   impl_leads_to _ is_picked = absurd (not_some is_picked)
 
-  pub static_leads_to : {found : Mir.Static} (test : Bool) (it : Declaration)
+  pub static_leads_to : {found : Mir.Static} (test : Bol) (it : Declaration)
       → as_static it ≡ some found
       → led_to_by id test it ≡ id ∷ (functions_in found.initial ++ static_heads found)
   static_leads_to _ (Kinds.Static _) is_picked = rw (← same_value is_picked)
   static_leads_to _ _ is_picked = absurd (not_some is_picked)
 
   pub stored_leads_to_itself :
-      (test : Bool) (it : Declaration) → is_stored it ≡ true → IsIn id (led_to_by id test it)
+      (test : Bol) (it : Declaration) → is_stored it ≡ true → IsIn id (led_to_by id test it)
   stored_leads_to_itself _ (Kinds.Static _) _ = inl refl
   stored_leads_to_itself _ (Kinds.ThreadLocal _) _ = inl refl
   stored_leads_to_itself _ _ never = absurd (not_true never)

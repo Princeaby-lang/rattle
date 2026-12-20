@@ -9,7 +9,7 @@ ghost { from Rattle.mid.specs.Meaning use operand };
 ghost { from Rattle.mid.types use Base, Index };
 ghost {
   from Rattle.to_mid.specs.Internal.Existing use
-    Grows, Has, HasAddress, HasAnyRoom, HasMovement, HasSoMany, IsAfter, Makes, MakesAddress,
+    Grows, Has, HasAddress, HasAnyRom, HasMovement, HasSoMany, IsAfter, Makes, MakesAddress,
     named_by_place, named_by_step, needed_by, needed_by_base, needed_by_movement
 };
 ghost { from Rattle.to_mid.specs.Internal.Locals use StaysInArea, at_base };
@@ -67,7 +67,7 @@ pub fn parts_of<'a>(layouts: &'a Layouts<'_>, shape: ShapeId) -> Option<&'a Shap
 }
 
 #[total]
-fn is_access_size(size: u64) -> bool
+fn is_access_size(size: u64) -> bol
     ensures { result ≡ is_access_size size }
 {
     size <= 2 || size == 4 || size == 8
@@ -80,8 +80,8 @@ pub fn find_offset(layouts: &Layouts<'_>, shape: ShapeId, variant: u32, index: u
     parts_of(layouts, shape)?.offset(variant, index)
 }
 
-/// Whether the variant has room for this many.
-pub fn has_fields(layouts: &Layouts<'_>, shape: ShapeId, variant: u32, count: usize) -> bool
+/// Whether the variant has rom for this many.
+pub fn has_fields(layouts: &Layouts<'_>, shape: ShapeId, variant: u32, count: usize) -> bol
     requires { IsCurrent layouts.now shape }
     ensures shaped { IsTrue result → is_some ((answers_of layouts.now).get shape) ≡ true }
     ensures placed { IsTrue result → HasOffsets layouts.now shape variant count }
@@ -147,24 +147,24 @@ fn project(
     }
 }
 
-/// A place's address and type, if each projection applies. `root` is the type that its pointer
+/// A place's address and type, if each projection applies. `rot` is the type that its pointer
 /// leads to.
 pub(crate) fn locate(
     out: &mut Builder,
     layouts: &Layouts<'_>,
-    root: ShapeId,
+    rot: ShapeId,
     place: Place<'_>,
 ) -> Option<(Addr, Option<ShapeId>)>
-    requires { HasSoMany out.old (named_by_place place) × IsCurrent layouts.now root }
+    requires { HasSoMany out.old (named_by_place place) × IsCurrent layouts.now rot }
     ensures current { IfSome result λ found. IfSome found.1 (IsCurrent layouts.now) }
     ensures found {
         IfSome result
-          λ found. HasLocated out.old out.new layouts.now root place found.0 found.1
+          λ found. HasLocated out.old out.new layouts.now rot place found.0 found.1
     }
     ensures advances {
-        (answers_of layouts.now).shape place.ty ≡ Some root → Advances out.old out.new
+        (answers_of layouts.now).shape place.ty ≡ Some rot → Advances out.old out.new
     }
-    ensures exists { Grows out.old out.new × HasAnyRoom out.new result }
+    ensures exists { Grows out.old out.new × HasAnyRom out.new result }
 {
     let Place {
         pointer,
@@ -172,7 +172,7 @@ pub(crate) fn locate(
         ..
     } = place;
     let mut address = at(out, word_for(pointer));
-    let mut ty = Some(root);
+    let mut ty = Some(rot);
 
     while let Some(projection) = projections.next() {
         let step = project(layouts, ty, projection)?;

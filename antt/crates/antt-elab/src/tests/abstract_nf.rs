@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt nf` says what a definition computes to, with EVERYTHING unfolded: abstract definitions too, whoever may unfold them in
-//! a proof (spec §4.14, "What is shown"). And what it prints is read back as a body at the definition's own signature.
+//! `antt nf` says what a definition computes to, with EVERYTHING unfolded: abstract definitions to, whoever may unfold them in
+//! a prof (spec §4.14, "What is shown"). And what it prints is read back as a body at the definition's own signature.
 
 use crate::session::{CheckOptions, Status, check_file, check_file_with};
 
@@ -42,7 +42,7 @@ fn the_normal_form_of_an_abbreviation_goes_through_what_is_abstract() {
 fn a_call_stays_where_its_type_is_a_proposition_by_its_shape() {
     let above = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\n\
         data List (A : Type 0) : Type 0 where\n  nil : List A\n  cons : A → List A → List A\n\n\
-        data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
+        data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
         data Le : ℕ → ℕ → Type 0 where\n  z : {n : ℕ} → Le zero n\n  s : {m n : ℕ} → Le m n → Le (suc m) (suc n)\n\n\
         data Steps : ℕ → ℕ → Type 0 where\n  here : {n : ℕ} → Steps n n\n  on : {m n : ℕ} → Steps m n → Steps m (suc n)\n\n\
         data Vec (A : Type 0) : ℕ → Type 0 where\n  none : Vec A zero\n  more : {n : ℕ} → A → Vec A n → Vec A (suc n)\n\n\
@@ -50,7 +50,7 @@ fn a_call_stays_where_its_type_is_a_proposition_by_its_shape() {
         data At : S¹ → Type 0 where\n  at : At base\n\n\
         data Set : Type 0 where\n  of : S¹ → Set\n  hub : (S¹ → Set) → Set\n  spoke : (p : S¹) (f : S¹ → Set) (i : 𝕀) → Set [ i = 0 ↦ hub f | i = 1 ↦ f p ]\n\n\
         abbrev C : Type 0\nC = S¹\n\n\
-        data Book : Type 0 where\n  page : Book\n  spine : (C → Book) → Book\n  leaf : (f : C → Book) (p : C) (i : 𝕀) → Book [ i = 0 ↦ spine f | i = 1 ↦ f p ]\n\n\
+        data Bok : Type 0 where\n  page : Bok\n  spine : (C → Bok) → Bok\n  leaf : (f : C → Bok) (p : C) (i : 𝕀) → Bok [ i = 0 ↦ spine f | i = 1 ↦ f p ]\n\n\
         mutual\n  data Ring : Type 0 where\n    on : Ring\n    round : (i : 𝕀) → Ring [ i = 0 ↦ on | i = 1 ↦ on ]\n  data None : Type 0 where\n\n\
         data Free : Type 0 where\n  free : Free\n  idle : (None → Free) → Free\n  never : (p : None) (f : None → Free) (i : 𝕀) → Free [ i = 0 ↦ idle f | i = 1 ↦ f p ]\n\n\
         data Ray : Type 0 where\n  from : Ray\n  to : (i : 𝕀) → Ray [ i = 0 ↦ from ]\n\n\
@@ -67,11 +67,11 @@ fn a_call_stays_where_its_type_is_a_proposition_by_its_shape() {
             true,
         ),
         ("∥ ℕ ∥₁", "∣ zero ∣₁", true),
-        ("Path Set (of base) (of base)", "λ i. of (loop i)", true),
+        ("Path Set (of base) (of base)", "λ i. of (lop i)", true),
         ("Set", "of base", false),
         ("Path Cone tip tip", "λ i. tip", false),
         ("Path Fan end end", "λ i. end", false),
-        ("Path Book page page", "λ i. page", true),
+        ("Path Bok page page", "λ i. page", true),
         ("Path Free free free", "λ i. free", false),
         ("Vec Unit (suc zero)", "more tt none", true),
         ("Acc zero", "acc (λ y l. elim l [ ])", true),
@@ -81,7 +81,7 @@ fn a_call_stays_where_its_type_is_a_proposition_by_its_shape() {
         ("Dec ℕ", "yes zero", false),
         ("Vec ℕ (suc zero)", "more zero none", false),
         ("Steps zero zero", "here", false),
-        ("Path S¹ base base", "λ i. loop i", false),
+        ("Path S¹ base base", "λ i. lop i", false),
         ("Id S¹ base base", "refl", false),
         ("Path (List S¹) nil nil", "λ i. nil", false),
         ("Path (List (List S¹)) nil nil", "λ i. nil", false),
@@ -98,9 +98,9 @@ fn a_call_stays_where_its_type_is_a_proposition_by_its_shape() {
             let c = check_file(&text, stack);
             assert!(c.accepted(), "{text}");
             let (nf, left) = c
-                .normal_form_keeping_proofs("asked", (usize::MAX, false))
+                .normal_form_keeping_profs("asked", (usize::MAX, false))
                 .expect("small");
-            let stayed = left == crate::session::Left::Proofs;
+            let stayed = left == crate::session::Left::Profs;
             assert_eq!((nf == "given", stayed), (stays, stays), "{ty}: {nf}");
         }
     });
@@ -235,7 +235,7 @@ fn a_normal_form_has_the_brackets_of_each_position() {
     assert!(nf.ends_with("[ box ⦃n = n⦄ m ↦ box ⦃n = m⦄ n ]"), "{nf}");
 }
 
-/// The faces of a system are read by the signature as the body is, so a λ at an implicit position there has braces too.
+/// The faces of a system are read by the signature as the body is, so a λ at an implicit position there has braces to.
 #[test]
 fn a_normal_form_binds_an_implicit_position_at_a_face_in_braces() {
     let f = "abbrev f : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ → {A : Type 0} → (A → A) → A → A\n\
@@ -284,7 +284,7 @@ fn a_blocks_parameters_are_bound_as_the_block_declares_them() {
     assert_eq!(read_back(text, "", "pick"), "λ {A} a {B} b. a");
 }
 
-/// A dimension, a cofibration and a face's proof each take a position of the telescope, and the proof is not written.
+/// A dimension, a cofibration and a face's prof each take a position of the telescope, and the prof is not written.
 #[test]
 fn the_positions_are_counted_through_every_sort_of_binder() {
     let text = "abbrev under : (i : 𝕀) (φ : 𝔽) → [ φ ] → {A : Type 0} → A → A\nunder i φ x = x\n";
@@ -316,7 +316,7 @@ fn an_implicit_position_is_bound_in_front_of_a_system() {
 }
 
 /// `g`'s normal form has no λ at `{A}`: it is stuck on `n` there. antt binds `A` all the same, and would hold the `elim` against `A → A`. So the
-/// print binds it too, and applies the `elim` to it; `g2` has two such positions. `g3`'s is stuck at an explicit position: there antt binds nothing more and holds the rest
+/// print binds it to, and applies the `elim` to it; `g2` has two such positions. `g3`'s is stuck at an explicit position: there antt binds nothing more and holds the rest
 /// against the rest of the type, so nothing is added.
 #[test]
 fn a_normal_form_with_no_lambda_at_an_implicit_position_is_expanded_there() {
@@ -372,7 +372,7 @@ fn a_fields_value_binds_the_fields_implicit_positions_in_braces() {
 }
 
 /// A λ of the normal form binds a variable whose type the declared type shows. So that variable tells which record it is of, and the implicit
-/// arguments of a field that is projected from it are written by name. So too in a λ that is an argument of a definition's call (`Takes` has a
+/// arguments of a field that is projected from it are written by name. So to in a λ that is an argument of a definition's call (`Takes` has a
 /// hole, so its call is stuck).
 #[test]
 fn a_field_of_a_variable_that_a_normal_form_binds_takes_its_implicit_arguments_by_name() {
@@ -403,7 +403,7 @@ fn a_field_of_a_definition_with_no_body_takes_its_implicit_arguments_by_name() {
 }
 
 /// In each of these places the value of a record literal's field binds the field's implicit positions in braces, and the normal form reads back.
-/// `antt nf` unfolds everything, so it sees through an abstract definition too: that print is read under
+/// `antt nf` unfolds everything, so it sees through an abstract definition to: that print is read under
 /// the definition's own `unfolding` line.
 #[test]
 fn a_record_literal_is_found_wherever_the_declared_types_tell_its_record() {
@@ -478,7 +478,7 @@ fn a_record_literal_is_found_wherever_the_declared_types_tell_its_record() {
         // (the cap and the tubes of a composition that stays, at a higher inductive type, are held against its type, which the kernel's term states; so are
         // the two parts of a `vin`, against the two types that it carries)
         (
-            "data H : Type 1 where\n  d : Fam → H\n  loop : (i : 𝕀) → H [ i = 0 ↦ d idFam | i = 1 ↦ d idFam ]\n\n\
+            "data H : Type 1 where\n  d : Fam → H\n  lop : (i : 𝕀) → H [ i = 0 ↦ d idFam | i = 1 ↦ d idFam ]\n\n\
              abbrev t : (i : 𝕀) → H\nt i = hcom 0 1 (d idFam) [ i = 0 ↦ j. d idFam | i = 1 ↦ j. d idFam ]\n",
             "",
             "λ (i : 𝕀). hcom 0 1 (d #) [ i = 0 ↦ j. d # | i = 1 ↦ j. d # ]",
@@ -727,7 +727,7 @@ fn a_types_head_is_computed_as_the_kernel_computes_it() {
              abbrev t : Same {A = Rc} (let x : F zero = record { g = λ a. a } in x) → ℕ\nt u = zero\n",
             format!("let x : F zero = {IMPLICIT} in x"),
         ),
-        // (the case of a constructor with a recursive field binds a hypothesis too)
+        // (the case of a constructor with a recursive field binds a hypothesis to)
         (
             "abbrev F : ℕ → Type 1\nF zero = Rd\nF (suc n) = Rc\n\n\
              abbrev t : Same {A = Rc} (let x : F (suc zero) = record { g = λ a. a } in x) → ℕ\nt u = zero\n",

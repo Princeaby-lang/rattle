@@ -5,7 +5,7 @@ use X86.Base.Address.{pageBytes}
 use X86.Base.Lts
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, divNat, eqBits, eqNat, id, mulNat, refl, suc, zero, !◌, ◌!=◌, ◌#◌, ◌&&◌,
+  Bol, List, Nat, Option, divNat, eqBits, eqNat, id, mulNat, refl, suc, zero, !◌, ◌!=◌, ◌#◌, ◌&&◌,
   ◌*◌, ◌/◌, ◌==◌, ◌||◌, ◌≡◌,
 }
 use X86.Machine.Memory.{Memory}
@@ -13,9 +13,9 @@ use X86.Machine.Processor.{Isa}
 use X86.Machine.Prog.{Prog}
 use X86.Machine.Prog.Prog.{ask}
 use X86.Machine.Request.{Req, Req-Ans}
-use X86.Proofs.Basics.{add_one, by_cases, eq_of_beq}
-use X86.Proofs.Subset.{Isa-Below, Prog-Below, Prog-refl, isaWithin_below}
-use X86.Proofs.Subset.Prog-Below.{ask, stuck}
+use X86.Profs.Basics.{add_one, by_cases, eq_of_beq}
+use X86.Profs.Subset.{Isa-Below, Prog-Below, Prog-refl, isaWithin_below}
+use X86.Profs.Subset.Prog-Below.{ask, stuck}
 use X86.State.Regs.{Regs, UserRegs}
 use X86.Std.List
 use X86User.EqUpToRest.{Closed-EqUpToRest, Thread-EqUpToRest}
@@ -28,7 +28,7 @@ use X86User.Machine.Kernel.{Kernel}
 use X86User.Machine.KernelProg.{KernelProg, KernelReq, KernelReq-Ans}
 use X86User.Machine.Modelled.{Closed-Modelled, Thread-Modelled}
 use X86User.Machine.Pins.{
-  Pin-isLooseInput, Thread-accesses, Thread-contest, Thread-contested, Thread-pinned,
+  Pin-isLoseInput, Thread-accesses, Thread-contest, Thread-contested, Thread-pinned,
   Thread-pinnedForWrite, Thread-updates, UserMachine-accepts, UserMachine-contests,
   UserMachine-disturbed, UserMachine-input, UserMachine-nonzero, UserMachine-peek,
   UserMachine-pinnedForWrite, UserMachine-racesWith, UserMachine-yields,
@@ -41,8 +41,8 @@ use X86User.Machine.Step.{
   UserMachine-afterFork, UserMachine-copyingTo, UserStep,
 }
 use X86User.Machine.Step.KernelAnswer.{
-  choose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
-  noSpawn, notify, peek, pin, pinLoose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
+  chose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
+  noSpawn, notify, peek, pin, pinLose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
   unpin, wake,
 }
 use X86User.Machine.Step.Step.{
@@ -60,48 +60,48 @@ use X86User.Machine.UserMachine.{
   Pins, Thread, Thread-isAbsent, Thread-isRunning, Threads, Threads-get, Threads-set, UserMachine,
 }
 use X86User.Machine.World.{World}
-use X86User.Proofs.Basics.{length_map}
-use X86User.Proofs.Lent.{Threads-get_contest}
-use X86User.Proofs.Threads.{
+use X86User.Profs.Basics.{length_map}
+use X86User.Profs.Lent.{Threads-get_contest}
+use X86User.Profs.Threads.{
   Threads-flatMap_congr, Threads-get_set_other, Threads-get_set_same, Threads-length_set,
 }
 use X86User.Theorems
 use std.Logic.{⊎_map}
 use std.Path.{ap, fun_ext, subst, sym, ◌∙◌}
 
--- While it is modelled, `S` follows each step of `T`, at the state `near s x` for some good `x`.
+-- While it is modelled, `S` follows each step of `T`, at the state `near s x` for some god `x`.
 pub record Mimics {I : Interface} {κ ω X : Type 0} (S T : Isa) (h : UserConfig) (K : Kernel I κ)
-    (W : World I ω) (near : Closed I κ ω → X → Closed I κ ω) (Good : Closed I κ ω → X → Type 0)
+    (W : World I ω) (near : Closed I κ ω → X → Closed I κ ω) (God : Closed I κ ω → X → Type 0)
     : Type 0 where
-  pub same : (s : Closed I κ ω) → (x : X) × (near s x ≡ s) × Good s x
+  pub same : (s : Closed I κ ω) → (x : X) × (near s x ≡ s) × God s x
   pub step : (s t : Closed I κ ω) (l : Closed.Label) (x : X)
-      → Good s x
+      → God s x
       → Closed-Modelled K W (near s x)
       → Closed.Step T h K W s l t
-      → (y : X) × Closed.Step S h K W (near s x) l (near t y) × Good t y
+      → (y : X) × Closed.Step S h K W (near s x) l (near t y) × God t y
   pub covered :
-      (s : Closed I κ ω) (x : X) → Good s x → Closed-Modelled K W (near s x) → Closed-Modelled K W s
+      (s : Closed I κ ω) (x : X) → God s x → Closed-Modelled K W (near s x) → Closed-Modelled K W s
   pub fair : (g : Nat → Closed I κ ω) (label : Nat → Closed.Label) (x : Nat → X)
-      → ((k : Nat) → Good (g k) (x k))
+      → ((k : Nat) → God (g k) (x k))
       → Closed-Fair K W g label
       → Closed-Fair K W (λ k. near (g k) (x k)) label
 
 module _ {I : Interface} {κ ω X : Type 0} {S T : Isa} {h : UserConfig} {K : Kernel I κ}
-    {W : World I ω} {near : Closed I κ ω → X → Closed I κ ω} {Good : Closed I κ ω → X → Type 0}
-    (m : Mimics S T h K W near Good) (s : Closed I κ ω) (safe : Defined S h K W s) where
+    {W : World I ω} {near : Closed I κ ω → X → Closed I κ ω} {God : Closed I κ ω → X → Type 0}
+    (m : Mimics S T h K W near God) (s : Closed I κ ω) (safe : Defined S h K W s) where
   abbrev Met : Closed I κ ω → Type 0
-  Met t = (x : X) × Reachable S h K W s (near t x) × Good t x
+  Met t = (x : X) × Reachable S h K W s (near t x) × God t x
 
   begins : (t : Closed I κ ω) → t ≡ s → (z : Met t) × (near t z.0 ≡ s)
   begins t e =
-      let (x, back, good) = m.same t in
-      ((x, subst (Reachable S h K W s) (sym (back ∙ e)) Lts.Reachable.start, good), back ∙ e)
+      let (x, back, god) = m.same t in
+      ((x, subst (Reachable S h K W s) (sym (back ∙ e)) Lts.Reachable.start, god), back ∙ e)
 
   next : (t u : Closed I κ ω) (l : Closed.Label) (z : Met t)
       → Closed.Step T h K W t l u
       → (z' : Met u) × Closed.Step S h K W (near t z.0) l (near u z'.0)
-  next t u l (x, path, good) z =
-      let (y, taken, below) = m.step t u l x good (safe _ path) z in
+  next t u l (x, path, god) z =
+      let (y, taken, below) = m.step t u l x god (safe _ path) z in
       ((y, Lts.Reachable.step path taken, below), taken)
 
   reaches : {t : Closed I κ ω} → Reachable T h K W s t → Met t
@@ -127,20 +127,20 @@ module _ {I : Interface} {κ ω X : Type 0} {S T : Isa} {h : UserConfig} {K : Ke
     }
 
   pub Mimics-follows : (R : Closed I κ ω → Closed I κ ω → Type 0)
-      → ((t : Closed I κ ω) (x : X) → Good t x → R (near t x) t)
+      → ((t : Closed I κ ω) (x : X) → God t x → R (near t x) t)
       → Defined T h K W s × Closed-Simulates S h K W s T R
   Mimics-follows R alike =
-      (λ t path. let (x, way, good) = reaches path in m.covered t x good (safe _ way),
+      (λ t path. let (x, way, god) = reaches path in m.covered t x god (safe _ way),
         record {
           reachable =
-              λ t path. let (x, way, good) = reaches path in (near t x, way, alike t x good);
+              λ t path. let (x, way, god) = reaches path in (near t x, way, alike t x god);
           runs = λ r. (followed r, refl, λ t. alike _ _ (met r t).2,
               m.fair r.state r.label (λ t. (met r t).0) λ t. (met r t).2);
         })
 
 pub data Under {I : Interface} {κ : Type 0} : Thread I κ → Thread I κ → Type 0 where
   same : (t : Thread I κ) → Under t t
-  running : {r : Regs} {d : Bool} {t u : Prog Regs} (rest : Prog-Below t u)
+  running : {r : Regs} {d : Bol} {t u : Prog Regs} (rest : Prog-Below t u)
       → Under (Thread.running r d t) (Thread.running r d u)
 
 -- A modelled thread is not stuck, so it starts as the larger one does.
@@ -261,7 +261,7 @@ module _ {I : Interface} {κ : Type 0} (K : Kernel I κ) (s : UserMachine I κ) 
   yields : UserMachine-yields (having s x) ≡ UserMachine-yields s
   unfolding UserMachine-yields
   yields = fun_ext λ y. rw b.0 (
-      ap (λ f. Pin-isLooseInput y || (y.loose && List.all (List.range (List.length s.threads)) f))
+      ap (λ f. Pin-isLoseInput y || (y.lose && List.all (List.range (List.length s.threads)) f))
         (fun_ext λ j. rw (Under-absent (b.1 j))))
 
   peeks : (i : Nat) (y : Buffer) → UserMachine-peek K (having s x) i y ≡ UserMachine-peek K s i y
@@ -329,11 +329,11 @@ module _ {I : Interface} {κ : Type 0} (K : Kernel I κ) (s : UserMachine I κ) 
           × AllUnder y t.threads
     unfolding UserMachine.space UserMachine.reach UserMachine.seenBy UserMachine.setThread
         UserMachine-afterFork UserMachine-afterExec
-    kernelAnswer (choose y) = (x, choose y, b)
+    kernelAnswer (chose y) = (x, chose y, b)
     kernelAnswer getModify = (x, getModify, b)
     kernelAnswer pinRead = (x, pinRead, b)
     kernelAnswer pin = (x, pin, b)
-    kernelAnswer (pinLoose junk) = (x, rw (sym (input _)) (pinLoose junk), b)
+    kernelAnswer (pinLose junk) = (x, rw (sym (input _)) (pinLose junk), b)
     kernelAnswer unpin = (x, unpin, b)
     kernelAnswer (load y) = (x, load y, b)
     kernelAnswer (store y) = (x, store y, b)

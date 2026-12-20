@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Cells of a loop held in registers. A loop with a cell gets a copy before it, so that the
-//! function has two loops. The file also has a local array that a loop within a loop updates in
+//! Cells of a lop held in registers. A lop with a cell gets a copy before it, so that the
+//! function has two lops. The file also has a local array that a lop within a lop updates in
 //! place.
 
 use crate::lines::{
-    at, bin, branch, done, jump, load, local, loop_loads, loops, open, set, store, stores, words,
+    at, bin, branch, done, jump, load, local, lop_loads, lops, open, set, store, stores, words,
 };
 use crate::{Run, zeroed};
 use ids::Class;
@@ -14,7 +14,7 @@ use machine::{Float, Scale, Width};
 use mid::{Addr, Base, BinOp, BlockOp, Both, Cond, FloatOp, Func, Index, Inst, LaneOp, Reg};
 use mid_flow::dom::Dom;
 use mid_flow::graph::Graph;
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 use mid_func::operand::{imm, reg};
 use mid_func::{build, lanes};
 use refusal::{Outcome, Refusal};
@@ -62,12 +62,12 @@ fn in_area(index: Reg, disp: i32) -> Addr {
     }
 }
 
-/// What follows the inner loop.
+/// What follows the inner lop.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Then {
     Nothing,
     StoredByte,
-    LoopOfStores,
+    LopOfStores,
 }
 
 /// `END` times over, `area[k + to] = area[k] ^ from[k]` for `len` bytes.
@@ -98,7 +98,7 @@ fn updates(f: &mut Func, len: u64, to: i32, then: Then) {
             store(f, Width::W8, at(CELL, 0), reg(turn));
             jump(f, between, latch);
         }
-        Then::LoopOfStores => jump(f, between, stores),
+        Then::LopOfStores => jump(f, between, stores),
     }
     build::start(f, stores);
     load(f, Width::W8, old, at(CELL, 1));
@@ -114,7 +114,7 @@ fn updates(f: &mut Func, len: u64, to: i32, then: Then) {
     done(f, after);
 }
 
-/// Such a loop goes to lanes before it is unrolled, if it has 16 turns, stores where it loaded or
+/// Such a lop goes to lanes before it is unrolled, if it has 16 turns, stores where it loaded or
 /// fills whole registers, and no byte is stored beside it. Two whole registers go in any case. One
 /// that is unrolled keeps its stores of bytes, though a copy of it may share words.
 fn updated_arrays(r: &mut Run) {
@@ -124,7 +124,7 @@ fn updated_arrays(r: &mut Run) {
         (8, 0, Then::Nothing, false),
         (16, 32, Then::Nothing, true),
         (16, 0, Then::StoredByte, false),
-        (16, 0, Then::LoopOfStores, false),
+        (16, 0, Then::LopOfStores, false),
         (24, 0, Then::Nothing, true),
         (24, 32, Then::Nothing, false),
         (24, 0, Then::StoredByte, false),
@@ -142,19 +142,19 @@ fn size_of(f: &Func) -> (usize, usize, usize) {
     (f.nblocks, f.ninsts, f.nregs)
 }
 
-/// A cell gets a copy of its loop, over a turn of more rows and a longer stride than a wide loop
-/// takes too. A store inside the cell leaves the loop alone, and the function as it was with no
-/// look for cells.
+/// A cell gets a copy of its lop, over a turn of more rows and a longer stride than a wide lop
+/// takes to. A store inside the cell leaves the lop alone, and the function as it was with no
+/// lok for cells.
 pub fn held_cells(r: &mut Run) {
     sums(&mut r.f, 1, Width::W64);
-    assert!(loops(r.run(false, true)) == 2);
+    assert!(lops(r.run(false, true)) == 2);
     sums(&mut r.f, 32, Width::W64);
-    assert!(loops(r.run(false, true)) == 2);
+    assert!(lops(r.run(false, true)) == 2);
     sums(&mut r.f, 1, Width::W32);
     let plain = size_of(r.run(false, false));
     sums(&mut r.f, 1, Width::W32);
     assert!(size_of(r.run(false, true)) == plain);
-    assert!(loops(&r.f) == 1);
+    assert!(lops(&r.f) == 1);
     went_back(r);
     updated_arrays(r);
     stored_floats(r);
@@ -163,7 +163,7 @@ pub fn held_cells(r: &mut Run) {
 
 /// Each of `count` words, from 8 bytes past `CELL` on, gains the word that the turn reads, as a
 /// float or on lanes.
-fn float_sums(f: &mut Func, count: i32, on_lanes: bool) {
+fn float_sums(f: &mut Func, count: i32, on_lanes: bol) {
     let entry = open(f, 3);
     let (turn, word) = (local(f), build::fresh(f, Class::Float));
     let (round, after) = (build::label(f), build::label(f));
@@ -202,15 +202,15 @@ fn float_sums(f: &mut Func, count: i32, on_lanes: bool) {
 }
 
 /// Cells that are stored take three quarters of the vector registers, where a float past the
-/// budget for any cell counts four words. The copy of the loop still loads those that follow.
+/// budget for any cell counts four words. The copy of the lop still loads those that follow.
 fn stored_floats(r: &mut Run) {
-    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Loops>());
+    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Lops>());
     lanes::add(&mut r.lanes, LaneOp::Each { op: BinOp::Add }, Width::W32);
     for (on_lanes, most) in [(true, 48), (false, 36)] {
         float_sums(&mut r.f, 97, on_lanes);
         let f = r.run(false, true);
-        assert!(loop_loads(f, &mut g, &mut d, &mut l, 8 * most) == 1);
-        assert!(loop_loads(f, &mut g, &mut d, &mut l, 8 * most + 8) == 2);
+        assert!(lop_loads(f, &mut g, &mut d, &mut l, 8 * most) == 1);
+        assert!(lop_loads(f, &mut g, &mut d, &mut l, 8 * most + 8) == 2);
     }
     r.lanes = lanes::NONE;
 }
@@ -254,7 +254,7 @@ fn fused_cells(f: &mut Func) {
 }
 
 /// Two words at `CELL`, which no turn writes, are the addend or a factor of each turn's product.
-fn fused_numbers(f: &mut Func, adds: bool) {
+fn fused_numbers(f: &mut Func, adds: bol) {
     let entry = open(f, 3);
     let (i, place) = (local(f), local(f));
     let (round, after) = (build::label(f), build::label(f));
@@ -288,10 +288,10 @@ fn fused_numbers(f: &mut Func, adds: bool) {
 fn fused_lines(r: &mut Run) {
     r.lanes.widths = [u64::MAX; 8];
     fused_cells(&mut r.f);
-    assert!(loops(r.run(false, true)) == 2);
+    assert!(lops(r.run(false, true)) == 2);
     for adds in [true, false] {
         fused_numbers(&mut r.f, adds);
-        assert!(loops(r.run(false, true)) == 2);
+        assert!(lops(r.run(false, true)) == 2);
     }
     r.lanes = lanes::NONE;
 }
@@ -311,14 +311,14 @@ fn went_back(r: &mut Run) {
     r.back.go_back(&mut r.f, &mut r.s, Outcome::Ok);
     assert!(size_of(&r.f) == kept);
     assert!(r.s.unroll.grown == 3 && !r.s.unroll.widened);
-    let too_large = Outcome::Refused {
-        why: Refusal::TooLarge,
+    let to_large = Outcome::Refused {
+        why: Refusal::ToLarge,
         detail: 0,
     };
     let refused = Outcome::Refused {
         why: Refusal::SearchRefused,
         detail: 0,
     };
-    assert!(matches!(outcome_after(too_large, Outcome::Ok), Outcome::Ok));
+    assert!(matches!(outcome_after(to_large, Outcome::Ok), Outcome::Ok));
     assert!(!matches!(outcome_after(refused, Outcome::Ok), Outcome::Ok));
 }

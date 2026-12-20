@@ -9,7 +9,7 @@ use X86.Base.Lts.{Lts}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqNat, false, mulNat, none, some, true, !◌,
+  Bol, DecidableEq, List, Nat, Option, [], eqNat, false, mulNat, none, some, true, !◌,
   if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌==◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Memory.{Agent, Fence, MemEvent, RmwKind, eqAgent}
@@ -34,18 +34,18 @@ pub record Tso (π : Type 0) : Type 0 where
   pub buffer : Table (Agent π) (List (Nat × Nat))
   pub owner : Option (Agent π)
 
-unfoldable pub unblocked : {π : Type 0} ⦃eqπ : DecidableEq π⦄ (s : Tso π) (i : Agent π) → Bool
+unfoldable pub unblocked : {π : Type 0} ⦃eqπ : DecidableEq π⦄ (s : Tso π) (i : Agent π) → Bol
 unblocked s i = Option.all (◌== i) s.owner
 
 pub data Step {π : Type 0} ⦃eqπ : DecidableEq π⦄ (s : Tso π) (i : Agent π)
     : Option TsoEvent → Tso π → Type 0 where
   readMemory :
       {a : Nat} (free : unblocked s i ≡ true)
-      (unbuffered : List.lookup a (Table.get s.buffer i) ≡ none)
+      (unbuffered : List.lokup a (Table.get s.buffer i) ≡ none)
       → Step s i (some (read a (s.mem a))) s
   readBuffer :
       {a v : Nat} (free : unblocked s i ≡ true)
-      (newest : List.lookup a (List.reverse (Table.get s.buffer i)) ≡ some v)
+      (newest : List.lokup a (List.reverse (Table.get s.buffer i)) ≡ some v)
       → Step s i (some (read a v)) s
   write : {a v : Nat}
       → Step s i
@@ -70,12 +70,12 @@ lts s (i, e) = Step s i e
 abbrev pub Cells : Type 0
 Cells = List Loc
 
-unfoldable pub distinct : Loc → Bool
+unfoldable pub distinct : Loc → Bol
 distinct [] = true
 distinct (a ∷ rest) = ! List.contains rest a && distinct rest
 
 -- No byte appears twice.
-unfoldable pub Cells-disjoint : (cells : Cells) → Bool
+unfoldable pub Cells-disjoint : (cells : Cells) → Bol
 Cells-disjoint cells = distinct (List.flatten cells)
 
 -- Locations past the end have no bytes and hold 0.
@@ -111,7 +111,7 @@ CellAccess-toTso fence = [ fence ]
 CellAccess-toTso drain = [ fence ]
 
 -- The weaker fences, and weaker stores of no bytes, which this machine lacks.
-unfoldable pub MemEvent-idle : MemEvent → Bool
+unfoldable pub MemEvent-idle : MemEvent → Bol
 MemEvent-idle (MemEvent.fence (buffered sfence)) = true
 MemEvent-idle (MemEvent.fence (buffered endString)) = true
 MemEvent-idle (MemEvent.fence lfence) = true

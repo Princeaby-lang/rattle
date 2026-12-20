@@ -55,7 +55,7 @@ fn late(g: &G, id: u64) -> T {
 
 fn definition(m: &mut M, made: &Vec<T>, arity: u64, kind: u8, ty: T, body: u64) -> T {
     match kind {
-        0 => entry(m, arity, ty, load::root(made, body), none()),
+        0 => entry(m, arity, ty, load::rot(made, body), none()),
         1 => entry(m, arity, ty, none(), none()),
         2 => {
             want(tag(ty) == SUB, INVALID_SEAL);
@@ -81,13 +81,13 @@ fn own_id(p: &Part) -> u64 {
     }
 }
 
-/// The row that the part would add; of a judgment, its terms. `told`: the door's levels.
+/// The row that the part would add; of a judgment, its terms. `told`: the dor's levels.
 pub fn prepare(m: &mut M, g: &G, told: &Vec<Vec<u64>>, p: &Part, plan: &Vec<usize>) -> T {
     store::forget(&mut m.memo);
     let made = load::all(m, g, own_id(p), told, &p.nodes, plan);
     match &p.body {
         Body::Def(_, kind, ty, body) => {
-            definition(m, &made, p.arity, *kind, load::root(&made, *ty), *body)
+            definition(m, &made, p.arity, *kind, load::rot(&made, *ty), *body)
         }
         Body::Data(l, params, sorts, cons) => {
             let raw = load::data(m, &made, p.id, p.arity, l, params, sorts, cons);
@@ -101,7 +101,7 @@ pub fn prepare(m: &mut M, g: &G, told: &Vec<Vec<u64>>, p: &Part, plan: &Vec<usiz
         }
         Body::Gift(body) => {
             let old = late(g, p.id);
-            entry(m, aux(old), kid(old, 0), load::root(&made, *body), none())
+            entry(m, aux(old), kid(old, 0), load::rot(&made, *body), none())
         }
         Body::NoGift => {
             let old = late(g, p.id);
@@ -112,9 +112,9 @@ pub fn prepare(m: &mut M, g: &G, told: &Vec<Vec<u64>>, p: &Part, plan: &Vec<usiz
                 m,
                 LIST,
                 0,
-                load::root(&made, ts[0]),
-                load::root(&made, ts[1]),
-                load::root(&made, ts[ts.len() - 1]),
+                load::rot(&made, ts[0]),
+                load::rot(&made, ts[1]),
+                load::rot(&made, ts[ts.len() - 1]),
             );
             assert!(closed(all));
             all
@@ -141,7 +141,7 @@ fn judge_entry(m: &mut M, g: &G, it: T) {
     }
 }
 
-fn judgment(m: &mut M, g: &G, kind: u8, a: T, b: T, ty: T) -> bool {
+fn judgment(m: &mut M, g: &G, kind: u8, a: T, b: T, ty: T) -> bol {
     let cx = cof::outermost(m);
     if kind == 0 {
         check::definition(m, g, cx, a, b);
@@ -200,7 +200,7 @@ fn named(n: &Node, nothing: u64) -> u64 {
 }
 
 /// The key is among the first 64.
-fn has_key(keys: &Vec<T>, k: u64) -> bool {
+fn has_key(keys: &Vec<T>, k: u64) -> bol {
     let mut i = 0;
     while i < keys.len() && i < 64 {
         if aux(keys[i]) == k {
@@ -258,7 +258,7 @@ fn above_all(order: &Vec<Vec<T>>, it: T) {
     }
 }
 
-/// The item comes to name these too, at a height that is no greater than it was.
+/// The item comes to name these to, at a height that is no greater than it was.
 fn lower(m: &mut M, order: &mut Vec<Vec<T>>, k: u64, height: u64, mut names: Vec<T>) {
     let old = stored(order, k);
     assert!(!is_none(old) && height <= aux(old));

@@ -6,7 +6,7 @@
 use super::matter_decl::first_error;
 use super::matter_term::short;
 
-const PRE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nmutual\n  data Tree : Type 0 where\n    leaf : Tree\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\ndata S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev app : {A B : Type 0} → (A → B) → A → B\napp f a = f a\n\nabbrev K : Type 0 → ℕ → Type 0\nK A n = A\n\nShut : Type 0\nShut = ℕ\n\nboth : ℕ → ℕ → ℕ\nboth a b = a\n\n";
+const PRE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nmutual\n  data Tree : Type 0 where\n    leaf : Tree\n    node : Forest → Tree\n  data Forest : Type 0 where\n    nil : Forest\n    cons : Tree → Forest → Forest\n\ndata S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev app : {A B : Type 0} → (A → B) → A → B\napp f a = f a\n\nabbrev K : Type 0 → ℕ → Type 0\nK A n = A\n\nShut : Type 0\nShut = ℕ\n\nboth : ℕ → ℕ → ℕ\nboth a b = a\n\n";
 
 /// Each row: a text, which stands after [`PRE`]; the text at the error's place; the error's matter, every field ([`short`]); its whole message, as the program said it before these
 /// places were converted.
@@ -22,7 +22,7 @@ const ROWS: &[(&str, &str, &str, &str)] = &[
         "t : Forest → Forest\nt «in» = elim «in» [ nil ↦ nil | cons _ f ↦ «in» ]\n",
         "«in»",
         r#"{"case":{"apart":null,"has_a_blank":true,"pattern":"cons _ f","variable":"«in»"},"code":"scrutinee-used-in-a-case"}"#,
-        "inside this case of `elim «in» [ … ]`, `«in»` is `cons _ f` — for the matched value, write `cons _ f`, with a name for each `_`, in the pattern too — for the unmatched value, as in the type of a variable bound before the `elim`, write `_` where the rest decides it, or give the `elim` a motive, `elim «in» as (λ ī x. T) [ … ]`, with `T` the type of the whole `elim`, `x` for `«in»` in it and `ī` for the indices of the type of `«in»`, if it has any: then the cases may use `«in»` — without a motive they may not: the eliminator does not substitute it, so it would mean the unmatched value",
+        "inside this case of `elim «in» [ … ]`, `«in»` is `cons _ f` — for the matched value, write `cons _ f`, with a name for each `_`, in the pattern to — for the unmatched value, as in the type of a variable bound before the `elim`, write `_` where the rest decides it, or give the `elim` a motive, `elim «in» as (λ ī x. T) [ … ]`, with `T` the type of the whole `elim`, `x` for `«in»` in it and `ī` for the indices of the type of `«in»`, if it has any: then the cases may use `«in»` — without a motive they may not: the eliminator does not substitute it, so it would mean the unmatched value",
     ),
     (
         "t : ℕ → ℕ → ℕ\nt zero k = k\nt (suc n) k = elim k [ zero ↦ zero | suc j ↦ t n k ]\n",
@@ -138,7 +138,7 @@ fn the_argument_that_is_not_fixed_is_named() {
     );
 }
 
-/// In a `mutual` block too a face is told with the calls that its hypotheses are.
+/// In a `mutual` block to a face is told with the calls that its hypotheses are.
 #[test]
 fn a_face_in_a_block_is_told_by_calls() {
     let src = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\ndata M : Type 0 where\n  nil : M\n  cons : M → M\n\

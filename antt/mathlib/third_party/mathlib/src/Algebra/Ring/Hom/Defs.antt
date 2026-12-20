@@ -24,9 +24,9 @@
 -- ## Implementation notes
 --
 -- * There is no separate type of semiring homomorphisms -- the idea is that `RingHom` is used. The
---   constructor for a `RingHom` between semirings needs a proof of `RingHom.map-zero`,
+--   constructor for a `RingHom` between semirings needs a prof of `RingHom.map-zero`,
 --   `RingHom.map-one` and `RingHom.map-add` as well as `RingHom.map-mul`; a separate constructor
---   `RingHom.mk'` will construct ring homs between rings from monoid homs given only a proof that
+--   `RingHom.mk'` will construct ring homs between rings from monoid homs given only a prof that
 --   addition is preserved.
 --
 -- ## Tags
@@ -126,14 +126,14 @@ mod Injective where
 mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use «unfold»
   pub from mathlib.Logic.Function.Basic.Surjective use forall
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use id
   pub from mathlib.Algebra.Group.Hom.Defs use
       map-zero, map-one, map-add, map-mul, map-neg, map-sub, map-pow
   pub from mathlib.Prelude.Base use mere
 
 -- Bundled non-unital semiring homomorphisms `α →ₙ+* β`; use this for bundled non-unital ring
--- homomorphisms too.
+-- homomorphisms to.
 pub record NonUnitalRingHom {ℓ κ} (α : Type ℓ) (β : Type κ) ⦃sα : NonUnitalNonAssocSemiring α⦄
     ⦃sβ : NonUnitalNonAssocSemiring β⦄ : Type (ℓ ⊔ κ) where
   -- Reinterpret a non-unital ring homomorphism `f : α →ₙ+* β` as a semigroup homomorphism
@@ -212,7 +212,7 @@ pub mod NonUnitalRingHomClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (NonUnitalRingHomClass F α β)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     abbrev pub mk :
         ⦃to_mul_hom_class : MulHomClass F α β⦄ ⦃to_add_monoid_hom_class : AddMonoidHomClass F α β⦄
@@ -492,7 +492,7 @@ pub mod NonUnitalRingHom where
       pub one_def : 𝟙 ≡ id α
       one_def = refl
 
-      pub coe-one : ⟦ 𝟙 {α = α →ₙ+* α} ⟧ ≡ Root.id
+      pub coe-one : ⟦ 𝟙 {α = α →ₙ+* α} ⟧ ≡ Rot.id
       unfolding DFunLike.coe
       coe-one = refl
 
@@ -524,7 +524,7 @@ pub from NonUnitalRingHom use
     fun_like-coe as NonUnitalRingHom-fun_like-coe, has_zero as NonUnitalRingHom-has_zero,
     inhabited as NonUnitalRingHom-inhabited, monoid_with_zero as NonUnitalRingHom-monoid_with_zero
 
--- Bundled semiring homomorphisms; use this for bundled ring homomorphisms too.
+-- Bundled semiring homomorphisms; use this for bundled ring homomorphisms to.
 pub record RingHom {ℓ κ} (α : Type ℓ) (β : Type κ) ⦃sα : NonAssocSemiring α⦄
     ⦃sβ : NonAssocSemiring β⦄ : Type (ℓ ⊔ κ) where
   -- Reinterpret a ring homomorphism `f : α →+* β` as a monoid homomorphism `α →* β`.
@@ -615,7 +615,7 @@ pub mod RingHomClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (RingHomClass F α β)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     abbrev pub mk :
         ⦃to_monoid_hom_class : MonoidHomClass F α β⦄
@@ -837,19 +837,19 @@ pub mod RingHom where
 
     -- Ring homomorphisms map zero to zero.
     pub map-zero : (f : α →+* β) → ⟦ f ⟧ 𝟘 ≡ 𝟘
-    map-zero f = Root.map-zero _
+    map-zero f = Rot.map-zero _
 
     -- Ring homomorphisms map one to one.
     pub map-one : (f : α →+* β) → ⟦ f ⟧ 𝟙 ≡ 𝟙
-    map-one f = Root.map-one _
+    map-one f = Rot.map-one _
 
     -- Ring homomorphisms preserve addition.
     pub map-add : (f : α →+* β) (a b : α) → ⟦ f ⟧ (a + b) ≡ ⟦ f ⟧ a + ⟦ f ⟧ b
-    map-add f a b = Root.map-add _ _ _
+    map-add f a b = Rot.map-add _ _ _
 
     -- Ring homomorphisms preserve multiplication.
     pub map-mul : (f : α →+* β) (a b : α) → ⟦ f ⟧ (a * b) ≡ ⟦ f ⟧ a * ⟦ f ⟧ b
-    map-mul f a b = Root.map-mul _ _ _
+    map-mul f a b = Rot.map-mul _ _ _
 
     -- `f : α →+* β` has a trivial codomain iff `f 𝟙 ≡ 𝟘`.
     pub codomain_trivial_iff_map-one-eq-zero : (f : α →+* β) → 𝟘 {α = β} ≡ 𝟙 ↔ ⟦ f ⟧ 𝟙 ≡ 𝟘
@@ -864,7 +864,7 @@ pub mod RingHom where
         Iff.trans (codomain_trivial_iff_map-one-eq-zero f)
           (λ h sα.
               ap (λ z. ⟦ f ⟧ z) (sym (mul-one sα))
-              ∙ Root.map-mul f sα 𝟙
+              ∙ Rot.map-mul f sα 𝟙
               ∙ ap (⟦ f ⟧ sα *◌) h
               ∙ mul-zero _,
             λ h. h 𝟙)
@@ -878,7 +878,7 @@ pub mod RingHom where
     pub domain-Nontrivial : (f : α →+* β) ⦃ntβ : Nontrivial β⦄ → Nontrivial α
     domain-Nontrivial f = Nontrivial.mk (
         in_ex 𝟙 (
-          in_ex 𝟘 (in_not λ e. map-one-ne-zero f (ap (λ a. ⟦ f ⟧ a) (out_eq e) ∙ Root.map-zero f))))
+          in_ex 𝟘 (in_not λ e. map-one-ne-zero f (ap (λ a. ⟦ f ⟧ a) (out_eq e) ∙ Rot.map-zero f))))
 
     pub codomain_trivial : (f : α →+* β) ⦃h : Subsingleton α⦄ → Subsingleton β
     codomain_trivial f ⦃h⦄ =
@@ -889,11 +889,11 @@ pub mod RingHom where
     mod _ ⦃rα : NonAssocRing α⦄ ⦃rβ : NonAssocRing β⦄ (f : α →+* β) (x : α) where
       -- Ring homomorphisms preserve additive inverse.
       pub map-neg : ⟦ f ⟧ (- x) ≡ - ⟦ f ⟧ x
-      map-neg = Root.map-neg _ _
+      map-neg = Rot.map-neg _ _
 
       -- Ring homomorphisms preserve subtraction.
       pub map-sub : (y : α) → ⟦ f ⟧ (x - y) ≡ ⟦ f ⟧ x - ⟦ f ⟧ y
-      map-sub y = Root.map-sub _ _ _
+      map-sub y = Rot.map-sub _ _ _
 
     -- Makes a ring homomorphism from a monoid homomorphism of rings which preserves addition.
     unfoldable pub mk' :
@@ -935,7 +935,7 @@ pub mod RingHom where
   inhabited {α} = record { default = id α }
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : NonAssocSemiring α⦄ where
-    pub coe-id : ⟦ id α ⟧ ≡ Root.id
+    pub coe-id : ⟦ id α ⟧ ≡ Rot.id
     unfolding DFunLike.coe
     coe-id = refl
 
@@ -1017,7 +1017,7 @@ pub mod RingHom where
     pub mul_def : (f g : α →+* α) → f * g ≡ comp f g
     mul_def f g = refl
 
-    pub coe-one : ⟦ 𝟙 {α = α →+* α} ⟧ ≡ Root.id
+    pub coe-one : ⟦ 𝟙 {α = α →+* α} ⟧ ≡ Rot.id
     unfolding DFunLike.coe
     coe-one = refl
 
@@ -1076,7 +1076,7 @@ pub mod RingHom where
 
     pub map-pow : ⦃sα : Semiring α⦄ ⦃sβ : Semiring β⦄ (f : α →+* β) (a : α) (n : ℕ)
         → ⟦ f ⟧ (a ^ n) ≡ ⟦ f ⟧ a ^ n
-    map-pow f a n = Root.map-pow _ _ _
+    map-pow f a n = Rot.map-pow _ _ _
 
 pub from RingHom use
     fun_like as RingHom-fun_like, ring_hom_class as RingHom-ring_hom_class,

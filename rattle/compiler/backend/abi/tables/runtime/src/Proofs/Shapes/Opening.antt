@@ -14,23 +14,23 @@ from RattleTableRuntime.Keys use head_for, is_global, key_count, unit_in
 from RattleTableRuntime.Language use fetch, force_terms, intern
 from RattleTableRuntime.Meaning use
     Caller, CanWrite, InFunctionFrame, Memory, Postcondition, with_scratch
-from RattleTableRuntime.Proofs.Intern use intern_spec
-from RattleTableRuntime.Proofs.Rules use Returns
-from RattleTableRuntime.Proofs.Shapes.Arrangements use map_at
-from RattleTableRuntime.Proofs.Shapes.Definitions use fails_by_field, type_for_is, type_if_any
-from RattleTableRuntime.Proofs.Shapes.Drafts use Words, frames_in, same_frames, with_words
-from RattleTableRuntime.Proofs.Shapes.Headers use IsInner
-from RattleTableRuntime.Proofs.Shapes.Members use IsOpen, field_row_at, is_inner_field
-from RattleTableRuntime.Proofs.Shapes.Rows use has_header
-from RattleTableRuntime.Proofs.Steps.Applying use found_value
-from RattleTableRuntime.Proofs.Steps.Decoding use moved_unit
-from RattleTableRuntime.Proofs.Steps.Forcing use
+from RattleTableRuntime.Profs.Intern use intern_spec
+from RattleTableRuntime.Profs.Rules use Returns
+from RattleTableRuntime.Profs.Shapes.Arrangements use map_at
+from RattleTableRuntime.Profs.Shapes.Definitions use fails_by_field, type_for_is, type_if_any
+from RattleTableRuntime.Profs.Shapes.Drafts use Words, frames_in, same_frames, with_words
+from RattleTableRuntime.Profs.Shapes.Headers use IsInner
+from RattleTableRuntime.Profs.Shapes.Members use IsOpen, field_row_at, is_inner_field
+from RattleTableRuntime.Profs.Shapes.Rows use has_header
+from RattleTableRuntime.Profs.Steps.Applying use found_value
+from RattleTableRuntime.Profs.Steps.Decoding use moved_unit
+from RattleTableRuntime.Profs.Steps.Forcing use
     force_row, owns_its_slots, plain_row, shared_row, types_within
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Steps.Frames use
     Fetches, HasFrame, fetch_spec, new_frame, still_framed, what_it_names
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     TypeAt, address_part, counts_of, type_header_at, unit_fits
-from RattleTableRuntime.Proofs.Steps.Witnesses use IsRow, terms_within
+from RattleTableRuntime.Profs.Steps.Witnesses use IsRow, terms_within
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use item_frame, part_ring, scratch_words, type_ring
@@ -39,17 +39,17 @@ from RattleTables.Format use
     argument_count_unit, field_count_unit, field_steps_unit, slot_operand, type_header,
     variant_count_unit
 from RattleTables.Metadata use all_fields
-from RattleTables.Proofs.Lists use element_at, inspect, is_in_at, is_inside, traverse_at
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use element_at, inspect, is_in_at, is_inside, traverse_at
+from RattleTables.Profs.View use same_view
 from RattleTables.Recipe use Row, slots_owner
 from RattleTables.Steps use Progress, Source, Step, a_value, found_at, value_at
 from RattleTables.Stored use Tables
 from RattleTables.Table use Table, fields_of, or_zero, slot_at, type_item, value_table, word_at
 from RattleTables.View use Extends, Represents, View
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, length
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -188,9 +188,9 @@ mod _ (caller : Caller) where
 
     follows_row :
         (owner : Table) (is_table : tables.view.table_at table ≡ some owner)
-        (is_cached : is_global owner ≡ false) (room address : ℕ) (steps : List Step)
+        (is_cached : is_global owner ≡ false) (rom address : ℕ) (steps : List Step)
         (sources : List Source) (types : List Ty)
-        → 11 < room
+        → 11 < rom
         → IsRow caller owner steps sources (types_within caller at arguments types)
         → HasSteps caller.executable recipe steps [] address
         → (traverse typed types ≡ none → caller.MayAbort)
@@ -201,7 +201,7 @@ mod _ (caller : Caller) where
             → KeepsOuter words new
             → Followed owner sources types later.view new
             → Then n (with_words later new))
-        → Calls caller room force_terms
+        → Calls caller rom force_terms
             [ item_frame, address ]
             (with_item tables words table recipe)
             Then
@@ -249,11 +249,11 @@ mod _ (caller : Caller) where
             (depth_limit caller.executable)
             owner it.now source
           ≡ some own
-        → (room : ℕ) (later : Tables) (last : Words) → 0 < room
+        → (rom : ℕ) (later : Tables) (last : Words) → 0 < rom
         → IsCache caller.is_linked later
         → Extends view later.view
         → frames_in last ≡ frames_in new
-        → Fetches caller room fetch [ item_frame, operand ] (with_words later last) (a_value own)
+        → Fetches caller rom fetch [ item_frame, operand ] (with_words later last) (a_value own)
     fetches_from {owner} {new = new} it operand source own is_operand has_value _ later last deep
           later_cache grows alike =
         fetch_spec caller (with_words later last) deep may_run_out later_cache
@@ -321,7 +321,7 @@ mod _ (caller : Caller) where
 
     pub opens_all :
         Represents tables.view table (instance_of id arguments)
-        → (room : ℕ) → 11 < room
+        → (rom : ℕ) → 11 < rom
         → 0 < at.definition.generics.parameter_count
         → (layout_of caller.executable.program.declarations (instance_of id arguments) ≡ none
             → caller.MayAbort)
@@ -338,15 +338,15 @@ mod _ (caller : Caller) where
                       → address_part head ≡ recipe
                       → HasSlotTypes later.view table (instance_of id arguments))
                   → Then n (with_words later new))
-              → Calls caller room force_terms
+              → Calls caller rom force_terms
                   [ item_frame, past recipe position ]
                   (with_item tables words table recipe)
                   Then)
-    opens_all represents room deep generic fails =
+    opens_all represents rom deep generic fails =
         let (position, has_position, _, has_steps) = at.has.if_generic generic in
         (position, has_position, position_fits _ _ has_position,
           λ Then done.
-            follows_row own_table represents refl room _ at.shared results declared_types deep
+            follows_row own_table represents refl rom _ at.shared results declared_types deep
               (is_shared generic) has_steps
               (λ lacks.
                 let (field, declared, listed, untyped) = first_failure typed declared_types lacks in
@@ -436,13 +436,13 @@ mod _ (caller : Caller) where
           has_recipe
         ∙ λ j. only_if (test j) recipe
 
-    pub finds_slots : (room : ℕ)
-        → 6 ≤ room
+    pub finds_slots : (rom : ℕ)
+        → 6 ≤ rom
         → at.definition.generics.parameter_count ≡ 0
-        → Returns caller room intern [ recipe, 0, 0 ] (with_words tables words) λ result after.
+        → Returns caller rom intern [ recipe, 0, 0 ] (with_words tables words) λ result after.
           (after.tables.view.table_at result ≡ some (slots_owner id (from_args arguments)))
           × (after.scratch_word ≡ words)
-    finds_slots room deep plain =
+    finds_slots rom deep plain =
         let no_key : key_count caller.executable recipe ≡ 0 =
           (counts_of caller.is_linked (type_item id) recipe has_recipe).0
           ∙ ap or_zero (type_header_at caller.is_linked at).1
@@ -450,7 +450,7 @@ mod _ (caller : Caller) where
         let is_empty = sym (no_arguments arguments (right_count ∙ plain)) in
         transport
           (λ j.
-            Returns caller room intern [ recipe, no_key j, 0 ] (with_words tables words)
+            Returns caller rom intern [ recipe, no_key j, 0 ] (with_words tables words)
               λ result after.
                 (after.tables.view.table_at result ≡ some (slots_owner id (from_args (is_empty j))))
                 × (after.scratch_word ≡ words))
@@ -487,7 +487,7 @@ mod _ (caller : Caller) where
 
     pub opens_one :
         tables.view.table_at table ≡ some (slots_owner id (from_args arguments))
-        → (room field : ℕ) (declared : Ty) (own : Concrete) → 11 < room
+        → (rom field : ℕ) (declared : Ty) (own : Concrete) → 11 < rom
         → ¬ (layout_of caller.executable.program.declarations (instance_of id arguments) ≡ none)
         → get_elem? (all_fields at.definition.variants) field ≡ some declared
         → type_if_any caller.executable.program.declarations id arguments at.definition declared
@@ -501,21 +501,21 @@ mod _ (caller : Caller) where
                   → IsCache caller.is_linked later
                   → Extends tables.view later.view
                   → KeepsOuter words new
-                  → Fetches caller room fetch
+                  → Fetches caller rom fetch
                       [ item_frame, operand ]
                       (with_words later new)
                       (a_value own)
                   → Then n (with_words later new))
-              → Calls caller room force_terms
+              → Calls caller rom force_terms
                   [ item_frame, past recipe position ]
                   (with_item tables words table recipe)
                   Then)
-    opens_one is_table room field declared own deep is_sized listed has_type =
+    opens_one is_table rom field declared own deep is_sized listed has_type =
         let row = has_field_row field (is_inside declared_types field listed) in
         (row.position, row.operand, row.units.0, row.units.1, position_fits _ _ row.units.0,
           λ Then done.
             let (is_cached, is_row) = owners_row arguments refl in
-            follows_row _ is_table is_cached room _ at.shared results declared_types deep is_row
+            follows_row _ is_table is_cached rom _ at.shared results declared_types deep is_row
               (subst
                 (λ steps. HasSteps caller.executable recipe steps [] (past recipe row.position))
                 (at.is_recipe.are_shared row.row (is_in_at at.fields field row.is_listed))
@@ -537,5 +537,5 @@ mod _ (caller : Caller) where
                     (map_at (λ (one : Row). one.result) at.fields field row.is_listed) listed in
                 done n later new later_cache grows kept (
                   fetches_from it row.operand row.row.result own row.is_operand
-                    (has_value ∙ sym also ∙ has_type) room later new (omega only deep) later_cache
+                    (has_value ∙ sym also ∙ has_type) rom later new (omega only deep) later_cache
                     (same_view _) refl))

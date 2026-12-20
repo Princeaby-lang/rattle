@@ -3,12 +3,12 @@
 
 -- Each method does its operation once, which gives its rows. Each is proved for any type.
 mod Rows {𝓁} where
-from Rattle.core.crate.proofs.Concurrency.Atomic.Code {𝓁} use
+from Rattle.core.crate.profs.Concurrency.Atomic.Code {𝓁} use
     is_earlier_order, is_last_order, last_type, order_fits, ordering_type, retyped, sum
-from Rattle.core.crate.proofs.Concurrency.Atomic.Invariants {𝓁} use by_any_history, by_invariant
-from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use
+from Rattle.core.crate.profs.Concurrency.Atomic.Invariants {𝓁} use by_any_history, by_invariant
+from Rattle.core.crate.profs.Concurrency.Atomic.Operations {𝓁} use
     adds_content, exchanges_content, loads_content, stores_content, swaps_content
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, stepping
+from Rattle.core.crate.profs.Concurrency.Atomic.Step {𝓁} use Justifies, stepping
 use Rattle.core.crate.src
 from Rattle.core.specs.Threads.Atomic use
     Access, Content, IsOneStep, Method, Operation, adds, by_history, exchanges, history_row,
@@ -42,13 +42,13 @@ from RattleSep.Statements.Steps {𝓁} use comparing, computing, returning, typi
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
-from RattleStatements.Goal {𝓁} use Budget, own_floor
-from RattleStatements.Proofs.Rows {𝓁} use as_asked
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleStatements.Goal {𝓁} use Budget, own_flor
+from RattleStatements.Profs.Rows {𝓁} use as_asked
 from RattleStatements.Rows {𝓁} use MeetsRow
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use refl, subst, sym, ◌≡◌
@@ -74,7 +74,7 @@ mod _ ⦃kind : Kind⦄ where
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) where
   abbrev pub a_method : ⦃kind : Kind⦄ → Access → (P : Formula) (Q : Content → Formula) → Contract
-  a_method = method ordering_type (needs_for B.wanted (own_floor B))
+  a_method = method ordering_type (needs_for B.wanted (own_flor B))
 
   -- The function does the operation once, in the ordering that it is given.
   abbrev pub DoesOnce : ⦃kind : Kind⦄ → Function → List Concrete → Operation → Type (𝓁 + 2)
@@ -95,7 +95,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) where
       (name : Method) (T : Name)
       → AtAnyKind f arguments name (concrete_of T)
       → (row : Row)
-      → IsOneStep name T (types.sync-atomic-Ordering-name) (asked_at B.wanted (own_floor B)) row
+      → IsOneStep name T (types.sync-atomic-Ordering-name) (asked_at B.wanted (own_flor B)) row
       → MeetsRow f
           (record { generic_args = arguments; constraints = constraints; callable = c })
           B row
@@ -131,7 +131,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
         arguments Method.load type
   loads_once like is_kind a P Q why =
       let instance kind = at_type type like in
-      let Why = λ (b : Bool). Justifies a.lifetime a.address loads b (mean P) λ old. mean (Q old) in
+      let Why = λ (b : Bol). Justifies a.lifetime a.address loads b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.atomic_load src.sync-atomic-plain-impl-Atomic-u8-load)
         arguments (a_method B (record a { action = loads }) P Q) K found
         (λ i.
@@ -146,13 +146,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                   (loads_content is true) refl (is.is_named environment)
             past_copies refl
             returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+            leaving [ "post" ] refl (chosing _ (old, refl) itself)
           old ←
               stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
                 (loads_content is false) refl (is.is_named environment)
           past_copies refl
           returning refl
-          leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          leaving [ "post" ] refl (chosing _ (old, refl) itself)
 
   pub stores_once :
       AtAnyKind B
@@ -161,7 +161,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   stores_once like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (stores n) b (mean P) λ old. mean (Q old) in
+        λ (b : Bol). Justifies a.lifetime a.address (stores n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.atomic_store src.sync-atomic-plain-impl-Atomic-u8-store)
         arguments (a_method B (record a { action = stores n }) P Q) K found
         (λ i.
@@ -179,13 +179,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                   (stores_content is true {n = n} n_typed) shown refl
             past_copies refl
             returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+            leaving [ "post" ] refl (chosing _ (old, refl) itself)
           old ←
               stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
                 (stores_content is false {n = n} n_typed) shown refl
           past_copies refl
           returning refl
-          leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          leaving [ "post" ] refl (chosing _ (old, refl) itself)
 
   pub swaps_once :
       AtAnyKind B
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   swaps_once like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (swaps n) b (mean P) λ old. mean (Q old) in
+        λ (b : Bol). Justifies a.lifetime a.address (swaps n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f Intrinsic.swap src.sync-atomic-plain-impl-Atomic-u8-swap) arguments
         (a_method B (record a { action = swaps n }) P Q) K found
         (λ i.
@@ -212,13 +212,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                   (swaps_content is true {n = n} n_typed) shown (is.is_named environment)
             past_copies refl
             returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+            leaving [ "post" ] refl (chosing _ (old, refl) itself)
           old ←
               stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
                 (swaps_content is false {n = n} n_typed) shown (is.is_named environment)
           past_copies refl
           returning refl
-          leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          leaving [ "post" ] refl (chosing _ (old, refl) itself)
 
   pub adds_once : {t : IntTy}
       → int_type t ≡ type
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
   adds_once is_integer like is_kind n a P Q why =
       let instance kind = at_type type like in
       let Why =
-        λ (b : Bool). Justifies a.lifetime a.address (adds n) b (mean P) λ old. mean (Q old) in
+        λ (b : Bol). Justifies a.lifetime a.address (adds n) b (mean P) λ old. mean (Q old) in
       implementing (retyped ty f sum src.sync-atomic-plain-impl-Atomic-u8-swap) arguments
         (a_method B (record a { action = adds n }) P Q) K found
         (λ i.
@@ -246,13 +246,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                   (adds_content true is_kind is is_integer n) shown (is.is_named environment)
             past_copies refl
             returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+            leaving [ "post" ] refl (chosing _ (old, refl) itself)
           old ←
               stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
                 (adds_content false is_kind is is_integer n) shown (is.is_named environment)
           past_copies refl
           returning refl
-          leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          leaving [ "post" ] refl (chosing _ (old, refl) itself)
 
   pub exchanges_once :
       AtAnyKind B
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
         arguments Method.exchange type
   exchanges_once like is_kind expected n a P Q why =
       let instance kind = at_type type like in
-      let Why = λ (b : Bool).
+      let Why = λ (b : Bol).
         Justifies a.lifetime a.address (exchanges expected n) b (mean P) λ old. mean (Q old) in
       implementing
         (retyped ty f Intrinsic.compare_exchange src.sync-atomic-plain-impl-Atomic-u8-exchange)
@@ -284,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                   shown (is.is_named environment)
             past_copies refl
             returning refl
-            leaving [ "post" ] refl (choosing _ (old, refl) itself)
+            leaving [ "post" ] refl (chosing _ (old, refl) itself)
           old ←
               stepping is_kind τ t (subst Why (is_earlier_order a.order e) why) is_within refl
                 (exchanges_content is false {expected = expected} {n = n} is_kind expected_typed
@@ -292,4 +292,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (B : Budget) (K : Known) {ty scalar 
                 shown (is.is_named environment)
           past_copies refl
           returning refl
-          leaving [ "post" ] refl (choosing _ (old, refl) itself)
+          leaving [ "post" ] refl (chosing _ (old, refl) itself)

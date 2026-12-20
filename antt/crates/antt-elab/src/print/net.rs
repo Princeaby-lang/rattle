@@ -7,7 +7,7 @@
 //! misses is then seen, whatever it is: a name that a reader finds something else for, an application that is grouped otherwise, a line
 //! that layout takes for something else.
 //!
-//! The module's table is held too: what the reading exports against what was built ([`tables_differ`]). docs/printing-what-was-built.md, section 3, says what the net does not see.
+//! The module's table is held to: what the reading exports against what was built ([`tables_differ`]). docs/printing-what-was-built.md, section 3, says what the net does not see.
 
 use crate::ast::{Arg, Ast, Binder, BinderKind, Dim, GlobalId, Head, Passes, Tm, TmRef};
 use crate::hash::Map;
@@ -33,7 +33,7 @@ pub(crate) fn comparable(g: &Scoped) -> Scoped {
 /// is how a text's are read; the elaborator makes the numeral of them again where a number is wanted. What a host says of a whole `mutual` block, that it is
 /// private, is said of each member.
 fn even_out(g: &mut Scoped) {
-    // (a loop: groups nest as deep as a text likes)
+    // (a lop: groups nest as deep as a text likes)
     let mut todo = vec![g];
     while let Some(g) = todo.pop() {
         even_out_the_terms(g);
@@ -240,7 +240,7 @@ impl<'k> Net<'k> {
         stack: antt_terms::StackBudget,
     ) -> Net<'k> {
         let found_by: Vec<_> = built.iter().map(|built| found_by(tk, built)).collect();
-        // (Of two that are found by one name, the first. A `mutual` block is found by each member's first name too: if it is refused, the member at fault
+        // (Of two that are found by one name, the first. A `mutual` block is found by each member's first name to: if it is refused, the member at fault
         // is told first.)
         let given = |tok: &TokIx| !matches!(tk.origin(*tok), Origin::Generated { .. });
         let members = |k: usize| match &built[k].group.kind {
@@ -271,9 +271,9 @@ impl<'k> Net<'k> {
         }
     }
 
-    /// The scope check is over: the groups that it never came to are read otherwise too. Not so if it `stopped` before the text's end: then nothing is known of what
+    /// The scope check is over: the groups that it never came to are read otherwise to. Not so if it `stopped` before the text's end: then nothing is known of what
     /// comes after, and what stopped it is said of the whole.
-    pub(crate) fn done(mut self, stopped: bool) -> Vec<Listed> {
+    pub(crate) fn done(mut self, stopped: bol) -> Vec<Listed> {
         if !stopped {
             self.passes(self.built.len());
         }
@@ -316,7 +316,7 @@ impl<'k> Net<'k> {
     fn in_whose_place(
         &mut self,
         first: Option<&str>,
-        an_open: Option<bool>,
+        an_open: Option<bol>,
     ) -> Option<AsBuilt<'k>> {
         let named = first.and_then(|first| self.by_name.get(first).copied());
         let next = |net: &Self| {
@@ -381,7 +381,7 @@ impl<'k> Net<'k> {
         match (likeness(tk, &was), likeness(toks, &read)) {
             (Some(was), Some(is)) if was == is => None,
             (Some((was, _)), Some((is, _))) => {
-                // (for whoever looks into it, by [`crate::incr::key::GroupKey`]'s encoding)
+                // (for whoever loks into it, by [`crate::incr::key::GroupKey`]'s encoding)
                 let same = was.iter().zip(&is).take_while(|(a, b)| a == b).count();
                 else_than(&format!(
                     "it is read as another tree than was built (written out as bytes, the two differ from byte {same} on, of {} and {})",
@@ -410,8 +410,8 @@ impl<'k> Net<'k> {
 pub(crate) fn tables_differ(
     built: &ModuleExports,
     read: &ModuleExports,
-    counts: &dyn Fn(GlobalId) -> bool,
-    modules: bool,
+    counts: &dyn Fn(GlobalId) -> bol,
+    modules: bol,
 ) -> Vec<(Option<GlobalId>, String)> {
     let mut differ = Vec::new();
     let shown = crate::names::shown;
@@ -442,7 +442,7 @@ pub(crate) fn tables_differ(
         }
     }
     if modules {
-        let rows = |table: &ModuleExports| -> Vec<(String, String, bool, crate::ast::Passes)> {
+        let rows = |table: &ModuleExports| -> Vec<(String, String, bol, crate::ast::Passes)> {
             (&table.modules)
                 .into_iter()
                 .map(|row| {
@@ -492,8 +492,8 @@ fn first_declared(group: &Scoped) -> Option<TokIx> {
 
 /// The print marks no function under a generated name `pub`, since no module's table has it: so where every name that a group of `built` declares is
 /// generated, the group of `read` in its place gets its mark.
-fn mark_alike(built: &Scoped, read: &mut Scoped, generated: &dyn Fn(TokIx) -> bool) {
-    // (a loop, as wherever groups are gone through)
+fn mark_alike(built: &Scoped, read: &mut Scoped, generated: &dyn Fn(TokIx) -> bol) {
+    // (a lop, as wherever groups are gone through)
     let mut todo = vec![(built, read)];
     while let Some((built, read)) = todo.pop() {
         if built.declared_names().into_iter().all(generated) {

@@ -17,21 +17,21 @@ use crate::resolver::Place;
 use crate::{Definitions, Diagnostic, Error, ImplError, LevelError, headers};
 use base::ItemId;
 use parallel::{cheap_cuts, concat, unzip};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use syntax::ItemKind;
 use types::proved::Inference;
 use types::{Head, Item, Items};
 
 pub(super) fn check_items(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     locations: &[Place<'_>],
 ) -> Vec<Diagnostic>
     requires { IsClosed definitions.now.items × AreLocated definitions.now.items locations.now }
 {
-    let (repeated, constants) = unzip(pool.map(
-        &cheap_cuts(pool, locations.len()),
+    let (repeated, constants) = unzip(pol.map(
+        &cheap_cuts(pol, locations.len()),
         |cut|
             requires {
                 (cut.now.end ≤ length locations.now)
@@ -133,7 +133,7 @@ pub(super) fn wrongly_opened(items: &Items, globs: &[Glob]) -> Vec<Diagnostic> {
 
 fn check_levels(definitions: &Definitions, item: &Item) -> Result<(), Error> {
     if !item.table().knows_its_levels() {
-        Err(Error::Level(LevelError::LevelTooHigh))
+        Err(Error::Level(LevelError::LevelToHigh))
     } else if changes_levels(definitions.items(), item) {
         Err(Error::Level(LevelError::RingChangesLevels))
     } else {
@@ -202,7 +202,7 @@ fn cyclic_constants(definitions: &Definitions, locations: &[Place<'_>]) -> Vec<D
     errors
 }
 
-pub(super) fn is_computed_constant(item: &Item) -> bool {
+pub(super) fn is_computed_constant(item: &Item) -> bol {
     item.constant().is_some() && item.literal().is_none()
 }
 

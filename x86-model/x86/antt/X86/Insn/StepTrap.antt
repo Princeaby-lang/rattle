@@ -9,11 +9,11 @@ use X86.Config.Choice.Choice.{
   taskEffectsFree, untakenBranchTraps, untakenBranchTrapsIfHeld, xbeginSkipsStep,
 }
 use X86.Config.Quirk.{Quirk}
-use X86.Init.{Bool, eqBits, eqBool, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌}
+use X86.Init.{Bol, eqBits, eqBol, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌}
 use X86.Insn.General.Branch
 use X86.Insn.General.StringInstr
 use X86.Insn.System.WaitInstr.{skipsDebug}
-use X86.Sem.Sem.{Sem, anyBool, pure, quirk, regs, shows, showsBare, showsIf, usually, ◌>>=◌}
+use X86.Sem.Sem.{Sem, anyBol, pure, quirk, regs, shows, showsBare, showsIf, usually, ◌>>=◌}
 use X86.State.Mode.{Regs-inV86Mode, Regs-trapPending}
 use X86.State.Regs.{Regs, eqInterruptShadow}
 use X86.State.Regs.InterruptShadow.{movSs}
@@ -118,7 +118,7 @@ Instr-control (move (Move.cfcmovcc cond _ _)) = cfcmov cond
 Instr-control _ = plain
 
 -- Apart from LTR and VMLOAD, only a task switch changes TR.
-unfoldable pub Instr-switchedTask : (start now : Regs) → Instr → Bool
+unfoldable pub Instr-switchedTask : (start now : Regs) → Instr → Bol
 Instr-switchedTask start now (privileged (ltr _)) = false
 Instr-switchedTask start now (svm (SvmOp.vmload _)) = false
 Instr-switchedTask start now _ = now.tr.selector.index != start.tr.selector.index
@@ -126,7 +126,7 @@ Instr-switchedTask start now _ = now.tr.selector.index != start.tr.selector.inde
 -- Whether a trap follows an instruction that starts or ends with TF set: usually if it starts
 -- so. A second load of SS, or a cache flush, that stops to let an interrupt in may or may not trap.
 -- One that runs again traps once it is done. SDM 3B 20.3.1.4, APM 2 13.1.4, APX 4.2.8.
-unfoldable pub Instr-singleStepTrap : (start : Regs) (i : Instr) → Sem Bool
+unfoldable pub Instr-singleStepTrap : (start : Regs) (i : Instr) → Sem Bol
 Instr-singleStepTrap start i = do
   let before = start.systemFlags.tf
   let after = (← regs).systemFlags.tf
@@ -142,12 +142,12 @@ Instr-singleStepTrap start i = do
         | syscall ↦ if postponed then shows heldStepTraps else pure after
         | sysenter ↦ pure after
         | int1 ↦ pure after
-        | interruptible ↦ if before && restarts then anyBool else pure before
+        | interruptible ↦ if before && restarts then anyBol else pure before
         | retried ↦ pure (before && ! restarts)
         | xbegin ↦ do
           pure (before && ! (← showsIf xbeginSkipsStep (start.interruptShadow != movSs)))
         | mwait ↦ do pure (before && ! (← skipsDebug))
-        | cfcmov cond ↦ if before && ! Cond-holds start.flags cond then anyBool else pure before
+        | cfcmov cond ↦ if before && ! Cond-holds start.flags cond then anyBol else pure before
         | near _ ↦ pure before
         | farTransfer ↦ pure before
         | uiret ↦ pure before
@@ -157,7 +157,7 @@ Instr-singleStepTrap start i = do
 -- The same when only branches are stepped. System calls and their returns usually count and INT
 -- does not, but may if it switches tasks or CR4.VME may redirect it. Entries under FRED never do.
 -- SDM 3A 8.3.3, 3B 20.4.3, APM 2 13.1.6.
-unfoldable pub Instr-branchStepTrap : (start : Regs) (i : Instr) → Sem Bool
+unfoldable pub Instr-branchStepTrap : (start : Regs) (i : Instr) → Sem Bol
 Instr-branchStepTrap start i =
     let fred = start.cr4.fred && start.efer.lma in
     elim (Instr-control i) [
@@ -168,7 +168,7 @@ Instr-branchStepTrap start i =
       | int1 ↦ Instr-singleStepTrap start i
       | int ↦ do
         if Instr-switchedTask start (← regs) i then showsBare taskEffectsFree
-            else if Regs-inV86Mode start && start.cr4.vme then anyBool
+            else if Regs-inV86Mode start && start.cr4.vme then anyBol
             else showsIf kernelBranchStepFree (! fred)
       | syscall ↦
           if fred
@@ -178,8 +178,8 @@ Instr-branchStepTrap start i =
           if fred
           then pure false
           else do usually kernelBranchStepFree (← Instr-singleStepTrap start i)
-      | uiret ↦ anyBool
-      | xbegin ↦ anyBool
+      | uiret ↦ anyBol
+      | xbegin ↦ anyBol
       | mwait ↦ pure false
       | interruptible ↦ pure false
       | retried ↦ pure false
@@ -187,7 +187,7 @@ Instr-branchStepTrap start i =
       | plain ↦ pure false
     ]
 
-unfoldable pub Instr-writesMsr : Instr → Bool
+unfoldable pub Instr-writesMsr : Instr → Bol
 Instr-writesMsr (privileged wrmsr) = true
 Instr-writesMsr (privileged wrmsrns) = true
 Instr-writesMsr (privileged wrmsrlist) = true
@@ -195,10 +195,10 @@ Instr-writesMsr (privileged (wrmsrnsImm _ _)) = true
 Instr-writesMsr _ = false
 
 -- With TF set, an MSR write that flips DEBUGCTL.BTF may trap or not.
-unfoldable pub Instr-stepTrap : (start : Regs) (i : Instr) → Sem Bool
+unfoldable pub Instr-stepTrap : (start : Regs) (i : Instr) → Sem Bol
 Instr-stepTrap start i = do
   now ← regs
   if ! start.systemFlags.tf && ! now.systemFlags.tf then pure false
-      else if Instr-writesMsr i && now.debug.debugCtl.btf != start.debug.debugCtl.btf then anyBool
+      else if Instr-writesMsr i && now.debug.debugCtl.btf != start.debug.debugCtl.btf then anyBol
       else if start.debug.debugCtl.btf then Instr-branchStepTrap start i
       else Instr-singleStepTrap start i

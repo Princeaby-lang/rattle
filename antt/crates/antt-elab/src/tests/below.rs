@@ -20,25 +20,25 @@ const A: &str = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\nabbrev pub
 const B: &str = "from A use N, x\n\nabbrev pub y : N\ny = x\n";
 
 /// A folder for one test's directories, removed at the end.
-struct Room(PathBuf);
+struct Rom(PathBuf);
 
-impl Room {
-    fn new(tag: &str) -> Room {
-        let root = std::env::temp_dir().join(format!(
+impl Rom {
+    fn new(tag: &str) -> Rom {
+        let rot = std::env::temp_dir().join(format!(
             "antt-below-{tag}{}-{}",
             archive::tag(),
             std::process::id()
         ));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).expect("a folder");
-        Room(root)
+        let _ = std::fs::remove_dir_all(&rot);
+        std::fs::create_dir_all(&rot).expect("a folder");
+        Rom(rot)
     }
     fn dir(&self, name: &str) -> PathBuf {
         self.0.join(name)
     }
 }
 
-impl Drop for Room {
+impl Drop for Rom {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
@@ -84,14 +84,14 @@ fn try_check(
     let map: Map<String, String> = (texts.iter())
         .map(|(n, s)| (n.to_string(), s.to_string()))
         .collect();
-    let root = texts.last().expect("a module").0.to_string();
+    let rot = texts.last().expect("a module").0.to_string();
     antt_terms::with_large_stack(move |stack| {
         let opts = under(CheckOptions {
             cache: own.map(|dir| Cache { dir, threads: 0 }),
             cache_below: below,
             ..CheckOptions::on(stack)
         });
-        check_modules(&[root], &mut MemoryModules(map), opts)
+        check_modules(&[rot], &mut MemoryModules(map), opts)
     })
 }
 
@@ -99,18 +99,18 @@ fn of<'a>(c: &'a LibraryChecked, m: &str) -> &'a ModuleReport {
     (c.modules.iter().find(|r| r.name == m)).unwrap_or_else(|| panic!("{m} is not reported"))
 }
 
-fn loaded(r: &ModuleReport) -> bool {
+fn loaded(r: &ModuleReport) -> bol {
     matches!(r.origin, ModuleOrigin::Artifact { .. })
 }
 
 /// Whether `r`'s checked file was read in `dir`.
-fn read_in(r: &ModuleReport, dir: &Path) -> bool {
+fn read_in(r: &ModuleReport, dir: &Path) -> bol {
     r.checked_file_at
         .as_ref()
         .is_some_and(|at| at.starts_with(dir))
 }
 
-fn all_admitted(c: &LibraryChecked) -> bool {
+fn all_admitted(c: &LibraryChecked) -> bol {
     (c.modules.iter())
         .all(|r| r.stopped.is_none() && r.decls.iter().all(|d| d.status == Status::Admitted))
 }
@@ -139,24 +139,24 @@ pub(super) fn holds(dir: &Path) -> Vec<(PathBuf, Vec<u8>, std::time::SystemTime)
 }
 
 /// A directory filled by a check of `texts` of its own.
-fn filled(room: &Room, name: &str, texts: &[(&str, &str)]) -> PathBuf {
-    let dir = room.dir(name);
+fn filled(rom: &Rom, name: &str, texts: &[(&str, &str)]) -> PathBuf {
+    let dir = rom.dir(name);
     assert!(all_admitted(&check(texts, Some(dir.clone()), Vec::new())));
     assert!(!holds(&dir).is_empty());
     dir
 }
 
 /// Files below are taken where they lie: the modules are loaded from them, the report says where each was read,
-/// nothing is written into the cache's own directory (there is nothing to save), and nothing below changes. So too where
+/// nothing is written into the cache's own directory (there is nothing to save), and nothing below changes. So to where
 /// the caller wants no session, and the modules are left unopened on the word of their files' heads.
 #[test]
 fn a_file_below_is_taken_where_it_lies_and_nothing_is_written() {
-    let room = Room::new("taken");
+    let rom = Rom::new("taken");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     let before = holds(&x);
     for session_wanted in [true, false] {
-        let own = room.dir(&format!("own-{session_wanted}"));
+        let own = rom.dir(&format!("own-{session_wanted}"));
         let c = check_under(
             &texts,
             Some(own.clone()),
@@ -185,13 +185,13 @@ fn a_file_below_is_taken_where_it_lies_and_nothing_is_written() {
     }
 }
 
-/// A directory is looked into only for the modules whose names it holds. What it does not hold is elaborated from
+/// A directory is loked into only for the modules whose names it holds. What it does not hold is elaborated from
 /// source, as if the file were not there, and saved in the cache's own directory.
 #[test]
 fn a_module_is_taken_only_from_a_directory_that_holds_its_name() {
-    let room = Room::new("scope");
+    let rom = Rom::new("scope");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     let before = holds(&x);
     for (tag, scope, from_below) in [
         ("b", &["B"][..], &["B"][..]),
@@ -199,7 +199,7 @@ fn a_module_is_taken_only_from_a_directory_that_holds_its_name() {
         ("other", &["C", "AA", "a"], &[]),
         ("both", &["C", "B", "A"], &["A", "B"]),
     ] {
-        let own = room.dir(tag);
+        let own = rom.dir(tag);
         let c = check(&texts, Some(own.clone()), vec![holding(x.clone(), scope)]);
         assert!(all_admitted(&c), "{tag}");
         for m in ["A", "B"] {
@@ -228,11 +228,11 @@ fn a_module_is_taken_only_from_a_directory_that_holds_its_name() {
 /// The built-in modules are loaded from the first directory that may hold `Prim` and has their file. A damaged file costs only its time, and none is written.
 #[test]
 fn a_directory_that_may_hold_prim_lends_the_built_in_modules() {
-    let room = Room::new("built-in");
+    let rom = Rom::new("built-in");
     let texts = [("A", A), ("B", B)];
-    let (x, bare) = (filled(&room, "x", &texts), room.dir("bare"));
+    let (x, bare) = (filled(&rom, "x", &texts), rom.dir("bare"));
     let run = |tag: &str, scope: &[&str]| {
-        let (own, before) = (room.dir(tag), holds(&x));
+        let (own, before) = (rom.dir(tag), holds(&x));
         let below = vec![all_of(bare.clone()), holding(x.clone(), scope)];
         let c = check(&texts, Some(own.clone()), below);
         assert!(all_admitted(&c) && holds(&own).is_empty() && holds(&x) == before);
@@ -247,13 +247,13 @@ fn a_directory_that_may_hold_prim_lends_the_built_in_modules() {
 }
 
 /// Where a module's file lies in two places, the first is the module's: the cache's own directory before any below,
-/// and those below in the list's order. Whatever is met first counts, usable or not: no later place is looked at.
+/// and those below in the list's order. Whatever is met first counts, usable or not: no later place is loked at.
 #[test]
 fn of_two_files_the_first_that_is_met_is_the_modules() {
-    let room = Room::new("order");
+    let rom = Rom::new("order");
     let texts = [("A", A), ("B", B)];
-    let (x1, x2) = (filled(&room, "x1", &texts), filled(&room, "x2", &texts));
-    let own = filled(&room, "own", &texts);
+    let (x1, x2) = (filled(&rom, "x1", &texts), filled(&rom, "x2", &texts));
+    let own = filled(&rom, "own", &texts);
     let (before1, before2) = (holds(&x1), holds(&x2));
     let both =
         |first: &PathBuf, second: &PathBuf| vec![all_of(first.clone()), all_of(second.clone())];
@@ -262,14 +262,14 @@ fn of_two_files_the_first_that_is_met_is_the_modules() {
     assert!(loaded(of(&c, "A")) && read_in(of(&c, "A"), &own));
     // the list's order
     for (first, second) in [(&x1, &x2), (&x2, &x1)] {
-        let c = check(&texts, Some(room.dir("empty")), both(first, second));
+        let c = check(&texts, Some(rom.dir("empty")), both(first, second));
         assert!(loaded(of(&c, "A")) && read_in(of(&c, "A"), first));
     }
-    // a file that is no checked file, met first, hides a good one
-    let junk = room.dir("junk");
+    // a file that is no checked file, met first, hides a god one
+    let junk = rom.dir("junk");
     std::fs::create_dir_all(&junk).expect("a folder");
     std::fs::write(junk.join("A.oantt"), b"no checked file").expect("written");
-    let over = room.dir("over-junk");
+    let over = rom.dir("over-junk");
     let c = check(&texts, Some(over.clone()), both(&junk, &x1));
     let a = of(&c, "A");
     assert!(
@@ -296,14 +296,14 @@ fn of_two_files_the_first_that_is_met_is_the_modules() {
 /// read what has changed: the check answers as one without any cache.
 #[test]
 fn a_stale_file_below_is_not_believed() {
-    let room = Room::new("stale");
-    let x = filled(&room, "x", &[("A", A), ("B", B)]);
+    let rom = Rom::new("stale");
+    let x = filled(&rom, "x", &[("A", A), ("B", B)]);
     let before = holds(&x);
     // `x` is now of another type, at which `B`'s `y = x` is ill typed
     let edited = A.replace("abbrev pub x : N\nx = z", "abbrev pub x : N → N\nx = s");
     assert_ne!(edited, A);
     let texts = [("A", &edited[..]), ("B", B)];
-    let own = room.dir("own");
+    let own = rom.dir("own");
     let c = check(&texts, Some(own), vec![all_of(x.clone())]);
     let fresh = check(&texts, None, Vec::new());
     for m in ["A", "B"] {
@@ -326,14 +326,14 @@ fn a_stale_file_below_is_not_believed() {
 /// written over this `A`, and is not believed where it was written over another.
 #[test]
 fn what_a_file_below_shows_is_read_again_for_a_later_reader() {
-    let room = Room::new("read-again");
+    let rom = Rom::new("read-again");
     let (b, c) = ("pub from A use N, x\n", B.replace("from A ", "from B "));
     let other = A.replace("abbrev pub x : N\nx = z", "abbrev pub x : N → N\nx = s");
-    let x = filled(&room, "x", &[("A", A), ("B", b), ("C", &c)]);
-    let y = filled(&room, "y", &[("A", &other), ("B", b)]);
+    let x = filled(&rom, "x", &[("A", A), ("B", b), ("C", &c)]);
+    let y = filled(&rom, "y", &[("A", &other), ("B", b)]);
     for (a, lower, holds) in [(A, &x, true), (&other[..], &y, false)] {
         let below = vec![holding(lower.clone(), &["A", "B"]), all_of(x.clone())];
-        let own = room.dir(&format!("own-{holds}"));
+        let own = rom.dir(&format!("own-{holds}"));
         let texts = [("A", a), ("B", b), ("C", &c)];
         let checked = check_under(&texts, Some(own), below, |o| CheckOptions {
             session_wanted: false,
@@ -345,17 +345,17 @@ fn what_a_file_below_shows_is_read_again_for_a_later_reader() {
     }
 }
 
-/// A file below that still holds after an edit to a module that it looked at is taken where it lies, in every run. No copy
+/// A file below that still holds after an edit to a module that it loked at is taken where it lies, in every run. No copy
 /// of it is made: it states nothing of that module but what it read.
 #[test]
 fn a_file_below_that_still_holds_is_taken_where_it_lies() {
-    let room = Room::new("still-holds");
-    let x = filled(&room, "x", &[("A", A), ("B", B)]);
+    let rom = Rom::new("still-holds");
+    let x = filled(&rom, "x", &[("A", A), ("B", B)]);
     let before = holds(&x);
     // (a private definition more: `A`'s file is another, and nothing that `B` read has changed)
     let edited = format!("{A}\nhelper : N\nhelper = z\n");
     let texts = [("A", &edited[..]), ("B", B)];
-    let own = room.dir("own");
+    let own = rom.dir("own");
     for run in 0..2 {
         let c = check(&texts, Some(own.clone()), vec![all_of(x.clone())]);
         assert!(all_admitted(&c) && loaded(of(&c, "A")) == (run == 1));
@@ -373,8 +373,8 @@ fn a_file_below_that_still_holds_is_taken_where_it_lies() {
 /// copy with that line brought up to date goes into the cache's own directory, and is met first from then on.
 #[test]
 fn the_refreshed_copy_of_a_file_below_goes_into_the_caches_own_directory() {
-    let room = Room::new("refreshed");
-    let x = filled(&room, "x", &[("A", A), ("B", B)]);
+    let rom = Rom::new("refreshed");
+    let x = filled(&rom, "x", &[("A", A), ("B", B)]);
     let file = std::fs::read(x.join("B.oantt")).expect("read");
     let line = b"--@ reaches ";
     let at = (file.windows(line.len()).position(|w| w == line)).expect("the line");
@@ -388,7 +388,7 @@ fn the_refreshed_copy_of_a_file_below_goes_into_the_caches_own_directory() {
     std::fs::write(x.join("B.oantt"), forged).expect("written");
     let before = holds(&x);
     let texts = [("A", A), ("B", B)];
-    let own = room.dir("own");
+    let own = rom.dir("own");
     let c = check(&texts, Some(own.clone()), vec![all_of(x.clone())]);
     assert!(all_admitted(&c));
     assert!(
@@ -414,16 +414,16 @@ fn the_refreshed_copy_of_a_file_below_goes_into_the_caches_own_directory() {
 /// what it says inside.
 #[test]
 fn a_foreign_file_below_is_not_believed() {
-    let room = Room::new("foreign");
+    let rom = Rom::new("foreign");
     // (`A2` has `A`'s text, so that nothing but the name tells the two files apart)
-    let x = filled(&room, "x", &[("A", A), ("A2", A)]);
-    let z = room.dir("z");
+    let x = filled(&rom, "x", &[("A", A), ("A2", A)]);
+    let z = rom.dir("z");
     std::fs::create_dir_all(&z).expect("a folder");
     std::fs::copy(x.join("A2.oantt"), z.join("A.oantt")).expect("copied");
     let before = holds(&z);
     let c = check(
         &[("A", A), ("B", B)],
-        Some(room.dir("own")),
+        Some(rom.dir("own")),
         vec![all_of(z.clone())],
     );
     let a = of(&c, "A");
@@ -445,9 +445,9 @@ fn a_foreign_file_below_is_not_believed() {
 #[test]
 fn a_file_below_that_was_made_under_a_larger_step_limit_is_passed_over() {
     use antt_terms::store::Limits;
-    let room = Room::new("limits");
+    let rom = Rom::new("limits");
     let texts = [("A", A), ("B", B)];
-    let x = room.dir("x");
+    let x = rom.dir("x");
     let more = |o: CheckOptions| CheckOptions {
         limits: o.limits.with_max_steps(2 * Limits::DEFAULT_MAX_STEPS),
         ..o
@@ -459,7 +459,7 @@ fn a_file_below_that_was_made_under_a_larger_step_limit_is_passed_over() {
         more
     )));
     let before = holds(&x);
-    let c = check(&texts, Some(room.dir("own")), vec![all_of(x.clone())]);
+    let c = check(&texts, Some(rom.dir("own")), vec![all_of(x.clone())]);
     for m in ["A", "B"] {
         assert!(
             !loaded(of(&c, m)) && read_in(of(&c, m), &x),
@@ -470,7 +470,7 @@ fn a_file_below_that_was_made_under_a_larger_step_limit_is_passed_over() {
     // (and is taken by a run that has as much)
     let c = check_under(
         &texts,
-        Some(room.dir("own-more")),
+        Some(rom.dir("own-more")),
         vec![all_of(x.clone())],
         more,
     );
@@ -483,9 +483,9 @@ fn a_file_below_that_was_made_under_a_larger_step_limit_is_passed_over() {
 /// message names the file that was read.
 #[test]
 fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
-    let room = Room::new("bad");
+    let rom = Rom::new("bad");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     // every `"A.x"` of the file's interface line rewritten, its digest recomputed
     let a_below = x.join("A.oantt");
     let bytes = std::fs::read(&a_below).expect("read");
@@ -508,7 +508,7 @@ fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
     let before = holds(&x);
     let a_below = all_of(x.clone()).dir.join("A.oantt");
     // (where no marker can be put in the cache's own directory, here a plain file, that is said, and not "removed")
-    let no_folder = room.dir("a-file");
+    let no_folder = rom.dir("a-file");
     std::fs::write(&no_folder, b"").expect("written");
     let c = check(&texts, Some(no_folder), vec![all_of(x.clone())]);
     let said = (of(&c, "A").stopped.as_ref().expect("A in error"))
@@ -534,7 +534,7 @@ fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
         r#"{"form":"stays-below","on":{"not_yet_data":"what-the-system-said"}}"#,
     );
     assert_eq!(holds(&x), before);
-    let own = room.dir("own");
+    let own = rom.dir("own");
     let c = check(&texts, Some(own.clone()), vec![all_of(x.clone())]);
     let said = (of(&c, "A").stopped.as_ref().expect("A in error this run"))
         .message
@@ -558,9 +558,9 @@ fn a_bad_file_below_is_hidden_by_a_marker_in_the_caches_own_directory() {
 /// Without a cache nothing is read from below; and a long name's file lies under `long/` below as in a cache.
 #[test]
 fn no_cache_no_reading_below_and_a_long_name_is_found() {
-    let room = Room::new("rest");
+    let rom = Rom::new("rest");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     let before = holds(&x);
     let c = check(&texts, None, vec![all_of(x.clone())]);
     for m in ["A", "B"] {
@@ -570,18 +570,18 @@ fn no_cache_no_reading_below_and_a_long_name_is_found() {
         );
     }
     // (a cache's own directory that is no directory holds no file, and hides none below)
-    let file = room.dir("a-file");
+    let file = rom.dir("a-file");
     std::fs::write(&file, b"").expect("written");
     let c = check(&texts, Some(file), vec![all_of(x.clone())]);
     assert!(loaded(of(&c, "A")) && read_in(of(&c, "A"), &x));
     assert_eq!(holds(&x), before);
     let long = "L".repeat(Cache::LONGEST_NAME_SPELLED + 1);
     let texts = [(&long[..], A)];
-    let y = filled(&room, "y", &texts);
+    let y = filled(&rom, "y", &texts);
     let before = holds(&y);
     let below = holding(y.clone(), &[&long]);
     let long_names = below.dir.join("long");
-    let c = check(&texts, Some(room.dir("own")), vec![below]);
+    let c = check(&texts, Some(rom.dir("own")), vec![below]);
     assert!(loaded(of(&c, &long)) && read_in(of(&c, &long), &long_names));
     assert_eq!(holds(&y), before);
 }
@@ -591,18 +591,18 @@ fn no_cache_no_reading_below_and_a_long_name_is_found() {
 /// and no report comes of which a verdict could be made.
 #[test]
 fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
-    let room = Room::new("apart");
+    let rom = Rom::new("apart");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
-    let link = room.dir("link-to-x");
+    let x = filled(&rom, "x", &texts);
+    let link = rom.dir("link-to-x");
     std::os::unix::fs::symlink(&x, &link).expect("a link");
     // (a cache whose folder `records` is a link to `x`; a directory whose folder `long` is one)
-    let (linked, links_back) = (room.dir("linked"), room.dir("links-back"));
+    let (linked, links_back) = (rom.dir("linked"), rom.dir("links-back"));
     for (dir, folder) in [(&linked, "records"), (&links_back, "long")] {
         std::fs::create_dir_all(dir).expect("a folder");
         std::os::unix::fs::symlink(&x, dir.join(folder)).expect("a link");
     }
-    let before = holds(&room.0);
+    let before = holds(&rom.0);
     // (`A` is edited, so that a session that went on would have something to save)
     let edited = format!("{A}\nhelper : N\nhelper = z\n");
     let texts = [("A", &edited[..]), ("B", B)];
@@ -622,7 +622,7 @@ fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
         (
             "by dots through what is not there",
             x.clone(),
-            room.dir("no").join("..").join("x"),
+            rom.dir("no").join("..").join("x"),
         ),
         ("records", x.clone(), x.join("records")),
         ("holds it", x.join("own"), x.clone()),
@@ -632,7 +632,7 @@ fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
             x.clone(),
         ),
     ] {
-        let list = vec![all_of(room.dir("elsewhere")), all_of(below)];
+        let list = vec![all_of(rom.dir("elsewhere")), all_of(below)];
         match try_check(&texts, Some(own), list, |o| o) {
             Err(SessionRefused::NotApart(said)) => {
                 assert!(
@@ -642,16 +642,16 @@ fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
             }
             other => panic!("{tag}: {:?}", other.map(|c| c.modules.len())),
         }
-        assert_eq!(holds(&room.0), before, "{tag}");
+        assert_eq!(holds(&rom.0), before, "{tag}");
     }
     // a link that leads nowhere, on the path of a folder that is read or written: what the session made there would lie
-    // where the link points, which may be the other's folder. It cannot be told, so that is refused too
-    let (to_be, dangling) = (room.dir("to-be-made"), room.dir("dangling"));
+    // where the link points, which may be the other's folder. It cannot be told, so that is refused to
+    let (to_be, dangling) = (rom.dir("to-be-made"), rom.dir("dangling"));
     std::os::unix::fs::symlink(&to_be, &dangling).expect("a link");
-    let half = room.dir("half");
+    let half = rom.dir("half");
     std::fs::create_dir_all(&half).expect("a folder");
     std::os::unix::fs::symlink(to_be.join("long"), half.join("long")).expect("a link");
-    let before = holds(&room.0);
+    let before = holds(&rom.0);
     for (tag, own, below) in [
         (
             "below leads to a cache that is not made yet",
@@ -668,12 +668,12 @@ fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
             }
             other => panic!("{tag}: {:?}", other.map(|c| c.modules.len())),
         }
-        assert_eq!(holds(&room.0), before, "{tag}");
+        assert_eq!(holds(&rom.0), before, "{tag}");
     }
     // (side by side is apart, also where one name begins with the other's; and the empty path is the working directory)
     let c = check(
         &texts,
-        Some(room.dir("xx")),
+        Some(rom.dir("xx")),
         vec![all_of(x.clone()), all_of(PathBuf::new())],
     );
     assert!(all_admitted(&c));
@@ -683,9 +683,9 @@ fn a_directory_below_that_does_not_lie_apart_from_the_cache_is_refused() {
 #[test]
 fn every_road_into_a_session_reads_below() {
     use crate::session::entry::{Entry, ImportLine};
-    let room = Room::new("roads");
+    let rom = Rom::new("roads");
     let texts = [("A", A), ("B", B)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     let before = holds(&x);
     let modules = || -> MemoryModules {
         MemoryModules((texts.iter().map(|(n, s)| (n.to_string(), s.to_string()))).collect())
@@ -699,7 +699,7 @@ fn every_road_into_a_session_reads_below() {
         ..CheckOptions::on(stack)
     };
     // a file check
-    let (own, below, mut lib) = (room.dir("file"), all_of(x.clone()), modules());
+    let (own, below, mut lib) = (rom.dir("file"), all_of(x.clone()), modules());
     let c = antt_terms::with_large_stack(move |stack| {
         crate::session::check_with("from B use y\n", "M", &mut lib, over(own, below, stack))
     });
@@ -712,7 +712,7 @@ fn every_road_into_a_session_reads_below() {
         );
     }
     // a front end's entry: nothing had to be elaborated, so nothing is saved
-    let (own, below, mut lib) = (room.dir("entry"), all_of(x.clone()), modules());
+    let (own, below, mut lib) = (rom.dir("entry"), all_of(x.clone()), modules());
     let saved = own.clone();
     antt_terms::with_large_stack(move |stack| {
         let line = ImportLine {
@@ -725,7 +725,7 @@ fn every_road_into_a_session_reads_below() {
     assert_eq!(holds(&saved), Vec::new());
     assert_eq!(holds(&x), before);
     // (the control: with no directory below, the entry's imports are elaborated and saved)
-    let (own, mut lib) = (room.dir("entry-alone"), modules());
+    let (own, mut lib) = (rom.dir("entry-alone"), modules());
     let saved = own.clone();
     antt_terms::with_large_stack(move |stack| {
         let line = ImportLine {
@@ -757,16 +757,16 @@ fn every_road_into_a_session_reads_below() {
 
 /// A CHECKED FILE IN PART that lies below is not taken: not for its module, which is made from its text though all that is amiss in it is a skip, and has its file in the
 /// cache's own directory from then on; and so not for what reads the module either, which goes by that file. What lies below is for handing on, and nobody may take such a file for an admitted
-/// module's. The run says what a run over no cache says, row by row, and nothing below changes. So too where the caller wants no session.
+/// module's. The run says what a run over no cache says, row by row, and nothing below changes. So to where the caller wants no session.
 #[test]
 fn a_checked_file_in_part_is_not_taken_from_below() {
     let fails =
-        "abbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n";
-    let waits = "from A use good, bad\n\nabbrev pub fine : Type 1\nfine = good\n\nabbrev pub waits : Type 1\nwaits = bad\n";
-    let top = "from A use good\nfrom S use fine\n\nabbrev pub b : Type 1\nb = fine\n";
+        "abbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n";
+    let waits = "from A use god, bad\n\nabbrev pub fine : Type 1\nfine = god\n\nabbrev pub waits : Type 1\nwaits = bad\n";
+    let top = "from A use god\nfrom S use fine\n\nabbrev pub b : Type 1\nb = fine\n";
     let texts = [("A", fails), ("S", waits), ("B", top)];
-    let room = Room::new("in-part");
-    let low = room.dir("low");
+    let rom = Rom::new("in-part");
+    let low = rom.dir("low");
     check(&texts, Some(low.clone()), Vec::new());
     let head = |dir: &Path, module: &str| {
         let bytes = std::fs::read(dir.join(format!("{module}.oantt"))).expect("a file");
@@ -802,7 +802,7 @@ fn a_checked_file_in_part_is_not_taken_from_below() {
     let uncached = check(&texts, None, Vec::new());
     assert_eq!(rows(&uncached).len(), 2, "PREMISE");
     for session_wanted in [true, false] {
-        let own = room.dir(&format!("own-{session_wanted}"));
+        let own = rom.dir(&format!("own-{session_wanted}"));
         for run in 1..=2 {
             let c = check_under(
                 &texts,
@@ -849,8 +849,8 @@ fn a_checked_file_in_part_is_not_taken_from_below() {
     }
 }
 
-/// The one door by which the place of a file that was read leaves `session/below.rs` as a path is `ReadFrom::told`, and
-/// two lines call it, each for a report: of a module that was visited, and of a root that stands as judged. (What that file's head says of writes rests on this.)
+/// The one dor by which the place of a file that was read leaves `session/below.rs` as a path is `ReadFrom::told`, and
+/// two lines call it, each for a report: of a module that was visited, and of a rot that stands as judged. (What that file's head says of writes rests on this.)
 #[test]
 fn the_place_of_a_file_that_was_read_goes_out_to_the_report_alone() {
     let sources = [
@@ -889,10 +889,10 @@ fn the_place_of_a_file_that_was_read_goes_out_to_the_report_alone() {
 /// What is fetched ahead of a module's turn is held to the file's checksum, as what is read at the turn is: a file whose head holds and whose body does not is not taken.
 #[test]
 fn a_damaged_file_below_that_is_fetched_ahead_is_not_taken() {
-    let room = Room::new("fetched-sum");
+    let rom = Rom::new("fetched-sum");
     let c_text = "from A use N\nfrom B use y\n\npub c : N\nc = y\n";
     let texts = [("A", A), ("B", B), ("C", c_text)];
-    let x = filled(&room, "x", &texts);
+    let x = filled(&rom, "x", &texts);
     let file = x.join(crate::session::FileBelow::Checked("B").place_in(Path::new("")));
     let mut bytes = std::fs::read(&file).expect("read");
     let body = crate::artifact::Header::parse(&bytes)
@@ -900,7 +900,7 @@ fn a_damaged_file_below_that_is_fetched_ahead_is_not_taken() {
         .body_start;
     bytes[body + 1] ^= 1;
     std::fs::write(&file, bytes).expect("written");
-    let c = check_under(&texts, Some(room.dir("own")), vec![all_of(x)], |o| {
+    let c = check_under(&texts, Some(rom.dir("own")), vec![all_of(x)], |o| {
         CheckOptions {
             session_wanted: false,
             places: Some(std::sync::Arc::new(crate::session::Drawn(2, 1))),

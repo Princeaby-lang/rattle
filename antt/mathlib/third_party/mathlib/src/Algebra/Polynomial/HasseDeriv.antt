@@ -5,7 +5,7 @@
 --
 -- # Hasse derivative of polynomials
 --
--- The `k`th Hasse derivative of a polynomial ∑ a_i X^i is ∑ (i choose k) a_i X^(i-k). It is a
+-- The `k`th Hasse derivative of a polynomial ∑ a_i X^i is ∑ (i chose k) a_i X^(i-k). It is a
 -- variant of the usual derivative, and satisfies
 -- `k ! * (Polynomial.hasse_deriv k f) ≡ (Polynomial.derivative ^⟨ k ⟩) f`. The main benefit is that
 -- is gives an atomic way of talking about expressions such as
@@ -21,7 +21,7 @@
 -- * `Polynomial.hasse_deriv-one`: the `1`st Hasse derivative is the usual derivative
 -- * `Polynomial.factorial-smul-hasse_deriv`: the identity
 --   `k ! • (D k f) ≡ (Polynomial.derivative ^⟨ k ⟩) f`
--- * `Polynomial.hasse_deriv-comp`: the identity D k ∘ D l = (k + l choose k) • D (k + l)
+-- * `Polynomial.hasse_deriv-comp`: the identity D k ∘ D l = (k + l chose k) • D (k + l)
 -- * `Polynomial.hasse_deriv-mul`:
 --   the "Leibniz rule" `D k (f * g) ≡ ∑∈ (antidiagonal k) λ ij. D ij.0 f * D ij.1 g`
 --
@@ -125,10 +125,10 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Commute.Nat use cast-Commute
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-succ, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-eq-zero_iff, choose-eq-zero_of_lt, choose-mul, choose-one_right,
-      choose-succ_right_eq, choose-zero_right, choose_self, choose_symm_add
-  pub from mathlib.Data.Nat.Choose.Vandermonde.Nat use add-choose-eq
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-eq-zero_iff, chose-eq-zero_of_lt, chose-mul, chose-one_right,
+      chose-succ_right_eq, chose-zero_right, chose_self, chose_symm_add
+  pub from mathlib.Data.Nat.Chose.Vandermonde.Nat use add-chose-eq
   unfoldable pub from mathlib.Base.Nat.Nat use sub
   unfoldable pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
@@ -154,38 +154,38 @@ pub mod Polynomial where
 
 pub mod Polynomial where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
-    -- The `k`th Hasse derivative of a polynomial ∑ a_i X^i is ∑ (i choose k) a_i X^(i-k). It
+    -- The `k`th Hasse derivative of a polynomial ∑ a_i X^i is ∑ (i chose k) a_i X^(i-k). It
     -- satisfies `k ! * (hasse_deriv k f) ≡ (derivative ^⟨ k ⟩) f`.
     unfoldable pub hasse_deriv : (k : ℕ) → R [X] →ₗ⟨ R ⟩ R [X]
-    hasse_deriv k = lsum λ i. monomial (i - k) ∘ₗ DistribSMul.to_linear_map R R (Nat.choose i k)
+    hasse_deriv k = lsum λ i. monomial (i - k) ∘ₗ DistribSMul.to_linear_map R R (Nat.chose i k)
 
     pub hasse_deriv_apply : (k : ℕ) (f : R [X])
-        → ⟦ hasse_deriv k ⟧ f ≡ sum f λ i r. monomial· (i - k) (ℕ↑ (Nat.choose i k) * r)
+        → ⟦ hasse_deriv k ⟧ f ≡ sum f λ i r. monomial· (i - k) (ℕ↑ (Nat.chose i k) * r)
     unfolding DFunLike.coe hasse_deriv
     hasse_deriv_apply k f =
         lsum_apply _ f
         ∙ ap (sum f) (
             fun_ext λ i. fun_ext λ r. ap (DFunLike.coe (monomial {R = R} (i - k))) (
-              DistribSMul.to_linear_map_apply R R (Nat.choose i k) r
-              ∙ nsmul-eq-mul (Nat.choose i k) r))
+              DistribSMul.to_linear_map_apply R R (Nat.chose i k) r
+              ∙ nsmul-eq-mul (Nat.chose i k) r))
 
     pub hasse_deriv-coeff : (k : ℕ) (f : R [X]) (n : ℕ)
-        → ⟦ coeff (⟦ hasse_deriv k ⟧ f) ⟧ n ≡ ℕ↑ (Nat.choose (n + k) k) * ⟦ coeff f ⟧ (n + k)
+        → ⟦ coeff (⟦ hasse_deriv k ⟧ f) ⟧ n ≡ ℕ↑ (Nat.chose (n + k) k) * ⟦ coeff f ⟧ (n + k)
     unfolding AddMonoidAlgebra.coeff_equiv DFunLike.coe coeff
     hasse_deriv-coeff k f n =
         rw (hasse_deriv_apply, coeff-sum, sum_def,
             Finset.sum-eq-single {M = R} {s = support f}
-              {f = λ n'. ⟦ coeff (monomial· (n' - k) (ℕ↑ (Nat.choose n' k) * ⟦ coeff f ⟧ n')) ⟧ n}
+              {f = λ n'. ⟦ coeff (monomial· (n' - k) (ℕ↑ (Nat.chose n' k) * ⟦ coeff f ⟧ n')) ⟧ n}
               (n + k)
               (λ i _ hink. rw coeff-monomial (
                 by_em (i < k)
-                  (λ hik. simp (Nat.choose-eq-zero_of_lt hik, the (Nat.cast-zero {R = R}),
+                  (λ hik. simp (Nat.chose-eq-zero_of_lt hik, the (Nat.cast-zero {R = R}),
                     zero-mul {M₀ = R} _, ite_self))
                   λ hik. dec (
                     by_cases_on
                       (enc hink
                         & in_not hik
-                        & enc (ite_cases (i - k ≡ᵖ n) (ℕ↑ (Nat.choose i k) * ⟦ coeff f ⟧ i) 𝟘))
+                        & enc (ite_cases (i - k ≡ᵖ n) (ℕ↑ (Nat.chose i k) * ⟦ coeff f ⟧ i) 𝟘))
                       (reify atomₛ) (omega only nat_arith))))
               λ h. simp (let a : ⟦ coeff f ⟧ (n + k) ≡ 𝟘 = not_mem-support_iff.0 h in a,
                 mul-zero {M₀ = R} _, monomial-zero_right),
@@ -200,7 +200,7 @@ pub mod Polynomial where
         ∙ ap (sum f) (
             fun_ext λ i. fun_ext λ r.
               ap (λ c. monomial· i (c * r))
-                (ap (ℕ↑ {R = R}) (Nat.choose-zero_right i) ∙ Nat.cast-one)
+                (ap (ℕ↑ {R = R}) (Nat.chose-zero_right i) ∙ Nat.cast-one)
               ∙ ap (monomial· i) (one-mul r))
         ∙ sum-monomial-eq f
 
@@ -213,7 +213,7 @@ pub mod Polynomial where
     hasse_deriv-eq-zero_of_lt-nat_degree p n h =
         rw (hasse_deriv_apply, sum_def)
           (Finset.sum-eq-zero λ x hx.
-            rw (Nat.choose-eq-zero_of_lt (lt_of_le_of_lt (le-nat_degree_of_mem-supp x hx) h),
+            rw (Nat.chose-eq-zero_of_lt (lt_of_le_of_lt (le-nat_degree_of_mem-supp x hx) h),
               Nat.cast-zero {R = R}, zero-mul (⟦ coeff p ⟧ x), monomial-zero_right))
 
     pub hasse_deriv-one' : (f : R [X]) → ⟦ hasse_deriv 1 ⟧ f ≡ derivative· f
@@ -221,53 +221,53 @@ pub mod Polynomial where
     hasse_deriv-one' f = rw (hasse_deriv_apply 1 f) (
         ap (sum f) (
           fun_ext λ i. fun_ext λ r.
-            rw (Nat.choose-one_right i, Commute.eq (Nat.cast-Commute i r))
+            rw (Nat.chose-one_right i, Commute.eq (Nat.cast-Commute i r))
               (sym C-mul-X-pow-eq-monomial)))
 
     pub hasse_deriv-one : hasse_deriv 1 ≡ derivative
     hasse_deriv-one = search (hasse_deriv-one', LinearMap.ext)
 
     pub hasse_deriv-monomial : (k n : ℕ) (r : R)
-        → ⟦ hasse_deriv k ⟧ (monomial· n r) ≡ monomial· (n - k) (ℕ↑ (Nat.choose n k) * r)
+        → ⟦ hasse_deriv k ⟧ (monomial· n r) ≡ monomial· (n - k) (ℕ↑ (Nat.chose n k) * r)
     hasse_deriv-monomial k n r = ext λ i.
         hasse_deriv-coeff k _ i
         ∙ by_em (n ≡ i + k)
             (λ e.
-              ap (ℕ↑ (Nat.choose (i + k) k) *◌) (
+              ap (ℕ↑ (Nat.chose (i + k) k) *◌) (
                 coeff-monomial
                 ∙ ite-eq_left_of_eq-true {dc = infer_instance} _ _
                     (propext (λ _. in_true, λ _. in_eq e)))
-              ∙ ap (λ m. ℕ↑ (Nat.choose m k) * r) (sym e)
+              ∙ ap (λ m. ℕ↑ (Nat.chose m k) * r) (sym e)
               ∙ sym (
                   coeff-monomial
                   ∙ ite-eq_left_of_eq-true {c = n - k ≡ᵖ i} {dc = infer_instance} _ _
                       (propext (λ _. in_true, λ _. in_eq (rw e (add-tsub_cancel_right i k))))))
             λ ne.
-              let Q : (if n - k ≡ᵖ i then ℕ↑ (Nat.choose n k) * r else 𝟘) ≡ 𝟘 =
+              let Q : (if n - k ≡ᵖ i then ℕ↑ (Nat.chose n k) * r else 𝟘) ≡ 𝟘 =
                 by_em (k ≤ n)
                   (λ hkn.
                     ite-eq_right (λ x. ne ((tsub-eq_iff_eq-add_of_le hkn).0 (dec x)))
-                      {t = ℕ↑ (Nat.choose n k) * r})
+                      {t = ℕ↑ (Nat.chose n k) * r})
                   λ nkn.
                     ap (λ x. if n - k ≡ᵖ i then x else 𝟘)
-                      (ap (◌* r) (ap ℕ↑ (Nat.choose-eq-zero_of_lt (not-le.0 nkn)) ∙ Nat.cast-zero)
+                      (ap (◌* r) (ap ℕ↑ (Nat.chose-eq-zero_of_lt (not-le.0 nkn)) ∙ Nat.cast-zero)
                         ∙ zero-mul r)
                     ∙ ite_self 𝟘 in
-              ap (ℕ↑ (Nat.choose (i + k) k) *◌)
+              ap (ℕ↑ (Nat.chose (i + k) k) *◌)
                 (coeff-monomial ∙ ite-eq_right (λ x. ne (dec x)) {t = r})
               ∙ mul-zero _
               ∙ sym (coeff-monomial ∙ Q)
 
     pub hasse_deriv-C : (k : ℕ) (r : R) (hk : 0 < k) → ⟦ hasse_deriv k ⟧ (𝐂 r) ≡ 𝟘
     hasse_deriv-C k r hk = rw (← monomial-zero_left, hasse_deriv-monomial,
-        Nat.choose-eq-zero_of_lt hk, Nat.cast-zero {R = R}, zero-mul r, monomial-zero_right)
+        Nat.chose-eq-zero_of_lt hk, Nat.cast-zero {R = R}, zero-mul r, monomial-zero_right)
 
     pub hasse_deriv_apply_one : (k : ℕ) (hk : 0 < k) → ⟦ hasse_deriv k ⟧ 𝟙 ≡ 𝟘
     hasse_deriv_apply_one k hk = rw (← C_1 {R = R}, hasse_deriv-C k 𝟙 hk)
 
     pub hasse_deriv-X : (k : ℕ) (hk : 1 < k) → ⟦ hasse_deriv k ⟧ 𝐗 ≡ 𝟘
     hasse_deriv-X k hk = rw (← monomial-one-one-eq-X {R = R}, hasse_deriv-monomial,
-        Nat.choose-eq-zero_of_lt hk, Nat.cast-zero {R = R}, zero-mul {M₀ = R} 𝟙,
+        Nat.chose-eq-zero_of_lt hk, Nat.cast-zero {R = R}, zero-mul {M₀ = R} 𝟙,
         monomial-zero_right)
 
   pub hasse_deriv-map {ℓ κ} :
@@ -305,17 +305,17 @@ pub mod Polynomial where
           rw (mul_assoc, ← Commute.eq (Nat.cast-Commute b y), ← mul_assoc, Nat.cast-mul a b) refl
 
       t : (n : ℕ)
-          → suc k * k ! * Nat.choose (n + suc k) (suc k) ≡ k ! * Nat.choose (n + suc k) k * suc n
+          → suc k * k ! * Nat.chose (n + suc k) (suc k) ≡ k ! * Nat.chose (n + suc k) k * suc n
       t n =
           let q : n + suc k - k ≡ suc n = omega nat_arith in
           rw (mul_comm (suc k) (k !), mul_assoc (k !) (suc k),
-              mul_comm (suc k) (Nat.choose (n + suc k) (suc k)),
-              Nat.choose-succ_right_eq (n + suc k) k, q, ← mul_assoc (k !))
+              mul_comm (suc k) (Nat.chose (n + suc k) (suc k)),
+              Nat.chose-succ_right_eq (n + suc k) k, q, ← mul_assoc (k !))
             refl
 
       m : (n : ℕ) (y : R)
-          → ℕ↑ ((suc k) !) * (ℕ↑ (Nat.choose (n + suc k) (suc k)) * y)
-            ≡ ℕ↑ (k !) * (ℕ↑ (Nat.choose (n + suc k) k) * y) * ℕ↑ (suc n)
+          → ℕ↑ ((suc k) !) * (ℕ↑ (Nat.chose (n + suc k) (suc k)) * y)
+            ≡ ℕ↑ (k !) * (ℕ↑ (Nat.chose (n + suc k) k) * y) * ℕ↑ (suc n)
       m n y =
           rw (← mul_assoc {G = R}, ← mul_assoc {G = R}, ← Nat.cast-mul {α = R},
               ← Nat.cast-mul {α = R}, u')
@@ -323,7 +323,7 @@ pub mod Polynomial where
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
     pub hasse_deriv-comp : (k l : ℕ)
-        → hasse_deriv {R = R} k ∘ₗ hasse_deriv l ≡ Nat.choose (k + l) k • hasse_deriv (k + l)
+        → hasse_deriv {R = R} k ∘ₗ hasse_deriv l ≡ Nat.chose (k + l) k • hasse_deriv (k + l)
     hasse_deriv-comp k l = lhom_ext' λ n. LinearMap.ext_ring (
         LinearMap.comp_apply _ _ 𝟙
         ∙ LinearMap.comp_apply _ _ _
@@ -333,17 +333,17 @@ pub mod Polynomial where
         ∙ ap₂ (λ a b. monomial· a (ℕ↑ b)) (q n) (key n)
         ∙ sym (
             LinearMap.comp_apply _ _ 𝟙
-            ∙ LinearMap.smul_apply (Nat.choose (◌+◌ k l) k) (hasse_deriv {R = R} (◌+◌ k l)) _
-            ∙ ap (λ x. Nat.choose (k + l) k • x) (hm (k + l) n 𝟙)
+            ∙ LinearMap.smul_apply (Nat.chose (◌+◌ k l) k) (hasse_deriv {R = R} (◌+◌ k l)) _
+            ∙ ap (λ x. Nat.chose (k + l) k • x) (hm (k + l) n 𝟙)
             ∙ smul-monomial {S = ℕ} _ _ _
             ∙ ap (monomial· (n - (k + l))) (
                 nsmul-eq-mul _ _
-                ∙ ap (λ x. ℕ↑ (Nat.choose (k + l) k) * x) (mul-one _)
+                ∙ ap (λ x. ℕ↑ (Nat.chose (k + l) k) * x) (mul-one _)
                 ∙ sym (Nat.cast-mul _ _))))
       where
         hm : (j m : ℕ) (a : R)
             → ⟦ hasse_deriv {R = R} j ⟧ (monomial· m a)
-              ≡ monomial· (m - j) (ℕ↑ (Nat.choose m j) * a)
+              ≡ monomial· (m - j) (ℕ↑ (Nat.chose m j) * a)
         hm j m a =
             hasse_deriv_apply j _
             ∙ sum-monomial_index a _ ((monomial-eq-zero_iff _ _).1 (mul-zero _))
@@ -352,23 +352,23 @@ pub mod Polynomial where
         q n = omega nat_arith
 
         key : (n : ℕ)
-            → Nat.choose (n - l) k * Nat.choose n l ≡ Nat.choose (k + l) k * Nat.choose n (k + l)
+            → Nat.chose (n - l) k * Nat.chose n l ≡ Nat.chose (k + l) k * Nat.chose n (k + l)
         key n =
             by_em (n < k + l)
               (λ h.
                 by_em (n < l)
                   (λ h2.
-                    rw (Nat.choose-eq-zero_of_lt h2, Nat.choose-eq-zero_of_lt h) (omega nat_arith))
+                    rw (Nat.chose-eq-zero_of_lt h2, Nat.chose-eq-zero_of_lt h) (omega nat_arith))
                   λ h2.
                     let t : n - l < k = omega nat_arith in
-                    rw (Nat.choose-eq-zero_of_lt t, Nat.choose-eq-zero_of_lt h) (omega nat_arith))
+                    rw (Nat.chose-eq-zero_of_lt t, Nat.chose-eq-zero_of_lt h) (omega nat_arith))
               λ h.
                 let hs : l ≤ k + l = omega nat_arith in
                 let e : k + l - l ≡ k = omega nat_arith in
-                mul_comm (Nat.choose (◌-◌ n l) k) (Nat.choose n l)
-                ∙ sym (rw e at (Nat.choose-mul {n = n} hs))
-                ∙ ap (λ x. Nat.choose n (k + l) * x) (sym Nat.choose_symm_add)
-                ∙ mul_comm (Nat.choose n (◌+◌ k l)) (Nat.choose (◌+◌ k l) k)
+                mul_comm (Nat.chose (◌-◌ n l) k) (Nat.chose n l)
+                ∙ sym (rw e at (Nat.chose-mul {n = n} hs))
+                ∙ ap (λ x. Nat.chose n (k + l) * x) (sym Nat.chose_symm_add)
+                ∙ mul_comm (Nat.chose n (◌+◌ k l)) (Nat.chose (◌+◌ k l) k)
 
     pub nat_degree-hasse_deriv-le :
         (p : R [X]) (n : ℕ) → nat_degree (⟦ hasse_deriv {R = R} n ⟧ p) ≤ nat_degree p - n
@@ -381,8 +381,8 @@ pub mod Polynomial where
                   omega (nat_arith, le-nat_degree_of_ne-zero (mem-support_iff.0 hx)) in
                 rw
                   (nat_degree-monomial ⦃dR = classical_eq⦄ (x - n)
-                    (ℕ↑ (Nat.choose x n) * ⟦ coeff p ⟧ x))
-                  (by_em (El (ℕ↑ (Nat.choose x n) * ⟦ coeff p ⟧ x ≡ᵖ 𝟘))
+                    (ℕ↑ (Nat.chose x n) * ⟦ coeff p ⟧ x))
+                  (by_em (El (ℕ↑ (Nat.chose x n) * ⟦ coeff p ⟧ x ≡ᵖ 𝟘))
                     (λ e.
                       rw (ite-eq_left_of_eq-true {α = ℕ} _ _ (propext (λ _. in_true, λ _. e)))
                         (Nat.zero-le _))
@@ -399,7 +399,7 @@ pub mod Polynomial where
         rw
           (eq-C_of_nat_degree-le-zero
               (rw (Nat.sub_self (nat_degree f)) at (nat_degree-hasse_deriv-le f (nat_degree f))),
-            hasse_deriv-coeff, zero-add {M = ℕ} (nat_degree f), Nat.choose_self,
+            hasse_deriv-coeff, zero-add {M = ℕ} (nat_degree f), Nat.chose_self,
             Nat.cast-one {R = R}, one-mul (⟦ coeff f ⟧ (nat_degree f)))
 
     pub nat_degree-hasse_deriv : ⦃udR : HasUniqueDiv R⦄ (p : R [X]) (n : ℕ)
@@ -411,9 +411,9 @@ pub mod Polynomial where
               ((ite-eq_right_iff ⦃dp = _⦄).1 λ h.
                 by_em (m < n) (λ lt. sym (Nat.sub-eq-zero_of_le (le_of_lt lt)))
                   λ nl.
-                    let h' : Nat.choose m n • c ≡ 𝟘 = rw nsmul-eq-mul (out_eq h) in
+                    let h' : Nat.chose m n • c ≡ 𝟘 = rw nsmul-eq-mul (out_eq h) in
                     or_elim (nsmul-eq-zero_iff.0 h') (λ e. absurd (hc e))
-                      λ e. absurd (nl (Nat.choose-eq-zero_iff.0 e)))
+                      λ e. absurd (nl (Nat.chose-eq-zero_iff.0 e)))
 
     pub hasse_deriv-mul : (k : ℕ) (f g : R [X])
         → ⟦ hasse_deriv {R = R} k ⟧ (f * g)
@@ -488,17 +488,17 @@ pub mod Polynomial where
             → x.1 ≤ n
             → monomial·
                 (m - x.0 + (n - x.1))
-                (ℕ↑ (Nat.choose m x.0) * r * (ℕ↑ (Nat.choose n x.1) * s))
+                (ℕ↑ (Nat.chose m x.0) * r * (ℕ↑ (Nat.chose n x.1) * s))
               ≡ monomial·
                   (m + n - (x.0 + x.1))
-                  (ℕ↑ (Nat.choose m x.0) * ℕ↑ (Nat.choose n x.1) * (r * s))
+                  (ℕ↑ (Nat.chose m x.0) * ℕ↑ (Nat.chose n x.1) * (r * s))
         aux2 m n r s x hm hn =
             let e : m - x.0 + (n - x.1) ≡ m + n - (x.0 + x.1) = omega nat_arith in
-            rw (e, mul_assoc (ℕ↑ (Nat.choose m x.0)) r (ℕ↑ (Nat.choose n x.1) * s),
-                ← mul_assoc r (ℕ↑ (Nat.choose n x.1)) s,
-                ← Commute.eq (Nat.cast-Commute (Nat.choose n x.1) r),
-                mul_assoc (ℕ↑ (Nat.choose n x.1)) r s,
-                mul_assoc (ℕ↑ (Nat.choose m x.0)) (ℕ↑ (Nat.choose n x.1)) (r * s))
+            rw (e, mul_assoc (ℕ↑ (Nat.chose m x.0)) r (ℕ↑ (Nat.chose n x.1) * s),
+                ← mul_assoc r (ℕ↑ (Nat.chose n x.1)) s,
+                ← Commute.eq (Nat.cast-Commute (Nat.chose n x.1) r),
+                mul_assoc (ℕ↑ (Nat.chose n x.1)) r s,
+                mul_assoc (ℕ↑ (Nat.chose m x.0)) (ℕ↑ (Nat.chose n x.1)) (r * s))
               refl
 
         z : (t : R) → ℕ↑ 0 * t ≡ 𝟘
@@ -508,35 +508,35 @@ pub mod Polynomial where
             → x ∈ antidiagonal k
             → monomial·
                 (m - x.0 + (n - x.1))
-                (ℕ↑ (Nat.choose m x.0) * r * (ℕ↑ (Nat.choose n x.1) * s))
-              ≡ monomial· (m + n - k) (ℕ↑ (Nat.choose m x.0) * ℕ↑ (Nat.choose n x.1) * (r * s))
+                (ℕ↑ (Nat.chose m x.0) * r * (ℕ↑ (Nat.chose n x.1) * s))
+              ≡ monomial· (m + n - k) (ℕ↑ (Nat.chose m x.0) * ℕ↑ (Nat.chose n x.1) * (r * s))
         aux m n r s x hx = rw (← (HasAntidiagonal.mem-antidiagonal.0 hx)) (
             by_em (m < x.0)
-              (λ hm. rw (Nat.choose-eq-zero_of_lt hm) (
+              (λ hm. rw (Nat.chose-eq-zero_of_lt hm) (
                 ap (monomial· (m - x.0 + (n - x.1)))
-                  (ap (◌* (ℕ↑ (Nat.choose n x.1) * s)) (z r) ∙ zero-mul _)
+                  (ap (◌* (ℕ↑ (Nat.chose n x.1) * s)) (z r) ∙ zero-mul _)
                 ∙ monomial-zero_right _
                 ∙ sym (
                     ap (monomial· (m + n - (x.0 + x.1))) (ap (◌* (r * s)) (z _) ∙ zero-mul _)
                     ∙ monomial-zero_right _)))
               λ hm.
                 by_em (n < x.1)
-                  (λ hn. rw (Nat.choose-eq-zero_of_lt hn) (
+                  (λ hn. rw (Nat.chose-eq-zero_of_lt hn) (
                     ap (monomial· (m - x.0 + (n - x.1)))
-                      (ap ((ℕ↑ (Nat.choose m x.0) * r) *◌) (z s) ∙ mul-zero _)
+                      (ap ((ℕ↑ (Nat.chose m x.0) * r) *◌) (z s) ∙ mul-zero _)
                     ∙ monomial-zero_right _
                     ∙ sym (
                         ap (monomial· (m + n - (x.0 + x.1))) (
-                          ap (◌* (r * s)) (ap (ℕ↑ (Nat.choose m x.0) *◌) Nat.cast-zero ∙ mul-zero _)
+                          ap (◌* (r * s)) (ap (ℕ↑ (Nat.chose m x.0) *◌) Nat.cast-zero ∙ mul-zero _)
                           ∙ zero-mul _)
                         ∙ monomial-zero_right _)))
                   λ hn. aux2 m n r s x (not-lt.0 hm) (not-lt.0 hn))
 
         cs : (m n : ℕ)
-            → ℕ↑ (Nat.choose (m + n) k)
-              ≡ ∑∈ (antidiagonal k) λ x. ℕ↑ {R = R} (Nat.choose m x.0) * ℕ↑ (Nat.choose n x.1)
+            → ℕ↑ (Nat.chose (m + n) k)
+              ≡ ∑∈ (antidiagonal k) λ x. ℕ↑ {R = R} (Nat.chose m x.0) * ℕ↑ (Nat.chose n x.1)
         cs m n =
-            rw (Nat.add-choose-eq m n k, Nat.cast-sum)
+            rw (Nat.add-chose-eq m n k, Nat.cast-sum)
               (Finset.sum_congr refl λ x _. Nat.cast-mul _ _)
 
         H : (m n : ℕ) (r s : R)
@@ -549,17 +549,17 @@ pub mod Polynomial where
               (sym (
                 Finset.sum_congr refl (λ x hx.
                   rw (hasse_deriv-monomial x.0 m r, hasse_deriv-monomial x.1 n s,
-                      monomial-mul-monomial (m - x.0) (n - x.1) (ℕ↑ (Nat.choose m x.0) * r)
-                        (ℕ↑ (Nat.choose n x.1) * s))
+                      monomial-mul-monomial (m - x.0) (n - x.1) (ℕ↑ (Nat.chose m x.0) * r)
+                        (ℕ↑ (Nat.chose n x.1) * s))
                     (aux m n r s x hx))
                 ∙ sym (
                     map-sum (monomial {R = R} (m + n - k))
-                      (λ x. ℕ↑ (Nat.choose m x.0) * ℕ↑ (Nat.choose n x.1) * (r * s))
+                      (λ x. ℕ↑ (Nat.chose m x.0) * ℕ↑ (Nat.chose n x.1) * (r * s))
                       (antidiagonal k))
                 ∙ ap (monomial· (m + n - k)) (
                     sym (
                       Finset.sum-mul (antidiagonal k)
-                        (λ x. ℕ↑ (Nat.choose m x.0) * ℕ↑ (Nat.choose n x.1)) (r * s))
+                        (λ x. ℕ↑ (Nat.chose m x.0) * ℕ↑ (Nat.chose n x.1)) (r * s))
                     ∙ ap (◌* (r * s)) (sym (cs m n)))))
 
 -- ── rulesets

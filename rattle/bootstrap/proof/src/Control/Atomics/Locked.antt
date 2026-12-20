@@ -22,10 +22,10 @@ from RattleDenotation.Operations use
 from RattleFunction.Agreement use Encodes, IsWellFormed, has_byte, is_outside_mir
 from RattleFunction.Operations use IsAtomic, IsShared, at_builtin, atomic_access
 from RattleFunction.Processor use Encoding, Rights, Setting
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use
     Grows, grows_reflexive, grows_transitive, stays_encoded, stays_public
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_store, from_done, loaded_from, public_is_shared, store_keeps_private
 from RattleLanguage.Bytes use Bytes, Range, end_of, in_range, range, read_number
 from RattleLanguage.Options use any, bind, is_some, only_if
@@ -37,19 +37,19 @@ from RattleMachine.World use atomic_answer, may_write, needs_a_number, written
 from RattleMemory.Memory use Memory, load_bytes, store_bytes
 from RattleMemory.Result use Result, done, require, ◌>>=◌
 from RattleMini.Code use above, emit
-from RattleMiniProof.Activation.Accesses use IsHidden, afresh, is_hidden
-from RattleMiniProof.Activation.Changes use with_others_changes
-from RattleMiniProof.Activation.Trees use world_on
-from RattleMiniProof.Control.Atomics.Spelling use Spells, some_found, spelled_number
-from RattleMiniProof.Control.Atomics.Synchronizing use MatchesAtomic, go_atomic
-from RattleMiniProof.Control.Running use still_has_registers
-from RattleMiniProof.Host use runner_of
-use RattleMiniProof.Invariant
-from RattleMiniProof.Invariant use Activation, Described, Heap, IsFrame, PublicIn, Ready, Scope
-from RattleMiniProof.Machine.Placed use At, past
-from RattleMiniProof.Machine.Processor use KeepsSaved
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from RattleMiniProf.Activation.Accesses use IsHidden, afresh, is_hidden
+from RattleMiniProf.Activation.Changes use with_others_changes
+from RattleMiniProf.Activation.Trees use world_on
+from RattleMiniProf.Control.Atomics.Spelling use Spells, some_found, spelled_number
+from RattleMiniProf.Control.Atomics.Synchronizing use MatchesAtomic, go_atomic
+from RattleMiniProf.Control.Running use still_has_registers
+from RattleMiniProf.Host use runner_of
+use RattleMiniProf.Invariant
+from RattleMiniProf.Invariant use Activation, Described, Heap, IsFrame, PublicIn, Ready, Scope
+from RattleMiniProf.Machine.Placed use At, past
+from RattleMiniProf.Machine.Processor use KeepsSaved
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -60,7 +60,7 @@ bind_done : {A B : Type 0} (first : Result A) (next : A → Result B) {b : B}
 bind_done (done a) _ gives = (a, refl, gives)
 bind_done _ _ gives = absurd (cc only gives)
 
-was_required : (holds : Bool) {it : Unit {0}} → require holds ≡ done it → holds ≡ true
+was_required : (holds : Bol) {it : Unit {0}} → require holds ≡ done it → holds ≡ true
 was_required true _ = refl
 was_required false gives = absurd (cc only gives)
 
@@ -83,7 +83,7 @@ HasOperands Stands size register (compare_exchange expected new) =
     (register Rax % 256 ^ size ≡ expected) × Spells Stands size new (register Rdx)
 HasOperands _ _ _ (update_if _ _) = ⊥
 
-abbrev pub has_answer : AtomicOp → Bool
+abbrev pub has_answer : AtomicOp → Bol
 has_answer (atomic_store _) = false
 has_answer _ = true
 
@@ -259,7 +259,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
               (word_bytes-load size pointer.address i bytes inside ∙ is_small)
               (frame.is_laid_out.in_frame.agree id part (pointer.address + i) has_part covers)))
 
-  pub after_update : (changes : Bool) (new : Bytes) (word : ℕ) (memory : Memory)
+  pub after_update : (changes : Bol) (new : Bytes) (word : ℕ) (memory : Memory)
       → cond changes (store_bytes shared pointer size size new) (done shared) ≡ done memory
       → Spells (Encodes (Described this) shared) size new word
       → Grows this.host.setting shared memory

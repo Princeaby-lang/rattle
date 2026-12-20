@@ -5,7 +5,7 @@
 from Rattle.common.specs.Codes use Canonical, Listed, lengths_of
 from Rattle.common.types use code-Code as Code
 from Rattle.lean_inflate.specs.Entries use
-    Finds, Is, Linked, Owns, Says, Sound, Totals, empty, entry_at, root_at
+    Finds, Is, Linked, Owns, Says, Sound, Totals, empty, entry_at, rot_at
 from Rattle.lean_inflate.types use table-Entry as Entry, table-Table as Table
 from Rattle.lemmas.specs.Base use
     List, [], ap, cases_eq, get_or, get_or-append, get_or-append_right, get_or-replicate,
@@ -14,7 +14,7 @@ from Rattle.lemmas.specs.Base use
     ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∙◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
 from Rattle.lemmas.specs.Counts use place
 from Rattle.lemmas.specs.HeaderLaws use All-get_or
-from Rattle.lemmas.specs.Look use At, At-mod
+from Rattle.lemmas.specs.Lok use At, At-mod
 from Rattle.lemmas.specs.Ops use ops
 from native.Nat use mod-eq-sub-mod
 
@@ -33,8 +33,8 @@ pub doubled : {A : Type 0} (xs rest : List A) (b x : ℕ) (d : A)
     → 2 ^ b ≤ length xs
     → get_or (take (2 ^ b) xs ++ (take (2 ^ b) xs ++ rest)) (x % 2 ^ (b + 1)) d
       ≡ get_or xs (x % 2 ^ b) d
-doubled xs rest b x d room =
-    twice _ rest _ _ d (length-take-le _ xs room) (omega (mod-lt x (pow_pos (b + 1))))
+doubled xs rest b x d rom =
+    twice _ rest _ _ d (length-take-le _ xs rom) (omega (mod-lt x (pow_pos (b + 1))))
     ∙ rw (mod-mod-pow x b (b + 1) omega) (get_or-take _ xs _ d (mod-lt x (pow_pos b)))
 
 pub is_symbol : (t : Table) {first x : ℕ} {extras : List ℕ} {e : Entry}
@@ -45,21 +45,21 @@ is_symbol t (inl it) h = absurd (omega (ap (λ (e : Entry). e.symbol) it.0))
 is_symbol t (inr it) h = it
 
 pub linked :
-    {ls extras : List ℕ} {first k count : ℕ} {root : List Entry} {subs : List (List Entry)} (at : ℕ)
-    → at < length root × count < length subs × ((entry_at root at).symbol ≡ 511)
-    → Linked ls first extras k count root subs
+    {ls extras : List ℕ} {first k count : ℕ} {rot : List Entry} {subs : List (List Entry)} (at : ℕ)
+    → at < length rot × count < length subs × ((entry_at rot at).symbol ≡ 511)
+    → Linked ls first extras k count rot subs
     → Linked ls first extras k
         (count + 1)
-        (set root at (record { total = 0; before = 0; symbol = 512 + count }))
+        (set rot at (record { total = 0; before = 0; symbol = 512 + count }))
         (set subs count (replicate 16 empty))
-linked {ls} {extras} {first} {k} {count} {root} {subs} at h old =
+linked {ls} {extras} {first} {k} {count} {rot} {subs} at h old =
     let link : Entry = record { total = 0; before = 0; symbol = 512 + count } in
     let now : (x : ℕ)
-        → (x % 2048 ≡ at) × (root_at (set root at link) x ≡ link)
-          ⊎ (root_at (set root at link) x ≡ root_at root x) =
+        → (x % 2048 ≡ at) × (rot_at (set rot at link) x ≡ link)
+          ⊎ (rot_at (set rot at link) x ≡ rot_at rot x) =
       λ x. elim (cases_eq (x % 2048) at) [
-        | inl e ↦ inl (e, rw e (get_or-set_same root at link empty h.0))
-        | inr n ↦ inr (get_or-set_other root at _ link empty n)
+        | inl e ↦ inl (e, rw e (get_or-set_same rot at link empty h.0))
+        | inr n ↦ inr (get_or-set_other rot at _ link empty n)
       ] in
     record {
       short =
@@ -67,7 +67,7 @@ linked {ls} {extras} {first} {k} {count} {root} {subs} at h old =
       long = λ x. elim (now x) [
         | inl it ↦
             let new : 512 + count - 512 ≡ count = omega in
-            let free : (root_at root x).symbol ≡ 511 = rw it.0 h.2 in
+            let free : (rot_at rot x).symbol ≡ 511 = rw it.0 h.2 in
             rw (it.1, new, get_or-set_same subs count _ [] h.1,
                 get_or-replicate 16 (x / 2048 % 16) empty empty omega)
               λ _. elim (old.short x omega) [
@@ -76,14 +76,14 @@ linked {ls} {extras} {first} {k} {count} {root} {subs} at h old =
               ]
         | inr it ↦ rw it λ g.
             rw
-              (get_or-set_other subs count ((root_at root x).symbol - 512) _ [] (omega (old.few x)))
+              (get_or-set_other subs count ((rot_at rot x).symbol - 512) _ [] (omega (old.few x)))
               (old.long x g)
       ];
       few = λ x. grind_qf (now x, old.few x);
       apart = λ x y. grind_qf (now x, now y, old.few x, old.few y, old.apart x y);
     }
 
--- l bits are a place in the root, and places in a subtable.
+-- l bits are a place in the rot, and places in a subtable.
 parts : (x w l : ℕ)
     → 12 ≤ l × l ≤ 15 × w < 2 ^ l
     → let at = (x % 2048 ≡ w % 2048) × (x / 2048 % 16 % 2 ^ (l - 11) ≡ w / 2048) in
@@ -121,22 +121,22 @@ mod _ {c : Code} {l k first : ℕ} {extras : List ℕ} (canonical : Canonical c)
         | inr there ↦ omega (it.1 v n a)
       ])
 
-  mod _ (long : 12 ≤ l × l ≤ 15) {count : ℕ} {root : List Entry} {subs : List (List Entry)}
-      (old : Linked (lengths_of c) first extras k count root subs)
-      (taken : (root_at root w).symbol ≢ 511) where
-    same_place : (x : ℕ) → x % 2 ^ l ≡ w → root_at root x ≡ root_at root w
+  mod _ (long : 12 ≤ l × l ≤ 15) {count : ℕ} {rot : List Entry} {subs : List (List Entry)}
+      (old : Linked (lengths_of c) first extras k count rot subs)
+      (taken : (rot_at rot w).symbol ≢ 511) where
+    same_place : (x : ℕ) → x % 2 ^ l ≡ w → rot_at rot x ≡ rot_at rot w
     same_place x h =
-        ap (entry_at root) ((parts x w l (long.0, long.1, rw word at listed.fits)).1 h).0
+        ap (entry_at rot) ((parts x w l (long.0, long.1, rw word at listed.fits)).1 h).0
 
     still_short : (x : ℕ)
-        → (root_at root x).symbol < 512
-        → Says (lengths_of c) first extras (k + 1) x (root_at root x)
+        → (rot_at rot x).symbol < 512
+        → Says (lengths_of c) first extras (k + 1) x (rot_at rot x)
     still_short x h =
         passed (λ e g. taken (ap (λ (e : Entry). e.symbol) (sym (same_place x g) ∙ e)))
           (old.short x h)
 
     pub skipped :
-        (root_at root w).symbol < 512 → Linked (lengths_of c) first extras (k + 1) count root subs
+        (rot_at rot w).symbol < 512 → Linked (lengths_of c) first extras (k + 1) count rot subs
     skipped short = record {
       short = still_short;
       long = λ x h. passed (λ _ g. omega (rw (same_place x g) at h)) (old.long x h);
@@ -152,29 +152,29 @@ mod _ {c : Code} {l k first : ℕ} {extras : List ℕ} (canonical : Canonical c)
           At-mod _ _ l _ x listed.at (h ∙ sym (mod-eq_of_lt listed.fits ∙ word)) in
         inr (rw (← code.0, ← code.1) at at, totals, omega (at.has, canonical.few))
 
-    pub put_short : (root : List Entry)
-        → w < length root
-        → Sound (lengths_of c) first extras k l root
-        → Sound (lengths_of c) first extras (k + 1) l (set root w e)
-    put_short root inside old x = elim (cases_eq (x % 2 ^ l) w) [
-      | inl h ↦ rw (h, get_or-set_same root w e empty inside) (put x h)
-      | inr h ↦ rw (get_or-set_other root w _ e empty h) (passed (λ _. h) (old x))
+    pub put_short : (rot : List Entry)
+        → w < length rot
+        → Sound (lengths_of c) first extras k l rot
+        → Sound (lengths_of c) first extras (k + 1) l (set rot w e)
+    put_short rot inside old x = elim (cases_eq (x % 2 ^ l) w) [
+      | inl h ↦ rw (h, get_or-set_same rot w e empty inside) (put x h)
+      | inr h ↦ rw (get_or-set_other rot w _ e empty h) (passed (λ _. h) (old x))
     ]
 
-    pub put_long : {count : ℕ} {root new : List Entry} {subs : List (List Entry)}
+    pub put_long : {count : ℕ} {rot new : List Entry} {subs : List (List Entry)}
         → 12 ≤ l × l ≤ 15
-        → Linked (lengths_of c) first extras k count root subs
-        → let i = (root_at root w).symbol - 512 in
-          512 ≤ (root_at root w).symbol × i < length subs
+        → Linked (lengths_of c) first extras k count rot subs
+        → let i = (rot_at rot w).symbol - 512 in
+          512 ≤ (rot_at rot w).symbol × i < length subs
           → Owns e (w / 2048) (2 ^ (l - 11)) 16 (get_or subs i []) new
-          → Linked (lengths_of c) first extras (k + 1) count root (set subs i new)
-    put_long {root = root} {new = new} {subs = subs} long old link owns =
-        let taken : (root_at root w).symbol ≢ 511 = omega in
+          → Linked (lengths_of c) first extras (k + 1) count rot (set subs i new)
+    put_long {rot = rot} {new = new} {subs = subs} long old link owns =
+        let taken : (rot_at rot w).symbol ≢ 511 = omega in
         record {
           short = still_short long old taken;
           long = λ x h.
               let both = parts x w l (long.0, long.1, rw word at listed.fits) in
-              elim (cases_eq (root_at root x).symbol (root_at root w).symbol) [
+              elim (cases_eq (rot_at rot x).symbol (rot_at rot w).symbol) [
                 | inl same ↦
                     rw (same, get_or-set_same subs _ new [] link.1)
                       (elim (cases_eq (x / 2048 % 16 % 2 ^ (l - 11)) (w / 2048)) [
@@ -185,7 +185,7 @@ mod _ {c : Code} {l k first : ℕ} {extras : List ℕ} (canonical : Canonical c)
                               (passed (λ _ g. miss (both.1 g).1) (old.long x h))
                       ])
                 | inr other ↦
-                    rw (get_or-set_other subs _ ((root_at root x).symbol - 512) new [] omega) (
+                    rw (get_or-set_other subs _ ((rot_at rot x).symbol - 512) new [] omega) (
                       passed
                         (λ _ g.
                           other (ap (λ (e : Entry). e.symbol) (same_place long old taken x g)))

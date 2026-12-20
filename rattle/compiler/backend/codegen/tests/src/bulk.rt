@@ -8,7 +8,7 @@ use mir::{
     BodyBuf, BulkOp, Entry, Function, Generics, IntTy, List, Operand, PackedFunction, Statement,
     Term, TermBuf, Ty,
 };
-use pool::Pool;
+use pol::Pol;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
@@ -43,7 +43,7 @@ fn types_of(op: BulkOp) -> (Ty, Ty) {
     }
 }
 
-fn compiles(terms: &TermBuf, locals: &[Ty], op: BulkOp, operands: &[Operand]) -> bool {
+fn compiles(terms: &TermBuf, locals: &[Ty], op: BulkOp, operands: &[Operand]) -> bol {
     let mut body = BodyBuf::new();
     body.push(&Statement::Bulk(3, op, List::new(operands)));
     let packed = PackedFunction::new(&Function {
@@ -57,14 +57,14 @@ fn compiles(terms: &TermBuf, locals: &[Ty], op: BulkOp, operands: &[Operand]) ->
         entry: Entry::Start,
         body: body.as_body(),
     });
-    let function = Named::new(ItemId::root("f"), Name::new("f"), packed);
+    let function = Named::new(ItemId::rot("f"), Name::new("f"), packed);
 
-    let neighbors = Alone(Declarations::new(&[], CompilationConfig::default(), &Pool::new(1)));
+    let neighbors = Alone(Declarations::new(&[], CompilationConfig::default(), &Pol::new(1)));
     compile_piece(&Unit::new(vec![function], Vec::new()), &neighbors).is_ok()
 }
 
 /// With locals, with constants, and with locals whose types are terms.
-fn compiles_each_way(op: BulkOp) -> bool {
+fn compiles_each_way(op: BulkOp) -> bol {
     let (second, result) = types_of(op);
     let plain = [Ty::NonNull, second, Ty::Usize, result];
     let locals = [Operand::Copy(0), Operand::Copy(1), Operand::Copy(2)];

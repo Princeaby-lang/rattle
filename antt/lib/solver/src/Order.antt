@@ -4,7 +4,7 @@
 -- `order (over C & h & k) (reify atoms) tt` proves what follows from the listed facts by classical propositional logic and the laws of an order.
 -- It reads what `tauto` reads, and `≤`, `<` and `≈` of `O : Order A`, as types or as the codes of `C : Coded L O`, between joins, meets, top, bottom and atoms.
 -- It decides preorders, partial and linear orders, semilattices and lattices, bounded or not. It knows distributivity only in a linear order.
--- The goal has to end in `El`, `≤`, `<`, `≈`, `¬` or ⊥. Where there is no Ω, take `uncoded O …` for C, with proofs that `≤` and `≈` are stable.
+-- The goal has to end in `El`, `≤`, `<`, `≈`, `¬` or ⊥. Where there is no Ω, take `uncoded O …` for C, with profs that `≤` and `≈` are stable.
 from Prim.Native.Nat use compare, suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌
 from solver.Algebra use Holds
 from solver.Exponent use at, by_order_ind, cond_ind, of_compare
@@ -16,7 +16,7 @@ from solver.OrderSearch use
     joined, means, met, negated, of_refutes, refutes, set, unset, valid, verum
 from solver.Poly use by_order
 from solver.Tauto use El-types, IfStable, Logic, halves, of_IfStable, types
-from std.Bool use Bool, beq, cond, false, true, ◌&&◌
+from std.Bol use Bol, beq, cond, false, true, ◌&&◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌↔◌, ◌⊎◌
@@ -24,12 +24,12 @@ from std.Path use ap, ap₂, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 -- which laws hold
 pub record Kind : Type 0 where
-  pub antisym : Bool
-  pub total : Bool
-  pub joins : Bool
-  pub meets : Bool
-  pub tops : Bool
-  pub bots : Bool
+  pub antisym : Bol
+  pub total : Bol
+  pub joins : Bol
+  pub meets : Bol
+  pub tops : Bol
+  pub bots : Bol
 
 -- A preorder. For a join or meet that it lacks give `absent`, and for a top or bottom `absent x x` at any point x.
 pub record Order {μ κ} (A : Type μ) : Type (μ ⊔ (κ + 1)) where
@@ -116,9 +116,9 @@ pub ruleset atoms = (var, atom, other)
 
 -- ---- the nodes of the search: a point, with `false` for `≤` and `true` for `≈`
 abbrev pub Node : Type 0
-Node = Bool × Point
+Node = Bol × Point
 
-abbrev pub alike : Point → Point → Bool
+abbrev pub alike : Point → Point → Bol
 alike (var i) (var j) = by_order (compare i j) false true false
 alike greatest greatest = true
 alike least least = true
@@ -126,7 +126,7 @@ alike (join a b) (join c d) = let more = alike b d in alike a c && more
 alike (meet a b) (meet c d) = let more = alike b d in alike a c && more
 alike p q = false
 
-abbrev pub alike_node : Node → Node → Bool
+abbrev pub alike_node : Node → Node → Bol
 alike_node x y = let more = alike x.1 y.1 in beq x.0 y.0 && more
 
 abbrev pub size : List Node → ℕ
@@ -138,10 +138,10 @@ add x l = given (index alike_node l x) (λ _. l) (x ∷ l)
 
 mod _ (K : Kind) where
   -- In a linear order joins and meets are taken apart, and are no nodes.
-  abbrev pub opens_join : Bool
+  abbrev pub opens_join : Bol
   opens_join = K.total && K.joins
 
-  abbrev pub opens_meet : Bool
+  abbrev pub opens_meet : Bol
   opens_meet = K.total && K.meets
 
   abbrev pub points : Point → List Node → List Node
@@ -185,7 +185,7 @@ mod _ (K : Kind) where
   in_claims (claim c s) l = in_claims c (in_statement s l)
 
   mod _ (ν : List Node) where
-    abbrev pub pair : {X : Type 0} → Bool → Point → Point → (ℕ → ℕ → X) → X → X
+    abbrev pub pair : {X : Type 0} → Bol → Point → Point → (ℕ → ℕ → X) → X → X
     pair w p q f d =
         given (index alike_node ν (w, p)) (λ i. given (index alike_node ν (w, q)) (f i) d) d
 
@@ -226,7 +226,7 @@ mod _ (K : Kind) where
         (Search.both c.0 (pair true p q (λ i j. Search.both (edge i j) (edge j i)) Search.trivial),
           cond K.antisym x y)
 
-    abbrev pub provided : Bool → Point → Point → Tree
+    abbrev pub provided : Bol → Point → Point → Tree
     provided true p q = (link p q).0
     provided false p q = Search.trivial
 
@@ -287,16 +287,16 @@ mod _ (K : Kind) where
     claims (absurdity c) = negated verum
     claims (claim c s) = conj (claims c) (statement s)
 
-    abbrev pub follows_at : Claims → Claims → Bool
+    abbrev pub follows_at : Claims → Claims → Bol
     follows_at f g =
         refutes (size ν) (rules ν)
           (Search.both (laws ν) (Search.both (claims f).0 (Search.both Search.mark (claims g).1)))
 
-  abbrev pub follows : Claims → Claims → Bool
+  abbrev pub follows : Claims → Claims → Bol
   follows f g = follows_at (in_claims f (in_claims g [])) f g
 
 -- it follows from its double negation
-abbrev pub is_stable : Statement → Bool
+abbrev pub is_stable : Statement → Bol
 is_stable (other i) = false
 is_stable (merely s) = false
 is_stable (either s t) = false
@@ -305,7 +305,7 @@ is_stable (implies s t) = is_stable t
 is_stable (three s t u) = is_stable s && (is_stable t && is_stable u)
 is_stable s = true
 
-abbrev pub all_stable : Claims → Bool
+abbrev pub all_stable : Claims → Bol
 all_stable none = true
 all_stable (absurdity c) = true
 all_stable (claim c s) = all_stable c && is_stable s
@@ -323,7 +323,7 @@ of_alike (meet a b) (meet c d) =
     λ t. let u = halves (alike a c) (alike b d) t in ap₂ meet (of_alike a c u.0) (of_alike b d u.1)
 of_alike p q = absurd
 
-of_beq : (a b : Bool) → Holds (beq a b) → a ≡ b
+of_beq : (a b : Bol) → Holds (beq a b) → a ≡ b
 of_beq true true t = refl
 of_beq false false t = refl
 of_beq a b t = absurd t
@@ -344,16 +344,16 @@ mod _ {μ κ} {A : Type μ} (O : Order {μ, κ} A) where
   point π (join a b) = O.join (point π a) (point π b)
   point π (meet a b) = O.meet (point π a) (point π b)
 
-  abbrev Rel : Bool → Bool → A → A → Type κ
+  abbrev Rel : Bol → Bol → A → A → Type κ
   Rel false false a b = a ≤ b
   Rel true true a b = a ≈ b
   Rel v w a b = ¬ Unit {κ}
 
-  Rel-refl : (w : Bool) (a : A) → Rel w w a a
+  Rel-refl : (w : Bol) (a : A) → Rel w w a a
   Rel-refl false a = le_refl a
   Rel-refl true a = (eq_iff a a).1 refl
 
-  Rel-trans : (u v w : Bool) (a b c : A) → Rel u v a b → Rel v w b c → Rel u w a c
+  Rel-trans : (u v w : Bol) (a b c : A) → Rel u v a b → Rel v w b c → Rel u w a c
   Rel-trans false false false a b c h k = le_trans a b c h k
   Rel-trans true true true a b c h k = (eq_iff a c).1 ((eq_iff a b).0 h ∙ (eq_iff b c).0 k)
   Rel-trans false false true a b c h k = k
@@ -363,7 +363,7 @@ mod _ {μ κ} {A : Type μ} (O : Order {μ, κ} A) where
 
   Rel-join :
       Holds kind.joins
-      → (w : Bool) (a b c : A) → Rel false w a c
+      → (w : Bol) (a b c : A) → Rel false w a c
       → Rel false w b c
       → Rel false w (O.join a b) c
   Rel-join j false a b c h k = (O.join_le_iff j a b c).1 (h, k)
@@ -371,7 +371,7 @@ mod _ {μ κ} {A : Type μ} (O : Order {μ, κ} A) where
 
   Rel-meet :
       Holds kind.meets
-      → (w : Bool) (a b c : A) → Rel w false c a
+      → (w : Bol) (a b c : A) → Rel w false c a
       → Rel w false c b
       → Rel w false c (O.meet a b)
   Rel-meet j false a b c h k = (O.le_meet_iff j a b c).1 (h, k)
@@ -419,7 +419,7 @@ mod _ {μ κ} {A : Type μ} (O : Order {μ, κ} A) where
     abbrev R : ℕ → ℕ → Type κ
     R i j = Between (node i) (node j)
 
-    pair_ind {ℓ} : {X : Type 0} {f : ℕ → ℕ → X} {d : X} (Q : X → Type ℓ) (w : Bool) (p q : Point)
+    pair_ind {ℓ} : {X : Type 0} {f : ℕ → ℕ → X} {d : X} (Q : X → Type ℓ) (w : Bol) (p q : Point)
         → ((i j : ℕ) → node i ≡ (w, p) → node j ≡ (w, q) → Q (f i j))
         → Q d
         → Q (pair kind ν w p q f d)
@@ -515,7 +515,7 @@ mod _ {μ κ} {A : Type μ} (O : Order {μ, κ} A) where
                   λ m. m tt);
         }
 
-    provided_of : (b : Bool) (p q : Point)
+    provided_of : (b : Bol) (p q : Point)
         → (Holds b → point π p ≤ point π q)
         → ¬ ¬ means R P (provided kind ν b p q)
     provided_of true p q h = (sound-link p q).assumed (h tt)

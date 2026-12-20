@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The wide loop: the tests before it, its turn, and the way back to the old loop.
+//! The wide lop: the tests before it, its turn, and the way back to the old lop.
 
 pub mod apart;
 pub mod gain;
@@ -34,7 +34,7 @@ ghost { from Rattle.vector.specs.Sums use Blank };
 ghost { from Rattle.vector.specs.View use Found, InTable };
 ghost {
   from Rattle.vector.specs.Wide use
-    Beginning, Begins, CloseLoop, CountOf, Entering, FoundWay, Left, NoStores, OpenLoop, Plain,
+    Beginning, Begins, CloseLop, CountOf, Entering, FoundWay, Left, NoStores, OpenLop, Plain,
     Restorable, TailOk, Tested, Three, Tried, Turns, Under, Way, Written, left_of, scene_for, try_at
 };
 ghost { from Rattle.vector_theory.specs.Guards use Gives };
@@ -81,7 +81,7 @@ pub struct Count {
 }
 
 /// Whether a counter that steps by `way` stops where the test fails.
-fn suits(cond: Cond, way: u64) -> bool
+fn suits(cond: Cond, way: u64) -> bol
     ensures { result ≡ true → Way cond way }
 {
     match cond {
@@ -120,7 +120,7 @@ fn count_of(f: &Func, t: &Turn, p: &Plan, out: &mut Func) -> Option<Count>
     Some(Count { first, end, way })
 }
 
-/// The block of tests, the counter, and how many turns the loop takes in all.
+/// The block of tests, the counter, and how many turns the lop takes in all.
 #[derive(Clone, Copy)]
 pub struct Try {
     pub tests: Label,
@@ -144,7 +144,7 @@ impl Try {
     }
 }
 
-/// The blocks and the registers of a wide loop. It ends when `done` reaches `limit` or, if it laps,
+/// The blocks and the registers of a wide lop. It ends when `done` reaches `limit` or, if it laps,
 /// when the next count reaches `all`.
 #[derive(Clone, Copy)]
 struct Wide {
@@ -153,14 +153,14 @@ struct Wide {
     done: Reg,
     limit: Reg,
     trip: Trip,
-    /// The last wide turn starts early enough to end with the loop, so it may run some turns again.
-    laps: bool,
-    /// Short runs are left to a loop that laps.
-    long: bool,
-    /// One more wide turn follows the loop, in its own block.
-    has_tail: bool,
+    /// The last wide turn starts early enough to end with the lop, so it may run some turns again.
+    laps: bol,
+    /// Short runs are left to a lop that laps.
+    long: bol,
+    /// One more wide turn follows the lop, in its own block.
+    has_tail: bol,
     tail: Label,
-    /// Where the ways out of the loop meet: the block after it, if no turn follows.
+    /// Where the ways out of the lop meet: the block after it, if no turn follows.
     join: Label,
 }
 
@@ -180,11 +180,11 @@ fn order_of_words(p: &Plan) -> Option<Cond>
     None
 }
 
-/// How many turns run together: a loop that only tests bytes fills the words of a sum, or one word
-/// if it is short. In any other the widest work fills `BYTES`, or less in a loop that seems short,
+/// How many turns run together: a lop that only tests bytes fills the words of a sum, or one word
+/// if it is short. In any other the widest work fills `BYTES`, or less in a lop that seems short,
 /// and the narrowest at least a word, or two words where there is a sum or an item of three lanes.
 /// A short search takes one word.
-fn turns_at_once(f: &Func, t: &Turn, p: &Plan, most: Option<u64>, long: bool) -> u32
+fn turns_at_once(f: &Func, t: &Turn, p: &Plan, most: Option<u64>, long: bol) -> u32
     requires {
         Found f.now t.now
         × Shapely p.now.bounds
@@ -214,9 +214,9 @@ fn turns_at_once(f: &Func, t: &Turn, p: &Plan, most: Option<u64>, long: bool) ->
     if turns < least { least } else { turns }
 }
 
-/// Whether the turn only tests bytes, by sums of `And` or `Or` that are each 0 or 1. Such loops are
-/// often short, so that one register is enough. In a short loop the tests may take wider lanes.
-fn tests_bytes(f: &Func, t: &Turn, p: &Plan) -> bool
+/// Whether the turn only tests bytes, by sums of `And` or `Or` that are each 0 or 1. Such lops are
+/// often short, so that one register is enough. In a short lop the tests may take wider lanes.
+fn tests_bytes(f: &Func, t: &Turn, p: &Plan) -> bol
     requires {
         Found f.now t.now
         × Shapely p.now.bounds
@@ -253,8 +253,8 @@ fn tests_bytes(f: &Func, t: &Turn, p: &Plan) -> bool
     true
 }
 
-/// Names the wide loop, and starts its block.
-fn open_loop(out: &mut Func, turns: u32, way: u64, laps: bool, long: bool, has_tail: bool) -> Wide
+/// Names the wide lop, and starts its block.
+fn open_lop(out: &mut Func, turns: u32, way: u64, laps: bol, long: bol, has_tail: bol) -> Wide
     requires { Sized out.old }
     ensures {
         Sized out.new
@@ -263,7 +263,7 @@ fn open_loop(out: &mut Func, turns: u32, way: u64, laps: bool, long: bool, has_t
         × (result.trip.turns ≡ turns)
         × (result.trip.way ≡ way)
         × (result.laps ≡ laps)
-        × OpenLoop out.old out.new result
+        × OpenLop out.old out.new result
         × Begun out.new result.top.id
         × (result.has_tail ≡ has_tail)
         × (result.tail.id < BLOCKS)
@@ -329,7 +329,7 @@ fn body<'a>(
     }
 }
 
-fn finish<'a>(b: Body<'a>, ok: bool) -> Emitter<'a>
+fn finish<'a>(b: Body<'a>, ok: bol) -> Emitter<'a>
     ensures { (result.out ≡ b.e.out) × (result.ok ≡ ok) }
 {
     let mut e = b.e;
@@ -337,8 +337,8 @@ fn finish<'a>(b: Body<'a>, ok: bool) -> Emitter<'a>
     e
 }
 
-/// Counts the turns, ends the loop's block and starts the one after it.
-fn close_loop(e: &mut Emitter, w: Wide)
+/// Counts the turns, ends the lop's block and starts the one after it.
+fn close_lop(e: &mut Emitter, w: Wide)
     requires {
         IsReady e.old
         × (w.top.id < BLOCKS)
@@ -348,7 +348,7 @@ fn close_loop(e: &mut Emitter, w: Wide)
     }
     ensures {
         Steady e.old e.new
-        × CloseLoop (out_of e.old) (out_of e.new) w
+        × CloseLop (out_of e.old) (out_of e.new) w
         × Begun (out_of e.new) w.after.id
     }
 {
@@ -358,7 +358,7 @@ fn close_loop(e: &mut Emitter, w: Wide)
     build::start(e.out, w.after);
 }
 
-/// Goes back to the old loop, or past it if no turn is left.
+/// Goes back to the old lop, or past it if no turn is left.
 fn leave(e: &mut Emitter, f: &Func, t: &Turn, tables: &Tables, s: &Final, w: Wide, y: Try)
     requires {
         IsReady e.old
@@ -443,7 +443,7 @@ fn require_all(
     here
 }
 
-/// Goes to the wide loop, if the lines before it had rules.
+/// Goes to the wide lop, if the lines before it had rules.
 fn enter(e: &mut Emitter, block: Label, top: Label, head: Label)
     requires { IsReady e.old × (block.id < BLOCKS) × Begun (out_of e.old) block.id }
     ensures { Steady e.old e.new × Entering (out_of e.old) (out_of e.new) block top head e.old.ok }
@@ -452,8 +452,8 @@ fn enter(e: &mut Emitter, block: Label, top: Label, head: Label)
     build::end(e.out, block, Term::Jump { to });
 }
 
-/// Writes the rows and what follows the loop, and then `tests` if every row had a rule.
-fn write(b: &mut Body, f: &Func, t: &Turn, tables: &Tables, w: Wide, y: Try) -> bool
+/// Writes the rows and what follows the lop, and then `tests` if every row had a rule.
+fn write(b: &mut Body, f: &Func, t: &Turn, tables: &Tables, w: Wide, y: Try) -> bol
     requires { Begins b.old f.now t.now tables.now w y }
     ensures {
         Sized (out_of b.new.e)
@@ -463,7 +463,7 @@ fn write(b: &mut Body, f: &Func, t: &Turn, tables: &Tables, w: Wide, y: Try) -> 
 {
     let held = sums::names(b);
     b.rows(&held);
-    close_loop(&mut b.e, w);
+    close_lop(&mut b.e, w);
     tail::write(b, &held, w, y);
     let last = Final {
         totals: totals(b, &held),
@@ -501,7 +501,7 @@ fn run<'a>(
     finish(b, ok)
 }
 
-/// Writes the wide loop, if the rows may run side by side.
+/// Writes the wide lop, if the rows may run side by side.
 fn attempt<'a>(
     f: &'a Func,
     out: &'a mut Func,
@@ -509,7 +509,7 @@ fn attempt<'a>(
     tables: &'a Tables,
     t: &'a Turn,
     y: Try,
-) -> bool
+) -> bol
     requires {
         Sized out.old
         × Plain f.now t.now tables.now y
@@ -535,12 +535,12 @@ fn attempt<'a>(
     let laps = laps::may_lap(f, t, p, way, long);
     let suits = tail::suits(f, t, p, turns, way);
     let has_tail = suits & !laps;
-    let w = open_loop(out, turns, way, laps, long, has_tail);
+    let w = open_lop(out, turns, way, laps, long, has_tail);
     let e = run(f, out, set, tables, t, w, y);
     e.ok
 }
 
-/// How many turns the loop takes.
+/// How many turns the lop takes.
 fn turns_left(out: &mut Func, c: Count) -> Reg
     requires { Sized out.old }
     ensures {
@@ -556,7 +556,7 @@ fn turns_left(out: &mut Func, c: Count) -> Reg
 }
 
 /// Finds the ranges, and lists the registers that a guess may take to be small.
-fn find_ranges(p: &mut Plan, f: &Func, t: &Turn, out: &mut Func, way: u64, lax: bool) -> bool
+fn find_ranges(p: &mut Plan, f: &Func, t: &Turn, out: &mut Func, way: u64, lax: bol) -> bol
     requires { Found f.now t.now × Sized out.old × PlanSized p.old }
     ensures {
         Sized out.new
@@ -623,7 +623,7 @@ fn guess(p: &mut Plan, f: &Func, t: &Turn, set: &LaneSet, kept: u64)
     p.widths.fill(f, t, &p.roles, &p.bounds, set);
 }
 
-/// Fills the block of tests, and returns whether it leads to a wide loop.
+/// Fills the block of tests, and returns whether it leads to a wide lop.
 fn try_lanes<'a>(
     f: &'a Func,
     out: &'a mut Func,
@@ -631,7 +631,7 @@ fn try_lanes<'a>(
     tables: &mut Tables,
     t: &'a Turn,
     y: Try,
-) -> bool
+) -> bol
     requires {
         Sized out.old
         × Plain f.now t.now tables.old y
@@ -662,7 +662,7 @@ fn try_lanes<'a>(
     false
 }
 
-/// Fills the block of tests, and writes the wide loop or the lines that stand for it.
+/// Fills the block of tests, and writes the wide lop or the lines that stand for it.
 fn widen<'a>(
     f: &'a Func,
     out: &'a mut Func,
@@ -670,7 +670,7 @@ fn widen<'a>(
     tables: &mut Tables,
     t: &'a Turn,
     y: Try,
-) -> bool
+) -> bol
     requires {
         Sized out.old
         × Plain f.now t.now tables.old y
@@ -699,7 +699,7 @@ fn widen<'a>(
     true
 }
 
-/// Ends `block` with a jump to the turn's loop, by way of a wide loop or, with `holds`, of a copy
+/// Ends `block` with a jump to the turn's lop, by way of a wide lop or, with `holds`, of a copy
 /// that holds cells.
 fn precede<'a>(
     f: &'a Func,
@@ -708,8 +708,8 @@ fn precede<'a>(
     tables: &mut Tables,
     block: Label,
     t: &'a Turn,
-    holds: bool,
-) -> bool
+    holds: bol,
+) -> bol
     requires {
         Found f.now t.now
         × Sized out.old
@@ -730,21 +730,21 @@ fn precede<'a>(
         return false;
     };
     if holds {
-        return hold::copy_loop(f, out, tables, t, y);
+        return hold::copy_lop(f, out, tables, t, y);
     }
     widen(f, out, set, tables, t, y)
 }
 
-/// More lines and registers than the tries for a usual loop write. The largest turn may write more
+/// More lines and registers than the tries for a usual lop write. The largest turn may write more
 /// in its four tries, and then the tables fill and the function stays as it was.
 const ROOM: usize = 8192;
 
 /// And more blocks.
 const BLOCK_ROOM: usize = 256;
 
-/// Whether the tables take the rest of `f` and the tries for one more loop. Where they fill up,
-/// every loop of the function stays as it was.
-pub fn has_room(f: &Func, out: &Func) -> bool
+/// Whether the tables take the rest of `f` and the tries for one more lop. Where they fill up,
+/// every lop of the function stays as it was.
+pub fn has_rom(f: &Func, out: &Func) -> bol
     requires { Sized f.now × Sized out.now }
 {
     out.nblocks + BLOCK_ROOM <= mid::BLOCKS
@@ -752,7 +752,7 @@ pub fn has_room(f: &Func, out: &Func) -> bool
         && out.ninsts + f.ninsts + ROOM <= mid::MAX_GROWN_INSTS
 }
 
-/// Ends `block` with a jump to `to`, by way of what `precede` writes if `to` is a loop that gains.
+/// Ends `block` with a jump to `to`, by way of what `precede` writes if `to` is a lop that gains.
 pub fn jump<'a>(
     f: &'a Func,
     out: &'a mut Func,
@@ -760,8 +760,8 @@ pub fn jump<'a>(
     t: &mut Tables,
     block: Label,
     to: Label,
-    holds: bool,
-) -> bool
+    holds: bol,
+) -> bol
     requires {
         Sized f.now
         × Shaped f.now
@@ -780,7 +780,7 @@ pub fn jump<'a>(
         × Noted f.now t.new
     }
 {
-    if has_room(f, out) && to.id != block.id {
+    if has_rom(f, out) && to.id != block.id {
         if let Some(found) = turn::find(f, to, &mut t.list, turn::most_rows(holds)) {
             if may_gain(f, &found, holds) && (holds || !is_left(f, to, t.laps)) {
                 return precede(f, out, set, t, block, &found, holds);

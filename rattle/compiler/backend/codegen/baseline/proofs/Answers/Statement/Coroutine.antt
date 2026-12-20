@@ -8,7 +8,7 @@ from Rattle.assembler.specs.Assembler use Label
 from Rattle.assembler.specs.Labels use IsMade
 from Rattle.assembler.specs.Lemmas.Appends use appending, weaken, ◌▸◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir.specs.Meaning use place_of
 use Rattle.x64_backend.crate.needs {𝓁} as goal
@@ -25,10 +25,10 @@ from Rattle.x64_refinement.specs.Internal.Statement use function_nesting
 from Rattle.x64_refinement.specs.Internal.Statement.Cases use Case
 from RattleLanguage.Options use only_if
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Quantifiers use All-push
-from RattleLemmas.Proofs.Rules use common_steps, elements
+from RattleLemmas.Profs.Quantifiers use All-push
+from RattleLemmas.Profs.Rules use common_steps, elements
 from RattleLists.Elements use at_other, at_set
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?-eq-none
 from native.Numerals use add-one
 from std.List use [], ◌∷◌
@@ -36,19 +36,19 @@ from std.Logic use inl, inr
 from std.Option use none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub statement-coroutine-bind_missing_points-loop-number-preserved :
-    goal.statement-coroutine-bind_missing_points-loop-number-preserved-goal
-statement-coroutine-bind_missing_points-loop-number-preserved known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    loops.ranged_at (known.loop-number.number + 1) grind_qf (record {
+pub statement-coroutine-bind_missing_points-lop-number-preserved :
+    goal.statement-coroutine-bind_missing_points-lop-number-preserved-goal
+statement-coroutine-bind_missing_points-lop-number-preserved known =
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    lops.ranged_at (known.lop-number.number + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (binds, so_far, are_gone) = number-holds in
           let step = known.resume_here.ensures in
-          let points = known.loop-number.pass.resume_points in
-          let number = known.loop-number.number in
+          let points = known.lop-number.pass.resume_points in
+          let number = known.lop-number.number in
           (rw add-one (binds_next binds step.resumes),
             resumes (resumed so_far ↠ resumed step.labels),
             λ earlier is_done. rw step.points (
@@ -59,18 +59,18 @@ statement-coroutine-bind_missing_points-loop-number-preserved known =
 pub statement-coroutine-bind_missing_points-returns-clause-binds :
     goal.statement-coroutine-bind_missing_points-returns-clause-binds-goal
 statement-coroutine-bind_missing_points-returns-clause-binds known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    let ended : known.args.count ≡ known.loop-number.number = grind_qf in
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    let ended : known.args.count ≡ known.lop-number.number = grind_qf in
     rw (known.end-pass, ended) number-holds.0
 
 pub statement-coroutine-bind_missing_points-returns-clause-complete :
     goal.statement-coroutine-bind_missing_points-returns-clause-complete-goal
 statement-coroutine-bind_missing_points-returns-clause-complete known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
     let (_, so_far, are_gone) = number-holds in
-    let points = known.loop-number.pass.resume_points in
+    let points = known.lop-number.pass.resume_points in
     rw known.end-pass (
       so_far.awaits [] known.requires.0
       ∙ no_points points
@@ -120,12 +120,12 @@ pub statement-coroutine-impl-Codegen-a-take_resume_point-returns-then-number-len
 statement-coroutine-impl-Codegen-a-take_resume_point-returns-then-number-len-clause-points known =
     grind (usual, appending, common_steps)
 
-pub statement-coroutine-make_resume_points-loop-number-preserved :
-    goal.statement-coroutine-make_resume_points-loop-number-preserved-goal
-statement-coroutine-make_resume_points-loop-number-preserved known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    loops.ranged_at (known.loop-number.number + 1) grind_qf (record {
+pub statement-coroutine-make_resume_points-lop-number-preserved :
+    goal.statement-coroutine-make_resume_points-lop-number-preserved-goal
+statement-coroutine-make_resume_points-lop-number-preserved known =
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    lops.ranged_at (known.lop-number.number + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -144,21 +144,21 @@ pub statement-coroutine-resume_cases-unwrap-label-allowed :
     goal.statement-coroutine-resume_cases-unwrap-label-allowed-goal
 statement-coroutine-resume_cases-unwrap-label-allowed known =
     let found =
-      finds_point known.requires.points known.loop-number.number known.loop-number-test.is
+      finds_point known.requires.points known.lop-number.number known.lop-number-test.is
         known.resume_point.result known.resume_point.ensures.point in
     grind_qf only found
 
-pub statement-coroutine-resume_cases-loop-number-preserved :
-    goal.statement-coroutine-resume_cases-loop-number-preserved-goal
-statement-coroutine-resume_cases-loop-number-preserved known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    loops.ranged_at (known.loop-number.number + 1) grind_qf (record {
+pub statement-coroutine-resume_cases-lop-number-preserved :
+    goal.statement-coroutine-resume_cases-lop-number-preserved-goal
+statement-coroutine-resume_cases-lop-number-preserved known =
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    lops.ranged_at (known.lop-number.number + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let pass = known.args.pass.now in
-          let number = known.loop-number.number in
+          let number = known.lop-number.number in
           let is_label : known.unwrap-label.result ≡ or_zero (point_at pass.resume_points number) =
             ap (λ point. or_zero (flatten (Some point))) (sym known.unwrap-label.ensures.value)
             ∙ ap or_zero known.resume_point.ensures.point in

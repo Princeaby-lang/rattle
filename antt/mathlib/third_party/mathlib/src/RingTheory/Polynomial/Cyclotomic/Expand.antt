@@ -72,8 +72,8 @@ from mathlib.Prelude.Base use
     ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^ₙ◌, ◌^◌, ◌↔◌, ◌∙◌, ◌∣◌, ◌≡◌, ◌≤◌, ⟦◌⟧
 from mathlib.Prelude.Basic use Fact, le_of_lt, le_refl, ne_of_gt, ne_of_lt
 use mathlib.RingTheory.Coprime.Basic.IsCoprime
-from mathlib.RingTheory.Polynomial.RationalRoot use UniqueFactorizationMonoid-is_integrally_closed
-from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots use IsPrimitiveRoot, IsPrimitiveRoot-mere
+from mathlib.RingTheory.Polynomial.RationalRot use UniqueFactorizationMonoid-is_integrally_closed
+from mathlib.RingTheory.RotsOfUnity.PrimitiveRots use IsPrimitiveRot, IsPrimitiveRot-mere
 from mathlib.Solve.Omega use nat_arith
 from mathlib.SolverAdapter.Plain use by_default
 from mathlib.SolverAdapter.Reading use terms
@@ -83,10 +83,10 @@ from std.Logic use ◌≢◌
 mod Complex where
   pub from mathlib.Analysis.Complex.Exponential.Complex use exp
   pub from mathlib.Basic.Complex.Basic.Complex use I
-  pub from mathlib.RingTheory.RootsOfUnity.Complex.Complex use IsPrimitiveRoot-exp
-mod IsPrimitiveRoot where
-  pub from mathlib.RingTheory.RootsOfUnity.Minpoly.IsPrimitiveRoot use is_integral
-  pub from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots.IsPrimitiveRoot use
+  pub from mathlib.RingTheory.RotsOfUnity.Complex.Complex use IsPrimitiveRot-exp
+mod IsPrimitiveRot where
+  pub from mathlib.RingTheory.RotsOfUnity.Minpoly.IsPrimitiveRot use is_integral
+  pub from mathlib.RingTheory.RotsOfUnity.PrimitiveRots.IsPrimitiveRot use
       pow_of_Prime, pow_of_dvd
 
 mod Nat where
@@ -125,13 +125,13 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Domain.Polynomial use nat_degree-mul
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use eq_of_Monic_of_dvd_of_nat_degree-le
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, eval, eval-pow, map, map-X, map-add, map-mul, map-one, map-pow, map-sub
+      IsRot, eval, eval-pow, map, map-X, map-add, map-mul, map-one, map-pow, map-sub
   pub from mathlib.Algebra.Polynomial.Expand.Polynomial use
       expand, expand-X, expand-eval, map-expand, nat_degree-expand, of_Irreducible-expand
   pub from mathlib.RingTheory.Polynomial.Cyclotomic.Basic.Polynomial use
       cyclotomic, cyclotomic-is_primitive, cyclotomic-monic, cyclotomic-ne-zero, cyclotomic-one,
       cyclotomic-two, cyclotomic-zero, map-cyclotomic, map-cyclotomic_int, nat_degree-cyclotomic
-  pub from mathlib.RingTheory.Polynomial.Cyclotomic.Roots.Polynomial use
+  pub from mathlib.RingTheory.Polynomial.Cyclotomic.Rots.Polynomial use
       cyclotomic-IsCoprime_rat, cyclotomic-eq-minpoly, cyclotomic-eq-minpoly_rat
 
   pub mod Irreducible where
@@ -142,9 +142,9 @@ pub mod Polynomial where
     pub from mathlib.RingTheory.Polynomial.GaussLemma.Polynomial.IsPrimitive use
         Int-dvd_iff_map-cast-dvd-map-cast
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use def, «unfold»
-    pub from mathlib.RingTheory.Polynomial.Cyclotomic.Roots.Polynomial.IsRoot use cyclotomic_iff
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use def, «unfold»
+    pub from mathlib.RingTheory.Polynomial.Cyclotomic.Rots.Polynomial.IsRot use cyclotomic_iff
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Expand.Polynomial.Monic use expand
@@ -154,7 +154,7 @@ mod ZMod where
   pub from mathlib.Algebra.Algebra.ZMod.ZMod use algebra
   pub from mathlib.FieldTheory.Finite.Basic.ZMod use expand-card
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-one, map-add
   pub from mathlib.Algebra.Group.Irreducible.Defs use Irreducible
 
@@ -166,7 +166,7 @@ pub mod Polynomial where
       → ⟦ expand R p ⟧ (cyclotomic n R) ≡ cyclotomic (n * p) R * cyclotomic n R
   cyclotomic-expand-eq-cyclotomic-mul {p} {n} hp hdiv R =
       or_elim (Nat.eq-zero-or-pos n)
-        (λ h. rw (h, zero-mul {M₀ = ℕ} p, cyclotomic-zero R, Root.map-one (expand R p),
+        (λ h. rw (h, zero-mul {M₀ = ℕ} p, cyclotomic-zero R, Rot.map-one (expand R p),
           mul-one {M = R [X]} 𝟙))
         λ hnpos.
           ap (λ q. ⟦ expand R p ⟧ q) (sym (map-cyclotomic_int n R))
@@ -180,7 +180,7 @@ pub mod Polynomial where
     where
       m :
           0 < n
-          → (μ : ℂ) → IsPrimitiveRoot (μ ^ p) n
+          → (μ : ℂ) → IsPrimitiveRot (μ ^ p) n
           → ◌∣◌
               ⦃i = mathlib.Algebra.Divisibility.Basic.semigroup_dvd
                 ⦃sgα = AlgebraGroupWithZero.SemigroupWithZero-to_semigroup
@@ -193,8 +193,8 @@ pub mod Polynomial where
               map-expand {q = cyclotomic n ℚ}
               ∙ ap (λ q. ⟦ expand ℂ p ⟧ q) (map-cyclotomic n (algebra_map ℚ ℂ)))
           ∙ expand-eval p _ μ
-          ∙ IsRoot.unfold
-              ((IsRoot.cyclotomic_iff ⦃nzn = NeZero.char_zero ⦃nzn = NeZero.of_pos hnpos⦄⦄).1 h))
+          ∙ IsRot.unfold
+              ((IsRot.cyclotomic_iff ⦃nzn = NeZero.char_zero ⦃nzn = NeZero.of_pos hnpos⦄⦄).1 h))
 
       hdvd :
           0 < n
@@ -231,15 +231,15 @@ pub mod Polynomial where
                   (cyclotomic-IsCoprime_rat λ h.
                     Nat.Prime.ne-one hp (mul_left_cancel₀ (ne_of_gt hnpos) (h ∙ sym (mul-one n))))
                   (let hpos : 0 < n * p = mul-pos hnpos (Nat.Prime.pos hp) in
-                    let hprim = Complex.IsPrimitiveRoot-exp (n * p) (ne_of_gt hpos) in
+                    let hprim = Complex.IsPrimitiveRot-exp (n * p) (ne_of_gt hpos) in
                     rw (← cyclotomic-eq-minpoly_rat hprim hpos) at (
                       m hnpos _ (
                         rw (Nat.mul-div_cancel n (Nat.Prime.pos hp)) at (
-                          IsPrimitiveRoot.pow_of_dvd hprim (Nat.Prime.ne-zero hp)
+                          IsPrimitiveRot.pow_of_dvd hprim (Nat.Prime.ne-zero hp)
                             (dvd-mul_left p n)))))
-                  let hprim = Complex.IsPrimitiveRoot-exp n (ne_of_gt hnpos) in
+                  let hprim = Complex.IsPrimitiveRot-exp n (ne_of_gt hnpos) in
                     rw (← cyclotomic-eq-minpoly_rat hprim hnpos) at
-                      (m hnpos _ (IsPrimitiveRoot.pow_of_Prime hprim hp hdiv)))))
+                      (m hnpos _ (IsPrimitiveRot.pow_of_Prime hprim hp hdiv)))))
 
       hdeg :
           nat_degree (⟦ expand ℤ p ⟧ (cyclotomic n ℤ))
@@ -276,8 +276,8 @@ pub mod Polynomial where
       hexp : ⟦ expand ℤ 3 ⟧ (cyclotomic 2 ℤ) ≡ (𝐗 ^ₙ 2 - 𝐗 + 𝟙) * cyclotomic 2 ℤ
       hexp =
           ap ⟦ expand ℤ 3 ⟧ (cyclotomic-two ℤ)
-          ∙ Root.map-add (expand ℤ 3) 𝐗 𝟙
-          ∙ ap₂ ◌+◌ (expand-X 3) (Root.map-one (expand ℤ 3))
+          ∙ Rot.map-add (expand ℤ 3) 𝐗 𝟙
+          ∙ ap₂ ◌+◌ (expand-X 3) (Rot.map-one (expand ℤ 3))
           ∙ ring_id 𝐗
           ∙ ap ((𝐗 ^ₙ 2 - 𝐗 + 𝟙) *◌) (sym (cyclotomic-two ℤ))
 
@@ -292,17 +292,17 @@ pub mod Polynomial where
       {p n : ℕ} (hp : Nat.Prime p) (hdiv : p ∣ n) (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄
       → ⟦ expand R p ⟧ (cyclotomic n R) ≡ cyclotomic (n * p) R
   cyclotomic-expand-eq-cyclotomic {p} {n = zero} hp hdiv R =
-      rw (cyclotomic-zero R, Root.map-one {M = R [X]} (expand R p), zero-mul p, cyclotomic-zero R)
+      rw (cyclotomic-zero R, Rot.map-one {M = R [X]} (expand R p), zero-mul p, cyclotomic-zero R)
   cyclotomic-expand-eq-cyclotomic {p} {n = suc n} hp hdiv R =
       let hpos = Nat.mul-pos (Nat.succ-pos n) (Nat.Prime.pos hp) in
-      let hprim = Complex.IsPrimitiveRoot-exp (suc n * p) (Ne.symm (ne_of_lt hpos)) in
+      let hprim = Complex.IsPrimitiveRot-exp (suc n * p) (Ne.symm (ne_of_lt hpos)) in
       ap ⟦ expand R p ⟧ (sym (map-cyclotomic_int (suc n) R))
       ∙ sym (map-expand {f = Int.cast_ring_hom R})
       ∙ ap (map (Int.cast_ring_hom R)) (
           eq_of_Monic_of_dvd_of_nat_degree-le (cyclotomic-monic (suc n * p) ℤ)
             (Monic.expand (Nat.Prime.pos hp) (cyclotomic-monic (suc n) ℤ))
             (rw (cyclotomic-eq-minpoly hprim hpos) (
-              minpoly-IsIntegrallyClosed-dvd (IsPrimitiveRoot.is_integral hprim hpos) (
+              minpoly-IsIntegrallyClosed-dvd (IsPrimitiveRot.is_integral hprim hpos) (
                 sym (eval-map-algebra_map _ _)
                 ∙ ap (eval _) map-expand
                 ∙ ap
@@ -328,10 +328,10 @@ pub mod Polynomial where
                         (⟦ expand ℂ p ⟧ q))
                     (map-cyclotomic (suc n) (algebra_map ℤ ℂ))
                 ∙ expand-eval p _ _
-                ∙ IsRoot.unfold (
-                    (IsRoot.cyclotomic_iff ⦃nzn = NeZero.char_zero ⦃nzn = Nat.ne_zero_succ⦄⦄).1 (
+                ∙ IsRot.unfold (
+                    (IsRot.cyclotomic_iff ⦃nzn = NeZero.char_zero ⦃nzn = Nat.ne_zero_succ⦄⦄).1 (
                       rw (Nat.mul-div_cancel (suc n) (Nat.Prime.pos hp)) at (
-                        IsPrimitiveRoot.pow_of_dvd hprim (Nat.Prime.ne-zero hp)
+                        IsPrimitiveRot.pow_of_dvd hprim (Nat.Prime.ne-zero hp)
                           (dvd-mul_left p (suc n))))))))
             (rw (nat_degree-expand, nat_degree-cyclotomic (suc n) ℤ,
                 nat_degree-cyclotomic (suc n * p) ℤ, mul_comm (suc n) p,
@@ -343,8 +343,8 @@ pub mod Polynomial where
       ⦃domR : IsDomain R⦄ {n : ℕ} where
     -- If the `p ^ n`th cyclotomic polynomial is irreducible, so is the `p ^ m`th, for `m ≤ n`.
     pub cyclotomic-Irreducible-pow_of_Irreducible-pow :
-        {m : ℕ} (hmn : m ≤ n) (h : Root.Irreducible (cyclotomic (p ^ n) R))
-        → Root.Irreducible (cyclotomic (p ^ m) R)
+        {m : ℕ} (hmn : m ≤ n) (h : Rot.Irreducible (cyclotomic (p ^ n) R))
+        → Rot.Irreducible (cyclotomic (p ^ m) R)
     unfolding Nat.pow
     cyclotomic-Irreducible-pow_of_Irreducible-pow {m} hmn h =
         or_elim (Nat.eq-zero-or-pos m)
@@ -372,8 +372,8 @@ pub mod Polynomial where
     -- If `Irreducible (cyclotomic (p ^ n) R)` then
     -- `Irreducible (cyclotomic p R)`.
     pub cyclotomic-Irreducible_of_Irreducible-pow :
-        (hn : n ≢ 0) (h : Root.Irreducible (cyclotomic (p ^ n) R))
-        → Root.Irreducible (cyclotomic p R)
+        (hn : n ≢ 0) (h : Rot.Irreducible (cyclotomic (p ^ n) R))
+        → Rot.Irreducible (cyclotomic p R)
     cyclotomic-Irreducible_of_Irreducible-pow hn h =
         let h1 : 1 ≤ n = omega nat_arith in
         rw (pow-one p) at (cyclotomic-Irreducible-pow_of_Irreducible-pow h1 h)
@@ -445,13 +445,13 @@ pub mod Polynomial where
       ∙ sym (pow-mul (cyclotomic m R) (p ^ₙ suc a - p ^ₙ a) p)
       ∙ ap (λ (x : ℕ). cyclotomic m R ^ₙ x) eB
 
-  pub mod IsRoot where
-    -- If `R` is of characteristic `p` and `¬ p ∣ m`, then `ζ` is a root of
-    -- `cyclotomic (p ^ k * m) R` if and only if it is a primitive `m`-th root of unity.
+  pub mod IsRot where
+    -- If `R` is of characteristic `p` and `¬ p ∣ m`, then `ζ` is a rot of
+    -- `cyclotomic (p ^ k * m) R` if and only if it is a primitive `m`-th rot of unity.
     pub cyclotomic-Prime-pow-mul_iff_of_CharP {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {m k p : ℕ}
         ⦃hp : Fact (Nat.Primeᵖ p)⦄ ⦃hchar : CharP R p⦄ {μ : R} ⦃nzm : NeZero (ℕ↑ {R = R} m)⦄
-        → IsRoot (cyclotomic (p ^ k * m) R) μ ↔ IsPrimitiveRoot μ m
+        → IsRot (cyclotomic (p ^ k * m) R) μ ↔ IsPrimitiveRot μ m
     unfolding Nat.pow Nat.sub
     cyclotomic-Prime-pow-mul_iff_of_CharP {R} {m} {k} {p} ⦃hp⦄ =
         or_elim (Nat.eq-zero-or-pos k) (λ h. rw (h, one-mul m) cyclotomic_iff)

@@ -43,10 +43,10 @@ bind r g s = bind_res (r s).0 g (r s).1
 abbrev Fits : S → Type 0
 Fits s = Small s.f0 × Small s.f1 × Small s.f2 × Small s.f3 × Small s.f4 × Small s.f5
 
-abbrev Good : {A : Type 0} → M A → Type 0
-Good r = (s : S) → Fits s → Fits (r s).1
+abbrev God : {A : Type 0} → M A → Type 0
+God r = (s : S) → Fits s → Fits (r s).1
 
-then : {A B : Type 0} (r : S → Res A × S) (g : A → S → Res B × S) → Good r → ((a : A) → Good (g a)) → Good (bind r g)
+then : {A B : Type 0} (r : S → Res A × S) (g : A → S → Res B × S) → God r → ((a : A) → God (g a)) → God (bind r g)
 then {A} {B} r g x y s h = by (r s).0 (r s).1 (x s h)
   where
     by : (o : Res A) (t : S) → Fits t → Fits (bind_res o g t).1
@@ -59,13 +59,13 @@ then {A} {B} r g x y s h = by (r s).0 (r s).1 (x s h)
 fn steps(result: &str, links: usize) -> [u64; 2] {
     let close = ")".repeat(links);
     let program = format!("{}ret zero{close}", "bind step (λ _. ".repeat(links));
-    let proof = format!(
-        "{}ret_good ℕ zero{close}",
-        "then step _ step_good (λ _. ".repeat(links)
+    let prof = format!(
+        "{}ret_god ℕ zero{close}",
+        "then step _ step_god (λ _. ".repeat(links)
     );
     let text = format!(
-        "{PRELUDE}t : (step : M {result}) (step_good : Good step) (ret_good : (A : Type 0) (a : A) → Good (ret a)) → Good {{A = ℕ}} ({program})
-t step step_good ret_good = {proof}
+        "{PRELUDE}t : (step : M {result}) (step_god : God step) (ret_god : (A : Type 0) (a : A) → God (ret a)) → God {{A = ℕ}} ({program})
+t step step_god ret_god = {prof}
 "
     );
     steps_of(text)
@@ -75,16 +75,16 @@ t step step_good ret_good = {proof}
 fn under_hypotheses(links: usize) -> String {
     let close = ")".repeat(links);
     let program = format!("{}ret zero{close}", "bind step (λ _. ".repeat(links));
-    let proof = format!(
+    let prof = format!(
         "{}λ s k. k{close}",
-        "knowing step _ step_good (λ a h. ".repeat(links)
+        "knowing step _ step_god (λ a h. ".repeat(links)
     );
     format!(
         "{PRELUDE}step : M ℕ
 step s = (ok zero, s)
 
-t : (knowing : (r : M ℕ) (g : ℕ → M ℕ) → Good r → ((a : ℕ) → Small a → Good (g a)) → Good (bind r g)) (step_good : Good step) → Good {{A = ℕ}} ({program})
-t knowing step_good = {proof}
+t : (knowing : (r : M ℕ) (g : ℕ → M ℕ) → God r → ((a : ℕ) → Small a → God (g a)) → God (bind r g)) (step_god : God step) → God {{A = ℕ}} ({program})
+t knowing step_god = {prof}
 "
     )
 }

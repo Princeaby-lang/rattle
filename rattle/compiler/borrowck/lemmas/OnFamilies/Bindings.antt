@@ -24,10 +24,10 @@ from Rattle.types.types use
     closed-Sort as Sort, head-Head as Head, item-Generics as Generics, item-Part as Part,
     table-Ty as Ty
 from RattleLemmas.Options use IsSomeAnd, and_then
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-head, All-nil, All_weaken
-from RattleLemmas.Tests use MatchBool
+from RattleLemmas.Profs.Quantifiers use All-cons, All-head, All-nil, All_weaken
+from RattleLemmas.Tests use MatchBol
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -40,10 +40,10 @@ pub from_some : {A Goal : Type 0} (it : Option A) (Holds : A → Type 0)
 from_some None _ _ never = absurd never
 from_some (Some found) _ next holds = next found holds
 
-pub more_if_true : (test : Bool) (Yes More No : Type 0)
+pub more_if_true : (test : Bol) (Yes More No : Type 0)
     → (Yes → More)
-    → MatchBool test Yes No
-    → MatchBool test More No
+    → MatchBol test Yes No
+    → MatchBol test More No
 more_if_true true _ _ _ more = more
 more_if_true false _ _ _ _ = λ no. no
 
@@ -59,7 +59,7 @@ mod _ (world : World) (table : Table) (generics : Generics) where
 
   abbrev Gives : (Inner : (trait : ℕ) → Ty → Type 0) (trait index : ℕ) → Ty → Type 0
   Gives Inner trait index value = IsSomeAnd (part_shows world trait index) λ inner.
-      MatchBool (is_binding (node_at table value).head) (Inner inner value)
+      MatchBol (is_binding (node_at table value).head) (Inner inner value)
         (shows world table generics value ≡ Some inner)
 
   part_more : (Inner More : (trait : ℕ) → Ty → Type 0)
@@ -225,8 +225,8 @@ mod _ (tables : Sizes) (home : Home) (ty : Ty) (index : ℕ)
 
 -- ## Bindings that give a witness
 
-by_match : {Yes No Goal : Type 0} (test : Bool)
-    → MatchBool test Yes No
+by_match : {Yes No Goal : Type 0} (test : Bol)
+    → MatchBol test Yes No
     → (test ≡ true → Yes → Goal)
     → (test ≡ false → No → Goal)
     → Goal
@@ -260,7 +260,7 @@ mod _ (world : World) (table : Table) (generics : Generics) where
 
   abbrev Meets : (Inner : (trait : ℕ) → Ty → Type 0) (trait : ℕ) → Ty → Type 0
   Meets Inner trait value =
-      MatchBool (is_binding (node_at table value).head) (Inner trait value)
+      MatchBol (is_binding (node_at table value).head) (Inner trait value)
         (shows world table generics value ≡ Some trait)
 
   mod _ (ty : Ty) where
@@ -363,7 +363,7 @@ mod _ (world : World) (table : Table) (generics : Generics) where
       → get_elem? (node_at table ty).children 0 ≡ Some value
       → BindsWitness world table generics trait ty
       → (inner : ℕ) × (part_shows world trait index ≡ Some inner)
-        × MatchBool
+        × MatchBol
             (is_binding (node_at table value).head)
             (BindsWitness world table generics inner value)
             (shows world table generics value ≡ Some inner)

@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.kernel.specs.Steps use
-    CAUSE, DEPTH, Hit, LANES, LINK, WORDS, Words, across, column, in_rows, ray_of, sooner, stop
+    CAUSE, DEPTH, Hit, LANES, LINK, WORDS, Words, across, column, in_rows, ray_of, soner, stop
 from Rattle.kernel.specs.Tests use
     GRAZE, Numbers, ball_time, bits, float, meets_ball, middle, square
 from Rattle.lanes.specs.Lanes use lt, minus, plus
@@ -20,14 +20,14 @@ use Rattle.routine.specs.Vectors as V
 from Rattle.routine.specs.Vectors use Has, Holds, Says, Selects, on, quarters
 use RattleAssembly.Floats as F
 from RattleAssembly.Machine use after_label
-from RattleAssembly.Proofs.Running use Contents, run, within
+from RattleAssembly.Profs.Running use Contents, run, within
 from RattleAssembly.State use Registers, r11, r14, rax, rbp
 from RattleAssembly.Vector use picked
 from RattleIeee.Arithmetic use sqrt
 from RattleIeee.Float use Float, binary32
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
 record HasHits (ends causes : ℕ) (hits : ℕ → Hit) : Type 0 where
@@ -41,8 +41,8 @@ pair_up : {a b p q : ℕ} {hits : ℕ → Hit}
     → HasHits
         (on F.least 0 p a)
         (V.blended (V.flagged (V.is_less p a)) q b)
-        λ k. sooner (hits k) (hits (partner k))
-unfolding sooner
+        λ k. soner (hits k) (hits (partner k))
+unfolding soner
 pair_up own _ end cause = record {
   end = V.chosen end own.end _ _ (V.compared (V.floats end) (V.floats own.end));
   cause = V.blend cause own.cause (V.selects (V.less (V.floats end) (V.floats own.end)));
@@ -51,7 +51,7 @@ pair_up own _ end cause = record {
 mod _ {it : Turn} {w : Words}
     (goal : Expects it (
       stop it.run.call.tables it.run.call.enough
-        (across sooner (in_rows it.run.call.tables w (w LINK % 8)))
+        (across soner (in_rows it.run.call.tables w (w LINK % 8)))
         w))
     (bounds : w DEPTH < 16
       × w LINK < 2 ^ 32
@@ -95,7 +95,7 @@ mod _ {it : Turn} {w : Words}
       let all = subst (λ n. HasBest n s) last best in
       let half = pair_up all (quarters 0x4e) (V.swapped all.end 0x4e) (V.swapped all.cause 0x4e) in
       let four =
-        V.choose half
+        V.chose half
           (pair_up half (quarters 0xb1) (V.swapped half.end 0xb1) (V.swapped half.cause 0xb1)) in
       let two =
         pair_up four (picked 0x4e) (V.shuffled four.end 0x4e) (V.shuffled four.cause 0x4e) in
@@ -167,8 +167,8 @@ mod _ {it : Turn} {w : Words}
       → At it Code.BLEND s c
   blends n later during row ray best mid squared = begins (
       stage 4 (
-        compares _ _ n later (during, row, ray, best) (V.sub mid (V.root squared))
-          (V.add mid (V.root squared)) (V.less during.0.is_graze squared)))
+        compares _ _ n later (during, row, ray, best) (V.sub mid (V.rot squared))
+          (V.add mid (V.rot squared)) (V.less during.0.is_graze squared)))
 
   tests : (n : ℕ) → FromRow (suc n) → FromRow n
   unfolding middle square
@@ -201,7 +201,7 @@ pub meets_rows : {it : Turn} {w : Words} {s : Registers} {c : Contents}
       Expects it (
         cond
           (leb (w LINK / 8 + w LINK % 8) (length tree.balls))
-          (stop tree it.run.call.enough (across sooner (in_rows tree w (w LINK % 8))) w)
+          (stop tree it.run.call.enough (across soner (in_rows tree w (w LINK % 8))) w)
           (w, false))
       → During it w s c
       → IsLoaded it w s

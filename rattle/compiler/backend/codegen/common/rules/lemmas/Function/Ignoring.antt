@@ -17,10 +17,10 @@ from RattleDenotation.Context use Action, Context
 from RattleDenotation.Denotation use
     Flow, and_then, exiting, finish_with, normally, or_fault, returning, run_body, run_statement
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, evaluate, part_too_deep, read, read_callee, read_generic, read_pointee,
+    Locals, callee_to_deep, evaluate, part_to_deep, read, read_callee, read_generic, read_pointee,
     update, with_place
 from RattleDenotation.Operations use abort
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, bind, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
@@ -29,21 +29,21 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use fault, op
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
 
-both : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+both : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both _ _ holds = grind_qf only holds
 
 -- ## A local that it doesn't read
 
-mod _ (context : Context) (is_open : Local → Bool) (target : Local)
+mod _ (context : Context) (is_open : Local → Bol) (target : Local)
     (is_left_out : is_open target ≡ true) (locals : Locals) where
   abbrev other : Locals
   other = unset locals target
@@ -69,7 +69,7 @@ mod _ (context : Context) (is_open : Local → Bool) (target : Local)
   same_generic : (source : GenericArg)
       → argument_is_closed is_open source ≡ true
       → (read_generic context locals source ≡ read_generic context other source)
-        × (part_too_deep context locals source ≡ part_too_deep context other source)
+        × (part_to_deep context locals source ≡ part_to_deep context other source)
   same_generic (Mir.known _) _ = (refl, refl)
   same_generic (Mir.from_table pointer) closed = rw (same_read pointer closed) (refl, refl)
   same_generic (Mir.table_part pointer _) closed = rw (same_read pointer closed) (refl, refl)
@@ -77,7 +77,7 @@ mod _ (context : Context) (is_open : Local → Bool) (target : Local)
   same_callee : (name : FunctionRef)
       → name_is_closed is_open name ≡ true
       → (read_callee context locals name ≡ read_callee context other name)
-        × (callee_too_deep context locals name ≡ callee_too_deep context other name)
+        × (callee_to_deep context locals name ≡ callee_to_deep context other name)
         × (read_pointee context locals name ≡ read_pointee context other name)
   same_callee (Mir.function _ _) _ = (refl, refl, refl)
   same_callee (Mir.method witness _ _ _) closed =
@@ -116,7 +116,7 @@ mod _ (context : Context) (is_open : Local → Bool) (target : Local)
   same_action (Mir.saturating_cast _ _ source) closed = rw (same_read source closed) refl
   same_action (Mir.bit_cast _ _ source) closed = rw (same_read source closed) refl
   same_action (Mir.rounding_cast _ _ _ source) closed = rw (same_read source closed) refl
-  same_action (Mir.choose_bits _ source) closed = rw (same_read source closed) refl
+  same_action (Mir.chose_bits _ source) closed = rw (same_read source closed) refl
   same_action (Mir.construct _ _ fields) closed = rw (same_reads fields closed) refl
   same_action (Mir.extract source _ _) closed = rw (same_read source closed) refl
   same_action (Mir.variant_of source) closed = rw (same_read source closed) refl

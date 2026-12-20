@@ -49,7 +49,7 @@ impl<'a> Plan<'a> {
     }
 
     /// The author's answer.
-    pub fn parametric_proof(&self, ty: DataRef<'_>) -> Option<Term> {
+    pub fn parametric_prof(&self, ty: DataRef<'_>) -> Option<Term> {
         let name = self.parametric_name(ty)?;
         if self.in_invariants.contains(&name) {
             Some(Library::Needs.cite(self.krate(), &name))
@@ -60,7 +60,7 @@ impl<'a> Plan<'a> {
 }
 
 /// `(D) (T ..) (ends) (T-read ..) (N ..) (model) → .. ↔ ..`
-pub fn parametric_goal(ty: DataRef<'_>, has_model: bool) -> Term {
+pub fn parametric_goal(ty: DataRef<'_>, has_model: bol) -> Term {
     let parameters = ty.item().generics().parameters();
     let named = statements::type_parameters(ty);
     let (mut binders, mut types) = (
@@ -95,25 +95,25 @@ pub fn parametric_goal(ty: DataRef<'_>, has_model: bool) -> Term {
 /// It proves that goal if both sides compute to the same claim.
 pub fn parametric_by_computing(ty: DataRef<'_>) -> Term {
     let same = || Term::lambda("holds", Term::Innermost(0));
-    let mut proof = Term::lambda("model", Term::pair(same(), same()));
+    let mut prof = Term::lambda("model", Term::pair(same(), same()));
     for _ in 0..statements::type_parameters(ty).len() {
-        proof = Term::lambda("_", Term::lambda("_", proof));
+        prof = Term::lambda("_", Term::lambda("_", prof));
     }
     for parameter in ty.item().generics().parameters() {
         if matches!(parameter, Parameter::Const(_)) {
-            proof = Term::lambda("_", proof);
+            prof = Term::lambda("_", prof);
         }
     }
-    Term::lambda("declarations", Term::lambda("_", proof))
+    Term::lambda("declarations", Term::lambda("_", prof))
 }
 
 /// The invariant under the goal's binders, of the parameters' models or else of their values.
 fn holds(
     ty: DataRef<'_>,
-    has_model: bool,
+    has_model: bol,
     type_count: usize,
     model: usize,
-    of_models: bool,
+    of_models: bol,
 ) -> Term {
     let part = |name: &str| statements::Library::Contracts.cite(ty.item(), name);
     let pick = |name: &str, variable: usize| {

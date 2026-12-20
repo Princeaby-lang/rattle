@@ -47,9 +47,9 @@ pub struct Over {
     pub rhs: Operand,
     pub at: u32,
     pub beside: u32,
-    pub wraps: bool,
+    pub wraps: bol,
     /// The line that wrote `to` is faster than the operation, so it stays.
-    pub stays: bool,
+    pub stays: bol,
 }
 
 /// `low` is below `high`, as signed numbers, or without `holds` it is not.
@@ -57,7 +57,7 @@ pub struct Over {
 pub struct Less {
     pub low: Operand,
     pub high: Operand,
-    pub holds: bool,
+    pub holds: bol,
 }
 
 fn less_of(cond: mid::Cond, lhs: Operand, rhs: Operand) -> Option<Less>
@@ -172,7 +172,7 @@ fn top(s: Size) -> u64
 }
 
 /// Whether `lower` is the product of the operands of `upper`, or the shift that gives it.
-fn multiplies(lower: Made, upper: Made) -> bool
+fn multiplies(lower: Made, upper: Made) -> bol
     ensures { T result → Multiplies lower upper }
 {
     if lower.s != upper.s || !same(lower.lhs, upper.lhs) {
@@ -210,7 +210,7 @@ fn of_product(cx: &mut Cx, w: Width, high: Operand, sign: Operand) -> Option<Ove
     if !multiplies(lower, upper) {
         return None;
     }
-    // A word that was just loaded waits for no earlier turn of a loop.
+    // A word that was just loaded waits for no earlier turn of a lop.
     let is_loaded = made::follows_load(cx.f, cx.first, cx.at, upper.lhs);
     let found = Over {
         kind: Kind::Product,
@@ -291,7 +291,7 @@ impl Over {
     }
 
     /// The same operation, for the same test or without `same` its opposite.
-    fn kept(self, same: bool) -> Over
+    fn kept(self, same: bol) -> Over
         ensures { result ≡ kept self same }
     {
         Over {
@@ -345,9 +345,9 @@ pub fn of_test(cx: &mut Cx, asked: Test) -> Option<Over>
 }
 
 /// Whether to swap the operands: the instruction overwrites the first and may read the second from
-/// memory. Outside a loop it overwrites the newer register, which is less likely to be spilled
+/// memory. Outside a lop it overwrites the newer register, which is less likely to be spilled
 /// across a call.
-fn turns(cx: &mut Cx, o: Over, a: Reg, b: Reg) -> bool
+fn turns(cx: &mut Cx, o: Over, a: Reg, b: Reg) -> bol
     requires { Ready_ cx.old × OverOk cx.old o × RegOk cx.old a × RegOk cx.old b }
     ensures { Did cx.old cx.new [] }
 {
@@ -461,7 +461,7 @@ pub fn renew(cx: &mut Cx, o: Over)
 }
 
 /// `dst` becomes `other` under the condition, and goes to `to`.
-fn choose(cx: &mut Cx, cond: Cond, dst: machine::Reg, other: Operand, to: Reg)
+fn chose(cx: &mut Cx, cond: Cond, dst: machine::Reg, other: Operand, to: Reg)
     requires { Ready_ cx.old × RegOk cx.old to × OperandOk cx.old other }
     ensures { Chose cx.old cx.new cond dst other to }
 {
@@ -479,7 +479,7 @@ pub fn select_yes(cx: &mut Cx, asked: Test, o: Over, to: Reg, no: Operand)
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to (Operand.Reg o.to) no) }
 {
     let dst = redo(cx, o);
-    choose(cx, negated(when(o)), dst, no, to);
+    chose(cx, negated(when(o)), dst, no, to);
 }
 
 /// The same, where it fails.
@@ -490,7 +490,7 @@ pub fn select_no(cx: &mut Cx, asked: Test, o: Over, to: Reg, yes: Operand)
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to yes (Operand.Reg o.to)) }
 {
     let dst = redo(cx, o);
-    choose(cx, when(o), dst, yes, to);
+    chose(cx, when(o), dst, yes, to);
 }
 
 /// The negation of `x`, where the select takes it just where `x` is negative.
@@ -542,5 +542,5 @@ pub fn magnitude(cx: &mut Cx, asked: Test, o: Over, to: Reg, yes: Operand, no: O
     ensures { LineSelected cx.old cx.new (MidInst.Select asked to yes no) }
 {
     let dst = summed(cx, AluOp::Sub, o);
-    choose(cx, Cond::Le, dst, no, to);
+    chose(cx, Cond::Le, dst, no, to);
 }

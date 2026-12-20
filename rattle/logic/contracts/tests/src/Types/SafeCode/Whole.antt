@@ -2,13 +2,13 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The crates, linked. At either word size every fair run ends, and returns 2 unless it runs out of
--- room.
+-- rom.
 mod Whole {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, known_from, no_exports
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, guarantee_for, main_call, program_for
+    Executable, ExecutableProf, InExecutable, IsAdequate, guarantee_for, main_call, program_for
 from RattleContracts.Safe {𝓁} use by_typing
 from RattleContracts.Safe.Borrows {𝓁} use
     beginning, borrowing, building, ending, regaining, scalar_is
@@ -17,7 +17,7 @@ from RattleContracts.Safe.Places {𝓁} use moving_in, storage_dead, storage_liv
 from RattleContracts.Safe.TypingContext {𝓁} use a_scalar, no_rows, row, showing, ◌plus◌
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContractsTests.Support.Harness {𝓁} use
-    typed_main, status_is, HasARun, portable, passes, plain_main, plain_proof
+    typed_main, status_is, HasARun, portable, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Status use IsStatus
 from RattleContractsTests.Support.Targets use ValidTarget, as_target, little64
 from RattleContractsTests.Support.Twins use faults
@@ -26,7 +26,7 @@ from RattleContractsTests.Types.SafeCode.App {𝓁} use
     niche_main_declared, one_deeper, quiet, returns_byte
 from RattleContractsTests.Types.SafeCode.Library {𝓁} use
     Byte, Maybe, callee, get_declared, library_exports, maybe, option_of
-from RattleContractsTests.Types.SafeCode.LibraryProof {𝓁} use
+from RattleContractsTests.Types.SafeCode.LibraryProf {𝓁} use
     library_cost, library_crate, library_proved, public_library
 from RattleLanguage.Syntax use
     Function, Ty, call, constant, construct, copy, deref, function, generic, named_term, non_null,
@@ -38,7 +38,7 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Formula {𝓁} use Row
 from RattleOwnership.Model use number
 from RattleOwnership.Name {𝓁} use concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -46,11 +46,11 @@ from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use first_below
 from RattleTypes.Lifetime use ⊑_child
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use refl, ◌≡◌
@@ -68,14 +68,14 @@ with_app target main =
       (quiet (main_measure library_cost)).fold (IsStatus 2)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  proof : (target : ValidTarget) (main : ℕ)
+  prof : (target : ValidTarget) (main : ℕ)
       → AppDeclares library_cost
           (callee main [])
           (row_of (returns_byte (quiet (main_measure library_cost)) 2))
       → InExecutable (with_app target main)
-      → ExecutableProof (with_app target main)
-  proof target main declared inside =
-      plain_proof inside refl
+      → ExecutableProf (with_app target main)
+  prof target main declared inside =
+      plain_prof inside refl
         (apart (inside.sees.0 & no_more)
             λ R S runtime exports. library_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ exports,
           (apart (public_library inside.sees.0 & inside.sees.1.0 & no_more)
@@ -88,12 +88,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 pub drain_correct : (target : ValidTarget) → IsAdequate (with_app target 312)
 drain_correct target =
     passes (with_app target 312)
-      (record { checks = refl; proof = proof target 312 drain_main_declared })
+      (record { checks = refl; prof = prof target 312 drain_main_declared })
 
 pub niches_correct : (target : ValidTarget) → IsAdequate (with_app target 314)
 niches_correct target =
     passes (with_app target 314)
-      (record { checks = refl; proof = proof target 314 niche_main_declared })
+      (record { checks = refl; prof = prof target 314 niche_main_declared })
 
 abbrev size_here : Concrete → Option ℕ
 size_here c =
@@ -106,13 +106,13 @@ size_here c =
 pub has_a_tag : size_here (option_of (concrete_of Byte)) ≡ some 2
 has_a_tag = refl
 
-pub has_a_niche : size_here (option_of (option_of (scalar Ty.bool))) ≡ some 1
+pub has_a_niche : size_here (option_of (option_of (scalar Ty.bol))) ≡ some 1
 has_a_niche = refl
 
 -- ---- The twin uses a reference after its lifetime has ended.
 --     let r;  { let x = Some(2);  r = &x }  get_or_zero(r)
 
-abbrev reading_main : (after_scope : Bool) → Function
+abbrev reading_main : (after_scope : Bol) → Function
 reading_main after_scope =
     generic_fn (over 0 [ type_term (Ty.int u8), named_term 300 [ 0 ] ]) [] (Ty.int u8)
       [ non_null, generic 1, Ty.int u8 ]
@@ -128,12 +128,12 @@ reading_main after_scope =
 pub data ReaderDeclares : Callee → Row → Type (𝓁 + 1) where
   reader_declared : ReaderDeclares (callee 0 []) (row_of (returns_byte (quiet (depth 3)) 2))
 
-abbrev reader : (after_scope : Bool) → Crate
+abbrev reader : (after_scope : Bol) → Crate
 reader after_scope =
     crate (record no_exports { specs = one_triple_each ReaderDeclares })
       [ (0, reading_main after_scope) ]
 
-pub record HasProof (after_scope : Bool) : Type (𝓁 + 2) where
+pub record HasProf (after_scope : Bol) : Type (𝓁 + 2) where
   pub it : ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄
       → Sees (library_exports library_cost)
       → Proved (reader after_scope)
@@ -166,18 +166,18 @@ in_scope library _ _ reader_declared =
         giving_back refl
         concluding refl (showing is_two no_rows)
 
-pub in_scope_proved : HasProof false
+pub in_scope_proved : HasProf false
 in_scope_proved = record { it = in_scope }
 
--- It has a run that faults, and so no derivation, nor any other proof.
-pub after_scope_refuted : ¬ (HasProof true)
+-- It has a run that faults, and so no derivation, nor any other prof.
+pub after_scope_refuted : ¬ (HasProf true)
 after_scope_refuted proved =
     let e = returning_two (as_target little64) [ library_crate, reader true ] 0 in
     faults (program_for e) (main_call e) {events = []} [] refl (guarantee_for e)
       (passes e (record {
         checks = refl;
-        proof = λ inside.
-            plain_proof inside refl
+        prof = λ inside.
+            plain_prof inside refl
               (apart (inside.sees.0 & no_more) λ R S runtime exports.
                   library_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ exports,
                 (apart (public_library inside.sees.0 & no_more)

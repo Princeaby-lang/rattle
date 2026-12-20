@@ -34,7 +34,7 @@ pub fn define(s: &mut Scope, ty: T, v: T) {
     bind(&mut s.types, ty)
 }
 
-/// One more variable of the type `dom`, which is fresh for `other` too.
+/// One more variable of the type `dom`, which is fresh for `other` to.
 pub fn assume(m: &mut M, cx: T, s: &mut Scope, dom: T, other: T) -> T {
     let x = fvar(m, above(above(above(s.next, cx), dom), other), dom);
     define(s, none(), x);
@@ -51,8 +51,8 @@ pub fn forget(s: &mut Scope, next: u64) {
 
 #[inline(always)]
 pub fn type_of_index(s: &Scope, i: usize) -> T {
-    let v = lookup(&s.terms, i);
-    let ty = lookup(&s.types, i);
+    let v = lokup(&s.terms, i);
+    let ty = lokup(&s.types, i);
     if is_none(ty) {
         want(tag(v) == FVAR, UNBOUND_VARIABLE);
         kid(v, 0)
@@ -135,7 +135,7 @@ pub fn kan_type(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, refusal: u8) -> T 
 
 /// `check`, with no call for a variable that has this very type.
 #[inline(always)]
-fn check_soon(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, ty: T) {
+fn check_son(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, ty: T) {
     if tag(t) != BVAR || !same(type_of_index(s, aux(t) as usize), ty) {
         knot::check(m, g, cx, s, t, ty)
     }
@@ -145,7 +145,7 @@ fn check_soon(m: &mut M, g: &G, cx: T, s: &mut Scope, t: T, ty: T) {
 #[inline(always)]
 fn argument(m: &mut M, g: &G, cx: T, s: &mut Scope, a: T, e: &mut Env, p: T) {
     let dom = later(m, e, kid(p, 0));
-    check_soon(m, g, cx, s, a, dom);
+    check_son(m, g, cx, s, a, dom);
     let v = if mask(kid(p, 1)) % 2 == 1 {
         later(m, &s.terms, a)
     } else {

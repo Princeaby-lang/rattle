@@ -27,7 +27,7 @@ pub(crate) fn cycles_in_order(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
 }
 
 /// Visits the nodes that `start` reaches and that weren't seen before.
-pub(crate) fn postorder(edges: &[Vec<usize>], start: usize, seen: &mut [bool]) -> Vec<usize> {
+pub(crate) fn postorder(edges: &[Vec<usize>], start: usize, seen: &mut [bol]) -> Vec<usize> {
     let mut order = Vec::new();
     let mut pending = vec![(start, false)];
 

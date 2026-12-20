@@ -386,8 +386,8 @@ mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.Basis.VectorSpace.Module.Free use of_division_ring
-    pub from mathlib.LinearAlgebra.Dimension.Free.Module.Free use rank-eq-card-ChooseBasisIndex
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use choose_basis, of_equiv
+    pub from mathlib.LinearAlgebra.Dimension.Free.Module.Free use rank-eq-card-ChoseBasisIndex
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use chose_basis, of_equiv
     pub from mathlib.LinearAlgebra.TensorProduct.Basis.Module.Free use tensor
 
 mod MulEquiv where
@@ -501,7 +501,7 @@ mod TensorProduct where
     unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Tower.TensorProduct.AlgebraTensorModule use
         lift
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.Algebraic.Defs use Transcendental
 
   pub mod TensorProduct where
@@ -1340,7 +1340,7 @@ pub mod Subalgebra where
                   (⟦ Algebra.trace R (↥ B) ⟧ x)
         unfolding DFunLike.coe Equiv.refl Matrix.diag Matrix.map Matrix.of Matrix.trace
         trace-algebra_map H' x =
-            let b = Module.Free.choose_basis R (↥ B) in
+            let b = Module.Free.chose_basis R (↥ B) in
             Algebra.trace-eq-Matrix-trace (basis_of_basis_right H (in_eq H') b) _
             ∙ ap Matrix.trace (
                 left_mul_matrix-basis_of_basis_right-algebra_map H (in_eq H') b x
@@ -1360,7 +1360,7 @@ pub mod Subalgebra where
               ≡ ⟦ algebra_map R (Subtype (Membership.memᵖ {α = S} A)) ⟧
                   (⟦ Algebra.norm R {S = ↥ B} ⟧ x)
         norm-algebra_map H' x =
-            let b = Module.Free.choose_basis R (↥ B) in
+            let b = Module.Free.chose_basis R (↥ B) in
             Algebra.norm-eq-Matrix-det (basis_of_basis_right H (in_eq H') b) _
             ∙ ap Matrix.det (left_mul_matrix-basis_of_basis_right-algebra_map H (in_eq H') b x)
             ∙ sym (RingHom.map-det _ _)
@@ -1483,7 +1483,7 @@ pub mod Algebra where
             let e =
               AlgEquiv.of_injective (AlgHom.comp fa (Polynomial.aeval a)) (
                 rw AlgHom.coe-comp
-                  (Injective.comp hfa (Root.Transcendental.iff_Injective.0 hta))) in
+                  (Injective.comp hfa (Rot.Transcendental.iff_Injective.0 hta))) in
             let he : Injective ⟦ AlgEquiv.to_alg_hom e ⟧ =
               unfold AlgEquiv.to_alg_hom DFunLike.coe in AlgEquiv.injective e in
             let inj : Injective
@@ -1546,8 +1546,8 @@ pub mod Algebra where
             ∙ Cardinal.lift-aleph0
 
         eq1 : (a : A) (b : B)
-            → Root.Transcendental R a
-            → Root.Transcendental R b
+            → Rot.Transcendental R a
+            → Rot.Transcendental R b
             → a ⊗ₜ⟨ R ⟩ 𝟙 ≡ 𝟙 ⊗ₜ⟨ R ⟩ b
         eq1 a b hta htb =
             let ga = Polynomial.aeval {R = R} a in
@@ -1562,9 +1562,9 @@ pub mod Algebra where
             let instance nt =
               Nontrivial-of_algebra_map-Injective_of_IsDomain (R [X]) A B
                 (subst Injective (sym (not-IsField_of_Transcendental-coe ga))
-                  (Root.Transcendental.iff_Injective.0 hta))
+                  (Rot.Transcendental.iff_Injective.0 hta))
                 (subst Injective (sym (not-IsField_of_Transcendental-coe gb))
-                  (Root.Transcendental.iff_Injective.0 htb)) in
+                  (Rot.Transcendental.iff_Injective.0 htb)) in
             -- X • 1 computes to the ring hom's value times 1
             let hXa : 𝐗 {R = R} • 𝟙 {α = A} ≡ a =
               mul-one {M = A} (⟦ ga.to_ring_hom ⟧ 𝐗)
@@ -1581,7 +1581,7 @@ pub mod Algebra where
               _ _
               (map_of_compatible_smul-tmul (R [X]) R R A B a 𝟙
                 ∙ ap (λ x. x ⊗ₜ⟨ R [X] ⟩ 𝟙 {α = B}) (sym hXa)
-                ∙ Root.TensorProduct.smul-tmul {R = R [X]} {R' = R [X]} 𝐗 𝟙 𝟙
+                ∙ Rot.TensorProduct.smul-tmul {R = R [X]} {R' = R [X]} 𝐗 𝟙 𝟙
                 ∙ ap (λ y. 𝟙 {α = A} ⊗ₜ⟨ R [X] ⟩ y) hXb
                 ∙ sym (map_of_compatible_smul-tmul (R [X]) R R A B 𝟙 b))
 
@@ -1716,14 +1716,14 @@ pub mod Subalgebra where
           → Module.rank (↥ B) (↥ (Algebra.adjoin (↥ B) ⟦ A ⟧)) ≡ Module.rank R (↥ A)
       unfolding DFunLike.coe val
       adjoin-rank-eq-rank_left {B} H =
-          let b = Module.Free.choose_basis R (↥ A) in
+          let b = Module.Free.chose_basis R (↥ A) in
           let h : LinearIndependent (↥ B) (λ i. (⟦ b ⟧ᵇ i).0) =
             LinearIndependent-left_of_Flat H (Basis.linear_independent b) in
           sym (rank-to_submodule (Algebra.adjoin (↥ B) ⟦ A ⟧))
           ∙ ap (λ (M : Submodule (↥ B) S). Module.rank (↥ B) (↥ M)) (adjoin-eq-span-Basis (↥ B) A b)
           ∙ rank-span h
           ∙ Cardinal.mk-range-eq _ (LinearIndependent.injective h)
-          ∙ sym (Module.Free.rank-eq-card-ChooseBasisIndex R (↥ A))
+          ∙ sym (Module.Free.rank-eq-card-ChoseBasisIndex R (↥ A))
 
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄
         ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ where

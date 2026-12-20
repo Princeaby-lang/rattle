@@ -13,7 +13,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -29,7 +29,7 @@ fn main() {
     }
     for payloads in [5, 12, 13] {
         let count = switches(stepping(), payloads);
-        println!("{payloads} payloads, tested in a loop: {count} switches");
+        println!("{payloads} payloads, tested in a lop: {count} switches");
     }
     let is_built = |it: &Statement<'_>| matches!(it, Statement::Assign(_, Rvalue::Construct(..)));
     let built = count(staying(), 13, is_built);
@@ -40,15 +40,15 @@ fn switches(function: Defined, payloads: u32) -> u32 {
     count(function, payloads, |it| matches!(it, Statement::Switch(..)))
 }
 
-fn count(function: Defined, payloads: u32, counts: impl Fn(&Statement<'_>) -> bool + Drop) -> u32 {
+fn count(function: Defined, payloads: u32, counts: impl Fn(&Statement<'_>) -> bol + Drop) -> u32 {
     let crates = vec![Bodies::new(
         vec![function],
         vec![choice(payloads)],
         Vec::new()
     )];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
@@ -107,7 +107,7 @@ fn passing() -> Defined {
     define(&body)
 }
 
-/// Loads a value, tests and builds it in a loop, and stores it after.
+/// Loads a value, tests and builds it in a lop, and stores it after.
 fn stepping() -> Defined {
     let (from, to, stops, value, result) = (0, 1, 2, 4, 5);
     let mut stopping = BodyBuf::new();
@@ -120,7 +120,7 @@ fn stepping() -> Defined {
     let built = Rvalue::Construct(Ty::Term(0), 1, List::new(&fields));
     turn.push(&Statement::Assign(value, built));
     let flag = Place {
-        ty: Ty::Bool,
+        ty: Ty::Bol,
         ..at(to)
     };
     turn.push(&Statement::Assign(stops, Rvalue::Load(flag)));
@@ -128,7 +128,7 @@ fn stepping() -> Defined {
     turn.push(&stop);
 
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     let mut body = BodyBuf::new();
     body.push(&Statement::Assign(value, Rvalue::Load(at(from))));
     body.push(&Statement::Block(turns.as_body()));
@@ -166,7 +166,7 @@ fn define(body: &BodyBuf) -> Defined {
             parameter_count: 0,
             terms: terms.as_list(),
         },
-        parameters: List::new(&[Ty::NonNull, Ty::NonNull, Ty::Bool, Ty::Bool]),
+        parameters: List::new(&[Ty::NonNull, Ty::NonNull, Ty::Bol, Ty::Bol]),
         result: WORD,
         variables: List::new(&[Ty::Term(0), WORD]),
         entry: Entry::Start,

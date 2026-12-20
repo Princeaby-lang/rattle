@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Executable use is_at_most_sigpipe
 from Rattle.linux.specs.Lemmas.Follows.Calls use Never, entering
 from Rattle.linux.specs.Lemmas.Follows.Follows use Guards, Stay, Wp, range_of, stored
-from Rattle.linux.specs.Lemmas.Follows.Group use Mood, calm, dying, is_doomed
+from Rattle.linux.specs.Lemmas.Follows.Group use Mod, calm, dying, is_domed
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     unchanged, wp_bind, wp_chance, wp_get, wp_pure, wp_request, wp_when
 from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup
@@ -31,7 +31,7 @@ use X86.Std.BitVec
 use X86.Std.List
 from X86User.Abi.Errno use EINTR
 from X86User.Abi.Limits use taskSize
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 use X86User.Linux.External.Marshal
 from X86User.Linux.External.Marshal use
     Marshalled, OutBuffer, pinData, pinOutputs, replyWhenKilled, scatter, unmarshal
@@ -42,7 +42,7 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use store
 from X86User.Machine.KernelProg use KernelReq
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -114,14 +114,14 @@ mod _ (setup : Setup) (caller : Caller) where
   shows_store _ bytes _ _ shows address inside =
       rw (length_of_numbers bytes, shows address inside) grind_qf
 
-  mod _ (wanted : ℕ → ℕ) (result : U64) (mood : Mood) where
-    abbrev while_copying : (is_drained : Bool) → Patch → Stay setup
-    while_copying = during setup caller (copying wanted (from_bits i64 (toNat result))) mood
+  mod _ (wanted : ℕ → ℕ) (result : U64) (mod : Mod) where
+    abbrev while_copying : (is_drained : Bol) → Patch → Stay setup
+    while_copying = during setup caller (copying wanted (from_bits i64 (toNat result))) mod
 
     -- This holds whenever the thread knows that its buffers have these bytes.
     abbrev Given : (bytes : ℕ → ℕ) → (Stay setup → Type 0) → Type 0
     Given bytes Holds =
-        (is_drained : Bool) (seen : Patch)
+        (is_drained : Bol) (seen : Patch)
         → Shows seen bytes
         → Holds (while_copying is_drained seen)
 
@@ -176,51 +176,51 @@ mod _ (setup : Setup) (caller : Caller) where
 
   pub stores_all_then :
       {Returns : SyscallReply → Stay setup → Type 0} (args : List Marshalled) (given : SyscallReply)
-      (otherwise : M SyscallReply) (mood : Mood) (is_drained : Bool) (old wanted : ℕ → ℕ)
-      → (is_doomed mood ≡ true) ⊎ (mood ≡ calm)
+      (otherwise : M SyscallReply) (mod : Mod) (is_drained : Bol) (old wanted : ℕ → ℕ)
+      → (is_domed mod ≡ true) ⊎ (mod ≡ calm)
       → is_at_most_sigpipe given.signal ≡ true
       → AreInside caller.wants.filled (Marshal.outputs args)
       → all_scattered (List.zip (targets_in args) given.outputs) old ≡ wanted
       → ((last : Stay setup)
-          → last.local.mood ≡ mood
+          → last.local.mod ≡ mod
           → IsReply setup caller given last
           → Returns given last)
       → Wp caller.slot Returns Never (unmarshal args otherwise (some given)) (
           during setup caller
             (copying wanted (from_bits i64 (toNat given.result)))
-            mood is_drained
+            mod is_drained
             (part_of caller.wants.filled old))
   unfolding unmarshal Marshal.outputs
-  stores_all_then args given _ mood is_drained old wanted is_usual is_silent inside same next =
+  stores_all_then args given _ mod is_drained old wanted is_usual is_silent inside same next =
       wp_bind _ _ (
-        scatters_all wanted given.result mood _ (targets_in args) given.outputs old inside
+        scatters_all wanted given.result mod _ (targets_in args) given.outputs old inside
           (λ drained seen shows. wp_pure (
             next _ refl (is_silent,
-              is_copied setup caller drained seen mood wanted given.result is_usual
+              is_copied setup caller drained seen mod wanted given.result is_usual
                 λ address here. shows address here ∙ λ i. some (same i address))))
           is_drained (part_of caller.wants.filled old) λ _ here. rw here)
 
   pub stores_all :
-      (args : List Marshalled) (given : SyscallReply) (otherwise : M SyscallReply) (mood : Mood)
-      (is_drained : Bool) (old wanted : ℕ → ℕ)
-      → (is_doomed mood ≡ true) ⊎ (mood ≡ calm)
+      (args : List Marshalled) (given : SyscallReply) (otherwise : M SyscallReply) (mod : Mod)
+      (is_drained : Bol) (old wanted : ℕ → ℕ)
+      → (is_domed mod ≡ true) ⊎ (mod ≡ calm)
       → is_at_most_sigpipe given.signal ≡ true
       → AreInside caller.wants.filled (Marshal.outputs args)
       → all_scattered (List.zip (targets_in args) given.outputs) old ≡ wanted
       → Wp caller.slot (IsReply setup caller) Never (unmarshal args otherwise (some given)) (
           during setup caller
             (copying wanted (from_bits i64 (toNat given.result)))
-            mood is_drained
+            mod is_drained
             (part_of caller.wants.filled old))
-  stores_all args given otherwise mood is_drained old wanted is_usual is_silent inside same =
-      stores_all_then args given otherwise mood is_drained old wanted is_usual is_silent inside same
+  stores_all args given otherwise mod is_drained old wanted is_usual is_silent inside same =
+      stores_all_then args given otherwise mod is_drained old wanted is_usual is_silent inside same
         λ _ _ it. it
 
   -- ## A thread that is killed
 
   abbrev OnceKilled : (Stay setup → Type 0) → Type 0
   OnceKilled Holds =
-      (is_drained : Bool) (seen : Patch)
+      (is_drained : Bol) (seen : Patch)
       → Holds (during setup caller abandoned dying is_drained seen)
 
   mod _ (is_low : AreLow caller.wants.filled) where
@@ -229,7 +229,7 @@ mod _ (setup : Setup) (caller : Caller) where
         → OnceKilled (Returns tt)
         → (left : ℕ) → left ≤ it.size
         → OnceKilled (Wp caller.slot Returns Never (storeEach (anyBits 8) it.start left))
-    unfolding storeEach anyBits choose store
+    unfolding storeEach anyBits chose store
     stores_junk _ _ _ next zero _ is_drained seen = wp_pure (next is_drained seen)
     stores_junk Returns it inside next (suc left) is_short _ _ =
         let last = toNat it.start + left in
@@ -237,7 +237,7 @@ mod _ (setup : Setup) (caller : Caller) where
           offset_address it.start left
             (omega (is_low last (inside.within last (grind_qf only is_short)))) in
         wp_bind _ _ (
-          wp_request (KernelReq.choose (KernelChoice.bits 8)) λ junk _. wp_bind _ _ (
+          wp_request (KernelReq.chose (KernelChoice.bits 8)) λ junk _. wp_bind _ _ (
             wp_request (KernelReq.store (BitVec.add it.start (ofNat 64 left)) [ junk ])
               (guards_part _ 1 inside (omega place) (omega (place, is_short)), inl refl,
                 stores_junk Returns it inside next left (omega is_short) false _)))
@@ -253,7 +253,7 @@ mod _ (setup : Setup) (caller : Caller) where
           (spoils Returns rest inside.1 next) first.size omega is_drained seen)
 
     pub is_killed_then :
-        {Returns : SyscallReply → Stay setup → Type 0} (args : List Marshalled) (is_drained : Bool)
+        {Returns : SyscallReply → Stay setup → Type 0} (args : List Marshalled) (is_drained : Bol)
         → AreInside caller.wants.filled (Marshal.outputs args)
         → let given : SyscallReply = record {
           result = negErrno EINTR;
@@ -261,7 +261,7 @@ mod _ (setup : Setup) (caller : Caller) where
           signal = none;
         } in
           ((last : Stay setup)
-            → last.local.mood ≡ dying
+            → last.local.mod ≡ dying
             → IsReply setup caller given last
             → Returns given last)
           → Wp caller.slot Returns Never
@@ -279,7 +279,7 @@ mod _ (setup : Setup) (caller : Caller) where
                       (λ _ _. wp_pure (next _ refl (refl, (refl, inl refl)))) is_drained no_patch)
                   λ _. wp_pure (next _ refl (refl, (refl, inl refl)))))))
 
-    pub is_killed : (args : List Marshalled) (is_drained : Bool)
+    pub is_killed : (args : List Marshalled) (is_drained : Bol)
         → AreInside caller.wants.filled (Marshal.outputs args)
         → Wp caller.slot
             (IsReply setup caller)
@@ -301,7 +301,7 @@ mod _ (setup : Setup) (caller : Caller) where
   pins_each Returns old (first ∷ rest) pins inside next = wp_bind _ _ (
       wp_bind _ _ (
         wp_bind _ _ (
-          wp_request (KernelReq.pinLoose first) (guards_whole inside.0,
+          wp_request (KernelReq.pinLose first) (guards_whole inside.0,
             λ _ sees _ _. (_, unchanged {stay = gathered setup caller old (first ∷ pins)} sees,
               wp_bind _ _ (
                 wp_user_start first (omega only (inside.0).starts_low) (

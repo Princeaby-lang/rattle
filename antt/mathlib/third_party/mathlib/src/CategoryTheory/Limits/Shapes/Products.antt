@@ -135,7 +135,7 @@ mod TypeCat where
 mod Unique where
   pub from mathlib.Basic.Unique.Unique use eq_default
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.CategoryTheory.Limits.IsLimit use IsLimit, IsColimit
 
@@ -256,7 +256,7 @@ pub mod HasProduct where
     encodes = record { code = HasProductᵖ 𝒞 f; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere : Mere (HasProduct 𝒞 f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
 pub from HasProduct use encodes as HasProduct-encodes, mere as HasProduct-mere
 
@@ -293,7 +293,7 @@ pub mod HasCoproduct where
     encodes = record { code = HasCoproductᵖ 𝒞 f; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere : Mere (HasCoproduct 𝒞 f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
 pub from HasCoproduct use encodes as HasCoproduct-encodes, mere as HasCoproduct-mere
 
@@ -341,7 +341,7 @@ pub mod Fan where
         (uniq : (s : Fan 𝒞 f) (m : s.pt ⟶⟨ 𝒞 ⟩ t.pt)
           → ((j : β) → m ≫ proj t j ≡ proj s j)
           → m ≐ lift s)
-        → Root.IsLimit t
+        → Rot.IsLimit t
     mk t lift fac uniq = record {
       lift = lift;
       fac' = λ s j. fac s j.as';
@@ -359,7 +359,7 @@ pub mod Cofan where
         (uniq : (s : Cofan 𝒞 f) (m : t.pt ⟶⟨ 𝒞 ⟩ s.pt)
           → ((j : β) → inj t j ≫ m ≡ inj s j)
           → m ≐ lift s)
-        → Root.IsColimit t
+        → Rot.IsColimit t
     mk t lift fac uniq = record {
       desc = lift;
       fac' = λ s j. fac s j.as';
@@ -399,7 +399,7 @@ pub mod Fan where
     -- Constructor for morphisms to the point of a limit fan.
     unfoldable pub lift {ℓ κ μ} :
         {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {F : β → C}
-        {c : Fan 𝒞 F} (hc : Root.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i)
+        {c : Fan 𝒞 F} (hc : Rot.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i)
         → A ⟶⟨ 𝒞 ⟩ c.pt
     lift hc {A} f = hc.lift (Fan.mk A f)
 
@@ -409,12 +409,12 @@ pub mod Cofan where
         ⦃𝒞 : Category {κ, μ} C⦄ where
       -- Constructor for morphisms from the point of a colimit cofan.
       unfoldable pub desc :
-          {F : β → C} {c : Cofan 𝒞 F} (hc : Root.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A)
+          {F : β → C} {c : Cofan 𝒞 F} (hc : Rot.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A)
           → c.pt ⟶⟨ 𝒞 ⟩ A
       desc hc {A} f = hc.desc (Cofan.mk A f)
 
       pub fac :
-          {F : β → C} {c : Cofan 𝒞 F} (hc : Root.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A)
+          {F : β → C} {c : Cofan 𝒞 F} (hc : Rot.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A)
           (i : β)
           → inj c i ≫ desc hc f ≡ f i
       unfolding desc
@@ -433,7 +433,7 @@ pub mod Fan where
       fac_assoc-inj_desc_assoc {c} hc f i h =
           Category.assoc h (Cofan.inj c i) _ ∙ ap (h ≫◌) (Cofan.IsColimit.fac hc f i)
 
-      pub fac : {c : Fan 𝒞 F} (hc : Root.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i) (i : β)
+      pub fac : {c : Fan 𝒞 F} (hc : Rot.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i) (i : β)
           → lift hc f ≫ proj c i ≡ f i
       unfolding lift
       fac hc {A} f i =
@@ -444,7 +444,7 @@ pub mod Cofan where
   pub mod IsColimit where
     pub fac_assoc {ℓ κ μ} :
         {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {F : β → C}
-        {c : Cofan 𝒞 F} (hc : Root.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A) (i : β) {Z : C}
+        {c : Cofan 𝒞 F} (hc : Rot.IsColimit c) {A : C} (f : (i : β) → F i ⟶⟨ 𝒞 ⟩ A) (i : β) {Z : C}
         (h : A ⟶⟨ 𝒞 ⟩ Z)
         → inj c i ≫ desc hc f ≫ h ≡ f i ≫ h
     fac_assoc hc f i h = sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (fac hc f i) h
@@ -454,25 +454,25 @@ pub mod Fan where
     mod _ {ℓ κ μ} {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄
         ⦃𝒞 : Category {κ, μ} C⦄ where
       pub fac_assoc :
-          {F : β → C} {c : Fan 𝒞 F} (hc : Root.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i)
+          {F : β → C} {c : Fan 𝒞 F} (hc : Rot.IsLimit c) {A : C} (f : (i : β) → A ⟶⟨ 𝒞 ⟩ F i)
           (i : β) {Z : C} (h : F i ⟶⟨ 𝒞 ⟩ Z)
           → lift hc f ≫ proj c i ≫ h ≡ f i ≫ h
       fac_assoc hc f i h = sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (fac hc f i) h
 
-      pub lift-proj : {X : β → C} {c : Fan 𝒞 X} (d : Fan 𝒞 X) (hc : Root.IsLimit c) (i : β)
+      pub lift-proj : {X : β → C} {c : Fan 𝒞 X} (d : Fan 𝒞 X) (hc : Rot.IsLimit c) (i : β)
           → hc.lift d ≫ proj c i ≡ proj d i
-      lift-proj d hc i = simp Root.IsLimit.fac
+      lift-proj d hc i = simp Rot.IsLimit.fac
 
 pub mod Cofan where
   pub mod IsColimit where
     mod _ {ℓ κ μ} {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄
         ⦃𝒞 : Category {κ, μ} C⦄ where
-      pub inj_desc : {X : β → C} {c : Cofan 𝒞 X} (d : Cofan 𝒞 X) (hc : Root.IsColimit c) (i : β)
+      pub inj_desc : {X : β → C} {c : Cofan 𝒞 X} (d : Cofan 𝒞 X) (hc : Rot.IsColimit c) (i : β)
           → inj c i ≫ hc.desc d ≡ inj d i
-      inj_desc d hc i = Root.IsColimit.fac hc d (record { as' = i })
+      inj_desc d hc i = Rot.IsColimit.fac hc d (record { as' = i })
 
       pub inj_desc_assoc :
-          {X : β → C} {c : Cofan 𝒞 X} (d : Cofan 𝒞 X) (hc : Root.IsColimit c) (i : β) {Z : C}
+          {X : β → C} {c : Cofan 𝒞 X} (d : Cofan 𝒞 X) (hc : Rot.IsColimit c) (i : β) {Z : C}
           (h : d.pt ⟶⟨ 𝒞 ⟩ Z)
           → inj c i ≫ hc.desc d ≫ h ≡ inj d i ≫ h
       inj_desc_assoc d hc i h = sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (inj_desc d hc i) h
@@ -481,7 +481,7 @@ pub mod Fan where
   pub mod IsLimit where
     pub lift-proj_assoc {ℓ κ μ} :
         {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {X : β → C}
-        {c : Fan 𝒞 X} (d : Fan 𝒞 X) (hc : Root.IsLimit c) (i : β) {Z : C} (h : X i ⟶⟨ 𝒞 ⟩ Z)
+        {c : Fan 𝒞 X} (d : Fan 𝒞 X) (hc : Rot.IsLimit c) (i : β) {Z : C} (h : X i ⟶⟨ 𝒞 ⟩ Z)
         → hc.lift d ≫ proj c i ≫ h ≡ proj d i ≫ h
     lift-proj_assoc d hc i h = sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (lift-proj d hc i) h
 
@@ -489,19 +489,19 @@ pub mod Cofan where
   pub mod IsColimit where
     pub hom_ext {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {I : Type μ} ⦃cI : Coded I⦄ {F : I → C}
-        {c : Cofan 𝒞 F} (hc : Root.IsColimit c) {A : C} (f g : c.pt ⟶⟨ 𝒞 ⟩ A)
+        {c : Cofan 𝒞 F} (hc : Rot.IsColimit c) {A : C} (f g : c.pt ⟶⟨ 𝒞 ⟩ A)
         (h : (i : I) → inj c i ≫ f ≡ inj c i ≫ g)
         → f ≡ g
-    hom_ext hc f g h = search Root.IsColimit.hom_ext
+    hom_ext hc f g h = search Rot.IsColimit.hom_ext
 
 pub mod Fan where
   pub mod IsLimit where
     pub hom_ext {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {I : Type μ} ⦃cI : Coded I⦄ {F : I → C}
-        {c : Fan 𝒞 F} (hc : Root.IsLimit c) {A : C} (f g : A ⟶⟨ 𝒞 ⟩ c.pt)
+        {c : Fan 𝒞 F} (hc : Rot.IsLimit c) {A : C} (f g : A ⟶⟨ 𝒞 ⟩ c.pt)
         (h : (i : I) → f ≫ proj c i ≡ g ≫ proj c i)
         → f ≡ g
-    hom_ext hc f g h = search Root.IsLimit.hom_ext
+    hom_ext hc f g h = search Rot.IsLimit.hom_ext
 
 mod _ {ℓ κ μ} (β : Type ℓ) ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ (𝒞 : Category {κ, μ} C) where
   abbrev pub HasProductsOfShapeᵖ : Ω
@@ -803,10 +803,10 @@ pub mod Fan where
     -- A fan `c` on `f` such that the induced map `c.pt ⟶⟨ 𝒞 ⟩ ∏ᶜ⟨ 𝒞 ⟩ f` is an iso, is a product.
     unfoldable pub is_limit_of_is_iso_pi_lift :
         ⦃prof : HasProduct 𝒞 f⦄ (c : Fan 𝒞 f) ⦃hc : IsIso (Limits.Pi.lift (proj c))⦄
-        → Root.IsLimit c
+        → Rot.IsLimit c
     is_limit_of_is_iso_pi_lift ⦃prof⦄ c =
         let instance iprof = dec {P = HasLimit (Discrete.functor 𝒞 f)} prof.out in
-        Root.IsLimit.of_iso_limit (limit-is_limit (Discrete.functor 𝒞 f)) (
+        Rot.IsLimit.of_iso_limit (limit-is_limit (Discrete.functor 𝒞 f)) (
           Iso.symm (
             ext {f = f} (as_iso (Limits.Pi.lift (proj {f = f} c)))
               λ x. in_eq (sym (limit-lift-π c (Discrete.mk x)))))
@@ -823,10 +823,10 @@ pub mod Cofan where
   unfoldable pub is_colimit_of_is_iso_sigma_desc {ℓ κ μ} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {f : β → C}
       ⦃copf : HasCoproduct 𝒞 f⦄ (c : Cofan 𝒞 f) ⦃hc : IsIso (Limits.Sigma.desc (inj c))⦄
-      → Root.IsColimit c
+      → Rot.IsColimit c
   is_colimit_of_is_iso_sigma_desc ⦃𝒞⦄ {f} ⦃copf⦄ c =
       let instance icopf = dec {P = HasColimit (Discrete.functor 𝒞 f)} copf.out in
-      Root.IsColimit.of_iso_colimit (colimit-is_colimit (Discrete.functor 𝒞 f)) (
+      Rot.IsColimit.of_iso_colimit (colimit-is_colimit (Discrete.functor 𝒞 f)) (
         Iso.symm (
           ext (as_iso' (Limits.Sigma.desc (inj {f = f} c))) (
             Fan.ext-cofan_inj_hom {c₁ = c} {c₂ = colimit-cocone (Discrete.functor 𝒞 f)}
@@ -837,38 +837,38 @@ pub mod Fan where
   pub Nonempty-IsLimit_iff_IsIso-pi_lift {ℓ κ μ} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {f : β → C}
       ⦃prof : HasProduct 𝒞 f⦄ (c : Fan 𝒞 f)
-      → Nonempty (Root.IsLimit c) ↔ IsIso (Limits.Pi.lift (proj c))
+      → Nonempty (Rot.IsLimit c) ↔ IsIso (Limits.Pi.lift (proj c))
   unfolding limit-lift
   Nonempty-IsLimit_iff_IsIso-pi_lift ⦃𝒞⦄ {f} ⦃prof⦄ c =
-      Root.IsLimit.Nonempty-IsLimit_iff_IsIso-lift
+      Rot.IsLimit.Nonempty-IsLimit_iff_IsIso-lift
         (limit-is_limit (Discrete.functor 𝒞 f) ⦃limitF = dec prof.out⦄)
 
 pub mod Cofan where
   pub Nonempty-IsColimit_iff_IsIso-sigma_desc {ℓ κ μ} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {f : β → C}
       ⦃copf : HasCoproduct 𝒞 f⦄ (c : Cofan 𝒞 f)
-      → Nonempty (Root.IsColimit c) ↔ IsIso (Limits.Sigma.desc (inj c))
+      → Nonempty (Rot.IsColimit c) ↔ IsIso (Limits.Sigma.desc (inj c))
   unfolding colimit-desc
   Nonempty-IsColimit_iff_IsIso-sigma_desc ⦃𝒞⦄ {f} ⦃copf⦄ c =
-      Root.IsColimit.Nonempty-IsColimit_iff_IsIso-desc
+      Rot.IsColimit.Nonempty-IsColimit_iff_IsIso-desc
         (colimit-is_colimit (Discrete.functor 𝒞 f) ⦃colF = dec copf.out⦄)
 
   -- A coproduct of coproducts is a coproduct
   unfoldable pub is_colimit_trans {ℓ κ μ ν} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {X : α → C}
-      (c : Cofan 𝒞 X) (hc : Root.IsColimit c) {β : α → Type ν} ⦃cβ : (a : α) → Coded (β a)⦄
+      (c : Cofan 𝒞 X) (hc : Rot.IsColimit c) {β : α → Type ν} ⦃cβ : (a : α) → Coded (β a)⦄
       {Y : (a : α) → β a → C} (π : (a : α) (b : β a) → Y a b ⟶⟨ 𝒞 ⟩ X a)
-      (hs : (a : α) → Root.IsColimit (mk (X a) (π a)))
-      → Root.IsColimit (mk c.pt λ (x : Sigma β). π x.fst x.snd ≫ inj c x.fst)
+      (hs : (a : α) → Rot.IsColimit (mk (X a) (π a)))
+      → Rot.IsColimit (mk c.pt λ (x : Sigma β). π x.fst x.snd ≫ inj c x.fst)
   is_colimit_trans {α} ⦃𝒞⦄ {X} c hc {β} {Y} π hs =
       Cofan.IsColimit.mk _ (λ t. hc.desc (d t))
         (λ t h. simp Category.assoc (
-          rw (Root.IsColimit.fac hc (d t) (Discrete.mk h.fst),
-              Root.IsColimit.fac (hs h.fst) (e t h.fst) (Discrete.mk h.snd))
+          rw (Rot.IsColimit.fac hc (d t) (Discrete.mk h.fst),
+              Rot.IsColimit.fac (hs h.fst) (e t h.fst) (Discrete.mk h.snd))
             in_refl))
         λ t m h. in_eq (
-          Root.IsColimit.hom_ext hc λ x. Root.IsColimit.hom_ext (hs x.as') λ y.
-            rw (Root.IsColimit.fac hc (d t) x, Root.IsColimit.fac (hs x.as') (e t x.as') y)
+          Rot.IsColimit.hom_ext hc λ x. Rot.IsColimit.hom_ext (hs x.as') λ y.
+            rw (Rot.IsColimit.fac hc (d t) x, Rot.IsColimit.fac (hs x.as') (e t x.as') y)
               (simp Category.assoc at (h (Sigma.mk x.as' y.as'))))
     where
       e : (t : Cofan 𝒞 λ (x : Sigma β). Y x.fst x.snd) (a : α) → Cofan 𝒞 (Y a)
@@ -1906,14 +1906,14 @@ pub mod Fan where
   unfoldable pub is_limit_map_cone_equiv {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
       {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄ {D : Type ℓ₃} ⦃cD : Coded D⦄
       ⦃𝒟 : Category {ℓ₃, ℓ₄} D⦄ (F : 𝒞 ⥤ 𝒟) {ι : Type ℓ₅} ⦃cι : Coded ι⦄ (X : ι → C) (c : Fan 𝒞 X)
-      → Root.IsLimit (Functor.map_cone F c)
-        ≃ Root.IsLimit (mk (F.obj c.pt) λ (i : ι). F $₁ proj c i)
+      → Rot.IsLimit (Functor.map_cone F c)
+        ≃ Rot.IsLimit (mk (F.obj c.pt) λ (i : ι). F $₁ proj c i)
   is_limit_map_cone_equiv ⦃𝒞⦄ ⦃𝒟⦄ F {ι} X c =
       Equiv.trans
         (Equiv.symm (
-          Root.IsLimit.postcompose_hom_equiv
+          Rot.IsLimit.postcompose_hom_equiv
             (Discrete.nat_iso_functor 𝒟 {F = Discrete.functor 𝒞 X ⋙ F}) (Functor.map_cone F c)))
-        (Root.IsLimit.equiv_iso_limit (
+        (Rot.IsLimit.equiv_iso_limit (
           Cone.ext
             (Iso.refl 𝒟
               ((Cone.postcompose
@@ -1929,15 +1929,15 @@ pub mod Cofan where
   unfoldable pub is_colimit_map_cocone_equiv {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
       {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄ {D : Type ℓ₃} ⦃cD : Coded D⦄
       ⦃𝒟 : Category {ℓ₃, ℓ₄} D⦄ (F : 𝒞 ⥤ 𝒟) {ι : Type ℓ₅} ⦃cι : Coded ι⦄ (X : ι → C) (c : Cofan 𝒞 X)
-      → Root.IsColimit (Functor.map_cocone F c)
-        ≃ Root.IsColimit (mk (F.obj c.pt) λ (i : ι). F $₁ inj c i)
+      → Rot.IsColimit (Functor.map_cocone F c)
+        ≃ Rot.IsColimit (mk (F.obj c.pt) λ (i : ι). F $₁ inj c i)
   unfolding CategoryStruct-comp Discrete.nat_iso Discrete.nat_iso_functor
   is_colimit_map_cocone_equiv ⦃𝒞⦄ ⦃cD⦄ ⦃𝒟⦄ F {ι} X c =
       Equiv.trans
         (Equiv.symm (
-          Root.IsColimit.precompose_inv_equiv (Discrete.nat_iso_functor 𝒟)
+          Rot.IsColimit.precompose_inv_equiv (Discrete.nat_iso_functor 𝒟)
             (Functor.map_cocone F c)))
-        (Root.IsColimit.Equiv-Iso-colimit (
+        (Rot.IsColimit.Equiv-Iso-colimit (
           Cocone.ext (Iso.refl 𝒟 P.pt) (
             Cone.ext-w_hom ⦃𝒥 = discrete_category ι⦄ {c = P}
               {c' = mk (F.obj c.pt) λ i. F $₁ inj {f = X} c i} (Iso.refl 𝒟 P.pt)
@@ -1971,7 +1971,7 @@ pub mod HasProducts where
 
   instance pub mere {ℓ κ μ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C} → Mere (HasProducts {ℓ, κ, μ} 𝒞)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
 pub from HasProducts use encodes as HasProducts-encodes, mere as HasProducts-mere
 
@@ -2002,7 +2002,7 @@ pub mod HasCoproducts where
 
   instance pub mere {ℓ κ μ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C} → Mere (HasCoproducts {ℓ, κ, μ} 𝒞)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
 pub from HasCoproducts use encodes as HasCoproducts-encodes, mere as HasCoproducts-mere
 
@@ -2871,7 +2871,7 @@ pub mod Fan where
   unfoldable pub is_limit_mk_of_unique {ℓ κ μ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (e : X ≅⟨ 𝒞 ⟩ Y) (J : Type μ)
       ⦃cJ : Coded J⦄ ⦃uqJ : Unique J⦄
-      → Root.IsLimit (mk X λ (_ : J). e.hom)
+      → Rot.IsLimit (mk X λ (_ : J). e.hom)
   is_limit_mk_of_unique {X} {Y} e J =
       Fan.IsLimit.mk (mk X λ _. e.hom) (λ s. proj {f = λ _. Y} s default ≫ e.inv)
         (λ s j.
@@ -2888,7 +2888,7 @@ pub mod Cofan where
   unfoldable pub is_colimit_mk_of_unique {ℓ κ μ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (e : X ≅⟨ 𝒞 ⟩ Y) (J : Type μ)
       ⦃cJ : Coded J⦄ ⦃uqJ : Unique J⦄
-      → Root.IsColimit (mk X λ (_ : J). e.inv)
+      → Rot.IsColimit (mk X λ (_ : J). e.inv)
   is_colimit_mk_of_unique {X} {Y} e J =
       Cofan.IsColimit.mk (mk X λ _. e.inv) (λ s. e.hom ≫ inj {f = λ _. Y} s default)
         (λ s j. in_eq (
@@ -2984,18 +2984,18 @@ pub mod Fan where
   unfoldable pub is_limit_equiv_of_equiv {ℓ κ μ ν} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {γ : Type ν}
       ⦃cγ : Coded γ⦄ (ε : β ≃ γ) {f : γ → C} (c : Fan 𝒞 f)
-      → Root.IsLimit c ≃ Root.IsLimit (mk c.pt λ (i : β). proj c (⟦ ε ⟧ i))
+      → Rot.IsLimit c ≃ Rot.IsLimit (mk c.pt λ (i : β). proj c (⟦ ε ⟧ i))
   is_limit_equiv_of_equiv ⦃𝒞⦄ ε c =
-      Root.IsLimit.whisker_equivalence_equiv 𝒞 (Discrete.equivalence ε)
+      Rot.IsLimit.whisker_equivalence_equiv 𝒞 (Discrete.equivalence ε)
 
 pub mod Cofan where
   -- Being a colimiting cofan is stable under equivalences in the index type.
   unfoldable pub is_colimit_equiv_of_equiv {ℓ κ μ ν} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {C : Type κ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {κ, μ} C⦄ {γ : Type ν}
       ⦃cγ : Coded γ⦄ (ε : β ≃ γ) {f : γ → C} (c : Cofan 𝒞 f)
-      → Root.IsColimit c ≃ Root.IsColimit (mk c.pt λ (i : β). inj c (⟦ ε ⟧ i))
+      → Rot.IsColimit c ≃ Rot.IsColimit (mk c.pt λ (i : β). inj c (⟦ ε ⟧ i))
   is_colimit_equiv_of_equiv ⦃𝒞⦄ ε c =
-      Root.IsColimit.whisker_equivalence_equiv 𝒞 (Discrete.equivalence ε)
+      Rot.IsColimit.whisker_equivalence_equiv 𝒞 (Discrete.equivalence ε)
 
 mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
   mod _ {μ ν} {J : Type μ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {μ, ν} J⦄ where
@@ -3074,8 +3074,8 @@ pub mod Fan where
     unfoldable pub prod {ℓ κ μ ν} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {ι : Type μ} ⦃cι : Coded ι⦄
         {ι' : Type ν} ⦃cι' : Coded ι'⦄ {X : ι → ι' → C} (c : (i : ι) → Fan 𝒞 (X i))
-        (hc : (i : ι) → Root.IsLimit (c i)) (c' : Fan 𝒞 λ (i : ι). (c i).pt) (hc' : Root.IsLimit c')
-        → Root.IsLimit (Fan.mk c'.pt λ (p : ι × ι'). proj c' p.0 ≫ proj (c p.0) p.1)
+        (hc : (i : ι) → Rot.IsLimit (c i)) (c' : Fan 𝒞 λ (i : ι). (c i).pt) (hc' : Rot.IsLimit c')
+        → Rot.IsLimit (Fan.mk c'.pt λ (p : ι × ι'). proj c' p.0 ≫ proj (c p.0) p.1)
     prod c hc c' hc' =
         mk _ (λ t. lift hc' λ i. lift (hc i) λ j. proj t (i, j))
           (λ _ _. in_eq (simp (fac_assoc, fac)))
@@ -3090,9 +3090,9 @@ pub mod Cofan where
     unfoldable pub prod {ℓ κ μ ν} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {ι : Type μ} ⦃cι : Coded ι⦄
         {ι' : Type ν} ⦃cι' : Coded ι'⦄ {X : ι → ι' → C} (c : (i : ι) → Cofan 𝒞 (X i))
-        (hc : (i : ι) → Root.IsColimit (c i)) (c' : Cofan 𝒞 λ (i : ι). (c i).pt)
-        (hc' : Root.IsColimit c')
-        → Root.IsColimit (Cofan.mk c'.pt λ (p : ι × ι'). inj (c p.0) p.1 ≫ inj c' p.0)
+        (hc : (i : ι) → Rot.IsColimit (c i)) (c' : Cofan 𝒞 λ (i : ι). (c i).pt)
+        (hc' : Rot.IsColimit c')
+        → Rot.IsColimit (Cofan.mk c'.pt λ (p : ι × ι'). inj (c p.0) p.1 ≫ inj c' p.0)
     prod {X} c hc c' hc' =
         mk _ (λ t. desc hc' λ i. desc (hc i) λ j. inj {f = λ p. X p.0 p.1} t (i, j))
           (λ _ _. in_eq (simp (Fan.IsLimit.fac_assoc-inj_desc_assoc, fac)))

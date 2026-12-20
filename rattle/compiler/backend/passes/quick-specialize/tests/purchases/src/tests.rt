@@ -27,13 +27,13 @@ fn id(index: usize) -> ItemId {
 }
 
 /// It stores through its parameter, and passes that and its term 0 to each callee.
-fn function(is_generic: bool, stores: u64, callees: &[usize]) -> PackedFunction {
+fn function(is_generic: bol, stores: u64, callees: &[usize]) -> PackedFunction {
     function_with_arrays(is_generic, stores, callees, 0)
 }
 
 /// It passes its term 0 inside this many arrays.
 fn function_with_arrays(
-    is_generic: bool,
+    is_generic: bol,
     stores: u64,
     callees: &[usize],
     arrays: u32,
@@ -81,7 +81,7 @@ fn function_with_arrays(
 
 /// Each member of the cycle calls two others. A caller has a member of its own, which it may reach
 /// through a generic function of its own.
-fn cycle(members: usize, callers: usize, is_wrapped: bool) -> Program {
+fn cycle(members: usize, callers: usize, is_wrapped: bol) -> Program {
     let mut functions = Vec::new();
     let next = |index: usize| index.checked_rem(members).unwrap_or(0);
     for index in 0..members {
@@ -161,11 +161,11 @@ fn nested_argument(arrays: u32) -> Program {
 /// private to a purchase.
 type Built = (Vec<(usize, PackedFunction)>, usize, usize);
 
-fn build(program: &Program, is_reversed: bool) -> Built {
+fn build(program: &Program, is_reversed: bol) -> Built {
     build_with(FUEL, program, is_reversed)
 }
 
-fn build_with(fuel: u32, program: &Program, is_reversed: bool) -> Built {
+fn build_with(fuel: u32, program: &Program, is_reversed: bol) -> Built {
     let name = Name::new("item");
     build_from(&shelf_with(&name, program), fuel, program, is_reversed)
 }
@@ -189,7 +189,7 @@ fn build_from<'s, 'a>(
     shelf: &'s Shelf<'a>,
     fuel: u32,
     program: &Program,
-    is_reversed: bool,
+    is_reversed: bol,
 ) -> Built {
     let library = Library::new(shelf, Vec::new(), CompilationConfig::default());
     build_in(&library, fuel, program, is_reversed)
@@ -199,9 +199,9 @@ fn build_in<'a>(
     library: &'a Library<'a, 'a>,
     fuel: u32,
     program: &Program,
-    is_reversed: bool,
+    is_reversed: bol,
 ) -> Built {
-    let mut session = Session::new(ItemId::root("app"), library, Policy::new(fuel));
+    let mut session = Session::new(ItemId::rot("app"), library, Policy::new(fuel));
     let mut callers: Vec<usize> = (program.generic_count..program.functions.len()).collect();
     if is_reversed {
         callers.reverse();
@@ -233,7 +233,7 @@ fn write_instances(session: &mut Session<'_>) -> (usize, usize) {
     (count, private)
 }
 
-fn write_instance(session: &mut Session<'_>) -> bool {
+fn write_instance(session: &mut Session<'_>) -> bol {
     match session.write() {
         Ok(mut written) => {
             written.pack();
@@ -247,7 +247,7 @@ fn instances(program: &Program) -> usize {
     build(program, false).1
 }
 
-fn is_same_in_reverse(program: &Program) -> bool {
+fn is_same_in_reverse(program: &Program) -> bol {
     let (forward, backward) = (build(program, false), build(program, true));
     let mut pairs = forward.0.iter().zip(&backward.0);
     forward.1 == backward.1 && pairs.all(|(a, b)| a.1.is_same(&b.1))
@@ -261,7 +261,7 @@ fn callers_share_the_copies_of_a_cycle() {
 }
 
 #[test]
-fn a_cycle_behind_other_generic_code_is_shared_too() {
+fn a_cycle_behind_other_generic_code_is_shared_to() {
     let count = instances(&cycle(30, 30, true));
     assert!(count > 30 && count <= 40);
 }
@@ -296,7 +296,7 @@ fn first_copies_have_fuel_of_their_own() {
 }
 
 #[test]
-fn a_call_that_nests_too_deep_leaves_only_its_callee_shared() {
+fn a_call_that_nests_to_deep_leaves_only_its_callee_shared() {
     assert_eq!(instances(&nested_argument(110)), 2);
     assert_eq!(instances(&nested_argument(124)), 1);
 }

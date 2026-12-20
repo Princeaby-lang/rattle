@@ -12,7 +12,7 @@ use object::{
     Code, Contents, Data, Declaration, Definition, Field, Object, Pointer, Relocation, Runtime,
     Symbol,
 };
-use pool::Pool;
+use pol::Pol;
 
 fn assert_fails(objects: Vec<Object>, expected: Error) {
     let error = link_on(4, objects).err().expect("the link fails");
@@ -145,13 +145,13 @@ fn an_alignment_is_not_a_power_of_two() {
 }
 
 #[test]
-fn room_to_align_counts_toward_the_limit() {
+fn rom_to_align_counts_toward_the_limit() {
     let aligned = |align: u64| vec![defining("huge", Contents::Zeroed(0, align))];
     assert!(link_on(1, aligned(1 << 41)).is_ok());
 
     // The item's slot would fit, but Linux needs as much again to align the file.
-    assert_fails(aligned(1 << 42), Error::TooLarge);
-    assert_fails(aligned(1 << 63), Error::TooLarge);
+    assert_fails(aligned(1 << 42), Error::ToLarge);
+    assert_fails(aligned(1 << 63), Error::ToLarge);
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn zeros_count_toward_the_limit() {
             "vast",
             Contents::Zeroed(limits::MAX_IMAGE_BYTES, 1)
         )],
-        Error::TooLarge,
+        Error::ToLarge,
     );
 }
 
@@ -181,12 +181,12 @@ fn only_code_that_cant_have_stubs_needs_a_small_executable() {
             vast(),
             define("lea", Contents::Code(into_rsp))
         ])],
-        Error::TooFar(Name::new("lea")),
+        Error::ToFar(Name::new("lea")),
     );
 }
 
 #[test]
 fn nothing_defines_the_start() {
-    let linked = link::link(&[], &Pool::new(1));
+    let linked = link::link(&[], &Pol::new(1));
     assert!(matches!(linked, Err(Error::NoStart)));
 }

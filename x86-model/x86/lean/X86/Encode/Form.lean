@@ -22,7 +22,7 @@ def prefixIn : List When → MandatoryPrefix
   | .mandatory p :: _ => p
   | _ :: rest => prefixIn rest
 
-def setsW : When → Bool
+def setsW : When → Bol
   | .w .w1 | .w .size64 => true
   | _ => false
 
@@ -66,11 +66,11 @@ def Form.segOverride (f : Form) : Option Seg :=
 
 /-- The map number of an opcode written as in the maps (`0x0F38F9`, `0x04F6`). -/
 def mapOf (opcode : Nat) : Nat :=
-  ([(0x0F, 1), (0x0F38, 2), (0x0F3A, 3)].lookup (opcode / 256)).getD (opcode / 256)
+  ([(0x0F, 1), (0x0F38, 2), (0x0F3A, 3)].lokup (opcode / 256)).getD (opcode / 256)
 
 def upper (n : Nat) : Nat := 8 * bit3 n + 16 * bit4 n
 
-/-- The prefixes and opcode. Upper bits of register numbers choose REX or REX2; in map 4 and under
+/-- The prefixes and opcode. Upper bits of register numbers chose REX or REX2; in map 4 and under
 VEX and EVEX, `pp` stands for 66, F3 or F2. -/
 def Form.head (d : Dialect) (f : Form) : Head :=
   let o := f.operands
@@ -97,7 +97,7 @@ def Form.head (d : Dialect) (f : Form) : Head :=
     opcode := byte f.opcodeKey, modrm := none }
 
 /-- A recorded ModRM byte fixes the width of the displacement and whether SIB follows. -/
-def Form.writing (least : Nat) (d : Dialect) (f : Form) (sib : Bool) : Writing :=
+def Form.writing (least : Nat) (d : Dialect) (f : Form) (sib : Bol) : Writing :=
   { dispUnit := DecodeM.dispScale (f.head d) f.variant.tuple
     least := (f.operands.recorded.map (·.field 6 2)).getD least
     sib := sib || (f.operands.recorded.getD 0#11).field 0 3 == 4 }
@@ -112,7 +112,7 @@ def Form.operandBytes (least : Nat) (d : Dialect) (f : Form) : Option (List Byte
   | .vsib base index scale disp =>
     (withSib (f.writing least d true) scale index disp base).map (modrmBytes f.reg.number)
 
-def wAllows (d : Dialect) (w : Bool) : WBit → Bool
+def wAllows (d : Dialect) (w : Bol) : WBit → Bol
   | .wig => true
   | .w0 => !w
   | .w1 => w
@@ -122,7 +122,7 @@ def wAllows (d : Dialect) (w : Bool) : WBit → Bool
 /-- With rounding control, EVEX.L'L holds the rounding mode and the length reads as 512 bits. -/
 def Form.shownLength (f : Form) : Length := if f.operands.rounding.isSome then .v512 else f.length
 
-def Form.meets (d : Dialect) (f : Form) : When → Bool
+def Form.meets (d : Dialect) (f : Form) : When → Bol
   | .mandatory p => (f.head d).mandatory == p
   | .noRep => (f.head d).rep == .none
   | .w bit => wAllows d (f.head d).w bit
@@ -145,9 +145,9 @@ def Form.meets (d : Dialect) (f : Form) : When → Bool
   | .amd => d.cpu.hasQuirk .amdEncodings
   | .intel => !d.cpu.hasQuirk .amdEncodings
 
-def isMmx (h : Head) : Bool := h.encoding == .legacy && h.mandatory == .np
+def isMmx (h : Head) : Bol := h.encoding == .legacy && h.mandatory == .np
 
-def Form.grants (d : Dialect) (f : Form) : Need → Bool
+def Form.grants (d : Dialect) (f : Form) : Need → Bol
   | .holds c => f.meets d c
   | .fails c => !f.meets d c
   | .either c e => f.meets d c || f.meets d e
@@ -160,20 +160,20 @@ def Form.grants (d : Dialect) (f : Form) : Need → Bool
   | .impossible => false
 
 /-- NOTRACK shares prefix 3E with DS, so it must leave the segment as it is. -/
-def Form.segmentFits (h : Head) (f : Form) : Bool :=
+def Form.segmentFits (h : Head) (f : Form) : Bol :=
   !f.operands.noTrack ||
     f.operands.seg.all fun s => h.seg.all (· == s) && f.segOverride.all (· == .ds)
 
 /-- Only a memory operand of a kind that has lanes can be broadcast. -/
-def Form.broadcastFits (f : Form) : Bool :=
+def Form.broadcastFits (f : Form) : Bol :=
   !f.operands.broadcast || (f.rm.isMemory && (DecodeM.broadcastBytes f.variant.tuple).isSome)
 
 /-- Rounding control needs a register operand and, if there is a length, 512 bits. -/
-def Form.roundingFits (f : Form) : Bool :=
+def Form.roundingFits (f : Form) : Bol :=
   f.operands.rounding.isNone || (f.rm.isRegister && f.operands.length.all (· == .v512))
 
 /-- The dialect can encode these fields, and every condition and need of the form holds. -/
-def Form.valid (d : Dialect) (f : Form) : Bool :=
+def Form.valid (d : Dialect) (f : Form) : Bol :=
   let h := f.head d
   headValid d h && f.variant.conditions.all (f.meets d) && f.operands.needs.all (f.grants d) &&
     [f.reg, f.rm.register, f.vvvv].all (·.fits d h) && f.rm.vectorIndex.all (·.fits d h) &&
@@ -210,6 +210,6 @@ def vectorIf (conditions : List When) (p : MandatoryPrefix) (code : Nat)
 
 def vector : MandatoryPrefix → Nat → List Encodings → List Operands → List Form := vectorIf []
 
-def onlyIf (b : Bool) (forms : List Form) : List Form := if b then forms else []
+def onlyIf (b : Bol) (forms : List Form) : List Form := if b then forms else []
 
 end X86.Encode

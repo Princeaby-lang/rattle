@@ -258,7 +258,7 @@ from mathlib.RingTheory.OreLocalization.Ring use
     OreLocalization-comm_ring, OreLocalization-division_ring
 from mathlib.RingTheory.Polynomial.Basic use Ideal-is_prime_map_c_of_is_prime
 from mathlib.RingTheory.Polynomial.IsIntegral use Polynomial-is_integrally_closed
-from mathlib.RingTheory.Polynomial.RationalRoot use UniqueFactorizationMonoid-is_integrally_closed
+from mathlib.RingTheory.Polynomial.RationalRot use UniqueFactorizationMonoid-is_integrally_closed
 from mathlib.RingTheory.PolynomialAlgebra use poly_equiv_tensor, poly_equiv_tensor_apply
 from mathlib.RingTheory.PrincipalIdealDomain use PrincipalIdealRing-to_unique_factorization_monoid
 from mathlib.RingTheory.QuasiFinite.Basic use
@@ -633,7 +633,7 @@ mod Submonoid where
   pub from mathlib.Algebra.Group.Submonoid.Operations.Submonoid use comap
   unfoldable pub from mathlib.Algebra.Group.Submonoid.Membership.Submonoid use powers
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
   pub from mathlib.Prelude.Algebra use algebra_map
 
@@ -674,7 +674,7 @@ pub mod Algebra where
       pub iff :
           ZariskisMainProperty R p
           ↔ ∃ λ (r : S).
-            r ∉ p × (Root.IsIntegral R r × ((x : S) → ∃ λ (m : ℕ). Root.IsIntegral R (r ^ m * x)))
+            r ∉ p × (Rot.IsIntegral R r × ((x : S) → ∃ λ (m : ℕ). Rot.IsIntegral R (r ^ m * x)))
       unfolding ZariskisMainPropertyᵖ DFunLike.coe IsLocalization.Away.map IsLocalization.map
           Subalgebra.val
       iff =
@@ -714,16 +714,16 @@ pub mod Algebra where
         ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ where
       pub iff' : {p : Ideal S}
           → ZariskisMainProperty R p
-            ↔ ∃ λ (r : S). r ∉ p × ((x : S) → ∃ λ (m : ℕ). Root.IsIntegral R (r ^ m * x))
+            ↔ ∃ λ (r : S). r ∉ p × ((x : S) → ∃ λ (m : ℕ). Rot.IsIntegral R (r ^ m * x))
       iff' = Iff.trans iff (λ h. ∥∥₁_map h λ (r, (hr, (_, H))). (r, (hr, H)),
           λ h. obtain h λ r hr. obtain (hr.1 r) λ n hn. ∣ (r, (hr.0,
-            ((Root.IsIntegral.pow_iff (omega nat_arith)).0 (rw (← pow-succ) at hn), hr.1))) ∣₁)
+            ((Rot.IsIntegral.pow_iff (omega nat_arith)).0 (rw (← pow-succ) at hn), hr.1))) ∣₁)
 
       pub iff_exists_saturation-eq-top : {p : Ideal S}
           → ZariskisMainProperty R p
             ↔ ∃ λ (r : S).
               r ∉ p
-              × ∃ λ (h : Root.IsIntegral R r).
+              × ∃ λ (h : Rot.IsIntegral R r).
                 Subalgebra.saturation (integral_closure R S) (Submonoid.powers r) (
                   unfold Set SetLike.coe integral_closure ◌∈ᵖ◌ in
                   simp
@@ -753,7 +753,7 @@ pub mod Algebra where
             → ZariskisMainProperty R p
         restrict_scalars H = iff'.1 (
             ∥∥₁_map (iff'.0 H) λ (r, (hrp, Hx)).
-              (r, (hrp, λ x. ∥∥₁_map (Hx x) λ (m, hm). (m, Root.IsIntegral.trans _ hm))))
+              (r, (hrp, λ x. ∥∥₁_map (Hx x) λ (m, hm). (m, Rot.IsIntegral.trans _ hm))))
 
         pub powers-algebra_map-le-bot : (r : S)
             → Submonoid.powers (⟦ algebra_map S T ⟧ r)
@@ -788,14 +788,14 @@ pub mod Algebra where
                         obtain (H.1.1 a) λ k hk.
                           let e : ⟦ algebra_map S T ⟧ t ^ n * y ≡ ⟦ algebra_map S T ⟧ a =
                             ap (◌* y) hn ∙ sym ha ∙ of_id_apply T a in
-                          let pre : Root.IsIntegral R (
+                          let pre : Rot.IsIntegral R (
                               ⟦ algebra_map S T ⟧
                                 ((s ^ (m + 1)) ^ n * (s ^ m * t) ^ k * (s ^ k * a))) =
-                            Root.IsIntegral.algebra_map (
-                              Root.IsIntegral.mul
-                                (Root.IsIntegral.mul
-                                  (Root.IsIntegral.pow (Root.IsIntegral.pow H.1.0 (m + 1)) n)
-                                  (Root.IsIntegral.pow hm k))
+                            Rot.IsIntegral.algebra_map (
+                              Rot.IsIntegral.mul
+                                (Rot.IsIntegral.mul
+                                  (Rot.IsIntegral.pow (Rot.IsIntegral.pow H.1.0 (m + 1)) n)
+                                  (Rot.IsIntegral.pow hm k))
                                 hk) in
                           ∣ (k + n,
                             rw (map-mul (algebra_map S T) (s ^ (m + 1)) t,
@@ -831,7 +831,7 @@ pub mod IsIntegral where
       → IsIntegral R t
   of_IsIntegralElem_of_Monic_of_nat_degree-lt {R} {S} φ t p r ht hpm hpr hp =
       let s = IsLocalization.Away.inv_self {S = Localization.Away t} t in
-      let hst : s * ⟦ Root.algebra_map S (Localization.Away t) ⟧ t ≡ 𝟙 =
+      let hst : s * ⟦ Rot.algebra_map S (Localization.Away t) ⟧ t ≡ 𝟙 =
         mul_comm _ _ ∙ IsLocalization.Away.mul-inv_self {S = Localization.Away t} t in
       IsLocalization.Away.IsIntegral-of_IsIntegral-map t (
         of_IsIntegral-adjoin_of_mul-eq-one _ s hst (
@@ -850,47 +850,47 @@ pub mod IsIntegral where
           ⦃st : IsScalarTower R S L⦄ {B : Type κ} ⦃cB : Coded B⦄ ⦃rB : CommRing B⦄
           ⦃aRB : Algebra R B⦄ ⦃aBL : Algebra B L⦄ ⦃stB : IsScalarTower R B L⦄ (f : R [X])
           → Polynomial.eval₂
-              (Root.algebra_map B L)
-              (⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗))
-              (Polynomial.map (Root.algebra_map R B) f)
-            ≡ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ f)
+              (Rot.algebra_map B L)
+              (⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗))
+              (Polynomial.map (Rot.algebra_map R B) f)
+            ≡ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ f)
       e1 {L} {B} f =
           sym (Polynomial.aeval_def _ _)
           ∙ Polynomial.aeval-map-algebra_map B _ f
           ∙ Polynomial.aeval-algebra_map_apply L (⟦ φ ⟧ 𝐗) f
-          ∙ ap ⟦ Root.algebra_map S L ⟧
+          ∙ ap ⟦ Rot.algebra_map S L ⟧
               (Polynomial.aeval-AlgHom_apply φ 𝐗 f ∙ ap ⟦ φ ⟧ (Polynomial.aeval-X_left_apply f))
 
-      -- R₂ = adjoin B {φ X} is integral over B: φ X is a root of map p - c • map r
+      -- R₂ = adjoin B {φ X} is integral over B: φ X is a rot of map p - c • map r
       h2 :
           {L : Type κ} ⦃cL : Coded L⦄ ⦃rL : CommRing L⦄ ⦃aSL : Algebra S L⦄ ⦃aRL : Algebra R L⦄
           ⦃st : IsScalarTower R S L⦄ {B : Type κ} ⦃cB : Coded B⦄ ⦃rB : CommRing B⦄
           ⦃aRB : Algebra R B⦄ ⦃aBL : Algebra B L⦄ ⦃stB : IsScalarTower R B L⦄ (c : B) (s : L)
-          (hc : ⟦ Root.algebra_map B L ⟧ c ≡ s) (hs : s * ⟦ Root.algebra_map S L ⟧ t ≡ 𝟙)
-          → Algebra.IsIntegral B (↥ (Algebra.adjoin B ｛ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ))
+          (hc : ⟦ Rot.algebra_map B L ⟧ c ≡ s) (hs : s * ⟦ Rot.algebra_map S L ⟧ t ≡ 𝟙)
+          → Algebra.IsIntegral B (↥ (Algebra.adjoin B ｛ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ))
       h2 {L} {B} c s hc hs = Algebra.IsIntegral.mk λ x.
           or_elim (Subsingleton.or-Nontrivial B)
             (λ z.
-              let s2 : Subsingleton (↥ (Algebra.adjoin B ｛ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ)) =
+              let s2 : Subsingleton (↥ (Algebra.adjoin B ｛ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ)) =
                 RingHom.codomain_trivial
-                  (Root.algebra_map B
-                    (↥ (Algebra.adjoin B ｛ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ)))
+                  (Rot.algebra_map B
+                    (↥ (Algebra.adjoin B ｛ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ)))
                   ⦃h = z⦄ in
-              subst (IsIntegral B) (sym (out_eq (s2.all_eq' x 𝟘))) Root.IsIntegral.zero)
+              subst (IsIntegral B) (sym (out_eq (s2.all_eq' x 𝟘))) Rot.IsIntegral.zero)
             λ n.
-              let hX : IsIntegral B (⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗)) =
+              let hX : IsIntegral B (⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗)) =
                 unfold IsIntegralᵖ in
                 RingHom.IsIntegralElem.fold (
-                  ∣ (Polynomial.map (Root.algebra_map R B) p
-                      - 𝐂 c * Polynomial.map (Root.algebra_map R B) r,
+                  ∣ (Polynomial.map (Rot.algebra_map R B) p
+                      - 𝐂 c * Polynomial.map (Rot.algebra_map R B) r,
                     (Polynomial.Monic.sub_of_left (Polynomial.Monic.map _ hpm) (
                       Polynomial.degree-lt-degree (
                         lt_imp_lt_of_le_of_le
                           (le_trans (Polynomial.nat_degree-C-mul-le _ _)
                             Polynomial.nat_degree-map-le)
                           (ge_of_eq (Polynomial.Monic.nat_degree-map ⦃ntS = n⦄ hpm _)) hpr)),
-                    rw (Polynomial.eval₂-sub (Root.algebra_map B L), Polynomial.eval₂-mul,
-                      Polynomial.eval₂-C, hc, e1 p, e1 r, ← hp, map-mul (Root.algebra_map S L),
+                    rw (Polynomial.eval₂-sub (Rot.algebra_map B L), Polynomial.eval₂-mul,
+                      Polynomial.eval₂-C, hc, e1 p, e1 r, ← hp, map-mul (Rot.algebra_map S L),
                       mul_left_comm s, hs, mul-one, sub_self))) ∣₁) in
               (le-integral_closure_iff_IsIntegral.0 (Algebra.adjoin-le_iff.1 (
                   Set.singleton-subset_iff.1 (SetLike.mem-coe.1
@@ -902,13 +902,13 @@ pub mod IsIntegral where
           {L : Type κ} ⦃cL : Coded L⦄ ⦃rL : CommRing L⦄ ⦃aSL : Algebra S L⦄ ⦃aRL : Algebra R L⦄
           ⦃st : IsScalarTower R S L⦄ {B : Type κ} ⦃cB : Coded B⦄ ⦃rB : CommRing B⦄
           ⦃aRB : Algebra R B⦄ ⦃aBL : Algebra B L⦄ (y : B)
-          (hy : ⟦ Root.algebra_map B L ⟧ y ≡ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗))
+          (hy : ⟦ Rot.algebra_map B L ⟧ y ≡ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗))
           (hRB : (a : R)
-            → ⟦ Root.algebra_map B L ⟧ (⟦ Root.algebra_map R B ⟧ a) ≡ ⟦ Root.algebra_map R L ⟧ a)
-          → IsIntegral B (⟦ Root.algebra_map S L ⟧ t)
+            → ⟦ Rot.algebra_map B L ⟧ (⟦ Rot.algebra_map R B ⟧ a) ≡ ⟦ Rot.algebra_map R L ⟧ a)
+          → IsIntegral B (⟦ Rot.algebra_map S L ⟧ t)
       h6 {L} {B} y hy hRB =
-          let hg : RingHom.comp (Root.algebra_map B L) (Polynomial.aeval {R = R} y).to_ring_hom
-              ≡ RingHom.comp (Root.algebra_map S L) φ.to_ring_hom =
+          let hg : RingHom.comp (Rot.algebra_map B L) (Polynomial.aeval {R = R} y).to_ring_hom
+              ≡ RingHom.comp (Rot.algebra_map S L) φ.to_ring_hom =
             Polynomial.RingHom-ext'
               (RingHom.ext λ a. simp RingHom.comp_apply (
                 rw (hrh (Polynomial.aeval {R = R} y) (𝐂 a), hrh φ (𝐂 a), Polynomial.aeval-C, hRB,
@@ -922,18 +922,18 @@ pub mod IsIntegral where
               ∣ (Polynomial.map (Polynomial.aeval {R = R} y).to_ring_hom q,
                 (Polynomial.Monic.map _ hq.0,
                 rw (Polynomial.eval₂-map, hg, ← Polynomial.hom-eval₂, hq.1,
-                  map-zero (Root.algebra_map S L)))) ∣₁)
+                  map-zero (Rot.algebra_map S L)))) ∣₁)
 
       fin :
           {L : Type κ} ⦃cL : Coded L⦄ ⦃rL : CommRing L⦄ ⦃aSL : Algebra S L⦄ ⦃aRL : Algebra R L⦄
           ⦃st : IsScalarTower R S L⦄ {B : Type κ} ⦃cB : Coded B⦄ ⦃rB : CommRing B⦄
           ⦃aRB : Algebra R B⦄ ⦃aBL : Algebra B L⦄ ⦃stB : IsScalarTower R B L⦄ (c : B) (s : L)
-          (hc : ⟦ Root.algebra_map B L ⟧ c ≡ s) (hs : s * ⟦ Root.algebra_map S L ⟧ t ≡ 𝟙)
-          → IsIntegral B (⟦ Root.algebra_map S L ⟧ t)
+          (hc : ⟦ Rot.algebra_map B L ⟧ c ≡ s) (hs : s * ⟦ Rot.algebra_map S L ⟧ t ≡ 𝟙)
+          → IsIntegral B (⟦ Rot.algebra_map S L ⟧ t)
       fin {L} {B} c s hc hs =
-          let A₂ = Algebra.adjoin B ｛ ⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ in
+          let A₂ = Algebra.adjoin B ｛ ⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗) ｝ˢ in
           trans {R = B} {B = L} ⦃intRA = h2 c s hc hs⦄ _ (
-            h6 ⟮ _ ， Algebra.self_mem-adjoin-singleton B (⟦ Root.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗)) ⟯
+            h6 ⟮ _ ， Algebra.self_mem-adjoin-singleton B (⟦ Rot.algebra_map S L ⟧ (⟦ φ ⟧ 𝐗)) ⟯
               (Subalgebra.algebra_map_apply A₂ _)
               λ a. Subalgebra.algebra_map_apply A₂ _ ∙ Subalgebra.coe-algebra_map A₂ a)
 
@@ -949,7 +949,7 @@ exists_IsIntegral-sub_of_IsIntegralElem_of_mul-mem-range {R} φ t p ht hpm hp =
       or_elim (eq-or-ne p 𝟙)
         (λ e. ∣ (r,
           rw (rw (e, map-one ⦃flF = AlgHom.fun_like⦄ φ, one-mul) at hr, sub_self)
-            Root.IsIntegral.zero) ∣₁)
+            Rot.IsIntegral.zero) ∣₁)
         λ hp1. ∣ (r /ₘ p,
           IsIntegral.of_IsIntegralElem_of_Monic_of_nat_degree-lt φ (t - ⟦ φ ⟧ (r /ₘ p)) p (r %ₘ p)
             (RingHom.IsIntegralElem.sub _ ht (RingHom.is_integral_elem-map _)) hpm
@@ -1204,10 +1204,10 @@ exists_leading_coeff-pow-smul-mem-conductor {R} {S} φ t p hRS hφ hp =
                   (AlgHom.mem-range_self φ (⟦ algebra_map R (R [X]) ⟧ r + q))) ∣₁
 
     N : S → ℕ
-    N x = Classical.choose (in_exists (H x))
+    N x = Classical.chose (in_exists (H x))
 
     M : (x : S) → Polynomial.leading_coeff p ^ N x • (t * x) ∈ AlgHom.range φ
-    M x = Classical.choose_spec (in_exists (H x))
+    M x = Classical.chose_spec (in_exists (H x))
 
     E : (a : R [X])
         → let instance i = RingHom.to_algebra φ.to_ring_hom in ⟦ algebra_map (R [X]) S ⟧ a ≡ ⟦ φ ⟧ a
@@ -1874,7 +1874,7 @@ pub mod Algebra where
           lc_smul g hg = Set.mem-range.0 (mem-bot.0 (
                 subst (λ T. Polynomial.leading_coeff g • x ∈ T) H
                   ((mem-integral_closure_iff (↥ A) S).1
-                    (Root.IsIntegral.leading_coeff-smul g x hg))))
+                    (Rot.IsIntegral.leading_coeff-smul g x hg))))
 
           deg_lt : (g : (↥ A) [X]) (a : ↥ A) (m : ℕ)
               → Polynomial.nat_degree g ≡ suc m
@@ -1957,7 +1957,7 @@ pub mod Algebra where
                 subst (λ s. s ∈ integral_closure (↥ A) S)
                   (smul_def (Polynomial.leading_coeff g) x ∙ sym (smul-eq-mul c x))
                   ((mem-integral_closure_iff (↥ A) S).1
-                    (Root.IsIntegral.leading_coeff-smul g x hg)) in
+                    (Rot.IsIntegral.leading_coeff-smul g x hg)) in
               iff_exists_saturation-eq-top.1 (
                 ∣ (c, (nH,
                   ∣ (is_integral-algebra_map,
@@ -2288,7 +2288,7 @@ pub mod Algebra where
         obtain (iff.0 (of_AlgHom-Polynomial p ⦃wqfaRp = w⦄ f'' unfold AlgHom.Finiteᵖ in hf1)) λ r h.
           obtain fty λ s hs.
             let instance d = classical_eq {α = S} in
-            let mf : S → ℕ = λ x. Classical.choose (in_exists (h.1.1 x)) in
+            let mf : S → ℕ = λ x. Classical.chose (in_exists (h.1.1 x)) in
             let N = Finset.sup s mf in
             let A0 =
               Finset.image (λ (i : Fin m). ⟦ f ⟧ (MvPolynomial.X (Fin-succ i))) Finset.univ in
@@ -2358,8 +2358,8 @@ pub mod Algebra where
               ap (λ k. r ^ k * x) (sym (Nat.sub-add_cancel (Finset.le-sup {f = mf} hx)))
               ∙ ap (◌* x) (pow-add r (N - mf x) (mf x))
               ∙ mul_assoc (r ^ (N - mf x)) (r ^ mf x) x in
-            let II = λ (z : S). Root.IsIntegral (MvPolynomial (Fin m) R) z in
-            let int_t : (y : S) → y ∈ T → Root.IsIntegral (MvPolynomial (Fin m) R) y = λ y hy.
+            let II = λ (z : S). Rot.IsIntegral (MvPolynomial (Fin m) R) z in
+            let int_t : (y : S) → y ∈ T → Rot.IsIntegral (MvPolynomial (Fin m) R) y = λ y hy.
               or_elim ((Finset.mem-union {s = A0 ∪ B0}).0 hy)
                 (λ hy1.
                   or_elim ((Finset.mem-union {s = A0}).0 hy1)
@@ -2367,8 +2367,8 @@ pub mod Algebra where
                       subst II (cf (MvPolynomial.X i) ∙ ap ⟦ f ⟧ (kX i) ∙ hi.1)
                         is_integral-algebra_map)
                     λ hB. obtain (Finset.mem-image.0 hB) λ x hx. subst II (sym (pe x hx.0) ∙ hx.1) (
-                      Root.IsIntegral.mul (Root.IsIntegral.pow h.1.0 (N - mf x))
-                        (Classical.choose_spec (in_exists (h.1.1 x)))))
+                      Rot.IsIntegral.mul (Rot.IsIntegral.pow h.1.0 (N - mf x))
+                        (Classical.chose_spec (in_exists (h.1.1 x)))))
                 λ hC. subst II (sym (Finset.mem-singleton.0 hC)) h.1.0 in
             let IC = Subalgebra.restrict_scalars R (integral_closure (MvPolynomial (Fin m) R) S) in
             let sub3 = Set.Subset.fold {s₂ = SetLike.coe IC} λ y hy. SetLike.mem-coe.1 (
@@ -2406,8 +2406,8 @@ pub mod Algebra where
                     ∙ ap (λ g. ⟦ g ⟧ z) (AlgHom.to_ring_hom-eq-coe φ)
                     ∙ fun_ext⁻ (AlgHom.coe-to_ring_hom φ) z)) in
             let intφ : RingHom.IsIntegral φ.to_ring_hom = RingHom.IsIntegral.fold λ y.
-              let iy : Root.IsIntegral (MvPolynomial (Fin m) R) y =
-                (Root.IsIntegral.algebra_map_iff {A = ↥ R'} {B = S}).0 (
+              let iy : Rot.IsIntegral (MvPolynomial (Fin m) R) y =
+                (Rot.IsIntegral.algebra_map_iff {A = ↥ R'} {B = S}).0 (
                   subst II (sym (gv0 y)) (
                     (mem-integral_closure_iff (MvPolynomial (Fin m) R) S).0 (
                       (Subalgebra.mem-restrict_scalars R).0
@@ -2496,12 +2496,12 @@ pub mod Algebra where
                   λ x.
                     let y = ⟦ E_symm ⟧ x in
                     obtain (H y) λ m hm. ∣ (m,
-                      subst (Root.IsIntegral R)
+                      subst (Rot.IsIntegral R)
                         (map-mul ⦃mulM = _⦄ ⦃mhF = k.to_mul_hom_class⦄ E
                             (◌^◌ ⦃i = NPow.to_pow ⦃npM = semiring.to_npow⦄⦄ r m) y
                           ∙ ap₂ ◌*◌ (map-pow ⦃mG = Shrink.monoid⦄ ⦃mhF = k⦄ E r m)
                               (AlgEquiv.apply_symm_apply E x))
-                        (Root.IsIntegral.map {A = R} ⦃algRB = l'⦄ ⦃algAB = l'⦄
+                        (Rot.IsIntegral.map {A = R} ⦃algRB = l'⦄ ⦃algAB = l'⦄
                           ⦃stR = IsScalarTower.left R
                             ⦃actMα = (to_module ⦃algRA = l'⦄).to_distrib_mul_action.to_mul_action⦄⦄
                           ⦃algAC = algRS⦄
@@ -2531,16 +2531,16 @@ pub mod Algebra where
               ∣ ((r, mem r (mf r hh.1.1) s), (hh.0,
                 Bijective.fold (inj _ _, surjg _ _ (key r (mf r hh.1.1) s hs)))) ∣₁)) ∣₁
         where
-          mf : (r : S) (hm : (x : S) → ∃ λ (m : ℕ). Root.IsIntegral R (r ^ m * x)) (x : S) → ℕ
-          mf r hm x = Classical.choose (in_exists (hm x))
+          mf : (r : S) (hm : (x : S) → ∃ λ (m : ℕ). Rot.IsIntegral R (r ^ m * x)) (x : S) → ℕ
+          mf r hm x = Classical.chose (in_exists (hm x))
 
-          mspec : (r : S) (hm : (x : S) → ∃ λ (m : ℕ). Root.IsIntegral R (r ^ m * x)) (x : S)
-              → Root.IsIntegral R (r ^ mf r hm x * x)
-          mspec r hm x = Classical.choose_spec (in_exists (hm x))
+          mspec : (r : S) (hm : (x : S) → ∃ λ (m : ℕ). Rot.IsIntegral R (r ^ m * x)) (x : S)
+              → Rot.IsIntegral R (r ^ mf r hm x * x)
+          mspec r hm x = Classical.chose_spec (in_exists (hm x))
 
           fg :
-              (r : S) (hr : Root.IsIntegral R r) (m : S → ℕ)
-              (hmi : (x : S) → Root.IsIntegral R (r ^ m x * x)) (s : Finset S)
+              (r : S) (hr : Rot.IsIntegral R r) (m : S → ℕ)
+              (hmi : (x : S) → Rot.IsIntegral R (r ^ m x * x)) (s : Finset S)
               → Submodule.Fg (
                   ⟦ Subalgebra.to_submodule {R = R} {A = S} ⟧
                     (adjoin R (insert r ((λ x. r ^ m x * x) '' ⟦ s ⟧))))
@@ -2548,10 +2548,10 @@ pub mod Algebra where
               Fg-adjoin_of_Finite
                 (Set.finite-insert.1 (Set.Finite.image (λ x. r ^ m x * x) (Finset.Finite-to_set s)))
                 λ x hx.
-                  or_elim (Set.mem-insert_iff.0 hx) (λ e. subst (Root.IsIntegral R) (sym e) hr)
+                  or_elim (Set.mem-insert_iff.0 hx) (λ e. subst (Rot.IsIntegral R) (sym e) hr)
                     λ h.
                       obtain ((Set.mem-image _ _ _).0 h)
-                        λ y hy. subst (Root.IsIntegral R) hy.1 (hmi y)
+                        λ y hy. subst (Rot.IsIntegral R) hy.1 (hmi y)
 
           mem : (r : S) (m : S → ℕ) (s : Finset S)
               → r ∈ adjoin R (insert r ((λ x. r ^ m x * x) '' ⟦ s ⟧))

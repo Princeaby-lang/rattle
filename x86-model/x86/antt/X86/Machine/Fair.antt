@@ -4,20 +4,20 @@
 use X86.Base.Table
 use X86.Config.Profile
 use X86.Init.{
-  Bool, Fin, List, Nat, addNat, eqFin, false, true, !◌, if◌then◌else◌, ◌&&◌, ◌+◌, ◌==◌, ◌||◌, ◌∈◌,
+  Bol, Fin, List, Nat, addNat, eqFin, false, true, !◌, if◌then◌else◌, ◌&&◌, ◌+◌, ◌==◌, ◌||◌, ◌∈◌,
   ◌≡◌, ◌≤◌, ◌⊎◌,
 }
 use X86.Machine.Accept.{Accept, Accepted}
 use X86.Machine.Accept.Accepted.{deliver, diverted, ignoredInit, init, sipi, user}
 use X86.Machine.Guest.Arrival.Arrival.{
-  doorbell, init, interrupt, nmi, owed, preemption, sipi, user, virtualNmi,
+  dorbell, init, interrupt, nmi, owed, preemption, sipi, user, virtualNmi,
 }
 use X86.Machine.Guest.Route.{Regs-waitsDeeply}
 use X86.Machine.Label.{Label}
-use X86.Machine.Label.Label.{processor, shootdown, tick, timer}
+use X86.Machine.Label.Label.{processor, shotdown, tick, timer}
 use X86.Machine.Machine.{X86Machine}
 use X86.Machine.Memory.{Agent, BufferEntry, BufferEntry-isWrite, Memory, StoreKind}
-use X86.Machine.Platform.{PendingShootdown}
+use X86.Machine.Platform.{PendingShotdown}
 use X86.Machine.Processor.{EntryPoint, Processor, ProcessorEvent, Status, Status-accepts}
 use X86.Machine.Processor.ProcessorEvent.{
   commit, early, evict, interrupt, memory, platform, raise, receive, speculative, tau,
@@ -36,7 +36,7 @@ use X86.Std.List
 
 -- ## Which processors owe a step
 
-unfoldable pub ProcessorEvent-executes : ProcessorEvent → Bool
+unfoldable pub ProcessorEvent-executes : ProcessorEvent → Bol
 ProcessorEvent-executes (speculative _) = false
 ProcessorEvent-executes evict = false
 ProcessorEvent-executes (receive _) = false
@@ -48,7 +48,7 @@ ProcessorEvent-executes (raise _) = true
 ProcessorEvent-executes (interrupt _) = true
 ProcessorEvent-executes (early _) = true
 
-unfoldable pub Status-runnable : Status → Bool
+unfoldable pub Status-runnable : Status → Bol
 Status-runnable (running _ (exit (stuck _))) = false
 Status-runnable (stopped _) = false
 Status-runnable (running _ _) = true
@@ -56,7 +56,7 @@ Status-runnable ready = true
 
 -- Between two computations, or with no promise of getting there: stuck, or faulting while it
 -- delivers a fault.
-unfoldable pub Status-atRest : Status → Bool
+unfoldable pub Status-atRest : Status → Bol
 Status-atRest ready = true
 Status-atRest (stopped _) = true
 Status-atRest (running _ (exit (stuck _))) = true
@@ -71,12 +71,12 @@ Memory-ordered m a =
 -- ## Which interrupt is owed
 
 -- Fairness may demand that the event is taken.
-unfoldable pub Processor-promises : (c : Processor) → Accepted → Bool
+unfoldable pub Processor-promises : (c : Processor) → Accepted → Bol
 Processor-promises c (deliver (Interrupt.external vector)) = Apic-promises c.apic vector
 Processor-promises c (diverted interrupt) =
     c.regs.interruptShadow == InterruptShadow.none && Processor-maskedPending c
 Processor-promises c (diverted nmi) = c.regs.interruptShadow == InterruptShadow.none
-Processor-promises c (diverted doorbell) =
+Processor-promises c (diverted dorbell) =
     Virt.inSvmGuest c.regs.virt
     || (c.regs.interruptShadow == InterruptShadow.none && Processor-maskedPending c)
 Processor-promises c (diverted preemption) = ! Regs-waitsDeeply c.regs
@@ -104,7 +104,7 @@ Accepted-rank (diverted nmi) = 5
 Accepted-rank (diverted interrupt) = 7
 Accepted-rank (diverted virtualNmi) = 8
 Accepted-rank (diverted owed) = 9
-Accepted-rank (diverted doorbell) = 10
+Accepted-rank (diverted dorbell) = 10
 Accepted-rank user = 11
 Accepted-rank (diverted user) = 11
 
@@ -115,14 +115,14 @@ Processor-MostUrgent c e =
     × ((other : Accepted) → Processor-CanAccept c other → Accepted-rank e ≤ Accepted-rank other)
 
 -- Some interrupt is most urgent, and all that are so are of this kind.
-abbrev pub Processor-MostUrgentIs : (c : Processor) (kind : Accepted → Bool) → Type 0
+abbrev pub Processor-MostUrgentIs : (c : Processor) (kind : Accepted → Bol) → Type 0
 Processor-MostUrgentIs c kind =
     ((e : Accepted) × Processor-MostUrgent c e)
     × ((e : Accepted) → Processor-MostUrgent c e → kind e ≡ true)
 
 -- Processor `i`, in state `c`, takes an interrupt of this kind in its turn.
 abbrev pub Processor-Takes :
-    {n : Nat} (c : Processor) (i : Fin n) (kind : Accepted → Bool) (l : Label n) → Type 0
+    {n : Nat} (c : Processor) (i : Fin n) (kind : Accepted → Bol) (l : Label n) → Type 0
 Processor-Takes c i kind l =
     (e : Accepted) × (kind e ≡ true) × Processor-CanAccept c e × (l ≡ processor i (interrupt e))
 
@@ -132,7 +132,7 @@ Processor-Takes c i kind l =
 abbrev pub Often : (P : Nat → Type 0) → Type 0
 Often P = (t : Nat) → (u : Nat) × (t ≤ u) × P u
 
--- Processors that can run do run; `ordered` stores, messages, shootdowns, clocks and timers
+-- Processors that can run do run; `ordered` stores, messages, shotdowns, clocks and timers
 -- advance; promised wake-ups and interrupts arrive. Stated for the machine states and labels of a
 -- run, which may be a run of a larger system.
 pub record Fair {n : Nat} (state : Nat → X86Machine n) (label : Nat → Label n) : Type 0 where
@@ -146,8 +146,8 @@ pub record Fair {n : Nat} (state : Nat → X86Machine n) (label : Nat → Label 
           λ u. Memory-ordered (state (u + 1)).mem a ≡ List.drop 1 (Memory-ordered (state u).mem a)
   pub receives : (i : Fin n) (m : ApicSignal)
       → Often λ u. ¬ ((i, m) ∈ (state u).platform.inFlight) ⊎ (label u ≡ processor i (receive m))
-  pub shootdowns : (x : PendingShootdown n)
-      → Often λ u. ¬ (x ∈ (state u).platform.shootdowns) ⊎ (label u ≡ shootdown x)
+  pub shotdowns : (x : PendingShotdown n)
+      → Often λ u. ¬ (x ∈ (state u).platform.shotdowns) ⊎ (label u ≡ shotdown x)
   pub ticks : (i : Fin n) → Often λ u. label u ≡ tick i
   pub timers : (i : Fin n) (which : TimerKind) → Often λ u. label u ≡ timer i which
   pub wakesOnStore : (t : Nat) (i : Fin n)
@@ -156,7 +156,7 @@ pub record Fair {n : Nat} (state : Nat → X86Machine n) (label : Nat → Label 
   pub wakesOnInterrupt :
       (i : Fin n) → Often λ u. Processor-wakeDue (Table.get (state u).processors i) ≡ false
   -- A kind is taken if from some time on it is most urgent whenever the processor rests.
-  pub interrupts : (i : Fin n) (kind : Accepted → Bool)
+  pub interrupts : (i : Fin n) (kind : Accepted → Bol)
       → Often λ u.
         ((Status-atRest (Table.get (state u).processors i).status ≡ true)
           × ¬ Processor-MostUrgentIs (Table.get (state u).processors i) kind)

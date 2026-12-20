@@ -3,7 +3,7 @@
 import X86.Chip.VmxValid
 
 /-! Intel does not document how a VMCS is stored. Here each field has a word of its own. -/
-namespace X86.Boot
+namespace X86.Bot
 open Insn
 variable {kept : Nat → Bits 64} {v w : Vmcs} {fs : List Nat}
 
@@ -53,7 +53,7 @@ theorem get_unpack (f b) : Vmcs.get ⟨unpack kept fs (pack kept v fs), b⟩ f =
     rw [unpack, rest, low]
     by_cases same : f = g
     · simp [Vmcs.get, same, BitVec.and_assoc]
-    · simpa [Vmcs.get, List.lookup, beq_false_of_ne same, same] using ih
+    · simpa [Vmcs.get, List.lokup, beq_false_of_ne same, same] using ih
 
 theorem unpack_kept (f x b) : Bits.subsetOf (Vmcs.get ⟨unpack kept fs x, b⟩ f) (kept f) := by
   induction fs generalizing x with
@@ -61,7 +61,7 @@ theorem unpack_kept (f x b) : Bits.subsetOf (Vmcs.get ⟨unpack kept fs x, b⟩ 
   | cons g fs ih =>
     by_cases same : f = g
     · simp [unpack, Vmcs.get, Bits.subsetOf, same, BitVec.and_assoc]
-    · simpa [unpack, Vmcs.get, List.lookup, beq_false_of_ne same] using ih _
+    · simpa [unpack, Vmcs.get, List.lokup, beq_false_of_ne same] using ih _
 
 variable {capability : Nat → Bits 64}
 
@@ -91,4 +91,4 @@ theorem layout_valid {c : CpuModel} (same : c.vmx = layout capability fs) (coher
   · exact fun image h => ⟨_, image, congrArg _ (by simpa [layout] using h)⟩
   · exact fun _ _ => unpack_kept ..
 
-end X86.Boot
+end X86.Bot

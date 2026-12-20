@@ -7,7 +7,7 @@
 --
 -- This file defines `Part α`, the partial values of a type. `o : Part α` carries a proposition
 -- `o.Dom`, its domain, along with a function `get : El o.Dom → α`, its value. The rule is then that
--- every partial value has a value but, to access it, you need to provide a proof of the domain.
+-- every partial value has a value but, to access it, you need to provide a prof of the domain.
 -- `Part α` behaves the same as `Option α` except that `o : Option α` is decidably `none` or
 -- `some a` for some `a : α`, while the domain of `o : Part α` doesn't have to be decidable. That
 -- means you can translate back and forth between a partial value with a decidable domain and an
@@ -80,9 +80,9 @@ from mathlib.Prelude.Base use
 from std.Equiv use ◌≃◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use Reflects
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use Reflects
 mod False where
   pub from mathlib.Base.Primitives.False use rec
   pub from mathlib.Core.Core.False use decidable
@@ -106,7 +106,7 @@ mod Option where
   pub from mathlib.Core.Data.Option.Lemmas.Option use some-ne-none
   unfoldable pub from mathlib.Core.Data.Option.Basic.Option use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use some, none
 
 -- `Part α` is the type of "partial values" of type `α`. It
@@ -115,7 +115,7 @@ mod Root where
 pub record Part {ℓ} (α : Type ℓ) : Type ℓ where
   -- The domain of a partial value
   pub Dom : Ω
-  -- Extract a value from a partial value given a proof of `Dom`
+  -- Extract a value from a partial value given a prof of `Dom`
   pub get : El Dom → α
 
 pub mod Part where
@@ -136,7 +136,7 @@ Part-Dom p = El (Part.Domᵖ p)
 pub mod Part where
   -- Convert a `Part α` with a decidable domain to an option
   unfoldable pub to_option {ℓ} : {α : Type ℓ} (o : Part α) ⦃do' : Decidable o.Dom⦄ → Option α
-  to_option o = dite o.Dom (λ h. Root.some (o.get h)) λ _. Root.none
+  to_option o = dite o.Dom (λ h. Rot.some (o.get h)) λ _. Rot.none
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub to_option-is_some :
@@ -156,7 +156,7 @@ pub mod Part where
               λ d. absurd (n d))
 
     pub to_option-eq-none :
-        (o : Part α) ⦃do' : Decidable o.Dom⦄ → to_option o ≡ Root.none ↔ ¬ El o.Dom
+        (o : Part α) ⦃do' : Decidable o.Dom⦄ → to_option o ≡ Rot.none ↔ ¬ El o.Dom
     unfolding to_option
     to_option-eq-none o =
         by_em (El o.Dom)
@@ -382,11 +382,11 @@ pub mod Part where
         (eq_iff_of_Dom ha hb').0 ((eq-get_iff_mem hb').1 hb)
 
     pub none-to_option :
-        ⦃inst : Decidable (none {α = α}).Dom⦄ → to_option (none {α = α}) ≡ Root.none
+        ⦃inst : Decidable (none {α = α}).Dom⦄ → to_option (none {α = α}) ≡ Rot.none
     unfolding none to_option
     none-to_option ⦃inst⦄ = dite-eq_right {h = inst} out_false
 
-    pub some-to_option : (a : α) ⦃da : Decidable (some a).Dom⦄ → to_option (some a) ≡ Root.some a
+    pub some-to_option : (a : α) ⦃da : Decidable (some a).Dom⦄ → to_option (some a) ≡ Rot.some a
     unfolding some to_option
     some-to_option a ⦃da⦄ = dite-eq_left {h = da} in_true
 
@@ -417,7 +417,7 @@ pub mod Part where
 
   -- Converts an `Option α` into a `Part α`.
   unfoldable pub of_option {ℓ} : {α : Type ℓ} → Option α → Part α
-  of_option o = elim o [ Root.none ↦ none | Root.some a ↦ some a ]
+  of_option o = elim o [ Rot.none ↦ none | Rot.some a ↦ some a ]
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub get_or_else_of_Dom :
@@ -464,16 +464,16 @@ pub mod Part where
         nz q = subst T q tt
 
     pub to_option-eq-some_iff :
-        {o : Part α} ⦃do' : Decidable o.Dom⦄ {a : α} → to_option o ≡ Root.some a ↔ a ∈ o
+        {o : Part α} ⦃do' : Decidable o.Dom⦄ {a : α} → to_option o ≡ Rot.some a ↔ a ∈ o
     to_option-eq-some_iff = Iff.trans (Iff.symm Option.mem_def) mem-to_option
 
     pub Dom-to_option :
-        {o : Part α} ⦃do' : Decidable o.Dom⦄ (h : El o.Dom) → to_option o ≡ Root.some (o.get h)
+        {o : Part α} ⦃do' : Decidable o.Dom⦄ (h : El o.Dom) → to_option o ≡ Rot.some (o.get h)
     unfolding to_option
     Dom-to_option h = search dite-eq_left
 
     pub to_option-eq-none_iff :
-        {a : Part α} ⦃da : Decidable a.Dom⦄ → to_option a ≡ Root.none ↔ ¬ El a.Dom
+        {a : Part α} ⦃da : Decidable a.Dom⦄ → to_option a ≡ Rot.none ↔ ¬ El a.Dom
     unfolding to_option
     to_option-eq-none_iff = grind (Option.some-ne-none, Ne.dite-eq_right_iff)
 
@@ -507,7 +507,7 @@ pub mod Part where
     pub of_option-Dom : (o : Option α) → El (of_option o).Dom ↔ Option.is_some o ≡ true
     unfolding none of_option some
     of_option-Dom mathlib.Prelude.Base.none =
-        (λ d. absurd (out_false d), λ e. absurd (out_false (subst El Bool.false-eq-true (in_eq e))))
+        (λ d. absurd (out_false d), λ e. absurd (out_false (subst El Bol.false-eq-true (in_eq e))))
     of_option-Dom (mathlib.Prelude.Base.some a) = (λ _. refl, λ _. in_true)
 
     pub of_option-eq-get :
@@ -524,11 +524,11 @@ pub mod Part where
     pub mem-coe : {a : α} {o : Option α} → a ∈ of_option o ↔ a ∈ o
     mem-coe = mem-of_option
 
-    pub coe-none : of_option {α = α} Root.none ≡ none
+    pub coe-none : of_option {α = α} Rot.none ≡ none
     unfolding none of_option
     coe-none = refl
 
-    pub coe-some : (a : α) → of_option (Root.some a) ≡ some a
+    pub coe-some : (a : α) → of_option (Rot.some a) ≡ some a
     unfolding of_option some
     coe-some a = refl
 
@@ -539,24 +539,24 @@ pub mod Part where
           λ h. rw (let a' : a ≡ none = eq-none_iff'.1 h in a') hnone
 
   pub of_option_decidable-reflects_decide {ℓ} : {α : Type ℓ}
-      → Bool.Reflects
+      → Bol.Reflects
           (decide (none {α = α}).Dom ⦃i = none_decidable⦄)
-          (of_option {α = α} Root.none).Dom
+          (of_option {α = α} Rot.none).Dom
   unfolding of_option
   of_option_decidable-reflects_decide = none_decidable.reflects_decide'
 
   pub of_option_decidable-reflects_decide-some {ℓ} : {α : Type ℓ} (a : α)
-      → Bool.Reflects (decide (some a).Dom ⦃i = some_decidable a⦄) (of_option (Root.some a)).Dom
+      → Bol.Reflects (decide (some a).Dom ⦃i = some_decidable a⦄) (of_option (Rot.some a)).Dom
   unfolding of_option
   of_option_decidable-reflects_decide-some a = (some_decidable a).reflects_decide'
 
   abbrev pub of_option_decidable {ℓ} : {α : Type ℓ} (o : Option α) → Decidable (of_option o).Dom
   of_option_decidable {α} o = elim o as (λ x. Decidable (of_option x).Dom) [
-    | Root.none ↦ record {
+    | Rot.none ↦ record {
       decide = decide none.Dom ⦃i = none_decidable {α = α}⦄;
       reflects_decide' = of_option_decidable-reflects_decide;
     }
-    | Root.some a ↦ record {
+    | Rot.some a ↦ record {
       decide = decide (some a).Dom ⦃i = some_decidable a⦄;
       reflects_decide' = of_option_decidable-reflects_decide-some a;
     }
@@ -776,7 +776,7 @@ pub mod Part where
     pub bind-to_option :
         (f : α → Part β) (o : Part α) ⦃do' : Decidable o.Dom⦄ ⦃df : (a : α) → Decidable (f a).Dom⦄
         ⦃dof : Decidable (bind o f).Dom⦄
-        → to_option (bind o f) ≡ Option.elim (to_option o) Root.none λ a. to_option (f a)
+        → to_option (bind o f) ≡ Option.elim (to_option o) Rot.none λ a. to_option (f a)
     unfolding Option.elim
     bind-to_option f o =
         by_em (Part-Dom o)

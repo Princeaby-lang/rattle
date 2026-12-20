@@ -261,7 +261,7 @@ big = times 24
 
 ";
 
-/// `cc` opens the call to see its eliminator, of which `h` speaks. Written as the call again, it would show nothing. So too where the call lacks its last argument, or leaves the eliminator under a constructor.
+/// `cc` opens the call to see its eliminator, of which `h` speaks. Written as the call again, it would show nothing. So to where the call lacks its last argument, or leaves the eliminator under a constructor.
 #[test]
 fn what_cc_has_opened_stays_open() {
     // (each takes three arguments, so that one clause serves)
@@ -286,7 +286,7 @@ w a m h = cc
     }
 }
 
-/// `hlevel` looks for a premise's type among the parts of the goal's head form, and finds it in the eliminator's cases, with no normal form.
+/// `hlevel` loks for a premise's type among the parts of the goal's head form, and finds it in the eliminator's cases, with no normal form.
 #[test]
 fn hlevel_finds_the_parts_of_a_head_form() {
     let (status, steps, _) = checked(format!(
@@ -309,7 +309,7 @@ w x = hlevel (all_prop, P_prop)
     assert!(status == Status::Admitted && steps < 100_000, "{steps}");
 }
 
-/// The side that `rw` looks for is stuck on an abstract function's call, which is not the last argument of `f`. So the call's arguments do not line up with the value's frames.
+/// The side that `rw` loks for is stuck on an abstract function's call, which is not the last argument of `f`. So the call's arguments do not line up with the value's frames.
 #[test]
 fn rw_at_a_call_that_is_stuck_on_an_abstract_one() {
     let (status, _, _) = checked(

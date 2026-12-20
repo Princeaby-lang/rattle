@@ -26,14 +26,14 @@ from X86User.Abi.Signal use
     SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGKILL, SIGPIPE, SIGQUIT, SIGSEGV, SIGSYS, SIGTRAP
 from X86User.Exec.Load use load
 from X86User.Linux.Execve.Loaded use Launch
-from X86User.Linux.Host use boot
+from X86User.Linux.Host use bot
 from X86User.Linux.Interface use ExitStatus, Notice, Request, WorldAction
 from X86User.Linux.Signal.Pending use Disposition, State-disposition, dumpsCore, eqDisposition
 from X86User.Machine.Interface use OrError, notice, reply
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldl, map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -99,20 +99,20 @@ HasTheSameList first =
         signals
 
 the_model_has_the_same_list : WhenLoaded (loaded reads) HasTheSameList
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 the_model_has_the_same_list = refl
 
-only_faults_dump_core_too :
+only_faults_dump_core_to :
     map dumpsCore (range 65)
     ≡ map
         (λ signal.
           dumps_core signal
           || any (eqb signal) [ SIGILL, SIGTRAP, SIGBUS, SIGFPE, SIGSEGV, SIGSYS ])
         (range 65)
-unfolding x86_user-specs-Proofs-Unfold-all
-only_faults_dump_core_too = refl
+unfolding x86_user-specs-Profs-Unfold-all
+only_faults_dump_core_to = refl
 
-abbrev may_come_after : List LinuxEvent → List Bool
+abbrev may_come_after : List LinuxEvent → List Bol
 may_come_after events =
     map (λ signal. may_act (foldl hear no_subscription events) (some (sending signal)))
       [ SIGKILL, SIGTERM, SIGQUIT, SIGSEGV ]
@@ -125,27 +125,27 @@ abbrev a_block : LinuxEvent
 a_block = notice 0 (Notice.sigprocmask 0 (ofNat 64 2))
 
 an_early_block_stops_none : may_come_after [ a_block ] ≡ [ true, true, true, false ]
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 an_early_block_stops_none = refl
 
 a_spawn_stops_those_that_dump_core :
     may_come_after (a_block ∷ a_spawn) ≡ [ true, true, false, false ]
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 a_spawn_stops_those_that_dump_core = refl
 
 a_late_block_leaves_sigkill :
     may_come_after (a_spawn ++ [ a_block ]) ≡ [ true, false, false, false ]
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 a_late_block_leaves_sigkill = refl
 
 -- ## They kill
 
 sigterm_cuts_a_read : EndsAs reads (sending SIGTERM) 100 (as_killed SIGTERM)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 sigterm_cuts_a_read = refl
 
 sigint_may_beat_its_subscription : EndsAs (masking 0 2 hang) (sending SIGINT) 0 (as_killed SIGINT)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 sigint_may_beat_its_subscription = refl
 
 -- At some of these times it has to wait for the thread to take it.
@@ -157,7 +157,7 @@ DiesAtAnyTime first =
     × (is_some (sent 89).kernel.groupExit ≡ true)
 
 a_change_of_mask_only_delays_it : WhenLoaded (loaded (masking 0 2 hang)) DiesAtAnyTime
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_change_of_mask_only_delays_it = (refl, refl, refl)
 
 -- ## One that dumps core waits for a thread to take it
@@ -172,18 +172,18 @@ QuitsAtAnyTime first =
     ≡ true
 
 sigquit_kills_at_any_time : WhenLoaded (loaded (masking 0 2 hang)) QuitsAtAnyTime
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 sigquit_kills_at_any_time = refl
 
 -- The world refuses the thread here.
 sigquit_kills_during_a_spawn : WhenLoaded (loaded spawns) QuitsAtAnyTime
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 sigquit_kills_during_a_spawn = refl
 
 abbrev requests_of : (thread : ℕ) → Process → ℕ
 requests_of thread now =
     countP
-      (λ (event : Event). elim event as (λ _. Bool) [
+      (λ (event : Event). elim event as (λ _. Bol) [
         | requested own _ ↦ eqb own thread
         | _ ↦ false
       ])
@@ -198,7 +198,7 @@ AsksOnce first =
     × (length (snapshot last).trace ≡ 2)
 
 one_thread_never_repeats_a_call : WhenLoaded (loaded reads) AsksOnce
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 one_thread_never_repeats_a_call = (refl, refl, refl)
 
 abbrev until_taken : Process → (most : ℕ) → Process
@@ -217,7 +217,7 @@ AsksTwice first =
     × (may_act both_wait.world (some (sending SIGQUIT)) ≡ false)
 
 a_second_thread_may_repeat_a_call : WhenLoaded (loaded spawns) AsksTwice
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_second_thread_may_repeat_a_call = (refl, refl, refl)
 
 -- ## One that is ignored, blocked or subscribed to excuses nothing
@@ -225,7 +225,7 @@ a_second_thread_may_repeat_a_call = (refl, refl, refl)
 abbrev EndsUnder : Launch → File → (signal : ℕ) → Ending → Type 0
 EndsUnder given file signal expected =
     WhenLoaded
-      (load (boot plain_host) file given (record { random = ofNat 128 0; pid = ofNat 64 2 }))
+      (load (bot plain_host) file given (record { random = ofNat 128 0; pid = ofNat 64 2 }))
       λ first.
         ending_of (
           later
@@ -238,12 +238,12 @@ ignoring signal = record launch { ignored = ofNat 64 (set_of signal) }
 
 ignored_then_a_fault :
     ForBoth λ signal. EndsUnder (ignoring signal) faults signal (as_crash SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 ignored_then_a_fault = (refl, refl)
 
 ignored_then_raised : ForBoth λ signal.
     EndsUnder (ignoring signal) (handling signal 0 (raise signal)) signal (as_crash signal)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 ignored_then_raised = (refl, refl)
 
 blocked_then_let_in : ForBoth λ signal.
@@ -252,20 +252,20 @@ blocked_then_let_in : ForBoth λ signal.
       (masking 1 (set_of signal) hang)
       signal
       (as_crash signal)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 blocked_then_let_in = (refl, refl)
 
 subscribed_then_another_is_raised :
     ForBoth λ signal. EndsAs (masking 0 2 (raise signal)) (sending SIGINT) 300 (as_crash signal)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 subscribed_then_another_is_raised = (refl, refl)
 
 a_fault_beats_sigquit : EndsAs faults (sending SIGQUIT) 0 (as_crash SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_fault_beats_sigquit = refl
 
 does_raise : ForBoth λ signal. WhenLoaded (loaded (elf_with (raise signal))) (Crashes signal)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_raise = (refl, refl)
 
 raising_it_is_wrong : (call : HarmlessCall)
@@ -281,12 +281,12 @@ GoesOnAsCrashed first =
     (last.status ≡ none) × ((snapshot last).status ≡ crashed)
 
 ignoring_is_a_crash : ForBoth λ signal. WhenLoaded (loaded (handling signal 1 hang)) GoesOnAsCrashed
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 ignoring_is_a_crash = ((refl, refl), (refl, refl))
 
 catching_is_a_crash :
     ForBoth λ signal. WhenLoaded (loaded (handling signal 0x400078 hang)) GoesOnAsCrashed
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 catching_is_a_crash = ((refl, refl), (refl, refl))
 
 is_wrong : (call : HarmlessCall) (file : File)
@@ -307,5 +307,5 @@ blocking_shows_in_the_trace : ForBoth λ signal.
     WhenLoaded
       (loaded (masking 0 (set_of signal) hang))
       λ first. length (snapshot (later (in_world first) 200)).trace ≡ 3
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 blocking_shows_in_the_trace = (refl, refl)

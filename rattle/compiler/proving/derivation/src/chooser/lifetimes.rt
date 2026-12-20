@@ -4,13 +4,13 @@
 //! A lifetime begins when a type first mentions it, and ends when no live type does.
 
 ghost { from Rattle.body.specs.Ranges use HasPoint };
-ghost { from Rattle.derivation.specs.Handles.Chooser use Grows, IsFor, KeepsEdges };
+ghost { from Rattle.derivation.specs.Handles.Choser use Grows, IsFor, KeepsEdges };
 ghost { from Rattle.derivation.specs.Handles.Input use body_of };
 ghost { from Rattle.derivation.specs.Handles.Tables use HasLifetime, most, origin_needs };
 ghost { from RattleLemmas.Options use IfSome };
 
-use crate::chooser::lenders::{is_held_lender, is_past_scope, may_stay};
-use crate::chooser::{Chooser, Input};
+use crate::choser::lenders::{is_held_lender, is_past_scope, may_stay};
+use crate::choser::{Choser, Input};
 use crate::context::{Slot, State};
 use crate::lifetime::{Atoms, Lifetime};
 use crate::set::Set;
@@ -18,7 +18,7 @@ use crate::step::{Cause, Reason, Rule};
 use body::{Point, Variable};
 use borrowck::{Atom, LocalLifetime, Moment, Origin};
 
-impl Chooser {
+impl Choser {
     pub(crate) fn begin(&mut self, local: LocalLifetime)
         ensures { KeepsEdges self.old self.new }
     {
@@ -33,50 +33,50 @@ impl Chooser {
 
 /// Brings the context's lifetimes to what they are at this moment.
 #[inline]
-pub(crate) fn arrive(chooser: &mut Chooser, input: &Input<'_>, moment: Moment)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+pub(crate) fn arrive(choser: &mut Choser, input: &Input<'_>, moment: Moment)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
-    end_dead_lifetimes(chooser, input, moment);
+    end_dead_lifetimes(choser, input, moment);
     if input.solution.depends_on_path() {
-        follow_path(chooser, input, moment);
+        follow_path(choser, input, moment);
     }
 }
 
 #[inline]
-pub(crate) fn end_dead_lifetimes(chooser: &mut Chooser, input: &Input<'_>, moment: Moment)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+pub(crate) fn end_dead_lifetimes(choser: &mut Choser, input: &Input<'_>, moment: Moment)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
     // A loan's end may free the lifetimes that its lender held.
     let mut count = 0;
-    while !chooser.context.alive().is_empty() && chooser.context.alive().len() != count {
-        count = chooser.context.alive().len();
-        let needed = needed_at(chooser, input, moment);
-        end_all_but(chooser, input, &needed);
+    while !choser.context.alive().is_empty() && choser.context.alive().len() != count {
+        count = choser.context.alive().len();
+        let needed = needed_at(choser, input, moment);
+        end_all_but(choser, input, &needed);
     }
 }
 
-fn is_needed(chooser: &Chooser, input: &Input<'_>, slot: Slot, moment: Moment) -> bool
-    requires input { IsFor input.now chooser.now }
-    requires slot { slot.variable.field-0 < chooser.now.out.paths.variables }
+fn is_needed(choser: &Choser, input: &Input<'_>, slot: Slot, moment: Moment) -> bol
+    requires input { IsFor input.now choser.now }
+    requires slot { slot.variable.field-0 < choser.now.out.paths.variables }
 {
     input.solution.is_live(slot.origin, moment)
-        || is_held(chooser, slot.variable)
-        || is_held_lender(chooser, slot.variable) && may_stay(chooser, input, slot.variable)
-        || is_held_in_part(chooser, slot.variable)
+        || is_held(choser, slot.variable)
+        || is_held_lender(choser, slot.variable) && may_stay(choser, input, slot.variable)
+        || is_held_in_part(choser, slot.variable)
 }
 
-fn needed_at(chooser: &Chooser, input: &Input<'_>, moment: Moment) -> Set<LocalLifetime>
-    requires { IsFor input.now chooser.now }
+fn needed_at(choser: &Choser, input: &Input<'_>, moment: Moment) -> Set<LocalLifetime>
+    requires { IsFor input.now choser.now }
 {
     let mut needed = needed_by_hidden(input, moment);
-    for slot in chooser.context.slots() {
+    for slot in choser.context.slots() {
         if let Some(lifetime) = slot.lifetime
-            && is_needed(chooser, input, *slot, moment)
+            && is_needed(choser, input, *slot, moment)
         {
             let mut rest = lifetime;
-            while let Some((Atom::Local(local), others)) = chooser.out.lifetimes.at(rest).parts {
+            while let Some((Atom::Local(local), others)) = choser.out.lifetimes.at(rest).parts {
                 needed.insert(local);
                 rest = others;
             }
@@ -98,39 +98,39 @@ fn needed_by_hidden(input: &Input<'_>, moment: Moment) -> Set<LocalLifetime> {
 }
 
 /// The newest go first, so a reborrow's last value is known when its lender's is wanted.
-pub(crate) fn end_all_but(chooser: &mut Chooser, input: &Input<'_>, needed: &Set<LocalLifetime>)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+pub(crate) fn end_all_but(choser: &mut Choser, input: &Input<'_>, needed: &Set<LocalLifetime>)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
     let mut unneeded = Vec::new();
-    for (position, local) in chooser.context.alive().iter().enumerate() {
-        if !needed.contains(*local) && position >= chooser.outer_lifetimes.unwrap_or(0) {
+    for (position, local) in choser.context.alive().iter().enumerate() {
+        if !needed.contains(*local) && position >= choser.outer_lifetimes.unwrap_or(0) {
             unneeded.push(*local);
         }
     }
 
     while let Some(local) = unneeded.pop() {
-        retire_users(chooser, input, local);
-        chooser.emit(Rule::EndLifetime(local));
-        chooser.context.end(&chooser.out.lifetimes, local);
+        retire_users(choser, input, local);
+        choser.emit(Rule::EndLifetime(local));
+        choser.context.end(&choser.out.lifetimes, local);
     }
 }
 
 /// Discards what mentions a lifetime, or releases it if it may still be dropped or saved.
-fn retire_users(chooser: &mut Chooser, input: &Input<'_>, local: LocalLifetime)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+fn retire_users(choser: &mut Choser, input: &Input<'_>, local: LocalLifetime)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
     let mut last = None;
-    for index in (0..chooser.context.slots().len()).rev() {
-        if let Some(Slot { variable, .. }) = slot_with(chooser, local, index)
+    for index in (0..choser.context.slots().len()).rev() {
+        if let Some(Slot { variable, .. }) = slot_with(choser, local, index)
             && last != Some(variable)
         {
             last = Some(variable);
-            if must_stay(chooser, variable) || has_lent_storage(chooser, variable) {
-                release(chooser, input, variable, local);
+            if must_stay(choser, variable) || has_lent_storage(choser, variable) {
+                release(choser, input, variable, local);
             } else {
-                chooser.discard(input, variable);
+                choser.discard(input, variable);
             }
         }
     }
@@ -138,69 +138,69 @@ fn retire_users(chooser: &mut Chooser, input: &Input<'_>, local: LocalLifetime)
 
 /// A drop's contract needs all of its type's lifetimes, so they last until then if nothing conflicts.
 #[inline]
-pub(crate) fn is_held(chooser: &Chooser, variable: Variable) -> bool {
-    chooser.dropped.contains(variable) && !chooser.released.contains(&variable)
+pub(crate) fn is_held(choser: &Choser, variable: Variable) -> bol {
+    choser.dropped.contains(variable) && !choser.released.contains(&variable)
 }
 
 /// A local that is partly lent or moved can't outlast a lifetime, and an `await` that saves it needs it.
-fn is_held_in_part(chooser: &Chooser, variable: Variable) -> bool
-    requires { variable.field-0 < chooser.now.out.paths.variables }
+fn is_held_in_part(choser: &Choser, variable: Variable) -> bol
+    requires { variable.field-0 < choser.now.out.paths.variables }
 {
-    chooser.last_uses.may_be_saved(variable, chooser.point)
-        && is_partly_away(chooser, variable)
-        && !chooser.released.contains(&variable)
+    choser.last_uses.may_be_saved(variable, choser.point)
+        && is_partly_away(choser, variable)
+        && !choser.released.contains(&variable)
 }
 
 /// For a loan that is in the way.
 #[cold]
-pub(crate) fn stop_holding(chooser: &mut Chooser, local: LocalLifetime)
-    ensures { KeepsEdges chooser.old chooser.new }
+pub(crate) fn stop_holding(choser: &mut Choser, local: LocalLifetime)
+    ensures { KeepsEdges choser.old choser.new }
 {
-    for index in 0..chooser.context.slots().len() {
-        if let Some(slot) = slot_with(chooser, local, index)
-            && (is_held(chooser, slot.variable)
-                || is_held_lender(chooser, slot.variable)
-                || is_held_in_part(chooser, slot.variable))
+    for index in 0..choser.context.slots().len() {
+        if let Some(slot) = slot_with(choser, local, index)
+            && (is_held(choser, slot.variable)
+                || is_held_lender(choser, slot.variable)
+                || is_held_in_part(choser, slot.variable))
         {
-            chooser.released.push(slot.variable);
+            choser.released.push(slot.variable);
         }
     }
 }
 
-fn must_stay(chooser: &Chooser, variable: Variable) -> bool
-    requires { variable.field-0 < chooser.now.out.paths.variables }
+fn must_stay(choser: &Choser, variable: Variable) -> bol
+    requires { variable.field-0 < choser.now.out.paths.variables }
 {
-    chooser.dropped.contains(variable) || chooser.last_uses.may_be_saved(variable, chooser.point)
+    choser.dropped.contains(variable) || choser.last_uses.may_be_saved(variable, choser.point)
 }
 
-fn release(chooser: &mut Chooser, input: &Input<'_>, variable: Variable, local: LocalLifetime)
-    requires input { IsFor input.now chooser.old }
-    requires variable { variable.field-0 < chooser.old.out.paths.variables }
-    ensures { Grows chooser.old chooser.new }
+fn release(choser: &mut Choser, input: &Input<'_>, variable: Variable, local: LocalLifetime)
+    requires input { IsFor input.now choser.old }
+    requires variable { variable.field-0 < choser.old.out.paths.variables }
+    ensures { Grows choser.old choser.new }
 {
-    let (paths, whole) = (&chooser.out.paths, chooser.out.paths.whole(variable));
-    if !chooser.context.will_drop(paths, variable) && chooser.context.may_be_empty(paths, whole) {
+    let (paths, whole) = (&choser.out.paths, choser.out.paths.whole(variable));
+    if !choser.context.will_drop(paths, variable) && choser.context.may_be_empty(paths, whole) {
         return;
     }
 
-    if is_partly_away(chooser, variable)
-        && !chooser.kept.contains(&variable)
-        && !has_lent_storage(chooser, variable)
+    if is_partly_away(choser, variable)
+        && !choser.kept.contains(&variable)
+        && !has_lent_storage(choser, variable)
     {
-        chooser.discard(input, variable);
-        chooser.add_state(whole, State::Expired);
+        choser.discard(input, variable);
+        choser.add_state(whole, State::Expired);
     } else {
-        chooser.restore_all_in(variable, false);
-        chooser.emit(Rule::Release(variable, local));
+        choser.restore_all_in(variable, false);
+        choser.emit(Rule::Release(variable, local));
     }
 }
 
 /// Whether a part of it that isn't behind a reference may be lent.
-fn has_lent_storage(chooser: &Chooser, variable: Variable) -> bool
-    requires { variable.field-0 < chooser.now.out.paths.variables }
+fn has_lent_storage(choser: &Choser, variable: Variable) -> bol
+    requires { variable.field-0 < choser.now.out.paths.variables }
 {
-    let paths = &chooser.out.paths;
-    for (path, state) in chooser.context.may_be() {
+    let paths = &choser.out.paths;
+    for (path, state) in choser.context.may_be() {
         if state.is_loan()
             && paths.strictly_contains(paths.whole(variable), *path)
             && !paths.is_borrowed(*path)
@@ -212,15 +212,15 @@ fn has_lent_storage(chooser: &Chooser, variable: Variable) -> bool
 }
 
 /// Whether a part of it may be lent or moved.
-fn is_partly_away(chooser: &Chooser, variable: Variable) -> bool
-    requires { variable.field-0 < chooser.now.out.paths.variables }
+fn is_partly_away(choser: &Choser, variable: Variable) -> bol
+    requires { variable.field-0 < choser.now.out.paths.variables }
 {
-    for (path, state) in chooser.context.may_be() {
+    for (path, state) in choser.context.may_be() {
         if (state.is_loan() || *state == State::Moved)
-            && chooser
+            && choser
                 .out
                 .paths
-                .strictly_contains(chooser.out.paths.whole(variable), *path)
+                .strictly_contains(choser.out.paths.whole(variable), *path)
         {
             return true;
         }
@@ -229,11 +229,11 @@ fn is_partly_away(chooser: &Chooser, variable: Variable) -> bool
 }
 
 /// The slot at this index, if it is still there and mentions the lifetime.
-fn slot_with(chooser: &Chooser, local: LocalLifetime, index: usize) -> Option<Slot>
-    ensures { IfSome result λ it. it.variable.field-0 < chooser.now.out.paths.variables }
+fn slot_with(choser: &Choser, local: LocalLifetime, index: usize) -> Option<Slot>
+    ensures { IfSome result λ it. it.variable.field-0 < choser.now.out.paths.variables }
 {
-    let slot = *chooser.context.slots().get(index)?;
-    if chooser.out.lifetimes.mentions(slot.lifetime?, local) {
+    let slot = *choser.context.slots().get(index)?;
+    if choser.out.lifetimes.mentions(slot.lifetime?, local) {
         Some(slot)
     } else {
         None
@@ -243,74 +243,74 @@ fn slot_with(chooser: &Chooser, local: LocalLifetime, index: usize) -> Option<Sl
 /// Begins whatever they mention. It gives them as a step lists them, and as a context holds them.
 #[inline]
 pub(crate) fn lifetimes_of(
-    chooser: &mut Chooser,
+    choser: &mut Choser,
     input: &Input<'_>,
     point: Point,
     origins: &[Origin],
 ) -> (Vec<Atoms>, Vec<(Origin, Lifetime)>)
     requires { HasPoint (body_of input.now) point }
-    ensures grows { Grows chooser.old chooser.new }
-    ensures slots { most origin_needs result.1 ≤ chooser.new.out.lifetimes }
+    ensures grows { Grows choser.old choser.new }
+    ensures slots { most origin_needs result.1 ≤ choser.new.out.lifetimes }
 {
     let (mut lifetimes, mut slots) = (Vec::new(), Vec::new());
     for origin in origins {
-        let lifetime = lifetime_of(chooser, input, *origin, input.solved.during(point));
-        lifetimes.push(chooser.out.lifetimes.atoms(lifetime));
+        let lifetime = lifetime_of(choser, input, *origin, input.solved.during(point));
+        lifetimes.push(choser.out.lifetimes.atoms(lifetime));
         slots.push((*origin, lifetime));
     }
     (lifetimes, slots)
 }
 
-fn lifetime_of(chooser: &mut Chooser, input: &Input<'_>, origin: Origin, moment: Moment) -> Lifetime
-    ensures grows { Grows chooser.old chooser.new }
-    ensures lifetime { HasLifetime chooser.new.out.lifetimes result }
+fn lifetime_of(choser: &mut Choser, input: &Input<'_>, origin: Origin, moment: Moment) -> Lifetime
+    ensures grows { Grows choser.old choser.new }
+    ensures lifetime { HasLifetime choser.new.out.lifetimes result }
 {
-    let mut atoms = std::mem::take(&mut chooser.atoms);
+    let mut atoms = std::mem::take(&mut choser.atoms);
     atoms.clear();
     input.solution.push_atoms(origin, moment, &mut atoms);
 
     let mut lifetime = Lifetime::STATIC;
     for atom in atoms.as_slice() {
         if let Atom::Local(local) = *atom {
-            chooser.begin(local);
+            choser.begin(local);
         }
-        lifetime = chooser.out.lifetimes.meet(*atom, lifetime);
+        lifetime = choser.out.lifetimes.meet(*atom, lifetime);
     }
-    chooser.atoms = atoms;
+    choser.atoms = atoms;
     lifetime
 }
 
 #[cold]
-pub(crate) fn follow_path(chooser: &mut Chooser, input: &Input<'_>, moment: Moment)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+pub(crate) fn follow_path(choser: &mut Choser, input: &Input<'_>, moment: Moment)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
-    let mut alive = chooser.context.alive().to_vec();
+    let mut alive = choser.context.alive().to_vec();
     while let Some(local) = alive.pop() {
         if input.solution.is_given_to_caller(local, moment) {
-            stop_holding(chooser, local);
-            check_retyping(chooser, input, local, moment);
-            chooser.emit(Rule::GiveToCaller(local));
-            chooser
+            stop_holding(choser, local);
+            check_retyping(choser, input, local, moment);
+            choser.emit(Rule::GiveToCaller(local));
+            choser
                 .context
-                .give_to_caller(&mut chooser.out.lifetimes, local);
+                .give_to_caller(&mut choser.out.lifetimes, local);
         }
     }
 
-    let variables = chooser.context.variables();
+    let variables = choser.context.variables();
     for variable in variables.as_slice() {
-        if let Some(slots) = chooser.context.lifetimes(*variable) {
-            shorten(chooser, input, *variable, slots, moment);
+        if let Some(slots) = choser.context.lifetimes(*variable) {
+            shorten(choser, input, *variable, slots, moment);
         }
     }
 }
 
 /// Giving a lifetime to the caller changes each type that mentions it.
-fn check_retyping(chooser: &mut Chooser, input: &Input<'_>, local: LocalLifetime, moment: Moment)
-    requires { IsFor input.now chooser.old }
-    ensures { Grows chooser.old chooser.new }
+fn check_retyping(choser: &mut Choser, input: &Input<'_>, local: LocalLifetime, moment: Moment)
+    requires { IsFor input.now choser.old }
+    ensures { Grows choser.old choser.new }
 {
-    for index in (0..chooser.context.slots().len()).rev() {
+    for index in (0..choser.context.slots().len()).rev() {
         let Some(
             Slot {
                 variable,
@@ -318,58 +318,58 @@ fn check_retyping(chooser: &mut Chooser, input: &Input<'_>, local: LocalLifetime
                 origin,
                 ..
             },
-        ) = slot_with(chooser, local, index)
+        ) = slot_with(choser, local, index)
         else {
             continue;
         };
         if input.solution.is_covariant(origin)
             && !input.source().is_in_dyn_or_fn(variable, position)
-            && !is_past_scope(chooser, input, variable)
+            && !is_past_scope(choser, input, variable)
         {
             continue;
         }
 
-        if input.solved.is_used_later(variable, moment) || must_stay(chooser, variable) {
-            chooser.failure = Some(Cause::new(Reason::FixedLifetime, chooser.point));
+        if input.solved.is_used_later(variable, moment) || must_stay(choser, variable) {
+            choser.failure = Some(Cause::new(Reason::FixedLifetime, choser.point));
         } else {
-            chooser.discard(input, variable);
+            choser.discard(input, variable);
         }
     }
 }
 
 fn shorten(
-    chooser: &mut Chooser,
+    choser: &mut Choser,
     input: &Input<'_>,
     variable: Variable,
     mut slots: Vec<(Origin, Lifetime)>,
     moment: Moment,
 )
-    requires input { IsFor input.now chooser.old }
-    requires slots { most origin_needs slots ≤ chooser.old.out.lifetimes }
-    requires variable { variable.field-0 < chooser.old.out.paths.variables }
-    ensures { Grows chooser.old chooser.new }
+    requires input { IsFor input.now choser.old }
+    requires slots { most origin_needs slots ≤ choser.old.out.lifetimes }
+    requires variable { variable.field-0 < choser.old.out.paths.variables }
+    ensures { Grows choser.old choser.new }
 {
     let (mut shorter, mut is_changed) = (Vec::new(), false);
     for index in 0..slots.len() {
         let (origin, old) = slots[index];
         if input.solution.is_live(origin, moment) {
-            let new = lifetime_of(chooser, input, origin, moment);
+            let new = lifetime_of(choser, input, origin, moment);
             is_changed |= new != old;
             slots[index] = (origin, new);
         }
-        shorter.push(chooser.out.lifetimes.atoms(slots[index].1));
+        shorter.push(choser.out.lifetimes.atoms(slots[index].1));
     }
     if !is_changed {
         return;
     }
 
-    if is_past_scope(chooser, input, variable) {
-        return chooser.discard(input, variable);
+    if is_past_scope(choser, input, variable) {
+        return choser.discard(input, variable);
     }
-    if is_partly_away(chooser, variable) {
-        chooser.failure = Some(Cause::new(Reason::FixedLifetime, chooser.point));
+    if is_partly_away(choser, variable) {
+        choser.failure = Some(Cause::new(Reason::FixedLifetime, choser.point));
     }
-    chooser.emit(Rule::Shorten(variable, shorter));
-    chooser.context.forget(variable);
-    chooser.context.add_variable(variable, &slots);
+    choser.emit(Rule::Shorten(variable, shorter));
+    choser.context.forget(variable);
+    choser.context.add_variable(variable, &slots);
 }

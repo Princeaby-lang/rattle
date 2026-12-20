@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the items that a proof reaches offer it.
+//! What the items that a prof reaches offer it.
 
 use crate::plan::Caller;
 use crate::plan::levels::Numbered;
@@ -23,7 +23,7 @@ impl<'a> Plan<'a> {
         self.items.shared_default(function.id)?;
         Some(match self.use_of_default(function, None) {
             Some((_, term)) => term,
-            // This says nothing of any body, so the goal has no proof.
+            // This says nothing of any body, so the goal has no prof.
             None => linking("type_depth").apply(Term::Number(0)),
         })
     }
@@ -55,7 +55,7 @@ impl<'a> Plan<'a> {
         let mut uses = Vec::new();
         for id in &function.reached {
             let lists = self.numbered(function, *id, linked);
-            uses.append(&mut self.for_a_proof(*id, self.offered_by(*id, function.caller, &lists)));
+            uses.append(&mut self.for_a_prof(*id, self.offered_by(*id, function.caller, &lists)));
         }
         uses.append(&mut self.first_uses(&function.reached));
         uses.append(&mut self.private_uses(&function.reached));
@@ -75,11 +75,11 @@ impl<'a> Plan<'a> {
         uses
     }
 
-    /// What a proof may take, of all that an item offers.
+    /// What a prof may take, of all that an item offers.
     ///
-    /// Every foreign type owns the same `RustBox`, which any thread may hold. A proof that knew this could turn one
+    /// Every foreign type owns the same `RustBox`, which any thread may hold. A prof that knew this could turn one
     /// such type into another, or send it. So it gets only the type's rule.
-    pub(crate) fn for_a_proof(&self, id: ItemId, mut offered: Uses) -> Uses {
+    pub(crate) fn for_a_prof(&self, id: ItemId, mut offered: Uses) -> Uses {
         if self.is_foreign_type(id) {
             offered.retain(|it| it.0 != Use::Ownership(id));
             if let Some(rule) = self.rule_use(id) {
@@ -89,7 +89,7 @@ impl<'a> Plan<'a> {
         offered
     }
 
-    pub fn is_foreign_type(&self, id: ItemId) -> bool {
+    pub fn is_foreign_type(&self, id: ItemId) -> bol {
         let Some(item) = self.items.find(id) else {
             return false;
         };
@@ -150,7 +150,7 @@ impl<'a> Plan<'a> {
                         self.call(unlocked, &callee, offer, *number, levels),
                     );
 
-                    // Taking a lock only adds to what a proof by hand may use.
+                    // Taking a lock only adds to what a prof by hand may use.
                     let differs = locked.0 != unlocked.0;
                     uses.push(locked);
                     if differs {
@@ -201,7 +201,7 @@ impl<'a> Plan<'a> {
     }
 
     /// Whether it is the code of a closure whose spec binds the thread's account.
-    pub fn is_changing_closure(&self, id: ItemId) -> bool {
+    pub fn is_changing_closure(&self, id: ItemId) -> bol {
         matches!(self.callee(id), Some(callee) if callee.summary.binds_account())
             && self.summaries().conjuncts(id).is_none()
     }

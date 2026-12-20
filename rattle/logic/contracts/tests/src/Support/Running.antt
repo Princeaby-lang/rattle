@@ -19,33 +19,33 @@ from RattleMachineTests.Run use
 from RattleMachineTests.Script use Script, fault_script, no_scripts, op_script
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from native.List use drop, get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, []
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
-abbrev pub has_output : List Event → Bool
+abbrev pub has_output : List Event → Bol
 has_output =
     any λ (it : Event). elim it [ replied _ call ↦ same_name call.request.name "write" | _ ↦ false ]
 
-abbrev pub is_read : Script Value → Bool
+abbrev pub is_read : Script Value → Bol
 is_read (op_script (inl (on_world (await_reply call))) _) = same_name call.request.name "read"
 is_read _ = false
 
 -- `main` and the newest thread take turns, but a slow thread waits until there is output.
-mod _ (program : Program) (main : Invocation) (is_slow : Bool) where
+mod _ (program : Program) (main : Invocation) (is_slow : Bol) where
   abbrev pub alternate :
-      (fuel : ℕ) (text : List ℕ) (is_main : Bool) (state : ScriptState program (no_scripts program))
+      (fuel : ℕ) (text : List ℕ) (is_main : Bol) (state : ScriptState program (no_scripts program))
       → Finishes program (no_scripts program) (state_of program (no_scripts program) state)
   alternate zero _ _ _ = none
   alternate (suc _) _ _ (over outcome events) = some ((outcome, events), λ _. no_steps _)
   alternate (suc fuel) text is_main (live threads w) =
       let scripts = no_scripts program in
       let newest = length threads - 1 in
-      let is_idle = elim (get_elem? threads newest) as (λ _. Bool) [
+      let is_idle = elim (get_elem? threads newest) as (λ _. Bol) [
         | some thread ↦ is_finished thread
         | none ↦ true
       ] in
@@ -81,7 +81,7 @@ mod _ (program : Program) (main : Invocation) (is_slow : Bool) where
   happens_from memory is_first (some (_, steps)) =
       let scripts = no_scripts program in
       (state_of program scripts (first_state program scripts main [] memory),
-        (placement program scripts, ap (start main) is_first ∙ rw root-node), steps tt)
+        (placement program scripts, ap (start main) is_first ∙ rw rot-node), steps tt)
 
   happens : (text : List ℕ) (loaded : Result Memory)
       → first_memory program (no_scripts program) ≡ loaded
@@ -105,12 +105,12 @@ mod _ (program : Program) (main : Invocation) (is_slow : Bool) where
       shown program main how events (ending_on text (first_memory program (no_scripts program)))
         λ last. on_input text last.0 last.1
 
-abbrev pub finished_well : Option (Outcome × List Event) → Bool
+abbrev pub finished_well : Option (Outcome × List Event) → Bol
 finished_well (some (Outcome.returned _, _)) = true
 finished_well (some (Outcome.stopped, _)) = true
 finished_well _ = false
 
 -- With no input, that run returns or exits.
-abbrev pub can_finish : Program → Invocation → Bool
+abbrev pub can_finish : Program → Invocation → Bol
 can_finish program main =
     finished_well (ending_on program main false [] (first_memory program (no_scripts program)))

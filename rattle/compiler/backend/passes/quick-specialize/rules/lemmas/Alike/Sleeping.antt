@@ -11,7 +11,7 @@ from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use
     Arms, Body, FunctionRef, Intrinsic, Local, Rvalue, Statement, skip, ◌⨾◌
-from RattleLemmas.Proofs.Tests use and_of_both
+from RattleLemmas.Profs.Tests use and_of_both
 from RattleLists.Cases use both_true
 from RattleMirOptimizer.Sleeping use
     arms_keep_to, body_keeps_to, intrinsic_keeps_to, rvalue_keeps_to, vector_keeps_to
@@ -26,7 +26,7 @@ from RattleSpecializer.Meaning use
     the_function, to_element, to_field, to_further
 from RattleTables.Table use IsIn
 from native.List use get_or
-from std.Bool use Bool, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -39,7 +39,7 @@ row_is_listed [] _ never = absurd (never refl)
 row_is_listed (_ ∷ _) zero _ = inl refl
 row_is_listed (_ ∷ rest) (suc position) is = inr (row_is_listed rest position is)
 
-mod _ (may : Bool) where
+mod _ (may : Bol) where
   abbrev Keeps : Statement → Type 0
   Keeps s = body_keeps_to may (s ⨾ skip) ≡ true
 
@@ -54,7 +54,7 @@ mod _ (may : Bool) where
   callee_form (Syntax.method _ _ _ (_ ∷ _)) = refl
   callee_form _ = refl
 
-  abbrev KeepsAsLeft : {A : Type 0} → (A → Bool) → A → Option (Parts A) → Type 0
+  abbrev KeepsAsLeft : {A : Type 0} → (A → Bol) → A → Option (Parts A) → Type 0
   KeepsAsLeft keeps whole (some it) = keeps whole ≡ keeps it.left
   KeepsAsLeft _ _ none = Unit
 
@@ -69,11 +69,11 @@ mod _ (may : Bool) where
   lane_form (Syntax.saturating_cast _ _ _) = refl
   lane_form (Syntax.bit_cast _ _ _) = refl
   lane_form (Syntax.rounding_cast _ _ _ _) = refl
-  lane_form (Syntax.choose_bits _ _) = refl
+  lane_form (Syntax.chose_bits _ _) = refl
   lane_form _ = tt
 
   keeps_inside :
-      {A B : Type 0} (inner : A → Bool) (outer : B → Bool) (make : A → B) (a : A)
+      {A B : Type 0} (inner : A → Bol) (outer : B → Bol) (make : A → B) (a : A)
       (found : Option (Parts A))
       → ((x : A) → outer (make x) ≡ inner x)
       → KeepsAsLeft inner a found
@@ -123,7 +123,7 @@ mod _ (may : Bool) where
   by_form (Syntax.assign _ (Syntax.bit_cast _ _ _)) it is = rw (← some-injective _ it is) refl
   by_form (Syntax.assign _ (Syntax.rounding_cast _ _ _ _)) it is =
       rw (← some-injective _ it is) refl
-  by_form (Syntax.assign _ (Syntax.choose_bits _ _)) it is = rw (← some-injective _ it is) refl
+  by_form (Syntax.assign _ (Syntax.chose_bits _ _)) it is = rw (← some-injective _ it is) refl
   by_form (Syntax.assign _ (Syntax.size_from _)) it is = rw (← some-injective _ it is) refl
   by_form (Syntax.assign _ (Syntax.align_from _)) it is = rw (← some-injective _ it is) refl
   by_form (Syntax.assign _ (Syntax.is_same _ _)) it is = rw (← some-injective _ it is) refl
@@ -209,7 +209,7 @@ mod _ (may : Bool) where
       arms_keep (last_arm _ _ body _) = body_keeps body
       arms_keep (next_arm _ _ body rest) = and_of_both _ _ (body_keeps body) (arms_keep rest)
 
-  regrouped : (a b c : Bool) → a && (b && c) ≡ true → (a && (b && true) ≡ true) × (c ≡ true)
+  regrouped : (a b c : Bol) → a && (b && c) ≡ true → (a && (b && true) ≡ true) × (c ≡ true)
   regrouped _ _ _ all = grind_qf only all
 
   in_parts : (first : Statement) (rest : Body)
@@ -217,7 +217,7 @@ mod _ (may : Bool) where
       → Keeps first × (body_keeps_to may rest ≡ true)
   in_parts _ _ all = regrouped _ _ _ all
 
-  -- The other way: each leaf of a body that keeps to it does so too.
+  -- The other way: each leaf of a body that keeps to it does so to.
   mod _ (it : Frame) where
     abbrev Quiet : (position : ℕ) → Type 0
     Quiet position = KeepsTo it.store may (at it position)
@@ -264,7 +264,7 @@ mod _ (may : Bool) where
         (here : ℕ) (op : Op) → (at it here).op ≡ op → ¬ (op ≡ Op.other) → AreQuiet here (suc here)
     marks here op is differs = just here (not_a_leaf here op is differs)
 
-    alone : (test : Bool) → test && true ≡ true → test ≡ true
+    alone : (test : Bol) → test && true ≡ true → test ≡ true
     alone test and_of_both = (both_true test true and_of_both).0
 
     mutual

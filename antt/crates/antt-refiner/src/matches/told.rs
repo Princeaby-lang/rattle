@@ -24,12 +24,12 @@ const A_FEW: usize = 16;
 
 #[derive(Default)]
 pub struct State {
-    pub in_a_trial: bool,
+    pub in_a_trial: bol,
     /// the function whose call is being served
     pub serving: Option<u32>,
     /// the nodes above the refusal, and the levels of the hypotheses there
     pub above: Option<(Nodes<K>, Vec<u32>)>,
-    pub in_a_copy: bool,
+    pub in_a_copy: bol,
     missing: Vec<Case>,
     unlisted: Option<u32>,
     light: usize,
@@ -234,7 +234,7 @@ impl Judge<'_, '_, '_> {
 }
 
 /// Whether the clause makes the label's case; and where it writes a constructor at a slot of the label.
-fn against(label: &Label<K>, f: &Function<K>, clause: &Clause<K>) -> (bool, Vec<(Slot, At)>) {
+fn against(label: &Label<K>, f: &Function<K>, clause: &Clause<K>) -> (bol, Vec<(Slot, At)>) {
     let binders = (f.binders.iter().copied()).chain(std::iter::repeat(Plicity::Explicit));
     let columns = (binders.enumerate()).filter(|it| it.1 != Plicity::Constraint);
     let mut explicit = clause.explicit.iter();

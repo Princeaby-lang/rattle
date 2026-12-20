@@ -8,8 +8,8 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Exports
 from RattleContracts.Main {𝓁} use Executable, interface_for, program_for
-from RattleContracts.Proofs.Exports {𝓁} use ToProve
-from RattleContracts.Proofs.Marking {𝓁} use
+from RattleContracts.Profs.Exports {𝓁} use ToProve
+from RattleContracts.Profs.Marking {𝓁} use
     EachFits, RuleFits, as_linked, data_earns, each_linked, fn_pointer_earns, linked_marks,
     mut_earns, ref_earns, rule_fits, scalar_earns
 from RattleContracts.Theorem {𝓁} use Linkable, Seeing, SeesEach, crate_theorem, using_only
@@ -31,24 +31,24 @@ from std.Logic use Lift
 from std.Option use Option, some
 from std.Path use refl, subst, sym, ◌≡◌
 
--- One type's impls, with their proof.
+-- One type's impls, with their prof.
 pub record Earned : Type (𝓁 + 1) where
   pub id : ℕ
   pub definition : Declarations → Name → Definition
   pub rule : Rule
   pub relied_on : Rules
-  pub proof : (D : Declarations) → IsEarned relied_on (definition D) rule
+  pub prof : (D : Declarations) → IsEarned relied_on (definition D) rule
 
 abbrev pub earned :
     (id : ℕ) (definition : Declarations → Name → Definition) (rule : Rule) (relied_on : Rules)
     → ((D : Declarations) → IsEarned relied_on (definition D) rule)
     → Earned
-earned id definition rule relied_on proof = record {
+earned id definition rule relied_on prof = record {
   id = id;
   definition = definition;
   rule = rule;
   relied_on = relied_on;
-  proof = proof;
+  prof = prof;
 }
 
 abbrev pub rules_of : List Earned → Rules
@@ -96,7 +96,7 @@ mod _ (rules : ℕ → Rule) (it : Interface) (D : Declarations) where
   each_fits (first ∷ rest) same =
       (subst (λ found. RuleFits rules (λ a. or_no_type a found) first.rule) (sym λ i. (same i).0)
           (rule_fits rules first.relied_on (first.definition D) first.rule (λ i. (same i).1)
-            (first.proof D)),
+            (first.prof D)),
         each_fits rest λ i. (same i).2)
 
 -- The program has those types, and no two rules for one. `(refl, refl)` proves it.
@@ -142,7 +142,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Crate} {uses : List Exports} wh
           → Supports S.declarations
           → Seeing ⦃R = R⦄ ⦃S = S⦄ uses (ToProve ⦃R = R⦄ ⦃S = S⦄ c))
       → Linkable c
-  apart_following rules each Supports met sees proof runtime =
+  apart_following rules each Supports met sees prof runtime =
       let assumptions = record (using_only uses) {
         Requires = λ D _ _ _. Lift {0, 𝓁 + 1} (Supports D);
         marks = some S.mark;
@@ -150,7 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Crate} {uses : List Exports} wh
       record {
         assumptions = assumptions;
         theorem = crate_theorem c assumptions λ resources setting given has.
-            proof resources setting given
+            prof resources setting given
               (subst (λ (mark : Name → Mark). FollowsEach mark rules) has.1.0 each) has.0.lower;
         runtime = runtime;
         met = (record { lower = met }, (refl, tt));
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Crate} {uses : List Exports} wh
           → Requires S.declarations runtime.globals.globals
           → Seeing ⦃R = R⦄ ⦃S = S⦄ uses (ToProve ⦃R = R⦄ ⦃S = S⦄ c))
       → Linkable c
-  apart_knowing Holds holds Requires G met sees proof runtime =
+  apart_knowing Holds holds Requires G met sees prof runtime =
       let assumptions = record (using_only uses) {
         Requires = λ D globals _ _. Requires D globals;
         marks = some S.mark;
@@ -178,7 +178,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {c : Crate} {uses : List Exports} wh
       record {
         assumptions = assumptions;
         theorem = crate_theorem c assumptions λ resources setting given has.
-            proof resources setting given (subst Holds has.1.0 holds) has.0;
+            prof resources setting given (subst Holds has.1.0 holds) has.0;
         runtime = record runtime { globals = G };
         met = (met, (refl, tt));
         sees = sees;

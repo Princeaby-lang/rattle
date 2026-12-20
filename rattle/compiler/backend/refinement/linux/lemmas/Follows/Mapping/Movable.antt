@@ -17,7 +17,7 @@ from X86.Init use eqBits, eqNat
 use X86User.Linux.Mm.PageRange
 from X86User.Linux.Mm.Stack use liftStack, setAsideFrames
 from X86User.Linux.State use AllocRequest, MmState, PageRange, VdsoMap
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use ◌∷◌
 from std.Option use Option
 from std.Path use ◌∙◌, ◌≡◌
@@ -53,12 +53,12 @@ lifting_fixes _ _ _ facts same = record {
   stack = λ was frame found. grind_qf only (found, facts.0, rw (← same) at (was frame));
 }
 
-mod _ {loading : Loading} {old new : Layout} {reserved : Reservations} {mapped : ℕ → Bool}
-    {has_stack : Bool} {growth : Growth} {stack : Range}
+mod _ {loading : Loading} {old new : Layout} {reserved : Reservations} {mapped : ℕ → Bol}
+    {has_stack : Bol} {growth : Growth} {stack : Range}
     (layout : IsLayout loading old reserved mapped has_stack growth)
     (it : AreMovable old reserved mapped has_stack stack) where
   -- It has no page that it neither had nor held.
-  pub still_movable : {first : ℕ} (holder : ℕ → Option ℕ) (remaining : ℕ → Bool)
+  pub still_movable : {first : ℕ} (holder : ℕ → Option ℕ) (remaining : ℕ → Bol)
       → FixesFrom first old new
       → ((address : ℕ)
           → remaining address ≡ true
@@ -111,14 +111,14 @@ still_plain _ fixes same was = record {
   is_there = same ∙ was.is_there;
   is_writable = was.is_writable;
   has_no_guard = was.has_no_guard;
-  is_loose = grind_qf only (was.is_loose, fixes.is_between, fixes.each was.entry.frame);
+  is_lose = grind_qf only (was.is_lose, fixes.is_between, fixes.each was.entry.frame);
 }
 
 -- The change is elsewhere.
 pub still_leaving :
     {loading : Loading} {first : ℕ} {old new : Layout} {reserved : Reservations}
-    {mapped leaving : ℕ → Bool} {has_stack : Bool} (after : Reservations)
-    (remaining staying : ℕ → Bool)
+    {mapped leaving : ℕ → Bol} {has_stack : Bol} (after : Reservations)
+    (remaining staying : ℕ → Bol)
     → AreLeaving loading old reserved mapped has_stack leaving
     → FixesFrom first old new
     → ((address : ℕ)
@@ -146,8 +146,8 @@ IsOwn loading layout reserved address =
     × (is_some (Table.get layout.pages (address / 4096)) ≡ true)
 
 pub in_reach_is_own :
-    {loading : Loading} {layout : Layout} {reserved : Reservations} {mapped leaving : ℕ → Bool}
-    {has_stack : Bool} {growth : Growth}
+    {loading : Loading} {layout : Layout} {reserved : Reservations} {mapped leaving : ℕ → Bol}
+    {has_stack : Bol} {growth : Growth}
     → IsLayout loading layout reserved mapped has_stack growth
     → AreLeaving loading layout reserved mapped has_stack leaving
     → (address : ℕ) → mapped address || leaving address ≡ true

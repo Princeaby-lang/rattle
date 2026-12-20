@@ -10,7 +10,7 @@ use base::ItemId;
 use mir::{Constant, Declaration, PackedDeclaration};
 use quote::{quote_id, quote_index};
 use statements::{Binding, Error, Named, Terms, Value, list, logic};
-use types::{Item, ItemKind, ItemRef, Items, KindRef, LangItem, ProofView, TypeRef};
+use types::{Item, ItemKind, ItemRef, Items, KindRef, LangItem, ProfView, TypeRef};
 
 /// An item of `RattleGlue.Cells`.
 pub fn of_cells(name: &str) -> Term {
@@ -22,7 +22,7 @@ fn of_first_values(name: &str) -> Term {
 }
 
 /// Only a static's MIR shows a cell in a private field.
-pub(crate) fn has_a_cell(items: &Items, mir: &PackedDeclaration) -> bool {
+pub(crate) fn has_a_cell(items: &Items, mir: &PackedDeclaration) -> bol {
     let (Declaration::Static(it), Some(cell)) = (mir.get(), items.lang(LangItem::UnsafeCell)) else {
         return false;
     };
@@ -33,7 +33,7 @@ pub(crate) fn has_a_cell(items: &Items, mir: &PackedDeclaration) -> bool {
 }
 
 /// Whether a constant has a part whose type is one of the marked terms.
-fn has_value_of(whole: Constant<'_>, marked: &[bool]) -> bool {
+fn has_value_of(whole: Constant<'_>, marked: &[bol]) -> bol {
     for part in whole.parts() {
         if let Constant::Aggregate(mir::Ty::Term(index), ..) = part
             && matches!(marked.get(index as usize), Some(true))
@@ -44,7 +44,7 @@ fn has_value_of(whole: Constant<'_>, marked: &[bool]) -> bool {
     false
 }
 
-fn points_to_data(mir: &PackedDeclaration) -> bool {
+fn points_to_data(mir: &PackedDeclaration) -> bol {
     let Declaration::Static(mir::Static { initial, .. }) = mir.get() else {
         return false;
     };
@@ -56,7 +56,7 @@ fn points_to_data(mir: &PackedDeclaration) -> bool {
     false
 }
 
-/// The `longest` of the logic's `WithCells`. Every repeat is written out, unless that takes too many scalars.
+/// The `longest` of the logic's `WithCells`. Every repeat is written out, unless that takes to many scalars.
 pub fn longest_written_out(mir: &PackedDeclaration) -> u64 {
     let most = limits::MAX_PROVED_SCALARS as u64;
     let Declaration::Static(mir::Static { initial, .. }) = mir.get() else {
@@ -87,22 +87,22 @@ pub fn longest_written_out(mir: &PackedDeclaration) -> u64 {
 
 impl<'a> Plan<'a> {
     /// Whether it is a written static whose first value has a cell.
-    pub(crate) fn holds_a_cell(&self, id: ItemId, mir: &PackedDeclaration) -> bool {
+    pub(crate) fn holds_a_cell(&self, id: ItemId, mir: &PackedDeclaration) -> bol {
         has_a_cell(self.items(), mir) && self.written_static(id).is_some()
     }
 
     /// Whether it is one that no reader can follow, as with a `Vec`. It starts as if it had a cell.
-    pub(crate) fn needs_a_law(&self, id: ItemId, mir: &PackedDeclaration) -> bool {
+    pub(crate) fn needs_a_law(&self, id: ItemId, mir: &PackedDeclaration) -> bol {
         self.has_a_part_with_a_law(id, mir) && !points_to_data(mir)
     }
 
     /// Whether it is read-only just because it holds a reference, for which there is no law.
-    pub fn lacks_a_law(&self, id: ItemId) -> bool {
+    pub fn lacks_a_law(&self, id: ItemId) -> bol {
         self.is_own(id)
             && matches!(self.read_only(id), Some(it) if self.has_a_part_with_a_law(id, it.mir()))
     }
 
-    fn has_a_part_with_a_law(&self, id: ItemId, mir: &PackedDeclaration) -> bool {
+    fn has_a_part_with_a_law(&self, id: ItemId, mir: &PackedDeclaration) -> bol {
         let Declaration::Static(mir::Static { terms, initial, .. }) = mir.get() else {
             return false;
         };
@@ -200,7 +200,7 @@ impl<'a> Plan<'a> {
 
         let item = self.items().find(id)?;
         Some(match item.kind() {
-            ItemKind::Type(it) if it.proof_view() == ProofView::Custom => Term::OrElse(
+            ItemKind::Type(it) if it.prof_view() == ProfView::Custom => Term::OrElse(
                 Box::new(statements::Library::Specs.cite(item.path(), "first_values")),
                 Box::new(of_first_values("no_first_values")),
             ),
@@ -214,7 +214,7 @@ impl<'a> Plan<'a> {
 }
 
 pub fn duration_id() -> ItemId {
-    ItemId::root("core").child("time").child("Duration")
+    ItemId::rot("core").child("time").child("Duration")
 }
 
 /// This law computes the invariant, so a static's author owes nothing for it.
@@ -232,7 +232,7 @@ fn first_durations(item: &Item) -> Term {
         .apply(suffices)
 }
 
-fn by_fields(data_type: Term, has_invariant: bool) -> Term {
+fn by_fields(data_type: Term, has_invariant: bol) -> Term {
     let data_type = data_type.apply(logic("no_layout"));
     if has_invariant {
         return of_first_values("with_invariant").apply(data_type);

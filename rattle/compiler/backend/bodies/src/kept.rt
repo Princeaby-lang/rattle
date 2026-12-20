@@ -66,11 +66,11 @@ impl Offer {
         }
     }
 
-    pub(crate) fn has(&self, id: ItemId) -> bool {
+    pub(crate) fn has(&self, id: ItemId) -> bol {
         self.positions.get(id).is_some()
     }
 
-    pub(crate) fn has_copy_of(&self, function: &Defined) -> bool {
+    pub(crate) fn has_copy_of(&self, function: &Defined) -> bol {
         let found = self.function(function.id).ok().flatten();
         found.is_some_and(|it| it.equals(function))
     }
@@ -136,7 +136,7 @@ fn damaged(name: &str) -> LoadError {
 pub struct Loaded {
     offers: Vec<Arc<Offer>>,
     stock: Stock,
-    /// They were looked for, and no offer has them.
+    /// They were loked for, and no offer has them.
     absent: HashSet<ItemId>,
 }
 
@@ -152,7 +152,7 @@ impl Loaded {
         Ok(reached)
     }
 
-    pub fn is_from(&self, offers: &[Arc<Offer>]) -> bool {
+    pub fn is_from(&self, offers: &[Arc<Offer>]) -> bol {
         let mut pairs = self.offers.iter().zip(offers.iter());
         self.offers.len() == offers.len() && pairs.all(|(a, b)| Arc::ptr_eq(a, b))
     }
@@ -191,8 +191,8 @@ impl Loaded {
         &self.stock
     }
 
-    /// Says whether it had been looked for.
-    fn forget(&mut self, id: ItemId) -> bool {
+    /// Says whether it had been loked for.
+    fn forget(&mut self, id: ItemId) -> bol {
         self.stock.remove_item(id) || self.absent.remove(&id)
     }
 
@@ -205,19 +205,19 @@ impl Loaded {
         add_foreign_ids(own.foreign_names(), &mut pending);
         add_foreign_ids(self.stock.foreign_names(), &mut pending);
         while let Some(id) = pending.pop() {
-            if !self.was_looked_for(id) && self.look_for(id, &mut pending)? {
+            if !self.was_loked_for(id) && self.lok_for(id, &mut pending)? {
                 added.push(id);
             }
         }
         Ok(())
     }
 
-    fn was_looked_for(&self, id: ItemId) -> bool {
+    fn was_loked_for(&self, id: ItemId) -> bol {
         self.absent.contains(&id) || self.stock.has(id)
     }
 
     /// Says whether an offer has it.
-    fn look_for(&mut self, id: ItemId, pending: &mut Vec<ItemId>) -> Result<bool, LoadError> {
+    fn lok_for(&mut self, id: ItemId, pending: &mut Vec<ItemId>) -> Result<bol, LoadError> {
         let Some(offer) = self.offers.iter().find(|it| it.has(id)) else {
             self.absent.insert(id);
             return Ok(false);

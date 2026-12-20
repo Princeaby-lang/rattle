@@ -14,34 +14,34 @@ from Rattle.flat_ir.specs.Program use is_jump_to, is_label, kind_at, nothing, op
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
-abbrev pub is_marked : List Bool → (index : ℕ) → Bool
+abbrev pub is_marked : List Bol → (index : ℕ) → Bol
 is_marked marks index = get_or marks index false
 
-abbrev pub IsEntered : (aimed : List Bool) → Op → Bool → Type 0
+abbrev pub IsEntered : (aimed : List Bol) → Op → Bol → Type 0
 IsEntered aimed op is =
-    (op.kind ≡ Kind.Label → is ≡ is_marked aimed op.c) × (op.kind ≡ Kind.Loop → is ≡ true)
+    (op.kind ≡ Kind.Label → is ≡ is_marked aimed op.c) × (op.kind ≡ Kind.Lop → is ≡ true)
 
-abbrev pub HasAimed : (old new : List Bool) → Op → (is_dropped : Bool) → Type 0
+abbrev pub HasAimed : (old new : List Bol) → Op → (is_dropped : Bol) → Type 0
 HasAimed old new op is_dropped =
     (length new ≡ length old)
     × ((label : ℕ) → is_marked old label ≡ true → is_marked new label ≡ true)
     × (is_dropped ≡ false → is_jump_to op.c op ≡ true → is_marked new op.c ≡ true)
 
-abbrev pub IsPassed : (tests : List ℕ) → Op → (falls : Bool) (passed taken : ℕ) → Type 0
+abbrev pub IsPassed : (tests : List ℕ) → Op → (falls : Bol) (passed taken : ℕ) → Type 0
 IsPassed tests op falls passed taken =
     (op.kind ≡ Kind.Label → taken ≡ cond falls 0 (get_or tests op.c 0))
-    × (op.kind ≡ Kind.Loop → taken ≡ 0)
+    × (op.kind ≡ Kind.Lop → taken ≡ 0)
     × ((taken ≡ 0) ⊎ (taken ≡ passed) ⊎ (falls ≡ false) × (taken ≡ get_or tests op.c 0))
 
 abbrev pub HasTested :
-    (old new : List ℕ) (aimed : List Bool) → Op → (position : ℕ) (is_dropped : Bool) → Type 0
+    (old new : List ℕ) (aimed : List Bol) → Op → (position : ℕ) (is_dropped : Bol) → Type 0
 HasTested old new aimed op position is_dropped =
     (length new ≡ length old)
     × ((label : ℕ)
@@ -54,27 +54,27 @@ HasTested old new aimed op position is_dropped =
             × (op.kind ≡ Kind.Branch)
             × (is_marked aimed op.c ≡ false))
 
-abbrev pub MayDrop : Builder → (position : ℕ) (is_reached : Bool) (taken : ℕ) → Type 0
+abbrev pub MayDrop : Builder → (position : ℕ) (is_reached : Bol) (taken : ℕ) → Type 0
 MayDrop b position is_reached taken =
     (may_go (kind_at (program_of b) position) ≡ true)
     × ((is_reached ≡ false)
         ⊎ IsDeadEnd (program_of b) position
         ⊎ (0 < taken) × Opposes (program_of b) taken position)
 
-abbrev pub listed_if : Bool → List ℕ → (position : ℕ) → List ℕ
+abbrev pub listed_if : Bol → List ℕ → (position : ℕ) → List ℕ
 listed_if is listed position = cond is (listed ++ [ position ]) listed
 
--- What only the proof keeps of each position.
+-- What only the prof keeps of each position.
 pub record Marks : Type 0 where
-  pub are_aimed : List Bool
-  pub are_reached : List Bool
-  pub are_dropped : List Bool
+  pub are_aimed : List Bol
+  pub are_reached : List Bol
+  pub are_dropped : List Bol
   pub tests : List ℕ
   pub takens : List ℕ
 
-mod _ (b : Builder) (it : Marks) (falls : Bool) (passed : ℕ) where
+mod _ (b : Builder) (it : Marks) (falls : Bol) (passed : ℕ) where
   -- The position after those that are marked is reached if the run falls into it.
-  abbrev pub is_reached : (position : ℕ) → Bool
+  abbrev pub is_reached : (position : ℕ) → Bol
   is_reached position = get_or it.are_reached position falls
 
   abbrev pub taken : (position : ℕ) → ℕ
@@ -103,9 +103,9 @@ mod _ (b : Builder) (it : Marks) (falls : Bool) (passed : ℕ) where
         → JumpsFrom position label
         → is_label label (op_at (program_of b) to) ≡ true
         → is_reached to ≡ true
-    pub loops : (position : ℕ)
+    pub lops : (position : ℕ)
         → position < count
-        → kind_at (program_of b) position ≡ Kind.Loop
+        → kind_at (program_of b) position ≡ Kind.Lop
         → is_reached position ≡ true
     pub why : (position : ℕ)
         → position < count
@@ -132,12 +132,12 @@ mod _ (b : Builder) (it : Marks) (falls : Bool) (passed : ℕ) where
         → is_label label (op_at (program_of b) to) ≡ true
         → 0 < taken to
         → (taken to ≡ position) × (kind_at (program_of b) position ≡ Kind.Branch)
-    pub none_at_loops : (position : ℕ)
+    pub none_at_lops : (position : ℕ)
         → position < count
-        → kind_at (program_of b) position ≡ Kind.Loop
+        → kind_at (program_of b) position ≡ Kind.Lop
         → taken position ≡ 0
 
-pub record HasMarked (b : Builder) (it : Pruner) (falls : Bool) (passed count : ℕ) : Type 0 where
+pub record HasMarked (b : Builder) (it : Pruner) (falls : Bol) (passed count : ℕ) : Type 0 where
   pub marks : Marks
   pub aimed : marks.are_aimed ≡ it.are_aimed
   pub tested : marks.tests ≡ it.tests
@@ -155,7 +155,7 @@ pub record HasDroppedListed (old new : Builder) (listed : List ℕ) : Type 0 whe
       → ¬ IsIn position listed
       → op_at (program_of new) position ≡ op_at (program_of old) position
 
-pub record HasDropped (old new : Builder) (marks : List Bool) (count : ℕ) : Type 0 where
+pub record HasDropped (old new : Builder) (marks : List Bol) (count : ℕ) : Type 0 where
   pub rest : new ≡ record old { ops = new.ops }
   pub size : length new.ops ≡ length old.ops
   pub ops : (position : ℕ)

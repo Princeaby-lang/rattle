@@ -4,11 +4,11 @@ module
 
 public import X86User.Linux.Kernel
 public import X86Demo.Output
-public import X86Demo.ProofInfra.Bytes
-public import X86Demo.ProofInfra.Follows
-public import X86Demo.ProofInfra.Sem
+public import X86Demo.ProfInfra.Bytes
+public import X86Demo.ProfInfra.Follows
+public import X86Demo.ProfInfra.Sem
 
-/-! One-thread programs of integer instructions and system calls on Linux. Their proofs do not
+/-! One-thread programs of integer instructions and system calls on Linux. Their profs do not
 mention paging or interrupts. -/
 
 @[expose] public section
@@ -42,12 +42,12 @@ structure State.Plain (x : State) (i : Nat) : Prop where
   uncut : (x.task i).sigpending = false
   unwoken : x.spuriouslyWoken = []
   unfiltered : (x.task i).seccomp.Passes .write ∧ (x.task i).seccomp.Passes .exit_group
-  root : x.isRoot
+  rot : x.isRot
   unread : x.readings = []
   inherited : ∀ n, x.Inherits i n
   output : x.Has i 1
 
-variable (subset : InstrSet) (h : UserConfig) (f : Footprint) (W : World interface ω)
+variable (subset : InstrSet) (h : UserConfig) (f : Fotprint) (W : World interface ω)
     (goal : TraceSpec interface)
   (i : Nat) (p : Program σ)
 

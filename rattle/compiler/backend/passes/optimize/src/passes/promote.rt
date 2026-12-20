@@ -13,7 +13,7 @@ ghost {
 ghost { from Rattle.mir_optimizer.specs.Promote.Checking use IsChecked };
 ghost {
   from Rattle.mir_optimizer.specs.Promote.Emitting use
-    AreLaid, Emits, HasLocals, HasReplaced, HasRoom, IfRoom, IsPromotion, IsStorageCode, SameHeader,
+    AreLaid, Emits, HasLocals, HasReplaced, HasRom, IfRom, IsPromotion, IsStorageCode, SameHeader,
     Starts, StayLaid, promoting, promoting_scope, rules_of
 };
 ghost { from Rattle.mir_optimizer.specs.Promote.EmittingSteps use Assigns, HasPart };
@@ -63,7 +63,7 @@ use scope::Scope;
 use std::mem;
 
 /// Writes nothing, and gives `false`, if no storage can be promoted.
-pub fn promote(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer, may_pick: bool) -> bool
+pub fn promote(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer, may_pick: bol) -> bol
     requires names { IsScoped (length draft.old.locals) (body_of body) }
     requires tame { IsTame 0 (body_of body) }
     requires typed { IsTypedDraft draft.old (body_of body) }
@@ -88,8 +88,8 @@ fn promote_in(
     terms: &mut Terms<'_>,
     locals: &mut Table<Ty>,
     out: &mut Writer,
-    may_pick: bool,
-) -> bool
+    may_pick: bol,
+) -> bol
     requires names { IsScoped (length locals.old) (body_of body.now) }
     requires tame { IsTame 0 (body_of body.now) }
     requires typed {
@@ -122,7 +122,7 @@ fn promote_in(
 
 /// Refuses storage until the body passes the check.
 fn narrow(mut plan: Plan, body: &Body<'_>) -> Option<Plan>
-    requires names { IsScoped (length plan.roots) (body_of body.now) }
+    requires names { IsScoped (length plan.rots) (body_of body.now) }
     requires tame { IsTame 0 (body_of body.now) }
     ensures { IfSome result λ it. IsChecked it (body_of body.now) × Narrows plan it }
 {
@@ -149,7 +149,7 @@ fn refuse_all(plan: &mut Plan, parts: &Table<PartId>)
 }
 
 fn first_refusal(plan: &Plan, body: &Body<'_>) -> Option<PartId>
-    requires names { IsScoped (length plan.now.roots) (body_of body.now) }
+    requires names { IsScoped (length plan.now.rots) (body_of body.now) }
     requires tame { IsTame 0 (body_of body.now) }
     ensures checked { result ≡ None → IsChecked plan.now (body_of body.now) }
     ensures refuses { IfSome result (Has plan.now) }
@@ -160,9 +160,9 @@ fn first_refusal(plan: &Plan, body: &Body<'_>) -> Option<PartId>
     }
 }
 
-fn has_storage(plan: &Plan) -> bool {
-    for pointer in 0..plan.roots.len() {
-        if plan.root(pointer).is_some() {
+fn has_storage(plan: &Plan) -> bol {
+    for pointer in 0..plan.rots.len() {
+        if plan.rot(pointer).is_some() {
             return true;
         }
     }
@@ -170,7 +170,7 @@ fn has_storage(plan: &Plan) -> bool {
 }
 
 fn add_locals(plan: &Plan, locals: &mut Table<Ty>)
-    requires { length plan.now.roots ≡ length locals.old }
+    requires { length plan.now.rots ≡ length locals.old }
     ensures locals { HasLocals plan.now (length plan.now.parts) locals.old locals.new }
     ensures fits { AreNumbered plan.now (length plan.now.parts) }
     ensures laid { AreLaid plan.now locals.new }
@@ -202,10 +202,10 @@ fn replace(
     locals: &mut Table<Ty>,
     out: &mut Writer,
 )
-    requires room { HasRoom plan (length locals.old) }
+    requires rom { HasRom plan (length locals.old) }
     requires fits { AreNumbered plan (length plan.parts) }
     requires laid { AreLaid plan locals.old }
-    requires names { IsScoped (length plan.roots) (body_of body.now) }
+    requires names { IsScoped (length plan.rots) (body_of body.now) }
     requires tame { IsTame 0 (body_of body.now) }
     requires types {
         ArePartsIn (count_of terms.old) plan × AreTyped (count_of terms.old) locals.old
@@ -237,7 +237,7 @@ struct Promoter<'a> {
     plan: Plan,
     terms: Terms<'a>,
     locals: Table<Ty>,
-    ghost has_parts: { length plan.roots + length plan.parts ≤ length locals },
+    ghost has_parts: { length plan.rots + length plan.parts ≤ length locals },
     ghost fits: { AreNumbered plan (length plan.parts) },
     ghost laid: { AreLaid plan locals },
     ghost parts: { ArePartsIn (count_of terms) plan },
@@ -294,11 +294,11 @@ fn write_storage(plan: &Plan, pointer: Local, ty: Ty, out: &mut Writer) -> (Loca
           λ frame code. IsStorageCode plan.now frame pointer (ty_of ty) code result
     }
     ensures pointer { result.0 ≡ pointer }
-    ensures scoped { (count : ℕ) → HasRoom plan.now count → StaysScoped out.old out.new count }
+    ensures scoped { (count : ℕ) → HasRom plan.now count → StaysScoped out.old out.new count }
     ensures tame { AddsNoExit out.old out.new }
     ensures typed { (result.1 ≡ ty) × IfPartsIn plan.now (StaysTyped out.old out.new) }
 {
-    let Some(id) = plan.root(pointer) else {
+    let Some(id) = plan.rot(pointer) else {
         return (pointer, ty);
     };
     emit::start(plan, id, out);
@@ -308,7 +308,7 @@ fn write_storage(plan: &Plan, pointer: Local, ty: Ty, out: &mut Writer) -> (Loca
 #[inline]
 fn write_leaf(plan: &Plan, leaf: &Statement<'_>, locals: &mut Table<Ty>, out: &mut Writer)
     requires leaf { (depth : ℕ) × IsLeaf depth (statement_of leaf.now) }
-    requires locals { HasRoom plan.now (length locals.old) }
+    requires locals { HasRom plan.now (length locals.old) }
     requires fits { AreNumbered plan.now (length plan.now.parts) }
     requires names { NamesOnly (HasLocal plan.now) (statement_of leaf.now) }
     ensures emits {
@@ -316,7 +316,7 @@ fn write_leaf(plan: &Plan, leaf: &Statement<'_>, locals: &mut Table<Ty>, out: &m
           λ frame. (rules_of plan.now frame).Leaf 0 (statement_of leaf.now)
     }
     ensures laid { StayLaid plan.now locals.old locals.new }
-    ensures scoped { IfRoom plan.now locals.new (StaysScoped out.old out.new) }
+    ensures scoped { IfRom plan.now locals.new (StaysScoped out.old out.new) }
     ensures tame { ExitsAs out.old out.new (statement_of leaf.now) }
     ensures types {
         IfPartsIn plan.now λ count. AreTyped count locals.old → AreTyped count locals.new
@@ -354,7 +354,7 @@ fn write_access(
           → AccessCode (plan_of plan.now) frame (statement_of leaf.now) (use_of access) code
     }
     ensures laid { StayLaid plan.now locals.old locals.new }
-    ensures scoped { IfRoom plan.now locals.new (StaysScoped out.old out.new) }
+    ensures scoped { IfRom plan.now locals.new (StaysScoped out.old out.new) }
     ensures tame { ExitsAs out.old out.new (statement_of leaf.now) }
     ensures types {
         IfPartsIn plan.now λ count. AreTyped count locals.old → AreTyped count locals.new
@@ -403,7 +403,7 @@ fn write_store(
               code
     }
     ensures laid { StayLaid plan.now locals.old locals.new }
-    ensures scoped { IfRoom plan.now locals.new (StaysScoped out.old out.new) }
+    ensures scoped { IfRom plan.now locals.new (StaysScoped out.old out.new) }
     ensures tame { ExitsAs out.old out.new (statement_of leaf.now) }
     ensures types {
         IfPartsIn plan.now λ count. AreTyped count locals.old → AreTyped count locals.new

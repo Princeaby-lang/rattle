@@ -12,32 +12,32 @@ from Rattle.mid_flow.specs.Flow use rank_at
 from Rattle.mid_flow.specs.Tree use InOrder, src
 from Rattle.simplify.specs.Flattening use Flat, Flattening, Frame
 from Rattle.simplify.types use analyses-Analyses as Analyses, ssa-roles-Roles as Roles
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
-from RattleLemmas.Proofs.Tests use
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use drop, drop-eq-get_or-cons, get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 t_of' : (a : ℕ) → eqb a a ≡ true
-t_of' a = elim (Bool-cases (eqb a a)) [ inl t ↦ t | inr f ↦ absurd (rw f at (Passes-eqb_self a)) ]
+t_of' a = elim (Bol-cases (eqb a a)) [ inl t ↦ t | inr f ↦ absurd (rw f at (Passes-eqb_self a)) ]
 
-and-true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+and-true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 and-true true true e = (refl, refl)
 and-true true false e = absurd (true≢false (sym e))
 and-true false b e = absurd (true≢false (sym e))
 
-or-true : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+or-true : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 or-true true b e = inl refl
 or-true false b e = inr e
 
 pub lt-or : (a b : ℕ) → (a < b) ⊎ (b ≤ a)
-lt-or a b = elim (Bool-cases (ltb a b)) [
+lt-or a b = elim (Bol-cases (ltb a b)) [
   | inl t ↦ inl (lt_of_Passes-ltb a b (rw t tt))
   | inr u ↦ inr (le_of_Passes-not-ltb a b (rw u tt))
 ]
@@ -166,7 +166,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       go (inr n) q = absurd (none-ne-some F (rw (flat_at, q) at e))
 
   -- y is an arm of the branch in the flat block p
-  abbrev pub arm_is : (p y : ℕ) → Flat f₀ f a.graph roles p → Bool
+  abbrev pub arm_is : (p y : ℕ) → Flat f₀ f a.graph roles p → Bol
   arm_is p y F = not (eqb y F.diamond.merge.id) && (eqb y F.is.yes.id || eqb y F.is.no.id)
 
   abbrev pub arm_from : ℕ → Option ℕ
@@ -175,7 +175,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
     | some F ↦ cond (arm_is (src a.graph y 0) y F) (some (src a.graph y 0)) none
   ]
 
-  abbrev pub arm : ℕ → Bool
+  abbrev pub arm : ℕ → Bol
   arm y = elim (arm_from y) [ none ↦ false | some p ↦ true ]
 
   -- an arm names its flat block
@@ -187,7 +187,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
     where
       go₂ : (F : Flat f₀ f a.graph roles (src a.graph y 0))
           → flat_at (src a.graph y 0) ≡ some F
-          → (v : Bool) → arm_is (src a.graph y 0) y F ≡ v
+          → (v : Bol) → arm_is (src a.graph y 0) y F ≡ v
           → (F₂ : Flat f₀ f a.graph roles (src a.graph y 0)) × (flat_at (src a.graph y 0) ≡ some F₂)
             × (arm_is (src a.graph y 0) y F₂ ≡ true)
       go₂ F u true v = (F, u, v)

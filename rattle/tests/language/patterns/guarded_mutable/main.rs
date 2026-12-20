@@ -3,7 +3,7 @@
 
 //! A guard may borrow a `ref mut` variable whole.
 
-fn is_one(value: &&mut u8) -> bool {
+fn is_one(value: &&mut u8) -> bol {
     **value == 1
 }
 

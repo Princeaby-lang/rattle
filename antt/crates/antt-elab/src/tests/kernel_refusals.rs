@@ -97,8 +97,8 @@ fn a_wide_record_type_is_walked_once() {
 fn a_no_of_what_the_rules_take_is_a_bug() {
     use antt_terms::ErrorKind::{IllSorted, Internal, InvalidSignature, TypeMismatch};
     for (text, kind, told) in [
-        ("good : N\ngood = s z\n", TypeMismatch, Some(Internal)),
-        ("good : N\ngood = s z\n", IllSorted, None),
+        ("god : N\ngod = s z\n", TypeMismatch, Some(Internal)),
+        ("god : N\ngod = s z\n", IllSorted, None),
         ("bad : N\nbad = N\n", TypeMismatch, Some(TypeMismatch)),
         ("bad : N\nbad = t\n", TypeMismatch, None),
         (

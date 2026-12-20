@@ -8,10 +8,10 @@ from Rattle.flat.specs.Internal.Code.Handle use tables_in
 from Rattle.flat.specs.Internal.Code.Lending use Plan, is_private, loan_of, source_of
 from Rattle.flat.specs.Internal.Code.Reading use
     Fits, IsReady, IsRow, Reads, Runs, Source, State, frame_in, is_made, owner_at, value_at
-from Rattle.flat.specs.Internal.Code.Values use FindsOffset, Goes, IsOnLoan, LooksUp, ReadsOperand
+from Rattle.flat.specs.Internal.Code.Values use FindsOffset, Goes, IsOnLoan, LoksUp, ReadsOperand
 from Rattle.flat.specs.Internal.Data use Holds, NoVariable, made_of
 from Rattle.flat.specs.Lemmas.Readers.Code.Computing.Preparing use
-    Start, fetching, looking, prepares_both, same_operands, started
+    Start, fetching, loking, prepares_both, same_operands, started
 from Rattle.flat.specs.Lemmas.Readers.Code.Folded use size_of_local
 from Rattle.flat.specs.Lemmas.Readers.Code.Places use is_local
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
@@ -48,19 +48,19 @@ from RattleLists.Members use in_front_or_last
 from RattleLists.Traversals use traverse_parts, traversed
 from RattleSpecializer.Code use Op, slice
 from RattleSpecializer.Meaning use Each, Frame, IsOperand, Ready, at
-from RattleSpecializer.Proofs.Pairs use each_last, each_none
-from RattleSpecializer.Proofs.Spans use in_slice, slice_next
+from RattleSpecializer.Profs.Pairs use each_last, each_none
+from RattleSpecializer.Profs.Spans use in_slice, slice_next
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- Unless a field is on loan from elsewhere, each loan is of the function's own memory.
-abbrev pub IsListed : Scope → (is_lent : Bool) → Loan → Type 0
+abbrev pub IsListed : Scope → (is_lent : Bol) → Loan → Type 0
 IsListed scope is_lent loan = IsIn loan scope.loans × (is_lent ≡ false → loan.source ≡ caller)
 
 own_is_callers :
@@ -73,7 +73,7 @@ own_is_callers _ _ never = absurd (cc only never)
 pub is_on_loan :
     {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ} {scope : Scope}
     {known : Known} {now : MirState} (before : Ready) (operand : ℕ) (written : Mir.Operand)
-    (piece : Piece) (is_lent : Bool)
+    (piece : Piece) (is_lent : Bol)
     → IsReady source r here × Fits source it plan r here × IsSettled it scope known now
     → IsOperand (frame_in source) operand written
     → (operand < 2 ^ 31
@@ -111,7 +111,7 @@ IsConstruct row here source =
 
 mod _ (old : State) (row : Instruction) (here : ℕ) where
   pub record HasListed (source : Source) (new : State) (before : Ready) (entries : Fields)
-      (done : ℕ) (is_lent : Bool) : Type 1 where
+      (done : ℕ) (is_lent : Bol) : Type 1 where
     pub count : length entries ≡ done
     pub lists : (new.r.l.arguments ≡ old.r.l.arguments) × (new.r.l.outgoing ≡ old.r.l.outgoing)
     pub gathers : Gathers entries new.r.l.fields
@@ -131,7 +131,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
           × (map image_in pieces ≡ map (image_of it.context known) written)
           × Goes old new it known now (HoldsAll it now new.r.l pieces)
 
-  abbrev pub ListsFields : (new : State) → Fields → (done : ℕ) (is_lent : Bool) → Type 1
+  abbrev pub ListsFields : (new : State) → Fields → (done : ℕ) (is_lent : Bol) → Type 1
   ListsFields new entries done is_lent = Reads old new λ source.
       (before : Ready)
       → IsConstruct row here source × (row.a + row.b ≤ length source.store.lists) × (done ≤ row.b)
@@ -139,10 +139,10 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
       → HasListed source new before entries done is_lent
 
   pub lists_none : {new : State} {term : ℕ} {Claim : Declarations → Concrete → Type 0}
-      → LooksUp old new term Claim
+      → LoksUp old new term Claim
       → ListsFields new [] 0 false
-  lists_none looks =
-      reads_less (looking here {Given = λ _. Unit} looks) λ source _ _ did before _ (start, empty).
+  lists_none loks =
+      reads_less (loking here {Given = λ _. Unit} loks) λ source _ _ did before _ (start, empty).
         let was = did before tt start in
         record {
           count = refl;
@@ -165,7 +165,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
 
   pub lists_more :
       (first second third : State) (entries fields : Fields) (done operand bytes : ℕ) (held : Datum)
-      (was_lent is_lent : Bool)
+      (was_lent is_lent : Bol)
       → ListsFields first entries done was_lent
       → get_or (tables_in first.s).lists (row.a + done) 0 ≡ operand
       → ReadsOperand first second operand held × FindsOffset second third row.ty row.c done bytes
@@ -182,7 +182,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
   lists_more first second third entries fields done operand bytes held _ is_lent early stored
         (reads, offset) owns adds =
       let last = with_lowerer third (record third.r.l { fields = fields }) in
-      let step = prepares_both (fetching here reads λ _ given. given) (looking here offset) in
+      let step = prepares_both (fetching here reads λ _ given. given) (loking here offset) in
       let late : Reads first last _ = record {
         is_kept = step.is_kept;
         follows = step.follows;

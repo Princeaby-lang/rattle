@@ -1,23 +1,23 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Facts about lists, options, Booleans and tables that Lean's library provides.
+-- Facts about lists, options, Boleans and tables that Lean's library provides.
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, false, none, refl, some, suc, true, zero,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, false, none, refl, some, suc, true, zero,
   if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌<◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
 use X86.Std.Fin
 use X86.Std.List
 use X86.Std.Option
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.Path.{ap, subst}
 
-pub and_left : (a b : Bool) → (a && b) ≡ true → a ≡ true
+pub and_left : (a b : Bol) → (a && b) ≡ true → a ≡ true
 and_left true b h = refl
 and_left false b h = h
 
-pub and_right : (a b : Bool) → (a && b) ≡ true → b ≡ true
+pub and_right : (a b : Bol) → (a && b) ≡ true → b ≡ true
 and_right true b h = h
 and_right false b h = absurd (false≢true h)
 
@@ -54,7 +54,7 @@ module _ {α : Type 0} where
   take_split [] ys = refl
   take_split (y ∷ xs) ys = ap (y ∷◌) (take_split xs ys)
 
-  pub all_mono : (xs : List α) (f g : α → Bool)
+  pub all_mono : (xs : List α) (f g : α → Bol)
       → ((x : α) → f x ≡ true → g x ≡ true)
       → List.all xs f ≡ true
       → List.all xs g ≡ true
@@ -88,7 +88,7 @@ module _ {α : Type 0} where
   pub always_none : {P : α → Type 0} → Always P none
   always_none = record { holds = λ c h. absurd cc }
 
-  pub always_if : {P : α → Type 0} (b : Bool) (x y : Option α)
+  pub always_if : {P : α → Type 0} (b : Bol) (x y : Option α)
       → (b ≡ true → Always P x)
       → (b ≡ false → Always P y)
       → Always P (if b then x else y)
@@ -105,9 +105,9 @@ module _ {α : Type 0} where
       → ((b : β) → b ∈ xs → Always P (f b))
       → Always P (Option.bind (List.get? xs k) f)
   always_get? xs k f g =
-      always_bind (List.get? xs k) f λ b h. g b (X86.Proofs.Basics.mem_of_get? xs k b h)
+      always_bind (List.get? xs k) f λ b h. g b (X86.Profs.Basics.mem_of_get? xs k b h)
 
-pub by_cases : {A : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+pub by_cases : {A : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → A) → A
 by_cases true f g = f refl
 by_cases false f g = g refl
 
@@ -153,11 +153,11 @@ pub split_ne_nil : {α : Type 0} (xs : List α) (x : α) (ys : List α) → ¬ (
 split_ne_nil [] x ys h = cc
 split_ne_nil (y ∷ xs) x ys h = cc
 
-pub or_true : (a : Bool) → (a || true) ≡ true
+pub or_true : (a : Bol) → (a || true) ≡ true
 or_true true = refl
 or_true false = refl
 
-pub false_of_not : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+pub false_of_not : (b : Bol) → ¬ (b ≡ true) → b ≡ false
 false_of_not true h = absurd (h refl)
 false_of_not false h = refl
 
@@ -199,7 +199,7 @@ module _ {α : Type 0} {x : α} where
   mem_append_mono [] f = f
   mem_append_mono (_ ∷ zs) f = mem_cons_mono (mem_append_mono zs f)
 
-  pub mem_of_filter : (f : α → Bool) (xs : List α) → x ∈ List.filter f xs → x ∈ xs
+  pub mem_of_filter : (f : α → Bol) (xs : List α) → x ∈ List.filter f xs → x ∈ xs
   mem_of_filter f [] h = h
   mem_of_filter f (y ∷ xs) h =
       by_cases (f y) (λ c. mem_cons_mono (mem_of_filter f xs) (rw c at h))
@@ -210,11 +210,11 @@ module _ {α : Type 0} {x : α} where
   mem_of_take (suc k) [] h = h
   mem_of_take (suc k) (y ∷ xs) h = mem_cons_mono (mem_of_take k xs) h
 
-  pub any_mem : (f : α → Bool) {xs : List α} → x ∈ xs → f x ≡ true → List.any xs f ≡ true
+  pub any_mem : (f : α → Bol) {xs : List α} → x ∈ xs → f x ≡ true → List.any xs f ≡ true
   any_mem f ◌∈◌.head h = rw h
   any_mem f (◌∈◌.tail m) h = rw (any_mem f m h) (or_true _)
 
-pub filter_nil : {α : Type 0} (f : α → Bool) (xs : List α)
+pub filter_nil : {α : Type 0} (f : α → Bol) (xs : List α)
     → ((x : α) → x ∈ xs → f x ≡ false)
     → List.filter f xs ≡ []
 filter_nil f [] h = refl

@@ -6,25 +6,25 @@
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌≤◌
 from RattleLanguage.Layout.Rules use largest, last_best, smallest
 from RattleLanguage.Options use all, any, bind, find, traverse, without
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Usable.Conditions use Each, In, IsPowerOfTwo
-from RattleLanguage.Proofs.Usable.Numbers use power-max, power-min
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Usable.Conditions use Each, In, IsPowerOfTwo
+from RattleLanguage.Profs.Usable.Numbers use power-max, power-min
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
-pub split_bool : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
-split_bool true = inl refl
-split_bool false = inr refl
+pub split_bol : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
+split_bol true = inl refl
+split_bol false = inr refl
 
-pub and_true : {a b : Bool} → a ≡ true → b ≡ true → (a && b) ≡ true
+pub and_true : {a b : Bol} → a ≡ true → b ≡ true → (a && b) ≡ true
 and_true first second = grind_qf
 
-pub or_true : (a : Bool) {b : Bool} → b ≡ true → (a || b) ≡ true
+pub or_true : (a : Bol) {b : Bol} → b ≡ true → (a || b) ≡ true
 or_true a second = grind_qf
 
 pub map_twice : {A B C : Type 0} (g : B → C) (f : A → B) (list : List A)
@@ -45,21 +45,21 @@ mod _ {A : Type 0} where
   each_cons _ _ _ _ later a (suc index, found) = later a (index, found)
 
   pub all_by_each :
-      (test : A → Bool) (list : List A) → Each (λ a. test a ≡ true) list → all test list ≡ true
+      (test : A → Bol) (list : List A) → Each (λ a. test a ≡ true) list → all test list ≡ true
   all_by_each _ [] _ = refl
   all_by_each test (first ∷ rest) each =
       grind_qf (each first (0, refl),
         all_by_each test rest (each_rest (λ a. test a ≡ true) first rest each))
 
   pub all_at :
-      (test : A → Bool) (list : List A) → all test list ≡ true → (a : A) → In a list → test a ≡ true
+      (test : A → Bol) (list : List A) → all test list ≡ true → (a : A) → In a list → test a ≡ true
   all_at _ [] _ _ (_, found) = absurd cc
   all_at test (first ∷ rest) passes a (zero, found) = grind_qf
   all_at test (first ∷ rest) passes a (suc index, found) =
       all_at test rest grind_qf a (index, found)
 
   pub any_by_member :
-      (test : A → Bool) (list : List A) (a : A) → In a list → test a ≡ true → any test list ≡ true
+      (test : A → Bol) (list : List A) (a : A) → In a list → test a ≡ true → any test list ≡ true
   any_by_member _ [] _ (_, found) _ = absurd cc
   any_by_member test (first ∷ rest) a (zero, found) passes = grind_qf
   any_by_member test (first ∷ rest) a (suc index, found) passes =
@@ -105,7 +105,7 @@ mod _ {A : Type 0} where
         smallest_is_power f at_most rest power
           (each_rest (λ a. IsPowerOfTwo (f a)) first rest each))
 
-  pub in_cond : (b : Bool) (x y : A) (list : List A) → In x list → In y list → In (cond b x y) list
+  pub in_cond : (b : Bol) (x y : A) (list : List A) → In x list → In y list → In (cond b x y) list
   in_cond true _ _ _ member _ = member
   in_cond false _ _ _ _ member = member
 
@@ -130,18 +130,18 @@ mod _ {A : Type 0} where
   last_best_exists score (first ∷ rest) _ _ empty = grind_qf
 
   pub find_is_member :
-      (test : A → Bool) (list : List A) (a : A) → find test list ≡ some a → In a list
+      (test : A → Bol) (list : List A) (a : A) → find test list ≡ some a → In a list
   find_is_member _ [] _ found = absurd cc
-  find_is_member test (first ∷ rest) a found = elim (split_bool (test first)) [
+  find_is_member test (first ∷ rest) a found = elim (split_bol (test first)) [
     | inl passes ↦ (0, grind_qf)
     | inr fails ↦ in_rest a first rest (find_is_member test rest a grind_qf)
   ]
 
-  pub without_at : (test : A → Bool) (list : List A) (index : ℕ) (a : A)
+  pub without_at : (test : A → Bol) (list : List A) (index : ℕ) (a : A)
       → get_elem? (without test list) index ≡ some a
       → In a list
   without_at _ [] _ _ found = absurd cc
-  without_at test (first ∷ rest) index a found = elim (split_bool (test first)) [
+  without_at test (first ∷ rest) index a found = elim (split_bol (test first)) [
     | inl dropped ↦ in_rest a first rest (without_at test rest index a (rw dropped at found))
     | inr kept ↦
         (elim index
@@ -152,7 +152,7 @@ mod _ {A : Type 0} where
           (rw kept at found)
   ]
 
-  pub in_without : (test : A → Bool) (list : List A) (a : A)
+  pub in_without : (test : A → Bol) (list : List A) (a : A)
       → In a list
       → test a ≡ false
       → In a (without test list)

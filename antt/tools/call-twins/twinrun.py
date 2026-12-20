@@ -15,7 +15,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPolExecutor
 
 sys.dont_write_bytecode = True
 try:
@@ -72,7 +72,7 @@ def one(r):
         )
 
 
-with ThreadPoolExecutor(int(os.environ.get("JOBS", "16"))) as ex:
+with ThreadPolExecutor(int(os.environ.get("JOBS", "16"))) as ex:
     rows = list(ex.map(one, man))
 open(out, "w", encoding="utf8").write("".join("\t".join(r) + "\n" for r in rows))
 for mode in sorted(set(r[1] for r in rows)):

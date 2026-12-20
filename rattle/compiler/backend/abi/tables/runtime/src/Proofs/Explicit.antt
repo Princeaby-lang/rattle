@@ -13,19 +13,19 @@ from RattleTableRuntime.Discriminants use HasDiscriminant, HasRecipeAt
 from RattleTableRuntime.Language use Statement, count_to, find_variant, guess_variant, if_else, ◌⨾◌
 from RattleTableRuntime.Layouts use find_variant_procedure, guess_variant_procedure
 from RattleTableRuntime.Meaning use Caller, Memory, Postcondition, Runs, in_cache
-from RattleTableRuntime.Proofs.Rules use counts, enter
-from RattleTableRuntime.Proofs.Shapes.Arrangements use fixed_tag_size
-from RattleTableRuntime.Proofs.Shapes.Definitions use tags_of_variants
-from RattleTableRuntime.Proofs.Shapes.Drafts use Words, with_words
-from RattleTableRuntime.Proofs.Shapes.Numbers use mask_of_spec
-from RattleTableRuntime.Proofs.Shapes.Offsets use but_first
-from RattleTableRuntime.Proofs.Shapes.Origins use has_own_shape, origin_of, recipe_of_type_spec
-from RattleTableRuntime.Proofs.Shapes.Rows use
+from RattleTableRuntime.Profs.Rules use counts, enter
+from RattleTableRuntime.Profs.Shapes.Arrangements use fixed_tag_size
+from RattleTableRuntime.Profs.Shapes.Definitions use tags_of_variants
+from RattleTableRuntime.Profs.Shapes.Drafts use Words, with_words
+from RattleTableRuntime.Profs.Shapes.Numbers use mask_of_spec
+from RattleTableRuntime.Profs.Shapes.Offsets use but_first
+from RattleTableRuntime.Profs.Shapes.Origins use has_own_shape, origin_of, recipe_of_type_spec
+from RattleTableRuntime.Profs.Shapes.Rows use
     HasNumberAt, discriminant_spec, has_header, has_variant, is_index, is_own_word, repr_flags
-from RattleTableRuntime.Proofs.Shapes.Tagging use is_count
-from RattleTableRuntime.Proofs.Shapes.Variants use masked_is
-from RattleTableRuntime.Proofs.Steps.Decoding use moved_unit
-from RattleTableRuntime.Proofs.Steps.Recipes use TypeAt
+from RattleTableRuntime.Profs.Shapes.Tagging use is_count
+from RattleTableRuntime.Profs.Shapes.Variants use masked_is
+from RattleTableRuntime.Profs.Steps.Decoding use moved_unit
+from RattleTableRuntime.Profs.Steps.Recipes use TypeAt
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls, Tries
 from RattleTables.Encoding use past
@@ -33,15 +33,15 @@ from RattleTables.Executable use Executable, number_at
 from RattleTables.Format use array_head, first_address, signed_flag, simd_head, type_header
 from RattleTables.Metadata use
     HasDiscriminants, IsWidth, definition_of, discriminant_word, extended, has_flag, is_scalar_type
-from RattleTables.Proofs.Lists use element_at
+from RattleTables.Profs.Lists use element_at
 from RattleTables.Queries use IsExplicit
 from RattleTables.Stored use Tables
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use length, length-map
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -98,13 +98,13 @@ tagged_inside n variant (own ∷ rest) first found =
           ]
       found
 
-abbrev loop_body : Statement → Statement
-loop_body (count_to _ _ (if_else _ body _) ⨾ _) = body
-loop_body other = other
+abbrev lop_body : Statement → Statement
+lop_body (count_to _ _ (if_else _ body _) ⨾ _) = body
+lop_body other = other
 
 -- One try of `guess_variant`, once it has picked a variant.
 abbrev probing : Statement
-probing = but_first (loop_body (but_first (but_first (but_first (but_first
+probing = but_first (lop_body (but_first (but_first (but_first (but_first
       (but_first guess_variant_procedure.body))))))
 
 mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked tables) (table : ℕ)
@@ -183,7 +183,7 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
       is_composite (scalar _) wrong = absurd (cc only wrong)
       is_composite _ _ = refl
 
-      never_built : (a b : Bool) (inner : Concrete) (count : ℕ)
+      never_built : (a b : Bol) (inner : Concrete) (count : ℕ)
           → ¬ (
               is_some (
                 definition_of caller.executable.program.declarations tables.view.word table (
@@ -219,16 +219,16 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
         },
         it.has_tags.encodes variant)
 
-  guess_variant_spec : {room : ℕ} (memory : Memory) (mask tag : ℕ)
-      → 2 < room
+  guess_variant_spec : {rom : ℕ} (memory : Memory) (mask tag : ℕ)
+      → 2 < rom
       → (Then : Postcondition)
       → ((index : ℕ)
           → (index < length is_tagged.at.definition.variants
               → bit_and (discriminant_word is_tagged.at.definition.repr index) mask ≡ tag)
           → Then index memory)
       → 0 < length is_tagged.at.definition.variants
-      → Calls caller room guess_variant [ is_tagged.recipe, mask, tag ] memory Then
-  guess_variant_spec {room} memory mask tag deep Then done any =
+      → Calls caller rom guess_variant [ is_tagged.recipe, mask, tag ] memory Then
+  guess_variant_spec {rom} memory mask tag deep Then done any =
       let it = is_tagged in
       let header = has_header caller it.at in
       let count = length it.at.definition.variants in
@@ -245,7 +245,7 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
               (λ is_open.
                   let probes : (i : ℕ)
                       → i < state.1
-                      → Runs caller (Calls caller (room - 1)) (Tries caller (room - 1)) Then probing
+                      → Runs caller (Calls caller (rom - 1)) (Tries caller (rom - 1)) Then probing
                           Again [ it.recipe, mask, tag, own 0, state.0, state.1, i, state.3, turn ]
                           memory =
                     λ i less.
@@ -263,16 +263,16 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
                 λ _. again state))
             λ _. (_, header.variants, done count λ wrong. absurd (omega only wrong)))))
 
-  pub find_variant_spec : {room : ℕ} (words : Words) (tag variant : ℕ)
-      → 3 < room
+  pub find_variant_spec : {rom : ℕ} (words : Words) (tag variant : ℕ)
+      → 3 < rom
       → tag < 256 ^ shape.tag.size
       → variant_of_tag shape tag ≡ some variant
       → (Then : Postcondition) → Then variant (record { tables = tables; scratch_word = words })
-      → Calls caller room find_variant
+      → Calls caller rom find_variant
           [ table, tag ]
           (record { tables = tables; scratch_word = words })
           Then
-  find_variant_spec {room} words tag variant deep fits found Then done =
+  find_variant_spec {rom} words tag variant deep fits found Then done =
       let it = is_tagged in
       let repr = it.at.definition.repr in
       let header = has_header caller it.at in
@@ -286,7 +286,7 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
         tagged_inside tag variant shape.tags 0
           (ap (index_of_tag tag 0 shape.tags) (sym it.has_tags.is_in_front.0) ∙ found)) in
       let by_repr =
-        λ (b : Bool) (test : is_some repr.tag ≡ b) (other : ℕ)
+        λ (b : Bol) (test : is_some repr.tag ≡ b) (other : ℕ)
             (at_most : other < length it.at.definition.variants).
           subst
             (λ c.
@@ -301,7 +301,7 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
               → ((other : ℕ)
                   → other < length it.at.definition.variants
                   → eqb (bit_and (discriminant_word repr other) mask) wanted ≡ eqb other variant)
-              → Runs caller (Calls caller (room - 1)) (Tries caller (room - 1)) Then
+              → Runs caller (Calls caller (rom - 1)) (Tries caller (rom - 1)) Then
                   (but_first (but_first (but_first find_variant_procedure.body))) (λ _ _. ⊥)
                   [ table, wanted, it.recipe, mask, any_index, any_n ] (with_words tables words) =
             λ wanted mask tells.
@@ -364,7 +364,7 @@ mod _ (caller : Caller) {tables : Tables} (is_cache : IsCache caller.is_linked t
       has_a_size none wrong = absurd (wrong refl)
       has_a_size (some _) _ = refl
 
-      by_sign : (signed : Bool) (bit count real : ℕ)
+      by_sign : (signed : Bol) (bit count real : ℕ)
           → signed ≡ ltb 0 bit
           → count ≡ real
           → (count % 2 ≡ 0) × count ≤ 2 ^ 64 × tag < count

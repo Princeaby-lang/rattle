@@ -7,7 +7,7 @@ mod constraints;
 pub(crate) mod sharing;
 
 use crate::data::ignoring;
-use crate::names::{Library, Named, list, logic, quote_bool, quote_index};
+use crate::names::{Library, Named, list, logic, quote_bol, quote_index};
 use crate::scope::{Arguments, Region, Shape, Value};
 use crate::terms::{Selection, Terms};
 use crate::{Error, OfFamily, Summaries};
@@ -22,7 +22,7 @@ use walk::Preorder;
 pub fn guarantees_see_ghosts(
     summaries: &Summaries,
     function: FunctionRef<'_>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     Ok(match declared_method(function) {
         Some(declared) => {
             let summary = summaries.required(declared)?;
@@ -42,7 +42,7 @@ pub fn declared_method(function: FunctionRef<'_>) -> Option<ItemId> {
 }
 
 /// Whether it is a method that the library supplies, in the trait or in an impl. It always ends, and does nothing.
-pub fn is_supplied(function: FunctionRef<'_>) -> bool {
+pub fn is_supplied(function: FunctionRef<'_>) -> bol {
     let items = function.item().items().get();
     declared_method(function).is_some_and(|id| items.is_supplied(id))
 }
@@ -59,7 +59,7 @@ pub fn trait_of_method<'a>(function: FunctionRef<'a>) -> Option<TraitRef<'a>> {
 pub fn has_traits_spec(
     summaries: &Summaries,
     function: FunctionRef<'_>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     Ok(match declared_method(function) {
         Some(declared) => summaries.required(declared)?.has_guarantees,
         None => false,
@@ -71,7 +71,7 @@ pub fn is_raised(
     summaries: &Summaries,
     function: FunctionRef<'_>,
     keyword: &str,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     let item = function.item();
     if keyword.starts_with("io-") || keyword == "ensures" && crate::is_main(item.get()) {
         return Ok(true);
@@ -368,14 +368,14 @@ impl<'a> Terms<'a> {
 
     fn receiver(&self, function: FunctionRef<'_>, parameters: &[Value<'a>]) -> Term {
         if is_drop(function) {
-            return logic("in_place").apply(quote_bool(true));
+            return logic("in_place").apply(quote_bol(true));
         }
         match parameters.first().map(|first| first.shape()) {
             Some(Shape::Built(Head::Reference(Access::Owning))) => logic("in_place").apply(
-                quote_bool(false),
+                quote_bol(false),
             ),
             Some(Shape::Built(Head::Reference(Access::OwningPinned))) => logic("in_place").apply(
-                quote_bool(true),
+                quote_bol(true),
             ),
             _ => logic("as_a_value"),
         }
@@ -424,7 +424,7 @@ impl<'a> Terms<'a> {
 }
 
 /// A drop may be given a pinned value, whatever its own receiver says.
-pub fn is_drop(function: FunctionRef<'_>) -> bool {
+pub fn is_drop(function: FunctionRef<'_>) -> bol {
     function.get().receiver().is_some()
         && trait_of_method(function).is_some_and(|of| of.item().lang() == Some(LangItem::Drop))
 }

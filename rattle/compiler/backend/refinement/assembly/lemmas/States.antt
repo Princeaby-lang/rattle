@@ -26,13 +26,13 @@ from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_byte
 from RattleLemmas.Processor use at, set_mem
 from RattleLemmas.Widths use of_ℤ, to_ℤ, w64
 from RattleLemmas.Words use low_part as low
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use pow-add
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
-abbrev pub Has : (ours theirs : Option Bool) → Type 0
+abbrev pub Has : (ours theirs : Option Bol) → Type 0
 Has none _ = Unit
 Has (some it) theirs = theirs ≡ some it
 
@@ -45,13 +45,13 @@ pub record Agrees (status : Status.Flags) (flags : Flags) : Type 0 where
 pub agrees_unknown : {status : Status.Flags} → Agrees status unknown_flags
 agrees_unknown = record { carry = tt; zero = tt; sign = tt; less = tt }
 
-pub agrees_result : (size : Size) (n : ℕ) (carry theirs overflow : Option Bool)
+pub agrees_result : (size : Size) (n : ℕ) (carry theirs overflow : Option Bol)
     → Has carry theirs
     → Agrees (by_number (to_w size) n theirs overflow) (S.flags_of size n carry)
 agrees_result size8 _ _ _ _ has = record { carry = has; zero = refl; sign = refl; less = tt }
 agrees_result _ _ _ _ _ has = record { carry = has; zero = refl; sign = refl; less = tt }
 
-has_either : (a b x y : Option Bool) → Has a x → Has b y → Has (S.either a b) (S.either x y)
+has_either : (a b x y : Option Bol) → Has a x → Has b y → Has (S.either a b) (S.either x y)
 has_either none _ _ _ _ _ = tt
 has_either (some _) none _ _ _ _ = tt
 has_either (some _) (some _) _ _ first second = rw (first, second)
@@ -67,7 +67,7 @@ answers_by_parts : (status : Status.Flags) (c : S.Condition)
 answers_by_parts status S.equal = refl
 answers_by_parts status _ = grind_qf
 
-has_not : (a b : Option Bool) → Has a b → Has (S.opposite a) (S.opposite b)
+has_not : (a b : Option Bol) → Has a b → Has (S.opposite a) (S.opposite b)
 has_not none _ _ = tt
 has_not (some _) _ has = rw has
 
@@ -134,7 +134,7 @@ abbrev pub Gives : (next : ℕ) → Option Backend.State → Registers → Memor
 Gives _ none _ _ = ⊥
 Gives next (some after) s m = Ends next after s m
 
-abbrev pub May : (Permission → Bool) → (ℕ → Permission) → (address count : ℕ) → Type 0
+abbrev pub May : (Permission → Bol) → (ℕ → Permission) → (address count : ℕ) → Type 0
 May can perm address count =
     (allowed can perm count address ≡ true) × (0 < count → address + count < 2 ^ 64)
 

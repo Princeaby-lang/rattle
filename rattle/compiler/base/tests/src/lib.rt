@@ -9,33 +9,33 @@
 
 #[cfg(test)]
 mod tests {
-    use base::{FileTooLarge, ItemId, ItemIndex, ItemPath, Occurrences, SourceFile, Span};
+    use base::{FileToLarge, ItemId, ItemIndex, ItemPath, Occurrences, SourceFile, Span};
 
     #[test]
     fn an_id_depends_on_where_names_end() {
-        assert_ne!(ItemId::root("ab").child("c"), ItemId::root("a").child("bc"));
+        assert_ne!(ItemId::rot("ab").child("c"), ItemId::rot("a").child("bc"));
     }
 
     #[test]
     fn each_id_is_claimed_once_with_its_whole_name() {
-        let (root, text) = (ItemId::root("app"), [0xffu8, 0, 0, 1, 2, 3, 4, 5, 6, 0]);
+        let (rot, text) = (ItemId::rot("app"), [0xffu8, 0, 0, 1, 2, 3, 4, 5, 6, 0]);
         base::start_claims();
         for round in 0..2 * text.len() {
-            root.child_by_bytes(&text[..round % text.len()]);
+            rot.child_by_bytes(&text[..round % text.len()]);
         }
 
-        let claims = base::claims().ok().expect("the log has room");
+        let claims = base::claims().ok().expect("the log has rom");
         assert_eq!(claims.len(), text.len());
         for (len, (id, (parent, name))) in claims.iter().enumerate() {
             assert_eq!(name.as_slice(), &text[..len]);
-            assert_eq!((*id, *parent), (root.child_by_bytes(&text[..len]), root));
+            assert_eq!((*id, *parent), (rot.child_by_bytes(&text[..len]), rot));
         }
     }
 
     #[test]
     fn a_full_log_gives_no_claims() {
         base::start_claims();
-        ItemId::root("app").child_by_bytes(&vec![1u8; 8 * limits::MAX_ID_LOG_WORDS]);
+        ItemId::rot("app").child_by_bytes(&vec![1u8; 8 * limits::MAX_ID_LOG_WORDS]);
         assert!(matches!(base::claims(), Err(base::NoClaims::LogIsFull)));
     }
 
@@ -59,12 +59,12 @@ mod tests {
 
     #[test]
     fn occurrences_come_in_order() {
-        let (a, b) = (ItemId::root("a"), ItemId::root("b"));
+        let (a, b) = (ItemId::rot("a"), ItemId::rot("b"));
         let occurrences = Occurrences::new(vec![a, b, a, a]);
 
         assert_eq!(occurrences.first(a), Some(0));
         assert_eq!(occurrences.first(b), Some(1));
-        assert_eq!(occurrences.first(ItemId::root("c")), None);
+        assert_eq!(occurrences.first(ItemId::rot("c")), None);
         assert_eq!(occurrences.after(0), Some(2));
         assert_eq!(occurrences.after(1), None);
         assert_eq!(occurrences.after(2), Some(3));
@@ -73,13 +73,13 @@ mod tests {
 
     #[test]
     fn a_path_prints_as_in_source() {
-        let path = ItemPath::root("geometry").child("area");
+        let path = ItemPath::rot("geometry").child("area");
         assert_eq!(format!("{path}"), "geometry::area");
     }
 
     #[test]
     #[unconfined]
-    fn columns_count_characters() -> Result<(), FileTooLarge> {
+    fn columns_count_characters() -> Result<(), FileToLarge> {
         let file = SourceFile::new(String::from("first\nλ → end"))?;
         let (origin, span) = (6, Span::new(7, 3));
 

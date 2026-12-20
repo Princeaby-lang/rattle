@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop within a statement.
+-- A lop within a statement.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Data use IsNumber, WritesAiming
 from Rattle.flat.specs.Internal.Fine use Refines
 from Rattle.flat.specs.Lemmas.Fine.Adding use marker_may_follow
 from Rattle.flat.specs.Lemmas.Fine.Entries use label_refines
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Flow use extends_by_loop, last_op, reaches_top
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Flow use extends_by_lop, last_op, reaches_top
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Folding use read_is
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use Lasts
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use
@@ -19,7 +19,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use
 from Rattle.flat.specs.Lemmas.Readers.Values.Learning use Learns
 from Rattle.flat.specs.Lemmas.Tables.Building use as_promised
 from Rattle.flat.specs.Lemmas.Tables.Entries use builds_label
-from Rattle.flat.specs.Open use AddsLabel, EndsLoop, IsStart, Reaches, StartsLoop, count, marker
+from Rattle.flat.specs.Open use AddsLabel, EndsLop, IsStart, Reaches, StartsLop, count, marker
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Knowledge as Knowledge, data-Lowerer as Lowerer
@@ -37,12 +37,12 @@ from Rattle.flat_rules.specs.Reading.Moving use Made, Travels, nothing
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known
 use Rattle.wide_run.specs.Run as Machine
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, is_below, still_at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], append-nil, ◌++◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -93,7 +93,7 @@ counts_last it _ _ variable _ early = record {
   ];
 }
 
--- ## The loop
+-- ## The lop
 
 pub learns_label : (l : Lowerer) (b : Builder) (label : ℕ)
     → AddsLabel l.b b label
@@ -122,7 +122,7 @@ StepsOver it bound from to =
     → Travels it made (some from) (some to) known now nothing (λ _ _. Unit) λ _ _ _ _. Unit
 
 mod _ (l : Lowerer) (top : Builder) (inner : Lowerer) (last : Builder) (label : ℕ) where
-  -- How a run enters the loop, goes round and leaves it.
+  -- How a run enters the lop, goes round and leaves it.
   pub record Circles (it : Run) : Type 1 where
     pub enters : StepsOver it (count l.b) (count l.b) (count top)
     pub returns : (from : ℕ)
@@ -130,21 +130,21 @@ mod _ (l : Lowerer) (top : Builder) (inner : Lowerer) (last : Builder) (label : 
         → Reaches it.program label from (count top)
     pub leaves : StepsOver it (count l.b) (count inner.b) (count last)
 
-  pub writes_loop : {MaySet : ℕ → Type 0} {Inside Deed : Run → Type 1}
+  pub writes_lop : {MaySet : ℕ → Type 0} {Inside Deed : Run → Type 1}
       → (label < 2 ^ 32) × (label < length l.b.targets)
-      → StartsLoop l.b top label × EndsLoop inner.b last label
+      → StartsLop l.b top label × EndsLop inner.b last label
       → WritesAiming (record l { b = top }) inner MaySet Inside (length top.targets) label
       → ((it : Run) → Circles it → Inside it → Deed it)
       → WritesAiming l (record inner { b = last }) MaySet Deed (length l.b.targets) label
-  writes_loop {MaySet} {Inside} (small, exists) ((starts, _), ends) inside does =
+  writes_lop {MaySet} {Inside} (small, exists) ((starts, _), ends) inside does =
       let new = record inner { b = last } in
       let (is_top, longer) = last_op starts in
       let (is_end, ended) = last_op ends.0 in
       let closing =
-        runs_adding inner last (marker Kind.EndLoop label) {MaySet = MaySet}
+        runs_adding inner last (marker Kind.EndLop label) {MaySet = MaySet}
           {Does = λ it _ _. StepsOver it (count l.b) (count inner.b) (count last)} ends (λ _. tt)
           (λ fine.
-            ends.0.fine fine (marker_may_follow inner.b label fine Kind.EndLoop (refl, refl) small))
+            ends.0.fine fine (marker_may_follow inner.b label fine Kind.EndLop (refl, refl) small))
           (λ never. cc only never, (λ never. cc only never, λ never. cc only never),
             (λ never. cc only never, λ never. cc only never))
           (λ _ never. absurd (cc only never))
@@ -165,12 +165,12 @@ mod _ (l : Lowerer) (top : Builder) (inner : Lowerer) (last : Builder) (label : 
         λ index _ found. rw starts.pushes (still_at l.b.ops _ index found) in
       let head : (position : ℕ)
           → (count l.b ≤ position) × (position < count top)
-          → op_at (program_of last) position ≡ marker Kind.Loop label =
+          → op_at (program_of last) position ≡ marker Kind.Lop label =
         λ position within.
           let here : position ≡ count l.b = omega only (within, longer) in
           rw here (op_found (program_of last) _ _ (rest.appends.ops _ _ is_top)) in
       record {
-        extends = extends_then (extends_by_loop l top label small starts) rest.extends;
+        extends = extends_then (extends_by_lop l top label small starts) rest.extends;
         appends = record {
           ops = starts_then _ top.ops _ first rest.appends.ops;
           sets = λ variable position is_new is_set.
@@ -180,15 +180,15 @@ mod _ (l : Lowerer) (top : Builder) (inner : Lowerer) (last : Builder) (label : 
                 λ late.
                   rw starts.header.counts.0 at
                     (rest.appends.sets variable position (grind_qf only late) is_set);
-          loops_close = λ other start is_new is_loop.
+          lops_close = λ other start is_new is_lop.
               by_test (ltb start (count top))
                 (λ early.
                   let below : start < count top = grind_qf only early in
                   let same : other ≡ label =
-                    grind_qf only (rw (head start (is_new, below)) at is_loop) in
+                    grind_qf only (rw (head start (is_new, below)) at is_lop) in
                   (count inner.b, rw (same, op_found (program_of last) _ _ is_end) (grind_qf only),
                     omega only (below, inside.extends.ops)))
-                λ late. rest.appends.loops_close other start (grind_qf only late) is_loop;
+                λ late. rest.appends.lops_close other start (grind_qf only late) is_lop;
         };
         aims = λ other from is_new is_jump.
             by_test (ltb from (count top))

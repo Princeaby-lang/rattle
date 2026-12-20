@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Operations on many bytes. A fill is a plain loop, which the optimizer widens.
+//! Operations on many bytes. A fill is a plain lop, which the optimizer widens.
 
 ghost { from Prim.Native.Nat use suc };
 ghost { from Rattle.mir.specs.Meaning use bulk_op_of, operand_of };
 ghost {
-  from Rattle.to_mid.specs.Internal.Builtins.Loops use
-    AreRepeated, BeginsLoop, ComparesBytes, CopiesBytes, EndsLoop, FillsBytes, FillsMemory,
+  from Rattle.to_mid.specs.Internal.Builtins.Lops use
+    AreRepeated, BeginsLop, ComparesBytes, CopiesBytes, EndsLop, FillsBytes, FillsMemory,
     LoadsByte, StartsAtZero, Transfers
 };
 ghost {
@@ -37,7 +37,7 @@ use machine::{Size, Width};
 use mid::{Addr, BinOp, Cond, Inst, Lengths, Reg, Work};
 use mir::{BulkOp, List, Local, Operand};
 
-/// A loop over the numbers below a count.
+/// A lop over the numbers below a count.
 #[derive(Clone, Copy)]
 pub(crate) struct Counted {
     pub(crate) index: Reg,
@@ -157,9 +157,9 @@ fn zero(out: &mut Builder) -> Reg
     reg
 }
 
-pub(crate) fn begin_loop(out: &mut Builder, count: Word) -> Counted
+pub(crate) fn begin_lop(out: &mut Builder, count: Word) -> Counted
     requires { Has out.old count × IsSound out.old }
-    ensures value { BeginsLoop out.old out.new count result }
+    ensures value { BeginsLop out.old out.new count result }
     ensures exists {
         Opens out.old out.new result.done
         × CallsNothing out.old out.new
@@ -173,9 +173,9 @@ pub(crate) fn begin_loop(out: &mut Builder, count: Word) -> Counted
     Counted { index, start, done }
 }
 
-fn end_loop(out: &mut Builder, counted: Counted)
+fn end_lop(out: &mut Builder, counted: Counted)
     requires { HasRegister out.old counted.index × IsSound out.old × IsOpen out.old counted.done }
-    ensures value { EndsLoop out.old out.new counted }
+    ensures value { EndsLop out.old out.new counted }
     ensures exists { Closes out.old out.new counted.done × CallsNothing out.old out.new }
 {
     let next = out.whole(BinOp::Add, word(counted.index), number(1));
@@ -220,10 +220,10 @@ pub(crate) fn fill_memory(out: &mut Builder, start: Addr, element: Value, count:
     ensures value { FillsMemory out.old out.new start element count }
     ensures exists { Grows out.old out.new }
 {
-    let counted = begin_loop(out, count);
+    let counted = begin_lop(out, count);
     let address = address::index(out, start, word(counted.index), element.size as u64);
     value::write(out, address, element);
-    end_loop(out, counted);
+    end_lop(out, counted);
 }
 
 fn compare_bytes(out: &mut Builder, left: Word, right: Word, count: Word) -> Word
@@ -249,7 +249,7 @@ fn compare_singly(out: &mut Builder, left: Word, right: Word, count: Word) -> Wo
     ensures exists { Makes out.old out.new result }
 {
     let ordering = zero(out);
-    let counted = begin_loop(out, count);
+    let counted = begin_lop(out, count);
     let first = byte_at(out, left, counted.index);
     let second = byte_at(out, right, counted.index);
 
@@ -259,7 +259,7 @@ fn compare_singly(out: &mut Builder, left: Word, right: Word, count: Word) -> Wo
     out.jump(counted.done);
 
     out.bind(same);
-    end_loop(out, counted);
+    end_lop(out, counted);
     word(ordering)
 }
 

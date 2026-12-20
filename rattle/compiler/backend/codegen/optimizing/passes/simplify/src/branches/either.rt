@@ -1,19 +1,19 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A branch in a loop on either of two tests of floats, as a running `max` leaves, becomes two
+//! A branch in a lop on either of two tests of floats, as a running `max` leaves, becomes two
 //! branches. The first test settles most turns, which then make neither flag. The block branches on
 //! that test to two copies of its end, and the next walk decides one and shortens the other. The
 //! branches that `ties` and `checked` find get their first test in the same way.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, Stays, Stepped };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
-use crate::branches::copies::has_room;
+use crate::branches::copies::has_rom;
 use crate::branches::ties;
 use crate::diamonds::checked;
 use crate::ssa::roles::Roles;
@@ -31,7 +31,7 @@ use support::run;
 pub struct Tables {
     /// The test that each block is to make first.
     pub first: [Option<Test>; BLOCKS],
-    pub wanted: [bool; BLOCKS],
+    pub wanted: [bol; BLOCKS],
 }
 
 /// The first `Set` or `Bin` of the run that writes the operand, which others may write again.
@@ -50,7 +50,7 @@ fn writer(f: &Func, insts: Run, x: Operand) -> Option<Inst>
     None
 }
 
-/// A test of a float against itself looks for a NaN, and seldom holds.
+/// A test of a float against itself loks for a NaN, and seldom holds.
 fn likelier(one: Test, other: Test) -> Option<Test> {
     match (one, other) {
         (Test::Float { lhs, rhs, .. }, Test::Float { .. }) => {
@@ -108,15 +108,15 @@ fn first_check(f: &Func, a: &Analyses, roles: &Roles, b: Label) -> Option<Test> 
     Some(checked::check_of(f, checked::arm_of(f, a, roles, b)?)?.0)
 }
 
-fn search(f: &Func, a: &Analyses, roles: &Roles, t: &mut Tables, kind: Kind) -> bool
-    requires { Good f.now }
+fn search(f: &Func, a: &Analyses, roles: &Roles, t: &mut Tables, kind: Kind) -> bol
+    requires { God f.now }
 {
-    if !has_room(f) {
+    if !has_rom(f) {
         return false;
     }
     let mut any = false;
     for b in 0..f.nblocks {
-        t.first[b] = if a.loops.depth[b] == 0 {
+        t.first[b] = if a.lops.depth[b] == 0 {
             None
         } else if kind == Kind::Floats {
             first_test(f, b)
@@ -138,7 +138,7 @@ fn copy_second(f: &Func, out: &mut Func, origins: &mut [Origin], from: Label, ne
     requires { Sized out.old × (length origins.old ≡ BLOCKS) }
     ensures { Sized out.new × (length origins.new ≡ BLOCKS) }
 {
-    if !has_room(out) {
+    if !has_rom(out) {
         return;
     }
     let copy = build::label(out);
@@ -162,7 +162,7 @@ fn add_tests(f: &Func, out: &mut Func, origins: &mut [Origin], t: &Tables, count
     for b in 0..count {
         let end = f.blocks[b].term;
         if let (Some(test), Term::Jump { to }) = (t.first[b], end) {
-            if !has_room(out) {
+            if !has_rom(out) {
                 return;
             }
             let no = build::label(out);
@@ -212,7 +212,7 @@ fn add_numbers(f: &Func, out: &mut Func, origins: &mut [Origin], t: &Tables, cou
         let Some(other) = ties::is_number(f, no, false) else {
             continue;
         };
-        if !has_room(out) {
+        if !has_rom(out) {
             return;
         }
         let yes = build::label(out);
@@ -252,7 +252,7 @@ fn copy_arm(f: &Func, out: &mut Func, origins: &mut [Origin], a: &Analyses, from
 }
 
 /// Whether the arm makes the check, and goes on where it holds.
-fn passes(f: &Func, arm: Label, check: Test) -> Option<bool> {
+fn passes(f: &Func, arm: Label, check: Test) -> Option<bol> {
     let Term::Branch { test, yes, .. } = f.blocks[arm.id as usize % BLOCKS].term else {
         return None;
     };
@@ -289,7 +289,7 @@ fn add_checks(
         let Some(holds) = passes(f, yes, test).or(passes(f, no, test)) else {
             continue;
         };
-        if !has_room(out) {
+        if !has_rom(out) {
             return;
         }
         let copy = build::label(out);
@@ -305,7 +305,7 @@ fn add_checks(
     }
 }
 
-fn part_ends(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn part_ends(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
@@ -338,8 +338,8 @@ fn add(
 }
 
 /// Marks the blocks to which the branches moved, which come after the first `count`.
-fn mark_ends(f: &Func, wanted: &mut [bool; BLOCKS], count: usize)
-    requires { Good f.now }
+fn mark_ends(f: &Func, wanted: &mut [bol; BLOCKS], count: usize)
+    requires { God f.now }
 {
     for b in count..f.nblocks {
         wanted[b] = false;
@@ -354,14 +354,14 @@ fn mark_ends(f: &Func, wanted: &mut [bool; BLOCKS], count: usize)
 }
 
 fn want_ends(f: &Func, s: &mut Scratch, count: usize)
-    requires { Good f.now }
+    requires { God f.now }
     ensures { Stays s.old s.new }
 {
     mark_ends(f, &mut s.either.wanted, count);
 }
 
 /// Once for each test that goes in front.
-fn part_for(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: Kind) -> bool
+fn part_for(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: Kind) -> bol
     requires { Ready_ f.old spare.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
@@ -393,13 +393,13 @@ fn test_first(f: &mut Func, spare: &mut Func, s: &mut Scratch, count: usize, kin
     keep_if_reshaped(f, spare, s);
 }
 
-/// The kind of the first branch in a loop that `ties` takes.
+/// The kind of the first branch in a lop that `ties` takes.
 pub fn finds_ties(f: &Func, a: &Analyses) -> Option<Kind>
-    requires { Good f.now }
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         let at = Label { id: b as u32 };
-        if a.loops.depth[b] == 0 {
+        if a.lops.depth[b] == 0 {
             continue;
         }
         if ties::first_test(f, a, at).is_some() {
@@ -427,8 +427,8 @@ pub fn part(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: Kind)
     s.analyses.update(f);
 }
 
-fn finds_checks(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now }
+fn finds_checks(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now }
     ensures { Stays s.old s.new }
 {
     search(f, &s.analyses, &s.roles, &mut s.either, Kind::Checks)
@@ -446,7 +446,7 @@ fn raise(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 
 /// Raises the lines that the checks read, and makes the checks first. Returns whether it found any:
 /// the function is then no longer in SSA form.
-pub fn part_checks(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn part_checks(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new × (result ≡ false → Analyzed s.new.analyses f.new)

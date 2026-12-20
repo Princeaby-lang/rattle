@@ -20,7 +20,7 @@ impl Elab<'_> {
     pub(super) fn ambient_at(&self, cx: &Cx) -> Ambient {
         let aside = (cx.display.guest.as_ref()).is_some_and(|it| it.instances_aside);
         let barred = !self.barred_instances().is_empty();
-        // (one that comes to be admitted may fit, so each is looked at)
+        // (one that comes to be admitted may fit, so each is loked at)
         let missing = self
             .instances_here()
             .into_iter()
@@ -38,12 +38,12 @@ impl Elab<'_> {
         Ambient {
             public: self.is_seen_outside(),
             are_all: !self.of_a_line
-                && !self.look_ups.stopped_in_a_copy
+                && !self.lok_ups.stopped_in_a_copy
                 && self.patterns.is_empty()
                 && names.iter().all(|it| global(it).is_some())
                 && !all.any(|l| cx.display.hidden.has(l)),
             candidates: named.map(|named| (variables(), named)),
-            instances: self.what_a_look_up_reads(),
+            instances: self.what_a_lok_up_reads(),
             matched: cx.matched_levels(),
         }
     }
@@ -59,21 +59,21 @@ pub(super) struct AtAHover<'a> {
     arena: (&'a Ast, Option<(usize, crate::scope::ModuleId)>),
     /// as [`Ambient`]'s
     matched: Vec<u32>,
-    public: bool,
+    public: bol,
 }
 
 impl AtAHover<'_> {
-    fn has_no_face(&self) -> bool {
+    fn has_no_face(&self) -> bol {
         self.assumed.len() <= usize::from(!self.symbols.is_empty())
     }
 
     /// It stands under no `elim` and no face.
-    pub(super) fn is_in_one_case(&self) -> bool {
+    pub(super) fn is_in_one_case(&self) -> bol {
         self.matched.is_empty() && self.has_no_face()
     }
 
     /// Equal for two places at which a print is read alike.
-    pub(super) fn key(&self) -> (usize, u32, Vec<u32>, bool) {
+    pub(super) fn key(&self) -> (usize, u32, Vec<u32>, bol) {
         let (context, arena) = (self.context.0, self.arena.0.tree());
         (context, arena, self.matched.clone(), self.public)
     }
@@ -91,7 +91,7 @@ impl<'a> Elab<'a> {
         }
     }
 
-    /// The context `cx` of the hover's type `t`. It reads the entries that `t` names, the blocks' variables, the proofs and the instances. `None`: there are no steps left for that.
+    /// The context `cx` of the hover's type `t`. It reads the entries that `t` names, the blocks' variables, the profs and the instances. `None`: there are no steps left for that.
     pub(super) fn around_a_hover(
         &mut self,
         (cx, st): (&Cx, &mut Reader<'_, '_>),
@@ -149,7 +149,7 @@ impl<'a> Elab<'a> {
             let kept = (l < parameters && there.has_no_face())
                 .then(|| shared.parameters.borrow().get(&l).copied());
             let entry = kept.flatten().unwrap_or_else(|| {
-                let (began, ty) = (st.steps(), k.lookup(st, n - 1 - l).expect("in range").ty);
+                let (began, ty) = (st.steps(), k.lokup(st, n - 1 - l).expect("in range").ty);
                 let value = super::definition_in(st, k.env(), n, l);
                 let mut read = |of, v| {
                     let t = super::read_back_to_show_in_steps(k, st, of, v, &[], AN_ENTRY)?;
@@ -178,6 +178,6 @@ impl<'a> Elab<'a> {
 }
 
 /// Whether `t` is small enough, as a tree, to be read back or to stand in the context of a reading.
-pub(super) fn is_small(ts: &antt_terms::syntax::Terms, t: TmId) -> bool {
+pub(super) fn is_small(ts: &antt_terms::syntax::Terms, t: TmId) -> bol {
     super::termmap::size_at_most(ts, t, 4096).is_some()
 }

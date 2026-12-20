@@ -18,12 +18,12 @@ from Rattle.flat_rules.specs.Knowing use
 from Rattle.flat_rules.specs.Lemmas.Available use lasts_later
 from Rattle.flat_rules.specs.Lemmas.Giving use found_at
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-append, get_elem?-append_back
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleMirOptimizer.Proofs.Lists use found_in_set, found_in_snoc, snoc_length
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleMirOptimizer.Profs.Lists use found_in_set, found_in_snoc, snoc_length
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or-append, get_or-eq_default, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -45,8 +45,8 @@ logged_later _ _ _ logs _ _ logged position early =
     let (index, it, found, named, low, high, past) = logged position early in
     (index, it, logs index it found, named, low, high, past)
 
-mod _ {is_checked : Bool} (old new : Builder) (whole : Program)
-    (later : (old.latest_loop ≤ new.latest_loop) × (count old ≤ count new)) where
+mod _ {is_checked : Bol} (old new : Builder) (whole : Program)
+    (later : (old.latest_lop ≤ new.latest_lop) × (count old ≤ count new)) where
   pub held_later : {variable known since from until : ℕ}
       → Held old whole is_checked variable known since from until
       → Held new whole is_checked variable known since from until
@@ -73,13 +73,13 @@ mod _ {is_checked : Bool} (old new : Builder) (whole : Program)
       → count new ≡ suc (count old)
       → IsKnowledge old whole is_checked variable it
       → IsLogged new whole variable it.changed
-      → (new.latest_loop < it.since
+      → (new.latest_lop < it.since
           → IsTracked whole is_checked variable it.value (count old)
           → IsTracked whole is_checked variable it.value (suc (count old)))
       → IsKnowledge new whole is_checked variable it
   knowledge_onward variable it next knows logged step =
       let holds =
-        λ (current : new.latest_loop < it.since). knows.holds (omega only (current, later)) in
+        λ (current : new.latest_lop < it.since). knows.holds (omega only (current, later)) in
       record {
         holds = λ current. rw next (step current (holds current));
         held = record {
@@ -180,7 +180,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
           λ no_ops. grind_qf only no_ops
 
     -- A jump that isn't the last operation has stayed.
-    pub was_dead : {is_checked : Bool}
+    pub was_dead : {is_checked : Bol}
         → IsAware old whole is_checked
         → old.is_reached ≡ false
         → IsDead whole (count old)
@@ -207,7 +207,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
           ⊎ ((kind_at (program_of new) (count new - 1) ≡ Kind.Jump)
               × (kind_at whole (count new - 1) ≡ Kind.Nothing))
 
-    pub stays_dead : {is_checked : Bool}
+    pub stays_dead : {is_checked : Bol}
         → IsAware old whole is_checked
         → new.is_reached ≡ old.is_reached
         → is_landing (op_at whole (count old)) ≡ false
@@ -216,13 +216,13 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
         inl (rw is_next (further (was_dead aware (sym same ∙ unreached)) plain))
 
     -- It changes no variable.
-    pub stays_aware : {is_checked : Bool}
+    pub stays_aware : {is_checked : Bol}
         → IsAware old whole is_checked
         → (new.variables ≡ old.variables) × (new.changes ≡ old.changes)
-        → (old.latest_loop ≤ new.latest_loop) × (new.latest_loop ≤ count old)
+        → (old.latest_lop ≤ new.latest_lop) × (new.latest_lop ≤ count old)
         → ((variable : ℕ) (it : Knowledge)
             → IsKnowledge old whole is_checked variable it
-            → new.latest_loop < it.since
+            → new.latest_lop < it.since
             → IsTracked whole is_checked variable it.value (count old)
             → IsTracked whole is_checked variable it.value (suc (count old)))
         → ((label : ℕ) (it : Target)
@@ -230,13 +230,13 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
             → IsAimed new whole label it)
         → StaysDead
         → IsAware new whole is_checked
-    stays_aware aware (variables, changes) loops step aims dead =
-        let later : (old.latest_loop ≤ new.latest_loop) × (count old ≤ count new) =
-          omega only (loops, is_next) in
+    stays_aware aware (variables, changes) lops step aims dead =
+        let later : (old.latest_lop ≤ new.latest_lop) × (count old ≤ count new) =
+          omega only (lops, is_next) in
         let logs : IsStart old.changes new.changes = λ _ _ found. rw changes found in
         record {
           has_any = omega only is_next;
-          loop_is_past = omega only (loops, is_next);
+          lop_is_past = omega only (lops, is_next);
           knows = λ variable it found.
               let knows = aware.knows variable it (rw variables at found) in
               knowledge_onward old new whole later variable it is_next knows
@@ -250,7 +250,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
         }
 
     -- It sets or reads this variable.
-    pub learns_more : {is_checked : Bool} (last : Builder) (variable value : ℕ) (is_final : Bool)
+    pub learns_more : {is_checked : Bol} (last : Builder) (variable value : ℕ) (is_final : Bol)
         → IsAware old whole is_checked
         → new ≡ record old { ops = new.ops }
         → Learns new last variable value is_final
@@ -265,11 +265,11 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
         let same_count : count last ≡ count new = ap count learns.keeps in
         let next : count last ≡ suc (count old) = same_count ∙ is_next in
         let position : learns.position ≡ count old = omega only (learns.is_last, is_next) in
-        let same_loop : last.latest_loop ≡ old.latest_loop =
-          ap (λ (b : Builder). b.latest_loop) learns.keeps
-          ∙ ap (λ (b : Builder). b.latest_loop) keeps in
-        let later : (old.latest_loop ≤ last.latest_loop) × (count old ≤ count last) =
-          omega only (same_loop, next) in
+        let same_lop : last.latest_lop ≡ old.latest_lop =
+          ap (λ (b : Builder). b.latest_lop) learns.keeps
+          ∙ ap (λ (b : Builder). b.latest_lop) keeps in
+        let later : (old.latest_lop ≤ last.latest_lop) × (count old ≤ count last) =
+          omega only (same_lop, next) in
         let old_changes = ap (λ (b : Builder). b.changes) keeps in
         let old_variables = ap (λ (b : Builder). b.variables) keeps in
         let change : Change = record {
@@ -289,7 +289,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
         let was_logged = logged_later old last whole logs variable _ was.is_logged in
         record {
           has_any = omega only next;
-          loop_is_past = omega only (aware.loop_is_past, same_loop, next);
+          lop_is_past = omega only (aware.lop_is_past, same_lop, next);
           knows = λ other it found.
               elim (found_in_set _ variable other _ it (rw learns.learns at found)) [
                 | inl (same, is_new) ↦
@@ -308,9 +308,9 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
                         };
                         is_logged = λ at before.
                             by_test (ltb at learns.known.changed)
-                              (λ sooner.
+                              (λ soner.
                                 let (index, other_change, there, named, low, high, past) =
-                                  was_logged at (grind_qf only sooner) in
+                                  was_logged at (grind_qf only soner) in
                                 (index, other_change, there, named, low, high,
                                   omega only (past, was.is_past, position)))
                               λ since. (length old.changes, change,
@@ -334,7 +334,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) where
                         let is_here : at ≡ count old = grind_qf only equal in
                         absurd (cc only (no_jump label, rw (is_here, here) at is_jump)))
                       λ differs.
-                        was.held.at_jumps (rw same_loop at current) at label
+                        was.held.at_jumps (rw same_lop at current) at label
                           (inside.0, grind_qf only (differs, inside, position)) is_jump;
                 is_past = (held_later old last whole later was.held).is_past;
               };

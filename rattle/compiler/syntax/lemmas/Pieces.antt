@@ -13,9 +13,9 @@ from Rattle.syntax.specs.Tokens use after_trivia, first_token, skip_trivia
 from Rattle.syntax.types use End, token-TokenKind as TokenKind
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length, length-drop, take
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use [], append-nil, ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -132,7 +132,7 @@ cut_empty (suc len) = (refl, refl)
 abbrev if_empty : Text → (one other : Input) → Input
 if_empty text one other = elim text [ [] ↦ one | _ ∷ _ ↦ other ]
 
-if_empty-test : (text : Text) (one other : Input) (test : Bool)
+if_empty-test : (text : Text) (one other : Input) (test : Bol)
     → (test ≡ ltb 0 (length text))
     → if_empty text one other ≡ (if test then other else one)
 if_empty-test [] one other test same = grind_qf
@@ -262,14 +262,14 @@ past_the_end input =
 
 -- What `close_pieces` does after a piece of this length.
 abbrev pub close_later :
-    (only_braces : Bool) (index len : ℕ) (later : Input) → Result ℕ ℕ → Option ℕ
+    (only_braces : Bol) (index len : ℕ) (later : Input) → Result ℕ ℕ → Option ℕ
 close_later only_braces index len later outcome = elim outcome [
   | Ok end ↦ Some (index + end)
   | Err left ↦ close_pieces only_braces left (index + len) later
 ]
 
 pub close_pieces-prepend :
-    (only_braces : Bool) (depth index : ℕ) (kind : Option TokenKind) (text : Text) (later : Input)
+    (only_braces : Bol) (depth index : ℕ) (kind : Option TokenKind) (text : Text) (later : Input)
     → 0 < length text
     → close_pieces only_braces depth index (prepend kind text later)
       ≡ close_later only_braces index (length text) later (close_piece kind only_braces depth text)
@@ -277,7 +277,7 @@ unfolding prepend close_pieces
 close_pieces-prepend only_braces depth index kind [] later some = absurd omega
 close_pieces-prepend only_braces depth index kind (_ ∷ _) later some = refl
 
-pub close_pieces-end : (only_braces : Bool) (depth index : ℕ) (input : Input)
+pub close_pieces-end : (only_braces : Bol) (depth index : ℕ) (input : Input)
     → size input ≡ 0
     → close_pieces only_braces depth index input ≡ None
 unfolding size close_pieces

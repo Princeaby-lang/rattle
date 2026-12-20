@@ -12,23 +12,23 @@ from Rattle.o3_tracking.specs.Homes use Home, IsAtHome, IsHome, IsPlan, Plan, po
 from Rattle.o3_tracking.specs.Known use
     IsSettled, Known, Run, Scope, Shows, base, is_home_of, size_of, this
 from Rattle.wide_run.specs.Run use Bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Syntax use Local
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 -- Nothing else needs their registers.
-abbrev pub AreFree : Run → (is_lent : Local → Bool) → Type 0
+abbrev pub AreFree : Run → (is_lent : Local → Bol) → Type 0
 AreFree it is_lent =
     (local : Local)
     → is_lent local ≡ true
     → (it.plan.is_pinned local ≡ false)
       × ((other : Local) → uses (it.plan.home other) local ≡ true → other ≡ local)
 
-mod _ (it : Run) (is_lent : Local → Bool) where
+mod _ (it : Run) (is_lent : Local → Bol) where
   abbrev pub home : Local → Home
   home local = cond (is_lent local) (pointed local none) (it.plan.home local)
 
@@ -61,7 +61,7 @@ mod _ (it : Run) (is_lent : Local → Bool) where
       either_home (λ new. new ≡ own → it.plan.home local ≡ own) local
         (λ _ same. absurd (differs (sym same))) λ _ same. same
 
-mod _ (it : Run) (is_lent : Local → Bool) (are_free : AreFree it is_lent) where
+mod _ (it : Run) (is_lent : Local → Bol) (are_free : AreFree it is_lent) where
   pub is_plan : IsPlan (plan it is_lent)
   is_plan = record {
     homes = λ local.

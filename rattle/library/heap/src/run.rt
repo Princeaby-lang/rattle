@@ -24,7 +24,7 @@ pub struct Run {
 
 /// Whether the block joined the run. If not, the run has ended, and the caller still has the block.
 #[inline]
-pub unsafe fn join(run: *mut Run, page: *mut Page, block: *mut Block, is_small: bool) -> bool
+pub unsafe fn join(run: *mut Run, page: *mut Page, block: *mut Block, is_small: bol) -> bol
     ghost p: { specs.Page }
     ghost i: { ℕ }
     requires* { specs.fact ((page ≡ specs.page_at p) × (block ≡ specs.block_at p i)) }
@@ -63,7 +63,7 @@ pub unsafe fn join(run: *mut Run, page: *mut Page, block: *mut Block, is_small: 
 
 /// The next free may start a run in this page. This is false.
 #[inline]
-unsafe fn restart(run: *mut Run, page: *mut Page) -> bool
+unsafe fn restart(run: *mut Run, page: *mut Page) -> bol
     requires* { specs.run run }
     ensures { result ≡ false }
     ensures* { specs.run run }
@@ -122,13 +122,13 @@ unsafe fn free_left(page: *mut Page, first: *mut Block, last: *mut Block, count:
 {
     unsafe {
         let segment = segment::of(page as *mut u8);
-        let kind = hints::room_in((*page).bin, (*segment).page_shift == SEGMENT_SHIFT, true);
+        let kind = hints::rom_in((*page).bin, (*segment).page_shift == SEGMENT_SHIFT, true);
         let reserved = (*page).reserved;
         let out = page::free_counted(page, first, last, count);
         if out == 0 {
             abandoned::reclaim_known(operations::addr(segment));
         } else if hints::is_worth_marking(out, reserved) {
-            abandoned::note_room(operations::addr(segment), kind);
+            abandoned::note_rom(operations::addr(segment), kind);
         }
     }
 }

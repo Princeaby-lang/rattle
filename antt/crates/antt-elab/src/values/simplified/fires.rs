@@ -24,7 +24,7 @@ pub(super) enum Sort {
     /// an operation that the machine computes
     Native,
     ByCases,
-    /// its body begins with an elimination that chooses no clause
+    /// its body begins with an elimination that choses no clause
     Eliminates,
     /// none of these, or it does not unfold here
     StandsFor,
@@ -35,7 +35,7 @@ pub(super) enum Sort {
 pub(super) enum Fired {
     /// a function by cases has chosen one, or a native operation has computed
     AClause,
-    /// an elimination that chooses no clause has gone through
+    /// an elimination that choses no clause has gone through
     Another,
     /// the call still waits, and is only shown in another form
     Nothing,
@@ -76,7 +76,7 @@ impl Reader<'_, '_> {
     }
 
     /// Recursion on deeper parts than the next is compiled through `rec_below`; true of a call of such a function.
-    fn goes_through_a_memo(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bool {
+    fn goes_through_a_memo(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bol {
         let hands_on = |body| {
             hands_its_eliminator_on(self.ts, body)
                 && matches!(head(self.ts, body), Tm::Def(d, _) if calls.seen.is_a_memo(d))
@@ -87,7 +87,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether it is a data type's `rec_below` or `below` applied to the step of a function by cases: the form in which such a call of a `where` function is met.
-    fn runs_a_functions_step(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bool {
+    fn runs_a_functions_step(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bol {
         calls.seen.is_a_memo(link.def)
             && arguments(link.frames()).any(|x| {
                 let w = self.force(x);
@@ -100,7 +100,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether it is a name that an `open` line brought from a record literal, whose field calls a definition. The name counts as that definition.
-    pub(super) fn is_an_opened_function(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bool {
+    pub(super) fn is_an_opened_function(&mut self, link: &Link, calls: &WrittenCalls<'_>) -> bol {
         let Some(&Frame::Proj(label)) = link.rest().first() else {
             return false;
         };
@@ -187,7 +187,7 @@ impl Reader<'_, '_> {
         link: &Link,
         past: Whnf,
         calls: &WrittenCalls<'_>,
-    ) -> Option<bool> {
+    ) -> Option<bol> {
         let frames = (past.v.neutral()).then(|| self.spine(past.v).frames)?;
         let mut now = frames.iter().rev().filter(|it| !is_app(it));
         let mut then = link.rest().iter().rev().filter(|it| !is_app(it));
@@ -444,11 +444,11 @@ impl Reader<'_, '_> {
         call: &Link,
         (head, end): (Head, &[Frame]),
         calls: &WrittenCalls<'_>,
-    ) -> bool {
+    ) -> bol {
         let matches = |frames: &[Frame]| frames.iter().filter(|it| is_elim(it)).count();
         let waiting = matches(end);
         let mut todo = Vec::from_iter(arguments(call.frames()).map(|x| (x, 0)));
-        // (`J` and `J'` wait for their sixth argument alone, the proof of the equation)
+        // (`J` and `J'` wait for their sixth argument alone, the prof of the equation)
         if (calls.seen.prim()).is_some_and(|it| [it.j, it.j_sym].contains(&call.def)) {
             todo = todo.into_iter().skip(5).take(1).collect();
         }

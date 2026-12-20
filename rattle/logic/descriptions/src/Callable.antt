@@ -6,7 +6,7 @@
 mod Callable {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDescriptions.Calls use
-    Floor, Receiver, ThisCall, Wanted, alive_for, depth_for, in_place, needs_for
+    Flor, Receiver, ThisCall, Wanted, alive_for, depth_for, in_place, needs_for
 from RattleDescriptions.Clauses {𝓁} use Clauses, Starred, header_for
 from RattleDescriptions.Mode {𝓁} use Effects
 from RattleLanguage.Types use Concrete
@@ -21,7 +21,7 @@ from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use Header, contract_at
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
 from RattleSpecs.Tables use AreCovered
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -130,23 +130,23 @@ abbrev pub meet_all : List Lifetime → Lifetime → Lifetime
 meet_all [] last = last
 meet_all (κ ∷ rest) last = meet κ (meet_all rest last)
 
-abbrev pub call_at : Wanted → Floor → Ends → ThisCall
-call_at wanted floor π = record {
+abbrev pub call_at : Wanted → Flor → Ends → ThisCall
+call_at wanted flor π = record {
   ends = π;
-  lock_limit = suc floor.level;
-  alive = alive_for wanted.is_total floor;
-  depth = depth_for wanted.is_total floor;
+  lock_limit = suc flor.level;
+  alive = alive_for wanted.is_total flor;
+  depth = depth_for wanted.is_total flor;
 }
 
 -- A total caller has to show `total_if`, and one that forbids an operation has to refute `allows` of it.
-abbrev pub clauses_at : Stated → Wanted → Floor → Clauses
-clauses_at it wanted floor =
-    let needs = needs_for wanted floor in
-    let this = call_at wanted floor in
+abbrev pub clauses_at : Stated → Wanted → Flor → Clauses
+clauses_at it wanted flor =
+    let needs = needs_for wanted flor in
+    let this = call_at wanted flor in
     record {
       parameters = it.parameters;
       result = it.result;
-      during = meet_all it.lifetimes floor.during;
+      during = meet_all it.lifetimes flor.during;
       needs = λ _. needs;
       Requires = λ m π.
           it.Requires (this π) m
@@ -156,10 +156,10 @@ clauses_at it wanted floor =
       Ensures = λ m r π. it.Ensures (this π) m r;
     }
 
-abbrev pub header_at : Callable → Wanted → Floor → Header
-header_at c wanted floor =
-    header_for c.receiver c.parameters c.result c.Ghost (λ g. clauses_at (c.stated g) wanted floor)
+abbrev pub header_at : Callable → Wanted → Flor → Header
+header_at c wanted flor =
+    header_for c.receiver c.parameters c.result c.Ghost (λ g. clauses_at (c.stated g) wanted flor)
       c.starred
 
-abbrev pub row_at : Callable → Wanted → Floor → Row
-row_at c wanted floor = row_of (contract_at (header_at c wanted floor) 0)
+abbrev pub row_at : Callable → Wanted → Flor → Row
+row_at c wanted flor = row_of (contract_at (header_at c wanted flor) 0)

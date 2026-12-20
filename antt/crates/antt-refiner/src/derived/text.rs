@@ -55,7 +55,7 @@ impl X {
     }
 }
 
-/// Frees by a loop, since a telescope nests as deep as it is long.
+/// Frees by a lop, since a telescope nests as deep as it is long.
 impl Drop for X {
     fn drop(&mut self) {
         let (mut todo, mut leaf) = (Vec::new(), None);
@@ -167,12 +167,12 @@ impl El<'_, '_> {
         match &**e {
             X::Var(x) => self.m.out().var(pad.depth - 1 - pad.levels[x.0]),
             X::Closed(t) => *t,
-            X::At(t, ..) if self.m.terms.loose(*t) == 0 => *t,
+            X::At(t, ..) if self.m.terms.lose(*t) == 0 => *t,
             X::At(t, with, len) if let Some(x) = self.m.terms.var(*t) => {
                 self.written_out(pad, &with[len - 1 - x as usize])
             }
             X::At(t, with, len) => {
-                let mut put = vec![Tm(0); self.m.terms.loose(*t) as usize];
+                let mut put = vec![Tm(0); self.m.terms.lose(*t) as usize];
                 for x in self.m.free(*t, false) {
                     put[x as usize] = self.written_out(pad, &with[len - 1 - x as usize]);
                 }

@@ -15,7 +15,7 @@ core=$here/../../../library/core
 step logic core "${logic[@]}"
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
 # Proves `matching` after this edit to its source.
 prove() {
@@ -23,7 +23,7 @@ prove() {
   sed "$1" "$here/src/main.rt" > "$work/main.rt"
   proving_step contracts vectors "${source[@]}" --antt "Lib.antt=$here/specs/Lib.antt" &&
     proving_step theorem vectors "${source[@]}" --contracts "$work/vectors.contracts" \
-      --antt "Lib.antt=$here/proofs/Lib.antt" --only matching
+      --antt "Lib.antt=$here/profs/Lib.antt" --only matching
 }
 
 # Takes an edit, and words that its errors have.

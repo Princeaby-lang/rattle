@@ -13,7 +13,7 @@ from Rattle.syntax.specs.Grammar.Words use
     identifier, lifetime
 from Rattle.syntax.specs.Input use Input, front
 from Rattle.syntax.specs.ItemText use item_len
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     Test, at, at_block, at_clause, at_list_end, at_word, closure_is_second, holds, next, non,
     second, second_is, starts_braced_call, ◌and◌, ◌or◌
 from Rattle.syntax.specs.Notation use
@@ -30,8 +30,8 @@ from Rattle.syntax.types use
     OpenExpression, Quoted
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from RattleLemmas.Text use codes
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.Option use none as None, some as Some
 
 -- Operators, statements and blocks
@@ -49,7 +49,7 @@ at_block_like =
     or next "if"
     or next "match"
     or next "while"
-    or next "loop"
+    or next "lop"
     or next "for"
     or next "unsafe"
     or next "do"
@@ -71,7 +71,7 @@ suffix left =
     ∣ "[" ⇒ is (Ast.index left) · expr ~ "]"
     ∣ is (Ast.call left) <· any_token · list expr ")"
 
-abbrev pub maybe_operand : (lowest : ℕ) (structs : Bool) → Rule (Ast (Sort.maybe Sort.expr))
+abbrev pub maybe_operand : (lowest : ℕ) (structs : Bol) → Rule (Ast (Sort.maybe Sort.expr))
 maybe_operand lowest structs =
     when
       (next ";"
@@ -86,7 +86,7 @@ maybe_operand lowest structs =
       (is Ast.none)
     ∣ is Ast.some · operand lowest structs
 
-abbrev pub range : (structs : Bool) (start : Ast (Sort.maybe Sort.expr)) → Rule (Ast Sort.expr)
+abbrev pub range : (structs : Bol) (start : Ast (Sort.maybe Sort.expr)) → Rule (Ast Sort.expr)
 range structs start =
     is (Ast.range start)
     · is_inclusive
@@ -94,7 +94,7 @@ range structs start =
     <· only_if (non (at_operator ASSIGNMENT))
 
 -- Only assignments group to the right.
-unfoldable pub operator : (structs : Bool) (left : Ast Sort.expr) → Rule (Ast Sort.expr)
+unfoldable pub operator : (structs : Bol) (left : Ast Sort.expr) → Rule (Ast Sort.expr)
 operator structs left = with_next λ kind.
     let tightness = precedence kind in
     when (holds (leb CAST tightness))
@@ -186,7 +186,7 @@ arm = is Ast.match_arm · pat · optional "if" expr ~ "=>" · ended_by ","
 
 unfoldable pub labeled : Rule (Ast Sort.expr)
 labeled = (when (at Lifetime) (is Some · any_token ~ ":") ∣ is None) >>= λ label.
-    "loop" ⇒ is (Ast.loop label) · block
+    "lop" ⇒ is (Ast.lop label) · block
     ∣ "while" ⇒ is (Ast.while label) · condition · block
     ∣ "for" ⇒ is (Ast.for label) · pat ~ "in" · condition · block
     ∣ is (Ast.labeled label) · block
@@ -220,7 +220,7 @@ field_value =
 abbrev pub struct_base : Rule (Ast (Sort.maybe Sort.expr))
 struct_base = when (next ".." and second "}") (is Ast.some · expr) ∣ optional ".." expr
 
-unfoldable pub path_expr : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub path_expr : (structs : Bol) → Rule (Ast Sort.expr)
 path_expr structs = path false >>= λ it.
     "!" ⇒ is (Ast.macro it) · group
     ∣ when (holds structs and next "{") (
@@ -245,7 +245,7 @@ clauses = while at_clause clause
 unfoldable pub pattern_parameter : Rule (Ast Sort.parameter)
 pattern_parameter = is Ast.pattern_parameter · alternative · optional ":" type
 
-unfoldable pub closure : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub closure : (structs : Bol) → Rule (Ast Sort.expr)
 closure structs =
     is Ast.closure
       · flag "move"
@@ -255,7 +255,7 @@ closure structs =
           (is head · optional "->" type · clauses · (is Ast.block · block))
         ∣ is (head Ast.none Ast.nil) · operand ASSIGNMENT structs
 
-unfoldable pub keyword_expr : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub keyword_expr : (structs : Bol) → Rule (Ast Sort.expr)
 keyword_expr structs =
     "return" ⇒ is Ast.return · maybe_operand ASSIGNMENT true
     ∣ "break" ⇒ is Ast.break
@@ -270,7 +270,7 @@ keyword_expr structs =
         (hints true >>= λ _. when (next "|" or next "||" or next "move") (closure structs) ∣ fail)
     ∣ fail
 
-unfoldable pub primary : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub primary : (structs : Bol) → Rule (Ast Sort.expr)
 primary structs =
     when at_prove prove
     ∣ when at_path (path_expr structs)
@@ -290,7 +290,7 @@ primary structs =
     ∣ fragment OpenExpression expr
     ∣ keyword_expr structs
 
-unfoldable pub borrow : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub borrow : (structs : Bol) → Rule (Ast Sort.expr)
 borrow structs =
     just
     <· bytes (λ _. 1)
@@ -299,7 +299,7 @@ borrow structs =
         ∣ is Ast.borrow · borrow_access)
     · operand PREFIX structs
 
-unfoldable pub unary : (structs : Bool) → Rule (Ast Sort.expr)
+unfoldable pub unary : (structs : Bol) → Rule (Ast Sort.expr)
 unary structs =
     when (next "-" or next "!" or next "*") (is Ast.unary · its_kind · operand PREFIX structs)
     ∣ when (next "&" or next "&&") (borrow structs)

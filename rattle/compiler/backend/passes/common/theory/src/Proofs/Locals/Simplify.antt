@@ -15,7 +15,7 @@ from RattleIntegers.Integer use negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ�
 from RattleLanguage.Layout.Scalars use Layout, int_layout
 from RattleLanguage.Operators use binary_value
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     BinaryOp, Local, Operand, Place, Rvalue, Ty, add, addr, address_of, binary, constant, construct,
     copy, deref, element_of, extract, field_of, further, int, intrinsic, load, mul, operand, strict,
@@ -23,22 +23,22 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Types use Concrete, array_of, scalar, simd_of
 from RattleLanguage.Value use
     Pointer, Value, Values, aggregate, fits, from_values, int, ptr, to_values
-from RattleMirOptimizer.Proofs.Locals.Alike use SamePlace
-from RattleMirOptimizer.Proofs.Locals.Elements use
+from RattleMirOptimizer.Profs.Locals.Alike use SamePlace
+from RattleMirOptimizer.Profs.Locals.Elements use
     address_behind, at_first_element, later_element, with_address
-from RattleMirOptimizer.Proofs.Locals.Numbers use
+from RattleMirOptimizer.Profs.Locals.Numbers use
     address_result, and_true, around, around_twice, counted, counted_around, exact_result,
     gives_injective, number_in, tag_constant, word_constant, word_of, wrapped_result
-from RattleMirOptimizer.Proofs.Locals.Operands use Next, read_tag
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Operands use Next, read_tag
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_bind, at_most_equal, at_most_first, at_most_none, at_most_refl, at_most_rest,
     at_most_trans
-use RattleMirOptimizer.Proofs.Locals.Picks as Picks
-from RattleMirOptimizer.Proofs.Locals.Picks use always_at_most
-from RattleMirOptimizer.Proofs.Locals.Places use
+use RattleMirOptimizer.Profs.Locals.Picks as Picks
+from RattleMirOptimizer.Profs.Locals.Picks use always_at_most
+from RattleMirOptimizer.Profs.Locals.Places use
     Stops, arrived, place_arrives, stopped, stops_never_gives
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives, Reads
-from RattleMirOptimizer.Proofs.Locals.Starts use at_first_field
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives, Reads
+from RattleMirOptimizer.Profs.Locals.Starts use at_first_field
 from RattleMirOptimizer.Propagate use
     Assigned, Composed, Fact, Facts, HasSize, IsPlaceOf, Knows, Simplifies, Yields,
     composed_address, composed_load, composed_variant, counted_address, counted_element, equals,
@@ -48,9 +48,9 @@ from RattleMirOptimizer.Propagate use
     then_further, then_known_element, then_picked, then_unaligned, yields_address,
     yields_bytes_further, yields_count, yields_equal, yields_field, yields_further, yields_pointer,
     yields_scaled, yields_variant
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -617,7 +617,7 @@ mod _ (context : Context) (facts : Facts) (locals : Locals)
       by_cases _ has_value {v} {i} (true_field _ fields _ same has_it reads) = at_most_equal (
           ap (λ (it : Option Value). evaluate context (λ _. it) (extract (copy 0) v i))
             (has_value ∙ ap some (sym same))
-          ∙ ap₂ (λ (is_it : Bool) (it : Option Value). cond is_it (bind it gives) none)
+          ∙ ap₂ (λ (is_it : Bol) (it : Option Value). cond is_it (bind it gives) none)
               ((eqb-eq-true_iff v v).1 refl) (has_it ∙ sym reads.is_read))
   simplifies_at_most (known_variant x variant found is_small) =
       let (value, has_value, is_true) = holds.each x _ found in
@@ -670,7 +670,7 @@ mod _ (context : Context) (facts : Facts) (locals : Locals)
     where
       by_cases : (value : Value)
           → locals address ≡ some value
-          → {pointer count : Operand} {ty : Ty} {wraps : Bool}
+          → {pointer count : Operand} {ty : Ty} {wraps : Bol}
           → TrueOf context locals value (is_further pointer count ty wraps)
           → evaluate context locals (intrinsic with_addr [ pointer, copy address ])
             ≡ evaluate context locals (address_of (further (deref pointer ty) count))

@@ -21,7 +21,7 @@ use crate::{Error, Written};
 use antt::Term;
 use types::{FunctionRef, Head, ItemRef, ParameterRef, TraitImplRef, TraitRef};
 
-pub fn is_generic_method(method: ItemRef<'_>) -> bool {
+pub fn is_generic_method(method: ItemRef<'_>) -> bol {
     method.generics().parameters().len() > method.generics().inherited() as usize
 }
 
@@ -37,7 +37,7 @@ pub fn markable_methods<'a>(of: TraitRef<'a>) -> Vec<FunctionRef<'a>> {
 }
 
 /// Whether one of a method's own bounds is for all lifetimes, and names `Self`.
-fn binds_around_self(method: FunctionRef<'_>) -> bool {
+fn binds_around_self(method: FunctionRef<'_>) -> bol {
     let inherited = method.item().generics().inherited() as usize;
     for parameter in method.item().parameters().into_iter().skip(inherited) {
         if let ParameterRef::Witness(bound) = parameter
@@ -62,7 +62,7 @@ fn as_generic_method<'a>(item: ItemRef<'a>) -> Option<FunctionRef<'a>> {
     }
 }
 
-pub fn is_markable(of: TraitRef<'_>, method: FunctionRef<'_>) -> bool {
+pub fn is_markable(of: TraitRef<'_>, method: FunctionRef<'_>) -> bol {
     is_generic_method(method.item()) && !of.get().is_unsafe()
 }
 
@@ -294,7 +294,7 @@ impl<'a> Values<'a> {
         Ok(all)
     }
 
-    fn binds_in_self(&self, at: &Arguments<'a>) -> bool {
+    fn binds_in_self(&self, at: &Arguments<'a>) -> bol {
         let mut subject = at.clone();
         subject.regions.clear();
         subject.values.truncate(1);
@@ -468,7 +468,7 @@ impl<'a> Generics<'a> {
         Ok(names)
     }
 
-    fn also_given(&mut self, bound: &Assumed<'a>, is_relaxed: bool) -> Result<Term, Error>
+    fn also_given(&mut self, bound: &Assumed<'a>, is_relaxed: bol) -> Result<Term, Error>
         ensures { Grows self.old self.new }
     {
         if is_relaxed {
@@ -481,8 +481,8 @@ impl<'a> Generics<'a> {
     pub(super) fn given(
         &mut self,
         binders: &[(String, Binder<'a>)],
-        is_relaxed: bool,
-        has_tokens: bool,
+        is_relaxed: bol,
+        has_tokens: bol,
     ) -> Result<Term, Error>
         ensures { Grows self.old self.new }
     {

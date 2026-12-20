@@ -1,7 +1,7 @@
 -- Showing that every fair run gets somewhere, by a rank that one thread's next step lowers.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
-from RattleBehavior.Proofs.Behavior use IsRunning
+from RattleBehavior.Profs.Behavior use IsRunning
 from RattleBehaviorTests.Next use AfterStep, Holds, after_step, it_says
 from RattleBehaviorTests.OneCall use success
 from RattleDenotation.Operations use RequestAnswer, on_world
@@ -13,14 +13,14 @@ from RattleMachine.Machine use
     Outcome, State, Step, StepBy, aborted, calls_platform, cleans_up, ending, exhausts, halted,
     halts, is_asleep, misuses_platform, moves, pauses, performs, returned, running, schedules,
     spawn_fails, spawns, violates, wakes_up
-from RattleMachine.Thread use Thread, at_node, chooses
+from RattleMachine.Thread use Thread, at_node, choses
 from RattleMachine.World use RequestChoice, World, perform
 from RattleMemory.Memory use ThreadId
 from RattleTrees.Node use op
-from RattleTrees.Tree use root
-from native.Bool use eqb, ltb
+from RattleTrees.Tree use rot
+from native.Bol use eqb, ltb
 from native.List use get_elem?, set
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -48,7 +48,7 @@ pub while_running : (P : List Thread → World → Type 0) (state : State)
 while_running _ (running threads world) _ holds = (threads, world, refl, holds)
 while_running _ (halted _ _) never _ = absurd never
 
-mod _ (program : Program) (may_miss : Message → Bool) where
+mod _ (program : Program) (may_miss : Message → Bol) where
   -- `AfterStep`, for steps that pass over only such writes.
   abbrev pub AfterFairStep :
       (Then : List Thread → World → Type 0) → List Thread → World → ThreadId → Thread → Type 0
@@ -57,7 +57,7 @@ mod _ (program : Program) (may_miss : Message → Bool) where
       → Holds
           (λ (result : RequestAnswer request × World).
             all may_miss (passed_over world request choice) ≡ true
-            → Then (set threads me (at_node (root (next result.0)) callers)) result.1)
+            → Then (set threads me (at_node (rot (next result.0)) callers)) result.1)
           (perform program.declarations.target me request choice world)
   AfterFairStep Then threads world me thread =
       AfterStep program (UntilEnd Then) threads world me thread
@@ -82,7 +82,7 @@ mod _ (program : Program) (may_miss : Message → Bool) where
     after_own_step (performs _ _ _ choice _ _ went) _ _ is_fair holds =
         it_says _ (holds choice) went is_fair
     after_own_step (violates _ _ _ choice went) _ _ _ holds = it_says _ (holds choice) went
-    after_own_step (moves (chooses _ _ _ _)) _ _ _ never = absurd never
+    after_own_step (moves (choses _ _ _ _)) _ _ _ never = absurd never
     after_own_step (moves _) _ _ _ holds = holds
     after_own_step (halts thread outcome ends) _ _ _ holds =
         after_step program (UntilEnd Then) threads world me (halts thread outcome ends)
@@ -142,7 +142,7 @@ mod _ (Ranked : (rank : ℕ) (helper : ThreadId) → List Thread → World → T
         → Advances rank helper me threads world
 
   mod _ {program : Program} (may_hang : MayHang) (run : Run program) (is_fair : IsFair may_hang run)
-      (endless : (time : ℕ) → IsRunning (run.state time)) (may_miss : Message → Bool) (settled : ℕ)
+      (endless : (time : ℕ) → IsRunning (run.state time)) (may_miss : Message → Bol) (settled : ℕ)
       (misses_little : (time : ℕ)
         → settled ≤ time
         → all may_miss (missed_writes (run.step time)) ≡ true)

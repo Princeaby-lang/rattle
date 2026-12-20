@@ -19,27 +19,27 @@ namespace SegmentFields
 variable (s : SegmentFields)
 
 def rpl : Nat := s.selector.field 0 2
-def isLocal : Bool := s.selector.bit 2
+def isLocal : Bol := s.selector.bit 2
 def type : Nat := s.rights.field 0 4
-def accessed : Bool := s.rights.bit 0
-def readable : Bool := !s.rights.bit 3 || s.rights.bit 1
-def isSystem : Bool := !s.rights.bit 4
+def accessed : Bol := s.rights.bit 0
+def readable : Bol := !s.rights.bit 3 || s.rights.bit 1
+def isSystem : Bol := !s.rights.bit 4
 def dpl : Nat := s.rights.field 5 2
-def present : Bool := s.rights.bit 7
-def long : Bool := s.rights.bit 13
-def big : Bool := s.rights.bit 14
-def granular : Bool := s.rights.bit 15
-def usable : Bool := !s.rights.bit 16
+def present : Bol := s.rights.bit 7
+def long : Bol := s.rights.bit 13
+def big : Bol := s.rights.bit 14
+def granular : Bol := s.rights.bit 15
+def usable : Bol := !s.rights.bit 16
 
 /-! Types of system segments, then of accessed data and code. -/
 
-def isLocalTable : Bool := s.type == 2
-def isBusyTask16 : Bool := s.type == 3
-def isBusyTask32 : Bool := s.type == 11
-def isWritableData : Bool := s.type == 3
-def isWritableDown : Bool := s.type == 7
-def isNonconformingCode : Bool := s.type == 9 || s.type == 11
-def isConformingCode : Bool := s.type == 13 || s.type == 15
+def isLocalTable : Bol := s.type == 2
+def isBusyTask16 : Bol := s.type == 3
+def isBusyTask32 : Bol := s.type == 11
+def isWritableData : Bol := s.type == 3
+def isWritableDown : Bol := s.type == 7
+def isNonconformingCode : Bol := s.type == 9 || s.type == 11
+def isConformingCode : Bol := s.type == 13 || s.type == 15
 
 def taskSize : Size16To32 := if s.rights.bit 3 then .b32 else .b16
 
@@ -59,7 +59,7 @@ def busLock : Nat := 26
 def entryFailed : Nat := 31
 end ExitReason
 
-def withResumeFlag (rflags : Bits 64) (rf : Bool) : Bits 64 := rflags.setBit 16 rf
+def withResumeFlag (rflags : Bits 64) (rf : Bol) : Bits 64 := rflags.setBit 16 rf
 
 def ActivityState.all : List ActivityState := [.active, .halted, .shutdown, .waitForSipi]
 
@@ -91,28 +91,28 @@ def cr0 : Cr0 := .ofBits (v.get guestCr0)
 def cr4 : Cr4 := .ofBits (v.get guestCr4)
 def flags : SystemFlags := .ofBits (v.get guestRflags)
 
-def blockedBySti : Bool := (v.get interruptibility).bit 0
-def blockedByMovSs : Bool := (v.get interruptibility).bit 1
-def blockedBySmi : Bool := (v.get interruptibility).bit 2
-def blockedByNmi : Bool := (v.get interruptibility).bit 3
-def leftEnclave : Bool := (v.get interruptibility).bit 4
+def blockedBySti : Bol := (v.get interruptibility).bit 0
+def blockedByMovSs : Bol := (v.get interruptibility).bit 1
+def blockedBySmi : Bol := (v.get interruptibility).bit 2
+def blockedByNmi : Bol := (v.get interruptibility).bit 3
+def leftEnclave : Bol := (v.get interruptibility).bit 4
 
-def inState (a : ActivityState) : Bool := v.get activityState == a.number
+def inState (a : ActivityState) : Bol := v.get activityState == a.number
 
-def pends (bit : Nat) : Bool := (v.get pendingDebug).bit bit
+def pends (bit : Nat) : Bol := (v.get pendingDebug).bit bit
 
 def injected : EventWord :=
   (v.get injectedEvent).splice 32 (Bits.zext 32 (v.get injectedErrorCode))
 
-def injects (kinds : List EventKind) : Bool := v.injected.isOneOf kinds
+def injects (kinds : List EventKind) : Bol := v.injected.isOneOf kinds
 
-def injectsException (vector : Bits 8) : Bool :=
+def injectsException (vector : Bits 8) : Bol :=
   v.injects [.hardwareException] && v.injected.vector == vector
 
-def injectsMonitorTrap : Bool := v.injects [.other] && v.injected.vector == 0#8
+def injectsMonitorTrap : Bol := v.injects [.other] && v.injected.vector == 0#8
 
 /-- A return from a handler does not unblock NMIs. SDM 3C 28.3. -/
-def iretKeepsBlocking : Bool := v.has .nmiExiting && !v.has .virtualNmis
+def iretKeepsBlocking : Bol := v.has .nmiExiting && !v.has .virtualNmis
 
 def shadowVmcs : Option PAddr :=
   if v.has .shadowing && v.get linkPointer != everyBit then some (v.get linkPointer).toNat else none
@@ -126,7 +126,7 @@ def VmxGuest.persistGuest (g : VmxGuest) : Sem Unit := Virt.persistMode (.vmxGue
 
 /-! Errors of VMX instructions. SDM 3C Table 33-1. -/
 namespace VmxError
-def callInRoot : Nat := 1
+def callInRot : Nat := 1
 def clearBadAddress : Nat := 2
 def clearOwnRegion : Nat := 3
 def notClear : Nat := 4

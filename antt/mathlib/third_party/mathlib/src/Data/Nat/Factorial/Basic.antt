@@ -1,12 +1,12 @@
 -- Copyright (c) 2018 Mario Carneiro. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Chris Hughes, Floris van Doorn, Yaël Dillies
+-- Authors: Mario Carneiro, Chris Hughes, Floris van Dorn, Yaël Dillies
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Factorial and variants
 --
 -- This file defines the factorial, along with the ascending and descending variants.
--- For the proof that the factorial of `n` counts the permutations of an `n`-element set,
+-- For the prof that the factorial of `n` counts the permutations of an `n`-element set,
 -- see `Fintype.card-Perm`.
 --
 -- ## Main declarations
@@ -70,7 +70,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.PartialOrder use le_refl, le_trans
 
 pub mod Nat where
@@ -225,7 +225,7 @@ pub mod Nat where
         (λ h. rw (← add_assoc) (le_of_lt (add-factorial-succ-lt-factorial-add-succ n h))) (g i)
     where
       g : (j : ℕ) → j < 2 → j + (n + 1) ! ≤ (j + (n + 1)) !
-      g zero _ = rw (zero-add, zero-add) (Root.le_refl _)
+      g zero _ = rw (zero-add, zero-add) (Rot.le_refl _)
       g (suc zero) _ =
           rw (add_comm 1 (n + 1), factorial-succ (n + 1), add-mul, one-mul)
             (add-le-add_iff_right.1 (succ-le_iff.1 (mul-pos (succ-pos n) (factorial-pos (n + 1)))))
@@ -237,12 +237,12 @@ pub mod Nat where
 
   pub factorial-mul-pow-sub-le-factorial : {n m : ℕ} (hnm : n ≤ m) → n ! * n ^ (m - n) ≤ m !
   factorial-mul-pow-sub-le-factorial {n} {m} hnm =
-      Root.le_trans (mul-le-mul_left (n !) (pow-le-pow_left (le-succ n) (m - n)))
+      Rot.le_trans (mul-le-mul_left (n !) (pow-le-pow_left (le-succ n) (m - n)))
         (rw (add-sub_cancel' hnm) at (factorial-mul-pow-le-factorial {m = n} {n = m - n}))
 
   pub factorial-le-pow : (n : ℕ) → n ! ≤ n ^ n
   unfolding factorial pow
-  factorial-le-pow zero = Root.le_refl _
+  factorial-le-pow zero = Rot.le_refl _
   factorial-le-pow (suc n) =
       rw (factorial-succ n, pow-succ')
         (le_trans (mul-le-mul_left (n + 1) (factorial-le-pow n))
@@ -320,7 +320,7 @@ pub mod Nat where
 
   pub asc_factorial-le : (k : ℕ) {n m : ℕ} (h : n ≤ m) → asc_factorial n k ≤ asc_factorial m k
   unfolding asc_factorial
-  asc_factorial-le zero h = Root.le_refl 1
+  asc_factorial-le zero h = Rot.le_refl 1
   asc_factorial-le (suc k) h = mul-le-mul (add-le-add_iff_right.1 h) (asc_factorial-le k h)
 
   pub pow-succ-le-asc_factorial : (n k : ℕ) → n ^ k ≤ asc_factorial n k
@@ -343,7 +343,7 @@ pub mod Nat where
   pow-lt-asc_factorial n {k = suc (suc k)} h = pow-lt-asc_factorial' n k
 
   pub asc_factorial-le-pow-add : (n k : ℕ) → asc_factorial (n + 1) k ≤ (n + k) ^ k
-  asc_factorial-le-pow-add n zero = rw (asc_factorial-zero, pow-zero (n + 0)) (Root.le_refl 1)
+  asc_factorial-le-pow-add n zero = rw (asc_factorial-zero, pow-zero (n + 0)) (Rot.le_refl 1)
   asc_factorial-le-pow-add n (suc n') =
       rw (asc_factorial-succ, pow-succ (n + (n' + 1)) n',
           mul_comm (n + 1 + n') (asc_factorial (n + 1) n'), ← add_assoc n n' 1,
@@ -353,7 +353,7 @@ pub mod Nat where
 
   pub asc_factorial-le-factorial-mul-pow : (n k : ℕ) → asc_factorial n k ≤ k ! * n ^ k
   unfolding asc_factorial factorial pow
-  asc_factorial-le-factorial-mul-pow n zero = Root.le_refl _
+  asc_factorial-le-factorial-mul-pow n zero = Rot.le_refl _
   asc_factorial-le-factorial-mul-pow zero (suc j) =
       rw (zero-asc_factorial j) (Le-intro (zero-add ((suc j) ! * 0 ^ suc j)))
   asc_factorial-le-factorial-mul-pow (suc n) (suc j) =
@@ -503,7 +503,7 @@ pub mod Nat where
           mul_left_cancel (factorial-pos (n - m)) (
             rw (factorial-mul-desc_factorial hmn, ← mul_assoc, e,
                 factorial-mul-desc_factorial (sub-le-sub_right hmn k),
-                factorial-mul-desc_factorial (Root.le_trans hkm hmn))
+                factorial-mul-desc_factorial (Rot.le_trans hkm hmn))
               refl))
         λ hmn.
           let l1 : n < m = omega nat_arith in
@@ -523,7 +523,7 @@ pub mod Nat where
         (sym (mul-div_cancel' (factorial-dvd-factorial (sub-le n k)))))
 
   pub desc_factorial-le : (n : ℕ) {k m : ℕ} (h : k ≤ m) → desc_factorial k n ≤ desc_factorial m n
-  desc_factorial-le zero h = rw (desc_factorial-zero, desc_factorial-zero) (Root.le_refl 1)
+  desc_factorial-le zero h = rw (desc_factorial-zero, desc_factorial-zero) (Rot.le_refl 1)
   desc_factorial-le (suc n) h =
       rw (desc_factorial-succ, desc_factorial-succ)
         (mul-le-mul (sub-le-sub_right h n) (desc_factorial-le n h))
@@ -532,12 +532,12 @@ pub mod Nat where
   pow-sub-le-desc_factorial n k = go k
     where
       go : (k : ℕ) → (n + 1 - k) ^ k ≤ desc_factorial n k
-      go zero = rw (desc_factorial-zero n, pow-zero (n + 1 - 0)) (Root.le_refl 1)
+      go zero = rw (desc_factorial-zero n, pow-zero (n + 1 - 0)) (Rot.le_refl 1)
       go (suc k) =
           rw (desc_factorial-succ n k, pow-succ (n + 1 - suc k) k, succ-sub-succ n k,
               mul_comm ((n - k) ^ k) (n - k))
             (mul-le-mul_left (n - k)
-              (Root.le_trans (pow-le-pow_left (sub-le-sub_right (le-succ n) k) k) (go k)))
+              (Rot.le_trans (pow-le-pow_left (sub-le-sub_right (le-succ n) k) k) (go k)))
 
   pub pow-sub-lt-desc_factorial' :
       {n k : ℕ} → k + 2 ≤ n → (n - (k + 1)) ^ (k + 2) < desc_factorial n (k + 2)
@@ -575,7 +575,7 @@ pub mod Nat where
   desc_factorial-le-pow n k = go k
     where
       go : (k : ℕ) → desc_factorial n k ≤ n ^ k
-      go zero = rw (desc_factorial-zero n, pow-zero n) (Root.le_refl 1)
+      go zero = rw (desc_factorial-zero n, pow-zero n) (Rot.le_refl 1)
       go (suc k) =
           rw (desc_factorial-succ n k, pow-succ n k, mul_comm (n ^ k) n)
             (mul-le-mul (sub-le n k) (go k))

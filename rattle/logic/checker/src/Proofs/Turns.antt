@@ -1,28 +1,28 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a generated proof cites about a loop's measure.
+-- What a generated prof cites about a lop's measure.
 mod Turns {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from RattleChecker.Goals {𝓁} use
     HasFallen, WentOn, counted_down, in_a_later_poll, in_the_same_poll, outer_sizes
-from std.Bool use Bool, false, ◌||◌
+from std.Bol use Bol, false, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
-abbrev Began : (has_suspended : Bool) (measure : ℕ) (sizes : List ℕ) → Type 0
+abbrev Began : (has_suspended : Bol) (measure : ℕ) (sizes : List ℕ) → Type 0
 Began _ _ [] = Unit {0}
 Began has_suspended measure (size ∷ _) = (has_suspended ≡ false) × (measure ≡ size)
 
--- The innermost loop's turn began at this measure. If it has surely suspended since, it has no size.
-pub record InTurn (has_suspended : Bool) (measure : ℕ) (sizes : List ℕ) : Type 0 where
+-- The innermost lop's turn began at this measure. If it has surely suspended since, it has no size.
+pub record InTurn (has_suspended : Bol) (measure : ℕ) (sizes : List ℕ) : Type 0 where
   it : Began has_suspended measure sizes
 
 pub turn_begins :
     {measure size : ℕ} {outer : List ℕ} → measure ≡ size → InTurn false measure (size ∷ outer)
 turn_begins is_size = record { it = (refl, is_size) }
 
-pub turn_ends : {has_suspended : Bool} {new size old : ℕ} {sizes : List ℕ}
+pub turn_ends : {has_suspended : Bol} {new size old : ℕ} {sizes : List ℕ}
     → InTurn false new [ size ]
     → InTurn has_suspended old sizes
     → (has_suspended ≡ false → new < old)
@@ -35,7 +35,7 @@ none_outside : (depth : ℕ) → outer_sizes depth [] ≡ []
 none_outside zero = refl
 none_outside (suc depth) = none_outside depth
 
-mod _ {AtOnce : Type 𝓁} {sizes later : List ℕ} {has_suspended : Bool} {measure : ℕ} where
+mod _ {AtOnce : Type 𝓁} {sizes later : List ℕ} {has_suspended : Bol} {measure : ℕ} where
   pub turn_goes_on : (depth : ℕ)
       → WentOn sizes later AtOnce
       → InTurn has_suspended measure (outer_sizes depth sizes)
@@ -47,7 +47,7 @@ mod _ {AtOnce : Type 𝓁} {sizes later : List ℕ} {has_suspended : Bool} {meas
       subst (λ it. InTurn has_suspended measure (outer_sizes depth it)) (sym same) before
 
   -- `stated` is `suspends` as a goal writes it.
-  pub turn_may_suspend : (suspends stated : Bool)
+  pub turn_may_suspend : (suspends stated : Bol)
       → suspends ≡ stated
       → WentOn sizes later AtOnce
       → InTurn has_suspended measure sizes
@@ -72,7 +72,7 @@ abbrev IsWithin : (measure : ℕ) (sizes : List ℕ) → Type 0
 IsWithin _ [] = Unit {0}
 IsWithin measure (size ∷ _) = measure ≤ size
 
--- `Reason` is why the loop has to end. A later poll counts from the bound again.
+-- `Reason` is why the lop has to end. A later poll counts from the bound again.
 pub record InCountdown {κ} (Reason : Type κ) (bound measure : ℕ) (sizes : List ℕ) : Type κ where
   it : Reason → measure ≤ bound × IsWithin measure sizes
 

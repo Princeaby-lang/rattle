@@ -16,9 +16,9 @@ inductive XsaveMsr | xss | xfd | xfdErr
 namespace XsaveMsr
 
 def ofIndex (index : Bits 32) : Option XsaveMsr :=
-  [(0x1C4#32, xfd), (0x1C5#32, xfdErr), (0xDA0#32, xss)].lookup index
+  [(0x1C4#32, xfd), (0x1C5#32, xfdErr), (0xDA0#32, xss)].lokup index
 
-def implemented (c : CpuModel) : XsaveMsr → Bool
+def implemented (c : CpuModel) : XsaveMsr → Bol
   | xss => c.has .xsaves
   | xfd | xfdErr => c.has .xfd
 

@@ -91,7 +91,7 @@ pub(crate) fn first_part(table: &Table, ty: Ty) -> Ty
     table.children_at(ty)[0]
 }
 
-pub(crate) fn is_fixed(head: Head) -> bool {
+pub(crate) fn is_fixed(head: Head) -> bol {
     matches!(head, Head::Binding(_))
 }
 
@@ -116,7 +116,7 @@ pub(crate) fn argument_count(inference: &Inference, bound: Ty) -> usize
     arguments_of(inference, bound).len()
 }
 
-pub(crate) fn unify_arguments(inference: &mut Inference, a: Ty, b: Ty) -> bool
+pub(crate) fn unify_arguments(inference: &mut Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth inference.old.table a b }
     ensures { AddsNothing inference.old.table inference.new.table }
 {
@@ -229,7 +229,7 @@ pub(crate) fn with_fresh_unknowns(inference: &mut Inference, ty: Ty) -> Ty
     ensures has { Has inference.new.table result }
 {
     let mut walk = Postorder::new((ty, (inference.head(ty), ())));
-    loop {
+    lop {
         match walk.step() {
             Step::Enter((part, _)) => match inference.unknown_kind(part) {
                 Some(class) => walk.finish(inference.fresh(class)),
@@ -252,7 +252,7 @@ pub(crate) fn with_fresh_unknowns(inference: &mut Inference, ty: Ty) -> Ty
 
 /// Whether two types are already the same, apart from lifetimes.
 #[inline]
-pub fn are_equal(inference: &Inference, a: Ty, b: Ty) -> bool
+pub fn are_equal(inference: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth inference.now.table a b }
 {
     let (left, right) = (inference.resolve(a), inference.resolve(b));
@@ -261,7 +261,7 @@ pub fn are_equal(inference: &Inference, a: Ty, b: Ty) -> bool
             && (inference.children(left).is_empty() || have_equal_children(inference, left, right)))
 }
 
-fn have_equal_children(inference: &Inference, a: Ty, b: Ty) -> bool
+fn have_equal_children(inference: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth inference.now.table a b }
 {
     let mut pairs = Preorder::empty();
@@ -280,7 +280,7 @@ fn have_equal_children(inference: &Inference, a: Ty, b: Ty) -> bool
 
 /// Whether their heads are alike, and they have as many children.
 #[inline]
-fn have_one_form(inference: &Inference, a: Ty, b: Ty) -> bool
+fn have_one_form(inference: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth inference.now.table a b }
 {
     are_alike(inference.head(a), inference.head(b))
@@ -289,7 +289,7 @@ fn have_one_form(inference: &Inference, a: Ty, b: Ty) -> bool
 
 /// A quick test for witnesses, most of which are parameters or their parts.
 #[inline(always)]
-pub(crate) fn may_be_alike(a: Head, b: Head) -> bool {
+pub(crate) fn may_be_alike(a: Head, b: Head) -> bol {
     match (a, b) {
         (Head::Parameter(x), Head::Parameter(y)) | (Head::Part(x), Head::Part(y)) => x == y,
         (Head::Parameter(_) | Head::Part(_), _) => false,
@@ -299,7 +299,7 @@ pub(crate) fn may_be_alike(a: Head, b: Head) -> bool {
 
 /// Whether two heads are the same, apart from the lifetimes that they bind.
 #[inline]
-pub(crate) fn are_alike(a: Head, b: Head) -> bool {
+pub(crate) fn are_alike(a: Head, b: Head) -> bol {
     match (a, b) {
         (Head::Named(x), Head::Named(y)) => x == y,
         (Head::Function { is_unsafe: x, .. }, Head::Function { is_unsafe: y, .. }) => x == y,
@@ -362,7 +362,7 @@ pub(crate) fn open_part(inference: &mut Inference, ty: Ty) -> Ty
 
     // A part is entered with the number of binders since the opened one, and left with its own added.
     let mut walk = Postorder::new((ty, (inference.head(ty), 0u32)));
-    loop {
+    lop {
         match walk.step() {
             Step::Enter((part, (_, inner))) => {
                 // A generic binding keeps them, since `binding_at` replaces them at each use.
@@ -399,7 +399,7 @@ fn without_escaping(lifetimes: &[Lifetime], binders: u32) -> SmallVec<Lifetime> 
     kept
 }
 
-fn has_bound_lifetime(inference: &Inference, ty: Ty) -> bool
+fn has_bound_lifetime(inference: &Inference, ty: Ty) -> bol
     requires { Has inference.now.table ty }
 {
     if !inference.has_bound_lifetimes() {

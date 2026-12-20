@@ -23,7 +23,7 @@ evaluate() {
   if [ -e "$1" ]; then cat > /dev/null; return; fi
   define "Step$1" "${@:2}"
   ${TIME:-} "$ANTT" nf --whole --step-limit 400000000000 --memory-limit 256GiB \
-    ${room:+--process-memory $room} "src/Step$1.antt" value > "$1.out" 2> "$1.log" || { cat "$1.log" >&2; exit 255; }
+    ${rom:+--process-memory $rom} "src/Step$1.antt" value > "$1.out" 2> "$1.log" || { cat "$1.log" >&2; exit 255; }
   if grep -o '^record {failures = [^[][^;]*' "$1.out" >&2; then exit 255; fi
   mv "$1.out" "$1"
 }
@@ -34,7 +34,7 @@ each() {
   local jobs=$JOBS gibibytes=${JOB_MEMORY:-4}
   cat > calls
   for (( ; jobs > 1; jobs /= 2, gibibytes *= 2)); do
-    room=${gibibytes}GiB xargs -a calls -P $jobs -I {} \
+    rom=${gibibytes}GiB xargs -a calls -P $jobs -I {} \
       bash -c "bash -euo pipefail -c '$1 {}' 2>> errors || echo '{}'" > again
     mv again calls
   done

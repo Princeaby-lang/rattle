@@ -9,13 +9,13 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Clock use ResumesIn
 from Rattle.linux.specs.Lemmas.Follows.Calls use Finishes
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay, Wp
-from Rattle.linux.specs.Lemmas.Follows.Group use Feels, Mood, dying
+from Rattle.linux.specs.Lemmas.Follows.Group use Feels, Mod, dying
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     assigned_other, assigned_own, queue_keeps, seating_keeps, unchanged, wp_bind, wp_chance, wp_get,
     wp_get_modify, wp_if, wp_pure, wp_request, wp_same, wp_when
 from Rattle.linux.specs.Lemmas.Follows.Scene use
     Local, Scene, Sees, Setup, ends_with, is_leaving, one_seat, processor_of, sleeps_on
-from Rattle.linux.specs.Lemmas.Follows.Signals.Exit use doomed_may_leave, wp_exit_thread
+from Rattle.linux.specs.Lemmas.Follows.Signals.Exit use domed_may_leave, wp_exit_thread
 from Rattle.linux.specs.Lemmas.Follows.Signals.Held use same_masks_hold
 from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use
     contains_without, updated, updated_lets_through, updated_other
@@ -42,17 +42,17 @@ from X86.Base.Bits use Bits, Byte, toNat
 use X86.Base.Table
 from X86.Base.Table use Table
 from X86.Init use eqBits, eqNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌
-from X86.Proofs.Basics use beq_false_of_ne, by_option, get_set_other, get_set_same
-from X86.Proofs.Unfold use all
+from X86.Profs.Basics use beq_false_of_ne, by_option, get_set_other, get_set_same
+from X86.Profs.Unfold use all
 from X86.State.Regs use Gpr, UserRegs, eqGpr, rax
 from X86.State.Tiles use Tiles
 use X86.Std.List
 use X86.Std.Option
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use KernelChoice
 from X86User.Linux.Monad use M, anyBits, void
 from X86User.Linux.Return use
-    State-deliveryFuel, clobberOnReturn, deliver, deliverLoop, deliverOrLeave, deliverSignal,
+    State-deliveryFuel, clobberOnReturn, deliver, deliverLop, deliverOrLeave, deliverSignal,
     exitLeaving, exitOrDeliver, exitToUser, handleRestart, leavesSignals, restoreMaskAndReturn,
     restoreMaskThen, restoreSavedMask, returnLive, setRestart, unlessGroupExit
 from X86User.Linux.Rseq use refreshRseq
@@ -64,7 +64,7 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq
-from std.Bool use Bool, false, false≢true, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some
@@ -106,7 +106,7 @@ resumes_with _ context result _ it = record {
 }
 
 never_alive : {setup : Setup} {slot : ℕ} {local : Local setup} {A : Type 0}
-    → local.mood ≡ dying
+    → local.mod ≡ dying
     → (now : Scene setup) → Sees slot local now
     → now.kernel.groupExit ≡ none
     → A
@@ -131,20 +131,20 @@ after_restoring slot group = record group {
 
 pub restores_mask : {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
     → Sees slot stay.local now
-    → (mood : Mood) → Feels now.world slot mood (after_restoring slot now.kernel.current)
+    → (mod : Mod) → Feels now.world slot mod (after_restoring slot now.kernel.current)
     → Becomes slot stay now
         (restoreSavedMask slot now.kernel)
         now.events
-        (record stay.local { mood = mood })
+        (record stay.local { mod = mod })
 unfolding restoreSavedMask changeMask unpick updateTask
-restores_mask {slot} stay {now} sees mood feels =
+restores_mask {slot} stay {now} sees mod feels =
     let keeps : KeepsIdentity restored = λ _. (refl, refl, λ it. it, refl) in
     let holds = same_masks_hold slot restored sees.scene.group λ _ unsaved. rw unsaved in
     let old =
       updated_is_group slot restored keeps sees.scene.group holds
         λ _ mask. (refl, rw mask.0 mask.1) in
     let group = after_restoring slot now.kernel.current in
-    changes_group stay sees group mood
+    changes_group stay sees group mod
       (record {
         is_usual = old.is_usual;
         are_default = old.are_default;
@@ -182,13 +182,13 @@ restores_mask {slot} stay {now} sees mood feels =
       feels
 
 mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
-    (sees : Sees slot stay.local now) (is_dying : stay.local.mood ≡ dying) where
+    (sees : Sees slot stay.local now) (is_dying : stay.local.mod ≡ dying) where
   still_dying : (group : ProcessState)
       → group.groupExit ≡ now.kernel.groupExit
-      → Feels now.world slot stay.local.mood group
+      → Feels now.world slot stay.local.mod group
   unfolding Feels
   still_dying group same =
-      subst (λ mood. Feels now.world slot mood group) (sym is_dying)
+      subst (λ mod. Feels now.world slot mod group) (sym is_dying)
         (ap is_some same ∙ feels_as sees.knows dying is_dying)
 
 pub wp_return_live :
@@ -197,12 +197,12 @@ pub wp_return_live :
     → (State.task kernel slot).rseq ≡ 0 # 64
     → ((junk : Bits 896) → Returns (clobber context junk) stay)
     → Wp slot Returns Fails (returnLive slot context kernel) stay
-unfolding returnLive refreshRseq clobberOnReturn anyBits choose
+unfolding returnLive refreshRseq clobberOnReturn anyBits chose
 wp_return_live _ _ off h = wp_bind _ _ (
     wp_when _ _ (λ on. absurd (grind_qf only (on, off)))
       λ _.
         wp_bind _ _
-          (wp_request (KernelReq.choose (KernelChoice.bits 896)) λ junk _. wp_pure (h junk)))
+          (wp_request (KernelReq.chose (KernelChoice.bits 896)) λ junk _. wp_pure (h junk)))
 
 mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup}
     (awake : sleeps_on stay.local.task ≡ none) where
@@ -221,7 +221,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
             λ status ending. (_, learns stay sees dying (ap is_some ending),
               simp ending (
                 wp_exit_thread status
-                  (doomed_may_leave slot (record stay.local { mood = dying }) awake refl))))
+                  (domed_may_leave slot (record stay.local { mod = dying }) awake refl))))
 
   mod _ {Returns : UserRegs → Stay setup → Type 0} where
     pub wp_exit_to_user : (context : UserRegs)
@@ -240,7 +240,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
 abbrev pub last_pass :
     (slot : ℕ) (trap : List (ℕ × List Byte)) → (Option Sigaction → UserRegs) → M UserRegs
 last_pass slot trap regs = KernelProg.bind get λ kernel.
-    deliverLoop slot trap false (λ last. restoreMaskAndReturn slot (last none)) regs
+    deliverLop slot trap false (λ last. restoreMaskAndReturn slot (last none)) regs
       (State-deliveryFuel kernel)
 
 mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup}
@@ -263,7 +263,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
       → Wp slot Returns Fails (deliverOrLeave slot kernel regs) stay
   unfolding deliverOrLeave leavesSignals
   wp_deliver_or_leave kernel regs restores delivers =
-      let either : (leaves : Bool)
+      let either : (leaves : Bol)
           → Wp slot Returns Fails
               (if leaves
                 then restoreMaskThen slot (regs none) (deliverSignal slot (regs none))
@@ -277,7 +277,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
 
   may_set_restart : {now : Scene setup}
       → Sees slot stay.local now
-      → (test : Bool) (restart : Restart)
+      → (test : Bol) (restart : Restart)
       → Becomes slot stay now
           (if test then setRestart slot restart now.kernel else now.kernel)
           now.events stay.local
@@ -297,46 +297,46 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
   pub wp_deliver : (trap : List (ℕ × List Byte)) (regs : Option Sigaction → UserRegs)
       → ((left : ℕ)
           → Wp slot Returns Fails
-              (deliverLoop slot trap true (last_pass slot trap) regs (suc (suc left)))
+              (deliverLop slot trap true (last_pass slot trap) regs (suc (suc left)))
               stay)
       → Wp slot Returns Fails (deliver slot trap regs) stay
-  unfolding deliver choose
+  unfolding deliver chose
   wp_deliver trap regs h =
       let after = last_pass slot trap in
       let enough : (turns : ℕ)
           → 2 ≤ turns
-          → Wp slot Returns Fails (deliverLoop slot trap true after regs turns) stay =
+          → Wp slot Returns Fails (deliverLop slot trap true after regs turns) stay =
         λ turns many.
           let same : suc (suc (turns - 2)) ≡ turns = omega in
-          subst (λ n. Wp slot Returns Fails (deliverLoop slot trap true after regs n) stay) same
+          subst (λ n. Wp slot Returns Fails (deliverLop slot trap true after regs n) stay) same
             (h (turns - 2)) in
       wp_bind _ _ (
         wp_get λ now _. wp_bind _ _ (
-          wp_request (KernelReq.choose KernelChoice.retries) λ (more : ℕ) _.
+          wp_request (KernelReq.chose KernelChoice.retries) λ (more : ℕ) _.
             enough (State-deliveryFuel now.kernel + more) unfold State-deliveryFuel in omega))
 
   -- ## In a process that is ending
 
-  mod _ (awake : sleeps_on stay.local.task ≡ none) (is_dying : stay.local.mood ≡ dying) where
-    pub loop_dies :
+  mod _ (awake : sleeps_on stay.local.task ≡ none) (is_dying : stay.local.mod ≡ dying) where
+    pub lop_dies :
         (trap : List (ℕ × List Byte)) (after : (Option Sigaction → UserRegs) → M UserRegs)
         (regs : Option Sigaction → UserRegs) (left : ℕ)
-        → Wp slot Returns Fails (deliverLoop slot trap true after regs (suc left)) stay
-    unfolding deliverLoop void
-    loop_dies _ _ _ _ =
+        → Wp slot Returns Fails (deliverLop slot trap true after regs (suc left)) stay
+    unfolding deliverLop void
+    lop_dies _ _ _ _ =
         wp_bind _ _ (wp_bind _ _ (wp_unless_ending awake λ now sees. never_alive is_dying now sees))
 
-    pub any_loop_dies :
+    pub any_lop_dies :
         (trap : List (ℕ × List Byte)) (regs : Option Sigaction → UserRegs) (left : ℕ)
-        → Wp slot Returns Fails (deliverLoop slot trap true (last_pass slot trap) regs left) stay
-    unfolding deliverLoop void
-    any_loop_dies trap regs (suc left) = loop_dies trap (last_pass slot trap) regs left
-    any_loop_dies trap regs zero = wp_bind _ _ (
+        → Wp slot Returns Fails (deliverLop slot trap true (last_pass slot trap) regs left) stay
+    unfolding deliverLop void
+    any_lop_dies trap regs (suc left) = lop_dies trap (last_pass slot trap) regs left
+    any_lop_dies trap regs zero = wp_bind _ _ (
         wp_get λ now _.
           let fuel = State-deliveryFuel now.kernel in
           let same : fuel ≡ suc (fuel - 1) = unfold State-deliveryFuel in omega only in
           wp_same _
-            (ap (deliverLoop slot trap false (λ last. restoreMaskAndReturn slot (last none)) regs)
+            (ap (deliverLop slot trap false (λ last. restoreMaskAndReturn slot (last none)) regs)
               same)
             (wp_bind _ _
               (wp_bind _ _ (wp_unless_ending awake λ later sees. never_alive is_dying later sees))))
@@ -344,7 +344,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
     pub delivery_dies :
         (context : UserRegs) → Wp slot Returns Fails (deliverSignal slot context) stay
     unfolding deliverSignal
-    delivery_dies _ = wp_deliver _ _ λ left. loop_dies _ _ _ (suc left)
+    delivery_dies _ = wp_deliver _ _ λ left. lop_dies _ _ _ (suc left)
 
     pub exit_leaving_dies :
         (context : UserRegs) → Wp slot Returns Fails (exitLeaving slot context) stay
@@ -358,7 +358,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
     unfolding restoreMaskThen refreshRseq
     restoring_dies context more h = wp_bind _ _ (
         wp_get_modify _ λ now sees. (stay.local,
-          restores_mask stay sees stay.local.mood (still_dying stay sees is_dying _ refl),
+          restores_mask stay sees stay.local.mod (still_dying stay sees is_dying _ refl),
           let own = State.task now.kernel slot in
             wp_if
               (Option.any (λ (mask : U64). mask != own.blocked) own.savedMask
@@ -371,9 +371,9 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
         → Wp slot Returns Fails (deliverOrLeave slot kernel regs) stay
     leaving_dies kernel regs =
         wp_deliver_or_leave kernel regs (restoring_dies _ _ (delivery_dies _))
-          (wp_deliver _ _ λ left. loop_dies _ _ _ (suc left))
+          (wp_deliver _ _ λ left. lop_dies _ _ _ (suc left))
 
-    pub exiting_dies : (context : UserRegs) (waited : Bool) (kernel : State)
+    pub exiting_dies : (context : UserRegs) (waited : Bol) (kernel : State)
         → Wp slot Returns Fails (exitOrDeliver slot context waited kernel) stay
     unfolding exitOrDeliver
     exiting_dies context waited kernel =
@@ -476,7 +476,7 @@ mod _ {setup : Setup} {slot : ℕ} (registers : Registers) (service : Service) w
                     | inl it ↦ inl (same ∙ it)
                     | inr it ↦ inr (it.0, same ∙ it.1)
                   ];
-                  mood = knows.mood;
+                  mod = knows.mod;
                   reserved = knows.reserved;
                   drained = knows.drained;
                   seen = knows.seen;
@@ -485,7 +485,7 @@ mod _ {setup : Setup} {slot : ℕ} (registers : Registers) (service : Service) w
           knows = record {
             seat = first.knows.seat;
             task = inl (assigned_own process.tasks local.id new);
-            mood = first.knows.mood;
+            mod = first.knows.mod;
             reserved = first.knows.reserved;
             drained = first.knows.drained;
             seen =

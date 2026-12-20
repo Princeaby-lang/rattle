@@ -11,7 +11,7 @@ use base::{IdVec, ItemId, ItemPath, Name};
 use codegen::Named;
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{Job, into_pieces, run_all};
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeSet;
 
 /// What decides which parts a definition takes.
@@ -23,8 +23,8 @@ struct Citations {
     beside: Vec<(ItemId, Key)>,
     /// The parts that the others take.
     parts: BTreeSet<usize>,
-    /// Whether it cites an author's proof.
-    has_lemma: bool,
+    /// Whether it cites an author's prof.
+    has_lemma: bol,
 }
 
 /// Some of a module's definitions. They have their real parts once they have their citations.
@@ -62,25 +62,25 @@ impl Hiding {
         self.bind_parts(library, definitions, &citations, generated)
     }
 
-    /// The same, with the pool's help.
+    /// The same, with the pol's help.
     #[never_panics]
     pub fn rewrite_on(
         &mut self,
         library: &ItemPath,
         generated: &mut Module,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Vec<Taking> {
         if self.changes_nothing() {
             return Vec::new();
         }
         let pieces = self.pieces(library, generated.take_definitions());
-        let (definitions, citations) = parallel::unzip(run_all(pool, pieces));
+        let (definitions, citations) = parallel::unzip(run_all(pol, pieces));
         let (definitions, citations) = (parallel::concat(definitions), parallel::concat(citations));
         self.bind_parts(library, definitions, &citations, generated)
     }
 
     #[never_panics]
-    fn changes_nothing(&self) -> bool {
+    fn changes_nothing(&self) -> bol {
         self.parts.is_empty() && self.restated.is_empty()
     }
 
@@ -210,7 +210,7 @@ impl Hiding {
         &[]
     }
 
-    /// As far as `taken` has them so far. An author's proof is offered the law of each reader that its citer
+    /// As far as `taken` has them so far. An author's prof is offered the law of each reader that its citer
     /// takes.
     #[never_panics]
     fn unknown_parts_of(&self, citations: &Citations) -> Numbers {

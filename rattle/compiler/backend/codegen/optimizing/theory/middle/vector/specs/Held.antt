@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop whose cells stay in registers. A cell is some bytes at one address in all of the loop's
+-- A lop whose cells stay in registers. A cell is some bytes at one address in all of the lop's
 -- turns. The target's turn reads and writes them in a register, loads them before its first turn
 -- and stores them after its last.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
@@ -13,7 +13,7 @@ from Rattle.mid.types use Addr, Inst, Operand, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs, of_test, output
 from Rattle.vector_theory.specs.Stepping use From
 from Rattle.vector_theory.specs.Turns use
-    Files, Located, Loop, Orderly, Row, Unwritten, Upto, carries, gives, inst_of, loads, skips,
+    Files, Located, Lop, Orderly, Row, Unwritten, Upto, carries, gives, inst_of, loads, skips,
     stores
 from Rattle.walk_theory.specs.Walked use Wordy
 from Rattle.wide_run.specs.Processor use Within
@@ -21,23 +21,23 @@ from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, not, true
+from std.Bol use Bol, cond, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
 -- the cells, by number: where each lies, its width, its register, the address that finds it, and
--- whether the loop writes it
+-- whether the lop writes it
 pub record Cells : Type 0 where
   pub len : ℕ
   pub at : ℕ → ℕ
   pub w : ℕ → Width
   pub reg : ℕ → Reg
   pub addr : ℕ → Addr
-  pub stored : ℕ → Bool
+  pub stored : ℕ → Bol
 
 abbrev pub size_of : Cells → ℕ → ℕ
 size_of c k = bytes (width (c.w k))
@@ -46,7 +46,7 @@ size_of c k = bytes (width (c.w k))
 abbrev pub Clear : ℕ → ℕ → ℕ → ℕ → Type 0
 Clear a n b o = (z : ℕ) → Within a n z → Within b o z → ⊥
 
--- the lines before the loop load the first n cells, and those after it store them
+-- the lines before the lop load the first n cells, and those after it store them
 abbrev pub loads_of : Cells → ℕ → List Line
 loads_of c zero = []
 loads_of c (suc n) = loads_of c n ++ [ plain (Inst.Load (c.w n) (c.reg n) (c.addr n)) ]
@@ -60,15 +60,15 @@ stores_of c zero = []
 stores_of c (suc n) = stores_of c n ++ store_of c n
 
 -- what the row u stores from r fits the width, whenever the rows before it have run
-abbrev pub Fits : Loop → ℕ → Reg → Width → Type 0
+abbrev pub Fits : Lop → ℕ → Reg → Width → Type 0
 Fits l u r w = (w ≡ Width.W64) ⊎ From l u λ area F j. F (suc j) r.id < 256 ^ bytes (width w)
 
-mod _ (c : Cells) (place : ℕ → ℕ → ℕ) (N : ℕ) (l : Loop) where
+mod _ (c : Cells) (place : ℕ → ℕ → ℕ) (N : ℕ) (l : Lop) where
   -- in each of the first N turns the row u touches just the cell k
   abbrev pub OnCell : ℕ → ℕ → Width → Type 0
   OnCell u k w = (k < c.len) × (c.w k ≡ w) × ((j : ℕ) → j < N → place u j ≡ c.at k)
 
-  -- in none of the first N turns does the row touch a cell that the loop writes
+  -- in none of the first N turns does the row touch a cell that the lop writes
   abbrev pub SparesStored : ℕ → Width → Type 0
   SparesStored u w =
       (j k : ℕ)
@@ -107,17 +107,17 @@ mod _ (c : Cells) (place : ℕ → ℕ → ℕ) (N : ℕ) (l : Loop) where
   Twins u (x ∷ xs) [] = ⊥
   Twins u (x ∷ xs) (y ∷ ys) = Twin u x y × Twins (u + 1) xs ys
 
--- the register holds what the loop found there, or a row before the row u writes it
-abbrev pub FedBy : (ℕ → Bool) → Loop → ℕ → ℕ → Type 0
+-- the register holds what the lop found there, or a row before the row u writes it
+abbrev pub FedBy : (ℕ → Bol) → Lop → ℕ → ℕ → Type 0
 FedBy old l u r =
     Passes (old r)
     ⊎ ((v : ℕ) × (y : Row) × (v < u)
         × (get_elem? l.rows v ≡ some y)
         × (output (inst_of y) ≡ some r))
 
--- What the target's loop rests on, of a run of N turns from ρ₀, the target having ρ₁ before the
+-- What the target's lop rests on, of a run of N turns from ρ₀, the target having ρ₁ before the
 -- lines that load the cells. The registers below base are the source's.
-pub record Holding (old : ℕ → Bool) (l : Loop) (c : Cells) (place : ℕ → ℕ → ℕ) (N area base : ℕ)
+pub record Holding (old : ℕ → Bol) (l : Lop) (c : Cells) (place : ℕ → ℕ → ℕ) (N area base : ℕ)
     (ρ₀ ρ₁ : Regs) (body : List Inst) : Type 0 where
   pub orderly : Orderly [] l.rows
   pub wordy : All (λ x. Wordy (plain (inst_of x))) l.rows

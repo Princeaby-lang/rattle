@@ -14,7 +14,7 @@ from Rattle.common.specs.Lemmas.Symbols use length_symbol-holds
 from Rattle.format.specs.Bits use bits, lsb
 from Rattle.format.specs.Deflate use copy_back, fixed_distances, fixed_lengths
 from Rattle.lemmas.specs.Base use
-    Bool, List, [], ap, append-nil, append_assoc, ap₂, drop, drop_at, eqb, false, get_elem?, get_or,
+    Bol, List, [], ap, append-nil, append_assoc, ap₂, drop, drop_at, eqb, false, get_elem?, get_or,
     get_or-chunk, length, lengths, none, refl, some, subst, suc, sym, take, take-append-drop,
     take-append-le, take-take, take_read, true, yes_eqb, yes_leb, ℕ, ◌%◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌,
     ◌<◌, ◌==◌, ◌^◌, ◌∙◌, ◌∷◌, ◌≡◌, ◌≤◌
@@ -64,7 +64,7 @@ padded_within all bytes n is short =
     omega (lengths, ap length is, length-padding all, length-bits bytes)
 
 -- BFINAL and BTYPE
-abbrev pub IsHead : (last : Bool) (kind head : ℕ) → Type 0
+abbrev pub IsHead : (last : Bol) (kind head : ℕ) → Type 0
 IsHead last kind head = (head < 8) × (head / 2 ≡ kind) × (eqb (head % 2) 1 ≡ last)
 
 mod _ where
@@ -73,7 +73,7 @@ mod _ where
   pub no_blocks : Decodes false [] []
   no_blocks more whole = refl
 
-  block_added : (last : Bool) (kind head : ℕ) (old body start now : List ℕ)
+  block_added : (last : Bol) (kind head : ℕ) (old body start now : List ℕ)
       → IsHead last kind head
       → Decodes false old start
       → ((more : List ℕ)
@@ -124,7 +124,7 @@ stored_read pad xs more out len nlen short whole sizes bytes =
     ∙ ap {B = Decoded} (λ l. some (out ++ l, more))
         (ap₂ bytes_of (sym sizes.0) (sym (append-nil (bits xs))) ∙ bytes_of-bits xs [] bytes)
 
-pub stored_added : (last : Bool) (head : ℕ) (old input : List ℕ) (at len to : ℕ)
+pub stored_added : (last : Bol) (head : ℕ) (old input : List ℕ) (at len to : ℕ)
     → IsHead last 0 head
     → (len ≤ 65535) × (to ≡ at + len) × (to ≤ length input)
     → Bytes input
@@ -244,7 +244,7 @@ mod _ (near far : List ℕ) (will_do : WillDo near far) (input : List ℕ) where
           refl
 
 mod _ (near far tokens : List ℕ) (will_do : WillDo near far) (has : All (IsCoded near far) tokens)
-    (last : Bool) (head : ℕ) (old : List ℕ) where
+    (last : Bol) (head : ℕ) (old : List ℕ) where
   pub fixed_added :
       IsHead last 1 head
       → (near ≡ fixed_lengths) × (far ≡ fixed_distances)

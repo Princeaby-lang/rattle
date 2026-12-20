@@ -11,7 +11,7 @@ from Rattle.blocks.crate.needs {𝓁} use
     sink-impl-Cursor-put_turns-returns-clause-inside-goal,
     sink-impl-Cursor-put_turns-returns-clause-bits-goal,
     sink-impl-Cursor-put_turns-returns-clause-coded-goal,
-    sink-impl-Cursor-put_turns-returns-clause-room-goal, sink-impl-Sink-a-new-returns-goal,
+    sink-impl-Cursor-put_turns-returns-clause-rom-goal, sink-impl-Sink-a-new-returns-goal,
     sink-impl-Sink-a-drain-returns-clause-same-goal,
     sink-impl-Sink-a-drain-returns-clause-place-goal,
     sink-impl-Sink-a-rewind-returns-clause-bits-goal, sink-impl-Sink-a-put-returns-goal,
@@ -19,12 +19,12 @@ from Rattle.blocks.crate.needs {𝓁} use
     sink-impl-Sink-a-put_tokens-tokens-preserved-goal, sink-impl-Sink-a-finish-returns-goal
 from Rattle.blocks.crate.needs {𝓁} use sink-impl-Cursor-put-at-cast-self as AtStore
 from Rattle.blocks.crate.needs {𝓁} use sink-impl-Cursor-put_turns-at-cast-self as AtTurns
-from Rattle.blocks.crate.proofs.HeaderLaws use and_and
-from Rattle.blocks.crate.proofs.SinkLaws use
+from Rattle.blocks.crate.profs.HeaderLaws use and_and
+from Rattle.blocks.crate.profs.SinkLaws use
     All-append, All-cons, all_bits-append, at_the_end, bytes_moved, cut_back, drained,
     length-stream, nothing_written, one_and_more, rest_fits, says_both, says_itself, stream_more,
     two_more, two_parts, word_stored, written_more
-from Rattle.blocks.crate.proofs.WideSpells use Wrote, by_turns
+from Rattle.blocks.crate.profs.WideSpells use Wrote, by_turns
 from Rattle.blocks.specs use
     All, Filling, IsCoded, IsToken, Says, Stream, all_bits, and, bits, lsb, stream, token_bits,
     written
@@ -52,7 +52,7 @@ pub sink-impl-Cursor-put-returns-clause-bits : sink-impl-Cursor-put-returns-clau
 sink-impl-Cursor-put-returns-clause-bits k =
     let j = joined k.at-cast-self in
     rw (k.end-self, k.end-buffer, k.store64.ensures.value, written_more)
-      (word_stored _ _ _ _ j.0 j.1 _ _ k.requires.room.0 omega)
+      (word_stored _ _ _ _ j.0 j.1 _ _ k.requires.rom.0 omega)
 
 pub sink-impl-Cursor-put_pairs-pairs-init : sink-impl-Cursor-put_pairs-pairs-init-goal
 sink-impl-Cursor-put_pairs-pairs-init k = grind (ops, drop_all)
@@ -90,7 +90,7 @@ turned k =
       λ i h. rw get_or-drop (k.requires.shaped (k.args.from + i) (omega lengths)) in
     subst (Wrote _ _ _ _) (sym (rw k.split_at.ensures.rest at k.put_wide-done.ensures.value)) (
       by_turns _ _ _ _ (k.ranges.s-invariant.wide k.requires.wide) _ shaped _ _ 0 _ _
-        (omega, (k.requires.room.0, c.fits, c.few), sym (append-nil _), λ i h. absurd omega))
+        (omega, (k.requires.rom.0, c.fits, c.few), sym (append-nil _), λ i h. absurd omega))
 
 pub sink-impl-Cursor-put_turns-cast-self : sink-impl-Cursor-put_turns-cast-self-goal
 sink-impl-Cursor-put_turns-cast-self k = grind (ops, (turned k).1)
@@ -115,9 +115,9 @@ pub sink-impl-Cursor-put_turns-returns-clause-coded :
     sink-impl-Cursor-put_turns-returns-clause-coded-goal
 sink-impl-Cursor-put_turns-returns-clause-coded k = rw drop-take (turned k.at-cast-self).3
 
-pub sink-impl-Cursor-put_turns-returns-clause-room :
-    sink-impl-Cursor-put_turns-returns-clause-room-goal
-sink-impl-Cursor-put_turns-returns-clause-room k = grind (ops, (turned k.at-cast-self).1)
+pub sink-impl-Cursor-put_turns-returns-clause-rom :
+    sink-impl-Cursor-put_turns-returns-clause-rom-goal
+sink-impl-Cursor-put_turns-returns-clause-rom k = grind (ops, (turned k.at-cast-self).1)
 
 pub sink-impl-Sink-a-new-returns : sink-impl-Sink-a-new-returns-goal
 sink-impl-Sink-a-new-returns k = grind (ops, drop_all, nothing_written)
@@ -153,8 +153,8 @@ pub sink-impl-Sink-a-put-returns : sink-impl-Sink-a-put-returns-goal
 sink-impl-Sink-a-put-returns k =
     let f = k.fields_of-self in
     let c = f.cursor in
-    let new = k.borrow-make_room.new in
-    let at = k.make_room-at.result in
+    let new = k.borrow-make_rom.new in
+    let at = k.make_rom-at.result in
     let all : Filling = record { last = f.out.last; bytes = f.out.bytes ++ take c.at f.buffer } in
     k.end-self
     ∙ ap (stream new) cc

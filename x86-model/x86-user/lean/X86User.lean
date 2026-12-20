@@ -4,11 +4,11 @@ module
 
 public import X86
 public import X86User.Theorems
-public import X86User.Proofs.Fair
-public import X86User.Proofs.Interp
-public import X86User.Proofs.Load
-public import X86User.Proofs.Plain
-public import X86User.Proofs.Reach
-public import X86User.Proofs.Subset
-public import X86User.Proofs.Tidy
-public import X86User.Proofs.ValidHost
+public import X86User.Profs.Fair
+public import X86User.Profs.Interp
+public import X86User.Profs.Load
+public import X86User.Profs.Plain
+public import X86User.Profs.Reach
+public import X86User.Profs.Subset
+public import X86User.Profs.Tidy
+public import X86User.Profs.ValidHost

@@ -6,7 +6,7 @@
 ghost {
   from Rattle.check_rename.specs.Tracks use
     Bodied, BranchEnd, CasesGo, Common, EdgeGo, Ended, Entered, FreeStep, Gets, Havocked, Lined,
-    OtherGo, PairedLines, PairsRoom, ReadList, ReadOps, RunsAlike, Skipped, SwitchEnd, Took, Walked,
+    OtherGo, PairedLines, PairsRom, ReadList, ReadOps, RunsAlike, Skipped, SwitchEnd, Tok, Walked,
     WroteList, addr_two, gpr, ids, pair_of, pairs_one, pairs_pair, pairs_store, pairs_two, test_two
 };
 ghost { from Rattle.equation_func.specs.Keeping use steady_rows };
@@ -69,7 +69,7 @@ fn write(st: &mut State, source: Reg, target: Reg)
 }
 
 /// Whether the two runs are of one length and lie in their tables.
-fn same_runs(run: Run, run2: Run) -> bool
+fn same_runs(run: Run, run2: Run) -> bol
     ensures { RunsAlike result run run2 }
 {
     run.len == run2.len && run::within(run, LISTS) && run::within(run2, LISTS)
@@ -119,7 +119,7 @@ fn write_all(st: &mut State, source: &Func, target: &Func, run: Run, run2: Run)
 
 /// Takes the instruction where it is one that either function may have alone, and says whether it
 /// is.
-fn step_if_unpaired(side: &mut Side, inst: &Inst) -> bool
+fn step_if_unpaired(side: &mut Side, inst: &Inst) -> bol
     requires { SideFit side.old }
     ensures { FreeStep side.old side.new inst.now result }
 {
@@ -148,8 +148,8 @@ fn skip(side: &mut Side, f: &Func, from: usize, end: usize) -> usize
 }
 
 fn take(st: &mut State, p: &Pairs)
-    requires { StateFit st.old × PairsRoom p.now }
-    ensures { Took st.old st.new p.now }
+    requires { StateFit st.old × PairsRom p.now }
+    ensures { Tok st.old st.new p.now }
 {
     st.differ |= !p.alike;
     for k in 0..p.nreads {
@@ -170,9 +170,9 @@ struct Two {
 }
 
 /// A line that reads two operands and writes a register.
-fn read_two(st: &mut State, alike: bool, x: Two, dst: Reg, dst2: Reg)
+fn read_two(st: &mut State, alike: bol, x: Two, dst: Reg, dst2: Reg)
     requires { StateFit st.old }
-    ensures { Took st.old st.new (pairs_two alike x dst dst2) }
+    ensures { Tok st.old st.new (pairs_two alike x dst dst2) }
 {
     st.differ |= !alike;
     read(st, x.a, x.a2);
@@ -181,9 +181,9 @@ fn read_two(st: &mut State, alike: bool, x: Two, dst: Reg, dst2: Reg)
 }
 
 /// Reads two operands, with no write.
-fn read_pair(st: &mut State, alike: bool, x: Two)
+fn read_pair(st: &mut State, alike: bol, x: Two)
     requires { StateFit st.old }
-    ensures { Took st.old st.new (pairs_pair alike x) }
+    ensures { Tok st.old st.new (pairs_pair alike x) }
 {
     st.differ |= !alike;
     read(st, x.a, x.a2);
@@ -191,9 +191,9 @@ fn read_pair(st: &mut State, alike: bool, x: Two)
 }
 
 /// A store: reads the parts of its address, and then what it stores.
-fn read_store(st: &mut State, alike: bool, x: Two, src: Operand, src2: Operand)
+fn read_store(st: &mut State, alike: bol, x: Two, src: Operand, src2: Operand)
     requires { StateFit st.old }
-    ensures { Took st.old st.new (pairs_store alike x src src2) }
+    ensures { Tok st.old st.new (pairs_store alike x src src2) }
 {
     st.differ |= !alike;
     read(st, x.a, x.a2);
@@ -262,34 +262,34 @@ fn test_parts(a: Test, b: Test) -> Two
 }
 
 /// A line that reads a register and writes one.
-fn read_one(st: &mut State, alike: bool, src: Reg, src2: Reg, dst: Reg, dst2: Reg)
+fn read_one(st: &mut State, alike: bol, src: Reg, src2: Reg, dst: Reg, dst2: Reg)
     requires { StateFit st.old }
-    ensures { Took st.old st.new (pairs_one alike src src2 dst dst2) }
+    ensures { Tok st.old st.new (pairs_one alike src src2 dst dst2) }
 {
     st.differ |= !alike;
     read(st, Operand::Reg { reg: src }, Operand::Reg { reg: src2 });
     write(st, dst, dst2);
 }
 
-fn same_op(a: BinOp, b: BinOp, s: Size, t: Size) -> bool
+fn same_op(a: BinOp, b: BinOp, s: Size, t: Size) -> bol
     ensures { result ≡ true → (a ≡ b) × (s ≡ t) }
 {
     a == b && s == t
 }
 
-fn same_width(a: Width, b: Width) -> bool
+fn same_width(a: Width, b: Width) -> bol
     ensures { result ≡ true → a ≡ b }
 {
     a == b
 }
 
-fn same_cond(a: Cond, b: Cond, w: Width, v: Width) -> bool
+fn same_cond(a: Cond, b: Cond, w: Width, v: Width) -> bol
     ensures { result ≡ true → (a ≡ b) × (w ≡ v) }
 {
     a == b && w == v
 }
 
-fn same_access(w: Width, v: Width, a: Addr, b: Addr) -> bool
+fn same_access(w: Width, v: Width, a: Addr, b: Addr) -> bol
     ensures { result ≡ true → (w ≡ v) × ((k : ℕ) → addr_shape k a ≡ addr_shape k b) }
 {
     w == v && insts::same_addr_shape(a, b)
@@ -297,7 +297,7 @@ fn same_access(w: Width, v: Width, a: Addr, b: Addr) -> bool
 
 /// Takes two lines of the commonest kinds, where they are of one kind, with no list of pairs. That
 /// saves about 1 in 200 of the instructions of an optimized build.
-fn common(st: &mut State, a: &Inst, b: &Inst) -> bool
+fn common(st: &mut State, a: &Inst, b: &Inst) -> bol
     requires { StateFit st.old }
     ensures { Common st.old st.new a.now b.now result }
 {
@@ -722,7 +722,7 @@ fn end(st: &mut State, entries: &Entries, source: &Func, target: &Func, term: &T
             Term::Return { values: values2 } => read_all(st, source, target, values, values2),
             _ => st.differ = true,
         },
-        // No proof needs this. It keeps the trap that ends a run which is not proved.
+        // No prof needs this. It keeps the trap that ends a run which is not proved.
         Term::Stuck => match *term2 {
             Term::Stuck => {}
             _ => st.differ = true,
@@ -732,7 +732,7 @@ fn end(st: &mut State, entries: &Entries, source: &Func, target: &Func, term: &T
 
 /// Adds to `st.needs` what must hold at the block's start for the two functions to do the same
 /// in it and to meet the steady equations and those of the block that follows. False where no
-/// equations are enough, or a table has no room.
+/// equations are enough, or a table has no rom.
 pub fn walk(
     st: &mut State,
     entries: &Entries,
@@ -740,7 +740,7 @@ pub fn walk(
     source: &Func,
     target: &Func,
     block: Label,
-) -> bool
+) -> bol
     requires {
         StateFit st.old
         × EntriesOk entries.now source.now.nblocks

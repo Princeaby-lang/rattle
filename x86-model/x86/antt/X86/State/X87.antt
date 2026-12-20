@@ -7,7 +7,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, List, [], addBits, eqBits, false, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌,
+  Bol, List, [], addBits, eqBits, false, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌,
   ◌+◌, ◌==◌, ◌∷◌,
 }
 use X86.State.Mxcsr.{
@@ -22,22 +22,22 @@ pub record X87Control : Type 0 where
   pub precision : Bits 2
   pub mode : RoundMode
   -- Stored, with no effect.
-  pub infinity : Bool
+  pub infinity : Bol
 
 pub record X87Status : Type 0 where
   pub raised : FloatExceptions
-  pub stackFault : Bool
-  pub c0 : Bool
-  pub c1 : Bool
-  pub c2 : Bool
-  pub c3 : Bool
+  pub stackFault : Bol
+  pub c0 : Bol
+  pub c1 : Bol
+  pub c2 : Bol
+  pub c3 : Bol
   -- The register at the top of the stack.
   pub top : Bits 3
 
 pub record X87 : Type 0 where
   -- By physical number, not stack position.
   pub reg : Table (Bits 3) (Bits 80)
-  pub inUse : Table (Bits 3) Bool
+  pub inUse : Table (Bits 3) Bol
   pub control : X87Control
   pub status : X87Status
   pub lastOpcode : Bits 11
@@ -73,7 +73,7 @@ X87Status-ofBits x = record {
 }
 
 -- An unmasked exception waits to be reported.
-unfoldable pub pending : (f : X87) → Bool
+unfoldable pub pending : (f : X87) → Bol
 pending f =
     FloatExceptions-toBits f.status.raised &&& ~~~ FloatExceptions-toBits f.control.masked != 0 # 6
 
@@ -109,7 +109,7 @@ physical f i = f.status.top + i.depth
 
 -- One bit per register, set if it is in use.
 unfoldable pub shortTags : (f : X87) → Bits 8
-shortTags f = Bits.ofLanes 8 1 λ r. Bits.ofBool 1 (Table.get f.inUse (Bits.ofNat 3 r))
+shortTags f = Bits.ofLanes 8 1 λ r. Bits.ofBol 1 (Table.get f.inUse (Bits.ofNat 3 r))
 
 unfoldable pub withShortTags : (f : X87) (x : Bits 8) → X87
 withShortTags f x = record f { inUse = Table.ofFn λ r. Bits.bit x (Bits.toNat r) }
@@ -143,14 +143,14 @@ initial = record {
   lastDs = 0 # 16;
 }
 
-unfoldable pub holds : (f : X87) (i : StackPos) → Bool
+unfoldable pub holds : (f : X87) (i : StackPos) → Bol
 holds f i = Table.get f.inUse (physical f i)
 
 unfoldable pub st : (f : X87) (i : StackPos) → Bits 80
 st f i = Table.get f.reg (physical f i)
 
 -- One of these exceptions is raised and unmasked.
-unfoldable pub stopped : (f : X87) (stops : List FloatException) → Bool
+unfoldable pub stopped : (f : X87) (stops : List FloatException) → Bol
 stopped f stops = List.any stops λ e. Table.get f.status.raised e && ! Table.get f.control.masked e
 
 -- Keep the old control word if an exception is pending.

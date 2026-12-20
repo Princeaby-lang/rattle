@@ -9,8 +9,8 @@ from Rattle.base.contracts {𝓁} use item-ItemId-impl-PartialEq-members as ids
 use Rattle.std.specs.Collections.Hashed as hashed
 from Rattle.std.specs.Collections.Hashed use value_of
 from Rattle.std_lemmas.specs.Maps use get
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -24,17 +24,17 @@ mod _ {V : Type 0} where
   same_values _ [] = refl
   same_values key (first ∷ rest) = grind_qf only (same_test key first.0, same_values key rest)
 
-  pub same_lookup :
-      (map : hashed.Map ℕ V) (key : ℕ) → hashed.lookup map (ids.eq key) ≡ get eqb map key
-  same_lookup map key = same_values key (hashed.entries map)
+  pub same_lokup :
+      (map : hashed.Map ℕ V) (key : ℕ) → hashed.lokup map (ids.eq key) ≡ get eqb map key
+  same_lokup map key = same_values key (hashed.entries map)
 
   pub assigned : {hash : ℕ → ℕ → Type 0} (old new : hashed.Map ℕ V) (key : ℕ) {value : Option V}
       → hashed.Assigns ids.eq hash (ids.eq key) value old new
       → (other : ℕ) → get eqb new other ≡ cond (eqb key other) value (get eqb old other)
   assigned old new key {value} it other =
-      sym (same_lookup new other)
-      ∙ it.lookups other
-      ∙ ap₂ (λ test later. cond test value later) (same_test key other) (same_lookup old other)
+      sym (same_lokup new other)
+      ∙ it.lokups other
+      ∙ ap₂ (λ test later. cond test value later) (same_test key other) (same_lokup old other)
 
   pub has_none : (map : hashed.Map ℕ V) → hashed.IsEmptyMap map → (key : ℕ) → get eqb map key ≡ none
-  has_none map empty key = sym (same_lookup map key) ∙ ap (hashed.value_of (ids.eq key)) empty.0
+  has_none map empty key = sym (same_lokup map key) ∙ ap (hashed.value_of (ids.eq key)) empty.0

@@ -32,21 +32,21 @@ from Rattle.walk_theory.specs.Lemmas.Words use line_word
 from Rattle.walk_theory.specs.Walked use NotIn, Wordy, writes
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update-lt, update_other
+from RattleLemmas.Profs.Memory use update-lt, update_other
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete as dec_eq
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- no line writes a register of the scope
-abbrev pub Apart : (ℕ → Bool) → List Line → Type 0
+abbrev pub Apart : (ℕ → Bol) → List Line → Type 0
 Apart sc ys = All (λ l. All (λ r. ¬ Passes (sc r)) (writes l)) ys
 
 -- the registers of the scope hold what they did
-abbrev pub Agrees : (ℕ → Bool) → Regs → Regs → Type 0
+abbrev pub Agrees : (ℕ → Bol) → Regs → Regs → Type 0
 Agrees sc ρ τ = (x : ℕ) → Passes (sc x) → τ x ≡ ρ x
 
 out_of_list : (Q : ℕ → Type 0) (o : Option ℕ) (d : ℕ)
@@ -88,11 +88,11 @@ mod _ (area : ℕ) (m : Mem) where
         (λ τ b. After-map ys τ K L f b) a
 
   -- what stays true of a state through lines that write outside the scope
-  abbrev pub Fine : Regs → Names → (ℕ → Bool) → List Fact → Regs → Regs → Type 0
+  abbrev pub Fine : Regs → Names → (ℕ → Bol) → List Fact → Regs → Regs → Type 0
   Fine ρ ε sc fs ρ₀ σ = Sound area σ m × AllHold area ρ σ ε m fs × Agrees sc ρ₀ σ
 
   pub After-frame :
-      (ρ : Regs) (ε : Names) (sc : ℕ → Bool) (fs : List Fact) (ρ₀ : Regs) (ys : List Line)
+      (ρ : Regs) (ε : Names) (sc : ℕ → Bol) (fs : List Fact) (ρ₀ : Regs) (ys : List Line)
       (τ : Regs) (K : Regs → Type 0)
       → All (Speaks sc) fs
       → All Wordy ys
@@ -137,7 +137,7 @@ mod _ (area : ℕ) (m : Mem) where
       on (some (write n)) e b ih = b
 
 -- where the second word follows from the first, at any state that agrees
-abbrev pub Linked : (ℕ → Bool) → List Fact → List Fact → Word → Operand → Word → Word → Type 0
+abbrev pub Linked : (ℕ → Bol) → List Fact → List Fact → Word → Operand → Word → Word → Type 0
 Linked sc fs gs p o q r =
     (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under fs area ρ ρ' ε m
@@ -151,7 +151,7 @@ Linked sc fs gs p o q r =
 
 -- two rules in turn
 pub Gets-then :
-    (sc sc' : ℕ → Bool) (c : Fact) (fs gs hs : List Fact) (ys zs : List Line) (o o' : Operand)
+    (sc sc' : ℕ → Bol) (c : Fact) (fs gs hs : List Fact) (ys zs : List Line) (o o' : Operand)
     (p q r : Word)
     → Speaks sc c
     → All (Speaks sc) fs
@@ -182,21 +182,21 @@ Gets-then sc sc' c fs gs hs ys zs o o' p q r spc speaks wy ap speaks' wz az firs
           (After-frame area m ρ ε sc' gs τ zs τ _ speaks' wz az fine₁ next)
 
 -- ---- more facts, a wider scope
-abbrev pub Inside : (ℕ → Bool) → (ℕ → Bool) → Type 0
+abbrev pub Inside : (ℕ → Bol) → (ℕ → Bol) → Type 0
 Inside sc sc' = (x : ℕ) → Passes (sc x) → Passes (sc' x)
 
 pub Tells-more : (fs gs : List Fact) (x : Fact) → Tells fs x → Tells (gs ++ fs) x
 Tells-more fs gs x t area ρ ρ' ε m under =
     t area ρ ρ' ε m (under.0, (All-split (Holds area ρ ρ' ε m) gs fs under.1).1)
 
-pub Speaks-more : (sc sc' : ℕ → Bool) → Inside sc sc' → (f : Fact) → Speaks sc f → Speaks sc' f
+pub Speaks-more : (sc sc' : ℕ → Bol) → Inside sc sc' → (f : Fact) → Speaks sc f → Speaks sc' f
 Speaks-more sc sc' inside f s r out = s r λ t. out (inside r t)
 
-pub Has-more : (sc sc' : ℕ → Bool) → Inside sc sc' → (o : Operand) → Has sc o → Has sc' o
+pub Has-more : (sc sc' : ℕ → Bol) → Inside sc sc' → (o : Operand) → Has sc o → Has sc' o
 Has-more sc sc' inside (Operand.Reg d) h = inside d.id h
 Has-more sc sc' inside (Operand.Imm n) h = h
 
-pub Defined-more : (fs gs : List Fact) (sc sc' : ℕ → Bool) (r : ℕ) (i : Inst)
+pub Defined-more : (fs gs : List Fact) (sc sc' : ℕ → Bol) (r : ℕ) (i : Inst)
     → Inside sc sc'
     → Defined fs sc r i
     → Defined (gs ++ fs) sc' r i
@@ -213,12 +213,12 @@ imm_Reg n d e =
     true≢false (ap (λ (o : Operand). elim o [ Operand.Reg x ↦ false | Operand.Imm k ↦ true ]) e)
 
 -- an operand of the scope names nothing out of it
-pub Has-speaks : (sc : ℕ → Bool) (o : Operand) → Has sc o → (r : ℕ) → ¬ Passes (sc r) → NotIn r o
+pub Has-speaks : (sc : ℕ → Bol) (o : Operand) → Has sc o → (r : ℕ) → ¬ Passes (sc r) → NotIn r o
 Has-speaks sc (Operand.Reg d) h r out = λ e. out (subst (λ (n : ℕ). Passes (sc n)) e h)
 Has-speaks sc (Operand.Imm n) h r out = tt
 
 pub Reg-Has :
-    (sc : ℕ → Bool) (x : Reg) (o : Operand) → Operand.Reg x ≡ o → Has sc o → Passes (sc x.id)
+    (sc : ℕ → Bol) (x : Reg) (o : Operand) → Operand.Reg x ≡ o → Has sc o → Passes (sc x.id)
 Reg-Has sc x o e h = subst (Has sc) (sym e) h
 
 -- what narrowing tells
@@ -238,7 +238,7 @@ Narrowed-knows v v' k (Operand.Reg d) n r ρ was now_k = elim (dec_eq d.id r) [
 ]
 
 pub Knows-Narrowed :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v v' : Values) (o : Operand) (k : Known)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v v' : Values) (o : Operand) (k : Known)
     → Knows fs sc out v
     → Narrowed v v' o k
     → Has sc o
@@ -258,7 +258,7 @@ Knows-Narrowed fs sc out v v' o k h n has =
     }
 
 -- ---- a scope by another name
-pub Knows-scope : (fs : List Fact) (sc sc' : ℕ → Bool) (out : Func) (v : Values)
+pub Knows-scope : (fs : List Fact) (sc sc' : ℕ → Bol) (out : Func) (v : Values)
     → Inside sc sc'
     → Inside sc' sc
     → Knows fs sc out v
@@ -273,7 +273,7 @@ Knows-scope fs sc sc' out v there back h = record {
 }
 
 pub Told-scope :
-    (fs : List Fact) (sc sc' : ℕ → Bool) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc sc' : ℕ → Bol) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
     → Inside sc sc'
     → Inside sc' sc
     → Told fs sc out v t d b
@@ -289,22 +289,22 @@ Told-scope fs sc sc' out v t d b there back h = record {
 }
 
 -- ---- the scope that lines widen
-pub cond_l : (b c : Bool) → Passes b → Passes (cond b true c)
+pub cond_l : (b c : Bol) → Passes b → Passes (cond b true c)
 cond_l true c t = tt
 cond_l false c t = absurd t
 
-pub cond_r : (b c : Bool) → Passes c → Passes (cond b true c)
+pub cond_r : (b c : Bol) → Passes c → Passes (cond b true c)
 cond_r true c t = tt
 cond_r false c t = t
 
-pub cond_either : (b c : Bool) → Passes (cond b true c) → Passes b ⊎ Passes c
+pub cond_either : (b c : Bol) → Passes (cond b true c) → Passes b ⊎ Passes c
 cond_either true c t = inl tt
 cond_either false c t = inr t
 
-pub widen-Inside : (sc : ℕ → Bool) (ys : List Line) → Inside sc (widen sc ys)
+pub widen-Inside : (sc : ℕ → Bol) (ys : List Line) → Inside sc (widen sc ys)
 widen-Inside sc ys x t = cond_l (sc x) (written_by ys x) t
 
-pub widen_none : (sc : ℕ → Bool) → Inside (widen sc []) sc
+pub widen_none : (sc : ℕ → Bol) → Inside (widen sc []) sc
 widen_none sc x t = elim (cond_either (sc x) false t) [ inl a ↦ a | inr b ↦ absurd b ]
 
 written_l :
@@ -336,7 +336,7 @@ written_either (l ∷ ys) zs x t =
 
 -- the scope widened twice
 pub widen_twice :
-    (sc : ℕ → Bool) (ys zs : List Line) → Inside (widen (widen sc ys) zs) (widen sc (ys ++ zs))
+    (sc : ℕ → Bol) (ys zs : List Line) → Inside (widen (widen sc ys) zs) (widen sc (ys ++ zs))
 widen_twice sc ys zs x t = elim (cond_either (widen sc ys x) (written_by zs x) t) [
   | inl a ↦ elim (cond_either (sc x) (written_by ys x) a) [
     | inl b ↦ cond_l (sc x) (written_by (ys ++ zs) x) b
@@ -346,7 +346,7 @@ widen_twice sc ys zs x t = elim (cond_either (widen sc ys x) (written_by zs x) t
 ]
 
 pub widen_once :
-    (sc : ℕ → Bool) (ys zs : List Line) → Inside (widen sc (ys ++ zs)) (widen (widen sc ys) zs)
+    (sc : ℕ → Bol) (ys zs : List Line) → Inside (widen sc (ys ++ zs)) (widen (widen sc ys) zs)
 widen_once sc ys zs x t = elim (cond_either (sc x) (written_by (ys ++ zs) x) t) [
   | inl a ↦ cond_l (widen sc ys x) (written_by zs x) (cond_l (sc x) (written_by ys x) a)
   | inr b ↦ elim (written_either ys zs x b) [
@@ -410,7 +410,7 @@ Landed-none (Dest.Reg d) r = λ t. absurd t
 Landed-none Dest.Fresh r = tt
 
 -- an operand of the scope reads the same at a later state
-pub Agrees-Has : (sc : ℕ → Bool) (ρ τ : Regs) (o : Operand)
+pub Agrees-Has : (sc : ℕ → Bol) (ρ τ : Regs) (o : Operand)
     → Has sc o
     → Agrees sc ρ τ
     → operand τ o ≡ operand ρ o
@@ -423,7 +423,7 @@ imm_not-Reg n d e =
 
 -- a rule that only reads: it gives an operand that holds the word already
 unfoldable pub Gave-read :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (dest : Dest) (p : Word) (r : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (dest : Dest) (p : Word) (r : Operand)
     → ToldAt fs sc w
     → Has sc r
     → Gets (current w.version.nth ∷ fs) p [] r []

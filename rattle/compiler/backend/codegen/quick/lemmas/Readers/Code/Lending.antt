@@ -8,7 +8,7 @@ from Rattle.flat.specs.Internal.Code.Lending use
     Plan, deadline, ended_by, is_lent, is_own, is_under, last_before, last_use, lasts, loan_of,
     loans_at, made_by, may_write, names, needs, positions, source_of, uses
 from Rattle.flat.specs.Internal.Code.Reading use
-    AreEarlier, Fits, IsReady, IsScope, MayStay, Source, frame_in, is_loop, is_made, owner_at,
+    AreEarlier, Fits, IsReady, IsScope, MayStay, Source, frame_in, is_lop, is_made, owner_at,
     planned, value_at
 from Rattle.flat.specs.Internal.Data use WasThere, kept_as, made_of
 from Rattle.flat.specs.Lemmas.Readers.Code.Folded use made_earlier, size_of_local, step_is_under
@@ -19,7 +19,7 @@ from Rattle.flat.specs.Types.FromCodeReader use Reader
 from Rattle.flat.types use
     data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer, from_code-Owner as Owner
 from Rattle.flat_ir.specs.Program use Encloses, further, shared
-from Rattle.flat_rules.specs.Lemmas.Reading.Building use AreApartFromResult, AreApartFromRoom
+from Rattle.flat_rules.specs.Lemmas.Reading.Building use AreApartFromResult, AreApartFromRom
 use Rattle.flat_rules.specs.Lemmas.Reading.Jumping
 from Rattle.flat_rules.specs.Lemmas.Reading.Jumping use AreBefore
 from Rattle.flat_rules.specs.Lemmas.Reading.Objects use AreApart, kept_lasts, lasting_is_apart
@@ -38,23 +38,23 @@ from RattleLists.Tests use all_hold, among, any-append, any_found, any_holds, is
 from RattleSpecializer.Code use Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use CanRun, Frame, Ready, also, at, local_of, operands_of
-from RattleSpecializer.Proofs.Spans use in_indices, of_indices
+from RattleSpecializer.Profs.Spans use in_indices, of_indices
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌≡◌
 
-either_way : (a b c d e f : Bool)
+either_way : (a b c d e f : Bol)
     → (a && ((b && c) || (d && e && f))) ≡ true
     → (a ≡ true) × (((b ≡ true) × (c ≡ true)) ⊎ ((d ≡ true) × (e ≡ true) × (f ≡ true)))
 either_way _ true true _ _ _ holds = (grind_qf only holds, inl (refl, refl))
 either_way _ _ _ _ _ _ holds =
     (grind_qf only holds, inr (grind_qf only holds, grind_qf only holds, grind_qf only holds))
 
-or_true : (test : Bool) → (test || true) ≡ true
+or_true : (test : Bol) → (test || true) ≡ true
 or_true true = refl
 or_true false = refl
 
@@ -416,9 +416,9 @@ mod _ {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ}
         record {
           depth = within.depth;
           storages = within.storages;
-          roots = within.roots;
+          rots = within.rots;
           variables = within.variables;
-          rooms = within.rooms;
+          roms = within.roms;
           loans = λ loan place listed is_home.
               let (earlier, kept) = lent_from_before loan place listed is_home in
               (earlier, kept onward);
@@ -480,15 +480,15 @@ mod _ {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ}
             absurd (cc only (writes, spared here (grind_qf only (below, is_later, still))))
         by_owner _ _ _ _ _ = refl
 
-    -- What is still lent lasts, or is in a room around this one.
-    pub apart_from_room : (object : ℕ)
+    -- What is still lent lasts, or is in a rom around this one.
+    pub apart_from_rom : (object : ℕ)
         → IsShared it object × AreHidden (loans_at frame plan before later)
         → ((value other until : ℕ)
             → (value < here) × (is_made r value ≡ true)
             → (owner_at r value ≡ Owner.Short other until) × (later ≤ until)
             → (other < shared) × Encloses it.program.objects other object)
-        → AreApartFromRoom it object (loans_at frame plan before later)
-    apart_from_room object (shares, hidden) inside loan listed =
+        → AreApartFromRom it object (loans_at frame plan before later)
+    apart_from_rom object (shares, hidden) inside loan listed =
         let (value, lent, same) = loans_in frame plan before later loan listed in
         let (below, made, owner) = lent_is_made value lent in
         (passes_in is_hidden _ loan hidden listed,
@@ -509,8 +509,8 @@ mod _ {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ}
             → (is_own owner || leb later (deadline frame value owner)) ≡ true
             → (other : ℕ) → IsKept it (made_by owner) other
             → AreApart it other object
-        by_owner value (Owner.Short room until) made is still other kept =
-            let (is_open, encloses) = inside value room until made (is, grind_qf only still) in
+        by_owner value (Owner.Short rom until) made is still other kept =
+            let (is_open, encloses) = inside value rom until made (is, grind_qf only still) in
             elim kept.how [
               | inl lasts ↦ lasting_is_apart it other object lasts shares
               | inr (_, around) ↦ inl (elim (around λ _ _ never. absurd (cc only never)) [
@@ -522,12 +522,12 @@ mod _ {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ}
         by_owner _ _ _ _ _ other kept =
             lasting_is_apart it other object (kept_lasts it _ other (refl, refl) kept) shares
 
-    -- What is lent as a loop starts is lent all through it.
-    pub lent_through_loop :
-        is_loop source here ≡ true
+    -- What is lent as a lop starts is lent all through it.
+    pub lent_through_lop :
+        is_lop source here ≡ true
         → later ≤ last_use frame here
         → AreAmong (loans_at frame plan before (suc here)) (loans_at frame plan before later)
-    lent_through_loop loops inside =
+    lent_through_lop lops inside =
         loans_among frame plan before before (suc here) later (λ _ is. is)
           λ value lent.
             let below = lent_is_earlier frame plan here early lent in
@@ -544,13 +544,13 @@ mod _ {source : Source} {it : Run} {plan : Plan} {r : Reader} {here : ℕ}
             → (is_own owner || leb later (deadline frame value owner)) ≡ true
         by_owner _ (Owner.Itself _) _ _ _ = refl
         by_owner _ (Owner.Short _ _) below still may =
-            grind_qf only (inside, may.1.loops here (below, grind_qf only still) loops)
+            grind_qf only (inside, may.1.lops here (below, grind_qf only still) lops)
         by_owner _ (Owner.Caller _) _ still may =
-            absurd (grind_qf only (loops, may.2 here (grind_qf only still)))
+            absurd (grind_qf only (lops, may.2 here (grind_qf only still)))
         by_owner _ (Owner.Variable _) below still may =
-            absurd (cc only (loops, may.2 here (grind_qf only (below, still))))
+            absurd (cc only (lops, may.2 here (grind_qf only (below, still))))
         by_owner _ Owner.Program below still may =
-            absurd (cc only (loops, may.1 here (grind_qf only (below, still))))
+            absurd (cc only (lops, may.1 here (grind_qf only (below, still))))
         by_owner _ Owner.Gone below still may = absurd (grind_qf only (below, still, may.1))
 
     pub is_new_to :

@@ -8,8 +8,8 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌-◌
 use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.contracts {𝓁} as private
 use Rattle.alloc.crate.goals {𝓁} as goals
-from Rattle.alloc.crate.proofs.Boxed.Objects {𝓁} use passing
-from Rattle.alloc.crate.proofs.Vec.Calls {𝓁} use
+from Rattle.alloc.crate.profs.Boxed.Objects {𝓁} use passing
+from Rattle.alloc.crate.profs.Vec.Calls {𝓁} use
     bounded, to_allocate, to_checked_size, to_from_parts
 use Rattle.alloc.crate.src
 from Rattle.alloc.specs.Heap use allocation, block
@@ -21,8 +21,8 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_latest_pointer, rew
 from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use calling_at
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms
-from Rattle.core.specs.Lemmas.Unsafe.Rooms {𝓁} use rooms_array
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms
+from Rattle.core.specs.Lemmas.Unsafe.Roms {𝓁} use roms_array
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slices_used
 from Rattle.core.specs.Lemmas.Written use fact_of, with_clause
 from Rattle.core.specs.Unsafe.Memory use element
@@ -46,13 +46,13 @@ from RattleSep.Statements.Scalars use as_non_null, as_raw, usize_result
 from RattleSep.Statements.Steps {𝓁} use computing, returning, typing
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use known_by
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use known_by
+from RattleStatements.Profs.Flors {𝓁} use may_call_at
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Observing use observed_always
 from RattleTypes.Slice {𝓁} use HasSlices
@@ -72,7 +72,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let len = length (unlisted array) in
       mono (array_places T count array p) (
         add_emp
-        ⨾ mono (along {x = 0} {y = count - len} (rooms T (element T p len)) (omega only is_length))
+        ⨾ mono (along {x = 0} {y = count - len} (roms T (element T p len)) (omega only is_length))
             (on_right _))
       ⨾ give (omega only is_length, is_capacity)
 
@@ -119,7 +119,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             in_space = omega only (span.in_space, size);
           }
           converting refl as_raw refl
-          storing "buffer" refl (rooms_array T is_array)
+          storing "buffer" refl (roms_array T is_array)
           have [ "buffer", "array" ] [ "buffer" ] (place_in array p _ (Array T g.N))
           stored ← learn [ "buffer" ] (array_facts T g.N array p)
           let models = unlisted array
@@ -133,7 +133,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 [ "buffer" ] "vec" refl itself
           returning refl
           leaving [ "vec" ] refl
-              (choosing _ _
+              (chosing _ _
                 (with_clause λ π. decoded_list (g.T.decode π) models refl))
 
   pub boxed-slice-in_same_block-by_hand : goals.boxed-slice-in_same_block
@@ -179,4 +179,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (to_from_parts G B τ t suits used uses g.T refl (met.1.0, lasts) met.1.1 p g.N g.N models stored.0.1)
                 [ "buffer" ] "vec" refl itself
           returning refl
-          leaving [ "vec" ] refl (choosing _ _ (with_clause λ π. decoded_list (g.T.decode π) models refl))
+          leaving [ "vec" ] refl (chosing _ _ (with_clause λ π. decoded_list (g.T.decode π) models refl))

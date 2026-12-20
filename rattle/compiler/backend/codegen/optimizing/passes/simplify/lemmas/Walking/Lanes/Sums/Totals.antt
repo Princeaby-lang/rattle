@@ -27,16 +27,16 @@ from Rattle.simplify.types use
     walk-state-Walk as Walk, walk-tables-value_table-Key as Key, walk-tables-values-Values as Values
 from Rattle.simplify_theory.specs.Uses use inputs
 from Rattle.walk_theory.specs.Facts use Fact, is
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use w16
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, length-set, set
 from native.Nat use add_comm
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -116,7 +116,7 @@ bytes_more ws n o ρ h =
 
 -- one word more in the list
 each_more :
-    (w : Walk) (P : List Fact → (ℕ → Bool) → Type 0) (ws : List Operand) (n : ℕ) (o : Operand)
+    (w : Walk) (P : List Fact → (ℕ → Bol) → Type 0) (ws : List Operand) (n : ℕ) (o : Operand)
     → n < length ws
     → ((k : ℕ) → k < n → Within w P (get_or ws k no_operand))
     → Within w P o
@@ -127,7 +127,7 @@ each_more w P ws n o h before last k l = elim (dec_lt k n) [
   | no above ↦ let e : k ≡ n = omega in rw (e, get_or-set_same ws n o no_operand h) last
 ]
 
-Within-then : (w : Walk) (P : List Fact → (ℕ → Bool) → Type 0) (a o : Operand)
+Within-then : (w : Walk) (P : List Fact → (ℕ → Bol) → Type 0) (a o : Operand)
     → Within w P a
     → Under_scope w a o
     → Within w P o
@@ -152,13 +152,13 @@ pub Listing-last : (w : Walk) (low high a b o : Operand) (f : Bytes)
     → Listed w low high (with_word f o)
 Listing-last w low high a b o f L few U =
     let (to_o, word) = U in
-    let room : f.len < length f.words = rw L.size few in
+    let rom : f.len < length f.words = rw L.size few in
     record {
       some_left = omega;
       few = omega;
       size = length-set f.words f.len o ∙ L.size;
       each =
-          each_more w (Both low high) f.words f.len o room L.each
+          each_more w (Both low high) f.words f.len o rom L.each
             (Within-then w (Both low high) a o L.left to_o);
       sum = λ fs sc told pre area ρ ρ' ε m under.
           let φ = m.space.floats in
@@ -168,7 +168,7 @@ Listing-last w low high a b o f L few U =
           let sum = L.sum fs sc told pre area ρ ρ' ε m under in
           let spread : word_sum (operand ρ' a) (operand ρ' b) ≡ byte_sum (operand ρ' o) =
             rw (is_low, is_high) (spread_sum φ (operand ρ' o)) in
-          rw (bytes_more f.words f.len o ρ' room)
+          rw (bytes_more f.words f.len o ρ' rom)
             (rw spread at sum ∙ ap (truncate w16) (add_comm _ _));
     }
 
@@ -186,7 +186,7 @@ Listing-next w low high a b x y o f L few X Y U =
     let (lhs_x, rhs_x, word_x, _) = dx in
     let (lhs_y, rhs_y, word_y, _) = dy in
     let (to_o, word) = U in
-    let room : f.len < length f.words = rw L.size few in
+    let rom : f.len < length f.words = rw L.size few in
     let P = Both low high in
     let in_rhs_x = Within-then w P a x.rhs L.left rhs_x in
     let in_rhs_y = Within-then w P b y.rhs L.right rhs_y in
@@ -195,7 +195,7 @@ Listing-next w low high a b x y o f L few X Y U =
       size = length-set f.words f.len o ∙ L.size;
       left = Within-then w P a x.lhs L.left lhs_x;
       right = Within-then w P b y.lhs L.right lhs_y;
-      each = each_more w P f.words f.len o room L.each (Within-then w P x.rhs o in_rhs_x to_o);
+      each = each_more w P f.words f.len o rom L.each (Within-then w P x.rhs o in_rhs_x to_o);
       sum = λ fs sc told pre area ρ ρ' ε m under.
           let φ = m.space.floats in
           let at_a = L.left.1 fs sc told pre in
@@ -212,16 +212,16 @@ Listing-next w low high a b x y o f L few X Y U =
             added_sum φ (operand ρ' x.lhs) (operand ρ' y.lhs) (operand ρ' x.rhs)
               (operand ρ' y.rhs) in
           let t = rw (← ax, ← by, spread) at added in
-          step_sum _ _ _ _ _ _ sum t (bytes_more f.words f.len o ρ' room);
+          step_sum _ _ _ _ _ _ sum t (bytes_more f.words f.len o ρ' rom);
     }
 
 -- ---- a move that the table tells of
-moved_input : (sc : ℕ → Bool) (x y : Reg)
+moved_input : (sc : ℕ → Bol) (x y : Reg)
     → Speaks sc (is x.id (Inst.Move x (Operand.Reg y)))
     → Passes (sc y.id)
 moved_input sc x y spoken = on (sc y.id) refl
   where
-    on : (b : Bool) → sc y.id ≡ b → Passes (sc y.id)
+    on : (b : Bol) → sc y.id ≡ b → Passes (sc y.id)
     on true e = rw e tt
     on false e = absurd ((spoken y.id λ t. rw e at t).1.0 refl)
 
@@ -259,7 +259,7 @@ MovedFrom-def w a d y c live def finds =
     rw is_x (MovedFrom-row w x y c live (rw is_x at finds))
 
 -- ---- a word that stands where z holds 0
-zero_by : (t : Bool) (n x v : ℕ) → t ≡ eqb n 0 → cond t (some x) none ≡ some v → (n ≡ 0) × (x ≡ v)
+zero_by : (t : Bol) (n x v : ℕ) → t ≡ eqb n 0 → cond t (some x) none ≡ some v → (n ≡ 0) × (x ≡ v)
 zero_by true n x v e same = (eq_of_Passes-eqb _ _ (rw (← e) tt), some-injective _ _ same)
 zero_by false n x v e same = absurd (none-ne-some v same)
 

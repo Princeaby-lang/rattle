@@ -10,9 +10,9 @@ from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLinuxSignatures.Signatures use has_flag
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 
 mod _ (descriptor : ℕ) where
@@ -53,14 +53,14 @@ position (negsuc n) = Err (cond (ltb n 4095) (suc n) 75)
 -- ---- `OpenOptions`
 
 pub record Options : Type 0 where
-  pub read : Bool
-  pub write : Bool
-  pub append : Bool
-  pub truncate : Bool
-  pub create : Bool
-  pub create_new : Bool
+  pub read : Bol
+  pub write : Bol
+  pub append : Bol
+  pub truncate : Bol
+  pub create : Bol
+  pub create_new : Bol
   pub mode : ℕ
-  -- More flags, which can't choose the access.
+  -- More flags, which can't chose the access.
   pub custom : ℕ
 
 abbrev pub no_options : Options
@@ -76,25 +76,25 @@ no_options = record {
 }
 
 -- Neither `O_ASYNC` nor `O_DIRECT`.
-abbrev pub may_add : (custom : ℕ) → Bool
+abbrev pub may_add : (custom : ℕ) → Bol
 may_add custom = not (has_flag custom 0x2000) && not (has_flag custom 0x4000)
 
 -- `O_CREAT` or `O_TMPFILE`.
-abbrev pub needs_mode : (custom : ℕ) → Bool
+abbrev pub needs_mode : (custom : ℕ) → Bol
 needs_mode custom = has_flag custom 0x40 || has_flag custom 0x40_0000
 
 mod _ (it : Options) where
-  abbrev pub writes : Bool
+  abbrev pub writes : Bol
   writes = it.write || it.append
 
-  abbrev pub creates : Bool
+  abbrev pub creates : Bol
   creates = it.create || it.create_new
 
-  abbrev pub truncates : Bool
+  abbrev pub truncates : Bol
   truncates = it.truncate && not it.create_new
 
   -- Otherwise `open` fails with no call.
-  abbrev pub are_valid : Bool
+  abbrev pub are_valid : Bol
   are_valid =
       cond writes (not (it.append && truncates)) (it.read && not creates && not truncates)
       && may_add it.custom
@@ -110,5 +110,5 @@ mod _ (it : Options) where
 
 -- ---- The clocks
 
-abbrev pub clock : (is_monotonic : Bool) → SystemRequest
+abbrev pub clock : (is_monotonic : Bol) → SystemRequest
 clock is_monotonic = request "clock_gettime" [ cond is_monotonic 1 0 ] []

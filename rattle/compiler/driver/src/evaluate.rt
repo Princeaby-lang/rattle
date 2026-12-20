@@ -28,13 +28,13 @@ use types::{ItemKind, Items, LangItem, Tested, WideBits};
 
 /// A batch reads this if it computes a value. Every change but one to a plain function's body touches it.
 pub fn evaluation_key() -> ItemId {
-    ItemId::root("const")
+    ItemId::rot("const")
 }
 
 /// The same, for a batch that may depend on more than it has noted. Only these follow every change in
 /// a codegen interface.
 pub fn unnoted_key() -> ItemId {
-    ItemId::root("static")
+    ItemId::rot("static")
 }
 
 /// A batch reads this if it needed the item to compute a value.
@@ -71,7 +71,7 @@ impl Loaded {
     }
 
     /// Whether running this constant's body on a processor does just what computing it did.
-    pub fn is_repeatable(&self, constant: ItemId) -> bool {
+    pub fn is_repeatable(&self, constant: ItemId) -> bol {
         !self.with_chosen_nans.contains(&lower::value_id(constant))
     }
 }
@@ -88,9 +88,9 @@ pub enum Pending {
 #[derive(Clone, Copy)]
 pub struct Target {
     pub id: ItemId,
-    pub writable: bool,
+    pub writable: bol,
     /// Whether computing it may read a static that holds a cell.
-    pub may_read_cells: bool,
+    pub may_read_cells: bol,
 }
 
 impl Pending {
@@ -120,7 +120,7 @@ impl Pending {
 ///
 /// The interpreter starts over whenever it lacks an item. To keep that from being quadratic, a run
 /// spends about as long as it has just wasted on loading ahead what its MIR mentions. An item that
-/// fails then, or costs too much, is left until the interpreter asks for it.
+/// fails then, or costs to much, is left until the interpreter asks for it.
 ///
 /// A long run may lack an item only near its end. So if any is untried, one run stops early.
 #[derive(Drop)]
@@ -133,7 +133,7 @@ pub struct Run {
     first_new: usize,
     /// The first of the owner's functions in the output.
     first_function: usize,
-    /// How far [`Run::find_kept`] has looked.
+    /// How far [`Run::find_kept`] has loked.
     next_kept: usize,
     /// An isolated run uses this instead of the shared program.
     private: Option<Box<PartialProgram>>,
@@ -143,9 +143,9 @@ pub struct Run {
     /// The steps that it may spend on loading ahead.
     credit: u64,
     /// Whether a run has stopped early.
-    had_trial: bool,
+    had_trial: bol,
     /// Whether the interpreter asked for the item that is being lowered.
-    is_blocked: bool,
+    is_blocked: bol,
 }
 
 impl Run {
@@ -173,7 +173,7 @@ impl Run {
         }
     }
 
-    pub fn is_done(&self) -> bool {
+    pub fn is_done(&self) -> bol {
         self.current.is_none() && self.pending.is_empty()
     }
 
@@ -315,7 +315,7 @@ impl Run {
                 return Ok(None);
             }
             Err(Outcome::Reached(limit)) => return Err(Error::Reached(limit)),
-            Err(Outcome::Aborted(AbortKind::TypeOverflow)) => return Err(Error::ConstantTooDeep),
+            Err(Outcome::Aborted(AbortKind::TypeOverflow)) => return Err(Error::ConstantToDeep),
             Err(Outcome::Aborted(AbortKind::UserAbort)) => {
                 return Err(Error::Computing(Stop::Aborts, self.calls.clone()));
             }
@@ -330,7 +330,7 @@ impl Run {
 
     /// Adds a function that was made for the owner, such as an upcast. Says whether `id` is one.
     /// The owner itself isn't, since a value that needs it is in a cycle.
-    fn load_own(&mut self, loaded: &mut Loaded, id: ItemId, out: &Lowered) -> bool {
+    fn load_own(&mut self, loaded: &mut Loaded, id: ItemId, out: &Lowered) -> bol {
         for (own, function) in out.functions().iter().skip(self.first_function) {
             if *own == id && id != self.owner {
                 either(&mut self.private, &mut loaded.program).add_function(id, function);
@@ -370,7 +370,7 @@ impl Run {
         tested: &mut Tested<'_>,
         loaded: &mut Loaded,
     ) -> Option<&'a Site> {
-        loop {
+        lop {
             let program = either(&mut self.private, &mut loaded.program);
             let id = program.next_untried()?;
             self.credit = self.credit.checked_sub(cost_of(scope, id))?;
@@ -515,7 +515,7 @@ fn load<'a>(
     } else if let Some(item) = items.find(id)
         && scope.definitions.is_local(id)
     {
-        let orders = field_order::choose(items, item, simple_types);
+        let orders = field_order::chose(items, item, simple_types);
         declare(scratch, tested, id, orders, &mut out)?;
     } else if items.find(id).is_none() && tested.items().find(id).is_some() {
         // It is a part of a closure that some function returns, and those keep their fields' order.
@@ -531,7 +531,7 @@ fn load<'a>(
 }
 
 /// A `const` block that each use runs again is computed as `[block; 0]`.
-fn is_only_a_check(declaration: &PackedDeclaration) -> bool {
+fn is_only_a_check(declaration: &PackedDeclaration) -> bol {
     if let Declaration::Static(it) = &declaration.get()
         && let mir::Ty::Term(index) = it.ty
     {
@@ -587,7 +587,7 @@ pub fn last_bits(lowered: &Lowered) -> Option<WideBits> {
 }
 
 /// Whether the last static may have a non-null pointer to nothing, as an empty `Vec` does.
-pub fn last_has_address(lowered: &Lowered) -> bool {
+pub fn last_has_address(lowered: &Lowered) -> bol {
     if let Some((_, last)) = lowered.declarations().last()
         && let Declaration::Static(it) = &last.get()
         && has_non_null(it)
@@ -601,8 +601,8 @@ pub fn last_has_address(lowered: &Lowered) -> bool {
     false
 }
 
-/// The same for a cell. A proof can read an atomic, if that is the whole value.
-pub fn last_has_cell(lowered: &Lowered, cell: ItemId) -> bool {
+/// The same for a cell. A prof can read an atomic, if that is the whole value.
+pub fn last_has_cell(lowered: &Lowered, cell: ItemId) -> bol {
     if let Some((_, last)) = lowered.declarations().last()
         && let Declaration::Static(it) = &last.get()
         && !type_of_part(it, &it.initial).is_some_and(is_atomic)
@@ -625,12 +625,12 @@ fn type_of_part(computed: &mir::Static<'_>, part: &Constant<'_>) -> Option<ItemI
     None
 }
 
-fn is_atomic(ty: ItemId) -> bool {
-    let atomic = ItemId::root("core").child("sync").child("atomic");
+fn is_atomic(ty: ItemId) -> bol {
+    let atomic = ItemId::rot("core").child("sync").child("atomic");
     ty == atomic.child("AtomicU32") || ty == atomic.child("plain").child("Atomic")
 }
 
-fn has_non_null(computed: &mir::Static<'_>) -> bool {
+fn has_non_null(computed: &mir::Static<'_>) -> bol {
     for term in computed.terms.clone() {
         if matches!(term, mir::Term::Type(mir::Ty::NonNull)) {
             return true;

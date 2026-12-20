@@ -6,11 +6,11 @@ mod Buffers {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Lemmas.Building.Lists use drop_one
 from Rattle.to_mid.specs.Lemmas.Open.Buffers use are_few, one_more_open, still_differ
-from RattleLemmas.Proofs.Rules use common_steps, elements
+from RattleLemmas.Profs.Rules use common_steps, elements
 from RattleLists.Elements use is_below
 from RattleLists.Members use in_front_or_last
 from native.List use take, take-suc, take_of_length-le
@@ -18,14 +18,14 @@ from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
 
-pub shared-buffers-count_open-loop-first-init : goal.shared-buffers-count_open-loop-first-init-goal
-shared-buffers-count_open-loop-first-init known = grind (usual, common_steps)
+pub shared-buffers-count_open-lop-first-init : goal.shared-buffers-count_open-lop-first-init-goal
+shared-buffers-count_open-lop-first-init known = grind (usual, common_steps)
 
-pub shared-buffers-count_open-loop-first-preserved :
-    goal.shared-buffers-count_open-loop-first-preserved-goal
-shared-buffers-count_open-loop-first-preserved known =
+pub shared-buffers-count_open-lop-first-preserved :
+    goal.shared-buffers-count_open-lop-first-preserved-goal
+shared-buffers-count_open-lop-first-preserved known =
     let terms = known.args.open_terms.now in
-    let next : known.first.result + 1 ≡ known.loop-first.first = omega in
+    let next : known.first.result + 1 ≡ known.lop-first.first = omega in
     let one =
       rw (next, bridge.element_is _ _ _ bridge.none known.element-open_terms.is) at
         (drop_one terms known.first.result bridge.none omega) in
@@ -79,27 +79,27 @@ shared-buffers-impl-Buffers-take-returns-clause-small known = omega (
     are_few known.ranges.self-invariant.differ known.ranges.self-invariant.are_open
       known.ranges.self-invariant.are_few)
 
-pub shared-buffers-position_of-loop-position-preserved :
-    goal.shared-buffers-position_of-loop-position-preserved-goal
-shared-buffers-position_of-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub shared-buffers-position_of-lop-position-preserved :
+    goal.shared-buffers-position_of-lop-position-preserved-goal
+shared-buffers-position_of-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_1 = sym (
-            bridge.element_is known.args.owners.now known.loop-position.position
+            bridge.element_is known.args.owners.now known.lop-position.position
               known.element-owners.value 0 known.element-owners.is) in
           let owners = known.args.owners.now in
-          let position = known.loop-position.position in
+          let position = known.lop-position.position in
           let next : position + 1 ≡ suc position = omega only in
           bridge.but known.len.result (
             simp (known.len.ensures.value, same_1)
               (rw (next,
                     take-suc owners position 0 (
                       (simp (known.len.ensures.value, same_1) at
-                        (bridge.beside known.len.result known.loop-position-test.is)).0))
+                        (bridge.beside known.len.result known.lop-position-test.is)).0))
                   λ listed.
                     elim (in_front_or_last (take position owners) _ known.args.local listed) [
                       | inl earlier ↦
@@ -116,8 +116,8 @@ shared-buffers-position_of-loop-position-preserved known =
 pub shared-buffers-position_of-returns-clause-missing :
     goal.shared-buffers-position_of-returns-clause-missing-goal
 shared-buffers-position_of-returns-clause-missing known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (λ _.
@@ -125,7 +125,7 @@ shared-buffers-position_of-returns-clause-missing known =
               (take_of_length-le known.args.owners.now (
                 omega only (
                   (simp known.len.ensures.value at
-                    (bridge.beside known.len.result known.loop-position-test.is)).0)))
+                    (bridge.beside known.len.result known.lop-position-test.is)).0)))
               at
               ((simp known.len.ensures.value at (bridge.beside known.len.result position-holds)).0),
           refl))

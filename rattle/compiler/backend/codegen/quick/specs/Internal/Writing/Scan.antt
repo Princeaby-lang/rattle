@@ -17,9 +17,9 @@ from Rattle.flat_machine.specs.Allocated use is_kept, may_hold
 from Rattle.flat_machine.specs.Live use may_jump
 from RattleLemmas.Bits use bit_value
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -47,7 +47,7 @@ abbrev pub tenant_at : List Tenant → (word : ℕ) → Tenant
 tenant_at tenants word =
     get_or tenants word (record { life = 0xffffffff; end = 0xffffffff; is_float = false })
 
-abbrev pub IsVacated : List Tenant → (word : ℕ) (is_float : Bool) (end call : ℕ) → Type 0
+abbrev pub IsVacated : List Tenant → (word : ℕ) (is_float : Bol) (end call : ℕ) → Type 0
 IsVacated tenants word is_float end call =
     (word < length tenants)
     × ((tenant_at tenants word).end < call)
@@ -92,9 +92,9 @@ Changes old new index value =
 pub record Plan : Type 0 where
   pub start : (life : ℕ) → ℕ
   pub end : (life : ℕ) → ℕ
-  pub is_float : (life : ℕ) → Bool
-  pub needs_home : (life : ℕ) → Bool
-  pub may_cross : (life : ℕ) → Bool
+  pub is_float : (life : ℕ) → Bol
+  pub needs_home : (life : ℕ) → Bol
+  pub may_cross : (life : ℕ) → Bol
   pub hint : (life : ℕ) → ℕ
   pub calls : List ℕ
   pub divisions : List ℕ
@@ -163,7 +163,7 @@ mod _ (plan : Plan) where
       (call : ℕ) × IsIn call plan.calls × (plan.end first < call) × (call ≤ plan.start second)
 
   -- It may take the slot of lives that ended before the call.
-  pub record MovesIn (life : ℕ) (is_float : Bool) (end call : ℕ) : Type 0 where
+  pub record MovesIn (life : ℕ) (is_float : Bol) (end call : ℕ) : Type 0 where
     pub is_needed : plan.needs_home life ≡ true
     pub kind : plan.is_float life ≡ is_float
     pub ends : plan.end life ≡ end
@@ -242,7 +242,7 @@ mod _ (plan : Plan) where
   Scans placed now s a = Scan placed now (registers s) (slots s) a
 
   -- It is this life's turn.
-  pub record IsDue (life position : ℕ) (is_float : Bool) : Type 0 where
+  pub record IsDue (life position : ℕ) (is_float : Bol) : Type 0 where
     pub is_needed : plan.needs_home life ≡ true
     pub starts : plan.start life ≡ position
     pub kind : plan.is_float life ≡ is_float
@@ -276,14 +276,14 @@ pub record Expires (old new : Allocator) (now : ℕ) : Type 0 where
   pub were_busy : (it : ℕ) → Has new.busy it → Has old.busy it
   pub have_ended : (it : ℕ) → Has old.busy it → Has new.busy it ⊎ ((holder_of old it).end ≤ now)
 
-abbrev pub HasRoom : Allocator → (more : ℕ) → Type 0
-HasRoom a more = a.frame_size + more < 2 ^ 32 - 1
+abbrev pub HasRom : Allocator → (more : ℕ) → Type 0
+HasRom a more = a.frame_size + more < 2 ^ 32 - 1
 
 -- The lives that have these registers are in the table.
 abbrev pub AreHeld : Allocator → Sweeper → (registers : ℕ) → Type 0
 AreHeld a s registers = (it : ℕ) → Has registers it → (holder_of a it).life < length s.lives
 
--- What the scan looks up is in its table.
+-- What the scan loks up is in its table.
 abbrev pub IsWithin : Allocator → Sweeper → Type 0
 IsWithin a s =
     (a.calls_left ≤ length a.calls) × (a.divisions_left ≤ length s.divisions) × AreHeld a s a.busy

@@ -15,7 +15,7 @@ const TEN: u64 = 10_000_000_000_000_000_000;
 
 fn trim(mut a: &[u64]) -> &[u64] { while let [r @ .., 0] = a { a = r } a }
 /// a += b; the carry out of a is returned. a is at least as long as b.
-fn add_to(a: &mut [u64], b: &[u64]) -> bool {
+fn add_to(a: &mut [u64], b: &[u64]) -> bol {
     let (low, high) = a.split_at_mut(b.len());
     let mut c = false;
     for (x, &y) in low.iter_mut().zip(b) { let (s, p) = x.overflowing_add(y); let (s, q) = s.overflowing_add(c as u64); *x = s; c = p | q }
@@ -97,7 +97,7 @@ fn long_div(a: &[u64], b: &[u64]) -> (Big, Big) {
             *x = d;
             c = (t >> 64) as u64 + under as u64;
         }
-        // The guess is right or one too high.
+        // The guess is right or one to high.
         if w[n] < c { g -= 1; add_to(&mut w[..n], v); }
         w[n] = 0;
         q[j] = g as u64;
@@ -115,10 +115,10 @@ impl Big {
     #[inline] pub fn of(n: u32) -> Big { S(n as u64) }
     /// From digits of 32 bits, the lowest first.
     pub fn of_words(ws: &[u32]) -> Big { Big::make(ws.chunks(2).map(|w| w[0] as u64 | (w.get(1).copied().unwrap_or(0) as u64) << 32).collect()) }
-    #[inline] pub fn is_zero(&self) -> bool { matches!(self, S(0)) }
+    #[inline] pub fn is_zero(&self) -> bol { matches!(self, S(0)) }
     #[inline] pub fn small(&self) -> Option<u32> { self.small64()?.try_into().ok() }
     #[inline] pub fn small64(&self) -> Option<u64> { if let S(x) = self { Some(*x) } else { None } }
-    /// Infinity where the number is too large.
+    /// Infinity where the number is to large.
     pub fn approx(&self) -> f64 {
         match self.digits() {
             [] => 0.0,
@@ -127,7 +127,7 @@ impl Big {
         }
     }
     #[inline]
-    pub fn le(&self, o: &Big) -> bool {
+    pub fn le(&self, o: &Big) -> bol {
         match (self, o) {
             (S(a), S(b)) => a <= b,
             (S(_), L(_)) => true,
@@ -197,7 +197,7 @@ impl Big {
     }
     pub fn decimal(&self) -> String {
         /// Writes x, which is below 10^(19 * 2^tens.len()); pad fills that width with zeros.
-        fn put(x: &Big, tens: &[Big], pad: bool, s: &mut String) {
+        fn put(x: &Big, tens: &[Big], pad: bol, s: &mut String) {
             let Some((t, tens)) = tens.split_last() else {
                 let x = x.small64().unwrap();
                 return s.push_str(&if pad { format!("{x:019}") } else { x.to_string() });

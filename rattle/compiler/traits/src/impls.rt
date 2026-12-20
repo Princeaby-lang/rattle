@@ -20,7 +20,7 @@ use crate::unclosed::entries_of;
 use base::{ItemId, KeyFilter, SmallVec};
 use limits::MAX_SCANNED_IMPLS;
 use parallel::{Shards, cheap_tasks};
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 use types::proved::Inference;
 use types::{
@@ -29,7 +29,7 @@ use types::{
 };
 use walk::Members;
 
-/// Each lookup is by one key, which hashes a trait and the head of `Self`. Two traits' keys can
+/// Each lokup is by one key, which hashes a trait and the head of `Self`. Two traits' keys can
 /// collide, so every reader has to compare an entry's trait. For one trait, the key decides the head.
 #[derive(Drop)]
 pub struct Impls {
@@ -37,7 +37,7 @@ pub struct Impls {
     rules: Vec<(ItemId, Rule)>,
     fallbacks: Vec<(ItemId, Fallback)>,
     /// Whether any impl is listed under `WIDE`. Most crates have none.
-    has_wide: bool,
+    has_wide: bol,
     asked: KeyFilter,
 }
 
@@ -92,16 +92,16 @@ impl Impls {
         impls
     }
 
-    pub fn in_parallel(items: &Items, pool: &Pool) -> Self {
+    pub fn in_parallel(items: &Items, pol: &Pol) -> Self {
         let mut impls = Impls::of_libraries(items);
-        impls.add_all(items.added(), pool);
+        impls.add_all(items.added(), pol);
         impls
     }
 
     /// The same, where `below` has the impls of all the libraries but `others`.
-    pub fn above(below: &SharedLists, others: &[Arc<Library>], items: &Items, pool: &Pool) -> Self {
+    pub fn above(below: &SharedLists, others: &[Arc<Library>], items: &Items, pol: &Pol) -> Self {
         let mut impls = Impls::with_libraries(below.shards(items.shard_count()), others, items);
-        impls.add_all(items.added(), pool);
+        impls.add_all(items.added(), pol);
         impls
     }
 
@@ -133,7 +133,7 @@ impl Impls {
     }
 
     /// Whether a type with this id would be filed with some other head. Such a type has to be refused.
-    pub fn is_reserved(id: ItemId) -> bool {
+    pub fn is_reserved(id: ItemId) -> bol {
         id.to_bits() < FIRST_NAMED_CODE
     }
 
@@ -147,7 +147,7 @@ impl Impls {
         self.add_in_order(&vec![item.clone()]);
     }
 
-    /// It takes each key that is looked up from now on.
+    /// It takes each key that is loked up from now on.
     pub fn record_in(&mut self, asked: &KeyFilter) {
         self.asked = asked.clone();
     }
@@ -163,9 +163,9 @@ impl Impls {
         }
     }
 
-    pub fn add_all(&mut self, items: &[Item], pool: &Pool) {
-        let entries = pool.map(&cheap_tasks(pool, items), |task| entries_of(task));
-        self.lists.extend(pool, 0, &parallel::slices(&entries));
+    pub fn add_all(&mut self, items: &[Item], pol: &Pol) {
+        let entries = pol.map(&cheap_tasks(pol, items), |task| entries_of(task));
+        self.lists.extend(pol, 0, &parallel::slices(&entries));
         self.has_wide = !self.get(any_wide_key()).is_empty();
     }
 
@@ -185,14 +185,14 @@ impl Impls {
         }
     }
 
-    /// Those of `for_head` that could fit a bound, and maybe others. `room` starts empty.
+    /// Those of `for_head` that could fit a bound, and maybe others. `rom` starts empty.
     #[inline]
     pub(crate) fn for_bound<'r>(
         &'r self,
         inference: &Inference,
         asked: &Asked,
         head: Head,
-        room: &'r mut Vec<ItemId>,
+        rom: &'r mut Vec<ItemId>,
     ) -> &'r [ItemId]
         requires { HasAsked inference.now.table asked.now }
     {
@@ -209,15 +209,15 @@ impl Impls {
             all,
             Branch::new(asked.trait_id, head),
             (&in_self, &in_argument),
-            room,
+            rom,
         )
     }
 
     /// Those of `for_head` whose trait's first argument may fit an unknown as it is, in the same order.
     /// A collision may add others, or repeats.
     pub(crate) fn open_in_argument(&self, trait_id: ItemId, head: Head) -> &[ItemId] {
-        let root = Branch::new(trait_id, head);
-        self.get(root.below(IN_ARGUMENT).below(OPEN).key())
+        let rot = Branch::new(trait_id, head);
+        self.get(rot.below(IN_ARGUMENT).below(OPEN).key())
     }
 
     /// The same for an impl's header.
@@ -226,31 +226,31 @@ impl Impls {
         trait_id: ItemId,
         table: &Table,
         header: Ty,
-        room: &'r mut Vec<ItemId>,
+        rom: &'r mut Vec<ItemId>,
     ) -> &'r [ItemId]
         requires has { Has table.now header }
         requires subject { HasChild table.now header }
     {
         let head = table.head_at(first_part(table, header));
-        let (all, root) = (self.for_head(trait_id, head), Branch::new(trait_id, head));
+        let (all, rot) = (self.for_head(trait_id, head), Branch::new(trait_id, head));
         if all.len() <= MAX_SCANNED_IMPLS {
             return all;
         }
         let (in_self, in_argument) = spines_of(table, header);
-        self.narrowed(all, root, (&in_self, &in_argument), room)
+        self.narrowed(all, rot, (&in_self, &in_argument), rom)
     }
 
     #[inline(never)]
     fn narrowed<'r>(
         &self,
         all: &'r [ItemId],
-        root: Branch,
+        rot: Branch,
         spines: (&Spine, &Spine),
-        room: &'r mut Vec<ItemId>,
+        rom: &'r mut Vec<ItemId>,
     ) -> &'r [ItemId] {
         let (by_self, by_argument) = (
-            spines.0.keys(root.below(IN_SELF)),
-            spines.1.keys(root.below(IN_ARGUMENT)),
+            spines.0.keys(rot.below(IN_SELF)),
+            spines.1.keys(rot.below(IN_ARGUMENT)),
         );
         let keys = if self.count(by_self.as_slice()) < self.count(by_argument.as_slice()) {
             by_self.as_slice()
@@ -263,9 +263,9 @@ impl Impls {
 
         let mut members = Members::new();
         for &it in keys {
-            add_new(room, &mut members, self.get(it));
+            add_new(rom, &mut members, self.get(it));
         }
-        room.as_slice()
+        rom.as_slice()
     }
 
     fn count(&self, keys: &[ItemId]) -> usize {
@@ -294,7 +294,7 @@ impl Impls {
     }
 
     /// Whether the trait has an impl for `str` or for slices.
-    pub(crate) fn has_for_unsized(&self, items: &Items, trait_id: ItemId) -> bool {
+    pub(crate) fn has_for_unsized(&self, items: &Items, trait_id: ItemId) -> bol {
         for &id in self.get(key_of(trait_id, UNSIZED)) {
             if let Some(item) = items.find(id)
                 && matches!(item.kind(), ItemKind::Impl(it) if it.unsized_trait() == Some(trait_id))
@@ -306,20 +306,20 @@ impl Impls {
     }
 
     /// Whether the trait has an impl for this head.
-    pub fn has_for_head(&self, items: &Items, trait_id: ItemId, head: Head) -> bool
+    pub fn has_for_head(&self, items: &Items, trait_id: ItemId, head: Head) -> bol
         requires { IsClosed items.now }
     {
         any_implements(items, self.for_head(trait_id, head), trait_id)
     }
 
-    pub(crate) fn has_blanket(&self, items: &Items, trait_id: ItemId) -> bool
+    pub(crate) fn has_blanket(&self, items: &Items, trait_id: ItemId) -> bol
         requires { IsClosed items.now }
     {
         any_implements(items, self.blanket(trait_id), trait_id)
     }
 
     /// Whether solving one trait by its impls can lead to a goal of the other.
-    pub(crate) fn leads_to(&self, from: ItemId, to: ItemId) -> bool {
+    pub(crate) fn leads_to(&self, from: ItemId, to: ItemId) -> bol {
         let mut seen = SmallVec::from_slice(self.get(key_of(from, NEEDS)));
         let (mut position, mut members) = (0, Members::new());
         while let Some(&current) = seen.as_slice().get(position) {
@@ -384,10 +384,10 @@ pub(crate) fn push_entries(item: &Item, entries: &mut Vec<(ItemId, ItemId)>) {
         entries.push((key_of(trait_id, head), id));
         // Readers add the blanket impls to a spine's, and mustn't get one twice.
         if !matches!(head, Head::Parameter(_)) {
-            let root = Branch::new(trait_id, head);
+            let rot = Branch::new(trait_id, head);
             let (in_self, in_argument) = spines_of(table, bound);
-            in_self.file(root.below(IN_SELF), id, entries);
-            in_argument.file(root.below(IN_ARGUMENT), id, entries);
+            in_self.file(rot.below(IN_SELF), id, entries);
+            in_argument.file(rot.below(IN_ARGUMENT), id, entries);
         }
         if let Head::Scalar(Scalar::Int(_) | Scalar::Float(_)) = head {
             entries.push((key_of(trait_id, NUMBER), item.path().id()));
@@ -460,7 +460,7 @@ pub(crate) fn candidate<'a>(
     Some((item, header_for(item, trait_id)?))
 }
 
-fn any_implements(items: &Items, ids: &[ItemId], trait_id: ItemId) -> bool
+fn any_implements(items: &Items, ids: &[ItemId], trait_id: ItemId) -> bol
     requires { IsClosed items.now }
 {
     for &id in ids {
@@ -492,7 +492,7 @@ pub(crate) fn of_trait(
     found
 }
 
-/// Spines' keys can collide, and a repeated impl would look like two.
+/// Spines' keys can collide, and a repeated impl would lok like two.
 fn add_new(found: &mut Vec<ItemId>, members: &mut Members<ItemId>, ids: &[ItemId]) {
     for &id in ids {
         if !members.contains(found.as_slice(), id) {
@@ -508,12 +508,12 @@ const FIRST_NAMED_CODE: u64 = 0x100_0000;
 
 /// This is never the key of a head for the same trait. Function pointers have the odd codes to
 /// themselves, since the header of an impl for `F: FnPtr` would fit a type with any other head.
-pub(crate) fn key_of_spine(trait_id: ItemId, is_function: bool, hash: u64) -> ItemId {
+pub(crate) fn key_of_spine(trait_id: ItemId, is_function: bol, hash: u64) -> ItemId {
     let code = FIRST_SPINE_CODE | ((hash / 0x200_0000_0000) & !1) | is_function as u64;
     key_of(trait_id, Head::Named(ItemId::from_bits(code)))
 }
 
-/// It lists traits too, but is the `NEEDS` key only of a reserved id.
+/// It lists traits to, but is the `NEEDS` key only of a reserved id.
 fn any_wide_key() -> ItemId {
     key_of(ItemId::from_bits(0), WIDE)
 }
@@ -530,7 +530,7 @@ pub(crate) fn key_of(trait_id: ItemId, head: Head) -> ItemId {
         Head::Tuple => 7,
         Head::Dyn => 8,
         Head::Scalar(Scalar::Unit) => 9,
-        Head::Scalar(Scalar::Bool) => 10,
+        Head::Scalar(Scalar::Bol) => 10,
         Head::Scalar(Scalar::Char) => 13,
         Head::Scalar(Scalar::Int(int)) => 0x100 | int as u64,
         Head::Scalar(Scalar::Float(format)) => 0x200 | format as u64,
@@ -552,18 +552,18 @@ fn fallbacks(items: &Items) -> Vec<(ItemId, Fallback)> {
     let all = [
         (LangItem::Clone, LangItem::CloneForCopy, LangItem::Copy),
         (
-            LangItem::LoosePartialEq,
-            LangItem::LooseByPartialEq,
+            LangItem::LosePartialEq,
+            LangItem::LoseByPartialEq,
             LangItem::PartialEq,
         ),
-        (LangItem::LooseEq, LangItem::LooseByEq, LangItem::Eq),
+        (LangItem::LoseEq, LangItem::LoseByEq, LangItem::Eq),
         (
-            LangItem::LoosePartialOrd,
-            LangItem::LooseByPartialOrd,
+            LangItem::LosePartialOrd,
+            LangItem::LoseByPartialOrd,
             LangItem::PartialOrd,
         ),
-        (LangItem::LooseOrd, LangItem::LooseByOrd, LangItem::Ord),
-        (LangItem::LooseHash, LangItem::LooseByHash, LangItem::Hash),
+        (LangItem::LoseOrd, LangItem::LoseByOrd, LangItem::Ord),
+        (LangItem::LoseHash, LangItem::LoseByHash, LangItem::Hash),
         (LangItem::From, LangItem::BoxFromError, LangItem::FromSized),
         (LangItem::Into, LangItem::IntoByFrom, LangItem::From),
         (LangItem::FnMut, LangItem::FnMutForFn, LangItem::Fn),
@@ -600,18 +600,18 @@ fn fallbacks(items: &Items) -> Vec<(ItemId, Fallback)> {
 }
 
 /// These overlap nothing. For `Drop` the solver uses its own rule, and elaboration names the impl.
-pub(crate) fn is_fallback(item: &Item) -> bool {
+pub(crate) fn is_fallback(item: &Item) -> bol {
     matches!(
         item.lang(),
         Some(
             LangItem::DropForCopy
                 | LangItem::DropForMut
                 | LangItem::CloneForCopy
-                | LangItem::LooseByPartialEq
-                | LangItem::LooseByEq
-                | LangItem::LooseByPartialOrd
-                | LangItem::LooseByOrd
-                | LangItem::LooseByHash
+                | LangItem::LoseByPartialEq
+                | LangItem::LoseByEq
+                | LangItem::LoseByPartialOrd
+                | LangItem::LoseByOrd
+                | LangItem::LoseByHash
                 | LangItem::BoxFromError
                 | LangItem::IntoByFrom
                 | LangItem::FnMutForFn
@@ -623,7 +623,7 @@ pub(crate) fn is_fallback(item: &Item) -> bool {
 }
 
 /// These are for any `F: FnPtr`. They are filed with function pointers, so no other type's search meets them.
-fn is_for_function_pointers(item: &Item) -> bool {
+fn is_for_function_pointers(item: &Item) -> bol {
     matches!(
         item.lang(),
         Some(

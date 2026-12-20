@@ -6,7 +6,7 @@ from RattleBehavior.Behavior use
     Allows, Behavior, Explanation, HangingCalls, IsSafe, MayReach, Shows, Source, StartsIn, Status,
     exited, has_aborted, has_exited, has_returned, next_operation
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Behavior use IsRunning, IsUnfinished, keeps_termination
+from RattleBehavior.Profs.Behavior use IsRunning, IsUnfinished, keeps_termination
 from RattleBehaviorTests.Tidy use inputs_if, is_tidy, nothing_to_clean, starts_tidy, world_in
 from RattleDenotation.Operations use
     Builtin, BuiltinAnswer, Call, Invocation, Op, abort, await_reply, call, for_frame, for_tables,
@@ -30,11 +30,11 @@ from RattleMachine.World use World, perform, start_call
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, assume, done, impossible, ◌>>=◌, ◌>>◌
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from native.Bool use eqb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -47,8 +47,8 @@ success = int u8 (pos 0)
 abbrev pub main : Invocation
 main = call (record { id = 0; generic_args = [] }) [] (scalar (Ty.int u8))
 
-abbrev pub roomy : RuntimeConfig
-roomy = record {
+abbrev pub romy : RuntimeConfig
+romy = record {
   stack_size = 2 ^ 23;
   thread_overhead = 8192;
   table_space = 2 ^ 16;
@@ -61,7 +61,7 @@ world_with = world_in []
 
 -- It uses no memory, and gets a reply.
 pub record HarmlessCall : Type 0 where
-  pub is_launched : Bool  -- whether the program that makes it has inputs
+  pub is_launched : Bol  -- whether the program that makes it has inputs
   pub platform : (name : String) → Option SystemCall
   pub name : String
   pub operands : List Value
@@ -89,7 +89,7 @@ OnlyLogs (done (_, world)) = HasOnly world world.trace × IsOneCall (calls_in wo
 OnlyLogs impossible = Unit
 OnlyLogs _ = ⊥
 
-if_allowed : (is_empty is_allowed : Bool) (it : Exchange) (memory : Memory)
+if_allowed : (is_empty is_allowed : Bol) (it : Exchange) (memory : Memory)
     → is_tidy memory ≡ true
     → OnlyLogs (
         (assume is_empty >> done (world_in memory [ requested 0 it.request ]))
@@ -159,29 +159,29 @@ mod _ (it : HarmlessCall) where
       foreign = λ _ _ _. node reserving_table;
     };
     main = main;
-    config = record roomy { inputs = inputs_if it.is_launched };
+    config = record romy { inputs = inputs_if it.is_launched };
   }
 
   abbrev AtStage : Thread → (events : List Event) → Type 0
   AtStage (at_node (op (inr invocation) next) callers) events =
       (main ≡ invocation) × ([ pure ] ≡ next ∷ callers) × (events ≡ [])
   AtStage (at_node (op (inl (reserve for_frame)) next) callers) events =
-      (reserving_table ≡ root (next tt)) × ([ pure ] ≡ callers) × (events ≡ [])
+      (reserving_table ≡ rot (next tt)) × ([ pure ] ≡ callers) × (events ≡ [])
   AtStage (at_node (op (inl (reserve for_tables)) next) callers) events =
-      (making_call ≡ root (next tt)) × ([ pure ] ≡ callers) × (events ≡ [])
+      (making_call ≡ rot (next tt)) × ([ pure ] ≡ callers) × (events ≡ [])
   AtStage (at_node (op (inl (system_call name operands)) next) callers) events =
       (it.name ≡ name)
       × (it.operands ≡ operands)
-      × ((answer : ℤ) → root (next answer) ≡ ret success)
+      × ((answer : ℤ) → rot (next answer) ≡ ret success)
       × ([ pure ] ≡ callers)
       × (events ≡ [])
   AtStage (at_node (op (inl (on_world (await_reply own))) next) callers) events =
       (own.filled ≡ [])
-      × ((answer : ℤ) → root (next answer) ≡ ret success)
+      × ((answer : ℤ) → rot (next answer) ≡ ret success)
       × ([ pure ] ≡ callers)
       × (events ≡ [ requested 0 own.request ])
   AtStage (at_node (ret value) (caller ∷ callers)) events =
-      (root (caller value) ≡ ret success) × ([] ≡ callers) × IsOneCall (calls_in events)
+      (rot (caller value) ≡ ret success) × ([] ≡ callers) × IsOneCall (calls_in events)
   AtStage (at_node (ret value) []) events = (value ≡ success) × IsOneCall (calls_in events)
   AtStage _ _ = ⊥
 
@@ -214,14 +214,14 @@ mod _ (it : HarmlessCall) where
         → AtStage before world.trace
         → Advanced (steps_left (running [ before ] world)) (running [ after ] world)
     after_move (calls (call _ _ _) next callers) stage =
-        subst⁻¹ (λ top. Advanced 7 (running [ at_node top (next ∷ callers) ] world)) (root-node _)
-          ((is_plain, (sym (root-node reserving_table), stage.1, stage.2)), omega)
+        subst⁻¹ (λ top. Advanced 7 (running [ at_node top (next ∷ callers) ] world)) (rot-node _)
+          ((is_plain, (sym (rot-node reserving_table), stage.1, stage.2)), omega)
     after_move (reserves for_frame _ callers) stage =
         subst (λ top. Advanced 6 (running [ at_node top callers ] world)) stage.0
-          ((is_plain, (sym (root-node making_call), stage.1, stage.2)), omega)
+          ((is_plain, (sym (rot-node making_call), stage.1, stage.2)), omega)
     after_move (reserves for_tables _ callers) stage =
         subst (λ top. Advanced 5 (running [ at_node top callers ] world)) stage.0
-          ((is_plain, (refl, refl, λ _. root-node _, stage.1, stage.2)), omega)
+          ((is_plain, (refl, refl, λ _. rot-node _, stage.1, stage.2)), omega)
     after_move (returns _ _ _) stage =
         subst (λ thread. Advanced 2 (running [ thread ] world)) (ap₂ at_node (sym stage.0) stage.1)
           ((is_plain, (refl, stage.2)), omega)
@@ -274,7 +274,7 @@ mod _ (it : HarmlessCall) where
         let waiting = at_node (op (inl (on_world (await_reply own))) next) callers in
         subst⁻¹ (Advanced 4)
           (ap₂
-            (λ (stops : Bool) (shared : World).
+            (λ (stops : Bol) (shared : World).
               cond stops (halted stopped shared.trace) (running [ waiting ] shared))
             goes_on logged.0)
           (((refl, logged.1), (unfilled, stage.2, stage.3, refl)), omega)
@@ -285,7 +285,7 @@ mod _ (it : HarmlessCall) where
           reply_logs own choice world _ stage.0 (subst (HasOnly world) stage.3 is_plain) went in
         subst (λ thread. Advanced 3 (running [ thread ] after))
           (ap₂ at_node (sym (stage.1 answer)) stage.2)
-          ((logged.0, (root-node _, refl, logged.1)), omega)
+          ((logged.0, (rot-node _, refl, logged.1)), omega)
     after_own_step _ (violates (await_reply own) _ _ choice went) stage =
         absurd (reply_logs own choice world _ stage.0 (subst (HasOnly world) stage.3 is_plain) went)
     after_own_step _ (exhausts thread may) stage =
@@ -532,7 +532,7 @@ mod _ (it : HarmlessCall) where
         (keeps_termination why endless later)
 
   mod _ (behavior : Behavior) (allowed : Allows one_call never_hangs behavior) where
-    -- It may run out of room as it starts.
+    -- It may run out of rom as it starts.
     pub may_not_abort_later : (time : ℕ)
         → (behavior time).status ≡ Status.overflowed
         → ¬ (0 < length (behavior time).trace)

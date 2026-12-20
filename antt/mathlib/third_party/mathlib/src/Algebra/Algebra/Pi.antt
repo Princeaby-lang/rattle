@@ -81,7 +81,7 @@ mod RingHom where
   unfoldable pub from mathlib.Algebra.Ring.Pi.RingHom use comp_left, pi
   unfoldable pub from mathlib.Algebra.Ring.Prod.RingHom use prod
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Algebra.Defs use algebra_map
 
   pub mod AlgEquiv where
@@ -92,12 +92,12 @@ pub mod Pi where
       ⦃cA : (a : ι) → Coded (A a)⦄ ⦃sR : CommSemiring R⦄ ⦃sA : (i : ι) → Semiring (A i)⦄
       ⦃algRA : (i : ι) → Algebra R (A i)⦄ where
     pub algebra-commutes' : (a : R) (f : (i : ι) → A i)
-        → ⟦ RingHom.pi (λ (i : ι). Root.algebra_map R (A i)) ⟧ a * f
-          ≐ f * ⟦ RingHom.pi (λ (i : ι). Root.algebra_map R (A i)) ⟧ a
+        → ⟦ RingHom.pi (λ (i : ι). Rot.algebra_map R (A i)) ⟧ a * f
+          ≐ f * ⟦ RingHom.pi (λ (i : ι). Rot.algebra_map R (A i)) ⟧ a
     algebra-commutes' _ _ = in_eq (fun_ext λ _. simp (RingHom.pi_apply, Algebra.commutes))
 
     pub algebra-smul_def' : (a : R) (f : (i : ι) → A i)
-        → a • f ≐ ⟦ RingHom.pi (λ (i : ι). Root.algebra_map R (A i)) ⟧ a * f
+        → a • f ≐ ⟦ RingHom.pi (λ (i : ι). Rot.algebra_map R (A i)) ⟧ a * f
     algebra-smul_def' _ _ = in_eq (fun_ext λ _. simp (Algebra.smul_def, RingHom.pi_apply))
 
   instance abbrev pub algebra {ℓ κ μ} :
@@ -107,7 +107,7 @@ pub mod Pi where
       → Algebra R ((i : ι) → A i)
   algebra ι {R} A = record {
     to_smul = has_smul;
-    algebra_map = RingHom.pi λ i. Root.algebra_map R (A i);
+    algebra_map = RingHom.pi λ i. Rot.algebra_map R (A i);
     laws = AlgebraLaws.of_module (has_module ι A R) (algebra-commutes' ι A) (algebra-smul_def' ι A);
   }
 
@@ -115,12 +115,12 @@ pub mod Pi where
       ⦃cA : (a : ι) → Coded (A a)⦄ ⦃sR : CommSemiring R⦄ ⦃sA : (i : ι) → Semiring (A i)⦄
       ⦃algRA : (i : ι) → Algebra R (A i)⦄ (a : R) where
     pub algebra_map_def :
-        ⟦ Root.algebra_map R ((i : ι) → A i) ⟧ a ≡ λ i. ⟦ Root.algebra_map R (A i) ⟧ a
+        ⟦ Rot.algebra_map R ((i : ι) → A i) ⟧ a ≡ λ i. ⟦ Rot.algebra_map R (A i) ⟧ a
     unfolding DFunLike.coe RingHom.pi
     algebra_map_def = refl
 
     pub algebra_map_apply :
-        (i : ι) → ⟦ Root.algebra_map R ((i : ι) → A i) ⟧ a i ≡ ⟦ Root.algebra_map R (A i) ⟧ a
+        (i : ι) → ⟦ Rot.algebra_map R ((i : ι) → A i) ⟧ a i ≡ ⟦ Rot.algebra_map R (A i) ⟧ a
     unfolding DFunLike.coe RingHom.pi
     algebra_map_apply i = refl
 
@@ -185,7 +185,7 @@ pub mod Pi where
     pub eval_alg_hom-commutes :
         El (
           ∀ᵖ
-            λ (r : R). ⟦ Root.algebra_map R ((i : ι) → A i) ⟧ r i ≡ᵖ ⟦ Root.algebra_map R (A i) ⟧ r)
+            λ (r : R). ⟦ Rot.algebra_map R ((i : ι) → A i) ⟧ r i ≡ᵖ ⟦ Rot.algebra_map R (A i) ⟧ r)
     unfolding DFunLike.coe eval_monoid_hom eval_ring_hom RingHom.pi
     eval_alg_hom-commutes = in_all λ _. in_refl
 
@@ -232,7 +232,7 @@ pub mod Pi where
       → Algebra ((i : ι) → S i) ((i : ι) → A i)
   plain_has_algebra A S = record {
     to_smul = smul';
-    algebra_map = RingHom.pi λ x. RingHom.comp (Root.algebra_map (S x) (A x)) (eval_ring_hom S x);
+    algebra_map = RingHom.pi λ x. RingHom.comp (Rot.algebra_map (S x) (A x)) (eval_ring_hom S x);
     laws =
         unfold DFunLike.coe RingHom.pi eval_monoid_hom eval_ring_hom in
         AlgebraLaws.of
@@ -277,7 +277,7 @@ pub mod Pi where
 
     -- When `R` is commutative and permits an `algebra_map`, `Pi.const_ring_hom` is equal to that
     -- map.
-    pub const_ring_hom-eq-algebra_map : const_ring_hom A R ≡ Root.algebra_map R (A → R)
+    pub const_ring_hom-eq-algebra_map : const_ring_hom A R ≡ Rot.algebra_map R (A → R)
     unfolding DFunLike.coe Function.const const_ring_hom RingHom.pi
     const_ring_hom-eq-algebra_map = refl
 
@@ -431,7 +431,7 @@ pub mod AlgEquiv where
       pub pi_congr_right_refl :
           ⦃sR : CommSemiring R⦄ ⦃sA₁ : (i : ι) → Semiring (A₁ i)⦄
           ⦃algRA₁ : (i : ι) → Algebra R (A₁ i)⦄
-          → pi_congr_right {A₂ = A₁} (λ (_ : ι). Root.AlgEquiv.refl) ≡ Root.AlgEquiv.refl
+          → pi_congr_right {A₂ = A₁} (λ (_ : ι). Rot.AlgEquiv.refl) ≡ Rot.AlgEquiv.refl
       unfolding mathlib.Algebra.Algebra.Equiv.AlgEquiv.refl pi_congr_right symm DFunLike.coe
           MulEquiv.symm RingEquiv.refl RingEquiv.symm
       pi_congr_right_refl = refl
@@ -588,15 +588,15 @@ pub mod Pi where
       → (ι → R) →ₗ⟨ R ⟩ (ι → A)
   algebra_map ι R A = record {
     to_add_hom = record {
-      to_fun = ⟦ Root.algebra_map R A ⟧ ∘◌;
+      to_fun = ⟦ Rot.algebra_map R A ⟧ ∘◌;
       map_add'' = λ _ _. in_eq (simp map-comp-add);
     };
     map_smul'' =
         unfold DFunLike.coe RingHom.pi in
         enc
           {P = (t : R) (v : ι → R)
-            → ⟦ Root.algebra_map R A ⟧ ∘ (t • v)
-              ≐ ⟦ RingHom.id R ⟧ t • ⟦ Root.algebra_map R A ⟧ ∘ v}
+            → ⟦ Rot.algebra_map R A ⟧ ∘ (t • v)
+              ≐ ⟦ RingHom.id R ⟧ t • ⟦ Rot.algebra_map R A ⟧ ∘ v}
           λ _ _. in_eq (
             fun_ext λ _. simp (map-mul {M = R} {N = A} {F = R →+* A}, RingHom.id_apply {α = R},
               Algebra.smul_def {R = R}));

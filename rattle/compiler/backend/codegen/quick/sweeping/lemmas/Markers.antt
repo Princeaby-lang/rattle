@@ -1,22 +1,22 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- No step moves a loop, or names a label that doesn't exist.
+-- No step moves a lop, or names a label that doesn't exist.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use Program, nothing
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Course use Ops
-from Rattle.flat_sweeping.specs.Markers use AreMarked, StaysMarked, binds_or_jumps, loop_marker
+from Rattle.flat_sweeping.specs.Markers use AreMarked, StaysMarked, binds_or_jumps, lop_marker
 from Rattle.flat_sweeping.specs.Midway use IsMidway
 from Rattle.flat_sweeping.specs.Steps use
     Fixed, OnlyJumps, Step, View, absent, binds, bound, branches, cuts_off, drops_branch,
     drops_jump, drops_set, enters, gets_apart, gets_in_place, goal, jumps, noted, notes, nowhere,
     sets, sets_any, skips_static, skips_unused, stops, turns
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use true
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌≡◌
 
@@ -28,7 +28,7 @@ noting_keeps _ _ record { kind = Kind.Call; .. } _ = (refl, refl)
 noting_keeps _ _ record { kind = Kind.Divide; .. } _ = (refl, refl)
 noting_keeps _ _ record { kind = Kind.MultiplyHigh; .. } _ = (refl, refl)
 noting_keeps _ _ record { kind = Kind.DivideLong; .. } _ = (refl, refl)
-noting_keeps _ _ record { kind = Kind.Loop; .. } _ = (refl, refl)
+noting_keeps _ _ record { kind = Kind.Lop; .. } _ = (refl, refl)
 noting_keeps _ _ _ _ = (refl, refl)
 
 mod _ {old : Ops} {labels : ℕ} {fixed : Fixed} {position : ℕ} {v : View} (few : labels ≤ nowhere)
@@ -40,16 +40,16 @@ mod _ {old : Ops} {labels : ℕ} {fixed : Fixed} {position : ℕ} {v : View} (fe
   op = v.ops position
 
   replacing : (new : Op)
-      → (loop_marker op ≡ nothing) × (loop_marker new ≡ nothing)
+      → (lop_marker op ≡ nothing) × (lop_marker new ≡ nothing)
       → (binds_or_jumps new.kind ≡ true → new.c < labels)
       → AreMarked old labels (changed v.ops position new)
   replacing new (before, after) exists = record {
-    same_loops = λ other.
+    same_lops = λ other.
         by_test (eqb other position)
           (λ here.
             let same : other ≡ position = grind_qf only here in
-            rw (here, same) (grind_qf only (before, after, was.ops.same_loops position)))
-          λ elsewhere. rw elsewhere (was.ops.same_loops other);
+            rw (here, same) (grind_qf only (before, after, was.ops.same_lops position)))
+          λ elsewhere. rw elsewhere (was.ops.same_lops other);
     labels_exist = λ other.
         by_test (eqb other position) (λ here. rw here exists)
           λ elsewhere. rw elsewhere (was.ops.labels_exist other);
@@ -57,7 +57,7 @@ mod _ {old : Ops} {labels : ℕ} {fixed : Fixed} {position : ℕ} {v : View} (fe
 
   is_unmarked :
       (op.kind ≡ Kind.Set) ⊎ (op.kind ≡ Kind.Jump) ⊎ (op.kind ≡ Kind.Branch)
-      → loop_marker op ≡ nothing
+      → lop_marker op ≡ nothing
   is_unmarked (inl kind) = rw kind refl
   is_unmarked (inr (inl kind)) = rw kind refl
   is_unmarked (inr (inr kind)) = rw kind refl

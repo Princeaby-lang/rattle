@@ -17,7 +17,7 @@ def setWords (v : Vmcb) (xs : List (Nat × Bits 64)) : Vmcb :=
   xs.foldl (fun w x => w.splice (8 * x.1) x.2) v
 
 /-- The block starts with one bit for each exit code below A7H. -/
-def intercepts (v : Vmcb) (code : Nat) : Bool := v.bit code
+def intercepts (v : Vmcb) (code : Nat) : Bol := v.bit code
 
 def exceptionIntercepts : Nat := 0x8
 def svmIntercepts : Nat := 0x10
@@ -109,8 +109,8 @@ def vNmiEnable : Nat := 26
 def x2AvicEnable : Nat := 30
 def avicEnable : Nat := 31
 
-def flag (v : Vmcb) (bit : Nat) : Bool := v.bit (8 * intControl + bit)
-def setFlag (v : Vmcb) (bit : Nat) (b : Bool) : Vmcb := v.setBit (8 * intControl + bit) b
+def flag (v : Vmcb) (bit : Nat) : Bol := v.bit (8 * intControl + bit)
+def setFlag (v : Vmcb) (bit : Nat) (b : Bol) : Vmcb := v.setBit (8 * intControl + bit) b
 
 /-- Bits of the word at `nestedControl`. -/
 def npEnable : Nat := 0
@@ -120,7 +120,7 @@ def rogptEnable : Nat := 6
 def tlbiEnable : Nat := 7
 def pmlEnable : Nat := 11
 
-def control (v : Vmcb) (bit : Nat) : Bool := v.bit (8 * nestedControl + bit)
+def control (v : Vmcb) (bit : Nat) : Bol := v.bit (8 * nestedControl + bit)
 
 def vTpr (v : Vmcb) : Nat := (v.word intControl).field 0 4
 def setVTpr (v : Vmcb) (x : Bits 4) : Vmcb := v.splice (8 * intControl) x
@@ -128,14 +128,14 @@ def vIntrPrio (v : Vmcb) : Nat := (v.word intControl).field 16 4
 def vIntrVector (v : Vmcb) : Bits 8 := (v.word intControl).slice 32 8
 def guestAsid (v : Vmcb) : Bits 32 := v.slice (8 * asid) 32
 def tlbCommand (v : Vmcb) : Nat := v.field (8 * tlbControl) 8
-def xAvic (v : Vmcb) : Bool := v.flag avicEnable && !v.flag x2AvicEnable
+def xAvic (v : Vmcb) : Bol := v.flag avicEnable && !v.flag x2AvicEnable
 def lastApic (v : Vmcb) : Nat := v.field (8 * physicalTable) 12
-def nests (v : Vmcb) : Bool := v.control npEnable
-def allowsInvlpgb (v : Vmcb) : Bool := v.control tlbiEnable
-def logs (v : Vmcb) : Bool := v.nests && v.control pmlEnable
+def nests (v : Vmcb) : Bol := v.control npEnable
+def allowsInvlpgb (v : Vmcb) : Bol := v.control tlbiEnable
+def logs (v : Vmcb) : Bol := v.nests && v.control pmlEnable
 def logIndex (v : Vmcb) : Bits 64 := v.word pmlIndex &&& 0xFFFF#64
-def swapsBranches (v : Vmcb) : Bool := v.bit (8 * virtEnables)
-def virtualVmsave (v : Vmcb) : Bool := v.bit (8 * virtEnables + 1)
+def swapsBranches (v : Vmcb) : Bol := v.bit (8 * virtEnables)
+def virtualVmsave (v : Vmcb) : Bol := v.bit (8 * virtEnables + 1)
 def pauseCount (v : Vmcb) : Nat := (v.word pauseFilter).field 48 16
 def pauseThreshold (v : Vmcb) : Nat := (v.word pauseFilter).field 32 16
 

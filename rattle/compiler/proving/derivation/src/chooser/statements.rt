@@ -6,17 +6,17 @@
 ghost {
   from Rattle.body.specs.Ranges use CalleeIn, HasPlace, HasPoint, HasVariable, OperandIn, RvalueIn
 };
-ghost { from Rattle.derivation.specs.Handles.Chooser use Grows, IsFor };
+ghost { from Rattle.derivation.specs.Handles.Choser use Grows, IsFor };
 ghost { from Rattle.derivation.specs.Handles.Input use body_of };
-ghost { from Rattle.derivation.specs.Handles.Lookups use Lends, ValueFits };
+ghost { from Rattle.derivation.specs.Handles.Lokups use Lends, ValueFits };
 ghost { from Rattle.derivation.specs.Handles.Steps use HasRule };
 ghost { from Rattle.derivation.specs.Handles.Tables use HasPath, HasRoute, IsOperandOf };
 ghost { from RattleLemmas.Quantifiers use All };
 
-use crate::chooser::lifetimes::lifetimes_of;
-use crate::chooser::pins::{needs_pin, unpin};
-use crate::chooser::places::Use;
-use crate::chooser::{Chooser, Input};
+use crate::choser::lifetimes::lifetimes_of;
+use crate::choser::pins::{needs_pin, unpin};
+use crate::choser::places::Use;
+use crate::choser::{Choser, Input};
 use crate::context::State;
 use crate::lifetime::Atoms;
 use crate::operators::{result_of, uses_of};
@@ -25,10 +25,10 @@ use crate::source::is_owning;
 use crate::step::{Reason, Rule};
 use body::{Callee, Operand, Place, Point, Rvalue, Variable};
 use borrowck::LocalLifetime;
-use types::{Access, Head, ProofView};
+use types::{Access, Head, ProfView};
 use walk::Preorder;
 
-impl Chooser {
+impl Choser {
     #[inline]
     pub(crate) fn assign(
         &mut self,
@@ -38,7 +38,7 @@ impl Chooser {
         value: Rvalue,
     )
         requires value { RvalueIn (body_of input.now) value }
-        requires fits { ValueFits (body_of input.now) input.now.lookups.now variable value }
+        requires fits { ValueFits (body_of input.now) input.now.lokups.now variable value }
         requires input { IsFor input.now self.old }
         requires point { HasPoint (body_of input.now) point }
         requires variable { HasVariable (body_of input.now) variable }
@@ -128,7 +128,7 @@ impl Chooser {
             }
             Rvalue::Construct(_, fields) => {
                 self.require(
-                    input.source().meaning_of(input.source().whole(variable)) != ProofView::Custom,
+                    input.source().meaning_of(input.source().whole(variable)) != ProfView::Custom,
                     Reason::CustomOwnership,
                 );
                 self.consume_all(input.ranged().operands(fields));
@@ -225,7 +225,7 @@ impl Chooser {
     ) -> Rule
         requires variable { HasVariable (body_of input.now) variable }
         requires pointer { HasPlace (body_of input.now) pointer }
-        requires lends { Lends (body_of input.now) input.now.lookups.now variable }
+        requires lends { Lends (body_of input.now) input.now.lokups.now variable }
         requires input { IsFor input.now self.old }
         requires point { HasPoint (body_of input.now) point }
         ensures grows { Grows self.old self.new }
@@ -273,14 +273,14 @@ impl Chooser {
         point: Point,
         referent: Path,
         access: Access,
-    ) -> bool
+    ) -> bol
         requires input { IsFor input.now self.now }
         requires point { HasPoint (body_of input.now) point }
         requires referent { HasPath self.now.out.paths referent }
     {
-        let reference = self.out.paths.at(referent).root;
+        let reference = self.out.paths.at(referent).rot;
         for (path, _) in self.context.may_be() {
-            if self.out.paths.at(*path).root == reference {
+            if self.out.paths.at(*path).rot == reference {
                 return false;
             }
         }
@@ -330,7 +330,7 @@ impl Chooser {
         ensures { Grows self.old self.new }
     {
         let lifetimes = if input.ranged().places().split(place).is_none() {
-            let variable = input.ranged().places().root(place);
+            let variable = input.ranged().places().rot(place);
             let (lifetimes, slots) = lifetimes_of(
                 self,
                 input,
@@ -412,7 +412,7 @@ impl Chooser {
             return self.emit(Rule::SkipDrop);
         }
 
-        let variable = self.out.paths.at(path).root;
+        let variable = self.out.paths.at(path).rot;
         if self.context.has_state(
             &self.out.paths,
             self.out.paths.whole(variable),
@@ -471,7 +471,7 @@ impl Chooser {
     }
 
     /// Of a place and its parts. The fields of a packed value are empty until it is unpacked.
-    fn set_flags(&mut self, input: &Input<'_>, place: Place, is_full: bool)
+    fn set_flags(&mut self, input: &Input<'_>, place: Place, is_full: bol)
         requires input { IsFor input.now self.old }
         requires place { HasPlace (body_of input.now) place }
         ensures { Grows self.old self.new }
@@ -502,7 +502,7 @@ impl Chooser {
         }
     }
 
-    fn set_flag(&mut self, input: &Input<'_>, place: Place, is_full: bool)
+    fn set_flag(&mut self, input: &Input<'_>, place: Place, is_full: bol)
         requires input { IsFor input.now self.old }
         requires place { HasPlace (body_of input.now) place }
         ensures { Grows self.old self.new }

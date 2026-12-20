@@ -11,18 +11,18 @@ from RattleGuarantees.Guarantee use IsExit
 from RattleLanguage.Target use is_report
 from RattleLanguage.Value use Value
 from RattleMachine.World use RequestChoice
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
 pub record Outside : Type 0 where
   -- The calls that need never return, as where a server waits.
-  pub may_hang : SystemRequest → Bool
+  pub may_hang : SystemRequest → Bol
   -- The answers that come only finitely often, such as an interruption, or input that ends.
-  pub sets_back : Exchange → Bool
+  pub sets_back : Exchange → Bol
 
 -- Reports need no permission, and return.
-abbrev pub FreesReports : Outside → (is_free : SystemRequest → Bool) → Type 0
+abbrev pub FreesReports : Outside → (is_free : SystemRequest → Bol) → Type 0
 FreesReports outside is_free =
     (it : SystemRequest)
     → is_report it.name ≡ true
@@ -40,8 +40,8 @@ ExitsAs Final trace =
     × IsExit last status
     × Final (exited status) (calls_of earlier)
 
-mod _ (test : SystemRequest → Bool) where
-  abbrev pub is_of : Event → Bool
+mod _ (test : SystemRequest → Bol) where
+  abbrev pub is_of : Event → Bol
   is_of (requested _ request) = test request
   is_of (replied _ call) = test call.request
   is_of _ = false
@@ -50,7 +50,7 @@ mod _ (test : SystemRequest → Bool) where
   only_events [] = []
   only_events (event ∷ rest) = cond (is_of event) (event ∷ only_events rest) (only_events rest)
 
-abbrev pub is_setback : Outside → (request : Request) → RequestChoice request → Bool
+abbrev pub is_setback : Outside → (request : Request) → RequestChoice request → Bol
 is_setback outside (await_reply call) (received, result) =
     outside.sets_back (record { request = call.request; received = received; result = result })
 is_setback _ _ _ = false

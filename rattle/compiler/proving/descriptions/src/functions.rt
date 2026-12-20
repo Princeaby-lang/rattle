@@ -11,7 +11,7 @@ use crate::futures::{is_of_future, with_result_members};
 use crate::generics::Generics;
 use crate::generics::picked::is_generic_method;
 use crate::outlives::{are_of, has_longer_result};
-use crate::terms::{boolean, call, lets, list, record, stage_of, variable, word};
+use crate::terms::{bolean, call, lets, list, record, stage_of, variable, word};
 use crate::traits::{no_guarantees, with_last};
 use crate::values::{Arguments, Region, Value};
 use crate::{Error, Written};
@@ -191,7 +191,7 @@ fn guarantee_of<'a>(
             vec![
                 trait_method(generics, clauses, method)?,
                 clauses.guarantee(generics, kind, limits(), values())?,
-                boolean(clauses.is_unconfined()),
+                bolean(clauses.is_unconfined()),
                 word("refl"),
             ],
         ),
@@ -245,7 +245,7 @@ fn inherited_triple(method: Term, clauses: &Clauses<'_>) -> Term {
 }
 
 /// The indexes of the required methods, and of the defaults before this one.
-fn assumed_by_total_default<'a>(of: TraitRef<'a>, own: usize) -> Vec<(FunctionRef<'a>, bool)> {
+fn assumed_by_total_default<'a>(of: TraitRef<'a>, own: usize) -> Vec<(FunctionRef<'a>, bol)> {
     let mut each = Vec::new();
     for (index, method) in of.methods().iter().enumerate() {
         each.push((*method, index < own || !method.get().has_body()));
@@ -316,9 +316,9 @@ pub fn describe_signature<'a>(
     let is_drop =
         matches!(method, Some(it) if generics.values.is_witness_of(&it.witness, LangItem::Drop));
     let receiver = match parameters.first().map(|first| first.head()) {
-        Some(_) if is_drop => word("in_place").apply(boolean(true)),
-        Some(Head::Reference(Access::OwningPinned)) => word("in_place").apply(boolean(true)),
-        Some(Head::Reference(Access::Owning)) => word("in_place").apply(boolean(false)),
+        Some(_) if is_drop => word("in_place").apply(bolean(true)),
+        Some(Head::Reference(Access::OwningPinned)) => word("in_place").apply(bolean(true)),
+        Some(Head::Reference(Access::Owning)) => word("in_place").apply(bolean(false)),
         _ => word("as_a_value"),
     };
 

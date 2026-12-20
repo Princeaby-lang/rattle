@@ -3,7 +3,7 @@
 
 //! Whether each part that may be dropped is full, at each place where it is released.
 //!
-//! This only chooses among ways to write the same drop, and the borrow checker checks the choice.
+//! This only choses among ways to write the same drop, and the borrow checker checks the choice.
 
 ghost { from Rattle.elaborate.specs.Internal.Balance use IsOpener };
 ghost { from Rattle.elaborate.specs.Internal.Bound use bound };
@@ -86,7 +86,7 @@ impl State {
     }
 
     /// Says whether this grew.
-    fn join(&mut self, other: &State) -> bool {
+    fn join(&mut self, other: &State) -> bol {
         let mut gained = other.first & !self.first;
         self.first |= other.first;
         for (index, &theirs) in other.others.iter().enumerate() {
@@ -120,7 +120,7 @@ pub(crate) struct Found {
     pub(crate) position: usize,
     pub(crate) span: Span,
     pub(crate) place: Place,
-    pub(crate) needs_flag: bool,
+    pub(crate) needs_flag: bol,
 }
 
 /// A part that moves out of another. That empties the whole, until every piece of it is back.
@@ -152,7 +152,7 @@ enum Open {
     Block,
     /// With the arms of the branch or switch around it.
     Choice(Arms),
-    Loop(usize),
+    Lop(usize),
     /// With the state in which the coroutine goes on.
     Await(State),
 }
@@ -186,10 +186,10 @@ pub(crate) struct Flow {
     arms: Arms,
     /// What the exits to each open statement bring, by its level.
     exits: Vec<State>,
-    /// The state at the top of each loop, which grows from one pass to the next.
-    loop_tops: Vec<State>,
-    next_loop: usize,
-    has_grown: bool,
+    /// The state at the top of each lop, which grows from one pass to the next.
+    lop_tops: Vec<State>,
+    next_lop: usize,
+    has_grown: bol,
     drops: Vec<Found>,
     at_awaits: Vec<Fullness>,
     ghost invariant: {
@@ -205,7 +205,7 @@ impl Model for Flow {
     ghost Value = { FlowSizes };
 
     ghost Flow = {
-        λ affected within released next_released pieces state arms exits loop_tops next_loop has_grown drops at_awaits. record {
+        λ affected within released next_released pieces state arms exits lop_tops next_lop has_grown drops at_awaits. record {
           places =
               max
                 (bound released (λ x. place_end x.1))
@@ -229,8 +229,8 @@ impl Flow {
             state: State::unreached(),
             arms: Arms::starting_in(State::unreached()),
             exits: Vec::new(),
-            loop_tops: Vec::new(),
-            next_loop: 0,
+            lop_tops: Vec::new(),
+            next_lop: 0,
             has_grown: false,
             drops: Vec::new(),
             at_awaits: Vec::new(),
@@ -297,7 +297,7 @@ impl Flow {
         ensures { self.new.places ≡ self.old.places }
     {
         self.state.clear();
-        self.loop_tops.clear();
+        self.lop_tops.clear();
         self.has_grown = true;
         while self.has_grown {
             self.pass(draft, parts);
@@ -367,7 +367,7 @@ impl Flow {
         ensures { self.new ≡ self.old }
     {
         self.has_grown = false;
-        self.next_loop = 0;
+        self.next_lop = 0;
         self.arms = Arms::starting_in(State::unreached());
         self.drops.clear();
         self.at_awaits.clear();
@@ -551,14 +551,14 @@ impl Flow {
         Fullness::Full
     }
 
-    /// Gives the loop's number, in written order.
-    fn enter_loop(&mut self) -> usize
+    /// Gives the lop's number, in written order.
+    fn enter_lop(&mut self) -> usize
         ensures { self.new ≡ self.old }
     {
-        let number = self.next_loop;
-        join_at(&mut self.loop_tops, number, &self.state);
-        self.state.join(&self.loop_tops[number]);
-        self.next_loop = number + 1;
+        let number = self.next_lop;
+        join_at(&mut self.lop_tops, number, &self.state);
+        self.state.join(&self.lop_tops[number]);
+        self.next_lop = number + 1;
         number
     }
 
@@ -578,7 +578,7 @@ impl Flow {
                 let start = replace(&mut self.state, State::unreached());
                 self.open_choice(start)
             }
-            Op::Loop => Open::Loop(self.enter_loop()),
+            Op::Lop => Open::Lop(self.enter_lop()),
             Op::Await {
                 destination,
                 future,
@@ -623,8 +623,8 @@ impl Flow {
                 self.state.join(&self.arms.end);
                 self.arms = outer;
             }
-            Open::Loop(number) => {
-                self.has_grown |= join_at(&mut self.loop_tops, number, &self.state);
+            Open::Lop(number) => {
+                self.has_grown |= join_at(&mut self.lop_tops, number, &self.state);
                 self.state.clear();
             }
             Open::Await(after) => self.state = after,
@@ -640,7 +640,7 @@ impl Flow {
 }
 
 /// Says whether that state grew. Those past the list's end are unreached.
-fn join_at(states: &mut Vec<State>, index: usize, other: &State) -> bool
+fn join_at(states: &mut Vec<State>, index: usize, other: &State) -> bol
     ensures { index < vec_len states.new }
 {
     while states.len() <= index {

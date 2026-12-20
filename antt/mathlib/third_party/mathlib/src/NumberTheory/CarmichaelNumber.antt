@@ -144,7 +144,7 @@ mod ZMod where
   pub from mathlib.Data.ZMod.Units.ZMod use units_map, units_map-Surjective
   pub from mathlib.RingTheory.ZMod.UnitsCyclic.ZMod use IsCyclic-Units_iff_of_Odd
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Ring.Parity use Odd
   pub from mathlib.Algebra.Squarefree.Basic use Squarefree
   pub from mathlib.Prelude.Algebra use dvd-mul_left
@@ -207,12 +207,12 @@ pub mod Nat where
               (ProbablePrime-of_Coprime hn (ZMod.val-coe-unit-Coprime s))))
 
     -- A Carmichael number is odd.
-    pub odd : {n : ℕ} (h : IsCarmichael n) → Root.Odd n
+    pub odd : {n : ℕ} (h : IsCarmichael n) → Rot.Odd n
     unfolding Oddᵖ
     odd {n = zero} h = absurd (not-IsCarmichael-zero h)
     odd {n = suc n} h =
         let H = ZMod-unit-pow-sub-one (- 𝟙) h in
-        Root.Odd.fold (
+        Rot.Odd.fold (
           Contrapose.contrapose₁
             (λ H.
               rw
@@ -230,15 +230,15 @@ pub mod Nat where
             (rw (neg-one-pow-eq-ite {R = ZMod (n + 1) ˣ}) at H))
 
     -- A Carmichael number is squarefree.
-    pub squarefree : {n : ℕ} (h : IsCarmichael n) → Root.Squarefree n
+    pub squarefree : {n : ℕ} (h : IsCarmichael n) → Rot.Squarefree n
     squarefree {n} h = Nat.Squarefree.iff_Prime-Squarefree.1 λ p hp d.
         let z : NeZero (p ^ₙ 2) = NeZero.mk (pow-ne-zero 2 (Prime.ne-zero hp)) in
         let instance f = ZMod.fintype (p ^ₙ 2) ⦃nzn = z⦄ in
-        let o = Root.Odd.of_dvd_nat (odd h) (dvd_trans (dvd-mul_left p p) d) in
+        let o = Rot.Odd.of_dvd_nat (odd h) (dvd_trans (dvd-mul_left p p) d) in
         let e : p ^ₙ 2 ∣ n = rw (pow-two p) d in
         obtain
           ((IsCyclic.iff_exists_order_of-eq-nat_card {α = ZMod (p ^ₙ 2) ˣ}).0 (
-            (ZMod.IsCyclic-Units_iff_of_Odd (Root.Odd.pow {n = 2} o)).1
+            (ZMod.IsCyclic-Units_iff_of_Odd (Rot.Odd.pow {n = 2} o)).1
               (witness₂ p 2 (hp, (o, refl)))))
           λ r hr.
             obtain (Surjective.unfold (ZMod.units_map-Surjective ⦃hm = ne_zero h⦄ e) r) λ s hs.
@@ -253,7 +253,7 @@ pub mod Nat where
                     ∙ map-one m)) in
               Prime.not-dvd-one hp (
                 (dvd-sub_iff_right (grind only (nat_arith, connectives, two-lt h, h))
-                    (dvd_trans (Root.dvd-mul_left p p) d)).0
+                    (dvd_trans (Rot.dvd-mul_left p p) d)).0
                   (dvd_trans {a = p}
                     (rw (totient-Prime-pow-succ hp 1, pow-one p) (dvd-mul_right p (p - 1))) q))
 
@@ -280,7 +280,7 @@ pub mod Nat where
     -- for each prime divisor `p` of `n`, we have `p - 1 ∣ n - 1`.
     pub iff_korselt : {n : ℕ}
         → IsCarmichael n
-          ↔ 2 < n × (¬ Prime n × (Root.Squarefree n × ((p : ℕ) → Prime p → p ∣ n → p - 1 ∣ n - 1)))
+          ↔ 2 < n × (¬ Prime n × (Rot.Squarefree n × ((p : ℕ) → Prime p → p ∣ n → p - 1 ∣ n - 1)))
     unfolding ◌∣ᵖ◌
     iff_korselt {n} = (λ h. (two-lt h, (not-Prime h, (squarefree h, λ _. Prime-sub-one-dvd h))),
         λ (hn, (hp, (hs, hd))). fold (hn, (hp,

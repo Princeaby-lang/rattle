@@ -18,11 +18,11 @@ from RattleDenotation.Denotation use aborting, and_then, run_body
 from RattleDenotation.Expressions use Locals
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Body, Local, Ty, copy, skip, switch, user_abort, ◌⨾◌
-from RattleMirOptimizer.Proofs.Refinement use aborting-bind
+from RattleMirOptimizer.Profs.Refinement use aborting-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -44,7 +44,7 @@ agrees _ [] same = same 0 omega
 agrees w (first ∷ later) same =
     let number = suc (length later) in
     let by_test =
-      λ (target : ℕ) (is_within : target ≤ number) (is_first : Bool)
+      λ (target : ℕ) (is_within : target ≤ number) (is_first : Bol)
           (is : eqb target number ≡ is_first).
         same target is_within ∙ λ i.
         cond (is i) (run w (nested first later)) (meaning w.context w.types later target) in
@@ -63,7 +63,7 @@ entry_for : (body : Body) (count n : ℕ)
 entry_for body zero n beyond = ap or_abort (sym (beyond omega))
 entry_for body (suc last) n beyond = by_key (eqb n last) refl (entry_for body last n)
   where
-    by_key : (is_last : Bool)
+    by_key : (is_last : Bol)
         → eqb n last ≡ is_last
         → ((last ≤ n → from_label n body ≡ none)
             → arm_for (entries body last) n ≡ or_abort (from_label n body))
@@ -73,10 +73,10 @@ entry_for body (suc last) n beyond = by_key (eqb n last) refl (entry_for body la
             (arm_for (entries body last) n)
           ≡ or_abort (from_label n body)
     by_key true is _ = λ i. or_abort (from_label (sym ((eqb-eq-true_iff n last).0 is) i) body)
-    by_key false is sooner =
-        sooner λ above. beyond (omega only (above, (eqb-eq-false_iff n last).0 is))
+    by_key false is soner =
+        soner λ above. beyond (omega only (above, (eqb-eq-false_iff n last).0 is))
 
-eqb-comm : (a b : ℕ) (is_same : Bool) → eqb a b ≡ is_same → eqb b a ≡ is_same
+eqb-comm : (a b : ℕ) (is_same : Bol) → eqb a b ≡ is_same → eqb b a ≡ is_same
 eqb-comm a b true is = (eqb-eq-true_iff b a).1 (sym ((eqb-eq-true_iff a b).0 is))
 eqb-comm a b false is = (eqb-eq-false_iff b a).1 λ same. (eqb-eq-false_iff a b).0 is (sym same)
 
@@ -98,7 +98,7 @@ mod _ (w : World) where
         ≡ or_aborting (entry w labels n)
   to_an_entry pieces [] _ _ = goes-or_abort none (into w pieces)
   to_an_entry pieces (first ∷ later) n (is, are) =
-      let by_key : (is_key : Bool)
+      let by_key : (is_key : Bol)
           → goes w
               (cond (is_some (cond is_key (some first.0) none)) (placed pieces (jump first.1))
                 (arm_for (to_labels pieces later) n))

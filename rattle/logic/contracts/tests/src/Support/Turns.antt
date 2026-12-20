@@ -11,25 +11,25 @@ from RattleMachine.Fairness use HasTurn, access_count, missed_writes
 from RattleMachine.Machine use
     Starts, State, Step, Steps, awaken, first_step, halted, has_ended, is_asleep, is_blocked,
     no_steps, pauses, running, schedules, start, wakes_up
-from RattleMachine.Proofs.Fairness use EndlessRun, as_run
-from RattleMachine.Proofs.Messages use NoneBelow
-from RattleMachine.Proofs.Progress use by_option
+from RattleMachine.Profs.Fairness use EndlessRun, as_run
+from RattleMachine.Profs.Messages use NoneBelow
+from RattleMachine.Profs.Progress use by_option
 from RattleMachine.Thread use Thread, at_node
 from RattleMachine.World use World
 from RattleMachineTests.Deadlock use Later, Point, Turns, at_script, every_thread, state_at, top_of
 from RattleMachineTests.Run use
     ScriptThread, advance, by_cases, callers_of, first_memory, first_state, live, placement,
     thread_of, thread_present
-from RattleMachineTests.Script use Script, choose_script, no_scripts, op_script, ret_script, tree_of
+from RattleMachineTests.Script use Script, chose_script, no_scripts, op_script, ret_script, tree_of
 from RattleMemory.Memory use Memory, ThreadId
 from RattleMemory.Result use Result, done
 from RattleSep.Conclusion use FairQuietRun, GoesQuiet, may_hang, sets_back
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use root
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use rot
 from RattleTriples.Outside use Outside
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -37,17 +37,17 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub at_top : (thread : ScriptThread) → at_script thread ≡ thread_of thread
 at_top (script, callers) = ap (λ top. at_node top (callers_of callers)) (sym (is_top script))
   where
-    is_top : (s : Script Value) → root (tree_of s) ≡ top_of s
-    is_top (op_script _ _) = root-node _
-    is_top (ret_script _) = root-node _
-    is_top (choose_script _ _) = root-node _
+    is_top : (s : Script Value) → rot (tree_of s) ≡ top_of s
+    is_top (op_script _ _) = rot-node _
+    is_top (ret_script _) = rot-node _
+    is_top (chose_script _ _) = rot-node _
     is_top _ = refl
 
 abbrev pub memory_of : Result Memory → Memory
 memory_of (done memory) = memory
 memory_of _ = []
 
-abbrev pub is_done : Result Memory → Bool
+abbrev pub is_done : Result Memory → Bol
 is_done (done _) = true
 is_done _ = false
 
@@ -60,13 +60,13 @@ pub begins_there : (program : Program) (main : Invocation)
     → is_done (first_memory program (no_scripts program)) ≡ true
     → Starts program main (state_at program (beginning program main))
 begins_there program main loads = (placement program (no_scripts program),
-    ap (start main) (loaded (first_memory program (no_scripts program)) loads) ∙ rw root-node)
+    ap (start main) (loaded (first_memory program (no_scripts program)) loads) ∙ rw rot-node)
   where
     loaded : (r : Result Memory) → is_done r ≡ true → r ≡ done (memory_of r)
     loaded (done _) _ = refl
     loaded _ clash = absurd (false≢true clash)
 
-pub both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true a b e = grind
 
 abbrev pub or_next : {A : Type 0} → Option A → (Unit {0} → Option A) → Option A
@@ -79,7 +79,7 @@ mod _ (program : Program) where
 
   -- The thread runs until it sleeps or is idle. It gets past that for each request, which is the
   -- byte 65 or a spurious wake-up.
-  abbrev pub until_idle : (is_idle : Thread → Bool) (me fuel requests : ℕ) → Continuing → Continuing
+  abbrev pub until_idle : (is_idle : Thread → Bol) (me fuel requests : ℕ) → Continuing → Continuing
   until_idle is_idle me (suc fuel) requests afterwards (live threads w) =
       let here = λ (_ : Unit {0}). afterwards (live threads w) in
       let by_thread : (found : Option ScriptThread)
@@ -102,14 +102,14 @@ mod _ (program : Program) where
                     advance program (no_scripts program) threads w me hint it.0 it.1 in
                   by_cases (idle && eqb requests 0) (λ _. here tt)
                     λ _. elim (or_next (with_hint (cond idle 65 0)) λ _. with_hint 0) [
-                      | some (next, proof) ↦
+                      | some (next, prof) ↦
                           let rest =
                             until_idle is_idle me fuel (requests - cond idle 1 0) afterwards next in
                           (rest.0,
                             λ _.
                               first_step
                                 (schedules _ w me (thread_of it)
-                                  (thread_present threads me it present) (awake tt) (proof tt))
+                                  (thread_present threads me it present) (awake tt) (prof tt))
                                 (rest.1 tt))
                       | none ↦ here tt
                     ]
@@ -131,7 +131,7 @@ mod _ (program : Program) where
   by_requests outside (turn ∷ rest) =
       until_idle (may_hang outside) turn.0 100 turn.1 (by_requests outside rest)
 
-of_every_thread : (test : ℕ → Thread → Bool) (threads : List ScriptThread)
+of_every_thread : (test : ℕ → Thread → Bol) (threads : List ScriptThread)
     → every_thread test threads ≡ true
     → (id : ℕ) (thread : Thread) → get_elem? (map thread_of threads) id ≡ some thread
     → test id thread ≡ true
@@ -202,7 +202,7 @@ mod _ (program : Program) (outside : Outside) where
     quiet = it.quiet;
   }
 
-  abbrev pub has_settled : World → ThreadId → Thread → Bool
+  abbrev pub has_settled : World → ThreadId → Thread → Bol
   has_settled w t thread =
       cond (is_asleep w t) (is_blocked w t) (may_hang outside thread || has_ended t thread)
 
@@ -218,7 +218,7 @@ mod _ (program : Program) (outside : Outside) where
     since = 0;
     from_then = λ _ _. (refl,
         λ t runnable.
-          let can_run = λ (found : Option Thread). elim found as (λ _. Bool) [
+          let can_run = λ (found : Option Thread). elim found as (λ _. Bol) [
             | some thread ↦ not (has_settled w t thread)
             | none ↦ false
           ] in
@@ -227,7 +227,7 @@ mod _ (program : Program) (outside : Outside) where
               λ thread e. sym (ap can_run e ∙ ap not (settled t thread e)) ∙ runnable)));
   }
 
-  abbrev pub is_stuck : Point program → Bool
+  abbrev pub is_stuck : Point program → Bol
   is_stuck (live threads w) = every_thread (has_settled w) threads
   is_stuck _ = false
 
@@ -241,15 +241,15 @@ mod _ (program : Program) (outside : Outside) where
 
   mod _ (main : Invocation) (run : Continuing program) where
     -- After this run nobody has to move.
-    abbrev pub gets_stuck : Bool
+    abbrev pub gets_stuck : Bol
     gets_stuck =
         is_done (first_memory program (no_scripts program))
         && is_stuck (run (beginning program main)).0
 
-    pub stuck_for_good :
+    pub stuck_for_god :
         gets_stuck ≡ true
         → (initial : State) × Starts program main initial × FairQuietRun program outside initial
-    stuck_for_good found =
+    stuck_for_god found =
         let later = run (beginning program main) in
         let (loads, stuck) =
           both_true (is_done (first_memory program (no_scripts program))) (is_stuck later.0)

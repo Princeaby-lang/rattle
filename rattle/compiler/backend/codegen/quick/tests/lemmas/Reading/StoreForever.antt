@@ -12,7 +12,7 @@ from Rattle.flat_rules.specs.Lemmas.Accesses use agrees_after_store, may_write
 from Rattle.flat_rules.specs.Lemmas.Entry use GoesFromEntry, HasEntered, code_is_read
 from Rattle.flat_rules.specs.Lemmas.Idling use by_prologue, by_turning, still_agrees, still_laid_out
 from Rattle.flat_rules.specs.Lemmas.Steps use
-    address_is, arrived, at_constant, at_incoming, at_jump, at_loop, at_store, by_running, in_loop,
+    address_is, arrived, at_constant, at_incoming, at_jump, at_lop, at_store, by_running, in_lop,
     number_came, runs
 from Rattle.flat_rules.specs.Running use IsRunning, Steps, reading
 from Rattle.flat_stages.specs.Stages use ReadsCode
@@ -43,8 +43,8 @@ from RattleDenotation.Expressions use Locals, store_action
 from RattleDenotation.Operations use Builtin, Call, Op, on_memory
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use resumed
-from RattleFunction.Proofs.Frame use no_slots, stays_public
-from RattleFunction.Proofs.Moves use may_follow_shared, public_is_shared
+from RattleFunction.Profs.Frame use no_slots, stays_public
+from RattleFunction.Profs.Moves use may_follow_shared, public_is_shared
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use digits
 use RattleLanguage.MemoryOp
@@ -54,10 +54,10 @@ from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer, Value, fits, int, no_provenance, ptr, to_bits, unit
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleTrees.Node use op, ◌⊕◌
-from RattleTrees.Proofs.Tree use again, bind_assoc, iterate_unfold, pure-bind, root-node, step-bind
+from RattleTrees.Profs.Tree use again, bind_assoc, iterate_unfold, pure-bind, rot-node, step-bind
 from RattleTrees.Tree use Tree, iterate, node, pure, step, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -90,32 +90,32 @@ mod _ (declarations : Declarations) (pointer : Pointer) (n : ℤ) where
   turn current =
       run_body (plain declarations) types round current >>= λ flow. pure (after_iteration flow)
 
-  abbrev after_loop : Flow → Computation
-  after_loop flow = and_then (run_body (plain declarations) types skip) flow >>= λ last.
+  abbrev after_lop : Flow → Computation
+  after_lop flow = and_then (run_body (plain declarations) types skip) flow >>= λ last.
       or_fault (returned_value (plain declarations) (Ty.int u64) last)
 
-  abbrev looping : Computation
-  looping = iterate turn locals >>= after_loop
+  abbrev loping : Computation
+  loping = iterate turn locals >>= after_lop
 
   abbrev storing : Builtin
   storing = on_memory (MemoryOp.store pointer 8 8 (digits (to_bits u64 n) no_provenance))
 
-  starts_loop : whole_body (plain declarations) store_forever locals ≡ looping
-  starts_loop = bind_assoc _ _ _
+  starts_lop : whole_body (plain declarations) store_forever locals ≡ loping
+  starts_lop = bind_assoc _ _ _
 
   stores_each_time :
       declarations.target ≡ x86_64
       → fits u64 n ≡ true
-      → looping ≡ node (op (inl storing) λ _. step looping)
+      → loping ≡ node (op (inl storing) λ _. step loping)
   stores_each_time is_for_x86 small =
       let context = plain declarations in
       let acts : store_action context locals (deref (copy 0) (Ty.int u64)) (copy 1) 0
           ≡ performs storing λ _. some unit =
         rw (is_for_x86, small) in
-      let next = λ (outcome : Locals ⊎ Flow). again turn outcome >>= after_loop in
+      let next = λ (outcome : Locals ⊎ Flow). again turn outcome >>= after_lop in
       let ends = λ (flow : Flow). pure (after_iteration flow) >>= next in
-      ap (λ t. t >>= after_loop) (iterate_unfold turn locals)
-      ∙ bind_assoc (turn locals) (again turn) after_loop
+      ap (λ t. t >>= after_lop) (iterate_unfold turn locals)
+      ∙ bind_assoc (turn locals) (again turn) after_lop
       ∙ bind_assoc (run_body context types round locals) (λ flow. pure (after_iteration flow)) next
       ∙ bind_assoc _ (and_then (run_body context types skip)) ends
       ∙ stores context types locals (deref (copy 0) (Ty.int u64)) (copy 1) storing
@@ -123,7 +123,7 @@ mod _ (declarations : Declarations) (pointer : Pointer) (n : ℤ) where
       ∙ ap (λ t. node (op (inl storing) λ _. t))
           (pure-bind (normally locals) ends
             ∙ pure-bind (after_iteration (normally locals)) next
-            ∙ step-bind (iterate turn locals) after_loop)
+            ∙ step-bind (iterate turn locals) after_lop)
 
 -- ## The program
 
@@ -134,14 +134,14 @@ mod _ (call : Activation) (placement : Placement)
   this = reading call storing_forever placement
 
   abbrev tree : Computation
-  tree = looping (setting call).program.declarations pointer n
+  tree = loping (setting call).program.declarations pointer n
 
   record AtHead (now : MirState) : Type 0 where
-    is_looping : now.thread ≡ resumed tree call.site.callers
+    is_loping : now.thread ≡ resumed tree call.site.callers
     is_laid_out : IsLaidOut this no_slots now
     is_public : Public this now pointer.provenance
 
-  record IsLooping (now : MirState) (s : State) (bytes : Bytes) : Type 0 where
+  record IsLoping (now : MirState) (s : State) (bytes : Bytes) : Type 0 where
     position : s.position ≡ 3
     outgoing : s.outgoing ≡ []
     sent : s.sent ≡ none
@@ -150,19 +150,19 @@ mod _ (call : Activation) (placement : Placement)
     agrees : Agrees this now bytes
 
   abbrev head : Points (meaning storing_forever placement)
-  head = record { At = AtHead; Related = λ {now} _. IsLooping now }
+  head = record { At = AtHead; Related = λ {now} _. IsLoping now }
 
   goes_round : {now later : MirState} {thread : Thread}
       → HasStored this no_slots now pointer 8 (digits (to_bits u64 n) no_provenance) thread later
-      → (s : State) (bytes : Bytes) → IsLooping now s bytes
+      → (s : State) (bytes : Bytes) → IsLoping now s bytes
       → Steps call.frame storing_forever placement
           (held_at call.frame later)
-          (IsLooping later)
+          (IsLoping later)
           s bytes
   goes_round {now} stored s bytes it =
-      let inside = in_loop storing_forever placement s in
+      let inside = in_lop storing_forever placement s in
       let word = came (to_bits u64 n) in
-      at_loop running (Samples.op Kind.Loop 0 0 0 0 0)
+      at_lop running (Samples.op Kind.Lop 0 0 0 0 0)
         (record { has_op = rw it.position; may_run = rw it.outgoing }) refl
         (runs running (
           at_store running (Samples.op Kind.Store 0 1 0 2 0)
@@ -191,23 +191,23 @@ mod _ (call : Activation) (placement : Placement)
 
   turns : (now : MirState)
       → AtHead now
-      → Goes this (either (no_points this.mid) head) false false now (IsLooping now)
+      → Goes this (either (no_points this.mid) head) false false now (IsLoping now)
   turns now point =
       let declarations = (setting call).program.declarations in
       let o = storing declarations pointer n in
       by_store this pointer 8 8 _ (λ _. step tree) call.site.callers
-        (point.is_looping
+        (point.is_loping
           ∙ ap (λ t. resumed t call.site.callers)
               (stores_each_time declarations pointer n call.scene.host.is_linked.is_for_x86 small)
-          ∙ ap (λ it. at_node it call.site.callers) (root-node _))
+          ∙ ap (λ it. at_node it call.site.callers) (rot-node _))
         point.is_laid_out
         (let shared = public_is_shared (Describes this now) now.memory pointer point.is_public in
           (may_follow_shared (setting this) now.memory pointer shared, λ _. shared))
-        λ later stored. by_running running (IsLooping later) (goes_round stored) (
+        λ later stored. by_running running (IsLoping later) (goes_round stored) (
           by_turning this tree call.site.callers stored.is_laid_out stored.goes_on λ last idled.
             Tracks.arrives
               (inr (record {
-                is_looping = idled.thread;
+                is_loping = idled.thread;
                 is_laid_out =
                     still_laid_out this later last idled.memory idled.tables stored.is_laid_out;
                 is_public =
@@ -234,18 +234,18 @@ mod _ (call : Activation) (placement : Placement)
       let declarations = (setting call).program.declarations in
       let start = mir_of call.scene call.start in
       let begun = entered.has_begun in
-      let runs_loop : whole_body entered.typed.context store_forever (get_elem? call.site.arguments)
+      let runs_lop : whole_body entered.typed.context store_forever (get_elem? call.site.arguments)
           ≡ tree =
         rw
           (← is_plain declarations types [] store_forever.body _ entered.typed.context
               entered.typed.has_context,
             same_arguments)
-          (starts_loop declarations pointer n) in
+          (starts_lop declarations pointer n) in
       by_prologue this tree call.site.callers begun.is_laid_out store_forever
         (entered.is_waiting
-          ∙ ap (λ t. resumed (prologue store_forever t) call.site.callers) runs_loop)
+          ∙ ap (λ t. resumed (prologue store_forever t) call.site.callers) runs_lop)
         λ later idled.
-          by_running running (IsLooping later)
+          by_running running (IsLoping later)
             (λ _ _ (junk, is_first, same).
               rw (is_first, same)
                 (at_constant running any_word (record { has_op = refl; may_run = refl }) refl
@@ -265,9 +265,9 @@ mod _ (call : Activation) (placement : Placement)
                                 still_agrees this start later idled.memory idled.tables
                                   begun.agrees;
                           }))))))))
-            (Tracks.by_loop head
+            (Tracks.by_lop head
               (record {
-                is_looping = idled.thread;
+                is_loping = idled.thread;
                 is_laid_out =
                     still_laid_out this start later idled.memory idled.tables begun.is_laid_out;
                 is_public = rw (idled.memory, idled.tables) is_public;

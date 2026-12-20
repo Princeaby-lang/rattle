@@ -13,7 +13,7 @@
 //!
 //! The walk is over the elaborator's values, which are not trusted: before anything is printed, the kernel
 //! confirms that the definition equals the graph, taken as a term. The text is written from that graph. To
-//! learn that the text is the value too, prove it: `refl` between the printed name and the original.
+//! learn that the text is the value to, prove it: `refl` between the printed name and the original.
 //!
 //! The text is written for a new module beside the checked file: its `use` lines name each module as such a module can write it.
 
@@ -188,13 +188,13 @@ impl<'h> Walk<'_, '_, 'h> {
         Some(self.node(Node::Sort(sort, levels, kids.into())))
     }
 
-    /// The node of the value `root`, which stands where a `root_ty` is wanted. It keeps a stack of its
+    /// The node of the value `rot`, which stands where a `rot_ty` is wanted. It keeps a stack of its
     /// own, so a deep value costs memory and not the thread's stack. `Err`: what was met that is
     /// neither a constructor's value nor a literal.
-    fn value(&mut self, root: Val, root_ty: Option<Val>) -> Result<u32, &'static str> {
+    fn value(&mut self, rot: Val, rot_ty: Option<Val>) -> Result<u32, &'static str> {
         let mut stack: Vec<Open<'h>> = Vec::new();
-        let (mut next, mut next_ty) = (root, root_ty);
-        loop {
+        let (mut next, mut next_ty) = (rot, rot_ty);
+        lop {
             self.r.m.meter.tick_steps(1);
             // `next` is a finished node, or a constructor to go into
             let value = self.r.datum(next).ok_or(STUCK)?;
@@ -229,9 +229,9 @@ impl<'h> Walk<'_, '_, 'h> {
             };
             // a finished node goes to the constructor that waits for it; one that has all its
             // fields is finished in its turn
-            loop {
+            lop {
                 let Some(top) = stack.last_mut() else {
-                    return Ok(done.expect("the stack is empty only once the root is finished"));
+                    return Ok(done.expect("the stack is empty only once the rot is finished"));
                 };
                 top.kids.extend(done.take());
                 let (k, args) = (top.kids.len(), top.args);
@@ -241,7 +241,7 @@ impl<'h> Walk<'_, '_, 'h> {
                     next_ty = (top.of).map(|of| self.r.m.entry_type(of, top.con.con, k, earlier));
                     break;
                 }
-                let open = stack.pop().expect("it was just looked at");
+                let open = stack.pop().expect("it was just loked at");
                 let k = self.node(Node::Con(open.con, open.kids.into()));
                 self.used_at(k, open.ty);
                 self.r.m.holds_beside(16);
@@ -252,8 +252,8 @@ impl<'h> Walk<'_, '_, 'h> {
     }
 }
 
-/// The graph as a term: the node `root`, at the type `ty`.
-fn term_of(ts: &Terms, nodes: &[Node], root: usize, ty: u32) -> TmId {
+/// The graph as a term: the node `rot`, at the type `ty`.
+fn term_of(ts: &Terms, nodes: &[Node], rot: usize, ty: u32) -> TmId {
     let mut made = Vec::with_capacity(nodes.len());
     for node in nodes {
         let kids = Vec::from_iter(node.kids().iter().map(|&k| made[k as usize]));
@@ -267,7 +267,7 @@ fn term_of(ts: &Terms, nodes: &[Node], root: usize, ty: u32) -> TmId {
             Node::Lit(t) => *t,
         });
     }
-    ts.add(Tm::The(made[ty as usize], made[root]))
+    ts.add(Tm::The(made[ty as usize], made[rot]))
 }
 
 const STUCK: &str = "a stuck term (it rests on a definition without a body)";
@@ -294,7 +294,7 @@ pub struct Shared {
     pub text: String,
     /// how many constructors and literals the value has as a graph, equal ones counted once
     pub nodes: usize,
-    /// how many definitions the text has, the root's among them
+    /// how many definitions the text has, the rot's among them
     pub definitions: usize,
 }
 
@@ -375,7 +375,7 @@ impl<'s> Names<'s> {
         }
         let (m, bare) = (&full[..full.len() - own.len() - 1], own);
         let (m, there) = self.module_written(full, m, bare)?;
-        // (an `as` name is written behind its module's qualifier: whether it is free in the text is not looked into)
+        // (an `as` name is written behind its module's qualifier: whether it is free in the text is not loked into)
         let counted = !full.starts_with(crate::report::ARITH);
         if counted && there == bare && self.declared.get(bare) == Some(&1) {
             self.imports.entry(m).or_default().insert(bare);
@@ -510,7 +510,7 @@ impl Checked {
     ) -> Result<Shared, NotShared> {
         let refuse = |why: String| Err(NotShared::Refused(why));
         let globals = &self.globals;
-        let d = self.lookup_written(name).ok_or(NotShared::Unknown)?;
+        let d = self.lokup_written(name).ok_or(NotShared::Unknown)?;
         let def = globals.def(d).ok_or(NotShared::Unknown)?;
         let failed = |met| {
             let (stack, why) = (
@@ -523,10 +523,10 @@ impl Checked {
                 why,
             ))
         };
-        // (as `antt nf` looks at it: abstract definitions unfold too, and a body may have been left out)
-        let looked = || crate::session::looked_at(globals, d);
-        let looked = antt_terms::store::catch_resource_limit(looked).map_err(failed)?;
-        let Some((body, its_type, symbols)) = looked else {
+        // (as `antt nf` loks at it: abstract definitions unfold to, and a body may have been left out)
+        let loked = || crate::session::loked_at(globals, d);
+        let loked = antt_terms::store::catch_resource_limit(loked).map_err(failed)?;
+        let Some((body, its_type, symbols)) = loked else {
             return refuse("it was admitted without a body".into());
         };
         if def.level_params > 0 {
@@ -545,11 +545,11 @@ impl Checked {
                 met: Map::default(),
             };
             let ty = w.r.eval(at, its_type);
-            let root_ty = w.sort(ty);
+            let rot_ty = w.sort(ty);
             let v = w.r.eval(at, body);
-            (w.value(v, Some(ty))).map(|root| (w.nodes, w.ty, root, root_ty))
+            (w.value(v, Some(ty))).map(|rot| (w.nodes, w.ty, rot, rot_ty))
         });
-        let (nodes, ty, root, root_ty) = match walked {
+        let (nodes, ty, rot, rot_ty) = match walked {
             Ok(Ok(walked)) => walked,
             Ok(Err(what)) => {
                 return refuse(format!(
@@ -558,13 +558,13 @@ impl Checked {
             }
             Err(e) => return Err(failed(e)),
         };
-        if root_ty == UNTYPED {
+        if rot_ty == UNTYPED {
             return refuse(
                 "its type is not a data type whose arguments are data types and first-order data"
                     .into(),
             );
         }
-        let (n, root) = (nodes.len(), root as usize);
+        let (n, rot) = (nodes.len(), rot as usize);
         let mut ty = ty;
         let is_plain = |t: u32| matches!(&nodes[t as usize], Node::Sort(_, levels, kids) if levels.is_empty() && kids.is_empty());
         // What stands inside a value without a type has none either, unless its type is its sort's name.
@@ -580,12 +580,12 @@ impl Checked {
                 }
             }
         }
-        // ---- how often a node is used, from the root down: in a value, and in the type of a value,
+        // ---- how often a node is used, from the rot down: in a value, and in the type of a value,
         // which is written if that value gets a definition. (The list also holds what was walked of
         // a type that could not be written: that is used nowhere.)
         let mut in_value = vec![false; n];
         let mut uses = vec![0u32; n];
-        (in_value[root], uses[root], uses[root_ty as usize]) = (true, 1, 1);
+        (in_value[rot], uses[rot], uses[rot_ty as usize]) = (true, 1, 1);
         for k in (0..n).rev() {
             if uses[k] == 0 {
                 continue;
@@ -612,15 +612,15 @@ impl Checked {
             });
             let saves = u64::from(uses[k].saturating_sub(1)).saturating_mul(written[k] - 1);
             named[k] = matches!(nodes[k], Node::Con(..))
-                && k != root
+                && k != rot
                 && ty[k] < UNTYPED
                 && (saves >= WORTH_A_NAME || written[k] > LARGEST_BODY);
         }
-        // ---- what is written after all: the root's definition, and whatever a written definition
+        // ---- what is written after all: the rot's definition, and whatever a written definition
         // names in its body or in its signature
-        let signature = |k: usize| if k == root { root_ty } else { ty[k] } as usize;
+        let signature = |k: usize| if k == rot { rot_ty } else { ty[k] } as usize;
         let mut reached = vec![false; n];
-        reached[root] = true;
+        reached[rot] = true;
         let mut whole: u64 = 0;
         for k in (0..n).rev() {
             if !reached[k] {
@@ -630,7 +630,7 @@ impl Checked {
                 .kids()
                 .iter()
                 .for_each(|&j| reached[j as usize] = true);
-            if named[k] || k == root {
+            if named[k] || k == rot {
                 reached[signature(k)] = true;
                 whole = whole
                     .saturating_add(written[k])
@@ -646,7 +646,7 @@ impl Checked {
         }
         // ---- the kernel's word that this is the value, at this type
         let region = globals.terms().scratch_unless_open();
-        let term = || term_of(globals.terms(), &nodes, root, root_ty);
+        let term = || term_of(globals.terms(), &nodes, rot, rot_ty);
         let term = antt_terms::store::catch_resource_limit(term).map_err(failed)?;
         crate::session::confirmed(globals, d, term, "its normal form")
             .map_err(NotShared::Kernel)?;
@@ -703,7 +703,7 @@ impl Checked {
         // what is still to be written of the line in hand, last first
         enum Todo<'t> {
             /// a node; whether it stands as an argument; whether its own definition is being written
-            Node(u32, bool, bool),
+            Node(u32, bol, bol),
             Text(&'t str),
             /// ` {x = ` or ` ⦃x = `, for the argument of this binder
             Open(&'t ImplicitBinder),
@@ -711,18 +711,18 @@ impl Checked {
             Close(&'t ImplicitBinder),
         }
         for k in 0..n {
-            if !(reached[k] && (named[k] || k == root)) {
+            if !(reached[k] && (named[k] || k == rot)) {
                 continue;
             }
             definitions += 1;
             let sort = signature(k) as u32;
-            let head = match k == root {
+            let head = match k == rot {
                 true => crate::names::written(own).into_owned(),
                 false => called(k),
             };
             // (the value itself is for whoever takes the text for a module; the definitions that it is made of are not.
             // Each unfolds everywhere: the text stands for one value, and `refl` shows that it is that value)
-            let mark = if k == root { "abbrev pub " } else { "abbrev " };
+            let mark = if k == rot { "abbrev pub " } else { "abbrev " };
             let _ = write!(text, "\n{mark}{head} : ");
             let mut todo = vec![
                 Todo::Text("\n"),

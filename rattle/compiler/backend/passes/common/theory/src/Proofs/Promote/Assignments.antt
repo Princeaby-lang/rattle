@@ -16,13 +16,13 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, is_some, only_if
 from RattleLanguage.Syntax use Body, Local, Rvalue, Ty, assign, skip, ◌⨾◌
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -37,18 +37,18 @@ pub update-other : (locals : Locals) (x y : Local) (value : Value)
     → update locals x value y ≡ locals y
 update-other _ _ _ _ differs = grind_qf only differs
 
-pub both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_hold : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold a b = grind_qf
 
 pub compared : (a b : ℕ) → (a ≡ b) ⊎ (a ≡ b → ⊥)
 compared a b = go (eqb a b) refl
   where
-    go : (same : Bool) → eqb a b ≡ same → (a ≡ b) ⊎ (a ≡ b → ⊥)
+    go : (same : Bol) → eqb a b ≡ same → (a ≡ b) ⊎ (a ≡ b → ⊥)
     go true e = inl grind_qf
     go false e = inr grind_qf
 
 mod _ (context : Context) (types : List Ty) where
-  abbrev pub accepts : Local → Value → Bool
+  abbrev pub accepts : Local → Value → Bol
   accepts x value = is_some (
       bind (bind (bind (get_elem? types x) (concrete context)) (layout_of context.declarations))
         λ layout. layout.encode 0 value)
@@ -72,7 +72,7 @@ mod _ (context : Context) (types : List Ty) where
       finish : Option Locals → Code Flow
       finish found = or_fault (bind found λ it. some (normally it))
 
-      go : (b : Bool)
+      go : (b : Bol)
           → finish (only_if b (update locals x value))
             ≡ cond b (pure (normally (update locals x value))) (node fault)
       go true = refl
@@ -108,7 +108,7 @@ mod _ (context : Context) (types : List Ty) where
       later : Flow → Code Flow
       later = and_then (run_body context types rest)
 
-      go : (value : Value) (b : Bool)
+      go : (value : Value) (b : Bol)
           → (cond b (pure (normally (update locals x value))) (node fault) >>= later)
             ≡ cond b (run_body context types rest (update locals x value)) (node fault)
       go _ true = pure-bind _ later

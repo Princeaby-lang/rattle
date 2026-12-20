@@ -16,22 +16,22 @@ use mathlib.Algebra.Arithmetic.IntOrder as Int
 from mathlib.Algebra.Arithmetic.NatPrelude use has_le as Nat-has_le, has_lt as Nat-has_lt
 from mathlib.Core.Core use
     Iff-decidable, LawfulBEq, beq_iff_eq, flip, ite-eq_left, ite-eq_right, not_congr
-from mathlib.Core.Data.Bool use
-    Bool-decidable_forall, Bool-decidable_le, Bool-decidable_lt, Bool-has_le, Bool-has_lt
+from mathlib.Core.Data.Bol use
+    Bol-decidable_forall, Bol-decidable_le, Bol-decidable_lt, Bol-has_le, Bol-has_lt
 from mathlib.Core.Data.Ord.Basic use
-    Bool-has_ord, Nat-has_ord, Ord, Ord-compare, Ordering-coded, Ordering-decidable_eq, compare_lex,
+    Bol-has_ord, Nat-has_ord, Ord, Ord-compare, Ordering-coded, Ordering-decidable_eq, compare_lex,
     compare_of_less_and_eq, compare_of_less_and_eq-eq-eq, compare_on, lex_ord
 from mathlib.Core.Data.Order.Ord use
-    Bool-lawful_eq_ord, Bool-trans_ord, Std-OrientedOrd-encodes, Std-oriented_cmp_compare_lex,
+    Bol-lawful_eq_ord, Bol-trans_ord, Std-OrientedOrd-encodes, Std-oriented_cmp_compare_lex,
     Std-oriented_cmp_compare_on_of_oriented_ord, Std-trans_cmp_compare_lex, Std-trans_cmp_compare_on
-use mathlib.Core.Data.Order.Ord.Bool
+use mathlib.Core.Data.Order.Ord.Bol
 from mathlib.Core.Prelude use
-    BEq, Bool-decidable_eq, Decidable, DecidableEq, DecidableLe, DecidableLt, Nat-dec_le,
+    BEq, Bol-decidable_eq, Decidable, DecidableEq, DecidableLe, DecidableLt, Nat-dec_le,
     Nat-dec_lt, Nat-decidable_eq, of_decide-eq-true
 use mathlib.Core.PropLemmas.Decidable
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, Fin, Le, Lt, Mere, Ordering, by_em, by_prf, dec, dec_iff, decode, enc,
+    Bol, Coded, El, Enc, Fin, Le, Lt, Mere, Ordering, by_em, by_prf, dec, dec_iff, decode, enc,
     enc_iff, eqv, iff_by, in_eq, in_refl, mere, no_confusion_of_nat, out_eq, out_false, out_iff,
     recode, refl, subst, suppose_not, true, Ω, ℕ, ℤ, ↔_symm, ↔_trans, ∀₂ᵖ, ◌<ᵖ◌, ◌<◌, ◌↔ᵖ◌, ◌↔◌,
     ◌∨ᵖ◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌, ⟪◌⟫
@@ -83,7 +83,7 @@ pub mod Std where
     pub from mathlib.Algebra.Arithmetic.IntDivModLemmas.Std.TransOrd use
         compare_of_less_and_eq_of_lt_trans_of_lt_iff
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub lex_ord_def {ℓ κ} :
@@ -100,7 +100,7 @@ pub mod Ordering where
 pub mod Std where
   pub mod OrientedOrd where
     pub is_ge_of_is_lt {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄ {a b : α}
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄ {a b : α}
         (h : Ordering.is_lt (Ord-compare b a) ≡ true)
         → Ordering.is_ge (Ord-compare a b) ≡ true
     is_ge_of_is_lt h =
@@ -112,32 +112,32 @@ pub mod Ord where
   compare-opposite = refl
 
 -- `TotalBle le` asserts that `le` has a total order, that is, `le a b ∨₁ le b a`.
-pub record TotalBle {ℓ} {α : Type ℓ} (le : α → α → Bool) : Type ℓ where
+pub record TotalBle {ℓ} {α : Type ℓ} (le : α → α → Bol) : Type ℓ where
   -- `le` is total: either `le a b` or `le b a`.
   pub total' : (a b : α) → El (le a b ≡ᵖ true ∨ᵖ le b a ≡ᵖ true)
 
-abbrev pub TotalBleᵖ {ℓ} : {α : Type ℓ} (le : α → α → Bool) → Ω
+abbrev pub TotalBleᵖ {ℓ} : {α : Type ℓ} (le : α → α → Bol) → Ω
 TotalBleᵖ le = ⟪ TotalBle le ⟫
 
 pub mod TotalBle where
-  instance abbrev pub encodes {ℓ} : {α : Type ℓ} {le : α → α → Bool} → Enc (TotalBle le)
+  instance abbrev pub encodes {ℓ} : {α : Type ℓ} {le : α → α → Bol} → Enc (TotalBle le)
   encodes = by_prf λ x _ _. x
 
-  instance pub mere {ℓ} : {α : Type ℓ} {le : α → α → Bool} → Mere (TotalBle le)
-  mere = Root.mere λ x _ _. x
+  instance pub mere {ℓ} : {α : Type ℓ} {le : α → α → Bol} → Mere (TotalBle le)
+  mere = Rot.mere λ x _ _. x
 
   pub mk {ℓ} :
-      {α : Type ℓ} {le : α → α → Bool} (total : (a b : α) → El (le a b ≡ᵖ true ∨ᵖ le b a ≡ᵖ true))
+      {α : Type ℓ} {le : α → α → Bol} (total : (a b : α) → El (le a b ≡ᵖ true ∨ᵖ le b a ≡ᵖ true))
       → TotalBle le
   mk total = record { total' = total }
 
   pub intro {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol}
       (total : (a b : α) → le a b ≡ true ∨₁ le b a ≡ true)
       → TotalBle le
   intro total = record { total' = λ a b. enc (total a b) }
 
-  pub total {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool} ⦃i : TotalBle le⦄ {a b : α}
+  pub total {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol} ⦃i : TotalBle le⦄ {a b : α}
       → le a b ≡ true ∨₁ le b a ≡ true
   total ⦃i⦄ {a} {b} = dec (i.total' a b)
 
@@ -212,7 +212,7 @@ pub mod Std where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (LawfulLtCmp cmp)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           ⦃to_oriented_cmp : OrientedCmp cmp⦄
@@ -264,7 +264,7 @@ pub mod Std where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (LawfulLeCmp cmp)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           ⦃to_oriented_cmp : OrientedCmp cmp⦄
@@ -327,7 +327,7 @@ pub mod Std where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (LawfulBCmp cmp)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           ⦃to_trans_cmp : TransCmp cmp⦄ ⦃to_lawful_beq_cmp : LawfulBEqCmp cmp⦄
@@ -408,7 +408,7 @@ pub mod Std where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (LawfulCmp cmp)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           ⦃to_trans_cmp : TransCmp cmp⦄ ⦃to_lawful_eq_cmp : LawfulEqCmp cmp⦄
@@ -483,7 +483,7 @@ pub mod Std where
     encodes {α} = record { code = LawfulLtOrdᵖ α; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere {ℓ} : {α : Type ℓ} ⦃ltα : Lt α⦄ ⦃ordα : Ord α⦄ → Mere (LawfulLtOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   from LawfulLtOrd use encodes as LawfulLtOrd-encodes, mere as LawfulLtOrd-mere
 
@@ -499,7 +499,7 @@ pub mod Std where
     encodes {α} = record { code = LawfulLeOrdᵖ α; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere {ℓ} : {α : Type ℓ} ⦃leα : Le α⦄ ⦃ordα : Ord α⦄ → Mere (LawfulLeOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   from LawfulLeOrd use encodes as LawfulLeOrd-encodes, mere as LawfulLeOrd-mere
 
@@ -519,7 +519,7 @@ pub mod Std where
 
     instance pub mere {ℓ} :
         {α : Type ℓ} ⦃leα : Le α⦄ ⦃ltα : Lt α⦄ ⦃beα : BEq α⦄ ⦃ordα : Ord α⦄ → Mere (LawfulBOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   from LawfulBOrd use encodes as LawfulBOrd-encodes, mere as LawfulBOrd-mere
 
@@ -537,7 +537,7 @@ pub mod Std where
 
     instance pub mere {ℓ} :
         {α : Type ℓ} ⦃leα : Le α⦄ ⦃ltα : Lt α⦄ ⦃ordα : Ord α⦄ → Mere (LawfulOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   from LawfulOrd use encodes as LawfulOrd-encodes, mere as LawfulOrd-mere
 
@@ -573,7 +573,7 @@ pub mod Std where
 
   mod _ {ℓ κ} {β : Type ℓ} ⦃cβ : Coded β⦄ {α : Type κ} ⦃ordβ : Ord β⦄ where
     instance pub oriented_cmp_compare_on' :
-        ⦃ooβ : OrientedOrd β⦄ (f : α → β) → OrientedCmp (compare_on f)
+        ⦃oβ : OrientedOrd β⦄ (f : α → β) → OrientedCmp (compare_on f)
     oriented_cmp_compare_on' f = oriented_cmp_compare_on_of_oriented_ord
 
     instance pub trans_cmp_compare_on' : ⦃toβ : TransOrd β⦄ (f : α → β) → TransCmp (compare_on f)
@@ -581,7 +581,7 @@ pub mod Std where
 
   pub mod OrientedOrd where
     pub on {ℓ κ} :
-        {β : Type ℓ} ⦃cβ : Coded β⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ordβ : Ord β⦄ ⦃ooβ : OrientedOrd β⦄
+        {β : Type ℓ} ⦃cβ : Coded β⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ordβ : Ord β⦄ ⦃oβ : OrientedOrd β⦄
         (f : α → β)
         → OrientedOrd α ⦃ordα = Ord.on ordβ f⦄
     on f = recode (oriented_cmp_compare_on' f)
@@ -595,14 +595,14 @@ pub mod Std where
 
   pub mod OrientedOrd where
     pub lex' {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (ord₁ ord₂ : Ord α) ⦃ooα : OrientedOrd α ⦃ordα = ord₁⦄⦄
-        ⦃ooα' : OrientedOrd α ⦃ordα = ord₂⦄⦄
+        {α : Type ℓ} ⦃cα : Coded α⦄ (ord₁ ord₂ : Ord α) ⦃oα : OrientedOrd α ⦃ordα = ord₁⦄⦄
+        ⦃oα' : OrientedOrd α ⦃ordα = ord₂⦄⦄
         → OrientedOrd α ⦃ordα = Ord.lex' ord₁ ord₂⦄
-    lex' ord₁ ord₂ ⦃ooα⦄ ⦃ooα'⦄ =
+    lex' ord₁ ord₂ ⦃oα⦄ ⦃oα'⦄ =
         let instance iord₂ = ord₂ in
         recode (
-          oriented_cmp_compare_lex' {cmp₁ = ord₁.compare} {cmp₂ = Ord-compare} ⦃h = dec ooα.out⦄
-            ⦃h' = dec ooα'.out⦄)
+          oriented_cmp_compare_lex' {cmp₁ = ord₁.compare} {cmp₂ = Ord-compare} ⦃h = dec oα.out⦄
+            ⦃h' = dec oα'.out⦄)
 
   pub mod TransOrd where
     pub lex' {ℓ} :
@@ -785,18 +785,18 @@ pub mod Std where
       LawfulCmp.compare_of_less_and_eq_of_irrefl_of_trans_of_not-lt_of_antisymm Int.lt_irrefl
         (λ x y z. Int.lt_trans) (λ x y. Int.not-lt) λ x y. Int.le_antisymm)
 
-  instance pub lawful_ord_bool : LawfulOrd Bool
+  instance pub lawful_ord_bol : LawfulOrd Bol
   unfolding Ordering.ctor_idx Ordering.is_le
-  lawful_ord_bool = recode (
-      LawfulCmp.mk ⦃to_trans_cmp = dec Bool.trans_ord.out⦄
-        ⦃to_lawful_eq_cmp = dec Bool.lawful_eq_ord.out⦄
-        (λ (x y : Bool). out_iff (
-          of_decide-eq-true {p = ∀₂ᵖ λ (x y : Bool). Ord-compare x y ≡ᵖ Ordering.lt ↔ᵖ x <ᵖ y} refl
+  lawful_ord_bol = recode (
+      LawfulCmp.mk ⦃to_trans_cmp = dec Bol.trans_ord.out⦄
+        ⦃to_lawful_eq_cmp = dec Bol.lawful_eq_ord.out⦄
+        (λ (x y : Bol). out_iff (
+          of_decide-eq-true {p = ∀₂ᵖ λ (x y : Bol). Ord-compare x y ≡ᵖ Ordering.lt ↔ᵖ x <ᵖ y} refl
           ⬝ x
           ⬝ y))
         λ x y. out_iff (
           of_decide-eq-true
-            {p = ∀₂ᵖ λ (x y : Bool). Ordering.is_le (Ord-compare x y) ≡ᵖ true ↔ᵖ x ≤ᵖ y} refl
+            {p = ∀₂ᵖ λ (x y : Bol). Ordering.is_le (Ord-compare x y) ≡ᵖ true ↔ᵖ x ≤ᵖ y} refl
           ⬝ x
           ⬝ y))
 
@@ -844,7 +844,7 @@ pub from Std use
     trans_cmp_compare_lex' as Std-trans_cmp_compare_lex',
     oriented_cmp_compare_on' as Std-oriented_cmp_compare_on',
     trans_cmp_compare_on' as Std-trans_cmp_compare_on', lawful_ord_nat as Std-lawful_ord_nat,
-    lawful_ord_int as Std-lawful_ord_int, lawful_ord_bool as Std-lawful_ord_bool,
+    lawful_ord_int as Std-lawful_ord_int, lawful_ord_bol as Std-lawful_ord_bol,
     lawful_ord_fin as Std-lawful_ord_fin
 pub from Std.LawfulLtOrd use encodes as Std-LawfulLtOrd-encodes, mere as Std-LawfulLtOrd-mere
 pub from Std.LawfulLeOrd use encodes as Std-LawfulLeOrd-encodes, mere as Std-LawfulLeOrd-mere

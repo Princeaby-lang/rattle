@@ -28,9 +28,9 @@ from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use
     IsAtomic, at_builtin, atomic_access, is_atomic, is_fence, perform_atomic, resumed
 use RattleFunction.Processor as Processors
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use Grows, Slots, grows_reflexive
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use Grows, Slots, grows_reflexive
+from RattleFunction.Profs.Moves use
     frame_after_store, from_done, loaded_from, public_is_shared, store_keeps_private
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range, read_number
@@ -39,17 +39,17 @@ from RattleLanguage.Syntax use Ordering
 from RattleLanguage.Target use little_endian
 from RattleLanguage.Value use BlockId, Pointer
 from RattleLemmas.Memory use load_bytes as load_le, store_bytes as store_le
-from RattleLemmas.Proofs.Memory use load_bytes-lt, store_bytes_inside, store_bytes_outside
+from RattleLemmas.Profs.Memory use load_bytes-lt, store_bytes_inside, store_bytes_outside
 from RattleMachine.Thread use Caller, Computation, Thread
 use RattleMachine.World
 from RattleMachine.World use atomic_answer, may_write, needs_a_number
 from RattleMemory.Memory use Memory, load_bytes, store_bytes
 from RattleMemory.Result use done, require
 from RattleTables.View use Extends
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -92,7 +92,7 @@ word_bytes-load_le seen (suc size) address (suc i) are_bytes inside =
     ∙ word_bytes-load_le seen size (suc address) i are_bytes (omega only inside)
     ∙ ap seen same
 
-was_required : (holds : Bool) {it : Unit {0}} → require holds ≡ done it → holds ≡ true
+was_required : (holds : Bol) {it : Unit {0}} → require holds ≡ done it → holds ≡ true
 was_required true _ = refl
 was_required false gives = absurd (cc only gives)
 
@@ -122,7 +122,7 @@ mod _ (this : Activation) (slots : Slots) (before : MirState) (seen : Bytes) (po
     same_private :
         (it : ℕ) → is_private (setting this) memory it ≡ is_private (setting this) before.memory it
 
-  after_update : (changes : Bool) (new : Mir.Bytes) (word : ℕ) (memory : Memory)
+  after_update : (changes : Bol) (new : Mir.Bytes) (word : ℕ) (memory : Memory)
       → cond changes (store_bytes before.memory pointer size size new) (done before.memory)
         ≡ done memory
       → Spells this before size new word
@@ -230,10 +230,10 @@ spells_new this before size found word old none spells fits _ keeps = λ i insid
       (same_low_bytes size word found (keeps refl ∙ sym (fits_size found _ fits)) i inside)
       (spells i inside)
 
-mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirState} {bytes : Bytes}
+mod _ (this : Activation) {points : Points this.mid} {mir : Bol} {now : MirState} {bytes : Bytes}
     {slots : Slots} {number : ℕ} {words : List ℕ} {next : List ℕ → Junk → this.mid.S} where
   pub by_atomic :
-      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size : ℕ) (is_locked : Bool)
+      (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size : ℕ) (is_locked : Bol)
       (onward : AtomicAnswer o → Computation) (callers : List Caller) (operation : Atomic)
       → now.thread ≡ at_builtin (on_world (Operations.atomic order o pointer size)) onward callers
       → (this.scene.names.callee number).action ≡ atomic operation size

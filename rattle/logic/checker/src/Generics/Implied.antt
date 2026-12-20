@@ -15,16 +15,16 @@ from RattleDescriptions.Function {𝓁} use Constraint
 from RattleDescriptions.Linking.Refinement {𝓁} use Assumed, Restating, consequence, has_consequence
 from RattleLanguage.Value use Callee
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSpecs.Weakening {𝓁} use MayWeaken
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, finds_method
+from RattleStatements.Profs.Refinement {𝓁} use Finds, finds_method
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Name {𝓁} use sub_refl
-from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, floor_at
-from RattleTyping.Relaxed {𝓁} use floor_in, met_inside, relaxed_as
+from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, flor_at
+from RattleTyping.Relaxed {𝓁} use flor_in, met_inside, relaxed_as
 from native.List use drop, take
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
@@ -80,12 +80,12 @@ as_implied {c} kept given splits gives = record {
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   finds_implied :
-      {lookup : Option Callee} (it : Calling) (c : Callable) (kept : ℕ)
+      {lokup : Option Callee} (it : Calling) (c : Callable) (kept : ℕ)
       (own given : c.Ghost → Pairs)
       → MayWeaken consequence
       → ((g : c.Ghost) → AllOutlive (given g) → AllOutlive (own g))
-      → Finds lookup it (with_implied c kept own)
-      → Finds lookup it (with_implied c kept given)
+      → Finds lokup it (with_implied c kept own)
+      → Finds lokup it (with_implied c kept given)
   finds_implied it c kept own given may gives code = record {
     rows = λ i.
         let strong = λ (g : c.Ghost). clauses_at ((with_implied c kept own).stated g) i.0 i.1 in
@@ -133,16 +133,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → AllOutlive (own g))
       (shown : Shown G α
         [ relaxed_as c (with_callable c (with_implied (method_in c).3 kept own)) ]) where
-    pub met_by_implied : IsMet G.basics G.budget.wanted.is_total (floor_at G α shown.height) c
+    pub met_by_implied : IsMet G.basics G.budget.wanted.is_total (flor_at G α shown.height) c
     met_by_implied =
         let is_total = G.budget.wanted.is_total in
         let weak = (method_in c).3 in
-        let floor = floor_at G α shown.height in
-        let it : Calling = record { is_total = is_total; floor = floor_in c floor } in
+        let flor = flor_at G α shown.height in
+        let it : Calling = record { is_total = is_total; flor = flor_in c flor } in
         let code = finds_method (
-          met_inside G.basics is_total c (with_callable c (with_implied weak kept own)) floor
+          met_inside G.basics is_total c (with_callable c (with_implied weak kept own)) flor
             shown.met.0) in
-        met_if_found G.basics is_total floor c is_method (
+        met_if_found G.basics is_total flor c is_method (
           subst (Finds _ it) is_like (
             finds_implied it weak kept own (λ g. drop kept (weak.stated g).outlives)
               (by_use G has_consequence weakens) gives code))

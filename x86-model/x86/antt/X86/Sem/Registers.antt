@@ -8,12 +8,12 @@ use X86.Base.Table
 use X86.Config.ChipResult.{ChipResult}
 use X86.Config.Choice.{Choice}
 use X86.Config.Choice.Choice.{free}
-use X86.Init.{Bool, List, Nat, [], false, !◌, if◌then◌else◌, ◌&&◌, ◌||◌, ◌∷◌}
+use X86.Init.{Bol, List, Nat, [], false, !◌, if◌then◌else◌, ◌&&◌, ◌||◌, ◌∷◌}
 use X86.Machine.ApicRules.{Apic-deliverable, Apic-eoi, Apic-raced}
 use X86.Machine.Request.{PlatformReq, Req}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, ask, askPlatform, cpu, modifyRegs, pure, regs, shows, startRegs, when,
+  Sem, anyBits, anyBol, ask, askPlatform, cpu, modifyRegs, pure, regs, shows, startRegs, when,
   whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Apic.{Apic, VectorSet-highest, priorityClass}
@@ -36,7 +36,7 @@ setGpr g v = modifyRegs λ r. record r { gpr = Table.set r.gpr g v }
 unfoldable pub setFlags : (f : Flags → Flags) → Sem Unit
 setFlags f = modifyRegs λ r. record r { flags = f r.flags }
 
-unfoldable pub setFlag : (flag : Flag) (b : Bool) → Sem Unit
+unfoldable pub setFlag : (flag : Flag) (b : Bol) → Sem Unit
 setFlag flag b = setFlags λ f. Flags-set f b flag
 
 -- Give `flags` any values, or the processor's own function of the old flags, the width and the
@@ -44,12 +44,12 @@ setFlag flag b = setFlags λ f. Flags-set f b flag
 unfoldable pub undefine :
     (u : ChipResult) {n : Nat} (operands : List (Bits n)) (flags : List Flag) → Sem Unit
 undefine u {n} operands flags = do
-  if (← shows (free u)) then Sem.forM (λ flag. do setFlag flag (← anyBool)) flags else do
+  if (← shows (free u)) then Sem.forM (λ flag. do setFlag flag (← anyBol)) flags else do
     let inputs = Bits.toNat (Flags-toBits (← startRegs).flags) ∷ n ∷ List.map Bits.toNat operands
     let own = Flags-ofBits ((← cpu).result u 64 inputs)
     Sem.forM (λ flag. setFlag flag (Flags-get own flag)) flags
 
-unfoldable pub setOnlyFlag : (flag : Flag) (b : Bool) → Sem Unit
+unfoldable pub setOnlyFlag : (flag : Flag) (b : Bol) → Sem Unit
 setOnlyFlag flag b = setFlags (Flags-only flag b)
 
 unfoldable pub forgetUpperHalf : (g : Gpr) → Sem Unit

@@ -14,22 +14,22 @@ from RattleFunction.Agreement use Encodes
 from RattleFunction.Processor use Encoding
 from RattleLanguage.Bytes use Bytes, read_digits
 from RattleLanguage.Layout use Layout, layout_of
-from RattleLanguage.Layout.Scalars use bool_layout, int_layout, pointer_layout
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Layout.Scalars use bol_layout, int_layout, pointer_layout
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Ty, i128, non_null, raw_pointer, u128
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Provenance, Value, from_bits, has_nan, int, width
 from RattleMemory.Memory use Memory
-from native.Bool use leb, ltb
-from std.Bool use false, true
+from native.Bol use leb, ltb
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- A Boolean's, an integer's or a pointer's.
+-- A Bolean's, an integer's or a pointer's.
 pub data IsAtomic : Concrete → Layout → Type 0 where
-  of_bool : IsAtomic (scalar Ty.bool) (bool_layout x86_64)
+  of_bol : IsAtomic (scalar Ty.bol) (bol_layout x86_64)
   of_int : (ty : IntTy) → width ty ≤ 64 → IsAtomic (scalar (Ty.int ty)) (int_layout x86_64 ty)
   of_pointer : IsAtomic (scalar raw_pointer) (pointer_layout x86_64 0)
   of_non_null : IsAtomic (scalar non_null) (pointer_layout x86_64 1)
@@ -48,7 +48,7 @@ of_concrete : (declarations : Declarations) (ty : Concrete) (layout : Layout)
         (Ty.generic 0)
       ≡ some layout
     → IsAtomic ty layout
-of_concrete _ (scalar Ty.bool) _ found = subst (IsAtomic _) (only_if_found true _ found).1 of_bool
+of_concrete _ (scalar Ty.bol) _ found = subst (IsAtomic _) (only_if_found true _ found).1 of_bol
 of_concrete _ (scalar (Ty.int ty)) _ found =
     let small = only_if_found (leb (int_layout x86_64 ty).size 8) (int_layout x86_64 ty) found in
     subst (IsAtomic _) small.1 (of_int ty (is_narrow ty small.0))
@@ -101,7 +101,7 @@ pub has_no_nan : {ty : Concrete} {layout : Layout} (bytes : Bytes) (value : Valu
     → IsAtomic ty layout
     → layout.decode bytes ≡ some value
     → has_nan value ≡ false
-has_no_nan bytes _ of_bool found =
+has_no_nan bytes _ of_bol found =
     let (n, _, is_value) = bind_found (read_digits 1 bytes) _ found in
     ap has_nan (sym (only_if_found (ltb n 2) _ is_value).1)
 has_no_nan bytes value (of_int ty _) found =
@@ -117,14 +117,14 @@ has_no_nan bytes _ of_non_null found =
 ignores_nans : {ty : Concrete} {layout : Layout}
     → IsAtomic ty layout
     → (nans : ℕ) (value : Value) → layout.encode nans value ≡ layout.encode 0 value
-ignores_nans of_bool _ _ = refl
+ignores_nans of_bol _ _ = refl
 ignores_nans _ _ _ = refl
 
 mod _ (declarations : Declarations) (is_x86 : declarations.target ≡ x86_64) where
   pub has_layout : {ty : Concrete} {layout : Layout}
       → IsAtomic ty layout
       → layout_of declarations ty ≡ some layout
-  has_layout of_bool = ap (λ target. some (bool_layout target)) is_x86
+  has_layout of_bol = ap (λ target. some (bol_layout target)) is_x86
   has_layout (of_int ty _) = ap (λ target. some (int_layout target ty)) is_x86
   has_layout of_pointer = ap (λ target. some (pointer_layout target 0)) is_x86
   has_layout of_non_null = ap (λ target. some (pointer_layout target 1)) is_x86

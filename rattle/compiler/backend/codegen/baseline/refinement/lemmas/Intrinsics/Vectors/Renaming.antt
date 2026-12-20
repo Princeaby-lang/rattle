@@ -10,7 +10,7 @@ from RattleLanguage.Options use bind, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Intrinsic, Operand, Rvalue, works_on_lanes
 from RattleLanguage.Target use has_intrinsic
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -25,7 +25,7 @@ never_found_twice : {A B C : Type 0} (first : Option A) (second : Option B)
 never_found_twice none _ = refl
 never_found_twice (some _) second = never_found second
 
-neither : {A : Type 0} (test : Bool) → cond {A = Option A} test none none ≡ none
+neither : {A : Type 0} (test : Bol) → cond {A = Option A} test none none ≡ none
 neither true = refl
 neither false = refl
 
@@ -56,7 +56,7 @@ mod _ (context : Context) (locals : Locals) where
   needs_operands (Mir.saturating_cast _ _ _) (inl lacks) = rw lacks
   needs_operands (Mir.rounding_cast _ _ _ _) (inl lacks) = rw lacks
   needs_operands (Mir.bit_cast _ _ _) (inl lacks) = rw lacks
-  needs_operands (Mir.choose_bits _ _) (inl lacks) = rw lacks
+  needs_operands (Mir.chose_bits _ _) (inl lacks) = rw lacks
   needs_operands (Mir.intrinsic name sources) lacks =
       rw (none_read sources lacks) (neither (has_intrinsic context.declarations.target name))
   needs_operands (Mir.operand _) (inr never) = absurd never
@@ -68,7 +68,7 @@ mod _ (context : Context) (locals : Locals) where
   needs_operands (Mir.saturating_cast _ _ _) (inr never) = absurd never
   needs_operands (Mir.rounding_cast _ _ _ _) (inr never) = absurd never
   needs_operands (Mir.bit_cast _ _ _) (inr never) = absurd never
-  needs_operands (Mir.choose_bits _ _) (inr never) = absurd never
+  needs_operands (Mir.chose_bits _ _) (inr never) = absurd never
   needs_operands _ never = absurd never
 
 mod _ (context : Context) (old new : Locals) (name : Operand → Operand) where
@@ -96,7 +96,7 @@ mod _ (context : Context) (old new : Locals) (name : Operand → Operand) where
   same_action (Mir.saturating_cast _ _ _) _ alike = rw alike.0
   same_action (Mir.rounding_cast _ _ _ _) _ alike = rw alike.0
   same_action (Mir.bit_cast _ _ _) _ alike = rw alike.0
-  same_action (Mir.choose_bits _ _) _ alike = rw alike.0
+  same_action (Mir.chose_bits _ _) _ alike = rw alike.0
   same_action (Mir.intrinsic _ sources) _ alike = rw (same_values sources alike)
   same_action _ never _ = absurd (cc only never)
 

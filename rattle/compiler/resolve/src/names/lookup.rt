@@ -79,7 +79,7 @@ impl Names {
 
     /// Whether a glob gives this name its meaning in the module, though an outer scope gives it another. The
     /// library's own meanings of a name don't count.
-    pub(crate) fn glob_hides(&self, module: ItemId, name: &str, namespace: Namespace) -> bool {
+    pub(crate) fn glob_hides(&self, module: ItemId, name: &str, namespace: Namespace) -> bol {
         let mut scope = module;
         while self.get(scope, name, namespace).is_none() {
             if let Ok(Some((target, _))) = self.through_globs(scope, name, namespace) {
@@ -97,8 +97,8 @@ impl Names {
         false
     }
 
-    /// Whether one of the library's roots or preludes has this name for the target.
-    fn is_in_library(&self, name: &str, namespace: Namespace, target: Target) -> bool {
+    /// Whether one of the library's rots or preludes has this name for the target.
+    fn is_in_library(&self, name: &str, namespace: Namespace, target: Target) -> bol {
         let mut scopes = self.std_preludes.clone();
         scopes.extend(self.prelude);
         for library in ["core", "alloc", "std"] {
@@ -149,17 +149,17 @@ impl Names {
         }
 
         for &prelude in &self.std_preludes {
-            // Importing the macro `vec` brings the module `vec` too.
+            // Importing the macro `vec` brings the module `vec` to.
             if let Some(binding) = self.get(prelude, name, namespace)
                 && !matches!(binding.target, Target::Module(_))
             {
-                return Some(self.loosened(module, None, name, namespace, binding.target));
+                return Some(self.losened(module, None, name, namespace, binding.target));
             }
         }
 
         let binding = self.get(self.prelude?, name, namespace)?;
         if binding.visibility == Visibility::Public {
-            Some(self.loosened(module, None, name, namespace, binding.target))
+            Some(self.losened(module, None, name, namespace, binding.target))
         } else {
             None
         }
@@ -188,7 +188,7 @@ impl Names {
         member: Option<(Target, Visibility)>,
     ) -> Result<Target, Error> {
         match member {
-            Some((target, visibility)) if self.can_see(module, visibility) => Ok(self.loosened(
+            Some((target, visibility)) if self.can_see(module, visibility) => Ok(self.losened(
                 module,
                 Some(parent),
                 name,
@@ -199,7 +199,7 @@ impl Names {
             None if name == "super" && namespace == Namespace::Types => Ok(Target::Module(
                 self.named_parent(parent).ok_or(Error::UnknownName)?,
             )),
-            None if parent == ItemId::root(ALL_CRATES) && namespace == Namespace::Types => Ok(
+            None if parent == ItemId::rot(ALL_CRATES) && namespace == Namespace::Types => Ok(
                 Target::Module(self.crate_named(name).ok_or(Error::UnknownName)?),
             ),
             None => Err(Error::UnknownName),
@@ -229,10 +229,10 @@ impl Names {
     }
 }
 
-/// The root that a `$crate` names.
+/// The rot that a `$crate` names.
 pub(crate) fn dollar_crate(origin: Origin, namespace: Namespace) -> Option<Target> {
     match (origin, namespace) {
-        (Origin::Crate(root), Namespace::Types) => Some(Target::Module(root)),
+        (Origin::Crate(rot), Namespace::Types) => Some(Target::Module(rot)),
         _ => None,
     }
 }

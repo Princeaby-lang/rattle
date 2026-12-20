@@ -55,7 +55,7 @@ fn an_implicit_argument_is_left_out_where_a_printed_argument_determines_it() {
     let cases = [
         // two variables: their types tell `A`
         ("(x y : ℕ) → Same x y", "x y", "Same x y"),
-        // an application of a variable tells too, whatever stands beside it
+        // an application of a variable tells to, whatever stands beside it
         ("(f : ℕ → ℕ) → Same (f zero) zero", "f", "Same (f 0) 0"),
         // numbers, λs, tuples and a constructor whose fields leave a parameter open are checked against a type, and tell none
         ("Same zero zero", "", "Same {A = ℕ} 0 0"),
@@ -70,7 +70,7 @@ fn an_implicit_argument_is_left_out_where_a_printed_argument_determines_it() {
             "Same {A = ℕ → ℕ} (λ n. n) (λ n. n)",
         ),
         ("(f : ℕ → ℕ) → Same f (λ n. n)", "f", "Same f (λ n. n)"),
-        // a later argument tells too, if what comes before it can wait
+        // a later argument tells to, if what comes before it can wait
         (
             "(x : ℕ) → Same [] (cons zero (cons x []))",
             "x",
@@ -348,7 +348,7 @@ K2 xs p = ℕ
             "xs",
             "K2 {z = λ n. n} xs pt2",
         ),
-        // (and where `z` is left out too, so is `A`)
+        // (and where `z` is left out to, so is `A`)
         (
             "(xs : List ℕ) (z : ℕ) (p : Pt2 ℕ z) → K2 xs p",
             "xs z p",
@@ -528,8 +528,8 @@ n2 (mk _ p) (mk _ q) = let t : Tg zero = _ in let a : W zero t = p in let s : Tg
             "{said}"
         );
     });
-    // `rw` says so if the goal's TEXT shows what it looked for. (The two were printed apart, and the goal's own
-    // binder took the name that the other text gave to an unnamed induction hypothesis: "Looked for `g1 h` in the goal
+    // `rw` says so if the goal's TEXT shows what it loked for. (The two were printed apart, and the goal's own
+    // binder tok the name that the other text gave to an unnamed induction hypothesis: "Loked for `g1 h` in the goal
     // `(h : Tg (sz r)) → G2 0 (g1 h)`", under "The goal as printed shows that endpoint". A hypothesis is now shown as the call, so
     // here the binder with no name is a field that the pattern leaves as `_`.)
     let src = format!(
@@ -601,15 +601,15 @@ abbrev ◌≡◌ : {A : Type 0} → A → A → Type 0
     assert_eq!((plain(&sym_lines), sym_goal), (sym_bound, sym_goal_bound));
     assert_eq!((plain(&at_lines), at_goal), (at_bound, at_goal_bound));
     // where a text of the record is cut short, the part that tells may be what was cut: nothing is listed then (as in
-    // `a : Foo x`, `b : Foo y` under two lines that were cut before `n` and `m`)
+    // `a : Fo x`, `b : Fo y` under two lines that were cut before `n` and `m`)
     let big = "ℕ → ".repeat(2_500) + "ℕ";
     let cut = format!(
-        "{PRE}\ndata Vc (A : Type 0) (n : ℕ) : Type 0 where\n  vc : Vc A n\n\nFoo : {{n : ℕ}} → Vc ({big}) n → Type 0\nFoo v = ℕ\n\n\
-         t : {{n m : ℕ}} (x : Vc ({big}) n) (y : Vc ({big}) m) → Foo x → Foo y → ℕ\nt _ _ a b = ?\n"
+        "{PRE}\ndata Vc (A : Type 0) (n : ℕ) : Type 0 where\n  vc : Vc A n\n\nFo : {{n : ℕ}} → Vc ({big}) n → Type 0\nFo v = ℕ\n\n\
+         t : {{n m : ℕ}} (x : Vc ({big}) n) (y : Vc ({big}) m) → Fo x → Fo y → ℕ\nt _ _ a b = ?\n"
     );
     let lines = with(&cut, |c| goal(c, "t").0);
     assert!(
-        lines.contains("a : Foo {n = n} x") && lines.contains("b : Foo {n = m} y"),
+        lines.contains("a : Fo {n = n} x") && lines.contains("b : Fo {n = m} y"),
         "{}",
         lines
             .lines()
@@ -618,12 +618,12 @@ abbrev ◌≡◌ : {A : Type 0} → A → A → Type 0
             .join("\n")
     );
     // (The check can say no: with lines that `antt check` shows whole, the two lines do tell, and `n` and `m` are left out. A host that shows less of a text whole
-    // cuts those lines before `n` and `m`, and then `a` and `b` read alike: `report::TextRoom` says so.)
+    // cuts those lines before `n` and `m`, and then `a` and `b` read alike: `report::TextRom` says so.)
     let middling = "ℕ → ".repeat(800) + "ℕ";
     assert!((crate::report::SHOWN_CAP..crate::report::WHOLE_IN_TEXT).contains(&middling.len()));
     let lines = with(&cut.replace(&big, &middling), |c| goal(c, "t").0);
     assert!(
-        lines.contains("a : Foo x") && lines.contains("b : Foo y"),
+        lines.contains("a : Fo x") && lines.contains("b : Fo y"),
         "{}",
         lines
             .lines()
@@ -830,7 +830,7 @@ data Box : Type 1 where
             }
         });
     }
-    // a name that the signature binds and the clause does not: the binding ends with the name too
+    // a name that the signature binds and the clause does not: the binding ends with the name to
     for (a, group) in [
         ("-n", "{ -n = -n}"),
         ("n-", "{n- = n- }"),
@@ -990,7 +990,7 @@ const a b = a
 /// Nor that of a constructor that the file's header brings, also where the declaration itself binds the same spelling somewhere, `let nay … in …`: from
 /// that binder inward the word means the variable, and in a pattern of another clause it is read as the constructor (it
 /// was once a fault). The proposal is added with its `?` filled, and all is admitted. (How the question is recorded and replayed:
-/// `incr::probe_tests::as_a_pattern_reads_it_the_header_brings_what_the_group_binds_too`. A refused group has no record.)
+/// `incr::probe_tests::as_a_pattern_reads_it_the_header_brings_what_the_group_binds_to`. A refused group has no record.)
 #[test]
 fn a_proposed_pattern_names_no_variable_like_a_constructor_that_the_declaration_binds_anew() {
     use crate::session::{Cache, CheckOptions, MemoryModules, check_with};
@@ -1047,7 +1047,7 @@ const BROUGHT_AND_BOUND_ANEW: [(&str, &str, &str); 3] = [
     ("nay", "Prim", "nay as Prim"),
 ];
 
-/// So too for the binder of an `elim`'s case in a printed term, whose name antt picks: under the same header, and with the spelling bound somewhere
+/// So to for the binder of an `elim`'s case in a printed term, whose name antt picks: under the same header, and with the spelling bound somewhere
 /// else in the declaration, a goal showed `mk nay b ↦ b`, and pasted that is refused, "no case for 1 constructor". The
 /// goal is pasted in the type's place, and gives itself.
 #[test]
@@ -1091,7 +1091,7 @@ fn a_printed_cases_binder_is_not_named_like_a_constructor_that_the_declaration_b
 /// A proposed clause or case gives no variable a name that a pattern there would not bind: that of a constructor of the module's own or of the
 /// prelude's, of the `where`-bound function whose clause it is, or of a level parameter. Such a variable is written `_`. A field's name that nothing else is
 /// spelled like is kept. One that repeats is told apart by primes, in a clause and in a case alike, and the primed name is held to the same.
-/// Each proposal is looked for in what is printed; then it is added with its `?` filled, and all is admitted.
+/// Each proposal is loked for in what is printed; then it is added with its `?` filled, and all is admitted.
 #[test]
 fn a_proposed_pattern_names_no_variable_like_a_constructor() {
     let decls = "
@@ -1198,7 +1198,7 @@ data Lv : Type 0 where
             &["help (hp _ (nay _)) = …"],
         ),
     ];
-    let src = |filled: bool| {
+    let src = |filled: bol| {
         let each = texts.iter().map(|(name, before, after, proposed)| {
             let is_elim = before.contains("elim");
             let more: String = match (filled, is_elim) {
@@ -1338,7 +1338,7 @@ fn the_core_format_prints_an_implicit_argument_like_any_other() {
             c.type_of("t", stack).expect("admitted"),
             "(x : ℕ) → Same x x → ℕ"
         );
-        let d = c.lookup_written("t").expect("t");
+        let d = c.lokup_written("t").expect("t");
         let ty = c.globals.def(d).expect("t").ty;
         let plain = antt_text::print::Printer::of(&c.globals, stack).term(&[], ty);
         assert_eq!(
@@ -1349,7 +1349,7 @@ fn the_core_format_prints_an_implicit_argument_like_any_other() {
 }
 
 /// `antt type` writes a field's implicit arguments in braces also where the record's value is a definition's call: which record that is of is
-/// told by the definition's declared type. So too where it is a binder whose type is a shorthand for the record's. Guards against printing `(idF 𝒞).map X Y f`, which is read with `X` at the first
+/// told by the definition's declared type. So to where it is a binder whose type is a shorthand for the record's. Guards against printing `(idF 𝒞).map X Y f`, which is read with `X` at the first
 /// explicit place. Each printed type is then read again, and is the type that was printed.
 #[test]
 fn antt_type_writes_the_implicit_arguments_of_a_field_of_a_call_in_braces() {
@@ -1388,8 +1388,8 @@ u 𝒞 F X Y f s = zero
     });
 }
 
-/// Two names that are the display's own though they do not look it, and a message that compares two TEXTS. A λ does not
-/// show its variable's type: `rw` looks for `λ x. S x x` in `K (λ x. S x x)`, at two types. And a binder of the goal takes the
+/// Two names that are the display's own though they do not lok it, and a message that compares two TEXTS. A λ does not
+/// show its variable's type: `rw` loks for `λ x. S x x` in `K (λ x. S x x)`, at two types. And a binder of the goal takes the
 /// spelling of an own item that the endpoint shows. A variable that is spelled like the library keeps its name, and so is told from an
 /// item `lib'` that the other text shows.
 #[test]
@@ -1581,8 +1581,8 @@ Two A = A
 Takes : (Type 0 → Type 0) → Type 0
 Takes F = ℕ
 
-data Good {ℓ} (F : Type ℓ → Type ℓ) : Type 0 where
-  good : Good F
+data God {ℓ} (F : Type ℓ → Type ℓ) : Type 0 where
+  god : God F
 
 Has {ℓ} : {A : Type ℓ} → A → Type 0
 Has x = ℕ
@@ -1620,16 +1620,16 @@ Has x = ℕ
         // a head that is applied to nothing
         ("", "Takes (Boxed {0})", "", "Takes (Boxed {0})"),
         // a family whose text fixes its type
-        ("{ℓ}", "(F : Type ℓ → Type ℓ) → Good F", "F", "Good F"),
+        ("{ℓ}", "(F : Type ℓ → Type ℓ) → God F", "F", "God F"),
         // a λ's binder has its type from where the λ stands: `λ X. X` is of `Type ℓ → Type ℓ` for every `ℓ`
-        ("", "Good {1} (λ X. X)", "", "Good {1} (λ X. X)"),
-        // so the λ tells `Good` no level. With that level written the text fixes the binder's type, and the binder tells in its turn
-        ("", "Good {1} (λ X. Boxed X)", "", "Good {1} (λ X. Boxed X)"),
+        ("", "God {1} (λ X. X)", "", "God {1} (λ X. X)"),
+        // so the λ tells `God` no level. With that level written the text fixes the binder's type, and the binder tells in its turn
+        ("", "God {1} (λ X. Boxed X)", "", "God {1} (λ X. Boxed X)"),
         (
             "",
-            "Good {1} (λ X. (z : X) → Has z)",
+            "God {1} (λ X. (z : X) → Has z)",
             "",
-            "Good {1} (λ X. (z : X) → Has z)",
+            "God {1} (λ X. (z : X) → Has z)",
         ),
     ];
     let mut src = format!("{PRE}{decls}");
@@ -1795,7 +1795,7 @@ InByCases n x = ℕ
 }
 
 /// No level is told from under a face. Where the face never holds,
-/// `ℕ → [ 0 = 1 ] → Type ℓ` is one type for every `ℓ`. The level is written under a face that can hold too: that is the rule's price.
+/// `ℕ → [ 0 = 1 ] → Type ℓ` is one type for every `ℓ`. The level is written under a face that can hold to: that is the rule's price.
 #[test]
 fn no_level_is_told_from_under_a_face() {
     let decls = "
@@ -1907,7 +1907,7 @@ Over a b F = ℕ
 /// Where a λ's binder counts as typed: where the λ stands in a place whose type the text fixes. The sign is `keep`'s
 /// implicit argument: `keep (p i)` where the binder of `p` counts as typed, so that `p i` tells it, and `keep {A = ℕ} (p i)` where not. Each
 /// printed type is then read again, and is the type that was printed. The rule holds in a goal's record alone: a refusal's two sides are
-/// printed without it. (So is a term that `rw` looked for beside its goal: [`a_lambdas_variable_and_a_primed_variable_tell_nothing`].)
+/// printed without it. (So is a term that `rw` loked for beside its goal: [`a_lambdas_variable_and_a_primed_variable_tell_nothing`].)
 #[test]
 fn a_lambda_that_stands_where_the_text_fixes_its_type_types_its_binder() {
     let decls = "
@@ -2144,7 +2144,7 @@ m a b v i = ?
 }
 
 /// A goal's normal form is said beside it only if something that the reader sees has unfolded. Here the type and its normal form differ in
-/// an implicit argument that both leave out, `{A = Foo x}` and `{A = ℕ}`. `x` is the variable of a λ that stands in a constructor's
+/// an implicit argument that both leave out, `{A = Fo x}` and `{A = ℕ}`. `x` is the variable of a λ that stands in a constructor's
 /// field, so its type is not fixed, and the λ after it types its binder in the normal form alone: the two texts differ
 /// in `keep {A = ℕ} (p i)` and `keep (p i)`. The
 /// control: an `abbrev` that is written is seen to unfold.
@@ -2158,8 +2158,8 @@ Line a b = (i : 𝕀) → ℕ [ i = 0 ↦ a | i = 1 ↦ b ]
 data On (n : ℕ) : Type 0 where
   on : On n
 
-abbrev Foo : ℕ → Type 0
-Foo n = ℕ
+abbrev Fo : ℕ → Type 0
+Fo n = ℕ
 
 data Bx (A : Type 1) : Type 1 where
   bx : A → Bx A
@@ -2173,10 +2173,10 @@ Kw w f = ℕ
 keep : {{A : Type 0}} → A → A
 keep x = x
 
-hidden : (w : ℕ) (i : 𝕀) → Hb (bx (λ x. Kw {{A = Foo x}} w (λ p. On (keep (p i)))))
+hidden : (w : ℕ) (i : 𝕀) → Hb (bx (λ x. Kw {{A = Fo x}} w (λ p. On (keep (p i)))))
 hidden w i = ?
 
-written : (w : ℕ) (i : 𝕀) → Hb (bx (λ x. Foo x))
+written : (w : ℕ) (i : 𝕀) → Hb (bx (λ x. Fo x))
 written w i = ?
 "
     );
@@ -2189,7 +2189,7 @@ written w i = ?
     assert_eq!(hidden, "Hb (bx (λ x. Kw w (λ p. On (keep {A = ℕ} (p i)))))");
     assert_eq!(
         written,
-        "Hb (bx (λ x. Foo x))  (unfolded: Hb (bx (λ x. ℕ)))"
+        "Hb (bx (λ x. Fo x))  (unfolded: Hb (bx (λ x. ℕ)))"
     );
 }
 
@@ -2324,9 +2324,9 @@ data Along {ℓ} (x : Ring {ℓ}) : Type 0 where
     });
 }
 
-/// So too where a parameter of its data type is not yet known.
+/// So to where a parameter of its data type is not yet known.
 /// The metavariable still stands in the print, in the implicit argument that gives the constructor its type. The
-/// print is pasted at its own hole; so is one with another field, which must not fit. `gl`: so too where a level is not yet known.
+/// print is pasted at its own hole; so is one with another field, which must not fit. `gl`: so to where a level is not yet known.
 #[test]
 fn a_path_constructor_is_printed_as_one_writes_it_where_a_parameter_is_a_metavariable() {
     let text = |filling: &str| {
@@ -2350,7 +2350,7 @@ g a i = lem (glue a i) {filling}
 
 data Ring {{ℓ}} : Type ℓ where
   spot : Ring
-  loop : (i : 𝕀) → Ring [ i = 0 ↦ spot | i = 1 ↦ spot ]
+  lop : (i : 𝕀) → Ring [ i = 0 ↦ spot | i = 1 ↦ spot ]
 
 keepL {{ℓ}} : Ring {{ℓ}} → ℕ
 keepL x = zero
@@ -2359,7 +2359,7 @@ lemL {{ℓ}} : (x : Ring {{ℓ}}) → Pk (keepL x) → ℕ
 lemL x p = zero
 
 gl : (i : 𝕀) → ℕ
-gl i = lemL (loop i) ?
+gl i = lemL (lop i) ?
 "
         )
     };
@@ -2372,12 +2372,12 @@ gl i = lemL (loop i) ?
         shown,
         "let b : ℕ → ℕ = ?1 a i in Pk (keep {A = ℕ} {f = b} (glue a i))"
     );
-    // (so too where a LEVEL is open, as in the real prints: it was `loop {?ℓ0} i`)
+    // (so to where a LEVEL is open, as in the real prints: it was `lop {?ℓ0} i`)
     let open_level = with(&text("?"), |c| {
         let stated = goal(c, "gl").1;
         (stated.split("  (").next().expect("a first part")).to_string()
     });
-    assert_eq!(open_level, "Pk (keepL {?ℓ0} (loop i))");
+    assert_eq!(open_level, "Pk (keepL {?ℓ0} (lop i))");
     let fits = |print: &str| {
         with(
             &text(&format!("{{! let hh : {print} = ?q in hh !}}")),
@@ -2395,7 +2395,7 @@ gl i = lemL (loop i) ?
     assert!(!fits(&shown.replace("glue a i", "glue (suc a) i")));
 }
 
-/// So too inside the `mod _` block that declares its data type, where the block's variables are the first of the type's
+/// So to inside the `mod _` block that declares its data type, where the block's variables are the first of the type's
 /// parameters and the type has more of its own (it was a known fault: `gp f a i`). One whose spelling another data type of the
 /// block shares is written behind its type's bare name (it was `lib.M.G.gp`, which is not read). Each printed
 /// type is then read again in the block, and is the type that was printed.
@@ -2480,7 +2480,7 @@ mod _ (A : Type 0) where
         shown.contains(".S1.sp a i") && !shown.contains("(S1.sp"),
         "{shown}"
     );
-    // (One that shares its spelling with nobody, under a variable spelled like ITSELF, goes behind its type too; it was printed whole,
+    // (One that shares its spelling with nobody, under a variable spelled like ITSELF, goes behind its type to; it was printed whole,
     // which is not read. What is printed is what the signature writes.)
     let own = format!(
         "{PRE}{block}\n  g : (gp : ℕ) (f : A → A) (a : A) (i : 𝕀) → OnG {{f = f}} (G.gp a i)\n  g = λ gp f a i. ?\n"
@@ -2656,7 +2656,7 @@ data Holds {ℓ} (X : Type ℓ) : Type ℓ where
   holds : Holds X
 ";
     let cases = [
-        // the body is a path applied to the dimension: it tells `A`, and so the level; the whole is then `p i` too
+        // the body is a path applied to the dimension: it tells `A`, and so the level; the whole is then `p i` to
         (
             "{A : Type ℓ} {x y : A} (p : Ln x y) (j : 𝕀) → Holds (Here (stay (λ k. p k) j))",
             "p j",
@@ -2767,7 +2767,7 @@ mod _ (M : Type 0) (𝓜 : Mag M) (𝓣 : Two M) where
             "a",
             "Same (a ∙ a) (a ▹ a)",
         ),
-        // too few arguments
+        // to few arguments
         (
             "(a : M) → Same (◌*◌ a) (◌*◌ a)",
             "a",
@@ -3098,7 +3098,7 @@ infixl 6 ◌∘◌
         ),
         // the whole stands in parentheses, except where it is all that stands between two delimiters, or beside a `×`, which is read
         // as an operator of level 2
-        // (or before an arrow, which binds looser than every operator)
+        // (or before an arrow, which binds loser than every operator)
         ("(m : ℕ) → (m ≈ m) → m ≈ m", "m", "m ≈ m → m ≈ m"),
         (
             "(m : ℕ) → (p : m ≈ m) → (m ≈ m) × (m ≈ m)",
@@ -3114,7 +3114,7 @@ infixl 6 ◌∘◌
         ),
         ("(m : ℕ) → ¬ (m ≈ m)", "m", "¬ (m ≈ m)"),
         ("(m : ℕ) → ¬ ⟦ m + m ⟧", "m", "¬ ⟦ m + m ⟧"),
-        // prefix: no fixity is in scope; an implicit argument is written; too few arguments, or too many
+        // prefix: no fixity is in scope; an implicit argument is written; to few arguments, or to many
         ("(m : ℕ) → ◌⊕◌ m m ≈ m", "m", "◌⊕◌ m m ≈ m"),
         ("zero ≈ zero", "", "◌≈◌ {A = ℕ} 0 0"),
         ("(m : ℕ) → ◌+◌ m ≈ ◌+◌ m", "m", "◌+◌ m ≈ ◌+◌ m"),
@@ -3181,7 +3181,7 @@ mod _ (A : Type 0) (◌≤◌ : A → A → Type 0) (◌⊔◌ : A → A → A) 
         ("(a b : A)", "a ≤ b → b ≤ a", "a b", "a ≤ b → b ≤ a"),
         // a closed one needs no fixity
         ("(a : A)", "⌊ a ⊔ a ⌋ ≤ a", "a", "⌊ a ⊔ a ⌋ ≤ a"),
-        // prefix: the block has no fixity line for it; too few arguments; another with no fixity line
+        // prefix: the block has no fixity line for it; to few arguments; another with no fixity line
         ("(a : A)", "◌⊗◌ a a ≤ a", "a", "◌⊗◌ a a ≤ a"),
         (
             "(a : A) (P : (A → Type 0) → Type 0)",
@@ -3263,10 +3263,10 @@ mod _ (_ : ℕ) {{A : Type 0}} (i : 𝕀) (◌≤◌ : A → A → Type 0) where
     });
 }
 
-/// So too where an `open` line above the block brings the parameter's spelling. A group in the block then counts as one that binds a spelling which
+/// So to where an `open` line above the block brings the parameter's spelling. A group in the block then counts as one that binds a spelling which
 /// was brought, by which mark an opened FIELD is written as the projection; the parameter is written by its own name whatever that mark says.
 #[test]
-fn a_blocks_parameter_of_a_spelling_that_an_open_line_brings_is_in_operator_form_too() {
+fn a_blocks_parameter_of_a_spelling_that_an_open_line_brings_is_in_operator_form_to() {
     let src = format!(
         "{PRE}
 record Ord : Type 1 where
@@ -3348,7 +3348,7 @@ mod _ (k : ℕ) where
         ("(m : ℕ) → Same (suc m) m", "m", "Same (suc m) m"),
         // (the position that determines `A` is the first, which holds `m`)
         ("(m : ℕ) → m ≈ suc m", "m", "m ≈ suc m"),
-        // a name that two data types share is written bare, and the type that is expected chooses
+        // a name that two data types share is written bare, and the type that is expected choses
         ("Two.tt ≈ Two.tt", "", "◌≈◌ {A = Two} tt tt"),
         // a closed number is a numeral, which is read at the type that is expected
         ("suc zero ≈ suc zero", "", "◌≈◌ {A = ℕ} 1 1"),
@@ -3425,7 +3425,7 @@ mod _ (k : ℕ) where
 /// Whatever parentheses the printer leaves out, the text is read back as the tree that was printed. The operators are constructors, so two
 /// trees are equal only if they are the same tree: each is written prefix, printed as a goal, and then held against its printed text by
 /// `refl`. The trees of two layers over fourteen operators: infix to the left (two of one level, one tighter), to the right and to
-/// neither side; a loose and a tight prefix operator, a tight and a loose postfix one, and one of each that has the very fixity of
+/// neither side; a lose and a tight prefix operator, a tight and a lose postfix one, and one of each that has the very fixity of
 /// the operator that is infix to the right; a closed one; and two of three places, one with places at both ends, which have one
 /// place filled at a time. And three hundred trees of three layers, drawn by a fixed rule.
 #[test]
@@ -3524,7 +3524,7 @@ data P : E → Type 0 where
     });
 }
 
-/// An operator's application stands bare before an arrow, which binds looser than every operator, and the text is read back as the type
+/// An operator's application stands bare before an arrow, which binds loser than every operator, and the text is read back as the type
 /// that was printed. The operators are data types, so two types are equal only if they are the same tree. Each tree of one layer or
 /// two (an operator of three places has one place filled at a time) stands as a domain, as a codomain, as both, and in a function
 /// type that is itself a domain or an operand, where the function type keeps its parentheses. Some two thousand goals, which take
@@ -3614,7 +3614,7 @@ data Q : Type 0 → Type 1 where
 }
 
 /// The built-in `×` is printed as the operator that it is read as, `infixr 2`, and the text is read back as the type that was printed. The
-/// operators are data types, so two types are equal only if they are the same tree: looser than `×`, tighter, and of its own
+/// operators are data types, so two types are equal only if they are the same tree: loser than `×`, tighter, and of its own
 /// level, to the right and to the left. Each tree of one layer stands as each component of a product of two and of three; a
 /// product stands at each place of each operator, before and after an arrow, and as a component of a product, on either side;
 /// and the same with the first component named.
@@ -4108,7 +4108,7 @@ abbrev {name} : {ty}
     assert_eq!(again, shown);
 }
 
-/// A field's implicit arguments are printed as implicit ones in the lines of a check's report too, also where the record's value is a definition's call or a
+/// A field's implicit arguments are printed as implicit ones in the lines of a check's report to, also where the record's value is a definition's call or a
 /// binder whose type is a shorthand for the record type. Each line here is the type of the constant that holds an abstract definition's body, which is the definition's own. It is then put back,
 /// and is admitted.
 #[test]
@@ -4279,7 +4279,7 @@ fn a_subtype_whose_cofibration_holds_outright_is_printed_as_one_writes_it() {
     assert!(refused.is_empty(), "{refused:?}");
 }
 
-/// How a face's proof, a partial element, `in_s`, `out_s`, `hcom` and a path type over a line of types are printed:
+/// How a face's prof, a partial element, `in_s`, `out_s`, `hcom` and a path type over a line of types are printed:
 /// as one writes them. Each printed type is then read again, and is the type that it was printed from.
 #[test]
 fn the_cubical_terms_are_printed_as_one_writes_them() {
@@ -4310,14 +4310,14 @@ infixl 8 ◌⊞◌
 "
     );
     let cases = [
-        // a partial element applied: its proof is not written
+        // a partial element applied: its prof is not written
         (
             "(a : ℕ) → (i : 𝕀) (u : [ i = 0 ] → ℕ) → (ℕ [ i = 0 ↦ u ]) → ℕ",
             "(i : 𝕀) → (u : [ i = 0 ] → ℕ) → (ℕ [ i = 0 ↦ u ]) → ℕ",
         ),
         // a partial element is written as its body
         ("(a : ℕ) → (i : 𝕀) → Takes i a", "(i : 𝕀) → Takes i a"),
-        // an operator one of whose places takes a proof has fewer written arguments than places, and stays prefix
+        // an operator one of whose places takes a prof has fewer written arguments than places, and stays prefix
         ("(a : ℕ) → Same {A = ℕ} (◌▸◌ 0) a", "Same (◌▸◌ 0) a"),
         ("(a : ℕ) → Same {A = ℕ} (◌◂◌ a) a", "Same (◌◂◌ a) a"),
         // what stands under a form that is not written keeps the parentheses that it needs as an operand
@@ -4750,7 +4750,7 @@ refused = λ _. e
 
 /// A path constructor's implicit field is printed as an implicit one, as a point constructor's is. The printed type
 /// is then put back as a definition's body, and is admitted. (Printed like an explicit one, `vswap n a b v i`, antt takes it for a call
-/// with one argument too many.) So it is for a data type in a `mod _` block, whose parameters are the kernel's data type's too.
+/// with one argument to many.) So it is for a data type in a `mod _` block, whose parameters are the kernel's data type's to.
 #[test]
 fn a_path_constructors_implicit_field_is_printed_as_an_implicit_one() {
     let pre = format!(
@@ -4877,7 +4877,7 @@ none n a = n
     });
 }
 
-/// A definition that antt derives for a data type takes the type's parameters as the type does: an implicit one as an implicit argument. It is printed so too. It has no
+/// A definition that antt derives for a data type takes the type's parameters as the type does: an implicit one as an implicit argument. It is printed so to. It has no
 /// row of its own, so the positions are its data type's: with the parameter printed as a plain argument, `Box.NoConfusion Two ff …`, the print was refused when
 /// pasted. The test runs a parameter of the type itself and one of a `mod _` block.
 #[test]

@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.layout.specs.Internal.Functions use answers_of
-from Rattle.layout.specs.Internal.Lookups use resolved, scalar_extent
+from Rattle.layout.specs.Internal.Lokups use resolved, scalar_extent
 from Rattle.layout.specs.Lemmas.Ids use scalar_found, shape_is_current
 from Rattle.layout.specs.Lemmas.Inside use offset_is_inside, tag_is_inside
 from Rattle.layout.specs.Lemmas.Lists use split_found
@@ -19,7 +19,7 @@ from Rattle.to_mid.specs.Internal.Existing use
     IsSet, Knows, lacks, largest_value, named_by, oversize, unfit
 from Rattle.to_mid.specs.Internal.Operands use HasShape
 from Rattle.to_mid.specs.Internal.Places use offset_of
-from Rattle.to_mid.specs.Internal.Shaped use AreSmall, HasLayout, HaveLayouts, HaveRoom, IsSized
+from Rattle.to_mid.specs.Internal.Shaped use AreSmall, HasLayout, HaveLayouts, HaveRom, IsSized
 from Rattle.to_mid.specs.Internal.Shared.Chains use IsOpenTerm, closed_type, is_open_in
 from Rattle.to_mid.specs.Internal.Slots use operand_type, types_of
 from Rattle.to_mid.specs.Lemmas.Building.Existing use greatest-append, within_at
@@ -30,7 +30,7 @@ from RattleLanguage.Layout.Rules use Extent
 use RattleLanguage.Options
 from RattleLanguage.Options use is_some
 from native.List use get_or, get_or-map, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some, some as Some
@@ -85,13 +85,13 @@ mod _ (layouts : Layouts) where
   given_layouts parameters variables first second = omega only (given_each parameters first,
       given_each variables second, greatest-append (lacks layouts) parameters variables)
 
-  pub have_room : (types : List Ty)
+  pub have_rom : (types : List Ty)
       → HaveLayouts layouts types
       → AreSmall layouts types
-      → HaveRoom layouts types
-  have_room [] _ _ = refl
-  have_room (first ∷ rest) sized small =
-      omega only (sized, small, have_room rest (omega only sized) (omega only small))
+      → HaveRom layouts types
+  have_rom [] _ _ = refl
+  have_rom (first ∷ rest) sized small =
+      omega only (sized, small, have_rom rest (omega only sized) (omega only small))
 
   closed_is_small :
       (ty : Ty) → oversize layouts (ty_of (closed_type layouts ty)) ≤ oversize layouts (ty_of ty)
@@ -155,9 +155,9 @@ pub operand_has_shape : (pass : Lowering) (source : Operand)
 operand_has_shape pass (Operand.Copy local) given =
     let types = pass.types in
     let inside : local < length types = omega only given in
-    shape_for pass (Operand.Copy local) (get_or types local Ty.Bool)
-      (sym (get_or-map types Ty.Bool local ty_of))
-      (omega only (given, within_at (unfit pass.layouts.now) types local Ty.Bool inside))
+    shape_for pass (Operand.Copy local) (get_or types local Ty.Bol)
+      (sym (get_or-map types Ty.Bol local ty_of))
+      (omega only (given, within_at (unfit pass.layouts.now) types local Ty.Bol inside))
 operand_has_shape pass (Operand.Constant ty bits) given =
     shape_for pass (Operand.Constant ty bits) ty refl (omega only given)
 operand_has_shape pass (Operand.WideConstant ty bits) given =
@@ -170,10 +170,10 @@ local_is_short : (pass : Lowering) (local : ℕ) (shape : ShapeId)
 local_is_short pass local shape given (ty, is_type, found) =
     let layouts = pass.layouts.now in
     let inside : local < length pass.types = omega only given in
-    let same : ty_of ty ≡ ty_of (get_or pass.types local Ty.Bool) =
-      is_type ∙ get_or-map pass.types Ty.Bool local ty_of in
+    let same : ty_of ty ≡ ty_of (get_or pass.types local Ty.Bol) =
+      is_type ∙ get_or-map pass.types Ty.Bol local ty_of in
     has_small_size layouts shape ty found
-      (rw same (omega only (given, within_at (unfit layouts) pass.types local Ty.Bool inside)))
+      (rw same (omega only (given, within_at (unfit layouts) pass.types local Ty.Bol inside)))
 
 mod _ (pass : Lowering) (local : ℕ) (shape : ShapeId) (given : IsSet pass × Knows pass (suc local))
     (has_shape : HasShape pass (Operand.Copy local) shape) where

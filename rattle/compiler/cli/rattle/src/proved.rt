@@ -20,7 +20,7 @@ use cli::arguments::Arguments;
 use cli::{disk, messages, mir_file};
 use codegen::BuildError;
 use object::Rope;
-use pool::Pool;
+use pol::Pol;
 use prover::Verdict;
 use runtime::RuntimeConfig;
 use std::fs::File;
@@ -33,9 +33,9 @@ pub fn write_executable(
     verdict: &Verdict,
     ids: Ids,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), String> {
-    let bytes = executable(arguments, verdict, config, pool)?;
+    let bytes = executable(arguments, verdict, config, pol)?;
     ids.with_own()?;
 
     let (mut file, partial) = disk::begin_executable(arguments.output)?;
@@ -101,7 +101,7 @@ fn executable<level l>(
     arguments: &Arguments<'_>,
     verdict: &Verdict,
     sizes: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Rope, String>
 where
     l >= 1,
@@ -137,7 +137,7 @@ where
         limits: verdict.limits(),
         runtime: config,
     };
-    let built = build(arguments, program, config::of_whole_build(arguments), pool)?;
+    let built = build(arguments, program, config::of_whole_build(arguments), pol)?;
     Ok(built.bytes)
 }
 
@@ -148,17 +148,17 @@ pub fn build<level l>(
     arguments: &Arguments<'_>,
     program: Program<'_>,
     config: Config,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, String>
 where
     l >= 1,
     logic l
     ensures { IfOk result λ it. Builds program it.bytes }
 {
-    let mut workers = config::workers(arguments, config, pool)?;
+    let mut workers = config::workers(arguments, config, pol)?;
     let built = worded(
         arguments,
-        backend::build(program, config, &mut workers, pool),
+        backend::build(program, config, &mut workers, pol),
     )?;
     if arguments.refuses_fallback {
         check_optimized(&built.retries)?;

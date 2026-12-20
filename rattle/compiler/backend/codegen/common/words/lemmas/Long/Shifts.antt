@@ -11,17 +11,17 @@ from Rattle.o3_words.specs.Lemmas.Arithmetic use shifted_right
 from Rattle.o3_words.specs.Lemmas.Integers use Fits, as_u64
 from Rattle.o3_words.specs.Lemmas.Long.Funnels use funneled
 from Rattle.o3_words.specs.Lemmas.Long.Parts use
-    floor_bits, long_bits, long_type, split_bits, upper, upper_fits, word_kind
+    flor_bits, long_bits, long_type, split_bits, upper, upper_fits, word_kind
 use Rattle.o3_words.specs.Long
 from Rattle.o3_words.specs.Long use Halves, halves, split
 use Rattle.o3_words.specs.Words
-from RattleIntegers.Integer use floor_div, modulo, negsuc, pos, ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-mul
+from RattleIntegers.Integer use flor_div, modulo, negsuc, pos, ℤ, ◌*ℤ◌
+from RattleIntegers.Profs.Modulo use modulo-lt, modulo-mul
 from RattleLanguage.Value use fits
 from native.Bits use bit_and-two-pow, digit_laws, eq_of_test_bit-eq, test_bit_def
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use div-div-eq-div-mul, div-le_self, mul-mod-mod, pow-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 pub tests_amount : (y : ℕ)
@@ -36,7 +36,7 @@ picks : (y amount : ℕ) (near far result : Halves)
     → (64 ≤ amount → far ≡ result)
     → Long.by_amount y near far ≡ result
 picks y amount near far result is_low if_near if_far =
-    let by_test : (is_near : Bool)
+    let by_test : (is_near : Bol)
         → ltb amount 64 ≡ is_near
         → halves (cond is_near near.low far.low) (cond is_near near.high far.high) ≡ result =
       elim [
@@ -73,37 +73,37 @@ shifts_left a y amount is_low =
           modulo-mul (2 ^ 128) omega a (pos (2 ^ amount))
           ∙ mul-mod-mod (long_bits a) (2 ^ amount) (2 ^ 128)))
 
-floor_twice : (a : ℤ) (first second : ℕ)
-    → floor_div (floor_div a (2 ^ first)) (2 ^ second) ≡ floor_div a (2 ^ (first + second))
-floor_twice (pos m) first second = rw (div-div-eq-div-mul, pow-add)
-floor_twice (negsuc m) first second = rw (div-div-eq-div-mul, pow-add)
+flor_twice : (a : ℤ) (first second : ℕ)
+    → flor_div (flor_div a (2 ^ first)) (2 ^ second) ≡ flor_div a (2 ^ (first + second))
+flor_twice (pos m) first second = rw (div-div-eq-div-mul, pow-add)
+flor_twice (negsuc m) first second = rw (div-div-eq-div-mul, pow-add)
 
 -- Shifting keeps the sign, which fills the high word.
-fills : (signed : Bool) (a : ℤ) (n : ℕ)
+fills : (signed : Bol) (a : ℤ) (n : ℕ)
     → Fits (word_kind signed) a
-    → Words.high_word signed (modulo a (2 ^ 64)) ≡ modulo (upper (floor_div a n)) (2 ^ 64)
+    → Words.high_word signed (modulo a (2 ^ 64)) ≡ modulo (upper (flor_div a n)) (2 ^ 64)
 unfolding bin
 fills true (pos m) n is_in_range = grind_qf (div-le_self m n)
 fills _ (pos m) n is_in_range = grind_qf (div-le_self m n)
 fills _ (negsuc m) n is_in_range = grind_qf (div-le_self m n)
 
-high_right : (signed : Bool) (a : ℤ) (y amount : ℕ)
+high_right : (signed : Bol) (a : ℤ) (y amount : ℕ)
     → Fits (word_kind signed) a
     → y % 64 ≡ amount
     → Words.shift_right (Long.word_type signed) (modulo a (2 ^ 64)) y
-      ≡ modulo (floor_div a (2 ^ amount)) (2 ^ 64)
+      ≡ modulo (flor_div a (2 ^ amount)) (2 ^ 64)
 unfolding bin
 high_right true a y amount a_fits is_low =
     shifted_right (word_kind true) true a refl a_fits (y % 2 ^ 64 % 64)
-    ∙ ap (λ it. modulo (floor_div a (2 ^ it)) (2 ^ 64)) omega
+    ∙ ap (λ it. modulo (flor_div a (2 ^ it)) (2 ^ 64)) omega
 high_right false a y amount a_fits is_low =
     shifted_right (word_kind false) false a refl a_fits (y % 2 ^ 64 % 64)
-    ∙ ap (λ it. modulo (floor_div a (2 ^ it)) (2 ^ 64)) omega
+    ∙ ap (λ it. modulo (flor_div a (2 ^ it)) (2 ^ 64)) omega
 
-pub shifts_right : (signed : Bool) (a : ℤ) (y amount : ℕ)
+pub shifts_right : (signed : Bol) (a : ℤ) (y amount : ℕ)
     → fits (long_type signed) a ≡ true
     → y % 128 ≡ amount
-    → Long.shift_right signed (split (long_bits a)) y ≡ split (long_bits (floor_div a (2 ^ amount)))
+    → Long.shift_right signed (split (long_bits a)) y ≡ split (long_bits (flor_div a (2 ^ amount)))
 shifts_right signed a y amount a_fits is_low =
     let x = long_bits a in
     let whole : x / 2 ^ 64 * 2 ^ 64 + x % 2 ^ 64 ≡ x = omega only in
@@ -113,29 +113,29 @@ shifts_right signed a y amount a_fits is_low =
     let by : (places : ℕ)
         → y % 64 ≡ places
         → Words.shift_right (Long.word_type signed) (x / 2 ^ 64) y
-          ≡ bits (floor_div a (2 ^ (64 + places))) =
+          ≡ bits (flor_div a (2 ^ (64 + places))) =
       λ places is_places.
         ap (λ it. Words.shift_right (Long.word_type signed) it y) is_high
         ∙ high_right signed (upper a) y places high_fits is_places
-        ∙ ap bits (floor_twice a 64 places) in
-    let result = floor_div a (2 ^ amount) in
+        ∙ ap bits (flor_twice a 64 places) in
+    let result = flor_div a (2 ^ amount) in
     picks y amount _ _ (halves (bits result) (bits (upper result))) is_low
       (λ is_near.
         ap₂ halves
           (funneled as_u64 false (x / 2 ^ 64) (x % 2 ^ 64) y amount (omega only)
               (omega only (is_low, is_near)) is_near
             ∙ ap (λ it. it / 2 ^ amount % 2 ^ 64) whole
-            ∙ sym (floor_bits a amount 64 128 (omega only is_near)))
+            ∙ sym (flor_bits a amount 64 128 (omega only is_near)))
           (by amount (omega only (is_low, is_near))
-            ∙ ap (λ it. bits (floor_div a (2 ^ it))) (omega only)
-            ∙ ap bits (sym (floor_twice a amount 64))))
+            ∙ ap (λ it. bits (flor_div a (2 ^ it))) (omega only)
+            ∙ ap bits (sym (flor_twice a amount 64))))
       (λ is_far.
         let is_sum : 64 + (amount - 64) ≡ amount = omega only is_far in
         ap₂ halves
           (by (amount - 64) (omega only (is_low, is_far))
-            ∙ ap (λ it. bits (floor_div a (2 ^ it))) is_sum)
+            ∙ ap (λ it. bits (flor_div a (2 ^ it))) is_sum)
           (ap (Words.high_word signed) is_high
             ∙ fills signed (upper a) (2 ^ (amount - 64)) high_fits
             ∙ ap (λ it. bits (upper it))
-                (floor_twice a 64 (amount - 64) ∙ ap (λ it. floor_div a (2 ^ it)) is_sum)))
+                (flor_twice a 64 (amount - 64) ∙ ap (λ it. flor_div a (2 ^ it)) is_sum)))
     ∙ sym (split_bits result)

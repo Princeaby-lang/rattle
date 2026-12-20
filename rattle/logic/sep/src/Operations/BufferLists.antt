@@ -9,12 +9,12 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌�
 from RattleAssertions.Derived {𝓁} use Update
 from RattleAssertions.Quantifiers use truth
 from RattleAssertions.Shares use Share, whole
-from RattleDenotation.Platform use Buffer, Exchange, Footprint
+from RattleDenotation.Platform use Buffer, Exchange, Fotprint
 from RattleIntegers.Integer use difference, pos, ℤ
 from RattleLanguage.Bytes use Bytes, from_offset, read_number
 from RattleLanguage.Layout.Scalars use int_layout, pointer_layout
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Bytes use Agree, same_number
+from RattleLanguage.Profs.Bytes use Agree, same_number
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Target use Target, bits32, bits64, unsigned_word, word_bytes
 from RattleLanguage.Types use Declarations
@@ -26,21 +26,21 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.SystemCalls {𝓁} use MayRecord, Sent, Callable, CanCall, incoming
 from RattleSep.Places.Agreement use same_origin
 from RattleSep.Places.Restricted {𝓁} use read_small
-from RattleSep.Signature use list_footprint, takes_list
+from RattleSep.Signature use list_fotprint, takes_list
 from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
 from RattleSep.State.Addresses {𝓁} use address_exclusive
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.SystemCalls use
-    AreApart, AreOptions, IsBefore, IsList, Position, at_cursor, footprint_with, list_at,
+    AreApart, AreOptions, IsBefore, IsList, Position, at_cursor, fotprint_with, list_at,
     list_operands, option_operands, options_of, size_operand, sizes_in, takes_buffers
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, address_at, byte_at, bytes_at
 from RattleTriples.Rule {𝓁} use Logic
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -242,7 +242,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         (grind_qf only (has_bytes, total)) is_list
 
   abbrev pub called_with_options :
-      ⦃D : Declarations⦄ {name : String} {fills : Bool} {position : Position}
+      ⦃D : Declarations⦄ {name : String} {fills : Bol} {position : Position}
       → CanCall name (takes_buffers fills position)
       → (offset flags : ℕ) → AreOptions fills position offset flags
       → (descriptor : ℕ) (start : Pointer) (buffers : List Buffer) (bytes : Bytes)
@@ -252,7 +252,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       → Callable name
           (list_operands D.target descriptor start (length buffers)
             ++ option_operands D.target position offset flags)
-          (footprint_with fills descriptor (options_of position offset flags) buffers)
+          (fotprint_with fills descriptor (options_of position offset flags) buffers)
   called_with_options ⦃D⦄ can offset flags are_known descriptor start buffers bytes is_list is_short
         apart =
       let list = list_at D.target start (length buffers) in
@@ -263,14 +263,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         listed = can.listed;
         kind = can.kind;
         list = (none, some (list, bytes));
-        has_footprint = (loads.0,
+        has_fotprint = (loads.0,
             λ header. ((loads.1 header).0,
               (loads.1 header).1 loaded
                 (same_list D.target buffers loaded bytes (trimmed_at list.size bytes) is_list)
                 is_short apart));
       }
 
-  abbrev pub called_with_list : ⦃D : Declarations⦄ {name : String} {fills : Bool}
+  abbrev pub called_with_list : ⦃D : Declarations⦄ {name : String} {fills : Bol}
       → CanCall name (takes_list fills)
       → (descriptor : ℕ) (start : Pointer) (buffers : List Buffer) (bytes : Bytes)
       → IsList D.target buffers bytes
@@ -278,7 +278,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       → (fills ≡ true → AreApart (list_at D.target start (length buffers)) buffers)
       → Callable name
           (list_operands D.target descriptor start (length buffers))
-          (list_footprint fills descriptor buffers)
+          (list_fotprint fills descriptor buffers)
   called_with_list {fills} can =
       called_with_options can 0 0
         (elim fills as (λ it. AreOptions it at_cursor 0 0) [ true ↦ omega | false ↦ omega ])
@@ -294,7 +294,7 @@ beside _ _ _ _ _ step = by do
 -- The list is carried beside the right to log the call.
 pub with_list :
     ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ {name : String}
-    {operands : List Value} {it : Footprint} (callable : Callable name operands it)
+    {operands : List Value} {it : Fotprint} (callable : Callable name operands it)
     (sent : ℕ → Sent) (thread : ℕ) (Held : Assertion) {T U : Assertion} {T' : Exchange → Assertion}
     → MayRecord callable sent thread T U T'
     → MayRecord callable sent thread (Held ∗ T) (Held ∗ U) λ call. Held ∗ T' call

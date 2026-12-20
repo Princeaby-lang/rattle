@@ -32,15 +32,15 @@ from RattleSpecs.Ambient {𝓁} use Globals, fstatics, static_entry
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Crate {𝓁} use Items
 from RattleSpecs.Markers {𝓁} use Markers
-from RattleSpecs.Proofs.SepAssertion {𝓁} use second
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepAssertion {𝓁} use second
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
 from RattleSpecs.Runtime {𝓁} use HasRuntime
-from RattleStatements.Linking.Loading {𝓁} use HaveOwnIds, all_load, have_room, have_values
+from RattleStatements.Linking.Loading {𝓁} use HaveOwnIds, all_load, have_rom, have_values
 from RattleStatements.Linking.ThreadLocals {𝓁} use local_items
 from RattleStatements.Program {𝓁} use Launcher
 from RattleTypes.Tracking {𝓁} use ended_with
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
@@ -64,10 +64,10 @@ launch_crate it = record (sharing_crate it.sharing) { statics = it.statics }
 
 -- ---- Loading
 
--- The program's own statics have room and values, whatever comes after them.
-abbrev pub load_before : (P : Program) (more : List Static) → Placement P.declarations.target → Bool
+-- The program's own statics have rom and values, whatever comes after them.
+abbrev pub load_before : (P : Program) (more : List Static) → Placement P.declarations.target → Bol
 load_before P more placement =
-    have_room P.declarations P.statics && have_values (with_statics more P) placement P.statics
+    have_rom P.declarations P.statics && have_values (with_statics more P) placement P.statics
 
 pub record LoadsWithInputs {Input : Type 0} (loader : Loader Input) (P : Program) : Type 0 where
   pub are_free : Every (λ id. position_of id P.statics ≡ none) loader.exports
@@ -88,7 +88,7 @@ pub record KnownLoader : Type (𝓁 + 3) where
       ⦃R : Resources⦄ ⦃S : Setting⦄ (bodies : ℕ → Option Function) (markers : Markers) (callees : ℕ)
       → Every (MeetIfAsked bodies markers callees) uses
   -- `refl` proves that this holds of a program.
-  pub fits : Program → Bool
+  pub fits : Program → Bol
   pub loads : (P : Program)
       → HaveOwnIds P.statics
       → fits P ≡ true
@@ -131,7 +131,7 @@ pub loads_alone : (P : Program)
 loads_alone P ids loads = all_load P ids λ a.
     subst
       (λ (items : List Static).
-        (have_room P.declarations P.statics
+        (have_rom P.declarations P.statics
           && have_values (record P { statics = items }) a P.statics)
         ≡ true)
       (append-nil P.statics) (loads a)

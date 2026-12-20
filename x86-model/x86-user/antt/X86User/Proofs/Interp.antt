@@ -8,7 +8,7 @@ use X86.Base.Prelude.{compareNat, leb_iff}
 use X86.Exec.Interp.{serveMemory}
 use X86.Exec.Paging.{guardThen}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, inl, inr,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqNat, eqOption, false, inl, inr,
   modNat, mulNat, none, refl, some, true, !◌, if◌then◌else◌, ◌*◌, ◌==◌, ◌↔◌, ◌≡◌, ◌≢◌,
 }
 use X86.Init.Basic.{discrete}
@@ -23,16 +23,16 @@ use X86.Machine.Request.PlatformReq.{clock, random, readMsr}
 use X86.Machine.Request.Req.{
   changeTlb, choice, fence, fetch, load, persist, platform, rmw, store, translate,
 }
-use X86.Proofs.Basics
-use X86.Proofs.Basics.{
+use X86.Profs.Basics
+use X86.Profs.Basics.{
   always_bind, always_get?, always_none, always_some, and_left, and_right, beq_false_of_ne,
   beq_self, by_cases, by_option, eq_of_beq, get?_of_mem, or_true,
 }
-use X86.Proofs.Bytes.{Contents-holds_place, drained_fenced}
-use X86.Proofs.Interp.{
+use X86.Profs.Bytes.{Contents-holds_place, drained_fenced}
+use X86.Profs.Interp.{
   dequeue_sound, internal_complete, repeatStore_sound, serveMemory_complete, serveMemory_sound,
 }
-use X86.Proofs.Paging.{always_provided, provided_true}
+use X86.Profs.Paging.{always_provided, provided_true}
 use X86.State.Mode.{Regs-inUserMode}
 use X86.State.Regs.{Regs, UserRegs}
 use X86.Std.List
@@ -53,16 +53,16 @@ use X86User.Machine.KernelProg.{ForkChild, ForkChild-join, KernelProg, KernelReq
 use X86User.Machine.KernelProg.KernelExit.{fail, thread, unmodelled}
 use X86User.Machine.KernelProg.KernelProg.{ask, exit, ret}
 use X86User.Machine.KernelProg.KernelReq.{
-  block, choose, drain, drainOther, exec, flushCode, fork, getModify, load, notify, peek, pin,
-  pinLoose, pinRead, receive, rmw, scanNonzero, send, spawn, store, unpin,
+  block, chose, drain, drainOther, exec, flushCode, fork, getModify, load, notify, peek, pin,
+  pinLose, pinRead, receive, rmw, scanNonzero, send, spawn, store, unpin,
 }
 use X86User.Machine.Pins.{KernelReq-pinnedAfter}
 use X86User.Machine.Step.{
   Activity, KernelAnswer, KernelStep, Step, UserAnswer, UserMachine-afterExec,
 }
 use X86User.Machine.Step.KernelAnswer.{
-  choose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
-  noSpawn, notify, peek, pin, pinLoose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
+  chose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
+  noSpawn, notify, peek, pin, pinLose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
   unpin, wake,
 }
 use X86User.Machine.Step.KernelStep.{answer, copyOut, endAll, endThread, resume}
@@ -80,34 +80,34 @@ use X86User.Machine.UserMachine
 use X86User.Machine.UserMachine.{
   Pins, Thread, Thread-born, Thread-isAbsent, Threads-get, UserMachine,
 }
-use X86User.Proofs.Basics.{ofNat_toNat}
-use X86User.Proofs.Lent.{UserAnswer-exact, UserAnswer-update, UserMachine-Serves-found}
+use X86User.Profs.Basics.{ofNat_toNat}
+use X86User.Profs.Lent.{UserAnswer-exact, UserAnswer-update, UserMachine-Serves-found}
 use X86User.Theorems
 use std.HLevel.{hedberg}
 use std.Path.{ap, subst, subst_refl, sym, ◌∙◌}
 
-tiled : (h : UserConfig) (root : Nat) (on : Bool)
-    → UserMode h (record (UserConfig-systemRegs h root) { xfd = xfdValue h on })
-unfolding X86.Proofs.Unfold.all UserConfig-systemRegs idtBase isGdtBase
-tiled h root on =
-    let off : (b : Bool) → false ≡ true → b ≡ true = λ b e. cc in
-    let held : (y : Bool) × (xfdValue h on ≡ xfdValue h y) = (on, refl) in search (off h.lass, held)
+tiled : (h : UserConfig) (rot : Nat) (on : Bol)
+    → UserMode h (record (UserConfig-systemRegs h rot) { xfd = xfdValue h on })
+unfolding X86.Profs.Unfold.all UserConfig-systemRegs idtBase isGdtBase
+tiled h rot on =
+    let off : (b : Bol) → false ≡ true → b ≡ true = λ b e. cc in
+    let held : (y : Bol) × (xfdValue h on ≡ xfdValue h y) = (on, refl) in search (off h.lass, held)
 
-pub UserConfig-userMode : (h : UserConfig) (root : Nat) → UserMode h (UserConfig-systemRegs h root)
+pub UserConfig-userMode : (h : UserConfig) (rot : Nat) → UserMode h (UserConfig-systemRegs h rot)
 unfolding UserConfig-systemRegs
-UserConfig-userMode h root = tiled h root false
+UserConfig-userMode h rot = tiled h rot false
 
-pub UserConfig-threadMode : (h : UserConfig) (root : Nat) (x : Option Bool)
+pub UserConfig-threadMode : (h : UserConfig) (rot : Nat) (x : Option Bol)
     → ThreadMode h x
-        (record (UserConfig-systemRegs h root) { xfd = xfdValue h (Option.getD x false) })
-UserConfig-threadMode h root none = (tiled h root false, refl)
-UserConfig-threadMode h root (some on) = (tiled h root on, beq_self (xfdValue h on))
+        (record (UserConfig-systemRegs h rot) { xfd = xfdValue h (Option.getD x false) })
+UserConfig-threadMode h rot none = (tiled h rot false, refl)
+UserConfig-threadMode h rot (some on) = (tiled h rot on, beq_self (xfdValue h on))
 
 none_of_isNone : {A : Type 0} (x : Option A) → Option.isNone x ≡ true → x ≡ none
 none_of_isNone none _ = refl
 none_of_isNone (some _) e = cc
 
-if_true : {A : Type 0} {b : Bool} (x y : A) → b ≡ true → (if b then x else y) ≡ x
+if_true : {A : Type 0} {b : Bol} (x y : A) → b ≡ true → (if b then x else y) ≡ x
 if_true x y e = rw e
 
 abbrev UserOracle-blank : UserOracle
@@ -207,7 +207,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
   answer_sound x _ = always_none
 
   abbrev Taken :
-      (d : Bool) (q : Req) (k : Req-Ans q → Prog Regs) (a : Req-Ans q) (r' : Regs) (m : Memory Nat)
+      (d : Bol) (q : Req) (k : Req-Ans q → Prog Regs) (a : Req-Ans q) (r' : Regs) (m : Memory Nat)
       → Type 0
   Taken d q k a r' m =
       Threads-get s.threads i ≡ Thread.running r d (ask q k)
@@ -217,7 +217,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
                 record (UserMachine.setThread s i (Thread.running r' d (k a))) { mem = m }))
 
   go :
-      {d : Bool} {q : Req} {k : Req-Ans q → Prog Regs} {a : Req-Ans q} {r' : Regs} {m : Memory Nat}
+      {d : Bol} {q : Req} {k : Req-Ans q → Prog Regs} {a : Req-Ans q} {r' : Regs} {m : Memory Nat}
       (x : UserOracle)
       → Interp.answer h K (UserMachine.seenBy K s i) i r x q ≡ some (a, r', m)
       → Taken d q k a r' m
@@ -227,7 +227,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
   go x b now = (execute i x, tt, rw (now, b))
 
   pub answer_complete :
-      {d : Bool} {q : Req} (k : Req-Ans q → Prog Regs) (a : Req-Ans q) {r' : Regs} {m : Memory Nat}
+      {d : Bol} {q : Req} (k : Req-Ans q → Prog Regs) (a : Req-Ans q) {r' : Regs} {m : Memory Nat}
       → UserAnswer h K (UserMachine.seenBy K s i) i r q a r' m
       → Taken d q k a r' m
   unfolding Interp.next Interp.answer Interp.answerPlatform guardThen UserMachine.setThread
@@ -258,7 +258,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
 module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel I κ)
     (s : UserMachine I κ) where
   spawn_sound :
-      (i : Nat) (admit : Nat → κ → Option κ) (child : UserRegs) (hold : Option (κ → Bool))
+      (i : Nat) (admit : Nat → κ → Option κ) (child : UserRegs) (hold : Option (κ → Bol))
       (id : Nat → I.Notice) (x : Option κ)
       → admit (List.length s.threads) s.kernel ≡ x
       → Basics.Always
@@ -280,7 +280,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
   fork_sound i child junk (some _) e inModel =
       always_provided _ _ (fork junk inModel (record { next = refl; admitted = e }))
 
-  always_if : {α : Type 0} {P : α → Type 0} (b : Bool) {x y : Option α}
+  always_if : {α : Type 0} {P : α → Type 0} (b : Bol) {x y : Option α}
       → (b ≡ true → Basics.Always P x)
       → (b ≡ false → Basics.Always P y)
       → Basics.Always P (if b then x else y)
@@ -288,7 +288,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
   always_if false f g = g refl
 
   receive_sound :
-      (i : Nat) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bool)
+      (i : Nat) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bol)
       (reply : Option (I.Reply q))
       → Basics.Always
           (λ (y : Option (I.Reply q) × Option (Event I) × UserMachine I κ).
@@ -315,15 +315,15 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
   pub answerKernel_sound : (i : Nat) (x : KernelOracle I) (q : KernelReq I κ)
       → Basics.Always (λ y. KernelAnswer h K s i q y.0 y.1 y.2) (Interp.answerKernel h K s i x q)
   unfolding Interp.answerKernel
-  answerKernel_sound i x (choose y) =
+  answerKernel_sound i x (chose y) =
       always_bind (x.choice y) (λ a. guardThen (I.allows y a) (a, none, s))
-        λ _ _. always_provided _ _ choose
+        λ _ _. always_provided _ _ chose
   answerKernel_sound i x (getModify _) = always_some getModify
   answerKernel_sound i x (scanNonzero _) = always_some scanNonzero
   answerKernel_sound i x (pinRead _) = always_some pinRead
   answerKernel_sound i x (peek _) = always_some peek
   answerKernel_sound i x (pin _) = always_some pin
-  answerKernel_sound i x (pinLoose _) = always_some (pinLoose x.junk)
+  answerKernel_sound i x (pinLose _) = always_some (pinLose x.junk)
   answerKernel_sound i x (unpin _) = always_some unpin
   answerKernel_sound i x (load _ _) = always_served h s i _ _ λ m b. load (load_keeps h s i b)
   answerKernel_sound i x (store _ _) = always_served h s i _ _ λ m. store
@@ -382,7 +382,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
       → (x : KernelOracle I) × (x.pieces ≡ none)
         × (Interp.answerKernel h K s i x q ≡ some (a, e, t))
   unfolding Interp.answerKernel Interp.spawn Interp.fork
-  answerKernel_complete (choose {x} {a} ok) _ =
+  answerKernel_complete (chose {x} {a} ok) _ =
       (record KernelOracle-blank { choice = only I.Answer x a }, refl,
         rw (only_self I.Answer x a) (provided_true _ _ ok))
   answerKernel_complete {i} (load {v} b) _ = (record KernelOracle-blank { number = Bits.toNat v },
@@ -405,7 +405,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
           ∙ rw (rw can.next at can.admitted, ← can.next) (provided_true _ _ pinned))
   answerKernel_complete (noFork inModel b) _ =
       (KernelOracle-blank, refl, if_true _ _ inModel ∙ rw b)
-  answerKernel_complete (pinLoose junk) _ = (record KernelOracle-blank { junk = junk }, refl, refl)
+  answerKernel_complete (pinLose junk) _ = (record KernelOracle-blank { junk = junk }, refl, refl)
   answerKernel_complete (forkOutside b) _ = (KernelOracle-blank, refl, rw b)
   answerKernel_complete (exec _ _ _) stays = absurd stays
   answerKernel_complete (receive {q} {a} b) _ =
@@ -434,7 +434,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
 
 module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel I κ)
     (s : UserMachine I κ) where
-  pub execute_sound : (i : Nat) (r : Regs) (d : Bool) (x : UserOracle) (rest : Prog Regs)
+  pub execute_sound : (i : Nat) (r : Regs) (d : Bol) (x : UserOracle) (rest : Prog Regs)
       → Threads-get s.threads i ≡ Thread.running r d rest
       → Basics.Always (λ y. Step isa h K s y.0 y.1) (Interp-execute h K s i r d x rest)
   unfolding Interp-execute Interp.sample UserMachine.setThread UserMachine.seenBy

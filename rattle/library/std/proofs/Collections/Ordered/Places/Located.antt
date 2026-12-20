@@ -6,10 +6,10 @@ mod Located {𝓁} where
 from Prim.Native.Nat use min, suc, zero, ℕ, ◌+◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering
-from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use child_of, opened, parts, shapes
-from Rattle.std.crate.proofs.Collections.Ordered.Entries {𝓁} use Guides, parts_ascend
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use also_at, not_past
-from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, Each, altered, lookup
+from Rattle.std.crate.profs.Collections.Ordered.Counts {𝓁} use child_of, opened, parts, shapes
+from Rattle.std.crate.profs.Collections.Ordered.Entries {𝓁} use Guides, parts_ascend
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use also_at, not_past
+from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, Each, altered, lokup
 from Rattle.std.specs.Collections.Nodes.Balance use Shape, totals
 from Rattle.std.specs.Collections.Nodes.Places use Names, before
 from Rattle.std.specs.Collections.Nodes use
@@ -202,7 +202,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
 
   pub found_at : Guides cmp query → (list : List (K × V)) (i : ℕ) (x : K × V)
       → Ascends cmp list → HasAt list i x → query x.0 ≡ Equal
-      → (lookup query list ≡ some x.1)
+      → (lokup query list ≡ some x.1)
         × ((added : Option (K × V)) (value : V) → altered query added (some value) list ≡ set list i (x.0, value))
         × (altered query none none list ≡ without list i)
   found_at _ [] _ _ _ at _ = absurd (grind only at)
@@ -216,7 +216,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
       rw greater (later.0, λ added value. ap (λ it. first ∷ it) (later.1 added value), ap (λ it. first ∷ it) later.2)
 
 mod _ {K V : Type 0} (query : K → Ordering) where
-  pub gap_lacks : (list : List (K × V)) (rank : ℕ) → BelongsAt query list rank → lookup query list ≡ none
+  pub gap_lacks : (list : List (K × V)) (rank : ℕ) → BelongsAt query list rank → lokup query list ≡ none
   gap_lacks [] _ _ = refl
   gap_lacks (_ ∷ _) zero less = rw less refl
   gap_lacks (_ ∷ rest) (suc rank) belongs = rw belongs.0 (gap_lacks rest rank belongs.1)
@@ -230,7 +230,7 @@ mod _ {K V : Type 0} (query : K → Ordering) where
 
   -- An added entry matters only if the key is absent.
   pub if_present : (added : K × V) (value : Option V) (had : V) (list : List (K × V))
-      → lookup query list ≡ some had → altered query none value list ≡ altered query (some added) value list
+      → lokup query list ≡ some had → altered query none value list ≡ altered query (some added) value list
   if_present _ _ _ [] found = absurd (cc only found)
   if_present added value had (first ∷ rest) found =
       let go : (order : Ordering) → query first.0 ≡ order

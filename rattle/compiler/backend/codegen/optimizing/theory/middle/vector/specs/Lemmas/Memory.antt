@@ -17,13 +17,13 @@ from Rattle.vector_theory.specs.Lemmas.Memory.Bytes use
 from Rattle.vector_theory.specs.Lemmas.Places.Way use turn_below, turn_one, turn_twice
 from Rattle.vector_theory.specs.Lemmas.Ran.Filing use load_view, not-Within, refilled, stores_same
 from Rattle.vector_theory.specs.Lemmas.Ran.Painting use Within-or-not
-from Rattle.vector_theory.specs.Turns use Files, IsStore, Loop, Painted, Ran, Row, loads, stores
+from Rattle.vector_theory.specs.Turns use Files, IsStore, Lop, Painted, Ran, Row, loads, stores
 from Rattle.vector_theory.specs.Way use Way, turn_of
 from Rattle.wide_run.specs.Processor use Within
 from Rattle.wide_run.specs.Run use AreBytes, Mem, load, perm_of, refill, store
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, load_bytes_alike, store_bytes-lt,
     store_bytes_inside, store_bytes_outside
 from RattleLemmas.Tests use Passes
@@ -44,7 +44,7 @@ store_words m base word zero = some m
 store_words m base word (suc q) =
     store_words m base word q >>= λ m'. store m' 8 (base + 8 * q) (word q)
 
-mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l area m₀ k F) where
+mod _ (l : Lop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l area m₀ k F) where
   -- the address starts at base and moves by this much from place to place
   abbrev pub Along : Way → Addr → ℕ → ℕ → Type 0
   Along way a base by =
@@ -152,7 +152,7 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l ar
         × ((i : ℕ)
             → i < per w
             → lane w v i ≡ truncate (width w) (F (suc (turn_of way k (q * per w + i))) d.id))
-  load_word way t u w d a base n g early p along q room =
+  load_word way t u w d a base n g early p along q rom =
       let b = bytes (width w) in
       let at = base + 8 * q in
       let perm : perm_of n ≡ perm_of m₀ = ap perm_of p.rest in
@@ -164,7 +164,7 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l ar
           lies_Along way a base b (q * per w + i) along omega
           ∙ rw place (omega (rw place at fit)) in
       let top : base + (q * per w + per w) * b < 2 ^ 64 =
-        load_fits way t w d a base g along (q * per w + per w) room in
+        load_fits way t w d a base g along (q * per w + per w) rom in
       let sum : (q * per w + per w) * b ≡ 8 * q + 8 =
         lane_place w q (per w) ∙ rw (per_size w) refl in
       let can : Passes (allowed can_read (perm_of n) 8 at) =
@@ -215,7 +215,7 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l ar
             → i < per W
             → lane W v i
               ≡ load_bytes n.at (bytes (width W)) (base + (q * per W + i) * bytes (width W)))
-  item_word W base u n p reads q room =
+  item_word W base u n p reads q rom =
       let b = bytes (width W) in
       let at = base + 8 * q in
       let perm : perm_of n ≡ perm_of m₀ = ap perm_of p.rest in

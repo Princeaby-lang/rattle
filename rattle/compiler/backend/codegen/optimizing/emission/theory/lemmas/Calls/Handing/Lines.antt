@@ -36,20 +36,20 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use neg_ℤ, pos
 from RattleLemmas.Memory use load_bytes, update
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt, update_same
+from RattleLemmas.Profs.Memory use load_bytes-lt, update_same
 from RattleLemmas.Words use displace
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
-abbrev pub departed : (is_tail : Bool) (back : ℕ) → Core → Core
+abbrev pub departed : (is_tail : Bol) (back : ℕ) → Core → Core
 departed true _ core = core
 departed false back core = pushed back core
 
-mod _ (it : Setup) (readable writable : ℕ → Bool) where
+mod _ (it : Setup) (readable writable : ℕ → Bol) where
   abbrev pub CanPush : (from : ℕ) → Type 0
   CanPush from = 8 ≤ from × ((k : ℕ) → k < 8 → writable (from - 8 + k) ≡ true)
 
@@ -64,14 +64,14 @@ mod _ (it : Setup) (readable writable : ℕ → Bool) where
 
   mod _ (line count : ℕ) (core : Core) (cpu : Cpu Registers) (fits : IsWellFormed core)
       (shown : ShownAt it (it.address line) core cpu) where
-    pub goes_to_symbol : (is_tail : Bool) (name : Symbol)
+    pub goes_to_symbol : (is_tail : Bol) (name : Symbol)
         → let target = it.linked.address name in
           (is_tail ≡ false
-            → (by_stub : Bool)
+            → (by_stub : Bol)
             → IsWellFormed (arrived by_stub target core)
               × CanPush ((arrived by_stub target core).gpr rsp))
           → BehavesAt it line (cond is_tail (jump_to (symbol name)) (call_to (symbol name)))
-          → (by_stub : Bool) × GetsTo it readable writable target
+          → (by_stub : Bol) × GetsTo it readable writable target
               (departed is_tail (it.address (suc line)) (arrived by_stub target core))
               count cpu
     goes_to_symbol true name _ (by_stub, from) = (by_stub,
@@ -86,7 +86,7 @@ mod _ (it : Setup) (readable writable : ℕ → Bool) where
             (rw (pushes (it.address (suc line)) (arrived by_stub target core) still_fits can_push)
               refl))
 
-    goes_through : (is_tail : Bool) (number : ℕ)
+    goes_through : (is_tail : Bol) (number : ℕ)
         → (is_tail ≡ false → CanPush (core.gpr rsp))
         → core.gpr number < 2 ^ 47
         → BehavesAt it line (through is_tail number)
@@ -111,7 +111,7 @@ mod _ (it : Setup) (readable writable : ℕ → Bool) where
         (core : Core) × IsHanded start (map where_of places) words core
         × ShownAt it (it.address line) core cpu
 
-    mod _ (callee : Callee) (bytes : Bytes) (is_tail : Bool)
+    mod _ (callee : Callee) (bytes : Bytes) (is_tail : Bol)
         (may_push : is_tail ≡ false → CanPush (start.gpr rsp))
         (has_bytes : (address : ℕ)
           → is_spill (frame it) address ≡ false
@@ -145,7 +145,7 @@ mod _ (it : Setup) (readable writable : ℕ → Bool) where
           has_word_for core R10 callee.parameters (pointer (frame it) callee words)
             (ap (word_for R10 callee.parameters) handed.has_words ∙ found)
 
-      pub transfers : (pauses : Bool) (action : Action) (line back count : ℕ) (cpu : Cpu Registers)
+      pub transfers : (pauses : Bol) (action : Action) (line back count : ℕ) (cpu : Cpu Registers)
           → is_jump action ≡ true
           → IsReadyFor (frame it) callee words action readable bytes
           → Each (Spares rax) (map where_of callee.parameters)
@@ -156,7 +156,7 @@ mod _ (it : Setup) (readable writable : ℕ → Bool) where
       transfers _ (to_symbol name) line back count cpu _ _ spared ends (from, _)
             (core, handed, shown) =
           let is_next : back ≡ suc line = omega in
-          let there = λ (by_stub : Bool).
+          let there = λ (by_stub : Bol).
             arrives_handed by_stub (it.linked.address name)
               (omega only (it.behaves.places_are_low (symbol name))) spared handed in
           let (by_stub, run) =

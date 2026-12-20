@@ -186,7 +186,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Applying it only substitutes.
-    pub(crate) fn is_line_of_values(&self, f: Val) -> bool {
+    pub(crate) fn is_line_of_values(&self, f: Val) -> bol {
         let kind = self.kind(f);
         kind == Kind::DimClo || kind == Kind::Delay && self.part(f, 0).tag() != Tag::Cell
     }
@@ -285,7 +285,7 @@ impl<'h> Machine<'h> {
                 (_, 0) if reads_symbols => self.subst_lv(Lenv::of(part), s).word(),
                 (Elim, 1) => self.moved(part, s, &mut 1.max(*fuel)),
                 (App | Call | Rigid | Clo | Line | Thunk | Unmet | Pi | RecTy | Ext | Cases, _)
-                | (Put | ProofSort, 1..)
+                | (Put | ProfSort, 1..)
                 | (Sub, 3) => self.moved_argument(part, s, fuel),
                 _ => self.moved(part, s, fuel),
             };
@@ -321,7 +321,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    fn reads_symbols(&self, v: Val) -> bool {
+    fn reads_symbols(&self, v: Val) -> bol {
         use Kind::*;
         let (kind, aux) = (self.kind(v), self.aux(v));
         0 != match kind {
@@ -391,12 +391,12 @@ impl<'h> Machine<'h> {
     }
 
     /// One variable, or one blank at one place, under the same applications and projections, wherever these lie.
-    pub fn is_like(&self, a: Val, b: Val) -> bool {
+    pub fn is_like(&self, a: Val, b: Val) -> bol {
         self.is_like_in(a, b, &mut 256)
     }
 
     /// `places`: how many places and frames may be gone into.
-    fn is_like_in(&self, a: Val, b: Val, places: &mut u32) -> bool {
+    fn is_like_in(&self, a: Val, b: Val, places: &mut u32) -> bol {
         self.meter.probe();
         a == b
             || a.stuck() && b.stuck() && self.header(a) == self.header(b) && {
@@ -484,7 +484,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Two calls of one definition under a few frames on which no face can act.
-    fn same_call(&self, mut a: Val, mut b: Val) -> bool {
+    fn same_call(&self, mut a: Val, mut b: Val) -> bol {
         for _ in 0..8 {
             if !b.waits() || self.header(a) != self.header(b) {
                 return false;

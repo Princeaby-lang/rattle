@@ -7,12 +7,12 @@ from Rattle.parts.specs.Lanes use missing
 from Rattle.parts.types use Operands, Parts
 from Rattle.x64.types use Op-Type as Op, Xm, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use is_unary
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use Option
 
 -- VEX alone spells a shift by lane and a spread
-abbrev pub has_plain : Whole → Bool
+abbrev pub has_plain : Whole → Bol
 has_plain (Whole.Lanes o w) = true
 has_plain (Whole.Floats o f) = true
 has_plain (Whole.Packed o) = true
@@ -22,7 +22,7 @@ has_plain (Whole.ShiftAll o w) = true
 has_plain (Whole.Spread w) = false
 
 -- the operation needs no third register, and no memory that may be unaligned
-abbrev pub is_plain : Op → Bool
+abbrev pub is_plain : Op → Bol
 is_plain (Op.Mov s d p) = true
 is_plain (Op.Const d v) = true
 is_plain (Op.Store w m r) = true
@@ -132,7 +132,7 @@ under_vex o =
     cond (ltb o 0x3800) (0xc100 + o % 256)
       (cond (ltb o 0x3a00) (0xc200 + o % 256) (0xc300 + o % 256))
 
-abbrev pub vex_operands : Parts → ℕ → Bool → Operands → Parts
+abbrev pub vex_operands : Parts → ℕ → Bol → Operands → Parts
 vex_operands p s l Operands.None = missing
 vex_operands p s l (Operands.InOpcode r) = missing
 vex_operands p s l (Operands.ModRm r q) = record {
@@ -148,10 +148,10 @@ vex_operands p s l Operands.Missing = missing
 vex_operands p s l (Operands.Vex r t m q) = missing
 vex_operands p s l Operands.VexAlone = missing
 
-abbrev pub with_second : Parts → Bool → Option ℕ → Parts
+abbrev pub with_second : Parts → Bol → Option ℕ → Parts
 with_second p l Option.none = missing
 with_second p l (Option.some s) = vex_operands p s l p.operands
 
 -- the operation under VEX, with L as given
-abbrev pub vex_parts : Op → Bool → Parts → Parts
+abbrev pub vex_parts : Op → Bol → Parts → Parts
 vex_parts o l p = with_second p l (second_of o)

@@ -43,7 +43,7 @@ pub(super) enum Operation {
 pub(super) struct Applied {
     span: Span,
     op: BinaryOp,
-    is_assignment: bool,
+    is_assignment: bol,
     /// The left operand as it was written.
     written: Expr,
     /// The same, or the number that it points to.
@@ -61,7 +61,7 @@ impl Applied {
         }
     }
 
-    fn is_shift(self) -> bool {
+    fn is_shift(self) -> bol {
         matches!(self.op, BinaryOp::Shl | BinaryOp::Shr)
     }
 }
@@ -157,7 +157,7 @@ impl<'src> Checker<'src> {
     }
 
     /// `_` or `&_`
-    fn is_open_target(&self, ty: Ty) -> bool
+    fn is_open_target(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         let inner = match (self.cx.head(ty), self.cx.children(ty).first()) {
@@ -190,7 +190,7 @@ impl<'src> Checker<'src> {
         Some(array)
     }
 
-    pub(super) fn raw_borrow(&mut self, span: Span, is_mutable: bool, operand: Expr) -> Expr
+    pub(super) fn raw_borrow(&mut self, span: Span, is_mutable: bol, operand: Expr) -> Expr
         requires { HasExpr self.old.cx operand }
         ensures { Builds self.old.cx self.new.cx result }
     {
@@ -268,7 +268,7 @@ impl<'src> Checker<'src> {
                     is_and: matches!(written, syntax::BinaryOp::And),
                     right,
                 };
-                self.coerced(left, self.cx.boolean(), rest)
+                self.coerced(left, self.cx.bolean(), rest)
             }
         }
     }
@@ -316,7 +316,7 @@ impl<'src> Checker<'src> {
     pub(super) fn lazy_after_left(
         &mut self,
         span: Span,
-        is_and: bool,
+        is_and: bol,
         right: Source<'src>,
         left: Expr,
     ) -> Step
@@ -329,15 +329,15 @@ impl<'src> Checker<'src> {
             left,
             was_unreachable: self.is_unreachable,
         };
-        self.coerced(right, self.cx.boolean(), rest)
+        self.coerced(right, self.cx.bolean(), rest)
     }
 
     pub(super) fn lazy_after_right(
         &mut self,
         span: Span,
-        is_and: bool,
+        is_and: bol,
         left: Expr,
-        was_unreachable: bool,
+        was_unreachable: bol,
         right: Expr,
     ) -> Expr
         requires { HasExpr self.old.cx left × HasExpr self.old.cx right }
@@ -349,7 +349,7 @@ impl<'src> Checker<'src> {
         } else {
             ExprKind::Or(left, right)
         };
-        self.cx.add(kind, self.cx.boolean(), span)
+        self.cx.add(kind, self.cx.bolean(), span)
     }
 
     /// Unless the operator is overloaded, only a shift's amount has a type of its own.
@@ -501,7 +501,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether it makes no difference that a place is found only after a value.
-    fn stays_put(&self, place: Expr, value: Expr) -> bool
+    fn stays_put(&self, place: Expr, value: Expr) -> bol
         requires { HasExpr self.now.cx place × HasExpr self.now.cx value }
     {
         let mut whole = place;
@@ -515,7 +515,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether finding a place runs no code.
-    fn is_path(&self, place: Expr) -> bool
+    fn is_path(&self, place: Expr) -> bol
         requires { HasExpr self.now.cx place }
     {
         let mut kind = self.cx.kind(place);
@@ -617,7 +617,7 @@ impl<'src> Checker<'src> {
     {
         match self.head(self.cx.ty(operand)) {
             Head::Scalar(Scalar::Unit | Scalar::MaybeNan(_)) => self.coerce(operand, to),
-            Head::Scalar(Scalar::Bool) if self.cx.head(to) == Head::Scalar(Scalar::Bool) => operand,
+            Head::Scalar(Scalar::Bol) if self.cx.head(to) == Head::Scalar(Scalar::Bol) => operand,
             Head::Scalar(_) | Head::Pointer { .. } | Head::Unknown(_) => {
                 let value = self.through_address(span, operand, to);
                 self.operator(ExprKind::Cast(value), to, span)
@@ -660,7 +660,7 @@ fn built_in(right: Expr, written: Expr) -> Operation {
     }
 }
 
-fn is_literal(source: syntax::Expr) -> bool {
+fn is_literal(source: syntax::Expr) -> bol {
     let mut inner = source;
     while let Some(part) = cast_part(inner) {
         inner = part;

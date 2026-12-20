@@ -17,63 +17,63 @@ from Rattle.walk_rules.specs.Lemmas.Signs use half, half_twice
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use mask_of
 from Rattle.walk_rules.specs.Lemmas.Transfer.Tests use above_is, above_of, at_least_is, at_least_of
 from Rattle.walk_rules.specs.Words use at, low
-from RattleLemmas.Proofs.Bits.Masks use bit_or_parts
-from RattleLemmas.Proofs.Numbers use mul-add-div_of_lt
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Bits.Masks use bit_or_parts
+from RattleLemmas.Profs.Numbers use mul-add-div_of_lt
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
 from native.Bits use bit_or-mod-two-pow, bit_or-zero, bit_or_step, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.Nat use add-mul, div-add-mod', mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-pub true_of : (b : Bool) → Passes b → b ≡ true
+pub true_of : (b : Bol) → Passes b → b ≡ true
 true_of true t = refl
 true_of false t = absurd t
 
-pub t_of : (b : Bool) → b ≡ true → Passes b
+pub t_of : (b : Bol) → b ≡ true → Passes b
 t_of b e = rw e tt
 
-not_of : (b : Bool) → (Passes b → ⊥) → not b ≡ true
+not_of : (b : Bol) → (Passes b → ⊥) → not b ≡ true
 not_of true f = absurd (f tt)
 not_of false f = refl
 
-pub same_Bool : (a b : Bool) → (a ≡ true → b ≡ true) → (b ≡ true → a ≡ true) → a ≡ b
-same_Bool true true f g = refl
-same_Bool true false f g = absurd (true≢false (sym (f refl)))
-same_Bool false true f g = absurd (true≢false (sym (g refl)))
-same_Bool false false f g = refl
+pub same_Bol : (a b : Bol) → (a ≡ true → b ≡ true) → (b ≡ true → a ≡ true) → a ≡ b
+same_Bol true true f g = refl
+same_Bol true false f g = absurd (true≢false (sym (f refl)))
+same_Bol false true f g = absurd (true≢false (sym (g refl)))
+same_Bol false false f g = refl
 
-pub both_of : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_of : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_of true true e = (refl, refl)
 both_of true false e = absurd (true≢false (sym e))
 both_of false b e = absurd (true≢false (sym e))
 
-pub both_true : (a b : Bool) → a ≡ true → b ≡ true → (a && b) ≡ true
+pub both_true : (a b : Bol) → a ≡ true → b ≡ true → (a && b) ≡ true
 both_true a b p q = rw (p, q) refl
 
-one_of_lem : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+one_of_lem : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 one_of_lem true b e = inl refl
 one_of_lem false b e = inr e
 
-or_left : (a b : Bool) → a ≡ true → (a || b) ≡ true
+or_left : (a b : Bol) → a ≡ true → (a || b) ≡ true
 or_left a b e = rw e refl
 
-or_right : (a b : Bool) → b ≡ true → (a || b) ≡ true
+or_right : (a b : Bol) → b ≡ true → (a || b) ≡ true
 or_right true b e = refl
 or_right false b e = e
 
-pub byte_flag : (b : Bool) → of_bool b ≡ cond b 1 0
+pub byte_flag : (b : Bol) → of_bol b ≡ cond b 1 0
 byte_flag true = refl
 byte_flag false = refl
 
 -- ---- a number in a span
-abbrev pub inside : ℕ → ℕ → ℕ → Bool
+abbrev pub inside : ℕ → ℕ → ℕ → Bol
 inside lo hi v = leb lo v && leb v hi
 
 pub inside_of : (lo hi v : ℕ) → lo ≤ v → v ≤ hi → inside lo hi v ≡ true
@@ -86,28 +86,28 @@ inside_is lo hi v e =
 -- ---- the five tests against a number, as spans
 pub eq-inside : (n v : ℕ) → eqb v n ≡ inside n n v
 eq-inside n v =
-    same_Bool _ _ (λ e. let q = eq_of_Passes-eqb v n (t_of _ e) in inside_of n n v omega omega)
+    same_Bol _ _ (λ e. let q = eq_of_Passes-eqb v n (t_of _ e) in inside_of n n v omega omega)
       λ e.
         let i = inside_is n n v e in let q : v ≡ n = omega in rw q (true_of _ (Passes-eqb_self n))
 
 pub uge_inside : (n m v : ℕ) → v ≤ m → leb n v ≡ inside n m v
 uge_inside n m v h =
-    same_Bool _ _ (λ e. inside_of n m v (le_of_Passes-leb _ _ (t_of _ e)) h)
+    same_Bol _ _ (λ e. inside_of n m v (le_of_Passes-leb _ _ (t_of _ e)) h)
       λ e. true_of _ (Passes-leb _ _ (inside_is n m v e).0)
 
 pub ule_inside : (n v : ℕ) → leb v n ≡ inside 0 n v
 ule_inside n v =
-    same_Bool _ _ (λ e. inside_of 0 n v omega (le_of_Passes-leb _ _ (t_of _ e)))
+    same_Bol _ _ (λ e. inside_of 0 n v omega (le_of_Passes-leb _ _ (t_of _ e)))
       λ e. true_of _ (Passes-leb _ _ (inside_is 0 n v e).1)
 
 pub ugt_inside : (n m v : ℕ) → v ≤ m → ltb n v ≡ inside (n + 1) m v
 ugt_inside n m v h =
-    same_Bool _ _ (λ e. let l = lt_of_Passes-ltb _ _ (t_of _ e) in inside_of (n + 1) m v omega h)
+    same_Bol _ _ (λ e. let l = lt_of_Passes-ltb _ _ (t_of _ e) in inside_of (n + 1) m v omega h)
       λ e. let i = inside_is (n + 1) m v e in true_of _ (Passes-ltb _ _ omega)
 
 pub ult_inside : (n v : ℕ) → 0 < n → ltb v n ≡ inside 0 (n - 1) v
 ult_inside n v h =
-    same_Bool _ _
+    same_Bol _ _
       (λ e. let l = lt_of_Passes-ltb _ _ (t_of _ e) in inside_of 0 (n - 1) v omega omega)
       λ e. let i = inside_is 0 (n - 1) v e in true_of _ (Passes-ltb _ _ omega)
 
@@ -150,7 +150,7 @@ nonzero_inside : (m v : ℕ) → v ≤ m → not (eqb v 0) ≡ inside 1 m v
 nonzero_inside m v h = elim (dec_lt 0 v) [
   | yes l ↦
       rw (inside_of 1 m v omega h)
-        (same_Bool _ _ (λ e. refl) λ e. not_of _ λ q. let z = eq_of_Passes-eqb v 0 q in omega)
+        (same_Bol _ _ (λ e. refl) λ e. not_of _ λ q. let z = eq_of_Passes-eqb v 0 q in omega)
   | no l ↦ let z : v ≡ 0 = omega in rw z refl
 ]
 
@@ -184,7 +184,7 @@ sge_flag w n v h word₀ =
     let small : n < half (width w) = omega in
     let low : n < 2 ^ bits (width w) = omega in
     rw (cut_small w n low) (
-      same_Bool _ _
+      same_Bol _ _
         (λ e. let r = at_least_is (width w) n v small word e in inside_of n _ v r.1 omega)
         λ e. let i = inside_is n _ v e in at_least_of (width w) n v small omega i.0)
 
@@ -199,7 +199,7 @@ sgt_flag w n v h word₀ =
     let small : n < half (width w) = omega in
     let low : n < 2 ^ bits (width w) = omega in
     rw (cut_small w n low) (
-      same_Bool _ _
+      same_Bol _ _
         (λ e. let r = above_is (width w) n v small word e in inside_of (n + 1) _ v omega omega)
         λ e. let i = inside_is (n + 1) _ v e in above_of (width w) n v small omega omega)
 
@@ -297,7 +297,7 @@ moved_inside w u x by lo hi a b c d e =
       sym (low-cut w u) ∙ ap (λ (n : ℕ). n % 2 ^ bits (width w)) e ∙ sum_low w x by in
     let ordered = rw (back_lo, back_hi) at d in
     rw (same, back_lo, back_hi)
-      (same_Bool _ _
+      (same_Bol _ _
         (λ t.
           let i = inside_is _ _ _ t in
           let m = moved_in w _ _ lo hi (below w x) (below w by) a b ordered i.0 i.1 in
@@ -309,7 +309,7 @@ moved_inside w u x by lo hi a b c d e =
 
 -- ---- two flags of one number
 pub and_flags :
-    (s : Size) (a b : Bool) → at s BinOp.And (cond a 1 0) (cond b 1 0) ≡ cond (a && b) 1 0
+    (s : Size) (a b : Bol) → at s BinOp.And (cond a 1 0) (cond b 1 0) ≡ cond (a && b) 1 0
 unfolding bin
 and_flags Size.S32 true true = refl
 and_flags Size.S32 true false = refl
@@ -320,7 +320,7 @@ and_flags Size.S64 true false = refl
 and_flags Size.S64 false true = refl
 and_flags Size.S64 false false = refl
 
-pub or_flags : (s : Size) (a b : Bool) → at s BinOp.Or (cond a 1 0) (cond b 1 0) ≡ cond (a || b) 1 0
+pub or_flags : (s : Size) (a b : Bol) → at s BinOp.Or (cond a 1 0) (cond b 1 0) ≡ cond (a || b) 1 0
 unfolding bin
 or_flags Size.S32 true true = refl
 or_flags Size.S32 true false = refl
@@ -347,7 +347,7 @@ pub and-inside : (lo₁ hi₁ lo₂ hi₂ nl ml nh mh v : ℕ)
     → Picked hi₁ hi₂ nh mh
     → (inside lo₁ hi₁ v && inside lo₂ hi₂ v) ≡ inside ml nh v
 and-inside lo₁ hi₁ lo₂ hi₂ nl ml nh mh v pl ph =
-    same_Bool _ _
+    same_Bol _ _
       (λ t.
         let p = both_of _ _ t in
         let i = inside_is lo₁ hi₁ v p.0 in
@@ -412,7 +412,7 @@ pub or-inside : (lo₁ hi₁ lo₂ hi₂ nl ml nh mh v : ℕ)
     → ml ≤ nh + 1
     → (inside lo₁ hi₁ v || inside lo₂ hi₂ v) ≡ inside nl mh v
 or-inside lo₁ hi₁ lo₂ hi₂ nl ml nh mh v a b pl ph near =
-    same_Bool _ _
+    same_Bol _ _
       (λ t.
         let n₁ : nl ≤ lo₁ = elim pl [ inl q ↦ omega (q.0, q.1) | inr q ↦ omega (q.0, q.1) ] in
         let n₂ : nl ≤ lo₂ = elim pl [ inl q ↦ omega (q.0, q.1) | inr q ↦ omega (q.0, q.1) ] in
@@ -457,7 +457,7 @@ or_bit_odd v k e =
     let parts : bit_or v (2 ^ k) ≡ q * 2 ^ k + v % 2 ^ k = rw up at (or_bit_parts v k) in
     parts ∙ div-add-mod' v (2 ^ k)
 
--- a number that lies between two with these digits above k has them too
+-- a number that lies between two with these digits above k has them to
 digits_between :
     (k A lo hi v : ℕ) → lo / 2 ^ k ≡ A → hi / 2 ^ k ≡ A → lo ≤ v → v ≤ hi → v / 2 ^ k ≡ A
 digits_between k A lo hi v l h a b =
@@ -482,7 +482,7 @@ twin_inside k A lo hi lo' hi' v l h even el eh =
       ap (λ (m : ℕ). m / 2 ^ k) (sym is) ∙ mul-add-div_of_lt (A + 1) (mod-lt n (two-pow-pos k)) in
     let l' : lo' / 2 ^ k ≡ A + 1 = rw el (up lo l) in
     let h' : hi' / 2 ^ k ≡ A + 1 = rw eh (up hi h) in
-    same_Bool _ _
+    same_Bol _ _
       (λ t. elim (one_of_lem _ _ t) [
         | inl e ↦
             let i = inside_is lo hi v e in
@@ -563,7 +563,7 @@ back_inside w x lo hi a b =
           % 2 ^ bits (width w) =
       sum_low w x _ ∙ rw (back_is w lo (omega (a, b))) refl in
     rw (read, cut_small w (hi - lo) span)
-      (same_Bool _ _
+      (same_Bol _ _
         (λ e.
           let i = back_in w x lo hi a b (le_of_Passes-leb _ _ (t_of _ e)) in
           inside_of _ _ _ i.0 i.1)

@@ -71,7 +71,7 @@ fn a_child_that_comes_beside_an_item_of_its_spelling_is_seen_over_a_cache() {
                     ("src/Z.antt", &reader),
                 ],
             );
-            let of_the_reader = |cache: bool| -> Vec<(String, String)> {
+            let of_the_reader = |cache: bol| -> Vec<(String, String)> {
                 let all = refused_in(&tree, &["Z"], cache).into_iter();
                 all.filter(|(name, _)| name.starts_with("lib.Z.")).collect()
             };
@@ -131,7 +131,7 @@ fn a_use_line_that_a_new_child_bars_is_seen_over_a_cache() {
     assert!(warm.is_some() && warm == cold, "{warm:?} {cold:?}");
 }
 
-/// So too where the reader may not name the child that comes: a private one, and a `pub` one in a library that the reader's own library does not declare. No path of the reader's leads there, before
+/// So to where the reader may not name the child that comes: a private one, and a `pub` one in a library that the reader's own library does not declare. No path of the reader's leads there, before
 /// or after. The item's declaration is refused for the clash, so the table moves.
 #[test]
 fn a_kept_reader_is_read_anew_when_a_child_comes_that_it_may_not_name() {
@@ -231,9 +231,9 @@ fn a_module_whose_readings_do_not_settle_is_told_so_and_the_run_goes_on() {
     antt_terms::with_large_stack(move |stack| {
         let p = crate::project::Project::read(&pf).expect("project file");
         let mut resolve = crate::session::ProjectModules::new(p, 0);
-        let roots = ["App".to_string(), "Other".to_string()];
+        let rots = ["App".to_string(), "Other".to_string()];
         let c = crate::session::with_planted_fault(wavers(), || {
-            check_modules(&roots, &mut resolve, opts(stack)).expect("the session opens")
+            check_modules(&rots, &mut resolve, opts(stack)).expect("the session opens")
         });
         told(c.module("lib.App").expect("reported").stopped.as_ref());
         assert!(c.module("lib.Other").expect("reported").accepted());
@@ -247,7 +247,7 @@ fn a_module_whose_readings_do_not_settle_is_told_so_and_the_run_goes_on() {
 
 /// A `use` line that brings a private name through a row, from below, is held to that name over a cache. The row's module is an import of the file that no line of its header
 /// writes. The name gets another type, another spelling, goes, and comes back `pub`: each time a check over the cache says what a check from
-/// nothing says. (A reader below the module that brings a `pub` name by the same road lists the module too: which names it may see there goes by where it stands.)
+/// nothing says. (A reader below the module that brings a `pub` name by the same road lists the module to: which names it may see there goes by where it stands.)
 #[test]
 fn a_use_line_from_below_is_held_to_the_private_name_that_it_brings_through_a_row() {
     let d = |p: &str| format!("pub mod K\npub mod KY\n\n{p}\nabbrev pub y : Type 1\ny = Type 0\n");
@@ -268,7 +268,7 @@ fn a_use_line_from_below_is_held_to_the_private_name_that_it_brings_through_a_ro
         ],
     );
     // (of `lib.D.K`: what stopped it, and its declarations that were not admitted)
-    let of_k = |cache: bool| {
+    let of_k = |cache: bol| {
         let mut told = told_with_holes(&tree, &["D.K", "D.KY"], cache).into_iter();
         let k = told.find(|(name, ..)| name == "lib.D.K");
         let (_, stopped, decls) = k.expect("reported");
@@ -278,7 +278,7 @@ fn a_use_line_from_below_is_held_to_the_private_name_that_it_brings_through_a_ro
         (stopped.is_some(), refused.count())
     };
     let mut amiss: Vec<String> = Vec::new();
-    let mut both = |what: &str, expected: (bool, usize)| {
+    let mut both = |what: &str, expected: (bol, usize)| {
         let said = [true, false, true].map(of_k);
         if said.iter().any(|said| *said != expected) {
             amiss.push(format!("{what}: {said:?}"));

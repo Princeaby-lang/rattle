@@ -33,7 +33,7 @@ abbrev TupleType.unscaled : TupleType := .bytes 1
 
 /-- The parts of an address. The index may number a general or a vector register. -/
 structure ModrmAddress where
-  ripRelative : Bool
+  ripRelative : Bol
   base : Option Gpr
   index : Option Nat
   scale : Scale
@@ -66,9 +66,9 @@ def orLenient (d : Choice) (strict lenient : DecodeM α) : DecodeM α :=
 
 def head : DecodeM Head := do return (← state).head
 def dialect : DecodeM Dialect := do return (← state).dialect
-def in64BitMode : DecodeM Bool := do return (← dialect).is64Bit
-def amd : DecodeM Bool := do return (← dialect).cpu.hasQuirk .amdEncodings
-def has (f : Feature) : DecodeM Bool := do return (← dialect).cpu.has f
+def in64BitMode : DecodeM Bol := do return (← dialect).is64Bit
+def amd : DecodeM Bol := do return (← dialect).cpu.hasQuirk .amdEncodings
+def has (f : Feature) : DecodeM Bol := do return (← dialect).cpu.has f
 
 def consume (f : PrefixField) : DecodeM Unit :=
   change fun d => { d with unused := d.unused.filter (· != f) }
@@ -83,17 +83,17 @@ def modrm : DecodeM Byte := do
     changeHead fun h => { h with modrm := some m }
     pure m
 
-def isRegister : DecodeM Bool := do return modOf (← modrm) == 3
+def isRegister : DecodeM Bol := do return modOf (← modrm) == 3
 
 /-- EVEX's `b` bit on a register operand turns the length bits into a rounding mode. -/
-def hasEmbeddedRounding : DecodeM Bool := do if (← head).evexB then isRegister else pure false
+def hasEmbeddedRounding : DecodeM Bol := do if (← head).evexB then isRegister else pure false
 
-def require (ok : Bool) : DecodeM Unit := if ok then pure () else invalid
+def require (ok : Bol) : DecodeM Unit := if ok then pure () else invalid
 
 /-- A rule that processors that show `d` do not enforce. -/
-def mayRejectUnless (d : Choice) (ok : Bool) : DecodeM Unit := if ok then pure () else mayReject d
+def mayRejectUnless (d : Choice) (ok : Bol) : DecodeM Unit := if ok then pure () else mayReject d
 
-def reservedIf (d : Choice) (b : Bool) : DecodeM Unit :=
+def reservedIf (d : Choice) (b : Bol) : DecodeM Unit :=
   if b then parse (.reserved d (.ret ())) else pure ()
 
 /-- Some AMD processors ignore the field, although it is set. -/
@@ -117,7 +117,7 @@ def addressSize : DecodeM Size16Up := do
   | true, .b32 => pure .b16
   | true, _ => pure .b32
 
-def operand64 : DecodeM Bool := do return (← in64BitMode) && (← head).w
+def operand64 : DecodeM Bol := do return (← in64BitMode) && (← head).w
 
 def opSize : DecodeM Size16Up := do
   let narrow := ((← dialect).mode.codeSize == .b16) != (← head).prefix66
@@ -168,7 +168,7 @@ abbrev dispScale (h : Head) (t : TupleType) : Nat :=
   let whole := operandBytes (16 * 2 ^ h.ll.toNat) t
   if h.evexB then (broadcastBytes t).getD whole else whole
 
-def displacement (noBase : Bool) (bits : Nat) : DecodeM (Bits 64) := do
+def displacement (noBase : Bol) (bits : Nat) : DecodeM (Bits 64) := do
   let d ← state
   let scale := dispScale d.head d.tuple
   let form := modOf (← modrm)

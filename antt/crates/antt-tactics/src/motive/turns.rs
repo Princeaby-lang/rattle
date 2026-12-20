@@ -15,12 +15,12 @@ use antt_values::{Binder, Cx, Kind, Lenv, Map, Ren, Set, Tag, Tm, Val, View};
 pub(super) struct Turns {
     turn: Option<Turn>,
     /// In the first turn: the place lies in the arguments of a call that may stay. In the second: beneath a call that was opened.
-    within: bool,
-    pub by_arguments: bool,
+    within: bol,
+    pub by_arguments: bol,
     /// the motive's variable, and whether a value names it
     variable: Puts,
     reach: Reach,
-    names: Map<Val, bool>,
+    names: Map<Val, bol>,
     /// pairs that were found to be written alike
     alike: Set<(Val, Val)>,
 }
@@ -38,16 +38,16 @@ impl Turns {
     }
 
     /// What a visit depends on beside its value, type and face.
-    pub fn mark(&self) -> bool {
+    pub fn mark(&self) -> bol {
         self.within
     }
 
-    pub fn reads_as_written(&self) -> bool {
+    pub fn reads_as_written(&self) -> bol {
         self.within && self.turn == Some(Turn::First)
     }
 
     /// In the second turn: a value that does not name the motive's variable holds no call that the first turn left folded.
-    pub fn passes_by(&mut self, tc: &mut Tc, v: Val) -> bool {
+    pub fn passes_by(&mut self, tc: &mut Tc, v: Val) -> bol {
         if self.within || self.turn != Some(Turn::Second) {
             return false;
         }
@@ -131,13 +131,13 @@ fn in_arguments(
 }
 
 /// It computes to a function, or to something stuck under an eliminator.
-fn is_blocked(tc: &mut Tc, v: Val) -> bool {
+fn is_blocked(tc: &mut Tc, v: Val) -> bol {
     let end = tc.m.force(v);
     tc.is_a_function(end) || end.stuck() && tc.m.is_eliminated(end)
 }
 
 /// The two values agree form by form, with their calls left folded.
-pub(super) fn are_written_alike(w: &mut Walk<Term>, tc: &mut Tc, cx: Cx, a: Val, b: Val) -> bool {
+pub(super) fn are_written_alike(w: &mut Walk<Term>, tc: &mut Tc, cx: Cx, a: Val, b: Val) -> bol {
     tc.m.meter.probe();
     let [a, b] = [a, b].map(|it| tc.as_written(it).v);
     if a == b || w.s.turns.alike.contains(&(a, b)) {
@@ -156,7 +156,7 @@ pub(super) fn are_written_alike(w: &mut Walk<Term>, tc: &mut Tc, cx: Cx, a: Val,
         Kind::Pi => {
             let [dom, other] = [a, b].map(|it| tc.m.pi_dom(it));
             let dom = tc.m.open(dom);
-            !matches!(tc.m.view(dom), View::ProofSort(_))
+            !matches!(tc.m.view(dom), View::ProfSort(_))
                 && are_written_alike(w, tc, cx, dom, other)
                 && {
                     let (cx, x) = tc.m.assume(cx, dom);

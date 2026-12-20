@@ -13,11 +13,11 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, array_shape, decode_fields, elements, field_niche, field_range, read_variant,
     variant_of_tag
 from RattleLanguage.Options use any, bind, pair_up, repeat, traverse
-from RattleLanguage.Proofs.Bytes use same_number
-from RattleLanguage.Proofs.Layout use Apart, Covered, OfFields, both_true, range_found
-from RattleLanguage.Proofs.Options use all_at, bind_found
-from RattleLanguage.Proofs.Usable.Checks use holds_the_niche, niches_of, same_range
-from RattleLanguage.Proofs.Usable.Layouts use is_proper_within
+from RattleLanguage.Profs.Bytes use same_number
+from RattleLanguage.Profs.Layout use Apart, Covered, OfFields, both_true, range_found
+from RattleLanguage.Profs.Options use all_at, bind_found
+from RattleLanguage.Profs.Usable.Checks use holds_the_niche, niches_of, same_range
+from RattleLanguage.Profs.Usable.Layouts use is_proper_within
 from RattleLanguage.Syntax use TypeDefinition, default_repr
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, array_of, instance_of
 from RattleLanguage.Value use Pointer, next_value
@@ -36,17 +36,17 @@ use RattleSep.Places.Variants
 from RattleSep.Places.Variants use Lawful, in_a_field, own_bytes
 from RattleTriples.Locations use offset_by
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-is_false : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+is_false : (b : Bol) → ¬ (b ≡ true) → b ≡ false
 is_false true h = absurd (h refl)
 is_false false _ = refl
 
-pub one_or_other : (a b : Bool) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub one_or_other : (a b : Bol) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
 one_or_other true _ _ = inl refl
 one_or_other false _ h = inr h
 
@@ -79,7 +79,7 @@ mod _ ⦃D : Declarations⦄ where
       → (k : ℕ) (fields : List Field) → get_elem? shape.variants k ≡ some fields
       → Spread fields
   are_spread {shape} has k fields found =
-      spread_out fields (has.good.variant k fields found).apart
+      spread_out fields (has.god.variant k fields found).apart
         (all_at _ shape.variants k fields has.lawful found)
 
   pub covered_covers :
@@ -130,7 +130,7 @@ mod _ ⦃D : Declarations⦄ where
   Sits field gap = ClearOf field gap.bytes ⊎ ((field_niche field).bytes ≡ gap.bytes)
 
   -- The test passes only for a niche at r.
-  mod _ (test : Niche → Bool) (r : Range)
+  mod _ (test : Niche → Bol) (r : Range)
       (at : (gap : Niche) → test gap ≡ true → gap.bytes ≡ r) where
     in_its_host : (field : Field)
         → Lawful field.layout
@@ -171,7 +171,7 @@ mod _ ⦃D : Declarations⦄ where
     among_fields (head ∷ fields) spread h (suc index) field e =
         elim (one_or_other (test (field_niche head)) (any test (map field_niche fields)) h) [
           | inl here ↦ inl λ j l. is_false (in_range r (field.offset + j)) λ inside.
-              std.Bool.false≢true (
+              std.Bol.false≢true (
                 sym (
                   spread.1 (field.offset + j) (
                     covered_covers fields (field.offset + j)
@@ -206,7 +206,7 @@ mod _ ⦃D : Declarations⦄ where
       → (index : ℕ) (field : Field) → get_elem? fields index ≡ some field
       → Sits field shape.niche
   niche_sits c {shape} has k fields found b reads index field e =
-      elim (Variants.tag_place c shape has.good has.lawful k fields found b reads) [
+      elim (Variants.tag_place c shape has.god has.lawful k fields found b reads) [
         | own_bytes same apart _ ↦ inl (
             subst (ClearOf field) same
               λ j l. apart (field.offset + j) (field_covered fields index field e j l))
@@ -248,7 +248,7 @@ mod _ ⦃D : Declarations⦄ where
             j
   sitting_share field gap r inside sits j l =
       let own = field.layout.niche.bytes in
-      let share = λ (t : Bool). cond t r whole in
+      let share = λ (t : Bol). cond t r whole in
       either_way (λ q. share (in_range gap.bytes (field.offset + j)) ≡ q) (in_range own j)
         (share (in_range gap.bytes (field.offset + own.start))) whole
         (λ h.
@@ -292,7 +292,7 @@ mod _ ⦃D : Declarations⦄ where
 
   -- With no `repr`, a struct starts with its first field.
   pub first_field :
-      {id : ℕ} {arguments : GenericArgs} {definition : TypeDefinition} {T : Concrete} {hides : Bool}
+      {id : ℕ} {arguments : GenericArgs} {definition : TypeDefinition} {T : Concrete} {hides : Bol}
       {types : List Concrete}
       → HasLayout (instance_of id arguments)
       → HasVariants (instance_of id arguments) hides [ T ∷ types ]

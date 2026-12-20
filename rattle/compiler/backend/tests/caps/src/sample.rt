@@ -78,12 +78,12 @@ pub fn repeat_while(
     leave.push(&Statement::Exit(1));
     compute(first, TEST, op, left, right);
     first.push_cond(Copy(TEST), turn, &mut leave);
-    block.push_loop(first);
+    block.push_lop(first);
     body.push_block(&mut block);
 }
 
 fn function(body: &BodyBuf, words: u32) -> PackedFunction {
-    let mut variables = vec![Ty::Bool];
+    let mut variables = vec![Ty::Bol];
     for _word in 0..words {
         variables.push(WORD);
     }
@@ -110,7 +110,7 @@ fn compiled(
     layouts: &Layouts<'_>,
     signatures: &Signatures<'_>,
 ) -> Vec<u8> {
-    let compiled = worker.compile(ItemId::root("f"), function, layouts, signatures);
+    let compiled = worker.compile(ItemId::rot("f"), function, layouts, signatures);
     compiled.ok().expect("it is compiled").code.bytes().to_vec()
 }
 
@@ -121,8 +121,8 @@ fn code_of(worker: &mut Worker, packed: &PackedFunction) -> Vec<u8> {
 }
 
 /// Whether the code has a `div` of 64 bits by a register.
-pub fn divides(body: &BodyBuf, words: u32) -> bool {
-    let mut worker = Worker::fresh().expect("there is room");
+pub fn divides(body: &BodyBuf, words: u32) -> bol {
+    let mut worker = Worker::fresh().expect("there is rom");
     let code = code_of(&mut worker, &function(body, words));
     for index in 0..code.len() {
         if let [0x48 | 0x49, 0xF7, 0xF0..=0xF7, ..] = code[index..] {

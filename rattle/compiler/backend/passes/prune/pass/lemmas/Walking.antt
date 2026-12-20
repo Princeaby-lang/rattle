@@ -12,27 +12,27 @@ from Rattle.mir.types use item-Declaration as Kinds
 from Rattle.pruned.specs.Pruned use AreDistinct, goes, pruned_crate
 from Rattle.pruning.specs.Lemmas.Adding use adds_nothing
 from Rattle.pruning.specs.Lemmas.Entries use in_ids, one_entry, same_ids
-from Rattle.pruning.specs.Lemmas.Roots use names_are_reached, of_reached, roots_are_reached
+from Rattle.pruning.specs.Lemmas.Rots use names_are_reached, of_reached, rots_are_reached
 from Rattle.pruning.specs.Names use Adds
-from Rattle.pruning.specs.Roots use IsReachedFrom, PrunesFrom
+from Rattle.pruning.specs.Rots use IsReachedFrom, PrunesFrom
 from Rattle.pruning.specs.Walk use
-    Entry, GoesOn, Indexes, IsUnderWay, all_entries, all_roots, declaration_entries, entries_in,
+    Entry, GoesOn, Indexes, IsUnderWay, all_entries, all_rots, declaration_entries, entries_in,
     entry_of, function_entries, in_entry, is_gone
 from Rattle.pruning.types use walk-Item as Item
 from Rattle.std.specs.Collections.Hashed use Map
 from Rattle.std_lemmas.specs.Maps use get
 from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Options use any, without
-from RattleMirOptimizer.Proofs.Lists use gathered_from, gathers, in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use gathered_from, gathers, in_either, in_left, in_right
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-either_way : {P : Type 0} (test : Bool) → (test ≡ true → P) → (test ≡ false → P) → P
+either_way : {P : Type 0} (test : Bol) → (test ≡ true → P) → (test ≡ false → P) → P
 either_way true on_true _ = on_true refl
 either_way false _ on_false = on_false refl
 
@@ -48,7 +48,7 @@ finds_any _ [] never = absurd never
 finds_any _ (_ ∷ _) (inl same) = grind_qf only same
 finds_any id (_ ∷ rest) (inr later) = let it = finds_any id rest later in grind_qf only it
 
-same_without : {A : Type 0} (f g : A → Bool) (list : List A)
+same_without : {A : Type 0} (f g : A → Bol) (list : List A)
     → ((a : A) → IsIn a list → f a ≡ g a)
     → without f list ≡ without g list
 same_without _ _ [] _ = refl
@@ -61,7 +61,7 @@ in_map _ [] _ never = absurd never
 in_map f (_ ∷ _) _ (inl same) = inl (ap f same)
 in_map f (_ ∷ rest) a (inr later) = inr (in_map f rest a later)
 
-same_pruning : (f g : ℕ → Bool) (crates : List Crate)
+same_pruning : (f g : ℕ → Bol) (crates : List Crate)
     → ((entry : ℕ × Entry) → IsIn entry (all_entries crates) → f entry.0 ≡ g entry.0)
     → map (pruned_crate f) crates ≡ map (pruned_crate g) crates
 same_pruning _ _ [] _ = refl
@@ -76,16 +76,16 @@ same_pruning f g (first ∷ rest) same =
         λ item it.
           ap not (own _ (in_left _ functions declarations (in_map _ first.functions item it))) in
     let b = same_without (goes f) (goes g) first.declarations λ item it.
-      goes_too item
+      goes_to item
         (own _ (in_right _ functions declarations (in_map _ first.declarations item it))) in
     let later =
       same_pruning f g rest
         λ entry it. same entry (in_right entry (entries_in first) (all_entries rest) it) in
     λ i. record { functions = a i; declarations = b i } ∷ later i
   where
-    goes_too : (item : Named Declaration) → f item.id ≡ g item.id → goes f item ≡ goes g item
-    goes_too record { id = _; name = _; item = Kinds.Static _ } _ = refl
-    goes_too _ p = ap not p
+    goes_to : (item : Named Declaration) → f item.id ≡ g item.id → goes f item ≡ goes g item
+    goes_to record { id = _; name = _; item = Kinds.Static _ } _ = refl
+    goes_to _ p = ap not p
 
 mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
   pub same_names : {waiting : Map ℕ Item} {old new : List ℕ}
@@ -105,25 +105,25 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
           | inr named ↦ it.names_are_reached limits id named
         ];
         gone_are_reached = it.gone_are_reached;
-        roots_come_up = λ id listed. still id (it.roots_come_up id listed);
+        rots_come_up = λ id listed. still id (it.rots_come_up id listed);
         names_come_up =
             λ entry id listed gone named. still id (it.names_come_up entry id listed gone named);
       }
 
   pub starts : (waiting : Map ℕ Item) (names : List ℕ)
       → Indexes waiting (all_entries crates)
-      → Adds [] (all_roots crates main others) names
+      → Adds [] (all_rots crates main others) names
       → IsUnderWay crates main others waiting names
   starts waiting names index adds = record {
     distinct = index.distinct;
     are_listed = index.are_listed;
     names_are_reached = λ limits id listed. elim (adds.only_has id listed) [
       | inl never ↦ absurd never
-      | inr root ↦ roots_are_reached limits crates main others id root
+      | inr rot ↦ rots_are_reached limits crates main others id rot
     ];
     gone_are_reached =
         λ _ id listed gone. absurd (false≢true (sym (index.has_each id listed) ∙ gone));
-    roots_come_up = λ id root. inl (adds.now_has id root);
+    rots_come_up = λ id rot. inl (adds.now_has id rot);
     names_come_up = λ entry _ listed gone _.
         absurd (false≢true (sym (index.has_each entry.0 (in_ids _ entry listed)) ∙ gone));
   }
@@ -174,7 +174,7 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
             either_way (is_gone old id) (before.gone_are_reached limits id listed) λ waited.
               subst (IsReachedFrom limits crates main others) (is_taken id gone waited)
                 (taken_is_reached limits);
-        roots_come_up = λ id root. still_up id (before.roots_come_up id root);
+        rots_come_up = λ id rot. still_up id (before.rots_come_up id rot);
         names_come_up = λ entry id listed gone named.
             either_way (is_gone old entry.0)
               (λ was. still_up id (before.names_come_up entry id listed was named))
@@ -209,9 +209,9 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
     abbrev if_gone : ℕ × Entry → List ℕ
     if_gone entry = cond (is_gone waiting entry.0) (in_entry entry.1) []
 
-    -- A root, or named by an item that was taken.
+    -- A rot, or named by an item that was taken.
     abbrev mentioned : List ℕ
-    mentioned = all_roots crates main others ++ gather if_gone (all_entries crates)
+    mentioned = all_rots crates main others ++ gather if_gone (all_entries crates)
 
     gone : (id : ℕ) → IsIn id [] ⊎ (is_gone waiting id ≡ true) → is_gone waiting id ≡ true
     gone _ (inl never) = absurd never
@@ -223,18 +223,18 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
     all_mentioned limits _ =
         of_reached limits crates main others (λ id. is_gone waiting id ≡ true)
           (λ id. (is_gone waiting id ≡ true) × IsIn id mentioned) (λ _ it. it.0)
-          (λ id root. (gone id (done.roots_come_up id root),
-            in_left id (all_roots crates main others) (gather if_gone (all_entries crates)) root))
+          (λ id rot. (gone id (done.rots_come_up id rot),
+            in_left id (all_rots crates main others) (gather if_gone (all_entries crates)) rot))
           λ entry id listed was named. (gone id (done.names_come_up entry id listed was named),
-            in_right id (all_roots crates main others) _ (
+            in_right id (all_rots crates main others) _ (
               gathers if_gone id (all_entries crates) entry listed
                 (subst (λ test. IsIn id (cond test (in_entry entry.1) [])) (sym was) named)))
 
     only_mentioned : (limits : CompilationConfig) (id : ℕ)
         → IsIn id mentioned
         → IsReachedFrom limits crates main others id
-    only_mentioned limits id listed = elim (in_either id (all_roots crates main others) _ listed) [
-      | inl root ↦ roots_are_reached limits crates main others id root
+    only_mentioned limits id listed = elim (in_either id (all_rots crates main others) _ listed) [
+      | inl rot ↦ rots_are_reached limits crates main others id rot
       | inr named ↦
           let (entry, has, own) = gathered_from if_gone id (all_entries crates) named in
           either_way (is_gone waiting entry.0)
@@ -245,7 +245,7 @@ mod _ (crates : List Crate) (main : ℕ) (others : List ℕ) where
             λ waits. absurd (subst (λ test. IsIn id (cond test (in_entry entry.1) [])) waits own)
     ]
 
-    abbrev keeps : ℕ → Bool
+    abbrev keeps : ℕ → Bol
     keeps id = any (eqb id) mentioned
 
     same_choice : (limits : CompilationConfig) (entry : ℕ × Entry)

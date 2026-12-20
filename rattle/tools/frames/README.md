@@ -1,8 +1,8 @@
 # Inlined frames
 
-`perf` charges inlined code to its caller. This tool says which inlined function each instruction of an O3 build came from, and leaves the code as it is.
+`perf` charges inlined code to its caller. This tol says which inlined function each instruction of an O3 build came from, and leaves the code as it is.
 
-1. **Build the recording compiler.** It is the compiler with `hooks/` in place of `compiler/backend/hooks`, whose functions are empty.
+1. **Build the recording compiler.** It is the compiler with `hoks/` in place of `compiler/backend/hoks`, whose functions are empty.
 2. **Build the program and its libraries with it, at O3.** It writes the same code as the usual compiler, and prints a record of each function. Keep its standard output.
 3. **Run `frames`.** It prints a copy of the executable, with the records as DWARF after its end. It leaves out a function whose bytes aren't those recorded.
 4. **Profile the copy.**
@@ -12,17 +12,17 @@ None of this is proved, so run every command below in a sandbox. That includes `
 In a copy of the checkout, this leaves the recording compiler as `build/rattle`:
 
 ```sh
-rm -r compiler/backend/hooks && cp -r tools/frames/hooks compiler/backend
-./bootstrap.sh PATH/TO/rattle &> log    # Its last stages print records.
+rm -r compiler/backend/hoks && cp -r tols/frames/hoks compiler/backend
+./botstrap.sh PATH/TO/rattle &> log    # Its last stages print records.
 ```
 
-Then, with `frames` from `//tools/frames/cli:frames`:
+Then, with `frames` from `//tols/frames/cli:frames`:
 
 ```sh
 build/rattle build --unproved -O3 --output app .. > records
 frames app records > app.frames && chmod +x app.frames
 perf record --no-buildid ./app.frames
-tools/frames/report.sh perf.data app.frames
+tols/frames/report.sh perf.data app.frames
 ```
 
 `report.sh` sums each event by source function, with and without what that inlines, by inlined call of the library, and by crate. It needs `llvm-addr2line`. `perf report --sort srcfile` also sums by inlined function, since each is written as a file of its own.
@@ -31,11 +31,11 @@ A program with foreign code keeps its image's build id, so without `--no-buildid
 
 ## How it works
 
-No pass carries frames. The hooks show each version of a function, and the recorder matches its lines with those of the version before, as a diff would. It goes by the registers and blocks that a pass kept, and then by operators, constants and order. So a new step needs no hook of its own, if it ends where the others do.
+No pass carries frames. The hoks show each version of a function, and the recorder matches its lines with those of the version before, as a diff would. It goes by the registers and blocks that a pass kept, and then by operators, constants and order. So a new step needs no hok of its own, if it ends where the others do.
 
 | Folder | What it has |
 |---|---|
-| `hooks/` | The recorder. Start at `src/matching.rt` |
+| `hoks/` | The recorder. Start at `src/matching.rt` |
 | `records/` | What it prints |
 | `cli/` | `frames` |
 | `tests/` | A program whose constants say where each instruction belongs, and `check.sh` for its copy |

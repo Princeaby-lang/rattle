@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A large value is copied to a room of its own.
+-- A large value is copied to a rom of its own.
 
 from Prim.Native.Nat use max, suc, ℕ, ◌+◌, ◌-◌, ◌^◌
 from Rattle.flat.specs.Adding use Finds, known_value, reached
 from Rattle.flat.specs.Internal.Code.Loans use HasCopied
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, Holds, IsClear, IsThere, KeepsLists, Leads, made_of, mark_of_object
+    AddsRom, Holds, IsClear, IsThere, KeepsLists, Leads, made_of, mark_of_object
 from Rattle.flat.specs.Internal.Fine use AreFine, IsAddress
 from Rattle.flat.specs.Lemmas.Readers.Calls.Passing use
     StoresBy, covers_object, old_avoids, put_less, stores_by_pointer
@@ -16,7 +16,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     kept_blank, kept_in_memory, still_held, still_made, still_there
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_new, was_made
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use added_is_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use added_is_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_on
 from Rattle.flat.types use
     data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer, fold-Address as Address
@@ -26,14 +26,14 @@ from Rattle.flat_rules.specs.Reading.Known use start_of
 from Rattle.flat_rules.specs.Reading.Moving use IsNew
 from Rattle.wide_run.specs.Run use Bytes
 from RattleLists.Cases use by_test
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 pub has_copied : (old middle new : Lowerer) (start : ℕ) (to : Address) (value : Datum)
-    → AddsRoom old middle old.inner value.ty.size start
+    → AddsRom old middle old.inner value.ty.size start
     → (AreFine old.b × AreFine middle.b) × IsThere old value × (value.ty.form ≡ Form.Memory)
     → Finds middle.b middle.b (reached to) (known_value start) × IsAddress middle.b to
     → KeepsLists middle new × StoresBy middle new value (λ it now. Leads it now to)
@@ -46,7 +46,7 @@ has_copied old middle new start to value added ((old_fine, fine), there, form) f
     let counted : length new.b.objects ≡ suc object = rw objects (omega only added.is_next.1) in
     let made =
       still_made stores.writes.extends fine stores.writes.builds.follows (added_is_made added) in
-    let room = made.is_room in
+    let rom = made.is_rom in
     let still = still_there added.runs.writes.extends old_fine value there in
     let result : Datum = record { ty = value.ty; at = start } in
     record {
@@ -64,11 +64,11 @@ has_copied old middle new start to value added ((old_fine, fine), there, form) f
             λ it _ now ends makes storing address image is_old.
               let mark = mark_of_object it now object in
               let target = start_of it object in
-              let found = ends.is_end.objects object _ room.room in
+              let found = ends.is_end.objects object _ rom.rom in
               let is_new : IsNew it (made_of old) (suc object) object =
                 made_is_new it old new object (suc object) (omega only) (
                   was_made it old new object
-                    (rw objects added.runs.writes.extends.rooms, ends.is_end.objects) made) in
+                    (rw objects added.runs.writes.extends.roms, ends.is_end.objects) made) in
               let (source, clear, moved) : (source : ℕ) × IsClear value source target size
                   × ((regs : Regs) (bytes : Bytes)
                       → Holds it now old value address image regs bytes
@@ -107,12 +107,12 @@ has_copied old middle new start to value added ((old_fine, fine), there, form) f
                           there (moved regs bytes holds)),
                       points))
                     (goes_keeping it
-                      (points_lasts it now start mark target added.is_room.has.is_there.0)
+                      (points_lasts it now start mark target added.is_rom.has.is_there.0)
                       (storing mark target source image clear))
                     λ _ _ _ (under, points).
                       rw
                         (kept_in_memory new result form (
-                          omega only (room.has.is_there.0, ends.is_end.is_longer,
+                          omega only (rom.has.is_there.0, ends.is_end.is_longer,
                             ends.is_end.is_shaped.is_small.0)))
                         (mark, points, under)));
     }

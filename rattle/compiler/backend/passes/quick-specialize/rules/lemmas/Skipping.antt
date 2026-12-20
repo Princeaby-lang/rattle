@@ -14,22 +14,22 @@ from RattleDenotation.Operations use
 from RattleLanguage.Bytes use from_offset, range
 from RattleLanguage.MemoryOp use find_static, load
 from RattleLanguage.Value use BlockId, Provenance, Value, to_block, uninit
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use reply
-from RattleMirOptimizer.Proofs.Copying.Pure use Quiet, any_choice
-from RattleMirOptimizer.Proofs.Hiding.Confined use Confined, StaysIn
-from RattleMirOptimizer.Proofs.Hiding.Known use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use reply
+from RattleMirOptimizer.Profs.Copying.Pure use Quiet, any_choice
+from RattleMirOptimizer.Profs.Hiding.Confined use Confined, StaysIn
+from RattleMirOptimizer.Profs.Hiding.Known use
     bytes_within, joined, joined_left, joined_right, overwrite_is_known, reply_within
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Laws use
     acting_alone, drop_choice, hides_at, hides_fault, loading
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Carries, Held, Hides, IsWithin, Known, KnowsBytes, KnowsOperation, KnowsProvenance, KnowsReply,
     Relation, Secrets, knowing, read_private
-from RattleMirOptimizer.Proofs.Promote.Accesses use source_gets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting, is_optional
-from RattleTrees.Node use choose, fault, map_children, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleMirOptimizer.Profs.Promote.Accesses use source_gets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting, is_optional
+from RattleTrees.Node use chose, fault, map_children, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -43,7 +43,7 @@ pub still_sees : (now : Secrets) (seen more : Known)
     → Sees (knowing now more) (joined more seen)
 still_sees now seen more sees within id found = by_test (more.has id) refl
   where
-    by_test : (b : Bool)
+    by_test : (b : Bol)
         → more.has id ≡ b
         → (more.has id ≡ true)
           ⊎ ((contents : Held) × (now.own id ≡ some contents)
@@ -114,8 +114,8 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} {t :
       ]
   source_asks_seen seen (on_world (plain (find_static id))) s _ optional _ rest =
       in_public seen (on_memory (find_static id)) s optional tt rest
-  source_asks_seen seen (reserve room) s _ optional _ rest =
-      in_public seen (reserve room) s optional tt rest
+  source_asks_seen seen (reserve rom) s _ optional _ rest =
+      in_public seen (reserve rom) s optional tt rest
   source_asks_seen _ _ _ _ never _ _ = absurd (false≢true never)
 
 mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} {t : Code A}
@@ -141,9 +141,9 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} {t :
       by_action (ret value) _ h =
           hides_at refl (pure-bind value g)
             (rest now.known value (widens_refl now) (λ _ p. p) (within now.known value h))
-      by_action (choose arity k) _ h =
+      by_action (chose arity k) _ h =
           let choice = any_choice arity in
-          hides_at refl (node-bind {E = Op ⊕ Call} (choose arity λ c. or_fault (k c)) g) (
+          hides_at refl (node-bind {E = Op ⊕ Call} (chose arity λ c. or_fault (k c)) g) (
             drop_choice arity (λ c. or_fault (k c) >>= g) choice
               (source_gets (k choice) g λ value is.
                 rest now.known value (widens_refl now) (λ _ p. p)

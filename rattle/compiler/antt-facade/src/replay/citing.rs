@@ -28,7 +28,7 @@ use super::LEVEL;
 use super::Replay;
 use super::name;
 use crate::HOST;
-use crate::floors::Floor;
+use crate::flors::Flor;
 use crate::levels;
 use crate::module::Definition;
 use crate::module::numbers_module;
@@ -41,13 +41,13 @@ pub(super) struct Found<'m> {
     id: GlobalId,
     /// Constructors may share a name.
     all: Vec<GlobalId>,
-    is_constructor: bool,
-    is_imported: bool,
-    is_in_folder: bool,
-    is_authors: bool,
+    is_constructor: bol,
+    is_imported: bol,
+    is_in_folder: bol,
+    is_authors: bol,
     /// See [`Replay::exported_at`].
     fixed: Passes,
-    floor: Option<&'m Floor>,
+    flor: Option<&'m Flor>,
 }
 
 impl<'m, 't> Replay<'m, '_, '_, 't> {
@@ -126,7 +126,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         Passes::new(vec![Some(level::Level::param(logic, 0))])
     }
 
-    pub(super) fn needs_level(&self, item: GlobalId) -> bool {
+    pub(super) fn needs_level(&self, item: GlobalId) -> bol {
         self.module.has_level && self.filling.levels_taken(item) == 1
     }
 
@@ -220,11 +220,11 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         if let Some(sibling) = self.sibling(module, item) {
             return Ok(group.sibling(sibling, at));
         }
-        let found = self.look_up(module, item, at)?;
+        let found = self.lok_up(module, item, at)?;
         self.cite(group, &found, None, at)
     }
 
-    /// The same for a node of this module, whose item is looked up only once.
+    /// The same for a node of this module, whose item is loked up only once.
     pub(super) fn global_at(
         &mut self,
         group: &mut Group<'t>,
@@ -240,7 +240,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
             return self.cite(group, &found, written, at);
         }
 
-        let found = Rc::new(self.look_up(module, item, at)?);
+        let found = Rc::new(self.lok_up(module, item, at)?);
         // A later constructor of this module may share an earlier one's name.
         if found.is_imported || !found.is_constructor {
             self.found.insert(ptr::from_ref(node), found.clone());
@@ -253,7 +253,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         (*module == self.module.path).then_some(*sibling)
     }
 
-    fn look_up(&mut self, module: &Path, item: &str, at: Span) -> Result<Found<'m>, Refusal> {
+    fn lok_up(&mut self, module: &Path, item: &str, at: Span) -> Result<Found<'m>, Refusal> {
         let (id, all) = self.find(module, item, at)?;
         let kind = self.filling.global(id).map(|it| &it.kind);
         let is_constructor = matches!(kind, Some(GlobalKind::Con { .. }));
@@ -266,7 +266,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
             is_in_folder: own.folders.contains(module),
             is_authors: own.authors.contains(module),
             fixed: self.exported_at(module, &name(item, at)?),
-            floor: own.cited_floors.get(&(module.clone(), item.to_string())),
+            flor: own.cited_flors.get(&(module.clone(), item.to_string())),
         })
     }
 
@@ -339,8 +339,8 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
                 let given = given.unwrap_or_else(|| self.signature.level_named(level));
                 taken.push((binder.name.clone(), given));
             }
-        } else if let Some(floor) = found.floor {
-            for (index, spelling) in &floor.numbers {
+        } else if let Some(flor) = found.flor {
+            for (index, spelling) in &flor.numbers {
                 let given = further.get(*index as usize);
                 taken.extend(given.map(|it| (spelling.clone(), it.clone())));
             }
@@ -363,8 +363,8 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         let (id, is_authors) = (found.id, found.is_authors);
         if is_authors && self.own_levels(id) == 0 {
             Vec::new()
-        } else if let Some(floor) = found.floor {
-            let passes = || self.signature.passes_for(&floor.keys);
+        } else if let Some(flor) = found.flor {
+            let passes = || self.signature.passes_for(&flor.keys);
             written.cloned().unwrap_or_else(passes)
         } else if let Some(written) = written.filter(|_| is_authors || found.is_in_folder) {
             written.clone()

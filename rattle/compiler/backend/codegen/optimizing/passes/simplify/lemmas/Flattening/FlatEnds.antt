@@ -10,9 +10,9 @@ from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from Rattle.simplify.specs.Flattening use
     ArmOf, Chosen, Flat, Flattening, input_of, last_move, rows_of
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatBlocks use Fs, T
-from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd use Chooses
+from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd use Choses
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd.Moves use last_sel
 from Rattle.simplify.specs.Lemmas.Flattening.FlatFrom use Tailing-at
 from Rattle.simplify.specs.Lemmas.Flattening.FlatOnce use Line-plain, edge_in, own
@@ -31,34 +31,34 @@ from Rattle.walk_theory.specs.Formed use LineAt, StartsFrom, WrittenAt, line, sk
 from Rattle.walk_theory.specs.Lemmas.Lines use only_one
 from Rattle.walk_theory.specs.Lemmas.Raised use at_appended
 from Rattle.walk_theory.specs.Walked use Leads, Tree, ◌∈◌
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, true, true≢false, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-and-false_r : (v : Bool) → (v && false) ≡ false
+and-false_r : (v : Bol) → (v && false) ≡ false
 and-false_r true = refl
 and-false_r false = refl
 
-and-true_r : (v : Bool) → (v && true) ≡ v
+and-true_r : (v : Bol) → (v && true) ≡ v
 and-true_r true = refl
 and-true_r false = refl
 
-t_from : (v : Bool) → v ≡ true → Passes v
+t_from : (v : Bol) → v ≡ true → Passes v
 t_from true e = tt
 t_from false e = absurd (true≢false (sym e))
 
 -- a block's row that writes a register that is no phi register stands before its end
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ) (pre tail : List Inst)
-    (e_own : own f₀ f a roles i H good A S b ≡ pre ++ tail) (Tl : Tailing roles tail) where
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ) (pre tail : List Inst)
+    (e_own : own f₀ f a roles i H god A S b ≡ pre ++ tail) (Tl : Tailing roles tail) where
   stands_at : (v r q : ℕ)
       → v ≡ b
       → phi_of roles r ≡ none
@@ -66,7 +66,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → q < length pre
   stands_at v r q same free (line {b = a₁} {i = q₂} {x = x} m₀ row wrote) =
       let (c, at, e) = subst (λ (u : ℕ). LineAt (graph f₀) u q x) same row in
-      let (z, at_z, is_x) = own_row f₀ f a roles i H good A S b q x (c, at, e) in
+      let (z, at_z, is_x) = own_row f₀ f a roles i H god A S b q x (c, at, e) in
       elim (at_appended pre tail q z
         (subst (λ (l : List Inst). get_elem? l q ≡ some z) e_own at_z)) [
           | inl u ↦ at_less pre q z u
@@ -89,11 +89,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
 
 -- the registers that the merge of a flat block takes from both ways
 mod _ (f₀ : Func) (roles : Roles) (m : ℕ) (ys ns : List Inst) where
-  abbrev pub option_is_some : Option Operand → Bool
+  abbrev pub option_is_some : Option Operand → Bol
   option_is_some none = false
   option_is_some (some o) = true
 
-  abbrev pub opened : ℕ → Bool
+  abbrev pub opened : ℕ → Bol
   opened r =
       elim (phi_of roles r) [ none ↦ false | some a ↦ eqb a.0 m ]
       && (option_is_some (last_move ys r) && option_is_some (last_move ns r))
@@ -133,7 +133,7 @@ mod _ (f₀ : Func) (roles : Roles) (m : ℕ) (ys ns : List Inst) where
           qu, qv)
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
     (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks) where
   abbrev pub d : Diamond
   d = F.diamond
@@ -154,22 +154,22 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   Pr = parent_of a
 
   abbrev pub own₁ : ℕ → List Inst
-  own₁ = own f₀ f a roles i H good A S
+  own₁ = own f₀ f a roles i H god A S
 
   abbrev pub Fs₁ : Scoped (graph f₀) J (order_of a) Pr
-  Fs₁ = Fs f₀ f a roles i H good A S
+  Fs₁ = Fs f₀ f a roles i H god A S
 
   abbrev pub Tr : Tree
-  Tr = T f₀ f a roles i H good A S
+  Tr = T f₀ f a roles i H god A S
 
   pub end_of_lem : (code_at f₀ b).1 ≡ branch d.test F.is.yes.id F.is.no.id
-  end_of_lem = rw (code_at, block_at, term_of f₀ f a roles i H good A b F) refl
+  end_of_lem = rw (code_at, block_at, term_of f₀ f a roles i H god A b F) refl
 
   pub lead_near :
       (p : ℕ) → p < f₀.nblocks → (l : ℕ) → Leads (skeleton Pr) p (code_at f₀ p).1 l → l < f₀.nblocks
   lead_near p l₀ l lead =
       let (k, kl, is_l) = edge_index f₀ (skeleton Pr) p (block_row f₀ p).term l lead in
-      rw (← is_l) (good.1.go p k l₀ kl).1
+      rw (← is_l) (god.1.go p k l₀ kl).1
 
   -- an edge to the merge has written each register that the merge reads
   feed_row : (p r h n₁ : ℕ) (y₁ : Line)
@@ -183,10 +183,10 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         × (d₂.id ≡ r)
   feed_row p r h n₁ y₁ in_p near_p lead has line₁ st =
       let (k₂, y₂, row₂, ends) =
-        Fs₁.feeds p m r h n₁ (code_at f₀ p) y₁ in_p (code₀ f₀ f a roles i H good A p near_p) lead
+        Fs₁.feeds p m r h n₁ (code_at f₀ p) y₁ in_p (code₀ f₀ f a roles i H god A p near_p) lead
           has line₁ st in
       let (d₂, s, is_y, is_r, rest) = ends in
-      let (z, at_z, is_x) = own_row f₀ f a roles i H good A S p k₂ y₂ row₂ in
+      let (z, at_z, is_x) = own_row f₀ f a roles i H god A S p k₂ y₂ row₂ in
       (k₂, d₂, s,
         subst (λ (v : Inst). get_elem? (own₁ p) k₂ ≡ some v)
           (Line-plain f₀ z (Inst.Move d₂ s) (sym is_x ∙ is_y)) at_z,
@@ -218,7 +218,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       record {
         p = to.id;
         rows = rw (ins, body) refl;
-        in_p = edge_in f₀ f a roles i H good A S b to.id inside near lead;
+        in_p = edge_in f₀ f a roles i H god A S b to.id inside near lead;
         near_p = lead_near b near to.id lead;
         lead = rw (code_at, block_at, term) refl;
       }
@@ -239,7 +239,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   abbrev pub ss₁ : List (Inst × Reg)
   ss₁ = ss_of ch₁
 
-  abbrev pub open₁ : ℕ → Bool
+  abbrev pub open₁ : ℕ → Bol
   open₁ = opened f₀ roles m yes_in no_in
 
   pub record MergeOf (f₁ : Fact) : Type 0 where
@@ -251,8 +251,8 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
     pub last₂ : last_move no_in r ≡ some o₂
     pub s : Inst
     pub ls : last_sel ss₁ r ≡ some s
-    pub cy : Chooses s d.test true o₁
-    pub cn : Chooses s d.test false o₂
+    pub cy : Choses s d.test true o₁
+    pub cn : Choses s d.test false o₂
     pub is_open : open₁ r ≡ true
 
   input_last : (x : Arm)
@@ -293,6 +293,6 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         s = s;
         ls = ls;
         cy = cy;
-        cn = subst (Chooses s d.test false) no_is cn₀;
+        cn = subst (Choses s d.test false) no_is cn₀;
         is_open = opened_of f₀ roles m yes_in no_in r (m, d₃.id) o₁ o₂ has refl l₁ l₂;
       }

@@ -31,7 +31,7 @@
 -- * A locally finite graph is one with instances
 --   `(v : _) → Fintype (SimpleGraph.neighbor_set G v)`.
 -- * Given instances `DecidableRel G.Adj` and `Fintype V`, then the graph
---   is locally finite, too.
+--   is locally finite, to.
 
 from mathlib.Base.Notation use ◌≢◌
 from mathlib.Basic.ExistsUnique use ∃!
@@ -63,7 +63,7 @@ from mathlib.Lean.Meta.CongrTheorems use
     Lean-Meta-fast_subsingleton_forall, Meta-fast_subsingleton_decidable
 use mathlib.Logic.Equiv.Defs.Equiv
 from mathlib.Logic.Relation use Relation-Map-decidable
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_top
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_top
 use mathlib.Order.Hom.Basic.OrderEmbedding
 use mathlib.Order.RelIso.Basic.RelEmbedding
 use mathlib.Order.RelIso.Basic.RelIso
@@ -99,7 +99,7 @@ mod Embedding where
 
 mod Finset where
   pub from mathlib.Data.Finset.Basic.Finset use filter-mem-eq-inter, filter-ne
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use
       coe-compl, image-univ_of_Surjective, inter-univ, univ-Nonempty, univ-eq-empty
   pub from mathlib.Data.Finset.Card.Finset use
       card, card-eq-one, card-eq-zero, card-erase_of_mem, card-insert_of_not_mem, card-le-card,
@@ -153,7 +153,7 @@ mod Meta where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use le-zero, pos_iff_ne-zero
   pub from mathlib.Algebra.Arithmetic.NatPrelude use lt_of_le_of_lt, zero-le
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Base.Nat.Nat use sub
 
 mod Nonempty where
@@ -262,7 +262,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use rec_top_coe
   unfoldable pub from mathlib.Order.WithBot.WithTop use untop_d
 
-mod Root where
+mod Rot where
   pub mod Embedding where
     pub from mathlib.Data.Sym.Sym2.Embedding use sym2_map
     pub from mathlib.Logic.Embedding.Basic.Embedding use subtype, injective
@@ -363,7 +363,7 @@ pub mod SimpleGraph where
 
       pub edge_finset-Nonempty : Finset.Nonempty (edge_finset G) ↔ G ≢ ⊥ₒ
       edge_finset-Nonempty =
-          Iff.trans Finset.Nonempty.iff_ne-empty (Root.Iff.ne edge_finset-eq-empty)
+          Iff.trans Finset.Nonempty.iff_ne-empty (Rot.Iff.ne edge_finset-eq-empty)
 
       pub edge_finset-card : ♯ (edge_finset G) ≡ Fintype.card (↥ (edge_set G))
       unfolding edge_finset
@@ -381,22 +381,22 @@ pub mod SimpleGraph where
         ⦃ftV : Fintype V⦄ ⦃dV : DecidableEq V⦄ → edge_finset ⊤ ≡ Set.to_finset (Sym2.diag_set ᶜ)
     edge_finset-top = Finset.coe_inj.0 (rw (coe-edge_finset, edge_set-top, Set.coe-to_finset))
 
-    -- The complete graph on `n` vertices has `Nat.choose n 2` edges.
-    pub card-edge_finset-top-eq-card-choose-two :
-        ⦃ftV : Fintype V⦄ ⦃dV : DecidableEq V⦄ → ♯ (edge_finset ⊤) ≡ Nat.choose (Fintype.card V) 2
+    -- The complete graph on `n` vertices has `Nat.chose n 2` edges.
+    pub card-edge_finset-top-eq-card-chose-two :
+        ⦃ftV : Fintype V⦄ ⦃dV : DecidableEq V⦄ → ♯ (edge_finset ⊤) ≡ Nat.chose (Fintype.card V) 2
     unfolding edge_finset
-    card-edge_finset-top-eq-card-choose-two =
+    card-edge_finset-top-eq-card-chose-two =
         rw (Set.to_finset-card, ← Sym2.card-diag_set-compl)
           (Fintype.card_congr' ⦃ftα = _⦄ ⦃ftβ = _⦄
             (ap (λ s. ⟨ ↥ s ⟩ ⦃c = Set.Elem.coded⦄) (edge_set-top {V = V})))
 
-    -- Any graph on `n` vertices has at most `Nat.choose n 2` edges.
-    pub card-edge_finset-le-card-choose-two :
+    -- Any graph on `n` vertices has at most `Nat.chose n 2` edges.
+    pub card-edge_finset-le-card-chose-two :
         ⦃ftV : Fintype V⦄ {G : SimpleGraph V} ⦃ftG : Fintype (↥ (edge_set G))⦄
-        → ♯ (edge_finset G) ≤ Nat.choose (Fintype.card V) 2
-    card-edge_finset-le-card-choose-two =
+        → ♯ (edge_finset G) ≤ Nat.chose (Fintype.card V) 2
+    card-edge_finset-le-card-chose-two =
         rw
-          (← card-edge_finset-top-eq-card-choose-two
+          (← card-edge_finset-top-eq-card-chose-two
             ⦃dV = λ a b. Classical.prop_decidable (a ≡ᵖ b)⦄)
           (Finset.card-le-card (edge_finset_mono ⦃ftG₂ = _⦄ le-top))
 
@@ -1227,13 +1227,13 @@ pub mod SimpleGraph where
     pub map-edge_finset-induce :
         ⦃dV : DecidableEq V⦄ {s : Set V} ⦃dVs : DecidablePred λ (x : V). x ∈ᵖ s⦄ {G : SimpleGraph V}
         ⦃dG : DecidableRel G.Adj⦄
-        → Finset.map (Root.Embedding.sym2_map (Root.Embedding.subtype (◌∈ᵖ s))) (
+        → Finset.map (Rot.Embedding.sym2_map (Rot.Embedding.subtype (◌∈ᵖ s))) (
             edge_finset
               (induce s G)
               ⦃ftG = fintype_edge_set
                 (induce s G)
                 ⦃dG = λ a b.
-                  decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
+                  decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
           ≡ edge_finset G ∩ Finset.sym2 (Set.to_finset s)
     unfolding DFunLike.coe mathlib.Logic.Embedding.Basic.Embedding.subtype
         mathlib.Data.Sym.Sym2.Embedding.sym2_map Quot.map Sym2.map
@@ -1274,7 +1274,7 @@ pub mod SimpleGraph where
             → e ∈ edge_finset G ∩ Finset.sym2 (Set.to_finset s)
             → ∃ λ (a : Sym2 (↥ s)).
               a ∈ edge_set (induce s G)
-              × ⟦ Root.Embedding.sym2_map {β = V} (Root.Embedding.subtype (◌∈ᵖ s)) ⟧ a ≡ e
+              × ⟦ Rot.Embedding.sym2_map {β = V} (Rot.Embedding.subtype (◌∈ᵖ s)) ⟧ a ≡ e
         bwd =
             let instance ccV = Sym2.coded {α = V} in
             let instance ccS = Sym2.coded {α = ↥ s} in
@@ -1291,13 +1291,13 @@ pub mod SimpleGraph where
     pub map-edge_finset-induce_of_support-subset :
         {s : Set V} ⦃dVs : DecidablePred λ (x : V). x ∈ᵖ s⦄ {G : SimpleGraph V}
         ⦃dG : DecidableRel G.Adj⦄ (h : support G ⊆ s)
-        → Finset.map (Root.Embedding.sym2_map (Root.Embedding.subtype (◌∈ᵖ s))) (
+        → Finset.map (Rot.Embedding.sym2_map (Rot.Embedding.subtype (◌∈ᵖ s))) (
             edge_finset
               (induce s G)
               ⦃ftG = fintype_edge_set
                 (induce s G)
                 ⦃dG = λ a b.
-                  decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
+                  decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
           ≡ edge_finset G
     map-edge_finset-induce_of_support-subset h =
         map-edge_finset-induce ⦃dV = λ a b. Classical.prop_decidable (a ≡ᵖ b)⦄
@@ -1314,7 +1314,7 @@ pub mod SimpleGraph where
               ⦃ftG = fintype_edge_set
                 (induce s G)
                 ⦃dG = λ a b.
-                  decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
+                  decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄⦄)
           ≡ ♯ (edge_finset G)
     card-edge_finset-induce_of_support-subset h =
         rw (← map-edge_finset-induce_of_support-subset h, Finset.card-map)
@@ -1327,7 +1327,7 @@ pub mod SimpleGraph where
                 (induce (support G) G)
                 ⦃dG = λ a b.
                   decidable_comap_adj
-                    ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ support G) ⟧
+                    ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ support G) ⟧
                     G a b⦄⦄)
           ≡ ♯ (edge_finset G)
     card-edge_finset-induce-support = card-edge_finset-induce_of_support-subset subset_rfl
@@ -1335,7 +1335,7 @@ pub mod SimpleGraph where
     pub map-neighbor_finset-induce :
         ⦃dV : DecidableEq V⦄ {s : Set V} ⦃dVs : DecidablePred λ (x : V). x ∈ᵖ s⦄ {G : SimpleGraph V}
         ⦃dG : DecidableRel G.Adj⦄ (v : ↥ s)
-        → Finset.map (Root.Embedding.subtype (◌∈ᵖ s)) (
+        → Finset.map (Rot.Embedding.subtype (◌∈ᵖ s)) (
             neighbor_finset
               (induce s G)
               v
@@ -1346,7 +1346,7 @@ pub mod SimpleGraph where
                     (induce s G)
                     v
                     ⦃dG = λ a b.
-                      decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
+                      decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
                     a⦄⦄)
           ≡ neighbor_finset G v.0 ∩ Set.to_finset s
     unfolding DFunLike.coe mathlib.Logic.Embedding.Basic.Embedding.subtype
@@ -1367,7 +1367,7 @@ pub mod SimpleGraph where
     mod _ {s : Set V} ⦃dVs : DecidablePred λ (x : V). x ∈ᵖ s⦄ {G : SimpleGraph V}
         ⦃dG : DecidableRel G.Adj⦄ where
       pub map-neighbor_finset-induce_of_neighbor_set-subset : {v : ↥ s} (h : neighbor_set G v.0 ⊆ s)
-          → Finset.map (Root.Embedding.subtype (◌∈ᵖ s)) (
+          → Finset.map (Rot.Embedding.subtype (◌∈ᵖ s)) (
               neighbor_finset
                 (induce s G)
                 v
@@ -1378,7 +1378,7 @@ pub mod SimpleGraph where
                       (induce s G)
                       v
                       ⦃dG = λ a b.
-                        decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
+                        decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
                       a⦄⦄)
             ≡ neighbor_finset G v.0
       map-neighbor_finset-induce_of_neighbor_set-subset {v} h =
@@ -1400,7 +1400,7 @@ pub mod SimpleGraph where
                     (induce s G)
                     v
                     ⦃dG = λ a b.
-                      decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
+                      decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
                     a⦄⦄
             ≡ degree G v.0
       unfolding degree
@@ -1421,7 +1421,7 @@ pub mod SimpleGraph where
                     (induce s G)
                     v
                     ⦃dG = λ a b.
-                      decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
+                      decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
                     a⦄⦄
             ≡ degree G v.0
       degree-induce_of_support-subset h v =
@@ -1439,7 +1439,7 @@ pub mod SimpleGraph where
                   v
                   ⦃dG = λ a b.
                     decidable_comap_adj
-                      ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ support G) ⟧
+                      ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ support G) ⟧
                       G a b⦄
                   a⦄⦄
           ≡ degree G v.0
@@ -1451,7 +1451,7 @@ pub mod SimpleGraph where
         → min_degree G
           ≤ min_degree
               (induce s G)
-              ⦃dG = λ a b. decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
+              ⦃dG = λ a b. decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ s) ⟧ G a b⦄
     le-min_degree-induce_of_support-subset {s} {G} h =
         or_elim (IsEmpty.or-Nonempty V)
           (λ h₀.
@@ -1491,7 +1491,7 @@ pub mod SimpleGraph where
                 ⦃ftG = fintype_edge_set
                   (induce ⟦ s ⟧ G)
                   ⦃dG = λ a b.
-                    decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a b⦄⦄)
+                    decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a b⦄⦄)
       card-filter-edge_finset-to_finset-subset =
           let l = Sym2.fintype in
           let l' = Subtype.fintype (Membership.memᵖ ⟦ s ⟧) ⦃dp = λ a. Finset.decidable_mem' a s⦄ in
@@ -1505,10 +1505,10 @@ pub mod SimpleGraph where
                 Meta.FastSubsingleton.elim
                   (fintype_edge_set (induce ⟦ s ⟧ G) ⦃ftV = l⦄
                     ⦃dG = λ a b.
-                      decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a b⦄)
+                      decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a b⦄)
                   (fintype_edge_set (induce ⟦ s ⟧ G) ⦃ftV = is⦄
                     ⦃dG = λ a b.
-                      decidable_comap_adj ⟦ Root.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a
+                      decidable_comap_adj ⟦ Rot.Embedding.subtype (λ (x : V). x ∈ᵖ ⟦ s ⟧) ⟧ G a
                         b⦄))))
 
     mod _ {κ} {W : Type κ} ⦃cW : Coded W⦄ ⦃ftW : Fintype W⦄ ⦃dW : DecidableEq W⦄ (f : V ↪ W)
@@ -1519,7 +1519,7 @@ pub mod SimpleGraph where
             ⦃ftG = fintype_edge_set
               (map ⟦ f ⟧ G)
               ⦃dG = λ a b. Adj-decidable G ⦃dGf = Relation.Map.decidable⦄⦄⦄
-          ≡ Finset.map (Root.Embedding.sym2_map f) (edge_finset G)
+          ≡ Finset.map (Rot.Embedding.sym2_map f) (edge_finset G)
       edge_finset-map =
           Finset.coe_inj.0
             (rw (Finset.coe-map, coe-edge_finset, coe-edge_finset) (edge_set-map f G))
@@ -1532,7 +1532,7 @@ pub mod SimpleGraph where
                 (map ⟦ f ⟧ G)
                 ⦃dG = λ a b. Adj-decidable G ⦃dGf = Relation.Map.decidable⦄⦄⦄)
           ≡ ♯ (edge_finset G)
-      card-edge_finset-map = rw edge_finset-map (Finset.card-map (Root.Embedding.sym2_map f))
+      card-edge_finset-map = rw edge_finset-map (Finset.card-map (Rot.Embedding.sym2_map f))
 
   pub degree-map_apply {ℓ κ} :
       {V : Type ℓ} ⦃cV : Coded V⦄ {W : Type κ} ⦃cW : Coded W⦄ (G : SimpleGraph V) (f : V ↪ W)
@@ -1541,7 +1541,7 @@ pub mod SimpleGraph where
       → degree (map ⟦ f ⟧ G) (⟦ f ⟧ v) ≡ degree G v
   degree-map_apply G f v =
       let e : Set.ncard (neighbor_set (map ⟦ f ⟧ G) (⟦ f ⟧ v)) ≡ Set.ncard (neighbor_set G v) =
-        rw (neighbor_set-map G f v) (Set.ncard-image_of_Injective _ (Root.Embedding.injective f)) in
+        rw (neighbor_set-map G f v) (Set.ncard-image_of_Injective _ (Rot.Embedding.injective f)) in
       sym (ncard-neighbor_set _ _) ∙ e ∙ ncard-neighbor_set G v
 
   pub mod Embedding where

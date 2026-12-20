@@ -10,7 +10,7 @@ from Rattle.mid.types use Addr
 from Rattle.o3_interface.specs.Lowered use MirState, Points
 from Rattle.o3_rules.specs.Lemmas.Builtins.Acting use is_for_x86
 from Rattle.o3_rules.specs.Lemmas.Following use knowing, later_again, still_settled, still_shows
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Machine.Shadow use
     HasWritten, by_dead_store, by_hidden_store, slot_is_unreal, written
 from Rattle.o3_rules.specs.Lemmas.Machine.Spares use spare_is_same, still_shadowed
@@ -43,7 +43,7 @@ from Rattle.o3_tracking.specs.Known use
     IsForResult, IsSettled, Known, Run, Scope, Shows, base, is_home_of, is_spot_of, lending,
     size_of, this, types, with_loans
 from Rattle.o3_tracking.specs.Operands use image_of, operand_size, operand_type
-from Rattle.o3_tracking.specs.Places use Found, root_pointer
+from Rattle.o3_tracking.specs.Places use Found, rot_pointer
 from Rattle.o3_tracking.specs.Reaching use Aborts
 from Rattle.o3_tracking.specs.Reading.Reader use place_of
 from Rattle.o3_tracking.specs.Shared.Laid use Fills, FindsLaid, IsBeside, IsLaid, MayFill, Refills
@@ -57,8 +57,8 @@ from RattleDenotation.Denotation use Flow, exiting, normally, returning
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use Call, Op, on_memory
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private, is_real
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use
     grows_transitive, with_slot, with_slot_elsewhere, with_slot_here
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, overwrite, range
@@ -68,13 +68,13 @@ from RattleLanguage.Syntax use Local, Operand, Place, Ty, copy, deref, store
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleMemory.Memory use Block, block_id
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
 from RattleTrees.Node use op, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use Tree, node
-from native.Bool use eqb
-from std.Bool use cond, false, true
+from native.Bol use eqb
+from std.Bol use cond, false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -190,10 +190,10 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                 let among : AreAmong others known.loans = rw still.has_loans (are_among kept) in
                 let fewer = settled_with_fewer it others among still in
                 let points_there = (mirror laid still).points in
-                let is_root : found.0 ≡ known.storage pointer =
+                let is_rot : found.0 ≡ known.storage pointer =
                   cc only (sym stored.locates.0 ∙ points_there) in
-                let same = ap (λ (own : Pointer). own.provenance) is_root in
-                let begins = ap (λ (own : Pointer). own.address) is_root in
+                let same = ap (λ (own : Pointer). own.provenance) is_rot in
+                let begins = ap (λ (own : Pointer). own.address) is_rot in
                 let whole : size_of it spare ≡ size =
                   sym same_size
                   ∙ sym (size_of_operand source stored.value still stored.has_value)
@@ -236,7 +236,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
 
   pub laid_storing_rule :
       {taken more : Taken} {from middle to : Code} (place : Place) (source : Operand) (at : Addr)
-      → root_pointer place ≡ copy pointer
+      → rot_pointer place ≡ copy pointer
       → MayFill it scope spare spot
       → IsIn (own_loan spare) scope.loans ⊎ (operand_size it source ≡ size_of it spare)
       → 0 < operand_size it source
@@ -247,7 +247,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
       → FindsLaid it scope from place taken middle pointer spot at
       → Fills it more middle to at spare source
       → Passes it scope [] (leaving after []) (run_reserved it (store place source)) from to
-  laid_storing_rule place source at is_root may has_rest has_bytes refills fits grows aborts finds
+  laid_storing_rule place source at is_rot may has_rest has_bytes refills fits grows aborts finds
         fills =
       let kept : AreKept scope.loans after spare = λ loan listed. elim (refills loan listed) [
         | inl same ↦ inl same
@@ -259,7 +259,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
           | inl same ↦ absurd (differs (rw same refl))
           | inr (_, apart) ↦ apart
         ] in
-      let may_too : MayFill it (lending scope others) spare spot = record {
+      let may_to : MayFill it (lending scope others) spare spot = record {
         home = may.home;
         is_writable = may.is_writable;
         is_kept = may.is_kept;
@@ -276,7 +276,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                 let Placed : MirState → Facts = λ _. IsAddress it at word in
                 let same =
                   same_block it.context known.locals pointer _ (mirror laid still).points place
-                    found is_root stored.locates in
+                    found is_rot stored.locates in
                 let sized = stored_size still stored in
                 knowing _ (λ _ _ shows. (shows, tt))
                   (finds known start _ found still stored.locates (ap is_some stored.has_layout)
@@ -320,7 +320,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                                   let ready =
                                     settled_relending still_laid has.is_settled after
                                       (are_kept kept) image valid
-                                      (is_hidden still_laid may_too valid has.is_settled)
+                                      (is_hidden still_laid may_to valid has.is_settled)
                                       λ block is_block i inside.
                                         rw
                                           (is_new_block {known = known} fewer same has block
@@ -350,7 +350,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                                     points _ (lending scope after) _ bytes₁ _ (Shows it _ later)
                                     (omega only (fits, grows.depth, fills.grows.depth)) ready valid
                                     (may_write_own it word _ valid λ i early.
-                                      (is_ours still_laid may_too valid has.is_settled _
+                                      (is_ours still_laid may_to valid has.is_settled _
                                         (in_it i early)).0)
                                     (λ i early.
                                       spot_is_not_scratch it _ ready spare _ (in_it i early))
@@ -385,7 +385,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                                                 ])))
                                         (shows_after_change it _ _ before later _ _ has.changed
                                           (refl, refl, refl, refl) new_regs new
-                                          (shows_after_filling still_laid may_too fine fewer
+                                          (shows_after_filling still_laid may_to fine fewer
                                             are_beside
                                             (shows_with_fewer it others among regs bytes shows.0)
                                             (record {

@@ -16,24 +16,24 @@ from RattleAssertions.Shares use
 from RattleLanguage.Value use fits
 from RattleSep.Assertion {𝓁} use everywhere, everywhere_objective, merely
 from RattleSep.Ghost {𝓁} use halve, next_name
-from RattleSep.Proofs.Elements {𝓁} use
+from RattleSep.Profs.Elements {𝓁} use
     HasSlots, Slot, add_slots, algebras_in, algebras_start, slot_laws, slots_from
-from RattleSep.Proofs.Possible use Possible, still, updated
-from RattleSep.Proofs.Units {𝓁} use
+from RattleSep.Profs.Possible use Possible, still, updated
+from RattleSep.Profs.Units {𝓁} use
     Cell, add_cells, cell_laws, halvings, merely_equal, units, units_bounded, units_halves,
     units_positive
-from RattleSep.Proofs.Wanted {𝓁} use
+from RattleSep.Profs.Wanted {𝓁} use
     Available, Provided, Wanted, a_registry, a_table, all_fresh, both_of
 from RattleSep.Script {𝓁} use without_world
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc', comm, first, for_each₁, forget, give₁, itself, mono, under, update_beside, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, update, ◌>>=◌, ◌>>◌
 from collections.Part use Part, ◌∈◌
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use dec_lt
 use seplogic.Bi.Connectives
 from seplogic.Bi.Sat use Sat
@@ -41,7 +41,7 @@ use seplogic.Ra.Constructions.Prod
 use seplogic.Ra.IProd
 from seplogic.Ra.Pcs use OpDef, OpDef-of_le-le, le_refl
 from seplogic.Ra.Ura use one-le
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use Lift, inl, inr, ∥∥₁_map, ◌⊎◌
 from std.Option use Option, none, some
@@ -241,7 +241,7 @@ mod _ ⦃U : Contents⦄ where
   add_none n none = (tt, refl)
   add_none n (some _) = (tt, refl)
 
-  coarse_part : (n : ℕ) (c : Cell U.Any) (a b : Bool)
+  coarse_part : (n : ℕ) (c : Cell U.Any) (a b : Bol)
       → (b ≡ true → a ≡ true)
       → cond a c none ∈ add_cells U.Any n (cond b c none) (cond b none (cond a c none))
   coarse_part n c a false h = (tt, refl)
@@ -296,7 +296,7 @@ mod _ ⦃U : Contents⦄ where
         let g = λ (key : Key). f key + depth (r key) in
         finer t f g (λ key. omega)
         ⨾ own_split _ (from_scale g r) (from_scale g s) (sum_from g t r s sums λ key. omega)
-        ⨾ mono (choosing _ g itself) (choosing _ g itself)
+        ⨾ mono (chosing _ g itself) (chosing _ g itself)
 
     holds_join : holds r ∗ holds s ⊢ holds t
     unfolding holds
@@ -306,7 +306,7 @@ mod _ ⦃U : Contents⦄ where
       f ← obtain "s" itself
       let g = λ (key : Key). e key + f key + depth (r key)
       exact [ "r", "s" ] (
-          choosing _ g (
+          chosing _ g (
             mono (finer r e g λ key. omega) (finer s f g λ key. omega)
             ⨾ own_join (from_scale g t) _ _ (sum_from g t r s sums λ key. omega)))
 
@@ -340,7 +340,7 @@ mod _ ⦃U : Contents⦄ where
               subst (λ (c : Cell U.Any × Cell U.Any). OpDef (add_cells U.Any n) c.0 c.1) same_cells
                 fit))
 
-  change_at : (n : ℕ) (b : Bool) (r s : Held)
+  change_at : (n : ℕ) (b : Bol) (r s : Held)
       → Becomes r s
       → (c : Cell U.Any) → OpDef (add_cells U.Any n) (cond b (in_units n r) none) c
       → OpDef (add_cells U.Any n) (cond b (in_units n s) none) c
@@ -355,20 +355,20 @@ mod _ ⦃U : Contents⦄ where
   holds_change r s h = for_each λ f.
       own_change _ (from_scale f s)
         (λ x. let (key, n) = x.lower in change_at n (leb (f key) n) (r key) (s key) (h key))
-      ⨾ under (choosing _ f itself)
+      ⨾ under (chosing _ f itself)
 
   holds_objective : (r : Key → Held) → Objective (holds r)
   unfolding holds
   holds_objective r = exists_objective λ f. both_objective _
 
-  none_either_way {ℓ} : {A : Type ℓ} (b : Bool) → ◌≡◌ {A = Option A} none (cond b none none)
+  none_either_way {ℓ} : {A : Type ℓ} (b : Bol) → ◌≡◌ {A = Option A} none (cond b none none)
   none_either_way true = refl
   none_either_way false = refl
 
   holds_nothing : emp ⊢ holds λ _. none
   unfolding holds
   holds_nothing =
-      choosing _ (λ _. 0)
+      chosing _ (λ _. 0)
         (own_nothing ⨾ along own (fun_ext λ (x : Index). none_either_way (leb 0 x.lower.1)))
 
   -- ---- Table number t, whose values are stored as `into` of them
@@ -380,7 +380,7 @@ mod _ ⦃U : Contents⦄ where
   abbrev in_table : {X : Type 0} → ℕ → (X → U.Any) → Pieces X → Key → Held
   in_table t into r key = cond (eqb key.table t) (stored into (r key.i key.j key.k)) none
 
-  stored_sums : {X : Type 0} {t r s : Piece X} (into : X → U.Any) (b : Bool)
+  stored_sums : {X : Type 0} {t r s : Piece X} (into : X → U.Any) (b : Bol)
       → Splits t r s
       → Sums
           (cond b (stored into t) none)
@@ -391,7 +391,7 @@ mod _ ⦃U : Contents⦄ where
   stored_sums into true to_second = all_second
   stored_sums into true in_halves = two_halves
 
-  stored_becomes : {X : Type 0} {r s : Piece X} (into : X → U.Any) (b : Bool)
+  stored_becomes : {X : Type 0} {r s : Piece X} (into : X → U.Any) (b : Bol)
       → Changes r s
       → Becomes (cond b (stored into r) none) (cond b (stored into s) none)
   stored_becomes into false _ = no_change
@@ -431,7 +431,7 @@ mod _ ⦃U : Contents⦄ where
   abbrev all_are : ℕ → U.Any → Table (Unit {0})
   all_are t x = table_at t (λ _. x) λ _ _ _. refl
 
-  filled : (x y : U.Any) (a b : Bool)
+  filled : (x y : U.Any) (a b : Bol)
       → Becomes
           (cond a (stored {X = Unit {0}} (λ _. x) (cond b (some (whole, tt)) none)) none)
           (cond a (stored {X = Unit {0}} (λ _. y) (cond b (some (whole, tt)) none)) none)
@@ -454,7 +454,7 @@ mod _ ⦃U : Contents⦄ where
     unused_objective = λ n. holds_objective _;
     twice = λ i x. for_each λ q.
         halve (all_are t (into x)) i q tt
-        ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself);
+        ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself);
     agree = λ i x y. by do
       from [ "x", "y" ]
       p ← obtain "x" itself
@@ -483,19 +483,19 @@ mod _ ⦃U : Contents⦄ where
               λ key. filled U.nothing (into x) (eqb key.table t) (eqb key.i n))
             itself
         ⨾ update_beside _ _
-        ⨾ under (mono (choosing _ whole itself) itself);
+        ⨾ under (mono (chosing _ whole itself) itself);
   }
 
   -- ---- Giving out tables in turn
 
-  abbrev blank_if : Bool → Held
+  abbrev blank_if : Bol → Held
   blank_if b = cond b (some (whole, U.nothing)) none
 
   abbrev tables_from : ℕ → Assertion
   tables_from t = holds λ key. blank_if (leb t key.table)
 
   disjoint :
-      (a b c : Bool) → (a && b) ≡ false → (a || b) ≡ c → Sums (blank_if c) (blank_if a) (blank_if b)
+      (a b c : Bol) → (a && b) ≡ false → (a || b) ≡ c → Sums (blank_if c) (blank_if a) (blank_if b)
   disjoint false b c d e = subst (λ z. Sums (blank_if z) none (blank_if b)) e all_second
   disjoint true false c d e = subst (λ z. Sums (blank_if z) (blank_if true) none) e all_first
   disjoint true true c d e = absurd cc
@@ -514,7 +514,7 @@ mod _ ⦃U : Contents⦄ where
       still
         (both_split all (cells, λ _. none) (just_slots (slots_from 0))
             (λ x. add_none x.lower.1 (cells x)) (λ _. (tt, refl))
-          ⨾ mono (choosing _ (λ _. 0) itself) itself)
+          ⨾ mono (chosing _ (λ _. 0) itself) itself)
         (both_possible all)
 
 abbrev Values : Wanted → Type (𝓁 + 1)
@@ -550,7 +550,7 @@ provide ⦃U⦄ (a_registry X) t into injective = (registry_at t into injective,
       next_table t
       ⨾ mono
           (along
-            (λ (f : ℕ → Bool).
+            (λ (f : ℕ → Bol).
               (all_are t U.nothing).owns λ i _ _. cond (f i) (some (whole, tt)) none)
             (fun_ext {f = λ _. true} {g = leb 0} λ i. grind))
           itself))

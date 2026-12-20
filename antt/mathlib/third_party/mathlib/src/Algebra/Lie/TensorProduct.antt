@@ -131,7 +131,7 @@ pub mod TensorProduct where
     unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Tower.TensorProduct.AlgebraTensorModule use
         curry
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Lie.Basic use LieModule
 
   pub mod LieModule where
@@ -144,15 +144,15 @@ pub mod TensorProduct where
     mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {L : Type κ} ⦃cL : Coded L⦄
         {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃modLM : LieRingModule L M⦄ ⦃lmR : Root.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄
-        ⦃modRN : Module R N⦄ ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Root.LieModule R L N⦄ where
+        ⦃modLM : LieRingModule L M⦄ ⦃lmR : Rot.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄
+        ⦃modRN : Module R N⦄ ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Rot.LieModule R L N⦄ where
       -- It is useful to define the bracket via this auxiliary function so that we have a
       -- type-theoretic expression of the fact that `L` acts by linear endomorphisms. It simplifies
-      -- the proofs in `TensorProduct.LieModule.lie_ring_module` below.
+      -- the profs in `TensorProduct.LieModule.lie_ring_module` below.
       unfoldable pub has_bracket_aux : (x : L) → Module.End R (M ⊗⟨ R ⟩ N)
       has_bracket_aux x =
-          LinearMap.r_tensor N (⟦ Root.LieModule.to_end R L M ⟧ x)
-          + LinearMap.l_tensor M (⟦ Root.LieModule.to_end R L N ⟧ x)
+          LinearMap.r_tensor N (⟦ Rot.LieModule.to_end R L M ⟧ x)
+          + LinearMap.l_tensor M (⟦ Rot.LieModule.to_end R L N ⟧ x)
 
       pub lie_ring_module-leibniz-lie : (x y : L) (t : M ⊗⟨ R ⟩ N)
           → ⟦ has_bracket_aux x ⟧ (⟦ has_bracket_aux y ⟧ t)
@@ -190,9 +190,9 @@ pub mod TensorProduct where
               LinearMap.add_apply _ _ _
               ∙ ap₂ ◌+◌
                   (LinearMap.r_tensor-tmul _ _ _ _
-                    ∙ ap (λ k. k ⊗ₜ⟨ R ⟩ n) (Root.LieModule.to_end_apply_apply R L M z m))
+                    ∙ ap (λ k. k ⊗ₜ⟨ R ⟩ n) (Rot.LieModule.to_end_apply_apply R L M z m))
                   (LinearMap.l_tensor-tmul _ _ _ _
-                    ∙ ap (λ k. m ⊗ₜ⟨ R ⟩ k) (Root.LieModule.to_end_apply_apply R L N z n))
+                    ∙ ap (λ k. m ⊗ₜ⟨ R ⟩ k) (Rot.LieModule.to_end_apply_apply R L N z n))
 
           ab : (a b c d e f : M ⊗⟨ R ⟩ N)
               → (a + b) + (c + d) ≡ ((a - e) + (d - f)) + ((e + c) + (b + f))
@@ -225,19 +225,19 @@ pub mod TensorProduct where
         add_lie' =
             unfold DFunLike.coe has_bracket_aux in
             λ x y _.
-              simp (map-add {N = Module.End R M} (Root.LieModule.to_end R L M) x y,
-                  LinearMap.r_tensor-add N (⟦ Root.LieModule.to_end R L M ⟧ x)
-                    (⟦ Root.LieModule.to_end R L M ⟧ y),
-                  map-add {N = Module.End R N} (Root.LieModule.to_end R L N) x y,
-                  LinearMap.l_tensor-add M (⟦ Root.LieModule.to_end R L N ⟧ x)
-                    (⟦ Root.LieModule.to_end R L N ⟧ y))
+              simp (map-add {N = Module.End R M} (Rot.LieModule.to_end R L M) x y,
+                  LinearMap.r_tensor-add N (⟦ Rot.LieModule.to_end R L M ⟧ x)
+                    (⟦ Rot.LieModule.to_end R L M ⟧ y),
+                  map-add {N = Module.End R N} (Rot.LieModule.to_end R L N) x y,
+                  LinearMap.l_tensor-add M (⟦ Rot.LieModule.to_end R L N ⟧ x)
+                    (⟦ Rot.LieModule.to_end R L N ⟧ y))
                 (in_eq (by_abel (reify vectors) tt));
         lie_add' = unfold law in λ x s t. in_eq (LinearMap.map-add (has_bracket_aux x) s t);
         leibniz_lie' = lie_ring_module-leibniz-lie;
       }
 
       -- The tensor product of two Lie modules is a Lie module.
-      instance pub lie_module : Root.LieModule R L (M ⊗⟨ R ⟩ N)
+      instance pub lie_module : Rot.LieModule R L (M ⊗⟨ R ⟩ N)
       unfolding DFunLike.coe has_bracket_aux
       lie_module = record {
         smul_lie' = λ c x t. in_eq (
@@ -277,10 +277,10 @@ pub mod TensorProduct where
     mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} (R : Type ℓ₁) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (L : Type ℓ₂)
         ⦃cL : Coded L⦄ (M : Type ℓ₃) ⦃cM : Coded M⦄ (N : Type ℓ₄) ⦃cN : Coded N⦄ (P : Type ℓ₅)
         ⦃cP : Coded P⦄ ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ ⦃gM : AddCommGroup M⦄
-        ⦃modRM : Module R M⦄ ⦃modLM : LieRingModule L M⦄ ⦃lmR : Root.LieModule R L M⦄
+        ⦃modRM : Module R M⦄ ⦃modLM : LieRingModule L M⦄ ⦃lmR : Rot.LieModule R L M⦄
         ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃modLN : LieRingModule L N⦄
-        ⦃lmR' : Root.LieModule R L N⦄ ⦃gP : AddCommGroup P⦄ ⦃modRP : Module R P⦄
-        ⦃modLP : LieRingModule L P⦄ ⦃lmR'' : Root.LieModule R L P⦄ where
+        ⦃lmR' : Rot.LieModule R L N⦄ ⦃gP : AddCommGroup P⦄ ⦃modRP : Module R P⦄
+        ⦃modLP : LieRingModule L P⦄ ⦃lmR'' : Rot.LieModule R L P⦄ where
       -- The universal property for tensor product of modules of a Lie algebra: the `R`-linear
       -- tensor-hom adjunction is equivariant with respect to the `L` action.
       unfoldable pub lift : LieModuleEquiv R L (M →ₗ⟨ R ⟩ N →ₗ⟨ R ⟩ P) (M ⊗⟨ R ⟩ N →ₗ⟨ R ⟩ P)
@@ -341,9 +341,9 @@ pub mod TensorProduct where
       unfoldable pub lift_lie :
           LieModuleHom R L M (N →ₗ⟨ R ⟩ P) ≃ₗ⟨ R ⟩ LieModuleHom R L (M ⊗⟨ R ⟩ N) P
       lift_lie =
-          LinearEquiv.symm Root.LieModule.max_triv_linear_map_equiv_lie_module_hom
-          ≪≫ₗ LieModuleEquiv.to_linear_equiv (Root.LieModule.max_triv_equiv lift)
-          ≪≫ₗ Root.LieModule.max_triv_linear_map_equiv_lie_module_hom
+          LinearEquiv.symm Rot.LieModule.max_triv_linear_map_equiv_lie_module_hom
+          ≪≫ₗ LieModuleEquiv.to_linear_equiv (Rot.LieModule.max_triv_equiv lift)
+          ≪≫ₗ Rot.LieModule.max_triv_linear_map_equiv_lie_module_hom
 
       pub coe-lift_lie-eq-lift-coe :
           (f : LieModuleHom R L M (N →ₗ⟨ R ⟩ P)) → ⟦ ⟦ lift_lie ⟧ f ⟧ ≡ ⟦ ⟦ lift ⟧ f.to_linear_map ⟧
@@ -364,11 +364,11 @@ pub mod TensorProduct where
         ⦃cL : Coded L⦄ {M : Type ℓ₃} ⦃cM : Coded M⦄ {N : Type ℓ₄} ⦃cN : Coded N⦄ {P : Type ℓ₅}
         ⦃cP : Coded P⦄ {Q : Type ℓ₆} ⦃cQ : Coded Q⦄ ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄
         ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ ⦃modLM : LieRingModule L M⦄
-        ⦃lmR : Root.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄
-        ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Root.LieModule R L N⦄ ⦃gP : AddCommGroup P⦄
-        ⦃modRP : Module R P⦄ ⦃modLP : LieRingModule L P⦄ ⦃lmR'' : Root.LieModule R L P⦄
+        ⦃lmR : Rot.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄
+        ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Rot.LieModule R L N⦄ ⦃gP : AddCommGroup P⦄
+        ⦃modRP : Module R P⦄ ⦃modLP : LieRingModule L P⦄ ⦃lmR'' : Rot.LieModule R L P⦄
         ⦃gQ : AddCommGroup Q⦄ ⦃modRQ : Module R Q⦄ ⦃modLQ : LieRingModule L Q⦄
-        ⦃lmR''' : Root.LieModule R L Q⦄ (f : LieModuleHom R L M P) (g : LieModuleHom R L N Q) where
+        ⦃lmR''' : Rot.LieModule R L Q⦄ (f : LieModuleHom R L M P) (g : LieModuleHom R L N Q) where
       -- A pair of Lie module morphisms `f : M → P` and `g : N → Q`, induce a Lie module morphism:
       -- `M ⊗ N → P ⊗ Q`.
       unfoldable pub map : LieModuleHom R L (M ⊗⟨ R ⟩ N) (P ⊗⟨ R ⟩ Q)
@@ -409,8 +409,8 @@ pub mod TensorProduct where
     mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {L : Type κ} ⦃cL : Coded L⦄
         {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rL : LieRing L⦄
         ⦃algRL : LieAlgebra R L⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃modLM : LieRingModule L M⦄ ⦃lmR : Root.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄
-        ⦃modRN : Module R N⦄ ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Root.LieModule R L N⦄
+        ⦃modLM : LieRingModule L M⦄ ⦃lmR : Rot.LieModule R L M⦄ ⦃gN : AddCommGroup N⦄
+        ⦃modRN : Module R N⦄ ⦃modLN : LieRingModule L N⦄ ⦃lmR' : Rot.LieModule R L N⦄
         (M' : LieSubmodule R L M) (N' : LieSubmodule R L N) where
       -- Given Lie submodules `M' ⊆ M` and `N' ⊆ N`, this is the natural map: `M' ⊗ N' → M ⊗ N`.
       unfoldable pub map_incl : LieModuleHom R L (↥ M' ⊗⟨ R ⟩ ↥ N') (M ⊗⟨ R ⟩ N)

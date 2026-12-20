@@ -16,7 +16,7 @@ from RattleReference.Names.Macros use macro_named
 from RattleReference.Names.Outlines use access_of, lone, segment_of
 from RattleReference.Names.Queries use callable_traits, lang_bound, trait_of
 from RattleReference.Prelude use
-    Bool, List, Option, Text, [], all, any, are_distinct, attempt, expect, false, filter,
+    Bol, List, Option, Text, [], all, any, are_distinct, attempt, expect, false, filter,
     filter_map, find, flat_map, for_each, get, get_elem?, invalid, is_empty, is_some, length, lift,
     list_of, map, maybe_of, modify, nested, none, not, numbered, only_if, pure, require, same_text,
     some, take, true, try_map, undecided, unwrap_or, when, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌,
@@ -24,26 +24,26 @@ from RattleReference.Prelude use
 from RattleReference.Traits use
     Fact, ParamEnv, about, as_facts, given, may_hold, resolve, with_subject, with_supertraits
 from RattleReference.Types use
-    Bound, Ty, array_ty, as_nested, bool, equation, function_ty, has_head, head, leaf, never,
+    Bound, Ty, array_ty, as_nested, bol, equation, function_ty, has_head, head, leaf, never,
     of_array, of_closure, of_dyn, of_named, of_number, of_pointer, of_str, of_tuple, parts,
     pointer_ty, same, shape, slice_ty, tuple_fields, unit, usize
 from RattleReference.Typing.Tree use
     Expr, Tree, absent, apply, arm, await, bind, block, break, call, case, closure, construct,
     construction, continue, declare, deref, discard, do_finally, expr, holds, if_else, index,
-    labeled, local, loop, match, matches, maybe, operation, overloaded_index, present, promoted,
+    labeled, local, lop, match, matches, maybe, operation, overloaded_index, present, promoted,
     repeat, return, statement, subslice, test, to_many, to_raw, type_of, update, written
 -- `expanded` is the rule for what a macro writes.
 mod Expressions (env : ParamEnv) (here : Id)
     (expanded : RattleReference.Typing.Control.Context env here
       → Ast Ast.expr
       → RattleReference.Typing.Rules.Checker env) where
-from RattleReference.Names.Lookups env.items here use
+from RattleReference.Names.Lokups env.items here use
     length_of, struct_of, type_arguments, type_of as written_type, value_of
 from RattleReference.Typing.Calls env here use Argument, call_method, call_path, call_to, path_value
 from RattleReference.Typing.Coercions env use
     adjust, as_reference, autoderef, borrow, coerce, coerced, dereference, join, owner
 from RattleReference.Typing.Control env here use
-    Context, for_loop, range_of, while_loop, branch, exit_named, for_branches, is_broken, nothing,
+    Context, for_lop, range_of, while_lop, branch, exit_named, for_branches, is_broken, nothing,
     question, result_in, sealed, short_circuit, with_exit, with_names
 from RattleReference.Typing.Fields env here use field_named, field_of, variant_of, is_struct
 from RattleReference.Typing.Operators env use
@@ -74,7 +74,7 @@ abbrev item_path : Context → Ast Ast.expr → Option (Ast Ast.path)
 item_path Γ (Ast.named path) = only_if (not (is_some (variable_at Γ path))) path
 item_path _ _ = none
 
-abbrev is_closure : Ast Ast.expr → Bool
+abbrev is_closure : Ast Ast.expr → Bol
 is_closure (Ast.closure _ _ _ _ _) = true
 is_closure _ = false
 
@@ -97,7 +97,7 @@ abbrev index_step : (key place : Expr) → Rule (Option Expr)
 index_step key place = do
   σ ← known_type place
   key_type ← known (type_of key)
-  let is_range : Bool = elim (head key_type) [ of_named _ ↦ true | _ ↦ false ]
+  let is_range : Bol = elim (head key_type) [ of_named _ ↦ true | _ ↦ false ]
   let by_range = λ (τ : Ty). do
     for_each (parts key_type) (equate usize)
     pure (some (operation τ subslice [ place, key ]))
@@ -118,7 +118,7 @@ index_step key place = do
 abbrev indexed : (whole : Expr) → Checker → Rule Expr
 indexed whole key = do expect "nothing to index" (← autoderef whole (index_step (← inferred key)))
 
-abbrev is_constant_item : Expr → Bool
+abbrev is_constant_item : Expr → Bol
 is_constant_item (apply _ (call id _) _) = elim (item env.items id).kind [
   | a_constant _ _ ↦ true
   | _ ↦ false
@@ -154,7 +154,7 @@ closure_kind signature expected = do
 
 abbrev closure_of :
     Context
-    → (is_move : Bool) → List (Ast Ast.parameter)
+    → (is_move : Bol) → List (Ast Ast.parameter)
     → (result : Ty) → (Context → Checker)
     → Checker
 closure_of Γ is_move parameters result body expected = do
@@ -319,26 +319,26 @@ abbrev mutual
     cases ← arms Γ inner (type_of value) (branch wanted τ) >>= sequence
     diverges_if (all (λ it. it.1) cases)
     pure (match (if is_empty cases then never else τ) value (to_many (map (λ it. it.0) cases)))
-  -- Loops and jumps
+  -- Lops and jumps
   expression Γ (Ast.labeled name body) expected = do
     τ ← coercion_target expected
     (label, Δ) ← with_exit Γ name false (some τ)
     (value, diverges) ← maybe_run (coerced τ (braces λ _. statements Δ body expected))
     diverges_if (diverges && not (← is_broken label)) >> pure (labeled τ label value)
-  expression Γ (Ast.loop name body) expected = do
+  expression Γ (Ast.lop name body) expected = do
     τ ← coercion_target expected
     (label, Δ) ← with_exit Γ name true (some τ)
     (step, _) ← maybe_run (coerced unit (braces (statements Δ body)))
-    pure (loop (if (← is_broken label) then τ else never) label step)
+    pure (lop (if (← is_broken label) then τ else never) label step)
   expression Γ (Ast.while name condition body) _ = do
     (label, inner) ← with_exit Γ name true none
     ((tests, Δ), _) ← maybe_run (chain inner condition (expression inner condition))
     (step, _) ← maybe_run (coerced unit (braces (statements Δ body)))
-    pure (while_loop label tests step)
+    pure (while_lop label tests step)
   expression Γ (Ast.for name left source body) _ = do
     value ← inferred (expression Γ source)
     (label, inner) ← with_exit Γ name true none
-    for_loop label value λ τ. do
+    for_lop label value λ τ. do
       names ← declare_all [ left ]
       item ← pattern_of names left τ
       pure
@@ -351,7 +351,7 @@ abbrev mutual
     pure (operation never (break exit.label) [ value ])
   expression Γ (Ast.continue name) _ = do
     exit ← exit_named Γ name
-    require exit.is_loop "not a loop" >> pure (operation never (continue exit.label) [])
+    require exit.is_lop "not a lop" >> pure (operation never (continue exit.label) [])
   expression Γ (Ast.return inner) _ = do
     pure (operation never return [ (← coerced (← result_in Γ) (or_nothing Γ inner)) ])
   expression Γ (Ast.try operand) _ = do question (← result_in Γ) (← inferred (expression Γ operand))
@@ -387,7 +387,7 @@ abbrev mutual
     (first, Δ) ← chain Γ left (expression Γ left)
     (second, _) ← maybe_run (chain Δ right (expression Δ right))
     pure (first ++ second.0, second.1)
-  chain Γ _ plain = do pure ([ holds (← coerced bool plain) ], Γ)
+  chain Γ _ plain = do pure ([ holds (← coerced bol plain) ], Γ)
 
   guard : Context → Ast (Ast.maybe Ast.expr) → Rule (List (Tree test) × Context)
   guard Γ (Ast.some condition) = chain Γ condition (expression Γ condition)
@@ -398,11 +398,11 @@ abbrev mutual
       Context
       → Ast (Ast.many Ast.arm)
       → Ty
-      → (as_branch : Checker → Rule (Expr × Bool)) → Rule (List (Rule (Tree arm × Bool)))
+      → (as_branch : Checker → Rule (Expr × Bol)) → Rule (List (Rule (Tree arm × Bol)))
   arms Γ (Ast.cons (Ast.match_arm left condition body) rest) τ as_branch = do
     names ← declare_all [ left ]
     tested ← pattern_of names left τ
-    let later : Rule (Tree arm × Bool) = do
+    let later : Rule (Tree arm × Bol) = do
       ((tests, Δ), _) ← maybe_run (guard (with_names Γ names) condition)
       (value, diverges) ← as_branch (expression Δ body)
       pure (case tested (to_many tests) value, diverges)

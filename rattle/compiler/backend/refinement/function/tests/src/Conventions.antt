@@ -11,8 +11,8 @@ from RattleFunction.Cache use no_updates
 from RattleFunction.Function use CallSite, Implements, IsEntry, IsExit
 from RattleFunction.Operations use finds_thread_local, number, resumed
 from RattleFunction.Processor use Processor, Setting, function, program_in
-from RattleFunction.Proofs.Compose use reaches_then
-from RattleFunction.Proofs.Frame use InFrame, Start, frame_at_exit, frame_at_start, no_slots
+from RattleFunction.Profs.Compose use reaches_then
+from RattleFunction.Profs.Frame use InFrame, Start, frame_at_exit, frame_at_start, no_slots
 from RattleFunction.Simulation use
     Reaches, State, Synchronizes, after_instruction, after_step, arrives, by_finding,
     by_instruction, by_step, plain_rights, synchronizes
@@ -30,9 +30,9 @@ from RattleLanguage.Value use Callee, Pointer, Provenance, Value, ptr
 from RattleMachine.Thread use Computation, at_node
 from RattleMemory.Memory use has_address
 from RattleTrees.Node use Node, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from std.Bool use cond, false, true
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -64,7 +64,7 @@ mod _ (processor : Processor) (setting : Setting) (top : Node (Op ⊕ Call) Valu
         cpu.registers = registers;
       })
 
-  -- A function with no loop or call.
+  -- A function with no lop or call.
   straight_line :
       IsPlacedAt setting 0 0
       → HasTree setting 0 (λ _. node top)
@@ -73,20 +73,20 @@ mod _ (processor : Processor) (setting : Setting) (top : Node (Op ⊕ Call) Valu
           → 0 ≡ processor.program_counter start.cpu.registers
           → RunsToExit site start start.cpu.registers)
       → Implements processor setting 0
-  straight_line is_placed has_tree proof site start same_id is_entry =
+  straight_line is_placed has_tree prof site start same_id is_entry =
       let with_id : FunctionId → Callee = λ id. record site.callee { id = id } in
       let first : Node (Op ⊕ Call) Value Computation = op (inl (reserve for_frame)) λ _. node top in
       let same_thread : start.thread ≡ at_node first site.callers =
         is_entry.has_entered
         ∙ ap (λ own. at_node own site.callers)
-            (ap root (
+            (ap rot (
                 ap
                   (λ id.
                     enter (program_in setting)
                       (Invocation.call (with_id id) site.arguments site.result_type))
                   same_id
                 ∙ has_tree site.callee.generic_args site.arguments site.result_type)
-              ∙ root-node first) in
+              ∙ rot-node first) in
       let same_pc = some-injective 0 (processor.program_counter start.cpu.registers) (
         sym (
           ap (λ id. setting.image.entry (function (with_id id) site.result_type site.way)) same_id
@@ -105,8 +105,8 @@ mod _ (processor : Processor) (setting : Setting) (top : Node (Op ⊕ Call) Valu
                   (λ own.
                     ThreadStep (program_in setting) (at_node first site.callers)
                       (at_node own site.callers))
-                  (root-node top) (reserves for_frame (λ _. node top) site.callers))
-                (proof site start is_entry same_pc));
+                  (rot-node top) (reserves for_frame (λ _. node top) site.callers))
+                (prof site start is_entry same_pc));
         is_kept =
             λ _ reaches. reaches_then 0 0 (λ _ _ _ exits. arrives (inl exits)) reaches omega omega;
       }
@@ -174,7 +174,7 @@ mod _ {setting : Setting} (is_placed : IsPlacedAt setting 0 0) where
         local_step tt (
           arrives (record {
             result = ptr found;
-            is_returning = ap (λ own. at_node own site.callers) (root-node (ret (ptr found)));
+            is_returning = ap (λ own. at_node own site.callers) (rot-node (ret (ptr found)));
             is_return = record {
               in_sync = agree;
               returns = (found.address, reference found (refl, is_public),

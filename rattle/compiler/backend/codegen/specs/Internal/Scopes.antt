@@ -14,9 +14,9 @@ from Rattle.recipes.types use data-Reference as Reference
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, FunctionRef, Statement, skip, ◌⨾◌
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option as Maybe, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -30,21 +30,21 @@ head_mentions (Mir.named_term id _) = [ Some (Reference.Named id) ]
 head_mentions (Mir.impl_term id _) = [ Some (Reference.Impl id) ]
 head_mentions _ = []
 
-abbrev pub is_wanted : (is_inside is_pointer : Bool) (count : ℕ) → Bool
+abbrev pub is_wanted : (is_inside is_pointer : Bol) (count : ℕ) → Bol
 is_wanted is_inside is_pointer count = is_inside && (is_pointer || ltb 0 count)
 
-abbrev pub name_mentions : (is_inside is_pointer : Bool) → FunctionRef → List Mention
+abbrev pub name_mentions : (is_inside is_pointer : Bol) → FunctionRef → List Mention
 name_mentions is_inside is_pointer (FunctionRef.function id arguments) =
     cond (is_wanted is_inside is_pointer (length arguments)) [ Some (Reference.Function id) ] []
 name_mentions _ _ _ = []
 
 abbrev mutual
-  pub mentions_in : (is_inside : Bool) → Body → List Mention
+  pub mentions_in : (is_inside : Bol) → Body → List Mention
   mentions_in _ skip = []
   mentions_in is_inside (first ⨾ rest) =
       statement_mentions is_inside first ++ mentions_in is_inside rest
 
-  pub statement_mentions : (is_inside : Bool) → Statement → List Mention
+  pub statement_mentions : (is_inside : Bol) → Statement → List Mention
   statement_mentions is_inside (Mir.assign _ (Mir.function_pointer name)) =
       name_mentions is_inside true name
   statement_mentions is_inside (Mir.call _ name _) = name_mentions is_inside false name
@@ -55,16 +55,16 @@ abbrev mutual
       mentions_in is_inside on_true ++ mentions_in is_inside on_false
   statement_mentions is_inside (Mir.switch _ arms) = arms_mentions is_inside arms
   statement_mentions is_inside (Mir.block body) = mentions_in is_inside body
-  statement_mentions is_inside (Mir.loop body) = mentions_in is_inside body
+  statement_mentions is_inside (Mir.lop body) = mentions_in is_inside body
   statement_mentions _ _ = []
 
-  pub arms_mentions : (is_inside : Bool) → Arms → List Mention
+  pub arms_mentions : (is_inside : Bol) → Arms → List Mention
   arms_mentions is_inside (Mir.arm _ body rest) =
       mentions_in is_inside body ++ arms_mentions is_inside rest
   arms_mentions is_inside (Mir.otherwise body) = mentions_in is_inside body
 
 -- The same, of the statements that a walk has left.
-abbrev pub mentions_by : Tagged Bool → List Mention
+abbrev pub mentions_by : Tagged Bol → List Mention
 mentions_by [] = []
 mentions_by (first ∷ rest) = statement_mentions first.1 first.0 ++ mentions_by rest
 

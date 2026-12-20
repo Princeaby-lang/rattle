@@ -26,7 +26,7 @@ from mathlib.Basic.Real.Basic use Real-add_comm_group, ℝ
 use mathlib.Basic.SetLike.Basic.SetLike
 use mathlib.Core.Classical.Classical
 use mathlib.Core.Core.Sigma
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 use mathlib.Core.Data.Order.Lemmas.Std
 use mathlib.Core.Prelude.Or
 use mathlib.Data.Fintype.Basic.Fintype
@@ -60,13 +60,13 @@ from mathlib.Prelude.Algebra use
     mul-zero, mul_comm, nsmul-eq-mul, one-mul, one-ne-zero, smul-one-mul, zero-add, zero-le, ℕ↑, ∏∈,
     ∑∈, ∑◌
 from mathlib.Prelude.Base use
-    Bool, Coded, Nonempty, SMul, Subtype, ap, ap₂, by_em, dec, enc, eqv, exists_congr, false,
+    Bol, Coded, Nonempty, SMul, Subtype, ap, ap₂, by_em, dec, enc, eqv, exists_congr, false,
     fun_ext, in_all, in_all₃, in_eq, in_ex, in_not, in_refl, le_of_eq_of_le, le_of_le_of_eq,
     nonempty_elim, obtain, of_false, or_elim, or_inl, or_inr, out_eq, out_ex, refl, subst, suc,
     suppose_not, sym, true, via, ℕ, ∀ᵖ, ∃, ∃_imp, ∃ᵖ, 𝟘, 𝟙, ↥◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌•◌, ◌↔◌,
     ◌∈ᵖ◌, ◌∈◌, ◌∉ᵖ◌, ◌∙◌, ◌∪◌, ◌≐◌, ◌≡ᵖ◌, ◌≡≤⟨◌⟩◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤∎⟨◌⟩, ◌≤◌, ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Bool-fintype, ChainCompletePartialOrder-to_partial_order,
+    Bol-decidable_eq, Bol-fintype, ChainCompletePartialOrder-to_partial_order,
     CompleteSemilatticeInf-to_inf_set, ConditionallyCompletePartialOrderSup-to_partial_order,
     Equiv-equiv_like-coe, Finset, Fintype, Infinite, Injective, LinearOrder-to_max,
     LinearOrder-to_partial_order, Monotone, Monotoneᵖ, Pi-preorder, SemilatticeInf-to_partial_order,
@@ -220,7 +220,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp
   pub from mathlib.Topology.Algebra.InfiniteSum.NatInt.Tendsto use sum-Nat-add
   pub from mathlib.Topology.Instances.EnnReal.Lemmas.Tendsto use edist
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Order.LiminfLimsup.Tendsto use liminf-eq, limsup-eq
   pub from mathlib.Topology.Order.MonotoneConvergence.Tendsto use
       at_top-i_inf, at_top-i_sup, at_top_of_Monotone
@@ -230,7 +230,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use rec_top_coe, some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map, untop_d
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Tendsto
 
   pub mod Tendsto where
@@ -339,7 +339,7 @@ pub mod EnnReal where
       ∙ sym tsum-add
       ∙ ap (λ g. ∑' g) (fun_ext λ a. Set.indicator_self_add-compl_apply ⟦ s ⟧ f a)
 
-  pub tsum-eq-i_sup_nat' : {f : ℕ → ℝ≥0∞} {N : ℕ → ℕ} (hN : Root.Tendsto N at_top at_top)
+  pub tsum-eq-i_sup_nat' : {f : ℕ → ℝ≥0∞} {N : ℕ → ℕ} (hN : Rot.Tendsto N at_top at_top)
       → ∑' f ≡ ⨆ λ (i : ℕ). ∑∈ (Finset.range (N i)) f
   unfolding Monotoneᵖ
   tsum-eq-i_sup_nat' {N} hN =
@@ -354,12 +354,12 @@ pub mod EnnReal where
   pub tsum-eq-liminf-sum_nat :
       {f : ℕ → ℝ≥0∞} → ∑' f ≡ liminf (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top
   tsum-eq-liminf-sum_nat =
-      sym (Root.Tendsto.liminf-eq (HasSum.Tendsto-sum_nat (Summable.has_sum summable)))
+      sym (Rot.Tendsto.liminf-eq (HasSum.Tendsto-sum_nat (Summable.has_sum summable)))
 
   pub tsum-eq-limsup-sum_nat :
       {f : ℕ → ℝ≥0∞} → ∑' f ≡ limsup (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top
   tsum-eq-limsup-sum_nat =
-      sym (Root.Tendsto.limsup-eq (HasSum.Tendsto-sum_nat (Summable.has_sum summable)))
+      sym (Rot.Tendsto.limsup-eq (HasSum.Tendsto-sum_nat (Summable.has_sum summable)))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub le-tsum : {f : α → ℝ≥0∞} (a : α) → f a ≤ ∑' f
@@ -440,7 +440,7 @@ pub mod EnnReal where
         ∙ i_sup-pos in_refl
 
   pub HasSum-iff_Tendsto_nat : {f : ℕ → ℝ≥0∞} (r : ℝ≥0∞)
-      → HasSumᵘ f r ↔ Root.Tendsto (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top (𝓝 r)
+      → HasSumᵘ f r ↔ Rot.Tendsto (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top (𝓝 r)
   unfolding Monotoneᵖ
   HasSum-iff_Tendsto_nat {f} r = (HasSum.Tendsto-sum_nat,
       λ h.
@@ -451,7 +451,7 @@ pub mod EnnReal where
       mono = in_all₃ λ s t hst. Finset.sum-le-sum_of_subset (Finset.range-subset-range.1 hst)
 
   pub mod Tendsto where
-    pub Nat-tsum : (f : ℕ → ℝ≥0∞) → Root.Tendsto (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top (𝓝 ∑' f)
+    pub Nat-tsum : (f : ℕ → ℝ≥0∞) → Rot.Tendsto (λ (n : ℕ). ∑∈ (Finset.range n) f) at_top (𝓝 ∑' f)
     Nat-tsum f = (HasSum-iff_Tendsto_nat _).0 (Summable.has_sum summable)
 
   pub to_nn_real_apply_of_tsum-ne-top {ℓ} :
@@ -473,9 +473,9 @@ pub mod EnnReal where
 
   pub mod Tendsto where
     pub cofinite-zero_of_tsum-ne-top {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {f : α → ℝ≥0∞} (hf : ∑' f ≢ ∞) → Root.Tendsto f cofinite (𝓝 𝟘)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {f : α → ℝ≥0∞} (hf : ∑' f ≢ ∞) → Rot.Tendsto f cofinite (𝓝 𝟘)
     cofinite-zero_of_tsum-ne-top {f} hf =
-        subst (λ g. Root.Tendsto g cofinite (𝓝 𝟘)) (sym h)
+        subst (λ g. Rot.Tendsto g cofinite (𝓝 𝟘)) (sym h)
           (rw coe-zero at (
             EnnReal.Tendsto.coe.1 (NnReal.Tendsto-cofinite-zero_of_Summable
               (Summable-to_nn_real_of_tsum-ne-top hf))))
@@ -483,13 +483,13 @@ pub mod EnnReal where
         h : f ≡ λ n. ↑ℝ≥0∞ to_nn_real (f n)
         h = fun_ext λ n. sym (coe-to_nn_real (ne-top_of_tsum-ne-top hf n))
 
-    pub at_top-zero_of_tsum-ne-top : {f : ℕ → ℝ≥0∞} (hf : ∑' f ≢ ∞) → Root.Tendsto f at_top (𝓝 𝟘)
+    pub at_top-zero_of_tsum-ne-top : {f : ℕ → ℝ≥0∞} (hf : ∑' f ≢ ∞) → Rot.Tendsto f at_top (𝓝 𝟘)
     at_top-zero_of_tsum-ne-top hf = rw (← Nat.cofinite-eq-at_top) (cofinite-zero_of_tsum-ne-top hf)
 
     -- The sum over the complement of a finset tends to `0` when the finset grows to cover the whole
     -- space. This does not need a summability assumption, as otherwise all sums are zero.
     pub tsum-compl-at_top-zero {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {f : α → ℝ≥0∞} (hf : ∑' f ≢ ∞)
-        → Root.Tendsto (λ (s : Finset α). ∑' λ (b : Subtype λ (x : α). x ∉ᵖ s). f b.0) at_top (𝓝 𝟘)
+        → Rot.Tendsto (λ (s : Finset α). ∑' λ (b : Subtype λ (x : α). x ∉ᵖ s). f b.0) at_top (𝓝 𝟘)
     tsum-compl-at_top-zero {α} {f} hf =
         let hg = Summable-to_nn_real_of_tsum-ne-top hf in
         let e : (λ (s : Finset α). ↑ℝ≥0∞ (∑' λ (b : Subtype λ (x : α). x ∉ᵖ s). to_nn_real (f b.0)))
@@ -567,12 +567,12 @@ pub mod EnnReal where
         le_of_eq_of_le
           (tsum_congr_Set-coe f (
             Set.ext λ x.
-              simp (Set.mem-union, Set.mem-i_union, Bool.exists_Bool, or_comm {b = x ∈ s}) Iff.rfl))
-          (simp (Fintype.univ-Bool,
+              simp (Set.mem-union, Set.mem-i_union, Bol.exists_Bol, or_comm {b = x ∈ s}) Iff.rfl))
+          (simp (Fintype.univ-Bol,
               Finset.sum-insert {s = ｛ false ｝ᶠ} {a = true}
-                (of_false (simp (Finset.mem-singletonᵖ, Bool.true-eq-false))),
+                (of_false (simp (Finset.mem-singletonᵖ, Bol.true-eq-false))),
               Finset.sum-singleton)
-            at (tsum-i_union-le f λ (b : Bool). if b ≡ᵖ true then s else t))
+            at (tsum-i_union-le f λ (b : Bol). if b ≡ᵖ true then s else t))
 
   pub tsum-eq-add-tsum-ite {ℓ} : {β : Type ℓ} ⦃cβ : Coded β⦄ {f : β → ℝ≥0∞} (b : β)
       → ∑' f ≡ f b + ∑' λ (x : β). ifᶜ x ≡ᵖ b then 𝟘 else f x
@@ -820,7 +820,7 @@ pub mod EnnReal where
 
   pub mod Tendsto where
     pub sum-Nat-add : (f : ℕ → ℝ≥0∞) (hf : ∑' f ≢ ∞)
-        → Root.Tendsto (λ (i : ℕ). ∑' λ (k : ℕ). f (k + i)) at_top (𝓝 𝟘)
+        → Rot.Tendsto (λ (i : ℕ). ∑' λ (k : ℕ). f (k + i)) at_top (𝓝 𝟘)
     sum-Nat-add f hf =
         obtain
           (CanLift.prf ⦃i = Pi.can_lift ℕ (λ _. ℝ≥0∞) (λ _. ℝ≥0) (λ _. ↑ℝ≥0∞◌) λ _ x. x ≢ᵖ ∞⦄ f

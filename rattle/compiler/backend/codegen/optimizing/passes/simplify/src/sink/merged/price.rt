@@ -3,8 +3,8 @@
 
 //! Drops the groups that can't be written, and those that don't pay.
 
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::branches::spans::moves_briefly;
@@ -13,7 +13,7 @@ use crate::sink::merged::search::around;
 use crate::sink::merged::shapes::{Parts, Shape, is_one, number_of};
 use crate::sink::merged::shares::{gives_small, is_past, raised};
 use crate::sink::merged::{
-    GROUPS, NONE, Tables, dst_of, end_of, is_loop, line, list_end, list_reads, list_writes,
+    GROUPS, NONE, Tables, dst_of, end_of, is_lop, line, list_end, list_reads, list_writes,
 };
 use ids::{Label, Run};
 use machine::{Float, Width};
@@ -25,7 +25,7 @@ use support::word;
 
 const LEAST_GAIN: i64 = 24;
 
-/// The same for groups with no line in a loop.
+/// The same for groups with no line in a lop.
 const LEAST_GAIN_ONCE: i64 = 6;
 
 /// What it costs to take a number out of its word, and to make a word of two.
@@ -36,7 +36,7 @@ const GATHERS: i64 = 7;
 /// How many lines of a turn run at a time.
 const AT_ONCE: u32 = 4;
 
-/// A shorter chain outside a loop runs beside the lines around it.
+/// A shorter chain outside a lop runs beside the lines around it.
 const LONG: u16 = 48;
 
 const RANKS: usize = 64;
@@ -44,7 +44,7 @@ const RANKS: usize = 64;
 const ROUNDS: u32 = 8;
 
 /// Whether the block has moves alone, and may go on to `b`.
-fn hands_to(f: &Func, from: Label, b: usize) -> bool {
+fn hands_to(f: &Func, from: Label, b: usize) -> bol {
     let term = f.blocks[from.id as usize % BLOCKS].term;
     let leads = match term {
         Term::Jump { to } => to.id as usize == b,
@@ -78,7 +78,7 @@ fn weight(depth: u8) -> i64 {
 }
 
 impl Tables {
-    pub fn root(&self, g: u16) -> u16 {
+    pub fn rot(&self, g: u16) -> u16 {
         let mut at = g;
         for _step in 0..GROUPS {
             let above = self.groups[at as usize % GROUPS].parent;
@@ -95,12 +95,12 @@ impl Tables {
         if other == NONE {
             return;
         }
-        let (x, y) = (self.root(g), self.root(other));
+        let (x, y) = (self.rot(g), self.rot(other));
         if x != y {
             self.groups[x as usize % GROUPS].parent = y;
             self.add_gain(y, self.groups[x as usize % GROUPS].gain);
-            self.groups[y as usize % GROUPS].is_in_loop |= self.groups[x as usize
-                % GROUPS].is_in_loop;
+            self.groups[y as usize % GROUPS].is_in_lop |= self.groups[x as usize
+                % GROUPS].is_in_lop;
         }
     }
 
@@ -110,8 +110,8 @@ impl Tables {
     }
 
     fn add_gain(&mut self, g: u16, gain: i64) {
-        let root = self.root(g) as usize % GROUPS;
-        self.groups[root].gain = self.groups[root].gain.saturating_add(gain);
+        let rot = self.rot(g) as usize % GROUPS;
+        self.groups[rot].gain = self.groups[rot].gain.saturating_add(gain);
     }
 
     pub fn drop_one(&mut self, g: u16) {
@@ -141,7 +141,7 @@ impl Tables {
         })
     }
 
-    pub fn is_small(&self, a: Operand, w: Width) -> bool {
+    pub fn is_small(&self, a: Operand, w: Width) -> bol {
         match a {
             Operand::Imm { bits } => bits <= word::mask(w),
             Operand::Reg { .. } => {
@@ -152,7 +152,7 @@ impl Tables {
         }
     }
 
-    fn stays_small(&self, inst: Inst, w: Width) -> bool {
+    fn stays_small(&self, inst: Inst, w: Width) -> bol {
         match inst {
             Inst::Move { src, .. } => self.is_small(src, w),
             Inst::Select { yes, no, .. } => self.is_small(yes, w) && self.is_small(no, w),
@@ -160,8 +160,8 @@ impl Tables {
         }
     }
 
-    /// Whether the register's word is made no sooner than that of the group with this span.
-    fn ends_after(&self, r: Reg, span: Run) -> bool {
+    /// Whether the register's word is made no soner than that of the group with this span.
+    fn ends_after(&self, r: Reg, span: Run) -> bol {
         let g = self.group_of(reg(r));
         if g == NONE {
             return false;
@@ -173,8 +173,8 @@ impl Tables {
     }
 
     /// Whether a register that the row reads is written again in the span, or its word after it.
-    fn come_late(&self, list: &Regs, row: u32, span: Run) -> bool
-        requires { Room_ list.now }
+    fn come_late(&self, list: &Regs, row: u32, span: Run) -> bol
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             let r = list.regs[k];
@@ -190,7 +190,7 @@ impl Tables {
     }
 
     fn drop_listed(&mut self, list: &Regs)
-        requires { Room_ list.now }
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             let g = self.group_of(reg(list.regs[k]));
@@ -201,9 +201,9 @@ impl Tables {
     }
 
     /// Whether a line in the span ends what the group's lines say.
-    fn is_disturbed(&self, f: &Func, g: u16, span: Run, list: &mut Regs) -> bool
-        requires { Good f.now × Room_ list.old }
-        ensures { Room_ list.new }
+    fn is_disturbed(&self, f: &Func, g: u16, span: Run, list: &mut Regs) -> bol
+        requires { God f.now × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         let mut needs_memory = false;
         for row in span.first..end_of(span).saturating_add(1) {
@@ -224,8 +224,8 @@ impl Tables {
     }
 
     fn validate(&mut self, f: &Func, set: &LaneSet, insts: Run, list: &mut Regs)
-        requires { Good f.now × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         for row in insts.first..end_of(insts) {
             let inst = line(f, row);
@@ -292,19 +292,19 @@ impl Tables {
         }
     }
 
-    /// Whether another block writes it. What spreads it can then leave a loop.
-    pub fn is_from_outside(&self, a: Operand) -> bool {
+    /// Whether another block writes it. What spreads it can then leave a lop.
+    pub fn is_from_outside(&self, a: Operand) -> bol {
         matches!(a, Operand::Reg { reg } if self.here(reg) == u32::MAX)
     }
 
-    pub fn is_in_word(&self, a: Operand) -> bool {
+    pub fn is_in_word(&self, a: Operand) -> bol {
         let g = self.group_of(a);
         g != NONE && self.groups[g as usize % GROUPS].w == Width::W32
     }
 
     /// What it costs that a line which stays reads these.
-    fn take_all(&mut self, list: &Regs, row: u32, weight: i64, is_store: bool)
-        requires { Room_ list.now }
+    fn take_all(&mut self, list: &Regs, row: u32, weight: i64, is_store: bol)
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             let g = self.group_of(reg(list.regs[k]));
@@ -324,7 +324,7 @@ impl Tables {
         }
     }
 
-    fn is_early(&self, g: u16, row: u32) -> bool {
+    fn is_early(&self, g: u16, row: u32) -> bol {
         if self.groups[g as usize % GROUPS].w == Width::W64 {
             return self.parts_row(g, row);
         }
@@ -401,7 +401,7 @@ impl Tables {
         (g != NONE && stays && !self.is_early(g, row)).then_some(reg(rhs))
     }
 
-    fn gain_of(&mut self, set: &LaneSet, g: u16, shape: Shape, pairs: bool) -> i64 {
+    fn gain_of(&mut self, set: &LaneSet, g: u16, shape: Shape, pairs: bol) -> i64 {
         let w = self.groups[g as usize % GROUPS].w;
         let lines = (lanes_of(w) * if pairs { 2 } else { 1 }) as i64;
         let mut saved = lines.saturating_sub(1);
@@ -440,7 +440,7 @@ impl Tables {
         }
     }
 
-    fn is_raised(&self, f: &Func, dst: Reg) -> bool {
+    fn is_raised(&self, f: &Func, dst: Reg) -> bol {
         if self.uses[dst.id as usize % REGS] == 0 {
             return false;
         }
@@ -456,7 +456,7 @@ impl Tables {
     }
 
     /// Whether the word's line does the work of the line, which may then go.
-    pub fn is_covered(&self, f: &Func, set: &LaneSet, inst: Inst) -> bool {
+    pub fn is_covered(&self, f: &Func, set: &LaneSet, inst: Inst) -> bol {
         let Some(dst) = dst_of(&inst) else {
             return false;
         };
@@ -491,7 +491,7 @@ impl Tables {
     }
 
     /// Whether a narrow store that stays writes into the word, for which its load would wait.
-    fn waits_for_store(&self, f: &Func, near: Run, word: Addr) -> bool {
+    fn waits_for_store(&self, f: &Func, near: Run, word: Addr) -> bol {
         let (all, in_place) = self.stored_into(f, near, word);
         in_place < all
     }
@@ -513,13 +513,13 @@ impl Tables {
         (deep, flat)
     }
 
-    fn is_carried(&self, a: Operand) -> bool {
+    fn is_carried(&self, a: Operand) -> bol {
         matches!(a, Operand::Reg { reg } if self.writers[reg.id as usize % REGS] > 1)
     }
 
     /// Notes the group's depth, and returns that of what it hands to the next turn. Where `starts`,
     /// a chain may begin and end at it.
-    fn deepen(&mut self, set: &LaneSet, g: u16, shape: Shape, starts: bool) -> (u16, u16) {
+    fn deepen(&mut self, set: &LaneSet, g: u16, shape: Shape, starts: bol) -> (u16, u16) {
         let group = self.groups[g as usize % GROUPS];
         // A line on lanes may take two cycles, which narrow lanes make up for.
         let slow = if group.w == Width::W64 { 2 } else { 1 };
@@ -571,7 +571,7 @@ impl Tables {
     /// A turn, or a long block, waits for its longest chain, and lines one by one run several at a
     /// time.
     /// With `hands`, another block hands the numbers on, so each chain counts.
-    fn bar_long_chains(&mut self, f: &Func, set: &LaneSet, repeats: bool, hands: bool) {
+    fn bar_long_chains(&mut self, f: &Func, set: &LaneSet, repeats: bol, hands: bol) {
         let insts = self.rows;
         let (mut deep, mut flat, mut lines) = (0u16, 0u16, 0u32);
         for row in insts.first..end_of(insts) {
@@ -626,7 +626,7 @@ impl Tables {
 
     /// Whether most words of these rows have a mate: one for the other half of a register, which is
     /// as many lines from the block's start.
-    fn come_in_pairs(&mut self, f: &Func, set: &LaneSet, insts: Run) -> bool {
+    fn come_in_pairs(&mut self, f: &Func, set: &LaneSet, insts: Run) -> bol {
         let mut halves = [[0u32; 2]; RANKS];
         for row in insts.first..end_of(insts) {
             if let Some(dst) = dst_of(&line(f, row))
@@ -654,8 +654,8 @@ impl Tables {
     }
 
     fn weigh(&mut self, f: &Func, set: &LaneSet, b: usize, weight: i64, list: &mut Regs)
-        requires { Good f.now × (b < f.now.nblocks) × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × (b < f.now.nblocks) × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         let insts = f.blocks[b].insts;
         let pairs = self.come_in_pairs(f, set, insts);
@@ -689,7 +689,7 @@ impl Tables {
                 }
                 let gain = self.gain_of(set, g, shape, pairs);
                 self.add_gain(g, gain.saturating_mul(weight));
-                self.groups[self.root(g) as usize % GROUPS].is_in_loop |= weight > 1;
+                self.groups[self.rot(g) as usize % GROUPS].is_in_lop |= weight > 1;
             }
         }
         list_end(f, b, list);
@@ -697,7 +697,7 @@ impl Tables {
     }
 
     /// Whether the line stores a member at its own width.
-    pub fn stores_part(&self, inst: Inst) -> bool {
+    pub fn stores_part(&self, inst: Inst) -> bol {
         match inst {
             Inst::Store { w, src, .. } => {
                 let g = self.group_of(src);
@@ -707,7 +707,7 @@ impl Tables {
         }
     }
 
-    fn drop_barred(&mut self) -> bool {
+    fn drop_barred(&mut self) -> bol {
         let mut any = false;
         for g in 0..self.ngroups {
             let group = self.groups[g % GROUPS];
@@ -720,46 +720,46 @@ impl Tables {
     }
 
     fn drop_costly(&mut self, f: &Func, a: &Analyses, set: &LaneSet, list: &mut Regs)
-        requires { Good f.now × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         for g in 0..self.ngroups {
             self.groups[g % GROUPS].parent = (g % GROUPS) as u16;
             self.groups[g % GROUPS].gain = 0;
-            self.groups[g % GROUPS].is_in_loop = false;
+            self.groups[g % GROUPS].is_in_lop = false;
             self.groups[g % GROUPS].deep = 0;
             self.groups[g % GROUPS].flat = 0;
         }
         self.keep_lone(f, a, set, list);
         for b in 0..f.nblocks {
             self.enter(f, f.blocks[b].insts);
-            self.weigh(f, set, b, weight(a.loops.depth[b]), list);
+            self.weigh(f, set, b, weight(a.lops.depth[b]), list);
             let round = way_round(f, b);
             if let Some(by) = round {
                 self.start_chains(f, by);
             }
             let hands = round.is_some();
-            self.bar_long_chains(f, set, hands || is_loop(f, b), hands);
+            self.bar_long_chains(f, set, hands || is_lop(f, b), hands);
         }
         if self.drop_barred() {
             return;
         }
         for g in 0..self.ngroups {
-            let root = self.groups[self.root((g % GROUPS) as u16) as usize % GROUPS];
-            let least = if root.is_in_loop {
+            let rot = self.groups[self.rot((g % GROUPS) as u16) as usize % GROUPS];
+            let least = if rot.is_in_lop {
                 LEAST_GAIN
             } else {
                 LEAST_GAIN_ONCE
             };
-            if !self.groups[g % GROUPS].is_dropped && root.gain < least {
+            if !self.groups[g % GROUPS].is_dropped && rot.gain < least {
                 self.drop_group((g % GROUPS) as u16);
             }
         }
     }
 
     /// Returns whether some groups are left.
-    pub fn settle(&mut self, f: &Func, a: &Analyses, set: &LaneSet) -> bool
-        requires { Good f.now }
+    pub fn settle(&mut self, f: &Func, a: &Analyses, set: &LaneSet) -> bol
+        requires { God f.now }
     {
         let mut list = Regs::new();
         for _round in 0..ROUNDS {
@@ -782,7 +782,7 @@ impl Tables {
         false
     }
 
-    fn any_left(&self) -> bool {
+    fn any_left(&self) -> bol {
         let mut any = false;
         for g in 0..self.ngroups {
             any |= !self.groups[g % GROUPS].is_dropped;

@@ -26,7 +26,7 @@ pub enum RawLevel {
     Max(Box<RawLevel>, Box<RawLevel>),
 }
 
-/// Freed by a loop, as [`Raw`] is.
+/// Freed by a lop, as [`Raw`] is.
 impl Drop for RawLevel {
     fn drop(&mut self) {
         fn take(l: &mut RawLevel, todo: &mut Vec<RawLevel>) {
@@ -122,7 +122,7 @@ pub enum Raw {
     /// `[ φ ]` and `*`.
     PrfTy(Box<Raw>, Span),
     Star(Span),
-    /// `λ [φ]. t` — abstraction over a proof of `φ`.
+    /// `λ [φ]. t` — abstraction over a prof of `φ`.
     LamP(Box<Raw>, Box<Raw>, Span),
     /// `Ext (i j. A) [φ₁ ↦ u₁ | …]` — the n-ary extension type; the binders scope over `A` AND the
     /// faces (`docs/kernel/extension-types.md`).
@@ -213,9 +213,9 @@ impl Drop for Raw {
 }
 
 /// Move `r`'s direct subterms onto `out`, leaving hole leaves in the boxes and the vectors empty
-/// (a child that is already a childless leaf is left where it is: nothing below it to unhook).
+/// (a child that is already a childless leaf is left where it is: nothing below it to unhok).
 fn take_children(r: &mut Raw, out: &mut Vec<Raw>) {
-    fn leaf(r: &Raw) -> bool {
+    fn leaf(r: &Raw) -> bol {
         matches!(
             r,
             Raw::Var(..)
@@ -415,7 +415,7 @@ pub struct DataClause {
     /// telescope (possibly empty; always empty for a `record`) ending in the universe, read in
     /// the scope of the parameters. In the per-sort form `data A (ps) : T₁ | B : T₂` one entry
     /// per name in `names` (the universes must agree); in the shared form `data A | B (ps) : T`
-    /// ONE entry, every sort's ([`DataClause::sort_ty`] does the lookup either way).
+    /// ONE entry, every sort's ([`DataClause::sort_ty`] does the lokup either way).
     pub sort_tys: Vec<Raw>,
     pub cons: Vec<(String, Span, Raw)>,
     pub span: Span,

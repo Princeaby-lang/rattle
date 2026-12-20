@@ -3,7 +3,7 @@
 
 //! An order of the window's lines in which each pack stands together.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::sink::packs::check::are_apart;
 use crate::sink::packs::{LANES, NONE, PACKS, WINDOW};
@@ -23,7 +23,7 @@ pub struct Tables {
     pub len: usize,
 }
 
-fn has(set: &Set, at: usize) -> bool {
+fn has(set: &Set, at: usize) -> bol {
     set[at / 64 % WORDS] >> (at % 64) & 1 == 1
 }
 
@@ -32,7 +32,7 @@ impl Tables {
         self.order[k % WINDOW]
     }
 
-    fn is_ready(&self, at: usize) -> bool {
+    fn is_ready(&self, at: usize) -> bol {
         for w in 0..WORDS {
             if self.waits[at % WINDOW][w] & !self.done[w] != 0 {
                 return false;
@@ -71,7 +71,7 @@ impl Tables {
 
 impl crate::sink::packs::Tables {
     /// Places the line with its pack, if they wait for nothing.
-    fn place_if_ready(&mut self, at: usize) -> bool {
+    fn place_if_ready(&mut self, at: usize) -> bol {
         let id = self.pack_of[at % WINDOW];
         if id == NONE {
             let ready = self.order.is_ready(at);
@@ -112,7 +112,7 @@ impl crate::sink::packs::Tables {
 
     /// Places the line, or one that it waits for. Other lines stay back, so that few words wait in
     /// registers.
-    fn place_next(&mut self, from: usize) -> bool {
+    fn place_next(&mut self, from: usize) -> bol {
         let mut at = from;
         for counter in 0..self.len {
             if self.place_if_ready(at) {
@@ -136,8 +136,8 @@ impl crate::sink::packs::Tables {
     }
 
     /// Returns whether there is such an order.
-    pub fn arrange(&mut self, f: &Func) -> bool
-        requires { Good f.now }
+    pub fn arrange(&mut self, f: &Func) -> bol
+        requires { God f.now }
     {
         let mut list = Regs::new();
         let tail = self.last_moves(f);

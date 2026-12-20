@@ -51,7 +51,7 @@ fn check_bound(items: &Items, table: &Table, bound: Ty) -> Result<(), Error>
 }
 
 /// It skips a part that is fixed to another witness, since its types are then that one's.
-fn leads_to_family(items: &Items, table: &Table, bound: Ty) -> bool {
+fn leads_to_family(items: &Items, table: &Table, bound: Ty) -> bol {
     // Each is a trait, and a bound in its table.
     let (mut reached, mut members) = (Vec::new(), Members::new());
     if has_own_family(items, table, bound, &mut reached, &mut members) {
@@ -76,7 +76,7 @@ fn has_own_family(
     bound: Ty,
     reached: &mut Vec<(ItemId, Ty)>,
     members: &mut Members<(ItemId, Ty)>,
-) -> bool {
+) -> bol {
     if table.has(bound)
         && let Some(id) = trait_in(table.head_at(bound))
         && let Some(item) = items.find(id)
@@ -96,7 +96,7 @@ fn has_own_family(
     true
 }
 
-fn fixes_witness(table: &Table, bound: Ty, index: usize) -> bool
+fn fixes_witness(table: &Table, bound: Ty, index: usize) -> bol
     requires { Has table.now bound }
 {
     for &child in table.children_at(bound) {
@@ -133,8 +133,8 @@ fn check_depths(item: &Item) -> Result<(), Error>
         return Ok(());
     }
 
-    for &root in outermost_types(item).as_slice() {
-        match count_at(missing.as_slice(), root) {
+    for &rot in outermost_types(item).as_slice() {
+        match count_at(missing.as_slice(), rot) {
             0 => {}
             UNBOUND => return Err(Error::UndecidedLifetime),
             _ => return Err(Error::HigherRankedProjection),
@@ -222,7 +222,7 @@ fn check_projections(items: &Items, item: &Item) -> Result<(), Error>
 }
 
 /// `earlier` has the answers for the types before this one.
-fn has_bound_projection(items: &Items, item: &Item, ty: Ty, earlier: &[bool]) -> Result<bool, Error>
+fn has_bound_projection(items: &Items, item: &Item, ty: Ty, earlier: &[bol]) -> Result<bol, Error>
     requires item { IsIn items.now item.now }
     requires has { Has item.now.table ty }
 {
@@ -241,7 +241,7 @@ fn has_bound_projection(items: &Items, item: &Item, ty: Ty, earlier: &[bool]) ->
 
 /// Whether the child at this position mustn't have such a type. Once its value is known, nothing says
 /// which of its lifetimes a signature around it binds.
-fn is_in_signature(items: &Items, head: Head, position: usize) -> bool {
+fn is_in_signature(items: &Items, head: Head, position: usize) -> bol {
     match head {
         Head::Function { .. } | Head::Dyn => true,
         Head::Bound {
@@ -253,14 +253,14 @@ fn is_in_signature(items: &Items, head: Head, position: usize) -> bool {
     }
 }
 
-fn is_callable(items: &Items, trait_id: ItemId) -> bool {
+fn is_callable(items: &Items, trait_id: ItemId) -> bol {
     let id = Some(trait_id);
     id == items.lang(LangItem::Fn)
         || id == items.lang(LangItem::FnMut)
         || id == items.lang(LangItem::FnOnce)
 }
 
-fn is_marked(depends: &[bool], ty: Ty) -> bool {
+fn is_marked(depends: &[bol], ty: Ty) -> bol {
     matches!(depends.get(ty.index() as usize), Some(true))
 }
 
@@ -312,7 +312,7 @@ fn types_outside_bounds(item: &Item) -> SmallVec<Ty> {
 }
 
 /// It is an error if the type doesn't name the lifetimes that it is at.
-fn is_bound_projection(items: &Items, item: &Item, ty: Ty) -> Result<bool, Error>
+fn is_bound_projection(items: &Items, item: &Item, ty: Ty) -> Result<bol, Error>
     requires item { IsIn items.now item.now }
     requires has { Has item.now.table ty }
 {
@@ -340,14 +340,14 @@ struct Shown {
     /// How many lifetimes its own `for<..>` takes.
     taken: u32,
     /// Whether it is a part of a witness that takes any.
-    is_under_binder: bool,
+    is_under_binder: bol,
     /// Whether each part on the way names those.
-    is_named: bool,
+    is_named: bol,
 }
 
 impl Shown {
     /// For a part that is taken from this witness at so many lifetimes.
-    fn is_named_by(self, count: usize) -> bool {
+    fn is_named_by(self, count: usize) -> bol {
         self.is_named && (self.taken == 0 || count == self.taken as usize)
     }
 }
@@ -373,14 +373,14 @@ fn shown_by(items: &Items, item: &Item, witness: Ty) -> Option<Shown>
         start = *item.table().children_at(start).first()?;
     }
 
-    let mut shown = shown_by_root(items, item, start)?;
+    let mut shown = shown_by_rot(items, item, start)?;
     while let Some((part, count)) = route.pop() {
         shown = shown_by_part(items, shown, part, count)?;
     }
     Some(shown)
 }
 
-fn shown_by_root(items: &Items, item: &Item, witness: Ty) -> Option<Shown>
+fn shown_by_rot(items: &Items, item: &Item, witness: Ty) -> Option<Shown>
     requires item { IsIn items.now item.now }
     requires has { Has item.now.table witness }
     ensures { IfSome result (λ it. IsTrait items.now it.trait_id) }

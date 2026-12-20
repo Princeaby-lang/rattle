@@ -2,13 +2,13 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Linux. A call or flag that `syscall` does not cover and a bad pointer given to a call are
 -- undefined, unless a definition gives the error, as for `unassigned` numbers, `probeReadable`,
--- `failIfFaults` and `marshalFault`. A fault on an access that is `unspecified` is undefined too,
+-- `failIfFaults` and `marshalFault`. A fault on an access that is `unspecified` is undefined to,
 -- unless `pageFault` serves it.
 use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, [], addNat, eqBits, eqList, eqNat, max, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
+  Bol, Nat, [], addNat, eqBits, eqList, eqNat, max, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
   ◌+◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Control.{Flags-ofBits, SystemFlags-toBits}
@@ -82,7 +82,7 @@ use X86User.Machine.KernelProg.{KernelReq, ◌>>=◌, ◌>>◌}
 -- Numbers of no call. Besides `Sysno.unimplemented`, Linux skips 337 to 423 and has none from
 -- `calls` up. Left out are those of x32, which adds `X32_SYSCALL_BIT` and has calls of its own up
 -- to 547.
-unfoldable pub unassigned : (calls number : Nat) → Bool
+unfoldable pub unassigned : (calls number : Nat) → Bol
 unassigned calls number =
     List.contains Sysno.unimplemented number
     || (337 ≤ᵇ number && number <ᵇ 424)
@@ -97,7 +97,7 @@ dispatch A scope i u = elim (Sysno.decode (callNumber u)) [
   | some rseq ↦ do rseqReturn i u (← toWord (doSyscall A scope i u rseq))
   | some call ↦ do syscallReturn i u (← toWord (doSyscall A scope i u call))
   | none ↦ do
-    demand (unassigned (← get).boot.calls (callNumber u))
+    demand (unassigned (← get).bot.calls (callNumber u))
     syscallReturn i u (negErrno ENOSYS)
 ]
 
@@ -180,7 +180,7 @@ unfoldable pub pageFault :
 pageFault A i u la acc = do
   x ← get
   let page = pageOf la
-  if Option.isSome (AddressSpace.lookup (State.space x) acc.kind (Bits.toNat la))
+  if Option.isSome (AddressSpace.lokup (State.space x) acc.kind (Bits.toNat la))
       then do faultIn A (record { first = page; count = 1 }); exitToUser i u
       else if readsBreakpointGate la acc then breakpoint i u
       else if readsUserCodeEntry la acc then iret A i u

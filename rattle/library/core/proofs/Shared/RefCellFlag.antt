@@ -26,7 +26,7 @@ from RattleOwnership.Meaning {𝓁} use mean, shared
 from RattleOwnership.Model use Model, left_of, nil, number, number_of, pair, right_of
 from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_parent
+from RattleOwnership.Profs.Lifetime use ⊑_parent
 from RattleOwnership.References use mut
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -39,12 +39,12 @@ from RattleSep.Places.Laws {𝓁} use points_typed
 from RattleSep.Script {𝓁} use putting_off, resuming, ◌▸◌
 from RattleSep.Statements.Scalars use typed_int
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono, rotate, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use
     alive_join, alive_split, atom_ends, atom_join, atom_split, dead_by_atom
@@ -57,8 +57,8 @@ from RattleTypes.Rules.Loans {𝓁} use new_atom
 from RattleTypes.Rules.Ownership {𝓁} use share, shared_twice
 from RattleTypes.Setting {𝓁} use ghost_variable
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌≡◌
 
@@ -91,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
   abbrev writers_at : (ν γ count : ℕ) → Assertion
   writers_at ν γ count = counted (fwriting s ν γ) γ count ∗ mean (fcontent_after T s ν)
 
-  abbrev when : (is_writing : Bool) → ℕ → Assertion
+  abbrev when : (is_writing : Bol) → ℕ → Assertion
   when b flag = mean (cond b (with_writers T s (4294967296 - flag)) (with_readers T s flag))
 
   phase_laws : (ν γ : ℕ) → Fractional (fphase s ν γ)
@@ -122,10 +122,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     have [ "place" ] [ "place" ] (place_lent x s.value T ⨾ alone)
     update [ "opened", "place" ] [ "borrow", "later", "alive" ] (
         lend_one G emp σ any_value (flent_place T whole x s.value)
-          (⊑_parent {a = ν} {α = s.lifetime}) (first _ ⨾ choosing _ x (lent_place x s.value T)))
+          (⊑_parent {a = ν} {α = s.lifetime}) (first _ ⨾ chosing _ x (lent_place x s.value T)))
     update [ "borrow" ] [ "shared" ] (share _ _ T whole x s.value)
     have [ "counted", "shared", "later" ] [ "state" ]
-        (choosing _ (ν, γ, x) itself ⨾ same (readers 0))
+        (chosing _ (ν, γ, x) itself ⨾ same (readers 0))
     finish [ "state", "alive" ] itself
 
   one_more_reader : (count : ℕ) → readers count ⊢ readers (suc count) ∗ a_reader
@@ -135,9 +135,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
         (count_up {Φ = fphase s z.0 z.1} (phase_laws z.0 z.1) z.1 count)
     have [ "shared" ] [ "shared", "mine" ] (shared_twice _ _ _ _)
     have [ "counted", "shared", "later" ] [ "state" ] itself
-    exact [ "state", "piece", "mine" ] (mono (choosing _ z itself) (choosing _ z itself))
+    exact [ "state", "piece", "mine" ] (mono (chosing _ z itself) (chosing _ z itself))
 
-  one_less_reader : (ν γ flag : ℕ) (b : Bool)
+  one_less_reader : (ν γ flag : ℕ) (b : Bol)
       → when b flag ∗ piece (fphase s ν γ) γ
         ⊢ exists λ (z : (left : ℕ) × (suc left ≡ flag) × (b ≡ false)). readers z.0
   one_less_reader ν γ flag true = by do
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     have [ "counted", "piece" ] [ "counted" ]
         (count_down {Φ = fphase s z.0 z.1} (phase_laws z.0 z.1) z.1 count)
     left ← obtain "counted" itself
-    exact [ "counted", "rest" ] (choosing _ (left.0, left.1, refl) (choosing _ z itself))
+    exact [ "counted", "rest" ] (chosing _ (left.0, left.1, refl) (chosing _ z itself))
 
   readers_end : readers 0 ⇛ content ∗ whole_phase
   readers_end = by do
@@ -205,10 +205,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     have [ "place" ] [ "name", "referent" ] (mono itself alone)
     update [ "opened", "referent" ] [ "borrow", "later", "alive" ] (
         lend_one G emp σ any_value (freferent T δ s.value) (⊑_parent {a = ν} {α = s.lifetime})
-          (first _ ⨾ for_each λ y. choosing _ y (first _)))
+          (first _ ⨾ for_each λ y. chosing _ y (first _)))
     have [ "counted", "later" ] [ "state" ] itself
     have [ "name", "borrow" ] [ "value" ] itself
-    finish [ "state", "value", "alive" ] (choosing _ (ν, γ, δ, x) itself)
+    finish [ "state", "value", "alive" ] (chosing _ (ν, γ, δ, x) itself)
 
   one_more_writer :
       (ν γ count : ℕ) → writers_at ν γ count ⊢ writers_at ν γ (suc count) ∗ exists (writers_piece ν)
@@ -219,10 +219,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     i ← obtain "piece" itself
     have [ "counted", "later" ] [ "state" ] itself
     exact [ "state", "piece" ]
-        (mono itself (choosing (writers_piece ν) (γ, i) (assoc _ _ _ ⨾ comm _ _)))
+        (mono itself (chosing (writers_piece ν) (γ, i) (assoc _ _ _ ⨾ comm _ _)))
 
   -- A writer's piece shows that the flag counts writers, and whose.
-  with_its_writers : (ν : ℕ) (k : Piece) (flag : ℕ) (b : Bool)
+  with_its_writers : (ν : ℕ) (k : Piece) (flag : ℕ) (b : Bol)
       → when b flag ∗ writers_piece ν k
         ⊢ exists λ (_ : b ≡ true). writers_at ν k.0 (4294967296 - flag) ∗ writers_piece ν k
   with_its_writers ν k flag true = by do
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
           (λ x.
             writers_at (number_of (left_of (left_of x))) (number_of (right_of (left_of x))) count)
           e)
-    exact [ "state", "piece" ] (choosing _ refl itself)
+    exact [ "state", "piece" ] (chosing _ refl itself)
   with_its_writers _ _ count false = by do
     from [ "state", "writing", "_" ]
     z ← obtain "state" itself
@@ -278,7 +278,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
               ▸ entailed (
                   for_each λ z.
                     mono
-                      (as_many_writers z.0 z.1 (4294967296 - flag) ⨾ choosing _ (z.0, z.1) itself)
+                      (as_many_writers z.0 z.1 (4294967296 - flag) ⨾ chosing _ (z.0, z.1) itself)
                       (second _))
           | false ↦ new_phase G σ live ▸ entailed (mono (with_as_many flag) itself)
         ]
@@ -299,7 +299,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
   from_writers ν γ count flag large is_count =
       let e : true ≡ leb max_writers flag = grind in
       along (writers_at ν γ) is_count
-      ⨾ choosing _ (ν, γ) itself
+      ⨾ chosing _ (ν, γ) itself
       ⨾ same (when true flag)
       ⨾ along (λ b. when b flag) e
 
@@ -321,7 +321,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
         let is_new : left ≡ count - 1 = omega only is_less in
         let has_one : 1 ≤ count = omega only is_less in
         let small : left < max_writers = grind only (is_less, are_readers) in
-        choosing _ has_one (from_readers left small ⨾ along (λ k. mean (by_flag T s k)) is_new)
+        chosing _ has_one (from_readers left small ⨾ along (λ k. mean (by_flag T s k)) is_new)
 
   pub starts_writing : (σ : Token)
       → σ.lifetime ⊑ s.lifetime
@@ -336,7 +336,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     k ← obtain "piece" itself
     have [ "piece" ] [ "writer", "atom" ] itself
     have [ "state" ] [ "state" ] (from_writers ν γ 1 writing omega omega)
-    have [ "writer", "atom", "value" ] [ "writer" ] (choosing _ (ν, δ, k, x) itself ⨾ same a_writer)
+    have [ "writer", "atom", "value" ] [ "writer" ] (chosing _ (ν, δ, k, x) itself ⨾ same a_writer)
     finish [ "state", "writer", "alive" ] itself
 
   pub splits_writer : (ν : ℕ) (k : Piece) (flag : ℕ)
@@ -344,14 +344,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
       → flag ≤ writing
       → mean (by_flag T s flag) ∗ writers_piece ν k
         ⊢ mean (by_flag T s (flag - 1)) ∗ exists (writers_piece ν) ∗ writers_piece ν k
-  splits_writer ν k flag has_room fits = by do
+  splits_writer ν k flag has_rom fits = by do
     from [ "both" ]
     _ ← obtain "both" (with_its_writers ν k flag (leb max_writers flag))
     have [ "both" ] [ "state", "piece" ] itself
     have [ "state" ] [ "state", "other" ] (one_more_writer ν k.0 (4294967296 - flag))
     have [ "state" ] [ "state" ] (
-        from_writers ν k.0 (suc (4294967296 - flag)) (flag - 1) (omega only has_room)
-          (omega only (has_room, fits)))
+        from_writers ν k.0 (suc (4294967296 - flag)) (flag - 1) (omega only has_rom)
+          (omega only (has_rom, fits)))
     exact [ "state", "other", "piece" ] itself
 
   pub stops_writing : (σ : Token)
@@ -366,7 +366,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
     have [ "both" ] [ "state", "piece" ] itself
     have [ "state" ] [ "counted", "later" ] itself
     have [ "piece" ] [ "piece" ]
-        (comm _ _ ⨾ assoc' _ _ _ ⨾ choosing _ k.1 itself ⨾ same (piece (fwriting s ν k.0) k.0))
+        (comm _ _ ⨾ assoc' _ _ _ ⨾ chosing _ k.1 itself ⨾ same (piece (fwriting s ν k.0) k.0))
     have [ "counted", "piece" ] [ "counted" ]
         (count_down {Φ = fwriting s ν k.0} (writing_laws ν k.0) k.0 (4294967296 - flag))
     (left, is_less) ← obtain "counted" itself
@@ -427,7 +427,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
             update [ "in use", "state", "cells" ] [ "cells", "alive" ]
                 (cell_close S.home 0 s.lifetime (fstate T s) (halved τ) [] refl)
             finish [ "cells", "alive", "spare" ] (mono itself (alive_join τ))))
-    finish [ "word", "state", "spare", "close" ] (choosing _ (flag, fits, σ.0, σ.1) itself)
+    finish [ "word", "state", "spare", "close" ] (chosing _ (flag, fits, σ.0, σ.1) itself)
 
   pub flag_closes : {Q : Assertion} (flag : ℕ) (σ : Token)
       → step_to (world emp) (mean (fstate T s) ∗ alive σ) Q
@@ -436,5 +436,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (s : Sharing) where
           ∗ alive σ
         ⇛ Q
   flag_closes flag σ =
-      entailed (mono itself (assoc' _ _ _ ⨾ mono (choosing _ flag itself) itself))
+      entailed (mono itself (assoc' _ _ _ ⨾ mono (chosing _ flag itself) itself))
       ▸ resuming (mean (fstate T s) ∗ alive σ)

@@ -15,7 +15,7 @@ from Rattle.linux.specs.Lemmas.Follows.Table use clear
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_part, model_row, part_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use as_numbers, found_by_stricter
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
-    AreWithin, buffer_for, guards_sent, has_room, kind_for, names_fit
+    AreWithin, buffer_for, guards_sent, has_rom, kind_for, names_fit
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Invoke use IsRow, invokes
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Passing use word_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use performs, splits_result
@@ -34,15 +34,15 @@ from Rattle.linux.specs.Observe use numbers
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use all, only_if
-from RattleLinux.Proofs use
-    attribute_row, by_attribute, call_of, call_table, indirect_call, kinds_of, room_in
+from RattleLinux.Profs use
+    attribute_row, by_attribute, call_of, call_table, indirect_call, kinds_of, rom_in
 from RattleLists.Cases use both_true, both_true as and_right, by_test
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use no_patch, seen_by
 from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, sent_from, transfers
 from RattleThreads.Machine use by_kernel, entered, gathers, holding, in_kernel
 from RattleThreads.Runs use stays, then_steps
-from RattleX86Words.Proofs.Words use toNat-shr, word_arithmetic
+from RattleX86Words.Profs.Words use toNat-shr, word_arithmetic
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Init use eqBits, ◌==◌
 from X86.State.Regs use UserRegs
@@ -67,44 +67,44 @@ from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 use std.Option
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev its_call : (fills : Bool) → Sysno
+abbrev its_call : (fills : Bol) → Sysno
 its_call fills = cond fills Sysno.getxattrat Sysno.setxattrat
 
-abbrev in_model : (fills : Bool) → Signature
+abbrev in_model : (fills : Bol) → Signature
 in_model fills =
     Option.get_or (Signature-find (its_call fills) [])
       (model_row Sysno.read Result.wide [] Locking.always [] FdUse.keeps)
 
 -- ## A transfer says what its header was
 
-was_found : (word : ℕ → ℕ) (passes is_valid : Bool) (own wants : Transfer)
+was_found : (word : ℕ → ℕ) (passes is_valid : Bol) (own wants : Transfer)
     → if_asked word passes (only_if is_valid own) ≡ some wants
     → (passes ≡ true) × (is_valid ≡ true) × (after_header word own ≡ wants)
 was_found _ true true _ wants same = (refl, refl, some-injective _ wants same)
 was_found _ _ _ _ wants never = absurd (none-ne-some wants never)
 
-abbrev fields_in : (fills : Bool) → Transfer → ℕ × ℕ × ℕ
+abbrev fields_in : (fills : Bol) → Transfer → ℕ × ℕ × ℕ
 fields_in true it =
     ((get_or it.filled 0 (range 0 0)).start, get_or it.arguments 2 0, get_or it.arguments 3 0)
 fields_in false it =
     ((get_or it.sent 3 (range 0 0)).start, get_or it.arguments 3 0, get_or it.arguments 4 0)
 
 mod _ (word own bytes : ℕ → ℕ) where
-  abbrev spread_transfer : (fills : Bool) → Transfer
+  abbrev spread_transfer : (fills : Bol) → Transfer
   spread_transfer fills =
       let row = attribute_row fills in
       transfer_with itself row.name (operands_of itself row own bytes)
 
-  was_spread : (fills : Bool) (wants : Transfer)
+  was_spread : (fills : Bol) (wants : Transfer)
       → find_spread word fills own bytes ≡ some wants
       → (may_ask (attribute_row fills) own ≡ true)
         × (after_header word (spread_transfer fills) ≡ wants)
@@ -116,7 +116,7 @@ mod _ (word own bytes : ℕ → ℕ) where
       let it = was_found word (may_ask row own) is_valid (spread_transfer fills) wants found in
       (it.0, it.2)
 
-  has_fields : (fills : Bool)
+  has_fields : (fills : Bol)
       → fields_in fills (after_header word (spread_transfer fills))
         ≡ (own 4, own 5 % 2 ^ 32, own 6 % 2 ^ 32)
   has_fields true = refl
@@ -127,7 +127,7 @@ mod _ (word own bytes : ℕ → ℕ) where
           rw is_null (ap {B = ℕ × ℕ × ℕ} (λ it. (it, own 5 % 2 ^ 32, own 6 % 2 ^ 32)) is_zero))
         λ not_null. rw not_null
 
-mod _ (word : ℕ → ℕ) (fills : Bool) (wants : Transfer) where
+mod _ (word : ℕ → ℕ) (fills : Bol) (wants : Transfer) where
   abbrev Finds : (bytes : ℕ → ℕ) → Type 0
   Finds bytes = find_attribute word fills bytes ≡ some wants
 
@@ -164,7 +164,7 @@ mod _ (word : ℕ → U64) where
   abbrev seven_words : List U64
   seven_words = map word [ 0, 1, 2, 3, 4, 5, 6 ]
 
-  abbrev given_for : (fills : Bool) → List U64
+  abbrev given_for : (fills : Bol) → List U64
   given_for fills = Signature-words (in_model fills) seven_words
 
   by_computing :
@@ -173,10 +173,10 @@ mod _ (word : ℕ → U64) where
           ≡ some (in_model true))
       × (accepts (in_model true) Sysno.getxattrat seven_words
           ≡ (Param-accepts (word 6) (Param.const 0) && true))
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   by_computing = (refl, refl, refl)
 
-  is_found : (fills : Bool)
+  is_found : (fills : Bol)
       → may_ask (attribute_row fills) (λ i. toNat (word i)) ≡ true
       → Signature-find (its_call fills) seven_words ≡ some (in_model fills)
   unfolding Signature-find accepts
@@ -189,62 +189,62 @@ mod _ (word : ℕ → U64) where
         (λ own e'. (both_true (own.call == Sysno.getxattrat) _ e').0)
         (λ _. by_computing.2 ∙ ap (◌&& true) has_no_flags) by_computing.1
 
-  abbrev has_rooms : (fills : Bool) → Bool
-  has_rooms fills = all (has_room (given_for fills)) (in_model fills).params
+  abbrev has_roms : (fills : Bol) → Bol
+  has_roms fills = all (has_rom (given_for fills)) (in_model fills).params
 
-  the_rooms :
-      (has_rooms false ≡ true)
-      × (has_rooms true ≡ (ltb 0 (toNat (Param-truncate (word 5) Param.int)) && true))
-  unfolding x86_user-specs-Proofs-Unfold-all
-  the_rooms = (refl, refl)
+  the_roms :
+      (has_roms false ≡ true)
+      × (has_roms true ≡ (ltb 0 (toNat (Param-truncate (word 5) Param.int)) && true))
+  unfolding x86_user-specs-Profs-Unfold-all
+  the_roms = (refl, refl)
 
-  has_its_rooms : (fills : Bool)
+  has_its_roms : (fills : Bol)
       → may_ask (attribute_row fills) (λ i. toNat (word i)) ≡ true
-      → has_rooms fills ≡ true
-  has_its_rooms false _ = the_rooms.0
-  has_its_rooms true passes = the_rooms.1 ∙ grind_qf only (passes, truncated (word 5))
+      → has_roms fills ≡ true
+  has_its_roms false _ = the_roms.0
+  has_its_roms true passes = the_roms.1 ∙ grind_qf only (passes, truncated (word 5))
 
   mod _ (old : ℕ → ℕ) where
-    abbrev with_null : (fills is_null : Bool) → List (Operand U64)
+    abbrev with_null : (fills is_null : Bol) → List (Operand U64)
     with_null fills is_null =
         let one =
           λ (i : ℕ). get_or (as_passed toNat (attribute_row fills) word old) i (wide (word i)) in
         let value = cond (not fills && is_null) (wide (word 4)) (one 4) in
         [ one 0, one 1, one 2, one 3, value, one 5, one 6 ]
 
-    abbrev operands_for : (fills : Bool) → List (Operand U64)
+    abbrev operands_for : (fills : Bol) → List (Operand U64)
     operands_for fills = with_null fills (eqb (toNat (word 4)) 0)
 
-    abbrev as_marshaled : (fills : Bool) → List (Operand U64)
+    abbrev as_marshaled : (fills : Bol) → List (Operand U64)
     as_marshaled fills = map (resolved toNat) (
         operands_from toNat word old (argNat (given_for fills)) 0
           (map (kind_for 128) (in_model fills).params))
 
-    abbrev with_size : (fills : Bool) (size : ℕ) → List (Operand U64)
+    abbrev with_size : (fills : Bol) (size : ℕ) → List (Operand U64)
     with_size fills size =
         map (resolved toNat)
           (operands_from toNat word old (λ _. size) 0 (kinds_of (attribute_row fills)))
 
-    same_operands : (fills : Bool) → operands_for fills ≡ as_marshaled fills
-    unfolding x86_user-specs-Proofs-Unfold-all
+    same_operands : (fills : Bol) → operands_for fills ≡ as_marshaled fills
+    unfolding x86_user-specs-Profs-Unfold-all
     same_operands true = ap (with_size true) (sym (truncated (word 5)))
     same_operands false = ap (with_size false) (sym (truncated (word 5)))
 
-    has_no_name : (fills : Bool) → names_fit word old 0 (in_model fills).params ≡ true
-    unfolding x86_user-specs-Proofs-Unfold-all
+    has_no_name : (fills : Bol) → names_fit word old 0 (in_model fills).params ≡ true
+    unfolding x86_user-specs-Profs-Unfold-all
     has_no_name true = refl
     has_no_name false = refl
 
-    same_transfer : (fills : Bool)
+    same_transfer : (fills : Bol)
         → if_valid toNat (attribute_row fills) old (operands_for fills)
           ≡ find_transfer itself (attribute_row fills) (λ i. toNat (word i)) old
     same_transfer true = refl
     same_transfer false =
         by_test (eqb (toNat (word 4)) 0) (λ is_null. rw is_null) λ not_null. rw not_null
 
-    is_row : (fills is_null : Bool)
+    is_row : (fills is_null : Bol)
         → with_null fills is_null ≡ as_marshaled fills
-        → has_rooms fills ≡ true
+        → has_roms fills ≡ true
         → IsRow
             (attribute_row fills)
             (in_model fills)
@@ -252,15 +252,15 @@ mod _ (word : ℕ → U64) where
             (given_for fills)
             old
             (with_null fills is_null)
-    unfolding x86_user-specs-Proofs-Unfold-all call_table
-    is_row false true same rooms = record {
+    unfolding x86_user-specs-Profs-Unfold-all call_table
+    is_row false true same roms = record {
       has_name = refl;
       is_traced = (refl, refl);
       is_listed = (indirect_call (by_attribute false), refl);
       has_kinds = refl;
       has_operands = same;
       are_known = refl;
-      have_room = rooms;
+      have_rom = roms;
       has_no_list = refl;
       in_model = refl;
       are_shown = refl;
@@ -279,14 +279,14 @@ mod _ (word : ℕ → U64) where
       returns_replaced = refl;
       removes = refl;
     }
-    is_row fills _ same rooms = record {
+    is_row fills _ same roms = record {
       has_name = refl;
       is_traced = (refl, refl);
       is_listed = (indirect_call (by_attribute fills), refl);
       has_kinds = refl;
       has_operands = same;
       are_known = refl;
-      have_room = rooms;
+      have_rom = roms;
       has_no_list = refl;
       in_model = refl;
       are_shown = refl;
@@ -306,7 +306,7 @@ mod _ (word : ℕ → U64) where
       removes = refl;
     }
 
-mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fills : Bool) where
+mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fills : Bol) where
   abbrev with_pins : Transfer → List Buffer → Stay setup
   with_pins wants pins =
       record (entering setup id (in_kernel registers (transfers wants) entered)) { pins = pins }
@@ -351,12 +351,12 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fill
             (ap (if_asked held passes) (same_transfer word old fills) ∙ found) in
         let it =
           is_row word old fills (eqb (toNat (word 4)) 0) (same_operands word old fills)
-            (has_its_rooms word fills was_passed) in
+            (has_its_roms word fills was_passed) in
         let have_bytes = (both_true are_filled paths_end is_valid).0 in
         subst Starts is_asked λ sees.
           (ap (λ each. List.any each (State-argMustFault now.kernel given)) it.is_paired
-              ∙ checks_each word given old (room_in row) now.kernel 0 (in_model fills).params
-                  it.are_known it.have_room
+              ∙ checks_each word given old (rom_in row) now.kernel 0 (in_model fills).params
+                  it.are_known it.have_rom
                   (ap (all (is_lendable toNat)) (sym it.has_operands) ∙ have_bytes)
                   (ap (λ each. List.any each (must_fault now.kernel)) (sym it.has_operands)
                     ∙ no_bad_pointer setup (caller wants) sees operands have_bytes
@@ -366,7 +366,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fill
               (holding (sent_from old wants)) calm (part_of wants.filled old) pins now.process.trace
               now.events
               (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
-              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
+              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mod
               (knows_part wants.filled old) λ _ _ holds. holds,
             invokes setup slot id registers it [ range (held 4) 16 ] pins now sees have_bytes
               (has_no_name word old fills)
@@ -413,7 +413,7 @@ is_sixteen word same =
       (BitVec.ext word (ofNat 64 16) (grind_qf only (same, sixteen.0)))
     ∙ sixteen.1
 
-is_passed_on : {allocator : Allocator} (fills : Bool) (slot : ℕ) (context : UserRegs)
+is_passed_on : {allocator : Allocator} (fills : Bol) (slot : ℕ) (context : UserRegs)
     → let word = word_in context in
       doSyscall allocator Scope-alone slot context (call_for (attribute_row fills))
       ≡ xattrAt slot (its_call fills) (word 4) (word 5) (map word [ 0, 1, 2, 3, 4, 5 ])
@@ -422,7 +422,7 @@ is_passed_on true _ _ = refl
 is_passed_on false _ _ = refl
 
 pub serves_attribute :
-    (fills : Bool) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
+    (fills : Bol) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
     (context : UserRegs) (wants : Transfer)
     → let held = λ (i : ℕ). toNat (word_in context i) in
       eqb (held 5) 16 ≡ true

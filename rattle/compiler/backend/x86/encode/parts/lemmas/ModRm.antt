@@ -16,21 +16,21 @@ from RattleLemmas.Widths use FitsSigned, w32
 from RattleX86Decoding.Addresses use
     address_of, address_parts, decoder_state, displacement_parser, scale_of
 from RattleX86Decoding.Heads use IsOrdinary
-from RattleX86Decoding.Proofs.Addresses use reads_with_sib, reads_without_sib
-from RattleX86Decoding.Proofs.Decoding use byte_fields
-from RattleX86Instructions.Proofs.Registers use Gpr-ofNumber_injective
+from RattleX86Decoding.Profs.Addresses use reads_with_sib, reads_without_sib
+from RattleX86Decoding.Profs.Decoding use byte_fields
+from RattleX86Instructions.Profs.Registers use Gpr-ofNumber_injective
 from X86.Base.Bits use Byte, field
 from X86.Config.Config use CpuModel
 use X86.Decode.DecodeM as R
 from X86.Decode.DecodeM use ModrmAddress, PrefixField, TupleType, eqPrefixField
 from X86.Decode.Head use Head
 from X86.Init use eqOption, ◌!=◌, ◌==◌
-from X86.Proofs.Basics use beq_false_of_ne
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Profs.Basics use beq_false_of_ne
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.State.Regs use Gpr, Gpr-ofBits, Gpr-ofNumber, eqGpr
 from X86.Std.List use filter
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, map, ◌∷◌
 from std.Logic use inr, ◌≢◌
 from std.Option use none, some
@@ -76,7 +76,7 @@ pub mode_small : (m : Mem) → mode m < 3
 unfolding mode
 mode_small m = grind_qf
 
-by_mode : (d : ℤ) (rest : List ℕ) (off short : Bool)
+by_mode : (d : ℤ) (rest : List ℕ) (off short : Bol)
     → (off ≡ true → is_zero d ≡ true)
     → (short ≡ true → fits8 d ≡ true)
     → FitsSigned w32 d
@@ -117,8 +117,8 @@ scale_ok : (k : Scale) → scale_of (scale_bits k) ≡ scale k
 scale_ok Scale.X1 = refl
 scale_ok k = refl
 
-mod _ (c : CpuModel) (apx : Bool) (h : Head) (r : ℕ) where
-  abbrev pub with : Mem → Bool → Byte → ℤ → ModrmAddress
+mod _ (c : CpuModel) (apx : Bol) (h : Head) (r : ℕ) where
+  abbrev pub with : Mem → Bol → Byte → ℤ → ModrmAddress
   with m sib s d = address_parts h (first r m) sib s (word d)
 
   unfoldable pub parts : Mem → ModrmAddress
@@ -135,7 +135,7 @@ mod _ (c : CpuModel) (apx : Bool) (h : Head) (r : ℕ) where
   top : (m : Mem) → field (first r m) 6 2 ≡ mode m
   top m = top_field (mode m) r (last m) (omega (mode_small m))
 
-  address_by : (m : Mem) (sib : Bool)
+  address_by : (m : Mem) (sib : Bol)
       → eqb (last m % 8) 4 ≡ sib
       → h.prefix67 ≡ false
       → High m
@@ -173,7 +173,7 @@ mod _ (c : CpuModel) (apx : Bool) (h : Head) (r : ℕ) where
                 (filter (◌!= PrefixField.x4) l)),
             map byte rest)
 
-    finds : (m : Mem) (sib : Bool)
+    finds : (m : Mem) (sib : Bol)
         → eqb (last m % 8) 4 ≡ sib
         → t ≡ TupleType.bytes 1
         → eqb (field (first r m) 6 2) 3 ≡ false

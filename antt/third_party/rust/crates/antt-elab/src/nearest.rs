@@ -17,7 +17,7 @@ pub(crate) struct Near {
     /// how many [`edits`] lie between the two, however each is joined and cased ([`Read::folded`])
     pub(crate) edits: usize,
     /// the two are joined or cased differently as well: more edits lie between them as they are written
-    pub(crate) rejoined: bool,
+    pub(crate) rejoined: bol,
 }
 
 impl Near {
@@ -134,7 +134,7 @@ pub(crate) fn folded(name: &str) -> String {
 }
 
 /// Whether `a` and `b` are at most one edit apart as written. Unlike [`nearest`], this counts a change of case or of a `-`, `_` or `·`.
-pub(crate) fn one_edit(a: &str, b: &str) -> bool {
+pub(crate) fn one_edit(a: &str, b: &str) -> bol {
     let [a, b] = [a, b].map(|it| it.chars().collect::<Vec<_>>());
     edits(&a, &b, 1).is_some()
 }
@@ -147,7 +147,7 @@ pub(crate) fn nearest<'a, T>(
 ) -> Option<(Near, &'a str, T)> {
     let wanted = Read::of(wanted);
     let mut most = most_edits(wanted.folded.len());
-    let (mut best, mut tied): (Option<(Near, &'a str, T)>, bool) = (None, false);
+    let (mut best, mut tied): (Option<(Near, &'a str, T)>, bol) = (None, false);
     for (candidate, with) in candidates {
         let Some(near) = how_near(&wanted, candidate, most) else {
             continue;
@@ -193,7 +193,7 @@ mod tests {
     }
 
     /// How near the one candidate is: its edits, and whether it is otherwise joined or cased as well.
-    fn near(wanted: &str, candidate: &str) -> Option<(usize, bool)> {
+    fn near(wanted: &str, candidate: &str) -> Option<(usize, bol)> {
         super::nearest(wanted, [(candidate, ())].into_iter())
             .map(|(near, ..)| (near.edits, near.rejoined))
     }
@@ -410,7 +410,7 @@ mod tests {
 
     #[test]
     fn what_is_short_or_tied_gets_nothing() {
-        // (too short to bear an edit: these are what an author calls a variable)
+        // (to short to bear an edit: these are what an author calls a variable)
         for (wanted, at_hand) in [("x", "y"), ("n'", "n"), ("not", "no"), ("rec", "Dec")] {
             assert_eq!(nearest(wanted, &[at_hand]), None, "{wanted}");
         }
@@ -449,19 +449,19 @@ mod tests {
         }
         let antt = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut all = Vec::new();
-        for (library, root) in [
+        for (library, rot) in [
             ("std", "lib/src"),
             ("native", "lib/native/src"),
             ("collections", "port/collections/src"),
             ("cubical", "port/cubical/src"),
             ("seplogic", "port/seplogic/src"),
         ] {
-            let (root, mut files) = (antt.join(root), Vec::new());
-            texts(&root, &mut files);
+            let (rot, mut files) = (antt.join(rot), Vec::new());
+            texts(&rot, &mut files);
             for file in files {
                 let inside = file
-                    .strip_prefix(&root)
-                    .expect("under the root")
+                    .strip_prefix(&rot)
+                    .expect("under the rot")
                     .with_extension("");
                 let module = format!("{library}.{}", inside.to_string_lossy().replace('/', "."));
                 let (mut names, mut uses) = (Vec::new(), Vec::new());
@@ -504,7 +504,7 @@ mod tests {
     /// - *one slip:* one letter put in, left out or changed, or two neighbors swapped, anywhere in it. The right name should be given.
     /// - *two slips:* the same, and then once more.
     /// - *absent:* the name itself, taken out of its scope, its siblings left there. Whatever is given is then the name of ANOTHER thing. This is the price of
-    ///   an edit distance: such a name draws a sibling about one time in three. No name has a denser neighborhood than that, and the record has figures for
+    ///   an edit distance: such a name draws a sibling about one time in three. No name has a denser neighborhod than that, and the record has figures for
     ///   thinner ones.
     /// - *fresh:* a word that an author might call a variable and forget to bind. Nothing should be given. Only a word of four letters or more can draw
     ///   more than another casing of itself, so the figure goes by how many of the list are so long: eight of the twenty-four.
@@ -536,7 +536,7 @@ mod tests {
         };
         const FRESH: [&str; 24] = [
             "acc", "rest", "tail", "hyp", "eq1", "lemma3", "aux", "helper", "step", "res", "rec",
-            "val", "key", "lhs", "proof", "base", "idx", "len", "not", "sub", "sum", "map", "cons",
+            "val", "key", "lhs", "prof", "base", "idx", "len", "not", "sub", "sum", "map", "cons",
             "two",
         ];
         // (of each kind: how many were tried, how many got the right name, how many a wrong one)

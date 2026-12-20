@@ -23,9 +23,9 @@ from RattleDenotation.Bulk use bulk_transfer
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Syntax use BulkOp
 use RattleLanguage.Value as Mir
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Option use some
 from std.Path use ◌≡◌
@@ -55,16 +55,16 @@ abbrev pub is_below : Reg → (limit : Word) → Test
 is_below index limit = Test.Int Cond.Ult Width.W64 (Word.Reg index) limit
 
 mod _ (old new : Builder) where
-  abbrev pub BeginsLoop : (limit : Word) → Counted → Type 0
-  BeginsLoop limit loop =
-      (middle : Builder) × StartsAtZero old middle loop.index
-      × Writes middle new (Binds loop.start ▹ SkipsUnless (is_below loop.index limit) loop.done)
+  abbrev pub BeginsLop : (limit : Word) → Counted → Type 0
+  BeginsLop limit lop =
+      (middle : Builder) × StartsAtZero old middle lop.index
+      × Writes middle new (Binds lop.start ▹ SkipsUnless (is_below lop.index limit) lop.done)
 
-  abbrev pub EndsLoop : Counted → Type 0
-  EndsLoop loop =
-      (middle : Builder) × SetsTo old middle loop.index
-        (λ regs. (regs loop.index.id % 2 ^ 64 + 1) % 2 ^ 64)
-      × Writes middle new (EndsWith (Term.Jump loop.start) ▹ Binds loop.done)
+  abbrev pub EndsLop : Counted → Type 0
+  EndsLop lop =
+      (middle : Builder) × SetsTo old middle lop.index
+        (λ regs. (regs lop.index.id % 2 ^ 64 + 1) % 2 ^ 64)
+      × Writes middle new (EndsWith (Term.Jump lop.start) ▹ Binds lop.done)
 
   abbrev pub CopiesBytes : Work → (to from size : Word) → Type 0
   CopiesBytes work to from size =

@@ -48,13 +48,13 @@ from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Syntax use Intrinsic, Ty, u32, u64
 from RattleLanguage.Target use signed_word
 from RattleLanguage.Types use scalar
-from RattleLanguage.Value use Pointer, Value, bool, has_nan, int, ptr, to_function, unit
-from RattleLemmas.Widths use of_bool
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleLanguage.Value use Pointer, Value, bol, has_nan, int, ptr, to_function, unit
+from RattleLemmas.Widths use of_bol
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some, some-injective
@@ -120,7 +120,7 @@ same_count it now regs (_ ∷ words) (_ ∷ values) (_, rest) =
     ap suc (same_count it now regs words values rest)
 same_count _ _ _ _ _ never = absurd never
 
-same_bit : (flag : Bool) → of_bool flag ≡ bit flag
+same_bit : (flag : Bol) → of_bol flag ≡ bit flag
 same_bit true = refl
 same_bit false = refl
 
@@ -389,7 +389,7 @@ mod _ (it : Reader) (taken : Taken) (from to : it.Code) (known : Known) (now : M
             Routine.spawn Runtime.Spawn
             [ ptr (record { address = origin; provenance = to_function origin callee }),
               ptr argument, int u64 (pos size) ]
-            (λ started. some (bool started)) [ first, second, third ] _ spawns refl (λ _. refl) row
+            (λ started. some (bol started)) [ first, second, third ] _ spawns refl (λ _. refl) row
             refl (refl, (refl, (refl, tt)))
             λ _ _ given. ((given.0.1, (given.1.0.1, (given.1.1.0.1, tt))),
               (rw is_entry at given.0.0, (given.1.0.0,
@@ -451,14 +451,14 @@ mod _ (it : Reader) (taken : Taken) (from to : it.Code) (known : Known) (now : M
 
   mod _ (first second flag : it.Word) (Needs : it.Regs → Type 0)
       (IsLast : it.Regs → ℕ → Type 0) where
-    abbrev pub MayWait : (is_timed : Bool) → it.Regs → Type 0
+    abbrev pub MayWait : (is_timed : Bol) → it.Regs → Type 0
     MayWait is_timed regs =
-        Has regs flag (of_bool is_timed)
+        Has regs flag (of_bol is_timed)
         × Needs regs
         × ((last : ℕ) → IsLast regs last → last < 2 ^ 64)
 
     mod _ (row : CallsWait it taken from to result first second flag Needs IsLast) where
-      waiting_for : (pointer : Pointer) (value : Value) (is_timed : Bool) (Given : Facts it)
+      waiting_for : (pointer : Pointer) (value : Value) (is_timed : Bol) (Given : Facts it)
           → ((regs : it.Regs) (bytes : Bytes)
               → Given regs bytes
               → IsInput it now (it.operand regs first) (ptr pointer)
@@ -478,14 +478,14 @@ mod _ (it : Reader) (taken : Taken) (from to : it.Code) (known : Known) (now : M
                 let (has_pointer, has_value, (is_flag, _, small)) = has regs bytes given in
                 record {
                   arguments =
-                      [ ptr pointer, int u32 (pos expected), bool is_timed, int u64 (pos last) ];
+                      [ ptr pointer, int u32 (pos expected), bol is_timed, int u64 (pos last) ];
                   numbers =
                       [ it.operand regs first, it.operand regs second, it.operand regs flag, last ];
                   is_routine = waits;
                   take_words = (refl, (refl, (refl, (refl, tt))));
                   are_in = (has_pointer.0,
                       (rw (number_found u32 value expected found) at has_value.0,
-                      (is_in it now _ (bool is_timed) (is_flag.0 ∙ same_bit is_timed),
+                      (is_in it now _ (bol is_timed) (is_flag.0 ∙ same_bit is_timed),
                       (as_u64 it now last last (refl, small last is_last), tt))));
                   carries = carries;
                 }

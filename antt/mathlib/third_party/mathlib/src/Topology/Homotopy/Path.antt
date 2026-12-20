@@ -171,7 +171,7 @@ mod Std where
   pub mod Symm where
     pub from mathlib.Core.Core.Std.Symm use mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
   pub from mathlib.Prelude.Basic use Quotient
 
@@ -379,9 +379,9 @@ pub mod Path where
                     (Path.target P ∙ sym (Path.source Q));
         };
         map_zero_left' =
-            unfold DFunLike.coe Path.trans in λ x. in_eq (rw (eval-zero F, eval-zero G) Root.refl);
+            unfold DFunLike.coe Path.trans in λ x. in_eq (rw (eval-zero F, eval-zero G) Rot.refl);
         map_one_left' =
-            unfold DFunLike.coe Path.trans in λ x. in_eq (rw (eval-one F, eval-one G) Root.refl);
+            unfold DFunLike.coe Path.trans in λ x. in_eq (rw (eval-one F, eval-one G) Rot.refl);
       };
       prop'' =
           unfold DFunLike.coe in
@@ -634,7 +634,7 @@ pub mod Path where
         (a : ↥ unit_interval × ↥ unit_interval)
         → ⟦ map {p = p} {q = q} F f ⟧ a ≡ (⟦ f ⟧ ∘ ⟦ F ⟧) a
     unfolding DFunLike.coe map
-    map_apply F f a = Root.refl
+    map_apply F f a = Rot.refl
 
   mod _ {ℓ} {X : Type ℓ} ⦃tX : TopologicalSpace X⦄ {x₀ x₁ : X} (p₀ p₁ : Path' x₀ x₁) where
     unfoldable pub Homotopicᵖ : Ω
@@ -721,7 +721,7 @@ pub mod Path where
 
         -- The quotient on `Path' x₀ x₁` by the equivalence relation `Homotopic`.
         unfoldable pub Quotient : (x₀ x₁ : X) → Type ℓ
-        Quotient x₀ x₁ = Root.Quotient (setoid x₀ x₁)
+        Quotient x₀ x₁ = Rot.Quotient (setoid x₀ x₁)
 
     pub mod Quotient where
       mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ {tX : TopologicalSpace X} {x₀ x₁ : X} where
@@ -730,12 +730,12 @@ pub mod Path where
         coded = mathlib.Core.Core.Quotient.coded
 
         unfoldable abbrev pub wrap :
-            (x : Root.Quotient (setoid ⦃tX = tX⦄ x₀ x₁)) → Quotient ⦃tX = tX⦄ x₀ x₁
+            (x : Rot.Quotient (setoid ⦃tX = tX⦄ x₀ x₁)) → Quotient ⦃tX = tX⦄ x₀ x₁
         unfolding Quotient
         wrap x = x
 
       instance abbrev pub inhabited : Inhabited (Quotient (tt {0}) tt)
-      inhabited = record { default = wrap (Root.Quotient.mk' (Root.Path.refl tt)) }
+      inhabited = record { default = wrap (Rot.Quotient.mk' (Rot.Path.refl tt)) }
 
       mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x₀ x₁ : X} where
         -- The canonical map from `Path' x₀ x₁` to `Quotient x₀ x₁`.
@@ -750,16 +750,16 @@ pub mod Path where
       unfoldable abbrev pub unwrap {ℓ} :
           {X : Type ℓ} ⦃cX : Coded X⦄ {tX : TopologicalSpace X} {x₀ x₁ : X}
           (x : Quotient ⦃tX = tX⦄ x₀ x₁)
-          → Root.Quotient (setoid ⦃tX = tX⦄ x₀ x₁)
+          → Rot.Quotient (setoid ⦃tX = tX⦄ x₀ x₁)
       unfolding Quotient
       unwrap x = x
 
       mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ where
-        pub mk'-eq-mk : {x₀ x₁ : X} (p : Path' x₀ x₁) → Root.Quotient.mk' p ≡ unwrap (mk p)
+        pub mk'-eq-mk : {x₀ x₁ : X} (p : Path' x₀ x₁) → Rot.Quotient.mk' p ≡ unwrap (mk p)
         unfolding mk
         mk'-eq-mk p = mathlib.Prelude.Base.refl
 
-        pub mk''-eq-mk : {x₀ x₁ : X} (p : Path' x₀ x₁) → Root.Quotient.mk'' p ≡ unwrap (mk p)
+        pub mk''-eq-mk : {x₀ x₁ : X} (p : Path' x₀ x₁) → Rot.Quotient.mk'' p ≡ unwrap (mk p)
         unfolding mk
         mk''-eq-mk p = mathlib.Prelude.Base.refl
 
@@ -771,7 +771,7 @@ pub mod Path where
         unfolding Quotient mk
         eq = mathlib.Data.Quot.Quotient.eq ⦃r = _⦄
 
-        -- A reasoning principle for quotients that allows proofs about quotients to assume that all
+        -- A reasoning principle for quotients that allows profs about quotients to assume that all
         -- values are constructed with `Path.Homotopic.Quotient.mk`.
         pub ind {κ} :
             {x y : X} {motive : Quotient x y → Type κ}
@@ -781,7 +781,7 @@ pub mod Path where
         unfolding mathlib.Core.Core.Quotient.mk Path.Homotopic.Quotient.mk
         ind {motive} mk q = quot_ind {β = motive} mk q
 
-        -- A reasoning principle for quotients that allows proofs about quotients to assume that all
+        -- A reasoning principle for quotients that allows profs about quotients to assume that all
         -- values are constructed with `Path.Homotopic.Quotient.mk`. This is the two-variable
         -- version of `ind`.
         pub ind₂ {κ μ} :
@@ -800,9 +800,9 @@ pub mod Path where
         -- The constant path homotopy class at a point. This is `Path.refl` descended to the
         -- quotient.
         unfoldable pub refl : (x : X) → Quotient x x
-        refl x = mk (Root.Path.refl x)
+        refl x = mk (Rot.Path.refl x)
 
-        pub mk_refl : (x : X) → mk (Root.Path.refl x) ≡ refl x
+        pub mk_refl : (x : X) → mk (Rot.Path.refl x) ≡ refl x
         unfolding refl
         mk_refl x = mathlib.Prelude.Base.refl
 
@@ -840,7 +840,7 @@ pub mod Path where
                 in_eq
                   unfold mathlib.Data.Quot.Quotient.map mathlib.Core.Core.Quotient.mk DFunLike.coe
                       cast mk Path.cast Quot.map in
-                    Root.refl)
+                    Rot.refl)
               γ)
 
         pub cast-cast :
@@ -932,19 +932,19 @@ pub mod Path where
     pub hpath_hext {ℓ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x₀ x₁ x₂ x₃ : X} {p₁ : Path' x₀ x₁}
         {p₂ : Path' x₂ x₃} (hp : (t : ↥ unit_interval) → ⟦ p₁ ⟧ t ≡ ⟦ p₂ ⟧ t)
-        → Quotient.wrap (Root.Quotient.mk (setoid x₀ x₁) p₁)
-          ≍ Quotient.wrap (Root.Quotient.mk (setoid x₂ x₃) p₂)
+        → Quotient.wrap (Rot.Quotient.mk (setoid x₀ x₁) p₁)
+          ≍ Quotient.wrap (Rot.Quotient.mk (setoid x₂ x₃) p₂)
     unfolding Quotient
     hpath_hext {x₀} {x₁} {x₂} {x₃} {p₁} {p₂} hp =
         let a : (q : Path' x₂ x₃)
             → ((t : ↥ unit_interval) → ⟦ p₁ ⟧ t ≡ ⟦ q ⟧ t)
-            → Root.Quotient.mk (setoid x₀ x₁) p₁ ≍ Root.Quotient.mk (setoid x₂ x₃) q =
+            → Rot.Quotient.mk (setoid x₀ x₁) p₁ ≍ Rot.Quotient.mk (setoid x₂ x₃) q =
           rw (← (sym (source p₁) ∙ hp 𝟘 ∙ source p₂)) λ q h.
             let b : (r : Path' x₀ x₃)
                 → ((t : ↥ unit_interval) → ⟦ p₁ ⟧ t ≡ ⟦ r ⟧ t)
-                → Root.Quotient.mk (setoid x₀ x₁) p₁ ≍ Root.Quotient.mk (setoid x₀ x₃) r =
+                → Rot.Quotient.mk (setoid x₀ x₁) p₁ ≍ Rot.Quotient.mk (setoid x₀ x₃) r =
               rw (← (sym (target p₁) ∙ h 𝟙 ∙ target q))
-                λ _ k. heq_iff_eq.1 (ap (Root.Quotient.mk (setoid x₀ x₁)) (ext (fun_ext k))) in
+                λ _ k. heq_iff_eq.1 (ap (Rot.Quotient.mk (setoid x₀ x₁)) (ext (fun_ext k))) in
             b q h in
         a p₂ hp
 
@@ -1024,13 +1024,13 @@ pub mod Path where
       mod _ {ℓ} {X : Type ℓ} {cX : Coded X} {tX : TopologicalSpace X} {x₀ x₁ : X} where
         instance abbrev pub wrap-cast : Wrap (Quotient ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁)
         wrap-cast = record {
-          Inner = Root.Quotient (setoid ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁);
+          Inner = Rot.Quotient (setoid ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁);
           fn = wrap ⦃cX = cX⦄;
         }
 
         instance abbrev pub unwrap-cast : Unwrap (Quotient ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁)
         unwrap-cast = record {
-          Inner = Root.Quotient (setoid ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁);
+          Inner = Rot.Quotient (setoid ⦃cX = cX⦄ ⦃tX = tX⦄ x₀ x₁);
           fn = unwrap ⦃cX = cX⦄;
         }
 

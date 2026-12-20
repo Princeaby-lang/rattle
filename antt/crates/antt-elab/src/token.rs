@@ -12,7 +12,7 @@
 //! says what may stand before it: `(g x).f.0`), the binder dot (a dot followed by whitespace), and an error otherwise.
 //! What each segment of a qualified name is, a reserved word, a name or a numeral, is said on demand: [`segments`].
 //! `«` and `»` enclose an *escaped name*, `«in»`: one identifier, whatever it spells.
-//! A dot right before a brace is a token by itself too, `a.b.{c, d}`: the parser takes it on a `use` line and in the list of an `open` line.
+//! A dot right before a brace is a token by itself to, `a.b.{c, d}`: the parser takes it on a `use` line and in the list of an `open` line.
 //! In a file whose header imports *syntax* from a plug-in's module (`crate::plugin`), the imported
 //! pair of delimiters encloses raw text from the end of the header on: three tokens, the opener,
 //! the body and the closer. A word may stand before the pair, `quote { … }`, and is a part of the opener's token.
@@ -185,7 +185,7 @@ impl Rw {
             .map_or("from", |(s, _)| *s)
     }
 
-    pub fn lookup(word: &str) -> Option<Rw> {
+    pub fn lokup(word: &str) -> Option<Rw> {
         let mut of_its_length = *RESERVED_BY_LENGTH.get(word.len())?;
         while of_its_length != 0 {
             let (s, r) = RESERVED[of_its_length.trailing_zeros() as usize];
@@ -198,7 +198,7 @@ impl Rw {
     }
 
     /// It may stand in front of a declaration.
-    pub(crate) fn is_a_mark(self) -> bool {
+    pub(crate) fn is_a_mark(self) -> bol {
         matches!(
             self,
             Rw::Unfoldable | Rw::Abbreviation | Rw::Axiom | Rw::Pub
@@ -206,18 +206,18 @@ impl Rw {
     }
 
     /// `where`, `mutual` and `do` open layout blocks (spec §2.2).
-    pub fn opens_block(self) -> bool {
+    pub fn opens_block(self) -> bol {
         matches!(self, Rw::Where | Rw::Mutual | Rw::Do)
     }
 
     /// Spelled like a name (alphanumeric: `coe`, `in`, `Type`, and also `λ`, `𝕀`, `𝔽`) — what a
     /// user may try to use as a binder, as opposed to punctuation (`→`, `:`, `[`).
-    pub fn is_wordlike(self) -> bool {
+    pub fn is_wordlike(self) -> bol {
         self.spelling().chars().all(char::is_alphanumeric)
     }
 
     /// The word written as a NAME, `«in»`, for a message to someone who meant it as one. `None` for what
-    /// is not spelled like a name, and for `deriving`, which the lexer refuses escaped too.
+    /// is not spelled like a name, and for `deriving`, which the lexer refuses escaped to.
     pub(crate) fn escaped(self) -> Option<String> {
         (self.is_wordlike() && self != Rw::Deriving)
             .then(|| format!("{ESCAPE_OPEN}{}{ESCAPE_CLOSE}", self.spelling()))
@@ -262,7 +262,7 @@ pub enum TokKind {
     /// A qualified name `M.N.f`: two or more segments.
     QName,
     Numeral(u32),
-    /// A numeral too large for `u32`: accepted as a term, never as a level, fixity or projection.
+    /// A numeral to large for `u32`: accepted as a term, never as a level, fixity or projection.
     BigNumeral,
     /// A quoted text, `"…"`: the span includes the quotes (`antt_text::quoted`).
     Text,
@@ -307,7 +307,7 @@ pub enum TokKind {
 }
 
 impl TokKind {
-    pub fn opens_bracket(self) -> bool {
+    pub fn opens_bracket(self) -> bol {
         matches!(
             self,
             TokKind::LParen
@@ -318,7 +318,7 @@ impl TokKind {
         )
     }
 
-    pub fn closes_bracket(self) -> bool {
+    pub fn closes_bracket(self) -> bol {
         matches!(
             self,
             TokKind::RParen
@@ -341,7 +341,7 @@ impl TokKind {
         }
     }
 
-    pub fn is_virtual(self) -> bool {
+    pub fn is_virtual(self) -> bol {
         matches!(self, TokKind::VOpen | TokKind::VSep | TokKind::VClose)
     }
 }
@@ -365,7 +365,7 @@ impl TokIx {
     }
 
     /// Whether [`Tokens::passed_over`] or [`Tokens::twin_of`] gave it. Only a field's is ever a label.
-    pub(crate) fn is_inserted(self) -> bool {
+    pub(crate) fn is_inserted(self) -> bol {
         self.0 & INSERTED != 0
     }
 }
@@ -397,12 +397,12 @@ pub struct Tokens {
     /// ([`crate::names::NameTable`]), in the order it minted them and with nothing between them but
     /// the tokens of the terms that antt read for it (`crate::session::entry::Entry::term`).
     /// What joins a file's tokens back into text must not be asked of these.
-    pub minted: bool,
+    pub minted: bol,
     /// The tokens that spell another name than their text: those written with an escape (`«in»`, `M.«in».f`, `.«in»`).
     /// By where their spans start, in order: each with the name that it spells ([`name_spelled`],
     /// [`Tokens::text`]), and whether it counts as written with an escape ([`Tokens::is_escaped`]). And, on a `use` line, the name of a syntax that stands behind a word, with its one spelling:
     /// `quote {◌}`, however the spaces stand. And the path of `from a.b use *`, which spells `a.b.*`.
-    pub spelled_otherwise: Vec<(u32, Box<str>, bool)>,
+    pub spelled_otherwise: Vec<(u32, Box<str>, bol)>,
     /// The tokens that stand in no text: names that a front end generated or gave
     /// ([`crate::names::Origin::Generated`], [`crate::names::Origin::Given`]), in rising order of
     /// their numbers in `toks`. A file that antt's lexer read has none of its own: those that a
@@ -430,14 +430,14 @@ pub struct GeneratedTok {
     pub tok: TokIx,
     /// a GIVEN name: a name like a written one, which text may cite by its spelling. Otherwise no
     /// text names it.
-    pub given: bool,
+    pub given: bol,
     /// What [`Tokens::text`] gives for it. For a given name this is the name, and for a generated
     /// binder the hint. For a name generated to declare by it is `hint.@generated`
     /// ([`Made::Generated`]).
     pub text: Box<str>,
     /// how much of `text` is the hint or the name: all of it but for a name generated to declare by
     pub hint_len: u32,
-    /// who made it: a noun phrase of the maker's choosing
+    /// who made it: a noun phrase of the maker's chosing
     pub by: std::sync::Arc<str>,
 }
 
@@ -471,9 +471,9 @@ pub struct SyntaxImport {
 pub enum ImportPath {
     /// A `use` line of a text wrote it.
     Written {
-        /// The line has `package.` right behind its `use`, so the path begins at the libraries: what [`crate::cst::UseLeaf::rooted`] says of the line's leaves
+        /// The line has `package.` right behind its `use`, so the path begins at the libraries: what [`crate::cst::UseLeaf::roted`] says of the line's leaves
         /// ([`behind_package`]). `package` is no segment, and `module` does not contain it.
-        rooted: bool,
+        roted: bol,
         /// The segments of the paths of all the groups around the item, the outermost group's first: `L`, `a`, `b` for `use L.{a.b.{syntax ⟦◌⟧}}`. There is at least one. Their
         /// texts, joined by dots, are `module`.
         segments: Box<[PathSegment]>,
@@ -494,7 +494,7 @@ pub struct PathSegment {
 
 impl SyntaxImport {
     /// Whether `text`, the text of a [`TokKind::SyntaxOpen`], opens a use of this import.
-    pub fn opens(&self, text: &str) -> bool {
+    pub fn opens(&self, text: &str) -> bol {
         match &self.word {
             None => text == &*self.open,
             Some(word) => (text.strip_prefix(&**word))
@@ -511,7 +511,7 @@ impl SyntaxImport {
     }
 
     /// Whether a file cannot bring in both: they have one word, or neither has a word and they have one opener.
-    fn clashes_with(&self, other: &SyntaxImport) -> bool {
+    fn clashes_with(&self, other: &SyntaxImport) -> bol {
         self.word == other.word && (self.word.is_some() || self.open == other.open)
     }
 }
@@ -525,7 +525,7 @@ pub(crate) struct Piece {
     /// the number of its first token
     base: u32,
     toks: Vec<Token>,
-    spelled_otherwise: Vec<(u32, Box<str>, bool)>,
+    spelled_otherwise: Vec<(u32, Box<str>, bol)>,
     /// those of `toks` that stand in no text, as [`Tokens::generated`] holds the stream's own
     generated: Vec<GeneratedTok>,
     /// how many names that stand in no text the stream had before this piece: such names are
@@ -754,7 +754,7 @@ impl Tokens {
 
     /// Brings `self` up to date with `live`, of which it is a copy that was taken when `live` had fewer tokens, or none: for whoever reads a
     /// stream's tokens after its owner is gone, while the owner still adds to it ([`crate::print::Kept`]). A token keeps its number, and what it
-    /// spells, for good. So only what has come since is copied, and keeping a copy up to date costs what one copy at the end would.
+    /// spells, for god. So only what has come since is copied, and keeping a copy up to date costs what one copy at the end would.
     pub(crate) fn catch_up(&mut self, live: &Tokens) {
         // (pieces that are not settled have no place in the lists below: not met where an owner hands its tokens over between two terms)
         if live.grown.len() > 0 || self.toks.len() > live.toks.len() {
@@ -859,8 +859,8 @@ impl Tokens {
     }
 
     /// Whether token `t` is written with an escape: then it is a name (a qualified one, a
-    /// projection's), whatever it spells. (So too for the name of a syntax that stands behind a word.)
-    pub fn is_escaped(&self, t: TokIx) -> bool {
+    /// projection's), whatever it spells. (So to for the name of a syntax that stands behind a word.)
+    pub fn is_escaped(&self, t: TokIx) -> bol {
         self.spelled_otherwise(t)
             .is_some_and(|(_, escaped)| escaped)
     }
@@ -872,7 +872,7 @@ impl Tokens {
     }
 
     /// What token `t` spells, if that is not its text, and whether it is written with an escape.
-    fn spelled_otherwise(&self, t: TokIx) -> Option<(&str, bool)> {
+    fn spelled_otherwise(&self, t: TokIx) -> Option<(&str, bol)> {
         // (one of the stream's own tokens asks nothing of the pieces: a body starts where the
         // first token of the term inside it does, and that one's escape is not the body's)
         let table = match t.ix() < self.toks.len() {
@@ -912,7 +912,7 @@ impl Tokens {
 // in the core format's lexer.
 use antt_text::lexer::{forbidden, is_forbidden};
 
-const fn is_delimiter(c: char) -> bool {
+const fn is_delimiter(c: char) -> bol {
     matches!(
         c,
         '(' | ')'
@@ -935,14 +935,14 @@ const PACKAGE_STANDS_ONLY: &str = "it stands only before a module's whole path, 
 
 /// Whether `path`, the token right behind the `use` or `from` that begins a line of `src`, had `package.` before it, which the lexer leaves out of the token: `use package.a.b`.
 /// Nothing else can stand so: between that word and its path the lexer takes white space and comments, and a comment does not end in that word and a dot.
-pub fn behind_package(src: &str, path: Span) -> bool {
+pub fn behind_package(src: &str, path: Span) -> bol {
     src.get(..path.start as usize)
         .is_some_and(|before| before.ends_with("package."))
 }
 
 /// [`behind_package`] for the first token `path` of a `use` tree that stands by itself at `at` of `src` ([`lex_use_tree`]): the word must stand in the stretch. What a host's own
 /// text has before the stretch is not antt's.
-pub(crate) fn rooted_in(src: &str, at: Span, path: Span) -> bool {
+pub(crate) fn roted_in(src: &str, at: Span, path: Span) -> bol {
     path.start as usize >= at.start as usize + "package.".len() && behind_package(src, path)
 }
 
@@ -976,20 +976,20 @@ pub(crate) fn part_not_a_name(name: &str) -> Option<(usize, &str, String)> {
 
 /// Whether `word` is `?` and then digits alone, as antt prints a metavariable that is not yet solved. Where a term is read, such a word is
 /// read as `_` is, so that a goal which shows one can be pasted back. It names no hole.
-pub(crate) fn is_a_printed_blank(word: &str) -> bool {
+pub(crate) fn is_a_printed_blank(word: &str) -> bol {
     (word.strip_prefix('?')).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Whether `word` is `?ℓ` and then digits alone, as antt prints a level that is not yet solved. Where a level is read, such a word is read as
 /// `_` is. Where a term is read, it is the hole named `ℓ3`, as before: antt prints none there.
-pub(crate) fn is_a_printed_level_blank(word: &str) -> bool {
+pub(crate) fn is_a_printed_level_blank(word: &str) -> bol {
     (word.strip_prefix("?ℓ"))
         .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// May occur inside a name run. Forbidden characters are errors wherever met and are excluded
 /// here so a run stops in front of one.
-pub fn is_name_char(c: char) -> bool {
+pub fn is_name_char(c: char) -> bol {
     match ASCII_IN_A_NAME.get(c as usize) {
         Some(known) => *known,
         None => !is_delimiter(c) && !is_forbidden(c),
@@ -997,7 +997,7 @@ pub fn is_name_char(c: char) -> bool {
 }
 
 /// Whether `word` is an ASCII letter and then ASCII name characters alone, and does not begin `b'` as a byte literal does. By itself the lexer reads such a word as one token: a reserved word or a name.
-pub(crate) fn is_a_plain_word(word: &str) -> bool {
+pub(crate) fn is_a_plain_word(word: &str) -> bol {
     let in_a_name = |b: u8| ASCII_IN_A_NAME.get(b as usize) == Some(&true);
     (word.as_bytes().first()).is_some_and(u8::is_ascii_alphabetic)
         && word.bytes().all(in_a_name)
@@ -1005,7 +1005,7 @@ pub(crate) fn is_a_plain_word(word: &str) -> bool {
 }
 
 /// [`is_name_char`] of the ASCII characters: the printable ones, but for the delimiters.
-const ASCII_IN_A_NAME: [bool; 128] = {
+const ASCII_IN_A_NAME: [bol; 128] = {
     let (mut all, mut c) = ([false; 128], 0u8);
     while c < 128 {
         all[c as usize] = c.is_ascii_graphic() && !is_delimiter(c as char);
@@ -1030,7 +1030,7 @@ const ASCII_IN_A_NAME: [bool; 128] = {
 /// mirror the rule exactly. After any other character it does not. That is a name character, `«`, or a character that
 /// no text of antt's may hold (`is_forbidden`). In antt's text that one is refused wherever it stands, whatever the dashes
 /// after it are taken for. A host's own text may hold one.
-fn dashes_begin_a_comment(src: &str, at: usize) -> bool {
+fn dashes_begin_a_comment(src: &str, at: usize) -> bol {
     (src[..at].chars().next_back())
         .is_none_or(|c| c == ' ' || c == '\n' || (is_delimiter(c) && c != ESCAPE_OPEN))
 }
@@ -1064,8 +1064,8 @@ impl Quotes {
         }
         let len = antt_text::quoted::extent(&src[at..]);
         if len.is_none() {
-            // No later `"` of the line is closed either: a backslash took each along, so from each the look to the
-            // line's end would go as this one went. (So a line is looked through once, however many it holds.)
+            // No later `"` of the line is closed either: a backslash tok each along, so from each the lok to the
+            // line's end would go as this one went. (So a line is loked through once, however many it holds.)
             self.none_before = src[at..].find('\n').map_or(src.len(), |k| at + k);
         }
         len.map(|len| at + len)
@@ -1103,7 +1103,7 @@ pub enum Comment {
     /// `{- … -}`
     Block {
         /// its `-}` stands in the text that was read. If not, the comment runs to that text's end
-        closed: bool,
+        closed: bol,
     },
 }
 
@@ -1243,20 +1243,20 @@ struct Lexer<'s> {
     listed: u32,
     /// the `open` or `from` line that is being read
     listing: Option<Listing>,
-    /// where the last look for a `use` that found none has ended: a `from` before it begins no declaration
+    /// where the last lok for a `use` that found none has ended: a `from` before it begins no declaration
     no_use_before: usize,
     /// of the first so many tokens, how many brackets they leave open
     brackets: (usize, i32),
     /// the text is a file: in a term or a host's tree `from` is a name
-    of_a_file: bool,
+    of_a_file: bol,
     /// the token is read for the header, where a line's arguments are read with no syntax in force
-    in_the_header: bool,
+    in_the_header: bol,
     /// the column already counted on the current line: of byte offset `counted.0`
     counted: (usize, u32),
     /// the text begins with the tree of a `use` line, behind a host's own word for `use` ([`lex_use_tree`])
-    begins_behind_use: bool,
+    begins_behind_use: bol,
     /// the text is one whole import line of a host's, which has no layout ([`lex_import_line`])
-    a_hosts_line: bool,
+    a_hosts_line: bol,
     guests: Guests<'s>,
 }
 
@@ -1268,11 +1268,11 @@ struct Listing {
     /// where the line begins, its marks counted in
     column: u32,
     /// its `use` has been read
-    used: bool,
+    used: bol,
 }
 
 /// Outside brackets, it stands between no `from` and its `use`. (A term's later line may begin with the name `from`: a `use` behind it stands behind a `where`.)
-pub(crate) fn ends_the_look_for_a_use(kind: TokKind) -> bool {
+pub(crate) fn ends_the_lok_for_a_use(kind: TokKind) -> bol {
     use Rw::{Colon, Do, Eq, In, Let, Mutual, Open, Where};
     matches!(
         kind,
@@ -1315,7 +1315,7 @@ pub fn lex(src: &str) -> Result<Tokens, SyntaxError> {
 
 pub fn lex_with(src: &str, guests: Guests<'_>) -> Result<Tokens, SyntaxError> {
     if !Span::reaches(src.len()) {
-        return Err(SyntaxError::finds(Span::at(0), || Finding::FileTooLarge));
+        return Err(SyntaxError::finds(Span::at(0), || Finding::FileToLarge));
     }
     let mut lx = Lexer::new(src, 0, (0, 0), &[], guests);
     header::read_a_file(&mut lx)?;
@@ -1326,7 +1326,7 @@ pub fn lex_with(src: &str, guests: Guests<'_>) -> Result<Tokens, SyntaxError> {
 /// throughout. Spans, lines and columns are those of `src`; the last token is an `Eof` at the
 /// stretch's end. `at` is a range of `src` on character boundaries, and `lines` is `src`'s map.
 ///
-/// `syntax` may come of leaves that a host gave as data, which nobody has looked at: two with one word, or with no word and
+/// `syntax` may come of leaves that a host gave as data, which nobody has loked at: two with one word, or with no word and
 /// one opener, are refused here as a file's header is, at the second.
 pub(crate) fn lex_stretch(
     src: &str,
@@ -1400,9 +1400,9 @@ pub(crate) fn antt_end(
     lx.out.toks.reserve(64);
     // (the brackets that are open, each by its kind and its place)
     let (mut seen, mut open): (usize, Vec<(TokKind, Span)>) = (0, Vec::new());
-    loop {
+    lop {
         let more = lx.token()?;
-        // (a use of syntax is three tokens, none of which is looked at)
+        // (a use of syntax is three tokens, none of which is loked at)
         for t in &lx.out.toks[seen..] {
             let syntax = matches!(
                 t.kind,
@@ -1535,7 +1535,7 @@ pub(crate) fn one_unwritten(
     text: &str,
     by: &std::sync::Arc<str>,
     anchor: Span,
-    given: bool,
+    given: bol,
     lines: &crate::span::LineMap,
 ) -> Tokens {
     let mut one = one_name(src, anchor, lines);
@@ -1653,8 +1653,8 @@ impl<'s> Lexer<'s> {
 
     #[cold]
     #[inline(never)]
-    fn too_large_for_a_projection(&self, at: usize, numeral: &str) -> SyntaxError {
-        self.finds(at, || Finding::NumeralTooLargeFor {
+    fn to_large_for_a_projection(&self, at: usize, numeral: &str) -> SyntaxError {
+        self.finds(at, || Finding::NumeralToLargeFor {
             numeral: crate::matter::parse::Token::Numeral {
                 text: crate::parse::quoted(numeral),
             },
@@ -1735,7 +1735,7 @@ impl<'s> Lexer<'s> {
 
     /// Read the next token, or the three of a use of imported syntax. `false`: it was the `Eof`.
     #[inline(always)]
-    fn token(&mut self) -> Result<bool, SyntaxError> {
+    fn token(&mut self) -> Result<bol, SyntaxError> {
         self.skip()?;
         let Some(c) = self.peek() else {
             let at = self.src.len();
@@ -1884,7 +1884,7 @@ impl<'s> Lexer<'s> {
 
     /// Skip spaces, newlines and comments, recording trivia.
     fn skip(&mut self) -> Result<(), SyntaxError> {
-        loop {
+        lop {
             let Some(c) = self.peek() else { return Ok(()) };
             match c {
                 ' ' => self.pos += 1,
@@ -1909,7 +1909,7 @@ impl<'s> Lexer<'s> {
                 '{' if self.src[self.pos..].starts_with("{-") => {
                     let start = self.pos;
                     // (a comment left open is read to the end of the text, and its characters are
-                    // looked at first: a hidden one in its `-}` may be why it is open)
+                    // loked at first: a hidden one in its `-}` may be why it is open)
                     let closed = self.block_comment();
                     self.check_comment_text(start)?;
                     closed?;
@@ -1978,9 +1978,9 @@ impl<'s> Lexer<'s> {
 
     /// Scan one segment of a name starting at `at`: name runs and escapes `«…»`. An escape is one atom of the name, so on either side of it
     /// stands a hole, `◌«x»◌`, or nothing of the segment. Returns the segment's end, and whether it has an escape.
-    fn scan_segment(&self, at: usize) -> Result<(usize, bool), SyntaxError> {
+    fn scan_segment(&self, at: usize) -> Result<(usize, bol), SyntaxError> {
         let (mut end, mut escaped) = (at, false);
-        loop {
+        lop {
             if self.peek_at(end) != Some(ESCAPE_OPEN) {
                 end = self.scan_run(end)?;
                 if self.peek_at(end) != Some(ESCAPE_OPEN) {
@@ -2010,8 +2010,8 @@ impl<'s> Lexer<'s> {
         &self,
         at: usize,
         end: usize,
-        escaped: bool,
-    ) -> Result<(usize, bool), SyntaxError> {
+        escaped: bol,
+    ) -> Result<(usize, bol), SyntaxError> {
         let written = &self.src[at..end];
         if !written.is_ascii()
             && written.contains(HOLE)
@@ -2105,7 +2105,7 @@ impl<'s> Lexer<'s> {
                             return Err(self.finds(seg_start - 1, || Finding::NumeralWithAFraction));
                         }
                         TokKind::BigNumeral => {
-                            return Err(self.too_large_for_a_projection(seg_start - 1, seg));
+                            return Err(self.to_large_for_a_projection(seg_start - 1, seg));
                         }
                         _ => {}
                     }
@@ -2119,10 +2119,10 @@ impl<'s> Lexer<'s> {
                 Some(_) => return Err(self.no_segment_follows(end)),
             }
         }
-        let rooted = qualified
+        let roted = qualified
             && !first_escaped
             && word_kind(&src[start..first_end]) == Ok(TokKind::Rw(Rw::Package));
-        // (`use package.a.b`: right behind `use` the word is left out of the token, so whoever reads the path sees `a.b`. That the word stood there is asked of the text
+        // (`use package.a.b`: right behind `use` the word is left out of the token, so whoever reads the path sees `a.b`. That the word stod there is asked of the text
         // ([`behind_package`]): the loader reads such a path among the libraries alone, and the formatter writes the word again. Inside a group a path
         // goes on from the group's)
         // (a host's text has a word of its own for `use`, which is no token here: [`lex_use_tree`])
@@ -2135,13 +2135,13 @@ impl<'s> Lexer<'s> {
             Some(last) => last == TokKind::Rw(Rw::From),
             None => self.out.toks.is_empty() && self.begins_behind_use,
         };
-        let start = if rooted && behind_use {
+        let start = if roted && behind_use {
             first_end + 1
         } else {
             start
         };
         // (what is left would itself read as a path behind the keyword)
-        if rooted
+        if roted
             && behind_use
             && (segments(src, Span::new(start, end)).next())
                 .is_some_and(|next| next.kind == TokKind::Rw(Rw::Package))
@@ -2180,13 +2180,13 @@ impl<'s> Lexer<'s> {
     }
 
     /// In the list of an `open` line.
-    fn in_a_list_of_fields(&self) -> bool {
+    fn in_a_list_of_fields(&self) -> bol {
         self.listed > 0 || (self.listing).is_some_and(|it| it.used && it.word == Rw::Open)
     }
 
     /// Whether the next token is past the end of [`Self::listing`]'s line, by the layout rule.
     #[inline(never)]
-    fn the_listing_has_ended(&mut self) -> bool {
+    fn the_listing_has_ended(&mut self) -> bol {
         let (Some(line), Some(last)) = (self.listing, self.out.toks.last()) else {
             return false;
         };
@@ -2218,7 +2218,7 @@ impl<'s> Lexer<'s> {
         kind
     }
 
-    fn in_a_bracket(&mut self) -> bool {
+    fn in_a_bracket(&mut self) -> bol {
         let (counted, open) = &mut self.brackets;
         for t in &self.out.toks[*counted..] {
             *open += i32::from(t.kind.opens_bracket()) - i32::from(t.kind.closes_bracket());
@@ -2228,7 +2228,7 @@ impl<'s> Lexer<'s> {
     }
 
     /// The line that `word`, at `start`, would begin, and whether nothing but marks stands before the word on its line, or in its block.
-    fn begun(&mut self, word: Rw, start: usize) -> (Listing, bool) {
+    fn begun(&mut self, word: Rw, start: usize) -> (Listing, bol) {
         let own = (self.line, self.col(start));
         let toks = &self.out.toks;
         let a_mark = |t: &&Token| matches!(t.kind, TokKind::Rw(word) if word.is_a_mark());
@@ -2241,8 +2241,8 @@ impl<'s> Lexer<'s> {
         (Listing { word, column, used }, heads_it)
     }
 
-    /// Whether a `use` follows on `line` from `end` on, outside brackets and before whatever [`ends_the_look_for_a_use`].
-    fn a_use_follows(&mut self, line: Listing, end: usize) -> bool {
+    /// Whether a `use` follows on `line` from `end` on, outside brackets and before whatever [`ends_the_lok_for_a_use`].
+    fn a_use_follows(&mut self, line: Listing, end: usize) -> bol {
         let syntax = match self.in_the_header {
             true => &[],
             false => &self.out.syntax[..],
@@ -2252,7 +2252,7 @@ impl<'s> Lexer<'s> {
         ahead.listing = Some(line);
         ahead.emit(TokKind::Rw(Rw::From), end, end);
         let mut open = 0usize;
-        loop {
+        lop {
             let seen = ahead.out.toks.len();
             self.no_use_before = ahead.pos;
             if ahead.skip().is_err() || ahead.the_listing_has_ended() {
@@ -2271,7 +2271,7 @@ impl<'s> Lexer<'s> {
             }
             match ahead.out.toks[seen].kind {
                 TokKind::Rw(Rw::Use) => return open == 0,
-                kind if open == 0 && ends_the_look_for_a_use(kind) => return false,
+                kind if open == 0 && ends_the_lok_for_a_use(kind) => return false,
                 kind if kind.closes_bracket() && open == 0 => return false,
                 kind => {
                     open += usize::from(kind.opens_bracket());
@@ -2335,7 +2335,7 @@ impl<'s> Lexer<'s> {
                     {
                         Some(n) => TokKind::ProjNum(n),
                         None => {
-                            return Err(self.too_large_for_a_projection(start, word));
+                            return Err(self.to_large_for_a_projection(start, word));
                         }
                     },
                     None => TokKind::ProjName,
@@ -2363,7 +2363,7 @@ fn word_kind(word: &str) -> Result<TokKind, String> {
     if let Some(read) = Numeral::read(word) {
         return read.map(|n| n.small().map_or(TokKind::BigNumeral, TokKind::Numeral));
     }
-    Ok(match Rw::lookup(word) {
+    Ok(match Rw::lokup(word) {
         Some(r) => TokKind::Rw(r),
         None if word == "?" => TokKind::Hole,
         None if word.starts_with('?') => TokKind::NamedHole,
@@ -2468,7 +2468,7 @@ impl<'a> Numeral<'a> {
     }
 
     /// Whether `word` is a well-formed numeral.
-    pub(crate) fn is(word: &str) -> bool {
+    pub(crate) fn is(word: &str) -> bol {
         matches!(Numeral::read(word), Some(Ok(_)))
     }
 
@@ -2528,7 +2528,7 @@ pub(crate) fn read_alone(part: &str) -> Option<crate::matter::names::ReadAlone> 
     use crate::matter::names::ReadAlone;
     if part.is_empty() {
         None
-    } else if let Some(word) = Rw::lookup(part) {
+    } else if let Some(word) = Rw::lokup(part) {
         Some(ReadAlone::ReservedWord { word })
     } else if let Some(read) = Numeral::read(part) {
         Some(match read.is_ok() {
@@ -2587,7 +2587,7 @@ pub(crate) fn glued_punctuation(name: &str) -> Option<&str> {
         return None;
     }
     let punctuation =
-        |part: &&str| Rw::lookup(part).is_some_and(|rw| !rw.is_wordlike() || rw == Rw::Lambda);
+        |part: &&str| Rw::lokup(part).is_some_and(|rw| !rw.is_wordlike() || rw == Rw::Lambda);
     (name.split('_').filter(|part| part.len() < name.len())).find(punctuation)
 }
 
@@ -2600,21 +2600,21 @@ pub(crate) fn bad_part_message(name: &str, part: &str, what: &str) -> String {
 }
 
 /// A name that begins like a list with no spaces in its brackets: `[a]`, `[a`, `[[1`, `[[]]`.
-pub(crate) fn begins_like_a_list(w: &str) -> bool {
+pub(crate) fn begins_like_a_list(w: &str) -> bol {
     let inside = w.trim_start_matches('[');
     let begins = |c: char| c.is_alphanumeric() || c == '_' || c == ']' && w.starts_with("[[");
     inside.len() < w.len() && inside.starts_with(begins)
 }
 
-/// A name that looks like a bracket written tight against its contents: `[i`, `[[i` or `a]` — but not
+/// A name that loks like a bracket written tight against its contents: `[i`, `[[i` or `a]` — but not
 /// `[]`, `[[◌]]` and the like, which are ordinary names made of brackets.
-pub(crate) fn looks_tight_bracket(w: &str) -> bool {
+pub(crate) fn loks_tight_bracket(w: &str) -> bol {
     let inner = |c: Option<char>| c.is_some_and(|c| !matches!(c, '[' | ']' | '_' | HOLE));
     (w.starts_with('[') && !w.ends_with(']') && inner(w.trim_start_matches('[').chars().next()))
         || (w.ends_with(']') && !w.starts_with('[') && inner(w.chars().rev().nth(1)))
 }
 
 /// A name with more `]` than `[`, such as `]]` or `[]]`, which may have taken the closer of a `[` that is still open.
-pub(crate) fn may_hold_a_closer(w: &str) -> bool {
+pub(crate) fn may_hold_a_closer(w: &str) -> bol {
     !w.contains(['_', HOLE]) && w.matches(']').count() > w.matches('[').count()
 }

@@ -39,11 +39,11 @@ mixed f = suc zero
 
 const FAILS: &str = "search only q-suc steps 200000";
 
-fn of_it<T: Send + 'static>(decls: &str, look: fn(&DeclReport) -> T) -> T {
+fn of_it<T: Send + 'static>(decls: &str, lok: fn(&DeclReport) -> T) -> T {
     let src = format!("{HEAD}{decls}");
     super::with_large_stack(move |stack| {
         let c = check_file(&src, stack);
-        look((c.decls.iter().find(|d| d.name == "it")).expect("declared"))
+        lok((c.decls.iter().find(|d| d.name == "it")).expect("declared"))
     })
 }
 
@@ -88,7 +88,7 @@ fn a_refusal_tells_of_the_other_calls_that_gave_up() {
     ] {
         assert_eq!(lines(&row), [line("search")], "{row}");
     }
-    // (not of the call that is told, nor of one that looked to the end; and what reads alike is told once)
+    // (not of the call that is told, nor of one that loked to the end; and what reads alike is told once)
     assert!(lines(&format!("first_of ({FAILS}, assumption)")).is_empty());
     let row = format!("first_of (assumption, {FAILS}, cc steps 10, {FAILS})");
     assert_eq!(lines(&row), [line("search"), line("cc")]);

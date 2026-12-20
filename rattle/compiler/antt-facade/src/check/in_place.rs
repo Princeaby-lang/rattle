@@ -27,7 +27,7 @@ pub(crate) fn modules_in_place(libraries: &[Library]) -> Vec<Error> {
 }
 
 /// It says no only if the text plainly has none, which spares most files the lexer.
-fn may_have_one(text: &str) -> bool {
+fn may_have_one(text: &str) -> bol {
     let is_odd = |it: char| (it.is_control() || it.is_whitespace()) && !matches!(it, ' ' | '\n');
     if !text.contains("where") {
         return false;
@@ -38,7 +38,7 @@ fn may_have_one(text: &str) -> bool {
 }
 
 /// For the letters `mod`, in a text with no block comment and no space but blanks and line ends.
-fn is_plainly_none(text: &str, at: usize) -> bool {
+fn is_plainly_none(text: &str, at: usize) -> bol {
     let is_in_name = |it: char| it.is_ascii_alphanumeric() || it == '_';
     let before = text[..at].rsplit('\n').next().unwrap_or_default();
     let after = &text[at + "mod".len()..];

@@ -16,13 +16,13 @@ from RattleDescriptions.Spec {𝓁} use
 from RattleGenerated.Logic.Special {𝓁} use MainCall
 from RattleGenerated.Source.Functions {𝓁} use
     SpecOn, callable_of, inside, io_callable_of, outlives_at, parameters_at, result_at
-from RattleGenerated.Source.Generics {𝓁} use Choice, Chosen, Header, choose, function_of
+from RattleGenerated.Source.Generics {𝓁} use Choice, Chosen, Header, chose, function_of
 from RattleGenerated.Source.Types {𝓁} use Context, outside_calls
 from RattleGuarantees.Guarantee use Claim, apart_from_reports, usual_assumptions
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLinuxInputs.Inputs use Inputs
 from RattleOwnership.Setting {𝓁} use Setting, the_base
-from std.Bool use Bool, cond, not, true
+from std.Bol use Bol, cond, not, true
 from std.List use List, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -76,7 +76,7 @@ pub record HasSpec (context : Context) (it : Chosen) (spec : SpecOn it.clauses.s
       → says ⦃R = R⦄ ⦃S = S⦄ found.Ghost (conjuncts κ) run
       → spec (inside context (function_of it) κ) R S run
 
-mod _ (id : ℕ) (is_confined : Bool) (header : Header) where
+mod _ (id : ℕ) (is_confined : Bol) (header : Header) where
   -- The contract has every instance that the header describes.
   pub record IsContractOf (contract : FunctionContract) : Type (𝓁 + 1) where
     pub has_id : contract.id ≡ id
@@ -84,14 +84,14 @@ mod _ (id : ℕ) (is_confined : Bool) (header : Header) where
     pub generics : Choice header → contract.Generics
     pub has_instance : (D : Declarations) (choice : Choice header)
         → contract.at_generics D (generics choice)
-          ≡ instance_of (outside_calls D) (choose (outside_calls D) header choice)
+          ≡ instance_of (outside_calls D) (chose (outside_calls D) header choice)
 
   pub record AreRowsOf (contract : FunctionContract) (rows : GenericRows contract)
       : Type (𝓁 + 2) where
     pub plain : IsContractOf contract
     pub has_more : (D : Declarations) (choice : Choice header)
         → HoldsOfSome
-            (choose (outside_calls D) header choice).clauses.rows
+            (chose (outside_calls D) header choice).clauses.rows
             λ written. rows D (plain.generics choice) ≡ written (outside_calls D)
 
   pub record IsSpecOf (f : SpecifiedFunction) : Type (𝓁 + 3) where
@@ -99,7 +99,7 @@ mod _ (id : ℕ) (is_confined : Bool) (header : Header) where
     pub is_as_confined : f.is_confined ≡ is_confined
     pub generics : Choice header → f.Generics
     pub has_instance : (choice : Choice header) (D : Declarations)
-        → let it = choose (outside_calls D) header choice in
+        → let it = chose (outside_calls D) header choice in
           HoldsOfSome it.clauses.spec
             λ spec. HasSpec (outside_calls D) it spec (f.at_generics D (generics choice))
 
@@ -111,7 +111,7 @@ pub record IsIoContractOf (id : ℕ) (header : Header) (contract : FunctionContr
   pub generics : Choice header → (Allowed : Step → Type 𝓁) → contract.Generics
   pub has_instance :
       (D : Declarations) (choice : Choice header) (Allowed : Step → Type 𝓁)
-      → let it = choose (outside_calls D) header choice in
+      → let it = chose (outside_calls D) header choice in
         HoldsOfSome it.clauses.io λ io.
           contract.at_generics D (generics choice Allowed)
           ≡ instance_with it (io_callable_of (outside_calls D) (function_of it) io Allowed)
@@ -119,7 +119,7 @@ pub record IsIoContractOf (id : ℕ) (header : Header) (contract : FunctionContr
 -- ---- `main`
 
 -- Its clauses are given `this-call`, through which they may name the program's inputs.
-mod _ {κ μ} (is_total never_panics : Bool) (always : MainCall → List Event → Type κ)
+mod _ {κ μ} (is_total never_panics : Bol) (always : MainCall → List Event → Type κ)
     (ensures : MainCall → (status : ℕ) → List Event → Type μ)
     (limit : Option (Builtin → Type 0)) where
   abbrev pub claim_for : Inputs → Claim {κ, μ}

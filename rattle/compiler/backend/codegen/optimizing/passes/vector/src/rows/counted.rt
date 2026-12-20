@@ -4,7 +4,7 @@
 //! The set bits of each lane: a table gives those of four bits, and the counts add up.
 
 ghost { from Rattle.lanes_theory.specs.Lane use result as done };
-ghost { from Rattle.lanes_theory.specs.Lemmas.Lookups.Counting use Counts, CountsSmall, nibbles };
+ghost { from Rattle.lanes_theory.specs.Lemmas.Lokups.Counting use Counts, CountsSmall, nibbles };
 ghost { from Rattle.machine.specs.Sizes use size, width };
 ghost { from Rattle.machine.types use Width };
 ghost { from Rattle.mid.specs.Ops use un };
@@ -90,14 +90,14 @@ fn by_number(e: &mut Emitter, op: LaneOp, at: Width, a: Group, bits: u64) -> Gro
     by_word(e, op, at, a, by)
 }
 
-fn half_for(is_high: bool, low: Operand, high: Operand) -> Operand
+fn half_for(is_high: bol, low: Operand, high: Operand) -> Operand
     ensures { result ≡ half_of is_high low high }
 {
     if is_high { high } else { low }
 }
 
-/// One look-up for each word, in the half of the table that selection wants, to join those of a pair.
-fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bool) -> Group
+/// One lok-up for each word, in the half of the table that selection wants, to join those of a pair.
+fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bol) -> Group
     requires { IsReady e.old × Held e.old at × Older e.old low × Older e.old high }
     ensures {
         Shaped e.new result at.w
@@ -105,7 +105,7 @@ fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bool)
         × Wrote e.old e.new (
             Lines
               (words_of e.old.turns at.w)
-              (λ q. LaneOp.Lookup (high_at other q))
+              (λ q. LaneOp.Lokup (high_at other q))
               Width.W8 result
               (λ q. half_of (high_at other q) low high)
               (word_in at))
@@ -115,14 +115,14 @@ fn in_half(e: &mut Emitter, at: Group, low: Operand, high: Operand, other: bool)
     let made = e.fresh(at.w, 1);
     for q in 0..n {
         let is_high = in_high(q, other);
-        let op = LaneOp::Lookup { high: is_high };
+        let op = LaneOp::Lokup { high: is_high };
         let table = half_for(is_high, low, high);
         e.line(op, Width::W8, made.word(q), table, at.word(q));
     }
     made
 }
 
-fn looked_up(e: &mut Emitter, at: Group) -> Group
+fn loked_up(e: &mut Emitter, at: Group) -> Group
     requires { IsReady e.old × Held e.old at }
     ensures {
         Shaped e.new result at.w
@@ -148,7 +148,7 @@ fn in_nibbles(e: &mut Emitter, a: Group) -> Group
     }
 {
     let kept = by_number(e, each(BinOp::And), Width::W8, a, 15);
-    looked_up(e, kept)
+    loked_up(e, kept)
 }
 
 fn in_bytes(e: &mut Emitter, a: Group) -> Group

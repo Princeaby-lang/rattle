@@ -17,10 +17,10 @@ from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Leaves use Decides, TestsAs, Under
 from RattleLemmas.Tests use differ
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
 from native.Nat use mod-mod
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -31,11 +31,11 @@ T c w a b = Test.Int c w a b
 abbrev pub Same : List Fact → Test → Test → Type 0
 Same fs t t' = TestsAs fs t t' false
 
-pub plain_word : (x : Bool) → differ false x ≡ x
+pub plain_word : (x : Bol) → differ false x ≡ x
 plain_word true = refl
 plain_word false = refl
 
-pub flipped_word : (x : Bool) → differ true x ≡ not x
+pub flipped_word : (x : Bol) → differ true x ≡ not x
 flipped_word true = refl
 flipped_word false = refl
 
@@ -84,7 +84,7 @@ cut-one Width.W16 = refl
 cut-one Width.W32 = refl
 cut-one Width.W64 = refl
 
-cut-byte : (w : Width) (b : Bool) → truncate (width w) (of_bool b) ≡ of_bool b
+cut-byte : (w : Width) (b : Bol) → truncate (width w) (of_bol b) ≡ of_bol b
 cut-byte w true = cut-one w
 cut-byte w false = cut-zero w
 
@@ -133,14 +133,14 @@ mod _ (fs : List Fact) (w : Width) where
 
   -- the word of a test against 0 is that test
   pub set_holds : (a : Operand) (t : Test)
-      → Reads fs a (λ ρ. of_bool (test ρ t))
+      → Reads fs a (λ ρ. of_bol (test ρ t))
       → Same fs (T Cond.Ne w a (Operand.Imm 0)) t
   set_holds a t made = same_test fs (T Cond.Ne w a (Operand.Imm 0)) t λ area ρ ρ' ε m under.
       rw (made area ρ ρ' ε m under, cut-byte w (test ρ' t), cut-zero w)
         (set_ne-zero (width w) (test ρ' t))
 
   pub set_fails : (a : Operand) (t : Test)
-      → Reads fs a (λ ρ. of_bool (test ρ t))
+      → Reads fs a (λ ρ. of_bol (test ρ t))
       → TestsAs fs (T Cond.Eq w a (Operand.Imm 0)) t true
   set_fails a t made = other_test fs (T Cond.Eq w a (Operand.Imm 0)) t λ area ρ ρ' ε m under.
       rw (made area ρ ρ' ε m under, cut-byte w (test ρ' t), cut-zero w)

@@ -1,18 +1,18 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Looking a tag up among runs of tags that count up.
+-- Loking a tag up among runs of tags that count up.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLanguage.Layout.Shapes use index_of_tag
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleMini.Objects use Run, add_entry, look_up, minus, plus, runs
-from RattleMini.Words use Word, binary, choose, is_below, number
-from RattleMiniProof.Machine.Meaning use CanCompute, value
-from RattleMiniProof.Machine.Scene use Is, Scene, value_in
-from RattleMiniProof.Objects.Addresses use plus_is
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleMini.Objects use Run, add_entry, lok_up, minus, plus, runs
+from RattleMini.Words use Word, binary, chose, is_below, number
+from RattleMiniProf.Machine.Meaning use CanCompute, value
+from RattleMiniProf.Machine.Scene use Is, Scene, value_in
+from RattleMiniProf.Objects.Addresses use plus_is
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -46,7 +46,7 @@ with_entry n key answer default ((next_key, next_answer, count) ∷ later) =
                 ])
       refl
 
-either_found : (test : Bool) (index : ℕ) (other : Option ℕ)
+either_found : (test : Bol) (index : ℕ) (other : Option ℕ)
     → cond test index (or_zero other) ≡ or_zero (cond test (some index) other)
 either_found true _ _ = refl
 either_found false _ _ = refl
@@ -74,17 +74,17 @@ mod _ (scene : Scene) (word : Word) (n : ℕ) (is_word : n < 2 ^ 64) (is_n : Is 
     has_value = rw is_n.has_value (omega only (is_small, is_word));
   }
 
-  chooses : (key answer count other : ℕ) (rest : Word)
+  choses : (key answer count other : ℕ) (rest : Word)
       → (key < 2 ^ 64) × (key + count ≤ 2 ^ 64) × (answer + count < 2 ^ 64)
       → Is scene rest other
       → Is scene
-          (choose
+          (chose
             (binary is_below (minus word key) (number count))
             (plus (minus word key) answer)
             rest)
           (cond (leb key n && ltb n (key + count)) (answer + (n - key)) other)
   unfolding value CanCompute
-  chooses key answer count other rest small is_other =
+  choses key answer count other rest small is_other =
       let distance = minus_is key (omega only small) in
       let test = binary is_below (minus word key) (number count) in
       let inside = λ (is_in : ¬ (value_in scene test ≡ 0)).
@@ -108,28 +108,28 @@ mod _ (scene : Scene) (word : Word) (n : ℕ) (is_word : n < 2 ^ 64) (is_n : Is 
               refl;
       }
 
-  looks_up : (all : List Run) (default : ℕ) (found : Word)
-      → look_up word all default ≡ some found
+  loks_up : (all : List Run) (default : ℕ) (found : Word)
+      → lok_up word all default ≡ some found
       → Is scene found (answer_for n all default)
-  unfolding look_up value CanCompute
-  looks_up [] default found is_found =
+  unfolding lok_up value CanCompute
+  loks_up [] default found is_found =
       let (small, same) = only_if_found (ltb default (2 ^ 64)) (number default) is_found in
       subst (λ it. Is scene it default) same
         (record { can_compute = tt; has_value = grind_qf only small })
-  looks_up ((key, answer, count) ∷ rest) default found is_found =
-      let (other, is_other, more) = bind_found (look_up word rest default) _ is_found in
+  loks_up ((key, answer, count) ∷ rest) default found is_found =
+      let (other, is_other, more) = bind_found (lok_up word rest default) _ is_found in
       let (small, same) =
         only_if_found
           (ltb key (2 ^ 64) && (leb (key + count) (2 ^ 64) && ltb (answer + count) (2 ^ 64))) _
           more in
       subst (λ it. Is scene it (answer_for n ((key, answer, count) ∷ rest) default)) same
-        (chooses key answer count _ other (grind_qf only small)
-          (looks_up rest default other is_other))
+        (choses key answer count _ other (grind_qf only small)
+          (loks_up rest default other is_other))
 
   pub finds_index : (tags : List (Option ℕ)) (otherwise : Option ℕ) (found : Word) (variant : ℕ)
-      → look_up word (runs 0 tags) (or_zero otherwise) ≡ some found
+      → lok_up word (runs 0 tags) (or_zero otherwise) ≡ some found
       → index_of_tag n 0 tags otherwise ≡ some variant
       → Is scene found variant
   finds_index tags otherwise found variant is_found is_variant =
       subst (Is scene found) (runs_answer n 0 tags otherwise ∙ ap or_zero is_variant)
-        (looks_up (runs 0 tags) (or_zero otherwise) found is_found)
+        (loks_up (runs 0 tags) (or_zero otherwise) found is_found)

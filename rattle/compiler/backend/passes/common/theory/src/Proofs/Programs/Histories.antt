@@ -7,16 +7,16 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleMachine.History use
     Access, History, Location, Message, View, after_fence, after_wake, collide, insert_message,
     join, learn, message_at_age, messages_at, record_access, sees_conflicts, view_if
-from RattleMachine.Proofs.History use sees_conflicts_iff
+from RattleMachine.Profs.History use sees_conflicts_iff
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, undefined, ◌>>=◌, ◌>>◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, length, length-append, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -43,7 +43,7 @@ mod _ {C D : Type 0} {Q : C → D → Type 0} where
   mirrors_after undefined _ _ _ = source_undefined _
   mirrors_after impossible _ _ _ = target_impossible _
 
-  pub mirrors_assume : (a b : Bool) (r : Result C) (r' : Result D)
+  pub mirrors_assume : (a b : Bol) (r : Result C) (r' : Result D)
       → (a ≡ true → b ≡ true)
       → Mirrors Q r r'
       → Mirrors Q (assume a >> r) (assume b >> r')
@@ -51,7 +51,7 @@ mod _ {C D : Type 0} {Q : C → D → Type 0} where
   mirrors_assume true true _ _ _ next = next
   mirrors_assume true false _ _ implies _ = absurd (grind_qf only (implies refl))
 
-  pub mirrors_require : (a b : Bool) (r : Result C) (r' : Result D)
+  pub mirrors_require : (a b : Bol) (r : Result C) (r' : Result D)
       → (b ≡ true → a ≡ true)
       → Mirrors Q r r'
       → Mirrors Q (require a >> r) (require b >> r')
@@ -59,7 +59,7 @@ mod _ {C D : Type 0} {Q : C → D → Type 0} where
   mirrors_require true true _ _ _ next = next
   mirrors_require false true _ _ implies _ = absurd (grind_qf only (implies refl))
 
-pub either_way : {A B : Type 0} (P : A → B → Type 0) (test : Bool) (a a' : A) (b b' : B)
+pub either_way : {A B : Type 0} (P : A → B → Type 0) (test : Bol) (a a' : A) (b b' : B)
     → P a b
     → P a' b'
     → P (cond test a a') (cond test b b')
@@ -96,14 +96,14 @@ pub record Embeds (e : ℕ → ℕ) (few many : List Access) : Type 0 where
   pub past : (i : ℕ) → i < length few → e i < length many × (get_elem? many (e i) ≡ get_elem? few i)
   pub future : (i : ℕ) → length few ≤ i → e i + length few ≡ i + length many
 
--- The source has made at least `floor` accesses.
-pub record Agree (e : ℕ → ℕ) (floor : ℕ) (h k : History) : Type 0 where
+-- The source has made at least `flor` accesses.
+pub record Agree (e : ℕ → ℕ) (flor : ℕ) (h k : History) : Type 0 where
   pub embeds : Embeds e h.accesses k.accesses
   pub same : SameViews e (length k.accesses) h k
-  pub enough : floor ≤ length k.accesses
+  pub enough : flor ≤ length k.accesses
 
 mod _ (e : ℕ → ℕ) (count : ℕ) where
-  pub all_newer : (p q : ℕ → Bool)
+  pub all_newer : (p q : ℕ → Bol)
       → ((i : ℕ) → p i ≡ true → q (e i) ≡ true)
       → (age : ℕ) (ms ns : List Message) → SameMessages e count ms ns
       → (0 < age → age < length ms)
@@ -147,7 +147,7 @@ mod _ {e : ℕ → ℕ} {count : ℕ} where
   pub same_empty : SameView e count (λ _. false) λ _. false
   same_empty = record { same = λ _. refl; bounded = λ _ _. refl }
 
-  pub same_if : (wanted : Bool) {v w : View}
+  pub same_if : (wanted : Bol) {v w : View}
       → SameView e count v w
       → SameView e count (view_if wanted v) (view_if wanted w)
   same_if true same = same
@@ -268,13 +268,13 @@ embeds_source {e} {few} {many} new it = record {
   future = λ i late. grind_qf only (late, it.future i late, one_longer many new);
 }
 
-mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k) where
-  pub with_floor : (lower : ℕ) → lower ≤ length k.accesses → Agree e lower h k
-  with_floor _ enough = record { embeds = agree.embeds; same = agree.same; enough = enough }
+mod _ {e : ℕ → ℕ} {flor : ℕ} {h k : History} (agree : Agree e flor h k) where
+  pub with_flor : (lower : ℕ) → lower ≤ length k.accesses → Agree e lower h k
+  with_flor _ enough = record { embeds = agree.embeds; same = agree.same; enough = enough }
 
   pub agree_learn : (me : ℕ) {v w : View}
       → SameView e (length k.accesses) v w
-      → Agree e floor (learn me v h) (learn me w k)
+      → Agree e flor (learn me v h) (learn me w k)
   agree_learn me view = record {
     embeds = agree.embeds;
     enough = agree.enough;
@@ -290,7 +290,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
 
   pub agree_fenced : {v w : View}
       → SameView e (length k.accesses) v w
-      → Agree e floor (record h { fenced = v }) (record k { fenced = w })
+      → Agree e flor (record h { fenced = v }) (record k { fenced = w })
   agree_fenced view = record {
     embeds = agree.embeds;
     enough = agree.enough;
@@ -303,7 +303,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
   }
 
   pub agree_wake :
-      (me address : ℕ) → Agree e floor (after_wake me address h) (after_wake me address k)
+      (me address : ℕ) → Agree e flor (after_wake me address h) (after_wake me address k)
   agree_wake me address = record {
     embeds = agree.embeds;
     enough = agree.enough;
@@ -317,9 +317,9 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
     };
   }
 
-  pub agree_messages : (test : Location → Bool) (ms ns : List Message)
+  pub agree_messages : (test : Location → Bol) (ms ns : List Message)
       → SameMessages e (length k.accesses) ms ns
-      → Agree e floor
+      → Agree e flor
           (record h { messages = λ other. cond (test other) ms (h.messages other) })
           (record k { messages = λ other. cond (test other) ns (k.messages other) })
   agree_messages test ms ns same = record {
@@ -356,7 +356,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
       → ((i : ℕ) → e i ≤ e' i)
       → Embeds e' few (k.accesses ++ [ new ])
       → Agree e'
-          (suc floor)
+          (suc flor)
           (record h { accesses = few })
           (record k { accesses = k.accesses ++ [ new ] })
   with_accesses e' few new old later embeds =
@@ -374,14 +374,14 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
         };
       }
 
-mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k) (me : ℕ) where
-  pub agree_fence : Agree e floor (after_fence me h) (after_fence me k)
+mod _ {e : ℕ → ℕ} {flor : ℕ} {h k : History} (agree : Agree e flor h k) (me : ℕ) where
+  pub agree_fence : Agree e flor (after_fence me h) (after_fence me k)
   agree_fence =
       agree_fenced (agree_learn agree me agree.same.fenced)
         (same_join (agree.same.views me) agree.same.fenced)
 
   pub both_access : (new : Access)
-      → Mirrors (Agree e (suc floor)) (record_access me new h) (record_access me new k)
+      → Mirrors (Agree e (suc flor)) (record_access me new h) (record_access me new k)
   both_access new =
       let longer =
         with_accesses agree e (h.accesses ++ [ new ]) new (λ _ _. refl) (λ _. omega)
@@ -401,7 +401,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
   -- The source alone reads.
   pub source_reads : (place : Location)
       → Mirrors
-          (Agree (skipping (length k.accesses) e) (suc floor))
+          (Agree (skipping (length k.accesses) e) (suc flor))
           (done h)
           (record_access me (record { location = place; writes = false; is_atomic = false }) k)
   source_reads place =
@@ -436,7 +436,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} {h k : History} (agree : Agree e floor h k
   pub source_writes : (place : Location)
       → ((other : Location) → collide other place ≡ true → k.messages other ≡ [])
       → Mirrors
-          (Agree (skipping (length k.accesses) e) (suc floor))
+          (Agree (skipping (length k.accesses) e) (suc flor))
           (done h)
           (record_access me (record { location = place; writes = true; is_atomic = false }) k)
   source_writes place empty =

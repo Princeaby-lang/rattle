@@ -62,7 +62,7 @@ fn what_a_load_has_checked_is_seen_once_it_is_installed() {
     }
 }
 
-/// What wants the tables to itself does not get them while a load is in flight. (The one-shot doors refuse at their entry:
+/// What wants the tables to itself does not get them while a load is in flight. (The one-shot dors refuse at their entry:
 /// `foreign_prepared.rs`.)
 #[test]
 #[should_panic(expected = "nothing can be installed while a load of this session is being checked")]
@@ -81,8 +81,8 @@ fn a_second_load_is_not_begun_while_one_is_in_flight() {
 }
 
 /// A load is in flight from `begin_checking` to `finish_checking`, or to the drop of its `Checking`
-/// (a driver that unwound), after which the session's doors work again; a `Checking` that is
-/// forgotten keeps it in flight. (This held before the count was one of its own, too: no test
+/// (a driver that unwound), after which the session's dors work again; a `Checking` that is
+/// forgotten keeps it in flight. (This held before the count was one of its own, to: no test
 /// outside globals.rs can tell the two counts apart.)
 #[test]
 fn a_load_is_in_flight_while_its_checking_lives() {

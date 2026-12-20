@@ -72,11 +72,11 @@ pub enum Source {
     Impl(ItemId, Instance),
     /// One of the function's own witnesses, or a part of one.
     Opaque(OriginId),
-    /// The same, through at least one family or `for<..>`. `root` is the last witness on the way that
+    /// The same, through at least one family or `for<..>`. `rot` is the last witness on the way that
     /// has no arguments.
     Applied {
         origin: OriginId,
-        root: EvidenceId,
+        rot: EvidenceId,
         arguments: Regions,
     },
     /// `shown` is the same witness at other lifetimes of a `for<..>`, which was opened at `first`.
@@ -170,7 +170,7 @@ pub fn check_part(
     whole: EvidenceId,
     index: u32,
     witness: Ty,
-    keeps_promises: bool,
+    keeps_promises: bol,
 )
     requires serves { Serves scope.now relations.old.tables }
     requires ids { HasEvidence relations.old.tables whole }
@@ -200,7 +200,7 @@ fn read_own(
     relations: &mut Relations,
     scope: &Scope<'_>,
     witness: Ty,
-    keeps_promises: bool,
+    keeps_promises: bol,
 ) -> EvidenceId
     requires serves { Serves scope.now relations.old.tables }
     requires witness { IsOwnWitness scope.now witness }
@@ -239,11 +239,11 @@ fn source_of_part(
         Source::Opaque(origin) => Source::Opaque(opaque_part(relations, origin, index, whole)),
         Source::Applied {
             origin,
-            root,
+            rot,
             arguments,
         } => Source::Applied {
-            origin: opaque_part(relations, origin, index, root),
-            root,
+            origin: opaque_part(relations, origin, index, rot),
+            rot,
             arguments,
         },
         Source::Pointer { output } => Source::Pointer { output },
@@ -334,10 +334,10 @@ fn type_as_shown(
         }
         Source::Applied {
             origin,
-            root,
+            rot,
             arguments,
         } => {
-            let family = opaque_part(relations, origin, index, root);
+            let family = opaque_part(relations, origin, index, rot);
             relations.projection(family, arguments)
         }
         Source::Pointer { output } => output,
@@ -348,7 +348,7 @@ fn type_as_shown(
 /// Whether a checked impl meets a bound such as `for<'a> Lend<Item<'a> = ..>` with one of its own
 /// witnesses. That witness can't be checked again, since it is now tied to the placeholders of the
 /// impl's own bound.
-fn is_forwarded(table: &Table, bound: Ty, written: &Written<'_>, witness: Ty) -> bool
+fn is_forwarded(table: &Table, bound: Ty, written: &Written<'_>, witness: Ty) -> bol
     requires bound { Has table.now bound }
     requires witness { Has written.now.home.table.now witness }
 {

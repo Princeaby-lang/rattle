@@ -1,6 +1,6 @@
--- Copyright (c) 2021 Aaron Anderson, Jesse Michael Han, Floris van Doorn. All rights reserved.
+-- Copyright (c) 2021 Aaron Anderson, Jesse Michael Han, Floris van Dorn. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Aaron Anderson, Jesse Michael Han, Floris van Doorn
+-- Authors: Aaron Anderson, Jesse Michael Han, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Language Maps
@@ -22,9 +22,9 @@
 -- ## References
 --
 -- For the Flypitch project:
--- - [J. Han, F. van Doorn, *A formal proof of the independence of the continuum
+-- - [J. Han, F. van Dorn, *A formal prof of the independence of the continuum
 --   hypothesis*][flypitch_cpp]
--- - [J. Han, F. van Doorn, *A formalization of forcing and the unprovability of
+-- - [J. Han, F. van Dorn, *A formalization of forcing and the unprovability of
 --   the continuum hypothesis*][flypitch_itp]
 
 use mathlib.Basic.FunLike.Basic.DFunLike
@@ -97,7 +97,7 @@ mod Sum where
 mod Unique where
   pub from mathlib.Basic.Unique.Unique use eq_default, subsingleton
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id, Injective
   pub from mathlib.Prelude.Base use mere, refl
 
@@ -150,7 +150,7 @@ pub mod FirstOrder where
 
       -- The identity language homomorphism.
       unfoldable pub id {ℓ κ} : (L : Language {ℓ, κ}) → LHom L L
-      id L = of_defaults (λ _. Root.id) λ _. Root.id
+      id L = of_defaults (λ _. Rot.id) λ _. Rot.id
 
       mod _ {ℓ κ} (L : Language {ℓ, κ}) (n : ℕ) where
         pub id-on_relation : (a : (L.Relations n).carrier) → LHom-on_relation (id L) a ≡ a
@@ -362,8 +362,8 @@ pub mod FirstOrder where
       -- A language homomorphism is injective when all the maps between symbol types are.
       pub record Injective {ℓ κ μ ν} {L : Language {ℓ, κ}} {L' : Language {μ, ν}} (ϕ : LHom L L')
           : Type 0 where
-        pub on_function' : (n : ℕ) → Root.Injective (LHom-on_function ϕ {n = n})
-        pub on_relation' : (n : ℕ) → Root.Injective (LHom-on_relation ϕ {n = n})
+        pub on_function' : (n : ℕ) → Rot.Injective (LHom-on_function ϕ {n = n})
+        pub on_relation' : (n : ℕ) → Rot.Injective (LHom-on_relation ϕ {n = n})
 
       abbrev pub Injectiveᵖ {ℓ κ μ ν} :
           {L : Language {ℓ, κ}} {L' : Language {μ, ν}} (ϕ : LHom L L') → Ω
@@ -375,11 +375,11 @@ pub mod FirstOrder where
           encodes = by_prf λ x _ _. x
 
           instance pub mere : Mere (Injective ϕ)
-          mere = Root.mere λ x _ _. x
+          mere = Rot.mere λ x _ _. x
 
           pub mk :
-              (on_function : (n : ℕ) → Root.Injective (LHom-on_function ϕ {n = n}))
-              (on_relation : (n : ℕ) → Root.Injective (LHom-on_relation ϕ {n = n}))
+              (on_function : (n : ℕ) → Rot.Injective (LHom-on_function ϕ {n = n}))
+              (on_relation : (n : ℕ) → Rot.Injective (LHom-on_relation ϕ {n = n}))
               → Injective ϕ
           mk on_function on_relation = record {
             on_function' = on_function;
@@ -388,10 +388,10 @@ pub mod FirstOrder where
 
         mod _ {ℓ κ μ ν} {L : Language {ℓ, κ}} {L' : Language {μ, ν}} {ϕ : LHom L L'}
             (h : Injective ϕ) where
-          pub on_function : {n : ℕ} → Root.Injective (LHom-on_function ϕ {n = n})
+          pub on_function : {n : ℕ} → Rot.Injective (LHom-on_function ϕ {n = n})
           on_function {n} = h.on_function' n
 
-          pub on_relation : {n : ℕ} → Root.Injective (LHom-on_relation ϕ {n = n})
+          pub on_relation : {n : ℕ} → Rot.Injective (LHom-on_relation ϕ {n = n})
           on_relation {n} = h.on_relation' n
 
       from Injective use encodes as Injective-encodes, mere as Injective-mere
@@ -414,7 +414,7 @@ pub mod FirstOrder where
                   let instance c = (L'.Functions n).coded in
                   let instance d = (L.Functions n).coded in
                   Structure-fun_map ⦃i = strLM⦄
-                    (Exists.choose {p = λ y. LHom-on_function ϕ y ≡ᵖ f} (enc (Set.mem-range.0 h')))
+                    (Exists.chose {p = λ y. LHom-on_function ϕ y ≡ᵖ f} (enc (Set.mem-range.0 h')))
                     xs)
                 λ _. default)
             λ n r xs.
@@ -423,7 +423,7 @@ pub mod FirstOrder where
                   let instance c = (L'.Relations n).coded in
                   let instance d = (L.Relations n).coded in
                   Structure.RelMapᵖ ⦃i = strLM⦄
-                    (Exists.choose {p = λ y. LHom-on_relation ϕ y ≡ᵖ r} (enc (Set.mem-range.0 h')))
+                    (Exists.chose {p = λ y. LHom-on_relation ϕ y ≡ᵖ r} (enc (Set.mem-range.0 h')))
                     xs)
                 λ _. default
 
@@ -456,7 +456,7 @@ pub mod FirstOrder where
             {L : Language {ℓ₁, ℓ₂}} {L' : Language {ℓ₃, ℓ₄}} {ϕ : LHom L L'} {M : Type ℓ₅}
             ⦃strLM : Structure L M⦄ ⦃strL'M : Structure L' M⦄
             → Mere (IsExpansionOn ϕ M)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
             {M : Type ℓ₅} {L : Language {ℓ₁, ℓ₂}} {L' : Language {ℓ₃, ℓ₄}} {ϕ : LHom L L'}
@@ -661,9 +661,9 @@ pub mod FirstOrder where
                 λ f xs.
                   let hf : LHom-on_function ϕ {n = n} f ∈ Set.range (LHom-on_function ϕ {n = n}) =
                     in_ex f in_refl in
-                  let e : Classical.choose hf ≡ f =
-                    Root.Injective.unfold (h.on_function' n) (Exists.choose hf) f
-                      (out_eq (Exists.choose_spec hf)) in
+                  let e : Classical.chose hf ≡ f =
+                    Rot.Injective.unfold (h.on_function' n) (Exists.chose hf) f
+                      (out_eq (Exists.chose_spec hf)) in
                   rw (dite-eq_left hf) (ap (λ x. strLM.fun_map n x xs) e))
               λ n.
                 let instance c = (L.Relations n).coded in
@@ -673,9 +673,9 @@ pub mod FirstOrder where
                 λ r xs.
                   let hr : LHom-on_relation ϕ {n = n} r ∈ Set.range (LHom-on_relation ϕ {n = n}) =
                     in_ex r in_refl in
-                  let e : Classical.choose hr ≡ r =
-                    Root.Injective.unfold (h.on_relation' n) (Exists.choose hr) r
-                      (out_eq (Exists.choose_spec hr)) in
+                  let e : Classical.chose hr ≡ r =
+                    Rot.Injective.unfold (h.on_relation' n) (Exists.chose hr) r
+                      (out_eq (Exists.chose_spec hr)) in
                   rw (dite-eq_left hr) (ap (λ x. strLM.RelMap n x xs) e)
 
     from LHom use
@@ -728,11 +728,11 @@ pub mod FirstOrder where
 
       pub refl_to_lhom {ℓ κ} : (L : Language {ℓ, κ}) → (refl L).to_lhom ≡ LHom.id L
       unfolding refl
-      refl_to_lhom L = Root.refl
+      refl_to_lhom L = Rot.refl
 
       pub refl_inv_lhom {ℓ κ} : (L : Language {ℓ, κ}) → (refl L).inv_lhom ≡ LHom.id L
       unfolding refl
-      refl_inv_lhom L = Root.refl
+      refl_inv_lhom L = Rot.refl
 
       instance abbrev pub inhabited {ℓ κ} : {L : Language {ℓ, κ}} → Inhabited (LEquiv L L)
       inhabited {L} = record { default = refl L }

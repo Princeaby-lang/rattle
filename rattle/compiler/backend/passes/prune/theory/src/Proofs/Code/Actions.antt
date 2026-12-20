@@ -8,7 +8,7 @@ from RattleDenotation.Bulk use Transfer, finally, loading
 from RattleDenotation.Constants use Held, by_static, by_table
 from RattleDenotation.Context use Action
 from RattleDenotation.Denotation use
-    by_tries, choose_nans, load_constant, or_fault, run_action, run_actions, run_fetch, run_rvalue,
+    by_tries, chose_nans, load_constant, or_fault, run_action, run_actions, run_fetch, run_rvalue,
     run_transfer
 from RattleDenotation.Expressions use holds_of
 from RattleDenotation.Operations use AtomicOp, atomic, atomic_load, on_memory, on_world, update_if
@@ -18,23 +18,23 @@ from RattleLanguage.Syntax use BinaryOp, Ordering, Rvalue, Ty, add, fetch, intri
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Environment
 from RattleLanguage.Value use Pointer, Value, has_nan
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattlePruning.Names use in_type
-from RattlePruning.Proofs.Alike use Alike
-from RattlePruning.Proofs.Code.Intrinsics use LiveTransfer
-from RattlePruning.Proofs.Code.Places use loads_agree
-from RattlePruning.Proofs.Code.Trees use
-    Either, alike_at, alike_bind, alike_choose, alike_cond, alike_fault, alike_iterate, alike_op,
+from RattlePruning.Profs.Alike use Alike
+from RattlePruning.Profs.Code.Intrinsics use LiveTransfer
+from RattlePruning.Profs.Code.Places use loads_agree
+from RattlePruning.Profs.Code.Trees use
+    Either, alike_at, alike_bind, alike_chose, alike_cond, alike_fault, alike_iterate, alike_op,
     alike_or_fault, alike_pure, alike_trigger
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Live use
     Agree, Anything, Every, IfSome, LiveAction, LiveBytes, LiveChange, LiveHeld, LiveNames,
     LivePointer, LiveTerms, LiveValue, Scene, new_context, old, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     agree_itself, every_cons, every_head, every_tail, no_element, whatever
-from RattleTrees.Node use choose, fault, op, ret, ω
+from RattleTrees.Node use chose, fault, op, ret, ω
 from RattleTrees.Tree use pure, trigger, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -52,8 +52,8 @@ mod _ (scene : Scene) where
   action_itself none _ = alike_fault
   action_itself (some (ret value)) live = alike_pure value live
   action_itself (some fault) _ = alike_fault
-  action_itself (some (choose arity next)) live =
-      alike_choose arity (λ choice. or_fault (next choice)) (λ choice. or_fault (next choice))
+  action_itself (some (chose arity next)) live =
+      alike_chose arity (λ choice. or_fault (next choice)) (λ choice. or_fault (next choice))
         λ choice. or_fault_itself (next choice) (live choice)
   action_itself (some (op o next)) live =
       alike_op o (λ answer. or_fault (next answer)) (λ answer. or_fault (next answer)) live.0
@@ -73,7 +73,7 @@ mod _ (scene : Scene) where
       n ← or_fault (read_number target.endianness size found)
       pure (cond (eqb n expected) (inr found) (inl found))
 
-    either_way : (test : Bool) (found : Bytes)
+    either_way : (test : Bol) (found : Bytes)
         → LiveBytes scene found
         → Either (LiveBytes scene) (LiveBytes scene) (cond test (inr found) (inl found))
     either_way true _ it = it
@@ -141,10 +141,10 @@ mod _ (scene : Scene) where
         (rvalue_itself (old scene).target rvalue s it.holds)
 
   pub alike_nans :
-      (value : Option Value) → Alike scene Anything (choose_nans value) (choose_nans value)
+      (value : Option Value) → Alike scene Anything (chose_nans value) (chose_nans value)
   alike_nans value =
       alike_cond (holds_of value has_nan) _ _ _ _ _ refl
-        (alike_choose ω pure pure λ choice. alike_pure choice tt) (alike_pure 0 tt)
+        (alike_chose ω pure pure λ choice. alike_pure choice tt) (alike_pure 0 tt)
 
   pub alike_transfer : (transfer : Transfer)
       → LiveTransfer scene transfer

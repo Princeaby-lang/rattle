@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Proofs that a callee keeps its default guarantees.
+//! Profs that a callee keeps its default guarantees.
 
 use crate::builder::Builder;
 use crate::callees::bounds::Called;
@@ -19,25 +19,25 @@ pub(super) enum Kept<'a> {
     Method(Called<'a>),
 }
 
-/// What makes a `total_if` from the proofs about witnesses or methods.
+/// What makes a `total_if` from the profs about witnesses or methods.
 #[derive(Drop)]
 struct Ending<'a> {
     law: Option<Expr<'a>>,
     /// For a bound's generic method.
     lemma: Option<Expr<'a>>,
     /// Whether the law gives `total_if` as it is written.
-    is_raised: bool,
+    is_raised: bol,
     arguments: Vec<Binder<'a>>,
-    /// Whether it ends the proof about an impl.
-    is_of_impl: bool,
+    /// Whether it ends the prof about an impl.
+    is_of_impl: bol,
 }
 
 /// What says that one of a node's children may panic.
 #[derive(Clone, Copy)]
 struct Cause<'a> {
-    proof: Expr<'a>,
+    prof: Expr<'a>,
     /// Whether the node is an impl.
-    is_of_impl: bool,
+    is_of_impl: bol,
 }
 
 /// A walk from a callee through its bounds. `W` is what a node keeps while it waits.
@@ -46,7 +46,7 @@ pub(super) struct Walk<'a, W> {
     pub(super) fold: Fold<Kept<'a>, W, Expr<'a>>,
     pub(super) lemmas: Lemmas<'a>,
     /// Whether it has met a written guarantee, which may need less than the defaults do.
-    has_law: bool,
+    has_law: bol,
 }
 
 pub(super) type Next<'a, W> = Visit<Kept<'a>, W, Expr<'a>>;
@@ -110,7 +110,7 @@ impl<'a> Builder<'a> {
 
     /// Whether a generic method's guarantees depend on those of one that its own bound has, like `or` in
     /// `fn or<P: Parser>`. That bound has no marks, so a call through a bound can't rely on them.
-    pub(crate) fn counts_generic_method(&self, method: FunctionRef<'a>) -> bool {
+    pub(crate) fn counts_generic_method(&self, method: FunctionRef<'a>) -> bol {
         let inherited = method.item().generics().inherited() as usize;
         for parameter in method.item().parameters().into_iter().skip(inherited) {
             if let ParameterRef::Witness(bound) = parameter
@@ -163,7 +163,7 @@ impl<'a> Builder<'a> {
         mut visit: Next<'a, Ending<'a>>,
     ) -> Option<Expr<'a>> {
         let x = self.exprs;
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(Kept::Witness(witness)) => self.witness_ends(&mut walk, &witness)?,
                 Visit::Enter(Kept::Method(method)) => self.method_ends(&mut walk, &method)?,
@@ -171,12 +171,12 @@ impl<'a> Builder<'a> {
                     let mut all = x.nested(&each, x.unit());
                     if ending.is_of_impl {
                         all = walk.lemmas.end(x, all);
-                    } else if walk.fold.is_at_root() {
+                    } else if walk.fold.is_at_rot() {
                         all = self.with_lemmas(&walk.lemmas, all);
                     }
                     walk.fold.value(ending.of(x, all))
                 }
-                Visit::Done(proof) => return Some(proof),
+                Visit::Done(prof) => return Some(prof),
             };
         }
     }
@@ -205,7 +205,7 @@ impl<'a> Builder<'a> {
         lemmas: &mut Lemmas<'a>,
         witness: &Type<'a>,
     ) -> Option<Expr<'a>> {
-        let has_default = self.is_total_by_default(self.own) || self.keeps_marks_too();
+        let has_default = self.is_total_by_default(self.own) || self.keeps_marks_to();
         if !has_default && !self.calling.is_at_named_bounds || self.must_end() {
             return None;
         }
@@ -214,7 +214,7 @@ impl<'a> Builder<'a> {
         Some(self.nth_part(self.exprs.the("total"), position))
     }
 
-    /// The proof binds the method's arguments.
+    /// The prof binds the method's arguments.
     fn method_ends(
         &mut self,
         walk: &mut Walk<'a, Ending<'a>>,
@@ -268,8 +268,8 @@ impl<'a> Builder<'a> {
             }
             let all = self.own_witness_ends(&mut walk.lemmas, witness)?;
             let position = self.position_of_method(witness, called.function)?;
-            let proof = x.apply(self.nth_part(all, position), values);
-            return Some(walk.fold.value(ending.of(x, proof)));
+            let prof = x.apply(self.nth_part(all, position), values);
+            return Some(walk.fold.value(ending.of(x, prof)));
         }
         if called.function.signature().is_async() {
             return Some(walk.fold.value(ending.of(x, x.unit())));
@@ -306,7 +306,7 @@ impl<'a> Builder<'a> {
         Some(self.exprs.apply(law, values))
     }
 
-    /// The caller's `panics_only_if`, from a proof of the callee's.
+    /// The caller's `panics_only_if`, from a prof of the callee's.
     pub(crate) fn passes_panic(
         &mut self,
         called: &Called<'a>,
@@ -330,7 +330,7 @@ impl<'a> Builder<'a> {
         self.bounds_panic_at(self.own_decoded_call(), called, cause)
     }
 
-    /// The same, from a proof that one of the callee's bounds' methods may panic.
+    /// The same, from a prof that one of the callee's bounds' methods may panic.
     pub(crate) fn bounds_panic(
         &mut self,
         called: &Called<'a>,
@@ -358,20 +358,20 @@ impl<'a> Builder<'a> {
         mut visit: Next<'a, Cause<'a>>,
     ) -> Option<Expr<'a>> {
         let x = self.exprs;
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(Kept::Witness(witness)) => self.witness_panics(&mut walk, &witness)?,
                 Visit::Enter(Kept::Method(method)) => self.method_panics(&mut walk, &method)?,
                 Visit::Leave(cause, cases) => {
-                    let mut proof = by_cases(x, cause.proof, &cases);
+                    let mut prof = by_cases(x, cause.prof, &cases);
                     if cause.is_of_impl {
-                        proof = walk.lemmas.end(x, proof);
-                    } else if walk.fold.is_at_root() {
-                        proof = self.with_lemmas(&walk.lemmas, proof);
+                        prof = walk.lemmas.end(x, prof);
+                    } else if walk.fold.is_at_rot() {
+                        prof = self.with_lemmas(&walk.lemmas, prof);
                     }
-                    walk.fold.value(proof)
+                    walk.fold.value(prof)
                 }
-                Visit::Done(proof) => return Some(proof),
+                Visit::Done(prof) => return Some(prof),
             };
         }
     }
@@ -390,7 +390,7 @@ impl<'a> Builder<'a> {
             return Some(walk.fold.value(cited));
         }
         let cause = Cause {
-            proof: x.the("cause"),
+            prof: x.the("cause"),
             is_of_impl: true,
         };
         walk.lemmas.begin(witness);
@@ -436,11 +436,11 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn is_own_bound(&self, witness: &Type<'a>) -> bool {
+    fn is_own_bound(&self, witness: &Type<'a>) -> bol {
         self.is_assumed(witness) && !self.is_relied_on(witness)
     }
 
-    fn is_promised_to_return(&self, called: &Called<'a>) -> bool {
+    fn is_promised_to_return(&self, called: &Called<'a>) -> bol {
         matches!(&called.bound, Some((witness, _)) if self.is_relied_on(witness))
             && !called.is_generic_method()
     }
@@ -506,13 +506,13 @@ impl<'a, W: Drop> Walk<'a, W> {
     fn stop_at(&self, called: &Called<'a>) -> Option<Stop<'a>> {
         (!self.has_law).then_some(Stop {
             function: called.function,
-            is_callee: self.fold.is_at_root(),
+            is_callee: self.fold.is_at_rot(),
         })
     }
 
     /// The `this-call` that the current node's guarantee is about.
     fn call(&self, x: &'a Exprs) -> Expr<'a> {
-        if self.fold.is_at_root() {
+        if self.fold.is_at_rot() {
             self.lemmas.call
         } else {
             any_call(x)
@@ -521,25 +521,25 @@ impl<'a, W: Drop> Walk<'a, W> {
 }
 
 impl<'a> Cause<'a> {
-    fn by(proof: Expr<'a>) -> Self {
+    fn by(prof: Expr<'a>) -> Self {
         Cause {
-            proof,
+            prof,
             is_of_impl: false,
         }
     }
 }
 
 impl Called<'_> {
-    pub(super) fn lacks_own_arguments(&self) -> bool {
+    pub(super) fn lacks_own_arguments(&self) -> bol {
         self.is_generic_method()
             && self.arguments.len() < self.function.item().generics().parameters().len()
     }
 
-    pub(super) fn has_own_arguments(&self) -> bool {
+    pub(super) fn has_own_arguments(&self) -> bol {
         self.is_generic_method() && !self.lacks_own_arguments()
     }
 
-    fn is_generic_method(&self) -> bool {
+    fn is_generic_method(&self) -> bol {
         statements::is_generic_method(self.function.declared)
     }
 }
@@ -555,20 +555,20 @@ impl<'a> Ending<'a> {
         }
     }
 
-    fn of(&self, x: &'a Exprs, mut proof: Expr<'a>) -> Expr<'a> {
+    fn of(&self, x: &'a Exprs, mut prof: Expr<'a>) -> Expr<'a> {
         if let Some(lemma) = self.lemma {
-            proof = x.apply(lemma, &[proof]);
+            prof = x.apply(lemma, &[prof]);
         }
         if let Some(law) = self.law {
-            proof = x.apply(x.field(law, "ends"), &[proof]);
+            prof = x.apply(x.field(law, "ends"), &[prof]);
             if self.is_raised {
-                proof = x.lifted(proof);
+                prof = x.lifted(prof);
             }
         }
         for binder in self.arguments.iter().rev() {
-            proof = x.lambda(*binder, proof);
+            prof = x.lambda(*binder, prof);
         }
-        proof
+        prof
     }
 }
 
@@ -595,7 +595,7 @@ fn either_way<'a>(x: &'a Exprs, any: Expr<'a>, first: Expr<'a>, later: Expr<'a>)
     )
 }
 
-/// To a proof of an `AnyOf`. It uses the constructors, since for a lemma antt would infer each side's type.
+/// To a prof of an `AnyOf`. It uses the constructors, since for a lemma antt would infer each side's type.
 pub(crate) fn as_any<'a>(x: &'a Exprs, one: Expr<'a>, position: usize) -> Expr<'a> {
     let mut any = x.call("inl", &[one]);
     for _ in 0..position {

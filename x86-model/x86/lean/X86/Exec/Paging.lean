@@ -31,7 +31,7 @@ inductive TranslateOracle
 
 variable {α : Type}
 
-@[inline] def guardThen (b : Bool) (a : α) : Option α := if b then some a else none
+@[inline] def guardThen (b : Bol) (a : α) : Option α := if b then some a else none
 
 def WalkResult.table? : WalkResult → Option PhysFrame
   | .table frame => some frame
@@ -44,18 +44,18 @@ def WalkResult.page? : WalkResult → Option Page
 def Tlb.fill (p : Profile) (cpu : CpuModel) (r : Paging) (t : Tlb) (e : PageEntry) :
     FillOracle → Option (MemEvent × Tlb)
   | .extend k la => do
-    let w ← (t.lookup r la)[k]?
+    let w ← (t.lokup r la)[k]?
     let table ← w.result.table?
     guardThen (!(w.next cpu r la e).failed || (p.allows .earlyWalkFault || w.level == .paePdpt))
       (read (faults := false) (w.entry table la) e, w.next cpu r la e :: t)
   | .setAccessed k la => do
-    let w ← (t.lookup r la)[k]?
+    let w ← (t.lokup r la)[k]?
     let table ← w.result.table?
     guardThen (!(w.next cpu r la e).failed && w.permissions.accessed
         && !(w.next cpu r la e).permissions.accessed)
       (markEvent (w.entry table la) e PageEntry.setAccessed, w.next cpu r la e.setAccessed :: t)
 
-def Tlb.consult (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64)
+def Tlb.consult (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64)
     (acc : Access) (t : Tlb) (w : Walk) : Option (Translation × Tlb) :=
   match w.faultCause r acc, w.result with
   | some cause, _ =>
@@ -69,37 +69,37 @@ def Tlb.consult (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Pag
   | none, .table table => guardThen (!(table.writeBack && isRam table.base)) (.unmodelled, t)
   | none, .failed _ => none
 
-def Tlb.translate (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64)
+def Tlb.translate (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64)
     (acc : Access) (t : Tlb) (e : PageEntry) :
     TranslateOracle → Option (Option MemEvent × Translation × Tlb)
   | .noWalk => guardThen (!r.cr0.pg) (none, unpagedAddress isRam r la, t)
   | .cached k => do
-    let w ← (t.lookup r la)[k]?
+    let w ← (t.lokup r la)[k]?
     let y ← consult p cpu isRam r la acc t w
     pure (none, y.1, y.2)
   | .setDirty k => do
-    let w ← (t.lookup r la)[k]?
+    let w ← (t.lokup r la)[k]?
     let table ← w.result.table?
     let page ← (w.next cpu r la e.setDirty).result.page?
     guardThen (acc.needsDirty && !e.dirty && (w.next cpu r la e.setDirty).permits r acc)
       (some (markEvent (w.entry table la) e PageEntry.setDirty),
         (w.next cpu r la e.setDirty).address page isRam la, w.next cpu r la e.setDirty :: t)
   | .fault k => do
-    let w ← (t.lookup r la)[k]?
+    let w ← (t.lokup r la)[k]?
     let table ← w.result.table?
     let cause ← (w.next cpu r la e).faultCause r acc
     pure (some (read (!acc.isFetch) (w.entry table la) e), .pageFault cause, t.noteFault r la acc)
   | .outsideRam k other => do
-    let w ← (t.lookup r other)[k]?
+    let w ← (t.lokup r other)[k]?
     let table ← w.result.table?
     guardThen (!(table.writeBack && isRam table.base)) (none, .unmodelled, t)
   | .placed _ _ | .nested _ _ | .markRefused _ _ | .logFull _ | .largeApic | .wideTable => none
 
 def Tlb.setDirty (p : Profile) (cpu : CpuModel) (r : Paging) (la : Bits 64) (acc : Access) (t : Tlb)
     (e : PageEntry) (j k : Nat) : Option (MemEvent × Tlb) := do
-  let old ← (t.lookup r la)[j]?
+  let old ← (t.lokup r la)[j]?
   let page ← old.result.page?
-  let w ← (t.lookup r la)[k]?
+  let w ← (t.lokup r la)[k]?
   let table ← w.result.table?
   let now ← (w.next cpu r la e).result.page?
   guardThen (p.allows (marking (w.next cpu r la e.setDirty) r acc)

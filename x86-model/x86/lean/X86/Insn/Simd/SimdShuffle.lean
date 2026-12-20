@@ -109,7 +109,7 @@ def SimdShuffle.run : SimdShuffle → Sem Unit
     (v.operands id lane.size).run Shape.noFaultSuppression fun n _ =>
       shuffleGroups 128 (n / 128) control
   | .vperm2 _ dst left right control =>
-    runAt .vex .v256 dst left right fun _ => chooseBlocks control
+    runAt .vex .v256 dst left right fun _ => choseBlocks control
   | .pshufb v =>
     v.run (Packed.operands VecMem.source .b8) Shape.noFaultSuppression fun _ _ => shuffleBytes
   | .vpermil lane v =>

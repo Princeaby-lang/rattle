@@ -16,16 +16,16 @@ pub enum Finding in NotYetSupported {
     /// antt reads a type more than once, and a tactic's call in it gave two terms.
     CallInATypeGivesTwoTerms = "call-in-a-type-gives-two-terms" { tactic: NamedItem },
     // TODO: bind it in each signature of the block
-    /// A parameter that a block of declarations shares (in antt's text, of `mod _`) is the proofs of a cofibration.
+    /// A parameter that a block of declarations shares (in antt's text, of `mod _`) is the profs of a cofibration.
     CofibrationParameterOfABlock = "cofibration-parameter-of-a-block" {
-        /// it is written `[φ]`; else its type came out as the proofs of a cofibration
-        written_so: bool,
+        /// it is written `[φ]`; else its type came out as the profs of a cofibration
+        written_so: bol,
     },
     // TODO: give `in_s` and `out_s` their rules, or take them out of the grammar
     /// `in_s` or `out_s` is written.
     InSOrOutSWritten = "ins-or-outs-written" {
         /// it is `in_s`; else `out_s`
-        ins: bool,
+        ins: bol,
     },
     // TODO: compile such a call to its induction hypothesis
     /// A recursive call stands in a function whose clauses leave to the body an argument that cannot be bound again (it stands at a pretype, or is a dimension that is kept): the call is a function of
@@ -55,9 +55,9 @@ pub enum Finding in NotYetSupported {
         /// the arguments at which some clause of it writes a constructor, each with why it cannot recurse there; none: no clause writes a constructor
         barred: Vec<Barred>,
         /// a clause of it calls another function of the block
-        calls: bool,
+        calls: bol,
         /// a clause of another function of the block calls it
-        called: bool,
+        called: bol,
         /// if it never calls a function that calls it: the cut that puts it first
         parted: Option<Box<Cut>>,
     },
@@ -94,7 +94,7 @@ pub enum Finding in NotYetSupported {
         /// which parameter, from 1
         position: u32,
         /// In some function it depends on an argument that antt does not find in it, as under a function that is bound outside the block.
-        cannot_be_shared: bool,
+        cannot_be_shared: bol,
     },
     // TODO: split the block wherever no cycle of calls joins its functions
     /// The arguments on which the functions of a `mutual` block recurse are not of one type, nor of types that are declared in one `mutual` block (the matches specification, 11.9). The error's
@@ -111,7 +111,7 @@ pub enum Finding in NotYetSupported {
     // TODO: compile clauses beside a hypothesis
     /// A hypothesis `[φ]` is among the arguments that a match would take as its own, whether or not its face can hold, and whether or not the match takes anything apart (the matches
     /// specification, 3.8, 15.6).
-    MatchProofAmongTheArguments = "match-proof-among-the-arguments" { of: Box<Of> },
+    MatchProfAmongTheArguments = "match-prof-among-the-arguments" { of: Box<Of> },
     /// An argument is matched on after a dimension one of whose faces is no earlier constructor's value (it is a recursive field, a composition, a coercion, or the result type's own boundary), and
     /// it cannot be matched on before the dimension (the matches specification, 14.4).
     MatchSplitInsideACube = "match-split-inside-a-cube" {
@@ -346,7 +346,7 @@ impl Worded for Finding {
                     }
                 }
             }
-            Finding::MatchProofAmongTheArguments { .. } => {
+            Finding::MatchProfAmongTheArguments { .. } => {
                 to.words("a match cannot take a hypothesis `[φ]` among its arguments yet")
                     .advice()
                     .words("take the arguments by names alone, in one clause (the hypothesis itself takes no pattern), and match in its body, by `elim` or in a helper under `where`");
@@ -491,7 +491,7 @@ impl Finding {
             | Finding::MatchMutualFunctionsDifferInParameters { of, .. }
             | Finding::MatchMutualFunctionsDifferInTheKindOfAParameter { of, .. }
             | Finding::MatchMutualFunctionsRecurseOnUnrelatedTypes { of, .. }
-            | Finding::MatchProofAmongTheArguments { of }
+            | Finding::MatchProfAmongTheArguments { of }
             | Finding::MatchSplitInsideACube { of, .. } => Some(of),
             _ => None,
         }

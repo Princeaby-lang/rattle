@@ -12,11 +12,11 @@ ghost { from Rattle.layout.specs.Shape use as_extent, niche_of };
 ghost { use RattleIntegers.Integer };
 ghost {
   from RattleLanguage.Layout.Rules use
-    Extent, best_niche, fields_end, in_memory, largest, place_in_order, round_up, takes_no_room
+    Extent, best_niche, fields_end, in_memory, largest, place_in_order, round_up, takes_no_rom
 };
 ghost { from RattleLanguage.Options use all, any };
 ghost { from RattleLemmas.Options use MatchOption };
-ghost { from RattleLemmas.Tests use IsTrue, MatchBool };
+ghost { from RattleLemmas.Tests use IsTrue, MatchBol };
 ghost { from RattleUsable.Conditions use Each, IsProper, is_order };
 ghost { from native.List use get_or };
 ghost { from std.List use map };
@@ -42,8 +42,8 @@ pub(crate) fn round_up(number: u64, align: u64) -> Option<u64>
 }
 
 #[inline]
-fn takes_no_room(layout: Layout) -> bool
-    ensures { result ≡ takes_no_room (as_extent layout) }
+fn takes_no_rom(layout: Layout) -> bol
+    ensures { result ≡ takes_no_rom (as_extent layout) }
 {
     layout.size == 0 && layout.align == 1
 }
@@ -60,14 +60,14 @@ fn field_at(order: &[u32], position: u32) -> Id<Field>
 }
 
 /// Sets each field's offset, and says whether they fit in 64 bits.
-pub(crate) fn place(fields: &mut IdVec<Field, Field>, order: &[u32], start: u64) -> bool
+pub(crate) fn place(fields: &mut IdVec<Field, Field>, order: &[u32], start: u64) -> bol
     requires order { is_order (length fields.old) order.now ≡ true }
     requires proper { Each IsProper (field_extents fields.old) }
     ensures extents { field_extents fields.new ≡ field_extents fields.old }
     ensures types { field_types fields.new ≡ field_types fields.old }
     ensures slots {
         let slots = place_in_order order.now start (field_extents fields.old) in
-        MatchBool result (map as_slot fields.new ≡ slots) (2 ^ 64 ≤ fields_end slots)
+        MatchBol result (map as_slot fields.new ≡ slots) (2 ^ 64 ≤ fields_end slots)
     }
     ensures fits { IsTrue result → fields_end (map as_slot fields.new) < 2 ^ 64 }
 {
@@ -102,7 +102,7 @@ fn span_after(end: u64, layout: Layout) -> Option<(u64, u64)>
     Some((offset, next))
 }
 
-/// The alignment of the first field in memory that takes any room, or else 32.
+/// The alignment of the first field in memory that takes any rom, or else 32.
 pub(crate) fn first_align(fields: &IdVec<Field, Field>, order: &[u32]) -> u64
     requires { is_order (length fields.now) order.now ≡ true }
     ensures {
@@ -114,7 +114,7 @@ pub(crate) fn first_align(fields: &IdVec<Field, Field>, order: &[u32]) -> u64
     for position in 0..count {
         let number = field_at(order, position);
         let field = *fields.at(number);
-        if !takes_no_room(field.layout) {
+        if !takes_no_rom(field.layout) {
             return field.layout.align;
         }
     }
@@ -145,7 +145,7 @@ pub(crate) fn largest_align(fields: &[Field]) -> u64
 }
 
 #[inline]
-pub(crate) fn any_lacks_values(fields: &[Field]) -> bool
+pub(crate) fn any_lacks_values(fields: &[Field]) -> bol
     ensures { result ≡ any lacks_values (field_extents fields.now) }
 {
     for field in fields {
@@ -156,18 +156,18 @@ pub(crate) fn any_lacks_values(fields: &[Field]) -> bool
     false
 }
 
-pub(crate) fn all_take_no_room(fields: &[Field]) -> bool
-    ensures { result ≡ all takes_no_room (field_extents fields.now) }
+pub(crate) fn all_take_no_rom(fields: &[Field]) -> bol
+    ensures { result ≡ all takes_no_rom (field_extents fields.now) }
 {
     for field in fields {
-        if !takes_no_room(field.layout) {
+        if !takes_no_rom(field.layout) {
             return false;
         }
     }
     true
 }
 
-/// The largest niche. Of equals it is the first in memory, unless the last has more room before it
+/// The largest niche. Of equals it is the first in memory, unless the last has more rom before it
 /// than the first has after it.
 #[inline]
 pub(crate) fn best_niche(size: u64, fields: &[Field]) -> Niche
@@ -182,8 +182,8 @@ pub(crate) fn best_niche(size: u64, fields: &[Field]) -> Niche
     }
 
     let (first, last) = ends;
-    let room_after = size - first.offset - first.size;
-    if first.offset > 0 && room_after < last.offset {
+    let rom_after = size - first.offset - first.size;
+    if first.offset > 0 && rom_after < last.offset {
         last
     } else {
         first

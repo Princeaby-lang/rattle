@@ -31,7 +31,7 @@ check_allowing() {
     fails allowing 'a push that may be full' push-allowed
 
     edit $source 'if small.is_full {' 'if !small.is_full {'
-    fails allowing 'a push that allocates when it has room' push-allowed
+    fails allowing 'a push that allocates when it has rom' push-allowed
 
     local logs=allowing/logs frugal=allowing/frugal
 
@@ -84,9 +84,9 @@ check_allowing() {
     fails $library 'collecting through a function with no limit' same-effects
 
     edit $library/specs/Allows.antt '("counting", allocations)' '("counting", allocations),
-  ("counting::look_up", no_more)'
+  ("counting::lok_up", no_more)'
     edit $library/specs/Allows.antt 'Allowance, allocations' 'Allowance, allocations, no_more'
-    fails $library 'an Rc under a ban on allocating' counting-look_up clone-effects
+    fails $library 'an Rc under a ban on allocating' counting-lok_up clone-effects
 
     edit $library/src/main.rt 'std::fs::read(path).ok()' 'std::fs::remove_file(path).and(std::fs::read(path)).ok()'
     fails $library 'a reader that removes its file' remove_file-effects
@@ -142,7 +142,7 @@ check_allowing() {
 
     edit $marked/src/main.rt 'all_but system_calls' any_effects
     edit $marked/src/main.rt 'number >> 1' 'panic!()'
-    edit $marked/proofs/Lib.antt 'pub main {𝓁} :' 'pub half {𝓁} : needs.half-needs {𝓁}
+    edit $marked/profs/Lib.antt 'pub main {𝓁} :' 'pub half {𝓁} : needs.half-needs {𝓁}
 half = record { panic!abort-allowed = λ _ _ _ _. (tt, tt) }
 
 pub main {𝓁} :'

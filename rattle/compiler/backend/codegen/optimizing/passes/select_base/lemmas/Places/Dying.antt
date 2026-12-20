@@ -18,9 +18,9 @@ from Rattle.select_base.types use cx-Cx as Cx
 from Rattle.selected.specs.Chip use Chip
 from Rattle.wide_low.specs.Target use Target
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length, take
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -36,7 +36,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
   dies_ok c r rd h =
       let n = rd.flowing.numbers in
       let most = rd.read.nregs in
-      (rd.sized, omega, rd.flowing.sized, rd.flowing.rooms c.block.id rd.in_source rd.reached,
+      (rd.sized, omega, rd.flowing.sized, rd.flowing.roms c.block.id rd.in_source rd.reached,
         λ t. let row = n.2 r.id h t in let low = row.0 in let st = n.1 in omega)
 
 below_at : (n : ℕ) (l : List MidReg) (k : ℕ) (d : MidReg)
@@ -72,7 +72,7 @@ id_next l r k d low fit =
       (map_snoc (λ (q : MidReg). q.id) (take k (rows l r)) (get_or l (r.first + k) d))
 
 -- a register that dies here is not live after the line
-false_of_not : (b : Bool) → not b ≡ true → Passes b → ⊥
+false_of_not : (b : Bol) → not b ≡ true → Passes b → ⊥
 false_of_not true e t = true≢false (sym e)
 false_of_not false e t = t
 
@@ -82,12 +82,12 @@ mod _ {S O C : Type 0} where
       → ¬ Passes (live_of c r)
   dead_not c r n t = by (ltb r (source c).nregs) refl
     where
-      by : (b : Bool) → ltb r (source c).nregs ≡ b → ⊥
+      by : (b : Bol) → ltb r (source c).nregs ≡ b → ⊥
       by true e =
           let u : Passes (live_in (tables c) (block_of c) r) = rw e at t in
           false_of_not (live_in (tables c) (block_of c) r) n u
       by false e = rw e at t
 
-pub when_not-false : (b : Bool) → not b ≡ false → b ≡ true
+pub when_not-false : (b : Bol) → not b ≡ false → b ≡ true
 when_not-false true e = refl
 when_not-false false e = absurd (true≢false e)

@@ -39,7 +39,7 @@ use X86.Std.BitVec
 from X86User.Abi.Errno use EINVAL
 from X86User.Abi.Flags use MADV_HUGEPAGE, MADV_NOHUGEPAGE
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.External.Marshal use argNat
 from X86User.Linux.Interface use KernelChoice
 from X86User.Linux.Mm.Allocator use
@@ -55,9 +55,9 @@ from X86User.Linux.State use
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq, pure, ◌>>◌
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -67,14 +67,14 @@ assigned_twice : {A : Type 0} (table : ThreadId → A) (id : ThreadId) (first se
     → assigned (assigned table id first) id second ≡ assigned table id second
 assigned_twice table id first second = fun_ext λ other. grind_qf
 
-found_between : (test : ℕ → Bool) (left page : ℕ)
+found_between : (test : ℕ → Bol) (left page : ℕ)
     → (page ≤ findFrom test page left) × (findFrom test page left ≤ page + left)
 unfolding findFrom
 found_between _ zero _ = (omega, omega)
 found_between test (suc left) page = grind_qf (found_between test left (page + 1))
 
 -- The pages between two that a search finds lie within the space.
-is_valid : (kernel : State) (whole : PageRange) (first last : ℕ → Bool) (other : ℕ)
+is_valid : (kernel : State) (whole : PageRange) (first last : ℕ → Bol) (other : ℕ)
     → 0 < whole.first
     → let part = State-clip kernel whole in
       let stop = min other (PageRange.find part last) in
@@ -86,7 +86,7 @@ is_valid kernel whole first last _ is_above is_before =
     grind_qf only (is_above, is_before, found_between first part.count part.first,
       found_between last part.count part.first)
 
-one_of : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+one_of : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 one_of true _ _ = inl refl
 one_of false _ holds = inr holds
 
@@ -98,7 +98,7 @@ mod _ (cause : SyscallArgs) (part : PageRange) (mm : MmState) where
   same_rest none = refl
   same_rest (some _) = refl
 
-  opens_none : (loading : Loading) (vdso : VdsoMap) (found : Option PageRange) {window : ℕ → Bool}
+  opens_none : (loading : Loading) (vdso : VdsoMap) (found : Option PageRange) {window : ℕ → Bol}
       → Opens loading (layout_with vdso mm) (layout_with vdso (after_asking found)) window
   opens_none _ _ none _ _ _ it = inl it
   opens_none _ _ (some _) _ _ _ it = inl it
@@ -269,12 +269,12 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (regi
               (setAdvice (allocator_of setup) cause [ EINVAL ] λ x. x)
               (State-clip kernel whole))
             (at_phase entered)
-    unfolding untilRefused setAdvice getMm choose
+    unfolding untilRefused setAdvice getMm chose
     walks kernel whole is_above before after = wp_bind _ _ (
         wp_bind _ _ (
           wp_get λ now _. wp_pure (
             wp_bind _ _ (
-              wp_request (KernelReq.choose (KernelChoice.upTo _)) λ _ _. wp_bind _ _ (
+              wp_request (KernelReq.chose (KernelChoice.upTo _)) λ _ _. wp_bind _ _ (
                 wp_when _ _
                   (λ is_before. wp_bind _ _ (
                     wp_demand _ (is_valid kernel whole _ _ _ is_above is_before) (
@@ -300,7 +300,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (regi
     is_advice :
         (madvise (allocator_of setup) cause slot start size (MADV_HUGEPAGE # 64) ≡ advice)
         × (madvise (allocator_of setup) cause slot start size (MADV_NOHUGEPAGE # 64) ≡ advice)
-    unfolding x86_user-specs-Proofs-Unfold-all
+    unfolding x86_user-specs-Profs-Unfold-all
     is_advice = (refl, refl)
 
     either_advice : (kind : U64)
@@ -320,10 +320,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (regi
         ]
 
     has_page_below : 0 < (PageRange.of start size).first
-    unfolding x86_user-specs-Proofs-Unfold-all
+    unfolding x86_user-specs-Profs-Unfold-all
     has_page_below = omega is_above
 
-    ends : (stay : Stay setup) (test : Bool) (code : ℕ)
+    ends : (stay : Stay setup) (test : Bol) (code : ℕ)
         → ((word : U64) → Gives word stay)
         → Wp slot (λ (_ : Unit {0}). Gives (0 # 64)) Fails (failIf test code) stay
     ends _ _ _ gives = wp_fail_if _ _ (λ _. gives _) λ _. gives _

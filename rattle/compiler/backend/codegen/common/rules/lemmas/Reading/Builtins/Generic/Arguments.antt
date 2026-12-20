@@ -25,31 +25,31 @@ pub from Rattle.x64_refinement.specs.Lemmas.Tables.Arguments use is_term
 from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use both_true
 from RattleDenotation.Context use Context
 from RattleDenotation.Expressions use
-    Locals, as_witness, holds_of, impl_of, part_too_deep, read, read_generic, read_known
+    Locals, as_witness, holds_of, impl_of, part_to_deep, read, read_generic, read_known
 from RattleDenotation.Program use Program
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     FunctionId, GenericArg, Impl, TermIndex, from_table, known, table_part
 from RattleLanguage.Types use
-    Concrete, Declarations, environment_by, from_args, lookup, part_of, witness_of
+    Concrete, Declarations, environment_by, from_args, lokup, part_of, witness_of
 from RattleLanguage.Value use Value, ptr, to_table
 from RattleLemmas.Words use displace
 from RattleMachine.Thread use Computation
 from RattleTables.Format use first_argument, first_part
 from RattleTables.Prepared use HasMethods, IsDyn, IsLaidOut, IsPart
-from RattleTables.Proofs.Growing use still_answers, still_dyn, still_has_methods, still_laid_out
-use RattleTables.Proofs.Lists as TableLists
+from RattleTables.Profs.Growing use still_answers, still_dyn, still_has_methods, still_laid_out
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Reads use AreTables, vtable_part
 from RattleTables.Requests use Home, Request, callee_request, in_argument, in_slot, term_request
 from RattleTables.Table use or_zero, word_at
 from RattleTables.View use Extends, View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -63,7 +63,7 @@ is_declared it =
 
 pub reads_known : (context : Context) (locals : Locals) (terms : List TermIndex)
     → traverse (read_known context locals) (map known terms)
-      ≡ traverse (lookup context.environment) terms
+      ≡ traverse (lokup context.environment) terms
 reads_known _ _ [] = refl
 reads_known context locals (_ ∷ rest) = rw (reads_known context locals rest)
 
@@ -230,7 +230,7 @@ part_is_listed declarations (suc depth) (witness_of id arguments) index exists =
     rw has_impl (grind_qf only (TableLists.is_inside impl.parts index has_term))
 part_is_listed _ _ _ _ never = absurd (cc only never)
 
-is_true : (b : Bool) → not b ≡ false → b ≡ true
+is_true : (b : Bol) → not b ≡ false → b ≡ true
 is_true true _ = refl
 is_true false never = sym never
 
@@ -238,14 +238,14 @@ is_none : {A : Type 0} (option : Option A) → is_some option ≡ false → opti
 is_none none _ = refl
 is_none (some _) never = absurd (false≢true (sym never))
 
-abbrev part_is_declared : (it : Reader) → Known → Mir.Operand → (index : ℕ) → Bool
+abbrev part_is_declared : (it : Reader) → Known → Mir.Operand → (index : ℕ) → Bol
 part_is_declared it locals source index =
     holds_of
       (bind (read_generic it.context locals.locals (from_table source))
         (impl_of it.context.declarations))
       λ impl. ltb index (length impl.parts)
 
--- The vtable's impl lists the part, though the part may be too deep.
+-- The vtable's impl lists the part, though the part may be to deep.
 record AsksForPart (it : Reader) (locals : Known) (source : Mir.Operand) (index : ℕ) : Type 0 where
   witness : Concrete
   impl : Impl
@@ -277,7 +277,7 @@ asks_for_part {it} {locals = locals} {source} {index} mir =
       ∙ ap (λ own. part_of own own.limits.max_type_depth witness index) (sym (is_declared it)) in
     let listed : holds_of (impl_of (declared it) witness) (λ impl. ltb index (length impl.parts))
         ≡ true =
-      by_test (part_too_deep it.context locals.locals (table_part source index))
+      by_test (part_to_deep it.context locals.locals (table_part source index))
         (λ deep. rw (is_declared it) (rw has_witness at (both_true (not (is_some found)) _ deep).1))
         λ shallow.
           part_is_listed (declared it) _ witness index
@@ -316,7 +316,7 @@ part_seen it view cache _ _ _ index (some value) is_dyn _ is_part =
 part_seen _ view cache table _ impl index none is_dyn listed is_part =
     let at = word_at table (first_part + index) in
     let (_, is_unset) =
-      (cache.tables table _ is_dyn.own.is_vtable).2.too_deep impl index listed.0 listed.1
+      (cache.tables table _ is_dyn.own.is_vtable).2.to_deep impl index listed.0 listed.1
         (sym is_part) in
     (elim (TableLists.inspect (view.word at)) [
       | inl is_empty ↦ rw is_empty
@@ -333,7 +333,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {result : it.Word} where
   table_of_term {term} code = record {
     finds = λ locals now tree mir.
         let (value, has_value) =
-          TableLists.value_in (lookup it.context.environment term) (mir.is_found refl) in
+          TableLists.value_in (lokup it.context.environment term) (mir.is_found refl) in
         finds_weaker _
           (λ _ _ _ is_table. record {
             is_shallow = refl;
@@ -362,7 +362,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {result : it.Word} where
           (reads_table code locals now tree witness has_witness);
   }
 
-  -- The vtable's word is zero if the part is too deep.
+  -- The vtable's word is zero if the part is to deep.
   pub table_of_part :
       ⦃laws : Obeys it⦄ {second third : Taken} {pointed loaded : it.Code} {source : Mir.Operand}
       {pointer : it.Word} (index : ℕ)
@@ -378,7 +378,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {result : it.Word} where
         finds = λ locals now tree mir.
             let argument = table_part source index in
             let found = read_generic it.context locals.locals argument in
-            let is_deep = part_too_deep it.context locals.locals argument in
+            let is_deep = part_to_deep it.context locals.locals argument in
             let part = asks_for_part mir in
             let witness = part.witness in
             let impl = part.impl in
@@ -418,7 +418,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {result : it.Word} where
                   λ _ n _ _ _ _.
                     word_given _ (λ _ _ _ (_, has). (has, has))
                       (kept_past_test n n 0 stops IsSeen _ early.1 stays testing
-                        (λ missing. by_test is_deep mir.if_too_deep λ shallow.
+                        (λ missing. by_test is_deep mir.if_to_deep λ shallow.
                           absurd (false≢true (ap not (sym (mir.is_found shallow)) ∙ missing)))
                         (λ _ seen. seen.0)
                         λ _ exists seen.

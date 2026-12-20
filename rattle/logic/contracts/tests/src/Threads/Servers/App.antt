@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Two threads serve forever, and share `Fifo`'s ticket lock. The loops are partial, and `answer` is
+-- Two threads serve forever, and share `Fifo`'s ticket lock. The lops are partial, and `answer` is
 -- total, though it writes while it holds the lock.
 --
 --     fn answer(word: &AtomicU32, byte: &u8) { lock(word); write(1, byte); unlock(word) }
---     fn serve(word: &'static AtomicU32) { loop { let byte = read(0); answer(word, &byte) } }
---     fn rival(word: &'static AtomicU32) { loop { read(3); lock(word); unlock(word) } }
+--     fn serve(word: &'static AtomicU32) { lop { let byte = read(0); answer(word, &byte) } }
+--     fn rival(word: &'static AtomicU32) { lop { read(3); lock(word); unlock(word) } }
 --     fn main() { let word = AtomicU32::new(0); spawn(rival, &word); serve(&word) }
 --
 -- A read or write that moves no byte exits.
@@ -18,7 +18,7 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomics
 from RattleContracts.Bounds {𝓁} use meets_permitted
 from RattleContracts.Crate {𝓁} use
     Crate, Exports, Implements, Proved, Sees, crate, declares, no_exports
-from RattleContracts.Proofs.Marking {𝓁} use alike_by
+from RattleContracts.Profs.Marking {𝓁} use alike_by
 from RattleContracts.Steps {0, 𝓁} use by_spec, implementing, invoking, leaving
 from RattleContracts.Threads.Joining {𝓁} use has_share, lend_share
 from RattleContracts.Threads.Spawning use spawn_unjoined
@@ -47,7 +47,7 @@ from RattleContractsTests.Threads.Servers.Idling {𝓁} use
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use
     Body, Function, Intrinsic, Statement, Ty, call, constant, copy, function, function_pointer, int,
-    intrinsic, isize, loop, non_null, raw_pointer, return, skip, u32, u64, u8, with_storage,
+    intrinsic, isize, lop, non_null, raw_pointer, return, skip, u32, u64, u8, with_storage,
     ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee, Pointer, ptr
@@ -56,30 +56,30 @@ from RattleOwnership.Atom {𝓁} use has_bytes
 from RattleOwnership.Formula {𝓁} use Formula, Row, fatom, ftrue, permitted, ◌⋆◌
 from RattleOwnership.Formula.Forms {𝓁} use ffalse
 from RattleOwnership.Marking {𝓁} use Threadless
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use by_permission
 from RattleOwnership.Values use HasType, int_type, raw_pointer_type, unit_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_place, room_place
-from RattleSep.Places.Typing use bool_typed, place_raw_pointer
+from RattleSep.Places.Laws {𝓁} use points_place, rom_place
+from RattleSep.Places.Typing use bol_typed, place_raw_pointer
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Accesses {𝓁} use reserving, storing
 from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing, pointing_to, starts_thread
 from RattleSep.Statements.Features use HasSystemCalls, HasThreads
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, calling, looping_freely, receiving, repeating, returning, unchanging
+    Invariant, calling, loping_freely, receiving, repeating, returning, unchanging
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give, picking, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use have, started, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give, picking, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use have, started, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Termination use returns
 from RattleTriples.Fold use Fold, partial_fold
@@ -90,7 +90,7 @@ from RattleTriples.Permissions use Permissions
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
 from RattleTypes.Rules.Words {𝓁} use word_for_twice
 from native.List use drop, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Option use none
@@ -129,7 +129,7 @@ abbrev each_request : (file : ℕ) (rest : ℕ → ℕ → ℕ → Body) → Fun
 each_request file rest =
     fn [ raw_pointer ] Ty.unit [ raw_pointer, isize, Ty.unit ] λ word slot count done.
       with_storage slot (Ty.int u8) (
-        loop (count ≔ one_byte "read" file slot ⨟ exit_unless_one count done ⨟ rest word slot done)
+        lop (count ≔ one_byte "read" file slot ⨟ exit_unless_one count done ⨟ rest word slot done)
         ⨟ skip)
       ⨟ skip
 
@@ -146,7 +146,7 @@ rival = each_request 3 λ word _ done.
 
 abbrev pub server_main : Function
 server_main =
-    fn [] (Ty.int u8) [ raw_pointer, non_null, Ty.bool, Ty.unit ] λ word entry started done.
+    fn [] (Ty.int u8) [ raw_pointer, non_null, Ty.bol, Ty.unit ] λ word entry started done.
       with_storage word (Ty.int u32) (
         Statement.store (place_at word (Ty.int u32)) (constant (Ty.int u32) 0)
         ⨟ entry ≔ function_pointer (function rival_id [])
@@ -226,8 +226,8 @@ mod _ ⦃D : Declarations⦄ where
         ⋆ ftrace conversation (asked r ++ [ output 1 [ r.byte ] ]);
   }
 
-  abbrev pub loop_contract : Formula → Contract
-  loop_contract P = record {
+  abbrev pub lop_contract : Formula → Contract
+  lop_contract P = record {
     parameters = [ raw_pointer_type ];
     result = unit_type;
     Ghost = Lock × (word : Pointer) × HasType raw_pointer_type (ptr word);
@@ -245,11 +245,11 @@ mod _ ⦃D : Declarations⦄ where
     serve_declared :
         ServerDeclares
           (plain_callee serve_id)
-          (permitted side_channel (row_of (loop_contract fsilent)))
+          (permitted side_channel (row_of (lop_contract fsilent)))
     rival_declared :
         ServerDeclares
           (plain_callee rival_id)
-          (permitted side_channel (row_of (loop_contract ftrue)))
+          (permitted side_channel (row_of (lop_contract ftrue)))
     server_declared :
         ServerDeclares (plain_callee server_id) (permitted side_channel (row_of server_contract))
 
@@ -264,7 +264,7 @@ server_with answering =
 abbrev pub server_crate : Crate
 server_crate = server_with answer
 
--- ---- The proof
+-- ---- The prof
 
 mod _ (events : List Event) (answered : Answered events) where
   now_asked : (reply : KernelReply)
@@ -354,11 +354,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
 
   serve_meets : ⦃has_calls : HasSystemCalls⦄
       → Granted side_channel
-      → Implements serve [] (row_of (loop_contract fsilent))
+      → Implements serve [] (row_of (lop_contract fsilent))
   serve_meets granted =
-      implementing serve [] (loop_contract fsilent) nothing_known refl refl λ g τ t live clear. do
+      implementing serve [] (lop_contract fsilent) nothing_known refl refl λ g τ t live clear. do
         slot ← reserving "buffer" "block" refl
-        is_place ← learn [ "buffer" ] (room_place _ _)
+        is_place ← learn [ "buffer" ] (rom_place _ _)
         let rounds : Invariant = record {
           Ghost = (events : List Event) × Answered events;
           locals = λ _. [];
@@ -368,9 +368,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
         have [ "pre" ] [ "lock", "seat", "trace" ] itself
         have [ "buffer" ] [ "buffer" ] (as_buffer slot)
         h ←
-            looping_freely (λ is_total. is_total) rounds (λ _. free_with t clear _) ([], refl)
-              [ "thread", "buffer", "trace" ] "loop" refl itself
-        have [ "loop" ] [ "thread", "buffer", "trace" ] (mono itself (mono itself alone))
+            loping_freely (λ is_total. is_total) rounds (λ _. free_with t clear _) ([], refl)
+              [ "thread", "buffer", "trace" ] "lop" refl itself
+        have [ "lop" ] [ "thread", "buffer", "trace" ] (mono itself (mono itself alone))
         old ← obtain "buffer" itself
         code ← performing [ "thread", "buffer", "trace" ] "after" refl (by_intrinsic refl) (
             waiting t clear _ _ _ refl (
@@ -408,18 +408,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
 
   rival_meets : ⦃has_calls : HasSystemCalls⦄
       → Granted side_channel
-      → Implements rival [] (row_of (loop_contract ftrue))
+      → Implements rival [] (row_of (lop_contract ftrue))
   rival_meets granted =
-      implementing rival [] (loop_contract ftrue) nothing_known refl refl λ g τ t _ clear. do
+      implementing rival [] (lop_contract ftrue) nothing_known refl refl λ g τ t _ clear. do
         slot ← reserving "buffer" "block" refl
         let copying = word_for_twice [] (int_type u32) g.1 (ticket_cargo g.0 ftrue)
         have [ "pre" ] [ "lock", "seat" ] (mono itself (first _))
         have [ "buffer" ] [ "buffer" ] (as_buffer slot)
         _ ←
-            looping_freely (λ is_total. is_total)
+            loping_freely (λ is_total. is_total)
               (record unchanging { holds = λ _. on_thread t ∗ buffer slot })
-              (λ _. free_with t clear _) tt [ "thread", "buffer" ] "loop" refl itself
-        have [ "loop" ] [ "thread", "buffer" ] itself
+              (λ _. free_with t clear _) tt [ "thread", "buffer" ] "lop" refl itself
+        have [ "lop" ] [ "thread", "buffer" ] itself
         have [] [ "nothing" ] alone
         old ← obtain "buffer" itself
         code ← performing [ "thread", "buffer", "nothing" ] "after" refl (by_intrinsic refl) (
@@ -463,7 +463,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
         have [ "word" ] [ "word" ] alone
         update [ "word" ] [ "lock" ] (new_lock p ftrue)
         made ← obtain "lock" itself
-        let g : (loop_contract ftrue).Ghost = (made.0, p, place_raw_pointer here)
+        let g : (lop_contract ftrue).Ghost = (made.0, p, place_raw_pointer here)
         have [ "lock" ] [ "lock", "seat", "their seat" ] itself
         have [ "lock" ] [ "lock", "theirs" ]
             (word_for_twice [] (int_type u32) p (ticket_cargo made.0 ftrue))
@@ -476,18 +476,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
         have [ "theirs", "their seat" ] [ "theirs" ] (mono itself alone)
         started ← performing [ "statics", "theirs", "share" ] "_" refl (starts_thread entry.1) (
             spawn_unjoined
-              (by_permission side_channel (row_of (loop_contract ftrue))
+              (by_permission side_channel (row_of (lop_contract ftrue))
                 (declares server rival_declared) granted)
               g (g.2, tt) ⊑_static tt 0
-              (alike_by [] tt ((loop_contract ftrue).pre g) (
+              (alike_by [] tt ((lop_contract ftrue).pre g) (
                 hlevel (by_shape,
                   in_cargo {K = no_rules} (ticket_cargo made.0 ftrue)
                     (hlevel (by_shape, in_queue made.0)) (hlevel by_shape))))
               (half q) λ _ _. refl)
-        receiving refl refl (bool_typed started)
+        receiving refl refl (bol_typed started)
         _ ←
             invoking _ _
-              (by_permission side_channel (row_of (loop_contract fsilent))
+              (by_permission side_channel (row_of (lop_contract fsilent))
                 (declares server serve_declared) granted)
               g ⦃calm = clear⦄ [ "lock", "seat", "pre" ] "returned" refl live clear (tt, tt) itself
         refute [ "returned" ] itself
@@ -496,8 +496,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
   server_proved _ _ answer_declared =
       meets_permitted answer [] side_channel (row_of answer_contract) answer_meets
   server_proved _ _ serve_declared =
-      meets_permitted serve [] side_channel (row_of (loop_contract fsilent)) serve_meets
+      meets_permitted serve [] side_channel (row_of (lop_contract fsilent)) serve_meets
   server_proved _ _ rival_declared =
-      meets_permitted rival [] side_channel (row_of (loop_contract ftrue)) rival_meets
+      meets_permitted rival [] side_channel (row_of (lop_contract ftrue)) rival_meets
   server_proved _ _ server_declared =
       meets_permitted server_main [] side_channel (row_of server_contract) server_meets

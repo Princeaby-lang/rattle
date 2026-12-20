@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌
 from Rattle.mir_optimizer.specs.Control.Leaving use
-    IsMarked, Split, has_shape, in_block, in_loop, is_tail, last_if, no_exit
+    IsMarked, Split, has_shape, in_block, in_lop, is_tail, last_if, no_exit
 from Rattle.mir_optimizer.specs.Control.Shapes use
     AddsArm, AddsArms, AddsCompound, AddsRest, AreNeeded, Encloses, Grows, HasMarks, IsAhead,
     IsNoted, Leaves, Passes, Rises, Steps, in_scope, noted
@@ -24,9 +24,9 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Body, Statement, skip, ◌⨾◌
 from RattleLists.Cases use by_test
 from RattleMirOptimizer.Copying use is_skip
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append, length-set, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some as Some
@@ -45,7 +45,7 @@ rises_twice first second = record {
 
 mod _ (targets : List Target) (index : ℕ) (old new : Target)
     (found : get_elem? targets index ≡ Some old) where
-  pub marks_set : (l h : Bool) → IsMarked new.shape l h → HasMarks (set targets index new) index l h
+  pub marks_set : (l h : Bol) → IsMarked new.shape l h → HasMarks (set targets index new) index l h
   marks_set _ _ marks = record {
     target = new;
     found = grind_qf only (found_in_set targets index index old new found);
@@ -53,7 +53,7 @@ mod _ (targets : List Target) (index : ℕ) (old new : Target)
   }
 
   pub rises_set :
-      ((l h : Bool) → IsMarked old.shape l h → IsMarked new.shape l h)
+      ((l h : Bol) → IsMarked old.shape l h → IsMarked new.shape l h)
       → Rises targets (set targets index new)
   rises_set more = record {
     count = length-set targets index new;
@@ -69,7 +69,7 @@ mod _ (targets : List Target) (index : ℕ) (old new : Target)
     };
   }
 
-asks_less : {targets : List Target} {depth : ℕ} {l h : Bool} (last here : Bool)
+asks_less : {targets : List Target} {depth : ℕ} {l h : Bol} (last here : Bol)
     → (last ≡ false → l ≡ false)
     → (here ≡ false → h ≡ false)
     → IsNoted targets depth l h
@@ -84,7 +84,7 @@ asks_less _ _ first second it = record {
   };
 }
 
-pub still_noted : {old new : List Target} {depth : ℕ} {l h : Bool}
+pub still_noted : {old new : List Target} {depth : ℕ} {l h : Bol}
     → Rises old new
     → IsNoted old depth l h
     → IsNoted new depth l h
@@ -115,10 +115,10 @@ pub none_noted : (targets : List Target) (nest : Nest)
     → Implies (noted targets nest) no_exit
 none_noted _ _ empty _ _ _ it = omega only (empty, it.from_end)
 
--- ## Blocks and loops
+-- ## Blocks and lops
 
 mod _ (front : List Target) (last : Target) where
-  in_front : (index : ℕ) (l h : Bool)
+  in_front : (index : ℕ) (l h : Bol)
       → index < length front
       → HasMarks (front ++ [ last ]) index l h
       → HasMarks front index l h
@@ -148,7 +148,7 @@ mod _ (front : List Target) (last : Target) where
               }));
       }
 
-  pub leaves_scope : (is_block : Bool) (nest deeper : Nest)
+  pub leaves_scope : (is_block : Bol) (nest deeper : Nest)
       → deeper.ending ≡ cond is_block (nest.ending + 1) 0
       → deeper.near ≡ nest.near + 1
       → Implies (noted (front ++ [ last ]) deeper) (in_scope is_block last.shape (noted front nest))
@@ -170,12 +170,12 @@ mod _ (front : List Target) (last : Target) where
         })
 
 mod _ (own : Shape) (targets : List Target) (nest : Nest) where
-  pub loose_block : (later : List Target)
+  pub lose_block : (later : List Target)
       → own.is_pinned ≡ false
       → Rises targets later
       → Implies (in_scope true own (noted targets nest)) (in_block own (noted later nest))
-  loose_block _ _ _ zero _ _ it = it
-  loose_block _ loose rises (suc _) _ _ it = rw loose (still_noted rises it)
+  lose_block _ _ _ zero _ _ it = it
+  lose_block _ lose rises (suc _) _ _ it = rw lose (still_noted rises it)
 
   pub pinned_block : (later : List Target)
       → own.is_pinned ≡ true
@@ -202,11 +202,11 @@ mod _ (own : Shape) (targets : List Target) (nest : Nest) where
             })
           λ beyond. asks_less false _ (λ _. grind_qf only beyond) (λ p. p) now)
 
-  pub whole_loop : (later : List Target)
+  pub whole_lop : (later : List Target)
       → Rises targets later
-      → Implies (in_scope false own (noted targets nest)) (in_loop (noted later nest))
-  whole_loop _ _ zero _ _ _ = tt
-  whole_loop _ rises (suc _) _ _ it = still_noted rises it
+      → Implies (in_scope false own (noted targets nest)) (in_lop (noted later nest))
+  whole_lop _ _ zero _ _ _ = tt
+  whole_lop _ rises (suc _) _ _ it = still_noted rises it
 
 pub in_new_storage : (targets : List Target) (nest : Nest)
     → Implies
@@ -255,7 +255,7 @@ split_of it later = record {
 
 mod _ {a b : Measurer} (nest : Nest) where
   pub compound_steps :
-      (inner : Nest) (is_last is_copied : Bool) (before after : Option Candidate) (it : Statement)
+      (inner : Nest) (is_last is_copied : Bol) (before after : Option Candidate) (it : Statement)
       → has_shape it ≡ true
       → inner.ending ≡ cond (is_last && not is_copied) nest.ending 0
       → inner.near ≡ nest.near
@@ -286,7 +286,7 @@ mod _ {a b : Measurer} (nest : Nest) where
         };
   }
 
-  pub leaf_steps : (is_last : Bool) (before after : Option Candidate) (it : Statement)
+  pub leaf_steps : (is_last : Bol) (before after : Option Candidate) (it : Statement)
       → has_shape it ≡ false
       → Leaves a b nest it
       → Passes before after it
@@ -308,7 +308,7 @@ mod _ {a b : Measurer} (nest : Nest) where
 
   mod _ {c : Measurer} where
     pub measures_next :
-        {before after : Option Candidate} (it : Statement) (is_last : Bool) {left rest : Body}
+        {before after : Option Candidate} (it : Statement) (is_last : Bol) {left rest : Body}
         → left ≡ (it ⨾ rest)
         → (is_last ≡ true → rest ≡ skip)
         → Steps a b nest is_last before after it

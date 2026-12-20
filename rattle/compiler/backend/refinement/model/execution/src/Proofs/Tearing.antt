@@ -7,22 +7,22 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleX86Execution.Environment use CanPage, Environment, Permits
 from RattleX86Execution.Pieces use
     Covers, FindsPiece, IsPiece, Span, also, in_range, nothing, piece_of, place_from, whole_span
-from RattleX86Execution.Proofs.Places use Permits_part, places_of_by_index, places_of_from_start
-from RattleX86Execution.Proofs.Sharing use
+from RattleX86Execution.Profs.Places use Permits_part, places_of_by_index, places_of_from_start
+from RattleX86Execution.Profs.Sharing use
     Finds-anyUpTo, Finds-reorders, Finds-ret, Finds-shows, Finds-showsIf, SharedWp-Finds,
     SharedWp-if, SharedWp_either_way, SharedWp_weaken
-from RattleX86Execution.Proofs.Translation use Finds-locate, toNat-add_of_Permits
+from RattleX86Execution.Profs.Translation use Finds-locate, toNat-add_of_Permits
 from RattleX86Execution.Sharing use Finds, FromNowOn, Rely
 from RattleX86Execution.User use user_access
-from RattleX86Words.Proofs.Lists use length-range'
+from RattleX86Words.Profs.Lists use length-range'
 from X86.Base.Address use Contents, PAddr
 from X86.Base.Bits use Bits, toNat
 from X86.Config.Choice use Choice
 from X86.Config.Config use CpuModel
-from X86.Init use Bool, List, [], false, refl, true, ◌++◌, ◌||◌, ◌∷◌, ◌≡◌
+from X86.Init use Bol, List, [], false, refl, true, ◌++◌, ◌||◌, ◌∷◌, ◌≡◌
 use X86.Machine.Prog
 from X86.Machine.Prog use Prog
-from X86.Proofs.Basics use add_one, by_option
+from X86.Profs.Basics use add_one, by_option
 from X86.Sem.Interleave use Prog-permute, Prog-reorder, Prog-shuffle
 from X86.Sem.Physical use
     Atomicity, Atomicity-isSingle, arrange, cut, fineGrain, grain, groups, join, linearPieces,
@@ -35,7 +35,7 @@ from std.Path use subst⁻¹, ◌∙◌
 -- ## Lists that cover
 
 mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
-  pub Covers_congr : {items : List A} {old wanted : ℕ → Bool}
+  pub Covers_congr : {items : List A} {old wanted : ℕ → Bol}
       → Covers size StandsFor items old
       → ((index : ℕ) → wanted index ≡ old index)
       → Covers size StandsFor items wanted
@@ -49,7 +49,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
   Covers_single span stands =
       also {others = λ _. false} span stands (nothing λ _. refl) λ _. grind_qf only tt
 
-  pub Covers-append : {front back : List A} {left right : ℕ → Bool}
+  pub Covers-append : {front back : List A} {left right : ℕ → Bol}
       → Covers size StandsFor front left
       → Covers size StandsFor back right
       → Covers size StandsFor (front ++ back) λ index. left index || right index
@@ -57,7 +57,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
   Covers-append (also span stands rest union) back =
       also span stands (Covers-append rest back) λ index. grind_qf only (union index)
 
-  Covers_insert : {item : A} {items : List A} {others : ℕ → Bool} (span : Span size)
+  Covers_insert : {item : A} {items : List A} {others : ℕ → Bol} (span : Span size)
       → StandsFor item span
       → Covers size StandsFor items others
       → (at : ℕ)
@@ -70,7 +70,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
       also head is_head (Covers_insert span stands rest at) λ index. grind_qf only (union index)
 
   pub Covers-map :
-      {B : Type 0} {New : B → Span size → Type 0} (f : A → B) {items : List A} {wanted : ℕ → Bool}
+      {B : Type 0} {New : B → Span size → Type 0} (f : A → B) {items : List A} {wanted : ℕ → Bol}
       → Covers size StandsFor items wanted
       → ((item : A) (span : Span size) → StandsFor item span → New (f item) span)
       → Covers size New (map f items) wanted
@@ -81,7 +81,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
   -- ## Shuffling and repeating
 
   mod _ {env : Environment} {rely : Rely} {now : Contents} where
-    Finds-reorder : (passes : A → A → Bool) {items : List A} {wanted : ℕ → Bool}
+    Finds-reorder : (passes : A → A → Bol) {items : List A} {wanted : ℕ → Bol}
         → Covers size StandsFor items wanted
         → Finds env rely now (Prog-reorder passes items) λ found. Covers size StandsFor found wanted
     unfolding Prog-reorder
@@ -91,7 +91,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
           SharedWp-Finds (Finds-anyUpTo _)
             λ at _. Finds-ret (Covers_congr (Covers_insert span stands later at) union)
 
-    mod _ {items : List A} {wanted : ℕ → Bool} (covers : Covers size StandsFor items wanted) where
+    mod _ {items : List A} {wanted : ℕ → Bol} (covers : Covers size StandsFor items wanted) where
       unfolding Prog-permute Prog-shuffle arrange mayRepeat
 
       pub Finds-shuffle : (choice : Choice)
@@ -102,7 +102,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
           SharedWp_either_way (Finds-reorders choice items) (Finds-reorder _ covers)
             (Finds-ret covers)
 
-      Finds-arrange : (atomicity : Atomicity) (is_store : Bool)
+      Finds-arrange : (atomicity : Atomicity) (is_store : Bol)
           → Finds env rely now
               (arrange atomicity is_store items)
               λ found. Covers size StandsFor found wanted
@@ -119,7 +119,7 @@ mod _ {A : Type 0} {size : ℕ} {StandsFor : A → Span size → Type 0} where
 
 -- ## Cutting
 
-mod _ {A : Type 0} (item_at : ℕ → A) (size : ℕ) (starts : ℕ → Bool) where
+mod _ {A : Type 0} (item_at : ℕ → A) (size : ℕ) (starts : ℕ → Bol) where
   abbrev IsGroup : ℕ × List A → Span size → Type 0
   IsGroup group span =
       (group ≡ (span.first, map item_at (range' span.first span.count))) × 0 < span.count
@@ -140,7 +140,7 @@ mod _ {A : Type 0} (item_at : ℕ → A) (size : ℕ) (starts : ℕ → Bool) wh
       also (record { first = first; count = suc extra; is_inside = omega }) (refl, omega) rest
         λ _. grind_qf only few)
 
-  StartsWithGroup-join : (first count : ℕ) (later : List (ℕ × List A)) (is_alone : Bool)
+  StartsWithGroup-join : (first count : ℕ) (later : List (ℕ × List A)) (is_alone : Bol)
       → suc first + count < size
       → StartsWithGroup (suc first) count later
       → StartsWithGroup first (suc count) (join is_alone first (item_at first) later)
@@ -175,7 +175,7 @@ mod _ {A : Type 0} (item_at : ℕ → A) (size : ℕ) (starts : ℕ → Bool) wh
   Covers-groups first (suc count) inside =
       Covers_of_StartsWithGroup first count _ omega (StartsWithGroup-groups first count omega)
 
-Covers-cut : (place_at : ℕ → PAddr) (size : ℕ) (starts : ℕ → Bool) (first count : ℕ)
+Covers-cut : (place_at : ℕ → PAddr) (size : ℕ) (starts : ℕ → Bol) (first count : ℕ)
     → first + count ≤ size
     → Covers size
         (IsPiece place_at size)
@@ -186,7 +186,7 @@ Covers-cut place_at size _ first count inside =
     Covers-map _ (Covers-groups place_at size _ first count inside) λ _ _ is_group. rw is_group.0
 
 mod _ {env : Environment} {rely : Rely} {now : Contents} (cpu : CpuModel) where
-  -- The proofs don't depend on whether an access tears, or where.
+  -- The profs don't depend on whether an access tears, or where.
 
   Finds-tears : (atomicity : Atomicity) (start size : ℕ)
       → Finds env rely now (tears cpu atomicity start size) λ _. Unit
@@ -207,7 +207,7 @@ mod _ {env : Environment} {rely : Rely} {now : Contents} (cpu : CpuModel) where
   Finds-fineGrain Atomicity.lane skew _ = Finds-words _ skew
   Finds-fineGrain _ skew _ = SharedWp-Finds (Finds-words _ skew) λ _ _. Finds-ret tt
 
-  mod _ (atomicity : Atomicity) (is_store : Bool) where
+  mod _ (atomicity : Atomicity) (is_store : Bol) where
     Finds-grain :
         (skew size : ℕ) → Finds env rely now (grain atomicity is_store skew size) λ _. Unit
     unfolding grain

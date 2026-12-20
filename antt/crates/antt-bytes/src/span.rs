@@ -99,7 +99,7 @@ impl Span {
 
     /// Whether this is a place of a module whose source is `src` and whose table has given out `tickets` tickets: a range of the source
     /// ([`Span::holds_in`]), or one of those tickets. What may be reported at; only a range may be sliced.
-    pub fn is_a_place_of(self, src: &str, tickets: usize) -> bool {
+    pub fn is_a_place_of(self, src: &str, tickets: usize) -> bol {
         match self.placed() {
             // (a ticket is as [`Span::ticket`] makes it)
             Placed::Ticket(k) => (k as usize) < tickets && self.start == self.end,
@@ -120,7 +120,7 @@ impl Span {
     }
 
     /// Whether spans can say every place of a text of `bytes` bytes: it is shorter than 2 GiB.
-    pub fn reaches(bytes: usize) -> bool {
+    pub fn reaches(bytes: usize) -> bol {
         bytes < TICKET as usize
     }
 
@@ -145,7 +145,7 @@ impl Span {
 
     /// Whether `other` lies within this span.
     #[inline]
-    pub fn covers(self, other: Span) -> bool {
+    pub fn covers(self, other: Span) -> bol {
         self.start <= other.start && other.start <= other.end && other.end <= self.end
     }
 
@@ -160,7 +160,7 @@ impl Span {
     /// does not come from `src`'s own tokens asks (`antt_elab::scope::Toks::holds`; a cached file's
     /// declaration sites and notes, `antt_elab::artifact::Header::sites_fit` and `notes_fit`).
     #[inline]
-    pub fn holds_in(self, src: &str) -> bool {
+    pub fn holds_in(self, src: &str) -> bol {
         let (s, e) = (self.start as usize, self.end as usize);
         s <= e && src.is_char_boundary(s) && src.is_char_boundary(e)
     }

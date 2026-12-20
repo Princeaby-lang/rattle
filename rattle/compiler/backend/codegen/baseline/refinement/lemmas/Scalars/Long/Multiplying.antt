@@ -22,25 +22,25 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Masks use run_carryless_product
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Digits use word_is_low
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use word, word_above
-from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Shifts use above_is_shifted, floor_bits
-from RattleFunction.Proofs.Blocks use by_test
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Shifts use above_is_shifted, flor_bits
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use modulo, pos, ℤ
 from RattleLanguage.Bits use carryless_product
 from RattleMachine.Thread use Computation
 from native.Bits use bit_xor-div-two-pow, bit_xor-mod-two-pow, bit_xor-zero, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use add-mul-div_right, add-mul-mod_self_right, mul-div_cancel, mul-mod_left
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev join : (carries : Bool) (m n : ℕ) → ℕ
+abbrev join : (carries : Bol) (m n : ℕ) → ℕ
 join carries m n = cond carries (m + n) (bit_xor m n)
 
-abbrev partial : (carries : Bool) (x y : ℕ) → ℕ
+abbrev partial : (carries : Bol) (x y : ℕ) → ℕ
 partial carries x y = cond carries (x * y) (carryless_product 128 x y)
 
-mod _ (carries : Bool) (x y : ℕ → ℕ) where
+mod _ (carries : Bol) (x y : ℕ → ℕ) where
   abbrev with_row : (start i count : ℕ) → ℕ
   with_row start _ zero = start
   with_row start i (suc j) =
@@ -61,10 +61,10 @@ same_below a b count index same is_below =
       λ it.
         word_is_low (2 ^ 64) it index
         ∙ ap (λ rest. modulo rest (2 ^ 64)) (above_is_shifted it index)
-        ∙ floor_bits it (64 * index) 64 (64 * count) (omega only is_below) in
+        ∙ flor_bits it (64 * index) 64 (64 * count) (omega only is_below) in
     cut a ∙ ap (λ it. it / 2 ^ (64 * index) % 2 ^ 64) same ∙ sym (cut b)
 
-join_low : (carries : Bool) (m n k : ℕ) → join carries m (n * 2 ^ k) % 2 ^ k ≡ m % 2 ^ k
+join_low : (carries : Bol) (m n k : ℕ) → join carries m (n * 2 ^ k) % 2 ^ k ≡ m % 2 ^ k
 join_low true m n k = add-mul-mod_self_right m n (2 ^ k)
 join_low false m n k =
     bit_xor-mod-two-pow k m (n * 2 ^ k)
@@ -72,16 +72,16 @@ join_low false m n k =
     ∙ bit_xor-zero _
 
 join_high :
-    (carries : Bool) (m n k : ℕ) → join carries m (n * 2 ^ k) / 2 ^ k ≡ join carries (m / 2 ^ k) n
+    (carries : Bol) (m n k : ℕ) → join carries m (n * 2 ^ k) / 2 ^ k ≡ join carries (m / 2 ^ k) n
 join_high true m n k = add-mul-div_right m n (two-pow-pos k)
 join_high false m n k =
     bit_xor-div-two-pow k m (n * 2 ^ k)
     ∙ ap (bit_xor (m / 2 ^ k)) (mul-div_cancel n (two-pow-pos k))
 
-abbrev chain_for : (carries : Bool) → Chain
+abbrev chain_for : (carries : Bol) → Chain
 chain_for carries = cond carries adding mixing
 
-chained_join : (carries : Bool) (m n : ℕ)
+chained_join : (carries : Bol) (m n : ℕ)
     → Chained (chain_for carries) (word (pos m)) (word (pos n)) (word (pos (join carries m n)))
 chained_join true m n = chained_sum (pos m) (pos n)
 chained_join false m n = chained_mix m n
@@ -91,7 +91,7 @@ word_from :
 word_from m count index =
     word_above (pos m) count index ∙ ap (λ it. word it index) (above_is_shifted (pos m) count)
 
-chained_above : (carries : Bool) (m n count : ℕ)
+chained_above : (carries : Bol) (m n count : ℕ)
     → Chained
         (chain_for carries)
         (λ i. word (pos m) (count + i))
@@ -115,7 +115,7 @@ scratch = [ Rax, Rcx, Rdx, Rsi, Rdi, R8 ]
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_partial : (carries : Bool)
+  run_partial : (carries : Bol)
       → cond carries (Is (Mul Rcx)) CarrylessProduct at from to
       → ((t : Core)
           → Changes scratch s t
@@ -129,7 +129,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         rest _ (record { keeps = refl; others = λ _ is_other. grind_qf only is_other })
           (omega only))
 
-as_chain : (carries : Bool) (to from : Address) (count : ℕ) (at : Placement) (start end : ℕ)
+as_chain : (carries : Bol) (to from : Address) (count : ℕ) (at : Placement) (start end : ℕ)
     → OnWords (cond carries Add Xor) (cond carries Adc Xor) to from count at start end
     → OnWords
         (first_of (chain_for carries))
@@ -149,7 +149,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     (of_left : Place this h Rbp value left l 32) (of_right : Place this h Rbp value right r 32)
     (of_total : Place this h Rbp value total p 32) (of_part : Place this h Rbp value part q 32)
     (has_base : s.register Rbp ≡ value)
-    (in_order : (q + 32 ≤ p) × (p + 32 ≡ q + span) × (p + 32 ≤ l) × (p + 32 ≤ r)) (carries : Bool)
+    (in_order : (q + 32 ≤ p) × (p + 32 ≡ q + span) × (p + 32 ≤ l) × (p + 32 ≤ r)) (carries : Bol)
     {x y : ℕ → ℕ} (has_x : HasSlots l 4 x s.bytes) (has_y : HasSlots r 4 y s.bytes) where
   run_add_partial : (i j from to sum : ℕ) (t : Core)
       → AddPartialProduct carries left right total part i j at from to

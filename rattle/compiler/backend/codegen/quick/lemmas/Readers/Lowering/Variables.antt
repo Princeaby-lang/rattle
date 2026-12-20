@@ -43,10 +43,10 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use from_offset
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, front_or_end, is_below
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append
 from native.Nat use add-zero
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -55,7 +55,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 -- ## One word
 
 mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (at : ℕ) where
-  variable_read : (kind : Bool) (own : Word)
+  variable_read : (kind : Bol) (own : Word)
       → read_variable (this it) it.program it.placement now regs bytes kind at ≡ some own
       → regs.state.variables at ≡ own
   variable_read true own found =
@@ -65,7 +65,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (at : ℕ) where
       by_test (it.program.is_float at) (λ is_so. absurd (cc only (rw is_so at found)))
         λ is_not. some-injective _ own (rw is_not at found)
 
-  reads_variable : (kind : Bool)
+  reads_variable : (kind : Bol)
       → it.program.is_float at ≡ kind
       → read_variable (this it) it.program it.placement now regs bytes kind at
         ≡ some (regs.state.variables at)
@@ -73,7 +73,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (at : ℕ) where
   reads_variable false same = rw same
 
 mod _ {Asked : Type 0} (P : (it : Run) → MirState → Asked → Hiding → Word → Type 0)
-    (kind : Bool) where
+    (kind : Bol) where
   abbrev pub InValue : (at : ℕ) (it : Run) → MirState → Asked → Facts
   InValue at it now asked regs bytes =
       (own : Word) × (read_value (this it) it.program it.placement now regs bytes kind at
@@ -492,13 +492,13 @@ mod _ (old : Lowerer) (variable value : Datum) where
                       in_all_words (this it) regs.hiding now variable.ty.size image all
                         λ index inside. rw (is_held index inside) (each index inside).2)
 
-pub holds_room :
+pub holds_rom :
     (l : Lowerer) (variable : Datum) (it : Run) (now : MirState) (address : ℕ) (image : Mir.Bytes)
     (regs : Regs) (bytes : Bytes)
     → variable.ty.form ≡ Form.Memory
     → Stores it now variable address image regs bytes
     → Holds it now l variable address image regs bytes
-holds_room _ variable _ _ _ _ _ _ form stores =
+holds_rom _ variable _ _ _ _ _ _ form stores =
     by_test (eqb variable.at (2 ^ 32 - 1)) (λ unset. rw (form, unset) (rw (form, unset) at stores))
       λ is_set. rw (form, is_set) (rw (form, is_set) at stores)
 

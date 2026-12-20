@@ -54,7 +54,7 @@ done > failures
 # Stage 0 skips what it refuses, so a case could pass without the item that it is about.
 { grep ' cases::' work/skipped || :; } | { grep -v '::unused: ' || :; } >> failures
 
-# judge CASE: takes it through the checks that stage 0 skips too.
+# judge CASE: takes it through the checks that stage 0 skips to.
 judge() {
   local name
   name=Case$(md5sum <<< "$1" | cut -c -16)

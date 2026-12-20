@@ -133,7 +133,7 @@ mod pattern_at_an_open_type;
 mod patterns_read;
 mod place;
 mod plugin;
-mod plugin_looks;
+mod plugin_loks;
 mod plugin_tree;
 mod plugin_uses;
 mod prim_path;
@@ -202,7 +202,7 @@ mod unused;
 mod visibility;
 mod words;
 
-use crate::session::hooks::{LIES, Lies};
+use crate::session::hoks::{LIES, Lies};
 
 impl crate::session::Checked {
     /// [`crate::session::Checked::type_of`] for tests whose types are shallow: it probes no stack, and
@@ -237,7 +237,7 @@ pub(crate) fn renumbered(said: &str) -> String {
     out + rest
 }
 
-/// Test hook: a run of `feels_the_bytes` counts as stopped by every byte budget below the default, and one of `feels_the_stack` or `feels_the_steps` as stopped at that limit under every step limit below the default.
+/// Test hok: a run of `feels_the_bytes` counts as stopped by every byte budget below the default, and one of `feels_the_stack` or `feels_the_steps` as stopped at that limit under every step limit below the default.
 pub(crate) fn feels(
     name: &str,
     limits: antt_terms::store::Limits,
@@ -259,7 +259,7 @@ pub(crate) fn records_in(dir: &std::path::Path) -> [std::path::PathBuf; 2] {
 }
 
 /// Removes the records of what was judged from the cache directory `dir`, both of them ([`records_in`]): a run under `--allow-holes` goes by either. For a test of the road behind the
-/// record: how a checked file is judged by its reads, found out as damaged, left unopened, or loaded by need. With a record, a root that reaches nothing that has changed is not visited, so the
+/// record: how a checked file is judged by its reads, found out as damaged, left unopened, or loaded by need. With a record, a rot that reaches nothing that has changed is not visited, so the
 /// next run would not come to what such a test is about.
 pub(crate) fn without_the_record(dir: &std::path::Path) {
     for record in records_in(dir) {
@@ -291,7 +291,7 @@ pub(crate) fn on_both_roads<R: PartialEq + std::fmt::Debug>(
     with_the_record
 }
 
-/// Two definitions, of which the kernel is handed the second for the first while a [`TheDoorLies`] lives.
+/// Two definitions, of which the kernel is handed the second for the first while a [`TheDorLies`] lives.
 macro_rules! honest_and_liar {
     () => {
         "abbrev honest {ℓ} : {B : Type ℓ} → B → B → B\nhonest x y = x\n\nabbrev liar {ℓ} : {B : Type ℓ} → B → B → B\nliar x y = y\n\n"
@@ -300,7 +300,7 @@ macro_rules! honest_and_liar {
 pub(crate) const HONEST_AND_LIAR: &str = honest_and_liar!();
 
 /// For the tests that hold open a road from some text to the kernel: text that only the kernel refuses. The two components of a `vin` must agree
-/// where its dimension is 0. Those of `vin j a (honest (e.0 a) b)` do, but not in what the kernel is handed under a [`TheDoorLies`]
+/// where its dimension is 0. Those of `vin j a (honest (e.0 a) b)` do, but not in what the kernel is handed under a [`TheDorLies`]
 /// (`BoundaryMismatch`, [`KERNELS_WORDS`]). These declarations go before the text.
 pub(crate) const KERNEL_ONLY_PRE: &str = concat!(
     honest_and_liar!(),
@@ -323,7 +323,7 @@ ko p x = x
 "
 );
 
-/// After [`KERNEL_ONLY_PRE`]: the faces of a system `[ … ]` at `[ i = 0 ] → Bool`. Both are `true`, so
+/// After [`KERNEL_ONLY_PRE`]: the faces of a system `[ … ]` at `[ i = 0 ] → Bol`. Both are `true`, so
 /// they agree. The second holds the text that the kernel refuses, and a system's value keeps only
 /// the first of two faces that overlap: evaluation and reading back lose that text.
 pub(crate) const KERNEL_ONLY_FACE: &str =
@@ -334,26 +334,26 @@ pub(crate) const KERNEL_ONLY_ID: &str = "ko (λ A B e j a b. vin j a (honest (e.
 
 /// While a value of this type lives, the kernel is handed the text's `liar` for its `honest` ([`HONEST_AND_LIAR`]). Create it on the thread that
 /// runs the check: inside the closure given to `with_large_stack` when the test uses one.
-pub(crate) struct TheDoorLies;
+pub(crate) struct TheDorLies;
 
-impl TheDoorLies {
+impl TheDorLies {
     pub(crate) fn here() -> Self {
         LIES.set(Some(Lies::Everywhere));
-        TheDoorLies
+        TheDorLies
     }
 
     pub(crate) fn in_forms() -> Self {
         LIES.set(Some(Lies::InForms));
-        TheDoorLies
+        TheDorLies
     }
 
     pub(crate) fn in_the_clause_check() -> Self {
         LIES.set(Some(Lies::InTheClauseCheck));
-        TheDoorLies
+        TheDorLies
     }
 }
 
-impl Drop for TheDoorLies {
+impl Drop for TheDorLies {
     fn drop(&mut self) {
         LIES.set(None);
     }
@@ -449,7 +449,7 @@ pub(crate) fn without_the_place(words: impl ToString) -> String {
     }
 }
 
-/// The name that `text` spells in antt's own notation, or else the atom of those characters (`in`): what a test hands a door that takes a name.
+/// The name that `text` spells in antt's own notation, or else the atom of those characters (`in`): what a test hands a dor that takes a name.
 ///
 /// # Panics
 /// If it is neither.
@@ -474,7 +474,7 @@ pub(crate) fn leaves(trees: &[&str]) -> Vec<crate::session::entry::GuestUse> {
         crate::plugin::use_tree_at(tree, at, antt_terms::StackBudget::UNLIMITED).expect("a tree")
     };
     (trees.iter().flat_map(read))
-        .map(|leaf| crate::session::entry::GuestUse::new(leaf.path, leaf.rooted, leaf.brings))
+        .map(|leaf| crate::session::entry::GuestUse::new(leaf.path, leaf.roted, leaf.brings))
         .collect()
 }
 
@@ -496,8 +496,8 @@ pub(crate) fn computes_to(
         let what = format!("no admitted definition named `{kname}`");
         antt_text::refusal::Refusal::new(antt_terms::ErrorKind::UnknownDefinition, what)
     };
-    let d = (c.globals.lookup(&kname))
-        .or_else(|| c.globals.lookup(name))
+    let d = (c.globals.lokup(&kname))
+        .or_else(|| c.globals.lokup(name))
         .ok_or_else(unknown)?;
     let prefix = format!("{module}.");
     let beneath = (c.modules.iter())
@@ -516,7 +516,7 @@ pub(crate) fn computes_to(
 }
 
 /// A path for a text that a test holds in memory and hands to something that takes a FILE: `T.antt` in a folder of
-/// this process's own that holds the one-line project file and a root `Lib.antt` that says `mod T`, so the text is the
+/// this process's own that holds the one-line project file and a rot `Lib.antt` that says `mod T`, so the text is the
 /// module `scratch.T` ([`crate::session::resolver_for`]). No file stands at the path.
 pub(crate) fn scratch_path() -> &'static std::path::Path {
     static PATH: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
@@ -525,8 +525,8 @@ pub(crate) fn scratch_path() -> &'static std::path::Path {
         std::fs::create_dir_all(&dir).expect("a folder");
         let project = r#"{"name": "scratch", "src": "."}"#;
         std::fs::write(dir.join(crate::project::PROJECT_FILE), project).expect("a project file");
-        let root = format!("{}.antt", crate::project::ROOT_FILE);
-        std::fs::write(dir.join(root), "mod T\n").expect("the root module");
+        let rot = format!("{}.antt", crate::project::ROOT_FILE);
+        std::fs::write(dir.join(rot), "mod T\n").expect("the rot module");
         dir.join("T.antt")
     })
 }
@@ -545,7 +545,7 @@ pub(crate) fn with_large_stack<T: Send + 'static>(
 }
 
 /// The stopwatch counts work done on the calling thread and on a large stack for it, and not time
-/// spent waiting. One that stood still would make every bound in seconds pass.
+/// spent waiting. One that stod still would make every bound in seconds pass.
 #[test]
 fn the_stopwatch_counts_work_and_not_waiting() {
     let some = std::time::Duration::from_millis(20);

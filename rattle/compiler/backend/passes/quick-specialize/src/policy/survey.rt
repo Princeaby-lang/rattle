@@ -20,11 +20,11 @@ struct Mark {
     /// The price of all that it reaches, itself included, or `NONE`.
     reach: u32,
     /// That price is more than this.
-    floor: u32,
+    flor: u32,
     /// The same for each member of a cycle. It is `NONE` until the cycle has been found.
     leader: RecordId,
-    is_in_cycle: bool,
-    /// While its cycle is looked for, its position in `open`, and the least one that it reaches.
+    is_in_cycle: bol,
+    /// While its cycle is loked for, its position in `open`, and the least one that it reaches.
     position: u32,
     least: u32,
     /// For a leader, a bit for each class of fuel at which it has been bought.
@@ -38,7 +38,7 @@ const UNMARKED: Mark = Mark {
     search: 0,
     hash: 0,
     reach: NONE,
-    floor: 0,
+    flor: 0,
     leader: NONE,
     is_in_cycle: false,
     position: NONE,
@@ -105,12 +105,12 @@ impl Survey {
 
     /// Whether it is known to reach more than this. It may not have a mark yet.
     #[never_panics]
-    pub fn exceeds(&self, id: RecordId, price: u32) -> bool {
+    pub fn exceeds(&self, id: RecordId, price: u32) -> bol {
         if id >= self.marks.len() {
             return false;
         }
         let mark = self.marks.item(self.leader(id));
-        mark.floor >= price || (mark.reach != NONE && mark.reach > price)
+        mark.flor >= price || (mark.reach != NONE && mark.reach > price)
     }
 
     /// The price of all that it reaches, or `NONE` if that isn't known.
@@ -129,13 +129,13 @@ impl Survey {
     {
         let leader = self.leader(id);
         let mark = self.marks.item(leader);
-        let floor = mark.floor.max(if reach == NONE { limit } else { 0 });
+        let flor = mark.flor.max(if reach == NONE { limit } else { 0 });
         let reach = mark.reach.min(reach);
         self.set(
             leader,
             Mark {
                 reach,
-                floor,
+                flor,
                 ..mark
             },
         );
@@ -153,7 +153,7 @@ impl Survey {
 
     /// A purchase that couldn't have found the cycle mustn't rely on it.
     #[never_panics]
-    pub fn leader_if(&self, knows_cycle: bool, id: RecordId) -> RecordId
+    pub fn leader_if(&self, knows_cycle: bol, id: RecordId) -> RecordId
         requires { id < length self.now.marks }
         ensures { result < length self.now.marks }
     {
@@ -161,7 +161,7 @@ impl Survey {
     }
 
     #[never_panics]
-    pub fn is_in_other_cycle(&self, id: RecordId, leader: RecordId) -> bool
+    pub fn is_in_other_cycle(&self, id: RecordId, leader: RecordId) -> bol
         requires { id < length self.now.marks }
     {
         let mark = self.marks.item(id);
@@ -169,7 +169,7 @@ impl Survey {
     }
 
     #[never_panics]
-    pub fn is_bought(&self, id: RecordId, class: u32) -> bool
+    pub fn is_bought(&self, id: RecordId, class: u32) -> bol
         requires { id < length self.now.marks }
     {
         self.marks.item(id).classes & bit_of(class) != 0
@@ -238,7 +238,7 @@ impl Survey {
 
     /// Says whether this search hadn't reached it.
     #[never_panics]
-    fn add(&mut self, id: RecordId) -> bool
+    fn add(&mut self, id: RecordId) -> bol
         requires { id < length self.old.marks }
         ensures { length self.new.marks ≡ length self.old.marks }
     {
@@ -355,7 +355,7 @@ impl Survey {
     }
 
     #[never_panics]
-    fn lower(&mut self, id: RecordId, reached: u32, calls_itself: bool)
+    fn lower(&mut self, id: RecordId, reached: u32, calls_itself: bol)
         requires { id < length self.old.marks }
         ensures { length self.new.marks ≡ length self.old.marks }
     {
@@ -395,13 +395,13 @@ impl Survey {
         requires { first < length self.old.marks }
         ensures { length self.new.marks ≡ length self.old.marks }
     {
-        let (mut leader, mut reach, mut floor) = (first, NONE, 0);
+        let (mut leader, mut reach, mut flor) = (first, NONE, 0);
         let mut are_several = false;
-        'choosing: for index in position..self.open.len() {
+        'chosing: for index in position..self.open.len() {
             let member = self.open.item(index);
             let mark = self.marks.item(member);
             reach = reach.min(mark.reach);
-            floor = floor.max(mark.floor);
+            flor = flor.max(mark.flor);
             are_several |= member != first;
             if mark.hash < self.marks.item(leader).hash {
                 leader = member;
@@ -415,7 +415,7 @@ impl Survey {
                 member,
                 Mark {
                     reach,
-                    floor,
+                    flor,
                     leader,
                     is_in_cycle,
                     ..mark

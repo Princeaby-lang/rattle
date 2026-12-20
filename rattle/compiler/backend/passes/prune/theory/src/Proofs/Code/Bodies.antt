@@ -4,7 +4,7 @@
 -- A body runs alike in both programs.
 
 from Prim.Native.Nat use zero, ℕ
-from RattleDenotation.Context use Context, as_bits, as_bool
+from RattleDenotation.Context use Context, as_bits, as_bol
 from RattleDenotation.Denotation use
     Flow, aborting, after_block, after_iteration, after_scope, and_then, can_enter, exiting,
     normally, only_first, reserving, returning, run_arms, run_body, run_statement, total_size
@@ -15,29 +15,29 @@ from RattleLanguage.Options use find, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement, Term, Ty, type_overflow, ◌⨾◌
 from RattleLanguage.Types use Environment
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattlePruning.Names use in_arms, in_body, in_statement, in_type
-from RattlePruning.Proofs.Alike use Alike
-from RattlePruning.Proofs.Code.Actions use alike_action
-from RattlePruning.Proofs.Code.Contexts use same_can_enter, same_total_size
-from RattlePruning.Proofs.Code.Operands use reads_agree, witnesses_agree
-from RattlePruning.Proofs.Code.Places use beginnings_agree, ends_agree
-from RattlePruning.Proofs.Code.Simple use LiveFlow, alike_simple, writes_agree
-from RattlePruning.Proofs.Code.Trees use
+from RattlePruning.Profs.Alike use Alike
+from RattlePruning.Profs.Code.Actions use alike_action
+from RattlePruning.Profs.Code.Contexts use same_can_enter, same_total_size
+from RattlePruning.Profs.Code.Operands use reads_agree, witnesses_agree
+from RattlePruning.Profs.Code.Places use beginnings_agree, ends_agree
+from RattlePruning.Profs.Code.Simple use LiveFlow, alike_simple, writes_agree
+from RattlePruning.Profs.Code.Trees use
     Either, alike_abort, alike_at, alike_bind, alike_cond, alike_iterate, alike_or_fault,
     alike_pure, alike_reserving
-from RattlePruning.Proofs.Code.Types use added_terms_agree, traits_agree
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Types use added_terms_agree, traits_agree
+from RattlePruning.Profs.Live use
     Chosen, LiveLocals, LiveNames, LiveTerms, LiveValue, Scene, new_context, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     agree_bind, cond_holds, every_both, every_cons, every_gathered, every_left, every_right,
     gathered_every, no_element, whatever
 from RattlePruning.Selections use by_arms, by_body, by_statement
 from RattleTables.Table use gather
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl
@@ -169,7 +169,7 @@ mod _ (scene : Scene) where
           (alike_or_fault _ _ (
             agree_bind _ _ _ _
               (reads_agree scene terms live locals held test (every_left _ _ first))
-              λ value _. whatever (as_bool value)))
+              λ value _. whatever (as_bol value)))
           λ holds _. alike_cond holds holds _ _ _ _ refl a b
     statement_alike (Mir.switch source arms) chosen names terms types locals live typed held =
         alike_bind _ _ _ _
@@ -182,7 +182,7 @@ mod _ (scene : Scene) where
     statement_alike (Mir.block body) chosen names terms types locals live typed held =
         alike_bind _ _ _ _ (body_alike body chosen names terms types locals live typed held)
           λ flow it. alike_pure _ (after_block_is_live flow it)
-    statement_alike (Mir.loop body) chosen names terms types locals live typed held =
+    statement_alike (Mir.lop body) chosen names terms types locals live typed held =
         alike_iterate {Q = LiveLocals scene}
           (λ current. run_body (new_context scene terms) types body current >>= λ flow.
             pure (after_iteration flow))

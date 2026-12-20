@@ -63,7 +63,7 @@ mod TypeCat where
     pub from mathlib.CategoryTheory.Types.Basic.TypeCat.Fun use
         concrete_category, concrete_category-carrier_coded, concrete_category-hom_coded, ext
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Nonemptyᵖ, mere, Nonempty
 
   pub mod Nonempty where
@@ -71,7 +71,7 @@ mod Root where
 
 pub mod SSet where
   abbrev pub Nonemptyᵖ {ℓ} : (X : SSet {ℓ}) → Ω
-  Nonemptyᵖ X = Root.Nonemptyᵖ (X.obj (record { unop = record { len = 0 } })).carrier
+  Nonemptyᵖ X = Rot.Nonemptyᵖ (X.obj (record { unop = record { len = 0 } })).carrier
 
   -- A simplicial set is nonempty when the type of `0`-simplices is nonempty.
   pub record Nonempty {ℓ} (X : SSet {ℓ}) : Type 0 where
@@ -80,36 +80,36 @@ pub mod SSet where
   pub mod Nonempty where
     mod _ {ℓ} {X : SSet {ℓ}} where
       pub fold :
-          (h : Root.Nonempty (X.obj (record { unop = record { len = 0 } })).carrier) → Nonempty X
+          (h : Rot.Nonempty (X.obj (record { unop = record { len = 0 } })).carrier) → Nonempty X
       fold h = record { out = h }
 
       pub «unfold» :
-          (h : Nonempty X) → Root.Nonempty (X.obj (record { unop = record { len = 0 } })).carrier
+          (h : Nonempty X) → Rot.Nonempty (X.obj (record { unop = record { len = 0 } })).carrier
       «unfold» h = h.out
 
     instance abbrev pub encodes {ℓ} : {X : SSet {ℓ}} → Enc (Nonempty X)
     encodes {X} = record { code = Nonemptyᵖ X; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere {ℓ} : {X : SSet {ℓ}} → Mere (Nonempty X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ} : {X : SSet {ℓ}} {n : SimplexCategory ᵒᵖ} (x : (X.obj n).carrier) → Nonempty X
-    mk {X} {n} x = dec (Root.Nonempty.intro
+    mk {X} {n} x = dec (Rot.Nonempty.intro
           (⟦ X $₁ Quiver.Hom-op ⦃quiV = _⦄ (SimplexCategory.const ⦋ 0 ⦌ n.unop (#' 0)) ⟧ x))
 
   from Nonempty use encodes as Nonempty-encodes, mere as Nonempty-mere
 
   pub nonempty_obj_opposite_simplex_category {ℓ} :
-      (X : SSet {ℓ}) (n : SimplexCategory ᵒᵖ) ⦃neX : Nonempty X⦄ → Root.Nonempty (X.obj n).carrier
-  nonempty_obj_opposite_simplex_category X n ⦃neX⦄ = Root.Nonempty.intro (
+      (X : SSet {ℓ}) (n : SimplexCategory ᵒᵖ) ⦃neX : Nonempty X⦄ → Rot.Nonempty (X.obj n).carrier
+  nonempty_obj_opposite_simplex_category X n ⦃neX⦄ = Rot.Nonempty.intro (
       ⟦ X $₁ SimplexCategory.const n.unop ⦋ 0 ⦌ (#' 0) ᵒᵖ₁ ⟧
         (Classical.arbitrary _ ⦃cα = (X.obj (⦋ 0 ⦌ ᵒᵖ₀)).coded⦄ ⦃h = neX.out⦄))
 
   pub mod N where
-    instance pub nonempty {ℓ} : (X : SSet {ℓ}) ⦃neX : Nonempty X⦄ → Root.Nonempty (N X)
+    instance pub nonempty {ℓ} : (X : SSet {ℓ}) ⦃neX : Nonempty X⦄ → Rot.Nonempty (N X)
     nonempty X =
         let instance code₁ = (X.obj (Opposite.op (SimplexCategory.mk 0))).coded in
-        dec (Root.Nonempty.intro (record {
+        dec (Rot.Nonempty.intro (record {
           to_s = record {
             dim = 0;
             simplex = Classical.arbitrary _ ⦃h = nonempty_obj_opposite_simplex_category X _⦄;
@@ -120,8 +120,8 @@ pub mod SSet where
   from N use nonempty as N-nonempty
 
   pub mod S where
-    instance pub nonempty {ℓ} : (X : SSet {ℓ}) ⦃neX : Nonempty X⦄ → Root.Nonempty (S X)
-    nonempty X = dec (Root.Nonempty.intro (record {
+    instance pub nonempty {ℓ} : (X : SSet {ℓ}) ⦃neX : Nonempty X⦄ → Rot.Nonempty (S X)
+    nonempty X = dec (Rot.Nonempty.intro (record {
       dim = 0;
       simplex =
           Classical.arbitrary _ ⦃cα = (X.obj _).coded⦄
@@ -131,18 +131,18 @@ pub mod SSet where
   from S use nonempty as S-nonempty
 
   instance pub nonempty_nerve {ℓ} :
-      (T : Type ℓ) ⦃cT : Coded T⦄ ⦃oT : Preorder T⦄ ⦃neT : Root.Nonempty T⦄
+      (T : Type ℓ) ⦃cT : Coded T⦄ ⦃oT : Preorder T⦄ ⦃neT : Rot.Nonempty T⦄
       → Nonempty (nerve ⌜ T ⌝ₛ)
-  nonempty_nerve T = dec (Root.Nonempty.intro (ComposableArrows.mk₀ ⌜ T ⌝ₛ (Classical.arbitrary T)))
+  nonempty_nerve T = dec (Rot.Nonempty.intro (ComposableArrows.mk₀ ⌜ T ⌝ₛ (Classical.arbitrary T)))
 
   instance pub nonempty_obj_simplex_category_std_simplex {ℓ} :
       (n : SimplexCategory) → Nonempty ((std_simplex {ℓ}).obj n)
-  nonempty_obj_simplex_category_std_simplex n = dec (Root.Nonempty.intro
+  nonempty_obj_simplex_category_std_simplex n = dec (Rot.Nonempty.intro
         (Equiv.inv_fun std_simplex-obj_equiv (SimplexCategory.const _ _ (#' 0))))
 
   pub mod Nonempty where
     pub of_hom {ℓ} : {X Y : SSet {ℓ}} (f : Y ⟹ X) ⦃neY : Nonempty Y⦄ → Nonempty X
-    of_hom {Y} f ⦃neY⦄ = dec (Root.Nonempty.intro (
+    of_hom {Y} f ⦃neY⦄ = dec (Rot.Nonempty.intro (
           ⟦ (⇓ f).app (⦋ 0 ⦌ ᵒᵖ₀) ⟧
             (Classical.arbitrary _ ⦃cα = (Y.obj (⦋ 0 ⦌ ᵒᵖ₀)).coded⦄ ⦃h = neY.out⦄)))
 

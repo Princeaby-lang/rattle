@@ -5,9 +5,9 @@
 mod Naming {𝓁} where
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
-from Rattle.std.crate.proofs.Collections.Ordered.Balance {𝓁} use totals-append
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use also_at
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Digits {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Balance {𝓁} use totals-append
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use also_at
+from Rattle.std.crate.profs.Collections.Ordered.Places.Digits {𝓁} use
     at_top, digit_fits, one_lower, powers, with_lower
 from Rattle.std.specs.Collections.Nodes.Balance use
     IsBalanced, IsCut, Shape, below, own, total, totals
@@ -82,51 +82,51 @@ names_entry it position index is =
 
 -- ---- Going down
 
-from_root : (root : Shape) → Reaches root root 10 0 57 0
-from_root root low index _ =
-    also_names 10 10 root _ (bit_or 0 low) index (0 + index) refl (mul-one low ∙ sym (zero-bit_or low)) (omega only)
+from_rot : (rot : Shape) → Reaches rot rot 10 0 57 0
+from_rot rot low index _ =
+    also_names 10 10 rot _ (bit_or 0 low) index (0 + index) refl (mul-one low ∙ sym (zero-bit_or low)) (omega only)
 
-mod _ {root tree : Shape} {levels digits shift earlier : ℕ} (digit : ℕ) (room : shift ≤ 57)
-    (fits : digit ≤ 63) (reaches : Reaches root tree (suc levels) digits shift earlier) where
+mod _ {rot tree : Shape} {levels digits shift earlier : ℕ} (digit : ℕ) (rom : shift ≤ 57)
+    (fits : digit ≤ 63) (reaches : Reaches rot tree (suc levels) digits shift earlier) where
   through : (low index : ℕ) → low < 2 ^ shift
       → Names (suc levels) tree digit (low * 2 ^ (57 - shift) * 64) index
-      → IsAt 10 root (bit_or (with_digit digits shift digit) low) (earlier + index)
+      → IsAt 10 rot (bit_or (with_digit digits shift digit) low) (earlier + index)
   through low index small names =
-      let parts = at_top shift digit low room small in
-      subst (λ (n : ℕ). IsAt 10 root n (earlier + index)) (sym (with_lower digits shift digit low small)) (
+      let parts = at_top shift digit low rom small in
+      subst (λ (n : ℕ). IsAt 10 rot n (earlier + index)) (sym (with_lower digits shift digit low small)) (
         reaches (digit * 2 ^ shift + low) index (digit_fits (2 ^ shift) digit low fits small)
           (by_digits (suc levels) tree _ digit _ index parts.0 parts.1 names))
 
   pub ends_here : (index : ℕ) → 0 < digit → digit ≤ own tree → index + 1 ≡ before digit tree + digit
-      → IsAt 10 root (with_digit digits shift digit) (earlier + index)
+      → IsAt 10 rot (with_digit digits shift digit) (earlier + index)
   ends_here index some inside is =
-      subst (λ (n : ℕ). IsAt 10 root n (earlier + index)) (bit_or-zero (with_digit digits shift digit))
+      subst (λ (n : ℕ). IsAt 10 rot n (earlier + index)) (bit_or-zero (with_digit digits shift digit))
         (through 0 index (two-pow-pos shift) (inside, inl (omega only, some, is)))
 
   goes_down : (child : Shape) (lower : ℕ) → digit ≤ own tree → HasAt (below tree) digit child → lower + 6 ≡ shift
-      → Reaches root child levels (with_digit digits shift digit) lower (earlier + before digit tree + digit)
+      → Reaches rot child levels (with_digit digits shift digit) lower (earlier + before digit tree + digit)
   goes_down child lower inside at next low index small is =
-      let (unit, position) = one_lower shift lower low room next in
+      let (unit, position) = one_lower shift lower low rom next in
       let there : IsAt levels child (low * 2 ^ (57 - shift) * 64) index =
         subst (λ (n : ℕ). IsAt levels child n index) (sym position) is in
-      also_names 10 10 root _ _ (earlier + (before digit tree + digit + index)) _ refl refl (omega only) (
+      also_names 10 10 rot _ _ (earlier + (before digit tree + digit + index)) _ refl refl (omega only) (
         through low (before digit tree + digit + index) (omega only (unit, small))
           (inside, inr (is_positive levels child _ index there, child, index, at, there, refl)))
 
-pub from_start : (root : Shape) (height : ℕ) {digits shift : ℕ}
-    → height ≤ 9 → digits ≡ 0 → shift ≡ 57 → Reaches root root (suc (height + (9 - height))) digits shift 0
-from_start root height low none top =
+pub from_start : (rot : Shape) (height : ℕ) {digits shift : ℕ}
+    → height ≤ 9 → digits ≡ 0 → shift ≡ 57 → Reaches rot rot (suc (height + (9 - height))) digits shift 0
+from_start rot height low none top =
     let ten : 10 ≡ suc (height + (9 - height)) = omega only low in
-    rw (none, top) (subst (λ (n : ℕ). Reaches root root n 0 57 0) ten (from_root root))
+    rw (none, top) (subst (λ (n : ℕ). Reaches rot rot n 0 57 0) ten (from_rot rot))
 
-pub one_down : {root tree : Shape} {digits shift earlier : ℕ} (height lower spare digit : ℕ)
-    → height ≡ suc lower → shift ≤ 57 → digit ≤ 63 → Reaches root tree (suc (height + spare)) digits shift earlier
+pub one_down : {rot tree : Shape} {digits shift earlier : ℕ} (height lower spare digit : ℕ)
+    → height ≡ suc lower → shift ≤ 57 → digit ≤ 63 → Reaches rot tree (suc (height + spare)) digits shift earlier
     → (child : Shape) (next : ℕ) → digit ≤ own tree → HasAt (below tree) digit child → next + 6 ≡ shift
-    → Reaches root child (suc (lower + spare)) (with_digit digits shift digit) next (earlier + before digit tree + digit)
-one_down {root} {tree} {digits} {shift} {earlier} height lower spare digit is room fits reaches =
+    → Reaches rot child (suc (lower + spare)) (with_digit digits shift digit) next (earlier + before digit tree + digit)
+one_down {rot} {tree} {digits} {shift} {earlier} height lower spare digit is rom fits reaches =
     let levels : height + spare ≡ suc (lower + spare) = omega only is in
-    goes_down {levels = suc (lower + spare)} digit room fits
-      (subst (λ (n : ℕ). Reaches root tree (suc n) digits shift earlier) levels reaches)
+    goes_down {levels = suc (lower + spare)} digit rom fits
+      (subst (λ (n : ℕ). Reaches rot tree (suc n) digits shift earlier) levels reaches)
 
 -- ---- Going up
 

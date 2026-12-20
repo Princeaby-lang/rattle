@@ -8,32 +8,32 @@ ghost {
     AwaitIn, CanWalk, HasKeys, HasPlace, HasPoint, HasVariable, OperandIn
 };
 ghost {
-  from Rattle.derivation.specs.Handles.Chooser use CanApply, CanWalkIn, Grows, HasStart, IsFor
+  from Rattle.derivation.specs.Handles.Choser use CanApply, CanWalkIn, Grows, HasStart, IsFor
 };
 ghost {
   from Rattle.derivation.specs.Handles.Frames use
     CanGoOn, Enters, GoesOnFrom, HasIteration, HasSwitch, Leaves, Waits
 };
 ghost { from Rattle.derivation.specs.Handles.Input use body_of };
-ghost { from Rattle.derivation.specs.Handles.Lookups use ArmsFit };
+ghost { from Rattle.derivation.specs.Handles.Lokups use ArmsFit };
 ghost { from Rattle.derivation.specs.Handles.Steps use HasRule };
 ghost { from Rattle.derivation.specs.Handles.Tables use most, origin_needs };
 ghost { from Rattle.derivation.specs.Handles.Walk use HasContext };
-ghost { from Rattle.derivation.types use chooser-control-Waiting as Waiting_variants_ };
+ghost { from Rattle.derivation.types use choser-control-Waiting as Waiting_variants_ };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 ghost { from native.List use length as vec_len };
 
 use crate::changes::Change;
-use crate::chooser::joins::{
+use crate::choser::joins::{
     Start, begun_inside, close, finish_statement, first_head, go_to, join_arms, open, settle_head,
     take_back, take_context, weaken_head,
 };
-use crate::chooser::lenders::{lends_under_invariant, may_stay};
-use crate::chooser::lifetimes::{
+use crate::choser::lenders::{lends_under_invariant, may_stay};
+use crate::choser::lifetimes::{
     arrive, end_all_but, end_dead_lifetimes, is_held, lifetimes_of, stop_holding,
 };
-use crate::chooser::{Chooser, Input, Target};
+use crate::choser::{Choser, Input, Target};
 use crate::context::{Context, State};
 use crate::join::Join;
 use crate::lifetime::Lifetime;
@@ -44,7 +44,7 @@ use crate::step::{Reason, Rule};
 use base::Id;
 use body::{Arm, Await, Body, Home, Note, Operand, Place, Point, Statement, Variable};
 use borrowck::Origin;
-use types::ProofView;
+use types::ProfView;
 
 /// What a statement keeps while one of its bodies is walked.
 #[derive(Drop)]
@@ -57,7 +57,7 @@ pub(crate) enum Waiting<'a> {
     Arm(Switch<'a>),
     Otherwise(Start),
     Block(Start),
-    Loop(Iteration),
+    Lop(Iteration),
     /// With the context at its start, and the lifetimes of what is awaited.
     Cancel(Start, Context, Await, Vec<(Origin, Lifetime)>),
 }
@@ -86,7 +86,7 @@ pub(crate) struct Iteration {
 /// The body to walk next, and what waits for it.
 type Inner<'a> = (Body, Waiting<'a>);
 
-impl Chooser {
+impl Choser {
     /// Stops at the statement's first body, and gives it.
     #[inline]
     pub(crate) fn apply_rule<'a>(
@@ -121,7 +121,7 @@ impl Chooser {
                 return self.switch(input, place, function.arms(arms), otherwise);
             }
             Statement::Block(body) => return Some(self.block(input, point, body)),
-            Statement::Loop(body) => return Some(self.walk_loop(input, point, body)),
+            Statement::Lop(body) => return Some(self.walk_lop(input, point, body)),
             Statement::Await(it, on_cancel) => return self.suspend(input, point, it, on_cancel),
             Statement::Exit(depth) => self.exit(input, depth),
             Statement::Return(value) => self.walk_return(input, value),
@@ -170,7 +170,7 @@ impl Chooser {
                 self.end_switch(input, start);
             }
             Waiting::Block(start) => self.end_block(input, point, start),
-            Waiting::Loop(iteration) => return self.end_iteration(input, point, iteration),
+            Waiting::Lop(iteration) => return self.end_iteration(input, point, iteration),
             Waiting::Cancel(start, before, it, slots) => {
                 self.end_cancel(input, start, before);
                 self.wake(input, point, it, &slots);
@@ -293,13 +293,13 @@ impl Chooser {
         requires place { HasPlace (body_of input.now) place }
         requires keys { All (HasKeys (body_of input.now)) arms.now }
         requires few { length arms.now ≤ 4294967295 }
-        requires fit { ArmsFit (body_of input.now) input.now.lookups.now place arms.now }
+        requires fit { ArmsFit (body_of input.now) input.now.lokups.now place arms.now }
         requires arms { All (λ arm. CanWalkIn input.now self.old arm.body) arms.now }
         requires otherwise { CanWalkIn input.now self.old otherwise }
         ensures { Enters input.now self.old self.new result }
     {
         self.require(
-            input.source().meaning_of(place) != ProofView::Custom,
+            input.source().meaning_of(place) != ProfView::Custom,
             Reason::CustomOwnership,
         );
         self.inspect(place);
@@ -380,7 +380,7 @@ impl Chooser {
         close(self, input, point, input.solved.after(point));
     }
 
-    // Blocks and loops
+    // Blocks and lops
 
     fn block<'a>(&mut self, input: &Input<'a>, point: Point, body: Body) -> Inner<'a>
         requires point { HasPoint (body_of input.now) point }
@@ -409,7 +409,7 @@ impl Chooser {
         finish_statement(self, start, Rule::Block(join));
     }
 
-    fn walk_loop<'a>(&mut self, input: &Input<'a>, point: Point, body: Body) -> Inner<'a>
+    fn walk_lop<'a>(&mut self, input: &Input<'a>, point: Point, body: Body) -> Inner<'a>
         requires point { HasPoint (body_of input.now) point }
         requires body { CanWalk (body_of input.now) (vec_len self.old.targets + 1) body }
         ensures { Waits input.now self.old self.new result }
@@ -430,7 +430,7 @@ impl Chooser {
             head,
             body,
         };
-        (body, Waiting::Loop(iteration))
+        (body, Waiting::Lop(iteration))
     }
 
     fn begin_iteration(&mut self, start: Start, head: &Context) -> Id<Change>
@@ -455,7 +455,7 @@ impl Chooser {
         requires input { IsFor input.now self.old }
         requires point { HasPoint (body_of input.now) point }
         requires iteration { HasIteration input.now self.old iteration }
-        ensures { GoesOnFrom input.now self.old (Waiting_variants_.Loop iteration) self.new result }
+        ensures { GoesOnFrom input.now self.old (Waiting_variants_.Lop iteration) self.new result }
     {
         let Iteration {
             start,
@@ -469,7 +469,7 @@ impl Chooser {
             let join = settle_head(self, input, start, top, entry, head);
             self.targets.pop();
             let begun = begun_inside(self, start);
-            finish_statement(self, start, Rule::Loop(join, begun));
+            finish_statement(self, start, Rule::Lop(join, begun));
             return None;
         }
         take_back(self, start);
@@ -482,7 +482,7 @@ impl Chooser {
             head,
             body,
         };
-        Some((body, Waiting::Loop(again)))
+        Some((body, Waiting::Lop(again)))
     }
 
     fn exit(&mut self, input: &Input<'_>, depth: u32)

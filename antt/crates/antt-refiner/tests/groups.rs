@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Groups through the core, with the kernel behind the door.
+//! Groups through the core, with the kernel behind the dor.
 
 mod common;
 
@@ -66,7 +66,7 @@ fn family() -> T {
     pi([("", N("Nat"))], Type)
 }
 
-fn with_double(opaque: bool) -> World {
+fn with_double(opaque: bol) -> World {
     let mut w = World::new();
     let nat_type = w.data("Nat", &[("zero", N("Nat")), ("suc", on_nat())]);
     let (made, items) = w.run(&nat_type, &NoTactics);
@@ -107,7 +107,7 @@ fn an_implicit_argument_is_solved_where_it_is_forced() {
 }
 
 /// `sign` takes all but zero to one; `pick P n` takes a `P (sign n)` and a `P n`, in the order given.
-fn with_pick(sign_first: bool) -> World {
+fn with_pick(sign_first: bol) -> World {
     let mut w = with_double(false);
     let clauses: [(&[T], T); 2] = [(&[nat(0)], nat(0)), (&[app("suc", [N("n")])], nat(1))];
     define(&mut w, "sign", &on_nat(), &clauses);
@@ -234,7 +234,7 @@ fn a_limit_of_steps_or_of_the_stack_is_no_refusal_of_the_text() {
     w.mode.steps = 5;
     let said = check(&w, "f", &endo(), &[(&[], body(1))]);
     assert_eq!(refused(said).0, at_a_limit);
-    // (the host's own walks over the text get the room that the core is denied)
+    // (the host's own walks over the text get the rom that the core is denied)
     let deep = move || refused(check(&with_id(), "f", &endo(), &[(&[], body(20_000))])).0;
     let thread = std::thread::Builder::new().stack_size(1 << 28).spawn(deep);
     let said = thread.expect("a thread").join().expect("no panic");

@@ -5,7 +5,7 @@ module
 public import X86.Machine.Step
 
 /-! Where a run has got to. `(x86 cfg).EndsIn s t .halted` says that some run from `s` reaches `t`,
-where every processor has stopped, nothing under way can wake one, and no shootdown or processor's
+where every processor has stopped, nothing under way can wake one, and no shotdown or processor's
 store is pending. Even if devices then stay idle, accessed flags may be set, a store that a
 device buffered may reach memory, and a processor may write memory that it leases or find it
 changed. -/
@@ -15,7 +15,7 @@ namespace X86
 variable {n : Nat}
 
 inductive Outcome
-  /-- A processor has not stopped or may wake, or its store or a shootdown is pending. A timer or a
+  /-- A processor has not stopped or may wake, or its store or a shotdown is pending. A timer or a
   message on its way counts even if held off by its priority or an illegal vector. -/
   | running
   /-- Every processor has stopped, and only a device could wake one. -/
@@ -27,15 +27,15 @@ inductive Outcome
   deriving DecidableEq
 
 /-- An INIT, or an event for guest mode, can be taken. -/
-def Processor.initOrDivertedReady (c : Processor) : Bool :=
+def Processor.initOrDivertedReady (c : Processor) : Bol :=
   (c.regs.takes c.apic .init && c.apic.initPending) ||
     Arrival.all.any fun x => c.status.accepts (.diverted x) && c.regs.diverts c.apic x
 
 /-- An NMI, INIT or event for guest mode can be taken. -/
-def Processor.nmiOrInitReady (c : Processor) : Bool :=
+def Processor.nmiOrInitReady (c : Processor) : Bol :=
   (c.regs.takesNmi c.apic && c.apic.nmiPending) || c.initOrDivertedReady
 
-def Processor.interruptReady (c : Processor) : Bool :=
+def Processor.interruptReady (c : Processor) : Bol :=
   c.regs.takesInterrupts c.apic && (c.apic.extIntPending.isSome || c.apic.raced ||
     c.apic.deliverable.any fun v => !c.regs.masks v)
 
@@ -59,22 +59,22 @@ def Outcome.join : Outcome → Outcome → Outcome
 
 /-- The signal would not wake a stopped processor. The error for an illegal vector might.
 `ignoresTimer` covers what an expiry requests. -/
-def Processor.ignores (c : Processor) : ApicSignal → Bool
+def Processor.ignores (c : Processor) : ApicSignal → Bol
   | .fixed vector _ =>
     legalVector vector && !(c.status.accepts (.deliver (.external vector)) &&
       (c.regs.takesInterrupts c.apic || c.regs.route c.apic.preemptionTimer .interrupt == .divert))
   | .timer => true
   | _ => false
 
-def Processor.ignoresTimer (c : Processor) : Bool :=
+def Processor.ignoresTimer (c : Processor) : Bol :=
   (c.apic.timer.silent || c.ignores (.fixed c.apic.timer.vector .edge)) &&
     c.apic.timerPending.all (fun vector => c.ignores (.fixed vector .edge)) &&
     [.stopped, .expired].contains c.apic.preemptionTimer
 
-/-- Messages and timers are ignored, and no shootdown or processor's store is pending. -/
-def Machine.quiescent (s : X86Machine n) : Bool :=
+/-- Messages and timers are ignored, and no shotdown or processor's store is pending. -/
+def Machine.quiescent (s : X86Machine n) : Bol :=
   s.platform.inFlight.all (fun x => (s.processors.get x.1).ignores x.2) &&
-    s.platform.shootdowns.isEmpty &&
+    s.platform.shotdowns.isEmpty &&
     (List.finRange n).all fun i => s.mem.drained (.processor i) && (s.processors.get i).ignoresTimer
 
 def Machine.outcome (s : X86Machine n) : Outcome :=

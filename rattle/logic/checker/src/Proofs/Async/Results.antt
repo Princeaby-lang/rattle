@@ -9,18 +9,18 @@ from RattleChecker.Async.Lowering {𝓁} use result_local, return_pending, suspe
 from RattleChecker.Async.Rules {𝓁} use is_poll_type, may_return_pending
 from RattleChecker.Meaning {𝓁} use
     Laws, Scene, TypeLaws, concrete_for, datatype_for, meaning_of, scheme_name
-from RattleChecker.Proofs.Async.Frames {𝓁} use fields_known
-from RattleChecker.Proofs.Function.Exits {𝓁} use has_storage
-from RattleChecker.Proofs.Invariant {𝓁} use other_local, standing, this_local, with_typed
-from RattleChecker.Proofs.Regions {𝓁} use mir_is, value_local
-from RattleChecker.Proofs.Tests {𝓁} use never_both, region_is, when_so
+from RattleChecker.Profs.Async.Frames {𝓁} use fields_known
+from RattleChecker.Profs.Function.Exits {𝓁} use has_storage
+from RattleChecker.Profs.Invariant {𝓁} use other_local, standing, this_local, with_typed
+from RattleChecker.Profs.Regions {𝓁} use mir_is, value_local
+from RattleChecker.Profs.Tests {𝓁} use never_both, region_is, when_so
 from RattleChecker.Steps {𝓁} use Await
 from RattleChecker.Tables {𝓁} use Scheme, callee, field_scheme, info, scheme
 from RattleChecker.Tests use Passes, nth
 from RattleCoroutines.Suspending {𝓁} use state_value
 from RattleDescriptions.Callable {𝓁} use Regions
 from RattleFutures.Hidden {𝓁} use pending_value, ready_value
-from RattleFutures.Proofs.Polling {𝓁} use IsPoll
+from RattleFutures.Profs.Polling {𝓁} use IsPoll
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, traverse
 use RattleLanguage.Syntax as Mir
@@ -32,18 +32,18 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Values use int_type
 from RattleSep.Statements.Control {𝓁} use
     Activation, Executes, Stack, about, advance_by, before_body, before_join, executing,
-    from_settled, in_block, in_function, in_loop, to_return
+    from_settled, in_block, in_function, in_lop, to_return
 from RattleSep.Statements.Steps {𝓁} use After, assigning, returning, switching
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, assignment, chosen_arm, field_types, local_type, operand_in,
     operands_of, outcome_of, types_of, variant_of_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof, ◌>>◌
 from RattleTyping.Context {𝓁} use activation
 from RattleTyping.Holders.Data {𝓁} use IsDeclared
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -54,7 +54,7 @@ as_a_poll : (all : List (List Scheme))
 as_a_poll [ [], [ _ ] ] _ = refl
 as_a_poll _ e = never_both (ap is_one_of_two e) refl
   where
-    is_one_of_two : List ℕ → Bool
+    is_one_of_two : List ℕ → Bol
     is_one_of_two [ zero, suc zero ] = false
     is_one_of_two _ = true
 
@@ -80,14 +80,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       standing (Executes X P A) n (about (to_return v) in_function) refl h
   returns_from h (before_body _ s) e (suc n) = returns_from h s e n
   returns_from h (in_block s) e (suc n) = returns_from h s e n
-  returns_from h (in_loop _ s) e (suc n) = returns_from h s e n
+  returns_from h (in_lop _ s) e (suc n) = returns_from h s e n
   returns_from h (before_join _ s) e (suc n) = returns_from h s e n
   returns_from {v} h (before_body b s) e zero =
       from_settled (to_return v) (before_body b s) (returns_from h s e 31)
   returns_from {v} h (in_block s) e zero =
       from_settled (to_return v) (in_block s) (returns_from h s e 31)
-  returns_from {v} h (in_loop c s) e zero =
-      from_settled (to_return v) (in_loop c s) (returns_from h s e 31)
+  returns_from {v} h (in_lop c s) e zero =
+      from_settled (to_return v) (in_lop c s) (returns_from h s e 31)
   returns_from {v} h (before_join c s) e zero =
       from_settled (to_return v) (before_join c s) (returns_from h s e 31)
   returns_from _ _ e _ = never_both e refl
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → Passes (may_return_pending Z.tables)
         → has_storage stack ≡ false
         → ((last : Assigned)
-            → Proof (executing (activation Z.typing)) Δ (last,
+            → Prof (executing (activation Z.typing)) Δ (last,
                 about
                   (to_return (pending_value (concrete_for Z.types Z.tables.result.type)))
                   in_function))

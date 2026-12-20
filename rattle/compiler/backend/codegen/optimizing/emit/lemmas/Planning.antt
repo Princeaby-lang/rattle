@@ -23,7 +23,7 @@ from Rattle.o3_interface.specs.Names use Action, is_jump, is_trap, may_overflow,
 from Rattle.x64.types use AluOp, Coding, Imm, Inst, Op-Type as Op, Rm
 from Rattle.x64_asm.types use Item
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -36,7 +36,7 @@ only_jumps_stop (to_symbol _) never = absurd (false≢true (sym never))
 only_jumps_stop _ stays = (refl, grind_qf only stays)
 
 mod _ (graph : Graph) (items : List Item) (size : ℕ) (plan : Plan) (bases : Bases)
-    (is_late : Bool) where
+    (is_late : Bol) where
   abbrev Fits : ℕ → Item → Type 0
   Fits =
       Spec.Fits (names_of graph) items size is_late (shift_of (size - 8)) bases.base
@@ -81,7 +81,7 @@ mod _ (graph : Graph) (items : List Item) (size : ℕ) (plan : Plan) (bases : Ba
           i callee
   can_call i callee may based =
       let action = (callee_of graph callee).action in
-      let by_kind : (overflows : Bool)
+      let by_kind : (overflows : Bol)
           → may_overflow action ≡ overflows
           → is_jump action ≡ true
           → is_trap action ≡ false
@@ -288,7 +288,7 @@ mod _ (graph : Graph) (items : List Item) (frame : Frame) (plan : Plan) where
   mod _ (sound : IsSound items frame) (is_framed : (mark_at plan 0).stance ≡ Stance.Framed)
       (first : (mark_at plan 0).is_checked ≡ plan.is_checked)
       (second : (mark_at plan 1).is_checked ≡ true → plan.is_checked ≡ true)
-      (is_level : (is_popping : Bool) (height : ℕ)
+      (is_level : (is_popping : Bol) (height : ℕ)
         → ¬ ((mark_at plan 1).stance ≡ Stance.Stacking is_popping height))
       (stacks : (i : ℕ) → StacksWell frame.size (mark_at plan i).stance (get_elem? items i))
       (each : (i : ℕ) (it : Item)
@@ -302,7 +302,7 @@ mod _ (graph : Graph) (items : List Item) (frame : Frame) (plan : Plan) where
     are_marked zero _ found = absurd (cc only (found, sound.takes.1))
     are_marked (suc at) _ found = let it = each (suc at) _ omega found in (it.0, it.1)
 
-    opens : (bases : Bases) (is_late : Bool)
+    opens : (bases : Bases) (is_late : Bol)
         → ((mark_at plan 1).stance ≡ Stance.Bare → is_late ≡ false)
         → Stays graph items bases 0 1
         → (next : Stance) → (mark_at plan 1).stance ≡ next
@@ -347,7 +347,7 @@ mod _ (graph : Graph) (items : List Item) (frame : Frame) (plan : Plan) where
     follows : (i j : ℕ) → Follows (mark_at plan i) (mark_at plan j)
     follows i j = rw (is_even i, is_even j) (refl, λ checked. checked)
 
-    mod _ (bases : Bases) (is_late : Bool) (based : AreBases graph items bases) where
+    mod _ (bases : Bases) (is_late : Bol) (based : AreBases graph items bases) where
       abbrev flowing : (i j : ℕ)
           → Stays graph items bases i j
           → Flows graph items frame.size plan bases is_late i j

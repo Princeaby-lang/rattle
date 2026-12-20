@@ -114,7 +114,7 @@ mod Quot where
   pub from mathlib.Base.Lemmas.Quot use induction_on
   pub from mathlib.Base.Quot.Quot use ind, mk, sound
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Disjoint use Disjoint
 
   pub mod Disjoint where
@@ -424,13 +424,13 @@ pub mod Multiset where
 
   pub mod Disjoint where
     pub left {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α}
-        → Root.Disjoint s t ↔ ((a : α) → a ∈ s → a ∉ t)
+        → Rot.Disjoint s t ↔ ((a : α) → a ∈ s → a ∉ t)
     left =
         (λ h a hs ht. not_mem-zero a (
             singleton-le.0 (
               rw bot-eq-zero at
-                (Root.Disjoint.unfold h ｛ a ｝ (singleton-le.1 hs) (singleton-le.1 ht)))),
-          λ h. Root.Disjoint.fold λ u' hs ht. le-bot_iff.1 (
+                (Rot.Disjoint.unfold h ｛ a ｝ (singleton-le.1 hs) (singleton-le.1 ht)))),
+          λ h. Rot.Disjoint.fold λ u' hs ht. le-bot_iff.1 (
             rw bot-eq-zero (
               eq-zero_iff_forall_not_mem.1 λ a ha.
                 h a (subset_iff.0 (subset_of_le hs) a ha) (subset_iff.0 (subset_of_le ht) a ha))))
@@ -446,7 +446,7 @@ pub mod Disjoint where
 
 pub mod Multiset where
   pub coe-Disjoint {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (l₁ l₂ : List α)
-      → Root.Disjoint (of_list l₁) (of_list l₂) ↔ List.Disjoint l₁ l₂
+      → Rot.Disjoint (of_list l₁) (of_list l₂) ↔ List.Disjoint l₁ l₂
   unfolding List.Disjointᵖ
   coe-Disjoint {α} l₁ l₂ =
       (λ h.
@@ -459,8 +459,8 @@ pub mod Multiset where
 
   pub mod Disjoint where
     pub right {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α}
-        → Root.Disjoint s t ↔ ((a : α) → a ∈ t → a ∉ s)
-    right = grind (left, Root.Disjoint.comm)
+        → Rot.Disjoint s t ↔ ((a : α) → a ∈ t → a ∉ s)
+    right = grind (left, Rot.Disjoint.comm)
 
 pub mod Disjoint where
   pub not_mem_of_mem_right_Multiset {ℓ} :
@@ -473,55 +473,55 @@ pub mod Multiset where
       pub leftᵖ : Disjointᵖ s t ≡ ∀ᵖ λ (a : α). a ∈ᵖ s →ᵖ a ∉ᵖ t
       leftᵖ = eqv (left {s = s} {t = t})
 
-      pub iff_ne : Root.Disjoint s t ↔ ((a : α) → a ∈ s → (b : α) → b ∈ t → a ≢ b)
+      pub iff_ne : Rot.Disjoint s t ↔ ((a : α) → a ∈ s → (b : α) → b ∈ t → a ≢ b)
       iff_ne = iff_by (simp (imp_not_commᵖ, leftᵖ, forall_eq'ᵖ))
 
-      pub of_subset_left : {u : Multiset α} (h : s ⊆ₗ u) (d : Root.Disjoint u t) → Root.Disjoint s t
+      pub of_subset_left : {u : Multiset α} (h : s ⊆ₗ u) (d : Rot.Disjoint u t) → Rot.Disjoint s t
       unfolding Subsetᵖ ◌⊆ₗᵖ◌
       of_subset_left h d = left.1 λ a ha. left.0 d a (h ⬝ a ⬝ ha)
 
     pub of_subset_right {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {s t u : Multiset α} (h : t ⊆ₗ u) (d : Root.Disjoint s u)
-        → Root.Disjoint s t
-    of_subset_right h d = search (of_subset_left, Root.Disjoint.symm)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {s t u : Multiset α} (h : t ⊆ₗ u) (d : Rot.Disjoint s u)
+        → Rot.Disjoint s t
+    of_subset_right h d = search (of_subset_left, Rot.Disjoint.symm)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub zero-Disjoint : (l : Multiset α) → Root.Disjoint 𝟘 l
-    zero-Disjoint l = Root.Disjoint.bot_left
+    pub zero-Disjoint : (l : Multiset α) → Rot.Disjoint 𝟘 l
+    zero-Disjoint l = Rot.Disjoint.bot_left
 
-    pub singleton-Disjoint : {l : Multiset α} {a : α} → Root.Disjoint ｛ a ｝ l ↔ a ∉ l
+    pub singleton-Disjoint : {l : Multiset α} {a : α} → Rot.Disjoint ｛ a ｝ l ↔ a ∉ l
     singleton-Disjoint {a} =
         Iff.trans Multiset.Disjoint.left
           (λ f. f a (mem-singleton.1 refl), λ n b hb. rw (mem-singleton.0 hb) n)
 
   pub mod Disjoint where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-      pub singleton : {l : Multiset α} {a : α} → Root.Disjoint l ｛ a ｝ ↔ a ∉ l
-      singleton = Iff.trans Root.Disjoint.comm singleton-Disjoint
+      pub singleton : {l : Multiset α} {a : α} → Rot.Disjoint l ｛ a ｝ ↔ a ∉ l
+      singleton = Iff.trans Rot.Disjoint.comm singleton-Disjoint
 
       pub add_left :
-          {s t u : Multiset α} → Root.Disjoint (s + t) u ↔ Root.Disjoint s u × Root.Disjoint t u
+          {s t u : Multiset α} → Rot.Disjoint (s + t) u ↔ Rot.Disjoint s u × Rot.Disjoint t u
       add_left = iff_by (simp (or_impᵖ, leftᵖ, forall_andᵖ, mem-addᵖ))
 
       pub add_right :
-          {s t u : Multiset α} → Root.Disjoint s (t + u) ↔ Root.Disjoint s t × Root.Disjoint s u
+          {s t u : Multiset α} → Rot.Disjoint s (t + u) ↔ Rot.Disjoint s t × Rot.Disjoint s u
       add_right =
-          Iff.trans Root.Disjoint.comm
-            (Iff.trans add_left (Iff.and Root.Disjoint.comm Root.Disjoint.comm))
+          Iff.trans Rot.Disjoint.comm
+            (Iff.trans add_left (Iff.and Rot.Disjoint.comm Rot.Disjoint.comm))
 
       pub cons_left :
-          {a : α} {s t : Multiset α} → Root.Disjoint (a ::ₘ s) t ↔ a ∉ t × Root.Disjoint s t
+          {a : α} {s t : Multiset α} → Rot.Disjoint (a ::ₘ s) t ↔ a ∉ t × Rot.Disjoint s t
       unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero add cons
       cons_left = Iff.trans add_left (Iff.and singleton-Disjoint Iff.rfl)
 
       pub cons_right :
-          {a : α} {s t : Multiset α} → Root.Disjoint s (a ::ₘ t) ↔ a ∉ s × Root.Disjoint s t
+          {a : α} {s t : Multiset α} → Rot.Disjoint s (a ::ₘ t) ↔ a ∉ s × Rot.Disjoint s t
       cons_right =
-          Iff.trans Root.Disjoint.comm (Iff.trans cons_left (Iff.and Iff.rfl Root.Disjoint.comm))
+          Iff.trans Rot.Disjoint.comm (Iff.trans cons_left (Iff.and Iff.rfl Rot.Disjoint.comm))
 
   pub inter-eq-zero_iff_Disjoint {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {s t : Multiset α}
-      → s ∩ t ≡ 𝟘 ↔ Root.Disjoint s t
+      → s ∩ t ≡ 𝟘 ↔ Rot.Disjoint s t
   inter-eq-zero_iff_Disjoint =
       (λ e. Multiset.Disjoint.left.1 λ a hs ht. not_mem-zero a (rw e at (mem-inter.1 (hs, ht))),
         λ d.
@@ -530,14 +530,14 @@ pub mod Multiset where
 
   pub mod Disjoint where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {s t u : Multiset α} where
-      pub union_left : Root.Disjoint (s ∪ t) u ↔ Root.Disjoint s u × Root.Disjoint t u
+      pub union_left : Rot.Disjoint (s ∪ t) u ↔ Rot.Disjoint s u × Rot.Disjoint t u
       union_left = disjoint-sup_left
 
-      pub union_right : Root.Disjoint s (t ∪ u) ↔ Root.Disjoint s t × Root.Disjoint s u
+      pub union_right : Rot.Disjoint s (t ∪ u) ↔ Rot.Disjoint s t × Rot.Disjoint s u
       union_right = disjoint-sup_right
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ where
-    pub add-eq-union_iff_Disjoint : {s t : Multiset α} → s + t ≡ s ∪ t ↔ Root.Disjoint s t
+    pub add-eq-union_iff_Disjoint : {s t : Multiset α} → s + t ≡ s ∪ t ↔ Rot.Disjoint s t
     add-eq-union_iff_Disjoint = simp (← inter-eq-zero_iff_Disjoint) (
         simp ext (
           simp count-add (
@@ -546,7 +546,7 @@ pub mod Multiset where
                 (simp (count-zero, Nat.min-eq-zero_iff) (simp Nat.add-eq-max_iff Iff.rfl))))))
 
     pub add-eq-union_left_of_le :
-        {s t u : Multiset α} (h : t ≤ s) → u + s ≡ u ∪ t ↔ Root.Disjoint u s × s ≡ t
+        {s t u : Multiset α} (h : t ≤ s) → u + s ≡ u ∪ t ↔ Rot.Disjoint u s × s ≡ t
     add-eq-union_left_of_le {s} {t} {u} h =
         (λ h0.
             let e : s ≡ t =
@@ -555,7 +555,7 @@ pub mod Multiset where
           λ (d, e). rw (← e) (add-eq-union_iff_Disjoint.1 d))
 
     pub add-eq-union_right_of_le :
-        {x y z : Multiset α} (h : z ≤ y) → x + y ≡ x ∪ z ↔ y ≡ z × Root.Disjoint x y
+        {x y z : Multiset α} (h : z ≤ y) → x + y ≡ x ∪ z ↔ y ≡ z × Rot.Disjoint x y
     add-eq-union_right_of_le h =
         Iff.trans (add-eq-union_left_of_le h) (λ p. (p.1, p.0), λ p. (p.1, p.0))
 
@@ -567,7 +567,7 @@ pub mod Multiset where
     pub map-map {ℓ κ μ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
         {f : α → γ} {g : β → γ} {s : Multiset α} {t : Multiset β}
-        → Root.Disjoint (map f s) (map g t) ↔ ((a : α) → a ∈ s → (b : β) → b ∈ t → f a ≢ g b)
+        → Rot.Disjoint (map f s) (map g t) ↔ ((a : α) → a ∈ s → (b : β) → b ∈ t → f a ≢ g b)
     map-map =
         iff_by (simp (iff_neᵖ, mem-mapᵖ, forall_exists_indexᵖ, forall_apply_eq_imp_iff₂ᵖ, and_impᵖ))
 
@@ -583,22 +583,22 @@ pub mod Multiset where
 
   pub mod Nodup where
     pub add {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α}
-        → Nodup (s + t) ↔ Nodup s × (Nodup t × Root.Disjoint s t)
+        → Nodup (s + t) ↔ Nodup s × (Nodup t × Rot.Disjoint s t)
     unfolding Multiset.add Quotient.mk
     add {α} {s} {t} =
         Quotient.induction_on₂ {s₁ = List.is_setoid α} {s₂ = List.is_setoid α}
-          {motive = λ x x'. Nodup (x + x') ↔ Nodup x × (Nodup x' × Root.Disjoint x x')} s t
+          {motive = λ x x'. Nodup (x + x') ↔ Nodup x × (Nodup x' × Rot.Disjoint x x')} s t
           λ (_ _ : List α).
             simp (coe-Nodup, List.nodup-append, Multiset.Disjoint.iff_ne, mem-coe) Iff.rfl
 
   pub mod Disjoint where
     pub of_Nodup-add {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α} (d : Nodup (s + t)) → Root.Disjoint s t
+        {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α} (d : Nodup (s + t)) → Rot.Disjoint s t
     of_Nodup-add d = grind Nodup.add
 
   pub mod Nodup where
     pub add_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {s t : Multiset α} (d₁ : Nodup s) (d₂ : Nodup t)
-        → Nodup (s + t) ↔ Root.Disjoint s t
+        → Nodup (s + t) ↔ Rot.Disjoint s t
     add_iff d₁ d₂ = grind add
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ where

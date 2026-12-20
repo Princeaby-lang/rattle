@@ -20,16 +20,16 @@ use RattleRecursion.Owed as Theory
 from RattleRecursion.Turning use
     Turns, TurnsArms, TurnsStatement, calls_in, calls_in_arms, calls_in_body, every_inside,
     may_stay, paying
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], reverse, ◌++◌, ◌∷◌
 use std.Option as maybe
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
 
 -- A test that depends on the join alone.
-abbrev pub Passes : maybe.Option Theory.Join → (test : (Syntax.Statement → Bool) → Bool) → Type 0
+abbrev pub Passes : maybe.Option Theory.Join → (test : (Syntax.Statement → Bol) → Bol) → Type 0
 Passes join test = (id : ℕ) (f : Syntax.Function) → test (may_stay join id f) ≡ true
 
 abbrev pub beside : Join → maybe.Option Theory.Join
@@ -109,14 +109,14 @@ mod _ (old new : Turner) (depth : ℕ) where
         → Turning old depth (it ⨾ rest) (written ⨾ later)
 
   -- It wrote what replaces the statement and the rest, or nothing.
-  abbrev pub Ended : Syntax.Statement → (rest before after : Syntax.Body) → Bool → Type 0
+  abbrev pub Ended : Syntax.Statement → (rest before after : Syntax.Body) → Bol → Type 0
   Ended it rest before after true =
       Counted old new (calls_in it)
       × (written : Syntax.Body) × (after ≡ append before written)
       × Turning old depth (it ⨾ rest) written
   Ended _ _ before after false = Counted old new 0 × (after ≡ before)
 
-abbrev pub Paid : Turner → Owed → (before after : Syntax.Body) → Bool → Type 0
+abbrev pub Paid : Turner → Owed → (before after : Syntax.Body) → Bol → Type 0
 Paid it owed before after true =
     (written : Syntax.Body) × (after ≡ append before written)
     × ((rest : Syntax.Body)

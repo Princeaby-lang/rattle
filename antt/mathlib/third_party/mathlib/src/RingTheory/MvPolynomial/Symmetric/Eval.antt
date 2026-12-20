@@ -7,14 +7,14 @@
 --
 -- ## Main declarations
 --
--- * `Polynomial.pow-smul-sum-map-aroots-aeval-mem-range-algebra_map`: Given `k` a multiple of
+-- * `Polynomial.pow-smul-sum-map-arots-aeval-mem-range-algebra_map`: Given `k` a multiple of
 --   `Polynomial.leading_coeff p` and `e ≥ Polynomial.nat_degree q`, `k ^ e • Multiset.sum
---   (Multiset.map (λ x. Polynomial.aeval· x q) (Polynomial.aroots p A))` lies in the base ring.
+--   (Multiset.map (λ x. Polynomial.aeval· x q) (Polynomial.arots p A))` lies in the base ring.
 -- * `MvPolynomial.symmetric_subalgebra-aeval_multiset` evaluates a symmetric polynomial at the
 --   elements of a multiset.
 -- * `MvPolynomial.symmetric_subalgebra-sum_polynomial` maps `X` to `∑ λ i. X i`.
 --
--- These are used in the proof of Lindemann-Weierstrass.
+-- These are used in the prof of Lindemann-Weierstrass.
 
 use mathlib.Algebra.Algebra.Equiv.AlgEquiv
 use mathlib.Algebra.Algebra.Hom.IsScalarTower
@@ -148,14 +148,14 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
       leading_coeff-map_of_leading_coeff-ne-zero, nat_degree-map_of_leading_coeff-ne-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use aroots, card-roots-map-le-nat_degree
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use arots, card-rots-map-le-nat_degree
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
-  pub from mathlib.RingTheory.Polynomial.ScaleRoots.Polynomial use
-      scale_roots, scale_roots-aeval-smul
-  pub from mathlib.RingTheory.Polynomial.Vieta.Polynomial use coeff-eq-esymm-roots_of_card
+  pub from mathlib.RingTheory.Polynomial.ScaleRots.Polynomial use
+      scale_rots, scale_rots-aeval-smul
+  pub from mathlib.RingTheory.Polynomial.Vieta.Polynomial use coeff-eq-esymm-rots_of_card
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use nat_degree-eq-card-roots
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use nat_degree-eq-card-rots
 
 mod Subalgebra where
   pub from mathlib.Algebra.Algebra.Subalgebra.Basic.Subalgebra use algebra_map-mem
@@ -282,15 +282,15 @@ pub mod MvPolynomial where
                 λ x. Multiset.esymm m (x.val + 1))
             (eval₂-mem (λ _ _. Subalgebra.algebra_map-mem B _) λ j. h _ (Fin-is_lt j))
 
-  pub symmetric_subalgebra-esymm-map-smul-aroots-mem-range-algebra_map {ℓ κ} :
+  pub symmetric_subalgebra-esymm-map-smul-arots-mem-range-algebra_map {ℓ κ} :
       {S : Type ℓ} ⦃cS : Coded S⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rS : CommRing S⦄ ⦃rA : CommRing A⦄
       ⦃algSA : Algebra S A⦄ ⦃domA : IsDomain A⦄ {q : S [X]} {r : ℕ}
       (hsplit : Polynomial.Splits (Polynomial.map (algebra_map S A) q))
-      → Multiset.esymm (Multiset.map (Polynomial.leading_coeff q •◌) (Polynomial.aroots q A)) r
+      → Multiset.esymm (Multiset.map (Polynomial.leading_coeff q •◌) (Polynomial.arots q A)) r
         ∈ Set.range ⟦ algebra_map S A ⟧
-  symmetric_subalgebra-esymm-map-smul-aroots-mem-range-algebra_map {S} {A} {q} {r} hsplit =
+  symmetric_subalgebra-esymm-map-smul-arots-mem-range-algebra_map {S} {A} {q} {r} hsplit =
       subst (λ x. x ∈ Set.range ⟦ algebra_map S A ⟧)
-        (Multiset.pow-smul-esymm (Polynomial.leading_coeff q) r (Polynomial.aroots q A))
+        (Multiset.pow-smul-esymm (Polynomial.leading_coeff q) r (Polynomial.arots q A))
         (Algebra.mem-bot.0 (
           or_elim (eq-or-ne r 0) c0 λ hr0. or_elim (lt-or-ge (Polynomial.nat_degree q) r) c1 λ hr.
             or_elim (eq-or-ne (⟦ algebra_map S A ⟧ (Polynomial.leading_coeff q)) 𝟘) (c2 hr0)
@@ -303,7 +303,7 @@ pub mod MvPolynomial where
               * ⟦ Polynomial.coeff (Polynomial.map (algebra_map S A) q) ⟧
                   (Polynomial.nat_degree q - r)
             ≡ Polynomial.leading_coeff (Polynomial.map (algebra_map S A) q)
-              * Multiset.esymm (Polynomial.aroots q A) r
+              * Multiset.esymm (Polynomial.arots q A) r
       key2 hr hlc =
           let hdeg = Polynomial.nat_degree-map_of_leading_coeff-ne-zero (algebra_map S A) hlc in
           let hk : Polynomial.nat_degree q - r
@@ -315,19 +315,19 @@ pub mod MvPolynomial where
               ≡ r =
             ap (λ (k : ℕ). k - (Polynomial.nat_degree q - r)) hdeg ∙ tsub-tsub_cancel_of_le hr in
           ap (λ y. (- 𝟙) ^ r * y)
-            (Polynomial.coeff-eq-esymm-roots_of_card
-                (sym (Polynomial.Splits.nat_degree-eq-card-roots hsplit)) hk
+            (Polynomial.coeff-eq-esymm-rots_of_card
+                (sym (Polynomial.Splits.nat_degree-eq-card-rots hsplit)) hk
               ∙ ap
                   (λ (k : ℕ).
                     Polynomial.leading_coeff (Polynomial.map (algebra_map S A) q)
                     * (- 𝟙) ^ k
-                    * Multiset.esymm (Polynomial.aroots q A) k)
+                    * Multiset.esymm (Polynomial.arots q A) k)
                   j)
           ∙ sym (
               mul_assoc ((- 𝟙) ^ r)
                 (Polynomial.leading_coeff (Polynomial.map (algebra_map S A) q) * (- 𝟙) ^ r)
-                (Multiset.esymm (Polynomial.aroots q A) r))
-          ∙ ap (λ y. y * Multiset.esymm (Polynomial.aroots q A) r)
+                (Multiset.esymm (Polynomial.arots q A) r))
+          ∙ ap (λ y. y * Multiset.esymm (Polynomial.arots q A) r)
               (mul_left_comm ((- 𝟙 {α = A}) ^ r)
                   (Polynomial.leading_coeff (Polynomial.map (algebra_map S A) q))
                   ((- 𝟙 {α = A}) ^ r)
@@ -339,40 +339,40 @@ pub mod MvPolynomial where
 
       c0 :
           r ≡ 0
-          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.aroots q A) r
+          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.arots q A) r
             ∈ ⊥ₒ {α = Subalgebra S A}
       c0 e =
           subst
             (λ (k : ℕ).
-              Polynomial.leading_coeff q ^ k • Multiset.esymm (Polynomial.aroots q A) k
+              Polynomial.leading_coeff q ^ k • Multiset.esymm (Polynomial.arots q A) k
               ∈ ⊥ₒ {α = Subalgebra S A})
             (sym e)
             (subst (λ y. ◌^◌ {β = ℕ} (Polynomial.leading_coeff q) 0 • y ∈ ⊥ₒ {α = Subalgebra S A})
-              (sym (Multiset.esymm-zero (Polynomial.aroots q A)))
+              (sym (Multiset.esymm-zero (Polynomial.arots q A)))
               (SMulMemClass.smul-mem {R = S} _ (one-mem _)))
 
       c1 :
           Polynomial.nat_degree q < r
-          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.aroots q A) r
+          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.arots q A) r
             ∈ ⊥ₒ {α = Subalgebra S A}
       c1 hr =
           subst (λ y. Polynomial.leading_coeff q ^ r • y ∈ ⊥ₒ {α = Subalgebra S A})
             (sym (Multiset.esymm_of_card-lt
-                (lt_of_le_of_lt (Polynomial.card-roots-map-le-nat_degree q) hr)))
+                (lt_of_le_of_lt (Polynomial.card-rots-map-le-nat_degree q) hr)))
             (subst (λ y. y ∈ ⊥ₒ {α = Subalgebra S A})
               (sym (smul-zero (Polynomial.leading_coeff q ^ r))) (zero-mem _))
 
       c2 :
           r ≢ 0
           → ⟦ algebra_map S A ⟧ (Polynomial.leading_coeff q) ≡ 𝟘
-          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.aroots q A) r
+          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.arots q A) r
             ∈ ⊥ₒ {α = Subalgebra S A}
       c2 hr0 hlc =
           subst (λ y. y ∈ ⊥ₒ {α = Subalgebra S A})
             (sym (
               Algebra.smul_def (Polynomial.leading_coeff q ^ r)
-                (Multiset.esymm (Polynomial.aroots q A) r)
-              ∙ ap (λ a. a * Multiset.esymm (Polynomial.aroots q A) r)
+                (Multiset.esymm (Polynomial.arots q A) r)
+              ∙ ap (λ a. a * Multiset.esymm (Polynomial.arots q A) r)
                   (map-pow (algebra_map S A) (Polynomial.leading_coeff q) r
                     ∙ ap (λ y. y ^ r) hlc
                     ∙ zero-pow hr0)
@@ -383,20 +383,20 @@ pub mod MvPolynomial where
           r ≢ 0
           → r ≤ Polynomial.nat_degree q
           → ⟦ algebra_map S A ⟧ (Polynomial.leading_coeff q) ≢ 𝟘
-          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.aroots q A) r
+          → Polynomial.leading_coeff q ^ r • Multiset.esymm (Polynomial.arots q A) r
             ∈ ⊥ₒ {α = Subalgebra S A}
       c3 hr0 hr hlc =
           subst (λ y. y ∈ ⊥ₒ {α = Subalgebra S A})
             (sym (
-              ap (λ a. a • Multiset.esymm (Polynomial.aroots q A) r)
+              ap (λ a. a • Multiset.esymm (Polynomial.arots q A) r)
                 (sym (pow-sub-one-mul hr0 (Polynomial.leading_coeff q)))
               ∙ sym (
                   smul-smul (Polynomial.leading_coeff q ^ (r - 1)) (Polynomial.leading_coeff q)
-                    (Multiset.esymm (Polynomial.aroots q A) r))
+                    (Multiset.esymm (Polynomial.arots q A) r))
               ∙ ap (λ y. Polynomial.leading_coeff q ^ (r - 1) • y)
                   (Algebra.smul_def (Polynomial.leading_coeff q)
-                      (Multiset.esymm (Polynomial.aroots q A) r)
-                    ∙ ap (λ a. a * Multiset.esymm (Polynomial.aroots q A) r)
+                      (Multiset.esymm (Polynomial.arots q A) r)
+                    ∙ ap (λ a. a * Multiset.esymm (Polynomial.arots q A) r)
                         (sym (
                           Polynomial.leading_coeff-map_of_leading_coeff-ne-zero (algebra_map S A)
                             hlc))
@@ -407,54 +407,54 @@ pub mod MvPolynomial where
                   (sym (Polynomial.coeff-map (algebra_map S A) (Polynomial.nat_degree q - r)))
                   (algebra_map-mem _ _))))
 
-  pub symmetric_subalgebra-aeval_multiset-map-aroots-mem-range-algebra_map {ℓ κ μ ν} :
+  pub symmetric_subalgebra-aeval_multiset-map-arots-mem-range-algebra_map {ℓ κ μ ν} :
       {σ : Type ℓ} ⦃cσ : Coded σ⦄ {R : Type κ} ⦃cR : Coded R⦄ {S : Type μ} ⦃cS : Coded S⦄
       {A : Type ν} ⦃cA : Coded A⦄ ⦃ftσ : Fintype σ⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄
       ⦃algRS : Algebra R S⦄ ⦃rA : CommRing A⦄ ⦃algSA : Algebra S A⦄ ⦃algRA : Algebra R A⦄
       ⦃stR : IsScalarTower R S A⦄ ⦃domA : IsDomain A⦄ {q : S [X]} {p : ↥ (symmetric_subalgebra σ R)}
       (hsplit : Polynomial.Splits (Polynomial.map (algebra_map S A) q))
       → ⟦ symmetric_subalgebra-aeval_multiset σ R
-            (Multiset.map (Polynomial.leading_coeff q •◌) (Polynomial.aroots q A)) ⟧
+            (Multiset.map (Polynomial.leading_coeff q •◌) (Polynomial.arots q A)) ⟧
           p
         ∈ Set.range ⟦ algebra_map S A ⟧
   unfolding AlgHom.range IsScalarTower.to_alg_hom RingHom.range_s Subsemiring.copy ◌∈ᵖ◌
-  symmetric_subalgebra-aeval_multiset-map-aroots-mem-range-algebra_map {R} {S} {A} hsplit = dec (
+  symmetric_subalgebra-aeval_multiset-map-arots-mem-range-algebra_map {R} {S} {A} hsplit = dec (
       symmetric_subalgebra-aeval_multiset-mem (AlgHom.range (IsScalarTower.to_alg_hom R S A))
-        λ x _. dec (symmetric_subalgebra-esymm-map-smul-aroots-mem-range-algebra_map hsplit))
+        λ x _. dec (symmetric_subalgebra-esymm-map-smul-arots-mem-range-algebra_map hsplit))
 
 pub mod Polynomial where
   -- `Polynomial.leading_coeff p ^ nat_degree q • Multiset.sum (Multiset.map (λ x.
-  -- aeval· x q) (aroots p A))` lies in the base ring.
-  pub leading_coeff-pow-nat_degree-smul-sum-map-aroots-aeval-mem-range-algebra_map {ℓ κ} :
+  -- aeval· x q) (arots p A))` lies in the base ring.
+  pub leading_coeff-pow-nat_degree-smul-sum-map-arots-aeval-mem-range-algebra_map {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄ ⦃rA : CommRing A⦄
       ⦃domA : IsDomain A⦄ ⦃algRA : Algebra R A⦄ (p q : R [X])
       (hsplit : Splits (map (algebra_map R A) p))
-      → leading_coeff p ^ nat_degree q • Multiset.sum (Multiset.map (λ x. aeval· x q) (aroots p A))
+      → leading_coeff p ^ nat_degree q • Multiset.sum (Multiset.map (λ x. aeval· x q) (arots p A))
         ∈ Set.range ⟦ algebra_map R A ⟧
-  leading_coeff-pow-nat_degree-smul-sum-map-aroots-aeval-mem-range-algebra_map {R} {A} ⦃algRA⦄ p q
+  leading_coeff-pow-nat_degree-smul-sum-map-arots-aeval-mem-range-algebra_map {R} {A} ⦃algRA⦄ p q
         hsplit =
-      let g : A → A = λ x. ⟦ aeval {R = R} x ⟧ (scale_roots q (leading_coeff p)) in
+      let g : A → A = λ x. ⟦ aeval {R = R} x ⟧ (scale_rots q (leading_coeff p)) in
       let this : (λ x. leading_coeff p ^ nat_degree q • ⟦ aeval {R = R} x ⟧ q)
           ≡ g ∘ (leading_coeff p •◌) =
-        fun_ext λ x. sym (scale_roots-aeval-smul x (leading_coeff p)) in
+        fun_ext λ x. sym (scale_rots-aeval-smul x (leading_coeff p)) in
       rw (Multiset.smul-sum {M = R} {N = A} {r = _}, Multiset.map-map, this, ← Multiset.map-map g,
           ← MvPolynomial.symmetric_subalgebra-aeval_multiset-sum_polynomial
-            {σ = Fin (Multiset.card (aroots p A))} ⦃algRS = algRA⦄
-            {m = Multiset.map (leading_coeff p •◌) (aroots p A)}
+            {σ = Fin (Multiset.card (arots p A))} ⦃algRS = algRA⦄
+            {m = Multiset.map (leading_coeff p •◌) (arots p A)}
             (rw (Multiset.card-map, Fintype.card-Fin)))
-        (MvPolynomial.symmetric_subalgebra-aeval_multiset-map-aroots-mem-range-algebra_map hsplit)
+        (MvPolynomial.symmetric_subalgebra-aeval_multiset-map-arots-mem-range-algebra_map hsplit)
 
   -- Given `k` a multiple of `Polynomial.leading_coeff p` and `e ≥ nat_degree q`, `k ^ e •
-  -- Multiset.sum (Multiset.map (λ x. aeval· x q) (aroots p A))` lies in the
+  -- Multiset.sum (Multiset.map (λ x. aeval· x q) (arots p A))` lies in the
   -- base ring.
-  pub pow-smul-sum-map-aroots-aeval-mem-range-algebra_map {ℓ κ} :
+  pub pow-smul-sum-map-arots-aeval-mem-range-algebra_map {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄ ⦃rA : CommRing A⦄
       ⦃domA : IsDomain A⦄ ⦃algRA : Algebra R A⦄ (p q : R [X]) (k : R) (e : ℕ)
       (hk : leading_coeff p ∣ k) (he : nat_degree q ≤ e) (hsplit : Splits (map (algebra_map R A) p))
-      → k ^ e • Multiset.sum (Multiset.map (λ x. aeval· x q) (aroots p A))
+      → k ^ e • Multiset.sum (Multiset.map (λ x. aeval· x q) (arots p A))
         ∈ Set.range ⟦ algebra_map R A ⟧
   unfolding ◌∣ᵖ◌
-  pow-smul-sum-map-aroots-aeval-mem-range-algebra_map {R} {A} p q k e hk he hsplit =
+  pow-smul-sum-map-arots-aeval-mem-range-algebra_map {R} {A} p q k e hk he hsplit =
       obtain (out_ex hk) λ k h. rw (out_eq h) (
         obtain (le_iff_exists_add.0 he) λ e h.
           rw h
@@ -465,5 +465,5 @@ pub mod Polynomial where
                 (Algebra.mem-bot.0 (
                   SMulMemClass.smul-mem ((leading_coeff p * k) ^ e * k ^ nat_degree q) (
                     Algebra.mem-bot.1 (
-                      leading_coeff-pow-nat_degree-smul-sum-map-aroots-aeval-mem-range-algebra_map p
+                      leading_coeff-pow-nat_degree-smul-sum-map-arots-aeval-mem-range-algebra_map p
                         q hsplit)))))

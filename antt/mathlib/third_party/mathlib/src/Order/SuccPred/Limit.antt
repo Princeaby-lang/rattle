@@ -40,7 +40,7 @@ from mathlib.Order.BoundedOrder.Basic use
 from mathlib.Order.Bounds.Defs use
     IsGlb, IsGlbᵖ, IsGreatestᵖ, IsLeastᵖ, IsLub, IsLubᵖ, lower_bounds, upper_bounds
 from mathlib.Order.Cover use
-    not-CovBy_iff, not-CovBy_iff_Nonempty-Ioo, not-CovBy_of_DenselyOrdered,
+    not-CovBy_iff, not-CovBy_iff_Nonempty-Io, not-CovBy_of_DenselyOrdered,
     not-CovBy_of_DenselyOrderedᵖ, to_dual-CovBy-to_dual_iff
 from mathlib.Order.Defs.Lattice use
     SemilatticeInf, SemilatticeInf-to_min, SemilatticeInf-to_partial_order, SemilatticeSup,
@@ -110,10 +110,10 @@ pub mod Order where
 mod Set where
   pub from mathlib.Data.Set.Defs.Set use Nonempty
   pub from mathlib.Data.Set.Operations.Set use mem-range
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Ioo, mem-Ioo-to_dual
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Io, mem-Io-to_dual
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Unwrapᵖ
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iio, Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iio, Ioi, Io
 
   pub mod Nonempty where
     pub from mathlib.Data.Set.Defs.Set.Nonempty use «unfold»
@@ -139,7 +139,7 @@ pub mod WithTop where
       IsMin-coe_iff, IsMin-iff, coe-lt-coe, coe-lt-top, coe-ne-top, coe_inj, eq-top_of_IsEmpty,
       forall, lt-top_iff_ne-top, ne-top_iff_exists, not-IsMin-bot
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Max use IsMin, IsMax
   pub from mathlib.Prelude.Base use mere, enc
 
@@ -257,7 +257,7 @@ pub mod Order where
   -- Use `IsSuccPrelimit` if you want to include the case of a minimal element.
   pub record IsSuccLimit {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ (a : α) : Type 0 where
     -- Successor limits aren't minimal.
-    pub not_is_min' : ¬ Root.IsMin a
+    pub not_is_min' : ¬ Rot.IsMin a
     -- Successor limits don't cover any other elements.
     pub is_succ_prelimit' : IsSuccPrelimit a
 
@@ -273,9 +273,9 @@ pub mod Order where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : {a : α} → Mere (IsSuccLimit a)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
-      pub mk : {a : α} (not_is_min : ¬ Root.IsMin a) (is_succ_prelimit : IsSuccPrelimit a)
+      pub mk : {a : α} (not_is_min : ¬ Rot.IsMin a) (is_succ_prelimit : IsSuccPrelimit a)
           → IsSuccLimit a
       mk not_is_min is_succ_prelimit = record {
         not_is_min' = not_is_min;
@@ -283,11 +283,11 @@ pub mod Order where
       }
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
-      pub iff : (a : α) → IsSuccLimit a ↔ ¬ Root.IsMin a × IsSuccPrelimit a
+      pub iff : (a : α) → IsSuccLimit a ↔ ¬ Rot.IsMin a × IsSuccPrelimit a
       iff a = (λ h. (h.not_is_min', h.is_succ_prelimit'), λ p. mk p.0 p.1)
 
-      pub not-IsMin : {a : α} (h : IsSuccLimit a) → ¬ Root.IsMin a
-      not-IsMin h = dec (Root.enc h.not_is_min')
+      pub not-IsMin : {a : α} (h : IsSuccLimit a) → ¬ Rot.IsMin a
+      not-IsMin h = dec (Rot.enc h.not_is_min')
 
       pub is_succ_prelimit : {a : α} (h : IsSuccLimit a) → IsSuccPrelimit a
       is_succ_prelimit h = h.is_succ_prelimit'
@@ -302,7 +302,7 @@ pub mod Order where
   -- Use `IsPredPrelimit` if you want to include the case of a maximal element.
   pub record IsPredLimit {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ (a : α) : Type 0 where
     -- Predecessor limits aren't maximal.
-    pub not_is_max' : ¬ Root.IsMax a
+    pub not_is_max' : ¬ Rot.IsMax a
     -- Predecessor limits aren't covered by any other elements.
     pub is_pred_prelimit' : IsPredPrelimit a
 
@@ -315,19 +315,19 @@ pub mod Order where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsPredLimit a)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
-      pub mk : (not_is_max : ¬ Root.IsMax a) (is_pred_prelimit : IsPredPrelimit a) → IsPredLimit a
+      pub mk : (not_is_max : ¬ Rot.IsMax a) (is_pred_prelimit : IsPredPrelimit a) → IsPredLimit a
       mk not_is_max is_pred_prelimit = record {
         not_is_max' = not_is_max;
         is_pred_prelimit' = is_pred_prelimit;
       }
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
-      pub iff : (a : α) → IsPredLimit a ↔ ¬ Root.IsMax a × IsPredPrelimit a
+      pub iff : (a : α) → IsPredLimit a ↔ ¬ Rot.IsMax a × IsPredPrelimit a
       iff a = (λ h. (h.not_is_max', h.is_pred_prelimit'), λ p. mk p.0 p.1)
 
-      pub not-IsMax : {a : α} (h : IsPredLimit a) → ¬ Root.IsMax a
+      pub not-IsMax : {a : α} (h : IsPredLimit a) → ¬ Rot.IsMax a
       not-IsMax h = h.not_is_max'
 
       pub is_pred_prelimit : {a : α} (h : IsPredLimit a) → IsPredPrelimit a
@@ -341,10 +341,10 @@ pub mod Order where
     to_dual_iff =
         (λ h.
             IsPredLimit.mk
-              (λ m. out_not (Root.enc h.not_is_min') (Root.enc (Root.IsMin.to_dual_iff.1 m)))
+              (λ m. out_not (Rot.enc h.not_is_min') (Rot.enc (Rot.IsMin.to_dual_iff.1 m)))
               (IsSuccPrelimit.to_dual_iff.0 h.is_succ_prelimit'),
           λ h.
-            mk (λ m. out_not (Root.enc h.not_is_max') (Root.enc (Root.IsMin.to_dual_iff.0 m)))
+            mk (λ m. out_not (Rot.enc h.not_is_max') (Rot.enc (Rot.IsMin.to_dual_iff.0 m)))
               (IsSuccPrelimit.to_dual_iff.1 h.is_pred_prelimit'))
 
   pub mod IsPredLimit where
@@ -352,22 +352,22 @@ pub mod Order where
       pub to_dual_iff : IsPredLimit (OrderDual.to_dual· a) ↔ IsSuccLimit a
       to_dual_iff =
           (λ h.
-              IsSuccLimit.mk (λ m. out_not (enc h.not_is_max') (enc (Root.IsMax.to_dual_iff.1 m)))
+              IsSuccLimit.mk (λ m. out_not (enc h.not_is_max') (enc (Rot.IsMax.to_dual_iff.1 m)))
                 (IsPredPrelimit.to_dual_iff.0 h.is_pred_prelimit'),
             λ h.
-              mk (λ m. out_not (enc h.not_is_min') (enc (Root.IsMax.to_dual_iff.0 m)))
+              mk (λ m. out_not (enc h.not_is_min') (enc (Rot.IsMax.to_dual_iff.0 m)))
                 (IsPredPrelimit.to_dual_iff.1 h.is_succ_prelimit'))
 
       pub dual : IsPredLimit a → IsSuccLimit (OrderDual.to_dual· a)
       dual h = grind IsSuccLimit.to_dual_iff
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} where
-    pub not-IsPredLimit_iff : ¬ IsPredLimit a ↔ Root.IsMax a ∨₁ ¬ IsPredPrelimit a
-    not-IsPredLimit_iff = (λ n. by_em (Root.IsMax a) or_inl λ m. or_inr λ p. n (IsPredLimit.mk m p),
+    pub not-IsPredLimit_iff : ¬ IsPredLimit a ↔ Rot.IsMax a ∨₁ ¬ IsPredPrelimit a
+    not-IsPredLimit_iff = (λ n. by_em (Rot.IsMax a) or_inl λ m. or_inr λ p. n (IsPredLimit.mk m p),
         λ o h. or_elim o (out_not (enc h.not_is_max')) λ np. np h.is_pred_prelimit')
 
-    pub not-IsSuccLimit_iff : ¬ IsSuccLimit a ↔ Root.IsMin a ∨₁ ¬ IsSuccPrelimit a
-    not-IsSuccLimit_iff = (λ n. by_em (Root.IsMin a) or_inl λ m. or_inr λ p. n (IsSuccLimit.mk m p),
+    pub not-IsSuccLimit_iff : ¬ IsSuccLimit a ↔ Rot.IsMin a ∨₁ ¬ IsSuccPrelimit a
+    not-IsSuccLimit_iff = (λ n. by_em (Rot.IsMin a) or_inl λ m. or_inr λ p. n (IsSuccLimit.mk m p),
         λ o h. or_elim o (λ m. out_not (enc h.not_is_min') (enc m)) λ np. np h.is_succ_prelimit')
 
   pub mod IsSuccLimit where
@@ -378,13 +378,13 @@ pub mod Order where
 
   pub mod IsSuccPrelimit where
     pub iff_IsSuccLimit_of_not-IsMin {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} (h : ¬ Root.IsMin a)
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} (h : ¬ Rot.IsMin a)
         → IsSuccPrelimit a ↔ IsSuccLimit a
     iff_IsSuccLimit_of_not-IsMin h = (IsSuccLimit.mk h, λ l. l.is_succ_prelimit')
 
   pub mod IsPredPrelimit where
     pub iff_IsPredLimit_of_not-IsMax {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} (h : ¬ Root.IsMax a)
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} (h : ¬ Rot.IsMax a)
         → IsPredPrelimit a ↔ IsPredLimit a
     iff_IsPredLimit_of_not-IsMax h = (IsPredLimit.mk h, λ l. l.is_pred_prelimit')
 
@@ -439,13 +439,13 @@ pub mod Order where
       unfolding IsPredPrelimitᵖ
       «unfold» h = dec h
 
-      pub iff_forall_lt-Nonempty-Ioo : ⦃oα : Preorder α⦄ {a : α}
-          → IsPredPrelimit a ↔ ((b : α) → a < b → Set.Nonempty (Set.Ioo a b))
+      pub iff_forall_lt-Nonempty-Io : ⦃oα : Preorder α⦄ {a : α}
+          → IsPredPrelimit a ↔ ((b : α) → a < b → Set.Nonempty (Set.Io a b))
       unfolding IsPredPrelimitᵖ
-      iff_forall_lt-Nonempty-Ioo = (λ h b hb. (not-CovBy_iff_Nonempty-Ioo hb).0 (out_not (h ⬝ b)),
+      iff_forall_lt-Nonempty-Io = (λ h b hb. (not-CovBy_iff_Nonempty-Io hb).0 (out_not (h ⬝ b)),
           λ f.
             in_all
-              λ b. in_not λ c. (not-CovBy_iff_Nonempty-Ioo (CovBy.lt c)).1 (f b (CovBy.lt c)) c)
+              λ b. in_not λ c. (not-CovBy_iff_Nonempty-Io (CovBy.lt c)).1 (f b (CovBy.lt c)) c)
 
   pub mod IsSuccPrelimit where
     pub «unfold» {ℓ} :
@@ -454,46 +454,46 @@ pub mod Order where
     «unfold» h = dec h
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} where
-      pub iff_forall_lt-Nonempty-Ioo :
-          IsSuccPrelimit a ↔ ((b : α) → b < a → Set.Nonempty (Set.Ioo b a))
+      pub iff_forall_lt-Nonempty-Io :
+          IsSuccPrelimit a ↔ ((b : α) → b < a → Set.Nonempty (Set.Io b a))
       unfolding IsSuccPrelimitᵖ
-      iff_forall_lt-Nonempty-Ioo = (λ h b hb. (not-CovBy_iff_Nonempty-Ioo hb).0 (out_not (h ⬝ b)),
+      iff_forall_lt-Nonempty-Io = (λ h b hb. (not-CovBy_iff_Nonempty-Io hb).0 (out_not (h ⬝ b)),
           λ f.
             in_all
-              λ b. in_not λ c. (not-CovBy_iff_Nonempty-Ioo (CovBy.lt c)).1 (f b (CovBy.lt c)) c)
+              λ b. in_not λ c. (not-CovBy_iff_Nonempty-Io (CovBy.lt c)).1 (f b (CovBy.lt c)) c)
 
-      pub Nonempty-Ioo_of_lt :
-          {b : α} (ha : IsSuccPrelimit a) (hlt : b < a) → Set.Nonempty (Set.Ioo b a)
-      Nonempty-Ioo_of_lt ha hlt = grind iff_forall_lt-Nonempty-Ioo
+      pub Nonempty-Io_of_lt :
+          {b : α} (ha : IsSuccPrelimit a) (hlt : b < a) → Set.Nonempty (Set.Io b a)
+      Nonempty-Io_of_lt ha hlt = grind iff_forall_lt-Nonempty-Io
 
   pub mod IsPredPrelimit where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a b : α} where
-      pub Nonempty-Ioo_of_lt : (ha : IsPredPrelimit a) (hlt : a < b) → Set.Nonempty (Set.Ioo a b)
-      Nonempty-Ioo_of_lt ha hlt = grind iff_forall_lt-Nonempty-Ioo
+      pub Nonempty-Io_of_lt : (ha : IsPredPrelimit a) (hlt : a < b) → Set.Nonempty (Set.Io a b)
+      Nonempty-Io_of_lt ha hlt = grind iff_forall_lt-Nonempty-Io
 
-      pub lt_iff_Nonempty-Ioo : (h : IsPredPrelimit a) → a < b ↔ Set.Nonempty (Set.Ioo a b)
-      lt_iff_Nonempty-Ioo h = (iff_forall_lt-Nonempty-Ioo.0 h b,
+      pub lt_iff_Nonempty-Io : (h : IsPredPrelimit a) → a < b ↔ Set.Nonempty (Set.Io a b)
+      lt_iff_Nonempty-Io h = (iff_forall_lt-Nonempty-Io.0 h b,
           λ ne.
             obtain (Set.Nonempty.unfold ne)
-              λ x hx. let p = Set.mem-Ioo-to_dual.0 hx in gt_trans p.0 p.1)
+              λ x hx. let p = Set.mem-Io-to_dual.0 hx in gt_trans p.0 p.1)
 
   pub mod IsSuccPrelimit where
-    pub lt_iff_Nonempty-Ioo {ℓ} :
+    pub lt_iff_Nonempty-Io {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a b : α} (h : IsSuccPrelimit a)
-        → b < a ↔ Set.Nonempty (Set.Ioo b a)
-    lt_iff_Nonempty-Ioo {b} h = (iff_forall_lt-Nonempty-Ioo.0 h b,
-        λ ne. obtain (Set.Nonempty.unfold ne) λ x hx. let p = Set.mem-Ioo.0 hx in lt_trans p.0 p.1)
+        → b < a ↔ Set.Nonempty (Set.Io b a)
+    lt_iff_Nonempty-Io {b} h = (iff_forall_lt-Nonempty-Io.0 h b,
+        λ ne. obtain (Set.Nonempty.unfold ne) λ x hx. let p = Set.mem-Io.0 hx in lt_trans p.0 p.1)
 
   pub mod IsSuccLimit where
-    pub lt_iff_Nonempty-Ioo {ℓ} :
+    pub lt_iff_Nonempty-Io {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a b : α} (h : IsSuccLimit a)
-        → b < a ↔ Set.Nonempty (Set.Ioo b a)
-    lt_iff_Nonempty-Ioo h = search (IsSuccPrelimit.lt_iff_Nonempty-Ioo, is_succ_prelimit)
+        → b < a ↔ Set.Nonempty (Set.Io b a)
+    lt_iff_Nonempty-Io h = search (IsSuccPrelimit.lt_iff_Nonempty-Io, is_succ_prelimit)
 
   pub mod IsPredLimit where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} where
-      pub lt_iff_Nonempty-Ioo : {b : α} (h : IsPredLimit a) → a < b ↔ Set.Nonempty (Set.Ioo a b)
-      lt_iff_Nonempty-Ioo h = search (IsPredPrelimit.lt_iff_Nonempty-Ioo, is_pred_prelimit)
+      pub lt_iff_Nonempty-Io : {b : α} (h : IsPredLimit a) → a < b ↔ Set.Nonempty (Set.Io a b)
+      lt_iff_Nonempty-Io h = search (IsPredPrelimit.lt_iff_Nonempty-Io, is_pred_prelimit)
 
       pub Nonempty-Ioi : (h : IsPredLimit a) → Set.Nonempty (Set.Ioi a)
       unfolding Set.Ioi Set.Nonemptyᵖ Set.Unwrapᵖ ∃ᵖ ◌<ᵖ◌ ◌∈ᵖ◌
@@ -518,28 +518,28 @@ pub mod Order where
     pub NoMinOrder-Ioi {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {a : α} (h : IsPredPrelimit a)
         → NoMinOrder (↥ (Set.Ioi a))
-    unfolding Set.Ioi Set.Ioo Set.Unwrapᵖ ◌<ᵖ◌ ◌∈ᵖ◌
+    unfolding Set.Ioi Set.Io Set.Unwrapᵖ ◌<ᵖ◌ ◌∈ᵖ◌
     NoMinOrder-Ioi {a} h = NoMinOrder.intro λ p.
         let hb : a < p.0 = p.1 in
-        ∥∥₁_map (Set.Nonempty.unfold ((not-CovBy_iff_Nonempty-Ioo hb).0 («unfold» h p.0)))
+        ∥∥₁_map (Set.Nonempty.unfold ((not-CovBy_iff_Nonempty-Io hb).0 («unfold» h p.0)))
           λ (c, hc). ((c, (out_and hc).0), (out_and hc).1)
 
   pub mod IsSuccPrelimit where
     pub bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : OrderBot α⦄
         → IsSuccPrelimit (⊥ₒ {α = α})
-    bot = search (Up.Limit.IsMin.is_succ_prelimit, Root.IsMin.bot)
+    bot = search (Up.Limit.IsMin.is_succ_prelimit, Rot.IsMin.bot)
 
   pub mod IsPredPrelimit where
     pub top {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : OrderTop α⦄
         → IsPredPrelimit (⊤ {α = α})
-    top = Up.Limit.IsMax.is_pred_prelimit Root.IsMax.top
+    top = Up.Limit.IsMax.is_pred_prelimit Rot.IsMax.top
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
     pub not-IsSuccLimit-bot : ⦃oα' : OrderBot α⦄ → ¬ IsSuccLimit (⊥ₒ {α = α})
-    not-IsSuccLimit-bot = search (Up.Limit.IsMin.not-IsSuccLimit, Root.IsMin.bot)
+    not-IsSuccLimit-bot = search (Up.Limit.IsMin.not-IsSuccLimit, Rot.IsMin.bot)
 
     pub not-IsPredLimit-top : ⦃oα' : OrderTop α⦄ → ¬ IsPredLimit (⊤ {α = α})
-    not-IsPredLimit-top = Up.Limit.IsMax.not-IsPredLimit Root.IsMax.top
+    not-IsPredLimit-top = Up.Limit.IsMax.not-IsPredLimit Rot.IsMax.top
 
   pub mod IsSuccLimit where
     pub bot-lt {ℓ} :
@@ -622,22 +622,22 @@ pub mod Order where
     -- element strictly between `j` and `i`.
     unfoldable pub mid {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {i j : α} (hi : IsSuccPrelimit i) (hj : j < i)
-        → ↥ (Set.Ioo j i)
+        → ↥ (Set.Io j i)
     unfolding Set.Nonemptyᵖ
     mid {i} {j} hi hj =
-        Classical.indefinite_description (Membership.memᵖ (Set.Ioo j i))
-          (↔_mp (not-CovBy_iff_Nonempty-Ioo hj) («unfold» hi j))
+        Classical.indefinite_description (Membership.memᵖ (Set.Io j i))
+          (↔_mp (not-CovBy_iff_Nonempty-Io hj) («unfold» hi j))
 
   pub mod IsPredPrelimit where
     -- Given `i < j` with `i` a predecessor pre-limit, `mid` picks an arbitrary
     -- element strictly between `i` and `j`.
     unfoldable pub mid {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {i j : α} (hi : IsPredPrelimit i) (hj : i < j)
-        → ↥ (Set.Ioo i j)
+        → ↥ (Set.Io i j)
     unfolding Set.Nonemptyᵖ
     mid {i} {j} hi hj =
-        Classical.indefinite_description (Membership.memᵖ (Set.Ioo i j))
-          (↔_mp (not-CovBy_iff_Nonempty-Ioo hj) («unfold» hi j))
+        Classical.indefinite_description (Membership.memᵖ (Set.Io i j))
+          (↔_mp (not-CovBy_iff_Nonempty-Io hj) («unfold» hi j))
 
 pub mod WithTop where
   pub IsSuccPrelimit-coe_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Lt α⦄ {x : α}
@@ -926,28 +926,28 @@ pub mod Order where
     pub is_min {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : PredOrder α⦄ {a : α}
         (h : IsPredPrelimit (pred a))
-        → Root.IsMin a
+        → Rot.IsMin a
     is_min {a} h = suppose_not λ H. «unfold» h a (pred-CovBy_of_not-IsMin H)
 
   pub mod IsSuccPrelimit where
     pub is_max {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : SuccOrder α⦄ {a : α}
         (h : IsSuccPrelimit (succ a))
-        → Root.IsMax a
+        → Rot.IsMax a
     is_max {a} h = suppose_not λ H. «unfold» h a (CovBy-succ_of_not-IsMax H)
 
   pub mod IsPredLimit where
     pub is_min {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : PredOrder α⦄ {a : α}
         (h : IsPredLimit (pred a))
-        → Root.IsMin a
+        → Rot.IsMin a
     is_min h = search IsPredPrelimit.is_min
 
   pub mod IsSuccLimit where
     pub is_max {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : SuccOrder α⦄ {a : α}
         (h : IsSuccLimit (succ a))
-        → Root.IsMax a
+        → Rot.IsMax a
     is_max h = search IsSuccPrelimit.is_max
 
   pub mod IsSuccPrelimit where
@@ -999,9 +999,9 @@ pub mod Order where
     pub IsMax-of_no_min {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : PredOrder α⦄
         ⦃paα : IsPredArchimedean α⦄ ⦃nmoα : NoMinOrder α⦄ {a : α} (h : IsPredPrelimit a)
-        → Root.IsMax a
+        → Rot.IsMax a
     unfolding Nat.iterate
-    IsMax-of_no_min {α} {a} h = Root.IsMax.fold λ b hb. obtain (exists_pred-iterate_of_le hb) go
+    IsMax-of_no_min {α} {a} h = Rot.IsMax.fold λ b hb. obtain (exists_pred-iterate_of_le hb) go
       where
         go : {b : α} (n : ℕ) → (pred ^⟨ n ⟩) b ≡ a → b ≤ a
         go zero e = rw (sym e) le_rfl
@@ -1012,9 +1012,9 @@ pub mod Order where
     pub IsMin-of_no_max {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : SuccOrder α⦄
         ⦃saα : IsSuccArchimedean α⦄ ⦃nmoα : NoMaxOrder α⦄ {a : α} (h : IsSuccPrelimit a)
-        → Root.IsMin a
+        → Rot.IsMin a
     unfolding Nat.iterate
-    IsMin-of_no_max {α} {a} h = Root.IsMin.fold λ b hb. obtain (exists_succ-iterate_of_le hb) go
+    IsMin-of_no_max {α} {a} h = Rot.IsMin.fold λ b hb. obtain (exists_succ-iterate_of_le hb) go
       where
         go : {b : α} (n : ℕ) → (succ ^⟨ n ⟩) b ≡ a → a ≤ b
         go zero e = rw (sym e) le_rfl
@@ -1025,14 +1025,14 @@ pub mod Order where
     pub iff_of_no_min {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : PredOrder α⦄
         ⦃paα : IsPredArchimedean α⦄ ⦃nmoα : NoMinOrder α⦄ {a : α}
-        → IsPredPrelimit a ↔ Root.IsMax a
+        → IsPredPrelimit a ↔ Rot.IsMax a
     iff_of_no_min = (IsMax-of_no_min, Up.Limit.IsMax.is_pred_prelimit)
 
   pub mod IsSuccPrelimit where
     pub iff_of_no_max {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : SuccOrder α⦄
         ⦃saα : IsSuccArchimedean α⦄ ⦃nmoα : NoMaxOrder α⦄ {a : α}
-        → IsSuccPrelimit a ↔ Root.IsMin a
+        → IsSuccPrelimit a ↔ Rot.IsMin a
     iff_of_no_max = search (Up.Limit.IsMin.is_succ_prelimit, IsMin-of_no_max)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
@@ -1066,14 +1066,14 @@ pub mod Order where
     pub iff_of_OrderTop {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : OrderTop α⦄ {a : α}
         → IsPredLimit a ↔ a ≢ ⊤ × IsPredPrelimit a
-    iff_of_OrderTop {a} = Iff.trans (iff a) (Iff.and (Iff.not Root.IsMax.iff_eq-top) Iff.rfl)
+    iff_of_OrderTop {a} = Iff.trans (iff a) (Iff.and (Iff.not Rot.IsMax.iff_eq-top) Iff.rfl)
 
   pub mod IsSuccLimit where
     pub iff_of_OrderBot {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄ {a : α}
         → IsSuccLimit a ↔ a ≢ ⊥ₒ × IsSuccPrelimit a
-    iff_of_OrderBot = (λ h. (λ e. not-IsMin h (Root.IsMin.iff_eq-bot.1 e), h.is_succ_prelimit'),
-        λ p. mk (λ m. p.0 (Root.IsMin.iff_eq-bot.0 m)) p.1)
+    iff_of_OrderBot = (λ h. (λ e. not-IsMin h (Rot.IsMin.iff_eq-bot.1 e), h.is_succ_prelimit'),
+        λ p. mk (λ m. p.0 (Rot.IsMin.iff_eq-bot.0 m)) p.1)
 
   pub mod IsSuccPrelimit where
     pub of_succ-ne {ℓ} :
@@ -1091,19 +1091,19 @@ pub mod Order where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ where
     pub not-IsSuccPrelimit_iff_succ-eq :
-        ⦃oα' : SuccOrder α⦄ {a : α} → ¬ IsSuccPrelimit a ↔ ∃ λ (b : α). ¬ Root.IsMax b × succ b ≡ a
+        ⦃oα' : SuccOrder α⦄ {a : α} → ¬ IsSuccPrelimit a ↔ ∃ λ (b : α). ¬ Rot.IsMax b × succ b ≡ a
     not-IsSuccPrelimit_iff_succ-eq = Iff.trans not-IsSuccPrelimit_iff (
         ∃_congr λ _. (λ hba. (not-IsMax_of_lt (CovBy.lt hba), CovBy.succ-eq hba),
           λ (h, right). rw (← right) (CovBy-succ_of_not-IsMax h)))
 
     pub not-IsPredPrelimit_iff_pred-eq :
-        ⦃oα' : PredOrder α⦄ {a : α} → ¬ IsPredPrelimit a ↔ ∃ λ (b : α). ¬ Root.IsMin b × pred b ≡ a
+        ⦃oα' : PredOrder α⦄ {a : α} → ¬ IsPredPrelimit a ↔ ∃ λ (b : α). ¬ Rot.IsMin b × pred b ≡ a
     not-IsPredPrelimit_iff_pred-eq {a} = Iff.trans not-IsPredPrelimit_iff (f, g)
       where
-        f : ∥ ((b : α) × a ⋖ b) ∥₁ → ∥ ((b : α) × (¬ Root.IsMin b × pred b ≡ a)) ∥₁
+        f : ∥ ((b : α) × a ⋖ b) ∥₁ → ∥ ((b : α) × (¬ Rot.IsMin b × pred b ≡ a)) ∥₁
         f h = ∥∥₁_map h λ p. (p.0, (not-IsMin_of_lt (CovBy.lt p.1), CovBy.pred-eq p.1))
 
-        g : ∥ ((b : α) × (¬ Root.IsMin b × pred b ≡ a)) ∥₁ → ∥ ((b : α) × a ⋖ b) ∥₁
+        g : ∥ ((b : α) × (¬ Rot.IsMin b × pred b ≡ a)) ∥₁ → ∥ ((b : α) × a ⋖ b) ∥₁
         g h = ∥∥₁_map h λ p. (p.0, subst (λ z. z ⋖ p.0) p.1.1 (pred-CovBy_of_not-IsMin p.1.0))
 
     -- See `not-IsSuccPrelimit_iff_succ-eq` for a version that states that `a` is a successor of
@@ -1135,18 +1135,18 @@ pub mod Order where
   pub mod IsMin where
     pub or-mem-range-succ-or-IsSuccLimit {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : SuccOrder α⦄ (a : α)
-        → Root.IsMin a ∨₁ a ∈ Set.range (succ {α = α}) ∨₁ IsSuccLimit a
+        → Rot.IsMin a ∨₁ a ∈ Set.range (succ {α = α}) ∨₁ IsSuccLimit a
     or-mem-range-succ-or-IsSuccLimit a =
         or_elim (mem-range-succ-or-IsSuccPrelimit a) (λ r. or_inr (or_inl r))
-          λ p. by_em (Root.IsMin a) or_inl λ n. or_inr (or_inr (IsSuccLimit.mk n p))
+          λ p. by_em (Rot.IsMin a) or_inl λ n. or_inr (or_inr (IsSuccLimit.mk n p))
 
   pub mod IsMax where
     pub or-mem-range-pred-or-IsPredLimit {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : PredOrder α⦄ (a : α)
-        → Root.IsMax a ∨₁ a ∈ Set.range (pred {α = α}) ∨₁ IsPredLimit a
+        → Rot.IsMax a ∨₁ a ∈ Set.range (pred {α = α}) ∨₁ IsPredLimit a
     or-mem-range-pred-or-IsPredLimit a =
         or_elim (mem-range-pred-or-IsPredPrelimit a) (λ r. or_inr (or_inl r))
-          λ p. by_em (Root.IsMax a) or_inl λ n. or_inr (or_inr (IsPredLimit.mk n p))
+          λ p. by_em (Rot.IsMax a) or_inl λ n. or_inr (or_inr (IsPredLimit.mk n p))
 
   pub mod IsSuccPrelimit where
     pub of_succ-lt {ℓ} :
@@ -1168,7 +1168,7 @@ pub mod Order where
         (hb : IsSuccPrelimit b) (ha : a < b)
         → succ a < b
     succ-lt {a} hb ha =
-        by_em (Root.IsMax a) (λ h. rw (Root.IsMax.succ-eq h) ha)
+        by_em (Rot.IsMax a) (λ h. rw (Rot.IsMax.succ-eq h) ha)
           λ h. lt_iff_le-and-ne.1 ((succ-le_iff_of_not-IsMax h).1 ha,
             λ hab. h (is_max (subst IsSuccPrelimit (sym hab) hb)))
 
@@ -1178,7 +1178,7 @@ pub mod Order where
         (hb : IsPredPrelimit b) (ha : b < a)
         → b < pred a
     lt-pred {a} hb ha =
-        by_em (Root.IsMin a) (λ m. rw (Root.IsMin.pred-eq m) ha)
+        by_em (Rot.IsMin a) (λ m. rw (Rot.IsMin.pred-eq m) ha)
           λ n.
             lt_iff_le-and-ne'.1
               ((le-pred_iff_of_not-IsMin n).1 ha, λ e. n (is_min (subst IsPredPrelimit (sym e) hb)))
@@ -1272,12 +1272,12 @@ pub mod Order where
     pub is_max {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : PredOrder α⦄
         ⦃paα : IsPredArchimedean α⦄ {a : α} (h : IsPredPrelimit a)
-        → Root.IsMax a
-    is_max h = Root.IsMax.fold λ b hab.
+        → Rot.IsMax a
+    is_max h = Rot.IsMax.fold λ b hab.
         Pred.rec {P = λ n _. El (IsPredPrelimitᵖ n →ᵖ b ≤ᵖ n)} (in_all λ _. le_rfl)
           (λ c hbc H.
             in_all
-              λ hc. let e : pred c ≡ c = Root.IsMin.pred-eq (is_min hc) in rw e (H ⬝ (rw e at hc)))
+              λ hc. let e : pred c ≡ c = Rot.IsMin.pred-eq (is_min hc) in rw e (H ⬝ (rw e at hc)))
           hab
         ⬝ h
 
@@ -1285,12 +1285,12 @@ pub mod Order where
     pub is_min {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : SuccOrder α⦄
         ⦃saα : IsSuccArchimedean α⦄ {a : α} (h : IsSuccPrelimit a)
-        → Root.IsMin a
-    is_min h = Root.IsMin.fold λ b hb.
+        → Rot.IsMin a
+    is_min h = Rot.IsMin.fold λ b hb.
         Succ.rec {P = λ n _. El (IsSuccPrelimitᵖ n →ᵖ n ≤ᵖ b)} (in_all λ _. le_rfl)
           (λ c hbc H.
             in_all
-              λ hc. let e : succ c ≡ c = Root.IsMax.succ-eq (is_max hc) in rw e (H ⬝ (rw e at hc)))
+              λ hc. let e : succ c ≡ c = Rot.IsMax.succ-eq (is_max hc) in rw e (H ⬝ (rw e at hc)))
           hb
         ⬝ h
 
@@ -1298,14 +1298,14 @@ pub mod Order where
     pub iff_IsMax {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : PredOrder α⦄
         ⦃paα : IsPredArchimedean α⦄ {a : α}
-        → IsPredPrelimit a ↔ Root.IsMax a
+        → IsPredPrelimit a ↔ Rot.IsMax a
     iff_IsMax = (is_max, Up.Limit.IsMax.is_pred_prelimit)
 
   pub mod IsSuccPrelimit where
     pub iff_IsMin {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : SuccOrder α⦄
         ⦃saα : IsSuccArchimedean α⦄ {a : α}
-        → IsSuccPrelimit a ↔ Root.IsMin a
+        → IsSuccPrelimit a ↔ Rot.IsMin a
     iff_IsMin = search (is_min, Up.Limit.IsMin.is_succ_prelimit)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ where
@@ -1336,14 +1336,14 @@ pub mod Order where
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : PredOrder α⦄
         ⦃paα : IsPredArchimedean α⦄ ⦃oα'' : OrderTop α⦄ {a : α}
         → IsPredPrelimit a ↔ a ≡ ⊤
-    iff_of_OrderTop = Iff.trans iff_IsMax Root.IsMax.iff_eq-top
+    iff_of_OrderTop = Iff.trans iff_IsMax Rot.IsMax.iff_eq-top
 
   pub mod IsSuccPrelimit where
     pub iff_of_OrderBot {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : SuccOrder α⦄
         ⦃saα : IsSuccArchimedean α⦄ ⦃oα'' : OrderBot α⦄ {a : α}
         → IsSuccPrelimit a ↔ a ≡ ⊥ₒ
-    iff_of_OrderBot = Iff.trans iff_IsMin Root.IsMin.iff_eq-bot
+    iff_of_OrderBot = Iff.trans iff_IsMin Rot.IsMin.iff_eq-bot
 
 pub mod WithBot where
   pub IsPredPrelimit-iff_of_IsPredArchimedean {ℓ} :
@@ -1401,8 +1401,8 @@ pub mod Order where
       where
         g : (b : α) → ((c : α) → c < a → c ≤ b) → a ≤ b
         g b hb = or_elim (eq-or-lt_of_le inf-le_left) le_of_inf-eq λ h.
-            obtain (Set.Nonempty.unfold (Nonempty-Ioo_of_lt ha h)) λ c hc.
-              let p = Set.mem-Ioo.0 hc in
+            obtain (Set.Nonempty.unfold (Nonempty-Io_of_lt ha h)) λ c hc.
+              let p = Set.mem-Io.0 hc in
               absurd (not-le_of_gt p.0 (le-inf (le_of_lt p.1) (hb c p.1)))
 
   pub mod IsPredPrelimit where
@@ -1415,8 +1415,8 @@ pub mod Order where
       where
         g : (b : α) → ((c : α) → c > a → c ≥ b) → a ≥ b
         g b hb = or_elim (eq-or-lt_of_le' le-sup_left) le_of_sup-eq' λ h.
-            obtain (Set.Nonempty.unfold (Nonempty-Ioo_of_lt ha h)) λ c hc.
-              let p = Set.mem-Ioo-to_dual.0 hc in
+            obtain (Set.Nonempty.unfold (Nonempty-Io_of_lt ha h)) λ c hc.
+              let p = Set.mem-Io-to_dual.0 hc in
               absurd (not-le_of_gt p.0 (sup-le (le_of_lt p.1) (hb c p.1)))
 
   pub mod IsSuccLimit where
@@ -1596,9 +1596,9 @@ pub mod Order where
           (in_eq (
             ap (λ (a : α). ⟨ motive a ⟩)
               (out_eq
-                (Classical.choose_spec (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))) ⬝₁))))
-          (succ (Classical.choose (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))))
-            (Classical.choose_spec (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))) ⬝₀))
+                (Classical.chose_spec (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))) ⬝₁))))
+          (succ (Classical.chose (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))))
+            (Classical.chose_spec (enc (not-IsSuccPrelimit_iff_succ-eq.0 (out_not hb))) ⬝₀))
 
   -- A value can be built by building it on predecessors and predecessor pre-limits.
   unfoldable pub is_pred_prelimit_rec_on {ℓ κ} :
@@ -1610,8 +1610,8 @@ pub mod Order where
   is_pred_prelimit_rec_on b {motive} pred is_pred_prelimit =
       diteᶜ (IsPredPrelimitᵖ b) (is_pred_prelimit b) λ hb.
         let e = enc ((not-IsPredPrelimit_iff_pred-eq {a = b}).0 (out_not hb)) in
-        cast (in_eq (ap (λ y. ⟨ motive y ⟩) (out_eq (Classical.choose_spec e ⬝₁))))
-          (pred (Classical.choose e) (Classical.choose_spec e ⬝₀))
+        cast (in_eq (ap (λ y. ⟨ motive y ⟩) (out_eq (Classical.chose_spec e ⬝₁))))
+          (pred (Classical.chose e) (Classical.chose_spec e ⬝₀))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     mod _ {κ} {motive : α → Type κ} ⦃c_motive : (a : α) → Coded (motive a)⦄ where
@@ -1636,12 +1636,12 @@ pub mod Order where
       pub is_pred_prelimit_rec_on-pred_of_not-IsMin :
           ⦃oα : LinearOrder α⦄ ⦃oα' : PredOrder α⦄ {b : α}
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
-          (is_pred_prelimit : (a : α) → IsPredPrelimit a → motive a) (hb : ¬ Root.IsMin b)
+          (is_pred_prelimit : (a : α) → IsPredPrelimit a → motive a) (hb : ¬ Rot.IsMin b)
           → is_pred_prelimit_rec_on (Order.pred b) pred is_pred_prelimit ≡ pred b (in_not hb)
       unfolding is_pred_prelimit_rec_on
       is_pred_prelimit_rec_on-pred_of_not-IsMin pred is_pred_prelimit hb =
           let n = mt IsPredPrelimit.is_min hb in
-          let S = Classical.choose_spec (enc (not-IsPredPrelimit_iff_pred-eq.0 n)) in
+          let S = Classical.chose_spec (enc (not-IsPredPrelimit_iff_pred-eq.0 n)) in
           dite-eq_right {h = classical} n
           ∙ (cast-eq_iff_heq {e = in_eq (ap (λ c. ⟨ motive c ⟩) (out_eq (S ⬝₁)))}).1
               (K ((pred-eq-pred_iff_of_not-IsMin (out_not (S ⬝₀)) hb).0 (out_eq (S ⬝₁))) _ hb)
@@ -1655,21 +1655,21 @@ pub mod Order where
       pub is_succ_prelimit_rec_on-succ_of_not-IsMax :
           ⦃oα : LinearOrder α⦄ ⦃oα' : SuccOrder α⦄ {b : α}
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
-          (is_succ_prelimit : (a : α) → IsSuccPrelimit a → motive a) (hb : ¬ Root.IsMax b)
+          (is_succ_prelimit : (a : α) → IsSuccPrelimit a → motive a) (hb : ¬ Rot.IsMax b)
           → is_succ_prelimit_rec_on (Order.succ b) succ is_succ_prelimit ≡ succ b (in_not hb)
       unfolding is_succ_prelimit_rec_on
       is_succ_prelimit_rec_on-succ_of_not-IsMax succ is_succ_prelimit hb =
           let hb' = mt IsSuccPrelimit.is_max hb in
           let E = enc (not-IsSuccPrelimit_iff_succ-eq.0 hb') in
-          let H = Classical.choose_spec E in
+          let H = Classical.chose_spec E in
           dite-eq_right {h = classical} hb'
           ∙ (cast-eq_iff_heq {e = in_eq (ap (λ c. ⟨ motive c ⟩) (dec (H ⬝₁)))}).1 (
               subst
                 (λ c.
                   (n : ¬ mathlib.Order.Max.IsMax c)
-                  → succ (Classical.choose E) (H ⬝₀) ≍ succ c (in_not n))
+                  → succ (Classical.chose E) (H ⬝₀) ≍ succ c (in_not n))
                 ((succ-eq-succ_iff_of_not-IsMax (out_not (H ⬝₀)) hb).0 (dec (H ⬝₁)))
-                (λ _. HEq.refl (succ (Classical.choose E) (H ⬝₀))) hb)
+                (λ _. HEq.refl (succ (Classical.chose E) (H ⬝₀))) hb)
 
     mod _ {κ} {motive : α → Type κ} ⦃c_motive : (a : α) → Coded (motive a)⦄
         ⦃oα : LinearOrder α⦄ where
@@ -1694,7 +1694,7 @@ pub mod Order where
       -- A value can be built by building it on minimal elements, successors,
       -- and successor limits.
       unfoldable pub is_succ_limit_rec_on :
-          ⦃oα' : SuccOrder α⦄ (is_min : (a : α) → Root.IsMin a → motive a)
+          ⦃oα' : SuccOrder α⦄ (is_min : (a : α) → Rot.IsMin a → motive a)
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
           (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a)
           → motive b
@@ -1704,7 +1704,7 @@ pub mod Order where
       -- A value can be built by building it on maximal elements, predecessors,
       -- and predecessor limits.
       unfoldable pub is_pred_limit_rec_on :
-          ⦃oα' : PredOrder α⦄ (is_max : (a : α) → Root.IsMax a → motive a)
+          ⦃oα' : PredOrder α⦄ (is_max : (a : α) → Rot.IsMax a → motive a)
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
           (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a)
           → motive b
@@ -1714,7 +1714,7 @@ pub mod Order where
     mod _ {κ} {motive : α → Type κ} ⦃c_motive : (a : α) → Coded (motive a)⦄ where
       pub is_succ_limit_rec_on_of_IsSuccLimit :
           ⦃oα : PartialOrder α⦄ ⦃oα' : SuccOrder α⦄ {b : α}
-          (is_min : (a : α) → Root.IsMin a → motive a)
+          (is_min : (a : α) → Rot.IsMin a → motive a)
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
           (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) (hb : IsSuccLimit b)
           → is_succ_limit_rec_on b is_min succ is_succ_limit ≡ is_succ_limit b (enc hb)
@@ -1726,7 +1726,7 @@ pub mod Order where
 
       pub is_pred_limit_rec_on_of_IsPredLimit :
           ⦃oα : PartialOrder α⦄ ⦃oα' : PredOrder α⦄ {b : α}
-          (is_max : (a : α) → Root.IsMax a → motive a)
+          (is_max : (a : α) → Rot.IsMax a → motive a)
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
           (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) (hb : IsPredLimit b)
           → is_pred_limit_rec_on b is_max pred is_pred_limit ≡ is_pred_limit b (enc hb)
@@ -1738,9 +1738,9 @@ pub mod Order where
 
       pub is_succ_limit_rec_on-succ_of_not-IsMax :
           ⦃oα : LinearOrder α⦄ ⦃oα' : SuccOrder α⦄ {b : α}
-          (is_min : (a : α) → Root.IsMin a → motive a)
+          (is_min : (a : α) → Rot.IsMin a → motive a)
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
-          (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) (hb : ¬ Root.IsMax b)
+          (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) (hb : ¬ Rot.IsMax b)
           → is_succ_limit_rec_on (Order.succ b) is_min succ is_succ_limit ≡ succ b (in_not hb)
       unfolding is_succ_limit_rec_on
       is_succ_limit_rec_on-succ_of_not-IsMax is_min succ is_succ_limit hb =
@@ -1748,9 +1748,9 @@ pub mod Order where
 
       pub is_pred_limit_rec_on-pred_of_not-IsMin :
           ⦃oα : LinearOrder α⦄ ⦃oα' : PredOrder α⦄ {b : α}
-          (is_max : (a : α) → Root.IsMax a → motive a)
+          (is_max : (a : α) → Rot.IsMax a → motive a)
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
-          (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) (hb : ¬ Root.IsMin b)
+          (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) (hb : ¬ Rot.IsMin b)
           → is_pred_limit_rec_on (Order.pred b) is_max pred is_pred_limit ≡ pred b (in_not hb)
       unfolding is_pred_limit_rec_on
       is_pred_limit_rec_on-pred_of_not-IsMin is_max pred is_pred_limit hb =
@@ -1759,7 +1759,7 @@ pub mod Order where
     mod _ {κ} {motive : α → Type κ} ⦃c_motive : (a : α) → Coded (motive a)⦄
         ⦃oα : LinearOrder α⦄ where
       pub is_pred_limit_rec_on-pred :
-          ⦃oα' : PredOrder α⦄ (is_max : (a : α) → Root.IsMax a → motive a)
+          ⦃oα' : PredOrder α⦄ (is_max : (a : α) → Rot.IsMax a → motive a)
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
           (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) ⦃nmoα : NoMinOrder α⦄ (b : α)
           → is_pred_limit_rec_on (Order.pred b) is_max pred is_pred_limit
@@ -1768,7 +1768,7 @@ pub mod Order where
           is_pred_limit_rec_on-pred_of_not-IsMin is_max pred is_pred_limit (not-IsMin b)
 
       pub is_succ_limit_rec_on-succ :
-          ⦃oα' : SuccOrder α⦄ (is_min : (a : α) → Root.IsMin a → motive a)
+          ⦃oα' : SuccOrder α⦄ (is_min : (a : α) → Rot.IsMin a → motive a)
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
           (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) ⦃nmoα : NoMaxOrder α⦄ (b : α)
           → is_succ_limit_rec_on (Order.succ b) is_min succ is_succ_limit
@@ -1777,9 +1777,9 @@ pub mod Order where
           is_succ_limit_rec_on-succ_of_not-IsMax is_min succ is_succ_limit (not-IsMax b)
 
       pub is_pred_limit_rec_on_of_IsMax :
-          ⦃oα' : PredOrder α⦄ {b : α} (is_max : (a : α) → Root.IsMax a → motive a)
+          ⦃oα' : PredOrder α⦄ {b : α} (is_max : (a : α) → Rot.IsMax a → motive a)
           (pred : (a : α) → El (¬ᵖ IsMinᵖ a) → motive (Order.pred a))
-          (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) (hb : Root.IsMax b)
+          (is_pred_limit : (a : α) → El (IsPredLimitᵖ a) → motive a) (hb : Rot.IsMax b)
           → is_pred_limit_rec_on b is_max pred is_pred_limit ≡ is_max b hb
       unfolding is_pred_limit_rec_on
       is_pred_limit_rec_on_of_IsMax is_max pred is_pred_limit hb =
@@ -1787,9 +1787,9 @@ pub mod Order where
             dite-eq_left hb)
 
       pub is_succ_limit_rec_on_of_IsMin :
-          ⦃oα' : SuccOrder α⦄ {b : α} (is_min : (a : α) → Root.IsMin a → motive a)
+          ⦃oα' : SuccOrder α⦄ {b : α} (is_min : (a : α) → Rot.IsMin a → motive a)
           (succ : (a : α) → El (¬ᵖ IsMaxᵖ a) → motive (Order.succ a))
-          (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) (hb : Root.IsMin b)
+          (is_succ_limit : (a : α) → El (IsSuccLimitᵖ a) → motive a) (hb : Rot.IsMin b)
           → is_succ_limit_rec_on b is_min succ is_succ_limit ≡ is_min b hb
       unfolding is_succ_limit_rec_on
       is_succ_limit_rec_on_of_IsMin is_min succ is_succ_limit hb =
@@ -1814,10 +1814,10 @@ pub mod SuccOrder where
           diteᶜ (Order.IsSuccPrelimitᵖ a) (λ h. is_succ_prelimit a h ih)
             λ h.
               let e = enc ((Order.not-IsSuccPrelimit_iff_succ-eq {a = a}).0 (out_not h)) in
-              let s = Classical.choose_spec e in
+              let s = Classical.chose_spec e in
               cast (in_eq (ap (λ (x : α). ⟨ motive x ⟩) (out_eq (s ⬝₁)))) (
-                succ (Classical.choose e) (s ⬝₀) (
-                  ih (Classical.choose e)
+                succ (Classical.chose e) (s ⬝₀) (
+                  ih (Classical.chose e)
                     (rw (out_eq (s ⬝₁)) at (Order.lt-succ_of_not-IsMax (out_not (s ⬝₀)))))))
         b
 
@@ -1839,10 +1839,10 @@ pub mod PredOrder where
           diteᶜ (Order.IsPredPrelimitᵖ a) (λ h. is_pred_prelimit a h ih)
             λ h.
               let e = enc ((Order.not-IsPredPrelimit_iff_pred-eq {a = a}).0 (out_not h)) in
-              let s = Classical.choose_spec e in
+              let s = Classical.chose_spec e in
               cast (in_eq (ap (λ x. ⟨ motive x ⟩) (out_eq (s ⬝₁)))) (
-                pred (Classical.choose e) (s ⬝₀) (
-                  ih (Classical.choose e)
+                pred (Classical.chose e) (s ⬝₀) (
+                  ih (Classical.chose e)
                     (rw (out_eq (s ⬝₁)) at (Order.pred-lt_of_not-IsMin (out_not (s ⬝₀)))))))
         b
 
@@ -1894,7 +1894,7 @@ pub mod SuccOrder where
     unfolding prelimit_rec_on
     prelimit_rec_on-succ_of_not-IsMax {motive} {b} succ is_succ_prelimit hb =
         let H =
-          Classical.choose_spec {p = λ x. ¬ᵖ IsMaxᵖ x ∧ᵖ Order.succ x ≡ᵖ Order.succ b}
+          Classical.chose_spec {p = λ x. ¬ᵖ IsMaxᵖ x ∧ᵖ Order.succ x ≡ᵖ Order.succ b}
             (dec (enc (Order.not-IsSuccPrelimit_iff_succ-eq.0 hn))) in
         let e = (Order.succ-eq-succ_iff_of_not-IsMax (out_not (H ⬝₀)) hb).0 (out_eq (H ⬝₁)) in
         WellFounded.fix-eq {C = motive} WellFounded.lt _ _
@@ -1961,7 +1961,7 @@ pub mod PredOrder where
     unfolding prelimit_rec_on
     prelimit_rec_on-pred_of_not-IsMin {motive} {b} pred is_pred_prelimit hb =
         let n = mt Order.IsPredPrelimit.is_min hb in
-        let S = Classical.choose_spec (enc (Order.not-IsPredPrelimit_iff_pred-eq.0 n)) in
+        let S = Classical.chose_spec (enc (Order.not-IsPredPrelimit_iff_pred-eq.0 n)) in
         (WellFounded.fix-eq {C = motive} WellFounded.gt _ (Order.pred b)
           ∙ dite-eq_right {h = classical} n)
         ∙ (cast-eq_iff_heq {e = in_eq (ap (λ y. ⟨ motive y ⟩) (out_eq (S ⬝₁)))}).1 (

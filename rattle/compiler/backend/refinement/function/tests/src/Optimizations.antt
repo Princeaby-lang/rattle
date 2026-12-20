@@ -10,11 +10,11 @@ from RattleFunction.Frames use call_frame
 from RattleFunction.Function use Implements
 from RattleFunction.Operations use number, resumed, touched_after
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use
     block_found, grows_transitive, no_slots, stack_is_low, stays_public, with_slot,
     with_slot_elsewhere, with_slot_here
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     from_done, loaded_from, may_follow_shared, may_follow_slot, public_is_shared
 from RattleFunctionTests.Calls use calls_function
 from RattleFunctionTests.Goes use
@@ -36,7 +36,7 @@ from RattleInstances.Thread use returns
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use end_of, in_range, overwrite, range, read_digits
 from RattleLanguage.MemoryOp use allocate_stack, load, store
-from RattleLanguage.Proofs.Bytes use overwrite_inside
+from RattleLanguage.Profs.Bytes use overwrite_inside
 from RattleLanguage.Syntax use u8
 from RattleLanguage.Value use
     Byte, Pointer, Value, byte, int, no_provenance, ptr, to_block, uninit, unit
@@ -46,7 +46,7 @@ from RattleMemory.Memory use new_block, pointer_into, stack
 from RattleTrees.Node use fault
 from RattleTrees.Tree use node, pure
 from native.List use get_elem?
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use none-ne-some, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -136,8 +136,8 @@ mod _ {setting : Setting} where
       let is_shared = public_is_shared (PointsToCode setting.image) memory pointer is_public.1 in
       opens (
         checks_stack (refl, refl, refl, refl)
-          λ has_room.
-            allocates place keeps (omega only has_room) (grind_qf only has_room)
+          λ has_rom.
+            allocates place keeps (omega only has_rom) (grind_qf only has_rom)
               λ id allocated is_fresh changes grown with_slot_kept.
                 let slot = pointer_into id place in
                 let is_slot = with_slot_here no_slots id (some new) in
@@ -145,7 +145,7 @@ mod _ {setting : Setting} where
                   given_well_formed λ well_formed.
                     let is_low =
                       stack_is_low setting allocated _ place well_formed
-                        (grind_qf only (has_room, top_fits)) in
+                        (grind_qf only (has_rom, top_fits)) in
                     let slot_is_real : is_real new ≡ true = grind_qf only (is_low.0, is_low.1) in
                     let slot_is_public : block_is is_real allocated id ≡ true =
                       rw changes.here slot_is_real in
@@ -154,7 +154,7 @@ mod _ {setting : Setting} where
                         let (kept, grown_again, has_slot) =
                           after_store it with_slot_kept well_formed slot 1 1 7 stored
                             (public_is_shared (λ _. ⊥) allocated slot slot_is_public)
-                            (omega only has_room) is_stored in
+                            (omega only has_rom) is_stored in
                         let still_shared =
                           stays_shared (grows_transitive grown grown_again) pointer is_shared in
                         let twice =
@@ -237,7 +237,7 @@ mod _ {setting : Setting} where
                                                             stored)
                                                             (number u8 n))
                                                           read_early (integer (pos n)));
-                                                  has_stack = (refl, omega only has_room);
+                                                  has_stack = (refl, omega only has_rom);
                                                   above =
                                                       only_slot
                                                         (λ block.
@@ -247,12 +247,12 @@ mod _ {setting : Setting} where
                                                             block.addresses
                                                           ≡ true)
                                                         no_slots id new (λ _ _. refl)
-                                                        (grind_qf only (has_room, top_fits));
+                                                        (grind_qf only (has_rom, top_fits));
                                                 })
                                                 (has_helper [] unit_type 0)
                                                 λ _ _ word _ _ _ _ returned _. opens (
                                                   frees returned new is_slot
-                                                    (grind_qf only (has_room, top_fits))
+                                                    (grind_qf only (has_rom, top_fits))
                                                     λ _ _ freed. opens (
                                                       runs tt (
                                                         finishes word freed
@@ -276,8 +276,8 @@ mod _ {setting : Setting} where
       let is_hidden : is_real new ≡ false = grind_qf only top_fits in
       opens (
         checks_stack (refl, refl, refl, refl)
-          λ has_room.
-            allocates place keeps (omega only has_room) (grind_qf only has_room)
+          λ has_rom.
+            allocates place keeps (omega only has_rom) (grind_qf only has_rom)
               λ id _ _ _ _ allocated.
                 let slots = with_slot no_slots id (some new) in
                 let is_new = with_slot_here no_slots id (some new) in
@@ -292,10 +292,10 @@ mod _ {setting : Setting} where
                             (record {
                               keeps =
                                   (frame_after_hidden_store allocated id new is_new place 1
-                                    is_hidden (omega only has_room) 1 (λ _. byte n no_provenance)
+                                    is_hidden (omega only has_rom) 1 (λ _. byte n no_provenance)
                                     stored is_stored).0;
                               passes = no_arguments;
-                              has_stack = (refl, omega only has_room);
+                              has_stack = (refl, omega only has_rom);
                               above =
                                   only_slot
                                     (λ block.
@@ -304,7 +304,7 @@ mod _ {setting : Setting} where
                                           (end_of setting.stack - ((entered it).sp - 1)))
                                         block.addresses
                                       ≡ true)
-                                    slots id filled no_others (grind_qf only (has_room, top_fits));
+                                    slots id filled no_others (grind_qf only (has_rom, top_fits));
                             })
                             (has_helper [] unit_type 0)
                             λ _ _ _ _ _ _ _ returned _. opens (
@@ -313,14 +313,14 @@ mod _ {setting : Setting} where
                                   let same : byte n no_provenance ≡ loaded 0 =
                                     sym (
                                       overwrite_inside (range place 1) (λ _. byte n no_provenance)
-                                        new.contents 0 (omega only has_room))
+                                        new.contents 0 (omega only has_rom))
                                     ∙ hidden_load returned id filled is_filled place 1 is_hidden
-                                        (omega only has_room) 1 loaded is_loaded 0
-                                        (omega only has_room) in
+                                        (omega only has_rom) 1 loaded is_loaded 0
+                                        (omega only has_rom) in
                                   with_tree (ap (returns_slot (pointer_into id place)) same) (
                                     opens (
                                       frees returned filled is_filled
-                                        (grind_qf only (has_room, top_fits))
+                                        (grind_qf only (has_rom, top_fits))
                                         λ _ _ freed. opens (
                                           runs tt (
                                             runs tt (

@@ -24,18 +24,18 @@ from RattleDenotation.Context use Context
 from RattleIntegers.Integer use negsuc, ℤ
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Term, TermIndex, named_term
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, add_terms, concrete_term, instance_of, instantiate, lookup,
+    Concrete, Declarations, Environment, add_terms, concrete_term, instance_of, instantiate, lokup,
     part_of, to_args
 from RattleLemmas.Memory use can_write
 from RattleMachine.Thread use Computation
 from RattleTables.Format use size_at
-from RattleTables.Proofs.Lists use in_back, in_front
-from native.Bool use eqb
+from RattleTables.Profs.Lists use in_back, in_front
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, length-map
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -70,7 +70,7 @@ reads_term {it} {term = term} grows early finding loading = record {
 
 mod _ {it : Reader} {taken : Taken} {from to : it.Code} {term : TermIndex} {result : it.Word}
     (locals : Known) (now : MirState) (tree : Computation) (value : Concrete)
-    (found : lookup it.context.environment term ≡ some value) where
+    (found : lokup it.context.environment term ≡ some value) where
   pub reads_size : (layout : Layout)
       → ReadsTerm it taken from to term (negsuc 7) result
       → IsRequired it term
@@ -113,7 +113,7 @@ mod _ (declarations : Declarations) where
       → IsNamed ty
   named_value (named_term id indices) earlier _ _ found =
       let (arguments, _, same) =
-        bind_found (traverse (lookup earlier) indices) (λ it. some (instance_of id (to_args it)))
+        bind_found (traverse (lokup earlier) indices) (λ it. some (instance_of id (to_args it)))
           found in
       subst IsNamed (some-injective _ _ same) tt
   named_value _ _ _ never _ = absurd (cc only never)
@@ -121,7 +121,7 @@ mod _ (declarations : Declarations) where
   named_among : (terms : List Term) (earlier : Environment) (position index : ℕ) (ty : Concrete)
       → index ≡ length earlier + position
       → is_named_term (get_elem? terms position) ≡ true
-      → lookup (adding terms earlier) index ≡ some ty
+      → lokup (adding terms earlier) index ≡ some ty
       → IsNamed ty
   named_among [] _ _ _ _ _ never _ = absurd (cc only never)
   named_among (term ∷ rest) earlier zero index ty is_index named found =
@@ -141,7 +141,7 @@ pub term_is_named : (it : Reader) (term : TermIndex) (value : Concrete)
     → let generics = it.call.function.generics in
       generics.parameter_count ≤ term
       → is_named_term (get_elem? generics.terms (term - generics.parameter_count)) ≡ true
-      → lookup it.context.environment term ≡ some value
+      → lokup it.context.environment term ≡ some value
       → IsNamed value
 term_is_named it term value is_late named found =
     let declarations = (setting it.call).program.declarations in

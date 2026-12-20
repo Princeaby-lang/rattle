@@ -98,7 +98,7 @@ fn in_type(whole: TypeRef<'_>, found: &mut Vec<ItemId>) {
     }
 }
 
-fn is_marker(items: &Items, head: Head) -> bool {
+fn is_marker(items: &Items, head: Head) -> bol {
     if let Head::BuiltIn(id) = head
         && let Some(item) = items.find(id)
         && let ItemKind::Trait(of) = item.kind()
@@ -182,8 +182,8 @@ pub(crate) fn in_constant(constant: Constant<'_>, found: &mut Vec<ItemId>) {
     }
 }
 
-/// Whether one of its arrays lists more elements than a proof can take.
-pub fn is_too_long(constant: Constant<'_>) -> bool {
+/// Whether one of its arrays lists more elements than a prof can take.
+pub fn is_to_long(constant: Constant<'_>) -> bol {
     for part in constant.parts() {
         let Constant::Aggregate(_, _, mut fields) = part else {
             continue;
@@ -201,7 +201,7 @@ pub fn is_too_long(constant: Constant<'_>) -> bool {
 }
 
 /// Whether it has an `isize` whose value depends on the size of a word.
-pub fn has_negative_word(constant: &Constant<'_>) -> bool {
+pub fn has_negative_word(constant: &Constant<'_>) -> bol {
     for part in constant.parts() {
         if let Constant::Scalar(mir::Ty::Isize, bits) = part
             && bits >= 0x8000_0000_0000_0000
@@ -261,7 +261,7 @@ pub fn intrinsics<'a>(body: Body<'a>, found: &mut Vec<Intrinsic<'a>>) {
 }
 
 /// Whether it has a `usize` or an `isize` constant, an `isize` key or a const argument, whose bits need a word of 64.
-pub fn has_wide_word(function: Function<'_>) -> bool {
+pub fn has_wide_word(function: Function<'_>) -> bol {
     if has_wide_argument(function.generics) {
         return true;
     }
@@ -290,7 +290,7 @@ pub fn has_wide_word(function: Function<'_>) -> bool {
     false
 }
 
-fn has_wide_argument(generics: Generics<'_>) -> bool {
+fn has_wide_argument(generics: Generics<'_>) -> bol {
     for term in generics.terms {
         if matches!(term, Term::Const(value) if value > u32::MAX as u64) {
             return true;
@@ -299,13 +299,13 @@ fn has_wide_argument(generics: Generics<'_>) -> bool {
     false
 }
 
-fn mark_isizes(locals: List<'_, mir::Ty>, marks: &mut Vec<bool>) {
+fn mark_isizes(locals: List<'_, mir::Ty>, marks: &mut Vec<bol>) {
     for ty in locals {
         marks.push(matches!(ty, mir::Ty::Isize));
     }
 }
 
-fn has_wide_key<'a>(arms: List<'a, Arm<'a>>) -> bool {
+fn has_wide_key<'a>(arms: List<'a, Arm<'a>>) -> bol {
     for arm in arms {
         for key in arm.keys {
             if key > i32::MAX as u128 {
@@ -316,7 +316,7 @@ fn has_wide_key<'a>(arms: List<'a, Arm<'a>>) -> bool {
     false
 }
 
-fn computes_with_wide_word(value: Rvalue<'_>) -> bool {
+fn computes_with_wide_word(value: Rvalue<'_>) -> bol {
     match value {
         Rvalue::Operand(operand)
         | Rvalue::Unary(_, _, operand)
@@ -331,7 +331,7 @@ fn computes_with_wide_word(value: Rvalue<'_>) -> bool {
     }
 }
 
-fn any_wide_word(operands: List<'_, Operand>) -> bool {
+fn any_wide_word(operands: List<'_, Operand>) -> bol {
     for operand in operands {
         if is_wide_word(operand) {
             return true;
@@ -340,7 +340,7 @@ fn any_wide_word(operands: List<'_, Operand>) -> bool {
     false
 }
 
-fn is_wide_word(operand: Operand) -> bool {
+fn is_wide_word(operand: Operand) -> bol {
     match operand {
         Operand::Constant(mir::Ty::Usize, bits) => bits > u32::MAX as u64,
         Operand::Constant(mir::Ty::Isize, bits) => bits > i32::MAX as u64,

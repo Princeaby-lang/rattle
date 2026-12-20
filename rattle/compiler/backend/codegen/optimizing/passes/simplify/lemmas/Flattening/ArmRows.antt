@@ -16,13 +16,13 @@ from Rattle.simplify.specs.Flattening use
 from Rattle.simplify.specs.View use phi_of
 from Rattle.simplify.types use diamonds-Diamond as Diamond, ssa-roles-Roles as Roles
 from Rattle.simplify_theory.specs.Uses use output
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use eqb_of_eq, not-eqb_of_ne
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use eqb_of_eq, not-eqb_of_ne
 from RattleLemmas.Tests use OneOf
 from native.List use
     drop, drop_of_length-le, get_or, get_or-drop, get_or-take, length, length-drop, length-take,
     set, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use ⊎_elim, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -194,7 +194,7 @@ pub moved_here : (d : Reg) (s : Operand) (p : ℕ) → d.id ≡ p → moved (Ins
 moved_here d s p e = rw (e, eqb_of_eq p p refl) refl
 
 -- what writes_phi answers is writes_phi
-pub phi_answers : (roles : Roles) (x : Inst) (d : ℕ) (r : Bool)
+pub phi_answers : (roles : Roles) (x : Inst) (d : ℕ) (r : Bol)
     → output x ≡ some d
     → (r ≡ true → (a : ℕ × ℕ) × (phi_of roles d ≡ some a))
     → (r ≡ false → phi_of roles d ≡ none)
@@ -301,7 +301,7 @@ pub pushed_more : (roles : Roles) (s : Inst → Inst) (xs : List Inst) (x : Inst
 pushed_more roles s [] x = refl
 pushed_more roles s (y ∷ ys) x = by (writes_phi roles (s y)) (pushed_more roles s ys x)
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → pushed roles s (ys ++ [ x ])
           ≡ pushed roles s ys ++ cond (writes_phi roles (s x)) [] (s x ∷ [])
         → cond b (pushed roles s (ys ++ [ x ])) (s y ∷ pushed roles s (ys ++ [ x ]))
@@ -368,7 +368,7 @@ run_pushed l m n y a b =
         e_n base)
 
 pub pushed_start :
-    (f : Func) (roles : Roles) (r : Run) (s : Bool) → Sized f → PushedTo f f roles (run_of r 0) s
+    (f : Func) (roles : Roles) (r : Run) (s : Bol) → Sized f → PushedTo f f roles (run_of r 0) s
 pushed_start f roles r s z =
     let none₀ : f.ninsts - f.ninsts ≡ 0 = omega in
     record {
@@ -393,11 +393,11 @@ pushed_start f roles r s z =
       rows = rw none₀ refl;
     }
 
-abbrev pub spec : Bool → Inst → Inst
+abbrev pub spec : Bol → Inst → Inst
 spec s = cond s speculated λ x. x
 
 -- the row stays out: only the rows read grow
-pub pushed_skip : (f₀ f : Func) (roles : Roles) (r : Run) (k : ℕ) (s : Bool)
+pub pushed_skip : (f₀ f : Func) (roles : Roles) (r : Run) (k : ℕ) (s : Bol)
     → PushedTo f₀ f roles (run_of r k) s
     → r.first + k < length f₀.insts
     → writes_phi roles (spec s (get_or f₀.insts (r.first + k) Inst.Nop)) ≡ true
@@ -410,7 +410,7 @@ pushed_skip f₀ f roles r k s h l w =
     record { sized = h.sized; blocks = h.blocks; frame = h.frame; rows = h.rows ∙ sym e }
 
 -- the row goes to the end of the output
-pub pushed_push : (f₀ f f' : Func) (roles : Roles) (r : Run) (k : ℕ) (s : Bool) (y : Inst)
+pub pushed_push : (f₀ f f' : Func) (roles : Roles) (r : Run) (k : ℕ) (s : Bol) (y : Inst)
     → PushedTo f₀ f roles (run_of r k) s
     → r.first + k < length f₀.insts
     → Sized f'
@@ -419,7 +419,7 @@ pub pushed_push : (f₀ f f' : Func) (roles : Roles) (r : Run) (k : ℕ) (s : Bo
     → f.ninsts < INSTS
     → f' ≡ push_row f y
     → PushedTo f₀ f' roles (run_of r (k + 1)) s
-pushed_push f₀ f f' roles r k s y h l z e_y w room e =
+pushed_push f₀ f f' roles r k s y h l z e_y w rom e =
     let x = get_or f₀.insts (r.first + k) Inst.Nop in
     let xs = rows f₀.insts (run_of r k) in
     let fr = h.frame in
@@ -455,7 +455,7 @@ pushed_push f₀ f f' roles r k s y h l z e_y w room e =
       })
 
 -- a line that is no AssumeFits runs as it stands before the branch
-pub spec_other : (s : Bool) (x : Inst)
+pub spec_other : (s : Bol) (x : Inst)
     → OneOf
         [ 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
           26 ]

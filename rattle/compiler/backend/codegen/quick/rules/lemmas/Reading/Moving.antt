@@ -28,7 +28,7 @@ from Rattle.flat_stages.specs.Building use
 from Rattle.o3_interface.specs.Frame use space
 from Rattle.o3_interface.specs.Held use Held, memory_of
 from Rattle.o3_interface.specs.Lowered use EveryStep, MirState, Points, held_at
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use knowing_more
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use knowing_more
 from Rattle.o3_rules.specs.Lemmas.Reading.Following use by_steps
 from Rattle.o3_tracking.specs.Activation use setting
 from Rattle.o3_tracking.specs.Known use Known, Scope
@@ -39,9 +39,9 @@ from Rattle.wide_run.specs.Run use AreBytes, Bytes
 from RattleFunction.Agreement use IsWellFormed
 from RattleLanguage.Bytes use range
 from RattleMachine.Thread use Computation
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -267,10 +267,10 @@ mod _ (it : Run) where
                 | inr inner ↦
                     inr (elim place [ inl same ↦ rw same inner | inr outer ↦ further outer inner ])
               ]);
-        roots =
+        rots =
             (elim onward.scope [
-              | inl same ↦ rw same within.roots.0
-              | inr inner ↦ inr (elim within.roots.0 [
+              | inl same ↦ rw same within.rots.0
+              | inr inner ↦ inr (elim within.rots.0 [
                 | inl top ↦ rw (← top) inner
                 | inr outer ↦ further outer inner
               ])
@@ -278,12 +278,12 @@ mod _ (it : Run) where
               λ begins.
                 let (began, how) = onward.inner begins in
                 elim how [
-                  | inl same ↦ rw same (within.roots.1 began)
-                  | inr inward ↦ inr (inr (inside_is_shared it _ _ (within.roots.1 began) inward))
+                  | inl same ↦ rw same (within.rots.1 began)
+                  | inr inward ↦ inr (inr (inside_is_shared it _ _ (within.rots.1 began) inward))
                 ]);
         variables =
             λ local variable used. omega only (within.variables local variable used, onward.counts);
-        rooms = λ object local owned. omega only (within.rooms object local owned, onward.counts);
+        roms = λ object local owned. omega only (within.roms object local owned, onward.counts);
         loans = λ loan place listed is_home.
             let (earlier, before) = within.loans loan place listed is_home in
             (still_earlier place _ earlier, still_no_later before);
@@ -396,7 +396,7 @@ mod _ (it : Run) where
       };
     }
 
-    pub moves_learning : {from : ℕ} {to : Code it} (test : Bool)
+    pub moves_learning : {from : ℕ} {to : Code it} (test : Bol)
         → ((regs : Regs) (bytes : Bytes) → Needs regs bytes → test ≡ true)
         → (test ≡ true → Travels it made (some from) to known now allowed Needs Gives)
         → Travels it made (some from) to known now allowed Needs Gives
@@ -578,7 +578,7 @@ mod _ (it : Run) where
   moves_giving {made} {known} {now} to given wanted gives (onward, quiet) reads =
       by (eqb to made.position) refl
     where
-      by : (test : Bool)
+      by : (test : Bol)
           → eqb to made.position ≡ test
           → Moves it made (some to) known now nothing (Wants wanted) (Gets given wanted)
       by true is_same =

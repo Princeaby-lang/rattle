@@ -18,16 +18,16 @@ pub struct Source<'s> {
     parsed: &'s Arc<ParsedFile>,
     text: &'s str,
     pub(super) file: &'s File<'s>,
-    pub(super) has_calls: bool,
+    pub(super) has_calls: bol,
     pub(super) extension: Extension,
     configuration: Option<&'s Configuration>,
-    pub(super) is_left_out: bool,
-    pub(crate) is_uncertain: bool,
+    pub(super) is_left_out: bol,
+    pub(crate) is_uncertain: bol,
     /// The `#[path]` that led to it.
     pub(super) named: Option<&'s str>,
     /// Whether it was read only because an expansion asked for it.
-    pub(super) is_asked: bool,
-    pub(super) is_expansion: bool,
+    pub(super) is_asked: bol,
+    pub(super) is_expansion: bol,
     surroundings: Option<&'s Arc<Surroundings>>,
     /// If only some of the file's items count, the first of them and the one after the last.
     part: Option<(usize, usize)>,
@@ -42,7 +42,7 @@ pub struct Unread {
     pub path: Option<String>,
 }
 
-/// A source's index, with its id, so that nobody has to look that up.
+/// A source's index, with its id, so that nobody has to lok that up.
 #[derive(Clone, Copy)]
 pub(crate) struct FileId {
     pub(crate) index: usize,
@@ -51,10 +51,10 @@ pub(crate) struct FileId {
 
 impl FileId {
     /// It is the first source.
-    pub(crate) fn root(krate: &str) -> FileId {
+    pub(crate) fn rot(krate: &str) -> FileId {
         FileId {
             index: 0,
-            source: ItemId::root(krate),
+            source: ItemId::rot(krate),
         }
     }
 }
@@ -94,20 +94,20 @@ impl<'s> Source<'s> {
         self
     }
 
-    /// It decides the conditions that macros write. Only the root's is read.
+    /// It decides the conditions that macros write. Only the rot's is read.
     pub fn with_configuration(mut self, configuration: &'s Configuration) -> Self {
         self.configuration = Some(configuration);
         self
     }
 
     /// If so, its `mod name;` declares nothing.
-    pub fn with_left_out(mut self, is_left_out: bool) -> Self {
+    pub fn with_left_out(mut self, is_left_out: bol) -> Self {
         self.is_left_out = is_left_out;
         self
     }
 
     /// If so, it is a part of the crate only if a macro leads to it.
-    pub fn with_uncertain(mut self, is_uncertain: bool) -> Self {
+    pub fn with_uncertain(mut self, is_uncertain: bol) -> Self {
         self.is_uncertain = is_uncertain;
         self
     }
@@ -118,7 +118,7 @@ impl<'s> Source<'s> {
         self
     }
 
-    pub fn with_asked(mut self, is_asked: bool) -> Self {
+    pub fn with_asked(mut self, is_asked: bol) -> Self {
         self.is_asked = is_asked;
         self
     }
@@ -146,7 +146,7 @@ impl<'s> Source<'s> {
     }
 
     /// If so, the crate is a library of the harness, which has the allocator.
-    pub(super) fn is_tested(&self, outer: &Definitions) -> bool {
+    pub(super) fn is_tested(&self, outer: &Definitions) -> bol {
         let configuration = self.configuration.unwrap_or(&outer.settings.configuration);
         configuration.tests != Tests::Erased
     }
@@ -156,7 +156,7 @@ impl<'s> Source<'s> {
     }
 
     /// Whether one of its items has to be expanded before anything else reads it.
-    pub(crate) fn needs_expanding(&self, item: Item<'s>) -> bool {
+    pub(crate) fn needs_expanding(&self, item: Item<'s>) -> bol {
         self.has_calls && !item.calls().is_empty()
     }
 
@@ -169,7 +169,7 @@ impl<'s> Source<'s> {
         items
     }
 
-    pub(crate) fn is_part(&self) -> bool {
+    pub(crate) fn is_part(&self) -> bol {
         self.part.is_some()
     }
 

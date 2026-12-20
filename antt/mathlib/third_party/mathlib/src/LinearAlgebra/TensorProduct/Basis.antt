@@ -49,7 +49,7 @@ from mathlib.Instances.Parts.Ring use
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.DirectSum.Finsupp use
     finsupp_tensor_finsupp, finsupp_tensor_finsupp_apply, finsupp_tensor_finsupp_symm_single
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded
 from mathlib.LinearAlgebra.LinearIndependent.Defs use LinearIndependent, LinearIndependentᵖ
 use mathlib.LinearAlgebra.TensorProduct as Up
 from mathlib.LinearAlgebra.TensorProduct.Defs use TensorProduct, ◌⊗ₜ⟨◌⟩◌, ◌⊗⟨◌⟩◌
@@ -63,7 +63,7 @@ mod AddCon where
 pub mod Basis where
   pub from mathlib.LinearAlgebra.Basis.Basic.Basis use coe-singleton, singleton, singleton-repr
   pub from mathlib.LinearAlgebra.Basis.Defs.Basis use
-      coe-reindex, coord, coord_apply, map_apply, reindex, repr-reindex, repr_symm_apply,
+      coe-reindex, cord, cord_apply, map_apply, reindex, repr-reindex, repr_symm_apply,
       repr_symm_single-one
   unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use map
 mod Classical where
@@ -115,7 +115,7 @@ pub mod Module where
   pub from mathlib.LinearAlgebra.FreeModule.Basic.Module use Free
 
   pub mod Free where
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use choose_basis, of_Basis
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use chose_basis, of_Basis
 
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_left, shift_right, sub
@@ -361,29 +361,29 @@ pub mod TensorProduct where
                   (LinearEquiv.symm (equiv_finsupp_of_basis_right ⦃dκ = Classical.dec_eq κ⦄ 𝒞))))
 
     -- Given a basis `𝒞` of `N`, `x ∈ M ⊗ N` can be written as ∑ᵢ mᵢ ⊗ 𝒞 i. The coefficient `mᵢ`
-    -- equals the `i`-th coordinate functional applied to the right tensor factor.
+    -- equals the `i`-th cordinate functional applied to the right tensor factor.
     pub equiv_finsupp_of_basis_right_apply :
         ⦃dκ : DecidableEq κ⦄ (𝒞 : Basis κ R N) (x : M ⊗⟨ R ⟩ N) (i : κ)
         → ⟦ ⟦ equiv_finsupp_of_basis_right 𝒞 ⟧ x ⟧ i
-          ≡ ⟦ rid R M ⟧ (⟦ LinearMap.l_tensor M (Basis.coord 𝒞 i) ⟧ x)
+          ≡ ⟦ rid R M ⟧ (⟦ LinearMap.l_tensor M (Basis.cord 𝒞 i) ⟧ x)
     equiv_finsupp_of_basis_right_apply 𝒞 x i =
         induction_on
           {motive = λ z.
             ⟦ ⟦ equiv_finsupp_of_basis_right 𝒞 ⟧ z ⟧ i
-            ≡ ⟦ rid R M ⟧ (⟦ LinearMap.l_tensor M (Basis.coord 𝒞 i) ⟧ z)}
+            ≡ ⟦ rid R M ⟧ (⟦ LinearMap.l_tensor M (Basis.cord 𝒞 i) ⟧ z)}
           x
           (λ a b.
             equiv_finsupp_of_basis_right_apply_tmul_apply 𝒞 a b i
             ∙ sym (
-                ap ⟦ rid R M ⟧ (LinearMap.l_tensor-tmul M (Basis.coord 𝒞 i) a b)
+                ap ⟦ rid R M ⟧ (LinearMap.l_tensor-tmul M (Basis.cord 𝒞 i) a b)
                 ∙ rid-tmul _ _
-                ∙ ap (◌• a) (Basis.coord_apply 𝒞 i b)))
+                ∙ ap (◌• a) (Basis.cord_apply 𝒞 i b)))
           λ a b ha hb.
             ap (λ (f : κ →₀ M). ⟦ f ⟧ i) (map-add (equiv_finsupp_of_basis_right 𝒞) a b)
             ∙ Finsupp.add_apply _ _ i
             ∙ ap₂ ◌+◌ ha hb
             ∙ sym (
-                ap ⟦ rid R M ⟧ (map-add (LinearMap.l_tensor M (Basis.coord 𝒞 i)) a b)
+                ap ⟦ rid R M ⟧ (map-add (LinearMap.l_tensor M (Basis.cord 𝒞 i)) a b)
                 ∙ map-add (rid R M) _ _)
 
   mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ {N : Type μ}
@@ -413,28 +413,28 @@ pub mod TensorProduct where
           (Finsupp.map_range_apply {hf = in_eq (zero-smul R n)})
 
     -- Given a basis `ℬ` of `M`, `x ∈ M ⊗ N` can be written as ∑ᵢ ℬ i ⊗ nᵢ. The coefficient `nᵢ`
-    -- equals the `i`-th coordinate functional applied to the left tensor factor.
+    -- equals the `i`-th cordinate functional applied to the left tensor factor.
     pub equiv_finsupp_of_basis_left_apply : (x : M ⊗⟨ R ⟩ N) (i : ι)
         → ⟦ ⟦ equiv_finsupp_of_basis_left ⟧ x ⟧ i
-          ≡ ⟦ lid R N ⟧ (⟦ LinearMap.r_tensor N (Basis.coord ℬ i) ⟧ x)
+          ≡ ⟦ lid R N ⟧ (⟦ LinearMap.r_tensor N (Basis.cord ℬ i) ⟧ x)
     equiv_finsupp_of_basis_left_apply x i =
         induction_on
           {motive = λ z.
             ⟦ ⟦ equiv_finsupp_of_basis_left ⟧ z ⟧ i
-            ≡ ⟦ lid R N ⟧ (⟦ LinearMap.r_tensor N (Basis.coord ℬ i) ⟧ z)}
+            ≡ ⟦ lid R N ⟧ (⟦ LinearMap.r_tensor N (Basis.cord ℬ i) ⟧ z)}
           x
           (λ a b.
             equiv_finsupp_of_basis_left_apply_tmul_apply a b i
             ∙ sym (
-                ap ⟦ lid R N ⟧ (LinearMap.r_tensor-tmul N (Basis.coord ℬ i) b a)
+                ap ⟦ lid R N ⟧ (LinearMap.r_tensor-tmul N (Basis.cord ℬ i) b a)
                 ∙ lid-tmul _ _
-                ∙ ap (◌• b) (Basis.coord_apply ℬ i a)))
+                ∙ ap (◌• b) (Basis.cord_apply ℬ i a)))
           λ a b ha hb.
             ap (λ (f : ι →₀ N). ⟦ f ⟧ i) (map-add equiv_finsupp_of_basis_left a b)
             ∙ Finsupp.add_apply _ _ i
             ∙ ap₂ ◌+◌ ha hb
             ∙ sym (
-                ap ⟦ lid R N ⟧ (map-add (LinearMap.r_tensor N (Basis.coord ℬ i)) a b)
+                ap ⟦ lid R N ⟧ (map-add (LinearMap.r_tensor N (Basis.cord ℬ i)) a b)
                 ∙ map-add (lid R N) _ _)
 
     pub equiv_finsupp_of_basis_left_symm :
@@ -526,7 +526,7 @@ pub mod Module where
         ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃modSM : Module S M⦄ ⦃stR : IsScalarTower R S M⦄
         ⦃mN : AddCommMonoid N⦄ ⦃modRN : Module R N⦄ ⦃freeSM : Free S M⦄ ⦃freeRN : Free R N⦄
         → Free S (M ⊗⟨ R ⟩ N)
-    tensor {R} {S} {M} {N} = of_Basis (Basis.tensor_product (choose_basis S M) (choose_basis R N))
+    tensor {R} {S} {M} {N} = of_Basis (Basis.tensor_product (chose_basis S M) (chose_basis R N))
 
   from Free use tensor as Free-tensor
 

@@ -3,7 +3,7 @@
 
 //! A call with more arguments than its body has λs goes through the call that the λs take.
 //!
-//! The shape of a proof. `own T1 x` and `own T2 x` differ in a field that `own` never reads, so their cases are
+//! The shape of a prof. `own T1 x` and `own T2 x` differ in a field that `own` never reads, so their cases are
 //! compared. The same two functions are met again at each place of a row, each time on another variable, and under a dimension.
 
 use antt_elab::session::{Status, check_file};

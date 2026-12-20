@@ -6,7 +6,7 @@
 ghost { from Rattle.machine.specs.Sizes use width };
 ghost { from Rattle.mid_flow.specs.Same use SameEdges };
 ghost { from Rattle.simplify.specs.Filling use Fills };
-ghost { from Rattle.simplify.specs.Kept use Good, Kept as Kept_ };
+ghost { from Rattle.simplify.specs.Kept use God, Kept as Kept_ };
 ghost { from Rattle.simplify.specs.Bounds.Marks use row_at };
 ghost { from Rattle.simplify.specs.Merging use Alone, Overwritten, RowOf, WrittenAgain };
 ghost { from Rattle.simplify_theory.specs.Dropped use Leaves, Ways };
@@ -23,10 +23,10 @@ use mid::{Addr, Base, Func, Index, Inst, Reg};
 use mid_func::operand::same_start;
 use support::word;
 
-/// How many rows after a store are looked at. It bounds the work for each store.
+/// How many rows after a store are loked at. It bounds the work for each store.
 const MAX_AHEAD: usize = 1024;
 
-fn in_base(part: Base, r: Reg) -> bool
+fn in_base(part: Base, r: Reg) -> bol
     ensures { result ≡ false → OfReg (λ q. ¬ (q ≡ r.id)) (base part) }
 {
     match part {
@@ -35,7 +35,7 @@ fn in_base(part: Base, r: Reg) -> bool
     }
 }
 
-fn in_index(part: Index, r: Reg) -> bool
+fn in_index(part: Index, r: Reg) -> bol
     ensures { result ≡ false → OfReg (λ q. ¬ (q ≡ r.id)) (index part) }
 {
     match part {
@@ -45,7 +45,7 @@ fn in_index(part: Index, r: Reg) -> bool
 }
 
 /// Whether the register that the instruction writes, if any, is no part of `addr`.
-pub fn leaves(inst: Inst, addr: Addr) -> bool
+pub fn leaves(inst: Inst, addr: Addr) -> bol
     ensures { T result → Leaves addr inst }
 {
     match edit::written_by(&inst) {
@@ -61,7 +61,7 @@ pub fn leaves(inst: Inst, addr: Addr) -> bool
 }
 
 /// Whether the instruction reads none of the `w` bytes at `addr`.
-fn spares(inst: Inst, w: Width, addr: Addr) -> bool
+fn spares(inst: Inst, w: Width, addr: Addr) -> bol
     ensures { T result → Ways w addr inst }
 {
     match inst {
@@ -97,8 +97,8 @@ fn bytes_of(w: Width) -> u32
     (1 << word::bytes(w)) - 1
 }
 
-fn is_overwritten(f: &Func, row: usize, end: usize, w: Width, addr: Addr) -> bool
-    requires { Good f.now × (row < end) × (end ≤ f.now.ninsts) }
+fn is_overwritten(f: &Func, row: usize, end: usize, w: Width, addr: Addr) -> bol
+    requires { God f.now × (row < end) × (end ≤ f.now.ninsts) }
     ensures { T result → Overwritten f.now row end w addr }
 {
     let mut next = row + 1;
@@ -121,7 +121,7 @@ fn is_overwritten(f: &Func, row: usize, end: usize, w: Width, addr: Addr) -> boo
 
 fn drop_at(f: &mut Func, b: usize, row: usize, inst: Inst)
     requires {
-        Good f.old
+        God f.old
         × (b < f.old.nblocks)
         × RowOf f.old b row
         × (inst ≡ row_at f.old row)
@@ -141,7 +141,7 @@ fn drop_at(f: &mut Func, b: usize, row: usize, inst: Inst)
 }
 
 fn sweep_block(f: &mut Func, b: usize)
-    requires { Good f.old × (b < f.old.nblocks) × Alone f.old b }
+    requires { God f.old × (b < f.old.nblocks) × Alone f.old b }
     ensures { Fills f.old f.new }
 {
     let insts = f.blocks[b].insts;
@@ -151,8 +151,8 @@ fn sweep_block(f: &mut Func, b: usize)
     }
 }
 
-fn has_overwritten(f: &Func, b: usize) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+fn has_overwritten(f: &Func, b: usize) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let insts = f.blocks[b].insts;
     let end = insts.first as usize + insts.len as usize;
@@ -167,7 +167,7 @@ fn has_overwritten(f: &Func, b: usize) -> bool
 }
 
 pub fn sweep(f: &mut Func, t: &mut Tables)
-    requires { Good f.old }
+    requires { God f.old }
     ensures { Kept_ f.old f.new × SameEdges f.old f.new }
 {
     let mut first = 0;

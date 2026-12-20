@@ -66,7 +66,7 @@ impl Generator {
     pub fn bits(&mut self, ty: Ty) -> u64 {
         match ty {
             Ty::Unit => 0,
-            Ty::Bool => self.random.below(2) as u64,
+            Ty::Bol => self.random.below(2) as u64,
             Ty::Float(format) | Ty::MaybeNan(format) => self.random.float(format),
             _ => self.random.integer(width(ty)),
         }
@@ -112,7 +112,7 @@ impl Generator {
 
     pub fn binary(&mut self, op: BinaryOp, ty: Ty, left: Operand, right: Operand) -> Operand {
         let result = if matches!(op, Eq | Ne | Lt | Le | Gt | Ge) {
-            Ty::Bool
+            Ty::Bol
         } else {
             ty
         };
@@ -126,7 +126,7 @@ impl Generator {
         match self.random.below(16) {
             0..=3 => self.integer_operator(integer),
             4..=5 => self.comparison(integer),
-            6 => self.bool_operator(),
+            6 => self.bol_operator(),
             7..=8 => self.integer_cast(integer),
             9..=11 => self.float_operator(format),
             12 => {
@@ -170,17 +170,17 @@ impl Generator {
             self.operand(ty)
         };
 
-        self.finish(Ty::Bool, Rvalue::Binary(op, ty, left, right));
+        self.finish(Ty::Bol, Rvalue::Binary(op, ty, left, right));
     }
 
-    fn bool_operator(&mut self) {
+    fn bol_operator(&mut self) {
         let op = self
             .random
             .pick(&[BitAnd, BitOr, BitXor, Eq, Ne, Lt, Le, Gt, Ge]);
-        let (left, right) = (self.operand(Ty::Bool), self.operand(Ty::Bool));
-        let negated = self.compute(Ty::Bool, Rvalue::Unary(UnaryOp::Not, Ty::Bool, left));
+        let (left, right) = (self.operand(Ty::Bol), self.operand(Ty::Bol));
+        let negated = self.compute(Ty::Bol, Rvalue::Unary(UnaryOp::Not, Ty::Bol, left));
 
-        self.finish(Ty::Bool, Rvalue::Binary(op, Ty::Bool, negated, right));
+        self.finish(Ty::Bol, Rvalue::Binary(op, Ty::Bol, negated, right));
     }
 
     fn integer_operator(&mut self, ty: Ty) {
@@ -244,7 +244,7 @@ impl Generator {
         let start = if holds(from, narrow) && holds(to, narrow) {
             narrow
         } else {
-            Ty::Bool
+            Ty::Bol
         };
         let value = self.operand(start);
         let value = self.compute(from, Rvalue::Cast(start, from, value));
@@ -261,7 +261,7 @@ impl Generator {
         let (left, right) = (self.operand(ty), self.operand(ty));
 
         let rvalue = match self.random.below(14) {
-            0 => return self.finish(Ty::Bool, Rvalue::Unary(UnaryOp::IsNan, ty, left)),
+            0 => return self.finish(Ty::Bol, Rvalue::Unary(UnaryOp::IsNan, ty, left)),
             1 => {
                 let op = self.random.pick(&[UnaryOp::Neg, UnaryOp::Abs(Strict)]);
                 return self.finish(ty, Rvalue::Unary(op, ty, left));
@@ -346,7 +346,7 @@ impl Generator {
         } else {
             self.binary(Gt, from, value, power_of_two(format, 0, true))
         };
-        let fits = self.binary(BitAnd, Ty::Bool, below_end, above_start);
+        let fits = self.binary(BitAnd, Ty::Bol, below_end, above_start);
 
         self.open();
         self.finish(to, Rvalue::TruncatingCast(from, to, value));
@@ -364,7 +364,7 @@ impl Generator {
             }
             1 => {
                 let value = self.operand(maybe_nan);
-                self.finish_float(format, Rvalue::ChooseBits(format, value));
+                self.finish_float(format, Rvalue::ChoseBits(format, value));
             }
             2 => {
                 let from = self.random.pick(&[Ty::Float(other), Ty::MaybeNan(other)]);
@@ -413,7 +413,7 @@ pub fn width(ty: Ty) -> u32 {
     }
 }
 
-pub fn is_signed(ty: Ty) -> bool {
+pub fn is_signed(ty: Ty) -> bol {
     matches!(
         ty,
         Ty::Isize | Ty::Int(IntTy::I8 | IntTy::I16 | IntTy::I32 | IntTy::I64 | IntTy::I128)
@@ -421,7 +421,7 @@ pub fn is_signed(ty: Ty) -> bool {
 }
 
 /// Whether one integer type has every number of another.
-fn holds(outer: Ty, inner: Ty) -> bool {
+fn holds(outer: Ty, inner: Ty) -> bol {
     if is_signed(outer) == is_signed(inner) {
         width(inner) <= width(outer)
     } else {
@@ -436,7 +436,7 @@ pub fn bits_type(format: Format) -> Ty {
     }
 }
 
-fn power_of_two(format: Format, exponent: u32, is_negative: bool) -> Operand {
+fn power_of_two(format: Format, exponent: u32, is_negative: bol) -> Operand {
     let (width, fraction_width, bias) = float_fields(format);
     let sign = if is_negative { 1u64 << (width - 1) } else { 0 };
 

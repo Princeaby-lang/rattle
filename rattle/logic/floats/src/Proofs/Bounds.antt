@@ -6,14 +6,14 @@ from Prim.Native.Nat use ℕ, ◌+◌ as ◌+ℕ◌, ◌≤◌ as ◌≤ℕ◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary64, fin, fits, inf, is_nan, is_sign_negative, nan, prec
-from RattleFloats.Proofs.FloatOps use le_iff, lt_iff
-from RattleFloats.Proofs.Powers use RoundsWithin-fewer
-from RattleFloats.Proofs.Real use
+from RattleFloats.Profs.FloatOps use le_iff, lt_iff
+from RattleFloats.Profs.Powers use RoundsWithin-fewer
+from RattleFloats.Profs.Real use
     abs_le, obtain, rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg, rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.RoundRat use
+from RattleFloats.Profs.RoundRat use
     bit_le_one, bit_pos, round_rat-fits, round_rat_between, round_rat_mono, shape_nonneg
-from RattleFloats.Proofs.Rounds use Float-discrete, bounds_of_Within
-from RattleFloats.Proofs.Sizes use rat-abs
+from RattleFloats.Profs.Rounds use Float-discrete, bounds_of_Within
+from RattleFloats.Profs.Sizes use rat-abs
 from RattleFloats.Rounds use RoundsWithin, bit, real, round_rat
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, ◌&◌, ◌✕◌
 from RattleFloats.Support.Numbers use T
@@ -27,7 +27,7 @@ from reals.Rational.Rat use computes, ℚ
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra
 use reals.Solver.Order as Ord
-from std.Bool use Bool, Bool-discrete, false, false≢true, true
+from std.Bol use Bol, Bol-discrete, false, false≢true, true
 from std.HLevel use Stable, dec→stable
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -48,11 +48,11 @@ plus_zero = fin false 0 (pos 0)
 abbrev pub IsFrom : (lo hi x : Float) → Type 0
 IsFrom lo hi x = IsFinite x × lo ≤ᶠ x × x ≤ᶠ hi
 
-pub true_of_T : (b : Bool) → T b → b ≡ true
+pub true_of_T : (b : Bol) → T b → b ≡ true
 true_of_T true _ = refl
 true_of_T false h = absurd h
 
-pub T_of_true : (b : Bool) → b ≡ true → T b
+pub T_of_true : (b : Bol) → b ≡ true → T b
 T_of_true true _ = tt
 T_of_true false h = absurd (false≢true h)
 
@@ -96,8 +96,8 @@ slack f = bit (prec f +ℕ 3)
 abbrev pub Beside : ℚ → ℚ → ℝ → ℚ → Type 0
 Beside ε τ y q = (y - (rat ε * abs y + rat τ) ≤ rat q) × (rat q ≤ y + (rat ε * abs y + rat τ))
 
-unfoldable pub Loosely : Format → ℝ → Float → Type 0
-Loosely f y r =
+unfoldable pub Losely : Format → ℝ → Float → Type 0
+Losely f y r =
     ¬ ¬ ((q : ℚ) × Beside Q.𝟙 Q.𝟘 y q × Beside (slack f) (bit 1074) y q × (round_rat f q ≡ r))
 
 to_one : (e : ℕ) (y : ℝ) (q : ℚ)
@@ -117,18 +117,18 @@ to_one e y q h = go y _ _ _ h.0 h.1 (rat_mono _ _ (bit_le_one e)) (Ord.abs_nonne
 bit_nonneg : (e : ℕ) → 𝟘 {R = ℝ} ≤ rat (bit e)
 bit_nonneg e = rat_nonneg _ (QL.total _ _ (bit_pos e))
 
-pub Loosely-of_RoundsWithin : (f : Format) (e : ℕ) (y : ℝ) (r : Float)
+pub Losely-of_RoundsWithin : (f : Format) (e : ℕ) (y : ℝ) (r : Float)
     → prec f +ℕ 3 ≤ℕ e
     → RoundsWithin f e y r
-    → Loosely f y r
-unfolding RoundsWithin Loosely
-Loosely-of_RoundsWithin f e y r l h = at (RoundsWithin-fewer f _ e y r l h)
+    → Losely f y r
+unfolding RoundsWithin Losely
+Losely-of_RoundsWithin f e y r l h = at (RoundsWithin-fewer f _ e y r l h)
   where
     go : (y q w t : ℝ) → y - w ≤ q → q ≤ y + w → 𝟘 ≤ t → (y - (w + t) ≤ q) × (q ≤ y + (w + t))
     go y q w t h k p = (lin (h & p) (reify atom) unfold follows in tt,
         lin (k & p) (reify atom) unfold follows in tt)
 
-    at : RoundsWithin f (prec f +ℕ 3) y r → Loosely f y r
+    at : RoundsWithin f (prec f +ℕ 3) y r → Losely f y r
     at h n = h λ (q, w, is).
         let b = bounds_of_Within _ y q w in
         n (q, to_one _ y q b, go y _ _ _ b.0 b.1 (bit_nonneg 1074), is)
@@ -137,12 +137,12 @@ least_step : Q.◌≤◌ (Q.◌*◌ (bit 52) (least_normal binary64)) (bit 1074)
 unfolding computes
 least_step = tt
 
-pub Loosely-of_tiny : (y : ℝ) (r : Float)
+pub Losely-of_tiny : (y : ℝ) (r : Float)
     → abs y ≤ rat (least_normal binary64)
     → RoundsWithin binary64 52 y r
-    → Loosely binary64 y r
-unfolding RoundsWithin Loosely
-Loosely-of_tiny y r small h n = h λ (q, w, is).
+    → Losely binary64 y r
+unfolding RoundsWithin Losely
+Losely-of_tiny y r small h n = h λ (q, w, is).
     let b = bounds_of_Within 52 y q w in
     let step = subst (λ z. z ≤ rat (bit 1074)) (rat-mul _ _) (rat_mono _ _ least_step) in
     n (q, to_one 52 y q b,
@@ -162,19 +162,19 @@ Loosely-of_tiny y r small h n = h λ (q, w, is).
     go y q d a m t e h k s u D E A = (lin (h & D ✕ s & u & E ✕ A) (reify atom) unfold follows in tt,
         lin (k & D ✕ s & u & E ✕ A) (reify atom) unfold follows in tt)
 
-Bool_stable : (a b : Bool) → Stable (a ≡ b)
-Bool_stable a b = dec→stable (Bool-discrete a b)
+Bol_stable : (a b : Bol) → Stable (a ≡ b)
+Bol_stable a b = dec→stable (Bol-discrete a b)
 
-pub Loosely-no_nan : (f : Format) (y : ℝ) (r : Float) → Loosely f y r → NotNan r
-unfolding Loosely
-Loosely-no_nan f y r h = obtain (Bool_stable _ _) h λ (q, _, _, is).
+pub Losely-no_nan : (f : Format) (y : ℝ) (r : Float) → Losely f y r → NotNan r
+unfolding Losely
+Losely-no_nan f y r h = obtain (Bol_stable _ _) h λ (q, _, _, is).
     no_nan_of_≤ r
       (subst (λ z. z ≤ᶠ z) is (true_of_T _ (round_rat_mono f q q (Ord.≤_refl ℚ_algebra q))))
 
-pub Loosely-fits : (f : Format) (y : ℝ) (r : Float) → Loosely f y r → T (fits f r)
-unfolding Loosely
-Loosely-fits f y r h = T_of_true _ (
-    obtain (Bool_stable _ _) h
+pub Losely-fits : (f : Format) (y : ℝ) (r : Float) → Losely f y r → T (fits f r)
+unfolding Losely
+Losely-fits f y r h = T_of_true _ (
+    obtain (Bol_stable _ _) h
       λ (q, _, _, is). true_of_T _ (subst (λ z. T (fits f z)) is (round_rat-fits f q)))
 
 round_zero : (f : Format) → round_rat f Q.𝟘 ≡ plus_zero
@@ -182,17 +182,17 @@ unfolding round_rat computes
 round_zero F.binary32 = refl
 round_zero F.binary64 = refl
 
-pub Loosely-nonneg : (f : Format) (y : ℝ) (r : Float)
+pub Losely-nonneg : (f : Format) (y : ℝ) (r : Float)
     → 𝟘 ≤ y
-    → Loosely f y r
+    → Losely f y r
     → plus_zero ≤ᶠ r × (is_sign_negative r ≡ false)
-unfolding Loosely
-Loosely-nonneg f y r p h =
+unfolding Losely
+Losely-nonneg f y r p h =
     let a : abs y ≤ y = abs_le y y (go y p) (Ord.≤_refl ℝ_algebra y) in
     let at = λ (q : ℚ) (w : Beside Q.𝟙 Q.𝟘 y q). rat_reflects Q.𝟘 q (end y _ _ w.0 a) in
-    (obtain (Bool_stable _ _) h λ (q, w, _, is).
+    (obtain (Bol_stable _ _) h λ (q, w, _, is).
         subst₂ ◌≤ᶠ◌ (round_zero f) is (true_of_T _ (round_rat_mono f _ q (at q w))),
-      obtain (Bool_stable _ _) h
+      obtain (Bol_stable _ _) h
         λ (q, w, _, is). ap is_sign_negative (sym is) ∙ (shape_nonneg f q (at q w)).sign)
   where
     go : (y : ℝ) → 𝟘 ≤ y → neg y ≤ y
@@ -201,11 +201,11 @@ Loosely-nonneg f y r p h =
     end : (y a q : ℝ) → y - (𝟙 * a + 𝟘) ≤ q → a ≤ y → 𝟘 ≤ q
     end y a q h k = lin (h & k) (reify atom) unfold follows in tt
 
-pub Loosely-nonpos : (f : Format) (y : ℝ) (r : Float) → y ≤ 𝟘 → Loosely f y r → r ≤ᶠ plus_zero
-unfolding Loosely
-Loosely-nonpos f y r p h =
+pub Losely-nonpos : (f : Format) (y : ℝ) (r : Float) → y ≤ 𝟘 → Losely f y r → r ≤ᶠ plus_zero
+unfolding Losely
+Losely-nonpos f y r p h =
     let a : abs y ≤ neg y = abs_le y (neg y) (go y p).0 (go y p).1 in
-    obtain (Bool_stable _ _) h λ (q, w, _, is).
+    obtain (Bol_stable _ _) h λ (q, w, _, is).
       subst₂ ◌≤ᶠ◌ is (round_zero f)
         (true_of_T _ (round_rat_mono f q _ (rat_reflects q Q.𝟘 (end y _ _ w.1 a))))
   where
@@ -290,33 +290,33 @@ is_above_below f y q b h w = rat_reflects _ _ (
         lin (k & E ✕ l & O ✕ h & of_≡ p & of_≡ s) (reify atom) unfold follows in tt
 
 -- The last premise of each holds by `refl`, under `unfolding round_rat computes`, if the format holds b.
-pub Loosely-at_most : (f : Format) (y : ℝ) (r : Float) (b : ℚ) (hi : Float)
+pub Losely-at_most : (f : Format) (y : ℝ) (r : Float) (b : ℚ) (hi : Float)
     → y ≤ rat b
-    → Loosely f y r
+    → Losely f y r
     → round_rat f (above f b) ≡ hi
     → r ≤ᶠ hi
-unfolding Loosely
-Loosely-at_most f y r b hi p h e = obtain (Bool_stable _ _) h λ (q, _, w, is).
+unfolding Losely
+Losely-at_most f y r b hi p h e = obtain (Bol_stable _ _) h λ (q, _, w, is).
     subst₂ ◌≤ᶠ◌ is e (true_of_T _ (round_rat_mono f q _ (is_below_above f y q b p w)))
 
-pub Loosely-at_least : (f : Format) (y : ℝ) (r : Float) (b : ℚ) (lo : Float)
+pub Losely-at_least : (f : Format) (y : ℝ) (r : Float) (b : ℚ) (lo : Float)
     → rat b ≤ y
-    → Loosely f y r
+    → Losely f y r
     → round_rat f (below f b) ≡ lo
     → lo ≤ᶠ r
-unfolding Loosely
-Loosely-at_least f y r b lo p h e = obtain (Bool_stable _ _) h λ (q, _, w, is).
+unfolding Losely
+Losely-at_least f y r b lo p h e = obtain (Bol_stable _ _) h λ (q, _, w, is).
     subst₂ ◌≤ᶠ◌ e is (true_of_T _ (round_rat_mono f _ q (is_above_below f y q b p w)))
 
-pub Loosely-pinned : (f : Format) (y : ℝ) (r : Float) (a b : ℚ) (it : Float)
+pub Losely-pinned : (f : Format) (y : ℝ) (r : Float) (a b : ℚ) (it : Float)
     → rat a ≤ y
     → y ≤ rat b
-    → Loosely f y r
+    → Losely f y r
     → round_rat f (below f a) ≡ it
     → round_rat f (above f b) ≡ it
     → r ≡ it
-unfolding Loosely
-Loosely-pinned f y r a b it p s h d e = obtain (dec→stable (Float-discrete _ _)) h λ (q, _, w, is).
+unfolding Losely
+Losely-pinned f y r a b it p s h d e = obtain (dec→stable (Float-discrete _ _)) h λ (q, _, w, is).
     sym is
     ∙ round_rat_between f _ q _ (is_above_below f y q a p w) (is_below_above f y q b s w)
         (d ∙ sym e)

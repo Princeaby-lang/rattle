@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/Milestones.antt`.
+-- What profs need about `triples/src/Milestones.antt`.
 mod Milestones {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, ◌∗◌, ◌⊢◌
@@ -14,14 +14,14 @@ from RattleSep.Derived {𝓁} use anything
 from RattleSep.Ghost {𝓁} use agree, change, exclusive, halve, next_name
 from RattleSep.Quantifiers use for_all_facts
 from RattleSep.Script {𝓁} use both_twice, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assuming, both_objective, comm, emp_objective, first, forget,
     itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepMilestones {𝓁} use reached_objective
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use basic, entailed
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepMilestones {𝓁} use reached_objective
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use basic, entailed
 from RattleTriples.Memory {𝓁} use Machine, all_joined, obligations
 from RattleTriples.Milestones {𝓁} use
     credit, farewell, free, gone, heard, mint, posted, public, reached, receipt, visible
@@ -91,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   pub spend_credit : {W : Assertion} (i : ℕ) (m : Milestone) → Update W (credit i) (posted i m)
   unfolding credit posted
-  spend_credit i m = basic (change _ _ _ (some m)) ▸ entailed (choosing _ whole itself)
+  spend_credit i m = basic (change _ _ _ (some m)) ▸ entailed (chosing _ whole itself)
 
   pub unspent : (i : ℕ) (m : Milestone) → credit i ∗ posted i m ⊢ never
   unfolding credit posted
@@ -100,7 +100,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   pub posted_twice : (i : ℕ) (m : Milestone) → posted i m ⊢ posted i m ∗ posted i m
   unfolding posted
   posted_twice i m =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   pub posted_agree : (i : ℕ) (m n : Milestone) → posted i m ∗ posted i n ⊢ truth (m ≡ n)
   unfolding posted
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfolding credit
   draw_credit =
       for_each
-        λ n. next_name _ _ _ ⨾ comm _ _ ⨾ mono (choosing _ (suc n) itself) (choosing _ n itself)
+        λ n. next_name _ _ _ ⨾ comm _ _ ⨾ mono (chosing _ (suc n) itself) (chosing _ n itself)
 
   pub draw_first : (n : ℕ) → supply M.credits none 0 ⊢ supply M.credits none n ∗ first_credits n
   unfolding credit
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   visible_less zero n h = forget
   visible_less (suc m) zero h = absurd omega
   visible_less (suc m) (suc n) h =
-      for_each λ z. let above = z.2 in (choosing _) (z.0, z.1, omega) itself
+      for_each λ z. let above = z.2 in (chosing _) (z.0, z.1, omega) itself
 
   pub nothing_visible : emp ⊢ visible 0
   unfolding visible
@@ -133,7 +133,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   pub farewell_twice : (o : Obligation) → farewell o ⊢ farewell o ∗ farewell o
   unfolding farewell
   farewell_twice o =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   pub farewell_gone : (o : Obligation) → farewell o ⊢ gone o
   unfolding gone
@@ -143,23 +143,23 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfolding gone visible all_joined
   reached_twice (is_kept o) =
       either
-        ((for_each λ i. M.retired.twice _ _ ⨾ mono (choosing _ i itself) (choosing _ i itself))
+        ((for_each λ i. M.retired.twice _ _ ⨾ mono (chosing _ i itself) (chosing _ i itself))
           ⨾ mono (on_left _) (on_left _))
         (farewell_twice o ⨾ mono (on_right _) (on_right _))
   reached_twice (is_leaving t) =
-      for_each λ z. farewell_twice z.0 ⨾ mono (choosing _ z itself) (choosing _ z itself)
+      for_each λ z. farewell_twice z.0 ⨾ mono (chosing _ z itself) (chosing _ z itself)
   reached_twice are_joined =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
   reached_twice (is_visible zero) = add_emp
   reached_twice (is_visible (suc n)) = for_each λ z.
       halve _ _ _ _
-      ⨾ mono (choosing _ (z.0, half z.1, z.2) itself) (choosing _ (z.0, half z.1, z.2) itself)
+      ⨾ mono (chosing _ (z.0, half z.1, z.2) itself) (chosing _ (z.0, half z.1, z.2) itself)
   reached_twice (is_noticed i m) = posted_twice _ _
   reached_twice no_milestone = anything
 
   pub public_twice : (n : ℕ) (m : Milestone) → public n m ⊢ public n m ∗ public n m
   public_twice n m =
-      for_each λ i. posted_twice _ _ ⨾ mono (choosing _ i itself) (choosing _ i itself)
+      for_each λ i. posted_twice _ _ ⨾ mono (chosing _ i itself) (chosing _ i itself)
 
   pub receipt_twice : (o : Obligation) → receipt o ⊢ receipt o ∗ receipt o
   receipt_twice o =

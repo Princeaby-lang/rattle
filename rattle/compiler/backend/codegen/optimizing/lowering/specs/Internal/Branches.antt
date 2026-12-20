@@ -19,7 +19,7 @@ from Rattle.to_mid.specs.Internal.Moves use Advances, HasScratch, Moves, Nowhere
 from Rattle.to_mid.specs.Internal.Temporaries use World, count
 from Rattle.to_mid.types use builder-Builder as Builder, value-Piece as Piece
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -41,19 +41,19 @@ abbrev pub Quietly : Reckoning → Outcome
 Quietly Gives world regs new_regs new_bytes =
     (new_bytes ≡ world.memory.at) × Gives world regs new_regs
 
-pub record AreKept (old new : Builder) (writes : ℕ → Bool) (regs new_regs : Regs) : Type 0 where
+pub record AreKept (old new : Builder) (writes : ℕ → Bol) (regs new_regs : Regs) : Type 0 where
   pub each : (register : ℕ)
       → (register < count old) ⊎ (count new ≤ register)
       → writes register ≡ false
       → new_regs register ≡ regs register
 
 abbrev pub Reckons :
-    (old new : Builder) (writes : ℕ → Bool) (Needs : World → Regs → Type 0) → Reckoning → Type 0
+    (old new : Builder) (writes : ℕ → Bol) (Needs : World → Regs → Type 0) → Reckoning → Type 0
 Reckons old new writes Needs Gives = Moves old new (λ _. writes) Nowhere Needs (Quietly Gives)
 
 -- Where the code ends: past its last line, or at the block that it leaves for.
 abbrev pub EndsAt :
-    (old new : Builder) (writes : ℕ → Bool) (May : World → Regs → ℕ → Type 0) (Stays : Reckoning)
+    (old new : Builder) (writes : ℕ → Bol) (May : World → Regs → ℕ → Type 0) (Stays : Reckoning)
     (Leaves : Outcome) (to there : Code)
     → World
     → Regs
@@ -67,13 +67,13 @@ EndsAt old new writes May Stays Leaves to there world regs s now =
       s now
     ⊎ IsAtIn world.area there
         (λ new_regs new_bytes.
-          Spares old new world.area world.room writes (May world regs) regs world.memory.at new_regs
+          Spares old new world.area world.rom writes (May world regs) regs world.memory.at new_regs
             new_bytes
           × Leaves world regs new_regs new_bytes)
         s now
 
 -- The code takes a step. It may have written memory only if it leaves.
-pub record Branches (old new : Builder) (exit : Label) (writes : ℕ → Bool)
+pub record Branches (old new : Builder) (exit : Label) (writes : ℕ → Bol)
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0) (Stays : Reckoning)
     (Leaves : Outcome) : Type 0 where
   pub advances : Advances old new

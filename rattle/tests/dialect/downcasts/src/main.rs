@@ -39,7 +39,7 @@ fn turn_off(value: &mut dyn Any) {
     }
 }
 
-fn is_point<T: Any>(_value: &T) -> bool {
+fn is_point<T: Any>(_value: &T) -> bol {
     TypeId::of::<T>() == TypeId::of::<Point>()
 }
 

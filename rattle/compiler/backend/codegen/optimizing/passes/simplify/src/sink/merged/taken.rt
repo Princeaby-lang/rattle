@@ -4,7 +4,7 @@
 //! Whether a new line gives a register the number that it holds, or a store the bytes that it had.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS, REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
 ghost {
   from Rattle.simplify.specs.Checks.Sharing use
     HalvesOf, InRegs, Joins, RaisedIn, Ready as Ready_, ShiftedTo, StoresPart, TakesHere
@@ -23,8 +23,8 @@ use support::word;
 impl Here<'_> {
     /// The fact of the word that `shifted` holds from the part's lane up.
     fn shifted_to(&self, shifted: Reg, part: Operand, list: &mut Regs) -> Option<Fact>
-        requires { Ready_ self.now × (shifted.id < REGS) × Room_ list.old }
-        ensures { Room_ list.new × IfSome result (ShiftedTo self.now shifted part) }
+        requires { Ready_ self.now × (shifted.id < REGS) × Rom_ list.old }
+        ensures { Rom_ list.new × IfSome result (ShiftedTo self.now shifted part) }
     {
         let (word, rhs) = dropped(self.line_of(reg(shifted), list)?)?;
         let it = self.fact_of(word)?;
@@ -51,8 +51,8 @@ impl Here<'_> {
 
     /// A fact by which the low bits of `src` are those of the part.
     fn holding(&self, src: Reg, part: Operand, list: &mut Regs) -> Option<Fact>
-        requires { Ready_ self.now × (src.id < REGS) × Room_ list.old }
-        ensures { Room_ list.new × IfSome result (ShiftedTo self.now src part) }
+        requires { Ready_ self.now × (src.id < REGS) × Rom_ list.old }
+        ensures { Rom_ list.new × IfSome result (ShiftedTo self.now src part) }
     {
         if let Some(it) = self.low_as(src, part) {
             return Some(it);
@@ -61,16 +61,16 @@ impl Here<'_> {
     }
 
     fn raised_in(&self, a: Operand, list: &mut Regs) -> Option<Operand>
-        requires { Ready_ self.now × InRegs a × Room_ list.old }
-        ensures { Room_ list.new × IfSome result (RaisedIn self.now a) }
+        requires { Ready_ self.now × InRegs a × Rom_ list.old }
+        ensures { Rom_ list.new × IfSome result (RaisedIn self.now a) }
     {
         raised(self.line_of(a, list)?)
     }
 
     /// The numbers that are the low and the high half of the register's word.
     fn halves_of(&self, whole: Reg, list: &mut Regs) -> Option<(Operand, Operand)>
-        requires { Ready_ self.now × (whole.id < REGS) × Room_ list.old }
-        ensures { Room_ list.new × IfSome result (HalvesOf self.now whole) }
+        requires { Ready_ self.now × (whole.id < REGS) × Rom_ list.old }
+        ensures { Rom_ list.new × IfSome result (HalvesOf self.now whole) }
     {
         let (x, y) = joined(self.line_of(reg(whole), list)?)?;
         if let Some(high) = self.raised_in(y, list) {
@@ -80,9 +80,9 @@ impl Here<'_> {
         Some((y, high))
     }
 
-    fn joins(&self, whole: Reg, src: Operand, list: &mut Regs) -> bool
-        requires { Ready_ self.now × (whole.id < REGS) × InRegs src × Room_ list.old }
-        ensures { Room_ list.new × (T result → Joins self.now whole src) }
+    fn joins(&self, whole: Reg, src: Operand, list: &mut Regs) -> bol
+        requires { Ready_ self.now × (whole.id < REGS) × InRegs src × Rom_ list.old }
+        ensures { Rom_ list.new × (T result → Joins self.now whole src) }
     {
         let Some(line) = self.line_of(src, list) else {
             return false;
@@ -96,9 +96,9 @@ impl Here<'_> {
         self.lends(from, low, a, true, list) && self.lends(from, high, b, false, list)
     }
 
-    pub fn takes(&self, list: &mut Regs) -> bool
-        requires { Ready_ self.now × (self.now.at.row < self.now.g.now.ninsts) × Room_ list.old }
-        ensures { Room_ list.new × (T result → TakesHere self.now) }
+    pub fn takes(&self, list: &mut Regs) -> bol
+        requires { Ready_ self.now × (self.now.at.row < self.now.g.now.ninsts) × Rom_ list.old }
+        ensures { Rom_ list.new × (T result → TakesHere self.now) }
     {
         let inst = self.g.insts[self.at.row];
         match inst {
@@ -122,11 +122,11 @@ impl Here<'_> {
     }
 
     /// Whether the row stores the number of the source's row `x` from its word.
-    pub fn stores_part(&self, f: &Func, x: usize, list: &mut Regs) -> bool
+    pub fn stores_part(&self, f: &Func, x: usize, list: &mut Regs) -> bol
         requires {
-            Ready_ self.now × (self.now.at.row < self.now.g.now.ninsts) × (x < INSTS) × Room_ list.old
+            Ready_ self.now × (self.now.at.row < self.now.g.now.ninsts) × (x < INSTS) × Rom_ list.old
         }
-        ensures { Room_ list.new × (T result → StoresPart self.now f.now x) }
+        ensures { Rom_ list.new × (T result → StoresPart self.now f.now x) }
     {
         let (old, new) = (f.insts[x], self.g.insts[self.at.row]);
         let Inst::Store { w, addr, src } = old else {

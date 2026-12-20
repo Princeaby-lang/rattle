@@ -27,7 +27,7 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, left_of, nil, number, number_of, pair, right_of
 from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Observations.Tracking {𝓁} use tracks
-from RattleOwnership.Proofs.Lifetime use ⊑_parent
+from RattleOwnership.Profs.Lifetime use ⊑_parent
 from RattleOwnership.References use mut
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -37,11 +37,11 @@ from RattleSep.Ghost {𝓁} use agree, change, exclusive, halve, rejoin
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use refute, ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assuming, comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Tests use T
 from RattleTypes.Alive {𝓁} use atom_ends, atom_join, atom_split, dead_by_atom
@@ -53,8 +53,8 @@ from RattleTypes.Rules.Inclusion {𝓁} use Fractional
 from RattleTypes.Rules.Loans {𝓁} use new_atom
 from RattleTypes.Rules.Ownership {𝓁} use share, shared_twice
 from RattleTypes.Setting {𝓁} use ghost_variable
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
   abbrev pub whole_key : Assertion
   whole_key = ghost_variable c.key whole nil
 
-  abbrev when : (is_writing : Bool) → ℕ → Assertion
+  abbrev when : (is_writing : Bol) → ℕ → Assertion
   when b weight = mean (cond b (fvariable c.key whole nil) (with_readers T c weight))
 
   phase_laws : (ν γ : ℕ) → Fractional (fphase c ν γ)
@@ -105,7 +105,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
       ⋆ fafter_readers T c z.0)
 
   of_any_value : (x : Model) (count : ℕ) → readers_of x count ⊢ readers count
-  of_any_value x _ = for_each λ z. choosing _ (z.0, z.1, x) itself
+  of_any_value x _ = for_each λ z. chosing _ (z.0, z.1, x) itself
 
   phase_of : (G : Assertion) (σ : Token)
       → σ.lifetime ⊑ c.lifetime
@@ -128,10 +128,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
         (referent_at T c.referent x c.value ⨾ mono (place_lent x c.value T) itself)
     update [ "opened", "place", "theirs" ] [ "borrow", "later", "alive" ] (
         lend_one G (tracks c.referent x) σ referent (flent_place T whole x c.value)
-          (⊑_parent {a = ν} {α = c.lifetime}) (choosing _ x (mono (lent_place x c.value T) itself)))
+          (⊑_parent {a = ν} {α = c.lifetime}) (chosing _ x (mono (lent_place x c.value T) itself)))
     update [ "borrow" ] [ "shared" ] (share _ _ T whole x c.value)
     have [ "mine", "later" ] [ "later" ]
-        (assuming _ _ content (assoc _ _ _ ⨾ choosing _ x (mono itself (applied _))))
+        (assuming _ _ content (assoc _ _ _ ⨾ chosing _ x (mono itself (applied _))))
     have [ "atom", "phase", "keys", "shared", "later" ] [ "state" ] (
         assuming _ whole_key (readers_of x 0) (
           comm _ _
@@ -139,7 +139,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
             from [ "key", "atom", "phase", "keys", "rest" ]
             have [ "atom", "phase", "key" ] [ "phase" ] itself
             have [ "phase", "keys" ] [ "counted" ] (none_out (fphase c ν γ) γ)
-            exact [ "counted", "rest" ] (choosing _ (ν, γ) itself)))
+            exact [ "counted", "rest" ] (chosing _ (ν, γ) itself)))
     finish [ "state", "alive" ] itself
 
   new_phase : (G : Assertion) (σ : Token)
@@ -164,7 +164,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
     have [ "counted" ] [ "counted", "piece" ] (count_up (phase_laws z.0 z.1) z.1 count)
     have [ "shared" ] [ "shared", "mine" ] (shared_twice _ _ _ _)
     have [ "counted", "shared", "later" ] [ "state" ] itself
-    exact [ "state", "piece", "mine" ] (mono (choosing _ z itself) (choosing _ z itself))
+    exact [ "state", "piece", "mine" ] (mono (chosing _ z itself) (chosing _ z itself))
 
   pub reader_enters : emp ⊢ mean (fto_enter (by_weight T c) reader_load fa_reader)
   reader_enters = for_all λ (n, is_light).
@@ -175,7 +175,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
         ⨾ one_more_reader n
         ⨾ mono (along readers more ⨾ from_readers (n + 1) (omega only is_light)) itself)
 
-  one_less_reader : (ν γ weight : ℕ) (b : Bool)
+  one_less_reader : (ν γ weight : ℕ) (b : Bol)
       → when b weight ∗ piece (fphase c ν γ) γ
         ⊢ exists λ (z : (left : ℕ) × (suc left ≡ weight)). readers z.0
   one_less_reader _ _ _ true = by do
@@ -203,7 +203,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
           e)
     have [ "counted", "piece" ] [ "counted" ] (count_down (phase_laws z.0 z.1) z.1 count)
     left ← obtain "counted" itself
-    exact [ "counted", "rest" ] (choosing _ left (choosing _ z itself))
+    exact [ "counted", "rest" ] (chosing _ left (chosing _ z itself))
 
   pub reader_leaves : (ν γ : ℕ) → piece (fphase c ν γ) γ ⊢ mean (fto_leave (by_weight T c) 0)
   reader_leaves ν γ = for_all λ (n, is_small). assuming _ (kept (n + 1)) (kept n) (
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
           have [ "counted" ] [ "atom", "phase", "key" ] (all_back (phase_laws z.0 z.1) z.1)
           exact [ "key", "atom", "phase", "later" ] (
               mono (along (λ b. when b weight) is_writing)
-                (choosing _ (z.0, pair (number z.0) (number z.1)) itself)))
+                (chosing _ (z.0, pair (number z.0) (number z.1)) itself)))
 
   pub starts_writing : mean fa_writer ⇛ content ∗ whole_phase
   starts_writing = by do
@@ -271,8 +271,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (c : Content) where
     have [ "counted" ] [ "counted", "piece" ] (count_up (phase_laws z.0 z.1) z.1 0)
     have [ "shared" ] [ "shared", "mine" ] (shared_twice _ _ _ _)
     have [ "counted", "shared", "later" ] [ "state" ]
-        (choosing _ z itself ⨾ of_any_value x 1 ⨾ from_readers 1 omega)
-    exact [ "state", "piece", "mine" ] (mono itself (choosing _ z itself))
+        (chosing _ z itself ⨾ of_any_value x 1 ⨾ from_readers 1 omega)
+    exact [ "state", "piece", "mine" ] (mono itself (chosing _ z itself))
 
   pub writer_reads : (σ : Token)
       → σ.lifetime ⊑ c.lifetime

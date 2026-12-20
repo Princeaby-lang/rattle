@@ -4,13 +4,13 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Bitset {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_or, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
-from Rattle.bits_theory.specs.Lemmas.Loops use beyond, either, upto
+from Rattle.bits_theory.specs.Lemmas.Lops use beyond, either, upto
 from Rattle.bits_theory.specs.Lemmas.Sets use added, empty, one_bit, removed, tested, within
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.support.crate.needs {𝓁} as goal
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Rules use bounds as rules
 from native.List use get_or, get_or-set_same, length, length-set, set
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
@@ -27,19 +27,19 @@ bitset-add-returns known =
                 ((1 * 2 ^ (known.args.x % 64)) % 18446744073709551616))),
           refl))
 
-pub bitset-clear-loop-i-preserved : goal.bitset-clear-loop-i-preserved-goal
-bitset-clear-loop-i-preserved known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    loops.ranged_at (known.loop-i.i + 1) grind_qf (record {
+pub bitset-clear-lop-i-preserved : goal.bitset-clear-lop-i-preserved-goal
+bitset-clear-lop-i-preserved known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    lops.ranged_at (known.lop-i.i + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_1 = sym (
-            bridge.element_is known.loop-i.set known.loop-i.i known.element-set.value 0
+            bridge.element_is known.lop-i.set known.lop-i.i known.element-set.value 0
               known.element-set.is) in
-          let s = known.loop-i.set in
-          let i = known.loop-i.i in
+          let s = known.lop-i.set in
+          let i = known.lop-i.i in
           bridge.but known.len.result (
             simp (known.len.ensures.value, same_1) ((simp length-set omega, simp length-set omega,
                   upto (λ k. get_or (set s i 0) k 0 ≡ 0) i
@@ -55,9 +55,9 @@ bitset-clear-loop-i-preserved known =
 
 pub bitset-clear-returns : goal.bitset-clear-returns-goal
 bitset-clear-returns known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let s = known.loop-i.set in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let s = known.lop-i.set in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-set)
         (empty s λ k.
@@ -70,34 +70,34 @@ bitset-clear-returns known =
               (beyond s k),
           refl))
 
-pub bitset-copy-loop-i-preserved : goal.bitset-copy-loop-i-preserved-goal
-bitset-copy-loop-i-preserved known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    loops.ranged_at (known.loop-i.i + 1) grind_qf (record {
+pub bitset-copy-lop-i-preserved : goal.bitset-copy-lop-i-preserved-goal
+bitset-copy-lop-i-preserved known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    lops.ranged_at (known.lop-i.i + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_1 = sym (
-            bridge.element_is known.args.from.now known.loop-i.i known.element-from.value 0
+            bridge.element_is known.args.from.now known.lop-i.i known.element-from.value 0
               known.element-from.is) in
           let same_2 = sym (
-            bridge.element_is known.loop-i.into known.loop-i.i known.element-into.value 0
+            bridge.element_is known.lop-i.into known.lop-i.i known.element-into.value 0
               known.element-into.is) in
           let from = known.args.from.now in
-          let v = get_or from known.loop-i.i 0 in
+          let v = get_or from known.lop-i.i 0 in
           bridge.but known.len.result (
             simp (known.len.ensures.value, same_1, same_2) ((simp length-set omega,
                   simp length-set omega,
-                  upto (λ k. get_or (set known.loop-i.into known.loop-i.i v) k 0 ≡ get_or from k 0)
-                    known.loop-i.i
+                  upto (λ k. get_or (set known.lop-i.into known.lop-i.i v) k 0 ≡ get_or from k 0)
+                    known.lop-i.i
                     (λ k h.
-                      get_or-set_other known.loop-i.into known.loop-i.i k v 0 omega
+                      get_or-set_other known.lop-i.into known.lop-i.i k v 0 omega
                       ∙ ((simp (known.len.ensures.value, same_1, same_2) at
                           (bridge.beside known.len.result i-holds)).0
                         ).2
                           k h)
-                    (get_or-set_same known.loop-i.into known.loop-i.i v 0 omega)),
+                    (get_or-set_same known.lop-i.into known.lop-i.i v 0 omega)),
                 refl));
     })
 
@@ -110,8 +110,8 @@ bitset-has-returns known =
 
 pub bitset-is_subset-returns : goal.bitset-is_subset-returns-goal
 bitset-is_subset-returns known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (λ t. within _ _ λ k h.

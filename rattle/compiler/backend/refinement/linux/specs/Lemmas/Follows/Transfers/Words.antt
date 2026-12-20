@@ -10,7 +10,7 @@ from RattleLanguage.Options use all
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleThreads.Kernel use bytes_in
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Init use ◌∈◌
 use X86.Std.BitVec
@@ -20,10 +20,10 @@ from X86User.Linux.External.Marshal use forSignal
 from X86User.Linux.External.Signature use Param, Param-truncate
 from X86User.Linux.Monad use errnoOf, isErrno, negErrno
 from X86User.Machine.Interface use U64
-from native.Bool use ltb
+from native.Bol use ltb
 use native.List as Lists
 from native.List use get_or, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -66,7 +66,7 @@ pub numbers_are_bytes : (bytes : List Byte) → all (λ n. ltb n 256) (numbers b
 numbers_are_bytes [] = refl
 numbers_are_bytes (first ∷ rest) = grind_qf (toNat_lt first, numbers_are_bytes rest)
 
-pub or_false : (test : Bool) → test ≡ true → test || false ≡ true
+pub or_false : (test : Bol) → test ≡ true → test || false ≡ true
 or_false _ holds = grind_qf
 
 pub take_all :
@@ -77,10 +77,10 @@ take_all (suc _) [] _ = refl
 take_all (suc count) (first ∷ rest) few = ap (first ∷◌) (take_all count rest (omega few))
 
 -- Linux's error numbers and results are the ones that MIR's rows allow.
-pub is_allowed : (is_any : Bool) (Succeeds : ℕ → Bool) (result : U64)
+pub is_allowed : (is_any : Bol) (Succeeds : ℕ → Bol) (result : U64)
     → (isErrno result ≡ false
         → (is_any ≡ false → toNat result < 2 ^ 63) × (Succeeds (toNat result) ≡ true))
-    → (elim (from_bits i64 (toNat result)) as (λ _. Bool) [
+    → (elim (from_bits i64 (toNat result)) as (λ _. Bol) [
       | pos count ↦ Succeeds count
       | negsuc error ↦ is_any || ltb error 4095
     ])
@@ -88,33 +88,33 @@ pub is_allowed : (is_any : Bool) (Succeeds : ℕ → Bool) (result : U64)
 unfolding isErrno
 is_allowed _ _ result succeeds = grind_qf (toNat_lt result)
 
-pub none_at : {A : Type 0} (test : A → Bool) (items : List A) (index : ℕ)
+pub none_at : {A : Type 0} (test : A → Bol) (items : List A) (index : ℕ)
     → List.any items test ≡ false
     → get_or (map test items) index false ≡ false
 none_at _ [] _ _ = refl
 none_at _ (_ ∷ _) zero never = grind_qf only never
 none_at test (_ ∷ rest) (suc index) never = none_at test rest index (grind_qf only never)
 
-pub either_way : (test goal : Bool) → test || goal ≡ true → not test || goal ≡ true → goal ≡ true
+pub either_way : (test goal : Bol) → test || goal ≡ true → not test || goal ≡ true → goal ≡ true
 either_way true _ _ holds = holds
 either_way false _ holds _ = holds
 
-pub by_less : (goal is_skipped first second : Bool)
+pub by_less : (goal is_skipped first second : Bol)
     → goal || not ((is_skipped || first) && second) ≡ true
     → goal || not (first && second) ≡ true
 by_less _ _ _ _ holds = grind_qf only holds
 
 -- ## Long lists
 
-pub of_member : {A : Type 0} (test : A → Bool) {it : A} (items : List A)
+pub of_member : {A : Type 0} (test : A → Bol) {it : A} (items : List A)
     → it ∈ items
     → all test items ≡ true
     → test it ≡ true
 of_member _ _ ◌∈◌.head each = grind_qf only each
 of_member test (_ ∷ rest) (◌∈◌.tail member) each = of_member test rest member (grind_qf only each)
 
--- All the rows at once are too much for the tactic.
-in_two : {A : Type 0} (test : A → Bool) (count : ℕ) (items : List A)
+-- All the rows at once are to much for the tactic.
+in_two : {A : Type 0} (test : A → Bol) (count : ℕ) (items : List A)
     → all test (Lists.take count items) ≡ true
     → all test (Lists.drop count items) ≡ true
     → all test items ≡ true
@@ -128,7 +128,7 @@ past_chunks (suc count) items = past_chunks count (Lists.drop 15 items)
 abbrev chunk : {A : Type 0} (index : ℕ) → List A → List A
 chunk index items = Lists.take 15 (past_chunks index items)
 
-pub by_chunks : {A : Type 0} (test : A → Bool) (count : ℕ) (items : List A)
+pub by_chunks : {A : Type 0} (test : A → Bol) (count : ℕ) (items : List A)
     → all test (past_chunks count items) ≡ true
     → ((n : ℕ) → n < count → all test (chunk n items) ≡ true)
     → all test items ≡ true
@@ -137,7 +137,7 @@ by_chunks test (suc count) items rest each = in_two test 15 items (each 0 omega)
     by_chunks test count (Lists.drop 15 items) rest
       λ n is_early. each (suc n) (omega only is_early))
 
-pub one_by_one : {A : Type 0} (test : A → Bool) (count : ℕ) (items : List A)
+pub one_by_one : {A : Type 0} (test : A → Bol) (count : ℕ) (items : List A)
     → ((k : ℕ) → k < count → all test (Lists.take 1 (Lists.drop k items)) ≡ true)
     → all test (Lists.take count items) ≡ true
 one_by_one test (suc count) (_ ∷ rest) each =

@@ -18,35 +18,35 @@ from RattleLanguage.Layout use Layout, layout_of
 use RattleLanguage.MemoryOp as Memory
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, find_static
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use
     Body, Function, Impl, ImplConstant, Local, Static, StaticId, TermIndex, TraitId, Ty, assign,
-    bool, const_parameter, constant, copy, deref, forwarded, in_static, int, isize, load,
+    bol, const_parameter, constant, copy, deref, forwarded, in_static, int, isize, load,
     local_types, raw_pointer, return, skip, type_overflow, u64, usize, ◌⨾◌
 from RattleLanguage.Target use address_space, unsigned_word, word_bytes, x86_64
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, a_const, as_const, concrete_type, from_args, lookup,
+    Concrete, Declarations, Environment, a_const, as_const, concrete_type, from_args, lokup,
     same_type, to_args, witness_of
 from RattleLanguage.Value use Pointer, Value, fits, ptr, width
 from RattleMirOptimizer.Constants use
     Fetches, IsConstant, IsListed, IsResolved, as_number, as_scalar, by_loading, is_plain
 from RattleMirOptimizer.Copying use Starts
-from RattleMirOptimizer.Proofs.Copying.Calls use after_prologue, after_prologue-starts
-from RattleMirOptimizer.Proofs.Locals.Numbers use int_constant, word_of
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost, at_most_none, at_most_refl
-from RattleMirOptimizer.Proofs.Locals.Simplify use update_same
-from RattleMirOptimizer.Proofs.Locals.Simulation use
+from RattleMirOptimizer.Profs.Copying.Calls use after_prologue, after_prologue-starts
+from RattleMirOptimizer.Profs.Locals.Numbers use int_constant, word_of
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost, at_most_none, at_most_refl
+from RattleMirOptimizer.Profs.Locals.Simplify use update_same
+from RattleMirOptimizer.Profs.Locals.Simulation use
     Fits, finish_with-fits, refines_action, refines_at, refines_write
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Refinement use
     drop_expected, expect_answer, refines_after, refines_bind, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Expected use Expected, IsFixed, context_for
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleMirOptimizer.Profs.Refinement.Expected use Expected, IsFixed, context_for
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind, trigger-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind, trigger-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff, leb, ltb
+from native.Bol use eqb, eqb-eq-true_iff, leb, ltb
 from native.List use get_elem?
-from std.Bool use cond, false≢true, true, ◌&&◌
+from std.Bol use cond, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -144,7 +144,7 @@ starts_closed declarations ty bits is = record { has_terms = refl; has_layouts =
     by_type : (own : Ty)
         → is_plain own ≡ true
         → can_start (context_for declarations []) (returning_only own bits) ≡ true
-    by_type bool _ = refl
+    by_type bol _ = refl
     by_type (int _) _ = refl
     by_type usize _ = refl
     by_type isize _ = refl
@@ -172,7 +172,7 @@ mod _ (setting : Setting) (declarations : Declarations) (statics : List Static)
         → scalar_value (context_for declarations []) ty bits ≡ scalar_value context ty bits
 
   plain : (ty : Ty) → is_plain ty ≡ true → Plain ty
-  plain bool _ = record {
+  plain bol _ = record {
     own = _;
     layout = _;
     is_closed = λ _. refl;
@@ -430,7 +430,7 @@ mod _ (setting : Setting) (declarations : Declarations) (statics : List Static)
       refines_at refl
         ((λ i. run_body context (local_types f) (it.only_reads i) l)
           ∙ reads_held (local_types f) it.x it.witness it.trait it.index it.own it.held l
-              it.has_type (lookup terms it.witness) it.is_held)
+              it.has_type (lokup terms it.witness) it.is_held)
         (fetching_refines (local_types f) it.x it.fetches l)
 
   pub resolving_refines : {f : Function} {body : Body} {arguments : List Concrete}
@@ -441,11 +441,11 @@ mod _ (setting : Setting) (declarations : Declarations) (statics : List Static)
           (after_prologue declarations (record f { body = body }) arguments values result)
           (after_prologue declarations f arguments values result)
   resolving_refines {f} {body} {arguments} starts it values result =
-      let too : Starts declarations (record f { body = body }) arguments terms = record {
+      let to : Starts declarations (record f { body = body }) arguments terms = record {
         has_terms = starts.has_terms;
         has_layouts = starts.has_layouts;
       } in
-      refines_at (after_prologue-starts too values result)
+      refines_at (after_prologue-starts to values result)
         (after_prologue-starts starts values result)
         (refines_after _ λ _. refines_after _ λ l. refines_bind (resolved_body it l) λ _ flow same.
           refines_at (ap (λ own. or_fault (returned_value context f.result own)) same) refl
@@ -465,7 +465,7 @@ mod _ (setting : Setting) (declarations : Declarations) (statics : List Static)
   closed_refines {f} {arguments} ty bits is_plain starts no_parameters same it values result =
       let form = plain ty is_plain in
       let resolved = record f { body = return (constant ty bits) ⨾ skip } in
-      let too : Starts declarations resolved arguments terms = record {
+      let to : Starts declarations resolved arguments terms = record {
         has_terms = starts.has_terms;
         has_layouts = starts.has_layouts;
       } in
@@ -478,7 +478,7 @@ mod _ (setting : Setting) (declarations : Declarations) (statics : List Static)
               (or_fault (bind (form.same_value bits i) λ value. some (returning value))
                 >>= and_then λ later. pure (normally later))
               >>= λ flow. or_fault (same_ending own flow i))
-          ∙ sym (after_prologue-starts too values result))
+          ∙ sym (after_prologue-starts to values result))
         refl (resolving_refines starts it values result)
     where
       no_values : (given : List Value)

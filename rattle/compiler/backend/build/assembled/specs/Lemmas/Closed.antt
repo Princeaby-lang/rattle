@@ -16,29 +16,29 @@ from RattleLanguage.Options use all, bind, is_some
 from RattleLanguage.Syntax use
     Arms, Body, Constant, Constants, Function, FunctionRef, GenericArg, Impl, Statement, Static,
     TermIndex, aggregate_constant, arm, assign, block, call, function_constant, function_pointer,
-    loop, next_constant, no_constants, otherwise, repeat_constant, seq, skip, switch, with_storage
+    lop, next_constant, no_constants, otherwise, repeat_constant, seq, skip, switch, with_storage
 from RattleLanguage.Target use x86_64
 from RattleRoutines.Pointers use
     in_arms, in_body, in_constant, in_constants, in_statement, points_only_to_mir
 from RattleRoutines.Tree use Routine
 from RattleRoutines.Verified use only_functions, with_routines
 from RattleTables.Table use IsIn, function_item, impl_item, type_item
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ (has_mir : ℕ → Bool) where
-  abbrev may_name : FunctionRef → Bool
+mod _ (has_mir : ℕ → Bol) where
+  abbrev may_name : FunctionRef → Bol
   may_name (FunctionRef.function id _) = has_mir id
   may_name _ = true
 
-  abbrev AllPass : {A : Type 0} → (A → Bool) → List A → Type 0
+  abbrev AllPass : {A : Type 0} → (A → Bol) → List A → Type 0
   AllPass {A} test list = (it : A) → IsIn it list → test it ≡ true
 
-  of_both : {A : Type 0} (test : A → Bool) (a b : Bool) (xs ys : List A)
+  of_both : {A : Type 0} (test : A → Bol) (a b : Bol) (xs ys : List A)
       → (a ≡ true → AllPass test xs)
       → (b ≡ true → AllPass test ys)
       → a && b ≡ true
@@ -48,7 +48,7 @@ mod _ (has_mir : ℕ → Bool) where
     | inr late ↦ rear (both a b holds).1 it late
   ]
 
-  of_one : {A : Type 0} (test : A → Bool) (it : A) → test it ≡ true → AllPass test [ it ]
+  of_one : {A : Type 0} (test : A → Bol) (it : A) → test it ≡ true → AllPass test [ it ]
   of_one test _ holds _ (inl same) = ap test same ∙ holds
   of_one _ _ _ _ (inr never) = absurd never
 
@@ -74,7 +74,7 @@ mod _ (has_mir : ℕ → Bool) where
           (body_passes a) (body_passes b)
     statement_passes (switch _ arms) = arms_pass arms
     statement_passes (block body) = body_passes body
-    statement_passes (loop body) = body_passes body
+    statement_passes (lop body) = body_passes body
     statement_passes _ = λ _ _ never. absurd never
 
     arms_pass : (it : Arms) → in_arms has_mir it ≡ true → AllPass may_name (arms_names it)
@@ -83,7 +83,7 @@ mod _ (has_mir : ℕ → Bool) where
           (arms_names rest) (body_passes body) (arms_pass rest)
     arms_pass (otherwise body) = body_passes body
 
-  abbrev may_hold : ℕ × List TermIndex → Bool
+  abbrev may_hold : ℕ × List TermIndex → Bol
   may_hold it = has_mir it.0
 
   mutual
@@ -108,7 +108,7 @@ skipping : (id : ℕ) (front rear : List (ℕ × Function))
     → with_id (front ++ rear) id ≡ with_id rear id
 skipping _ [] _ = λ _. refl
 skipping id (one ∷ front) rear =
-    let or_later = λ (b : Bool) (later : Option Function). elim b as (λ _. Option Function) [
+    let or_later = λ (b : Bol) (later : Option Function). elim b as (λ _. Option Function) [
       | true ↦ some one.1
       | false ↦ later
     ] in

@@ -43,16 +43,16 @@ from Rattle.mid.specs.Ops use bin, compare, div
 from Rattle.mid.types use BinOp, DivOp, UnOp
 use Rattle.o3_words.specs.Long
 from RattleLanguage.Options use ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLemmas.Words use divide
 from RattleLists.Cases use by_test
 from native.Bits use bit_or-zero
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length, length-append
 from native.Nat use div-le_self, div-zero, mod-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none, some, some-injective
@@ -356,12 +356,12 @@ never_holds {old} _ left right has which finds x y =
 
 -- ## Choices and quotients
 
-is_flag : (condition x y : ℕ) → tested condition x y ≡ of_bool (passes condition x y)
+is_flag : (condition x y : ℕ) → tested condition x y ≡ of_bol (passes condition x y)
 is_flag condition x y =
     elim (words_test condition w64 (x % 256 ^ 8) (y % 256 ^ 8))
       as (λ found.
-        elim (found >>= λ answer. some (of_bool answer)) [ some answer ↦ answer | none ↦ 0 ]
-        ≡ of_bool (elim found [ some holds ↦ holds | none ↦ false ])) [
+        elim (found >>= λ answer. some (of_bol answer)) [ some answer ↦ answer | none ↦ 0 ]
+        ≡ of_bol (elim found [ some holds ↦ holds | none ↦ false ])) [
           | some _ ↦ refl
           | none ↦ refl
         ]
@@ -414,11 +414,11 @@ count_step _ values which from (among, inside) starts appends earlier same =
     rw is
       (counts starts 8 which operator (in_known values earlier from same inside) refl is appends)
 
-abbrev is_zero : ℕ → Bool
+abbrev is_zero : ℕ → Bol
 is_zero y = passes 4 y 0
 
 abbrev never_zero : ℕ → ℕ
-never_zero y = applied BinOp.Or y (of_bool (is_zero y))
+never_zero y = applied BinOp.Or y (of_bol (is_zero y))
 
 guarded : (x y : ℕ)
     → let d = never_zero y in
@@ -459,7 +459,7 @@ pub divides_words :
     → OnTwo old new result left right over
 divides_words _ _ made tests joins does picks x y =
     then (makes_constant 0 made.0.1) (grows made, omega only)
-      (then (compares (after second, first) 8 4 (of_bool (is_zero y)) refl refl tests)
+      (then (compares (after second, first) 8 4 (of_bol (is_zero y)) refl refl tests)
         (grows tests, omega only)
         (then (combines (after (after second), first) 8 refl 1 BinOp.Or refl joins)
           (grows joins, omega only)
@@ -469,7 +469,7 @@ divides_words _ _ made tests joins does picks x y =
             (grows does, omega only)
             (so (guarded x y).1 (from_three (picks (is_zero y) 0 _) (third, after third, first))))))
 
-abbrev is_below : (x y : ℕ) → Bool
+abbrev is_below : (x y : ℕ) → Bol
 is_below x y = ltb (x % 256 ^ 8) (y % 256 ^ 8)
 
 guarded_long : (x y z : ℕ)
@@ -499,7 +499,7 @@ divides_three _ _ _ (none_made, one_made) tests (more, first_pick) (most, second
       (then (makes_constant 1 one_made.0.1) (grows one_made, omega only)
         (then
           (compares {x = x} {y = z} (after (after first), after (after third)) 8 2
-            (of_bool (is_below x z)) refl refl tests)
+            (of_bol (is_below x z)) refl refl tests)
           (grows tests, omega only)
           (then
             (from_three (first_pick (is_below x z) x 0) (first, after (after (after first)), third))
@@ -512,7 +512,7 @@ divides_three _ _ _ (none_made, one_made) tests (more, first_pick) (most, second
                 divides_long starts (after (after (after (after (after second)))), first, second)
                   (guarded_long x y z).0 does))))))
 
-one_more : (x y z : ℕ) → (x % 256 ^ 8 + of_bool (is_below y z)) % 2 ^ 64 ≡ carried x y z
+one_more : (x y z : ℕ) → (x % 256 ^ 8 + of_bol (is_below y z)) % 2 ^ 64 ≡ carried x y z
 unfolding bin compare
 one_more x y z = by_test (is_below y z) (λ is_so. rw is_so) λ is_not. rw is_not
 
@@ -537,9 +537,9 @@ pub known_pick : (b : Builder) (test on_true on_false bits : ℕ)
 known_pick b test _ _ bits given =
     (λ is_zero holds x y. serves b _ third λ it now here held.
         let same =
-          constant_number b test bits (of_bool holds) it now given here (grind_qf only held) in
+          constant_number b test bits (of_bol holds) it now given here (grind_qf only held) in
         grind_qf only (same, is_zero),
       λ is_set holds x y. serves b _ second λ it now here held.
         let same =
-          constant_number b test bits (of_bool holds) it now given here (grind_qf only held) in
+          constant_number b test bits (of_bol holds) it now given here (grind_qf only held) in
         grind_qf only (same, is_set))

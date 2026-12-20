@@ -34,7 +34,7 @@ pub(super) struct Key {
 }
 
 /// Its reading may turn on its type.
-fn wants_a_type(m: &Machine, v: Val) -> bool {
+fn wants_a_type(m: &Machine, v: Val) -> bol {
     use Kind::{Box, ExtLam, InS, VIn};
     matches!(v.tag(), Tag::Lam | Tag::Rec | Tag::Con)
         || matches!(m.kind_of(v), Some(ExtLam | InS | VIn | Box))
@@ -134,7 +134,7 @@ impl<'r, 'a, 'h> Reader<'r, 'a, 'h> {
         (self.until.is_none_or(|it| self.tc.steps() <= it)).then_some(())
     }
 
-    fn may_name(&mut self, v: Val, level: u32) -> bool {
+    fn may_name(&mut self, v: Val, level: u32) -> bol {
         let own = self.own.as_deref_mut();
         own.is_none_or(|it| it.may_name(self.tc, v, level))
     }
@@ -346,7 +346,7 @@ impl<'r, 'a, 'h> Reader<'r, 'a, 'h> {
         let m = &mut *self.tc.m;
         let dom = m.pi_dom(v);
         let dom = m.open(dom);
-        if let View::ProofSort(_) = m.view(dom) {
+        if let View::ProfSort(_) = m.view(dom) {
             return self.as_it_stands(d, v, Val::NONE);
         }
         let x = m.read_variable(d, dom).1;

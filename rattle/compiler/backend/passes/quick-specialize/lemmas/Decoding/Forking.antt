@@ -43,7 +43,7 @@ from Rattle.specializer_rules.specs.Lemmas.Building.Listing use row_is
 from Rattle.specializer_rules.specs.Lemmas.Building.Switching use switch_opens
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Branching use
     assigns_in_arm, can_fork, fork_assigns, fork_of, has_key, keyed, known_arm, read_arm
-from Rattle.specializer_rules.specs.Lemmas.Decoding.Doomed use ReadsFirst
+from Rattle.specializer_rules.specs.Lemmas.Decoding.Domed use ReadsFirst
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use at_next, one_then, then_stays
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Statements use has_read, reading, starting
 use Rattle.specializer_rules.specs.Lemmas.Scoping
@@ -51,19 +51,19 @@ from Rattle.specializer_rules.specs.Lemmas.Visiting.Switches use constant_key
 from Rattle.specializer_rules.specs.Moves use
     ArmOpened, Fork, IsSwitching, SwitchClosed, in_arm, joined, marker, unknown
 from Rattle.specializer_rules.specs.Scoping use IfRow, IsFree, IsScoping
-from RattleDenotation.Context use as_bool
+from RattleDenotation.Context use as_bol
 from RattleDenotation.Denotation use Flow
 from RattleDenotation.Expressions use Locals
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Declarations
 from RattleLists.Elements use at_end, is_below, mapped_at, or_is, still_at
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 use RattleSpecializer.Code as Theory
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, map-append, reverse, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, none-ne-some, some, some-injective
@@ -78,11 +78,11 @@ joins_only : (V : ℕ → Type 0) (after : Option Held) (state : State)
     → HoldsOnly V (joined after state)
 joins_only V after state earlier own = by_reach state.is_reachable after earlier
   where
-    either : (test : Bool) → IfRow V (cond test state.held unknown).value
+    either : (test : Bol) → IfRow V (cond test state.held unknown).value
     either true = own
     either false = λ never. absurd (omega only never)
 
-    by_reach : (alive : Bool) (before : Option Held)
+    by_reach : (alive : Bol) (before : Option Held)
         → HoldsOnly V before
         → HoldsOnly V (joined before (record state { is_reachable = alive }))
     by_reach false _ it = it
@@ -129,7 +129,7 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
   abbrev pub InArms : (done : ℕ) → Arms → Claim
   InArms done switch scene source watched start now =
       (it : AtFork scene source watched start) (closed : State)
-      → closed.floor ≡ start.floor
+      → closed.flor ≡ start.flor
       → Foresees (in_arm scene (fork_at it closed) 0 0) now
       → IsSwitching scene (fork_at it closed) done (joined (held_after switch.after) now) now
 
@@ -240,17 +240,17 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
             ];
             free = λ it never. absurd (none-ne-some it never);
           },
-          λ scope scene source watched sees serves it closed floor _.
+          λ scope scene source watched sees serves it closed flor _.
             let (expects, is, _) = pushes scope scene source watched sees serves in
             let fork = fork_at s test value first arms d.targets it closed in
             subst (IsSwitching scene fork 0 none) (sym (is ∙ rw is_count refl)) (
               switch_opens scene it.is_world fork
                 (can_fork scene it.is_world _ _ it.accepts it.point s test value first arms it.fork
-                  it.before it.after it.runs it.listed it.has (state_of start) closed it.here floor)
+                  it.before it.after it.runs it.listed it.has (state_of start) closed it.here flor)
                 (rw (← is_count) expects)));
   }
     where
-      by_test : (is_empty : Bool) (held : ℕ)
+      by_test : (is_empty : Bol) (held : ℕ)
           → eqb start.stored.storage no_index ≡ is_empty
           → IsIn held (cond is_empty [] [ start.stored.value ] ++ [])
           → (held ≡ start.stored.value) × ¬ (start.stored.storage ≡ no_index)
@@ -309,7 +309,7 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
                         joins_only _ _ (state_of b) is_of.free earlier.orderly.scoping.recalls.held
                           it is small));
                 },
-                λ scope scene source watched sees serves it closed floor ahead.
+                λ scope scene source watched sees serves it closed flor ahead.
                   let marked = it.here.under_way.marked in
                   let fork = fork_at s test value first arms d.targets it closed in
                   let within = in_arm scene fork (length (state_of b).out) done in
@@ -332,7 +332,7 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
                   let ahead_between =
                     foreseen (earlier.trail, entered.trail) advances.lasts ahead_opened in
                   let before =
-                    switching scope scene source watched at_between served_between it closed floor
+                    switching scope scene source watched at_between served_between it closed flor
                       ahead_between in
                   let way =
                     (rw is_of.count at (opens scope scene at_opened)) fork _ before
@@ -359,7 +359,7 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
                       (way, alive, tt) (written ∙ rw is_case refl,
                         (rows_then _ _ _ advances.lasts.rows read.advances.lasts.rows,
                           whole.advances.lasts),
-                        read.advances.floor ∙ advances.floor,
+                        read.advances.flor ∙ advances.flor,
                         row_is (state_of last).out _ later found ∙ still_case ∙ is_case)
                       sees.foresees
                       (subst
@@ -410,7 +410,7 @@ mod _ (s : Mir.Statement) (test : Mir.Operand) (value first : ℕ) (arms : Mir.A
                     sees)
                   (served_before earlier.orderly (advances.own, advances.terms.graph)
                     (notes_nothing x) serves)
-                  it (state_of new) whole.advances.floor
+                  it (state_of new) whole.advances.flor
                   (foreseen (earlier.trail, whole.trail) advances.lasts ahead) in
               (closes scope scene sees fork (rw is_done at before)
                 (is_of.position ∙ sym (length-map start.out instruction_of), is_of.mark, refl)).0);
@@ -561,7 +561,7 @@ joins_at_once {start} test value bits index on_true on_false (large, own, found,
                           (record { bits = own.bits; ty = own.ty; size_of = own.size_of }) x 0 key
                           (rw is_large there) has is_key
                         ∙ has_bits in
-                      let (holds, _, small) = bind_found (as_bool x) _ is_key in
+                      let (holds, _, small) = bind_found (as_bol x) _ is_key in
                       rw (has_arm, or_is all.keys 0 0 has_key) (grind_qf only (same, small, which)),
                   it.here.is_reachable, tt));
     }

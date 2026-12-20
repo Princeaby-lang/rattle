@@ -5,10 +5,10 @@ from RattleGenerated.Prelude use ThisTarget
 mod Counted {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.lanes_theory.specs.Lane use result
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Counting use
-    Counts, CountsSmall, bytes_counted, counts_in, looked, nibbles, pairs_counted, quarters_counted,
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Counting use
+    Counts, CountsSmall, bytes_counted, counts_in, loked, nibbles, pairs_counted, quarters_counted,
     word_counted
 from Rattle.lower_theory.specs.Rules use Below
 from Rattle.machine.specs.Sizes use width
@@ -33,29 +33,29 @@ from Rattle.vector.specs.Turns.Moment use turns, value_of
 from Rattle.vector.types use groups-Group as Group
 from Rattle.vector_theory.specs.Carries use word_of
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
 
-pub rows-counted-added-loop-q-init : goal.rows-counted-added-loop-q-init-goal
-rows-counted-added-loop-q-init known = record {
+pub rows-counted-added-lop-q-init : goal.rows-counted-added-lop-q-init-goal
+rows-counted-added-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub rows-counted-added-loop-q-preserved : goal.rows-counted-added-loop-q-preserved-goal
-rows-counted-added-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub rows-counted-added-lop-q-preserved : goal.rows-counted-added-lop-q-preserved-goal
+rows-counted-added-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.borrow-fresh.new known.loop-q.e known.borrow-line.new known.loop-q.q
+      holds = (omega known.lop-q-test.is,
+          Running-more known.borrow-fresh.new known.lop-q.e known.borrow-line.new known.lop-q.q
             (lane_line known.fresh-made.result (λ i. LaneOp.Each BinOp.Add) Width.W8
               (word_in known.args.a) (word_in known.args.b))
             q-holds.1
@@ -66,19 +66,19 @@ rows-counted-added-loop-q-preserved known =
 
 pub rows-counted-added-returns : goal.rows-counted-added-returns-goal
 rows-counted-added-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let e = known.args.e.old in
     let n = known.words.result in
-    let all : known.loop-q.q ≡ n =
+    let all : known.lop-q.q ≡ n =
       omega (((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     let run = rw all at ((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).1 in
     let is_n = (simp known.end-e at (bridge.beside known.args.e.new known.words.ensures.value)).0 in
     bridge.but known.args.e.new (
       simp known.end-e
         (let (shaped, same, wrote) =
-              word_run_if e known.borrow-fresh.new known.loop-q.e known.fresh-made.result
+              word_run_if e known.borrow-fresh.new known.lop-q.e known.fresh-made.result
                 (λ i. LaneOp.Each BinOp.Add) Width.W8 _ (word_in known.args.a)
                 (word_in known.args.b) n
                 ((simp known.end-e at
@@ -92,8 +92,8 @@ rows-counted-added-returns known =
                 is_n run
                 λ fine q l.
                   let start =
-                    Fine-back e known.loop-q.e _
-                      (Added-then e known.borrow-fresh.new known.loop-q.e _ _
+                    Fine-back e known.lop-q.e _
+                      (Added-then e known.borrow-fresh.new known.lop-q.e _ _
                         ((simp known.end-e at
                           (bridge.beside known.args.e.new known.fresh-made.ensures.value.0)).0)
                         run.0)
@@ -125,22 +125,22 @@ rows-counted-by_number-returns known =
                 (used a.w e.turns i l))
               word)
 
-pub rows-counted-by_word-loop-q-init : goal.rows-counted-by_word-loop-q-init-goal
-rows-counted-by_word-loop-q-init known = record {
+pub rows-counted-by_word-lop-q-init : goal.rows-counted-by_word-lop-q-init-goal
+rows-counted-by_word-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub rows-counted-by_word-loop-q-preserved : goal.rows-counted-by_word-loop-q-preserved-goal
-rows-counted-by_word-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub rows-counted-by_word-lop-q-preserved : goal.rows-counted-by_word-lop-q-preserved-goal
+rows-counted-by_word-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.borrow-fresh.new known.loop-q.e known.borrow-line.new known.loop-q.q
+      holds = (omega known.lop-q-test.is,
+          Running-more known.borrow-fresh.new known.lop-q.e known.borrow-line.new known.lop-q.q
             (lane_line known.fresh-made.result (λ i. known.args.op) known.args.at
               (word_in known.args.a) λ i. known.args.by)
             q-holds.1
@@ -151,20 +151,20 @@ rows-counted-by_word-loop-q-preserved known =
 
 pub rows-counted-by_word-returns : goal.rows-counted-by_word-returns-goal
 rows-counted-by_word-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let e = known.args.e.old in
     let n = known.words-n.result in
-    let all : known.loop-q.q ≡ n =
+    let all : known.lop-q.q ≡ n =
       omega (((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     let run = rw all at ((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).1 in
     let is_n =
       (simp known.end-e at (bridge.beside known.args.e.new known.words-n.ensures.value)).0 in
     bridge.but known.args.e.new (
       simp known.end-e
         (let (shaped, same, wrote) =
-              word_run_if e known.borrow-fresh.new known.loop-q.e known.fresh-made.result
+              word_run_if e known.borrow-fresh.new known.lop-q.e known.fresh-made.result
                 (λ i. known.args.op) known.args.at _ (word_in known.args.a) (λ i. known.args.by) n
                 ((simp known.end-e at
                   (bridge.beside known.args.e.new known.fresh-made.ensures.value.0)).0)
@@ -177,8 +177,8 @@ rows-counted-by_word-returns known =
                 is_n run
                 λ fine q l.
                   let start =
-                    Fine-back e known.loop-q.e _
-                      (Added-then e known.borrow-fresh.new known.loop-q.e _ _
+                    Fine-back e known.lop-q.e _
+                      (Added-then e known.borrow-fresh.new known.lop-q.e _ _
                         ((simp known.end-e at
                           (bridge.beside known.args.e.new known.fresh-made.ensures.value.0)).0)
                         run.0)
@@ -290,27 +290,27 @@ rows-counted-in_bytes-returns known =
           rw (q i (rw (known.in_nibbles-low.ensures.value.0.1, t₃) l))
             (bytes_counted φ _ _ _ (p.0 i l) (p.1 i l)))
 
-half_older : (P : Operand → Type 0) (t : Bool) (x y : Operand) → P x → P y → P (half_of t x y)
+half_older : (P : Operand → Type 0) (t : Bol) (x y : Operand) → P x → P y → P (half_of t x y)
 half_older P true x y p q = q
 half_older P false x y p q = p
 
-pub rows-counted-in_half-loop-q-init : goal.rows-counted-in_half-loop-q-init-goal
-rows-counted-in_half-loop-q-init known = record {
+pub rows-counted-in_half-lop-q-init : goal.rows-counted-in_half-lop-q-init-goal
+rows-counted-in_half-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub rows-counted-in_half-loop-q-preserved : goal.rows-counted-in_half-loop-q-preserved-goal
-rows-counted-in_half-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub rows-counted-in_half-lop-q-preserved : goal.rows-counted-in_half-lop-q-preserved-goal
+rows-counted-in_half-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.borrow-fresh.new known.loop-q.e known.borrow-line.new known.loop-q.q
-            (lane_line known.fresh-made.result (λ i. LaneOp.Lookup (high_at known.args.other i))
+      holds = (omega known.lop-q-test.is,
+          Running-more known.borrow-fresh.new known.lop-q.e known.borrow-line.new known.lop-q.q
+            (lane_line known.fresh-made.result (λ i. LaneOp.Lokup (high_at known.args.other i))
               Width.W8 (λ i. half_of (high_at known.args.other i) known.args.low known.args.high)
               (word_in known.args.at))
             q-holds.1
@@ -322,21 +322,21 @@ rows-counted-in_half-loop-q-preserved known =
 
 pub rows-counted-in_half-returns : goal.rows-counted-in_half-returns-goal
 rows-counted-in_half-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let e = known.args.e.old in
     let n = known.words-n.result in
-    let all : known.loop-q.q ≡ n =
+    let all : known.lop-q.q ≡ n =
       omega (((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     let run = rw all at ((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).1 in
     let is_n =
       (simp known.end-e at (bridge.beside known.args.e.new known.words-n.ensures.value)).0 in
     bridge.but known.args.e.new (
       simp known.end-e
         (let (shaped, same, wrote) =
-              word_run_if e known.borrow-fresh.new known.loop-q.e known.fresh-made.result
-                (λ i. LaneOp.Lookup (high_at known.args.other i)) Width.W8 _
+              word_run_if e known.borrow-fresh.new known.lop-q.e known.fresh-made.result
+                (λ i. LaneOp.Lokup (high_at known.args.other i)) Width.W8 _
                 (λ i. half_of (high_at known.args.other i) known.args.low known.args.high)
                 (word_in known.args.at) n
                 ((simp known.end-e at
@@ -350,8 +350,8 @@ rows-counted-in_half-returns known =
                 is_n run
                 λ fine q l.
                   let start =
-                    Fine-back e known.loop-q.e _
-                      (Added-then e known.borrow-fresh.new known.loop-q.e _ _
+                    Fine-back e known.lop-q.e _
+                      (Added-then e known.borrow-fresh.new known.lop-q.e _ _
                         ((simp known.end-e at
                           (bridge.beside known.args.e.new known.fresh-made.ensures.value.0)).0)
                         run.0)
@@ -363,15 +363,15 @@ rows-counted-in_half-returns known =
           refl))
 
 pub rows-counted-in_nibbles-returns : goal.rows-counted-in_nibbles-returns-goal
-rows-counted-in_nibbles-returns known = ((known.looked_up.ensures.value.0.0,
-      known.looked_up.ensures.value.0.1 ∙ known.by_number-kept.ensures.value.0.1),
-    known.looked_up.ensures.value.1 ∙ known.by_number-kept.ensures.value.1,
+rows-counted-in_nibbles-returns known = ((known.loked_up.ensures.value.0.0,
+      known.loked_up.ensures.value.0.1 ∙ known.by_number-kept.ensures.value.0.1),
+    known.loked_up.ensures.value.1 ∙ known.by_number-kept.ensures.value.1,
     Words-then known.args.e.old known.borrow-by_number.new known.args.e.new known.args.a
-      known.by_number-kept.result known.looked_up.result
+      known.by_number-kept.result known.loked_up.result
       (λ φ x y. x ≡ result φ known.each.result Width.W8 y (splat_of Width.W8 15)) (λ φ. CountsSmall)
       (λ φ x y. CountsSmall x (nibbles φ y)) known.by_number-kept.ensures.value.0.1
       known.by_number-kept.ensures.value.1 known.by_number-kept.ensures.value.2
-      known.looked_up.ensures.value.2 λ φ x y z p q. rw (p, known.each.ensures.value) at q)
+      known.loked_up.ensures.value.2 λ φ x y z p q. rw (p, known.each.ensures.value) at q)
 
 pub rows-counted-in_pairs-returns : goal.rows-counted-in_pairs-returns-goal
 rows-counted-in_pairs-returns known = ((known.by_number.ensures.value.0.0,
@@ -409,7 +409,7 @@ rows-counted-in_words-returns known = ((known.by_number.ensures.value.0.0,
       known.by_number.ensures.value.2
       λ φ x y z p q. rw (q, known.vector.ensures.value) (word_counted φ y x p))
 
-table : (ρ : Regs) (t : Bool) (low high : Operand)
+table : (ρ : Regs) (t : Bol) (low high : Operand)
     → operand ρ low ≡ counts_in false
     → operand ρ high ≡ counts_in true
     → operand ρ (half_of t low high) ≡ counts_in t
@@ -423,8 +423,8 @@ kept_operand : (t : ℕ) (ρ ρ' : Regs) (x : Operand)
 kept_operand t ρ ρ' (Operand.Reg r) below old = below r.id old
 kept_operand t ρ ρ' (Operand.Imm n) below old = refl
 
-pub rows-counted-looked_up-returns : goal.rows-counted-looked_up-returns-goal
-rows-counted-looked_up-returns known =
+pub rows-counted-loked_up-returns : goal.rows-counted-loked_up-returns-goal
+rows-counted-loked_up-returns known =
     let e = known.args.e.old in
     let a = known.args.at in
     let n = words_of e.turns a.w in
@@ -468,11 +468,11 @@ rows-counted-looked_up-returns known =
               word_kept e₁ a ρ₁ ρ₂ held₁ f₁ b₂ i
                 (rw known.splat.ensures.value.2.1.0.1 (used a.w e.turns i l))
               ∙ word_kept e a ρ ρ₁ known.requires.1 f₀ b₁ i (used a.w e.turns i l)) in
-    let Half = λ (φ : Floats) (other : Bool) (d : Group) (ρ ρ' : Regs).
+    let Half = λ (φ : Floats) (other : Bol) (d : Group) (ρ ρ' : Regs).
       (i : ℕ)
       → i < n
       → ρ' (word_of (group_of d) i)
-        ≡ result φ (LaneOp.Lookup (high_at other i)) Width.W8 (counts_in (high_at other i))
+        ≡ result φ (LaneOp.Lokup (high_at other i)) Width.W8 (counts_in (high_at other i))
             (ρ (word_of (group_of a) i)) in
     let old =
       λ (x : Operand) (h : Older e₂ x) (fine : Fine e₂) (ρ ρ' : Regs)
@@ -486,7 +486,7 @@ rows-counted-looked_up-returns known =
             λ i l. word_kept e₂ a ρ₁ ρ₂ held₂ f₁ b₂ i (rw t₂ (used a.w e.turns i l)) ∙ p.2 i l),
           λ i l.
             q i (rw t₂ l)
-            ∙ ap₂ (result φ (LaneOp.Lookup (high_at true i)) Width.W8)
+            ∙ ap₂ (result φ (LaneOp.Lokup (high_at true i)) Width.W8)
                 (table ρ₁ (high_at true i) low high p.0 p.1) (p.2 i l)) in
     let second =
       Wrote-then e e₃ e₄ _ _
@@ -501,7 +501,7 @@ rows-counted-looked_up-returns known =
               ∙ p.1 i l,
             λ i l.
               q i (rw t₃ l)
-              ∙ ap₂ (result φ (LaneOp.Lookup (high_at false i)) Width.W8)
+              ∙ ap₂ (result φ (LaneOp.Lokup (high_at false i)) Width.W8)
                   (table ρ₁ (high_at false i) low high p.0.0 p.0.1) (p.0.2 i l)) in
     let shape = known.wordwise.ensures.value.0.1 ∙ known.in_half-first.ensures.value.0.1 in
     ((known.wordwise.ensures.value.0.0, shape), known.wordwise.ensures.value.1.1.0.1 ∙ t₄,
@@ -509,4 +509,4 @@ rows-counted-looked_up-returns known =
         λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q i l.
           rw (q i (rw (shape, t₄) (used a.w e.turns i l)), known.each.ensures.value, p.0 i l,
               p.1 i l)
-            (looked φ known.wordwise.result.w (eqb (i % 2) 0) (ρ (word_of (group_of a) i))))
+            (loked φ known.wordwise.result.w (eqb (i % 2) 0) (ρ (word_of (group_of a) i))))

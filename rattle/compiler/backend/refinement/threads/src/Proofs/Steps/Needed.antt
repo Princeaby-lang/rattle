@@ -5,10 +5,10 @@
 
 from RattleBehavior.Budget use new_threads
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleFunction.Simulation use State
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleMachine.Machine use running
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use ThreadId
@@ -18,19 +18,19 @@ from RattleThreads.Machine use Process, Task, entered, in_kernel
 from RattleThreads.Needs use
     IsNeeded, MaySpawn, to_advise, to_discard, to_end, to_end_thread, to_map, to_map_region,
     to_remap, to_start_thread, to_transfer, to_unmap, to_unmap_region, to_wait, to_wake, to_yield
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Past use HasPast, is_reached
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Past use HasPast, is_reached
+from RattleThreads.Profs.Protocol use
     Sequel, Serves, Spare, for_advice, for_discard, for_end, for_map, for_release, for_remap,
     for_reserve, for_spawn, for_transfer, for_unmap, for_unreserve, for_wait, for_wake, for_yield,
     may_transfer
-from RattleThreads.Proofs.Steps.Accounts use leftovers
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Steps.Accounts use leftovers
+from RattleThreads.Profs.Steps.Invariant use
     Behaves, Core, Delay, Ghost, IsIn, Premises, leaving, living, slice_of, unborn
-from RattleThreads.Proofs.Steps.Tidy use tidy_task
+from RattleThreads.Profs.Steps.Tidy use tidy_task
 from RattleThreads.Runs use AsksOnly
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -79,7 +79,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
         to_start_thread (invocation, _, is_reached past id (stands_at is_at) refl)
     serves_a_need (for_unreserve _ is_spare _) =
         let has_tried =
-          core.books.balances.has_tried id
+          core.boks.balances.has_tried id
             (index_in_bounds ghost.threads id state.thread is_in.thread) in
         let has_one = ap leftovers (is_in.has_spare ∙ ap some is_spare) in
         to_unmap_region (
@@ -90,7 +90,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
         to_unmap_region (was_spawned is_child is_in.thread)
     serves_a_need _ = to_end
 
-  pub asks_for_a_need : (task : Task processor) (will_retry : Bool)
+  pub asks_for_a_need : (task : Task processor) (will_retry : Bol)
       → Behaves given id (tidy_task task will_retry) (delays id) (now.stable id) (slice_of ghost id)
       → AsksOnly (IsNeeded (source_in given.build)) task
   asks_for_a_need (in_kernel _ _ entered) _ (living it) = serves_a_need it.is_in it.serves

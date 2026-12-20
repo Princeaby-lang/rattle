@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Wrong ways to make the loop. Each does something that its source forbids, so no statement that
+-- Wrong ways to make the lop. Each does something that its source forbids, so no statement that
 -- gives the theorem's conclusion can cover it.
 
 from Prim.Native.Nat use ℕ
@@ -17,7 +17,7 @@ from RattleGuarantees.Guarantee use main_call
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use
     Body, Function, Mode, Statement, Ty, abort, add, arm, binary, call, constant, copy, exit,
-    function, i8, loop, operand, otherwise, return, skip, strict, sub, switch, unreachable,
+    function, i8, lop, operand, otherwise, return, skip, strict, sub, switch, unreachable,
     user_abort, wrapping, ◌⨾◌
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Value
@@ -26,7 +26,7 @@ from RattleMachine.Thread use Caller, Computation
 from RattleMachineTests.Build use copy_of, fn, ◌≔◌
 from RattleMachineTests.Run use by_running, ending_from, first_memory
 from RattleMachineTests.Script use no_scripts
-from RattleMirOptimizer.Proofs.Refinement use aborting-bind
+from RattleMirOptimizer.Profs.Refinement use aborting-bind
 from RattleMirOptimizerTests.Examples use byte_type
 from RattleMirOptimizerTests.Returning use
     never_panics, never_spins, nothing_hangs, on_linux, seven_is_safe, showing
@@ -35,7 +35,7 @@ from RattleRecursionTests.Lending use lending, lending_is_safe, lends, lends_not
 from RattleRecursionTests.Safety use ends_well_is_safe
 from RattleRecursionTests.Showing use framed, may_panic, may_spin
 from RattleTrees.Node use op, ◌⊕◌
-from RattleTrees.Proofs.Tree use again, bind_assoc, iterate_unfold, node-bind, pure-bind, step-bind
+from RattleTrees.Profs.Tree use again, bind_assoc, iterate_unfold, node-bind, pure-bind, step-bind
 from RattleTrees.Tree use Tree, iterate, node, pure, step, ◌>>=◌
 from native.List use get_elem?
 from std.HLevel use ⊥_prop
@@ -102,8 +102,8 @@ swapping last =
     fn [ byte_type, byte_type, byte_type ] byte_type [ byte_type, byte_type ]
       λ n _ b fewer _. if_is n 0 (return (copy b) ⨾ skip) ⨾ less_one fewer n ⨾ last
 
-abbrev in_a_loop : Function → Function
-in_a_loop f = record f { body = loop f.body ⨾ skip }
+abbrev in_a_lop : Function → Function
+in_a_lop f = record f { body = lop f.body ⨾ skip }
 
 abbrev swaps : Code
 swaps = [
@@ -113,13 +113,13 @@ swaps = [
 
 overwriting_is_wrong : IsWrong swaps [
   (0, expecting byte_type [ 1, 5, 6 ] 5),
-  (1, in_a_loop (swapping (0 ≔ copy_of 3 ⨾ 1 ≔ copy_of 2 ⨾ 2 ≔ copy_of 1 ⨾ exit 0 ⨾ skip))),
+  (1, in_a_lop (swapping (0 ≔ copy_of 3 ⨾ 1 ≔ copy_of 2 ⨾ 2 ≔ copy_of 1 ⨾ exit 0 ⨾ skip))),
 ]
 overwriting_is_wrong = by_faulting swaps _ (seven_is_safe swaps (running swaps).config refl) refl
 
 keeping_the_order_is_wrong : IsWrong swaps [
   (0, expecting byte_type [ 1, 5, 6 ] 5),
-  (1, in_a_loop (swapping (0 ≔ copy_of 3 ⨾ exit 0 ⨾ skip))),
+  (1, in_a_lop (swapping (0 ≔ copy_of 3 ⨾ exit 0 ⨾ skip))),
 ]
 keeping_the_order_is_wrong =
     by_faulting swaps _ (seven_is_safe swaps (running swaps).config refl) refl
@@ -139,7 +139,7 @@ mod _ (ty : Ty) (operator : Mode → RattleLanguage.Syntax.BinaryOp) (last : ℕ
   abbrev gathered : Mode → Function
   gathered mode = fn [ ty, ty ] ty [ ty, ty ] λ n x fewer so_far.
       so_far ≔ operand (constant ty 0)
-      ⨾ loop (
+      ⨾ lop (
           if_is n 0 (
             so_far ≔ binary (operator mode) ty (copy so_far) (constant ty last)
             ⨾ return (copy so_far)
@@ -192,7 +192,7 @@ gathering_nothing_is_wrong : IsWrong aborts_first [
   (1,
       fn [ byte_type ] byte_type [ byte_type, byte_type ] λ n unset so_far.
         so_far ≔ operand (byte 0)
-        ⨾ loop (
+        ⨾ lop (
             if_is n 0 (abort user_abort ⨾ skip)
             ⨾ so_far ≔ binary (add wrapping) byte_type (copy so_far) (copy unset)
             ⨾ n ≔ operand (byte 0)
@@ -206,11 +206,11 @@ gathering_nothing_is_wrong = by_faulting aborts_first _ aborting_is_safe refl
 
 leaving_storage_is_wrong : IsWrong lends [
   (0, lends_nothing),
-  (1, in_a_loop (lending (0 ≔ operand (byte 0) ⨾ 1 ≔ copy_of 2 ⨾ exit 0 ⨾ skip))),
+  (1, in_a_lop (lending (0 ≔ operand (byte 0) ⨾ 1 ≔ copy_of 2 ⨾ exit 0 ⨾ skip))),
 ]
 leaving_storage_is_wrong = by_faulting lends _ lending_is_safe refl
 
--- ## A pass that always panics, and one that never leaves its loop
+-- ## A pass that always panics, and one that never leaves its lop
 
 abbrev with_body : Body → Code
 with_body body = [ (0, main), (1, fn [ byte_type ] byte_type [] λ _. body) ]
@@ -259,41 +259,41 @@ panicking_is_wrong = record {
           starts_panicking _ refl));
 }
 
-calls_to_spin : MainCalls (loop (exit 0 ⨾ skip) ⨾ skip)
+calls_to_spin : MainCalls (lop (exit 0 ⨾ skip) ⨾ skip)
 calls_to_spin = simp (pure-bind, bind_assoc, node-bind)
 
 abbrev endless : Body
-endless = loop (exit 0 ⨾ skip) ⨾ skip
+endless = lop (exit 0 ⨾ skip) ⨾ skip
 
 abbrev round : Locals → Tree (Op ⊕ Call) (Locals ⊎ Flow)
 round locals = run_body (context_of endless) [ byte_type ] (exit 0 ⨾ skip) locals >>= λ flow.
     pure (after_iteration flow)
 
-abbrev after_loop : Flow → Computation
-after_loop flow =
+abbrev after_lop : Flow → Computation
+after_lop flow =
     and_then (run_body (context_of endless) [ byte_type ] skip) flow >>= finish endless
 
 abbrev spinning : Computation
-spinning = iterate round (get_elem? [ three ]) >>= after_loop
+spinning = iterate round (get_elem? [ three ]) >>= after_lop
 
 spins : spinning ≡ step spinning
 spins =
     let locals : Locals = get_elem? [ three ] in
     let goes_round : round locals ≡ pure (inl locals) = simp pure-bind in
-    (λ i. iterate_unfold round locals i >>= after_loop)
-    ∙ (λ i. goes_round i >>= again round >>= after_loop)
-    ∙ (λ i. pure-bind (inl locals) (again round) i >>= after_loop)
-    ∙ step-bind (iterate round locals) after_loop
+    (λ i. iterate_unfold round locals i >>= after_lop)
+    ∙ (λ i. goes_round i >>= again round >>= after_lop)
+    ∙ (λ i. pure-bind (inl locals) (again round) i >>= after_lop)
+    ∙ step-bind (iterate round locals) after_lop
 
 starts_spinning :
-    enter (on_linux (with_body (loop (exit 0 ⨾ skip) ⨾ skip))) callee ≡ framed spinning
+    enter (on_linux (with_body (lop (exit 0 ⨾ skip) ⨾ skip))) callee ≡ framed spinning
 starts_spinning = simp (pure-bind, bind_assoc)
 
-spinning_is_wrong : IsWrong source (with_body (loop (exit 0 ⨾ skip) ⨾ skip))
+spinning_is_wrong : IsWrong source (with_body (lop (exit 0 ⨾ skip) ⨾ skip))
 spinning_is_wrong = record {
   is_safe = source_is_safe;
   is_not_kept = λ it. never_spins source (running source).config refl (
       it.1 nothing_hangs (showing Status.running) (
-        may_spin (with_body (loop (exit 0 ⨾ skip) ⨾ skip)) callee (after_call endless) spinning
+        may_spin (with_body (lop (exit 0 ⨾ skip) ⨾ skip)) callee (after_call endless) spinning
           calls_to_spin starts_spinning spins));
 }

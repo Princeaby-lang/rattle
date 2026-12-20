@@ -3,7 +3,7 @@
 
 -- An open file is a session: its `openat`, the calls on the descriptor that it gave, and its `close`.
 --
--- A call by path is a session too. It may have any paths and flags, so a claim has to check those.
+-- A call by path is a session to. It may have any paths and flags, so a claim has to check those.
 --
 -- Nothing here assumes that descriptors are unique. `Lemmas/Numbers` shows that if they are, the numbers alone say
 -- which file a call is on.
@@ -16,8 +16,8 @@ from RattleDescriptions.Io.Sessions use Log, OfLastStep, Preserves, history, is_
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use any
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -34,7 +34,7 @@ pub data Stage : Type 0 where
 pub data Naming : Type 0 where
   by_descriptor by_path no_file unlisted : Naming
 
-abbrev pub is_among : Exchange → (names : List String) → Bool
+abbrev pub is_among : Exchange → (names : List String) → Bol
 is_among call = any λ (name : String). is_named name call.request.name
 
 -- A call by descriptor takes no path and no second descriptor, and gives none. A negative clock would name a
@@ -54,38 +54,38 @@ abbrev pub if_by_descriptor : Naming → (arguments : List ℕ) → List ℕ
 if_by_descriptor by_descriptor arguments = arguments
 if_by_descriptor _ _ = []
 
-abbrev pub is_on_any : (is_wanted : ℕ → Bool) → Exchange → Bool
+abbrev pub is_on_any : (is_wanted : ℕ → Bol) → Exchange → Bol
 is_on_any is_wanted call =
     not (is_named "openat" call.request.name)
-    && elim (if_by_descriptor (naming call) call.request.arguments) as (λ _. Bool) [
+    && elim (if_by_descriptor (naming call) call.request.arguments) as (λ _. Bol) [
       | own ∷ _ ↦ is_wanted own
       | [] ↦ false
     ]
 
-abbrev pub is_on : (descriptor : ℕ) → Exchange → Bool
+abbrev pub is_on : (descriptor : ℕ) → Exchange → Bol
 is_on descriptor = is_on_any λ own. eqb own descriptor
 
-abbrev pub is_no_file : Naming → Bool
+abbrev pub is_no_file : Naming → Bol
 is_no_file no_file = true
 is_no_file _ = false
 
 -- Every thread shares the standard streams, so none may close, move or resize one.
-abbrev pub is_standard : Exchange → Bool
+abbrev pub is_standard : Exchange → Bol
 is_standard call =
     (is_among call [ "read", "write", "fstat" ] && is_on_any (λ own. ltb own 3) call)
     || (not (is_named "openat" call.request.name) && is_no_file (naming call))
 
-abbrev pub as_a_stream : (is_start : Bool) (arguments : List ℕ) → Stage
+abbrev pub as_a_stream : (is_start : Bol) (arguments : List ℕ) → Stage
 as_a_stream true [] = standard
 as_a_stream _ _ = misused
 
 -- A call by path takes its directories and then its flags or its mode. Only the working directory is allowed.
-abbrev pub are_here : (arguments : List ℕ) → Bool
+abbrev pub are_here : (arguments : List ℕ) → Bol
 are_here [] = true
 are_here [ _ ] = true
 are_here (directory ∷ next ∷ rest) = eqb directory 0xffffff9c && are_here (next ∷ rest)
 
-abbrev pub without_opening : Naming → (is_start : Bool) (arguments : List ℕ) → Stage
+abbrev pub without_opening : Naming → (is_start : Bol) (arguments : List ℕ) → Stage
 without_opening by_path _ arguments = cond (are_here arguments) over misused
 without_opening _ starts arguments = as_a_stream starts arguments
 
@@ -114,7 +114,7 @@ first_stage (suc _) = unopened
 abbrev pub stage_in : (session : ℕ) (calls : List Exchange) → Stage
 stage_in session = stage_from (first_stage session)
 
-abbrev pub may_go_on : Stage → Bool
+abbrev pub may_go_on : Stage → Bol
 may_go_on standard = true
 may_go_on unopened = true
 may_go_on (open_as _) = true
@@ -126,7 +126,7 @@ abbrev pub AreFiles : Log → Type 0
 AreFiles log = (file : ℕ) → ¬ (stage_in file (history file log) ≡ misused)
 
 mod _ {κ} (Allowed : Log → Type κ) where
-  -- What a program claims. In a proof, a `File` that its nth own call opens is session n. But a verdict
+  -- What a program claims. In a prof, a `File` that its nth own call opens is session n. But a verdict
   -- allows any numbering, so a claim has to say what every session may do, and not only session n.
   abbrev pub WithFiles : Log → Type κ
   WithFiles log = AreFiles log × Allowed log

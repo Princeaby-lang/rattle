@@ -106,7 +106,7 @@ from mathlib.Algebra.Ring.Hom.Defs use
 use mathlib.Algebra.Ring.Hom.Defs.RingHom
 from mathlib.Algebra.Ring.Nat use
     Nat-add_monoid_with_one, Nat-char_zero, Nat-comm_semiring, Nat-semiring
-from mathlib.Base.Codes use Bool-coded
+from mathlib.Base.Codes use Bol-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Real.Cut use Real-coded
 from mathlib.Base.Steps use in_all₂
@@ -250,13 +250,13 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Commute.Nat use cast-Commute
   pub from mathlib.Data.Nat.Cast.Defs.Nat use
       cast-add, cast-add-one, cast-one, cast-succ, cast-two, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose-eq-zero_of_lt, choose-one_right, choose-succ-succ, choose-succ_self, choose-two_right,
-      choose-zero_right, desc_factorial-eq-factorial-mul-choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose-eq-zero_of_lt, chose-one_right, chose-succ-succ, chose-succ_self, chose-two_right,
+      chose-zero_right, desc_factorial-eq-factorial-mul-chose
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       desc_factorial-eq-zero_iff_lt, desc_factorial-succ, desc_factorial-zero, desc_factorial_self
   unfoldable pub from mathlib.Base.Nat.Nat use pred, sub
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Data.Nat.Factorial.Basic.Nat use desc_factorial, factorial
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
@@ -293,7 +293,7 @@ mod WithBot where
   unfoldable pub from mathlib.Order.TypeTags.WithBot use rec_bot_coe
   unfoldable pub from mathlib.Order.WithBot.WithBot use unbot_d
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-zero, map-mul
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs use map-sum
 
@@ -308,7 +308,7 @@ pub mod Polynomial where
             rw
               (sum-add_index _ _ (λ n (a : R). 𝐂 (a * ℕ↑ n) * 𝐗 ^ (n - 1))
                 (simp
-                  (zero-mul {M₀ = R} _, Root.map-zero, zero-mul {M₀ = R [X]} _, forall_const, logic)
+                  (zero-mul {M₀ = R} _, Rot.map-zero, zero-mul {M₀ = R [X]} _, forall_const, logic)
                   tt)
                 (of_true
                   let e = λ (a : ℕ) (b₁ b₂ : R).
@@ -336,11 +336,11 @@ pub mod Polynomial where
             λ _ _. simp RingHom.id_apply (
               rw
                 (sum-smul_index _ _ (λ n (a : R). 𝐂 (a * ℕ↑ n) * 𝐗 ^ (n - 1))
-                  (simp (zero-mul {M₀ = R} _, Root.map-zero, zero-mul {M₀ = R [X]} _, forall_const,
+                  (simp (zero-mul {M₀ = R} _, Rot.map-zero, zero-mul {M₀ = R [X]} _, forall_const,
                       logic)
                     tt))
                 (in_eq (
-                  simp (mul_assoc {G = R} _, Root.map-mul, mul_assoc {G = R [X]} _, ← C-mul',
+                  simp (mul_assoc {G = R} _, Rot.map-mul, mul_assoc {G = R [X]} _, ← C-mul',
                     Finset.mul-sum {ι = ℕ} {R = R [X]} _))));
     }
 
@@ -400,14 +400,14 @@ pub mod Polynomial where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {ι : Type κ} ⦃cι : Coded ι⦄ ⦃sR : Semiring R⦄ where
     pub derivative-sum :
         {s : Finset ι} {f : ι → R [X]} → derivative· (∑∈ s f) ≡ ∑∈ s λ b. derivative· (f b)
-    derivative-sum {s} {f} = Root.map-sum derivative f s
+    derivative-sum {s} {f} = Rot.map-sum derivative f s
 
     pub iterate-derivative-sum : (k : ℕ) (s : Finset ι) (f : ι → R [X])
         → (derivative· ^⟨ k ⟩) (∑∈ s f) ≡ ∑∈ s λ b. (derivative· ^⟨ k ⟩) (f b)
     iterate-derivative-sum k s f =
         simp (← Module.End.pow_apply derivative k (∑∈ s f),
             ← λ (x : ι). Module.End.pow_apply derivative k (f x))
-          (rw Root.map-sum)
+          (rw Rot.map-sum)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
     pub derivative-monomial :
@@ -415,7 +415,7 @@ pub mod Polynomial where
     derivative-monomial a n =
         rw (derivative_apply (monomial· n a),
             sum-monomial_index {n = n} a (λ n (a : R). 𝐂 (a * ℕ↑ n) * 𝐗 ^ (n - 1))
-              (simp (zero-mul {M₀ = R} _, Root.map-zero, zero-mul {M₀ = R [X]} _)))
+              (simp (zero-mul {M₀ = R} _, Rot.map-zero, zero-mul {M₀ = R [X]} _)))
           C-mul-X-pow-eq-monomial
 
     pub derivative-monomial-succ :
@@ -464,7 +464,7 @@ pub mod Polynomial where
       where
         k : (b : R) (x : R [X]) → 𝐂 (b * ℕ↑ 0) * x ≡ 𝟘
         k b x = rw (Nat.cast-zero {R = R}, mul-zero b,
-            Root.map-zero {M = R} {N = R [X]} {F = R →+* R [X]} C, zero-mul x)
+            Rot.map-zero {M = R} {N = R [X]} {F = R →+* R [X]} C, zero-mul x)
 
     pub derivative_of_nat_degree-zero : {p : R [X]} (hp : nat_degree p ≡ 0) → derivative· p ≡ 𝟘
     derivative_of_nat_degree-zero hp = rw (eq-C_of_nat_degree-eq-zero hp) derivative-C
@@ -643,7 +643,7 @@ pub mod Polynomial where
         ze : (k : ℕ) (a b : R) → monomial· k (a * ℕ↑ 0 * b) ≡ 𝟘
         ze k a b =
             rw (Nat.cast-zero {R = R}, mul-zero a, zero-mul b,
-                Root.map-zero {M = R} {N = R [X]} (monomial {R = R} k))
+                Rot.map-zero {M = R} {N = R [X]} (monomial {R = R} k))
               refl
 
         z1 : (a b : R) (m n : ℕ)
@@ -655,8 +655,8 @@ pub mod Polynomial where
             → monomial· (m + (n - 1)) (a * (b * ℕ↑ n)) ≡ monomial· (m + n - 1) (a * (b * ℕ↑ n))
         z2 a b m zero =
             rw (Nat.cast-zero {R = R}, mul-zero b, mul-zero a,
-                Root.map-zero {M = R} {N = R [X]} (monomial {R = R} m),
-                Root.map-zero {M = R} {N = R [X]} (monomial {R = R} (m - 1)))
+                Rot.map-zero {M = R} {N = R [X]} (monomial {R = R} m),
+                Rot.map-zero {M = R} {N = R [X]} (monomial {R = R} (m - 1)))
               refl
         z2 a b m (suc n) = refl
 
@@ -687,7 +687,7 @@ pub mod Polynomial where
           sum-over-range' p {f = λ n a. 𝐂 (a * ℕ↑ n) * 𝐗 ^ (n - 1)}
             (λ k. rw (zero-mul (ℕ↑ {R = R} k), C_0 {R = R}, zero-mul)) (N + 1)
             (lt_of_le_of_lt (le-max_left _ _) h))
-        (simp (map-sum, map-mul, map-C, Root.map-mul {F = R →+* S} f, coeff-map, map-nat_cast f,
+        (simp (map-sum, map-mul, map-C, Rot.map-mul {F = R →+* S} f, coeff-map, map-nat_cast f,
             map-pow, map-X)
           refl)
     where
@@ -760,7 +760,7 @@ pub mod Polynomial where
           ≡ k !
             • ∑∈
                 (support ((derivative· ^⟨ k ⟩) p))
-                λ x. 𝐂 (Nat.choose (x + k) k • ⟦ coeff p ⟧ (x + k)) * 𝐗 ^ x
+                λ x. 𝐂 (Nat.chose (x + k) k • ⟦ coeff p ⟧ (x + k)) * 𝐗 ^ x
     iterate-derivative-eq-factorial-smul-sum p k =
         iterate-derivative-eq-sum p k
         ∙ sym (
@@ -772,13 +772,13 @@ pub mod Polynomial where
                   ∙ ap (λ x. 𝐂 x)
                       (smul-smul (k !) _ _
                         ∙ ap (◌• ⟦ coeff p ⟧ (i + k))
-                            (sym (Nat.desc_factorial-eq-factorial-mul-choose (i + k) k)))))
+                            (sym (Nat.desc_factorial-eq-factorial-mul-chose (i + k) k)))))
 
     pub iterate-derivative-mul : {n : ℕ} (p q : R [X])
         → (derivative· ^⟨ n ⟩) (p * q)
           ≡ ∑∈
               (Finset.range (suc n))
-              λ k. Nat.choose n k • ((derivative· ^⟨ n - k ⟩) p * (derivative· ^⟨ k ⟩) q)
+              λ k. Nat.chose n k • ((derivative· ^⟨ n - k ⟩) p * (derivative· ^⟨ k ⟩) q)
     unfolding Nat.iterate Nat.sub
     iterate-derivative-mul {n} p q = go n
       where
@@ -814,40 +814,40 @@ pub mod Polynomial where
             ∙ sym (cs2 (nsmul-eq-mul c _) (nsmul-eq-mul c _))
 
         key : (m : ℕ) (f : ℕ → ℕ → R [X])
-            → ∑∈ (Finset.range (suc m)) (λ k. Nat.choose m k • f (suc m - k) k)
-                + ∑∈ (Finset.range (suc m)) (λ k. Nat.choose m k • f (m - k) (suc k))
-              ≡ ∑∈ (Finset.range (suc (suc m))) λ k. Nat.choose (suc m) k • f (suc m - k) k
+            → ∑∈ (Finset.range (suc m)) (λ k. Nat.chose m k • f (suc m - k) k)
+                + ∑∈ (Finset.range (suc m)) (λ k. Nat.chose m k • f (m - k) (suc k))
+              ≡ ∑∈ (Finset.range (suc (suc m))) λ k. Nat.chose (suc m) k • f (suc m - k) k
         key m f =
             cs2
               (Finset.sum-range-succ' _ m
                 ∙ cs2
                     (Finset.sum_congr refl
-                      λ k h. ap (λ j. Nat.choose m (suc k) • f j (suc k)) (Nat.succ-sub-succ m k))
-                    (ap (λ c. c • f (suc m) 0) (Nat.choose-zero_right m)))
+                      λ k h. ap (λ j. Nat.chose m (suc k) • f j (suc k)) (Nat.succ-sub-succ m k))
+                    (ap (λ c. c • f (suc m) 0) (Nat.chose-zero_right m)))
               refl
             ∙ ac _ _ _
             ∙ sym (
                 Finset.sum-range-succ' _ (suc m)
                 ∙ cs2
                     (Finset.sum_congr refl (λ k h.
-                        ap (λ j. Nat.choose (suc m) (suc k) • f j (suc k)) (Nat.succ-sub-succ m k)
-                        ∙ ap (λ c. c • f (m - k) (suc k)) (Nat.choose-succ-succ m k)
+                        ap (λ j. Nat.chose (suc m) (suc k) • f j (suc k)) (Nat.succ-sub-succ m k)
+                        ∙ ap (λ c. c • f (m - k) (suc k)) (Nat.chose-succ-succ m k)
                         ∙ asm _ _ _)
                       ∙ Finset.sum-add_distrib
                       ∙ cs2 refl (
                           Finset.sum-range-succ _ m
                           ∙ cs2 refl
-                              (ap (λ c. c • f (m - m) (suc m)) (Nat.choose-succ_self m) ∙ zs _)))
-                    (ap (λ c. c • f (suc m) 0) (Nat.choose-zero_right (suc m))))
+                              (ap (λ c. c • f (m - m) (suc m)) (Nat.chose-succ_self m) ∙ zs _)))
+                    (ap (λ c. c • f (suc m) 0) (Nat.chose-zero_right (suc m))))
 
         go : (m : ℕ)
             → (derivative· ^⟨ m ⟩) (p * q)
               ≡ ∑∈
                   (Finset.range (suc m))
-                  λ k. Nat.choose m k • ((derivative· ^⟨ m - k ⟩) p * (derivative· ^⟨ k ⟩) q)
+                  λ k. Nat.chose m k • ((derivative· ^⟨ m - k ⟩) p * (derivative· ^⟨ k ⟩) q)
         go zero = sym (
             Finset.sum-range-one _
-            ∙ ap (◌• (p * q)) (Nat.choose-zero_right 0)
+            ∙ ap (◌• (p * q)) (Nat.chose-zero_right 0)
             ∙ nsmul-eq-mul 1 (p * q)
             ∙ ap (◌* (p * q)) Nat.cast-one
             ∙ one-mul (p * q))
@@ -860,10 +860,10 @@ pub mod Polynomial where
               let e : suc (m - k) ≡ suc m - k = omega nat_arith in
               dsm _ _ _
               ∙ cs2
-                  (ap (λ z. Nat.choose m k • (z * (derivative· ^⟨ k ⟩) q))
+                  (ap (λ z. Nat.chose m k • (z * (derivative· ^⟨ k ⟩) q))
                     (sym (Function.iterate-succ_apply' _ (m - k) p)
                       ∙ ap (λ j. (derivative· ^⟨ j ⟩) p) e))
-                  (ap (λ z. Nat.choose m k • ((derivative· ^⟨ m - k ⟩) p * z))
+                  (ap (λ z. Nat.chose m k • ((derivative· ^⟨ m - k ⟩) p * z))
                     (sym (Function.iterate-succ_apply' _ k q))))
             ∙ Finset.sum-add_distrib
             ∙ key m λ a b. (derivative· ^⟨ a ⟩) p * (derivative· ^⟨ b ⟩) q
@@ -1176,20 +1176,20 @@ pub mod Polynomial where
     pub iterate-derivative-mul-X-pow : (n m : ℕ) (p : R [X])
         → (derivative· ^⟨ n ⟩) (p * 𝐗 ^ m)
           ≡ ∑∈ (Finset.range (suc (min m n))) λ k.
-            (Nat.choose n k * Nat.desc_factorial m k) • ((derivative· ^⟨ n - k ⟩) p * 𝐗 ^ (m - k))
+            (Nat.chose n k * Nat.desc_factorial m k) • ((derivative· ^⟨ n - k ⟩) p * 𝐗 ^ (m - k))
     iterate-derivative-mul-X-pow n m p =
         (iterate-derivative-mul p (𝐗 ^ m)
           ∙ Finset.sum_congr refl λ k _.
             g _ _ _ _ _ (iterate-derivative-X-pow-eq-smul m k ∙ Nat.cast-smul-eq-nsmul R _ _))
         ∙ Finset.sum_congr_of_eq_on_inter
-            (λ a ha hb. z (Nat.choose n a * Nat.desc_factorial m a) _ (
-              ap (Nat.choose n a *◌) (
+            (λ a ha hb. z (Nat.chose n a * Nat.desc_factorial m a) _ (
+              ap (Nat.chose n a *◌) (
                 Nat.desc_factorial-eq-zero_iff_lt.1 (
                   or_elim (le-or-gt a m) (λ h. absurd (hb (Finset.mem-range.1 (w a h ha)))) λ h. h))
-              ∙ mul-zero (Nat.choose n a)))
-            (λ a _ hb. z (Nat.choose n a * Nat.desc_factorial m a) _ (
+              ∙ mul-zero (Nat.chose n a)))
+            (λ a _ hb. z (Nat.chose n a * Nat.desc_factorial m a) _ (
               ap (◌* Nat.desc_factorial m a) (
-                Nat.choose-eq-zero_of_lt
+                Nat.chose-eq-zero_of_lt
                   (not-le.0 λ h. hb (Finset.mem-range.1 (Order.lt-add-one_iff.1 h))))
               ∙ zero-mul (Nat.desc_factorial m a)))
             λ _ _ _. refl
@@ -1213,11 +1213,11 @@ pub mod Polynomial where
 
     pub iterate-derivative-mul-X : {n : ℕ} (p : R [X])
         → (derivative· ^⟨ n ⟩) (p * 𝐗) ≡ (derivative· ^⟨ n ⟩) p * 𝐗 + n • (derivative· ^⟨ n - 1 ⟩) p
-    unfolding Nat.choose Nat.desc_factorial Nat.iterate Nat.sub has_mul
+    unfolding Nat.chose Nat.desc_factorial Nat.iterate Nat.sub has_mul
     iterate-derivative-mul-X {n = zero} p = sym (ap (λ z. p * 𝐗 + z) (zero-nsmul p) ∙ add-zero _)
     iterate-derivative-mul-X {n = suc m} p =
         let F : ℕ → R [X] = λ k.
-          (Nat.choose (suc m) k * Nat.desc_factorial 1 k)
+          (Nat.chose (suc m) k * Nat.desc_factorial 1 k)
           • ((derivative· ^⟨ suc m - k ⟩) p * 𝐗 ^ (1 - k)) in
         ap (λ q. (derivative· ^⟨ suc m ⟩) (p * q)) (sym (pow-one 𝐗))
         ∙ iterate-derivative-mul-X-pow (suc m) 1 p
@@ -1238,7 +1238,7 @@ pub mod Polynomial where
         c2 = omega nat_arith
 
         h0 :
-            (Nat.choose (suc m) 0 * Nat.desc_factorial 1 0)
+            (Nat.chose (suc m) 0 * Nat.desc_factorial 1 0)
               • ((derivative· ^⟨ suc m - 0 ⟩) p * X ^ (suc 0 - 0))
             ≡ (derivative· ^⟨ suc m ⟩) p * 𝐗
         h0 =
@@ -1255,11 +1255,11 @@ pub mod Polynomial where
             ∙ ap (Nat.iterate derivative· m (derivative· p) *◌) (pow-one 𝐗)
 
         h1 :
-            (Nat.choose (suc m) 1 * Nat.desc_factorial 1 1)
+            (Nat.chose (suc m) 1 * Nat.desc_factorial 1 1)
               • ((derivative· ^⟨ suc m - 1 ⟩) p * X ^ (suc 0 - suc 0))
             ≡ suc m • (derivative· ^⟨ suc m - 1 ⟩) p
         h1 =
-            ap₂ (λ (a : ℕ) (b : R [X]). a • b) (ap (◌* 1) (Nat.choose-one_right (suc m)) ∙ c2)
+            ap₂ (λ (a : ℕ) (b : R [X]). a • b) (ap (◌* 1) (Nat.chose-one_right (suc m)) ∙ c2)
               (ap (Nat.iterate derivative· m p *◌) (pow-zero 𝐗) ∙ mul-one _)
 
   pub iterate-derivative-X-add-pow {ℓ} :
@@ -1328,7 +1328,7 @@ pub mod Polynomial where
             ≡ (derivative· ^⟨ n + 2 ⟩) p * 𝐗 ^ₙ 2
               + (2 * n) • (derivative· ^⟨ n + 1 ⟩) p * 𝐗
               + (n * (n - 1)) • (derivative· ^⟨ n ⟩) p
-      unfolding Nat.choose Nat.desc_factorial Nat.iterate Nat.sub
+      unfolding Nat.chose Nat.desc_factorial Nat.iterate Nat.sub
       iterate-derivative-derivative-mul-X-sq {n = zero} p =
           key0 ((⟦ derivative {R = R} ⟧ ^⟨ 2 ⟩) p) ((⟦ derivative {R = R} ⟧ ^⟨ 1 ⟩) p) p 𝐗 _ _ refl
             refl
@@ -1371,12 +1371,12 @@ pub mod Polynomial where
           let hm : min 2 (suc (suc m)) ≡ 2 = omega nat_arith in
           let hd : 2 ∣ suc (suc m) * suc m =
             subst (λ z. 2 ∣ z) (mul_comm (suc m) (suc (suc m))) (Nat.two-dvd-mul-add-one (suc m)) in
-          let h1 : Nat.choose (suc (suc m)) 1 * Nat.desc_factorial 2 1 ≡ 2 * suc (suc m) =
-            ap (λ z. z * Nat.desc_factorial 2 1) (Nat.choose-one_right (suc (suc m)))
+          let h1 : Nat.chose (suc (suc m)) 1 * Nat.desc_factorial 2 1 ≡ 2 * suc (suc m) =
+            ap (λ z. z * Nat.desc_factorial 2 1) (Nat.chose-one_right (suc (suc m)))
             ∙ mul_comm (suc (suc m)) 2 in
-          let h2 : Nat.choose (suc (suc m)) 2 * Nat.desc_factorial 2 2
+          let h2 : Nat.chose (suc (suc m)) 2 * Nat.desc_factorial 2 2
               ≡ suc (suc m) * (suc (suc m) - 1) =
-            ap (λ z. z * Nat.desc_factorial 2 2) (Nat.choose-two_right (suc (suc m)))
+            ap (λ z. z * Nat.desc_factorial 2 2) (Nat.chose-two_right (suc (suc m)))
             ∙ Nat.div-mul_cancel hd in
           iterate-derivative-mul-X-pow (suc (suc m)) 2 ((⟦ derivative {R = R} ⟧ ^⟨ 2 ⟩) p)
           ∙ sumB _ _ hm
@@ -1435,7 +1435,7 @@ pub mod Polynomial where
                   ∙ sym (
                       ap (λ x. comp x q) (derivative-monomial a n)
                       ∙ monomial-comp (n - 1)
-                      ∙ ap (◌* q ^ (n - 1)) (Root.map-mul C a (ℕ↑ n))))
+                      ∙ ap (◌* q ^ (n - 1)) (Rot.map-mul C a (ℕ↑ n))))
 
       -- Chain rule for formal derivative of polynomials.
       pub derivative-eval₂-C :

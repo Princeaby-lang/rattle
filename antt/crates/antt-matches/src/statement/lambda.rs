@@ -174,7 +174,7 @@ fn hand_over<T: Types>(st: &mut State<T>, was: T::Var, copy: T::Var) {
     }
 }
 
-pub(super) fn is_an_equation<T: Types>(entry: &Entry<T>) -> bool {
+pub(super) fn is_an_equation<T: Types>(entry: &Entry<T>) -> bol {
     matches!(
         entry,
         Entry::Variable(Variable {
@@ -197,12 +197,12 @@ pub(super) fn binders<T: Types>(entry: &Entry<T>) -> Vec<T::Var> {
 // ---------------------------------------------------------------------------------------------
 
 /// Whether `place` is `prefix`, or lies beneath it.
-pub(super) fn begins_with<T: Types>(place: &PatPlace<T>, prefix: &PatPlace<T>) -> bool {
+pub(super) fn begins_with<T: Types>(place: &PatPlace<T>, prefix: &PatPlace<T>) -> bol {
     place.column == prefix.column && place.path.starts_with(&prefix.path)
 }
 
 /// Whether the two are one place.
-pub(super) fn same_place<T: Types>(a: &PatPlace<T>, b: &PatPlace<T>) -> bool {
+pub(super) fn same_place<T: Types>(a: &PatPlace<T>, b: &PatPlace<T>) -> bol {
     a.path.len() == b.path.len() && begins_with(a, b)
 }
 

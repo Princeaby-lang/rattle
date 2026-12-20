@@ -3,7 +3,7 @@
 
 //! Cost guard:
 //! `depth` nested dimension binders leave a chain of thunks, one branch each, that `Store::hop` never shortens. If every
-//! field walked it, that would cost 2^`doublings` × 16 × (`depth` − 2) units of toil: the lookup of the variable passes the first
+//! field walked it, that would cost 2^`doublings` × 16 × (`depth` − 2) units of toil: the lokup of the variable passes the first
 //! thunk, and the last hop, to `zero`, is not metered. The toil limit allows 32 units for each step of the step limit.
 
 use antt_elab::session::{CheckOptions, Status, check_file_with};

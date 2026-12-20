@@ -28,22 +28,22 @@ use RattleLanguage.Value
 from RattleLanguage.Value use Value
 from RattleLists.Cases use both_true, by_test
 from RattleLists.Elements use at_below, is_below, is_item, or_is
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_bind, hides_pure
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Known, KnowsValue, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simplify use update_other, update_same
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, run_body-append
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_bind, hides_pure
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Known, KnowsValue, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simplify use update_other, update_same
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, run_body-append
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Code use Constant, Instruction, blank, by_itself, constant_at
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, CanRun, Frame, Ready, also, at, local_of, operands_of, variable
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -74,7 +74,7 @@ pub knows_update : (known : Known) (m : Locals) (local : Local) (x : Value)
     → KnowsLocals known (update m local x)
 knows_update known m local x all one other y found = by_test (eqb other local) refl
   where
-    by_test : (test : Bool) → eqb other local ≡ test → KnowsValue known y
+    by_test : (test : Bol) → eqb other local ≡ test → KnowsValue known y
     by_test true same =
         let is = (eqb-eq-true_iff other local).0 same in
         subst (KnowsValue known)
@@ -102,7 +102,7 @@ mod _ (world : World) (is_world : IsWorld world) (guest : Guest) (it : IsGuest w
   same_constant value own found =
       (by_test (ltb value (2 ^ 31)) found, it.scalars own.ty (it.constants value own found))
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → cond test none (get_elem? old.store.constants (value - 2 ^ 31)) ≡ some own
           → cond test none (get_elem? new.store.constants (value - 2 ^ 31)) ≡ some own
       by_test true p = p
@@ -116,7 +116,7 @@ mod _ (world : World) (is_world : IsWorld world) (guest : Guest) (it : IsGuest w
         → CanRead new ready (bound guest value) × Stands new old (bound guest value) value
     operand_is_bound ready all = by_test (ltb value (2 ^ 31)) refl
       where
-        by_test : (test : Bool)
+        by_test : (test : Bol)
             → ltb value (2 ^ 31) ≡ test
             → let found = cond test (guest.binding value) value in
               CanRead new ready found × Stands new old found value
@@ -134,7 +134,7 @@ mod _ (world : World) (is_world : IsWorld world) (guest : Guest) (it : IsGuest w
         → Agrees new old l m (bound guest value) value
     operand_agrees _ l m agree = by_test (ltb value (2 ^ 31)) refl
       where
-        by_test : (test : Bool)
+        by_test : (test : Bol)
             → ltb value (2 ^ 31) ≡ test
             → Agrees new old l m (cond test (guest.binding value) value) value
         by_test true test =
@@ -263,7 +263,7 @@ mod _ {world : World} where
       subst (λ ty. cond (eqb ty 0) (y ≡ Value.unit) (l (variable world.frame number) ≡ some y))
         (some-injective _ _ (sym second.has_type ∙ first.has_type)) second.value)
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → cond test (x ≡ Value.unit) (l (variable world.frame number) ≡ some x)
           → cond test (y ≡ Value.unit) (l (variable world.frame number) ≡ some y)
           → x ≡ y

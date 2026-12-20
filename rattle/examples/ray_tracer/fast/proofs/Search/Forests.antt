@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not
-from Rattle.fast.crate.proofs.Search.Nodes use
+from Rattle.fast.crate.profs.Search.Nodes use
     Extends-trans, still_branch, still_covers, still_holds, with_node, with_row
 from Rattle.fast.specs.Balls use IsRound, orb
 from Rattle.fast.specs.Growth use
@@ -15,7 +15,7 @@ from Rattle.fast.specs.Shapes use Boxes, IsBallOf, box
 from Rattle.fast.specs.Trees use
     Holds, IsLink, IsSound, IsTree, Item, Lists, Tree, balls_at, balls_of, boxes_of, by_lane, by_row
 from Rattle.kernel.specs.Steps use LANES
-from Rattle.lanes.specs.Loops use rewritten
+from Rattle.lanes.specs.Lops use rewritten
 from Rattle.optics.types use Shape, Thing
 from RattleIeee.Float use Float
 from native.List use get_elem?, get_or, length
@@ -242,23 +242,23 @@ mod _ {things : List Thing} {old : Tree} {all : List Branch}
               (so_far.holds (n / LANES) (n % LANES) it shape (grind_qf only (sizes, small))
                 (rw parts found) ((covers 0).1.2 (round n it small found)))
 
-abbrev rooted : Tree → (root : ℕ) → Tree
-rooted it root = record {
+abbrev roted : Tree → (rot : ℕ) → Tree
+roted it rot = record {
   boxes = it.boxes;
   links = it.links;
   balls = it.balls;
   numbers = it.numbers;
-  root = root;
+  rot = rot;
 }
 
 pub finished : {things : List Thing} {items : List Item} {old tree : Tree} {top : Branch}
     → Grows things old tree items [ top ]
     → top.link % 8 ≡ 0
     → Lists items (length things)
-    → IsTree things (rooted tree top.link)
+    → IsTree things (roted tree top.link)
 finished {tree} {top} grown kind all =
     let wired = grown.sound.wired in
-    let same : Extends tree (rooted tree top.link) = record {
+    let same : Extends tree (roted tree top.link) = record {
       longer = omega;
       nodes = λ _ _. (refl, refl);
       rows = λ _ _. refl;
@@ -269,7 +269,7 @@ finished {tree} {top} grown kind all =
         nodes = grown.sound.nodes;
         rows = grown.sound.rows;
       };
-      root = (kind, (grown.forest.sound top (Memᴰ.head refl)).0.0 kind);
+      rot = (kind, (grown.forest.sound top (Memᴰ.head refl)).0.0 kind);
       complete = λ n thing is.
           let (item, listed, number) = all n (at_bound _ _ is) in
           elim (grown.forest.complete item thing listed (rw number is)) [

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Meaning use State
 from Rattle.flat_ir.specs.Words use Word
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Lemmas.Reading.Keeping use IsLike, held_again
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use aside_is_own
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use flat_obeys
@@ -36,10 +36,10 @@ from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use
     IsWellFormed, block_is, has_byte, is_own, is_real, is_visible, own_part
 from RattleFunction.Operations use IsShared, MayFollow, at_builtin
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     PointsInto, by_test, load_is_possible, load_reads, store_is_possible, store_writes
-from RattleFunction.Proofs.Frame use Grows, Slots, or_else, own_at, own_found, same_place
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Frame use Grows, Slots, or_else, own_at, own_found, same_place
+from RattleFunction.Profs.Moves use
     has_reached_bytes, mapped_done, may_follow_shared, public_is_shared
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, is_inside, range
@@ -48,11 +48,11 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Value use BlockId, Pointer
 from RattleMachine.Thread use Caller, Computation
 from RattleMemory.Memory use Block, Memory, block_id, load_bytes, store_bytes
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?
-from std.Bool use false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -221,8 +221,8 @@ mod _ (it : Run) where
       (is_slot : known.slots id ≡ some part) (unreal : is_real part ≡ false) where
     pub slot_is_hidden : it.placement.is_hidden (known.named id) ≡ true
     slot_is_hidden =
-        let (_, _, (room, found, above, below)) = settled.rest.slots_are_open id part is_slot in
-        let word = object_is_word it.is_running (known.named id) room found valid in
+        let (_, _, (rom, found, above, below)) = settled.rest.slots_are_open id part is_slot in
+        let word = object_is_word it.is_running (known.named id) rom found valid in
         by_test (it.placement.is_hidden (known.named id)) (λ hidden. hidden)
           λ shown. absurd (grind_qf only (unreal, above, below, word.0, word.2 shown))
 
@@ -245,9 +245,9 @@ mod _ (it : Run) where
       pub slot_is_reached :
           IsReached it.program it.placement (base it) (known.named id) address size
       slot_is_reached =
-          let (_, _, (room, found, above, below)) = settled.rest.slots_are_open id part is_slot in
+          let (_, _, (rom, found, above, below)) = settled.rest.slots_are_open id part is_slot in
           record {
-            room = room;
+            rom = rom;
             exists = found;
             is_hidden = slot_is_hidden;
             is_inside = grind_qf only (inside, above, below);
@@ -258,7 +258,7 @@ mod _ (it : Run) where
           let reached = slot_is_reached in
           omega only ((settled.rest.slots_are_open id part is_slot).1.0 slot_is_hidden,
             reached.is_inside, hidden_is_high it.placement (base it) _ slot_is_hidden,
-            (object_is_word it.is_running _ reached.room reached.exists valid).1)
+            (object_is_word it.is_running _ reached.rom reached.exists valid).1)
 
   -- ## The program's memory
 
@@ -314,7 +314,7 @@ mod _ (it : Run) where
           }))
         λ full. rw (same (grind_qf only full)) under
 
-  -- No room or temporary is there.
+  -- No rom or temporary is there.
   pub block_is_apart :
       {scope : Scope} {known : Known} {now : MirState} {any_bytes : Bytes}
       (address size object other : ℕ)
@@ -337,22 +337,22 @@ mod _ (it : Run) where
   -- Bytes of one block are all of an open storage of their size, or none of it.
   pub whole_or_apart :
       {scope : Scope} {known : Known} {now : MirState} {any_bytes : Bytes} (address object : ℕ)
-      (room : Room)
+      (rom : Rom)
       → IsWellFormed (setting it.call) now.memory any_bytes × IsSettled it scope known now
-      → IsIn object scope.given × (get_elem? it.program.objects object ≡ some room)
-      → IsInBlock known now address room.size
+      → IsIn object scope.given × (get_elem? it.program.objects object ≡ some rom)
+      → IsInBlock known now address rom.size
       → (address ≡ start_of it object)
-        ⊎ (address + room.size ≤ start_of it object)
-        ⊎ (start_of it object + room.size ≤ address)
-  whole_or_apart {known} address object room (valid, settled) (is_open, exists) lies =
+        ⊎ (address + rom.size ≤ start_of it object)
+        ⊎ (start_of it object + rom.size ≤ address)
+  whole_or_apart {known} address object rom (valid, settled) (is_open, exists) lies =
       let start = start_of it object in
-      let size = room.size in
+      let size = rom.size in
       by_test (eqb address start || leb (address + size) start || leb (start + size) address)
         (λ is. grind_qf only is)
         λ near.
           let shared = max address start in
           let inside : in_range (range address size) shared ≡ true = grind_qf only near in
-          let has : Has it object shared = (room, exists, omega only, grind_qf only near) in
+          let has : Has it object shared = (rom, exists, omega only, grind_qf only near) in
           let in_no_slot =
             λ (id : BlockId) (part : Block) (is_slot : known.slots id ≡ some part)
                 (holds : is_inside (range address size) part.addresses ≡ true).
@@ -362,7 +362,7 @@ mod _ (it : Run) where
               let never : ⊥ = elim (settled.rest.are_nested _ _ listed is_open) [
                 | inl same ↦
                     let (other, found, above, below) = rw same at within in
-                    let equal = some-injective other room (sym found ∙ exists) in
+                    let equal = some-injective other rom (sym found ∙ exists) in
                     grind_qf only (near, holds, above, rw equal at below)
                 | inr (inl encloses) ↦ share_nothing it valid _ _ shared (inl encloses) also has
                 | inr (inr encloses) ↦ share_nothing it valid _ _ shared (inl encloses) has also

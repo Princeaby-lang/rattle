@@ -23,7 +23,7 @@ struct Turns {
     e: TmId,
     goal: Goal,
     /// each with whether it is written in a row inside
-    calls: Vec<(TmId, CallId, bool)>,
+    calls: Vec<(TmId, CallId, bol)>,
     /// the call in hand, and the first after which all list bare names alone
     next: usize,
     names_after: usize,
@@ -49,7 +49,7 @@ struct Refused {
 }
 
 impl Refused {
-    fn is_inner(&self) -> bool {
+    fn is_inner(&self) -> bol {
         self.met.e != self.call
     }
 }
@@ -69,7 +69,7 @@ impl El<'_, '_> {
         reserve: Option<TmId>,
     ) -> Res<Out> {
         let calls = self.calls_of_a_row(e, reserve.is_some())?;
-        let more = |it: &(TmId, CallId, bool)| !self.lists_names_alone(it.1);
+        let more = |it: &(TmId, CallId, bol)| !self.lists_names_alone(it.1);
         let row = Turns {
             cx,
             e,
@@ -89,7 +89,7 @@ impl El<'_, '_> {
     }
 
     /// `inside`: it is the first term of a call, so the calls of a row count as written in a row inside.
-    fn calls_of_a_row(&mut self, e: TmId, inside: bool) -> Res<Vec<(TmId, CallId, bool)>> {
+    fn calls_of_a_row(&mut self, e: TmId, inside: bol) -> Res<Vec<(TmId, CallId, bol)>> {
         let (mut calls, mut work) = (Vec::new(), vec![(e, u32::from(inside))]);
         while let Some((t, depth)) = work.pop() {
             let refuse = TacticRefused::NoCallWithListsAlone.at(self.tree.at(t));
@@ -115,7 +115,7 @@ impl El<'_, '_> {
         Ok(calls)
     }
 
-    fn lists_names_alone(&self, call: CallId) -> bool {
+    fn lists_names_alone(&self, call: CallId) -> bol {
         let all = self.tree[self.tree[call].args].iter();
         all.flat_map(|&list| self.listed(list))
             .all(|(t, _)| match self.tree[t] {
@@ -139,7 +139,7 @@ impl El<'_, '_> {
     }
 
     /// Its answers serve the next run only all together, since each call has built on those before it. To end it again does nothing.
-    fn row_ends(&mut self, number: u32, at_its_end: bool) {
+    fn row_ends(&mut self, number: u32, at_its_end: bol) {
         let rows = &mut self.tasks.rows;
         if let Some(k) = rows.iter().rposition(|it| it.number == number) {
             let row = rows.remove(k);
@@ -154,7 +154,7 @@ impl El<'_, '_> {
     fn in_turn(&mut self, number: u32, first: impl FnOnce(&mut Self) -> Res<Turn>) -> Res<Out> {
         self.m.meter.probe();
         let mut turn = first(self);
-        loop {
+        lop {
             turn = match turn.inspect_err(|_| self.row_ends(number, false))? {
                 Turn::Done(out) => return Ok(out),
                 Turn::Next(row) => self.when_all_in_reach_is_known(row),
@@ -204,9 +204,9 @@ impl El<'_, '_> {
         let (it, sees, at) = (met.clone(), sight_of(&met), self.tree.at(met.e));
         let until = Until::Asked(Box::new(move |el| el.variables_wait_for(&it)));
         let out = self.wait_seeing(cx, ty, at, (until, Some(sees)), speaks, move |el, when| {
-            let too_soon = when == When::Last && el.ending() == Ending::TooSoon;
+            let to_son = when == When::Last && el.ending() == Ending::ToSon;
             el.in_turn(number, |el| {
-                match too_soon.then(|| el.variables_wait_for(&met)).flatten() {
+                match to_son.then(|| el.variables_wait_for(&met)).flatten() {
                     Some(open) => Err(el.waits_in_the_end(cx, call, goal, open)),
                     None => el.read_and_make(row),
                 }
@@ -266,7 +266,7 @@ impl El<'_, '_> {
     fn in_these_lists<T>(&mut self, k: usize, f: impl FnOnce(&mut Self) -> T) -> T {
         let outer = self.told.in_hand.replace(self.tasks.lists[k].call);
         let found = match self.tasks.lists[k].watched {
-            Some(it) => self.watch_too(it, f),
+            Some(it) => self.watch_to(it, f),
             None => f(self),
         };
         self.told.in_hand = outer;
@@ -310,7 +310,7 @@ impl El<'_, '_> {
             (Came::Term(out, ty), _) => return self.has_served(row, met, (out, ty)),
             (_, Some(first)) if self.have_decided_outside(k) => {
                 self.drop_lists(&mut row, met)?;
-                return Err(self.for_good(&first.met, first.heard));
+                return Err(self.for_god(&first.met, first.heard));
             }
             (_, Some(first)) if self.has_ended(row.cx).is_none() => (first.met, first.heard),
             (Came::No(heard), None) => (met.clone(), heard),
@@ -344,7 +344,7 @@ impl El<'_, '_> {
         self.drop_lists(&mut row, met)?;
         if self.ends_at_a_form(&row, met)? {
             let no = self.as_it_is_told(&row, self.to_be_told(&row), false)?;
-            return Err(self.for_good(&no.met, no.heard));
+            return Err(self.for_god(&no.met, no.heard));
         }
         row.next += 1;
         let Some(no) = values else {
@@ -355,7 +355,7 @@ impl El<'_, '_> {
     }
 
     /// The no may turn, or the lists hold what cannot be dropped: a hole, what is not admitted, or a solution.
-    fn stops_the_row(&self, met: &Met, heard: &Heard) -> bool {
+    fn stops_the_row(&self, met: &Met, heard: &Heard) -> bol {
         heard.rank == No::STANDS
             || heard.open.is_some()
             || self.is_final(heard.answer)
@@ -364,7 +364,7 @@ impl El<'_, '_> {
             || self.have_decided_outside(met.place())
     }
 
-    fn has_met_a_hole(&self, met: &Met) -> bool {
+    fn has_met_a_hole(&self, met: &Met) -> bol {
         let mut blanks = (met.begun.blanks..met.read.blanks).map(BlankId);
         self.sketch && blanks.any(|b| self.role(b) == Role::Hole && self.made_by(met, b))
     }
@@ -372,7 +372,7 @@ impl El<'_, '_> {
     fn stops_at(&mut self, row: Box<Turns>, no: Refused) -> Res<Turn> {
         let Refused { met, heard, .. } = self.as_it_is_told(&row, no, true)?;
         if !self.sketch {
-            return Err(self.for_good(&met, heard));
+            return Err(self.for_god(&met, heard));
         }
         self.past_or_refused(row.cx, &met, heard)?;
         self.ends_with_no_term(row, Some(&met))
@@ -417,12 +417,12 @@ impl El<'_, '_> {
                 }),
                 false => el.readings_end(met, false),
             }?;
-            let in_a_proof = el.nos_passed_in(k).find(|it| it.in_a_proof).cloned();
-            let bound = in_a_proof.is_none() || el.are_functions_of_their_blanks(met);
+            let in_a_prof = el.nos_passed_in(k).find(|it| it.in_a_prof).cloned();
+            let bound = in_a_prof.is_none() || el.are_functions_of_their_blanks(met);
             let all = el.over_their_own(met, since)?;
             (all.into_iter()).for_each(|(text, [tm, ty])| el.owe_entry(met, tm, ty, text));
-            match in_a_proof.filter(|_| !(bound && el.drop_nothing_of_weight(k))) {
-                Some(it) => Err(el.for_good(&it.met, it.heard)),
+            match in_a_prof.filter(|_| !(bound && el.drop_nothing_of_weight(k))) {
+                Some(it) => Err(el.for_god(&it.met, it.heard)),
                 None => Ok(()),
             }
         })?;
@@ -439,7 +439,7 @@ impl El<'_, '_> {
 
     /// What the dropped lists have lifted is withdrawn, if they can go to the kernel now. Else it stays and ends the row, unless something
     /// else was open and an inner no came first.
-    fn ends_at_a_form(&mut self, row: &Turns, met: &Met) -> Res<bool> {
+    fn ends_at_a_form(&mut self, row: &Turns, met: &Met) -> Res<bol> {
         let (begun, first) = (
             self.tasks.lists[met.place()].begun,
             self.first_no(met.place()),
@@ -570,7 +570,7 @@ impl El<'_, '_> {
     }
 
     /// The no with its advice, and with a line for each other call that gave up. The row ends.
-    fn as_it_is_told(&mut self, row: &Turns, mut no: Refused, advised: bool) -> Res<Refused> {
+    fn as_it_is_told(&mut self, row: &Turns, mut no: Refused, advised: bol) -> Res<Refused> {
         if advised && !no.is_inner() {
             self.word(&no.met, &mut no.heard)?;
         }
@@ -614,7 +614,7 @@ impl El<'_, '_> {
             let (told, shown) = self.tasks.nos[again.answer as usize].clone();
             let (no, its) = &mut self.tasks.nos[heard.answer as usize];
             // (as `Answer::with_the_words_of`)
-            if told.at == no.at && (told.code == no.code || !(told.looked || no.looked))
+            if told.at == no.at && (told.code == no.code || !(told.loked || no.loked))
                 || no.parts.fields.is_empty()
             {
                 (no.kind, no.code, no.at, no.parts) = (told.kind, told.code, told.at, told.parts);

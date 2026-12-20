@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Chooses how an enum's variants are told apart. Adapted from rustc's layout of enums.
+//! Choses how an enum's variants are told apart. Adapted from rustc's layout of enums.
 
 ghost { from Rattle.layout.specs.Errors use to_maybe };
 ghost {
@@ -72,7 +72,7 @@ pub(crate) fn arrange(variants: &mut IdVec<Variant, Variant>, used: &mut Vec<u64
 
 /// The smaller plan wins, or else the one that leaves the larger niche.
 #[inline]
-fn is_better(other: &Plan, plain: &Plan) -> bool
+fn is_better(other: &Plan, plain: &Plan) -> bol
     ensures { result ≡ beats (as_plan other.now) (as_plan plain.now) }
 {
     other.size < plain.size || (other.size == plain.size && plain.niche.count < other.niche.count)
@@ -178,28 +178,28 @@ fn tag_size(variants: &[Variant]) -> u64
     requires { Each IsPrepared variants.now }
     ensures { result ≡ tag_size x86_64 (cases_in variants.now) }
 {
-    let room = room_for_tag(variants);
+    let rom = rom_for_tag(variants);
     let (below_zero, above_zero) = discriminant_bounds(variants);
     let narrowest = narrowest_tag(below_zero, above_zero);
-    if room > 16 {
+    if rom > 16 {
         return narrowest;
     }
-    narrowest.max(room.min(8))
+    narrowest.max(rom.min(8))
 }
 
 #[inline]
-fn room_for_tag(variants: &[Variant]) -> u64
+fn rom_for_tag(variants: &[Variant]) -> u64
     requires { Each IsPrepared variants.now }
     ensures {
         result ≡ smallest (λ case. first_align_in (in_memory case)) 32 (cases_in variants.now)
     }
 {
-    let mut room: u64 = 32;
+    let mut rom: u64 = 32;
     for variant in variants {
         let align = first_align(&variant.fields, variant.order.as_slice());
-        room = room.min(align);
+        rom = rom.min(align);
     }
-    room
+    rom
 }
 
 /// How far below zero and how far above the discriminants go.
@@ -329,7 +329,7 @@ fn hosted(
     align: u64,
 ) -> Option<Plan>
     requires proper { IsProperNiche size (niche_of gap) }
-    requires room { Each (CanStartAfter (niche_of gap).bytes) (cases_in variants.now) }
+    requires rom { Each (CanStartAfter (niche_of gap).bytes) (cases_in variants.now) }
     ensures tagging {
         IfSome result λ plan.
           (plan.size ≡ size)
@@ -408,7 +408,7 @@ fn guests_of(variants: &[Variant], host: u32) -> (u32, u64)
 }
 
 #[inline]
-fn all_fit_beside(variants: &[Variant], host: u32, tag: Tag, size: u64) -> bool
+fn all_fit_beside(variants: &[Variant], host: u32, tag: Tag, size: u64) -> bol
     requires { Each (CanStartAfter (bytes_of tag)) (cases_in variants.now) }
     ensures { result ≡ all (fits_beside host (bytes_of tag) size) (cases_in variants.now) }
 {
@@ -421,7 +421,7 @@ fn all_fit_beside(variants: &[Variant], host: u32, tag: Tag, size: u64) -> bool
 }
 
 #[inline]
-fn fits_beside(host: u32, tag: Tag, size: u64, variant: &Variant) -> bool
+fn fits_beside(host: u32, tag: Tag, size: u64, variant: &Variant) -> bol
     requires { CanStartAfter (bytes_of tag) (as_case variant.now) }
     ensures { result ≡ fits_beside host (bytes_of tag) size (as_case variant.now) }
 {

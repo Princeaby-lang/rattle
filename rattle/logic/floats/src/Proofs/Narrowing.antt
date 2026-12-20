@@ -6,21 +6,21 @@ from Prim.Native.Nat use ℕ
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary32, binary64, canonicalize, fin, fits, inf, nan, rounded
-from RattleFloats.Proofs.Real use rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.Results use Close-of_Within, Close-step, RoundsWithin-of_Close
-from RattleFloats.Proofs.RoundRat use
+from RattleFloats.Profs.Real use rat_reflects, ℝ_algebra
+from RattleFloats.Profs.Results use Close-of_Within, Close-step, RoundsWithin-of_Close
+from RattleFloats.Profs.RoundRat use
     HasVal-round_rat, bit_pos, neg_of_negative, round_rat-//, round_rat-neg, round_rat_between,
     round_rat_of_negative, round_rat_over, round_rat_size, val-round_rat
-from RattleFloats.Proofs.Rounding use fl-neg, fl_error, fl_error_normal, fl_mono, fl_nonneg
-from RattleFloats.Proofs.Rounds use bounds_of_Within
-from RattleFloats.Proofs.Shapes use neg-round, round_snaps
+from RattleFloats.Profs.Rounding use fl-neg, fl_error, fl_error_normal, fl_mono, fl_nonneg
+from RattleFloats.Profs.Rounds use bounds_of_Within
+from RattleFloats.Profs.Shapes use neg-round, round_snaps
 from RattleFloats.Rounds use RoundsWithin, bit, round_rat
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌
 use RattleFloats.Solve.Real as Real
 from RattleFloats.Support.Numbers use T
 from RattleFloats.Value use IsFinite, fl, grid_of, largest, least_normal, val
-from RattleSep.Proofs.Ieee.Fits use down_pos, fits_widens
-from RattleSep.Proofs.Ieee.Signs use IsSize, huge, sized
+from RattleSep.Profs.Ieee.Fits use down_pos, fits_widens
+from RattleSep.Profs.Ieee.Signs use IsSize, huge, sized
 from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_field
 use reals.Field.CompleteField as R
@@ -28,7 +28,7 @@ from reals.Field.CompleteField use rat
 from reals.Rational.Rat use abs, computes, neg, ℚ, 𝟘, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from reals.Rational.RatLaws use //_nonneg, total, ℚ_algebra, ≤_dec
 from reals.Solver.Order use abs-≤, abs_of_nonneg, abs_of_nonpos, neg-neg, neg-≤-abs, ≤-abs, ≤_refl
-from std.Bool use false
+from std.Bol use false
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -114,7 +114,7 @@ pub rounded_twice : (e : ℕ) (y : ℝ) (r : Float)
     → RoundsWithin binary64 e y r
     → RoundsWithin binary32 52 y (rounded binary32 r)
 unfolding RoundsWithin
-rounded_twice e y r room first = λ none. first λ (q, within, rounds).
+rounded_twice e y r rom first = λ none. first λ (q, within, rounds).
     let close = Close-of_Within e y q within in
     let second = sym (ap (rounded binary32) rounds) in
     elim (≤_dec (least_normal binary64) (abs q)) [
@@ -124,14 +124,14 @@ rounded_twice e y r room first = λ none. first λ (q, within, rounds).
             (Close-step _ (bit 53) _ y q _ close
               (abs-≤ ℚ_algebra _ _ (lin error (reify atom) unfold follows in tt)
                 (lin error (reify atom) unfold follows in tt))
-              (//_nonneg _ _) room)
+              (//_nonneg _ _) rom)
             (≤_refl ℚ_algebra _) none
       | inr small ↦
           RoundsWithin-of_Close binary32 52 (bit e) y q _
             (second
               ∙ twice_tiny q (lin (small & neg-≤-abs ℚ_algebra q) (reify atom) unfold follows in tt)
                   (lin (small & ≤-abs ℚ_algebra q) (reify atom) unfold follows in tt))
-            close (lin (room & bit_pos e) (reify atom) unfold follows in tt) none
+            close (lin (rom & bit_pos e) (reify atom) unfold follows in tt) none
     ]
 
 pub rounded_tiny : (y : ℝ) (r : Float)
@@ -149,7 +149,7 @@ rounded_tiny y r small first = λ none. first λ (q, within, rounds).
           (Real.lin (small & upper & ≤-abs ℝ_algebra y) (reify atom) unfold follows in tt)) in
     none (q, within, sym same ∙ ap (rounded binary32) rounds)
 
--- A 32-bit number is a 64-bit number too, and nothing is nearer to it than itself.
+-- A 32-bit number is a 64-bit number to, and nothing is nearer to it than itself.
 pub widened : (x : Float) → T (fits binary32 x) → rounded binary64 x ≡ canonicalize x
 widened (fin s m e) held = round_snaps binary64 s m e _ _ (fits_widens _ held) (down_pos e) omega
 widened (inf _) _ = refl

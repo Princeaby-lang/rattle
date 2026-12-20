@@ -20,8 +20,8 @@ from RattleGuarantees.Guarantee use main_call
 from RattleMachineTests.Build use usual_limits
 use X86.Base.Bits
 from X86User.Abi.Elf use File
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use false, false≢true
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use false, false≢true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use ∥∥₁_elim
@@ -37,11 +37,11 @@ running_only code = bytes_in (elf_with code) 0 (elf_with code).size
 abbrev exits_with_zero : List ℕ
 exits_with_zero = running_only [ 0xb0, 231, 0x0f, 0x05 ]  -- mov al, 231; syscall
 
-abbrev SoonEndsAs : Status → Machine → Type 0
-SoonEndsAs status first = (snapshot (later (in_world first) 30)).status ≡ status
+abbrev SonEndsAs : Status → Machine → Type 0
+SonEndsAs status first = (snapshot (later (in_world first) 30)).status ≡ status
 
-does_exit : WhenLoaded (loaded (file_of exits_with_zero)) (SoonEndsAs (exited 0))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+does_exit : WhenLoaded (loaded (file_of exits_with_zero)) (SonEndsAs (exited 0))
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_exit = refl
 
 abbrev source : RuntimeConfig → Source
@@ -49,7 +49,7 @@ source config = record { program = program; main = main_call 0; config = config 
 
 at_the_end : {config : RuntimeConfig} (bytes : List ℕ) (status : Status)
     → config.uses_avx512 ≡ false
-    → WhenLoaded (loaded (file_of bytes)) (SoonEndsAs status)
+    → WhenLoaded (loaded (file_of bytes)) (SonEndsAs status)
     → IsBuiltFrom usual_limits config crates 0 bytes
     → (seen : Snapshot) × (seen.status ≡ status)
       × KeepsClaim claim seen
@@ -57,7 +57,7 @@ at_the_end : {config : RuntimeConfig} (bytes : List ℕ) (status : Status)
 at_the_end bytes status is_plain ends built =
     let file = file_of bytes in
     let meets = built.meets (λ _. claim) is_verified in
-    let (first, found, ending) = when_loaded (loaded file) (SoonEndsAs status) ends in
+    let (first, found, ending) = when_loaded (loaded file) (SonEndsAs status) ends in
     let runs = usually_runs_well (
       meets.runs plain_host launch never_hangs (in_world first) (host_exists is_plain)
         (starts never_hangs first file found)) in
@@ -75,8 +75,8 @@ the_wrong_status _ is_plain built =
 abbrev panics : List ℕ
 panics = running_only [ 0x0f, 0x0b ]  -- ud2
 
-does_panic : WhenLoaded (loaded (file_of panics)) (SoonEndsAs panicked)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+does_panic : WhenLoaded (loaded (file_of panics)) (SonEndsAs panicked)
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_panic = refl
 
 a_lone_panic : (config : RuntimeConfig)

@@ -13,23 +13,23 @@ from Rattle.body.specs.Structure use IsStructured
 from Rattle.body.specs.Types.Ranged use Ranged
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.specs.Internal.Viewing use seen
 from Rattle.types.types use lang-LangItem as LangItem
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Rules use elements
 from native.List use get_elem?, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (world : World) (lang : LangItem → Option ℕ) (bodies : List (ℕ × Ranged))
-    (may_await : List Bool) (index : ℕ) (it : ℕ × Ranged)
+    (may_await : List Bol) (index : ℕ) (it : ℕ × Ranged)
     (found : get_elem? bodies index ≡ Some it) where
-  one_more : (awaits : Option Bool)
+  one_more : (awaits : Option Bol)
       → awaits ≡ get_elem? may_await index
       → AreStructuredBelow world lang bodies may_await index
       → IfSome awaits (IsStructured world lang (read it.1))
@@ -45,7 +45,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (bodies : List (ℕ × Ra
         ];
   }
 
-  one_of : (awaits : Option Bool)
+  one_of : (awaits : Option Bol)
       → awaits ≡ get_elem? may_await index
       → AreStructured world lang bodies may_await
       → IfSome awaits (IsStructured world lang (read it.1))
@@ -57,23 +57,23 @@ ranged-typing-are_typed-is_fit-requires known = bridge.but known.len.result (
     simp known.len.ensures.value
       (subst (HasScope (seen known.args.view))
           (sym (sym (
-              bridge.element_is known.args.bodies.now known.loop-index.index
+              bridge.element_is known.args.bodies.now known.lop-index.index
                 known.element-bodies.value known.element-bodies.value known.element-bodies.is)))
           (known.requires _ _ (
             (simp known.len.ensures.value at
-              (bridge.beside known.len.result known.loop-index-test.is)).0)),
+              (bridge.beside known.len.result known.lop-index-test.is)).0)),
         refl))
 
 pub ranged-typing-are_typed-returns-then-not-is_fit :
     goal.ranged-typing-are_typed-returns-then-not-is_fit-goal
 ranged-typing-are_typed-returns-then-not-is_fit known = grind (usual, elements)
 
-pub ranged-typing-are_typed-loop-index-preserved :
-    goal.ranged-typing-are_typed-loop-index-preserved-goal
-ranged-typing-are_typed-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub ranged-typing-are_typed-lop-index-preserved :
+    goal.ranged-typing-are_typed-lop-index-preserved-goal
+ranged-typing-are_typed-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -81,10 +81,10 @@ ranged-typing-are_typed-loop-index-preserved known =
           let (its, start, holds) =
             (rw known.if-not-is_fit.is at known.is_fit.ensures.value).0 refl in
           let bodies = known.args.bodies.now in
-          let at = known.loop-index.index in
+          let at = known.lop-index.index in
           let it = known.element-bodies.value in
           let inside : at < length bodies =
-            rw known.len.ensures.value at known.loop-index-test.is in
+            rw known.len.ensures.value at known.lop-index-test.is in
           let is_it = sym (bridge.element_is bodies at it it known.element-bodies.is) in
           let asked : known.copied.result ≡ get_elem? known.args.may_await.now at = grind usual in
           (passes_read (IsFit (seen known.args.view) known.args.inherited) _ _ it fit inside

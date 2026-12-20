@@ -8,7 +8,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqPair, false, max, min, modNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqPair, false, max, min, modNat,
   mulNat, none, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌,
   ◌/◌, ◌<◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
@@ -36,7 +36,7 @@ use X86User.Abi.Errno.{EPERM, Errno}
 use X86User.Abi.Flags.{isTaskId}
 use X86User.Abi.Limits.{
   ELF_ET_DYN_BASE, TASK_UNMAPPED_BASE, addedArgs, auxvEntries, brkShift, hugePage, maxShift,
-  minStackRoom, stackExpand, stackJitter, stackShift, taskSize, userPages,
+  minStackRom, stackExpand, stackJitter, stackShift, taskSize, userPages,
 }
 use X86User.Abi.Signal.{Signo}
 use X86User.Abi.Sysno.{Sysno}
@@ -51,7 +51,7 @@ use X86User.Linux.Settings.{Settings}
 use X86User.Linux.Signal.Pending.{blockable, sigismember}
 use X86User.Linux.State
 use X86User.Linux.State.{
-  Boot, Family-empty, FdFiles-of, FdState, FdTable-of, KernelTask, KernelTask-new, OpenFiles-empty,
+  Bot, Family-empty, FdFiles-of, FdState, FdTable-of, KernelTask, KernelTask-new, OpenFiles-empty,
   PageMap, PageMap-space, PageRange, SeccompFilter, Sigaction, Sigaction-initial, State, UserPage,
   Vdso, Vdso-image,
 }
@@ -82,22 +82,22 @@ pub record Launch : Type 0 where
   -- The interpreter that Linux loads. Not used if the program names none.
   pub interpreter : File
   -- No ASLR and not the legacy layout, so that `ProcessImage.Fixed` holds. False says nothing.
-  pub fixedLayout : Bool
+  pub fixedLayout : Bol
   -- The descriptors that are open.
   pub descriptors : List Nat
   -- New ones are the lowest, free numbers are known, and `openFiles` are followed. False says
   -- nothing.
-  pub lowestFds : Bool
+  pub lowestFds : Bol
   -- The soft limit on new ones (`RLIMIT_NOFILE`), if it is to be followed.
   pub fdLimit : Option U64
   -- Errors that a call with a row may get, as from a filter or a kernel built without it.
   pub refusals : List Errno
   -- Users and groups are followed (`Linux/Attr`). False says nothing.
-  pub keepsIds : Bool
+  pub keepsIds : Bol
 
 -- No optional promise about replies is asked, and EPERM may refuse a call.
-unfoldable pub Launch-loose : (l : Launch) → Bool
-Launch-loose l =
+unfoldable pub Launch-lose : (l : Launch) → Bol
+Launch-lose l =
     ! l.lowestFds && Option.isNone l.fdLimit && List.contains l.refusals EPERM && ! l.keepsIds
 
 -- The bytes of the arguments, the environment and the path.
@@ -118,18 +118,18 @@ Launch-aboveRsp l =
 
 -- The stack that `AT_MINSIGSTKSZ` asks for holds a signal frame with this XSAVE area. The rest of
 -- the frame has 440 bytes, and alignment takes up to 78.
-unfoldable pub Launch-minSigstackFits : (l : Launch) (xsaveSize : Nat) → Bool
+unfoldable pub Launch-minSigstackFits : (l : Launch) (xsaveSize : Nat) → Bol
 Launch-minSigstackFits l xsaveSize =
     List.all l.auxv λ y. y.0 != AT_MINSIGSTKSZ || xsaveSize + 518 ≤ᵇ Bits.toNat y.1
 
 -- The entries as the process finds them. Bit 1 of `AT_HWCAP2` says whether FSGSBASE is on.
-unfoldable pub Launch-auxvOn : (l : Launch) (fsgsbase : Bool) → Auxv
+unfoldable pub Launch-auxvOn : (l : Launch) (fsgsbase : Bol) → Auxv
 Launch-auxvOn l fsgsbase =
     List.map (λ y. (y.0, if y.0 == AT_HWCAP2 then Bits.setBit y.1 1 fsgsbase else y.1)) l.auxv
 
--- The pages to which the stack can grow, counted from its top, while nothing takes the room.
+-- The pages to which the stack can grow, counted from its top, while nothing takes the rom.
 unfoldable pub Launch-stackPages : (l : Launch) (c : Settings) → Nat
-Launch-stackPages l c = min (Bits.toNat l.stackLimit) (Settings.stackRoom c) / pageBytes
+Launch-stackPages l c = min (Bits.toNat l.stackLimit) (Settings.stackRom c) / pageBytes
 
 -- The pages of stack that `execve` is sure to map.
 unfoldable pub Launch-mappedPages : (l : Launch) → Nat
@@ -145,24 +145,24 @@ Launch-stackBytes l = Launch-mappedPages l * pageBytes - Launch-aboveRsp l
 unfoldable pub Launch-stackDepth : (l : Launch) (c : Settings) → Nat
 Launch-stackDepth l c = Launch-stackPages l c * pageBytes - Launch-aboveRsp l
 
--- The room for strings and pointers (`bprm_stack_limits`). In secure mode the limit may have been
+-- The rom for strings and pointers (`bprm_stack_limits`). In secure mode the limit may have been
 -- capped since.
-unfoldable pub Launch-argRoom : (l : Launch) → Nat
-Launch-argRoom l =
+unfoldable pub Launch-argRom : (l : Launch) → Nat
+Launch-argRom l =
     let most = Bits.toNat STK_LIM / 4 * 3 in
     if List.contains l.auxv (AT_SECURE, 1 # 64) && l.stackLimit == STK_LIM
     then most
     else max (min most (Bits.toNat l.stackLimit / 4)) ARG_MAX
 
 -- Linux counts pointers before it adds up to `addedArgs` arguments.
-unfoldable pub Launch-argsFit : (l : Launch) → Bool
+unfoldable pub Launch-argsFit : (l : Launch) → Bol
 Launch-argsFit l =
-    Launch-strings l + 8 * (List.length (l.args ++ l.env) - addedArgs) ≤ᵇ Launch-argRoom l
+    Launch-strings l + 8 * (List.length (l.args ++ l.env) - addedArgs) ≤ᵇ Launch-argRom l
     && List.length l.auxv <ᵇ auxvEntries
 
--- The launches that the model covers: the limit leaves room below the first stack pointer. Linux
+-- The launches that the model covers: the limit leaves rom below the first stack pointer. Linux
 -- meets the other conditions.
-unfoldable pub Launch-valid : (l : Launch) → Bool
+unfoldable pub Launch-valid : (l : Launch) → Bol
 Launch-valid l =
     Launch-aboveRsp l <ᵇ Bits.toNat l.stackLimit / pageBytes * pageBytes
     && Launch-argsFit l
@@ -172,12 +172,12 @@ Launch-valid l =
     && ! List.any (l.args ++ l.env) (λ x. List.contains x (0 # 8))
     && List.all l.auxv λ x. ! List.contains loaderAuxKeys x.0
 
--- The page of `mmap_base` before ASLR lowers it. Linux keeps room for the limit, the gap and
+-- The page of `mmap_base` before ASLR lowers it. Linux keeps rom for the limit, the gap and
 -- `shift`, from 128 MiB to five sixths of the space.
 unfoldable pub Launch-baseBelow : (l : Launch) (c : Settings) (shift : Nat) → Nat
 Launch-baseBelow l c shift =
-    let room = Bits.toNat l.stackLimit + c.guard * pageBytes + shift in
-    pagesFor (taskSize - min (max room minStackRoom) (taskSize / 6 * 5))
+    let rom = Bits.toNat l.stackLimit + c.guard * pageBytes + shift in
+    pagesFor (taskSize - min (max rom minStackRom) (taskSize / 6 * 5))
 
 abbrev pub Launch-fixedBase : (l : Launch) (c : Settings) → Nat
 Launch-fixedBase l c = Launch-baseBelow l c 0
@@ -198,7 +198,7 @@ Launch-task l c id flags = record (KernelTask-new 0 id (0 # 64) (blockable l.blo
 }
 
 -- The file parses, as does its interpreter if it names one, they fit, and the launch is valid.
-unfoldable pub loadable : (f : File) (launch : Launch) → Bool
+unfoldable pub loadable : (f : File) (launch : Launch) → Bol
 loadable f launch =
     Option.any
       (λ e.
@@ -207,7 +207,7 @@ loadable f launch =
             (λ i.
               if i.kind == Elf.Kind.exec
               then Elf.sparedBy e f i launch.interpreter
-              else Elf.fitsWith e (Elf.needs i) && Elf.leavesRoom e i)
+              else Elf.fitsWith e (Elf.needs i) && Elf.leavesRom e i)
             (Elf.parseInterpreter launch.interpreter))
       (Elf.parse f)
     && Launch-valid launch
@@ -244,7 +244,7 @@ minBrk program =
 unfoldable pub imageSpan : (i : Image) → PageRange
 imageSpan i = PageRange.between (Image-start i) (Image-stop i)
 
--- The pages that Linux may leave unused when it finds room for a file. It counts empty segments,
+-- The pages that Linux may leave unused when it finds rom for a file. It counts empty segments,
 -- and may align a large file.
 unfoldable pub spareFor : (i : Image) → Nat
 spareFor i =
@@ -254,13 +254,13 @@ spareFor i =
 
 -- `count` pages in a row from `low` up to `high` are outside `taken`. It is enough to try the
 -- places that end at `high` or where a range starts.
-unfoldable pub roomAmong : (taken : List PageRange) (low high count : Nat) → Bool
-roomAmong taken low high count = List.any (high ∷ List.map (λ r. r.first) taken) λ stop.
+unfoldable pub romAmong : (taken : List PageRange) (low high count : Nat) → Bol
+romAmong taken low high count = List.any (high ∷ List.map (λ r. r.first) taken) λ stop.
     low + count ≤ᵇ stop
     && stop ≤ᵇ high
     && List.all taken λ r. PageRange.disjoint r (record { first = stop - count; count = count })
 
--- What Linux chooses when it loads a program.
+-- What Linux choses when it loads a program.
 pub record ProcessImage : Type 0 where
   pub program : Image
   pub interpreter : Option Image
@@ -275,7 +275,7 @@ pub record ProcessImage : Type 0 where
   -- The lowest page of the stack.
   pub stackLow : Nat
   pub brk : Nat
-  -- The pages from which Linux searches for room, first down and then up. The first is zero if it
+  -- The pages from which Linux searches for rom, first down and then up. The first is zero if it
   -- only searches up.
   pub mmapBase : Nat
   pub legacyBase : Nat
@@ -288,7 +288,7 @@ pub record ProcessImage : Type 0 where
 
 -- ## The process that starts
 
-unfoldable pub ProcessImage-imagePages : (x : ProcessImage) → Table Nat Bool
+unfoldable pub ProcessImage-imagePages : (x : ProcessImage) → Table Nat Bol
 ProcessImage-imagePages x = Table.ofFn λ page.
     Image-contains x.program (page * pageBytes)
     || Option.any (λ i. Image-contains i (page * pageBytes)) x.interpreter
@@ -306,8 +306,8 @@ ProcessImage-bss x =
           i.elf.segments)
       (x.program ∷ List.ofOption x.interpreter)
 
-unfoldable pub ProcessImage-state : (x : ProcessImage) (boot : Boot) (launch : Launch) → State
-ProcessImage-state x boot launch = record {
+unfoldable pub ProcessImage-state : (x : ProcessImage) (bot : Bot) (launch : Launch) → State
+ProcessImage-state x bot launch = record {
   mm = record {
     frames = record {
       nextFrame = x.frames + x.stackLow;
@@ -361,7 +361,7 @@ ProcessImage-state x boot launch = record {
       mapped = 0;
       resident = 0;
       allocHistory = [];
-      boot = boot;
+      bot = bot;
     };
   };
   current = record {
@@ -380,9 +380,9 @@ ProcessImage-state x boot launch = record {
     };
     group = record {
       pid = x.pid;
-      isRoot = true;
+      isRot = true;
       threads = [ 0 ];
-      tasks = [ Launch-task launch boot.settings x.pid x.altStackFlags ];
+      tasks = [ Launch-task launch bot.settings x.pid x.altStackFlags ];
       unborn = [];
       lastMasks = [];
       lastStacks = [];
@@ -414,15 +414,15 @@ ProcessImage-state x boot launch = record {
   vdsoMap = record { vdso = x.vdso; vdsoEntries = x.vdsoEntries; interruptedVdso = []; seeds = [] };
   sharers = [];
   otherSpaces = [];
-  rootStatus = none;
+  rotStatus = none;
   family = Family-empty;
 }
 
 unfoldable pub ProcessImage-machine :
-    (x : ProcessImage) (boot : Boot) (launch : Launch) → UserMachine interface State
-ProcessImage-machine x boot launch = record {
+    (x : ProcessImage) (bot : Bot) (launch : Launch) → UserMachine interface State
+ProcessImage-machine x bot launch = record {
   threads = [ Thread.ready x.regs ];
-  kernel = ProcessImage-state x boot launch;
+  kernel = ProcessImage-state x bot launch;
   mem = Memory.initial x.contents;
   status = none;
 }
@@ -434,10 +434,10 @@ ProcessImage-rsp x = Bits.toNat (Table.get x.regs.gpr rsp)
 
 unfoldable pub ProcessImage-byteAt : (x : ProcessImage) (la : Nat) → Option Byte
 ProcessImage-byteAt x la =
-    Option.map (Table.get x.contents) (AddressSpace.lookup (PageMap-space x.pages) read la)
+    Option.map (Table.get x.contents) (AddressSpace.lokup (PageMap-space x.pages) read la)
 
 abbrev pub ProcessImage-MappedAs :
-    (x : ProcessImage) (la : Nat) (writable executable : Bool) → Type 0
+    (x : ProcessImage) (la : Nat) (writable executable : Bol) → Type 0
 ProcessImage-MappedAs x la writable executable =
     (frame : Nat) × (Table.get x.pages (la / pageBytes)
       ≡ some (record {
@@ -459,23 +459,23 @@ ProcessImage-NoRights x page =
         state = normal;
       }))
 
--- The stack can reach its limit above `mmap_base`, unless the room for it is capped.
-unfoldable pub ProcessImage-highestBase : (x : ProcessImage) (boot : Boot) (launch : Launch) → Nat
-ProcessImage-highestBase x boot launch =
-    max (x.stackTop / pageBytes - Bits.toNat launch.stackLimit / pageBytes - boot.guard)
+-- The stack can reach its limit above `mmap_base`, unless the rom for it is capped.
+unfoldable pub ProcessImage-highestBase : (x : ProcessImage) (bot : Bot) (launch : Launch) → Nat
+ProcessImage-highestBase x bot launch =
+    max (x.stackTop / pageBytes - Bits.toNat launch.stackLimit / pageBytes - bot.guard)
       (pagesFor (taskSize - taskSize / 6 * 5))
 
--- Linux takes the highest room below `mmapBase`, or else the lowest from `legacyBase` up. It may
--- look for `spare` pages more than it uses.
+-- Linux takes the highest rom below `mmapBase`, or else the lowest from `legacyBase` up. It may
+-- lok for `spare` pages more than it uses.
 unfoldable pub ProcessImage-foundAt :
-    (x : ProcessImage) (boot : Boot) (taken : List Image) (p : PageRange) (spare : Nat) → Bool
-ProcessImage-foundAt x boot taken p spare =
-    let room : Nat → Nat → Bool =
-      λ low high. roomAmong (List.map imageSpan taken) low high (p.count + spare) in
-    (PageRange.stop p ≤ᵇ x.mmapBase && ! room (p.first + 1) x.mmapBase)
+    (x : ProcessImage) (bot : Bot) (taken : List Image) (p : PageRange) (spare : Nat) → Bol
+ProcessImage-foundAt x bot taken p spare =
+    let rom : Nat → Nat → Bol =
+      λ low high. romAmong (List.map imageSpan taken) low high (p.count + spare) in
+    (PageRange.stop p ≤ᵇ x.mmapBase && ! rom (p.first + 1) x.mmapBase)
     || (x.legacyBase ≤ᵇ p.first + spare
-        && ! room boot.lowestPage x.mmapBase
-        && ! room x.legacyBase (PageRange.stop p - 1))
+        && ! rom bot.lowestPage x.mmapBase
+        && ! rom x.legacyBase (PageRange.stop p - 1))
 
 -- The segments are in place, below the stack.
 abbrev pub ProcessImage-SegmentsMapped : (x : ProcessImage) (i : Image) → Type 0
@@ -497,19 +497,19 @@ ProcessImage-SegmentsMapped x i =
 
 -- Under a fixed program, Linux takes the start of a movable interpreter as a hint, and raises a
 -- low one.
-unfoldable pub ProcessImage-atHint : (x : ProcessImage) (boot : Boot) (i : Image) → Bool
-ProcessImage-atHint x boot i =
+unfoldable pub ProcessImage-atHint : (x : ProcessImage) (bot : Bot) (i : Image) → Bol
+ProcessImage-atHint x bot i =
     x.program.elf.kind == Elf.Kind.exec
     && Elf.start i.elf != 0
-    && (i.base == 0 || Image-start i ≤ᵇ boot.lowestPage * pageBytes)
+    && (i.base == 0 || Image-start i ≤ᵇ bot.lowestPage * pageBytes)
 
-pub record ProcessImage-InterpreterAt (x : ProcessImage) (boot : Boot) (i : Image) : Type 0 where
+pub record ProcessImage-InterpreterAt (x : ProcessImage) (bot : Bot) (i : Image) : Type 0 where
   pub placed : (i.base % pageBytes ≡ 0) × (i.elf.kind ≡ Elf.Kind.exec → i.base ≡ 0)
   -- At its hint or placed like the vDSO, even between segments of the program.
   pub found :
       i.elf.kind ≡ Elf.Kind.dyn
-      → (ProcessImage-atHint x boot i ≡ true)
-        ⊎ (ProcessImage-foundAt x boot [ x.program ] (imageSpan i) (spareFor i) ≡ true)
+      → (ProcessImage-atHint x bot i ≡ true)
+        ⊎ (ProcessImage-foundAt x bot [ x.program ] (imageSpan i) (spareFor i) ≡ true)
   pub segments : ProcessImage-SegmentsMapped x i
   pub apart : (a : Nat) → Image-start i ≤ a → a < Image-stop i → Image-contains x.program a ≡ false
   -- A movable program is then moved up from `ELF_ET_DYN_BASE` at random, and down to its alignment.
@@ -519,7 +519,7 @@ pub record ProcessImage-InterpreterAt (x : ProcessImage) (boot : Boot) (i : Imag
         × (Image-place x.program < ELF_ET_DYN_BASE + maxShift)
 
 -- The image starts at `page`, just above its data, which the space does not grant.
-pub record ProcessImage-VdsoAt (x : ProcessImage) (boot : Boot) (v : Vdso) (page : Nat)
+pub record ProcessImage-VdsoAt (x : ProcessImage) (bot : Bot) (v : Vdso) (page : Nat)
     : Type 0 where
   pub told : Auxv-Maps x.auxv AT_SYSINFO_EHDR (page * pageBytes)
   pub image : (i : Nat)
@@ -529,21 +529,21 @@ pub record ProcessImage-VdsoAt (x : ProcessImage) (boot : Boot) (v : Vdso) (page
   pub pages : (x.vdso.first ≤ page) × (PageRange.stop x.vdso ≡ page + pagesFor (Vdso-image v).size)
   -- The data comes first, and all is apart from the stack.
   pub placed :
-      (page ≤ x.vdso.first + boot.vvar)
+      (page ≤ x.vdso.first + bot.vvar)
       × ((PageRange.stop x.vdso ≤ x.stackLow)
           ⊎ ((v.aboveStack ≡ true) × (x.stackTop ≤ x.vdso.first * pageBytes)))
   pub «data» : (p : Nat) → x.vdso.first ≤ p → p < page → ProcessImage-NoRights x p
   pub entries : x.vdsoEntries ≡ Vdso-entriesAt v (page * pageBytes)
 
-abbrev pub ProcessImage-HasVdso : (x : ProcessImage) (boot : Boot) → Option Vdso → Type 0
-ProcessImage-HasVdso x boot none =
+abbrev pub ProcessImage-HasVdso : (x : ProcessImage) (bot : Bot) → Option Vdso → Type 0
+ProcessImage-HasVdso x bot none =
     ((y : U64 × U64) → y ∈ x.auxv → y.0 ≢ AT_SYSINFO_EHDR)
     × (x.vdso ≡ nowhere)
     × (x.vdsoEntries ≡ [])
-ProcessImage-HasVdso x boot (some v) = (page : Nat) × ProcessImage-VdsoAt x boot v page
+ProcessImage-HasVdso x bot (some v) = (page : Nat) × ProcessImage-VdsoAt x bot v page
 
 -- The places without ASLR.
-pub record ProcessImage-Fixed (x : ProcessImage) (boot : Boot) (launch : Launch) : Type 0 where
+pub record ProcessImage-Fixed (x : ProcessImage) (bot : Bot) (launch : Launch) : Type 0 where
   pub stackTop : x.stackTop ≡ taskSize
   pub random : Auxv-Maps x.auxv AT_RANDOM (Launch-fixedRandom launch)
   pub rsp :
@@ -558,23 +558,23 @@ pub record ProcessImage-Fixed (x : ProcessImage) (boot : Boot) (launch : Launch)
         ≡ ELF_ET_DYN_BASE / Elf.maxAlignment x.program.elf * Elf.maxAlignment x.program.elf
   pub heap : x.brk ≡ minBrk x.program
   pub bases :
-      (x.mmapBase ≡ Launch-fixedBase launch boot.settings)
+      (x.mmapBase ≡ Launch-fixedBase launch bot.settings)
       × (x.legacyBase ≡ TASK_UNMAPPED_BASE / pageBytes)
 
 -- What is not bounded here may be anything.
-pub record ProcessImage-Valid (x : ProcessImage) (boot : Boot) (f : File) (launch : Launch)
+pub record ProcessImage-Valid (x : ProcessImage) (bot : Bot) (f : File) (launch : Launch)
     : Type 0 where
   pub loads : loadable f launch ≡ true
-  pub settings : Settings.valid boot.settings ≡ true
+  pub settings : Settings.valid bot.settings ≡ true
   pub parsed : (x.program.file ≡ f) × (Elf.parse f ≡ some x.program.elf)
   pub interpreter : Launch-InterpreterFor launch x.program.elf x.interpreter
   pub placed :
       (x.program.base % pageBytes ≡ 0) × (x.program.elf.kind ≡ Elf.Kind.exec → x.program.base ≡ 0)
-  -- Linux finds room for a movable file with no interpreter, then lowers it to its alignment.
+  -- Linux finds rom for a movable file with no interpreter, then lowers it to its alignment.
   pub found :
       x.program.elf.kind ≡ Elf.Kind.dyn
       → x.interpreter ≡ none
-      → ProcessImage-foundAt x boot [] (imageSpan x.program) (
+      → ProcessImage-foundAt x bot [] (imageSpan x.program) (
           spareFor x.program
           + (Elf.maxAlignment x.program.elf + Elf.skew x.program.elf f) / pageBytes
           - 1)
@@ -582,7 +582,7 @@ pub record ProcessImage-Valid (x : ProcessImage) (boot : Boot) (f : File) (launc
   pub aligned :
       x.program.elf.kind ≡ Elf.Kind.dyn → Image-place x.program % Elf.maxAlignment x.program.elf ≡ 0
   pub segments : ProcessImage-SegmentsMapped x x.program
-  pub linked : (i : Image) → x.interpreter ≡ some i → ProcessImage-InterpreterAt x boot i
+  pub linked : (i : Image) → x.interpreter ≡ some i → ProcessImage-InterpreterAt x bot i
   pub stack : (a : Nat)
       → x.stackLow * pageBytes ≤ a
       → a < x.stackTop
@@ -602,14 +602,14 @@ pub record ProcessImage-Valid (x : ProcessImage) (boot : Boot) (f : File) (launc
       (x.stackTop % pageBytes ≡ 0)
       × (x.stackLow ≤ ProcessImage-rsp x / pageBytes)
       × (x.stackLow + Launch-mappedPages launch ≤ x.stackTop / pageBytes)
-      × (x.stackTop / pageBytes ≤ x.stackLow + Launch-stackPages launch boot.settings)
+      × (x.stackTop / pageBytes ≤ x.stackLow + Launch-stackPages launch bot.settings)
       × ((x.stackLow ≡ ProcessImage-rsp x / pageBytes)
-          ⊎ (x.stackTop / pageBytes ≤ x.stackLow + Launch-mappedPages launch + boot.extraStack))
+          ⊎ (x.stackTop / pageBytes ≤ x.stackLow + Launch-mappedPages launch + bot.extraStack))
   -- Nothing else is mapped in `stackPages` or the gap below them.
-  pub stackRoom : (p : Nat)
+  pub stackRom : (p : Nat)
       → Option.isSome (Table.get x.pages p) ≡ true
       → p < x.stackLow
-      → p + boot.guard + Launch-stackPages launch boot.settings < x.stackTop / pageBytes
+      → p + bot.guard + Launch-stackPages launch bot.settings < x.stackTop / pageBytes
   pub argBlock :
       Stack.Initial
         (λ a. if Bits.toNat a <ᵇ x.stackTop then ProcessImage-byteAt x (Bits.toNat a) else none)
@@ -618,15 +618,15 @@ pub record ProcessImage-Valid (x : ProcessImage) (boot : Boot) (f : File) (launc
   pub describes : Auxv-Describes x.auxv x.program x.interpreter
   pub givenAuxv :
       List.filter (λ y. ! List.contains loaderAuxKeys y.0) x.auxv
-      ≡ Launch-auxvOn launch boot.fsgsbase
-  pub vdso : ProcessImage-HasVdso x boot boot.vdsoFile
+      ≡ Launch-auxvOn launch bot.fsgsbase
+  pub vdso : ProcessImage-HasVdso x bot bot.vdsoFile
   pub vdsoApart : (p : Nat)
       → PageRange.contains x.vdso p ≡ true
       → Table.get (ProcessImage-imagePages x) p ≡ false
   pub vdsoFound : (p : Nat)
       → PageRange.contains x.vdso p ≡ true
       → p < x.stackLow
-      → ProcessImage-foundAt x boot (x.program ∷ List.ofOption x.interpreter) x.vdso 0 ≡ true
+      → ProcessImage-foundAt x bot (x.program ∷ List.ofOption x.interpreter) x.vdso 0 ≡ true
   pub regs : EntryRegs (Image-entry (Option.getD x.interpreter x.program)) x.regs
   pub pid : isTaskId x.pid ≡ true
   -- A new program has no tile data. A marker of four bytes may follow the area.
@@ -639,15 +639,15 @@ pub record ProcessImage-Valid (x : ProcessImage) (boot : Boot) (f : File) (launc
   -- ASLR moves both bases by the same distance.
   pub mmapBase :
       (x.mmapBase ≡ 0)
-      ⊎ ((x.mmapBase ≤ ProcessImage-highestBase x boot launch)
-          × ((x.mmapBase ≡ Launch-fixedBase launch boot.settings)
+      ⊎ ((x.mmapBase ≤ ProcessImage-highestBase x bot launch)
+          × ((x.mmapBase ≡ Launch-fixedBase launch bot.settings)
               ⊎ (x.mmapBase + x.legacyBase
-                  ≡ Launch-baseBelow launch boot.settings stackShift
+                  ≡ Launch-baseBelow launch bot.settings stackShift
                     + TASK_UNMAPPED_BASE / pageBytes)))
   pub legacyBase :
       (TASK_UNMAPPED_BASE ≤ x.legacyBase * pageBytes)
       × (x.legacyBase * pageBytes < TASK_UNMAPPED_BASE + maxShift)
-  pub fixed : launch.fixedLayout ≡ true → ProcessImage-Fixed x boot launch
+  pub fixed : launch.fixedLayout ≡ true → ProcessImage-Fixed x bot launch
   -- The other frames, with those for the stack to gain, are unused and hold zeros.
   pub unused :
       ((p : Nat) (m : UserPage) → Table.get x.pages p ≡ some m → m.frame < x.frames)
@@ -674,8 +674,8 @@ pub record WellFormed (s : UserMachine interface State) : Type 0 where
 
 -- The process is one that `execve` of `f` may produce.
 abbrev pub Loaded :
-    (s : UserMachine interface State) (boot : Boot) (f : File) (launch : Launch) → Type 0
-Loaded s boot f launch =
-    (x : ProcessImage) × ProcessImage-Valid x boot f launch
-    × (s ≡ ProcessImage-machine x boot launch)
+    (s : UserMachine interface State) (bot : Bot) (f : File) (launch : Launch) → Type 0
+Loaded s bot f launch =
+    (x : ProcessImage) × ProcessImage-Valid x bot f launch
+    × (s ≡ ProcessImage-machine x bot launch)
     × WellFormed s

@@ -14,8 +14,8 @@ from RattleOwnership.Model use number, number_of
 from RattleOwnership.Name {𝓁} use
     Name, a_model, args, bound, contra, datum, declared_in, elastic, every, fixed, item, region,
     region_of
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 
 abbrev pub flipped : Variance → Variance
@@ -23,7 +23,7 @@ flipped covariant = contravariant
 flipped contravariant = covariant
 flipped unvarying = unvarying
 
-abbrev pub may_occur : (declared position : Variance) → Bool
+abbrev pub may_occur : (declared position : Variance) → Bol
 may_occur unvarying _ = true
 may_occur covariant covariant = true
 may_occur contravariant contravariant = true
@@ -61,11 +61,11 @@ filled (every f) holes free =
     every λ κ. filled (f [ free ]) (one_more holes free (region κ)) (suc free)
 filled other _ _ = other
 
-abbrev pub lifetime_fits : (ℕ → Variance) → Variance → Lifetime → Bool
+abbrev pub lifetime_fits : (ℕ → Variance) → Variance → Lifetime → Bol
 lifetime_fits _ _ [] = true
 lifetime_fits declared v (position ∷ _) = may_occur (declared position) v
 
-abbrev pub keeps_variance : (pattern : Name) → (ℕ → Variance) → (free : ℕ) → Variance → Bool
+abbrev pub keeps_variance : (pattern : Name) → (ℕ → Variance) → (free : ℕ) → Variance → Bol
 keeps_variance (item c id a) declared free v =
     cond (eqb (declared_in c id a) hole_id) (may_occur (declared (hole_position a)) v)
       (keeps_variance a declared free v)
@@ -87,7 +87,7 @@ regrown covariant = contravariant
 regrown _ = unvarying
 
 -- Each covariant parameter lies only under elastic types.
-abbrev pub stretches : (pattern : Name) → (ℕ → Variance) → (free : ℕ) → Bool
+abbrev pub stretches : (pattern : Name) → (ℕ → Variance) → (free : ℕ) → Bol
 stretches (elastic _ _ a) declared free = stretches a declared free
 stretches (args a b) declared free = stretches a declared free && stretches b declared free
 stretches (region _) _ _ = true

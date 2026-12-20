@@ -52,12 +52,12 @@ pub fn size(shape: &Shape) -> u32 {
     n
 }
 
-/// A node of a shape: a constructor, a tuple, or an argument and whether it has stood before.
+/// A node of a shape: a constructor, a tuple, or an argument and whether it has stod before.
 #[derive(Clone, Copy)]
 enum Node {
     Con(ConId),
     Tuple,
-    Arg(usize, bool),
+    Arg(usize, bol),
 }
 
 /// The nodes of a shape, each with its parts: their places among the fields, and their numbers here.
@@ -151,7 +151,7 @@ impl Wanted {
                     .collect(),
             ),
             Pat::Con(PatHead::Con(items), _) => {
-                let each = |&item| match el.looks.row(item).kernel {
+                let each = |&item| match el.loks.row(item).kernel {
                     Kernel::Con(c) => Some(el.m.con_id(c.data, c.con)),
                     _ => None,
                 };
@@ -165,7 +165,7 @@ impl Wanted {
     /// What it writes for the fields and dimensions of this constructor.
     fn fields(self, el: &mut El, c: ConId) -> Vec<Wanted> {
         el.m.meter.probe();
-        let (con, looks, tree) = (el.m.con_of(c).2, el.looks, el.tree);
+        let (con, loks, tree) = (el.m.con_of(c).2, el.loks, el.tree);
         let mut all = vec![Wanted::Nothing; con.fields.len() + con.dims as usize];
         let (p, at) = match self {
             Wanted::Pat(p) => (p, 0),
@@ -191,7 +191,7 @@ impl Wanted {
         let Pat::Con(_, args) = tree[p] else {
             return all;
         };
-        let row = looks.row(looks.row_of(Kernel::Con(el.wire_con(c))).expect("a row"));
+        let row = loks.row(loks.row_of(Kernel::Con(el.wire_con(c))).expect("a row"));
         let names = row.telescope.iter().take(con.fields.len());
         let mut names =
             Vec::from_iter(names.map(|it| it.as_ref().map(|it| (&*it.name, it.instance))));
@@ -410,7 +410,7 @@ fn begins_with(el: &mut El, v: Val, ty: Val) -> Option<(ConId, Vec<Val>)> {
 }
 
 /// Whether the value, of this type, has the pattern's constructors, and these names their values.
-pub fn fits(el: &mut El, wanted: Wanted, (v, ty): (Val, Val), names: &[(Var, Val)]) -> bool {
+pub fn fits(el: &mut El, wanted: Wanted, (v, ty): (Val, Val), names: &[(Var, Val)]) -> bol {
     el.m.deeper();
     match wanted.form(el) {
         None => false,
@@ -609,7 +609,7 @@ impl<'c> Left<'c> {
     /// written.
     fn laid_out(
         el: &El,
-        names: &[Option<(&str, bool)>],
+        names: &[Option<(&str, bol)>],
         args: List<ArgPat>,
         con: Option<ConId>,
     ) -> Vec<Wanted> {
@@ -645,7 +645,7 @@ impl<'c> Left<'c> {
                     var,
                     ..
                 } if field as usize == k => {
-                    let Kernel::Con(of) = el.looks.row(of).kernel else {
+                    let Kernel::Con(of) = el.loks.row(of).kernel else {
                         return None;
                     };
                     (con.map(|c| el.wire_con(c)) == Some(of)).then_some(Wanted::Name(var))
@@ -664,7 +664,7 @@ impl<'c> Left<'c> {
         el: &mut El,
         mut ty: Val,
         wanted: &[Wanted],
-        matched: bool,
+        matched: bol,
     ) -> Result<Stated, Stuck> {
         let (cx, mut columns) = (self.cx, Vec::new());
         while columns.len() < wanted.len() {
@@ -766,7 +766,7 @@ impl<'c> Left<'c> {
         Ok(())
     }
 
-    fn is_open(&self, el: &El, v: Val) -> bool {
+    fn is_open(&self, el: &El, v: Val) -> bol {
         v.tag() == Tag::Var
             && self
                 .open
@@ -788,7 +788,7 @@ impl<'c> Left<'c> {
     }
 
     /// `false`: no step applies yet.
-    fn unify(&mut self, el: &mut El, it: [Val; 3]) -> Result<bool, Stuck> {
+    fn unify(&mut self, el: &mut El, it: [Val; 3]) -> Result<bol, Stuck> {
         el.m.deeper();
         let [ty, a, b] = it.map(|v| self.now(el, v));
         let depth = self.cx.depth() as usize;
@@ -861,7 +861,7 @@ impl<'c> Left<'c> {
         Walk::new(el.m, &mut el.matches.reach, &barred).if_any(self.cx.k, v, ty)
     }
 
-    fn solve(&mut self, el: &mut El, x: Val, to: Val, ty: Val) -> bool {
+    fn solve(&mut self, el: &mut El, x: Val, to: Val, ty: Val) -> bol {
         let Some(to) = self.away(el, &[x], to, Some(ty)) else {
             return false;
         };

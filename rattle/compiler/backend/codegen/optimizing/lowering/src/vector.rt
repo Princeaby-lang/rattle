@@ -16,7 +16,7 @@ ghost { from Rattle.to_mid.specs.Internal.Inputs use inputs_in, lane_inputs };
 ghost { from Rattle.to_mid.specs.Internal.Shaped use lacked_by };
 ghost { from Rattle.to_mid.specs.Internal.Statements use LowersStatement, setting };
 ghost {
-  from Rattle.to_mid.specs.Internal.Words.Cooking use
+  from Rattle.to_mid.specs.Internal.Words.Coking use
     HasPart, HasParts, HasRecipe, HasSide, HasSideFor, MakesPart
 };
 ghost {
@@ -25,7 +25,7 @@ ghost {
 };
 ghost {
   from Rattle.to_mid.specs.Internal.Words.Ways use
-    Chooses, ChoosesByBits, Cooks, FillsWords, IsWay, SetsParts, SetsScalar
+    Choses, ChosesByBits, Coks, FillsWords, IsWay, SetsParts, SetsScalar
 };
 ghost { from Rattle.to_mid.types use vector-Side as Side };
 ghost { use RattleLanguage.Syntax as Mir };
@@ -38,7 +38,7 @@ mod drawing;
 mod floats;
 mod folds;
 mod lanes;
-mod lookups;
+mod lokups;
 mod moves;
 mod shuffles;
 mod words;
@@ -74,14 +74,14 @@ impl Lanes {
         self.count * bytes_in(self.width)
     }
 
-    fn fills_words(self) -> bool
+    fn fills_words(self) -> bol
         requires { self.count ≤ 64 }
         ensures { IsTrue result → FillsWords self }
     {
         self.size() % 8 == 0
     }
 
-    fn holds_integers(self) -> bool {
+    fn holds_integers(self) -> bol {
         matches!(self.kind, Scalar::Int(_))
     }
 }
@@ -150,7 +150,7 @@ fn width_of(scalar: Scalar) -> Option<Width>
     ensures { result ≡ width_of scalar }
 {
     match scalar {
-        Scalar::Bool => Some(Width::W8),
+        Scalar::Bol => Some(Width::W8),
         Scalar::Int(int) => Some(int.width),
         Scalar::Float(machine::Float::F32) => Some(Width::W32),
         Scalar::Float(machine::Float::F64) => Some(Width::W64),
@@ -169,7 +169,7 @@ fn lanes_of(layouts: &Layouts<'_>, ty: Ty) -> Option<Lanes>
         return None;
     };
     let kind = Scalar::of(lane)?;
-    if count > MOST_LANES || matches!(lane, Ty::Bool | Ty::RawPointer | Ty::NonNull) {
+    if count > MOST_LANES || matches!(lane, Ty::Bol | Ty::RawPointer | Ty::NonNull) {
         return None;
     }
     Some(Lanes {
@@ -230,7 +230,7 @@ fn decline(pass: &mut Lowering<'_>)
     pass.out.declined = Some(Declined::Vector);
 }
 
-fn each_lane<level l>(pass: &mut Lowering<'_>, local: Local, rvalue: Rvalue<'_>, is_test: bool)
+fn each_lane<level l>(pass: &mut Lowering<'_>, local: Local, rvalue: Rvalue<'_>, is_test: bol)
 where
     l >= 1,
     logic l
@@ -251,11 +251,11 @@ where
     let Some(recipe) = lanes::recipe(pass, rvalue, made.count) else {
         return decline(pass);
     };
-    let parts = cook(&mut pass.out, recipe, made, is_test);
+    let parts = cok(&mut pass.out, recipe, made, is_test);
     set_parts(pass, local, &parts);
 }
 
-fn way_for(out: &Builder, recipe: Recipe, made: Lanes, is_test: bool) -> Option<Way>
+fn way_for(out: &Builder, recipe: Recipe, made: Lanes, is_test: bol) -> Option<Way>
     requires { made.count ≤ 64 }
     ensures { IfSome result (IsWay made recipe is_test) }
 {
@@ -266,9 +266,9 @@ fn way_for(out: &Builder, recipe: Recipe, made: Lanes, is_test: bool) -> Option<
     }
 }
 
-fn cook(out: &mut Builder, recipe: Recipe, made: Lanes, is_test: bool) -> Vec<Part>
+fn cok(out: &mut Builder, recipe: Recipe, made: Lanes, is_test: bol) -> Vec<Part>
     requires { HasRecipe out.old made.count recipe × IsSound out.old × (made.count ≤ 64) }
-    ensures value { Cooks out.old out.new made result recipe is_test }
+    ensures value { Coks out.old out.new made result recipe is_test }
     ensures exists { HasParts out.old out.new result }
 {
     match way_for(out, recipe, made, is_test) {
@@ -322,11 +322,11 @@ where
     if first.width() != made.width || second.width() != made.width {
         return decline(pass);
     }
-    let parts = choose(&mut pass.out, flags, first, second, made);
+    let parts = chose(&mut pass.out, flags, first, second, made);
     set_parts(pass, local, &parts);
 }
 
-fn choose(out: &mut Builder, flags: Side, first: Side, second: Side, made: Lanes) -> Vec<Part>
+fn chose(out: &mut Builder, flags: Side, first: Side, second: Side, made: Lanes) -> Vec<Part>
     requires exist {
         HasSideFor out.old made.count flags
         × HasSideFor out.old made.count first
@@ -335,7 +335,7 @@ fn choose(out: &mut Builder, flags: Side, first: Side, second: Side, made: Lanes
         × (made.count ≤ 64)
     }
     requires widths { (width_in first ≡ made.width) × (width_in second ≡ made.width) }
-    ensures value { Chooses out.old out.new made result flags first second }
+    ensures value { Choses out.old out.new made result flags first second }
     ensures exists { HasParts out.old out.new result }
 {
     if flags.width() == made.width && made.fills_words() {
@@ -385,11 +385,11 @@ where
     if first.width() != made.width || second.width() != made.width {
         return decline(pass);
     }
-    let parts = choose_by_bits(&mut pass.out, flags, own, first, second, made);
+    let parts = chose_by_bits(&mut pass.out, flags, own, first, second, made);
     set_parts(pass, local, &parts);
 }
 
-fn choose_by_bits(
+fn chose_by_bits(
     out: &mut Builder,
     flags: Word,
     own: Width,
@@ -405,7 +405,7 @@ fn choose_by_bits(
         × (made.count ≤ 64)
     }
     requires widths { (width_in first ≡ made.width) × (width_in second ≡ made.width) }
-    ensures value { ChoosesByBits out.old out.new made result flags own first second }
+    ensures value { ChosesByBits out.old out.new made result flags own first second }
     ensures exists { HasParts out.old out.new result }
 {
     if made.fills_words() {

@@ -7,7 +7,7 @@ ghost { from Rattle.syntax.specs.Input use size };
 ghost {
   from Rattle.syntax.specs.Internal.Productions use
     after_block_like, arm, arm_body, arm_list, arms_up_to, block, block_like, else_branch,
-    expression_end, finally, if_else, initializer, labeled, let_else, let_statement, loop_label,
+    expression_end, finally, if_else, initializer, labeled, let_else, let_statement, lop_label,
     open_block, semicolon, statement, statements_up_to, whole_body
 };
 ghost {
@@ -47,7 +47,7 @@ pub(super) fn whole_body(parser: &mut Parser<'_>)
     parser.close(start, Form::Block);
 }
 
-pub(super) fn at_block(parser: &Parser<'_>) -> bool
+pub(super) fn at_block(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_block parser.now }
 {
     parser.at(OpenBrace) || parser.at(OpenBlock)
@@ -183,13 +183,13 @@ pub(super) fn let_else(parser: &mut Parser<'_>)
     }
 }
 
-pub(super) fn at_const_block(parser: &Parser<'_>) -> bool
+pub(super) fn at_const_block(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_const_block parser.now }
 {
     parser.at(Const) && (parser.second_is(OpenBrace) || parser.second_is(OpenBlock))
 }
 
-pub(super) fn at_block_like(parser: &Parser<'_>) -> bool
+pub(super) fn at_block_like(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_block_like parser.now }
 {
     at_block(parser)
@@ -197,7 +197,7 @@ pub(super) fn at_block_like(parser: &Parser<'_>) -> bool
         || parser.at(If)
         || parser.at(Match)
         || parser.at(While)
-        || parser.at(Loop)
+        || parser.at(Lop)
         || parser.at(For)
         || parser.at(Unsafe)
         || parser.at(Do)
@@ -268,9 +268,9 @@ pub(super) fn else_branch(parser: &mut Parser<'_>)
     }
 }
 
-/// A loop, or a block with a label.
-fn loop_label(parser: &mut Parser<'_>)
-    ensures { Parses loop_label parser.old parser.new }
+/// A lop, or a block with a label.
+fn lop_label(parser: &mut Parser<'_>)
+    ensures { Parses lop_label parser.old parser.new }
 {
     if parser.at(Lifetime) {
         parser.keep();
@@ -284,10 +284,10 @@ fn labeled(parser: &mut Parser<'_>)
     ensures { Begins labeled (rank 2) parser.old parser.new }
 {
     let start = parser.mark();
-    loop_label(parser);
+    lop_label(parser);
 
-    if parser.eat(Loop) {
-        parser.later(&[Task::Close(start, Form::Loop)]);
+    if parser.eat(Lop) {
+        parser.later(&[Task::Close(start, Form::Lop)]);
         block(parser);
     } else if parser.eat(While) {
         parser.later(&[Task::Block, Task::Close(start, Form::While)]);

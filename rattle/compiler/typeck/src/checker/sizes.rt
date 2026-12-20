@@ -175,7 +175,7 @@ impl<'src> Checker<'src> {
         self.points_to_unsized(shared).then_some(shared)
     }
 
-    fn points_to_unsized(&self, ty: Ty) -> bool
+    fn points_to_unsized(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.wide_access(ty).is_some()
@@ -183,7 +183,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether `expected` has a `&_` where `found` has a reference to what has no size.
-    pub(super) fn asks_for_unsized(&self, expected: Ty, found: Ty) -> bool
+    pub(super) fn asks_for_unsized(&self, expected: Ty, found: Ty) -> bol
         requires { HasTy self.now.cx expected × HasTy self.now.cx found }
     {
         let (mut pairs, mut seen) = (Preorder::new((expected, found)), Seen::new());
@@ -203,7 +203,7 @@ impl<'src> Checker<'src> {
 
     /// Whether the type holds a reference to what has no size, and has a method of this name under a
     /// `?Sized` parameter.
-    pub(super) fn has_method_for_unsized(&self, ty: Ty, name: &str) -> bool
+    pub(super) fn has_method_for_unsized(&self, ty: Ty, name: &str) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx.scope().has_relaxed_member(self.cx.head(ty), name)
@@ -213,7 +213,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether it is known not to be a `&named` already.
-    fn needs_coercion(&self, given: Ty, named: Ty) -> bool
+    fn needs_coercion(&self, given: Ty, named: Ty) -> bol
         requires { HasTy self.now.cx given × HasTy self.now.cx named }
     {
         let head = match self.cx.as_reference(given) {
@@ -257,7 +257,7 @@ impl<'src> Checker<'src> {
         relaxed
     }
 
-    fn needs_size(&self, relaxed: &[u32], expr: Expr) -> bool
+    fn needs_size(&self, relaxed: &[u32], expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         match self.cx.kind(expr) {
@@ -272,7 +272,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    fn item_needs_size(&self, relaxed: &[u32], id: ItemId, arguments: &[Ty]) -> bool
+    fn item_needs_size(&self, relaxed: &[u32], id: ItemId, arguments: &[Ty]) -> bol
         requires { HasTys self.now.cx arguments.now }
     {
         let Some(item) = self.cx.items().find(id) else {
@@ -283,7 +283,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether the library's function measures what may be a stand-in, or takes its address.
-    fn tells_stand_in(&self, relaxed: &[u32], function: &Item, arguments: &[Ty]) -> bool
+    fn tells_stand_in(&self, relaxed: &[u32], function: &Item, arguments: &[Ty]) -> bol
         requires { HasTys self.now.cx arguments.now }
     {
         let (mut has_reference, mut has_pointer) = (false, false);
@@ -302,7 +302,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether a witness among these is for `{:p}` of a pointer to what may be a stand-in.
-    fn prints_an_address(&self, relaxed: &[u32], arguments: &[Ty]) -> bool
+    fn prints_an_address(&self, relaxed: &[u32], arguments: &[Ty]) -> bol
         requires { HasTys self.now.cx arguments.now }
     {
         self.cx.any_part(
@@ -316,7 +316,7 @@ impl<'src> Checker<'src> {
         )
     }
 
-    fn starts_with_any(&self, relaxed: &[u32], witness: Ty) -> bool
+    fn starts_with_any(&self, relaxed: &[u32], witness: Ty) -> bol
         requires { HasTy self.now.cx witness }
     {
         match self.cx.children(witness).first() {
@@ -325,7 +325,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    fn is_measured(&self, relaxed: &[u32], measure: Measure, argument: Ty) -> bool
+    fn is_measured(&self, relaxed: &[u32], measure: Measure, argument: Ty) -> bol
         requires { HasTy self.now.cx argument }
     {
         match measure {
@@ -340,13 +340,13 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether it is such a parameter, or may hold a pointer to one.
-    fn holds_pointer(&self, relaxed: &[u32], ty: Ty) -> bool
+    fn holds_pointer(&self, relaxed: &[u32], ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         !self.cx.ends_with_parameter(relaxed, ty) && self.mentions_any(relaxed, ty)
     }
 
-    fn mentions_any(&self, relaxed: &[u32], ty: Ty) -> bool
+    fn mentions_any(&self, relaxed: &[u32], ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx
@@ -364,7 +364,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-fn is_among(parameters: &[u32], head: Head) -> bool {
+fn is_among(parameters: &[u32], head: Head) -> bol {
     matches!(head, Head::Parameter(index) if parameters.contains(&index))
 }
 
@@ -393,7 +393,7 @@ fn measure_of(items: &Items, function: &Item) -> Measure {
     }
 }
 
-fn formats_a_pointer(items: &Items, id: ItemId) -> bool {
+fn formats_a_pointer(items: &Items, id: ItemId) -> bol {
     if let Some(trait_id) = items.implemented_by(id)
         && let (Some(own), Some(implemented)) = (items.find(id), items.find(trait_id))
     {
@@ -402,7 +402,7 @@ fn formats_a_pointer(items: &Items, id: ItemId) -> bool {
     false
 }
 
-fn is_of_layout(items: &Items, function: &Item) -> bool {
+fn is_of_layout(items: &Items, function: &Item) -> bol {
     if let Owner::Impl(owner) = owner_of(function)
         && let Some(item) = items.find(owner)
         && let ItemKind::Impl(it) = item.kind()

@@ -9,7 +9,7 @@ use crate::hash::Map;
 use crate::held::{Held, Span};
 use crate::limit::{Grown, filled};
 use crate::limit::{Limit, Meter, limit};
-use crate::raw::{Cells, Room, commit, prefetch, release};
+use crate::raw::{Cells, Rom, commit, prefetch, release};
 use crate::reads::{Read, Reads};
 use crate::shape::Shapes;
 use crate::term::{Level, Levels, Pen, Terms, Tm};
@@ -22,7 +22,7 @@ const USUAL: usize = 1 << 17;
 const IDLE: usize = 1 << 25;
 /// So many words of the heap at most are asked for at a time.
 const AHEAD: usize = 1 << 17;
-/// Lists keep room for so many entries.
+/// Lists keep rom for so many entries.
 pub(crate) const FEW: usize = 1 << 10;
 /// So many words of the heap, and half as many of the stack and of conversion's lists, cost no steps.
 const FREE: usize = 1 << 26;
@@ -52,7 +52,7 @@ fn listed(h: u64) -> u64 {
 /// Objects by their parts, in the first 2^`bits` rows.
 #[derive(Clone, Copy)]
 struct Table<'h> {
-    rows: Room<'h>,
+    rows: Rom<'h>,
     bits: u32,
     taken: usize,
     /// the most bits since memory was given back
@@ -76,7 +76,7 @@ impl Table<'_> {
         self.taken += 1;
     }
 
-    /// Where a row of this hash may stand. If all are taken it is put past the table, where no one looks, or, if the room ends there, over the first row.
+    /// Where a row of this hash may stand. If all are taken it is put past the table, where no one loks, or, if the rom ends there, over the first row.
     #[inline(always)]
     fn places(&self, h: u64) -> impl Iterator<Item = usize> + use<> {
         let (first, last) = ((h >> (64 - self.bits)) as usize, (1 << self.bits) - 1);
@@ -102,7 +102,7 @@ impl Table<'_> {
     }
 
     #[inline(always)]
-    fn full(&self) -> bool {
+    fn full(&self) -> bol {
         self.taken >> (self.bits - 1) != 0
     }
 }
@@ -123,7 +123,7 @@ impl<const N: usize> Exact<N> {
         }
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bol {
         self.taken == 0
     }
 
@@ -175,13 +175,13 @@ impl<const N: usize> Exact<N> {
     }
 }
 
-/// The room above a frame of lowered code, which is not charged.
+/// The rom above a frame of lowered code, which is not charged.
 const FRAME: u64 = 2 * MOST_SLOTS as u64;
 
 /// The most words of a stack, whose places run.rs keeps in 30 bits. Code has a quarter of that.
 const STACK: usize = 1 << 30;
 
-/// The limit that is met at the end of an array of so many words, where the largest room has `most`.
+/// The limit that is met at the end of an array of so many words, where the largest rom has `most`.
 fn end_of(words: usize, most: u64) -> Limit {
     if (words as u64) < most {
         Limit::Memory
@@ -218,14 +218,14 @@ pub struct Machine<'h> {
     pub terms: &'h Terms,
     pub pen: Pen,
     pub meter: Meter,
-    heap: Room<'h>,
+    heap: Rom<'h>,
     top: usize,
-    stack: Room<'h>,
+    stack: Rom<'h>,
     /// the checker's context lies below this place of the stack, and evaluation's frames above
     context: usize,
     /// where heap and stack end for this task, and what it is to go past
     ends: [(usize, Limit); 2],
-    /// up to where the heap may grow with no look, and up to where its pages have been asked for
+    /// up to where the heap may grow with no lok, and up to where its pages have been asked for
     ready: usize,
     /// up to where heap, stack and conversion's lists are free or paid for
     paid: [usize; 3],
@@ -236,7 +236,7 @@ pub struct Machine<'h> {
     pub sp: usize,
     /// the first free place of the checker's part
     pub cp: usize,
-    /// what was made since the heap stood at `born`, and before; and what was found among the latter
+    /// what was made since the heap stod at `born`, and before; and what was found among the latter
     near: Table<'h>,
     born: usize,
     far: Table<'h>,
@@ -247,7 +247,7 @@ pub struct Machine<'h> {
     kept: Grown<u64>,
     /// how many rows of `far` are there for that alone
     held: usize,
-    /// what is to be kept unless a call around it ends soon, and its cost
+    /// what is to be kept unless a call around it ends son, and its cost
     pub(crate) outermost: Option<(Val, u64)>,
     /// the words made since a task needed much of what is committed
     idle: usize,
@@ -269,7 +269,7 @@ pub struct Machine<'h> {
     pub(crate) datas: Box<[Noted<'h, Data>; 256]>,
     pub(crate) lowered: Lowered,
     pub(crate) r: crate::run::Regs,
-    pub(crate) text: Room<'h>,
+    pub(crate) text: Rom<'h>,
     /// its first free place
     code: usize,
     pub(crate) charged: usize,
@@ -278,7 +278,7 @@ pub struct Machine<'h> {
     /// the literals that some constructors were found to equal, and the other way round
     pub(crate) literals: Exact<1>,
     /// of cases, what their values tell of the argument that is forced (shape.rs)
-    pub(crate) loops: Exact<2>,
+    pub(crate) lops: Exact<2>,
     /// how two texts that begin alike are ordered: 1, 2 or 3; of two such numerals, 2 if they are equal
     pub(crate) ordered: Exact<2>,
     /// of numbers, plus one, whether they are those of characters (2) or not; of texts, that all in them are
@@ -303,7 +303,7 @@ pub struct Machine<'h> {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Stack<'h>(Room<'h>);
+pub(crate) struct Stack<'h>(Rom<'h>);
 
 impl Stack<'_> {
     #[inline(always)]
@@ -327,12 +327,12 @@ fn limbs_mixed(limbs: &[Cell<u64>]) -> u64 {
 impl<'h> Machine<'h> {
     pub fn new(g: &'h Globals, memory: &'h Memory) -> Machine<'h> {
         let [near, far, hot] = memory.rows.each_ref().map(|rows| Table {
-            rows: rows.room(),
+            rows: rows.rom(),
             bits: FIRST,
             taken: 0,
             most: FIRST,
         });
-        let (heap, stack) = (memory.heap.room(), memory.stack.room());
+        let (heap, stack) = (memory.heap.rom(), memory.stack.rom());
         let (words, context) = (heap.all().len(), stack.all().len() / 16);
         heap.at(words - 2).set(HASH & !BRIEF | (words as u64 - 2));
         Machine {
@@ -372,7 +372,7 @@ impl<'h> Machine<'h> {
             datas: Box::new([const { Cell::new(None) }; 256]),
             lowered: Lowered::new(),
             r: Default::default(),
-            text: memory.code.room(),
+            text: memory.code.rom(),
             code: 0,
             charged: 0,
             closed_values: Exact::new(),
@@ -380,7 +380,7 @@ impl<'h> Machine<'h> {
             scalars: Exact::new(),
             ordered: Exact::new(),
             included: Exact::new(),
-            loops: Exact::new(),
+            lops: Exact::new(),
             literals: Exact::new(),
             unrolling: 0,
             unrolled: (0, 0),
@@ -392,12 +392,12 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// The limits of the tasks to come: steps of the wire, bytes of values, and the floor of the thread's stack.
-    pub fn begin(&mut self, steps: u64, bytes: u64, floor: usize) {
-        self.meter.begin(steps, floor);
-        let end = |from: usize, [room, stack]: [usize; 2], words: u64| match room - 64 {
+    /// The limits of the tasks to come: steps of the wire, bytes of values, and the flor of the thread's stack.
+    pub fn begin(&mut self, steps: u64, bytes: u64, flor: usize) {
+        self.meter.begin(steps, flor);
+        let end = |from: usize, [rom, stack]: [usize; 2], words: u64| match rom - 64 {
             most if (most - from) as u64 > words => (from + words as usize, Limit::Bytes),
-            most => (most, end_of(room, [1 << PLACE, STACK as u64][stack])),
+            most => (most, end_of(rom, [1 << PLACE, STACK as u64][stack])),
         };
         self.charged = 0;
         self.ends = [
@@ -473,7 +473,7 @@ impl<'h> Machine<'h> {
         self.meter.reset();
         self.paid = [FREE, self.context + FREE / 2, FREE / 2];
         self.closed_values.clear();
-        self.loops.clear();
+        self.lops.clear();
         self.scalars.clear();
         self.ordered.clear();
         for table in [&mut self.joined, &mut self.included, &mut self.literals] {
@@ -516,14 +516,14 @@ impl<'h> Machine<'h> {
     }
 
     #[inline(always)]
-    fn heap_room(&mut self, end: usize) {
+    fn heap_rom(&mut self, end: usize) {
         if end > self.ready {
-            self.more_room(end);
+            self.more_rom(end);
         }
     }
 
     #[cold]
-    fn more_room(&mut self, end: usize) {
+    fn more_rom(&mut self, end: usize) {
         if end > self.ends[0].0 {
             limit(self.ends[0].1)
         }
@@ -654,7 +654,7 @@ impl<'h> Machine<'h> {
         let at = self.top + 2 + cells;
         let (mut end, mut h, mut youngest, mut unmade) = (at, 0, 0, false);
         for p in parts {
-            self.heap_room(end);
+            self.heap_rom(end);
             unmade |= p.as_unmade().is_some();
             self.word(end).set(p.0);
             (end, h, flags) = (end + 1, mix(h, p.0), flags | p.flags());
@@ -685,7 +685,7 @@ impl<'h> Machine<'h> {
         let cells =
             usize::from(like & 31 >= Tag::Pi as u64) + usize::from(like & 27 == Tag::Call as u64);
         let at = self.top.wrapping_add(2 + cells);
-        self.heap_room(at.wrapping_add(n.into()));
+        self.heap_rom(at.wrapping_add(n.into()));
         let (new, mut h, mut flags, mut youngest) = (self.heap.from(at), 0, like, 0);
         let mut tags = 0;
         for k in 0..n {
@@ -716,7 +716,7 @@ impl<'h> Machine<'h> {
         let cells =
             usize::from(like & 31 >= Tag::Pi as u64) + usize::from(like & 27 == Tag::Call as u64);
         let at = self.top.wrapping_add(2 + cells);
-        self.heap_room(at.wrapping_add(usize::from(n) + 1));
+        self.heap_rom(at.wrapping_add(usize::from(n) + 1));
         let (new, mut h, mut flags, mut youngest) = (self.heap.from(at), mix(0, front.0), like, 0);
         let mut tags = 0;
         new[0].set(front.0);
@@ -729,7 +729,7 @@ impl<'h> Machine<'h> {
         made.then(|| self.commit(header, Val(flags).moved_to(at), mix(h, header.0), youngest))
     }
 
-    /// The lowest two bits are those of `KEYED`. What is no object has both, so it is always looked up.
+    /// The lowest two bits are those of `KEYED`. What is no object has both, so it is always loked up.
     #[inline(always)]
     pub(crate) fn marks_of(&self, v: Val) -> u64 {
         self.first_over(v.offset()).get() >> KEYED
@@ -746,10 +746,10 @@ impl<'h> Machine<'h> {
     pub(crate) fn wide(&mut self, len: usize, mut limb: impl FnMut(usize) -> u64) -> Val {
         self.meter.tick(len as u64 / 8);
         if len >= Header::MAX_PARTS {
-            self.meter.too_wide()
+            self.meter.to_wide()
         }
         let at = self.top + 2;
-        self.heap_room(at + len);
+        self.heap_rom(at + len);
         let out = &self.heap.all()[at..at + len];
         out.iter().enumerate().for_each(|(k, w)| w.set(limb(k)));
         let out = &out[..out.iter().rposition(|w| w.get() != 0).map_or(0, |k| k + 1)];
@@ -772,9 +772,9 @@ impl<'h> Machine<'h> {
         let at = new.payload();
         let end = at + header.len();
         if header.len() >= Header::MAX_PARTS - 1 {
-            self.meter.too_wide()
+            self.meter.to_wide()
         }
-        self.heap_room(end);
+        self.heap_rom(end);
         self.meter.tick(header.len() as u64 / 8);
         let parts = Run(&self.heap.all()[at..end]);
         let first = self.first_over(youngest);
@@ -873,7 +873,7 @@ impl<'h> Machine<'h> {
         if let Some((v, cost)) = self.outermost.take() {
             self.keep(v, cost);
         }
-        self.room_in_far();
+        self.rom_in_far();
         let (near, far, mut taken) = (self.near.rows, self.far, 0);
         for row in self.near.all() {
             near.at(taken).set(row);
@@ -888,8 +888,8 @@ impl<'h> Machine<'h> {
         self.born = top;
     }
 
-    /// What is kept takes no room from the others, and three quarters of the rows are taken at most.
-    fn room_in_far(&mut self) {
+    /// What is kept takes no rom from the others, and three quarters of the rows are taken at most.
+    fn rom_in_far(&mut self) {
         let others = self.far.taken.saturating_sub(self.held);
         if self.far.bits < NEAR + 2 {
             self.far.clear(NEAR + 2);
@@ -958,7 +958,7 @@ impl<'h> Machine<'h> {
         let (h, header, parts) = (self.hash(v), self.header(v), self.parts(v));
         self.kept.push(h & HASH | v.payload() as u64);
         if v.payload() < self.born {
-            self.room_in_far();
+            self.rom_in_far();
             if let Err(row) = self.find(&self.far, h, header, parts) {
                 self.far.put(row, h, v.payload());
                 self.held += 1;
@@ -987,7 +987,7 @@ impl<'h> Machine<'h> {
     #[inline(always)]
     pub(crate) fn raw<const N: usize>(&mut self, values: [Val; N]) -> Run<'h> {
         let at = self.top;
-        self.heap_room(at + N);
+        self.heap_rom(at + N);
         values
             .iter()
             .enumerate()
@@ -998,7 +998,7 @@ impl<'h> Machine<'h> {
 
     /// So many words that are no object.
     pub(crate) fn zeros(&mut self, n: usize) -> Run<'h> {
-        self.heap_room(self.top + n);
+        self.heap_rom(self.top + n);
         let all = &self.heap.all()[self.top..self.top + n];
         all.iter().for_each(|word| word.set(0));
         self.top += n;
@@ -1046,13 +1046,13 @@ impl<'h> Machine<'h> {
     }
 
     #[inline(always)]
-    pub(crate) fn memory(&self) -> Room<'h> {
+    pub(crate) fn memory(&self) -> Rom<'h> {
         self.stack
     }
 
-    /// Room for a frame of lowered code from this place on.
+    /// Rom for a frame of lowered code from this place on.
     #[inline(always)]
-    pub(crate) fn frame_room(&mut self, from: usize) {
+    pub(crate) fn frame_rom(&mut self, from: usize) {
         if from + 2 * MOST_SLOTS as usize > self.high {
             let sp = self.sp;
             self.raise_sp(from + 2 * MOST_SLOTS as usize);

@@ -17,7 +17,7 @@ const EMPTY: Cx = Cx::empty(Lenv::NONE);
 const NO_LIMIT: Limits = Limits {
     steps: u64::MAX,
     bytes: 1 << 30,
-    floor: 0,
+    flor: 0,
 };
 
 /// data ℕ where zero : ℕ; suc : ℕ → ℕ
@@ -80,7 +80,7 @@ impl Items {
 }
 
 impl Source for Items {
-    fn has_holes(&self, _: u32) -> bool {
+    fn has_holes(&self, _: u32) -> bol {
         false
     }
 
@@ -139,7 +139,7 @@ fn function_type(m: &mut Machine) -> Tm {
     m.out().pi(Name(0), n, n)
 }
 
-fn equal(m: &mut Machine, cx: Cx, ty: Tm, a: Tm, b: Tm) -> bool {
+fn equal(m: &mut Machine, cx: Cx, ty: Tm, a: Tm, b: Tm) -> bol {
     let [ty, a, b] = [ty, a, b].map(|t| m.eval_in(cx.env, t));
     let there = m.conv(cx.depth as usize, ty, a, b);
     assert_eq!(there, m.conv(cx.depth as usize, ty, b, a));
@@ -451,7 +451,7 @@ fn a_body_that_is_owed_is_a_limit_until_it_is_given() {
 }
 
 /// Whether 2 ^ times is one more than itself, by computing it.
-fn long_question(m: &mut Machine, times: usize) -> Result<bool, Stopped> {
+fn long_question(m: &mut Machine, times: usize) -> Result<bol, Stopped> {
     let (ty, one) = (nat_type(m), nat(m, 1));
     let a = doubled(m, times, one);
     let b = suc(m, a);
@@ -533,10 +533,10 @@ fn work_for_a_reader_stops_alone_and_once() {
 }
 
 #[test]
-fn the_floor_of_the_stack_unwinds_as_a_limit() {
+fn the_flor_of_the_stack_unwinds_as_a_limit() {
     let here = 0u8;
     let limits = Limits {
-        floor: (&raw const here).addr() - (1 << 19),
+        flor: (&raw const here).addr() - (1 << 19),
         ..NO_LIMIT
     };
     task(limits, |m| {
@@ -601,7 +601,7 @@ fn what_a_body_mentions_is_read_with_its_text_alone() {
             let part = Writer::default().def(m, NEW.into(), &[], 20, 0, ty, Some(n));
             (NEW, part)
         });
-        let reads_the_sort = |text: bool| {
+        let reads_the_sort = |text: bol| {
             Worker::new(&session).task(&items, NO_LIMIT, |m| {
                 let (d, mut reads) = (m.def_id(NEW.into()), Vec::new());
                 assert!(m.unfolds(d, Held::NONE));

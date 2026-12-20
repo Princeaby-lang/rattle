@@ -9,7 +9,7 @@ public import X86User.Linux.Mm.Mmap
 @[expose] public section
 namespace X86.User.Linux
 
-abbrev PageTest := MmState → Nat → Bool
+abbrev PageTest := MmState → Nat → Bol
 
 def never : PageTest := fun _ _ => false
 
@@ -18,7 +18,7 @@ first that `must`. It skips holes, then fails with ENOMEM. `c` gets the pages re
 def untilRefused (may must : PageTest) (c : PageRange → M Unit) (p : PageRange) : M Unit := do
   let x ← getMm
   let first := p.find (!x.surelyFree ·)
-  let passed ← choose (.upTo (if p.toList.any (may x) then p.count else 0))
+  let passed ← chose (.upTo (if p.toList.any (may x) then p.count else 0))
   let stop := min ((p.drop passed).find (may x)) (p.find (must x))
   when (first <ᵇ stop) do
     demand (PageRange.span first stop).valid
@@ -26,13 +26,13 @@ def untilRefused (may must : PageTest) (c : PageRange → M Unit) (p : PageRange
   failIf (stop != p.stop) EINVAL
   failAtHole x p p
 
-/-- Locked pages refuse it too. -/
+/-- Locked pages refuse it to. -/
 def untilLocked (may : PageTest) : PageTest → (PageRange → M Unit) → PageRange → M Unit :=
   untilRefused fun x page => may x page || x.mayBeLocked page
 
 /-- The pages are stack, or each is anonymous or has a file. Holes are sure, and none is getting a
 guard. -/
-def MmState.discardable (x : MmState) (p : PageRange) : Bool :=
+def MmState.discardable (x : MmState) (p : PageRange) : Bol :=
   let stack := x.unsealedStack p
   p.toList.all fun page =>
     match x.pages.get page with
@@ -60,12 +60,12 @@ def mapAnew (v : FileMap) (p : PageRange) : M Unit := do
     (shared := false) (zeros := false) (segment := false)
   releaseFileMaps x p
 
-def AllocRequest.protects (page : Nat) : AllocRequest → Bool
+def AllocRequest.protects (page : Nat) : AllocRequest → Bol
   | .modify cause p => cause.call == .mprotect && p.contains page
   | _ => false
 
 /-- The page cannot be written, and no `mprotect` has named it. -/
-def MmState.alwaysReadOnly (x : MmState) (page : Nat) : Bool :=
+def MmState.alwaysReadOnly (x : MmState) (page : Nat) : Bol :=
   x.mustFault .write (inBytes page) && !x.allocHistory.any (·.1.protects page)
 
 /-- Pages go out of use, but for those that follow a file. Anonymous ones get zeros, and loaded ones
@@ -82,7 +82,7 @@ def startDiscard (p : PageRange) (x : MmState) : MmState :=
 
 /-- Copies of a file are read again, and pages that follow one may refuse. Linux goes page by page,
 so it may discard what another call has put back into use meanwhile. -/
-def madviseDontneed (evenLocked : Bool) (p : PageRange) : M Unit := do
+def madviseDontneed (evenLocked : Bol) (p : PageRange) : M Unit := do
   spareVdso p
   let x ← getMm
   let files := x.files.filter (x.stillMapsIn p)
@@ -109,7 +109,7 @@ def madviseRemove (i : Nat) (p : PageRange) : M Unit := do
   void (askWhile i .madvise .zero (fun y => p.toList.all (y.stillMaps v)) (words.map .value))
 
 /-- A freed page of zeros is back in use, since dropping it changes nothing. -/
-def unfreeZeroPages (p : PageRange) (used : Nat → Bool) : MmState → MmState :=
+def unfreeZeroPages (p : PageRange) (used : Nat → Bol) : MmState → MmState :=
   editPages p fun _ m =>
     { m with state := if m.lingers == some m.frame && !used m.frame then .normal else m.state }
 
@@ -123,7 +123,7 @@ def freePages (p : PageRange) : M Unit := do
     let round := fun _ => do
       mark
       forM dropLazyFree q.toList
-    forM round (List.range ((← choose (.upTo q.count)) + 1))
+    forM round (List.range ((← chose (.upTo q.count)) + 1))
     mark
     scanMm (unfreeZeroPages q)
   untilLocked never (·.showsFile) free p
@@ -153,7 +153,7 @@ def madviseGuardInstall (i : Nat) (p : PageRange) : M Unit := do
 
 variable (A : Allocator) (cause : SyscallArgs)
 
-/-- Lasting advice may lack room to split a mapping. `others` are not for anonymous pages. -/
+/-- Lasting advice may lack rom to split a mapping. `others` are not for anonymous pages. -/
 def setAdvice (others : List Errno) (give : MmState → MmState) (p : PageRange) : M Unit := do
   let plain := (← getMm).anonymousOrFree p
   grantOrFail A (.modify cause p) EAGAIN (if plain then [] else others) give
@@ -164,7 +164,7 @@ def madviseFork (f : ForkAdvice → ForkAdvice) (p : PageRange) : M Unit := do
   let mark := fun count x =>
     setForkAdvice ⟨p.first, count⟩ (fun page => f (x.forkAdvice.get page)) x
   onFail (setAdvice A cause [EPERM, EINVAL] (mark p.count) p) fun _ => do
-    modifyMm (mark (← choose (.upTo (p.count - 1))))
+    modifyMm (mark (← chose (.upTo (p.count - 1))))
 
 def madviseWipeOnFork (p : PageRange) : M Unit := do
   let x ← getMm

@@ -74,7 +74,7 @@ from std.Option use none
 abbrev pub TABLE : StaticItem
 TABLE = record { mir = its_mir; type = λ _. types.Table-name; model = nil; value = none }
 END
-echo 'mod proofs {𝓁} where' > "$work/Lib.antt"
+echo 'mod profs {𝓁} where' > "$work/Lib.antt"
 described=(--antt "Lib.antt=$work/Lib.antt" --antt "Invariants.antt=$work/Invariants.antt")
 
 # Its own crate leaves out a static of this size, so nothing shows its invariant.

@@ -11,13 +11,13 @@ from RattleDescriptions.Use {𝓁} use Use
 from RattleGuarantees.Index use Index
 from RattleSpecs.Crate {𝓁} use first_of
 from RattleStatements.Linking.Crates {𝓁} use
-    ChecksFor, CrateChecks, CrateProofs, all_specs, in_functions, in_scope, offer_key, offered_uses
+    ChecksFor, CrateChecks, CrateProfs, all_specs, in_functions, in_scope, offer_key, offered_uses
 from RattleStatements.Linking.Finding {𝓁} use
     Finder, among_uses, each_equal, every_by, key_of, keyed
 from RattleStatements.Linking.Laws {𝓁} use law_uses, with_laws
 from RattleStatements.Linking.Splitting use UpTo, at_most, in_all_parts, in_part
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
@@ -39,7 +39,7 @@ all_equal {ℓ κ} : {X : Type ℓ} {Y : Type κ} (f g : X → Y) (all : List X)
 all_equal _ _ [] _ = refl
 all_equal f g (_ ∷ rest) each = λ i. each.0 i ∷ all_equal f g rest each.1 i
 
--- ---- The uses that most functions have in a row, which are looked up once
+-- ---- The uses that most functions have in a row, which are loked up once
 
 abbrev pub as_many : (others uses : List Use) → List Use
 as_many (_ ∷ others) (one ∷ rest) = one ∷ as_many others rest
@@ -69,7 +69,7 @@ found_on_both_sides finder (_ ∷ others) (_ ∷ rest) first later = λ i.
     ∷ found_on_both_sides finder others rest (λ j. later_answers (first j)) later i
 
 mod _ (common : List Use) where
-  abbrev pub begins_common : Use → Bool
+  abbrev pub begins_common : Use → Bol
   begins_common one = elim common [ [] ↦ false | first ∷ _ ↦ eqb (key_of first) (key_of one) ]
 
   abbrev pub before_common : List Use → List Use
@@ -90,7 +90,7 @@ mod _ (common : List Use) where
   common_unless_empty [] = []
   common_unless_empty (_ ∷ _) = common
 
-  -- What is left to look up on either side, and what has to be the common uses.
+  -- What is left to lok up on either side, and what has to be the common uses.
   abbrev pub Sides : Type (𝓁 + 3)
   Sides = List (Option Use) × List Use × List (Option Use)
 
@@ -111,9 +111,9 @@ mod _ (common : List Use) where
   found_apart _ _ [] = λ _. refl
   found_apart finder shared (one ∷ rest) =
       let before =
-        λ (b : Bool). elim b as (λ _. List Use) [ true ↦ [] | false ↦ one ∷ before_common rest ] in
+        λ (b : Bol). elim b as (λ _. List Use) [ true ↦ [] | false ↦ one ∷ before_common rest ] in
       let from =
-        λ (b : Bool). elim b as (λ _. List Use) [ true ↦ one ∷ rest | false ↦ from_common rest ] in
+        λ (b : Bol). elim b as (λ _. List Use) [ true ↦ one ∷ rest | false ↦ from_common rest ] in
       elim (begins_common one)
         as (λ b.
           ◌≡◌ {A = Sides}
@@ -130,40 +130,40 @@ mod _ (common : List Use) where
                 ∷ found_apart finder shared rest (λ j. (later_answers (e j).0, (e j).1, (e j).2)) i
           ]
 
-mod _ (c : Contents) (imports exports : List Use) (proofs : CrateProofs) (common : List Use) where
+mod _ (c : Contents) (imports exports : List Use) (profs : CrateProfs) (common : List Use) where
   abbrev offers : Index Use
-  offers = offered_uses c imports exports proofs
+  offers = offered_uses c imports exports profs
 
   abbrev specs : List RankedFunction
-  specs = all_specs c imports exports proofs
+  specs = all_specs c imports exports profs
 
   abbrev pub CommonChecks : Type (𝓁 + 3)
   CommonChecks = map (among_uses offers) common ≡ map some common
 
   -- All but the functions' own uses and the exports. It is `(refl, refl)`.
   abbrev pub SharedChecks : Type (𝓁 + 3)
-  SharedChecks = ChecksFor c imports exports proofs [] [] × CommonChecks
+  SharedChecks = ChecksFor c imports exports profs [] [] × CommonChecks
 
   -- Each has some of the functions and exports.
   abbrev pub PartChecks : (last index : ℕ) → Type (𝓁 + 3)
   PartChecks last index =
-      let besides_laws = in_scope c imports exports proofs in
-      let finder = λ (caller : ℕ). with_laws proofs.laws (besides_laws caller) in
+      let besides_laws = in_scope c imports exports profs in
+      let finder = λ (caller : ℕ). with_laws profs.laws (besides_laws caller) in
       let callers = in_part offer_key last index specs in
       let exported = in_part key_of last index exports in
       ◌≡◌ {A = List (Sides common) × List (Option Use)}
         (map (λ (one : RankedFunction). own_answers common (finder one.rank) one.uses) callers,
-          map (finder proofs.height) exported)
+          map (finder profs.height) exported)
         (map (λ (one : RankedFunction). own_wanted common one.uses) callers, map some exported)
 
   abbrev finder_for : (caller : ℕ) → Finder
-  finder_for caller = with_laws proofs.laws (in_scope c imports exports proofs caller)
+  finder_for caller = with_laws profs.laws (in_scope c imports exports profs caller)
 
   for_any_caller : CommonChecks → (caller : ℕ) → map (finder_for caller) common ≡ map some common
   for_any_caller found caller =
       let finder = finder_for caller in
       let functions = keyed offer_key specs in
-      let laws = keyed key_of (law_uses proofs.laws) in
+      let laws = keyed key_of (law_uses profs.laws) in
       all_equal finder some common (
         every_by (λ one. among_uses offers one ≡ some one) (λ one. finder one ≡ some one)
           (λ one e i.
@@ -171,7 +171,7 @@ mod _ (c : Contents) (imports exports : List Use) (proofs : CrateProofs) (common
           common (each_equal (among_uses offers) some common found))
 
   pub checks_in_parts :
-      (last : ℕ) → SharedChecks → UpTo (PartChecks last) last → CrateChecks c imports exports proofs
+      (last : ℕ) → SharedChecks → UpTo (PartChecks last) last → CrateChecks c imports exports profs
   checks_in_parts last (others, found) parts =
       let part = at_most (PartChecks last) last parts in
       let finder = finder_for in
@@ -187,7 +187,7 @@ mod _ (c : Contents) (imports exports : List Use) (proofs : CrateProofs) (common
             (λ one. found_apart common (finder one.rank) (for_any_caller found one.rank) one.uses)
             specs (each_equal answers wanted specs own)) in
       let of_exports =
-        maps_agree (finder proofs.height) some key_of last exports
+        maps_agree (finder profs.height) some key_of last exports
           λ index low i. (part index low i).1 in
       λ i.
         let rest = (others i).1 in

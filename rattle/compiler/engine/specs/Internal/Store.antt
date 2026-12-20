@@ -14,7 +14,7 @@ from RattleLanguage.Options use any
 from RattleLemmas.Options use and_then
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -26,7 +26,7 @@ pub record Slots (K V : Type 0) : Type 0 where
   pub revision : ℕ
 
 -- A log that wasn't recorded counts as having every slot.
-abbrev pub is_logged : Option (List ℕ) → ℕ → Bool
+abbrev pub is_logged : Option (List ℕ) → ℕ → Bol
 is_logged None slot = true
 is_logged (Some slots) slot = any (λ other. slot == other) slots
 
@@ -34,18 +34,18 @@ abbrev pub reads_end : Origin → ℕ
 reads_end Input = 0
 reads_end (Query _ log) = log_end log
 
-abbrev pub is_input : Origin → Bool
+abbrev pub is_input : Origin → Bol
 is_input Input = true
 is_input (Query _ _) = false
 
-abbrev pub is_current : ℕ → Origin → Bool
+abbrev pub is_current : ℕ → Origin → Bol
 is_current revision Input = true
 is_current revision (Query verified_at _) = verified_at == revision
 
 unfoldable pub memo_in : {V : Type 0} → List (Option (Memo V)) → ℕ → Option (Memo V)
 memo_in memos slot = and_then (λ memo. memo) (get_elem? memos slot)
 
-abbrev pub value_if : {V : Type 0} → (Origin → Bool) → Option (Memo V) → Option V
+abbrev pub value_if : {V : Type 0} → (Origin → Bol) → Option (Memo V) → Option V
 value_if test None = None
 value_if test (Some memo) = if test memo.origin then Some memo.value else None
 

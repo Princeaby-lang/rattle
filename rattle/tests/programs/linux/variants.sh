@@ -56,8 +56,8 @@ check_linux() {
     fails linux/exists 'leaving it open' main-returns
 
     # A function that is refused has no goals to answer.
-    local answers=$(sed -n '/^pub main-/,$p' "$here/linux/exists/proofs/Lib.antt")
-    edit linux/exists/proofs/Lib.antt "$answers" ''
+    local answers=$(sed -n '/^pub main-/,$p' "$here/linux/exists/profs/Lib.antt")
+    edit linux/exists/profs/Lib.antt "$answers" ''
     edit linux/exists/src/main.rt 'return 1;' 'linux::exit_group(0);'
     fails linux/exists 'an exit under a claim' 'may do any IO'
 }

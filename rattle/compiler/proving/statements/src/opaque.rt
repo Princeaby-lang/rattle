@@ -4,7 +4,7 @@
 //! Futures, whose users know only which traits they have.
 //!
 //! The record `X-Hidden` has all that such a type hides, and each definition that mentions the type takes
-//! one as an instance. The proof of the function that returns the type picks it, and every other proof
+//! one as an instance. The prof of the function that returns the type picks it, and every other prof
 //! holds for any.
 //!
 //! | Field | What it is |
@@ -40,7 +40,7 @@ const DEFINITION: usize = 3;
 /// How far a description follows bounds for a pick.
 const LONGEST_PATH: usize = 4;
 
-pub fn is_opaque(items: &Items, id: ItemId) -> bool {
+pub fn is_opaque(items: &Items, id: ItemId) -> bol {
     match items.find(id).map(|item| item.kind()) {
         Some(ItemKind::Type(definition)) => matches!(definition.origin(), Origin::Coroutine(_)),
         _ => false,
@@ -48,7 +48,7 @@ pub fn is_opaque(items: &Items, id: ItemId) -> bool {
 }
 
 /// Whether an item depends on what an impl's method returns, in a way that can't be stated.
-pub(crate) fn misuses_impl_result(item: ItemRef<'_>) -> bool {
+pub(crate) fn misuses_impl_result(item: ItemRef<'_>) -> bol {
     let may_depend = match item.kind() {
         KindRef::Type(_) => is_of_closure(item.path()) || is_opaque(item.items().get(), item.id()),
         KindRef::Trait(_) => false,
@@ -63,7 +63,7 @@ pub(crate) fn misuses_impl_result(item: ItemRef<'_>) -> bool {
 }
 
 /// Whether the type has a generic variable that its description can't pass to its pick.
-pub(crate) fn has_unpicked_slot(opaque: DataRef<'_>) -> Result<bool, Error> {
+pub(crate) fn has_unpicked_slot(opaque: DataRef<'_>) -> Result<bol, Error> {
     let (scope, mut other) = (Scope::new(opaque.item())?, Scope::new(opaque.item())?);
     for slot in scope.slots() {
         match slot.sort {
@@ -80,7 +80,7 @@ pub(crate) fn has_unpicked_slot(opaque: DataRef<'_>) -> Result<bool, Error> {
 }
 
 /// Whether this leads to a generic associated type's own type, past a few bounds and no other such type.
-fn is_near_family(scope: &mut Scope<'_>, path: &[u32]) -> Result<bool, Error> {
+fn is_near_family(scope: &mut Scope<'_>, path: &[u32]) -> Result<bol, Error> {
     let Some((&FAMILY_TYPE, to_family)) = path.split_last() else {
         return Ok(false);
     };
@@ -165,11 +165,11 @@ fn self_type_of<'a>(item: ItemRef<'a>) -> Option<DataRef<'a>> {
     Some(ty)
 }
 
-pub fn is_future(ty: DataRef<'_>) -> bool {
+pub fn is_future(ty: DataRef<'_>) -> bol {
     matches!(ty.get().origin(), Origin::Coroutine(_))
 }
 
-/// The logic's `TypeRule` for a future that has one, and its proof. Both come from its pick.
+/// The logic's `TypeRule` for a future that has one, and its prof. Both come from its pick.
 pub fn future_rule(summaries: &Summaries, future: DataRef<'_>) -> Option<(Term, Term)> {
     let rule = about_rule(summaries, future, "future_rule_item")?;
     Some((
@@ -224,7 +224,7 @@ pub fn opaque_types_under<'a>(summaries: &Summaries, item: ItemRef<'a>) -> Vec<D
 
 /// Whether a method's statement doesn't cite its impl, so that a future's pick which rests on it needs no
 /// other's. An `async` method has no clause, and a method beside one may have none either.
-pub(crate) fn is_apart_from_impl(summaries: &Summaries, function: FunctionRef<'_>) -> bool {
+pub(crate) fn is_apart_from_impl(summaries: &Summaries, function: FunctionRef<'_>) -> bol {
     if function.get().is_async() {
         return true;
     }
@@ -240,7 +240,7 @@ pub(crate) fn is_apart_from_impl(summaries: &Summaries, function: FunctionRef<'_
     says_nothing(function.id()) && declared_method(function).is_some_and(says_nothing)
 }
 
-pub(crate) fn opaque_types_reached<'a>(item: ItemRef<'a>, is_apart: bool) -> Vec<DataRef<'a>> {
+pub(crate) fn opaque_types_reached<'a>(item: ItemRef<'a>, is_apart: bol) -> Vec<DataRef<'a>> {
     let results = if is_apart {
         item.impl_results_in_header()
     } else {

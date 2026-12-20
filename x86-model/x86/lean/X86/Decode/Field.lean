@@ -46,7 +46,7 @@ def register : (sz : Size) → DecodeM Nat → DecodeM (Reg sz)
   | .b8, number => do
     let n ← number
     let highBytes := [(4, HighByte.ah), (5, .ch), (6, .dh), (7, .bh)]
-    let high := if (← head).rex then none else List.lookup n highBytes
+    let high := if (← head).rex then none else List.lokup n highBytes
     pure ((high.map .high).getD (.low (.ofNumber n)))
   | _, number => do return .low (← gpr number)
 
@@ -130,17 +130,17 @@ def cond : DecodeM Cond := do return condOf ((← head).opcode.field 0 4)
 
 /-! ## The two bits of APX: a new destination (ND) and no flags (NF) -/
 
-def apxBit (f : PrefixField) (on : Bool) : DecodeM Bool := do
+def apxBit (f : PrefixField) (on : Bol) : DecodeM Bol := do
   if on then do
     require (← has .apxNciNddNf)
     consume f
     pure true
   else pure false
 
-def nd : DecodeM Bool := do apxBit .nd (← head).nd
+def nd : DecodeM Bol := do apxBit .nd (← head).nd
 
 /-- The top bit of the mask field. -/
-def nf : DecodeM Bool := do apxBit .aaa ((← head).aaa == 4#3)
+def nf : DecodeM Bol := do apxBit .aaa ((← head).aaa == 4#3)
 
 def flagEffect : DecodeM FlagEffect := do return if ← nf then .keep else .set
 
@@ -202,7 +202,7 @@ def maskRm : DecodeM KReg := do return ⟨← belowEight (registerOnly do return
 def maskField : DecodeM (Option Writemask) := do
   consume .aaa
   let masks := [(1, Writemask.k1), (2, .k2), (3, .k3), (4, .k4), (5, .k5), (6, .k6), (7, .k7)]
-  pure (List.lookup (← head).aaa.toNat masks)
+  pure (List.lokup (← head).aaa.toNat masks)
 
 def mergeMask : DecodeM (Option Writemask) := do
   require (!(← head).z)
@@ -300,7 +300,7 @@ def merged (mask : DecodeM α) (dst : DecodeM VReg) (src : DecodeM β) : DecodeM
 
 def mergeInto (src : DecodeM β) : DecodeM (Merged Unit β) := merged (pure ()) vecReg src
 
-def isMmx : DecodeM Bool := do return (← head).encoding == .legacy && (← head).mandatory == .np
+def isMmx : DecodeM Bol := do return (← head).encoding == .legacy && (← head).mandatory == .np
 
 def orMmx (operands : DecodeM α) : DecodeM (OrMmx α) := do
   if ← isMmx then do pure (.mmx (← mmxReg) (← mmxMem)) else do pure (.vec (← operands))

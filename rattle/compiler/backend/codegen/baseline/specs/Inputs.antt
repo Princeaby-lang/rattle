@@ -21,7 +21,7 @@ pub from Rattle.x64_refinement.specs.Internal.Frame use passing_for, signature_f
 from Rattle.x64_refinement.specs.Internal.Layouts use shapes_of
 from RattleLanguage.Syntax use FunctionId, Ty
 from native.List use get_elem?, get_elem? as slice_get, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some as Some
 from std.Path use ◌≡◌
@@ -42,14 +42,14 @@ pub record Lacks (plan : Plan) (frame : Frame) (types : List Ty) : Type 0 where
         × (it.is_away ≡ is_away plan local)
   pub later : (i : ℕ) → get_elem? (all_types plan) (length frame.homes + i) ≡ get_elem? types i
 
-pub record AddsHome (old new : Frame) (repr : Repr) (is_away : Bool) : Type 0 where
+pub record AddsHome (old new : Frame) (repr : Repr) (is_away : Bol) : Type 0 where
   pub home : Home
   pub is_last : new.homes ≡ old.homes ++ [ home ]
   pub address : home.address ≡ below Register.Rbp new.size
   pub has_repr : (home.repr ≡ repr) × (home.is_away ≡ is_away)
 
 -- Among these locals, those that are marked and are of a suitable size stay out of the frame.
-pub record AreMarked (plan : Plan) (placed : List Bool) (lends : Bool) (first count : ℕ)
+pub record AreMarked (plan : Plan) (placed : List Bol) (lends : Bol) (first count : ℕ)
     : Type 0 where
   pub each : (local : ℕ)
       → (first ≤ local) × (local < first + count)
@@ -57,7 +57,7 @@ pub record AreMarked (plan : Plan) (placed : List Bool) (lends : Bool) (first co
           marked placed local
           && cond lends (is_far (type_repr plan local)) (is_fixed (type_repr plan local)))
 
-abbrev pub AreAllMarked : Plan → (placed : List Bool) → Type 0
+abbrev pub AreAllMarked : Plan → (placed : List Bol) → Type 0
 AreAllMarked plan placed =
     AreMarked plan (cond (is_large (repr_of plan.shapes plan.f.result)) [] placed) true 0
       (length plan.f.parameters)

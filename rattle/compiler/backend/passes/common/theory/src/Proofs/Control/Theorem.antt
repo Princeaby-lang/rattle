@@ -14,24 +14,24 @@ from RattleDenotation.Operations use for_tables
 from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use is_some, only_if
 from RattleLanguage.Syntax use
-    Body, Function, Local, Statement, Ty, block, exit, local_types, loop, skip, with_storage, ◌⨾◌
+    Body, Function, Local, Statement, Ty, block, exit, local_types, lop, skip, with_storage, ◌⨾◌
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Control use
     Implements, IsBranch, Point, Rearranges, adds_block, allocates, branches, copies, drops_block,
-    drops_branch, ends, falls, is_cond, is_switch, joins, jumps, loops, moves_on, nowhere, push,
+    drops_branch, ends, falls, is_cond, is_switch, joins, jumps, lops, moves_on, nowhere, push,
     start_of, takes_first, top_of
-from RattleMirOptimizer.Proofs.Control.Assuming use
+from RattleMirOptimizer.Profs.Control.Assuming use
     Among, Assuming, Or, assuming_after, assuming_at, assuming_bind, assuming_more,
     assuming_nothing, by_assumption, by_coinduction, outright
-from RattleMirOptimizer.Proofs.Control.Points use
+from RattleMirOptimizer.Profs.Control.Points use
     Arrival, IsWithin, Lands, afterwards, arrival, asking, asking-bind, at_within, bind_by,
     each_pushed, ending_returns, first_alone, go_on, meaning, meaning-start_of, meaning-top_of,
-    or_again, reaches, returns, run_append, run_loop, run_one, same_point, starts_within,
+    or_again, reaches, returns, run_append, run_lop, run_one, same_point, starts_within,
     stops_outside, storages_of, straight_goes_on, takes_branch
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Refinement use
     drop_reserve, refines_after, refines_fault, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, fault-bind, pure-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use fault, node, pure, step, ◌>>=◌
 from native.List use get_elem?
 from std.List use List
@@ -204,34 +204,34 @@ mod _ (setting : Setting) (context : Context) (types : List Ty) where
           by_flow (exiting zero _) = pure-bind _ _
           by_flow _ = pure-bind _ _
 
-      sound_loop : (old new : Body)
+      sound_lop : (old new : Body)
           → IsSound n
               (top_of n old next exits)
               (push (top_of n old next exits) blocks)
               (start_of n old (top_of n old next exits) (push (top_of n old next exits) exits))
               new
-          → IsSound n fall blocks (start_of n (loop old ⨾ skip) next exits) (loop new ⨾ skip)
-      sound_loop old new inner A Q X k outer within locals =
-          in_target (loop new) locals k refl
-            (in_source n (loop old) next exits locals (by_coinduction t s iteration locals))
+          → IsSound n fall blocks (start_of n (lop old ⨾ skip) next exits) (lop new ⨾ skip)
+      sound_lop old new inner A Q X k outer within locals =
+          in_target (lop new) locals k refl
+            (in_source n (lop old) next exits locals (by_coinduction t s iteration locals))
         where
           top : Point
           top = top_of n old next exits
 
           t : Locals → Code A
-          t locals = run_statement context types (loop new) locals >>= k
+          t locals = run_statement context types (lop new) locals >>= k
 
           s : Locals → Code Arrival
           s locals =
-              run_statement context types (loop old) locals
+              run_statement context types (lop old) locals
               >>= afterwards context types n next exits
 
           at_top : (locals : Locals) → meaning context types n top locals ≡ step (s locals)
           at_top locals =
               meaning-top_of context types n old next exits locals
               ∙ ap step (
-                  meaning-start_of context types n (loop old ⨾ skip) next exits locals
-                  ∙ run_one context types (loop old) locals _)
+                  meaning-start_of context types n (lop old ⨾ skip) next exits locals
+                  ∙ run_one context types (lop old) locals _)
 
           in_old : (flow : Flow)
               → or_again s (afterwards context types n next exits) flow
@@ -259,8 +259,8 @@ mod _ (setting : Setting) (context : Context) (types : List Ty) where
           iteration :
               (locals : Locals) → Assuming setting Q (Or (Among t s) X) (t locals) (s locals)
           iteration locals =
-              assuming_at (run_loop context types new locals k)
-                (run_loop context types old locals _
+              assuming_at (run_lop context types new locals k)
+                (run_lop context types old locals _
                   ∙ (λ i. run_body context types old locals >>= λ flow. in_old flow i)
                   ∙ sym (meaning-start_of context types n old top (push top exits) locals))
                 (inner A Q (Or (Among t s) X) (or_again t k)
@@ -411,8 +411,8 @@ mod _ (setting : Setting) (context : Context) (types : List Ty) where
                   ∙ sym (meaning-start_of context types n old next exits locals))
                 (each i old found)
         ])
-  sound (loops {n} {fall} {next} {blocks} {exits} {old} {new} inner) =
-      sound_loop n fall blocks next exits old new (sound inner)
+  sound (lops {n} {fall} {next} {blocks} {exits} {old} {new} inner) =
+      sound_lop n fall blocks next exits old new (sound inner)
   sound (allocates {n} {fall} {next} {blocks} {exits} {old} {new} pointer ty inner) =
       sound_storage n fall blocks next exits pointer ty old new (sound inner)
 

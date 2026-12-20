@@ -27,7 +27,7 @@ pub type Map<K, T> = HashMap<K, T, BuildHasherDefault<Quick>>;
 pub type Set<K> = HashSet<K, BuildHasherDefault<Quick>>;
 
 /// TR_LOG=a,b: what is to be logged (arith, clauses, dec, fail, fold, paths, rule, seal).
-pub fn logs(what: &str) -> bool { static ON: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| std::env::var("TR_LOG").unwrap_or_default()); !ON.is_empty() && ON.split(',').any(|x| x == what) }
+pub fn logs(what: &str) -> bol { static ON: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| std::env::var("TR_LOG").unwrap_or_default()); !ON.is_empty() && ON.split(',').any(|x| x == what) }
 #[derive(Clone, Debug)]
 pub struct Fail { pub kind: &'static str, pub msg: String }
 #[macro_export]
@@ -48,7 +48,7 @@ thread_local! { static FLOOR: std::cell::Cell<usize> = const { std::cell::Cell::
 #[inline]
 pub fn deep() {
     let x = 0u8;
-    if (&x as *const u8 as usize) < FLOOR.get() { too_deep() }
+    if (&x as *const u8 as usize) < FLOOR.get() { to_deep() }
     let n = CALLS.get().wrapping_add(1);
     CALLS.set(n);
     if n & 4095 == 0 && END.get().is_some_and(|t| std::time::Instant::now() > t) { std::panic::resume_unwind(Box::new(Fail { kind: "steps", msg: "out of time".into() })) }
@@ -58,13 +58,13 @@ thread_local! {
     static END: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
 }
 /// From now on this thread has TR_SECS seconds (600), or no limit.
-pub fn clock(on: bool) {
+pub fn clock(on: bol) {
     static SECS: std::sync::LazyLock<u64> = std::sync::LazyLock::new(|| std::env::var("TR_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(600));
     END.set(on.then(|| std::time::Instant::now() + std::time::Duration::from_secs(*SECS)))
 }
 pub fn clock_for(secs: u64) { END.set(Some(std::time::Instant::now() + std::time::Duration::from_secs(secs))) }
 #[cold]
-fn too_deep() {
+fn to_deep() {
     std::panic::resume_unwind(Box::new(Fail { kind: "deep", msg: String::new() }))
 }
 /// As parallel, on fixed runs of indices, each about 'most' in weight and with a state of its own: f's results don't depend on the number of threads.
@@ -73,7 +73,7 @@ pub fn chunked<S>(threads: usize, n: usize, weight: impl Fn(usize) -> usize, mos
     let (mut cuts, mut sum) = (vec![0], 0);
     for i in 0..n { sum += weight(i); if sum >= most || i + 1 == n { cuts.push(i + 1); sum = 0 } }
     let next = std::sync::atomic::AtomicUsize::new(0);
-    parallel(threads, threads, || (), |_, _| loop {
+    parallel(threads, threads, || (), |_, _| lop {
         let k = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if k + 1 >= cuts.len() { break }
         let mut st = make();
@@ -89,7 +89,7 @@ pub fn parallel<S>(threads: usize, n: usize, make: impl Fn() -> S + Sync, f: imp
                 let x = 0u8;
                 FLOOR.set(&x as *const u8 as usize - std::env::var("TR_STACK_MB").ok().and_then(|s| s.parse().ok()).unwrap_or(2048usize) * (1 << 20));
                 let mut st = make();
-                loop {
+                lop {
                     // runs of neighbors, which share what they import; short at the start (the largest may come first) and at the end
                     let at = next.load(std::sync::atomic::Ordering::Relaxed);
                     let k = (at / 128).min(n.saturating_sub(at) / (threads * 8)).clamp(1, 256);

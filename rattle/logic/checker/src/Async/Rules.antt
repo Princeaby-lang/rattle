@@ -29,13 +29,13 @@ from RattleIntegers.Integer use pos
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use fits
 from RattleTyping.Loans {𝓁} use Key, Loans, a_guard, any_of, clean, has_key, moved_out, only
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
-abbrev pub is_same_name : Mir.Ty → Mir.Ty → Bool
+abbrev pub is_same_name : Mir.Ty → Mir.Ty → Bol
 is_same_name (Mir.Ty.named a) (Mir.Ty.named b) = eqb a b
 is_same_name (Mir.Ty.generic a) (Mir.Ty.generic b) = eqb a b
 is_same_name _ _ = false
@@ -52,11 +52,11 @@ abbrev pub may_vacate : Housing → Test
 may_vacate (in_slot _) = always
 may_vacate passed_in = is false
 
-abbrev pub has_resident : Resident → List Resident → Bool
+abbrev pub has_resident : Resident → List Resident → Bol
 has_resident _ [] = false
 has_resident it (other ∷ rest) = passes (same_resident other it) || has_resident it rest
 
-abbrev pub is_in_slot : Variable → (slot : ℕ) → List Resident → Bool
+abbrev pub is_in_slot : Variable → (slot : ℕ) → List Resident → Bol
 is_in_slot _ _ [] = false
 is_in_slot x slot (it ∷ rest) =
     passes (same_resident it (resident x it.type (in_slot slot))) || is_in_slot x slot rest
@@ -117,31 +117,31 @@ mod _ (P : Tables) where
   -- ---- Residents
 
   -- Whether they differ only in what MIR erases, such as levels.
-  abbrev pub has_same_mir : (type other : ℕ) → Bool
+  abbrev pub has_same_mir : (type other : ℕ) → Bol
   has_same_mir type other =
       (info P type).has_mir
       && ((info P other).has_mir && is_same_name (info P type).mir (info P other).mir)
 
-  abbrev pub has_field_like : (inner : ℕ) → List Scheme → Bool
+  abbrev pub has_field_like : (inner : ℕ) → List Scheme → Bol
   has_field_like _ [] = false
   has_field_like inner (it ∷ rest) =
       (eqb it.type inner || has_same_mir it.type inner) || has_field_like inner rest
 
   -- Variables share a slot through nested enums. Only variants 0 and 1 count, with one field each.
-  abbrev pub has_room_for : (fuel outer inner : ℕ) → Bool
-  has_room_for zero _ _ = false
-  has_room_for (suc fuel) outer inner =
+  abbrev pub has_rom_for : (fuel outer inner : ℕ) → Bol
+  has_rom_for zero _ _ = false
+  has_rom_for (suc fuel) outer inner =
       let in_variant = λ (k : ℕ).
-        elim (is_data (info P outer) && eqb (length (field_schemes P outer k)) 1) as (λ _. Bool) [
-          | true ↦ has_room_for fuel (field_scheme P outer k 0).type inner
+        elim (is_data (info P outer) && eqb (length (field_schemes P outer k)) 1) as (λ _. Bol) [
+          | true ↦ has_rom_for fuel (field_scheme P outer k 0).type inner
           | false ↦ false
         ] in
       eqb outer inner || (has_same_mir outer inner || (in_variant 0 || in_variant 1))
 
-  -- A struct also has room for any one of its fields.
+  -- A struct also has rom for any one of its fields.
   abbrev pub fits_in : LocalUse → (type : ℕ) → Test
   fits_in (a_value outer) type = is (
-      has_room_for (length P.types) outer type
+      has_rom_for (length P.types) outer type
       || (is_data (info P outer) && has_field_like type (field_schemes P outer 0)))
   fits_in _ _ = is false
 
@@ -248,7 +248,7 @@ mod _ (P : Tables) where
       & is_pinned_as P (future_kind a) b.kind
       & for_every (λ (c : Case). is_clean c.loans) b.cases
 
-  abbrev pub is_the_futures : (position : ℕ) → Bool
+  abbrev pub is_the_futures : (position : ℕ) → Bol
   is_the_futures zero = true
   is_the_futures (suc (suc (suc (suc _)))) = true
   is_the_futures _ = false

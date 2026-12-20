@@ -4,9 +4,9 @@
 -- The swept program refines the old one.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, lop_fields
 from Rattle.flat_ir.specs.Meaning use State, meaning, step
-from Rattle.flat_ir.specs.Program use IsShaped, Placement, Program, is_loop, op_at
+from Rattle.flat_ir.specs.Program use IsShaped, Placement, Program, is_lop, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Lemmas.Lockstep use by_lockstep
 from Rattle.flat_rules.specs.Lemmas.Moving use or_halts, slides_then, steps
@@ -19,20 +19,20 @@ from Rattle.flat_sweeping.specs.Course use
 from Rattle.flat_sweeping.specs.Lemmas.Leaping use Goal, has_first, unless_stopped
 from Rattle.flat_sweeping.specs.Lemmas.Meeting use meets
 from Rattle.flat_sweeping.specs.Lemmas.Passing use
-    catches_up, follows_doomed, follows_toward, has_none
+    catches_up, follows_domed, follows_toward, has_none
 from Rattle.flat_sweeping.specs.Lemmas.Plain use unknown_is_plain
 from Rattle.flat_sweeping.specs.Lemmas.Relating use
-    Related, Stands, agree_less, agree_moved, already, at_first, at_loop, doomed, dropped_is_light,
+    Related, Stands, agree_less, agree_moved, already, at_first, at_lop, domed, dropped_is_light,
     enter, level, toward
 from Rattle.flat_sweeping.specs.Lemmas.Sliding use static_step
 from Rattle.flat_sweeping.specs.Lemmas.Tidy use starts_with_any
 from Rattle.flat_sweeping.specs.Midway use IsGiven
 from Rattle.flat_sweeping.specs.Steps use Fixed, absent
 from Rattle.wide_run.specs.Run use ◌⊑◌
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use []
 from std.Logic use inl, inr
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -41,12 +41,12 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
     (course : IsCourse old fixed it new) (placement : Placement) (shaped : IsShaped new)
     (hides : HidesOnlyUnused new placement) where
   mod _ (symbol : ℕ → ℕ) (label position : ℕ)
-      (is_it : is_loop label (op_at old position) ≡ true) where
-    kind : (op_at old position).kind ≡ Kind.Loop
-    kind = (loop_fields label (op_at old position) is_it).0
+      (is_it : is_lop label (op_at old position) ≡ true) where
+    kind : (op_at old position).kind ≡ Kind.Lop
+    kind = (lop_fields label (op_at old position) is_it).0
 
-    loop_is_inside : (1 ≤ position) × (position < length old.ops)
-    loop_is_inside =
+    lop_is_inside : (1 ≤ position) × (position < length old.ops)
+    lop_is_inside =
         (by_test (eqb position 0)
             (λ first.
               let same : position ≡ 0 = grind_qf only first in
@@ -68,7 +68,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
     is_met =
         by_test (eqb (it.way position) absent) (λ here. grind_qf only here)
           λ elsewhere. absurd (is_not_passed
-              ((course.fates position loop_is_inside).1 (grind_qf only elsewhere)))
+              ((course.fates position lop_is_inside).1 (grind_qf only elsewhere)))
 
     needs_less :
         Meets old fixed (op_at new) it new.is_float position → it.needs position ⊆ it.aim label
@@ -113,8 +113,8 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
                   (omega only place, omega only, omega only (place.0, inside))
                   (rw place.0 course.enters)
                   (agree_moved a b refl refl (agree_less _ (λ _ _. refl) alike), arrived)))
-  follows symbol _ s start t slides (doomed place same is_rank) =
-      rw is_rank (follows_doomed given course placement symbol s start t slides place same)
+  follows symbol _ s start t slides (domed place same is_rank) =
+      rw is_rank (follows_domed given course placement symbol s start t slides place same)
   follows symbol rank s start t slides
         (level (way, after_first, inside) same (alike, arrived) is_rank) =
       unless_stopped given course placement symbol rank s start t slides inside alike.flags.gives_up
@@ -126,8 +126,8 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
       rw is_rank
         (follows_toward given course placement symbol s start t slides shaped label way place there)
   follows symbol rank s start t slides
-        (at_loop label is_it (arrives_there, alike) (high, cleared)) =
-      let place = loop_is_inside symbol label s.position is_it in
+        (at_lop label is_it (arrives_there, alike) (high, cleared)) =
+      let place = lop_is_inside symbol label s.position is_it in
       let way = is_met symbol label s.position is_it in
       let met = (course.fates s.position place).0 way in
       unless_stopped given course placement symbol rank s start t slides place.1

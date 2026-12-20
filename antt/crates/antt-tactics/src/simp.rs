@@ -10,7 +10,7 @@
 mod alone;
 pub mod apply;
 mod call;
-mod loops;
+mod lops;
 mod places;
 pub mod rounds;
 mod told;
@@ -34,12 +34,12 @@ pub struct Kept {
     pub written: Written,
     /// a count that rises whenever an answer may turn on the context's hypotheses
     pub asked: u64,
-    /// moves at every fit, look-up or reuse that might serve another time
+    /// moves at every fit, lok-up or reuse that might serve another time
     stirred: u64,
     /// how many instances were no step, or not smaller
     no_steps: u64,
     /// A late stage has passed its share of steps and the next has begun. Rounds that end so undo their late stages.
-    overrun: bool,
+    overrun: bol,
     places: places::Kept,
 }
 
@@ -53,9 +53,9 @@ impl Kept {
 #[derive(Default)]
 pub struct ByEta {
     /// they do not count
-    pub held_back: bool,
+    pub held_back: bol,
     /// one was passed over for that
-    pub wanted: bool,
+    pub wanted: bol,
 }
 
 /// Appends those that are not there yet.
@@ -91,14 +91,14 @@ fn not_closed(tc: &Tc, tactic: &'static str, left: Val) -> Box<No> {
         false => Part::Val(tc.cx, left),
     };
     let code = "tactic-leaves-no-path-to-close";
-    No::new(Kind::NoProofFound, Class::NothingFound, code, tc.at)
+    No::new(Kind::NoProfFound, Class::NothingFound, code, tc.at)
         .with("tactic", Part::Word(tactic))
         .with("left", Part::says(tc.cx, left))
         .with("@vain", vain)
 }
 
 /// The bound that the search for a side condition has met, as a finding's `BoundMet`: the `count` of fits, or the depth.
-pub fn bounds(tc: &Tc, count: bool) -> Part {
+pub fn bounds(tc: &Tc, count: bol) -> Part {
     let (form, most) = match count {
         true => ("Count", tc.more(FITS.into())),
         false => ("Depth", HEIGHT.into()),

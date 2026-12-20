@@ -12,7 +12,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::{Budget, rewrite};
-use pool::Pool;
+use pol::Pol;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
@@ -28,9 +28,9 @@ fn main() {
     ];
     let crates = [Bodies::new(functions, Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (id, pool) = (ItemId::root("program"), Pool::new(2));
+    let (id, pol) = (ItemId::rot("program"), Pol::new(2));
     let lent = library.lend();
-    let result = rewrite(id, &crates[0], lent, lent, Budget::large(), &pool);
+    let result = rewrite(id, &crates[0], lent, lent, Budget::large(), &pol);
     for it in result.changed() {
         println!("{}", it.name().as_str());
     }
@@ -40,7 +40,7 @@ fn main() {
 fn function(name: &str, callees: &[&str]) -> Defined {
     let mut body = BodyBuf::new();
     for callee in callees {
-        let named = FunctionRef::Function(ItemId::root(callee), List::empty());
+        let named = FunctionRef::Function(ItemId::rot(callee), List::empty());
         body.push(&Statement::Call(0, named, List::empty()));
     }
     body.push(&Statement::Return(Operand::Constant(BYTE, 0)));
@@ -57,7 +57,7 @@ fn function(name: &str, callees: &[&str]) -> Defined {
         body: body.as_body(),
     });
     Defined {
-        id: ItemId::root(name),
+        id: ItemId::rot(name),
         name: Name::new(name),
         header: None,
         source: Some(Source::new(packed, Hint::NEVER)),

@@ -17,7 +17,7 @@ from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, AreHidden, Loans
 from RattleDenotation.Denotation use Flow, after_block, exiting, normally, returning, run_body
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from native.List use get_or, get_or-append, get_or-append_right, length, length-append
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -65,7 +65,7 @@ left_hidden _ _ hidden _ (normally _) = hidden
 left_hidden _ exits _ each (exiting _ _) = listed_or_none exits _ each
 left_hidden _ _ _ _ (returning _) = refl
 
--- The body of a block or a loop has one more target.
+-- The body of a block or a lop has one more target.
 mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Scope} {targets : List ℕ}
     (exits : List Loans) {run : Running} {from to : it.Code} where
   pub inside_block : (after : Loans)
@@ -78,10 +78,10 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Sc
     | returning _ ↦ λ _ _ _. all_among []
   ])
 
-  pub inside_loop : (head after : Loans)
+  pub inside_lop : (head after : Loans)
       → Passes it scope targets (leaving head (exits ++ [ head ])) run from to
       → Passes it scope targets (turning head (leaving after exits)) run from to
-  inside_loop head _ = leaving_fewer (leaving head (exits ++ [ head ])) (elim [
+  inside_lop head _ = leaving_fewer (leaving head (exits ++ [ head ])) (elim [
     | normally _ ↦ λ _ _ _. all_among _
     | exiting zero _ ↦ λ _ _ _. rw (at_innermost exits head) (all_among _)
     | exiting (suc depth) _ ↦ λ _ _ _. further_out exits head depth
@@ -166,8 +166,8 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Sc
   block_passes body done after is_body falls lands =
       block_rule body done (inside_block exits after is_body) (λ _. falls) λ _. lands
 
-  -- A loop ends only by an exit, so `after` is free.
-  pub loop_passes : (body : Mir.Body) (start : ℕ) (after : Loans) (top bottom to : it.Code)
+  -- A lop ends only by an exit, so `after` is free.
+  pub lop_passes : (body : Mir.Body) (start : ℕ) (after : Loans) (top bottom to : it.Code)
       → Lands it scope start top
       → Passes it scope
           (targets ++ [ start ])
@@ -175,10 +175,10 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Sc
           (run_body it.context (types it) body)
           top bottom
       → GoesTo it scope bottom top
-      → Passes it scope targets (leaving after exits) (run_reserved it (Mir.loop body)) top to
-  loop_passes body start after top bottom to is_top is_body =
+      → Passes it scope targets (leaving after exits) (run_reserved it (Mir.lop body)) top to
+  lop_passes body start after top bottom to is_top is_body =
       passes_from_top it scope targets (leaving after exits) body start top bottom to is_top
-        (inside_loop exits scope.loans after is_body)
+        (inside_lop exits scope.loans after is_body)
 
 mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Scope} {targets : List ℕ}
     (exits : List Loans) where

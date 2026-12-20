@@ -106,20 +106,20 @@ pub(in crate::session) fn data_types_of(table: &Table, sharing: &[GlobalId]) -> 
 }
 
 /// An item by the name `whole` under which the kernel has it, or was handed it, spelled `short`, as it is written inside the module in hand ([`antt_text::show::Home::short`]).
-/// `prefix`: what the names of that module's own items begin with. Of one of its own items, which `short` writes without the prefix, the module is given too; of another module's it is not known here.
+/// `prefix`: what the names of that module's own items begin with. Of one of its own items, which `short` writes without the prefix, the module is given to; of another module's it is not known here.
 pub(in crate::session) fn known_to_the_kernel_as(
     prefix: &str,
     whole: &str,
     short: &str,
 ) -> Box<NamedItem> {
-    // (`short` knows the modules beneath this one, whose items' names begin with `prefix` too: it leaves those whole)
+    // (`short` knows the modules beneath this one, whose items' names begin with `prefix` to: it leaves those whole)
     Box::new(match whole.strip_prefix(prefix) == Some(short) {
         true => of_the_module(prefix, whole, written(short)),
         false => NamedItem::made(Some(whole), None, written(short), false),
     })
 }
 
-/// A module, by the name that the sentences on what stops a module write as it is: the session's name for a module of its graph; a root as a host asked for it, where it did not load; the name that
+/// A module, by the name that the sentences on what stops a module write as it is: the session's name for a module of its graph; a rot as a host asked for it, where it did not load; the name that
 /// a native extension's Rust code gives its module. (Known as `crate::session::module_as_it_is_named`: `Plugin::fill`'s provided body names the module that it was asked to fill.)
 pub(crate) fn module(name: &str) -> Box<NamedModule> {
     Box::new(NamedModule(NamedItem::made(
@@ -203,12 +203,12 @@ pub(in crate::session) fn retired(retired: &Retired) -> crate::matter::internal:
 }
 
 /// A plug-in, as it describes itself ([`crate::plugin::Plugin::describe`]), or a native extension, by the name that it gives itself. Neither is an item of the language: it has no whole
-/// name, and is written as it is. (Known as `crate::session::as_it_calls_itself`: the reader blames a plug-in too.)
+/// name, and is written as it is. (Known as `crate::session::as_it_calls_itself`: the reader blames a plug-in to.)
 pub(crate) fn as_it_calls_itself(name: &str) -> Box<NamedItem> {
     Box::new(spelled(name.to_string()))
 }
 
-/// A constructor, by the name that a text writes: antt has not looked it up.
+/// A constructor, by the name that a text writes: antt has not loked it up.
 pub(in crate::session) fn constructor(name: &str) -> NamedItem {
     spelled(written(name))
 }
@@ -295,7 +295,7 @@ mod tests {
     /// Each of the four things that become of an artifact is told as itself, with the system's words where there are any. (Tests draw `Marked` and `StaysBelow`: `tests/modules.rs`, `tests/below.rs`.)
     #[test]
     fn what_became_of_an_artifact_is_told_as_itself() {
-        let system = || std::io::Error::other("no room");
+        let system = || std::io::Error::other("no rom");
         let said = |on: &crate::matter::NotYet| {
             assert_eq!(on.what(), crate::matter::Outstanding::WhatTheSystemSaid);
             match on.parts() {
@@ -309,10 +309,10 @@ mod tests {
         let Became::Stuck { on } = super::retired(&Retired::Stuck(system())) else {
             panic!("stuck")
         };
-        assert_eq!(said(&on), "no room");
+        assert_eq!(said(&on), "no rom");
         let Became::StaysBelow { on } = super::retired(&Retired::StaysBelow(system())) else {
             panic!("it stays below")
         };
-        assert_eq!(said(&on), "no room");
+        assert_eq!(said(&on), "no rom");
     }
 }

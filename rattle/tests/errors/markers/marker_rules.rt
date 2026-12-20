@@ -7,7 +7,7 @@ trait Gives {
     type Out;
 }
 
-impl Gives for bool {
+impl Gives for bol {
     type Out = *mut u8;
 }
 
@@ -15,13 +15,13 @@ struct Given<T: Gives>(T::Out);
 
 unsafe impl<T: Gives<Out = u8>> Send for Given<T> {}
 
-struct ByBinding(Given<bool>);
+struct ByBinding(Given<bol>);
 
 trait Lends<'a> {
     type Out;
 }
 
-impl Lends<'static> for bool {
+impl Lends<'static> for bol {
     type Out = *mut u8;
 }
 
@@ -29,7 +29,7 @@ struct Lent<'a, T: Lends<'a, Out = *mut u8>>(*mut &'a T);
 
 unsafe impl<'a, T: for<'b> Lends<'b, Out = *mut u8>> Send for Lent<'a, T> {}
 
-struct ByBinder(Lent<'static, bool>);
+struct ByBinder(Lent<'static, bol>);
 
 fn send<T: Send>(value: &T) {}
 
@@ -41,12 +41,12 @@ fn by_binder(value: &ByBinder) {
     send(value);
 }
 
-// This one is fine, since the type has the binding too.
+// This one is fine, since the type has the binding to.
 struct Named<T: Gives<Out = U>, U>(*mut (T, U));
 
 unsafe impl<T: Gives<Out = U>, U> Send for Named<T, U> {}
 
-struct ByOwnBinding(Named<bool, *mut u8>);
+struct ByOwnBinding(Named<bol, *mut u8>);
 
 fn by_own_binding(value: &ByOwnBinding) {
     send(value);

@@ -4,7 +4,7 @@ module
 
 public import X86.Machine.Guest.NestedEntry
 
-/-! Lookups in the second page table. AMD's has the format of the host's page tables; Intel's has
+/-! Lokups in the second page table. AMD's has the format of the host's page tables; Intel's has
 its own. SDM 3C 31.3, APM 2 15.25. -/
 
 @[expose] public section
@@ -16,7 +16,7 @@ structure NestedWalk where
   level : PageLevel
   tag : Nat
   permissions : Permissions
-  readable : Bool
+  readable : Bol
   result : WalkResult
   /-- The last entry read. -/
   last : PageEntry
@@ -33,27 +33,27 @@ def start (owner : NestedOwner) (level : PageLevel) (found : WalkResult) : Neste
     readable := true, result := found, last := 0#64, settled := [], readerAsid := 0#32
     apicPage := none }
 
-def rootOf (r : Paging) (s : GuestSpace) : NestedPaging → NestedWalk
-  | .ept root c =>
-    start (.ept root c) (if c.fiveLevels then .pml5 else .pml4) (.table ⟨root, 0, c.writeBack⟩)
+def rotOf (r : Paging) (s : GuestSpace) : NestedPaging → NestedWalk
+  | .ept rot c =>
+    start (.ept rot c) (if c.fiveLevels then .pml5 else .pml4) (.table ⟨rot, 0, c.writeBack⟩)
   | .npt cr3 c =>
-    let w := Walk.root { s.host.view r with cr3 := .ofBits cr3 }
+    let w := Walk.rot { s.host.view r with cr3 := .ofBits cr3 }
     start (.npt s.asid c s.host) w.level w.result
 
 /-- The walk that has read nothing, if there is a second table. -/
-def root (r : Paging) : Option NestedWalk := r.space.bind fun s => s.nested.map (rootOf r s)
+def rot (r : Paging) : Option NestedWalk := r.space.bind fun s => s.nested.map (rotOf r s)
 
 def shift (w : NestedWalk) : Nat :=
   match w.result with
   | .table _ => w.level.shift + w.level.indexBits
   | _ => w.level.shift
 
-def failed (w : NestedWalk) : Bool :=
+def failed (w : NestedWalk) : Bol :=
   match w.result with
   | .failed _ => true
   | _ => false
 
-def covers (w : NestedWalk) (a : PAddr) : Bool := w.tag == a / 2 ^ w.shift
+def covers (w : NestedWalk) (a : PAddr) : Bol := w.tag == a / 2 ^ w.shift
 
 def entryAddress (w : NestedWalk) (table : PhysFrame) (a : PAddr) : PAddr :=
   table.base + w.level.entryBytes * (a / 2 ^ w.level.shift % 2 ^ w.level.indexBits)
@@ -95,41 +95,41 @@ def adopted (w : NestedWalk) (o : NestedOwner) : NestedWalk :=
   | .page page => { w.dirtied page with owner := o }
   | _ => { w with owner := o }
 
-def checksShadow (w : NestedWalk) : Bool :=
+def checksShadow (w : NestedWalk) : Bol :=
   match w.owner with
   | .ept _ c => c.shadowStacks
   | .npt _ c _ => c.sss
 
-def shadow (w : NestedWalk) : Bool :=
+def shadow (w : NestedWalk) : Bol :=
   w.checksShadow && match w.owner with
     | .ept _ _ => EptEntry.shadowStack w.last
     | .npt _ _ _ =>
       let leaf := w.level == .pt || (w.last.large && [.pd, .pdpt].contains w.level)
       leaf && w.last.noExecute && !w.last.user
 
-def userPage : GuestAccessKind → Bool
+def userPage : GuestAccessKind → Bol
   | .page user _ _ => user
   | .largePage | .table | .direct => true
 
 /-- AMD needs the user bit, unless GMET or SSS gives it another meaning. -/
-def allowsRead (w : NestedWalk) : Bool :=
+def allowsRead (w : NestedWalk) : Bol :=
   match w.owner with
   | .ept _ _ => w.readable
   | .npt _ c _ => w.permissions.user || c.gmet || c.sss
 
-def allowsFetch (w : NestedWalk) (userPage userMode : Bool) : Bool :=
+def allowsFetch (w : NestedWalk) (userPage userMode : Bol) : Bol :=
   match w.owner with
   | .ept _ c => if c.modeBased && userPage then w.permissions.user else w.permissions.executable
   | .npt _ c _ =>
     w.permissions.executable && w.allowsRead && !(c.gmet && w.permissions.user && !userMode)
 
-def takesFlags (w : NestedWalk) : Bool :=
+def takesFlags (w : NestedWalk) : Bol :=
   match w.owner with
   | .ept _ c => w.permissions.writableAbove && c.takesFlags w.level w.last
   | .npt _ _ _ => false
 
 /-- SDM 3C 31.3.3.2, APM 2 15.25.7, 15.25.13 and 15.25.14. -/
-def permits (w : NestedWalk) (x : GuestAccess) : Bool :=
+def permits (w : NestedWalk) (x : GuestAccess) : Bol :=
   if x.access.isFetch then w.allowsFetch (userPage x.purpose) x.access.isUser
   else if x.access.isShadow && !x.access.isUser && w.checksShadow then
     w.readable && w.permissions.writableAbove && w.shadow
@@ -138,20 +138,20 @@ def permits (w : NestedWalk) (x : GuestAccess) : Bool :=
 
 def target (w : NestedWalk) (page : Page) (a : PAddr) : PAddr := page.base + a % 2 ^ w.level.shift
 
-def endsOn (w : NestedWalk) (apic : Option ApicPage) (a : PAddr) : Bool :=
+def endsOn (w : NestedWalk) (apic : Option ApicPage) (a : PAddr) : Bol :=
   match w.result with
   | .page page => apic == some (.host (w.target page a / pageBytes))
   | _ => false
 
 /-- A guest's table on a small APIC-access page is never read. SDM 3C 32.4.6.1. -/
-def tableOnApic (w : NestedWalk) (x : GuestAccess) : Bool :=
+def tableOnApic (w : NestedWalk) (x : GuestAccess) : Bol :=
   x.purpose.isTable && w.level == .pt && w.endsOn w.apicPage x.address
 
-def allows (w : NestedWalk) (x : GuestAccess) : Bool := w.permits x && !w.tableOnApic x
+def allows (w : NestedWalk) (x : GuestAccess) : Bol := w.permits x && !w.tableOnApic x
 
 /-- The access may mark the page dirty. Under ROGPT that holds for a guest's table even if it is
 read-only. -/
-def setsDirty (w : NestedWalk) (x : GuestAccess) : Bool :=
+def setsDirty (w : NestedWalk) (x : GuestAccess) : Bol :=
   w.permits x || match w.owner with
     | .ept _ _ => false
     | .npt _ c _ => c.rogpt && x.purpose.isTable && w.allowsRead
@@ -167,7 +167,7 @@ def faultCause (w : NestedWalk) (x : GuestAccess) (site : GuestUse) : Option Nes
   | .failed reserved => some (if reserved then .misconfigured else .notPresent)
   | .page _ => if w.allows x then none else some (if w.permits x then .apicPage else .permissions)
 
-def lacksFlag (w : NestedWalk) (x : GuestAccess) : Bool :=
+def lacksFlag (w : NestedWalk) (x : GuestAccess) : Bol :=
   match w.result with
   | .table _ => w.owner.isEpt && !w.permissions.accessed
   | .page page => (w.owner.isEpt && !w.permissions.accessed) || (x.access.stores && !page.dirty)
@@ -187,18 +187,18 @@ def serves (w : NestedWalk) (x : GuestAccess) : Option Page :=
     else none
   | _ => none
 
-def ignoresPat (w : NestedWalk) : Bool :=
+def ignoresPat (w : NestedWalk) : Bol :=
   match w.owner with
   | .ept _ _ => EptEntry.ignoresPat w.last
   | .npt _ _ _ => false
 
-def missesApic (w : NestedWalk) (r : Paging) : Bool :=
+def missesApic (w : NestedWalk) (r : Paging) : Bol :=
   w.level != .pt || (w.apicPage != r.apicPage &&
     ((w.readerAsid == r.asid && r.asid != 0#32) || r.space.any (·.sharesMisses)))
 
 /-- The answer for a page that the walk `serves`. Large pages and older walks miss Intel's
 APIC-access page. SDM 3C 31.3.7.2 and 32.4.5, APM 2 15.25.8, AMD erratum 1308. -/
-def address (w : NestedWalk) (page : Page) (isRam : PAddr → Bool) (r : Paging) (x : GuestAccess) :
+def address (w : NestedWalk) (page : Page) (isRam : PAddr → Bol) (r : Paging) (x : GuestAccess) :
     Translation :=
   let a := w.target page x.address
   if r.onApicAccessPage a && !w.missesApic r then w.fault x .apicPage
@@ -208,7 +208,7 @@ def address (w : NestedWalk) (page : Page) (isRam : PAddr → Bool) (r : Paging)
   else if !r.cr0.cd && page.writeBack && (x.type == writeBackType || w.ignoresPat) then .ok a
   else .unmodelled
 
-/-- An address too wide for the table. SDM 3C 31.3.2. -/
+/-- An address to wide for the table. SDM 3C 31.3.2. -/
 def beyond (x : GuestAccess) : Translation :=
   .pageFault (.nested
     { target := x, cause := .notPresent, shadow := false, suppressVe := none
@@ -227,10 +227,10 @@ def source (w : NestedWalk) (a : PAddr) : Option PAddr :=
 
 /-- Only a flush that spares nothing of the guest is sure to reach the second table.
 SDM 3C 31.4.3, APM 2 15.16.1. -/
-def droppedBy (w : NestedWalk) (v : TlbOp) : Bool :=
+def droppedBy (w : NestedWalk) (v : TlbOp) : Bol :=
   match v, w.owner with
   | .dropFailedWalks, _ => w.failed || !w.permissions.accessed
-  | .invept root, .ept own _ => root.all (· == own)
+  | .invept rot, .ept own _ => rot.all (· == own)
   | .flush f, .npt asid _ _ =>
     f.asids.has asid && f.nested == .bothTables && f.globals
       && f.pages.isNone && f.tables.isNone && f.pcid.isNone

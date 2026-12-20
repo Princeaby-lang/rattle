@@ -16,7 +16,7 @@ use std::sync::Arc;
 struct Gen;
 
 impl Plugin for Gen {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Ov"
     }
     fn describe(&self) -> String {
@@ -81,14 +81,14 @@ fn text(h: &str) -> String {
     )
 }
 
-fn run(own: Option<PathBuf>, h: &str, flag: bool) -> LibraryChecked {
+fn run(own: Option<PathBuf>, h: &str, flag: bol) -> LibraryChecked {
     let t = text(h);
     antt_terms::with_large_stack(move |stack| {
         let inner = Box::new(MemoryModules(
             [("Ov.T".to_string(), t)].into_iter().collect(),
         ));
         let plugins = Plugins::new(vec![Arc::new(Gen) as Arc<dyn Plugin>]).expect("one");
-        let mut resolve = WithPlugins::new(inner, plugins).expect("the root is a library");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("the rot is a library");
         let opts = CheckOptions {
             allow_holes: flag,
             cache: own.map(|dir| Cache { dir, threads: 0 }),
@@ -122,8 +122,8 @@ fn record(c: &LibraryChecked) -> RecordUse {
 
 #[test]
 fn a_refusal_of_a_built_group_under_the_flag_serves_a_run_without_it() {
-    let room = Room::new("both-built");
-    let dir = room.dir("c");
+    let rom = Rom::new("both-built");
+    let dir = rom.dir("c");
     std::fs::create_dir_all(&dir).expect("made");
     let holed = "?";
     let first = run(Some(dir.clone()), holed, true);

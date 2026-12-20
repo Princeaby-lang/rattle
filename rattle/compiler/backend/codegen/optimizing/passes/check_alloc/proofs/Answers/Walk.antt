@@ -10,7 +10,7 @@ from Rattle.abi_theory.specs.Signed use places_at
 from Rattle.alloc_theory.specs.Allocated use
     Paired, address, branches, branches₂, constant, havoc, jumps, move, nop, op, unused
 from Rattle.alloc_theory.specs.Names use All, Demand, Names, Read, write, write_after, writes, ◌⇒◌
-from Rattle.bits_theory.specs.Lemmas.Loops use upto
+from Rattle.bits_theory.specs.Lemmas.Lops use upto
 use Rattle.check_alloc.crate.needs {𝓁} as goal
 from Rattle.check_alloc.specs.Lemmas.Adding use adds_free, adds_scribble
 from Rattle.check_alloc.specs.Lemmas.Naming use
@@ -30,7 +30,7 @@ from Rattle.equation_func.specs.Views use Stepped, is_vector
 from Rattle.equation_func.types use equations-Entries as Entries, state-State as State
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Case, Run
 from Rattle.low_func.specs.Named use SetsIf
@@ -39,10 +39,10 @@ from Rattle.wide_low.specs.Func use Func, no_block
 from Rattle.wide_low.specs.TheConstants use CASES
 use Rattle.wide_low.types as wide_low-types
 from Rattle.wide_low.types use Inst, Loc
-from RattleLemmas.Proofs.Tests use le_of_leb, lt_of_ltb, true_of_not
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use le_of_leb, lt_of_ltb, true_of_not
+from native.Bol use eqb
 from native.List use get_or, length, set, take
-from std.Bool use beq, false, not, true≢false, ◌||◌
+from std.Bol use beq, false, not, true≢false, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -74,8 +74,8 @@ untaken st st' n s = record {
   kept = s.kept;
 }
 
-pub walk-body-loop-x-preserved : goal.walk-body-loop-x-preserved-goal
-walk-body-loop-x-preserved generics known =
+pub walk-body-lop-x-preserved : goal.walk-body-lop-x-preserved-goal
+walk-body-lop-x-preserved generics known =
     let s = known.args.sigs.now in
     let bi = known.args.before.now.insts in
     let ai = known.args.after.now.insts in
@@ -87,9 +87,9 @@ walk-body-loop-x-preserved generics known =
     let fits₂ : le ≤ length ai = grind (usual, known.requires.3.insts) in
     let paired = known.borrow-paired.new in
     let ready =
-      Ready-on known.loop-x.st _
+      Ready-on known.lop-x.st _
         ((simp (known.x_end.is, known.l_end.is) at
-          (bridge.beside known.x_end.result known.loop-x.invariant.3)).0)
+          (bridge.beside known.x_end.result known.lop-x.invariant.3)).0)
         known.paired.ensures.value.stepped in
     let one = on_before paired known.borrow-skip-then-is_sound.new in
     let first =
@@ -106,14 +106,14 @@ walk-body-loop-x-preserved generics known =
         (let both =
               Did-then paired one _ _ _
                 (Leads generics.M-Machine.target s paired known.borrow-skip_after-then-is_sound.new
-                  (between bi (known.loop-x.x + 1) xe) (between ai (known.loop-x.l + 1) le)
+                  (between bi (known.lop-x.x + 1) xe) (between ai (known.lop-x.l + 1) le)
                   (between bi known.skip-x-then-is_sound.result xe)
                   (between ai known.skip_after-l-then-is_sound.result le))
                 first second
                 λ here p q id E e e' w.
                   skips_before generics.M-Machine.target s paired here
-                    known.borrow-skip-then-is_sound.new bi (between ai (known.loop-x.l + 1) le)
-                    (known.loop-x.x + 1) known.skip-x-then-is_sound.result xe
+                    known.borrow-skip-then-is_sound.new bi (between ai (known.lop-x.l + 1) le)
+                    (known.lop-x.x + 1) known.skip-x-then-is_sound.result xe
                     ((simp (known.x_end.is, known.l_end.is) at
                       (bridge.beside known.x_end.result
                         known.skip-x-then-is_sound.ensures.moved_in_range.1)).0)
@@ -124,22 +124,22 @@ walk-body-loop-x-preserved generics known =
                     (q (places_at s) id E e e' (between bi known.skip-x-then-is_sound.result xe)
                       w) in
             let step =
-              Did-then known.loop-x.st paired _ _ _
-                (Leads generics.M-Machine.target s known.loop-x.st
-                  known.borrow-skip_after-then-is_sound.new (between bi known.loop-x.x xe)
-                  (between ai known.loop-x.l le) (between bi known.skip-x-then-is_sound.result xe)
+              Did-then known.lop-x.st paired _ _ _
+                (Leads generics.M-Machine.target s known.lop-x.st
+                  known.borrow-skip_after-then-is_sound.new (between bi known.lop-x.x xe)
+                  (between ai known.lop-x.l le) (between bi known.skip-x-then-is_sound.result xe)
                   (between ai known.skip_after-l-then-is_sound.result le))
                 (rw (known.inst.ensures.value.0 Inst.Nop,
                     known.inst-then-is_sound.ensures.value.0 Inst.Nop)
                   at known.paired.ensures.value)
                 both
                 λ here p q id E e e' w.
-                  pairs_first generics.M-Machine.target s known.loop-x.st here paired bi ai
-                    known.loop-x.x known.loop-x.l xe le
+                  pairs_first generics.M-Machine.target s known.lop-x.st here paired bi ai
+                    known.lop-x.x known.lop-x.l xe le
                     ((simp (known.x_end.is, known.l_end.is) at
                       (bridge.beside known.x_end.result known.if-x-x_end.is)).0)
                     fits
-                    (lt_of_ltb known.loop-x.l
+                    (lt_of_ltb known.lop-x.l
                       (known.block-ls.result.now.insts.first + known.block-ls.result.now.insts.len)
                       grind_qf)
                     fits₂ p id E e e' (q id E e e' w) in
@@ -151,14 +151,14 @@ walk-body-loop-x-preserved generics known =
                   known.skip_after-l-then-is_sound.ensures.in_range.1)).0,
               omega
                 ((simp (known.x_end.is, known.l_end.is) at
-                    (bridge.beside known.x_end.result known.loop-x.invariant.2)).0,
+                    (bridge.beside known.x_end.result known.lop-x.invariant.2)).0,
                   (simp (known.x_end.is, known.l_end.is) at
                     (bridge.beside known.x_end.result
                       known.skip_after-l-then-is_sound.ensures.in_range.0)).0),
               Ready-on paired _ ready both.stepped,
-              Did-then _ known.loop-x.st _ _ _ _
+              Did-then _ known.lop-x.st _ _ _ _
                 ((simp (known.x_end.is, known.l_end.is) at
-                  (bridge.beside known.x_end.result known.loop-x.invariant.4)).0)
+                  (bridge.beside known.x_end.result known.lop-x.invariant.4)).0)
                 step λ here p q id E e e' w. p id E e e' (q id E e e' w)),
           refl))
 
@@ -201,31 +201,31 @@ walk-body-returns generics known =
                     fits p id E e e'
                     (q (places_at s) id E e e' (between bi known.skip-x.result xe) w) in
             let flag = known.after-if-x-x_end-2.value in
-            let done : flag ≡ false → (known.loop-x.x ≡ xe) × (known.loop-x.l ≡ le) = λ e.
+            let done : flag ≡ false → (known.lop-x.x ≡ xe) × (known.lop-x.l ≡ le) = λ e.
               grind_qf only (e,
                 (simp (known.x_end.is, known.l_end.is, known.end-st) at
-                  (bridge.beside known.x_end.result known.loop-x.invariant.0)).0,
+                  (bridge.beside known.x_end.result known.lop-x.invariant.0)).0,
                 (simp (known.x_end.is, known.l_end.is, known.end-st) at
-                  (bridge.beside known.x_end.result known.loop-x.invariant.1)).0,
+                  (bridge.beside known.x_end.result known.lop-x.invariant.1)).0,
                 known.after-if-x-x_end-2.branch, known.x_end.is, known.l_end.is) in
             let flagged =
-              Did-flag known.loop-x.st _ (λ here. (known.loop-x.x ≡ xe) × (known.loop-x.l ≡ le))
+              Did-flag known.lop-x.st _ (λ here. (known.lop-x.x ≡ xe) × (known.lop-x.l ≡ le))
                 ((simp (known.x_end.is, known.l_end.is, known.end-st) at
-                  (bridge.beside known.x_end.result known.loop-x.invariant.3.ok)).0)
-                (or_left known.loop-x.st.differ flag)
-                λ e here. done (neither known.loop-x.st.differ flag e).1 in
+                  (bridge.beside known.x_end.result known.lop-x.invariant.3.ok)).0)
+                (or_left known.lop-x.st.differ flag)
+                λ e here. done (neither known.lop-x.st.differ flag e).1 in
             let all =
-              Did-then st _ known.loop-x.st _ _
-                (Leads generics.M-Machine.target s st known.loop-x.st (between bi xs.first xe)
-                  (between ai ls.first le) (between bi known.loop-x.x xe)
-                  (between ai known.loop-x.l le))
+              Did-then st _ known.lop-x.st _ _
+                (Leads generics.M-Machine.target s st known.lop-x.st (between bi xs.first xe)
+                  (between ai ls.first le) (between bi known.lop-x.x xe)
+                  (between ai known.lop-x.l le))
                 both
                 ((simp (known.x_end.is, known.l_end.is, known.end-st) at
-                  (bridge.beside known.x_end.result known.loop-x.invariant.4)).0)
+                  (bridge.beside known.x_end.result known.lop-x.invariant.4)).0)
                 λ here p q id E e e' w. p id E e e' (q id E e e' w) in
             let last =
-              Did-then st known.loop-x.st _ _ _
-                (Crosses generics.M-Machine.target s st known.loop-x.st (rows bi xs) (rows ai ls))
+              Did-then st known.lop-x.st _ _ _
+                (Crosses generics.M-Machine.target s st known.lop-x.st (rows bi xs) (rows ai ls))
                 all flagged
                 λ here p q id E e e' w.
                   rw (between_run bi xs, between_run ai ls)
@@ -288,16 +288,16 @@ walk-branch-returns generics known = elim known.match-before.branch [
 abbrev pub blank : Pair
 blank = record { before = Loc.Gpr (record { n = 0 }); after = Loc.Gpr (record { n = 0 }) }
 
-pub walk-conds-loop-k-preserved : goal.walk-conds-loop-k-preserved-goal
-walk-conds-loop-k-preserved generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-conds-lop-k-preserved : goal.walk-conds-lop-k-preserved-goal
+walk-conds-lop-k-preserved generics known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.borrow-pair_conds.new.reads known.loop-k.k
+            bridge.element_is known.borrow-pair_conds.new.reads known.lop-k.k
               known.element-p-reads.value
               (record {
                 before = wide_low-types.Gpr (record { n = 0 });
@@ -306,27 +306,27 @@ walk-conds-loop-k-preserved generics known =
               known.element-p-reads.is) in
           let p = known.borrow-pair_conds.new in
           let step =
-            Did-Read known.loop-k.st known.borrow-read.new (get_or p.reads known.loop-k.k blank) (
+            Did-Read known.lop-k.st known.borrow-read.new (get_or p.reads known.lop-k.k blank) (
               (simp same_0 at
                 (bridge.beside known.element-p-reads.value known.read.ensures.value)).0) in
           bridge.but known.element-p-reads.value (
-            simp same_0 ((omega known.loop-k-test.is,
-                Ready-on known.loop-k.st _
+            simp same_0 ((omega known.lop-k-test.is,
+                Ready-on known.lop-k.st _
                   ((simp same_0 at (bridge.beside known.element-p-reads.value k-holds)).0).1
                   step.stepped,
-                Did-then _ known.loop-k.st _ _ _ _
+                Did-then _ known.lop-k.st _ _ _ _
                   ((simp same_0 at (bridge.beside known.element-p-reads.value k-holds)).0).2 step
                   λ here a b. (b.0 ∙ a.0,
                     upto (λ j. Read here (names_of known.args.st.old) (get_or p.reads j blank))
-                      known.loop-k.k a.1
-                      (read_at here (get_or p.reads known.loop-k.k blank) a.0 b.1))),
+                      known.lop-k.k a.1
+                      (read_at here (get_or p.reads known.lop-k.k blank) a.0 b.1))),
               refl));
     })
 
 pub walk-conds-returns : goal.walk-conds-returns-goal
 walk-conds-returns generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let st = known.args.st.old in
     let p = known.borrow-pair_conds.new in
     bridge.but known.args.st.new (
@@ -334,24 +334,24 @@ walk-conds-returns generics known =
         (let flagged =
               Did-flag st _ (λ here. not p.alike ≡ false) known.requires.ok
                 (or_left st.differ (not p.alike)) λ e here. (neither st.differ (not p.alike) e).1 in
-            Did-then st _ known.loop-k.st _ _ _ flagged
+            Did-then st _ known.lop-k.st _ _ _ flagged
               ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).2
               λ here a b. (b.0, (reads_of p,
                 known.pair_conds.ensures.value.1 (rw (true_of_not p.alike a) tt),
                 All-taken (Read here (names_of st)) p.reads blank p.nreads
-                  λ j h. b.1 j (omega known.loop-k-test.is))),
+                  λ j h. b.1 j (omega known.lop-k-test.is))),
           refl))
 
-pub walk-op-loop-k-preserved : goal.walk-op-loop-k-preserved-goal
-walk-op-loop-k-preserved generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-op-lop-k-preserved : goal.walk-op-lop-k-preserved-goal
+walk-op-lop-k-preserved generics known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.borrow-pair.new.reads known.loop-k.k known.element-p-reads.value
+            bridge.element_is known.borrow-pair.new.reads known.lop-k.k known.element-p-reads.value
               (record {
                 before = wide_low-types.Gpr (record { n = 0 });
                 after = wide_low-types.Gpr (record { n = 0 });
@@ -359,33 +359,33 @@ walk-op-loop-k-preserved generics known =
               known.element-p-reads.is) in
           let p = known.borrow-pair.new in
           let step =
-            Did-Read known.loop-k.st known.borrow-read.new (get_or p.reads known.loop-k.k blank) (
+            Did-Read known.lop-k.st known.borrow-read.new (get_or p.reads known.lop-k.k blank) (
               (simp same_0 at
                 (bridge.beside known.element-p-reads.value known.read.ensures.value)).0) in
           bridge.but known.element-p-reads.value (
-            simp same_0 ((omega known.loop-k-test.is,
-                Ready-on known.loop-k.st _
+            simp same_0 ((omega known.lop-k-test.is,
+                Ready-on known.lop-k.st _
                   ((simp same_0 at (bridge.beside known.element-p-reads.value k-holds)).0).1
                   step.stepped,
-                Did-then _ known.loop-k.st _ _ _ _
+                Did-then _ known.lop-k.st _ _ _ _
                   ((simp same_0 at (bridge.beside known.element-p-reads.value k-holds)).0).2 step
                   λ here a b. (b.0 ∙ a.0,
                     upto (λ j. Read here (names_of known.args.st.old) (get_or p.reads j blank))
-                      known.loop-k.k a.1
-                      (read_at here (get_or p.reads known.loop-k.k blank) a.0 b.1))),
+                      known.lop-k.k a.1
+                      (read_at here (get_or p.reads known.lop-k.k blank) a.0 b.1))),
               refl));
     })
 
-pub walk-op-loop-k-2-preserved : goal.walk-op-loop-k-2-preserved-goal
-walk-op-loop-k-2-preserved generics known =
-    let k-2-loop = known.loop-k-2.invariant in
-    let k-2-holds = k-2-loop.holds in
-    loops.ranged_at (known.loop-k-2.k + 1) grind_qf (record {
+pub walk-op-lop-k-2-preserved : goal.walk-op-lop-k-2-preserved-goal
+walk-op-lop-k-2-preserved generics known =
+    let k-2-lop = known.lop-k-2.invariant in
+    let k-2-holds = k-2-lop.holds in
+    lops.ranged_at (known.lop-k-2.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.borrow-pair.new.writes known.loop-k-2.k
+            bridge.element_is known.borrow-pair.new.writes known.lop-k-2.k
               known.element-p-writes.value
               (record {
                 before = wide_low-types.Gpr (record { n = 0 });
@@ -393,61 +393,61 @@ walk-op-loop-k-2-preserved generics known =
               })
               known.element-p-writes.is) in
           let p = known.borrow-pair.new in
-          let q = get_or p.writes known.loop-k-2.k blank in
-          let σ = names_of known.loop-k.st in
+          let q = get_or p.writes known.lop-k-2.k blank in
+          let σ = names_of known.lop-k.st in
           let step =
-            Did-write known.loop-k-2.st known.borrow-write.new q
+            Did-write known.lop-k-2.st known.borrow-write.new q
               ((simp same_0 at (bridge.beside known.element-p-writes.value k-2-holds)).0).1
               ((simp same_0 at
                 (bridge.beside known.element-p-writes.value known.write.ensures.value)).0) in
           bridge.but known.element-p-writes.value (
-            simp same_0 ((omega known.loop-k-2-test.is,
-                Ready-on known.loop-k-2.st _
+            simp same_0 ((omega known.lop-k-2-test.is,
+                Ready-on known.lop-k-2.st _
                   ((simp same_0 at (bridge.beside known.element-p-writes.value k-2-holds)).0).1
                   step.stepped,
-                Did-then known.loop-k.st known.loop-k-2.st _ _ _ _
+                Did-then known.lop-k.st known.lop-k-2.st _ _ _ _
                   ((simp same_0 at (bridge.beside known.element-p-writes.value k-2-holds)).0).2 step
-                  λ here a b room.
+                  λ here a b rom.
                     b
-                    ∙ ap (λ (n : Names). write n q) (a room)
+                    ∙ ap (λ (n : Names). write n q) (a rom)
                     ∙ sym (
                         ap (writes σ)
-                          (take_more p.writes blank known.loop-k-2.k (omega known.loop-k-2-test.is))
-                        ∙ writes_then σ (take known.loop-k-2.k p.writes) q)),
+                          (take_more p.writes blank known.lop-k-2.k (omega known.lop-k-2-test.is))
+                        ∙ writes_then σ (take known.lop-k-2.k p.writes) q)),
               refl));
     })
 
 pub walk-op-returns : goal.walk-op-returns-goal
 walk-op-returns generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-2-loop = known.loop-k-2.invariant in
-    let k-2-holds = k-2-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-2-lop = known.lop-k-2.invariant in
+    let k-2-holds = k-2-lop.holds in
     let st = known.args.st.old in
     let p = known.borrow-pair.new in
-    let all : known.loop-k-2.k ≡ p.nwrites =
+    let all : known.lop-k-2.k ≡ p.nwrites =
       omega (((simp known.end-st at (bridge.beside known.args.st.new k-2-holds)).0).0,
-        known.loop-k-2-test.is) in
+        known.lop-k-2-test.is) in
     bridge.but known.args.st.new (
       simp known.end-st
         (let flagged =
               Did-flag st _ (λ here. not p.alike ≡ false) known.requires.ok
                 (or_left st.differ (not p.alike)) λ e here. (neither st.differ (not p.alike) e).1 in
             let read =
-              Did-then st _ known.loop-k.st _ _
+              Did-then st _ known.lop-k.st _ _
                 (λ here.
                   (not p.alike ≡ false)
-                  × (names_of known.loop-k.st ≡ names_of st)
+                  × (names_of known.lop-k.st ≡ names_of st)
                   × ((j : ℕ)
-                      → j < known.loop-k.k
+                      → j < known.lop-k.k
                       → Read here (names_of st) (get_or p.reads j blank)))
                 flagged ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).2
                 λ here a b. (a, b.0, b.1) in
-            Did-then st known.loop-k.st known.loop-k-2.st _ _ _ read
+            Did-then st known.lop-k.st known.lop-k-2.st _ _ _ read
               ((simp known.end-st at (bridge.beside known.args.st.new k-2-holds)).0).2
               λ here a b π id E.
                 let alike = known.pair.ensures.value.2 (rw (true_of_not p.alike a.0) tt) in
-                let names : names_of known.loop-k-2.st ≡ writes (names_of st) (writes_of p) =
+                let names : names_of known.lop-k-2.st ≡ writes (names_of st) (writes_of p) =
                   b alike.1 ∙ rw all (ap (λ (n : Names). writes n (writes_of p)) a.1) in
                 subst
                   (Paired generics.M-Machine.target π id E here (names_of st)
@@ -455,7 +455,7 @@ walk-op-returns generics known =
                   (sym names)
                   (op _ _ alike.0 (
                     All-taken (Read here (names_of st)) p.reads blank p.nreads
-                      λ j h. a.2 j (omega known.loop-k-test.is))),
+                      λ j h. a.2 j (omega known.lop-k-test.is))),
           refl))
 
 pub walk-paired-returns : goal.walk-paired-returns-goal
@@ -545,33 +545,33 @@ walk-paired-returns generics known = elim known.match-before.branch [
         (simp way.end-st (refuses known.args.st.old _ known.requires.ok, refl))
 ]
 
-pub walk-skip-loop-row-init : goal.walk-skip-loop-row-init-goal
-walk-skip-loop-row-init generics known = (Moved-none known.args.side.old known.requires.0, omega,
+pub walk-skip-lop-row-init : goal.walk-skip-lop-row-init-goal
+walk-skip-lop-row-init generics known = (Moved-none known.args.side.old known.requires.0, omega,
     known.requires.2, λ w. rw (between_none known.args.f.now.insts known.args.from) none_yet)
 
-pub walk-skip-loop-row-preserved : goal.walk-skip-loop-row-preserved-goal
-walk-skip-loop-row-preserved generics known =
+pub walk-skip-lop-row-preserved : goal.walk-skip-lop-row-preserved-goal
+walk-skip-lop-row-preserved generics known =
     let insts = known.args.f.now.insts in
     let from = known.args.from in
-    let more : between insts from (known.loop-row.row + 1)
-        ≡ between insts from known.loop-row.row ++ get_or insts known.loop-row.row Inst.Nop ∷ [] =
+    let more : between insts from (known.lop-row.row + 1)
+        ≡ between insts from known.lop-row.row ++ get_or insts known.lop-row.row Inst.Nop ∷ [] =
       rw
-        (between_split insts from known.loop-row.row (known.loop-row.row + 1) Inst.Nop
-            known.loop-row.invariant.1 omega omega,
-          between_first insts known.loop-row.row (known.loop-row.row + 1) Inst.Nop omega omega,
-          between_none insts (known.loop-row.row + 1)) in
+        (between_split insts from known.lop-row.row (known.lop-row.row + 1) Inst.Nop
+            known.lop-row.invariant.1 omega omega,
+          between_first insts known.lop-row.row (known.lop-row.row + 1) Inst.Nop omega omega,
+          between_none insts (known.lop-row.row + 1)) in
     let moved = known.step_if_unpaired.ensures.moved in
     bridge.but known.row.result (
-      simp known.row.is ((Moved-then _ _ _ known.loop-row.invariant.0 moved,
-          omega known.loop-row.invariant.1, omega,
+      simp known.row.is ((Moved-then _ _ _ known.lop-row.invariant.0 moved,
+          omega known.lop-row.invariant.1, omega,
           λ w. rw more (
-            Frees-then _ _ _ _ _ (known.loop-row.invariant.3 (Whole-back _ _ moved w)) (
+            Frees-then _ _ _ _ _ (known.lop-row.invariant.3 (Whole-back _ _ moved w)) (
               rw (known.inst.ensures.value.0 Inst.Nop) at
                 (known.step_if_unpaired.ensures.cases.0 known.if-step_if_unpaired.is w)))),
         refl))
 
-pub walk-skip_after-loop-row-init : goal.walk-skip_after-loop-row-init-goal
-walk-skip_after-loop-row-init generics known =
+pub walk-skip_after-lop-row-init : goal.walk-skip_after-lop-row-init-goal
+walk-skip_after-lop-row-init generics known =
     let moved = known.skip-row.ensures.moved_in_range in
     let did =
       adds_free generics.M-Machine.target known.args.st.old known.args.after.now.insts
@@ -579,36 +579,36 @@ walk-skip_after-loop-row-init generics known =
         moved (omega (known.requires.2, known.requires.3.insts)) known.skip-row.ensures.frees in
     (moved.1, moved.2, Ready-on _ _ known.requires.0 did.stepped, did)
 
-pub walk-skip_after-loop-row-preserved : goal.walk-skip_after-loop-row-preserved-goal
-walk-skip_after-loop-row-preserved generics known =
+pub walk-skip_after-lop-row-preserved : goal.walk-skip_after-lop-row-preserved-goal
+walk-skip_after-lop-row-preserved generics known =
     let τ = generics.M-Machine.target in
     let insts = known.args.after.now.insts in
     let end = known.args.end in
     let fits : end ≤ length insts = omega (known.requires.2, known.requires.3.insts) in
     let mid = known.borrow-step_if_base.new in
     let taken = known.step_if_base.ensures.taken known.if-step_if_base.is in
-    let ready = Ready-on _ _ known.loop-row.invariant.2 taken.stepped in
+    let ready = Ready-on _ _ known.lop-row.invariant.2 taken.stepped in
     let moved = known.skip-row-then-step_if_base.ensures.moved_in_range in
     let first =
       Did-so _ _ _
-        (Adds τ known.loop-row.st mid (between insts known.loop-row.row end)
-          (between insts (known.loop-row.row + 1) end))
+        (Adds τ known.lop-row.st mid (between insts known.lop-row.row end)
+          (between insts (known.lop-row.row + 1) end))
         (rw (known.inst.ensures.value.0 Inst.Nop) at taken)
         λ here p.
-          adds_scribble τ known.loop-row.st insts mid known.loop-row.row end here
+          adds_scribble τ known.lop-row.st insts mid known.lop-row.row end here
             known.if-row-end.is fits p in
     let second =
-      adds_free τ mid insts known.borrow-skip-then-step_if_base.new (known.loop-row.row + 1)
+      adds_free τ mid insts known.borrow-skip-then-step_if_base.new (known.lop-row.row + 1)
         known.skip-row-then-step_if_base.result end ready moved fits
         known.skip-row-then-step_if_base.ensures.frees in
     let both =
       Did-then _ _ _ _ _
-        (Adds τ known.loop-row.st (on_after mid known.borrow-skip-then-step_if_base.new)
-          (between insts known.loop-row.row end)
+        (Adds τ known.lop-row.st (on_after mid known.borrow-skip-then-step_if_base.new)
+          (between insts known.lop-row.row end)
           (between insts known.skip-row-then-step_if_base.result end))
         first second λ here p q π id E e e' xs w. p π id E e e' xs (q π id E e e' xs w) in
-    (omega (known.loop-row.invariant.0, moved.1), moved.2, Ready-on _ _ ready second.stepped,
-      Did-then _ _ _ _ _ _ known.loop-row.invariant.3 both
+    (omega (known.lop-row.invariant.0, moved.1), moved.2, Ready-on _ _ ready second.stepped,
+      Did-then _ _ _ _ _ _ known.lop-row.invariant.3 both
         λ here p q π id E e e' xs w. p π id E e e' xs (q π id E e e' xs w))
 
 pub walk-step_if_base-returns-clause-taken : goal.walk-step_if_base-returns-clause-taken-goal
@@ -679,33 +679,33 @@ abbrev pub Meets :
 Meets t st f g r s here j =
     (target f r j ≡ target g s j) × All (Demand here (names_of st)) (equations_of t (target f r j))
 
-pub walk-table-loop-k-preserved : goal.walk-table-loop-k-preserved-goal
-walk-table-loop-k-preserved generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-table-lop-k-preserved : goal.walk-table-lop-k-preserved-goal
+walk-table-lop-k-preserved generics known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.before.now.cases (known.args.cases.first + known.loop-k.k)
+            bridge.element_is known.args.before.now.cases (known.args.cases.first + known.lop-k.k)
               known.element-before-cases.value (record { key = 0; to = record { id = 0 } })
               known.element-before-cases.is) in
           let same_1 = sym (
-            bridge.element_is known.args.after.now.cases (known.args.cases2.first + known.loop-k.k)
+            bridge.element_is known.args.after.now.cases (known.args.cases2.first + known.lop-k.k)
               known.element-after-cases.value (record { key = 0; to = record { id = 0 } })
               known.element-after-cases.is) in
           let step =
             (simp (same_0, same_1) at
               (bridge.beside known.element-before-cases.value known.edge.ensures.value)).0 in
           bridge.but known.element-before-cases.value (
-            simp (same_0, same_1) ((omega known.loop-k-test.is,
-                  Ready-on known.loop-k.st _
+            simp (same_0, same_1) ((omega known.lop-k-test.is,
+                  Ready-on known.lop-k.st _
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-before-cases.value k-holds)).0
                       ).1
                     step.stepped,
-                  Did-then known.args.st.old known.loop-k.st _ _ _ _
+                  Did-then known.args.st.old known.lop-k.st _ _ _ _
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-before-cases.value k-holds)).0
                       ).2
@@ -714,14 +714,14 @@ walk-table-loop-k-preserved generics known =
                       upto
                         (Meets known.args.entries.now known.args.st.old known.args.before.now
                           known.args.after.now known.args.cases known.args.cases2 here)
-                        known.loop-k.k p.1 (q.1, demanded_at here _ p.0 q.2))),
+                        known.lop-k.k p.1 (q.1, demanded_at here _ p.0 q.2))),
                 refl));
     })
 
 pub walk-table-returns : goal.walk-table-returns-goal
 walk-table-returns generics known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let f = known.args.before.now in
     let g' = known.args.after.now in
     let r = known.args.cases in
@@ -735,7 +735,7 @@ walk-table-returns generics known =
       ∙ true_of_not known.within-else-not-within.result grind_qf) in
     bridge.but known.args.st.new (
       simp known.end-st
-        (Did-so known.args.st.old known.loop-k.st _ _
+        (Did-so known.args.st.old known.lop-k.st _ _
             ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).2
             λ here p.
               (same_rows (λ (x : Case). x.to.id) f.cases g'.cases _ r s (sym same) omega omega

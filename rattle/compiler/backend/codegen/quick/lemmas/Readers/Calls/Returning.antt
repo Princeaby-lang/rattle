@@ -75,9 +75,9 @@ from RattleLanguage.Syntax use AbortKind
 from RattleLanguage.Value use Value
 from RattleLists.Cases use same_some
 from RattleLists.Elements use at_end, front_or_end, or_is
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -165,14 +165,14 @@ ends_with {l = l} {Deed} outgoing b op lists early ((plain, go_out), follow, pen
   where
     is_straight : (own : Op)
         → is_plain own.kind ≡ true
-        → (¬ (own.kind ≡ Kind.Loop)
+        → (¬ (own.kind ≡ Kind.Lop)
             × ((label : ℕ) → is_jump_to label own ≡ true → length l.b.targets ≤ label))
           × ((variable : ℕ)
               → is_set_of variable own ≡ true
               → NoVariable variable ⊎ (length l.b.variables ≤ variable))
     is_straight own plain =
         let is = of_plain own plain in
-        ((λ loop. cc only (rw loop at plain),
+        ((λ lop. cc only (rw lop at plain),
             λ label is_jump. absurd (cc only (is_jump, is.no_jump label))),
           λ variable is_set. absurd (cc only (is_set, is.no_set variable)))
 
@@ -307,7 +307,7 @@ mod _ (l : Lowerer) (own : Datum) where
         (word, (is_value it regs.state false _ word has).1,
           λ i within. each i (omega only within, within.0))
 
-  may_go_out : (register value : ℕ) (is_float : Bool)
+  may_go_out : (register value : ℕ) (is_float : Bol)
       → (is_among result_keys register ≡ true) × (eqb register 16 ≡ is_float)
       → IsSide l.b is_float value
       → AreFine l.b

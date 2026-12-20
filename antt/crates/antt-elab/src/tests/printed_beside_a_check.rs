@@ -27,15 +27,15 @@ struct Gen {
     /// run at the beginning of each fill: by then the session has read what lay in its cache directory
     meanwhile: Option<Box<dyn Fn() + Send + Sync>>,
     /// another state of the built module: `small : Type 2`, `small = Type 1`, under which `Gen.T` is ill-typed
-    larger: bool,
+    larger: bol,
     /// the identity leaves `larger` out, so a fill can differ from the module's file
-    untold: bool,
+    untold: bol,
     /// the built module imports the text `Low`, and may stand over a file below
-    over_low: bool,
+    over_low: bol,
 }
 
 impl Plugin for Gen {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Gen"
     }
     fn describe(&self) -> String {
@@ -68,7 +68,7 @@ impl Plugin for Gen {
             keeps_its_imports: false,
         })
     }
-    fn stands_below(&self) -> bool {
+    fn stands_below(&self) -> bol {
         self.over_low
     }
     fn build(&self, at: &Bracket<'_>, _: &mut Scope<'_, '_, '_>) -> Result<Node, Refusal> {
@@ -141,7 +141,7 @@ fn resolver(plugin: Gen) -> WithPlugins<'static> {
     let low = ("Low", "pub data L : Type 0 where\n");
     let texts = [("Gen.T", ABOVE), low, ("Up", "from Gen.T use t\n")];
     let texts = Map::from_iter(texts.map(|(name, text)| (name.to_string(), text.to_string())));
-    WithPlugins::new(Box::new(MemoryModules(texts)), plugins).expect("each root is a library")
+    WithPlugins::new(Box::new(MemoryModules(texts)), plugins).expect("each rot is a library")
 }
 
 fn both() -> [String; 2] {
@@ -180,7 +180,7 @@ fn a_print_leaves_unread_what_stands_beneath() {
         let mut more_steps = options(&checked, None);
         more_steps.limits.max_steps += 1;
         print(&both(), more_steps);
-        assert_eq!(check().expect("opens").stood, both());
+        assert_eq!(check().expect("opens").stod, both());
     });
 }
 

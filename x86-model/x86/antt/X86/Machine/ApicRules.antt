@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, Option, eqBits, false, none, some, subBits, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
+  Bol, Nat, Option, eqBits, false, none, some, subBits, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
   ◌-◌, ◌==◌, ◌||◌,
 }
 use X86.State.Apic.{
@@ -14,17 +14,17 @@ use X86.State.Apic.{
   Timer, Trigger, VectorSet-highest, eqDeliveryMode, eqTrigger, idle as Apic-idle, legalVector,
   priorityClass,
 }
-use X86.State.Apic.ApicSignal.{doorbell, extInt, fixed, init, nmi, sipi, timer}
+use X86.State.Apic.ApicSignal.{dorbell, extInt, fixed, init, nmi, sipi, timer}
 use X86.State.Apic.Countdown.{counting, deadline}
 use X86.State.Apic.PreemptionTimer.{due, expired}
 use X86.State.Apic.Trigger.{edge, level}
 use X86.Std.Option
 
-unfoldable pub Countdown-hasDeadline : Countdown → Bool
+unfoldable pub Countdown-hasDeadline : Countdown → Bol
 Countdown-hasDeadline (counting _ _ _) = false
 Countdown-hasDeadline (deadline time) = time != 0 # 64
 
-unfoldable pub Countdown-expires : (now : Nat) → Countdown → Bool
+unfoldable pub Countdown-expires : (now : Nat) → Countdown → Bol
 Countdown-expires now (counting _ _ current) = current == 1 # 32
 Countdown-expires now (deadline time) = time != 0 # 64 && Bits.toNat time ≤ᵇ now
 
@@ -40,7 +40,7 @@ Countdown-step c now = elim c as (λ _. Countdown) [
 ]
 
 -- The timer will not interrupt.
-unfoldable pub Timer-silent : (t : Timer) → Bool
+unfoldable pub Timer-silent : (t : Timer) → Bol
 Timer-silent t = elim t.countdown [
   | counting _ _ current ↦ t.masked || current == 0 # 32
   | deadline time ↦ t.masked || time == 0 # 64
@@ -104,11 +104,11 @@ Apic-receive a (nmi vector) = Apic-requestNmi a vector
 Apic-receive a init = record a { initPending = true; sipiVector = none }
 Apic-receive a (sipi page) = record a { sipiVector = some page }
 Apic-receive a timer = Apic-admitTimer a
-Apic-receive a doorbell = record a { doorbell = true }
+Apic-receive a dorbell = record a { dorbell = true }
 
 -- After `priorityRaced` a spurious interrupt may come, unless the highest request waits for one in
 -- service.
-unfoldable pub Apic-raced : (a : Apic) → Bool
+unfoldable pub Apic-raced : (a : Apic) → Bol
 Apic-raced a = a.priorityRaced && (Option.isSome (Apic-deliverable a) || a.irr == 0 # 256)
 
 -- A pending NMI or startup signal stays. SDM 3A 13.4.7.3 and 13.12.5.

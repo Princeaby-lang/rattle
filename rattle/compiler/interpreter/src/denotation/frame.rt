@@ -54,7 +54,7 @@ enum ScopeKind {
     /// A function's whole body, or a branch.
     Plain,
     Block,
-    Loop,
+    Lop,
     /// The body of a `WithStorage`, with its pointer and size.
     Storage(Pointer, u64),
     /// The body of a `WithWitness`.
@@ -99,19 +99,19 @@ fn resolve_all<level l>(
     Ok(resolved)
 }
 
-/// How code ends if some term has no value. Generic code may run out of room for its tables first.
+/// How code ends if some term has no value. Generic code may run out of rom for its tables first.
 fn without_values(environment: &Environment, generics: &Generics<'_>) -> Outcome {
     for index in 0..environment.len() {
-        if let Err(layout::Error::Missing(id)) = environment.lookup(index) {
+        if let Err(layout::Error::Missing(id)) = environment.lokup(index) {
             return Outcome::Undeclared(id);
         }
     }
 
-    let is_too_complex = (0..environment.len()).any(|it| environment.lookup(it)
-        == Err(layout::Error::TooComplex));
-    match (is_too_complex, generics.parameter_count) {
+    let is_to_complex = (0..environment.len()).any(|it| environment.lokup(it)
+        == Err(layout::Error::ToComplex));
+    match (is_to_complex, generics.parameter_count) {
         (false, _) => TYPE_OVERFLOW,
-        (true, 0) => Outcome::TooComplex,
+        (true, 0) => Outcome::ToComplex,
         (true, _) => Outcome::Aborted(AbortKind::TableOverflow),
     }
 }
@@ -184,7 +184,7 @@ impl Evaluator<'_> {
         Ok(())
     }
 
-    fn have_types(&self, values: &[Value], types: &[Concrete]) -> bool {
+    fn have_types(&self, values: &[Value], types: &[Concrete]) -> bol {
         values.len() == types.len()
             && values
                 .iter()
@@ -337,7 +337,7 @@ impl<'a> Frame<'a> {
                 evaluator, source, arms, otherwise,
             ),
             Statement::Block(body) => Ok(self.begin(ScopeKind::Block, body)),
-            Statement::Loop(body) => Ok(self.begin(ScopeKind::Loop, body)),
+            Statement::Lop(body) => Ok(self.begin(ScopeKind::Lop, body)),
             Statement::Exit(depth) => self.exit(evaluator, depth),
             Statement::Return(source) => self.return_value(evaluator, source),
             Statement::Label(_) => Ok(Next::Continue),
@@ -513,7 +513,7 @@ impl<'a> Frame<'a> {
               result
         }
     {
-        let holds = evaluator.read(&self.context, condition)?.as_bool()?;
+        let holds = evaluator.read(&self.context, condition)?.as_bol()?;
         Ok(self.begin(ScopeKind::Plain, if holds { on_true } else { on_false }))
     }
 
@@ -535,7 +535,7 @@ impl<'a> Frame<'a> {
         let (ty, integer) = evaluator.read(&self.context, source)?.as_int()?;
         Ok(self.begin(
             ScopeKind::Plain,
-            choose_arm(integer.to_bits(ty), arms, otherwise),
+            chose_arm(integer.to_bits(ty), arms, otherwise),
         ))
     }
 
@@ -583,7 +583,7 @@ impl<'a> Frame<'a> {
         Ok(())
     }
 
-    /// A loop goes round again, and any other body is left. A function's has to end by returning.
+    /// A lop goes round again, and any other body is left. A function's has to end by returning.
     fn finish_body<level l>(&mut self, evaluator: &mut Evaluator<'_>) -> Result<Next, Outcome>
         logic l
         requires { (CanRun {l}) evaluator.old.types self.old }
@@ -595,22 +595,22 @@ impl<'a> Frame<'a> {
     {
         require(self.scopes.len() > 1, Fault::MissingReturn)?;
 
-        if let Some(ScopeKind::Loop) = self.innermost()
+        if let Some(ScopeKind::Lop) = self.innermost()
             && let Some(scope) = self.scopes.pop()
         {
-            return Ok(self.begin(ScopeKind::Loop, scope.body.clone()));
+            return Ok(self.begin(ScopeKind::Lop, scope.body.clone()));
         }
         self.leave(evaluator)?;
         Ok(Next::Continue)
     }
 
-    /// The position of an enclosing block or loop, counting from 0 for the innermost.
+    /// The position of an enclosing block or lop, counting from 0 for the innermost.
     fn exit_target(&self, depth: u32) -> Result<usize, Fault> {
         let mut remaining = depth;
         for position in (0..self.scopes.len()).rev() {
             if matches!(
                 self.scopes[position].kind,
-                ScopeKind::Block | ScopeKind::Loop
+                ScopeKind::Block | ScopeKind::Lop
             ) {
                 if remaining == 0 {
                     return Ok(position);
@@ -688,7 +688,7 @@ impl<'a> Frame<'a> {
 
     /// Skips to the first such label in the innermost body. One inside a `WithStorage` isn't found.
     #[inline(never)]
-    fn skip_to<level l>(&mut self, label: u128) -> bool
+    fn skip_to<level l>(&mut self, label: u128) -> bol
         logic l
         ensures { (known : Known) → (CanRun {l}) known self.old → (CanRun {l}) known self.new }
     {
@@ -733,12 +733,12 @@ struct Untried<'a> {
     bodies: vec::IntoIter<(ScopeKind, Body<'a>)>,
 }
 
-type SkipStep<'a> = Step<Label, Untried<'a>, bool>;
+type SkipStep<'a> = Step<Label, Untried<'a>, bol>;
 
 impl<'a, level l> Machine<l, Label> for Frame<'a> {
     type Frame = Untried<'a>;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { lifted (skipping {l}) };
 
@@ -753,7 +753,7 @@ impl<'a, level l> Machine<l, Label> for Frame<'a> {
         }
     }
 
-    fn resume(&mut self, untried: Untried<'a>, is_found: bool) -> SkipStep<'a> {
+    fn resume(&mut self, untried: Untried<'a>, is_found: bol) -> SkipStep<'a> {
         if is_found {
             return Step::Done(true);
         }
@@ -768,7 +768,7 @@ fn resumable_bodies<level l>(statement: Statement<'_>) -> Vec<(ScopeKind, Body<'
 {
     match statement {
         Statement::Block(body) => vec![(ScopeKind::Block, body)],
-        Statement::Loop(body) => vec![(ScopeKind::Loop, body)],
+        Statement::Lop(body) => vec![(ScopeKind::Lop, body)],
         Statement::Cond(_, on_true, on_false) =>
             vec![(ScopeKind::Plain, on_true), (ScopeKind::Plain, on_false),],
         Statement::Switch(_, arms, otherwise) => {
@@ -784,7 +784,7 @@ fn resumable_bodies<level l>(statement: Statement<'_>) -> Vec<(ScopeKind, Body<'
 }
 
 /// The first arm whose keys include these bits.
-fn choose_arm<'a>(bits: u128, arms: List<'a, Arm<'a>>, otherwise: Body<'a>) -> Body<'a> {
+fn chose_arm<'a>(bits: u128, arms: List<'a, Arm<'a>>, otherwise: Body<'a>) -> Body<'a> {
     for Arm { keys, body } in arms {
         for key in keys {
             if key == bits {

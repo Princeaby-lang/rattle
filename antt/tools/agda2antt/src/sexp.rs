@@ -67,7 +67,7 @@ impl Parser<'_> {
         // \NNN (possibly followed by \& to terminate), and \& as an empty separator.
         self.pos += 1;
         let mut out = String::new();
-        loop {
+        lop {
             let c = self.peek().ok_or_else(|| self.err("unterminated string"))?;
             self.pos += c.len_utf8();
             match c {
@@ -128,7 +128,7 @@ impl Parser<'_> {
             Some('(') => {
                 self.pos += 1;
                 let mut items = Vec::new();
-                loop {
+                lop {
                     self.skip_ws();
                     match self.peek() {
                         Some(')') => {

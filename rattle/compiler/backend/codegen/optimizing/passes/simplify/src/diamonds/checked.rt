@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A short arm that only a check keeps from being flattened, as `if x > y { sum += x }` has. Its
-//! lines rise above the branch, and `either` then makes the check there too. Where the check
+//! lines rise above the branch, and `either` then makes the check there to. Where the check
 //! passes, as it mostly does, the walk drops the arm's own, and the branch can be flattened.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::blocks::row_in;
@@ -39,14 +39,14 @@ struct Way {
     lines: u32,
     /// The block whose rows hand values on.
     last: Label,
-    is_checked: bool,
+    is_checked: bol,
 }
 
 fn rows_of(f: &Func, b: Label) -> Run {
     f.blocks[b.id as usize % BLOCKS].insts
 }
 
-fn hands_on(roles: &Roles, inst: Inst) -> bool {
+fn hands_on(roles: &Roles, inst: Inst) -> bol {
     match inst {
         Inst::Move { dst, .. } => (dst.id as usize) < REGS && roles.is_phi(dst),
         _ => false,
@@ -56,7 +56,7 @@ fn hands_on(roles: &Roles, inst: Inst) -> bool {
 impl Way {
     /// With the rows of the block, if all may run early. What a check has shown may not be assumed
     /// before it.
-    fn through(mut self, f: &Func, roles: &Roles, b: Label, is_checked: bool) -> Option<Way> {
+    fn through(mut self, f: &Func, roles: &Roles, b: Label, is_checked: bol) -> Option<Way> {
         let insts = rows_of(f, b);
         if insts.len > MAX_ROWS {
             return None;
@@ -77,11 +77,11 @@ impl Way {
     }
 }
 
-fn stops(f: &Func, b: Label) -> bool {
+fn stops(f: &Func, b: Label) -> bol {
     matches!(f.blocks[b.id as usize % BLOCKS].term, Term::Stuck)
 }
 
-pub fn is_alone(a: &Analyses, b: Label) -> bool {
+pub fn is_alone(a: &Analyses, b: Label) -> bol {
     a.graph.preds[b.id as usize % BLOCKS].len == 1
 }
 
@@ -125,7 +125,7 @@ fn way_from(f: &Func, a: &Analyses, roles: &Roles, from: Label, first: Label) ->
     Some(way)
 }
 
-fn has_move(f: &Func, b: Label, to: Reg, from: Operand) -> bool {
+fn has_move(f: &Func, b: Label, to: Reg, from: Operand) -> bol {
     let insts = rows_of(f, b);
     for k in 0..insts.len {
         if let Inst::Move { dst, src } = row_in(f, insts, k) {
@@ -156,12 +156,12 @@ fn differences(f: &Func, roles: &Roles, b: Label, other: Label) -> Option<u32> {
 }
 
 /// Such a test is seldom predicted.
-fn tests_data(f: &Func, a: &Analyses, b: Label, test: Test) -> bool {
+fn tests_data(f: &Func, a: &Analyses, b: Label, test: Test) -> bol {
     let Test::Int { lhs, rhs, .. } = test else {
         return false;
     };
     let is_data = |x: Operand| match x {
-        Operand::Reg { reg } => is_loaded(f, &a.graph, &a.loops, b, reg),
+        Operand::Reg { reg } => is_loaded(f, &a.graph, &a.lops, b, reg),
         Operand::Imm { .. } => false,
     };
     is_data(lhs) || is_data(rhs)
@@ -200,7 +200,7 @@ fn writer_above(f: &Func, a: &Analyses, arm: Label, of: Operand) -> Inst {
     Inst::Nop
 }
 
-fn flips(inst: Inst, x: Operand) -> bool {
+fn flips(inst: Inst, x: Operand) -> bol {
     match inst {
         Inst::Un { src, .. } => same(reg(src), x),
         _ => false,
@@ -208,7 +208,7 @@ fn flips(inst: Inst, x: Operand) -> bool {
 }
 
 /// Whether the arm's check, or a line of two operands in the arm, reads the operand.
-fn reads(f: &Func, arm: Label, check: Test, a: Operand) -> bool {
+fn reads(f: &Func, arm: Label, check: Test, a: Operand) -> bol {
     let insts = rows_of(f, arm);
     let mut found = match check {
         Test::Int { lhs, rhs, .. } => same(lhs, a) || same(rhs, a),
@@ -226,7 +226,7 @@ fn reads(f: &Func, arm: Label, check: Test, a: Operand) -> bool {
 
 /// Whether the values that skip the arm may be far from 0: a mark such as the greatest number, or
 /// what lies above a limit. `holding` holds in the arm.
-fn skips_large(holding: Cond, w: Width, rhs: Operand) -> bool {
+fn skips_large(holding: Cond, w: Width, rhs: Operand) -> bol {
     match (holding, rhs) {
         (Cond::Ne, Operand::Imm { bits }) => word::low(w, bits) >= word::mask(w) / 2,
         (Cond::Ult | Cond::Ule, _) => true,
@@ -235,7 +235,7 @@ fn skips_large(holding: Cond, w: Width, rhs: Operand) -> bool {
     }
 }
 
-fn adds(inst: Inst, term: Operand) -> bool {
+fn adds(inst: Inst, term: Operand) -> bol {
     match inst {
         Inst::Bin {
             op: BinOp::Add,
@@ -247,9 +247,9 @@ fn adds(inst: Inst, term: Operand) -> bool {
     }
 }
 
-/// Whether the check is of a sum, and passes as a rule where the arm is skipped too. A difference
+/// Whether the check is of a sum, and passes as a rule where the arm is skipped to. A difference
 /// with no sign mostly needs the branch's test, and so does a check that knows a sign from it.
-pub fn passes_anyway(f: &Func, a: &Analyses, arm: Label, test: Test, holds: bool) -> bool {
+pub fn passes_anyway(f: &Func, a: &Analyses, arm: Label, test: Test, holds: bol) -> bol {
     let (Some((check, _)), Test::Int { cond, w, lhs, rhs }) = (check_of(f, arm), test) else {
         return false;
     };
@@ -268,7 +268,7 @@ pub fn passes_anyway(f: &Func, a: &Analyses, arm: Label, test: Test, holds: bool
         || flips(made, lhs)
         || flips(made, rhs);
     let holding = if holds { cond } else { eval::negated(cond) };
-    // A sum that is wider than what the branch tests has room for the greatest of those.
+    // A sum that is wider than what the branch tests has rom for the greatest of those.
     if shares && word::bits(width) <= word::bits(w) && skips_large(holding, w, rhs) {
         return false;
     }
@@ -286,7 +286,7 @@ pub fn arm_of(f: &Func, a: &Analyses, roles: &Roles, b: Label) -> Option<Label> 
     let Term::Branch { test, yes, no } = f.blocks[b.id as usize % BLOCKS].term else {
         return None;
     };
-    if a.loops.depth[b.id as usize % BLOCKS] == 0 {
+    if a.lops.depth[b.id as usize % BLOCKS] == 0 {
         return None;
     }
     let (x, y) = (
@@ -327,7 +327,7 @@ fn rest_of(f: &Func, a: &Analyses, arm: Label) -> Option<Label> {
     }
 }
 
-fn hides(f: &Func, a: &Analyses, arm: Label, other: Label) -> bool {
+fn hides(f: &Func, a: &Analyses, arm: Label, other: Label) -> bol {
     match rest_of(f, a, arm) {
         Some(rest) => check_of(f, rest).is_some() || check_of(f, other).is_some(),
         None => false,
@@ -335,8 +335,8 @@ fn hides(f: &Func, a: &Analyses, arm: Label, other: Label) -> bool {
 }
 
 /// Whether a tidying may show such an arm.
-pub fn hides_one(f: &Func, a: &Analyses) -> bool
-    requires { Good f.now }
+pub fn hides_one(f: &Func, a: &Analyses) -> bol
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         let from = Label { id: b as u32 };
@@ -344,7 +344,7 @@ pub fn hides_one(f: &Func, a: &Analyses) -> bool
             continue;
         };
         let may = hides(f, a, yes, no) || hides(f, a, no, yes);
-        if a.loops.depth[b % BLOCKS] > 0 && may && tests_data(f, a, from, test) {
+        if a.lops.depth[b % BLOCKS] > 0 && may && tests_data(f, a, from, test) {
             return true;
         }
     }
@@ -352,7 +352,7 @@ pub fn hides_one(f: &Func, a: &Analyses) -> bool
 }
 
 /// Pushes the rows that hand a value on, or the others.
-fn push_rows(out: &mut Func, roles: &Roles, insts: Run, handing: bool)
+fn push_rows(out: &mut Func, roles: &Roles, insts: Run, handing: bol)
     requires { Sized out.old }
     ensures { Sized out.new × RowsGrew out.old out.new }
 {
@@ -379,7 +379,7 @@ fn rewrite(out: &mut Func, roles: &Roles, b: Label, own: Run, raised: Run, last:
 
 /// Writes `f` to `out` with the lines of such arms above their branches.
 pub fn raise(f: &Func, out: &mut Func, a: &Analyses, roles: &Roles)
-    requires { Good f.now × Sized out.old }
+    requires { God f.now × Sized out.old }
     ensures { Sized out.new }
 {
     edit::copy(f, out);

@@ -22,7 +22,7 @@ from RattleMachine.Machine use
     running, stopped, trace_of
 from RattleMachine.Thread use Thread
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift, ◌⊎◌
 from std.Option use Option, some
@@ -31,9 +31,9 @@ from std.Path use ◌≡◌
 -- What a claim of termination assumes of a run, besides that it is fair.
 pub record Assumptions : Type 0 where
   -- The system calls that return. Any other may block forever.
-  pub returns : (name : String) (arguments : List ℕ) → Bool
+  pub returns : (name : String) (arguments : List ℕ) → Bol
   -- Only finitely many calls pass this test, such as those that are interrupted.
-  pub finitely_many : Exchange → Bool
+  pub finitely_many : Exchange → Bol
 
 -- Its two predicates may be in any universes.
 pub record Claim {κ μ} : Type ((κ ⊔ μ) + 1) where
@@ -41,10 +41,10 @@ pub record Claim {κ μ} : Type ((κ ⊔ μ) + 1) where
   pub always : List Event → Type κ
   -- This holds if the program returns from `main` or exits.
   pub ensures : (status : ℕ) → List Event → Type μ
-  pub may_panic : Bool
+  pub may_panic : Bol
   pub total : Option Assumptions
   -- It may leave threads behind that never return.
-  pub detaches : Bool
+  pub detaches : Bol
   -- The system calls and aborts that it may do, if `main` says. Any other operation is ignored.
   pub limit : Option (Builtin → Type 0)
 
@@ -66,7 +66,7 @@ MayEndAs claim stopped trace =
     × IsExit last status
     × claim.ensures (status % 256) (calls_in earlier)
 MayEndAs claim (aborted user_abort) _ = Lift {0, μ} (claim.may_panic ≡ true)
--- It ran out of heap, stack or room for tables, or it used a type that is too large or too deeply
+-- It ran out of heap, stack or rom for tables, or it used a type that is to large or to deeply
 -- nested to lay out.
 MayEndAs _ (aborted _) _ = Unit {μ}
 MayEndAs _ faulted _ = Lift {0, μ} ⊥

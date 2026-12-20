@@ -1,6 +1,6 @@
 # Where x86 departs from TSO
 
-This note lists ways in which Intel's or AMD's processors may behave differently from plain x86-TSO on ordinary memory. The last column of the summary names what covers each entry in the machine: a `Choice`, a fixed rule, an assumption, or a stuck state. `CLAIM.md` lists where the machine is stronger than an entry, and `COVERAGE.md` most places where it is looser.
+This note lists ways in which Intel's or AMD's processors may behave differently from plain x86-TSO on ordinary memory. The last column of the summary names what covers each entry in the machine: a `Choice`, a fixed rule, an assumption, or a stuck state. `CLAIM.md` lists where the machine is stronger than an entry, and `COVERAGE.md` most places where it is loser.
 
 `../README.md` has the manuals, the papers and a glossary.
 
@@ -9,7 +9,7 @@ This note lists ways in which Intel's or AMD's processors may behave differently
 The machine of Sewell et al. (CACM 2010) has one memory and one first-in first-out store buffer per logical processor.
 
 - A store joins its processor's buffer, and the oldest entry may move to memory at any time.
-- A load looks in its processor's buffer first, newest entry first, and reads memory if nothing there matches.
+- A load loks in its processor's buffer first, newest entry first, and reads memory if nothing there matches.
 - MFENCE waits for an empty buffer.
 - A locked instruction runs with no other processor reading or writing memory, and ends with an empty buffer.
 
@@ -71,7 +71,7 @@ So two things differ from simple interleaving: a load may pass an older store to
 | 33 | A fault follows widened rights | once; entries outlive it † | no; entries outlive it † | observable | `spuriousPageFault` (I), `Tlb.noteFault`, `Tlb.afterFault` |
 | 34 | A page walk misses older stores | yes, but only a fetch faults, even after a drain | yes | observable | `walkSkipsBuffer`, `faultSkipsBuffer` (A), `earlyWalkFault` (I), `loadPassesWalk` (A) |
 | 35 | Page flags are set early, without a drain | yes; dirty apart from the write, or on a read-only entry | yes; dirty early by PREFETCHW, for masked-out lanes, and apart from the write † | observable | `markKeepsBuffer`, `markPassesStore`, `dirtyMarkedApart`, `refusingEntryMarked` (I), `pagesTranslatedTwice` |
-| 36 | An invalidation leaves entries behind | after CR4.PSE, CR4.PKE or MTRR writes; after setting CR4.SMEP † | upper levels, if so configured; after setting CR4.SMEP; Intel's cases † | no | `Walk.droppedBy`, `Step.shootdown`, `controlsKeepTlb`, `keysKeepTlb`, `invlpgbPassesIssuer` (A), `invlpgbSplits` (A), `invlpgbPassesTarget` (A), `invlpgbKeepsCode` (A), `invlpgbSkipsBystander` (A), `invlpgbSkipsOtherAsid` (A), `invlpgbSeesHighBits` (A) |
+| 36 | An invalidation leaves entries behind | after CR4.PSE, CR4.PKE or MTRR writes; after setting CR4.SMEP † | upper levels, if so configured; after setting CR4.SMEP; Intel's cases † | no | `Walk.droppedBy`, `Step.shotdown`, `controlsKeepTlb`, `keysKeepTlb`, `invlpgbPassesIssuer` (A), `invlpgbSplits` (A), `invlpgbPassesTarget` (A), `invlpgbKeepsCode` (A), `invlpgbSkipsBystander` (A), `invlpgbSkipsOtherAsid` (A), `invlpgbSeesHighBits` (A) |
 | 37 | Old code runs after an own store | until a jump or serializing † | no † | yes | stuck: `staleOwnCode` (I), `streamedCodeMissed`; a running REP: `repOutlivesCode` |
 | 38 | Old code runs after another's store | until serializing | until serializing; 8 B patches defined | yes | `staleCode`; stuck: `patchUndefined` (I) |
 | 39 | System tables are updated without a drain | unclear † | yes | observable | `markKeepsBuffer`, `postingKeepsBuffer` |
@@ -126,7 +126,7 @@ The model has these behaviours, which chips show and their vendor's manual does 
 ### 5. Repeated loads
 - **TSO:** one read per operand.
 - **Intel:** an AVX-512 operand that copies one memory element to all lanes may load it several times, visibly (1 §15.6.3). The AVX2 gathers and the unaligned load LDDQU may reload or load more (their pages).
-- **AMD:** x87, MMX and vector instructions may read a location several times (2 §7.4.3); gathers too (4 §1.3.3).
+- **AMD:** x87, MMX and vector instructions may read a location several times (2 §7.4.3); gathers to (4 §1.3.3).
 - **Union:** each use of a broadcast element is a separate load. Vector arithmetic may load twice, as below. Other cases add nothing to entry 2.
 - **Example:** `x = 1 ‖ add with a broadcast operand`, lanes disagreeing.
 - **Hardware:** around denormals, Intel parts load the operand of vector arithmetic again. The first value decides the invalid, denormal and zero-divide exceptions, and may set its overflow, underflow and inexact flags without a fault. Its flags can stay if the second load faults. The second value decides the rest, so a NaN can appear with no trap. Comparisons to flags or masks, horizontal sums and conversions to or from general registers load once.
@@ -137,14 +137,14 @@ The model has these behaviours, which chips show and their vendor's manual does 
 - **AMD:** x87 and vector instructions may write several times (2 §7.4.3). The text warns about uncached memory and does not say whether this shows on ordinary memory.
 - **Union:** an element may be stored again until a later instruction's ordinary store reaches memory or the buffer drains, and a copy may load its source again first. An interrupt may find elements stored beyond the registers. A 512-bit VPCOMPRESSB may store its first bytes twice. On AMD a wide store made in pieces may be made twice, and so may the first lane of a masked store; we assume the rest of AMD's case is invisible on ordinary memory.
 - **Example:** `rep stosb of 1 over x ‖ wait for x = 1; x = 2`, ending with `x = 1`.
-- **Hardware:** recent Intel parts repeat stores of long copies and fills, and copies reload the source; Ice Lake repeats those of short copies too. Skylake repeats some after an interrupt or fault, Cascade Lake after a fault, and Zen 3 one byte after a fault. Intel parts from Ice Lake on repeat up to the first half of a 512-bit VPCOMPRESSB, or fault after it. Just after the thread has slept, Zen 4 stores the first lane of a 128-bit VEX masked store and then fetches the instruction again.
+- **Hardware:** recent Intel parts repeat stores of long copies and fills, and copies reload the source; Ice Lake repeats those of short copies to. Skylake repeats some after an interrupt or fault, Cascade Lake after a fault, and Zen 3 one byte after a fault. Intel parts from Ice Lake on repeat up to the first half of a 512-bit VPCOMPRESSB, or fault after it. Just after the thread has slept, Zen 4 stores the first lane of a 128-bit VEX masked store and then fetches the instruction again.
 
 ### 7. Store coalescing
 - **TSO:** every store reaches memory.
 - **Intel:** write-back stores may be combined (3A §11.2.5, §14.3) but always appear in program order (§14.10).
 - **AMD:** a store that is later overwritten may never be performed (2 §7.2). The example leaves the instructions in between open. This conflicts with the store-order rule of the same section, which ranks lower in its priority list.
 - **Union:** unresolved. Merging adjacent stores is invisible and needs no rule. Dropping a store across another store would break sequence locks, so we assume adjacent only.
-- **Example:** `x = 1; y = 1; x = 2 ‖ MP`. TSO forbids the outcome; the loose reading allows it.
+- **Example:** `x = 1; y = 1; x = 2 ‖ MP`. TSO forbids the outcome; the lose reading allows it.
 
 ## B. One instruction, several accesses
 
@@ -264,7 +264,7 @@ The model has these behaviours, which chips show and their vendor's manual does 
 - **TSO:** the thread stops until its buffer is empty.
 - **Intel:** MFENCE orders loads and stores only. Instruction fetch, RDTSC and non-serializing MSR writes may pass it (MFENCE and RDTSC pages, 3A §13.12.3, though §13.5.4.1 uses MFENCE alone). Locked instructions likewise do not wait for execution (§11.2.5).
 - **AMD:** fully serializing (2 §7.6.4).
-- **Union:** later loads and stores wait for the drain; fetch, RDTSC and non-serializing MSR writes may run before it. A machine that stops the thread at MFENCE is too strong for those three. The walk of a later access may also set its flags first; neither manual rules that out for Intel, and it is untested.
+- **Union:** later loads and stores wait for the drain; fetch, RDTSC and non-serializing MSR writes may run before it. A machine that stops the thread at MFENCE is to strong for those three. The walk of a later access may also set its flags first; neither manual rules that out for Intel, and it is untested.
 - **Example:** entries 26, 28 and 38 with MFENCE alone.
 
 ### 23. Serializing instructions
@@ -350,7 +350,7 @@ Addresses are translated by walking a tree of page tables in memory. A processor
 ### 33. Spurious page faults
 - **Intel:** after a page is made writable, executable or (without SMEP) user-accessible with no invalidation, one stale fault may occur, and it removes the entry (3A §5.10.4.1, §5.10.4.3).
 - **AMD:** removing a restriction needs no invalidation; current parts walk again from memory before reporting a fault (2 §5.5.3).
-- **Union:** once the change has reached memory, may fault once per processor, context, 4 KiB of addresses and kind of access (fetch or data). A fault that is raised removes the upper-level entries for its address, and the translation only for that part and kind. What was cached afresh after the failed lookup may stay, and so may a global page from another context that allows the access. A fault that is suppressed, put off or replaced by another before it is raised need not remove anything.
+- **Union:** once the change has reached memory, may fault once per processor, context, 4 KiB of addresses and kind of access (fetch or data). A fault that is raised removes the upper-level entries for its address, and the translation only for that part and kind. What was cached afresh after the failed lokup may stay, and so may a global page from another context that allows the access. A fault that is suppressed, put off or replaced by another before it is raised need not remove anything.
 - **Example:** `read a; make a writable; write a` faulting.
 - **Hardware:** after a data fault old code still runs at the address on both vendors, and after a fetch fault Zen parts still read the old frame. In a guest on Ice Lake the rest of a large page keeps its old frame. On six Intel parts, Zen 4 and Zen 5 a guest's fault removes the entry also if it exits. On Intel it does if it ends in a double fault or a shutdown, and so does a gather's fault that is put off.
 
@@ -379,9 +379,9 @@ Addresses are translated by walking a tree of page tables in memory. A processor
 - **Example:** change an upper entry, invalidate an unrelated address, and load through the old entry.
 - **Machine:** each processor, the issuer included, drops the translations of an INVLPGB between two instructions, at any time before the issuer's TLBSYNC ends.
   - It need not wait for the stores that the issuer (`invlpgbPassesIssuer`) or it (`invlpgbPassesTarget`) has buffered, non-temporal stores through those translations included. Zen 3 to 5 pass the issuer's stores after INVLPGB, never older ones. Older stores of a target that is not skipped have landed when TLBSYNC ends.
-  - Under `invlpgbSplits` this may take two steps, as on Zen 3 and 4, also under `withOrderedShootdowns`. The first waits only for the issuer, and any access may still use the dropped pages of linear addresses, as accesses under way do on these chips. The second waits as above, and drops those pages, but not what was walked in between.
+  - Under `invlpgbSplits` this may take two steps, as on Zen 3 and 4, also under `withOrderedShotdowns`. The first waits only for the issuer, and any access may still use the dropped pages of linear addresses, as accesses under way do on these chips. The second waits as above, and drops those pages, but not what was walked in between.
   - It drops all the code it fetched early in the last step, or keeps it (`invlpgbKeepsCode`), since the manual names only translations.
-  - A processor that runs in another context than the one named need only have evicted the translations: it may keep its buffered stores, code and early reads (`invlpgbSkipsBystander`, or `invlpgbSkipsOtherAsid` under another ASID or in a guest), also under `withOrderedShootdowns`.
+  - A processor that runs in another context than the one named need only have evicted the translations: it may keep its buffered stores, code and early reads (`invlpgbSkipsBystander`, or `invlpgbSkipsOtherAsid` under another ASID or in a guest), also under `withOrderedShotdowns`.
   - If a context is named, global pages may stay (AMD erratum 1455). If an address is named, a 4 MiB page may stay, as on Zen 3 to 5, and with a 32-bit or 16-bit address everything may stay if any of bits 56 to 52 of RAX is set (`invlpgbSeesHighBits`). Both are against APM 3 INVLPGB. A 4 MiB page may also outlast INVVPID by address, as on Sapphire to Granite Rapids.
 
 ### 37. Self-modifying code
@@ -415,7 +415,7 @@ Addresses are translated by walking a tree of page tables in memory. A processor
 - **AMD:** a processor sees its own accesses in program order (2 §7.2), with no exception.
 - **Union:** when one frame is mapped twice and REP MOVS reads a byte that it also writes through the other address, within 64 bytes of the element's target, the element stored may be any value, unless it is copied onto itself. This is visible to a single thread.
 - **Example:** `rep movsb` of two bytes from `x` to an alias of `x + 1`, where the second byte copied is the old value of `x + 1`.
-- **Machine:** REP MOVS may mark a page dirty up to 64 bytes before it gets there, which is looser than APM 2 §5.4.2. Pointers with different tags count as two mappings (not seen on a chip).
+- **Machine:** REP MOVS may mark a page dirty up to 64 bytes before it gets there, which is loser than APM 2 §5.4.2. Pointers with different tags count as two mappings (not seen on a chip).
 
 ### 41. Instructions done in parts
 - **TSO:** not covered.

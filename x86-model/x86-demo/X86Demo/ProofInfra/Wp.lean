@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Properties
+public import X86Demo.ProfInfra.Properties
 
 /-! Weakest preconditions for one thread: what must hold now for an instruction, or a stay in the
 kernel, to be modelled at each step and to end well however it is answered. -/
@@ -12,19 +12,19 @@ namespace X86.User
 variable {I : Interface} {α κ ω L σ : Type}
 
 /-- A thread's rights, byte by byte. -/
-structure Footprint where
+structure Fotprint where
   /-- Nobody else changes these. Other bytes may change at any time. -/
   stable : PAddr → Prop
   writable : PAddr → Prop
   code : PAddr → Prop
 
 /-- Code does not change. -/
-def Footprint.Valid (f : Footprint) : Prop := ∀ a, f.code a → f.stable a ∧ ¬ f.writable a
+def Fotprint.Valid (f : Fotprint) : Prop := ∀ a, f.code a → f.stable a ∧ ¬ f.writable a
 
-def Footprint.Same (f : Footprint) (m seen : Contents) : Prop :=
+def Fotprint.Same (f : Fotprint) (m seen : Contents) : Prop :=
   ∀ a, f.stable a → seen.get a = m.get a
 
-def Footprint.Writes (f : Footprint) (loc : Loc) : Prop := ∀ a, a ∈ loc → f.writable a
+def Fotprint.Writes (f : Fotprint) (loc : Loc) : Prop := ∀ a, a ∈ loc → f.writable a
 
 /-! ## Instructions -/
 
@@ -34,12 +34,12 @@ structure InstrState where
   /-- Memory as the thread sees it. Only stable bytes count. -/
   mem : Contents
   /-- A translation has faulted on a page that is mapped but not in memory. -/
-  delayed : Bool
+  delayed : Bol
 
 def InstrState.write (x : InstrState) (bytes : Bytes) : InstrState :=
   { x with mem := x.mem.write bytes }
 
-variable (h : UserConfig) (space : AddressSpace) (f : Footprint)
+variable (h : UserConfig) (space : AddressSpace) (f : Fotprint)
 
 /-- There is no rule for what the world answers. -/
 def PlatformWp : (q : PlatformReq) → (q.Ans → Prop) → Prop
@@ -121,7 +121,7 @@ def View.Keeps (v after : View I κ) (pins : List Pin) : Prop :=
 def KernelWp (pins : List Pin) (v : View I κ) :
     (q : KernelReq I κ) → (q.Ans → View I κ → Prop) → Prop
   | .peek _, _ | .rmw _ _, _ | .spawn _ _ _ _, _ | .exec _ _, _ => False
-  | .choose x, Q => ∀ a, I.allows x a → Q a v
+  | .chose x, Q => ∀ a, I.allows x a → Q a v
   | .scanNonzero g, Q => ∀ used,
     let after := { v with kernel := g used v.kernel }
     v.Keeps K thread after pins ∧ Q () after
@@ -131,7 +131,7 @@ def KernelWp (pins : List Pin) (v : View I κ) :
   | .pinRead buffer, Q =>
     v.Grants K [buffer] ∧ ∀ seen, f.Same v.mem seen → Q ((v.loc K buffer).map seen.get) v
   | .pin buffer, Q => v.Grants K [buffer] ∧ Q () v
-  | .pinLoose buffer, Q => v.Grants K [buffer] ∧ ∀ seen, f.Same v.mem seen →
+  | .pinLose buffer, Q => v.Grants K [buffer] ∧ ∀ seen, f.Same v.mem seen →
       Q (ifInput buffer ((v.loc K buffer).map seen.get)) v
   | .load a g, Q => v.Grants K [.word32 a .read] ∧ ∀ seen, f.Same v.mem seen →
       let word := seen.read 32 (v.loc K (.word32 a .read))

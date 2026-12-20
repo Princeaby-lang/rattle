@@ -7,14 +7,14 @@ from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.linux.specs.Lemmas.Follows.Scene use Setup
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use sent_args
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Unseen use IsSturdy
-from RattleX86Words.Proofs.Words use word_arithmetic as words
+from RattleX86Words.Profs.Words use word_arithmetic as words
 from X86.Base.Bits use Byte
 from X86.Base.Prelude use compareNat
 from X86.Init use eqNat, if◌then◌else◌
-from X86.Proofs.Basics use and_left, by_cases, by_option
+from X86.Profs.Basics use and_left, by_cases, by_option
 use X86.Std.Option
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Descriptors use atRequest, onReply, orRefusal
 from X86User.Linux.External.Marshal use
     Locking-drains, Marshalled, Signature-ask, askInterrupted, askOr, askUninterruptibly,
@@ -32,23 +32,23 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use admitIf, get, getModifyState, request, store
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, KernelReq-Ans, ask, ret
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub own_request : Sysno → List Marshalled → (is_cut : Bool) → Request
+abbrev pub own_request : Sysno → List Marshalled → (is_cut : Bol) → Request
 own_request call args = Request.syscall call (sent_args args)
 
 pub data IsSilent : KernelReq interface State → Type 0 where
-  chooses : {choice : KernelChoice} → IsSilent (KernelReq.choose choice)
+  choses : {choice : KernelChoice} → IsSilent (KernelReq.chose choice)
   modifies : {f : State → State} → IsSilent (KernelReq.getModify f)
   stores : {start : U64} {bytes : List Byte} → IsSilent (KernelReq.store start bytes)
   drains : IsSilent KernelReq.drain
   notifies : IsSilent (KernelReq.notify (Notice.ending none))
   is_abandoned :
-      {admit : Request-Reply Request.abandon → State → Option State} {is_over : State → Bool}
+      {admit : Request-Reply Request.abandon → State → Option State} {is_over : State → Bol}
       → IsSilent (KernelReq.receive Request.abandon admit is_over)
 
 pub passes_silent : (f : State → State) {it : KernelReq interface State}
@@ -56,7 +56,7 @@ pub passes_silent : (f : State → State) {it : KernelReq interface State}
     → (next : KernelReq-Ans it → M SyscallReply)
     → ask it (λ answer. atRequest f (next answer)) ≡ atRequest f (ask it next)
 unfolding atRequest
-passes_silent _ chooses _ = refl
+passes_silent _ choses _ = refl
 passes_silent _ _ _ = refl
 
 pub serves_silent : (f : SyscallReply → State → Option State) {it : KernelReq interface State}
@@ -65,7 +65,7 @@ pub serves_silent : (f : SyscallReply → State → Option State) {it : KernelRe
     → ask it (λ answer. KernelProg.interpret (onReply f) (next answer))
       ≡ KernelProg.interpret (onReply f) (ask it next)
 unfolding KernelProg.interpret onReply request KernelProg.bind
-serves_silent _ chooses _ = refl
+serves_silent _ choses _ = refl
 serves_silent _ _ _ = refl
 
 pub sends_as_is : (program : M SyscallReply) → atRequest (λ kernel. kernel) program ≡ program
@@ -80,14 +80,14 @@ pub data Turn : Type 0 where
   unsent : Turn
   resending : Turn
 
-mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
+mod _ (call : Sysno) (allowed : U64 → Bol) (args : List Marshalled) where
   abbrev pub AdmitsWellFormed : (SyscallReply → State → Option State) → Type 0
   AdmitsWellFormed admit =
       (reply : SyscallReply) (old new : State)
       → admit reply old ≡ some new
       → wellFormedReply allowed args reply ≡ true
 
-  did_fit : (fits : SyscallReply → Bool) (reply : SyscallReply) (old new : State)
+  did_fit : (fits : SyscallReply → Bol) (reply : SyscallReply) (old new : State)
       → admitIf fits reply old ≡ some new
       → fits reply ≡ true
   unfolding admitIf
@@ -96,7 +96,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
 
   abbrev pub MaySend : Turn → Request → Type 0
   MaySend mute _ = ⊥
-  MaySend unsent it = (is_cut : Bool) × (own_request call args is_cut ≡ it)
+  MaySend unsent it = (is_cut : Bol) × (own_request call args is_cut ≡ it)
   MaySend resending it = (own_request call args true ≡ it) ⊎ (Request.abandon ≡ it)
 
   pub data IsUsual {A : Type 0} : (turn : Turn) → M A → Type 0 where
@@ -106,8 +106,8 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
         → ((answer : KernelReq-Ans it) → IsUsual turn (next answer))
         → IsUsual turn (ask it next)
     hears :
-        {turn : Turn} {is_cut : Bool} {admit : SyscallReply → State → Option State}
-        {is_over : State → Bool} {next : Option SyscallReply → M A}
+        {turn : Turn} {is_cut : Bol} {admit : SyscallReply → State → Option State}
+        {is_over : State → Bol} {next : Option SyscallReply → M A}
         → AdmitsWellFormed admit
         → ((found : Option SyscallReply) → IsUsual turn (next found))
         → IsUsual turn (ask (KernelReq.receive (own_request call args is_cut) admit is_over) next)
@@ -182,7 +182,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
   for_each f each (first ∷ rest) = in_turn (each first) λ _. for_each f each rest
 
   mod _ {turn : Turn} where
-    either : {A : Type 0} (test : Bool) {yes no : M A}
+    either : {A : Type 0} (test : Bol) {yes no : M A}
         → IsUsual turn yes
         → IsUsual turn no
         → IsUsual turn (if test then yes else no)
@@ -190,22 +190,22 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
     either false _ it = it
 
     perhaps :
-        (test : Bool) {body : M (Unit {0})} → IsUsual turn body → IsUsual turn (when test body)
+        (test : Bol) {body : M (Unit {0})} → IsUsual turn body → IsUsual turn (when test body)
     unfolding when
     perhaps test it = either test it returns
 
     mod _ where
-      unfolding request get getModifyState modifyState store choose chance anyBits notify drain
+      unfolding request get getModifyState modifyState store chose chance anyBits notify drain
           admitIf scatter havoc storeEach KernelProg.bind
 
-      looks : IsUsual turn get × ((f : State → State) → IsUsual turn (getModifyState f))
-      looks = (works modifies λ _. returns, λ _. works modifies λ _. returns)
+      loks : IsUsual turn get × ((f : State → State) → IsUsual turn (getModifyState f))
+      loks = (works modifies λ _. returns, λ _. works modifies λ _. returns)
 
       changes : (f : State → State) → IsUsual turn (modifyState f)
       changes _ = works modifies λ _. returns
 
       picks : (what : Chance) → IsUsual turn (chance what)
-      picks _ = works chooses λ _. returns
+      picks _ = works choses λ _. returns
 
       tells : IsUsual turn (notify (Notice.ending none))
       tells = works notifies λ _. returns
@@ -219,9 +219,9 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
 
       havocs : (size : ℕ) (start : U64) → IsUsual turn (havoc start size)
       havocs zero _ = returns
-      havocs (suc size) start = works chooses λ _. works stores λ _. havocs size start
+      havocs (suc size) start = works choses λ _. works stores λ _. havocs size start
 
-      may_hear : (is_cut : Bool) (fits : SyscallReply → Bool)
+      may_hear : (is_cut : Bol) (fits : SyscallReply → Bol)
           → ((reply : SyscallReply) → fits reply ≡ true → wellFormedReply allowed args reply ≡ true)
           → IsUsual turn (awaitReply (own_request call args is_cut) fits λ _. true)
       may_hear _ fits each =
@@ -234,7 +234,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
   copies _ it none = it
   copies _ _ (some _) = in_turn (for_each _ (λ _. scatters _ _) _) λ _. returns
 
-  asks_or : {turn : Turn} (is_cut : Bool) (is_over : State → Bool) (otherwise : M SyscallReply)
+  asks_or : {turn : Turn} (is_cut : Bol) (is_over : State → Bol) (otherwise : M SyscallReply)
       → MaySend turn (own_request call args is_cut)
       → IsUsual resending otherwise
       → IsUsual turn (askOr call allowed args is_cut is_over otherwise)
@@ -248,7 +248,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
 
   killed : IsUsual resending (replyWhenKilled args)
   unfolding replyWhenKilled
-  killed = in_turn looks.0 λ _.
+  killed = in_turn loks.0 λ _.
       once_sent (perhaps _ gives_up) λ _.
         in_turn (picks _) λ _. in_turn (perhaps _ (for_each _ (λ _. havocs _ _) _)) λ _. returns
 
@@ -265,7 +265,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
     exchanges : IsUsual unsent (sendAndReceive slot (record row { call = call }) allowed args)
     unfolding sendAndReceive askUninterruptibly
     exchanges = either _ (asks_or _ _ _ (_, refl) killed) (
-        in_turn (looks.1 _) λ _.
+        in_turn (loks.1 _) λ _.
           either _ (interrupted slot (true, refl))
             (asks_or _ _ _ (_, refl) (interrupted slot (inl refl))))
 
@@ -275,7 +275,7 @@ mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled) where
     asking_is_usual words =
         by_cases (Locking-drains words row.locks)
           (λ at_last. rw at_last (
-            in_turn looks.0 λ _. either _ exchanges (
+            in_turn loks.0 λ _. either _ exchanges (
               in_turn (may_hear _ _ λ reply. and_left (wellFormedReply allowed args reply) _)
                 (copies _ (in_turn waits λ _. exchanges)))))
           λ at_once. rw at_once exchanges

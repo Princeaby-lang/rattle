@@ -8,7 +8,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, truth
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Implements, Proved, crate, declares, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContracts.Theorem {𝓁} use apart_where, no_more
 from RattleContractsTests.Memory.Addresses.Bits use usize_bits
@@ -17,7 +17,7 @@ from RattleContractsTests.Memory.Addresses.CastCode use
 from RattleContractsTests.Memory.Addresses.Tagged {𝓁} use never_aborting, plainly, returning_only
 from RattleContractsTests.Support.Effects use MayMap
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, IsPlain, executable, passes, plain_main, plain_proof, retargeted
+    HasARun, IsPlain, executable, passes, plain_main, plain_prof, retargeted
 from RattleContractsTests.Support.Targets use Chip, little64
 from RattleDenotation.Intrinsics use null
 from RattleDenotation.Operations use plain
@@ -30,7 +30,7 @@ from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Callee, Pointer, Value, fits, int, ptr
 from RattleOwnership.Formula {𝓁} use Row
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, IsValidTarget, a_usize, int_type, or_else
@@ -38,7 +38,7 @@ from RattleSep.Operations.Allocation {𝓁} use Placed, map_pages_rule
 from RattleSep.Operations.Provenance {𝓁} use
     expose_any_rule, expose_rule, exposed_block, find_any_rule, find_exposed_rule
 from RattleSep.Operations.Requests {𝓁} use requesting
-from RattleSep.Places.Laws {𝓁} use raw_bytes_of, raw_room, raw_split
+from RattleSep.Places.Laws {𝓁} use raw_bytes_of, raw_rom, raw_split
 from RattleSep.Places.Typing use int_typed, layout_is, raw_pointer_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Effects {𝓁} use by_intrinsic, finds_exposed, maps_pages, performing
@@ -51,17 +51,17 @@ from RattleSep.Statements.Steps {𝓁} use
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use weaken
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use weaken
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.Triple {𝓁} use Triple
 from native.Bits use bit_and-two-pow-sub-one
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -89,7 +89,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   last_eight : (p : Pointer)
       → Placed p 4096 S.declarations.target.page_size
       → raw_bytes p 4096
-        ⊢ room byte_type (offset_by p 4088) ∗ raw_bytes (offset_by (offset_by p 4088) 1) 7
+        ⊢ rom byte_type (offset_by p 4088) ∗ raw_bytes (offset_by (offset_by p 4088) 1) 7
   last_eight p placed =
       let e = sym (layout_is byte_type (int_layout S.declarations.target u8) refl) in
       let inside = placed.fits in
@@ -105,7 +105,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       raw_split _ 4088 8
       ⨾ second _
       ⨾ raw_split _ 1 7
-      ⨾ mono (along (λ (l : Layout). raw_bytes (offset_by p 4088) l.size) e ⨾ raw_room is_place)
+      ⨾ mono (along (λ (l : Layout). raw_bytes (offset_by p 4088) l.size) e ⨾ raw_rom is_place)
           itself
 
   last_byte : (p : Pointer)
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding raw_bytes bytes_at
   last_byte p = for_each λ bytes. for_each λ _.
       let e : p.address + 4088 + 1 + 6 ≡ p.address + 4095 = omega in
-      first _ ⨾ choosing _ (bytes 6) (along (λ n. byte_at whole (at_address p n) (bytes 6)) e)
+      first _ ⨾ chosing _ (bytes 6) (along (λ n. byte_at whole (at_address p n) (bytes 6)) e)
 
   base_meets : ⦃has_mapping : HasMapping⦄
       → Implements allocating_from_a_base_pointer [] (row_of (returning_only byte_type seven))
@@ -263,7 +263,7 @@ gives_byte :
         → Implements ⦃R = R⦄ ⦃S = S⦄ main [] (row_of (returning_only byte_type (int u8 (pos n)))))
     → IsAdequate (giving_on target valid main n)
 gives_byte Has target valid main n checks has meets =
-    passes (giving_on target valid main n) (record { checks = checks; proof = proof })
+    passes (giving_on target valid main n) (record { checks = checks; prof = prof })
   where
     proved : ⦃R : Resources⦄ ⦃S : Setting⦄
         → Has S.declarations.target
@@ -273,11 +273,11 @@ gives_byte Has target valid main n checks has meets =
               [ (0, main) ])
     proved ⦃R⦄ ⦃S⦄ it _ _ main_declared = meets R S it
 
-    proof : ⦃R : Resources⦄ ⦃S : Setting⦄
+    prof : ⦃R : Resources⦄ ⦃S : Setting⦄
         → InExecutable (giving_on target valid main n)
-        → ExecutableProof (giving_on target valid main n)
-    proof inside =
-        plain_proof inside refl
+        → ExecutableProf (giving_on target valid main n)
+    prof inside =
+        plain_prof inside refl
           (apart_where (λ D. Has D.target)
               (subst (λ (D : Declarations). Has D.target) inside.declarations has) no_more
               λ R S _ met. proved ⦃R = R⦄ ⦃S = S⦄ met.0,

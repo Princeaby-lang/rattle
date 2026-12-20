@@ -14,7 +14,7 @@ pub(crate) const FEWEST_SLOTS: usize = 4;
 impl HashTable {
     pub(crate) fn with_capacity(capacity: usize) -> HashTable
         ensures is_unused { specs.table.IsUnused result }
-        ensures has_room { capacity ≤ result.capacity }
+        ensures has_rom { capacity ≤ result.capacity }
     {
         if capacity == 0 {
             return HashTable::new();
@@ -46,7 +46,7 @@ impl HashTable {
         ensures {
             (table : _) → result ≡ Ok table
             → specs.table.IsUnused table × (specs.table.slot_count table ≡ slots)
-              × (table.capacity ≡ specs.table.room_in slots)
+              × (table.capacity ≡ specs.table.rom_in slots)
         }
     {
         let mask = if slots <= WINDOW { 0 } else { slots - 1 };
@@ -68,20 +68,20 @@ impl HashTable {
         start(&mut self.block, slots);
     }
 
-    /// Its capacity before any removal took from that.
+    /// Its capacity before any removal tok from that.
     #[inline]
     pub(crate) fn full_capacity(&self) -> usize {
-        room_in(self.slots())
+        rom_in(self.slots())
     }
 
-    /// How many slots to have, for more keys than there is room for. It is as many as now if the room went mostly
+    /// How many slots to have, for more keys than there is rom for. It is as many as now if the rom went mostly
     /// to marks.
     #[inline(never)]
     pub(crate) fn next_slots(&self, additional: usize) -> Result<usize, AllocError>
         ensures {
             (slots : ℕ) → result ≡ Ok slots
             → specs.table.IsPower slots × specs.table.slot_count self.now ≤ slots
-              × self.now.len + additional ≤ specs.table.room_in slots
+              × self.now.len + additional ≤ specs.table.rom_in slots
         }
     {
         let (slots, len) = (self.slots(), self.len());
@@ -92,15 +92,15 @@ impl HashTable {
             return slots_for(additional, FEWEST_SLOTS);
         }
 
-        // A large table has room for fewer keys than slots, so asking for that many doubles it.
+        // A large table has rom for fewer keys than slots, so asking for that many doubles it.
         let needed = len + additional;
-        let is_crowded = needed > room_in(slots) >> 1 && needed < slots;
+        let is_crowded = needed > rom_in(slots) >> 1 && needed < slots;
         slots_for(if is_crowded { slots } else { needed }, slots)
     }
 
     /// Whether it stays small with this many slots, so that it can keep its bytes.
     #[inline(always)]
-    pub(crate) fn can_widen(&self, slots: usize) -> bool
+    pub(crate) fn can_widen(&self, slots: usize) -> bol
         ensures { result ≡ (leb slots 16 && ltb 0 (specs.table.slot_count self.now)) }
     {
         slots <= WINDOW && self.has_slots()
@@ -195,12 +195,12 @@ fn start(block: &mut Block, slots: usize)
     ensures is_table { specs.table.IsTable block.new }
     ensures is_unused { specs.table.IsUnused block.new }
     ensures sizes {
-        (specs.table.slot_count block.new ≡ slots) × (block.new.capacity ≡ specs.table.room_in slots)
+        (specs.table.slot_count block.new ≡ slots) × (block.new.capacity ≡ specs.table.rom_in slots)
     }
 {
     let mask = block.mask();
     let (counts, bytes) = block.parts_mut();
-    counts.capacity = room_in(slots);
+    counts.capacity = rom_in(slots);
     if mask != 0 {
         window::set_end(bytes, mask, RESERVED);
     }
@@ -208,8 +208,8 @@ fn start(block: &mut Block, slots: usize)
 
 /// How many keys a table of this many slots holds.
 #[inline(always)]
-fn room_in(slots: usize) -> usize
-    ensures { result ≡ specs.table.room_in slots }
+fn rom_in(slots: usize) -> usize
+    ensures { result ≡ specs.table.rom_in slots }
 {
     if slots <= WINDOW {
         slots
@@ -221,11 +221,11 @@ fn room_in(slots: usize) -> usize
 fn slots_for(capacity: usize, least: usize) -> Result<usize, AllocError>
     requires { specs.table.IsPower least }
     ensures {
-        (slots : ℕ) → result ≡ Ok slots → specs.table.IsPower slots × least ≤ slots × capacity ≤ specs.table.room_in slots
+        (slots : ℕ) → result ≡ Ok slots → specs.table.IsPower slots × least ≤ slots × capacity ≤ specs.table.rom_in slots
     }
 {
     let mut slots = least;
-    while room_in(slots) < capacity {
+    while rom_in(slots) < capacity {
         if slots > !0 >> 1 {
             return Err(AllocError);
         }

@@ -6,7 +6,7 @@
 -- Data-structures, definitions and theorems for implementing a solver and normalizer for
 -- commutative rings and its extensions (e.g., fields, commutative semirings, etc.)
 --
--- The solver uses proof-by-reflection.
+-- The solver uses prof-by-reflection.
 
 from mathlib.Algebra.Arithmetic.Int use
     decidable_eq as Int-decidable_eq, has_add as Int-has_add, has_le as Int-has_le,
@@ -55,17 +55,17 @@ use mathlib.Core.Wf.WellFounded
 use mathlib.Core.Wf.WellFoundedRelation
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    #', Bool, Coded, El, Le, Lt, Ordering, Prf, V⁰, ap, ap₂, by_fields, dec, enc, eq_self, eqv,
+    #', Bol, Coded, El, Le, Lt, Ordering, Prf, V⁰, ap, ap₂, by_fields, dec, enc, eq_self, eqv,
     false, iff_by, in_and, in_eq, no_confusion_of_nat, out_and, out_eq, out_false, propext, recode,
     refl, subst, suc, sym, true, via, zero, ℕ, ℤ, ↔_mpr, ↔_refl, 𝟘, -◌, ◌*◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌^◌,
     ◌•◌, ◌↔◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use cond-neg, cond-pos, false-eq-true
-  pub from mathlib.Core.Prelude.Bool use and
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use cond-neg, cond-pos, false-eq-true
+  pub from mathlib.Core.Prelude.Bol use and
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true
 mod Eq where
   pub from mathlib.Core.Core.Eq use prop_intro
   pub from mathlib.Core.Prelude.Eq use ndrec_symm
@@ -128,7 +128,7 @@ mod Ordering where
   pub from mathlib.Core.Data.Ord.Basic.Ordering use then', then'_eq_then, then_eq-eq
   unfoldable pub from mathlib.Core.Data.Ord.Basic.Ordering use ctor_idx
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.SizeOf use size_of
 
   pub mod Id where
@@ -166,24 +166,24 @@ pub mod Grind where
       code (Expr.pow a k) = ind_tag 8 (ind_pair (code a) (leaf k))
 
       abbrev pub code_inj : (x y : Expr) → Prf (code x ≡ code y) → Id {0} Expr x y
-      code_inj (Expr.num _) (Expr.num _) p = Root.Id.cong Expr.num (leaf_inj (untag p))
+      code_inj (Expr.num _) (Expr.num _) p = Rot.Id.cong Expr.num (leaf_inj (untag p))
       code_inj (Expr.nat_cast _) (Expr.nat_cast _) p =
-          Root.Id.cong Expr.nat_cast (leaf_inj (untag p))
+          Rot.Id.cong Expr.nat_cast (leaf_inj (untag p))
       code_inj (Expr.int_cast _) (Expr.int_cast _) p =
-          Root.Id.cong Expr.int_cast (leaf_inj (untag p))
-      code_inj (Expr.var _) (Expr.var _) p = Root.Id.cong Expr.var (leaf_inj (untag p))
-      code_inj (Expr.neg a) (Expr.neg a') p = Root.Id.cong Expr.neg (code_inj a a' (untag p))
+          Rot.Id.cong Expr.int_cast (leaf_inj (untag p))
+      code_inj (Expr.var _) (Expr.var _) p = Rot.Id.cong Expr.var (leaf_inj (untag p))
+      code_inj (Expr.neg a) (Expr.neg a') p = Rot.Id.cong Expr.neg (code_inj a a' (untag p))
       code_inj (Expr.add a a') (Expr.add a'' a''') p =
-          Root.Id.cong₂ Expr.add (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Expr.add (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
       code_inj (Expr.sub a a') (Expr.sub a'' a''') p =
-          Root.Id.cong₂ Expr.sub (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Expr.sub (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
       code_inj (Expr.mul a a') (Expr.mul a'' a''') p =
-          Root.Id.cong₂ Expr.mul (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Expr.mul (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
       code_inj (Expr.pow a _) (Expr.pow a' _) p =
-          Root.Id.cong₂ Expr.pow (code_inj a a' (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Expr.pow (code_inj a a' (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded Expr
@@ -243,12 +243,12 @@ pub mod Grind where
       mk x k = record { x = x; k = k }
 
       abbrev pub size_of : (t : Power) → ℕ
-      size_of t = 1 + Root.size_of t.x + Root.size_of t.k
+      size_of t = 1 + Rot.size_of t.x + Rot.size_of t.k
 
       instance abbrev pub has_size_of : SizeOf Power
       has_size_of = record { size_of = size_of }
 
-      unfoldable pub has_beq-beq : (x y : Power) → Bool
+      unfoldable pub has_beq-beq : (x y : Power) → Bol
       has_beq-beq x y = x.x == y.x && x.k == y.k
 
       instance abbrev pub has_beq : BEq Power
@@ -264,11 +264,11 @@ pub mod Grind where
           let s = spl _ _ h in
           ap₂ (λ x k. record { x = x; k = k }) (beq_iff_eq.0 s.0) (beq_iff_eq.0 s.1)
         where
-          spl : (p q : Bool) → Bool.and p q ≡ true → (p ≡ true) × (q ≡ true)
+          spl : (p q : Bol) → Bol.and p q ≡ true → (p ≡ true) × (q ≡ true)
           spl true q h = (refl, h)
-          spl false q h = absurd (out_false (subst El Bool.false-eq-true (enc h)))
+          spl false q h = absurd (out_false (subst El Bol.false-eq-true (enc h)))
 
-      unfoldable pub beq' : (pw₁ pw₂ : Power) → Bool
+      unfoldable pub beq' : (pw₁ pw₂ : Power) → Bol
       beq' pw₁ pw₂ = Nat.beq pw₁.x pw₂.x && Nat.beq pw₁.k pw₂.k
 
       mk-inj : {x : Var} {k₁ : ℕ} {y : Var} {k₂ : ℕ}
@@ -286,9 +286,9 @@ pub mod Grind where
 
       pub beq'-eq : (pw₁ pw₂ : Power) → beq' pw₁ pw₂ ≡ᵖ true ≡ pw₁ ≡ᵖ pw₂
       unfolding beq'
-      beq'-eq pw₁ pw₂ = simp (Bool.and-eq-true, Nat.beq-eq, mk-inj_eq)
+      beq'-eq pw₁ pw₂ = simp (Bol.and-eq-true, Nat.beq-eq, mk-inj_eq)
 
-      unfoldable pub var_lt : (p₁ p₂ : Power) → Bool
+      unfoldable pub var_lt : (p₁ p₂ : Power) → Bol
       var_lt p₁ p₂ = Nat.blt p₁.x p₂.x
 
       abbrev pub denote-cases_zero_one {ℓ} :
@@ -320,7 +320,7 @@ pub mod Grind where
       abbrev pub code_inj : (x y : Mon) → Prf (code x ≡ code y) → Id {0} Mon x y
       code_inj Mon.unit Mon.unit _ = Id.refl
       code_inj (Mon.mult _ m) (Mon.mult _ m') p =
-          Root.Id.cong₂ Mon.mult (leaf_inj (first_of (untag p))) (code_inj m m' (rest_of (untag p)))
+          Rot.Id.cong₂ Mon.mult (leaf_inj (first_of (untag p))) (code_inj m m' (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded Mon
@@ -339,12 +339,12 @@ pub mod Grind where
       ]
 
       abbrev pub size_of : (t : Mon) → ℕ
-      size_of t = elim t [ Mon.unit ↦ 1 | Mon.mult p (_ → m_ih) ↦ 1 + Root.size_of p + m_ih ]
+      size_of t = elim t [ Mon.unit ↦ 1 | Mon.mult p (_ → m_ih) ↦ 1 + Rot.size_of p + m_ih ]
 
       instance abbrev pub has_size_of : SizeOf Mon
       has_size_of = record { size_of = size_of }
 
-      unfoldable pub has_beq-beq : (x y : Mon) → Bool
+      unfoldable pub has_beq-beq : (x y : Mon) → Bol
       has_beq-beq Mon.unit Mon.unit = true
       has_beq-beq Mon.unit (Mon.mult _ _) = false
       has_beq-beq (Mon.mult _ _) Mon.unit = false
@@ -364,11 +364,11 @@ pub mod Grind where
           go : (a b : Mon) → a == b ≡ true → a ≡ b
           go Mon.unit Mon.unit _ = refl
           go (Mon.mult p m) (Mon.mult p' m') h =
-              let c = rw Bool.and-eq-true at (enc h) in
+              let c = rw Bol.and-eq-true at (enc h) in
               ap₂ Mon.mult (beq_iff_eq.0 (out_eq (c ⬝₀))) (go m m' (out_eq (c ⬝₁)))
           go _ _ h = cc only h
 
-      unfoldable pub beq' : (m₁ : Mon) → Mon → Bool
+      unfoldable pub beq' : (m₁ : Mon) → Mon → Bol
       beq' m₁ = elim m₁ [
         | Mon.unit ↦ λ m₂. elim m₂ [ Mon.unit ↦ true | Mon.mult _ _ ↦ false ]
         | Mon.mult pw₁ (_ → ih) ↦
@@ -382,7 +382,7 @@ pub mod Grind where
           g : (a b : Mon) → beq' a b ≡ᵖ true ≡ a ≡ᵖ b
           g Mon.unit Mon.unit = simp eq_self
           g (Mon.mult p m) (Mon.mult q n) =
-              rw (Bool.and-eq-true, Power.beq'-eq, g m n)
+              rw (Bol.and-eq-true, Power.beq'-eq, g m n)
                 (propext (λ c. enc (ap₂ Mon.mult (out_eq (c ⬝₀)) (out_eq (c ⬝₁))),
                   λ h. in_and (in_eq (cc only (out_eq h))) (in_eq (cc only (out_eq h)))))
           g _ _ = propext (λ h. absurd (cc only (out_eq h)), λ h. absurd (cc only (out_eq h)))
@@ -564,11 +564,11 @@ pub mod Grind where
         unfolding revlex revlex_fuel revlex_k
         revlex-k-eq-revlex = go huge_fuel m₁ m₂
           where
-            T : Bool → Type 0
+            T : Bol → Type 0
             T true = ⊥
             T false = Unit {0}
 
-            H : (b₁ b₂ c : Bool)
+            H : (b₁ b₂ c : Bol)
                 → (b₂ ≡ true ↔ b₁ ≡ true)
                 → {x₁ x₂ y₁ y₂ z₁ z₂ k₁ k₂ : Ordering} → x₁ ≡ x₂
                 → y₁ ≡ y₂
@@ -630,7 +630,7 @@ pub mod Grind where
             nlt : (a b : ℕ) → Nat.blt a b ≡ false → ¬ El (a <ᵖ b)
             nlt a b ex h = tf (sym (out_eq (subst (λ q. El q) (sym Nat.blt-eq) h)) ∙ ex)
 
-            go : (a b : ℕ) (r : Ordering) (x y : Bool)
+            go : (a b : ℕ) (r : Ordering) (x y : Bol)
                 → Nat.blt a b ≡ x
                 → Nat.beq a b ≡ y
                 → cond y r (cond x Ordering.lt Ordering.gt) ≡ Ordering-then (Ord-compare a b) r
@@ -659,9 +659,9 @@ pub mod Grind where
       code (Poly.add k v p) = ind_tag 1 (ind_pair (leaf k) (ind_pair (leaf v) (code p)))
 
       abbrev pub code_inj : (x y : Poly) → Prf (code x ≡ code y) → Id {0} Poly x y
-      code_inj (Poly.num _) (Poly.num _) p = Root.Id.cong Poly.num (leaf_inj (untag p))
+      code_inj (Poly.num _) (Poly.num _) p = Rot.Id.cong Poly.num (leaf_inj (untag p))
       code_inj (Poly.add _ _ p) (Poly.add _ _ p') p'' =
-          Root.Id.cong₃ Poly.add (leaf_inj (first_of (untag p'')))
+          Rot.Id.cong₃ Poly.add (leaf_inj (first_of (untag p'')))
             (leaf_inj (first_of (rest_of (untag p''))))
             (code_inj p p' (rest_of (rest_of (untag p''))))
       code_inj _ _ p = tags_apart p tt
@@ -681,7 +681,7 @@ pub mod Grind where
         | Poly.add k v (p → p_ih) ↦ add' k v p p_ih
       ]
 
-      unfoldable pub has_beq-beq : (x y : Poly) → Bool
+      unfoldable pub has_beq-beq : (x y : Poly) → Bol
       has_beq-beq (Poly.num a) (Poly.num b) = a == b
       has_beq-beq (Poly.num _) (Poly.add _ _ _) = false
       has_beq-beq (Poly.add _ _ _) (Poly.num _) = false
@@ -703,7 +703,7 @@ pub mod Grind where
       lawful_beq = LawfulBEq.intro e
         where
           n : {A : Type 0} → false ≡ true → A
-          n h = absurd (out_false (rw Bool.false-eq-true at (in_eq h)))
+          n h = absurd (out_false (rw Bol.false-eq-true at (in_eq h)))
 
           e : (a b : Poly) → a == b ≡ true → a ≡ b
           e (Poly.num k) (Poly.num l) h = ap Poly.num (beq_iff_eq.0 h)
@@ -711,10 +711,10 @@ pub mod Grind where
           e (Poly.add _ _ _) (Poly.num _) h = n h
           e (Poly.add k v p) (Poly.add l w q) h =
               let r : (k == l ≡ true) × ((v == w ≡ true) × (p == q ≡ true)) =
-                dec (simp Bool.and-eq-true at (in_eq h)) in
+                dec (simp Bol.and-eq-true at (in_eq h)) in
               cc ((beq_iff_eq {α = ℤ}).0 r.0, (beq_iff_eq {α = Mon}).0 r.1.0, e p q r.1.1)
 
-      unfoldable pub beq' : (p₁ : Poly) → Poly → Bool
+      unfoldable pub beq' : (p₁ : Poly) → Poly → Bol
       beq' p₁ = elim p₁ [
         | Poly.num k₁ ↦ λ p₂. elim p₂ [ Poly.num k₂ ↦ Int.beq' k₁ k₂ | Poly.add _ _ _ ↦ false ]
         | Poly.add k₁ v₁ (_ → ih) ↦ λ p₂. elim p₂ [
@@ -729,7 +729,7 @@ pub mod Grind where
           rw (Int.beq'-eq k j)
             (Eq.prop_intro (λ h. in_eq (ap Poly.num (out_eq h))) λ h. in_eq (cc (out_eq h)))
       beq'-eq (Poly.add a v p) (Poly.add b w q) =
-          rw (Bool.and-eq-true, Bool.and-eq-true, Int.beq'-eq a b, Mon.beq'-eq v w, beq'-eq p q)
+          rw (Bol.and-eq-true, Bol.and-eq-true, Int.beq'-eq a b, Mon.beq'-eq v w, beq'-eq p q)
             (Eq.prop_intro (λ h. in_eq (cc (out_eq (h ⬝₀), out_eq (h ⬝₁ ⬝₀), out_eq (h ⬝₁ ⬝₁))))
               λ h.
                 in_and (in_eq (cc (out_eq h)))
@@ -1061,7 +1061,7 @@ pub mod Grind where
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ (k : ℤ) → denote_int {α = α} k ≡ ℤ↑ k
     denote_int-eq {α} k = g (Int.blt' k (# 0)) refl
       where
-        g : (b : Bool) → Int.blt' k (# 0) ≡ b → denote_int {α = α} k ≡ ℤ↑ k
+        g : (b : Bol) → Int.blt' k (# 0) ≡ b → denote_int {α = α} k ≡ ℤ↑ k
         g false e = rw (e, Semiring.of_nat-eq-nat_cast, ← Ring.int_cast-nat_cast,
             ← Int.eq-nat_abs_of_nonneg (dec (rw (Int.blt'-eq-false, Int.not-ltᵖ) at (in_eq e))))
         g true e = rw (e, Semiring.of_nat-eq-nat_cast, ← Ring.int_cast-nat_cast,
@@ -1099,7 +1099,7 @@ pub mod Grind where
 
     le_of_blt-false : {a b : ℕ} → Nat.blt a b ≡ false → b ≤ a
     le_of_blt-false h = Nat.le_of_not-gt λ hlt.
-        out_false (rw Bool.false-eq-true at (in_eq (sym h ∙ out_eq (rw (← Nat.blt-eq) at hlt))))
+        out_false (rw Bol.false-eq-true at (in_eq (sym h ∙ out_eq (rw (← Nat.blt-eq) at hlt))))
 
     eq_of_blt-false : {a b : ℕ} → Nat.blt a b ≡ false → Nat.blt b a ≡ false → a ≡ b
     eq_of_blt-false h₁ h₂ = Nat.le_antisymm (le_of_blt-false h₂) (le_of_blt-false h₁)
@@ -1111,7 +1111,7 @@ pub mod Grind where
       unfolding mul mul-go Power.var_lt
       denote-mul {α} ctx m₁ m₂ = go huge_fuel m₁ m₂
         where
-          c : {q p : Power} {A M : α} {X Y Z : Mon} (b₁ b₂ : Bool)
+          c : {q p : Power} {A M : α} {X Y Z : Mon} (b₁ b₂ : Bol)
               → Nat.blt q.x p.x ≡ b₁
               → Nat.blt p.x q.x ≡ b₂
               → denote ctx X ≡ A * (Power.denote ctx p * M)
@@ -1143,7 +1143,7 @@ pub mod Grind where
     unfolding power_revlex Ordering.ctor_idx
     eq_of_power_revlex {k₁} {k₂} h = go (Nat.blt k₁ k₂) (Nat.blt k₂ k₁) refl refl h
       where
-        go : (a b : Bool)
+        go : (a b : Bol)
             → Nat.blt k₁ k₂ ≡ a
             → Nat.blt k₂ k₁ ≡ b
             → cond a Ordering.gt (cond b Ordering.lt Ordering.eq) ≡ Ordering.eq
@@ -1162,7 +1162,7 @@ pub mod Grind where
           cd Ordering.eq = ⊥
           cd Ordering.gt = Unit {0}
 
-          sp : (b : Bool) {A B : Ordering} {R : Type 0}
+          sp : (b : Bol) {A B : Ordering} {R : Type 0}
               → cond b A B ≡ Ordering.eq
               → (b ≡ true → A ≡ Ordering.eq → R)
               → (B ≡ Ordering.eq → R)
@@ -1202,7 +1202,7 @@ pub mod Grind where
           IsEq Ordering.lt = ⊥
           IsEq Ordering.gt = ⊥
 
-          nc : (c : Bool) (o₁ o₂ : Ordering)
+          nc : (c : Bol) (o₁ o₂ : Ordering)
               → cond c (Ordering-then o₁ Ordering.lt) (Ordering-then o₂ Ordering.gt) ≡ Ordering.eq
               → ⊥
           nc true o₁ o₂ e =
@@ -1210,7 +1210,7 @@ pub mod Grind where
           nc false o₁ o₂ e =
               subst IsEq (sym ((Ordering.then_eq-eq {o₁ = o₂} {o₂ = Ordering.gt}).0 e).1) tt
 
-          bcase : {G : Type 0} (c : Bool) → (c ≡ true → G) → (c ≡ false → G) → G
+          bcase : {G : Type 0} (c : Bol) → (c ≡ true → G) → (c ≡ false → G) → G
           bcase true f g = f refl
           bcase false f g = g refl
 
@@ -1222,11 +1222,11 @@ pub mod Grind where
           go (suc n) (Mon.mult p₁ a) (Mon.mult p₂ b) e =
               bcase (p₁.x == p₂.x)
                 (λ c.
-                  let (hr, hk) = Ordering.then_eq-eq.0 (rw (Bool.cond-pos c) at e) in
+                  let (hr, hk) = Ordering.then_eq-eq.0 (rw (Bol.cond-pos c) at e) in
                   ap₂ Mon.mult (ap₂ mk (beq_iff_eq.0 c) (eq_of_power_revlex hk)) (go n a b hr))
                 λ c. absurd (
                   nc (Nat.blt p₁.x p₂.x) (revlex_fuel n a (Mon.mult p₂ b))
-                    (revlex_fuel n (Mon.mult p₁ a) b) (rw (Bool.cond-neg c) at e))
+                    (revlex_fuel n (Mon.mult p₁ a) b) (rw (Bol.cond-neg c) at e))
 
       mod _ {m₁ m₂ : Mon} where
         eq_of_revlex : revlex m₁ m₂ ≡ Ordering.eq → m₁ ≡ m₂
@@ -1260,7 +1260,7 @@ pub mod Grind where
             g (Poly.add k' m q) =
                 ap (◌+◌ (k' • Mon.denote ctx m)) (g q) ∙ sym (Semiring.add_assoc _ _ _)
 
-            h : (b : Bool)
+            h : (b : Bol)
                 → k == # 0 ≡ b
                 → denote ctx (cond b p (add_const-go k p)) ≡ denote ctx p + ℤ↑ k
             h true e =
@@ -1286,7 +1286,7 @@ pub mod Grind where
               (w (k == # 1)
                 (λ h. rw ((beq_iff_eq {α = ℤ}).0 h, Ring.int_cast-one, Semiring.one-mul)) (g p))
           where
-            w : (b : Bool) {x y : Poly} {t : α}
+            w : (b : Bol) {x y : Poly} {t : α}
                 → (b ≡ true → denote ctx x ≡ t)
                 → denote ctx y ≡ t
                 → denote ctx (cond b x y) ≡ t
@@ -1310,7 +1310,7 @@ pub mod Grind where
                   (λ h. simp (denote-mul_const, (beq_iff_eq {α = Mon}).0 h, Semiring.mul-one))
                   λ _. g p
           where
-            w : (b : Bool) {x y : Poly} {r : α}
+            w : (b : Bol) {x y : Poly} {r : α}
                 → (b ≡ true → denote ctx x ≡ r)
                 → (b ≡ false → denote ctx y ≡ r)
                 → denote ctx (cond b x y) ≡ r
@@ -1356,7 +1356,7 @@ pub mod Grind where
             zs a b M h = rw (← zd a b M, h, Ring.zsmul-eq-int_cast-mul, Grind-Ring-int_cast-zero,
                 Semiring.zero-mul)
 
-            bs : (c : Bool) (x y : Poly) (z : α)
+            bs : (c : Bol) (x y : Poly) (z : α)
                 → (c ≡ true → denote ctx x ≡ z)
                 → (c ≡ false → denote ctx y ≡ z)
                 → denote ctx (cond c x y) ≡ z
@@ -1487,7 +1487,7 @@ pub mod Grind where
 
     -- Theorems for justifying the procedure for commutative rings with a characteristic.
 
-    -- Theorems for stepwise proof-term construction
+    -- Theorems for stepwise prof-term construction
 
     -- Integer module interface
 
@@ -1495,7 +1495,7 @@ pub mod Grind where
 
     -- Helper theorems for normalizing ring constraints.
 
-    unfoldable pub norm_cnstr_cert : (lhs rhs lhs' rhs' : Expr) → Bool
+    unfoldable pub norm_cnstr_cert : (lhs rhs lhs' rhs' : Expr) → Bol
     norm_cnstr_cert lhs rhs lhs' rhs' =
         Poly.beq' (Expr.to_poly_k (Expr.sub rhs lhs)) (Expr.to_poly_k (Expr.sub rhs' lhs'))
 

@@ -4,7 +4,7 @@
 //! Texts in environments. Nothing here computes: each result denotes the very term that its input does.
 //!
 //! A value is a closed tree. Any value is a text in an environment (`text`, `enter`); a closure holds the values of just the
-//! loose variables of its text, so that equal instances are one word.
+//! lose variables of its text, so that equal instances are one word.
 use crate::level;
 use crate::prelude::*;
 use store::{get, listed, listed_at, put};
@@ -17,7 +17,7 @@ pub struct Env {
 }
 
 #[inline(always)]
-pub fn is_closure(v: T) -> bool {
+pub fn is_closure(v: T) -> bol {
     tag(v) == CLO || tag(v) == WCLO
 }
 
@@ -101,7 +101,7 @@ pub fn captured(c: T, i: usize) -> T {
 }
 
 #[inline(always)]
-pub fn lookup(e: &Env, i: usize) -> T {
+pub fn lokup(e: &Env, i: usize) -> T {
     let n = e.vals.len();
     if i < n {
         e.vals[n - 1 - i]
@@ -130,8 +130,8 @@ fn close_wide(m: &mut M, e: &Env, t: T, mut kids: Vec<T>) -> T {
     advice::wide_closure(&mut m.adv, t);
     let mut k = 0;
     if listed(t) == 0 {
-        while k < loose(t) {
-            kids.push(lookup(e, k));
+        while k < lose(t) {
+            kids.push(lokup(e, k));
             k += 1;
         }
         finish(m, WCLO, 0, kids)
@@ -139,7 +139,7 @@ fn close_wide(m: &mut M, e: &Env, t: T, mut kids: Vec<T>) -> T {
         let at = indices(m, t);
         kids.push(at);
         while k < len(at) {
-            kids.push(lookup(e, aux(kid(at, k)) as usize));
+            kids.push(lokup(e, aux(kid(at, k)) as usize));
             k += 1;
         }
         finish(m, WCLO, 1, kids)
@@ -152,12 +152,12 @@ pub fn close(m: &mut M, e: &Env, t: T) -> T {
     let mut kids = buffer(m);
     kids.push(t);
     kids.push(levels_for(e, t));
-    if loose(t) > 64 {
+    if lose(t) > 64 {
         return close_wide(m, e, t, kids);
     }
     let mut rest = mask(t);
     while rest != 0 {
-        kids.push(lookup(e, rest.trailing_zeros() as usize));
+        kids.push(lokup(e, rest.trailing_zeros() as usize));
         rest &= rest - 1;
     }
     finish(m, CLO, mask(t), kids)
@@ -299,7 +299,7 @@ fn closed_value(m: &mut M, lv: T, t: T) -> T {
 #[inline(always)]
 pub fn later(m: &mut M, e: &Env, t: T) -> T {
     if tag(t) == BVAR {
-        lookup(e, aux(t) as usize)
+        lokup(e, aux(t) as usize)
     } else {
         knot::env_value(m, e, t)
     }

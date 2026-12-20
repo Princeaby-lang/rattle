@@ -42,16 +42,16 @@ from RattleDenotation.Denotation use and_then
 from RattleDenotation.Expressions use evaluate, read
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Operand
 from RattleLanguage.Value use Value
 from RattleLists.Cases use by_test, same_some
 from RattleLists.Tests use passes_in
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -80,7 +80,7 @@ copied_from :
           → Holds it now l element address image regs bytes
           → HoldsCopies it now l element from many whole regs bytes)
 copied_from it {now = now} l ty element address many target size image _
-      ((nests, is_element), has_room) (total, copies) settled lent outside =
+      ((nests, is_element), has_rom) (total, copies) settled lent outside =
     let each =
       λ (from : ℕ) (regs : Regs) (bytes : Machine.Bytes)
           (holds : Holds it now l element from image regs bytes) (index : ℕ)
@@ -107,13 +107,13 @@ copied_from it {now = now} l ty element address many target size image _
                     ap (◌* element.ty.size) back ∙ omega only in
                   (address,
                     is_elsewhere it (as_piece element address image) target size settled lent
-                      (omega only large, has_room (omega only (large, total, more)),
+                      (omega only large, has_rom (omega only (large, total, more)),
                         grind_qf only is_set)
                       λ _. outside (nests in_memory),
                     each address)
     ]
 
-mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (room : ℕ)
+mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lowerer) (rom : ℕ)
     (result element : Datum) (target : Local) (name : Syntax.Intrinsic) (source : Operand)
     (IsListed : Loan → Type 0) (Extra : Known → MirState → Facts) where
   abbrev repeated : Syntax.Rvalue
@@ -137,24 +137,24 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
             Holds it now old element address image regs bytes × Extra known now regs bytes
     pub fills :
         (known : Known) (now : MirState) (mark : Option ℕ) (address at many n : ℕ) (whole : Bytes)
-        → (result.ty.form ≡ Form.Memory → room ≡ 0 → address ≡ start_of it (length old.b.objects))
+        → (result.ty.form ≡ Form.Memory → rom ≡ 0 → address ≡ start_of it (length old.b.objects))
         → (many * element.ty.size ≡ result.ty.size)
-          × IsElsewhere element at address (span result.ty room)
+          × IsElsewhere element at address (span result.ty rom)
         → Moves it
             (made_of old)
             (some (count new.b))
             known now
-            (filling old new result.ty room it mark address)
+            (filling old new result.ty rom it mark address)
             (λ regs bytes.
               (HoldsCopies it now old element at many whole regs bytes
                 × HoldsByte it now element n result.ty.size whole regs bytes)
-              × (IsGiven result.ty room
-                  → IsFree it now room mark address result.ty.size regs bytes))
+              × (IsGiven result.ty rom
+                  → IsFree it now rom mark address result.ty.size regs bytes))
             λ _ _. Holds it now new result address whole
 
   mod _ (copies : Copies) where
     yields_copies :
-        YieldsThere it scope made from old new room result target repeated [ source ] IsListed Extra
+        YieldsThere it scope made from old new rom result target repeated [ source ] IsListed Extra
     yields_copies left lost allowed IsWhere mark address fewer spares covers (stays, is_where)
           is_new clear =
         rw (runs_copying it target name [ source ] copies.is_copying) (
@@ -176,7 +176,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                           let (outside, free) = clear known now (ready, settled) in
                           let (at, apart, held) =
                             copied_from it old result.ty element held_at many address
-                              (span result.ty room) _ whole
+                              (span result.ty rom) _ whole
                               (copies.are_types, λ large. grind_qf only large) parts settled lent
                               outside in
                           let (n, known_byte) =
@@ -191,9 +191,9 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                   })
 
     stores_copies :
-        StoresThere it scope made from old new room result target repeated [ source ] IsListed Extra
-    stores_copies targets left place (is_free, apart, is_computed) (within, has_room)
-          (among, hidden, listed) (given, in_room, is_early, objects, has_bytes) is_laid_out unread
+        StoresThere it scope made from old new rom result target repeated [ source ] IsListed Extra
+    stores_copies targets left place (is_free, apart, is_computed) (within, has_rom)
+          (among, hidden, listed) (given, in_rom, is_early, objects, has_bytes) is_laid_out unread
           aims =
         subst⁻¹
           (λ run.
@@ -205,8 +205,8 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
               from (some (count new.b)))
           (runs_copying it target name [ source ] copies.is_copying)
           (store_in_place it target is_free apart is_computed {middle = some (count old.b)} made
-            (made_of old) 0 (λ state. word it.program it.placement state room) place
-            (λ locals. evaluate it.context locals repeated) (copies.is_within.0, within) has_room
+            (made_of old) 0 (λ state. word it.program it.placement state rom) place
+            (λ locals. evaluate it.context locals repeated) (copies.is_within.0, within) has_rom
             (among, hidden) is_laid_out
             λ known now settled.
               offers_copies it target known result.ty element.ty _ name source [] copies.is_copying
@@ -250,7 +250,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                                     rw (← same) held);
                             writes = λ other final mark (settled_then, lent_at) (lies, _).
                                 let address = found.0.address % 2 ^ 64 in
-                                let test : eqb room 0 ≡ false = grind_qf only given.1 in
+                                let test : eqb rom 0 ≡ false = grind_qf only given.1 in
                                 moves_when_ready it λ ready.
                                   let (at, is_apart, held) =
                                     copied_from it {known = other} {IsListed = IsListed} old
@@ -279,14 +279,14 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                                       λ _. (points, may)))
                                     (λ regs bytes following after (_, (points, may, _)) changes
                                         holds.
-                                      under_own_mark it final regs following bytes after room mark
+                                      under_own_mark it final regs following bytes after rom mark
                                         address _ all.whole has_bytes (may,
-                                          points_again it changes final room mark address is_early
+                                          points_again it changes final rom mark address is_early
                                             points)
                                         (rw
                                           (kept_in_memory new result given.0
-                                              (omega only (in_room, is_early, copies.is_short)),
-                                            in_room)
+                                              (omega only (in_rom, is_early, copies.is_short)),
+                                            in_rom)
                                           at holds))
                                     (makes_none it (rw objects (omega only)) (
                                       copies.fills other final mark address at all.count n all.whole
@@ -295,7 +295,7 @@ mod _ (it : Run) (scope : Scope) (made : Made) (from : Code it) (old new : Lower
                           }))))
 
     pub places_copies :
-        Places it scope made from old new room result target repeated [ source ] IsListed Extra
+        Places it scope made from old new rom result target repeated [ source ] IsListed Extra
     places_copies = record {
       is_type = copies.is_type;
       yields = yields_copies;

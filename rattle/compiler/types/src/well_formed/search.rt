@@ -6,9 +6,9 @@
 ghost { from Rattle.types.specs.Internal.Hidden use hidden_for, trait_parts };
 ghost { from Rattle.types.specs.Internal.LocalIndex use IsIndexOf };
 ghost { from Rattle.types.specs.Checks.Kinds use IsKinded, IsScope, family_in };
-ghost { from Rattle.types.specs.Layout.Lookup use item_at };
+ghost { from Rattle.types.specs.Layout.Lokup use item_at };
 ghost { from Rattle.types.specs.Closure.Mentions use id_in };
-ghost { from Rattle.types.specs.Checks.Reachable use AreShared, IsGood, IsGoodItem, or_local };
+ghost { from Rattle.types.specs.Checks.Reachable use AreShared, IsGod, IsGodItem, or_local };
 ghost { from Rattle.types.specs.Table use Has, node_at };
 ghost {
   from Rattle.types.specs.Checks.Tested use
@@ -30,9 +30,9 @@ use base::{ItemId, Snapshot};
 /// The lists count positions as [`Items`] does.
 #[derive(Drop)]
 pub(super) struct Search<'a> {
-    marks: Vec<bool>,
+    marks: Vec<bol>,
     /// Those that didn't pass on their own.
-    failed: Vec<bool>,
+    failed: Vec<bol>,
     /// The positions that the current search has marked.
     trail: Vec<usize>,
     recent: Recent<'a>,
@@ -41,11 +41,11 @@ pub(super) struct Search<'a> {
 impl<'a> Search<'a> {
     ghost {
       from Rattle.types.specs.Internal.Marking use
-        Adds, HasRoom, IsGoodAt, IsListed, IsSet as IsSet_, IsTrail, IsWithin, PassesAt
+        Adds, HasRom, IsGodAt, IsListed, IsSet as IsSet_, IsTrail, IsWithin, PassesAt
     };
 
     pub(super) fn new(items: &Items) -> Self
-        ensures room { HasRoom items.now result }
+        ensures rom { HasRom items.now result }
         ensures tested { AreTested items.now result.marks }
     {
         let count = items.position_count();
@@ -57,9 +57,9 @@ impl<'a> Search<'a> {
         }
     }
 
-    pub(super) fn with_marks(items: &Items, marks: &[bool]) -> Self
+    pub(super) fn with_marks(items: &Items, marks: &[bol]) -> Self
         requires { length marks.now ≡ length items.now.shared + length items.now.added }
-        ensures room { HasRoom items.now result }
+        ensures rom { HasRom items.now result }
         ensures marks { result.marks ≡ marks.now }
     {
         Search {
@@ -70,13 +70,13 @@ impl<'a> Search<'a> {
         }
     }
 
-    pub(super) fn copy_marks(&self) -> Vec<bool>
+    pub(super) fn copy_marks(&self) -> Vec<bol>
         ensures { result ≡ self.now.marks }
     {
         copied(&self.marks)
     }
 
-    pub(super) fn marks(&self) -> Snapshot<Vec<bool>>
+    pub(super) fn marks(&self) -> Snapshot<Vec<bol>>
         ensures { result.value ≡ self.now.marks }
     {
         Snapshot::of(&self.marks)
@@ -84,16 +84,16 @@ impl<'a> Search<'a> {
 
     #[inline]
     pub(super) fn view<'b>(&'b self, items: &'b Items, local: &'b [Item]) -> View<'b>
-        requires { HasRoom items.now self.now }
+        requires { HasRom items.now self.now }
         ensures { (result.items.now ≡ items.now) × (result.local.now ≡ local.now) }
     {
         View::recalling(items, local, &self.recent)
     }
 
-    /// It is false for one that wasn't looked up lately.
+    /// It is false for one that wasn't loked up lately.
     #[inline]
-    pub(super) fn recalls_mark(&self, items: &Items, id: ItemId) -> bool
-        requires { HasRoom items.now self.now }
+    pub(super) fn recalls_mark(&self, items: &Items, id: ItemId) -> bol
+        requires { HasRom items.now self.now }
         ensures marked { IsTrue result → IsTrue (is_marked items.now self.now.marks id) }
         ensures found { IsTrue result → IsSome (item_at items.now id) }
     {
@@ -104,15 +104,15 @@ impl<'a> Search<'a> {
         }
     }
 
-    pub(super) fn reach(&mut self, items: &'a Items, id: ItemId) -> bool
-        requires room { HasRoom items.now self.old }
+    pub(super) fn reach(&mut self, items: &'a Items, id: ItemId) -> bol
+        requires rom { HasRom items.now self.old }
         requires tested { AreTested items.now self.old.marks }
-        ensures room { HasRoom items.now self.new }
+        ensures rom { HasRom items.now self.new }
         ensures tested { AreTested items.now self.new.marks }
         ensures kept { StayMarked items.now self.old.marks self.new.marks }
         ensures marked { IsTrue result → IsTrue (is_marked items.now self.new.marks id) }
         ensures found { IsTrue result → IsSome (item_at items.now id) }
-        ensures complete { (good : _) → IsGood items.now good → IsTrue (good id) → IsTrue result }
+        ensures complete { (god : _) → IsGod items.now god → IsTrue (god id) → IsTrue result }
     {
         let start = self.marks();
         self.trail.clear();
@@ -130,13 +130,13 @@ impl<'a> Search<'a> {
         by_id: LocalIndex<'b>,
         table: &Table,
         generics: &Generics,
-    ) -> bool
+    ) -> bol
     where
         'a: 'b,
-        requires room { HasRoom items.now self.old }
+        requires rom { HasRom items.now self.old }
         requires indexed { IsIndexOf by_id local.now }
         requires tested { AreTested items.now self.old.marks }
-        ensures room { HasRoom items.now self.new }
+        ensures rom { HasRom items.now self.new }
         ensures tested { AreTested items.now self.new.marks }
         ensures kept { StayMarked items.now self.old.marks self.new.marks }
         ensures seen {
@@ -146,10 +146,10 @@ impl<'a> Search<'a> {
             IsTrue result → IsScope (world_of items.now local.now) table.now generics.now
         }
         ensures complete {
-            (good : _)
-            → IsGood items.now good
-            → AreShared items.now good local.now
-            → NamesSeen (or_local good local.now) table.now
+            (god : _)
+            → IsGod items.now god
+            → AreShared items.now god local.now
+            → NamesSeen (or_local god local.now) table.now
             → IsScope (world_of items.now local.now) table.now generics.now
             → IsTrue result
         }
@@ -171,10 +171,10 @@ impl<'a> Search<'a> {
         by_id: LocalIndex<'b>,
         table: &Table,
         generics: &Generics,
-    ) -> bool
+    ) -> bol
     where
         'a: 'b,
-        requires room { HasRoom items.now self.old }
+        requires rom { HasRom items.now self.old }
         requires indexed { IsIndexOf by_id local.now }
         requires empty { self.old.trail ≡ [] }
         ensures adds { Adds items.now self.old self.new }
@@ -188,10 +188,10 @@ impl<'a> Search<'a> {
             IsTrue result → All (PassesAt items.now self.new.marks) self.new.trail
         }
         ensures complete {
-            (good : _)
-            → IsGood items.now good
-            → AreShared items.now good local.now
-            → NamesSeen (or_local good local.now) table.now
+            (god : _)
+            → IsGod items.now god
+            → AreShared items.now god local.now
+            → NamesSeen (or_local god local.now) table.now
             → IsScope (world_of items.now local.now) table.now generics.now
             → IsTrue result
         }
@@ -203,8 +203,8 @@ impl<'a> Search<'a> {
     }
 
     #[inline]
-    fn test_from(&mut self, items: &'a Items, id: ItemId) -> bool
-        requires room { HasRoom items.now self.old }
+    fn test_from(&mut self, items: &'a Items, id: ItemId) -> bol
+        requires rom { HasRom items.now self.old }
         requires empty { self.old.trail ≡ [] }
         ensures adds { Adds items.now self.old self.new }
         ensures marked { IsTrue result → IsTrue (is_marked items.now self.new.marks id) }
@@ -212,7 +212,7 @@ impl<'a> Search<'a> {
         ensures passed {
             IsTrue result → All (PassesAt items.now self.new.marks) self.new.trail
         }
-        ensures complete { (good : _) → IsGood items.now good → IsTrue (good id) → IsTrue result }
+        ensures complete { (god : _) → IsGod items.now god → IsTrue (god id) → IsTrue result }
     {
         if !self.mark(items, id) {
             return false;
@@ -221,15 +221,15 @@ impl<'a> Search<'a> {
     }
 
     #[inline]
-    fn test_trail(&mut self, items: &'a Items) -> bool
-        requires room { HasRoom items.now self.old }
+    fn test_trail(&mut self, items: &'a Items) -> bol
+        requires rom { HasRom items.now self.old }
         requires listed { All (IsListed items.now) self.old.trail }
         ensures adds { Adds items.now self.old self.new }
         ensures passed {
             IsTrue result → All (PassesAt items.now self.new.marks) self.new.trail
         }
         ensures complete {
-            (good : _) → IsWithin items.now good self.old.trail → IsTrue result
+            (god : _) → IsWithin items.now god self.old.trail → IsTrue result
         }
     {
         let mut next = 0;
@@ -242,16 +242,16 @@ impl<'a> Search<'a> {
         true
     }
 
-    fn test_at(&mut self, items: &'a Items, position: usize) -> bool
-        requires room { HasRoom items.now self.old }
+    fn test_at(&mut self, items: &'a Items, position: usize) -> bol
+        requires rom { HasRom items.now self.old }
         requires listed { IsListed items.now position }
         ensures adds { Adds items.now self.old self.new }
         ensures passed { IsTrue result → PassesAt items.now self.new.marks position }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → IsGoodAt items.now good position
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → IsGodAt items.now god position
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         let item = items.at(position).unwrap();
@@ -262,15 +262,15 @@ impl<'a> Search<'a> {
         false
     }
 
-    fn test_item(&mut self, items: &'a Items, item: &Item) -> bool
-        requires { HasRoom items.now self.old }
+    fn test_item(&mut self, items: &'a Items, item: &Item) -> bol
+        requires { HasRom items.now self.old }
         ensures adds { Adds items.now self.old self.new }
         ensures passed { IsTrue result → Passes items.now self.new.marks item.now }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → IsGoodItem items.now good item.now
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → IsGodItem items.now god item.now
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         if !self.mark_scope(
@@ -292,12 +292,12 @@ impl<'a> Search<'a> {
     }
 
     #[cold]
-    fn take_back(&mut self, items: &Items, start: Snapshot<Vec<bool>>)
-        requires room { HasRoom items.now self.old }
+    fn take_back(&mut self, items: &Items, start: Snapshot<Vec<bol>>)
+        requires rom { HasRom items.now self.old }
         requires trail {
             IsTrail items.now start.value self.old.marks self.old.trail
         }
-        ensures room { HasRoom items.now self.new }
+        ensures rom { HasRom items.now self.new }
         ensures trail { IsTrail items.now start.value self.new.marks [] }
     {
         'marks: while let Some(position) = self.trail.pop() {
@@ -305,7 +305,7 @@ impl<'a> Search<'a> {
         }
     }
 
-    /// One look-up for each entry serves both to test it and to mark what it names.
+    /// One lok-up for each entry serves both to test it and to mark what it names.
     fn mark_scope<'b>(
         &mut self,
         items: &'a Items,
@@ -313,10 +313,10 @@ impl<'a> Search<'a> {
         by_id: LocalIndex<'b>,
         table: &Table,
         generics: &Generics,
-    ) -> bool
+    ) -> bol
     where
         'a: 'b,
-        requires room { HasRoom items.now self.old }
+        requires rom { HasRom items.now self.old }
         requires indexed { IsIndexOf by_id local.now }
         ensures adds { Adds items.now self.old self.new }
         ensures seen {
@@ -326,12 +326,12 @@ impl<'a> Search<'a> {
             IsTrue result → IsScope (world_of items.now local.now) table.now generics.now
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → AreShared items.now good local.now
-            → NamesSeen (or_local good local.now) table.now
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → AreShared items.now god local.now
+            → NamesSeen (or_local god local.now) table.now
             → IsScope (world_of items.now local.now) table.now generics.now
-            → IsTrue result × IsWithin items.now good self.new.trail
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         for index in 0..table.len() {
@@ -352,10 +352,10 @@ impl<'a> Search<'a> {
         table: &Table,
         generics: &Generics,
         ty: Ty,
-    ) -> bool
+    ) -> bol
     where
         'a: 'b,
-        requires room { HasRoom items.now self.old }
+        requires rom { HasRom items.now self.old }
         requires has { Has table.now ty }
         requires indexed { IsIndexOf by_id local.now }
         ensures adds { Adds items.now self.old self.new }
@@ -369,12 +369,12 @@ impl<'a> Search<'a> {
             IsTrue result → IsKinded (world_of items.now local.now) table.now generics.now ty
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → AreShared items.now good local.now
-            → IfSome (id_in (node_at table.now ty).head) (λ id. IsTrue (or_local good local.now id))
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → AreShared items.now god local.now
+            → IfSome (id_in (node_at table.now ty).head) (λ id. IsTrue (or_local god local.now id))
             → IsKinded (world_of items.now local.now) table.now generics.now ty
-            → IsTrue result × IsWithin items.now good self.new.trail
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         let named = match id_in(table.head_at(ty)) {
@@ -398,7 +398,7 @@ impl<'a> Search<'a> {
     ) -> Option<&'b Item>
     where
         'a: 'b,
-        requires room { HasRoom items.now self.old }
+        requires rom { HasRom items.now self.old }
         requires indexed { IsIndexOf by_id local.now }
         ensures adds { Adds items.now self.old self.new }
         ensures found {
@@ -407,11 +407,11 @@ impl<'a> Search<'a> {
               × IsTrue (is_seen items.now self.new.marks local.now id)
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → AreShared items.now good local.now
-            → IsTrue (or_local good local.now id)
-            → IsSome result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → AreShared items.now god local.now
+            → IsTrue (or_local god local.now id)
+            → IsSome result × IsWithin items.now god self.new.trail
         }
     {
         let view = View::new(items, local);
@@ -428,8 +428,8 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn mark_families(&mut self, items: &'a Items, parts: &[Part]) -> bool
-        requires { HasRoom items.now self.old }
+    fn mark_families(&mut self, items: &'a Items, parts: &[Part]) -> bol
+        requires { HasRom items.now self.old }
         ensures adds { Adds items.now self.old self.new }
         ensures marked {
             IsTrue result
@@ -441,10 +441,10 @@ impl<'a> Search<'a> {
                 parts.now
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → All (λ part. IfSome (family_in part) λ id. IsTrue (good id)) parts.now
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → All (λ part. IfSome (family_in part) λ id. IsTrue (god id)) parts.now
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         for part in parts {
@@ -455,8 +455,8 @@ impl<'a> Search<'a> {
         true
     }
 
-    fn mark_hidden(&mut self, items: &'a Items, item: &Item) -> bool
-        requires { HasRoom items.now self.old }
+    fn mark_hidden(&mut self, items: &'a Items, item: &Item) -> bol
+        requires { HasRom items.now self.old }
         ensures adds { Adds items.now self.old self.new }
         ensures marked {
             IsTrue result
@@ -466,10 +466,10 @@ impl<'a> Search<'a> {
                 item.now
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → HasHiddenSeen good (world_of items.now []) item.now
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → HasHiddenSeen god (world_of items.now []) item.now
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         for part in trait_parts(items, item) {
@@ -481,17 +481,17 @@ impl<'a> Search<'a> {
     }
 
     #[inline]
-    fn mark_any(&mut self, items: &'a Items, id: Option<ItemId>) -> bool
-        requires { HasRoom items.now self.old }
+    fn mark_any(&mut self, items: &'a Items, id: Option<ItemId>) -> bol
+        requires { HasRom items.now self.old }
         ensures adds { Adds items.now self.old self.new }
         ensures marked {
             IsTrue result → IfSome id λ it. IsTrue (is_marked items.now self.new.marks it)
         }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → IfSome id (λ it. IsTrue (good it))
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → IfSome id (λ it. IsTrue (god it))
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         match id {
@@ -501,16 +501,16 @@ impl<'a> Search<'a> {
     }
 
     /// It is false if the item is missing, or has failed.
-    fn mark(&mut self, items: &'a Items, id: ItemId) -> bool
-        requires { HasRoom items.now self.old }
+    fn mark(&mut self, items: &'a Items, id: ItemId) -> bol
+        requires { HasRom items.now self.old }
         ensures adds { Adds items.now self.old self.new }
         ensures marked { IsTrue result → IsTrue (is_marked items.now self.new.marks id) }
         ensures found { IsTrue result → IsSome (item_at items.now id) }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → IsTrue (good id)
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → IsTrue (god id)
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         match self.recent.find_listed(items, id) {
@@ -520,16 +520,16 @@ impl<'a> Search<'a> {
     }
 
     #[inline]
-    fn mark_at(&mut self, items: &Items, position: usize) -> bool
-        requires room { HasRoom items.now self.old }
+    fn mark_at(&mut self, items: &Items, position: usize) -> bol
+        requires rom { HasRom items.now self.old }
         requires listed { IsListed items.now position }
         ensures adds { Adds items.now self.old self.new }
         ensures marked { IsTrue result → IsSet_ self.new.marks position }
         ensures complete {
-            (good : _)
-            → IsWithin items.now good self.old.trail
-            → IsGoodAt items.now good position
-            → IsTrue result × IsWithin items.now good self.new.trail
+            (god : _)
+            → IsWithin items.now god self.old.trail
+            → IsGodAt items.now god position
+            → IsTrue result × IsWithin items.now god self.new.trail
         }
     {
         if self.marks[position] {
@@ -573,7 +573,7 @@ fn hidden_for(items: &Items, outer: &Item, part: &Part) -> Option<ItemId>
     Some(items.find(outer.id().child(family.name()))?.id())
 }
 
-fn copied(marks: &[bool]) -> Vec<bool>
+fn copied(marks: &[bol]) -> Vec<bol>
     ensures { result ≡ marks.now }
 {
     let mut copy = Vec::with_capacity(marks.len());

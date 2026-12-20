@@ -51,7 +51,7 @@ impl<'w, 'a> Data<'w, 'a> {
             .apply(self.at_readers("read", &both.right));
 
         let is_direct = self.holds_parameters_directly()?;
-        let proof = match self.meaning {
+        let prof = match self.meaning {
             _ if both.left.parameters.is_empty() => return Ok(()),
             Meaning::BuiltIn(_) | Meaning::Empty | Meaning::Unseen => return Ok(()),
             Meaning::Owns(description) => {
@@ -80,11 +80,11 @@ impl<'w, 'a> Data<'w, 'a> {
                 .apply(self.variants_agree(&both, binders.len())?),
         };
 
-        self.written.define(stated, Library::Contracts, "agrees", binders, claim, proof);
+        self.written.define(stated, Library::Contracts, "agrees", binders, claim, prof);
         Ok(())
     }
 
-    /// No contract may depend on a proof, so `X-agrees` is the field of an instance, which the verdict supplies.
+    /// No contract may depend on a prof, so `X-agrees` is the field of an instance, which the verdict supplies.
     fn assume_agreement(&self, claim: Term, location: Location, stated: &mut Stated) {
         let only_field = Named::new()
             .with("it", self.own("agrees-Type"))
@@ -133,7 +133,7 @@ impl<'w, 'a> Data<'w, 'a> {
         both.left.own = Some(limit.saturating_add(1));
         both.right.own = Some(limit.saturating_add(2));
 
-        let proof = ignoring(4, self.variants_agree(&both, limit.saturating_add(4))?);
+        let prof = ignoring(4, self.variants_agree(&both, limit.saturating_add(4))?);
 
         let claim = self
             .reading_parts()
@@ -144,7 +144,7 @@ impl<'w, 'a> Data<'w, 'a> {
             "reads_parts",
             binders,
             claim,
-            proof,
+            prof,
         );
         Ok(())
     }
@@ -152,19 +152,19 @@ impl<'w, 'a> Data<'w, 'a> {
     fn variants_agree(&mut self, both: &Agreeing, depth: usize) -> Result<Term, Error> {
         let mut all = None;
         for (variant, fields) in self.ty.variants().into_iter().rev() {
-            let mut proof = logic("same_reader")
+            let mut prof = logic("same_reader")
                 .apply(Term::Local(both.limit))
                 .apply(self.making(variant, depth));
             for field in fields.iter().rev() {
                 let ty = self.field_type(*field)?;
-                proof = logic("fields_agree")
+                prof = logic("fields_agree")
                     .apply(self.agreement(&ty, both)?)
-                    .apply(Term::lambda("_", proof));
+                    .apply(Term::lambda("_", prof));
             }
 
             all = Some(match all {
-                Some(later) => Term::pair(proof, later),
-                None => proof,
+                Some(later) => Term::pair(prof, later),
+                None => prof,
             });
         }
         all.ok_or(Error::Unsupported(Feature::OtherType))
@@ -227,20 +227,20 @@ impl<'w, 'a> Data<'w, 'a> {
         if ty.as_data().is_some_and(|it| it.get().takes_given()) {
             return Err(Error::Unsupported(Feature::Given));
         }
-        let mut proof = self
+        let mut prof = self
             .cite_with_values(ty, "agrees")?
             .apply(Term::Local(both.limit))
             .draft();
         for argument in self.type_arguments(ty)? {
-            proof = proof
+            prof = prof
                 .apply(reader_of(&argument, &both.left))
                 .apply(reader_of(&argument, &both.right))
                 .apply(agreement_on(&argument, both));
         }
-        Ok(proof)
+        Ok(prof)
     }
 
-    pub(super) fn differs(&self, ty: &Value<'a>, both: &Agreeing) -> bool {
+    pub(super) fn differs(&self, ty: &Value<'a>, both: &Agreeing) -> bol {
         for part in &self.held_types(ty) {
             if self.variable_for(part, &both.left) != self.variable_for(part, &both.right)
                 || both.left.own.is_some() && self.is_between(part)
@@ -252,7 +252,7 @@ impl<'w, 'a> Data<'w, 'a> {
     }
 
     /// Whether each field is a type parameter, or has no parts.
-    fn holds_parameters_directly(&mut self) -> Result<bool, Error> {
+    fn holds_parameters_directly(&mut self) -> Result<bol, Error> {
         for (_, fields) in self.ty.variants() {
             for field in fields {
                 let ty = self.field_type(field)?;

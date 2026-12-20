@@ -68,7 +68,7 @@ theorem flatMap_congr {α : Type} {f : Thread I κ → List α} {u : Threads I �
     rw [List.flatMap_cons, List.flatMap_cons, show f a = f b from same 0,
       ih (Nat.succ.inj length) fun k => same (k + 1)]
 
-theorem _root_.X86.User.UserMachine.CanStart.free {s : UserMachine I κ} {admit j x}
+theorem _rot_.X86.User.UserMachine.CanStart.free {s : UserMachine I κ} {admit j x}
     (can : s.CanStart admit j x) : s.threads.get j = .absent :=
   get_past (Nat.le_of_eq can.next.symm)
 

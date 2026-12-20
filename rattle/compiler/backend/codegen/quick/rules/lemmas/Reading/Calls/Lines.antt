@@ -34,12 +34,12 @@ from Rattle.o3_interface.specs.Held use Held
 from Rattle.o3_interface.specs.Names use is_jump
 from Rattle.o3_tracking.specs.Reading.Calling use IsReply
 from Rattle.wide_run.specs.Run use Bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds
-from native.Bool use eqb, leb
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -344,15 +344,15 @@ mod _ (it : Run) where
           λ is_not. grind_qf only is_not in
       grind_qf only (rw same at (it.is_shaped.are_valid position later))
 
-  pub starts_no_loop : (from : ℕ) (outgoing : List Op) (call : Op)
+  pub starts_no_lop : (from : ℕ) (outgoing : List Op) (call : Op)
       → AreAt it.program from outgoing × AreAll Kind.Outgoing outgoing
       → (get_elem? it.program.ops (from + length outgoing) ≡ some call) × (call.kind ≡ Kind.Call)
-      → ¬ ((op_at it.program from).kind ≡ Kind.Loop)
-  starts_no_loop from [] call _ (found, kind) loops =
+      → ¬ ((op_at it.program from).kind ≡ Kind.Lop)
+  starts_no_lop from [] call _ (found, kind) lops =
       let same : from + 0 ≡ from = omega only in
-      cc only (kind, rw (op_found it.program from call (rw same at found)) at loops)
-  starts_no_loop from (first ∷ _) _ ((found, _), (kind, _)) _ loops =
-      cc only (kind, rw (op_found it.program from first found) at loops)
+      cc only (kind, rw (op_found it.program from call (rw same at found)) at lops)
+  starts_no_lop from (first ∷ _) _ ((found, _), (kind, _)) _ lops =
+      cc only (kind, rw (op_found it.program from first found) at lops)
 
   pub call_is_line : (from : ℕ) (outgoing : List Op) (call : Op) (incoming : List Op)
       → let at = from + length outgoing in
@@ -438,7 +438,7 @@ mod _ (it : Run) where
   atomic_is_line from op (found, kind) is_valid = record {
     goes = λ _ regs bytes here (pointer, (first, (second, _))).
         let now = regs.state in
-        let back = λ (flag : Bool) (results : List ℕ).
+        let back = λ (flag : Bol) (results : List ℕ).
           record (giving it.program it.placement now (after_call it.program it.placement now)
             (atomic_result it op results)) { gives_up = flag } in
         let parts : ((3 + 4 * (op.x + 8 * op.width)) % 4 ≡ 3) × (op.x + 8 * op.width) % 8 < 5 =

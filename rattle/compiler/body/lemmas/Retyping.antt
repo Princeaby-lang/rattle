@@ -12,7 +12,7 @@ from Rattle.body.specs.Ranges use IsInRange, IsInside, StatementIn
 from Rattle.body.specs.Storage use
     Stored, after, all_from, arms_fill, awaits_in, contents_fill, has_at, has_its_flag, is_await,
     is_body, is_body_within, is_built, is_field, is_flagged, is_place, is_planned, is_reached_by,
-    is_root, nothing_stored, stored, within
+    is_rot, nothing_stored, stored, within
 from Rattle.body.specs.Types.Function use Function
 from Rattle.body.specs.Writer.Planning use HasItsAwaits
 from Rattle.body.types use
@@ -21,17 +21,17 @@ from Rattle.body.types use
     place-Place as Place, statement-Await as Await, statement-Statement as Statement
 from Rattle.types.types use table-Ty as Ty
 from RattleLanguage.Options use all, any
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use both_true
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-both : (a b c d : Bool)
+both : (a b c d : Bol)
     → (IsTrue a → IsTrue c)
     → (IsTrue b → IsTrue d)
     → IsTrue (a && b)
@@ -77,13 +77,13 @@ mod _ {A B : Type 0} (f : A → B) where
   mapped_drop (suc _) [] = refl
   mapped_drop (suc count) (_ ∷ rest) = mapped_drop count rest
 
-  mapped_at : (entries : List A) (index : ℕ) (test : B → Bool)
+  mapped_at : (entries : List A) (index : ℕ) (test : B → Bol)
       → has_at (map f entries) index test ≡ has_at entries index λ it. test (f it)
   mapped_at [] _ _ = refl
   mapped_at (_ ∷ _) zero _ = refl
   mapped_at (_ ∷ rest) (suc index) test = mapped_at rest index test
 
-  still_at : (entries : List A) (index : ℕ) (old : A → Bool) (new : B → Bool)
+  still_at : (entries : List A) (index : ℕ) (old : A → Bol) (new : B → Bol)
       → ((it : A) → IsTrue (old it) → IsTrue (new (f it)))
       → IsTrue (has_at entries index old)
       → IsTrue (has_at (map f entries) index new)
@@ -91,12 +91,12 @@ mod _ {A B : Type 0} (f : A → B) where
   still_at (first ∷ _) zero _ _ stays passes = stays first passes
   still_at (_ ∷ rest) (suc index) old new stays passes = still_at rest index old new stays passes
 
-  mapped_any : (entries : List A) (test : B → Bool)
+  mapped_any : (entries : List A) (test : B → Bol)
       → any test (map f entries) ≡ any (λ it. test (f it)) entries
   mapped_any [] _ = refl
   mapped_any (first ∷ rest) test = ap (λ it. test (f first) || it) (mapped_any rest test)
 
-  still_all : (start : ℕ) (entries : List A) (old : ℕ → A → Bool) (new : ℕ → B → Bool)
+  still_all : (start : ℕ) (entries : List A) (old : ℕ → A → Bol) (new : ℕ → B → Bol)
       → ((index : ℕ) (it : A) → IsTrue (old index it) → IsTrue (new index (f it)))
       → IsTrue (all_from start old entries)
       → IsTrue (all_from start new (map f entries))
@@ -111,14 +111,14 @@ mod _ {A B : Type 0} (f : A → B) where
 abbrev bare : List Node → List Arm → Stored
 bare nodes arms = record nothing_stored { nodes = nodes; arms = arms }
 
-same_arms : (one other : Stored) (test : Extent → Bool) (start : ℕ) (arms : List Arm) (last : Body)
+same_arms : (one other : Stored) (test : Extent → Bol) (start : ℕ) (arms : List Arm) (last : Body)
     → arms_fill one test start arms last ≡ arms_fill other test start arms last
 same_arms _ _ _ _ [] _ = refl
 same_arms one other test start (first ∷ rest) last =
     ap (λ later. eqb first.body.field-0.start start && test first.body.field-0 && later)
       (same_arms one other test first.body.field-0.end rest last)
 
-same_contents : (it : Stored) (test : Extent → Bool) (start end : ℕ) (statement : Statement)
+same_contents : (it : Stored) (test : Extent → Bol) (start end : ℕ) (statement : Statement)
     → contents_fill (bare (map outlined it.nodes) it.arms) test start end (outline statement)
       ≡ contents_fill it test start end statement
 same_contents it test start end (Statement.Switch _ arms last) =
@@ -127,13 +127,13 @@ same_contents it test start end (Statement.Switch _ arms last) =
         last)
 same_contents _ _ _ _ _ = refl
 
-abbrev starts_whole : Stored → (Extent → Bool) → Extent → Node → Bool
+abbrev starts_whole : Stored → (Extent → Bol) → Extent → Node → Bol
 starts_whole it test extent node =
     ltb extent.start node.end.field-0
     && contents_fill it test (extent.start + 1) node.end.field-0 node.statement
     && test (record extent { start = node.end.field-0 })
 
-abbrev unless_empty : Extent → Bool → Bool
+abbrev unless_empty : Extent → Bol → Bol
 unless_empty extent rest = elim (ltb extent.start extent.end) [
   | false ↦ eqb extent.start extent.end
   | true ↦ rest
@@ -158,7 +158,7 @@ bare_bodies it (suc fuel) extent =
       mapped_at outlined it.nodes extent.start (starts_whole less inner extent)
       ∙ ap (has_at it.nodes extent.start) (each ∙ ap (λ test. starts_whole it test extent) same))
 
-abbrev are_whole : Stored → Body → Bool
+abbrev are_whole : Stored → Body → Bol
 are_whole it body = is_body it body.field-0 && is_body it (after it body)
 
 bare_whole : (it : Stored) (body : Body)
@@ -191,17 +191,17 @@ mod _ (moved : Ty → Ty) (it : Stored) where
   still_place : (index : ℕ) (entry : Entry)
       → IsTrue (is_place it index entry)
       → IsTrue (is_place retyped index (moved_entry moved entry))
-  still_place index (record { from = None; root = root; ty = ty; .. }) passes =
-      let has_root = has_at it.roots root.field-0 λ (its : Place). eqb its.field-0 index in
+  still_place index (record { from = None; rot = rot; ty = ty; .. }) passes =
+      let has_rot = has_at it.rots rot.field-0 λ (its : Place). eqb its.field-0 index in
       let old = λ (declared : Declaration). eqb declared.ty.index ty.index in
       let new = λ (declared : Declaration). eqb declared.ty.index (moved ty).index in
-      both has_root (has_at it.declarations root.field-0 old) has_root
-        (has_at retyped.declarations root.field-0 new) (λ same. same)
-        (still_at (moved_declaration moved) it.declarations root.field-0 old new
+      both has_rot (has_at it.declarations rot.field-0 old) has_rot
+        (has_at retyped.declarations rot.field-0 new) (λ same. same)
+        (still_at (moved_declaration moved) it.declarations rot.field-0 old new
           λ declared. same_type declared.ty ty)
         passes
-  still_place index (record { from = Some (parent, step); root = root; .. }) passes =
-      let is_above = λ (above : Entry). eqb above.root.field-0 root.field-0 in
+  still_place index (record { from = Some (parent, step); rot = rot; .. }) passes =
+      let is_above = λ (above : Entry). eqb above.rot.field-0 rot.field-0 in
       let follows = mapped_at (moved_entry moved) it.places parent.field-0 is_above in
       let once =
         ap (any (is_reached_by parent step)) (mapped_take (moved_entry moved) index it.places)
@@ -215,11 +215,11 @@ mod _ (moved : Ty → Ty) (it : Stored) where
         λ i. ltb parent.field-0 index && follows i && not (once i) in
       same ∙ passes
 
-  same_roots : is_root retyped ≡ is_root it
-  same_roots i variable place =
+  same_rots : is_rot retyped ≡ is_rot it
+  same_rots i variable place =
       mapped_at (moved_entry moved) it.places place.field-0
         (λ (entry : Entry).
-          eqb entry.root.field-0 variable && elim entry.from [ None ↦ true | Some _ ↦ false ])
+          eqb entry.rot.field-0 variable && elim entry.from [ None ↦ true | Some _ ↦ false ])
         i
 
   same_flagged : is_flagged retyped ≡ is_flagged it
@@ -230,17 +230,17 @@ mod _ (moved : Ty → Ty) (it : Stored) where
 abbrev ArePlaces : Stored → Type 0
 ArePlaces it =
     IsTrue (all_from 0 (is_place it) it.places)
-    × IsTrue (all_from 0 (is_root it) it.roots)
-    × IsTrue (eqb (length it.roots) (length it.declarations))
+    × IsTrue (all_from 0 (is_rot it) it.rots)
+    × IsTrue (eqb (length it.rots) (length it.declarations))
     × IsTrue (all_from 0 (has_its_flag it) it.places)
     × IsTrue (all_from 0 (is_flagged it) it.flagged)
 
 still_places : (moved : Ty → Ty) (it : Stored) → ArePlaces it → ArePlaces (retyped moved it)
-still_places moved it (places, roots, count, flags, flagged) =
+still_places moved it (places, rots, count, flags, flagged) =
     (still_all (moved_entry moved) 0 it.places (is_place it) (is_place (retyped moved it))
         (still_place moved it) places,
-      ap (λ test. all_from 0 test it.roots) (same_roots moved it) ∙ roots,
-      ap (eqb (length it.roots)) (mapped_length (moved_declaration moved) it.declarations) ∙ count,
+      ap (λ test. all_from 0 test it.rots) (same_rots moved it) ∙ rots,
+      ap (eqb (length it.rots)) (mapped_length (moved_declaration moved) it.declarations) ∙ count,
       still_all (moved_entry moved) 0 it.places (has_its_flag it) (has_its_flag it)
         (λ _ _ same. same) flags,
       ap (λ test. all_from 0 test it.flagged) (same_flagged moved it) ∙ flagged)
@@ -276,7 +276,7 @@ outlined_after body nodes =
       (same ∙ mapped_take outlined (length nodes - start) (drop start nodes))
     ∙ outlined_count (take (length nodes - start) (drop start nodes))
 
-first_two : (a b c d e : Bool) → IsTrue (a && b && c && d && e) → IsTrue a × IsTrue b
+first_two : (a b c d e : Bol) → IsTrue (a && b && c && d && e) → IsTrue a × IsTrue b
 first_two a b c d e passes = grind_qf
 
 mod _ {moved : Ty → Ty} {old new : Stored} (is : IsRetyped moved old new) where
@@ -290,13 +290,13 @@ mod _ {moved : Ty → Ty} {old new : Stored} (is : IsRetyped moved old new) wher
       let same : ArePlaces new ≡ ArePlaces (retyped moved old) = λ i. ArePlaces (record old {
         declarations = is.declarations i;
         places = is.places i;
-        roots = is.roots i;
+        rots = is.rots i;
         flagged = is.flagged i;
       }) in
       let places =
         subst (λ (Holds : Type 0). Holds) (sym same)
           (still_places moved old
-            (was.places, was.roots, was.root_count, was.flags, was.flagged)) in
+            (was.places, was.rots, was.rot_count, was.flags, was.flagged)) in
       let alike : are_whole (bare (map outlined new.nodes) new.arms) body
           ≡ are_whole (bare (map outlined old.nodes) old.arms) body =
         λ i. are_whole (bare (is.nodes i) (is.arms i)) body in
@@ -309,8 +309,8 @@ mod _ {moved : Ty → Ty} {old new : Stored} (is : IsRetyped moved old new) wher
         λ i. eqb (length (is.sites i)) (same_count i) in
       built_from_parts new body (record {
         places = places.0;
-        roots = places.1;
-        root_count = places.2;
+        rots = places.1;
+        rot_count = places.2;
         flags = places.3;
         flagged = places.4;
         site_count = sites ∙ was.site_count;

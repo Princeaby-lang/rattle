@@ -12,7 +12,7 @@ use X86.Config.Config.{CpuModel}
 use X86.Config.Feature.{CpuidResult}
 use X86.Config.Vmx.{VmcsFields}
 use X86.Init.{
-  Bool, Nat, Option, [], addNat, divNat, eqBits, false, max, min, modNat, mulNat, none, some,
+  Bol, Nat, Option, [], addNat, divNat, eqBits, false, max, min, modNat, mulNat, none, some,
   subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.GuestPaging.{GuestTlb-allowedBut}
@@ -26,7 +26,7 @@ use X86.Msr.VmxSupport
 use X86.Sem.Registers.{writeApic}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyUpTo, ask, askPlatform, cpu, pure, regs, shows, showsIf, when,
+  Sem, anyBits, anyBol, anyUpTo, ask, askPlatform, cpu, pure, regs, shows, showsIf, when,
   whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Apic.{PreemptionTimer, eqPreemptionTimer}
@@ -127,7 +127,7 @@ VmxGuest-timeLeft g = do
     | PreemptionTimer.expired ↦ pure [ (preemptionTimer, 0 # 64) ]
   ]
 
-unfoldable pub VmxGuest-expired : (g : VmxGuest) → Sem Bool
+unfoldable pub VmxGuest-expired : (g : VmxGuest) → Sem Bol
 VmxGuest-expired g = do
   if Vmcs-has g.vmcs VmxControl.preemption
       then do pure ((← ask readApic).preemptionTimer == PreemptionTimer.expired)
@@ -156,16 +156,16 @@ VmxGuest-startTimeout g stopped = do
             (record g { timeout = some (record t { latest = latest; chained = 0 }) })
 
 -- The time runs on if the instruction has to run again.
-unfoldable pub VmxGuest-endTimeout : (g : VmxGuest) (again : Bool) → Sem Unit
+unfoldable pub VmxGuest-endTimeout : (g : VmxGuest) (again : Bol) → Sem Unit
 VmxGuest-endTimeout g again =
     VmxGuest-setGuest
       (record g { timeout = Option.map Timeout-retried (Option.filter (λ _. again) g.timeout) })
 
-unfoldable pub VmxGuest-timesOut : Option Timeout → Sem Bool
+unfoldable pub VmxGuest-timesOut : Option Timeout → Sem Bol
 VmxGuest-timesOut (some t) = do
   now ← askPlatform clock
   if 1 <ᵇ t.chained && t.latest ≤ᵇ now then pure true
-      else if 1 <ᵇ t.retries && t.earliest ≤ᵇ now then anyBool
+      else if 1 <ᵇ t.retries && t.earliest ≤ᵇ now then anyBol
       else showsIf instructionTimesOut (t.earliest ≤ᵇ now)
 VmxGuest-timesOut none = pure false
 

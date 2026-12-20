@@ -25,7 +25,7 @@ fn hint<level l>(name: &Intrinsic<'_>, operands: &[Value]) -> Result<Value, Faul
     ensures { IfOk result (IsPlain {l}) }
 {
     match (name, operands) {
-        (Intrinsic::Prefetch, [Value::Pointer(..)]) | (Intrinsic::SpinLoop, []) => Ok(Value::Unit),
+        (Intrinsic::Prefetch, [Value::Pointer(..)]) | (Intrinsic::SpinLop, []) => Ok(Value::Unit),
         _ => Err(Fault::InvalidOperands),
     }
 }
@@ -43,7 +43,7 @@ fn distance<level l>(to: Pointer, from: Pointer) -> Result<Value, Fault>
 }
 
 /// The operators that an atomic can apply, none of which can fault.
-fn can_fetch(op: BinaryOp) -> bool {
+fn can_fetch(op: BinaryOp) -> bol {
     match op {
         BinaryOp::Add(mode) | BinaryOp::Sub(mode) => mode == Mode::Wrapping,
         BinaryOp::Min(mode) | BinaryOp::Max(mode) => mode == Mode::Strict,
@@ -174,7 +174,7 @@ impl Evaluator<'_> {
                 context.concrete(*to)?,
                 &operands,
             ),
-            Intrinsic::Prefetch | Intrinsic::SpinLoop => Ok(hint(name, &operands)?),
+            Intrinsic::Prefetch | Intrinsic::SpinLop => Ok(hint(name, &operands)?),
             Intrinsic::Offset
             | Intrinsic::Distance
             | Intrinsic::Addr
@@ -220,7 +220,7 @@ impl Evaluator<'_> {
         };
         let callee = self.types.as_callee(*entry)?;
         let Some(view) = self.world.add_thread() else {
-            return Ok(Value::Bool(false));
+            return Ok(Value::Bol(false));
         };
 
         self.types.keep_spawned(Spawned {
@@ -228,7 +228,7 @@ impl Evaluator<'_> {
             argument: *argument,
             view,
         });
-        Ok(Value::Bool(true))
+        Ok(Value::Bol(true))
     }
 
     fn wide<level l>(
@@ -260,7 +260,7 @@ impl Evaluator<'_> {
         ensures { IfOk result ((Fits {l}) self.now.types) }
     {
         match (name, operands) {
-            (Intrinsic::Select(_), [Value::Bool(holds), a, b])
+            (Intrinsic::Select(_), [Value::Bol(holds), a, b])
                 if self.has_type(a, ty) && self.has_type(b, ty) => {
                 if *holds { Ok(a.copy()) } else { Ok(b.copy()) }
             }
@@ -318,7 +318,7 @@ impl Evaluator<'_> {
         self.decode(to, &bytes)
     }
 
-    /// Atomics work on integers, Booleans and pointers, up to the target's size.
+    /// Atomics work on integers, Boleans and pointers, up to the target's size.
     fn atomic_size<level l>(&mut self, ty: Concrete) -> Result<u64, Outcome>
         logic l
         requires { (Owns {l}) self.old.types ty }
@@ -326,7 +326,7 @@ impl Evaluator<'_> {
     {
         let is_allowed = matches!(
             self.as_scalar(ty)?,
-            Ty::Bool | Ty::Int(_) | Ty::RawPointer | Ty::NonNull
+            Ty::Bol | Ty::Int(_) | Ty::RawPointer | Ty::NonNull
         );
         let size = self.layout(ty)?.size();
         require(

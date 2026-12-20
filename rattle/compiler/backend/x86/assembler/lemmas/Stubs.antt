@@ -20,12 +20,12 @@ from Rattle.object.specs.Stubs use
 from Rattle.object.types use
     Address, FarHigh, FarLow, Near, relocation-Field as Field, relocation-Relocation as Relocation,
     symbol-Symbol as Symbol
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-nil
+from RattleLemmas.Profs.Quantifiers use All-cons, All-nil
 from RattleLemmas.Quantifiers use All
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append
 from native.Nat use add_assoc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -46,7 +46,7 @@ fills_load r low high front last rest =
     rw (overwrite-after front _ 3 low, overwrite-after front _ 17 high)
       (ap (front ++◌) (fills_both r low high last rest))
 
-fills_alike : (field : Field) (gap offset place target : ℕ) (bytes : List ℕ) (close : Bool)
+fills_alike : (field : Field) (gap offset place target : ℕ) (bytes : List ℕ) (close : Bol)
     → is_close (place + width field) target ≡ close
     → fill (through (cond close none (some gap)) field) offset place target bytes
       ≡ fill (or_stub gap field) offset place target bytes
@@ -105,7 +105,7 @@ mod _ (image : Linked) (base : ℕ) where
 
   -- ## The ways to them
 
-  abbrev reaches_directly : Relocation Symbol → Bool
+  abbrev reaches_directly : Relocation Symbol → Bol
   reaches_directly r = is_close (base + r.offset + width r.field) (image.address r.target)
 
   abbrev detour : (start : ℕ) → Relocation Symbol → Option ℕ
@@ -167,7 +167,7 @@ mod _ (image : Linked) (base : ℕ) where
           omega only (between, fits, sizes r.field) in
         let is_next : base + start + length (stub_at start r) ≡ base + (start + stub_size r.field) =
           ap (base + start +◌) (length-stub r.field _ _ _) ∙ add_assoc base start _ in
-        let either : (close : Bool)
+        let either : (close : Bol)
             → reaches_directly r ≡ close
             → Reaches image (cond close none (some gap)) r.field place target =
           elim [

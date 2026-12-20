@@ -7,12 +7,12 @@
 mod Changing {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleDescriptions.Callable {𝓁} use Callable, Regions, call_at, clauses_at, on_models, row_at
-from RattleDescriptions.Calls use Floor, ThisCall, Wanted
+from RattleDescriptions.Calls use Flor, ThisCall, Wanted
 from RattleDescriptions.Clauses {𝓁} use Arguments, Clauses, farguments, fensures*, fleft, frequires*
 from RattleDescriptions.Function {𝓁} use
     Constraint, FunctionContract, Offer, bounds_at, callee_at, method_has, permissions_if
 from RattleDescriptions.Mode {𝓁} use
-    Effects, IfSettling, SettlesInDebt, needs_to_change, ranked_as, settling_floor
+    Effects, IfSettling, SettlesInDebt, needs_to_change, ranked_as, settling_flor
 from RattleDescriptions.Rows {𝓁} use IsInReach
 from RattleDescriptions.Spec {𝓁} use
     SpecifiedFunction, SpecifiedInstance, contract_from, written_change_at
@@ -30,7 +30,7 @@ from RattleSpecs.Forms.Header {𝓁, 𝓁} use allowed
 from RattleSpecs.Forms.Needs use AllFrom, Offers
 from RattleSpecs.Markers {𝓁} use Markers
 from RattleSpecs.Owing {𝓁, 𝓁} use Changing, changing_spec
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Path use ◌≡◌
 
@@ -56,23 +56,23 @@ mod _ (c : Callable) (change : Change c.Ghost) where
     };
   }
 
-  mod _ (wanted : Wanted) (floor : Floor) where
-    abbrev pub clauses_from : (settles : Bool) → c.Ghost → (before : Account) → Clauses
+  mod _ (wanted : Wanted) (flor : Flor) where
+    abbrev pub clauses_from : (settles : Bol) → c.Ghost → (before : Account) → Clauses
     clauses_from settles x before =
-        clauses_at ((entered_with before).stated x) wanted (settling_floor settles floor)
+        clauses_at ((entered_with before).stated x) wanted (settling_flor settles flor)
 
     -- The caller names its account, and the callee picks the next.
-    abbrev pub changing_at : (settles : Bool) → Changing
+    abbrev pub changing_at : (settles : Bol) → Changing
     changing_at settles = record {
       contract = record {
         parameters = c.parameters;
         result = c.result;
         Ghost = Arguments c.Ghost × Account;
         arguments = λ (a, _). from_values (spread (c.stated a.ghost).parameters a.values);
-        fold = λ _. (needs_to_change settles wanted floor).fold;
+        fold = λ _. (needs_to_change settles wanted flor).fold;
         during = λ (a, before). (clauses_from settles a.ghost before).during;
         Suits = λ (a, before) t.
-            Offers (needs_to_change settles wanted floor) t
+            Offers (needs_to_change settles wanted flor) t
             × SettlesInDebt settles t.owes
             × (account_of t ≡ before)
             × IfSettling settles (change.ServesInDebt a.ghost);
@@ -86,7 +86,7 @@ mod _ (c : Callable) (change : Change c.Ghost) where
       after = λ _ new _. new;
       post = λ (a, before) new v. fsome Model λ m.
           let it = c.stated a.ghost in
-          let this = call_at wanted (settling_floor settles floor) in
+          let this = call_at wanted (settling_flor settles flor) in
           fleft c.receiver it.parameters a.values (fown it.result m v)
           ⋆ fobservation (λ π. change.Ensures a.ghost before (this π) a.models m new)
           ⋆ fensures* a c.starred m v;
@@ -116,7 +116,7 @@ mod _ (c : Callable) (change : Change c.Ghost) where
 -- A bound whose method may have a triple on the account, in place of its plain ones. In debt, only its total triple
 -- serves.
 abbrev pub method_changes :
-    (witness : Concrete) (trait index : ℕ) (c : Callable) (is_given : Bool) → Change c.Ghost → Constraint
+    (witness : Concrete) (trait index : ℕ) (c : Callable) (is_given : Bol) → Change c.Ghost → Constraint
 method_changes witness trait index c is_given change =
     method_has witness trait index c is_given
       λ wanted own. changing_spec (changing_at c change wanted own false)
@@ -127,16 +127,16 @@ pub record ChangingContract : Type (𝓁 + 2) where
       (D : Declarations) (g : function.Generics) → Change (function.at_generics D g).callable.Ghost
 
 mod _ (f : ChangingContract) (D : Declarations) (markers : Markers) where
-  abbrev pub with_premises : f.function.Generics → Wanted → (witnesses : Floor) → Row → Row
+  abbrev pub with_premises : f.function.Generics → Wanted → (witnesses : Flor) → Row → Row
   with_premises g wanted witnesses row =
       let constraints = (f.function.at_generics D g).constraints in
       allowed (permissions_if f.function.is_confined)
         (provided (bounds_at ⦃D = D⦄ markers wanted.is_total witnesses constraints) row)
 
-  pub data HasChanges (IsEnough : Wanted → (witnesses own : Floor) → Type 0)
+  pub data HasChanges (IsEnough : Wanted → (witnesses own : Flor) → Type 0)
       : Callee → Row → Type (𝓁 + 1) where
     -- A caller that settles wants the partial triple. The row for a total one only asks for more.
-    to_change : (g : f.function.Generics) (wanted : Wanted) (witnesses own : Floor) (settles : Bool)
+    to_change : (g : f.function.Generics) (wanted : Wanted) (witnesses own : Flor) (settles : Bol)
         → IsEnough (ranked_as settles wanted) witnesses own
         → HasChanges IsEnough (callee_at f.function D g) (
             with_premises g wanted witnesses (
@@ -145,7 +145,7 @@ mod _ (f : ChangingContract) (D : Declarations) (markers : Markers) where
                   (f.function.at_generics D g).callable
                   (f.change D g)
                   wanted own settles)))
-    to_leave_alone : (g : f.function.Generics) (wanted : Wanted) (witnesses own : Floor)
+    to_leave_alone : (g : f.function.Generics) (wanted : Wanted) (witnesses own : Flor)
         → IsEnough wanted witnesses own
         → HasChanges IsEnough (callee_at f.function D g) (
             with_premises g wanted witnesses

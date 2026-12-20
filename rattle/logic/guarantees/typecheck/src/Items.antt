@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The check of each kind of item. None looks at another function's body.
+-- The check of each kind of item. None loks at another function's body.
 
 from Prim.Native.Nat use ℕ, ◌^◌
 from RattleLanguage.Layout use arrange, layout_of
 from RattleLanguage.Options use all, bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
     Constant, Constants, Function, FunctionId, Generics, Impl, ImplConstant, ImplId, Local, Repr,
-    Static, ThreadLocal, TraitId, TypeDefinition, TypeId, aggregate_constant, bool, const_parameter,
+    Static, ThreadLocal, TraitId, TypeDefinition, TypeId, aggregate_constant, bol, const_parameter,
     constant, forwarded, function, function_constant, function_pointer, in_static, known,
     local_types, next_constant, no_constants, operand, repeat_constant, scalar_constant,
     static_constant, static_pointer, table_constant, table_pointer, u32, u64
@@ -25,9 +25,9 @@ from RattleTypeCheck.OpenTerms use
 from RattleTypeCheck.Reports use reports_ok
 from RattleTypeCheck.Rvalues use fields_of, instance, rvalue_has
 from RattleTypeCheck.Scalars use goes_into, on_target
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -39,7 +39,7 @@ types_in site it arguments =
 
 mod _ (site : Site) (terms : Terms) where
   abbrev mutual
-    pub constant_has : Constant → Open → Bool
+    pub constant_has : Constant → Open → Bol
     constant_has (scalar_constant ty bits) wanted =
         rvalue_has site terms (λ _. none) wanted (operand (constant ty bits))
     constant_has (aggregate_constant ty variant fields) wanted =
@@ -59,14 +59,14 @@ mod _ (site : Site) (terms : Terms) where
         leb offset (max_type_size site.declarations.target)
         && rvalue_has site terms (λ _. none) wanted (static_pointer id)
 
-    pub constants_have : Constants → List Open → Bool
+    pub constants_have : Constants → List Open → Bol
     constants_have no_constants [] = true
     constants_have (next_constant first rest) (ty ∷ types) =
         constant_has first ty && constants_have rest types
     constants_have _ _ = false
 
   -- An impl's method takes whatever its trait's may be given, and has the same types.
-  abbrev pub method_ok : (witness : Open) (trait : Trait) (index : ℕ) → FunctionId × List ℕ → Bool
+  abbrev pub method_ok : (witness : Open) (trait : Trait) (index : ℕ) → FunctionId × List ℕ → Bol
   method_ok witness trait index (id, indices) = is_some do
     declared ← get_elem? trait.methods index
     let arguments = method_arguments witness index declared
@@ -78,7 +78,7 @@ mod _ (site : Site) (terms : Terms) where
 
 mod _ (declarations : Declarations) (headers : Headers) where
   -- Checks a scope's terms and kinds, and then the rest of its item.
-  abbrev pub within : Generics → List Kind → (Site → Terms → Bool) → Bool
+  abbrev pub within : Generics → List Kind → (Site → Terms → Bol) → Bol
   within generics kinds rest =
       let site : Site = record {
         declarations = declarations;
@@ -91,18 +91,18 @@ mod _ (declarations : Declarations) (headers : Headers) where
       && are_arguments site generics kinds (own_parameters site)
       && rest site terms
 
-  abbrev pub signature_ok : Signature → Bool
+  abbrev pub signature_ok : Signature → Bol
   signature_ok it =
       within it.scope.generics it.scope.kinds
         λ site _. is_some (types_in site it (own_parameters site))
 
-  abbrev pub foreign_ok : Signature → Bool
+  abbrev pub foreign_ok : Signature → Bol
   foreign_ok it = signature_ok it && eqb (length it.scope.kinds) 0
 
   -- A body has terms of its own, so editing it needn't change the signature.
   abbrev pub function_is_typed_by :
-      (look_up : List Open → Local → Option Open) → FunctionId → Function → Bool
-  function_is_typed_by look_up id f = holds_of (headers.functions id) λ it.
+      (lok_up : List Open → Local → Option Open) → FunctionId → Function → Bol
+  function_is_typed_by lok_up id f = holds_of (headers.functions id) λ it.
       within it.scope.generics it.scope.kinds λ site _. is_some do
         let terms = terms_of site f.generics (own_parameters site)
         result ← checked_type site terms f.result
@@ -111,22 +111,22 @@ mod _ (declarations : Declarations) (headers : Headers) where
         only_if
             (terms_ok site f.generics (own_parameters site)
               && pairwise same declared (result ∷ take (length f.parameters) locals)
-              && body_by site result terms locals (look_up locals) 0 f.body)
+              && body_by site result terms locals (lok_up locals) 0 f.body)
             id
 
-  abbrev pub function_is_typed : FunctionId → Function → Bool
+  abbrev pub function_is_typed : FunctionId → Function → Bol
   function_is_typed = function_is_typed_by get_elem?
 
-  abbrev pub function_ok : FunctionId → Function → Bool
+  abbrev pub function_ok : FunctionId → Function → Bol
   function_ok id f = function_is_typed id f && reports_ok f.body
 
-  -- A `repr` is tried with a `bool` in place of each field that isn't a scalar. That has a niche,
+  -- A `repr` is tried with a `bol` in place of each field that isn't a scalar. That has a niche,
   -- so it is also tried with a tag in front, which uses the discriminants.
-  abbrev pub repr_ok : Repr → (variants : List (List Open)) → Bool
+  abbrev pub repr_ok : Repr → (variants : List (List Open)) → Bol
   repr_ok repr variants =
       let stand_in : Open → Concrete = elim [
         | scalar ty ↦ Concrete.scalar (on_target declarations.target ty)
-        | _ ↦ Concrete.scalar bool
+        | _ ↦ Concrete.scalar bol
       ] in
       let types = map (map stand_in) variants in
       all
@@ -136,12 +136,12 @@ mod _ (declarations : Declarations) (headers : Headers) where
         [ repr, record repr { tag = some u64; valid = none } ]
 
   -- `variant_of` gives a variant's number as a `u32`.
-  abbrev pub type_ok : TypeId → TypeDefinition → Bool
+  abbrev pub type_ok : TypeId → TypeDefinition → Bol
   type_ok id it = within it.generics (headers.type_kinds id) λ site terms.
       leb (length it.variants) (2 ^ width u32)
       && holds_of (traverse (traverse (checked_type site terms)) it.variants) (repr_ok it.repr)
 
-  abbrev pub trait_ok : TraitId → Trait → Bool
+  abbrev pub trait_ok : TraitId → Trait → Bol
   trait_ok id it = within it.generics [ a_witness id [] ] λ site terms.
       all (kind_ok site terms) it.parts
       && all
@@ -150,14 +150,14 @@ mod _ (declarations : Declarations) (headers : Headers) where
             && elim method.scope.kinds [ a_witness own [] ∷ _ ↦ eqb own id | _ ↦ false ])
           it.methods
 
-  abbrev pub impl_constant_ok : Site → ImplConstant → Bool
+  abbrev pub impl_constant_ok : Site → ImplConstant → Bol
   impl_constant_ok _ (in_static id) = headers.is_static id
   impl_constant_ok site (const_parameter index) =
       holds_of (get_elem? (own_parameters site) index) (is_constant site)
   impl_constant_ok site (forwarded index trait _) =
       holds_of (bind (get_elem? (own_parameters site) index) (trait_of site)) (eqb trait)
 
-  abbrev pub impl_ok : ImplId → Impl → Bool
+  abbrev pub impl_ok : ImplId → Impl → Bol
   impl_ok id it = holds_of (headers.traits it.trait) λ trait.
       within it.generics (headers.impl_kinds id) λ site terms.
         let witness = apply_all (impl_named id) (own_parameters site) in
@@ -167,13 +167,13 @@ mod _ (declarations : Declarations) (headers : Headers) where
         && pairwise (method_ok site terms witness trait) (count_from 0 (length trait.methods))
             it.methods
 
-  abbrev pub static_ok : Static → Bool
+  abbrev pub static_ok : Static → Bol
   static_ok it =
       within (record { parameter_count = 0; terms = it.terms }) []
         λ site terms.
           holds_of (checked_type site terms it.type) (constant_has site terms it.initial)
 
-  abbrev pub thread_local_ok : ThreadLocal → Bool
+  abbrev pub thread_local_ok : ThreadLocal → Bol
   thread_local_ok it =
       declarations.target.has_thread_locals
       && within (record { parameter_count = 0; terms = it.terms }) []

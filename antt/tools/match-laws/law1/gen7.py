@@ -221,7 +221,7 @@ def family(fid, places, target, param=None):
 
 
 def sigargs(places, sp, fid, param=None):
-    """for one spelling assignment: binders (in order), the index terms, prev bookkeeping. Every N place is a variable nJ."""
+    """for one spelling assignment: binders (in order), the index terms, prev bokkeeping. Every N place is a variable nJ."""
     binders = [("w", "ℕ")]
     terms = []
     prev = None

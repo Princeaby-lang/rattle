@@ -4,7 +4,7 @@
 -- What the checks find, in terms of the tables of items.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
-from Rattle.apply.specs.Internal.Lookup use Has, HasId, lookup
+from Rattle.apply.specs.Internal.Lokup use Has, HasId, lokup
 from Rattle.codegen.specs.Internal.Copies use startup_id
 from Rattle.codegen.specs.Internal.Index use Every
 from Rattle.codegen.specs.Internal.Pointed use pointed_in
@@ -25,9 +25,9 @@ from RattleLanguage.Syntax use Term, impl_term, named_term
 from RattleLemmas.Options use IfSome
 from RattlePruning.Names use in_function
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, map
 from std.Logic use ◌⊎◌
 from std.Option use none, none as None, some, some as Some
@@ -44,15 +44,15 @@ pub record Selects {A : Type 0} (choice : Choice A) (from old new : List A) : Ty
   pub only_has : (it : A) → IsIn it new → IsIn it old ⊎ IsIn it from
 
 mod _ (items : Items) where
-  abbrev pub keeps : (id : ℕ) → Bool
+  abbrev pub keeps : (id : ℕ) → Bol
   keeps = contains eqb items.kept
 
   abbrev pub AreKept : List ℕ → Type 0
   AreKept = Every λ id. keeps id ≡ true
 
-  pub record HasKind (test : Declaration → Bool) (id : ℕ) : Type 0 where
+  pub record HasKind (test : Declaration → Bol) (id : ℕ) : Type 0 where
     pub item : Declaration
-    pub is_there : lookup items.declarations id ≡ some item
+    pub is_there : lokup items.declarations id ≡ some item
     pub has_kind : test item ≡ true
 
   abbrev pub HasHead : Term → Type 0
@@ -67,15 +67,15 @@ mod _ (items : Items) where
     pub heads : Every HasHead (map term_of it.generics.terms)
     pub functions : Every IsThere (pointed_in (body_of it.body))
 
-  pub record SuitsKept (it : Body) (is_direct : Bool) : Type 0 where
-    pub is_undeclared : lookup items.declarations it.id ≡ none
+  pub record SuitsKept (it : Body) (is_direct : Bol) : Type 0 where
+    pub is_undeclared : lokup items.declarations it.id ≡ none
     pub names : AreKept (in_function (function_of it.item))
     pub if_packed : is_direct ≡ false → SuitsPacked it.item
 
   pub record IsUnused (id : ℕ) : Type 0 where
-    pub by_functions : lookup items.functions id ≡ none
-    pub by_versions : lookup items.changed id ≡ none
-    pub by_declarations : lookup items.declarations id ≡ none
+    pub by_functions : lokup items.functions id ≡ none
+    pub by_versions : lokup items.changed id ≡ none
+    pub by_declarations : lokup items.declarations id ≡ none
 
   abbrev pub IsMet : Mention → Type 0
   IsMet (Some (Reference.Named id)) = (keeps id ≡ true) × HasKind is_type id
@@ -100,18 +100,18 @@ mod _ (items : Items) where
   pub record HasPlainMain (main : ℕ) : Type 0 where
     pub it : Function
     pub is_main :
-        (lookup items.changed main ≡ some it)
-        ⊎ ((lookup items.changed main ≡ none) × (lookup items.functions main ≡ some it))
+        (lokup items.changed main ≡ some it)
+        ⊎ ((lokup items.changed main ≡ none) × (lokup items.functions main ≡ some it))
     pub is_plain : IsPlain it
 
   pub record SuitsVersion (it : Version) : Type 0 where
-    pub is_new : IfSome it.description λ _. lookup items.functions it.shown.id ≡ none
+    pub is_new : IfSome it.description λ _. lokup items.functions it.shown.id ≡ none
     pub source : Function
-    pub has_source : lookup items.functions it.origin ≡ some source
+    pub has_source : lokup items.functions it.origin ≡ some source
     pub if_kept : keeps it.shown.id ≡ true → SuitsKept it.shown it.is_direct
 
   abbrev pub HasSameFunction : Entry → Type 0
-  HasSameFunction it = lookup items.functions it.0 ≡ some it.1
+  HasSameFunction it = lokup items.functions it.0 ≡ some it.1
 
   abbrev pub HasSameDeclaration : Named Declaration → Type 0
   HasSameDeclaration = Has items.declarations
@@ -131,7 +131,7 @@ mod _ (items : Items) where
 
   abbrev pub KeepsFunction : Choice (Named Function)
   KeepsFunction = record {
-    IsWanted = λ it. (keeps it.id ≡ true) × (lookup items.changed it.id ≡ none);
+    IsWanted = λ it. (keeps it.id ≡ true) × (lokup items.changed it.id ≡ none);
     Holds = λ it. AreKept (in_function (function_of it.item));
   }
 

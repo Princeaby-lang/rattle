@@ -6,7 +6,7 @@ import Mathlib
 /-! `inferInstanceAs` unfolds each operation of the instance that it copies into `c._aux_n`. Here that operation, and each law, is a projection of the instance again. -/
 open Lean Meta Elab Command
 namespace TrMeta
-def isAux (c : Name) : Name → Bool | .str p s => p == c && (s.startsWith "_aux_" || s.startsWith "_proof_") | _ => false
+def isAux (c : Name) : Name → Bol | .str p s => p == c && (s.startsWith "_aux_" || s.startsWith "_prof_") | _ => false
 /-- The instance of the same class at what the types unfold to. -/
 partial def source (ty : Expr) (fuel : Nat) : MetaM (Option Expr) := do
   if fuel == 0 then return none
@@ -23,7 +23,7 @@ partial def source (ty : Expr) (fuel : Nat) : MetaM (Option Expr) := do
   if let some i ← synthInstance? ty' then return some i
   source ty' (fuel - 1)
 partial def walk (c : Name) (e i : Expr) : MetaM (Array Declaration) := do
-  let e := (← if ← isProof e then pure e else whnfI e).eta
+  let e := (← if ← isProf e then pure e else whnfI e).eta
   let .const k ls := e.getAppFn | return #[]
   if isAux c k then
     let ys := e.getAppArgs
@@ -42,17 +42,17 @@ partial def walk (c : Name) (e i : Expr) : MetaM (Array Declaration) := do
   for f in s.fieldNames, a in e.getAppArgs[ci.numParams:] do
     if a.getUsedConstants.any (isAux c) then out := out ++ (← walk c a (← withTransparency .all (mkProjection i f)))
   return out
-/-- The same, as the proofs of the copy name it. -/
+/-- The same, as the profs of the copy name it. -/
 def named (c : Name) (ty v : Expr) : MetaM (Option Expr) := do
   let found ← IO.mkRef none
   let calls ← IO.mkRef #[]
   v.forEach fun e => do
-    if let .const (.str p s) _ := e.getAppFn then if p == c && s.startsWith "_proof_" && !e.hasLooseBVars then calls.modify (·.push e)
+    if let .const (.str p s) _ := e.getAppFn then if p == c && s.startsWith "_prof_" && !e.hasLoseBVars then calls.modify (·.push e)
   for e in (← calls.get)[:6] do
     let d ← getConstInfo e.getAppFn.constName!
     let some w := d.value? (allowOpaque := true) | continue
     ((w.instantiateLevelParams d.levelParams e.getAppFn.constLevels!).beta e.getAppArgs).forEach fun t => do
-      if (← found.get).isNone && !t.hasLooseBVars && t.getAppFn.isConst && (← getConstInfo t.getAppFn.constName!).type.getForallBody.isAppOf ty.getAppFn.constName! then
+      if (← found.get).isNone && !t.hasLoseBVars && t.getAppFn.isConst && (← getConstInfo t.getAppFn.constName!).type.getForallBody.isAppOf ty.getAppFn.constName! then
         let u ← inferType t
         if u.isAppOf ty.getAppFn.constName! && !t.getUsedConstants.any (c.isPrefixOf ·) && !(← isProjectionFn t.getAppFn.constName!) then
           if ← withTransparency .all (isDefEq u ty) then found.set (some t)

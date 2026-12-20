@@ -17,7 +17,7 @@ from RattleLanguage.Value use
     Callee, Value, Values, aggregate, next_value, no_values, ptr, to_function, to_values
 from RattleOwnership.Values use first_value, or_else, other_values, unit_type, values_in
 from native.List use replicate
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 
 abbrev pub code_value : Callee → (address : ℕ) → Value
@@ -31,13 +31,13 @@ abbrev pub callee_at : Witnesses → (id : ℕ) (terms : List ℕ) → Callee
 callee_at E id terms = record { id = id; generic_args = or_else [] (traverse E terms) }
 
 -- A long repeat doesn't compute past its first element.
-abbrev pub repeated_values : (is_long : Bool) (count : ℕ) → Value → Values
+abbrev pub repeated_values : (is_long : Bol) (count : ℕ) → Value → Values
 repeated_values false count v = to_values (repeat count v)
 repeated_values true zero _ = no_values
 repeated_values true (suc count) v = next_value v (to_values (replicate count v))
 
 -- A value with a constant's shape. It takes its types and addresses from v.
-mod _ (target : Target) (E : Witnesses) (is_long : ℕ → Bool) where
+mod _ (target : Target) (E : Witnesses) (is_long : ℕ → Bol) where
   abbrev mutual
     pub shaped : Constant → (v : Value) → Value
     shaped (scalar_constant ty bits) _ = scalar_with target ty bits
@@ -54,7 +54,7 @@ mod _ (target : Target) (E : Witnesses) (is_long : ℕ → Bool) where
     all_shaped (next_constant k ks) vs =
         next_value (shaped k (first_value vs)) (all_shaped ks (other_values vs))
 
-mod _ (D : Declarations) (E : Witnesses) (is_long : ℕ → Bool) where
+mod _ (D : Declarations) (E : Witnesses) (is_long : ℕ → Bol) where
   -- It takes only its functions' addresses from v.
   abbrev mutual
     pub value_as : Concrete → Constant → (v : Value) → Value

@@ -9,19 +9,19 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not, take_next
 use Rattle.fast.crate.needs
-from Rattle.fast.crate.proofs.Search.Forests use
+from Rattle.fast.crate.profs.Search.Forests use
     HasRows, adopted, among, branches, finished, in_turn, member, node_adopts, one_more, plant,
     rows_adopt, skip, together
-from Rattle.fast.crate.proofs.Search.Nodes use Extends-refl
+from Rattle.fast.crate.profs.Search.Nodes use Extends-refl
 from Rattle.fast.specs.Growth use Fills, Grows
 from Rattle.fast.specs.Trees use balls_of, boxes_of, nth
 from Rattle.kernel.specs.Steps use plane
-from Rattle.lanes.specs.Loops use rewritten
+from Rattle.lanes.specs.Lops use rewritten
 from RattleIeee.Float use Float, canonical_nan
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     get_elem?, get_or, get_or-set-ne, length, set, take-append-drop, take_of_length-le
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -101,12 +101,12 @@ pub node-impl-Branch-leaf-returns-then-len-number {𝓁} :
 node-impl-Branch-leaf-returns-then-len-number known =
     λ _ is. absurd (grind_qf (at_bound known.args.things.now _ is))
 
-pub node-impl-Branch-leaves-loop-i-preserved {𝓁} :
-    needs.node-impl-Branch-leaves-loop-i-preserved-goal {𝓁}
-node-impl-Branch-leaves-loop-i-preserved known =
+pub node-impl-Branch-leaves-lop-i-preserved {𝓁} :
+    needs.node-impl-Branch-leaves-lop-i-preserved-goal {𝓁}
+node-impl-Branch-leaves-lop-i-preserved known =
     let item = known.element-items.value in
-    let forest = known.loop-i.invariant.1 in
-    let next = take_next known.args.items.now known.loop-i.i known.element-items.is in
+    let forest = known.lop-i.invariant.1 in
+    let next = take_next known.args.items.now known.lop-i.i known.element-items.is in
     (grind auto,
       λ tree. elim known.after-match-leaf.branch [
         | inl way ↦
@@ -120,24 +120,24 @@ node-impl-Branch-leaves-loop-i-preserved known =
 
 pub node-impl-Branch-leaves-returns {𝓁} : needs.node-impl-Branch-leaves-returns-goal {𝓁}
 node-impl-Branch-leaves-returns known =
-    rw (take_of_length-le known.args.items.now {i = known.loop-i.i} grind_qf) at
-      known.loop-i.invariant.1
+    rw (take_of_length-le known.args.items.now {i = known.lop-i.i} grind_qf) at
+      known.lop-i.invariant.1
 
-pub node-impl-Branch-hull-loop-i-preserved {𝓁} :
-    needs.node-impl-Branch-hull-loop-i-preserved-goal {𝓁}
-node-impl-Branch-hull-loop-i-preserved known = λ i sane.
-    let (so_far, encloses) = known.loop-i.invariant i sane in
+pub node-impl-Branch-hull-lop-i-preserved {𝓁} :
+    needs.node-impl-Branch-hull-lop-i-preserved-goal {𝓁}
+node-impl-Branch-hull-lop-i-preserved known = λ i sane.
+    let (so_far, encloses) = known.lop-i.invariant i sane in
     let (both, joins) =
       known.join-all.ensures.value i so_far (sane _ (member _ _ known.element-branches.is)) in
     (both,
-      λ n it shape early found h. joins shape (elim (same_or_not n known.loop-i.i) [
+      λ n it shape early found h. joins shape (elim (same_or_not n known.lop-i.i) [
         | inl same ↦ let is : known.element-branches.value ≡ it = grind_qf in inr (rw is h)
         | inr apart ↦ inl (encloses n it shape omega found h)
       ]))
 
 pub node-impl-Branch-hull-returns {𝓁} : needs.node-impl-Branch-hull-returns-goal {𝓁}
 node-impl-Branch-hull-returns known = λ i sane.
-    let (whole, encloses) = known.loop-i.invariant i sane in
+    let (whole, encloses) = known.lop-i.invariant i sane in
     (whole, λ n it shape early. encloses n it shape grind_qf)
 
 pub node-impl-Branch-or-returns {𝓁} : needs.node-impl-Branch-or-returns-goal {𝓁}
@@ -155,16 +155,16 @@ written : {A : Type 0} (missing : A) (list : List A) (k : ℕ) {old : A} (new : 
 written missing list k new found i = (λ same. rw same (rewritten missing list k new found).1,
     λ _apart. get_or-set-ne list k i new missing omega)
 
-pub node-fill-loop-k-preserved {𝓁} : needs.node-fill-loop-k-preserved-goal {𝓁}
+pub node-fill-lop-k-preserved {𝓁} : needs.node-fill-lop-k-preserved-goal {𝓁}
 unfolding plane
-node-fill-loop-k-preserved _ known = (grind_qf,
+node-fill-lop-k-preserved _ known = (grind_qf,
     λ k i.
       let value = known.element-values.value in
       let row = known.element-planes.value in
-      grind_qf (known.loop-k.invariant.1 k i,
+      grind_qf (known.lop-k.invariant.1 k i,
         read canonical_nan known.args.values _ known.element-values.is,
-        read [] known.loop-k.planes _ known.element-planes.is,
-        written [] known.loop-k.planes _ (set row known.args.lane value) known.element-planes.is k,
+        read [] known.lop-k.planes _ known.element-planes.is,
+        written [] known.lop-k.planes _ (set row known.args.lane value) known.element-planes.is k,
         written canonical_nan row _ value known.element-planes-2.is i))
 
 mod _ {lane count : ℕ} {values : List Float} {old new : List (List Float)}
@@ -175,12 +175,12 @@ mod _ {lane count : ℕ} {values : List Float} {old new : List (List Float)}
   kept : ¬ (i ≡ lane) → (k : ℕ) → plane (nth new k) i ≡ plane (nth old k) i
   kept apart k = grind_qf only (fills k i, apart)
 
-pub node-impl-Branch-seat_boxes-loop-lane-preserved {𝓁} :
-    needs.node-impl-Branch-seat_boxes-loop-lane-preserved-goal {𝓁}
+pub node-impl-Branch-seat_boxes-lop-lane-preserved {𝓁} :
+    needs.node-impl-Branch-seat_boxes-lop-lane-preserved-goal {𝓁}
 unfolding boxes_of
-node-impl-Branch-seat_boxes-loop-lane-preserved known = λ i early.
-    let lane = known.loop-lane.lane in
-    let fills : Fills lane 6 _ known.loop-lane.boxes known.borrow-fill.new =
+node-impl-Branch-seat_boxes-lop-lane-preserved known = λ i early.
+    let lane = known.lop-lane.lane in
+    let fills : Fills lane 6 _ known.lop-lane.boxes known.borrow-fill.new =
       known.fill.ensures.value in
     elim (same_or_not i lane) [
       | inl same ↦
@@ -194,17 +194,17 @@ node-impl-Branch-seat_boxes-loop-lane-preserved known = λ i early.
               (rewritten 0 _ lane _ known.element-links.is).1)
       | inr apart ↦
           let is = kept fills i apart in
-          let old = known.loop-lane.invariant i omega in
+          let old = known.lop-lane.invariant i omega in
           rw (is 0, is 1, is 2, is 3, is 4, is 5)
-            (old.0, get_or-set-ne known.loop-lane.links lane i _ 0 omega ∙ old.1)
+            (old.0, get_or-set-ne known.lop-lane.links lane i _ 0 omega ∙ old.1)
     ]
 
-pub node-impl-Branch-seat_balls-loop-lane-preserved {𝓁} :
-    needs.node-impl-Branch-seat_balls-loop-lane-preserved-goal {𝓁}
+pub node-impl-Branch-seat_balls-lop-lane-preserved {𝓁} :
+    needs.node-impl-Branch-seat_balls-lop-lane-preserved-goal {𝓁}
 unfolding balls_of
-node-impl-Branch-seat_balls-loop-lane-preserved known = λ i early.
-    let lane = known.loop-lane.lane in
-    let fills : Fills lane 4 _ known.loop-lane.balls known.borrow-fill.new =
+node-impl-Branch-seat_balls-lop-lane-preserved known = λ i early.
+    let lane = known.lop-lane.lane in
+    let fills : Fills lane 4 _ known.lop-lane.balls known.borrow-fill.new =
       known.fill.ensures.value in
     elim (same_or_not i lane) [
       | inl same ↦
@@ -217,9 +217,9 @@ node-impl-Branch-seat_balls-loop-lane-preserved known = λ i early.
               (rewritten 0 _ lane _ known.element-numbers.is).1)
       | inr apart ↦
           let is = kept fills i apart in
-          let old = known.loop-lane.invariant i omega in
+          let old = known.lop-lane.invariant i omega in
           rw (is 0, is 1, is 2, is 3)
-            (old.0, get_or-set-ne known.loop-lane.numbers lane i _ 0 omega ∙ old.1)
+            (old.0, get_or-set-ne known.lop-lane.numbers lane i _ 0 omega ∙ old.1)
     ]
 
 -- ---- The builder
@@ -230,16 +230,16 @@ builder-impl-Builder-adopt-returns known =
       (known.nothing.ensures.value, known.requires.1, grind_qf) known.seat_boxes-boxes.ensures.value
       known.add_node.ensures.value known.hull.ensures.value
 
-pub builder-impl-Builder-rows-loop-row-preserved {𝓁} :
-    needs.builder-impl-Builder-rows-loop-row-preserved-goal {𝓁}
-builder-impl-Builder-rows-loop-row-preserved known = subst (HasRows _ _ _ _) grind (
-    one_more known.requires.0 known.requires.1 known.loop-row.invariant known.borrow-add_row.new _
+pub builder-impl-Builder-rows-lop-row-preserved {𝓁} :
+    needs.builder-impl-Builder-rows-lop-row-preserved-goal {𝓁}
+builder-impl-Builder-rows-lop-row-preserved known = subst (HasRows _ _ _ _) grind (
+    one_more known.requires.0 known.requires.1 known.lop-row.invariant known.borrow-add_row.new _
       known.seat_balls-planes.result.0 _ known.element-balls.is
       known.seat_balls-planes.ensures.value known.add_row.ensures.value)
 
 pub builder-impl-Builder-rows-returns {𝓁} : needs.builder-impl-Builder-rows-returns-goal {𝓁}
 builder-impl-Builder-rows-returns known = rw known.end-tree (
-    rows_adopt known.requires.0 known.requires.1 known.loop-row.invariant _ known.link-link.result
+    rows_adopt known.requires.0 known.requires.1 known.lop-row.invariant _ known.link-link.result
       grind_qf known.hull.ensures.value)
 
 pub builder-impl-Builder-heap-rows-requires {𝓁} :
@@ -267,12 +267,12 @@ builder-impl-Builder-fit-adopt-node-requires known =
     let (grown, few) = known.fit-below.ensures.value in
     rw known.as_slice.ensures.value (branches grown, few)
 
-pub builder-impl-Builder-fit-returns-then-room {𝓁} :
-    needs.builder-impl-Builder-fit-returns-then-room-goal {𝓁}
-builder-impl-Builder-fit-returns-then-room known =
+pub builder-impl-Builder-fit-returns-then-rom {𝓁} :
+    needs.builder-impl-Builder-fit-returns-then-rom-goal {𝓁}
+builder-impl-Builder-fit-returns-then-rom known =
     let grown =
       in_turn (rw known.in-None.is at known.heap.ensures.value) known.fit-below.ensures.value.0 in
-    rw known.vec!from_array-then-room.ensures.value
+    rw known.vec!from_array-then-rom.ensures.value
       (adopted grown (rw known.as_slice.ensures.value at known.adopt-node.ensures.value),
         known.requires.1)
 
@@ -285,9 +285,9 @@ builder-impl-Builder-fit-returns known =
         (in_turn known.fit-first.ensures.value.0 known.fit-second.ensures.value.0),
       grind auto)
 
-pub builder-impl-Tree-new-adopt-root-requires {𝓁} :
-    needs.builder-impl-Tree-new-adopt-root-requires-goal {𝓁}
-builder-impl-Tree-new-adopt-root-requires known =
+pub builder-impl-Tree-new-adopt-rot-requires {𝓁} :
+    needs.builder-impl-Tree-new-adopt-rot-requires-goal {𝓁}
+builder-impl-Tree-new-adopt-rot-requires known =
     let (grown, few) = known.fit-top.ensures.value in
     rw known.as_slice-3.ensures.value (branches grown, few)
 
@@ -295,5 +295,5 @@ pub builder-impl-Tree-new-returns {𝓁} : needs.builder-impl-Tree-new-returns-g
 builder-impl-Tree-new-returns known =
     finished
       (adopted known.fit-top.ensures.value.0
-        (rw known.as_slice-3.ensures.value at known.adopt-root.ensures.value))
-      known.adopt-root.ensures.kind (rw known.as_slice-2.ensures.value known.new-plan.ensures.value)
+        (rw known.as_slice-3.ensures.value at known.adopt-rot.ensures.value))
+      known.adopt-rot.ensures.kind (rw known.as_slice-2.ensures.value known.new-plan.ensures.value)

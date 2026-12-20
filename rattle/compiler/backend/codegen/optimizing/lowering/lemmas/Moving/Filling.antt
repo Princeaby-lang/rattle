@@ -29,12 +29,12 @@ from Rattle.to_mid.types use
     builder-Builder as Builder, value-Piece as Piece, value-Source as Source, value-Value as Value
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
 from RattleLanguage.Options use any
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from native.Bool use eqb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from native.Bol use eqb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use
@@ -157,7 +157,7 @@ mod _ (own : Piece) where
 
 -- ## The first pieces of a home
 
-abbrev has_register : List Homes.Piece → (register : ℕ) → Bool
+abbrev has_register : List Homes.Piece → (register : ℕ) → Bol
 has_register pieces register = any (λ (it : Homes.Piece). eqb it.register register) pieces
 
 first_with : (pieces : List Homes.Piece) (done register : ℕ)
@@ -186,13 +186,13 @@ none_with (first ∷ _) (suc _) _ zero it has _ listed =
 none_with (_ ∷ rest) (suc done) register (suc index) it has below listed =
     none_with rest done register index it (grind_qf only has) omega listed
 
-none_sooner : (pieces : List Homes.Piece) (done register : ℕ)
+none_soner : (pieces : List Homes.Piece) (done register : ℕ)
     → has_register (take (suc done) pieces) register ≡ false
     → has_register (take done pieces) register ≡ false
-none_sooner pieces done register has =
+none_soner pieces done register has =
     by_cases (has_register (take done pieces) register)
-      (λ sooner.
-        let (index, it, below, listed, same) = first_with pieces done register sooner in
+      (λ soner.
+        let (index, it, below, listed, same) = first_with pieces done register soner in
         absurd
           (grind_qf only (none_with pieces (suc done) register index it has omega listed, same)))
       λ it. it
@@ -254,7 +254,7 @@ mod _ (builder : Builder) (world : World) (regs later : Regs) (pieces : List Hom
 
 -- What the code gives, with the registers that it leaves alone.
 abbrev keeping :
-    {old new : Builder} {writes : List Piece → ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+    {old new : Builder} {writes : List Piece → ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {Gives : World → Regs → Regs → Bytes → Type 0}
     → Moves old new writes May Needs Gives
     → World
@@ -298,7 +298,7 @@ mod _ (run : Run) (parts : List Part) where
         moves_then _
           (moves_less _ Nowhere (λ world regs. CanAssign world regs home parts) (keeping first)
             first
-            λ world _ _ can. (can, none_sooner (pieces_from world.pieces home) done, λ _ may. may,
+            λ world _ _ can. (can, none_soner (pieces_from world.pieces home) done, λ _ may. may,
               λ _ _ spares given. (spares.registers, given)))
           (moves_less _ Nowhere _ (keeping second) second λ world _ whole needs. (needs,
             λ register other.

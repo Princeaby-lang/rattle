@@ -10,9 +10,9 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use at_take, written_next
 from Rattle.core.specs.Lemmas.Traits.Iterator use then_drains, yields_one_more
 use Rattle.core.specs.Unsafe.Slot as flat
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Deque.Elements use
+from Rattle.std.crate.profs.Collections.Deque.Elements use
     at_element, counts, determines, on_positions, position_inside
-from Rattle.std.crate.proofs.Collections.Deque.Lists use is_there
+from Rattle.std.crate.profs.Collections.Deque.Lists use is_there
 from Rattle.std.specs.Collections.Ring use AreFull, Fits, elements, position, slot
 from native.List use drop, get_elem?, length, lengths, take, take_of_length-le
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
@@ -50,10 +50,10 @@ mod _ {A : Type 0} (old new : List (Option A)) (head len : ℕ) (added : List A)
         determines _ _ _ _ (grind only (lengths, facts, count)) λ i below.
           grind only (on_positions, below, count, kept i, gained i, at_element old head len fits full i))
 
-  poured : (piece : List (Option A)) (end room : ℕ)
+  poured : (piece : List (Option A)) (end rom : ℕ)
       → Fits old head len × (end ≡ position (length old) head len)
-        × (len + room ≤ length old × end + room ≤ length old × length added ≤ room × (length piece ≡ room))
-        × (new ≡ take end old ++ (piece ++ drop room (drop end old)))
+        × (len + rom ≤ length old × end + rom ≤ length old × length added ≤ rom × (length piece ≡ rom))
+        × (new ≡ take end old ++ (piece ++ drop rom (drop end old)))
         × (take (length added) piece ≡ flat.filled added)
       → AreFull old head 0 len
       → Appends
@@ -77,10 +77,10 @@ mod _ {A : Type 0} (old new : List (Option A)) (head len : ℕ) (added : List A)
         (λ i below. grind only (on_positions, facts, below, others (at i), rest (at i)))
         λ i past below. grind only (on_positions, facts, past, below, ahead (at i), wrapped (at i), rest (at i))
 
-pub collections-vec_deque-extending-pour-loop-index-preserved :
-    needs.collections-vec_deque-extending-pour-loop-index-preserved-goal
-collections-vec_deque-extending-pour-loop-index-preserved g known =
-    let it = known.loop-index in
+pub collections-vec_deque-extending-pour-lop-index-preserved :
+    needs.collections-vec_deque-extending-pour-lop-index-preserved-goal
+collections-vec_deque-extending-pour-lop-index-preserved g known =
+    let it = known.lop-index in
     let (added, facts, yields) = it.invariant in
     let x = known.in-Some.field-0 in
     let steps = g.I-Iterator.next_gives in
@@ -92,11 +92,11 @@ collections-vec_deque-extending-pour-loop-index-preserved g known =
 pub collections-vec_deque-extending-pour-returns :
     needs.collections-vec_deque-extending-pour-returns-goal
 collections-vec_deque-extending-pour-returns g known =
-    let it = known.loop-index in
+    let it = known.lop-index in
     let (added, facts, yields) = it.invariant in
     let steps = g.I-Iterator.next_gives in
     let source = known.args.items.old in
-    elim known.after-loop-index.branch [
+    elim known.after-lop-index.branch [
       | inl ended ↦
           (added, facts.0, grind, grind facts, λ is_full. absurd (grind is_full), λ _.
             then_drains steps source added yields
@@ -113,7 +113,7 @@ collections-vec_deque-extending-impl-VecDeque-T-push_some-invariant_of-self _ kn
     let it = known.fields_of-self in
     let added = known.pour-count.ensures.value.0 in
     let done = poured it.slots known.borrow-as_mut_slice.new it.head it.len added known.borrow-2.new
-      known.position-end.result known.least-room.result (grind (lengths, position_inside))
+      known.position-end.result known.least-rom.result (grind (lengths, position_inside))
       known.invariant_of-self.full in
     grind (lengths, position_inside, done.0)
 
@@ -123,7 +123,7 @@ collections-vec_deque-extending-impl-VecDeque-T-push_some-returns _ known =
     let it = known.fields_of-self in
     let (added, _, _, _, more, ended) = known.pour-count.ensures.value in
     let done = poured it.slots known.borrow-as_mut_slice.new it.head it.len added known.borrow-2.new
-      known.position-end.result known.least-room.result (grind (lengths, position_inside))
+      known.position-end.result known.least-rom.result (grind (lengths, position_inside))
       known.invariant_of-self.full in
     (added, grind done.1, λ is. more (grind (lengths, position_inside, is)),
       λ is. ended (grind (lengths, position_inside, is)))
@@ -133,21 +133,21 @@ pub collections-vec_deque-extending-impl-VecDeque-T-push_some-returns-else-next 
 collections-vec_deque-extending-impl-VecDeque-T-push_some-returns-else-next _ known =
     ([], grind only (append-nil, known.end-self), grind, grind)
 
-pub collections-vec_deque-extending-impl-VecDeque-T-push_all-loop-self-preserved :
-    needs.collections-vec_deque-extending-impl-VecDeque-T-push_all-loop-self-preserved-goal
-collections-vec_deque-extending-impl-VecDeque-T-push_all-loop-self-preserved g known =
-    let (so_far, is_added, yields) = known.loop-self.invariant in
+pub collections-vec_deque-extending-impl-VecDeque-T-push_all-lop-self-preserved :
+    needs.collections-vec_deque-extending-impl-VecDeque-T-push_all-lop-self-preserved-goal
+collections-vec_deque-extending-impl-VecDeque-T-push_all-lop-self-preserved g known =
+    let (so_far, is_added, yields) = known.lop-self.invariant in
     let (added, _, more, _) = known.push_some.ensures.value in
     (so_far ++ added, grind (is_added, append_assoc),
-      then_yields g.I-Iterator.next_gives known.args.items so_far added yields (more known.loop-self-test.is))
+      then_yields g.I-Iterator.next_gives known.args.items so_far added yields (more known.lop-self-test.is))
 
 pub collections-vec_deque-extending-impl-VecDeque-T-push_all-returns :
     needs.collections-vec_deque-extending-impl-VecDeque-T-push_all-returns-goal
 collections-vec_deque-extending-impl-VecDeque-T-push_all-returns g known =
-    let (so_far, is_added, yields) = known.loop-self.invariant in
+    let (so_far, is_added, yields) = known.lop-self.invariant in
     let (added, _, _, ended) = known.push_some.ensures.value in
     (so_far ++ added,
-      then_gives_all g.I-Iterator.next_gives known.args.items so_far added yields (ended known.loop-self-test.is),
+      then_gives_all g.I-Iterator.next_gives known.args.items so_far added yields (ended known.lop-self-test.is),
       grind (is_added, append_assoc))
 
 pub collections-vec_deque-extending-impl-VecDeque-T-push_clones-invariant_of-self :
@@ -155,10 +155,10 @@ pub collections-vec_deque-extending-impl-VecDeque-T-push_clones-invariant_of-sel
 collections-vec_deque-extending-impl-VecDeque-T-push_clones-invariant_of-self _ known =
     let added = known.fill.ensures.value.0 in
     let done =
-      poured known.borrow-make_room.new known.borrow-as_mut_slice.new known.borrow-make_room-2.new
+      poured known.borrow-make_rom.new known.borrow-as_mut_slice.new known.borrow-make_rom-2.new
         known.fields_of-self.len added known.borrow-2.new known.position-end.result
         known.least-count.result (grind (lengths, position_inside, take_of_length-le))
-        known.make_room.ensures.full in
+        known.make_rom.ensures.full in
     grind (lengths, position_inside, done.0)
 
 pub collections-vec_deque-extending-impl-VecDeque-T-push_clones-returns-clause-adds :
@@ -166,26 +166,26 @@ pub collections-vec_deque-extending-impl-VecDeque-T-push_clones-returns-clause-a
 collections-vec_deque-extending-impl-VecDeque-T-push_clones-returns-clause-adds _ known =
     let (added, _, _, are_clones) = known.fill.ensures.value in
     let done =
-      poured known.borrow-make_room.new known.borrow-as_mut_slice.new known.borrow-make_room-2.new
+      poured known.borrow-make_rom.new known.borrow-as_mut_slice.new known.borrow-make_rom-2.new
         known.fields_of-self.len added known.borrow-2.new known.position-end.result
         known.least-count.result (grind (lengths, position_inside, take_of_length-le))
-        known.make_room.ensures.full in
+        known.make_rom.ensures.full in
     (added, grind (lengths, position_inside, are_clones), grind (lengths, position_inside, done.1))
 
 pub collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-invariant_of-self :
     needs.collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-invariant_of-self-goal
 collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-invariant_of-self _ known =
-    let done = copied known.borrow-make_room.new known.borrow-2.new known.borrow-make_room-2.new
+    let done = copied known.borrow-make_rom.new known.borrow-2.new known.borrow-make_rom-2.new
       known.fields_of-self.len known.args.items.now known.borrow.new known.position-end.result known.least.result
-      (grind (lengths, position_inside)) known.make_room.ensures.full (grind lengths) (grind lengths)
+      (grind (lengths, position_inside)) known.make_rom.ensures.full (grind lengths) (grind lengths)
       (grind lengths) (grind lengths) in
     grind done.0
 
 pub collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-returns :
     needs.collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-returns-goal
 collections-vec_deque-extending-impl-VecDeque-T-extend_from_copies-returns _ known =
-    let done = copied known.borrow-make_room.new known.borrow-2.new known.borrow-make_room-2.new
+    let done = copied known.borrow-make_rom.new known.borrow-2.new known.borrow-make_rom-2.new
       known.fields_of-self.len known.args.items.now known.borrow.new known.position-end.result known.least.result
-      (grind (lengths, position_inside)) known.make_room.ensures.full (grind lengths) (grind lengths)
+      (grind (lengths, position_inside)) known.make_rom.ensures.full (grind lengths) (grind lengths)
       (grind lengths) (grind lengths) in
     grind done.1

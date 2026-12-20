@@ -18,7 +18,7 @@ fn antt(
     args: &[&str],
     file: &str,
     after: &[&str],
-) -> (bool, String) {
+) -> (bol, String) {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("cured-by-matches-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -126,7 +126,7 @@ u (suc n) = unfold ◌+◌ in (zero + u n)
     );
 }
 
-/// A known fault: at a record with numbered fields the refusal was in poorer words than at one with named fields.
+/// A known fault: at a record with numbered fields the refusal was in porer words than at one with named fields.
 #[test]
 fn a_tuple_pattern_at_an_index_of_a_record_is_refused_alike_whatever_the_fields_are_called() {
     let text = format!(
@@ -180,7 +180,7 @@ fn over_the_block(always: &str, lines: &[&str], body: &str) -> String {
     format!("from lib.M use {always}\n{lines}\n{body}")
 }
 
-/// A known fault: where one name stood for two constructors of a `mutual` block, the order of the `use` lines moved a term and a verdict.
+/// A known fault: where one name stod for two constructors of a `mutual` block, the order of the `use` lines moved a term and a verdict.
 #[test]
 fn one_name_for_two_constructors_of_a_block_fares_alike_in_both_orders_of_the_use_lines() {
     let project = |text: &str| -> Vec<(String, String)> {

@@ -18,7 +18,7 @@ from Rattle.o3_rules.specs.Lemmas.Calls.Readying use result_size
 from Rattle.o3_rules.specs.Lemmas.Calls.Scalars use
     goes_in_word, goes_otherwise, held_anywhere, held_in_loaded_word
 from Rattle.o3_rules.specs.Lemmas.Open.Delivering use
-    may_write_own, room_is_own, shows_after_filling
+    may_write_own, rom_is_own, shows_after_filling
 from Rattle.o3_rules.specs.Lemmas.Open.Lending.Borrowing use padding_in_reach
 from Rattle.o3_rules.specs.Lemmas.Open.Updating use source_is_offered
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Arguments use stays_term_table
@@ -29,11 +29,11 @@ from Rattle.o3_tracking.specs.Activation use Stands, setting
 from Rattle.o3_tracking.specs.Homes use IsInMemory
 from Rattle.o3_tracking.specs.Invoking use IsHanded, result_bytes
 from Rattle.o3_tracking.specs.Known use
-    IsSettled, Known, Run, Scope, Shows, base, covers, room_of, size_of, this, types
+    IsSettled, Known, Run, Scope, Shows, base, covers, rom_of, size_of, this, types
 from Rattle.o3_tracking.specs.Scalars use takes_word
 from Rattle.o3_tracking.specs.Shared.Borrowing use IsPassable, IsWithin, Outlasts
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Source
-from Rattle.o3_tracking.specs.Shared.Open use HasSource, IsAddress, IsRoom, its_buffer, result_place
+from Rattle.o3_tracking.specs.Shared.Open use HasSource, IsAddress, IsRom, its_buffer, result_place
 from Rattle.o3_tracking.specs.Statements use Computes, Facts, IsLater, ground_at, reader_of
 from Rattle.o3_tracking.specs.Within use Finds
 from Rattle.o3_tracking.specs.Words use many_bytes
@@ -59,19 +59,19 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Context use concrete
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use bind
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -132,7 +132,7 @@ pub tells_scalar : {old middle : Lowering} {out : Builder} (table result : Word)
     → Orders.TellsScalar old (record middle { out = out }) term result
 tells_scalar {middle = middle} {out} table result term finds tells is_there =
     let yields : Yields middle.out out result _ = record {
-      acts = reads_flag table result (λ all ty. of_bool (takes_word all ty)) tells finds.is_there;
+      acts = reads_flag table result (λ all ty. of_bol (takes_word all ty)) tells finds.is_there;
       is_there = is_there;
     } in
     finds_so _ (finds ▸▸▸ finds_by_acting middle yields)
@@ -187,7 +187,7 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState}
       ∙ size_in_context it loan.local ty has_type
 
   hands :
-      (floor : ℕ) (builder : Builder) (result : Word) (regs : Regs) (bytes : Bytes)
+      (flor : ℕ) (builder : Builder) (result : Word) (regs : Regs) (bytes : Bytes)
       (new_regs : Regs) (later : MirState) (new : Bytes)
       → is_earlier (count builder) result ≡ true
       → IsPassable loan
@@ -195,13 +195,13 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState}
       → IsLater it known now known later
       → operand new_regs result
         ≡ cond (takes_word it.context.declarations ty) (load_bytes bytes 8 address) address
-      → IsHanded it known floor
+      → IsHanded it known flor
           (taken_by builder)
           (in_one_word value)
           value
           [ result ]
           later new_regs new
-  hands floor builder result regs bytes new_regs later new is_there passable shows is_later
+  hands flor builder result regs bytes new_regs later new is_there passable shows is_later
         is_word =
       let early = is_early builder result is_there in
       let held = source_is_held value regs bytes settled found source shows in
@@ -210,7 +210,7 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState}
         (λ takes.
           let (passing, _, small) = goes_in_word it.context.declarations ty takes in
           rw (goes_alike, passing)
-            (handed_in_words it known floor (taken_by builder) later new_regs new in_word value
+            (handed_in_words it known flor (taken_by builder) later new_regs new in_word value
               [ result ] (early, tt)
               (rw (is_word, takes)
                 (still _
@@ -218,11 +218,11 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState}
         λ fails. elim (goes_otherwise it.context.declarations ty fails) [
           | inl passing ↦
               rw (goes_alike, passing)
-                (handed_from_source it known floor (taken_by builder) later new_regs new loan value
+                (handed_from_source it known flor (taken_by builder) later new_regs new loan value
                   result early found passable (rw (is_word, fails) source))
           | inr (passing, is_empty) ↦
               rw (goes_alike, passing)
-                (handed_in_words it known floor (taken_by builder) later new_regs new in_word value
+                (handed_in_words it known flor (taken_by builder) later new_regs new in_word value
                   [ result ] (early, tt) (still _ (held_anywhere _ (has_size ∙ is_empty) held)))
         ]
 
@@ -230,7 +230,7 @@ pub word_is_handed : {old new : Builder} (flag : Word) (start : Addr) (result : 
     → LoadsIfSet old new flag start result
     → is_earlier (count new) result ≡ true
     → Acts old new λ it _ from to.
-      (known : Known) (now : MirState) (loan : Loan) (address floor : ℕ) (value : Value)
+      (known : Known) (now : MirState) (loan : Loan) (address flor : ℕ) (value : Value)
       (ty : Concrete) (tree : Computation)
       → known.locals loan.local ≡ some value
       → IsPassable loan
@@ -243,13 +243,13 @@ pub word_is_handed : {old new : Builder} (flag : Word) (start : Addr) (result : 
           {Answer = Unit {0}}
           (λ _. tree)
           (λ _ _. Unit)
-          λ _. IsHanded it known floor (taken_by new) (in_one_word value) value [ result ]
+          λ _. IsHanded it known flor (taken_by new) (in_one_word value) value [ result ]
 word_is_handed {new = new} flag _ result loads is_there =
     acts_so _ (acts_by_moving loads.1)
-      λ it _ _ _ _ moved known now loan address floor value ty tree found passable source has_type.
+      λ it _ _ _ _ moved known now loan address flor value ty tree found passable source has_type.
         finds_seeing λ scope _ settled sees.
           let Handed : MirState → Facts =
-            IsHanded it known floor (taken_by new) (in_one_word value) value [ result ] in
+            IsHanded it known flor (taken_by new) (in_one_word value) value [ result ] in
           finds_less
             (moved known now tree _
               (λ regs bytes.
@@ -268,7 +268,7 @@ word_is_handed {new = new} flag _ result loads is_there =
                       λ i inside. (reach i (omega only (inside, has_bytes, size))).0)))
               λ regs bytes new_regs new_bytes shows (is_flag, is_address) _ (_, is_word) later
                   is_later.
-                hands settled loan address value ty found source has_type floor new result regs
+                hands settled loan address value ty found source has_type flor new result regs
                   bytes new_regs later new_bytes is_there passable shows is_later
                   (rw ((flag_says regs flag _ is_flag).1, is_address) at is_word))
             (λ _ _ _ given. given)
@@ -276,13 +276,13 @@ word_is_handed {new = new} flag _ result loads is_there =
 
 -- ## A result
 
-in_room : (it : Run) (now : MirState) (local start address : ℕ) {within : Source}
-    → IsRoom it local start within
-    → in_range (range start (room_of it local)) address ≡ true
+in_rom : (it : Run) (now : MirState) (local start address : ℕ) {within : Source}
+    → IsRom it local start within
+    → in_range (range start (rom_of it local)) address ≡ true
     → IsWithin it now within address
-in_room it _ local _ address (its_buffer found) inside =
-    ap (λ first. covers first (room_of it local) address) found ∙ inside
-in_room _ _ _ _ address (result_place is_lent is_place free) inside =
+in_rom it _ local _ address (its_buffer found) inside =
+    ap (λ first. covers first (rom_of it local) address) found ∙ inside
+in_rom _ _ _ _ address (result_place is_lent is_place free) inside =
     ((is_lent, subst⁻¹ (λ part. in_range part address ≡ true) is_place inside), free)
 
 -- Up to seven words have the bytes in order, however many the result takes.
@@ -330,9 +330,9 @@ in_order size _ i words _ inside small =
         second_of [ _ ] = refl
         second_of (_ ∷ _ ∷ _) = refl
 
-pub stores_result : {old new : Builder} (small : Word) (room : Addr) (words : List Word)
-    → StoresWords old new small room words 7
-    → is_earlier_address (count old) room ≡ true
+pub stores_result : {old new : Builder} (small : Word) (rom : Addr) (words : List Word)
+    → StoresWords old new small rom words 7
+    → is_earlier_address (count old) rom ≡ true
     → Acts old new λ it _ from to.
       (scope : Scope) (known : Known) (now : MirState) (any_bytes : Bytes) (local : ℕ)
       (ty : Concrete) (start : ℕ) (image : Mir.Bytes) (within : Source)
@@ -341,13 +341,13 @@ pub stores_result : {old new : Builder} (small : Word) (room : Addr) (words : Li
       → IsWellFormed (setting it.call) now.memory any_bytes
       → known.locals local ≡ none
       → ((loan : Loan) → IsIn loan known.loans → Outlasts loan within)
-      → (it.plan.is_open local ≡ true) × IsRoom it local start within
+      → (it.plan.is_open local ≡ true) × IsRom it local start within
       → bind (get_elem? (types it) local) (concrete it.context) ≡ some ty
       → Computes it now from to
           (λ regs bytes.
             Shows it known now regs bytes
             × (IsSmallSize it small ty now regs bytes
-                × IsAddress it room start regs bytes
+                × IsAddress it rom start regs bytes
                 × AreWords (map (operand regs) words)
                 × ((i : ℕ)
                     → i < size_of it local
@@ -365,12 +365,12 @@ pub stores_result : {old new : Builder} (small : Word) (room : Addr) (words : Li
                 it.pin regs bytes start
                 (size_of it local)
                 image
-            × IsAddress it room start regs bytes)
+            × IsAddress it rom start regs bytes)
         × Unit {1}
-stores_result {old} small room words stores early =
+stores_result {old} small rom words stores early =
     acts_so _ (acts_alters stores.1)
       λ it _ _ _ hosts altered scope known now any_bytes local ty start image within is_below
-          settled valid is_unset outlast (is_open, is_room) has_type.
+          settled valid is_unset outlast (is_open, is_rom) has_type.
         let whole = type_size it.context.declarations ty in
         let kept = small_size whole in
         let size = size_in_context it local ty has_type in
@@ -381,12 +381,12 @@ stores_result {old} small room words stores early =
             → in_range (range start (padded kept)) address ≡ true
             → IsWithin it now within address =
           λ address inside.
-            in_room it now local start address is_room (grind_qf only (inside, cases, size)) in
+            in_rom it now local start address is_rom (grind_qf only (inside, cases, size)) in
         (altered known now (IsWithin it now within)
             (λ regs bytes.
               AreBytes bytes
               × IsSmallSize it small ty now regs bytes
-              × IsAddress it room start regs bytes)
+              × IsAddress it rom start regs bytes)
             (λ regs bytes _ new_bytes.
               (kept ≡ 0 → new_bytes ≡ bytes)
               × ((i : ℕ)
@@ -396,19 +396,19 @@ stores_result {old} small room words stores early =
               rw (is_small, is_address) (omega only cases,
                   λ has_bytes.
                     let may = may_write_own it start (padded kept) valid λ i inside.
-                      (room_is_own settled valid is_room (start + i)
+                      (rom_is_own settled valid is_rom (start + i)
                         (in_home (start + i) (grind_qf only inside))).0 in
                     (omega only (may (padded kept - 1) (omega only has_bytes)).1,
                       λ i inside. (may i inside).0)),
               λ address inside. in_home address (rw (is_small, is_address) at inside)))
             (λ other _ address still also is_home scratch.
-              (room_is_own still also is_room address is_home).1 (omega only (scratch, fits)))
+              (rom_is_own still also is_rom address is_home).1 (omega only (scratch, fits)))
             (λ regs _ _ _ (_, is_small, is_address) _ stored. rw (is_small, is_address) at stored)
             scope any_bytes _ _ (is_below, fits) settled valid
             (λ _ _ (shows, (is_small, is_address, _, _)). (shows.0.are_bytes, is_small, is_address))
             λ regs bytes new_regs _ (shows, (_, is_address, are_words, arrived)) changes leaves
                 (unless_small, stored).
-              (shows_after_filling settled valid is_open is_room shows is_unset outlast changes,
+              (shows_after_filling settled valid is_open is_rom shows is_unset outlast changes,
                 λ i inside. elim cases [
                   | inl few ↦
                       rw (stored i (omega only (inside, few, size)),
@@ -420,6 +420,6 @@ stores_result {old} small room words stores early =
                         grind_qf only large.1 in
                       rw (unless_small large.0) (rw (tests.0, tests.1) at (arrived i inside))
                 ],
-                kept_address (count old) (base it) regs new_regs room early leaves.registers
+                kept_address (count old) (base it) regs new_regs rom early leaves.registers
                   ∙ is_address),
           tt)

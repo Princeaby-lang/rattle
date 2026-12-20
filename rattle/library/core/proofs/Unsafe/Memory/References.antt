@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `ptr/references.rt`.
+-- The profs of `ptr/references.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod References {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Unsafe.Memory.Mem {𝓁} use as_named
-from Rattle.core.crate.proofs.Shared.Filling {𝓁} use none_in, some_in
+from Rattle.core.crate.profs.Unsafe.Memory.Mem {𝓁} use as_named
+from Rattle.core.crate.profs.Shared.Filling {𝓁} use none_in, some_in
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, starred_result, typing_latest
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌∗◌, ◌⊢◌
@@ -25,7 +25,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, left_of, nil, number, pair
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use HasBlock, mut_name, mut_now, pointer_from, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -36,21 +36,21 @@ from RattleSep.Statements.Copies {𝓁} use converting, past_copies
 from RattleSep.Statements.Scalars use as_non_null, as_raw, typed_raw
 from RattleSep.Statements.Steps {𝓁} use assigning, branching, returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_drop, mut_open
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_out
-from RattleTypes.Builtin.Shared {𝓁} use look_scalar, read_close, read_open, ref_out
+from RattleTypes.Builtin.Shared {𝓁} use lok_scalar, read_close, read_open, ref_out
 from RattleTypes.Lifetime use meet_left, meet_right
 from RattleTypes.Observing use observed_always
 from RattleTyping.Givens {𝓁} use use_among
 from RattleTypes.Builtin.Pointers {𝓁} use decoded_pointer
 from RattleTypes.Tracking {𝓁} use tracks_ends
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -58,7 +58,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev named : Model → ℕ × Model
 named m = (mut_name m, mut_now m)
 
-abbrev option_model : Model → (is_none : Bool) → Model
+abbrev option_model : Model → (is_none : Bol) → Model
 option_model m is_none = cond is_none (pair (number 0) nil) (pair (number 1) (pair m nil))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -77,7 +77,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → own U m v
         ⊢ exists λ (o : Model × Value).
           given (v ≡ o.1) (own U o.0 v) ∗ observed (λ _. Unit {𝓁}) ∗ truth (o.0 ≡ stated)
-  as_result _ m v same = choosing _ (m, v) (
+  as_result _ m v same = chosing _ (m, v) (
       alone ⨾ mono (give refl) (add_emp ⨾ mono (observed_always λ _. tt) (give same)))
 
   pub ptr-references-impl-const-T-as_ref-by_hand :
@@ -220,7 +220,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "self" ] [ "self" ]
               (first _ ⨾ ref_out ⦃B = G.runtime.builtins⦄ κ (Scalar Ty.non_null) model self)
           update [ "self", "alive" ] [ "self", "alive" ]
-              (look_scalar ⦃B = G.runtime.builtins⦄ Ty.non_null τ model (pointer_of self) live)
+              (lok_scalar ⦃B = G.runtime.builtins⦄ Ty.non_null τ model (pointer_of self) live)
           v ← obtain "self" itself
           update [ "self", "alive" ] [ "both" ] (read_open emp τ non_null_type (pointer_of self) v.0 live)
           q ← obtain "both" itself
@@ -271,7 +271,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "referent", "ended" ] refl (
-              choosing _ (m, v)
+              chosing _ (m, v)
                 (mono (give refl) (
                   to_clause (λ π e. ap pointer_from e)
                   ⨾ alone

@@ -28,11 +28,11 @@ def enterCode (cs : Segment) (rip : Bits 64) (cpl : Bits 2) : Sem Unit := do
   jump (← farOffset rip)
 
 /-- SDM 2A checks the shadow stack on direct CALL and JMP, APM 3 on CALL in long mode. -/
-def enterSameLevel (cs : Segment) (rip : Bits 64) (calling : Bool) : Sem Unit := do
+def enterSameLevel (cs : Segment) (rip : Bits 64) (calling : Bol) : Sem Unit := do
   enterCode cs rip (← regs).cpl
   let r ← regs
-  let checked := r.efer.lma && !(← showsIf .highShadowOnJump (r.sspTooHigh && !calling))
-  if checked then gpIf r.sspTooHigh else mayGpIf r.sspTooHigh
+  let checked := r.efer.lma && !(← showsIf .highShadowOnJump (r.sspToHigh && !calling))
+  if checked then gpIf r.sspToHigh else mayGpIf r.sspToHigh
   narrowSsp
 
 def directTarget (s : Selector) (d : Descriptor) : Sem Segment := do
@@ -61,7 +61,7 @@ def gateOffset (s : Selector) (gate : Descriptor) : Sem (Bits 64) := do
   pure (gate.gateTarget r upper)
 
 /-- In long mode a gate leads to 64-bit code. -/
-def gateCode (gate : Descriptor) (valid : Segment → Bool) : Sem Segment := do
+def gateCode (gate : Descriptor) (valid : Segment → Bol) : Sem Segment := do
   let long := (← regs).efer.lma
   loadSegment gate.gateSelector false
     (fun d => d.isCode && (d.codeSize == .code64 || !long) && valid d) .segmentNotPresent
@@ -103,7 +103,7 @@ def enforceCall (size : Size) (old : Regs) : Sem Unit := do
   setTracker .waiting
 
 /-- The frame is pushed before the upper halves become undefined. -/
-def callSameLevel (size : Size) (cs : Segment) (rip : Bits 64) (direct : Bool) : Sem Unit := do
+def callSameLevel (size : Size) (cs : Segment) (rip : Bits 64) (direct : Bol) : Sem Unit := do
   let r ← regs
   let crosses := direct && r.efer.lma && cs.codeSize != r.cs.codeSize
   unlessShownIf .farCallPushesFirst crosses (selectCode cs r.cpl)
@@ -238,7 +238,7 @@ def returnWithStack (kind : FarReturn) (cs : Segment) (rip : Bits 64) (stack : F
     Sem Unit := do
   let r ← regs
   let shadow := do
-    if ← anyBoolIf r.shadowActive then do pure (some (← shadowToResume r)) else pure none
+    if ← anyBolIf r.shadowActive then do pure (some (← shadowToResume r)) else pure none
   let arrive := scratch do
     beforeFault (enterCode cs rip cs.selector.rpl) do
       modifyRegs fun x => { x with rip := rip }

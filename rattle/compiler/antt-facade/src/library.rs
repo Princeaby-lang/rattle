@@ -31,14 +31,14 @@ use crate::replay::replay;
 use crate::report::NO_LOCATION;
 
 /// The first names of libraries' paths, each with the names that come second.
-pub(crate) type Roots = BTreeMap<String, BTreeSet<String>>;
+pub(crate) type Rots = BTreeMap<String, BTreeSet<String>>;
 
 pub(crate) struct Library {
     pub(crate) name: String,
     pub(crate) source: Source,
     /// Those of all the project's libraries.
-    pub(crate) roots: Arc<Roots>,
-    pub(crate) sum_of_roots: Sum,
+    pub(crate) rots: Arc<Rots>,
+    pub(crate) sum_of_rots: Sum,
     /// The libraries that are set apart, and which it may name.
     pub(crate) sees: BTreeSet<String>,
     /// By module, those that antt has asked for. The library no longer changes by then.
@@ -58,8 +58,8 @@ impl Library {
         Library {
             name: name.to_string(),
             source,
-            roots: Arc::default(),
-            sum_of_roots: Sum::default(),
+            rots: Arc::default(),
+            sum_of_rots: Sum::default(),
             sees: BTreeSet::new(),
             identities: Mutex::default(),
         }
@@ -68,7 +68,7 @@ impl Library {
     /// A library of pieces in the same project.
     pub(crate) fn beside(&self, name: String, pieces: Pieces) -> Library {
         let mut library = Library::new(&name, Source::Interface);
-        (library.roots, library.sum_of_roots) = (self.roots.clone(), self.sum_of_roots);
+        (library.rots, library.sum_of_rots) = (self.rots.clone(), self.sum_of_rots);
         library.sees = self.sees.clone();
         library.divide(pieces);
         library
@@ -103,8 +103,8 @@ impl Library {
         }
 
         let identity = match &self.source {
-            Source::Pieces(pieces) if name == self.name => pieces.identity(name, &self.sum_of_roots),
-            _ => self.generated_module(name)?.identity(&self.sum_of_roots),
+            Source::Pieces(pieces) if name == self.name => pieces.identity(name, &self.sum_of_rots),
+            _ => self.generated_module(name)?.identity(&self.sum_of_rots),
         };
         known().insert(name.to_string(), identity.clone());
         Some(identity)
@@ -117,7 +117,7 @@ impl Library {
         }
     }
 
-    pub(crate) fn has_no_text(&self) -> bool {
+    pub(crate) fn has_no_text(&self) -> bol {
         let has_none = |it: &Module| it.snippets().is_empty();
         !matches!(self.source, Source::Files(_)) && self.generated().into_values().all(has_none)
     }
@@ -142,7 +142,7 @@ impl Library {
     }
 
     /// Such a library has no text, and no term that a message could show. A layered one's terms are elsewhere.
-    pub(crate) fn only_passes_on(&self) -> bool {
+    pub(crate) fn only_passes_on(&self) -> bol {
         match &self.source {
             Source::Module(it) => it.definitions.is_empty() && !it.has_level,
             Source::Pieces(it) => it.all.is_empty(),
@@ -168,7 +168,7 @@ impl Library {
 }
 
 impl Plugin for Library {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         &self.name
     }
 
@@ -176,7 +176,7 @@ impl Plugin for Library {
         HOST.to_string()
     }
 
-    fn at_hand(&self) -> bool {
+    fn at_hand(&self) -> bol {
         !matches!(self.source, Source::Interface)
     }
 
@@ -192,7 +192,7 @@ impl Plugin for Library {
         }
     }
 
-    /// The identity covers the header too, so antt needn't ask for that while this stays the same.
+    /// The identity covers the header to, so antt needn't ask for that while this stays the same.
     fn mark(&self, name: &str) -> Option<String> {
         self.identity(name)
     }
@@ -213,7 +213,7 @@ impl Plugin for Library {
         names: NameTable<'_, 't>,
     ) -> Result<(), Refusal> {
         match (self.generated_module(name), &self.source) {
-            (Some(module), _) => replay(module, &self.roots, filling, names),
+            (Some(module), _) => replay(module, &self.rots, filling, names),
             (None, Source::Pieces(_)) => Ok(()),
             (None, _) => {
                 let message = format!("`{name}` isn't a generated module");

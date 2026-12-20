@@ -8,18 +8,18 @@ from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌*◌, ◌%◌, ◌+◌, ◌
 from Rattle.core.crate.contracts {𝓁} use str-utf8-automaton-ROWS-value
 from Rattle.core.crate.invariants.Utf8 {𝓁} use IsState, Reached, accepts, missing, previous
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Text.Str use test_ascii, test_cut, test_out
 from Rattle.core.specs.Lemmas.Text.Utf8 use utf8_empty
 from Rattle.core.specs.Text.Str use
     IsBoundary, following, highest_after, is_utf8, lowest_after, passes
 from Rattle.core.specs.Text.Utf8 use IsUtf8, byte_at
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or_irrel, length, lengths, take, take-append_of_le,
     take-suc, take-take
-from std.Bool use Bool, and_assoc, cond, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, and_assoc, cond, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some
@@ -27,7 +27,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- The table, which passes a test by computing
 
-abbrev allows : (state byte : ℕ) → Bool
+abbrev allows : (state byte : ℕ) → Bol
 allows state byte =
     not (eqb state 0)
     && cond (eqb (missing state) 0) (ltb byte 0x80 || (leb 0xc2 byte && leb byte 0xf4))
@@ -36,13 +36,13 @@ allows state byte =
 abbrev left_after : (state byte : ℕ) → ℕ
 left_after state byte = cond (eqb (missing state) 0) (following byte) (missing state - 1)
 
-abbrev agree : (is_allowed : Bool) (next a a' b b' c c' : ℕ) → Bool
+abbrev agree : (is_allowed : Bol) (next a a' b b' c c' : ℕ) → Bol
 agree is_allowed next a a' b b' c c' =
     eqb (next % 6) 0
     && leb next 48
     && cond is_allowed (not (eqb next 0) && eqb a a' && eqb b b' && eqb c c') (eqb next 0)
 
-abbrev is_step : (state byte next : ℕ) → Bool
+abbrev is_step : (state byte next : ℕ) → Bol
 is_step state byte next =
     agree (allows state byte) next (missing next) (left_after state byte) (lowest_after (previous next))
       (lowest_after byte) (highest_after (previous next)) (highest_after byte)
@@ -50,15 +50,15 @@ is_step state byte next =
 abbrev field : (row state : ℕ) → ℕ
 field row state = bit_and (row / 2 ^ state) 63
 
-abbrev is_row : (byte row count : ℕ) → Bool
+abbrev is_row : (byte row count : ℕ) → Bol
 is_row _ _ zero = true
 is_row byte row (suc count) = is_step (count * 6) byte (field row (count * 6)) && is_row byte row count
 
-abbrev are_rows : (first : ℕ) → List ℕ → Bool
+abbrev are_rows : (first : ℕ) → List ℕ → Bol
 are_rows _ [] = true
 are_rows first (row ∷ rest) = is_row first row 9 && are_rows (suc first) rest
 
-both : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both _ _ h = grind_qf
 
 step_in : (byte row count n : ℕ)
@@ -91,11 +91,11 @@ row_in first (_ ∷ rest) (suc index) row h found =
 table : are_rows 0 str-utf8-automaton-ROWS-value.now ≡ true
 table = refl
 
-looked_up : (state byte row : ℕ)
+loked_up : (state byte row : ℕ)
     → IsState state
     → get_elem? str-utf8-automaton-ROWS-value.now byte ≡ some row
     → is_step state byte (field row state) ≡ true
-looked_up state byte row is_state found =
+loked_up state byte row is_state found =
     let at : 0 + byte ≡ byte = omega in
     let whole : state / 6 * 6 ≡ state = omega only is_state in
     let it = subst (λ b. is_row b row 9 ≡ true) at (row_in 0 str-utf8-automaton-ROWS-value.now byte row table found) in
@@ -111,7 +111,7 @@ same_range : (more : List ℕ) (count one other : ℕ)
 same_range [] _ _ _ _ _ = refl
 same_range (_ ∷ _) _ _ _ low high = cc only (low, high)
 
-agree_out : (is_allowed : Bool) (next a a' b b' c c' : ℕ)
+agree_out : (is_allowed : Bol) (next a a' b b' c c' : ℕ)
     → agree is_allowed next a a' b b' c c' ≡ true
     → IsState next × (is_allowed ≡ not (eqb next 0)) × ((next ≡ 0) ⊎ ((a ≡ a') × (b ≡ b') × (c ≡ c')))
 agree_out _ _ _ _ _ _ _ _ h = grind_qf only h
@@ -231,27 +231,27 @@ str-utf8-automaton-is_ascii_tail-returns-then-len-ge8-2 it is_ascii i low high =
     let same = get_or_irrel it.args.bytes.now 0 0xff {n = i} high in
     grind only (it.is_ascii_word-then-len-ge8-2.ensures.value, it.len-len.ensures, it.if-len-ge8.is, is_ascii, low, high, same)
 
-pub str-utf8-automaton-is_ascii_tail-loop-index-preserved :
-    needs.str-utf8-automaton-is_ascii_tail-loop-index-preserved-goal
-str-utf8-automaton-is_ascii_tail-loop-index-preserved it i low high =
+pub str-utf8-automaton-is_ascii_tail-lop-index-preserved :
+    needs.str-utf8-automaton-is_ascii_tail-lop-index-preserved-goal
+str-utf8-automaton-is_ascii_tail-lop-index-preserved it i low high =
     let bytes = it.args.bytes.now in
-    let here = get_elem?-eq-get_or bytes 0xff {n = it.loop-index.index} omega in
+    let here = get_elem?-eq-get_or bytes 0xff {n = it.lop-index.index} omega in
     grind here
 
-pub str-utf8-automaton-ascii_start-loop-bytes-preserved :
-    needs.str-utf8-automaton-ascii_start-loop-bytes-preserved-goal
-str-utf8-automaton-ascii_start-loop-bytes-preserved it =
+pub str-utf8-automaton-ascii_start-lop-bytes-preserved :
+    needs.str-utf8-automaton-ascii_start-lop-bytes-preserved-goal
+str-utf8-automaton-ascii_start-lop-bytes-preserved it =
     let bytes = it.args.bytes.now in
     let stride = it.is_ascii_stride.ensures.value.0 it.if-is_ascii_stride.is in
     (omega, λ i high.
-        by_bool (ltb i it.loop-bytes.index) (λ test. it.loop-bytes.invariant.1 i (grind_qf only test))
+        by_bol (ltb i it.lop-bytes.index) (λ test. it.lop-bytes.invariant.1 i (grind_qf only test))
           λ test.
             let inside : i < length bytes = omega in
             stride i _ grind_qf omega (get_elem?-eq-get_or bytes 0xff inside))
 
-pub str-utf8-automaton-skip_valid-loop-index-init :
-    needs.str-utf8-automaton-skip_valid-loop-index-init-goal
-str-utf8-automaton-skip_valid-loop-index-init it =
+pub str-utf8-automaton-skip_valid-lop-index-init :
+    needs.str-utf8-automaton-skip_valid-lop-index-init-goal
+str-utf8-automaton-skip_valid-lop-index-init it =
     let bytes = it.args.bytes.now in
     let start = it.ascii_start.ensures in
     let none : Reached bytes 0 6 = (omega, (refl, omega), λ _. refl) in
@@ -264,8 +264,8 @@ pub str-utf8-automaton-skip_valid-returns-then-is_ascii_tail-clause-valid :
     needs.str-utf8-automaton-skip_valid-returns-then-is_ascii_tail-clause-valid-goal
 str-utf8-automaton-skip_valid-returns-then-is_ascii_tail-clause-valid it =
     let bytes = it.args.bytes.now in
-    let index = it.loop-len.index in
-    let before = subst (Reached bytes index) it.if-state-eq6-then-len-lt16.is it.loop-len.invariant.0 in
+    let index = it.lop-len.index in
+    let before = subst (Reached bytes index) it.if-state-eq6-then-len-lt16.is it.lop-len.invariant.0 in
     let all : index + (it.len.result - index) ≡ it.len.result = omega only (before.0, it.len.ensures.value) in
     let after =
       past_ascii (it.len.result - index) bytes index (omega only (all, it.len.ensures.value))
@@ -273,71 +273,71 @@ str-utf8-automaton-skip_valid-returns-then-is_ascii_tail-clause-valid it =
         before in
     valid_between bytes it.len.result (subst (λ i. Reached bytes i 6) all after)
 
-pub str-utf8-automaton-skip_valid-loop-len-preserved :
-    needs.str-utf8-automaton-skip_valid-loop-len-preserved-goal
-str-utf8-automaton-skip_valid-loop-len-preserved it =
+pub str-utf8-automaton-skip_valid-lop-len-preserved :
+    needs.str-utf8-automaton-skip_valid-lop-len-preserved-goal
+str-utf8-automaton-skip_valid-lop-len-preserved it =
     let bytes = it.args.bytes.now in
-    let index = it.loop-len.index in
+    let index = it.lop-len.index in
     let after =
       past_ascii 16 bytes index
         (omega only (it.if-len-ge16.is, it.len.ensures.value))
         (λ i low high.
           it.is_ascii_block.ensures.value it.if-is_ascii_block.is i (omega only low) (omega only high))
-        (subst (Reached bytes index) it.if-state-eq6.is it.loop-len.invariant.0) in
+        (subst (Reached bytes index) it.if-state-eq6.is it.lop-len.invariant.0) in
     (subst (Reached bytes it.index.result) (sym it.if-state-eq6.is)
         (subst (λ i. Reached bytes i 6) (sym it.index.is) after),
-      omega only (it.loop-len.invariant.1, it.index.is))
+      omega only (it.lop-len.invariant.1, it.index.is))
 
-pub str-utf8-automaton-skip_valid-loop-position-init :
-    needs.str-utf8-automaton-skip_valid-loop-position-init-goal
-str-utf8-automaton-skip_valid-loop-position-init it =
-    let state = it.loop-index.state in
-    let is_low : bit_and state 63 ≡ state = low_bits state it.loop-len.invariant.0.1.1 in
-    (subst (Reached it.args.bytes.now it.loop-len.index) (sym is_low) it.loop-len.invariant.0, grind)
+pub str-utf8-automaton-skip_valid-lop-position-init :
+    needs.str-utf8-automaton-skip_valid-lop-position-init-goal
+str-utf8-automaton-skip_valid-lop-position-init it =
+    let state = it.lop-index.state in
+    let is_low : bit_and state 63 ≡ state = low_bits state it.lop-len.invariant.0.1.1 in
+    (subst (Reached it.args.bytes.now it.lop-len.index) (sym is_low) it.lop-len.invariant.0, grind)
   where
     low_bits : (n : ℕ) → n ≤ 48 → bit_and n 63 ≡ n
     low_bits n small = bit_and-two-pow-sub-one 6 n ∙ omega only small
 
-pub str-utf8-automaton-skip_valid-loop-position-preserved :
-    needs.str-utf8-automaton-skip_valid-loop-position-preserved-goal
-str-utf8-automaton-skip_valid-loop-position-preserved it =
+pub str-utf8-automaton-skip_valid-lop-position-preserved :
+    needs.str-utf8-automaton-skip_valid-lop-position-preserved-goal
+str-utf8-automaton-skip_valid-lop-position-preserved it =
     let bytes = it.args.bytes.now in
-    let position = it.loop-position.position in
-    let before = it.loop-position.invariant.0 in
-    let state = bit_and it.loop-position.shifted 63 in
+    let position = it.lop-position.position in
+    let before = it.lop-position.invariant.0 in
+    let state = bit_and it.lop-position.shifted 63 in
     let next = bit_and it.shifted.result 63 in
     let inside : position < length bytes = grind in
     let is_byte : it.element-bytes.value ≡ byte_at bytes position =
       cc only (it.element-bytes.is, get_elem?-eq-get_or bytes 0xff inside) in
     let step : is_step state (byte_at bytes position) next ≡ true =
       rw (it.shifted.is, ← is_byte)
-        (looked_up state it.element-bytes.value it.element-rows.value before.1 it.element-rows.is) in
+        (loked_up state it.element-bytes.value it.element-rows.value before.1 it.element-rows.is) in
     let after = stepped state (byte_at bytes position) next step in
     let is_next : suc position ≡ it.position.result = omega only it.position.is in
     (subst (λ i. Reached bytes i next) is_next (one_more bytes position state next inside before after.0 after.1),
-      omega only (it.loop-position-test.is, it.position.is))
+      omega only (it.lop-position-test.is, it.position.is))
 
 pub str-utf8-automaton-skip_valid-last_start-requires :
     needs.str-utf8-automaton-skip_valid-last_start-requires-goal
 str-utf8-automaton-skip_valid-last_start-requires it =
-    let state = it.loop-index.state in
+    let state = it.lop-index.state in
     let bytes = it.args.bytes.now in
     let inside : (index : ℕ) → Reached bytes index state → 0 < index × index ≤ length bytes =
       λ index reached. (has_begun bytes index state reached it.if-state-eq6-2.is, reached.0) in
-    elim it.after-loop-index.branch [
-      | inl way ↦ rw way.index-is (inside way.loop-len.index way.loop-len.invariant.0)
-      | inr way ↦ rw way.index-is (inside it.loop-index.index it.loop-index.invariant.0)
+    elim it.after-lop-index.branch [
+      | inl way ↦ rw way.index-is (inside way.lop-len.index way.lop-len.invariant.0)
+      | inr way ↦ rw way.index-is (inside it.lop-index.index it.lop-index.invariant.0)
     ]
 
 pub str-utf8-automaton-skip_valid-returns-clause-valid :
     needs.str-utf8-automaton-skip_valid-returns-clause-valid-goal
 str-utf8-automaton-skip_valid-returns-clause-valid it =
     let bytes = it.args.bytes.now in
-    let index = it.after-loop-index.index in
-    let state = it.loop-index.state in
-    let reached : Reached bytes index state = elim it.after-loop-index.branch [
-      | inl way ↦ subst (λ i. Reached bytes i state) (sym way.index-is) way.loop-len.invariant.0
-      | inr way ↦ subst (λ i. Reached bytes i state) (sym way.index-is) it.loop-index.invariant.0
+    let index = it.after-lop-index.index in
+    let state = it.lop-index.state in
+    let reached : Reached bytes index state = elim it.after-lop-index.branch [
+      | inl way ↦ subst (λ i. Reached bytes i state) (sym way.index-is) way.lop-len.invariant.0
+      | inr way ↦ subst (λ i. Reached bytes i state) (sym way.index-is) it.lop-index.invariant.0
     ] in
     elim it.if-state-eq6-2.branch [
       | inl way ↦
@@ -347,7 +347,7 @@ str-utf8-automaton-skip_valid-returns-clause-valid it =
             elim way.last_start.ensures.starts [
               | inl first ↦ rw first utf8_empty
               | inr at ↦
-                  valid_inside bytes index state way.last_start.result reached it.loop-index.invariant.1
+                  valid_inside bytes index state way.last_start.result reached it.lop-index.invariant.1
                     way.last_start.ensures.before at
             ])
     ]

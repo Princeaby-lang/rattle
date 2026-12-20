@@ -59,7 +59,7 @@ impl<'a> Walk<'a> {
         if self.first_box(content).is_none() || self.content_of(boxed).is_some() {
             return None;
         }
-        self.tree.root_of(boxed)
+        self.tree.rot_of(boxed)
     }
 
     /// Where a box's value is, if the box has surely been emptied.
@@ -134,7 +134,7 @@ impl<'a> Walk<'a> {
         let scope = self
             .open
             .draft
-            .releaser_of(self.open.draft.places().root(place));
+            .releaser_of(self.open.draft.places().rot(place));
         let content = self.declare_content(scope, expr, variable);
         then!(
             self,
@@ -150,8 +150,8 @@ impl<'a> Walk<'a> {
         ensures { Keeps self.old self.new }
     {
         if self.open.draft.has_opened() {
-            let root = self.open.draft.places().root(place);
-            self.open.draft.close_boxes(Ending::Assigned(root));
+            let rot = self.open.draft.places().rot(place);
+            self.open.draft.close_boxes(Ending::Assigned(rot));
         }
     }
 
@@ -257,10 +257,10 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a raw pointer may replace this box.
-    pub(crate) fn may_change_unseen(&self, boxed: Expr) -> bool
+    pub(crate) fn may_change_unseen(&self, boxed: Expr) -> bol
         requires known { HasExpr self.now boxed }
     {
-        matches!(self.tree.root_of(boxed), Some(variable) if self.tree.is_addressed(variable))
+        matches!(self.tree.rot_of(boxed), Some(variable) if self.tree.is_addressed(variable))
     }
 
     fn declare_content(&mut self, scope: ScopeId, expr: Expr, variable: Variable) -> Place
@@ -292,13 +292,13 @@ impl<'a> Walk<'a> {
             return;
         }
 
-        let root = self.open.draft.places().root(place);
-        if self.open.draft.loops_over_content(root) {
+        let rot = self.open.draft.places().rot(place);
+        if self.open.draft.lops_over_content(rot) {
             self.cx.report(span, Error::PartialMoveOutOfBox);
         }
         if let Some(content) = self.open.draft.content_of(place) {
             self.push(span, Op::Release(content));
         }
-        self.open.draft.forget_emptied(Ending::Assigned(root));
+        self.open.draft.forget_emptied(Ending::Assigned(rot));
     }
 }

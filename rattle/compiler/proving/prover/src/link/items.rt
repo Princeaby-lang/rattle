@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a sliced crate exports in place of its theorem: each item's code, and each item's proof.
+//! What a sliced crate exports in place of its theorem: each item's code, and each item's prof.
 
 use super::rules::with_rules;
-use super::{at_all_picked, code_of, described_statics, export_table, facts, proofs, provided};
+use super::{at_all_picked, code_of, described_statics, export_table, facts, profs, provided};
 use crate::Contracts;
 use crate::instances::{Leveled, Own};
 use crate::layers::is_linked;
@@ -18,7 +18,7 @@ use mir::Declaration;
 use statements::list;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// An item, named by its sort, with the items that its MIR, its header and its proof need.
+/// An item, named by its sort, with the items that its MIR, its header and its prof need.
 pub type Needs = Named<IdVec<(), ItemId>>;
 
 /// The uses that all of a crate's items have.
@@ -37,12 +37,12 @@ pub fn code_name(item: &Needs) -> String {
 
 /// A trait has only a header.
 #[never_panics]
-pub fn proof_name(item: &Needs) -> Option<String> {
+pub fn prof_name(item: &Needs) -> Option<String> {
     let sort = item.name().as_str();
     if sort == "trait" {
         return None;
     }
-    Some(format!("{sort}-proof-{:016x}", item.id().to_bits()))
+    Some(format!("{sort}-prof-{:016x}", item.id().to_bits()))
 }
 
 /// The pick for an opaque type that a whole crate's theorem would hide.
@@ -172,7 +172,7 @@ fn define_item(
         None,
     );
 
-    if let Some(name) = proof_name(&item) {
+    if let Some(name) = prof_name(&item) {
         let (instances, mut of_the_host, mut linked) = (whole.instances, Vec::new(), Vec::new());
         for it in &alone.functions {
             of_the_host.append(&mut plan.of_the_host(it.function));
@@ -198,7 +198,7 @@ fn define_item(
         let meanings = instances.meanings(mir);
         let library = Library::Gathered.path(plan.krate());
 
-        let proof = statements::Named::new()
+        let prof = statements::Named::new()
             .with("of_the_host", plan.uses_term(linked, of_the_host))
             .with("provided", provided(plan, mir, instances))
             .with(
@@ -207,13 +207,13 @@ fn define_item(
             )
             .with("exports", export_table(plan, alone, instances, whole.kept))
             .with(
-                "proofs",
-                proofs(plan, &library, alone, instances, whole.opaque.len()),
+                "profs",
+                profs(plan, &library, alone, instances, whole.opaque.len()),
             );
         generated.define(
             &name,
-            plan.for_any(whole.imported, of_logic("ItemProof")),
-            at_all_picked(plan, &library, whole.opaque, proof.into_record()),
+            plan.for_any(whole.imported, of_logic("ItemProf")),
+            at_all_picked(plan, &library, whole.opaque, prof.into_record()),
             None,
         );
     }
@@ -222,7 +222,7 @@ fn define_item(
 
 pub type UsesByItem = BTreeMap<ItemId, Vec<ItemId>>;
 
-/// The items that each one's proof uses.
+/// The items that each one's prof uses.
 #[never_panics]
 pub fn used_by_each(plan: &Plan<'_>, selected: &Selected<'_, '_>) -> UsesByItem {
     let (mut all, mut beside) = (UsesByItem::new(), Vec::new());
@@ -288,7 +288,7 @@ pub fn for_slices(
     generated.pass_on(&library, &Name::new(COMMON_USES));
     for item in items {
         generated.pass_on(&library, &Name::new(&code_name(item)));
-        if let Some(name) = proof_name(item) {
+        if let Some(name) = prof_name(item) {
             generated.pass_on(&library, &Name::new(&name));
         }
     }

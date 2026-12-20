@@ -23,22 +23,22 @@ from Rattle.x64_layout_theory.specs.Lemmas.Building use
     does_call_bare, does_in_line, read_cell, read_real, read_vector, read_xm_real
 from Rattle.x64_layout_theory.specs.Lemmas.Moving use PlacedMove, placed_Moves
 from Rattle.x64_layout_theory.specs.Lemmas.Reaching use same_of
-from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Places use NoRsp, RoomRm, RoomXm
-from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Sparing use OpRoom, Spared
+from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Places use NoRsp, RomRm, RomXm
+from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Sparing use OpRom, Spared
 from Rattle.x64_layout_theory.specs.Running use Does
 from RattleIntegers.Integer use pos, ℤ
-from RattleLemmas.Proofs.Tests use Passes-leb, le_of_Passes-leb
+from RattleLemmas.Profs.Tests use Passes-leb, le_of_Passes-leb
 from RattleLemmas.Widths use of_ℤ, w64
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- a location names a place of the frame
 abbrev pub LocIn : Layout → Loc → Type 0
-LocIn F (Loc.Gpr r) = RoomRm F (Rm.Reg r)
-LocIn F (Loc.Xmm x) = RoomXm F (Xm.Xmm x)
+LocIn F (Loc.Gpr r) = RomRm F (Rm.Reg r)
+LocIn F (Loc.Xmm x) = RomXm F (Xm.Xmm x)
 LocIn F (Loc.In k) = k < F.incoming
 LocIn F (Loc.Out k) = k < F.outgoing
 
@@ -66,7 +66,7 @@ XmmSide fr x =
 pub gpr_side : (fr : Frame) (r : Reg) → RmFits fr.cells (Rm.Reg r) → GprSide fr r
 gpr_side fr r fits = by (leb 32 r.n) refl
   where
-    by : (t : Bool) → leb 32 r.n ≡ t → GprSide fr r
+    by : (t : Bol) → leb 32 r.n ≡ t → GprSide fr r
     by true t =
         let h : 32 ≤ r.n = le_of_Passes-leb 32 r.n (rw t tt) in
         let small = fits h in
@@ -78,7 +78,7 @@ gpr_side fr r fits = by (leb 32 r.n) refl
 pub xmm_side : (fr : Frame) (x : Vreg) → XmFits fr.vectors fr.span (Xm.Xmm x) → XmmSide fr x
 xmm_side fr x fits = by (leb 32 x.n) refl
   where
-    by : (t : Bool) → leb 32 x.n ≡ t → XmmSide fr x
+    by : (t : Bol) → leb 32 x.n ≡ t → XmmSide fr x
     by true t =
         let h : 32 ≤ x.n = le_of_Passes-leb 32 x.n (rw t tt) in
         let small = fits h in
@@ -101,8 +101,8 @@ same_op e = ap moved_op e
 mod _ (F : Layout) (fr : Frame) (apart : Apart F) (cells : F.cells ≡ fr.cells)
     (vectors : F.vectors ≡ fr.vectors) (span : F.span ≡ fr.span) (top : F.top ≡ fr.top) where
   gpr_gpr : (a b : Reg) (o : Op)
-      → RoomRm F (Rm.Reg a)
-      → RoomRm F (Rm.Reg b)
+      → RomRm F (Rm.Reg a)
+      → RomRm F (Rm.Reg b)
       → NoRsp (Rm.Reg a)
       → GprSide fr a
       → GprSide fr b
@@ -121,8 +121,8 @@ mod _ (F : Layout) (fr : Frame) (apart : Apart F) (cells : F.cells ≡ fr.cells)
       absurd (impossible o (rw (ea, eb) at e))
 
   xmm_xmm : (a b : Vreg) (o : Op)
-      → RoomXm F (Xm.Xmm a)
-      → RoomXm F (Xm.Xmm b)
+      → RomXm F (Xm.Xmm a)
+      → RomXm F (Xm.Xmm b)
       → XmmSide fr a
       → XmmSide fr b
       → move_of (place_of fr (Loc.Xmm a)) (place_of fr (Loc.Xmm b)) ≡ Option.some o
@@ -245,7 +245,7 @@ abbrev pub LineOk : (ℕ → Places) → Frame → Layout → LowInst → Type 0
 LineOk π fr F Inst.Nop = Unit {0}
 LineOk π fr F (Inst.Havoc d) = Unit {0}
 LineOk π fr F (Inst.Address d at) = ¬ (d.n ≡ 4)
-LineOk π fr F (Inst.Op o) = OpRoom F o × OpFits F.cells F.vectors F.span o × Spared F o
+LineOk π fr F (Inst.Op o) = OpRom F o × OpFits F.cells F.vectors F.span o × Spared F o
 LineOk π fr F (Inst.Move d s) =
     LocIn F d
     × LocIn F s

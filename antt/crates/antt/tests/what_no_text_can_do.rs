@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A caller of the Rust API (`docs/kernel/interface.md`) can do what no text can: hand a door (an entry point that
-//! admits a declaration) a level that no text spells. The door has to refuse.
+//! A caller of the Rust API (`docs/kernel/interface.md`) can do what no text can: hand a dor (an entry point that
+//! admits a declaration) a level that no text spells. The dor has to refuse.
 
 use antt_elab::session::kernel::judged;
 use antt_terms::data::{DataSig, SortSig};

@@ -8,7 +8,7 @@ from Prim.Native.Nat use log2, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-�
 use Rattle.core.specs.Numbers.Bits as Counts
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.machine.specs.Sizes use size, width
 from Rattle.mid.specs.Ops use compare, compare_floats, un
 from Rattle.mid.types use Cond, UnOp
@@ -25,22 +25,22 @@ use RattleIntegers.Integer as Ours
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Bits use count_leading_zeros, count_ones, count_trailing_zeros, deposit, extract
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Bits.Counting use
+from RattleLemmas.Profs.Bits.Counting use
     count_leading_zeros-le, count_leading_zeros-zero, count_leading_zeros_unique,
     count_ones-le as ones-le, count_ones_step, count_trailing_zeros-le, count_trailing_zeros-zero
-from RattleLemmas.Proofs.Bits.Packing use
+from RattleLemmas.Profs.Bits.Packing use
     deposit-zero, deposit_even, deposit_odd, extract-zero, extract_even, extract_odd
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
-from RattleLemmas.Proofs.Widths use FitsSigned-to_ℤ, to_ℤ-of_ℤ
+from RattleLemmas.Profs.Numbers use div-two-pow-suc
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
+from RattleLemmas.Profs.Widths use FitsSigned-to_ℤ, to_ℤ-of_ℤ
 from RattleLemmas.Widths use bits, bytes, to_ℤ, w64
 from RattleLemmas.Words use sign_extend, swap_bytes, truncate
 from native.Bits use
     log2_self-le, lt-log2_self, two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-add-mod, div-le_self, mod-eq_of_lt, mod-lt, mul_assoc, pow-add, pow-suc
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -278,36 +278,36 @@ values-eval-compare_singles-returns known = elim known.match-cond.branch [
 
 pub values-eval-deposited-overflow_add-word : goal.values-eval-deposited-overflow_add-word-goal
 values-eval-deposited-overflow_add-word known =
-    let place-loop = known.loop-place.invariant in
-    let place-holds = place-loop.holds in
-    let place-starts = place-loop.starts in
-    let place-stays = place-loop.stays in
+    let place-lop = known.lop-place.invariant in
+    let place-holds = place-lop.holds in
+    let place-starts = place-lop.starts in
+    let place-stays = place-lop.stays in
     first_of
       (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
-pub values-eval-deposited-loop-place-preserved :
-    goal.values-eval-deposited-loop-place-preserved-goal
-values-eval-deposited-loop-place-preserved known = elim known.if-mask-eq1.branch [
+pub values-eval-deposited-lop-place-preserved :
+    goal.values-eval-deposited-lop-place-preserved-goal
+values-eval-deposited-lop-place-preserved known = elim known.if-mask-eq1.branch [
   | inl way ↦
-      let place-loop = known.loop-place.invariant in
-      let place-holds = place-loop.holds in
-      let place-starts = place-loop.starts in
-      let place-stays = place-loop.stays in
-      loops.ranged_at (known.loop-place.place + 1) (first_of (grind_qf, grind usual)) (record {
+      let place-lop = known.lop-place.invariant in
+      let place-holds = place-lop.holds in
+      let place-starts = place-lop.starts in
+      let place-stays = place-lop.stays in
+      lops.ranged_at (known.lop-place.place + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
         holds =
-            let left = known.args.n - (known.loop-place.place + 1) in
-            let some : known.args.n - known.loop-place.place ≡ suc left = omega in
-            let rest = deposit left (known.loop-place.bits / 2) (known.loop-place.mask / 2) in
+            let left = known.args.n - (known.lop-place.place + 1) in
+            let some : known.args.n - known.lop-place.place ≡ suc left = omega in
+            let rest = deposit left (known.lop-place.bits / 2) (known.lop-place.mask / 2) in
             let step =
-              bit_added known.loop-place.word known.loop-place.place known.loop-place.bits rest
+              bit_added known.lop-place.word known.lop-place.place known.lop-place.bits rest
                 omega
                 ((simp (known.mask.is, way.word.is, way.bits.is) at
                     (bridge.beside known.mask.result place-holds)).0
                   ).0 in
             let odd =
-              deposit_odd left known.loop-place.bits known.loop-place.mask way.if-mask-eq1.is in
+              deposit_odd left known.lop-place.bits known.lop-place.mask way.if-mask-eq1.is in
             bridge.but known.mask.result (
               simp (known.mask.is, way.word.is, way.bits.is)
                 (rw
@@ -324,15 +324,15 @@ values-eval-deposited-loop-place-preserved known = elim known.if-mask-eq1.branch
                   refl));
       })
   | inr way ↦
-      let place-loop = known.loop-place.invariant in
-      let place-holds = place-loop.holds in
-      let place-starts = place-loop.starts in
-      let place-stays = place-loop.stays in
-      loops.ranged_at (known.loop-place.place + 1) (first_of (grind_qf, grind usual)) (record {
+      let place-lop = known.lop-place.invariant in
+      let place-holds = place-lop.holds in
+      let place-starts = place-lop.starts in
+      let place-stays = place-lop.stays in
+      lops.ranged_at (known.lop-place.place + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
         holds =
-            let l = known.loop-place in
+            let l = known.lop-place in
             let left = known.args.n - (l.place + 1) in
             let some : known.args.n - l.place ≡ suc left = omega in
             let step =
@@ -345,42 +345,42 @@ values-eval-deposited-loop-place-preserved known = elim known.if-mask-eq1.branch
 
 pub values-eval-deposited-returns : goal.values-eval-deposited-returns-goal
 values-eval-deposited-returns known =
-    let place-loop = known.loop-place.invariant in
-    let place-holds = place-loop.holds in
-    let place-starts = place-loop.starts in
-    let place-stays = place-loop.stays in
-    let none : known.args.n - known.loop-place.place ≡ 0 = omega in
-    omega (rw (none, deposit-zero known.loop-place.bits known.loop-place.mask) at place-holds.1)
+    let place-lop = known.lop-place.invariant in
+    let place-holds = place-lop.holds in
+    let place-starts = place-lop.starts in
+    let place-stays = place-lop.stays in
+    let none : known.args.n - known.lop-place.place ≡ 0 = omega in
+    omega (rw (none, deposit-zero known.lop-place.bits known.lop-place.mask) at place-holds.1)
 
 pub values-eval-extracted-overflow_add-word : goal.values-eval-extracted-overflow_add-word-goal
 values-eval-extracted-overflow_add-word known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
     first_of
       (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
-pub values-eval-extracted-loop-counter-preserved :
-    goal.values-eval-extracted-loop-counter-preserved-goal
-values-eval-extracted-loop-counter-preserved known = elim known.if-mask-eq1.branch [
+pub values-eval-extracted-lop-counter-preserved :
+    goal.values-eval-extracted-lop-counter-preserved-goal
+values-eval-extracted-lop-counter-preserved known = elim known.if-mask-eq1.branch [
   | inl way ↦
-      let counter-loop = known.loop-counter.invariant in
-      let counter-holds = counter-loop.holds in
-      let counter-starts = counter-loop.starts in
-      let counter-stays = counter-loop.stays in
-      loops.ranged_at (known.loop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
+      let counter-lop = known.lop-counter.invariant in
+      let counter-holds = counter-lop.holds in
+      let counter-starts = counter-lop.starts in
+      let counter-stays = counter-lop.stays in
+      lops.ranged_at (known.lop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
         holds =
-            let left = known.args.n - (known.loop-counter.counter + 1) in
-            let some : known.args.n - known.loop-counter.counter ≡ suc left = omega in
-            let rest = extract left (known.loop-counter.bits / 2) (known.loop-counter.mask / 2) in
+            let left = known.args.n - (known.lop-counter.counter + 1) in
+            let some : known.args.n - known.lop-counter.counter ≡ suc left = omega in
+            let rest = extract left (known.lop-counter.bits / 2) (known.lop-counter.mask / 2) in
             let step =
-              bit_added known.loop-counter.word known.loop-counter.place known.loop-counter.bits
+              bit_added known.lop-counter.word known.lop-counter.place known.lop-counter.bits
                 rest omega counter-holds.0 in
             let odd =
-              extract_odd left known.loop-counter.bits known.loop-counter.mask way.if-mask-eq1.is in
+              extract_odd left known.lop-counter.bits known.lop-counter.mask way.if-mask-eq1.is in
             bridge.but known.bits.result (
               simp (known.bits.is, known.mask.is, way.word.is, way.place.is)
                 (rw
@@ -392,15 +392,15 @@ values-eval-extracted-loop-counter-preserved known = elim known.if-mask-eq1.bran
                   refl));
       })
   | inr way ↦
-      let counter-loop = known.loop-counter.invariant in
-      let counter-holds = counter-loop.holds in
-      let counter-starts = counter-loop.starts in
-      let counter-stays = counter-loop.stays in
-      loops.ranged_at (known.loop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
+      let counter-lop = known.lop-counter.invariant in
+      let counter-holds = counter-lop.holds in
+      let counter-starts = counter-lop.starts in
+      let counter-stays = counter-lop.stays in
+      lops.ranged_at (known.lop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
         starts = omega;
         stays = grind_qf;
         holds =
-            let l = known.loop-counter in
+            let l = known.lop-counter in
             let left = known.args.n - (l.counter + 1) in
             let some : known.args.n - l.counter ≡ suc left = omega in
             let even = extract_even left l.bits l.mask (omega way.if-mask-eq1.is) in
@@ -411,13 +411,13 @@ values-eval-extracted-loop-counter-preserved known = elim known.if-mask-eq1.bran
 
 pub values-eval-extracted-returns : goal.values-eval-extracted-returns-goal
 values-eval-extracted-returns known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
-    let none : known.args.n - known.loop-counter.counter ≡ 0 = omega in
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
+    let none : known.args.n - known.lop-counter.counter ≡ 0 = omega in
     omega
-      (rw (none, extract-zero known.loop-counter.bits known.loop-counter.mask) at counter-holds.1)
+      (rw (none, extract-zero known.lop-counter.bits known.lop-counter.mask) at counter-holds.1)
 
 step : (word left bytes : ℕ)
     → (word * 256 + bytes % 256) * 256 ^ left + swap_bytes left (bytes / 256)
@@ -431,47 +431,47 @@ none_left bytes = refl
 
 pub values-eval-reversed-overflow_mul-word : goal.values-eval-reversed-overflow_mul-word-goal
 values-eval-reversed-overflow_mul-word known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in omega (power_le known.loop-counter.counter 7 omega)
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in omega (power_le known.lop-counter.counter 7 omega)
 
 pub values-eval-reversed-overflow_add-word : goal.values-eval-reversed-overflow_add-word-goal
 values-eval-reversed-overflow_add-word known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in omega (power_le known.loop-counter.counter 7 omega)
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in omega (power_le known.lop-counter.counter 7 omega)
 
-pub values-eval-reversed-loop-counter-preserved :
-    goal.values-eval-reversed-loop-counter-preserved-goal
-values-eval-reversed-loop-counter-preserved known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
-    loops.ranged_at (known.loop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
+pub values-eval-reversed-lop-counter-preserved :
+    goal.values-eval-reversed-lop-counter-preserved-goal
+values-eval-reversed-lop-counter-preserved known =
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
+    lops.ranged_at (known.lop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let left = known.args.count - (known.loop-counter.counter + 1) in
-          let some : known.args.count - known.loop-counter.counter ≡ suc left = omega in
+          let left = known.args.count - (known.lop-counter.counter + 1) in
+          let some : known.args.count - known.lop-counter.counter ≡ suc left = omega in
           bridge.but known.word.result (
-            simp (known.word.is, known.bytes.is) ((omega (pow-add 256 known.loop-counter.counter 1),
-                  step known.loop-counter.word left known.loop-counter.bytes
+            simp (known.word.is, known.bytes.is) ((omega (pow-add 256 known.lop-counter.counter 1),
+                  step known.lop-counter.word left known.lop-counter.bytes
                     ∙ rw some at counter-holds.1),
                 refl));
     })
 
 pub values-eval-reversed-returns : goal.values-eval-reversed-returns-goal
 values-eval-reversed-returns known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
-    let all : known.loop-counter.counter ≡ known.args.count = omega in
-    let none : known.args.count - known.loop-counter.counter ≡ 0 = omega in
-    (omega (rw none at counter-holds.1, none_left known.loop-counter.bytes),
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
+    let all : known.lop-counter.counter ≡ known.args.count = omega in
+    let none : known.args.count - known.lop-counter.counter ≡ 0 = omega in
+    (omega (rw none at counter-holds.1, none_left known.lop-counter.bytes),
       rw all at counter-holds.0)
 
 pub values-eval-signed_high-returns : goal.values-eval-signed_high-returns-goal

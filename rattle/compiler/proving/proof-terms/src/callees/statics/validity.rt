@@ -11,7 +11,7 @@ use types::{IntTy, Scalar};
 
 const NOT_A_CHAR: &str = "this uses a constant or a static with a `char` that is out of range";
 
-const NOT_A_BOOL: &str = "this uses a constant or a static with a `bool` that is neither 0 nor 1";
+const NOT_A_BOOL: &str = "this uses a constant or a static with a `bol` that is neither 0 nor 1";
 
 const NOT_UTF8: &str = "this uses a constant or a static with a `&str` that isn't UTF-8";
 
@@ -23,7 +23,7 @@ impl<'a> Builder<'a> {
             Scalar::Char if bits > 0x10_ffff || (0xd800 <= bits && bits <= 0xdfff) => self.invalid(
                 NOT_A_CHAR,
             ),
-            Scalar::Bool if bits > 1 => self.invalid(NOT_A_BOOL),
+            Scalar::Bol if bits > 1 => self.invalid(NOT_A_BOOL),
             _ => Ok(()),
         }
     }
@@ -79,16 +79,16 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn is_other_number(scalar: Scalar, ty: mir::Ty) -> bool {
+fn is_other_number(scalar: Scalar, ty: mir::Ty) -> bol {
     match (scalar, ty) {
         (Scalar::Int(IntTy::Usize), mir::Ty::Usize) | (Scalar::Int(IntTy::Isize), mir::Ty::Isize) =>
             false,
-        (Scalar::Int(IntTy::Usize | IntTy::Isize) | Scalar::Bool, mir::Ty::Int(_)) => true,
+        (Scalar::Int(IntTy::Usize | IntTy::Isize) | Scalar::Bol, mir::Ty::Int(_)) => true,
         (Scalar::Int(int), mir::Ty::Int(it)) => {
             int.is_signed() != it.is_signed() || int.mask().count_ones() != it.width()
         }
         (Scalar::Char, mir::Ty::Int(it)) => it.is_signed() || it.width() != 32,
-        (Scalar::Int(_) | Scalar::Char, mir::Ty::Bool | mir::Ty::Usize | mir::Ty::Isize) => true,
+        (Scalar::Int(_) | Scalar::Char, mir::Ty::Bol | mir::Ty::Usize | mir::Ty::Isize) => true,
         _ => false,
     }
 }

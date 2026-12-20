@@ -11,13 +11,13 @@ from RattleChecker.Meaning {𝓁} use
     Laws, Moment, Scene, atom_for, context_at, lifetimes_of, local_for, meaning_of
 from RattleChecker.Places {𝓁} use binding_of, is_bound
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer, in_value
-from RattleChecker.Proofs.Paths.Footprints {𝓁} use Within
-from RattleChecker.Proofs.Paths.Ties {𝓁} use AreTied, Flags
-from RattleChecker.Proofs.Planting {𝓁} use Bare, bare, planted
-pub from RattleChecker.Proofs.Planting {𝓁} use depth_for, depth_is, full_depth
-from RattleChecker.Proofs.Planting.Pinned {𝓁} use local_tree, pinned_bare
-from RattleChecker.Proofs.Regions {𝓁} use entered_lifetime, live_of
-from RattleChecker.Proofs.Tests {𝓁} use Listed
+from RattleChecker.Profs.Paths.Fotprints {𝓁} use Within
+from RattleChecker.Profs.Paths.Ties {𝓁} use AreTied, Flags
+from RattleChecker.Profs.Planting {𝓁} use Bare, bare, planted
+pub from RattleChecker.Profs.Planting {𝓁} use depth_for, depth_is, full_depth
+from RattleChecker.Profs.Planting.Pinned {𝓁} use local_tree, pinned_bare
+from RattleChecker.Profs.Regions {𝓁} use entered_lifetime, live_of
+from RattleChecker.Profs.Tests {𝓁} use Listed
 from RattleChecker.Rules.Flags {𝓁} use has_flag
 from RattleChecker.Rules.StepRules {𝓁} use step_rule
 from RattleChecker.Steps {𝓁} use Binding, Case, Resident, State, Step, Variable
@@ -35,12 +35,12 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Values use bool_type
+from RattleOwnership.Values use bol_type
 from RattleSep.Statements.Control {𝓁} use
     Focus, Position, Stack, about, advance_by, before_body, to_go_on
 from RattleSep.Statements.Symbolic use Assigned, local_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, forget, second
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, forget, second
 from RattleTyping.Context {𝓁} use
     Context, Derivation, Evaluated, Holding, Variables, held_by, variable_in
 from RattleTyping.Holder {𝓁} use Cell
@@ -48,8 +48,8 @@ from RattleTyping.Holders.Shell {𝓁} use leaf, shares_nothing
 from RattleTyping.Loans {𝓁} use Atoms, Fits, Key, Loans
 from RattleTyping.Skeleton {𝓁} use undivided
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -71,17 +71,17 @@ abbrev pub with_address : Option Variable → Pointer → Around → Around
 with_address none _ around = around
 with_address (some x) p around = record around { slots = λ y. cond (eqb y x) p (around.slots y) }
 
-abbrev pub site_for : (is_in_memory : Bool) → Pointer → Value → Site
+abbrev pub site_for : (is_in_memory : Bol) → Pointer → Value → Site
 site_for true p _ = at_pointer p
 site_for false _ value = in_value value
 
--- A position that the proof may have gone on from, by steps that do nothing.
+-- A position that the prof may have gone on from, by steps that do nothing.
 abbrev pub ahead : ⦃R : Resources⦄ (n : ℕ) → Focus → Stack → Position
 ahead n focus stack = advance_by (suc n) (about focus stack)
 
 abbrev pub FlagsIn : Tables → Assigned → (owner : Variable) → Flags
 FlagsIn P A x flag =
-    is_flag_of P x flag.0 ≡ true → local_value A flag.0 ≡ some (bool_type, Value.bool flag.1)
+    is_flag_of P x flag.0 ≡ true → local_value A flag.0 ≡ some (bol_type, Value.bol flag.1)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub record World : Type (𝓁 + 1) where
@@ -109,7 +109,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     abbrev pub context_of : State → Around → World → List Evaluated → Context
     context_of s around W operands = context_at Z (moment_of s around W operands)
 
-    -- Which case a variable is in, and what its locals hold. This much fits in a loop's ghost.
+    -- Which case a variable is in, and what its locals hold. This much fits in a lop's ghost.
     pub record Seat (slot : Pointer) (A : Assigned) (x : Variable) (b : Binding) : Type 0 where
       pub value : Value
       pub case : Case
@@ -117,7 +117,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       pub local :
           has_a_local Z.tables b.is_in_memory b.kind.type ≡ true
           → local_value A x ≡ some (local_for Z b.is_in_memory slot b.kind.type value)
-      pub flags : (flag : ℕ × Bool) → has_flag case.flags flag ≡ true → FlagsIn Z.tables A x flag
+      pub flags : (flag : ℕ × Bol) → has_flag case.flags flag ≡ true → FlagsIn Z.tables A x flag
       -- Nothing else is moved or broken.
       pub damage : Loans
       pub ties : AreTied (FlagsIn Z.tables A x) damage case.ties

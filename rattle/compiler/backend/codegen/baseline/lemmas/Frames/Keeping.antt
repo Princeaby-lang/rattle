@@ -13,11 +13,11 @@ from Rattle.x64_refinement.specs.Internal.Frame use
     IsHoused, Plan, Repr, Shapes, has_home, is_far, is_fixed, is_kept, is_large, is_lent, is_placed,
     is_scalar, local_repr, may_lend, no_repr, repr_of, scalar_repr, type_repr
 from Rattle.x64_refinement.specs.Lemmas.Invariant use housed_repr
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Syntax use Ty, local_types
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -61,13 +61,13 @@ repr_at shapes types local =
     repr_of shapes (elim (get_elem? types local) [ some ty ↦ ty | none ↦ Ty.unit ])
 
 abbrev pub elided :
-    (room : ℕ) (types : ℕ → Repr) (placed : List Bool) (key : Option ℕ) (local : ℕ) → Bool
-elided room types placed key local =
-    cond (eqb room 0 && not (is_scalar (types local))) (marked placed local) (is_key key local)
+    (rom : ℕ) (types : ℕ → Repr) (placed : List Bol) (key : Option ℕ) (local : ℕ) → Bol
+elided rom types placed key local =
+    cond (eqb rom 0 && not (is_scalar (types local))) (marked placed local) (is_key key local)
 
-mod _ (plan : Plan) (placed : List Bool) (key : Option ℕ)
+mod _ (plan : Plan) (placed : List Bol) (key : Option ℕ)
     (is_so : (local : ℕ)
-      → plan.is_elided local ≡ elided plan.room (type_repr plan) placed key local) where
+      → plan.is_elided local ≡ elided plan.rom (type_repr plan) placed key local) where
   pub has_its_key : HasKey plan key
   has_its_key = record { each = λ local is_other. grind_qf only (is_so local, is_other) }
 
@@ -77,9 +77,9 @@ mod _ (plan : Plan) (placed : List Bool) (key : Option ℕ)
   aggregates (scalar_repr _) = (λ never. absurd (cc only never), λ never. absurd (cc only never))
   aggregates _ = (λ _. refl, λ _. refl)
 
-  mod _ (alone : (placed ≡ []) ⊎ ((plan.room ≡ 0) × (plan.spare ≡ []))) (local : ℕ) where
-    abbrev is_free : Bool
-    is_free = eqb plan.room 0 && eqb (length plan.spare) 0 && plan.is_elided local
+  mod _ (alone : (placed ≡ []) ⊎ ((plan.rom ≡ 0) × (plan.spare ≡ []))) (local : ℕ) where
+    abbrev is_free : Bol
+    is_free = eqb plan.rom 0 && eqb (length plan.spare) 0 && plan.is_elided local
 
     as_marked : is_scalar (type_repr plan local) ≡ false → is_free ≡ marked placed local
     as_marked other = elim alone [
@@ -91,7 +91,7 @@ mod _ (plan : Plan) (placed : List Bool) (key : Option ℕ)
           grind_qf only (is_so local, it.0, no_spares, other)
     ]
 
-    if_suits : (suits : Bool)
+    if_suits : (suits : Bol)
         → (suits ≡ true → is_scalar (type_repr plan local) ≡ false)
         → (is_free && suits) ≡ (marked placed local && suits)
     if_suits true other = rw (as_marked (other refl))
@@ -114,7 +114,7 @@ mod _ (plan : Plan) (placed : List Bool) (key : Option ℕ)
     lends = grind_qf only (if_suits _ (aggregates (type_repr plan local)).1)
 
   pub has_its_marks :
-      (placed ≡ []) ⊎ ((plan.room ≡ 0) × (plan.spare ≡ [])) → AreAllMarked plan placed
+      (placed ≡ []) ⊎ ((plan.rom ≡ 0) × (plan.spare ≡ [])) → AreAllMarked plan placed
   has_its_marks alone =
       let count = length-append plan.f.parameters plan.f.variables in
       let large = is_large (repr_of plan.shapes plan.f.result) in

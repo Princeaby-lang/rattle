@@ -4,7 +4,7 @@
 -- A key is the bits of a time, and the least key has the least time.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.fast.crate.proofs.Light.Tests use split
+from Rattle.fast.crate.profs.Light.Tests use split
 from Rattle.kernel.specs.Steps use LANES, PARTS, Words, across, count, first, least, nearest, search
 from Rattle.kernel.specs.Tests use
     Numbers, ball_time, bits, box_time, crossing, float, middle, square
@@ -13,23 +13,23 @@ from Rattle.lemmas.specs.Floats use IsFinite, real
 use Rattle.optics.specs.Space as Real
 from Rattle.optics.specs.Space use ℝ_field
 from RattleFloats.Ieee use fits
-from RattleFloats.Proofs.FloatOps use HasVal-of_HasValue
-from RattleFloats.Proofs.Fractions use //_mono
-from RattleFloats.Proofs.Real use rat_mono
+from RattleFloats.Profs.FloatOps use HasVal-of_HasValue
+from RattleFloats.Profs.Fractions use //_mono
+from RattleFloats.Profs.Real use rat_mono
 from RattleFloats.Support.Numbers use T
 from RattleFloats.Value use val
 from RattleIeee.Arithmetic use sqrt
 from RattleIeee.Bits use of_bits, of_fields
 from RattleIeee.Float use Float, binary32, canonicalize, nan, neg
 from RattleIeee.Round use odd
-from RattleSep.Proofs.Ieee.Bits use of_bits-to_bits
-from RattleSep.Proofs.Ieee.Exact use odd_sign
-from RattleSep.Proofs.Ieee.Fits use mul_add-fits, sub-fits
-from RattleSep.Proofs.Ieee.Numbers use pow_mono
-from native.Bool use eqb, leb, ltb
+from RattleSep.Profs.Ieee.Bits use of_bits-to_bits
+from RattleSep.Profs.Ieee.Exact use odd_sign
+from RattleSep.Profs.Ieee.Fits use mul_add-fits, sub-fits
+from RattleSep.Profs.Ieee.Numbers use pow_mono
+from native.Bol use eqb, leb, ltb
 from native.Nat use mul-le-mul
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -105,7 +105,7 @@ keys_sort a b order h k = rat_mono (val (float a)) (val (float b)) (
 abbrev pub IsKey : Float → Type 0
 IsKey t = (bits t < 2 ^ 31) × (float (bits t) ≡ t)
 
-either_way : (P : Float → Type 0) (test : Bool) (a b : Float) → P a → P b → P (cond test a b)
+either_way : (P : Float → Type 0) (test : Bol) (a b : Float) → P a → P b → P (cond test a b)
 either_way _ true _ _ h _ = h
 either_way _ false _ _ _ k = k
 
@@ -178,7 +178,7 @@ mod _ {ℓ} {A : Type 0} (P : (ℕ → Type 0) → A → Type ℓ) (f : A → A 
     has : (lane : ℕ) → lane < LANES → Lanes lane → Set lane
     holds : P Set x
 
-  parts : (alone : Bool) (k : ℕ)
+  parts : (alone : Bol) (k : ℕ)
       → (LANES ≡ cond alone 8 16) × (k < 8)
       → Gathers (λ lane. lane % 8 ≡ k) (cond alone (a k) (f (a k) (a (k + 8))))
   parts true k _sizes = record {
@@ -212,17 +212,17 @@ mod _ {ℓ} {A : Type 0} (P : (ℕ → Type 0) → A → Type ℓ) (f : A → A 
       let all = join (join (pair 0) (pair 2)) (join (pair 1) (pair 3)) in
       (all.Set, λ lane few. all.has lane few (omega only), all.holds)
 
-searched : (f : ℕ → Bool) (lane later j : ℕ)
+searched : (f : ℕ → Bol) (lane later j : ℕ)
     → (lane ≤ j) × (j ≤ lane + later) × (f j ≡ true)
     → (search f lane later ≤ j) × (f (search f lane later) ≡ true)
 unfolding search
 searched _ _ zero _ h = grind_qf only h
 searched f lane (suc later) j h = grind_qf only (h, searched f (lane + 1) later j)
 
-abbrev Occurs : (ℕ → Bool) → Type 0
+abbrev Occurs : (ℕ → Bol) → Type 0
 Occurs f = (j : ℕ) × ((j < LANES) × (f j ≡ true))
 
-found : (f : ℕ → Bool) → Occurs f → (first f < LANES) × (f (first f) ≡ true)
+found : (f : ℕ → Bol) → Occurs f → (first f < LANES) × (f (first f) ≡ true)
 found f (j, h) = grind_qf only (h, searched f 0 (LANES - 1) j)
 
 pub least_below : (keys : Words) (lane : ℕ) → lane < LANES → least keys ≤ keys lane
@@ -242,7 +242,7 @@ nearest_is keys =
         λ _ _ a b h k. split (ltb a b) (λ is. rw is h) λ is. rw is k).2 in
     grind_qf only (found (λ lane. eqb (least keys) (keys lane)) occurs)
 
-pub some_lane : (f : ℕ → Bool) → 0 < count f → (first f < LANES) × (f (first f) ≡ true)
+pub some_lane : (f : ℕ → Bol) → 0 < count f → (first f < LANES) × (f (first f) ≡ true)
 unfolding count
 some_lane f some =
     let (_, _, occurs) =
@@ -252,7 +252,7 @@ some_lane f some =
           split (ltb 0 a) (λ is. h (grind_qf only is)) λ is. k (grind_qf only (is, sum)) in
     found f (occurs some)
 
-pub counted : (f : ℕ → Bool) (j k : ℕ)
+pub counted : (f : ℕ → Bol) (j k : ℕ)
     → (j < LANES) × (f j ≡ true)
     → (k < LANES) × (f k ≡ true)
     → (0 < count f) × (count f < 2 → j ≡ k)

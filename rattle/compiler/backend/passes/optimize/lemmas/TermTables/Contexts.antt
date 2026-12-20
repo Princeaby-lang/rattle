@@ -13,15 +13,15 @@ from Rattle.mir_optimizer.specs.Terms use
 from Rattle.mir_optimizer.types use terms-node-Head as Head, terms-node-Node as Node
 from RattleDenotation.Context use Context, concrete
 from RattleLanguage.Options use all, bind, is_some, traverse
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Term, Ty, array, const_term, generic, impl_term, maybe_uninit, named_term, simd, type_term
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, a_const, add_terms, array_of, concrete_term, concrete_type,
-    instance_of, lookup, maybe_uninit_of, simd_of, to_args, witness_of
+    instance_of, lokup, maybe_uninit_of, simd_of, to_args, witness_of
 from native.List use length, length-append
-from std.Bool use false, false≢true, true, ◌&&◌
+from std.Bol use false, false≢true, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -29,7 +29,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 earlier_value : (values : Environment)
     → all is_some values ≡ true
     → (term : ℕ) → term < length values
-    → (value : Concrete) × ((more : Environment) → lookup (values ++ more) term ≡ some value)
+    → (value : Concrete) × ((more : Environment) → lokup (values ++ more) term ≡ some value)
 earlier_value [] _ _ below = absurd omega
 earlier_value (none ∷ _) p _ _ = absurd (false≢true p)
 earlier_value (some value ∷ _) _ zero _ = (value, λ _. refl)
@@ -39,7 +39,7 @@ earlier_values : (values : Environment)
     → all is_some values ≡ true
     → (terms : List ℕ) → All (λ term. term < length values) terms
     → (found : List Concrete) × ((more : Environment)
-        → traverse (lookup (values ++ more)) terms ≡ some found)
+        → traverse (lokup (values ++ more)) terms ≡ some found)
 earlier_values _ _ [] _ = ([], λ _. refl)
 earlier_values values p (term ∷ rest) below =
     let (value, first) = earlier_value values p term below.0 in
@@ -48,7 +48,7 @@ earlier_values values p (term ∷ rest) below =
       λ more i. bind (first more i) λ it. bind (others more i) λ later. some (it ∷ later))
 
 next_value : (values : Environment) (value : Concrete) (more : Environment)
-    → lookup (values ++ (some value ∷ more)) (length values) ≡ some value
+    → lokup (values ++ (some value ∷ more)) (length values) ≡ some value
 next_value [] _ _ = refl
 next_value (_ ∷ rest) value more = next_value rest value more
 
@@ -129,7 +129,7 @@ mod _ (declarations : Declarations) (target : declarations.target ≡ x86_64) wh
           {y = length values} omega below) in
       let (value, term, evaluates, is_made) =
         as_term (with_values values) target first.arguments found
-          ((λ i. traverse (lookup (sym (append-nil values) i)) first.arguments) ∙ are_found [])
+          ((λ i. traverse (lokup (sym (append-nil values) i)) first.arguments) ∙ are_found [])
           first.head is_head in
       let longer = values ++ [ some value ] in
       let shift : (i : ℕ) → length longer + i ≡ length values + suc i =
@@ -139,8 +139,8 @@ mod _ (declarations : Declarations) (target : declarations.target ≡ x86_64) wh
           subst (λ n. IsHead it.head × All (λ argument. argument < n) it.arguments) (sym (shift i))
             (in_order (suc i) it p) in
       let whole = values ++ (some value ∷ more) in
-      let is_next : lookup whole (length values + 0) ≡ some value =
-        ap (lookup whole) omega ∙ next_value values value more in
+      let is_next : lokup whole (length values + 0) ≡ some value =
+        ap (lokup whole) omega ∙ next_value values value more in
       (term ∷ terms, some value ∷ more,
         (λ i. adding terms (values ++ [ evaluates i ]))
           ∙ added

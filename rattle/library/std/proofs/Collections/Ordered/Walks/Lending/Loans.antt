@@ -37,11 +37,11 @@ from RattleOwnership.Values use IsPlace, pointer_of, type_size
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc, assoc', first, forget, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Builtin.Mutable {𝓁} use mut_in
@@ -50,7 +50,7 @@ from RattleTypes.Builtin.Pointers {𝓁} use points_has_block, same_pointer
 from RattleTypes.Builtin.Shared {𝓁} use lent_place, place_lent, ref_in, ref_out
 from RattleTypes.Observing use observed_always, observed_both, observed_mono
 from RattleTypes.Rules.Borrows {𝓁} use borrow_iff, borrow_shorter
-from RattleTypes.Rules.Ownership {𝓁} use from_borrow, look, share, unpack
+from RattleTypes.Rules.Ownership {𝓁} use from_borrow, lok, share, unpack
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from native.List use drop, take
 from std.List use List, [], map, zip, zip_with, ◌++◌, ◌∷◌
@@ -127,8 +127,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   loans_shorter _ _ _ [] = itself
   loans_shorter K V less (_ ∷ rest) =
       mono
-        (mono (for_each λ z. choosing _ z (borrow_shorter _ less))
-          (for_each λ z. choosing _ z (mono itself (borrow_shorter _ less))))
+        (mono (for_each λ z. chosing _ z (borrow_shorter _ less))
+          (for_each λ z. chosing _ z (mono itself (borrow_shorter _ less))))
         (loans_shorter K V less rest)
 
   -- A pointer's model forgets nothing that a place depends on.
@@ -143,8 +143,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           aligned = rw address it.place.aligned; not_null = rw address it.place.not_null;
           in_space = rw address it.place.in_space;
         } in
-        choosing _ b (
-          choosing _ (record { place = is_place; typed = it.typed; decodes = it.decodes; are_bytes = it.are_bytes })
+        chosing _ b (
+          chosing _ (record { place = is_place; typed = it.typed; decodes = it.decodes; are_bytes = it.are_bytes })
             (forget ⨾ along (λ size. bytes_at whole q size b) (sym empty)))
     | inr any ↦ by do
         from [ "bytes" ]
@@ -153,17 +153,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   ]
 
   same_place : (T : Name) (m : Model) (p q : Pointer) → pointer_model q ≡ pointer_model p → place T m p ⊢ place T m q
-  same_place T _ p q alike = for_each λ v. choosing _ v (mono (same_bytes (concrete_of T) p q v alike) itself)
+  same_place T _ p q alike = for_each λ v. chosing _ v (mono (same_bytes (concrete_of T) p q v alike) itself)
 
   abbrev pub HasAddresses : Type (𝓁 + 1)
   HasAddresses = Defines types.collections-btree_map-lending-Address-head.id λ _. address
 
   mod _ ⦃B : HasBuiltins⦄ (defined : HasAddresses) {κ : Lifetime} (τ : Token)
       (lasts : τ.lifetime ⊑ κ) (T : Name) (m : Model) (v : Value) where
-    look_address : own (Ref κ (AddressOf T)) m v ∗ alive τ ⇛ truth (IsAt m (pointer_of v)) ∗ alive τ
-    look_address =
+    lok_address : own (Ref κ (AddressOf T)) m v ∗ alive τ ⇛ truth (IsAt m (pointer_of v)) ∗ alive τ
+    lok_address =
         entailed (mono (ref_out κ (AddressOf T) m v) itself)
-        ▸ look (concrete_of T) τ m (pointer_of v) _ defined _ lasts λ b _ _. record {
+        ▸ lok (concrete_of T) τ m (pointer_of v) _ defined _ lasts λ b _ _. record {
           begins = λ _ G σ inside _.
               from_borrow {Fact = ⊥} G σ _ inside (for_each λ w. second _ ⨾ unpack _ m w defined b λ _ _. itself)
               ▸ entailed (for_each λ never. absurd never);
@@ -177,7 +177,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let p = pointer_of v
       let key = right_of m
       begin [ "key", "rest" ]
-      update [ "rest" ] [ "is", "alive" ] look_address
+      update [ "rest" ] [ "is", "alive" ] lok_address
       is ← obtain "is" itself
       z ← obtain "key" itself
       update [ "key", "alive" ] [ "key", "alive" ] (
@@ -193,13 +193,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     value_at = by do
       let p = pointer_of v
       begin [ "value", "rest" ]
-      update [ "rest" ] [ "is", "alive" ] look_address
+      update [ "rest" ] [ "is", "alive" ] lok_address
       is ← obtain "is" itself
       z ← obtain "value" itself
       have [ "value" ] [ "name", "value" ] itself
       update [ "value", "alive" ] [ "value", "alive" ] (
           borrow_iff emp τ (freferent T (name_in m) z.0) (freferent T (name_in m) p) lasts
-            (for_each λ x. choosing _ x (mono (same_place T x z.0 p (sym is ∙ z.1)) itself))
-            (for_each λ x. choosing _ x (mono (same_place T x p z.0 (sym z.1 ∙ is)) itself)))
+            (for_each λ x. chosing _ x (mono (same_place T x z.0 p (sym is ∙ z.1)) itself))
+            (for_each λ x. chosing _ x (mono (same_place T x p z.0 (sym z.1 ∙ is)) itself)))
       have [ "name", "value" ] [ "value" ] (mut_in κ T (mut (name_in m) (as_lent m)) v)
       finish [ "value", "alive" ] itself

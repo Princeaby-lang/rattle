@@ -45,17 +45,17 @@ from RattleLanguage.Floats use some_nan
 from RattleLanguage.Layout use Layout, scalar_layout
 from RattleLanguage.Operators use constant_value, reinterpreted_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use Local, Operand, Rvalue, Ty, assign, constant, copy
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar
 from RattleLanguage.Value use Value, bits_type, byte, eqb_IntTy, fits, no_provenance, uninit
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
 from native.Nat use pow-le-pow_right
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -113,7 +113,7 @@ mod _ (declarations : Declarations) (is_x86 : declarations.target ≡ x86_64) wh
       → IsScalar value
       → it.layout.size ≤ 16
   scalar_size Value.unit _ it _ = omega only (encoded_as Ty.unit _ it refl refl).1
-  scalar_size (Value.bool _) _ it _ = omega only (encoded_as Ty.bool _ it refl refl).1
+  scalar_size (Value.bol _) _ it _ = omega only (encoded_as Ty.bol _ it refl refl).1
   scalar_size (Value.int ty _) _ it _ =
       let size = (encoded_as (Ty.int ty) _ it refl refl).1 in grind_qf only size
   scalar_size (Value.float format _) _ it _ =
@@ -272,7 +272,7 @@ mod _ (it : Run) where
 
   -- The code gets to its end if each state has what it needs, and MIR stands still.
   abbrev pub Calculates :
-      Taken → (from to : Code) → Word → (needs : Regs → Bool) (result : Regs → ℕ) → Type 1
+      Taken → (from to : Code) → Word → (needs : Regs → Bol) (result : Regs → ℕ) → Type 1
   Calculates taken from to word needs result =
       (known : Known) (now : MirState) (tree : Computation)
       → ((regs : Regs) (bytes : Bytes) → Shows it known now regs bytes → needs regs ≡ true)
@@ -281,7 +281,7 @@ mod _ (it : Run) where
 
 pub evaluation_rule :
     (it : Run) (scope : Scope) (targets : List ℕ) (taken : Taken) (from to : Code) (target : Local)
-    (rvalue : Rvalue) (register : ℕ) (word : Word) (needs : Regs → Bool) (result : Regs → ℕ)
+    (rvalue : Rvalue) (register : ℕ) (word : Word) (needs : Regs → Bol) (result : Regs → ℕ)
     → (scope.depth ≤ taken.depth) × (taken.depth ≤ it.call.scene.area)
     → scope.owned target ≡ none
     → IsOneAction rvalue
@@ -398,9 +398,9 @@ mod _ (it : Run) (scope : Scope) (targets : List ℕ) (taken : Taken) (from to :
       → DoesStatement it scope targets (assign target rvalue) from to
   like_rule rvalue is_plain gives =
       giving_rule it scope targets taken from to target rvalue IsCopy fits is_free is_plain gives
-        λ known now new (value, found, is_like) inner ty any_bytes room settled exists is_typed.
+        λ known now new (value, found, is_like) inner ty any_bytes rom settled exists is_typed.
           let (other, is_image, _, _, _) = image_of_typed it.context new ty is_typed in
-          copies known now value new found (is_like other is_image) inner ty any_bytes room settled
+          copies known now value new found (is_like other is_image) inner ty any_bytes rom settled
             exists is_typed
 
   pub copy_rule : DoesStatement it scope targets (assign target (Rvalue.operand source)) from to
@@ -463,8 +463,8 @@ mod _ (it : Run) (scope : Scope) (targets : List ℕ) (taken : Taken) (from to :
   chosen _ _ _ _ _ = tt
 
   pub choice_rule : (format : Format)
-      → DoesStatement it scope targets (assign target (Rvalue.choose_bits format source)) from to
-  choice_rule format = like_rule (Rvalue.choose_bits format source) tt λ known now settled.
+      → DoesStatement it scope targets (assign target (Rvalue.chose_bits format source)) from to
+  choice_rule format = like_rule (Rvalue.chose_bits format source) tt λ known now settled.
       unless_none (CanGive (IsCopy known)) tt
         (read_as it.context known.locals (Ty.maybe_nan format) source) with_bits
         λ value is_typed.
@@ -485,7 +485,7 @@ pub copies_by_move :
         (Mid.plain (Inst.Move (record { id = register }) word) ∷ to.0, to.1)
         to target source
 copies_by_move it taken to target source register word is_word has_home is_short known now value new
-      found is_like scope ty any_bytes room settled =
+      found is_like scope ty any_bytes rom settled =
     let program = it.context.declarations in
     let (is_scalar, fits) = is_short scope known now value settled found in
     let either : (has_word value ≡ true → has_word new ≡ true)
@@ -522,4 +522,4 @@ copies_by_move it taken to target source register word is_word has_home is_short
               let alike : provenance_of new ≡ provenance_of value =
                 cc only (each 0 (omega only (has_bytes, size))) in
               subst⁻¹ (Public (this it) now) alike (shown now regs bytes shows).1))
-      scope ty any_bytes room settled
+      scope ty any_bytes rom settled

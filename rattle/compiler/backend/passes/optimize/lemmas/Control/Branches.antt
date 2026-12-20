@@ -26,17 +26,17 @@ from Rattle.mir_optimizer.specs.Traversal.Writing use
 from Rattle.mir_optimizer.types use
     passes-control-arms-Arms as Arms, passes-control-arms-Open as Open,
     passes-control-points-Around as Around, walk-Branch as Branch
-from RattleLanguage.Proofs.Options use All, index_in_bounds
+from RattleLanguage.Profs.Options use All, index_in_bounds
 from RattleLanguage.Syntax use Body, Statement, arm, skip, switch, ◌⨾◌
 from RattleMirOptimizer.Control use
     Implements, IsBranch, Point, bodies_of, branches, drops_branch, falls, is_cond, is_switch,
     joins, start_of, with_bodies as with_each
 from RattleMirOptimizer.Copying use are_empty, is_skip
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use
     drop, get_elem?, get_elem?-eq-get_or, get_or, get_or-append, get_or-append_right,
     get_or-eq_default, get_or-set-ne, get_or-set_same, length, length-append, length-map, set
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some, some as Some, some-injective
@@ -103,7 +103,7 @@ skipped : (body : Body) → is_skip body ≡ true → body ≡ skip
 skipped skip _ = refl
 skipped _ never = absurd (false≢true never)
 
-both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true a b = grind_qf
 
 all_skipped : (last : Packed) (keyed : List Arm) (arms : List Body)
@@ -132,7 +132,7 @@ mod _ (n : ℕ) (end next : Point) (blocks exits : ℕ → Point) (arms : List B
   kept_or_dropped : {statement : Statement} {sources : List Body} {rebuild : (ℕ → Body) → Statement}
       → IsBranch statement sources rebuild
       → EachArm sources
-      → (is_empty : Bool) → (is_empty ≡ true → (i : ℕ) → i < length sources → nth arms i ≡ skip)
+      → (is_empty : Bol) → (is_empty ≡ true → (i : ℕ) → i < length sources → nth arms i ≡ skip)
       → Implements n end blocks
           (start_of n (statement ⨾ skip) next exits)
           (cond is_empty skip (rebuild (nth arms) ⨾ skip))
@@ -224,7 +224,7 @@ no_arms {arms} none_yet (within, same) = record {
 }
 
 pub adds_arm :
-    {old inside : State} {out : Body} {goes_on : Bool} {before after : Arms} (with_new : Body)
+    {old inside : State} {out : Body} {goes_on : Bol} {before after : Arms} (with_new : Body)
     (around : Around) (first_point : Option ℕ) (source : Body) (fall : ℕ)
     → (with_new ≡ skip) × (out ≡ old.out)
     → ClosesArm before after goes_on inside.out
@@ -354,7 +354,7 @@ writes_branch {old} {new} {around} {fall} {arms} {statement} {it} _ is so_far al
             ])
           let which : index < length (arms_of statement) ⊎ length (arms_of statement) ≤ index =
               omega only counted in
-            let at_test = λ (test : Bool). cond test (source reading index) end in
+            let at_test = λ (test : Bol). cond test (source reading index) end in
             elim which [
               | inl short ↦
                   same_point around.storages (ap at_test ((ltb-eq-true_iff _ _).1 short)) end blocks

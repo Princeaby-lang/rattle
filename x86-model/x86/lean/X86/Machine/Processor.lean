@@ -31,7 +31,7 @@ inductive Status
   | running (entry : EntryPoint) (rest : Prog Regs)
 
 /-- The processor has requests left to make. -/
-def Status.asking : Status → Bool
+def Status.asking : Status → Bol
   | .running _ (.ask _ _) => true
   | _ => false
 
@@ -80,11 +80,11 @@ def ProcessorEvent.access : ProcessorEvent → Option MemEvent
   | .tau | .platform _ _ | .receive _ | .commit _ _ | .raise _ | .interrupt _ | .early _
   | .evict => none
 
-def ProcessorEvent.isLocal : ProcessorEvent → Bool
+def ProcessorEvent.isLocal : ProcessorEvent → Bol
   | .tau | .commit _ _ | .raise _ | .interrupt _ | .early _ | .evict => true
   | .memory _ | .platform _ _ | .receive _ | .speculative _ => false
 
-def ProcessorEvent.isWalkUpdate : ProcessorEvent → Bool
+def ProcessorEvent.isWalkUpdate : ProcessorEvent → Bol
   | .memory (.walkUpdate _) => true
   | .tau | .memory _ | .platform _ _ | .receive _ | .commit _ _ | .raise _ | .interrupt _
   | .speculative _ | .early _ | .evict => false
@@ -92,12 +92,12 @@ def ProcessorEvent.isWalkUpdate : ProcessorEvent → Bool
 /-! ## When an interrupt is let in -/
 
 /-- The events for guest mode that end a stop. SDM 3C 29.7.2. -/
-def Stop.endedBy : Stop → Arrival → Bool
+def Stop.endedBy : Stop → Arrival → Bol
   | .halted, x | .waiting _, x => x != .sipi
   | .shutdown, x => [.init, .nmi, .virtualNmi, .preemption].contains x
   | .waitForSipi, x => x == .sipi
 
-def Stop.accepts : Stop → Accepted → Bool
+def Stop.accepts : Stop → Accepted → Bol
   | s, .diverted x => s.endedBy x
   | _, .init | .halted, .deliver _ | .waiting _, .deliver _ => true
   | .waitForSipi, .sipi _ | .shutdown, .ignoredInit => true
@@ -106,15 +106,15 @@ def Stop.accepts : Stop → Accepted → Bool
 
 /-- Whether the event is let in. Between instructions only the listed events are handed to guest
 mode, whose virtual events and timer wait for the start of the next instruction. -/
-def Status.accepts : Status → Accepted → Bool
-  | .ready, .diverted x => [.init, .nmi, .interrupt, .doorbell].contains x
+def Status.accepts : Status → Accepted → Bol
+  | .ready, .diverted x => [.init, .nmi, .interrupt, .dorbell].contains x
   | .ready, .init | .ready, .deliver _ | .ready, .user => true
   | .ready, .ignoredInit | .ready, .sipi _ | .running _ _, _ => false
   | .stopped s, e => s.accepts e
 
 /-! ## Translations and virtual machines -/
 
-def Req.lookup : Req → Option Lookup
+def Req.lokup : Req → Option Lokup
   | .translate la acc => some (.linear la acc)
   | .translatePhysical a kind => some (.physical a kind)
   | _ => none
@@ -124,7 +124,7 @@ namespace Processor
 def changeTlb (c : Processor) (v : TlbOp) : Processor :=
   { c with mmu := c.mmu.change c.regs.paging v }
 
-def answerVirt (c : Processor) (isRam : PAddr → Bool) : (q : VirtReq) → q.Ans
+def answerVirt (c : Processor) (isRam : PAddr → Bol) : (q : VirtReq) → q.Ans
   | .notify _ => ()
   | .isRam a => isRam a
   | .unflushed => c.guestTlb.clashes c.regs.paging

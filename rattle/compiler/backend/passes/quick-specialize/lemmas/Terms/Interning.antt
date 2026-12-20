@@ -37,14 +37,14 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, a_const, array_of, concrete_type, maybe_uninit_of, scalar, simd_of
-from RattleLemmas.Proofs.Tests use both_false, lt_of_ltb, ltb_of_lt
+from RattleLemmas.Profs.Tests use both_false, lt_of_ltb, ltb_of_lt
 from RattleLists.Cases use either_true
 from RattleLists.Ends use is_empty
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use drop, get_elem?, get_elem? as slice_get, length, take
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some
@@ -92,12 +92,12 @@ next_node terms P done term node each there holds other is_in =
       | inr (inr never) ↦ absurd never
     ]
 
-pub also_true : (a b : Bool) → (a && b) ≡ true → b ≡ true
+pub also_true : (a b : Bol) → (a && b) ≡ true → b ≡ true
 also_true true _ p = p
 also_true false _ never = absurd (true≢false (sym never))
 
 pub next_summary :
-    {terms : Terms} {kind : Kind} {payload : ℕ} {done : List ℕ} {is_open : Bool} (term : ℕ)
+    {terms : Terms} {kind : Kind} {payload : ℕ} {done : List ℕ} {is_open : Bol} (term : ℕ)
     (node : Node)
     → IsSummary terms kind payload done is_open
     → slice_get terms.nodes term ≡ Some node
@@ -423,7 +423,7 @@ pub is_added : (old new : Terms) (node : Node) (arguments : List ℕ)
     → IsSpan node.arguments new.arguments × (within new.arguments node.arguments ≡ arguments)
     → (node.memo ≡ no_index) × (node.stamp ≡ no_index)
     → (node.arguments.len ≡ 0 → node.depth ≡ 0)
-    → (is_open : Bool) → IsSummary old node.kind node.payload arguments is_open
+    → (is_open : Bol) → IsSummary old node.kind node.payload arguments is_open
     → (node.is_open ≡ false → (is_open ≡ false) × IsWellFormed old node.kind node.payload arguments)
     → (node.is_open ≡ true → (is_open ≡ true) ⊎ MeansNothing old node.kind node.payload arguments)
     → Steps old new λ _. IsNode new (length old.nodes) node.kind node.payload arguments
@@ -657,7 +657,7 @@ first_are_a_table declarations terms lists first (items, recipes, numbers) shape
       output = λ _ _ there _. absurd (not_none (rw output.1 at there));
     }
 
-abbrev is_scalar : Option Concrete → Bool
+abbrev is_scalar : Option Concrete → Bol
 is_scalar (some (scalar _)) = true
 is_scalar _ = false
 

@@ -7,9 +7,9 @@ from Prim.Native.Nat use ℕ
 use Rattle.core.mir as core_mir
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use
     cell_content, in_cell, lent_longer, struct_fields
-from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use Means, look_at, owned_in, owned_out
+from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use Means, lok_at, owned_in, owned_out
 use Rattle.core.types {𝓁} as core_types
-from Rattle.heap.crate.proofs.Heap.Owning {𝓁} use own_local
+from Rattle.heap.crate.profs.Heap.Owning {𝓁} use own_local
 use Rattle.heap.mir
 from Rattle.heap.specs.Free use IsFree
 from Rattle.heap.specs.State use heap_cell, heap_content, heap_definition, maybe_local
@@ -37,7 +37,7 @@ from RattleOwnership.Model use Model, nil
 from RattleOwnership.Name {𝓁} use Name, concrete_of, item
 from RattleOwnership.Needs use Home
 from RattleOwnership.Place {𝓁} use lent_points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stage use Exceeds, Extent, unbounded, up_to
@@ -54,12 +54,12 @@ from RattleSep.Script {𝓁} use refute, resuming
 from RattleSep.Statements.Scalars use typed_raw
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use HasGlobals
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use flocals_last, fstage_keys, in_row, is_alive
@@ -71,8 +71,8 @@ from RattleTypes.Rules.Borrows {𝓁} use borrow_close, borrow_open, ghost, lend
 from RattleTypes.Rules.Inclusion {𝓁} use extend
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -90,7 +90,7 @@ CellType = instance_of core_types.cell-UnsafeCell-head.id (to_args [ raw_pointer
 abbrev pub in_heap : Thread → Thread
 in_heap t = at_stage 0 (inside_with t)
 
-abbrev is_higher : Extent → ℕ → Bool
+abbrev is_higher : Extent → ℕ → Bol
 is_higher a k = cond (eqb k 0) false (is_alive k a)
 
 lowest_apart : (a : Extent) → Exceeds a 0 → (k : ℕ)
@@ -101,7 +101,7 @@ lowest_apart a is_free k = by_cases (eqb k 0) (ltb k 1) (is_alive k a) grind (at
     at_zero unbounded _ _ = refl
     at_zero (up_to _) it e = grind only (it, e)
 
-    by_cases : (is_lowest low lives : Bool) → low ≡ is_lowest → (is_lowest ≡ true → lives ≡ true)
+    by_cases : (is_lowest low lives : Bol) → low ≡ is_lowest → (is_lowest ≡ true → lives ≡ true)
         → Splits (key_if whole lives) (key_if whole low) (key_if whole (cond is_lowest false lives))
     by_cases true true true _ _ = to_first
     by_cases false false _ _ _ = to_second
@@ -123,7 +123,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       named_split _ _ _ _ _ (λ j k. splits_when (eqb j 3) (lowest_apart a is_free k))
       ⨾ mono (named_split _ _ _ _ _ λ j k. splits_when (eqb j 3) (with_no_key (ltb k 0) grind)) itself
     where
-      with_no_key : {x : Piece Model} (b : Bool) → b ≡ false → Splits x x (key_if whole b)
+      with_no_key : {x : Piece Model} (b : Bol) → b ≡ false → Splits x x (key_if whole b)
       with_no_key false _ = to_first
       with_no_key true e = absurd (cc only e)
 
@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           named_join _ _ _ _ _ (λ j k. splits_when (eqb j 3) (lowest_apart t.alive.stages is_free k))
           ⨾ same (keys t.home t.alive.stages))
       have [ "name", "share", "keys", "level" ] [ "last" ]
-          (choosing _ μ itself ⨾ same (mean (flocals_last t.home (half t.share) t.alive)))
+          (chosing _ μ itself ⨾ same (mean (flocals_last t.home (half t.share) t.alive)))
       have [ "thread", "last", "standing" ] [ "thread" ] itself
       have [ "thread", "debts" ] [ "thread" ] itself
       finish [ "alive", "thread", "atom" ] (end_with t τ ν)
@@ -198,11 +198,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     inner : HasVariants CellType true [ [ raw_pointer_type ] ]
     inner = declared_variants has_cell (to_args [ raw_pointer_type ]) refl
 
-    look_cell : {κ : Lifetime} (τ : Token) (l : Pointer)
+    lok_cell : {κ : Lifetime} (τ : Token) (l : Pointer)
         → τ.lifetime ⊑ κ
         → shared Heap κ nil l ∗ alive τ
           ⇛ lent_longer (heap_definition HeapType) κ nil l ∗ alive τ
-    look_cell τ l lasts = look_at it HeapType τ nil l _ lasts λ b β below. record {
+    lok_cell τ l lasts = lok_at it HeapType τ nil l _ lasts λ b β below. record {
       begins = λ r G σ live _. by do
         begin [ "both" ]
         let name = item HeapType types.Current-head.id b
@@ -221,7 +221,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "place" ] [ "place", "rest" ] (lent_out _ _ only (in_cell CellType (ptr p), tt))
         have [ "place" ] [ "place", "back" ]
             (cell_content inner (λ laid. first_field laid inner has_cell refl) _ _ (ptr p))
-        have [ "place", "local" ] [ "content" ] (choosing _ p itself ⨾ same (mean (content l)))
+        have [ "place", "local" ] [ "content" ] (chosing _ p itself ⨾ same (mean (content l)))
         update [ "opened", "content", "back", "rest" ] [ "content", "_", "alive" ] (
             lend_one G _ σ (flent_place name r nil l) (content l) (⊑_refl {α = β}) (
               by do
@@ -232,17 +232,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "place", "rest" ] [ "place" ]
                     (lent_in _ _ only (in_cell CellType (ptr q), tt))
                 exact [ "place", "local" ]
-                    (choosing _ (heap_value (ptr q)) (mono itself (heap_in below q)))))
+                    (chosing _ (heap_value (ptr q)) (mono itself (heap_in below q)))))
         update [] [ "ticket" ] (ghost _ (new_variable nil))
         ticket ← obtain "ticket" itself
         let free = heap_cell HeapType S.home β ticket l
         have [ "content", "ticket" ] [ "free" ] (on_left _ ⨾ same (mean free))
         update [ "free" ] [ "cell" ] (thread_cell_new G S.home 0 free)
-        finish [ "cell", "alive" ] (mono (choosing _ ticket itself ⨾ give is_place.1) itself);
+        finish [ "cell", "alive" ] (mono (chosing _ ticket itself ⨾ give is_place.1) itself);
       begins_pinned = tt;
       twice = some_twice λ _. some_twice λ ticket.
           thread_cell_twice S.home 0 (heap_cell HeapType S.home β ticket l);
-      shortens = choosing _ β itself;
+      shortens = chosing _ β itself;
     }
 
     pub open_cell : ⦃G : HasGlobals⦄ (t : Thread) (τ : Token) (l : Pointer)
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "alive" ] [ "alive", "spare" ] (alive_split (with_atom ν (λ _. half t.share) τ))
       let σ = lent_token t τ l ν
       let lasts : σ.lifetime ⊑ [ ν ] = ⊑_child ⊑_static
-      update [ "cell", "alive" ] [ "cell", "alive" ] (look_cell σ l lasts)
+      update [ "cell", "alive" ] [ "cell", "alive" ] (lok_cell σ l lasts)
       β ← obtain "cell" itself
       have [ "cell" ] [ "included", "cell" ] itself
       is_place ← obtain "cell" itself
@@ -284,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "key", "taken", "cells" ] [ "cells" ] (cell_put t.home 0 cell [] refl)
       have [ "cells", "rest" ] [ "thread" ] (ambient_in t.id t.home)
       have [ "name", "share", "keys", "level" ] [ "last" ]
-          (choosing _ μ itself ⨾ same (mean (flocals_last t.home (half t.share) (in_heap t).alive)))
+          (chosing _ μ itself ⨾ same (mean (flocals_last t.home (half t.share) (in_heap t).alive)))
       have [ "thread", "last", "standing" ] [ "thread" ] itself
       have [ "free" ] [ "borrow", "ticket" ] itself
       update [ "included", "alive" ] [ "alive" ] (on_borrows _ (extend _ _ lasts))
@@ -292,5 +292,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "alive" ] [ "alive", "back" ] itself
       update [ "borrow", "alive" ] [ "opened", "content" ] (borrow_open emp z.0 (content l) z.1)
       have [ "opened", "back", "cell", "ticket", "higher", "atom" ] [ "open" ]
-          (choosing _ (ν, refl, β, z.0, ticket) itself ⨾ same (in_use t τ l σ))
-      finish [ "open", "content", "spare", "thread", "debts" ] (choosing _ (σ, is_place) itself)
+          (chosing _ (ν, refl, β, z.0, ticket) itself ⨾ same (in_use t τ l σ))
+      finish [ "open", "content", "spare", "thread", "debts" ] (chosing _ (σ, is_place) itself)

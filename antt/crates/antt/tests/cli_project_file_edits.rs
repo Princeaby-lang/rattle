@@ -3,7 +3,7 @@
 
 //! Edits of the PROJECT FILES. Things are taken out of them one at a time: one of a library's `mounts`, a whole `mounts` key, a library
 //! (from the `mounts` of the library that mounts them all, and from every `mounts`), a name of `native-extensions`, that whole key. After each,
-//! `antt check DIR` over the cache as it stood before the edit must say what `antt check --no-cache DIR` says. No
+//! `antt check DIR` over the cache as it stod before the edit must say what `antt check --no-cache DIR` says. No
 //! module's text moves, so no hash of a text sees such an edit. `incremental_oracle.rs` edits inside one module, and
 //! `cli_whole_file_edits.rs` adds and removes modules' files. The keys `name` and `src` stay.
 
@@ -30,7 +30,7 @@ struct Project {
 }
 
 impl Project {
-    /// `home` depends on every other library. It reaches `early` and `late` through `mid` too, so with either off its own `deps` what it reaches
+    /// `home` depends on every other library. It reaches `early` and `late` through `mid` to, so with either off its own `deps` what it reaches
     /// has not moved, only what it may name. `early` sorts before `home` and `late` after it, because another fault of the cache showed only in a
     /// reader whose name sorts after the modules that it names (`fixtures/surface/libraries/incr/README.md`).
     fn whole() -> Project {
@@ -200,7 +200,7 @@ struct Said {
     errors: BTreeSet<String>,
 }
 
-/// What `antt check` says of the project in `dir`, and how many of its own modules each library took from the cache.
+/// What `antt check` says of the project in `dir`, and how many of its own modules each library tok from the cache.
 fn check(dir: &Path, cache: Option<&Path>) -> (Said, BTreeMap<String, usize>) {
     let mut antt = Command::new(common::antt_program());
     antt.current_dir(dir)

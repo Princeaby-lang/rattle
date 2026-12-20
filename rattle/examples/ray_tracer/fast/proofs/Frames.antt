@@ -4,10 +4,10 @@
 -- A walker's stack has every box that its ray may yet enter.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.fast.crate.proofs.Keys use counted, keys_sort, least_below, nearest_is, some_lane
-from Rattle.fast.crate.proofs.Light.Tests use split
-from Rattle.fast.crate.proofs.Search.Duties use Clears-sooner
-from Rattle.fast.crate.proofs.Search.Stopping use listed
+from Rattle.fast.crate.profs.Keys use counted, keys_sort, least_below, nearest_is, some_lane
+from Rattle.fast.crate.profs.Light.Tests use split
+from Rattle.fast.crate.profs.Search.Duties use Clears-soner
+from Rattle.fast.crate.profs.Search.Stopping use listed
 from Rattle.fast.specs.Refines use Course, IsTime
 from Rattle.fast.specs.Shapes use Clears
 from Rattle.fast.specs.Trees use IsSound, Keeps, Tree
@@ -23,9 +23,9 @@ from Rattle.lemmas.specs.Prelude use Float, ℝ_field, ≤_of_not-≤, ≤_trans
 from Rattle.optics.specs.Solids use Ray
 use Rattle.optics.specs.Space as Real
 from Rattle.optics.types use Shape, Thing
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use fun_ext, refl, subst, subst⁻¹, subst₂, sym, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ a ≼ b = real (float a) Real.≤ real (float b)
 pub record Nothing (shape : Shape) : Type 1 where
   pub never : ⊥
 
-pub by_test : (P : Words → Type 1) (test : Bool) {one other : Outcome}
+pub by_test : (P : Words → Type 1) (test : Bol) {one other : Outcome}
     → (test ≡ true → P one.0)
     → (test ≡ false → P other.0)
     → P (cond test one other).0
@@ -93,16 +93,16 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray} where
       | inr h ↦ h
     ]
 
-    pub restacked : {Left : Shape → Type 1} (new : Words) (sooner : ℕ)
+    pub restacked : {Left : Shape → Type 1} (new : Words) (soner : ℕ)
         → ((d lane : ℕ) → (d ≤ depth) × (lane < LANES) → SameLane w new d lane)
-        → sooner ≼ end
-        → ((shape : Shape) → Due shape → Clears r shape (float sooner) ⊎ Left shape)
-        → IsStack things tree it r Left new depth sooner
+        → soner ≼ end
+        → ((shape : Shape) → Due shape → Clears r shape (float soner) ⊎ Left shape)
+        → IsStack things tree it r Left new depth soner
     restacked _ _ same order done = record {
       shallow = stack.shallow;
       keys = λ d lane h. rw ((same d lane h).0, (same d lane h).1) (stack.keys d lane h);
       covers = λ shape holds. elim (stack.covers shape holds) [
-        | inl clear ↦ inl (Clears-sooner _ _ order clear)
+        | inl clear ↦ inl (Clears-soner _ _ order clear)
         | inr (inl due) ↦ elim (done shape due) [
           | inl clear ↦ inl clear
           | inr left ↦ inr (inl left)
@@ -112,7 +112,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray} where
       ];
     }
 
-    abbrev is_live : (lane : ℕ) → Bool
+    abbrev is_live : (lane : ℕ) → Bol
     is_live lane = lt (float (keys_of w depth lane)) (float end)
 
     -- If any lane of the top frame is in reach, then the nearest is.
@@ -160,7 +160,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray} where
       abbrev lane : ℕ
       lane = nearest (keys_of w depth)
 
-      abbrev lives : ℕ → Bool
+      abbrev lives : ℕ → Bol
       lives k = lt (float (keys_of w depth k)) (float (w END))
 
       abbrev place : ℕ
@@ -243,7 +243,7 @@ mod _ {things : List Thing} {tree : Tree} {it : Course} {r : Ray} where
                               rw same.1 keeps)
                       ]))
                     λ late. inl (
-                      Clears-sooner _ _ (lt_false _ _ own.time.0.0 was.hit.time.0 late)
+                      Clears-soner _ _ (lt_false _ _ own.time.0.0 was.hit.time.0 late)
                         (own.clears shape keeps.0))
             ];
           }

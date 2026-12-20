@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Setting a variable that has a room.
+-- Setting a variable that has a rom.
 
 from Prim.Native.Nat use ℕ, ◌-◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Adding use Finds, known_value, reached
@@ -14,7 +14,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     goes_less, goes_then, holds_lasts, is_further, nothing_avoids
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Loading use is_set
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use
-    put_part, room_has, room_is_free, room_object
+    put_part, rom_has, rom_is_free, rom_object
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as, runs_less, runs_on
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Storing use StoresAll
 from Rattle.flat.types use
@@ -26,14 +26,14 @@ from Rattle.flat_rules.specs.Reading.Known use size_of, start_of, stored
 from Rattle.flat_rules.specs.Reading.Moving use home_of
 from Rattle.x64_refinement.specs.Convention use padded
 from RattleLanguage.Bytes use Bytes, range
-from RattleLanguage.Proofs.Options use only_if_found
-from native.Bool use eqb
+from RattleLanguage.Profs.Options use only_if_found
+from native.Bol use eqb
 from native.Nat use add-zero
-from std.Bool use false
+from std.Bol use false
 from std.Logic use inl
 from std.Path use sym, ◌∙◌, ◌≡◌
 
-pub sets_start_of_room : (old new : Lowerer) (variable value : Datum) (to : Address)
+pub sets_start_of_rom : (old new : Lowerer) (variable value : Datum) (to : Address)
     → IsVariable old variable × (variable.ty.form ≡ Form.Memory)
     → IsThere old value × (value.ty.size ≤ variable.ty.size)
     → Finds old.b old.b (reached to) (known_value variable.at)
@@ -47,8 +47,8 @@ pub sets_start_of_room : (old new : Lowerer) (variable value : Datum) (to : Addr
               (record variable { ty.size = value.ty.size })
               (start_of it (object_of old new it variable))
               image)
-sets_start_of_room old new variable value to (is_variable, form) (there, within) finds fine stores =
-    let (object, room) = is_variable.room form in
+sets_start_of_rom old new variable value to (is_variable, form) (there, within) finds fine stores =
+    let (object, rom) = is_variable.rom form in
     let aims = folds_address old old.b variable.at to finds fine in
     let size = variable.ty.size in
     runs_less
@@ -63,8 +63,8 @@ sets_start_of_room old new variable value to (is_variable, form) (there, within)
         aims stores
         λ it _ now ends early late local source image is_home clear.
           let before = stores.writes.builds.back it.program ends.is_end in
-          let is_it = room_object it before room in
-          let set : eqb variable.at (2 ^ 32 - 1) ≡ false = grind_qf only (is_set before room.has) in
+          let is_it = rom_object it before rom in
+          let set : eqb variable.at (2 ^ 32 - 1) ≡ false = grind_qf only (is_set before rom.has) in
           let home : it.home local ≡ stored (memory variable.at) = rw (form, set) at is_home in
           let start = start_of it object in
           let mark = mark_of_object it now object in
@@ -80,32 +80,32 @@ sets_start_of_room old new variable value to (is_variable, form) (there, within)
                           let is_own = (only_if_found _ object marked).1 in
                           rw (← is_own) (
                             inl (variable.at, home, sym is_it,
-                              room_has it before room (range _ 1)
+                              rom_has it before rom (range _ 1)
                                 (grind_qf only (rw (← is_own) at inside, fits, within))));
                       objects = omega only;
                       addresses = λ address inside. inl (variable.at, home,
                           rw is_it (
-                            room_has it before room (range address 1)
+                            rom_has it before rom (range address 1)
                               (grind_qf only (inside, fits, within))));
                     })
                   (holds_lasts it now old value source image (there, omega only)
                     λ _. nothing_avoids it _ _)
                   (λ regs bytes has_base holds.
-                    ((room_is_free it before room regs bytes ready has_base).0, holds))
+                    ((rom_is_free it before rom regs bytes ready has_base).0, holds))
                   (early (mark, start))
                   (λ regs bytes has_base (leads, holds). (leads,
                     rw (add-zero start) at (
                       put_part it now regs bytes mark start (padded size) 0 value.ty.size
                         (omega only (fits, within))
-                        (room_is_free it before room regs bytes ready has_base).1),
+                        (rom_is_free it before rom regs bytes ready has_base).1),
                     holds))
                   (late mark start source image (rw is_it at clear)))
                 λ regs bytes has_base under.
                   rw (form, set)
-                    (mark, (room_is_free it before room regs bytes ready has_base).0, under)))
+                    (mark, (rom_is_free it before rom regs bytes ready has_base).0, under)))
       (λ _ may. absurd may) λ _ _ _ _ does. does
 
-pub sets_in_room : (old new : Lowerer) (variable value : Datum) (to : Address)
+pub sets_in_rom : (old new : Lowerer) (variable value : Datum) (to : Address)
     → IsVariable old variable × (variable.ty.form ≡ Form.Memory)
     → IsThere old value × (value.ty ≡ variable.ty)
     → Finds old.b old.b (reached to) (known_value variable.at)
@@ -118,9 +118,9 @@ pub sets_in_room : (old new : Lowerer) (variable value : Datum) (to : Address)
             (home_of it local 0)
             (Holds it now old value source image)
             (Stores it now variable (start_of it (object_of old new it variable)) image)
-sets_in_room old new variable value to made (there, same) finds fine stores =
+sets_in_rom old new variable value to made (there, same) finds fine stores =
     runs_as
-      (sets_start_of_room old new variable value to made (there, rw same (omega only)) finds fine
+      (sets_start_of_rom old new variable value to made (there, rw same (omega only)) finds fine
         stores)
       λ it _ _ _ does local source image (is_home, _) clear.
         goes_less it (covers_itself it _ _) (λ _ _ _ holds. holds)

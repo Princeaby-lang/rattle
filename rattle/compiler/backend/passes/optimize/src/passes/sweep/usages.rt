@@ -51,7 +51,7 @@ pub struct Usage {
 #[derive(Clone, Copy)]
 pub struct Source {
     local: Local,
-    is_copied: bool,
+    is_copied: bol,
     rest: Option<u32>,
 }
 
@@ -77,14 +77,14 @@ impl Usages {
         };
         Usages {
             locals: Table::filled(count, unused),
-            sources: Table::with_room(count),
-            waiting: Table::with_room(16),
+            sources: Table::with_rom(count),
+            waiting: Table::with_rom(16),
         }
     }
 
     /// A statement that stays reads the local.
     #[inline]
-    pub fn need(&mut self, local: Local, is_copied: bool)
+    pub fn need(&mut self, local: Local, is_copied: bol)
         requires { local < length self.old.locals }
         ensures narrows { Narrows self.old self.new λ fate. Meets fate local is_copied }
         ensures count { length self.new.locals ≡ length self.old.locals }
@@ -101,7 +101,7 @@ impl Usages {
 
     /// The statement that reads the local stays if its target is read.
     #[inline]
-    pub fn need_for(&mut self, target: Local, local: Local, is_copied: bool)
+    pub fn need_for(&mut self, target: Local, local: Local, is_copied: bol)
         requires target { target < length self.old.locals }
         requires local { local < length self.old.locals }
         ensures narrows {
@@ -152,7 +152,7 @@ impl Usages {
         ensures below { Every (JoinBelow (length result)) result }
     {
         self.settle();
-        let mut fates = Table::with_room(self.locals.len());
+        let mut fates = Table::with_rom(self.locals.len());
         for local in 0..self.locals.len() {
             fates.push(decide(self.locals.item(local)));
         }
@@ -182,7 +182,7 @@ fn wait_for(list: Option<u32>, waiting: &mut Table<u32>)
 }
 
 #[inline]
-fn read_again(before: Read, is_copied: bool) -> Read
+fn read_again(before: Read, is_copied: bol) -> Read
     ensures { result ≡ read_again before is_copied }
 {
     match before {

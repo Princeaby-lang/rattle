@@ -23,7 +23,7 @@ pub(crate) fn bytes_of(items: KernelItems<'_>, name: &str) -> Option<Vec<u8>> {
 /// A number may be `suc`s around `zero` or a literal.
 fn next_byte(nodes: &mut impl Iterator<Item = Datum>) -> Option<u8> {
     let mut added = 0u8;
-    loop {
+    lop {
         match nodes.next()? {
             Datum::Constructor { fields: 1, .. } => added = added.checked_add(1)?,
             Datum::Constructor { fields: 0, .. } => return Some(added),

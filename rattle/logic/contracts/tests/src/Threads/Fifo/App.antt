@@ -5,7 +5,7 @@
 --
 --     fn hog(word: *const AtomicU32) {
 --         let data = word.byte_add(4);
---         loop { lock(word); *data = 0; *data = 7; unlock(word) }
+--         lop { lock(word); *data = 0; *data = 7; unlock(word) }
 --     }
 --
 --     fn visit(word: *const AtomicU32, data: *const u32) -> u32 {
@@ -32,7 +32,7 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomics, atomic_u32, u32_is_atomi
 from RattleContracts.Bounds {𝓁} use meets_permitted
 from RattleContracts.Crate {𝓁} use
     Crate, Exports, Implements, Proved, Sees, crate, declares, no_exports
-from RattleContracts.Proofs.Marking {𝓁} use alike_by, known_by_rules
+from RattleContracts.Profs.Marking {𝓁} use alike_by, known_by_rules
 from RattleContracts.Steps {0, 𝓁} use by_spec, implementing, invoking, leaving, thread_is_free
 from RattleContracts.Threads.Joining {𝓁} use detaching, may_detach
 from RattleContracts.Threads.Spawning use spawn_unjoined
@@ -46,7 +46,7 @@ from RattleContractsTests.Threads.Fifo.Protocol {𝓁} use
     Lock, Queue, carried, fqueue, fseat, nobody, one_in_line, ticket_cargo, two_in_line, u32_of
 from RattleLanguage.Syntax use
     BinaryOp, Body, Function, Intrinsic, Rvalue, Statement, Ty, binary, call, constant, copy,
-    function, function_pointer, int, intrinsic, loop, non_null, raw_pointer, return, skip, strict,
+    function, function_pointer, int, intrinsic, lop, non_null, raw_pointer, return, skip, strict,
     u32, u64, usize, ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Target use address_space
 from RattleLanguage.Types use Declarations
@@ -59,8 +59,8 @@ from RattleOwnership.Formula.Forms {𝓁} use ffalse
 from RattleOwnership.Marking {𝓁} use Threadless
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 use RattleOwnership.Stage
@@ -68,25 +68,25 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Tokens use Token, entire
 from RattleOwnership.Values use int_type, raw_pointer_type, unit_type
 from RattleSep.Ghost {𝓁} use halve
-from RattleSep.Places.Laws {𝓁} use points_room, raw_room, raw_split
-from RattleSep.Places.Typing use bool_typed, int_typed, raw_pointer_typed
+from RattleSep.Places.Laws {𝓁} use points_rom, raw_rom, raw_split
+from RattleSep.Places.Typing use bol_typed, int_typed, raw_pointer_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Effects {𝓁} use performing, pointing_to, starts_thread
 from RattleSep.Statements.Features use HasThreads
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Scalars use usize_result
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, assigning, calling, computing, looping_freely, receiving, repeating, returning,
+    Invariant, assigning, calling, computing, loping_freely, receiving, repeating, returning,
     rewriting
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTriples.Fold use Fold, partial_fold
@@ -98,7 +98,7 @@ from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
 from RattleTypes.Rules.Words {𝓁} use lend_word, word_for_twice
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use [], ◌∷◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -124,7 +124,7 @@ put target n = Statement.store (place_at target (Ty.int u32)) (constant (Ty.int 
 abbrev pub hog : Function
 hog = fn [ raw_pointer ] Ty.unit [ usize, raw_pointer, Ty.unit ] λ word address data_at done.
     finding_data word address data_at (
-      loop (
+      lop (
         call done (function ticket_lock_id []) [ copy word ]
         ⨟ put data_at 0
         ⨟ put data_at 7
@@ -143,7 +143,7 @@ visit =
 
 abbrev pub app_main : Function
 app_main =
-    fn [] (Ty.int u32) [ raw_pointer, usize, raw_pointer, non_null, Ty.bool, Ty.int u32 ]
+    fn [] (Ty.int u32) [ raw_pointer, usize, raw_pointer, non_null, Ty.bol, Ty.int u32 ]
       λ word address data_at entry has_started found.
         call word (function mmap_id []) [ constant usize 8 ]
         ⨟ finding_data word address data_at (
@@ -229,20 +229,20 @@ app_exports = record no_exports { specs = one_triple_each AppDeclares }
 abbrev pub app_crate : Crate
 app_crate = crate app_exports [ (main_id, app_main), (hog_id, hog), (visit_id, visit) ]
 
--- ---- The proofs
+-- ---- The profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ where
-  pub u32_room : (p : Pointer)
+  pub u32_rom : (p : Pointer)
       → p.address % 4 ≡ 0
       → 0 < p.address
       → p.address + 4 < address_space S.declarations.target
-      → raw_bytes p 4 ⊢ room (int_type u32) p
-  u32_room p aligned not_null inside =
+      → raw_bytes p 4 ⊢ rom (int_type u32) p
+  u32_rom p aligned not_null inside =
       let layout = atomic_u32.is in
       let enough = A.aligned in
       let is_four : 4 ≡ min 4 S.declarations.target.int_max_align = grind only enough in
       along (raw_bytes p) (λ i. (layout i).size)
-      ⨾ raw_room (record {
+      ⨾ raw_rom (record {
         has_layout = (int_typed u32 (RattleIntegers.Integer.pos 0) refl).has_layout;
         aligned = subst (λ n. p.address % n ≡ 0) (is_four ∙ λ i. (layout i).align) aligned;
         valid_target = S.valid_target;
@@ -279,14 +279,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ where
     odd ← obtain "odd" itself
     let l : Lock = record { level = 0; seats = seats; slot = λ turn. cond turn odd even }
     have [ "even", "odd", "guarded" ] [ "cargo" ] (
-        choosing _ (false, nobody, refl)
-          (mono (choosing _ nil itself) (mono (choosing _ nil itself) itself))
+        chosing _ (false, nobody, refl)
+          (mono (chosing _ nil itself) (mono (chosing _ nil itself) itself))
         ⨾ same (carried l guarded (u32_of 0))
         ⨾ add_emp)
     have [] [ "alive" ] forever_alive
     update [ "word", "cargo", "alive" ] [ "lock", "_" ]
         (lend_word emp forever_token p (u32_of 0) (ticket_cargo l guarded) u32_is_atomic)
-    finish [ "lock", "seats" ] (choosing _ (l, refl) (mono itself (halve _ _ _ _)))
+    finish [ "lock", "seats" ] (chosing _ (l, refl) (mono itself (halve _ _ _ _)))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomics⦄ (maps : Sees pages_exports)
     (tickets : Sees ticket_exports) (app : Sees app_exports) where
@@ -307,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
       size = λ _. 0;
     }
     _ ←
-        looping_freely (λ h. h) between_rounds (λ _. thread_is_free t clear) tt [ "thread" ]
+        loping_freely (λ h. h) between_rounds (λ _. thread_is_free t clear) tt [ "thread" ]
           "thread" refl itself
     have [ "lock" ] [ "lock", "to lock", "to unlock" ] (copying ⨾ mono itself copying)
     _ ← calling _ [ "alive", "thread", "to lock", "seat" ] "locked" refl directly (
@@ -316,8 +316,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
           (give refl))
     y ← obtain "locked" itself
     have [ "locked" ] [ "alive", "thread", "ticket", "data" ] itself
-    storing "data" refl (points_room _ _ _)
-    storing "data" refl (points_room _ _ _)
+    storing "data" refl (points_rom _ _ _)
+    storing "data" refl (points_rom _ _ _)
     _ ← calling _ [ "alive", "thread", "to unlock", "ticket", "data" ] "unlocked" refl directly (
         by_spec [ (raw_pointer_type, ptr p) ]
           (declares tickets (ticket_unlock_declared l (fseven p)))
@@ -372,7 +372,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
         have [ "pages" ] [ "word", "data" ] (
             first _
             ⨾ raw_split _ 4 4
-            ⨾ mono (u32_room p omega not_null omega) (u32_room (offset_by p 4) omega omega omega))
+            ⨾ mono (u32_rom p omega not_null omega) (u32_rom (offset_by p 4) omega omega omega))
         storing "word" refl itself
         storing "data" refl itself
         update [ "word", "data" ] [ "lock" ] (new_lock p (fseven p))
@@ -391,7 +391,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ ⦃A : HasAtomi
               (alike_by [] tt (hog_contract.pre (l, p, inside))
                 (search (by_shape, in_queue) depth 40))
               whole λ _ _. refl)
-        receiving refl refl (bool_typed has_started)
+        receiving refl refl (bol_typed has_started)
         found ←
             invoking _ _ (declares app visit_declared) (l, p, inside) [ "mine", "seat" ] "found"
               refl live (subst (IsBelow l.level) (sym clear) tt) (tt, first_below) itself

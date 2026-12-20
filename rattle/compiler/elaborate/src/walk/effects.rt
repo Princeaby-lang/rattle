@@ -36,7 +36,7 @@ impl Walk<'_> {
     }
 
     /// Apart from its operands. A form that can make or move a value may run its `drop`.
-    fn only_reads(&self, expr: Expr) -> bool
+    fn only_reads(&self, expr: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         match self.tree.kind(expr) {
@@ -60,7 +60,7 @@ impl Walk<'_> {
     }
 
     /// Says whether it knows the form.
-    fn add_operands(&self, expr: Expr, operands: &mut Vec<Expr>) -> bool
+    fn add_operands(&self, expr: Expr, operands: &mut Vec<Expr>) -> bol
         requires known { HasExpr self.now expr × All (HasExpr self.now) operands.old }
         ensures { All (HasExpr self.now) operands.new }
     {
@@ -119,7 +119,7 @@ impl Walk<'_> {
     }
 
     /// Whether a guard that may write through a raw pointer runs between two tests of the subject.
-    pub(crate) fn writes_between_tests(&self, arms: &[Arm]) -> bool
+    pub(crate) fn writes_between_tests(&self, arms: &[Arm]) -> bol
         requires known { IsReady self.now × All (HasArm self.now) arms.now }
     {
         let (mut has_tested, mut has_written) = (false, false);
@@ -134,7 +134,7 @@ impl Walk<'_> {
                 && has_tested
                 && self.effect_of(guard) != Effect::Reads
             {
-                if self.first_to_choose(arm.pattern()).is_some() {
+                if self.first_to_chose(arm.pattern()).is_some() {
                     return true;
                 }
                 has_written = true;
@@ -144,7 +144,7 @@ impl Walk<'_> {
     }
 
     /// Whether a place is behind a raw pointer, or the function makes one to it.
-    pub(crate) fn has_raw_pointer(&self, place: Expr) -> bool
+    pub(crate) fn has_raw_pointer(&self, place: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now place }
     {
         let mut current = place;

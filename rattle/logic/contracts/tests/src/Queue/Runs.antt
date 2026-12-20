@@ -13,20 +13,20 @@ from RattleContractsTests.Queue.Broken use hasty_join, idle_work
 from RattleContractsTests.Queue.Claim {𝓁} use queue_program, queue_with
 from RattleContractsTests.Queue.CoreInterface {𝓁} use a_byte
 from RattleContractsTests.Queue.Mir.Ids use join_id, work_call_id
-from RattleContractsTests.Queue.Proofs.Answer {𝓁} use
+from RattleContractsTests.Queue.Profs.Answer {𝓁} use
     one_answer, prefix_of_tree, prefix_refl, stops_at_once, stops_within
-from RattleContractsTests.Queue.Proofs.Tasks {𝓁} use tasks_crate
+from RattleContractsTests.Queue.Profs.Tasks {𝓁} use tasks_crate
 from RattleContractsTests.Support.Files use Event, events_on, input, output, same_events
 from RattleContractsTests.Support.Harness {𝓁} use HasARun
 from RattleContractsTests.Support.Running use shows_on
 from RattleContractsTests.Support.Targets use little64
 from RattleContractsTests.Support.Twins use MayShow, ends_badly, returns_badly
-from RattleContractsTests.Threads.Sync.JoinProof {𝓁} use join_crate
+from RattleContractsTests.Threads.Sync.JoinProf {𝓁} use join_crate
 from RattleMachine.Machine use Outcome, faulted
 from RattleOwnership.Setting {𝓁} use the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSpecs.Contract {𝓁} use the_logic
 from native.List use get_or
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -34,8 +34,8 @@ abbrev one_round : (consumed produced : List ℕ) → List Event
 one_round consumed produced =
     map (λ n. input 0 [ n ]) consumed ++ (map (λ n. output 1 [ n ]) produced ++ [ input 0 [] ])
 
-abbrev two_roots : List ℕ
-two_roots = [ 1, dot, dot, 2, dot, dot ]
+abbrev two_rots : List ℕ
+two_rots = [ 1, dot, dot, 2, dot, dot ]
 
 -- The theorem isn't true merely because no run returns.
 pub may_answer :
@@ -92,21 +92,21 @@ tasks_must_run =
     incorrect _
       let e = without_running in
         let how = Outcome.returned (a_byte 0) in
-        let events = one_round two_roots two_roots in
+        let events = one_round two_rots two_rots in
         let done_round : Round = record {
           plain = fork 1 leaf leaf;
           boxed = fork 2 leaf leaf;
           readable = ((λ h. omega, tt, tt), (λ h. omega, tt, tt));
         } in
         let unread : Round = record { plain = leaf; boxed = leaf; readable = (tt, tt) } in
-        let right : Complete two_roots [ 1, dot, dot, 1, dot, dot ] = ([ done_round ], unread,
-          stops_within prefix_refl (prefix_of_tree leaf _) (stops_at_once two_roots), refl) in
+        let right : Complete two_rots [ 1, dot, dot, 1, dot, dot ] = ([ done_round ], unread,
+          stops_within prefix_refl (prefix_of_tree leaf _) (stops_at_once two_rots), refl) in
         returns_badly (program_for e) (main_call e) (guarantee_for e) (a_byte 0) events
-          (shows_on (program_for e) (main_call e) false two_roots how events refl)
+          (shows_on (program_for e) (main_call e) false two_rots how events refl)
           λ calls same claimed.
             let complete =
               subst (λ own. Complete (received own) (sent own))
                 (same_events [ 0, 1 ] calls ∙ ap (events_on [ 0, 1 ]) same) claimed.lower.2 in
             let clash : 2 ≡ 1 =
-              ap (λ text. get_or text 3 0) (one_answer two_roots two_roots _ complete right) in
+              ap (λ text. get_or text 3 0) (one_answer two_rots two_rots _ complete right) in
             omega only clash

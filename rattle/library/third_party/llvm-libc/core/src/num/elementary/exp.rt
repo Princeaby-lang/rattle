@@ -46,7 +46,7 @@ use super::common::{SMALL, TINY, WHOLE, WHOLE_128THS, is_between, odd, rounded};
 use super::double::{Double, bits_of_number, from_bits, to_bits};
 use super::exact::{Real, sum};
 use super::tables::exp::power;
-use crate::intrinsics::{abs, choose_bits, floor, round_ties_even, wrapping_sub};
+use crate::intrinsics::{abs, chose_bits, flor, round_ties_even, wrapping_sub};
 use crate::num::MaybeNan;
 
 /// Below this size, neither e^x nor its error leaves the normal floats.
@@ -113,7 +113,7 @@ fn normal_square(r: Real) -> Real
 pub(super) fn growth(offset: Real, rough: Real, r: Real) -> Real
     ensures { result ≡ specs.exp_model.growth offset rough r }
 {
-    // These need few good bits, so they don't wait for r.
+    // These need few god bits, so they don't wait for r.
     let (lower, upper) = (rough.mul_add(THIRD, SECOND), rough.mul_add(FIFTH, FOURTH));
     normal_square(r).mul_add(normal_square(rough).mul_add(upper, lower), r + offset)
 }
@@ -179,7 +179,7 @@ pub(super) struct Reduced {
     low: Real,
 }
 
-/// A NaN may get any steps, since its rest is a NaN too.
+/// A NaN may get any steps, since its rest is a NaN to.
 #[inline]
 pub(super) fn reduce(x: Double) -> Reduced
     ensures same {
@@ -222,7 +222,7 @@ fn grown(start: Real, high: Real, tail: Real) -> Double
     Double::new(head, start.mul_add(tail, start.mul_add(high, start - head)))
 }
 
-/// The exponential, with about 68 good bits.
+/// The exponential, with about 68 god bits.
 #[inline]
 pub(super) fn evaluate(x: Reduced) -> Double
     ensures { (result.high, result.low) ≡ specs.exp_model.evaluate (x.steps, x.high, x.low) }
@@ -283,7 +283,7 @@ fn power_of_two(exponent: Real) -> Real
 fn scale(value: Real, exponent: Real) -> Real
     ensures { result ≡ specs.exp_model.scale value exponent }
 {
-    let half = floor(exponent * 0.5);
+    let half = flor(exponent * 0.5);
     value * power_of_two(half) * power_of_two(exponent - half)
 }
 
@@ -335,7 +335,7 @@ fn exp_of_large(x: f64) -> f64
     if x >= 800.0 {
         f64::INFINITY
     } else {
-        choose_bits(exp_far(Double::exactly(MaybeNan::new(x))))
+        chose_bits(exp_far(Double::exactly(MaybeNan::new(x))))
     }
 }
 
@@ -397,7 +397,7 @@ impl f64 {
         ensures same { specs.f64.forget_nan_bits result ≡ specs.exp_model.exp64 self }
     {
         if self.abs() < 700.0 {
-            choose_bits(exp_near(MaybeNan::new(self)))
+            chose_bits(exp_near(MaybeNan::new(self)))
         } else if self < -746.0 {
             0.0
         } else {
@@ -411,26 +411,26 @@ impl f64 {
     {
         let x = MaybeNan::new(self);
         if self.abs() < 1000.0 {
-            choose_bits(exp2_near(x))
+            chose_bits(exp2_near(x))
         } else if self < -1077.0 {
             0.0
         } else {
-            choose_bits(exp_of_large_product(Double::ln_2(), x))
+            chose_bits(exp_of_large_product(Double::ln_2(), x))
         }
     }
 
-    /// `e^self - 1`, which is accurate near 0 too.
+    /// `e^self - 1`, which is accurate near 0 to.
     pub fn exp_m1(self) -> f64
         ensures near { specs.elementary.Near64 (specs.elementary.exp_m1 self) result }
         ensures same { specs.f64.forget_nan_bits result ≡ specs.exp_model.exp_m1 self }
     {
         let (x, size) = (MaybeNan::new(self), self.abs());
         if is_between(self, SMALL, MODERATE) {
-            choose_bits(rounded(less_one(x)))
+            chose_bits(rounded(less_one(x)))
         } else if size < TINY {
             self
         } else if size < SMALL {
-            choose_bits((x * x).mul_add(x.mul_add(0.16666666666666666, 0.5), x))
+            chose_bits((x * x).mul_add(x.mul_add(0.16666666666666666, 0.5), x))
         } else if self < 0.0 {
             -1.0
         } else {
@@ -462,9 +462,9 @@ impl f64 {
         if size < SMALL {
             1.0
         } else if size < MODERATE {
-            choose_bits(cosh_near(MaybeNan::new(size)))
+            chose_bits(cosh_near(MaybeNan::new(size)))
         } else {
-            choose_bits(half_exp(size))
+            chose_bits(half_exp(size))
         }
     }
 

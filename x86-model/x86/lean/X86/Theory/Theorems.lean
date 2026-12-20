@@ -11,7 +11,7 @@ public import X86.Theory.Runs
 public import X86.Theory.Tso
 
 /-! The top-level statements. Those about an `isa` hold for every one, so for `x86`, and for every
-configuration, valid or not. Each is proved in `Proofs`, under its name with a lower-case first
+configuration, valid or not. Each is proved in `Profs`, under its name with a lower-case first
 letter. -/
 
 @[expose] public section
@@ -24,7 +24,7 @@ loads answered `early`, stores and fences are moved up as `Label.passes` allows.
 `unused` at the start. -/
 def RunsAreEx86 : Prop :=
   ∀ (n : Nat) (isa : Isa) (cfg : Config n) (s t : X86Machine n) (ls : List (Label n))
-    (shared : PAddr → Bool), (∀ i, (s.processors.get i).readAhead.all (·.unused shared)) →
+    (shared : PAddr → Bol), (∀ i, (s.processors.get i).readAhead.all (·.unused shared)) →
     (machine isa cfg).Steps s ls t →
     (ls.filterMap Label.access).all (·.2.foreign.outside shared) →
     ∃ ks, Reordered Label.passes ls ks ∧
@@ -34,7 +34,7 @@ def RunsAreEx86 : Prop :=
 writes. The memory system can do whatever the reference does; both vendors allow the two choices. -/
 def MemoryIsEx86 : Prop :=
   ∀ (π : Type) [DecidableEq π] (p : Profile) (m : Memory π) (h : List (Agent π × MemEvent)),
-    (∀ (u : Memory π) (shared : PAddr → Bool), (x86Memory p).Trace m h u →
+    (∀ (u : Memory π) (shared : PAddr → Bol), (x86Memory p).Trace m h u →
       h.all (·.2.foreign.outside shared) → Ex86Follows p shared m u h) ∧
     ∀ (s t : Ex86 π), p.allows .partialForwarding → p.allows .nonTemporalStoresReorder →
       m.Mirrors s → (ex86Memory p).Trace s h t → ∃ u, (x86Memory p).Trace m h u ∧ u.Mirrors t
@@ -60,7 +60,7 @@ def ProfileMonotone : Prop :=
 the machine within a larger set: the same steps through states equal up to unfinished instructions,
 and fairly if that run is fair. -/
 def SubsetMonotone : Prop :=
-  ∀ (n : Nat) (small large : InstrSet) (cfg : Config n) (interrupts : ApicMessage → Bool)
+  ∀ (n : Nat) (small large : InstrSet) (cfg : Config n) (interrupts : ApicMessage → Bol)
     (r : ((x86Within large cfg).closed interrupts).Run),
     (∀ regs bytes i, small regs bytes i → large regs bytes i) →
     ((x86Within small cfg).closed interrupts).Defined (r.state 0) →

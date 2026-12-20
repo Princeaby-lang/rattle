@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The pure steps that the functions' proofs take between the statements of Views.
+-- The pure steps that the functions' profs take between the statements of Views.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.equation.types use Equation, Pair, Val
 from Rattle.equation_func.specs.Views use
@@ -15,28 +15,28 @@ from Rattle.equation_func.types use
     state-State as State, values-Row as Row, values-Values as Values
 from Rattle.ids.types use Label, Run
 from Rattle.wide_low.types use Loc
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, set
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub yes_true : (b : Bool) → Passes b → b ≡ true
+pub yes_true : (b : Bol) → Passes b → b ≡ true
 yes_true true t = refl
 yes_true false t = absurd t
 
-pub no_false : (b : Bool) → ¬ (Passes b) → b ≡ false
+pub no_false : (b : Bol) → ¬ (Passes b) → b ≡ false
 no_false true f = absurd (f tt)
 no_false false f = refl
 
-and-false : (a : Bool) → (a && false) ≡ false
+and-false : (a : Bol) → (a && false) ≡ false
 and-false true = refl
 and-false false = refl
 
@@ -64,11 +64,11 @@ slot_small (Loc.Xmm r) = omega
 slot_small (Loc.In k) = omega
 slot_small (Loc.Out k) = omega
 
-and_r : (a b : Bool) → Passes (a && b) → Passes b
+and_r : (a b : Bol) → Passes (a && b) → Passes b
 and_r true b t = t
 and_r false b t = absurd t
 
-and_l : (a b : Bool) → Passes (a && b) → Passes a
+and_l : (a b : Bol) → Passes (a && b) → Passes a
 and_l true b t = tt
 and_l false b t = t
 
@@ -142,7 +142,7 @@ by_rows : (v w : Values) (y : Loc)
     → value_at w y ≡ value_at v y
 by_rows v w y same rows = by (has_row v (slot_of y)) refl
   where
-    by : (b : Bool) → has_row v (slot_of y) ≡ b → value_at w y ≡ value_at v y
+    by : (b : Bol) → has_row v (slot_of y) ≡ b → value_at w y ≡ value_at v y
     by true is = value_there w y (same ∙ is) ∙ rows is ∙ sym (value_there v y is)
     by false is = value_not w y (same ∙ is) ∙ sym (value_not v y is)
 
@@ -187,7 +187,7 @@ mod _ (v w : Values) (s : ℕ) (x : Loc) (val : Val) (S : Slotted v) (R : Replac
   }
 
 mod _ (v w : Values) (s : ℕ) (x : Loc) (val : Val) (S : Slotted v) (A : Appended v w s val)
-    (gone : has_row v s ≡ false) (room : v.len < rows) (is : s ≡ slot_of x) where
+    (gone : has_row v s ≡ false) (rom : v.len < rows) (is : s ≡ slot_of x) where
   small : s < slots
   small = rw is (slot_small x)
 
@@ -257,7 +257,7 @@ pub append : (v : Values) (s : ℕ) (x : Loc) (val : Val)
     → s ≡ slot_of x
     → {w : Values} → Appended v w s val
     → SetValue v w x val
-append v s x val S gone room is {w} A = set_new v w s x val S A gone room is
+append v s x val S gone rom is {w} A = set_new v w s x val S A gone rom is
 
 pub set_full : (v w : Values) (x : Loc) (val : Val)
     → Slotted v
@@ -321,7 +321,7 @@ Added-new s e S {s'} P = record {
     table = P.table ∙ S.table;
     lasts = P.lasts ∙ S.lasts;
     chain = P.chain ∙ S.chain;
-    used = omega (P.len, P.room);
+    used = omega (P.len, P.rom);
     last_word = P.last_word;
     earlier_word = P.earlier_word;
   };
@@ -390,15 +390,15 @@ mod _ (st st' : State) (a b : Val) (ok : StateFit st) (before : st'.before ≡ s
     agrees = λ d full len. by d;
   }
 
-pub or_left : (a b : Bool) → a ≡ true → (a || b) ≡ true
+pub or_left : (a b : Bol) → a ≡ true → (a || b) ≡ true
 or_left true b e = refl
 or_left false b e = absurd (true≢false (sym e))
 
-pub ne_same : (a : Bool) (x y : ℕ) → (a || not (eqb x y)) ≡ false → x ≡ y
+pub ne_same : (a : Bol) (x y : ℕ) → (a || not (eqb x y)) ≡ false → x ≡ y
 ne_same true x y e = absurd (true≢false e)
 ne_same false x y e = eq_of_Passes-eqb x y (yes_of (eqb x y) e)
   where
-    yes_of : (b : Bool) → not b ≡ false → Passes b
+    yes_of : (b : Bol) → not b ≡ false → Passes b
     yes_of true p = tt
     yes_of false p = absurd (true≢false p)
 
@@ -573,10 +573,10 @@ Stepped-then a b c p q = record {
   kept = λ i l. q.kept i (omega p.more) ∙ p.kept i l;
 }
 
-pub not-true : (b : Bool) → b ≡ false → ¬ (b ≡ true)
+pub not-true : (b : Bol) → b ≡ false → ¬ (b ≡ true)
 not-true b f t = true≢false (sym t ∙ f)
 
-pub false_of : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+pub false_of : (b : Bol) → ¬ (b ≡ true) → b ≡ false
 false_of true n = absurd (n refl)
 false_of false n = refl
 
@@ -751,12 +751,12 @@ blank v empty x = value_not v x (
           λ t. omega (lt_of_Passes-ltb (get_or v.index (slot_of x) 0) 0 t))
       refl)
 
-pub not_flag : (b : Bool) → not b ≡ true → b ≡ false
+pub not_flag : (b : Bol) → not b ≡ true → b ≡ false
 not_flag true e = absurd (true≢false (sym e))
 not_flag false e = refl
 
 -- no flag of a disjunction that is off is on
-pub both_off : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+pub both_off : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 both_off true b e = absurd (true≢false e)
 both_off false b e = (refl, e)
 
@@ -776,6 +776,6 @@ Loading-begins t r s kept S fit = record {
   copied = λ i m l. absurd omega;
 }
 
-pub not_taken : (b : Bool) → not b ≡ false → b ≡ true
+pub not_taken : (b : Bol) → not b ≡ false → b ≡ true
 not_taken true e = refl
 not_taken false e = absurd (true≢false e)

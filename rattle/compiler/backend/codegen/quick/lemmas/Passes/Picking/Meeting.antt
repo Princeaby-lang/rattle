@@ -5,21 +5,21 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Lemmas.Passes.Bridging use middle_is_shaped, moves, same_floats, widens
-from Rattle.flat.specs.Lemmas.Passes.Dropping use same_label, same_loop
+from Rattle.flat.specs.Lemmas.Passes.Dropping use same_label, same_lop
 from Rattle.flat.specs.Lemmas.Passes.Foreseeing use rests
 from Rattle.flat.specs.Lemmas.Passes.Leveling use
     Aim, IsSeen, Level, Ready, are_level, in_the_end, is_own_base, isnt_inside, placed,
-    seen_earlier, seen_in_loop
+    seen_earlier, seen_in_lop
 from Rattle.flat.specs.Lemmas.Passes.Pacing use both_slide
-from Rattle.flat.specs.Lemmas.Passes.Picking.Choosing use Out, chosen
+from Rattle.flat.specs.Lemmas.Passes.Picking.Chosing use Out, chosen
 from Rattle.flat.specs.Lemmas.Passes.Picking.Guessing use
     Guessed, fits, guessed, is_later, same_variables, shows, still_runs
 from Rattle.flat.specs.Lemmas.Passes.Picking.Parts use ahead, behind, exit, is_made
 from Rattle.flat.specs.Lemmas.Passes.Shifting use
-    apart, lands_ahead, lands_behind, order, still_label, still_loop
+    apart, lands_ahead, lands_behind, order, still_label, still_lop
 from Rattle.flat.specs.Passes.Bypassing use Bypasses
 from Rattle.flat.specs.Passes.Inserting use Searches, base
-from Rattle.flat.specs.Passes.Picking use IsPick, made, root
+from Rattle.flat.specs.Passes.Picking use IsPick, made, rot
 from Rattle.flat_ir.specs.Lemmas.Equations use
     branch_step, computing_step, jump_step, move_is_step, move_of_step, set_step
 from Rattle.flat_ir.specs.Meaning use
@@ -28,10 +28,10 @@ from Rattle.flat_ir.specs.Program use Binds, IsShaped, Placement, Program, kind_
 from Rattle.flat_ir.specs.Words use Word
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_stages.specs.Building use Slides, stays, steps
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use eqb
-from std.Bool use false, true
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -46,15 +46,15 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
   up = it.plan.all.shift
 
   abbrev top : ℕ
-  top = root old all it.plan.last start
+  top = rot old all it.plan.last start
 
   abbrev Seen : (position index : ℕ) → Type 0
   Seen = IsSeen shaped it placement symbol
 
-  isnt_loop : ¬ (kind_at old start ≡ Kind.Loop)
-  isnt_loop never = cc only (never, pick.starts.0)
+  isnt_lop : ¬ (kind_at old start ≡ Kind.Lop)
+  isnt_lop never = cc only (never, pick.starts.0)
 
-  record Door : Type 0 where
+  record Dor : Type 0 where
     spot : ℕ
     binds : Binds old spot pick.span.out
     is_apart : ¬ (spot ≡ start)
@@ -63,10 +63,10 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
         → Seen spot index
         → Seen start index × ¬ ((0 < it.plan.last index) × (it.plan.last index < pick.span.end))
 
-  door : Door
-  door =
+  dor : Dor
+  dor =
       let out = pick.span.out in
-      let room = (fits shaped it placement symbol pick).0 in
+      let rom = (fits shaped it placement symbol pick).0 in
       elim (exit shaped pick) [
         | ahead to (later, is_it) _ ↦
             let further : start < to = omega only (later, pick.is_inside) in
@@ -76,28 +76,28 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
               is_apart = omega only further;
               lands =
                   lands_ahead (middle_is_shaped shaped it) (widens shaped it) _ out (up to)
-                    (omega only (room, apart all it.room start to further))
+                    (omega only (rom, apart all it.rom start to further))
                     (still_label (moves shaped it) out to ∙ same_label it.drops out to ∙ is_it);
               unseen = λ index seen.
                   (seen_earlier shaped it placement symbol start to index
-                      (omega only further, isnt_loop) seen,
+                      (omega only further, isnt_lop) seen,
                     omega only (seen.1, later));
             }
-        | behind first _ loop within ↦ record {
+        | behind first _ lop within ↦ record {
           spot = first;
-          binds = inr loop.starts;
+          binds = inr lop.starts;
           is_apart = omega only within;
           lands =
               lands_behind (middle_is_shaped shaped it) (widens shaped it) _ out (up first)
-                (omega only (apart all it.room first start within.0))
-                (still_loop (moves shaped it) out first
-                  ∙ same_loop it.drops out first
-                  ∙ loop.starts);
+                (omega only (apart all it.rom first start within.0))
+                (still_lop (moves shaped it) out first
+                  ∙ same_lop it.drops out first
+                  ∙ lop.starts);
           unseen = λ index seen.
               let anywhere =
-                seen_in_loop shaped it placement symbol first index (grind_qf only loop.starts)
+                seen_in_lop shaped it placement symbol first index (grind_qf only lop.starts)
                   seen in
-              ((λ never. absurd (isnt_loop never), inl anywhere), omega only anywhere);
+              ((λ never. absurd (isnt_lop never), inl anywhere), omega only anywhere);
         }
       ]
 
@@ -117,7 +117,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
 
   mod _ (s t : State) (ready : Ready shaped it placement symbol s t)
       (places : (s.position ≡ start) × (t.position ≡ base all start)) where
-    mod _ (guess : Guessed shaped it placement symbol pick s t ready places top) (way : Door)
+    mod _ (guess : Guessed shaped it placement symbol pick s t ready places top) (way : Dor)
         (out : Out shaped it placement symbol pick s t ready places guess way.spot way.binds) where
       abbrev own : Word
       own = out.final.variables pick.span.variable
@@ -175,7 +175,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
             let (early, unmade) = way.unseen index (rw out.place at seen) in
             let outside : (up index < base all start) ⊎ (top + 3 ≤ up index) =
               omega only
-                ((fits shaped it placement symbol pick).0, order all it.room index start) in
+                ((fits shaped it placement symbol pick).0, order all it.rom index start) in
             let elsewhere : eqb (up index) guess.now.position ≡ false =
               grind_qf only (outside, guess.place) in
             rw elsewhere (
@@ -210,12 +210,12 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
             ∙ ap (λ place. step old placement s symbol (op_at old place)) (sym places.0)
             ∙ found.0) in
           let guess = guessed shaped it placement symbol pick s t ready places answer tested in
-          elim (chosen shaped it placement symbol pick s t ready places guess door.spot
-            door.binds) [
+          elim (chosen shaped it placement symbol pick s t ready places guess dor.spot
+            dor.binds) [
               | inl (final, forward, stops) ↦
                   in_the_end shaped it placement symbol rests
                     (guess.slides, omega only (guess.place, places.1, pick.starts.2))
                     (final, forward, inl stops)
-              | inr out ↦ meet guess door out
+              | inr out ↦ meet guess dor out
             ]
     ]

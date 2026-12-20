@@ -19,20 +19,20 @@ from RattleDenotation.Coroutine use append, first_of, from_label, inside, inside
 from RattleDenotation.Denotation use normally
 from RattleLanguage.Options use any, bind, find, is_some, only_if
 from RattleLanguage.Syntax use
-    Arms, Body, Operand, Statement, arm, block, label, loop, otherwise, skip, switch, with_storage,
+    Arms, Body, Operand, Statement, arm, block, label, lop, otherwise, skip, switch, with_storage,
     with_witness, ◌⨾◌
-from RattleMirOptimizer.Proofs.Bodies use append-skip, append_assoc
+from RattleMirOptimizer.Profs.Bodies use append-skip, append_assoc
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Code with no label
 
-neither : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+neither : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 neither true _ never = absurd (false≢true (sym never))
 neither false _ is = (refl, is)
 
@@ -60,9 +60,9 @@ mod _ (n : ℕ) where
     not_inside (block body) after _ is =
         let own = not_in_body body after is in
         (λ i. bind (own.0 i) λ part. some (block part ⨾ skip), own.1)
-    not_inside (loop body) after _ is =
+    not_inside (lop body) after _ is =
         let own = not_in_body body after is in
-        (λ i. bind (own.0 i) λ part. some (block part ⨾ loop body ⨾ skip), own.1)
+        (λ i. bind (own.0 i) λ part. some (block part ⨾ lop body ⨾ skip), own.1)
     not_inside (with_storage _ _ body) after _ is = (refl, (not_in_body body after is).1)
     not_inside (with_witness _ _ _ _ body) after _ is = (refl, (not_in_body body after is).1)
     not_inside (Statement.cond _ on_true on_false) after _ is =
@@ -261,7 +261,7 @@ mod _ (w : World) where
       let whole = append plain (first ⨾ rest) in
       let rests = λ (n : ℕ). from_label n (first ⨾ rest) in
       let longer = append plain (first ⨾ skip) in
-      let by_test : (found : Bool)
+      let by_test : (found : Bol)
           → has_label first ≡ found
           → Cuts old
               (cond found (after_plain plain exits own.code own.state)
@@ -305,7 +305,7 @@ mod _ (w : World) where
   a_label : (number : ℕ) → StatementIsRight (label number)
   a_label number exits next old within =
       let h = handler w exits next in
-      let by_number : (is_it : Bool) (other : Option Run)
+      let by_number : (is_it : Bol) (other : Option Run)
           → cond is_it (some (w.piece next)) other ≡ or_else (only_if is_it skip) h other =
         elim [ true ↦ λ _ i. some (sym (goes-skip w exits next) i) | false ↦ λ _. refl ] in
       let passes : goes w (label number ⨾ skip) h ≡ goes w skip h =
@@ -337,10 +337,10 @@ mod _ (w : World) where
         runs = λ agrees. it.runs agrees ∙ sym (goes-block w body exits next);
       }
 
-  a_loop : (body : Body) → IsRight body → StatementIsRight (loop body)
-  a_loop body of_body exits next old within =
+  a_lop : (body : Body) → IsRight body → StatementIsRight (lop body)
+  a_lop body of_body exits next old within =
       let h = handler w exits next in
-      let whole = loop body ⨾ skip in
+      let whole = lop body ⨾ skip in
       let top = settled (after_plain whole exits (jump next) old) in
       let a =
         settles (after_plain whole exits (jump next) old)
@@ -350,7 +350,7 @@ mod _ (w : World) where
           (a.is_piece, (a.is_piece, kept a.adds exits within.1)) in
       record {
         adds =
-            in_turn (λ n. inside n (loop body)) h a.adds b.adds
+            in_turn (λ n. inside n (lop body)) h a.adds b.adds
               λ agrees n other.
                 or_else-bind (from_label n body) (λ part. block part ⨾ whole) h
                   (handler w (top.1 ∷ exits) top.1) other
@@ -434,7 +434,7 @@ mod _ (w : World) where
               λ _ n. or_else-first_of (from_label n body) (inside_arms n rest) h;
         runs = λ pieces (grows : length own.state.pieces ≤ length pieces) agrees bits.
             let others = arm_for (placed_arms pieces later.arms (placed pieces later.code)) bits in
-            let by_key : (is_key : Bool)
+            let by_key : (is_key : Bol)
                 → goes w (cond is_key (placed pieces own.code) others) (into w pieces)
                   ≡ goes w (cond is_key body (arm_for rest bits)) h =
               elim [
@@ -457,7 +457,7 @@ mod _ (w : World) where
     statement_is_right : (it : Statement) → StatementIsRight it
     statement_is_right (label number) = a_label number
     statement_is_right (block body) = a_block body (is_right body)
-    statement_is_right (loop body) = a_loop body (is_right body)
+    statement_is_right (lop body) = a_lop body (is_right body)
     statement_is_right (Statement.cond test on_true on_false) =
         a_branch test on_true on_false (is_right on_true) (is_right on_false)
     statement_is_right (switch test arms) = a_switch test arms (are_right arms)

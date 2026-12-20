@@ -67,7 +67,7 @@ pub mod Functor where
     pub from mathlib.CategoryTheory.FiberedCategory.Cartesian.Functor.IsStronglyCartesian use
         comp, fac, map, map_is_hom_lift, map_uniq, mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod IsHomLift where
@@ -96,7 +96,7 @@ pub mod Functor where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsPreFibered p)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (exists_is_cartesian' : (a : 𝒳) (R : 𝒮) (f : R ⟶⟨ cat𝒮 ⟩ p.obj a)
@@ -168,7 +168,7 @@ pub mod Functor where
         {𝒮 : Type ℓ} {𝒳 : Type κ} ⦃cat𝒮 : Category {ℓ, μ} 𝒮⦄ ⦃cat𝒳 : Category {κ, ν} 𝒳⦄
         {p : cat𝒳 ⥤ cat𝒮}
         → Mere (IsFibered p)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ μ ν} :
         {𝒮 : Type ℓ} {𝒳 : Type κ} ⦃cat𝒮 : Category {ℓ, μ} 𝒮⦄ ⦃cat𝒳 : Category {κ, ν} 𝒳⦄
@@ -220,25 +220,25 @@ pub mod Functor where
       -- lying over `f` with codomain `a`.
       abbrev pub pullback_obj : (ha : p.obj a ≐ S) (f : R ⟶⟨ cat𝒮 ⟩ S) → 𝒳
       pullback_obj ha f =
-          Classical.choose (enc (Up.Fibered.IsPreFibered.exists_IsCartesian p {a = a} (dec ha) f))
+          Classical.chose (enc (Up.Fibered.IsPreFibered.exists_IsCartesian p {a = a} (dec ha) f))
 
       -- Given a fibered category `p : 𝒳 ⥤ 𝒫`, a morphism `f : R ⟶ S` and an object `a` lying over
       -- `S`, then `pullback_map` is a choice of a Cartesian morphism lying over `f`
       -- with codomain `a`.
       unfoldable pub pullback_map :
           (ha : p.obj a ≐ S) (f : R ⟶⟨ cat𝒮 ⟩ S) → pullback_obj ha f ⟶⟨ cat𝒳 ⟩ a
-      pullback_map ha f = Classical.choose (Classical.choose_spec (enc
+      pullback_map ha f = Classical.chose (Classical.chose_spec (enc
             (Up.Fibered.IsPreFibered.exists_IsCartesian p {a = a} (dec ha) f)))
 
       instance pub pullback_map-is_cartesian :
           (ha : p.obj a ≐ S) (f : R ⟶⟨ cat𝒮 ⟩ S) → IsCartesian p f (pullback_map ha f)
       unfolding pullback_map
-      pullback_map-is_cartesian ha f = dec (Classical.choose_spec (Classical.choose_spec (enc
+      pullback_map-is_cartesian ha f = dec (Classical.chose_spec (Classical.chose_spec (enc
             (Up.Fibered.IsPreFibered.exists_IsCartesian p (out_eq ha) f))))
 
       pub pullback_obj-proj : (ha : p.obj a ≐ S) (f : R ⟶⟨ cat𝒮 ⟩ S) → p.obj (pullback_obj ha f) ≡ R
       pullback_obj-proj ha f =
-          Root.IsHomLift.domain-eq p f (pullback_map ha f)
+          Rot.IsHomLift.domain-eq p f (pullback_map ha f)
             ⦃hlp = (pullback_map-is_cartesian ha f).to_is_hom_lift⦄
 
   from IsPreFibered use pullback_map-is_cartesian as IsPreFibered-pullback_map-is_cartesian
@@ -253,13 +253,13 @@ pub mod Functor where
           → IsStronglyCartesian p f φ
       is_strongly_cartesian_of_is_cartesian p {R} f {a} φ ⦃carp⦄ =
           IsStronglyCartesian.mk λ a' g φ' hφ'.
-            let ψ = IsPreFibered.pullback_map (in_eq (Root.IsHomLift.domain-eq p f φ)) g in
+            let ψ = IsPreFibered.pullback_map (in_eq (Rot.IsHomLift.domain-eq p f φ)) g in
             let cψ : IsCartesian p g ψ =
-              IsPreFibered.pullback_map-is_cartesian (in_eq (Root.IsHomLift.domain-eq p f φ)) g in
+              IsPreFibered.pullback_map-is_cartesian (in_eq (Rot.IsHomLift.domain-eq p f φ)) g in
             let cc : IsCartesian p (g ≫ f) (ψ ≫ φ) = is_cartesian_comp_of_is_fibered p g f ψ φ in
             let τ = IsCartesian.map p (g ≫ f) (ψ ≫ φ) φ' ⦃hlp = hφ'⦄ in
             let hl : IsHomLift p (p.obj a') R a' a g (τ ≫ ψ) =
-              Root.IsHomLift.comp_lift_id_left p g ψ τ in
+              Rot.IsHomLift.comp_lift_id_left p g ψ τ in
             ExistsUnique.intro (τ ≫ ψ)
               (in_and (enc hl)
                 (in_eq (Category.assoc τ ψ φ ∙ IsCartesian.fac p (g ≫ f) (ψ ≫ φ) φ' ⦃hlp = hφ'⦄)))
@@ -283,7 +283,7 @@ pub mod Functor where
           {R S : 𝒮} (f : R ⟶⟨ cat𝒮 ⟩ S) {a b : 𝒳} (φ : a ⟶⟨ cat𝒳 ⟩ b) ⦃carp : IsCartesian p f φ⦄
           → IsStronglyCartesian p f φ
       IsStronglyCartesian-of_exists_IsCartesian p h {R} {S} f {a} {b} φ ⦃carp⦄ =
-          unbox ⦃m = Root.mere λ x _ _. x⦄
+          unbox ⦃m = Rot.mere λ x _ _. x⦄
             (IsHomLift.unfold p R S a b f φ (enc carp.to_is_hom_lift)
               (λ R₁ S₁ a₁ b₁ f₁ φ₁. ⟪ (IsCartesian p f₁ φ₁ → IsStronglyCartesian p f₁ φ₁) ⟫)
               λ a₀ b₀ φ₀. prf λ cr.
@@ -302,7 +302,7 @@ pub mod Functor where
                       (in_and
                         (rw (IsCartesian.domain_unique_up_to_iso-hom p (p $₁ φ₀) φ₀ ψ) (
                           enc (
-                            Root.IsHomLift.comp_lift_id_right p g
+                            Rot.IsHomLift.comp_lift_id_right p g
                               (IsStronglyCartesian.map p (p $₁ φ₀) ψ in_refl φ')
                               ⦃hlp = IsStronglyCartesian.map_is_hom_lift p (p $₁ φ₀) ψ in_refl φ'⦄
                               (IsCartesian.map p (p $₁ φ₀) φ₀ ψ))))
@@ -316,7 +316,7 @@ pub mod Functor where
                           IsStronglyCartesian.map_uniq p (p $₁ φ₀) ψ {g = g} in_refl φ'
                             (π ≫ (IsCartesian.domain_unique_up_to_iso p (p $₁ φ₀) φ₀ ψ).inv)
                             ⦃hlp' = rw (IsCartesian.domain_unique_up_to_iso-inv p (p $₁ φ₀) φ₀ ψ) (
-                              Root.IsHomLift.comp_lift_id_right p g π ⦃hlp = dec (hπ ⬝₀)⦄
+                              Rot.IsHomLift.comp_lift_id_right p g π ⦃hlp = dec (hπ ⬝₀)⦄
                                 (IsCartesian.map p (p $₁ φ₀) ψ φ₀))⦄
                             (rw (Category.assoc,
                                 IsCartesian.domain_unique_up_to_iso-inv p (p $₁ φ₀) φ₀ ψ,

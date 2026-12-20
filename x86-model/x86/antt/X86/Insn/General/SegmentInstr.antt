@@ -22,7 +22,7 @@ use X86.Config.Quirk.Quirk.{
   farOffsetAtMost32, selectorSlotNarrow, stackLoadEndsDelay, verwWithoutProtection,
 }
 use X86.Init.{
-  Bool, Nat, Option, [], eqBits, false, none, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
+  Bol, Nat, Option, [], eqBits, false, none, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{
@@ -36,7 +36,7 @@ use X86.Sem.Registers.{setFlag}
 use X86.Sem.SegmentLoad.{findDescriptor, loadData, loadStack, realSegment, setSegment}
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyBoolIf, maybe, modifyRegs, pure, quirk, regs, shows, showsIf, startRegs,
+  Sem, anyBits, anyBol, anyBolIf, maybe, modifyRegs, pure, quirk, regs, shows, showsIf, startRegs,
   unlessShown, void, when, whenShown, whenShownIf, withRegs, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{moveStack, pushValue, setStack, stackWord}
@@ -101,7 +101,7 @@ unfoldable pub LoadableSeg-moveFrom : (dst : LoadableSeg) (src : Sem Selector) �
 LoadableSeg-moveFrom dst src = do
   let delayed = LoadableSeg-seg dst == ss && (← startRegs).interruptShadow != InterruptShadow.none
   let doubtful = delayed && (← quirk stackLoadEndsDelay)
-  ends ← anyBoolIf doubtful
+  ends ← anyBolIf doubtful
   if ends then endDelay else do
     r ← regs
     when (doubtful && r.systemFlags.tf && Regs-trapDue r && ! Regs-in8086Mode r) (
@@ -171,7 +171,7 @@ pushSelector size s = do
   pushValue (Bits.zext (Size-bits width) (Selector-toBits s))
 
 -- Tables and gates take two entries, and the second must have type zero.
-unfoldable pub wellFormedPair : (s : Selector) → Sem Bool
+unfoldable pub wellFormedPair : (s : Selector) → Sem Bol
 wellFormedPair s = do
   pure (Option.any (λ upper. Descriptor.type upper == 0 # 5) (← findDescriptor s 1))
 
@@ -190,7 +190,7 @@ visibleDescriptor s = do
 -- Set ZF to whether the descriptor is visible and `accepted`; if so, `report` on it. If
 -- `paired`, it may have a second entry.
 unfoldable pub queryDescriptor :
-    (src : RegMem b16) (paired : Bool) (accepted : Selector → Descriptor → Sem Bool)
+    (src : RegMem b16) (paired : Bol) (accepted : Selector → Descriptor → Sem Bol)
     (report : Descriptor → Sem Unit)
     → Sem Unit
 queryDescriptor src paired accepted report = do
@@ -202,7 +202,7 @@ queryDescriptor src paired accepted report = do
       | some d ↦ do ok ← accepted s d; setFlag zf ok; when ok (report d)
     ]
 
-unfoldable pub verifySegment : (src : RegMem b16) (allows : Segment → Bool) → Sem Unit
+unfoldable pub verifySegment : (src : RegMem b16) (allows : Segment → Bol) → Sem Unit
 verifySegment src allows =
     queryDescriptor src false
       (λ s d. pure (! Descriptor.isSystem d && allows (Descriptor.segment d s))) λ _. pure tt
@@ -217,7 +217,7 @@ execVerw (mem a) = do
         when free (maybe udIn8086Mode)
         let s = Selector-ofBits (← readMem b16 a)
         if free
-            then do maybe (void (findDescriptor s 0)); setFlag zf (← anyBool)
+            then do maybe (void (findDescriptor s 0)); setFlag zf (← anyBol)
             else do
               setFlag zf (
                   Option.any
@@ -226,7 +226,7 @@ execVerw (mem a) = do
       else verifySegment (mem a) Segment.writable
 
 -- Only 64-bit code checks the type of a table's second entry. APM 3 LSL.
-unfoldable pub hasLimit : (s : Selector) (d : Descriptor) → Sem Bool
+unfoldable pub hasLimit : (s : Selector) (d : Descriptor) → Sem Bol
 hasLimit s d = do
   r ← regs
   if Descriptor.isTable d r && Regs-in64BitMode r then wellFormedPair s else do
@@ -234,7 +234,7 @@ hasLimit s d = do
         then do pure (Option.isSome (← findDescriptor s 1))
         else pure (Descriptor.isTable d r || ! Descriptor.isSystem d)
 
-unfoldable pub hasRights : (s : Selector) (d : Descriptor) → Sem Bool
+unfoldable pub hasRights : (s : Selector) (d : Descriptor) → Sem Bol
 hasRights s d = do
   r ← regs
   let gate = Descriptor.hasType d r Descriptor.callGate || Descriptor.isTaskGate d r

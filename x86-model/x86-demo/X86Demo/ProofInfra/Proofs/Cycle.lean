@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Bytes
-public import X86Demo.ProofInfra.Proofs.Rules
+public import X86Demo.ProfInfra.Bytes
+public import X86Demo.ProfInfra.Profs.Rules
 
 /-! Fetching, decoding and the checks around an instruction. -/
 
@@ -27,8 +27,8 @@ theorem when_done {b m} (quiet : m env r = .ret ((), r)) : when b m env r = .ret
 
 theorem Ordinary.mode (o : Ordinary h r) : r.mode = .long64 := by
   have long := o.system.longMode
-  simp only [Bool.and_eq_true] at long
-  simp only [Regs.mode, o.system.cr0, o.user.code, long.1.1.2, Bool.not_true, Bool.and_false]
+  simp only [Bol.and_eq_true] at long
+  simp only [Regs.mode, o.system.cr0, o.user.code, long.1.1.2, Bol.not_true, Bol.and_false]
   rfl
 
 theorem Ordinary.long (o : Ordinary h r) : r.in64BitMode = true := congrArg Mode.is64Bit o.mode
@@ -128,7 +128,7 @@ theorem Ordinary.beforeFetch (o : Ordinary h r) : X86.beforeFetch r env r = .ret
   have shadow : (r.interruptShadow == .movSs) = false := by rw [o.hidden]; rfl
   have pending : r.trapPending = false := by rw [Regs.trapPending, o.hidden]; rfl
   have extensions := o.system.noExtensions
-  simp only [Bool.or_eq_false_iff] at extensions
+  simp only [Bol.or_eq_false_iff] at extensions
   have virtual : virtualInterruptDue r = false := by
     simp [virtualInterruptDue, extensions, o.long]
   refine bind_done (a := ()) (when_false (by rw [virtual]; rfl)) (bind_done rfl ?_)
@@ -138,8 +138,8 @@ theorem Ordinary.beforeFetch (o : Ordinary h r) : X86.beforeFetch r env r = .ret
 theorem Ordinary.dialect (o : Ordinary h r) :
     dialectOf r env r = .ret (⟨env.cpu, .long64, r.cr4.osxsave && r.xcr0.apx, false⟩, r) := by
   have tags := o.system.noPointerMasking
-  simp only [Bool.or_eq_false_iff] at tags
-  simp only [dialectOf, tags.2, Bool.false_and, o.mode]
+  simp only [Bol.or_eq_false_iff] at tags
+  simp only [dialectOf, tags.2, Bol.false_and, o.mode]
   rfl
 
 theorem Ordinary.watching (o : Ordinary h r) (m) {d} : watchingAccesses d m env r = m env r := by
@@ -163,10 +163,10 @@ namespace WpEnv
 variable {s : WpEnv} {x : InstrState}
 
 theorem Wp.translate {la : U64} {kind a Q} (saved : Plain x.saved.user) (low : la.toNat < 2 ^ 47)
-    (found : s.space.lookup kind la.toNat = some a) (restarts : s.Restarts x) (k : Q a x) :
+    (found : s.space.lokup kind la.toNat = some a) (restarts : s.Restarts x) (k : Q a x) :
     s.Wp (Physical.translate la ⟨kind, .user, .b64⟩) x Q := by
   have shadow : Access.isShadow ⟨kind, .user, .b64⟩ = false := by
-    cases kind <;> simp_all [AddressSpace.lookup, Mapping.allows, Access.isShadow]
+    cases kind <;> simp_all [AddressSpace.lokup, Mapping.allows, Access.isShadow]
   rw [Physical.translate, wrap64]
   refine ⟨?_, ?_, fun cause => restarts la _ cause (by rw [found]; rfl),
     fun _ beyond => nomatch found.symm.trans beyond.refused⟩
@@ -176,11 +176,11 @@ theorem Wp.translate {la : U64} {kind a Q} (saved : Plain x.saved.user) (low : l
 
 /-- The bytes are code, and are in memory. -/
 def Fetched (s : WpEnv) (x : InstrState) (held : Bytes) : Prop :=
-  ∀ y ∈ held, s.space.Permits .execute [y.1] ∧ s.footprint.code y.1 ∧ x.mem.get y.1 = y.2
+  ∀ y ∈ held, s.space.Permits .execute [y.1] ∧ s.fotprint.code y.1 ∧ x.mem.get y.1 = y.2
 
 theorem Runs.nextByte {a held Q} (o : Ordinary s.config r) (saved : Plain x.saved.user)
-    (low : r.rip.toNat < 2 ^ 47) (found : s.space.lookup .execute r.rip.toNat = some a)
-    (code : s.footprint.code a) (restarts : s.Restarts x) (old : s.Fetched x held)
+    (low : r.rip.toNat < 2 ^ 47) (found : s.space.lokup .execute r.rip.toNat = some a)
+    (code : s.fotprint.code a) (restarts : s.Restarts x) (old : s.Fetched x held)
     (k : ∀ block, s.Fetched x block →
       Q (some (x.mem.get a, block)) { r with rip := r.rip + 1#64 } x) :
     s.Runs (X86.Decode.nextByte held) r x Q := by
@@ -196,7 +196,7 @@ theorem Runs.nextByte {a held Q} (o : Ordinary s.config r) (saved : Plain x.save
     List.forall_mem_cons.2 ⟨⟨List.forall_mem_singleton.2 ⟨_, found⟩, code, rfl⟩, old⟩
   have same : (Bytes.loc block).map x.mem.get = block.map (·.2) :=
     List.map_map.trans (List.map_congr_left fun y m => (old y m).2.2)
-  have all : ∀ b ∈ Bytes.loc ((a, _) :: block), s.space.Permits .execute [b] ∧ s.footprint.code b :=
+  have all : ∀ b ∈ Bytes.loc ((a, _) :: block), s.space.Permits .execute [b] ∧ s.fotprint.code b :=
     List.forall_mem_map.2 fun y m => ⟨(new y m).1, (new y m).2.1⟩
   refine ⟨fun b m => (all b m).1 b (.head _), fun b m => (all b m).2, ?_⟩
   have next := k _ new
@@ -207,7 +207,7 @@ theorem Runs.fetch {p : Parser Instr} {bytes seen held i Q allows} (parsed : p.r
     (within : allows (seen ++ bytes) (some i) = true)
     (o : Ordinary s.config r) (saved : Plain x.saved.user)
       (low : r.rip.toNat + bytes.length ≤ 2 ^ 47)
-    (code : PointsTo s.space s.footprint x.mem .execute r.rip.toNat bytes) (restarts : s.Restarts x)
+    (code : PointsTo s.space s.fotprint x.mem .execute r.rip.toNat bytes) (restarts : s.Restarts x)
     (old : s.Fetched x held)
     (k : Q (some i) { r with rip := r.rip + Bits.ofNat 64 bytes.length } x) :
     s.Runs (X86.Decode.fetch allows seen held p) r x Q := by
@@ -235,7 +235,7 @@ theorem Runs.fetch {p : Parser Instr} {bytes seen held i Q allows} (parsed : p.r
 theorem Wp.cycle {bytes i} {Q : Regs → InstrState → Prop} {subset : InstrSet}
     (within : subset r bytes (some i) = true) (start : s.env.start = r)
     (o : Ordinary s.config r) (saved : x.saved = r) (low : r.rip.toNat + bytes.length ≤ 2 ^ 47)
-    (code : PointsTo s.space s.footprint x.mem .execute r.rip.toNat bytes)
+    (code : PointsTo s.space s.fotprint x.mem .execute r.rip.toNat bytes)
     (decodes : Decodes s.env.cpu bytes i) (restarts : s.Restarts x)
     (k : s.Runs i.dispatch { r with user := fetched r.user bytes.length } x fun _ r y =>
       r.systemFlags.tf = false ∧ Q r y) :

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One try, as steps between what is written: the loop's two blocks, then the tests, and what they
+-- One try, as steps between what is written: the lop's two blocks, then the tests, and what they
 -- come to.
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree
@@ -24,13 +24,13 @@ from Rattle.mid.specs.Meaning use Regs, test
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Cond, Func, Operand, Term, Test-Type as Test
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Outer-old, Tied-of
-from Rattle.vector.specs.Lemmas.WideLoop.Checking use at_least_lem
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use
+from Rattle.vector.specs.Lemmas.WideLop.Checking use at_least_lem
+from Rattle.vector.specs.Lemmas.WideLop.Counting use
     Closed-of, Counted-of, Narrowed-of, Planned-Below, Ranged-Below, Ranges-more, Tied-Below,
     carried_Outer, left_word, operand-Below, role_under, roles_more, rounded, test_below
-from Rattle.vector.specs.Lemmas.WideLoop.Looping use Built
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Walk use runs_wide
-from Rattle.vector.specs.Lemmas.WideLoop.Tails use reach_false, reach_true, reach_way, tail_cases
+from Rattle.vector.specs.Lemmas.WideLop.Loping use Built
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Walk use runs_wide
+from Rattle.vector.specs.Lemmas.WideLop.Tails use reach_false, reach_true, reach_way, tail_cases
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Sums use Summed
 from Rattle.vector.specs.Turns.Apart use LoadsFirst, Parted
@@ -38,9 +38,9 @@ from Rattle.vector.specs.Turns.Bounds use Small, handed_at, listed_at
 from Rattle.vector.specs.Turns.Ranged use Spares
 from Rattle.vector.specs.Turns.Roles use sum_at
 from Rattle.vector.specs.Turns.Tied use Tied
-from Rattle.vector.specs.View use len_of, loop_of
+from Rattle.vector.specs.View use len_of, lop_of
 from Rattle.vector.specs.Wide use
-    Checked, Entered, Entering, InLoop, InRange, OpenLoop, PicksTo, Plain, Planned, StartsTo,
+    Checked, Entered, Entering, InLop, InRange, OpenLop, PicksTo, Plain, Planned, StartsTo,
     TailNamed, Tested, Three, Tried, Turns, Under, Written, asks, limit_of, mask_of, reach_of,
     scene_for, stop_of, word
 from Rattle.vector.types use
@@ -53,13 +53,13 @@ from Rattle.vector_theory.specs.Lemmas.Guards use
     guards_then, step_Went
 from Rattle.vector_theory.specs.Turns use turn
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, []
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none, some
@@ -75,7 +75,7 @@ pub two_blocks :
     → (Whole o₂ → o₂ ≡ closed g₁ w.after.id z)
     → ((h : Func) → Prefix (closed g₁ w.after.id z) h → end_of h z ≡ e)
     → (Whole o₁ → n ≤ w.after.id)
-    → Step n o o₂ (InLoop w) λ v v'.
+    → Step n o o₂ (InLop w) λ v v'.
       (v'.here ≡ none)
       × ((G : Graph)
           → Extends v' G
@@ -83,19 +83,19 @@ pub two_blocks :
             × (get_elem? G.blocks w.after.id ≡ some (ks, e)))
 two_blocks n w o g g' o₁ g₁ o₂ ls ks x z e first ended started second ended' stable fewer =
     let top =
-      step_given n o g' _ (InLoop w) _
+      step_given n o g' _ (InLop w) _
         (step_waits n o g' (some w.top.id) _ (
           Closing-with o g g' w.top.id ls _ (branch x w.top.id w.after.id) first ended λ h p. refl))
-        λ v in_loop. in_loop.0 in
+        λ v in_lop. in_lop.0 in
     let after =
       Fills-of n g' o₁ g₁ o₂ w.after.id ks _ e fewer started (Adds-Lines n o₁ g₁ _ ks second) ended'
         stable in
     step_so n o o₂ _ _ _
       (step_then n o g' o₂ _ _ _ _ top after λ v u pre p. (p.1.1.0, p.1.0 _ pre.2))
-      λ v u pre (m, (in_loop, (waited, (gone, holds))), went, (gone', holds')). (gone',
+      λ v u pre (m, (in_lop, (waited, (gone, holds))), went, (gone', holds')). (gone',
         λ G ext.
           let (c, hand, is) = holds G (Extends-back m u G went.1 ext) in
-          (rw (in_loop.0, in_loop.1, is) at hand, holds' G ext))
+          (rw (in_lop.0, in_lop.1, is) at hand, holds' G ext))
 
 -- one block, written with every other label left waiting
 filled : (n : ℕ) (o g g' o' : Func) (l : ℕ) (ls : List Line) (t : Term) (e : End)
@@ -121,7 +121,7 @@ filled n o g g' o' l ls t e far at lines ended stable =
           let (code, hand, same) = holds G ext in
           rw same at (Hand-label v G l code (rw is at hand)))
 
--- the four blocks of a loop with a last wide turn: the loop's, the test after it, the turn's, and
+-- the four blocks of a lop with a last wide turn: the lop's, the test after it, the turn's, and
 -- where the ways meet
 pub four_blocks :
     (n : ℕ) (w : Wide) (o g g' o₁ c d g₂ h o₂ g₃ o₃ : Func) (ls ts ks : List Line) (x u : Test)
@@ -141,7 +141,7 @@ pub four_blocks :
     → n ≤ w.after.id
     → (w.after.id < w.tail.id)
     → (w.tail.id < w.join.id)
-    → Step n o o₃ (InLoop w) λ v v'.
+    → Step n o o₃ (InLop w) λ v v'.
       (v'.here ≡ none)
       × ((G : Graph)
           → Extends v' G
@@ -152,10 +152,10 @@ pub four_blocks :
 four_blocks n w o g g' o₁ c d g₂ h o₂ g₃ o₃ ls ts ks x u z e first ended started closes opens
       tail_lines tail_ended joins join_lines join_ended stable on fewer low high =
     let top =
-      step_given n o g' _ (InLoop w) _
+      step_given n o g' _ (InLop w) _
         (step_waits n o g' (some w.top.id) _ (
           Closing-with o g g' w.top.id ls _ (branch x w.top.id w.after.id) first ended λ r p. refl))
-        λ v in_loop. in_loop.0 in
+        λ v in_lop. in_lop.0 in
     let after =
       filled n g' o₁ o₁ c w.after.id [] _ (branch u w.tail.id w.join.id) (λ x'. fewer) started
         (lines_none o₁) closes λ r p. refl in
@@ -173,14 +173,14 @@ four_blocks n w o g g' o₁ c d g₂ h o₂ g₃ o₃ ls ts ks x u z e first end
         (q.0, q.1 _ (λ same. omega) (q₂.1 _ (λ same. omega) (p.1.0 _ (pre.3 on).1))) in
     step_so n o o₃ _ _ _ four
       λ v v' pre
-          (m₃, (m₂, (m₁, (in_loop, (waited, (gone, holds))), went₁, q₁), went₂, q₂), went₃, q₃).
+          (m₃, (m₂, (m₁, (in_lop, (waited, (gone, holds))), went₁, q₁), went₂, q₂), went₃, q₃).
         (q₃.0,
           λ G ext.
             let e₃ = Extends-back m₃ v' G went₃.1 ext in
             let e₂ = Extends-back m₂ m₃ G went₂.1 e₃ in
             let e₁ = Extends-back m₁ m₂ G went₁.1 e₂ in
             let (code, hand, is) = holds G e₁ in
-            (rw (in_loop.0, in_loop.1, is) at hand, q₁.2 G e₂, q₂.2 G e₃, q₃.2 G ext))
+            (rw (in_lop.0, in_lop.1, is) at hand, q₁.2 G e₂, q₂.2 G e₃, q₃.2 G ext))
 
 tail_named : (g g' : Func) (w : Wide)
     → TailNamed g g' w.after w.tail w.join w.has_tail
@@ -229,7 +229,7 @@ open_blocks : (n : ℕ) (o g₁ g₂ g₂' g₃ o' : Func) (w : Wide)
     → Lines g₂' g₃ []
     → o' ≡ opened g₃ w.top.id
     → (Whole o → n ≤ o.nblocks)
-    → Step n o o' (λ v. v.here ≡ none) λ v v'. InLoop w v'
+    → Step n o o' (λ v. v.here ≡ none) λ v v'. InLop w v'
 open_blocks n o g₁ g₂ g₂' g₃ o' w top after named lines started fewer whole =
     let w₃ : Whole g₃ = rw started at whole in
     let w₂' = (lines.0 w₃).0 in
@@ -282,14 +282,14 @@ open_blocks n o g₁ g₂ g₂' g₃ o' w top after named lines started fewer wh
       whole
 
 open_step : (n : ℕ) (o o' : Func) (w : Wide)
-    → OpenLoop o o' w
+    → OpenLop o o' w
     → (Whole o → n ≤ o.nblocks)
-    → Step n o o' (λ v. v.here ≡ none) λ v v'. InLoop w v'
+    → Step n o o' (λ v. v.here ≡ none) λ v v'. InLop w v'
 open_step n o o' w (g₁, g₂, g₂', g₃, top, after, named, lines, started, three) fewer =
     open_blocks n o g₁ g₂ g₂' g₃ o' w top after named lines started fewer
 
 pub open_order : (o o' : Func) (w : Wide)
-    → OpenLoop o o' w
+    → OpenLop o o' w
     → Whole o'
     → Whole o
       × (w.top.id ≡ o.nblocks)
@@ -304,8 +304,8 @@ open_order o o' w (g₁, g₂, g₂', g₃, top, after, named, lines, started, t
     (rw (top w₁).0 at w₁, (top w₁).1, omega ((top w₁).1, (after w₂).1),
       λ on. let l = labels₂ on in (omega ((after w₂).1), omega))
 
--- with no tail, the ways out of the loop meet in the block after it
-pub joined : (o o' : Func) (w : Wide) → OpenLoop o o' w → w.has_tail ≡ false → w.join ≡ w.after
+-- with no tail, the ways out of the lop meet in the block after it
+pub joined : (o o' : Func) (w : Wide) → OpenLop o o' w → w.has_tail ≡ false → w.join ≡ w.after
 joined o o' w (g₁, g₂, g₂', g₃, top, after, named, lines, started, three) off = (rw off at named).2
 
 pub Tried-open : (f : Func) (t : Turn) (p : Plan) (w : Wide) (y : Try) (o g₁ g₂ g₂' g₃ o₁ o₂ : Func)
@@ -330,8 +330,8 @@ Tried-open f t p w y o g₁ g₂ g₂' g₃ o₁ o₂ top after named lines star
         λ v u ready q. (q.1.1, q.1.0.2 n omega ready.1))
       λ v u ready q. q.3
 
-pub tried : (f : Func) (t : Turn) (p : Plan) (w : Wide) (y : Try) (o o₁ o₂ : Func) (r : Bool)
-    → OpenLoop o o₁ w
+pub tried : (f : Func) (t : Turn) (p : Plan) (w : Wide) (y : Try) (o o₁ o₂ : Func) (r : Bol)
+    → OpenLop o o₁ w
     → (Whole o → y.tests.id < o.nblocks)
     → Written f t p w y o₁ o₂ r
     → Tried f t p.roles p.ranges y o o₂ r
@@ -356,7 +356,7 @@ times_way a way short either =
     let step : truncate w64 way ≡ way = ⊎_elim (λ e. omega) (λ e. omega) either in
     ap₂ (λ (x z : ℕ). x * z % 2 ^ 64) small step
 
-limit_is : (b : Bool) (w : Wide) (a : ℕ)
+limit_is : (b : Bol) (w : Wide) (a : ℕ)
     → a < 2 ^ 64
     → w.trip.turns ≤ a
     → (w.trip.way ≡ 1) ⊎ (w.trip.way ≡ 2 ^ 64 - 1)
@@ -373,7 +373,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try) where
       × (w.trip.all.id < n)
 
   pub Named-more : (n n' : ℕ) → n ≤ n' → Named n → Named n'
-  Named-more n n' le (under, three, room) = (under, three, omega)
+  Named-more n n' le (under, three, rom) = (under, three, omega)
 
   pub either_way :
       Plain f t tables y → w.trip.way ≡ y.way → (w.trip.way ≡ 1) ⊎ (w.trip.way ≡ 2 ^ 64 - 1)
@@ -381,7 +381,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try) where
 
   pub count_under :
       Plain f t tables y → (n : ℕ) → Named n → (y.count.first.id < n) × (y.count.end.id < n)
-  count_under plain n (under, three, room) =
+  count_under plain n (under, three, rom) =
       let first : y.count.first.id < w.done.id =
         role_under f t tables.plan.roles _ (Operand.Reg t.count)
           (Role.Step (Operand.Reg y.count.first) y.count.way) under.roles
@@ -397,14 +397,14 @@ Asked f t p h w y n ρ =
     × StartsTo f t p.roles (len_of f t) ρ
     × Small p.bounds ρ
 
-pub either_end : (c : Count) (n : ℕ) (b : Bool)
+pub either_end : (c : Count) (n : ℕ) (b : Bol)
     → c.first.id < n
     → c.end.id < n
     → ((cond b c.end c.first).id < n) × ((cond b c.first c.end).id < n)
 either_end c n true x z = (z, x)
 either_end c n false x z = (x, z)
 
--- the least that a loop asks for, of turns that are few
+-- the least that a lop asks for, of turns that are few
 pub enough_Turns :
     (k least : ℕ) → Turns k → 1 ≤ least → least ≤ 4 → (k ≤ k * least) × (k * least ≤ 128)
 enough_Turns k least turns one few =
@@ -441,7 +441,7 @@ all-Asked f t tables h w y plain turns o o₁ o₂ o₃ o₄ o₅ h₁ h₂ h₃
           (guards_Whole _ o₃ o₄ _ _ _ _ starts
             (guards_Whole _ o₄ o₅ _ _ _ _ small whole).0).0).0).0 in
     let (w₀, up) = guards_Whole _ o o₁ _ _ _ _ enough w₁ in
-    let (under, three, room) = named w₀ in
+    let (under, three, rom) = named w₀ in
     let source : f.nregs ≤ n = omega (under.source, three.2) in
     let (first, end) = count_under f t tables w y plain n (named w₀) in
     let (top, low) = either_end c n (eqb c.way 1) first end in
@@ -493,7 +493,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
   abbrev p : Plan
   p = tables.plan
 
-  pub all_tested : (first : Bool) (o o₁ o₂ o₃ o₄ o₅ : Func) (here next : ℕ)
+  pub all_tested : (first : Bol) (o o₁ o₂ o₃ o₄ o₅ : Func) (here next : ℕ)
       → (first ≡ true → LoadsFirst f t)
       → (w.has_tail ≡ true → first ≡ false)
       → (w.has_tail ≡ true → w.laps ≡ false)
@@ -515,7 +515,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
       let w₂ = (guards_Whole _ o₂ o₃ _ _ _ _ parts w₃).0 in
       let (w₁, up₂) = gives_Whole _ o₁ o₂ _ rounds w₂ in
       let (w₀, up₁) = guards_Whole _ o o₁ _ _ _ _ asked w₁ in
-      let (under, three, room) = named w₀ in
+      let (under, three, rom) = named w₀ in
       let (a, b, c) = three in
       let found = plain.found in
       let source = under.source in
@@ -625,7 +625,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
       → Below (w.trip.all.id + 1) ρ ρ'
       → Entered f t p h w N area H ρ₀ ρ
       → Entered f t p h w N area H ρ₀ ρ'
-  Entered-Below n N area H ρ₀ ρ ρ' (under, (a, b, c), room) below e =
+  Entered-Below n N area H ρ₀ ρ ρ' (under, (a, b, c), rom) below e =
       let all = below w.trip.all.id omega in
       record {
         short = e.short;
@@ -654,7 +654,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
         done = below w.done.id omega ∙ e.done;
       }
 
-  abbrev pub Starts : Bool → ℕ → Regs → Regs → Type 0
+  abbrev pub Starts : Bol → ℕ → Regs → Regs → Type 0
   Starts ok area ρ ρ' =
       ok ≡ true
       → (ρ₀ : Regs) → Tied f t ρ₀ ρ
@@ -664,10 +664,10 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
 
   abbrev pub Blocks : Func → Func → Type 0
   Blocks o o' =
-      Step (suc y.tests.id) o o' (InLoop w)
+      Step (suc y.tests.id) o o' (InLop w)
         λ v v'. (v'.here ≡ none) × ((G : Graph) → Extends v' G → Built f t p h w y G)
 
-  pub written : (o o₁ o₂ o₃ o₄ : Func) (here : Label) (ok : Bool)
+  pub written : (o o₁ o₂ o₃ o₄ : Func) (here : Label) (ok : Bol)
       → (Whole o₁ → Named f t tables w y o₁.nregs)
       → Blocks o o₁
       → Tested f t p h w y o₁ o₂ here.id
@@ -681,7 +681,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
       let w₃ : Whole o₃ = rw (ended whole) at whole in
       let w₁ : Whole o₁ =
         (guards_Whole _ g o₂ _ _ _ _ tested (gives_Whole _ o₂ o₃ _ starts w₃).0).0 in
-      let (under, three, room) = named w₁ in
+      let (under, three, rom) = named w₁ in
       let (a, b, c) = three in
       let source = under.source in
       let ready =
@@ -704,7 +704,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
         step_then n o₁ g o₄ _ _ _ _ (step_start n o₁ g n (λ x. omega) refl)
           (step_of_lem n g o₄ (some n) _ closing) λ v u pre is. rw is refl in
       let first =
-        step_given (suc n) o o₁ _ (λ v. InLoop w v × Waits v n) _
+        step_given (suc n) o o₁ _ (λ v. InLop w v × Waits v n) _
           (step_Went (suc n) o o₁ _ _ blocks) λ v pre. pre.0 in
       step_so n o o₄ _ _ _
         (step_then n o o₁ o₄ _ _ _ _ (step_fewer (suc n) n o o₁ _ _ (λ x. omega) first) tests
@@ -717,7 +717,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (h : Held) (w : Wide) (y : Try)
               (code, Hand-label m G n code (rw is at hand),
                 λ area H ρ₀ ρ mem agree bytes words planned kept.
                   passes (old_of f) (graph f) (λ r old. omega (Olds-of f found.shaped r old)) area
-                    ρ₀ ρ mem (turn (loop_of f t)) found.here bytes agree
+                    ρ₀ ρ mem (turn (lop_of f t)) found.here bytes agree
                     λ ρ' below go.
                       let agreed : Agree (old_of f) ρ₀ ρ' = λ r old.
                         agree r old ∙ sym (below r (omega (Olds-of f found.shaped r old))) in

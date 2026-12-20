@@ -3,11 +3,11 @@
 
 //! A leather armchair. The function for each part says how far a point is from it.
 
-use crate::room::books::WALNUT;
-use crate::room::set::{BRASS, Coat, Set, fillet, matte, pad, shiny};
-use crate::room::texture::{mottle, noise};
-use crate::tools::curves::{hypot, ramp, steps, wrap, zigzag};
-use crate::tools::vector::{UP, V, v};
+use crate::rom::boks::WALNUT;
+use crate::rom::set::{BRASS, Coat, Set, fillet, matte, pad, shiny};
+use crate::rom::texture::{mottle, noise};
+use crate::tols::curves::{hypot, ramp, steps, wrap, zigzag};
+use crate::tols::vector::{UP, V, v};
 use std::f64::consts::PI;
 
 const SEAT: V = v(1480.0, 0.0, 960.0);
@@ -122,12 +122,12 @@ pub fn build(set: &mut Set) {
             (24.0, 76.0),
             (36.0, 92.0),
         ];
-        let foot = SEAT + v(x, 0.0, z).turn(FACING);
-        set.lathe(foot, &outline, 5.0, |_| shiny(WALNUT * 0.5, 0.3));
+        let fot = SEAT + v(x, 0.0, z).turn(FACING);
+        set.lathe(fot, &outline, 5.0, |_| shiny(WALNUT * 0.5, 0.3));
     }
 
-    let nook = SEAT + v(-110.0, 605.0, -50.0).turn(FACING);
-    set.mold(nook, FACING + 0.45, 1.8, pillow, ticking);
+    let nok = SEAT + v(-110.0, 605.0, -50.0).turn(FACING);
+    set.mold(nok, FACING + 0.45, 1.8, pillow, ticking);
     blanket(set);
 }
 
@@ -151,8 +151,8 @@ fn blanket(set: &mut Set) {
                 z,
             );
             let (shade, stray) = (set.pick(0.75, 1.25), set.stray(0.9));
-            let wool = matte(yarn(1.3 * w).mix(yarn(s), 0.5) * shade);
-            set.ball(SEAT + p.turn(FACING) + stray, 2.0, wool);
+            let wol = matte(yarn(1.3 * w).mix(yarn(s), 0.5) * shade);
+            set.ball(SEAT + p.turn(FACING) + stray, 2.0, wol);
         }
     }
 }

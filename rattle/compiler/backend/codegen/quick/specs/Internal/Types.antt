@@ -21,33 +21,33 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, array_of, concrete_type, scalar, simd_of
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as prelude-Option, some, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub is_scalar : Form → Bool
+abbrev pub is_scalar : Form → Bol
 is_scalar Form.Words = false
 is_scalar Form.Memory = false
 is_scalar _ = true
 
-abbrev pub is_float : Form → Bool
+abbrev pub is_float : Form → Bol
 is_float Form.Float = true
 is_float _ = false
 
-abbrev pub is_signed : Form → Bool
+abbrev pub is_signed : Form → Bol
 is_signed Form.Signed = true
 is_signed _ = false
 
-abbrev pub is_sized : Form → (size : ℕ) → Bool
-is_sized Form.Bool size = eqb size 1
+abbrev pub is_sized : Form → (size : ℕ) → Bol
+is_sized Form.Bol size = eqb size 1
 is_sized Form.Float size = is_wide size
 is_sized Form.Words size = leb size LARGEST_VECTOR
 is_sized Form.Memory size = ltb LARGEST_SPLIT size && leb size MAX_FIXED_VALUE_BYTES
 is_sized _ size = is_width size
 
-abbrev pub shows_lanes : Kind → Bool
+abbrev pub shows_lanes : Kind → Bol
 shows_lanes (Kind.Simd _) = true
 shows_lanes (Kind.Array count) = leb 16 count
 shows_lanes _ = false
@@ -85,7 +85,7 @@ IsScalarType ty result =
           × IsFormOf declarations own result)
 
 abbrev pub kept_type : Ty → Written-Type
-kept_type Ty.Bool = record { form = Form.Bool; size = 1 }
+kept_type Ty.Bol = record { form = Form.Bol; size = 1 }
 kept_type (Ty.Int IntTy.U8) = record { form = Form.Unsigned; size = 1 }
 kept_type (Ty.Int IntTy.U16) = record { form = Form.Unsigned; size = 2 }
 kept_type (Ty.Int IntTy.U32) = record { form = Form.Unsigned; size = 4 }
@@ -106,7 +106,7 @@ kept_type (Ty.MaybeNan Format.Binary32) = record { form = Form.Float; size = 4 }
 kept_type (Ty.MaybeNan Format.Binary64) = record { form = Form.Float; size = 8 }
 kept_type _ = record { form = Form.Words; size = 0 }
 
-abbrev pub is_kept : Ty → Bool
+abbrev pub is_kept : Ty → Bol
 is_kept (Ty.Term _) = false
 is_kept _ = true
 

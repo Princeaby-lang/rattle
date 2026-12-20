@@ -183,7 +183,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Pi.Finset use sum-fn, sum_apply
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum, sum-mul
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use sum_nonneg
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-Unique
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-Unique
   pub from mathlib.Data.Fintype.BigOperators.Finset use sum-Fin-eq-sum-range
   pub from mathlib.Data.Fintype.Defs.Finset use mem-univ, univ
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum
@@ -210,7 +210,7 @@ pub mod RingEquiv where
 pub mod RingHom where
   pub from mathlib.Algebra.Ring.Hom.Defs.RingHom use map-mul
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.GroupWithZero.Defs use zero-mul, mul-zero
   pub from mathlib.Algebra.Group.Semigroup use Commute
   pub from mathlib.Algebra.Group.Hom.Defs use map-mul
@@ -621,7 +621,7 @@ pub mod Matrix where
     diagonal-mul-diagonal = ext λ i j.
         mul-diagonal d₂ (diagonal d₁) i j
         ∙ by_em (i ≡ j) (λ h. rw (h, diagonal_apply_eq, diagonal_apply_eq))
-            λ k. rw (diagonal_apply_ne d₁ k, diagonal_apply_ne (λ z. d₁ z * d₂ z) k, Root.zero-mul)
+            λ k. rw (diagonal_apply_ne d₁ k, diagonal_apply_ne (λ z. d₁ z * d₂ z) k, Rot.zero-mul)
 
     pub diagonal-mul-diagonal' : diagonal d₁ *ₘ diagonal d₂ ≡ diagonal λ i. d₁ i * d₂ i
     diagonal-mul-diagonal' = Up.Mul.Matrix.diagonal-mul-diagonal _ _
@@ -631,8 +631,8 @@ pub mod Matrix where
         {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄
         ⦃sα : NonUnitalNonAssocCommSemiring α⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄
         (d₁ d₂ : n → α)
-        → Root.Commute (Matrix.diagonal d₁) (Matrix.diagonal d₂)
-    diagonal d₁ d₂ = (Root.Commute.iff_eq (Matrix.diagonal d₁) (Matrix.diagonal d₂)).1 (
+        → Rot.Commute (Matrix.diagonal d₁) (Matrix.diagonal d₂)
+    diagonal d₁ d₂ = (Rot.Commute.iff_eq (Matrix.diagonal d₁) (Matrix.diagonal d₂)).1 (
         rw (diagonal-mul-diagonal d₁ d₂, diagonal-mul-diagonal d₂ d₁)
           (ap Matrix.diagonal (fun_ext λ i. mul_comm (d₁ i) (d₂ i))))
 
@@ -709,15 +709,15 @@ pub mod Matrix where
   unfolding DFunLike.coe Equiv.refl map of
   map-mul {α} {L} {M} {f} = ext λ i j.
       rw (mul_apply, map-sum f (λ k. ⇓ L i k * ⇓ M k j) Finset.univ, mul_apply)
-        (Finset.sum_congr refl λ k _. Root.map-mul {M = α} f _ _)
+        (Finset.sum_congr refl λ k _. Rot.map-mul {M = α} f _ _)
 
   mod _ {ℓ κ μ} {m : Type ℓ} ⦃cm : Coded m⦄ {n : Type κ} ⦃cn : Coded n⦄ {α : Type μ} ⦃cα : Coded α⦄
       ⦃sα : NonAssocSemiring α⦄ where
     pub one-mul : ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ (M : Matrix m n α) → 𝟙 *ₘ M ≡ M
-    one-mul M = ext λ i j. rw (← diagonal-one, diagonal-mul, Root.one-mul)
+    one-mul M = ext λ i j. rw (← diagonal-one, diagonal-mul, Rot.one-mul)
 
     pub mul-one : ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ (M : Matrix m n α) → M *ₘ 𝟙 ≡ M
-    mul-one M = ext λ i j. rw (← diagonal-one, mul-diagonal, Root.mul-one)
+    mul-one M = ext λ i j. rw (← diagonal-one, mul-diagonal, Rot.mul-one)
 
   instance abbrev pub non_assoc_semiring {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃sα : NonAssocSemiring α⦄
@@ -738,7 +738,7 @@ pub mod Matrix where
     pub smul-one-eq-diagonal : a • 𝟙 {α = Matrix m m α} ≡ diagonal λ _. a
     smul-one-eq-diagonal =
         rw (← diagonal-one, ← diagonal-smul {R = α} {α = α})
-          (ap diagonal (fun_ext λ _. Root.mul-one a))
+          (ap diagonal (fun_ext λ _. Rot.mul-one a))
 
     pub op-smul-one-eq-diagonal : 𝟙 {α = Matrix m m α} <• a ≡ diagonal λ _. a
     unfolding MulOpposite
@@ -965,7 +965,7 @@ pub mod IsStablyFiniteRing where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsStablyFiniteRing R)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (is_dedekind_finite_monoid : (n : ℕ) → IsDedekindFiniteMonoid (Matrix (Fin n) (Fin n) R))
@@ -1076,7 +1076,7 @@ pub mod Matrix where
       {m : Type ℓ} ⦃cm : Coded m⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃mzα : MulZeroClass α⦄ (w : m → α)
       → vec_mul_vec {n = m} w 𝟘 ≡ 𝟘
   unfolding DFunLike.coe Equiv.refl vec_mul_vec of
-  vec_mul_vec-zero w = ext λ i j. Root.mul-zero (w i)
+  vec_mul_vec-zero w = ext λ i j. Rot.mul-zero (w i)
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ where
     pub vec_mul_vec-ne-zero :
@@ -1383,17 +1383,17 @@ pub mod Matrix where
           ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ ⦃sR : NonAssocSemiring R⦄ (i : m)
           (M : Matrix m n R)
           → Pi.single₁ i 𝟙 ᵥ* M ≡ row M i
-      single-one-vec_mul i M = simp (single-vec_mul, Root.one-mul)
+      single-one-vec_mul i M = simp (single-vec_mul, Rot.one-mul)
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {R : Type κ} ⦃cR : Coded R⦄ ⦃ftn : Fintype n⦄
       ⦃dn : DecidableEq n⦄ ⦃sR : NonUnitalNonAssocSemiring R⦄ (v : n → R) (j : n) (x : R) where
     pub diagonal-mul_vec-single : diagonal v *ᵥ Pi.single₁ j x ≡ Pi.single₁ j (v j * x)
     diagonal-mul_vec-single = fun_ext λ i.
-        mul_vec-diagonal v _ i ∙ Pi.apply_single (λ i y. v i * y) (λ i. Root.mul-zero (v i)) j x i
+        mul_vec-diagonal v _ i ∙ Pi.apply_single (λ i y. v i * y) (λ i. Rot.mul-zero (v i)) j x i
 
     pub single-vec_mul-diagonal : Pi.single₁ j x ᵥ* diagonal v ≡ Pi.single₁ j (x * v j)
     single-vec_mul-diagonal = fun_ext λ i.
-        vec_mul-diagonal _ v i ∙ Pi.apply_single (λ k y. y * v k) (λ k. Root.zero-mul (v k)) j x i
+        vec_mul-diagonal _ v i ∙ Pi.apply_single (λ k y. y * v k) (λ k. Rot.zero-mul (v k)) j x i
 
   mod _ {ℓ κ μ ν} {l : Type ℓ} ⦃cl : Coded l⦄ {m : Type κ} ⦃cm : Coded m⦄ {n : Type μ}
       ⦃cn : Coded n⦄ {R : Type ν} ⦃cR : Coded R⦄ ⦃sR : NonUnitalNonAssocSemiring R⦄
@@ -1568,12 +1568,12 @@ pub mod Matrix where
     pub one-mul_vec : (v : m → α) → 𝟙 *ᵥ v ≡ v
     one-mul_vec v =
         fun_ext
-          λ x. ap (λ M. (M *ᵥ v) x) (sym diagonal-one) ∙ mul_vec-diagonal _ v x ∙ Root.one-mul (v x)
+          λ x. ap (λ M. (M *ᵥ v) x) (sym diagonal-one) ∙ mul_vec-diagonal _ v x ∙ Rot.one-mul (v x)
 
     pub vec_mul-one : (v : m → α) → v ᵥ* 𝟙 ≡ v
     vec_mul-one v =
         fun_ext
-          λ x. ap (λ M. (v ᵥ* M) x) (sym diagonal-one) ∙ vec_mul-diagonal v _ x ∙ Root.mul-one (v x)
+          λ x. ap (λ M. (v ᵥ* M) x) (sym diagonal-one) ∙ vec_mul-diagonal v _ x ∙ Rot.mul-one (v x)
 
     pub diagonal-const-mul_vec : (x : α) (v : m → α) → diagonal (λ _. x) *ᵥ v ≡ x • v
     diagonal-const-mul_vec x v = fun_ext (mul_vec-diagonal (λ _. x) v)
@@ -1872,7 +1872,7 @@ pub mod RingHom where
       ap ⟦ f ⟧ Matrix.mul_apply
       ∙ map-sum f _ Finset.univ
       ∙ Finset.sum_congr refl (λ k _.
-        Root.map-mul f _ _ ∙ ap₂ (λ x y. x * y) (sym Matrix.map_apply) (sym Matrix.map_apply))
+        Rot.map-mul f _ _ ∙ ap₂ (λ x y. x * y) (sym Matrix.map_apply) (sym Matrix.map_apply))
       ∙ sym Matrix.mul_apply
 
   pub map-dot_product {ℓ κ μ} :

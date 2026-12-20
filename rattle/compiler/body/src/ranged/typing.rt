@@ -34,15 +34,15 @@ use crate::{Note, Point, Ranged, Rvalue, Statement, Variable};
 use base::{ItemId, Occurrences};
 use types::{Head, In, Item, ItemKind, Origin, Ty, View, lifetime_count, trait_in};
 
-/// It tests their exits and scopes too. Their tables have been tested. `local` has the items that their closures add, and all start with `inherited` lifetimes.
-/// A body that has an entry in `may_await` is to be lowered, so its structure is tested too.
+/// It tests their exits and scopes to. Their tables have been tested. `local` has the items that their closures add, and all start with `inherited` lifetimes.
+/// A body that has an entry in `may_await` is to be lowered, so its structure is tested to.
 pub fn are_bodies(
     view: View<'_>,
     local: &[Item],
     inherited: usize,
     bodies: &[(ItemId, Ranged<'_>)],
-    may_await: &[bool],
-) -> bool
+    may_await: &[bol],
+) -> bol
     requires { All (HasScope (seen view)) bodies.now }
     ensures {
         IsTrue result
@@ -62,8 +62,8 @@ fn are_typed(
     view: View<'_>,
     inherited: usize,
     bodies: &[(ItemId, Ranged<'_>)],
-    may_await: &[bool],
-) -> bool
+    may_await: &[bol],
+) -> bol
     requires { All (HasScope (seen view)) bodies.now }
     ensures {
         IsTrue result
@@ -89,8 +89,8 @@ fn is_fit(
     view: View<'_>,
     inherited: usize,
     it: &(ItemId, Ranged<'_>),
-    may_await: Option<bool>,
-) -> bool
+    may_await: Option<bol>,
+) -> bol
     requires { HasScope (seen view) it.now }
     ensures {
         IsTrue result
@@ -110,7 +110,7 @@ fn is_fit(
 }
 
 #[inline]
-pub(super) fn is_typed_place(view: View<'_>, of: Ranged<'_>, entry: &Entry) -> bool
+pub(super) fn is_typed_place(view: View<'_>, of: Ranged<'_>, entry: &Entry) -> bol
     requires { EntryIn (read of) entry.now }
     ensures { IsTrue result ↔ IsTypedPlace (seen view) (read of) entry.now }
 {
@@ -118,7 +118,7 @@ pub(super) fn is_typed_place(view: View<'_>, of: Ranged<'_>, entry: &Entry) -> b
 }
 
 #[inline(always)]
-pub(super) fn is_typed(view: View<'_>, of: Ranged<'_>, statement: &Statement) -> bool
+pub(super) fn is_typed(view: View<'_>, of: Ranged<'_>, statement: &Statement) -> bol
     requires { StatementIn (read of) statement.now }
     ensures { IsTrue result ↔ IsTypedStatement (seen view) (read of) statement.now }
 {
@@ -138,7 +138,7 @@ fn receive_closures(
     inherited: usize,
     local: &[Item],
     bodies: &[(ItemId, Ranged<'_>)],
-) -> bool
+) -> bol
     ensures { IsTrue result ↔ All (IsReceived (seen view) inherited bodies.now) local.now }
 {
     if local.is_empty() {
@@ -159,7 +159,7 @@ fn receive(
     closure: &Item,
     bodies: &[(ItemId, Ranged<'_>)],
     by_id: &Occurrences,
-) -> bool
+) -> bol
     requires { by_id.now ≡ map (λ it. it.0) bodies.now }
     ensures { IsTrue result ↔ IsReceived (seen view) inherited bodies.now closure.now }
 {
@@ -187,7 +187,7 @@ pub fn ids_of(bodies: &[(ItemId, Ranged<'_>)]) -> Vec<ItemId>
     ids
 }
 
-fn suits(view: View<'_>, inherited: usize, closure: &Item, it: &(ItemId, Ranged<'_>)) -> bool
+fn suits(view: View<'_>, inherited: usize, closure: &Item, it: &(ItemId, Ranged<'_>)) -> bol
     ensures { IsTrue result ↔ Suits (seen view) inherited closure.now it.now }
 {
     let test = Test { view, of: it.1 };
@@ -224,7 +224,7 @@ impl<'a> Test<'a> {
         In::new(self.view, self.of.table(), self.of.generics())
     }
 
-    fn is_well_typed(self) -> bool
+    fn is_well_typed(self) -> bol
         requires { IsScope (seen self.view) (read self.of).table (read self.of).generics }
         ensures { IsTrue result ↔ IsWellTyped (seen self.view) (read self.of) }
     {
@@ -235,7 +235,7 @@ impl<'a> Test<'a> {
             && self.are_typed_statements()
     }
 
-    fn can_be_lowered(self, may_await: bool) -> bool
+    fn can_be_lowered(self, may_await: bol) -> bol
         requires { IsScope (seen self.view) (read self.of).table (read self.of).generics }
         ensures {
             IsTrue result
@@ -255,7 +255,7 @@ impl<'a> Test<'a> {
             && structure::passes(self.view, self.of, may_await, true)
     }
 
-    fn receives(self, closure: ItemId) -> bool
+    fn receives(self, closure: ItemId) -> bol
         ensures { IsTrue result ↔ Receives (seen self.view) closure (read self.of) }
     {
         if self.of.parameter_count() == 0 {
@@ -274,7 +274,7 @@ impl<'a> Test<'a> {
         }
     }
 
-    fn are_typed_statements(self) -> bool
+    fn are_typed_statements(self) -> bol
         ensures {
             IsTrue result
             ↔ All
@@ -292,7 +292,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline(always)]
-    fn is_typed(self, statement: &Statement) -> bool
+    fn is_typed(self, statement: &Statement) -> bol
         requires { StatementIn (read self.of) statement.now }
         ensures {
             IsTrue result
@@ -313,7 +313,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline]
-    fn is_typed_note(self, note: Note) -> bool
+    fn is_typed_note(self, note: Note) -> bol
         requires { NoteIn (read self.of) note }
         ensures { IsTrue result ↔ IsTypedNote (seen self.view) (read self.of) note }
     {
@@ -328,7 +328,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline(always)]
-    fn gives(self, value: Rvalue, ty: Ty) -> bool
+    fn gives(self, value: Rvalue, ty: Ty) -> bol
         requires { RvalueIn (read self.of) value × HasType (read self.of) ty }
         ensures { IsTrue result ↔ Gives (seen self.view) (read self.of) value ty }
     {
@@ -336,7 +336,7 @@ impl<'a> Test<'a> {
         match value {
             Rvalue::Borrow(..) => matches!(table.head_at(ty), Head::Reference(_)),
             Rvalue::Reborrow(place) => self.is_wide(ty) && self.is_wide(of.places().ty(place)),
-            // A type that has the last of them has the others too.
+            // A type that has the last of them has the others to.
             Rvalue::Construct(variant, fields) => match of.operands(fields).len().checked_sub(1) {
                 Some(last) => self.has_field(variant, last, ty),
                 None => true,
@@ -350,7 +350,7 @@ impl<'a> Test<'a> {
         }
     }
 
-    fn makes_table(self, witness: Ty, markers: &[Ty], ty: Ty) -> bool
+    fn makes_table(self, witness: Ty, markers: &[Ty], ty: Ty) -> bol
         requires {
             HasType (read self.of) witness
             × All (HasType (read self.of)) markers.now
@@ -377,7 +377,7 @@ impl<'a> Test<'a> {
         self.show_each(&witnesses, self.of.table().children_at(object))
     }
 
-    fn show_each(self, witnesses: &[Ty], bounds: &[Ty]) -> bool
+    fn show_each(self, witnesses: &[Ty], bounds: &[Ty]) -> bol
         requires { All (HasType (read self.of)) witnesses.now }
         ensures {
             IsTrue result
@@ -404,7 +404,7 @@ impl<'a> Test<'a> {
         }
     }
 
-    fn all_show(self, witnesses: &[Ty]) -> bool
+    fn all_show(self, witnesses: &[Ty]) -> bol
         requires { All (HasType (read self.of)) witnesses.now }
         ensures {
             IsTrue result ↔ All (Shows (seen self.view) (read self.of)) witnesses.now
@@ -418,7 +418,7 @@ impl<'a> Test<'a> {
         true
     }
 
-    fn are_shown(self, witnesses: &[Ty], bounds: &[Ty]) -> bool
+    fn are_shown(self, witnesses: &[Ty], bounds: &[Ty]) -> bol
         requires { All (HasType (read self.of)) witnesses.now }
         ensures {
             IsTrue result
@@ -433,7 +433,7 @@ impl<'a> Test<'a> {
         true
     }
 
-    fn any_shows(self, witnesses: &[Ty], bound: Ty) -> bool
+    fn any_shows(self, witnesses: &[Ty], bound: Ty) -> bol
         requires { All (HasType (read self.of)) witnesses.now }
         ensures {
             IsTrue result ↔ IsShown (seen self.view) (read self.of) witnesses.now bound

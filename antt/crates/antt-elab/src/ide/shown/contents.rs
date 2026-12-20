@@ -33,7 +33,7 @@ impl Surface {
         offset: u32,
         name: &str,
     ) -> Result<Vec<Member>, String> {
-        let kept_as = |text: &str, whole: bool| {
+        let kept_as = |text: &str, whole: bol| {
             let (mut options, by) = (self.options.clone(), self.enablers.as_ref());
             options.session_wanted |= whole;
             let resolver = (self.resolver.as_deref(), self.held.as_deref());
@@ -196,7 +196,7 @@ impl SurfaceAnalysis {
     }
 
     /// Whether `name` is an item that has not entered the session.
-    fn waits(&self, name: &str, offset: u32) -> bool {
+    fn waits(&self, name: &str, offset: u32) -> bol {
         self.kept.as_ref().is_some_and(|kept| {
             let kernel = |g| kept.table.whether_it_waits_or_not(g).kernel;
             let items = self.items(kept, name, Among::Here(offset));
@@ -229,7 +229,7 @@ impl SurfaceAnalysis {
     }
 
     /// False if `name` is a variable whose type is a function, a product, a variable or the application of an operator that doesn't stand first, or an item with an explicit argument of its own.
-    fn may_have_fields(&self, kept: &Kept, name: &str, offset: u32) -> bool {
+    fn may_have_fields(&self, kept: &Kept, name: &str, offset: u32) -> bol {
         let Some((_, ty)) = self.variable(name, offset) else {
             let takes_nothing = |g| {
                 let row = kept.table.whether_it_waits_or_not(g);

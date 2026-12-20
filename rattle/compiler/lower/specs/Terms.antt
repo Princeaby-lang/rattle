@@ -22,9 +22,9 @@ from RattleLanguage.Options use without
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Lists use filter_map, first?
 from RattleLemmas.Text use text_of
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 
@@ -34,7 +34,7 @@ format_of FloatTy.Binary64 = Float.binary64
 
 abbrev pub scalar_of : Scalar → Mir.Ty
 scalar_of Scalar.Unit = Mir.unit
-scalar_of Scalar.Bool = Mir.bool
+scalar_of Scalar.Bol = Mir.bol
 scalar_of Scalar.Char = Mir.int Mir.u32
 scalar_of (Scalar.Int IntTy.Usize) = Mir.usize
 scalar_of (Scalar.Int IntTy.Isize) = Mir.isize
@@ -63,7 +63,7 @@ position_in (first ∷ rest) ty = elim (eqb first.index ty.index) [
   | false ↦ position_in rest ty + 1
 ]
 
-abbrev pub is_marker_trait : Known → Option ℕ → Bool
+abbrev pub is_marker_trait : Known → Option ℕ → Bol
 is_marker_trait known (Some trait) = known.is_marker trait
 is_marker_trait _ None = false
 
@@ -84,7 +84,7 @@ mod _ (table : Table) where
   child ty index = get_or (children ty) index ty
 
 -- Whether a built-in witness of `Drop`, with so many parts, is by the rule for `Copy` types.
-abbrev pub is_by_copy : (self : Head) (part_count : ℕ) → Bool
+abbrev pub is_by_copy : (self : Head) (part_count : ℕ) → Bol
 is_by_copy (Head.Scalar _) _ = true
 is_by_copy Head.Never _ = true
 is_by_copy (Head.Pointer _) _ = true
@@ -150,13 +150,13 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
   shows ty = shows_within (suc ty.index) ty
 
   -- A family always has a table.
-  unfoldable pub is_marker : Ty → Bool
+  unfoldable pub is_marker : Ty → Bol
   is_marker ty = elim (head table ty) [
     | Head.Apply _ ↦ false
     | _ ↦ is_marker_trait known (shows ty)
   ]
 
-  abbrev pub is_drop : (trait : ℕ) → Bool
+  abbrev pub is_drop : (trait : ℕ) → Bol
   is_drop trait = elim (known.lang LangItem.Drop) [ Some id ↦ eqb id trait | None ↦ false ]
 
   -- The impl for a witness by a rule of the language, with its arguments.
@@ -209,7 +209,7 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
     abbrev pub others : Ty → List Types.Ty
     others ty = map number (drop 1 (children table ty))
 
-    abbrev pub is_binding : Ty → Bool
+    abbrev pub is_binding : Ty → Bol
     is_binding ty = elim (head table ty) [ Head.Binding _ ↦ true | _ ↦ false ]
 
     -- A typed bound can't say what a supertrait's associated type is, so it leaves that out.

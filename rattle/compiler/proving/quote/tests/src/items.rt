@@ -36,7 +36,7 @@ fn function(terms: &TermBuf, entry: Entry<'_>) -> Term {
     body.push(&Statement::Label(0));
     quote::quote_function(&PackedFunction::new(&Function {
         generics: generics(terms),
-        parameters: List::new(&[Ty::Bool]),
+        parameters: List::new(&[Ty::Bol]),
         result: Ty::Usize,
         variables: List::new(&[Ty::Unit]),
         entry,
@@ -45,7 +45,7 @@ fn function(terms: &TermBuf, entry: Entry<'_>) -> Term {
 }
 
 fn functions(cases: &mut Cases, terms: &TermBuf) {
-    let jumps = "seq (assign 3 (load (deref (copy 0) bool)))
+    let jumps = "seq (assign 3 (load (deref (copy 0) bol)))
         (seq (switch (copy 3) (otherwise (seq (abort user_abort) skip))) skip)";
     for (entry, body) in [
         (Entry::Start, "seq (label 0) skip"),
@@ -53,7 +53,7 @@ fn functions(cases: &mut Cases, terms: &TermBuf) {
     ] {
         let expected = [
             ("generics", GENERICS),
-            ("parameters", "List.◌∷◌ bool List.[]"),
+            ("parameters", "List.◌∷◌ bol List.[]"),
             ("result", "usize"),
             ("variables", "List.◌∷◌ unit List.[]"),
             ("body", body),
@@ -64,7 +64,7 @@ fn functions(cases: &mut Cases, terms: &TermBuf) {
 
 fn type_definition(cases: &mut Cases, terms: &TermBuf) {
     let (mut variants, mut orders) = (VariantBuf::new(), OrderBuf::new());
-    variants.push(&List::new(&[Ty::Bool]));
+    variants.push(&List::new(&[Ty::Bol]));
     orders.push(&List::new(&[2u32]));
     let quoted = quote::quote_type_definition(TypeDefinition {
         generics: generics(terms),
@@ -87,9 +87,9 @@ fn type_definition(cases: &mut Cases, terms: &TermBuf) {
       }";
     let expected = [
         ("generics", GENERICS),
-        ("variants", "List.◌∷◌ (List.◌∷◌ bool List.[]) List.[]"),
+        ("variants", "List.◌∷◌ (List.◌∷◌ bol List.[]) List.[]"),
         ("repr", repr),
-        ("hides_niche", "Bool.true"),
+        ("hides_niche", "Bol.true"),
     ];
     cases.add_fields(constructor("TypeDefinition"), quoted, &expected);
 }
@@ -120,11 +120,11 @@ fn trait_impl(cases: &mut Cases, terms: &TermBuf) {
 fn thread_local(cases: &mut Cases, terms: &TermBuf) {
     let quoted = quote::quote_thread_local(ThreadLocal {
         terms: terms.as_list(),
-        ty: Ty::Bool,
+        ty: Ty::Bol,
     });
     let expected = [
         ("terms", "List.◌∷◌ (const_term 1) List.[]"),
-        ("type", "bool"),
+        ("type", "bol"),
     ];
     cases.add_fields(constructor("ThreadLocal"), quoted, &expected);
 }

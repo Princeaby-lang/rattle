@@ -57,21 +57,21 @@ fn that_search_is_made_last_and_only_at_need() {
     );
     assert_eq!(
         settled("it : (i n : ℕ) → Small n → Fits i\nit i n r = search (z≤)"),
-        (0, Status::Rejected, Some(EK::NoProofFound))
+        (0, Status::Rejected, Some(EK::NoProfFound))
     );
     // (it is made, and to no avail)
     assert_eq!(
         settled(
             "it : (i n m : ℕ) → i ≤ n → Small m → Fits i\nit i n m p r = search (scaled, ≤-trans)"
         ),
-        (1, Status::Rejected, Some(EK::NoProofFound))
+        (1, Status::Rejected, Some(EK::NoProfFound))
     );
 }
 
 /// A premise that only this search reaches may be the first record that the call meets: it is built. A listed term of which a fact that served in
 /// this search has come is not told as of no use. And the refusal's list of the goal's fields that were left is made as this search was.
 #[test]
-fn it_builds_records_and_credits_roots_and_the_refusal_asks_as_it_did() {
+fn it_builds_records_and_credits_rots_and_the_refusal_asks_as_it_did() {
     let more = "axiom A1 : ℕ → Type 0\naxiom D1 : ℕ → Type 0\n\nrecord Pk (n : ℕ) : Type 0 where\n  pa : A1 n\n  pd : D1 n\n\n\
                 axiom rk : (i n : ℕ) → i ≤ n → Small n → Pk n → Fits i\n\naxiom Ln : ℕ → ℕ → Type 0\naxiom ls : (a b : ℕ) → Ln a b → Small b\n\n\
                 record Two (i : ℕ) : Type 0 where\n  one : Fits i\n  two : Fits zero\n\n";
@@ -104,7 +104,7 @@ fn it_builds_records_and_credits_roots_and_the_refusal_asks_as_it_did() {
     );
     assert_eq!(status, Status::Rejected);
     assert!(
-        said.contains("no proof was found of `.two`") && !said.contains("`.one`"),
+        said.contains("no prof was found of `.two`") && !said.contains("`.one`"),
         "{said}"
     );
 }

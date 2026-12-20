@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Feed
+public import X86.Profs.Encode.Feed
 
 /-! Prefixes and opcodes, written and read. -/
 
@@ -28,7 +28,7 @@ structure Tidy (h : Head) : Prop where
   vector : h.encoding ≠ .legacy → h.map ≠ 4 → h.rex = false ∧ h.prefix66 = false ∧ h.rep = .none
 
 /-- The byte is read as an opcode. -/
-def startsOpcode (not64 : Bool) (e : Encoding) (map c : Nat) : Bool :=
+def startsOpcode (not64 : Bol) (e : Encoding) (map c : Nat) : Bol :=
   if e != .legacy then map != 0
   else if map == 0 then
     ![0xF0, 0xF2, 0xF3, 0x66, 0x67, 0x64, 0x65, 0x26, 0x2E, 0x36, 0x3E, 0xC4, 0xC5, 0x62,
@@ -139,7 +139,7 @@ theorem parse_vex (t : Tidy h) (v : headValid d h) (e : h.encoding = .vex) (m : 
     simp at c
     have : d.is64Bit = true ∨ (vvvvByte h (1 - bit3 h.r) h.ll.toNat).field 6 2 = 3 := by
       simp only [vvvvByte, field_byte, bit3]; cases long; simp [*]; right; omega
-    simp [parse_cons, Head.withPrefix, field_eq (0xC5#8), List.lookup, Head.opcodeFrom, Head.vector,
+    simp [parse_cons, Head.withPrefix, field_eq (0xC5#8), List.lokup, Head.opcodeFrom, Head.vector,
       feed_bind', feed_byte, feed_pure, prefixesOf, Head.empty, Head.vex2, feed_ite, this, v,
       Head.vexOrEvex]
     apply Head.ext'
@@ -150,7 +150,7 @@ theorem parse_vex (t : Tidy h) (v : headValid d h) (e : h.encoding = .vex) (m : 
     have mp : (byte (notRxb h + h.map)).field 0 5 = h.map := by
       simp only [notRxb, field_byte]; omega
     have : h.map ∈ vectorMaps := by simp [vectorMaps]; omega
-    simp [parse_cons, Head.withPrefix, field_eq (0xC4#8), List.lookup, Head.opcodeFrom, Head.vector,
+    simp [parse_cons, Head.withPrefix, field_eq (0xC4#8), List.lokup, Head.opcodeFrom, Head.vector,
       feed_bind', feed_byte, feed_pure, prefixesOf, Head.empty, Head.vex3, feed_ite, feed_require,
       Head.withPayload, Head.vexOrEvex, *]
     apply Head.ext'
@@ -207,7 +207,7 @@ theorem parse_evex (t : Tidy h) (v : headValid d h) (e : h.encoding = .evex) (m 
   have : (if d.is64Bit then 8 * inverted p 5 1 else 0) + 16 * p.field 3 1 = h.b := by
     split; omega; simp_all
   clear k
-  simp [parse_cons, Head.withPrefix, field_eq (0x62#8), List.lookup, Head.opcodeFrom, Head.vector,
+  simp [parse_cons, Head.withPrefix, field_eq (0x62#8), List.lokup, Head.opcodeFrom, Head.vector,
     feed_bind', feed_byte, feed_pure, prefixesOf, Head.empty, Head.evex, feed_ite, feed_require,
     Head.withPayload, Head.vexOrEvex, *]
   apply Head.ext'
@@ -228,7 +228,7 @@ theorem parse_legacyPrefixes (e : (Head.parse d n (legacyOf h)).feed bs = some x
     simp only [legacyOf]
     generalize h.rep = r at *
     cases r <;> simp_all [Head.withPrefix, field_eq, prefixesOf, Head.withRex, Head.empty,
-      bit_eq, List.lookup]
+      bit_eq, List.lokup]
 
 theorem notPrefix {c : Byte} (s : startsOpcode (!d.is64Bit) .legacy 0 c.toNat) :
     h.withPrefix d c = none ∧ h.opcodeFrom d c = pure { h with opcode := c } := by
@@ -242,7 +242,7 @@ theorem notPrefix {c : Byte} (s : startsOpcode (!d.is64Bit) .legacy 0 c.toNat) :
     rcases s.2 with s | s
     · simp [Dialect.apx, s]
     · simp [ne _ _ s.2]
-  simp only [Head.withPrefix, Head.opcodeFrom, List.lookup, this]
+  simp only [Head.withPrefix, Head.opcodeFrom, List.lokup, this]
   simp [*]
 
 theorem parse_escape (m : h.map < 4) (s : startsOpcode (!d.is64Bit) .legacy h.map h.opcode.toNat) :
@@ -254,11 +254,11 @@ theorem parse_escape (m : h.map < 4) (s : startsOpcode (!d.is64Bit) .legacy h.ma
   · simp [m, parse_cons, notPrefix s, feed_pure]; exact Head.ext' (by simp [m])
   · have : h.opcode ≠ 0x38#8 ∧ h.opcode ≠ 0x3A#8 := by
       constructor <;> intro e <;> simp [e, startsOpcode] at s
-    simp [m, parse_cons, Head.withPrefix, field_eq, List.lookup, Head.opcodeFrom, Head.escape,
+    simp [m, parse_cons, Head.withPrefix, field_eq, List.lokup, Head.opcodeFrom, Head.escape,
       feed_bind', feed_byte, feed_pure, this]
     exact Head.ext' (by simp [m])
   all_goals
-    simp [m, parse_cons, Head.withPrefix, field_eq, List.lookup, Head.opcodeFrom, Head.escape,
+    simp [m, parse_cons, Head.withPrefix, field_eq, List.lokup, Head.opcodeFrom, Head.escape,
       feed_bind', feed_byte, feed_pure]
     exact Head.ext' (by simp [m])
 
@@ -300,7 +300,7 @@ theorem parse_legacy (t : Tidy h) (v : headValid d h) (e : h.encoding = .legacy)
       omega
     simp only [Head.withRex] at this
     have nr : (legacyOf h).rex = false := rfl
-    simp [parse_cons, Head.withPrefix, field_eq (0xD5#8), List.lookup, Head.opcodeFrom,
+    simp [parse_cons, Head.withPrefix, field_eq (0xD5#8), List.lokup, Head.opcodeFrom,
       Head.rex2From, feed_bind', feed_byte, feed_pure, feed_require, Head.withRex, this, v', nr]
   · rename_i c
     rw [List.append_assoc]
@@ -338,7 +338,7 @@ theorem parse_vectorByte {c m : Byte} (short : d.is64Bit = false)
     (Head.parse d 1 h).feed (c :: m :: bs) =
       some ({ h with opcode := c, modrm := some m }, bs) := by
   rcases o with rfl | rfl | rfl <;>
-    simp [parse_cons, Head.withPrefix, List.lookup, Head.opcodeFrom, Head.vector, feed_bind',
+    simp [parse_cons, Head.withPrefix, List.lokup, Head.opcodeFrom, Head.vector, feed_bind',
       feed_byte, feed_pure, short, f]
 
 /-- LES, LDS and BOUND: the head includes the ModRM byte. -/

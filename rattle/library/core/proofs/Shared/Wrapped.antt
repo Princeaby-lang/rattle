@@ -3,7 +3,7 @@
 
 -- A struct of one cell, whose owner has just its content.
 mod Wrapped {𝓁} where
-from Rattle.core.crate.proofs.Shared.Flagged {𝓁} use cell_of, fany_place
+from Rattle.core.crate.profs.Shared.Flagged {𝓁} use cell_of, fany_place
 use Rattle.core.mir
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use cell_content, in_cell, struct_fields
 from Rattle.core.specs.Cells.PlainCell {𝓁} use content_in
@@ -37,17 +37,17 @@ from RattleSep.Places.Laws {𝓁} use
 from RattleSep.Places.Offsets {𝓁} use first_field
 from RattleSep.Places.Typing use declared_variants, field_place, place_non_null, the_variant
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assuming, comm, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, end_lending, lend_part, start_lending
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice.References {𝓁} use mut_onto
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               exists λ x. own T x z.0
   unwrapped {M} {T} it m v typed =
       let parts = wrapped_is it.shape typed in
-      choosing _ parts (
+      chosing _ parts (
         along (own M m) (sym parts.1)
         ⨾ it.unpacks m (wrapped_value (concrete_of M) (concrete_of T) parts.0))
 
@@ -139,7 +139,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ points_fields whole p (the_variant it.shape.fields 0 refl)
             (in_cell (cell_of (concrete_of T)) value, tt))
     have [ "value", "owned" ] [ "value" ] itself
-    exact [ "value", "padding" ] (choosing _ (value, x, is_place) itself)
+    exact [ "value", "padding" ] (chosing _ (value, x, is_place) itself)
 
   -- The content's place, within the whole of its owner's.
   inside_place : {M T : Name}
@@ -168,9 +168,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "cell" ] [ "bytes", "inner" ] (
         points_without_niche _ whole _ _ (λ h. hidden_niche h variants)
         ⨾ its_content it.shape whole q value)
-    have [ "bytes", "value" ] [ "content" ] (choosing _ value itself ⨾ same (place T x q))
+    have [ "bytes", "value" ] [ "content" ] (chosing _ value itself ⨾ same (place T x q))
     exact [ "content", "inner", "outer" ] (
-        choosing _ (x, is_place)
+        chosing _ (x, is_place)
           (mono itself (
             for_all λ w. assuming _ (place T w q) (place M m p) (
               assoc _ _ _
@@ -185,7 +185,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "outer", "cell" ] [ "bytes" ]
                     (mono (picking _ (in_cell (cell_of U) u)) itself ⨾ applied _)
                 let made = wrapped_value c U u
-                exact [ "bytes", "value" ] (choosing _ made (mono itself (it.packs m w made)))))))
+                exact [ "bytes", "value" ] (chosing _ made (mono itself (it.packs m w made)))))))
 
   pub inside_mut : ⦃B : HasBuiltins⦄ {M T : Name} {κ : Lifetime}
       → IsWrapped M T
@@ -206,7 +206,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         mut_onto _ _ _ _ _ _ _ T _ _ (λ _. mut_now m)
           λ w. comm _ _ ⨾ mono (picking _ w) itself ⨾ applied _)
     ε ← obtain "all" itself
-    finish [ "all" ] (choosing _ (mut ε z.0, z.1) (mono itself (second _)))
+    finish [ "all" ] (chosing _ (mut ε z.0, z.1) (mono itself (second _)))
 
   -- A cell hides its niche, so sharing gives a whole borrow of its content.
   pub share_among : {M T : Name} {β : Lifetime} (G : Assertion) (σ : Token)
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "place" ] [ "cell", "rest" ] (lent_out _ _ only (in_cell (cell_of U) parts.0, tt))
     have [ "cell" ] [ "value", "back" ] (its_content shape _ _ parts.0)
     have [ "value", "owned" ] [ "value" ]
-        (choosing _ y (choosing _ parts.0 itself) ⨾ same (mean content))
+        (chosing _ y (chosing _ parts.0 itself) ⨾ same (mean content))
     update [ "lending", "value" ] [ "lending", "value" ] (lend_part _ _ _ _ _ _ _ content)
     have [ "back", "rest" ] [ "back" ] itself
     update [ "lending", "back" ] [ "_", "alive" ] (
@@ -255,8 +255,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             have [ "back", "value" ] [ "cell" ] (mono (picking _ value) itself ⨾ applied _)
             have [ "cell", "rest" ] [ "place" ] (lent_in _ _ only (in_cell (cell_of U) value, tt))
             exact [ "place", "owned" ]
-                (choosing _ (made value) (mono itself (packs last (made value))))))
-    finish [ "value", "alive" ] (choosing _ is_place.1 itself)
+                (chosing _ (made value) (mono itself (packs last (made value))))))
+    finish [ "value", "alive" ] (chosing _ is_place.1 itself)
 
   pub share_wrapped : {M T : Name} {β : Lifetime} (G : Assertion) (σ : Token)
       → σ.lifetime ⊑ β

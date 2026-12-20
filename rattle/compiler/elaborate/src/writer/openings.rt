@@ -52,7 +52,7 @@ impl Openings {
         end
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.all.is_empty()
     }
 
@@ -66,7 +66,7 @@ impl Openings {
     }
 
     /// Whether a type can exist only where this `dyn` is open.
-    fn is_needed(&self, types: &Known<'_>, opening: Opening, ty: Ty) -> bool {
+    fn is_needed(&self, types: &Known<'_>, opening: Opening, ty: Ty) -> bol {
         let (mut pending, mut seen) = (vec![ty], Seen::new());
         while let Some(part) = pending.pop() {
             if !types.has(part) {
@@ -91,7 +91,7 @@ impl Openings {
     }
 
     /// For each of a draft's places, whether its type needs the opening.
-    fn places_needing(&self, types: &Known<'_>, opening: Opening, draft: &Draft) -> Vec<bool> {
+    fn places_needing(&self, types: &Known<'_>, opening: Opening, draft: &Draft) -> Vec<bol> {
         let (places, mut needs) = (draft.places(), Vec::new());
         for index in 0..places.len() {
             needs.push(self.is_needed(types, opening, places.ty(places.at(index))));
@@ -261,12 +261,12 @@ fn add_parameters(writer: &mut Writer, opening: Opening, bounds: &[Ty]) {
         .push(Parameter::Type(Name::new(&name)));
 
     for &bound in bounds {
-        let root = writer.shape_root(bound);
+        let rot = writer.shape_rot(bound);
         let mut parts = SmallVec::from_slice(&[Ty::from_index(opening.start)]);
-        parts.extend_from_slice(root.parts.as_slice());
+        parts.extend_from_slice(rot.parts.as_slice());
         let with_self = writer.make_shape(
-            root.head.with_self(true),
-            root.lifetimes.as_slice(),
+            rot.head.with_self(true),
+            rot.lifetimes.as_slice(),
             parts.as_slice(),
         );
         let entry = writer.copy_shape(with_self);
@@ -280,7 +280,7 @@ fn add_parameters(writer: &mut Writer, opening: Opening, bounds: &[Ty]) {
 
 /// Gives each of a draft's openings its scope, and starts the body's table again with their parameters.
 /// It says whether it could.
-pub(crate) fn prepare_body(cx: &mut Context<'_>, draft: &mut Draft, item: &Item) -> bool
+pub(crate) fn prepare_body(cx: &mut Context<'_>, draft: &mut Draft, item: &Item) -> bol
     requires known { Fits cx.old.types draft.old }
     requires whole { IsWhole draft.old }
     ensures same { draft.new.opened ≡ draft.old.opened }
@@ -304,7 +304,7 @@ pub(crate) fn prepare_body(cx: &mut Context<'_>, draft: &mut Draft, item: &Item)
 }
 
 /// Of the openings that the table lacks: those that the draft makes, and the places that need each.
-fn not_taken(cx: &Context<'_>, draft: &Draft) -> (Vec<Opening>, Vec<(Opening, Vec<bool>)>) {
+fn not_taken(cx: &Context<'_>, draft: &Draft) -> (Vec<Opening>, Vec<(Opening, Vec<bol>)>) {
     let (mut own, mut needs) = (Vec::new(), Vec::new());
     for &opening in &cx.openings.all {
         if cx.memory.writer.opened.find(opening.start).is_none() {

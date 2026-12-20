@@ -10,12 +10,12 @@ from RattleAssertions.Quantifiers use given, truth
 from RattleAssertions.Shares use Share, whole
 from RattleAssertions.Views use ◌⊆◌
 from RattleLanguage.Bytes use in_range
-from RattleLanguage.Proofs.Options use All, index_in_bounds
+from RattleLanguage.Profs.Options use All, index_in_bounds
 from RattleLanguage.Value use Byte
 from RattleMachine.History use
     Access, History, Location, Message, View, after_wake, collide, conflict, join,
     learn as acquiring, record_access
-from RattleMachine.Proofs.History use sees_conflicts_iff
+from RattleMachine.Profs.History use sees_conflicts_iff
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use done, require, ◌>>◌ as and_next
 from RattleSep.Obtaining use learn
@@ -23,27 +23,27 @@ from RattleSep.State.Log {𝓁} use
     Sees, accessed, accessed_extends, get_earlier, length_snoc, log_add, log_objective, log_sees,
     snapshots_add, snapshots_extend, snapshots_later, snapshots_objective
 from RattleSep.State.Values {𝓁} use Contains, replaced, values_contain
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, both_objective, first, forget, itself, mono, second, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use covers
 from RattleTriples.Memory {𝓁} use Machine, snapshot, untouched, values_at
 from RattleTriples.State.Bytes {𝓁} use
     Bounded, Coherent, Contents, Extends, IsLatest, Stored, bytes_state, log_state, stored,
     values_state
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- d has each writable byte of c, except those that were changed.
-abbrev pub Keeps : (changed : ℕ → ℕ → Bool) (c d : Contents) → Type 0
+abbrev pub Keeps : (changed : ℕ → ℕ → Bol) (c d : Contents) → Type 0
 Keeps changed c d =
     (b a : ℕ) (x : Byte) → changed b a ≡ false → c b a ≡ stored x true → d b a ≡ stored x true
 
@@ -74,7 +74,7 @@ acquiring_grows me V h t =
     ]
 
 either_bounded :
-    (V W : View) (n : ℕ) → Bounded V n → Bounded W n → (b : Bool) → Bounded (cond b (join V W) W) n
+    (V W : View) (n : ℕ) → Bounded V n → Bounded W n → (b : Bol) → Bounded (cond b (join V W) W) n
 either_bounded V W n p q false = q
 either_bounded V W n p q true = λ k e. let a = p k in let b = q k in grind only (a, b, e)
 
@@ -131,7 +131,7 @@ coherent_accessed {c} {h} d me new kept p = record {
     later : (V : View) → Bounded V (length h.accesses) → Bounded V (length (h.accesses ++ [ new ]))
     later V bounded k e = let size = length_snoc new h.accesses in let early = bounded k e in omega
 
-    released : (l : Location) (b : Bool)
+    released : (l : Location) (b : Bol)
         → All
             (λ (m : Message). Bounded m.view (length (h.accesses ++ [ new ])))
             (cond b [] (h.messages l))
@@ -140,7 +140,7 @@ coherent_accessed {c} {h} d me new kept p = record {
         all_weaker (λ (m : Message). Bounded m.view (length h.accesses)) _ (λ m. later m.view)
           (h.messages l) (p.released l)
 
-    latest : (l : Location) (b : Bool)
+    latest : (l : Location) (b : Bol)
         → (new.writes && collide l new.location) ≡ b
         → IsLatest d (h.accesses ++ [ new ]) l (cond b [] (h.messages l))
     latest l true _ = tt
@@ -170,7 +170,7 @@ sees_no_race me new h q may sees = no_race me new h λ k old found clash.
     sees k old found parts.0 (elim parts.1 [ inl e ↦ inl e | inr e ↦ inr (may e) ])
   where
     conflict_parts :
-        (a b c d : Bool) → (a && (b || c) && d) ≡ true → (a ≡ true) × ((b ≡ true) ⊎ (c ≡ true))
+        (a b c d : Bol) → (a && (b || c) && d) ≡ true → (a ≡ true) × ((b ≡ true) ⊎ (c ≡ true))
     conflict_parts false b c d e = absurd cc
     conflict_parts true true c d e = (refl, inl refl)
     conflict_parts true false true d e = (refl, inr refl)
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfolding bytes_state
   change_history c g h extends e still =
       for_each
-        λ p. choosing _ (still p) (mono itself (mono (along log_state e) (snapshots_later extends)))
+        λ p. chosing _ (still p) (mono itself (mono (along log_state e) (snapshots_later extends)))
 
   pub state_acquiring : (c : Contents) (h : History) (me : ThreadId) (V : View)
       → (Coherent c h → Bounded V (length h.accesses))

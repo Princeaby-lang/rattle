@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A body is read inside a block, a loop or a storage.
+-- A body is read inside a block, a lop or a storage.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.specializer.specs.Internal.Building use
@@ -30,7 +30,7 @@ from Rattle.specializer_rules.specs.Building use
     Foresees, IsOpenAt, Scene, World, can_be_read, has_list, is_target, no_index
 from Rattle.specializer_rules.specs.Decoded use ReadsBody
 from Rattle.specializer_rules.specs.Decoding use
-    Assigned, Assigns, AssignsIn, via_block, via_leaf, via_loop
+    Assigned, Assigns, AssignsIn, via_block, via_leaf, via_lop
 from Rattle.specializer_rules.specs.Finished use operands_in
 from Rattle.specializer_rules.specs.Following use Side
 from Rattle.specializer_rules.specs.Lemmas.Building.Ending use still_known
@@ -38,7 +38,7 @@ from Rattle.specializer_rules.specs.Lemmas.Building.Lasting use foreseen, forese
 from Rattle.specializer_rules.specs.Lemmas.Building.Listing use op_is_inside, row_end
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Leaving use never_ends
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Nesting use
-    block_scene, loop_scene, read_block, read_loop
+    block_scene, lop_scene, read_block, read_lop
 use Rattle.specializer_rules.specs.Lemmas.Scoping
 from Rattle.specializer_rules.specs.Moves use Closed, opener, with_row
 from Rattle.specializer_rules.specs.Open use row
@@ -52,26 +52,26 @@ use RattleSpecializer.Code as Theory
 from RattleSpecializer.Meaning use AreAmong
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map-append, reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
--- ## Another floor, and other targets
+-- ## Another flor, and other targets
 
-mod _ (b : Builder) (d : Decoder) (floor loops : ℕ) (targets : List ℕ) where
-  abbrev floored : Builder
-  floored = record b { floor = floor }
+mod _ (b : Builder) (d : Decoder) (flor lops : ℕ) (targets : List ℕ) where
+  abbrev flored : Builder
+  flored = record b { flor = flor }
 
   abbrev aimed : Decoder
-  aimed = record d { loops = loops; targets = targets }
+  aimed = record d { lops = lops; targets = targets }
 
   pub reframed : {declarations : Declarations} {site : ℕ}
       → IsOrderly b d declarations site
-      → IsAfterRow b floor
+      → IsAfterRow b flor
       → ((target : ℕ) → IsIn target targets → IsOpenAt (state_of b).out target × (target < 2 ^ 32))
-      → IsOrderly floored aimed declarations site
+      → IsOrderly flored aimed declarations site
   reframed it is_after are_open = record {
     sound = record {
       table = it.sound.table;
@@ -81,7 +81,7 @@ mod _ (b : Builder) (d : Decoder) (floor loops : ℕ) (targets : List ℕ) where
       listed = it.sound.listed;
     };
     dated = it.dated;
-    floor = is_after;
+    flor = is_after;
     first_list = it.first_list;
     are_open = are_open;
     inside = it.inside;
@@ -115,7 +115,7 @@ mod _ (b : Builder) (d : Decoder) (floor loops : ℕ) (targets : List ℕ) where
   pub served_as_before :
       {declarations : Declarations} {scope : Scope} {world : World} {source : Side}
       {watched : Assigned}
-      → Serves floored aimed declarations scope world source watched
+      → Serves flored aimed declarations scope world source watched
       → Serves b d declarations scope world source watched
   served_as_before it = record {
     is_source = it.is_source;
@@ -134,27 +134,27 @@ mod _ (b : Builder) (d : Decoder) (floor loops : ℕ) (targets : List ℕ) where
 mod _ {declarations : Declarations} {site : ℕ} where
   -- The body has been read with one more target.
   pub unnested :
-      {a opened last : Builder} {x y : Decoder} (inner_floor inner_loops position floor loops : ℕ)
+      {a opened last : Builder} {x y : Decoder} (inner_flor inner_lops position flor lops : ℕ)
       (left : List ℕ)
       → Advanced declarations site a opened x x
       → Advanced declarations site
-          (record opened { floor = inner_floor })
+          (record opened { flor = inner_flor })
           last
-          (record x { loops = inner_loops; targets = x.targets ++ [ position ] })
+          (record x { lops = inner_lops; targets = x.targets ++ [ position ] })
           y
-      → (floor ≡ a.floor) × (left ≡ x.targets)
+      → (flor ≡ a.flor) × (left ≡ x.targets)
       → Advanced declarations site a
-          (record last { floor = floor })
+          (record last { flor = flor })
           x
-          (record y { loops = loops; targets = left })
-  unnested {opened = opened} {last} {x} {y} inner_floor _ position floor loops left first inner
-        (same_floor, same_targets) =
+          (record y { lops = lops; targets = left })
+  unnested {opened = opened} {last} {x} {y} inner_flor _ position flor lops left first inner
+        (same_flor, same_targets) =
       let it = inner.advances in
-      let after_opener = still_after (record opened { floor = inner_floor }) last opened.floor it in
+      let after_opener = still_after (record opened { flor = inner_flor }) last opened.flor it in
       advanced_then first (record {
         orderly =
-            reframed last y floor loops left inner.orderly
-              (rw (same_floor, ← first.advances.floor) (after_opener first.orderly.floor))
+            reframed last y flor lops left inner.orderly
+              (rw (same_flor, ← first.advances.flor) (after_opener first.orderly.flor))
               λ target listed. inner.orderly.are_open target (
                 rw inner.notes.same.1
                   (in_front x.targets [ position ] target (rw same_targets at listed)));
@@ -164,11 +164,11 @@ mod _ {declarations : Declarations} {site : ℕ} where
           store = it.store;
           instructions = it.instructions;
           lasts =
-              lasts_as (state_of opened) (state_of (record last { floor = floor }))
+              lasts_as (state_of opened) (state_of (record last { flor = flor }))
                 (refl, refl, refl, refl) (refl, refl, refl, refl) it.lasts;
           types = it.types;
           opens = it.opens;
-          floor = same_floor ∙ sym first.advances.floor;
+          flor = same_flor ∙ sym first.advances.flor;
           first_list = it.first_list;
         };
         notes = record {
@@ -250,10 +250,10 @@ mod _ {declarations : Declarations} {site : ℕ} where
 
 -- ## Rows that direct control
 
-abbrev pub directs : Theory.Op → Bool
+abbrev pub directs : Theory.Op → Bol
 directs Theory.block = true
-directs Theory.loop = true
-directs Theory.end_loop = true
+directs Theory.lop = true
+directs Theory.end_lop = true
 directs Theory.end_storage = true
 directs Theory.switch = true
 directs Theory.return = true
@@ -272,8 +272,8 @@ IsBare op =
 
 is_bare : (op : Theory.Op) → directs op ≡ true → IsBare op
 is_bare Theory.block _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
-is_bare Theory.loop _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
-is_bare Theory.end_loop _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
+is_bare Theory.lop _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
+is_bare Theory.end_lop _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
 is_bare Theory.end_storage _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
 is_bare Theory.switch _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
 is_bare Theory.return _ = (refl, refl, refl, refl, λ p. cc only p, λ p. cc only p)
@@ -319,11 +319,11 @@ mod _ {watched before after : Assigned} {around : List Assigned} {body : Mir.Bod
   in_block (via_block it) = it
   in_block (via_leaf never _ _) = absurd (false≢true (sym never))
 
-  in_loop :
-      AssignsIn watched around before (Mir.loop body) after
+  in_lop :
+      AssignsIn watched around before (Mir.lop body) after
       → (head : Assigned) × Assigns watched (head ∷ around) head body head × AreAmong head before
-  in_loop (via_loop it among) = (_, it, among)
-  in_loop (via_leaf never _ _) = absurd (false≢true (sym never))
+  in_lop (via_lop it among) = (_, it, among)
+  in_lop (via_leaf never _ _) = absurd (false≢true (sym never))
 
 pub seen_in :
     {declarations : Declarations} {scope : Scope} {scene : Scene} {b : Builder} (inner : Scene)
@@ -385,8 +385,8 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) where
                 (can_direct old d block_row [] (inl refl, refl, λ _. refl) (refl, refl)
                   λ _ never. absurd never) in
             let entered =
-              reframed opened d opened.floor d.loops inside.targets first.orderly
-                first.orderly.floor
+              reframed opened d opened.flor d.lops inside.targets first.orderly
+                first.orderly.flor
                 λ target listed. elim (in_front_or_last d.targets position target listed) [
                   | inl outer ↦ first.orderly.are_open target outer
                   | inr own ↦
@@ -394,10 +394,10 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) where
                         (rw (rows, ← size) (opener_is_open (state_of old).out _ refl), is_small)
                 ] in
             let (second, _, reads) = inner.at declarations site entered tt in
-            let same_floor : last.floor ≡ old.floor = second.advances.floor in
+            let same_flor : last.flor ≡ old.flor = second.advances.flor in
             let so_far =
-              unnested old.floor d.loops position last.floor later.loops left first second
-                (same_floor, same_targets) in
+              unnested old.flor d.lops position last.flor later.lops left first second
+                (same_flor, same_targets) in
             let is_open =
               (second.orderly.are_open position
                 (rw second.notes.same.1 (last_is_in d.targets position))).0 in
@@ -481,12 +481,12 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) where
                 let is_opened : state_of opened
                     ≡ with_row (state_of old) (opener Theory.block no_index (length old.trail)) =
                   λ i. record (state_of opened) { out = rows i } in
-                let served = served_as_before last later last.floor later.loops left (
+                let served = served_as_before last later last.flor later.lops left (
                   served_before so_far.orderly (advances.own, advances.terms.graph)
                     (notes_nothing _) serves) in
                 read_block scene world visit _ accepts (state_of old) (state_of last) ready before
                   after body (state_of new) begins (in_block (rw is_watched assigns))
-                  (same_floor, rw size mark, so_far.advances.lasts) (at_start.foresees,
+                  (same_flor, rw size mark, so_far.advances.lasts) (at_start.foresees,
                     subst (Foresees within) is_opened
                       (foreseen (omega only, so_far.trail) second.advances.lasts ahead))
                   (subst₂
@@ -499,50 +499,50 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) where
                   (rw size (shuts scope scene sees)));
       }
 
--- ## Loops
+-- ## Lops
 
-mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (floor inner_loops : ℕ) where
+mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (flor inner_lops : ℕ) where
   abbrev head : ℕ
   head = length old.out
 
-  abbrev loop_row : Instruction
-  loop_row = row_of Kind.Loop 64 0 0 4294967295 0
+  abbrev lop_row : Instruction
+  lop_row = row_of Kind.Lop 64 0 0 4294967295 0
 
   abbrev end_row : Instruction
-  end_row = row_of Kind.EndLoop 16 0 0 0 head
+  end_row = row_of Kind.EndLop 16 0 0 0 head
 
   abbrev begun : Builder
-  begun = record old { out = old.out ++ [ loop_row ]; stored = nothing_stored }
+  begun = record old { out = old.out ++ [ lop_row ]; stored = nothing_stored }
 
   abbrev turning : Builder
-  turning = record begun { floor = floor }
+  turning = record begun { flor = flor }
 
-  abbrev looping : Decoder
-  looping = record d { loops = inner_loops; targets = d.targets ++ [ head ] }
+  abbrev loping : Decoder
+  loping = record d { lops = inner_lops; targets = d.targets ++ [ head ] }
 
-  pub reads_loop : (last : Builder) (later : Decoder) (left : List ℕ) (loops : ℕ)
-      → (head < 2 ^ 32) × (floor ≡ length begun.out)
-      → Step Unit Unit turning last looping later (ReadsAll looping.targets body)
+  pub reads_lop : (last : Builder) (later : Decoder) (left : List ℕ) (lops : ℕ)
+      → (head < 2 ^ 32) × (flor ≡ length begun.out)
+      → Step Unit Unit turning last loping later (ReadsAll loping.targets body)
       → left ≡ d.targets
       → Step Unit Unit old
-          (record last { out = last.out ++ [ end_row ]; is_reachable = false; floor = old.floor })
+          (record last { out = last.out ++ [ end_row ]; is_reachable = false; flor = old.flor })
           d
-          (record later { loops = loops; targets = left })
-          (Reads d.targets (Mir.loop body))
-  reads_loop last later left loops (is_small, is_floor) inner same_targets = record {
+          (record later { lops = lops; targets = left })
+          (Reads d.targets (Mir.lop body))
+  reads_lop last later left lops (is_small, is_flor) inner same_targets = record {
     at = λ declarations site orderly _.
         let size = length-map old.out instruction_of in
-        let rows : (state_of begun).out ≡ (state_of old).out ++ [ instruction_of loop_row ] =
-          map-append instruction_of old.out [ loop_row ] in
-        let longer = length_next old.out loop_row in
+        let rows : (state_of begun).out ≡ (state_of old).out ++ [ instruction_of lop_row ] =
+          map-append instruction_of old.out [ lop_row ] in
+        let longer = length_next old.out lop_row in
         let (first, _, _) =
-          (pushed old d loop_row nothing_stored old.is_reachable (inr refl)).at declarations site
+          (pushed old d lop_row nothing_stored old.is_reachable (inr refl)).at declarations site
             orderly
-            (can_direct old d loop_row [] (inl refl, refl, λ _. refl) (refl, refl)
+            (can_direct old d lop_row [] (inl refl, refl, λ _. refl) (refl, refl)
               λ _ never. absurd never) in
         let entered =
-          reframed begun d floor inner_loops looping.targets first.orderly
-            (inr (head, omega only (is_floor, longer), omega only longer,
+          reframed begun d flor inner_lops loping.targets first.orderly
+            (inr (head, omega only (is_flor, longer), omega only longer,
               rw (rows, ← size, row_end (state_of old).out _) refl))
             λ target listed. elim (in_front_or_last d.targets head target listed) [
               | inl outer ↦ first.orderly.are_open target outer
@@ -550,10 +550,10 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (floor inner_loops : ℕ) 
                   rw own (rw (rows, ← size) (opener_is_open (state_of old).out _ refl), is_small)
             ] in
         let (second, _, reads) = inner.at declarations site entered tt in
-        let low = record last { floor = old.floor } in
-        let after_all = record later { loops = loops; targets = left } in
+        let low = record last { flor = old.flor } in
+        let after_all = record later { lops = lops; targets = left } in
         let so_far =
-          unnested floor inner_loops head old.floor loops left first second (refl, same_targets) in
+          unnested flor inner_lops head old.flor lops left first second (refl, same_targets) in
         let new = record low { out = last.out ++ [ end_row ]; is_reachable = false } in
         let (third, _, _) =
           (pushed low after_all end_row low.stored false (inl refl)).at declarations site
@@ -567,7 +567,7 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (floor inner_loops : ℕ) 
               (is_old, is_watched, accepts) assigns begins.
             let marked = begins.0.marked in
             let world = sees.is_world in
-            let (sure, turn, among) = in_loop {after = after} (rw is_watched assigns) in
+            let (sure, turn, among) = in_lop {after = after} (rw is_watched assigns) in
             let at_low =
               seen_before (omega only (marked, so_far.trail), omega only (marked, whole.trail))
                 third.advances sees in
@@ -582,22 +582,22 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (floor inner_loops : ℕ) 
               untouched = at_low.foresees.untouched;
             } in
             let within =
-              loop_scene scene world visit _ accepts (state_of old) (state_of turning)
+              lop_scene scene world visit _ accepts (state_of old) (state_of turning)
                 (state_of last) ready before sure body in
             let ahead =
               foresees_lasting scene within (state_of last) (refl, refl) at_last.expects in
-            let served = served_as_before last later old.floor loops left (
+            let served = served_as_before last later old.flor lops left (
               served_before so_far.orderly (third.advances.own, third.advances.terms.graph)
                 third.notes serves) in
             never_ends scene world visit _ accepts _ (
-              read_loop scene world visit _ accepts (state_of old) (state_of turning)
+              read_lop scene world visit _ accepts (state_of old) (state_of turning)
                 (state_of last) ready before sure body (state_of new) begins (turn, among)
                 (record {
                   out = rows;
                   same = (refl, refl);
-                  floor = elim orderly.floor [
+                  flor = elim orderly.flor [
                     | inl early ↦ omega only early
-                    | inr (_, is, below, _) ↦ omega only (is, below, is_floor, longer)
+                    | inr (_, is, below, _) ↦ omega only (is, below, is_flor, longer)
                   ];
                   is_reachable = begins.1;
                   held = refl;
@@ -607,15 +607,15 @@ mod _ (old : Builder) (d : Decoder) (body : Mir.Body) (floor inner_loops : ℕ) 
                     same = (refl, refl);
                     is_over = refl;
                   })
-                (second.advances.floor,
+                (second.advances.flor,
                   λ number entry found is_known late.
                     let (own, there, same) = mapped_from variable_of old.variables number found in
                     let since : own.since ≡ entry.since = λ i. (same i).since in
                     let value : own.value ≡ entry.value = λ i. (same i).value in
                     absurd (elim (orderly.dated number own there (rw value is_known)) [
-                      | inl early ↦ omega only (early, since, late, is_floor, longer)
+                      | inl early ↦ omega only (early, since, late, is_flor, longer)
                       | inr (_, is, below, _) ↦
-                          omega only (is, below, since, late, is_floor, longer)
+                          omega only (is, below, since, late, is_flor, longer)
                     ]),
                   second.advances.lasts)
                 ((at_start.foresees,

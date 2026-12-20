@@ -11,23 +11,23 @@ from Rattle.o3_graph.types use Callee, Graph
 from Rattle.o3_interface.specs.Names use Place, can_pass, can_return
 from Rattle.o3_tracking.specs.Words use is_same_place
 from RattleLanguage.Options use all
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Bol use Bol, cond, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ◌≡◌
 
-abbrev pub is_apart_from : Place → List Place → Bool
+abbrev pub is_apart_from : Place → List Place → Bol
 is_apart_from place = all λ other. not (is_same_place place other)
 
-abbrev pub are_apart : List Place → Bool
+abbrev pub are_apart : List Place → Bol
 are_apart [] = true
 are_apart (first ∷ rest) = is_apart_from first rest && are_apart rest
 
-unfoldable pub can_send : List Place → Bool
+unfoldable pub can_send : List Place → Bol
 can_send places = all can_pass places && are_apart places
 
-unfoldable pub can_give : List Place → Bool
+unfoldable pub can_give : List Place → Bol
 can_give places = all can_return places && are_apart places
 
 -- A call's parameters may be in these places.
@@ -38,10 +38,10 @@ CanSend locations = can_send (map place_of locations) ≡ true
 abbrev pub CanGive : List At → Type 0
 CanGive locations = can_give (map place_of locations) ≡ true
 
-abbrev pub is_within : (table : List At) → Run → Bool
+abbrev pub is_within : (table : List At) → Run → Bol
 is_within table run = leb (run.first + run.len) (length table)
 
-abbrev pub is_usable : (table : List At) → Callee → Bool
+abbrev pub is_usable : (table : List At) → Callee → Bol
 is_usable table callee =
     (is_within table callee.parameters && is_within table callee.results)
     && (can_send (map place_of (rows table callee.parameters))

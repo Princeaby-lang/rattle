@@ -11,8 +11,8 @@ from RattleFunction.Simulation use
     Reaches, State, Synchronizes, aborts, arrives, assumes, by_atomic, by_cache, by_finding,
     by_instruction, by_memory, by_routine, by_step, faults, panics, synchronizes
 from RattleLanguage.Syntax use FunctionId
-from RattleMachine.Proofs.Progress use finishes
-from RattleTrees.Proofs.Tree use again
+from RattleMachine.Profs.Progress use finishes
+from RattleTrees.Profs.Tree use again
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌≡◌
 
@@ -83,8 +83,8 @@ mod _ {processor : Processor} {setting : Setting}
   abbrev Exits : Activation → State processor → Type 0
   Exits it = IsExit processor setting it.site it.start
 
-  abbrev proof_of : (it : Activation) → Simulation processor setting it.start (Exits it)
-  proof_of it = each _ it.site it.start refl it.is_entry
+  abbrev prof_of : (it : Activation) → Simulation processor setting it.start (Exits it)
+  prof_of it = each _ it.site it.start refl it.is_entry
 
   mod _ (Done : State processor → Type 0) where
     -- The calls under way, each waiting for the one inside it.
@@ -93,11 +93,11 @@ mod _ {processor : Processor} {setting : Setting}
           {it : Activation} → ((now : State processor) → Exits it now → Done now) → CallStack it
       called_by : {it : Activation} (caller : Activation)
           → CallStack caller
-          → ((now : State processor) → Exits it now → (proof_of caller).Invariant now)
+          → ((now : State processor) → Exits it now → (prof_of caller).Invariant now)
           → CallStack it
 
     abbrev InSomeCall : State processor → Type 0
-    InSomeCall now = (it : Activation) × CallStack it × (proof_of it).Invariant now
+    InSomeCall now = (it : Activation) × CallStack it × (prof_of it).Invariant now
 
     mod _ (origin : State processor) where
       abbrev GoesOn : State processor → Type 0
@@ -110,7 +110,7 @@ mod _ {processor : Processor} {setting : Setting}
       within_call : (it : Activation)
           → CallStack it
           → (on_exit : (now : State processor) → Exits it now → GoesOn now) (now : State processor)
-          → (proof_of it).Invariant now
+          → (prof_of it).Invariant now
           → GoesOn now
       within_call it waiting on_exit now holds a b =
           reaches_then now.steps now.instructions
@@ -126,13 +126,13 @@ mod _ {processor : Processor} {setting : Setting}
                   } in
                   arrives (
                     inr ((omega moved.0, omega moved.1), (inner, called_by it waiting resumes,
-                      (proof_of inner).at_start)))
+                      (prof_of inner).at_start)))
             ])
-            ((proof_of it).is_kept now holds) omega omega
+            ((prof_of it).is_kept now holds) omega omega
 
       goes_on : (it : Activation)
           → CallStack it
-          → (now : State processor) → (proof_of it).Invariant now
+          → (now : State processor) → (prof_of it).Invariant now
           → GoesOn now
       goes_on it (outermost finishes) =
           within_call it (outermost finishes) λ now exits _ _. arrives (inl (finishes now exits))
@@ -148,7 +148,7 @@ mod _ {processor : Processor} {setting : Setting}
       let first : Activation = record { site = site; start = start; is_entry = is_entry } in
       record {
         Invariant = InSomeCall (Exits first);
-        at_start = (first, outermost λ _ exits. exits, (proof_of first).at_start);
+        at_start = (first, outermost λ _ exits. exits, (prof_of first).at_start);
         is_kept =
             λ now inside. goes_on (Exits first) now inside.0 inside.1 now inside.2 omega omega;
       }

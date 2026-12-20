@@ -24,12 +24,12 @@ from Rattle.body.specs.Lemmas.Writing.Led use
     can_start, node_is_led, nothing_is_led, open_is_led, same_targets
 from Rattle.body.specs.Lemmas.Writing.Levels use none_open
 from Rattle.body.specs.Lemmas.Writing.Links use
-    AreLinked, flag_keeps_links, holds_at, none_to_link, root_is_linked
+    AreLinked, flag_keeps_links, holds_at, none_to_link, rot_is_linked
 from Rattle.body.specs.Lemmas.Writing.Marks use fewer_awaits, plain_is_no_await
 from Rattle.body.specs.Lemmas.Writing.Ranks use
     none_to_rank, one_more_is_ranked, pushing_raises, set_is_ranked
 from Rattle.body.specs.Lemmas.Writing.Seen use
-    is_scoped, more_paths, node_is_seen, nothing_is_seen, open_is_seen, path_of_part, path_of_root,
+    is_scoped, more_paths, node_is_seen, nothing_is_seen, open_is_seen, path_of_part, path_of_rot,
     same_paths, same_prefix, set_keeps_paths
 from Rattle.body.specs.Lemmas.Writing.Steps use
     handles, is_armed, is_begun, is_canceled, is_written, nothing_is_written, writing_keeps
@@ -40,19 +40,19 @@ from Rattle.body.specs.Writer.Writing use viewed
 from Rattle.body.types use handle-Arm as Arm, handle-Variable as Variable, place-Place as Place
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.types.specs.Types.Table use Table
 from RattleLanguage.Options use is_some
 from RattleLemmas.Lists use is_empty as slice_is_empty
-from RattleLemmas.Proofs.Lists.Appending use length-push
-from RattleLemmas.Proofs.Quantifiers use All-pop, All-push
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Lists.Appending use length-push
+from RattleLemmas.Profs.Quantifiers use All-pop, All-push
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLemmas.Quantifiers use Contains
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Ends use map_next
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, length, length-append
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, get_or, none as None, some as Some
@@ -68,8 +68,8 @@ builder-arm_start-returns known = elim known.match-get.branch [
         (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 ]
 
-pub builder-arms_between-loop-index-init : goal.builder-arms_between-loop-index-init-goal
-builder-arms_between-loop-index-init known = record {
+pub builder-arms_between-lop-index-init : goal.builder-arms_between-lop-index-init-goal
+builder-arms_between-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
@@ -80,35 +80,35 @@ builder-arms_between-invariant_of-builder known =
     let old = known.ranges.builder-invariant in
     record {
       is_building = with_points old.is_building λ has.
-          points_stay _ _ _ _ _ refl refl (_, sym known.loop-index.invariant.holds.adds.appends)
+          points_stay _ _ _ _ _ refl refl (_, sym known.lop-index.invariant.holds.adds.appends)
             has;
       is_linked = old.is_linked;
       is_ranked = old.is_ranked;
       has_few_points = old.has_few_points;
     }
 
-pub builder-arms_between-loop-index-preserved : goal.builder-arms_between-loop-index-preserved-goal
-builder-arms_between-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub builder-arms_between-lop-index-preserved : goal.builder-arms_between-lop-index-preserved-goal
+builder-arms_between-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let so_far = known.loop-index.invariant.holds in
+          let so_far = known.lop-index.invariant.holds in
           record {
             adds =
                 rw known.push.ensures.value
                   (arm_is_added _ _ _ _ _ _ _ known.arm_body.ensures.value so_far.adds);
             keys = λ keys starts arms.
                 let start = known.element-value.value in
-                let begun : known.loop-index.index < length known.args.builder.old.arm_starts =
-                  omega (known.loop-index-test.is, known.requires.begun) in
+                let begun : known.lop-index.index < length known.args.builder.old.arm_starts =
+                  omega (known.lop-index-test.is, known.requires.begun) in
                 let is =
-                  bridge.element_is _ known.loop-index.index start start
+                  bridge.element_is _ known.lop-index.index start start
                     (rw known.deref.ensures.value at known.element-value.is) in
                 rw known.push.ensures.value (
                   All-push (λ (arm : Arm). IsInside keys arm.keys) _ _
                     (so_far.keys keys starts arms)
-                    (rw is at (starts known.loop-index.index start begun)));
+                    (rw is at (starts known.lop-index.index start begun)));
             tables = refl;
             opened = refl;
             arm_starts = refl;
@@ -122,7 +122,7 @@ builder-arms_between-invariant_of-builder-2 known =
     let old = known.ranges.builder-invariant in
     record {
       is_building = with_points old.is_building λ has.
-          points_stay _ _ _ _ _ refl refl (_, sym known.loop-index.invariant.holds.adds.appends)
+          points_stay _ _ _ _ _ refl refl (_, sym known.lop-index.invariant.holds.adds.appends)
             has;
       is_linked = old.is_linked;
       is_ranked = old.is_ranked;
@@ -156,10 +156,10 @@ builder-impl-Builder-add_flag-invariant_of-self known = elim known.if-is_none.br
       rw (way.self-tables-places-is, way.self-tables-flagged-is)
         (record {
           is_building = with_places old.is_building λ has.
-              rw (way.push.ensures.value, way.set_flag.ensures.roots, entries)
+              rw (way.push.ensures.value, way.set_flag.ensures.rots, entries)
                 (flag_is_added _ has known.args.place was found none);
           is_linked =
-              subst₂ AreLinked (sym (rw way.set_flag.ensures.roots)) (sym entries)
+              subst₂ AreLinked (sym (rw way.set_flag.ensures.rots)) (sym entries)
                 (flag_keeps_links _ _ old.is_linked _ was found _);
           is_ranked = rw entries (
               set_is_ranked _ _ old.is_ranked _ _
@@ -422,7 +422,7 @@ builder-impl-Builder-build-new-requires known =
     let built = known.ranges.self-invariant.is_building in
     let closed = none_open old.open old.arm_starts known.requires in
     let end : known.unwrap_or.result ≡ get_or old.body_end (length old.tables.nodes) =
-      grind_qf only (known.unwrap_or.ensures.chooses, known.next_point.ensures.value) in
+      grind_qf only (known.unwrap_or.ensures.choses, known.next_point.ensures.value) in
     rw (known.replace-tables.ensures.value, end)
       (building_is_built (stored old.tables) _ old.body_end built.has_places
         (rw closed at built.has_points))
@@ -556,18 +556,18 @@ builder-impl-Builder-build-returns-clause-seen known = λ parameters.
 pub builder-impl-Builder-declare-invariant_of-self :
     goal.builder-impl-Builder-declare-invariant_of-self-goal
 builder-impl-Builder-declare-invariant_of-self known =
-    let root : Variable = record { field-0 = length known.args.self.old.tables.places.roots } in
-    let number : known.add_variable-variable.result ≡ root =
+    let rot : Variable = record { field-0 = length known.args.self.old.tables.places.rots } in
+    let number : known.add_variable-variable.result ≡ rot =
       λ i. record { field-0 = known.add_variable-variable.ensures.number i } in
     record {
       is_building = with_places known.ranges.self-invariant.is_building λ has.
           rw (known.push-2.ensures.value, known.add_variable-variable.ensures.entries,
-              known.add_variable-variable.ensures.roots, number)
+              known.add_variable-variable.ensures.rots, number)
             (variable_is_added _ has known.args.declaration);
       is_linked =
           rw
-            (known.add_variable-variable.ensures.entries, known.add_variable-variable.ensures.roots)
-            (root_is_linked _ _ known.ranges.self-invariant.is_linked _ _ _
+            (known.add_variable-variable.ensures.entries, known.add_variable-variable.ensures.rots)
+            (rot_is_linked _ _ known.ranges.self-invariant.is_linked _ _ _
               known.add_variable-variable.ensures.number (length-push _ _));
       is_ranked =
           rw (known.add_variable-variable.ensures.entries, known.push.ensures.value)
@@ -647,7 +647,7 @@ pub builder-impl-Builder-part_of-invariant_of-self :
 builder-impl-Builder-part_of-invariant_of-self known = record {
   is_building =
       with_places known.ranges.self-invariant.is_building
-        λ has. rw known.intern.ensures.roots (known.intern.ensures.entries _ _ has);
+        λ has. rw known.intern.ensures.rots (known.intern.ensures.entries _ _ has);
   is_linked = known.intern.ensures.linked;
   is_ranked = known.intern.ensures.ranked;
   has_few_points = known.ranges.self-invariant.has_few_points;
@@ -674,12 +674,12 @@ pub builder-impl-Builder-place_of-returns-clause-holds :
 builder-impl-Builder-place_of-returns-clause-holds known = λ _ world it agrees.
     let old = known.args.self.now in
     given known.ranges.self-invariant.is_building λ built.
-      let roots = old.tables.places.roots in
-      let inside : known.args.variable.field-0 < length roots =
-        omega (known.requires, built.has_places.root_count) in
-      let (entry, found, (root, from)) =
-        built.has_places.roots known.args.variable.field-0 known.element-value.value (
-          get_elem?-eq-get_or roots known.element-value.value inside
+      let rots = old.tables.places.rots in
+      let inside : known.args.variable.field-0 < length rots =
+        omega (known.requires, built.has_places.rot_count) in
+      let (entry, found, (rot, from)) =
+        built.has_places.rots known.args.variable.field-0 known.element-value.value (
+          get_elem?-eq-get_or rots known.element-value.value inside
           ∙ ap Some (
               sym (
                 rw known.deref.ensures.value at (
@@ -687,9 +687,9 @@ builder-impl-Builder-place_of-returns-clause-holds known = λ _ world it agrees.
                     bridge.element_is known.deref.result.now known.args.variable.field-0
                       known.element-value.value known.element-value.value
                       known.element-value.is))))) in
-      let (own, is_there, (same_root, same_from)) = agrees.places _ entry found in
-      let is_it : own.root ≡ known.args.variable = same_root ∙ λ i. record { field-0 = root i } in
-      rw (← is_it) (path_of_root world it _ own is_there (same_from ∙ from))
+      let (own, is_there, (same_rot, same_from)) = agrees.places _ entry found in
+      let is_it : own.rot ≡ known.args.variable = same_rot ∙ λ i. record { field-0 = rot i } in
+      rw (← is_it) (path_of_rot world it _ own is_there (same_from ∙ from))
 
 pub builder-impl-Builder-recycle-invariant_of-self :
     goal.builder-impl-Builder-recycle-invariant_of-self-goal
@@ -717,9 +717,9 @@ builder-impl-Builder-restart-returns-clause-progress known = bridge.but known.ar
               (bridge.beside known.args.self.new known.clear.ensures.value)).0)),
         refl))
 
-pub builder-impl-Builder-root_of-returns-clause-has :
-    goal.builder-impl-Builder-root_of-returns-clause-has-goal
-builder-impl-Builder-root_of-returns-clause-has known = grind (usual, elements)
+pub builder-impl-Builder-rot_of-returns-clause-has :
+    goal.builder-impl-Builder-rot_of-returns-clause-has-goal
+builder-impl-Builder-rot_of-returns-clause-has known = grind (usual, elements)
 
 pub builder-impl-Builder-write-invariant_of-self :
     goal.builder-impl-Builder-write-invariant_of-self-goal

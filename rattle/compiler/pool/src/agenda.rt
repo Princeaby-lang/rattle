@@ -6,7 +6,7 @@
 //! Each thread takes one ready job after another, and leaves when none is ready. So no thread waits
 //! for a job. One whose job makes several ready calls a helper for each of the others.
 
-use crate::Pool;
+use crate::Pol;
 use std::sync::Mutex;
 
 /// Decides which jobs may start. Its methods run on the workers, so they mustn't panic.
@@ -21,7 +21,7 @@ pub trait Agenda: Send + Drop {
     /// The most urgent of those.
     fn take(&mut self) -> Option<Self::Job>;
 
-    fn run(job: Self::Job, pool: &Pool) -> Self::Done;
+    fn run(job: Self::Job, pol: &Pol) -> Self::Done;
 
     /// This may make more jobs ready.
     fn finish(&mut self, done: Self::Done);
@@ -38,7 +38,7 @@ struct State<A> {
     running: usize,
     /// The helpers that were called and have yet to take a job.
     called: usize,
-    is_closed: bool,
+    is_closed: bol,
 }
 
 impl<A: Agenda> Shared<A> {
@@ -65,17 +65,17 @@ impl<A: Agenda> Shared<A> {
 
     /// Runs jobs until none is ready, and says whether they have all ended.
     #[partial]
-    pub(crate) fn run_ready<C: Drop + Fn(usize)>(&self, pool: &Pool, call: &C) -> bool
+    pub(crate) fn run_ready<C: Drop + Fn(usize)>(&self, pol: &Pol, call: &C) -> bol
         requires is_ready { (count : ℕ) → C-Fn.pre call.now count }
         requires never_panics { (made : _) (it : _) (arguments : _) → C-Fn.call-allows made it arguments panic → ⊥ }
         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
         panics_only_if { ⊥ }
     {
         let mut next = self.state.lock().arrive();
-        loop {
+        lop {
             let Next {
                 job,
                 others,
@@ -85,7 +85,7 @@ impl<A: Agenda> Shared<A> {
                 return is_last;
             };
             call(others);
-            let done = A::run(job, pool);
+            let done = A::run(job, pol);
             next = self.state.lock().end_job(done);
         }
     }
@@ -97,7 +97,7 @@ struct Next<J> {
     /// How many other jobs are ready, with no helper on the way.
     others: usize,
     /// Only one thread learns that all the jobs have ended.
-    is_last: bool,
+    is_last: bol,
 }
 
 impl<A: Agenda> State<A> {
@@ -105,32 +105,32 @@ impl<A: Agenda> State<A> {
     fn arrive(&mut self) -> Next<A::Job>
         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
         panics_only_if { ⊥ }
     {
         self.called = self.called.saturating_sub(1);
-        self.choose()
+        self.chose()
     }
 
     #[partial]
     fn end_job(&mut self, done: A::Done) -> Next<A::Job>
         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
         panics_only_if { ⊥ }
     {
         self.running = self.running.saturating_sub(1);
         self.agenda.finish(done);
-        self.choose()
+        self.chose()
     }
 
     #[partial]
-    fn choose(&mut self) -> Next<A::Job>
+    fn chose(&mut self) -> Next<A::Job>
         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
         panics_only_if { ⊥ }
     {

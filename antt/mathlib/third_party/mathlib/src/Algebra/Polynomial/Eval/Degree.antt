@@ -63,7 +63,7 @@ from mathlib.Data.Int.Cast.Defs use
 from mathlib.Data.Nat.Cast.Defs use
     AddCommMonoidWithOne-to_add_monoid_with_one, AddMonoidWithOne-to_nat_cast,
     AddMonoidWithOne-to_one
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 from mathlib.Instances.Parts.Ring use
     add_groups, encodings, finsupps, monoids_with_zero, naturals, ordered_rings, orders,
     polynomials, ring_homs, submonoids
@@ -90,7 +90,7 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use add-sub_cancel, pos_of_ne-zero
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-succ, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use add-one-mul-choose-eq, choose, choose_self
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use add-one-mul-chose-eq, chose, chose_self
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
 pub mod Polynomial where
@@ -122,7 +122,7 @@ pub mod Polynomial where
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use leading_coeff
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-zero
 
 pub mod Polynomial where
@@ -141,19 +141,19 @@ pub mod Polynomial where
           refl
 
   -- A reformulation of the expansion of (1 + y)^d:
-  -- $$(d + 1) (1 + y)^d - (d + 1)y^d = \sum_{i = 0}^d {d + 1 \choose i} \cdot i \cdot y^{i - 1}.$$
+  -- $$(d + 1) (1 + y)^d - (d + 1)y^d = \sum_{i = 0}^d {d + 1 \chose i} \cdot i \cdot y^{i - 1}.$$
   pub eval-monomial-one-add-sub {ℓ} : {S : Type ℓ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ (d : ℕ) (y : S)
       → eval (𝟙 + y) (monomial· d (ℕ↑ d + 𝟙)) - eval y (monomial· d (ℕ↑ d + 𝟙))
-        ≡ ∑∈ (Finset.range (d + 1)) λ x. ℕ↑ (Nat.choose (d + 1) x) * (ℕ↑ x * y ^ (x - 1))
+        ≡ ∑∈ (Finset.range (d + 1)) λ x. ℕ↑ (Nat.chose (d + 1) x) * (ℕ↑ x * y ^ (x - 1))
   eval-monomial-one-add-sub {S} d y =
       rw (eval-monomial, eval-monomial, add_comm {G = S} 𝟙 y, add-pow {R = S} y 𝟙 d,
           Finset.sum-range-succ {M = S} _ d, one-pow {M = S} (d - d), mul-one {M = S} (y ^ d),
-          Nat.choose_self d, Nat.cast-one {R = S}, mul-one {M = S} (y ^ d), mul-add {R = S},
+          Nat.chose_self d, Nat.cast-one {R = S}, mul-one {M = S} (y ^ d), mul-add {R = S},
           add-sub_cancel_right {G = S}, Finset.mul-sum, Finset.sum-range-succ' {M = S} _ d,
           Nat.cast-zero {R = S}, zero-mul {M₀ = S}, mul-zero {M₀ = S}, add-zero {M = S})
         (Finset.sum_congr refl λ i _. rw (Nat.add-sub_cancel i 1, one-pow (d - i), mul-one (y ^ i),
           mul_comm (y ^ i), ← Nat.cast-succ d, ← mul_assoc, ← Nat.cast-mul,
-          Nat.add-one-mul-choose-eq d i, Nat.cast-mul, mul_assoc))
+          Nat.add-one-mul-chose-eq d i, Nat.cast-mul, mul_assoc))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {p : R [X]} where
     pub eval-eq-sum-range :
@@ -285,7 +285,7 @@ pub mod Polynomial where
       pub degree-map-le : degree (map f p) ≤ degree p
       degree-map-le = (degree-le_iff_coeff-zero (map f p) (degree p)).1 λ m hm.
           let h = (degree-lt_iff_coeff-zero p m).0 hm in
-          rw (coeff-map f m, h m le_rfl) (Root.map-zero f)
+          rw (coeff-map f m, h m le_rfl) (Rot.map-zero f)
 
       pub nat_degree-map-le : nat_degree (map f p) ≤ nat_degree p
       nat_degree-map-le = search (degree-map-le, nat_degree-le-nat_degree)

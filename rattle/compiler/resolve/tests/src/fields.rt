@@ -70,21 +70,21 @@ fn markers() {
     );
     assert_marker("struct S(Box<dyn FnOnce(&S) + Send>);", "Send", Some(""));
     assert_marker("struct S(Box<dyn FnOnce(&S)>);", "Send", None);
-    assert_marker("struct S(core::UnsafeCell<bool>);", "Sync", None);
+    assert_marker("struct S(core::UnsafeCell<bol>);", "Sync", None);
     assert_marker(
-        "struct R(Box<S>, *mut bool); struct S(Box<R>);",
+        "struct R(Box<S>, *mut bol); struct S(Box<R>);",
         "Send",
         None,
     );
     assert_marker("struct R; impl !Send for R {} struct S(R);", "Send", None);
     assert_marker(
-        "struct R<T>(*mut T); unsafe impl Send for R<u8> {} struct S(R<bool>);",
+        "struct R<T>(*mut T); unsafe impl Send for R<u8> {} struct S(R<bol>);",
         "Send",
-        Some("Send<R<Bool>>"),
+        Some("Send<R<Bol>>"),
     );
 }
 
-fn has_ghost_parameters(member: &str) -> bool {
+fn has_ghost_parameters(member: &str) -> bol {
     let definitions = app(&format!("struct S; impl core::Owns for S {{ {member} }}"));
     definitions
         .items()
@@ -94,9 +94,9 @@ fn has_ghost_parameters(member: &str) -> bool {
 
 #[test]
 fn ghost_parameters() {
-    assert!(has_ghost_parameters("ghost is_ready: { Bool };"));
+    assert!(has_ghost_parameters("ghost is_ready: { Bol };"));
     assert!(!has_ghost_parameters(
-        "ghost is_ready: { Bool } = { true };"
+        "ghost is_ready: { Bol } = { true };"
     ));
 }
 
@@ -121,7 +121,7 @@ fn variances() {
 #[test]
 fn drop_uses() {
     let definitions = app(
-        "struct S<'a, 'b, T>(Box<&'a bool>, G<'b>, Box<T>); struct G<'a>(&'a bool);
+        "struct S<'a, 'b, T>(Box<&'a bol>, G<'b>, Box<T>); struct G<'a>(&'a bol);
          impl Drop for G<'_> { fn drop(&mut self) {} }",
     );
     let expected = [DropUse::Ignores, DropUse::Uses, DropUse::Drops];

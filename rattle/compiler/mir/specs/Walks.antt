@@ -8,7 +8,7 @@ from Rattle.mir.specs.Bodies use Body as Packed, body_of, statement_of
 from Rattle.mir.specs.Size use statement_size
 from Rattle.mir.specs.Types.BodyStatement use Statement as Written
 from RattleLanguage.Syntax use
-    Arms, Body, Statement, arm, block, loop, otherwise, skip, switch, with_storage, with_witness,
+    Arms, Body, Statement, arm, block, lop, otherwise, skip, switch, with_storage, with_witness,
     ◌⨾◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
@@ -30,7 +30,7 @@ mod _ {T : Type 0} (tag : T) where
 
   abbrev pub bodies_in : Statement → (after : TaggedBodies T) → TaggedBodies T
   bodies_in (block body) after = (body, tag) ∷ after
-  bodies_in (loop body) after = (body, tag) ∷ after
+  bodies_in (lop body) after = (body, tag) ∷ after
   bodies_in (with_storage _ _ body) after = (body, tag) ∷ after
   bodies_in (with_witness _ _ _ _ body) after = (body, tag) ∷ after
   bodies_in (Statement.cond _ on_true on_false) after = (on_true, tag) ∷ (on_false, tag) ∷ after
@@ -56,7 +56,7 @@ mod _ {T : Type 0} (tag : T) where
 
   abbrev pub in_statement : Statement → (after : Tagged T) → Tagged T
   in_statement (block body) after = in_body body after
-  in_statement (loop body) after = in_body body after
+  in_statement (lop body) after = in_body body after
   in_statement (with_storage _ _ body) after = in_body body after
   in_statement (with_witness _ _ _ _ body) after = in_body body after
   in_statement (Statement.cond _ on_true on_false) after = in_body on_true (in_body on_false after)
@@ -73,7 +73,7 @@ abbrev pub TakesUntagged :
 TakesUntagged old None _ new = (old ≡ []) × (new ≡ [])
 TakesUntagged old (Some first) tag new = old ≡ (statement_of first, tag) ∷ new
 
--- A measure for a loop over a `Preorder`.
+-- A measure for a lop over a `Preorder`.
 abbrev pub tagged_size : {T : Type 0} → Tagged T → ℕ
 tagged_size [] = 0
 tagged_size (first ∷ rest) = statement_size first.0 + tagged_size rest
@@ -85,7 +85,7 @@ abbrev mutual
 
   pub all_in_statement : Statement → (after : List Statement) → List Statement
   all_in_statement (block body) after = all_in_body body after
-  all_in_statement (loop body) after = all_in_body body after
+  all_in_statement (lop body) after = all_in_body body after
   all_in_statement (with_storage _ _ body) after = all_in_body body after
   all_in_statement (with_witness _ _ _ _ body) after = all_in_body body after
   all_in_statement (Statement.cond _ on_true on_false) after =

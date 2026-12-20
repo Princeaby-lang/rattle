@@ -9,7 +9,7 @@ from Rattle.core.specs.Traits.Iterator use
     Answers, Folds, FoldsUntil, IsSum, Plain, Reduces, RunsUntil, Steps, Turn, YieldsThen
 from RattleGenerated.Prelude use Err, Ok, Result, ThisTarget
 from RattleOwnership.References use RefValue
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use []
 from std.Logic use Lift, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -23,7 +23,7 @@ IsOneLess a less = (less + 1 ≡ a) ⊎ (a ≡ 0)
 
 -- `moves` takes an index from one item to the next.
 abbrev pub Misses {ℓ} :
-    {F A : Type 0} (post : F → A → Bool → F → Type ℓ) (moves : ℕ → ℕ → Type 0) → Turn {ℓ} F ℕ A
+    {F A : Type 0} (post : F → A → Bol → F → Type ℓ) (moves : ℕ → ℕ → Type 0) → Turn {ℓ} F ℕ A
 Misses post moves f index x next g = post f x false g × moves index next
 
 -- `splits` here and `succeeds` below are the members of `Fallible`.
@@ -33,9 +33,9 @@ Continues {R = R} post splits f kept x next g =
     (outcome : R) × post f (kept, x) outcome g × splits outcome (Ok next)
 
 mod _ {ℓ} {S A F : Type 0} (steps : Steps {ℓ} S A) where
-  mod _ (post : F → A → Bool → F → Type ℓ) where
+  mod _ (post : F → A → Bol → F → Type ℓ) where
     -- The function gave `usual` at every item, or the search stopped where it didn't.
-    abbrev pub Checks : (usual : Bool) (source : S) (function : F) (result : Bool) (after : S) → Type ℓ
+    abbrev pub Checks : (usual : Bol) (source : S) (function : F) (result : Bol) (after : S) → Type ℓ
     Checks usual source function result after =
         RunsUntil steps (Answers post usual) source function tt after
           (λ _ _. Lift {0, ℓ} (result ≡ usual))
@@ -157,7 +157,7 @@ mod _ {ℓ} {L C R A : Type 0} (left : Steps {ℓ} L A) (becomes : C → R → T
           λ _ rest x. (it : Option A) × (after : R) × right rest it after
             × elim it [ some y ↦ (result ≡ judge x y) × (result ≢ same) | none ↦ result ≡ longer ]
 
-  abbrev pub Equates : (eq : A → A → Bool) → L → C → Bool → Type ℓ
+  abbrev pub Equates : (eq : A → A → Bol) → L → C → Bol → Type ℓ
   Equates eq = ComparesItems eq true false false
 
   abbrev pub Orders : (cmp : A → A → Ordering) → L → C → Ordering → Type ℓ
@@ -167,42 +167,42 @@ mod _ {ℓ} {L C R A : Type 0} (left : Steps {ℓ} L A) (becomes : C → R → T
   PartlyOrders cmp = ComparesItems cmp (some Equal) (some Less) (some Greater)
 
   abbrev pub TestsOrder :
-      (cmp : A → A → Option Ordering) (test : Option Ordering → Bool) → L → C → Bool → Type ℓ
+      (cmp : A → A → Option Ordering) (test : Option Ordering → Bol) → L → C → Bol → Type ℓ
   TestsOrder cmp test source other result =
       (order : Option Ordering) × PartlyOrders cmp source other order × (result ≡ test order)
 
--- Whether an item is in order with the one before it, which the loop kept.
+-- Whether an item is in order with the one before it, which the lop kept.
 mod _ {ℓ} {A : Type 0} where
-  abbrev pub InOrder : (cmp : A → A → Option Ordering) → Bool → Turn {ℓ} (Unit {0}) A A
+  abbrev pub InOrder : (cmp : A → A → Option Ordering) → Bol → Turn {ℓ} (Unit {0}) A A
   InOrder cmp is = Plain λ last x next. (next ≡ x) × (is_le (cmp last x) ≡ is)
 
   abbrev pub InOrderBy :
-      {F : Type 0} (post : F → RefValue A × RefValue A → Bool → F → Type ℓ) → Bool → Turn {ℓ} F A A
+      {F : Type 0} (post : F → RefValue A × RefValue A → Bol → F → Type ℓ) → Bol → Turn {ℓ} F A A
   InOrderBy post is f last x next g = (next ≡ x) × post f (record { now = last }, record { now = x }) is g
 
   abbrev pub InOrderByKey : {F K : Type 0} (cmp : K → K → Option Ordering) (post : F → A → K → F → Type ℓ)
-      → Bool → Turn {ℓ} F K A
+      → Bol → Turn {ℓ} F K A
   InOrderByKey cmp post is f last x next g = post f x next g × (is_le (cmp last next) ≡ is)
 
 mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
-  abbrev pub ChecksOrder : {F K : Type 0} (in_order : Bool → Turn {ℓ} F K A) (rest : S) (function : F) (first : K)
-      (result : Bool) → Type ℓ
+  abbrev pub ChecksOrder : {F K : Type 0} (in_order : Bol → Turn {ℓ} F K A) (rest : S) (function : F) (first : K)
+      (result : Bol) → Type ℓ
   ChecksOrder {F} {K} in_order rest function first result =
       FoldsUntil steps (in_order true) rest function first
         (λ _. Lift {0, ℓ} (result ≡ true))
         λ f last x. (result ≡ false) × (next : K) × (g : F) × in_order false f last x next g
 
-  abbrev pub IsEmptyOr : (source : S) (result : Bool) → ((first : A) (rest : S) → Type ℓ) → Type ℓ
+  abbrev pub IsEmptyOr : (source : S) (result : Bol) → ((first : A) (rest : S) → Type ℓ) → Type ℓ
   IsEmptyOr source result Otherwise =
       (((after : S) × steps source none after) × (result ≡ true))
       ⊎ ((first : A) × (rest : S) × steps source (some first) rest × Otherwise first rest)
 
-  abbrev pub ChecksSorted : {F : Type 0} (in_order : Bool → Turn {ℓ} F A A) (source : S) (function : F)
-      (result : Bool) → Type ℓ
+  abbrev pub ChecksSorted : {F : Type 0} (in_order : Bol → Turn {ℓ} F A A) (source : S) (function : F)
+      (result : Bol) → Type ℓ
   ChecksSorted in_order source function result =
       IsEmptyOr source result λ first rest. ChecksOrder in_order rest function first result
 
   abbrev pub ChecksSortedByKey : {F K : Type 0} (cmp : K → K → Option Ordering)
-      (post : F → A → K → F → Type ℓ) (source : S) (function : F) (result : Bool) → Type ℓ
+      (post : F → A → K → F → Type ℓ) (source : S) (function : F) (result : Bol) → Type ℓ
   ChecksSortedByKey {F} {K} cmp post source function result = IsEmptyOr source result λ first rest.
       (key : K) × (f : F) × post function first key f × ChecksOrder (InOrderByKey cmp post) rest f key result

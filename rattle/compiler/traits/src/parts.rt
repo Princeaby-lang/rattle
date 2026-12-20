@@ -42,7 +42,7 @@ pub fn add_witnesses(
     impls: &Impls,
     inference: &mut Inference,
     id: ItemId,
-) -> bool
+) -> bol
     requires { IsItem items.old id }
 {
     let Ok(completed) = complete(items, impls, inference, id) else {
@@ -61,7 +61,7 @@ pub fn find_witnesses(
     inference: &mut Inference,
     id: ItemId,
     edits: &mut Edits<Item>,
-) -> bool
+) -> bol
     requires { IsItem items.now id }
 {
     let Ok(completed) = complete(items, impls, inference, id) else {
@@ -119,7 +119,7 @@ fn complete(
 impl<'a> Solver<'a> {
     /// Whether an impl's associated types can be worked out at these arguments. The borrow checker
     /// works out all of them, even those that nothing names.
-    pub fn has_finite_types(&self, inference: &mut Inference, witness: Ty) -> bool
+    pub fn has_finite_types(&self, inference: &mut Inference, witness: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table witness }
         ensures keeps { Continues self.now inference.old inference.new }
@@ -142,17 +142,17 @@ impl<'a> Solver<'a> {
     }
 
     /// The same, for each impl in a witness.
-    pub(crate) fn has_only_finite_types(&self, inference: &mut Inference, witness: Ty) -> bool
+    pub(crate) fn has_only_finite_types(&self, inference: &mut Inference, witness: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table witness }
         ensures keeps { Continues self.now inference.old inference.new }
     {
         // Some passes still read an impl's witnesses as trees.
-        if inference.is_too_large_to_infer(witness, self.items().limits()) {
+        if inference.is_to_large_to_infer(witness, self.items().limits()) {
             return false;
         }
         let (mut walk, mut seen) = (Postorder::new(witness), Seen::new());
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter(part) if !seen.is_new(inference.resolve(part)) => walk.finish(()),
                 Step::Enter(part) => walk.open(part, inference.children(part)),
@@ -261,7 +261,7 @@ impl<'a> Solver<'a> {
         witness: Ty,
         arguments: &[Ty],
         index: u32,
-        prefers_namesakes: bool,
+        prefers_namesakes: bol,
         next: &mut Vec<Goal>,
     ) -> Option<Ty>
         requires ready { IsReady self.now inference.old }
@@ -310,7 +310,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether it is this solver's impl, at its own parameters.
-    fn is_own_witness(&self, inference: &mut Inference, witness: Ty) -> bool
+    fn is_own_witness(&self, inference: &mut Inference, witness: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table witness }
         ensures { Continues self.now inference.old inference.new }
@@ -503,8 +503,8 @@ fn require(inference: &mut Inference, bound: Ty, next: &mut Vec<Goal>) -> Ty
     witness
 }
 
-/// `Drop` and the markers leave nothing to choose.
-fn goes_by_type(of_part: &Item) -> bool {
+/// `Drop` and the markers leave nothing to chose.
+fn goes_by_type(of_part: &Item) -> bol {
     matches!(of_part.kind(), ItemKind::Trait(it) if it.is_marker())
         || of_part.lang() == Some(LangItem::Drop)
 }
@@ -590,7 +590,7 @@ fn parts_with_projections(items: &Items, id: ItemId) -> SmallVec<u32>
     parts
 }
 
-fn has_projection(table: &Table, ty: Ty) -> bool
+fn has_projection(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     table.any_part(ty, |part| matches!(table.head_at(part), Head::Part(_)))
@@ -618,7 +618,7 @@ pub(crate) fn require_own_part(
     ty
 }
 
-pub(crate) fn if_decided(inference: &Inference, is_solved: bool, ty: Ty) -> Option<Ty>
+pub(crate) fn if_decided(inference: &Inference, is_solved: bol, ty: Ty) -> Option<Ty>
     requires { Has inference.now.table ty }
     ensures { HasAny inference.now.table result }
 {

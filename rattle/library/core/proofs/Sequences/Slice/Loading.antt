@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Numbers as bytes in memory, for the proofs of `slice/loading.rt`.
+-- Numbers as bytes in memory, for the profs of `slice/loading.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod Loading {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
@@ -15,7 +15,7 @@ from RattleLanguage.Bytes use Bytes, byte_number, from_offset, read_digits, read
 from RattleLanguage.Layout.Scalars use int_layout, is_byte
 from RattleLanguage.Layout.Shapes use aggregate_layout, array_shape, decode_fields, elements
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use IntTy, Ty, u16, u8
 from RattleLanguage.Target use Endianness, Target, big_endian, little_endian
 from RattleLanguage.Types use Concrete, array_of
@@ -39,20 +39,20 @@ from RattleSep.Places.Typing use array_variants, int_typed, layout_is, structure
 from RattleSep.Statements.Conversions {𝓁} use TransmutesTo
 from RattleSep.Statements.Unaligned {𝓁} use points_unaligned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assuming, comm, forget, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from RattleTypes.Builtin.Owned {𝓁} use data_out, scalar_out
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Arrays {𝓁} use array_unpack
 from RattleTypes.Slice.Buffers {𝓁} use AreNumbers, IsNumber, byte_models, byte_value
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -112,12 +112,12 @@ digits_found : (count : ℕ) (xs : Bytes) (n : ℕ)
     → read_digits count xs ≡ some n
     → AreNumbers count xs × (map number_of (byte_models count xs) ≡ bytes_of count n) × n < 256 ^ count
 digits_found zero _ _ _ is = (λ _ never. absurd (omega only never), refl, grind only is)
-digits_found (suc count) xs n good is =
+digits_found (suc count) xs n god is =
     let later = λ (i : ℕ). xs (suc i) in
     let (low, is_low, rest) = bind_found (byte_number (xs 0)) _ is in
     let (high, is_high, sum) = bind_found (read_digits count later) _ rest in
-    let (numbers, spelled, below) = digits_found count later high (λ i. good (suc i)) is_high in
-    let (is_number, value) = small_number (xs 0) low (good 0) is_low in
+    let (numbers, spelled, below) = digits_found count later high (λ i. god (suc i)) is_high in
+    let (is_number, value) = small_number (xs 0) low (god 0) is_low in
     let small = is_number.1 in
     let parts : (low ≡ n % 256) × (high ≡ n / 256) = grind only (sum, small, value) in
     (elim [ zero ↦ λ _. is_number | suc i ↦ λ inside. numbers i (omega only inside) ],
@@ -130,11 +130,11 @@ pub number_found : (order : Endianness) (count : ℕ) (xs : Bytes) (n : ℕ)
     → AreNumbers count xs
       × (order ≡ little_endian → map number_of (byte_models count xs) ≡ bytes_of count n)
       × n < 256 ^ count
-number_found little_endian count xs n good is =
-    let (numbers, spelled, below) = digits_found count xs n good is in (numbers, λ _. spelled, below)
-number_found big_endian count xs n good is =
+number_found little_endian count xs n god is =
+    let (numbers, spelled, below) = digits_found count xs n god is in (numbers, λ _. spelled, below)
+number_found big_endian count xs n god is =
     let (numbers, _, below) =
-      digits_found count (λ i. xs (count - 1 - i)) n (λ i. good (count - 1 - i)) is in
+      digits_found count (λ i. xs (count - 1 - i)) n (λ i. god (count - 1 - i)) is in
     (λ i inside.
         subst (λ k. IsNumber (xs k)) (omega only inside) (numbers (count - 1 - i) (omega only inside)),
       λ never. absurd (cc only never), below)
@@ -172,16 +172,16 @@ elements_read : (target : Target) (ms : List Model) (start : ℕ) (xs : Bytes) (
     → ((i : ℕ) → i < length ms → byte_number (xs (start + i)) ≡ some (digits_in ms i))
       × ((i : ℕ) → digits_in ms i < 256)
 elements_read _ [] _ _ _ _ _ _ = (λ _ never. absurd (omega only never), λ _. omega)
-elements_read target (m ∷ ms) start xs values good is models =
+elements_read target (m ∷ ms) start xs values god is models =
     let each = int_layout target u8 in
     let (v, is_v, rest) = bind_found (each.decode (from_offset start xs)) _ is in
     let (vs, is_vs, all) = bind_found (decode_fields (elements each (start + 1) (length ms)) xs) _ rest in
     let (model, others) =
       subst (AreModels (m ∷ ms)) (sym (some-injective (next_value v vs) values all)) models in
     let (low, small) =
-      byte_read (xs (start + 0)) v (good _)
+      byte_read (xs (start + 0)) v (god _)
         (ap (as_int u8) (sym (one_byte target.endianness (from_offset start xs))) ∙ is_v) in
-    let (later, smalls) = elements_read target ms (start + 1) xs vs good is_vs others in
+    let (later, smalls) = elements_read target ms (start + 1) xs vs god is_vs others in
     (elim [
         | zero ↦ λ _. low ∙ ap (λ it. some (number_of it)) model
         | suc i ↦ λ inside. ap (λ k. byte_number (xs k)) omega ∙ later i (omega only inside)
@@ -275,7 +275,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ mono itself (
             same_bytes (λ _. half q) (λ _. half q) p size xs kept (λ i below. (refl, same i below))
             ⨾ along (λ k. bytes_at (half q) p k kept) (sym (int_size ty))
-            ⨾ choosing _ (kept, decodes, int_typed ty (pos n) fitting, are_bytes) itself)
+            ⨾ chosing _ (kept, decodes, int_typed ty (pos n) fitting, are_bytes) itself)
 
     pub as_run : (v : Value)
         → points_unaligned (int_type ty) (half q) p v ∗ bytes_at (half q) p size xs

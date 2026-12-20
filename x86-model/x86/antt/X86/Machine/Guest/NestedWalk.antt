@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
--- Lookups in the second page table. AMD's has the format of the host's page tables; Intel's has
+-- Lokups in the second page table. AMD's has the format of the host's page tables; Intel's has
 -- its own. SDM 3C 31.3, APM 2 15.25.
 use X86.Base.Address.{Loc, PAddr, pageBytes}
 use X86.Base.Bits
@@ -9,7 +9,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Config.Config.{CpuModel}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqOption, false, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqOption, false, modNat, mulNat, none,
   some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌||◌,
   ◌∷◌,
 }
@@ -52,7 +52,7 @@ pub record NestedWalk : Type 0 where
   pub level : PageLevel
   pub tag : Nat
   pub permissions : Permissions
-  pub readable : Bool
+  pub readable : Bol
   pub result : WalkResult
   -- The last entry read.
   pub last : PageEntry
@@ -82,17 +82,17 @@ start owner level found = record {
   apicPage = none;
 }
 
-unfoldable pub rootOf : (r : Paging) (s : GuestSpace) → NestedPaging → NestedWalk
-rootOf r s (NestedPaging.ept root c) =
-    start (ept root c) (if c.fiveLevels then pml5 else pml4)
-      (WalkResult.table (record { base = root; type = 0; writeBack = c.writeBack }))
-rootOf r s (NestedPaging.npt cr3 c) =
-    let w = Walk.root (record (HostPaging-view s.host r) { cr3 = Cr3-ofBits cr3 }) in
+unfoldable pub rotOf : (r : Paging) (s : GuestSpace) → NestedPaging → NestedWalk
+rotOf r s (NestedPaging.ept rot c) =
+    start (ept rot c) (if c.fiveLevels then pml5 else pml4)
+      (WalkResult.table (record { base = rot; type = 0; writeBack = c.writeBack }))
+rotOf r s (NestedPaging.npt cr3 c) =
+    let w = Walk.rot (record (HostPaging-view s.host r) { cr3 = Cr3-ofBits cr3 }) in
     start (npt s.asid c s.host) w.level w.result
 
 -- The walk that has read nothing, if there is a second table.
-unfoldable pub root : (r : Paging) → Option NestedWalk
-root r = Option.bind (Paging.space r) λ s. Option.map (rootOf r s) s.nested
+unfoldable pub rot : (r : Paging) → Option NestedWalk
+rot r = Option.bind (Paging.space r) λ s. Option.map (rotOf r s) s.nested
 
 unfoldable pub shift : (w : NestedWalk) → Nat
 shift w = elim w.result [
@@ -100,10 +100,10 @@ shift w = elim w.result [
   | _ ↦ PageLevel-shift w.level
 ]
 
-unfoldable pub failed : (w : NestedWalk) → Bool
+unfoldable pub failed : (w : NestedWalk) → Bol
 failed w = elim w.result [ WalkResult.failed _ ↦ true | _ ↦ false ]
 
-unfoldable pub covers : (w : NestedWalk) (a : PAddr) → Bool
+unfoldable pub covers : (w : NestedWalk) (a : PAddr) → Bol
 covers w a = w.tag == a / 2 ^ shift w
 
 unfoldable pub entryAddress : (w : NestedWalk) (table : PhysFrame) (a : PAddr) → PAddr
@@ -163,10 +163,10 @@ adopted w o =
       | _ ↦ record w { owner = o }
     ]
 
-unfoldable pub checksShadow : (w : NestedWalk) → Bool
+unfoldable pub checksShadow : (w : NestedWalk) → Bol
 checksShadow w = elim w.owner [ ept _ c ↦ c.shadowStacks | npt _ c _ ↦ c.sss ]
 
-unfoldable pub shadow : (w : NestedWalk) → Bool
+unfoldable pub shadow : (w : NestedWalk) → Bol
 shadow w = checksShadow w && elim w.owner [
   | ept _ _ ↦ EptEntry-shadowStack w.last
   | npt _ _ _ ↦
@@ -174,34 +174,34 @@ shadow w = checksShadow w && elim w.owner [
       leaf && PageEntry.noExecute w.last && ! PageEntry.user w.last
 ]
 
-unfoldable pub userPage : GuestAccessKind → Bool
+unfoldable pub userPage : GuestAccessKind → Bol
 userPage (GuestAccessKind.page user _ _) = user
 userPage GuestAccessKind.largePage = true
 userPage GuestAccessKind.table = true
 userPage GuestAccessKind.direct = true
 
 -- AMD needs the user bit, unless GMET or SSS gives it another meaning.
-unfoldable pub allowsRead : (w : NestedWalk) → Bool
+unfoldable pub allowsRead : (w : NestedWalk) → Bol
 allowsRead w = elim w.owner [
   | ept _ _ ↦ w.readable
   | npt _ c _ ↦ w.permissions.user || c.gmet || c.sss
 ]
 
-unfoldable pub allowsFetch : (w : NestedWalk) (userPage userMode : Bool) → Bool
+unfoldable pub allowsFetch : (w : NestedWalk) (userPage userMode : Bol) → Bol
 allowsFetch w userPage userMode = elim w.owner [
   | ept _ c ↦ if c.modeBased && userPage then w.permissions.user else w.permissions.executable
   | npt _ c _ ↦
       w.permissions.executable && allowsRead w && ! (c.gmet && w.permissions.user && ! userMode)
 ]
 
-unfoldable pub takesFlags : (w : NestedWalk) → Bool
+unfoldable pub takesFlags : (w : NestedWalk) → Bol
 takesFlags w = elim w.owner [
   | ept _ c ↦ w.permissions.writableAbove && EptControls-takesFlags c w.level w.last
   | npt _ _ _ ↦ false
 ]
 
 -- SDM 3C 31.3.3.2, APM 2 15.25.7, 15.25.13 and 15.25.14.
-unfoldable pub permits : (w : NestedWalk) (x : GuestAccess) → Bool
+unfoldable pub permits : (w : NestedWalk) (x : GuestAccess) → Bol
 permits w x =
     if Access-isFetch x.access then allowsFetch w (userPage x.purpose) (Access-isUser x.access)
     else if Access-isShadow x.access && ! Access-isUser x.access && checksShadow w
@@ -214,23 +214,23 @@ permits w x =
 unfoldable pub target : (w : NestedWalk) (page : Page) (a : PAddr) → PAddr
 target w page a = page.base + a % 2 ^ PageLevel-shift w.level
 
-unfoldable pub endsOn : (w : NestedWalk) (apic : Option ApicPage) (a : PAddr) → Bool
+unfoldable pub endsOn : (w : NestedWalk) (apic : Option ApicPage) (a : PAddr) → Bol
 endsOn w apic a = elim w.result [
   | WalkResult.page page ↦ apic == some (ApicPage.host (target w page a / pageBytes))
   | _ ↦ false
 ]
 
 -- A guest's table on a small APIC-access page is never read. SDM 3C 32.4.6.1.
-unfoldable pub tableOnApic : (w : NestedWalk) (x : GuestAccess) → Bool
+unfoldable pub tableOnApic : (w : NestedWalk) (x : GuestAccess) → Bol
 tableOnApic w x =
     GuestAccessKind-isTable x.purpose && w.level == pt && endsOn w w.apicPage x.address
 
-unfoldable pub allows : (w : NestedWalk) (x : GuestAccess) → Bool
+unfoldable pub allows : (w : NestedWalk) (x : GuestAccess) → Bol
 allows w x = permits w x && ! tableOnApic w x
 
 -- The access may mark the page dirty. Under ROGPT that holds for a guest's table even if it is
 -- read-only.
-unfoldable pub setsDirty : (w : NestedWalk) (x : GuestAccess) → Bool
+unfoldable pub setsDirty : (w : NestedWalk) (x : GuestAccess) → Bol
 setsDirty w x = permits w x || elim w.owner [
   | ept _ _ ↦ false
   | npt _ c _ ↦ c.rogpt && GuestAccessKind-isTable x.purpose && allowsRead w
@@ -250,7 +250,7 @@ faultCause w x site = if List.contains w.settled site then none else elim w.resu
       if allows w x then none else some (if permits w x then apicPage else permissions)
 ]
 
-unfoldable pub lacksFlag : (w : NestedWalk) (x : GuestAccess) → Bool
+unfoldable pub lacksFlag : (w : NestedWalk) (x : GuestAccess) → Bol
 lacksFlag w x = elim w.result [
   | WalkResult.table _ ↦ NestedOwner-isEpt w.owner && ! w.permissions.accessed
   | WalkResult.page page ↦
@@ -281,10 +281,10 @@ serves w x = elim w.result [
   | _ ↦ none
 ]
 
-unfoldable pub ignoresPat : (w : NestedWalk) → Bool
+unfoldable pub ignoresPat : (w : NestedWalk) → Bol
 ignoresPat w = elim w.owner [ ept _ _ ↦ EptEntry-ignoresPat w.last | npt _ _ _ ↦ false ]
 
-unfoldable pub missesApic : (w : NestedWalk) (r : Paging) → Bool
+unfoldable pub missesApic : (w : NestedWalk) (r : Paging) → Bol
 missesApic w r =
     w.level != pt
     || (w.apicPage != Paging-apicPage r
@@ -294,7 +294,7 @@ missesApic w r =
 -- The answer for a page that the walk `serves`. Large pages and older walks miss Intel's
 -- APIC-access page. SDM 3C 31.3.7.2 and 32.4.5, APM 2 15.25.8, AMD erratum 1308.
 unfoldable pub address :
-    (w : NestedWalk) (page : Page) (isRam : PAddr → Bool) (r : Paging) (x : GuestAccess)
+    (w : NestedWalk) (page : Page) (isRam : PAddr → Bol) (r : Paging) (x : GuestAccess)
     → Translation
 address w page isRam r x =
     let a = target w page x.address in
@@ -305,7 +305,7 @@ address w page isRam r x =
     else if ! r.cr0.cd && page.writeBack && (x.type == writeBackType || ignoresPat w) then ok a
     else unmodelled
 
--- An address too wide for the table. SDM 3C 31.3.2.
+-- An address to wide for the table. SDM 3C 31.3.2.
 unfoldable pub beyond : (x : GuestAccess) → Translation
 beyond x = pageFault (PageFaultCause.nested (record {
   target = x;
@@ -333,12 +333,12 @@ source w a = elim w.result [
 
 -- Only a flush that spares nothing of the guest is sure to reach the second table.
 -- SDM 3C 31.4.3, APM 2 15.16.1.
-unfoldable pub droppedBy : (w : NestedWalk) (v : TlbOp) → Bool
+unfoldable pub droppedBy : (w : NestedWalk) (v : TlbOp) → Bol
 droppedBy w v = match v w.owner
   where
-    match : TlbOp → NestedOwner → Bool
+    match : TlbOp → NestedOwner → Bol
     match dropFailedWalks _ = failed w || ! w.permissions.accessed
-    match (invept root) (ept own _) = Option.all (◌== own) root
+    match (invept rot) (ept own _) = Option.all (◌== own) rot
     match (flush f) (npt asid _ _) =
         Asids-has asid f.asids
         && f.nested == NestedReach.bothTables

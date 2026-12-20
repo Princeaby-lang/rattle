@@ -16,29 +16,29 @@ const PLACE: Reg = Reg { id: 0 };
 
 const KEY: Reg = Reg { id: 1 };
 
-/// At each rung a key that matches leads to a look at memory, and a flag says whether it holds; a
+/// At each rung a key that matches leads to a lok at memory, and a flag says whether it holds; a
 /// flag that holds stores the rung's number. Below the last rung 0 is stored. The edges with no
-/// look give a round something to thread, which brings the rungs together.
+/// lok give a round something to thread, which brings the rungs together.
 pub fn ladder(f: &mut Func, keys: &[u64]) {
     let mut rung = open(f, 2);
     let (seen, flag) = (local(f), local(f));
     for k in 0..keys.len() {
-        let (look, no_look, met, arm, next) = (
+        let (lok, no_lok, met, arm, next) = (
             build::label(f),
             build::label(f),
             build::label(f),
             build::label(f),
             build::label(f),
         );
-        branch(f, rung, words(Cond::Eq, KEY, imm(keys[k])), look, no_look);
-        build::start(f, look);
+        branch(f, rung, words(Cond::Eq, KEY, imm(keys[k])), lok, no_lok);
+        build::start(f, lok);
         load(f, Width::W64, seen, at(PLACE, 8));
         let test = words(Cond::Eq, seen, imm(k as u64));
         build::push(f, Inst::Set { test, dst: flag });
-        jump(f, look, met);
-        build::start(f, no_look);
+        jump(f, lok, met);
+        build::start(f, no_lok);
         set(f, flag, imm(0));
-        jump(f, no_look, met);
+        jump(f, no_lok, met);
         build::start(f, met);
         branch(f, met, words(Cond::Ne, flag, imm(0)), arm, next);
         build::start(f, arm);

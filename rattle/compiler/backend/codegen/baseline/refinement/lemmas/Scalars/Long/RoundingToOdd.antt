@@ -21,15 +21,15 @@ from RattleIeee.Bits use hid, nan_bits, of_bits, to_bits
 from RattleIeee.Float use
     Float, Format, binary32, binary64, canonicalize, inf, is_nan, low, nan, prec, with_sign
 from RattleIeee.Round use odd as X-odd, round, units
-from RattleLemmas.Proofs.Numbers use
+from RattleLemmas.Profs.Numbers use
     div-two-pow-div, div-two-pow-lt, mod-two-pow-add, mul-add-div_of_lt, mul-add-mod_of_lt
-from RattleSep.Proofs.Ieee.Fits use round-fits
-from RattleSep.Proofs.Ieee.Kept use round_is
+from RattleSep.Profs.Ieee.Fits use round-fits
+from RattleSep.Profs.Ieee.Kept use round_is
 from native.Bits use two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use
     div-add-mod', le-div_iff_mul-le, mod-lt, mul-le-mul_right, mul-one, mul_assoc, pow-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -166,11 +166,11 @@ overflows :
     (f : Format) (n : ℕ) → overflow f ≤ grid f n 1 → round f false n 1 ≡ of_bits f (infinity f)
 unfolding units
 overflows f n is_large =
-    (round_is f false n 1 ∙ too_many _ _ is_large)
+    (round_is f false n 1 ∙ to_many _ _ is_large)
     ∙ (elim f as (λ it. inf false ≡ of_bits it (infinity it)) [ binary32 ↦ refl | binary64 ↦ refl ])
   where
-    too_many : (q k : ℕ) → overflow f ≤ q * 2 ^ k → units f false q k ≡ inf false
-    too_many q k at_least =
+    to_many : (q k : ℕ) → overflow f ≤ q * 2 ^ k → units f false q k ≡ inf false
+    to_many q k at_least =
         let not_less : ltb (q * 2 ^ k) (overflow f) ≡ false = grind_qf only at_least in
         ap (λ b. cond b (X-odd (suc (prec f)) false q k (low f)) (inf false)) not_less
 
@@ -206,7 +206,7 @@ mod _ (f : Format) (n d : ℕ) (has_digits : HasDigits f n d) (is_short : prec f
             ∙ ap (λ k. round f false k scale) (sym has_units))
           ∙ rounds_to_pattern f word is_finite
 
-  signed_fields : (sign : Bool)
+  signed_fields : (sign : Bol)
       → let word = signed_pattern f sign (rounded_pattern f n d) in
         IsPattern f word × (of_bits f word ≡ round f sign n 1)
   signed_fields sign =
@@ -231,7 +231,7 @@ same_pattern format a b has is_small is_number =
 
 -- ## Scaling
 
-raised_pattern : (f : Format) (sign : Bool) (d e digits : ℕ)
+raised_pattern : (f : Format) (sign : Bol) (d e digits : ℕ)
     → pattern f (d + e + low f) digits ≤ infinity f
     → let format = f in
       let word = signed_pattern format sign (pattern f (d + low f) digits) in
@@ -260,7 +260,7 @@ mod _ (f : Format) (n e odd : ℕ) (is_odd : RoundsToOdd (n / 2 ^ e) (n % 2 ^ e)
           mod-lt n (two-pow-pos e), mul-le-mul_right (2 ^ e) is_above,
           mul-le-mul_right (2 ^ e) more))
 
-  scales_with : (sign : Bool) (word spare : ℕ)
+  scales_with : (sign : Bol) (word spare : ℕ)
       → n < 2 ^ 128
       → HasDigits f (n / 2 ^ e) (spare + 2)
       → IsResult f word (round f sign odd 1)
@@ -290,7 +290,7 @@ mod _ (f : Format) (n e odd : ℕ) (is_odd : RoundsToOdd (n / 2 ^ e) (n % 2 ^ e)
         (record { is_small = new_is_small; is = ap canonicalize new_reads })
 
 -- Adding `e` to the exponent makes up for the `e` digits that were dropped.
-pub scales_up : (format : Format) (sign : Bool) (n e odd word : ℕ)
+pub scales_up : (format : Format) (sign : Bol) (n e odd word : ℕ)
     → n < 2 ^ 128
     → (0 < e → 2 ^ 62 ≤ n / 2 ^ e)
     → RoundsToOdd (n / 2 ^ e) (n % 2 ^ e) odd

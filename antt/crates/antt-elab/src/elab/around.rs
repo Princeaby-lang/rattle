@@ -6,16 +6,16 @@
 //! An item that no shorter text stands for is written by its whole name. A text of the module can write that name only if a path leads from
 //! there to the item's module. The module's library has to be the file's own or one that it declares. And each `mod` line on
 //! the way down has to be `pub`, or the file has to stand below it. Where no path leads, the item may still be within reach: a module to which a
-//! path does lead may pass it on, `pub use home.A.{x}` in `face.S`, and then `face.S.x` is read; under another name too, `{x as y}` and `face.S.y`. Or it may pass on the item's module, `pub use home.A`, and
-//! then `face.S.A.x` is read; or a module above that one, from which `pub mod` lines lead down. So too through a module that is itself only passed on, row after row.
+//! path does lead may pass it on, `pub use home.A.{x}` in `face.S`, and then `face.S.x` is read; under another name to, `{x as y}` and `face.S.y`. Or it may pass on the item's module, `pub use home.A`, and
+//! then `face.S.A.x` is read; or a module above that one, from which `pub mod` lines lead down. So to through a module that is itself only passed on, row after row.
 //!
-//! The module that keeps the item's module private is asked first, and alone if it passes the item on. Else: which modules pass an item on is looked for among the modules that the one being checked reaches through imports. That follows from the
+//! The module that keeps the item's module private is asked first, and alone if it passes the item on. Else: which modules pass an item on is loked for among the modules that the one being checked reaches through imports. That follows from the
 //! texts alone. Which other modules a session holds goes by what is checked beside the module, and in which order. None of those that it reaches
 //! imports it, so a path to one closes no cycle. If none of them passes the item on, the tables of the other libraries say which of their modules do ([`crate::passes`]).
 //!
 //! A named block counts as a child of the module or block around it, with a node of its own. Its rows are kept among its file's ([`of_a_block`]).
 //!
-//! What is done for every module takes time by the module's own size: the checking loop keeps a [`Node`] of each module that it is done with, and
+//! What is done for every module takes time by the module's own size: the checking lop keeps a [`Node`] of each module that it is done with, and
 //! hands the module that it comes to the nodes of its imports. Whether a path leads to an item's module is seen from that module's node alone. What a
 //! module reaches is walked only when an item is printed to whose module none leads.
 
@@ -43,7 +43,7 @@ pub(crate) fn of_the_spellings_with_a_pub_row(mut rows: Vec<Row>) -> Vec<Row> {
 /// Then what the block itself declares has to be among `rows`.
 pub(crate) fn of_a_block(
     (whole, path): (&str, &str),
-    (public, beside_a_type): (bool, bool),
+    (public, beside_a_type): (bol, bol),
     rows: Vec<Row>,
 ) -> impl Iterator<Item = Row> {
     let own = Row::new(String::new(), whole.into(), public, !beside_a_type);
@@ -60,7 +60,7 @@ fn its_block(row: &Row) -> &str {
     &row.spelling[..dot.map_or(0, |it| it.0 + 1)]
 }
 
-/// The texts `Q.x` that mean, behind a module's name, a member of its item `Q`, and not the `x` of the module that it passes on as `Q` too. They are kept among the module's rows.
+/// The texts `Q.x` that mean, behind a module's name, a member of its item `Q`, and not the `x` of the module that it passes on as `Q` to. They are kept among the module's rows.
 pub(crate) struct Covered(pub Vec<String>);
 
 impl Covered {
@@ -87,7 +87,7 @@ impl Covered {
     }
 }
 
-/// A module that the checking loop is done with, or that a host's entry has begun. It holds names, and no table of the session's: it stays in what a check leaves behind, which
+/// A module that the checking lop is done with, or that a host's entry has begun. It holds names, and no table of the session's: it stays in what a check leaves behind, which
 /// goes from thread to thread.
 pub(crate) struct Node {
     /// the module's whole name
@@ -101,7 +101,7 @@ pub(crate) struct Node {
     /// the rows of its table under each spelling by which it passes on an item of another module, or a module, in the order of the spellings
     passes_on: Vec<Row>,
     /// whether one of them denotes a module
-    passes_on_a_module: bool,
+    passes_on_a_module: bol,
     /// the rows that give arguments, which are not among those
     applies: Vec<Row>,
     /// the places in `passes_on`, once asked for: those of the rows for items and then those for modules, each in the order of what the row denotes
@@ -111,9 +111,9 @@ pub(crate) struct Node {
     /// of a file: the rows of its named blocks ([`of_a_block`])
     of_its_blocks: Vec<Row>,
     /// of a named block: [`ModuleExports::block_in`], and whether a type is spelled like it
-    block: (usize, bool),
+    block: (usize, bol),
     /// it is a part that shows nothing, whether or not a `mod` line keeps it private: its blocks have no nodes
-    bare: bool,
+    bare: bol,
 }
 
 /// A node with its number and serial, so that a walk can pass over a node that it has met without reading it.
@@ -137,7 +137,7 @@ impl Node {
         private_to: Option<String>,
         mut passes_on: Vec<Row>,
         leads_to: InPieces<LedTo, A_PIECE>,
-        (of_its_blocks, block, bare): (Vec<Row>, (usize, bool), bool),
+        (of_its_blocks, block, bare): (Vec<Row>, (usize, bol), bol),
     ) -> Arc<Node> {
         passes_on.sort();
         let applies = passes_on
@@ -161,7 +161,7 @@ impl Node {
     }
 
     /// Whether what is named `rest` behind this node's name is its own, and no member of a type that is spelled like it.
-    fn has(&self, rest: &str) -> bool {
+    fn has(&self, rest: &str) -> bol {
         !self.block.1 || self.all_named(first_name(rest)).next().is_some()
     }
 
@@ -171,7 +171,7 @@ impl Node {
     }
 
     /// A hash of the rows, and of `private_to` unless the module is a part. (A part's goes by which `mod` lines the run has read so far, and the parts alone decide it.)
-    pub(crate) fn hash(&self, a_part: bool) -> antt_text::hash::Digest {
+    pub(crate) fn hash(&self, a_part: bol) -> antt_text::hash::Digest {
         let private_to = self.private_to.as_ref().filter(|_| !a_part);
         let mut h = antt_text::hash::Sha256::new();
         h.str(&format!("{private_to:?}"));
@@ -203,12 +203,12 @@ impl Node {
     }
 
     /// Whether the text is [`Covered`] for a reader who sees `all` rows, or the `pub` ones.
-    fn covers(&self, text: &str, all: bool) -> bool {
+    fn covers(&self, text: &str, all: bol) -> bol {
         (self.named(text).iter()).any(|row| row.denotes == Denotes::AMember && (all || row.public))
     }
 
     /// Its rows for modules, or for items; with `whole`, only those that denote what is so named. Rows that denote one thing come in the order of their spellings.
-    fn denoting(&self, modules: bool, whole: Option<&str>) -> impl Iterator<Item = &Row> {
+    fn denoting(&self, modules: bol, whole: Option<&str>) -> impl Iterator<Item = &Row> {
         let row = |at: &u32| &self.passes_on[*at as usize];
         let key = move |at: &u32| row(at).whole().map(|(whole, module)| (module, &**whole));
         let all = self.by_what_is_denoted.get_or_init(|| {
@@ -224,7 +224,7 @@ impl Node {
     }
 
     /// Whether it is the module of that number or leads to it, by the nodes that it holds. `known`: [`Kept::reaches`] of that module.
-    fn reaches(&self, number: u32, known: &mut Vec<Option<bool>>) -> bool {
+    fn reaches(&self, number: u32, known: &mut Vec<Option<bol>>) -> bol {
         // (a node, and how many of those that it leads to have been taken up)
         let (mut path, mut yes) = (vec![(self, 0)], false);
         while let Some((node, at)) = path.last_mut() {
@@ -251,12 +251,12 @@ impl Node {
     }
 
     /// Whether it is a part that shows nothing, so that no item can be named through it. A module that a `mod` line keeps private goes by that line, and this says no.
-    fn shows_nothing(&self) -> bool {
+    fn shows_nothing(&self) -> bol {
         self.private_to.as_deref() == Some(&*self.module)
     }
 }
 
-/// Freed by a loop: a node holds those of its module's imports, as deep as modules import one another.
+/// Freed by a lop: a node holds those of its module's imports, as deep as modules import one another.
 impl Drop for Node {
     fn drop(&mut self) {
         let mut held = Vec::from_iter(std::mem::take(&mut self.leads_to).into_its_own());
@@ -268,7 +268,7 @@ impl Drop for Node {
     }
 }
 
-/// The nodes of a session's modules, by the modules' names. The checking loop's graph and each [`Around`] hold the one list; so do a host's entry and, for as long as that entry lasts, the table
+/// The nodes of a session's modules, by the modules' names. The checking lop's graph and each [`Around`] hold the one list; so do a host's entry and, for as long as that entry lasts, the table
 /// ([`super::Table::in_an_entry_over`]).
 #[derive(Default)]
 pub(crate) struct Nodes(std::sync::Mutex<Kept>);
@@ -281,7 +281,7 @@ struct Kept {
     /// how many nodes have been kept
     serials: u32,
     /// By a module's number, and then by a node's serial: [`Node::reaches`], if that has been asked.
-    reaches: crate::hash::Map<u32, Arc<std::sync::Mutex<Vec<Option<bool>>>>>,
+    reaches: crate::hash::Map<u32, Arc<std::sync::Mutex<Vec<Option<bol>>>>>,
     denoted: Denoted,
     /// what the nodes' lists share
     pieces: crate::pieces::Pieces<LedTo, A_PIECE>,
@@ -303,7 +303,7 @@ impl Kept {
     }
 
     /// `false`: no row of a module kept here denotes one of `names`. (The rows are gone through only from the eighth asking on: for fewer a walk is cheaper.)
-    fn may_be_denoted<'n>(&mut self, mut names: impl Iterator<Item = &'n str>) -> bool {
+    fn may_be_denoted<'n>(&mut self, mut names: impl Iterator<Item = &'n str>) -> bol {
         let sum = |name: &str| {
             let mut sum = crate::checksum::Xxh64::new();
             sum.update(name.as_bytes());
@@ -345,7 +345,7 @@ impl Nodes {
         held(&self.0)
     }
 
-    pub(crate) fn is_a_block(&self, module: &str) -> bool {
+    pub(crate) fn is_a_block(&self, module: &str) -> bol {
         self.of(module).is_some_and(|it| it.block.0 > 0)
     }
 
@@ -362,7 +362,7 @@ impl Nodes {
         (self.held().nodes.iter_mut()).for_each(|it| _ = it.take_if(its));
     }
 
-    /// The longest beginning of `whole` ([`antt_text::show::may_be_its_module`]) that is the name of a module kept here, or is `in_hand`: the module that the checking loop has in hand has no node yet.
+    /// The longest beginning of `whole` ([`antt_text::show::may_be_its_module`]) that is the name of a module kept here, or is `in_hand`: the module that the checking lop has in hand has no node yet.
     pub(crate) fn module_of<'w>(&self, whole: &'w str, in_hand: Option<&str>) -> Option<&'w str> {
         let held = self.held();
         antt_text::show::may_be_its_module(whole)
@@ -386,7 +386,7 @@ impl Nodes {
     pub(crate) fn keep_by_numbers<'m>(
         &self,
         module: &str,
-        (private_to, bare): (Option<String>, bool),
+        (private_to, bare): (Option<String>, bol),
         mut passes_on: Vec<Row>,
         leads_to: impl Iterator<Item = Result<u32, &'m str>>,
     ) -> u32 {
@@ -413,7 +413,7 @@ impl Kept {
         private_to: Option<String>,
         passes_on: Vec<Row>,
         leads_to: Vec<LedTo>,
-        blocks: (Vec<Row>, (usize, bool), bool),
+        blocks: (Vec<Row>, (usize, bol), bol),
     ) -> LedTo {
         let leads_to = (self.pieces).cut(leads_to, |it| Arc::as_ptr(&it.0));
         let module: Arc<str> = module.into();
@@ -495,9 +495,9 @@ struct Reached {
     /// for each of `nodes`, [`Node::serial`]: kept here so that a walk need not open each node
     serials: Vec<u32>,
     /// for each of `nodes`, whether a row of another denotes it
-    passed_on: Vec<bool>,
+    passed_on: Vec<bol>,
     /// for each of `nodes`, [`Around::a_path_leads_to`]
-    by_a_path: Vec<bool>,
+    by_a_path: Vec<bol>,
 }
 
 const NOT_REACHED: u32 = u32::MAX;
@@ -510,7 +510,7 @@ impl Reached {
         let (mut place, mut begun) = (vec![NOT_REACHED; numbers], vec![false; numbers]);
         let (mut nodes, mut met): (Vec<Arc<Node>>, _) = (Vec::new(), Vec::new());
         // (a node, and whether all that it leads to has been put down)
-        let mut todo: Vec<(&'n Arc<Node>, bool)> = first.map(|node| (node, false)).collect();
+        let mut todo: Vec<(&'n Arc<Node>, bol)> = first.map(|node| (node, false)).collect();
         while let Some((node, ready)) = todo.pop() {
             if ready {
                 place[node.number as usize] = nodes.len() as u32;
@@ -569,7 +569,7 @@ impl Reached {
     }
 
     /// The rows that give arguments to the item or module `denoted`, each with the place of the module that has it.
-    fn applying(&self, denoted: (&str, bool)) -> impl Iterator<Item = (usize, &Row)> {
+    fn applying(&self, denoted: (&str, bol)) -> impl Iterator<Item = (usize, &Row)> {
         let row = |&(at, k): &(u32, u32)| &self.nodes[at as usize].applies[k as usize];
         let key = move |it: &(u32, u32)| row(it).whole().map(|(whole, module)| (&**whole, module));
         let denoted = Some(denoted);
@@ -599,7 +599,7 @@ impl Reached {
     }
 
     /// `marked` says something of each of `nodes`: the one at `home` is marked, and each that reaches it.
-    fn mark_what_reaches(&self, home: usize, marked: &mut [bool]) {
+    fn mark_what_reaches(&self, home: usize, marked: &mut [bol]) {
         let number = self.nodes[home].number;
         let known = Arc::clone(self.all.held().reaches.entry(number).or_default());
         let mut known = held(&known);
@@ -634,7 +634,7 @@ impl Near {
 
     /// The node of the module of that number, if it is reached.
     fn to(&mut self, number: u32) -> Option<Arc<Node>> {
-        loop {
+        lop {
             let at = self.place.get(number as usize);
             if let Some(met) = at.and_then(|at| self.met.get(*at as usize)) {
                 return Some(Arc::clone(met));
@@ -648,7 +648,7 @@ impl Near {
 
 /// What an answer rests on in another module's table: the module, whether every row of it was in view or the `pub` rows alone, and the spelling that
 /// was asked for. The empty spelling: which modules it passes on, and under which names.
-pub(crate) type AskedOfATable = (String, bool, String);
+pub(crate) type AskedOfATable = (String, bol, String);
 
 /// An answer ([`Around::way_to`]), what it rests on, and [`Around::passed_on_by`].
 type Answer = (Option<Spelling>, Vec<AskedOfATable>, Option<String>);
@@ -683,8 +683,8 @@ pub struct Around {
     /// for the module of the item that was asked about last, by its place among `reached`: [`Around::written_toward`]
     toward: std::sync::Mutex<Option<(usize, Toward)>>,
     /// the text is to name modules by `use` lines of its own, behind which no member covers a name ([`Around::beside`])
-    by_use_lines: bool,
-    /// where to look if no module that it reaches passes an item on
+    by_use_lines: bol,
+    /// where to lok if no module that it reaches passes an item on
     afar: Arc<Tables>,
     /// the libraries through which a way from afar may lead
     within: std::sync::OnceLock<Within>,
@@ -737,7 +737,7 @@ impl Around {
     }
 
     /// Whether the answer about `whole` may go by the headers of files which the module does not reach.
-    pub(crate) fn files_may_tell(&self, whole: &str) -> bool {
+    pub(crate) fn files_may_tell(&self, whole: &str) -> bol {
         self.afar.files_may_tell(whole, &self.from)
     }
 
@@ -758,7 +758,7 @@ impl Around {
 
     /// The answer about the item `whole` of the module `home` among the modules of other libraries, reached or not. (One of the module's own library may import it, and a path to that
     /// one would close a cycle.) No read holds what it rests on: whoever keeps the answer asks again.
-    fn look_afar(&self, whole: &str, home: &Node, own: usize) -> Answer {
+    fn lok_afar(&self, whole: &str, home: &Node, own: usize) -> Answer {
         type Met = std::collections::BTreeMap<String, (Option<String>, Vec<Row>)>;
         let name = first_name(&whole[own..]);
         let within = self.within.get_or_init(|| {
@@ -840,7 +840,7 @@ impl Around {
         };
         let home = nodes.of(&its);
         let (way, asked, by) = home.map_or_else(Answer::default, |it| {
-            afar.look_for_a_way_to(whole, &it, own)
+            afar.lok_for_a_way_to(whole, &it, own)
         });
         let shut = |by: &String| match &way {
             Some(Spelling::Through(text)) => {
@@ -861,10 +861,10 @@ impl Around {
         let _ = self.own_rows.set(rows);
     }
 
-    /// What lies around a new module beside this one: a child of the same parent, or of the library's root if this is the root. It reaches all that this module reaches, and
+    /// What lies around a new module beside this one: a child of the same parent, or of the library's rot if this is the rot. It reaches all that this module reaches, and
     /// does not see what is private to this module and the modules below it. `importing_it`: it also imports this module, and so reaches what this one passes on. (Its name
     /// is no module's: no name holds a space. Whatever `mod` line bars the way to this module stands at or above the parent of the two, so it bars no module beside this one.)
-    pub(crate) fn beside(&self, importing_it: bool) -> Around {
+    pub(crate) fn beside(&self, importing_it: bol) -> Around {
         let parent = self
             .from
             .rsplit_once('.')
@@ -898,19 +898,19 @@ impl Around {
     }
 
     /// Whether a path of the module's text may begin with that library's name.
-    fn may_begin_with(&self, library: &str) -> bool {
+    fn may_begin_with(&self, library: &str) -> bol {
         (self.libraries.as_ref())
             .is_none_or(|all| all.binary_search_by(|l| (**l).cmp(library)).is_ok())
     }
 
     /// Whether the project lets a path begin with `word`: a mount at the top begins so, or it names a library that the module may name and no mount hides.
-    pub(crate) fn begins_a_path(&self, word: &str) -> bool {
+    pub(crate) fn begins_a_path(&self, word: &str) -> bol {
         let a_library = self.libraries.is_some() && self.may_begin_with(word);
         self.mounts.first_names().contains(word) || a_library && !self.mounts.hide(word)
     }
 
     /// Whether a path of the module's text leads to `other`: by its library, and by the `mod` lines on the way down to it.
-    fn a_path_leads_to(&self, other: &Node) -> bool {
+    fn a_path_leads_to(&self, other: &Node) -> bol {
         self.may_begin_with(first_name(&other.module))
             && self.sees(&other.private_to)
             && !other.shows_nothing()
@@ -953,7 +953,7 @@ impl Around {
     }
 
     /// Whether the `mod` lines lead the module's text down from `above`, which it can name, to `below`.
-    pub(crate) fn leads_down(&self, above: &str, below: &str) -> bool {
+    pub(crate) fn leads_down(&self, above: &str, below: &str) -> bol {
         (self.nodes.of(below)).is_none_or(|node| {
             let shut_above = |shut: &String| shut.len() < above.len();
             node.private_to.as_ref().is_some_and(shut_above) || self.sees(&node.private_to)
@@ -961,12 +961,12 @@ impl Around {
     }
 
     /// Whether the module may name what is private to `above`, if to anything.
-    fn sees(&self, above: &Option<String>) -> bool {
+    fn sees(&self, above: &Option<String>) -> bol {
         (above.as_ref()).is_none_or(|above| ModuleExports::seen_whole_from(above, &self.from))
     }
 
     /// How the item of the whole name `whole` is written in the module where no shorter text for it can be. `None`: by that name, which is read there.
-    /// So too for a name that begins with no module's name that is known here, as those of the build's own modules. (Whether the name is one that
+    /// So to for a name that begins with no module's name that is known here, as those of the build's own modules. (Whether the name is one that
     /// somebody declared is the asker's to know: what antt made has no row, so nothing passes it on.)
     pub fn way_to(&self, whole: &str) -> Option<Spelling> {
         (self.answer(whole, |answer| answer.0.clone())).flatten()
@@ -977,7 +977,7 @@ impl Around {
     pub(crate) fn as_asked<'w>(
         &self,
         whole: &'w str,
-        a_member: impl Fn(&str) -> bool,
+        a_member: impl Fn(&str) -> bol,
     ) -> Cow<'w, str> {
         let item = antt_text::names::made_for(whole);
         let shut = |it: &&str| (self.nodes.of(it)).is_some_and(|it| it.bare);
@@ -1031,7 +1031,7 @@ impl Around {
             return None;
         }
         // The item's module is the longest beginning of its whole name that is a module's name: a module has nothing spelled like a child of its own, but for a definition.
-        // It is looked for among all the session's modules. That is safe: what is printed here is an item of a module that this one reaches, and a
+        // It is loked for among all the session's modules. That is safe: what is printed here is an item of a module that this one reaches, and a
         // module that it does not reach can have no longer beginning of the name for its own, since it would be a child of the item's module.
         // (An item of the module itself, which a nearer name hides, is another matter.)
         let has = |module: &str| {
@@ -1063,9 +1063,9 @@ impl Around {
         let mut back = antt_text::names::made_for(whole).rmatch_indices('.');
         let in_a_block = dots.filter(|_| home.bare);
         let own = (in_a_block.and_then(|it| back.nth(it))).map_or(own, |it| it.0 + 1);
-        let mut answer = self.look_for_a_way_to(whole, &home, own);
+        let mut answer = self.lok_for_a_way_to(whole, &home, own);
         if answer.0.as_ref().is_some_and(Spelling::is_out_of_reach)
-            && let (way @ Some(Spelling::Through(_)), _, by) = self.look_afar(whole, &home, own)
+            && let (way @ Some(Spelling::Through(_)), _, by) = self.lok_afar(whole, &home, own)
         {
             (answer.0, answer.2) = (way, by);
         }
@@ -1076,7 +1076,7 @@ impl Around {
 
     /// By which text the file can write each of the `reached` modules that reach the one at `home`, and that one. A module to which a path leads: by its whole name. Any
     /// other: by the text of a module that the file can write, a dot, and the name of a row of that module's table which the file sees and which denotes it,
-    /// `face.S.A` for `home.A` where `face.S` has `pub use home.A`; or down from a module that is so written, `face.S.A.B`; of several such texts the best. So the modules count too that
+    /// `face.S.A` for `home.A` where `face.S` has `pub use home.A`; or down from a module that is so written, `face.S.A.B`; of several such texts the best. So the modules count to that
     /// reach one which is passed on and has such a module below it. `None`: the file cannot write it. And every text for `home`.
     fn written_toward(&self, reached: &Reached, home: usize) -> Toward {
         // the modules to which `mod` lines lead the file down from the one at `above`, if that is passed on
@@ -1102,7 +1102,7 @@ impl Around {
         let mut written: Vec<Option<Way>> = (0..counts.len())
             .map(|at| (counts[at] && by_a_path[at]).then(|| by_its_name(at)))
             .collect();
-        // (Whoever has a row for a module leads to it, and so stands after it: when a module's turn comes, every row that denotes it has been looked at. A module below may have had its turn.)
+        // (Whoever has a row for a module leads to it, and so stands after it: when a module's turn comes, every row that denotes it has been loked at. A module below may have had its turn.)
         let (mut again, mut to_home) = (true, Vec::new());
         while std::mem::take(&mut again) {
             to_home.clear();
@@ -1178,7 +1178,7 @@ impl Around {
     }
 
     /// The answer about the item `whole` of the module `home`, to which no path leads. `own`: where the module's name ends in `whole`.
-    fn look_for_a_way_to(&self, whole: &str, home: &Arc<Node>, own: usize) -> Answer {
+    fn lok_for_a_way_to(&self, whole: &str, home: &Arc<Node>, own: usize) -> Answer {
         if let Some(path) = self.path_to(home) {
             let way = format!("{path}{}", &whole[home.module.len()..]);
             return (Some(Spelling::Through(way.into())), Vec::new(), None);
@@ -1289,7 +1289,7 @@ impl Around {
         (home, item, row): (usize, &str, &str),
         asked: &mut Vec<AskedOfATable>,
     ) -> Vec<Applying> {
-        /// How many beginnings of such paths are looked at, and how many paths are kept.
+        /// How many beginnings of such paths are loked at, and how many paths are kept.
         const MOST: (usize, usize) = (64, 8);
         let all = |at: usize| ModuleExports::seen_whole_from(&reached.nodes[at].module, &self.from);
         // (a row whose spelling means that to the file: where an item and a module share it, the item)
@@ -1299,7 +1299,7 @@ impl Around {
             let yields = |other: &Row| other.module().is_some() && it.is_an_item();
             seen(&it) && alike.all(|other| yields(other) || other.denotes == it.denotes)
         };
-        let rows = |denoted: &str, a_module: bool| {
+        let rows = |denoted: &str, a_module: bol| {
             let rows = reached.applying((denoted, a_module));
             let rows = rows.filter(|(at, it)| serves(*at, it));
             let read = |it: &Row| Gives::read(it.gives.as_ref()?);
@@ -1323,7 +1323,7 @@ impl Around {
                     .map_or(row.clone(), |it: &Gives| it.through(&row));
                 todo.push_back((above, format!("{it}.{rest}"), Some(gives)));
             }
-            // (behind a name that an item has too, the item's members come first)
+            // (behind a name that an item has to, the item's members come first)
             let beside_an_item = |(holder, name): &(usize, String)| {
                 let mut rows = reached.nodes[*holder].all_named(name);
                 rows.any(|it| it.is_an_item() && (all(*holder) || it.public))
@@ -1357,7 +1357,7 @@ mod tests {
 
     /// `R.N`'s text has no `mod` line, so only the spellings that have a `pub` row are kept of it. Two constructors share `mk`: one row is `pub`, one is not.
     /// `R.Q` sees the first alone, and for it `home.A.mk` is written `R.N.mk`. A plug-in gives `R.N` the child `R.N.C`, which sees both: there `R.N.mk` means two
-    /// things, so the item is written through `face.S`. (With the `pub` rows alone kept, the child would be told `R.N.mk` too.)
+    /// things, so the item is written through `face.S`. (With the `pub` rows alone kept, the child would be told `R.N.mk` to.)
     #[test]
     fn the_rows_of_a_spelling_are_kept_together() {
         let row = |spelling: &str, denotes: &str, public| {
@@ -1389,7 +1389,7 @@ mod tests {
         );
     }
 
-    /// Who reaches a module is remembered for the session, by that module and by node: not by the number of the module that reaches, and through other modules too.
+    /// Who reaches a module is remembered for the session, by that module and by node: not by the number of the module that reaches, and through other modules to.
     #[test]
     fn what_reaches_a_module_is_remembered_by_node() {
         let nodes = Arc::new(Nodes::default());
@@ -1461,7 +1461,7 @@ mod tests {
     }
 
     /// A new module beside `lib.Par` does not see `lib.Par.Sec`, which is private to `lib.Par`, though `lib.Par` does. It can take from `lib.Par` what that passes on. Beside
-    /// a library's root stands no module: the new one stands below it, and sees what is private to the root.
+    /// a library's rot stands no module: the new one stands below it, and sees what is private to the rot.
     #[test]
     fn a_module_beside_one_sees_what_that_passes_on_and_not_what_is_private_to_it() {
         let nodes = Arc::new(Nodes::default());
@@ -1503,7 +1503,7 @@ mod tests {
     }
 
     /// `lib.F` keeps `Defs` private and passes on an item and a module of it. The way goes through `lib.F`, though `lib` has a shorter text, and rests on that table alone. What it does not
-    /// pass on is looked for everywhere.
+    /// pass on is loked for everywhere.
     #[test]
     fn an_item_is_written_through_the_module_that_keeps_it_private() {
         let row = |spelling: &str, denotes: &str| {
@@ -1618,7 +1618,7 @@ mod tests {
             around.passed_on_by("lib.Hid.K.T.c").as_deref(),
             Some("lib.Open")
         );
-        // A row for the item under another name. The answer rests on the rows of that spelling too.
+        // A row for the item under another name. The answer rests on the rows of that spelling to.
         let renamed = |module| (module, row("M", "lib.Hid.K.T", true), "lib.Hid.K");
         let around = asked_from(["lib", "user"], &[renamed("lib.Ren")]);
         assert_eq!(around.way_to("lib.Hid.K.T.c"), through("lib.Ren.M.c"));
@@ -1653,7 +1653,7 @@ mod tests {
         );
     }
 
-    /// A session that asks often looks first whether any row denotes the item, its module or one above. It sees a row that comes later, and what an answer rests on is told whole.
+    /// A session that asks often loks first whether any row denotes the item, its module or one above. It sees a row that comes later, and what an answer rests on is told whole.
     #[test]
     fn a_session_that_asks_often_gets_the_same_answers() {
         for (spelling, denotes, way) in [
@@ -1686,7 +1686,7 @@ mod tests {
         }
     }
 
-    /// Modules that import one another in a long chain: their nodes are freed by a loop ([`super::Node`]'s `Drop`).
+    /// Modules that import one another in a long chain: their nodes are freed by a lop ([`super::Node`]'s `Drop`).
     #[test]
     fn a_long_chain_of_nodes_is_freed_on_a_small_stack() {
         let chain = || {

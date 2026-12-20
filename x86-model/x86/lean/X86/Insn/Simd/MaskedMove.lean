@@ -39,7 +39,7 @@ def LaneMask.clear (lane : Size) (lanes : List Nat) : LaneMask → Sem Unit
 def probeLane (lane : Size) (a : Address) (kind : AccessKind) (i : Nat) : Sem Unit := do
   whenShown .unselectedLaneTranslated do
     let firstByte := lanePiece .b8 a kind (i * lane.bytes)
-    match ← attempt (if ← anyBool then firstByte else lanePiece lane a kind i) with
+    match ← attempt (if ← anyBol then firstByte else lanePiece lane a kind i) with
     | .inl e => do raiseIf (← shows .maskedLaneFault) e
     | .inr _ => pure ()
 
@@ -66,12 +66,12 @@ def storeSignMasked (lane : Size) (a : Address) (lanes : List Nat) (x : Bits n) 
   let tried ← showsIf .maskedStoreRestarts (n == 128 && lanes.contains 0)
   let early ← if tried then succeeds (lanePieces lane a .write lanes) else pure false
   when early (storeChecked .plain lane a x [0])
-  if ← anyBoolIf (early && !(← startRegs).systemFlags.rf) then do
+  if ← anyBolIf (early && !(← startRegs).systemFlags.rf) then do
     setResumeFlag
     restart
   else storeLanes lane a lanes x
 
-/-- A store of some lanes that checks the others too: always (`id`) or `whenShown`. -/
+/-- A store of some lanes that checks the others to: always (`id`) or `whenShown`. -/
 def storeCheckingAll (howOften : Sem Unit → Sem Unit) (kind : StoreKind) (lane : Size) (a : Address)
     (lanes : List Nat) (x : Bits n) : Sem Unit := do
   let all := List.range (n / lane.bits)
@@ -147,7 +147,7 @@ def attemptLoads (find : Nat → Sem Loc) (f : Nat → Sem α) (lanes : List Nat
   else do pure (low ++ (← attemptLanes .loadsReorder f (lanes.drop k)))
 
 /-- Lanes below the first fault complete; lanes above it may. -/
-def completed : (faulted : Bool) → List (Nat × Sum Exception α) → Sem (List (Nat × α))
+def completed : (faulted : Bol) → List (Nat × Sum Exception α) → Sem (List (Nat × α))
   | _, [] => pure []
   | _, (_, .inl _) :: rest => completed true rest
   | faulted, (i, .inr a) :: rest => do
@@ -178,13 +178,13 @@ def finishLanes (shape : Shape) (mask : LaneMask) (lanes finished : List Nat) :
     suspendInstruction
 
 /-- How many low bits of a gather's destination or vector mask are not cleared. -/
-def keptBits (shape : Shape) (indexSize : Size) (faulted : Bool) (cuts : Choice) :
+def keptBits (shape : Shape) (indexSize : Size) (faulted : Bol) (cuts : Choice) :
     Sem Nat := do
   if !faulted || (← showsIf .gatherClearsUnused faulted) then
     pure (elementCount shape indexSize * shape.lane.bits)
   else do pure (if ← shows cuts then shape.bits else 512)
 
-def LaneMask.cutsResult (progress : Bool) : LaneMask → Choice
+def LaneMask.cutsResult (progress : Bol) : LaneMask → Choice
   | .signBits _ => if progress then .vexGatherCutsResult else .idleGatherCutsResult
   | .opmask _ => if progress then .evexGatherCutsResult else .idleGatherCutsResult
 
@@ -238,7 +238,7 @@ def storeScattered (x : Bits n) (lanes : List Scattered) : Sem Unit := do
   lift (Physical.storePieces .plain x (ordered.map (·.piece)))
 
 /-- Whether no two lanes, starting at these offsets, overlap. -/
-def apart (lane : Size) : List (Bits 64) → Bool
+def apart (lane : Size) : List (Bits 64) → Bol
   | [] => true
   | a :: rest =>
     let covered := fun (b : Bits 64) => List.range' b.toNat lane.bytes

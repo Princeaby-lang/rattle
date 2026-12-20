@@ -43,17 +43,17 @@ from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Bits use count_leading_zeros, count_low_ones, count_ones, count_trailing_zeros
-from RattleLemmas.Proofs.Bits.Counting use count_leading_zeros_highest, count_ones_parts
-from RattleLemmas.Proofs.Numbers use mul-add-div_of_lt
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Bits.Counting use count_leading_zeros_highest, count_ones_parts
+from RattleLemmas.Profs.Numbers use mul-add-div_of_lt
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from native.Bits use two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.Nat use
     add-mul, div-div-eq-div-mul, div-le_of_le-mul, div-le_self, lt_of_le_of_lt, mod-eq_of_lt,
     mod-lt, mul-add, mul-div_cancel, mul-le-mul_left, mul-one, mul_comm, one-mul, pow-add, pow-suc
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -63,7 +63,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub Close : ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
 Close most d r q l = (most * (d - r) / 2 ^ 64 < 2 ^ l) × (q + 1 < 2 ^ 64)
 
--- the search looked at l and went on
+-- the search loked at l and went on
 abbrev pub Missed : ℕ → ℕ → ℕ → Type 0
 Missed d most l =
     (q : ℕ) × (r : ℕ) × (q < 2 ^ 64) × Reciprocal (64 + l) d q r × ¬ Close most d r q l
@@ -86,14 +86,14 @@ Goes-near d r word (inl carry) = omega
 Goes-near d r word (inr reach) = omega
 
 no_top : (y p d r : ℕ) → p + 1 ≤ d → p < y → y * d + r ≡ (y + 1) * p → ⊥
-no_top y p d r above room e =
+no_top y p d r above rom e =
     let more : y * (p + 1) ≤ y * d = mul-le-mul_left y above in
     let left : y * (p + 1) ≡ y * p + y = mul-add y p 1 ∙ ap (λ (x : ℕ). y * p + x) (mul-one y) in
     let right : (y + 1) * p ≡ y * p + p = add-mul y 1 p ∙ ap (λ (x : ℕ). y * p + x) (one-mul p) in
     omega
 
-pow_room : (l : ℕ) → l < 64 → 2 ^ l < 2 ^ 64 - 1
-pow_room l small =
+pow_rom : (l : ℕ) → l < 64 → 2 ^ l < 2 ^ 64 - 1
+pow_rom l small =
     let most_l : 2 ^ suc l ≤ 2 ^ 64 = two-pow-le-two-pow (suc l) 64 omega in
     let two = pow-suc 2 l in let pos = two-pow-pos l in omega
 
@@ -101,7 +101,7 @@ at_the_top : (d r l q : ℕ) → l < 64 → 2 ^ l < d → q ≡ 2 ^ 64 - 1 → q
 at_the_top d r l q small above top_q whole =
     let least : (2 ^ 64 - 1) * d + r ≡ (2 ^ 64 - 1 + 1) * 2 ^ l =
       rw top_q at whole ∙ pow-add 2 64 l in
-    no_top (2 ^ 64 - 1) (2 ^ l) d r omega (pow_room l small) least
+    no_top (2 ^ 64 - 1) (2 ^ l) d r omega (pow_rom l small) least
 
 -- where the doubled rest goes over, the multiplier at l was close
 Goes-Close : (d most q r l : ℕ)
@@ -151,17 +151,17 @@ Stays-of d most q r l small above below word top fits rec far = elim (dec_eq (r 
 -- ---- words in steps
 -- a word that goes on from the word of a first rule
 pub Valued-use :
-    (w w₁ w₂ : Walk) (dest : Dest) (P P₁ P₂ : List Fact → (ℕ → Bool) → Type 0) (f : Regs → ℕ)
+    (w w₁ w₂ : Walk) (dest : Dest) (P P₁ P₂ : List Fact → (ℕ → Bol) → Type 0) (f : Regs → ℕ)
     (K : ℕ → Regs → ℕ) (o r : Operand)
     → Valued w w₁ Dest.Fresh P₁ (word_of f) o
     → Valued w₁ w₂ dest P₂ (word_of λ ρ. K (operand ρ o) ρ) r
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → P fs sc → P₁ fs sc)
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → P fs sc → P₁ fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → (lines : List Line) (facts : List Fact) → Has (widen sc lines) o
         → P₂ (facts ++ fs) (widen sc lines))
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → (ρ τ : Regs) → Agrees sc ρ τ
@@ -180,7 +180,7 @@ pub Valued-recounted :
     (w w₁ w₂ : Walk) (dest : Dest) (op : BinOp) (s : Size) (a b from count r : Operand) (by : ℕ)
     → Shifts op
     → by < 2 ^ 64
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc b
         → Has sc from
@@ -213,14 +213,14 @@ Valued-recounted w w₁ w₂ dest op s a b from count r by is small alike v₁ v
             rw (same_count s op (operand ρ' a) _ _ (y.1 area ρ ρ' ε m u) is) e)
 
 -- a word that reads a register of the scope
-pub local_Has : (sc : ℕ → Bool) (a : Operand) (g : ℕ → ℕ) (ρ τ : Regs)
+pub local_Has : (sc : ℕ → Bol) (a : Operand) (g : ℕ → ℕ) (ρ τ : Regs)
     → Has sc a
     → Agrees sc ρ τ
     → g (operand τ a) ≡ g (operand ρ a)
 local_Has sc a g ρ τ has agrees = ap g (Agrees-Has sc ρ τ a has agrees)
 
 -- an operand that is a word, by what is known of it
-pub word_of_lem : (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (a : Operand) (k : Known)
+pub word_of_lem : (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (a : Operand) (k : Known)
     → ToldAt fs sc w
     → Has sc a
     → KnownIs k (values_of w) a
@@ -493,7 +493,7 @@ log_facts d pos word apart =
 
 -- ---- a rule, then what the word is known to be
 pub Gave-narrowed :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (dest : Dest) (p : Word) (r : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (dest : Dest) (p : Word) (r : Operand)
     (k : Known)
     → Sized (out_of w₁)
     → Stepped w w₁
@@ -549,13 +549,13 @@ Gave-narrowed fs sc w w₁ w₂ dest p r k sized s₁ g narrows meets =
     }
 
 pub Valued-narrowed :
-    (w w₁ w₂ : Walk) (dest : Dest) (P : List Fact → (ℕ → Bool) → Type 0) (p : Word) (r : Operand)
+    (w w₁ w₂ : Walk) (dest : Dest) (P : List Fact → (ℕ → Bol) → Type 0) (p : Word) (r : Operand)
     (k : Known)
     → WalkOk w₁
     → WalkOk w₂
     → Valued w w₁ dest P p r
     → Narrows w₁ w₂ r k
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -579,17 +579,17 @@ pub power_below : (d l log : ℕ) → l ≤ log → 2 ^ log < d → 2 ^ l < d
 power_below d l log low above = let more : 2 ^ l ≤ 2 ^ log = two-pow-le-two-pow l log low in omega
 
 -- what the search's test reads
-pub not-true : (b : Bool) → not b ≡ true → Passes b → ⊥
+pub not-true : (b : Bol) → not b ≡ true → Passes b → ⊥
 not-true true e t = true≢false (sym e)
 not-true false e t = t
 
-not-false : (b : Bool) → not b ≡ false → Passes b
+not-false : (b : Bol) → not b ≡ false → Passes b
 not-false true e = tt
 not-false false e = absurd (true≢false e)
 
 pub one_shifted : (l : ℕ) → l < 64 → 1 * 2 ^ l % 2 ^ 64 ≡ 2 ^ l
 one_shifted l small =
-    let room : 2 ^ l < 2 ^ 64 = let r = pow_room l small in omega in
+    let rom : 2 ^ l < 2 ^ 64 = let r = pow_rom l small in omega in
     mod-eq_of_lt omega ∙ one-mul (2 ^ l)
 
 pub Close-of : (d most q r l x : ℕ)

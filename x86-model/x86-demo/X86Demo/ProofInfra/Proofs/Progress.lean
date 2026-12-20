@@ -3,7 +3,7 @@
 module
 
 public import X86User.Machine.Properties
-public import X86Demo.ProofInfra.Proofs.Lent
+public import X86Demo.ProfInfra.Profs.Lent
 
 /-! A thread that never waits gets past its instruction in a fair run. It ends two instructions,
 and is ready in between. -/
@@ -66,7 +66,7 @@ theorem persists {P : Nat → Prop} {G : Prop} (keeps : ∀ t, P t → G ∨ P (
 variable (isa h K W i) in
 /-- `Inv` holds until `Past` does, and `Past` holds after the end of an instruction. -/
 structure Progress where
-  Inv : (delayed : Bool) → Closed I κ ω → Prop
+  Inv : (delayed : Bol) → Closed I κ ω → Prop
   Past : Closed I κ ω → Prop
   other : ∀ {d s l t}, Inv d s → Closed.Step isa h K W s l t → l.1.owner ≠ some i →
     Past t ∨ Inv d t ∧ (t.threads.get i).isRunning = (s.threads.get i).isRunning
@@ -77,7 +77,7 @@ structure Progress where
   eager : ∀ {d s}, Inv d s → ¬ s.blocked K W i = true
 
 namespace Progress
-variable {P : Progress isa h K W i} {r : Run isa h K W start} {d : Bool}
+variable {P : Progress isa h K W i} {r : Run isa h K W start} {d : Bol}
 
 theorem step {l} (inv : P.Inv d s) (step : Closed.Step isa h K W s l t) :
     P.Past t ∨ ∃ d', P.Inv d' t := by

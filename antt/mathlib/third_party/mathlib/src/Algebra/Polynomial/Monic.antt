@@ -5,7 +5,7 @@
 --
 -- # Theory of monic polynomials
 --
--- We give several tools for proving that polynomials are monic, e.g.
+-- We give several tols for proving that polynomials are monic, e.g.
 -- `Polynomial.Monic.mul`, `Polynomial.Monic.map`, `Polynomial.Monic.pow`.
 
 from mathlib.Algebra.Arithmetic.NatCast use has_nat_cast as Nat-has_nat_cast, ℕ↑
@@ -206,7 +206,7 @@ mod WithBot where
   unfoldable pub from mathlib.Order.TypeTags.WithBot use rec_bot_coe
   unfoldable pub from mathlib.Order.WithBot.WithBot use unbot_d
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Irreducible.Defs use Irreducible
 
   pub mod Irreducible where
@@ -684,15 +684,15 @@ pub mod Polynomial where
     pub of_Monic {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ ⦃nzdR : NoZeroDivisors R⦄ {p : R [X]}
         (hp : Monic p) (hp1 : p ≢ 𝟙)
-        → Root.Irreducible p ↔ ((f g : R [X]) → Monic f → Monic g → f * g ≡ p → f ≡ 𝟙 ∨₁ g ≡ 𝟙)
+        → Rot.Irreducible p ↔ ((f g : R [X]) → Monic f → Monic g → f * g ≡ p → f ≡ 𝟙 ∨₁ g ≡ 𝟙)
     unfolding Monicᵖ
     of_Monic hp hp1 =
         (λ hI f g hf hg e.
-            or_elim (Root.Irreducible.IsUnit-or-IsUnit hI (sym e))
+            or_elim (Rot.Irreducible.IsUnit-or-IsUnit hI (sym e))
               (λ u'. or_inl (Monic.eq-one_of_IsUnit hf u'))
               λ u'. or_inr (Monic.eq-one_of_IsUnit hg u'),
           λ H.
-            Root.Irreducible.intro (λ u'. hp1 (Monic.eq-one_of_IsUnit hp u'))
+            Rot.Irreducible.intro (λ u'. hp1 (Monic.eq-one_of_IsUnit hp u'))
               λ f g hfg.
                 or_elim
                   (H (g * 𝐂 (leading_coeff f)) (f * 𝐂 (leading_coeff g))
@@ -726,7 +726,7 @@ pub mod Polynomial where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ ⦃nzdR : NoZeroDivisors R⦄
         {p : R [X]} where
       pub Irreducible-iff_nat_degree : (hp : Monic p)
-          → Root.Irreducible p
+          → Rot.Irreducible p
             ↔ p ≢ 𝟙
               × ((f g : R [X])
                   → Monic f
@@ -745,7 +745,7 @@ pub mod Polynomial where
                     Or.imp (nat_degree-eq-zero hf).0 (nat_degree-eq-zero hg).0 (H.1 f g hf hg e))
 
       pub Irreducible-iff_nat_degree' : (hp : Monic p)
-          → Root.Irreducible p
+          → Rot.Irreducible p
             ↔ p ≢ 𝟙
               × ((f g : R [X])
                   → Monic f
@@ -794,7 +794,7 @@ pub mod Polynomial where
       -- Alternate phrasing of `Irreducible-iff_nat_degree'` where we only have to
       -- check one divisor at a time.
       pub Irreducible-iff_lt-nat_degree-lt : (hp : Monic p) (hp1 : p ≢ 𝟙)
-          → Root.Irreducible p
+          → Rot.Irreducible p
             ↔ ((q : R [X]) → Monic q → nat_degree q ∈ Finset.Ioc 0 (nat_degree p / 2) → ¬ q ∣ p)
       unfolding ∃ᵖ ◌∣ᵖ◌
       Irreducible-iff_lt-nat_degree-lt hp hp1 =
@@ -806,7 +806,7 @@ pub mod Polynomial where
               λ h. (hp1, λ f g hf hg e hd. h g hg hd (subst (λ x. g ∣ x) e (dvd-mul_left g f))))
 
       pub not-Irreducible_iff_exists_add-mul-eq-coeff : (hm : Monic p) (hnd : nat_degree p ≡ 2)
-          → ¬ Root.Irreducible p
+          → ¬ Rot.Irreducible p
             ↔ ∃₂ λ (c₁ c₂ : R). ⟦ coeff p ⟧ 0 ≡ c₁ * c₂ × ⟦ coeff p ⟧ 1 ≡ c₁ + c₂
       unfolding AddMonoidAlgebra.mul' Finsupp.sum Nat.sub has_mul next_coeff
       not-Irreducible_iff_exists_add-mul-eq-coeff hm hnd =

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The stages on loops, each of which the function can do without.
+//! The stages on lops, each of which the function can do without.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.mid_flow.specs.Flow use Linked };
@@ -9,9 +9,9 @@ ghost { from Rattle.simplify.specs.Bounds.Lent use Ready as Ready_, SavedSized, 
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost { from RattleLemmas.Results use IfOk };
 
-use crate::stages::shaping::shape_loops;
+use crate::stages::shaping::shape_lops;
 use crate::stages::widening::{
-    fuse_loops, prepare_loops, rotate_and_hoist, unroll_fully, unroll_partly, widen_and_lap,
+    fuse_lops, prepare_lops, rotate_and_hoist, unroll_fully, unroll_partly, widen_and_lap,
 };
 use crate::steps::keep::Stopped;
 use crate::steps::moving::hoist_invariants;
@@ -35,11 +35,11 @@ pub enum Optional {
     UnrollPartly,
 }
 
-fn is_wanted(stage: Optional, s: &Scratch, effort: Effort) -> bool
+fn is_wanted(stage: Optional, s: &Scratch, effort: Effort) -> bol
     requires { Linked s.now.analyses.graph }
 {
     match stage {
-        Optional::Shape => effort.unrolls && s.analyses.has_loop(),
+        Optional::Shape => effort.unrolls && s.analyses.has_lop(),
         Optional::Rotate => true,
         Optional::Widen => effort.vectorizes,
         Optional::UnrollAgain => effort.unrolls & (s.unroll.waited | s.unroll.widened),
@@ -66,11 +66,11 @@ fn run(
 {
     let again = s.unroll.after_vector();
     match stage {
-        Optional::Shape => shape_loops(f, spare, s, eq),
+        Optional::Shape => shape_lops(f, spare, s, eq),
         Optional::Rotate => rotate_and_hoist(f, spare, s, eq, effort),
-        Optional::Prepare => prepare_loops(f, spare, s, eq, effort),
+        Optional::Prepare => prepare_lops(f, spare, s, eq, effort),
         Optional::UnrollEarly => unroll_early(f, spare, s, eq),
-        Optional::Fuse => fuse_loops(f, spare, s, eq),
+        Optional::Fuse => fuse_lops(f, spare, s, eq),
         Optional::Widen => widen_and_lap(f, spare, s, eq),
         Optional::UnrollAgain => unroll_fully(f, spare, s, eq, again),
         Optional::UnrollPartly => unroll_partly(f, spare, s, eq),

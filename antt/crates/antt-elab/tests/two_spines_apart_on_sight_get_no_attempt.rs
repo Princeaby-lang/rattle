@@ -5,7 +5,7 @@
 //!
 //! The text is the cut of a shape that a borrow checker printed. A state is a list of cells, read by `rd` and
 //! written by `wr`. Each level binds a `γ`, writes it into one field of cell 2 and into another field of cell 3, and asks that the
-//! two fields agree, which `refl` proves. A `let` names each state, so the proof's term grows with its levels.
+//! two fields agree, which `refl` proves. A `let` names each state, so the prof's term grows with its levels.
 //!
 //! `refl` has `(rd 2 w).due` compared with `(rd 3 w).name`. Unfolded a little, those are `(hd (tl (tl w))).due` and
 //! `(hd (tl (tl (tl w)))).name`: one head, so conversion tries the two spines. Walked from the left, that compares `tl (tl w)` with
@@ -73,8 +73,8 @@ at (suc n) u = (γ : ℕ) → both (at n) (step γ u)
 
 ";
 
-/// The elaboration steps and the kernel's of the proof at `levels` levels, which is admitted.
-fn proof(levels: usize) -> (u64, u64) {
+/// The elaboration steps and the kernel's of the prof at `levels` levels, which is admitted.
+fn prof(levels: usize) -> (u64, u64) {
     let mut body = String::from("tt");
     for i in (1..=levels).rev() {
         let before = if i == 1 {
@@ -104,7 +104,7 @@ fn proof(levels: usize) -> (u64, u64) {
 /// Twice the levels take less than two and a half times the steps, in elaboration and in the kernel.
 #[test]
 fn a_level_costs_the_same_however_many_lie_before_it() {
-    let [(e1, k1), (e2, k2), (e3, k3)] = [32, 64, 128].map(proof);
+    let [(e1, k1), (e2, k2), (e3, k3)] = [32, 64, 128].map(prof);
     assert!(2 * e2 < 5 * e1 && 2 * e3 < 5 * e2, "{e1}, {e2}, {e3}");
     assert!(2 * k2 < 5 * k1 && 2 * k3 < 5 * k2, "{k1}, {k2}, {k3}");
 }

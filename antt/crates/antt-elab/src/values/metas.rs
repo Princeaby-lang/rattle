@@ -28,7 +28,7 @@ pub(super) struct Metas {
 }
 
 impl Metas {
-    pub(super) fn any_is_solved(&self) -> bool {
+    pub(super) fn any_is_solved(&self) -> bol {
         self.solved > 0
     }
 }
@@ -79,12 +79,12 @@ impl Reader<'_, '_> {
     }
 
     /// What stands for it: `full`: its solution with all others put in, if it has one.
-    pub(super) fn meta_as(&mut self, id: MetaId, full: bool) -> Val {
+    pub(super) fn meta_as(&mut self, id: MetaId, full: bol) -> Val {
         let solution = full.then(|| self.solution(id, true)).flatten();
         solution.unwrap_or_else(|| self.meta(id))
     }
 
-    fn solution(&mut self, id: MetaId, full: bool) -> Option<Val> {
+    fn solution(&mut self, id: MetaId, full: bol) -> Option<Val> {
         let k = *self.metas.by_id.get(&id)?;
         let (t, way) = (self.metas.all[k].solution?, usize::from(full));
         if self.metas.all[k].values[way] == Val::NONE {
@@ -110,7 +110,7 @@ impl Reader<'_, '_> {
     }
 
     /// Of a universe or a constant.
-    pub(crate) fn has_an_open_level(&mut self, v: Val) -> bool {
+    pub(crate) fn has_an_open_level(&mut self, v: Val) -> bol {
         let head = if v.neutral() { self.spine(v).head } else { v };
         let levels = match self.m.view(head) {
             View::Type(l) => vec![l],
@@ -190,7 +190,7 @@ impl Reader<'_, '_> {
         let w = self.head_form(v);
         let waits = match self.m.view(w) {
             _ if new::Machine::is_literal(w) => Some(None),
-            // (a proof field)
+            // (a prof field)
             View::Rec(..) => Some(None),
             View::Con(_, fields) => fields
                 .iter()
@@ -219,7 +219,7 @@ impl Reader<'_, '_> {
         self.m.meter.probe();
         let first = self.force(v);
         let mut w = first;
-        loop {
+        lop {
             if let Some(&known) = self.metas.through.get(&w.v).filter(|_| kept.is_empty()) {
                 w = known;
                 break;

@@ -26,8 +26,8 @@ from RattleLanguage.Options use all
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_bytes, store_bytes
 from RattleLemmas.Processor use IsWellFormed
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -101,7 +101,7 @@ place_of (Place.Frame offset) = Shows.in_frame (widened offset)
 abbrev pub word_at : Core → Place → ℕ
 word_at core place = word_in core (place_of place)
 
-abbrev pub May : (can : Permission → Bool) → Core → (size at : ℕ) → Type 0
+abbrev pub May : (can : Permission → Bol) → Core → (size at : ℕ) → Type 0
 May can core size at = (at + size < 2 ^ 63) × (allowed can core.perm size at ≡ true)
 
 abbrev pub CanRead : Core → Place → Type 0
@@ -171,21 +171,21 @@ LeavesLowHalf left right =
       λ _ old new. new.gpr 0 ≡ word_at old left % 2 ^ 64 * (word_at old right % 2 ^ 64) % 2 ^ 64
 
 -- The bytes of the slot that a register is stored to.
-abbrev pub room_for : (result : ℕ) → ℕ
-room_for result = cond (leb 16 result) 16 8
+abbrev pub rom_for : (result : ℕ) → ℕ
+rom_for result = cond (leb 16 result) 16 8
 
 abbrev pub PutsAway : (home : ℕ × ℕ) (result : ℕ) → List Line → Type 0
 PutsAway home result =
     Runs
       (λ _ core.
         ¬ (home.1 ≡ 0xffffffff)
-        → (home.1 < 2 ^ 31) × May can_write core (room_for result) (core.gpr 4 + home.1))
-      λ _ old. Puts (room_for result) home (register_word old result) [] old
+        → (home.1 < 2 ^ 31) × May can_write core (rom_for result) (core.gpr 4 + home.1))
+      λ _ old. Puts (rom_for result) home (register_word old result) [] old
 
 -- ## Operations
 
 -- From its first two operands alone.
-abbrev pub is_calculated : Kind → Bool
+abbrev pub is_calculated : Kind → Bol
 is_calculated Kind.Incoming = false
 is_calculated Kind.Get = false
 is_calculated Kind.Load = false
@@ -289,7 +289,7 @@ mod _ (program : Program) where
 
     abbrev pub Compares : List Line → Type 0
     Compares lines =
-        (answer : Bool)
+        (answer : Bol)
         → From (λ placement now _ _. test program placement now op ≡ some answer)
             (λ _ _ old new.
               Spares scratch old new × (holds (condition_of op.x) new.flags ≡ some answer))

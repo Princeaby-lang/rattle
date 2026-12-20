@@ -7,10 +7,10 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-here=$(dirname "$(realpath "$0")") root=$(realpath "$here/../..") out=$(realpath "$2")
+here=$(dirname "$(realpath "$0")") rot=$(realpath "$here/../..") out=$(realpath "$2")
 export LC_ALL=C
 
-libraries=$(find -L "$root"/{logic,compiler,antt/lib,antt/port} -name antt-project.json -not -path '*/tests/*' |
+libraries=$(find -L "$rot"/{logic,compiler,antt/lib,antt/port} -name antt-project.json -not -path '*/tests/*' |
   while read -r file; do
     printf '"%s": "%s",\n' "$(grep -om1 '"name": *"[^"]*' "$file" | sed 's/.*"//')" "${file%/*}"
   done)
@@ -42,8 +42,8 @@ below=
 while read -r crate folder; do
   written "$crate" types
   mkdir -p "$out/Rattle-$crate-specs"
-  cp -rL "$root/$folder/specs" "$out/Rattle-$crate-specs/src"
-  [ ! -d "$root/$folder/lemmas" ] || cp -rLT "$root/$folder/lemmas" "$out/Rattle-$crate-specs/src/Lemmas"
+  cp -rL "$rot/$folder/specs" "$out/Rattle-$crate-specs/src"
+  [ ! -d "$rot/$folder/lemmas" ] || cp -rLT "$rot/$folder/lemmas" "$out/Rattle-$crate-specs/src/Lemmas"
   crate_library "$crate" specs
   written "$crate" crate-declarations
 done < <(tac "$here/claims/$1.crates")

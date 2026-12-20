@@ -1,17 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the rows of a run choose for a number.
+-- What the rows of a run chose for a number.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.expand_theory.specs.Choosing use cases_of, key_at, no_case, to_at
+from Rattle.expand_theory.specs.Chosing use cases_of, key_at, no_case, to_at
 from Rattle.ids.types use Case, Run
 from Rattle.lower_build.specs.Lemmas.Pushes use rows_stay
 from Rattle.lower_build.specs.Written use Prefix
 from Rattle.mid.specs.Meaning use target
 from Rattle.mid.types use Func
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use drop-eq-get_or-cons, length
 from std.List use [], map, ◌∷◌
@@ -32,15 +32,15 @@ mod _ (o : Func) where
       → first < length o.cases
       → cases_of o (run first (suc n))
         ≡ (key_at o first, to_at o first) ∷ cases_of o (run (suc first) n)
-  cases_step first n room = rw (drop-eq-get_or-cons o.cases first no_case room) refl
+  cases_step first n rom = rw (drop-eq-get_or-cons o.cases first no_case rom) refl
 
   -- a row with another key is passed over
   target_past : (first n x : ℕ) (d : Option ℕ)
       → first < length o.cases
       → key_at o first ≢ x
       → target (cases_of o (run first (suc n))) d x ≡ target (cases_of o (run (suc first) n)) d x
-  target_past first n x d room other =
-      rw (cases_step first n room,
+  target_past first n x d rom other =
+      rw (cases_step first n rom,
           false_unless_Passes (eqb (key_at o first) x) λ t. other (eq_of_Passes-eqb _ _ t))
         refl
 
@@ -48,8 +48,8 @@ mod _ (o : Func) where
       → first + n ≤ length o.cases
       → Lacks first n x
       → target (cases_of o (run first n)) d x ≡ d
-  target-Lacks first zero x d room lacks = refl
-  target-Lacks first (suc n) x d room lacks =
+  target-Lacks first zero x d rom lacks = refl
+  target-Lacks first (suc n) x d rom lacks =
       target_past first n x d omega (lacks first omega omega)
       ∙ target-Lacks (suc first) n x d omega λ i far near. lacks i omega omega
 
@@ -61,8 +61,8 @@ mod _ (o : Func) where
       → key_at o i ≡ x
       → ((j : ℕ) → first ≤ j → j < i → key_at o j ≢ x)
       → target (cases_of o (run first n)) d x ≡ some (to_at o i)
-  target_found first zero x i d room far near is before = absurd omega
-  target_found first (suc n) x i d room far near is before = elim (ℕ_discrete first i) [
+  target_found first zero x i d rom far near is before = absurd omega
+  target_found first (suc n) x i d rom far near is before = elim (ℕ_discrete first i) [
     | yes same ↦
         rw (cases_step first n omega, same, is, true_of_Passes (eqb x x) (Passes-eqb_self x)) refl
     | no other ↦
@@ -75,14 +75,14 @@ mod _ (o : Func) where
       → first + m + n ≤ length o.cases
       → Lacks first m x
       → target (cases_of o (run first (m + n))) d x ≡ target (cases_of o (run (first + m) n)) d x
-  target_right first zero n x d room lacks = rw (e₁, e₂) refl
+  target_right first zero n x d rom lacks = rw (e₁, e₂) refl
     where
       e₁ : zero + n ≡ n
       e₁ = omega
 
       e₂ : first + zero ≡ first
       e₂ = omega
-  target_right first (suc m) n x d room lacks =
+  target_right first (suc m) n x d rom lacks =
       let e₁ : suc m + n ≡ suc (m + n) = omega in
       let e₂ : first + suc m ≡ suc first + m = omega in
       rw (e₁, e₂)
@@ -93,11 +93,11 @@ mod _ (o : Func) where
       → first + m + n ≤ length o.cases
       → Lacks (first + m) n x
       → target (cases_of o (run first (m + n))) d x ≡ target (cases_of o (run first m)) d x
-  target_left first zero n x d room lacks =
+  target_left first zero n x d rom lacks =
       let e₁ : zero + n ≡ n = omega in
       let e₂ : first + zero ≡ first = omega in
       rw e₁ (target-Lacks first n x d omega (rw e₂ at lacks))
-  target_left first (suc m) n x d room lacks =
+  target_left first (suc m) n x d rom lacks =
       let e₁ : suc m + n ≡ suc (m + n) = omega in
       let e₂ : first + suc m ≡ suc first + m = omega in
       elim (ℕ_discrete (key_at o first) x) [
@@ -118,7 +118,7 @@ mod _ (o : Func) where
   -- rows that stay in a function that goes on
   pub cases_later :
       (g : Func) (r : Run) → Prefix o g → r.first + r.len ≤ o.ncases → cases_of g r ≡ cases_of o r
-  cases_later g r p room =
+  cases_later g r p rom =
       ap (map λ (c : Case). (c.key, c.to.id)) (rows_stay o.cases g.cases r λ i l. p.cases i omega)
 
   -- a run cut at the row middle
@@ -128,7 +128,7 @@ mod _ (o : Func) where
       → r.first + r.len ≤ length o.cases
       → Lacks middle (r.first + r.len - middle) x
       → target (cases_of o r) d x ≡ target (cases_of o (run r.first (middle - r.first))) d x
-  cut_left r middle x d far near room lacks =
+  cut_left r middle x d far near rom lacks =
       let m = middle - r.first in
       let n = r.first + r.len - middle in
       let len : r.len ≡ m + n = omega in
@@ -141,7 +141,7 @@ mod _ (o : Func) where
       → r.first + r.len ≤ length o.cases
       → Lacks r.first (middle - r.first) x
       → target (cases_of o r) d x ≡ target (cases_of o (run middle (r.first + r.len - middle))) d x
-  cut_right r middle x d far near room lacks =
+  cut_right r middle x d far near rom lacks =
       let m = middle - r.first in
       let n = r.first + r.len - middle in
       let len : r.len ≡ m + n = omega in

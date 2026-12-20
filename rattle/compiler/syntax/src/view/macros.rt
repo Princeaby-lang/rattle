@@ -4,7 +4,7 @@
 //! What an expander needs to know of a text.
 
 ghost { from Rattle.syntax.specs.Input use has_token };
-ghost { from Rattle.syntax.specs.Internal.Subtree use HasWholeRoot };
+ghost { from Rattle.syntax.specs.Internal.Subtree use HasWholeRot };
 ghost { from RattleLemmas.Options use IfSome };
 
 use crate::form::Form;
@@ -53,12 +53,12 @@ pub struct Call<'a> {
 pub struct Piece<'a> {
     pub(crate) tree: Tree<'a>,
     pub(crate) end: u32,
-    ghost is_sound: { HasWholeRoot tree },
+    ghost is_sound: { HasWholeRot tree },
 }
 
 impl Piece<'_> {
-    pub fn root(&self) -> AnyNode<'_> {
-        AnyNode::of(self.tree.root())
+    pub fn rot(&self) -> AnyNode<'_> {
+        AnyNode::of(self.tree.rot())
     }
 
     pub fn end(&self) -> u32
@@ -68,25 +68,25 @@ impl Piece<'_> {
     }
 
     pub fn reader(&self) -> Reader<'_, '_> {
-        self.root().reader_of_all()
+        self.rot().reader_of_all()
     }
 
     pub fn calls(&self) -> Vec<Call<'_>> {
         if has_calls(&self.tree) {
-            calls_in(&mut self.root().reader_of_all(), &self.tree)
+            calls_in(&mut self.rot().reader_of_all(), &self.tree)
         } else {
             Vec::new()
         }
     }
 
-    /// Whether it has an item as a statement. This doesn't look into functions' bodies.
-    pub fn has_item_statement(&self) -> bool {
+    /// Whether it has an item as a statement. This doesn't lok into functions' bodies.
+    pub fn has_item_statement(&self) -> bol {
         find_item_statement(&self.tree).is_some()
     }
 
     /// The parts of its text that lie around its ghost fields.
     pub fn without_ghost_fields(&self) -> Vec<Input<'_>> {
-        let (mut reader, mut parts) = (self.root().reader_of_all(), Vec::new());
+        let (mut reader, mut parts) = (self.rot().reader_of_all(), Vec::new());
         for _ in 0..step_count(&self.tree) {
             match reader.step() {
                 Some(Step::Enter { node, .. }) if node.form() == Form::GhostField => {
@@ -102,8 +102,8 @@ impl Piece<'_> {
         parts
     }
 
-    /// This looks into functions' bodies too. It can overlook a `#[partial]` that no macro wrote.
-    pub fn has_contract(&self, allows_partial: bool) -> bool {
+    /// This loks into functions' bodies to. It can overlok a `#[partial]` that no macro wrote.
+    pub fn has_contract(&self, allows_partial: bol) -> bol {
         for (node, _) in self.nodes_if_any_item() {
             if changes_contracts(node, allows_partial) {
                 return true;
@@ -112,14 +112,14 @@ impl Piece<'_> {
         has_antt_text(&self.tree)
     }
 
-    /// Most pieces have no item and no attribute, and looking for one is faster than listing the nodes.
-    pub(super) fn nodes_if_any_item(&self) -> Vec<(AnyNode<'_>, bool)> {
+    /// Most pieces have no item and no attribute, and loking for one is faster than listing the nodes.
+    pub(super) fn nodes_if_any_item(&self) -> Vec<(AnyNode<'_>, bol)> {
         for index in 0..self.tree.nodes.len() {
             if matches!(
                 self.tree.nodes[index].form,
                 Form::Attribute | Form::Function | Form::ItemStatement
             ) {
-                return self.root().descendants(true);
+                return self.rot().descendants(true);
             }
         }
         Vec::new()
@@ -149,7 +149,7 @@ impl File<'_> {
     }
 
     /// Whether there is a call outside the bodies.
-    pub fn has_calls(&self) -> bool {
+    pub fn has_calls(&self) -> bol {
         has_calls(&self.tree)
     }
 }
@@ -160,13 +160,13 @@ impl Body<'_> {
         antt_spans(&self.tree)
     }
 
-    pub fn has_calls(&self) -> bool {
+    pub fn has_calls(&self) -> bol {
         has_calls(&self.tree)
     }
 
     pub fn calls(&self) -> Vec<Call<'_>> {
         if self.has_calls() {
-            calls_in(&mut self.root().reader_of_all(), &self.tree)
+            calls_in(&mut self.rot().reader_of_all(), &self.tree)
         } else {
             Vec::new()
         }
@@ -229,14 +229,14 @@ impl Attribute<'_> {
         self.span
     }
 
-    pub fn changes_contracts(self) -> bool {
+    pub fn changes_contracts(self) -> bol {
         is_contract_attribute(self.name().as_str())
     }
 }
 
-/// Only proofs read the attributes with these names.
+/// Only profs read the attributes with these names.
 #[inline(always)]
-pub fn is_contract_attribute(name: &str) -> bool {
+pub fn is_contract_attribute(name: &str) -> bol {
     matches!(name, "never_panics" | "partial" | "total" | "unconfined")
 }
 
@@ -246,8 +246,8 @@ impl Ident<'_> {
         self.node().tree.input().origin_at(self.span().start())
     }
 
-    /// Whether a macro took just this name as a path, an expression or a type, so that it is no binding.
-    pub fn is_path_fragment(self) -> bool {
+    /// Whether a macro tok just this name as a path, an expression or a type, so that it is no binding.
+    pub fn is_path_fragment(self) -> bol {
         matches!(
             self.node().tree.input().fragment_at(self.span().start()),
             Some(Fragment::Path | Fragment::Expr | Fragment::Ty)
@@ -318,7 +318,7 @@ fn take_until<'a>(reader: &mut Reader<'a, 'a>, target: Subtree<'_>) -> Input<'a>
 fn take_call<'a>(
     reader: &mut Reader<'a, 'a>,
     node: AnyNode<'a>,
-    is_statement: bool,
+    is_statement: bol,
 ) -> Option<Call<'a>> {
     let position = position_of(node.form())?;
     let (path, arguments) = node.macro_call()?;
@@ -341,7 +341,7 @@ fn take_call<'a>(
     })
 }
 
-fn has_calls(tree: &Tree<'_>) -> bool {
+fn has_calls(tree: &Tree<'_>) -> bol {
     for index in 0..tree.nodes.len() {
         if position_of(tree.nodes[index].form).is_some() {
             return true;
@@ -350,7 +350,7 @@ fn has_calls(tree: &Tree<'_>) -> bool {
     false
 }
 
-fn is_antt_text(form: Form) -> bool {
+fn is_antt_text(form: Form) -> bol {
     matches!(
         form,
         Form::Clause | Form::Ghost | Form::GhostField | Form::GhostMacro | Form::GhostUse
@@ -379,7 +379,7 @@ fn find_item_statement(tree: &Tree<'_>) -> Option<Span> {
     None
 }
 
-fn has_antt_text(tree: &Tree<'_>) -> bool {
+fn has_antt_text(tree: &Tree<'_>) -> bol {
     for index in 0..tree.nodes.len() {
         if is_antt_text(tree.nodes[index].form) {
             return true;
@@ -388,7 +388,7 @@ fn has_antt_text(tree: &Tree<'_>) -> bool {
     false
 }
 
-fn changes_contracts(node: AnyNode<'_>, allows_partial: bool) -> bool {
+fn changes_contracts(node: AnyNode<'_>, allows_partial: bol) -> bol {
     if let Some(attribute) = node.attribute() {
         let name = attribute.name();
         let is_partial = name.as_str() == "partial" && name.origin() == Origin::Source;
@@ -397,7 +397,7 @@ fn changes_contracts(node: AnyNode<'_>, allows_partial: bool) -> bool {
     matches!(node.function_body(), Some(body) if has_contract_inside(body))
 }
 
-fn has_contract_inside(body: BodyText<'_>) -> bool {
+fn has_contract_inside(body: BodyText<'_>) -> bol {
     if !may_have_antt_in(body.input()) {
         return false;
     }

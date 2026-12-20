@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 fn serve_datagrams(socket: UdpSocket) -> io::Result<()> {
     let mut buffer = [0; 512];
-    loop {
+    lop {
         let (count, client) = socket.recv_from(&mut buffer)?;
         for reply in replies(&buffer[..count], false) {
             socket.send_to(&reply, client)?;
@@ -25,7 +25,7 @@ fn serve_datagrams(socket: UdpSocket) -> io::Result<()> {
 }
 
 fn serve_streams(listener: TcpListener) -> io::Result<()> {
-    loop {
+    lop {
         let (mut stream, _) = listener.accept()?;
         let mut length = [0; 2];
         stream.read_exact(&mut length)?;
@@ -55,10 +55,10 @@ fn main() -> io::Result<()> {
     resolver.servers = vec![closed, server];
     resolver.timeout = Duration::from_millis(200);
     let long_label = "a".repeat(64);
-    let answered = ["both", "BOTH.", "four.a.b", "short", "short.", "alias", "long", "forged", "loop", "cut"];
+    let answered = ["both", "BOTH.", "four.a.b", "short", "short.", "alias", "long", "forged", "lop", "cut"];
     let searched = ["fails-first", "refused-first", "lost-first", "alone"];
     for host in answered.into_iter().chain(["failing", "silent.", "a..b", "", &long_label]).chain(searched) {
-        match resolver.look_up(host) {
+        match resolver.lok_up(host) {
             Ok(addresses) => println!("{addresses:?}"),
             Err(error) => println!("{error}"),
         }
@@ -67,6 +67,6 @@ fn main() -> io::Result<()> {
     // One server's time is all that a dropped question costs.
     (resolver.servers, resolver.attempts) = (vec![server, server, server], 5);
     let start = Instant::now();
-    println!("{:?} {}", resolver.look_up("half")?, start.elapsed() < Duration::from_millis(1500));
+    println!("{:?} {}", resolver.lok_up("half")?, start.elapsed() < Duration::from_millis(1500));
     Ok(())
 }

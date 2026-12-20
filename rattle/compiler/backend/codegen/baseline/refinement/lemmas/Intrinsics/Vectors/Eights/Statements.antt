@@ -48,21 +48,21 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Operators use binary_value
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Local, Operand, Ty, VectorOp, constant, copy, u64
 from RattleLanguage.Value use
-    Value, aggregate, bool, fits, from_bits, int, to_bits, to_values, width
+    Value, aggregate, bol, fits, from_bits, int, to_bits, to_values, width
 from RattleLists.Cases use same_some
 from RattleLists.Elements use at_below
 from RattleLists.Traversals use long_traversed, traversed_at
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from native.Bits use two-pow-le-two-pow
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, get_elem?, length, length-drop
-from std.Bool use Bool, cond, true, ◌||◌
+from std.Bol use Bol, cond, true, ◌||◌
 from std.List use List
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -192,14 +192,14 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                                 let is_zero : 0 ≡ i = omega only (is_byte, has_size) in
                                 sym (word_bytes-zero word) ∙ ap (word_bytes word) is_zero))))
 
-  mod _ (operator : BinaryOp) (ty : IntTy) (signed : Bool) (left right : Local)
+  mod _ (operator : BinaryOp) (ty : IntTy) (signed : Bol) (left right : Local)
       (has_left : HasWords this.plan left words) (has_right : HasWords this.plan right words)
       (kinds : (is_test operator ≡ true) × (is_byte ty signed ≡ true)) where
     abbrev test : Mir.Rvalue
     test = Mir.binary operator (Ty.int ty) (copy left) (copy right)
 
-    tested_lane : (destination : Ty) (count lane : ℕ) (holds : Bool)
-        → in_lane (the_context this) locals destination 0 test count lane ≡ some (ret (bool holds))
+    tested_lane : (destination : Ty) (count lane : ℕ) (holds : Bol)
+        → in_lane (the_context this) locals destination 0 test count lane ≡ some (ret (bol holds))
         → answer operator signed (byte left lane) (byte right lane) ≡ holds
     tested_lane _ count lane holds found =
         let lane_in = λ (local : Local). bind (locals local) (lane_of count lane) in
@@ -214,8 +214,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             applies in
         let (m, is_m, compares) =
           compared_ints operator ty signed n b result kinds (rw is_n at applies) in
-        let is_result : result ≡ bool holds =
-          given result (bool holds) (rw (tests operator kinds.0).1 at gives) in
+        let is_result : result ≡ bol holds =
+          given result (bol holds) (rw (tests operator kinds.0).1 at gives) in
         let (x, has_x, _) =
           seen_lane ready.frame left count lane _ has_left.is_vector
             (is_left ∙ ap some (same ∙ is_n)) in
@@ -263,17 +263,17 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   λ lane value is_there (_, has_size).
                     let (action, is_action, is_it) =
                       bind_found (tests_lane it.count lane) _ (each lane value is_there) in
-                    let (own, holds, is_bool, is_value) = all_ones_found it.lane action _ is_it in
+                    let (own, holds, is_bol, is_value) = all_ones_found it.lane action _ is_it in
                     let same : value ≡ int own (from_bits own (cond holds (2 ^ width own - 1) 0)) =
                       cc only is_value in
-                    rw (tested_lane destination it.count lane holds (is_action ∙ ap some is_bool),
+                    rw (tested_lane destination it.count lane holds (is_action ∙ ap some is_bol),
                         same)
                       (holds_all_ones this h.shared own holds (rw same at has_size)))
 
   -- ## Masks as numbers
 
   mod _ {source : Local} (it : Seen this locals source) (has : HasWords this.plan source words)
-      (has_ints : is_int (lane_repr this.plan source) ≡ true) (active : List Bool)
+      (has_ints : is_int (lane_repr this.plan source) ≡ true) (active : List Bol)
       (are_on : traverse is_on (lanes_seen it) ≡ some active) (is_short : length active ≤ 64) where
     has_count : length active ≡ 8 * words
     has_count =
@@ -281,7 +281,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         ∙ it.held.is_counted
         ∙ (has_byte_lanes scope has it.type).1
 
-    top_of_lane : (lane : ℕ) (holds : Bool)
+    top_of_lane : (lane : ℕ) (holds : Bol)
         → lane < 8 * words
         → get_elem? active lane ≡ some holds
         → byte source lane / 128 ≡ bit holds
@@ -306,9 +306,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             let is_top : leb (2 ^ (width ty - 1)) (to_bits ty n) ≡ holds = same_some is_it in
             grind_qf only (rw (← same, is_eight) at is_top,
               well_formed.has_bytes ((local_place scope source).start + lane))
-        by_value (bool _) (scalar_repr (an_int _)) _ never _ _ = absurd (cc only never)
-        by_value (bool _) (scalar_repr _) never _ _ _ = absurd (cc only never)
-        by_value (bool _) _ never _ _ _ = absurd (cc only never)
+        by_value (bol _) (scalar_repr (an_int _)) _ never _ _ = absurd (cc only never)
+        by_value (bol _) (scalar_repr _) never _ _ _ = absurd (cc only never)
+        by_value (bol _) _ never _ _ _ = absurd (cc only never)
         by_value _ _ _ _ _ never = absurd (cc only never)
 
     from_lane : (lane : ℕ)

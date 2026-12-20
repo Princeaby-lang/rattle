@@ -123,7 +123,7 @@ impl Replay {
 
 /// Whether the leaf mentions terms. Otherwise it mentions types.
 #[never_panics]
-pub fn mentions_terms(leaf: &Statement<'_>) -> bool
+pub fn mentions_terms(leaf: &Statement<'_>) -> bol
     ensures { result ≡ has_terms (statement_of leaf.now) }
 {
     match leaf {
@@ -142,7 +142,7 @@ pub fn mentions_terms(leaf: &Statement<'_>) -> bool
 
 /// Whether it is what a pointer points to, at any address. A load of that is copied.
 #[never_panics]
-pub fn is_unaligned(place: &Place<'_>) -> bool
+pub fn is_unaligned(place: &Place<'_>) -> bol
     ensures { result ≡ is_some (rvalue_parts (Syntax.load (place_of place.now))) }
 {
     let mut steps = place.projections.clone();
@@ -182,7 +182,7 @@ fn list_rvalue(rvalue: Rvalue<'_>, out: &mut Mentions)
         Rvalue::SaturatingCast(from, to, a) => list_cast(from, to, a, out),
         Rvalue::BitCast(from, to, a) => list_cast(from, to, a, out),
         Rvalue::RoundingCast(_, from, to, a) => list_cast(from, to, a, out),
-        Rvalue::ChooseBits(_, a) => out.operand(a),
+        Rvalue::ChoseBits(_, a) => out.operand(a),
         Rvalue::SizeFrom(a) => list_argument(a, out),
         Rvalue::AlignFrom(a) => list_argument(a, out),
         Rvalue::IsSame(a, b) => {
@@ -342,8 +342,8 @@ fn replay_rvalue(rvalue: Rvalue<'_>, from: &mut Replay, out: &mut Writer)
             let (old, new, a) = (from.ty(), from.ty(), from.operand());
             assign(body, target, Rvalue::RoundingCast(mode, old, new, a));
         }
-        Rvalue::ChooseBits(format, _) => {
-            assign(body, target, Rvalue::ChooseBits(format, from.operand()));
+        Rvalue::ChoseBits(format, _) => {
+            assign(body, target, Rvalue::ChoseBits(format, from.operand()));
         }
         Rvalue::SizeFrom(a) => assign(body, target, Rvalue::SizeFrom(replay_argument(a, from))),
         Rvalue::AlignFrom(a) => assign(body, target, Rvalue::AlignFrom(replay_argument(a, from))),

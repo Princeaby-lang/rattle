@@ -11,21 +11,21 @@ from RattleAssertions.Derived {𝓁} use never
 from RattleContracts.Forms.Facts use by_fact
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use Callable, row_at
-from RattleDescriptions.Calls use Floor, alive_for, depth_for, partial_calls
+from RattleDescriptions.Calls use Flor, alive_for, depth_for, partial_calls
 from RattleDescriptions.Changing {𝓁} use ChangingContract, calls_changing
 from RattleDescriptions.Function {𝓁} use
     Constraint, FunctionContract, Size, callee_at, constant_is, is_copy, is_marked, lasts_the_call,
     method_has, method_is, no_lower_than, other_bound, part_is, relaxed, total_below
 from RattleDescriptions.Linking.Refinement {𝓁} use has_discharging
 from RattleDescriptions.Mode {𝓁} use IsBelow, at_any_time, relax, same_measure, throughout, ◌⪯◌
-from RattleDescriptions.Prototype {𝓁} use PointerMeasure, pointer_floor
+from RattleDescriptions.Prototype {𝓁} use PointerMeasure, pointer_flor
 from RattleDescriptions.Use {𝓁} use Basics, lower_rank
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Model use listed
 from RattleOwnership.Needs use Home
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stage use Alive, Within
@@ -33,25 +33,25 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleSep.Measure use as_deep
 from RattleSep.Statements.Known use known_part
 from RattleSep.Statements.Symbolic use shown
-from RattleSpecs.Proofs.SepAssertion {𝓁} use same
+from RattleSpecs.Profs.SepAssertion {𝓁} use same
 from RattleStatements.Goal {𝓁} use AreMet, IsMet, MayRoam
-from RattleStatements.Proofs.Calls {𝓁} use
+from RattleStatements.Profs.Calls {𝓁} use
     IsCallable, all_met_for_less, by_impl as met_by_impl, called, called_again, called_partially,
     met_above
-from RattleStatements.Proofs.Floors {𝓁} use
-    alive_for_less, bounds_floor, least_measure, seen_depth, to_height, ⪯_trans
-from RattleStatements.Proofs.Handing {𝓁} use by_changing_impl, rows_of_change
-from RattleStatements.Proofs.Pointers {𝓁} use above_partial_calls
+from RattleStatements.Profs.Flors {𝓁} use
+    alive_for_less, bounds_flor, least_measure, seen_depth, to_height, ⪯_trans
+from RattleStatements.Profs.Handing {𝓁} use by_changing_impl, rows_of_change
+from RattleStatements.Profs.Pointers {𝓁} use above_partial_calls
 from RattleStatements.Use {𝓁} use calls_function, calls_partially, recurs_to
 from RattleTriples.Measure use Depth, IsNoDeeper, Measure
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_refl
 from RattleTypes.Stage use at_most_refl, within_refl, within_trans
 from RattleTyping.Givens {𝓁} use
-    Calls, by_call, Givens, IsWantedTotal, Shown, constraint_at, floor_at, instance_at, known_items,
+    Calls, by_call, Givens, IsWantedTotal, Shown, constraint_at, flor_at, instance_at, known_items,
     met_at
-from RattleTyping.Proofs.Loans {𝓁} use not_both
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from RattleTyping.Profs.Loans {𝓁} use not_both
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -71,30 +71,30 @@ during_in (relaxed at_any_time c) _ = during_in c []
 during_in (relaxed (throughout κ) c) _ = during_in c κ
 during_in _ κ = κ
 
-pub above_pointer : (it : PointerMeasure) (floor : Floor)
-    → it.measure ⪯ floor.measure
-    → Within it.alive floor.alive
-    → IsNoDeeper it.depth floor.depth
-    → IsBelow (pointer_floor it) floor
-above_pointer _ floor enough within deep = record {
+pub above_pointer : (it : PointerMeasure) (flor : Flor)
+    → it.measure ⪯ flor.measure
+    → Within it.alive flor.alive
+    → IsNoDeeper it.depth flor.depth
+    → IsBelow (pointer_flor it) flor
+above_pointer _ flor enough within deep = record {
   measure = enough;
-  generic = λ given. least_measure (floor.generic given);
+  generic = λ given. least_measure (flor.generic given);
   during = ⊑_static;
   alive = within;
   depth = deep;
 }
 
-abbrev pub floor_in : Constraint → Floor → Floor
-floor_in (relaxed how c) floor = floor_in c (relax how floor)
-floor_in _ floor = floor
+abbrev pub flor_in : Constraint → Flor → Flor
+flor_in (relaxed how c) flor = flor_in c (relax how flor)
+flor_in _ flor = flor
 
-abbrev pub floor_as_stated : Constraint → Floor → Floor
-floor_as_stated c floor = record floor { during = during_in c floor.during }
+abbrev pub flor_as_stated : Constraint → Flor → Flor
+flor_as_stated c flor = record flor { during = during_in c flor.during }
 
-pub floor_is : (c : Constraint) (floor : Floor) → floor_in c floor ≡ floor_as_stated c floor
-floor_is (relaxed at_any_time c) floor = floor_is c (relax at_any_time floor)
-floor_is (relaxed (throughout κ) c) floor = floor_is c (relax (throughout κ) floor)
-floor_is _ _ = refl
+pub flor_is : (c : Constraint) (flor : Flor) → flor_in c flor ≡ flor_as_stated c flor
+flor_is (relaxed at_any_time c) flor = flor_is c (relax at_any_time flor)
+flor_is (relaxed (throughout κ) c) flor = flor_is c (relax (throughout κ) flor)
+flor_is _ _ = refl
 
 -- What it asks of a method that has no triple on the account.
 abbrev pub without_rows : Constraint → Constraint
@@ -106,7 +106,7 @@ abbrev pub plain_callable : Callable → Constraint → Callable
 plain_callable _ (method_has _ _ _ c _ _) = c
 plain_callable other _ = other
 
-abbrev pub is_a_fact : Constraint → Bool
+abbrev pub is_a_fact : Constraint → Bol
 is_a_fact (part_is _ _ _) = true
 is_a_fact (constant_is _ _ _ _) = true
 is_a_fact (is_copy _) = true
@@ -114,72 +114,72 @@ is_a_fact (is_marked _ _) = true
 is_a_fact (other_bound _) = true
 is_a_fact _ = false
 
-abbrev pub needs_no_measure : Constraint → Bool
+abbrev pub needs_no_measure : Constraint → Bol
 needs_no_measure (lasts_the_call _) = true
 needs_no_measure c = is_a_fact c
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  mod _ (basics : Basics) (is_total : Bool) where
-    pub met_inside : (c inner : Constraint) (floor : Floor)
-        → IsMet basics is_total floor (relaxed_as c inner)
-        → IsMet basics is_total (floor_in c floor) inner
-    met_inside (relaxed how c) inner floor met =
-        met_inside c inner (relax how floor) (record { satisfied = met.satisfied })
+  mod _ (basics : Basics) (is_total : Bol) where
+    pub met_inside : (c inner : Constraint) (flor : Flor)
+        → IsMet basics is_total flor (relaxed_as c inner)
+        → IsMet basics is_total (flor_in c flor) inner
+    met_inside (relaxed how c) inner flor met =
+        met_inside c inner (relax how flor) (record { satisfied = met.satisfied })
     met_inside _ _ _ met = met
 
-    pub all_met_inside : (c : Constraint) (all : List Constraint) (floor : Floor)
-        → AreMet basics is_total floor (map (relaxed_as c) all)
-        → AreMet basics is_total (floor_in c floor) all
+    pub all_met_inside : (c : Constraint) (all : List Constraint) (flor : Flor)
+        → AreMet basics is_total flor (map (relaxed_as c) all)
+        → AreMet basics is_total (flor_in c flor) all
     all_met_inside _ [] _ _ = tt
-    all_met_inside c (inner ∷ rest) floor met =
-        (met_inside c inner floor met.0, all_met_inside c rest floor met.1)
+    all_met_inside c (inner ∷ rest) flor met =
+        (met_inside c inner flor met.0, all_met_inside c rest flor met.1)
 
-    pub met_without : (c : Constraint) (floor : Floor)
-        → IsMet basics is_total floor (without_rows c)
-        → IsMet basics is_total floor c
+    pub met_without : (c : Constraint) (flor : Flor)
+        → IsMet basics is_total flor (without_rows c)
+        → IsMet basics is_total flor c
     met_without (method_has _ _ _ _ false _) _ met = record { satisfied = met.satisfied }
-    met_without (relaxed how c) floor met = record {
+    met_without (relaxed how c) flor met = record {
       satisfied =
-          (met_without c (relax how floor) (record { satisfied = met.satisfied })).satisfied;
+          (met_without c (relax how flor) (record { satisfied = met.satisfied })).satisfied;
     }
     met_without _ _ met = met
 
-    pub to_unrelaxed : (c : Constraint) (floor : Floor)
-        → IsMet basics is_total floor c
-        → IsMet basics is_total (floor_in c floor) (unrelaxed c)
-    to_unrelaxed (relaxed how c) floor met =
-        to_unrelaxed c (relax how floor) (record { satisfied = met.satisfied })
+    pub to_unrelaxed : (c : Constraint) (flor : Flor)
+        → IsMet basics is_total flor c
+        → IsMet basics is_total (flor_in c flor) (unrelaxed c)
+    to_unrelaxed (relaxed how c) flor met =
+        to_unrelaxed c (relax how flor) (record { satisfied = met.satisfied })
     to_unrelaxed _ _ met = met
 
-    pub from_unrelaxed : (c : Constraint) (floor : Floor)
-        → IsMet basics is_total (floor_in c floor) (unrelaxed c)
-        → IsMet basics is_total floor c
-    from_unrelaxed (relaxed how c) floor met = record {
-      satisfied = (from_unrelaxed c (relax how floor) met).satisfied;
+    pub from_unrelaxed : (c : Constraint) (flor : Flor)
+        → IsMet basics is_total (flor_in c flor) (unrelaxed c)
+        → IsMet basics is_total flor c
+    from_unrelaxed (relaxed how c) flor met = record {
+      satisfied = (from_unrelaxed c (relax how flor) met).satisfied;
     }
     from_unrelaxed _ _ met = met
 
-    pub as_stated : (c : Constraint) (floor : Floor)
-        → IsMet basics is_total floor c
-        → IsMet basics is_total (floor_as_stated c floor) (unrelaxed c)
-    as_stated c floor met =
-        subst (λ inner. IsMet basics is_total inner (unrelaxed c)) (floor_is c floor)
-          (to_unrelaxed c floor met)
+    pub as_stated : (c : Constraint) (flor : Flor)
+        → IsMet basics is_total flor c
+        → IsMet basics is_total (flor_as_stated c flor) (unrelaxed c)
+    as_stated c flor met =
+        subst (λ inner. IsMet basics is_total inner (unrelaxed c)) (flor_is c flor)
+          (to_unrelaxed c flor met)
 
-    pub from_stated : (c inner : Constraint) (floor : Floor)
+    pub from_stated : (c inner : Constraint) (flor : Flor)
         → inner ≡ unrelaxed c
-        → IsMet basics is_total (floor_as_stated c floor) inner
-        → IsMet basics is_total floor c
-    from_stated c _ floor e met =
-        from_unrelaxed c floor
-          (transport (λ i. IsMet basics is_total (sym (floor_is c floor) i) (e i)) met)
+        → IsMet basics is_total (flor_as_stated c flor) inner
+        → IsMet basics is_total flor c
+    from_stated c _ flor e met =
+        from_unrelaxed c flor
+          (transport (λ i. IsMet basics is_total (sym (flor_is c flor) i) (e i)) met)
 
   -- What a function in the caller's cycle may be given. It has no more measure than the caller's own bounds.
   pub record InCycle (G : Givens) (α : Lifetime) (constraints : List Constraint)
       : Type (𝓁 + 1) where
     pub met :
         AreMet G.basics G.budget.wanted.is_total
-          (bounds_floor G.budget (meet α G.budget.witnesses.during))
+          (bounds_flor G.budget (meet α G.budget.witnesses.during))
           constraints
 
   mod _ {G : Givens} {α : Lifetime} where
@@ -211,29 +211,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ {G : Givens} {α : Lifetime} {c : Constraint} where
     abbrev shown_inside : (height : ℕ) (inner : Constraint)
         → inner ≡ unrelaxed c
-        → IsMet G.basics G.budget.wanted.is_total (floor_as_stated c (floor_at G α height)) inner
+        → IsMet G.basics G.budget.wanted.is_total (flor_as_stated c (flor_at G α height)) inner
         → Shown G α [ c ]
     shown_inside height inner e met = record {
       height = height;
-      met = (from_stated G.basics G.budget.wanted.is_total c inner (floor_at G α height) e met, tt);
+      met = (from_stated G.basics G.budget.wanted.is_total c inner (flor_at G α height) e met, tt);
     }
 
-    -- One that says nothing of a floor.
+    -- One that says nothing of a flor.
     abbrev pub relaxed_fact :
         Shown G α [ unrelaxed c ] → is_a_fact (unrelaxed c) ≡ true → Shown G α [ c ]
     relaxed_fact shown e =
-        shown_inside 0 (unrelaxed c) refl (at_any_floor (unrelaxed c) _ _ e shown.met.0)
+        shown_inside 0 (unrelaxed c) refl (at_any_flor (unrelaxed c) _ _ e shown.met.0)
       where
-        at_any_floor : (inner : Constraint) (low high : Floor)
+        at_any_flor : (inner : Constraint) (low high : Flor)
             → is_a_fact inner ≡ true
             → IsMet G.basics G.budget.wanted.is_total low inner
             → IsMet G.basics G.budget.wanted.is_total high inner
-        at_any_floor (part_is _ _ _) _ _ _ met = record { satisfied = met.satisfied }
-        at_any_floor (constant_is _ _ _ _) _ _ _ met = record { satisfied = met.satisfied }
-        at_any_floor (is_copy _) _ _ _ met = record { satisfied = met.satisfied }
-        at_any_floor (is_marked _ _) _ _ _ met = record { satisfied = met.satisfied }
-        at_any_floor (other_bound _) _ _ _ met = record { satisfied = met.satisfied }
-        at_any_floor _ _ _ clash _ = absurd (not_both refl clash)
+        at_any_flor (part_is _ _ _) _ _ _ met = record { satisfied = met.satisfied }
+        at_any_flor (constant_is _ _ _ _) _ _ _ met = record { satisfied = met.satisfied }
+        at_any_flor (is_copy _) _ _ _ met = record { satisfied = met.satisfied }
+        at_any_flor (is_marked _ _) _ _ _ met = record { satisfied = met.satisfied }
+        at_any_flor (other_bound _) _ _ _ met = record { satisfied = met.satisfied }
+        at_any_flor _ _ _ clash _ = absurd (not_both refl clash)
 
     abbrev pub relaxed_lasts : {κ : Lifetime}
         → lasts_the_call κ ≡ unrelaxed c
@@ -243,36 +243,36 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     -- The methods of a `dyn` that lasts.
     abbrev pub relaxed_can_call : {κ : Lifetime}
-        → no_lower_than (partial_calls κ).floor ≡ unrelaxed c
+        → no_lower_than (partial_calls κ).flor ≡ unrelaxed c
         → Shown G α [ relaxed_as c (lasts_the_call κ) ]
         → Shown G α [ c ]
     relaxed_can_call {κ} e shown =
         let is_total = G.budget.wanted.is_total in
-        let floor = floor_at G α shown.height in
+        let flor = flor_at G α shown.height in
         let lasts =
-          subst (λ (inner : Floor). inner.during ⊑ κ) (floor_is c floor)
-            (met_inside G.basics is_total c (lasts_the_call κ) floor
+          subst (λ (inner : Flor). inner.during ⊑ κ) (flor_is c flor)
+            (met_inside G.basics is_total c (lasts_the_call κ) flor
               shown.met.0).satisfied.fact.lower in
-        let above = above_partial_calls κ (floor_as_stated c floor) lasts in
+        let above = above_partial_calls κ (flor_as_stated c flor) lasts in
         shown_inside shown.height _ e (record { satisfied = by_fact above })
 
     -- A function pointer's code, which no relaxation affects.
     abbrev pub relaxed_pointer : {measure : PointerMeasure}
-        → no_lower_than (pointer_floor measure) ≡ unrelaxed c
-        → Shown G α [ no_lower_than (pointer_floor measure) ]
+        → no_lower_than (pointer_flor measure) ≡ unrelaxed c
+        → Shown G α [ no_lower_than (pointer_flor measure) ]
         → Shown G α [ c ]
     relaxed_pointer {measure} e shown =
-        let floor = floor_as_stated c (floor_at G α shown.height) in
+        let flor = flor_as_stated c (flor_at G α shown.height) in
         let known = shown.met.0.satisfied.fact.lower in
-        let above = above_pointer measure floor known.measure known.alive known.depth in
+        let above = above_pointer measure flor known.measure known.alive known.depth in
         shown_inside shown.height _ e (record { satisfied = by_fact above })
 
     -- A pointer with the default contract.
-    pub pointer_in_cycle : no_lower_than (partial_calls []).floor ≡ unrelaxed c → InCycle G α [ c ]
+    pub pointer_in_cycle : no_lower_than (partial_calls []).flor ≡ unrelaxed c → InCycle G α [ c ]
     pointer_in_cycle e =
         let is_total = G.budget.wanted.is_total in
-        let low = bounds_floor G.budget (meet α G.budget.witnesses.during) in
-        let above = above_partial_calls [] (floor_as_stated c low) ⊑_static in
+        let low = bounds_flor G.budget (meet α G.budget.witnesses.during) in
+        let above = above_partial_calls [] (flor_as_stated c low) ⊑_static in
         record {
           met =
               (from_stated G.basics is_total c _ low e (record { satisfied = by_fact above }), tt);
@@ -281,19 +281,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub fact_in_cycle : Shown G α [ c ] → needs_no_measure (unrelaxed c) ≡ true → InCycle G α [ c ]
     fact_in_cycle shown e =
         let is_total = G.budget.wanted.is_total in
-        let high = floor_at G α shown.height in
-        let low = bounds_floor G.budget (meet α G.budget.witnesses.during) in
+        let high = flor_at G α shown.height in
+        let low = bounds_flor G.budget (meet α G.budget.witnesses.during) in
         let met =
-          at_any_measure (unrelaxed c) (floor_as_stated c low) high e
+          at_any_measure (unrelaxed c) (flor_as_stated c low) high e
             (as_stated G.basics is_total c high shown.met.0) in
         record { met = (from_stated G.basics is_total c (unrelaxed c) low refl met, tt) }
       where
-        at_any_measure : (inner : Constraint) (floor other : Floor)
+        at_any_measure : (inner : Constraint) (flor other : Flor)
             → needs_no_measure inner ≡ true
             → IsMet G.basics G.budget.wanted.is_total
-                (record floor { measure = other.measure; generic = other.generic })
+                (record flor { measure = other.measure; generic = other.generic })
                 inner
-            → IsMet G.basics G.budget.wanted.is_total floor inner
+            → IsMet G.basics G.budget.wanted.is_total flor inner
         at_any_measure (lasts_the_call _) _ _ _ met = record { satisfied = met.satisfied }
         at_any_measure (part_is _ _ _) _ _ _ met = record { satisfied = met.satisfied }
         at_any_measure (constant_is _ _ _ _) _ _ _ met = record { satisfied = met.satisfied }
@@ -314,8 +314,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let met =
           as_stated G.basics is_total own low
             (met_at G.basics is_total low G.constraints G.met i) in
-        let floor = bounds_floor G.budget (meet α low.during) in
-        let below : IsBelow (floor_as_stated own low) (floor_as_stated c floor) = record {
+        let flor = bounds_flor G.budget (meet α low.during) in
+        let below : IsBelow (flor_as_stated own low) (flor_as_stated c flor) = record {
           measure = same_measure;
           generic = λ _. same_measure;
           during = lasts;
@@ -324,7 +324,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         } in
         record {
           met =
-              (from_stated G.basics is_total c (unrelaxed own) floor e
+              (from_stated G.basics is_total c (unrelaxed own) flor e
                   (met_above G.basics is_total (unrelaxed own) below met),
                 tt);
         }
@@ -336,7 +336,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → Shown G α [ c ]
     relaxed_own i e lasts =
         let during = meet α G.budget.witnesses.during in
-        let higher : IsBelow (bounds_floor G.budget during) (floor_at G α 0) = record {
+        let higher : IsBelow (bounds_flor G.budget during) (flor_at G α 0) = record {
           measure = (to_height G.budget during 0 (meet_right α G.budget.witnesses.during)).measure;
           generic = λ _. same_measure;
           during = ⊑_refl;
@@ -375,13 +375,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let it = instance_at f.function g in
         let bounds = shown_within G α it.constraints (λ each. each) c shown in
         let is_total = G.budget.wanted.is_total in
-        let floor = floor_at G α bounds.height in
+        let flor = flor_at G α bounds.height in
         shown_inside (suc bounds.height) _ e (
-          by_changing_impl G.basics is_total f g (floor_as_stated c floor) (known_items G) w trait
+          by_changing_impl G.basics is_total f g (flor_as_stated c flor) (known_items G) w trait
             index (plain_callable it.callable (unrelaxed c))
             (by_call G (calls_changing lower_rank f) used) roams
-            (subst (λ inner. AreMet G.basics is_total inner it.constraints) (floor_is c floor)
-              (all_met_inside G.basics is_total c it.constraints floor bounds.met))
+            (subst (λ inner. AreMet G.basics is_total inner it.constraints) (flor_is c flor)
+              (all_met_inside G.basics is_total c it.constraints flor bounds.met))
             found)
 
     mod _ {w : Concrete} {trait index : ℕ} (f : FunctionContract) (g : f.Generics) where
@@ -397,12 +397,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       relaxed_method e found used roams shown =
           let bounds = shown_within G α (instance_at f g).constraints (λ it. it) c shown in
           let is_total = G.budget.wanted.is_total in
-          let floor = floor_at G α bounds.height in
+          let flor = flor_at G α bounds.height in
           let all = (instance_at f g).constraints in
           let code =
-            called G.basics f g (floor_as_stated c floor) (by_call G (calls_function f) used) roams
-              (subst (λ inner. AreMet G.basics is_total inner all) (floor_is c floor)
-                (all_met_inside G.basics is_total c all floor bounds.met)) in
+            called G.basics f g (flor_as_stated c flor) (by_call G (calls_function f) used) roams
+              (subst (λ inner. AreMet G.basics is_total inner all) (flor_is c flor)
+                (all_met_inside G.basics is_total c all flor bounds.met)) in
           shown_inside (suc bounds.height) _ e
             (met_by_impl G.basics is_total (known_items G) w trait index code found)
 
@@ -419,15 +419,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → Shown G α [ c ]
       relaxed_in_cycle size e found used roams bounds =
           let is_total = G.budget.wanted.is_total in
-          let floor = bounds_floor G.budget (meet α G.budget.witnesses.during) in
-          let inner = floor_as_stated c floor in
+          let flor = bounds_flor G.budget (meet α G.budget.witnesses.during) in
+          let inner = flor_as_stated c flor in
           let all = (instance_at f g).constraints in
           let code =
             called_again G.basics f size g
               (record G.budget { witnesses = inner; is_enough = G.budget.is_enough }) inner.during
               (by_call G (recurs_to f size) used) roams
-              (subst (λ it. AreMet G.basics is_total it all) (floor_is c floor)
-                (all_met_inside G.basics is_total c all floor bounds.met)) in
+              (subst (λ it. AreMet G.basics is_total it all) (flor_is c flor)
+                (all_met_inside G.basics is_total c all flor bounds.met)) in
           shown_inside 0 _ e
             (met_by_impl G.basics is_total (known_items G) w trait index code found)
 
@@ -444,14 +444,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       relaxed_partially never e found used roams shown =
           let bounds = shown_within G α (instance_at f g).constraints (λ it. it) c shown in
           let is_total = G.budget.wanted.is_total in
-          let floor = floor_at G α bounds.height in
-          let inner = floor_as_stated c floor in
+          let flor = flor_at G α bounds.height in
+          let inner = flor_as_stated c flor in
           let all = (instance_at f g).constraints in
           let code =
             called_partially G.basics f g inner (by_call G (calls_partially f) used) roams (
               all_met_for_less G.basics inner all (λ clash. absurd (not_both refl clash))
-                (subst (λ it. AreMet G.basics is_total it all) (floor_is c floor)
-                  (all_met_inside G.basics is_total c all floor bounds.met))) in
+                (subst (λ it. AreMet G.basics is_total it all) (flor_is c flor)
+                  (all_met_inside G.basics is_total c all flor bounds.met))) in
           let any : IsCallable is_total inner (callee_at f S.declarations g)
               (instance_at f g).callable =
             record {
@@ -477,17 +477,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     -- For a constraint whose lifetime is named, and givens that differ only in their own.
     abbrev pub shown_outside : (outer : Givens) (shown : Shown outer α [ c ])
-        → let inside : Givens → Basics × Bool × Floor = λ it.
+        → let inside : Givens → Basics × Bol × Flor = λ it.
           let is_total = it.budget.wanted.is_total in
-          (it.basics, is_total, floor_in c (floor_at it α shown.height)) in
+          (it.basics, is_total, flor_in c (flor_at it α shown.height)) in
           inside outer ≡ inside G → Shown G α [ c ]
     shown_outside outer shown same = record {
       height = shown.height;
       met =
-          (from_unrelaxed G.basics G.budget.wanted.is_total c (floor_at G α shown.height) (
-              subst (λ (it : Basics × Bool × Floor). IsMet it.0 it.1 it.2 (unrelaxed c)) same
+          (from_unrelaxed G.basics G.budget.wanted.is_total c (flor_at G α shown.height) (
+              subst (λ (it : Basics × Bol × Flor). IsMet it.0 it.1 it.2 (unrelaxed c)) same
                 (to_unrelaxed outer.basics outer.budget.wanted.is_total c
-                  (floor_at outer α shown.height) shown.met.0)),
+                  (flor_at outer α shown.height) shown.met.0)),
             tt);
     }
 
@@ -567,13 +567,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- One of the function's own pointers. It needs no lock level, so it also serves under a lock.
   abbrev pub can_call_given :
       {G : Givens} {α : Lifetime} {measure : PointerMeasure} (own : Givens) (i : ℕ)
-      → constraint_at own.constraints i ≡ no_lower_than (pointer_floor measure)
+      → constraint_at own.constraints i ≡ no_lower_than (pointer_flor measure)
       → ◌≡◌ {A = Measure × Alive × Depth}
           (own.budget.witnesses.measure, alive_for own.budget.wanted.is_total own.budget.witnesses,
             depth_for G.budget.wanted.is_total own.budget.witnesses)
           (G.budget.witnesses.measure, G.alive,
             depth_for G.budget.wanted.is_total G.budget.witnesses)
-      → Shown G α [ no_lower_than (pointer_floor measure) ]
+      → Shown G α [ no_lower_than (pointer_flor measure) ]
   can_call_given {G} {α} {measure} own i e is_same =
       let met =
         subst (IsMet own.basics own.budget.wanted.is_total own.budget.witnesses) e
@@ -587,7 +587,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         subst (Within low.alive) (λ j. (is_same j).1)
           (alive_for_less true own.budget.wanted.is_total low λ _. refl)) in
       let above =
-        above_pointer measure (floor_at G α 0) enough
+        above_pointer measure (flor_at G α 0) enough
           (within_trans measure.alive G.alive G.budget.witnesses.alive within G.has_alive)
           (subst (IsNoDeeper measure.depth) ((λ j. (is_same j).2) ∙ G.has_depth)
             (seen_depth G.budget.wanted.is_total low met.satisfied.fact.lower.depth)) in

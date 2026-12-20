@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that takes a part from a total at each turn adds the part's negation until the last walk,
+//! A lop that takes a part from a total at each turn adds the part's negation until the last walk,
 //! since lanes gather sums and not differences.
 
 ghost { from Rattle.mid.types use BinOp };
@@ -27,7 +27,7 @@ use mid_func::operand::{imm, reg, same};
 /// A longer turn is left as it is.
 const MAX_ROWS: u32 = 40;
 
-fn goes_round(w: &Walk) -> bool {
+fn goes_round(w: &Walk) -> bol {
     let block = w.f.blocks[w.block.id as usize % BLOCKS];
     match block.term {
         Term::Branch { yes, no, .. } => yes.id == w.block.id || no.id == w.block.id,
@@ -36,7 +36,7 @@ fn goes_round(w: &Walk) -> bool {
 }
 
 /// Whether the line reads the register otherwise than by a move.
-fn works_on(inst: Inst, r: Reg) -> bool {
+fn works_on(inst: Inst, r: Reg) -> bol {
     match inst {
         Inst::Move { .. } | Inst::Nop | Inst::Load { .. } => false,
         Inst::Bin { lhs, rhs, .. } => same(lhs, reg(r)) || same(rhs, reg(r)),
@@ -47,7 +47,7 @@ fn works_on(inst: Inst, r: Reg) -> bool {
 
 /// Whether `total` is what the turn before left, `dst` goes to the next turn in its place, and no
 /// other line works on `dst`.
-fn is_total(w: &Walk, dst: Reg, total: Operand) -> bool
+fn is_total(w: &Walk, dst: Reg, total: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) total }
 {
     let Inst::Move {

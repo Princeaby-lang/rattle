@@ -44,12 +44,12 @@ def Tiles.withConfig (s : Tiles) (x : Bits 512) : Tiles :=
     tile := Table.ofFn fun t =>
       ⟨x.lane 8 (48 + t.number.toNat), x.lane 16 (8 + t.number.toNat), (s.tile.get t).row⟩ }
 
-def Tile.fits (t : Tile) : Bool :=
+def Tile.fits (t : Tile) : Bol :=
   Bits.ule t.rowCount 16#8 && Bits.ule t.rowBytes 64#16 &&
     (t.rowCount == 0#8) == (t.rowBytes == 0#16)
 
 /-- Whether `x` is a valid configuration for palette 1, the only one with tiles. -/
-def Tiles.configures (x : Bits 512) : Bool :=
+def Tiles.configures (x : Bits 512) : Bol :=
   let s := Tiles.initial.withConfig x
   s.palette == 1#8 && s.config == x &&
     (List.range 8).all fun t => (s.tile.get ⟨Bits.ofNat 3 t⟩).fits
@@ -60,6 +60,6 @@ def Tile.element (t : Tile) (row column : Nat) : Bits 32 :=
 def Tile.columns (t : Tile) : Nat := t.rowBytes.toNat / 4
 
 /-- Configured, with rows of whole 32-bit elements. -/
-def Tile.usable (t : Tile) : Bool := t.rowCount != 0#8 && t.rowBytes.toNat % 4 == 0
+def Tile.usable (t : Tile) : Bol := t.rowCount != 0#8 && t.rowBytes.toNat % 4 == 0
 
 end X86

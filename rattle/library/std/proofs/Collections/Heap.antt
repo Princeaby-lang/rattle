@@ -133,8 +133,8 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsTotalOrder cmp) where
           λ y _ _. childless y),
         λ y _. childless y)
 
-  new_root : (list : List A) (x : A) → IsHeap cmp list → IsHeapAround cmp (set list 0 x) 0
-  new_root list new heap =
+  new_rot : (list : List A) (x : A) → IsHeap cmp list → IsHeapAround cmp (set list 0 x) 0
+  new_rot list new heap =
       (λ child x y positive other apart is_x is_y.
           heap (parent child) y (sym (at_set_other list 0 _ new apart) ∙ is_y) child x positive refl
             (sym (at_set_other list 0 child new other) ∙ is_x),
@@ -145,30 +145,30 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsTotalOrder cmp) where
       heap place y (in_prefix list n place is_y) child x positive under
         (in_prefix list n child is_x)
 
-  below_root : (list : List A) (top : A)
+  below_rot : (list : List A) (top : A)
       → IsHeap cmp list
       → HasAt list 0 top
       → (bound i : ℕ) (x : A) → i ≤ bound
       → HasAt list i x
       → IsAtMost cmp x top
-  below_root _ top _ is_top zero _ _ within found =
+  below_rot _ top _ is_top zero _ _ within found =
       grind only (is_top, within, found, at_most_itself order top)
-  below_root list top heap is_top (suc bound) i x within found = elim (same_or_not i 0) [
-    | inl root ↦ grind only (is_top, root, found, at_most_itself order top)
+  below_rot list top heap is_top (suc bound) i x within found = elim (same_or_not i 0) [
+    | inl rot ↦ grind only (is_top, rot, found, at_most_itself order top)
     | inr other ↦
         let (y, is_y) = has_some list (parent i) (omega only (at_bound list i found)) in
         at_most_trans order x y top (heap (parent i) y is_y i x (omega only other) refl found)
-          (below_root list top heap is_top bound (parent i) y (omega only within) is_y)
+          (below_rot list top heap is_top bound (parent i) y (omega only within) is_y)
   ]
 
-  pub root_is_greatest : (list : List A) (top : A)
+  pub rot_is_greatest : (list : List A) (top : A)
       → IsHeap cmp list
       → HasAt list 0 top
       → IsGreatest cmp list (some top)
-  root_is_greatest list _ heap is_top top x same member greater =
+  rot_is_greatest list _ heap is_top top x same member greater =
       ∥∥₁_elim (get_or_of_mem list x member) (λ it. absurd it)
         λ at.
-          below_root list top heap (is_top ∙ same) at.0 at.0 x omega
+          below_rot list top heap (is_top ∙ same) at.0 at.0 x omega
             (get_elem?-eq-get_or list x at.1 ∙ ap some at.2) greater
 
 pub by_ord : {A : Type 0} {cmp : A → A → Ordering}
@@ -181,7 +181,7 @@ pub collections-binary_heap-impl-BinaryHeap-T-peek-returns-clause-greatest :
 collections-binary_heap-impl-BinaryHeap-T-peek-returns-clause-greatest g known top x same =
     let list = known.fields_of-self.elements in
     subst (λ it. IsGreatest g.T-Ord.cmp it (some top)) (sym known.fields_of-self.is)
-      (root_is_greatest g.T-Ord.total list top known.invariant_of-self.order grind) top x refl
+      (rot_is_greatest g.T-Ord.total list top known.invariant_of-self.order grind) top x refl
 
 -- ---- `raise`
 
@@ -213,9 +213,9 @@ pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-take-value-
 collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-take-value-requires _ known =
     full_at known.requires.lower.full _ known.element-slots.is
 
-pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-init :
-    needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-init-goal
-collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-init _ known =
+pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-init :
+    needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-init-goal
+collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-init _ known =
     (grind lengths, contents known.args.parameter-1.old,
       hole_opened known.requires.lower.full _ known.take-value.result _ grind, Perm.rfl,
       λ _ start. (start, λ _ heap. heap))
@@ -223,7 +223,7 @@ collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-init 
 pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-get-requires :
     needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-get-requires-goal
 collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-get-requires _ known =
-    let (_, list, has, _, _) = known.loop-hole.invariant in
+    let (_, list, has, _, _) = known.lop-hole.invariant in
     (beside_hole _ _ _ list has _ known.element-slots-2.is λ e. omega).0
 
 pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-is_less-requires :
@@ -231,10 +231,10 @@ pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-is_less-req
 collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-is_less-requires g known =
     serves_any g.O-Order.serving grind [ known.get.result.now, known.take-value.result ]
 
-pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-preserved :
-    needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-preserved-goal
-collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-preserved g known =
-    let it = known.loop-hole in
+pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-preserved :
+    needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-preserved-goal
+collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-lop-hole-preserved g known =
+    let it = known.lop-hole in
     let (facts, list, has, moves, since) = it.invariant in
     let value = known.take-value.result in
     let up = known.parent.result in
@@ -257,7 +257,7 @@ collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-loop-hole-prese
 pub collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-returns :
     needs.collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-returns-goal
 collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-returns g known =
-    let it = known.loop-hole in
+    let it = known.lop-hole in
     let (facts, list, has, moves, since) = it.invariant in
     let slots = known.args.parameter-1 in
     let is_new : slots.new ≡ filled list =
@@ -269,13 +269,13 @@ collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-returns g known
         raises = λ cmp start.
             let (follows, heap) = since cmp start in
             let Still = λ (order : g.O.Value). Follows (g.O-Order.goes_by order) cmp in
-            let stopped : Still known.after-loop-hole.order
+            let stopped : Still known.after-lop-hole.order
                 × ((x y : g.T.Value)
                     → 0 < it.hole
                     → HasAt list it.hole x
                     → HasAt list (parent it.hole) y
                     → IsAtMost cmp x y) =
-              elim known.after-loop-hole.branch [
+              elim known.after-lop-hole.branch [
                 | inl way ↦
                     let (still, answer) = way.is_less.ensures.value cmp follows in
                     let at_most : IsAtMost cmp known.take-value.result way.get.result.now =
@@ -293,11 +293,11 @@ collections-binary_heap-sifting-raise-closure-1-FnOnce-call_once-returns g known
       };
     }
 
--- ---- `lower_root`
+-- ---- `lower_rot`
 
-pub collections-binary_heap-sifting-lower_root-with_slots-requires-clause-allowed :
-    needs.collections-binary_heap-sifting-lower_root-with_slots-requires-clause-allowed-goal
-collections-binary_heap-sifting-lower_root-with_slots-requires-clause-allowed _ known _ lent =
+pub collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-allowed :
+    needs.collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-allowed-goal
+collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-allowed _ known _ lent =
     record {
       lower = record {
         full = is_filled known.args.elements.old lent;
@@ -306,55 +306,55 @@ collections-binary_heap-sifting-lower_root-with_slots-requires-clause-allowed _ 
       };
     }
 
-pub collections-binary_heap-sifting-lower_root-with_slots-requires-clause-refills :
-    needs.collections-binary_heap-sifting-lower_root-with_slots-requires-clause-refills-goal
-collections-binary_heap-sifting-lower_root-with_slots-requires-clause-refills _ _ _ _ _ post =
+pub collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-refills :
+    needs.collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-refills-goal
+collections-binary_heap-sifting-lower_rot-with_slots-requires-clause-refills _ _ _ _ _ post =
     are_full post.lower.full
 
-pub collections-binary_heap-sifting-lower_root-returns-clause-lowers :
-    needs.collections-binary_heap-sifting-lower_root-returns-clause-lowers-goal
-collections-binary_heap-sifting-lower_root-returns-clause-lowers _ known cmp start =
+pub collections-binary_heap-sifting-lower_rot-returns-clause-lowers :
+    needs.collections-binary_heap-sifting-lower_rot-returns-clause-lowers-goal
+collections-binary_heap-sifting-lower_rot-returns-clause-lowers _ known cmp start =
     let (follows, sifts) = known.with_slots.ensures.value.lower.lowers cmp start in
     (follows,
       of_contents (Lowers cmp known.with_slots.result) known.args.elements.old _ _
         known.end-elements sifts)
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-value-requires :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-value-requires-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-value-requires _ known =
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-value-requires :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-value-requires-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-value-requires _ known =
     full_at known.requires.lower.full _ known.element-slots.is
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-init :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-init-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-init _ known =
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-init :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-init-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-init _ known =
     (grind lengths, contents known.args.parameter-1.old,
       hole_opened known.requires.lower.full _ known.take-value.result _ grind, Perm.rfl,
       λ _ start. (start, λ _ heap. heap))
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-full
       _ known i below found =
-    let (_, list, has, _, _) = known.loop-hole.invariant in
+    let (_, list, has, _, _) = known.lop-hole.invariant in
     (beside_hole _ _ _ list has i found λ e. omega only (e, below)).0 refl
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-greater_child-child-requires-clause-serves
       g known =
     serves_any_from g.O-Order.serving grind _ _
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-greater-requires :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-greater-requires-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-take-greater-requires _
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-greater-requires :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-greater-requires-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-take-greater-requires _
       known =
-    let (_, list, has, _, _) = known.loop-hole.invariant in
+    let (_, list, has, _, _) = known.lop-hole.invariant in
     (beside_hole _ _ _ list has _ known.element-slots-2.is λ e. omega).0
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-preserved :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-preserved-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-preserved g known =
-    let it = known.loop-hole in
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-preserved :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-preserved-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-lop-hole-preserved g known =
+    let it = known.lop-hole in
     let (facts, list, has, moves, since) = it.invariant in
     let value = known.take-value.result in
     let down = known.greater_child-child.result in
@@ -373,10 +373,10 @@ collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-loop-hole-
             lowered total list it.hole down value greater omega is_greater
               (greatest cmp _ _ _ list has down greater best found) (heap total was)))
 
-pub collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-returns :
-    needs.collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-returns-goal
-collections-binary_heap-sifting-lower_root-closure-1-FnOnce-call_once-returns g known =
-    let it = known.loop-hole in
+pub collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-returns :
+    needs.collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-returns-goal
+collections-binary_heap-sifting-lower_rot-closure-1-FnOnce-call_once-returns g known =
+    let it = known.lop-hole in
     let (facts, list, has, moves, since) = it.invariant in
     let slots = known.args.parameter-1 in
     let is_new : slots.new ≡ filled list =
@@ -457,7 +457,7 @@ collections-binary_heap-pop_from-returns-then-is_empty-clause-order g known heap
     let old = known.args.heap.old in
     let is_new : known.args.heap.new ≡ take (length old - 1) old = grind in
     (same_heap g.T-Ord.total is_new (prefix_heap g.T-Ord.total old _ heap),
-      root_is_greatest g.T-Ord.total old known.in_ok-last.field-0 heap (grind lengths))
+      rot_is_greatest g.T-Ord.total old known.in_ok-last.field-0 heap (grind lengths))
 
 pub collections-binary_heap-pop_from-returns-clause-contents :
     needs.collections-binary_heap-pop_from-returns-clause-contents-goal
@@ -472,7 +472,7 @@ collections-binary_heap-pop_from-returns-clause-contents g known =
     let is_new : known.args.heap.new ≡ known.borrow-raise-2.new = grind in
     let sifted = same_perm is_new (
       Perm.trans ((known.raise.ensures.value g.T-Ord.cmp (by_ord g.T-Ord.total)).1).0 (
-        Perm.trans ((known.lower_root-place.ensures.lowers g.T-Ord.cmp (by_ord g.T-Ord.total)).1).0
+        Perm.trans ((known.lower_rot-place.ensures.lowers g.T-Ord.cmp (by_ord g.T-Ord.total)).1).0
           (same_perm is_list Perm.rfl))) in
     Perm.trans (Perm.cons top sifted)
       (Perm.trans (set_permutes rest 0 last {x = top} grind) (popped_perm old {x = last} grind))
@@ -485,13 +485,13 @@ collections-binary_heap-pop_from-returns-clause-order g known heap =
     let is_list : list ≡ take (length old - 1) old = grind in
     let is_new : known.args.heap.new ≡ known.borrow-raise-2.new = grind in
     let around =
-      new_root g.T-Ord.total list known.borrow-replace.new
+      new_rot g.T-Ord.total list known.borrow-replace.new
         (same_heap g.T-Ord.total is_list (prefix_heap g.T-Ord.total old _ heap)) in
     (same_heap g.T-Ord.total is_new (
         ((known.raise.ensures.value g.T-Ord.cmp (by_ord g.T-Ord.total)).1).1 g.T-Ord.total (
-          ((known.lower_root-place.ensures.lowers g.T-Ord.cmp (by_ord g.T-Ord.total)).1).1
+          ((known.lower_rot-place.ensures.lowers g.T-Ord.cmp (by_ord g.T-Ord.total)).1).1
             g.T-Ord.total around)),
-      root_is_greatest g.T-Ord.total old known.replace-greatest.result heap
+      rot_is_greatest g.T-Ord.total old known.replace-greatest.result heap
         (grind (lengths, at_take old (length old - 1) 0)))
 
 pub collections-binary_heap-sifting-sink-sift_down-requires-clause-serves :

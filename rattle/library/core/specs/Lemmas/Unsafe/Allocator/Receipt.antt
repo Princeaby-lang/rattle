@@ -5,7 +5,7 @@
 mod Receipt {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Rattle.core.specs.Unsafe.Allocator.Receipt use
-    Heap, Id, Rows, book, entry, fresh, ledger_of, life_from, life_model, may_free, mine, names,
+    Heap, Id, Rows, bok, entry, fresh, ledger_of, life_from, life_model, may_free, mine, names,
     of_static, receipt, theirs, fextra, is_nothing
 from Rattle.core.specs.Lemmas.Unsafe.Allocator.Label {𝓁} use
     label, labeled_defining, labeled_objective, labeled_twice, labels_agree
@@ -31,22 +31,22 @@ from RattleSep.Derived {𝓁} use anything
 from RattleSep.Ghost {𝓁} use named_agree, named_change, named_join, named_split
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, both_objective, emp_objective, first, forget, itself, mono,
     second, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use named_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use named_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at as owned_bytes, static_at
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_variable
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -97,7 +97,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- ---- Rows
 
-  row_splits : (b : Model) (x : Option Model) (c : Bool) (k : ℕ)
+  row_splits : (b : Model) (x : Option Model) (c : Bol) (k : ℕ)
       → Splits
           (cond c (both b k) (theirs x k))
           (theirs (cond c (some b) x) k)
@@ -106,7 +106,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   row_splits b x true zero = to_second
   row_splits b x true (suc k) = in_halves
 
-  row_fills : (b : Model) (x : Option Model) (c : Bool) (k : ℕ)
+  row_fills : (b : Model) (x : Option Model) (c : Bol) (k : ℕ)
       → (c ≡ true → x ≡ none)
       → Changes (theirs x k) (cond c (both b k) (theirs x k))
   row_fills b x false k h = stays
@@ -114,25 +114,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   row_fills b none true (suc k) h = becomes
   row_fills b (some y) true k h = let e = h refl in absurd cc
 
-  row_clears : (b : Model) (x : Option Model) (c : Bool) (k : ℕ)
+  row_clears : (b : Model) (x : Option Model) (c : Bol) (k : ℕ)
       → Changes (cond c (both b k) (theirs x k)) (theirs (cond c none x) k)
   row_clears b x false k = stays
   row_clears b x true zero = stays
   row_clears b x true (suc k) = becomes
 
-  book_new : (G : Assertion) → Update (world G) emp (exists λ γ. mean (book γ λ _. none))
-  unfolding book variable
-  book_new G =
+  bok_new : (G : Assertion) → Update (world G) emp (exists λ γ. mean (bok γ λ _. none))
+  unfolding bok variable
+  bok_new G =
       ghost _ (new_variable nil)
-      ▸ entailed (for_each λ γ. choosing _ γ (choosing _ (0, λ _ _. refl) itself))
+      ▸ entailed (for_each λ γ. chosing _ γ (chosing _ (0, λ _ _. refl) itself))
 
-  book_issue : (γ : ℕ) (L : Rows) (b : Model)
-      → mean (book γ L)
+  bok_issue : (γ : ℕ) (L : Rows) (b : Model)
+      → mean (bok γ L)
         ⊢ upd (
             exists λ (z : (n : ℕ) × (L n ≡ none)).
-              mean (book γ (with_row L z.0 (some b))) ∗ mean (receipt γ z.0 b))
-  unfolding book receipt
-  book_issue γ L b = for_each λ z.
+              mean (bok γ (with_row L z.0 (some b))) ∗ mean (receipt γ z.0 b))
+  unfolding bok receipt
+  bok_issue γ L b = for_each λ z.
       let n = z.0 in
       let free = z.1 n omega in
       let later : (j : ℕ) → suc n ≤ j → with_row L n (some b) j ≡ none =
@@ -141,12 +141,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (λ j k. row_fills b (L j) (eqb j n) k λ h. let e : j ≡ n = grind in ap L e ∙ free)
       ⨾ under (
           named_split _ _ _ _ _ (λ j k. row_splits b (L j) (eqb j n) k)
-          ⨾ choosing _ (n, free) (mono (choosing _ (suc n, later) itself) itself))
+          ⨾ chosing _ (n, free) (mono (chosing _ (suc n, later) itself) itself))
 
-  book_lists : (γ n : ℕ) (L : Rows) (b : Model)
-      → mean (book γ L) ∗ mean (receipt γ n b) ⊢ truth (L n ≡ some b)
-  unfolding book receipt
-  book_lists γ n L b = for_each_beside _ _ λ _. by_row (L n) refl
+  bok_lists : (γ n : ℕ) (L : Rows) (b : Model)
+      → mean (bok γ L) ∗ mean (receipt γ n b) ⊢ truth (L n ≡ some b)
+  unfolding bok receipt
+  bok_lists γ n L b = for_each_beside _ _ λ _. by_row (L n) refl
     where
       here : eqb n n ≡ true
       here = grind
@@ -172,19 +172,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ for_each λ h. absurd (h.1 refl)
 
   as_it_was :
-      (x : Option Model) (b : Model) (c : Bool) → (c ≡ true → x ≡ some b) → x ≡ cond c (some b) x
+      (x : Option Model) (b : Model) (c : Bol) → (c ≡ true → x ≡ some b) → x ≡ cond c (some b) x
   as_it_was x b true h = h refl
   as_it_was x b false h = refl
 
-  still_none : (x : Option Model) (c : Bool) → x ≡ none → cond c none x ≡ none
+  still_none : (x : Option Model) (c : Bol) → x ≡ none → cond c none x ≡ none
   still_none x true h = refl
   still_none x false h = h
 
-  book_redeem : (γ n : ℕ) (L : Rows) (b : Model)
+  bok_redeem : (γ n : ℕ) (L : Rows) (b : Model)
       → L n ≡ some b
-      → mean (book γ L) ∗ mean (receipt γ n b) ⊢ upd (mean (book γ (with_row L n none)))
-  unfolding book receipt
-  book_redeem γ n L b listed = for_each_beside _ _ λ z.
+      → mean (bok γ L) ∗ mean (receipt γ n b) ⊢ upd (mean (bok γ (with_row L n none)))
+  unfolding bok receipt
+  bok_redeem γ n L b listed = for_each_beside _ _ λ z.
       let same_rows : L ≡ with_row L n (some b) =
         fun_ext λ j. as_it_was (L j) b (eqb j n) λ h. let e : j ≡ n = grind in ap L e ∙ listed in
       mono (along (λ (M : Rows). named S.cells γ λ j. theirs (M j)) same_rows) itself
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ j k. row_splits b (L j) (eqb j n) k)
       ⨾ named_change _ _ _ (λ j. theirs (with_row L n none j))
           (λ j k. row_clears b (L j) (eqb j n) k)
-      ⨾ under (choosing _ (z.0, λ j h. still_none (L j) (eqb j n) (z.1 j h)) itself)
+      ⨾ under (chosing _ (z.0, λ j h. still_none (L j) (eqb j n) (z.1 j h)) itself)
 
   -- ---- For an allocator
 
@@ -205,8 +205,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub new_ledger : (G : Assertion) → Update (world G) emp (exists λ γ. ledger (fresh γ) λ _. none)
   unfolding names
   new_ledger G =
-      book_new G
-      ▸ entailed (for_each λ γ. choosing _ γ (choosing _ γ (add_emp ⨾ mono (give refl) itself)))
+      bok_new G
+      ▸ entailed (for_each λ γ. chosing _ γ (chosing _ γ (add_emp ⨾ mono (give refl) itself)))
 
   -- At the start, from the first byte of a static.
   pub static_ledger : (G : Assertion) (s : StaticId) (p : Pointer)
@@ -214,35 +214,35 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding names raw_bytes owned_bytes byte_at
   static_ledger G s p = by do
     begin [ "at", "byte" ]
-    update [] [ "book" ] (book_new G)
-    γ ← obtain "book" itself
+    update [] [ "bok" ] (bok_new G)
+    γ ← obtain "bok" itself
     update [ "at", "byte" ] [ "name" ] (
         entailed
           (mono itself (for_each λ _. for_each λ _. first _ ⨾ for_each λ _. second _ ⨾ alone))
         ▸ label s G p γ)
-    finish [ "name", "book" ] (choosing _ γ itself)
+    finish [ "name", "bok" ] (chosing _ γ itself)
 
   pub issue : {W : Assertion} (id : Id) (L : Rows) (b : Model)
       → Update W
           (ledger id L)
           (exists λ (z : (n : ℕ) × (L n ≡ none)). ledger id (with_row L z.0 (some b)) ∗ ticket id b)
   issue id L b = by do
-    begin [ "book" ]
-    γ ← obtain "book" itself
-    have [ "book" ] [ "name", "copy", "book" ] (mono (names_twice id γ) itself ⨾ assoc _ _ _)
-    update [ "book" ] [ "book" ] (basic (book_issue γ L b))
-    z ← obtain "book" itself
-    have [ "book" ] [ "book", "receipt" ] itself
-    have [ "name", "book" ] [ "book" ] itself
-    finish [ "book", "copy", "receipt" ]
-        (choosing _ z (mono (choosing _ γ itself) (choosing _ (γ, z.0) itself)))
+    begin [ "bok" ]
+    γ ← obtain "bok" itself
+    have [ "bok" ] [ "name", "copy", "bok" ] (mono (names_twice id γ) itself ⨾ assoc _ _ _)
+    update [ "bok" ] [ "bok" ] (basic (bok_issue γ L b))
+    z ← obtain "bok" itself
+    have [ "bok" ] [ "bok", "receipt" ] itself
+    have [ "name", "bok" ] [ "bok" ] itself
+    finish [ "bok", "copy", "receipt" ]
+        (chosing _ z (mono (chosing _ γ itself) (chosing _ (γ, z.0) itself)))
 
-  in_book : (G : Assertion) (id : Id) (γ : ℕ) (b : Model)
+  in_bok : (G : Assertion) (id : Id) (γ : ℕ) (b : Model)
       → Update
           (world G)
           (mean (names id γ) ∗ ticket id b)
           (mean (names id γ) ∗ exists λ n. mean (receipt γ n b))
-  in_book G id γ b = by do
+  in_bok G id γ b = by do
     begin [ "name", "ticket" ]
     z ← obtain "ticket" itself
     have [ "name" ] [ "name", "copy" ] (names_twice id γ)
@@ -250,7 +250,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "other", "copy" ] [ "same" ] (names_agree G id z.0 γ)
     e ← obtain "same" itself
     finish [ "name", "receipt" ]
-        (mono itself (choosing _ z.1 (along (λ x. mean (receipt x z.1 b)) e)))
+        (mono itself (chosing _ z.1 (along (λ x. mean (receipt x z.1 b)) e)))
 
   pub redeem : (G : Assertion) (id : Id) (L : Rows) (b : Model)
       → Update
@@ -258,14 +258,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (ledger id L ∗ ticket id b)
           (exists λ (z : (n : ℕ) × (L n ≡ some b)). ledger id (with_row L z.0 none))
   redeem G id L b = by do
-    begin [ "book", "ticket" ]
-    γ ← obtain "book" itself
-    have [ "book" ] [ "name", "book" ] itself
-    update [ "name", "ticket" ] [ "name", "receipt" ] (in_book G id γ b)
+    begin [ "bok", "ticket" ]
+    γ ← obtain "bok" itself
+    have [ "bok" ] [ "name", "bok" ] itself
+    update [ "name", "ticket" ] [ "name", "receipt" ] (in_bok G id γ b)
     n ← obtain "receipt" itself
-    listed ← learn [ "book", "receipt" ] (book_lists γ n L b)
-    update [ "book", "receipt" ] [ "book" ] (basic (book_redeem γ n L b listed))
-    finish [ "name", "book" ] (choosing _ (n, listed) (choosing _ γ itself))
+    listed ← learn [ "bok", "receipt" ] (bok_lists γ n L b)
+    update [ "bok", "receipt" ] [ "bok" ] (basic (bok_redeem γ n L b listed))
+    finish [ "name", "bok" ] (chosing _ (n, listed) (chosing _ γ itself))
 
   pub ticket_objective : (id : Id) (b : Model) → Objective (ticket id b)
   unfolding receipt
@@ -276,7 +276,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → mean (may_free Extra h p size align) ⊢ defining (may_free Extra h p size align)
   unfolding may_free receipt
   may_free_defining Extra h p size align =
-      mono (for_each λ z. choosing _ z (mono (names_defining h.id z.0) itself)) itself
+      mono (for_each λ z. chosing _ z (mono (names_defining h.id z.0) itself)) itself
 
   pub extra_in : (Extra : Name) (b : Model) (p : Pointer)
       → (S.mark Extra).is_send ≡ true
@@ -305,15 +305,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → ledger id L ∗ ticket id a ∗ ticket id b
         ⇛ truth ((m : ℕ) × (n : ℕ) × (L m ≡ some a) × (L n ≡ some b) × ¬ (m ≡ n))
   two_are_listed id L a b = by do
-    begin [ "book", "a", "b" ]
-    γ ← obtain "book" itself
-    have [ "book" ] [ "name", "book" ] itself
-    update [ "name", "a" ] [ "name", "a" ] (in_book emp id γ a)
-    update [ "name", "b" ] [ "name", "b" ] (in_book emp id γ b)
+    begin [ "bok", "a", "b" ]
+    γ ← obtain "bok" itself
+    have [ "bok" ] [ "name", "bok" ] itself
+    update [ "name", "a" ] [ "name", "a" ] (in_bok emp id γ a)
+    update [ "name", "b" ] [ "name", "b" ] (in_bok emp id γ b)
     m ← obtain "a" itself
     n ← obtain "b" itself
-    first_row ← learn [ "book", "a" ] (book_lists γ m L a)
-    second_row ← learn [ "book", "b" ] (book_lists γ n L b)
+    first_row ← learn [ "bok", "a" ] (bok_lists γ m L a)
+    second_row ← learn [ "bok", "b" ] (bok_lists γ n L b)
     finish [ "a", "b" ] (elim (ℕ_discrete m n) [
       | yes is ↦
           mono (along (λ k. mean (receipt γ k a)) is) itself ⨾ receipts_differ γ n a b ⨾ anything

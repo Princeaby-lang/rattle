@@ -9,10 +9,10 @@ from Rattle.mid.specs.Grown use Sized, no_block
 from Rattle.mid.specs.Shape use Below, end_regs
 from Rattle.mid.specs.TheConstants use INSTS, REGS
 from Rattle.mid.types use Func, Inst, Reg-Type as Reg
-from Rattle.mid_func.specs.Filled use Room, ids_of
+from Rattle.mid_func.specs.Filled use Rom, ids_of
 from Rattle.mid_func.types use regs-Regs as Regs
 from Rattle.simplify.specs.Bounds.Marks use
-    Chain, Closed, Ended, Fresh, Grew, Has, Held, Marked, Nothing, On, Rooted, Work, effect_of,
+    Chain, Closed, Ended, Fresh, Grew, Has, Held, Marked, Nothing, On, Roted, Work, effect_of,
     ends, goes, here, later, needed_at, next_at, queued_at, row_at, row_reads, trues, with_row,
     writer_of
 from Rattle.simplify.specs.Checks.Forming use WrittenIs
@@ -21,36 +21,36 @@ from Rattle.simplify.types use
     cleanup-dead-Tables as Tables, edit-Written as Written, link-Link as Link
 from Rattle.simplify_theory.specs.Uses use output
 from Rattle.walk_theory.specs.Walked use writes
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use OneOf, Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use
     get_or, get_or-set_same, length, length-map, length-set, length-take_of_le, set, take,
     take-length, take-suc
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- how many are true
-pub trues_most : (bs : List Bool) → trues bs ≤ length bs
+pub trues_most : (bs : List Bol) → trues bs ≤ length bs
 trues_most [] = omega
 trues_most (true ∷ bs) = let h = trues_most bs in omega
 trues_most (false ∷ bs) = let h = trues_most bs in omega
 
--- one that is false leaves room
+-- one that is false leaves rom
 pub trues_less :
-    (bs : List Bool) (i : ℕ) → i < length bs → get_or bs i false ≡ false → trues bs < length bs
+    (bs : List Bol) (i : ℕ) → i < length bs → get_or bs i false ≡ false → trues bs < length bs
 trues_less [] i l e = absurd omega
 trues_less (true ∷ bs) zero l e = absurd (true≢false e)
 trues_less (true ∷ bs) (suc i) l e = let h = trues_less bs i omega e in omega
 trues_less (false ∷ bs) zero l e = let h = trues_most bs in omega
 trues_less (false ∷ bs) (suc i) l e = let h = trues_less bs i omega e in omega
 
-pub trues-set : (bs : List Bool) (i : ℕ)
+pub trues-set : (bs : List Bol) (i : ℕ)
     → i < length bs
     → get_or bs i false ≡ false
     → trues (set bs i true) ≡ suc (trues bs)
@@ -128,13 +128,13 @@ pub Grew-new : (t t' t'' : Tables) (rs : List ℕ) (r : ℕ) (reg : Reg)
     → Grew t t'' (rs ++ r ∷ [])
 Grew-new t t' t'' rs r reg g near off is e₁ e₂ e₃ e₄ e₅ e₆ =
     let h = g.held in
-    let (n₁, n₂, n₃, n₄, room, fill) = h in
+    let (n₁, n₂, n₃, n₄, rom, fill) = h in
     let more_true : trues t''.needed ≡ suc (trues t'.needed) =
       rw e₁ (trues-set t'.needed r omega off) in
     let less : trues t'.needed < length t'.needed = trues_less t'.needed r omega off in
-    let q_room : t'.nqueued < length t'.queue = omega in
+    let q_rom : t'.nqueued < length t'.queue = omega in
     let top : queued_at t'' t'.nqueued ≡ r =
-      rw e₂ (ap (λ (x : Reg). x.id) (get_or-set_same t'.queue t'.nqueued reg _ q_room) ∙ is) in
+      rw e₂ (ap (λ (x : Reg). x.id) (get_or-set_same t'.queue t'.nqueued reg _ q_rom) ∙ is) in
     let low : (i : ℕ) → i < t'.nqueued → queued_at t'' i ≡ queued_at t' i = λ i l.
       rw e₂ (ap (λ (x : Reg). x.id) (get_or-set_other t'.queue t'.nqueued i reg _ λ e. omega)) in
     let on : needed_at t'' r ≡ true = rw e₁ (get_or-set_same t'.needed r true false omega) in
@@ -142,7 +142,7 @@ Grew-new t t' t'' rs r reg g near off is e₁ e₂ e₃ e₄ e₅ e₆ =
       λ x other. rw e₁ (get_or-set_other t'.needed r x true false other) in
     record {
       held = (rw e₁ (length-set t'.needed r true ∙ n₁), rw e₄ n₂, rw e₅ n₃,
-          rw e₂ (length-set t'.queue t'.nqueued reg ∙ n₄), rw e₆ room, omega);
+          rw e₂ (length-set t'.queue t'.nqueued reg ∙ n₄), rw e₆ rom, omega);
       writers = e₄ ∙ g.writers;
       next = e₅ ∙ g.next;
       count = omega g.count;
@@ -179,54 +179,54 @@ pub below_at : (n : ℕ) (rs : List Reg) (m j : ℕ)
     → Below n (map (λ (r : Reg). r.id) (take m rs))
     → j < m
     → (get_or rs j (record { id = 0 })).id < n
-below_at n rs zero j room b l = absurd omega
-below_at n [] (suc m) j room b l = absurd omega
-below_at n (r ∷ rs) (suc m) zero room b l = b.0
-below_at n (r ∷ rs) (suc m) (suc j) room b l = below_at n rs m j omega b.1 omega
+below_at n rs zero j rom b l = absurd omega
+below_at n [] (suc m) j rom b l = absurd omega
+below_at n (r ∷ rs) (suc m) zero rom b l = b.0
+below_at n (r ∷ rs) (suc m) (suc j) rom b l = below_at n rs m j omega b.1 omega
 
 pub ids_at : (rs : List Reg) (m k : ℕ)
     → k < m
     → m ≤ length rs
     → get_or (map (λ (r : Reg). r.id) (take m rs)) k 0 ≡ (get_or rs k (record { id = 0 })).id
-ids_at rs zero k l room = absurd omega
-ids_at [] (suc m) k l room = absurd omega
-ids_at (r ∷ rs) (suc m) zero l room = refl
-ids_at (r ∷ rs) (suc m) (suc k) l room = ids_at rs m k omega omega
+ids_at rs zero k l rom = absurd omega
+ids_at [] (suc m) k l rom = absurd omega
+ids_at (r ∷ rs) (suc m) zero l rom = refl
+ids_at (r ∷ rs) (suc m) (suc k) l rom = ids_at rs m k omega omega
 
-length_ids : (o : Regs) → Room o → length (ids_of o) ≡ o.len
-length_ids o room =
+length_ids : (o : Regs) → Rom o → length (ids_of o) ≡ o.len
+length_ids o rom =
     length-map (take o.len o.regs) (λ (x : Reg). x.id)
-    ∙ length-take_of_le o.len o.regs (omega (room.0, room.1))
+    ∙ length-take_of_le o.len o.regs (omega (rom.0, rom.1))
 
 -- one more of the registers of a list
 pub ids_step : (o : Regs) (k : ℕ)
-    → Room o
+    → Rom o
     → k < o.len
     → take (k + 1) (ids_of o) ≡ take k (ids_of o) ++ (get_or o.regs k (record { id = 0 })).id ∷ []
-ids_step o k room near =
+ids_step o k rom near =
     let e : k + 1 ≡ suc k = omega in
-    let long : k < length (ids_of o) = omega (length_ids o room) in
+    let long : k < length (ids_of o) = omega (length_ids o rom) in
     rw e (
       take-suc (ids_of o) k 0 long
       ∙ ap (λ (x : ℕ). take k (ids_of o) ++ x ∷ [])
-          (ids_at o.regs o.len k near (omega (room.0, room.1))))
+          (ids_at o.regs o.len k near (omega (rom.0, rom.1))))
 
-pub ids_all : (o : Regs) → Room o → take o.len (ids_of o) ≡ ids_of o
-ids_all o room =
-    ap (λ (n : ℕ). take n (ids_of o)) (sym (length_ids o room)) ∙ take-length (ids_of o)
+pub ids_all : (o : Regs) → Rom o → take o.len (ids_of o) ≡ ids_of o
+ids_all o rom =
+    ap (λ (n : ℕ). take n (ids_of o)) (sym (length_ids o rom)) ∙ take-length (ids_of o)
 
-pub Bool-false : (b : Bool) → (Passes b → ⊥) → b ≡ false
-Bool-false true h = absurd (h tt)
-Bool-false false h = refl
+pub Bol-false : (b : Bol) → (Passes b → ⊥) → b ≡ false
+Bol-false true h = absurd (h tt)
+Bol-false false h = refl
 
 pub eqb-false : (a b : ℕ) → (a ≡ b → ⊥) → eqb a b ≡ false
-eqb-false a b other = Bool-false (eqb a b) λ t. other (eq_of_Passes-eqb a b t)
+eqb-false a b other = Bol-false (eqb a b) λ t. other (eq_of_Passes-eqb a b t)
 
-pub not-true : (b : Bool) → not b ≡ true → b ≡ false
+pub not-true : (b : Bol) → not b ≡ true → b ≡ false
 not-true true e = absurd (true≢false (sym e))
 not-true false e = refl
 
-pub not-false : (b : Bool) → not b ≡ false → b ≡ true
+pub not-false : (b : Bol) → not b ≡ false → b ≡ true
 not-false true e = refl
 not-false false e = absurd (true≢false e)
 
@@ -304,10 +304,10 @@ Work-Grew f t t' n C C' rs w g b up = record {
         (λ p. inl p) (g.new r k);
 }
 
-pub Rooted-Grew :
-    (f : Func) (t t' : Tables) (rs : List ℕ) (k : ℕ) → Rooted f t k → Grew t t' rs → Rooted f t' k
-Rooted-Grew f t t' rs k rooted g row u l =
-    let (on_effect, on_rest) = rooted row u l in
+pub Roted-Grew :
+    (f : Func) (t t' : Tables) (rs : List ℕ) (k : ℕ) → Roted f t k → Grew t t' rs → Roted f t' k
+Roted-Grew f t t' rs k roted g row u l =
+    let (on_effect, on_rest) = roted row u l in
     (λ e. Marked-more t t' (row_reads f row) g.kept (on_effect e),
       λ e d out.
         ⊎_elim
@@ -326,22 +326,22 @@ Work-step f t k C w = record {
 }
 
 -- what the next row gave
-pub Rooted-more : (f : Func) (t : Tables) (k : ℕ)
-    → Rooted f t (k + 1)
+pub Roted-more : (f : Func) (t : Tables) (k : ℕ)
+    → Roted f t (k + 1)
     → (effect_of (row_at f k) ≡ true → Marked t (row_reads f k))
       × (effect_of (row_at f k) ≡ false
           → (d : ℕ) → output (row_at f k) ≡ some d
           → On t (writer_of t d) k ⊎ Marked t (row_reads f k))
-    → Rooted f t k
-Rooted-more f t k rooted next row u l = elim (ℕ_discrete row k) [
+    → Roted f t k
+Roted-more f t k roted next row u l = elim (ℕ_discrete row k) [
   | yes same ↦ rw same next
-  | no other ↦ rooted row omega l
+  | no other ↦ roted row omega l
 ]
 
 -- the row k is listed under d
 pub Link-row : (f : Func) (t t' : Tables) (k d : ℕ)
     → Work f t (k + 1) Nothing
-    → Rooted f t (k + 1)
+    → Roted f t (k + 1)
     → d < f.nregs
     → k < f.ninsts
     → f.ninsts ≤ INSTS
@@ -355,10 +355,10 @@ pub Link-row : (f : Func) (t t' : Tables) (k d : ℕ)
     → (t'.queue ≡ t.queue)
     → (t'.nqueued ≡ t.nqueued)
     → (t'.regs ≡ t.regs)
-    → Work f t' k Nothing × Rooted f t' k
-Link-row f t t' k d w rooted near row_near row_room regs outs quiet out e₁ e₂ e₃ e₄ e₅ e₆ =
+    → Work f t' k Nothing × Roted f t' k
+Link-row f t t' k d w roted near row_near row_rom regs outs quiet out e₁ e₂ e₃ e₄ e₅ e₆ =
     let h = w.held in
-    let (n₁, n₂, n₃, n₄, room, fill) = h in
+    let (n₁, n₂, n₃, n₄, rom, fill) = h in
     let above : (i : ℕ) → k + 1 ≤ i → next_at t' i ≡ next_at t i =
       λ i l. rw e₁ (get_or-set_other t.next k i _ Link.End λ e. omega) in
     let at_k : next_at t' k ≡ writer_of t d = rw e₁ (get_or-set_same t.next k _ Link.End omega) in
@@ -368,7 +368,7 @@ Link-row f t t' k d w rooted near row_near row_room regs outs quiet out e₁ e�
     let kept : (r : ℕ) → Passes (needed_at t r) → Passes (needed_at t' r) = λ r x. rw e₃ x in
     (record {
       held = (rw e₃ n₁, rw e₂ (length-set t.writers d _ ∙ n₂), rw e₁ (length-set t.next k _ ∙ n₃),
-          rw e₄ n₄, rw e₆ room, rw (e₃, e₅) fill);
+          rw e₄ n₄, rw e₆ rom, rw (e₃, e₅) fill);
       chains = λ r l. elim (ℕ_discrete r d) [
         | yes same ↦
             rw (same, top)
@@ -387,7 +387,7 @@ Link-row f t t' k d w rooted near row_near row_room regs outs quiet out e₁ e�
               let same_d : d' ≡ d = some-injective _ _ (sym out' ∙ out) in
               inl (rw (same_d, top) (here k)))
         | no other ↦
-            let (on_effect, on_rest) = rooted row omega l in
+            let (on_effect, on_rest) = roted row omega l in
             (λ e. Marked-more t t' (row_reads f row) kept (on_effect e),
               λ e d' out'.
                 ⊎_elim
@@ -405,14 +405,14 @@ Link-row f t t' k d w rooted near row_near row_room regs outs quiet out e₁ e�
 
 -- ---- t' is t with another list in regs
 
-pub Rooted-regs : (f : Func) (t t' : Tables) (k : ℕ)
+pub Roted-regs : (f : Func) (t t' : Tables) (k : ℕ)
     → (t'.needed ≡ t.needed)
     → (t'.writers ≡ t.writers)
     → (t'.next ≡ t.next)
-    → Rooted f t k
-    → Rooted f t' k
-Rooted-regs f t t' k e₁ e₂ e₃ rooted row u l =
-    let (on_effect, on_rest) = rooted row u l in
+    → Roted f t k
+    → Roted f t' k
+Roted-regs f t t' k e₁ e₂ e₃ roted row u l =
+    let (on_effect, on_rest) = roted row u l in
     (λ e. Marked-more t t' (row_reads f row) (λ r x. rw e₁ x) (on_effect e),
       λ e d out.
         ⊎_elim
@@ -442,13 +442,13 @@ Ended-more f t t' k kept ended b u =
     Marked-more t t' (end_regs (end_of f (get_or f.blocks b no_block).term)) kept (ended b u)
 
 -- a row with no effect and no output
-pub Rooted-none : (f : Func) (t : Tables) (k : ℕ)
-    → Rooted f t (k + 1)
+pub Roted-none : (f : Func) (t : Tables) (k : ℕ)
+    → Roted f t (k + 1)
     → effect_of (row_at f k) ≡ false
     → output (row_at f k) ≡ none
-    → Rooted f t k
-Rooted-none f t k rooted quiet out =
-    Rooted-more f t k rooted
+    → Roted f t k
+Roted-none f t k roted quiet out =
+    Roted-more f t k roted
       (λ e. absurd (true≢false (sym e ∙ quiet)), λ e d o. absurd (none-ne-some d (sym out ∙ o)))
 
 none_of : (f : Func) (x : Inst) → effect_of x ≡ false → writes (line_of f x) ≡ [] → output x ≡ none

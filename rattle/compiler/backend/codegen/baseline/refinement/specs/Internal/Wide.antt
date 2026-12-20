@@ -24,17 +24,17 @@ from Rattle.x64_refinement.specs.Internal.Place use InField, WriteVariant
 from RattleLanguage.Syntax use
     BinaryOp, Intrinsic, Local, Operand, WideOp, add, carryless_mul, mul, overflowing_add,
     overflowing_mul, overflowing_sub, strict, sub, widening_carryless_mul, widening_mul
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
-abbrev pub gives_two : Intrinsic → Bool
+abbrev pub gives_two : Intrinsic → Bol
 gives_two (Intrinsic.wide _ _) = true
 gives_two Intrinsic.funnel_shl = true
 gives_two Intrinsic.funnel_shr = true
 gives_two _ = false
 
-abbrev pub overflows : WideOp → Bool
+abbrev pub overflows : WideOp → Bol
 overflows widening_mul = false
 overflows widening_carryless_mul = false
 overflows _ = true
@@ -71,11 +71,11 @@ HighHalf kind =
       (Is (Mov Rdx (Reg Rax)) ▹ Is (ShiftImm (rightward (has_sign kind)) Rdx (bits_in kind)))
 
 -- Leaves the second result in the low bits of `rdx`.
-abbrev pub SecondResult : (tests : Bool) → Scalar → Fragment
+abbrev pub SecondResult : (tests : Bol) → Scalar → Fragment
 SecondResult true kind = WrapAndTest kind ▹ Is (Set NotEqual Rdx)
 SecondResult false kind = HighHalf kind
 
-abbrev pub second_width : (tests : Bool) → Scalar → Width
+abbrev pub second_width : (tests : Bol) → Scalar → Width
 second_width tests kind = cond tests Bits8 (scalar_width kind)
 
 abbrev pub CopyWord : Width → (to from : Address) (index : ℕ) → Fragment
@@ -124,7 +124,7 @@ mod _ (plan : Plan) where
       ▹ AddMoreWords (widened depth) operator exact rest
 
   abbrev pub FillSecond :
-      (tests : Bool) (depth : ℕ) → Local → (exact : Address) (signed : Bool) → Fragment
+      (tests : Bol) (depth : ℕ) → Local → (exact : Address) (signed : Bol) → Fragment
   FillSecond true depth local exact signed =
       WrapLongAndTest exact signed
       ▹ SetBit NotEqual
@@ -135,7 +135,7 @@ mod _ (plan : Plan) where
   abbrev pub LongWide : (depth : ℕ)
       → Local
       → WideOp
-      → (signed : Bool) (left right : Operand) → List Operand
+      → (signed : Bol) (left right : Operand) → List Operand
       → Fragment
   LongWide depth local operator signed left right more =
       let exact = exact_words plan depth (arithmetic_of operator) in
@@ -158,27 +158,27 @@ mod _ (plan : Plan) where
       WideFields depth local operator left right more ▹ WriteVariant plan local 0
   WideCode _ _ _ _ = Never
 
-  abbrev pub FunnelPairs : (depth : ℕ) (to_the_left : Bool) (high low : Operand) → Fragment
+  abbrev pub FunnelPairs : (depth : ℕ) (to_the_left : Bol) (high low : Operand) → Fragment
   FunnelPairs depth to_the_left high low =
       WidenOperand plan depth low
       ▹ Write plan (plus (four_words depth) 16) high
       ▹ LongFunnel plan (widened depth) to_the_left (four_words depth)
 
-  abbrev pub FunnelAs : Repr → (depth : ℕ) (to_the_left : Bool) (high low : Operand) → Fragment
+  abbrev pub FunnelAs : Repr → (depth : ℕ) (to_the_left : Bol) (high low : Operand) → Fragment
   FunnelAs (scalar_repr kind) _ to_the_left high low =
       LoadScalar plan Rdx high ▹ LoadScalar plan Rax low ▹ Funnel to_the_left kind ▹ Extend kind
   FunnelAs repr depth to_the_left high low =
       Given (is_long plan.shapes repr ≡ true) (FunnelPairs depth to_the_left high low)
 
   -- Leaves the result in `rdx:rax`.
-  abbrev pub FunnelValue : (depth : ℕ) (to_the_left : Bool) → List Operand → Fragment
+  abbrev pub FunnelValue : (depth : ℕ) (to_the_left : Bol) → List Operand → Fragment
   FunnelValue depth to_the_left (high ∷ low ∷ amount ∷ _) =
       let repr = operand_repr plan amount in
       Given (is_scalar repr || is_long plan.shapes repr ≡ true) (WordOf plan Rcx amount 0)
       ▹ FunnelAs (operand_repr plan high) depth to_the_left high low
   FunnelValue _ _ _ = Never
 
-  abbrev pub FunnelShift : (depth : ℕ) → Local → (to_the_left : Bool) → List Operand → Fragment
+  abbrev pub FunnelShift : (depth : ℕ) → Local → (to_the_left : Bol) → List Operand → Fragment
   FunnelShift depth local to_the_left operands =
       FunnelValue depth to_the_left operands ▹ StoreLong plan local
 

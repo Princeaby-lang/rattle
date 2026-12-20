@@ -16,14 +16,14 @@ from RattleLemmas.Instructions use KeepsRanges, perform
 from RattleLemmas.Memory use allowed, can_read
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Processor use IsWellFormed, Kept, at, load, set_gpr
-from RattleLemmas.Proofs.Instructions.Ranges use Kept-perform
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from RattleLemmas.Proofs.Options use IfSome-bind, IfSome-only_if, IfSome_found
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr, Kept-store
+from RattleLemmas.Profs.Instructions.Ranges use Kept-perform
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Options use IfSome-bind, IfSome-only_if, IfSome_found
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr, Kept-store
 from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use displace
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
@@ -55,7 +55,7 @@ pop-Kept c h =
 goto-Kept : (a : ℕ) (c d : Core) → Kept c d → IfSome (goto a d) λ s. Kept c s.core
 goto-Kept a c d k = IfSome-only_if (λ (s : State). Kept c s.core) (ltb a (2 ^ 47)) (at a d) λ t. k
 
-branch-Kept : (o : Option Bool) (a next : ℕ) (c : Core)
+branch-Kept : (o : Option Bol) (a next : ℕ) (c : Core)
     → IsWellFormed c
     → IfSome (o >>= λ t. cond t (goto a c) (some (at next c))) λ s. Kept c s.core
 branch-Kept none a next c h = tt
@@ -63,7 +63,7 @@ branch-Kept (some true) a next c h = goto-Kept a c c (refl, h)
 branch-Kept (some false) a next c h = (refl, h)
 
 -- what holds of a `Sync` on an aligned word holds of it
-pub Every-aligned : (t : Bool) (c : Core) (f : Core → Option State) (Q : State → Type 0)
+pub Every-aligned : (t : Bol) (c : Core) (f : Core → Option State) (Q : State → Type 0)
     → IfSome (f c) Q
     → IfSome (only_if t c >>= f) Q
 Every-aligned true c f Q h = h

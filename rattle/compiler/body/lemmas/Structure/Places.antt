@@ -15,7 +15,7 @@ from Rattle.body.specs.Typing use entry_of
 from Rattle.body.types use place-Entry as Entry, place-Place as Place, place-Step as Step
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use lang-LangItem as LangItem
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -28,12 +28,12 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
       (of_step (λ _. 0) (stored f.tables) f.body f.is_built place parent step entry found from).0
 
   -- A test on fuel reads the entry and, with less fuel, the parent.
-  record Climbs (test : (fuel : ℕ) → Place → Bool) (after : Place → Step → Bool → Bool)
+  record Climbs (test : (fuel : ℕ) → Place → Bol) (after : Place → Step → Bol → Bol)
       : Type 0 where
     missing : (fuel other : ℕ) (place : Place)
         → entry_of world f place ≡ None
         → test (suc fuel) place ≡ test (suc other) place
-    root : (fuel other : ℕ) (place : Place) (entry : Entry)
+    rot : (fuel other : ℕ) (place : Place) (entry : Entry)
         → entry_of world f place ≡ Some entry
         → entry.from ≡ None
         → test (suc fuel) place ≡ test (suc other) place
@@ -42,7 +42,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
         → entry.from ≡ Some (parent, step)
         → test (suc fuel) place ≡ after parent step (test fuel parent)
 
-  mod _ (test : (fuel : ℕ) → Place → Bool) (after : Place → Step → Bool → Bool)
+  mod _ (test : (fuel : ℕ) → Place → Bol) (after : Place → Step → Bol → Bol)
       (climbs : Climbs test after) where
     abbrev Agree : (fuel other : ℕ) → Type 0
     Agree fuel other =
@@ -62,7 +62,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
             → (entry : Entry) (from : Option (Place × Step)) → entry_of world f place ≡ Some entry
             → entry.from ≡ from
             → test (suc fuel) place ≡ test (suc other) place
-        by_origin _ entry None found from = climbs.root fuel other place entry found from
+        by_origin _ entry None found from = climbs.rot fuel other place entry found from
         by_origin above entry (Some (parent, step)) found from =
             let earlier = is_earlier place parent step entry found from in
             climbs.step fuel place parent step entry found from
@@ -89,7 +89,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
   address_climbs : Climbs (has_address_within world lang f) λ _. address_after
   address_climbs = record {
     missing = λ _ _ _ none. rw none;
-    root = λ _ _ _ _ found from. rw (found, from);
+    rot = λ _ _ _ _ found from. rw (found, from);
     step = λ _ _ _. elim [
       | Step.Deref ↦ λ _ found from. rw (found, from)
       | _ ↦ λ _ found from. rw (found, from)
@@ -102,14 +102,14 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
         λ parent step above. may_follow world lang f parent step && above
   readable_climbs = record {
     missing = λ _ _ _ none. rw none;
-    root = λ _ _ _ _ found from. rw (found, from);
+    rot = λ _ _ _ _ found from. rw (found, from);
     step = λ _ _ _ _ _ found from. rw (found, from);
   }
 
   indexed_climbs : Climbs (is_indexed_within world lang f) λ _. indexed_after
   indexed_climbs = record {
     missing = λ _ _ _ none. rw none;
-    root = λ _ _ _ _ found from. rw (found, from);
+    rot = λ _ _ _ _ found from. rw (found, from);
     step = λ _ _ _. elim [
       | Step.Deref ↦ λ _ found from. rw (found, from)
       | _ ↦ λ _ found from. rw (found, from)
@@ -130,14 +130,14 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
   }
 
   mod _ (place : Place) (entry : Entry) (found : entry_of world f place ≡ Some entry) where
-    pub record AtRoot : Type 0 where
-      pub address : has_address world lang f place ≡ is_in_memory world lang f entry.root
+    pub record AtRot : Type 0 where
+      pub address : has_address world lang f place ≡ is_in_memory world lang f entry.rot
       pub readable : is_readable world lang f place ≡ true
       pub indexed : is_indexed world lang f place ≡ false
 
-    pub at_root : entry.from ≡ None → AtRoot
+    pub at_rot : entry.from ≡ None → AtRot
     unfolding has_address is_readable is_indexed
-    at_root from = record {
+    at_rot from = record {
       address = rw (found, from);
       readable = rw (found, from);
       indexed = rw (found, from);

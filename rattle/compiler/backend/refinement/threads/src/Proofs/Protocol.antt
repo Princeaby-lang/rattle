@@ -11,7 +11,7 @@ from RattleBehavior.Behavior use exited, overflowed, panicked
 from RattleBehavior.Budget use bytes_for, thread_size
 from RattleDenotation.Operations use
     Invocation, on_memory, on_world, remap_pages, spawn, system_call, wait, wake
-from RattleDenotation.Platform use Buffer, Footprint, OpenCall, SystemCall, requested
+from RattleDenotation.Platform use Buffer, Fotprint, OpenCall, SystemCall, requested
 from RattleFunction.Agreement use IsPublic, block_is, is_private, is_real, own_part
 from RattleFunction.Cache use Updates
 from RattleFunction.Frames use call_frame
@@ -45,13 +45,13 @@ from RattleThreads.Kernel use
     ends_thread, finds_transfer, in_ranges, kernel_reads, maps, remaps, sent_from, starts_thread,
     transfers, unmaps, waits, wakes, whole_pages, yields
 from RattleThreads.Machine use HasReturn
-from RattleThreads.Proofs.Forward use IsAccessible
-from RattleThreads.Proofs.Lending use MayLend, MayShow, SameBeside
+from RattleThreads.Profs.Forward use IsAccessible
+from RattleThreads.Profs.Lending use MayLend, MayShow, SameBeside
 from RattleThreads.Stubs use Loads, loads_of, transfer_of, with_built, with_found
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -80,7 +80,7 @@ mod _ (a b : ℕ → ℕ) where
 -- Pages for a thread's region. A byte is 0 unless it may be dirty.
 pub record Reserve : Type 0 where
   pub pages : Range
-  pub is_dirty : (address : ℕ) → Bool
+  pub is_dirty : (address : ℕ) → Bol
 
 abbrev pub fresh : Range → Reserve
 fresh pages = record { pages = pages; is_dirty = λ _. false }
@@ -102,12 +102,12 @@ pub data Spare : Type 0 where
   may_advise : Spare  -- no region, but the advice that a granted map has earned
   discarded : Range → Spare  -- no region, but pages that MIR has unmapped and the thread has yet to
 
-abbrev pub after_map : (will_advise : Bool) → Spare
+abbrev pub after_map : (will_advise : Bol) → Spare
 after_map true = may_advise
 after_map false = no_spare
 
 -- The thread has asked for pages that MIR's next step will pay for.
-abbrev pub is_ahead : Spare → Bool
+abbrev pub is_ahead : Spare → Bol
 is_ahead being_mapped = true
 is_ahead (reserved _) = true
 is_ahead _ = false
@@ -116,9 +116,9 @@ abbrev pub ranges_of : List Buffer → List Range
 ranges_of = map λ (it : Buffer). range it.start.address it.size
 
 abbrev pub transfer_with :
-    (built : List Range) → Loads → Option LentStack → (name : String) → Footprint → Transfer
-transfer_with built loads lent name footprint =
-    record (with_built built loads (transfer_of name footprint)) { lent = lent }
+    (built : List Range) → Loads → Option LentStack → (name : String) → Fotprint → Transfer
+transfer_with built loads lent name fotprint =
+    record (with_built built loads (transfer_of name fotprint)) { lent = lent }
 
 abbrev pub AreShared : Memory → List Buffer → Type 0
 AreShared _ [] = Unit
@@ -127,20 +127,20 @@ AreShared memory (first ∷ rest) = IsShared memory first.start × AreShared mem
 abbrev pub HasList : Memory → Buffer → (listed : Bytes) → Type 0
 HasList memory list listed = load_bytes memory list.start list.size 1 ≡ done listed
 
-abbrev pub HasFootprint : Memory → SystemCall → (operands : List Value) → Footprint → Type 0
-HasFootprint memory row operands footprint =
+abbrev pub HasFotprint : Memory → SystemCall → (operands : List Value) → Fotprint → Type 0
+HasFotprint memory row operands fotprint =
     (header : Bytes) × (listed : Bytes) × (IsShared memory (row.header operands).start
       × HasList memory (row.header operands) header)
     × (IsShared memory (row.list header operands).start
         × HasList memory (row.list header operands) listed)
-    × (row.footprint header listed operands ≡ some footprint)
+    × (row.fotprint header listed operands ≡ some fotprint)
 
-abbrev pub HasNoFootprint : Memory → SystemCall → (operands : List Value) (header : Bytes) → Type 0
-HasNoFootprint memory row operands header =
+abbrev pub HasNoFotprint : Memory → SystemCall → (operands : List Value) (header : Bytes) → Type 0
+HasNoFotprint memory row operands header =
     IsShared memory (row.list header operands).start
     × ((listed : Bytes)
         → HasList memory (row.list header operands) listed
-        → row.footprint header listed operands ≡ none)
+        → row.fotprint header listed operands ≡ none)
 
 mod _ {processor : Processor} (build : Build processor) where
   abbrev pub with_registers : State processor → processor.Registers → State processor
@@ -154,7 +154,7 @@ mod _ {processor : Processor} (build : Build processor) where
       × (bytes_for size ≡ 0 → bytes_for (asked + build.source.config.thread_overhead) ≡ 0)
 
   -- What a thread holds once it has taken this value out of a slot.
-  abbrev pub taken : (to_spawn : Bool) (value : ℕ) → Spare
+  abbrev pub taken : (to_spawn : Bol) (value : ℕ) → Spare
   taken to_spawn value = cond (eqb value 0) no_spare (
       cond to_spawn (reserved (used (kept_at build value)))
         (left_over (used (kept_at build value))))
@@ -214,13 +214,13 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
   pub data MayTransfer : Transfer → Type 0 where
     may_transfer :
         (name : String) (operands : List Value) (next : ℤ → Computation) (callers : List Caller)
-        (row : SystemCall) (footprint : Footprint) (lent : Option LentStack) (built : List Range)
+        (row : SystemCall) (fotprint : Fotprint) (lent : Option LentStack) (built : List Range)
         → now.thread ≡ at_builtin (system_call name operands) next callers
         → InSync processor (setting_of build region) now
         → build.source.program.system_calls name ≡ some row
-        → (found : HasFootprint now.memory row operands footprint)
-        → AreShared now.memory footprint.sent
-        → AreShared now.memory footprint.filled
+        → (found : HasFotprint now.memory row operands fotprint)
+        → AreShared now.memory fotprint.sent
+        → AreShared now.memory fotprint.filled
         → row.exits ≡ false
         → MayLend (setting_of build region) now.memory lent
         → MayShow (setting_of build region) now.memory lent built
@@ -233,10 +233,10 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
                 λ _ thread. thread ≡ resumed (next result) callers)
         → (find : (ℕ → ℕ) → Option Transfer)
         → build.host.kernel.service_at now.cpu.registers ≡ some (finds_transfer find)
-        → (row.accepts (sent_from now.cpu.bytes (transfer_of name footprint)) ≡ true
+        → (row.accepts (sent_from now.cpu.bytes (transfer_of name fotprint)) ≡ true
             → IsFound find now.cpu.bytes
-                (transfer_with built (loads_of row operands found.0) lent name footprint))
-        → MayTransfer (transfer_with built (loads_of row operands found.0) lent name footprint)
+                (transfer_with built (loads_of row operands found.0) lent name fotprint))
+        → MayTransfer (transfer_with built (loads_of row operands found.0) lent name fotprint)
 
   abbrev pub GetsPages :
       (new_spare : Spare) (next : Option Pointer → Computation) → List Caller → Type 0
@@ -275,7 +275,7 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
               ≡ done (it, record world { trace = world.trace ++ [ requested id it.request ] }))
         → Serves (ends_process (exited (code % 256)))
     for_map :
-        (size : ℕ) (will_advise : Bool) (next : Option Pointer → Computation)
+        (size : ℕ) (will_advise : Bol) (next : Option Pointer → Computation)
         (callers : List Caller)
         → now.thread ≡ at_builtin (on_memory (map_pages size)) next callers
         → InSync processor (setting_of build region) now
@@ -356,7 +356,7 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
     for_transfer :
         {it : Transfer} → MayTransfer it → HasReturn it.lent now.cpu.bytes → Serves (transfers it)
     for_reserve :
-        {asked : ℕ} (size : ℕ) (invocation : Invocation) (next : Bool → Computation)
+        {asked : ℕ} (size : ℕ) (invocation : Invocation) (next : Bol → Computation)
         (callers : List Caller)
         → now.thread ≡ at_builtin (spawn invocation asked) next callers
         → InSync processor (setting_of build region) now
@@ -377,7 +377,7 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
             → sequel.AfterCode no_spare (with_registers build now registers))
         → Serves (unmaps part.pages)
     for_spawn :
-        {asked : ℕ} (part : Reserve) (invocation : Invocation) (next : Bool → Computation)
+        {asked : ℕ} (part : Reserve) (invocation : Invocation) (next : Bol → Computation)
         (callers : List Caller)
         → now.thread ≡ at_builtin (spawn invocation asked) next callers
         → InSync processor (setting_of build region) now
@@ -464,7 +464,7 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
                       after
                   → sequel.AfterBoth spare after))
         → CodeMove
-    takes : (index : ℕ) (to_spawn : Bool)
+    takes : (index : ℕ) (to_spawn : Bol)
         → index < 2
         → spare ≡ no_spare
         → ((found : ℕ → ℕ)
@@ -544,7 +544,7 @@ mod _ {processor : Processor} (build : Build processor) (id : ThreadId) (region 
         → IsShared now.memory (row.header operands).start
         → ((header : Bytes)
             → HasList now.memory (row.header operands) header
-            → HasNoFootprint now.memory row operands header)
+            → HasNoFotprint now.memory row operands header)
         → MirMove
     misunmaps :
         (pointer : Pointer) (size : ℕ) (next : Unit {0} → Computation) (callers : List Caller)

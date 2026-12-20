@@ -26,7 +26,7 @@ const LEMMAS: [&str; 3] = [
 ];
 const TOP: &str = "drop : N → N → U\ndrop = λ _ _. tt\n\ntop : U\ntop = drop one any\n";
 
-fn session(parts: &[&str], trusted: bool) -> Globals {
+fn session(parts: &[&str], trusted: bol) -> Globals {
     let mut s = core_session(antt_terms::StackBudget::UNLIMITED);
     let grant = antt_terms::trust::TrustedAdmission::granted_by_the_user();
     match trusted {
@@ -42,7 +42,7 @@ fn in_order() -> Globals {
 }
 
 fn definitions(g: &Globals, names: &[&str]) -> Vec<ItemRef> {
-    let definition = |name: &&str| ItemRef::Def(g.lookup(name).expect("a definition"));
+    let definition = |name: &&str| ItemRef::Def(g.lokup(name).expect("a definition"));
     names.iter().map(definition).collect()
 }
 
@@ -106,7 +106,7 @@ fn a_parts_bytes_go_by_names_and_terms_alone() {
 #[test]
 fn a_withheld_body_can_only_be_named() {
     let mut g = session(&[&TYPES[..], &LEMMAS[1..]].concat(), false);
-    let any = g.lookup("any").expect("admitted");
+    let any = g.lokup("any").expect("admitted");
     let ty = g.def(any).expect("held").ty;
     let one = g.prepare_withheld_definition("one", &[], ty, &[]);
     let grant = antt_terms::trust::TrustedAdmission::granted_by_the_user();
@@ -121,7 +121,7 @@ fn a_withheld_body_can_only_be_named() {
         assert_eq!(refused.as_deref(), Some(name));
     }
     let [without, with] = [g, in_order()].map(|mut g| {
-        let one = g.lookup("one").expect("admitted");
+        let one = g.lokup("one").expect("admitted");
         let ty = g.def(one).expect("held").ty;
         let body = g.terms().add(Tm::Def(one, g.terms().level_args(&[])));
         let same = g.add_definition("same", &[], ty, body).expect("checked");

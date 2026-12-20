@@ -4,19 +4,19 @@
 -- The processor counts bits from the lowest by halving, and MIR by testing each place.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bits use bit_at, count_places
 from RattleLemmas.Bits use count_leading_zeros, count_ones, count_trailing_zeros
-from RattleLemmas.Proofs.Bits.Counting use
+from RattleLemmas.Profs.Bits.Counting use
     count_leading_zeros_size, count_leading_zeros_unique, count_ones-le, count_ones_step,
     count_trailing_zeros-le
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc
-from native.Bool use eqb
+from RattleLemmas.Profs.Numbers use div-two-pow-suc
+from native.Bol use eqb
 from native.Nat use div-div-eq-div-mul, mod-add-div, mul_assoc, zero-div
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-from_lowest : (total : ℕ) (test later : ℕ → Bool)
+from_lowest : (total : ℕ) (test later : ℕ → Bol)
     → ((place : ℕ) → test (suc place) ≡ later place)
     → count_places (suc total) test ≡ cond (test 0) 1 0 + count_places total later
 from_lowest zero _ _ _ = refl
@@ -24,7 +24,7 @@ from_lowest (suc total) test later same =
     omega only
       (from_lowest total test later same, ap (λ it. let one : ℕ = cond it 1 0 in one) (same total))
 
-all_alike : (total : ℕ) (b : Bool) → count_places total (λ _. b) ≡ cond b total 0
+all_alike : (total : ℕ) (b : Bol) → count_places total (λ _. b) ≡ cond b total 0
 all_alike zero true = refl
 all_alike zero false = refl
 all_alike (suc total) true = omega only (all_alike total true)
@@ -38,7 +38,7 @@ same_ones (suc total) x is_small =
       from_lowest total (bit_at x) (bit_at (x / 2))
         λ place. ap (λ it. eqb (it % 2) 1) (div-two-pow-suc x place))
 
-abbrev pub is_above : (x place : ℕ) → Bool
+abbrev pub is_above : (x place : ℕ) → Bol
 is_above x place = eqb (x / 2 ^ place) 0
 
 pub same_leading : (total x : ℕ) → count_leading_zeros total x ≡ count_places total (is_above x)
@@ -55,7 +55,7 @@ same_leading (suc total) (suc n) =
       from_lowest total (is_above (suc n)) (is_above (suc n / 2))
         λ place. ap (λ it. eqb it 0) (div-two-pow-suc (suc n) place))
 
-abbrev pub is_under : (x place : ℕ) → Bool
+abbrev pub is_under : (x place : ℕ) → Bol
 is_under x place = eqb (x % 2 ^ (place + 1)) 0
 
 mod-double : (x k : ℕ) → x % (2 * k) ≡ x % 2 + 2 * (x / 2 % k)
@@ -111,6 +111,6 @@ wider_leading total more x is_small =
     count_leading_zeros_unique (total + more) x (count_leading_zeros total x + more) width
       (omega only adds_up) is_below is_tight
 
-pub few_places : (total : ℕ) (test : ℕ → Bool) → count_places total test ≤ total
+pub few_places : (total : ℕ) (test : ℕ → Bol) → count_places total test ≤ total
 few_places zero _ = omega
 few_places (suc total) test = grind_qf only (few_places total test)

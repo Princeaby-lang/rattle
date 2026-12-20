@@ -38,10 +38,10 @@
 -- ===----------------------------------------------------------------------===//
 -- Modified by Anthropic, 2026-12-14
 
--- What `power.rt` and `roots.rt` compute, operation by operation.
+-- What `power.rt` and `rots.rt` compute, operation by operation.
 use Prim.Native.Nat as Nat
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
-from Rattle.core.specs.Numbers.Elementary.Models.CubeTable use cube_roots
+from Rattle.core.specs.Numbers.Elementary.Models.CubeTable use cube_rots
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
 from Rattle.core.specs.Numbers.Elementary.Models.Exp use
     exp_of_large_product, growth, odd, per_step, power, whole
@@ -56,8 +56,8 @@ from RattleIeee.Convert use rounded
 from RattleIeee.Float use
     Float, Format, binary32, binary64, canonicalize, fin, is_sign_negative, with_sign
 from RattleIntegers.Integer use magnitude, negsuc, pos, ℤ
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use []
 from std.Option use Option, get_or, none, some
 from std.Path use ◌≡◌
@@ -81,7 +81,7 @@ logarithm x =
 abbrev pub shifted : D.Double → Float → Float
 shifted log y = mul_add log.0 (y * per_step) whole
 
-abbrev pub is_moderate : D.Double → Float → Bool
+abbrev pub is_moderate : D.Double → Float → Bol
 is_moderate log y = lt (abs (shifted log y - whole)) (lit 0x40ff7e8000000000)
 
 abbrev pub rest : D.Double → Float → Float
@@ -95,7 +95,7 @@ grown log y =
     let row = power (to_bits (shifted log y)) in
     mul_add row.0 (growth row.1 (rest log y) (rest log y)) row.0
 
-abbrev pub is_far : Float → Bool
+abbrev pub is_far : Float → Bol
 is_far x = lt (lit 0x4087700000000000) (abs x) && lt (abs x) (lit 0x7e37e43c8800759c)
 
 abbrev pub nearer_end : Float → Float
@@ -115,7 +115,7 @@ moderate_power bits y =
 unfoldable pub size_power : (x y : Float) → Float
 size_power x y = get_or (moderate_power (to_bits x) y) (exp_of_large_product (ln x) y)
 
-unfoldable pub is_whole : Float → Bool
+unfoldable pub is_whole : Float → Bol
 is_whole x = eq (to_whole toward_zero x) x
 
 unfoldable pub any_power : (x y : Float) → Float
@@ -136,7 +136,7 @@ powf x y = get_or (moderate_power (to_bits x) (canonicalize y)) (any_power x y)
 
 unfoldable pub cube_row : ℕ → Float × Float
 cube_row index =
-    let row = at_or cube_roots (Nat.◌%◌ index 96) [] in
+    let row = at_or cube_rots (Nat.◌%◌ index 96) [] in
     (canonicalize (at_or row 0 D.zero), canonicalize (at_or row 1 D.zero))
 
 unfoldable pub cube_parts : (bits bias : ℕ) → Float × Float
@@ -173,16 +173,16 @@ cbrt x =
         (normal_cbrt x (to_bits (canonicalize size * (lit 0x4350000000000000))) 664)
         (canonicalize x))
 
-abbrev pub root_and_rest : (long short : Float) → Float × Float
-root_and_rest long short =
+abbrev pub rot_and_rest : (long short : Float) → Float × Float
+rot_and_rest long short =
     let a = D.product long long in
     let b = D.product short short in
     let squares = D.fast_sum a.0 b.0 in
-    let root = sqrt squares.0 in (root, mul_add root (neg root) squares.0 + (squares.1 + a.1 + b.1))
+    let rot = sqrt squares.0 in (rot, mul_add rot (neg rot) squares.0 + (squares.1 + a.1 + b.1))
 
 unfoldable pub diagonal : (long short : Float) → Float
 diagonal long short =
-    let it = root_and_rest long short in mul_add it.1 (lit 0x3fe0000000000000 / it.0) it.0
+    let it = rot_and_rest long short in mul_add it.1 (lit 0x3fe0000000000000 / it.0) it.0
 
 unfoldable pub scaled_diagonal : (long short : Float) → Float
 scaled_diagonal long short =
@@ -219,7 +219,7 @@ power_of32 = power_of binary32
 abbrev pub power_of64 : Float → ℕ → Float
 power_of64 = power_of binary64
 
--- What is left of the loop gives this.
+-- What is left of the lop gives this.
 abbrev pub Squares : Format → (goal power square : Float) (rest : ℕ) → Type 0
 Squares f goal power square rest =
     (steps : ℕ) × Nat.◌≤◌ rest steps × (squaring f steps power square rest ≡ goal)

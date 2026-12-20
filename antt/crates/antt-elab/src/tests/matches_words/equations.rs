@@ -222,7 +222,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 Some(s.boxed("n")),
                 MatchEquationSolvesAcrossADimensionWithFaces {
                     cube: CubeOrigin::Constructor {
-                        constructor: Box::new(declared("loop"))
+                        constructor: Box::new(declared("lop"))
                     },
                     movable: vec![s.entry("z")],
                     at_a_record_type: false,
@@ -238,7 +238,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 Some(s.boxed("n")),
                 MatchEquationSolvesAcrossADimensionWithFaces {
                     cube: CubeOrigin::Constructor {
-                        constructor: Box::new(declared("loop"))
+                        constructor: Box::new(declared("lop"))
                     },
                     movable: vec![s.entry("z")],
                     at_a_record_type: true,

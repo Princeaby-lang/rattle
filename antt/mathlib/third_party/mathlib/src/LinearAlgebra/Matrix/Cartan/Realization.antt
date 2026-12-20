@@ -8,20 +8,20 @@
 -- Let `R` be an integral domain of characteristic zero, and let `M` and `N` be `R`-modules in
 -- perfect pairing. Then, given vectors r₁, r₂, …, rₗ in `M` and c₁, c₂, …, cₗ in `N`, the following
 -- two propositions are equivalent:
--- 1. The vectors `rᵢ`, `cᵢ` are the simple roots and coroots of a finite, reduced,
---    crystrallographic root pairing (i.e., a reduced root datum except we do not require `R ≡ ℤ`).
+-- 1. The vectors `rᵢ`, `cᵢ` are the simple rots and corots of a finite, reduced,
+--    crystrallographic rot pairing (i.e., a reduced rot datum except we do not require `R ≡ ℤ`).
 -- 2. The matrix whose (i, j) entry is the pairing of cⱼ with rᵢ is a finite-type Cartan matrix.
 --
--- The definition `RootPairing` formalizes item 1 above. Here we introduce
+-- The definition `RotPairing` formalizes item 1 above. Here we introduce
 -- `CartanMatrix.Realization` to formalize item 2.
 --
 -- ## Main definitions / results:
 --  * `CartanMatrix.Realization`: the definition of a realization of a Cartan matrix.
---  * `CartanMatrix.Realization.to_root_pairing`: the root pairing defined by a realization of a
+--  * `CartanMatrix.Realization.to_rot_pairing`: the rot pairing defined by a realization of a
 --    Cartan matrix.
 --  * `Matrix.IsFiniteCartan.to_realization`: a realization associated to an invertible Cartan
 --    matrix.
---  * `Matrix.IsFiniteCartan.to_root_pairing`: a reduced, irreducible, crystallographic root system
+--  * `Matrix.IsFiniteCartan.to_rot_pairing`: a reduced, irreducible, crystallographic rot system
 --    assocated to a Cartan matrix, with coefficients in any field of characteristic zero.
 
 use mathlib.Algebra.Algebra.Equiv.AlgEquiv
@@ -78,7 +78,7 @@ from mathlib.LinearAlgebra.Matrix.Dual use dot_product_equiv, dot_product_equiv_
 use mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs.Gl
 from mathlib.LinearAlgebra.PerfectPairing.Basic use
     LinearMap-IsPerfPair-encodes, LinearMap-flip-is_perf_pair
-from mathlib.LinearAlgebra.RootSystem.Defs use RootPairing
+from mathlib.LinearAlgebra.RotSystem.Defs use RotPairing
 from mathlib.LinearAlgebra.StdBasis use Module-Free-function
 use mathlib.Logic.Function.Basic.Bijective
 from mathlib.Prelude.Algebra use
@@ -332,27 +332,27 @@ mod RingHom where
   pub from mathlib.Data.Matrix.Basic.RingHom use map_matrix, map_matrix_apply
   pub from mathlib.LinearAlgebra.Matrix.Determinant.Basic.RingHom use map-det
 
-mod RootPairing where
-  pub from mathlib.LinearAlgebra.RootSystem.Defs.RootPairing use
-      IsRootSystem, coroot', coroot'-ne-zero, ne-zero
-  pub from mathlib.LinearAlgebra.RootSystem.Irreducible.RootPairing use
+mod RotPairing where
+  pub from mathlib.LinearAlgebra.RotSystem.Defs.RotPairing use
+      IsRotSystem, corot', corot'-ne-zero, ne-zero
+  pub from mathlib.LinearAlgebra.RotSystem.Irreducible.RotPairing use
       IsIrreducible, eq-top_of_mem-invt_submodule_of_forall_eq-univ
-  pub from mathlib.LinearAlgebra.RootSystem.IsValuedIn.RootPairing use IsCrystallographic
-  pub from mathlib.LinearAlgebra.RootSystem.Reduced.RootPairing use IsReduced
-  unfoldable pub from mathlib.LinearAlgebra.RootSystem.Basic.RootPairing use mk'
-  unfoldable pub from mathlib.LinearAlgebra.RootSystem.Defs.RootPairing use pairing
+  pub from mathlib.LinearAlgebra.RotSystem.IsValuedIn.RotPairing use IsCrystallographic
+  pub from mathlib.LinearAlgebra.RotSystem.Reduced.RotPairing use IsReduced
+  unfoldable pub from mathlib.LinearAlgebra.RotSystem.Basic.RotPairing use mk'
+  unfoldable pub from mathlib.LinearAlgebra.RotSystem.Defs.RotPairing use pairing
 
   pub mod IsIrreducible where
-    pub from mathlib.LinearAlgebra.RootSystem.Irreducible.RootPairing.IsIrreducible use mk'
+    pub from mathlib.LinearAlgebra.RotSystem.Irreducible.RotPairing.IsIrreducible use mk'
 
   pub mod IsReduced where
-    pub from mathlib.LinearAlgebra.RootSystem.Reduced.RootPairing.IsReduced use intro
+    pub from mathlib.LinearAlgebra.RotSystem.Reduced.RotPairing.IsReduced use intro
 
-  pub mod IsRootSystem where
-    pub from mathlib.LinearAlgebra.RootSystem.Defs.RootPairing.IsRootSystem use intro
+  pub mod IsRotSystem where
+    pub from mathlib.LinearAlgebra.RotSystem.Defs.RotPairing.IsRotSystem use intro
 
   pub mod IsValuedIn where
-    pub from mathlib.LinearAlgebra.RootSystem.IsValuedIn.RootPairing.IsValuedIn use intro
+    pub from mathlib.LinearAlgebra.RotSystem.IsValuedIn.RotPairing.IsValuedIn use intro
 
 mod Set where
   pub from mathlib.Basic.Finite.Defs.Set use Finite, to_finite
@@ -404,17 +404,17 @@ pub mod CartanMatrix where
       (M : Type μ) ⦃cM : Coded M⦄ (N : Type ν) ⦃cN : Coded N⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄
       ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄
       ⦃modRN : Module R N⦄ : Type (ℓ ⊔ κ ⊔ μ ⊔ ν) where
-    -- The simple roots.
-    pub s_root : n → M
-    -- The simple coroots.
-    pub s_coroot : n → N
+    -- The simple rots.
+    pub s_rot : n → M
+    -- The simple corots.
+    pub s_corot : n → N
     -- The Cartan matrix.
     pub matrix : Matrix n n ℤ
     pub is_cartan' : Matrix.IsFiniteCartan matrix
     -- The perfect pairing.
     pub pairing : M →ₗ⟨ R ⟩ N →ₗ⟨ R ⟩ R
     pub is_perf_pair' : LinearMap.IsPerfPair pairing
-    pub pairing_matrix' : (i j : n) → ⟦ pairing ⟧₂ (s_root i) (s_coroot j) ≐ ℤ↑ (⇓ matrix i j)
+    pub pairing_matrix' : (i j : n) → ⟦ pairing ⟧₂ (s_rot i) (s_corot j) ≐ ℤ↑ (⇓ matrix i j)
 
   pub mod Realization where
     mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {R : Type κ} ⦃cR : Coded R⦄ where
@@ -425,7 +425,7 @@ pub mod CartanMatrix where
         coded = hlevel (codes, ℤ_coded, Matrix.coded, LinearMap.coded)
 
         pub pairing_matrix : (r : Realization n R M N) (i j : n)
-            → ⟦ r.pairing ⟧₂ (r.s_root i) (r.s_coroot j) ≡ ℤ↑ (⇓ r.matrix i j)
+            → ⟦ r.pairing ⟧₂ (r.s_rot i) (r.s_corot j) ≡ ℤ↑ (⇓ r.matrix i j)
         pairing_matrix r i j = out_eq (r.pairing_matrix' i j)
 
         pub is_cartan : (r : Realization n R M N) → Matrix.IsFiniteCartan r.matrix
@@ -437,8 +437,8 @@ pub mod CartanMatrix where
         -- The realization obtained by interchanging the roles of `M` and `N`.
         unfoldable pub flip : (rl : Realization n R M N) → Realization n R N M
         flip rl = record {
-          s_root = rl.s_coroot;
-          s_coroot = rl.s_root;
+          s_rot = rl.s_corot;
+          s_corot = rl.s_rot;
           matrix = rl.matrix ᵀ;
           is_cartan' = Matrix.IsFiniteCartan.transpose rl.is_cartan';
           pairing = LinearMap.flip rl.pairing;
@@ -449,10 +449,10 @@ pub mod CartanMatrix where
               λ i j. rl.pairing_matrix' j i;
         }
 
-        pub lin_ind_s_root : (rl : Realization n R M N) ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄
-            → LinearIndependent R rl.s_root
+        pub lin_ind_s_rot : (rl : Realization n R M N) ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄
+            → LinearIndependent R rl.s_rot
         unfolding DFunLike.coe Equiv.refl Matrix.map Matrix.of Matrix.vec_mul dot_product
-        lin_ind_s_root rl = Fintype.LinearIndependent-iff.1 λ v hv.
+        lin_ind_s_rot rl = Fintype.LinearIndependent-iff.1 λ v hv.
             let f = Int.cast_ring_hom R in
             fun_ext⁻ (
               Matrix.eq-zero_of_vec_mul-eq-zero
@@ -460,7 +460,7 @@ pub mod CartanMatrix where
                   Int.cast-eq-zero.0
                     (sym (eq-int_cast f (Matrix.det rl.matrix)) ∙ RingHom.map-det f rl.matrix ∙ e)))
                 (fun_ext λ j.
-                  let p = λ (g : N →ₗ⟨ R ⟩ R). ⟦ g ⟧ (rl.s_coroot j) in
+                  let p = λ (g : N →ₗ⟨ R ⟩ R). ⟦ g ⟧ (rl.s_corot j) in
                   let e1 : Matrix.vec_mul v (⟦ RingHom.map_matrix {m = n} f ⟧ rl.matrix) j
                       ≡ ∑ (λ i. v i * ⟦ f ⟧ (⇓ rl.matrix i j)) =
                     rw (RingHom.map_matrix_apply f rl.matrix) refl in
@@ -468,43 +468,43 @@ pub mod CartanMatrix where
                   ∙ Finset.sum_congr refl (λ i _.
                     ap (v i *◌) (eq-int_cast f (⇓ rl.matrix i j) ∙ sym (pairing_matrix rl i j)))
                   ∙ sym (
-                      ap p (map-sum rl.pairing (λ i. v i • rl.s_root i) Finset.univ)
+                      ap p (map-sum rl.pairing (λ i. v i • rl.s_rot i) Finset.univ)
                       ∙ fun_ext⁻
-                          (LinearMap.coe-sum Finset.univ λ i. ⟦ rl.pairing ⟧ (v i • rl.s_root i))
-                          (rl.s_coroot j)
-                      ∙ Finset.sum_apply (rl.s_coroot j) Finset.univ
-                          (λ i. ⟦ ⟦ rl.pairing ⟧ (v i • rl.s_root i) ⟧)
+                          (LinearMap.coe-sum Finset.univ λ i. ⟦ rl.pairing ⟧ (v i • rl.s_rot i))
+                          (rl.s_corot j)
+                      ∙ Finset.sum_apply (rl.s_corot j) Finset.univ
+                          (λ i. ⟦ ⟦ rl.pairing ⟧ (v i • rl.s_rot i) ⟧)
                       ∙ Finset.sum_congr refl λ i _. ap p (
                           map-smul
                             ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class
                               {σ = RingHom.id R}⦄
-                            rl.pairing (v i) (rl.s_root i)))
+                            rl.pairing (v i) (rl.s_rot i)))
                   ∙ ap (λ (x : M). p (⟦ rl.pairing ⟧ x)) hv
                   ∙ ap p (map-zero {M = M} rl.pairing)))
 
       mod _ {μ ν} {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃ftn : Fintype n⦄
           ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
           ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) where
-        pub lin_ind_s_coroot :
-            ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → LinearIndependent R rl.s_coroot
+        pub lin_ind_s_corot :
+            ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → LinearIndependent R rl.s_corot
         unfolding flip
-        lin_ind_s_coroot = lin_ind_s_root (flip rl)
+        lin_ind_s_corot = lin_ind_s_rot (flip rl)
 
-        pub Injective-s_root : ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → Injective rl.s_root
-        Injective-s_root = LinearIndependent.injective (lin_ind_s_root rl)
+        pub Injective-s_rot : ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → Injective rl.s_rot
+        Injective-s_rot = LinearIndependent.injective (lin_ind_s_rot rl)
 
-        pub Injective-s_coroot : ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → Injective rl.s_coroot
-        Injective-s_coroot = LinearIndependent.injective lin_ind_s_coroot
+        pub Injective-s_corot : ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ → Injective rl.s_corot
+        Injective-s_corot = LinearIndependent.injective lin_ind_s_corot
 
-        pub pairing-s_root-s_coroot_self :
-            (i : n) → ⟦ rl.pairing ⟧₂ (rl.s_root i) (rl.s_coroot i) ≡ # 2
-        pairing-s_root-s_coroot_self i =
+        pub pairing-s_rot-s_corot_self :
+            (i : n) → ⟦ rl.pairing ⟧₂ (rl.s_rot i) (rl.s_corot i) ≡ # 2
+        pairing-s_rot-s_corot_self i =
             rw
               (pairing_matrix rl i i, Matrix.IsFiniteCartan.diag rl.is_cartan' i, Int.cast-of_nat 2)
 
         pub exist_Int-eq-pairing_of_mem-span-Int :
-            {x : M} (hx : x ∈ Submodule.span ℤ (Set.range rl.s_root)) {y : N}
-            (hy : y ∈ Submodule.span ℤ (Set.range rl.s_coroot))
+            {x : M} (hx : x ∈ Submodule.span ℤ (Set.range rl.s_rot)) {y : N}
+            (hy : y ∈ Submodule.span ℤ (Set.range rl.s_corot))
             → ∃ λ (z : ℤ). ⟦ rl.pairing ⟧₂ x y ≡ ℤ↑ z
         unfolding DFunLike.coe Set Set.range ◌∈ᵖ◌
         exist_Int-eq-pairing_of_mem-span-Int {x} hx {y} hy = dec (
@@ -551,10 +551,10 @@ pub mod CartanMatrix where
                   ∙ sym (Int.cast-mul {α = R} z w))))
               hx hy)
 
-        -- The reflection associated to a simple root.
+        -- The reflection associated to a simple rot.
         unfoldable pub reflection : (i : n) → M ≃ₗ⟨ R ⟩ M
         unfolding DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ
-        reflection i = Module.reflection {f = ⟦ LinearMap.flip rl.pairing ⟧ (rl.s_coroot i)} (
+        reflection i = Module.reflection {f = ⟦ LinearMap.flip rl.pairing ⟧ (rl.s_corot i)} (
             in_eq (
               out_eq (rl.pairing_matrix' i i)
               ∙ rw (Matrix.IsFiniteCartan.diag rl.is_cartan' i, Int.cast-of_nat)))
@@ -562,12 +562,12 @@ pub mod CartanMatrix where
       mod _ {μ ν} {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃ftn : Fintype n⦄
           ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
           ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) (i : n) where
-        -- The reflection associated to a simple coroot.
+        -- The reflection associated to a simple corot.
         unfoldable pub coreflection : N ≃ₗ⟨ R ⟩ N
         coreflection = reflection (flip rl) i
 
         pub reflection_apply :
-            (x : M) → ⟦ reflection rl i ⟧ x ≡ x - ⟦ rl.pairing ⟧₂ x (rl.s_coroot i) • rl.s_root i
+            (x : M) → ⟦ reflection rl i ⟧ x ≡ x - ⟦ rl.pairing ⟧₂ x (rl.s_corot i) • rl.s_rot i
         unfolding reflection DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ
         reflection_apply x = Module.reflection_apply x (
             in_eq (
@@ -578,7 +578,7 @@ pub mod CartanMatrix where
           ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
           ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) (i : n) where
         pub coreflection_apply :
-            (y : N) → ⟦ coreflection rl i ⟧ y ≡ y - ⟦ rl.pairing ⟧₂ (rl.s_root i) y • rl.s_coroot i
+            (y : N) → ⟦ coreflection rl i ⟧ y ≡ y - ⟦ rl.pairing ⟧₂ (rl.s_rot i) y • rl.s_corot i
         unfolding coreflection flip DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ
         coreflection_apply y = reflection_apply (flip rl) i y
 
@@ -604,13 +604,13 @@ pub mod CartanMatrix where
         unfolding flip
         flip-pairing = refl
 
-        pub flip-s_root : (flip rl).s_root ≡ rl.s_coroot
+        pub flip-s_rot : (flip rl).s_rot ≡ rl.s_corot
         unfolding flip
-        flip-s_root = refl
+        flip-s_rot = refl
 
-        pub flip-s_coroot : (flip rl).s_coroot ≡ rl.s_root
+        pub flip-s_corot : (flip rl).s_corot ≡ rl.s_rot
         unfolding flip
-        flip-s_coroot = refl
+        flip-s_corot = refl
 
         pub flip-reflection : (i : n) → reflection (flip rl) i ≡ coreflection rl i
         unfolding coreflection
@@ -621,23 +621,23 @@ pub mod CartanMatrix where
             Matrix.of Matrix.transpose
         flip-coreflection i = refl
 
-        pub eq_iff_forall_pairing-s_root-eq :
+        pub eq_iff_forall_pairing-s_rot-eq :
             ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ {y₁ y₂ : N}
-            (hy : y₁ - y₂ ∈ Submodule.span R (Set.range rl.s_coroot))
+            (hy : y₁ - y₂ ∈ Submodule.span R (Set.range rl.s_corot))
             → y₁ ≡ y₂
-              ↔ ((i : n) → ⟦ rl.pairing ⟧₂ (rl.s_root i) y₁ ≡ ⟦ rl.pairing ⟧₂ (rl.s_root i) y₂)
-        eq_iff_forall_pairing-s_root-eq hy = (λ h i. ap (λ y. ⟦ rl.pairing ⟧₂ (rl.s_root i) y) h,
+              ↔ ((i : n) → ⟦ rl.pairing ⟧₂ (rl.s_rot i) y₁ ≡ ⟦ rl.pairing ⟧₂ (rl.s_rot i) y₂)
+        eq_iff_forall_pairing-s_rot-eq hy = (λ h i. ap (λ y. ⟦ rl.pairing ⟧₂ (rl.s_rot i) y) h,
             λ h. sub-eq-zero.0 (
               obtain ((Submodule.mem-span-range_iff_exists_fun R).0 hy) λ c hc.
                 sym hc
                 ∙ Finset.sum_congr refl (λ j _.
-                  ap (◌• rl.s_coroot j) (
+                  ap (◌• rl.s_corot j) (
                     fun_ext⁻
                       (Matrix.eq-zero_of_mul_vec-eq-zero hdet (
                         fun_ext λ i.
                           row1 c i
                           ∙ row2 c i
-                          ∙ ap (λ y. ⟦ rl.pairing ⟧₂ (rl.s_root i) y) hc
+                          ∙ ap (λ y. ⟦ rl.pairing ⟧₂ (rl.s_rot i) y) hc
                           ∙ map-sub _ _ _
                           ∙ sub-eq-zero.1 (h i)))
                       j)
@@ -663,13 +663,13 @@ pub mod CartanMatrix where
 
             row2 : (c : n → R) (i : n)
                 → ∑ (λ j. ⟦ Int.cast_ring_hom R ⟧ (⇓ rl.matrix i j) * c j)
-                  ≡ ⟦ rl.pairing ⟧₂ (rl.s_root i) (∑ λ j. c j • rl.s_coroot j)
+                  ≡ ⟦ rl.pairing ⟧₂ (rl.s_rot i) (∑ λ j. c j • rl.s_corot j)
             row2 c i = rw map-sum (
                 Finset.sum_congr refl λ j _.
                   ap (◌* c j) (eq-int_cast (Int.cast_ring_hom R) _ ∙ sym (pairing_matrix rl i j))
                   ∙ mul_comm _ _
                   ∙ sym (
-                      LinearMap.map-smul (⟦ rl.pairing ⟧ (rl.s_root i)) (c j) (rl.s_coroot j)
+                      LinearMap.map-smul (⟦ rl.pairing ⟧ (rl.s_rot i)) (c j) (rl.s_corot j)
                       ∙ smul-eq-mul _ _))
 
         pub pairing-reflection_left : (i : n) (x : M) (y : N)
@@ -677,23 +677,23 @@ pub mod CartanMatrix where
               ≡ ⟦ rl.pairing ⟧₂ x (⟦ coreflection rl i ⟧ y)
         unfolding DFunLike.coe
         pairing-reflection_left i x y =
-            let a = ⟦ rl.pairing ⟧₂ x (rl.s_coroot i) in
-            let b = ⟦ rl.pairing ⟧₂ (rl.s_root i) y in
+            let a = ⟦ rl.pairing ⟧₂ x (rl.s_corot i) in
+            let b = ⟦ rl.pairing ⟧₂ (rl.s_rot i) y in
             ap (λ v. ⟦ rl.pairing ⟧₂ v y) (reflection_apply rl i x)
             ∙ ap (λ f. ⟦ f ⟧ y)
-                (map-sub rl.pairing x (a • rl.s_root i)
+                (map-sub rl.pairing x (a • rl.s_rot i)
                   ∙ ap (λ g. ⟦ rl.pairing ⟧ x - g)
                       (map-smul
                         ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id R}⦄
-                        rl.pairing a (rl.s_root i)))
+                        rl.pairing a (rl.s_rot i)))
             ∙ ap (λ r. ⟦ rl.pairing ⟧₂ x y - r) (mul_comm a b)
             ∙ sym (
                 ap (λ v. ⟦ rl.pairing ⟧₂ x v) (coreflection_apply rl i y)
-                ∙ map-sub (⟦ rl.pairing ⟧ x) y (b • rl.s_coroot i)
+                ∙ map-sub (⟦ rl.pairing ⟧ x) y (b • rl.s_corot i)
                 ∙ ap (λ r. ⟦ rl.pairing ⟧₂ x y - r)
                     (map-smul
                       ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id R}⦄
-                      (⟦ rl.pairing ⟧ x) b (rl.s_coroot i)))
+                      (⟦ rl.pairing ⟧ x) b (rl.s_corot i)))
 
         pub pairing-reflection-coreflection : (i : n) (x : M) (y : N)
             → ⟦ rl.pairing ⟧₂ (⟦ reflection rl i ⟧ x) (⟦ coreflection rl i ⟧ y)
@@ -832,24 +832,24 @@ pub mod CartanMatrix where
                   Prod.snd-mul {N = N ≃ₗ⟨ R ⟩ N} _, hu, hv))
                 hw x y
 
-          pub MapsTo-span-Int-range-s_root :
+          pub MapsTo-span-Int-range-s_rot :
               {w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)} (hw : w ∈ weyl_group rl)
               → MapsTo
                   ⟦ w.0 ⟧
-                  ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧
-                  ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧
+                  ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧
+                  ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧
           unfolding DFunLike.coe LinearEquiv.refl LinearEquiv.trans ◌∈ᵖ◌ ◌≤ᵖ◌
-          MapsTo-span-Int-range-s_root {w} hw =
+          MapsTo-span-Int-range-s_rot {w} hw =
               weyl_group-induction rl
                 {pred = λ w _. El (
-                  MapsToᵖ (DFunLike.coe w.0) ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧
-                    ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧)}
+                  MapsToᵖ (DFunLike.coe w.0) ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧
+                    ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧)}
                 (λ i. MapsTo.fold λ x hx.
                   obtain
-                    (exist_Int-eq-pairing_of_mem-span-Int rl {x = x} (dec hx) {y = rl.s_coroot i}
+                    (exist_Int-eq-pairing_of_mem-span-Int rl {x = x} (dec hx) {y = rl.s_corot i}
                       (dec (Set.Subset.unfold Submodule.subset-span _ (Set.mem-range_self i))))
                     λ z hz.
-                      let m : x - z • rl.s_root i ∈ Submodule.span ℤ (Set.range rl.s_root) =
+                      let m : x - z • rl.s_rot i ∈ Submodule.span ℤ (Set.range rl.s_rot) =
                         sub-mem (dec hx) (
                           Submodule.smul-mem _ z (
                             dec (
@@ -863,7 +863,7 @@ pub mod CartanMatrix where
               {d : n → ℤ} (hd : Matrix.IsSymm (rl.matrix *ₘ Matrix.diagonal d))
               {w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)} (hw : w ∈ weyl_group rl) (c : n → ℤ)
               → ∃ λ (c' : n → ℤ).
-                ⟦ w.0 ⟧ (∑ λ (j : n). c j • rl.s_root j) ≡ ∑ (λ (j : n). c' j • rl.s_root j)
+                ⟦ w.0 ⟧ (∑ λ (j : n). c j • rl.s_rot j) ≡ ∑ (λ (j : n). c' j • rl.s_rot j)
                 × c' ⬝ᵥ (rl.matrix *ₘ Matrix.diagonal d) *ᵥ c'
                   ≡ c ⬝ᵥ (rl.matrix *ₘ Matrix.diagonal d) *ᵥ c
           exists_zsum-eq_of_mem-weyl_group {d} hd hw c =
@@ -871,7 +871,7 @@ pub mod CartanMatrix where
                 {pred = λ g _.
                   (c : n → ℤ)
                   → ∃ λ (c' : n → ℤ).
-                    ⟦ g.0 ⟧ (∑ λ j. c j • rl.s_root j) ≡ ∑ (λ j. c' j • rl.s_root j)
+                    ⟦ g.0 ⟧ (∑ λ j. c j • rl.s_rot j) ≡ ∑ (λ j. c' j • rl.s_rot j)
                     × c' ⬝ᵥ (rl.matrix *ₘ Matrix.diagonal d) *ᵥ c'
                       ≡ c ⬝ᵥ (rl.matrix *ₘ Matrix.diagonal d) *ᵥ c}
                 (λ i c. ∣ (c - Pi.single₁ i (∑ λ k. c k * ⇓ rl.matrix k i), (mem1 i c _ refl,
@@ -905,42 +905,42 @@ pub mod CartanMatrix where
                   ∙ sym (Finset.sum-mul Finset.univ (λ k. x k * ⇓ rl.matrix k i) (d i))
 
               hpj : (i : n) (c : n → ℤ) (j : n)
-                  → ⟦ ⟦ rl.pairing ⟧ (c j • rl.s_root j) ⟧ (rl.s_coroot i)
+                  → ⟦ ⟦ rl.pairing ⟧ (c j • rl.s_rot j) ⟧ (rl.s_corot i)
                     ≡ ℤ↑ (c j * ⇓ rl.matrix j i)
               hpj i c j =
-                  ap {A = N →ₗ⟨ R ⟩ R} (λ f. ⟦ f ⟧ (rl.s_coroot i))
-                    (ap (λ v. ⟦ rl.pairing ⟧ v) (sym (Int.cast-smul-eq-zsmul R (c j) (rl.s_root j)))
-                      ∙ LinearMap.map-smul rl.pairing (ℤ↑ {R = R} (c j)) (rl.s_root j))
-                  ∙ LinearMap.smul_apply (ℤ↑ {R = R} (c j)) (⟦ rl.pairing ⟧ (rl.s_root j))
-                      (rl.s_coroot i)
+                  ap {A = N →ₗ⟨ R ⟩ R} (λ f. ⟦ f ⟧ (rl.s_corot i))
+                    (ap (λ v. ⟦ rl.pairing ⟧ v) (sym (Int.cast-smul-eq-zsmul R (c j) (rl.s_rot j)))
+                      ∙ LinearMap.map-smul rl.pairing (ℤ↑ {R = R} (c j)) (rl.s_rot j))
+                  ∙ LinearMap.smul_apply (ℤ↑ {R = R} (c j)) (⟦ rl.pairing ⟧ (rl.s_rot j))
+                      (rl.s_corot i)
                   ∙ smul-eq-mul _ _
                   ∙ ap (λ r. ℤ↑ {R = R} (c j) * r) (pairing_matrix rl j i)
                   ∙ sym (Int.cast-mul (c j) (⇓ rl.matrix j i))
 
               hp : (i : n) (c : n → ℤ)
-                  → ⟦ rl.pairing ⟧₂ (∑ λ j. c j • rl.s_root j) (rl.s_coroot i)
+                  → ⟦ rl.pairing ⟧₂ (∑ λ j. c j • rl.s_rot j) (rl.s_corot i)
                     ≡ ℤ↑ (∑ λ k. c k * ⇓ rl.matrix k i)
               hp i c =
-                  ap {A = N →ₗ⟨ R ⟩ R} (λ f. ⟦ f ⟧ (rl.s_coroot i))
-                    (map-sum rl.pairing (λ j. c j • rl.s_root j) Finset.univ)
-                  ∙ fun_ext⁻ (LinearMap.coe-sum Finset.univ λ j. ⟦ rl.pairing ⟧ (c j • rl.s_root j))
-                      (rl.s_coroot i)
-                  ∙ Finset.sum_apply (rl.s_coroot i) Finset.univ
-                      (λ j. ⟦ ⟦ rl.pairing ⟧ (c j • rl.s_root j) ⟧)
+                  ap {A = N →ₗ⟨ R ⟩ R} (λ f. ⟦ f ⟧ (rl.s_corot i))
+                    (map-sum rl.pairing (λ j. c j • rl.s_rot j) Finset.univ)
+                  ∙ fun_ext⁻ (LinearMap.coe-sum Finset.univ λ j. ⟦ rl.pairing ⟧ (c j • rl.s_rot j))
+                      (rl.s_corot i)
+                  ∙ Finset.sum_apply (rl.s_corot i) Finset.univ
+                      (λ j. ⟦ ⟦ rl.pairing ⟧ (c j • rl.s_rot j) ⟧)
                   ∙ ap ∑◌ (fun_ext (hpj i c))
                   ∙ sym (Int.cast-sum Finset.univ λ k. c k * ⇓ rl.matrix k i)
 
               mem1 : (i : n) (c : n → ℤ) (t : ℤ)
                   → t ≡ ∑ (λ k. c k * ⇓ rl.matrix k i)
-                  → ⟦ reflection rl i ⟧ (∑ λ j. c j • rl.s_root j)
-                    ≡ ∑ λ j. (c - Pi.single₁ i t) j • rl.s_root j
+                  → ⟦ reflection rl i ⟧ (∑ λ j. c j • rl.s_rot j)
+                    ≡ ∑ λ j. (c - Pi.single₁ i t) j • rl.s_rot j
               mem1 i c t ht =
-                  rw (reflection_apply rl i (∑ λ j. c j • rl.s_root j), hp i c, ← ht,
-                      Int.cast-smul-eq-zsmul R t (rl.s_root i),
-                      ← Fintype.sum-single-smul rl.s_root t i,
-                      ← Finset.sum-sub_distrib (λ j. c j • rl.s_root j)
-                        λ j. Pi.single₁ i t j • rl.s_root j)
-                    (ap ∑◌ (fun_ext λ j. sym (sub-smul (c j) (Pi.single₁ i t j) (rl.s_root j))))
+                  rw (reflection_apply rl i (∑ λ j. c j • rl.s_rot j), hp i c, ← ht,
+                      Int.cast-smul-eq-zsmul R t (rl.s_rot i),
+                      ← Fintype.sum-single-smul rl.s_rot t i,
+                      ← Finset.sum-sub_distrib (λ j. c j • rl.s_rot j)
+                        λ j. Pi.single₁ i t j • rl.s_rot j)
+                    (ap ∑◌ (fun_ext λ j. sym (sub-smul (c j) (Pi.single₁ i t j) (rl.s_rot j))))
 
               mem2 : (i : n) (c : n → ℤ) (t : ℤ)
                   → t ≡ ∑ (λ k. c k * ⇓ rl.matrix k i)
@@ -958,11 +958,11 @@ pub mod CartanMatrix where
                       mv u i, ← ht, e, Matrix.IsFiniteCartan.diag (is_cartan rl) i)
                     (by_ring (reify terms) tt)
 
-          pub Finite-set_of-mem-weyl_group_apply_s_root : Set.Finite (
+          pub Finite-set_of-mem-weyl_group_apply_s_rot : Set.Finite (
               set_of λ (x : M). ∃ᵖ λ (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)).
-                w ∈ᵖ weyl_group rl ∧ᵖ ∃ᵖ λ (i : n). ⟦ w.0 ⟧ (rl.s_root i) ≡ᵖ x)
+                w ∈ᵖ weyl_group rl ∧ᵖ ∃ᵖ λ (i : n). ⟦ w.0 ⟧ (rl.s_rot i) ≡ᵖ x)
           unfolding Matrix.diag Matrix.trace Nat.Subtype.denumerable Set Set.image ◌∈ᵖ◌ ◌≤ᵖ◌
-          Finite-set_of-mem-weyl_group_apply_s_root =
+          Finite-set_of-mem-weyl_group_apply_s_rot =
               obtain
                 (Matrix.IsFiniteCartan.exists_PosDef
                   (Matrix.IsFiniteCartan.transpose rl.is_cartan'))
@@ -972,13 +972,13 @@ pub mod CartanMatrix where
                     Matrix.PosDef.transpose_iff.0
                       (rw (Matrix.transpose-mul rl.matrix, Matrix.diagonal-transpose d) hS) in
                   Set.Finite.subset
-                    (Set.Finite.image (λ c. ∑ λ (j : n). c j • rl.s_root j)
+                    (Set.Finite.image (λ c. ∑ λ (j : n). c j • rl.s_rot j)
                       (Matrix.PosDef.Finite-set_of_pred-dot_product-mul_vec-le hS'
                         (Matrix.trace S)))
                     (dec (
                       Set.Subset.fold λ a a'.
                         obtain {α = (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)}
-                          {P = λ w. w ∈ weyl_group rl × ∃ λ i. ⟦ w.0 ⟧ (rl.s_root i) ≡ a} (dec a')
+                          {P = λ w. w ∈ weyl_group rl × ∃ λ i. ⟦ w.0 ⟧ (rl.s_rot i) ≡ a} (dec a')
                           λ w (hw, e). obtain e λ i h. rw (← h) (
                             obtain
                               (exists_zsum-eq_of_mem-weyl_group
@@ -1000,35 +1000,35 @@ pub mod CartanMatrix where
                                     (in_eq (
                                       sym hc
                                       ∙ ap (DFunLike.coe w.0) (
-                                          Fintype.sum-single-smul {R = ℤ} rl.s_root 𝟙 i
+                                          Fintype.sum-single-smul {R = ℤ} rl.s_rot 𝟙 i
                                           ∙ one-smul ℤ _))))))))
 
-          pub eq_of_mem-weyl_group_of_forall_apply_s_root-eq :
+          pub eq_of_mem-weyl_group_of_forall_apply_s_rot-eq :
               ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ {w₁ w₂ : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)}
               (hw₁ : w₁ ∈ weyl_group rl) (hw₂ : w₂ ∈ weyl_group rl)
-              (h : (i : n) → ⟦ w₁.0 ⟧ (rl.s_root i) ≡ ⟦ w₂.0 ⟧ (rl.s_root i))
+              (h : (i : n) → ⟦ w₁.0 ⟧ (rl.s_rot i) ≡ ⟦ w₂.0 ⟧ (rl.s_rot i))
               → w₁ ≡ w₂
           unfolding DFunLike.coe LinearEquiv.refl LinearEquiv.trans ◌∈ᵖ◌ ◌≤ᵖ◌
-          eq_of_mem-weyl_group_of_forall_apply_s_root-eq {w₁} {w₂} hw₁ hw₂ h = sym (
+          eq_of_mem-weyl_group_of_forall_apply_s_rot-eq {w₁} {w₂} hw₁ hw₂ h = sym (
               inv-mul-eq-one.0 (
                 one_of (w₂ ⁻¹ * w₁)
                   (mul-mem (inv-mem ⦃i = GroupSubgroup.SubgroupClass-to_inv_mem_class⦄ hw₂) hw₁)
                   λ i.
                     ap ⟦ LinearEquiv.symm w₂.0 ⟧ (h i)
-                    ∙ LinearEquiv.symm_apply_apply w₂.0 (rl.s_root i)))
+                    ∙ LinearEquiv.symm_apply_apply w₂.0 (rl.s_rot i)))
             where
               one_n : (z : N) → ⟦ (𝟙 {α = (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)}).1 ⟧ z ≡ z
               one_n z = refl
 
               fix_n :
                   (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)) (hw : w ∈ weyl_group rl)
-                  (hw' : (i : n) → ⟦ w.0 ⟧ (rl.s_root i) ≡ rl.s_root i) (y : N)
+                  (hw' : (i : n) → ⟦ w.0 ⟧ (rl.s_rot i) ≡ rl.s_rot i) (y : N)
                   → ⟦ w.1 ⟧ y ≡ y
               fix_n w hw hw' y =
-                  (eq_iff_forall_pairing-s_root-eq rl (
+                  (eq_iff_forall_pairing-s_rot-eq rl (
                       weyl_group-induction rl
                         {pred = λ g _.
-                          (z : N) → ⟦ g.1 ⟧ z - z ∈ Submodule.span R (Set.range rl.s_coroot)}
+                          (z : N) → ⟦ g.1 ⟧ z - z ∈ Submodule.span R (Set.range rl.s_corot)}
                         (λ i z.
                           rw (coreflection_apply rl i z, sub-sub_cancel_left z _)
                             (neg-mem_iff.1 (
@@ -1040,11 +1040,11 @@ pub mod CartanMatrix where
                         hw y)).1
                     λ i.
                       ap (λ z. ⟦ rl.pairing ⟧₂ z (⟦ w.1 ⟧ y)) (sym (hw' i))
-                      ∙ pairing_apply_apply_of_mem_weyl hw (rl.s_root i) y
+                      ∙ pairing_apply_apply_of_mem_weyl hw (rl.s_rot i) y
 
               one_of :
                   (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)) (hw : w ∈ weyl_group rl)
-                  (hw' : (i : n) → ⟦ w.0 ⟧ (rl.s_root i) ≡ rl.s_root i)
+                  (hw' : (i : n) → ⟦ w.0 ⟧ (rl.s_rot i) ≡ rl.s_rot i)
                   → w ≡ 𝟙
               one_of w hw hw' =
                   Prod.ext
@@ -1066,15 +1066,15 @@ pub mod CartanMatrix where
             → Finite (↥ (weyl_group ⦃dn = dn⦄ rl))
         unfolding ◌≤ᵖ◌
         finite_subtype_prod {dn} rl =
-            let f : ↥ (weyl_group ⦃dn = _⦄ rl) → n → M = λ w i. ⟦ w.0.0 ⟧ (rl.s_root i) in
+            let f : ↥ (weyl_group ⦃dn = _⦄ rl) → n → M = λ w i. ⟦ w.0.0 ⟧ (rl.s_rot i) in
             let hinj : Injective f = Injective.fold λ w w' e.
               Subtype.ext (
-                eq_of_mem-weyl_group_of_forall_apply_s_root-eq ⦃dn = dn⦄ rl w.1 w'.1
+                eq_of_mem-weyl_group_of_forall_apply_s_rot-eq ⦃dn = dn⦄ rl w.1 w'.1
                   (fun_ext⁻ e)) in
             Set.Finite.univ_iff.0 (
               Set.Finite.of_Finite-image
                 (Set.Finite.subset
-                  (Set.Finite.pi λ _. Finite-set_of-mem-weyl_group_apply_s_root ⦃dn = dn⦄ rl)
+                  (Set.Finite.pi λ _. Finite-set_of-mem-weyl_group_apply_s_rot ⦃dn = dn⦄ rl)
                   (dec (
                     Set.Subset.fold λ g hg. obtain ((Set.mem-image f Set.univ g).0 hg) λ w hw.
                       Set.mem-pi.1 λ i _.
@@ -1082,8 +1082,8 @@ pub mod CartanMatrix where
                           (in_ex w.0 (in_and w.1 (in_ex i (in_eq (fun_ext⁻ hw.1 i))))))))
                 (Injective.inj_on hinj))
 
-        -- Taking the Weyl-group orbits of all (simple root, simple coroot) pairs, yields a natural
-        -- indexing set for the roots and coroots for the root pairing corresponding to a
+        -- Taking the Weyl-group orbits of all (simple rot, simple corot) pairs, yields a natural
+        -- indexing set for the rots and corots for the rot pairing corresponding to a
         -- realization.
         unfoldable pub idx :
             ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
@@ -1091,40 +1091,40 @@ pub mod CartanMatrix where
             → Set (M × N)
         idx rl = set_of λ x. ∃ᵖ λ (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)).
             w ∈ᵖ weyl_group rl
-            ∧ᵖ ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_root i), ⟦ w.1 ⟧ (rl.s_coroot i)) ≡ᵖ x
+            ∧ᵖ ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_rot i), ⟦ w.1 ⟧ (rl.s_corot i)) ≡ᵖ x
 
       mod _ {μ ν} {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃ftn : Fintype n⦄ where
         mod _ ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
             ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) where
           pub idx-eq-smul :
               idx rl
-              ≡ Set.univ {α = ↥ (weyl_group rl)} • Set.range (Function.prod rl.s_root rl.s_coroot)
+              ≡ Set.univ {α = ↥ (weyl_group rl)} • Set.range (Function.prod rl.s_rot rl.s_corot)
           unfolding idx Function.prod
           idx-eq-smul =
               let W = weyl_group rl in
               let T = (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N) in
               Set.ext λ x.
                 let Q =
-                  λ (w : T). ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_root i), ⟦ w.1 ⟧ (rl.s_coroot i)) ≡ᵖ x in
+                  λ (w : T). ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_rot i), ⟦ w.1 ⟧ (rl.s_corot i)) ≡ᵖ x in
                 let F : ↥ W → M × N → M × N = λ a b. (⟦ a.0.0 ⟧ b.0, ⟦ a.0.1 ⟧ b.1) in
                 unfold Set ◌∈ᵖ◌ in
                 iff_by (
                   simp (Prod.existsᵖ {p = λ (w : T). w ∈ᵖ W ∧ᵖ Q w},
                     Set.mem-image2ᵖ {f = F} {c = x}, λ (a : ↥ W). Set.mem-univᵖ a,
-                    λ (b : M × N). Set.mem-rangeᵖ {f = Function.prod rl.s_root rl.s_coroot} {x = b},
+                    λ (b : M × N). Set.mem-rangeᵖ {f = Function.prod rl.s_rot rl.s_corot} {x = b},
                     λ (a : ↥ W).
                       exists_exists_eq-andᵖ {p = λ (b : M × N). F a b ≡ᵖ x}
-                        {f = λ (i : n). (rl.s_root i, rl.s_coroot i)},
+                        {f = λ (i : n). (rl.s_rot i, rl.s_corot i)},
                     λ (a : ↥ W). out_eq {a = ⊤ᵖ ∧ᵖ Q a.0} {b = Q a.0} (by_tauto (reify prop) tt),
                     Subtype.existsᵖ {p = Membership.memᵖ W} {q = λ (y : ↥ W). Q y.0},
                     λ (a : T). exists_propᵖ {b = Q a} {a = a ∈ᵖ W}))
 
           pub mk-mem-idx : {w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)} (hw : w ∈ weyl_group rl) (i : n)
-              → （ ⟦ w.0 ⟧ (rl.s_root i) ， ⟦ w.1 ⟧ (rl.s_coroot i) ） ∈ idx rl
+              → （ ⟦ w.0 ⟧ (rl.s_rot i) ， ⟦ w.1 ⟧ (rl.s_corot i) ） ∈ idx rl
           unfolding idx Set Set.Unwrapᵖ ◌∈ᵖ◌
           mk-mem-idx {w} hw i = in_ex w (in_and hw (in_ex i in_refl))
 
-          pub s_pair-mem-idx : (i : n) → （ rl.s_root i ， rl.s_coroot i ） ∈ idx rl
+          pub s_pair-mem-idx : (i : n) → （ rl.s_rot i ， rl.s_corot i ） ∈ idx rl
           unfolding DFunLike.coe LinearEquiv.refl
           s_pair-mem-idx i = mk-mem-idx (one-mem _) i
 
@@ -1140,7 +1140,7 @@ pub mod CartanMatrix where
           unfolding flip idx Set Set.image ◌∈ᵖ◌
           flip-idx = Set.ext λ x.
               (λ a. obtain (out_ex a) λ w hw. obtain (out_ex (hw ⬝₁)) λ i h.
-                  in_ex (⟦ w.1 ⟧ (rl.s_root i), ⟦ w.0 ⟧ (rl.s_coroot i))
+                  in_ex (⟦ w.1 ⟧ (rl.s_rot i), ⟦ w.0 ⟧ (rl.s_corot i))
                     (in_and (mk-mem-idx ((mem-flip_weyl rl).0 (hw ⬝₀)) i) h),
                 λ a. obtain (out_ex a) λ p hp. obtain (out_ex (hp ⬝₀)) λ w hw.
                   obtain (out_ex (hw ⬝₁)) λ i h.
@@ -1159,8 +1159,8 @@ pub mod CartanMatrix where
 
           pub idx-subset-span-Int-sprod-span-Int :
               idx rl
-              ⊆ ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧
-                ×ˢ ⟦ Submodule.span ℤ (Set.range rl.s_coroot) ⟧
+              ⊆ ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧
+                ×ˢ ⟦ Submodule.span ℤ (Set.range rl.s_corot) ⟧
           unfolding flip idx Set Set.prod ◌∈ᵖ◌ ◌≤ᵖ◌
           idx-subset-span-Int-sprod-span-Int = dec (
               Set.Subset.fold λ p a. obtain (out_ex a) λ w hw. obtain (out_ex (hw ⬝₁)) λ i h.
@@ -1168,10 +1168,10 @@ pub mod CartanMatrix where
                 rw (← out_eq h) (
                   dec (
                     in_and
-                      (MapsTo.unfold (MapsTo-span-Int-range-s_root rl k) _
+                      (MapsTo.unfold (MapsTo-span-Int-range-s_rot rl k) _
                         (Set.Subset.unfold Submodule.subset-span _ (Set.mem-range_self i)))
                       (MapsTo.unfold
-                        (MapsTo-span-Int-range-s_root (flip rl) {w = (w.1, w.0)}
+                        (MapsTo-span-Int-range-s_rot (flip rl) {w = (w.1, w.0)}
                           ((mem-flip_weyl rl).1 k))
                         _ (Set.Subset.unfold Submodule.subset-span _ (Set.mem-range_self i))))))
 
@@ -1184,8 +1184,8 @@ pub mod CartanMatrix where
             let instance idn = dn in
             Set.Finite.to_subtype (
               Set.Finite.subset
-                (Set.Finite.prod (Finite-set_of-mem-weyl_group_apply_s_root rl)
-                  (Finite-set_of-mem-weyl_group_apply_s_root (flip rl)))
+                (Set.Finite.prod (Finite-set_of-mem-weyl_group_apply_s_rot rl)
+                  (Finite-set_of-mem-weyl_group_apply_s_rot (flip rl)))
                 (dec (
                   Set.Subset.fold λ a a'. obtain (out_ex a') λ w hw. obtain (out_ex (hw ⬝₁)) λ i h.
                     rw (← out_eq h) (
@@ -1202,7 +1202,7 @@ pub mod CartanMatrix where
           unfolding DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ
           reflection_pair-flip-pairing-eq-two hp = in_eq (pairing-fst-snd rl hp)
 
-          -- The (co)reflection determined by a root / coroot pair.
+          -- The (co)reflection determined by a rot / corot pair.
           unfoldable pub reflection_pair :
               {p : M × N} (hp : p ∈ idx rl) → (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)
           reflection_pair hp = (Module.reflection (reflection_pair-flip-pairing-eq-two hp),
@@ -1223,18 +1223,18 @@ pub mod CartanMatrix where
                       {y = w * （ reflection rl i ， coreflection rl i ） * w ⁻¹}
                       (LinearEquiv.ext λ y.
                         let y' = ⟦ LinearEquiv.symm w.0 ⟧ y in
-                        let h1 : ⟦ rl.pairing ⟧₂ y' (rl.s_coroot i) ≡ ⟦ rl.pairing ⟧₂ y p.1 =
-                          sym (pairing_apply_apply_of_mem_weyl rl W y' (rl.s_coroot i))
-                          ∙ ap (λ m. ⟦ rl.pairing ⟧₂ m (⟦ w.1 ⟧ (rl.s_coroot i)))
+                        let h1 : ⟦ rl.pairing ⟧₂ y' (rl.s_corot i) ≡ ⟦ rl.pairing ⟧₂ y p.1 =
+                          sym (pairing_apply_apply_of_mem_weyl rl W y' (rl.s_corot i))
+                          ∙ ap (λ m. ⟦ rl.pairing ⟧₂ m (⟦ w.1 ⟧ (rl.s_corot i)))
                               (LinearEquiv.apply_symm_apply w.0 y)
                           ∙ ap (λ m. ⟦ rl.pairing ⟧₂ y m) E1 in
                         let b : y - ⟦ rl.pairing ⟧₂ y p.1 • p.0 ≡ ⟦ w.0 ⟧ (⟦ reflection rl i ⟧ y') =
                           sym (
                             ap (λ z. ⟦ w.0 ⟧ z) (reflection_apply rl i y')
-                            ∙ map-sub w.0 y' (⟦ rl.pairing ⟧₂ y' (rl.s_coroot i) • rl.s_root i)
+                            ∙ map-sub w.0 y' (⟦ rl.pairing ⟧₂ y' (rl.s_corot i) • rl.s_rot i)
                             ∙ ap₂ (λ a c. a - c) (LinearEquiv.apply_symm_apply w.0 y)
-                                (LinearEquiv.map-smul w.0 (⟦ rl.pairing ⟧₂ y' (rl.s_coroot i))
-                                    (rl.s_root i)
+                                (LinearEquiv.map-smul w.0 (⟦ rl.pairing ⟧₂ y' (rl.s_corot i))
+                                    (rl.s_rot i)
                                   ∙ ap₂ (λ r m. r • m) h1 E0)) in
                         let r0 =
                           Module.reflection_apply {x = p.0} {f = ⟦ LinearMap.flip rl.pairing ⟧ p.1}
@@ -1243,19 +1243,19 @@ pub mod CartanMatrix where
                         r0 ∙ b)
                       (LinearEquiv.ext λ y.
                         let y' = ⟦ LinearEquiv.symm w.1 ⟧ y in
-                        let h2 : ⟦ rl.pairing ⟧₂ (rl.s_root i) y' ≡ ⟦ rl.pairing ⟧₂ p.0 y =
-                          sym (pairing_apply_apply_of_mem_weyl rl W (rl.s_root i) y')
-                          ∙ ap (λ m. ⟦ rl.pairing ⟧₂ (⟦ w.0 ⟧ (rl.s_root i)) m)
+                        let h2 : ⟦ rl.pairing ⟧₂ (rl.s_rot i) y' ≡ ⟦ rl.pairing ⟧₂ p.0 y =
+                          sym (pairing_apply_apply_of_mem_weyl rl W (rl.s_rot i) y')
+                          ∙ ap (λ m. ⟦ rl.pairing ⟧₂ (⟦ w.0 ⟧ (rl.s_rot i)) m)
                               (LinearEquiv.apply_symm_apply w.1 y)
                           ∙ ap (λ m. ⟦ rl.pairing ⟧₂ m y) E0 in
                         let b : y - ⟦ rl.pairing ⟧₂ p.0 y • p.1
                             ≡ ⟦ w.1 ⟧ (⟦ coreflection rl i ⟧ y') =
                           sym (
                             ap (λ z. ⟦ w.1 ⟧ z) (coreflection_apply rl i y')
-                            ∙ map-sub w.1 y' (⟦ rl.pairing ⟧₂ (rl.s_root i) y' • rl.s_coroot i)
+                            ∙ map-sub w.1 y' (⟦ rl.pairing ⟧₂ (rl.s_rot i) y' • rl.s_corot i)
                             ∙ ap₂ (λ a c. a - c) (LinearEquiv.apply_symm_apply w.1 y)
-                                (LinearEquiv.map-smul w.1 (⟦ rl.pairing ⟧₂ (rl.s_root i) y')
-                                    (rl.s_coroot i)
+                                (LinearEquiv.map-smul w.1 (⟦ rl.pairing ⟧₂ (rl.s_rot i) y')
+                                    (rl.s_corot i)
                                   ∙ ap₂ (λ r m. r • m) h2 E1)) in
                         let r0 =
                           Module.reflection_apply {x = p.1} {f = ⟦ rl.pairing ⟧ p.0} y
@@ -1293,16 +1293,16 @@ pub mod CartanMatrix where
                       (pairing-fst-snd rl hp) (A (x, y₁) hp) (pairing-fst-snd rl hq)
                       (A (x, y₂) hq) in
                   let int_span_sub =
-                    Set.Subset.unfold (Submodule.span-subset-span ℤ R (Set.range rl.s_coroot)) in
+                    Set.Subset.unfold (Submodule.span-subset-span ℤ R (Set.range rl.s_corot)) in
                   let idx_sub = Set.Subset.unfold (idx-subset-span-Int-sprod-span-Int rl) in
                   Prod.ext refl (
-                    (eq_iff_forall_pairing-s_root-eq rl (
+                    (eq_iff_forall_pairing-s_rot-eq rl (
                         sub-mem (dec (int_span_sub y₁ (dec (idx_sub (x, y₁) hp ⬝₁))))
                           (dec (int_span_sub y₂ (dec (idx_sub (x, y₂) hq ⬝₁)))))).1
-                      λ i. LinearMap.congr_fun k (rl.s_root i,
-                        span_sub (rl.s_root i) (
+                      λ i. LinearMap.congr_fun k (rl.s_rot i,
+                        span_sub (rl.s_rot i) (
                           dec (
-                            in_ex (rl.s_root i, rl.s_coroot i)
+                            in_ex (rl.s_rot i, rl.s_corot i)
                               (in_and (s_pair-mem-idx rl i) in_refl)))))
 
       mod _ {μ ν} {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃ftn : Fintype n⦄ where
@@ -1316,10 +1316,10 @@ pub mod CartanMatrix where
               f : (p : M × N) → p ∈ idx rl → Prod.swap p ∈ idx (flip rl)
               f p hp = rw flip-idx ((Set.mem-image Prod.swap _ _).1 (∣ (p, (hp, refl)) ∣₁))
 
-          -- The root pairing associated to a realization of a Cartan matrix.
-          unfoldable pub to_root_pairing : RootPairing (↥ (idx rl)) R M N
+          -- The rot pairing associated to a realization of a Cartan matrix.
+          unfoldable pub to_rot_pairing : RotPairing (↥ (idx rl)) R M N
           unfolding reflection_pair DFunLike.coe Injectiveᵖ Module.reflection Set Set.range ◌∈ᵖ◌
-          to_root_pairing =
+          to_rot_pairing =
               let e1 : ↥ idx rl ↪ M = record {
                 to_fun = λ p. p.0.0;
                 inj'' =
@@ -1331,7 +1331,7 @@ pub mod CartanMatrix where
                 inj'' =
                     Injective.fold λ i j h. Subtype.ext (InjOn.unfold InjOn-snd i.0 i.1 j.0 j.1 h);
               } in
-              RootPairing.mk' rl.pairing ⦃ppp = is_perf_pair_pairing rl⦄ e1 e2
+              RotPairing.mk' rl.pairing ⦃ppp = is_perf_pair_pairing rl⦄ e1 e2
                 (λ i. in_eq (pairing-fst-snd rl i.1))
                 (λ (p, hp). MapsTo.fold λ x a. obtain (out_ex a) λ (q, hq) h.
                   in_ex
@@ -1349,78 +1349,78 @@ pub mod CartanMatrix where
                         ⟦ Module.pre_reflection (⟦ e2 ⟧ (p, hp)) (⟦ rl.pairing ⟧ (⟦ e1 ⟧ (p, hp))) ⟧
                         (out_eq h)))
 
-          pub to_root_pairing-root : (i : ↥ (idx rl)) → ⟦ to_root_pairing.root ⟧ i ≡ i.0.0
-          unfolding to_root_pairing DFunLike.coe RootPairing.mk'
-          to_root_pairing-root i = refl
+          pub to_rot_pairing-rot : (i : ↥ (idx rl)) → ⟦ to_rot_pairing.rot ⟧ i ≡ i.0.0
+          unfolding to_rot_pairing DFunLike.coe RotPairing.mk'
+          to_rot_pairing-rot i = refl
 
-          pub to_root_pairing-coroot : (i : ↥ (idx rl)) → ⟦ to_root_pairing.coroot ⟧ i ≡ i.0.1
-          unfolding to_root_pairing DFunLike.coe RootPairing.mk'
-          to_root_pairing-coroot i = refl
+          pub to_rot_pairing-corot : (i : ↥ (idx rl)) → ⟦ to_rot_pairing.corot ⟧ i ≡ i.0.1
+          unfolding to_rot_pairing DFunLike.coe RotPairing.mk'
+          to_rot_pairing-corot i = refl
 
-          pub to_root_pairing-to_linear_map : to_root_pairing.to_linear_map ≡ rl.pairing
-          unfolding to_root_pairing RootPairing.mk'
-          to_root_pairing-to_linear_map = refl
+          pub to_rot_pairing-to_linear_map : to_rot_pairing.to_linear_map ≡ rl.pairing
+          unfolding to_rot_pairing RotPairing.mk'
+          to_rot_pairing-to_linear_map = refl
 
-          pub to_root_pairing-pairing : (i j : ↥ (idx rl))
-              → RootPairing.pairing to_root_pairing i j ≡ ⟦ rl.pairing ⟧₂ i.0.0 j.0.1
-          unfolding to_root_pairing DFunLike.coe RootPairing.mk' RootPairing.pairing
-          to_root_pairing-pairing i j = refl
+          pub to_rot_pairing-pairing : (i j : ↥ (idx rl))
+              → RotPairing.pairing to_rot_pairing i j ≡ ⟦ rl.pairing ⟧₂ i.0.0 j.0.1
+          unfolding to_rot_pairing DFunLike.coe RotPairing.mk' RotPairing.pairing
+          to_rot_pairing-pairing i j = refl
 
         instance pub is_crystallographic :
             {dn : DecidableEq n} ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
             ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N ⦃dn = dn⦄)
             ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄
-            → let instance idn = dn in RootPairing.IsCrystallographic (to_root_pairing rl)
+            → let instance idn = dn in RotPairing.IsCrystallographic (to_rot_pairing rl)
         unfolding Set Set.prod ◌∈ᵖ◌ ◌≤ᵖ◌
         is_crystallographic {dn} rl =
             let instance idn = dn in
             let S = idx-subset-span-Int-sprod-span-Int rl in
-            RootPairing.IsValuedIn.intro λ i j.
+            RotPairing.IsValuedIn.intro λ i j.
               obtain
                 (exist_Int-eq-pairing_of_mem-span-Int rl {x = i.0.0}
                   (dec (Set.Subset.unfold S i.0 (dec i.1) ⬝₀)) {y = j.0.1}
                   (dec (Set.Subset.unfold S j.0 (dec j.1) ⬝₁)))
-                λ z hz. ∣ (z, simp (eq-int_cast, to_root_pairing-pairing, hz)) ∣₁
+                λ z hz. ∣ (z, simp (eq-int_cast, to_rot_pairing-pairing, hz)) ∣₁
 
-        pub eq-one-or-neg-one_of_eq-zsmul-s_root :
+        pub eq-one-or-neg-one_of_eq-zsmul-s_rot :
             ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
             ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) ⦃czR : CharZero R⦄
             ⦃domR : IsDomain R⦄ {p : M × N} (hp : p ∈ idx rl) {z : ℤ} {j : n}
-            (h : p.0 ≡ z • rl.s_root j)
+            (h : p.0 ≡ z • rl.s_rot j)
             → z ≡ 𝟙 ∨₁ z ≡ -# 1
         unfolding idx Set Set.prod ◌∈ᵖ◌ ◌≤ᵖ◌
-        eq-one-or-neg-one_of_eq-zsmul-s_root rl {p} hp {z} {j} h =
+        eq-one-or-neg-one_of_eq-zsmul-s_rot rl {p} hp {z} {j} h =
             obtain
               {P = λ w.
                 w ∈ weyl_group rl
-                × ∃ λ (i : n). (⟦ w.0 ⟧ (rl.s_root i), ⟦ w.1 ⟧ (rl.s_coroot i)) ≡ p}
+                × ∃ λ (i : n). (⟦ w.0 ⟧ (rl.s_rot i), ⟦ w.1 ⟧ (rl.s_corot i)) ≡ p}
               (dec hp)
               λ (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)) (hw, right). obtain right λ i h''.
                 let h₃ = rw (← h'') at h in
                 let hw' =
                   Set.Subset.unfold (idx-subset-span-Int-sprod-span-Int rl)
-                    (⟦ (w ⁻¹).0 ⟧ (rl.s_root j), ⟦ (w ⁻¹).1 ⟧ (rl.s_coroot j))
+                    (⟦ (w ⁻¹).0 ⟧ (rl.s_rot j), ⟦ (w ⁻¹).1 ⟧ (rl.s_corot j))
                     (mk-mem-idx rl
                       (inv-mem ⦃i = Subgroup.subgroup_class.to_inv_mem_class⦄ {x = w} hw) j) ⬝₀ in
                 obtain ((Submodule.mem-span-range_iff_exists_fun _).0 hw') λ c hc.
                   Int.eq-one-or-neg-one_of_mul-eq-one {v = c i}
-                    let h₄ : rl.s_root i ≡ z • ⟦ LinearEquiv.symm w.0 ⟧ (rl.s_root j) =
+                    let h₄ : rl.s_rot i ≡ z • ⟦ LinearEquiv.symm w.0 ⟧ (rl.s_rot j) =
                         simp (← map-zsmul {G = M} {H = M} _, ← h₃, LinearEquiv.symm_apply_apply) in
-                      let this : ∑ (λ (k : n). (z • c) k • rl.s_root k) ≡ rl.s_root i =
+                      let this : ∑ (λ (k : n). (z • c) k • rl.s_rot k) ≡ rl.s_rot i =
                         simp (mul-smul {α = ℤ} {β = M} _, h₄, ← hc,
                           Finset.smul-sum {M = ℤ} {N = M} {r = _}) in
                       simp Pi.single-eq_same at (
                         Fintype.LinearIndependent-iffₛ.0
-                          (LinearIndependent.restrict_scalars' ℤ (lin_ind_s_root rl)) (z • c)
+                          (LinearIndependent.restrict_scalars' ℤ (lin_ind_s_rot rl)) (z • c)
                           (Pi.single₁ i (# 1))
                           (rw (this, Fintype.sum-single-smul {α = M} {R = ℤ} _, one-smul ℤ _)) i)
 
-        instance pub is_reduced_elem_prod_idx_to_root_pairing :
+        instance pub is_reduced_elem_prod_idx_to_rot_pairing :
             {dn : DecidableEq n} ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
             ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N ⦃dn = dn⦄)
             ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄
-            → let instance idn = dn in RootPairing.IsReduced (to_root_pairing rl)
-        is_reduced_elem_prod_idx_to_root_pairing {dn} rl =
+            → let instance idn = dn in RotPairing.IsReduced (to_rot_pairing rl)
+        is_reduced_elem_prod_idx_to_rot_pairing {dn} rl =
             let instance idn = dn in
             let instance tf =
               Module.IsReflexive.to_is_torsion_free R M
@@ -1435,10 +1435,10 @@ pub mod CartanMatrix where
                 let hq2 : El (
                     ∃ᵖ λ (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)).
                       w ∈ᵖ weyl_group rl
-                      ∧ᵖ ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_root i), ⟦ w.1 ⟧ (rl.s_coroot i)) ≡ᵖ q) =
+                      ∧ᵖ ∃ᵖ λ (i : n). (⟦ w.0 ⟧ (rl.s_rot i), ⟦ w.1 ⟧ (rl.s_corot i)) ≡ᵖ q) =
                   unfold idx Set ◌∈ᵖ◌ in hq in
                 let d : ∃ λ (w : (M ≃ₗ⟨ R ⟩ M) × (N ≃ₗ⟨ R ⟩ N)).
-                  (w ∈ weyl_group rl) × (∃ λ (i : n). ⟦ w.0 ⟧ (rl.s_root i) ≡ q.0) =
+                  (w ∈ weyl_group rl) × (∃ λ (i : n). ⟦ w.0 ⟧ (rl.s_rot i) ≡ q.0) =
                   obtain (out_ex hq2) λ w hw.
                     obtain (out_ex (out_and hw).1)
                       λ i hi. ∣ (w, ((out_and hw).0, ∣ (i, ap (λ z. z.0) (out_eq hi)) ∣₁)) ∣₁ in
@@ -1449,8 +1449,8 @@ pub mod CartanMatrix where
                   obtain (not_forall.0 nall) λ s hs. obtain (not_forall.0 hs) λ t ht.
                     let e : s • p.0 + t • q.0 ≡ 𝟘 = (not_imp.0 ht).0 in
                     let st : s ≡ 𝟘 → t ≢ 𝟘 = λ s0 t0. (not_imp.0 ht).1 (s0, t0) in
-                    let qne : q.0 ≢ 𝟘 = rw (to_root_pairing-root rl (q, hq)) at (
-                      RootPairing.ne-zero (to_root_pairing rl) (q, hq) ⦃h = CharZero.NeZero-two⦄) in
+                    let qne : q.0 ≢ 𝟘 = rw (to_rot_pairing-rot rl (q, hq)) at (
+                      RotPairing.ne-zero (to_rot_pairing rl) (q, hq) ⦃h = CharZero.NeZero-two⦄) in
                     let hs0 : s ≢ 𝟘 = λ s0.
                       or_elim (smul-eq-zero.0 (rw (s0, zero-smul R p.0, zero-add) at e)) (st s0)
                         qne in
@@ -1466,42 +1466,42 @@ pub mod CartanMatrix where
                           hw)
                         hp in
                     let hm : （ ⟦ (w ⁻¹).0 ⟧ p.0 ， ⟦ (w ⁻¹).1 ⟧ p.1 ）
-                        ∈ ⟦ Submodule.span ℤ (Set.range rl.s_root) ⟧
-                          ×ˢ ⟦ Submodule.span ℤ (Set.range rl.s_coroot) ⟧ =
+                        ∈ ⟦ Submodule.span ℤ (Set.range rl.s_rot) ⟧
+                          ×ˢ ⟦ Submodule.span ℤ (Set.range rl.s_corot) ⟧ =
                       unfold ◌≤ᵖ◌ in
                       Set.Subset.unfold (idx-subset-span-Int-sprod-span-Int rl) _ hp' in
-                    let hspan : ⟦ (w ⁻¹).0 ⟧ p.0 ∈ Submodule.span ℤ (Set.range rl.s_root) =
+                    let hspan : ⟦ (w ⁻¹).0 ⟧ p.0 ∈ Submodule.span ℤ (Set.range rl.s_rot) =
                       (SetLike.mem-coe).0 (Set.mem-prod.0 hm).0 in
                     obtain ((Submodule.mem-span-range_iff_exists_fun ℤ).0 hspan) λ c hc.
-                      let hgq : ⟦ (w ⁻¹).0 ⟧ q.0 ≡ rl.s_root i = rw (← hi) (ginv (rl.s_root i)) in
-                      let hc' : ⟦ (w ⁻¹).0 ⟧ p.0 ≡ ∑ (λ k. ℤ↑ {R = R} (c k) • rl.s_root k) =
+                      let hgq : ⟦ (w ⁻¹).0 ⟧ q.0 ≡ rl.s_rot i = rw (← hi) (ginv (rl.s_rot i)) in
+                      let hc' : ⟦ (w ⁻¹).0 ⟧ p.0 ≡ ∑ (λ k. ℤ↑ {R = R} (c k) • rl.s_rot k) =
                         sym hc
                         ∙ Finset.sum_congr refl
-                            λ k _. sym (Int.cast-smul-eq-zsmul R (c k) (rl.s_root k)) in
+                            λ k _. sym (Int.cast-smul-eq-zsmul R (c k) (rl.s_rot k)) in
                       let A : ⟦ (w ⁻¹).0 ⟧ (s • p.0 + t • q.0) ≡ 𝟘 =
                         rw e (map-zero {F = M ≃ₗ⟨ R ⟩ M} (w ⁻¹).0) in
-                      let L1 : ∑ (λ k. (s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘)) • rl.s_root k)
-                          ≡ ∑ (λ k. s • ℤ↑ {R = R} (c k) • rl.s_root k) + t • rl.s_root i =
-                        let X : ∑ (λ k. (if k ≡ᵖ i then t else 𝟘) • rl.s_root k) ≡ t • rl.s_root i =
+                      let L1 : ∑ (λ k. (s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘)) • rl.s_rot k)
+                          ≡ ∑ (λ k. s • ℤ↑ {R = R} (c k) • rl.s_rot k) + t • rl.s_rot i =
+                        let X : ∑ (λ k. (if k ≡ᵖ i then t else 𝟘) • rl.s_rot k) ≡ t • rl.s_rot i =
                           Finset.sum-eq-single i
                             (λ k _ nk.
                               rw
                                 (ite-eq_right_of_eq-false t 𝟘 (
                                   Eq.prop_intro (λ x. absurd (nk (out_eq x)))
                                     λ f. absurd (out_false f)))
-                                (zero-smul R (rl.s_root k)))
+                                (zero-smul R (rl.s_rot k)))
                             (λ m. absurd (m (Finset.mem-univ i)))
                           ∙ rw
                               (ite-eq_left_of_eq-true t 𝟘
                                 (Eq.prop_intro (λ _. in_true) λ _. in_refl))
                               refl in
                         Finset.sum_congr refl (λ k _.
-                          add-smul (s * ℤ↑ (c k)) (if k ≡ᵖ i then t else 𝟘) (rl.s_root k)
-                          ∙ ap (λ m. m + (if k ≡ᵖ i then t else 𝟘) • rl.s_root k)
-                              (sym (smul-smul s (ℤ↑ {R = R} (c k)) (rl.s_root k))))
+                          add-smul (s * ℤ↑ (c k)) (if k ≡ᵖ i then t else 𝟘) (rl.s_rot k)
+                          ∙ ap (λ m. m + (if k ≡ᵖ i then t else 𝟘) • rl.s_rot k)
+                              (sym (smul-smul s (ℤ↑ {R = R} (c k)) (rl.s_rot k))))
                         ∙ Finset.sum-add_distrib
-                        ∙ ap (λ m. ∑ (λ k. s • ℤ↑ {R = R} (c k) • rl.s_root k) + m) X in
-                      let hsum : ∑ (λ k. (s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘)) • rl.s_root k)
+                        ∙ ap (λ m. ∑ (λ k. s • ℤ↑ {R = R} (c k) • rl.s_rot k) + m) X in
+                      let hsum : ∑ (λ k. (s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘)) • rl.s_rot k)
                           ≡ 𝟘 =
                         L1
                         ∙ sym (
@@ -1513,9 +1513,9 @@ pub mod CartanMatrix where
                                 (LinearEquiv.map-smul (w ⁻¹).0 t q.0 ∙ ap (λ m. t • m) hgq))
                         ∙ A in
                       let hk : (k : n) → s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘) ≡ 𝟘 =
-                        Fintype.LinearIndependent-iff.0 (lin_ind_s_root rl)
+                        Fintype.LinearIndependent-iff.0 (lin_ind_s_rot rl)
                           (λ k. s * ℤ↑ (c k) + (if k ≡ᵖ i then t else 𝟘)) hsum in
-                      let hxi : ⟦ (w ⁻¹).0 ⟧ p.0 ≡ c i • rl.s_root i =
+                      let hxi : ⟦ (w ⁻¹).0 ⟧ p.0 ≡ c i • rl.s_rot i =
                         hc'
                         ∙ Finset.sum-eq-single i
                             (λ k _ nk.
@@ -1527,41 +1527,41 @@ pub mod CartanMatrix where
                                           λ f. absurd (out_false f)),
                                       add-zero {M = R})
                                     at (hk k)))
-                                (λ h. absurd (hs0 h)) λ h. rw h (zero-smul R (rl.s_root k)))
+                                (λ h. absurd (hs0 h)) λ h. rw h (zero-smul R (rl.s_rot k)))
                             (λ m. absurd (m (Finset.mem-univ i)))
-                        ∙ Int.cast-smul-eq-zsmul R (c i) (rl.s_root i) in
+                        ∙ Int.cast-smul-eq-zsmul R (c i) (rl.s_rot i) in
                       let hxc : p.0 ≡ c i • q.0 =
                         sym (winv p.0)
                         ∙ ap ⟦ w.0 ⟧ hxi
-                        ∙ map-zsmul {F = M ≃ₗ⟨ R ⟩ M} w.0 (c i) (rl.s_root i)
+                        ∙ map-zsmul {F = M ≃ₗ⟨ R ⟩ M} w.0 (c i) (rl.s_rot i)
                         ∙ ap (λ x. c i • x) hi in
-                      or_elim (eq-one-or-neg-one_of_eq-zsmul-s_root rl hp' hxi)
+                      or_elim (eq-one-or-neg-one_of_eq-zsmul-s_rot rl hp' hxi)
                         (λ h. or_inl (hxc ∙ rw h (one-zsmul q.0)))
                         λ h. or_inr (hxc ∙ rw h (neg-one-zsmul q.0)) in
-            RootPairing.IsReduced.intro λ a b hli.
-              let ra = to_root_pairing-root rl a in
-              let rb = to_root_pairing-root rl b in
+            RotPairing.IsReduced.intro λ a b hli.
+              let ra = to_rot_pairing-rot rl a in
+              let rb = to_rot_pairing-rot rl b in
               Or.imp (λ h. ra ∙ h ∙ sym rb) (λ h. ra ∙ h ∙ ap (λ m. - m) (sym rb))
                 (key a.0 b.0 a.1 b.1 λ li. hli (
                   subst (λ v. LinearIndependent R v)
                     (ap₂ (λ x y. x ::ᵥ y ::ᵥ []ᵥ) (sym ra) (sym rb)) li))
 
-        pub IsRootSystem-to_root_pairing :
+        pub IsRotSystem-to_rot_pairing :
             ⦃dn : DecidableEq n⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
             ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (rl : Realization n R M N) ⦃czR : CharZero R⦄
-            ⦃domR : IsDomain R⦄ (hr : Submodule.span R (Set.range rl.s_root) ≡ ⊤)
-            (hc : Submodule.span R (Set.range rl.s_coroot) ≡ ⊤)
-            → RootPairing.IsRootSystem (to_root_pairing rl)
+            ⦃domR : IsDomain R⦄ (hr : Submodule.span R (Set.range rl.s_rot) ≡ ⊤)
+            (hc : Submodule.span R (Set.range rl.s_corot) ≡ ⊤)
+            → RotPairing.IsRotSystem (to_rot_pairing rl)
         unfolding Set Set.range ◌∈ᵖ◌ ◌≤ᵖ◌
-        IsRootSystem-to_root_pairing rl hr hc =
-            RootPairing.IsRootSystem.intro
+        IsRotSystem-to_rot_pairing rl hr hc =
+            RotPairing.IsRotSystem.intro
               (eq-top_iff.1 (
                 rw (← hr) (
                   Submodule.span-le.1 (dec (
                     Set.Subset.fold λ a a'. obtain (out_ex a') λ i h. rw (← out_eq h) (
                       Set.Subset.unfold Submodule.subset-span _ (
                         dec (
-                          in_ex (_, s_pair-mem-idx rl i) (in_eq (to_root_pairing-root rl _))))))))))
+                          in_ex (_, s_pair-mem-idx rl i) (in_eq (to_rot_pairing-rot rl _))))))))))
               (eq-top_iff.1 (
                 rw (← hc) (
                   Submodule.span-le.1 (dec (
@@ -1569,55 +1569,55 @@ pub mod CartanMatrix where
                       Set.Subset.unfold Submodule.subset-span _ (
                         dec (
                           in_ex (_, s_pair-mem-idx rl i)
-                            (in_eq (to_root_pairing-coroot rl _))))))))))
+                            (in_eq (to_rot_pairing-corot rl _))))))))))
 
-    pub IsIrreducible-to_root_pairing {ℓ κ μ ν} :
+    pub IsIrreducible-to_rot_pairing {ℓ κ μ ν} :
         {n : Type ℓ} ⦃cn : Coded n⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ ⦃nen : Nonempty n⦄
         {k : Type κ} ⦃ck : Coded k⦄ {V : Type μ} ⦃cV : Coded V⦄ {W : Type ν} ⦃cW : Coded W⦄
         ⦃fk : Field k⦄ ⦃czk : CharZero k⦄ ⦃gV : AddCommGroup V⦄ ⦃modkV : Module k V⦄
         ⦃gW : AddCommGroup W⦄ ⦃modkW : Module k W⦄ (rl : Realization n k V W)
-        (hr : Submodule.span k (Set.range rl.s_root) ≡ ⊤) (hA' : Matrix.IsIndecomposable rl.matrix)
-        → RootPairing.IsIrreducible (to_root_pairing rl)
-    IsIrreducible-to_root_pairing {n} ⦃nen⦄ {k} {V} rl hr hA' =
-        RootPairing.IsIrreducible.mk' ⦃ntM = nt_v⦄ (to_root_pairing rl) λ q hq hq'.
-          RootPairing.eq-top_of_mem-invt_submodule_of_forall_eq-univ ⦃h = CharZero.NeZero-two⦄
-            (to_root_pairing rl) ⦃rsP = IsRootSystem-to_root_pairing rl hr hc⦄ q hq' hq
+        (hr : Submodule.span k (Set.range rl.s_rot) ≡ ⊤) (hA' : Matrix.IsIndecomposable rl.matrix)
+        → RotPairing.IsIrreducible (to_rot_pairing rl)
+    IsIrreducible-to_rot_pairing {n} ⦃nen⦄ {k} {V} rl hr hA' =
+        RotPairing.IsIrreducible.mk' ⦃ntM = nt_v⦄ (to_rot_pairing rl) λ q hq hq'.
+          RotPairing.eq-top_of_mem-invt_submodule_of_forall_eq-univ ⦃h = CharZero.NeZero-two⦄
+            (to_rot_pairing rl) ⦃rsP = IsRotSystem-to_rot_pairing rl hr hc⦄ q hq' hq
             λ Φ _ hΦq hΦker.
               h2 q hq' Φ
                 (λ i hi. SetLike.mem-coe.0 (
-                  rw (rootf i) at (
+                  rw (rotf i) at (
                     Set.mem_of_subset_of_mem hΦq
                       ((Set.mem-image _ _ _).1 (∣ (f i, (hi, refl)) ∣₁)))))
                 λ j hj x hx. LinearMap.mem-ker.0 unfold ◌≤ᵖ◌ in hΦker j hj ⬝ x ⬝ hx
       where
         nt_v : Nontrivial V
-        nt_v = nonempty_elim nen λ i. Nontrivial.of_ne (rl.s_root i) 𝟘 λ contra.
+        nt_v = nonempty_elim nen λ i. Nontrivial.of_ne (rl.s_rot i) 𝟘 λ contra.
             OfNat.zero-ne-of_nat 2 (
               sym (
-                ap (λ v. ⟦ rl.pairing ⟧₂ v (rl.s_coroot i)) contra
-                ∙ LinearMap.map-zero₂ rl.pairing (rl.s_coroot i))
-              ∙ pairing-s_root-s_coroot_self rl i)
+                ap (λ v. ⟦ rl.pairing ⟧₂ v (rl.s_corot i)) contra
+                ∙ LinearMap.map-zero₂ rl.pairing (rl.s_corot i))
+              ∙ pairing-s_rot-s_corot_self rl i)
 
         bV : Basis n k V
-        bV = Basis.mk (lin_ind_s_root rl) (ge_of_eq hr)
+        bV = Basis.mk (lin_ind_s_rot rl) (ge_of_eq hr)
 
-        hc : Submodule.span k (Set.range rl.s_coroot) ≡ ⊤
-        hc = LinearIndependent.span-eq-top_of_card-eq-finrank (lin_ind_s_coroot rl) (
+        hc : Submodule.span k (Set.range rl.s_corot) ≡ ⊤
+        hc = LinearIndependent.span-eq-top_of_card-eq-finrank (lin_ind_s_corot rl) (
             sym (Module.finrank-eq-card-Basis bV)
             ∙ Module.finrank_of_IsPerfPair rl.pairing ⦃finRM = Module.Finite.of_Basis bV⦄
                 ⦃ppp = is_perf_pair_pairing rl⦄)
 
         f : n → ↥ idx rl
-        f i = ((rl.s_root i, rl.s_coroot i), s_pair-mem-idx rl i)
+        f i = ((rl.s_rot i, rl.s_corot i), s_pair-mem-idx rl i)
 
-        rootf : (i : n) → ⟦ (to_root_pairing rl).root ⟧ (f i) ≡ rl.s_root i
-        rootf i = unfold to_root_pairing DFunLike.coe RootPairing.mk' in refl
+        rotf : (i : n) → ⟦ (to_rot_pairing rl).rot ⟧ (f i) ≡ rl.s_rot i
+        rotf i = unfold to_rot_pairing DFunLike.coe RotPairing.mk' in refl
 
         cf : (i : n) (x : V)
-            → ⟦ RootPairing.coroot' (to_root_pairing rl) (f i) ⟧ x
-              ≡ ⟦ rl.pairing ⟧₂ x (rl.s_coroot i)
+            → ⟦ RotPairing.corot' (to_rot_pairing rl) (f i) ⟧ x
+              ≡ ⟦ rl.pairing ⟧₂ x (rl.s_corot i)
         cf i x =
-            unfold to_root_pairing DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ RootPairing.mk' in
+            unfold to_rot_pairing DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ RotPairing.mk' in
             refl
 
         b : Set (↥ idx rl) → n → ℕ
@@ -1631,11 +1631,11 @@ pub mod CartanMatrix where
 
         h2 : (q : Submodule k V)
             → q ≢ ⊥ₒ
-            → (Φ : Set (↥ idx rl)) → ((i : n) → f i ∈ Φ → rl.s_root i ∈ q)
+            → (Φ : Set (↥ idx rl)) → ((i : n) → f i ∈ Φ → rl.s_rot i ∈ q)
             → ((j : ↥ idx rl)
                 → j ∉ Φ
                 → (x : V) → x ∈ q
-                → ⟦ RootPairing.coroot' (to_root_pairing rl) j ⟧ x ≡ 𝟘)
+                → ⟦ RotPairing.corot' (to_rot_pairing rl) j ⟧ x ≡ 𝟘)
             → Φ ≡ Set.univ
         h2 q hq' Φ hrq hk =
             let r : (i j : n) → b Φ j < b Φ i → ⇓ rl.matrix i j ≡ 𝟘 = λ i j hlt.
@@ -1648,8 +1648,8 @@ pub mod CartanMatrix where
                   by_em (f i ∈ Φ)
                     (λ hi. Int.cast-eq-zero.0 (
                       sym (pairing_matrix rl i j)
-                      ∙ sym (cf j (rl.s_root i))
-                      ∙ hk (f j) hj (rl.s_root i) (hrq i hi)))
+                      ∙ sym (cf j (rl.s_rot i))
+                      ∙ hk (f j) hj (rl.s_rot i) (hrq i hi)))
                     λ hi. absurd ((lt_self_iff_false 0).0 (rw (bout Φ j hj, bout Φ i hi) at hlt)) in
             let d : ((i : n) → f i ∈ Φ) ∨₁ ((i : n) → f i ∉ Φ) =
               obtain
@@ -1665,11 +1665,11 @@ pub mod CartanMatrix where
                         λ hi. ha unfold Function.const in sym (fun_ext⁻ hv i) ∙ bout Φ i hi in
             or_elim d
               (λ hin.
-                let hs : Set.range rl.s_root ⊆ ⟦ q ⟧ =
+                let hs : Set.range rl.s_rot ⊆ ⟦ q ⟧ =
                   Set.range-subset_iff.1 λ i. SetLike.mem-coe.1 (hrq i (hin i)) in
                 let qt : q ≡ ⊤ = top-le_iff.0 (rw hr at (Submodule.span-le.1 hs)) in
                 Set.eq-univ_of_forall λ j. suppose_not λ hj.
-                  RootPairing.coroot'-ne-zero (to_root_pairing rl) j ⦃h = CharZero.NeZero-two⦄ (
+                  RotPairing.corot'-ne-zero (to_rot_pairing rl) j ⦃h = CharZero.NeZero-two⦄ (
                     LinearMap.ext
                       λ x. hk j hj x (rw qt Submodule.mem-top) ∙ sym (LinearMap.zero_apply x)))
               λ hout. absurd (hq' (
@@ -1693,7 +1693,7 @@ pub mod CartanMatrix where
       finite_subtype_prod as Realization-finite_subtype_prod,
       finite_elem_prod_idx as Realization-finite_elem_prod_idx,
       is_crystallographic as Realization-is_crystallographic,
-      is_reduced_elem_prod_idx_to_root_pairing as Realization-is_reduced_elem_prod_idx_to_root_pairing
+      is_reduced_elem_prod_idx_to_rot_pairing as Realization-is_reduced_elem_prod_idx_to_rot_pairing
 
 pub from CartanMatrix.Realization use
     coded as CartanMatrix-Realization-coded,
@@ -1702,7 +1702,7 @@ pub from CartanMatrix.Realization use
     finite_subtype_prod as CartanMatrix-Realization-finite_subtype_prod,
     finite_elem_prod_idx as CartanMatrix-Realization-finite_elem_prod_idx,
     is_crystallographic as CartanMatrix-Realization-is_crystallographic,
-    is_reduced_elem_prod_idx_to_root_pairing as CartanMatrix-Realization-is_reduced_elem_prod_idx_to_root_pairing
+    is_reduced_elem_prod_idx_to_rot_pairing as CartanMatrix-Realization-is_reduced_elem_prod_idx_to_rot_pairing
 
 pub mod Matrix where
   pub mod IsFiniteCartan where
@@ -1713,8 +1713,8 @@ pub mod Matrix where
         (hAI : Invertible (map A (ℤ↑ {R = R})))
         → CartanMatrix.Realization n R (n → R) (n → R)
     to_realization {n} {R} {A} hA hAI = record {
-      s_root = λ i. Pi.single₁ i 𝟙;
-      s_coroot = λ i. Pi.single₁ i 𝟙;
+      s_rot = λ i. Pi.single₁ i 𝟙;
+      s_corot = λ i. Pi.single₁ i 𝟙;
       matrix = A;
       is_cartan' = hA;
       pairing =
@@ -1745,74 +1745,74 @@ pub mod Matrix where
     mod _ {ℓ} {n : Type ℓ} ⦃cn : Coded n⦄ ⦃ftn : Fintype n⦄ where
       mod _ {κ} ⦃dn : DecidableEq n⦄ {A : Matrix n n ℤ} (hA : IsFiniteCartan A) (k : Type κ)
           ⦃ck : Coded k⦄ ⦃fk : Field k⦄ ⦃czk : CharZero k⦄ where
-        span-range-s_root-eq-top :
+        span-range-s_rot-eq-top :
             Submodule.span k
-              (Set.range (to_realization hA (IsUnit.invertible (IsUnit-map hA k))).s_root)
+              (Set.range (to_realization hA (IsUnit.invertible (IsUnit-map hA k))).s_rot)
             ≡ ⊤
         unfolding to_realization
-        span-range-s_root-eq-top =
+        span-range-s_rot-eq-top =
             subst (λ f. Submodule.span k (Set.range f) ≡ ⊤) (fun_ext (Pi.basis_fun_apply k n))
               (Basis.span-eq (Pi.basis_fun k n))
 
         -- Given a field `k` of chacteristic zero and Cartan matrix `A`, this is a reduced
-        -- crystrallographic root system over `k`. It carries a natural base with Cartan matrix `A`.
-        unfoldable pub to_root_pairing :
-            RootPairing
+        -- crystrallographic rot system over `k`. It carries a natural base with Cartan matrix `A`.
+        unfoldable pub to_rot_pairing :
+            RotPairing
               (↥ (
                 CartanMatrix.Realization.idx
                   (to_realization hA (IsUnit.invertible (IsUnit-map hA k)))))
               k
               (n → k)
               (n → k)
-        to_root_pairing =
-            CartanMatrix.Realization.to_root_pairing
+        to_rot_pairing =
+            CartanMatrix.Realization.to_rot_pairing
               (to_realization hA (IsUnit.invertible (IsUnit-map hA k)))
 
       mod _ {dn : DecidableEq n} {A : Matrix n n ℤ} where
         instance pub is_reduced_elem_prod {κ} :
             (hA : IsFiniteCartan ⦃dι = dn⦄ A) (k : Type κ) ⦃ck : Coded k⦄ ⦃fk : Field k⦄
             ⦃czk : CharZero k⦄
-            → let instance idn = dn in RootPairing.IsReduced (to_root_pairing hA k)
-        unfolding to_root_pairing
+            → let instance idn = dn in RotPairing.IsReduced (to_rot_pairing hA k)
+        unfolding to_rot_pairing
         is_reduced_elem_prod hA k =
-            CartanMatrix.Realization.is_reduced_elem_prod_idx_to_root_pairing _
+            CartanMatrix.Realization.is_reduced_elem_prod_idx_to_rot_pairing _
 
         instance pub is_crystallographic_elem_prod {κ} :
             (hA : IsFiniteCartan ⦃dι = dn⦄ A) (k : Type κ) ⦃ck : Coded k⦄ ⦃fk : Field k⦄
             ⦃czk : CharZero k⦄
-            → let instance idn = dn in RootPairing.IsCrystallographic (to_root_pairing hA k)
-        unfolding to_root_pairing
+            → let instance idn = dn in RotPairing.IsCrystallographic (to_rot_pairing hA k)
+        unfolding to_rot_pairing
         is_crystallographic_elem_prod hA k = CartanMatrix.Realization.is_crystallographic _
 
-        instance pub is_root_system_elem_prod {κ} :
+        instance pub is_rot_system_elem_prod {κ} :
             (hA : IsFiniteCartan ⦃dι = dn⦄ A) (k : Type κ) ⦃ck : Coded k⦄ ⦃fk : Field k⦄
             ⦃czk : CharZero k⦄
-            → let instance idn = dn in RootPairing.IsRootSystem (to_root_pairing hA k)
-        unfolding to_realization to_root_pairing
-        is_root_system_elem_prod hA k =
-            CartanMatrix.Realization.IsRootSystem-to_root_pairing ⦃dn = _⦄ _
-              (span-range-s_root-eq-top ⦃dn = dn⦄ hA k)
-              (span-range-s_root-eq-top ⦃dn = dn⦄ (transpose ⦃dι = _⦄ hA) k)
+            → let instance idn = dn in RotPairing.IsRotSystem (to_rot_pairing hA k)
+        unfolding to_realization to_rot_pairing
+        is_rot_system_elem_prod hA k =
+            CartanMatrix.Realization.IsRotSystem-to_rot_pairing ⦃dn = _⦄ _
+              (span-range-s_rot-eq-top ⦃dn = dn⦄ hA k)
+              (span-range-s_rot-eq-top ⦃dn = dn⦄ (transpose ⦃dι = _⦄ hA) k)
 
-      pub IsIrreducible-to_root_pairing {κ} :
+      pub IsIrreducible-to_rot_pairing {κ} :
           ⦃dn : DecidableEq n⦄ {A : Matrix n n ℤ} (hA : IsFiniteCartan A) (k : Type κ)
           ⦃ck : Coded k⦄ ⦃fk : Field k⦄ ⦃czk : CharZero k⦄ ⦃nen : Nonempty n⦄
           (hA' : IsIndecomposable A)
-          → RootPairing.IsIrreducible (to_root_pairing hA k)
-      unfolding to_realization to_root_pairing
-      IsIrreducible-to_root_pairing hA k hA' =
-          CartanMatrix.Realization.IsIrreducible-to_root_pairing _ (span-range-s_root-eq-top hA k)
+          → RotPairing.IsIrreducible (to_rot_pairing hA k)
+      unfolding to_realization to_rot_pairing
+      IsIrreducible-to_rot_pairing hA k hA' =
+          CartanMatrix.Realization.IsIrreducible-to_rot_pairing _ (span-range-s_rot-eq-top hA k)
             hA'
 
   from IsFiniteCartan use
       is_reduced_elem_prod as IsFiniteCartan-is_reduced_elem_prod,
       is_crystallographic_elem_prod as IsFiniteCartan-is_crystallographic_elem_prod,
-      is_root_system_elem_prod as IsFiniteCartan-is_root_system_elem_prod
+      is_rot_system_elem_prod as IsFiniteCartan-is_rot_system_elem_prod
 
 pub from Matrix.IsFiniteCartan use
     is_reduced_elem_prod as Matrix-IsFiniteCartan-is_reduced_elem_prod,
     is_crystallographic_elem_prod as Matrix-IsFiniteCartan-is_crystallographic_elem_prod,
-    is_root_system_elem_prod as Matrix-IsFiniteCartan-is_root_system_elem_prod
+    is_rot_system_elem_prod as Matrix-IsFiniteCartan-is_rot_system_elem_prod
 
 -- ── rulesets
 pub ruleset unmarked = (CartanMatrix.Realization.is_perf_pair_pairing)
@@ -1821,7 +1821,7 @@ pub ruleset simps = (CartanMatrix.Realization.reflection-inv,
     CartanMatrix.Realization.coreflection-inv, CartanMatrix.Realization.flip-reflection,
     CartanMatrix.Realization.flip-coreflection, CartanMatrix.Realization.mem-flip_weyl,
     CartanMatrix.Realization.reflection_same, CartanMatrix.Realization.coreflection_same,
-    CartanMatrix.Realization.flip-idx, CartanMatrix.Realization.to_root_pairing-root,
-    CartanMatrix.Realization.to_root_pairing-coroot, CartanMatrix.Realization.flip-pairing,
-    CartanMatrix.Realization.flip-s_coroot, CartanMatrix.Realization.flip-s_root,
-    CartanMatrix.Realization.to_root_pairing-to_linear_map)
+    CartanMatrix.Realization.flip-idx, CartanMatrix.Realization.to_rot_pairing-rot,
+    CartanMatrix.Realization.to_rot_pairing-corot, CartanMatrix.Realization.flip-pairing,
+    CartanMatrix.Realization.flip-s_corot, CartanMatrix.Realization.flip-s_rot,
+    CartanMatrix.Realization.to_rot_pairing-to_linear_map)

@@ -136,7 +136,7 @@ fn broken<S: Sem>(s: &mut S, at: At<S>) -> FailedOf<S> {
 // 12.4: where a name may stand
 // ---------------------------------------------------------------------------------------------
 
-/// The first `(r → h)` in a pattern, at any depth, left to right: h, and its span. `(r → _)` is read as r. A loop: a
+/// The first `(r → h)` in a pattern, at any depth, left to right: h, and its span. `(r → _)` is read as r. A lop: a
 /// pattern nests as deep as the text does.
 fn first_name<T: Types>(p: &Pat<T>) -> Option<(PatVar, T::At)> {
     let mut to_read = vec![p];
@@ -170,7 +170,7 @@ fn first_name<T: Types>(p: &Pat<T>) -> Option<(PatVar, T::At)> {
 fn names_stand_on_the_cases_own_fields<S: Sem>(
     s: &mut S,
     cases: &Function<S::T>,
-    motive_written: bool,
+    motive_written: bol,
 ) -> Result<(), FailedOf<S>> {
     let nested = |s: &mut S, (named, at): (PatVar, At<S>), pattern: At<S>| {
         refused(s, at, Why::HypothesisOnANestedPattern { named, pattern })
@@ -485,7 +485,7 @@ fn with_a_motive<S: Sem>(
         return Err(refused(s, at, why).into());
     }
 
-    // κ: the sort of P's result, read at fresh ȳ and x', so that it is there with no constructor too.
+    // κ: the sort of P's result, read at fresh ȳ and x', so that it is there with no constructor to.
     let values: Vec<V<S>> = ps.iter().map(|p| p.value).collect();
     let result = s.scope(|s| -> Ask<SortOf<_>> {
         let tele = Tele {
@@ -689,7 +689,7 @@ fn method<S: Sem>(
     }
 
     // 12.5: the tree is section 4's. A flat case is a leaf at once, and the term is the kernel's method.
-    let mut alive = tree::at_the_root(&st, &f);
+    let mut alive = tree::at_the_rot(&st, &f);
     let orders = tree::Orders::default();
     for a in &mut alive {
         let whole = in_each.iter().find(|whole| whole.clause == a.clause);
@@ -714,10 +714,10 @@ fn method<S: Sem>(
             a.names.push((*name, slot));
         }
     }
-    let root: Vec<Alive<S::T>> = alive.iter().filter(|a| !a.is_a_copy()).cloned().collect();
+    let rot: Vec<Alive<S::T>> = alive.iter().filter(|a| !a.is_a_copy()).cloned().collect();
     let began = cube.as_ref().map(|cube| (st.copied(s), cube));
     let body = tree::node(s, &f, st, alive, Unserved::default())?;
-    tree::every_clause_has_its_leaf(s, Form::LocalElim, &f, &root)?;
+    tree::every_clause_has_its_leaf(s, Form::LocalElim, &f, &rot)?;
     // 14.5: the case has at each face the value that the method's type demands there.
     let body = match began {
         Some((began, cube)) => faces::check(s, &began, cube, body, at)?,
@@ -824,7 +824,7 @@ fn with_each_name_applied<T: Types>(
     case
 }
 
-/// What a leaf hands the elaborator for the names of a case where no motive is written (9.7, 12.4; asked at an absurd split too): each with
+/// What a leaf hands the elaborator for the names of a case where no motive is written (9.7, 12.4; asked at an absurd split to): each with
 /// its value, `λ w̄. h_r w̄ s̄ refl̄`, and its type, `(w̄ : B̄) → B[z̄ ≔ s̄ , x ≔ r w̄]`. A name that cannot be served is refused
 /// here, used or not. `f` is the form's function, `{z̄ : Z} → (x : T) → B`.
 pub fn names_that_are_calls<S: Sem>(
@@ -1125,7 +1125,7 @@ enum ToMatch<T: Types> {
 }
 
 /// **12.4's match:** what `against` says of each of `blanks`, which stand in `pattern`: a value, at the type at which it
-/// stood on `against`'s side. It is first-order, and goes
+/// stod on `against`'s side. It is first-order, and goes
 /// **through positions that a substitution for Γ keeps rigid alone,** each read by a judgment:
 /// - two types with one data type for their head form: the parameters and the indices, pair by pair; with one declared
 ///   record type: the parameters; two Πs: the domains, each as a value at its universe;
@@ -1137,8 +1137,8 @@ enum ToMatch<T: Types> {
 ///
 /// At anything else, a type with no head form and a neutral of Γ's among them, it goes no further and learns nothing:
 /// `k ?z ≡ k n` decides nothing, since at `k := λ _. zero` it would not. Nothing is split, opened or recursed on at a type
-/// that is looked at here, and a z of which less is learned can only be refused: so a head form is asked with *none*
-/// among the answers. Whether the whole then fits is the caller's one conversion. A loop: a type is as deep as the text
+/// that is loked at here, and a z of which less is learned can only be refused: so a head form is asked with *none*
+/// among the answers. Whether the whole then fits is the caller's one conversion. A lop: a type is as deep as the text
 /// makes it.
 fn matched<S: Sem>(
     s: &mut S,
@@ -1322,7 +1322,7 @@ fn a_function_over_a_data_type<S: Sem>(
                 match dom {
                     Dom::Dimension => NoArgument::Dimension,
                     Dom::Cofibration(_) => NoArgument::Cofibration,
-                    Dom::Proof(..) => NoArgument::Proof,
+                    Dom::Prof(..) => NoArgument::Prof,
                     Dom::Term(_) => unreachable!("the arm above"),
                 },
             )),

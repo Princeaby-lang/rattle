@@ -21,15 +21,15 @@ from RattleLanguage.Value use Value
 use RattleMachine.History
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMemory.Memory use Memory
-from RattleTrees.Node use choose, ω
-from std.Bool use Bool, true, ◌&&◌, ◌||◌
+from RattleTrees.Node use chose, ω
+from std.Bol use Bol, true, ◌&&◌, ◌||◌
 from std.List use List, []
 
 -- The rest of a `Processor`.
 pub record Abi (chip : Chip) : Type 1 where
   pub Tables : Type 0
   pub Passes :
-      Setting → Tables → Encoding → (ℕ → Bool) → Routine → List Value → Cpu chip.Registers → Type 0
+      Setting → Tables → Encoding → (ℕ → Bol) → Routine → List Value → Cpu chip.Registers → Type 0
   pub Returns :
       Setting
       → Encoding
@@ -40,7 +40,7 @@ pub record Abi (chip : Chip) : Type 1 where
       → Cpu chip.Registers
       → Type 0
   pub frame_top : Setting → Routine → List Value → Cpu chip.Registers → ℕ
-  pub is_lent : Setting → Routine → List Value → Cpu chip.Registers → ℕ → Bool
+  pub is_lent : Setting → Routine → List Value → Cpu chip.Registers → ℕ → Bol
   pub cache : Program → Image → Cache Tables
 
 abbrev pub processor_of : (chip : Chip) → Abi chip → Processor
@@ -113,7 +113,7 @@ mod _ {linked : Linked} {runner : Runner linked} where
           w.tables
     pub holds_tables : HoldsTables (the_processor runner) runner.setting w.tables bytes
 
-  abbrev pub may_read : World runner → (address : ℕ) → Bool
+  abbrev pub may_read : World runner → (address : ℕ) → Bol
   may_read w address =
       is_readable runner.setting w.memory w.touched address
       || in_cache runner.setting.image address
@@ -142,7 +142,7 @@ pub data AfterReserves (Holds : Thread → Type 0) : Thread → Type 0 where
   past_table : (next : Unit {0} → Computation) (callers : List Caller)
       → AfterReserves Holds (resumed (next tt) callers)
       → AfterReserves Holds (at_builtin (reserve for_tables) next callers)
-  -- A store chooses its NaNs before it finds that its type has no layout.
+  -- A store choses its NaNs before it finds that its type has no layout.
   past_choice : (next : ℕ → Computation) (callers : List Caller)
       → AfterReserves Holds (resumed (next 0) callers)
-      → AfterReserves Holds (at_node (choose ω next) callers)
+      → AfterReserves Holds (at_node (chose ω next) callers)

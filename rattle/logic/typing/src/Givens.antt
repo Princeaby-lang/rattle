@@ -10,7 +10,7 @@ from RattleContracts.Bounds {𝓁} use by_never_pinned
 from RattleContracts.Forms.Facts use by_fact
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use Callable, call_at, row_at
-from RattleDescriptions.Calls use Floor, ThisCall, alive_for, depth_for, needs_for, partial_calls
+from RattleDescriptions.Calls use Flor, ThisCall, alive_for, depth_for, needs_for, partial_calls
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Function {𝓁} use
     Constraint, FunctionContract, Instance, Size, callee_at, constant_below, is_copy, is_fn_ptr,
@@ -30,7 +30,7 @@ from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, concrete_of, elastic, item
 from RattleOwnership.Needs use Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stage use Alive, Within
@@ -45,22 +45,22 @@ from RattleSpecs.Markers {𝓁} use IsCopy
 from RattleSpecs.Tables use AreCovered, PartIs
 from RattleSpecs.Weakening {𝓁} use ClaimsLess
 from RattleStatements.Any {𝓁} use plain_by
-from RattleStatements.Goal {𝓁} use AreMet, Budget, IsMet, MayRoam, at_height, own_floor
+from RattleStatements.Goal {𝓁} use AreMet, Budget, IsMet, MayRoam, at_height, own_flor
 from RattleStatements.Linking.Finding {𝓁} use IfFound, found_use, use_with, were_found
-from RattleStatements.Proofs.Callable {𝓁} use total_when
-from RattleStatements.Proofs.Calls {𝓁} use
+from RattleStatements.Profs.Callable {𝓁} use total_when
+from RattleStatements.Profs.Calls {𝓁} use
     IsCallable, all_met_above, all_met_for_less, by_impl as met_by_impl, called, called_again,
     called_partially, declared_at, known_by, met_above, method_found
-from RattleStatements.Proofs.Floors {𝓁} use
-    alive_for_less, same_floor, to_bounds_floor, to_greater_height, to_height
-from RattleStatements.Proofs.Pointers {𝓁} use above_partial_calls
+from RattleStatements.Profs.Flors {𝓁} use
+    alive_for_less, same_flor, to_bounds_flor, to_greater_height, to_height
+from RattleStatements.Profs.Pointers {𝓁} use above_partial_calls
 from RattleStatements.Use {𝓁} use calls_function, calls_partially, recurs_to
 from RattleTriples.Fold use Fold
 from RattleTypes.Lifetime use meet_left, meet_right
 from RattleTypes.Stage use within_trans
-from RattleTyping.Proofs.Loans {𝓁} use not_both
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from RattleTyping.Profs.Loans {𝓁} use not_both
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -81,10 +81,10 @@ after_depth [] = []
 after_depth (type_depth _ ∷ rest) = rest
 after_depth (_ ∷ rest) = after_depth rest
 
-abbrev pub may_be_of_static : ℕ × ℕ → Bool
+abbrev pub may_be_of_static : ℕ × ℕ → Bol
 may_be_of_static key = (eqb key.0 1 || eqb key.0 5) && ltb key.1 (2 ^ 192)
 
-abbrev pub or_later : Option Use → (is_tried : Bool) → ℕ × ℕ → List Use → Option Use
+abbrev pub or_later : Option Use → (is_tried : Bol) → ℕ × ℕ → List Use → Option Use
 or_later (some it) _ _ _ = some it
 or_later none true key uses = use_with key.0 key.1 (after_depth uses)
 or_later none false _ _ = none
@@ -104,7 +104,7 @@ mod _ {κ} (P : Use → Type κ) where
   hold_after_depth (type_depth _ ∷ _) each = each.1
   hold_after_depth (_ ∷ rest) each = hold_after_depth rest each.1
 
-  found_later : (early : Option Use) (is_tried : Bool) (key : ℕ × ℕ) (uses : List Use)
+  found_later : (early : Option Use) (is_tried : Bol) (key : ℕ × ℕ) (uses : List Use)
       → Every P uses
       → IfFound P early
       → IfFound P (or_later early is_tried key uses)
@@ -188,7 +188,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub token : Token
     pub lasts : token.lifetime ⊑ budget.witnesses.during
     pub thread : Thread
-    pub offers : Offers (needs_for budget.wanted (own_floor budget)) thread
+    pub offers : Offers (needs_for budget.wanted (own_flor budget)) thread
     -- What the function was called with, which serves for each of its calls.
     pub alive : Alive
     pub has_alive : Within alive budget.witnesses.alive
@@ -201,18 +201,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub fold : Fold
     pub claims_less :
         ClaimsLess fold
-          (needs_for (record budget.wanted { is_total = true }) (own_floor budget)).fold
+          (needs_for (record budget.wanted { is_total = true }) (own_flor budget)).fold
     pub is_wanted : RattleTriples.Fold.IsTotal fold → budget.wanted.is_total ≡ true
     -- What the hypothesis "given" says.
     pub Known : Ends → Type 𝓁
     pub gives : (π : Ends) → Known π → GivenBy budget (IsTotal π) (Allows π) (size π)
 
-  pub met_at : (basics : Basics) (is_total : Bool) (floor : Floor) (all : List Constraint)
-      → AreMet basics is_total floor all
-      → (i : ℕ) → IsMet basics is_total floor (constraint_at all i)
+  pub met_at : (basics : Basics) (is_total : Bol) (flor : Flor) (all : List Constraint)
+      → AreMet basics is_total flor all
+      → (i : ℕ) → IsMet basics is_total flor (constraint_at all i)
   met_at _ _ _ [] _ _ = record { satisfied = by_fact ⊑_static }
   met_at _ _ _ (_ ∷ _) met zero = met.0
-  met_at basics is_total floor (_ ∷ rest) met (suc i) = met_at basics is_total floor rest met.1 i
+  met_at basics is_total flor (_ ∷ rest) met (suc i) = met_at basics is_total flor rest met.1 i
 
   mod _ (G : Basics) (callees : ℕ) where
     each_holds : (uses : List Use) → UsesHold G callees uses → Every (UseHolds G callees) uses
@@ -337,7 +337,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     both_hold [] _ _ later = later
     both_hold (_ ∷ rest) those hold later = (hold.0, both_hold rest those hold.1 later)
 
-  -- ---- For a proof that several functions share. It sees only the uses that all of them have.
+  -- ---- For a prof that several functions share. It sees only the uses that all of them have.
 
   abbrev pub Holding : Givens → List Use → Type (𝓁 + 1)
   Holding G = UsesHold G.basics G.budget.callees
@@ -375,16 +375,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     Given π = GivenBy G.budget (G.IsTotal π) (G.Allows π) (G.size π)
 
     abbrev pub own_needs : Needs
-    own_needs = needs_for G.budget.wanted (own_floor G.budget)
+    own_needs = needs_for G.budget.wanted (own_flor G.budget)
 
     abbrev pub this_call : Ends → ThisCall
     this_call = call_at G.budget.wanted G.budget.witnesses
 
     pub alive_when_called : Within G.alive (alive_for G.budget.wanted.is_total G.budget.witnesses)
     alive_when_called =
-        let floor = G.budget.witnesses in
-        within_trans G.alive floor.alive (alive_for G.budget.wanted.is_total floor) G.has_alive
-          (alive_for_less true G.budget.wanted.is_total floor λ _. refl)
+        let flor = G.budget.witnesses in
+        within_trans G.alive flor.alive (alive_for G.budget.wanted.is_total flor) G.has_alive
+          (alive_for_less true G.budget.wanted.is_total flor λ _. refl)
 
     abbrev pub known_items : Known
     known_items = known_by G.basics G.budget.callees G.uses G.uses_hold
@@ -446,12 +446,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     by_call other used = by_use other used.1
 
     -- For a call that is made while α is alive.
-    abbrev pub floor_at : (α : Lifetime) (height : ℕ) → Floor
-    floor_at α = at_height G.budget (meet α G.budget.witnesses.during) G.budget.witnesses.level
+    abbrev pub flor_at : (α : Lifetime) (height : ℕ) → Flor
+    flor_at α = at_height G.budget (meet α G.budget.witnesses.during) G.budget.witnesses.level
 
-    pub floor_below :
-        (α : Lifetime) (low high : ℕ) → low ≤ high → IsBelow (floor_at α low) (floor_at α high)
-    floor_below α low high h = to_greater_height G.budget _ _ low high (grind only h)
+    pub flor_below :
+        (α : Lifetime) (low high : ℕ) → low ≤ high → IsBelow (flor_at α low) (flor_at α high)
+    flor_below α low high h = to_greater_height G.budget _ _ low high (grind only h)
 
     -- ---- Bounds
 
@@ -465,7 +465,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- Each rule's height computes, since a constraint for all lifetimes or types needs one height.
     pub record Shown (α : Lifetime) (constraints : List Constraint) : Type (𝓁 + 1) where
       pub height : ℕ
-      pub met : AreMet G.basics G.budget.wanted.is_total (floor_at α height) constraints
+      pub met : AreMet G.basics G.budget.wanted.is_total (flor_at α height) constraints
 
     -- A total call also needs `Smaller` of its arguments.
     pub record Reachable (α : Lifetime) (target : CallTarget) (c : Callable)
@@ -477,7 +477,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       pub IsTotal : c.Ghost → ThisCall → Model → Type 𝓁
       pub declared :
           HasTriple
-          → Declared callee (row_at (total_when c IsTotal) G.budget.wanted (floor_at α height))
+          → Declared callee (row_at (total_when c IsTotal) G.budget.wanted (flor_at α height))
       pub suffices : (g : c.Ghost) (π : Ends) (m : Model)
           → (IsWantedTotal
               → (c.stated g).IsTotal (this_call π) m × Smaller π m × G.size π ≤ G.budget.size)
@@ -497,8 +497,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let b = others.height in
         record {
           height = a + b;
-          met = (met_above G.basics is_total c (floor_below G α a (a + b) omega) one.met.0,
-              all_met_above G.basics is_total rest (floor_below G α b (a + b) omega) others.met);
+          met = (met_above G.basics is_total c (flor_below G α a (a + b) omega) one.met.0,
+              all_met_above G.basics is_total rest (flor_below G α b (a + b) omega) others.met);
         }
 
     -- One of the function's own.
@@ -545,10 +545,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- The methods of a `dyn` that is `Send` or `Sync`.
     abbrev pub can_call_anywhere : {κ : Lifetime}
         → Shown G α [ lasts_the_call κ ]
-        → Shown G α [ no_lower_than (partial_calls κ).floor ]
+        → Shown G α [ no_lower_than (partial_calls κ).flor ]
     can_call_anywhere {κ} lasts =
         let above =
-          above_partial_calls κ (floor_at G α lasts.height) lasts.met.0.satisfied.fact.lower in
+          above_partial_calls κ (flor_at G α lasts.height) lasts.met.0.satisfied.fact.lower in
         record { height = lasts.height; met = (record { satisfied = by_fact above }, tt) }
 
     abbrev pub has_that_part :
@@ -570,7 +570,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- A function or a witness's method, with every triple that may be wanted of it.
   pub record Offered (G : Givens) (α : Lifetime) (f : Callee) (c : Callable) : Type (𝓁 + 1) where
     pub height : ℕ
-    pub it : IsCallable G.budget.wanted.is_total (floor_at G α height) f c
+    pub it : IsCallable G.budget.wanted.is_total (flor_at G α height) f c
 
   abbrev pub instance_at : (f : FunctionContract) → f.Generics → Instance
   instance_at f = f.at_generics S.declarations
@@ -590,7 +590,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     lower_function_at index f g used roams bounds = record {
       height = suc bounds.height;
       it =
-          called G.basics f g (floor_at G α bounds.height)
+          called G.basics f g (flor_at G α bounds.height)
             (by_call G (at_index index (calls_function f)) used) roams bounds.met;
     }
 
@@ -609,9 +609,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → Shown G α (instance_at f g).constraints
         → Offered G α (callee_at f S.declarations g) (instance_at f g).callable
     partial_function never f g used roams bounds =
-        let floor = floor_at G α bounds.height in
-        let code = called_partially G.basics f g floor (by_call G (calls_partially f) used) roams (
-          all_met_for_less G.basics floor (instance_at f g).constraints
+        let flor = flor_at G α bounds.height in
+        let code = called_partially G.basics f g flor (by_call G (calls_partially f) used) roams (
+          all_met_for_less G.basics flor (instance_at f g).constraints
             (λ e. absurd (not_both refl e)) bounds.met) in
         record {
           height = bounds.height;
@@ -636,7 +636,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           height = 0;
           it = called_again G.basics f size g B during (by_call G (recurs_to f size) used) roams (
               all_met_above G.basics B.wanted.is_total (instance_at f g).constraints
-                (to_bounds_floor B during (meet_right α B.witnesses.during))
+                (to_bounds_flor B during (meet_right α B.witnesses.during))
                 (subst (AreMet G.basics B.wanted.is_total B.witnesses) e (all_own G positions)));
         }
 
@@ -653,7 +653,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     plain_callee : {target : CallTarget} {f : Callee} (c : Callable) (height : ℕ)
         → Resolves (known_items G) target f
-        → Declared f (row_at c G.budget.wanted (floor_at G α height))
+        → Declared f (row_at c G.budget.wanted (flor_at G α height))
         → Reachable G α target c AnySize
     plain_callee {f} c height resolves declared = record {
       callee = f;
@@ -698,11 +698,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             NoSize
     a_partial_callee_at index f g used roams bounds =
         let wanted = G.budget.wanted in
-        let floor = floor_at G α bounds.height in
+        let flor = flor_at G α bounds.height in
         let code =
-          called_partially G.basics f g floor (by_call G (at_index index (calls_partially f)) used)
+          called_partially G.basics f g flor (by_call G (at_index index (calls_partially f)) used)
             roams
-            (all_met_for_less G.basics floor (instance_at f g).constraints
+            (all_met_for_less G.basics flor (instance_at f g).constraints
               (λ e. absurd (not_both refl e)) bounds.met) in
         record {
           callee = callee_at f S.declarations g;
@@ -710,7 +710,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           height = bounds.height;
           HasTriple = IsWantedTotal G → false ≡ true;
           IsTotal = λ x. ((instance_at f g).callable.stated x).IsTotal;
-          declared = code.rows wanted floor (same_floor floor);
+          declared = code.rows wanted flor (same_flor flor);
           suffices = λ _ _ _ h. (λ is_total. absurd (h is_total).1, λ is_total. (h is_total).0);
         }
 

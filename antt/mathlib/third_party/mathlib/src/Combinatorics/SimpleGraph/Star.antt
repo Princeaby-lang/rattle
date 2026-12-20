@@ -35,20 +35,20 @@ from mathlib.Data.Sym.Sym2 use s⟨◌，◌⟩
 use mathlib.Data.Sym.Sym2.Sym2
 from mathlib.Instances.Parts.Ring use basics, complete_lattices, decidables, graphs, sets
 use mathlib.Order.Basic.Ne
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_top
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_top
 use mathlib.Order.Hom.Basic.OrderEmbedding
 use mathlib.Order.RelIso.Basic.RelEmbedding
 from mathlib.Prelude.Base use
-    Bool, Coded, El, ap, by_em, dec, enc, enc_iff, false, fun_ext, iff_by, in_all, in_all₃, in_and,
+    Bol, Coded, El, ap, by_em, dec, enc, enc_iff, false, fun_ext, iff_by, in_all, in_all₃, in_and,
     in_left, in_not, in_refl, in_right, in_true, logic, obtain, or_elim, or_inl, or_inr, out_eq,
     out_false, out_or, propext, quot_ind, refl, subst, suppose_not, sym, true, ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌-◌,
     ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌∨ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⊎◌, ◌⬝₀, ◌⬝₁, ◌⬝◌
 from mathlib.Prelude.Basic use
-    Bool-fintype, DecidableEq, DecidableRel, Fintype, IsTrans, IsTrans-encodes, Set,
+    Bol-fintype, DecidableEq, DecidableRel, Fintype, IsTrans, IsTrans-encodes, Set,
     Subtype-fintype, Unit', classical_eq, decide, ⊤, ◌ᶜ, ｛◌，◌，◌，◌，◌，◌｝ᶠ, ｛◌，◌，◌，◌，◌｝ᶠ, ｛◌，◌，◌，◌｝ᶠ,
     ｛◌，◌，◌｝ᶠ, ｛◌，◌｝ᶠ, ｛◌｝ˢ, ｛◌｝ᶠ
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
 mod Finset where
   unfoldable pub from mathlib.Data.Finset.Card.Finset use card
   unfoldable pub from mathlib.Data.Fintype.Defs.Finset use univ
@@ -121,7 +121,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use is_left, is_right
 
-mod Root where
+mod Rot where
   pub mod Unit where
     pub from mathlib.Core.Prelude.Unit use unit
 
@@ -207,26 +207,26 @@ pub mod SimpleGraph where
     star_graph r = mk (Connected.star_graph r) (IsAcyclic.star_graph r)
 
   pub mod Coloring where
-    pub star_graph_bool-map-rel {ℓ} :
+    pub star_graph_bol-map-rel {ℓ} :
         {V : Type ℓ} ⦃cV : Coded V⦄ (r : V) ⦃dV : DecidableEq V⦄ {a b : V}
         (h : El ((star_graph r).Adj a b))
-        → El ((⊤ {α = SimpleGraph Bool}).Adj (decide (a ≡ᵖ r)) (decide (b ≡ᵖ r)))
-    star_graph_bool-map-rel r {a} {b} h = grind only (connectives,
+        → El ((⊤ {α = SimpleGraph Bol}).Adj (decide (a ≡ᵖ r)) (decide (b ≡ᵖ r)))
+    star_graph_bol-map-rel r {a} {b} h = grind only (connectives,
         Adj-ne {G = star_graph r} {a = a} {b = b} h, star_graph-Adj {r = r} {x = a} {y = b}, h)
 
     -- Bicoloring of a star graph
-    unfoldable pub star_graph_bool {ℓ} :
-        {V : Type ℓ} ⦃cV : Coded V⦄ (r : V) ⦃dV : DecidableEq V⦄ → Coloring (star_graph r) Bool
-    star_graph_bool r = record {
+    unfoldable pub star_graph_bol {ℓ} :
+        {V : Type ℓ} ⦃cV : Coded V⦄ (r : V) ⦃dV : DecidableEq V⦄ → Coloring (star_graph r) Bol
+    star_graph_bol r = record {
       to_fun = λ v. decide (v ≡ᵖ r);
-      map_rel'' = λ a b. star_graph_bool-map-rel r {a = a} {b = b};
+      map_rel'' = λ a b. star_graph_bol-map-rel r {a = a} {b = b};
     }
 
   pub mod IsBipartite where
     pub star_graph {ℓ} :
         {V : Type ℓ} ⦃cV : Coded V⦄ (r : V) → IsBipartite (SimpleGraph.star_graph r)
     unfolding Finset.card Finset.univ Fintype.card Multiset.card Multiset.cons Multiset.zero
-    star_graph r = dec (Coloring.colorable (Coloring.star_graph_bool r ⦃dV = classical_eq⦄))
+    star_graph r = dec (Coloring.colorable (Coloring.star_graph_bol r ⦃dV = classical_eq⦄))
 
   pub mod IsBipartiteWith where
     pub star_graph {ℓ} : {V : Type ℓ} ⦃cV : Coded V⦄ (r : V)
@@ -346,7 +346,7 @@ pub mod SimpleGraph where
   star_graph-inl-unit_mk {V} = ext (fun_ext λ a. fun_ext λ b. propext (go a b))
     where
       tf : true ≢ false
-      tf e = out_false (subst (λ b. El (Bool.rec ⊥ᵖ ⊤ᵖ b)) e in_true)
+      tf e = out_false (subst (λ b. El (Bol.rec ⊥ᵖ ⊤ᵖ b)) e in_true)
 
       bad : El (false ≡ᵖ true) → ⊥
       bad e = tf (sym (out_eq e))
@@ -355,7 +355,7 @@ pub mod SimpleGraph where
       lr e = tf (ap Sum.is_left e)
 
       go : (a b : Unit' ⊎ V)
-          → SimpleGraph-Adj (star_graph (Sum.inl Root.Unit.unit)) a b
+          → SimpleGraph-Adj (star_graph (Sum.inl Rot.Unit.unit)) a b
             ↔ El ((complete_bipartite_graph Unit' V).Adj a b)
       go (Sum.inl x) (Sum.inl y) =
           rw (complete_bipartite_graph-Adj Unit' V _ _) (λ h. absurd ((star_graph-Adj.0 h).0 refl),
@@ -377,7 +377,7 @@ pub mod SimpleGraph where
   star_graph-inr-unit_mk {V} = ext (fun_ext λ a. fun_ext λ b. propext (go a b))
     where
       tf : true ≢ false
-      tf e = out_false (subst (λ b. El (Bool.rec ⊥ᵖ ⊤ᵖ b)) e in_true)
+      tf e = out_false (subst (λ b. El (Bol.rec ⊥ᵖ ⊤ᵖ b)) e in_true)
 
       bad : El (false ≡ᵖ true) → ⊥
       bad e = tf (sym (out_eq e))
@@ -386,7 +386,7 @@ pub mod SimpleGraph where
       lr e = tf (ap Sum.is_left e)
 
       go : (a b : V ⊎ Unit')
-          → SimpleGraph-Adj (star_graph (Sum.inr Root.Unit.unit)) a b
+          → SimpleGraph-Adj (star_graph (Sum.inr Rot.Unit.unit)) a b
             ↔ El ((complete_bipartite_graph V Unit').Adj a b)
       go (Sum.inl x) (Sum.inl y) =
           rw (complete_bipartite_graph-Adj V Unit' _ _)

@@ -6,7 +6,7 @@ use crate::numeral::*;
 use crate::prelude::*;
 
 #[inline(always)]
-pub fn is_scalar(c: u64) -> bool {
+pub fn is_scalar(c: u64) -> bol {
     c < 55296 || (57343 < c && c < 1114112)
 }
 
@@ -92,7 +92,7 @@ pub fn slice(m: &mut M, s: &Vec<u64>, mut a: T, mut b: T) -> Vec<u64> {
     out
 }
 
-fn begins(s: &Vec<u64>, k: usize, t: &Vec<u64>) -> bool {
+fn begins(s: &Vec<u64>, k: usize, t: &Vec<u64>) -> bol {
     let mut i = 0;
     while i < t.len() {
         if k + i >= s.len() || s[k + i] != t[i] {

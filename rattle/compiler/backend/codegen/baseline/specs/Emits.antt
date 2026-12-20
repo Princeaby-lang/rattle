@@ -4,14 +4,14 @@
 -- What it means for one of the pass's functions to emit a fragment.
 --
 -- A fragment depends on a `Plan`, whose frame size is known only at the end. So a contract holds for
--- every plan that agrees with the pass's inputs and has room for what it has used.
+-- every plan that agrees with the pass's inputs and has rom for what it has used.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Appends, Fragment, Is, When, ◌▹◌
 use Rattle.assembler.specs.Labels
 from Rattle.mir.specs.Items use generics_of
 from Rattle.mir.specs.Meaning use ty_of
-from Rattle.x64_backend.specs.Frames.Pools use HasPools
+from Rattle.x64_backend.specs.Frames.Pols use HasPols
 from Rattle.x64_backend.specs.Frames.Spares use AreSpares
 from Rattle.x64_backend.specs.Frames.Tables use HasSlots, StartsAs
 from Rattle.x64_backend.specs.Meaning use passing_from, repr_from, signature_from
@@ -30,9 +30,9 @@ from Rattle.x64_refinement.specs.Internal.Layouts use shapes_of
 from Rattle.x64_refinement.specs.Internal.Prologue use FindTables, is_open
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Syntax use local_types
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use map
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some, some as Some
@@ -65,13 +65,13 @@ pub record HasSignatures (plan : Plan) (signatures : Signatures) : Type 0 where
       → get_elem? signatures.sorted index ≡ Some entry
       → plan.signatures entry.0 ≡ some (signature_from entry.1.now)
 
-abbrev pub is_key : (key : Option ℕ) (local : ℕ) → Bool
+abbrev pub is_key : (key : Option ℕ) (local : ℕ) → Bol
 is_key (Some key) local = eqb key local
 is_key None _ = false
 
 pub record HasKey (plan : Plan) (key : Option ℕ) : Type 0 where
   pub each : (local : ℕ)
-      → (0 < plan.room) ⊎ (is_scalar (type_repr plan local) ≡ true)
+      → (0 < plan.rom) ⊎ (is_scalar (type_repr plan local) ≡ true)
       → plan.is_elided local ≡ is_key key local
 
 abbrev pub Agrees : Plan → Codegen → Type 0
@@ -83,9 +83,9 @@ Agrees plan pass =
     × (passing_from pass.result ≡ (own_signature plan).result)
     × (pass.proved_only ≡ true)
     × (plan.system_call_id ≡ system_call_id)
-    × (plan.room ≡ pass.room)
+    × (plan.rom ≡ pass.rom)
     × (repr_from pass.returned ≡ repr_of plan.shapes plan.f.result)
-    × HasPools plan pass.pools
+    × HasPols plan pass.pols
     × HasKey plan pass.key
     × (pass.parameters ≡ length plan.f.parameters)
 
@@ -93,8 +93,8 @@ pub record HasTable (plan : Plan) (id : ℕ) (table : OwnTable) : Type 0 where
   pub is_kept : table.is_read ≡ true → plan.instantiates ≡ true
   pub slots : HasSlots plan id table.slots table.scoped
 
-abbrev pub HasRoom : Plan → Codegen → Type 0
-HasRoom plan pass = pass.greatest_depth ≤ plan.greatest_depth × HasTable plan pass.id pass.table
+abbrev pub HasRom : Plan → Codegen → Type 0
+HasRom plan pass = pass.greatest_depth ≤ plan.greatest_depth × HasTable plan pass.id pass.table
 
 -- No local's layout is in a table.
 abbrev pub AreFixed : Plan → Type 0
@@ -120,7 +120,7 @@ Emits old new fragment =
     × ((plan : Plan)
         → Agrees plan old
         → (new ≡ record old { asm = new.asm; table = new.table })
-          × (HasRoom plan new → HasRoom plan old × Appends old.asm new.asm (fragment plan)))
+          × (HasRom plan new → HasRom plan old × Appends old.asm new.asm (fragment plan)))
 
 -- The same for code that takes temporaries.
 abbrev pub WritesUsing : (old new : Codegen) → (Plan → Fragment) → Type 0
@@ -133,7 +133,7 @@ WritesUsing old new fragment =
       depth = new.depth;
       greatest_depth = new.greatest_depth;
     })
-      × (HasRoom plan new → HasRoom plan old × Appends old.asm new.asm (fragment plan))
+      × (HasRom plan new → HasRom plan old × Appends old.asm new.asm (fragment plan))
 
 abbrev pub EmitsUsing : (old new : Codegen) → (Plan → Fragment) → Type 0
 EmitsUsing old new fragment = Settles old new × WritesUsing old new fragment
@@ -145,7 +145,7 @@ ReadsSlot old new base offset Then =
     Adds (record old { table.is_read = true }) new
       (Is (Mov base (Mem tables_home)) ▹ Then (record { base = base; offset = offset }))
 
-pub record FindsTable (old new : Codegen) (id : ℕ) (instantiates : Bool) : Type 0 where
+pub record FindsTable (old new : Codegen) (id : ℕ) (instantiates : Bol) : Type 0 where
   pub rest : new ≡ record old { asm = new.asm }
   pub code : (plan : Plan)
       → Agrees plan old

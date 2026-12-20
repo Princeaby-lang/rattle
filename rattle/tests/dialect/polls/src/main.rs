@@ -7,8 +7,8 @@ use std::future::{Future, poll_fn, ready};
 use std::task::{Context, Poll, Waker};
 
 fn block_on<F: Future>(mut future: F) -> F::Output {
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(output) = future.poll(&mut context) {
             return output;
         }
@@ -47,8 +47,8 @@ fn main() {
     println!("{}", block_on(pass(poll_fn(|_| Poll::Ready(0)))));
 
     let mut future = double(1);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(_) = future.poll(&mut context) {
             println!("ready");
         }

@@ -16,10 +16,10 @@ pub fn sum(bytes: &[u8]) -> [u8; 32] {
 }
 
 /// The file for `parts`, each under its module's name, as the build `kernel` writes it.
-pub fn written(kernel: &str, root: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8> {
+pub fn written(kernel: &str, rot: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8> {
     let mut out = MAGIC.to_vec();
     put_str(&mut out, kernel);
-    put_str(&mut out, root);
+    put_str(&mut out, rot);
     put_uint(&mut out, parts.len() as u64);
     for (module, bytes) in parts {
         put_str(&mut out, module);
@@ -31,10 +31,10 @@ pub fn written(kernel: &str, root: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8>
 
 /// Of the interface `all`, whichever build of antt wrote it: the module that it stands for, and its parts by module. It is held to its sum.
 pub fn listed(all: &[u8]) -> Result<(String, BTreeMap<String, Vec<u8>>), String> {
-    let (_, root, parts, _) = places(std::io::Cursor::new(all), all.len(), false)?;
+    let (_, rot, parts, _) = places(std::io::Cursor::new(all), all.len(), false)?;
     summed(all)?;
     let parts = parts.into_iter().map(|(name, at)| (name, all[at].to_vec()));
-    Ok((root, parts.collect()))
+    Ok((rot, parts.collect()))
 }
 
 pub const AGAIN: &str = "write it again with `antt interface`";
@@ -50,12 +50,12 @@ pub fn summed(all: &[u8]) -> Result<(), String> {
 
 pub type Places = BTreeMap<String, std::ops::Range<usize>>;
 
-/// Of a file of `length` bytes: the build that wrote it, its root, where its parts lie, and its sum. Of each part only the first lines are read.
+/// Of a file of `length` bytes: the build that wrote it, its rot, where its parts lie, and its sum. Of each part only the first lines are read.
 /// `named`: each is to say there that it is of the module under which it is listed.
 pub fn places(
     file: impl std::io::Read + std::io::Seek,
     length: usize,
-    named: bool,
+    named: bol,
 ) -> Result<(String, String, Places, [u8; 32]), String> {
     let (mut file, mut at) = (std::io::BufReader::with_capacity(512, file), MAGIC.len());
     let mut magic = [0; MAGIC.len()];
@@ -85,7 +85,7 @@ pub fn places(
         Ok((n, read, from..at))
     };
     let (text, all) = (|it| String::from_utf8(it).map_err(damaged), Some(length));
-    let (by, root) = (text(next(all)?.1)?, text(next(all)?.1)?);
+    let (by, rot) = (text(next(all)?.1)?, text(next(all)?.1)?);
     let mut parts = Places::new();
     for _ in 0..next(None)?.0 {
         let name = text(next(all)?.1)?;
@@ -100,7 +100,7 @@ pub fn places(
     let mut sum = [0; 32];
     file.read_exact(&mut sum).map_err(damaged)?;
     match at + 32 == length {
-        true => Ok((by, root, parts, sum)),
+        true => Ok((by, rot, parts, sum)),
         false => Err(damaged(())),
     }
 }

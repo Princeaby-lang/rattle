@@ -17,7 +17,7 @@ from Rattle.o3_tracking.specs.Homes use
     Home, address_of, idle, in_area, in_result, is_for_open, is_overlaid, is_seen, is_shared, seen,
     seen_at, shared, unread
 from Rattle.o3_tracking.specs.Known use
-    IsClear, IsKept, Run, Scope, base, covers, is_home_of, is_read_at, is_spot_of, lending, room_of,
+    IsClear, IsKept, Run, Scope, base, covers, is_home_of, is_read_at, is_spot_of, lending, rom_of,
     size_of
 from Rattle.o3_tracking.specs.Shared.Laid use MayFill
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, Loan, Loans
@@ -43,17 +43,17 @@ from Rattle.to_mid.types use
     builder-Builder as Builder, function-Lowering as Lowering, place-pieces-Zone as Zone,
     shared-spots-Spot as Spot, value-Source as Source, value-Value as Value
 from Rattle.x64_refinement.specs.Convention use padded
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use all, any, is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IfSome
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use
@@ -108,7 +108,7 @@ mod _ (basis : Fixed) where
 abbrev pub AreBuffers : Loans → Type 0
 AreBuffers loans = (loan : Loan) → IsIn loan loans → loan ≡ own_loan loan.local
 
-abbrev pub has_loan : Loans → (local : ℕ) → Bool
+abbrev pub has_loan : Loans → (local : ℕ) → Bol
 has_loan loans local = any (λ (loan : Loan). eqb loan.local local) loans
 
 pub loan_found : (loans : Loans) (local : ℕ)
@@ -135,7 +135,7 @@ field_at (Operand.Copy _ ∷ _) zero _ found = cc only found
 field_at (_ ∷ _) zero _ never = absurd (cc only never)
 field_at (_ ∷ rest) (suc index) local found = field_at rest index local found
 
-closed_at : (is_open : ℕ → Bool) (fields : List Mir.Operand) (index local : ℕ)
+closed_at : (is_open : ℕ → Bol) (fields : List Mir.Operand) (index local : ℕ)
     → all (is_closed is_open) fields ≡ true
     → get_elem? fields index ≡ some (Mir.copy local)
     → is_open local ≡ false
@@ -168,7 +168,7 @@ mod _ (it : Run) where
   is_in_use (Base.Reg _) _ = (refl, refl, refl)
 
   may_write : (zone : Zone) (local : ℕ) (own : Base) (offset : ℕ)
-      → LiesAt it zone own offset (room_of it local)
+      → LiesAt it zone own offset (rom_of it local)
       → is_writable zone own ≡ true
       → IsWritable it local (origin it own + offset) (home_at it own offset)
   may_write _ _ Base.Area offset inside _ = inl (offset, refl, refl, inside)
@@ -205,7 +205,7 @@ mod _ (it : Run) where
   housed_there _ _ (Base.Reg _) _ _ is_at _ (pinned, above, _) (inr is_seen) =
       inr (_, is_at, (pinned, inl is_seen, above))
 
-abbrev pub sight_of : Run → Lowering → (passed : ℕ → Bool) → prelude-Option Spot → Sight
+abbrev pub sight_of : Run → Lowering → (passed : ℕ → Bol) → prelude-Option Spot → Sight
 sight_of it pass passed (Some target) = record {
   target = target.local;
   written = written_home it target;
@@ -220,7 +220,7 @@ sight_of _ pass passed None = record {
 }
 
 -- Only spare locals pass, and none lies where the statement writes.
-pub record IsPassing (pass : Lowering) (passed : ℕ → Bool) (target : prelude-Option Spot)
+pub record IsPassing (pass : Lowering) (passed : ℕ → Bol) (target : prelude-Option Spot)
     : Type 0 where
   pub are_plain :
       (loan : Loan) → IsIn loan (loans_in pass) → is_spare_in (fixed pass) loan.local ≡ false
@@ -312,13 +312,13 @@ mod _ {it : Run} (pass : Lowering) (over : Overlays it (fixed pass)) where
       → ¬ (is_spot_of it second.local address ≡ true)
   spots_are_apart first second address (is_first, is_second) (one, other) here there =
       let (_, (_, large), lies) = over.are_spots first is_first in
-      let (_, (_, also), lies_too) = over.are_spots second is_second in
+      let (_, (_, also), lies_to) = over.are_spots second is_second in
       let inside = in_spot first address is_first here in
       let within = in_spot second address is_second there in
       elim one [
         | inl differ ↦
             sides_are_apart it {zone = pass.zone} first.base second.base first.start second.start _
-              _ address differ lies lies_too inside within
+              _ address differ lies lies_to inside within
         | inr (side, before) ↦ elim other [
           | inl differ ↦ differ (rw side refl)
           | inr (_, after) ↦ grind_qf only (before, after, large, also, inside, rw side at within)
@@ -341,7 +341,7 @@ mod _ {it : Run} (pass : Lowering) (over : Overlays it (fixed pass)) where
           (in_spot target address is_spot is_in) (misses (pointer, ty) listed taken found))
 
   mod _ (scope : Scope) (among : AreAmong (loans_in pass) scope.loans)
-      (are_own : AreBuffers (loans_in pass)) (passed : ℕ → Bool) where
+      (are_own : AreBuffers (loans_in pass)) (passed : ℕ → Bol) where
     are_lent :
         (local : ℕ) → has_loan (loans_in pass) local ≡ true → IsIn (own_loan local) scope.loans
     are_lent local held =

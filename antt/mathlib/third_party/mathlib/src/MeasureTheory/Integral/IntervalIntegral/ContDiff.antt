@@ -55,7 +55,7 @@ from mathlib.MeasureTheory.Measure.Lebesgue.Basic use
 from mathlib.MeasureTheory.Measure.Restrict use self_mem-ae-restrict
 use mathlib.MeasureTheory.Measure.Restrict.Measure
 from mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass use
-    restrict-Ioc-eq-restrict-Icc, restrict-Ioo-eq-restrict-Icc, restrict-Ioo-eq-restrict-Ioc
+    restrict-Ioc-eq-restrict-Icc, restrict-Io-eq-restrict-Icc, restrict-Io-eq-restrict-Ioc
 use mathlib.Order.Filter.Defs.Filter
 from mathlib.Order.Interval.Set.UnorderedInterval use ⟦⟦◌，◌⟧⟧
 from mathlib.Prelude.Algebra use
@@ -123,7 +123,7 @@ mod LinearIsometry where
 mod Set where
   pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use
       u_icc_of_ge, u_icc_of_le, u_ioc_of_le
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Io
 
 mod UniformSpace where
   pub from mathlib.Topology.UniformSpace.Completion.UniformSpace use Completion
@@ -138,7 +138,7 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ �
   pub interval_integral-integral-deriv_of_ContDiffOn-Icc :
       {f : ℝ → E} {a b : ℝ} (h : ContDiffOn ℝ 𝟙 f (Set.Icc a b)) (hab : a ≤ b)
       → ∫⟨ a ⋯ b ⟩ (λ x. deriv f x) ≡ f b - f a
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Icc Set.Ioo ◌∈ᵖ◌
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Icc Set.Io ◌∈ᵖ◌
   interval_integral-integral-deriv_of_ContDiffOn-Icc {f} {a} {b} h hab =
       or_elim (eq-or-lt_of_le hab) (λ p. rw (p, interval_integral-integral_same, sub_self (f b)))
         λ h'.
@@ -154,10 +154,10 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ �
                 ContDiffOn.continuous_on (
                   ContDiffOn.deriv_within {m = 𝟘} h (UniqueDiffOn.icc h')
                     (rw (zero-add 𝟙) (Std.le_refl 𝟙)))))
-              (rw (Set.u_ioc_of_le hab, ← restrict-Ioo-eq-restrict-Ioc)
-                (Filter.mp_mem {f = ae (Measure.restrict volume (Set.Ioo a b))}
-                  (self_mem-ae-restrict MeasurableSet.ioo)
-                  (Filter.univ-mem' {f = ae (Measure.restrict volume (Set.Ioo a b))} λ x.
+              (rw (Set.u_ioc_of_le hab, ← restrict-Io-eq-restrict-Ioc)
+                (Filter.mp_mem {f = ae (Measure.restrict volume (Set.Io a b))}
+                  (self_mem-ae-restrict MeasurableSet.io)
+                  (Filter.univ-mem' {f = ae (Measure.restrict volume (Set.Io a b))} λ x.
                     in_all λ hx. in_eq (deriv_within_of_mem-nhds (Icc-mem-nhds (hx ⬝₀) (hx ⬝₁)))))))
 
   -- Fundamental theorem of calculus-2: If `f : ℝ → E` is C^1 on [a, b], then
@@ -165,13 +165,13 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ �
   pub interval_integral-integral-deriv_within-Icc_of_ContDiffOn-Icc :
       {f : ℝ → E} {a b : ℝ} (h : ContDiffOn ℝ 𝟙 f (Set.Icc a b)) (hab : a ≤ b)
       → ∫⟨ a ⋯ b ⟩ (λ x. deriv_within f (Set.Icc a b) x) ≡ f b - f a
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set.Ioo
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set.Io
   interval_integral-integral-deriv_within-Icc_of_ContDiffOn-Icc h hab =
       rw (← interval_integral-integral-deriv_of_ContDiffOn-Icc h hab,
           interval_integral-integral_of_le hab, interval_integral-integral_of_le hab)
         (integral_congr_ae (
-          rw (← restrict-Ioo-eq-restrict-Ioc) (
-            Filter.mp_mem (self_mem-ae-restrict MeasurableSet.ioo) (
+          rw (← restrict-Io-eq-restrict-Ioc) (
+            Filter.mp_mem (self_mem-ae-restrict MeasurableSet.io) (
               Filter.univ-mem' λ x.
                 unfold Set ◌∈ᵖ◌ in
                 in_all λ hx. in_eq (deriv_within_of_mem-nhds (Icc-mem-nhds (◌⬝₀ hx) (◌⬝₁ hx)))))))
@@ -216,10 +216,10 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ �
         (le_trans (enorm-integral-le-lintegral-enorm {G = UniformSpace.Completion E} _) (
           lintegral_mono_ae (
             subst (λ μ. ∀ᵐ μ λ (x : ℝ). ‖ deriv (⟦ g ⟧ ∘ f) x ‖ₑ ≤ᵖ ‖ deriv f x ‖ₑ)
-              restrict-Ioo-eq-restrict-Icc
+              restrict-Io-eq-restrict-Icc
               unfold Eventuallyᵖ in
-                Filter.mp_mem (self_mem-ae-restrict MeasurableSet.ioo) (
-                  Filter.univ-mem' λ x. unfold Set Set.Ioo ◌∈ᵖ◌ in in_all λ z. p x (z ⬝₀) (z ⬝₁)))))
+                Filter.mp_mem (self_mem-ae-restrict MeasurableSet.io) (
+                  Filter.univ-mem' λ x. unfold Set Set.Io ◌∈ᵖ◌ in in_all λ z. p x (z ⬝₀) (z ⬝₁)))))
     where
       g : E →ₗᵢ⟨ ℝ ⟩ UniformSpace.Completion E
       g = UniformSpace.Completion.to_complₗᵢ
@@ -270,12 +270,12 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ �
 
   pub enorm-sub-le-lintegral-deriv_within-Icc_of_ContDiffOn-Icc :
       ‖ f b - f a ‖ₑ ≤ ∫⁻∈ (Set.Icc a b) λ x. ‖ deriv_within f (Set.Icc a b) x ‖ₑ
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set.Ioo
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set.Io
   enorm-sub-le-lintegral-deriv_within-Icc_of_ContDiffOn-Icc =
       le_of_le_of_eq enorm-sub-le-lintegral-deriv_of_ContDiffOn-Icc (
         lintegral_congr_ae (
-          rw (← restrict-Ioo-eq-restrict-Icc {α = ℝ} {a = _}) (
-            Filter.mp_mem (self_mem-ae-restrict {μ = volume} (MeasurableSet.ioo {a = a} {b = b})) (
+          rw (← restrict-Io-eq-restrict-Icc {α = ℝ} {a = _}) (
+            Filter.mp_mem (self_mem-ae-restrict {μ = volume} (MeasurableSet.io {a = a} {b = b})) (
               Filter.univ-mem' λ x.
                 unfold Set ◌∈ᵖ◌ in
                 in_all λ hx.

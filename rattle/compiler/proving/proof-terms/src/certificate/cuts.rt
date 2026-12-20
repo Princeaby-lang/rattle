@@ -45,7 +45,7 @@ pub(crate) fn ties_record<'a>(x: &'a Exprs, braces: Braces, ties: &[Expr<'a>]) -
     x.record(braces, &fields)
 }
 
-/// Adds an equation to a cut, and gives its proof in the lemma that starts there.
+/// Adds an equation to a cut, and gives its prof in the lemma that starts there.
 pub(crate) fn tie<'a>(
     x: &'a Exprs,
     ty: Expr<'a>,
@@ -60,12 +60,12 @@ pub(crate) fn tie<'a>(
 pub(crate) fn carry<'a>(x: &'a Exprs, claim: Expr<'a>, ties: &mut Vec<Expr<'a>>) -> Expr<'a> {
     let number = x.next_tie();
     let name = format!("tie-{}", number.map_or(ties.len(), |it| it as usize));
-    let proof = x.field(x.field(x.the("known"), "1"), &name);
+    let prof = x.field(x.field(x.the("known"), "1"), &name);
     ties.push(match number {
-        Some(_) => x.pair(proof, claim),
+        Some(_) => x.pair(prof, claim),
         None => claim,
     });
-    proof
+    prof
 }
 
 fn tie_original<'a>(x: &'a Exprs, it: &mut Original<'a>, ties: &mut Vec<Expr<'a>>) {
@@ -140,7 +140,7 @@ impl<'a> Builder<'a> {
         }
         for (flag, value) in &mut flags {
             let decoded = self.decode_flag(x.apply(x.the("models"), &[flag.local]));
-            value.path = x.on(tie(x, x.library("Boolean"), decoded, value.term, &mut ties));
+            value.path = x.on(tie(x, x.library("Bolean"), decoded, value.term, &mut ties));
         }
         self.state.variants = variants;
         self.state.flags = flags;
@@ -171,7 +171,7 @@ impl<'a> Builder<'a> {
         let x = self.exprs;
         let (ty, model) = (self.type_of(known.place), self.value_at(known.place).model);
         if self.variant_count(known.place) > 1 {
-            known.proof = tie(
+            known.prof = tie(
                 x,
                 x.library("Natural"),
                 x.call("variant_number", &[model]),
@@ -215,15 +215,15 @@ impl<'a> Builder<'a> {
                 steps,
             ],
         );
-        let proof = x.function(
+        let prof = x.function(
             &["sizes", "ends", "models", "known"],
-            x.add(Node::LemmaProof(self.asked.parts.entry_count(), x.at(rest.proof))),
+            x.add(Node::LemmaProf(self.asked.parts.entry_count(), x.at(rest.prof))),
         );
         let lemma = self.declare_unread(
             &format!("from-{number}"),
             Role::Lemma,
             x.pi(needs, self.needs_type(), ty),
-            x.lambda(needs, x.pair(proof, x.at(rest.lemmas))),
+            x.lambda(needs, x.pair(prof, x.at(rest.lemmas))),
         );
         AfterCut {
             steps,
@@ -249,7 +249,7 @@ impl<'a> Builder<'a> {
         )
     }
 
-    /// The proof of the `Known` that `target` was restated to. `record` is a value of its record.
+    /// The prof of the `Known` that `target` was restated to. `record` is a value of its record.
     pub(crate) fn arrival(&mut self, target: &State<'a>, record: Expr<'a>) -> Expr<'a> {
         let (x, mut ties) = (self.exprs, Vec::new());
         self.arrive_with_variables(target, &mut ties);
@@ -274,7 +274,7 @@ impl<'a> Builder<'a> {
                     .term;
             };
             if self.variant_count(wanted.place) > 1 {
-                ties.push(found.proof);
+                ties.push(found.prof);
             }
             for field in &found.fields {
                 ties.push(x.along(field.path));

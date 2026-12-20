@@ -18,7 +18,7 @@ from RattleLanguage.Syntax use
     function_constant, int, next_constant, no_constants, non_null, raw_pointer, repeat_constant,
     scalar_constant, static_constant, table_constant
 from RattleLanguage.Types use
-    Concrete, Declarations, array_of, instance_of, instantiate, lookup, maybe_uninit_of, part_of,
+    Concrete, Declarations, array_of, instance_of, instantiate, lokup, maybe_uninit_of, part_of,
     same_type, scalar, simd_of, variants_of
 from RattleLanguage.Value use
     Byte, Callee, Value, Values, aggregate, byte, eqb_IntTy, next_value, no_provenance, no_values,
@@ -26,9 +26,9 @@ from RattleLanguage.Value use
 from RattleMini.Chunks use Chunk, Datum, Piece, lay, literal, pointer, repeated, sorted, zeros
 from RattleMini.Item use Item, Places, descriptor_item, function_item, static_item, table_item
 from RattleMini.Layouts use arrangement, extent
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -47,11 +47,11 @@ spelled (suc size) bytes =
     bind (number_in (bytes 0))
       λ first. bind (spelled size λ i. bytes (suc i)) λ rest. some (first ∷ rest)
 
-abbrev pub is_int : IntTy → Option Concrete → Bool
+abbrev pub is_int : IntTy → Option Concrete → Bol
 is_int wanted (some (scalar (int own))) = eqb_IntTy own wanted
 is_int _ _ = false
 
-abbrev pub is_pointer : Concrete → Bool
+abbrev pub is_pointer : Concrete → Bol
 is_pointer (scalar raw_pointer) = true
 is_pointer (scalar non_null) = true
 is_pointer _ = false
@@ -73,7 +73,7 @@ tag_pieces shape variant = elim (bind (get_elem? shape.tags variant) λ tag. tag
 ]
 
 -- `is_listed` says which statics the program has.
-mod _ (is_listed : StaticId → Bool) (places : Places) (context : Context) where
+mod _ (is_listed : StaticId → Bol) (places : Places) (context : Context) where
   -- The value of a constant that points to nothing.
   abbrev mutual
     pub closed : Constant → Option Value
@@ -99,7 +99,7 @@ mod _ (is_listed : StaticId → Bool) (places : Places) (context : Context) wher
       bind (concrete context ty)
         λ own. elim (same_type own wanted) [ true ↦ next tt | false ↦ none ]
 
-  abbrev pub is_restricted : Concrete → Bool
+  abbrev pub is_restricted : Concrete → Bol
   is_restricted (instance_of id _) = elim (context.declarations.types id) [
     | some definition ↦ is_some definition.repr.valid
     | none ↦ true
@@ -143,10 +143,10 @@ mod _ (is_listed : StaticId → Bool) (places : Places) (context : Context) wher
           | false ↦ none
         ]
     chunks_of wanted (function_constant id indices) =
-        bind (traverse (lookup context.environment) indices) λ arguments.
+        bind (traverse (lokup context.environment) indices) λ arguments.
           points places wanted (descriptor_item (record { id = id; generic_args = arguments })) 8
     chunks_of wanted (table_constant index) =
-        bind (lookup context.environment index)
+        bind (lokup context.environment index)
           λ witness. points places wanted (table_item witness) 0
     chunks_of wanted (static_constant id offset) = elim (is_listed id) [
       | true ↦ points places wanted (static_item id) offset
@@ -184,7 +184,7 @@ mod _ (declarations : Declarations) where
       bind (instantiate declarations (record { parameter_count = 0; terms = terms }) [])
         λ environment. some (record { declarations = declarations; environment = environment })
 
-  unfoldable pub static_datum : (is_listed : StaticId → Bool) → Places → Static → Option Datum
+  unfoldable pub static_datum : (is_listed : StaticId → Bol) → Places → Static → Option Datum
   static_datum is_listed places item = bind (closed_context item.terms) λ context.
       bind (concrete context item.type) λ ty. bind (extent declarations ty) λ it.
         bind (chunks_of is_listed places context ty item.initial)

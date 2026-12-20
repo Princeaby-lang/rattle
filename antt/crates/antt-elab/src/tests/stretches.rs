@@ -23,8 +23,8 @@ const BY: &str = "this test";
 
 /// A type, written in an author's first column.
 const TYPE: &str = "(Type 0 → Type 0 → Type 0) → Type 0 → Type 0";
-/// A term whose second line goes by layout. It stood eight columns in, so the first statement of its `do` block stood in column 21, and
-/// there its second statement stands too.
+/// A term whose second line goes by layout. It stod eight columns in, so the first statement of its `do` block stod in column 21, and
+/// there its second statement stands to.
 const LAID: &str = "λ ◌>>◌ t. do t\n                     t";
 /// A term that does not have the type.
 const WRONG: &str = "Type  2";
@@ -38,9 +38,9 @@ struct Stretches {
     /// where it says that the import stands, if an author wrote it: a stretch's number, and bytes of that stretch
     import_written: Option<(usize, std::ops::Range<u32>)>,
     /// `y` is left out, so that all of the module is admitted
-    right: bool,
+    right: bol,
     /// what it states last, and builds nothing of, is two stretches and not one. The buffer is the same.
-    split: bool,
+    split: bol,
     /// a `use` line that it states
     uses: Option<&'static str>,
     /// the column that it states for the third stretch, and the handle
@@ -62,7 +62,7 @@ impl Default for Stretches {
 }
 
 impl Plugin for Stretches {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "S"
     }
     fn describe(&self) -> String {
@@ -182,7 +182,7 @@ fn checked(
 ) -> LibraryChecked {
     let plugins = Plugins::new(vec![Arc::new(plugin)]).expect("one");
     let inner = Box::new(MemoryModules(Default::default()));
-    let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+    let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
     let opts = CheckOptions {
         cache: cache.map(|dir| Cache { dir, threads: 0 }),
         ..CheckOptions::on(stack)
@@ -503,7 +503,7 @@ fn a_place_as_json() {
 
 /// What comes to 2 GiB when it is laid out is refused, and is no panic.
 #[test]
-fn stretches_that_are_too_long_for_spans_are_refused() {
+fn stretches_that_are_to_long_for_spans_are_refused() {
     antt_terms::with_large_stack(|stack| {
         let plugin = Stretches {
             third: (u32::MAX, 72),
@@ -532,7 +532,7 @@ fn an_editor_is_led_by_a_handle() {
         let plugins = Plugins::new(vec![Arc::new(plugin)]).expect("one");
         let surface = crate::ide::Surface::on_stack(stack).with_resolver(Box::new(move |_, _| {
             let inner = Box::new(MemoryModules(Default::default()));
-            let resolve = WithPlugins::new(inner, plugins.clone()).expect("each root is a library");
+            let resolve = WithPlugins::new(inner, plugins.clone()).expect("each rot is a library");
             Ok((crate::session::TEXT_MODULE.to_string(), Box::new(resolve)))
         }));
         let a = surface.analyze("made/up/Z.antt", SRC);

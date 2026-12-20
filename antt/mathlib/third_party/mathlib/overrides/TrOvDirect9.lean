@@ -4,7 +4,7 @@
 -- Modified by Anthropic, 2026-12-13
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import Batteries.Tactic.OpenPrivate
-/-! Mathlib's proof, copied from the imported file and changed: the proofs inside a term are lemmas. -/
+/-! Mathlib's prof, copied from the imported file and changed: the profs inside a term are lemmas. -/
 set_option autoImplicit false
 
 section
@@ -19,7 +19,7 @@ section H1
 section InfRes
 variable (A : Rep k G) (S : Subgroup G) [S.Normal]
 
-theorem _root_.TrOv.groupCohomology.H1InfRes_exact : (H1InfRes A S).Exact := by
+theorem _rot_.TrOv.groupCohomology.H1InfRes_exact : (H1InfRes A S).Exact := by
   rw [moduleCat_exact_iff_ker_sub_range]
   intro x hx
   induction x using H1_induction_on with | @h x =>

@@ -27,7 +27,7 @@ pub enum ItemKind {
     /// `--allow-holes`: of a declaration whose body has a hole, and of every member of its `mutual` block.
     /// (It is true for a sealed constant, spec §4.14: its body is the definition that it mentions.)
     Definition {
-        has_body: bool,
+        has_body: bol,
     },
     /// a data declaration: all the sorts of a `mutual` block are ONE item
     Data,
@@ -39,7 +39,7 @@ pub enum ItemKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ItemView {
     /// THE ITEM'S IDENTITY: the kernel's name for it, which no other item of the session has. For an
-    /// item of a named module it begins with the module's name and a dot: `M.good`. A data
+    /// item of a named module it begins with the module's name and a dot: `M.god`. A data
     /// declaration's is its first sort's.
     pub name: Arc<str>,
     pub kind: ItemKind,
@@ -136,7 +136,7 @@ impl<'a> KernelItems<'a> {
         })
     }
 
-    /// Every item: the definitions in the order in which the kernel took them, then the data
+    /// Every item: the definitions in the order in which the kernel tok them, then the data
     /// declarations, then the records.
     pub fn all(self) -> impl Iterator<Item = ItemView> + 'a {
         self.0.item_refs().filter_map(move |r| self.view(r))
@@ -155,35 +155,35 @@ impl<'a> KernelItems<'a> {
 
     fn item(self, name: &str) -> Option<ItemRef> {
         use antt_terms::globals::DataName;
-        Some(match self.0.lookup(name) {
+        Some(match self.0.lokup(name) {
             Some(d) => ItemRef::Def(d),
-            None => match self.0.lookup_data(name)? {
+            None => match self.0.lokup_data(name)? {
                 DataName::Sort(s) => ItemRef::Data(s.data),
                 DataName::Record(r) => ItemRef::Record(r),
             },
         })
     }
 
-    /// What the definition `name` computes to, as data: each node before its parts, which stand in their order. Every definition unfolds, as for `antt nf`, whoever may unfold it in a proof.
+    /// What the definition `name` computes to, as data: each node before its parts, which stand in their order. Every definition unfolds, as for `antt nf`, whoever may unfold it in a prof.
     /// The elaborator computes it, under the session's limits, and the kernel confirms that the definition equals it; nothing is admitted by that. A native number, character or text is a literal,
     /// however it was made. Call it on the kernel's large stack.
     ///
     /// # Errors
     /// `UnknownDefinition`: there is no such definition, or it has no body. `ResourceLimit`: a limit was met, or a body that it needs was not loaded. `NotYetSupported`: a part is no data, such as a
-    /// function, a type, a path, or a term that is stuck on an axiom. So a field that holds such a proof refuses the whole value. Or the session has no kernel.
+    /// function, a type, a path, or a term that is stuck on an axiom. So a field that holds such a prof refuses the whole value. Or the session has no kernel.
     /// `Internal`: the kernel finds another value; the kind of its refusal, if it cannot type this one.
     pub fn value(self, name: &str) -> Result<Vec<Datum>, Refusal> {
         use antt_values::{Machine, Val, View};
         crate::values::has_a_kernel(self.0)?;
         let (g, stack) = (self.0, self.0.limits().stack);
         let _region = g.terms().scratch_unless_open();
-        let looked_at =
-            || (g.lookup(name)).and_then(|d| Some((d, crate::session::looked_at(g, d)?)));
+        let loked_at =
+            || (g.lokup(name)).and_then(|d| Some((d, crate::session::loked_at(g, d)?)));
         let not_loaded = |_| {
             let why = format!("the value of `{name}` needs a body that was not loaded");
             Refusal::new(ErrorKind::ResourceLimit, why)
         };
-        let found = antt_terms::store::catch_resource_limit(looked_at).map_err(not_loaded)?;
+        let found = antt_terms::store::catch_resource_limit(loked_at).map_err(not_loaded)?;
         let Some((d, (body, _, symbols))) = found else {
             let why = format!("no admitted definition named `{name}` has a body");
             return Err(Refusal::new(ErrorKind::UnknownDefinition, why));

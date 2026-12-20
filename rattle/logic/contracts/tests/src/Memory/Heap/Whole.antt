@@ -10,8 +10,8 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomics
 from RattleContracts.Crate {𝓁} use Sees, declares, item_in
 from RattleContracts.Forms.RunsMain {0, 𝓁} use starting
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, program_for, marked_correct
-from RattleContracts.Proofs.Loading {𝓁} use can_load, static_points, statics_load
+    Executable, ExecutableProf, InExecutable, IsAdequate, program_for, marked_correct
+from RattleContracts.Profs.Loading {𝓁} use can_load, static_points, statics_load
 from RattleContracts.Theorem {𝓁} use Linkable, apart, no_more, ◌&◌
 from RattleContracts.Threads.Locals {𝓁} use by_layout
 from RattleContracts.Threads.Start {𝓁} use all_statics, static_begins
@@ -43,7 +43,7 @@ from RattleContractsTests.Threads.Levels.Mutex {𝓁} use
 from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use
     NoInvariant, a_u32, lock_exports, mutex_value
 from RattleContractsTests.Threads.Sync.LockLemmas {𝓁} use no_invariant
-from RattleContractsTests.Together.JoinProof {𝓁} use sleeping_join_proved
+from RattleContractsTests.Together.JoinProf {𝓁} use sleeping_join_proved
 from RattleContractsTests.Together.JoinRows {𝓁} use join_public_part, sleeping_join_crate
 from RattleContractsTests.Types.Objects.Glue {𝓁} use glue, glue_proved
 from RattleContractsTests.Types.SendAndSync.CellImpls {𝓁} use mutex_impls
@@ -64,16 +64,16 @@ from RattleSep.State.Initial {𝓁} use statics_bytes
 from RattleSpecs.Ambient {𝓁} use Globals, HasGlobals, static_entry
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Loading {𝓁} use first_value
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Threads {𝓁} use ZerosAre
 from RattleTriples.Memory {𝓁} use setbacks_at_most
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl, subst, ◌≡◌
@@ -175,7 +175,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
         add_emp
         ⨾ mono (scalar_in ⦃B = inside.builtins⦄ Ty.unit Value.unit)
             (no_invariant ⦃B = inside.builtins⦄ ⦃L = locks⦄ m)
-        ⨾ choosing _ (m, a_u32 0, Value.unit, refl, refl) itself
+        ⨾ chosing _ (m, a_u32 0, Value.unit, refl, refl) itself
         ⨾ leveled_in ⦃B = inside.builtins⦄ ⦃L = locks⦄ ⦃V = levels⦄ nil outer_rank NoInvariant
             (Scalar Ty.unit) unlocked)
     update [ "at", "outer", "value" ] [ "outer" ]
@@ -210,8 +210,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
             joins = joins;
           })
 
-  proof : ExecutableProof (whole_program chip)
-  proof =
+  prof : ExecutableProf (whole_program chip)
+  prof =
       let glues = inside.sees.1.1.1.1.1.1.0 in
       let atomics = chip_has_atomics inside chip refl in
       let queues = inside.sees.1.1.1.1.1.1.1.1.0 in
@@ -255,9 +255,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
           signature = refl;
           credits = 1;
           fits = λ _ _. (refl, ⊑_refl, refl, may_call_below (locking 8));
-          pre = λ _ _. entailed (first _ ⨾ first _ ⨾ choosing _ (0, omega) itself);
+          pre = λ _ _. entailed (first _ ⨾ first _ ⨾ chosing _ (0, omega) itself);
           post = λ _ _ _.
-              forget ⨾ choosing _ ([], record { lower = tt }) (give (refl, refl) ⨾ on_right _);
+              forget ⨾ chosing _ ([], record { lower = tt }) (give (refl, refl) ⨾ on_right _);
         });
       }
 
@@ -267,7 +267,7 @@ always_ends chip = marked_correct (whole_program chip) {rules = rules_with impls
   no_clash = refl;
   loads = statics_load (program_for (whole_program chip)) λ placement. (evaluated chip placement).0;
   may_be_silent = tt;
-  proof = λ ⦃R⦄ ⦃S⦄. proof chip;
+  prof = λ ⦃R⦄ ⦃S⦄. prof chip;
 })
 
 it_runs : HasARun whole_program

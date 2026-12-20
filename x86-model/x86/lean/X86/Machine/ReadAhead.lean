@@ -20,11 +20,11 @@ structure EarlyRead where
   la : Bits 64
   /-- They have passed a user access, so they may no longer serve a supervisor access, unless it is
   `implicit`. -/
-  user : Bool
+  user : Bol
   /-- The present instruction has translated an access that they may serve. -/
-  claimed : Bool
+  claimed : Bol
   /-- They were fetched, not loaded. -/
-  code : Bool
+  code : Bol
   bytes : Bytes
 
 /-- One watched page entry, and what was read while watching it. -/
@@ -40,7 +40,7 @@ structure ReadAhead where
 
 /-- The access is in the same page and could use the same walks. If it also stores, the bytes start
 within its first 16 bytes. If it is a fetch, they start in the same aligned 8 bytes. -/
-def EarlyRead.serves (x : EarlyRead) (r : Paging) (la : Bits 64) (acc : Access) : Bool :=
+def EarlyRead.serves (x : EarlyRead) (r : Paging) (la : Bits 64) (acc : Access) : Bol :=
   x.la >>> 12 == la >>> 12 && x.walks.any (·.permits r acc)
     && (acc.isUser || acc.privilege == .implicit || !x.user)
     && (!acc.stores || Bits.ult (x.la - la) 16#64) && (!acc.isFetch || x.la >>> 3 == la >>> 3)
@@ -62,25 +62,25 @@ def Bytes.unmark (bytes : Bytes) (missed : List ByteUpdate) : Bytes :=
   bytes.map fun y =>
     (y.1, (missed.filter (·.addr == y.1)).foldl (fun b z => if b == z.new then z.old else b) y.2)
 
-def Bytes.read (bytes : Bytes) : (code : Bool) → MemEvent
+def Bytes.read (bytes : Bytes) : (code : Bol) → MemEvent
   | true => .fetch (Bytes.loc bytes.reverse) (some (bytes.reverse.map (·.2)))
   | false => .load bytes
 
 /-- Where bytes at `la` may be read. -/
-def Mmu.sources (m : Mmu) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64) :
+def Mmu.sources (m : Mmu) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64) :
     List (Option WalkPair × PAddr) :=
   (m.targets isRam r la).map (fun x => (some x.1, x.2))
     ++ if r.inGuest && isRam la.toNat then [(none, la.toNat)] else []
 
 namespace ReadAhead
 
-/-- Look at the watched entry again, or start to watch another. -/
+/-- Lok at the watched entry again, or start to watch another. -/
 def see (entry : PAddr) (value : PageEntry) (old : Option ReadAhead) : ReadAhead :=
   match old.filter (·.entry == entry) with
   | some x => { x with last := value }
   | none => { entry := entry, first := value, last := value, marked := [], reads := [] }
 
-def changed (x : ReadAhead) : Bool := x.first != x.last
+def changed (x : ReadAhead) : Bol := x.first != x.last
 
 /-- Drop what was read. Flags may still be missed. -/
 abbrev unread (x : ReadAhead) : ReadAhead := { x with reads := [] }
@@ -91,7 +91,7 @@ abbrev wrote (x : ReadAhead) (loc : Loc) : ReadAhead :=
 
 /-- What is left after an ordinary answer to a request. Nothing is left after a request that is not
 listed, such as an empty load, or a translation that `marks` its page dirty. -/
-def after (x : ReadAhead) (r : Paging) (marks : Bool) : Req → Option ReadAhead
+def after (x : ReadAhead) (r : Paging) (marks : Bol) : Req → Option ReadAhead
   | .translate la acc =>
     if marks then none else some { x with reads := x.reads.map (·.claim r la acc) }
   | .store _ bytes => some { x.wrote bytes.loc with reads := x.reads.map (·.forward bytes) }
@@ -107,7 +107,7 @@ def after (x : ReadAhead) (r : Paging) (marks : Bool) : Req → Option ReadAhead
   | _ => none
 
 /-- The oldest bytes, if they may serve `loc`. -/
-def oldest (x : ReadAhead) (code : Bool) (loc : Loc) : Option (List Byte) :=
+def oldest (x : ReadAhead) (code : Bol) (loc : Loc) : Option (List Byte) :=
   (x.reads[0]?.filter fun y => x.changed && y.claimed && y.code == code && y.bytes.loc == loc).map
     (·.bytes.map (·.2))
 
@@ -131,11 +131,11 @@ def note (x : ReadAhead) : MemEvent → ReadAhead
   | .walkUpdate changes => { x with marked := changes.filter (fun y => y.new != y.old) ++ x.marked }
   | _ => x
 
-variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (waiting : Bits 64)
+variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (waiting : Bits 64)
     (acc : Access) (m : Mmu) (old : Option ReadAhead) in
 /-- Steps taken while an access to `waiting` has no translation yet. -/
 inductive Step : MemEvent → Mmu → ReadAhead → Prop
-  /-- Look at an entry on the path of the waiting access. -/
+  /-- Lok at an entry on the path of the waiting access. -/
   | watch (a : PAddr) (level : PageLevel) (e : PageEntry)
       (next : (a, level) ∈ m.entries cpu r waiting acc) :
       Step (Tlb.read (faults := false) (List.range' a level.entryBytes) e) m
@@ -149,7 +149,7 @@ inductive Step : MemEvent → Mmu → ReadAhead → Prop
       (watching : old = some x) (marked : m.SetDirty p cpu r (.linear waiting acc) true e m') :
       Step e m' (x.note e)
   | read (x : ReadAhead) (w : Option WalkPair) (la : Bits 64) (a : PAddr) (values : List Byte)
-      (missed : Nat) (code : Bool) (watching : old = some x)
+      (missed : Nat) (code : Bol) (watching : old = some x)
       (target : (w, a) ∈ m.sources isRam r la)
       (inPage : !values.isEmpty && la.toNat % pageBytes + values.length ≤ᵇ pageBytes) :
       Step ((Bytes.from a values).read code) m

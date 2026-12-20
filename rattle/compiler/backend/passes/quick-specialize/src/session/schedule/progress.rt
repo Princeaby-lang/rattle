@@ -9,7 +9,7 @@ use base::ItemId;
 /// A thread shows at most one trail for this many instances.
 const INSTANCES_PER_TRAIL: u32 = 32;
 
-/// A thread that is new to a function looks at all its callees again. Looking at this many takes
+/// A thread that is new to a function loks at all its callees again. Loking at this many takes
 /// about as long as making one instance.
 const CALLEES_PER_INSTANCE: u32 = 24;
 
@@ -28,7 +28,7 @@ struct Caller {
 pub(crate) struct Progress {
     /// The function, and the part of another thread's trail that has been followed.
     passed: Vec<ItemId>,
-    /// How many callees the function had looked at.
+    /// How many callees the function had loked at.
     explored: u32,
     /// How many other threads have been let in.
     followers: u32,
@@ -108,13 +108,13 @@ impl Progress {
             return None;
         }
         let left = self.estimate_left(waiting);
-        let room = self.room_for(left).min(idle);
-        if left == 0 || (room == 0 && self.followers == 0) {
+        let rom = self.rom_for(left).min(idle);
+        if left == 0 || (rom == 0 && self.followers == 0) {
             return None;
         }
 
         self.shown_at = self.made;
-        self.followers = self.followers.saturating_add(room);
+        self.followers = self.followers.saturating_add(rom);
         let (function, passed) = self.passed.split_first()?;
         let mut instances = passed.to_vec();
         for caller in self.callers.iter().skip(1) {
@@ -126,14 +126,14 @@ impl Progress {
             function: *function,
             explored: self.explored,
             followers: self.followers,
-            room,
+            rom,
             instances,
         })
     }
 
     /// Each thread should get at least as much work as it repeats.
     #[never_panics]
-    fn room_for(&self, left: u32) -> u32 {
+    fn rom_for(&self, left: u32) -> u32 {
         let repeated = self.explored / CALLEES_PER_INSTANCE + 1;
         (left / repeated)
             .saturating_sub(1)

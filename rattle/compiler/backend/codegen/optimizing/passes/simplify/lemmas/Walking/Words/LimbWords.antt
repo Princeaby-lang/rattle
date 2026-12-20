@@ -10,10 +10,10 @@ from Rattle.mid.types use BinOp
 from Rattle.simplify.specs.Rules.Limbing use limb_carry, limb_word
 from Rattle.walk_rules.specs.Lemmas.Arith use add_is
 from Rattle.walk_rules.specs.Words use at
-from RattleLemmas.Proofs.Tests use Passes-leb, Passes-ltb, le_of_Passes-leb, lt_of_Passes-ltb
-from RattleLemmas.Widths use of_bool
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true
+from RattleLemmas.Profs.Tests use Passes-leb, Passes-ltb, le_of_Passes-leb, lt_of_Passes-ltb
+from RattleLemmas.Widths use of_bol
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -36,9 +36,9 @@ word_minus : (a b c : ℕ)
 word_minus a b c = refl
 
 -- a carry, as the sum that reaches 2 ^ 64
-top_by : (x : ℕ) (b : Bool)
+top_by : (x : ℕ) (b : Bol)
     → leb (2 ^ 64) x ≡ b
-    → ((2 ^ 64 ≤ x) × (of_bool b ≡ 1)) ⊎ ((x < 2 ^ 64) × (of_bool b ≡ 0))
+    → ((2 ^ 64 ≤ x) × (of_bol b ≡ 1)) ⊎ ((x < 2 ^ 64) × (of_bol b ≡ 0))
 top_by x true e = inl (le_of_Passes-leb (2 ^ 64) x (rw e tt), refl)
 top_by x false e =
     let not : ¬ (2 ^ 64 ≤ x) = λ l. rw e at (Passes-leb (2 ^ 64) x l) in inr (omega, refl)
@@ -52,7 +52,7 @@ carry_plus a b c = elim (top_by (a % 2 ^ 64 + (b % 2 ^ 64 + c % 2)) _ refl) [
 ]
 
 -- a borrow, as a word below what is taken
-below_by : (x y : ℕ) (b : Bool) → ltb x y ≡ b → Flag x y (of_bool b)
+below_by : (x y : ℕ) (b : Bol) → ltb x y ≡ b → Flag x y (of_bol b)
 below_by x y true e = inl (lt_of_Passes-ltb x y (rw e tt), refl)
 below_by x y false e = let not : ¬ (x < y) = λ l. rw e at (Passes-ltb x y l) in inr (omega, refl)
 
@@ -215,7 +215,7 @@ borrowed_twice a b c d f₁ f₂ bit is_d flag₁ flag₂ =
 pub tested : (a b c : ℕ)
     → c < 2
     → b % 2 ^ 64 + c < 2 ^ 64
-    → of_bool (ltb (a % 2 ^ 64) (at Size.S64 BinOp.Add b c % 2 ^ 64)) ≡ limb_carry true a b c
+    → of_bol (ltb (a % 2 ^ 64) (at Size.S64 BinOp.Add b c % 2 ^ 64)) ≡ limb_carry true a b c
 tested a b c bit fits =
     let same : at Size.S64 BinOp.Add b c % 2 ^ 64 ≡ b % 2 ^ 64 + c % 2 = rw (add_word b c) omega in
     elim (below_by (a % 2 ^ 64) (b % 2 ^ 64 + c % 2) _ refl) [

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop that counts a register down to 0, doing one line each time round: the shape of a long
+-- A lop that counts a register down to 0, doing one line each time round: the shape of a long
 -- copy.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Flows, steps, there
@@ -12,11 +12,11 @@ from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp, Cond, Inst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.wide_run.specs.Run use Mem, go, stuck as wide_run-specs-Run-stuck
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_same
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Memory use update_same
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, not, true
+from std.Bol use cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -27,7 +27,7 @@ more i = Test.Int Cond.Ne Width.W64 (Operand.Reg i) (Operand.Imm 0)
 abbrev pub bump : Reg → ℕ → Inst
 bump i by = Inst.Bin BinOp.Add Size.S64 i (Operand.Reg i) (Operand.Imm by)
 
--- the block of the loop, which is numbered b and leaves for `next`
+-- the block of the lop, which is numbered b and leaves for `next`
 abbrev pub body : Inst → Reg → ℕ → ℕ → ℕ → Code
 body piece i by b next = ([ plain piece, plain (bump i by) ], branch (more i) b next)
 
@@ -88,10 +88,10 @@ mod _ (G : Graph) (area : ℕ) (piece : Inst) (i : Reg) (by b next : ℕ) (after
           ])
           found
 
-  pub loop : (j : ℕ) (ρ : Regs) (m : Mem)
+  pub lop : (j : ℕ) (ρ : Regs) (m : Mem)
       → P (suc j) ρ m
       → Flows G Left (state (body piece i by b next) ρ area) m
-  loop zero ρ m p =
+  lop zero ρ m p =
       let ρ₁ = update ρ i.id (val 0) in
       let zeroed = c.end in
       let stop : test ρ₁ (more i) ≡ false =
@@ -99,7 +99,7 @@ mod _ (G : Graph) (area : ℕ) (piece : Inst) (i : Reg) (by b next : ℕ) (after
       turned zero ρ m p Left (
         steps _ _ (leaves ρ₁ _ next after (rw stop refl) there')
           λ z. there (refl, refl, refl, (turn zero ρ m p).4))
-  loop (suc j) ρ m p =
+  lop (suc j) ρ m p =
       let ρ₁ = update ρ i.id (val (suc j)) in
       let below = (turn (suc j) ρ m p).3 in
       let going : eqb (val (suc j)) 0 ≡ false =
@@ -109,4 +109,4 @@ mod _ (G : Graph) (area : ℕ) (piece : Inst) (i : Reg) (by b next : ℕ) (after
         ∙ rw going refl in
       turned (suc j) ρ m p Left (
         steps _ _ (leaves ρ₁ _ b (body piece i by b next) (rw again refl) here)
-          λ z. loop j ρ₁ _ (turn (suc j) ρ m p).4)
+          λ z. lop j ρ₁ _ (turn (suc j) ρ m p).4)

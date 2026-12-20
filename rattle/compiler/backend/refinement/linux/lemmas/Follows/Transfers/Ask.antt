@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from Rattle.linux.specs.Executable use is_at_most_sigpipe
 from Rattle.linux.specs.Lemmas.Follows.Calls use Never
 from Rattle.linux.specs.Lemmas.Follows.Follows use Always, Becomes, Guards, Stay, Then, Wp, asked_by
-from Rattle.linux.specs.Lemmas.Follows.Group use Feels, Mood, calm, dying, hurried, is_doomed
+from Rattle.linux.specs.Lemmas.Follows.Group use Feels, Mod, calm, dying, hurried, is_domed
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     accounts_log, all_snoc, assigned_own, logs, own_task, trace_snoc, unchanged, wp_await, wp_bind,
     wp_chance, wp_get, wp_get_modify, wp_if, wp_modify, wp_request, wp_when
@@ -27,7 +27,7 @@ from Rattle.x86_processor.specs.Lemmas.User.Executing use goes_on
 from RattleDenotation.Platform use Event, Exchange, SystemCall, SystemRequest, replied, requested
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Value use fits-from_bits
+from RattleLanguage.Profs.Value use fits-from_bits
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleLinux.SystemCalls use linux_calls
@@ -60,8 +60,8 @@ from X86User.Linux.State use State
 use X86User.Machine.Interface
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -82,10 +82,10 @@ abbrev pub with_reply : SyscallReply → SystemRequest → Exchange
 with_reply given asked = reply_shown (received_for asked) given asked
 
 -- Linux can reply before it has sent the request.
-abbrev before_reply : (has_asked : Bool) (sent : List (List ℕ)) → Phase
+abbrev before_reply : (has_asked : Bol) (sent : List (List ℕ)) → Phase
 before_reply has_asked sent = cond has_asked (asking sent) (holding sent)
 
-abbrev after_reply : List Event → (has_asked : Bool) → ThreadId → Exchange → List Event
+abbrev after_reply : List Event → (has_asked : Bol) → ThreadId → Exchange → List Event
 after_reply trace has_asked id it =
     cond has_asked trace (trace ++ [ requested id it.request ]) ++ [ replied id it ]
 
@@ -93,14 +93,14 @@ abbrev pub part_of : List Range → (bytes : ℕ → ℕ) → Patch
 part_of parts bytes address = only_if (in_ranges parts address) (bytes address)
 
 -- What has to be shown of a call's arguments.
-pub record IsMarshaled (setup : Setup) (caller : Caller) (number : Sysno) (allowed : U64 → Bool)
+pub record IsMarshaled (setup : Setup) (caller : Caller) (number : Sysno) (allowed : U64 → Bol)
     (args : List Marshalled) (sent : List (List ℕ)) (known : Patch) : Type 0 where
   pub is_named : request_of number (sent_args args) ≡ request_for caller.wants sent
   pub shown : (outputs : List (List ℕ)) → List (List ℕ)
   pub is_received : received_for (request_for caller.wants sent) ≡ shown
   pub is_unchecked : ¬ (is_checked caller.duty ≡ true)
   pub is_usual :
-      (is_cut : Bool) → is_ordinary_request (Request.syscall number (sent_args args) is_cut) ≡ true
+      (is_cut : Bol) → is_ordinary_request (Request.syscall number (sent_args args) is_cut) ≡ true
   pub is_traced : sizes_stack number (sent_args args) ≡ false
   pub row : SystemCall
   pub has_row : linux_calls caller.wants.name ≡ some row
@@ -109,10 +109,10 @@ pub record IsMarshaled (setup : Setup) (caller : Caller) (number : Sysno) (allow
       → (row.allows trace (reply_shown shown given (request_for caller.wants sent)) ≡ true)
         × (fits_buffers caller.wants.filled (shown (map numbers given.outputs)) ≡ true)
   pub on_reply :
-      (otherwise : M SyscallReply) (mood : Mood) (is_drained : Bool) (old : ℕ → ℕ)
+      (otherwise : M SyscallReply) (mod : Mod) (is_drained : Bol) (old : ℕ → ℕ)
       (given : SyscallReply)
       → Holds old known
-      → (is_doomed mood ≡ true) ⊎ (mood ≡ calm)
+      → (is_domed mod ≡ true) ⊎ (mod ≡ calm)
       → wellFormedReply allowed args given ≡ true
       → is_at_most_sigpipe given.signal ≡ true
       → Wp caller.slot (IsReply setup caller) Never (unmarshal args otherwise (some given)) (
@@ -120,9 +120,9 @@ pub record IsMarshaled (setup : Setup) (caller : Caller) (number : Sysno) (allow
             (copying
               (filled_with caller.wants.filled (shown (map numbers given.outputs)) old)
               (from_bits i64 (toNat given.result)))
-            mood is_drained
+            mod is_drained
             (part_of caller.wants.filled old))
-  pub on_kill : (is_drained : Bool)
+  pub on_kill : (is_drained : Bol)
       → Wp caller.slot
           (IsReply setup caller)
           Never
@@ -140,7 +140,7 @@ knows_filled wants bytes =
     let it = knows_part wants.filled bytes in
     (λ address inside. filled_is_written wants address (it.0 address inside), it.1)
 
-first_of_both : (left right : Bool) → left && right ≡ true → left ≡ true
+first_of_both : (left right : Bol) → left && right ≡ true → left ≡ true
 first_of_both true _ _ = refl
 first_of_both false _ never = never
 
@@ -158,7 +158,7 @@ model_row number result params locks raises fds = record {
   fds = fds;
 }
 
-mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool}
+mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bol}
     {args : List Marshalled} {sent : List (List ℕ)} {known : Patch}
     (it : IsMarshaled setup caller number allowed args sent known) where
   mod _ (now : Scene setup) (given : SyscallReply)
@@ -173,7 +173,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
             (seen_by now.process.memory caller.id))
           the_exchange.result
 
-    steps_to_reply : (has_asked : Bool)
+    steps_to_reply : (has_asked : Bol)
         → now.process.ended ≡ none
         → now.process.tasks caller.id ≡ task_in setup caller (before_reply has_asked sent)
         → ProcessSteps
@@ -219,9 +219,9 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                   (fits-from_bits i64 (toNat given.result) (toNat_lt given.result)) is_fine.1))
               stays))
 
-  mod _ (has_asked : Bool) (mood : Mood) (is_drained : Bool) {now : Scene setup}
+  mod _ (has_asked : Bol) (mod : Mod) (is_drained : Bol) {now : Scene setup}
       (sees : Sees caller.slot
-        (during setup caller (before_reply has_asked sent) mood is_drained known).local
+        (during setup caller (before_reply has_asked sent) mod is_drained known).local
         now) where
     shows_if_asked : is_waiting caller.slot now.process.trace ≡ has_asked
     shows_if_asked =
@@ -235,10 +235,10 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
         ]
 
     takes_reply :
-        (is_cut : Bool) (given : SyscallReply)
+        (is_cut : Bol) (given : SyscallReply)
         (is_well_formed : wellFormedReply allowed args given ≡ true)
         → Becomes caller.slot
-            (during setup caller (before_reply has_asked sent) mood is_drained known)
+            (during setup caller (before_reply has_asked sent) mod is_drained known)
             now now.kernel
             (now.events
               ++ [ Interface.reply caller.slot
@@ -246,7 +246,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                     given ])
             (during setup caller
               (copying_reply now given is_well_formed)
-              mood is_drained
+              mod is_drained
               (part_of caller.wants.filled (seen_by now.process.memory caller.id))).local
     takes_reply is_cut given is_well_formed =
         let shown : LinuxEvent =
@@ -262,14 +262,14 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
             after_reply now.process.trace (shows_if_asked i)
               (sees.scene.seating.own_seat caller.slot caller.id sees.knows.seat i) (is_reply i)) in
         let old = seen_by now.process.memory caller.id in
-        enters_phase setup caller (before_reply has_asked sent) mood is_drained known sees
-          (copying_reply now given is_well_formed) mood (part_of caller.wants.filled old)
+        enters_phase setup caller (before_reply has_asked sent) mod is_drained known sees
+          (copying_reply now given is_well_formed) mod (part_of caller.wants.filled old)
           caller.pins trace (now.events ++ [ shown ])
           (steps_to_reply now given is_well_formed has_asked sees.scene.is_running)
           (all_snoc is_ordinary now.events shown sees.scene.ordinary (it.is_usual is_cut))
           (sym is_shown ∙ trace_snoc now.events shown sees.scene.trace)
           (λ never. absurd (it.is_unchecked never)) (accounts_log sees.scene.ledger shown refl)
-          sees.knows.mood (knows_filled caller.wants old)
+          sees.knows.mod (knows_filled caller.wants old)
           λ buffer _.
             elim has_asked
               as (λ b.
@@ -279,7 +279,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                   | false ↦ λ holds. holds
                 ]
 
-  makes_request : (is_drained : Bool) (now : Scene setup)
+  makes_request : (is_drained : Bol) (now : Scene setup)
       → Sees caller.slot (during setup caller (holding sent) calm is_drained known).local now
       → Becomes caller.slot
           (during setup caller (holding sent) calm is_drained known)
@@ -302,13 +302,13 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
         (all_snoc is_ordinary now.events shown sees.scene.ordinary (it.is_usual false))
         (sym is_shown ∙ trace_snoc now.events shown sees.scene.trace)
         (λ never. absurd (it.is_unchecked never)) (accounts_log sees.scene.ledger shown refl)
-        sees.knows.mood sees.knows.seen λ _ _ holds. holds
+        sees.knows.mod sees.knows.seen λ _ _ holds. holds
 
   abbrev pub OnReply :
       (SyscallReply → Stay setup → Type 0)
-      → (otherwise : M SyscallReply) → Mood
-      → (is_drained : Bool) → Type 0
-  OnReply Returns otherwise mood is_drained =
+      → (otherwise : M SyscallReply) → Mod
+      → (is_drained : Bol) → Type 0
+  OnReply Returns otherwise mod is_drained =
       (old : ℕ → ℕ) (given : SyscallReply)
       → Holds old known
       → wellFormedReply allowed args given ≡ true
@@ -317,14 +317,14 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
           during setup caller
             (copying (filled_with caller.wants.filled (it.shown (map numbers given.outputs)) old)
               (from_bits i64 (toNat given.result)))
-            mood is_drained (part_of caller.wants.filled old))
+            mod is_drained (part_of caller.wants.filled old))
 
   awaits_then :
-      (Returns : SyscallReply → Stay setup → Type 0) (has_asked is_cut : Bool)
-      (fits : SyscallReply → Bool) (is_over : State → Bool) (otherwise : M SyscallReply)
-      (mood : Mood) (is_drained : Bool)
-      → let stay = during setup caller (before_reply has_asked sent) mood is_drained known in
-        OnReply Returns otherwise mood is_drained
+      (Returns : SyscallReply → Stay setup → Type 0) (has_asked is_cut : Bol)
+      (fits : SyscallReply → Bol) (is_over : State → Bol) (otherwise : M SyscallReply)
+      (mod : Mod) (is_drained : Bol)
+      → let stay = during setup caller (before_reply has_asked sent) mod is_drained known in
+        OnReply Returns otherwise mod is_drained
         → ((kernel : State) → is_over kernel ≡ false → has_asked ≡ true)
         → ((given : SyscallReply) → fits given ≡ true → wellFormedReply allowed args given ≡ true)
         → ((kernel : State) → is_some kernel.groupExit ≡ true → is_over kernel ≡ true)
@@ -338,7 +338,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
             (awaitReply (Request.syscall number (sent_args args) is_cut) fits is_over)
             stay
   unfolding unmarshal
-  awaits_then _ has_asked is_cut fits is_over _ mood is_drained on_reply may_block is_well_formed
+  awaits_then _ has_asked is_cut fits is_over _ mod is_drained on_reply may_block is_well_formed
         ends_wait gives_up =
       wp_await (Request.syscall number (sent_args args) is_cut) fits is_over
         (λ _ kernel goes_on.
@@ -348,12 +348,12 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
           λ now sees. (is_alive now.kernel.groupExit (is_over now.kernel) (ends_wait now.kernel),
             gives_up now sees,
             λ given does_fit is_silent. (_,
-              takes_reply has_asked mood is_drained sees is_cut given
+              takes_reply has_asked mod is_drained sees is_cut given
                 (is_well_formed given does_fit),
               on_reply (seen_by now.process.memory caller.id) given sees.knows.seen.1
                 (is_well_formed given does_fit) is_silent)))
     where
-      is_alive : (ending : Option ExitStatus) (over : Bool)
+      is_alive : (ending : Option ExitStatus) (over : Bol)
           → (is_some ending ≡ true → over ≡ true)
           → over ≡ false
           → ending ≡ none
@@ -361,11 +361,11 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
       is_alive (some _) _ does_end goes_on = absurd (false≢true (sym goes_on ∙ does_end refl))
 
   awaits :
-      (has_asked is_cut : Bool) (fits : SyscallReply → Bool) (is_over : State → Bool)
-      (otherwise : M SyscallReply) (mood : Mood) (is_drained : Bool)
-      → let stay = during setup caller (before_reply has_asked sent) mood is_drained known in
+      (has_asked is_cut : Bol) (fits : SyscallReply → Bol) (is_over : State → Bol)
+      (otherwise : M SyscallReply) (mod : Mod) (is_drained : Bol)
+      → let stay = during setup caller (before_reply has_asked sent) mod is_drained known in
         ((kernel : State) → is_over kernel ≡ false → has_asked ≡ true)
-        → (is_doomed mood ≡ true) ⊎ (mood ≡ calm)
+        → (is_domed mod ≡ true) ⊎ (mod ≡ calm)
         → ((given : SyscallReply) → fits given ≡ true → wellFormedReply allowed args given ≡ true)
         → ((kernel : State) → is_some kernel.groupExit ≡ true → is_over kernel ≡ true)
         → Always caller.slot stay (λ now.
@@ -377,12 +377,12 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
             Never
             (awaitReply (Request.syscall number (sent_args args) is_cut) fits is_over)
             stay
-  awaits has_asked is_cut fits is_over otherwise mood is_drained may_block is_usual =
-      awaits_then (IsReply setup caller) has_asked is_cut fits is_over otherwise mood is_drained
-        (λ old given knows. it.on_reply otherwise mood is_drained old given knows is_usual)
+  awaits has_asked is_cut fits is_over otherwise mod is_drained may_block is_usual =
+      awaits_then (IsReply setup caller) has_asked is_cut fits is_over otherwise mod is_drained
+        (λ old given knows. it.on_reply otherwise mod is_drained old given knows is_usual)
         may_block
 
-  waits_no_longer : (is_drained : Bool)
+  waits_no_longer : (is_drained : Bol)
       → Wp caller.slot
           (IsReply setup caller)
           Never
@@ -409,7 +409,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                       λ _. it.on_kill is_drained))))))
 
   -- Only a thread that has to die cuts a call short.
-  is_cut_short : (is_drained : Bool)
+  is_cut_short : (is_drained : Bol)
       → Wp caller.slot
           (IsReply setup caller)
           Never
@@ -444,7 +444,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                     waits_no_longer is_drained))))))
 
   -- A call that no signal interrupts ends early only with its process.
-  pub is_answered_or_killed : {Returns : SyscallReply → Stay setup → Type 0} (is_drained : Bool)
+  pub is_answered_or_killed : {Returns : SyscallReply → Stay setup → Type 0} (is_drained : Bol)
       → OnReply Returns (replyWhenKilled args) calm is_drained
       → Wp caller.slot Returns Never
           (replyWhenKilled args)
@@ -470,7 +470,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                   (knows_nothing _ (seen_by last.process.memory caller.id)) λ _ _ holds. holds,
                 on_kill))))
 
-  is_never_cut : (is_drained : Bool)
+  is_never_cut : (is_drained : Bol)
       → Wp caller.slot
           (IsReply setup caller)
           Never
@@ -487,7 +487,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
     abbrev the_row : Signature
     the_row = model_row number result params locks raises fds
 
-    sends_and_receives : (is_drained : Bool)
+    sends_and_receives : (is_drained : Bol)
         → Wp caller.slot
             (IsReply setup caller)
             Never
@@ -545,7 +545,7 @@ mod _ {setup : Setup} {caller : Caller} {number : Sysno} {allowed : U64 → Bool
                     λ _ sees _. (stay.local, unchanged {stay = stay} sees,
                       wp_bind _ _ (wp_request KernelReq.drain (sends_and_receives true)))))
 
-    -- The proof never uses that a call drains its thread's stores.
+    -- The prof never uses that a call drains its thread's stores.
     pub asks_the_world : (words : List U64)
         → Wp caller.slot
             (IsReply setup caller)

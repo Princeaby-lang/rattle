@@ -23,13 +23,13 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use float_layout, maybe_nan_layout, pattern_bytes
 from RattleLanguage.Operators use wide_values
 from RattleLanguage.Options use any, bind, traverse
-from RattleLanguage.Proofs.Options use All, bind_found, only_if_found
+from RattleLanguage.Profs.Options use All, bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Local, Operand, Rvalue, TermIndex, Ty, WideOp
 from RattleLanguage.Target use unsigned_word
-from RattleLanguage.Types use Concrete, Declarations, as_const, lookup
+from RattleLanguage.Types use Concrete, Declarations, as_const, lokup
 from RattleLanguage.Value use
-    Value, aggregate, bool, eqb_Format, float, int, maybe_nan, ptr, to_values, unit
+    Value, aggregate, bol, eqb_Format, float, int, maybe_nan, ptr, to_values, unit
 use RattleMini.Arithmetic
 from RattleMini.Frames use Home
 from RattleMini.Numbers use Number, literal
@@ -38,33 +38,33 @@ from RattleMini.Operands use is_local, read, read_word, source, type_of, write
 from RattleMini.Simple use evaluate, run_intrinsic
 from RattleMini.Statements.Scalars use as_int, computed
 from RattleMini.Words use Command, Word, branch, skip
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Assigning use
     Poised, View, WritesHome, Yields, can_write_home, home_is, object_of, scene_at, scene_in,
     view_of, without
-from RattleMiniProof.Activation.Changes use home_address, home_facts, value_is_of
-from RattleMiniProof.Activation.Trees use giving, if_found, no_action, picking
-from RattleMiniProof.Arithmetic use
+from RattleMiniProf.Activation.Changes use home_address, home_facts, value_is_of
+from RattleMiniProf.Activation.Trees use giving, if_found, no_action, picking
+from RattleMiniProf.Arithmetic use
     AreOperands, GivesValue, literal_denotes, operand_gives, wide_gives
-from RattleMiniProof.Invariant use Activation, At, Described, Heap, Scope, encoding_in, rights_in
-from RattleMiniProof.Machine.Meaning use AllIn, CanRun, after
-from RattleMiniProof.Machine.Scene use Is, Scene
-from RattleMiniProof.Objects.Building use build_writes, move_writes
-from RattleMiniProof.Objects.Claims use Always, CanWrite, Writes
-from RattleMiniProof.Objects.Layouts use alignment_found, size_found
-from RattleMiniProof.Objects.Scalars use number_of, scalar_has_size, set_writes
-from RattleMiniProof.Objects.Typing use aggregate_type, size_of_value
-from RattleMiniProof.Operands.Reading use
+from RattleMiniProf.Invariant use Activation, At, Described, Heap, Scope, encoding_in, rights_in
+from RattleMiniProf.Machine.Meaning use AllIn, CanRun, after
+from RattleMiniProf.Machine.Scene use Is, Scene
+from RattleMiniProf.Objects.Building use build_writes, move_writes
+from RattleMiniProf.Objects.Claims use Always, CanWrite, Writes
+from RattleMiniProf.Objects.Layouts use alignment_found, size_found
+from RattleMiniProf.Objects.Scalars use number_of, scalar_has_size, set_writes
+from RattleMiniProf.Objects.Typing use aggregate_type, size_of_value
+from RattleMiniProf.Operands.Reading use
     among_found, home_is_beside, is_for_x86, read_word_is, reads, reads_without, sees_others,
     source_found, write_writes
-from RattleMiniProof.Simple.Aggregates use home_is_low
-from RattleMiniProof.Simple.Claims use Evaluates
-from RattleMiniProof.Simple.Computed use int_type_found, next_found, one_found, operand_of
-from RattleMiniProof.Simple.Tables use sets_home
-from RattleMiniProof.Simple.Wholes use IsPair, IsWhole, is_int, passes, wide_is_whole
+from RattleMiniProf.Simple.Aggregates use home_is_low
+from RattleMiniProf.Simple.Claims use Evaluates
+from RattleMiniProf.Simple.Computed use int_type_found, next_found, one_found, operand_of
+from RattleMiniProf.Simple.Tables use sets_home
+from RattleMiniProf.Simple.Wholes use IsPair, IsWhole, is_int, passes, wide_is_whole
 from RattleTrees.Node use ret, ω
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -74,14 +74,14 @@ given same = sym (some-injective _ _ same)
 
 has_number : (value : Value) → IsWhole value → (n : ℤ) × (number_of value ≡ some n)
 has_number (int _ n) _ = (n, refl)
-has_number (bool _) _ = (_, refl)
+has_number (bol _) _ = (_, refl)
 has_number _ never = absurd never
 
 is_shared : (Public : _ → Type 0) (value : Value)
     → IsWhole value
-    → RattleMiniProof.Objects.Scalars.HasPublicProvenance Public value
+    → RattleMiniProf.Objects.Scalars.HasPublicProvenance Public value
 is_shared _ (int _ _) _ = tt
-is_shared _ (bool _) _ = tt
+is_shared _ (bol _) _ = tt
 is_shared _ _ never = absurd never
 
 all_without : (context : Context) (locals : Locals) (target : Local) (operands : List Operand)
@@ -118,7 +118,7 @@ mod _ (declarations : Declarations) (Stands : Encoding) (format : Format) (actua
         ∙ holds.encodes in
       as_float bits holds same (by_tests _ (nan_bits format bits) _ encodes)
     where
-      by_tests : {A : Type 0} (first second : Bool) (option : Option A) {a : A}
+      by_tests : {A : Type 0} (first second : Bol) (option : Option A) {a : A}
           → cond first (cond second none option) none ≡ some a
           → cond first option none ≡ some a
       by_tests true false _ found = found
@@ -132,24 +132,24 @@ mod _ (declarations : Declarations) (Stands : Encoding) (format : Format) (actua
       as_float _ holds same
         (ap (λ (it : Layout). it.encode holds.nans (maybe_nan format none)) same ∙ holds.encodes)
 
-mod _ (declarations : Declarations) (Stands : Encoding) (scene : Scene) (start room : ℕ)
+mod _ (declarations : Declarations) (Stands : Encoding) (scene : Scene) (start rom : ℕ)
     (value : Value) where
   skips :
       Holds declarations Stands value (bytes_from start scene.bytes)
-      → Writes declarations Stands scene skip start room value
+      → Writes declarations Stands scene skip start rom value
   unfolding CanRun after
   skips holds = record {
     changes = record { can_run = tt; only = λ _ _. refl; are_bytes = scene.are_bytes };
     holds = holds;
   }
 
-  branches : (test : Word) (first second : Command) (holds : Bool)
+  branches : (test : Word) (first second : Command) (holds : Bol)
       → Is scene test (modulo (pos (cond holds 1 0)) (2 ^ 64))
-      → Writes declarations Stands scene (cond holds first second) start room value
-      → Writes declarations Stands scene (branch test first second) start room value
+      → Writes declarations Stands scene (cond holds first second) start rom value
+      → Writes declarations Stands scene (branch test first second) start rom value
   unfolding CanRun after
   branches test _ _ true it writes =
-      let is_not : eqb (RattleMiniProof.Machine.Scene.value_in scene test) 0 ≡ false =
+      let is_not : eqb (RattleMiniProf.Machine.Scene.value_in scene test) 0 ≡ false =
         grind_qf only it.has_value in
       record {
         changes = record {
@@ -161,7 +161,7 @@ mod _ (declarations : Declarations) (Stands : Encoding) (scene : Scene) (start r
         holds = rw is_not writes.holds;
       }
   branches test _ _ false it writes =
-      let is_zero : eqb (RattleMiniProof.Machine.Scene.value_in scene test) 0 ≡ true =
+      let is_zero : eqb (RattleMiniProf.Machine.Scene.value_in scene test) 0 ≡ true =
         grind_qf only it.has_value in
       record {
         changes = record {
@@ -230,15 +230,15 @@ mod _ {linked : Linked} {this : Activation linked} where
             home.size
             (λ part. set part it)
             value
-    can_set it value is_whole always bytes are_bytes same to address room command code is_of
-          has_room is_at inside =
+    can_set it value is_whole always bytes are_bytes same to address rom command code is_of
+          has_rom is_at inside =
         let declarations = this.context.declarations in
         let (n, is_number) = has_number value is_whole in
-        let sized : RattleMiniProof.Scalars.scalar_size value ≡ room = some-injective _ _ (
+        let sized : RattleMiniProf.Scalars.scalar_size value ≡ rom = some-injective _ _ (
           sym (
             scalar_has_size declarations (is_for_x86 {this = this}) (Described this) h.memory value
               to.type n is_number is_of)
-          ∙ has_room) in
+          ∙ has_rom) in
         rw (← sized) (
           set_writes declarations (is_for_x86 {this = this}) (Described this) h.memory _ to it
             command address value n code is_of is_number (is_shared _ value is_whole) is_at
@@ -329,10 +329,10 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
         let (value, has, gave) = bind_found (Meaning.read this.context locals a) gives acts in
         (value, given gave, copies now target home is_home a command value code has)
 
-  pub evaluates_choose_bits :
-      (format : Format) (a : Operand) → Evaluates this scope (Mir.choose_bits format a)
+  pub evaluates_chose_bits :
+      (format : Format) (a : Operand) → Evaluates this scope (Mir.chose_bits format a)
   unfolding evaluate
-  evaluates_choose_bits format a target home command is_home code goal locals h pc s next now rest =
+  evaluates_chose_bits format a target home command is_home code goal locals h pc s next now rest =
       if_found next (Meaning.read_as this.context locals (Ty.maybe_nan format) a) with_bits
         λ value typed.
           let (x, has_x, kept) = bind_found (Meaning.read this.context locals a) _ typed in
@@ -429,7 +429,7 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
   unfolding evaluate
   evaluates_const_value term target home command is_home code =
       let (n, has_n, sets) =
-        bind_found (bind (lookup this.context.environment term) as_const) _ code in
+        bind_found (bind (lokup this.context.environment term) as_const) _ code in
       at_once (Mir.const_value term) command home λ _ _ _ now _ acts. (usize_value this.context n,
         given (rw has_n at acts), sets_usize now target home is_home n command sets)
 
@@ -467,8 +467,8 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
 
   selects : (ty : Ty) (x y z : Value) {action : Action}
       → intrinsic_action this.context (Mir.Intrinsic.select ty) [ x, y, z ] ≡ some action
-      → (b : Bool) × (x ≡ bool b) × (action ≡ ret (cond b y z))
-  selects _ (bool b) y z acts = (b, refl, given (passes _ (gives (cond b y z)) acts).1)
+      → (b : Bol) × (x ≡ bol b) × (action ≡ ret (cond b y z))
+  selects _ (bol b) y z acts = (b, refl, given (passes _ (gives (cond b y z)) acts).1)
   selects _ _ _ _ never = absurd (cc only never)
 
   pub evaluates_select : (ty : Ty) (operands : List Operand)
@@ -490,8 +490,8 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
             next_found this.context locals test [ a, b ] has_values in
           let (y, last, has_y, has_last, also) = next_found this.context locals a [ b ] has_rest in
           let (z, has_z, ends) = one_found this.context locals b has_last in
-          let (holds, is_bool, is_action) = selects ty x y z (rw (ends, also, listed) acting) in
-          let either : (it : Bool) → WritesHome now (cond it first second) home (cond it y z) =
+          let (holds, is_bol, is_action) = selects ty x y z (rw (ends, also, listed) acting) in
+          let either : (it : Bol) → WritesHome now (cond it first second) home (cond it y z) =
             elim [
               | true ↦ copies now target home is_home a first y has_first has_y
               | false ↦ copies now target home is_home b second z has_second has_z
@@ -499,8 +499,8 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
           (cond holds y z, is_action,
             λ is_of. rw (← some-injective _ command same) (
               branches this.context.declarations _ (scene_at now) _ _ _ word first second holds
-                (read_word_is (view_of now) test word (bool holds) _ has_word
-                  (has_x ∙ ap some is_bool) refl).0
+                (read_word_is (view_of now) test word (bol holds) _ has_word
+                  (has_x ∙ ap some is_bol) refl).0
                 (either holds is_of)))
   evaluates_select _ [] _ _ _ _ never = absurd (cc only never)
   evaluates_select _ [ _ ] _ _ _ _ never = absurd (cc only never)
@@ -555,14 +555,14 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
       gives_unit (ptr _ ∷ _ ∷ _) _ never = absurd (cc only never)
       gives_unit (_ ∷ _ ∷ _) _ never = absurd (cc only never)
 
-  pub evaluates_spin_loop :
-      (operands : List Operand) → Evaluates this scope (Mir.intrinsic Mir.spin_loop operands)
+  pub evaluates_spin_lop :
+      (operands : List Operand) → Evaluates this scope (Mir.intrinsic Mir.spin_lop operands)
   unfolding evaluate run_intrinsic
-  evaluates_spin_loop operands _ home command _ code =
-      hints Mir.spin_loop operands home command gives_unit code
+  evaluates_spin_lop operands _ home command _ code =
+      hints Mir.spin_lop operands home command gives_unit code
     where
       gives_unit : (values : List Value) (action : Action)
-          → intrinsic_action this.context Mir.spin_loop values ≡ some action
+          → intrinsic_action this.context Mir.spin_lop values ≡ some action
           → action ≡ ret unit
       gives_unit [] _ acts = given acts
       gives_unit (_ ∷ _) _ never = absurd (cc only never)

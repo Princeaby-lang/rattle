@@ -33,7 +33,7 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes as T
 from native.List use drop, get_elem?, length, take
 from native.Nat use le_refl, le_trans, zero-add
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use
     List, [], head-eq_of_cons-eq, map, reverse, reverse-append, tail-eq_of_cons-eq, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -99,15 +99,15 @@ take-drop (suc p) q (y ∷ ys) =
     take-drop p q ys ∙ sym (ap (λ (n : ℕ). drop (suc p) (take n (y ∷ ys))) e)
 
 -- position b of a list cut at n and mapped
-look_up : {A B : Type 0} (h : A → B) (b n : ℕ) (l : List A) (x : A)
+lok_up : {A B : Type 0} (h : A → B) (b n : ℕ) (l : List A) (x : A)
     → b < n
     → get_elem? l b ≡ some x
     → get_elem? (map h (take n l)) b ≡ some (h x)
-look_up h zero zero l x p e = absurd omega
-look_up h (suc b) zero l x p e = absurd omega
-look_up h b (suc n) [] x p e = absurd (none-ne-some _ e)
-look_up h zero (suc n) (y ∷ ys) x p e = ap (λ (v : _). some (h v)) (some-injective _ _ e)
-look_up h (suc b) (suc n) (y ∷ ys) x p e = look_up h b n ys x omega e
+lok_up h zero zero l x p e = absurd omega
+lok_up h (suc b) zero l x p e = absurd omega
+lok_up h b (suc n) [] x p e = absurd (none-ne-some _ e)
+lok_up h zero (suc n) (y ∷ ys) x p e = ap (λ (v : _). some (h v)) (some-injective _ _ e)
+lok_up h (suc b) (suc n) (y ∷ ys) x p e = lok_up h b n ys x omega e
 
 closed_block : {A : Type 0} (b : ℕ) (x y : List A) (k : A)
     → take (suc b) x ≡ take (suc b) y
@@ -140,7 +140,7 @@ pub past_split : (ls : List Mid.Line) (from to : ℕ)
 past_split ls from to h = ap reverse (take_split from to ls h) ∙ reverse-append (take from ls) _
 
 -- the last line to write d was line k, and the lines from it up to the point have left R and d
-pub Since-of : (later past : List Mid.Line) (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bool)
+pub Since-of : (later past : List Mid.Line) (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bol)
     → Each (Leaves (OrIs R d) mem) later
     → Since i d R mem (later ++ (Mid.plain i ∷ past))
 Since-of [] past i d R mem h = wrote_it
@@ -148,7 +148,7 @@ Since-of (l ∷ later) past i d R mem h = left_it (Since-of later past i d R mem
 
 pub Since-at :
     (ls : List Mid.Line) (k to : ℕ) (i : MidInst) (rest : List Mid.Line) (d : ℕ) (R : ℕ → Type 0)
-    (mem : Bool)
+    (mem : Bol)
     → k < to
     → drop k ls ≡ Mid.plain i ∷ rest
     → Each (Leaves (OrIs R d) mem) (between ls (suc k) to)
@@ -443,7 +443,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
       → get_elem? (graph τ g).blocks b ≡ some (rows g.insts k.insts, end_of g k.term)
   unfolding graph
   Block-of g b k full l e = rw full (
-      look_up (λ (x : Block C). (rows g.insts x.insts, end_of g x.term)) b g.nblocks g.blocks k l e)
+      lok_up (λ (x : Block C). (rows g.insts x.insts, end_of g x.term)) b g.nblocks g.blocks k l e)
 
   -- ---- a block closed: f' has its rows, the walk from its start holds of every finished function,
   -- and with the blocks before it that makes one block more
@@ -489,7 +489,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
           let at_g : get_elem? g.blocks b ≡ some k =
             closed_block b g.blocks f'.blocks k g'.closed found in
           let in_g : get_elem? (graph τ g).blocks b ≡ some (rows g.insts k.insts, end_of g k.term) =
-            Block-of g b k full.room (rw g'.count l) at_g in
+            Block-of g b k full.rom (rw g'.count l) at_g in
           let rows_g : rows g.insts k.insts ≡ lead κ b ++ ls =
             rows_stay g.insts f'.insts f'.ninsts k.insts inside g'.written ∙ code in
           let walk =
@@ -584,7 +584,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
       → b < g.nblocks
       → (c : Low.Code O C) × (get_elem? (graph τ g).blocks b ≡ some c)
   has_block g b w l =
-      let x = at_index g.blocks b (omega w.blocks) in (_, Block-of g b x.0 w.room l x.1)
+      let x = at_index g.blocks b (omega w.blocks) in (_, Block-of g b x.0 w.rom l x.1)
 
   -- ---- what a frame knows stays true further on
   -- an edge of a reached block, in every finished function

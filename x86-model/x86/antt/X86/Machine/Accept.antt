@@ -9,7 +9,7 @@ use X86.Config.Choice.{Choice}
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, eqBits, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌,
+  Bol, eqBits, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌,
 }
 use X86.Machine.ApicRules.{
   Apic-afterInit, Apic-afterNmi, Apic-deliverable, Apic-dispatch, Apic-raced,
@@ -25,10 +25,10 @@ use X86.State.Uintr
 use X86.State.Virt
 use X86.Std.Option
 
-unfoldable pub Regs-takes : (r : Regs) (a : Apic) (x : Arrival) → Bool
+unfoldable pub Regs-takes : (r : Regs) (a : Apic) (x : Arrival) → Bol
 Regs-takes r a x = Regs-route r a.preemptionTimer x == Route.deliver
 
-unfoldable pub Regs-takesInterrupts : (r : Regs) (a : Apic) → Bool
+unfoldable pub Regs-takesInterrupts : (r : Regs) (a : Apic) → Bol
 Regs-takesInterrupts r a =
     Regs-interruptFlag r
     && r.interruptShadow == InterruptShadow.none
@@ -36,16 +36,16 @@ Regs-takesInterrupts r a =
     && Regs-takes r a Arrival.interrupt
 
 -- NMIs wait after a load of SS, and after STI except with FRED or in a guest.
-unfoldable pub Regs-delaysNmi : (r : Regs) → Bool
+unfoldable pub Regs-delaysNmi : (r : Regs) → Bol
 Regs-delaysNmi r =
     r.interruptShadow == movSs
     || (r.interruptShadow == sti && ! r.cr4.fred && ! Virt.inGuest r.virt)
 
-unfoldable pub Regs-takesNmi : (r : Regs) (a : Apic) → Bool
+unfoldable pub Regs-takesNmi : (r : Regs) (a : Apic) → Bol
 Regs-takesNmi r a =
     ! r.nmiBlocked && ! Regs-delaysNmi r && ! Regs-trapDue r && Regs-takes r a Arrival.nmi
 
-unfoldable pub Regs-takesUser : (r : Regs) (a : Apic) → Bool
+unfoldable pub Regs-takesUser : (r : Regs) (a : Apic) → Bol
 Regs-takesUser r a =
     r.cr4.uintr
     && r.uintr.uif
@@ -55,11 +55,11 @@ Regs-takesUser r a =
     && ! Regs-trapDue r
     && Regs-takes r a Arrival.user
 
-unfoldable pub Regs-masks : (r : Regs) (vector : Bits 8) → Bool
+unfoldable pub Regs-masks : (r : Regs) (vector : Bits 8) → Bol
 Regs-masks r vector = Bits.ule (priorityClass vector) r.cr8
 
 -- The event is pending. Those that the controller does not hold always count.
-unfoldable pub Regs-arrived : (r : Regs) (a : Apic) → Arrival → Bool
+unfoldable pub Regs-arrived : (r : Regs) (a : Apic) → Arrival → Bol
 Regs-arrived r a Arrival.init = a.initPending
 Regs-arrived r a Arrival.sipi = Option.isSome a.sipiVector
 Regs-arrived r a Arrival.nmi = a.nmiPending
@@ -68,16 +68,16 @@ Regs-arrived r a Arrival.interrupt =
     || (Apic-raced a && Option.all (Regs-masks r) (Apic-deliverable a))
     || Option.any (λ v. ! Regs-masks r v && ! Regs-postedBy r v) (Apic-deliverable a)
 Regs-arrived r a Arrival.preemption = a.preemptionTimer == PreemptionTimer.expired
-Regs-arrived r a Arrival.doorbell =
+Regs-arrived r a Arrival.dorbell =
     if Virt.inVmxGuest r.virt
     then Option.any (λ v. ! Regs-masks r v && Regs-postedBy r v) (Apic-deliverable a)
-    else a.doorbell
+    else a.dorbell
 Regs-arrived r a Arrival.user = true
 Regs-arrived r a Arrival.virtualNmi = true
 Regs-arrived r a Arrival.owed = true
 
 -- The event is there, and guest mode decides what it does.
-unfoldable pub Regs-diverts : (r : Regs) (a : Apic) (x : Arrival) → Bool
+unfoldable pub Regs-diverts : (r : Regs) (a : Apic) (x : Arrival) → Bol
 Regs-diverts r a x = Regs-route r a.preemptionTimer x == Route.divert && Regs-arrived r a x
 
 pub data Accepted : Type 0 where

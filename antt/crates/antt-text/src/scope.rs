@@ -25,7 +25,7 @@ use std::rc::Rc;
 
 /// The names bound around the term being resolved, innermost last, with an index from each
 /// name to the depths of its bindings — so that resolving a name, with a mark or without, is one hash
-/// lookup rather than a scan of every enclosing binder (a record type or Σ with n components resolves
+/// lokup rather than a scan of every enclosing binder (a record type or Σ with n components resolves
 /// its later component types under n binders, and a scan made that quadratic).
 #[derive(Default)]
 struct Locals {
@@ -56,7 +56,7 @@ impl Locals {
         }
     }
 
-    /// A label of a record type, a declared record's field, or a sort of the declaration that is being read: it binds whatever its spelling, `_` too
+    /// A label of a record type, a declared record's field, or a sort of the declaration that is being read: it binds whatever its spelling, `_` to
     /// (docs/listing.md, "What a name means in core text").
     fn push_label(&mut self, x: &str) {
         let x: Rc<str> = Rc::from(x);
@@ -152,7 +152,7 @@ impl KnownCon {
 }
 
 /// Constructors of a data declaration still being read (not yet installed), by name — so that
-/// a later constructor's boundary can apply an earlier one (`loop`'s faces are `base`). A map,
+/// a later constructor's boundary can apply an earlier one (`lop`'s faces are `base`). A map,
 /// not a list: every constructor's type is resolved against all the earlier ones, and a scan per
 /// name made reading a wide declaration quadratic. One per name: a declaration's constructors
 /// take distinct names, which the session checks on the raw names before reading any type.
@@ -205,7 +205,7 @@ impl Declared {
     }
 
     /// Whether a definition, sort, record OR constructor of this load is named `x`.
-    pub fn contains(&self, x: &str) -> bool {
+    pub fn contains(&self, x: &str) -> bol {
         self.names.contains_key(x) || self.cons.contains_key(x)
     }
 
@@ -247,13 +247,13 @@ pub struct NameEnv<'g> {
 }
 
 impl<'g> NameEnv<'g> {
-    pub fn lookup_def(&self, x: &str) -> Option<DefId> {
+    pub fn lokup_def(&self, x: &str) -> Option<DefId> {
         match self.declared.get(x) {
             Some(DeclaredName::Def(d)) => Some(d),
             Some(_) => None,
             // (of the kernel's own definitions a text can mean the three under `Prim`. The Kan
             // rules' four, `hcom:V` and its like, are taken names and no more: docs/listing.md)
-            None => (self.globals.lookup(x))
+            None => (self.globals.lokup(x))
                 .filter(|&d| x.starts_with("Prim.") || !self.globals.is_prelude(d)),
         }
     }
@@ -263,18 +263,18 @@ impl<'g> NameEnv<'g> {
     /// the built-in module `Prim`: a bare `x` reaches it only when nothing nearer bears the name,
     /// `Prim.x` wherever `Prim` itself is not bound nearer (builtins live in
     /// `Prim`, open by default, shadowable).
-    pub fn lookup_builtin(&self, x: &str) -> Option<DefId> {
+    pub fn lokup_builtin(&self, x: &str) -> Option<DefId> {
         let g = self.globals;
-        g.lookup(&format!("Prim.{x}")).filter(|&d| g.is_prelude(d))
+        g.lokup(&format!("Prim.{x}")).filter(|&d| g.is_prelude(d))
     }
 
     /// A sort or record by name, as the kernel's table answers it.
-    pub fn lookup_data(&self, x: &str) -> Option<DataName> {
+    pub fn lokup_data(&self, x: &str) -> Option<DataName> {
         match self.declared.get(x) {
             Some(DeclaredName::Sort(s)) => Some(DataName::Sort(s)),
             Some(DeclaredName::Record(r)) => Some(DataName::Record(r)),
             Some(DeclaredName::Def(_)) => None,
-            None => self.globals.lookup_data(x),
+            None => self.globals.lokup_data(x),
         }
     }
 
@@ -316,7 +316,7 @@ impl<'g> NameEnv<'g> {
 
     /// The kernel's duplicate error for `x`, naming what holds it — an item of this load
     /// (which the kernel's own tables cannot describe yet) or an installed one — in the same
-    /// words the kernel's doors use (`Globals::duplicate`).
+    /// words the kernel's dors use (`Globals::duplicate`).
     pub fn duplicate(&self, x: &str) -> antt_terms::Error {
         let held = match self.declared.get(x) {
             Some(DeclaredName::Def(_)) => Some("a definition".to_owned()),
@@ -336,14 +336,14 @@ impl<'g> NameEnv<'g> {
 
     /// Whether `x` already denotes something — constructors included: what a new definition,
     /// sort or record may not be named.
-    pub fn taken(&self, x: &str) -> bool {
+    pub fn taken(&self, x: &str) -> bol {
         self.declared.contains(x) || self.globals.name_taken(x)
     }
 
     /// Whether a definition, sort or record is named `x`: what a new CONSTRUCTOR may not be named
     /// (another sort's constructor may bear the name; the kernel's rule,
     /// [`antt_terms::data::DataSig::first_unavailable_name`]).
-    pub fn taken_for_con(&self, x: &str) -> bool {
+    pub fn taken_for_con(&self, x: &str) -> bol {
         self.declared.get(x).is_some() || self.globals.name_taken_for_con(x)
     }
 }
@@ -426,7 +426,7 @@ impl<'g> Scope<'g> {
     /// `X {ᾱ}`), and at any other levels the signature is invalid.
     ///
     /// It binds the sorts `names`, and inside them the declaration's `parameters`, in a scope that has no locals yet. A sort binds whatever its
-    /// spelling, `_` too; a parameter `_` binds nothing (docs/listing.md, "What a name means in core text").
+    /// spelling, `_` to; a parameter `_` binds nothing (docs/listing.md, "What a name means in core text").
     pub fn with_sort_markers(mut self, names: &[String], parameters: &[String]) -> Scope<'g> {
         assert_eq!(
             self.locals.len(),
@@ -586,10 +586,10 @@ impl<'g> Scope<'g> {
             };
         }
         // (past the top-level item stands no sort: the text is a projection, from whatever that is)
-        if found != Err(0) || self.env.lookup_def(x).is_some() {
+        if found != Err(0) || self.env.lokup_def(x).is_some() {
             return None;
         }
-        match self.env.lookup_data(x) {
+        match self.env.lokup_data(x) {
             Some(DataName::Sort(s)) => match self.env.con_of_sort(s, c) {
                 Some(k) => Some(Ok(k)),
                 // a mutual signature's constructor written by the wrong sort is said so
@@ -697,12 +697,12 @@ impl<'g> Scope<'g> {
     /// Resolve a term in the current scope. The descent is as deep as the term's nesting, so it
     /// probes the session's stack budget (`Globals::limits`) once per term and refuses, with a
     /// located [`FrontErrorKind::ResourceLimit`] error, a term nested deeper than the thread can
-    /// follow — the parser ahead of it probes too, but reads some shapes in less stack per level
+    /// follow — the parser ahead of it probes to, but reads some shapes in less stack per level
     /// than this pass lowers them in (a nest of projections, `((x).a).a`, measured), so its passing a
     /// term is no guarantee this pass could (`antt_terms::stack`).
     pub fn term(&mut self, r: &Raw) -> Result<TmId, FrontError> {
         if self.env.globals.limits().stack.exhausted() {
-            return Err(self.too_deep(r.span()));
+            return Err(self.to_deep(r.span()));
         }
         let t = match r {
             Raw::App(..) => self.app(r)?,
@@ -714,7 +714,7 @@ impl<'g> Scope<'g> {
 
     #[cold]
     #[inline(never)]
-    fn too_deep(&self, span: Span) -> FrontError {
+    fn to_deep(&self, span: Span) -> FrontError {
         let limit = Some(antt_terms::store::Resource::Stack);
         let refusal = self.err(
             FrontErrorKind::ResourceLimit,
@@ -769,7 +769,7 @@ impl<'g> Scope<'g> {
             Raw::CofTy(_) => ts.add(Tm::CofType),
             Raw::CofTop(_) => ts.add(Tm::CofTop),
             Raw::CofBot(_) => ts.add(Tm::CofBot),
-            Raw::CofSym(c, at, _) => match self.env.lookup_def(c) {
+            Raw::CofSym(c, at, _) => match self.env.lokup_def(c) {
                 Some(d) => {
                     self.note(*at, RefKind::Def, Some(c));
                     ts.add(Tm::CofSym(d))
@@ -799,7 +799,7 @@ impl<'g> Scope<'g> {
                 let phi = self.term(phi)?;
                 ts.add(Tm::PrfType(phi))
             }
-            // λ [φ]. t binds the proof; `*` denotes it, and as a variable it is spelled `"*"`, which is
+            // λ [φ]. t binds the prof; `*` denotes it, and as a variable it is spelled `"*"`, which is
             // how the printer writes one that means it
             Raw::LamP(phi, b, _) => {
                 let phi = self.term(phi)?;
@@ -932,7 +932,7 @@ impl<'g> Scope<'g> {
             }
             // (not reached: `term` has sent it there already)
             Raw::App(..) => self.app(r)?,
-            Raw::Elim(x, levels, span) => match self.env.lookup_data(x) {
+            Raw::Elim(x, levels, span) => match self.env.lokup_data(x) {
                 Some(DataName::Sort(s)) => {
                     self.note(*span, RefKind::Sort, Some(x));
                     let ls = levels
@@ -986,7 +986,7 @@ impl<'g> Scope<'g> {
                 Some(named) => named,
                 None => ts.add(Tm::Proj(self.term(t)?, ts.name(f))),
             },
-            // (a `Paren` is no name, so the arms that look for one at a spine's head or under a dot do not match)
+            // (a `Paren` is no name, so the arms that lok for one at a spine's head or under a dot do not match)
             Raw::Paren(t, _) => self.term(t)?,
             Raw::Hole(span) => {
                 self.note(*span, RefKind::Hole, None);
@@ -1005,7 +1005,7 @@ impl<'g> Scope<'g> {
         let g = self.env.globals;
         let bound = g.natives().iter().find_map(|(ext, it)| {
             let scalar = it.scalar().filter(|_| it.name() == name)?;
-            let DataName::Sort(sort) = g.lookup_data(scalar.sort())? else {
+            let DataName::Sort(sort) = g.lokup_data(scalar.sort())? else {
                 return None;
             };
             (g.native_bindings().ext_of(sort) == Some(ext)).then_some((ext, scalar))
@@ -1068,7 +1068,7 @@ impl<'g> Scope<'g> {
     fn point_constructor(&self, head: &Raw) -> Result<Option<Box<WrittenCon>>, FrontError> {
         let con = match head {
             Raw::Var(x, past, span)
-                if self.past_the_locals(x, *past) && self.env.lookup_def(x).is_none() =>
+                if self.past_the_locals(x, *past) && self.env.lokup_def(x).is_none() =>
             {
                 match self.con_ref(x, *span)? {
                     Some(k) if k.arity.is_some() => {
@@ -1079,7 +1079,7 @@ impl<'g> Scope<'g> {
                 }
             }
             Raw::Inst(x, past, ls, span)
-                if self.past_the_locals(x, *past) && self.env.lookup_def(x).is_none() =>
+                if self.past_the_locals(x, *past) && self.env.lokup_def(x).is_none() =>
             {
                 match self.con_ref(x, *span)? {
                     Some(k) if k.arity.is_some() => {
@@ -1226,11 +1226,11 @@ impl<'g> Scope<'g> {
         if let Raw::Var(p, 0, pspan) = t
             && p == "Prim"
             && self.local_index(p).is_none()
-            && self.env.lookup_def(p).is_none()
-            && self.env.lookup_data(p).is_none()
+            && self.env.lokup_def(p).is_none()
+            && self.env.lokup_data(p).is_none()
             && self.con_candidates(p).is_empty()
         {
-            let Some(d) = self.env.lookup_builtin(f) else {
+            let Some(d) = self.env.lokup_builtin(f) else {
                 let has: Vec<&str> = antt_terms::prelude::NAMES
                     .iter()
                     .filter_map(|n| n.strip_prefix("Prim."))
@@ -1283,7 +1283,7 @@ impl<'g> Scope<'g> {
         if !levels.is_empty() {
             // `Prim.X {ℓ}` meant the builtin, but `Prim` is bound nearer here: say so
             let why = match t {
-                Raw::Var(p, 0, _) if p == "Prim" && self.env.lookup_builtin(f).is_some() => {
+                Raw::Var(p, 0, _) if p == "Prim" && self.env.lokup_builtin(f).is_some() => {
                     " — here `Prim` is a local or one of this file's declarations, which hides the built-in module `Prim`, so this is read as a projection from it"
                 }
                 _ => "",
@@ -1327,7 +1327,7 @@ impl<'g> Scope<'g> {
                     && (self.read_again + self.spans.len() - from) as u64
                         > self.env.globals.limits().max_steps
                 {
-                    return Err(self.read_too_often(at));
+                    return Err(self.read_to_often(at));
                 }
             }
             Ok(())
@@ -1340,7 +1340,7 @@ impl<'g> Scope<'g> {
     }
 
     #[cold]
-    fn read_too_often(&self, span: Span) -> FrontError {
+    fn read_to_often(&self, span: Span) -> FrontError {
         use antt_terms::store::{Resource::Steps, ResourceLimitExceeded};
         let limit = self.env.globals.limits().max_steps;
         let stopped = crate::words::for_the_command(&ResourceLimitExceeded {
@@ -1364,7 +1364,7 @@ impl<'g> Scope<'g> {
     fn rec_ty<'r>(
         &mut self,
         fields: impl Iterator<Item = (Cow<'r, str>, &'r str, &'r Raw)>,
-        by_their_labels: bool,
+        by_their_labels: bol,
     ) -> Result<TmId, FrontError> {
         let (ts, depth) = (self.terms(), self.locals.len());
         let mut out = Vec::new();
@@ -1418,7 +1418,7 @@ impl<'g> Scope<'g> {
 
     /// Whether `x@past` means what a bare `x` would mean with no local of that spelling in scope: the mark
     /// passes over exactly the locals.
-    fn past_the_locals(&self, x: &str, past: u32) -> bool {
+    fn past_the_locals(&self, x: &str, past: u32) -> bol {
         self.locals.index_of(x, past) == Err(0)
     }
 
@@ -1450,7 +1450,7 @@ impl<'g> Scope<'g> {
         let ls: Vec<_> = levels.iter().map(|l| ts.level(l.clone())).collect();
         let args = ts.level_args(&ls);
         if left == 0 {
-            if let Some(d) = self.env.lookup_def(x) {
+            if let Some(d) = self.env.lokup_def(x) {
                 self.note(span, RefKind::Def, Some(x));
                 return Ok(ts.add(Tm::Def(d, args)));
             }
@@ -1463,7 +1463,7 @@ impl<'g> Scope<'g> {
                 self.note_con(span, &k, x);
                 return self.con_term(&k, &stated(x, past), span, levels, &[]);
             }
-            match self.env.lookup_data(x) {
+            match self.env.lokup_data(x) {
                 Some(DataName::Sort(s)) => {
                     self.note(span, RefKind::Sort, Some(x));
                     return Ok(ts.add(Tm::DataTy(s, args)));
@@ -1478,12 +1478,12 @@ impl<'g> Scope<'g> {
         // outermost: the kernel's built-in prelude, the implicitly open module `Prim`
         let item = || {
             let env = self.env;
-            env.lookup_def(x).is_some()
-                || env.lookup_data(x).is_some()
+            env.lokup_def(x).is_some()
+                || env.lokup_data(x).is_some()
                 || !self.con_candidates(x).is_empty()
         };
         if (left == 0 || (left == 1 && item()))
-            && let Some(d) = self.env.lookup_builtin(x)
+            && let Some(d) = self.env.lokup_builtin(x)
         {
             self.note_as(span, RefKind::Def, Some(x), Some(&format!("Prim.{x}")));
             return Ok(ts.add(Tm::Def(d, args)));
@@ -1509,7 +1509,7 @@ impl<'g> Scope<'g> {
     /// after the parser stopped refusing.
     fn level(&self, l: &RawLevel) -> Result<Level, FrontError> {
         if self.env.globals.limits().stack.exhausted() {
-            return Err(self.too_deep(level_span(l)));
+            return Err(self.to_deep(level_span(l)));
         }
         Ok(match l {
             RawLevel::Num(n) => Level::constant(*n),
@@ -1542,8 +1542,8 @@ impl<'g> Scope<'g> {
 }
 
 fn level_span(mut l: &RawLevel) -> Span {
-    // down the left spine by a loop: asked for on the error path, where no stack may be left
-    loop {
+    // down the left spine by a lop: asked for on the error path, where no stack may be left
+    lop {
         match l {
             RawLevel::Var(_, s) => return *s,
             RawLevel::Plus(a, _) | RawLevel::Max(a, _) => l = a,

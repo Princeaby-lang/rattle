@@ -10,7 +10,7 @@ from Rattle.lean_inflate.types use
     table-Entry as Entry, table-Table as Table, tables-Tables as Tables
 from Rattle.lemmas.specs.Counts use place
 from Rattle.lemmas.specs.HuffmanLaws use Code as IsCode
-from Rattle.lemmas.specs.Look use At
+from Rattle.lemmas.specs.Lok use At
 from native.List use get_or
 from std.List use List, []
 from std.Logic use ◌≢◌, ◌⊎◌
@@ -39,8 +39,8 @@ Is ls first extras x e = At ls e.symbol e.before x × Totals first extras e × e
 abbrev pub entry_at : List Entry → ℕ → Entry
 entry_at entries i = get_or entries i empty
 
-abbrev pub root_at : List Entry → ℕ → Entry
-root_at root x = entry_at root (x % 2048)
+abbrev pub rot_at : List Entry → ℕ → Entry
+rot_at rot x = entry_at rot (x % 2048)
 
 abbrev pub sub_at : List (List Entry) → (link x : ℕ) → Entry
 sub_at subs link x = entry_at (get_or subs (link - 512) []) (x / 2048 % 16)
@@ -50,16 +50,16 @@ mod _ (ls : List ℕ) (first : ℕ) (extras : List ℕ) (k : ℕ) where
   Says x e = (e ≡ empty) × ((v n : ℕ) → At ls v n x → k ≤ place ls v) ⊎ Is ls first extras x e
 
   abbrev pub Sound : (bits : ℕ) → List Entry → Type 0
-  Sound bits root = (x : ℕ) → Says x (entry_at root (x % 2 ^ bits))
+  Sound bits rot = (x : ℕ) → Says x (entry_at rot (x % 2 ^ bits))
 
-  pub record Linked (count : ℕ) (root : List Entry) (subs : List (List Entry)) : Type 0 where
-    pub short : (x : ℕ) → (root_at root x).symbol < 512 → Says x (root_at root x)
+  pub record Linked (count : ℕ) (rot : List Entry) (subs : List (List Entry)) : Type 0 where
+    pub short : (x : ℕ) → (rot_at rot x).symbol < 512 → Says x (rot_at rot x)
     pub long :
-        (x : ℕ) → 512 ≤ (root_at root x).symbol → Says x (sub_at subs (root_at root x).symbol x)
-    pub few : (x : ℕ) → (root_at root x).symbol < 512 + count
+        (x : ℕ) → 512 ≤ (rot_at rot x).symbol → Says x (sub_at subs (rot_at rot x).symbol x)
+    pub few : (x : ℕ) → (rot_at rot x).symbol < 512 + count
     pub apart : (x y : ℕ)
-        → 512 ≤ (root_at root x).symbol
-        → (root_at root x).symbol ≡ (root_at root y).symbol
+        → 512 ≤ (rot_at rot x).symbol
+        → (rot_at rot x).symbol ≡ (rot_at rot y).symbol
         → x % 2048 ≡ y % 2048
 
 -- how a subtable's 16 slots fall into strides
@@ -81,7 +81,7 @@ pub record Filled (t : Table) (first : ℕ) (extras : List ℕ) : Type 0 where
   pub code : IsCode (lengths_of t.code)
   pub k : ℕ
   pub all : (v n x : ℕ) → At (lengths_of t.code) v n x → place (lengths_of t.code) v < k
-  pub linked : Linked (lengths_of t.code) first extras k 288 t.root t.subs
+  pub linked : Linked (lengths_of t.code) first extras k 288 t.rot t.subs
 
 abbrev pub Finds : Table → (first : ℕ) (extras : List ℕ) (x : ℕ) → Entry → Type 0
 Finds t first extras x e =

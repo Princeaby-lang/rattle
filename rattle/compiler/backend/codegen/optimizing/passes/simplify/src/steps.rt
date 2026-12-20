@@ -17,7 +17,7 @@ pub mod reshaping;
 pub mod round;
 pub mod runs;
 pub mod skipped;
-pub mod still_loops;
+pub mod still_lops;
 pub mod tidying;
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
@@ -48,8 +48,8 @@ use vector::chain::Chain;
 
 pub mod vectors;
 
-/// Drops the loops that do nothing, and then the blocks that are no longer reached.
-pub fn drop_idle_loops<level l>(f: &mut Func, spare: &mut Func, s: &mut Scratch)
+/// Drops the lops that do nothing, and then the blocks that are no longer reached.
+pub fn drop_idle_lops<level l>(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 where
     l >= 1,
     logic l
@@ -60,18 +60,18 @@ where
         × (meaning (graph f.old) ⊑ meaning (graph f.new))
     }
 {
-    if s.stopped || !s.idle.search(f, &s.analyses.graph, &s.analyses.loops) {
+    if s.stopped || !s.idle.search(f, &s.analyses.graph, &s.analyses.lops) {
         return;
     }
     let passed = s.idle.holds(f);
     if note_check(s, Check::Idle, passed) {
-        s.idle.drop_loops(f);
+        s.idle.drop_lops(f);
         tidy_graph(f, spare, s);
     }
 }
 
 /// Returns whether it may have changed `f`, which is then no longer in SSA form.
-pub fn fuse_chains(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn fuse_chains(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -80,7 +80,7 @@ pub fn fuse_chains(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     }
     let mut chain = Chain::new();
     let fronts = insert_fronts(f, spare, s, &mut chain);
-    if !vector::chain::fuse(f, spare, &s.analyses.loops, &mut chain) || !is_whole(spare, s) {
+    if !vector::chain::fuse(f, spare, &s.analyses.lops, &mut chain) || !is_whole(spare, s) {
         return fronts;
     }
     edit::replace_with(f, spare);
@@ -102,7 +102,7 @@ pub fn reorder_chains(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 
 /// Returns whether the function was written anew for a short copy. It is then no longer in SSA
 /// form.
-pub fn widen_copies(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn widen_copies(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -127,7 +127,7 @@ pub fn part_switches(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 
 /// Writes switches of few arms as tests, of masks where they pay. Returns whether it did: the
 /// function is then no longer in SSA form.
-pub fn part_sets(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn part_sets(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {

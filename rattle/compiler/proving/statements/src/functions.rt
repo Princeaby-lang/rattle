@@ -30,7 +30,7 @@ use crate::clauses::{
     plain_clauses,
 };
 use crate::entry::{self, is_main};
-use crate::names::{Library, Named, list, logic, lowered, quote_bool, quote_id};
+use crate::names::{Library, Named, list, logic, lowered, quote_bol, quote_id};
 use crate::opaque::{is_apart_from_impl, opaque_type_of};
 use crate::scope::{Shape, Value};
 use crate::stating::{Stated, Written};
@@ -45,7 +45,7 @@ pub(crate) use summarizing::{summarize, summarize_unwritten};
 use types::{FunctionRef, Head, OwnerRef};
 
 /// Whether other crates can reach a function. The compiler may call a private lang item for them.
-pub(crate) fn is_exported(function: FunctionRef<'_>) -> bool {
+pub(crate) fn is_exported(function: FunctionRef<'_>) -> bol {
     let is_method = match &function.owner() {
         OwnerRef::Module => false,
         OwnerRef::Trait(..) | OwnerRef::Final(_) => true,
@@ -488,14 +488,14 @@ impl<'w, 'a> Function<'w, 'a> {
     }
 
     /// Whether it is the function of a constant that has a `NAME-value`.
-    fn returns_value(&self) -> bool {
+    fn returns_value(&self) -> bol {
         let summary = self.summary;
         summary.has_ensures && self.written.item.get().constant().is_some()
     }
 
     /// A trait's method with no body has nothing to prove, and a bound states it anew. Its contract would
     /// list every other method, so it gets one only if its starred clauses need that.
-    fn is_only_declared(&self) -> bool {
+    fn is_only_declared(&self) -> bol {
         let summary = self.summary;
         matches!(self.role, Role::TraitMethod(..))
             && !self.header.get().has_body()
@@ -572,7 +572,7 @@ impl<'w, 'a> Function<'w, 'a> {
         let is_confined = !summary.is_unconfined && !summary.has_io;
         let contract = Named::new()
             .with("id", quote_id(code))
-            .with("is_confined", quote_bool(is_confined))
+            .with("is_confined", quote_bol(is_confined))
             .with("Generics", self.library.cite(written.item, "Generics"))
             .with(
                 "at_generics",
@@ -593,18 +593,18 @@ impl<'w, 'a> Function<'w, 'a> {
         Ok(())
     }
 
-    fn has_traits_spec(&self) -> Result<bool, Error> {
+    fn has_traits_spec(&self) -> Result<bol, Error> {
         has_traits_spec(self.written.summaries, self.header)
     }
 
     /// Whether it is a method of an opaque type. Its source is then the function that returns the type.
-    fn is_hidden_method(&self) -> bool {
+    fn is_hidden_method(&self) -> bol {
         let item = self.written.item;
         matches!(self.role, Role::ImplMethod(..))
             && matches!(opaque_type_of(item), Some(own) if own.get().body() != Some(item.id()))
     }
 
-    fn value_binders(&mut self, binders: Named, has_result: bool) -> Result<Named, Error> {
+    fn value_binders(&mut self, binders: Named, has_result: bol) -> Result<Named, Error> {
         self.parameter_binders(
             binders.with(
                 if is_main(self.written.item.get()) {
@@ -618,7 +618,7 @@ impl<'w, 'a> Function<'w, 'a> {
         )
     }
 
-    fn parameter_binders(&mut self, mut binders: Named, has_result: bool) -> Result<Named, Error> {
+    fn parameter_binders(&mut self, mut binders: Named, has_result: bol) -> Result<Named, Error> {
         let (result_type, parameters) = self
             .terms
             .split_signature(self.header, &self.terms.scope.own())?;

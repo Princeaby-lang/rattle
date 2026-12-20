@@ -53,15 +53,15 @@ impl Erasure {
 
     /// Adds the entry, after those that its term needs.
     #[inline(never)]
-    pub(super) fn add(&mut self, cx: &Context<'_>, table: &Table, root: Ty) -> Result<(), Error>
+    pub(super) fn add(&mut self, cx: &Context<'_>, table: &Table, rot: Ty) -> Result<(), Error>
         requires ready { IsOn cx.now table.now self.old }
-        requires has { Has table.now root }
+        requires has { Has table.now rot }
         ensures ready { OnOk result (StaysOn cx.now table.now self.old self.new) }
-        ensures visited { OnOk result (HasVisited self.new root) }
-        ensures visits { Visits (known_by cx.now) table.now [ root ] self.old self.new result }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures visited { OnOk result (HasVisited self.new rot) }
+        ensures visits { Visits (known_by cx.now) table.now [ rot ] self.old self.new result }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
     {
-        let mut to_visit = Preorder::new(root);
+        let mut to_visit = Preorder::new(rot);
         while let Some(ty) = to_visit.next() {
             if !self.is_visited(ty) && !self.add_if_ready(cx, table, ty)? {
                 // Its parts come next, then its contents, and then the entry again.
@@ -74,12 +74,12 @@ impl Erasure {
     }
 
     /// Says whether it added the entry. A compound one waits until its parts and contents are visited.
-    fn add_if_ready(&mut self, cx: &Context<'_>, table: &Table, ty: Ty) -> Result<bool, Error>
+    fn add_if_ready(&mut self, cx: &Context<'_>, table: &Table, ty: Ty) -> Result<bol, Error>
         requires ready { IsOn cx.now table.now self.old }
         requires has { Has table.now ty }
         ensures ready { OnOk result (StaysOn cx.now table.now self.old self.new) }
         ensures visited { IfOk result λ added. IsTrue added → HasVisited self.new ty }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
         ensures adds {
             HasEntry self.old ty (λ it. IsVisited it → ⊥)
             → AddsIfReady (known_by cx.now) table.now ty self.old self.new result
@@ -153,7 +153,7 @@ impl Erasure {
         }
         ensures ready { OnOk result (StaysOn cx.now table.now self.old self.new) }
         ensures suits { IfOk result (Suits cx.now table.now self.new ty) }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
         ensures erases { Erases (known_by cx.now) table.now ty self.old self.new result }
     {
         let (head, parts) = (table.head_at(ty), table.children_at(ty));
@@ -200,7 +200,7 @@ impl Erasure {
         requires ready { IsOn cx.now table.now self.old }
         requires form { CanForm cx.now table.now self.old head parts.now }
         ensures adds { IfOk result (AddsArguments self.old self.new) }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
         ensures finds {
             FindsForm (known_by cx.now) table.now head parts.now self.old self.new result
         }
@@ -312,7 +312,7 @@ impl Erasure {
         requires ready { IsOn cx.now table.now self.old }
         requires form { CanForm cx.now table.now self.old (Head.BuiltIn trait_id) parts.now }
         ensures adds { OnOk result (AddsArguments self.old self.new Head.Never) }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
         ensures picks {
             PicksBuiltIn (known_by cx.now) table.now trait_id parts.now self.old self.new result
         }

@@ -63,8 +63,8 @@ const ELSEWHERE: &[(&str, &str, &str)] = &[
         "src/Holes.antt is unfinished on purpose; the other files are held to be admitted in full",
     ),
     (
-        "tools/second-reading/controls",
-        "tools/second-reading/run.py, a step of the whole gate",
+        "tols/second-reading/controls",
+        "tols/second-reading/run.py, a step of the whole gate",
         "one declaration has a hole on purpose; the others are held to be admitted",
     ),
     (
@@ -110,10 +110,10 @@ fn meant_to_be_refused(src: &str) -> Option<(&str, &str)> {
 
 /// Checks library `lib` of `project` whole, under `steps` steps a task if that is given and under the default if not:
 /// (what is wrong, how many modules were seen).
-fn check(root: &Path, project: &Project, lib: usize, steps: Option<u64>) -> (Vec<String>, usize) {
-    let (root, project) = (root.to_path_buf(), project.clone());
+fn check(rot: &Path, project: &Project, lib: usize, steps: Option<u64>) -> (Vec<String>, usize) {
+    let (rot, project) = (rot.to_path_buf(), project.clone());
     antt_terms::with_large_stack(move |stack| {
-        let shown = |p: &Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
+        let shown = |p: &Path| p.strip_prefix(&rot).unwrap_or(p).display().to_string();
         let options = match steps {
             Some(steps) => CheckOptions::under(Limits::on(stack).with_max_steps(steps)),
             None => CheckOptions::on(stack),
@@ -188,12 +188,12 @@ fn check(root: &Path, project: &Project, lib: usize, steps: Option<u64>) -> (Vec
 
 #[test]
 fn every_project_is_held_to_something() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let root = std::fs::canonicalize(&root).expect("antt's folder");
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let rot = std::fs::canonicalize(&rot).expect("antt's folder");
     let mut files = Vec::new();
-    projects(&root, &mut files);
+    projects(&rot, &mut files);
     // (the Mathlib library has a check of its own)
-    files.retain(|it| !it.starts_with(root.join("mathlib")));
+    files.retain(|it| !it.starts_with(rot.join("mathlib")));
     let mut failures: Vec<String> = Vec::new();
     let mut met = vec![false; ELSEWHERE.len()];
     let mut limited = vec![false; STEP_LIMITS.len()];
@@ -201,7 +201,7 @@ fn every_project_is_held_to_something() {
     let mut here: Vec<String> = Vec::new();
     for file in &files {
         let folder = file.parent().expect("a file lies in a folder");
-        let shown = (folder.strip_prefix(&root).expect("found below it"))
+        let shown = (folder.strip_prefix(&rot).expect("found below it"))
             .display()
             .to_string();
         let listed = ELSEWHERE.iter().position(|(entry, _, _)| {
@@ -255,8 +255,8 @@ fn every_project_is_held_to_something() {
     // side by side, each on a thread of its own: the sessions share nothing
     let workers: Vec<_> = (jobs.into_iter())
         .map(|(project, lib, steps)| {
-            let root = root.clone();
-            std::thread::spawn(move || check(&root, &project, lib, steps))
+            let rot = rot.clone();
+            std::thread::spawn(move || check(&rot, &project, lib, steps))
         })
         .collect();
     let mut seen = 0;
@@ -270,7 +270,7 @@ fn every_project_is_held_to_something() {
     eprintln!(
         "PROJECT-GATE: {} project(s) under {}; checked here: {} ({seen} module(s)); the others are held by the tests that ELSEWHERE names",
         files.len(),
-        root.display(),
+        rot.display(),
         here.join(", ")
     );
     if seen == 0 {

@@ -83,7 +83,7 @@ fn the_cost_does_not_double_with_each_level() {
     for leaf in leaves {
         for first in ["", "  e : Empty\n", "  p : zero ≡ zero\n"] {
             for head in ["shut", "line l", "y"] {
-                // (in a `where` function the elaborator makes the comparison too)
+                // (in a `where` function the elaborator makes the comparison to)
                 for body in ["h", "k\n  where\n    k : RIGHT\n    k = h"] {
                     let (status, elaboration, kernel) = tower(leaf, first, head, 1, body);
                     let what = format!("{leaf}{first}{head}, {body}: {elaboration}, {kernel}");
@@ -95,9 +95,9 @@ fn the_cost_does_not_double_with_each_level() {
     }
 }
 
-/// The arguments of the first leaf wait on the stack too. The pair is kept once they have held.
+/// The arguments of the first leaf wait on the stack to. The pair is kept once they have held.
 #[test]
-fn a_leaf_with_many_arguments_decides_too() {
+fn a_leaf_with_many_arguments_decides_to() {
     for arguments in [15, 31, 70] {
         let (status, _, kernel) = tower("  n : ℕ\n  p : n ≡ n\n", "", "shut", arguments, "h");
         assert_eq!(status, Status::Admitted, "{arguments}");

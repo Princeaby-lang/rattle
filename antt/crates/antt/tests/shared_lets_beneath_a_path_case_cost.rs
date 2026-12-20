@@ -5,7 +5,7 @@
 //! matches carries the cube's faces through its substitution (`antt_matches::state::State::through`), and the judge substitutes in a value by way of its
 //! read-back. A value keeps a `let`'s sharing and its read-back as a tree does not: twenty-four nested `let`s, each used twice, met the step limit so. A
 //! large value is read back as a graph instead, and what the graph shares is bound once before it is evaluated again.
-//! The count is deterministic; the bound leaves room for a few more substitutions, each of which first
+//! The count is deterministic; the bound leaves rom for a few more substitutions, each of which first
 //! tries the tree for 4,096 steps, but not for a tree of the body.
 //!
 //! The text at twenty-four levels is made here and stands in no file: a program that sweeps the fixtures and reads a text as a tree would write out its
@@ -25,11 +25,11 @@ fn text(levels: usize) -> String {
     let _ = writeln!(body, "  a{levels}");
     format!(
         "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\n\
-         data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
+         data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
          data T : Type 0 where\n  l : ℕ → T\n  n2 : T → T → T\n\n\
          f : S¹ → ℕ → T\n\
          f base zero = l zero\nf base (suc k) =\n{body}\
-         f (loop i) zero = l zero\nf (loop i) (suc k) =\n{body}"
+         f (lop i) zero = l zero\nf (lop i) (suc k) =\n{body}"
     )
 }
 
@@ -61,7 +61,7 @@ fn shared_lets_beneath_a_path_case_are_carried_without_an_exponential_readback()
         // measured: some 22,000 at this depth, 19,000 at depth 12; with the tree, 67,219 at depth 12 and twice that for each level more
         assert!(
             steps <= 60_000,
-            "`f` took {steps} elaboration steps (bound 60,000; some 22,000 when set): a face's value is probably read back as a tree where the \
+            "`f` tok {steps} elaboration steps (bound 60,000; some 22,000 when set): a face's value is probably read back as a tree where the \
              judge puts it under a substitution (matches_sem.rs `put_under`, matches_sem/lets.rs)"
         );
     });

@@ -7,15 +7,15 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Atomic.Picks use Reuses
 from Rattle.linux.specs.Lemmas.Follows.Table use
     AreBacked, IsAmong, Jobs, closers_in, how_many, is_closing, own_in, reuses_in, weigh
-from RattleLinuxDescriptors.Proofs.Steps use bit
+from RattleLinuxDescriptors.Profs.Steps use bit
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
 from X86.Init use eqNat, ◌!=◌, ◌==◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 use X86.Std.List
 from X86User.Linux.Descriptors use FdTable-settle
 from X86User.Linux.State use FdWork, eqFdState
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -23,14 +23,14 @@ pub is_its_length : (items : List ℕ) → List.length items ≡ how_many items
 is_its_length [] = refl
 is_its_length (_ ∷ rest) = omega only (is_its_length rest)
 
-pub filter_weighs : {A : Type 0} (test : A → Bool) (items : List A)
+pub filter_weighs : {A : Type 0} (test : A → Bol) (items : List A)
     → List.length (List.filter test items) ≡ weigh test items
 filter_weighs _ [] = refl
 filter_weighs test (first ∷ rest) =
     let later = filter_weighs test rest in
     by_cases (test first) (λ it. rw it (omega only later)) λ it. rw it (omega only later)
 
-weigh_filtered : (kept test : ℕ → Bool) (items : List ℕ)
+weigh_filtered : (kept test : ℕ → Bol) (items : List ℕ)
     → weigh test (List.filter kept items) ≡ weigh (λ it. kept it && test it) items
 weigh_filtered _ _ [] = refl
 weigh_filtered kept test (first ∷ rest) =
@@ -139,7 +139,7 @@ mod _ (slot : ℕ) where
             by_cases (is_closing number first.1)
               (λ it. rw (own, it) (grind_qf only (own, it, later))) λ it. rw (own, it) later
 
-    abbrev pub is_spared : Reuses → Bool
+    abbrev pub is_spared : Reuses → Bol
     is_spared reuses =
         List.contains
           (List.map (λ (it : ℕ × List ℕ). it.0)

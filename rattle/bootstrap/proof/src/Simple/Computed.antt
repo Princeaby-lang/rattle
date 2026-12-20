@@ -12,18 +12,18 @@ from RattleDenotation.Intrinsics use intrinsic_action, moved_by
 from RattleIeee.Float use Format
 from RattleIntegers.Integer use difference, modulo, negsuc, pos, ℤ, ◌+ℤ◌
 from RattleLanguage.Operators use
-    as_integer, binary_mode, binary_value, bool_binary, cast_value, clamp, funnel_value, is_shift,
+    as_integer, binary_mode, binary_value, bol_binary, cast_value, clamp, funnel_value, is_shift,
     reinterpreted_value, saturated_value, truncated_value, unary_mode, unary_value, wrap
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Intrinsic, Operand, Rvalue, Ty, UnaryOp, i64, non_null, raw_pointer, u64
 from RattleLanguage.Target use has_intrinsic, x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use
-    Pointer, Provenance, Value, bool, eqb_IntTy, fits, float, int, maybe_nan, ptr, to_bits
+    Pointer, Provenance, Value, bol, eqb_IntTy, fits, float, int, maybe_nan, ptr, to_bits
 use RattleMini.Arithmetic
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Operands use Reader
@@ -32,23 +32,23 @@ from RattleMini.Statements.Scalars use
     if_whole, on_words, resized
 use RattleMini.Words
 from RattleMini.Words use Word
-from RattleMiniProof.Arithmetic use
-    GivesValue, IsOperand, binary_gives, bool_binary_gives, bool_not_gives, funnel_gives,
+from RattleMiniProf.Arithmetic use
+    GivesValue, IsOperand, binary_gives, bol_binary_gives, bol_not_gives, funnel_gives,
     operand_gives, pointers_give, saturating_cast_gives, unary_gives
-from RattleMiniProof.Arithmetic.Terms use binary_is
-from RattleMiniProof.Machine.Scene use Denotes, Gives, Is, Scene
-from RattleMiniProof.Objects.Claims use IsOf
-from RattleMiniProof.Objects.Scalars use
+from RattleMiniProf.Arithmetic.Terms use binary_is
+from RattleMiniProf.Machine.Scene use Denotes, Gives, Is, Scene
+from RattleMiniProf.Objects.Claims use IsOf
+from RattleMiniProf.Objects.Scalars use
     HasPublicProvenance, IsUsable, gives_of_denotes, low_is, number_of
-from RattleMiniProof.Objects.Typing use encoding_of, is_of_type
-from RattleMiniProof.Operands.Reading use Reads
-from RattleMiniProof.Simple.Signs use absolute_gives, negated_gives
-from RattleMiniProof.Simple.Wholes use
-    IsWhole, binary_is_whole, bool_with_float, comparison_is_whole, funnel_is_whole, given_whole,
-    int_with_float, integer_is_whole, is_bool, is_float, is_int, is_non_null, is_raw, passes,
+from RattleMiniProf.Objects.Typing use encoding_of, is_of_type
+from RattleMiniProf.Operands.Reading use Reads
+from RattleMiniProf.Simple.Signs use absolute_gives, negated_gives
+from RattleMiniProf.Simple.Wholes use
+    IsWhole, binary_is_whole, bol_with_float, comparison_is_whole, funnel_is_whole, given_whole,
+    int_with_float, integer_is_whole, is_bol, is_float, is_int, is_non_null, is_raw, passes,
     pointer_with_float, unary_is_whole
 from RattleTrees.Node use ret
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -75,7 +75,7 @@ shift_or_same : (op : BinaryOp) (ty other : IntTy) (n : ℤ)
     → (is_shift op ≡ true) ⊎ (fits ty n ≡ true)
 shift_or_same op ty other n = by_test (is_shift op)
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → test || eqb_IntTy ty other ≡ true
         → fits other n ≡ true
         → (test ≡ true) ⊎ (fits ty n ≡ true)
@@ -111,7 +111,7 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
   pub operand_of :
       (it : Number) (value : Value) → IsWhole value → Found it value → IsOperand scene it value
   operand_of _ (int _ n) _ found = ((found n refl).1, (found n refl).0)
-  operand_of _ (bool _) _ found = (found _ refl).0
+  operand_of _ (bol _) _ found = (found _ refl).0
   operand_of _ _ never _ = absurd never
 
   whole : (value : Value) {result : Number} {action : Action}
@@ -127,8 +127,8 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
     is_public = tt;
     gives = it;
   }
-  whole (bool b) _ it same = record {
-    value = bool b;
+  whole (bol b) _ it same = record {
+    value = bol b;
     n = _;
     is_value = same;
     is_number = refl;
@@ -186,11 +186,11 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
           (unary_gives ty op (operand_of a (int ty n) tt (subst (Found a) same found))
             (rw same at computes) code)
           (given_whole (unary_mode op) v is_whole gave)
-    by_unary UnaryOp.not (scalar Ty.bool) a value v typed found code computes gave =
-        let (b, same) = is_bool declarations value typed in
-        whole (bool (not b)) tt
-          (subst (λ it. GivesValue scene it (bool (not b))) (some-injective _ result code)
-            (bool_not_gives {x = b} (operand_of a (bool b) tt (subst (Found a) same found))))
+    by_unary UnaryOp.not (scalar Ty.bol) a value v typed found code computes gave =
+        let (b, same) = is_bol declarations value typed in
+        whole (bol (not b)) tt
+          (subst (λ it. GivesValue scene it (bol (not b))) (some-injective _ result code)
+            (bol_not_gives {x = b} (operand_of a (bol b) tt (subst (Found a) same found))))
           (given gave ∙ ap ret (sym (some-injective _ v (rw same at computes))))
     by_unary Mir.neg (scalar (Ty.float format)) a value _ typed found code computes gave =
         let (bits, same, small) = is_float declarations format value typed in
@@ -222,19 +222,19 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
           absurd (cc only (computes, int_with_float format bits op ty x))
       of_ints _ _ _ _ _ _ computes = absurd (cc only computes)
 
-      of_bools : (x : Bool) (other : Value)
-          → Found a (bool x)
+      of_bols : (x : Bol) (other : Value)
+          → Found a (bol x)
           → Found b other
-          → Arithmetic.bool_binary op a b ≡ some result
-          → binary_value op (bool x) other ≡ some v
+          → Arithmetic.bol_binary op a b ≡ some result
+          → binary_value op (bol x) other ≡ some v
           → Both v
-      of_bools x (bool y) first second code computes =
-          let (z, found, same) = bind_found (bool_binary op x y) _ computes in
+      of_bols x (bol y) first second code computes =
+          let (z, found, same) = bind_found (bol_binary op x y) _ computes in
           subst Both (some-injective _ v same)
-            (tt, bool_binary_gives op {x = x} {y = y} (first _ refl).0 (second _ refl).0 found code)
-      of_bools x (float format bits) _ _ _ computes =
-          absurd (cc only (computes, bool_with_float format bits op x))
-      of_bools _ _ _ _ _ computes = absurd (cc only computes)
+            (tt, bol_binary_gives op {x = x} {y = y} (first _ refl).0 (second _ refl).0 found code)
+      of_bols x (float format bits) _ _ _ computes =
+          absurd (cc only (computes, bol_with_float format bits op x))
+      of_bols _ _ _ _ _ computes = absurd (cc only computes)
 
       of_pointers : (p : Pointer) (other : Value)
           → Found a (ptr p)
@@ -260,10 +260,10 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
           let (n, same) = is_int declarations ty value typed in
           subst⁻¹ (λ it. Found a it → binary_value op it other ≡ some v → Both v) same
             (λ has. of_ints ty n other has second code) first
-      by_binary (scalar Ty.bool) value other typed first second code =
-          let (x, same) = is_bool declarations value typed in
+      by_binary (scalar Ty.bol) value other typed first second code =
+          let (x, same) = is_bol declarations value typed in
           subst⁻¹ (λ it. Found a it → binary_value op it other ≡ some v → Both v) same
-            (λ has. of_bools x other has second code) first
+            (λ has. of_bols x other has second code) first
       by_binary (scalar raw_pointer) value other typed first second code =
           let (p, same) = is_raw declarations value typed in
           subst⁻¹ (λ it. Found a it → binary_value op it other ≡ some v → Both v) same
@@ -281,8 +281,8 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
         → IsWhole value × (a ≡ result)
     whole_found (scalar (Ty.int ty)) a value typed code =
         (subst⁻¹ IsWhole (is_int declarations ty value typed).1 tt, some-injective a result code)
-    whole_found (scalar Ty.bool) a value typed code =
-        (subst⁻¹ IsWhole (is_bool declarations value typed).1 tt, some-injective a result code)
+    whole_found (scalar Ty.bol) a value typed code =
+        (subst⁻¹ IsWhole (is_bol declarations value typed).1 tt, some-injective a result code)
     whole_found (scalar _) _ _ _ never = absurd (cc only never)
     whole_found _ _ _ _ never = absurd (cc only never)
 
@@ -294,7 +294,7 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
     casts ty (int _ n) v _ found computes =
         subst Both (only_if_found (fits ty n) (int ty n) computes).1
           (tt, (operand_gives ty (found n refl).0).0)
-    casts ty (bool b) v _ found computes =
+    casts ty (bol b) v _ found computes =
         subst Both (some-injective _ v computes) (tt, (operand_gives ty (found _ refl).0).0)
     casts _ _ _ never _ _ = absurd never
 
@@ -305,7 +305,7 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
         → Both v
     truncates ty (int _ n) v _ found computes =
         subst Both (some-injective _ v computes) (tt, (operand_gives ty (found n refl).0).1)
-    truncates ty (bool b) v is found computes = casts ty (bool b) v is found computes
+    truncates ty (bol b) v is found computes = casts ty (bol b) v is found computes
     truncates _ _ _ never _ _ = absurd never
 
     has_bits : (ty : Concrete) (a : Number) (format : Format)
@@ -420,7 +420,7 @@ mod _ (Public : Provenance → Type 0) (scene : Scene) where
     readdresses _ _ _ _ never = absurd (cc only never)
 
   funnels :
-      (to_the_left : Bool) (ty : IntTy) (a b c : Number) (x : ℤ) (y z v : Value) {result : Number}
+      (to_the_left : Bol) (ty : IntTy) (a b c : Number) (x : ℤ) (y z v : Value) {result : Number}
       → Found a (int ty x)
       → Found b y
       → Found c z
@@ -521,7 +521,7 @@ mod _ (context : Context) (locals : Locals) (Public : Provenance → Type 0) (sc
           (subst (λ own. Found Public scene own x) same (found a has_it is_read)) converted in
       whole Public scene v both.0 both.1 (given Public scene gave)
 
-  by_funnel : (to_the_left : Bool) (a b c : Operand) (values : List Value)
+  by_funnel : (to_the_left : Bol) (a b c : Operand) (values : List Value)
       → funneled context reader to_the_left a b c ≡ some result
       → traverse (read context locals) [ a, b, c ] ≡ some values
       → bind (funnel_value to_the_left values) gives ≡ some action

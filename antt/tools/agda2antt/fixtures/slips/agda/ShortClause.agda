@@ -29,12 +29,12 @@ data Two : Set where
 data Only-a : Two → Set where
   only : Only-a a
 
-choose : (t : Two) → ℕ → Only-a t → ℕ
-choose a     = λ n _ → n
-choose b n ()
+chose : (t : Two) → ℕ → Only-a t → ℕ
+chose a     = λ n _ → n
+chose b n ()
 
-choose-is : choose a (suc zero) only ≡ suc zero
-choose-is = refl
+chose-is : chose a (suc zero) only ≡ suc zero
+chose-is = refl
 
 -- the shape: the type ends in a DEFINED type that ends in a
 -- function type, every clause binds the same number of arguments, the one with a body ends in

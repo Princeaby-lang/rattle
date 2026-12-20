@@ -1,1 +1,1 @@
-⟨i⟩ loop i
+⟨i⟩ lop i

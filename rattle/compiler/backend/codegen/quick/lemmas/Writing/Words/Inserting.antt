@@ -35,7 +35,7 @@ from RattleLemmas.Widths use w16, w32, w64, w8
 from RattleLemmas.Words use sign_extend
 from native.Bits use bit_or-zero
 from native.Nat use mod-eq_of_lt, one-le-pow
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -67,16 +67,16 @@ IsTurned it count x n =
 
 -- ## Extensions
 
-abbrev pub widened : (x width : ℕ) (is_signed : Bool) → ℕ
+abbrev pub widened : (x width : ℕ) (is_signed : Bol) → ℕ
 widened x width is_signed =
     cond is_signed (sign_extend (width_of width) w64 (x % 256 ^ width)) (x % 256 ^ width)
 
 mod _ (from : Place) (scratch to : ℕ) (are_words : (scratch < 16) × (to < 16)) where
-  abbrev line : (width : ℕ) (is_signed : Bool) → Line
+  abbrev line : (width : ℕ) (is_signed : Bol) → Line
   line width is_signed =
       instruction (extension to (operand_for (offered from scratch)) width is_signed)
 
-  pub extends : (place : Symbols) (old core : Core) (width : ℕ) (is_signed : Bool)
+  pub extends : (place : Symbols) (old core : Core) (width : ℕ) (is_signed : Bol)
       → (width ≡ 1) ⊎ (width ≡ 2) ⊎ (width ≡ 4)
       → Offered scratch are_words.0 from old core
       → Reaches place
@@ -166,7 +166,7 @@ mod _ (word : Place) (start width : ℕ) (short : start + width ≤ 8) where
           subst (IsCleared start width false _) (sym same)
             (cleared_above _ start width (omega only short)))
 
-  pub clears_by_turns : (keeps : Bool) (one two three : ℕ) (first second third last : List Line)
+  pub clears_by_turns : (keeps : Bol) (one two three : ℕ) (first second third last : List Line)
       → (one % 64 ≡ 8 * ((8 - start) % 8))
         × (width < 8 → two % 64 ≡ 8 * width)
         × (three % 64 ≡ 8 * ((start + width) % 8))
@@ -207,7 +207,7 @@ or_is : (a b n : ℕ)
 unfolding bin
 or_is _ _ _ (one, other) same = same ∙ ap₂ bit_or (mod-eq_of_lt one) (mod-eq_of_lt other)
 
-mod _ (word part : Place) (to start width taken : ℕ) (keeps : Bool) (If : ℕ → ℕ → Type 0)
+mod _ (word part : Place) (to start width taken : ℕ) (keeps : Bol) (If : ℕ → ℕ → Type 0)
     (short : start + width ≤ 8)
     (is_apart : IsApart [ to ] word × ¬ (to ≡ 4) × (to < 11 ⊎ 11 < to × to < 16))
     (enough : (x y : ℕ) → If x y → IsEnough taken width keeps y) (first : List Line)

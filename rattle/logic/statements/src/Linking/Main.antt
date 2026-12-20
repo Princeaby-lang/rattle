@@ -12,7 +12,7 @@ from RattleContracts.Main {𝓁} use one_above, SuitsMain, one_above
 from RattleDenotation.Operations use Builtin
 from RattleDenotation.Platform use Exchange, SystemRequest
 from RattleDescriptions.Callable {𝓁} use header_at, row_at
-from RattleDescriptions.Calls use Floor, alive_floor, needs_for, panic
+from RattleDescriptions.Calls use Flor, alive_flor, needs_for, panic
 from RattleDescriptions.Function {𝓁} use permissions_if
 from RattleDescriptions.Io {𝓁} use AtTheEnd, with_ends
 from RattleDescriptions.Io.Sessions use
@@ -47,11 +47,11 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
 from RattleSpecs.Forms.Needs use Offers
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, comm, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, comm, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Spec {𝓁} use AreGranted
 from RattleSpecs.Tables use AreCovered
@@ -60,16 +60,16 @@ from RattleStatements.Linking.Executable {κ, μ, 𝓁} use
 from RattleStatements.Linking.Launching {𝓁} use Launch
 from RattleStatements.Mode {𝓁} use all_but_panics, deepened
 from RattleStatements.Program {𝓁} use all_code
-from RattleStatements.Proofs.Effects {𝓁} use allowed_if_passed, lets_all_but_panics
-from RattleStatements.Proofs.Floors {𝓁} use all_if_settling
-from RattleStatements.Proofs.Sessions {𝓁} use read_log, share_log
+from RattleStatements.Profs.Effects {𝓁} use allowed_if_passed, lets_all_but_panics
+from RattleStatements.Profs.Flors {𝓁} use all_if_settling
+from RattleStatements.Profs.Sessions {𝓁} use read_log, share_log
 from RattleTriples.Fold use MayCall
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use Granted
 from RattleTypes.Builtin.Owned {𝓁} use scalar_out
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Observing use observed_always, observed_both, observed_mono, observed_possible
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -86,8 +86,8 @@ in_sessions : (always : Log → Type κ) (log : Log)
     → Lift {κ, 𝓁} (([] ≡ all_calls log) ⊎ AlwaysInSessions always (all_calls log))
 in_sessions always log steps = record { lower = inr (log, lowered always log steps, refl) }
 
-abbrev pub first_floor : Measure → (lock_limit : ℕ) → Floor
-first_floor measure limit = record (deepened (alive_floor everything)) {
+abbrev pub first_flor : Measure → (lock_limit : ℕ) → Flor
+first_flor measure limit = record (deepened (alive_flor everything)) {
   measure = measure;
   level = limit;
 }
@@ -116,10 +116,10 @@ is_small v typed =
     let (n, is_it, in_range) = is_int typed in
     subst (λ it. number_of (scalar_model it) < 256) is_it (below_256 n in_range)
 
-when_true : (b : Bool) → b ≡ true → OnlyIf {𝓁} b
+when_true : (b : Bol) → b ≡ true → OnlyIf {𝓁} b
 when_true b e = subst OnlyIf (sym e) tt
 
-so_true : (b : Bool) → effects_of_main {𝓁} b panic → b ≡ true
+so_true : (b : Bol) → effects_of_main {𝓁} b panic → b ≡ true
 so_true true _ = refl
 so_true false h = absurd h.lower
 
@@ -135,7 +135,7 @@ marks_cover wanted = lets_all_but_panics (allowed_to_main wanted) wanted.may_pan
     so_true wanted.may_panic
       (among_others wanted.limit (effects_of_main wanted.may_panic) panic does)
 
-pub test_covers : (Allowed : Builtin → Type 0) (others : Effects) (may : Builtin → Bool)
+pub test_covers : (Allowed : Builtin → Type 0) (others : Effects) (may : Builtin → Bol)
     → ((operation : Builtin) → Allowed operation → may operation ≡ true)
     → AreCovered (also_within (some Allowed) others) may
 test_covers _ _ may passes operation does =
@@ -144,16 +144,16 @@ test_covers _ _ may passes operation does =
 within_limit : (limit : ℕ) → limit ≤ suc limit
 within_limit _ = omega
 
-suits_main : (is_total : Bool) (may : Builtin → Bool) (measure : Measure) (level : ℕ) (home : Home)
+suits_main : (is_total : Bol) (may : Builtin → Bol) (measure : Measure) (level : ℕ) (home : Home)
     → let needs =
-        needs_for (record { is_total = is_total; may = may }) (first_floor measure level) in
+        needs_for (record { is_total = is_total; may = may }) (first_flor measure level) in
       SuitsMain is_total (Offers needs) needs.fold home
 suits_main false _ _ _ _ = (refl, refl)
 suits_main true _ _ level _ = (suc level, λ _. (((omega, tt), refl), tt))
 
 pub may_roam :
     ⦃R : Resources⦄ ⦃S : Setting⦄ (started : Model) (clauses : MainClauses {κ, μ})
-    (may_panic : Bool) {detaches : Bool}
+    (may_panic : Bol) {detaches : Bol}
     → let may = record (permissions_of may_panic clauses) { detaches = detaches } in
       (((it : SystemRequest)
           → may.calls it ≡ true
@@ -172,7 +172,7 @@ may_roam _ (about_io _ _) _ _ = tt
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Host)
     (valid : IsValidTarget host.target) (crates : List Crate) (globals : Globals) (id : ℕ)
-    (wanted : MainMarks) (launch : Launch) (measure : Measure) (limit : ℕ) (may : Builtin → Bool)
+    (wanted : MainMarks) (launch : Launch) (measure : Measure) (limit : ℕ) (may : Builtin → Bol)
     (is_let : AreCovered (allowed_to_main {𝓁} wanted) may) where
   abbrev started : Model
   started = launch.started
@@ -181,14 +181,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
   main_contract clauses =
       contract_at
         (header_at (main_callable wanted limit started clauses) (wanted_of_main wanted may)
-          (first_floor measure limit))
+          (first_flor measure limit))
         0
 
   abbrev needs : Needs
-  needs = needs_for (wanted_of_main wanted may) (first_floor measure limit)
+  needs = needs_for (wanted_of_main wanted may) (first_flor measure limit)
 
   has_all : needs.alive ≡ everything
-  has_all = all_if_settling wanted.is_total (first_floor measure limit)
+  has_all = all_if_settling wanted.is_total (first_flor measure limit)
 
   may_call_main : MayCall (one_above needs.fold) needs.fold
   may_call_main = may_call_directly (affordable (λ m. m) needs.fold)
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
           (row_at
             (main_callable wanted limit started clauses)
             (wanted_of_main wanted may)
-            (first_floor measure limit))
+            (first_flor measure limit))
       → RunsMain
           (record (executable_of host valid
             (all_code [])
@@ -212,8 +212,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
     signature = refl;
     credits = 0;
     fits = λ home _. (refl, ⊑_refl,
-        suits_main wanted.is_total may (first_floor measure limit).measure
-          (first_floor measure limit).level home,
+        suits_main wanted.is_total may (first_flor measure limit).measure
+          (first_flor measure limit).level home,
         may_call_main);
     pre = λ _ _. entailed (
         forget
@@ -222,10 +222,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
         ⨾ add_emp);
     post = λ _ _ v ⦃typed⦄.
         forget
-        ⨾ choosing _ ([], (number_of (scalar_model v), is_small v typed, is_a_status v typed,
+        ⨾ chosing _ ([], (number_of (scalar_model v), is_small v typed, is_a_status v typed,
               record { lower = tt }))
-            (choosing
-                (λ (_ : ◌≡◌ {A = SystemRequest → Bool} (λ _. false) (λ _. false)
+            (chosing
+                (λ (_ : ◌≡◌ {A = SystemRequest → Bol} (λ _. false) (λ _. false)
                     × ◌≡◌ {A = List Exchange} [] []).
                   emp)
                 (refl, refl) itself
@@ -238,8 +238,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
     signature = refl;
     credits = 0;
     fits = λ home _. (refl, ⊑_refl,
-        suits_main wanted.is_total may (first_floor measure limit).measure
-          (first_floor measure limit).level home,
+        suits_main wanted.is_total may (first_flor measure limit).measure
+          (first_flor measure limit).level home,
         may_call_main);
     pre = λ _ _. entailed (
         forget
@@ -253,14 +253,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
       is_model ← learn [ "result" ] (scalar_out ⦃B = builtins⦄ (Ty.int u8) m v)
       facts ← learn [ "started", "facts" ] (observed_both _ _ ⨾ observed_possible _)
       exact [] (
-          choosing _ ([], (number_of (scalar_model v), is_small v typed, is_a_status v typed,
+          chosing _ ([], (number_of (scalar_model v), is_small v typed, is_a_status v typed,
               record {
                 lower =
                     subst (λ x. ensures started (number_of x)) (sym is_model)
                       (subst (λ it. ensures it (number_of m)) (facts.1).0 (facts.1).1.lower);
               }))
-            (choosing
-                (λ (_ : ◌≡◌ {A = SystemRequest → Bool} (λ _. false) (λ _. false)
+            (chosing
+                (λ (_ : ◌≡◌ {A = SystemRequest → Bol} (λ _. false) (λ _. false)
                     × ◌≡◌ {A = List Exchange} [] []).
                   emp)
                 (refl, refl) itself
@@ -273,8 +273,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (builtins : HasBuiltins) (host : Hos
     signature = refl;
     credits = 0;
     fits = λ home _. (refl, ⊑_refl,
-        suits_main wanted.is_total may (first_floor measure limit).measure
-          (first_floor measure limit).level home,
+        suits_main wanted.is_total may (first_flor measure limit).measure
+          (first_flor measure limit).level home,
         may_call_main);
     pre = λ _ _. by do
       begin [ "started", "own" ]

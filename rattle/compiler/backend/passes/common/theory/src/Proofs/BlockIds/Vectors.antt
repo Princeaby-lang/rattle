@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Vector operations don't look at ids.
+-- Vector operations don't lok at ids.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌^◌
 from RattleDenotation.Context use Action, Context, as_number, concrete
@@ -20,23 +20,23 @@ from RattleLanguage.Syntax use
     BinaryOp, IntTy, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane,
     first_lanes, fold, from_array, gather, get_lane, lane_indices, masked_load, masked_store,
     reinterpret, scatter, select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle,
-    shuffle_by, simd, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, u32,
+    shuffle_by, simd, swizzle, to_array, to_bitmask, to_bols, top_bits, true_lanes, u32,
     works_on_lanes
 from RattleLanguage.Types use array_of, scalar, simd_of
 from RattleLanguage.Value use
-    BlockId, Value, aggregate, bool, from_values, int, next_value, to_values, unit
+    BlockId, Value, aggregate, bol, from_values, int, next_value, to_values, unit
 from RattleMirOptimizer.BlockIds use KeepsApart, in_pointer, in_value, in_values
-from RattleMirOptimizer.Proofs.BlockIds.Expressions use
-    Acts, bool_stays, choice_moves, evaluate_moves, fields_move, for_layout, given, giving,
+from RattleMirOptimizer.Profs.BlockIds.Expressions use
+    Acts, bol_stays, choice_moves, evaluate_moves, fields_move, for_layout, given, giving,
     giving_in, if_typed, number_stays, performing, pointer_moves, reading, same_result, values_move
-from RattleMirOptimizer.Proofs.BlockIds.Operators use binary_moves
-from RattleMirOptimizer.Proofs.BlockIds.Options use
+from RattleMirOptimizer.Profs.BlockIds.Operators use binary_moves
+from RattleMirOptimizer.Profs.BlockIds.Options use
     Alike, Becomes, Moved, as_is, both_none, both_some, by_alike, by_test, each_stays, either_way,
     element_moves, equal, moves_to, same, together, unmoved, unmoved_path, via, ◌>>=◌
 from RattleTrees.Node use ret
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or-map, length, length-map, map-drop, map-take, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌≡◌
@@ -103,7 +103,7 @@ mod _ (f : BlockId → BlockId) where
               (Acts f)
               (as_all_ones (Ty.int ty) (ret v))
               (as_all_ones (Ty.int ty) (ret (in_value f v)))
-      of_value (bool _) = giving refl
+      of_value (bol _) = giving refl
       of_value _ = both_none
   all_ones_moves _ _ _ _ = both_none
 
@@ -143,7 +143,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
   activity_stays : (mask : Mask) (count lane : ℕ)
       → Both (Becomes unmoved) λ it. is_active context it destination nans mask count lane
   activity_stays (true_lanes source) count lane =
-      via (reading_lane source count lane) >>= bool_stays f
+      via (reading_lane source count lane) >>= bol_stays f
   activity_stays (top_bits source) count lane =
       via (reading_lane source count lane) >>= top_bit_stays f
   activity_stays (set_bits source) _ _ =
@@ -151,7 +151,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
   activity_stays (first_lanes source) _ _ =
       via (via (operand_moves source) >>= index_stays f) >>= λ _. same
 
-  lane_pointer_moves : (is_scattered : Bool) (source : Operand) (count lane size : ℕ)
+  lane_pointer_moves : (is_scattered : Bol) (source : Operand) (count lane size : ℕ)
       → Both
           (Becomes (in_pointer f))
           λ it. lane_pointer context it destination nans is_scattered source count lane size
@@ -195,7 +195,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
       of_both (_ ∷ _) _ zero = moves_to refl
       of_both (_ ∷ a) b (suc i) = of_both a b i
 
-  loading : (is_scattered : Bool) (mask : Mask) (source fallback : Operand)
+  loading : (is_scattered : Bol) (mask : Mask) (source fallback : Operand)
       → Both (Plans f) λ it. loads context it destination nans is_scattered mask source fallback
   loading is_scattered mask source fallback = building λ ty count lane. do
     active ← via (activity_stays mask count lane)
@@ -206,7 +206,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
           (performing f (on_memory (load p layout.size layout.align)) tt blind.decodes)
           (giving refl)
 
-  storing : (is_scattered : Bool) (mask : Mask) (target source : Operand)
+  storing : (is_scattered : Bol) (mask : Mask) (target source : Operand)
       → Both (Plans f) λ it. stores context it destination nans is_scattered mask target source
   storing is_scattered mask target source = do
     it ← via (reading_vector source)
@@ -315,11 +315,11 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) (old 
   plan_moves (to_bitmask mask) = do
     _ ← via (
         via (reading_vector mask) >>= λ it. equal (
-          each_stays (in_value f) {B = Bool}
-            {k = elim [ bool holds ↦ some holds | other ↦ top_bit other ]}
+          each_stays (in_value f) {B = Bol}
+            {k = elim [ bol holds ↦ some holds | other ↦ top_bit other ]}
             (elim [ unit ↦ refl | _ ↦ refl ]) it.values))
     either_way _ (just_moves f refl) both_none
-  plan_moves (to_bools mask) =
+  plan_moves (to_bols mask) =
       building λ _ count lane. via (activity_stays mask count lane) >>= λ _. giving refl
   plan_moves (from_array source) =
       via (operand_moves source)

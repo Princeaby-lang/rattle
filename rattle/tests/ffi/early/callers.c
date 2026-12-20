@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-void too_soon(void);
+void to_son(void);
 
-__attribute__((constructor)) static void before_main(void) { too_soon(); }
+__attribute__((constructor)) static void before_main(void) { to_son(); }

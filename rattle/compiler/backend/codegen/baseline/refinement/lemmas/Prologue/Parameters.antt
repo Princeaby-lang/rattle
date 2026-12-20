@@ -17,15 +17,15 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     depth_after-suc, depth_after-zero, same_passing
 from RattleFunction.Agreement use is_private
 from RattleFunction.Processor use Encoding, Setting
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Local, Ty, local_types
 from RattleLanguage.Value use Value
 from RattleLists.Cases use either_way
 from RattleLists.Elements use at_below, still_at
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -82,13 +82,13 @@ by_slot : (P : Slot → Type 0) (passing : Passing) (taken : Taken)
     → P (float_slot taken.floats)
     → P (stack_slot taken.stack)
     → P (next_slot passing taken)
-by_slot P passing taken if_word if_float if_stack = choose_by passing
+by_slot P passing taken if_word if_float if_stack = chose_by passing
   where
-    choose_by : (own : Passing) → P (next_slot own taken)
-    choose_by in_float =
+    chose_by : (own : Passing) → P (next_slot own taken)
+    chose_by in_float =
         either_way P (ltb taken.floats 8) _ _ if_float
           (either_way P (ltb taken.words 6) _ _ if_word if_stack)
-    choose_by _ = either_way P (ltb taken.words 6) _ _ if_word if_stack
+    chose_by _ = either_way P (ltb taken.words 6) _ _ if_word if_stack
 
 pub take_next-stack : (passing : Passing) (taken : Taken)
     → (taken.stack ≤ (take_next passing taken).stack)
@@ -147,7 +147,7 @@ mod _ (passing : Ty → Passing) where
 
   argument_at :
       (setting : Setting) (signature : Signature) (start : Core) (Stands : Encoding)
-      (is_private : ℕ → Bool) (types : List Ty) (values : List Value) (taken : ℕ → Taken)
+      (is_private : ℕ → Bol) (types : List Ty) (values : List Value) (taken : ℕ → Taken)
       → Counts types taken
       → HasArguments setting signature start Stands is_private (map passing types) values (taken 0)
       → (index : ℕ) (ty : Ty) (value : Value) → get_elem? types index ≡ some ty
@@ -209,7 +209,7 @@ mod _ (plan : Plan) where
   taken_by_all = after_all _ plan.f.parameters (taken_by plan) counts_slots
 
   pub has_argument :
-      (setting : Setting) (start : Core) (Stands : Encoding) (is_private : ℕ → Bool)
+      (setting : Setting) (start : Core) (Stands : Encoding) (is_private : ℕ → Bol)
       (values : List Value)
       → HasArguments setting
           (own_signature plan)

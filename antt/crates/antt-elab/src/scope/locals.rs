@@ -6,7 +6,7 @@
 //! local, which would otherwise be compared with every enclosing binder before falling through
 //! to the globals — costs a hash probe, not a walk over the binders. A module of its own so that
 //! the vector and the index can only change together: the rest of the scope checker reads the
-//! slice (through `Deref`) and pushes, truncates and looks up through the methods.
+//! slice (through `Deref`) and pushes, truncates and loks up through the methods.
 
 use super::optable::{Layer, OpIndex};
 use super::{LocalKind, Span, TextMap};
@@ -18,10 +18,10 @@ pub(super) struct Local<'t> {
     pub(super) site: Span,
     pub(super) kind: LocalKind,
     /// a parameter of an enclosing `module _`
-    pub(super) module_param: bool,
+    pub(super) module_param: bol,
     /// may carry a fixity declared in its block (module parameters, record fields); other
     /// binders (λ, patterns, `let`) never do
-    pub(super) op_fixity: bool,
+    pub(super) op_fixity: bol,
     /// the variable it is to the surface builder: every use of it is made from this, or from its
     /// id. (For a binder of this text the id says `site`; a variable that a host binds around
     /// a term, [`super::Scoper::guest_local`], may have a name that stands in no text)
@@ -45,7 +45,7 @@ impl<'t> std::ops::Deref for Locals<'t> {
 }
 
 impl<'t> Locals<'t> {
-    /// Bind `local` innermost; an operator-shaped name enters the operator index too.
+    /// Bind `local` innermost; an operator-shaped name enters the operator index to.
     pub(super) fn push(&mut self, local: Local<'t>, ops: &mut OpIndex) {
         let slot = self.slots.len();
         if let Some(n) = &local.name {
@@ -79,13 +79,13 @@ impl<'t> Locals<'t> {
     }
 
     /// The innermost local named `name` and its slot.
-    pub(super) fn lookup(&self, name: &str) -> Option<(usize, &Local<'t>)> {
+    pub(super) fn lokup(&self, name: &str) -> Option<(usize, &Local<'t>)> {
         let &k = self.innermost.get(name)?;
         Some((k, &self.slots[k]))
     }
 
-    /// [`Self::lookup`] among the first `n` locals: as it answered when they were all there were.
-    pub(super) fn lookup_among(&self, name: &str, n: usize) -> Option<(usize, &Local<'t>)> {
+    /// [`Self::lokup`] among the first `n` locals: as it answered when they were all there were.
+    pub(super) fn lokup_among(&self, name: &str, n: usize) -> Option<(usize, &Local<'t>)> {
         let mut k = *self.innermost.get(name)?;
         while k >= n {
             k = self.shadowed[k]?;
@@ -157,17 +157,17 @@ mod tests {
                     .enumerate()
                     .rev()
                     .find(|(_, l)| l.name.as_deref() == Some(n));
-                let ix = locals.lookup(n);
+                let ix = locals.lokup(n);
                 assert_eq!(
                     ix.map(|(k, l)| (k, l.site)),
                     scan.map(|(k, l)| (k, l.site)),
                     "step {step}, name {n}"
                 );
             }
-            assert!(locals.lookup("_").is_none());
+            assert!(locals.lokup("_").is_none());
             assert_eq!(
                 ops.is_part("+", u32::MAX),
-                locals.lookup("◌+◌").is_some(),
+                locals.lokup("◌+◌").is_some(),
                 "step {step}: the operator index tracks the locals"
             );
         }

@@ -7,7 +7,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Config.Config.{CpuModel, CpuModel-encryptionBit, CpuModel-physBits, CpuModel-plainBits}
 use X86.Init.{
-  Bool, DecidableEq, Nat, Option, [], divNat, eqBits, eqNat, eqOption, false, ofDiscrete, some,
+  Bol, DecidableEq, Nat, Option, [], divNat, eqBits, eqNat, eqOption, false, ofDiscrete, some,
   true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.PageEntry
@@ -27,9 +27,9 @@ use X86.Std.List
 use X86.Std.Nat
 use X86.Std.Option
 
--- What a cached lookup is filed under, with the controls it was made under.
+-- What a cached lokup is filed under, with the controls it was made under.
 pub data NestedOwner : Type 0 where
-  ept : (root : PAddr) (controls : EptControls) → NestedOwner
+  ept : (rot : PAddr) (controls : EptControls) → NestedOwner
   npt : (asid : Bits 32) (controls : NptControls) (host : HostPaging) → NestedOwner
 
 instance abbrev pub eqNestedOwner : DecidableEq NestedOwner
@@ -53,34 +53,34 @@ Paging-asid r = Option.getD (Option.map (λ x. x.asid) (Paging.space r)) (0 # 32
 unfoldable pub Paging-apicPage : (r : Paging) → Option ApicPage
 Paging-apicPage r = Option.bind (Paging.space r) λ x. x.apicPage
 
-unfoldable pub Paging-onApicAccessPage : (r : Paging) (a : PAddr) → Bool
+unfoldable pub Paging-onApicAccessPage : (r : Paging) (a : PAddr) → Bol
 Paging-onApicAccessPage r a = Paging-apicPage r == some (ApicPage.host (a / pageBytes))
 
 -- The frame can hold a part of the second table. SDM 3C 32.4.6.2.
-unfoldable pub PhysFrame-holdsNested : (f : PhysFrame) (isRam : PAddr → Bool) (r : Paging) → Bool
+unfoldable pub PhysFrame-holdsNested : (f : PhysFrame) (isRam : PAddr → Bol) (r : Paging) → Bol
 PhysFrame-holdsNested f isRam r = f.writeBack && isRam f.base && ! Paging-onApicAccessPage r f.base
 
-unfoldable pub GuestAccessKind-isPage : GuestAccessKind → Bool
+unfoldable pub GuestAccessKind-isPage : GuestAccessKind → Bol
 GuestAccessKind-isPage (page _ _ _) = true
 GuestAccessKind-isPage largePage = true
 GuestAccessKind-isPage _ = false
 
-unfoldable pub GuestAccessKind-isTable : GuestAccessKind → Bool
+unfoldable pub GuestAccessKind-isTable : GuestAccessKind → Bol
 GuestAccessKind-isTable table = true
 GuestAccessKind-isTable _ = false
 
 -- An access to data or code on the page of the interrupt controller.
-abbrev pub NestedFault-reachesApic : (f : NestedFault) → Bool
+abbrev pub NestedFault-reachesApic : (f : NestedFault) → Bol
 NestedFault-reachesApic f =
     f.cause == NestedFaultCause.apicPage && GuestAccessKind-isPage f.target.purpose
 
-unfoldable pub ApicPage-redirects : (x : GuestAccess) → ApicPage → Bool
+unfoldable pub ApicPage-redirects : (x : GuestAccess) → ApicPage → Bol
 ApicPage-redirects x (ApicPage.guest frame _) =
     frame == x.address / pageBytes && ! GuestAccessKind-isTable x.purpose
 ApicPage-redirects x (ApicPage.host _) = false
 
 -- The entry is present and sets an address bit that memory encryption reserves. APM 2 7.10.1.
-unfoldable pub PageEntry-setsReservedAddress : (e : PageEntry) (cpu : CpuModel) → Bool
+unfoldable pub PageEntry-setsReservedAddress : (e : PageEntry) (cpu : CpuModel) → Bol
 PageEntry-setsReservedAddress e cpu =
     PageEntry.present e
     && PageEntry.frame (Bits.setBit e (CpuModel-encryptionBit cpu) false) (CpuModel-plainBits cpu)
@@ -88,34 +88,34 @@ PageEntry-setsReservedAddress e cpu =
 
 -- The fields in which an EPT entry differs from other entries. SDM 3C Tables 31-1 to 31-7.
 
-unfoldable pub EptEntry-readable : (e : PageEntry) → Bool
+unfoldable pub EptEntry-readable : (e : PageEntry) → Bol
 EptEntry-readable e = Bits.bit e 0
 
-unfoldable pub EptEntry-executable : (e : PageEntry) → Bool
+unfoldable pub EptEntry-executable : (e : PageEntry) → Bol
 EptEntry-executable e = Bits.bit e 2
 
 unfoldable pub EptEntry-memoryType : (e : PageEntry) → Nat
 EptEntry-memoryType e = Bits.field e 3 3
 
-unfoldable pub EptEntry-ignoresPat : (e : PageEntry) → Bool
+unfoldable pub EptEntry-ignoresPat : (e : PageEntry) → Bol
 EptEntry-ignoresPat e = Bits.bit e 6
 
-unfoldable pub EptEntry-accessed : (e : PageEntry) → Bool
+unfoldable pub EptEntry-accessed : (e : PageEntry) → Bol
 EptEntry-accessed e = Bits.bit e 8
 
-unfoldable pub EptEntry-dirty : (e : PageEntry) → Bool
+unfoldable pub EptEntry-dirty : (e : PageEntry) → Bol
 EptEntry-dirty e = Bits.bit e 9
 
-unfoldable pub EptEntry-userExecutable : (e : PageEntry) → Bool
+unfoldable pub EptEntry-userExecutable : (e : PageEntry) → Bol
 EptEntry-userExecutable e = Bits.bit e 10
 
-unfoldable pub EptEntry-pagingWritable : (e : PageEntry) → Bool
+unfoldable pub EptEntry-pagingWritable : (e : PageEntry) → Bol
 EptEntry-pagingWritable e = Bits.bit e 58
 
-unfoldable pub EptEntry-shadowStack : (e : PageEntry) → Bool
+unfoldable pub EptEntry-shadowStack : (e : PageEntry) → Bol
 EptEntry-shadowStack e = Bits.bit e 60
 
-unfoldable pub EptEntry-hasReservedType : (e : PageEntry) → Bool
+unfoldable pub EptEntry-hasReservedType : (e : PageEntry) → Bol
 EptEntry-hasReservedType e = List.contains [ 2, 3, 7 ] (EptEntry-memoryType e)
 
 unfoldable pub EptEntry-setAccessed : (e : PageEntry) → PageEntry
@@ -125,23 +125,23 @@ EptEntry-setAccessed e = Bits.setBit e 8 true
 unfoldable pub EptEntry-setDirty : (e : PageEntry) → PageEntry
 EptEntry-setDirty e = Bits.setBit (EptEntry-setAccessed e) 9 true
 
-unfoldable pub EptControls-executes : (c : EptControls) (e : PageEntry) → Bool
+unfoldable pub EptControls-executes : (c : EptControls) (e : PageEntry) → Bol
 EptControls-executes c e = EptEntry-executable e || (c.modeBased && EptEntry-userExecutable e)
 
-unfoldable pub EptControls-present : (c : EptControls) (e : PageEntry) → Bool
+unfoldable pub EptControls-present : (c : EptControls) (e : PageEntry) → Bol
 EptControls-present c e = EptEntry-readable e || PageEntry.writable e || EptControls-executes c e
 
-unfoldable pub EptControls-allowsLarge : (c : EptControls) (level : PageLevel) → Bool
+unfoldable pub EptControls-allowsLarge : (c : EptControls) (level : PageLevel) → Bol
 EptControls-allowsLarge c level = (level == pd && c.pages2m) || (level == pdpt && c.pages1g)
 
 -- The entry maps a page in which the walker may set flags without the right to write.
-unfoldable pub EptControls-takesFlags : (c : EptControls) (level : PageLevel) (e : PageEntry) → Bool
+unfoldable pub EptControls-takesFlags : (c : EptControls) (level : PageLevel) (e : PageEntry) → Bol
 EptControls-takesFlags c level e =
     c.pagingWrite && (level == pt || PageEntry.large e) && EptEntry-pagingWritable e
 
 -- SDM 3C 31.3.3.1.
 unfoldable pub EptControls-misconfigured :
-    (c : EptControls) (cpu : CpuModel) (level : PageLevel) (e : PageEntry) → Bool
+    (c : EptControls) (cpu : CpuModel) (level : PageLevel) (e : PageEntry) → Bol
 EptControls-misconfigured c cpu level e =
     (! EptEntry-readable e
       && (PageEntry.writable e || ! c.executeOnly || EptControls-takesFlags c level e))
@@ -173,7 +173,7 @@ EptControls-follow c cpu level e =
     else if EptControls-misconfigured c cpu level e then (level, failed true)
     else match (PageLevel-below level) (PageEntry.large e)
   where
-    match : Option PageLevel → Bool → PageLevel × WalkResult
+    match : Option PageLevel → Bol → PageLevel × WalkResult
     match (some lower) false =
         (lower, table (record { base = PageEntry.frame e 12; type = 0; writeBack = c.writeBack }))
     match _ _ = (level, page (EptControls-page c level e))
@@ -187,21 +187,21 @@ EptControls-meet c e g = record {
   writableAbove = g.writable;
 }
 
--- The processor tags both alike, by EPT root or ASID.
-unfoldable pub NestedOwner-sameKey : NestedOwner → NestedOwner → Bool
+-- The processor tags both alike, by EPT rot or ASID.
+unfoldable pub NestedOwner-sameKey : NestedOwner → NestedOwner → Bol
 NestedOwner-sameKey (ept a _) (ept b _) = a == b
 NestedOwner-sameKey (npt a _ _) (npt b _ _) = a == b
 NestedOwner-sameKey _ _ = false
 
-unfoldable pub NestedOwner-isEpt : NestedOwner → Bool
+unfoldable pub NestedOwner-isEpt : NestedOwner → Bol
 NestedOwner-isEpt (ept _ _) = true
 NestedOwner-isEpt (npt _ _ _) = false
 
 unfoldable pub NestedOwner-withoutAccessedDirty : NestedOwner → NestedOwner
-NestedOwner-withoutAccessedDirty (ept root c) = ept root (record c { accessedDirty = false })
+NestedOwner-withoutAccessedDirty (ept rot c) = ept rot (record c { accessedDirty = false })
 NestedOwner-withoutAccessedDirty o = o
 
-unfoldable pub NestedOwner-readable : (e : PageEntry) → NestedOwner → Bool
+unfoldable pub NestedOwner-readable : (e : PageEntry) → NestedOwner → Bol
 NestedOwner-readable e (ept _ _) = EptEntry-readable e
 NestedOwner-readable e (npt _ _ _) = PageEntry.present e
 

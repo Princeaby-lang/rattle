@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code that passes an operand leaves it where the callee looks for it.
+-- The code that passes an operand leaves it where the callee loks for it.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.layout.specs.Internal.Functions use answers_of
@@ -62,10 +62,10 @@ from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Expressions use read
 from RattleFunction.Agreement use IsWellFormed
 from RattleLanguage.Options use all, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Value use Value
 from native.List use get_elem?, length, length-append, length-map
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -87,7 +87,7 @@ pub is_local :
     → (local : ℕ) × (source ≡ Operand.Copy local) × (get_elem? old.homes local ≡ some held)
 is_local _ _ (Operand.Copy local) _ _ _ _ denotes _ = (local, refl, denotes.1)
 is_local _ _ (Operand.Constant _ bits) held world regs start (_, _, _, made) found =
-    let is_nowhere : (test : Bool)
+    let is_nowhere : (test : Bol)
         → held.source ≡ cond test (Source.Bits bits) (Source.Pieces (record { first = 0; len = 0 }))
         → start_of world regs held ≡ none =
       elim [ true ↦ λ same. rw same | false ↦ λ same. rw same ] in
@@ -146,11 +146,11 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
     is_handed in_two_words [ low, high ] suits early handed =
         handed_in_words it known _ taken now new_regs new in_two_words value [ low, high ] early
           (has_matching _ (handed (omega only (suits, same_size))).matches)
-    is_handed by_address [ word ] _ early (inr (has_room, scratch), matches) =
+    is_handed by_address [ word ] _ early (inr (has_rom, scratch), matches) =
         handed_in_scratch it known _ taken now new_regs new value word held.size early.0
           (same_size ∙ has_size)
           (omega only
-            (has_room, fits.has_graph.has_area, scratch.is_above, scratch.is_below.0, depths))
+            (has_rom, fits.has_graph.has_area, scratch.is_above, scratch.is_below.0, depths))
           (has_matching _ matches)
     is_handed by_address [ word ] _ early (inl is_there, _) =
         let (local, is_copy, is_home) =
@@ -319,7 +319,7 @@ read_more f (next ∷ rest) last _ found =
     (own ∷ earlier, value, cc only (same, is_split), rw (is_read, were_read), is_last,
       omega only count)
 
-all_more : {A : Type 0} (test : A → Bool) (first : List A) (last : A)
+all_more : {A : Type 0} (test : A → Bol) (first : List A) (last : A)
     → all test (first ++ [ last ]) ≡ true
     → (all test first ≡ true) × (test last ≡ true)
 all_more _ [] _ holds = (refl, grind_qf only holds)
@@ -344,7 +344,7 @@ passes_more {old} {middle} {new} {before} {passings} {passing} {sources} {source
           let second = last.hands first.keeps.is_ready in
           let grows = second.advances in
           conclude_within _ (first ▸ second)
-            λ it _ _ _ _ _ has_depth (between, sooner, later) known now values others are_read tree.
+            λ it _ _ _ _ _ has_depth (between, soner, later) known now values others are_read tree.
               let appended = map-append operand_of sources [ source ] in
               let (are_closed, closed) =
                 all_more (is_closed it.plan.is_open) (map operand_of sources) (operand_of source)
@@ -360,7 +360,7 @@ passes_more {old} {middle} {new} {before} {passings} {passing} {sources} {source
                     registers = first.advances.registers;
                     depth = omega only (first.advances.depth, grows.depth, has_depth);
                   })
-                  (sooner known now early (value ∷ others) (are_closed, were_read) tree)
+                  (soner known now early (value ∷ others) (are_closed, were_read) tree)
                   (λ scope is_below.
                     stays_lasts scope (taken_by middle.out) is_below (omega only, omega only))
                   λ state _. later known state value (rw closed, rw is_last) tree)

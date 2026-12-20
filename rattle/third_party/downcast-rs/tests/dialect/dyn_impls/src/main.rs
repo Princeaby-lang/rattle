@@ -160,7 +160,7 @@ impl Value for Plain {
 }
 
 impl dyn Value {
-    fn is<T: Any>(&self) -> bool {
+    fn is<T: Any>(&self) -> bol {
         self.as_any().is::<T>()
     }
 

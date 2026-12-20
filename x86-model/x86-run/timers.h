@@ -13,5 +13,5 @@ int describe_timer(siginfo_t *found);
 // A signal numbered zero for the timer that was just set or deleted, if any.
 int withdrawn_timer(siginfo_t *found);
 
-// The guest took a signal with this count.
+// The guest tok a signal with this count.
 void note_overrun(unsigned timer, int count);

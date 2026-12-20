@@ -22,7 +22,7 @@ pub struct State {
     pub writer: Writer,
     reads: Vec<(u8, u32)>,
     /// the run has ended, and only words are sought
-    pub decided: bool,
+    pub decided: bol,
     /// the part at which an earlier run ended
     pub known: Option<Unaccepted>,
     /// this run's last part, if the kernel did not say yes to it
@@ -73,10 +73,10 @@ impl<'a> El<'a, '_> {
 
     /// The names of the group's level parameters, which every item takes but a symbol.
     pub fn level_names(&self) -> Vec<&'a str> {
-        let (tree, root) = (self.tree, self.tree.root());
-        let d = match tree[root].kind {
+        let (tree, rot) = (self.tree, self.tree.rot());
+        let d = match tree[rot].kind {
             DeclKind::Mutual(members) => tree[members][0],
-            _ => root,
+            _ => rot,
         };
         tree[tree[d].levels]
             .iter()
@@ -85,16 +85,16 @@ impl<'a> El<'a, '_> {
     }
 
     /// Tells the session what the evaluator has read. `false`: among it is a body that the group may not see yet.
-    pub(crate) fn hand_in_reads(&mut self) -> bool {
+    pub(crate) fn hand_in_reads(&mut self) -> bol {
         let reads = &mut self.items.reads;
         reads.clear();
         self.m.reads_so_far(|what, id| reads.push((what, id)));
         let bodies = reads.iter().filter(|it| it.0 == BODY_OF_A_DEFINITION);
         self.told.bodies_read.extend(bodies.map(|it| it.1));
         if let Some(it) = self.m.felt() {
-            self.looks.felt(crate::limit_of(it));
+            self.loks.felt(crate::limit_of(it));
         }
-        self.looks.has_read(reads)
+        self.loks.has_read(reads)
     }
 
     /// What a writer has met in a term for the kernel or a task was given up, or is open.
@@ -126,7 +126,7 @@ impl<'a> El<'a, '_> {
     }
 
     /// The kernel's answer to a part: yes, or that the sides of a question differ (`false`).
-    pub fn put_part(&mut self, what: What, name: &str, bytes: Vec<u8>, place: Place) -> Res<bool> {
+    pub fn put_part(&mut self, what: What, name: &str, bytes: Vec<u8>, place: Place) -> Res<bol> {
         let (failed, open) = (self.take_failures(), self.items.writer.open.take());
         if failed.is_err() || open.is_some() {
             (self.items.writer.mentions).truncate(self.items.mentioned);
@@ -174,7 +174,7 @@ impl<'a> El<'a, '_> {
             place,
             places,
         };
-        let answer = self.looks.put(&part);
+        let answer = self.loks.put(&part);
         match answer {
             Answer::Yes => self.items.mentioned = self.items.writer.mentions.len(),
             _ => self.items.writer.mentions.truncate(self.items.mentioned),
@@ -213,7 +213,7 @@ impl<'a> El<'a, '_> {
         body: Body,
         at: Place,
     ) -> Res<(u32, DefId)> {
-        let (id, rank) = self.looks.new_item(Table::Def, whole);
+        let (id, rank) = self.loks.new_item(Table::Def, whole);
         let ty = self.finished(ty);
         let levels = Vec::from_iter(self.level_names().into_iter().chain(more));
         // (the kinds of a definition, a symbol and a question are the wire's numbers)
@@ -265,7 +265,7 @@ impl<'a> El<'a, '_> {
         write: impl Fn(&mut Self, &[Tm]) -> Vec<u8>,
         at: Place,
     ) -> Res<Vec<u8>> {
-        loop {
+        lop {
             let (bytes, it) = (write(self, all), &mut self.items);
             let named = it.writer.mentions[it.mentioned..].iter();
             let gone = |&named| it.withdrawn.get(&definition_of(named)?);
@@ -294,10 +294,10 @@ impl<'a> El<'a, '_> {
     }
 
     /// What the session has kept of an item is what was put.
-    pub fn is_kept(&mut self, at: Place, ask: impl FnOnce(&mut Machine) -> bool) -> Res {
+    pub fn is_kept(&mut self, at: Place, ask: impl FnOnce(&mut Machine) -> bol) -> Res {
         let otherwise = self
-            .looks
-            .for_a_test(antt_tree::looks::ForATest::KeepsOtherwise);
+            .loks
+            .for_a_test(antt_tree::loks::ForATest::KeepsOtherwise);
         match otherwise.is_some() || ask(self.m) {
             true => Ok(()),
             false => Err(Finding::internal(
@@ -308,7 +308,7 @@ impl<'a> El<'a, '_> {
     }
 
     pub fn put_symbol(&mut self, whole: &str, bound: Tm, at: Place) -> Res<SymId> {
-        let (id, rank) = self.looks.new_item(Table::Def, whole);
+        let (id, rank) = self.loks.new_item(Table::Def, whole);
         let bytes = (self.items.writer).def(self.m, id, &[], rank, 3, bound, None);
         self.put_part(What::Def(Role::Symbol), whole, bytes, at)?;
         self.is_kept(at, |m| m.symbol_is_kept(id, rank, bound))?;
@@ -322,7 +322,7 @@ impl<'a> El<'a, '_> {
         first: &[u32],
         asked: Question,
         at: Place,
-    ) -> Res<bool> {
+    ) -> Res<bol> {
         let (kind, terms): (u8, &[Tm]) = match asked {
             Question::Has(ty, t) => (0, &[ty, t]),
             Question::Equal(a, b, ty) => (2, &[a, b, ty]),

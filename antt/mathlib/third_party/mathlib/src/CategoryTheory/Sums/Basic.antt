@@ -60,7 +60,7 @@ pub mod NatTrans where
 mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
 
-mod Root where
+mod Rot where
   pub mod Sum where
     pub from mathlib.Base.Std.Types.Sum use inl, inr
     pub from mathlib.Core.Core.Sum use inl-at, inr-at
@@ -88,13 +88,13 @@ pub mod CategoryTheory where
     where
       Hom : C ⊎ D → C ⊎ D → U {κ ⊔ ν}
       Hom X Y = elim X [
-        | Root.Sum.inl X ↦ elim Y [
-          | Root.Sum.inl Y ↦ ⟨ ULift {κ ⊔ ν, κ} (X ⟶⟨ 𝒞 ⟩ Y) ⟩
-          | Root.Sum.inr _ ↦ ⟨ PEmpty ⟩
+        | Rot.Sum.inl X ↦ elim Y [
+          | Rot.Sum.inl Y ↦ ⟨ ULift {κ ⊔ ν, κ} (X ⟶⟨ 𝒞 ⟩ Y) ⟩
+          | Rot.Sum.inr _ ↦ ⟨ PEmpty ⟩
         ]
-        | Root.Sum.inr X ↦ elim Y [
-          | Root.Sum.inl _ ↦ ⟨ PEmpty ⟩
-          | Root.Sum.inr Y ↦ ⟨ ULift {κ ⊔ ν, ν} (X ⟶⟨ 𝒟 ⟩ Y) ⟩
+        | Rot.Sum.inr X ↦ elim Y [
+          | Rot.Sum.inl _ ↦ ⟨ PEmpty ⟩
+          | Rot.Sum.inr Y ↦ ⟨ ULift {κ ⊔ ν, ν} (X ⟶⟨ 𝒟 ⟩ Y) ⟩
         ]
       ]
 
@@ -102,59 +102,59 @@ pub mod CategoryTheory where
       H X Y = (Hom X Y).carrier
 
       one : (X : C ⊎ D) → H X X
-      one (Root.Sum.inl X) = record { lower = 𝟙⟨ 𝒞 ⟩ X }
-      one (Root.Sum.inr X) = record { lower = 𝟙⟨ 𝒟 ⟩ X }
+      one (Rot.Sum.inl X) = record { lower = 𝟙⟨ 𝒞 ⟩ X }
+      one (Rot.Sum.inr X) = record { lower = 𝟙⟨ 𝒟 ⟩ X }
 
       comp : (X Y Z : C ⊎ D) → H X Y → H Y Z → H X Z
       comp X Y Z f g =
           (elim X as (λ x. H x Y → H x Z) [
-            | Root.Sum.inl x ↦ λ f.
-                (elim Y as (λ y. H y Z → H (Root.Sum.inl x) y → H (Root.Sum.inl x) Z) [
-                  | Root.Sum.inl y ↦ λ g f.
-                      (elim Z as (λ z. H (Root.Sum.inl y) z → H (Root.Sum.inl x) z) [
-                        | Root.Sum.inl _ ↦ λ g. record { lower = f.lower ≫ g.lower }
-                        | Root.Sum.inr _ ↦ λ g. False.elim (elim g [ ])
+            | Rot.Sum.inl x ↦ λ f.
+                (elim Y as (λ y. H y Z → H (Rot.Sum.inl x) y → H (Rot.Sum.inl x) Z) [
+                  | Rot.Sum.inl y ↦ λ g f.
+                      (elim Z as (λ z. H (Rot.Sum.inl y) z → H (Rot.Sum.inl x) z) [
+                        | Rot.Sum.inl _ ↦ λ g. record { lower = f.lower ≫ g.lower }
+                        | Rot.Sum.inr _ ↦ λ g. False.elim (elim g [ ])
                       ])
                         g
-                  | Root.Sum.inr _ ↦ λ _ f. False.elim (elim f [ ])
+                  | Rot.Sum.inr _ ↦ λ _ f. False.elim (elim f [ ])
                 ])
                   g f
-            | Root.Sum.inr x ↦ λ f.
-                (elim Y as (λ y. H y Z → H (Root.Sum.inr x) y → H (Root.Sum.inr x) Z) [
-                  | Root.Sum.inr y ↦ λ g f.
-                      (elim Z as (λ z. H (Root.Sum.inr y) z → H (Root.Sum.inr x) z) [
-                        | Root.Sum.inr _ ↦ λ g. record { lower = f.lower ≫ g.lower }
-                        | Root.Sum.inl _ ↦ λ g. False.elim (elim g [ ])
+            | Rot.Sum.inr x ↦ λ f.
+                (elim Y as (λ y. H y Z → H (Rot.Sum.inr x) y → H (Rot.Sum.inr x) Z) [
+                  | Rot.Sum.inr y ↦ λ g f.
+                      (elim Z as (λ z. H (Rot.Sum.inr y) z → H (Rot.Sum.inr x) z) [
+                        | Rot.Sum.inr _ ↦ λ g. record { lower = f.lower ≫ g.lower }
+                        | Rot.Sum.inl _ ↦ λ g. False.elim (elim g [ ])
                       ])
                         g
-                  | Root.Sum.inl _ ↦ λ _ f. False.elim (elim f [ ])
+                  | Rot.Sum.inl _ ↦ λ _ f. False.elim (elim f [ ])
                 ])
                   g f
           ])
             f
 
       units : (X Y : C ⊎ D) (f : H X Y) → comp X X Y (one X) f ≡ f × comp X Y Y f (one Y) ≡ f
-      units (Root.Sum.inl _) (Root.Sum.inl _) f =
+      units (Rot.Sum.inl _) (Rot.Sum.inl _) f =
           (λ i. record { lower = Category.id-comp f.lower i },
             λ i. record { lower = Category.comp-id f.lower i })
-      units (Root.Sum.inl _) (Root.Sum.inr _) f = elim f [ ]
-      units (Root.Sum.inr _) (Root.Sum.inl _) f = elim f [ ]
-      units (Root.Sum.inr _) (Root.Sum.inr _) f =
+      units (Rot.Sum.inl _) (Rot.Sum.inr _) f = elim f [ ]
+      units (Rot.Sum.inr _) (Rot.Sum.inl _) f = elim f [ ]
+      units (Rot.Sum.inr _) (Rot.Sum.inr _) f =
           (λ i. record { lower = Category.id-comp f.lower i },
             λ i. record { lower = Category.comp-id f.lower i })
 
       assoc : (W X Y Z : C ⊎ D) (f : H W X) (g : H X Y) (h : H Y Z)
           → comp W Y Z (comp W X Y f g) h ≡ comp W X Z f (comp X Y Z g h)
-      assoc (Root.Sum.inl _) (Root.Sum.inl _) (Root.Sum.inl _) (Root.Sum.inl _) f g h =
+      assoc (Rot.Sum.inl _) (Rot.Sum.inl _) (Rot.Sum.inl _) (Rot.Sum.inl _) f g h =
           λ i. record { lower = Category.assoc f.lower g.lower h.lower i }
-      assoc (Root.Sum.inr _) (Root.Sum.inr _) (Root.Sum.inr _) (Root.Sum.inr _) f g h =
+      assoc (Rot.Sum.inr _) (Rot.Sum.inr _) (Rot.Sum.inr _) (Rot.Sum.inr _) f g h =
           λ i. record { lower = Category.assoc f.lower g.lower h.lower i }
-      assoc (Root.Sum.inl _) (Root.Sum.inr _) _ _ f g h = elim f [ ]
-      assoc (Root.Sum.inr _) (Root.Sum.inl _) _ _ f g h = elim f [ ]
-      assoc (Root.Sum.inl _) (Root.Sum.inl _) (Root.Sum.inr _) _ f g h = elim g [ ]
-      assoc (Root.Sum.inr _) (Root.Sum.inr _) (Root.Sum.inl _) _ f g h = elim g [ ]
-      assoc (Root.Sum.inl _) (Root.Sum.inl _) (Root.Sum.inl _) (Root.Sum.inr _) f g h = elim h [ ]
-      assoc (Root.Sum.inr _) (Root.Sum.inr _) (Root.Sum.inr _) (Root.Sum.inl _) f g h = elim h [ ]
+      assoc (Rot.Sum.inl _) (Rot.Sum.inr _) _ _ f g h = elim f [ ]
+      assoc (Rot.Sum.inr _) (Rot.Sum.inl _) _ _ f g h = elim f [ ]
+      assoc (Rot.Sum.inl _) (Rot.Sum.inl _) (Rot.Sum.inr _) _ f g h = elim g [ ]
+      assoc (Rot.Sum.inr _) (Rot.Sum.inr _) (Rot.Sum.inl _) _ f g h = elim g [ ]
+      assoc (Rot.Sum.inl _) (Rot.Sum.inl _) (Rot.Sum.inl _) (Rot.Sum.inr _) f g h = elim h [ ]
+      assoc (Rot.Sum.inr _) (Rot.Sum.inr _) (Rot.Sum.inr _) (Rot.Sum.inl _) f g h = elim h [ ]
 
 infixr 30 ◌⊕ᶜ◌
 abbrev pub ◌⊕ᶜ◌ {ℓ κ μ ν} :
@@ -175,13 +175,13 @@ pub mod CategoryTheory where
   pub mod Sum where
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ where
-      pub inl_functor-map-id : (X : C) → ⇑ (ULift.up (𝟙⟨ 𝒞 ⟩ X)) ≐ 𝟙⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ (Root.Sum.inl X)
+      pub inl_functor-map-id : (X : C) → ⇑ (ULift.up (𝟙⟨ 𝒞 ⟩ X)) ≐ 𝟙⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ (Rot.Sum.inl X)
       unfolding CategoryStruct-id
       inl_functor-map-id _ = in_refl
 
       pub inl_functor-map-comp : (X Y Z : C) (f : X ⟶⟨ 𝒞 ⟩ Y) (g : Y ⟶⟨ 𝒞 ⟩ Z)
-          → ⇑ {F = Root.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inl Z} (ULift.up (f ≫ g))
-            ≐ ⇑ {F = Root.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inl Y} (ULift.up f)
+          → ⇑ {F = Rot.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inl Z} (ULift.up (f ≫ g))
+            ≐ ⇑ {F = Rot.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inl Y} (ULift.up f)
               ≫⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ ⇑ (ULift.up g)
       unfolding CategoryStruct-comp
       inl_functor-map-comp _ _ _ _ _ = in_refl
@@ -192,7 +192,7 @@ pub mod CategoryTheory where
         (𝒟 : Category {μ, ν} D)
         → 𝒞 ⥤ 𝒞 ⊕ᶜ 𝒟
     inl_functor {C} 𝒞 {D} 𝒟 = record {
-      obj = Root.Sum.inl-at;
+      obj = Rot.Sum.inl-at;
       map = λ _ _ f. ⇑ (ULift.up f);
       map_id' = inl_functor-map-id C ⦃𝒞 = 𝒞⦄ D ⦃𝒟 = 𝒟⦄;
       map_comp' = inl_functor-map-comp C ⦃𝒞 = 𝒞⦄ D ⦃𝒟 = 𝒟⦄;
@@ -200,16 +200,16 @@ pub mod CategoryTheory where
 
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ where
-      pub inl_functor-obj : (X : C) → (inl_functor 𝒞 𝒟).obj X ≡ Root.Sum.inl X
+      pub inl_functor-obj : (X : C) → (inl_functor 𝒞 𝒟).obj X ≡ Rot.Sum.inl X
       inl_functor-obj X = refl
 
-      pub inr_functor-map-id : (X : D) → ⇑ (ULift.up (𝟙⟨ 𝒟 ⟩ X)) ≐ 𝟙⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ (Root.Sum.inr X)
+      pub inr_functor-map-id : (X : D) → ⇑ (ULift.up (𝟙⟨ 𝒟 ⟩ X)) ≐ 𝟙⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ (Rot.Sum.inr X)
       unfolding CategoryStruct-id
       inr_functor-map-id _ = in_refl
 
       pub inr_functor-map-comp : (X Y Z : D) (f : X ⟶⟨ 𝒟 ⟩ Y) (g : Y ⟶⟨ 𝒟 ⟩ Z)
-          → ⇑ {F = Root.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inr Z} (ULift.up (f ≫ g))
-            ≐ ⇑ {F = Root.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inr Y} (ULift.up f)
+          → ⇑ {F = Rot.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inr Z} (ULift.up (f ≫ g))
+            ≐ ⇑ {F = Rot.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inr Y} (ULift.up f)
               ≫⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ ⇑ (ULift.up g)
       unfolding CategoryStruct-comp
       inr_functor-map-comp _ _ _ _ _ = in_refl
@@ -220,7 +220,7 @@ pub mod CategoryTheory where
         (𝒟 : Category {μ, ν} D)
         → 𝒟 ⥤ 𝒞 ⊕ᶜ 𝒟
     inr_functor {C} 𝒞 {D} 𝒟 = record {
-      obj = Root.Sum.inr-at;
+      obj = Rot.Sum.inr-at;
       map = λ _ _ f. ⇑ (ULift.up f);
       map_id' = inr_functor-map-id C ⦃𝒞 = 𝒞⦄ D ⦃𝒟 = 𝒟⦄;
       map_comp' = inr_functor-map-comp C ⦃𝒞 = 𝒞⦄ D ⦃𝒟 = 𝒟⦄;
@@ -229,34 +229,34 @@ pub mod CategoryTheory where
     pub inr_functor-obj {ℓ κ μ ν} :
         (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ (X : D)
-        → (inr_functor 𝒞 𝒟).obj X ≡ Root.Sum.inr X
+        → (inr_functor 𝒞 𝒟).obj X ≡ Rot.Sum.inr X
     inr_functor-obj C D X = refl
 
     mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄} {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄ {D : Type ℓ₃}
         ⦃cD : Coded D⦄ ⦃𝒟 : Category {ℓ₃, ℓ₄} D⦄ where
       abbrev pub hom_induction-cases {ℓ₅} :
           (motive : (x y : C ⊎ D) → (x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ y) → Type ℓ₅) (x y : C ⊎ D) (f : x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ y)
-          (h₁ : (x y : C) (f : Root.Sum.inl x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inl y)
-            → motive (Root.Sum.inl x) (Root.Sum.inl y) f)
-          (h₂ : (x y : D) (f : Root.Sum.inr x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inr y)
-            → motive (Root.Sum.inr x) (Root.Sum.inr y) f)
+          (h₁ : (x y : C) (f : Rot.Sum.inl x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inl y)
+            → motive (Rot.Sum.inl x) (Rot.Sum.inl y) f)
+          (h₂ : (x y : D) (f : Rot.Sum.inr x ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inr y)
+            → motive (Rot.Sum.inr x) (Rot.Sum.inr y) f)
           → motive x y f
       hom_induction-cases motive x y f h₁ h₂ =
           (elim x as (λ x. (f : x ⟶⟨ sum C D ⟩ y) → motive x y f) [
-            | Root.Sum.inl val ↦ λ f.
+            | Rot.Sum.inl val ↦ λ f.
                 (elim y
                     as (λ x.
-                      (f : Root.Sum.inl val ⟶⟨ sum C D ⟩ x) → motive (Root.Sum.inl val) x f) [
-                        | Root.Sum.inl val' ↦ h₁ val val'
-                        | Root.Sum.inr _ ↦ λ f. False.elim (PEmpty.cases_on (λ _. El ⊥ᵖ) (⇓ f))
+                      (f : Rot.Sum.inl val ⟶⟨ sum C D ⟩ x) → motive (Rot.Sum.inl val) x f) [
+                        | Rot.Sum.inl val' ↦ h₁ val val'
+                        | Rot.Sum.inr _ ↦ λ f. False.elim (PEmpty.cases_on (λ _. El ⊥ᵖ) (⇓ f))
                       ])
                   f
-            | Root.Sum.inr val ↦ λ f.
+            | Rot.Sum.inr val ↦ λ f.
                 (elim y
                     as (λ x.
-                      (f : Root.Sum.inr val ⟶⟨ sum C D ⟩ x) → motive (Root.Sum.inr val) x f) [
-                        | Root.Sum.inl _ ↦ λ f. False.elim (PEmpty.cases_on (λ _. El ⊥ᵖ) (⇓ f))
-                        | Root.Sum.inr val' ↦ h₂ val val'
+                      (f : Rot.Sum.inr val ⟶⟨ sum C D ⟩ x) → motive (Rot.Sum.inr val) x f) [
+                        | Rot.Sum.inl _ ↦ λ f. False.elim (PEmpty.cases_on (λ _. El ⊥ᵖ) (⇓ f))
+                        | Rot.Sum.inr val' ↦ h₂ val val'
                       ])
                   f
           ])
@@ -604,19 +604,19 @@ pub mod CategoryTheory where
 
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ where
-      pub swap-obj-inl : (X : C) → (swap 𝒞 𝒟).obj (Root.Sum.inl X) ≡ Root.Sum.inr X
+      pub swap-obj-inl : (X : C) → (swap 𝒞 𝒟).obj (Rot.Sum.inl X) ≡ Rot.Sum.inr X
       swap-obj-inl X = refl
 
-      pub swap-obj-inr : (X : D) → (swap 𝒞 𝒟).obj (Root.Sum.inr X) ≡ Root.Sum.inl X
+      pub swap-obj-inr : (X : D) → (swap 𝒞 𝒟).obj (Rot.Sum.inr X) ≡ Rot.Sum.inl X
       swap-obj-inr X = refl
 
       pub swap-map-inl :
-          {X Y : C} {f : Root.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inl Y} → swap 𝒞 𝒟 $₁ f ≡ ⇑ (⇓ f)
+          {X Y : C} {f : Rot.Sum.inl X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inl Y} → swap 𝒞 𝒟 $₁ f ≡ ⇑ (⇓ f)
       unfolding hom_induction
       swap-map-inl = refl
 
       pub swap-map-inr :
-          {X Y : D} {f : Root.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Root.Sum.inr Y} → swap 𝒞 𝒟 $₁ f ≡ ⇑ (⇓ f)
+          {X Y : D} {f : Rot.Sum.inr X ⟶⟨ 𝒞 ⊕ᶜ 𝒟 ⟩ Rot.Sum.inr Y} → swap 𝒞 𝒟 $₁ f ≡ ⇑ (⇓ f)
       unfolding hom_induction
       swap-map-inr = refl
 
@@ -630,11 +630,11 @@ pub mod CategoryTheory where
 
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ (X : C) where
-      pub swap_comp_inl-hom-app : (⇓ (swap_comp_inl 𝒞 𝒟).hom).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Root.Sum.inr X)
+      pub swap_comp_inl-hom-app : (⇓ (swap_comp_inl 𝒞 𝒟).hom).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Rot.Sum.inr X)
       unfolding swap_comp_inl Functor.inl_comp_sum'
       swap_comp_inl-hom-app = refl
 
-      pub swap_comp_inl-inv-app : (⇓ (swap_comp_inl 𝒞 𝒟).inv).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Root.Sum.inr X)
+      pub swap_comp_inl-inv-app : (⇓ (swap_comp_inl 𝒞 𝒟).inv).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Rot.Sum.inr X)
       unfolding swap_comp_inl Functor.inl_comp_sum'
       swap_comp_inl-inv-app = refl
 
@@ -648,11 +648,11 @@ pub mod CategoryTheory where
 
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ (X : D) where
-      pub swap_comp_inr-hom-app : (⇓ (swap_comp_inr 𝒞 𝒟).hom).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Root.Sum.inl X)
+      pub swap_comp_inr-hom-app : (⇓ (swap_comp_inr 𝒞 𝒟).hom).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Rot.Sum.inl X)
       unfolding swap_comp_inr Functor.inr_comp_sum'
       swap_comp_inr-hom-app = refl
 
-      pub swap_comp_inr-inv-app : (⇓ (swap_comp_inr 𝒞 𝒟).inv).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Root.Sum.inl X)
+      pub swap_comp_inr-inv-app : (⇓ (swap_comp_inr 𝒞 𝒟).inv).app X ≡ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ (Rot.Sum.inl X)
       unfolding swap_comp_inr Functor.inr_comp_sum'
       swap_comp_inr-inv-app = refl
 
@@ -728,8 +728,8 @@ pub mod CategoryTheory where
               ≐ 𝟙⟨ 𝒟 ⊕ᶜ 𝒞 ⟩ ((swap 𝒞 𝒟).obj X)
       unfolding CategoryStruct-comp CategoryStruct-id hom_induction swap_comp_inl swap_comp_inr
           Functor.inl_comp_sum' Functor.inr_comp_sum' Functor.sum_iso_ext
-      equivalence-functor-unit_iso-comp C D (Root.Sum.inl a) = in_eq (simp Category.id-comp refl)
-      equivalence-functor-unit_iso-comp C D (Root.Sum.inr b) = in_eq (simp Category.id-comp refl)
+      equivalence-functor-unit_iso-comp C D (Rot.Sum.inl a) = in_eq (simp Category.id-comp refl)
+      equivalence-functor-unit_iso-comp C D (Rot.Sum.inr b) = in_eq (simp Category.id-comp refl)
 
       -- `swap` gives an equivalence between C ⊕ D and D ⊕ C.
       abbrev pub equivalence {ℓ κ μ ν} :

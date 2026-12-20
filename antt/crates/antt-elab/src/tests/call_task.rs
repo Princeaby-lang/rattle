@@ -466,7 +466,7 @@ fn a_let_is_not_named_at_another_type() {
     let c = under(50_000_000, &text);
     let said = the_last(&c).errors[0].words();
     assert!(
-        said.contains("no proof of") && !said.contains("C a"),
+        said.contains("no prof of") && !said.contains("C a"),
         "{said}"
     );
 }
@@ -504,13 +504,13 @@ fn a_call_passes_whatever_the_calls_before_it_have_cost() {
             k + 1
         )
     };
-    let booked: String = (0..40).map(step).collect();
+    let boked: String = (0..40).map(step).collect();
     let paid = format!(
         "let u1 : ℕ = {} in {}",
         wide(8_000).replace('u', "u0"),
         "let p : P x = search ok in ".repeat(60)
     );
-    for before in [booked, paid] {
+    for before in [boked, paid] {
         let text = format!(
             "abbrev Eq : ℕ → ℕ → Type 0\nEq a b = (i : 𝕀) → ℕ [ i = 0 ↦ a | i = 1 ↦ b ]\n\ntwo : ℕ → ℕ → ℕ\ntwo a b = a\n\n\
             t : (u0 x : ℕ) (f : ℕ × ℕ → ℕ) (p : ℕ × ℕ) → ((a b : ℕ) → Eq (f (a, b)) a) → Eq (f p) p.0\nt u0 x f p l = {before}rw l\n"
@@ -552,7 +552,7 @@ fn what_a_declaration_pays_for_handing_over_is_bounded() {
 
 /// Calls × context is paid for, and the limit says so.
 #[test]
-fn many_calls_under_many_lets_end_soon() {
+fn many_calls_under_many_lets_end_son() {
     let text = |n: usize, call: &str| {
         let step = |k: usize| {
             format!(
@@ -578,7 +578,7 @@ fn many_calls_under_many_lets_end_soon() {
     assert!(said.contains("what this call of `cc` sees"), "{said}");
 }
 
-/// A call's text may name the function in hand, under a binder of that text too.
+/// A call's text may name the function in hand, under a binder of that text to.
 #[test]
 fn a_call_may_list_a_recursive_call_under_a_binder() {
     for entry in ["t n h k", "λ (m : ℕ). t n h k"] {
@@ -591,7 +591,7 @@ fn a_call_may_list_a_recursive_call_under_a_binder() {
     }
 }
 
-/// If the check made the call again, `search fits 50` would find `Far` computed, and so another proof. The call stands in an `unfold … in`, beside one, sees an open type, stands in a call with no goal, or lists an `elim`.
+/// If the check made the call again, `search fits 50` would find `Far` computed, and so another prof. The call stands in an `unfold … in`, beside one, sees an open type, stands in a call with no goal, or lists an `elim`.
 #[test]
 fn the_check_takes_the_term_that_a_call_gave() {
     let before = "abbrev Far : ℕ → Type 0\nFar zero = ℕ\nFar (suc n) = Far n\n\nlemma : P zero\nlemma = ok\n\nsame : Path ℕ zero zero\nsame = λ i. zero\n\n";
@@ -623,7 +623,7 @@ fn the_check_takes_the_term_that_a_call_gave() {
 /// where its term names an index that has no place in the clause, or where the call stands under a face.
 #[test]
 fn the_check_states_a_clause_whatever_call_it_holds() {
-    use crate::session::hooks::SPOIL_THE_CLAUSES_OF;
+    use crate::session::hoks::SPOIL_THE_CLAUSES_OF;
     let settles = "same : P zero → P zero\nsame p = p\n\nt : ℕ → P zero\nt zero = let y : P _ = ok in search (same y)\nt (suc n) = ok\n";
     let no_place = "data E : Unit {0} → Type 0 where\n  e0 : E tt\n  e1 : E tt → E tt\n\ng : {u : Unit {0}} → E u → ℕ\ng x = zero\n\n\
         at_g : {u : Unit {0}} → (x : E u) → P (g x)\nat_g x = ok\n\n\
@@ -661,7 +661,7 @@ fn a_call_where_nothing_is_bound_yet() {
     }
 }
 
-/// The proof that comes back names the `where` functions as the declaration does: one through another, and one in the goal alone.
+/// The prof that comes back names the `where` functions as the declaration does: one through another, and one in the goal alone.
 #[test]
 fn where_functions_come_back_under_their_names() {
     let text = "t : (n : ℕ) → Q n → Q n × P n\nt n h = (search second, let p : P (twice n) = search ok in ok)\n  where\n\
@@ -672,7 +672,7 @@ fn where_functions_come_back_under_their_names() {
     assert_eq!(d.auxiliary.len(), 4, "{:?}", d.auxiliary);
 }
 
-/// A plain "no" stands where the call sees a `where` function too. Made again, this call would find computed what `f k` has computed.
+/// A plain "no" stands where the call sees a `where` function to. Made again, this call would find computed what `f k` has computed.
 #[test]
 fn a_refusal_that_sees_a_where_function_is_taken() {
     let text = "abbrev E : ℕ → ℕ → Type 0\nE a b = (i : 𝕀) → ℕ [ i = 0 ↦ a | i = 1 ↦ b ]\n

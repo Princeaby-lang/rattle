@@ -6,7 +6,7 @@ mod Compact {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
 from Rattle.specializer.specs.Internal.Compacting use kept_types
 from Rattle.specializer.specs.Internal.Tables use has_flag, instruction_of, op_of
@@ -19,7 +19,7 @@ from Rattle.specializer.specs.Lemmas.Sweep.Unmoved use
 from Rattle.specializer_passes.specs.Compacts use is_kept
 from Rattle.specializer_passes.specs.Lemmas.Selecting use by_cases
 from Rattle.specializer_passes.specs.Marking use row
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.List use length, length-append
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -44,16 +44,16 @@ sweep-compact-compact-is_kept-requires-clause-next known =
       simp (known.len-start.ensures.value, known.len.ensures.value)
         ((omega only
               ((simp (known.len-start.ensures.value, known.len.ensures.value) at
-                  (bridge.beside known.len-start.result known.loop-here-test.is)).0,
+                  (bridge.beside known.len-start.result known.lop-here-test.is)).0,
                 known.len.ensures.value),
             λ it found is. start_is_marked _ _ given _ _ it known.requires.rows found (rw is refl)),
           refl))
 
-pub sweep-compact-compact-loop-here-preserved : goal.sweep-compact-compact-loop-here-preserved-goal
-sweep-compact-compact-loop-here-preserved known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
-    loops.ranged_at (known.loop-here.here + 1) grind_qf (record {
+pub sweep-compact-compact-lop-here-preserved : goal.sweep-compact-compact-lop-here-preserved-goal
+sweep-compact-compact-lop-here-preserved known =
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
+    lops.ranged_at (known.lop-here.here + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -65,14 +65,14 @@ sweep-compact-compact-loop-here-preserved known =
                   skips_row known.args.source.now known.args.plan.now
                     known.args.numbers.old.variables known.args.store.old
                     (record known.args.store.old {
-                      instructions = known.loop-here.store-instructions;
-                      lists = known.loop-here.store-lists;
+                      instructions = known.lop-here.store-instructions;
+                      lists = known.lop-here.store-lists;
                       constants = known.borrow-copy_unmoved-3.new.constants;
                       arms = known.borrow-copy_unmoved-3.new.arms;
                       keys = known.borrow-copy_unmoved-3.new.keys;
                       others = known.borrow-copy_unmoved-3.new.others;
                     })
-                    known.loop-here.here known.loop-here.count known.loop-here.measures _ _
+                    known.lop-here.here known.lop-here.count known.lop-here.measures _ _
                     known.item-it.result known.item-it.ensures.value known.push.ensures.items
                     copying (rw known.if-not-is_kept.is at known.is_kept.ensures.value),
                   variables, size, adding, longer, omega only counted),
@@ -81,8 +81,8 @@ sweep-compact-compact-loop-here-preserved known =
 
 pub sweep-compact-compact-move_list-requires : goal.sweep-compact-compact-move_list-requires-goal
 sweep-compact-compact-move_list-requires known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
     let (lists, given, done, ranks) = known.requires.can in
     bridge.but known.len-start.result (
       simp (known.len-start.ensures.value, known.len.ensures.value)
@@ -90,14 +90,14 @@ sweep-compact-compact-move_list-requires known =
             (list_is_below known.args.source.now known.args.plan.now
               known.args.numbers.old.variables known.args.store.old
               (record known.args.store.old {
-                instructions = known.loop-here.store-instructions;
-                lists = known.loop-here.store-lists;
+                instructions = known.lop-here.store-instructions;
+                lists = known.lop-here.store-lists;
                 constants = known.borrow-copy_unmoved-3.new.constants;
                 arms = known.borrow-copy_unmoved-3.new.arms;
                 keys = known.borrow-copy_unmoved-3.new.keys;
                 others = known.borrow-copy_unmoved-3.new.others;
               })
-              known.loop-here.here known.loop-here.count known.loop-here.measures _ _
+              known.lop-here.here known.lop-here.count known.lop-here.measures _ _
               known.item-it.result known.item-it.ensures.value known.push.ensures.items
               ((simp (known.len-start.ensures.value, known.len.ensures.value) at
                   (bridge.beside known.len-start.result here-holds)).0
@@ -107,8 +107,8 @@ sweep-compact-compact-move_list-requires known =
 
 pub sweep-compact-compact-moved-requires : goal.sweep-compact-compact-moved-requires-goal
 sweep-compact-compact-moved-requires known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
     let (lists, given, done, ranks) = known.requires.can in
     let (_, copying, variables, _, _, _, _) =
       (simp (known.len-start.ensures.value, known.len.ensures.value) at
@@ -119,24 +119,24 @@ sweep-compact-compact-moved-requires known =
             can_move_kept known.args.source.now known.args.plan.now known.args.numbers.old.variables
               known.args.store.old
               (record known.args.store.old {
-                instructions = known.loop-here.store-instructions;
-                lists = known.loop-here.store-lists;
+                instructions = known.lop-here.store-instructions;
+                lists = known.lop-here.store-lists;
                 constants = known.borrow-copy_unmoved-3.new.constants;
                 arms = known.borrow-copy_unmoved-3.new.arms;
                 keys = known.borrow-copy_unmoved-3.new.keys;
                 others = known.borrow-copy_unmoved-3.new.others;
               })
-              known.loop-here.here known.loop-here.count known.loop-here.measures _ _
+              known.lop-here.here known.lop-here.count known.lop-here.measures _ _
               known.item-it.result known.item-it.ensures.value known.push.ensures.items copying
               lists given done ranks (rw known.if-not-is_kept.is at known.is_kept.ensures.value)),
           refl))
 
-pub sweep-compact-compact-loop-here-preserved-2 :
-    goal.sweep-compact-compact-loop-here-preserved-2-goal
-sweep-compact-compact-loop-here-preserved-2 known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
-    loops.ranged_at (known.loop-here.here + 1) grind_qf (record {
+pub sweep-compact-compact-lop-here-preserved-2 :
+    goal.sweep-compact-compact-lop-here-preserved-2-goal
+sweep-compact-compact-lop-here-preserved-2 known =
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
+    lops.ranged_at (known.lop-here.here + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -153,14 +153,14 @@ sweep-compact-compact-loop-here-preserved-2 known =
                       copies_row known.args.source.now known.args.plan.now
                         known.args.numbers.old.variables known.args.store.old
                         (record known.args.store.old {
-                          instructions = known.loop-here.store-instructions;
-                          lists = known.loop-here.store-lists;
+                          instructions = known.lop-here.store-instructions;
+                          lists = known.lop-here.store-lists;
                           constants = known.borrow-copy_unmoved-3.new.constants;
                           arms = known.borrow-copy_unmoved-3.new.arms;
                           keys = known.borrow-copy_unmoved-3.new.keys;
                           others = known.borrow-copy_unmoved-3.new.others;
                         })
-                        known.loop-here.here known.loop-here.count known.loop-here.measures _ _
+                        known.lop-here.here known.lop-here.count known.lop-here.measures _ _
                         known.item-it.result known.item-it.ensures.value known.push.ensures.items
                         copying _ _ _ v11.list.result
                         (rw known.if-not-is_kept.is at known.is_kept.ensures.value) moves
@@ -171,21 +171,21 @@ sweep-compact-compact-loop-here-preserved-2 known =
                       variables, rw v11.store-lists-is (v11.move_list.ensures.size ∙ size),
                       adds_row known.args.source.now known.args.store.old
                         (record known.args.store.old {
-                          instructions = known.loop-here.store-instructions;
-                          lists = known.loop-here.store-lists;
+                          instructions = known.lop-here.store-instructions;
+                          lists = known.lop-here.store-lists;
                           constants = known.borrow-copy_unmoved-3.new.constants;
                           arms = known.borrow-copy_unmoved-3.new.arms;
                           keys = known.borrow-copy_unmoved-3.new.keys;
                           others = known.borrow-copy_unmoved-3.new.others;
                         })
-                        _ known.loop-here.here known.item-it.result known.moved.result
+                        _ known.lop-here.here known.item-it.result known.moved.result
                         known.item-it.ensures.value known.moved.ensures.value.0 pushed
                         (inr (rw v11.if-has.is at known.has.ensures.value,
                           rw v11.store-lists-is
                             (rw v11.list.ensures.value.0 at v11.move_list.ensures.below)))
                         adding,
                       omega (longer, ap length pushed,
-                        length-append known.loop-here.store-instructions [ known.moved.result ]),
+                        length-append known.lop-here.store-instructions [ known.moved.result ]),
                       omega only (counted, known.measure-measures.ensures.free))
                 | inr v11 ↦
                     let pushed = known.push-2.ensures.items in
@@ -193,14 +193,14 @@ sweep-compact-compact-loop-here-preserved-2 known =
                       copies_row known.args.source.now known.args.plan.now
                         known.args.numbers.old.variables known.args.store.old
                         (record known.args.store.old {
-                          instructions = known.loop-here.store-instructions;
-                          lists = known.loop-here.store-lists;
+                          instructions = known.lop-here.store-instructions;
+                          lists = known.lop-here.store-lists;
                           constants = known.borrow-copy_unmoved-3.new.constants;
                           arms = known.borrow-copy_unmoved-3.new.arms;
                           keys = known.borrow-copy_unmoved-3.new.keys;
                           others = known.borrow-copy_unmoved-3.new.others;
                         })
-                        known.loop-here.here known.loop-here.count known.loop-here.measures _ _
+                        known.lop-here.here known.lop-here.count known.lop-here.measures _ _
                         known.item-it.result known.item-it.ensures.value known.push.ensures.items
                         copying _ _ _ (record { start = 0; len = 0 })
                         (rw known.if-not-is_kept.is at known.is_kept.ensures.value) moves
@@ -210,18 +210,18 @@ sweep-compact-compact-loop-here-preserved-2 known =
                       variables, rw v11.store-lists-is size,
                       adds_row known.args.source.now known.args.store.old
                         (record known.args.store.old {
-                          instructions = known.loop-here.store-instructions;
-                          lists = known.loop-here.store-lists;
+                          instructions = known.lop-here.store-instructions;
+                          lists = known.lop-here.store-lists;
                           constants = known.borrow-copy_unmoved-3.new.constants;
                           arms = known.borrow-copy_unmoved-3.new.arms;
                           keys = known.borrow-copy_unmoved-3.new.keys;
                           others = known.borrow-copy_unmoved-3.new.others;
                         })
-                        _ known.loop-here.here known.item-it.result known.moved.result
+                        _ known.lop-here.here known.item-it.result known.moved.result
                         known.item-it.ensures.value known.moved.ensures.value.0 pushed
                         (inl (rw v11.store-lists-is)) adding,
                       omega (longer, ap length pushed,
-                        length-append known.loop-here.store-instructions [ known.moved.result ]),
+                        length-append known.lop-here.store-instructions [ known.moved.result ]),
                       omega only (counted, known.measure-measures.ensures.free))
               ],
                 refl));
@@ -230,23 +230,23 @@ sweep-compact-compact-loop-here-preserved-2 known =
 pub sweep-compact-compact-returns-clause-copies :
     goal.sweep-compact-compact-returns-clause-copies-goal
 sweep-compact-compact-returns-clause-copies known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
-    let here-stays = here-loop.stays in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
+    let here-stays = here-lop.stays in
     rw known.end-store λ lists given done ranks.
       let fits =
         here-stays
           (omega only (known.copy_unmoved-first.ensures.inside, known.len.ensures.value)) in
-      let last : known.loop-here.here ≡ length known.args.source.now =
-        omega only (fits, known.loop-here-test.is, known.len.ensures.value) in
+      let last : known.lop-here.here ≡ length known.args.source.now =
+        omega only (fits, known.lop-here-test.is, known.len.ensures.value) in
       let (it, _, tracks, _, _) = (rw last at here-holds.1) lists given done ranks in
       (it, known.len-start.ensures.value,
         omega only (known.len-start.ensures.value, known.len-2.ensures.value, known.len-3.is,
           ap length it.rows, length-append known.args.store.old.instructions it.added),
         tracks.last)
 
-pub sweep-compact-copy_unmoved-loop-here-init : goal.sweep-compact-copy_unmoved-loop-here-init-goal
-sweep-compact-copy_unmoved-loop-here-init known = record {
+pub sweep-compact-copy_unmoved-lop-here-init : goal.sweep-compact-copy_unmoved-lop-here-init-goal
+sweep-compact-copy_unmoved-lop-here-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -278,7 +278,7 @@ sweep-compact-copy_unmoved-is_kept-requires-clause-next known =
       simp known.len.ensures.value
         ((omega only
               ((simp known.len.ensures.value at
-                  (bridge.beside known.len.result known.loop-here-test.is)).0,
+                  (bridge.beside known.len.result known.lop-here-test.is)).0,
                 known.len.ensures.value),
             λ it found is. start_is_marked _ _ given _ _ it known.requires.rows found (rw is refl)),
           refl))
@@ -286,8 +286,8 @@ sweep-compact-copy_unmoved-is_kept-requires-clause-next known =
 pub sweep-compact-copy_unmoved-returns-then-not-is_kept-clause-copies :
     goal.sweep-compact-copy_unmoved-returns-then-not-is_kept-clause-copies-goal
 sweep-compact-copy_unmoved-returns-then-not-is_kept-clause-copies known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-measures, known.end-store, known.end-numbers)
         (((simp (known.len.ensures.value, known.end-measures, known.end-store, known.end-numbers) at
@@ -302,8 +302,8 @@ sweep-compact-copy_unmoved-keeps_target-requires-clause-variable known = grind (
 pub sweep-compact-copy_unmoved-keeps_target-requires-clause-target :
     goal.sweep-compact-copy_unmoved-keeps_target-requires-clause-target-goal
 sweep-compact-copy_unmoved-keeps_target-requires-clause-target known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (λ is.
@@ -314,14 +314,14 @@ sweep-compact-copy_unmoved-keeps_target-requires-clause-target known =
             ((can_move_kept known.args.source.now known.args.plan.now
                 known.args.numbers.old.variables known.args.store.old
                 (record known.args.store.old {
-                  instructions = known.loop-here.store-instructions;
+                  instructions = known.lop-here.store-instructions;
                   lists = known.args.store.old.lists;
                   constants = known.args.store.old.constants;
                   arms = known.args.store.old.arms;
                   keys = known.args.store.old.keys;
                   others = known.args.store.old.others;
                 })
-                known.loop-here.here known.loop-here.here known.loop-here.measures _ _
+                known.lop-here.here known.lop-here.here known.lop-here.measures _ _
                 known.item-it.result known.item-it.ensures.value refl copying lists given done ranks
                 (rw known.if-not-is_kept.is at known.is_kept.ensures.value)).target
               is).0,
@@ -330,8 +330,8 @@ sweep-compact-copy_unmoved-keeps_target-requires-clause-target known =
 pub sweep-compact-copy_unmoved-returns-then-not-keeps_target-clause-copies :
     goal.sweep-compact-copy_unmoved-returns-then-not-keeps_target-clause-copies-goal
 sweep-compact-copy_unmoved-returns-then-not-keeps_target-clause-copies known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-measures, known.end-store, known.end-numbers)
         (((simp (known.len.ensures.value, known.end-measures, known.end-store, known.end-numbers) at
@@ -339,12 +339,12 @@ sweep-compact-copy_unmoved-returns-then-not-keeps_target-clause-copies known =
             ).0,
           refl))
 
-pub sweep-compact-copy_unmoved-loop-here-preserved :
-    goal.sweep-compact-copy_unmoved-loop-here-preserved-goal
-sweep-compact-copy_unmoved-loop-here-preserved known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
-    loops.ranged_at (known.loop-here.here + 1) grind_qf (record {
+pub sweep-compact-copy_unmoved-lop-here-preserved :
+    goal.sweep-compact-copy_unmoved-lop-here-preserved-goal
+sweep-compact-copy_unmoved-lop-here-preserved known =
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
+    lops.ranged_at (known.lop-here.here + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -363,14 +363,14 @@ sweep-compact-copy_unmoved-loop-here-preserved known =
                   copies_row known.args.source.now known.args.plan.now
                     known.args.numbers.old.variables known.args.store.old
                     (record known.args.store.old {
-                      instructions = known.loop-here.store-instructions;
+                      instructions = known.lop-here.store-instructions;
                       lists = known.args.store.old.lists;
                       constants = known.args.store.old.constants;
                       arms = known.args.store.old.arms;
                       keys = known.args.store.old.keys;
                       others = known.args.store.old.others;
                     })
-                    known.loop-here.here known.loop-here.here known.loop-here.measures _ _ it
+                    known.lop-here.here known.lop-here.here known.lop-here.measures _ _ it
                     known.item-it.ensures.value known.push.ensures.items copying _ it _
                     (record { start = it.a; len = it.b })
                     (rw known.if-not-is_kept.is at known.is_kept.ensures.value) stays pushed
@@ -381,32 +381,32 @@ sweep-compact-copy_unmoved-loop-here-preserved known =
                   variables, size,
                   adds_row known.args.source.now known.args.store.old
                     (record known.args.store.old {
-                      instructions = known.loop-here.store-instructions;
+                      instructions = known.lop-here.store-instructions;
                       lists = known.args.store.old.lists;
                       constants = known.args.store.old.constants;
                       arms = known.args.store.old.arms;
                       keys = known.args.store.old.keys;
                       others = known.args.store.old.others;
                     })
-                    _ known.loop-here.here it it known.item-it.ensures.value stays.0 pushed
+                    _ known.lop-here.here it it known.item-it.ensures.value stays.0 pushed
                     (inl refl) adding,
                   omega only (longer, ap length pushed,
-                    length-append known.loop-here.store-instructions [ it ]),
+                    length-append known.lop-here.store-instructions [ it ]),
                   omega only (free, known.measure-measures.ensures.free)),
                 still,
                 omega only (count, ap length known.push.ensures.items,
-                  length-append known.loop-here.numbers-instructions [ known.loop-here.here ])),
+                  length-append known.lop-here.numbers-instructions [ known.lop-here.here ])),
               refl));
     })
 
 pub sweep-compact-copy_unmoved-returns-clause-copies :
     goal.sweep-compact-copy_unmoved-returns-clause-copies-goal
 sweep-compact-copy_unmoved-returns-clause-copies known =
-    let here-loop = known.loop-here.invariant in
-    let here-holds = here-loop.holds in
-    let here-stays = here-loop.stays in
-    let last : known.len-2.result ≡ known.loop-here.here = omega only (here-stays omega,
-      known.loop-here-test.is, known.len.ensures.value, known.len-2.ensures.value) in
+    let here-lop = known.lop-here.invariant in
+    let here-holds = here-lop.holds in
+    let here-stays = here-lop.stays in
+    let last : known.len-2.result ≡ known.lop-here.here = omega only (here-stays omega,
+      known.lop-here-test.is, known.len.ensures.value, known.len-2.ensures.value) in
     rw (known.end-measures, known.end-store, known.end-numbers, last) here-holds.0
 
 pub sweep-compact-ends_dropped-returns-then-position-len :
@@ -459,7 +459,7 @@ sweep-compact-measure-returns-clause-tracks known = elim known.match-op-2.branch
   | inr (inr (inl way)) ↦ grind (usual, elements)
   | inr (inr (inr (inl way))) ↦ grind (usual, elements)
   | inr (inr (inr (inr way))) ↦ bridge.but (way.measures-free-is 0) (
-      simp (way.measures-free-is, way.measures-has_loop-is, way.measures-has_returned-is)
+      simp (way.measures-free-is, way.measures-has_lop-is, way.measures-has_returned-is)
         (λ rows row is. elim (known).match-op.branch [
           | inl v11 ↦ rw v11.measures-returns_early-is (
               tracks_row _ _ rows row (λ p. (p, λ q. grind_qf (as_return _ (sym is ∙ q))))
@@ -471,10 +471,10 @@ sweep-compact-measure-returns-clause-tracks known = elim known.match-op-2.branch
           refl))
 ]
 
-pub sweep-compact-move_list-loop-index-preserved :
-    goal.sweep-compact-move_list-loop-index-preserved-goal
-sweep-compact-move_list-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) (grind usual)
+pub sweep-compact-move_list-lop-index-preserved :
+    goal.sweep-compact-move_list-lop-index-preserved-goal
+sweep-compact-move_list-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub sweep-compact-moved-returns : goal.sweep-compact-moved-returns-goal
@@ -489,24 +489,24 @@ sweep-compact-moved-returns known = ((refl, refl, refl, known.moved_target-c.ens
           can in
       λ i. record (instruction_of known.args.it) { a = a i; b = b i; c = target i })
 
-pub sweep-compact_variables-loop-index-init : goal.sweep-compact_variables-loop-index-init-goal
-sweep-compact_variables-loop-index-init known = record {
+pub sweep-compact_variables-lop-index-init : goal.sweep-compact_variables-lop-index-init-goal
+sweep-compact_variables-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub sweep-compact_variables-loop-index-preserved :
-    goal.sweep-compact_variables-loop-index-preserved-goal
-sweep-compact_variables-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub sweep-compact_variables-lop-index-preserved :
+    goal.sweep-compact_variables-lop-index-preserved-goal
+sweep-compact_variables-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let kept =
-            kept_types known.args.variables.now known.args.is_read.now known.loop-index.index in
+            kept_types known.args.variables.now known.args.is_read.now known.lop-index.index in
           let longer = length-append known.args.lists.old kept in
           lists_next _ _ _ _ _ _ _ _ _ _
             (omega (known.len-2.ensures.value, known.len-start.ensures.value,

@@ -13,9 +13,9 @@ use crate::{
 use antt::Term;
 use base::ItemId;
 use quote::{quote_id, quote_index};
-use statements::{list, logic, quote_bool};
+use statements::{list, logic, quote_bol};
 use std::collections::BTreeSet;
-use types::{Head, HeadRef, ItemKind, ItemRef, KindRef, LangItem, Level, ProofView};
+use types::{Head, HeadRef, ItemKind, ItemRef, KindRef, LangItem, Level, ProfView};
 
 impl<'a> Plan<'a> {
     /// The logic's `StatedRule`, if this crate knows one for the type.
@@ -37,7 +37,7 @@ impl<'a> Plan<'a> {
         Some(of_type(self.items().find(id)?, "threads-rule"))
     }
 
-    pub fn has_rule(&self, ty: ItemId) -> bool {
+    pub fn has_rule(&self, ty: ItemId) -> bol {
         self.stated_rule(ty).is_some()
     }
 
@@ -67,7 +67,7 @@ impl<'a> Plan<'a> {
     }
 
     /// Whether one of the crate's declarations has a rule to prove.
-    pub fn owes_rule(&self, id: ItemId) -> bool {
+    pub fn owes_rule(&self, id: ItemId) -> bol {
         self.read_only(id).is_some()
             || self.has_cells(id)
             || self.has_rule(id) && self.ownership(id).is_some()
@@ -159,7 +159,7 @@ impl<'a> Plan<'a> {
     fn with_rule_goal(&self, id: ItemId) -> Option<ItemRef<'a>> {
         let item = self.closed().find(id)?;
         match item.get().kind() {
-            ItemKind::Type(it) if it.proof_view() == ProofView::Custom => Some(item),
+            ItemKind::Type(it) if it.prof_view() == ProfView::Custom => Some(item),
             _ => None,
         }
     }
@@ -199,17 +199,17 @@ impl<'a> Plan<'a> {
             return Some(self.with_cells("proved_cells_rule", it).apply(passes));
         }
 
-        if let Some((rule, proof)) = self.future_rule(id) {
-            return Some(linking("rule_by_goal").apply(rule).apply(proof));
+        if let Some((rule, prof)) = self.future_rule(id) {
+            return Some(linking("rule_by_goal").apply(rule).apply(prof));
         }
 
         let rule = self.type_rule(id)?;
-        if let Some(proof) = self.linked_rule_proof(id) {
-            return Some(linking("rule_by_goal").apply(rule).apply(proof));
+        if let Some(prof) = self.linked_rule_prof(id) {
+            return Some(linking("rule_by_goal").apply(rule).apply(prof));
         }
         if let Some(item) = self.with_rule_goal(id) {
-            let proof = Library::Theorems.cite(self.krate(), &statements::rule_goal(item));
-            return Some(linking("rule_by_goal").apply(rule).apply(proof));
+            let prof = Library::Theorems.cite(self.krate(), &statements::rule_goal(item));
+            return Some(linking("rule_by_goal").apply(rule).apply(prof));
         }
 
         let passes = Term::lambda("_", Term::lambda("_", linking("refl")));
@@ -218,7 +218,7 @@ impl<'a> Plan<'a> {
                 .apply(self.data_type(id)?.apply(logic("no_layout")))
                 .apply(self.stated_rule(id)?)
                 .apply(self.relied_on(id))
-                .apply(quote_bool(self.level_count(id) > 0))
+                .apply(quote_bol(self.level_count(id) > 0))
                 .apply(passes),
         )
     }

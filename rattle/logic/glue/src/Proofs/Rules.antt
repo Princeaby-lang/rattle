@@ -35,9 +35,9 @@ from RattleTypes.Builtin.Pinned {𝓁} use in_pinned_data
 from RattleTypes.Marking {𝓁} use HasEach
 from RattleTypes.Rules.Threadless {𝓁} use
     by_shape, has_in, has_out, in_both, in_holds, in_true, no_types, send_member, some_types
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -48,7 +48,7 @@ from std.Path use refl, subst, ◌≡◌
 abbrev pub Pairs : Type 0
 Pairs = List (ℕ × ℕ)
 
-abbrev pub unless : Bool → Pairs
+abbrev pub unless : Bol → Pairs
 unless is_so = cond is_so [] [ (0, 1) ]
 
 abbrev pub made_equal : Pairs → Pairs
@@ -100,15 +100,15 @@ test_fixed _ _ _ = unless false
 pub record Testing : Type (𝓁 + 1) where
   pub rules : Keyed
   -- Whether a type's key is the id of its declaration.
-  pub has_levels : Bool
-  pub has_holes : Bool
+  pub has_levels : Bol
+  pub has_holes : Bol
   pub of_hole : (position : ℕ) → Test
 
 mod _ (it : Testing) where
   abbrev pub key_for : Concrete → (id : ℕ) → Name → ℕ
   key_for c id a = cond it.has_levels (declared_in c id a) id
 
-  abbrev pub is_hole : Concrete → (id : ℕ) → Name → Bool
+  abbrev pub is_hole : Concrete → (id : ℕ) → Name → Bol
   is_hole c id a = it.has_holes && eqb (declared_in c id a) hole_id
 
   abbrev pub test : Name → Test
@@ -142,7 +142,7 @@ apart (_ ∷ rest) b are = let others = apart rest b are.1 in ((are.0, others.0)
 refused {ℓ} : {A : Type ℓ} → AreEqual (unless false) → A
 refused are = let clash : 0 ≡ 1 = are.0 in absurd (omega only clash)
 
-was_so : (is_so : Bool) → AreEqual (unless is_so) → is_so ≡ true
+was_so : (is_so : Bol) → AreEqual (unless is_so) → is_so ≡ true
 was_so true _ = refl
 was_so false are = refused are
 
@@ -282,15 +282,15 @@ mod _ {relied_on : Rules} (K : Known relied_on) where
 
 -- ---- A type's parameters
 
-abbrev pub is_same_marker : Marker → Marker → Bool
+abbrev pub is_same_marker : Marker → Marker → Bol
 is_same_marker send send = true
 is_same_marker sync sync = true
 is_same_marker _ _ = false
 
-abbrev pub is_same_need : Need → Marker → (position : ℕ) → Bool
+abbrev pub is_same_need : Need → Marker → (position : ℕ) → Bol
 is_same_need it marker position = is_same_marker it.marker marker && eqb it.position position
 
-abbrev pub is_needed : List Need → Marker → (position : ℕ) → Bool
+abbrev pub is_needed : List Need → Marker → (position : ℕ) → Bol
 is_needed [] _ _ = false
 is_needed (first ∷ rest) marker position =
     is_same_need first marker position || is_needed rest marker position
@@ -372,7 +372,7 @@ mod _ {relied_on : Rules} (K : Known relied_on) (head : TypeHead) (a : Name) whe
 
 -- ---- A type that is just its fields
 
-mod _ (T : DataType) (rules : Keyed) (has_levels : Bool) (D : Declarations) (a : Name) where
+mod _ (T : DataType) (rules : Keyed) (has_levels : Bol) (D : Declarations) (a : Name) where
   abbrev pub testing_fields : List Need → Testing
   testing_fields needs = record {
     rules = rules;
@@ -431,7 +431,7 @@ mod _ (T : DataType) (rules : Keyed) (has_levels : Bool) (D : Declarations) (a :
               ])
             both.1)
 
-mod _ (T : DataType) (it : StatedRule) (uses : List Use) (has_levels : Bool) where
+mod _ (T : DataType) (it : StatedRule) (uses : List Use) (has_levels : Bol) where
   abbrev pub FieldsPass : Type (𝓁 + 1)
   FieldsPass =
       (D : Declarations) (a : Name)
@@ -475,7 +475,7 @@ mod _ (T : DataType) (it : StatedRule) (uses : List Use) (has_levels : Bool) whe
           (λ whole fields all. owns sync all.each whole fields) it.for_sync both.1)
 
   abbrev pub rule_by_fields : FieldsPass → ProvedRule
-  rule_by_fields pass = record { item = fields_item; proof = fields_earn pass }
+  rule_by_fields pass = record { item = fields_item; prof = fields_earn pass }
 
 -- ---- A type with an `impl Owns`
 

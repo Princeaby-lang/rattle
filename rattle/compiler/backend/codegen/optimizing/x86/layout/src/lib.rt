@@ -28,7 +28,7 @@ ghost { from Rattle.x64_asm.specs.Fine use Fine, items_of };
 ghost { from Rattle.x64_asm.specs.TheConstants use ITEMS };
 ghost { from Rattle.x64_layout.specs.View use Fresh, Shaped, Sits, Wrote };
 ghost { from Rattle.x64_layout_theory.specs.Laid use Laid };
-ghost { from Rattle.x64_layout_theory.specs.Running use Grew, Room };
+ghost { from Rattle.x64_layout_theory.specs.Running use Grew, Rom };
 
 use block_order::order;
 use block_order::order::Order;
@@ -49,7 +49,7 @@ pub struct Scratch {
     pub tables: [Label; BLOCKS],
     pub ranks: [u32; BLOCKS],
     pub locs: Locs,
-    pub defined: [bool; LABELS],
+    pub defined: [bol; LABELS],
     pub uppers: uppers::Uppers,
 }
 
@@ -87,11 +87,11 @@ pub fn lay_out(f: &Func, sigs: &Signatures, out: &mut Code, s: &mut Scratch) -> 
     }
     let incoming = ids_func::stack_words(sigs, sigs.of[f.id.id as usize].params);
     let Fitted::Frame { frame } = frame::fit(f, incoming) else {
-        return refused(Refusal::FrameTooLarge);
+        return refused(Refusal::FrameToLarge);
     };
     write(f, sigs, frame, out, s);
     if out.full {
-        refused(Refusal::TooLarge)
+        refused(Refusal::ToLarge)
     } else if !verify::is_well_formed(out, &mut s.defined, frame.span > 16) {
         refused(Refusal::Internal)
     } else {
@@ -102,13 +102,13 @@ pub fn lay_out(f: &Func, sigs: &Signatures, out: &mut Code, s: &mut Scratch) -> 
 fn name_tables(f: &Func, out: &mut Code, tables: &mut [Label; BLOCKS])
     requires {
         Shaped f.now
-        × Room out.old
+        × Rom out.old
         × (f.now.nblocks ≤ out.old.nlabels)
         × (length tables.old ≡ BLOCKS)
     }
     ensures {
         Fresh f.now tables.new out.new
-        × Room out.new
+        × Rom out.new
         × Grew out.old out.new
         × (out.new.nitems ≡ out.old.nitems)
         × (length tables.new ≡ BLOCKS)
@@ -129,7 +129,7 @@ fn write(f: &Func, sigs: &Signatures, frame: Frame, out: &mut Code, s: &mut Scra
         × (length out.old.items ≡ ITEMS)
         × (length s.old.tables ≡ BLOCKS)
     }
-    ensures { Wrote sigs.now f.now frame out.new × Room out.new × (length s.new.tables ≡ BLOCKS) }
+    ensures { Wrote sigs.now f.now frame out.new × Rom out.new × (length s.new.tables ≡ BLOCKS) }
 {
     out.nitems = 0;
     out.nlabels = f.nblocks;

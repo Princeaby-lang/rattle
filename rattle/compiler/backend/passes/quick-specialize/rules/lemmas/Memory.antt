@@ -6,12 +6,12 @@
 from Prim.Native.Nat use ℕ
 from Rattle.specializer_rules.specs.Following use Follows, Side, Widens, run
 from Rattle.specializer_rules.specs.Lemmas.Sharing use
-    aborts, both_act_once, both_choose_nans, left_by, value_is_confined
+    aborts, both_act_once, both_chose_nans, left_by, value_is_confined
 from Rattle.specializer_rules.specs.Lemmas.Steps use fits_alike, same_abort
 from Rattle.specializer_rules.specs.Remembering use Remembers
 from RattleDenotation.Context use Action, Context, concrete, performs, type_layout, with_layout
 from RattleDenotation.Denotation use
-    Flow, aborting, choose_nans, normally, or_fault, run_action, write
+    Flow, aborting, chose_nans, normally, or_fault, run_action, write
 from RattleDenotation.Expressions use
     Locals, begin_storage, end_storage, holds_of, needed_align, read, store_action, update,
     with_place
@@ -21,35 +21,35 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.MemoryOp use allocate_stack, free_stack
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, Ty, deref, generic, skip, store, type_overflow, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use BlockId, Pointer, Value, has_nan, ptr, uninit, unit
 from RattleMemory.Memory use pointer_into
 from RattleMirOptimizer.Copying use local_type
-from RattleMirOptimizer.Proofs.Hiding.Confined use Confined, KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Known use overwrite_is_known
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Confined use Confined, KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Known use overwrite_is_known
+from RattleMirOptimizer.Profs.Hiding.Laws use
     acting, drop_choice, freeing, hides_at, hides_bind, hides_fault, hides_pure, hiding, storing,
     storing_nothing
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Carries, Grows, Held, Hides, Known, KnowsBytes, KnowsPointer, KnowsValue, Recalls, Relation,
     Secrets, fresh, holding, knowing, no_secrets, replaced, source_writes, stored_by
-from RattleMirOptimizer.Proofs.Locals.Operands use Next
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single, write-fits
-from RattleMirOptimizer.Proofs.Promote.Accesses use encoded_is_known, source_does, source_needs
-from RattleMirOptimizer.Proofs.Promote.Assignments use accepts, write-accepts
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found, value_stored
-from RattleMirOptimizer.Proofs.Promote.Matching use accepted_fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
-from RattleMirOptimizer.Proofs.Renaming use or_overflow, with_two
+from RattleMirOptimizer.Profs.Locals.Operands use Next
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single, write-fits
+from RattleMirOptimizer.Profs.Promote.Accesses use encoded_is_known, source_does, source_needs
+from RattleMirOptimizer.Profs.Promote.Assignments use accepts, write-accepts
+from RattleMirOptimizer.Profs.Promote.Fields use some_found, value_stored
+from RattleMirOptimizer.Profs.Promote.Matching use accepted_fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Renaming use or_overflow, with_two
 from RattleSpecializer.Meaning use aligned_as
-from RattleTrees.Node use choose, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleTrees.Node use chose, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -104,16 +104,16 @@ mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} where
           hides_at (pure-bind unit λ _. pure a) (pure-bind unit λ _. pure b)
             (hides_pure a b holds)))
 
-  pub source_chooses_no_bits : (chooses : Bool) {t : Code Flow} (s : ℕ → Code Flow)
+  pub source_choses_no_bits : (choses : Bol) {t : Code Flow} (s : ℕ → Code Flow)
       → Hides setting Q now t (s 0)
-      → Hides setting Q now t (cond chooses (node (choose ω pure)) (pure 0) >>= s)
-  source_chooses_no_bits true s h =
-      hides_at refl (node-bind {E = Op ⊕ Call} (choose ω pure) s)
+      → Hides setting Q now t (cond choses (node (chose ω pure)) (pure 0) >>= s)
+  source_choses_no_bits true s h =
+      hides_at refl (node-bind {E = Op ⊕ Call} (chose ω pure) s)
         (drop_choice ω (λ n. pure n >>= s) 0 (hides_at refl (pure-bind 0 s) h))
-  source_chooses_no_bits false s h = hides_at refl (pure-bind 0 s) h
+  source_choses_no_bits false s h = hides_at refl (pure-bind 0 s) h
 
 pub same_way :
-    (context : Context) (l : Locals) (kind : Bool) (place : Place)
+    (context : Context) (l : Locals) (kind : Bol) (place : Place)
     (next : Pointer → Concrete → Option Action)
     → with_place context l (aligned_as kind place) next ≡ with_place context l place next
 same_way _ _ true _ _ = refl
@@ -138,7 +138,7 @@ remembers_stored :
 remembers_stored context now more pointer ty value nans align action found goes_on carries knows =
     by_layout _ refl
   where
-    by_size : (size : ℕ) (bytes : Bytes) (test : Bool)
+    by_size : (size : ℕ) (bytes : Bytes) (test : Bol)
         → eqb size 0 ≡ test
         → Carries
             (replaced
@@ -202,7 +202,7 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
         rest side ty body inner = run side body inner >>= λ flow.
             run_action (end_storage side.context ty (ptr pointer)) >>= λ _. pure flow
 
-        by_test : (test : Bool)
+        by_test : (test : Bol)
             → accepts old.context old.types y (ptr pointer) ≡ test
             → Hides setting After now
                 (inside new x s a l (ptr pointer))
@@ -327,10 +327,10 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
         let (knows, same, is_used, stores) = each now l m h in
         hides_at
           (run_single new.context new.types (store p a) l
-            ∙ ap (λ it. choose_nans it >>= storing_new l) (same ∙ is_used))
+            ∙ ap (λ it. chose_nans it >>= storing_new l) (same ∙ is_used))
           (run_single old.context old.types (store q b) m
-            ∙ ap (λ it. choose_nans it >>= storing_old m) is_used)
-          (both_choose_nans (λ nans. run_action (store_action old.context (used m) q b nans))
+            ∙ ap (λ it. chose_nans it >>= storing_old m) is_used)
+          (both_chose_nans (λ nans. run_action (store_action old.context (used m) q b nans))
             (storing_new l) (storing_old m)
             (λ nans confined.
               by_action now l m h nans _ (stores nans).0
@@ -394,7 +394,7 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
       by_remembered_store p q a b used each λ now more l m h widens _. after now more l m h widens
 
   -- Nothing will read these bytes. The type has a layout, or the old store would abort.
-  pub by_dropping_store : (kind : Bool) (pointer value : Operand) (ty : Ty)
+  pub by_dropping_store : (kind : Bol) (pointer value : Operand) (ty : Ty)
       → is_some (type_layout old.context ty) ≡ true
       → ((now : Secrets) (l m : Locals)
           → Before now l m
@@ -424,7 +424,7 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
         let is_write : store_action old.context m place value 0 ≡ bind found writes =
           same_way old.context m kind (deref pointer ty) _ ∙ rw (points, is_type, is_laid) in
         hides_at refl (run_single old.context old.types (store place value) m) (
-          source_chooses_no_bits (holds_of (read old.context m value) has_nan)
+          source_choses_no_bits (holds_of (read old.context m value) has_nan)
             (λ nans. run_action (store_action old.context m place value nans) >>= finish)
             (source_needs found writes finish is_write λ bytes encoded.
               let (it, reads, encodes) =
@@ -462,7 +462,7 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
         let is_write : store_action old.context m place value 0 ≡ bind found writes =
           rw (arrives, laid, empty) in
         hides_at refl (run_single old.context old.types (store place value) m) (
-          source_chooses_no_bits (holds_of (read old.context m value) has_nan)
+          source_choses_no_bits (holds_of (read old.context m value) has_nan)
             (λ nans. run_action (store_action old.context m place value nans) >>= finish)
             (source_needs found writes finish is_write λ bytes _.
               source_does (writing bytes) (λ _. some unit) finish refl

@@ -24,7 +24,7 @@ impl Rng {
         (self.next() % n as u64) as usize
     }
 
-    pub fn chance(&mut self, percent: u64) -> bool {
+    pub fn chance(&mut self, percent: u64) -> bol {
         self.next() % 100 < percent
     }
 
@@ -73,7 +73,7 @@ pub struct Gen {
     out: String,
     /// column of the next character on the current line
     col: usize,
-    line_has_token: bool,
+    line_has_token: bol,
     /// member column of each open layout block
     blocks: Vec<usize>,
     /// how many brackets are open (no layout inside, but lines must stay right of the block)
@@ -81,9 +81,9 @@ pub struct Gen {
     /// for each open `record { … }`, how many brackets are open where its fields stand
     fields_at: Vec<usize>,
     /// a break is pending before the next token (after a line comment)
-    must_break: bool,
+    must_break: bol,
     /// the next token starts a block member: it goes exactly where the cursor is
-    member_start: bool,
+    member_start: bol,
     depth_budget: usize,
     /// out of a hundred places for a comment, how many are passed over
     quiet: u64,
@@ -270,7 +270,7 @@ impl Gen {
 
     /// Start a block member: a new line at exactly the block's column (the first member may
     /// instead stay on the keyword's line).
-    fn member(&mut self, first: bool) {
+    fn member(&mut self, first: bol) {
         if first && !self.must_break && self.rng.chance(15) {
             // one-line block: the member starts on the keyword's line; its column is the block's
             self.raw(" ");
@@ -312,7 +312,7 @@ impl Gen {
         self.rng.pick(NAMES)
     }
 
-    fn deeper(&mut self) -> bool {
+    fn deeper(&mut self) -> bol {
         if self.depth_budget == 0 {
             return false;
         }
@@ -443,7 +443,7 @@ impl Gen {
 
     /// `a.b.c [as d]` or `a.b.{tree, …}`. (No `syntax ⟦◌⟧`: a file that brings syntax is formatted with its plug-in
     /// alone.)
-    fn use_tree(&mut self, nest: usize, in_group: bool) {
+    fn use_tree(&mut self, nest: usize, in_group: bol) {
         if nest > 0 && self.rng.chance(if in_group { 20 } else { 50 }) {
             // (a group follows its path with no space round the dot, so the three are written as one)
             let path = self.rng.pick(PATHS);
@@ -471,7 +471,7 @@ impl Gen {
     }
 
     /// The marks of a definition or of a `mutual` block, in their one order; `pub` is for a definition alone.
-    fn marks(&mut self, of_a_block: bool) {
+    fn marks(&mut self, of_a_block: bol) {
         if self.rng.chance(15) {
             self.tok("unfoldable");
         }
@@ -706,7 +706,7 @@ impl Gen {
         }
     }
 
-    fn data_or_record(&mut self, data: bool) {
+    fn data_or_record(&mut self, data: bol) {
         if self.rng.chance(40) {
             self.tok("pub");
         }
@@ -935,7 +935,7 @@ impl Gen {
         }
     }
 
-    /// `word`, which is `where`, `in` or `=`, after a `do` block whose statements stood at `col`: it
+    /// `word`, which is `where`, `in` or `=`, after a `do` block whose statements stod at `col`: it
     /// begins a line, right of the block around and not right of the statements.
     fn after_do(&mut self, col: usize, word: &str) {
         let b = *self.blocks.last().unwrap();
@@ -1168,7 +1168,7 @@ impl Gen {
     }
 
     /// One item; a brace group (`{x = e}`, `{ℓ, …}`) only after a head, as arguments are.
-    fn item(&mut self, first: bool) {
+    fn item(&mut self, first: bol) {
         if !self.uses.is_empty() && self.rng.chance(10) {
             let it = self.rng.pick(self.uses);
             return self.tok(it);

@@ -31,7 +31,7 @@ def controlNumber : DecodeM Nat := do
   else regNumber
 
 def controlReg : DecodeM ControlReg := do
-  orInvalid (List.lookup (← controlNumber) [(0, .cr0), (2, .cr2), (3, .cr3), (4, .cr4), (8, .cr8)])
+  orInvalid (List.lokup (← controlNumber) [(0, .cr0), (2, .cr2), (3, .cr3), (4, .cr4), (8, .cr8)])
 
 def debugReg : DecodeM (Bits 3) := belowEight regNumber
 

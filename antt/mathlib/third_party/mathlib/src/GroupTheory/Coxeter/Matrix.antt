@@ -34,9 +34,9 @@
 --   dual, the regular n-orthoplex (or n-cross-polytope).
 -- * `CoxeterMatrix.D` : Coxeter matrix for the symmetry group of the n-demicube.
 -- * `CoxeterMatrix.I` : Coxeter matrix for the symmetry group of the regular (m + 2)-gon.
--- * `CoxeterMatrix.E₆` : Coxeter matrix for the symmetry group of the E₆ root polytope.
--- * `CoxeterMatrix.E₇` : Coxeter matrix for the symmetry group of the E₇ root polytope.
--- * `CoxeterMatrix.E₈` : Coxeter matrix for the symmetry group of the E₈ root polytope.
+-- * `CoxeterMatrix.E₆` : Coxeter matrix for the symmetry group of the E₆ rot polytope.
+-- * `CoxeterMatrix.E₇` : Coxeter matrix for the symmetry group of the E₇ rot polytope.
+-- * `CoxeterMatrix.E₈` : Coxeter matrix for the symmetry group of the E₈ rot polytope.
 -- * `CoxeterMatrix.F₄` : Coxeter matrix for the symmetry group of the regular 4-polytope,
 --   the 24-cell.
 -- * `CoxeterMatrix.G₂` : Coxeter matrix for the symmetry group of the regular hexagon.
@@ -80,7 +80,7 @@ use std.Logic.Or
 mod Fin where
   pub from mathlib.Core.Prelude.Fin use decidable_eq
   unfoldable pub from mathlib.Algebra.Arithmetic.FinLemmas use cases, induction, induction-go
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
   unfoldable pub from mathlib.Data.Fin.Tuple.Basic.Fin use cons
 mod List where
   unfoldable pub from mathlib.Core.Data.List.Attach.List use pmap
@@ -100,7 +100,7 @@ mod Matrix where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use decidable_forall_fin
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use decidable
     pub from mathlib.Core.Core.Or use symm
@@ -199,7 +199,7 @@ pub mod CoxeterMatrix where
           ite_congr {s = Fin.decidable_eq n j i} (propext (e {a = j} {b = i}, e {a = i} {b = j}))
             (λ _. refl)
             λ _.
-              ite_congr {s = Root.Or.decidable}
+              ite_congr {s = Rot.Or.decidable}
                 (propext (sw {q = j.val + 1 ≡ᵖ i.val}, sw {q = i.val + 1 ≡ᵖ j.val})) (λ _. refl)
                 λ _. refl
 
@@ -255,7 +255,7 @@ pub mod CoxeterMatrix where
       ec h = in_eq (sym (out_eq h))
 
       oc : {a b : Ω} → El (a ∨ᵖ b) → El (b ∨ᵖ a)
-      oc h = in_or (Root.Or.symm (out_or h))
+      oc h = in_or (Rot.Or.symm (out_or h))
 
       E : (i j : Fin n) → El (i ≡ᵖ j) ↔ El (j ≡ᵖ i)
       E i j = (ec, ec)
@@ -299,7 +299,7 @@ pub mod CoxeterMatrix where
   unfolding DFunLike.coe Equiv.refl Matrix.of
   D-off_diagonal n i i' h e =
       g {d = i'.val + 1 ≡ᵖ i.val ∨ᵖ i.val + 1 ≡ᵖ i'.val}
-        ⦃dc = Root.Or.decidable {p = i.val ≡ᵖ n - 1 ∧ᵖ i'.val ≡ᵖ n - 3}
+        ⦃dc = Rot.Or.decidable {p = i.val ≡ᵖ n - 1 ∧ᵖ i'.val ≡ᵖ n - 3}
           {q = i'.val ≡ᵖ n - 1 ∧ᵖ i.val ≡ᵖ n - 3}⦄
         (rw (ite-eq_right λ x. h (dec x)) at e) λ e. omega nat_arith
     where
@@ -386,7 +386,7 @@ pub mod CoxeterMatrix where
   --     o --- o --- o --- o --- o
   -- ```
   unfoldable pub E₆ : CoxeterMatrix (Fin 6)
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose Matrix.vec_cons
       Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap
   E₆ = record {
@@ -411,7 +411,7 @@ pub mod CoxeterMatrix where
   --     o --- o --- o --- o --- o --- o
   -- ```
   unfoldable pub E₇ : CoxeterMatrix (Fin 7)
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose Matrix.vec_cons
       Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap
   E₇ = record {
@@ -438,7 +438,7 @@ pub mod CoxeterMatrix where
   --     o --- o --- o --- o --- o --- o --- o
   -- ```
   unfoldable pub E₈ : CoxeterMatrix (Fin 8)
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose Matrix.vec_cons
       Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap
   E₈ = record {
@@ -474,7 +474,7 @@ pub mod CoxeterMatrix where
         Matrix.of·
           !⟨ (!⟨ 1 ， 3 ， 2 ， 2 ⟩) ， (!⟨ 3 ， 1 ， 4 ， 2 ⟩) ， (!⟨ 2 ， 4 ， 1 ， 3 ⟩) ， (!⟨ 2 ， 2 ， 3 ， 1 ⟩) ⟩;
     is_symm' =
-        unfold DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+        unfold DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
           Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose
           Matrix.vec_cons Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap in
         of_decide-eq-true ⦃dp = Matrix.IsSymm.decidable _⦄ refl;
@@ -500,7 +500,7 @@ pub mod CoxeterMatrix where
   --     o --- o
   -- ```
   unfoldable pub G₂ : CoxeterMatrix (Fin 2)
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose Matrix.vec_cons
       Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap
   G₂ = record {
@@ -522,7 +522,7 @@ pub mod CoxeterMatrix where
   --     o --- o --- o
   -- ```
   unfoldable pub H₃ : CoxeterMatrix (Fin 3)
-  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+  unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
       Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose Matrix.vec_cons
       Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap
   H₃ = record {
@@ -549,7 +549,7 @@ pub mod CoxeterMatrix where
         Matrix.of·
           !⟨ (!⟨ 1 ， 3 ， 2 ， 2 ⟩) ， (!⟨ 3 ， 1 ， 3 ， 2 ⟩) ， (!⟨ 2 ， 3 ， 1 ， 5 ⟩) ， (!⟨ 2 ， 2 ， 5 ， 1 ⟩) ⟩;
     is_symm' =
-        unfold DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction
+        unfold DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction
           Fin.induction-go Finset.univ List.of_fn List.pmap Matrix.of Matrix.transpose
           Matrix.vec_cons Multiset.attach Multiset.decidable_forall_multiset Multiset.pmap in
         of_decide-eq-true ⦃dp = Matrix.IsSymm.decidable _⦄ refl;

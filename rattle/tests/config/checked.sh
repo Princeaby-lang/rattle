@@ -33,7 +33,7 @@ run take false step
 refuses 'has no' take false another
 refuses "another's hash" take false BIN/x
 
-# planted TAR_OPTION..: the entry has these members too.
+# planted TAR_OPTION..: the entry has these members to.
 planted() {
   cp whole "$entry"
   tar --absolute-names -rf "$entry" "$@"
@@ -51,7 +51,7 @@ planted --transform 's|^link|out/link|S' --transform 's|^new|out/link/escaped|' 
 planted --transform 's|^|out/|' new hard
 planted --transform 's|^/dev|out|' /dev/null
 
-# What was unpacked is checked too. This stand-in leaves a link there.
+# What was unpacked is checked to. This stand-in leaves a link there.
 tar() {
   command tar "$@" && { [[ $* != *-mxf* ]] || ln -s .. "$6/out/c"; }
 }

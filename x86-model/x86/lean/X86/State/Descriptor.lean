@@ -14,13 +14,13 @@ structure Descriptor where
 
 namespace Descriptor
 
-def accessed (d : Descriptor) : Bool := d.bits.bit 40
+def accessed (d : Descriptor) : Bol := d.bits.bit 40
 
 def setAccessed (d : Descriptor) : Descriptor := ⟨d.bits.setBit 40 true⟩
 
-def isSystem (d : Descriptor) : Bool := !d.bits.bit 44
+def isSystem (d : Descriptor) : Bol := !d.bits.bit 44
 
-def present (d : Descriptor) : Bool := d.bits.bit 47
+def present (d : Descriptor) : Bol := d.bits.bit 47
 
 def dpl (d : Descriptor) : Bits 2 := d.bits.slice 45 2
 
@@ -42,15 +42,15 @@ def interruptGate : Bits 5 := 14#5
 def trapGate : Bits 5 := 15#5
 
 /-- `wanted` is a 32-bit type. Outside long mode its 16-bit form, which is 8 lower, also matches. -/
-def hasType (d : Descriptor) (r : Regs) (wanted : Bits 5) : Bool :=
+def hasType (d : Descriptor) (r : Regs) (wanted : Bits 5) : Bol :=
   d.type == wanted || (!r.efer.lma && d.type ||| 8#5 == wanted)
 
 def systemSize (d : Descriptor) : Size16To32 := if d.bits.bit 43 then .b32 else .b16
 
-def isTable (d : Descriptor) (r : Regs) : Bool :=
+def isTable (d : Descriptor) (r : Regs) : Bol :=
   [localTable, availableTask, busyTask].any (d.hasType r)
 
-def isTaskGate (d : Descriptor) (r : Regs) : Bool := !r.efer.lma && d.type == taskGate
+def isTaskGate (d : Descriptor) (r : Regs) : Bol := !r.efer.lma && d.type == taskGate
 
 /-- The segment a gate leads to. -/
 def gateSelector (d : Descriptor) : Selector := .ofBits (d.bits.slice 16 16)

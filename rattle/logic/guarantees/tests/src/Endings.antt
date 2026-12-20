@@ -11,7 +11,7 @@ from RattleGuarantees.Calls use calls_of, is_named
 from RattleGuarantees.Crates use CrateCode, all_code, link
 from RattleGuarantees.Guarantee use
     AfterEachCall, AnyIo, Claim, IsCorrect, IsExit, MayEndAs, NoIo, OfCalls, main_call
-from RattleGuarantees.Proofs.Endings use bad_ending, bad_trace
+from RattleGuarantees.Profs.Endings use bad_ending, bad_trace
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use
@@ -20,16 +20,16 @@ from RattleLanguage.Syntax use
     user_abort, with_storage, ◌⨾◌
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use Value
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use linux_calls
 from RattleMachine.Machine use
     MayEnd, Outcome, aborted, faulted, no_steps, returned, stopped, trace_of
 from RattleMachineTests.Build use at, fn, usual_limits, word, ◌≔◌
 from RattleMachineTests.Run use by_running, ending_from, first_memory, heap_is_full
 from RattleMachineTests.Script use no_scripts
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim
 from std.Option use none, some
@@ -70,7 +70,7 @@ abbrev writing_to : (file : ℕ) (bytes count : Local) → Statement
 writing_to file = transfer "write" file 1
 
 -- How these claims read a transfer. Its first argument is its file, and its result counts its bytes.
-abbrev is_on : (name : String) (file : ℕ) → Exchange → Bool
+abbrev is_on : (name : String) (file : ℕ) → Exchange → Bol
 is_on name file call =
     is_named name call.request.name && eqb (get_or call.request.arguments 0 0) file
 
@@ -142,10 +142,10 @@ the_mapping_failed =
     by_running maps_and_gives_up (no_scripts maps_and_gives_up) (main_call 0) [ (0, heap_is_full) ]
       (aborted heap_overflow, [ map_refused 4096 ]) refl
 
-abbrev limited_to : (Builtin → Bool) → Claim {0, 0}
+abbrev limited_to : (Builtin → Bol) → Claim {0, 0}
 limited_to may = record only_safe { limit = some λ operation. may operation ≡ true }
 
-abbrev spares_the_heap : Builtin → Bool
+abbrev spares_the_heap : Builtin → Bol
 spares_the_heap (operations.abort heap_overflow) = false
 spares_the_heap _ = true
 
@@ -157,7 +157,7 @@ a_banned_heap_abort correct =
         (its_run (aborted heap_overflow) [] refl))
       (λ never. absurd never) λ (may : false ≡ true). cc only may
 
-abbrev makes_no_call : Builtin → Bool
+abbrev makes_no_call : Builtin → Bol
 makes_no_call (operations.system_call _ _) = false
 makes_no_call _ = true
 
@@ -303,7 +303,7 @@ nothing_keeps_false _ correct =
     ∥∥₁_elim (correct.always (trace_of first) (first, first, starts, no_steps first, refl))
       (λ bad. absurd bad) λ bad. bad
 
-abbrev has_a_status : Outcome → Bool
+abbrev has_a_status : Outcome → Bol
 has_a_status (aborted _) = false
 has_a_status _ = true
 

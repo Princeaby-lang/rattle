@@ -16,12 +16,12 @@ from RattleDenotation.Program use Program
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use all, bind, is_some, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Constant, Constants, Static, aggregate_constant, function_constant, next_constant, no_constants,
     repeat_constant, scalar_constant, static_constant, table_constant
 from RattleLanguage.Target use address_space
-from RattleLanguage.Types use Concrete, Environment, instantiate, lookup
+from RattleLanguage.Types use Concrete, Environment, instantiate, lokup
 from RattleLanguage.Value use Callee, Value, Values, to_function, to_table, to_values, uninit
 from RattleLists.Cases use is_there
 from RattleMachine.Statics use
@@ -30,12 +30,12 @@ from RattleMachine.Statics use
 from RattleMemory.Memory use Memory, pointer_into
 from RattleMemory.Result use Result, done, ◌>>=◌
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
-abbrev pub is_done : {A : Type 0} → Result A → Bool
+abbrev pub is_done : {A : Type 0} → Result A → Bol
 is_done (done _) = true
 is_done _ = false
 
@@ -124,7 +124,7 @@ mod _ (program : Program) (is_wide : address_space program.declarations.target �
             Option.some (
               pointer_to (λ origin. to_function origin (callee arguments))
                 (placement.of_function item (callee arguments)).0) in
-        leads_after Moved (traverse (lookup context.environment) indices) (pointer old)
+        leads_after Moved (traverse (lokup context.environment) indices) (pointer old)
           (pointer new)
           λ arguments.
             moved _ _ (grind_qf only (is_wide, (new.of_function item (callee arguments)).1))
@@ -132,7 +132,7 @@ mod _ (program : Program) (is_wide : address_space program.declarations.target �
         let pointer = λ (placement : Placement program.declarations.target) (witness : Concrete).
           Option.some
             (pointer_to (λ origin. to_table origin witness) (placement.of_table item witness).0) in
-        leads_after Moved (lookup context.environment index) (pointer old) (pointer new)
+        leads_after Moved (lokup context.environment index) (pointer old) (pointer new)
           λ witness. moved _ _ (grind_qf only (is_wide, (new.of_table item witness).1))
     constant_moves (static_constant id offset) fit =
         let pointer = λ (placement : Placement program.declarations.target) (position : ℕ).
@@ -157,7 +157,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
   context_in environment = record { declarations = program.declarations; environment = environment }
 
   mod _ (contents : Static → Context → Layout → Option Bytes) where
-    abbrev has_contents : Static → Bool
+    abbrev has_contents : Static → Bol
     has_contents item = is_some (
         bind
           (instantiate program.declarations (record { parameter_count = 0; terms = item.terms }) [])

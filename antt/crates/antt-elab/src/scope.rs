@@ -4,7 +4,7 @@
 //! Scope checking (spec §3): names to binding sites, application sequences and left-hand
 //! sides through mixfix resolution (§2.4), patterns recognized, implicit structure kept
 //! syntactic — producing the [`crate::ast`] the elaborator consumes and the *resolution table* the
-//! editor tooling reads. It runs per declaration group, in file order: a group's names enter
+//! editor toling reads. It runs per declaration group, in file order: a group's names enter
 //! scope when the session that drives it has given them their ids (the [`Admit`] callback), by
 //! admitting the group or, ahead of that, by declaring them; so this module never sees the kernel.
 //!
@@ -60,7 +60,7 @@ const A_NESTED_ACTION: &str = "the nested action `";
 /// The maker of the name that stands for the value of an `open` line.
 const AN_OPEN: &str = "an `open`";
 
-pub(crate) fn names_an_opened_value(toks: &crate::token::Tokens, name: TokIx) -> bool {
+pub(crate) fn names_an_opened_value(toks: &crate::token::Tokens, name: TokIx) -> bol {
     toks.generated(name).is_some_and(|(_, g)| &*g.by == AN_OPEN)
 }
 
@@ -86,7 +86,7 @@ pub(crate) fn how_to_name_what_it_gave(name: &str, action: &str) -> String {
     )
 }
 
-/// A nested action `(← t)` that is lifted out of a statement ([`Scoper::do_from`]): the `◌>>=◌` that its block looked up, `t`, the variable that stands
+/// A nested action `(← t)` that is lifted out of a statement ([`Scoper::do_from`]): the `◌>>=◌` that its block loked up, `t`, the variable that stands
 /// in its place, and that place, brackets and all.
 struct Lift<'t> {
     op: Node,
@@ -96,7 +96,7 @@ struct Lift<'t> {
 }
 
 /// Why a module named `Prim.Native.X`, or like a child of that, is not to be had: every such name counts as a built-in module's
-/// ([`crate::session::is_builtin_module`]), so none is looked for as a file, whether or not an extension ships it.
+/// ([`crate::session::is_builtin_module`]), so none is loked for as a file, whether or not an extension ships it.
 pub(crate) const NO_EXTENSION_SHIPS_IT: &str = "a `Prim.Native.…` module belongs to a native extension, and this session was offered none that ships it (`antt --help` lists those that `--allow-native-ext` and the project file's \"native-extensions\" take)";
 
 /// The marks in front of a declaration ([`cst::Decl::Marked`]), as written.
@@ -104,7 +104,7 @@ pub(crate) const NO_EXTENSION_SHIPS_IT: &str = "a `Prim.Native.…` module belon
 struct Marks {
     /// not marked `pub`, and a declaration that could be: a signature, `data`, `record`, `ruleset`. (A block has
     /// no mark of its own, and what stands in it is marked one by one.)
-    private: bool,
+    private: bol,
     /// the word `pub`
     public: Option<TokIx>,
     /// the word `unfoldable`
@@ -136,7 +136,7 @@ impl Marks {
 #[derive(Clone, Debug)]
 enum Visible {
     Global(GlobalId),
-    /// a constructor, or the several that share the spelling: a lone one is held so too
+    /// a constructor, or the several that share the spelling: a lone one is held so to
     Cons(Vec<GlobalId>),
     /// a function of the enclosing clause's `where` block, by its signature's name token
     Where(TokIx),
@@ -199,18 +199,18 @@ struct Opened {
     /// [`FieldOpened::labels`]
     labels: Vec<String>,
     /// the name, and the fixity that is in force for it where it is, if one is ([`Scoped::opened`]); `None` if a front end lends it, or the name could not be
-    /// bound. (Of an `open` that was refused the name is listed too: the reader binds it, so it hides what is spelled like it. No text writes a field by it,
+    /// bound. (Of an `open` that was refused the name is listed to: the reader binds it, so it hides what is spelled like it. No text writes a field by it,
     /// since its value was not admitted.)
     written: Option<(String, Option<Fixity>)>,
     /// the value was not typed, so the field's fixity is not known: the `open` was refused or skipped, or this reading elaborates nothing
-    untyped: bool,
+    untyped: bol,
     /// the line stands in a `where` block, or has its list in a record's body
-    of_a_clause: bool,
+    of_a_clause: bol,
 }
 
 impl Opened {
     /// Whether the `*` of a record's line brought it: no list names it, so its token stands in no text.
-    fn came_by_a_star(&self, toks: &Tokens) -> bool {
+    fn came_by_a_star(&self, toks: &Tokens) -> bol {
         names_an_opened_value(toks, self.name)
     }
 
@@ -248,7 +248,7 @@ struct Frame<'a> {
     names: TextMap<String, Visible>,
     lines: layers::Lines<'a>,
     /// [`Frames::share`]: those that share a name, whether the text declares one of them, and those that stay hidden
-    shared: TextMap<String, (Vec<GlobalId>, bool, Vec<GlobalId>)>,
+    shared: TextMap<String, (Vec<GlobalId>, bol, Vec<GlobalId>)>,
     /// the named blocks of the scope that begins with it, by their numbers
     blocks: TextMap<&'a str, usize>,
     /// [`Frames::below`]
@@ -300,7 +300,7 @@ mod layers;
 /// what the innermost layer binding it says: a local (a module parameter with its block's fixity,
 /// another binder with none), else a pending member of the group, else the innermost block's
 /// binding, else the import. That is read here, when a name part is met, from the same
-/// structures name lookup reads; nothing is copied per sequence.
+/// structures name lokup reads; nothing is copied per sequence.
 struct OpsHere<'s, 't> {
     index: &'s OpIndex,
     watermark: std::cell::Cell<u32>,
@@ -327,23 +327,23 @@ enum Winner<'s, 't> {
 }
 
 impl<'s, 't> OpsHere<'s, 't> {
-    /// What the operator denotes here ([`OpsHere::look_up`], kept for the next call that asks the same).
+    /// What the operator denotes here ([`OpsHere::lok_up`], kept for the next call that asks the same).
     fn winner(&self, op: OpId) -> Winner<'s, 't> {
         let last = self.last.take().filter(|(asked, _)| *asked == op);
-        let found = last.map_or_else(|| self.look_up(op), |it| it.1);
+        let found = last.map_or_else(|| self.lok_up(op), |it| it.1);
         *self.last.borrow_mut() = Some((op, found.clone()));
         found
     }
 
-    /// Found layer by layer, in the order in which a name of that spelling is looked up: the locals
+    /// Found layer by layer, in the order in which a name of that spelling is loked up: the locals
     /// (only those below the watermark), then the pending members, then the frames, nearest first. It is
     /// not taken on the index's word: the index says which spellings are operators here, never what
     /// one of them denotes.
-    fn look_up(&self, op: OpId) -> Winner<'s, 't> {
+    fn lok_up(&self, op: OpId) -> Winner<'s, 't> {
         let name = self.index.name(op);
         if let Some((slot, l)) = self
             .locals
-            .lookup_among(name, self.watermark.get() as usize)
+            .lokup_among(name, self.watermark.get() as usize)
         {
             Winner::Local(slot, l)
         } else if let Some(p) = self.pending.named(name).next_back() {
@@ -397,7 +397,7 @@ impl<'s, 't> OpsHere<'s, 't> {
         }
     }
 
-    fn is_part(&self, text: &str) -> bool {
+    fn is_part(&self, text: &str) -> bol {
         self.index.is_part(text, self.watermark.get())
             || self.qualified.iter().any(|it| it.has_part(text))
     }
@@ -406,18 +406,18 @@ impl<'s, 't> OpsHere<'s, 't> {
         Some(&self.qualified[op.0.checked_sub(ops::QUALIFIED)? as usize])
     }
 
-    fn qualified_where(&self, is: impl Fn(&ops::Qualified) -> bool) -> impl Iterator<Item = OpId> {
+    fn qualified_where(&self, is: impl Fn(&ops::Qualified) -> bol) -> impl Iterator<Item = OpId> {
         let all = self.qualified.iter().zip(ops::QUALIFIED..);
         all.filter(move |it| is(it.0)).map(|it| OpId(it.1))
     }
 
-    fn sections_of(&self, text: &str) -> Vec<(OpId, Vec<bool>)> {
+    fn sections_of(&self, text: &str) -> Vec<(OpId, Vec<bol>)> {
         self.index.sections_of(text, self.watermark.get())
     }
 
     /// Whether a use of `op` could be read with some of its parts as names. `a_name(k)`: whether its k-th part could be a name. Yes if each part could, or is a part of another
-    /// operator too.
-    fn reads_without(&self, op: OpId, a_name: &dyn Fn(usize) -> bool) -> bool {
+    /// operator to.
+    fn reads_without(&self, op: OpId, a_name: &dyn Fn(usize) -> bol) -> bol {
         let parts = (self.index.pattern(op).iter()).filter_map(|p| match p {
             fixity::PatElem::Part(part) => Some(part),
             fixity::PatElem::Hole => None,
@@ -509,7 +509,7 @@ impl fixity::Operators for OpsHere<'_, '_> {
         }
     }
 
-    fn starting_with(&self, led: bool, part: &str) -> impl Iterator<Item = OpId> + '_ {
+    fn starting_with(&self, led: bol, part: &str) -> impl Iterator<Item = OpId> + '_ {
         let qualified = Vec::from_iter(self.qualified_where(|it| it.first() == (led, part)));
         (self.index.starting_with(led, part, self.watermark.get())).chain(qualified)
     }
@@ -550,9 +550,9 @@ struct HeaderLeaf {
     /// the module that it brought, by that module's own name
     brought: Option<String>,
     /// it is marked `pub` or `syntax`: it counts as used whoever names it
-    counts: bool,
+    counts: bol,
     /// it brings the right to unfold its item
-    unfolds: bool,
+    unfolds: bol,
     /// the first name of its path, if that was read in the scope of the module that this header heads, not among the libraries
     through: Option<Unmarked<'static>>,
 }
@@ -562,14 +562,14 @@ struct HeaderLeaf {
 struct Uses {
     /// the items that a name was resolved to, or that a binder's spelling could have meant
     items: std::cell::RefCell<crate::hash::Set<GlobalId>>,
-    /// the names of the text that were looked for among what the header brought
+    /// the names of the text that were loked for among what the header brought
     spellings: std::cell::RefCell<crate::hash::TextSet<String>>,
     /// the tokens that were read as parts of operators
     parts: std::cell::RefCell<crate::hash::TextSet<String>>,
     /// something of the text went unread: the contents of a probe behind a refusal, a term that a
     /// plug-in asked for and antt refused, or what the plug-in would have asked for had antt not refused it something ([`Scoper::a_plugin_was_refused`]).
     /// Or something is not written yet: the text has a hole, and what fills it may use any leaf
-    unread: std::cell::Cell<bool>,
+    unread: std::cell::Cell<bol>,
 }
 
 /// What [`Scoper::import_line`] reads: one module, and the name that the module itself gets here or the item that is taken from it.
@@ -581,8 +581,8 @@ struct ImportWords<'l> {
     qualifier: Option<ModuleWord<'l>>,
     using: Vec<ImportItem<'l>>,
     /// the line is marked `pub`, `unfoldable`
-    public: bool,
-    unfoldable: bool,
+    public: bol,
+    unfoldable: bol,
     /// [`Leaf::form`]
     form: Option<LeafForm>,
     /// [`Leaf::written`]
@@ -598,7 +598,7 @@ struct Applied {
     levels: Passes,
     at: Span,
     /// the leaf's own line applies it, and the path has not come to it yet
-    owed: std::cell::Cell<bool>,
+    owed: std::cell::Cell<bol>,
 }
 
 /// The leaves of a text's `use` lines, each with its line, by the name that it brings.
@@ -620,7 +620,7 @@ impl Applied {
 #[derive(Clone, Copy)]
 struct ImportItem<'l> {
     /// marked `syntax` (`crate::plugin::MARKER`)
-    syntax: bool,
+    syntax: bol,
     name: ImportWord<'l>,
     rename: Option<ImportWord<'l>>,
 }
@@ -644,9 +644,9 @@ struct InHand {
 /// How a signature binds a name ([`Scoper::bound_by_telescope`]).
 struct BoundSo {
     kind: crate::ast::BinderKind,
-    explicit_before: bool,
-    /// an earlier binder of the signature has the name too
-    again: bool,
+    explicit_before: bol,
+    /// an earlier binder of the signature has the name to
+    again: bol,
 }
 
 /// The spellings of which `name` may be antt's display with a suffix added. The display tells a variable from something else of its spelling by a suffix:
@@ -701,12 +701,12 @@ pub struct Covered {
     /// (Or the file's own module, for a named block of it.) In the first case `spelling` is the path up to the shared name, as it is written in a declaration, and from a library's name on for a `use` line; `at` is where the path stands
     pub through: Option<String>,
     /// that path is written behind `package`, which is no part of `spelling`
-    pub rooted: bool,
+    pub roted: bol,
 }
 
 /// Something in a module's header, or in a path of its text that goes by another module's header, that is likely not what its author meant. It is warned of and refuses nothing: no
 /// verdict and no exit status moves by it.
-/// (A leaf that nothing uses is warned of too, and is kept apart: [`Scoper::unused_leaves`].)
+/// (A leaf that nothing uses is warned of to, and is kept apart: [`Scoper::unused_leaves`].)
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum HeaderWarning {
@@ -732,7 +732,7 @@ impl HeaderWarning {
 
 /// Whether the item spelled `item` and the module named `module` are two things under ONE NAME, of which a module's table takes only one: a declaration beside a module
 /// that a line brings, an item beside a child module.
-pub(crate) fn takes_the_name(item: &str, module: &Unmarked<'_>) -> bool {
+pub(crate) fn takes_the_name(item: &str, module: &Unmarked<'_>) -> bol {
     Unmarked::of(item) == *module
 }
 
@@ -758,13 +758,13 @@ struct Leaf<'l> {
     /// [`ImportWords::settled`]
     settled: usize,
     /// marked `syntax`
-    syntax: bool,
+    syntax: bol,
     alias: Option<ImportWord<'l>>,
     /// where its last part stands
     at: Span,
     /// its line is marked `pub`, `unfoldable`
-    public: bool,
-    unfoldable: bool,
+    public: bol,
+    unfoldable: bol,
     /// Whether it brings a module or an item: a leaf that is written with no braces, `use a.b.c`, brings a module, and one that is written in braces an item.
     /// `None`: whatever the table has under the name: a line given as data that does not say.
     form: Option<LeafForm>,
@@ -836,11 +836,11 @@ pub struct Scoper<'a, 't> {
     whole: &'a Cst,
     /// [`Scoper::is_the_files_own`] of `whole`, once asked
     bound_in_the_file: std::cell::OnceCell<crate::hash::TextSet<&'a str>>,
-    /// what [`Scoper::may_miss_more`] has noted, for [`Admit::refused_too`]
+    /// what [`Scoper::may_miss_more`] has noted, for [`Admit::refused_to`]
     missed: Vec<(Span, ScopeError)>,
     free_names: Option<unbound::Free>,
     file: FileId,
-    globals: Looked<'a>,
+    globals: Loked<'a>,
     /// the modules an `import` here may name (see [`Available`]); empty in a session that reads
     /// one file, where any `import` is then "not found"
     available: Arc<LoadedModules>,
@@ -849,7 +849,7 @@ pub struct Scoper<'a, 't> {
     /// [`Scoper::with_mod_lines`]
     mod_lines: Option<Arc<crate::session::tree::ModLines>>,
     /// [`Scoper::read_once_with`]
-    read_once: bool,
+    read_once: bol,
     /// [`Scoper::with_mod_lines_for_the_leaves`]
     mod_lines_for_the_leaves: Option<Arc<crate::session::tree::ModLines>>,
     /// [`crate::session::Modules::mounts`]
@@ -859,7 +859,7 @@ pub struct Scoper<'a, 't> {
     /// [`Scoper::waits_on`]
     waits_on: Option<String>,
     /// of the leaf that was read last: whether it brought a module, and whether it brought an item ([`Self::use_line`])
-    leaf_brought: (bool, bool),
+    leaf_brought: (bol, bol),
     /// the names that cannot be used where the scoper stands, since the file is declaring them or a host refuses them, innermost last, each with
     /// why. A use of one is refused and told why, whatever else has that spelling (but for a constructor's name that other types share): an import's or the prelude's
     /// like-named thing is never meant in silence ([`Self::refuse_hidden`])
@@ -873,9 +873,9 @@ pub struct Scoper<'a, 't> {
     /// [`Self::left_sides`] of each of those functions
     left_sides: Vec<Option<SResult<LeftSides>>>,
     /// whether some `where` block of the text holds an `open` line
-    opens_in_a_clause: std::cell::OnceCell<bool>,
+    opens_in_a_clause: std::cell::OnceCell<bol>,
     /// the function or `mutual` block being read: whether it is private, and its sealing
-    in_hand: (bool, Sealing),
+    in_hand: (bol, Sealing),
     /// what the `unfolding` lines of the `module _` blocks around name, and how many of these a definition has taken already ([`Self::with_the_blocks_lines`])
     blocks_unfold: (Vec<(Span, GlobalId)>, usize),
     /// what this check has asked of other modules' tables
@@ -890,7 +890,7 @@ pub struct Scoper<'a, 't> {
     /// what the signatures of the file's private declarations name, for advice
     stated: crate::hash::Map<GlobalId, Vec<GlobalId>>,
     /// the declaration being read, a definition or a `mutual` block, is such a one
-    in_unfoldable: bool,
+    in_unfoldable: bol,
     /// the globs of the header's `use` lines that are still to be read, in written order ([`Self::read_the_globs`])
     globs: Vec<glob::Glob>,
     /// The refused leaves that do not stop the file ([`Self::may_be_gone_past`], [`Self::enter_refused_leaves`]): each with the token that names its row, the name that it would have brought, and its refusal.
@@ -904,9 +904,9 @@ pub struct Scoper<'a, 't> {
     /// the same of the dotted name that the walk has just read, whose place its reader is still to say ([`Self::module_path_read`])
     covered_by_the_walk: std::cell::RefCell<Option<Covered>>,
     /// the last walk down a dotted name ended at [`Self::sees_one_of_two`]
-    stopped_at_one_of_two: std::cell::Cell<bool>,
-    /// the modules that a leaf which brings an item passed by: the table that it took the item from has a row of the item's spelling that denotes a module. Of
-    /// each: that spelling, which is the item's name here too; the module's table; and the path by which the leaf's line leads to the module, from a library's name on. For the words
+    stopped_at_one_of_two: std::cell::Cell<bol>,
+    /// the modules that a leaf which brings an item passed by: the table that it tok the item from has a row of the item's spelling that denotes a module. Of
+    /// each: that spelling, which is the item's name here to; the module's table; and the path by which the leaf's line leads to the module, from a library's name on. For the words
     /// of a refusal ([`Self::the_way_to_a_module_of_that_name_which_has`])
     passed_by: Vec<(String, Arc<ModuleExports>, String)>,
     /// likewise the children, which make no row: the spelling and the path
@@ -921,27 +921,27 @@ pub struct Scoper<'a, 't> {
     /// what a name that is not in scope is told)
     taken_from: NamedTables,
     /// the header's lines that are read when the file's parameters are in scope, with their marks `pub` and `unfoldable`
-    waiting_lines: Vec<(&'a cst::UseDecl, (bool, bool))>,
+    waiting_lines: Vec<(&'a cst::UseDecl, (bol, bol))>,
     /// the empty groups of `use` lines whose paths are still to be read ([`Self::read_the_empty_groups`])
     empty_groups: Vec<cst::UseLeaf>,
     /// their refusals, which are told unless the file stops: then their modules may not have been fetched
     empty_groups_refused: Vec<ScopeError>,
     /// the header has been read
-    in_the_body: bool,
+    in_the_body: bol,
     /// the frame for which the line in hand brings its names
     lines_of: usize,
     in_force: late_lines::InForce,
     /// the text's constructors may share names with those of its header, which a host's do not
-    shares_names: bool,
+    shares_names: bol,
     /// the rows of the module's table that antt made ([`is_made`])
     made_rows: Vec<Import>,
     /// the path of the `use` line whose arguments are being read, and what stands for it
     head_of_a_line: Option<(TokIx, GlobalId, Passes)>,
     named: named::Blocks<'a, 't>,
     /// the last step of the last walk down a path was a row that is not `pub`
-    came_by_a_private_row: std::cell::Cell<bool>,
+    came_by_a_private_row: std::cell::Cell<bol>,
     /// a host's leaf is read by itself, before what it will give to a module is at hand
-    pub(crate) brings_nothing: bool,
+    pub(crate) brings_nothing: bol,
     /// the names for modules that lines have taken from rows that are not `pub`
     from_private_rows: Vec<Unmarked<'static>>,
     /// [`Ast::instances_told`] of the blocks; those of blocks that have ended may still be among them
@@ -953,7 +953,7 @@ pub struct Scoper<'a, 't> {
     /// the tables that were taken at levels, each with what [`Self::taken_at`] made of it
     views: std::cell::RefCell<Vec<(Arc<ModuleExports>, Arc<ModuleExports>)>>,
     /// this module's children, by its `mod` lines: the name's token, and whether the line is marked `pub`
-    children: Vec<(TokIx, bool)>,
+    children: Vec<(TokIx, bol)>,
     /// their names
     children_named: crate::hash::TextSet<String>,
     /// this module's children where they are given and not declared by `mod` lines ([`Self::with_given_children`])
@@ -975,11 +975,11 @@ pub struct Scoper<'a, 't> {
     /// off a clause), `block` (anonymous modules nest), and mixfix
     /// resolution ([`fixity::resolve`]), to which it is handed — since the descent is as deep as
     /// the program's nesting and runs before the kernel's own probes could fire; the walkers
-    /// over an application spine, which a flat `f x₁ … xₙ` makes n deep, are loops
+    /// over an application spine, which a flat `f x₁ … xₙ` makes n deep, are lops
     stack: antt_terms::StackBudget,
     /// inside a declaration that is not marked `pub`: every global
     /// entered meanwhile, admitted or not, is private
-    in_private: bool,
+    in_private: bol,
     /// the children that this file's `mod` lines declare and that cannot be had, each with why (the session asks the
     /// library): such a line is refused
     absent: Vec<(String, String)>,
@@ -991,14 +991,14 @@ pub struct Scoper<'a, 't> {
     /// this file's own module name, when it is one (messages)
     module_name: Option<String>,
     /// [`crate::plugin::PluginModule::keeps_its_imports`]
-    keeps_its_imports: bool,
+    keeps_its_imports: bol,
     /// where this file is several modules ([`Self::with_modules_begun`]): each with the number of its first row in the table of globals, in their order
     modules_begun: Vec<(u32, String)>,
     frames: Frames<'a>,
     /// the names every `open` of the file brought in so far, indexed by [`Visible::Opened`]
     opened: Vec<Opened>,
     /// the operators' spellings of the file and of its imports that share no name part with another of them, and have none that
-    /// begins with the opener of a plug-in's syntax, sorted ([`Self::operators_for_good`])
+    /// begins with the opener of a plug-in's syntax, sorted ([`Self::operators_for_god`])
     opened_alone: Vec<String>,
     /// the name parts of all those operators, sorted
     operator_parts: Vec<String>,
@@ -1032,12 +1032,12 @@ pub struct Scoper<'a, 't> {
     /// a block's frame names its number before its header is closed (asserted equal there)
     next_module: u32,
     /// reading a left-hand side: unbound names become pattern variables
-    pattern_mode: bool,
+    pattern_mode: bol,
     /// A record's fields are being read below an `open f use *`, and the session did not tell what that brings. So a name that nothing binds may be a field. This refusal is put into the tree
     /// for such a name, and is told if the record's own run finds no fault before it. Also set for the rest of a sequence whose operators this reading cannot resolve ([`Self::is_an_argument`]).
     names_may_be_lent: Option<ScopeError>,
     /// the session has told what some `open f use *` of a record's body brings
-    a_star_was_told: bool,
+    a_star_was_told: bol,
     /// The last option's word met in or right after a tactic's call with no numeral after it, which makes it an ordinary name: its place, the tactic as written, and
     /// the word. It is never cleared: only that word at that place matches it. If the name is not in scope, the refusal says what the option wants
     /// ([`Self::not_in_scope_at`]).
@@ -1048,11 +1048,11 @@ pub struct Scoper<'a, 't> {
     a_word_left_behind: Option<(Span, String)>,
     /// Whether a nested action `(← t)` that is met now can be lifted: the walk stands in the expression of a `do` statement, and has come there through
     /// nothing that binds or assumes anything ([`Self::statement_term`]).
-    may_lift: bool,
+    may_lift: bol,
     /// the names that go on behind a `do` block in the sequence that is resolved next
     behind_a_block: Vec<Span>,
     /// Whether the walk stands in a `do` block.
-    in_a_do_block: bool,
+    in_a_do_block: bol,
     /// While [`Self::may_lift`]: how many locals were in scope where the statement begins, and where its block begins.
     lift_from: (usize, usize),
     /// The nested actions met so far in the statements that are being read, in the order in which they run.
@@ -1060,15 +1060,15 @@ pub struct Scoper<'a, 't> {
     /// the operators written behind a module in the open sequences, and where the innermost one's begin
     qualified: (Vec<ops::Qualified>, usize),
     /// inside a `mutual` block: data sorts and constructors stay pending after their declaration
-    in_mutual: bool,
+    in_mutual: bol,
     /// the group's names were checked fresh (and made pending) by `mutual` already
-    skip_fresh: bool,
+    skip_fresh: bol,
     /// the name at which [`Self::check_fresh_in_its_block`] last found a block's name declared again
     declared_again: std::cell::Cell<Option<TokIx>>,
     /// each `x as y` of a record type so far, label and binder, for the refusal of a label that is used in the binder's place
     labels_before_as: Vec<(TokIx, TokIx)>,
     /// [`Admit::brought`] has been called, or is not to be: [`Scoper::telling_what_it_brings`]. So it is false only in a file's header.
-    header_told: bool,
+    header_told: bol,
     /// the spellings that [`Admit::header_brings`] was told, sorted: the first segments of what [`Admit::brought`] was told are among them
     brought: Vec<String>,
     /// those of [`Self::brought`] that a binder has bound since the last group was handed over ([`Admit::rebinds`])
@@ -1080,7 +1080,7 @@ pub struct Scoper<'a, 't> {
     /// Pattern variables of that group that may be warned of if nothing uses them: each with the definition that it hides, if any, and with how many rows
     /// `resolutions` had where it was bound.
     if_unused: Vec<(String, Span, Option<GlobalId>, usize)>,
-    /// the tables from which lines took definitions marked `pattern`
+    /// the tables from which lines tok definitions marked `pattern`
     marked: Vec<Arc<ModuleExports>>,
     /// [`Self::marked_here`]
     marked_here: std::cell::OnceCell<Vec<TokIx>>,
@@ -1088,7 +1088,7 @@ pub struct Scoper<'a, 't> {
     /// that is offered to the session and has a report ([`Self::offering_an_open`]), since a telescope has none of its own
     noted_by_a_telescope: Vec<PatternRead>,
     /// the group that is being offered is that of an `open` line whose value is a name: it declares nothing, and has no report if it is admitted
-    offering_an_open: bool,
+    offering_an_open: bol,
     /// of the last `ruleset` whose list is one name: where the name stands, and what it means
     pub(crate) last_listed: Option<(Span, Head)>,
     resolutions: Vec<Resolution>,
@@ -1100,7 +1100,7 @@ pub struct Scoper<'a, 't> {
     /// counted limit would be a second limit that trips at another depth.
     builder: crate::build::Builder<'t>,
     /// the group being scoped: its arena is where every node goes, written straight into it by
-    /// `build.rs`'s crate-private `raw_*` methods ("the scope checker's doors" there) until each
+    /// `build.rs`'s crate-private `raw_*` methods ("the scope checker's dors" there) until each
     /// kind of node moves onto the builder's public formers. `None` outside any group
     group: Option<crate::build::Group<'t>>,
     /// the plug-ins of the session ([`Scoper::with_plugins`])
@@ -1117,10 +1117,10 @@ pub struct Scoper<'a, 't> {
     /// how many uses of imported syntax are being built now. A use may stand in a term that the
     /// plug-in of another use asked for ([`Scoper::syntax_term`]), so it can be more than one
     uses_at_work: u32,
-    /// how many uses of imported syntax have been met so far, refused ones too ([`Scoper::a_probes_contents`])
+    /// how many uses of imported syntax have been met so far, refused ones to ([`Scoper::a_probes_contents`])
     uses_met: u64,
     /// while uses are being built: the report of the first of them that was found to have misused the
-    /// group, or to have left another in its place. Every use around that one is refused with it too
+    /// group, or to have left another in its place. Every use around that one is refused with it to
     /// ([`Scoper::syntax_use`])
     use_at_fault: Option<ScopeError>,
     /// a refusal that the plug-in of the use in hand was told and may not drop ([`crate::plugin::Refusal::sticks`])
@@ -1129,30 +1129,30 @@ pub struct Scoper<'a, 't> {
     leaves: Vec<HeaderLeaf>,
     uses: Uses,
     /// [`Scoper::reading_on`]
-    reads_on: bool,
+    reads_on: bol,
     /// [`Scoper::passing_over_what_is_known`]: the words that have been read. `None`: nothing is passed over, as from the first `use` line in the body on
     known: Option<TextSet<&'a str>>,
-    passed_over: bool,
+    passed_over: bol,
     /// how many calls of tactics have been read
     calls_read: usize,
     /// [`Scoper::may_have_read_less`]
-    refused_a_grouping: bool,
+    refused_a_grouping: bol,
     /// [`Scoper::refused_a_line`]
-    refused_a_line: bool,
+    refused_a_line: bol,
     /// A reading that elaborates nothing is reading a probe's contents, and not a term that a plug-in has asked for inside them ([`Scoper::reading_on`],
     /// [`Scoper::a_probes_contents`]): [`Scoper::passes_a_grouping`] goes by it.
-    passes_unknown_members: bool,
+    passes_unknown_members: bol,
     /// a probe's contents are being read ([`Scoper::a_probes_contents`]), or the words below a `*`
-    in_a_probe: bool,
+    in_a_probe: bol,
     /// in a reading that goes on: the refusals that it has gone on past, in order, less those that a plug-in has been told of
     /// ([`Scoper::syntax_term`])
     refusals_passed: Vec<ScopeError>,
     /// it has gone on past some refusal ([`Scoper::has_gone_on`])
-    went_on: bool,
+    went_on: bol,
     /// it has met a limit, perhaps one that a plug-in was told of and dropped ([`Scoper::met_a_limit`])
-    at_a_limit: bool,
+    at_a_limit: bol,
     /// in a reading that goes on: some plug-in was found at fault ([`Scoper::syntax_use`]), so it goes on past nothing more
-    a_plugin_was_at_fault: bool,
+    a_plugin_was_at_fault: bol,
     /// the text's line map, for what is lexed after the text was: its owner's
     /// ([`Scoper::with_lines`]), or else made when the first term inside a body is read
     lines: (
@@ -1276,13 +1276,13 @@ impl NamedTables {
         self.tables.get(name.characters())
     }
 
-    pub(crate) fn has(&self, name: &Unmarked<'_>) -> bool {
+    pub(crate) fn has(&self, name: &Unmarked<'_>) -> bol {
         self.tables.contains_key(name.characters())
     }
 
-    /// Whether `look` holds of some table, given with the characters of its name.
-    pub(crate) fn any(&self, look: impl Fn(&str, &Arc<ModuleExports>) -> bool) -> bool {
-        self.tables.any(|name, table| look(name, table))
+    /// Whether `lok` holds of some table, given with the characters of its name.
+    pub(crate) fn any(&self, lok: impl Fn(&str, &Arc<ModuleExports>) -> bol) -> bol {
+        self.tables.any(|name, table| lok(name, table))
     }
 
     /// In the order of the names.
@@ -1303,7 +1303,7 @@ impl NamedTables {
     pub(crate) fn enter(&mut self, name: &Unmarked<'_>, table: Arc<ModuleExports>) {
         let name = name.characters();
         let module = table.module.clone();
-        // (the module that it stood for may have lost its least or only name)
+        // (the module that it stod for may have lost its least or only name)
         if let Some(was) = self.tables.insert(name.to_string(), table)
             && was.module != module
         {
@@ -1385,7 +1385,7 @@ impl<'a, 't> Scoper<'a, 't> {
             missed: Vec::new(),
             free_names: None,
             file,
-            globals: Looked::new(globals),
+            globals: Loked::new(globals),
             available: Arc::new(LoadedModules::default()),
             mentioned: None,
             mod_lines: None,
@@ -1569,8 +1569,8 @@ impl<'a, 't> Scoper<'a, 't> {
             true => Came::Unasked,
             false => Came::Asked,
         };
-        let looks = self.globals.looks();
-        let data_type_of = |g: GlobalId| match looks.get(g).kind {
+        let loks = self.globals.loks();
+        let data_type_of = |g: GlobalId| match loks.get(g).kind {
             GlobalKind::Con { sort } => Some(sort),
             _ => None,
         };
@@ -1656,7 +1656,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// [`antt_text::show::Mounts::cover`], noted likewise.
-    fn a_mount_lies_on(&self, whole: &str) -> bool {
+    fn a_mount_lies_on(&self, whole: &str) -> bol {
         let covered = self.mounts.cover(whole);
         if !self.mounts.is_empty() {
             let asked = AskedOutside::Covered(whole.into(), covered);
@@ -1685,7 +1685,7 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    fn is_a_plugins(&self) -> bool {
+    fn is_a_plugins(&self) -> bol {
         (self.module_name.as_deref()).is_some_and(|module| self.plugins.of_module(module).is_some())
     }
 
@@ -1750,34 +1750,34 @@ impl<'a, 't> Scoper<'a, 't> {
         self
     }
 
-    pub(crate) fn has_passed_over(&self) -> bool {
+    pub(crate) fn has_passed_over(&self) -> bol {
         self.passed_over
     }
 
     /// Whether this reading has gone on past a refusal ([`Scoper::reading_on`]).
-    pub(crate) fn has_gone_on(&self) -> bool {
+    pub(crate) fn has_gone_on(&self) -> bol {
         self.went_on
     }
 
     /// Whether this check has refused how the operators of some term group, or has left text unread where it knew what the `*` of a record's `open` line brings. Both can hang on the type of an
     /// opened value, so a reading that elaborates nothing may have read on.
-    pub(crate) fn may_have_read_less(&self) -> bool {
+    pub(crate) fn may_have_read_less(&self) -> bol {
         self.refused_a_grouping
             || self.refused_a_line
             || self.a_star_was_told && self.uses.unread.get()
     }
 
     /// Whether this check has refused a `use`, `open` or `mod` line among declarations. A reading that goes on may have taken it, and so read the names below otherwise.
-    pub(crate) fn refused_a_line(&self) -> bool {
+    pub(crate) fn refused_a_line(&self) -> bol {
         self.refused_a_line
     }
 
     /// Whether this reading, one that goes on, has met a limit anywhere. A reading with other frames may then read more than this one has.
-    pub(crate) fn met_a_limit(&self) -> bool {
+    pub(crate) fn met_a_limit(&self) -> bol {
         self.at_a_limit
     }
 
-    /// The modules that the lines read so far took something from, or brought: each by the name written, with its table as this file sees it.
+    /// The modules that the lines read so far tok something from, or brought: each by the name written, with its table as this file sees it.
     pub(crate) fn taken_from(&self) -> impl Iterator<Item = (Unmarked<'_>, &Arc<ModuleExports>)> {
         self.taken_from.sorted()
     }
@@ -1875,15 +1875,15 @@ impl<'a, 't> Scoper<'a, 't> {
         self
     }
 
-    pub(crate) fn keeping_its_imports(mut self, keeps: bool) -> Self {
+    pub(crate) fn keeping_its_imports(mut self, keeps: bol) -> Self {
         self.keeps_its_imports = keeps;
         self
     }
 
-    /// What this check has looked at in the session's table of globals so far ([`Looks`]), be it in a header, in a group, or in a term that was then
+    /// What this check has loked at in the session's table of globals so far ([`Loks`]), be it in a header, in a group, or in a term that was then
     /// refused. No table's hash covers what lies inside an item (the field `f` of `R` for `use M.{R.f}` and for `open r use {f}`), and no
-    /// declaration need name what was looked at, so a checked file needs a read of each.
-    pub(crate) fn looked_at(&self) -> &LookedAt {
+    /// declaration need name what was loked at, so a checked file needs a read of each.
+    pub(crate) fn loked_at(&self) -> &LokedAt {
         self.globals.marks()
     }
 
@@ -1905,7 +1905,7 @@ impl<'a, 't> Scoper<'a, 't> {
         self.asked.paths()
     }
 
-    /// The rows that were asked for so far and have not been looked up; the list is empty afterward.
+    /// The rows that were asked for so far and have not been loked up; the list is empty afterward.
     pub(crate) fn missed(&self) -> Vec<Missed> {
         self.asked.missed.take()
     }
@@ -1922,7 +1922,7 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    /// The name `name` of the text was looked for among what the header brought ([`Scoper::is_a_spare_name`]).
+    /// The name `name` of the text was loked for among what the header brought ([`Scoper::is_a_spare_name`]).
     fn uses_the_spelling(&self, name: &str) {
         if !self.uses.spellings.borrow().contains(name) {
             self.uses.spellings.borrow_mut().insert(name.to_string());
@@ -1948,12 +1948,12 @@ impl<'a, 't> Scoper<'a, 't> {
     /// - if the reading of a name began at the name that it brought, or stepped into the module that it brought, or a plug-in asked for that module's table;
     /// - if its name begins the path of another leaf that is used;
     /// - if the reading of a name stepped into the module that its path begins with, it is the first such leaf, and none of them is used otherwise: that module's table is at hand, and
-    ///   seen as this file sees it, because a line names it. So if that table is what says that a member of a `pub ruleset` is `pub`. Under a plug-in's root every leaf whose path begins with that module is used: the
+    ///   seen as this file sees it, because a line names it. So if that table is what says that a member of a `pub ruleset` is `pub`. Under a plug-in's rot every leaf whose path begins with that module is used: the
     ///   plug-in may build that module by what the lines ask of it.
     ///
     /// Every leaf counts as used that is marked `pub` or `syntax`, or joins a row that another line marks `pub`. So does every leaf
     /// - of a module that has a child: the modules below may name what this one's lines bring, and have their turns after it;
-    /// - of a module under a plug-in's root, unless it keeps its imports ([`crate::plugin::PluginModule::keeps_its_imports`]): its lines are what the plug-in's syntax may reach, wherever that is used, and what a module that the plug-in fills may cite through it
+    /// - of a module under a plug-in's rot, unless it keeps its imports ([`crate::plugin::PluginModule::keeps_its_imports`]): its lines are what the plug-in's syntax may reach, wherever that is used, and what a module that the plug-in fills may cite through it
     ///   as a stated import, syntax or none (`crate::session::entry`, `MayCite::reached_by`);
     /// - of a text of which something went unread, or which has a hole.
     pub(crate) fn unused_leaves(&self) -> Vec<Span> {
@@ -1995,7 +1995,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Of each leaf, whether it is used: `used` says so, or its name begins the path of a used leaf.
-    fn with_the_leaves_gone_through(&self, mut used: Vec<bool>) -> Vec<bool> {
+    fn with_the_leaves_gone_through(&self, mut used: Vec<bol>) -> Vec<bol> {
         let mut to_follow: Vec<usize> = (0..used.len()).filter(|&k| used[k]).collect();
         while let Some(k) = to_follow.pop() {
             let Some(name) = &self.leaves[k].through else {
@@ -2023,14 +2023,14 @@ impl<'a, 't> Scoper<'a, 't> {
         used
     }
 
-    /// Whether the reading of the text has used what the leaf brought, or under a plug-in's root stepped into the module that its path begins with ([`Scoper::unused_leaves`]). `used`: [`Scoper::items_used`].
-    fn has_used(&self, leaf: &HeaderLeaf, used: &crate::hash::Set<GlobalId>) -> bool {
+    /// Whether the reading of the text has used what the leaf brought, or under a plug-in's rot stepped into the module that its path begins with ([`Scoper::unused_leaves`]). `used`: [`Scoper::items_used`].
+    fn has_used(&self, leaf: &HeaderLeaf, used: &crate::hash::Set<GlobalId>) -> bol {
         let stepped_into = self.asked.stepped_into.borrow();
         #[expect(
             clippy::disallowed_methods,
             reason = "the ids are of rows that the header's lines asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         (leaf.items.iter().any(|g| used.contains(g)) && !self.is_a_spare_name(leaf))
             || leaf.items.iter().any(|g| said.is_an_instance(*g))
             || (leaf.brought.as_ref()).is_some_and(|module| stepped_into.contains(module))
@@ -2038,7 +2038,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the text never writes the name that `leaf` brings, and has each of its items, with as much right to unfold it, under a name that it does write.
-    fn is_a_spare_name(&self, leaf: &HeaderLeaf) -> bool {
+    fn is_a_spare_name(&self, leaf: &HeaderLeaf) -> bol {
         let (names, parts) = (self.uses.spellings.borrow(), self.uses.parts.borrow());
         let written = |leaf: &HeaderLeaf| {
             names.contains(&leaf.name)
@@ -2168,7 +2168,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the comment above says where the ids came from"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         let namespaces = (names.iter().map(|i| i.global))
             .filter(|g| said.has_members(*g))
             .collect();
@@ -2262,7 +2262,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the comment above says where the ids came from"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         out.sort_by_cached_key(|i| {
             let file = self.globals.file_of(i.global);
             let own = file == self.file;
@@ -2311,14 +2311,14 @@ impl<'a, 't> Scoper<'a, 't> {
     #[inline]
     fn probe(&self, span: Span) -> SResult<()> {
         if self.stack.exhausted() {
-            return Err(self.too_deep(span));
+            return Err(self.to_deep(span));
         }
         Ok(())
     }
 
     #[cold]
     #[inline(never)]
-    fn too_deep(&self, span: Span) -> ScopeError {
+    fn to_deep(&self, span: Span) -> ScopeError {
         ScopeError {
             span,
             message: format!(
@@ -2392,7 +2392,7 @@ impl<'a, 't> Scoper<'a, 't> {
     fn new_group(
         &mut self,
         own: Option<&cst::LevelParams>,
-        blocks: bool,
+        blocks: bol,
     ) -> crate::build::Group<'t> {
         let names = self.level_names(own, true);
         let mods: Vec<&crate::build::Module<'t>> = if blocks {
@@ -2423,7 +2423,7 @@ impl<'a, 't> Scoper<'a, 't> {
     fn level_names(
         &self,
         own: Option<&cst::LevelParams>,
-        in_force: bool,
+        in_force: bol,
     ) -> Vec<crate::names::NameRef<'t>> {
         (self.levels.iter().copied())
             .filter(|_| in_force)
@@ -2436,7 +2436,7 @@ impl<'a, 't> Scoper<'a, 't> {
         Toks::new(self.src, self.toks)
     }
 
-    fn is_name_tok(&self, t: TokIx) -> bool {
+    fn is_name_tok(&self, t: TokIx) -> bol {
         self.toks.kind(t) == TokKind::Name
     }
 
@@ -2486,7 +2486,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The name a declaration is about to introduce must be fresh in its block: not declared
     /// there already, not pending, not a parameter of the module whose body this block is, and
     /// a usable name.
-    fn check_fresh(&self, tok: TokIx, as_con: bool) -> SResult<()> {
+    fn check_fresh(&self, tok: TokIx, as_con: bol) -> SResult<()> {
         let row_for = RowFor::Declaration(self.text(tok));
         self.check_fresh_for(row_for, tok, as_con)
     }
@@ -2497,7 +2497,7 @@ impl<'a, 't> Scoper<'a, 't> {
         self.check_fresh_for(RowFor::Definition(name), tok, false)
     }
 
-    fn check_fresh_for(&self, row_for: RowFor<'_>, tok: TokIx, as_con: bool) -> SResult<()> {
+    fn check_fresh_for(&self, row_for: RowFor<'_>, tok: TokIx, as_con: bol) -> SResult<()> {
         let name = self.text(tok);
         // what the header made a row of this module's table: a top-level declaration would be a second row of that
         // spelling (but for a name that constructors share)
@@ -2554,11 +2554,11 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// [`Self::check_fresh`] without the test against the rows that the header made. An `opened` name may also hide what the own line of a named block further out has brought.
-    fn check_fresh_in_its_block(&self, tok: TokIx, as_con: bool, opened: bool) -> SResult<()> {
+    fn check_fresh_in_its_block(&self, tok: TokIx, as_con: bol, opened: bol) -> SResult<()> {
         let name = self.text(tok);
         self.check_usable(tok)?;
         let frame = self.frames.last().expect("a frame");
-        // a module's names join the enclosing block, so they must be fresh there too
+        // a module's names join the enclosing block, so they must be fresh there to
         let shares = |f: &Frame<'_>| {
             let plain = !f.lines.hide.iter().any(|it| it == name);
             as_con && plain && matches!(f.lines.imports.denotes(name), Some(Visible::Cons(_)))
@@ -2649,7 +2649,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// [`Self::declare`], of a row that no text declares. `open`: it is a definition that unfolds everywhere.
-    pub(crate) fn declare_given(&mut self, g: GlobalId, open: bool) -> Result<(), String> {
+    pub(crate) fn declare_given(&mut self, g: GlobalId, open: bol) -> Result<(), String> {
         let row = self.globals.get(g);
         let v = match row.kind {
             GlobalKind::Con { .. } => Visible::Cons(vec![g]),
@@ -2674,25 +2674,25 @@ impl<'a, 't> Scoper<'a, 't> {
         self.pending.truncate(n, &mut self.ops);
     }
 
-    // ---- lookup
+    // ---- lokup
 
-    fn lookup_local(&self, name: &str) -> Option<(usize, &Local<'t>)> {
-        self.locals.lookup(name)
+    fn lokup_local(&self, name: &str) -> Option<(usize, &Local<'t>)> {
+        self.locals.lokup(name)
     }
 
-    fn lookup_pending(&self, name: &str) -> Option<&Pending> {
+    fn lokup_pending(&self, name: &str) -> Option<&Pending> {
         self.pending.named(name).next_back()
     }
 
     /// What `name` means, if the text has bound it.
-    fn lookup_blocks(&self, name: &str) -> Option<Visible> {
+    fn lokup_blocks(&self, name: &str) -> Option<Visible> {
         self.frames.innermost(name).map(|it| it.it.into_owned())
     }
 
     /// What `name` means by the frames, nearest first. What is found counts as used
-    /// ([`Scoper::unused_leaves`]). It is noted here, at the one look-up, so that no reader of names can pass it by: whoever only looks for the
-    /// words of a refusal marks too. That costs a warning at most, in a text that is refused anyway.
-    fn lookup_frames(&self, name: &str) -> Option<Visible> {
+    /// ([`Scoper::unused_leaves`]). It is noted here, at the one lok-up, so that no reader of names can pass it by: whoever only loks for the
+    /// words of a refusal marks to. That costs a warning at most, in a text that is refused anyway.
+    fn lokup_frames(&self, name: &str) -> Option<Visible> {
         let found = (self.frames.means(name)).filter(|it| it.own || !self.is_lent_alone(name));
         if (found.as_ref()).is_some_and(|it| !it.own || matches!(*it.it, Visible::Cons(_))) {
             self.uses_the_spelling(name);
@@ -2714,10 +2714,10 @@ impl<'a, 't> Scoper<'a, 't> {
         reason = "the id is of a row that a line asked a table for, or of the prelude's, which moves only with the build"
     )]
     fn type_of(&self, it: &Meant<'_>) -> Option<GlobalId> {
-        let looks = self.globals.looks();
+        let loks = self.globals.loks();
         match *it.it {
-            Visible::Global(g) if it.own => looks.is_namespace(g).then_some(g),
-            Visible::Global(g) => looks.as_its_table_says().has_members(g).then_some(g),
+            Visible::Global(g) if it.own => loks.is_namespace(g).then_some(g),
+            Visible::Global(g) => loks.as_its_table_says().has_members(g).then_some(g),
             _ => None,
         }
     }
@@ -2746,10 +2746,10 @@ impl<'a, 't> Scoper<'a, 't> {
     /// [`Self::global_res_kind`] of a name on a `use` line, with no mark: the resolution table is for an editor alone.
     #[expect(
         clippy::disallowed_methods,
-        reason = "through the door that leaves no mark: an editor's color"
+        reason = "through the dor that leaves no mark: an editor's color"
     )]
     fn res_kind_for_the_editor(&self, g: GlobalId) -> ResKind {
-        Self::res_kind(self.globals.looks().for_words_and_the_editor().get(g).kind)
+        Self::res_kind(self.globals.loks().for_words_and_the_editor().get(g).kind)
     }
 
     fn res_kind(kind: GlobalKind) -> ResKind {
@@ -2784,7 +2784,7 @@ struct WordsBelow {
     unknown: Vec<(String, usize)>,
     /// a use of imported syntax, which may name anything
     syntax: Option<usize>,
-    /// the names that they bind, their own and those of their lists too
+    /// the names that they bind, their own and those of their lists to
     bound: TextMap<String, usize>,
     /// the parts of the operators among those
     parts: TextMap<String, usize>,
@@ -2813,7 +2813,7 @@ impl WordsBelow {
         }
     }
 
-    fn is_below(&self, last: Option<&usize>) -> bool {
+    fn is_below(&self, last: Option<&usize>) -> bol {
         last.is_some_and(|last| *last <= self.left)
     }
 }
@@ -2840,7 +2840,7 @@ macro_rules! shared_names {
     };
     ($group:expr, $terms:ident, $definitions:expr, $binds:expr, $passes:expr) => {{
         let (mut found, mut heads, mut args) = (Vec::new(), Vec::new(), Vec::new());
-        // (loops: groups and patterns nest as deep as a text likes)
+        // (lops: groups and patterns nest as deep as a text likes)
         let mut todo = vec![$group];
         while let Some(Scoped { ast, kind, .. }) = todo.pop() {
             for tm in ast.$terms() {
@@ -2876,7 +2876,7 @@ macro_rules! shared_names {
             }
         }
         let mut todo = Vec::new();
-        loop {
+        lop {
             for arg in args.drain(..) {
                 match arg {
                     ArgPat::Named(x, Pat::Var(y)) if x.tok == *y => $binds(*y, BoundBy::Pun),
@@ -2924,7 +2924,7 @@ impl Scoped {
     /// another of them.
     pub(crate) fn what_antt_read(&self) -> Vec<Span> {
         let mut read = Vec::new();
-        // (a loop: groups nest as deep as a text likes)
+        // (a lop: groups nest as deep as a text likes)
         let mut todo = vec![self];
         while let Some(group) = todo.pop() {
             read.extend(group.ast.read_by_antt().into_iter().flatten());
@@ -2945,7 +2945,7 @@ impl Scoped {
     /// number. It is read off the text, so it does not hang on which holes the elaborator comes to, or how often.
     pub(crate) fn holes(&self, tk: Toks<'_>) -> crate::elab::meta::HolesOfTheText {
         let mut holes = Vec::new();
-        // (a loop: groups nest as deep as a text likes)
+        // (a lop: groups nest as deep as a text likes)
         let mut todo = vec![self];
         while let Some(group) = todo.pop() {
             for node in (0..group.ast.len() as u32).map(TmRef) {
@@ -2967,31 +2967,31 @@ impl Scoped {
     }
 
     /// The terms from which all that it holds is reached; not those of the groups below it.
-    pub(crate) fn roots(&self) -> Vec<TmRef> {
+    pub(crate) fn rots(&self) -> Vec<TmRef> {
         let types = |binders: &[Binder]| binders.iter().map(|b| b.ty).collect::<Vec<_>>();
-        let mut roots: Vec<TmRef> = self.modules.iter().flat_map(|m| types(&m.1)).collect();
+        let mut rots: Vec<TmRef> = self.modules.iter().flat_map(|m| types(&m.1)).collect();
         match &self.kind {
             ScopedKind::Function { ty, clauses, .. } => {
-                roots.extend(clauses.iter().map(|c| c.body).chain([*ty]));
+                rots.extend(clauses.iter().map(|c| c.body).chain([*ty]));
             }
             ScopedKind::Data(d) => {
-                roots.extend(types(&d.params));
-                roots.extend(d.cons.iter().map(|c| c.ty).chain([d.ty]));
+                rots.extend(types(&d.params));
+                rots.extend(d.cons.iter().map(|c| c.ty).chain([d.ty]));
             }
             ScopedKind::Record(r) => {
-                roots.extend(types(&r.params));
-                roots.extend(r.fields.iter().map(|f| f.1).chain([r.ty]));
+                rots.extend(types(&r.params));
+                rots.extend(r.fields.iter().map(|f| f.1).chain([r.ty]));
             }
             ScopedKind::Open { openee: t, .. } | ScopedKind::Ruleset { list: t, .. } => {
-                roots.push(*t);
+                rots.push(*t);
             }
             ScopedKind::Mutual(_) => {}
         }
-        roots
+        rots
     }
 
     /// Each call of a tactic in it or below it: the declaration, the tactic's row, [`crate::session::TacticCall::in_an_abstract_body`], and the place of the name.
-    pub(crate) fn tactic_calls(&self) -> Vec<(&Scoped, GlobalId, bool, Span)> {
+    pub(crate) fn tactic_calls(&self) -> Vec<(&Scoped, GlobalId, bol, Span)> {
         let is_abstract = self.sealing.opaque && !self.sealing.unfoldable;
         let mut out = Vec::new();
         // (a group, the declaration that it counts for, and whether it is a part of that one's body)
@@ -3001,9 +3001,9 @@ impl Scoped {
                 ScopedKind::Function { clauses, .. } => clauses.iter().map(|c| c.body).collect(),
                 _ => Set::default(),
             };
-            for root in group.roots() {
-                let shut = is_abstract && (inside || bodies.contains(&root));
-                let mut terms = vec![root];
+            for rot in group.rots() {
+                let shut = is_abstract && (inside || bodies.contains(&rot));
+                let mut terms = vec![rot];
                 while let Some(t) = terms.pop() {
                     if let Tm::Tactic {
                         tactic, name_at, ..
@@ -3124,7 +3124,7 @@ impl Scoped {
     /// function's name; a data declaration's sort, then its constructors; a record, then its fields; a ruleset's name; the value that an
     /// `open` line defines; a `mutual` block member by member. `declare` enters a name and answers with its id, which the kinds of a sort's constructors and of a record's fields hold.
     pub fn declares(&self, declare: &mut dyn FnMut(TokIx, GlobalKind) -> GlobalId) {
-        // (a loop: a `mutual` block's members are groups)
+        // (a lop: a `mutual` block's members are groups)
         let mut todo = vec![self];
         while let Some(group) = todo.pop() {
             match &group.kind {

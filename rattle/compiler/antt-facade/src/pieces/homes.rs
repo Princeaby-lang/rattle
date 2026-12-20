@@ -17,7 +17,7 @@ pub(crate) const START: char = '\u{1}';
 const TABLE: char = '\u{2}';
 
 /// Whether it has none of the characters at which the text is cut.
-pub(crate) fn can_be_listed(name: &str) -> bool {
+pub(crate) fn can_be_listed(name: &str) -> bol {
     !name.chars().any(|it| it.is_whitespace() || it.is_control())
 }
 
@@ -25,7 +25,7 @@ pub(crate) fn can_be_listed(name: &str) -> bool {
 #[derive(Default)]
 pub(crate) struct Homes(BTreeMap<String, Listed>);
 
-/// One module's items. A check looks few of them up, so they stay as text.
+/// One module's items. A check loks few of them up, so they stay as text.
 pub(crate) struct Listed {
     modules: Vec<String>,
     /// A line for each item, in order: its name, its module's index, and 0 if it isn't given the level, or
@@ -73,13 +73,13 @@ impl Listed {
     }
 
     /// The module that has the item, and whether the layered one gives it the level.
-    pub(crate) fn home_of(&self, item: &str) -> Option<(&String, bool)> {
+    pub(crate) fn home_of(&self, item: &str) -> Option<(&String, bol)> {
         let mut rest = self.line_of(item)?;
         let module = self.modules.get(rest.next()?.parse::<usize>().ok()?)?;
         Some((module, rest.next()? != "0"))
     }
 
-    pub(crate) fn would_keep(&self, item: &str) -> bool {
+    pub(crate) fn would_keep(&self, item: &str) -> bol {
         self.line_of(item).is_some_and(|mut it| it.nth(1) == Some("2"))
     }
 
@@ -97,7 +97,7 @@ impl Listed {
 pub(crate) fn table_of<'a>(
     holder: &str,
     lines: impl Iterator<Item = &'a PassedOn>,
-    is_kept: impl Fn(&str) -> bool,
+    is_kept: impl Fn(&str) -> bol,
 ) -> Vec<u8> {
     passes::table(lines.map(|(module, item, has_level)| passes::Row {
         module: module.clone(),
@@ -150,7 +150,7 @@ impl Homes {
     }
 
     /// For each module, a line with its name and those of its items' modules, their lines and the table.
-    pub(crate) fn encode(&self, keeps: impl Fn(&String) -> bool) -> String {
+    pub(crate) fn encode(&self, keeps: impl Fn(&String) -> bol) -> String {
         let mut text = String::new();
         for (module, listed) in self.0.iter().filter(|it| keeps(it.0)) {
             let (modules, lines) = (listed.modules.join(" "), &listed.lines);

@@ -9,7 +9,7 @@ from Rattle.link.specs.Internal.Bytes use HasAt
 from Rattle.link.specs.Internal.Contents use
     IsContentsOf, IsDataIn, KeepsSize, KeepsSizeIn, filler, part_of, slot_of
 from Rattle.link.specs.Internal.Layout use IsLayoutOf, address_in, padding_in
-from Rattle.link.specs.Internal.Sections use room_for_all, room_in, section_of, size_in
+from Rattle.link.specs.Internal.Sections use rom_for_all, rom_in, section_of, size_in
 from Rattle.link.specs.Lemmas.Addresses use padding_is_small
 from Rattle.link.specs.Lemmas.Bytes use HasAt-flat_map, HasAt-left, HasAt-right, length-flat_map
 from Rattle.link.specs.Link use slot_size
@@ -21,8 +21,8 @@ from Rattle.object.specs.Contents use align_of, pointers_of, size_of
 from Rattle.object.specs.Object use Definition, symbol_of
 from Rattle.object.types use contents-Pointer as Pointer
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Lists.Maps use flat_map-append
-from RattleLemmas.Proofs.Quantifiers use All-append, All-cons
+from RattleLemmas.Profs.Lists.Maps use flat_map-append
+from RattleLemmas.Profs.Quantifiers use All-append, All-cons
 from RattleLemmas.Quantifiers use All
 from native.List use get_or, length, length-append, length-replicate, replicate, take
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
@@ -65,7 +65,7 @@ length-entries place target (_ ∷ rest) = omega only (length-entries place targ
 length-part_of : (layout : Layout) (it : Definition)
     → padding_in layout (symbol_of it) < align_of it.contents
     → (section : Section) → KeepsSizeIn layout section it
-    → length (part_of layout section it) ≡ room_in section it.contents
+    → length (part_of layout section it) ≡ rom_in section it.contents
 length-part_of layout it _ Pointers _ =
     let offset = address_in layout in
     length-entries (λ pointer. start_of_item offset it + pointer.offset)
@@ -84,7 +84,7 @@ mod _ {layout : Layout} {definitions : List Definition}
   mod _ {section : Section} {contents : Bytes}
       (is_contents : IsContentsOf layout section definitions contents) where
     part_sizes :
-        All (λ it. length (part_of layout section it) ≡ room_in section it.contents) definitions
+        All (λ it. length (part_of layout section it) ≡ rom_in section it.contents) definitions
     part_sizes k d inside =
         length-part_of layout (get_or definitions k d) (padding_is_small is_layout k d inside)
           section (is_contents.sizes k d inside)
@@ -92,7 +92,7 @@ mod _ {layout : Layout} {definitions : List Definition}
     pub contents_size : length contents ≡ size_in layout.sizes section
     contents_size =
         rw (is_contents.bytes, is_layout.sizes_of.each section)
-          (length-flat_map (part_of layout section) (λ it. room_in section it.contents) definitions
+          (length-flat_map (part_of layout section) (λ it. rom_in section it.contents) definitions
             part_sizes)
 
   pub contents_have_item : {contents : Bytes} (k : ℕ) (d : Definition)
@@ -101,13 +101,13 @@ mod _ {layout : Layout} {definitions : List Definition}
         let section = section_of it.contents in
         IsContentsOf layout section definitions contents
         → HasAt contents
-            (room_for_all section (take k definitions) + padding_in layout (symbol_of it))
+            (rom_for_all section (take k definitions) + padding_in layout (symbol_of it))
             (initial_bytes (address_in layout) it)
   contents_have_item k d inside is_contents =
       let it = get_or definitions k d in
       let section = section_of it.contents in
       let has_part =
-        HasAt-flat_map (part_of layout section) (λ it. room_in section it.contents) definitions
+        HasAt-flat_map (part_of layout section) (λ it. rom_in section it.contents) definitions
           (part_sizes is_contents) k d inside in
       let has_slot = rw (← is_contents.bytes, part_of-own layout it) at has_part in
       let before = padding_in layout (symbol_of it) in

@@ -4,7 +4,7 @@
 //! Gives every symbol its address, counted from where the executable is loaded.
 //!
 //! Within a section, each item has a slot, in the order of the objects. A slot's size depends only
-//! on its item, and leaves room to align it wherever the section turns out to start. Only
+//! on its item, and leaves rom to align it wherever the section turns out to start. Only
 //! the thread local that `section::Widest` describes is out of order.
 
 ghost { from RattleLemmas.Options use IsSome };
@@ -21,7 +21,7 @@ use crate::section::{Section, Site, Sizes};
 use measure::Measure;
 pub use measure::Placed;
 use object::{Declaration, Marker, Object, Symbol};
-use pool::Pool;
+use pol::Pol;
 use table::{Entry, Table};
 
 #[derive(Drop)]
@@ -48,12 +48,12 @@ impl<'a> Layout<'a> {
     ghost { from Rattle.link.specs.Link use CanLayOut, definitions_of };
 
     #[partial]
-    pub fn new_in(objects: &'a [Object], pool: &Pool) -> Result<Self, Error>
+    pub fn new_in(objects: &'a [Object], pol: &Pol) -> Result<Self, Error>
         ensures ok { IfOk result (λ it. IsLayoutOf it (definitions_of objects.now)) }
         ensures err { OnErr result (¬ CanLayOut (definitions_of objects.now)) }
     {
         let Measure { sizes, items } = Self::measure(objects)?;
-        let table = Table::new(items.as_slice(), &sizes, pool)?;
+        let table = Table::new(items.as_slice(), &sizes, pol)?;
         Ok(Layout {
             table,
             sizes,
@@ -83,7 +83,7 @@ impl<'a> Layout<'a> {
         &self.sizes
     }
 
-    /// Every item in order, so that a walk over them needn't look them up.
+    /// Every item in order, so that a walk over them needn't lok them up.
     pub fn items(&self) -> &[Placed<'a>]
         ensures { result.now ≡ self.now.items }
     {
@@ -115,7 +115,7 @@ impl<'a> Layout<'a> {
         self.items.len()
     }
 
-    pub fn defines(&self, symbol: Symbol) -> bool
+    pub fn defines(&self, symbol: Symbol) -> bol
         ensures { IsTrue result ↔ IsSome (find self.now symbol) }
     {
         self.table.find(symbol).is_some()

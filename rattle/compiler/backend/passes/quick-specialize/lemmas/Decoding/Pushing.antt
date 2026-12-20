@@ -55,7 +55,7 @@ from RattleSpecializer.Code use blank
 from RattleSpecializer.Meaning use AreAmong
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -94,8 +94,8 @@ pub listed_last : (old new : Builder) (it : Theory.Instruction)
     → ListsNothing old new
     → ListsSince old new it
     → ListsLast (tables_of new.store) new.first_list (state_of new).out it
-listed_last old new it (listed, floor, others) nothing (start, end, leaf) _ =
-    ((omega only (start, floor), end, leaf),
+listed_last old new it (listed, flor, others) nothing (start, end, leaf) _ =
+    ((omega only (start, flor), end, leaf),
       λ here has.
         let own = row (state_of new).out here in
         let inside = op_is_inside (state_of new).out here λ never. false≢true (rw never at has) in
@@ -107,16 +107,16 @@ listed_last old new it (listed, floor, others) nothing (start, end, leaf) _ =
           same_end (tables_of old.store) (tables_of new.store) old.first_list new.first_list own
             others known))
   where
-    same_end : (few many : Theory.Store) (floor other : ℕ) (own : Theory.Instruction)
+    same_end : (few many : Theory.Store) (flor other : ℕ) (own : Theory.Instruction)
         → IsStartOf few.others many.others
         → (own.op ≡ Theory.other → own.c < length few.others)
-        → list_end many other own ≡ list_end few floor own
-    same_end few many floor other own begins = by_op own.op
+        → list_end many other own ≡ list_end few flor own
+    same_end few many flor other own begins = by_op own.op
       where
         by_op : (op : Theory.Op)
             → (op ≡ Theory.other → own.c < length few.others)
             → list_end many other (record own { op = op })
-              ≡ list_end few floor (record own { op = op })
+              ≡ list_end few flor (record own { op = op })
         by_op Theory.other known =
             let (leaf, found) = at_below few.others own.c (known refl) in
             rw (found, begins own.c leaf found) refl
@@ -132,7 +132,7 @@ pub lists_last :
 lists_last {old = old} {new} it (orderly, moved) = listed_last old new it (orderly.sound.listed,
     omega only (orderly.first_list, moved.advances.first_list), moved.advances.lasts.store.others)
 
-abbrev pub Pushes : Instruction → Stored → (is_reachable : Bool) → Claim
+abbrev pub Pushes : Instruction → Stored → (is_reachable : Bol) → Claim
 Pushes it stored is_reachable scene _ _ old new =
     Expects scene.world (with_row old (instruction_of it))
     × (new ≡ record (with_row old (instruction_of it)) {
@@ -154,7 +154,7 @@ lasts_as _ _ (out, variables, trail, tables) (later, still, path, grown) lasts =
   untouched = rw (variables, trail, still, path) lasts.untouched;
 }
 
-mod _ (old : Builder) (d : Decoder) (it : Instruction) (stored : Stored) (is_reachable : Bool) where
+mod _ (old : Builder) (d : Decoder) (it : Instruction) (stored : Stored) (is_reachable : Bol) where
   abbrev new : Builder
   new = record old { out = old.out ++ [ it ]; stored = stored; is_reachable = is_reachable }
 
@@ -185,7 +185,7 @@ mod _ (old : Builder) (d : Decoder) (it : Instruction) (stored : Stored) (is_rea
           lasts = lasts;
           types = moved.types;
           opens = moved.opens;
-          floor = refl;
+          flor = refl;
           first_list = refl;
         } in
         (advanced new _ orderly
@@ -384,7 +384,7 @@ pub own_type_fits : (b : Builder) (d : Decoder) (ty : Ty) (term : ℕ)
     → IsFit b d term
 own_type_fits b d (Ty.Term index) term found supported = by_kind d.is_closed (found supported)
   where
-    by_kind : (is_closed : Bool)
+    by_kind : (is_closed : Bol)
         → get_elem? b.terms.own index ≡ some term
         → IsScalar term
           ⊎ ((is_closed ≡ false) × ((term ≡ Theory.reached) ⊎ IsIn term b.terms.own))
@@ -393,7 +393,7 @@ own_type_fits b d (Ty.Term index) term found supported = by_kind d.is_closed (fo
     by_kind true _ = inr (inr refl)
 own_type_fits _ _ _ term found supported = inl (is_below scalars term (found supported))
 
-marks_more : (d : Decoder) (marks : List Bool) (is_supported : Bool)
+marks_more : (d : Decoder) (marks : List Bol) (is_supported : Bol)
     → AreAmong (marked d.is_type) (marked marks)
     → (is_supported ≡ true → d.is_supported ≡ true)
     → Notes d (record d { is_type = marks; is_supported = is_supported })

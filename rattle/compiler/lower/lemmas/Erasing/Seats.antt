@@ -19,7 +19,7 @@ from Rattle.lower.specs.Lemmas.Erasing.Terms use
 from Rattle.lower.specs.Lemmas.Erasing.Tracking use explains_among
 from Rattle.lower.specs.Lemmas.Lists use
     by_test, fold_keeps, prefix_refl, prefix_trans, without-append
-from Rattle.lower.specs.Lemmas.Lookups.OnItems.Kinds use same_trait
+from Rattle.lower.specs.Lemmas.Lokups.OnItems.Kinds use same_trait
 from Rattle.lower.specs.Making use Made, Making, count_to, each, passing_from, reach_all
 from Rattle.lower.specs.Order use entries_below, visit
 from Rattle.lower.specs.Refusals use ExplainsTerms
@@ -33,16 +33,16 @@ from Rattle.types.types use
     head-Head as Head, item-parameters-Parameter as Parameter, lang-LangItem as LangItem,
     table-Ty as Ty
 from RattleLemmas.Lists use filter_map
-from RattleLemmas.Proofs.Lists.Appending use get_or-push, length-push
-from RattleLemmas.Proofs.Quantifiers use All-Contains, All-nil, All-push, All_weaken
-from RattleLemmas.Proofs.Tests use eqb_of_eq, ltb_of_lt, not-eqb_of_ne
+from RattleLemmas.Profs.Lists.Appending use get_or-push, length-push
+from RattleLemmas.Profs.Quantifiers use All-Contains, All-nil, All-push, All_weaken
+from RattleLemmas.Profs.Tests use eqb_of_eq, ltb_of_lt, not-eqb_of_ne
 from RattleLemmas.Quantifiers use All, Contains
 from RattleLists.Elements use is_below
 from native.List use
     drop, drop-append_of_le, drop_of_length-le, get_elem?, get_or, get_or-append, length,
     length-append
 from native.Numerals use add-one
-from std.Bool use cond, false, not, true
+from std.Bol use cond, false, not, true
 from std.List use IsPrefix, List, [], append-nil, foldl, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none as None, some as Some
@@ -259,9 +259,9 @@ mod _ (known : Known) (item : Header) where
         by_error : HasSeats known item first
         by_error (Error.MissingLangItem LangItem.Drop) (missing, (at, ty, inside, is, used)) =
             (accepted ty (at, inside, is)).0.finds_drop used missing
-        by_error Error.TooManyParts (at, ty, inside, is, too_many) =
-            omega only ((accepted ty (at, inside, is)).0.fits, too_many)
-        by_error Error.TooManyGenerics too_many = omega only (few, too_many)
+        by_error Error.ToManyParts (at, ty, inside, is, to_many) =
+            omega only ((accepted ty (at, inside, is)).0.fits, to_many)
+        by_error Error.ToManyGenerics to_many = omega only (few, to_many)
         by_error Error.Uncomputed (at, ty, inside, is, used) =
             (accepted ty (at, inside, is)).0.is_computed used
         by_error (Error.IdTaken id) (at, ty, inside, is, collides) =
@@ -271,7 +271,7 @@ mod _ (known : Known) (item : Header) where
 
     pub lacks_seats : {it : Made} {erasure : Erasure} (error : Error)
         → Follows known item it erasure
-        → error ≢ Error.TooManyGenerics
+        → error ≢ Error.ToManyGenerics
         → Stops known item.table entries erasure (λ _. ⊥) error
         → LacksSeats known item first error
     lacks_seats {it} error follows other stops =
@@ -294,10 +294,10 @@ mod _ (known : Known) (item : Header) where
         ]
       where
         by_error : (its : Error)
-            → its ≢ Error.TooManyGenerics
+            → its ≢ Error.ToManyGenerics
             → ExplainsTerms known item.generics item.table entries its
             → LacksSeats known item first its
-        by_error Error.TooManyGenerics differs _ = absurd (differs refl)
+        by_error Error.ToManyGenerics differs _ = absurd (differs refl)
         by_error _ _ explained = explained
 
     pub lacks_at_start : (error : Error)
@@ -305,10 +305,10 @@ mod _ (known : Known) (item : Header) where
             (record item.generics { parameters = drop first item.generics.parameters })
             item.table [] error
         → LacksSeats known item first error
-    lacks_at_start Error.TooManyGenerics too_many =
-        omega only (too_many, passes_generics known item first 0)
+    lacks_at_start Error.ToManyGenerics to_many =
+        omega only (to_many, passes_generics known item first 0)
     lacks_at_start (Error.MissingLangItem LangItem.Drop) (_, (_, _, inside, _, _)) = absurd omega
-    lacks_at_start Error.TooManyParts (_, _, inside, _, _) = absurd omega
+    lacks_at_start Error.ToManyParts (_, _, inside, _, _) = absurd omega
     lacks_at_start Error.Uncomputed (_, _, inside, _, _) = absurd omega
     lacks_at_start (Error.IdTaken _) (_, _, inside, _, _) = absurd omega
     lacks_at_start _ impossible = absurd impossible

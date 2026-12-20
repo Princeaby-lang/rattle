@@ -10,7 +10,7 @@ use core::marker::{OnAccount, Owns, PhantomData};
 use crate::alloc::allocate_one;
 use crate::intrinsics;
 use crate::sync::{Condvar, Leveled, Mutex, MutexGuard};
-use crate::thread::{Errand, make_room, note_spawn, run_owing};
+use crate::thread::{Errand, make_rom, note_spawn, run_owing};
 
 /// The right to make one promise. A contract sees the level that it will have.
 pub struct Brand<B>(PhantomData<*mut B>);
@@ -151,7 +151,7 @@ impl<B: 'static> Promise<'static, B> {
         if unsafe { intrinsics::spawn(run_owing::<Self, F>, job, 0) } {
             return;
         }
-        make_room();
+        make_rom();
         if !unsafe { intrinsics::spawn(run_owing::<Self, F>, job, 0) } {
             intrinsics::heap_overflow();
         }
@@ -160,12 +160,12 @@ impl<B: 'static> Promise<'static, B> {
 
 /// Whether the promise has been kept.
 pub struct Flag<B> {
-    is_set: bool,
+    is_set: bol,
     brand: PhantomData<*mut B>,
 }
 
 unsafe impl<B> Owns for Flag<B> {
-    ghost Value = { Bool };
+    ghost Value = { Bol };
     ghost decode = { λ _. specs.notice.is_on };
     ghost definition = { specs.notice.flag_definition Self-mir B-name };
 }
@@ -209,7 +209,7 @@ impl<B> Waiter<'_, B> {
         )
     }
 
-    pub fn finds_set(&mut self, flag: &mut Flag<B>) -> bool
+    pub fn finds_set(&mut self, flag: &mut Flag<B>) -> bol
         ensures reads { result ≡ flag.old }
         ensures after_waiting { self.old.has_waited ≡ true → flag.old ≡ true }
         ensures same { (self.new ≡ self.old) × (flag.new ≡ flag.old) }

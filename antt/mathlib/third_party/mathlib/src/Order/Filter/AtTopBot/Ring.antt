@@ -54,15 +54,15 @@ pub mod Tendsto where
   pub from mathlib.Order.Filter.AtTopBot.Group.Tendsto use neg-at_bot-at_top, neg-at_top-at_bot
   pub from mathlib.Order.Filter.AtTopBot.Tendsto.Tendsto use at_top, at_top_mono'
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp, eventually, id, not-Tendsto
-mod Root where
+mod Rot where
   pub from mathlib.Order.Filter.AtTopBot.Defs use at_top
 
 pub mod Tendsto where
   pub at_top-mul-at_top₀ {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃sα : Semiring α⦄
       ⦃oα : PartialOrder α⦄ ⦃orα : IsOrderedRing α⦄ {l : Filter β} {f g : β → α}
-      (hf : Tendsto f l Root.at_top) (hg : Tendsto g l Root.at_top)
-      → Tendsto (λ x. f x * g x) l Root.at_top
+      (hf : Tendsto f l Rot.at_top) (hg : Tendsto g l Rot.at_top)
+      → Tendsto (λ x. f x * g x) l Rot.at_top
   unfolding EventuallyLeᵖ
   at_top-mul-at_top₀ {l} {f} {g} hf hg =
       at_top_mono' l
@@ -73,12 +73,12 @@ pub mod Tendsto where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄
       ⦃orα : IsOrderedRing α⦄ where
-    pub mul_self_at_top : Tendsto (λ (x : α). x * x) Root.at_top Root.at_top
+    pub mul_self_at_top : Tendsto (λ (x : α). x * x) Rot.at_top Rot.at_top
     mul_self_at_top = at_top-mul-at_top₀ id id
 
     -- The monomial function x^n tends to +∞ at +∞ for any positive natural `n`.
     -- A version for positive real powers exists as `Tendsto.rpow-at_top`.
-    pub pow-at_top : {n : ℕ} (hn : n ≢ 0) → Tendsto (λ (x : α). x ^ n) Root.at_top Root.at_top
+    pub pow-at_top : {n : ℕ} (hn : n ≢ 0) → Tendsto (λ (x : α). x ^ n) Rot.at_top Rot.at_top
     unfolding EventuallyLeᵖ
     pow-at_top hn =
         at_top_mono' mathlib.Order.Filter.AtTopBot.Defs.at_top
@@ -95,14 +95,14 @@ pub mod Tendsto where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ where
     mod _ ⦃rα : Ring α⦄ ⦃oα : PartialOrder α⦄ ⦃orα : IsOrderedRing α⦄ {l : Filter β}
         {f g : β → α} where
-      pub at_top-mul-at_bot₀ : (hf : Tendsto f l Root.at_top) (hg : Tendsto g l at_bot)
+      pub at_top-mul-at_bot₀ : (hf : Tendsto f l Rot.at_top) (hg : Tendsto g l at_bot)
           → Tendsto (λ x. f x * g x) l at_bot
       at_top-mul-at_bot₀ hf hg =
           subst (λ h. Tendsto h l at_bot)
             (fun_ext λ x. neg-mul-eq-mul-neg (f x) (- g x) ∙ ap (f x *◌) (neg-neg (g x)))
             (comp neg-at_top-at_bot (at_top-mul-at_top₀ hf (comp neg-at_bot-at_top hg)))
 
-      pub at_bot-mul-at_top₀ : (hf : Tendsto f l at_bot) (hg : Tendsto g l Root.at_top)
+      pub at_bot-mul-at_top₀ : (hf : Tendsto f l at_bot) (hg : Tendsto g l Rot.at_top)
           → Tendsto (λ x. f x * g x) l at_bot
       at_bot-mul-at_top₀ hf hg =
           let t = at_top-mul-at_top₀ (comp neg-at_bot-at_top hf) hg in
@@ -111,29 +111,29 @@ pub mod Tendsto where
             (comp neg-at_top-at_bot t)
 
       pub at_bot-mul-at_bot₀ : (hf : Tendsto f l at_bot) (hg : Tendsto g l at_bot)
-          → Tendsto (λ x. f x * g x) l Root.at_top
+          → Tendsto (λ x. f x * g x) l Rot.at_top
       at_bot-mul-at_bot₀ hf hg =
-          subst (λ h. Tendsto h l Root.at_top) (fun_ext λ x. neg-mul-neg (f x) (g x))
+          subst (λ h. Tendsto h l Rot.at_top) (fun_ext λ x. neg-mul-neg (f x) (g x))
             (at_top-mul-at_top₀ (comp neg-at_bot-at_top hf) (comp neg-at_bot-at_top hg))
 
     mod _ ⦃sα : Semiring α⦄ ⦃oα : LinearOrder α⦄ ⦃sorα : IsStrictOrderedRing α⦄ {l : Filter β}
         {f : β → α} {c : α} (hc : 𝟘 < c) where
       pub at_top_of_const-mul₀ :
-          (hf : Tendsto (λ x. c * f x) l Root.at_top) → Tendsto f l Root.at_top
+          (hf : Tendsto (λ x. c * f x) l Rot.at_top) → Tendsto f l Rot.at_top
       at_top_of_const-mul₀ hf =
           at_top.1 λ b. Eventually.mono (at_top.0 hf (c * b)) λ x hx. le_of_mul-le-mul_left hx hc
 
       pub at_top_of_mul-const₀ :
-          (hf : Tendsto (λ x. f x * c) l Root.at_top) → Tendsto f l Root.at_top
+          (hf : Tendsto (λ x. f x * c) l Rot.at_top) → Tendsto f l Rot.at_top
       at_top_of_mul-const₀ hf =
           at_top.1 λ b. Eventually.mono (at_top.0 hf (b * c)) λ x hx. le_of_mul-le-mul_right hx hc
 
   pub pow-at_top_iff {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : LinearOrder α⦄
       ⦃sorα : IsStrictOrderedRing α⦄ {n : ℕ}
-      → Tendsto (λ (x : α). x ^ n) Root.at_top Root.at_top ↔ n ≢ 0
+      → Tendsto (λ (x : α). x ^ n) Rot.at_top Rot.at_top ↔ n ≢ 0
   pow-at_top_iff =
-      (λ h hn. Filter.not-Tendsto-const-at_top 𝟙 Root.at_top (simp pow-zero at (simp hn at h)),
+      (λ h hn. Filter.not-Tendsto-const-at_top 𝟙 Rot.at_top (simp pow-zero at (simp hn at h)),
         pow-at_top)
 
 pub mod Filter where

@@ -4,7 +4,7 @@
 module UsePerm where
 
 open import Base
-open import Perm ℕ Bool
+open import Perm ℕ Bol
 
 e1 : Either
 e1 = inl true

@@ -42,14 +42,14 @@ from RattleThreads.Build use
     slot_at, slot_value
 from RattleThreads.Kernel use bytes_in, filled_with, fits_buffers, in_ranges, whole_pages
 from RattleThreads.Machine use word_at
-from RattleThreads.Proofs.Foresight use IsFirstDue, Retags, Tag, Tags
-from RattleThreads.Proofs.Forward use IsRecent
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use IsFirstDue, Retags, Tag, Tags
+from RattleThreads.Profs.Forward use IsRecent
+from RattleThreads.Profs.Protocol use
     AreShared, HasList, IsClean, Reserve, cleared, fresh, ranges_of, used
 from RattleThreads.Runs use is_buffered, is_update
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -70,11 +70,11 @@ pub record Whole (processor : Processor) : Type 0 where
   pub locals : ThreadId → Option (Local processor)  -- of those that haven't ended
   pub real : Buffered
   pub tags : Tags
-  pub mapped : (address : ℕ) → Bool
+  pub mapped : (address : ℕ) → Bol
   pub tables : processor.Tables
-  pub kept : (index : ℕ) → Bool  -- whether a region waits in that slot
+  pub kept : (index : ℕ) → Bol  -- whether a region waits in that slot
 
-abbrev pub without_pages : (removes : Bool) → Range → (mapped : ℕ → Bool) (address : ℕ) → Bool
+abbrev pub without_pages : (removes : Bol) → Range → (mapped : ℕ → Bol) (address : ℕ) → Bol
 without_pages true part mapped =
     λ address. not (in_range (whole_pages part) address) && mapped address
 without_pages false _ mapped = mapped
@@ -89,7 +89,7 @@ HasTouched memory touched address =
 pub record HoldsMapping {processor : Processor} (own : Local processor) (block : BlockId)
     (part : Range) : Type 0 where
   pub contents : ℕ → Byte
-  pub is_exposed : Bool
+  pub is_exposed : Bol
   pub has_block :
       get_elem? own.memory block
       ≡ some (record (new_block pages part contents) { exposed = is_exposed })
@@ -371,7 +371,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
               (with_pages build whole part)
               id
               (record own { spare = some (fresh part) }))
-    pub on_unreserve : (part : Reserve) (removes : Bool)
+    pub on_unreserve : (part : Reserve) (removes : Bol)
         → own.spare ≡ some part
         → whole.real.buffers id ≡ []
         → Shared (
@@ -540,7 +540,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
         → (address : ℕ)
         → lets_read (atomic access) address || lets_write (atomic access) address ≡ true
         → NoOtherGot build whole id address
-    pub wait_is_delivered : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool)
+    pub wait_is_delivered : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol)
         → IsShared own.memory pointer
         → IsDefined build whole id (wait pointer expected has_timeout)
         → (address : ℕ) → in_range (range pointer.address 4) address ≡ true
@@ -564,7 +564,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
         → ((address : ℕ)
             → in_range (whole_pages (range pointer.address size)) address ≡ true
             → whole.mapped address ≡ true)
-          × ((removes : Bool)
+          × ((removes : Bol)
               → (0 < size → whole.real.buffers id ≡ [])
               → (world : World) × Performs build whole id
                   (plain (unmap_pages pointer size))
@@ -602,7 +602,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
                 (range start new_size)) { world = world })
               id own block
               (range start new_size)
-    pub on_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool)
+    pub on_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol)
         → IsShared own.memory pointer
         → IsDefined build whole id (wait pointer expected has_timeout)
         → (world : World) × Performs build whole id (wait pointer expected has_timeout) tt world
@@ -674,7 +674,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
               id
               (record own { spare = none })
               λ _. Unit
-    pub on_end : (removes : Bool)
+    pub on_end : (removes : Bol)
         → ¬ (id ≡ 0)
         → own.spare ≡ none
         → whole.real.buffers id ≡ []
@@ -718,7 +718,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
     pub ignores : (whole : Whole processor) (sleepers : List Sleeper) (trace : List Event)
         → Shared whole
         → Shared (record whole { world.sleepers = sleepers; world.trace = trace })
-    -- This holds of a thread that has ended too.
+    -- This holds of a thread that has ended to.
     pub has_image : (whole : Whole processor) (id : ThreadId) (address n : ℕ)
         → Shared whole
         → build.host.image.bytes address ≡ some n
@@ -760,7 +760,7 @@ mod _ {processor : Processor} (build : Build processor) (Shared : Whole processo
         })
     pub on_leak :
         (whole : Whole processor) (id : ThreadId) (older : List Store) (patch : Patch)
-        (newer : List Store) (stays : Bool)
+        (newer : List Store) (stays : Bol)
         → Shared whole
         → whole.real.buffers id ≡ older ++ record { patch = patch; is_unordered = true } ∷ newer
         → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) older))

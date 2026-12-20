@@ -4,9 +4,9 @@
 -- A variable that `may_always_replant` needn't have its ties taken apart.
 mod Narrowing {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
-from RattleChecker.Proofs.Paths.Footprints {𝓁} use
+from RattleChecker.Profs.Paths.Fotprints {𝓁} use
     Within, fits_narrowed, narrowed_fits, narrowed_within, within_refl
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both
 from RattleChecker.Rules {𝓁} use
     for_each_part, is_at_rest, may_always_replant, may_replant, may_replant_inside, outlasts_both
 from RattleChecker.Rules.Damage {𝓁} use all_marks, grafted, narrowed, narrowed_marks, no_marks
@@ -17,9 +17,9 @@ from RattleChecker.Tests use Passes, Test, always, passes
 from RattleTyping.Loans {𝓁} use
     Atoms, Fits, Loans, Marks, Side, Trouble, a_break, a_guard, a_move, a_reader, a_writer, any_of,
     anywhere, behind, below, has, left, marks, node, only, right
-from RattleTyping.Proofs.Loans {𝓁} use fits_refl
+from RattleTyping.Profs.Loans {𝓁} use fits_refl
 from RattleTyping.Rules.Marks {𝓁} use flagged
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -44,7 +44,7 @@ survives_each first second (it ∷ rest) h L K test =
       survives_below right (for_each_part first rest) (for_each_part second rest)
         (survives_each first second rest h) L K test.1)
 
-either_way : (b : Bool) {t u : Test} (v w : Test)
+either_way : (b : Bol) {t u : Test} (v w : Test)
     → (Passes t → Passes v)
     → (Passes u → Passes w)
     → Passes (cond b t u)
@@ -57,7 +57,7 @@ still_lacks a_move _ _ e = grind only e
 still_lacks a_break _ _ e = grind only e
 still_lacks _ _ _ e = e
 
-still_nowhere : (deep : Bool) (t : Trouble) (L K : Loans)
+still_nowhere : (deep : Bol) (t : Trouble) (L K : Loans)
     → anywhere true t L ≡ false
     → anywhere deep t (narrowed L K) ≡ false
 still_nowhere _ _ (only _) _ e = e
@@ -73,10 +73,10 @@ mod _ (P : Tables) where
   still_at_rest (only (_ ∷ _)) _ e = e
   still_at_rest (node m a b c) K e =
       let M = narrowed (node m a b c) K in
-      let Stays = λ (deep : Bool) (t : Trouble) (side : Side).
+      let Stays = λ (deep : Bol) (t : Trouble) (side : Side).
         anywhere true t (below side (node m a b c)) ≡ false
         → anywhere deep t (below side M) ≡ false in
-      let in_parts : (deep : Bool) (t : Trouble)
+      let in_parts : (deep : Bol) (t : Trouble)
           → Stays deep t left × Stays deep t right × Stays deep t behind =
         λ deep t. (still_nowhere deep t a (below left K), still_nowhere deep t b (below right K),
           still_nowhere deep t c (below behind K)) in
@@ -121,7 +121,7 @@ mod _ (P : Tables) where
         let second = may_replant P before after depth in
         let outlasts = passes (outlasts_both P before after it.regions) in
         let inside = λ (test : Kind → Loans → Test) (J : Loans). may_replant_inside P test it J in
-        let Unless = λ (test : Kind → Loans → Test) (J : Loans) (is_resting : Bool).
+        let Unless = λ (test : Kind → Loans → Test) (J : Loans) (is_resting : Bol).
           Passes (cond is_resting always (cond outlasts always (inside test J))) in
         let M = narrowed L K in
         let was_resting = passes (is_at_rest P (flagged true L)) in
@@ -135,7 +135,7 @@ mod _ (P : Tables) where
                   (λ h. h) (survives_inside first second it (still_replants depth) L K)
 
     -- The loans that the variable is replanted with.
-    pub replanted_loans : (keeps_ties : Bool) (it : Kind) (A L damage : Loans)
+    pub replanted_loans : (keeps_ties : Bol) (it : Kind) (A L damage : Loans)
         → ((E : Atoms) → Fits E A E L)
         → Within A damage
         → Passes (may_replant P before after P.longest_path it L)

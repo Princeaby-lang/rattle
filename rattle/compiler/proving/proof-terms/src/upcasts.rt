@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The function that an upcast calls. The logic's `Proofs/Upcasts.antt` reads all that it needs from that
+//! The function that an upcast calls. The logic's `Profs/Upcasts.antt` reads all that it needs from that
 //! function's MIR and contract.
 
 use crate::terms::text::mentions;
@@ -47,7 +47,7 @@ pub fn prove_upcast(planned: &Planned, function: FunctionRef<'_>) -> Result<Term
 }
 
 /// Whether a clause of the new `dyn` mentions `self`, whose value names its table and so changes.
-pub fn may_read_self(summaries: &statements::Summaries, upcast: FunctionRef<'_>) -> bool {
+pub fn may_read_self(summaries: &statements::Summaries, upcast: FunctionRef<'_>) -> bol {
     let Some(new) = upcast.ty().children().next() else {
         return false;
     };
@@ -73,14 +73,14 @@ fn pointer_kind(pointer: TypeRef<'_>) -> Option<Term> {
     };
     let specs = statements::Library::Specs.path(ty.item().path().first());
     let lemmas = specs.child("Lemmas").child("Objects");
-    let pointings = ItemPath::root("RattleSpecs").child("Objects");
+    let pointings = ItemPath::rot("RattleSpecs").child("Objects");
 
     let kind = match ty.item().lang()? {
         LangItem::RefDyn => lemma("shared_pointers"),
         LangItem::MutDyn => lemma("mut_pointers"),
         LangItem::BoxDyn => lemma("box_pointers").apply(Term::global(&lemmas, "boxes")),
         LangItem::PinDyn => {
-            let rules = ItemPath::root("RattleContracts").child("Proofs");
+            let rules = ItemPath::rot("RattleContracts").child("Profs");
             kind_of(
                 Term::global(&pointings, "by_pin"),
                 Term::global(&rules.child("Dyn"), "pin_laws"),
@@ -105,7 +105,7 @@ fn kind_of(pointing: Term, laws: Term) -> Term {
     Term::record_value(Fields::cons("of", Term::lambda("declarations", pointing), laws))
 }
 
-/// A `dyn`'s value names its table, and members that a caller chooses could tell the two apart.
+/// A `dyn`'s value names its table, and members that a caller choses could tell the two apart.
 fn check_members(old: TypeRef<'_>, new: TypeRef<'_>) -> Result<(), &'static str> {
     let (mut has_members, mut has_defaults) = (false, false);
     for object in new.children() {
@@ -126,7 +126,7 @@ fn check_members(old: TypeRef<'_>, new: TypeRef<'_>) -> Result<(), &'static str>
 }
 
 /// Whether each of its traits that has ghost members is an `Fn` trait.
-fn may_be_unconditional(pointer: TypeRef<'_>) -> bool {
+fn may_be_unconditional(pointer: TypeRef<'_>) -> bol {
     for &of in &pointer.dyn_traits() {
         let is_closure = matches!(
             of.item().lang(),
@@ -194,7 +194,7 @@ fn check_promises<'a>(old: TypeRef<'a>, new: TypeRef<'a>) -> Result<(), &'static
     }
 }
 
-fn takes_self(of: TraitRef<'_>) -> bool {
+fn takes_self(of: TraitRef<'_>) -> bol {
     for method in &of.methods() {
         if matches!(
             method.get().receiver(),
@@ -256,6 +256,6 @@ fn ignoring(count: u32, mut body: Term) -> Term {
 }
 
 fn lemma(name: &str) -> Term {
-    let proofs = ItemPath::root("RattleGlue").child("Proofs");
-    Term::global(&proofs.child("Upcasts"), name)
+    let profs = ItemPath::rot("RattleGlue").child("Profs");
+    Term::global(&profs.child("Upcasts"), name)
 }

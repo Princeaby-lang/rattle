@@ -6,14 +6,14 @@ use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, Format, binary64, of_bits, to_bits
-from RattleFloats.Proofs.ErrorFree use Good, add_good, mul_good
-from RattleFloats.Proofs.Exact use //_pos, //_same, fl_scaled
-from RattleFloats.Proofs.Held use Held
-from RattleFloats.Proofs.Patterns use of_bits_normal, of_bits_power, to_bits_normal
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use ℝ_algebra
-from RattleFloats.Proofs.Results use Close-of_Within, Within-of_Close, fl_doubled
-from RattleFloats.Proofs.RoundRat use fl-nat, round_rat-neg
+from RattleFloats.Profs.ErrorFree use God, add_god, mul_god
+from RattleFloats.Profs.Exact use //_pos, //_same, fl_scaled
+from RattleFloats.Profs.Held use Held
+from RattleFloats.Profs.Patterns use of_bits_normal, of_bits_power, to_bits_normal
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use ℝ_algebra
+from RattleFloats.Profs.Results use Close-of_Within, Within-of_Close, fl_doubled
+from RattleFloats.Profs.RoundRat use fl-nat, round_rat-neg
 from RattleFloats.Rounds use RoundsWithin, Within, bit
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as Solve
@@ -32,13 +32,13 @@ from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
 -- 2 ^ 52 + 1023 and a whole x: the low bits of the sum, moved up, are the pattern of 2 ^ x
 pub power_of_two : (x : Float) (e : ℕ)
-    → Good x
+    → God x
     → val x ≡ nat e - nat 1023
     → N.◌≤◌ 1 e
     → N.◌≤◌ e 2046
     → let b = to_bits binary64 (F.add binary64 x (of_bits binary64 0x43300000000003ff)) in
       let p = of_bits binary64 (N.◌%◌ (N.◌*◌ b (2 ^ 52)) (2 ^ 64)) in
-      Good p × (val p ≡ (2 ^ e) // (2 ^ 1023))
+      God p × (val p ≡ (2 ^ e) // (2 ^ 1023))
 power_of_two x e X v lo hi =
     let c = of_bits binary64 0x43300000000003ff in
     let n = N.◌+◌ (2 ^ 52) e in
@@ -48,7 +48,7 @@ power_of_two x e X v lo hi =
       lin (v & w & one & QL.nat-add (2 ^ 52) e) (reify atom) unfold follows in tt in
     let most : nat n ≤ nat (2 ^ 53) = QL.nat_mono n _ omega in
     let least : 𝟘 ≤ nat n = QL.//_nonneg n 1 in
-    let (Y, u) = add_good x c X C (
+    let (Y, u) = add_god x c X C (
       Ord.abs-≤ ℚ_algebra _ _ (lin (sum & most) (reify atom) unfold follows in tt)
         (lin (sum & least) (reify atom) unfold follows in tt)) in
     let is : val (F.add binary64 x c) ≡ nat n =
@@ -60,12 +60,12 @@ power_of_two x e X v lo hi =
         ≡ N.◌%◌ (N.◌*◌ (to_bits binary64 (F.add binary64 x c)) (2 ^ 52)) (2 ^ 64) =
       omega bits in
     subst
-      (λ (b : ℕ). Good (of_bits binary64 b) × (val (of_bits binary64 b) ≡ (2 ^ e) // (2 ^ 1023)))
+      (λ (b : ℕ). God (of_bits binary64 b) × (val (of_bits binary64 b) ≡ (2 ^ e) // (2 ^ 1023)))
       moved (of_bits_power e lo hi)
 
 -- w is a float's value times a power of two, and is normal
 pub Held_scaled : (x : Float) (s t : ℕ) (w : ℚ)
-    → Good x
+    → God x
     → nat (2 ^ s) * w ≡ nat (2 ^ t) * val x
     → least_normal binary64 ≤ abs w
     → Held binary64 w
@@ -81,14 +81,14 @@ Held_scaled x s t w X e l =
       (Ord.mul_cancel ℚ_algebra _ _ _ S (lin both (reify atom) unfold follows in tt))
 
 pub mul_power_exact : (x p : Float) (s t : ℕ)
-    → Good x
-    → Good p
+    → God x
+    → God p
     → val p ≡ (2 ^ t) // (2 ^ s)
     → least_normal binary64 ≤ abs (val x * val p)
     → abs (val x * val p) ≤ nat (2 ^ 1020)
-    → Good (F.mul binary64 x p) × (val (F.mul binary64 x p) ≡ val x * val p)
+    → God (F.mul binary64 x p) × (val (F.mul binary64 x p) ≡ val x * val p)
 mul_power_exact x p s t X P v l h =
-    let (G, u) = mul_good x p X P h in
+    let (G, u) = mul_god x p X P h in
     let d = QL.//-mul (2 ^ t) (2 ^ s) (pow_pos s) in
     (G,
       u

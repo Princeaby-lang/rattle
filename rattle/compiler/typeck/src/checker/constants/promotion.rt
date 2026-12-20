@@ -28,11 +28,11 @@ enum Drops {
     Skipped,
 }
 
-fn is_all_covariant(variances: &[Variance]) -> bool {
+fn is_all_covariant(variances: &[Variance]) -> bol {
     variances.iter().all(|it| *it == Variance::Covariant)
 }
 
-fn hides_fields(definition: &Definition) -> bool {
+fn hides_fields(definition: &Definition) -> bol {
     !definition.is_enum()
         && !matches!(definition.variants().first(), Some(only) if !only.has_hidden_fields())
 }
@@ -72,7 +72,7 @@ impl Shapes {
     }
 
     /// False if it was asked about a type like this one before.
-    fn is_new(&mut self, cx: &Context<'_>, ty: Ty) -> bool
+    fn is_new(&mut self, cx: &Context<'_>, ty: Ty) -> bol
         requires { HasTy cx.now ty }
     {
         let shape = self.of(cx, ty);
@@ -83,7 +83,7 @@ impl Shapes {
         requires { HasTy cx.now ty }
     {
         let mut walk = Postorder::new(ty);
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter(part) => match self.by_type.get(&part).copied() {
                     Some(shape) => walk.finish(shape),
@@ -133,7 +133,7 @@ impl Checker<'_> {
     }
 
     /// A long constant has a static already, so each index or pointer needs no copy of it.
-    fn stays_in_place(&self, expr: Expr, computing: Computing) -> bool
+    fn stays_in_place(&self, expr: Expr, computing: Computing) -> bol
         requires { HasExpr self.now.cx expr }
     {
         let ExprKind::Const(id, _) = self.cx.kind(expr) else {
@@ -163,13 +163,13 @@ impl Checker<'_> {
         whole
     }
 
-    /// The same, through an array's elements too. The index is still checked as the code runs.
+    /// The same, through an array's elements to. The index is still checked as the code runs.
     fn without_steps(&self, place: Expr) -> Expr
         requires { HasExpr self.now.cx place }
         ensures { HasExpr self.now.cx result }
     {
         let mut whole = place;
-        loop {
+        lop {
             whole = match self.cx.kind(whole) {
                 ExprKind::Field(base, _) => base,
                 ExprKind::Index(base, _) if self.has_array_type(base) => base,
@@ -189,7 +189,7 @@ impl Checker<'_> {
         whole
     }
 
-    fn has_array_type(&self, expr: Expr) -> bool
+    fn has_array_type(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         self.cx.head(self.cx.ty(expr)) == Head::Array
@@ -203,7 +203,7 @@ impl Checker<'_> {
         // Inside a place or a repetition, a borrow might not end up in the value. So no drop is
         // skipped there.
         let (mut walk, mut inside) = (Postorder::new(expr), None);
-        'parts: loop {
+        'parts: lop {
             match walk.step() {
                 Step::Enter(part) => {
                     let kind = self.cx.kind(part);
@@ -256,7 +256,7 @@ impl Checker<'_> {
         }
     }
 
-    fn is_scalar_call(&self, expr: Expr) -> bool
+    fn is_scalar_call(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         matches!(self.cx.kind(expr), ExprKind::Call(..)) && self.has_scalar_type(expr)
@@ -273,8 +273,8 @@ impl Checker<'_> {
         }
     }
 
-    /// Whether it can be written out, and holds a reference. A proof can't read each of those from a static.
-    pub(crate) fn is_plain_borrow(&mut self, value: Expr) -> bool
+    /// Whether it can be written out, and holds a reference. A prof can't read each of those from a static.
+    pub(crate) fn is_plain_borrow(&mut self, value: Expr) -> bol
         requires { HasExpr self.old.cx value }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -338,7 +338,7 @@ impl Checker<'_> {
             .set_kind(borrow, ExprKind::Borrow(Access::Shared, place));
     }
 
-    fn is_plain(&mut self, expr: Expr, computing: Computing) -> bool
+    fn is_plain(&mut self, expr: Expr, computing: Computing) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -380,7 +380,7 @@ impl Checker<'_> {
     }
 
     /// A closure in a `const` block belongs to the function, so a static's body can't make it.
-    fn gives_own_closure(&self, block: Expr) -> bool
+    fn gives_own_closure(&self, block: Expr) -> bol
         requires { HasExpr self.now.cx block }
     {
         let span = self.cx.span(block);
@@ -406,7 +406,7 @@ impl Checker<'_> {
         }
     }
 
-    fn is_plain_form(&mut self, expr: Expr, computing: Computing) -> bool
+    fn is_plain_form(&mut self, expr: Expr, computing: Computing) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -459,7 +459,7 @@ impl Checker<'_> {
     }
 
     /// A fault would refuse the program, even in code that never runs.
-    fn is_safe_divisor(&self, expr: Expr) -> bool
+    fn is_safe_divisor(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         match self.cx.head(self.cx.ty(expr)) {
@@ -468,7 +468,7 @@ impl Checker<'_> {
         }
     }
 
-    fn is_in_bounds(&self, array: Expr, index: Expr) -> bool
+    fn is_in_bounds(&self, array: Expr, index: Expr) -> bol
         requires { HasExpr self.now.cx array × HasExpr self.now.cx index }
     {
         let Some((_, length)) = self.cx.as_array(self.cx.ty(array)) else {
@@ -492,7 +492,7 @@ impl Checker<'_> {
         }
     }
 
-    fn has_scalar_type(&self, expr: Expr) -> bool
+    fn has_scalar_type(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         matches!(self.cx.head(self.cx.ty(expr)), Head::Scalar(_))
@@ -542,7 +542,7 @@ impl Checker<'_> {
     }
 
     /// A promoted value's lifetimes are all `'static`, so its uses have to be able to shorten them.
-    pub(crate) fn is_covariant(&self, ty: Ty) -> bool
+    pub(crate) fn is_covariant(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         let mut parts = Preorder::new(ty);
@@ -563,7 +563,7 @@ impl Checker<'_> {
         true
     }
 
-    fn has_lifetime(&self, ty: Ty) -> bool
+    fn has_lifetime(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx.any_part(&[ty], |part| {
@@ -573,7 +573,7 @@ impl Checker<'_> {
     }
 
     /// Whether its type surely holds no cell, and no written `Drop` if those are refused.
-    fn is_frozen(&mut self, expr: Expr, drops: Drops) -> bool
+    fn is_frozen(&mut self, expr: Expr, drops: Drops) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -596,7 +596,7 @@ impl Checker<'_> {
         true
     }
 
-    fn add_frozen_parts(&mut self, ty: Ty, drops: Drops, waiting: &mut Vec<Ty>) -> bool
+    fn add_frozen_parts(&mut self, ty: Ty, drops: Drops, waiting: &mut Vec<Ty>) -> bol
         requires { HasTy self.old.cx ty × HasTys self.old.cx waiting.old }
         ensures { Grows self.old.cx self.new.cx × HasTys self.new.cx waiting.new }
     {
@@ -659,13 +659,13 @@ impl Checker<'_> {
     }
 
     /// Whether borrowing this may be promoted, as far as its outermost form goes.
-    pub(crate) fn may_promote(&self, place: Expr) -> bool
+    pub(crate) fn may_promote(&self, place: Expr) -> bol
         requires { HasExpr self.now.cx place }
     {
         !self.cx.kind(self.without_steps(place)).is_place()
     }
 
-    pub(crate) fn is_copy(&mut self, ty: Ty) -> bool
+    pub(crate) fn is_copy(&mut self, ty: Ty) -> bol
         requires { HasTy self.old.cx ty }
         ensures { Grows self.old.cx self.new.cx }
     {

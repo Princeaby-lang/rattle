@@ -29,7 +29,7 @@ pub struct State {
     /// those of the checks that wait for something older
     pub waits: Vec<(Why<K>, Owed)>,
     /// the values in hand are a call's arguments
-    pub of_a_call: bool,
+    pub of_a_call: bol,
     /// of their texts, under these faces
     pub components: Map<(u32, Name, Subst), V>,
 }
@@ -43,7 +43,7 @@ pub struct Seen {
 }
 
 impl El<'_, '_> {
-    fn still_stands(&self, b: BlankId) -> bool {
+    fn still_stands(&self, b: BlankId) -> bol {
         self.is_open(b) && self.waits_for(b).is_none_or(|it| !it.is_empty())
     }
 
@@ -144,7 +144,7 @@ impl<'h> Judge<'_, '_, 'h> {
     /// The kinds of a constructor's declared faces.
     pub fn face_kinds(&mut self, c: ConId) -> Vec<FaceKind<K>> {
         let terms = self.el.m.terms;
-        let kind = |&[_, mut end]: &[antt_values::Tm; 2]| loop {
+        let kind = |&[_, mut end]: &[antt_values::Tm; 2]| lop {
             match terms.node(end) {
                 Node::App(f, _) => end = f,
                 Node::Con(c, _) | Node::PathCon(c, _) => break FaceKind::Neighbor(c),
@@ -215,8 +215,8 @@ impl<'h> Judge<'_, '_, 'h> {
         }
     }
 
-    /// A second look, with each stand-in at its own term: a clash there stands under every filling.
-    fn differ_behind(&mut self, sides: [Val; 2], goal: Val) -> bool {
+    /// A second lok, with each stand-in at its own term: a clash there stands under every filling.
+    fn differ_behind(&mut self, sides: [Val; 2], goal: Val) -> bol {
         let [a, b] = sides.map(|v| {
             let t = self.el.quote(self.cx, v);
             let t = self.el.seen_through(t);
@@ -233,7 +233,7 @@ impl<'h> Judge<'_, '_, 'h> {
         let whole = self.node(super::tm::E::The(ty, whole));
         let (cx, ty) = (self.among(above.0), self.value_of(ty));
         let whole = crate::Out::term(self.emit(whole, cx.depth()));
-        let out = self.el.stood_for(cx, ty, at, whole, self.faces.owed.take());
+        let out = self.el.stod_for(cx, ty, at, whole, self.faces.owed.take());
         if let Node::Blank(id) = self.el.m.node(out.tm) {
             self.el.matches.owed.push(id);
             let (why, all): (Vec<_>, Vec<_>) = self.faces.waits.drain(..).unzip();

@@ -46,13 +46,13 @@ fn integer_order<'a>(x: &'a Exprs) -> Order<'a> {
     }
 }
 
-/// Restates `proof`, that a test has this answer, as a claim that `omega` reads. Gives the claim and its proof.
+/// Restates `prof`, that a test has this answer, as a claim that `omega` reads. Gives the claim and its prof.
 fn compared<'a>(
     x: &'a Exprs,
     order: Order<'a>,
     test: Expr<'a>,
-    holds: bool,
-    proof: Expr<'a>,
+    holds: bol,
+    prof: Expr<'a>,
 ) -> Option<(Expr<'a>, Expr<'a>)> {
     let Node::Apply(partial, right) = x.node(test) else {
         return None;
@@ -97,12 +97,12 @@ fn compared<'a>(
         claim,
         x.call(
             "compared",
-            &[op, order.sort, x.truth(holds), left, right, proof],
+            &[op, order.sort, x.truth(holds), left, right, prof],
         ),
     ))
 }
 
-/// A proof that they are unequal.
+/// A prof that they are unequal.
 pub(crate) fn numbers_differ<'a>(x: &'a Exprs, left: u32, right: u32) -> Expr<'a> {
     let test = [x.library("op_eq"), natural_order(x).sort, x.truth(false)];
     x.apply(
@@ -125,9 +125,9 @@ pub(crate) fn by_variant<'a>(
     x: &'a Exprs,
     subject: &[Expr<'a>],
     claims: Vec<Expr<'a>>,
-    proofs: &[Expr<'a>],
+    profs: &[Expr<'a>],
 ) -> (Expr<'a>, Expr<'a>) {
-    let each = [x.list(&claims), x.nested(proofs, x.unit())];
+    let each = [x.list(&claims), x.nested(profs, x.unit())];
     (
         any_of(x, claims),
         x.apply(x.call("by_variant", subject), &each),
@@ -250,35 +250,35 @@ impl<'a> Builder<'a> {
         fork: &Fork<'a>,
         rest: Holes,
         test: Typed<'a>,
-        answer: bool,
+        answer: bol,
         step: &Step<'a>,
     ) -> Result<(), Unsupported> {
         let x = self.exprs;
         self.begin_arm(fork, rest);
-        let proof = x.along(x.call(
+        let prof = x.along(x.call(
             "decode_scalar",
-            &[x.library("booleans"), x.on(self.assume("is"))],
+            &[x.library("boleans"), x.on(self.assume("is"))],
         ));
-        self.learn_answer(self.name_of(step)?, test, answer, proof);
+        self.learn_answer(self.name_of(step)?, test, answer, prof);
         Ok(())
     }
 
-    fn learn_answer(&mut self, name: &str, test: Typed<'a>, mut answer: bool, proof: Expr<'a>) {
+    fn learn_answer(&mut self, name: &str, test: Typed<'a>, mut answer: bol, prof: Expr<'a>) {
         let x = self.exprs;
-        let equation = self.equation(x.library("Boolean"), test, Typed::fixed(x.truth(answer)));
-        let (mut test, mut proof) = (test.term, equation.forward(x, proof));
+        let equation = self.equation(x.library("Bolean"), test, Typed::fixed(x.truth(answer)));
+        let (mut test, mut prof) = (test.term, equation.forward(x, prof));
         while let Node::Apply(function, inner) = x.node(test)
             && function == x.library("negation")
         {
-            proof = x.call("not_is", &[inner, x.truth(answer), proof]);
+            prof = x.call("not_is", &[inner, x.truth(answer), prof]);
             (test, answer) = (inner, !answer);
         }
 
-        let (claim, witness) = match compared(x, natural_order(x), test, answer, proof) {
+        let (claim, witness) = match compared(x, natural_order(x), test, answer, prof) {
             Some(found) => found,
-            None => compared(x, integer_order(x), test, answer, proof).unwrap_or((
-                x.call("Equal", &[x.library("Boolean"), test, x.truth(answer)]),
-                proof,
+            None => compared(x, integer_order(x), test, answer, prof).unwrap_or((
+                x.call("Equal", &[x.library("Bolean"), test, x.truth(answer)]),
+                prof,
             )),
         };
         let entry = self.begin_entry(name);
@@ -325,9 +325,9 @@ impl<'a> Builder<'a> {
     ) -> (Fork<'a>, Vec<Holes>) {
         let (x, last) = (self.exprs, Holes::new(self.exprs));
         let mut rests = vec![last];
-        let (mut listed, mut proofs, mut lemmas) = (
+        let (mut listed, mut profs, mut lemmas) = (
             x.call("otherwise", &[x.at(last.steps)]),
-            x.at(last.proof),
+            x.at(last.prof),
             x.at(last.lemmas),
         );
         for arm in arms.iter().rev() {
@@ -340,14 +340,14 @@ impl<'a> Builder<'a> {
                     listed,
                 ],
             );
-            proofs = x.pair(x.at(rest.proof), proofs);
+            profs = x.pair(x.at(rest.prof), profs);
             lemmas = x.pair(x.at(rest.lemmas), lemmas);
             rests.push(rest);
         }
         rests.reverse();
 
         let all = Holes::new(x);
-        x.fill(all.proof, proofs);
+        x.fill(all.prof, profs);
         x.fill(all.lemmas, lemmas);
         (
             self.fork(
@@ -369,7 +369,7 @@ impl<'a> Builder<'a> {
     ) -> Result<Arms<'a>, Unsupported> {
         let sort = self.sort_of_keys(scalar, &keyed.listed);
         let (argument, Value { typed: value, .. }) = self.argument(Operand::Copy(
-            self.function.places().root(place),
+            self.function.places().rot(place),
         ))?;
         let (fork, rests) = self.fork_on(argument, scalar, &keyed.arms);
         Ok(Arms {
@@ -555,11 +555,11 @@ impl<'a> Builder<'a> {
                 self.resume_known(earlier);
             }
         } else {
-            let ((claim, proof), entry) = (
+            let ((claim, prof), entry) = (
                 self.some_variant(tag.place, counts, keys, fact)?,
                 self.begin_entry(name),
             );
-            self.add_part(entry, "is", claim, proof);
+            self.add_part(entry, "is", claim, prof);
         }
         Ok(Some(body))
     }
@@ -571,7 +571,7 @@ impl<'a> Builder<'a> {
             RuledOut {
                 model: tag.model,
                 variants: keyed.listed.clone(),
-                proof: is,
+                prof: is,
             },
         );
         let Some(earlier) = self.state.since_cut.ruled_out.replace(now) else {
@@ -596,7 +596,7 @@ impl<'a> Builder<'a> {
         let none_left = [tag.counts, key_list(x, &all).term, x.list(&[]), x.refl()];
         let never = x.apply(
             x.call("is_unlisted", &none_left),
-            &[tag.model, tag.is_tagged, x.nested(&each, earlier.proof)],
+            &[tag.model, tag.is_tagged, x.nested(&each, earlier.prof)],
         );
         let entry = self.begin_entry(&format!("never-{name}"));
         self.add_part(entry, "", x.library("Empty"), never);
@@ -604,7 +604,7 @@ impl<'a> Builder<'a> {
 
     /// After an earlier test, a default says only which positions are ruled out. To list the other variants
     /// each time would make a goal grow with their number times that of the tests. Gives whether it did.
-    fn narrow_position(&mut self, keyed: &Keyed<'a>, tag: &Tag<'a>) -> Result<bool, Unsupported> {
+    fn narrow_position(&mut self, keyed: &Keyed<'a>, tag: &Tag<'a>) -> Result<bol, Unsupported> {
         let Some(position) = self.state.tested_position(tag.place) else {
             return Ok(false);
         };
@@ -627,8 +627,8 @@ impl<'a> Builder<'a> {
     fn learn_arm(&mut self, name: &str, place: Place<'a>, variant: u32, fact: Expr<'a>) {
         let same = self.same_variant(place, variant, fact);
         self.learn_tested(name, place, variant, fact);
-        if let Some((other, is_too)) = same {
-            self.learn_variant(name, other, variant, is_too);
+        if let Some((other, is_to)) = same {
+            self.learn_variant(name, other, variant, is_to);
         }
     }
 
@@ -672,7 +672,7 @@ impl<'a> Builder<'a> {
             );
         }
         for it in &self.findings(place, variant, &fields, fact) {
-            self.add_part(entry, &it.name, it.claim, it.proof);
+            self.add_part(entry, &it.name, it.claim, it.prof);
         }
 
         let claim = self.is_made_of(&ty, whole.typed, variant, &fields);
@@ -684,16 +684,16 @@ impl<'a> Builder<'a> {
         );
 
         self.forget_tests(place);
-        let proof = x.along(x.call("variant_number", &[x.on(fact)]));
+        let prof = x.along(x.call("variant_number", &[x.on(fact)]));
         self.state.variants.push(KnownVariant {
             place,
             variant,
-            proof,
+            prof,
             fields,
         });
     }
 
-    /// A loop's head can't know a variant that its body tests again, since the arms then learn others.
+    /// A lop's head can't know a variant that its body tests again, since the arms then learn others.
     pub(crate) fn forget_matched_in(&mut self, body: Body<'a>) {
         for point in body.points() {
             if let Statement::Switch(place, ..) = self.function.statement(point) {
@@ -702,7 +702,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A sum with a record for each of the variants, and its proof from the rule's sum.
+    /// A sum with a record for each of the variants, and its prof from the rule's sum.
     fn some_variant(
         &mut self,
         place: Place<'a>,
@@ -718,16 +718,16 @@ impl<'a> Builder<'a> {
             return Ok(named);
         }
 
-        let (whole, mut claims, mut proofs) = (self.value_at(place), Vec::new(), Vec::new());
+        let (whole, mut claims, mut profs) = (self.value_at(place), Vec::new(), Vec::new());
         for &variant in &variants {
-            let (claim, proof) = self.one_variant(place, whole, variant, x.bound(case));
+            let (claim, prof) = self.one_variant(place, whole, variant, x.bound(case));
             claims.push(claim);
-            proofs.push(x.lambda(case, proof));
+            profs.push(x.lambda(case, prof));
         }
 
         let subject = [counts, whole.model, key_list(x, keys).term];
-        let (sum, proof) = by_variant(x, &subject, claims, &proofs);
-        Ok((sum, x.apply(proof, &[fact])))
+        let (sum, prof) = by_variant(x, &subject, claims, &profs);
+        Ok((sum, x.apply(prof, &[fact])))
     }
 
     /// `whole` is any value of the place's type.
@@ -755,7 +755,7 @@ impl<'a> Builder<'a> {
         for it in &self.findings(place, variant, &fields, fact) {
             let binder = x.fresh(&it.name);
             types.push((binder, it.claim));
-            values.push((binder, it.proof));
+            values.push((binder, it.prof));
         }
 
         let claim = self.is_made_of(&ty, whole.typed, variant, &fields);
@@ -763,14 +763,14 @@ impl<'a> Builder<'a> {
             x.fresh("is"),
             self.decodes_to_fields(&ty, whole.model, fact),
         );
-        let proof = if self.is_unseen(ty.named) {
+        let prof = if self.is_unseen(ty.named) {
             x.refl()
         } else {
             let from_term = x.call("equal_back", &[x.along(whole.typed.path)]);
             x.call("equal_in_turn", &[from_term, decodes])
         };
         types.push((is, claim.term));
-        values.push((is, proof));
+        values.push((is, prof));
         (
             x.record(Braces::Telescope, &types),
             x.record(Braces::Value, &values),

@@ -11,7 +11,7 @@ use crate::items::Body;
 use crate::{Called, El, Res};
 use antt_tree::finding::{Internal, KernelKind, KernelRejected, Matter, Said, Thing};
 use antt_tree::ids;
-use antt_tree::looks::Prim;
+use antt_tree::loks::Prim;
 use antt_tree::made::{Declared, Role};
 use antt_tree::rows::{Derived, Kernel};
 use antt_tree::syntax::{DeclId, DeclKind};
@@ -29,8 +29,8 @@ struct Of {
     /// how many parameters and external fields its type stands under
     under: usize,
     /// a later field's type names it; depends on it
-    named: bool,
-    depended_on: bool,
+    named: bol,
+    depended_on: bol,
 }
 
 struct Gen<'e, 'a, 'h> {
@@ -72,7 +72,7 @@ impl Gen<'_, '_, '_> {
     }
 
     /// A derived definition at the parameters.
-    fn derived(&mut self, id: u32, kappa: bool) -> E {
+    fn derived(&mut self, id: u32, kappa: bol) -> E {
         let levels = Vec::from_iter(
             self.own
                 .iter()
@@ -86,7 +86,7 @@ impl Gen<'_, '_, '_> {
         self.in_hand = Thing::Bare(crate::told::sym(self.el.m.name(whole)));
     }
 
-    fn put(&mut self, whole: &str, kappa: bool, tele: &[(V, E)], ty: E, body: E) -> Res<u32> {
+    fn put(&mut self, whole: &str, kappa: bol, tele: &[(V, E)], ty: E, body: E) -> Res<u32> {
         self.el.m.meter.anew();
         self.el.m.price_terms_anew();
         self.begins(whole);
@@ -101,8 +101,8 @@ impl Gen<'_, '_, '_> {
         put.map(|it| it.0).map_err(|no| match &no.matter {
             Matter::KernelRejected(KernelRejected::RefusedByTheKernel { refused }) => {
                 match (refused.kind, refused.sentence) {
-                    (KernelKind::LevelTooLarge, sentence) => {
-                        KernelRejected::DerivedDefinitionAtTooLargeALevel {
+                    (KernelKind::LevelToLarge, sentence) => {
+                        KernelRejected::DerivedDefinitionAtToLargeALevel {
                             definition,
                             sentence,
                         }
@@ -288,7 +288,7 @@ impl Gen<'_, '_, '_> {
         &mut self,
         c: usize,
         name: &str,
-        types: bool,
+        types: bol,
         first: impl Fn(u32, Vec<E>, E) -> E,
     ) -> (Vec<V>, Vec<V>, Vec<E>) {
         let (all, xs, hyps) = self.method(c, name);
@@ -519,13 +519,13 @@ impl El<'_, '_> {
             sorts.iter().map(|&d| self.whole_name(d)).collect(),
             sorts.iter().flat_map(cons).collect(),
         );
-        let (data, Some(prim)) = (self.m.data(id), self.looks.prim()) else {
+        let (data, Some(prim)) = (self.m.data(id), self.loks.prim()) else {
             return Ok(Vec::new());
         };
         if data.cons.iter().any(|c| c.dims > 0) {
             return Ok(Vec::new());
         }
-        if tree[tree.root()].sealing.derives_nothing {
+        if tree[tree.rot()].sealing.derives_nothing {
             let level_names = Vec::from_iter(self.level_names().into_iter().map(String::from));
             let none = Derived {
                 level_names,
@@ -559,7 +559,7 @@ impl El<'_, '_> {
             asked: None,
         };
         let (mark, sorts) = (
-            it.el.looks.mark(),
+            it.el.loks.mark(),
             (0..).map(|sort| ids::Sort { data: wire, sort }),
         );
         let (before, mentioned) = (it.el.m.meter.apart(), it.el.items.mentioned);
@@ -575,7 +575,7 @@ impl El<'_, '_> {
         let (definition, asked) = (it.in_hand, it.asked);
         let prepared = it.fields.len() == data.cons.len();
         if !matches!(found, Ok(Ok(_))) {
-            self.looks.back_to(mark);
+            self.loks.back_to(mark);
         }
         // (what is derived holds no text)
         self.items.writer.mentions.truncate(mentioned);
@@ -584,7 +584,7 @@ impl El<'_, '_> {
             Ok(found) => Ok(sorts.zip(found?).collect()),
             Err(Stopped::Limit(it @ Limit::Body)) => antt_values::limit::limit(it),
             Err(Stopped::Limit(it)) => {
-                self.looks.felt(crate::drive::limit_of(it));
+                self.loks.felt(crate::drive::limit_of(it));
                 let (data, limit) = (wire, crate::drive::limit_of(it));
                 Err(match prepared {
                     true => KernelRejected::DerivedDefinitionMetALimit {
@@ -619,7 +619,7 @@ impl El<'_, '_> {
             Err(Stopped::Limit(it @ Limit::Body)) => antt_values::limit::limit(it),
             Err(Stopped::Limit(it)) => {
                 let met = crate::drive::limit_of(it);
-                self.looks.felt(met);
+                self.loks.felt(met);
                 let stopped = Box::new(self.stopped(self.mode.steps));
                 Err(KernelRejected::ElaborationMetALimit { met, stopped }.at(at))
             }

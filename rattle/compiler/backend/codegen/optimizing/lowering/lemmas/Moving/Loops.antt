@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Code that moves values in a loop over the numbers below a count.
+-- Code that moves values in a lop over the numbers below a count.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use Label
@@ -14,7 +14,7 @@ from Rattle.o3_graph.specs.Meaning use func_of
 from Rattle.o3_graph.types use Graph
 from Rattle.o3_interface.specs.Held use memory_of
 from Rattle.o3_interface.specs.Lowered use leads_later, leads_now
-from Rattle.o3_rules.specs.Lemmas.Builtins.Bulk.Counting use LeadsTo, Loop, counted
+from Rattle.o3_rules.specs.Lemmas.Builtins.Bulk.Counting use LeadsTo, Lop, counted
 from Rattle.o3_tracking.specs.Statements use Facts, Ground, IsAtIn
 from Rattle.to_mid.specs.Internal.Code use
     Before, Binds, EndsWith, IsStart, SkipsUnless, Writes, jump_to, ◌▹◌
@@ -27,14 +27,14 @@ from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     SparesIn, advances_then, spares_then, still_scratch, travels_leads, travels_less
 from Rattle.to_mid.types use builder-Builder as Builder, value-Piece as Piece
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
-from RattleFunction.Proofs.Blocks use by_test
-from std.Bool use Bool, false, true
+from RattleFunction.Profs.Blocks use by_test
+from std.Bol use Bol, false, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 spares_longer :
-    {a b f : Builder} {base area : ℕ} {writes : ℕ → Bool} {May : ℕ → Type 0} {regs : Regs}
+    {a b f : Builder} {base area : ℕ} {writes : ℕ → Bol} {May : ℕ → Type 0} {regs : Regs}
     {bytes : Bytes} {new_regs : Regs} {new : Bytes}
     → Advances b f
     → Spares a b base area writes May regs bytes new_regs new
@@ -50,7 +50,7 @@ spares_longer later spares = record {
 }
 
 spares_again :
-    {a c e f : Builder} {base area : ℕ} {writes turn_writes : ℕ → Bool} {May TurnMay : ℕ → Type 0}
+    {a c e f : Builder} {base area : ℕ} {writes turn_writes : ℕ → Bol} {May TurnMay : ℕ → Type 0}
     {regs : Regs} {bytes : Bytes} {now : Regs} {later : Bytes} (new_regs : Regs) (new : Bytes)
     → Advances a c
     → Advances c e
@@ -81,8 +81,8 @@ Outcome = World → Regs → (new_regs : Regs) (new_bytes : Bytes) → Type 0
 
 -- Writes to the code's own registers don't count.
 pub moves_own :
-    {old new : Builder} {own : List Piece → ℕ → Bool} {May : World → Regs → ℕ → Type 0}
-    {Needs : World → Regs → Type 0} {Gives : Outcome} (writes : List Piece → ℕ → Bool)
+    {old new : Builder} {own : List Piece → ℕ → Bol} {May : World → Regs → ℕ → Type 0}
+    {Needs : World → Regs → Type 0} {Gives : Outcome} (writes : List Piece → ℕ → Bol)
     → Moves old new own May Needs Gives
     → ((pieces : List Piece) (register : ℕ)
         → (register < count old) ⊎ (count new ≤ register)
@@ -107,7 +107,7 @@ moves_own _ moves spared = record {
 }
 
 -- Like `Moves`, but the code may also leave for the label `exit`.
-pub record MovesOrLeaves (old new : Builder) (exit : Label) (writes : List Piece → ℕ → Bool)
+pub record MovesOrLeaves (old new : Builder) (exit : Label) (writes : List Piece → ℕ → Bol)
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0) (Gives Left : Outcome)
     : Type 0 where
   pub advances : Advances old new
@@ -132,7 +132,7 @@ pub record MovesOrLeaves (old new : Builder) (exit : Label) (writes : List Piece
                   from regs bytes)
 
 pub never_leaves :
-    {old new : Builder} {writes : List Piece → ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+    {old new : Builder} {writes : List Piece → ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {Gives : Outcome} (exit : Label)
     → Moves old new writes May Needs Gives
     → MovesOrLeaves old new exit writes May Needs Gives λ _ _ _ _. ⊥
@@ -148,7 +148,7 @@ never_leaves _ moves = record {
 }
 
 mod _ {a b c d e f : Builder} {condition : Test} {stay exit : Label}
-    {writes : List Piece → ℕ → Bool} {Needs LeavingNeeds StayingNeeds : World → Regs → Type 0}
+    {writes : List Piece → ℕ → Bol} {Needs LeavingNeeds StayingNeeds : World → Regs → Type 0}
     {First Leaving Staying : Outcome} where
   -- The code leaves if the test holds. It writes no memory.
   pub leaves_if : (Gives Left : Outcome)
@@ -238,8 +238,8 @@ mod _ {a b c d e f : Builder} {condition : Test} {stay exit : Label}
                     regs bytes are_bytes needs));
       }
 
--- One turn, from a state that the loop has reached.
-pub record Turn (a c e : Builder) (turn_writes : List Piece → ℕ → Bool)
+-- One turn, from a state that the lop has reached.
+pub record Turn (a c e : Builder) (turn_writes : List Piece → ℕ → Bol)
     (TurnMay : World → Regs → ℕ → Type 0) (TurnNeeds : World → Regs → Type 0) (Again Left : Outcome)
     (May : ℕ → Type 0) (Next Gives : Facts) (now : World) (regs : Regs) : Type 0 where
   pub needs : TurnNeeds now regs
@@ -254,9 +254,9 @@ pub record Turn (a c e : Builder) (turn_writes : List Piece → ℕ → Bool)
       → Gives new_regs new
 
 mod _ {a b c e f : Builder} {index limit : Word} {start done : Label}
-    {writes turn_writes : List Piece → ℕ → Bool} {May TurnMay : World → Regs → ℕ → Type 0}
+    {writes turn_writes : List Piece → ℕ → Bol} {May TurnMay : World → Regs → ℕ → Type 0}
     {Needs TurnNeeds : World → Regs → Type 0} {First Again Left : Outcome} where
-  pub moves_by_loop : (total : World → Regs → ℕ) (Reached : (turn : ℕ) → Outcome) (Gives : Outcome)
+  pub moves_by_lop : (total : World → Regs → ℕ) (Reached : (turn : ℕ) → Outcome) (Gives : Outcome)
       → Moves a b writes May Needs First
       → Writes b c (Binds start ▹ SkipsUnless (Test.Int Cond.Ult Width.W64 index limit) done)
       → MovesOrLeaves c e done turn_writes TurnMay TurnNeeds Again Left
@@ -286,7 +286,7 @@ mod _ {a b c e f : Builder} {index limit : Word} {start done : Label}
                           now)
                   × (turn ≡ total world regs → Gives world regs now bytes)))
       → Moves a f writes May Needs Gives
-  moves_by_loop total Reached Gives first opens body closes spared holds =
+  moves_by_lop total Reached Gives first opens body closes spared holds =
       let opened = advances_then first.advances (writes_advance opens) in
       let closed = writes_advance closes in
       let later = advances_then (writes_advance opens) (advances_then body.advances closed) in
@@ -298,7 +298,7 @@ mod _ {a b c e f : Builder} {index limit : Word} {start done : Label}
             let (entry, before_entry, (_, (enters, has_head), (inside, is_head, has_body))) =
               opens.back graph top before_top in
             let (from, earlier, travels) = first.back graph entry before_entry in
-            let loop : Loop (MidGraph.graph (func_of graph)) = record {
+            let lop : Lop (MidGraph.graph (func_of graph)) = record {
               index = index;
               count = limit;
               start = start.id;
@@ -317,7 +317,7 @@ mod _ {a b c e f : Builder} {index limit : Word} {start done : Label}
                 let With : Outcome → Facts = λ Then now new.
                   SparesIn a f writes May world regs now new × Then world regs now new in
                 let goes_round =
-                  counted (MidGraph.graph (func_of graph)) ground loop (total world regs)
+                  counted (MidGraph.graph (func_of graph)) ground lop (total world regs)
                     (λ turn. With (Reached turn)) (With Gives) it.0
                     (λ turn now new reached. (it.2 turn now new reached.0 reached.1).0)
                     (λ turn now new is_early reached.

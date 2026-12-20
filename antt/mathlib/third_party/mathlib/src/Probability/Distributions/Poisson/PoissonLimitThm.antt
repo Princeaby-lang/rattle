@@ -13,8 +13,8 @@
 --
 -- ## Main results
 --
--- * `Tendsto.choose-mul-pow_of_Tendsto-mul-at_top`: if `n * p n → r`, then
---   `Nat.choose n k * (p n) ^ k * (𝟙 - p n) ^ (n - k) → exp (- r) * r ^ k / k !`.
+-- * `Tendsto.chose-mul-pow_of_Tendsto-mul-at_top`: if `n * p n → r`, then
+--   `Nat.chose n k * (p n) ^ k * (𝟙 - p n) ^ (n - k) → exp (- r) * r ^ k / k !`.
 --
 -- * convergence of the probabilities of `binomial` to the Poisson probability
 --   mass function, in `ℝ≥0∞`, under the natural hypotheses (`p n ≤ 𝟙` and `n * p n → r`).
@@ -46,7 +46,7 @@ from mathlib.Prelude.Algebra use
     CommRing-to_non_unital_comm_ring, CommSemiring-to_semiring, Distrib-to_mul,
     DistribMulAction-to_mul_action, DivInvMonoid-to_div, DivisionRing-to_ring,
     DivisionSemiring-to_group_with_zero, DivisionSemiring-to_semiring, Field-to_division_ring,
-    Field-to_semifield, FloorRing-to_floor_semiring, FloorSemiring-char_zero,
+    Field-to_semifield, FlorRing-to_flor_semiring, FlorSemiring-char_zero,
     GroupWithZero-to_div_inv_monoid, IsOrderedAddMonoid-to_add_left_mono,
     Module-to_distrib_mul_action, Monoid-to_npow, MulZeroClass-to_mul, MulZeroClass-to_zero,
     NPow-to_pow, Nat-has_sub, NonAssocSemiring-to_add_comm_monoid_with_one,
@@ -54,7 +54,7 @@ from mathlib.Prelude.Algebra use
     NonUnitalNonAssocCommRing-to_non_unital_non_assoc_comm_semiring,
     NonUnitalNonAssocCommRing-to_non_unital_non_assoc_ring,
     NonUnitalNonAssocCommSemiring-to_comm_magma, NonUnitalNonAssocRing-to_has_distrib_neg,
-    NonUnitalNonAssocRing-to_non_unital_non_assoc_semiring, Real-floor_ring,
+    NonUnitalNonAssocRing-to_non_unital_non_assoc_semiring, Real-flor_ring,
     Ring-to_add_group_with_one, Semifield-to_division_semiring, Semiring-to_monoid,
     Semiring-to_non_assoc_semiring, SubtractionCommMonoid-to_subtraction_monoid,
     SubtractionMonoid-to_sub_neg_zero_monoid, div-eq-mul-inv, mul-div_assoc, mul-neg, mul-zero,
@@ -101,11 +101,11 @@ mod EventuallyEq where
 mod IsEquivalent where
   pub from mathlib.Analysis.Asymptotics.AsymptoticEquivalent.IsEquivalent use
       Tendsto-nhds_iff, mul, refl, trans
-  pub from mathlib.Analysis.SpecialFunctions.Choose.IsEquivalent use choose
+  pub from mathlib.Analysis.SpecialFunctions.Chose.IsEquivalent use chose
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use lt_of_succ-le
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-pos'
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 mod NeZero where
   pub from mathlib.Algebra.CharZero.Defs.NeZero use char_zero_one
   pub from mathlib.Algebra.GroupWithZero.NeZero.NeZero use one
@@ -120,7 +120,7 @@ pub mod Tendsto where
   pub from mathlib.Topology.Algebra.GroupWithZero.Tendsto use inv₀
   pub from mathlib.Topology.Algebra.Monoid.Tendsto use pow
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use mul, mul-const
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
 
 pub mod Tendsto where
   pub zero_of_Tendsto-mul-at_top :
@@ -144,14 +144,14 @@ pub mod Tendsto where
       simp (mul-zero {M₀ = ℝ} _) at
         (congr' {f₂ = p} this (mul hr (one-div-at_top-nhds-zero_nat {𝕜 = ℝ})))
 
-  pub choose-mul-pow-at_top :
+  pub chose-mul-pow-at_top :
       {p : ℕ → ℝ} {r : ℝ} (k : ℕ) (hr : Tendsto (λ (n : ℕ). ℕ↑ n * p n) at_top (𝓝 r))
-      → Tendsto (λ (n : ℕ). ℕ↑ (Nat.choose n k) * p n ^ k) at_top (𝓝 (r ^ k / ℕ↑ (k !)))
-  choose-mul-pow-at_top {p} k hr =
-      let this : (λ (n : ℕ). ℕ↑ (Nat.choose n k) * p n ^ k)
+      → Tendsto (λ (n : ℕ). ℕ↑ (Nat.chose n k) * p n ^ k) at_top (𝓝 (r ^ k / ℕ↑ (k !)))
+  chose-mul-pow-at_top {p} k hr =
+      let this : (λ (n : ℕ). ℕ↑ (Nat.chose n k) * p n ^ k)
           ~⟨ at_top ⟩ λ n. (ℕ↑ n * p n) ^ k / ℕ↑ (k !) =
         IsEquivalent.trans
-          (IsEquivalent.mul {v = λ n. p n ^ k} {w = λ n. p n ^ k} (IsEquivalent.choose k)
+          (IsEquivalent.mul {v = λ n. p n ^ k} {w = λ n. p n ^ k} (IsEquivalent.chose k)
             IsEquivalent.refl)
           (EventuallyEq.is_equivalent (EventuallyEq.of_eq
               (fun_ext λ _. by_field (reify terms) tt))) in
@@ -159,17 +159,17 @@ pub mod Tendsto where
         (simp (div-eq-mul-inv {G = ℝ} _) (mul-const (ℕ↑ (k !) ⁻¹) (pow hr k)))
 
   -- **Poisson limit Theorem**: If `n * p n → r` as `n → ∞`. Then
-  -- `(Nat.choose n k) * (p n) ^ k * (𝟙 - p n) ^ (n - k) → exp (- r) * r ^ k / k !`.
-  pub choose-mul-pow_of_Tendsto-mul-at_top :
+  -- `(Nat.chose n k) * (p n) ^ k * (𝟙 - p n) ^ (n - k) → exp (- r) * r ^ k / k !`.
+  pub chose-mul-pow_of_Tendsto-mul-at_top :
       {p : ℕ → ℝ} {r : ℝ} (k : ℕ) (hr : Tendsto (λ (n : ℕ). ℕ↑ n * p n) at_top (𝓝 r))
       → Tendsto
-          (λ (n : ℕ). ℕ↑ (Nat.choose n k) * p n ^ k * (𝟙 - p n) ^ (n - k))
+          (λ (n : ℕ). ℕ↑ (Nat.chose n k) * p n ^ k * (𝟙 - p n) ^ (n - k))
           at_top
           (𝓝 (Real.exp (- r) * r ^ k / ℕ↑ (k !)))
   unfolding EventuallyEqᵖ
-  choose-mul-pow_of_Tendsto-mul-at_top {p} {r} k hr =
+  chose-mul-pow_of_Tendsto-mul-at_top {p} {r} k hr =
       rw (mul-div_assoc (Real.exp (- r)) (r ^ k) (ℕ↑ (k !)), mul_comm (Real.exp (- r)))
-        (mul (choose-mul-pow-at_top k hr) h2)
+        (mul (chose-mul-pow-at_top k hr) h2)
     where
       h0 : Tendsto p at_top (𝓝 𝟘)
       h0 = zero_of_Tendsto-mul-at_top hr

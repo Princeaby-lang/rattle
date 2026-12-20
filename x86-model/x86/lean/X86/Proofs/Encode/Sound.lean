@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Complete
+public import X86.Profs.Encode.Complete
 
 /-! From a selected line and its reader to the whole decoder. -/
 
@@ -16,18 +16,18 @@ def shapeOf (E : Slots) (v : Variant) : Shape :=
   if E.contains .operand then .operand else if (rmOf v).isSome then .fixed else .bare
 
 /-- LES, LDS and BOUND. -/
-def isFarLoad (E : Slots) (key : Nat) (v : Variant) : Bool :=
+def isFarLoad (E : Slots) (key : Nat) (v : Variant) : Bol :=
   [0xC4, 0xC5, 0x62].contains key && v.encoding == .legacy && v.conditions.contains .not64 &&
     E.contains .notReg
 
-def noLength (E : Slots) (v : Variant) : Bool :=
+def noLength (E : Slots) (v : Variant) : Bol :=
   !E.contains .length && !E.contains .static && firstLength v == .v128
 
 def scalarOpcodes (p : MandatoryPrefix) : List Nat :=
   if p.rep == .none then [0x2E, 0x2F] else
     [0x10, 0x11, 0x2A, 0x2C, 0x2D, 0x51, 0x58, 0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F, 0xC2]
 
-def opcodeOk (E : Slots) (key : Nat) (v : Variant) : Bool :=
+def opcodeOk (E : Slots) (key : Nat) (v : Variant) : Bol :=
   let map := mapOf key
   let p := prefixIn v.conditions
   256 * [0, 0x0F, 0x0F38, 0x0F3A].getD map map + key % 256 == key && map <ᵇ 8 &&
@@ -37,7 +37,7 @@ def opcodeOk (E : Slots) (key : Nat) (v : Variant) : Bool :=
     (v.encoding != .vex || map != 1 || !(scalarOpcodes p).contains (key % 256) ||
       !E.contains .length && firstLength v == .v128)
 
-def suits (E : Slots) (code low : Nat) (v : Variant) : Bool :=
+def suits (E : Slots) (code low : Nat) (v : Variant) : Bol :=
   (!E.contains .modrm || shapeOf E v != .bare) && !(E.contains .immFirst && E.contains .operand) &&
     (!E.contains .rm || shapeOf E v != .fixed) &&
     (!E.contains .size || plainSize (mapOf (code + low)) v) && code % align E == 0 &&
@@ -45,7 +45,7 @@ def suits (E : Slots) (code low : Nat) (v : Variant) : Bool :=
     (!E.contains .vsib || !E.contains .vvvv || v.encoding != .evex) &&
     (!E.contains .long || longOnly v)
 
-def factIf (b : Bool) (c : When) (value : Bool) : Facts := if b then [(c, value)] else []
+def factIf (b : Bol) (c : When) (value : Bol) : Facts := if b then [(c, value)] else []
 
 /-- What holds whatever the prefixes. -/
 def plainFacts (E : Slots) (v : Variant) : Facts :=
@@ -78,7 +78,7 @@ structure Selects (E : Slots) (extra : Nat → Facts) (read : DecodeM Instr) (ro
 
 /-- Some AMD processors ignore EVEX.b or prefixes of `0F 01`. That reading cannot end early if it
 is not tried, if ModRM is the last byte, or if no line fits. -/
-def calm (E : Slots) (r : Row) : Bool :=
+def calm (E : Slots) (r : Row) : Bol :=
   (!E.contains .rounding || !E.contains .imm || r.2.encoding != .evex) &&
     (0x0F01 <ᵇ r.1 || r.1 + 15 <ᵇ 0x0F01 || !E.contains .low && r.2.encoding == .legacy &&
       (r.1 != 0x0F01 || !E.contains .memory && !E.contains .imm ||
@@ -86,17 +86,17 @@ def calm (E : Slots) (r : Row) : Bool :=
           E.contains .operand && (linesAt 0x0F01 .legacy).all fun x =>
             x.1.conditions.any (never false ((.mandatory .np, true) :: plainFacts E r.2)))))
 
-def aboutLength : When → Bool
+def aboutLength : When → Bol
   | .lengthIn _ | .hasUnless512 _ => true
   | _ => false
 
 /-- Whatever the length, no other line fits. -/
-def alone (r : Row) : Bool :=
+def alone (r : Row) : Bol :=
   (linesAt r.1 r.2.encoding).all fun x => x.1.conditions == r.2.conditions ||
     x.1.conditions.any (never true ((r.2.conditions.filter (!aboutLength ·)).map (·, true)))
 
 /-- Such a processor reads the relaxed form, or finds no line. -/
-def relaxes (E : Slots) (r : Row) : Bool :=
+def relaxes (E : Slots) (r : Row) : Bol :=
   if r.1 == 0x0F01 then
     !E.contains .low && !E.contains .rounding && !E.contains .rep && !E.contains .split &&
       r.2.encoding == .legacy && !r.2.conditions.any isPrefix && !E.contains .length
@@ -117,7 +117,7 @@ theorem notMemory {x : RmField} (e : x.isRegister) : x.isMemory = false := by
   cases x <;> first | rfl | cases e
 
 theorem Ctx.evexB (c : Ctx f) (e : c.h.evexB) : f.rm.bare = false := by
-  rcases Bool.or_eq_true_iff.1 e with e | e
+  rcases Bol.or_eq_true_iff.1 e with e | e
   · simp [RmField.bare, c.broadcasts e]
   · simp [RmField.bare, c.rounds e]
 
@@ -151,7 +151,7 @@ theorem tidy_head {d} (ok : opcodeOk E f.opcodeKey f.variant) : Tidy (f.head d) 
 
 theorem key_head {d} (ok : opcodeOk E f.opcodeKey f.variant) :
     (f.head d).opcodeKey = f.opcodeKey := by
-  simp only [opcodeOk, Bool.and_eq_true] at ok
+  simp only [opcodeOk, Bol.and_eq_true] at ok
   simpa [Form.head, Head.opcodeKey, byte] using ok.1.1.1.1.1.1.1
 
 theorem context {n d ops} (v : f.valid d) (e : f.operandBytes n d = some ops)
@@ -261,9 +261,9 @@ theorem firstFit_run {facts vex one shape read P xs} (hf : ∀ x ∈ facts, test
     split at e
     · have : v.conditions.all (test c.d c.h c.m) = false := by
         rename_i k
-        rcases Bool.or_eq_true_iff.1 (Bool.and_eq_true_iff.1 k).2 with k | k
+        rcases Bol.or_eq_true_iff.1 (Bol.and_eq_true_iff.1 k).2 with k | k
         · exact refuted hf pp k
-        · exact two (Bool.and_eq_true_iff.1 k).1 _ (Bool.and_eq_true_iff.1 k).2
+        · exact two (Bol.and_eq_true_iff.1 k).1 _ (Bol.and_eq_true_iff.1 k).2
       rw [this]; exact ih e all
     split at e; · cases e
     cases ok : v.conditions.all (test c.d c.h c.m)
@@ -286,7 +286,7 @@ theorem firstFit_run {facts vex one shape read P xs} (hf : ∀ x ∈ facts, test
       simp [allUsed, run_bind, run_state, dn, run_require, run_pure]
 
 theorem Ctx.marked (c : Ctx f) (l : Only E f.operands) : marked E f.operands := by
-  refine (Bool.or_eq_true_iff.1 l.marked).resolve_left fun n => ?_
+  refine (Bol.or_eq_true_iff.1 l.marked).resolve_left fun n => ?_
   obtain ⟨x, m, n⟩ := List.any_eq_true.1 n
   have : f.grants c.d x := by have := c.valid; simp_all [Form.valid]
   cases x <;> first | cases n; done | cases this
@@ -303,7 +303,7 @@ theorem Ctx.shape (c : Ctx f) (l : Only E f.operands)
   have n := l.clear (s := .rm) (·.rm) none rfl
   have r := @rmOf_eq f.variant
   have : f.rm = (f.operands.rm.or (rmOf f.variant)).getD (.inOpcode (.plain 0)) := rfl
-  simp only [Encode.marked, Bool.and_eq_true, shapeOf, this] at *
+  simp only [Encode.marked, Bol.and_eq_true, shapeOf, this] at *
   cases a : f.operands.rm <;> cases b : rmOf f.variant <;>
     (try obtain ⟨_, _, rfl⟩ := r b) <;> cases k : E.contains .operand <;>
     simp_all [RmField.bare, RmField.isMemory, RmField.isRegister, RmField.baseNumber,
@@ -315,7 +315,7 @@ theorem plainFacts_hold (l : Only E f.operands)
   have mt : ∀ x ∈ f.variant.conditions, f.meets c.d x := by have := c.valid; simp_all [Form.valid]
   obtain ⟨-, a, -, b, e, -⟩ := c.shape l s
   simp only [plainFacts, factIf, List.mem_append, List.mem_map, List.mem_filter,
-    List.mem_ite_nil_right, List.mem_singleton, Bool.not_eq_true', Bool.and_eq_true]
+    List.mem_ite_nil_right, List.mem_singleton, Bol.not_eq_true', Bol.and_eq_true]
   rintro _ ((((((⟨y, hy, rfl⟩ | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) |
     ⟨k, rfl⟩) | ⟨k, rfl⟩)
   · exact ⟨hy.2, meets_test (mt y hy.1)⟩
@@ -331,7 +331,7 @@ theorem facts_hold (l : Only E f.operands) (s : E.contains .rm → shapeOf E f.v
     ∀ x ∈ factsOf E f.variant, test c.d c.h c.m x.1 = x.2 := by
   have mt : ∀ x ∈ f.variant.conditions, f.meets c.d x := by have := c.valid; simp_all [Form.valid]
   simp only [factsOf, factIf, List.mem_append, List.mem_map, List.mem_ite_nil_right,
-    List.mem_singleton, Bool.not_eq_true', Bool.and_eq_true]
+    List.mem_singleton, Bol.not_eq_true', Bol.and_eq_true]
   rintro _ (((⟨y, hy, rfl⟩ | k) | ⟨k, rfl⟩) | ⟨k, rfl⟩)
   · exact meets_test (mt y hy)
   · exact (plainFacts_hold l s _ k).2
@@ -383,9 +383,9 @@ theorem byLine_run {extra read P ph} (l : Only E f.operands) (h : Finds E read P
   simp only [select] at sel
   split at sel; rotate_left; · cases sel
   rename_i ok
-  obtain ⟨ok, su⟩ := Bool.and_eq_true_iff.1 ok
+  obtain ⟨ok, su⟩ := Bol.and_eq_true_iff.1 ok
   refine ⟨ok, su, ?_⟩
-  simp only [suits, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', bne_iff_ne, beq_iff_eq,
+  simp only [suits, Bol.and_eq_true, Bol.or_eq_true, Bol.not_eq_true', bne_iff_ne, beq_iff_eq,
     noLength] at su
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨s1, s2⟩, s3⟩, s4⟩, s5⟩, s6⟩, s7⟩, s8⟩, s9⟩ := su
   have s3 : E.contains .rm → _ := fun e => s3.resolve_left (by simp only [e]; nofun)
@@ -416,8 +416,8 @@ theorem byLine_run {extra read P ph} (l : Only E f.operands) (h : Finds E read P
       show f.variant.encoding = c.h.encoding from rfl,
       ← candidates_eq] at this
   · have := car.size e
-    simp only [twoSizes, Bool.and_eq_true, List.contains_iff_mem, plainSize, Encode.marked] at *
-    refine Bool.eq_false_iff.2 fun a => ?_
+    simp only [twoSizes, Bol.and_eq_true, List.contains_iff_mem, plainSize, Encode.marked] at *
+    refine Bol.eq_false_iff.2 fun a => ?_
     have x := List.all_eq_true.1 a _ k.1
     have y := List.all_eq_true.1 a _ k.2
     have z := mk.2
@@ -437,30 +437,30 @@ theorem byLine_run {extra read P ph} (l : Only E f.operands) (h : Finds E read P
     · exact go ph fun e => absurd e k
 
 /-- Only the listed instructions have forms that need Intel, NOTRACK or a missing feature. -/
-def portable (E : Slots) (v : Variant) : Instr → Bool
+def portable (E : Slots) (v : Variant) : Instr → Bol
   | .svm .skinit | .confidential .tdcall => true
   | .branch (.jmpIndirect ..) | .branch (.callIndirect ..) => !E.contains .fails
   | .move (.extend .signed ..) => !E.contains .fails && !E.contains .noTrack
   | _ => !E.contains .fails && !E.contains .noTrack && v.conditions.all (· != .intel)
 
-structure Good (i : Instr) (fs : List Form) : Prop where
+structure God (i : Instr) (fs : List Form) : Prop where
   all : ∀ f ∈ fs, ∀ n d bs, f.bytes n d = some bs → decodeBytes d bs = some i
   slots : ∀ f ∈ fs, ∃ E, Only E f.operands ∧ portable E f.variant i
 
 variable {i : Instr} {fs gs : List Form} {read rows o}
 
-theorem Good.nil : Good i [] := ⟨fun _ h => (nomatch h), fun _ h => nomatch h⟩
-theorem Good.append (x : Good i fs) (y : Good i gs) : Good i (fs ++ gs) :=
+theorem God.nil : God i [] := ⟨fun _ h => (nomatch h), fun _ h => nomatch h⟩
+theorem God.append (x : God i fs) (y : God i gs) : God i (fs ++ gs) :=
   ⟨fun f h => (List.mem_append.1 h).elim (x.all f) (y.all f),
     fun f h => (List.mem_append.1 h).elim (x.slots f) (y.slots f)⟩
-theorem Good.onlyIf {b} (x : b = true → Good i fs) : Good i (onlyIf b fs) := by
+theorem God.onlyIf {b} (x : b = true → God i fs) : God i (onlyIf b fs) := by
   cases b; exact .nil; exact x rfl
 
-theorem Good.onlyIfAnd {a b} (h : Good i (Encode.onlyIf a (Encode.onlyIf b fs))) :
-    Good i (Encode.onlyIf (a && b) fs) := by cases a <;> exact h
+theorem God.onlyIfAnd {a b} (h : God i (Encode.onlyIf a (Encode.onlyIf b fs))) :
+    God i (Encode.onlyIf (a && b) fs) := by cases a <;> exact h
 
-theorem Good.onlyIfEq [DecidableEq α] {g : α → Instr} {forms : α → List Form} {a b}
-    (h : Good (g b) (forms b)) : Good (g a) (Encode.onlyIf (a == b) (forms a)) :=
+theorem God.onlyIfEq [DecidableEq α] {g : α → Instr} {forms : α → List Form} {a b}
+    (h : God (g b) (forms b)) : God (g a) (Encode.onlyIf (a == b) (forms a)) :=
   .onlyIf fun e => eq_of_beq e ▸ h
 
 /-! Lenient processors -/
@@ -551,7 +551,7 @@ theorem registers_register (e : s.head.modrm = some m) (r : m.field 6 2 = 3) :
   | x :: rest => by
     simp only [List.map_cons, onRegister, firstFit, bind_apply, ret_of_feed (allHold_read e _),
       Parser.bind, List.all_append, List.all_cons, List.all_nil, show test _ _ m .register from
-      beq_iff_eq.2 r, Bool.and_true]
+      beq_iff_eq.2 r, Bol.and_true]
     cases x.1.conditions.all _; exact registers_register e r rest; rfl
 
 end
@@ -568,7 +568,7 @@ theorem patient_amd {s} (bs) (m : s.head.evexB → s.head.modrm = none)
   cases a : s.dialect.cpu.hasQuirk .amdEncodings; · exact patient_invalid _
   cases e : s.head.evexB
   · simp only [DecodeM.require, withoutPrefix, bind_apply, pure_apply, head, state, Parser.bind, e,
-      if_true, if_false, Bool.false_eq_true]
+      if_true, if_false, Bol.false_eq_true]
     split
     · exact k a (by simp_all) (by simp_all)
     · exact patient_invalid _
@@ -594,10 +594,10 @@ theorem patient_later {s m r} (key : s.head.opcodeKey = 0x0F01) (b : s.head.evex
   refine patient_amd _ (fun a => nomatch b.symm.trans a) (fun a => nomatch b.symm.trans a)
     fun amd _ pre => ?_
   have pre : (s.head.opcodeKey == 0x0F01 && s.head.mandatory != .np) = true :=
-    Bool.and_eq_true_iff.2 ⟨beq_iff_eq.2 key, bne_iff_ne.2 pre⟩
+    Bol.and_eq_true_iff.2 ⟨beq_iff_eq.2 key, bne_iff_ne.2 pre⟩
   simp only [onSomeAmd, bind_apply, pure_apply, head, state, DecodeM.amd, dialect, Parser.bind,
     DecodeM.require, withoutPrefix, show s.dialect.cpu.hasQuirk _ from amd, pre, if_true,
-    if_neg (Bool.eq_false_iff.1 b)] at k
+    if_neg (Bol.eq_false_iff.1 b)] at k
   revert k
   obtain a | ⟨-, a⟩ := byLine_group7
     (s := { s with head.prefix66 := false, head.rep := .none }) key e
@@ -627,7 +627,7 @@ theorem Ctx.segment (c : Ctx f) (e : c.h.prefix3E) :
     cases k : f.operands.seg
     · simp [Form.segOverride, k]
     · intro; simp_all [Form.valid]
-  have b := (Bool.and_eq_true_iff.1 c.headValid).2
+  have b := (Bol.and_eq_true_iff.1 c.headValid).2
   simp only [Form.head] at *
   cases k : f.segOverride <;> cases n : f.operands.noTrack <;> cases l : c.d.is64Bit <;>
     cases s : c.d.allSegments <;> simp_all
@@ -647,14 +647,14 @@ theorem Ctx.ordinary (c : Ctx f) (l : Only E f.operands) (ok : opcodeOk E f.opco
     have : f.operands.size = none := l.clear (s := .size) (·.size) none rfl (by
       simp_all [suits, plainSize, Form.head, Form.opcodeKey])
     simp_all [Form.head]
-  simp only [opcodeOk, Bool.and_eq_true] at ok
+  simp only [opcodeOk, Bol.and_eq_true] at ok
   obtain ⟨⟨⟨-, k2⟩, k3⟩, k4⟩ := ok
   clear su
   have op : c.h.opcode.toNat = f.opcodeKey % 256 := by simp [Form.head, byte]
   have ud : c.h.isUdWithOperand = false := by simp_all [Head.isUdWithOperand]
   have ls : c.h.isLongScalar = false := by
-    refine Bool.eq_false_iff.2 fun k => ?_
-    simp only [Head.isLongScalar, Bool.and_eq_true, beq_iff_eq] at k
+    refine Bol.eq_false_iff.2 fun k => ?_
+    simp only [Head.isLongScalar, Bol.and_eq_true, beq_iff_eq] at k
     obtain ⟨⟨⟨a, b⟩, n⟩, k⟩ := k
     rw [narrow (by simp [a]) (by simp [b]), op] at k
     simp only [show f.variant.encoding = _ from a, show mapOf f.opcodeKey = _ from b, scalarOpcodes,
@@ -665,8 +665,8 @@ theorem Ctx.ordinary (c : Ctx f) (l : Only E f.operands) (ok : opcodeOk E f.opco
     simp [Form.head, Form.lengthBits, this, Form.length, ← firstLength.eq_1, k4,
       l.clear (s := .length) (·.length) none rfl (by simp [k4])] at n
   have intel : (c.h.opcodeKey == 0x0FAE && c.h.pp == .p66) = false := by
-    refine Bool.eq_false_iff.2 fun k => ?_
-    simp only [Bool.and_eq_true, beq_iff_eq, key] at k
+    refine Bol.eq_false_iff.2 fun k => ?_
+    simp only [Bol.and_eq_true, beq_iff_eq, key] at k
     have a : c.h.encoding ≠ .legacy := fun a => by simp [(t.legacy a).1] at k
     have := narrow a (by simp only [Form.head, k.1]; decide)
     simp_all [Form.head]
@@ -690,7 +690,7 @@ theorem decodes {read i extra n d bs} (h : Puts E read i f.operands)
   obtain ⟨ops, ho, e⟩ := e
   split at e <;> cases e
   rename_i v
-  simp only [Bool.and_eq_true, leb_iff] at v
+  simp only [Bol.and_eq_true, leb_iff] at v
   obtain ⟨c, rfl, hb⟩ := context v.1.1 ho v.1.2
   have mk := c.marked h.only
   have go := fun ph => byLine_run (c := c) (ph := ph) h.only h.finds
@@ -708,7 +708,7 @@ theorem decodes {read i extra n d bs} (h : Puts E read i f.operands)
     have : f.meets c.d .not64 := by have := c.valid; simp_all [Form.valid]
     simpa [Form.meets] using this
   have off : c.h.prefix3E = false → c.h.seg ≠ some .ds := by simp +contextual [Form.head]
-  simp only [opcodeOk, Bool.and_eq_true] at ok
+  simp only [opcodeOk, Bol.and_eq_true] at ok
   obtain ⟨⟨⟨⟨-, so⟩, -⟩, -⟩, -⟩ := ok
   have op : c.h.opcode.toNat = f.opcodeKey % 256 := by simp [Form.head, byte]
   have hi : (c.d.is64Bit || c.h.v4 == 0) = true := by
@@ -736,18 +736,18 @@ theorem decodes {read i extra n d bs} (h : Puts E read i f.operands)
         erw [if_pos hi]
         rfl
     rw [st] at this
-    erw [afterHead, if_neg (Bool.eq_false_iff.1 ud), Parser.feed_bind, Parser.feed_unlessOmitted]
+    erw [afterHead, if_neg (Bol.eq_false_iff.1 ud), Parser.feed_bind, Parser.feed_unlessOmitted]
     exact congrArg (Option.bind · _) this
   have st : c.stateWith .unscaled ⟨.start, [], f.operands.imm⟩ =
       ⟨c.d, c.h, .unscaled, none, c.h.setFields⟩ := by simp [Ctx.stateWith, Pos.uses]; rfl
   refine (Parser.run_upTo ..).2 ⟨?_, v.2⟩
   rw [Parser.run_iff, Parser.feed_bind, Parser.feed_unlessOmitted, List.append_assoc, ← hb]
-  rcases Bool.or_eq_true_iff.1 so with so | so
+  rcases Bol.or_eq_true_iff.1 so with so | so
   · rw [parse_headBytes t hv ?_ on off rfl]
     · exact after .start (st ▸ amd) nofun
     · rw [op]
       exact startsOpcode_short (fun k => by simp [short k]) so
-  · simp only [isFarLoad, Bool.and_eq_true, beq_iff_eq] at so
+  · simp only [isFarLoad, Bol.and_eq_true, beq_iff_eq] at so
     obtain ⟨⟨⟨a, b⟩, n⟩, m⟩ := so
     have m := far m
     have : c.bytes ⟨.start, [], f.operands.imm⟩ = c.m :: c.bytes ⟨.modrm, [], f.operands.imm⟩ := by
@@ -782,11 +782,11 @@ theorem patient_calm (c : Ctx f) (l : Only E f.operands) (ok : opcodeOk E f.opco
       (c.bytes ⟨.start, [], f.operands.imm⟩) := by
   have s : E.contains .rm → shapeOf E f.variant ≠ .fixed := by simp only [suits] at su; grind
   obtain ⟨-, -, -, reg, -⟩ := c.shape l s
-  simp only [calm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', bne_iff_ne, beq_iff_eq,
+  simp only [calm, Bol.and_eq_true, Bol.or_eq_true, Bol.not_eq_true', bne_iff_ne, beq_iff_eq,
     ltb_iff] at k
   refine patient_amd _ (fun _ => rfl) (fun b => ⟨_, _, c.first (c.evexB b) _, ?_⟩)
     fun _ key pre => ?_
-  · rcases Bool.or_eq_true_iff.1 b with e | e
+  · rcases Bol.or_eq_true_iff.1 b with e | e
     · exact .inl (c.notReg (c.broadcasts e))
     · rcases k.1 with (k | k) | k
       · simp [l.clear (·.rounding) none rfl k] at e
@@ -826,16 +826,16 @@ theorem Selects.row {extra r} (s : Selects E extra read rows) (m : r ∈ rows) :
     select E extra r low = fill (r.2.tuple, read) (select E extra r low) :=
   List.map_inj_left.1 (List.map_inj_left.1 s.eq r m)
 
-theorem Good.extra {extra} (h : Puts E read i o) (s : Selects E extra read rows)
+theorem God.extra {extra} (h : Puts E read i o) (s : Selects E extra read rows)
     (k : rows.all (calm E)) (p : rows.all fun r => portable E r.2 i)
     (x : ∀ r ∈ rows, ∀ c : Ctx ⟨r.1, r.2, o⟩, ∀ y ∈ extra o.low, test c.d c.h c.m y.1 = y.2) :
-    Good i (entry rows o) :=
+    God i (entry rows o) :=
   ⟨List.forall_mem_map.2 fun r m _ _ _ => decodes (f := ⟨r.1, r.2, o⟩) h (s.row m) (x r m)
     fun c _ a b => patient_calm c h.only a b (List.all_eq_true.1 k r m),
     List.forall_mem_map.2 fun r m => ⟨E, h.only, List.all_eq_true.1 p r m⟩⟩
 
-theorem Good.entry (h : Puts E read i o) (s : Selects E (fun _ => []) read rows)
-    (k : rows.all (calm E)) (p : rows.all fun r => portable E r.2 i) : Good i (entry rows o) :=
+theorem God.entry (h : Puts E read i o) (s : Selects E (fun _ => []) read rows)
+    (k : rows.all (calm E)) (p : rows.all fun r => portable E r.2 i) : God i (entry rows o) :=
   .extra h s k p fun _ _ _ _ h => nomatch h
 
 def Form.relaxed (f : Form) : Form := { f with operands := relax f.operands }
@@ -857,7 +857,7 @@ theorem grants_relaxed {d a x}
     (hd : f.relaxed.head d = { f.head d with prefix66 := a, evexB := false })
     (p : a = (f.head d).prefix66 ∨ a = false ∧ .split ∉ E) (s : Need.steady E x)
     (g : f.grants d x) : f.relaxed.grants d x := by
-  cases x <;> simp only [Need.steady, Form.grants, Bool.and_eq_true] at s g ⊢ <;> try exact g
+  cases x <;> simp only [Need.steady, Form.grants, Bol.and_eq_true] at s g ⊢ <;> try exact g
   case holds => rwa [meets_relaxed s]
   case fails => rwa [meets_relaxed s.1]
   case either => rwa [meets_relaxed s.1, meets_relaxed s.2]
@@ -879,11 +879,11 @@ theorem Ctx.relax (c : Ctx f) (l : Only E f.operands) (w : c.Written) {a}
     have := c.marked l; simp_all [Encode.marked]
   have v := c.valid
   simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-    Bool.and_eq_true, List.all_eq_true] at v
+    Bol.and_eq_true, List.all_eq_true] at v
   obtain ⟨⟨⟨⟨⟨⟨⟨v1, v2⟩, v3⟩, v4⟩, v5⟩, v6⟩, v7⟩, -⟩ := v
   have : f.relaxed.valid c.d := by
     simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-      Bool.and_eq_true, List.all_eq_true]
+      Bol.and_eq_true, List.all_eq_true]
     exact ⟨⟨⟨⟨⟨⟨⟨hd ▸ headValid_relaxed v1, fun x m => mt x m (v2 x m)⟩,
       fun x m => grants_relaxed hd p (s x m) (v3 x m)⟩, v4⟩, v5⟩, v6⟩, v7⟩, rfl⟩
   obtain ⟨c', d, k⟩ := context this (same.trans e) r
@@ -956,7 +956,7 @@ theorem unrounded_run (ok : opcodeOk E f.opcodeKey f.variant) (r : f.operands.ro
     · exact patient_invalid _
     intro x (m : x ∈ linesAt c.h.opcodeKey _)
     rw [key_head ok, Form.opcodeKey, low] at m
-    rcases Bool.or_eq_true_iff.1 (List.all_eq_true.1 k x m) with e | e
+    rcases Bol.or_eq_true_iff.1 (List.all_eq_true.1 k x m) with e | e
     · rwa [eq_of_beq e]
     refine refuted (vex := true) (List.forall_mem_map.2 fun y a => ?_) nofun e
     obtain ⟨a, n⟩ := List.mem_filter.1 a
@@ -983,7 +983,7 @@ theorem patient_twin (ok : opcodeOk E f.opcodeKey f.variant) (k : relaxes E (f.o
     (onSomeAmd ⟨c.d, c.h, .unscaled, none, c.h.setFields⟩).patient
       (c.bytes ⟨.start, [], f.operands.imm⟩) := by
   unfold relaxes at k
-  split at k <;> simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq,
+  split at k <;> simp only [Bol.and_eq_true, Bol.or_eq_true, Bol.not_eq_true', beq_iff_eq,
     ltb_iff] at k
   · obtain ⟨⟨⟨⟨⟨⟨-, r⟩, rep⟩, s⟩, e⟩, p⟩, len⟩ := k
     obtain ⟨_, run⟩ := unprefixed_run c l w t sel (l.clear (·.rounding) none rfl r)
@@ -992,7 +992,7 @@ theorem patient_twin (ok : opcodeOk E f.opcodeKey f.variant) (k : relaxes E (f.o
       fun _ _ _ => patient_fed run
   · obtain ⟨⟨⟨⟨⟨far, size⟩, s⟩, low⟩, first⟩, k⟩ := k
     refine patient_amd _ (fun _ => rfl) (fun b => ?_) fun _ key => ?_
-    · rcases Bool.or_eq_true_iff.1 b with e | e
+    · rcases Bol.or_eq_true_iff.1 b with e | e
       · exact ⟨_, _, c.first (c.evexB b) _, .inl (c.notReg (c.broadcasts e))⟩
       · obtain ⟨m, rest, a, run⟩ := unrounded_run c l w t sel ok e (l.clear (·.size) none rfl size)
           s (l.clear (·.low) 0 rfl low) first k
@@ -1003,11 +1003,11 @@ theorem patient_twin (ok : opcodeOk E f.opcodeKey f.variant) (k : relaxes E (f.o
 
 end
 
-theorem Good.twin (h : Puts E read i o) (s : Selects E (fun _ => []) read rows)
+theorem God.twin (h : Puts E read i o) (s : Selects E (fun _ => []) read rows)
     (t : Twin E read o) (k : rows.all fun r => calm E r || relaxes E r)
-    (p : rows.all fun r => portable E r.2 i) : Good i (Encode.entry rows o) :=
+    (p : rows.all fun r => portable E r.2 i) : God i (Encode.entry rows o) :=
   ⟨List.forall_mem_map.2 fun r m _ _ _ => decodes (f := ⟨r.1, r.2, o⟩) h (s.row m)
-    (fun _ _ h => nomatch h) fun c w a b => (Bool.or_eq_true_iff.1 (List.all_eq_true.1 k r m)).elim
+    (fun _ _ h => nomatch h) fun c w a b => (Bol.or_eq_true_iff.1 (List.all_eq_true.1 k r m)).elim
       (patient_calm c h.only a b) (patient_twin c h.only w t (s.row m _ (c.low h.only)) a),
     List.forall_mem_map.2 fun r m => ⟨E, h.only, List.all_eq_true.1 p r m⟩⟩
 

@@ -3,10 +3,10 @@
 
 -- Each operation keeps both parts of an invariant.
 mod Invariants {𝓁} where
-from Rattle.core.crate.proofs.Concurrency.Atomic.Histories {𝓁} use
+from Rattle.core.crate.profs.Concurrency.Atomic.Histories {𝓁} use
     IsLatest, found_number, is_latest, latest_kept, published_of, seen_if, still_numbers, with_law,
     writes_if, written_published
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps, Stepped
+from Rattle.core.crate.profs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps, Stepped
 from Rattle.core.specs.Threads.Atomic use
     Content, Finding, FindsLatest, IsOperation, Landing, MayUse, Operation, Wrote, after,
     after_landing, any_load, any_operation, before, before_landing, by_history, exchanges,
@@ -33,15 +33,15 @@ from RattleSep.Operations.SeqCst {𝓁} use NoneIn
 from RattleSep.Script {𝓁} use in_left, update_at, ◌▸◌
 from RattleSep.State.Messages {𝓁} use AtomicStep, after_writing, new_message, stored_by
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, at_join, at_later, at_mono, at_objective, at_seen, at_split, comm,
     emp_objective, first, forget, from_view, itself, join_⊆, mono, rotate, second, to_view, ⊆_left,
     ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Rules.Words {𝓁} use step_world_objective, still_represents
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -78,7 +78,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             (at_later _ (⊆_left U s.view))
         ⨾ at_join _ _ _
         ⨾ at_mono _ (
-            mono (choosing _ (n, s.view, still_represents it, ⊆_right born s.view) itself)
+            mono (chosing _ (n, s.view, still_represents it, ⊆_right born s.view) itself)
               (along all_carry s.position.parts)
             ⨾ put_among (new_message s bytes) s.position.passed
                 (s.position.found ∷ s.position.older))
@@ -90,14 +90,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   has_numbers none _ _ _ = itself
   has_numbers (some _) _ _ _ = for_each λ z. forget ⨾ give z.2
 
-  is_written : (b : Bool) (n : Content) → is_some (cond b (some n) none) ≡ b
+  is_written : (b : Bol) (n : Content) → is_some (cond b (some n) none) ≡ b
   is_written true _ = refl
   is_written false _ = refl
 
   -- ---- One step
 
   mod _ {o : AtomicOp} {V : View} {messages : List Message} (p : Pointer) (action : Operation)
-      (ordered : Bool) (P : Formula) (Q : Content → Formula) (born U : View)
+      (ordered : Bol) (P : Formula) (Q : Content → Formula) (born U : View)
       (s : AtomicStep o word_size V messages) (is : IsOperation p action o) (since : born ⊆ V) where
     abbrev Finds : Content → Type 0
     Finds old = HoldsContent p old s.position.found.bytes
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           each_after K p born s U (new_content action z.0)
             (stored_by o word_size s.position.found.bytes) (is.writing z.0 _ z.1))
       have [ "latest", "each" ] [ "history" ] (at_join _ _ _)
-      finish [ "history", "result" ] (mono itself (choosing _ z itself))
+      finish [ "history", "result" ] (mono itself (chosing _ z itself))
 
     by_each : (it : AtomicInvariant {𝓁})
         → ((old : Content)
@@ -175,7 +175,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
       have [ "found", "others" ] [ "each" ] (
           at_join _ _ _
           ⨾ at_mono _ (
-              mono (choosing _ z itself) itself
+              mono (chosing _ z itself) itself
               ⨾ put_among K p born here.found here.passed here.older
               ⨾ along (all_carry K p born) (sym here.parts)))
       have [ "each", "new" ] [ "each" ]
@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
       have [ "latest", "each" ] [ "history" ] (
           mono (at_mono _ (stays_true z.0 z.2 bytes wrote) ⨾ at_later _ (⊆_left U s.view)) itself
           ⨾ at_join _ _ _)
-      finish [ "history", "result" ] (mono itself (choosing _ (z.0, z.2) itself))
+      finish [ "history", "result" ] (mono itself (chosing _ (z.0, z.2) itself))
 
   -- ---- Each way to keep an invariant
 
@@ -197,7 +197,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
 
   both_by_latest :
       (writers : Writers) (I K : Content → Formula) (p : Pointer) (action : Operation)
-      (ordered : Bool) (P : Formula) (Q : Content → Formula)
+      (ordered : Bol) (P : Formula) (Q : Content → Formula)
       → FindsLatest writers action ordered
       → Keeps
           (history_under (record { each = K; latest = some (writers, I) }) p)
@@ -230,7 +230,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   loads_leave J p _ born _ _ s _ = unwritten (J born) p s
 
   both_by_each :
-      (it : AtomicInvariant {𝓁}) (p : Pointer) (action : Operation) (ordered : Bool) (P : Formula)
+      (it : AtomicInvariant {𝓁}) (p : Pointer) (action : Operation) (ordered : Bol) (P : Formula)
       (Q : Content → Formula)
       → Leaves (latest_if_any it.latest p) p action
       → Keeps
@@ -251,7 +251,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   }
 
   both_by_either :
-      (I K : Content → Formula) (expected new : Content) (p : Pointer) (ordered : Bool)
+      (I K : Content → Formula) (expected new : Content) (p : Pointer) (ordered : Bol)
       (P : Formula) (Q : Content → Formula)
       → Keeps
           (history_under (record { each = K; latest = some (only_updates, I) }) p)
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   both_by_either I K expected new p ordered P Q =
       let action : Operation = exchanges expected new in
       let it : AtomicInvariant {𝓁} = record { each = K; latest = some (only_updates, I) } in
-      let if_so = λ (b : Bool). cond {A = Option Content} b (some new) none in
+      let if_so = λ (b : Bol). cond {A = Option Content} b (some new) none in
       record {
         numbers = λ born messages. first _ ⨾ has_numbers it.latest p born messages;
         published = λ _. no_accesses;
@@ -319,7 +319,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
       }
 
   invariant_kept :
-      (p : Pointer) (action : Operation) (ordered : Bool) (P : Formula) (Q : Content → Formula)
+      (p : Pointer) (action : Operation) (ordered : Bol) (P : Formula) (Q : Content → Formula)
       (it : AtomicInvariant {𝓁}) (step : Formula)
       → MayUse action ordered P Q it step
       → Keeps (history_under it p) p action ordered (mean (step ⋆ P)) λ old. mean (Q old)
@@ -340,7 +340,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           for_each λ numbers. give (still_numbers p s (new_content action old) bytes wrote numbers)
 
   pub by_invariant :
-      (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bool) (P : Formula)
+      (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bol) (P : Formula)
       (Q : Content → Formula) (it : AtomicInvariant {𝓁}) (step : Formula)
       → MayUse action ordered P Q it step
       → Justifies κ p action ordered (mean (shared_under it κ p ⋆ step ⋆ P)) λ old. mean (Q old)
@@ -354,7 +354,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   -- ---- Any history
 
   history_kept :
-      (J : History {𝓁}) (p : Pointer) (action : Operation) (ordered : Bool) (P : Formula)
+      (J : History {𝓁}) (p : Pointer) (action : Operation) (ordered : Bol) (P : Formula)
       (Q : Content → Formula)
       → Keeps (with_contents J p) p action ordered (mean (keeps_history J p action P Q ⋆ P))
           λ old. mean (Q old)
@@ -393,7 +393,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   }
 
   pub by_any_history :
-      (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bool) (J : History {𝓁}) (P : Formula)
+      (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bol) (J : History {𝓁}) (P : Formula)
       (Q : Content → Formula)
       → Justifies κ p action ordered (mean (by_history J κ p action P Q)) λ old. mean (Q old)
   by_any_history _ p action ordered J P Q = record {

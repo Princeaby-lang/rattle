@@ -18,24 +18,24 @@ inductive GuestFillOracle
   | guest (first : FillOracle) (place : Nat)
   | extend (table : Nat) (a : PAddr)
   | setAccessed (table : Nat) (a : PAddr)
-  | tableDirty (q : Lookup) (need : Nat) (dirty : DirtyOracle)
+  | tableDirty (q : Lokup) (need : Nat) (dirty : DirtyOracle)
 
 inductive GuestDirtyOracle
   | guest (first : TranslateOracle) (place : Nat)
   | apart (old table place : Nat)
   | nested (need : Nat) (dirty : DirtyOracle)
 
-def GuestDirtyOracle.isNested : GuestDirtyOracle → Bool
+def GuestDirtyOracle.isNested : GuestDirtyOracle → Bol
   | .nested _ _ => true
   | _ => false
 
 namespace GuestTlb
-variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (g : GuestTlb)
+variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (g : GuestTlb)
   (e : PageEntry)
 
 def unwalked (x : GuestAccess) : Option NestedWalk → Option Translation
   | none => some (unnestedAddress isRam r x)
-  | some root => guardThen (!root.covers x.address) (NestedWalk.beyond x)
+  | some rot => guardThen (!rot.covers x.address) (NestedWalk.beyond x)
 
 def consult (site : GuestUse) (x : GuestAccess) (w : NestedWalk) : Option Translation :=
   match w.faultCause x site, w.result with
@@ -50,24 +50,24 @@ def consult (site : GuestUse) (x : GuestAccess) (w : NestedWalk) : Option Transl
 
 def resolve (site : GuestUse) (x : GuestAccess) :
     TranslateOracle → Option (Option MemEvent × Translation)
-  | .noWalk => do pure (none, ← unwalked isRam r x (NestedWalk.root r))
+  | .noWalk => do pure (none, ← unwalked isRam r x (NestedWalk.rot r))
   | .cached k => do
-    let w ← (g.lookup r x.address)[k]?
+    let w ← (g.lokup r x.address)[k]?
     pure (none, ← consult p isRam r site x w)
   | .fault k => do
-    let w ← (g.lookup r x.address)[k]?
+    let w ← (g.lokup r x.address)[k]?
     let table ← w.result.table?
     let cause ← g.faultCause r (w.next cpu r x.address e) x site
     pure (some (Tlb.read (!site.code) (w.entry table x.address) e),
       (w.next cpu r x.address e).fault x cause)
   | .logFull k => do
-    let w ← (g.lookup r x.address)[k]?
+    let w ← (g.lokup r x.address)[k]?
     guardThen (g.logFull r && w.lacksFlag x) (none, w.fault x .logFull)
   | .largeApic => guardThen (g.largeOnApic r x) (none, allowedBut x .apicPage)
   | .wideTable => guardThen (g.marksBeyond r site x) (none, .unmodelled)
   | .setDirty _ | .outsideRam _ _ | .placed _ _ | .nested _ _ | .markRefused _ _ => none
 
-def translate (q : Lookup) : TranslateOracle → Option (Option MemEvent × Translation × GuestTlb)
+def translate (q : Lokup) : TranslateOracle → Option (Option MemEvent × Translation × GuestTlb)
   | .placed first k => do
     let x ← q.linear?
     let y ← Tlb.translate p cpu isRam r x.1 x.2 (g.walks r) e first
@@ -79,10 +79,10 @@ def translate (q : Lookup) : TranslateOracle → Option (Option MemEvent × Tran
     guardThen (x.final || !y.2.reachesPage) (y.1, y.2, g)
   | .markRefused j k => do
     let x ← q.linear?
-    let w ← ((g.walks r).lookup r x.1)[j]?
+    let w ← ((g.walks r).lokup r x.1)[j]?
     let table ← w.result.table?
     let a := w.entryAddress table x.1
-    let v ← (g.lookup r a)[k]?
+    let v ← (g.lokup r a)[k]?
     let page ← v.serves (.ofTable r a (marks := false) writeBackType)
     let cause ← v.faultCause (.ofTable r a (marks := true) writeBackType) (q.site r a)
     guardThen (g.mustWrite cpu r x.1 x.2 w e)
@@ -93,7 +93,7 @@ def translate (q : Lookup) : TranslateOracle → Option (Option MemEvent × Tran
 
 def setNestedDirty (x : GuestAccess) : DirtyOracle → Option (MemEvent × GuestTlb)
   | .mark k => do
-    let w ← (g.lookup r x.address)[k]?
+    let w ← (g.lokup r x.address)[k]?
     let table ← w.result.table?
     let page ← (w.next cpu r x.address e).result.page?
     guardThen (g.marksBelow r w && x.access.stores && !page.dirty
@@ -101,9 +101,9 @@ def setNestedDirty (x : GuestAccess) : DirtyOracle → Option (MemEvent × Guest
       (Tlb.markEvent (w.entry table x.address) e w.owner.setDirty,
         (g.logging r x page).add ((w.next cpu r x.address e).dirtied page))
   | .apart j k => do
-    let old ← (g.lookup r x.address)[j]?
+    let old ← (g.lokup r x.address)[j]?
     let page ← old.result.page?
-    let w ← (g.lookup r x.address)[k]?
+    let w ← (g.lokup r x.address)[k]?
     let table ← w.result.table?
     let now ← (w.next cpu r x.address e).result.page?
     guardThen
@@ -116,12 +116,12 @@ def fill : GuestFillOracle → Option (MemEvent × GuestTlb)
     let y ← Tlb.fill p cpu r (g.walks r) e first
     pure (← (g.places r y.1)[k]?, g.setWalks r y.2)
   | .extend k a => do
-    let w ← (g.lookup r a)[k]?
+    let w ← (g.lokup r a)[k]?
     let table ← w.result.table?
     guardThen (!(w.next cpu r a e).failed || p.allows .earlyWalkFault)
       (Tlb.read (faults := false) (w.entry table a) e, g.add (w.next cpu r a e))
   | .setAccessed k a => do
-    let w ← (g.lookup r a)[k]?
+    let w ← (g.lokup r a)[k]?
     let table ← w.result.table?
     guardThen (!(w.next cpu r a e).failed && g.accessesBelow r w
         && !(w.next cpu r a e).permissions.accessed)
@@ -131,7 +131,7 @@ def fill : GuestFillOracle → Option (MemEvent × GuestTlb)
     let y ← setNestedDirty p cpu r g e x k
     guardThen x.purpose.isTable y
 
-def setDirty (q : Lookup) : GuestDirtyOracle → Option (MemEvent × GuestTlb)
+def setDirty (q : Lokup) : GuestDirtyOracle → Option (MemEvent × GuestTlb)
   | .guest first k => do
     let x ← q.linear?
     let y ← Tlb.translate p cpu (fun _ => true) r x.1 x.2 (g.walks r) e first

@@ -10,7 +10,7 @@ public import X86User.Linux.Mm.Pages
 namespace X86.User.Linux
 
 /-- The pages are in the stack, which is still one mapping and is not locked or sealed. -/
-def MmState.inWholeStack (x : MmState) (p : PageRange) : Bool :=
+def MmState.inWholeStack (x : MmState) (p : PageRange) : Bol :=
   let last := x.stack.top - 1
   x.stack.whole && x.stack.low ≤ᵇ p.first && p.stop ≤ᵇ x.stack.top
     && x.isStack last && !x.locked.get last && !x.sealed.get last
@@ -29,7 +29,7 @@ def setAsideFrames (x : MmState) : MmState :=
 /-- If a call `removed` the lowest page, the stack starts at the next page that it still has, or is
 empty. `low` stays, and growth is then in doubt, if an older hole or a page that `execve` loaded
 or a call discarded comes first. -/
-def liftStack (removed : Nat → Bool) (x : MmState) : MmState :=
+def liftStack (removed : Nat → Bol) (x : MmState) : MmState :=
   if !removed x.stack.low || x.isStack x.stack.low then x
   else
     let left := fun page => x.isStack page || ((x.pages.get page).isNone && !removed page)
@@ -44,12 +44,12 @@ def liftStack (removed : Nat → Bool) (x : MmState) : MmState :=
 /-- An access surely grows the stack: the page is within the limit counted from the top, and the gap
 below it is free or the mapping there has no rights. Growing locks the space, so a call that maps
 higher pages comes wholly before or after. -/
-def MmState.mustGrowTo (x : MmState) (page : Nat) : Bool :=
-  x.triesToGrow page && x.clearBelowStack page && x.boot.lowestPage ≤ᵇ page
+def MmState.mustGrowTo (x : MmState) (page : Nat) : Bol :=
+  x.triesToGrow page && x.clearBelowStack page && x.bot.lowestPage ≤ᵇ page
     && x.isStack x.stack.low && x.stack.top ≤ᵇ page + x.stack.limitPages
-    && let floor := x.stackFloor
-      floor + x.boot.guard ≤ᵇ page
-        || (x.rightsExact.get (floor - 1) && x.rightsAt (floor - 1) == PROT_NONE)
+    && let flor := x.stackFlor
+      flor + x.bot.guard ≤ᵇ page
+        || (x.rightsExact.get (flor - 1) && x.rightsAt (flor - 1) == PROT_NONE)
 
 /-- What a page will be once the stack has it. That is not known if the lowest page is gone. -/
 def MmState.gainedPage (x : MmState) (page : Nat) : Option UserPage :=
@@ -66,7 +66,7 @@ def extendStack (page : Nat) (x : MmState) : MmState :=
     let low := x.stack.low
     let gained := PageRange.span page low
     let settled := fun (p : PageRange) =>
-      if p.stop ≤ᵇ low then .span p.first (min p.stop x.stackFloor) else p
+      if p.stop ≤ᵇ low then .span p.first (min p.stop x.stackFlor) else p
     { x with
       pages := gained.cover x.gainedPage x.pages
       rightsExact := gained.cover (fun _ => x.rightsExact.get low) x.rightsExact
@@ -85,10 +85,10 @@ def MmState.stackAhead (x : MmState) : AddressSpace :=
 /-- The stack grows any number of times, or never, as far as the page. -/
 def growTowards (page : Nat) : M Unit := do
   when (page <ᵇ (← getMm).stack.low) do
-    forM (fun k => modifyMm (extendStack k)) (← choose (.growth page))
+    forM (fun k => modifyMm (extendStack k)) (← chose (.growth page))
 
 /-- The buffer starts in a page that the stack may yet gain. -/
-def MmState.unreached (x : MmState) (r : Buffer) : Bool :=
+def MmState.unreached (x : MmState) (r : Buffer) : Bol :=
   r.size != 0 && x.mayGrowTo (pageOf r.start)
 
 /-- The stack may grow to the lowest of these parts, given in rising order, before Linux finds that
@@ -116,7 +116,7 @@ def growTo (a : U64) : M Unit :=
   modifyMm fun x => if x.mustGrowTo (pageOf a) then extendStack (pageOf a) x else x
 
 def stillHeld (new held : List Buffer) : KernelReq interface State → List Buffer
-  | .pinRead _ | .pin _ | .pinLoose _ => new ++ held
+  | .pinRead _ | .pin _ | .pinLose _ => new ++ held
   | .unpin kept => held.filter kept
   | _ => held
 

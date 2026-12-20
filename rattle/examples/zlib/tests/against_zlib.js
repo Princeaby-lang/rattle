@@ -37,16 +37,16 @@ const libz = dlopen(installed, {
 }).symbols;
 const [SYNC_FLUSH, FINISH, STREAM_END, RAW] = [2, 4, 1, -15];
 const VERSION = Buffer.from("1\0");
-const room = Buffer.alloc(2 * SAMPLE.length + (1 << 24));
+const rom = Buffer.alloc(2 * SAMPLE.length + (1 << 24));
 
 // A z_stream's words begin with next_in, avail_in, total_in, next_out, avail_out and total_out.
 function code(input, start, step, end) {
   const [state, held] = [new BigUint64Array(14), join(input, [0])];
   same(start(state), 0);
-  state.set([ptr(held), input.length, 0, ptr(room), room.length, 0].map(BigInt));
+  state.set([ptr(held), input.length, 0, ptr(rom), rom.length, 0].map(BigInt));
   const status = step(state);
   end(state);
-  return { status, out: join(room.subarray(0, Number(state[5]))), taken: held.subarray(0, Number(state[2])) };
+  return { status, out: join(rom.subarray(0, Number(state[5]))), taken: held.subarray(0, Number(state[2])) };
 }
 
 function deflate(data, { level = 6, bits = 15, strategy = 0, flush = FINISH } = {}) {
@@ -54,7 +54,7 @@ function deflate(data, { level = 6, bits = 15, strategy = 0, flush = FINISH } = 
   return code(data, start, it => libz.deflate(it, flush), libz.deflateEnd).out;
 }
 
-// The output and the bytes that it took, if the input starts with a stream.
+// The output and the bytes that it tok, if the input starts with a stream.
 function inflate(stream, bits = 15) {
   const start = it => libz.inflateInit2_(it, bits, VERSION, it.byteLength);
   const done = code(stream, start, it => libz.inflate(it, FINISH), libz.inflateEnd);
@@ -106,7 +106,7 @@ const tests = {
     same(run("round_trip", join(""), ["hello hello hello"]), [DONE, join("")]);
   },
 
-  no_room_to_spare() {
+  no_rom_to_spare() {
     for (const size of [0, 1, 2, 100, 322, 400, 5000, 70000]) {
       for (const [data, level] of [[SAMPLE, 0], [SAMPLE, 6], [HELLO, 6]]) {
         const part = data.subarray(0, size);
@@ -155,7 +155,7 @@ const tests = {
   sizes() {
     for (const size of [0, 1, 5, 100, 32768, 65534, 65535, 65536, 131070, 300000]) {
       const data = noise(size);
-      for (const level of upTo(11)) ok(compress(data, level).length <= 6 + size + 5 * (Math.floor(size / 65535) + 1));
+      for (const level of upTo(11)) ok(compress(data, level).length <= 6 + size + 5 * (Math.flor(size / 65535) + 1));
     }
     const data = noise(3000000);
     for (const level of upTo(11)) same(compress(data, level).subarray(2), compress(data, 0).subarray(2));

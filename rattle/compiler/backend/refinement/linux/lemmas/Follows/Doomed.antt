@@ -19,7 +19,7 @@ from X86User.Linux.Mm.Stack use growingStack, stillHeld
 from X86User.Linux.Mm.Touch use touchingBuffers
 from X86User.Linux.Monad use M, void
 from X86User.Linux.Return use
-    State-deliveryFuel, deliver, deliverLoop, deliverSignal, unlessGroupExit
+    State-deliveryFuel, deliver, deliverLop, deliverSignal, unlessGroupExit
 from X86User.Linux.State use Sigaction, State
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Kernel use Kernel, KernelEntry
@@ -30,8 +30,8 @@ from X86User.Machine.Step use KernelAnswer, KernelStep
 from X86User.Machine.UserConfig use UserConfig
 from X86User.Machine.UserMachine use
     Pins, Thread, Threads-get, UserMachine, absent, inKernel, setThread
-from X86User.Proofs.Threads use Threads-get_nil, Threads-get_set_same
-from std.Bool use Bool, false, false≢true, true
+from X86User.Profs.Threads use Threads-get_nil, Threads-get_set_same
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, []
 from std.Option use Option, none, some
 from std.Path use subst, sym, ◌≡◌
@@ -43,49 +43,49 @@ abbrev pub MayAnswer : (asked : KernelReq interface State) → KernelReq-Ans ask
 MayAnswer (KernelReq.getModify _) kernel = IsEnding kernel
 MayAnswer _ _ = Unit
 
-abbrev pub Doomed : {A : Type 0} → M A → Type 0
-Doomed (ret _) = ⊥
-Doomed (exit _) = Unit
-Doomed (ask asked next) = (it : KernelReq-Ans asked) → MayAnswer asked it → Doomed (next it)
+abbrev pub Domed : {A : Type 0} → M A → Type 0
+Domed (ret _) = ⊥
+Domed (exit _) = Unit
+Domed (ask asked next) = (it : KernelReq-Ans asked) → MayAnswer asked it → Domed (next it)
 
-abbrev pub IsDoomed : Thread interface State → Type 0
-IsDoomed absent = Unit
-IsDoomed (inKernel _ rest) = Doomed rest
-IsDoomed _ = ⊥
+abbrev pub IsDomed : Thread interface State → Type 0
+IsDomed absent = Unit
+IsDomed (inKernel _ rest) = Domed rest
+IsDomed _ = ⊥
 
 -- ## The code that delivers a signal
 
 record NeverReturns {A : Type 0} (program : M A) : Type 0 where
-  holds : Doomed program
+  holds : Domed program
 
-first_is_doomed : {A B : Type 0} (rest : A → M B) (first : M A)
-    → Doomed first
-    → Doomed (KernelProg.bind first rest)
+first_is_domed : {A B : Type 0} (rest : A → M B) (first : M A)
+    → Domed first
+    → Domed (KernelProg.bind first rest)
 unfolding KernelProg.bind
-first_is_doomed _ (ret _) never = absurd never
-first_is_doomed _ (exit _) _ = tt
-first_is_doomed rest (ask _ next) each =
-    λ it possible. first_is_doomed rest (next it) (each it possible)
+first_is_domed _ (ret _) never = absurd never
+first_is_domed _ (exit _) _ = tt
+first_is_domed rest (ask _ next) each =
+    λ it possible. first_is_domed rest (next it) (each it possible)
 
-rest_is_doomed : {A B : Type 0} (rest : A → M B)
-    → ((it : A) → Doomed (rest it))
-    → (first : M A) → Doomed (KernelProg.bind first rest)
+rest_is_domed : {A B : Type 0} (rest : A → M B)
+    → ((it : A) → Domed (rest it))
+    → (first : M A) → Domed (KernelProg.bind first rest)
 unfolding KernelProg.bind
-rest_is_doomed _ each (ret it) = each it
-rest_is_doomed _ _ (exit _) = tt
-rest_is_doomed rest each (ask _ next) = λ it _. rest_is_doomed rest each (next it)
+rest_is_domed _ each (ret it) = each it
+rest_is_domed _ _ (exit _) = tt
+rest_is_domed rest each (ask _ next) = λ it _. rest_is_domed rest each (next it)
 
 by_first : {A B : Type 0} (first : M A) (rest : A → M B)
     → NeverReturns first
     → NeverReturns (KernelProg.bind first rest)
-by_first first rest it = record { holds = first_is_doomed rest first it.holds }
+by_first first rest it = record { holds = first_is_domed rest first it.holds }
 
 by_rest : {A B : Type 0} (first : M A) (rest : A → M B)
     → ((it : A) → NeverReturns (rest it))
     → NeverReturns (KernelProg.bind first rest)
-by_rest first rest each = record { holds = rest_is_doomed rest (λ it. (each it).holds) first }
+by_rest first rest each = record { holds = rest_is_domed rest (λ it. (each it).holds) first }
 
-by_both : {A : Type 0} (test : Bool) (left right : M A)
+by_both : {A : Type 0} (test : Bol) (left right : M A)
     → NeverReturns left
     → NeverReturns right
     → NeverReturns (if test then left else right)
@@ -105,22 +105,22 @@ check_never_returns slot = record { holds = λ kernel. by_status kernel kernel.g
   where
     by_status : (kernel : State) (ending : Option ExitStatus)
         → is_some ending ≡ true
-        → Doomed (elim ending as (λ _. M State) [
+        → Domed (elim ending as (λ _. M State) [
           | none ↦ pure kernel
           | some status ↦ exitThread slot status
         ])
     by_status _ none never = false≢true never
     by_status _ (some status) _ = (exit_never_returns State slot status).holds
 
-loop_never_returns :
-    (slot : ℕ) (trap : List (ℕ × List Byte)) (takes_all : Bool)
+lop_never_returns :
+    (slot : ℕ) (trap : List (ℕ × List Byte)) (takes_all : Bol)
     (after : (Option Sigaction → UserRegs) → M UserRegs) (context : Option Sigaction → UserRegs)
     (fuel : ℕ)
     → 0 < fuel
-    → NeverReturns (deliverLoop slot trap takes_all after context fuel)
-unfolding deliverLoop void
-loop_never_returns _ _ _ _ _ zero some_fuel = absurd (omega some_fuel)
-loop_never_returns slot _ _ _ _ (suc _) _ = by_first _ _ (by_first _ _ (check_never_returns slot))
+    → NeverReturns (deliverLop slot trap takes_all after context fuel)
+unfolding deliverLop void
+lop_never_returns _ _ _ _ _ zero some_fuel = absurd (omega some_fuel)
+lop_never_returns slot _ _ _ _ (suc _) _ = by_first _ _ (by_first _ _ (check_never_returns slot))
 
 has_fuel : (kernel : State) (more : ℕ) → 0 < State-deliveryFuel kernel + more
 unfolding State-deliveryFuel
@@ -130,7 +130,7 @@ delivery_never_returns : (slot : ℕ) (context : UserRegs) → NeverReturns (del
 unfolding deliverSignal deliver
 delivery_never_returns slot _ =
     by_rest _ _
-      λ kernel. by_rest _ _ λ more. loop_never_returns slot _ _ _ _ _ (has_fuel kernel more)
+      λ kernel. by_rest _ _ λ more. lop_never_returns slot _ _ _ _ _ (has_fuel kernel more)
 
 by_answer : {A : Type 0} (asked : KernelReq interface State) (next : KernelReq-Ans asked → M A)
     → ((it : KernelReq-Ans asked) → MayAnswer asked it → NeverReturns (next it))
@@ -139,7 +139,7 @@ unfolding request KernelProg.bind
 by_answer _ _ each = record { holds = λ it possible. (each it possible).holds }
 
 growing_never_returns : (program : M UserRegs) (held : List Buffer)
-    → Doomed program
+    → Domed program
     → NeverReturns (growingStack held program)
 unfolding growingStack
 growing_never_returns (ask asked next) held each = by_rest _ _ λ new. by_rest _ _ λ _.
@@ -148,17 +148,17 @@ growing_never_returns (ask asked next) held each = by_rest _ _ λ new. by_rest _
         λ it possible. growing_never_returns (next it) (stillHeld new held asked) (each it possible)
 growing_never_returns _ _ it = record { holds = it }
 
-pub signal_is_doomed : (allocator : Allocator) (slot : ℕ) (context : UserRegs)
-    → Doomed ((linux_with allocator).enter slot context KernelEntry.signal)
+pub signal_is_domed : (allocator : Allocator) (slot : ℕ) (context : UserRegs)
+    → Domed ((linux_with allocator).enter slot context KernelEntry.signal)
 unfolding enter touchingBuffers
-signal_is_doomed _ slot context =
+signal_is_domed _ slot context =
     (growing_never_returns _ [] (delivery_never_returns slot context).holds).holds
 
 -- ## Steps
 
 own_thread : (real : UserMachine interface State) (slot : ℕ) (new : Thread interface State)
-    → IsDoomed new
-    → IsDoomed (Threads-get (setThread real slot new).threads slot)
+    → IsDomed new
+    → IsDomed (Threads-get (setThread real slot new).threads slot)
 unfolding setThread
 own_thread real slot new holds = rw (Threads-get_set_same real.threads slot new) holds
 
@@ -172,17 +172,17 @@ mod _ {config : UserConfig} {kernel : Kernel interface State} where
   may_answer KernelAnswer.getModify ending = ending
   may_answer _ _ = tt
 
-  pub stays_doomed :
+  pub stays_domed :
       {real : UserMachine interface State} {slot : ℕ} {pins : Pins} {rest : M UserRegs}
       {event : Option LinuxEvent} {after : UserMachine interface State}
       → KernelStep config kernel real slot pins rest event after
       → IsEnding real.kernel
-      → Doomed rest
-      → IsDoomed (Threads-get after.threads slot)
-  stays_doomed KernelStep.resume _ never = absurd never
-  stays_doomed {real} {slot} (KernelStep.endThread _ _) _ _ = own_thread real slot absent tt
-  stays_doomed {slot} (KernelStep.endAll _) _ _ = subst IsDoomed (sym (Threads-get_nil slot)) tt
-  stays_doomed {slot} (KernelStep.answer given) ending each =
+      → Domed rest
+      → IsDomed (Threads-get after.threads slot)
+  stays_domed KernelStep.resume _ never = absurd never
+  stays_domed {real} {slot} (KernelStep.endThread _ _) _ _ = own_thread real slot absent tt
+  stays_domed {slot} (KernelStep.endAll _) _ _ = subst IsDomed (sym (Threads-get_nil slot)) tt
+  stays_domed {slot} (KernelStep.answer given) ending each =
       own_thread _ slot _ (each _ (may_answer given ending))
-  stays_doomed {real} {slot} (KernelStep.copyOut _ _ _ _) _ each =
+  stays_domed {real} {slot} (KernelStep.copyOut _ _ _ _) _ each =
       own_thread real slot _ (each tt tt)

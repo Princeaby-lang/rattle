@@ -30,7 +30,7 @@ from Rattle.to_mid.specs.Internal.Temporaries use count
 from Rattle.to_mid.specs.Lemmas.Building.Bridging use Extends
 from Rattle.to_mid.specs.Lemmas.Control.Whole.Pinning use housed_with_pin
 from Rattle.to_mid.specs.Lemmas.Control.Whole.Planning use
-    HasLocals, areas_differ, has_own_place, home_without_room, in_area_found, is_direct, is_plan_of,
+    HasLocals, areas_differ, has_own_place, home_without_rom, in_area_found, is_direct, is_plan_of,
     is_result, not_result, pinned_result, plan_of, planned, ready_at_start, register_used
 from Rattle.to_mid.specs.Lemmas.Values.Closed use
     IsLaidFor, closed_pairs, closed_size, closed_words, covers_closed
@@ -38,13 +38,13 @@ from Rattle.to_mid.types use builder-Builder as Builder, function-Lowering as Lo
 from Rattle.x64_backend.specs.Inputs use AreFrom
 from RattleDenotation.Context use Context
 from RattleDenotation.Denotation use can_start
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleLanguage.Proofs.Options use bind_found
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use instantiate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -59,17 +59,17 @@ pub record HasPointer (pass : Lowering) (laid : Builder) : Type 0 where
   pub has_result : (it : Reg) → pass.result_address ≡ Some it → pass.reserved ≤ it.id
   pub has_no_zone :
       (pass.zone.end ≡ 0)
-      × (pass.zone.room ≡ 0)
+      × (pass.zone.rom ≡ 0)
       × (pass.zone.parameters ≡ 0)
       × (pass.zone.lends ≡ false)
 
-abbrev pub open_home : (local : ℕ) (is_fixed : Bool) (buffer : Option ℕ) → Home
+abbrev pub open_home : (local : ℕ) (is_fixed : Bol) (buffer : Option ℕ) → Home
 open_home local true (some start) = in_buffer start
 open_home local _ buffer = pointed local buffer
 
 pub record Opened : Type 0 where
-  pub is_open : ℕ → Bool
-  pub is_fixed : ℕ → Bool
+  pub is_open : ℕ → Bol
+  pub is_fixed : ℕ → Bol
   pub buffer : ℕ → Option ℕ
 
 mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
@@ -89,7 +89,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
 
   mod _ (opened : Opened)
       (exist : (local : ℕ) → opened.is_open local ≡ true → local < length pass.types) where
-    abbrev home_at : (local : ℕ) → Bool → Home
+    abbrev home_at : (local : ℕ) → Bol → Home
     home_at local is_open =
         cond is_open (open_home local (opened.is_fixed local) (opened.buffer local))
           ((plan_of has.locals).home local)
@@ -109,14 +109,14 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
     abbrev total : ℕ
     total = length pass.types
 
-    uses_own : (local register : ℕ) (is_fixed : Bool) (buffer : Option ℕ)
+    uses_own : (local register : ℕ) (is_fixed : Bol) (buffer : Option ℕ)
         → uses (open_home local is_fixed buffer) register ≡ true
         → register ≡ local
     uses_own _ _ true (some _) never = absurd (cc only never)
     uses_own _ _ true none used = grind_qf only used
     uses_own _ _ false _ used = grind_qf only used
 
-    is_for : (local : ℕ) (is_fixed : Bool) (buffer : Option ℕ)
+    is_for : (local : ℕ) (is_fixed : Bol) (buffer : Option ℕ)
         → is_for_open (open_home local is_fixed buffer) ≡ true
     is_for _ true (some _) = refl
     is_for _ true none = refl
@@ -133,7 +133,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
           (λ is_open. rw is_open (for_open (opened.is_fixed local) (opened.buffer local)))
           λ is_shut. rw is_shut (has_own_place has.locals local)
       where
-        for_open : (is_fixed : Bool) (buffer : Option ℕ)
+        for_open : (is_fixed : Bol) (buffer : Option ℕ)
             → is_overlaid (open_home local is_fixed buffer) ≡ false
         for_open true (some _) = refl
         for_open true none = refl
@@ -169,7 +169,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
     is_free register early =
         rw (not_result has.locals register _ refl (inl early)) (grind_qf only early)
 
-    open_is_home : (local : ℕ) (is_fixed : Bool) (buffer : Option ℕ)
+    open_is_home : (local : ℕ) (is_fixed : Bol) (buffer : Option ℕ)
         → local < total
         → IsHome shared_plan.is_pinned (open_home local is_fixed buffer)
     open_is_home _ true (some _) _ = tt
@@ -236,7 +236,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
     pub pointer_is_pinned : shared_plan.is_pinned (count laid) ≡ true
     pointer_is_pinned = grind_qf only
 
-    start_is_buffer : (area : ℕ) (pin : ℕ → ℕ) (local : ℕ) (is_fixed : Bool) (buffer : Option ℕ)
+    start_is_buffer : (area : ℕ) (pin : ℕ → ℕ) (local : ℕ) (is_fixed : Bol) (buffer : Option ℕ)
         → address_of area pin (open_home local is_fixed buffer) ≡ buffer
     start_is_buffer _ _ _ true (some _) = refl
     start_is_buffer _ _ _ true none = refl
@@ -259,7 +259,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
         → opened.is_fixed local ≡ false
         → opened.is_open local ≡ true
         → shared_plan.home local ≡ pointed local (opened.buffer local)
-    other_home _ is_loose is_open = rw (is_open, is_loose) refl
+    other_home _ is_lose is_open = rw (is_open, is_lose) refl
 
     -- ## In a call
 
@@ -390,7 +390,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
               let was = rw (ap (λ (own : Fixed). own.homes) same_fixed) at found in
               let (sized, small) = closed_size is_laid local closed before home was in
               let (same, inside) =
-                home_without_room has.locals last.out extends (has.has_no_zone.1, has.has_no_zone.2)
+                home_without_rom has.locals last.out extends (has.has_no_zone.1, has.has_no_zone.2)
                   local home was in
               (sized, small, inl (is_laid.planned local home closed was ∙ same, inside));
           has_words = λ local ty value closed has_it is_typed.
@@ -418,9 +418,9 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasPointer pass laid) where
           has_result =
               rw (ap (λ (own : Fixed). own.result_address) same_fixed, shared.has_plan) refl;
           has_passing = rw same_layouts shared.has_passing;
-          has_anchor = λ has_room _. absurd (
+          has_anchor = λ has_rom _. absurd (
               omega only
-                (has_room, has.has_no_zone.1, ap (λ (own : Fixed). own.zone.room) same_fixed));
+                (has_rom, has.has_no_zone.1, ap (λ (own : Fixed). own.zone.rom) same_fixed));
         }
 
 -- The table's register joins the plan.
@@ -431,10 +431,10 @@ pub fits_with_table :
     → last.table ≡ Some table
     → last.reserved ≤ table.id
     → it.plan.table ≡ none
-    → last.zone.room ≡ 0
+    → last.zone.rom ≡ 0
     → Fits it graph (record last { table = None })
     → Fits (with_table it table.id n is_free) graph last
-fits_with_table it _ last table n is_free ready has_table is_late no_table no_room plain = record {
+fits_with_table it _ last table n is_free ready has_table is_late no_table no_rom plain = record {
   input = plain.input;
   needs = plain.needs;
   is_linked = plain.is_linked;
@@ -477,5 +477,5 @@ fits_with_table it _ last table n is_free ready has_table is_late no_table no_ro
   has_table = rw has_table (refl, ready.has_table table has_table);
   has_result = plain.has_result;
   has_passing = plain.has_passing;
-  has_anchor = λ has_room _. absurd (omega only (has_room, no_room));
+  has_anchor = λ has_rom _. absurd (omega only (has_rom, no_rom));
 }

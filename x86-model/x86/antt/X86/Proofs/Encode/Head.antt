@@ -18,12 +18,12 @@ use X86.Encode.Prefixes.{
   vvvvByte, wrxb,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, inl, inr, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, inl, inr, modNat, mulNat, none,
   refl, some, subNat, suc, true, zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌,
   ◌/◌, ◌<◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{by_cases, by_option, eq_of_beq}
-use X86.Proofs.Encode.Feed.{Parser-feed, bit_eq, bits, field_byte, inverted_eq, none_ne}
+use X86.Profs.Basics.{by_cases, by_option, eq_of_beq}
+use X86.Profs.Encode.Feed.{Parser-feed, bit_eq, bits, field_byte, inverted_eq, none_ne}
 use X86.State.Mode
 use X86.State.Regs.{Seg, eqSeg}
 use X86.Std.BitVec
@@ -60,7 +60,7 @@ pub record Tidy (h : Head) : Type 0 where
       → (h.rex ≡ false) × ((h.prefix66 ≡ false) × (h.rep ≡ Rep.none))
 
 -- The byte is read as an opcode.
-unfoldable pub startsOpcode : (not64 : Bool) (e : Encoding) (map c : Nat) → Bool
+unfoldable pub startsOpcode : (not64 : Bol) (e : Encoding) (map c : Nat) → Bol
 startsOpcode not64 e map c =
     if e != Encoding.legacy then map != 0
     else if map == 0
@@ -92,7 +92,7 @@ parse_more d h (suc n) (c ∷ bs) x e =
       λ h' w. rw w (parse_more d h' n bs x (rw w at e))
 
 pub parse_byteIf :
-    (d : Dialect) (h h' : Head) (n : Nat) (bs : List Byte) (x : Head × List Byte) (b : Bool)
+    (d : Dialect) (h h' : Head) (n : Nat) (bs : List Byte) (x : Head × List Byte) (b : Bol)
     (c : Byte)
     → (b ≡ true → Head.withPrefix d h c ≡ some h')
     → (b ≡ false → h' ≡ h)
@@ -138,7 +138,7 @@ parse_address d h n bs x v on off e = rw append_assoc (
     go h.prefix3E h.seg refl refl
       (parse_byteIf d _ (prefixesOf h) n bs x h.prefix67 (0x67 # 8) grind_qf (λ p. rw p) e))
   where
-    go : (p : Bool) (s : Option Seg)
+    go : (p : Bol) (s : Option Seg)
         → h.prefix3E ≡ p
         → h.seg ≡ s
         → Parser-feed
@@ -174,12 +174,12 @@ pub ll_byte :
 unfolding bits
 ll_byte n l e = BitVec.ext _ _ omega
 
-pub bit_byte : (n i : Nat) (b : Bool) → n % 256 / 2 ^ i % 2 ≡ flag b → Bits.bit (byte n) i ≡ b
+pub bit_byte : (n i : Nat) (b : Bol) → n % 256 / 2 ^ i % 2 ≡ flag b → Bits.bit (byte n) i ≡ b
 unfolding flag byte BitVec.toNat BitVec.ofNat
 bit_byte n i true e = bit_eq (byte n) i ∙ ap (◌== 1) e
 bit_byte n i false e = bit_eq (byte n) i ∙ ap (◌== 1) e
 
-pub flag_lt : (b : Bool) → flag b < 2
+pub flag_lt : (b : Bol) → flag b < 2
 unfolding flag
 flag_lt true = omega
 flag_lt false = omega
@@ -245,7 +245,7 @@ parse_last d h n bs c e =
     let none_eq : Head.withPrefix d h (c # 8) ≡ none = grind_qf in
     parse_cons d h n bs (c # 8) ∙ ap (afterByte d h n bs (c # 8)) none_eq
 
-abbrev isVector : (d : Dialect) (p : Byte) → Bool
+abbrev isVector : (d : Dialect) (p : Byte) → Bol
 isVector d p = Dialect-is64Bit d || (Mode.hasVex d.mode && Bits.field p 6 2 == 3)
 
 vvvv_reads : (h : Head) (top middle : Nat)
@@ -464,7 +464,7 @@ pub rex2_byte : (m : Nat)
     → (a : Nat) → a < 2
     → (b : Nat) → b < 2
     → (c : Nat) → c < 2
-    → (w : Bool) (e : Nat) → e < 2
+    → (w : Bol) (e : Nat) → e < 2
     → (f : Nat) → f < 2
     → (g : Nat) → g < 2
     → let p = byte (128 * m + 64 * a + 32 * b + 16 * c + (8 * flag w + 4 * e + 2 * f + g)) in

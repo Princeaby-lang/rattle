@@ -169,7 +169,7 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Support.Polynomial use le-nat_degree_of_mem-supp
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use coeff-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      C-comp, IsRoot, comp, comp-C, comp-eq-sum_left, eval, eval-C, eval-add, eval-mul-X, eval₂,
+      C-comp, IsRot, comp, comp-C, comp-eq-sum_left, eval, eval-C, eval-add, eval-mul-X, eval₂,
       eval₂-C, map, map-zero, zero-comp
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
       coeff-comp-degree-mul-degree, degree-map-eq_of_leading_coeff-ne-zero,
@@ -178,7 +178,7 @@ pub mod Polynomial where
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use C, coeff, sum, support
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use
       Monicᵖ, degree, leading_coeff, nat_degree, next_coeff
-  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRootᵖ
+  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRotᵖ
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use leading_coeff
@@ -200,7 +200,7 @@ mod WithBot where
   unfoldable pub from mathlib.Order.TypeTags.WithBot use rec_bot_coe
   unfoldable pub from mathlib.Order.WithBot.WithBot use unbot_d
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-zero
   pub from mathlib.Algebra.Group.Irreducible.Defs use Irreducible
 
@@ -237,9 +237,9 @@ pub mod Polynomial where
             nat_degree-eq_of_le_of_coeff-ne-zero nat_degree-comp-le
               (rw (coeff-comp-degree-mul-degree hq) h)
 
-    pub degree-pos_of_root : {a : R} {p : R [X]} (hp : p ≢ 𝟘) (h : IsRoot p a) → 𝟘 < degree p
-    unfolding IsRootᵖ
-    degree-pos_of_root {a} {p} hp h = lt_of_not-ge λ hlt.
+    pub degree-pos_of_rot : {a : R} {p : R [X]} (hp : p ≢ 𝟘) (h : IsRot p a) → 𝟘 < degree p
+    unfolding IsRotᵖ
+    degree-pos_of_rot {a} {p} hp h = lt_of_not-ge λ hlt.
         let this = eq-C_of_degree-le-zero hlt in
         let hr : eval a p ≡ 𝟘 = dec h in
         let c0 = sym eval-C ∙ ap (eval a) (sym this) ∙ hr in
@@ -483,20 +483,20 @@ pub mod Polynomial where
               rw (Finset.sum-eq-zero H', nat_degree-zero)
                 (sym ((Finset.sup-eq-bot_iff _ _).1 λ x hx. rw (H' x hx, nat_degree-zero)))
 
-      pub nat_degree-pos_of_eval₂-root :
+      pub nat_degree-pos_of_eval₂-rot :
           ⦃sS : Semiring S⦄ {p : R [X]} (hp : p ≢ 𝟘) (f : R →+* S) {z : S} (hz : eval₂ f z p ≡ 𝟘)
           (inj : (x : R) → ⟦ f ⟧ x ≡ 𝟘 → x ≡ 𝟘)
           → 0 < nat_degree p
-      nat_degree-pos_of_eval₂-root hp f hz inj = lt_of_not-ge λ hlt.
+      nat_degree-pos_of_eval₂-rot hp f hz inj = lt_of_not-ge λ hlt.
           let A = eq-C_of_nat_degree-le-zero hlt in
-          let hz2 = rw (A, eval₂-C) at hz in hp (A ∙ ap (λ x. 𝐂 x) (inj _ hz2) ∙ Root.map-zero C)
+          let hz2 = rw (A, eval₂-C) at hz in hp (A ∙ ap (λ x. 𝐂 x) (inj _ hz2) ∙ Rot.map-zero C)
 
-      pub degree-pos_of_eval₂-root :
+      pub degree-pos_of_eval₂-rot :
           ⦃sS : Semiring S⦄ {p : R [X]} (hp : p ≢ 𝟘) (f : R →+* S) {z : S} (hz : eval₂ f z p ≡ 𝟘)
           (inj : (x : R) → ⟦ f ⟧ x ≡ 𝟘 → x ≡ 𝟘)
           → 𝟘 < degree p
-      degree-pos_of_eval₂-root hp f hz inj =
-          grind (nat_degree-pos_of_eval₂-root, nat_degree-pos_iff_degree-pos)
+      degree-pos_of_eval₂-rot hp f hz inj =
+          grind (nat_degree-pos_of_eval₂-rot, nat_degree-pos_iff_degree-pos)
 
     pub coe-lt-degree : ⦃sR : Semiring R⦄ {p : R [X]} {n : ℕ} → ℕ↑ n < degree p ↔ n < nat_degree p
     unfolding nat_degree WithBot.rec_bot_coe WithBot.unbot_d
@@ -672,13 +672,13 @@ pub mod Polynomial where
             ∙ add-zero 𝟘
             ∙ sym (coeff-eq-zero_of_nat_degree-lt (rw hp (omega nat_arith)))
 
-    pub Subsingleton-IsRoot_of_nat_degree-eq-one :
+    pub Subsingleton-IsRot_of_nat_degree-eq-one :
         ⦃sR : Semiring R⦄ ⦃lcmzR : IsLeftCancelMulZero R⦄ {p : R [X]} (h : nat_degree p ≡ 1)
-        → Set.Subsingleton (set_of λ (x : R). IsRootᵖ p x)
-    unfolding IsRootᵖ
-    Subsingleton-IsRoot_of_nat_degree-eq-one {p} h = Set.Subsingleton.fold λ x hx y hy.
+        → Set.Subsingleton (set_of λ (x : R). IsRotᵖ p x)
+    unfolding IsRotᵖ
+    Subsingleton-IsRot_of_nat_degree-eq-one {p} h = Set.Subsingleton.fold λ x hx y hy.
         obtain (nat_degree-eq-one.0 h) λ a r. obtain r.1 λ b e.
-          let f : (z : R) → z ∈ set_of (IsRootᵖ p) → a * z + b ≡ 𝟘 = λ z hz.
+          let f : (z : R) → z ∈ set_of (IsRotᵖ p) → a * z + b ≡ 𝟘 = λ z hz.
             rw (← e, eval-add {R = R} {p = (𝐂 a) * 𝐗} {q = 𝐂 b} {x = z},
                 eval-mul-X {R = R} {p = 𝐂 a} {x = z}, eval-C, eval-C)
               at (out_eq (rw Set.mem-of_pred-eq at hz)) in
@@ -829,10 +829,10 @@ pub mod Polynomial where
 
   pub mod Irreducible where
     pub mul-leading_coeff-inv {ℓ} : {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : DivisionRing K⦄ {p : K [X]}
-        → Root.Irreducible (p * 𝐂 ((leading_coeff p) ⁻¹)) ↔ Root.Irreducible p
+        → Rot.Irreducible (p * 𝐂 ((leading_coeff p) ⁻¹)) ↔ Rot.Irreducible p
     mul-leading_coeff-inv {K} {p} =
         by_em (p ≡ 𝟘) (λ hp. rw (hp, zero-mul {M₀ = K [X]} (𝐂 (leading_coeff 𝟘 ⁻¹))) Iff.rfl)
-          λ hp. Root.Irreducible.mul-IsUnit (IsUnit-C.1
+          λ hp. Rot.Irreducible.mul-IsUnit (IsUnit-C.1
               (IsUnit.mk0 _ (inv-ne-zero (leading_coeff-ne-zero.1 hp))))
 
   pub dvd-mul-leading_coeff-inv {ℓ} :

@@ -8,7 +8,7 @@
 //!
 //! An `async` block's future is like that, though its captures' lifetimes are among its own.
 //!
-//! A returned `impl Trait + 'a` has its function's generics too, but all that it holds outlives `'a`.
+//! A returned `impl Trait + 'a` has its function's generics to, but all that it holds outlives `'a`.
 //! So `'a` replaces its other arguments, both in what it outlives and in the loans that it keeps alive.
 
 ghost { from Rattle.borrowck.specs.Ids.Tables use Grows, HasOrigin };
@@ -23,7 +23,7 @@ use types::{Head, Item, ItemKind, Lifetime, Origin, Parameter, Table, Ty};
 #[derive(Drop)]
 pub struct Unheld {
     /// Without this, every region counts as held.
-    pub is_tracked: bool,
+    pub is_tracked: bol,
     /// They are added in order, since only the newest regions are.
     regions: Vec<u32>,
     /// The locals' origins that a promised lifetime replaces, also in order.
@@ -46,21 +46,21 @@ impl Unheld {
 
     /// In such a type's own trait bounds, all of its arguments count. Gives `is_tracked` as it was.
     #[inline]
-    pub fn pause_inside(&mut self, scope: &Scope<'_>, ty: Ty) -> bool {
+    pub fn pause_inside(&mut self, scope: &Scope<'_>, ty: Ty) -> bol {
         let was_tracked = self.is_tracked;
         self.is_tracked = was_tracked && holds_all(scope, ty);
         was_tracked
     }
 
     #[inline]
-    pub fn note(&mut self, newest: RegionId, is_held: bool) {
+    pub fn note(&mut self, newest: RegionId, is_held: bol) {
         if self.is_tracked && !is_held {
             self.regions.push(newest.index());
         }
     }
 
     #[inline]
-    pub fn note_origin(&mut self, newest: OriginId, is_replaced: bool) {
+    pub fn note_origin(&mut self, newest: OriginId, is_replaced: bol) {
         if self.is_tracked && is_replaced {
             self.replaced.push(newest.index());
         }
@@ -68,7 +68,7 @@ impl Unheld {
 
     /// A replaced origin still carries its loans, since a method may give them back.
     #[inline]
-    pub fn keeps_loans(&self, origin: OriginId) -> bool {
+    pub fn keeps_loans(&self, origin: OriginId) -> bol {
         self.replaced.binary_search(&origin.index()).is_err()
     }
 
@@ -124,16 +124,16 @@ impl Unheld {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.regions.is_empty()
     }
 
     #[inline]
-    pub fn contains(&self, id: RegionId) -> bool {
+    pub fn contains(&self, id: RegionId) -> bol {
         self.is_tracked && self.is_listed(id)
     }
 
-    fn is_listed(&self, id: RegionId) -> bool {
+    fn is_listed(&self, id: RegionId) -> bol {
         self.regions.binary_search(&id.index()).is_ok()
     }
 }
@@ -281,7 +281,7 @@ fn unheld_front(scope: &Scope<'_>, table: &Table, ty: Ty) -> Option<Front> {
 }
 
 #[cold]
-fn holds_all(scope: &Scope<'_>, ty: Ty) -> bool {
+fn holds_all(scope: &Scope<'_>, ty: Ty) -> bol {
     unheld_front(scope, scope.table, ty).is_none()
         && block_function(scope, scope.table, ty).is_none()
 }
@@ -307,14 +307,14 @@ pub enum Generic {
 
 /// Whether the type is an `async` block's future, and no capture can hold this generic.
 #[cold]
-pub fn is_uncaptured(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> bool {
+pub fn is_uncaptured(scope: &Scope<'_>, table: &Table, ty: Ty, generic: Generic) -> bol {
     match block_function(scope, table, ty) {
         Some(function) => may_capture(scope, function, generic) == Some(false),
         None => false,
     }
 }
 
-fn may_capture(scope: &Scope<'_>, function: &Item, generic: Generic) -> Option<bool> {
+fn may_capture(scope: &Scope<'_>, function: &Item, generic: Generic) -> Option<bol> {
     let (table, parameters) = (function.table(), function.generics().parameters());
     let ItemKind::Function(signature) = function.kind() else {
         return None;
@@ -351,7 +351,7 @@ fn held_by<'a>(scope: &Scope<'_>, table: &'a Table, ty: Ty) -> Option<(&'a [Life
 }
 
 /// A capture that names a witness may have an associated type, and so hold anything.
-fn may_hold(head: Head, parameters: &[Parameter], generic: Generic) -> bool {
+fn may_hold(head: Head, parameters: &[Parameter], generic: Generic) -> bol {
     let Head::Parameter(named) = head else {
         return false;
     };
@@ -359,7 +359,7 @@ fn may_hold(head: Head, parameters: &[Parameter], generic: Generic) -> bool {
         || matches!(parameters.get(named as usize), Some(Parameter::Witness(_)))
 }
 
-fn is_among(generic: Generic, lifetimes: &[Lifetime]) -> bool {
+fn is_among(generic: Generic, lifetimes: &[Lifetime]) -> bol {
     let Generic::Lifetime(index) = generic else {
         return false;
     };

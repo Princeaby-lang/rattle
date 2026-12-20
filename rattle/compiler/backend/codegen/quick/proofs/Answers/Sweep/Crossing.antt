@@ -12,13 +12,13 @@ from Rattle.flat.specs.Lemmas.Writing.Allocating.Sets use
     call_at, none_before_last, none_left, one_more_gone, stay_gone
 from Rattle.flat.specs.Sets use sets_of
 from Rattle.flat.specs.Swept use no_life
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Bits.Sets use HasBit-two-pow
-from RattleLemmas.Proofs.Numbers use one-mul-two-pow-mod
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Bits.Sets use HasBit-two-pow
+from RattleLemmas.Profs.Numbers use one-mul-two-pow-mod
 from RattleLists.Elements use is_below
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append, length-map, length-replicate
 from std.Logic use inl, inr
 from std.Path use fun_ext, refl, ◌∙◌, ◌≡◌
@@ -27,27 +27,27 @@ pub sweep-crossing-has-returns : goal.sweep-crossing-has-returns-goal
 sweep-crossing-has-returns known =
     rw (known.item_if_any.ensures.value, bit_and-two-pow-sub-one 1) refl
 
-pub sweep-crossing-by_variables-loop-index-init :
-    goal.sweep-crossing-by_variables-loop-index-init-goal
-sweep-crossing-by_variables-loop-index-init known = record {
+pub sweep-crossing-by_variables-lop-index-init :
+    goal.sweep-crossing-by_variables-lop-index-init-goal
+sweep-crossing-by_variables-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (refl, λ number. rw (among_none (number / 64) _) (grind_qf only));
 }
 
-pub sweep-crossing-by_variables-loop-index-preserved :
-    goal.sweep-crossing-by_variables-loop-index-preserved-goal
-sweep-crossing-by_variables-loop-index-preserved known =
-    let (_, so_far) = known.loop-index.invariant.holds in
+pub sweep-crossing-by_variables-lop-index-preserved :
+    goal.sweep-crossing-by_variables-lop-index-preserved-goal
+sweep-crossing-by_variables-lop-index-preserved known =
+    let (_, so_far) = known.lop-index.invariant.holds in
     let found = known.marked_word-word.ensures.value in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = (refl,
           λ number.
             rw (known.include.ensures.value number, so_far number,
                 among_next (number / 64) (sets_of known.args.s.old.live).marked
-                  known.loop-index.index,
+                  known.lop-index.index,
                 found.is)
               (by_test (eqb known.marked_word-word.result.0 (number / 64))
                 (λ here. grind_qf only (here, found.has number (grind_qf only here)))
@@ -58,20 +58,20 @@ pub sweep-crossing-by_variables-returns-clause-marks :
     goal.sweep-crossing-by_variables-returns-clause-marks-goal
 sweep-crossing-by_variables-returns-clause-marks known =
     let old = sets_of known.args.s.old.live in
-    let index-loop = known.loop-index.invariant in
+    let index-lop = known.lop-index.invariant in
     let (count, lists) = known.marked.ensures.value in
-    let all : known.loop-index.index ≡ length old.marked =
-      omega only (known.loop-index-test.is, count, index-loop.stays omega) in
+    let all : known.lop-index.index ≡ length old.marked =
+      omega only (known.lop-index-test.is, count, index-lop.stays omega) in
     rw known.end-s (
       fun_ext λ number.
-        index-loop.holds.1 number
+        index-lop.holds.1 number
         ∙ by_test (old.live number)
             (λ live. rw (all, among_found _ old.marked _ (lists number live)) refl)
             λ dead. rw dead (grind_qf only))
 
-pub sweep-crossing-by_values-loop-position-init :
-    goal.sweep-crossing-by_values-loop-position-init-goal
-sweep-crossing-by_values-loop-position-init known =
+pub sweep-crossing-by_values-lop-position-init :
+    goal.sweep-crossing-by_values-lop-position-init-goal
+sweep-crossing-by_values-lop-position-init known =
     let left = known.len-left.ensures.value in
     record {
       starts = omega;
@@ -85,14 +85,14 @@ sweep-crossing-by_values-loop-position-init known =
             }));
     }
 
-pub sweep-crossing-by_values-loop-position-preserved :
-    goal.sweep-crossing-by_values-loop-position-preserved-goal
-sweep-crossing-by_values-loop-position-preserved known =
-    let (_, few, facts) = known.loop-position.invariant.holds in
-    let position = known.loop-position.position in
+pub sweep-crossing-by_values-lop-position-preserved :
+    goal.sweep-crossing-by_values-lop-position-preserved-goal
+sweep-crossing-by_values-lop-position-preserved known =
+    let (_, few, facts) = known.lop-position.invariant.holds in
+    let position = known.lop-position.position in
     let life = known.item-life.result in
     let found = got_or _ position no_life known.item-life.ensures.value in
-    loops.ranged_at (position + 1) grind_qf (record {
+    lops.ranged_at (position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = elim known.after-if-shared-count.branch [
@@ -125,21 +125,21 @@ pub sweep-crossing-next_call-returns-then-call-position-clause-passes :
     goal.sweep-crossing-next_call-returns-then-call-position-clause-passes-goal
 sweep-crossing-next_call-returns-then-call-position-clause-passes known = λ down gone.
     let (inside, same) = call_at known.args.calls.now _ _ known.item-call.ensures.value in
-    let still = known.loop-left.invariant.1 gone in
+    let still = known.lop-left.invariant.1 gone in
     rw known.end-left (still, rw (← same) (none_before_last _ _ _ still down inside))
 
-pub sweep-crossing-next_call-loop-left-preserved :
-    goal.sweep-crossing-next_call-loop-left-preserved-goal
-sweep-crossing-next_call-loop-left-preserved known = (omega only known.loop-left.invariant.0,
+pub sweep-crossing-next_call-lop-left-preserved :
+    goal.sweep-crossing-next_call-lop-left-preserved-goal
+sweep-crossing-next_call-lop-left-preserved known = (omega only known.lop-left.invariant.0,
     λ gone.
       let (inside, same) = call_at known.args.calls.now _ _ known.item-call.ensures.value in
-      one_more_gone _ _ _ (known.loop-left.invariant.1 gone) (rw same known.if-call-position.is))
+      one_more_gone _ _ _ (known.lop-left.invariant.1 gone) (rw same known.if-call-position.is))
 
 pub sweep-crossing-next_call-returns-clause-passes :
     goal.sweep-crossing-next_call-returns-clause-passes-goal
 sweep-crossing-next_call-returns-clause-passes known = λ _ gone.
-    let still = known.loop-left.invariant.1 gone in
-    rw known.end-left (still, none_left _ _ _ still (omega only known.loop-left-test.is) _)
+    let still = known.lop-left.invariant.1 gone in
+    rw known.end-left (still, none_left _ _ _ still (omega only known.lop-left-test.is) _)
 
 pub sweep-crossing-mark-returns-clause-has : goal.sweep-crossing-mark-returns-clause-has-goal
 sweep-crossing-mark-returns-clause-has known =

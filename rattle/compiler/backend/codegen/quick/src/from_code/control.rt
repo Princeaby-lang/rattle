@@ -17,7 +17,7 @@ ghost {
 };
 ghost {
   from Rattle.flat.specs.Internal.Code.Scopes use
-    CanBegin, CanChoose, CanEnter, ChoosesAndLands, Finishes, Goes, HasReadBody, HasReadFirst,
+    CanBegin, CanChose, CanEnter, ChosesAndLands, Finishes, Goes, HasReadBody, HasReadFirst,
     HasReadStructure, IsOver, Resumes
 };
 ghost {
@@ -52,7 +52,7 @@ use stack::Stack;
 #[derive(Clone, Copy)]
 enum Scope {
     Storage { outer: Object },
-    Loop { top: Label },
+    Lop { top: Label },
     OnTrue { done: Label, other: Label },
     Arm { next: Label, rest: Arms },
     /// The body of a block, or the last branch of a condition or a switch.
@@ -108,7 +108,7 @@ where
 {
     let mut frames = Stack::new();
     let (mut position, mut begun) = (from, start);
-    'bodies: loop {
+    'bodies: lop {
         'statements: while r.l.b.is_reached && r.l.is_supported && goes_on(r, s, position) {
             match begin(r, s, position) {
                 Step::Done(next) => position = next,
@@ -138,7 +138,7 @@ where
 }
 
 #[inline(always)]
-fn goes_on<level l>(r: &Reader, s: &Written<'_, '_>, position: u32) -> bool
+fn goes_on<level l>(r: &Reader, s: &Written<'_, '_>, position: u32) -> bol
 where
     l >= 1,
     logic l
@@ -214,7 +214,7 @@ where
     match it.op {
         Op::Storage => storage(r, s, it, position),
         Op::Block => block(r, position),
-        Op::Loop => forever(r, position),
+        Op::Lop => forever(r, position),
         Op::Switch if it.c == COND => cond(r, s, it, position),
         Op::Switch => switch(r, s, it, position),
         _ => Step::Done(r.leaf(s, it, position)),
@@ -234,9 +234,9 @@ where
             r.l.b.scope = outer;
             Step::Done(end + 1)
         }
-        Scope::Loop { top } => {
+        Scope::Lop { top } => {
             r.l.b.jump(top);
-            r.l.b.end_loop(top);
+            r.l.b.end_lop(top);
             Step::Done(end + 1)
         }
         Scope::OnTrue { done, other } => {
@@ -286,7 +286,7 @@ where
 
 #[inline(always)]
 #[total]
-fn may_allocate(pointer: Type, objects: u32, size: u32, align: u64) -> bool
+fn may_allocate(pointer: Type, objects: u32, size: u32, align: u64) -> bol
     ensures { result ≡ true → (pointer ≡ word_type) × (MayAlign size align × (objects < lasting)) }
 {
     pointer == WORD && objects < LASTING && fold::storage::may_align(size, align)
@@ -368,17 +368,17 @@ where
     ensures {
         (s : Handle)
         → CanBegin (both r.old s) position
-        → op_at (rows_of r.old s) position ≡ Code.loop
+        → op_at (rows_of r.old s) position ≡ Code.lop
         → Goes position
-            (HasReadStructure (both r.old s) (HasOp Code.loop position) position)
+            (HasReadStructure (both r.old s) (HasOp Code.lop position) position)
             (both r.new s)
             result
     }
 {
     let top = r.l.b.label();
     r.own.values.put(position, MISSING.at(top));
-    r.l.b.start_loop(top);
-    Step::Enters(Scope::Loop { top }, position + 1)
+    r.l.b.start_lop(top);
+    Step::Enters(Scope::Lop { top }, position + 1)
 }
 
 fn cond<level l>(r: &mut Reader, s: &mut Written<'_, '_>, it: Instruction, position: u32) -> Step
@@ -442,9 +442,9 @@ fn next_arm<level l>(r: &mut Reader, s: &Written<'_, '_>, start: u32, case: u32,
 where
     l >= 1,
     logic l
-    requires { CanChoose (both r.old s.now) start case arms }
+    requires { CanChose (both r.old s.now) start case arms }
     ensures {
-        Goes start (ChoosesAndLands (both r.old s.now) start case arms) (both r.new s.now) result
+        Goes start (ChosesAndLands (both r.old s.now) start case arms) (both r.new s.now) result
     }
 {
     if arms.left <= 1 || !r.l.is_supported {

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Ranges of the exponentials, the hyperbolic functions, powers and roots.
+-- Ranges of the exponentials, the hyperbolic functions, powers and rots.
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use
     one-≤-cosh, sinh-neg, sinh_lower, tanh-mul-cosh
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use
@@ -14,9 +14,9 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.OfResults use
     minus_one, never, no_nan, nonneg, nonpos, not_nan, one, ones, plus_zero, ◌<ᶠ◌, ◌≤ᶠ◌
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
 from RattleFloats.Ieee use Float, Format, binary32, binary64, emax, fin, inf, nan
-from RattleFloats.Proofs.Bounds use real_at_most, val_mono
-from RattleFloats.Proofs.FloatOps use val-zero
-from RattleFloats.Proofs.Real use rat_mono, ≤_trans
+from RattleFloats.Profs.Bounds use real_at_most, val_mono
+from RattleFloats.Profs.FloatOps use val-zero
+from RattleFloats.Profs.Real use rat_mono, ≤_trans
 from RattleFloats.Rounds use round_rat
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, ◌&◌, ◌✕◌
 from RattleFloats.Value use IsFinite, val
@@ -32,13 +32,13 @@ use reals.Rational.Rat as Q
 from reals.Rational.Rat use computes, nat, ℚ, ◌//◌
 use reals.Rational.RatLaws as QL
 use reals.Solver.Order as Ord
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use ap, refl, subst, ◌≡◌
 
-pub through : (P : Outcome → Type 0) (ends : Bool → Outcome) (f : ℚ → Outcome) (x : Float)
+pub through : (P : Outcome → Type 0) (ends : Bol → Outcome) (f : ℚ → Outcome) (x : Float)
     → NotNan x
-    → ((s : Bool) → x ≡ inf s → P (ends s))
-    → ((s : Bool) → P (zero_of s))
+    → ((s : Bol) → x ≡ inf s → P (ends s))
+    → ((s : Bol) → P (zero_of s))
     → (IsFinite x → P (f (val x)))
     → P (it.through_zero ends f x)
 through P ends f (nan _ _ _) h _ _ _ = not_nan h
@@ -46,16 +46,16 @@ through P ends f (inf s) _ h _ _ = h s refl
 through P ends f (fin s zero _) _ _ h _ = h s
 through P ends f (fin s (suc m) e) _ _ _ h = h tt
 
-pub zero_at_least : (s : Bool) → AtLeast Q.𝟘 plus_zero (zero_of s)
+pub zero_at_least : (s : Bol) → AtLeast Q.𝟘 plus_zero (zero_of s)
 zero_at_least false = refl
 zero_at_least true = refl
 
-pub zero_at_most : (s : Bool) → AtMost Q.𝟘 plus_zero (zero_of s)
+pub zero_at_most : (s : Bol) → AtMost Q.𝟘 plus_zero (zero_of s)
 zero_at_most false = refl
 zero_at_most true = refl
 
 pub zero_is_from :
-    (s : Bool) → AtLeast (Q.neg Q.𝟙) minus_one (zero_of s) × AtMost Q.𝟙 one (zero_of s)
+    (s : Bol) → AtLeast (Q.neg Q.𝟙) minus_one (zero_of s) × AtMost Q.𝟙 one (zero_of s)
 zero_is_from false = (refl, refl)
 zero_is_from true = (refl, refl)
 
@@ -85,7 +85,7 @@ val_nonpos x p h =
     subst (λ z. Q.◌≤◌ (val x) z) (val-zero false (pos 0)) (val_mono x plus_zero p tt h)
 
 -- A function through 0 that keeps the sign of its argument gives a result of that sign.
-pub keeps_nonneg : (f : Format) (ends : Bool → Outcome) (g : ℚ → Outcome) (x r : Float)
+pub keeps_nonneg : (f : Format) (ends : Bol → Outcome) (g : ℚ → Outcome) (x r : Float)
     → AtLeast Q.𝟘 plus_zero (ends false)
     → ((q : ℚ) → Q.◌≤◌ Q.𝟘 q → AtLeast Q.𝟘 plus_zero (g q))
     → plus_zero ≤ᶠ x
@@ -95,11 +95,11 @@ keeps_nonneg f ends g x r end inside h = nonneg f (it.through_zero ends g x) r (
     through (AtLeast Q.𝟘 plus_zero) ends g x (above_no_nan plus_zero x h) at zero_at_least
       λ p. inside _ (val_nonneg x p h))
   where
-    at : (s : Bool) → x ≡ inf s → AtLeast Q.𝟘 plus_zero (ends s)
+    at : (s : Bol) → x ≡ inf s → AtLeast Q.𝟘 plus_zero (ends s)
     at false _ = end
     at true e = never (subst (λ z. plus_zero ≤ᶠ z) e h)
 
-pub keeps_nonpos : (f : Format) (ends : Bool → Outcome) (g : ℚ → Outcome) (x r : Float)
+pub keeps_nonpos : (f : Format) (ends : Bol → Outcome) (g : ℚ → Outcome) (x r : Float)
     → AtMost Q.𝟘 plus_zero (ends true)
     → ((q : ℚ) → Q.◌≤◌ q Q.𝟘 → AtMost Q.𝟘 plus_zero (g q))
     → x ≤ᶠ plus_zero
@@ -109,7 +109,7 @@ keeps_nonpos f ends g x r end inside h = nonpos f (it.through_zero ends g x) r (
     through (AtMost Q.𝟘 plus_zero) ends g x (below_no_nan x plus_zero h) at zero_at_most
       λ p. inside _ (val_nonpos x p h))
   where
-    at : (s : Bool) → x ≡ inf s → AtMost Q.𝟘 plus_zero (ends s)
+    at : (s : Bol) → x ≡ inf s → AtMost Q.𝟘 plus_zero (ends s)
     at true _ = end
     at false e = never (subst (λ z. z ≤ᶠ plus_zero) e h)
 
@@ -203,20 +203,20 @@ mod _ (f : Format) (x r : Float) where
   one_le_exp2 h = at_least f Q.𝟙 one (it.exp2 x) r (ones f).0 (
       growing_at_least_one Functions.exp2 x (λ y p. one-≤-exp _ (times_nonneg y _ p ln_2_nonneg)) h)
 
-exp_room : (f : Format) (y : ℝ) → y ≤ rat (val (exp_most f)) → Exp.exp y ≤ rat (nat (2 ^ emax f))
-exp_room binary32 y h =
+exp_rom : (f : Format) (y : ℝ) → y ≤ rat (val (exp_most f)) → Exp.exp y ≤ rat (nat (2 ^ emax f))
+exp_rom binary32 y h =
     exp_below 127 y (go y (≤_trans _ _ _ h (rat_mono _ (nat 88) unfold val computes in tt)))
   where
     go : (y : ℝ) → y ≤ rat (88 // 1) → y ≤ rat (693 // 1000) * rat (127 // 1)
     go y h = lin h (reify atom) unfold follows in tt
-exp_room binary64 y h =
+exp_rom binary64 y h =
     exp_below 1023 y (go y (≤_trans _ _ _ h (rat_mono _ (nat 708) unfold val computes in tt)))
   where
     go : (y : ℝ) → y ≤ rat (708 // 1) → y ≤ rat (693 // 1000) * rat (1023 // 1)
     go y h = lin h (reify atom) unfold follows in tt
 
-exp2_room : (f : Format) (y : ℝ) → y ≤ whole (emax f) → Functions.exp2 y ≤ rat (nat (2 ^ emax f))
-exp2_room f y h = subst (λ z. Functions.exp2 y ≤ z) (exp2-whole (emax f)) (exp2_mono _ _ h)
+exp2_rom : (f : Format) (y : ℝ) → y ≤ whole (emax f) → Functions.exp2 y ≤ rat (nat (2 ^ emax f))
+exp2_rom f y h = subst (λ z. Functions.exp2 y ≤ z) (exp2-whole (emax f)) (exp2_mono _ _ h)
 
 limits : (f : Format)
     → IsFinite (exp_most f) × plus_zero ≤ᶠ top_power f × Q.◌≤◌ (val (exp2_most f)) (nat (emax f))
@@ -227,20 +227,20 @@ limits binary64 = (tt, refl, tt)
 mod _ (f : Format) (x r : Float) where
   pub exp_finite : x ≤ᶠ exp_most f → Gave f (it.exp x) r → IsFrom plus_zero (top_power f) r
   exp_finite h g =
-      RattleFloats.Proofs.Bounds.IsFrom-of plus_zero (top_power f) r tt tt
+      RattleFloats.Profs.Bounds.IsFrom-of plus_zero (top_power f) r tt tt
         (exp_plus f x r (below_no_nan x (exp_most f) h) g)
         (at_most f (nat (2 ^ emax f)) (top_power f) (it.exp x) r (top_ceiling f)
           (growing_at_most Exp.exp x (exp_most f) _ _ (top_power f) (limits f).0
-            (Ord.≤_refl QL.ℚ_algebra _) (limits f).1 (exp_room f) h)
+            (Ord.≤_refl QL.ℚ_algebra _) (limits f).1 (exp_rom f) h)
           g)
 
   pub exp2_finite : x ≤ᶠ exp2_most f → Gave f (it.exp2 x) r → IsFrom plus_zero (top_power f) r
   exp2_finite h g =
-      RattleFloats.Proofs.Bounds.IsFrom-of plus_zero (top_power f) r tt tt
+      RattleFloats.Profs.Bounds.IsFrom-of plus_zero (top_power f) r tt tt
         (exp2_plus f x r (below_no_nan x (exp2_most f) h) g)
         (at_most f (nat (2 ^ emax f)) (top_power f) (it.exp2 x) r (top_ceiling f)
           (growing_at_most Functions.exp2 x (exp2_most f) _ _ (top_power f) tt (limits f).2
-            (limits f).1 (exp2_room f) h)
+            (limits f).1 (exp2_rom f) h)
           g)
 
 -- ---- exp_m1 and the hyperbolic functions
@@ -294,14 +294,14 @@ less_one : (a : ℝ) → (𝟘 ≤ a → rat (Q.neg Q.𝟙) ≤ a - 𝟙) × (�
 less_one a = (λ h. lin h (reify atom) unfold follows in tt,
     λ h. lin h (reify atom) unfold follows in tt, λ h. lin h (reify atom) unfold follows in tt)
 
-abbrev pub infinite : Bool → Outcome
+abbrev pub infinite : Bol → Outcome
 infinite s = it.exactly (inf s)
 
-abbrev less_one_ends : Bool → Outcome
-less_one_ends s = std.Bool.cond s (it.one_of true) (infinite false)
+abbrev less_one_ends : Bol → Outcome
+less_one_ends s = std.Bol.cond s (it.one_of true) (infinite false)
 
-abbrev root : ℚ → Outcome
-root q = it.near (it.signed (Q.ltb q Q.𝟘) (Functions.cbrt (Q.abs q)))
+abbrev rot : ℚ → Outcome
+rot q = it.near (it.signed (Q.ltb q Q.𝟘) (Functions.cbrt (Q.abs q)))
 
 cosh_outcome : (x : Float) → NotNan x → AtLeast Q.𝟙 one (it.cosh x)
 cosh_outcome (nan _ _ _) h = not_nan h
@@ -309,11 +309,11 @@ cosh_outcome (inf _) _ = refl
 cosh_outcome (fin _ _ _) _ = one-≤-cosh _
 
 one_is_from :
-    (s : Bool) → AtLeast (Q.neg Q.𝟙) minus_one (it.one_of s) × AtMost Q.𝟙 one (it.one_of s)
+    (s : Bol) → AtLeast (Q.neg Q.𝟙) minus_one (it.one_of s) × AtMost Q.𝟙 one (it.one_of s)
 one_is_from false = (refl, refl)
 one_is_from true = (refl, refl)
 
-signed_exp : (s : Bool) (y : ℝ) → s ≡ false → 𝟘 ≤ it.signed s (Exp.exp y)
+signed_exp : (s : Bol) (y : ℝ) → s ≡ false → 𝟘 ≤ it.signed s (Exp.exp y)
 signed_exp false y _ = exp_nonneg y
 signed_exp true y h = not_nan h
 
@@ -370,13 +370,13 @@ mod _ (f : Format) (x r : Float) where
 
   pub cbrt_no_nan : NotNan x → Gave f (it.cbrt x) r → NotNan r
   cbrt_no_nan h =
-      no_nan f (it.cbrt x) r (through IsNumber infinite root x h (λ _ _. refl) (λ _. refl) λ _. tt)
+      no_nan f (it.cbrt x) r (through IsNumber infinite rot x h (λ _ _. refl) (λ _. refl) λ _. tt)
 
   pub cbrt_nonneg : plus_zero ≤ᶠ x → Gave f (it.cbrt x) r → plus_zero ≤ᶠ r
-  cbrt_nonneg = keeps_nonneg f infinite root x r refl λ q h. signed_exp _ _ (not_below q h)
+  cbrt_nonneg = keeps_nonneg f infinite rot x r refl λ q h. signed_exp _ _ (not_below q h)
     where
       not_below : (q : ℚ) → Q.◌≤◌ Q.𝟘 q → Q.ltb q Q.𝟘 ≡ false
-      not_below q h = ap std.Bool.not (RattleFloats.Proofs.Bounds.true_of_T _ unfold Q.◌≤◌ in h)
+      not_below q h = ap std.Bol.not (RattleFloats.Profs.Bounds.true_of_T _ unfold Q.◌≤◌ in h)
 
 -- ---- Two arguments
 
@@ -391,11 +391,11 @@ pub hypot_plus :
     (f : Format) (x y r : Float) → NotNan x → NotNan y → Gave f (it.hypot x y) r → plus_zero ≤ᶠ r
 hypot_plus f x y r h k = nonneg f (it.hypot x y) r (hypot_outcome x y h k)
 
-extreme_plus : (t : Bool) → AtLeast Q.𝟘 plus_zero (it.extreme false t)
+extreme_plus : (t : Bol) → AtLeast Q.𝟘 plus_zero (it.extreme false t)
 extreme_plus true = refl
 extreme_plus false = refl
 
-to_infinity_plus : (q : ℚ) (t : Bool) → AtLeast Q.𝟘 plus_zero (it.to_infinity q t)
+to_infinity_plus : (q : ℚ) (t : Bol) → AtLeast Q.𝟘 plus_zero (it.to_infinity q t)
 to_infinity_plus q t =
     by_ltb (AtLeast Q.𝟘 plus_zero) _ _ _ _ (λ _. extreme_plus t)
       λ _. by_ltb (AtLeast Q.𝟘 plus_zero) _ _ _ _ (λ _. extreme_plus _) λ _. refl

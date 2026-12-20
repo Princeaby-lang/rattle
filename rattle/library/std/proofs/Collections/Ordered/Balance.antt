@@ -5,31 +5,31 @@
 mod Balance {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use each_of_both, each_so
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use each_of_both, each_so
 from Rattle.std.specs.Collections.BTree use Each
 from Rattle.std.specs.Collections.Nodes.Balance use
     Around, AreLevel, CanMerge, IsCut, Has, HasAtMost, IsBalanced, IsDented, IsFirm, IsFull,
-    IsInner, IsLeaf, IsLoose, IsMendedTo, IsRagged, IsSettled, IsShort, IsTree, Merges,
+    IsInner, IsLeaf, IsLose, IsMendedTo, IsRagged, IsSettled, IsShort, IsTree, Merges,
     MergesChildren, Shape, Shrinks, SplitsChild, below, own, total, totals
 from native.List use drop, length, length-append, set, take
 from native.Nat use mul-le-mul_left, mul-suc, pow-suc
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
--- ---- Each kind of balance implies the looser ones.
+-- ---- Each kind of balance implies the loser ones.
 
 pub is_settled : (height : ℕ) (it : Shape) → IsBalanced height it → IsSettled height it
 is_settled zero _ leaf = leaf
 is_settled (suc _) _ balanced = inl balanced
 
-pub is_loose : (height : ℕ) (it : Shape) → IsFull height it → IsLoose height it
-is_loose height it full = (full.1, is_settled height it full.2)
+pub is_lose : (height : ℕ) (it : Shape) → IsFull height it → IsLose height it
+is_lose height it full = (full.1, is_settled height it full.2)
 
 pub is_ragged : (height : ℕ) (it : Shape) → IsSettled height it → IsRagged height it
 is_ragged zero _ leaf = leaf
-is_ragged (suc height) it (inl balanced) = (balanced.0, each_so _ _ (below it) (is_loose height) balanced.1)
+is_ragged (suc height) it (inl balanced) = (balanced.0, each_so _ _ (below it) (is_lose height) balanced.1)
 is_ragged (suc _) _ (inr chain) = chain.1
 
 pub is_balanced : (height : ℕ) (it : Shape) → IsSettled height it → 0 < own it → IsBalanced height it
@@ -186,7 +186,7 @@ can_merge : (height : ℕ) (lower upper : Shape) → IsRagged height lower → I
 can_merge zero _ _ low up = inr (grind only (low.0, up.0))
 can_merge (suc _) _ _ low _ = inl low.0.0
 
-pub are_level : (height index : ℕ) (it : Shape) → Has (IsLoose height) it → AreLevel index it
+pub are_level : (height index : ℕ) (it : Shape) → Has (IsLose height) it → AreLevel index it
 are_level height index it has = (has.0, λ lower upper low up.
     can_merge height lower upper
       (is_ragged height lower (each_at (below it) index lower has.1 low).1)
@@ -231,29 +231,29 @@ abbrev pub sibling : (index : ℕ) → ℕ
 sibling zero = 1
 sibling (suc index) = index
 
-abbrev pub merged_at : (index : ℕ) (is_split : Bool) → ℕ
+abbrev pub merged_at : (index : ℕ) (is_split : Bol) → ℕ
 merged_at zero _ = 0
 merged_at (suc index) true = suc index
 merged_at (suc index) false = index
 
-abbrev pub MaySplit : (index : ℕ) (old : Shape) (is_split : Bool) (new : Shape) → Type 0
+abbrev pub MaySplit : (index : ℕ) (old : Shape) (is_split : Bol) (new : Shape) → Type 0
 MaySplit index old true new = SplitsChild index 48 32 old new
 MaySplit index old false new = (new ≡ old) × HasAtMost index 48 old
 
-pub still_loose : (height index : ℕ) (old : Shape) (is_split : Bool) (new : Shape)
-    → Each (IsLoose height) (below old) → MaySplit index old is_split new → Each (IsLoose height) (below new)
-still_loose height _ _ false _ each stays = subst (λ it. Each (IsLoose height) (below it)) (sym stays.0) each
-still_loose height index old true _ each (_, child, lower, upper, at, cut, parts) =
-    let loose = each_at (below old) index child each at in
+pub still_lose : (height index : ℕ) (old : Shape) (is_split : Bol) (new : Shape)
+    → Each (IsLose height) (below old) → MaySplit index old is_split new → Each (IsLose height) (below new)
+still_lose height _ _ false _ each stays = subst (λ it. Each (IsLose height) (below it)) (sym stays.0) each
+still_lose height index old true _ each (_, child, lower, upper, at, cut, parts) =
+    let lose = each_at (below old) index child each at in
     let full =
-      parts_are_full height 48 child lower upper (omega only loose.0)
-        (is_balanced height child loose.1 (omega only cut.0)) cut in
-    subst (Each (IsLoose height)) (sym parts)
-      (each_split (below old) index lower upper each (is_loose height lower full.0) (is_loose height upper full.1))
+      parts_are_full height 48 child lower upper (omega only lose.0)
+        (is_balanced height child lose.1 (omega only cut.0)) cut in
+    subst (Each (IsLose height)) (sym parts)
+      (each_split (below old) index lower upper each (is_lose height lower full.0) (is_lose height upper full.1))
 
 mod _ (height : ℕ) {At After New : Shape → Type 0}
     (from_full : (it : Shape) → IsFull height it → After it)
-    (to_loose : (it : Shape) → After it → IsLoose height it)
+    (to_lose : (it : Shape) → After it → IsLose height it)
     (with_next : (a b whole : Shape) → At a → After b → own b ≤ 48 → Merges a b whole → New whole)
     (with_last : (a b whole : Shape) → After a → own a ≤ 48 → At b → Merges a b whole → New whole) where
   first_refilled : (list : List Shape) (a b whole : Shape)
@@ -276,7 +276,7 @@ mod _ (height : ℕ) {At After New : Shape → Type 0}
   second_is (_ ∷ rest) x around at = each_at rest 0 x around.1 at
   second_is [] _ around _ = absurd around
 
-  refilled : (index : ℕ) (is_split : Bool) (old middle new : Shape)
+  refilled : (index : ℕ) (is_split : Bol) (old middle new : Shape)
       → Around (IsFull height) At After index (below old)
       → MaySplit (sibling index) old is_split middle
       → MergesChildren (merged_at index is_split) middle new
@@ -286,16 +286,16 @@ mod _ (height : ℕ) {At After New : Shape → Type 0}
         first_refilled (below middle) a b whole (rw same around) low up (grind only (same, at, up, small)) merges)
   refilled zero true old middle _ around (_, child, lower, upper, at, cut, split)
       (_, a, b, whole, low, up, merges, parts) =
-      let loose = to_loose child (second_is (below old) child around at) in
+      let lose = to_lose child (second_is (below old) child around at) in
       let full =
-        parts_are_full height 48 child lower upper (omega only loose.0)
-          (is_balanced height child loose.1 (omega only cut.0)) cut in
+        parts_are_full height 48 child lower upper (omega only lose.0)
+          (is_balanced height child lose.1 (omega only cut.0)) cut in
       let (now, second) = second_split (below old) lower upper around (from_full lower full.0) (from_full upper
           full.1) in
       let is : b ≡ lower = grind only (split, second, up) in
       subst (Around (IsFull height) New After 0) (sym parts) (
         first_refilled (below middle) a b whole (subst (Around (IsFull height) At After 0) (sym split) now) low up
-          (grind only (is, loose.0, cut.1)) merges)
+          (grind only (is, lose.0, cut.1)) merges)
   refilled (suc index) false old middle _ around (same, (other, at, small)) (_, a, b, whole, low, up, merges, parts) =
       let now : Around (IsFull height) At After (suc index) (below middle) = rw same around in
       subst (Around (IsFull height) New After index) (sym parts) (
@@ -316,7 +316,7 @@ mod _ (height : ℕ) {At After New : Shape → Type 0}
           with_last a b whole (from_full a (before_at (below middle) (suc index) a now low))
             (grind only (is, was.1, cut.1, cut.2)) (around_at (below middle) (suc (suc index)) b now up) merges))
 
-mod _ (height index : ℕ) (is_split : Bool) (old middle new : Shape)
+mod _ (height index : ℕ) (is_split : Bol) (old middle new : Shape)
     (sparse : HasAtMost index 14 old) (split : MaySplit (sibling index) old is_split middle)
     (merges : MergesChildren (merged_at index is_split) middle new) (inner : IsInner new) where
   is_sparse : (x : Shape) → HasAt (below old) index x → own x ≤ 14
@@ -324,7 +324,7 @@ mod _ (height index : ℕ) (is_split : Bool) (old middle new : Shape)
 
   pub refills_dented : IsDented index (suc height) old → IsBalanced (suc height) new
   refills_dented dented = (inner, each_around (below new) _ (
-      refilled height {At = λ it. (own it ≡ 14) × IsBalanced height it} (λ _ full. full) (is_loose height)
+      refilled height {At = λ it. (own it ≡ 14) × IsBalanced height it} (λ _ full. full) (is_lose height)
         (λ a b whole at full small it.
           (omega only (at.0, full.0, it.0), omega only (at.0, small, it.0), merged_balanced height a b whole at.1
               full.2 it))
@@ -337,32 +337,32 @@ mod _ (height index : ℕ) (is_split : Bool) (old middle new : Shape)
         split merges))
 
   pub refills_ragged : IsMendedTo index height old
-      → Around (IsFull height) (λ it. own it ≤ 63 × IsRagged height it) (IsLoose height) (merged_at index is_split)
+      → Around (IsFull height) (λ it. own it ≤ 63 × IsRagged height it) (IsLose height) (merged_at index is_split)
           (below new)
   refills_ragged mended =
-      refilled height {At = λ it. own it ≤ 14 × IsSettled height it} (is_loose height) (λ _ loose. loose)
-        (λ a b whole at loose small it. (omega only (at.0, small, it.0), merged_ragged height a b whole at.1 loose.1
+      refilled height {At = λ it. own it ≤ 14 × IsSettled height it} (is_lose height) (λ _ lose. lose)
+        (λ a b whole at lose small it. (omega only (at.0, small, it.0), merged_ragged height a b whole at.1 lose.1
             it))
-        (λ a b whole loose small at it. (omega only (at.0, small, it.0), merged_ragged height a b whole loose.1 at.1
+        (λ a b whole lose small at it. (omega only (at.0, small, it.0), merged_ragged height a b whole lose.1 at.1
             it))
         index is_split old middle new
-        (around_so (below old) index (λ _ full. full) (λ x at loose. (is_sparse x at, loose.1)) (λ _ loose. loose)
+        (around_so (below old) index (λ _ full. full) (λ x at lose. (is_sparse x at, lose.1)) (λ _ lose. lose)
             mended.1)
         split merges
 
 pub dented_is_mended : (height index : ℕ) (it : Shape) → IsDented index (suc height) it → IsMendedTo index height it
 dented_is_mended height index it dented = (dented.0,
-    around_so (below it) index (λ _ full. full) (λ x _ short. (short.1, is_settled height x short.2)) (is_loose height)
+    around_so (below it) index (λ _ full. full) (λ x _ short. (short.1, is_settled height x short.2)) (is_lose height)
       dented.2)
 
-pub mended_is_ragged : (height index : ℕ) (it : Shape) → IsMendedTo index height it → Has (IsLoose height) it
+pub mended_is_ragged : (height index : ℕ) (it : Shape) → IsMendedTo index height it → Has (IsLose height) it
 mended_is_ragged height index it mended = (mended.0,
     each_around (below it) index
-      (around_so (below it) index (is_loose height) (λ _ _ loose. loose) (λ _ loose. loose) mended.1))
+      (around_so (below it) index (is_lose height) (λ _ _ lose. lose) (λ _ lose. lose) mended.1))
 
--- ---- The root
+-- ---- The rot
 
-pub shrunk : (old : Shape) (did : Bool) (new : Shape) → IsShort old → Shrinks old did new → IsTree new
+pub shrunk : (old : Shape) (did : Bol) (new : Shape) → IsShort old → Shrinks old did new → IsTree new
 shrunk _ false _ (height, low, fits, balanced) (forked, same) = subst IsTree (sym same) (height, low, fits, balanced,
     forked)
 shrunk _ true _ (zero, _, _, leaf) shrinks = absurd (grind only (leaf.0, shrinks.1))
@@ -370,11 +370,11 @@ shrunk old true new (suc height, low, _, balanced) shrinks =
     let full = each_at (below old) 0 new balanced.1 shrinks.1 in
     (height, omega only low, full.1, full.2, λ _. omega only full.0)
 
-pub shrunk_loose : (height : ℕ) (old new : Shape)
-    → IsLoose height old → Shrinks old true new → (lower : ℕ) × lower < height × IsLoose lower new
-shrunk_loose zero _ _ loose shrinks = absurd (grind only (loose.1.0, shrinks.1))
-shrunk_loose (suc height) old new loose shrinks =
-    (height, omega, each_at (below old) 0 new (is_ragged (suc height) old loose.1).1 shrinks.1)
+pub shrunk_lose : (height : ℕ) (old new : Shape)
+    → IsLose height old → Shrinks old true new → (lower : ℕ) × lower < height × IsLose lower new
+shrunk_lose zero _ _ lose shrinks = absurd (grind only (lose.1.0, shrinks.1))
+shrunk_lose (suc height) old new lose shrinks =
+    (height, omega, each_at (below old) 0 new (is_ragged (suc height) old lose.1).1 shrinks.1)
 
 pub forked_is_balanced : (height : ℕ) (it : Shape)
     → IsSettled height it → (0 < length (below it) → 0 < own it) → IsBalanced height it

@@ -3,27 +3,27 @@
 
 //! What `forgotten` tries. Nothing rests on it.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::cleanup::forgotten::{Tables, before, is_dropped, onward, span};
 use mid::{Addr, BLOCKS, Base, Func, INSTS, Index, Inst, Operand, Reg};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::regs::{edge, edges};
 use support::word;
 
-type Rows = [bool; INSTS];
+type Rows = [bol; INSTS];
 
-/// The most passes over the blocks. A loop inside another may need one more.
+/// The most passes over the blocks. A lop inside another may need one more.
 const MAX_PASSES: u32 = 8;
 
-/// How many rows above its store a havoc is looked for.
+/// How many rows above its store a havoc is loked for.
 const MAX_ABOVE: usize = 8;
 
 /// How far past its displacement an index is taken to reach.
 const INDEXED: u32 = 256;
 
-fn havocs(inst: Inst, word: Reg) -> bool {
+fn havocs(inst: Inst, word: Reg) -> bol {
     match inst {
         Inst::Havoc { dst } => dst.id == word.id,
         _ => false,
@@ -31,8 +31,8 @@ fn havocs(inst: Inst, word: Reg) -> bool {
 }
 
 /// Whether the row stores a word that may hold anything, in a block that begins at `first`.
-fn stores_blank(f: &Func, first: usize, row: usize) -> bool
-    requires { Good f.now × (row < f.now.ninsts) }
+fn stores_blank(f: &Func, first: usize, row: usize) -> bol
+    requires { God f.now × (row < f.now.ninsts) }
 {
     let Inst::Store {
         src: Operand::Reg { reg },
@@ -51,7 +51,7 @@ fn stores_blank(f: &Func, first: usize, row: usize) -> bool
 
 /// The rows of the block.
 fn rows_of(f: &Func, b: usize) -> (usize, usize)
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
     ensures { (result.0 ≤ result.1) × (result.1 ≤ f.now.ninsts) }
 {
     let insts = f.blocks[b].insts;
@@ -61,7 +61,7 @@ fn rows_of(f: &Func, b: usize) -> (usize, usize)
 
 /// The first word from `from` on to which such a word is stored.
 pub fn next_part(f: &Func, from: u32) -> Option<u32>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let mut least = u32::MAX;
     for b in 0..f.nblocks {
@@ -81,7 +81,7 @@ pub fn next_part(f: &Func, from: u32) -> Option<u32>
 
 /// Writes what is dead after each row of the block, and gives what is dead before the first.
 fn back_through(f: &Func, t: &mut Tables, start: u32, b: usize, last: u64) -> u64
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let (first, end) = rows_of(f, b);
     let mut dead = last;
@@ -96,8 +96,8 @@ fn back_through(f: &Func, t: &mut Tables, start: u32, b: usize, last: u64) -> u6
 }
 
 /// Returns whether some block had more. After the first pass, a block whose end is as it was stays.
-fn shrink(f: &Func, a: &Analyses, t: &mut Tables, start: u32, is_first: bool) -> bool
-    requires { Good f.now }
+fn shrink(f: &Func, a: &Analyses, t: &mut Tables, start: u32, is_first: bol) -> bol
+    requires { God f.now }
 {
     let mut changed = false;
     for i in (0..a.graph.norder.min(BLOCKS)).rev() {
@@ -116,8 +116,8 @@ fn shrink(f: &Func, a: &Analyses, t: &mut Tables, start: u32, is_first: bool) ->
 }
 
 /// Fills the tables, and returns whether they let some row go.
-pub fn propose(f: &Func, a: &Analyses, t: &mut Tables, start: u32) -> bool
-    requires { Good f.now }
+pub fn propose(f: &Func, a: &Analyses, t: &mut Tables, start: u32) -> bol
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         t.entry[b] = 0;
@@ -152,7 +152,7 @@ fn reached(start: u32, addr: Addr, len: u32) -> u64 {
 
 /// Marks the rows that wait, and gives the words that are stored after the last.
 fn on_through(f: &Func, t: &Tables, waits: &mut Rows, start: u32, b: usize) -> u64
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let (first, end) = rows_of(f, b);
     let mut stored = t.stored[b];
@@ -177,8 +177,8 @@ fn on_through(f: &Func, t: &Tables, waits: &mut Rows, start: u32, b: usize) -> u
 }
 
 /// Returns whether a block after this one gained.
-fn hand_on(f: &Func, t: &mut Tables, b: usize, stored: u64) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+fn hand_on(f: &Func, t: &mut Tables, b: usize, stored: u64) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let term = &f.blocks[b].term;
     let mut changed = false;
@@ -197,9 +197,9 @@ fn spread(
     t: &mut Tables,
     waits: &mut Rows,
     start: u32,
-    is_first: bool,
-) -> bool
-    requires { Good f.now }
+    is_first: bol,
+) -> bol
+    requires { God f.now }
 {
     let mut changed = false;
     for i in 0..a.graph.norder.min(BLOCKS) {
@@ -216,7 +216,7 @@ fn spread(
 /// A store of a word that may hold anything waits while an earlier store to its place is there,
 /// with no call between: a later walk may take away the loads that keep that one.
 pub fn mark_waiting(f: &Func, a: &Analyses, t: &mut Tables, waits: &mut Rows, start: u32)
-    requires { Good f.now }
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         t.stored[b] = 0;
@@ -228,8 +228,8 @@ pub fn mark_waiting(f: &Func, a: &Analyses, t: &mut Tables, waits: &mut Rows, st
     }
 }
 
-fn has_copy(f: &Func, b: usize) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+fn has_copy(f: &Func, b: usize) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let (first, end) = rows_of(f, b);
     for row in first..end {
@@ -241,9 +241,9 @@ fn has_copy(f: &Func, b: usize) -> bool
     false
 }
 
-/// Marks the head of each loop that holds another loop or a copy.
+/// Marks the head of each lop that holds another lop or a copy.
 fn mark_hopeful(f: &Func, a: &Analyses, t: &mut Tables)
-    requires { Good f.now }
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         t.stored[b] = 0;
@@ -254,19 +254,19 @@ fn mark_hopeful(f: &Func, a: &Analyses, t: &mut Tables)
         if b >= f.nblocks {
             continue;
         }
-        if let (true, Within::Loop { head }) = (a.loops.is_head[b], a.loops.parent_loop[b]) {
+        if let (true, Within::Lop { head }) = (a.lops.is_head[b], a.lops.parent_lop[b]) {
             t.stored[head.id as usize % BLOCKS] = 1;
         }
-        if let (true, Within::Loop { head }) = (has_copy(f, b), a.loops.innermost(block)) {
+        if let (true, Within::Lop { head }) = (has_copy(f, b), a.lops.innermost(block)) {
             t.stored[head.id as usize % BLOCKS] = 1;
         }
     }
 }
 
-/// No store waits in a loop that holds neither a loop nor a copy: nothing later takes away a load
+/// No store waits in a lop that holds neither a lop nor a copy: nothing later takes away a load
 /// there.
 pub fn release_inner(f: &Func, a: &Analyses, t: &mut Tables, waits: &mut Rows)
-    requires { Good f.now }
+    requires { God f.now }
 {
     mark_hopeful(f, a, t);
     for k in 0..a.graph.norder.min(BLOCKS) {
@@ -274,7 +274,7 @@ pub fn release_inner(f: &Func, a: &Analyses, t: &mut Tables, waits: &mut Rows)
         if block.id as usize >= f.nblocks {
             continue;
         }
-        let Within::Loop { head } = a.loops.innermost(block) else {
+        let Within::Lop { head } = a.lops.innermost(block) else {
             continue;
         };
         if t.stored[head.id as usize % BLOCKS] == 0 {

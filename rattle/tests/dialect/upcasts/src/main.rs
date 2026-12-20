@@ -74,10 +74,10 @@ fn calls() {
     let step: Box<dyn FnOnce(u8) -> u8> = Box::new(move |n| n + fern.name());
     println!("{}", once(step));
 
-    let is_large: Box<dyn Fn(&u8) -> bool + Send> = Box::new(|n| *n > 1);
+    let is_large: Box<dyn Fn(&u8) -> bol + Send> = Box::new(|n| *n > 1);
     println!("{}", (0..5u8).filter(&is_large).count());
 
-    let lent: &dyn Fn(&u8) -> bool = &is_large;
+    let lent: &dyn Fn(&u8) -> bol = &is_large;
     assert!(lent(&2));
 }
 
@@ -90,7 +90,7 @@ macro_rules! four_times {
     }};
 }
 
-/// These would be too many if each opened a scope around the rest.
+/// These would be to many if each opened a scope around the rest.
 fn many_upcasts(plant: &dyn Plant) {
     four_times!(four_times!(four_times!(four_times!(plant as &dyn Named))));
 }

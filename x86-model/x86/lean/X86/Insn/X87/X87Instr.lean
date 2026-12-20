@@ -8,7 +8,7 @@ public import X86.Insn.X87.LoadStore
 public import X86.Insn.X87.Wait
 public import X86.Arith.Scalar
 
-/-! x87 instructions: what each does, then the bookkeeping they share. -/
+/-! x87 instructions: what each does, then the bokkeeping they share. -/
 
 @[expose] public section
 namespace X86.Insn
@@ -80,8 +80,8 @@ def X87Numeric.exec : X87Numeric → Sem Unit
   | .fabs => changeSign fun _ => false
   | .fchs => changeSign fun s => !s
   | .fsqrt => do
-    let root := fun x _ => pure (Ieee.sqrt Extended.format x)
-    computeInto st0 (← chosenPrecision) root (← valueSt st0)
+    let rot := fun x _ => pure (Ieee.sqrt Extended.format x)
+    computeInto st0 (← chosenPrecision) rot (← valueSt st0)
   | .frndint => do computeInto st0 (← fullPrecision) (fun x _ => roundToWhole x) (← valueSt st0)
   | .fxtract => do
     let x ← beforePush .unsupported (valueSt st0)
@@ -153,7 +153,7 @@ def recordInstruction (opcode : Bits 11) (data : Option Address) : Sem Unit := d
   when (pending || !(← quirk .opcodeOnException)) (setX87 fun f => { f with lastOpcode := opcode })
   when (pending || !(← cpu).has Feature.x87DataOnException) (recordData data)
 
-def X87Instr.waits : X87Instr → Bool
+def X87Instr.waits : X87Instr → Bol
   | .numeric _ _ | .fldcw _ | .fldenv _ _ | .frstor _ _ | .fwait => true
   | .fnstcw _ | .fnstsw _ | .fnstenv _ _ | .fnsave _ _ | .fninit | .fnclex | .feni | .fdisi
   | .fsetpm => false

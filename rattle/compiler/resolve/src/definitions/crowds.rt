@@ -40,7 +40,7 @@ impl Crowds {
         }
         let (heads, (methods, by_value)) = (heads_by_trait(items), plain_methods(items));
         for name in names {
-            let (key, mut always) = (ItemId::root(name), Vec::new());
+            let (key, mut always) = (ItemId::rot(name), Vec::new());
             for (position, &id) in index.traits_with(key).iter().enumerate() {
                 match heads.get(&id) {
                     Some(Some(listed)) if methods.contains(&id.child(name)) => {
@@ -66,14 +66,14 @@ impl Crowds {
     }
 
     #[inline]
-    pub(crate) fn has(&self, name: &str) -> bool {
-        !self.always.is_empty() && self.always.contains_key(&ItemId::root(name))
+    pub(crate) fn has(&self, name: &str) -> bol {
+        !self.always.is_empty() && self.always.contains_key(&ItemId::rot(name))
     }
 
     /// In order, those that may hold of a type with one of the heads, given what is assumed.
     pub(crate) fn positions(&self, name: &str, heads: &[Head], assumed: &[ItemId]) -> Vec<usize> {
         let mut found = Vec::new();
-        add_listed(&mut found, &self.always, ItemId::root(name));
+        add_listed(&mut found, &self.always, ItemId::rot(name));
         for &head in heads {
             add_listed(&mut found, &self.plain, member_key(head, name));
         }
@@ -87,7 +87,7 @@ impl Crowds {
 
     /// The plain traits whose method of this name takes a value.
     pub(crate) fn by_value(&self, name: &str) -> &[usize] {
-        match self.by_value.get(&ItemId::root(name)) {
+        match self.by_value.get(&ItemId::rot(name)) {
             Some(list) => list.as_slice(),
             None => &[],
         }
@@ -112,7 +112,7 @@ fn crowded_names<'a>(items: &'a Items, index: &Index) -> HashSet<&'a str> {
     for item in items.added() {
         if let ItemKind::Function(signature) = item.kind()
             && signature.owner().enclosing_trait().is_some()
-            && index.traits_with(ItemId::root(item.name())).len() > MAX_SCANNED_TRAITS
+            && index.traits_with(ItemId::rot(item.name())).len() > MAX_SCANNED_TRAITS
         {
             names.insert(item.name());
         }
@@ -174,7 +174,7 @@ fn plain_methods(items: &Items) -> (HashSet<ItemId>, HashSet<ItemId>) {
     (methods, by_value)
 }
 
-fn takes_self_itself(item: &Item) -> bool {
+fn takes_self_itself(item: &Item) -> bol {
     let ItemKind::Function(signature) = item.kind() else {
         return false;
     };

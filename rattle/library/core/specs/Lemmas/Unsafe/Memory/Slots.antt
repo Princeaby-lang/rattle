@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The place of a full slot is its value's, and that of an empty one is room.
+-- The place of a full slot is its value's, and that of an empty one is rom.
 mod Slots {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms
 from Rattle.core.specs.Lemmas.Unsafe.Memory.SlotLayout {𝓁} use
     IsSlotFor, is_slot_for, keeps_bytes, slot_of
 from Rattle.core.specs.Unsafe.Memory use size_of
@@ -25,18 +25,18 @@ from RattleOwnership.Formula {𝓁} use Definition
 from RattleOwnership.Meaning {𝓁} use mean, own, place, shared
 from RattleOwnership.Model use Model, left_of, nil, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, Subtype, concrete_of, sub_args, sub_fixed, sub_nothing
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Values use HasLayout, HasVariants, Represents
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room, room_as, room_place, room_raw
+from RattleSep.Places.Laws {𝓁} use points_rom, rom_as, rom_place, rom_raw
 from RattleSep.Places.Typing use declared_variants, defined_variants, if_unrestricted
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Builtin.Shared {𝓁} use lent_place, place_lent
@@ -45,7 +45,7 @@ from RattleTypes.Rules.Borrows {𝓁} use borrow_iff
 from RattleTypes.Rules.Ownership {𝓁} use pack, subtype, unpack
 from RattleTypes.Slice.Elements {𝓁} use places, shared_places
 from native.List use length, replicate
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub are_slots : {it : TypeDefinition} (T : Name)
       → Defines types.slot-Slot-head.id slot_meaning
       → S.declarations.types types.slot-Slot-head.id ≡ some it
-      → ◌≡◌ {A = Repr × Bool × Option (List (List Concrete))}
+      → ◌≡◌ {A = Repr × Bol × Option (List (List Concrete))}
           (it.repr, it.hides_niche,
             if_unrestricted it.repr.valid (defined_variants it (to_args [ concrete_of T ])))
           (default_repr, false, some [ [ maybe_uninit_of (concrete_of T) ] ])
@@ -148,7 +148,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → mean ((slot_meaning b).owned m v) ⊢ mean ((definition T).owned m v)
     slot_varies (number _) _ _ _ = itself
     slot_varies (pair value _) v _ (sub_args sub_fixed (sub_args below sub_nothing)) = for_each λ z.
-        choosing _ (z.0, subst (λ c. ReadsAs c v z.0) (same_concrete below) z.1)
+        chosing _ (z.0, subst (λ c. ReadsAs c v z.0) (same_concrete below) z.1)
           (subtype _ _ below)
 
     -- ---- One slot
@@ -156,20 +156,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub owns_nothing : (v : Value) → emp ⊢ own (Slot T) nil v
     owns_nothing v = pack nil v it.defined (concrete_of (Slot T)) (arguments_of (Slot T))
 
-    pub slot_room : (p : Pointer) → room (concrete_of (Slot T)) p ⊢ room (concrete_of T) p
-    slot_room p = room_as _ p it.laid.inner it.laid.size it.laid.align
+    pub slot_rom : (p : Pointer) → rom (concrete_of (Slot T)) p ⊢ rom (concrete_of T) p
+    slot_rom p = rom_as _ p it.laid.inner it.laid.size it.laid.align
 
-    pub room_slot : (p : Pointer) → room (concrete_of T) p ⊢ room (concrete_of (Slot T)) p
-    room_slot p = room_as _ p it.laid.outer (sym it.laid.size) (sym it.laid.align)
+    pub rom_slot : (p : Pointer) → rom (concrete_of T) p ⊢ rom (concrete_of (Slot T)) p
+    rom_slot p = rom_as _ p it.laid.outer (sym it.laid.size) (sym it.laid.align)
 
-    pub empty_in : (p : Pointer) → room (concrete_of T) p ⊢ place (Slot T) nil p
+    pub empty_in : (p : Pointer) → rom (concrete_of T) p ⊢ place (Slot T) nil p
     unfolding points raw_bytes
     empty_in p = by do
       let c = concrete_of (Slot T)
-      from [ "room" ]
-      is_place ← learn [ "room" ] (room_slot p ⨾ room_place c p)
-      b ← obtain "room" (room_slot p ⨾ room_raw c p)
-      are_bytes ← obtain "room" itself
+      from [ "rom" ]
+      is_place ← learn [ "rom" ] (rom_slot p ⨾ rom_place c p)
+      b ← obtain "rom" (rom_slot p ⨾ rom_raw c p)
+      are_bytes ← obtain "rom" itself
       let v = slot_of c (concrete_of T) (size_of T) b
       let is : Represents c p v b = record {
         place = is_place;
@@ -177,16 +177,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         decodes = it.laid.decodes b;
         are_bytes = are_bytes;
       }
-      exact [ "room" ] (choosing _ v (alone ⨾ mono (choosing _ b (give is)) (owns_nothing v)))
+      exact [ "rom" ] (chosing _ v (alone ⨾ mono (chosing _ b (give is)) (owns_nothing v)))
 
-    pub any_out : (m : Model) (p : Pointer) → place (Slot T) m p ⊢ room (concrete_of T) p
-    any_out _ p = (for_each λ v. first _ ⨾ points_room _ p v) ⨾ slot_room p
+    pub any_out : (m : Model) (p : Pointer) → place (Slot T) m p ⊢ rom (concrete_of T) p
+    any_out _ p = (for_each λ v. first _ ⨾ points_rom _ p v) ⨾ slot_rom p
 
     pub full_out : (m r : Model) (p : Pointer) → place (Slot T) (pair m r) p ⊢ place T m p
     unfolding points
     full_out m r p = by do
       from [ "slot" ]
-      is_place ← learn [ "slot" ] (any_out (pair m r) p ⨾ room_place _ p)
+      is_place ← learn [ "slot" ] (any_out (pair m r) p ⨾ rom_place _ p)
       v ← obtain "slot" itself
       have [ "slot" ] [ "bytes", "value" ] itself
       b ← obtain "bytes" itself
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         are_bytes = old.are_bytes;
       }
       have [ "bytes" ] [ "bytes" ] (along (λ n. bytes_at whole p n b) it.laid.size)
-      exact [ "bytes", "value" ] (choosing _ z.0 (mono (choosing _ b (give is)) itself))
+      exact [ "bytes", "value" ] (chosing _ z.0 (mono (chosing _ b (give is)) itself))
 
     pub full_in : (m r : Model) (p : Pointer) → place T m p ⊢ place (Slot T) (pair m r) p
     unfolding points
@@ -209,7 +209,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       from [ "place" ]
       w ← obtain "place" itself
       have [ "place" ] [ "bytes", "value" ] itself
-      is_place ← learn [ "bytes" ] (points_room (concrete_of T) p w ⨾ room_slot p ⨾ room_place c p)
+      is_place ← learn [ "bytes" ] (points_rom (concrete_of T) p w ⨾ rom_slot p ⨾ rom_place c p)
       b ← obtain "bytes" itself
       old ← obtain "bytes" itself
       let v = slot_of c (concrete_of T) (size_of T) b
@@ -221,9 +221,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       }
       have [ "bytes" ] [ "bytes" ] (along (λ n. bytes_at whole p n b) (sym it.laid.size))
       have [ "value" ] [ "value" ] (
-          choosing _ (w, (old.typed, keeps_bytes it.laid b is.decodes ∙ old.decodes)) itself
+          chosing _ (w, (old.typed, keeps_bytes it.laid b is.decodes ∙ old.decodes)) itself
           ⨾ pack (pair m r) v it.defined c (arguments_of (Slot T)))
-      exact [ "bytes", "value" ] (choosing _ v (mono (choosing _ b (give is)) itself))
+      exact [ "bytes", "value" ] (chosing _ v (mono (chosing _ b (give is)) itself))
 
     -- ---- Slots side by side
 
@@ -249,15 +249,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           fulls_in (after p) rest
           ⨾ along (λ q. places (Slot T) q (map full rest)) (sym (next_slot p)))
 
-    pub rooms_out : (p : Pointer) (ms : List Model) → places (Slot T) p ms ⊢ rooms T p (length ms)
-    rooms_out _ [] = itself
-    rooms_out p (m ∷ rest) =
-        mono (any_out m p) (along (λ q. places (Slot T) q rest) (next_slot p) ⨾ rooms_out (after p) rest)
+    pub roms_out : (p : Pointer) (ms : List Model) → places (Slot T) p ms ⊢ roms T p (length ms)
+    roms_out _ [] = itself
+    roms_out p (m ∷ rest) =
+        mono (any_out m p) (along (λ q. places (Slot T) q rest) (next_slot p) ⨾ roms_out (after p) rest)
 
-    pub rooms_in :
-        (p : Pointer) (count : ℕ) → rooms T p count ⊢ places (Slot T) p (repeat count nil)
-    rooms_in _ zero = itself
-    rooms_in p (suc count) =
+    pub roms_in :
+        (p : Pointer) (count : ℕ) → roms T p count ⊢ places (Slot T) p (repeat count nil)
+    roms_in _ zero = itself
+    roms_in p (suc count) =
         mono (empty_in p) (
-          rooms_in (after p) count
+          roms_in (after p) count
           ⨾ along (λ q. places (Slot T) q (repeat count nil)) (sym (next_slot p)))

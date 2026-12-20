@@ -3,7 +3,7 @@
 
 //! A bound's methods, which a callee may ask to run after the call.
 //!
-//! The logic's rules read the relaxations off the constraint. A proof differs only by their lifetime.
+//! The logic's rules read the relaxations off the constraint. A prof differs only by their lifetime.
 
 use crate::Unsupported;
 use crate::builder::Builder;
@@ -74,8 +74,8 @@ pub(crate) struct CallLifetimes<'a> {
     pub(crate) supposed: Vec<Supposed<'a>>,
     /// The pairs that each `for<'a>` around that need implies, after the variable that shows them.
     pub(crate) related: Vec<(Expr<'a>, Vec<(Expr<'a>, Expr<'a>)>)>,
-    /// Whether its proofs have `lasts`, which says that each of these is alive.
-    pub(crate) are_alive: bool,
+    /// Whether its profs have `lasts`, which says that each of these is alive.
+    pub(crate) are_alive: bol,
     /// For a pointer's code: the lifetime of a call, and the types' tokens that `tokens` has for that long.
     pub(crate) pointer_tokens: Option<(Expr<'a>, Vec<Expr<'a>>)>,
 }
@@ -97,7 +97,7 @@ impl<'a> CallLifetimes<'a> {
     }
 
     /// Whether the call works at any lifetimes that meet its callee's own bounds.
-    pub(crate) fn is_plain(&self) -> bool {
+    pub(crate) fn is_plain(&self) -> bol {
         self.bounds.is_empty() && self.own.is_empty()
     }
 
@@ -141,7 +141,7 @@ pub(crate) fn list_regions(ty: &Value<'_>, all: &mut Vec<Region>) {
     }
 }
 
-fn takes_a_witness(ty: &Value<'_>, index: usize) -> bool {
+fn takes_a_witness(ty: &Value<'_>, index: usize) -> bol {
     let Some(data) = ty.as_data() else {
         return false;
     };
@@ -184,7 +184,7 @@ pub(crate) fn substituted<'a>(
     rewrite.result()
 }
 
-pub(crate) fn says_it_lasts(constraint: &Constraint<'_>, region: Region) -> bool {
+pub(crate) fn says_it_lasts(constraint: &Constraint<'_>, region: Region) -> bol {
     matches!(constraint, Constraint::LastsTheCall(slot) if Region::Slot(slot.index) == region)
 }
 
@@ -285,7 +285,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// The same, perhaps with a proof of its impl's bounds.
+    /// The same, perhaps with a prof of its impl's bounds.
     pub(crate) fn show_method_by(
         &mut self,
         witness: &Type<'a>,
@@ -333,7 +333,7 @@ impl<'a> Builder<'a> {
                 _ => Ok(Next::Shown(self.show_own_at(position, &constraint, &need, span)?)),
             };
         }
-        if self.root_of(witness).is_some() {
+        if self.rot_of(witness).is_some() {
             let (goal, method) = self.method_of_family(witness, member, span)?;
             return Ok(Next::After(vec![goal], Then::Apply(method.rule)));
         }
@@ -411,8 +411,8 @@ impl<'a> Builder<'a> {
 
     pub(crate) fn need_in_cycle(&mut self, need: &Need<'a>, span: Span<'a>) -> Showing<'a> {
         if let Need::FindsAlive(local) = need {
-            let (x, proof) = (self.exprs, self.finds_alive(local)?);
-            return Ok(Next::Shown(x.call("alive_in_cycle", &[x.refl(), proof])));
+            let (x, prof) = (self.exprs, self.finds_alive(local)?);
+            return Ok(Next::Shown(x.call("alive_in_cycle", &[x.refl(), prof])));
         }
         let is_code = matches!(
             need,
@@ -543,7 +543,7 @@ impl<'a> Builder<'a> {
         None
     }
 
-    /// The checker tests it at the call, and `outlive` has the proofs.
+    /// The checker tests it at the call, and `outlive` has the profs.
     pub(crate) fn witness_bound(&mut self, shorter: Expr<'a>, longer: Expr<'a>) -> Expr<'a> {
         self.check_not_picked(shorter);
         self.check_not_picked(longer);
@@ -591,7 +591,7 @@ impl<'a> Builder<'a> {
     /// A bound like `I: Iterator<Item = &'a T>` holds only at `'a`, so a call that uses it can't vary that.
     pub(crate) fn fix_bound_lifetimes(&mut self, given: &[Ty<'a>]) {
         let table = self.function.table();
-        let mut pending: Vec<(Ty<'a>, bool)> = given.iter().map(|ty| (*ty, false)).collect();
+        let mut pending: Vec<(Ty<'a>, bol)> = given.iter().map(|ty| (*ty, false)).collect();
 
         while let Some((ty, is_in_bound)) = pending.pop() {
             if let Head::Parameter(index) = table.head(ty)
@@ -610,7 +610,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// The callee's generics, or a proof about them, with each such lifetime in place of its position.
+    /// The callee's generics, or a prof about them, with each such lifetime in place of its position.
     pub(crate) fn at_bound_lifetimes(&self, term: Expr<'a>) -> Expr<'a> {
         let mut pairs = Vec::new();
         for &(region, position) in &self.calling.described.in_bound {
@@ -670,7 +670,7 @@ impl<'a> Builder<'a> {
         self.calling.described.given_own.clone()
     }
 
-    /// The keys that this call has at a position. A span that is cut short has those too.
+    /// The keys that this call has at a position. A span that is cut short has those to.
     pub(crate) fn region_in_call(&self, span: Expr<'a>) -> Expr<'a> {
         let (x, lifetime) = (self.exprs, self.whole_span(span));
         if let Node::Apply(_, index) = x.node(lifetime)

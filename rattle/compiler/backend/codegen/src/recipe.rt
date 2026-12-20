@@ -30,7 +30,7 @@ pub fn define_tables(
     id: ItemId,
     generics: &Generics<'_>,
     slots: &Slots,
-    has_thunk: bool,
+    has_thunk: bol,
     scratch: &mut recipes::Scratch,
     out: &mut Vec<Definition>,
 ) -> Result<(), Refusal> {
@@ -54,7 +54,7 @@ pub(crate) fn define_proved_tables(
     id: ItemId,
     function: &Function<'_>,
     slots: &Slots,
-    has_thunk: bool,
+    has_thunk: bol,
     uses: &[Use],
     out: &mut Vec<Definition>,
 ) -> Result<(), Refusal>
@@ -80,21 +80,21 @@ pub(crate) fn define_proved_tables(
 }
 
 #[never_panics]
-fn has_globals(generics: &Generics<'_>, slots: &Slots) -> bool
+fn has_globals(generics: &Generics<'_>, slots: &Slots) -> bol
     ensures { result ≡ with_globals generics.now.parameter_count slots.now }
 {
     both(generics.parameter_count == 0, slots.has_steps())
 }
 
 #[never_panics]
-fn both(first: bool, second: bool) -> bool
+fn both(first: bol, second: bol) -> bol
     ensures { result ≡ first && second }
 {
     first && second
 }
 
 #[never_panics]
-fn own(has_thunk: bool, id: ItemId) -> Option<ItemId>
+fn own(has_thunk: bol, id: ItemId) -> Option<ItemId>
     ensures { result ≡ cond has_thunk (Some id) None }
 {
     if has_thunk { Some(id) } else { None }
@@ -105,7 +105,7 @@ fn check_names_using(
     all: &[Reference],
     uses: &[Use],
     function: &Function<'_>,
-    has_steps: bool,
+    has_steps: bol,
     own: Option<ItemId>,
 ) -> Result<(), Refusal>
     ensures {
@@ -127,7 +127,7 @@ fn check_names_using(
 fn check_names(
     named: &[Reference],
     function: &Function<'_>,
-    has_steps: bool,
+    has_steps: bol,
     own: Option<ItemId>,
 ) -> Result<(), Refusal>
     ensures { IfOk result λ _. NamesOwn function.now own named.now has_steps }
@@ -259,7 +259,7 @@ pub fn define_recipe(
     declared: &Declaration,
     id: ItemId,
     recipe: Written,
-    has_globals: bool,
+    has_globals: bol,
     out: &mut Vec<Definition>,
 ) -> Result<(), Refusal>
     ensures { IfOk result λ _. Adds out.old out.new (HasRecipe id recipe has_globals) }
@@ -284,7 +284,7 @@ pub fn define_recipe(
 
 /// Whether this recipe is a scope's, which is no item's.
 #[never_panics]
-pub fn is_scope(recipe: &Definition) -> bool {
+pub fn is_scope(recipe: &Definition) -> bol {
     let Contents::Code(code) = recipe.contents() else {
         return false;
     };

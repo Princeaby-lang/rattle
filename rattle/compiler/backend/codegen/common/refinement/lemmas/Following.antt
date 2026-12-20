@@ -12,7 +12,7 @@ from Rattle.o3_interface.specs.Emitted use Emitted, HoldsNext, Performs, Runs, R
 from Rattle.o3_interface.specs.Frame use CpuOf, Frame, IsSane, Scene, Shows, processor_of, space
 from Rattle.o3_interface.specs.Held use Held, IsMonotone, memory_of, ◌≼◌
 from Rattle.o3_interface.specs.Lowered use
-    EveryStep, Follows, IsDropped, IsFrom, Leads, MirState, Points, Resumes, Soon, SpillsArePrivate,
+    EveryStep, Follows, IsDropped, IsFrom, Leads, MirState, Points, Resumes, Son, SpillsArePrivate,
     Stops, beside, held_at, is_impossible, leads_now, may_read, memory_at, mir_of, names_symbol
 from Rattle.o3_interface.specs.Names use Action, Callee, to_symbol
 from Rattle.o3_refinement.specs.Lemmas.Plans use IsPlanned, RestsOrCalls, as_plan
@@ -21,7 +21,7 @@ from Rattle.o3_refinement.specs.Lemmas.Running use
     words_are_small
 from Rattle.o3_refinement.specs.Lemmas.Stretches use
     IfSteps, IsStop, LeadsToEnd, StopsWithin, leads_ends, leads_then, step_leads, steps_with,
-    stop_is_last, stops_after_step, stops_sooner, ≼_refl, ≼_trans
+    stop_is_last, stops_after_step, stops_soner, ≼_refl, ≼_trans
 from Rattle.o3_refinement.specs.Lemmas.Weight use heavier_or_same, weight, weight_grows
 from Rattle.wide_run.specs.Lemmas.Endless use explains_after
 from Rattle.wide_run.specs.Run use
@@ -29,12 +29,12 @@ from Rattle.wide_run.specs.Run use
     MayDo, MayDoLikewise, Mem, Refinement, call, comes_now, ends_later, ends_now, go, refill, ret,
     stuck
 from RattleFunction.Function use CallsThen
-from RattleFunction.Proofs.Compose use reaches_then
+from RattleFunction.Profs.Compose use reaches_then
 from RattleFunction.Simulation use Reaches, State
 from RattleLemmas.Memory use unmapped
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -124,7 +124,7 @@ mod _ {scene : Scene} (it : Halves scene) where
     pub left : ℕ  -- the source's steps before it stops, once it has moved
 
   mod _ (measure : Measure) where
-    abbrev pub Lags : (mid : Bool) → MirState → (it.source.S → Bytes → Type 0) → Type 0
+    abbrev pub Lags : (mid : Bol) → MirState → (it.source.S → Bytes → Type 0) → Type 0
     Lags mid now Holds =
         measure.held ≼ held_at it.frame now
         × ((weight measure.held (2 ^ 64) < weight (held_at it.frame now) (2 ^ 64))
@@ -137,7 +137,7 @@ mod _ {scene : Scene} (it : Halves scene) where
         measure.IsIndifferent ⊎ (measure.instructions < count) ⊎ (rank < measure.rank)
 
     abbrev pub Progress :
-        (mid : Bool) → MirState → (it.source.S → Bytes → Type 0) → (count rank : ℕ) → Type 0
+        (mid : Bol) → MirState → (it.source.S → Bytes → Type 0) → (count rank : ℕ) → Type 0
     Progress mid now Holds count rank =
         Gains count rank ⊎ ((rank ≡ measure.rank) × Lags mid now Holds)
 
@@ -167,13 +167,13 @@ mod _ {scene : Scene} (it : Halves scene) where
     gains_later _ _ _ grown (inr (inl more)) = inr (inl (omega only (grown, more)))
     gains_later _ _ _ _ (inr (inr lower)) = inr (inr lower)
 
-    at_least_one : (flag : Bool) (s : it.source.S) (m : Mem)
+    at_least_one : (flag : Bol) (s : it.source.S) (m : Mem)
         → StopsWithin it.source IsPossible (cond flag measure.left (suc measure.left)) s m
         → StopsWithin it.source IsPossible (suc measure.left) s m
-    at_least_one true s m stops = stops_sooner it.source IsPossible measure.left s m stops
+    at_least_one true s m stops = stops_soner it.source IsPossible measure.left s m stops
     at_least_one false _ _ stops = stops
 
-    mod _ (Holds : it.source.S → Bytes → Type 0) (mid : Bool) (now : MirState) where
+    mod _ (Holds : it.source.S → Bytes → Type 0) (mid : Bol) (now : MirState) where
       progress_is_no_loss :
           (count rank : ℕ) → Progress mid now Holds count rank → LosesNothing count rank
       progress_is_no_loss count rank (inl gained) = gain_is_no_loss count rank gained
@@ -247,15 +247,15 @@ mod _ {scene : Scene} (it : Halves scene) where
             (mir_of scene now)
             (it.points.Related tracked.0)
             now.instructions tracked.1.rank
-        → Soon scene Goal now
+        → Son scene Goal now
 
-  pub record Passed (aim : Aim) (mir : Bool) (taken count : ℕ) : Type 0 where
+  pub record Passed (aim : Aim) (mir : Bol) (taken count : ℕ) : Type 0 where
     pub if_moved : mir ≡ true → aim.measure.least ≤ taken
     pub after_move : aim.measure.least ≤ suc aim.steps
     pub steps : aim.steps ≤ taken
     pub instructions : aim.measure.instructions ≤ count
 
-  passed_later : {aim : Aim} (mir moves : Bool) (steps count new_steps new_count : ℕ)
+  passed_later : {aim : Aim} (mir moves : Bol) (steps count new_steps new_count : ℕ)
       → Passed aim mir steps count
       → (moves ≡ true → steps < new_steps)
       → steps ≤ new_steps
@@ -292,7 +292,7 @@ mod _ {scene : Scene} (it : Halves scene) where
     at_point = λ _ tracked _ _ _ _. Reaches.arrives (inl (inr tracked));
   }
 
-  pub passed_origin : (origin : Moment) (mir : Bool) (steps count : ℕ)
+  pub passed_origin : (origin : Moment) (mir : Bol) (steps count : ℕ)
       → origin.steps ≤ steps
       → origin.instructions ≤ count
       → Passed (planning origin) mir steps count
@@ -314,8 +314,8 @@ mod _ {scene : Scene} (it : Halves scene) where
       → ((made : ℕ) (later : CpuOf scene) (new_count : ℕ)
           → new_count ≡ count + made
           → HoldsNext it.frame it.target it.emitted.Holds rank next after.at made later
-          → Soon scene Goal (beside scene now later new_count))
-      → Soon scene Goal (beside scene now cpu count)
+          → Son scene Goal (beside scene now later new_count))
+      → Son scene Goal (beside scene now cpu count)
   executes now cpu count rank target bytes _ _ is_private holds went rest =
       runs_reach it.frame now count rest (
         subst (Performs it.frame it.target it.emitted.Holds rank (held_at it.frame now) bytes cpu)
@@ -328,7 +328,7 @@ mod _ {scene : Scene} (it : Halves scene) where
   -- ## An impossible call
 
   mod _ (callee : Callee) (words : List ℕ) (bytes : Bytes) where
-    is_ready : (readable : ℕ → Bool) (action : Action)
+    is_ready : (readable : ℕ → Bol) (action : Action)
         → names_symbol action ≡ true
         → IsReadyFor it.frame callee words action readable bytes
     is_ready _ (to_symbol _) _ = tt
@@ -352,7 +352,7 @@ mod _ {scene : Scene} (it : Halves scene) where
           (held_at it.frame now)
           bytes cpu
           (call number words next)
-      → Soon scene Goal (beside scene now cpu count)
+      → Son scene Goal (beside scene now cpu count)
   never_calls now _ count _ bytes number words _ is_private impossible performs =
       let callee = scene.names.callee number in
       runs_reach it.frame now count
@@ -388,11 +388,11 @@ mod _ {scene : Scene} (it : Halves scene) where
       → Performs it.frame it.target it.emitted.Holds rank (held_at it.frame now) bytes cpu
           (call number words next')
       → Refined now bytes next next'
-      → Soon scene aim.Goal (beside scene now cpu count)
+      → Son scene aim.Goal (beside scene now cpu count)
   Handled aim now bytes (ret words) =
       (cpu : CpuOf scene) (count : ℕ)
       → RunsInFrame it.frame it.target (λ _. AtReturn it.frame words bytes) cpu
-      → Soon scene aim.Goal (beside scene now cpu count)
+      → Son scene aim.Goal (beside scene now cpu count)
   Handled _ _ _ _ = ⊥
 
   mod _ (aim : Aim) (now : MirState) where
@@ -443,7 +443,7 @@ mod _ {scene : Scene} (it : Halves scene) where
               (memory_at it.frame now first)
               action
               (memory_at it.frame now bytes)
-          → Soon scene aim.Goal (beside scene now cpu count)
+          → Son scene aim.Goal (beside scene now cpu count)
       leaves cpu count rank bytes (call number words next') passed kept shows _ performs
             (next, does, refined) =
           is_last (call number words next) (memory_at it.frame now bytes) tt does cpu count rank
@@ -462,7 +462,7 @@ mod _ {scene : Scene} (it : Halves scene) where
               (memory_at it.frame now first)
               target
               (memory_at it.frame now bytes)
-          → Soon scene aim.Goal (beside scene now cpu count)
+          → Son scene aim.Goal (beside scene now cpu count)
       runs_to_end {target} (ends_now is_end) cpu count rank bytes same passed kept holds explains =
           let memory = memory_at it.frame now bytes in
           elim (explains.actions (it.target.act target memory) memory (comes_now refl)) [
@@ -500,7 +500,7 @@ mod _ {scene : Scene} (it : Halves scene) where
         → ((s : it.source.S) (bytes : Bytes)
             → Holds s bytes
             → Handled aim now bytes (it.source.act s (memory_at it.frame now bytes)))
-        → Soon scene aim.Goal (beside scene now cpu count)
+        → Son scene aim.Goal (beside scene now cpu count)
     finishes {Holds} cpu count tracks passed kept handled =
         let held = held_at it.frame now in
         let leads = λ (junk : Junk).
@@ -542,12 +542,12 @@ mod _ {scene : Scene} (it : Halves scene) where
             → Back results back
             → count ≡ back.instructions + more
             → (0 < made + more) ⊎ (tracks.rank < rank)
-            → Soon scene Goal (beside scene (mir_of scene back) cpu count))
-        → Soon scene Goal back
+            → Son scene Goal (beside scene (mir_of scene back) cpu count))
+        → Son scene Goal back
     resumes back (results, are_words, after_call, is_private, is_back) rest =
         let later = mir_of scene back in
         Reaches.assumes λ valid.
-          let is_good = is_sane valid.0 in
+          let is_god = is_sane valid.0 in
           runs_reach it.frame later back.instructions
             (λ more cpu count counted (junk, new_rank, fell, holds).
               rest results cpu count more
@@ -562,9 +562,9 @@ mod _ {scene : Scene} (it : Halves scene) where
                   holds = holds;
                   explains = λ held _. it.refines.onward _ _ _ (
                       refined results back.cpu.bytes (record { held = held }) junk are_words
-                        is_good.has_bytes
+                        is_god.has_bytes
                         (leaves_rom it.frame (held_at it.frame now) bytes back.cpu.bytes before
-                          shows sane is_good));
+                          shows sane is_god));
                 })
                 is_back counted fell)
             (returns results back.cpu are_words after_call (may_read scene later)
@@ -574,12 +574,12 @@ mod _ {scene : Scene} (it : Halves scene) where
 
   mutual
     pub follow :
-        (aim : Aim) {mir mid : Bool} {now : MirState} {Holds : it.source.S → Bytes → Type 0}
+        (aim : Aim) {mir mid : Bol} {now : MirState} {Holds : it.source.S → Bytes → Type 0}
         → Follows it.frame it.source it.Done it.points mir mid now Holds
         → (cpu : CpuOf scene) (count : ℕ) (tracks : Tracks now Holds cpu)
         → Passed aim mir now.steps count
         → Progress aim.measure mid now Holds count tracks.rank
-        → Soon scene aim.Goal (beside scene now cpu count)
+        → Son scene aim.Goal (beside scene now cpu count)
     follow aim {now} {Holds} (Follows.arrives point implies) cpu count tracks passed progress =
         let held = held_at it.frame now in
         aim.at_point (beside scene now cpu count) (point,
@@ -704,7 +704,7 @@ mod _ {scene : Scene} (it : Halves scene) where
           (progress_is_no_loss aim.measure Holds mid now count tracks.rank progress)
           λ s bytes holds. handles aim (stops s bytes holds) count tracks.is_private passed
 
-    handles : (aim : Aim) {mir : Bool} {now : MirState} {bytes : Bytes} {action : Act it.source.S}
+    handles : (aim : Aim) {mir : Bol} {now : MirState} {bytes : Bytes} {action : Act it.source.S}
         → Stops it.frame it.source it.Done it.points mir now bytes action
         → (earlier : ℕ) → SpillsArePrivate it.frame now.memory
         → Passed aim mir now.steps earlier

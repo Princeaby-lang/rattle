@@ -39,7 +39,7 @@ from Rattle.runtime_theory.specs.Lemmas.Start use
     Entry, HasEntries, Space, filled_in, load_address, told_bytes, with_settings
 from Rattle.runtime_theory.specs.Lemmas.Vdso.Loaded use MappedVdso
 from RattleFunction.Processor use Image, Routine
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleInstances.Program use Instances
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Options use any, only_if
@@ -50,38 +50,38 @@ use X86.Base.Table
 use X86User.Abi.Elf
 from X86User.Linux.Execve.Loaded use
     Launch, ProcessImage, ProcessImage-Valid, ProcessImage-byteAt, ProcessImage-rsp
-from X86User.Linux.State use Boot, UserPage-promised
-from X86User.Machine.AddressSpace use Mapping-allows, lookup
-from native.Bool use eqb
+from X86User.Linux.State use Bot, UserPage-promised
+from X86User.Machine.AddressSpace use Mapping-allows, lokup
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, bind, none, some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 ram_holds :
-    {process : ProcessImage} {boot : Boot} {file : Elf.File} {launch : Launch} {address n : ℕ}
+    {process : ProcessImage} {bot : Bot} {file : Elf.File} {launch : Launch} {address n : ℕ}
     {rights : Loading.Rights}
-    → ProcessImage-Valid process boot file launch
+    → ProcessImage-Valid process bot file launch
     → Loading.HasByte process address rights n
     → ram_of process address ≡ n
-unfolding ProcessImage-byteAt lookup Mapping-allows UserPage-promised
+unfolding ProcessImage-byteAt lokup Mapping-allows UserPage-promised
 ram_holds valid has =
     let (_, page, contents, _) = valid.segments has.segment has.offset has.is_listed has.contains in
     rw (← has.is_at, Table.get_ofFn, rw has.has_rights.0 at page, contents) has.is_byte
 
 -- The program never writes these.
-abbrev pub is_fixed : Contents → Bool
+abbrev pub is_fixed : Contents → Bol
 is_fixed (Kinds.Code _) = true
 is_fixed (Kinds.Constant _) = true
 is_fixed _ = false
 
-abbrev pub is_per_thread : Contents → Bool
+abbrev pub is_per_thread : Contents → Bol
 is_per_thread (Kinds.ThreadLocal _ _) = true
 is_per_thread _ = false
 
-abbrev pub is_local : (id : StaticId) (size align : ℕ) → Symbol → Contents → Bool
+abbrev pub is_local : (id : StaticId) (size align : ℕ) → Symbol → Contents → Bol
 is_local id size align (Symbols.ThreadLocal own) (Kinds.ThreadLocal own_size own_align) =
     eqb own id && eqb own_size size && eqb own_align align
 is_local _ _ _ _ _ = false
@@ -89,10 +89,10 @@ is_local _ _ _ _ _ = false
 pub record Mapped : Type 0 where
   pub objects : List Object
   pub process : ProcessImage
-  pub boot : Boot
+  pub bot : Bot
   pub file : Elf.File
   pub launch : Launch
-  pub is_valid : ProcessImage-Valid process boot file launch
+  pub is_valid : ProcessImage-Valid process bot file launch
   pub program : HasProgram objects process
   pub has_strings : program.offset strings_symbol ≡ strings_start is_valid - program.base
   pub has_lists : program.offset lists_symbol ≡ lists_start is_valid - program.base
@@ -151,23 +151,23 @@ mod _ (mapped : Mapped) where
   first_stack =
       let start = ProcessImage-rsp mapped.process in range start (mapped.process.stackTop - start)
 
-  unfoldable pub in_an_item : (test : Contents → Bool) (address : ℕ) → Bool
+  unfoldable pub in_an_item : (test : Contents → Bol) (address : ℕ) → Bol
   in_an_item test address =
       any (λ (it : Definition). test it.contents && in_range (place_of it) address) items
 
-  abbrev pub is_from_file : (address : ℕ) → Bool
+  abbrev pub is_from_file : (address : ℕ) → Bol
   is_from_file address =
       in_an_item (λ _. true) address
       || in_range pointers_range address
       || in_range cache_range address
       || in_range locals_range address
 
-  abbrev pub is_present : (address : ℕ) → Bool
+  abbrev pub is_present : (address : ℕ) → Bol
   is_present address =
       is_from_file address || in_range first_stack address || in_range mapped.vdso.bytes address
 
   -- Nothing writes to `argc`. But it is the byte after `main`'s stack, and so part of its region.
-  abbrev pub may_be_written : (address : ℕ) → Bool
+  abbrev pub may_be_written : (address : ℕ) → Bol
   may_be_written address =
       in_an_item (λ it. (rights_of it).may_write) address
       || in_range cache_range address
@@ -267,7 +267,7 @@ mod _ (mapped : Mapped) where
     pub is_item : IsIn items it
     pub is_inside : ((place_of it).start ≤ address) × (address < end_of (place_of it))
 
-  pub which_item : (test : Contents → Bool) (address : ℕ)
+  pub which_item : (test : Contents → Bol) (address : ℕ)
       → in_an_item test address ≡ true
       → (it : Definition) × Owns it address × (test it.contents ≡ true)
   unfolding in_an_item
@@ -277,7 +277,7 @@ mod _ (mapped : Mapped) where
           found in
       (it, record { is_item = is_item; is_inside = grind_qf only passes }, grind_qf only passes)
 
-  pub is_in_item : {it : Definition} {address : ℕ} (test : Contents → Bool)
+  pub is_in_item : {it : Definition} {address : ℕ} (test : Contents → Bol)
       → Owns it address
       → test it.contents ≡ true
       → in_an_item test address ≡ true
@@ -319,7 +319,7 @@ mod _ (mapped : Mapped) where
               (indices_are_apart first.index second.index a first.is_index second.is_index differs))
       ]
 
-  pub not_in_other_item : {it : Definition} {address : ℕ} (test : Contents → Bool)
+  pub not_in_other_item : {it : Definition} {address : ℕ} (test : Contents → Bol)
       → Owns it address
       → test it.contents ≡ false
       → in_an_item test address ≡ false

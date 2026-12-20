@@ -15,7 +15,7 @@ ghost {
   from Rattle.x64_layout_theory.specs.Frames use
     OpFits, RmFits, XmFits, alu_dst_of, constant_of, placed_of, read_of, read_xm_of, written_of
 };
-ghost { from Rattle.x64_layout_theory.specs.Running use Room };
+ghost { from Rattle.x64_layout_theory.specs.Running use Rom };
 
 use crate::emit::{push, push_op};
 use crate::frame::Frame;
@@ -357,9 +357,9 @@ fn placed(frame: Frame, op: Op) -> Op
     }
 }
 
-pub fn inst(frame: Frame, sigs: &Signatures, inst: &Inst, is_clean: bool, out: &mut Code)
-    requires { InstFits frame inst.now × Room out.old × CallFits sigs.now inst.now }
-    ensures { Emitted sigs.now frame out.old out.new inst.now × Room out.new }
+pub fn inst(frame: Frame, sigs: &Signatures, inst: &Inst, is_clean: bol, out: &mut Code)
+    requires { InstFits frame inst.now × Rom out.old × CallFits sigs.now inst.now }
+    ensures { Emitted sigs.now frame out.old out.new inst.now × Rom out.new }
 {
     match *inst {
         Inst::Nop | Inst::Havoc { .. } => {}
@@ -380,9 +380,9 @@ pub fn inst(frame: Frame, sigs: &Signatures, inst: &Inst, is_clean: bool, out: &
 }
 
 /// Registers stay in use across a call that is written in line, so nothing comes before it.
-fn call_items(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bool, out: &mut Code)
-    requires { (callee.id < FNS) × Room out.old }
-    ensures { CallItems sigs.now out.old out.new callee × Room out.new }
+fn call_items(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bol, out: &mut Code)
+    requires { (callee.id < FNS) × Rom out.old }
+    ensures { CallItems sigs.now out.old out.new callee × Rom out.new }
 {
     if sigs.of[callee.id as usize].in_line {
         push(out, Item::Call { callee });
@@ -391,9 +391,9 @@ fn call_items(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bool, out
     }
 }
 
-fn call(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bool, out: &mut Code)
-    requires { (callee.id < FNS) × Room out.old }
-    ensures { Called sigs.now out.old out.new callee × Room out.new }
+fn call(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bol, out: &mut Code)
+    requires { (callee.id < FNS) × Rom out.old }
+    ensures { Called sigs.now out.old out.new callee × Rom out.new }
 {
     if !is_clean {
         frame.clear_upper(out);
@@ -407,7 +407,7 @@ fn call(frame: Frame, sigs: &Signatures, callee: FnId, is_clean: bool, out: &mut
 
 /// Whether the first word travels in r10, as only the pointer of a call through a pointer does.
 /// Linking checks what the callee's code is.
-fn takes_pointer(sigs: &Signatures, callee: FnId) -> bool {
+fn takes_pointer(sigs: &Signatures, callee: FnId) -> bol {
     let params = sigs.of[callee.id as usize % FNS].params;
     let first = sigs.ats[params.first as usize % ATS];
     match first {

@@ -37,7 +37,7 @@ dbl (suc k) = entry (suc zero) true
   ih = dbl k
   at-head : ℕ
   at-head = suc (suc ih)
-  entry : ℕ → Bool → ℕ
+  entry : ℕ → Bol → ℕ
   entry x true  = at-head
   entry x false = plus x ih
 

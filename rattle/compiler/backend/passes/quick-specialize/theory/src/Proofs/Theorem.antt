@@ -3,7 +3,7 @@
 
 -- A specialized program refines its source.
 --
--- This follows the MIR optimizer's `Proofs/Optimized.antt`.
+-- This follows the MIR optimizer's `Profs/Optimized.antt`.
 
 from RattleBehavior.Budget use RuntimeConfig
 from RattleDenotation.Operations use Invocation, call, for_frame, for_tables
@@ -15,26 +15,26 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMirOptimizer.BlockIds use CallsIgnoreIds, HasNoIds
 from RattleMirOptimizer.Inlined use Functions, origin, plain_callee, with_functions
-from RattleMirOptimizer.Proofs.Copying use setting_of
-from RattleMirOptimizer.Proofs.Declaring use MayStandIn
-from RattleMirOptimizer.Proofs.Hiding.Calls use any_tables, target_is
-from RattleMirOptimizer.Proofs.Hiding.Relation use CallHides, EntersHiding, ProgramHides
-from RattleMirOptimizer.Proofs.Needs use NeedsNoMore
-from RattleMirOptimizer.Proofs.Optimized use may_call
-from RattleMirOptimizer.Proofs.Optimized.Derived use Improves, faults_on_arguments, unchanged_call
-from RattleMirOptimizer.Proofs.Optimized.Latitude use leeway_for
-from RattleMirOptimizer.Proofs.Programs.Hidden use
+from RattleMirOptimizer.Profs.Copying use setting_of
+from RattleMirOptimizer.Profs.Declaring use MayStandIn
+from RattleMirOptimizer.Profs.Hiding.Calls use any_tables, target_is
+from RattleMirOptimizer.Profs.Hiding.Relation use CallHides, EntersHiding, ProgramHides
+from RattleMirOptimizer.Profs.Needs use NeedsNoMore
+from RattleMirOptimizer.Profs.Optimized use may_call
+from RattleMirOptimizer.Profs.Optimized.Derived use Improves, faults_on_arguments, unchanged_call
+from RattleMirOptimizer.Profs.Optimized.Latitude use leeway_for
+from RattleMirOptimizer.Profs.Programs.Hidden use
     hidden_is_explained, hidden_is_needed, hidden_is_safe
-from RattleMirOptimizer.Proofs.Programs.Theorem use source_of
-from RattleMirOptimizer.Proofs.Programs.Untouched use hiding_stands_in
-from RattleMirOptimizer.Proofs.Refinement use doomed_later, doomed_now
-from RattleMirOptimizer.Proofs.Refinement.Relation use
-    IsDoomed, Leeway, ProgramSetting, Setting, callee_of
-from RattleSpecializer.Proofs.Widening use improves_wider
+from RattleMirOptimizer.Profs.Programs.Theorem use source_of
+from RattleMirOptimizer.Profs.Programs.Untouched use hiding_stands_in
+from RattleMirOptimizer.Profs.Refinement use domed_later, domed_now
+from RattleMirOptimizer.Profs.Refinement.Relation use
+    IsDomed, Leeway, ProgramSetting, Setting, callee_of
+from RattleSpecializer.Profs.Widening use improves_wider
 from RattleSpecializer.Specialized use AreSpecialized, DeclaresAmong, SpecializingComposes
 from RattleTables.Table use IsIn
-from RattleTrees.Tree use root
-from std.Bool use true
+from RattleTrees.Tree use rot
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_map
 from std.Option use Option, none, none-ne-some, some
@@ -87,11 +87,11 @@ mod _ {source : Program} {functions : Functions} (it : AreSpecialized source fun
         CallHides setting target invocation invocation
   same_call id _ (some callee) p arguments values result = inl (
       subst
-        (λ f. IsDoomed (root (
+        (λ f. IsDomed (rot (
             tree_for source f (call (record { id = id; generic_args = arguments }) values result))))
         (sym (it.are_instances.are_new id callee p))
-        (doomed_later true for_frame (
-          doomed_now {code = source.foreign id values result}
+        (domed_later true for_frame (
+          domed_now {code = source.foreign id values result}
             λ i. it.are_instances.are_unused id callee p i values result)).out)
   same_call id listed none p [] values result =
       subst
@@ -105,13 +105,13 @@ mod _ {source : Program} {functions : Functions} (it : AreSpecialized source fun
           (improves id listed) in
       inl (
         subst
-          (λ f. IsDoomed (root (
+          (λ f. IsDomed (rot (
               tree_for source f
                 (call (record { id = id; generic_args = first ∷ rest }) values result))))
           (sym better.is_old)
-          (doomed_later true for_frame (
-            doomed_later (builds_tables better.old) for_tables
-              (doomed_now (faults_on_arguments better.old_starts first rest values result)))).out)
+          (domed_later true for_frame (
+            domed_later (builds_tables better.old) for_tables
+              (domed_now (faults_on_arguments better.old_starts first rest values result)))).out)
 
   specialized_refines : ProgramHides setting target
   specialized_refines = record {

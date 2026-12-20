@@ -18,7 +18,7 @@ def SystemTable.ioMapBase (tss : SystemTable) : Sem (Bits 16) :=
   tss.read 16 0x66 (.generalProtection .zero)
 
 /-- A VM entry loads the register under any selector. SDM 3C 29.3.2.2. -/
-def Regs.taskUnloaded (r : Regs) : Bool := r.tr.selector.isNull && !r.virt.inVmxGuest
+def Regs.taskUnloaded (r : Regs) : Bol := r.tr.selector.isNull && !r.virt.inVmxGuest
 
 /-- The protection fault of an instruction that names a selector. -/
 abbrev Selector.refused (s : Selector) : Exception := .generalProtection ⟨.segment s, false⟩
@@ -55,7 +55,7 @@ def readSelector (t : Tss) (slot : Nat) : Sem Selector := do
 
 /-- A selector need not fill its slot. -/
 def writeSelector (t : Tss) (slot : Nat) (s : Selector) : Sem Unit := do
-  if ← anyBool then store (← t.locate slot 16 .write) s.toBits else t.write slot (← padded s)
+  if ← anyBol then store (← t.locate slot 16 .write) s.toBits else t.write slot (← padded s)
 
 def enterStack : Sem Unit := do
   let t ← current
@@ -74,7 +74,7 @@ end Tss
 
 /-- Long mode may refuse a 16-bit task. AMD has one, under a null selector, until the register is
 first loaded. APM 2 12.2.2 and 14.1.3. -/
-def Sem.longModeTask (external : Bool) : Sem SystemTable := do
+def Sem.longModeTask (external : Bol) : Sem SystemTable := do
   let t := (← regs).tr
   let code : ErrorCode := ⟨.segment t.selector, external⟩
   whenShownIf .narrowTaskRefused (t.size == .b16 || (← regs).taskUnloaded) do
@@ -88,12 +88,12 @@ def Tss.levelSlot (cpl : Bits 2) : Nat := 4 + 8 * cpl.toNat
 def Tss.dedicatedSlot (stack : Bits 3) : Nat := 28 + 8 * stack.toNat
 
 /-- A stack pointer that the task holds in long mode. -/
-def Sem.longModeStack (offset : Nat) (external : Bool) : Sem (Bits 64) := do
+def Sem.longModeStack (offset : Nat) (external : Bol) : Sem (Bits 64) := do
   let outside := Exception.invalidTss ⟨.segment (← regs).tr.selector, external⟩
   (← longModeTask external).read 64 offset outside
 
 /-- Load the stack for the current level. -/
-def Sem.switchStack (external : Bool) : Sem Unit :=
+def Sem.switchStack (external : Bol) : Sem Unit :=
   onFault Tss.enterStack fun e => raise (e.withExternal external)
 
 end X86

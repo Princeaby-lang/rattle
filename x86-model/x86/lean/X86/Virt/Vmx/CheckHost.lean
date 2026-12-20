@@ -14,7 +14,7 @@ namespace Vmcs
 variable (v : Vmcs) (c : CpuModel)
 
 /-- Canonical in the paging mode that an exit enters. SDM 3A 4.5.2. -/
-def hostRipFits (r : Regs) : Bool :=
+def hostRipFits (r : Regs) : Bol :=
   Segmentation.canonical { r with cr4 := .ofBits (v.get hostCr4) } (v.get hostRip)
 
 def hostRules (r : Regs) : EntryRules :=
@@ -33,7 +33,7 @@ def hostRules (r : Regs) : EntryRules :=
    (v.has .loadHostCet && long, [v.canonical c hostSsp]),
    (v.has .loadHostCet && !long, [v.fits 32 hostCet, v.fits 32 hostSsp])]
 
-def sizesAgree (r : Regs) : Bool :=
+def sizesAgree (r : Regs) : Bol :=
   v.has .host64 == r.efer.lma && (r.efer.lma || !v.has .guest64)
 
 /-- The error number of a check that fails. -/

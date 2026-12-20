@@ -37,10 +37,10 @@ END
 cat > "$work/Lib.antt" << 'END'
 pub from native.List use lengths as default_tactic
 END
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 
 prove_library() {
-  proving_step theorem lib --sliced --unproved-module raw --contracts "$work/lib.contracts" "${proofs[@]}" "$work/lib.rt"
+  proving_step theorem lib --sliced --unproved-module raw --contracts "$work/lib.contracts" "${profs[@]}" "$work/lib.rt"
 }
 
 # Takes the body of a `main` that claims to return 7.
@@ -48,7 +48,7 @@ verdict() {
   local source=(--interface "$work/lib.interface" --codegen-interface "$work/lib.codegen-interface" "$work/app.rt")
   echo "fn main() -> u8 ensures { result ≡ 7 } { $1 }" > "$work/app.rt"
 
-  proving_step theorem app --contracts "$work/lib.contracts" "${proofs[@]}" "${source[@]}" &&
+  proving_step theorem app --contracts "$work/lib.contracts" "${profs[@]}" "${source[@]}" &&
     proving_step verdict app "$work"/{lib,app}.theorem
 }
 
@@ -199,12 +199,12 @@ for crate in lib mid; do
     fi
   done
 done
-proving_step theorem lib --sliced --contracts "$work/lib.contracts" "${proofs[@]}" "$work/lib.rt"
-proving_step theorem mid --sliced "${on_lib[@]}" "${proofs[@]}" "$work/mid.rt"
+proving_step theorem lib --sliced --contracts "$work/lib.contracts" "${profs[@]}" "$work/lib.rt"
+proving_step theorem mid --sliced "${on_lib[@]}" "${profs[@]}" "$work/mid.rt"
 
 on_both=(--interface "$work/mid.interface" --codegen-interface "$work/mid.codegen-interface" "${on_lib[@]}")
 for it in "by_ref:ByRef<'_>" by_pointer:ByPointer by_fn:ByFn; do
   echo "fn pass(it: lib::${it#*:}) { mid::${it%:*}(it) } fn main() -> u8 { 7 }" > "$work/app.rt"
-  proving_step theorem app "${on_both[@]}" "${proofs[@]}" "$work/app.rt"
+  proving_step theorem app "${on_both[@]}" "${profs[@]}" "$work/app.rt"
   proving_step verdict app "$work"/{lib,mid,app}.theorem
 done

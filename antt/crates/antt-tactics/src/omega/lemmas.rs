@@ -8,7 +8,7 @@
 
 use super::Call;
 use super::means::Ended;
-use super::proof::{Node, Pf};
+use super::prof::{Node, Pf};
 use super::read::{Atom, Stated};
 use super::rules::{Applied, Given, Lemma, PARTS, Pattern, Unfit, statements};
 use super::solve::{From, Gives, How, Hyp};
@@ -46,7 +46,7 @@ pub struct Late {
 
 pub struct Ask<'x> {
     pub round: Round,
-    /// all that serve in this round, in order, rules too
+    /// all that serve in this round, in order, rules to
     pub lemmas: &'x [Rc<Lemma>],
     /// what is at hand, without instances
     pub hyps: &'x [Hyp],
@@ -67,15 +67,15 @@ pub struct Taken {
     /// the premises that were not proved, as types
     pub wanted: Vec<Val>,
     /// a lemma fitted an atom
-    pub fitted: bool,
+    pub fitted: bol,
     /// a bound was met, or the steps were spent
-    pub cut: bool,
+    pub cut: bol,
     /// [`Round::LeftOut`] has something to try
-    pub left_out: bool,
+    pub left_out: bol,
     /// the lemmas, by [`Lemma::number`], of which nothing showed the levels
     pub no_levels: Vec<u32>,
     /// nothing was found for an argument in `⦃ ⦄`
-    pub no_instance: bool,
+    pub no_instance: bol,
     /// each lemma with what its instances say
     met: Set<(u32, Vec<Said>)>,
     used: Set<u32>,
@@ -118,24 +118,24 @@ struct Instance {
     lemma: u32,
     applied: Applied,
     /// the atoms of its result and of its premises, each with whether it stands under an operation
-    says: Vec<(Atom, bool)>,
+    says: Vec<(Atom, bol)>,
     asks: Vec<Atom>,
     /// it says only that an atom equals itself
-    idle: bool,
+    idle: bol,
     /// the statements in its result; whether all of them hold, since it has no sum in it
-    said: (Vec<Said>, bool),
+    said: (Vec<Said>, bol),
 }
 
 #[derive(Default)]
 pub struct Known {
     pub late: Late,
     pub no_levels: Vec<u32>,
-    pub no_instance: bool,
+    pub no_instance: bol,
     /// a match was left out or broken off, since the steps for it are spent
-    pub(super) unpaid: bool,
+    pub(super) unpaid: bol,
     pub(super) rules: super::rules::Known,
     /// by lemma, trigger, place, context and whether calls that have fired are read
-    fits: Map<(u32, Val, Val, Val, bool), Option<Rc<Instance>>>,
+    fits: Map<(u32, Val, Val, Val, bol), Option<Rc<Instance>>>,
     /// the statements of premises, by context
     proved: Map<(Val, Val), Pf>,
     all_triggers: Map<u32, Rc<[Pattern]>>,
@@ -168,7 +168,7 @@ struct Left {
     /// premises that are no statements, and that nothing gives
     lacking: Vec<Val>,
     /// no attempt is made at a premise
-    at_sight: bool,
+    at_sight: bol,
 }
 
 /// A statement over the atoms.
@@ -176,7 +176,7 @@ type Said = (std::mem::Discriminant<Stated>, [Ex; 2]);
 
 impl Call<'_, '_, '_> {
     /// One round, which adds to `taken`. Whether it has brought a fact.
-    pub fn instances(&mut self, cx: Cx, ask: &Ask, taken: &mut Taken) -> bool {
+    pub fn instances(&mut self, cx: Cx, ask: &Ask, taken: &mut Taken) -> bol {
         self.enters(cx);
         let (had, was_cut) = (taken.hyps.len(), self.tc.matcher.cut_short.get());
         let mut left = Left {
@@ -201,7 +201,7 @@ impl Call<'_, '_, '_> {
             let implication = || it.has_no_variable() && (it.has_a_premise() || it.has_levels());
             it.at_atoms && (ask.round != Round::Implications || implication())
         };
-        // (a hypothesis may be listed too)
+        // (a hypothesis may be listed to)
         let mut terms = Set::default();
         let once = |it: &&Rc<Lemma>| terms.insert(it.term());
         let lemmas = ask.lemmas.iter().filter(serves).filter(once);
@@ -214,7 +214,7 @@ impl Call<'_, '_, '_> {
                 self.meet(cx, ask, (taken, &mut left), it, None);
             }
         }
-        loop {
+        lop {
             while let Some(atom) = left.atoms.pop_front() {
                 self.at_an_atom(cx, ask, &lemmas, (taken, &mut left), atom);
             }
@@ -229,7 +229,7 @@ impl Call<'_, '_, '_> {
             || std::mem::take(&mut self.lemmas.unpaid)
             || self.tc.steps() > ask.until;
         if ask.round == Round::Plain && !self.lemmas.late.each_atom.wanted.get() {
-            self.look_for_later_triggers(cx, &lemmas, &left.seen);
+            self.lok_for_later_triggers(cx, &lemmas, &left.seen);
         }
         let idle = |it: &&Rc<Lemma>| it.has_levels() && it.has_no_variable();
         let idle = ask.lemmas.iter().filter(idle).map(|it| it.number);
@@ -240,7 +240,7 @@ impl Call<'_, '_, '_> {
         taken.hyps.len() > had
     }
 
-    fn triggers_for(&mut self, cx: Cx, of: &Lemma, all: bool) -> Rc<[Pattern]> {
+    fn triggers_for(&mut self, cx: Cx, of: &Lemma, all: bol) -> Rc<[Pattern]> {
         if !(all && of.has_no_variable()) {
             return of.triggers[..].into();
         }
@@ -252,7 +252,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// Asks for implications at each atom, if one has a trigger that has not served and may fit.
-    fn look_for_later_triggers(
+    fn lok_for_later_triggers(
         &mut self,
         cx: Cx,
         lemmas: &[(&Lemma, Rc<[Pattern]>)],
@@ -272,7 +272,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// A trigger that names no variable and no level of its lemma fits its own atom alone.
-    fn may_trigger(&mut self, cx: Cx, trigger: &Pattern, atom: Atom, writing: usize) -> bool {
+    fn may_trigger(&mut self, cx: Cx, trigger: &Pattern, atom: Atom, writing: usize) -> bol {
         match trigger.closed {
             true => writing == 0 && self.atom(cx, trigger.value) == atom,
             false => (self.writings(atom).get(writing).copied())
@@ -339,7 +339,7 @@ impl Call<'_, '_, '_> {
             call.lemmas.missed(lemma, applied.as_ref().err());
             // (more terms may come to hand)
             let lasts = !matches!(applied, Err(Unfit::Instance));
-            let it = (applied.ok()).and_then(|it| call.looked_at(cx, ask, lemma, it));
+            let it = (applied.ok()).and_then(|it| call.loked_at(cx, ask, lemma, it));
             (it, lasts)
         };
         // (one match may take all that is left of a share)
@@ -358,7 +358,7 @@ impl Call<'_, '_, '_> {
         it
     }
 
-    fn looked_at(
+    fn loked_at(
         &mut self,
         cx: Cx,
         ask: &Ask,
@@ -368,12 +368,12 @@ impl Call<'_, '_, '_> {
         applied.ty = self.of_the_context(cx, applied.ty)?;
         let mut result = (self.applied_value(&applied, None), applied.ty);
         if lemma.to_be_turned {
-            let (proof, (value, ty)) = (self.own().1, result);
-            let (_, turned) = self.turned_forward(cx, ask.lemmas, 0, Given { proof, value, ty })?;
+            let (prof, (value, ty)) = (self.own().1, result);
+            let (_, turned) = self.turned_forward(cx, ask.lemmas, 0, Given { prof, value, ty })?;
             result = (turned.value, turned.ty);
         }
         let mut stated = self.statements_in(cx, result);
-        stated.retain(|&it| !self.names_a_proof(it));
+        stated.retain(|&it| !self.names_a_prof(it));
         (!stated.is_empty()).then_some(())?;
         let says = self.atoms_of(cx, &stated);
         let asks = applied.premises.iter();
@@ -400,8 +400,8 @@ impl Call<'_, '_, '_> {
         Some((std::mem::discriminant(&it), both))
     }
 
-    /// It names a variable that stands in for a proof.
-    fn names_a_proof(&mut self, it: Stated) -> bool {
+    /// It names a variable that stands in for a prof.
+    fn names_a_prof(&mut self, it: Stated) -> bol {
         use Stated::*;
         matches!(it, Le(a, b) | Eq(a, b) | NotLe(a, b) | NotEq(a, b)
             if self.tc.names_a_rigid(a) || self.tc.names_a_rigid(b))
@@ -410,11 +410,11 @@ impl Call<'_, '_, '_> {
     fn atoms_asked(&mut self, cx: Cx, premise: Val) -> Vec<Atom> {
         let value = self.tc.rigid(premise).1;
         let mut stated = self.statements_in(cx, (value, premise));
-        stated.retain(|&it| !self.names_a_proof(it));
+        stated.retain(|&it| !self.names_a_prof(it));
         Vec::from_iter(self.atoms_of(cx, &stated).iter().map(|it| it.0))
     }
 
-    fn atoms_of(&mut self, cx: Cx, stated: &[Stated]) -> Vec<(Atom, bool)> {
+    fn atoms_of(&mut self, cx: Cx, stated: &[Stated]) -> Vec<(Atom, bol)> {
         let mut all = Vec::new();
         for &it in stated {
             let atoms = self.atoms_written(it);
@@ -456,9 +456,9 @@ impl Call<'_, '_, '_> {
             return;
         }
         let mut premises = it.applied.premises.iter().copied();
-        let looked_for = &it.applied.looked_for;
+        let loked_for = &it.applied.loked_for;
         if let Some(it) = premises.find(|&it| !self.may_be_had(cx, ask, it, &mut { PARTS })) {
-            return match looked_for.contains(&it) {
+            return match loked_for.contains(&it) {
                 true => self.lemmas.no_instance = true,
                 false => left.lacking.push(it),
             };
@@ -477,18 +477,18 @@ impl Call<'_, '_, '_> {
             it,
         };
         left.at_sight = true;
-        let proofs = self.premises(cx, ask, (taken, left), &it.it);
+        let profs = self.premises(cx, ask, (taken, left), &it.it);
         left.at_sight = false;
-        if let Ok(proofs) = proofs {
-            return self.take(cx, ask, (taken, left), it, &proofs);
+        if let Ok(profs) = profs {
+            return self.take(cx, ask, (taken, left), it, &profs);
         }
         self.brings(taken, left, &it, true);
         taken.waiting.push(it);
     }
 
-    /// The atoms of its result, of its premises and of what rules have turned those into may trigger, if they have not grown too often.
+    /// The atoms of its result, of its premises and of what rules have turned those into may trigger, if they have not grown to often.
     /// What other lemmas say of the atoms of a result may prove its premise; its own lemma is `held` back there until then.
-    fn brings(&mut self, taken: &mut Taken, left: &mut Left, by: &Waiting, held: bool) {
+    fn brings(&mut self, taken: &mut Taken, left: &mut Left, by: &Waiting, held: bol) {
         let turned = std::mem::take(&mut left.turned);
         let asks = by.it.asks.iter().chain(&turned).map(|&it| (it, false));
         for (atom, held) in by.it.says.iter().map(|it| (it.0, held)).chain(asks) {
@@ -548,12 +548,12 @@ impl Call<'_, '_, '_> {
         ask: &Ask,
         (taken, left): (&mut Taken, &mut Left),
         it: Waiting,
-        proofs: &[Pf],
+        profs: &[Pf],
     ) {
-        let made = self.with_proofs(&it.it.applied, proofs, None);
+        let made = self.with_profs(&it.it.applied, profs, None);
         for gives in self.gives(cx, ask.lemmas, made).unwrap_or_default() {
             let stated = statements(std::slice::from_ref(&gives));
-            if stated.iter().any(|&it| self.names_a_proof(it)) {
+            if stated.iter().any(|&it| self.names_a_prof(it)) {
                 continue;
             } else if let Gives::Fact(it, _) = gives
                 && self.said(cx, it).is_some_and(|it| !left.said.insert(it))
@@ -571,7 +571,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// Up to the first instance whose premises are proved. Whether there is one, or a new atom.
-    fn try_the_premises(&mut self, cx: Cx, ask: &Ask, taken: &mut Taken, left: &mut Left) -> bool {
+    fn try_the_premises(&mut self, cx: Cx, ask: &Ask, taken: &mut Taken, left: &mut Left) -> bol {
         let mut order = Vec::from_iter(0..taken.waiting.len());
         if ask.round != Round::LeftOut {
             order.reverse();
@@ -579,8 +579,8 @@ impl Call<'_, '_, '_> {
         for k in order {
             let mut it = taken.waiting.remove(k);
             match self.premises(cx, ask, (taken, left), &it.it) {
-                Ok(proofs) => {
-                    self.take(cx, ask, (taken, left), it, &proofs);
+                Ok(profs) => {
+                    self.take(cx, ask, (taken, left), it, &profs);
                     return true;
                 }
                 Err(premise) => it.wants = Some(premise),
@@ -617,17 +617,17 @@ impl Call<'_, '_, '_> {
         if let Some(&known) = self.lemmas.proved.get(&(cx.env.list, ty)) {
             return Some(known);
         } else if let Some(stated) = self.statement(cx, ty) {
-            let proof = self.proved(cx, ask, (taken, left), (stated, ty))?;
-            let proof = self.shared(ty, proof);
-            self.lemmas.proved.insert((cx.env.list, ty), proof);
-            return Some(proof);
+            let prof = self.proved(cx, ask, (taken, left), (stated, ty))?;
+            let prof = self.shared(ty, prof);
+            self.lemmas.proved.insert((cx.env.list, ty), prof);
+            return Some(prof);
         } else if let Some(given) = self.at_hand(cx, ask.givens, ty) {
-            return Some(given.proof);
+            return Some(given.prof);
         } else if let Some((rule, premise)) = self.turned_backward(cx, ask.lemmas, ty) {
             let atoms = self.atoms_asked(cx, premise);
             left.turned.extend(atoms);
-            let proof = self.premise(cx, ask, (taken, left), premise, parts)?;
-            return Some(self.pf(Node::App(rule, vec![proof])));
+            let prof = self.premise(cx, ask, (taken, left), premise, parts)?;
+            return Some(self.pf(Node::App(rule, vec![prof])));
         }
         let mut fields = Vec::new();
         for (label, field) in self.fields_to_give(cx, ty)? {
@@ -655,7 +655,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// Whether it is of a form in which a premise can be had.
-    fn may_be_had(&mut self, cx: Cx, ask: &Ask, ty: Val, parts: &mut usize) -> bool {
+    fn may_be_had(&mut self, cx: Cx, ask: &Ask, ty: Val, parts: &mut usize) -> bol {
         self.tc.m.deeper();
         *parts = parts.saturating_sub(1);
         self.statement(cx, ty).is_some()
@@ -699,7 +699,7 @@ impl Call<'_, '_, '_> {
             ..ask.how
         };
         let group = match self.tried(cx, (stated, ty), &left.facts, how) {
-            Err(proof) => return Some(proof),
+            Err(prof) => return Some(prof),
             Ok((Ended::Fails(values), _)) => Some(values.iter().map(|it| it.0).collect()),
             Ok((Ended::Stopped(_), _)) => None,
         };

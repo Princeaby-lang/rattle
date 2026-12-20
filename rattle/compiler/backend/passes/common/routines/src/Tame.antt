@@ -20,7 +20,7 @@ from RattleLanguage.Value use
     Byte, Pointer, Provenance, Value, byte, from_bits, int, no_provenance, ptr, to_bits, to_block,
     uninit, width
 from RattleMirOptimizer.Foreign use
-    IsTame, Script, aborts, all_seen, chooses, faults, is_plain, loads, number_in, pointer_at,
+    IsTame, Script, aborts, all_seen, choses, faults, is_plain, loads, number_in, pointer_at,
     provenances, returns, run, seen, stores
 from RattleRoutines.Tree use
     Code, Parameter, Piece, Place, Routine, Running, advance, agrees, as_passed, as_scalar,
@@ -28,11 +28,11 @@ from RattleRoutines.Tree use
     on_pieces, or_fault, or_overflow, passes, pieces_of, place, places_in, reading, reference,
     result_bits, result_in, slice, tree_of, word_count, writing
 from RattleRoutines.Verified use trees_of
-from RattleTameRoutines.Loops use looping, runs_loop
-from RattleTrees.Node use choose, fault, op, ω
+from RattleTameRoutines.Lops use loping, runs_lop
+from RattleTrees.Node use chose, fault, op, ω
 from RattleTrees.Tree use node
-from native.Bool use all_below, eqb, leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use all_below, eqb, leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -43,10 +43,10 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 abbrev argument_of : Place → ℕ
 argument_of it = elim it.start.provenance [ to_block k ↦ k | _ ↦ 0 ]
 
-abbrev unless_overflow : Bool → Script → Script
+abbrev unless_overflow : Bol → Script → Script
 unless_overflow holds next = cond holds next (aborts stack_overflow)
 
-abbrev is_number : Option ℕ → ℕ → Bool
+abbrev is_number : Option ℕ → ℕ → Bol
 is_number (some own) n = eqb own n
 is_number none _ = true
 
@@ -79,7 +79,7 @@ mod _ (code : List Instruction) (pieces : List Piece) (result : Concrete) (entry
   enters = reads entry.memory (places_in pieces) (
       writes entry.memory (places_in pieces) (
         unless_overflow (passes entry pieces 0 0 && has_stack entry pieces) (
-          looping
+          loping
             (λ (now : Running).
               advance code (areas_of entry (as_passed pieces) 0) now.rest now.registers now.memory)
             (record { rest = code; registers = registers_at entry; memory = entry.memory })
@@ -89,9 +89,9 @@ abbrev on_seen : List Instruction → Concrete → Option (List Piece) → Scrip
 on_seen _ _ none = faults
 on_seen code result (some pieces) =
     cond (leb (floats_in pieces) 8)
-      (chooses λ general.
-        chooses
-          λ vectors. chooses λ memory. enters code pieces result (entry_of general vectors memory))
+      (choses λ general.
+        choses
+          λ vectors. choses λ memory. enters code pieces result (entry_of general vectors memory))
       faults
 
 abbrev script_of : Option Routine → List Value → Concrete → Script
@@ -112,17 +112,17 @@ plain_number size bits value each =
     elim (read_number x86_64.endianness size (digits bits no_provenance))
       as (λ found. IsPlain (bind found λ n. some (value n))) [ some n ↦ each n | none ↦ tt ]
 
-plain_if : (holds : Bool) (it : Option Value) → IsPlain it → IsPlain (cond holds it none)
+plain_if : (holds : Bol) (it : Option Value) → IsPlain it → IsPlain (cond holds it none)
 plain_if true _ known = known
 plain_if false _ _ = tt
 
-plain_only_if : (holds : Bool) (it : Value) → is_plain it ≡ true → IsPlain (only_if holds it)
+plain_only_if : (holds : Bol) (it : Value) → is_plain it ≡ true → IsPlain (only_if holds it)
 plain_only_if true _ known = known
 plain_only_if false _ _ = tt
 
 result_is_plain : (result : Concrete) (s : Registers) → IsPlain (result_in result s)
 result_is_plain (Concrete.scalar Ty.unit) _ = refl
-result_is_plain (Concrete.scalar Ty.bool) _ = plain_only_if _ _ refl
+result_is_plain (Concrete.scalar Ty.bol) _ = plain_only_if _ _ refl
 result_is_plain (Concrete.scalar (Ty.int ty)) s =
     plain_number (width ty / 8) (result_bits (Ty.int ty) s) (λ bits. int ty (from_bits ty bits))
       λ _. refl
@@ -226,7 +226,7 @@ mod _ (from : ℕ → Provenance) where
       rw (still_passes entry rest words (floats + 1))
   still_passes entry (_ ∷ rest) words floats = rw (still_passes entry rest (words + 1) floats)
 
-  same_all : (test : Place → Bool) (places : List Place)
+  same_all : (test : Place → Bol) (places : List Place)
       → all test (map restored places) ≡ all (λ it. test (restored it)) places
   same_all _ [] = refl
   same_all test (_ ∷ rest) = rw (same_all test rest)
@@ -235,7 +235,7 @@ mod _ (from : ℕ → Provenance) where
       → has_stack entry (map whole pieces) ≡ has_stack entry pieces
   same_stack _ pieces = rw (same_words pieces 0, same_places pieces, same_all)
 
-  runs_test : (holds : Bool) {tree : Code Value} {next : Script}
+  runs_test : (holds : Bol) {tree : Code Value} {next : Script}
       → tree ≡ run from next
       → or_overflow holds tree ≡ run from (unless_overflow holds next)
   runs_test true same = same
@@ -283,7 +283,7 @@ mod _ (from : ℕ → Provenance) where
           (runs_reads entry.memory (places_in pieces) _ _ (
             runs_writes entry.memory (places_in pieces) _ _ (
               runs_test _ (
-                runs_loop _ _ from _ (leaves code pieces result entry)
+                runs_lop _ _ from _ (leaves code pieces result entry)
                   λ last. rw (same_places pieces) at (runs_leaves last)))))
 
   runs_call : (code : List Instruction) (result : Concrete) (found : Option (List Piece))
@@ -292,12 +292,12 @@ mod _ (from : ℕ → Provenance) where
   runs_call code result (some pieces) =
       rw (same_floats pieces) (by_count (leb (floats_in pieces) 8))
     where
-      by_count : (fit : Bool)
+      by_count : (fit : Bol)
           → cond fit
               (node (
-                choose ω λ general. node (
-                  choose ω λ vectors. node (
-                    choose ω λ memory.
+                chose ω λ general. node (
+                  chose ω λ vectors. node (
+                    chose ω λ memory.
                       from_entry code
                         (map whole pieces)
                         result
@@ -305,13 +305,13 @@ mod _ (from : ℕ → Provenance) where
               (node fault)
             ≡ run from (
                 cond fit
-                  (chooses λ general. chooses λ vectors.
-                    chooses λ memory. enters code pieces result (entry_of general vectors memory))
+                  (choses λ general. choses λ vectors.
+                    choses λ memory. enters code pieces result (entry_of general vectors memory))
                   faults)
       by_count true = λ i. node (
-          choose ω λ general. node (
-            choose ω λ vectors. node (
-              choose ω
+          chose ω λ general. node (
+            chose ω λ vectors. node (
+              chose ω
                 λ memory. runs_enters code pieces result (entry_of general vectors memory) i)))
       by_count false = refl
 

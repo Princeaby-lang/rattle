@@ -31,22 +31,22 @@ from Rattle.mir_optimizer.types use walk-Branch as Branch
 from RattleDenotation.Context use Context
 from RattleDenotation.Denotation use goes_on
 from RattleLanguage.Options use find, is_some, only_if
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Body, Local, Statement, Ty, constant, copy, skip, ◌⨾◌
 from RattleMirOptimizer.Operands use EachBy, arm_for, both_empty, both_next
-from RattleMirOptimizer.Proofs.Locals.Numbers use is_some-only_if
+from RattleMirOptimizer.Profs.Locals.Numbers use is_some-only_if
 from RattleMirOptimizer.Propagate use
     Covers, Ending, Facts, Implies, InArm, IsOrFaults, Propagated, Replaced, forgetting,
     of_common_arm, of_cond, of_known_cond, of_known_switch, of_switch
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use drop, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Option use Option as Maybe, none as None, some, some as Some
 from std.Path use ap, ap₂, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-abbrev pub with_arm : (is_reached : Bool) → Join → Maybe Operand → List Local → Join
+abbrev pub with_arm : (is_reached : Bol) → Join → Maybe Operand → List Local → Join
 with_arm is_reached join value more =
     cond is_reached
       (record {
@@ -65,7 +65,7 @@ mod _ (x : Local) (value : Maybe Operand) (more : List Local) (facts : Facts) (a
   abbrev Reaches : Join → Type 0
   Reaches it = Covers (only_if it.is_reached (at_join x it facts)) after
 
-  both_reach : (join : Join) (goes_on : Bool)
+  both_reach : (join : Join) (goes_on : Bol)
       → Reaches (with_arm goes_on join value more)
       → Reaches join × Covers (only_if goes_on (forget_all more (with_value x value facts))) after
   both_reach _ false h = (h, tt)
@@ -88,7 +88,7 @@ mod _ (x : Local) (value : Maybe Operand) (more : List Local) (facts : Facts) (a
 mod _ (join : Join) (value : Maybe Operand) (more : List Local) (facts : Facts) where
   still_joined : (before : List Local)
       → Implies (forget_all join.assigned facts) (forget_all before facts)
-      → (goes_on : Bool)
+      → (goes_on : Bol)
       → Implies
           (forget_all (with_arm goes_on join value more).assigned facts)
           (forget_all (before ++ more) facts)
@@ -100,8 +100,8 @@ mod _ (join : Join) (value : Maybe Operand) (more : List Local) (facts : Facts) 
         (implies_twice h (forgets_some more (forget_all before facts)))
 
 pub adds_arm :
-    (s t : State) (assumed : Knowledge) (test : Local × Bool) (join : Join) (old : Arm) (new : Body)
-    (goes_on : Bool) (events : List Event) (value : Maybe Operand)
+    (s t : State) (assumed : Knowledge) (test : Local × Bol) (join : Join) (old : Arm) (new : Body)
+    (goes_on : Bol) (events : List Event) (value : Maybe Operand)
     → Assumes s.knowledge assumed test old.keys value
     → Steps (record s { knowledge = assumed }) t goes_on (body_of old.body) new
     → ((later : List Event)
@@ -176,7 +176,7 @@ adds_arm s t _ test join old new goes_on events value assumes steps restores sta
             still_joined join value inner.more (facts_at start) done.by.more done.joined goes_on;
       })
 
-pub no_arms : (s : State) (test : Local × Bool)
+pub no_arms : (s : State) (test : Local × Bol)
     → ArmsDone s s test (record { is_reached = false; assigned = []; only = None }) [] []
 no_arms s _ = record {
   by = record {
@@ -225,7 +225,7 @@ taken_by_lem last bits (first ∷ rest) =
     by_cases (_ ∷ _) = refl
 
 pub known_branch :
-    {s t : State} {goes_on : Bool} {new : Body} (ty : Ty) (bits : ℕ) {statement : Statement}
+    {s t : State} {goes_on : Bol} {new : Body} (ty : Ty) (bits : ℕ) {statement : Statement}
     {branch : Branch}
     → IsBranchOf statement branch
     → Replaced (types_of s.knowledge) (facts_at s) (operand_of branch.test) (constant ty bits)
@@ -247,17 +247,17 @@ known_branch {s} {t} {goes_on} {new} ty bits (switch_branch it last) r steps =
           (taken_by_lem last bits it.keyed) inner)
 
 pub common_branch :
-    {s t : State} {goes_on : Bool} {common new : Body} {statement : Statement} {branch : Branch}
+    {s t : State} {goes_on : Bol} {common new : Body} {statement : Statement} {branch : Branch}
     → IsBranchOf statement branch
     → is_cond branch ≡ false
     → All (IsOrFaults common) (arm_bodies branch)
     → Steps s t goes_on common new
     → Steps s t goes_on (statement ⨾ skip) new
-common_branch (cond_branch _ _ _) never _ _ = absurd (std.Bool.true≢false never)
+common_branch (cond_branch _ _ _) never _ _ = absurd (std.Bol.true≢false never)
 common_branch {common} (switch_branch it last) _ each steps =
     steps_by _ _ steps λ c types exits suits inner. of_common_arm (of_arm it.keyed each) inner
   where
-    of_either : (test : Bool) (a b : Body)
+    of_either : (test : Bol) (a b : Body)
         → IsOrFaults common a
         → IsOrFaults common b
         → IsOrFaults common (cond test a b)
@@ -273,7 +273,7 @@ common_branch {common} (switch_branch it last) _ each steps =
 
 has_selected :
     (bits : ℕ) (keys : List ℕ) → is_some (find (eqb bits) keys) ≡ true → Selects false keys bits
-has_selected _ [] h = absurd (std.Bool.false≢true h)
+has_selected _ [] h = absurd (std.Bol.false≢true h)
 has_selected bits [ key ] h =
     sym ((eqb-eq-true_iff bits key).0 (sym (is_some-only_if (eqb bits key) key) ∙ h))
 has_selected _ _ _ = tt
@@ -291,7 +291,7 @@ mod _ (c : Context) (types : List Ty) (exits : List Ending) (facts : Facts) (tes
           (arm_for (arms_with body_of keyed last) bits)
           (arm_for (with_bodies keyed news) bits)
   arm_taken _ bits [] _ (both_next it _) =
-      (it.0, it.1, it.2 bits λ h. absurd (std.Bool.false≢true h))
+      (it.0, it.1, it.2 bits λ h. absurd (std.Bol.false≢true h))
   arm_taken last bits (first ∷ rest) _ (both_next {b = new} {new = news} it others) =
       by_cases (arm_taken last bits rest news others) _ refl
     where
@@ -299,7 +299,7 @@ mod _ (c : Context) (types : List Ty) (exits : List Ending) (facts : Facts) (tes
           IsTaken bits
             (arm_for (arms_with body_of rest last) bits)
             (arm_for (with_bodies rest news) bits)
-          → (test : Bool) → is_some (find (eqb bits) first.keys) ≡ test
+          → (test : Bol) → is_some (find (eqb bits) first.keys) ≡ test
           → IsTaken bits
               (cond test (body_of first.body) (arm_for (arms_with body_of rest last) bits))
               (cond test new (arm_for (with_bodies rest news) bits))

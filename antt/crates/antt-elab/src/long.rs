@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A term is a graph and a text is a tree. Where the tree is too long to print, the large parts that stand at several places are bound by `let`s, at the types that
+//! A term is a graph and a text is a tree. Where the tree is to long to print, the large parts that stand at several places are bound by `let`s, at the types that
 //! the kernel's rules give them.
 
 use crate::elab::shows::kcx::{Form, KCxt, Reader, Tele, Val, View, view};
@@ -62,9 +62,9 @@ pub fn shortened(g: &Globals, item: ItemRef, stack: StackBudget) -> Option<(Shor
         match item {
             ItemRef::Def(d) => {
                 let def = g.def(d)?;
-                let ty = on.root(&cx, st, def.ty, None);
+                let ty = on.rot(&cx, st, def.ty, None);
                 let ty = cx.lazy(st, ty);
-                def.body.held().map(|it| on.root(&cx, st, it, Some(ty)));
+                def.body.held().map(|it| on.rot(&cx, st, it, Some(ty)));
             }
             ItemRef::Record(r) => {
                 let decl = g.record(r)?;
@@ -74,15 +74,15 @@ pub fn shortened(g: &Globals, item: ItemRef, stack: StackBudget) -> Option<(Shor
             ItemRef::Data(d) => {
                 let decl = g.data(d)?;
                 let inner = on.parameters(&cx, st, decl.sorts[0].formation_ty, decl.nparams());
-                (decl.sorts.iter()).for_each(|it| _ = on.root(&cx, st, it.formation_ty, None));
+                (decl.sorts.iter()).for_each(|it| _ = on.rot(&cx, st, it.formation_ty, None));
                 for (k, con) in (1..).zip(&decl.cons) {
                     let Some(path) = &con.path else {
-                        on.root(&cx, st, con.ctor_ty, None);
+                        on.rot(&cx, st, con.ctor_ty, None);
                         continue;
                     };
                     on.con = k;
                     let inner = on.fields(&inner, st, con.fields);
-                    on.root(&inner, st, path.sort_tm, None);
+                    on.rot(&inner, st, path.sort_tm, None);
                     let inner =
                         (path.dims.iter()).fold(inner, |cx, &i| cx.bind(st, i, Val::INTERVAL));
                     let dimension = |i| ts.add(Tm::Var(Ix(con.dims - 1 - i)));
@@ -94,7 +94,7 @@ pub fn shortened(g: &Globals, item: ItemRef, stack: StackBudget) -> Option<(Shor
                         };
                         let there = under(&inner, st, ts.add(Tm::CofEq(r, s)))?;
                         on.face = nth;
-                        on.root(&there, st, it, None);
+                        on.rot(&there, st, it, None);
                     }
                     (on.con, on.face) = (0, 0);
                 }
@@ -146,7 +146,7 @@ fn codomain(cx: &KCxt, st: &mut Reader<'_, '_>, pi: Val, x: TmId) -> Val {
     st.inst(pi, x)
 }
 
-fn if_named(cx: &KCxt, st: &mut Reader<'_, '_>, named: bool, x: TmId) -> Val {
+fn if_named(cx: &KCxt, st: &mut Reader<'_, '_>, named: bol, x: TmId) -> Val {
     if named { cx.lazy(st, x) } else { Val::STAR }
 }
 
@@ -156,7 +156,7 @@ fn visits(st: &mut Reader<'_, '_>) {
 }
 
 /// Some of its parts may stand under a face.
-fn has_a_face(ts: &Terms, t: TmId) -> bool {
+fn has_a_face(ts: &Terms, t: TmId) -> bol {
     match ts.get(t) {
         Tm::Pi(_, a, _) => matches!(ts.get(a), Tm::PrfType(_)),
         Tm::Let(..) | Tm::The(..) | Tm::Lam(..) | Tm::App(..) | Tm::Con(..) => false,
@@ -166,7 +166,7 @@ fn has_a_face(ts: &Terms, t: TmId) -> bool {
 }
 
 /// It has a type only where one is given.
-fn is_checked(ts: &Terms, t: TmId) -> bool {
+fn is_checked(ts: &Terms, t: TmId) -> bol {
     matches!(
         ts.get(t),
         Tm::Con(..) | Tm::Rec(_) | Tm::Lam(..) | Tm::ExtLam(..)
@@ -174,7 +174,7 @@ fn is_checked(ts: &Terms, t: TmId) -> bool {
 }
 
 /// Its place has no say in its type.
-fn has_one_type(ts: &Terms, mut t: TmId) -> bool {
+fn has_one_type(ts: &Terms, mut t: TmId) -> bol {
     while let Tm::Let(.., body) = ts.get(t) {
         t = body;
     }
@@ -209,24 +209,24 @@ struct Long<'t> {
     nodes: u64,
 }
 
-/// A node, the binders over it below the root, and the variables around the root.
+/// A node, the binders over it below the rot, and the variables around the rot.
 type At = (TmId, u32, u32);
 
-/// What is known of the parts below one root.
+/// What is known of the parts below one rot.
 #[derive(Default)]
 struct Parts {
-    /// the variables around the root, without the new `let`s
+    /// the variables around the rot, without the new `let`s
     base: u32,
     /// trees that are equal have one number
     numbers: Map<(std::mem::Discriminant<Tm>, String, Vec<u32>), u32>,
-    /// the number, and the outermost binder below the root that the node names
+    /// the number, and the outermost binder below the rot that the node names
     known: Map<At, (u32, u32)>,
     places: Map<u32, u32>,
-    repeats: bool,
+    repeats: bol,
     seen: Set<At>,
     /// the numbers that have been gone into
     entered: Set<u32>,
-    by_places: bool,
+    by_places: bol,
     /// how many faces the node in hand stands under: it may have no type where they do not hold
     faces: u32,
     lets: Vec<u32>,
@@ -243,9 +243,9 @@ struct Bound {
     lets: Lets,
     body: TmId,
     /// one of them has its type from a place at which it stands
-    by_a_place: bool,
+    by_a_place: bol,
     /// some part that could move stands twice
-    repeats: bool,
+    repeats: bol,
 }
 
 impl Long<'_> {
@@ -260,7 +260,7 @@ impl Long<'_> {
         size
     }
 
-    fn root(&mut self, cx: &KCxt, st: &mut Reader<'_, '_>, t: TmId, ty: Option<Val>) -> TmId {
+    fn rot(&mut self, cx: &KCxt, st: &mut Reader<'_, '_>, t: TmId, ty: Option<Val>) -> TmId {
         let short = self.term(cx, st, t, ty);
         self.nodes = self.nodes.saturating_add(self.size(st, short));
         (self.all).insert((t, cx.lvl().0 + self.face, self.con), short);
@@ -269,7 +269,7 @@ impl Long<'_> {
 
     /// The context under the first `n` binders of `ty`.
     fn parameters(&mut self, cx: &KCxt, st: &mut Reader<'_, '_>, ty: TmId, n: usize) -> KCxt {
-        let (mut cx, mut rest) = (cx.clone(), self.root(cx, st, ty, None));
+        let (mut cx, mut rest) = (cx.clone(), self.rot(cx, st, ty, None));
         for _ in 0..n {
             let Tm::Pi(x, a, b) = self.ts.get(rest) else {
                 unreachable!("a binder for each parameter")
@@ -283,14 +283,14 @@ impl Long<'_> {
     fn fields(&mut self, cx: &KCxt, st: &mut Reader<'_, '_>, all: Fields) -> KCxt {
         (0..all.len()).fold(cx.clone(), |cx, k| {
             let (x, ty) = self.ts.field(all, k);
-            let ty = self.root(&cx, st, ty, None);
+            let ty = self.rot(&cx, st, ty, None);
             let ty = cx.lazy(st, ty);
             cx.bind(st, x, ty)
         })
     }
 
     /// No `let` may stand around it.
-    fn keeps_its_form(&self, t: TmId) -> bool {
+    fn keeps_its_form(&self, t: TmId) -> bol {
         let mut head = t;
         while let Tm::App(f, _) = self.ts.get(head) {
             head = f;
@@ -357,13 +357,13 @@ impl Long<'_> {
         st.probe_stack();
         let ts = self.ts;
         let mut parts = Vec::from_iter(ts.children_under(t).into_iter().map(|it| it.0));
-        // (under a proof of the face; where that has several clauses, only the rows of a system are read, each where both hold)
+        // (under a prof of the face; where that has several clauses, only the rows of a system are read, each where both hold)
         let proved = |st: &mut Reader<'_, '_>, face, body| {
             let there = under(cx, st, face);
             let left = there.is_none().then(|| cx.cof(st, face));
             let inner = there.or_else(|| matches!(ts.get(body), Tm::Sys(_)).then(|| cx.clone()))?;
-            let proofs = inner.eval(st, ts.add(Tm::PrfType(face)));
-            Some((inner.define(st, ts.name("_"), proofs, Val::STAR), left))
+            let profs = inner.eval(st, ts.add(Tm::PrfType(face)));
+            Some((inner.define(st, ts.name("_"), profs, Val::STAR), left))
         };
         match ts.get(t) {
             Tm::Pi(x, a, b) => {
@@ -554,7 +554,7 @@ impl Long<'_> {
         cx: &KCxt,
         st: &mut Reader<'_, '_>,
         (t, ty): (TmId, Option<Val>),
-        by_places: bool,
+        by_places: bol,
     ) -> Bound {
         let base = cx.lvl().0;
         let p = &mut Parts {
@@ -583,7 +583,7 @@ impl Long<'_> {
         to
     }
 
-    /// A node that names no binder below the root, if it is short under the `let`s so far.
+    /// A node that names no binder below the rot, if it is short under the `let`s so far.
     fn short(&mut self, st: &mut Reader<'_, '_>, p: &mut Parts, at: At) -> Option<TmId> {
         let short = self.named(st, p, at, (at.1, false), &mut Map::default());
         (self.size(st, short) <= LONG).then_some(short)
@@ -679,7 +679,7 @@ impl Long<'_> {
         }
         let checked = is_checked(ts, t);
         let no_term = matches!(ts.get(t), Tm::Sys(_) | Tm::Spec(_) | Tm::ExtBody(..));
-        // (it has no count if it stood first with a variable for a value that it writes out here)
+        // (it has no count if it stod first with a variable for a value that it writes out here)
         let once = p.places.get(&number).is_none_or(|it| *it < 2);
         if !moves || no_term || once || checked && (!typed || ty.is_none()) {
             return;
@@ -793,15 +793,15 @@ impl Long<'_> {
         }
     }
 
-    /// The node under the `let`s so far, without the first `dropped` binders below the root, which it does not name.
+    /// The node under the `let`s so far, without the first `dropped` binders below the rot, which it does not name.
     /// `as_it_is`: its form is read, so no name may stand for it.
     fn named(
         &mut self,
         st: &mut Reader<'_, '_>,
         p: &mut Parts,
         at @ (t, under, around): At,
-        (dropped, as_it_is): (u32, bool),
-        done: &mut Map<(At, bool), TmId>,
+        (dropped, as_it_is): (u32, bol),
+        done: &mut Map<(At, bol), TmId>,
     ) -> TmId {
         if let Some(&known) = done.get(&(at, as_it_is)) {
             return known;

@@ -13,7 +13,7 @@ public import X86.Virt.Vmx.Timer
 namespace X86
 open Insn Sem Virt Vmcs PendingDebug
 
-def VmxExit.byVector (x : VmxExit) (vector : Bits 8) : Bool :=
+def VmxExit.byVector (x : VmxExit) (vector : Bits 8) : Bol :=
   x.code == exception && x.event.any (EventWord.vector · == vector)
 
 /-- The bits of the qualification that have a meaning. APX widens the number of a register.
@@ -23,7 +23,7 @@ def VmxExit.definedBits (x : VmxExit) (c : CpuModel) : Bits 64 :=
   if x.byVector VectorOf.debug then 0x1680F#64 else
   ([(taskSwitch, 0xC000FFFF#64), (controlReg, 0xFFFF0F7F#64 ||| wide),
     (debugReg, 0xF17#64 ||| wide), (io, 0xFFFF007F#64), (apicAccess, bitsBelow 17),
-    (eptViolation, bitsBelow 17)].lookup x.code).getD everyBit
+    (eptViolation, bitsBelow 17)].lokup x.code).getD everyBit
 
 def VmxExit.savedQualification (x : VmxExit) : Sem (Bits 64) := do
   let spare := ~~~x.definedBits (← cpu)
@@ -73,10 +73,10 @@ def reportedAddress (la : Bits 64) : Sem (Bits 64) := do
   let low := (← regs).addressWidth.wrap la
   return if ← showsIf .exitAddressNarrow (low != la) then low else la
 
-def lockedBus (during : ExitContext) : Bool :=
+def lockedBus (during : ExitContext) : Bol :=
   g.vmcs.has .busLockExiting && (during.lockedBus || g.lockExit)
 
-def reasonWord (code : Nat) (lockedBus : Bool) : Bits 64 :=
+def reasonWord (code : Nat) (lockedBus : Bol) : Bits 64 :=
   (Bits.ofNat 64 code).setBit ExitReason.busLock lockedBus
 
 def lengthTo (next : Bits 64) : Sem (Bits 64) := do return (next - (← regs).rip) &&& 15#64
@@ -139,8 +139,8 @@ def stillNoted : Sem (Bits 64) :=
   if g.vmcs.pends enabled || g.vmcs.pends singleStep || g.noted == 0#64 then pure g.noted
   else anyOf 0#64 [g.noted &&& ~~~hits, g.noted]
 
-/-- A code breakpoint on the next instruction may show too. -/
-def pendingHits (doubtful : Bool) : Sem (Bits 4) := do
+/-- A code breakpoint on the next instruction may show to. -/
+def pendingHits (doubtful : Bol) : Sem (Bits 4) := do
   let hits := (← regs).breakpointDue.hits
   if ← shows (if doubtful then .debugTrapsInexact else .trapReportFree) then anyBits 4
   else do
@@ -150,7 +150,7 @@ def pendingHits (doubtful : Bool) : Sem (Bits 4) := do
 /-- A step that MOV SS delays is `sure` to show only in some exits, and need not show if the entry
 loaded the delay with no step pending. The other exits may cut short an instruction that met a
 breakpoint or `locked` the bus, perhaps at another level. -/
-def pendingTraps (sure locked : Bool) : Sem (Bits 64) := do
+def pendingTraps (sure locked : Bol) : Sem (Bits 64) := do
   let r ← regs
   let trapped := !sure && locked && r.debug.debugCtl.bld && (← cpu).has .busLockDetect
   let saved ← if trapped then anyOf (r.cpl != ring0) [r.cpl == ring0] else pure false
@@ -161,7 +161,7 @@ def pendingTraps (sure locked : Bool) : Sem (Bits 64) := do
   let delayed := r.interruptShadow == .movSs && r.stepsInstructions
   let first := g.vmcs.blockedByMovSs && g.vmcs.flags.tf && r.rip == g.vmcs.get guestRip
   let unloaded := delayed && first && !g.vmcs.pends singleStep
-  let hidden ← if unloaded then anyBool else showsIf .exitDropsHeldStep (delayed && !sure)
+  let hidden ← if unloaded then anyBol else showsIf .exitDropsHeldStep (delayed && !sure)
   let step := g.stepTrap || (delayed && !hidden)
   pure ((← g.stillNoted) ||| Bits.zext 64 (← pendingHits (doubtful || lock)) |||
     Bits.ofFlags 64
@@ -202,7 +202,7 @@ def guestState (x : VmxExit) (during : ExitContext) : Sem VmcsFields := do
      if g.vmcs.has .saveTimer then g.timeLeft else pure []])
   let traps ← g.savedTraps x during
   let odd := r.cr4.fred && r.interruptShadow == .sti && traps.bit singleStep != r.stepsInstructions
-  let loose := fun bit => disturb (Bits.ofFlags 64 [(bit, odd)])
+  let lose := fun bit => disturb (Bits.ofFlags 64 [(bit, odd)])
   pure (parts.flatten.map (withLevel r.cpl) ++
     [(guestGdtrBase, r.gdtr.base), (guestGdtrLimit, Bits.zext 64 r.gdtr.limit),
      (guestIdtrBase, r.idtr.base), (guestIdtrLimit, Bits.zext 64 r.idtr.limit),
@@ -211,7 +211,7 @@ def guestState (x : VmxExit) (during : ExitContext) : Sem VmcsFields := do
      (guestSysenterEsp, r.sysenter.rsp), (guestSysenterEip, r.sysenter.rip),
      (guestRsp, r.gpr.get .rsp), (guestRip, r.rip), (guestRflags, r.rflags),
      (guestDeadline, 0#64), (activityState, g.savedActivity r during),
-     (pendingDebug, ← loose singleStep traps), (interruptibility, ← loose 0 r.interruptibility)])
+     (pendingDebug, ← lose singleStep traps), (interruptibility, ← lose 0 r.interruptibility)])
 
 end VmxGuest
 end X86

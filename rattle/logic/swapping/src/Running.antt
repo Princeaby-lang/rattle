@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A routine's tree is safe and ends, given its arguments' bytes and the author's proof.
+-- A routine's tree is safe and ends, given its arguments' bytes and the author's prof.
 mod Running {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌
 from RattleAssembly.Calls use
@@ -9,7 +9,7 @@ from RattleAssembly.Calls use
     registers_at, rights_to, saved
 from RattleAssembly.Machine use Instruction, Memory, Runs, Takes, after_label, read, written
 from RattleAssembly.Operations use step_of
-from RattleAssembly.Proofs.Lanes use lane-lt
+from RattleAssembly.Profs.Lanes use lane-lt
 from RattleAssembly.State use Registers, Step, size64, size8
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given, truth
@@ -34,27 +34,27 @@ from RattleSep.Operations.Plain {𝓁} use load_rule, store_rule, trimmed, trimm
 from RattleSep.Operations.Requests {𝓁} use abort_rule
 from RattleSep.Quantifiers use learned
 from RattleSep.Statements.Pointers {𝓁} use bytes_are_apart
-from RattleSep.Triple {𝓁} use bind_rule, choose_rule, frame as with_frame, pure_rule
+from RattleSep.Triple {𝓁} use bind_rule, chose_rule, frame as with_frame, pure_rule
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, assoc, assoc', first, forget, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use for_any₀, strengthen
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use for_any₀, strengthen
 from RattleSwapping.Bytes {𝓁} use SpelledAt, fnumbers, numbers_at
 from RattleSwapping.Entries {𝓁} use
     AllClear, AreLeft, EachLent, HasEnded, IsClear, IsSeenIn, Lent, Matches, Slot, a_place,
     a_scalar, area_of, as_equal, is_covered, pieces_in, same_floats
 from RattleSwapping.Reading use Alike
-from RattleTrees.Node use choose, fault, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use again, iterate_unfold, pure-bind, trigger-bind
+from RattleTrees.Node use chose, fault, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use again, iterate_unfold, pure-bind, trigger-bind
 from RattleTrees.Tree use iterate, node, trigger, ◌>>=◌ as followed_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTriples.Rule {𝓁} use Claim, Code
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use all_below, all_below_of_forall, eqb, leb, of_all_below
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use all_below, all_below_of_forall, eqb, leb, of_all_below
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -62,7 +62,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## The machine
 
-any_area : (test : Area → Bool)
+any_area : (test : Area → Bol)
     → test (area 0 size8 0 false) ≡ false
     → (areas : List Area) (k : ℕ) → test (area_at areas k) ≡ true
     → any test areas ≡ true
@@ -133,7 +133,7 @@ mod _ (code : List Instruction) (areas : List Area) where
   has_end (Runs.jumps later) = let it = has_end later in (suc it.0, it.1, it.2, it.3)
   has_end (Runs.branches {n} {rest} {s} {m} _ tests later) =
       let it = has_end later in
-      let after = λ (o : Option Bool). going_on (run_for it.0) (
+      let after = λ (o : Option Bol). going_on (run_for it.0) (
         bind o λ b. some (inl
             (record { rest = cond b (after_label n code) rest; registers = s; memory = m }))) in
       (suc it.0, it.1, ap after tests ∙ it.2, it.3)
@@ -175,7 +175,7 @@ fheld now (a_place it ∷ rest) =
 abbrev pub as_found : Lent → Memory
 as_found it = it.memory
 
--- The machine is deterministic, so its one run has every outcome that a proof gives it.
+-- The machine is deterministic, so its one run has every outcome that a prof gives it.
 pub record Outcome (code : List Instruction) (slots : List Slot) (type : Concrete) (v : MirValue)
     : Type 0 where
   pub registers : Registers
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         as_tree (sym (trigger-bind {E = Op ⊕ Call} (inl (on_memory o)) next))
           (bind_rule next (with_frame F rule) rest)
 
-    checking : {P : Assertion} {Q : MirValue → Assertion} (holds : Bool) (next : Code MirValue)
+    checking : {P : Assertion} {Q : MirValue → Assertion} (holds : Bol) (next : Code MirValue)
         → (holds ≡ true → Triple c P next Q)
         → Triple c P (or_overflow holds next) Q
     checking true _ rest = rest refl
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ] in
         let Rest = held as_found rest ∗ F in
         let Φ = λ (z : SpelledAt p size own). bytes_at (share_of it) p size z.0 in
-        strengthen (assoc _ _ _ ⨾ for_each_beside Φ Rest λ z. choosing (λ y. Φ y ∗ Rest) z itself) (
+        strengthen (assoc _ _ _ ⨾ for_each_beside Φ Rest λ z. chosing (λ y. Φ y ∗ Rest) z itself) (
           for_each_of {Φ = λ z. Φ z ∗ Rest} λ z.
             accessing (load p size 1) _ (load_rule (share_of it) p size 1 z.0 omega) λ answer.
               strengthen (for_each_beside _ Rest λ (is : trimmed size z.0 ≡ answer). give is) (
@@ -347,7 +347,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       subst (λ x. own x % 256 ≡ m x % 256) {x = p.address + (a - p.address)} {y = a}
                         (omega only from_start)
                         (each (a - p.address) (omega only (from_start, to_end))) in
-                    strengthen (mono (choosing Φ z itself) itself ⨾ rotate _ _ _) (
+                    strengthen (mono (chosing Φ z itself) itself ⨾ rotate _ _ _) (
                       reads m next rest (at_first it ∗ F) λ others.
                         strengthen (rotate _ _ _ ⨾ assoc' _ _ _)
                           (later (subst (λ x. Alike p.address size x m) is_own seen, others)))))
@@ -362,7 +362,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     writes {Q} old m next (a_place it ∷ rest) F later =
         let p = it.place.start in
         let size = extent it.place in
-        let here = λ (b : Bool) (now : Memory).
+        let here = λ (b : Bol) (now : Memory).
           numbers_at (cond b whole it.share) p size (cond b now it.memory) in
         let others = writing m (places_in (pieces_in rest)) next in
         let Rest = held old rest ∗ F in
@@ -379,14 +379,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     | false ↦ λ goes. goes
                     | true ↦ λ goes.
                         let Φ = λ (z : SpelledAt p size (old it)). bytes_at whole p size z.0 in
-                        strengthen (for_each_beside Φ Rest λ z. choosing (λ y. Φ y ∗ Rest) z itself)
+                        strengthen (for_each_beside Φ Rest λ z. chosing (λ y. Φ y ∗ Rest) z itself)
                           (for_each_of {Φ = λ z. Φ z ∗ Rest} λ z.
                             accessing access (λ _. others)
                               (store_rule p size 1 z.0 (bytes_from m p.address) omega)
                               λ _.
                                 strengthen
                                   (mono
-                                    (choosing
+                                    (chosing
                                       (λ (y : SpelledAt p size m). bytes_at whole p size y.0)
                                       (bytes_from m p.address, λ _ _. refl) itself)
                                     itself)
@@ -398,13 +398,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               writes old m next rest (here it.place.is_writable m ∗ F)
                 (strengthen (rotate _ _ _ ⨾ assoc' _ _ _) later))))
 
-    loops :
+    lops :
         (code : List Instruction) (areas : List Area) (P : Assertion) (last : Registers × Memory)
         (steps : ℕ) (now : Running)
         → run_for code areas steps now ≡ some last
         → Triple c P (iterate (round code areas) now) λ it. given (last ≡ it) P
-    loops _ _ _ last zero _ clash = absurd (none-ne-some last clash)
-    loops code areas P last (suc steps) now ends =
+    lops _ _ _ last zero _ clash = absurd (none-ne-some last clash)
+    lops code areas P last (suc steps) now ends =
         let body = round code areas in
         let Q = λ (it : Registers × Memory). given (last ≡ it) P in
         as_tree (iterate_unfold body now) (
@@ -415,7 +415,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   | none ↦ λ clash. absurd (none-ne-some last clash)
                   | some (inl next) ↦ λ later.
                       as_tree (pure-bind (inl next) (again body))
-                        (choose_rule _ _ λ _. loops code areas P last steps next later)
+                        (chose_rule _ _ λ _. lops code areas P last steps next later)
                   | some (inr it) ↦ λ same.
                       as_tree (pure-bind (inr it) (again body))
                         (strengthen (give (sym (some-injective it last same))) (pure_rule it Q))
@@ -481,12 +481,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   ∙ all_same kept in
                 let P = held (λ _. entry.memory) slots ∗ emp in
                 let leaves = leaving code (pieces_in slots) type entry in
-                bind_rule leaves (loops code areas P last steps start is_last) λ it.
+                bind_rule leaves (lops code areas P last steps start is_last) λ it.
                   for_each_of λ (same : last ≡ it).
                     subst (λ x. Triple c P (leaves x) Post) same
                       (writes (λ _. entry.memory) last.1 _ slots emp
                         (as_tree (λ i. or_fault (cond (saves i) (is_result i) none))
-                          (strengthen (first _ ⨾ choosing _ outcome itself)
+                          (strengthen (first _ ⨾ chosing _ outcome itself)
                             (pure_rule call.value Post)))))
 
       pub routine_runs :
@@ -498,13 +498,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let few : leb (floats_in (pieces_in slots)) 8 ≡ true =
             grind only (same_floats slots call.arguments call.matches, call.computes.floats_fit) in
           let chosen : Code MirValue = node (
-            choose ω λ general. node (
-              choose ω λ vectors. node (
-                choose ω λ memory.
+            chose ω λ general. node (
+              chose ω λ vectors. node (
+                chose ω λ memory.
                   from_entry code (pieces_in slots) type (entry_of general vectors memory)))) in
           as_tree (λ i. cond (few i) chosen (node fault))
             (strengthen (learned _ (are_clear slots)) (
-              for_each_of λ (clear : AllClear slots). choose_rule ω _ λ general.
-                choose_rule ω _ λ vectors.
-                  choose_rule ω _
+              for_each_of λ (clear : AllClear slots). chose_rule ω _ λ general.
+                chose_rule ω _ λ vectors.
+                  chose_rule ω _
                     λ memory. strengthen alone (from_any_entry clear general vectors memory)))

@@ -14,7 +14,7 @@ from Rattle.to_mid.specs.Internal.Control.Overlays use AreGone
 from Rattle.to_mid.specs.Internal.Existing use named_by_place
 from Rattle.to_mid.specs.Internal.Shaped use lacked_by
 from Rattle.to_mid.specs.Internal.Slots use
-    fixed, is_lent_in, is_rooted_in, is_spare_in, is_special_in
+    fixed, is_lent_in, is_roted_in, is_spare_in, is_special_in
 from Rattle.to_mid.specs.Internal.Statements use loans_in, target_of
 from Rattle.to_mid.types use
     function-Lowering as Lowering, shared-spots-lent-Built as Built,
@@ -22,7 +22,7 @@ from Rattle.to_mid.types use
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -49,7 +49,7 @@ lent_in (Usage.Store _ source) = source
 abbrev pub IsUsage : Lowering → Usage → Type 0
 IsUsage pass usage = is_lent_in (fixed pass) (lent_in usage) ≡ true
 
-abbrev pub place_is_read : (is_open : ℕ → Bool) → Usage → Bool
+abbrev pub place_is_read : (is_open : ℕ → Bol) → Usage → Bol
 place_is_read is_open (Usage.Load _ from) = place_is_closed is_open (place_of from)
 place_is_read is_open (Usage.Store to _) = place_is_closed is_open (place_of to)
 place_is_read _ _ = true
@@ -58,9 +58,9 @@ abbrev pub WritesNoneLent : Lowering → Mir.Statement → Type 0
 WritesNoneLent pass statement =
     (local : ℕ) → target_of statement ≡ some local → is_special_in (fixed pass) local ≡ false
 
-abbrev pub WritesNoRoot : Lowering → Mir.Statement → Type 0
-WritesNoRoot pass statement =
-    (local : ℕ) → target_of statement ≡ some local → is_rooted_in (fixed pass) local ≡ false
+abbrev pub WritesNoRot : Lowering → Mir.Statement → Type 0
+WritesNoRot pass statement =
+    (local : ℕ) → target_of statement ≡ some local → is_roted_in (fixed pass) local ≡ false
 
 -- All but the field at `lent`, counting from `index`.
 abbrev pub AreSizedFrom : Layouts → (lent index : ℕ) → List Operand → Type 0
@@ -73,7 +73,7 @@ pub record IsBuilt (pass : Lowering) (built : Built) : Type 0 where
   pub is_field : get_elem? built.fields built.index ≡ some (Operand.Copy built.lent)
   pub are_sized : AreSizedFrom pass.layouts.now built.index 0 built.fields
 
-abbrev pub AreClosedFrom : (is_open : ℕ → Bool) (lent index : ℕ) → List Operand → Type 0
+abbrev pub AreClosedFrom : (is_open : ℕ → Bol) (lent index : ℕ) → List Operand → Type 0
 AreClosedFrom _ _ _ [] = Unit
 AreClosedFrom is_open lent index (first ∷ rest) =
     (¬ (index ≡ lent) → is_closed is_open (operand_of first) ≡ true)
@@ -83,14 +83,14 @@ AreClosedFrom is_open lent index (first ∷ rest) =
 abbrev pub AreReadFrom : Lowering → (lent index : ℕ) → List Operand → Type 0
 AreReadFrom pass lent index fields =
     AreSizedFrom pass.layouts.now lent index fields
-    × ((is_gone : ℕ → Bool) → AreGone pass is_gone → AreClosedFrom is_gone lent index fields)
+    × ((is_gone : ℕ → Bol) → AreGone pass is_gone → AreClosedFrom is_gone lent index fields)
 
 pub record CanBuild (pass : Lowering) (rvalue : Mir.Rvalue) (place : Mir.Place) (built : Built)
     : Type 0 where
   pub is_built : IsBuilt pass built
   pub stated : Mir.Ty
   pub is_value : rvalue ≡ Mir.construct stated built.variant (map operand_of built.fields)
-  pub reads : (is_gone : ℕ → Bool)
+  pub reads : (is_gone : ℕ → Bol)
       → AreGone pass is_gone
       → (place_is_closed is_gone place ≡ true) × AreClosedFrom is_gone built.index 0 built.fields
 

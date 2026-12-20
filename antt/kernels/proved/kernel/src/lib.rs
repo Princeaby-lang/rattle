@@ -3,7 +3,7 @@
 
 //! The rules of the proved kernel, in the Rust that Charon and Aeneas translate (docs/kernel/proved.md).
 #![forbid(unsafe_code)]
-// Clippy's advice here is a slice or a method of std. The proof is written over the vectors and the plain operations.
+// Clippy's advice here is a slice or a method of std. The prof is written over the vectors and the plain operations.
 #![allow(
     clippy::implicit_saturating_sub,
     clippy::len_zero,
@@ -34,7 +34,7 @@ pub mod prelude {
     pub use crate::tag::*;
     pub use crate::{advice, knot};
     pub use store::{
-        T, aux, closed, has_params, kid, lasting, len, loose, marks, mask, none, same, tag, top,
+        T, aux, closed, has_params, kid, lasting, len, lose, marks, mask, none, same, tag, top,
         weight,
     };
 }

@@ -9,7 +9,7 @@ mod narrowing;
 mod recipes;
 mod steps;
 
-ghost { from Rattle.expand.specs.Composed use Avoids, IsAt, IsBeside, TookLines };
+ghost { from Rattle.expand.specs.Composed use Avoids, IsAt, IsBeside, TokLines };
 ghost { from Rattle.expand_theory.specs.Expanded use Expanded };
 ghost { from Rattle.expand_theory.specs.Running use Filled, Tabled };
 ghost { from Rattle.mid.specs.Graph use graph };
@@ -51,7 +51,7 @@ fn line_at(f: &Func, row: u32) -> Option<Line>
     }
 }
 
-fn avoids(word: Operand, dst: Reg) -> bool
+fn avoids(word: Operand, dst: Reg) -> bol
     ensures { T result → Avoids word dst }
 {
     match word {
@@ -80,7 +80,7 @@ fn line_beside(f: &Func, low: Line, row: u32, end: u32) -> Option<Line>
     }
 }
 
-fn is_low_half(f: &Func, reg: Reg) -> bool
+fn is_low_half(f: &Func, reg: Reg) -> bol
     requires { Sized f.now }
 {
     (reg.id as usize) < REGS && f.classes[reg.id as usize] == Class::Low
@@ -97,7 +97,7 @@ fn compose_at(f: &Func, out: &mut Func, first: u32, end: u32, set: &LaneSet) -> 
         × (first < end)
         × (end ≤ f.now.ninsts)
     }
-    ensures { Sized out.new × TookLines f.now out.old out.new first end result }
+    ensures { Sized out.new × TokLines f.now out.old out.new first end result }
 {
     let Some(low) = line_at(f, first) else {
         return 0;
@@ -153,7 +153,7 @@ fn block(f: &Func, label: Label, out: &mut Func, set: &LaneSet)
 }
 
 /// Whether `compose` would change a line.
-pub fn is_wanted(f: &Func, set: &LaneSet) -> bool
+pub fn is_wanted(f: &Func, set: &LaneSet) -> bol
     requires { Sized f.now }
 {
     for row in 0..f.ninsts {
@@ -167,7 +167,7 @@ pub fn is_wanted(f: &Func, set: &LaneSet) -> bool
 }
 
 /// Writes `f` to `out`, with such lines composed. Returns whether `out` is whole.
-pub fn compose(f: &Func, out: &mut Func, set: &LaneSet) -> bool
+pub fn compose(f: &Func, out: &mut Func, set: &LaneSet) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {

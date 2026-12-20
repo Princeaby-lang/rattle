@@ -16,16 +16,16 @@ def Sem.setFred (f : Fred → Fred) (r : Regs) : Regs := { r with fred := f r.fr
 
 def Regs.fredSsp (r : Regs) (level : StackLevel) : Bits 64 :=
   let own := [(1#2, r.fred.ssp1), (2#2, r.fred.ssp2), (3#2, r.fred.ssp3)]
-  (own.lookup level).getD (r.cet.plSsp.get ring0)
+  (own.lokup level).getD (r.cet.plSsp.get ring0)
 
 /-- The bits of DR6 for `cause` alone. -/
-def DebugCause.alone (cause : DebugCause) (hits : Bits 4) (busLock : Bool) : Bits 64 :=
+def DebugCause.alone (cause : DebugCause) (hits : Bits 4) (busLock : Bol) : Bits 64 :=
   let d := cause.record (.ofBits 0#64) hits
   Bits.zext 64 d.hits ||| Bits.ofFlags 64 [(11, busLock), (13, d.bd), (14, d.bs)]
 
 namespace Fred
 
-def isCall : Interrupt → Bool
+def isCall : Interrupt → Bol
   | .software .interrupt _ | .software .systemCall _ => true
   | _ => false
 
@@ -47,17 +47,17 @@ def eventData : Interrupt → Sem (Bits 64)
 
 /-- Whether the frame records the delay after STI. SDM 3A 8.3.2.1 and 8.3.5 agree only on
 hardware exceptions. -/
-def followsSti (e : Interrupt) (nested : Bool) : Sem Bool := do
+def followsSti (e : Interrupt) (nested : Bol) : Sem Bol := do
   if (← startRegs).interruptShadow != .sti then pure false
   else if (e.kind == .hardwareException && !nested) || (← regs).virt.injected.isSome then pure true
   else if e.isNmi then usually .fredDropsStiDelay true
-  else anyBool
+  else anyBol
 
-def marksNestedException (r : Regs) (e : Interrupt) (nested : Bool) : Bool :=
+def marksNestedException (r : Regs) (e : Interrupt) (nested : Bol) : Bol :=
   nested && (!e.isDoubleFault || r.virt.injected.isSome)
 
 /-- The bits saved above SS. The length is zero unless an instruction asked for the event. -/
-def eventInfo (e : Interrupt) (nested delayed : Bool) : Sem (Bits 48) := do
+def eventInfo (e : Interrupt) (nested delayed : Bol) : Sem (Bits 48) := do
   let r ← regs
   let length := Bits.zext 4 (r.rip - (← startRegs).rip)
   let origin := Bits.ofFlags 8 [(5, r.in64BitMode), (6, marksNestedException r e nested)]
@@ -67,10 +67,10 @@ def eventInfo (e : Interrupt) (nested delayed : Bool) : Sem (Bits 48) := do
 /-- The bits saved above CS. -/
 def kernelInfo (r : Regs) : Bits 48 :=
   if r.inUserMode then 0#48
-  else Bits.zext 48 (Bits.ofBool 1 r.awaitsEndbranch ++ r.fred.config.level)
+  else Bits.zext 48 (Bits.ofBol 1 r.awaitsEndbranch ++ r.fred.config.level)
 
 /-- The level of the stack to switch to, if any. -/
-def newStack (r : Regs) (e : Interrupt) (nested : Bool) : Option StackLevel :=
+def newStack (r : Regs) (e : Interrupt) (nested : Bol) : Option StackLevel :=
   let level := r.fred.eventLevel e
   if r.inUserMode then some (if nested || e.isDoubleFault then level else 0#2)
   else if Bits.ult r.fred.config.level level then some level
@@ -85,11 +85,11 @@ def stackTop (r : Regs) : Option StackLevel → Bits 64
 def switchShadow (e : Interrupt) : Option StackLevel → Sem Unit
   | some level => do
     let ssp := (← regs).fredSsp level
-    when (ssp.bit 2) do raise (.generalProtection ⟨.none, e.setsExt && (← anyBool)⟩)
+    when (ssp.bit 2) do raise (.generalProtection ⟨.none, e.setsExt && (← anyBol)⟩)
     setSsp ssp
   | none => do when (← regs).fred.config.skipsSlot (addSsp (-8#64))
 
-def saveShadow (old : Regs) (external : Bool) : Sem Unit :=
+def saveShadow (old : Regs) (external : Bol) : Sem Unit :=
   if old.inUserMode then saveUserSsp old
   else onFault (pushShadowFrame old (kernelInfo old) false) fun e => raise (e.withExternal external)
 

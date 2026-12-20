@@ -51,15 +51,15 @@ from RattleLists.Cases use by_test
 use RattleLists.Elements as Lists
 from RattleLists.Elements use is_below
 from RattleLists.Members use in_parts
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-take, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-may_go_in : (b : Builder) (is_float : Bool) (taken : Taken) (value : ℕ)
+may_go_in : (b : Builder) (is_float : Bol) (taken : Taken) (value : ℕ)
     → let slot = slot_op Kind.Outgoing (next_slot (wanted is_float) taken) in
       AreFine b
       → taken.stack < 2 ^ 28
@@ -70,11 +70,11 @@ may_go_in b is_float taken value fine few side =
     may_follow b _ (side.is_there, grind_qf only any, grind_qf only any)
       (grind_qf only few, grind_qf only side.side, grind_qf only) (grind_qf only)
 
-abbrev pub is_float_way : Passing → Bool
+abbrev pub is_float_way : Passing → Bol
 is_float_way Passing.Float = true
 is_float_way _ = false
 
-abbrev SidedIs : (old new : Lowerer) (value : ℕ) → Datum → (suits : Bool) (word : ℕ) → Type 1
+abbrev SidedIs : (old new : Lowerer) (value : ℕ) → Datum → (suits : Bol) (word : ℕ) → Type 1
 SidedIs old new value own suits word =
     (suits ≡ true → (new ≡ old) × (word ≡ value))
     × (suits ≡ false
@@ -176,7 +176,7 @@ mod _ (old new last : Lowerer) (before middle after : Slots) (outer inner : ℕ)
       → IsNext before middle Kind.Outgoing (is_float_way way) slot
       → (before.stack < 2 ^ 28) × (middle.stack < 2 ^ 28)
       → IsReady old new outer inner way own slot word
-      → (supported : Bool)
+      → (supported : Bol)
       → Stages old (record sent { is_supported = supported }) before middle outer inner way own
   one_word way is_one next (few, still_few) ready supported =
       let op = record slot { a = word } in
@@ -222,7 +222,7 @@ mod _ (old new last : Lowerer) (before middle after : Slots) (outer inner : ℕ)
       → (before.stack + 1 < 2 ^ 28 + 1) × (after.stack < 2 ^ 28)
       → IsReady old new outer inner Passing.TwoWords own slot word
       → (IsWord new (word_at new own 1) → IsRenewed new later (word_at new own 1) other)
-      → (supported : Bool)
+      → (supported : Bol)
       → Stages old
           (record later {
             outgoing =
@@ -308,7 +308,7 @@ mod _ (old new last : Lowerer) (before middle after : Slots) (outer inner : ℕ)
 
 pub stages :
     (old first sided later last : Lowerer) (before middle after : Slots) (outer inner : ℕ)
-    (way : Passing) (own : Datum) (slot : Op) (value word other : ℕ) (supported : Bool)
+    (way : Passing) (own : Datum) (slot : Op) (value word other : ℕ) (supported : Bol)
     → IsFit old.b × IsArgument old own way × ¬ (way ≡ Passing.Nothing)
     → (before.stack < 2 ^ 28) × (after.stack < 2 ^ 28)
     → FirstIs old first outer inner way own value
@@ -376,7 +376,7 @@ second_keeps _ _ _ _ _ _ passes = rw passes.0
 -- ## All of them
 
 described-snoc :
-    (by_descriptor : Bool) (image : ℕ → Mir.Bytes) (first : ℕ) (done : List (Datum × Passing))
+    (by_descriptor : Bol) (image : ℕ → Mir.Bytes) (first : ℕ) (done : List (Datum × Passing))
     (last : Datum × Passing)
     → described by_descriptor image first (done ++ [ last ])
       ≡ described by_descriptor image first done
@@ -387,7 +387,7 @@ described-snoc by_descriptor image first (_ ∷ rest) last =
     rw (same, described-snoc by_descriptor image (suc first) rest last)
 
 ways-described :
-    (by_descriptor : Bool) (image : ℕ → Mir.Bytes) (first : ℕ) (done : List (Datum × Passing))
+    (by_descriptor : Bol) (image : ℕ → Mir.Bytes) (first : ℕ) (done : List (Datum × Passing))
     → map (λ (argument : Argument). argument.way) (described by_descriptor image first done)
       ≡ ways_for by_descriptor done
 ways-described _ _ _ [] = refl
@@ -407,7 +407,7 @@ slots_then _ [] _ _ _ same late = rw same at late
 slots_then first (_ ∷ rest) late second third (is_float, key, more) then =
     (is_float, key, slots_then (take_next (wanted is_float) first) rest late second third more then)
 
-pub stages_none : (old : Lowerer) (by_descriptor : Bool) (slots : Slots)
+pub stages_none : (old : Lowerer) (by_descriptor : Bol) (slots : Slots)
     → (slots ≡ record { words = 0; floats = 0; stack = 0 }) × HasScope old
     → IsStaging old
         (record old { arguments = []; outgoing = [] })
@@ -455,7 +455,7 @@ inner_further it _ _ _ extends (is_inner, starts) = record {
 }
 
 pub stages_more :
-    (old l new : Lowerer) (by_descriptor : Bool) (index : ℕ) (before after : Slots)
+    (old l new : Lowerer) (by_descriptor : Bol) (index : ℕ) (before after : Slots)
     (outer inner : ℕ) (own : Datum) (way : Passing)
     → IsFit old.b × AreArguments old by_descriptor
     → get_elem? old.arguments index ≡ some (own, way)
@@ -548,7 +548,7 @@ stages_more old l new by_descriptor index before after outer inner own way (fit,
     })
 
 pub stages_all :
-    {old l : Lowerer} {by_descriptor : Bool} {done : List (Datum × Passing)} {inner : ℕ}
+    {old l : Lowerer} {by_descriptor : Bol} {done : List (Datum × Passing)} {inner : ℕ}
     → StagesAll old l by_descriptor done inner
     → StagesAll old (record l { arguments = [] }) by_descriptor done inner
 stages_all all = record {
@@ -560,7 +560,7 @@ stages_all all = record {
   runs = runs_listing _ refl (all.runs.writes.extends.words, omega only) all.runs;
 }
 
-pub suits_its_way : (by_descriptor : Bool) (own : Datum) (way : Passing)
+pub suits_its_way : (by_descriptor : Bol) (own : Datum) (way : Passing)
     → (by_descriptor ≡ false → Suits way own.ty)
     → Suits (way_for by_descriptor (own, way)) own.ty
 suits_its_way true _ _ _ = inr (inr refl)

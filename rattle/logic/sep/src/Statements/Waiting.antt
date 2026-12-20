@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The script step for a MIR loop that waits for another thread.
+-- The script step for a MIR lop that waits for another thread.
 mod Waiting {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Prim.Native.String use String
@@ -9,25 +9,25 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌�
 from RattleAssertions.Quantifiers use exists
 from RattleDenotation.Denotation use after_iteration, run_body
 from RattleDenotation.Expressions use Locals
-from RattleLanguage.Syntax use Body, loop
+from RattleLanguage.Syntax use Body, lop
 from RattleLanguage.Types use Declarations
 from RattleSep.Statements.Control {𝓁} use
     Activation, Cut, Executes, Knows, Position, Result, Stack, about, before_body, context_for,
-    executing, execution_laws, from_settled, in_loop, lifted, post_of, resume, same_code, settled,
+    executing, execution_laws, from_settled, in_lop, lifted, post_of, resume, same_code, settled,
     to_go_on, to_run
-from RattleSep.Statements.Loops use absorb, iterate-bind
+from RattleSep.Statements.Lops use absorb, iterate-bind
 from RattleSep.Statements.Rules {𝓁} use HasValues, knows_fewer
 from RattleSep.Statements.Steps {𝓁} use After, At, Invariant, keeping, taken_out, worth_keeping
 from RattleSep.Statements.Symbolic use Assigned, untouched_by, with_types
 from RattleSep.Triple {𝓁} use Descends, credit_rule, every_next, waiting_post, waiting_rule
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepMilestones {𝓁} use excused_beside
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Proof, held, others, taken
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepMilestones {𝓁} use excused_beside
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Prof, held, others, taken
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from RattleTrees.Tree use iterate, pure, ◌>>=◌
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Milestones {𝓁} use credit, excused, heard
@@ -92,14 +92,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         exists λ (z : (g : I.Ghost) × (stage_at I own g ≡ stage) × Knows (locals_at g) l).
           I.holds z.0 ∗ held kept
 
-    abbrev inside_loop : I.Ghost → News → Stack
-    inside_loop g news = in_loop (waiting_cut I own X g news rest kept) s
+    abbrev inside_lop : I.Ghost → News → Stack
+    inside_lop g news = in_lop (waiting_cut I own X g news rest kept) s
 
     abbrev round_post : Stage → News → Locals ⊎ Result s → Assertion
     round_post = waiting_post X.claim in_stage Later (λ stage. stage.1) (post_of X s)
 
     round_ends : (g : I.Ghost) (news : News) (r : Locals ⊎ Result s)
-        → post_of X (inside_loop g news) r ⊢ round_post (stage_at I own g) news r
+        → post_of X (inside_lop g news) r ⊢ round_post (stage_at I own g) news r
     round_ends g news (inr r) = itself
     round_ends g news (inl l) = for_each λ z. by_ending z.0 z.1 z.2
       where
@@ -114,19 +114,19 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   × Knows (locals_at k) l).
                 I.holds z.0 ∗ held kept)
               (h, refl, knows)
-            ⨾ choosing _ (stage_at I own h, less) itself
+            ⨾ chosing _ (stage_at I own h, less) itself
             ⨾ on_left _
         by_ending (staying h) equal knows =
-            excused_beside _ _ _ _ _ (choosing _ (h, equal, knows) itself) ⨾ on_right _
+            excused_beside _ _ _ _ _ (chosing _ (h, equal, knows) itself) ⨾ on_right _
 
     waiting_statement_rule : (A : Assigned)
         → ((g : I.Ghost) (news : News)
             → Executes X
                 (heard news ∗ I.holds g ∗ held kept)
                 (locals_at g)
-                (settled to_go_on (before_body body (inside_loop g news))))
+                (settled to_go_on (before_body body (inside_lop g news))))
         → (g : I.Ghost) → HasValues A (locals_at g)
-        → Executes X (I.holds g ∗ held kept) A (about (to_run (loop body)) s)
+        → Executes X (I.holds g ∗ held kept) A (about (to_run (lop body)) s)
     waiting_statement_rule A each g e = record {
       it = λ begun l knows _.
           let run = run_body (context_for X.frame) X.frame.locals body in
@@ -144,51 +144,51 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                               pure-bind (after_iteration flow) (absorb (resume X.frame s)) j)
                         i)
                     l)
-            (strengthen (choosing _ (g, refl, knows_fewer (locals_at g) e knows) itself) (
+            (strengthen (chosing _ (g, refl, knows_fewer (locals_at g) e knows) itself) (
               waiting_rule X.claim in_stage Later (λ stage. stage.1) (post_of X s) round
                 (λ stage news now.
-                  strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. choosing _ z (comm _ _)) (
+                  strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. chosing _ z (comm _ _)) (
                     from_each
                       {Φ = λ (z : (h : I.Ghost) × (stage_at I own h ≡ stage)
                           × Knows (locals_at h) now).
                         heard news ∗ I.holds z.0 ∗ held kept}
                       λ z.
                         weaken
-                          ((from_settled to_go_on (before_body body (inside_loop z.0 news))
+                          ((from_settled to_go_on (before_body body (inside_lop z.0 news))
                               (each z.0 news)).it
                             begun now z.2 tt)
                           λ r. round_ends z.0 news r ⨾ along (λ x. round_post x news r) z.1))
                 (stage_at I own g) (stages_end (suc (I.size g)) (stage_at I own g) omega) l));
     }
 
-  -- As `looping`. Each round also gets the hypothesis "news", and waits for its ghost's milestone.
+  -- As `loping`. Each round also gets the hypothesis "news", and waits for its ghost's milestone.
   pub waiting_for :
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {body : Body} (I : Invariant)
       (own : I.Ghost → Patience) (g : I.Ghost) (ins : List String) (out : String)
-      → HasValues A (with_types X.frame (I.locals g) ++ untouched_by (loop body) A)
+      → HasValues A (with_types X.frame (I.locals g) ++ untouched_by (lop body) A)
       → taken ins Γ ⊢ I.holds g
       → ((z : I.Ghost × News)
           → After X
               (("news", heard z.1) ∷ (out, I.holds z.0) ∷ worth_keeping (others ins Γ))
-              (with_types X.frame (I.locals z.0) ++ untouched_by (loop body) A)
+              (with_types X.frame (I.locals z.0) ++ untouched_by (lop body) A)
               (before_body body (
-                in_loop
+                in_lop
                   (waiting_cut I own X z.0 z.1
-                    (untouched_by (loop body) A)
+                    (untouched_by (lop body) A)
                     (worth_keeping (others ins Γ)))
                   s)))
-      → At X Γ A (loop body) s
+      → At X Γ A (lop body) s
   waiting_for {X} {Γ} {A} {s} {body} I own g ins out same_locals e each = record {
     it =
-        (execution_laws X).weaken _ _ (A, about (to_run (loop body)) s)
+        (execution_laws X).weaken _ _ (A, about (to_run (lop body)) s)
           (taken_out ins Γ ⨾ mono e (keeping (others ins Γ)))
-          (waiting_statement_rule X s body I own (untouched_by (loop body) A)
+          (waiting_statement_rule X s body I own (untouched_by (lop body) A)
             (worth_keeping (others ins Γ)) A (λ h news. (each (h, news)).it) g same_locals);
   }
 
   pub with_a_credit : {X : Activation} {Γ : Hypotheses} {g : Assigned × Position} (out : String)
-      → ((i : ℕ) → Proof (executing X) ((out, credit i) ∷ Γ) g)
-      → Proof (executing X) Γ g
+      → ((i : ℕ) → Prof (executing X) ((out, credit i) ∷ Γ) g)
+      → Prof (executing X) Γ g
   with_a_credit {Γ} out next = record {
     it =
         lifted {I = Lift {0, 𝓁 + 1} ℕ} {Φ = λ i. credit i.lower ∗ held Γ}

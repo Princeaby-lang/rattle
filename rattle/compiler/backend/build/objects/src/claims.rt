@@ -6,13 +6,13 @@
 ghost { from Rattle.specializer.specs.Shelves use AllAre, IsOwn };
 ghost { from Rattle.std_lemmas.specs.Maps use contains };
 ghost { from RattleLemmas.Tests use IsTrue };
-ghost { from native.Bool use eqb as nat_eq };
+ghost { from native.Bol use eqb as nat_eq };
 
 use base::ItemId;
 use mir::PackedFunction;
 use specializer::{Library, Locks};
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBol, Ordering};
 
 type Identities = HashMap<ItemId, (Usage, Identity)>;
 
@@ -32,7 +32,7 @@ pub enum Identity {
 }
 
 impl Identity {
-    fn is_same(&self, other: &Identity) -> bool {
+    fn is_same(&self, other: &Identity) -> bol {
         match (self, other) {
             (Identity::Number(one), Identity::Number(two)) => one == two,
             (Identity::Description(one), Identity::Description(two)) => one.is_same(two),
@@ -102,23 +102,23 @@ pub struct Claims<'a> {
     optional: HashSet<ItemId>,
     referred: Locks<HashSet<ItemId>>,
     instances: Locks<Identities>,
-    /// It is `None` unless what is made now is to be kept too.
+    /// It is `None` unless what is made now is to be kept to.
     kept: Option<&'a Instances>,
     /// With one thread, one specializer hands out every instance.
-    pub has_one_source: bool,
-    has_declared: AtomicBool,
+    pub has_one_source: bol,
+    has_declared: AtomicBol,
     ghost are_own: { (id : ℕ) → IsTrue (contains nat_eq optional id) → IsOwn library.now id },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Usage {
     Called,
-    /// It needs a thunk too, so one that was only called is compiled again.
+    /// It needs a thunk to, so one that was only called is compiled again.
     Declared,
 }
 
 impl Usage {
-    pub fn is_declared(self) -> bool {
+    pub fn is_declared(self) -> bol {
         self == Usage::Declared
     }
 }
@@ -132,15 +132,15 @@ pub enum Claim {
 }
 
 impl<'a> Claims<'a> {
-    pub fn new(library: &'a Library<'a, 'a>, roots: &[ItemId], threads: usize) -> Self {
+    pub fn new(library: &'a Library<'a, 'a>, rots: &[ItemId], threads: usize) -> Self {
         Claims {
             library,
-            optional: own_but(library, roots),
+            optional: own_but(library, rots),
             referred: Locks::new(threads),
             instances: Locks::new(threads),
             kept: None,
             has_one_source: threads == 1,
-            has_declared: AtomicBool::new(false),
+            has_declared: AtomicBol::new(false),
         }
     }
 
@@ -148,11 +148,11 @@ impl<'a> Claims<'a> {
         self.has_declared.store(true, Ordering::Relaxed);
     }
 
-    pub fn has_declared(&self) -> bool {
+    pub fn has_declared(&self) -> bol {
         self.has_declared.load(Ordering::Relaxed)
     }
 
-    /// For a crate, whose items are all roots or kept.
+    /// For a crate, whose items are all rots or kept.
     pub fn beside(library: &'a Library<'a, 'a>, kept: &'a Instances, threads: usize) -> Self {
         Claims {
             library,
@@ -161,12 +161,12 @@ impl<'a> Claims<'a> {
             instances: Locks::new(threads),
             kept: Some(kept),
             has_one_source: false,
-            has_declared: AtomicBool::new(false),
+            has_declared: AtomicBol::new(false),
         }
     }
 
     #[total]
-    pub fn keeps(&self) -> bool {
+    pub fn keeps(&self) -> bol {
         self.kept.is_some()
     }
 
@@ -194,14 +194,14 @@ impl<'a> Claims<'a> {
     }
 }
 
-fn own_but(library: &Library<'_, '_>, roots: &[ItemId]) -> HashSet<ItemId>
+fn own_but(library: &Library<'_, '_>, rots: &[ItemId]) -> HashSet<ItemId>
     ensures { (id : ℕ) → IsTrue (contains nat_eq result id) → IsOwn library.now id }
 {
     let mut left = HashSet::with_capacity(library.own_ids().len());
     'all: for &id in library.own_ids() {
         left.insert(id);
     }
-    'roots: for id in roots {
+    'rots: for id in rots {
         left.remove(id);
     }
     left

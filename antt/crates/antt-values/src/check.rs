@@ -47,7 +47,7 @@ pub struct RefusedBy {
     /// a pretype that stands for a term, and its depth
     pub pretype: Option<(Tm, u32)>,
     /// the premise is one of the type that the text carries
-    pub carried: bool,
+    pub carried: bol,
     /// of a λ under `behind` others: the domain that asks for another binder
     pub domain: Val,
     /// two parts of a system of types, by their numbers, whose sorts differ: each a level, or none for a pretype
@@ -95,7 +95,7 @@ pub(crate) fn named_later(
     tele: &[Tm],
     after: &[Tm],
     mut free: impl FnMut(Tm) -> BitSet,
-) -> Vec<bool> {
+) -> Vec<bol> {
     let mut named = vec![false; tele.len()];
     let after = after.iter().map(|t| (tele.len(), t));
     for (k, &t) in tele.iter().enumerate().chain(after) {
@@ -109,7 +109,7 @@ pub(crate) fn binder_for(terms: &term::Terms, dom: Tm) -> Binder {
     match terms.node(dom) {
         Node::Interval => Binder::Dim,
         Node::CofSort => Binder::Cof,
-        Node::PrfSort(phi) => Binder::Proof(phi),
+        Node::PrfSort(phi) => Binder::Prof(phi),
         _ => Binder::Term,
     }
 }
@@ -144,8 +144,8 @@ impl<'h> Machine<'h> {
         };
         let [values, types] = [cx.env.list, cx.tys].map(|it| self.entries_from(it, from));
         for (v, ty) in values.into_iter().zip(types) {
-            let proof = self.kind_of(ty) == Some(Kind::ProofSort);
-            inner = self.ck_define(inner, if proof { Val::STAR } else { ty }, v);
+            let prof = self.kind_of(ty) == Some(Kind::ProfSort);
+            inner = self.ck_define(inner, if prof { Val::STAR } else { ty }, v);
         }
         self.slot(usize::MAX).set(cx.env.list.0);
         let (mark, answer) = (self.sp, rule(self, inner));
@@ -208,13 +208,13 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         phi: Val,
-        reads: &[(Tm, bool)],
+        reads: &[(Tm, bol)],
         mut premise: impl FnMut(&mut Self, Cx, Subst) -> Res,
     ) -> Res {
         let (terms, top, clauses) = (self.terms, cx.env.top, self.clauses(phi));
-        let wide = |&(t, bound): &(Tm, bool)| match terms.flags(t) & term::FUZZY {
+        let wide = |&(t, bound): &(Tm, bol)| match terms.flags(t) & term::FUZZY {
             0 => 0,
-            _ => terms.loose(t) as usize - usize::from(bound),
+            _ => terms.lose(t) as usize - usize::from(bound),
         };
         let all_from = top - reads.iter().map(wide).max().unwrap_or(0);
         let exact = reads
@@ -247,11 +247,11 @@ impl<'h> Machine<'h> {
                 inner.faces = self.mk(Kind::Entry, 1, [cx.faces, s.word, Val::nat(top as u64)]);
                 inner.changed = first.min(cx.changed);
             }
-            let root = Val(self.slot(usize::MAX).get());
-            let moved = self.subst(root, s);
+            let rot = Val(self.slot(usize::MAX).get());
+            let moved = self.subst(rot, s);
             self.slot(usize::MAX).set(moved.0);
             premise(self, inner, s)?;
-            self.slot(usize::MAX).set(root.0);
+            self.slot(usize::MAX).set(rot.0);
             for (k, [ty, value]) in old {
                 self.entries[k].ty = ty;
                 self.slot(k).set(value.0);
@@ -265,7 +265,7 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         phi: Tm,
-        reads: &[(Tm, bool)],
+        reads: &[(Tm, bol)],
         premise: impl FnMut(&mut Self, Cx, Subst) -> Res,
     ) -> Res {
         let phi = self.atomic(cx.env, phi);
@@ -278,7 +278,7 @@ impl<'h> Machine<'h> {
         &mut self,
         cx: Cx,
         rows: &[[Tm; N]],
-        (bound, more): (bool, Tm),
+        (bound, more): (bol, Tm),
         mut premise: impl FnMut(&mut Self, Cx, Subst, [Tm; N], [Tm; N]) -> Res,
     ) -> Res {
         let faces = Vec::from_iter(rows.iter().map(|row| self.atomic(cx.env, row[0])));
@@ -549,7 +549,7 @@ impl<'h> Machine<'h> {
                     level = self.with_level(level, dom);
                     let a = self.eval(cx.env, a);
                     (cx, t) = (self.ck_assume(cx, a).0, b);
-                    if self.terms.loose(t) == 0 {
+                    if self.terms.lose(t) == 0 {
                         break;
                     }
                 }
@@ -662,7 +662,7 @@ impl<'h> Machine<'h> {
     pub fn small_levels(&self, t: Tm) -> Res {
         let all = (self.terms.levels_at(t)).map_or(&[][..], |it| self.terms.levels(it));
         let small = |&l: &Level| self.terms.level_constant(l) <= MAX_WRITTEN;
-        want(all.iter().all(small), "LevelTooLarge")
+        want(all.iter().all(small), "LevelToLarge")
     }
 
     fn infer(&mut self, cx: Cx, t: Tm) -> Res<Val> {
@@ -709,7 +709,7 @@ impl<'h> Machine<'h> {
         };
         for (k, &a) in args.iter().enumerate() {
             let behind = (args.len() - k) as u32;
-            let (dom, cod) = loop {
+            let (dom, cod) = lop {
                 if let Node::Pi(dom, cod) = self.terms.node(ty) {
                     break (dom, cod);
                 }
@@ -814,7 +814,7 @@ impl<'h> Machine<'h> {
         Ok(match self.terms.node(t) {
             Node::Proj(r, label) => self.infer_proj(cx, r, label)?,
             Node::Type(l) => {
-                want(self.terms.level_constant(l) <= MAX_WRITTEN, "LevelTooLarge")?;
+                want(self.terms.level_constant(l) <= MAX_WRITTEN, "LevelToLarge")?;
                 let l = self.level_succ(l);
                 self.universe_at(l)
             }
@@ -885,12 +885,12 @@ impl<'h> Machine<'h> {
     fn check_form(&mut self, mut cx: Cx, mut t: Tm, ty: Val) -> Res {
         let mark = self.sp;
         match self.terms.node(t) {
-            Node::Lam(Binder::Proof(written), body) => {
+            Node::Lam(Binder::Prof(written), body) => {
                 let ty = self.former(ty);
                 want(ty.tag() == Tag::Pi, "ExpectedFunction")?;
                 let dom = self.pi_dom(ty);
                 want(
-                    self.kind_of(dom) == Some(Kind::ProofSort),
+                    self.kind_of(dom) == Some(Kind::ProfSort),
                     "ExpectedFunction",
                 )?;
                 let written = self.atomic(cx.env, written);
@@ -906,7 +906,7 @@ impl<'h> Machine<'h> {
                 while let (Node::Lam(binder, body), Node::Pi(dom, cod)) =
                     (self.terms.node(t), self.terms.node(pi))
                 {
-                    if let Binder::Proof(_) = binder {
+                    if let Binder::Prof(_) = binder {
                         break;
                     }
                     let fits = want(binder == binder_for(self.terms, dom), "ExpectedFunction");
@@ -975,7 +975,7 @@ impl<'h> Machine<'h> {
         terms: &[Tm],
         mut env: Env,
         tele: &[Tm],
-        named: &[bool],
+        named: &[bol],
     ) -> Res<Env> {
         assert!(terms.len() == tele.len());
         for (k, ((&t, &a), &named)) in terms.iter().zip(tele).zip(named).enumerate() {
@@ -1076,7 +1076,7 @@ impl<'h> Machine<'h> {
         let level = self.kan_type(cx, a)?;
         // (theory.md, section 5: the bound reaches this level, which no text writes)
         let writable = self.terms.level_constant(level) <= MAX_WRITTEN;
-        want(writable, "LevelTooLarge")?;
+        want(writable, "LevelToLarge")?;
         let universe = self.universe_at(level);
         let held = self.tubes(cx, r, universe, rows, a);
         self.notes(held, |it| it.carried = true)?;
@@ -1109,7 +1109,7 @@ impl<'h> Machine<'h> {
         Ok(match terms.node(t) {
             Node::Ext(n, family, faces) => {
                 let own =
-                    |f: &[Tm; 2]| terms.loose(f[0]) <= n && terms.flags(f[0]) & term::SYM == 0;
+                    |f: &[Tm; 2]| terms.lose(f[0]) <= n && terms.flags(f[0]) & term::SYM == 0;
                 want(faces.iter().all(own), "ExtBoundaryScope")?;
                 let cx = self.assume_dims(cx, n);
                 let level = self.kan_type(cx, family)?;

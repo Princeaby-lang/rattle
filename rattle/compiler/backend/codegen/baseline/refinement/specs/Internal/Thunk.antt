@@ -31,9 +31,9 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use FunctionId, Term, TermIndex, Ty, named_term
 from RattleTables.Requests use Home, in_argument, term_request
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -72,7 +72,7 @@ DeliverR11 (word_slot register) = Is (Mov (word_register register) (Reg R11))
 DeliverR11 (float_slot register) = Is (ToXmm (float_register register) R11)
 DeliverR11 (stack_slot place) = StoreWord (above Rsp (8 * place)) R11
 
-abbrev pub is_named_term : Option Term → Bool
+abbrev pub is_named_term : Option Term → Bol
 is_named_term (some (named_term _ _)) = true
 is_named_term _ = false
 
@@ -133,7 +133,7 @@ IsSafe [] = Unit
 IsSafe (first ∷ rest) =
     (first.source < 6 × IsRegister first.slot) × Every (Spares first) rest × IsSafe rest
 
-abbrev pub goes_down : (source : ℕ) → Slot → Bool
+abbrev pub goes_down : (source : ℕ) → Slot → Bol
 goes_down source (word_slot target) = ltb target source
 goes_down _ _ = true
 
@@ -160,7 +160,7 @@ mod _ (plan : Plan) where
   abbrev pub parameter_total : ℕ
   parameter_total = length plan.f.parameters
 
-  abbrev pub is_named : TermIndex → Bool
+  abbrev pub is_named : TermIndex → Bol
   is_named term =
       leb plan.f.generics.parameter_count term
       && is_named_term (get_elem? plan.f.generics.terms (term - plan.f.generics.parameter_count))
@@ -181,7 +181,7 @@ mod _ (plan : Plan) where
   returning = returning_of (repr_of plan.shapes plan.f.result)
 
   -- Both ways pass an argument alike.
-  abbrev pub is_alike : Repr → Bool
+  abbrev pub is_alike : Repr → Bol
   is_alike (scalar_repr (a_float _)) = false
   is_alike (scalar_repr _) = true
   is_alike (fixed_repr size _) = not (leb size 16)
@@ -275,7 +275,7 @@ mod _ (plan : Plan) where
   DescriptorServes (ty ∷ rest) =
       NeedsOnlyArguments (conversion_of (repr_of plan.shapes ty)) × DescriptorServes rest
 
-  abbrev pub FindOwnTable : FunctionId → (instantiates : Bool) → Fragment
+  abbrev pub FindOwnTable : FunctionId → (instantiates : Bol) → Fragment
   FindOwnTable id true = Given (0 < term_count plan) (Instantiate plan id)
   FindOwnTable _ false =
       Given
@@ -308,7 +308,7 @@ mod _ (plan : Plan) where
   HaveReprs [] = Unit
   HaveReprs (ty ∷ rest) = (¬ (repr_of plan.shapes ty ≡ no_repr)) × HaveReprs rest
 
-  abbrev pub FullThunk : FunctionId → (instantiates : Bool) → Fragment
+  abbrev pub FullThunk : FunctionId → (instantiates : Bol) → Fragment
   FullThunk id instantiates =
       OpenFrame thunk_plan
       ▹ SaveWords
@@ -340,7 +340,7 @@ mod _ (plan : Plan) where
           × Every (λ (way : Way). IsFixed way.0) (map way_of plan.f.parameters))
         (Either (JumpingThunk id) (CallingThunk id))
 
-  abbrev pub WrittenThunk : FunctionId → (instantiates : Bool) → Fragment
+  abbrev pub WrittenThunk : FunctionId → (instantiates : Bol) → Fragment
   WrittenThunk id instantiates = Either (FullThunk id instantiates) (ShortThunk id)
 
   abbrev pub WaysAgree : Type 0
@@ -353,7 +353,7 @@ mod _ (plan : Plan) where
   abbrev pub EmptyThunk : FunctionId → Fragment
   EmptyThunk id = Given WaysAgree λ at from _. at.image.address (Symbol.Function id) ≡ from
 
-  abbrev pub ThunkCode : FunctionId → (instantiates : Bool) → Fragment
+  abbrev pub ThunkCode : FunctionId → (instantiates : Bol) → Fragment
   ThunkCode id instantiates at from to =
       EmptyThunk id at from to
       ⊎ (HaveReprs (plan.f.result ∷ plan.f.parameters) × WrittenThunk id instantiates at from to)

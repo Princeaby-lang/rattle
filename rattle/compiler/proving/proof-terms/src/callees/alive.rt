@@ -21,13 +21,13 @@ const NOT_DECLARED: &str =
     "this use of the allocator or a thread local, which may be gone when the declared function is called. Its `total_if` can ask for it with `AreAlive`";
 
 impl<'a> Builder<'a> {
-    /// A proof that it is alive throughout the function, if that needs nothing of the author.
+    /// A prof that it is alive throughout the function, if that needs nothing of the author.
     pub(crate) fn alive_at_entry(&mut self, wanted: &FullName) -> Option<Expr<'a>> {
         let x = self.exprs;
         if statements::is_main(self.own.item().get()) {
             Some(x.call("alive_in_main", &[x.the("entry"), x.refl()]))
-        } else if let Some(proof) = self.by_declared_order(wanted) {
-            Some(proof)
+        } else if let Some(prof) = self.by_declared_order(wanted) {
+            Some(prof)
         } else if !self.is_total() && self.destroyed.is_none() {
             Some(x.call("alive_if_partial", &[x.the("entry"), self.never_total()]))
         } else if self.own.item().get().is_linked() {
@@ -37,18 +37,18 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A proof that it is alive for this call.
+    /// A prof that it is alive for this call.
     pub(crate) fn finds_alive(&mut self, wanted: &FullName) -> Result<Expr<'a>, Unsupported> {
-        Ok(if let Some(proof) = self.alive_at_entry(wanted) {
-            self.exprs.call("alive_for_calls", &[proof])
+        Ok(if let Some(prof) = self.alive_at_entry(wanted) {
+            self.exprs.call("alive_for_calls", &[prof])
         } else if self.destroyed.is_none() && !self.own.summary().states_alive() {
             // Any other function's contract asks for what its body needs.
             if self.own.item().get().is_linked() {
                 return self.unsupported(NOT_DECLARED);
             }
             return Err(self.flawed(Flaw::NoConstraint));
-        } else if let Some(proof) = self.assume_alive(wanted) {
-            proof
+        } else if let Some(prof) = self.assume_alive(wanted) {
+            prof
         } else {
             return self.unsupported(UNKNOWN);
         })
@@ -71,18 +71,18 @@ impl<'a> Builder<'a> {
             let alive = self.state.this_call.typed.field(x, "alive");
             let claim = Typed::apply(x, x.library("IsEverything"), &[alive]);
             let required = x.the("required");
-            let proof = if self.does_io() {
+            let prof = if self.does_io() {
                 x.field(x.lowered(x.field(required, "0")), "2")
             } else {
                 x.field(x.lowered(required), "1")
             };
-            self.add_fact(entry, "", claim, proof);
+            self.add_fact(entry, "", claim, prof);
         }
         for local in summaries.asked_by(self.own.item().id()) {
-            if let Some(proof) = self.by_declared_order(local) {
+            if let Some(prof) = self.by_declared_order(local) {
                 let claim = self.are_alive(&[self.import(&stage_of(local), &[])]);
                 let name = format!("{}-{}", local.first(), name_of(local));
-                self.add_fact(entry, &name, claim, x.field(proof, "it"));
+                self.add_fact(entry, &name, claim, x.field(prof, "it"));
             }
         }
     }
@@ -184,11 +184,11 @@ impl<'a> Builder<'a> {
         }
 
         let mut next = 0usize;
-        while let Some(&(local, proof)) = alive.get(next) {
+        while let Some(&(local, prof)) = alive.get(next) {
             if local.id() == wanted.id() {
-                return Some(proof);
+                return Some(prof);
             }
-            self.add_used(local, x.library("alive_by_use"), proof, &mut alive);
+            self.add_used(local, x.library("alive_by_use"), prof, &mut alive);
             next = next.saturating_add(1);
         }
         None
@@ -216,7 +216,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether all of `lower` may outlast `upper`. The stage of another crate's private item isn't known here.
-    fn may_be_below(&self, lower: &[FullName], upper: &FullName) -> bool {
+    fn may_be_below(&self, lower: &[FullName], upper: &FullName) -> bol {
         let items = self.plan.items();
         for it in lower {
             if let (Some(low), Some(high)) = (items.find(it.id()), items.find(upper.id()))
@@ -232,7 +232,7 @@ impl<'a> Builder<'a> {
         &self,
         user: &FullName,
         rule: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
         alive: &mut Vec<(&'a FullName, Expr<'a>)>,
     ) {
         let x = self.exprs;
@@ -242,7 +242,7 @@ impl<'a> Builder<'a> {
                     self.import(&stage_of(used), &[]),
                     self.import(&stage_of(user), &[]),
                     self.import(&use_of(user, used), &[]),
-                    proof,
+                    prof,
                 ];
                 alive.push((used, x.apply(rule, &arguments)));
             }

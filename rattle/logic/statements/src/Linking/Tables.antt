@@ -10,8 +10,8 @@ from RattleDescriptions.Crate {𝓁} use Every
 from RattleGenerated.Tables {𝓁} use Table, above, entries, fork, leaf
 from RattleGuarantees.Index use tagged
 from RattleStatements.Linking.Finding {𝓁} use IfFound, each_wanted, every_apart, every_joined
-from native.Bool use eqb, ltb
-from std.Bool use false, true
+from native.Bol use eqb, ltb
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use subst, ◌≡◌
@@ -33,26 +33,26 @@ mod _ {ℓ} {X : Type ℓ} (key : X → ℕ) where
     | false ↦ with_key wanted rest
   ]
 
-  abbrev pub look_up : (wanted : ℕ) → Table X → Option X
-  look_up wanted table = with_key wanted (leaf_for (wanted % tagged 0 1) table)
+  abbrev pub lok_up : (wanted : ℕ) → Table X → Option X
+  lok_up wanted table = with_key wanted (leaf_for (wanted % tagged 0 1) table)
 
   abbrev pub table_with : (wanted : ℕ) → List (Table X) → Table X
   table_with _ [] = leaf []
-  table_with wanted (table ∷ rest) = elim (look_up wanted table) [
+  table_with wanted (table ∷ rest) = elim (lok_up wanted table) [
     | some _ ↦ table
     | none ↦ table_with wanted rest
   ]
 
   -- The table that had the last one is tried first, so a crate lists its imports crate by crate.
-  abbrev pub look_up_all : List (Table X) → List X → (last : Table X) → List (Option X)
-  look_up_all _ [] _ = []
-  look_up_all tables (one ∷ rest) last =
+  abbrev pub lok_up_all : List (Table X) → List X → (last : Table X) → List (Option X)
+  lok_up_all _ [] _ = []
+  lok_up_all tables (one ∷ rest) last =
       let table = table_with (key one) (last ∷ tables) in
-      look_up (key one) table ∷ look_up_all tables rest table
+      lok_up (key one) table ∷ lok_up_all tables rest table
 
   -- `refl` proves it.
   abbrev pub AreFoundIn : List (Table X) → List X → Type ℓ
-  AreFoundIn tables wanted = look_up_all tables wanted (leaf []) ≡ map some wanted
+  AreFoundIn tables wanted = lok_up_all tables wanted (leaf []) ≡ map some wanted
 
 mod _ {ℓ κ} {X : Type ℓ} (key : X → ℕ) (P : X → Type κ) where
   abbrev Throughout : Table X → Type κ
@@ -86,7 +86,7 @@ mod _ {ℓ κ} {X : Type ℓ} (key : X → ℕ) (P : X → Type κ) where
       → Throughout (table_with key wanted tables)
   in_table_with _ [] _ = tt
   in_table_with wanted (table ∷ rest) each =
-      elim (look_up key wanted table)
+      elim (lok_up key wanted table)
         as (λ found.
           Throughout (elim found [ some _ ↦ table | none ↦ table_with key wanted rest ])) [
             | some _ ↦ each.0
@@ -96,7 +96,7 @@ mod _ {ℓ κ} {X : Type ℓ} (key : X → ℕ) (P : X → Type κ) where
   each_answer : (tables : List (Table X))
       → Every Throughout tables
       → (wanted : List X) (last : Table X) → Throughout last
-      → Every (IfFound P) (look_up_all key tables wanted last)
+      → Every (IfFound P) (lok_up_all key tables wanted last)
   each_answer _ _ [] _ _ = tt
   each_answer tables each (one ∷ rest) last in_last =
       let table = table_with key (key one) (last ∷ tables) in

@@ -4,7 +4,7 @@
 //! Lemke's dual simplex method in exact arithmetic, with Gomory's lexicographic rule: the least point at which rows hold over the
 //! fractions, or a clash. Points are ordered by their last variable first, so the earliest variables carry what has to be carried.
 //!
-//! A *column* is a variable, or from `vars` on the value of a row. Only basic variables have a line in the tableau: a row is looked at
+//! A *column* is a variable, or from `vars` on the value of a row. Only basic variables have a line in the tableau: a row is loked at
 //! when one of its variables has moved, and taken in when it fails. So a row that never fails costs next to nothing.
 
 use super::Constraint;
@@ -20,7 +20,7 @@ pub const STEP: u64 = 256;
 pub const TURN: u64 = 64;
 const PRODUCT: u64 = 8;
 const NONE: u32 = u32::MAX;
-/// From so many doubtful rows on, their order is looked to.
+/// From so many doubtful rows on, their order is loked to.
 const MANY: usize = 24;
 
 pub struct Stop;
@@ -151,7 +151,7 @@ impl Line {
             && let Some((_, k)) = self.a.get(parts.len())
         {
             work.product(k, &g)?;
-            let part = k.div_floor(&g);
+            let part = k.div_flor(&g);
             if work.times(&g, &part)? == *k {
                 parts.push(part);
             } else {
@@ -193,10 +193,10 @@ pub struct Tableau<'a> {
     named_in: Vec<u32>,
     /// the given rows that may fail: the lightest first, and of those the one that asks most
     doubtful: BinaryHeap<Reverse<(u32, i128, u32)>>,
-    is_doubtful: Vec<bool>,
+    is_doubtful: Vec<bol>,
     /// rows that wait for one that moves a variable of theirs, and of each row whether it has waited
     waiting: Vec<usize>,
-    has_waited: Vec<bool>,
+    has_waited: Vec<bol>,
     /// The equations that were taken in. They have no column, since they stay at 0: a clash finds their factors from `steps`.
     equations: Vec<usize>,
     steps: Vec<Step>,
@@ -329,7 +329,7 @@ impl<'a> Tableau<'a> {
         Ok((n, d))
     }
 
-    pub fn is_a_fraction(&self, a: &[(usize, Int)], work: &mut Work) -> Go<bool> {
+    pub fn is_a_fraction(&self, a: &[(usize, Int)], work: &mut Work) -> Go<bol> {
         let broken = |it: &&(usize, Int)| self.line(it.0).is_some_and(|it| !it.d.is_one());
         work.pay(a.len() as u64)?;
         let a = Vec::from_iter(a.iter().filter(broken).cloned());
@@ -338,7 +338,7 @@ impl<'a> Tableau<'a> {
     }
 
     /// If the row fails: whether its value has to rise.
-    fn fails(&self, i: usize, work: &mut Work) -> Go<Option<bool>> {
+    fn fails(&self, i: usize, work: &mut Work) -> Go<Option<bol>> {
         let row = self.row(i);
         let n = self.value(&row.c, &row.a, work)?.0;
         Ok((n.is_neg() || row.eq && n.is_pos()).then_some(n.is_neg()))
@@ -346,7 +346,7 @@ impl<'a> Tableau<'a> {
 
     /// A failing inequality that may raise a variable which works against this row. To take it first keeps the lines of a chain from being
     /// written again at each link.
-    fn before(&mut self, i: usize, up: bool, work: &mut Work) -> Go<Option<(usize, bool)>> {
+    fn before(&mut self, i: usize, up: bol, work: &mut Work) -> Go<Option<(usize, bol)>> {
         if self.doubtful.len() < MANY
             || i >= self.given.len()
             || std::mem::replace(&mut self.has_waited[i], true)
@@ -378,7 +378,7 @@ impl<'a> Tableau<'a> {
             return Ok(Some(self.taken_out(k)));
         }
         let mut more = 0;
-        let i = loop {
+        let i = lop {
             let next = self.waiting.pop().map(|i| Reverse((0, 0, i as u32)));
             let mut i = match next.or_else(|| self.doubtful.pop()) {
                 Some(Reverse((.., i))) => {
@@ -426,12 +426,12 @@ impl<'a> Tableau<'a> {
             work.pay(4 * (rows.len() + self.basis.len()) as u64)?;
             // (how far it can go, as a fraction, and the column that stops it)
             let mut least: Option<(Int, Int, usize)> = None;
-            let mut stops = |room: Int, rate: Int, column, work: &mut Work| {
-                let sooner = match &least {
-                    Some((n, d, _)) => work.times(&room, d)? < work.times(n, &rate)?,
+            let mut stops = |rom: Int, rate: Int, column, work: &mut Work| {
+                let soner = match &least {
+                    Some((n, d, _)) => work.times(&rom, d)? < work.times(n, &rate)?,
                     None => true,
                 };
-                least = sooner.then_some((room, rate, column)).or(least.take());
+                least = soner.then_some((rom, rate, column)).or(least.take());
                 Ok(())
             };
             for (x, line) in &self.basis {
@@ -444,9 +444,9 @@ impl<'a> Tableau<'a> {
                 let own = at(&row.a, into).unwrap_or(&Int::ZERO);
                 let (slope, d) = self.along(own, &row.a, Some(into), work)?;
                 if slope.is_neg() || row.eq && slope.is_pos() {
-                    let (room, e) = self.value(&row.c, &row.a, work)?;
-                    let (room, rate) = (work.times(&room, &d)?, work.times(&slope.abs(), &e)?);
-                    stops(room, rate, self.vars + i, work)?;
+                    let (rom, e) = self.value(&row.c, &row.a, work)?;
+                    let (rom, rate) = (work.times(&rom, &d)?, work.times(&slope.abs(), &e)?);
+                    stops(rom, rate, self.vars + i, work)?;
                 }
             }
             let Some((.., out)) = least else {
@@ -499,7 +499,7 @@ impl<'a> Tableau<'a> {
         Line { d, c, a }.lowest(work)
     }
 
-    fn is_fixed(&self, column: usize) -> bool {
+    fn is_fixed(&self, column: usize) -> bol {
         column >= self.vars && self.row(column - self.vars).eq
     }
 

@@ -3,7 +3,7 @@
 -- Authors: Sébastien Gouëzel
 -- Modified by Anthropic, 2026-12-13
 --
--- # Extended charts in smooth manifolds
+-- # Extended charts in smoth manifolds
 --
 -- In a C^n manifold with corners with the model `I` on `(E, H)`, the charts take values in the
 -- model space `H`. However, we also need to use extended charts taking values in the model vector
@@ -17,15 +17,15 @@
 -- * `ext_chart_at I x`: the extended chart at `x`, obtained by composing the `chart_at H x` with
 --   `I`. Since the target is in general not open, this is not an open partial homeomorphism in
 --   general, but we register them as `PartialEquiv`s.
--- * `ModelWithCorners.extend_coord_change I e e'`: the change of extended charts `PartialEquiv.symm
+-- * `ModelWithCorners.extend_cord_change I e e'`: the change of extended charts `PartialEquiv.symm
 --   (OpenPartialHomeomorph.extend e I) ≫ₚ OpenPartialHomeomorph.extend e' I`.
 --
 -- ## Main results
 --
--- * `ModelWithCorners.ContDiffOn-extend_coord_change`: if `f` and `f'` lie in the maximal atlas on
---   `M`, `ModelWithCorners.extend_coord_change I f f'` is Cⁿ on its source
+-- * `ModelWithCorners.ContDiffOn-extend_cord_change`: if `f` and `f'` lie in the maximal atlas on
+--   `M`, `ModelWithCorners.extend_cord_change I f f'` is Cⁿ on its source
 --
--- * `ContDiffOn.ext_coord_change`: for `x x' : M`, the coordinate change
+-- * `ContDiffOn.ext_cord_change`: for `x x' : M`, the cordinate change
 --   `PartialEquiv.symm (ext_chart_at I x') ≫ₚ ext_chart_at I x` is continuous on its source
 --
 -- * `Manifold.locally_compact_of_FiniteDimensional`: a finite-dimensional manifold
@@ -152,7 +152,7 @@ mod IsCompact where
 pub mod IsOpen where
   pub from mathlib.Topology.Closure.IsOpen use interior, interior-eq
   pub from mathlib.Topology.Continuous.IsOpen use preimage
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 mod LeftInvOn where
   pub from mathlib.Data.Set.Function.LeftInvOn use eq_on, mono
@@ -210,7 +210,7 @@ mod Set where
       forall_mem-image, image-comp, image_mono, preimage-comp, preimage-univ, subset-preimage-image
   pub from mathlib.Data.Set.Operations.Set use
       mem-compl_iff, mem-image_of_mem, mem-preimage, mem-range, range
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use union-compl_self
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use union-compl_self
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, image, inter
   unfoldable pub from mathlib.Data.Set.Operations.Set use prod
 
@@ -648,8 +648,8 @@ pub mod OpenPartialHomeomorph where
     extend-preimage-mem-nhds_of_mem-nhds_within hx hs =
         Filter.mem-map.0 (rw (← map-extend-nhds f hx) at hs)
 
-    -- Technical lemma ensuring that the preimage under an extended chart of a neighborhood of a
-    -- point in the source is a neighborhood of the preimage, within a set.
+    -- Technical lemma ensuring that the preimage under an extended chart of a neighborhod of a
+    -- point in the source is a neighborhod of the preimage, within a set.
     pub extend-preimage-mem-nhds_within :
         {s t : Set M} {x : M} (h : x ∈ f.source) (ht : t ∈ 𝓝⟨ s ⟩ x)
         → (PartialEquiv.symm (extend f I)).to_fun ⁻¹' t
@@ -707,34 +707,34 @@ pub mod ModelWithCorners where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄
       ⦃tM : TopologicalSpace M⦄ where
     -- The change of charts from `e` to `e'` in the model vector space `E`.
-    abbrev pub extend_coord_change :
+    abbrev pub extend_cord_change :
         (I : ModelWithCorners 𝕜 E H) (e e' : OpenPartialHomeomorph M H) → PartialEquiv E E
-    extend_coord_change I e e' =
+    extend_cord_change I e e' =
         PartialEquiv.symm (OpenPartialHomeomorph.extend e I) ≫ₚ OpenPartialHomeomorph.extend e' I
 
-    pub extend_coord_change_symm : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
-        → PartialEquiv.symm (extend_coord_change I e e') ≡ extend_coord_change I e' e
+    pub extend_cord_change_symm : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
+        → PartialEquiv.symm (extend_cord_change I e e') ≡ extend_cord_change I e' e
     unfolding PartialEquiv.symm PartialEquiv.trans PartialEquiv.trans'
-    extend_coord_change_symm = refl
+    extend_cord_change_symm = refl
 
-    pub extend_coord_change-source : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
-        → (extend_coord_change I e e').source
+    pub extend_cord_change-source : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
+        → (extend_cord_change I e e').source
           ≡ to_fun' I '' (OpenPartialHomeomorph.symm e ≫ₕ e').source
     unfolding symm OpenPartialHomeomorph.IsImage.restr OpenPartialHomeomorph.restr_open
         OpenPartialHomeomorph.symm OpenPartialHomeomorph.to_fun' OpenPartialHomeomorph.trans
         OpenPartialHomeomorph.trans' PartialEquiv.restr PartialEquiv.symm PartialEquiv.trans
         PartialEquiv.trans' PartialHomeomorph.symm Set Set.inter ◌∈ᵖ◌
-    extend_coord_change-source {I} {e} {e'} =
+    extend_cord_change-source {I} {e} {e'} =
         rw (OpenPartialHomeomorph.extend-source e', OpenPartialHomeomorph.extend-target e,
             image-eq I, Set.inter_right_comm _ (Set.range (to_fun' I)) _)
           unfold OpenPartialHomeomorph.extend in refl
 
-    pub extend_coord_change-target : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
-        → (extend_coord_change I e e').target
+    pub extend_cord_change-target : {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
+        → (extend_cord_change I e e').target
           ≡ to_fun' I '' (OpenPartialHomeomorph.symm e ≫ₕ e').target
     unfolding OpenPartialHomeomorph.symm OpenPartialHomeomorph.trans OpenPartialHomeomorph.trans'
         PartialEquiv.trans PartialEquiv.trans' PartialHomeomorph.symm
-    extend_coord_change-target = extend_coord_change-source
+    extend_cord_change-target = extend_cord_change-source
 
 pub mod OpenPartialHomeomorph where
   pub extend-image-source-inter {ℓ κ μ ν} :
@@ -743,10 +743,10 @@ pub mod OpenPartialHomeomorph where
       ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄
       (f f' : OpenPartialHomeomorph M H) {I : ModelWithCorners 𝕜 E H}
       → (extend f I).to_fun '' (f.source ∩ f'.source)
-        ≡ (ModelWithCorners.extend_coord_change I f f').source
+        ≡ (ModelWithCorners.extend_cord_change I f f').source
   unfolding symm PartialEquiv.symm PartialHomeomorph.symm
   extend-image-source-inter f f' =
-      rw ModelWithCorners.extend_coord_change-source
+      rw ModelWithCorners.extend_cord_change-source
         (simp extend-coe (simp Set.image-comp (rw trans_source'')))
 
 pub mod ModelWithCorners where
@@ -754,115 +754,115 @@ pub mod ModelWithCorners where
       ⦃cM : Coded M⦄ {H : Type ν} ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄
       ⦃tM : TopologicalSpace M⦄ where
-    pub extend_coord_change-source-mem-nhds_within :
+    pub extend_cord_change-source-mem-nhds_within :
         {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H} {x : E}
-        (hx : x ∈ (extend_coord_change I e e').source)
-        → (extend_coord_change I e e').source ∈ 𝓝⟨ Set.range (to_fun' I) ⟩ x
+        (hx : x ∈ (extend_cord_change I e e').source)
+        → (extend_cord_change I e e').source ∈ 𝓝⟨ Set.range (to_fun' I) ⟩ x
     unfolding Set.Unwrapᵖ Set.image ◌∈ᵖ◌
-    extend_coord_change-source-mem-nhds_within {I} {e} {e'} hx = rw extend_coord_change-source (
-        obtain (out_ex (rw extend_coord_change-source at hx)) λ y hy. rw (← out_eq (hy ⬝₁)) (
+    extend_cord_change-source-mem-nhds_within {I} {e} {e'} hx = rw extend_cord_change-source (
+        obtain (out_ex (rw extend_cord_change-source at hx)) λ y hy. rw (← out_eq (hy ⬝₁)) (
           image-mem-nhds_within I (
             IsOpen.mem-nhds
               (OpenPartialHomeomorph.IsOpen-source (OpenPartialHomeomorph.symm e ≫ₕ e')) (hy ⬝₀))))
 
-    pub extend_coord_change-source-mem-nhds_within' :
+    pub extend_cord_change-source-mem-nhds_within' :
         {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H} {x : M} (hxe : x ∈ e.source)
         (hxe' : x ∈ e'.source)
-        → (extend_coord_change I e e').source
+        → (extend_cord_change I e e').source
           ∈ 𝓝⟨ Set.range (to_fun' I) ⟩ ((OpenPartialHomeomorph.extend e I).to_fun x)
     unfolding Set.Unwrapᵖ Set.inter ◌∈ᵖ◌
-    extend_coord_change-source-mem-nhds_within' {e} {e'} hxe hxe' =
-        extend_coord_change-source-mem-nhds_within (
+    extend_cord_change-source-mem-nhds_within' {e} {e'} hxe hxe' =
+        extend_cord_change-source-mem-nhds_within (
           rw (← OpenPartialHomeomorph.extend-image-source-inter e e')
             (Set.mem-image_of_mem _ (in_and hxe hxe')))
 
-    pub UniqueDiffOn-extend_coord_change-source :
+    pub UniqueDiffOn-extend_cord_change-source :
         {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
-        → UniqueDiffOn 𝕜 (extend_coord_change I e e').source
+        → UniqueDiffOn 𝕜 (extend_cord_change I e e').source
     unfolding OpenPartialHomeomorph.IsImage.restr OpenPartialHomeomorph.restr_open
         OpenPartialHomeomorph.symm OpenPartialHomeomorph.trans OpenPartialHomeomorph.trans'
         PartialEquiv.symm PartialHomeomorph.symm
-    UniqueDiffOn-extend_coord_change-source {I} {e} {e'} =
-        rw (extend_coord_change-source, image-eq)
+    UniqueDiffOn-extend_cord_change-source {I} {e} {e'} =
+        rw (extend_cord_change-source, image-eq)
           (UniqueDiffOn-preimage I (
             OpenPartialHomeomorph.IsOpen-inter-preimage_symm e
               (OpenPartialHomeomorph.IsOpen-source e')))
 
-    pub UniqueDiffOn-extend_coord_change-target :
+    pub UniqueDiffOn-extend_cord_change-target :
         {I : ModelWithCorners 𝕜 E H} {e e' : OpenPartialHomeomorph M H}
-        → UniqueDiffOn 𝕜 (extend_coord_change I e e').target
-    UniqueDiffOn-extend_coord_change-target =
-        rw (← extend_coord_change_symm, PartialEquiv.symm_target)
-          UniqueDiffOn-extend_coord_change-source
+        → UniqueDiffOn 𝕜 (extend_cord_change I e e').target
+    UniqueDiffOn-extend_cord_change-target =
+        rw (← extend_cord_change_symm, PartialEquiv.symm_target)
+          UniqueDiffOn-extend_cord_change-source
 
-    pub ContDiffOn-extend_coord_change :
+    pub ContDiffOn-extend_cord_change :
         ⦃chaHM : ChartedSpace H M⦄ {n : WithTop ℕ∞} {I : ModelWithCorners 𝕜 E H}
         {e e' : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximal_atlas I n M)
         (he' : e' ∈ IsManifold.maximal_atlas I n M)
-        → ContDiffOn 𝕜 n (extend_coord_change I e e').to_fun (extend_coord_change I e e').source
+        → ContDiffOn 𝕜 n (extend_cord_change I e e').to_fun (extend_cord_change I e e').source
     unfolding IsManifold.maximal_atlas symm to_fun' OpenPartialHomeomorph.extend
         OpenPartialHomeomorph.IsImage.restr OpenPartialHomeomorph.restr_open
         OpenPartialHomeomorph.symm OpenPartialHomeomorph.to_fun' OpenPartialHomeomorph.trans
         OpenPartialHomeomorph.trans' PartialEquiv.IsImage.restr PartialEquiv.restr PartialEquiv.symm
         PartialEquiv.trans PartialEquiv.trans' PartialHomeomorph.symm Pregroupoid.groupoid Set
         Set.Unwrapᵖ cont_diff_groupoid cont_diff_pregroupoid
-    ContDiffOn-extend_coord_change {I} he he' =
-        rw (extend_coord_change-source, image-eq I)
+    ContDiffOn-extend_cord_change {I} he he' =
+        rw (extend_cord_change-source, image-eq I)
           (StructureGroupoid.compatible_of_mem-maximal_atlas he he' ⬝₀)
 
     mod _ ⦃chaHM : ChartedSpace H M⦄ {n : WithTop ℕ∞} {I : ModelWithCorners 𝕜 E H}
         {e e' : OpenPartialHomeomorph M H} where
-      pub ContDiffWithinAt-extend_coord_change :
+      pub ContDiffWithinAt-extend_cord_change :
           (he : e ∈ IsManifold.maximal_atlas I n M) (he' : e' ∈ IsManifold.maximal_atlas I n M)
-          {x : E} (hx : x ∈ (extend_coord_change I e e').source)
-          → ContDiffWithinAt 𝕜 n (extend_coord_change I e e').to_fun (Set.range (to_fun' I)) x
-      ContDiffWithinAt-extend_coord_change he he' {x} hx =
+          {x : E} (hx : x ∈ (extend_cord_change I e e').source)
+          → ContDiffWithinAt 𝕜 n (extend_cord_change I e e').to_fun (Set.range (to_fun' I)) x
+      ContDiffWithinAt-extend_cord_change he he' {x} hx =
           ContDiffWithinAt.mono_of_mem-nhds_within
-            (ContDiffOn.unfold (ContDiffOn-extend_coord_change he he') x hx)
-            (extend_coord_change-source-mem-nhds_within hx)
+            (ContDiffOn.unfold (ContDiffOn-extend_cord_change he he') x hx)
+            (extend_cord_change-source-mem-nhds_within hx)
 
-      pub ContDiffWithinAt-extend_coord_change' :
+      pub ContDiffWithinAt-extend_cord_change' :
           (he : e ∈ IsManifold.maximal_atlas I n M) (he' : e' ∈ IsManifold.maximal_atlas I n M)
           {x : M} (hxe : x ∈ e.source) (hxe' : x ∈ e'.source)
           → ContDiffWithinAt 𝕜 n
-              (extend_coord_change I e e').to_fun
+              (extend_cord_change I e e').to_fun
               (Set.range (to_fun' I))
               ((OpenPartialHomeomorph.extend e I).to_fun x)
       unfolding Set.Unwrapᵖ Set.inter ◌∈ᵖ◌
-      ContDiffWithinAt-extend_coord_change' he he' hxe hxe' =
-          ContDiffWithinAt-extend_coord_change he he' (
+      ContDiffWithinAt-extend_cord_change' he he' hxe hxe' =
+          ContDiffWithinAt-extend_cord_change he he' (
             rw (← OpenPartialHomeomorph.extend-image-source-inter e e')
               (Set.mem-image_of_mem _ (in_and hxe hxe')))
 
-      pub ContDiffOn-extend_coord_change_symm :
+      pub ContDiffOn-extend_cord_change_symm :
           (he : e ∈ IsManifold.maximal_atlas I n M) (he' : e' ∈ IsManifold.maximal_atlas I n M)
           → ContDiffOn 𝕜 n
-              (PartialEquiv.symm (extend_coord_change I e e')).to_fun
-              (extend_coord_change I e e').target
+              (PartialEquiv.symm (extend_cord_change I e e')).to_fun
+              (extend_cord_change I e e').target
       unfolding PartialEquiv.trans PartialEquiv.trans'
-      ContDiffOn-extend_coord_change_symm he he' = search ContDiffOn-extend_coord_change
+      ContDiffOn-extend_cord_change_symm he he' = search ContDiffOn-extend_cord_change
 
-      pub IsInvertible-fderiv_within-extend_coord_change :
+      pub IsInvertible-fderiv_within-extend_cord_change :
           (hn : n ≢ 𝟘) (he : e ∈ IsManifold.maximal_atlas I n M)
           (he' : e' ∈ IsManifold.maximal_atlas I n M) {x : E}
-          (hx : x ∈ (extend_coord_change I e e').source)
+          (hx : x ∈ (extend_cord_change I e e').source)
           → ContinuousLinearMap.IsInvertible (
               fderiv_within 𝕜
-                (extend_coord_change I e e').to_fun
-                (extend_coord_change I e e').source
+                (extend_cord_change I e e').to_fun
+                (extend_cord_change I e e').source
                 x)
-      IsInvertible-fderiv_within-extend_coord_change hn he he' {x} hx =
-          let φ = extend_coord_change I e e' in
+      IsInvertible-fderiv_within-extend_cord_change hn he he' {x} hx =
+          let φ = extend_cord_change I e e' in
           let hy = PartialEquiv.map-source φ hx in
           let hl = PartialEquiv.left_inv φ hx in
           let hd =
             ContDiffWithinAt.differentiable_within_at
-              (ContDiffOn.unfold (ContDiffOn-extend_coord_change he he') x hx) hn in
+              (ContDiffOn.unfold (ContDiffOn-extend_cord_change he he') x hx) hn in
           let hi =
             ContDiffWithinAt.differentiable_within_at
-              (ContDiffOn.unfold (ContDiffOn-extend_coord_change_symm he he') _ hy) hn in
-          let hs = UniqueDiffOn.unfold UniqueDiffOn-extend_coord_change-source x hx in
-          let ht = UniqueDiffOn.unfold UniqueDiffOn-extend_coord_change-target _ hy in
+              (ContDiffOn.unfold (ContDiffOn-extend_cord_change_symm he he') _ hy) hn in
+          let hs = UniqueDiffOn.unfold UniqueDiffOn-extend_cord_change-source x hx in
+          let ht = UniqueDiffOn.unfold UniqueDiffOn-extend_cord_change-target _ hy in
           ContinuousLinearMap.IsInvertible.of_inverse
             (sym (
                 rw hl at
@@ -876,7 +876,7 @@ pub mod ModelWithCorners where
 mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ {M : Type μ} ⦃cM : Coded M⦄
     {H : Type ν} ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄
     ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄ where
-  -- The preferred extended chart on a manifold with corners around a point `x`, from a neighborhood
+  -- The preferred extended chart on a manifold with corners around a point `x`, from a neighborhod
   -- of `x` to the model vector space.
   unfoldable pub ext_chart_at :
       (I : ModelWithCorners 𝕜 E H) ⦃chaHM : ChartedSpace H M⦄ (x : M) → PartialEquiv M E
@@ -1069,14 +1069,14 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
     {H : Type ν} ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄
     ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄
     ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} where
-  -- If we're boundaryless, `(ext_chart_at I x).target` is a neighborhood of the key point
+  -- If we're boundaryless, `(ext_chart_at I x).target` is a neighborhod of the key point
   pub ext_chart_at-target-mem-nhds : ⦃bouI : ModelWithCorners.Boundaryless I⦄ (x : M)
       → (ext_chart_at I x).target ∈ 𝓝 ((ext_chart_at I x).to_fun x)
   ext_chart_at-target-mem-nhds x =
       rw (← nhds_within-univ ((ext_chart_at I x).to_fun x), ← ModelWithCorners.range-eq-univ I)
         (ext_chart_at-target-mem-nhds_within x)
 
-  -- If we're boundaryless, `(ext_chart_at I x).target` is a neighborhood of any of its points
+  -- If we're boundaryless, `(ext_chart_at I x).target` is a neighborhod of any of its points
   pub ext_chart_at-target-mem-nhds' :
       ⦃bouI : ModelWithCorners.Boundaryless I⦄ {x : M} {y : E} (m : y ∈ (ext_chart_at I x).target)
       → (ext_chart_at I x).target ∈ 𝓝 y
@@ -1089,7 +1089,7 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
       let h : (ext_chart_at I x).target ⊆ I.to_partial_equiv.target = Set.inter-subset_left in
       subst (λ T. (ext_chart_at I x).target ⊆ T) (ModelWithCorners.target-eq I) h
 
-  -- Around the image of a point in the source, the neighborhoods are the same
+  -- Around the image of a point in the source, the neighborhods are the same
   -- within `(ext_chart_at I x).target` and within `range I`.
   pub nhds_within-ext_chart_at-target-eq' : {x y : M} (hy : y ∈ (ext_chart_at I x).source)
       → 𝓝⟨ (ext_chart_at I x).target ⟩ ((ext_chart_at I x).to_fun y)
@@ -1099,7 +1099,7 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
       OpenPartialHomeomorph.nhds_within-extend-target-eq (chart_at H x)
         (rw (ext_chart_at-source I x) at hy)
 
-  -- Around a point in the target, the neighborhoods are the same within `(ext_chart_at I x).target`
+  -- Around a point in the target, the neighborhods are the same within `(ext_chart_at I x).target`
   -- and within `range I`.
   pub nhds_within-ext_chart_at-target-eq_of_mem :
       {x : M} {z : E} (hz : z ∈ (ext_chart_at I x).target)
@@ -1108,7 +1108,7 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
       rw (← PartialEquiv.right_inv (ext_chart_at I x) hz)
         (nhds_within-ext_chart_at-target-eq' (PartialEquiv.map-target (ext_chart_at I x) hz))
 
-  -- Around the image of the base point, the neighborhoods are the same
+  -- Around the image of the base point, the neighborhods are the same
   -- within `(ext_chart_at I x).target` and within `range I`.
   pub nhds_within-ext_chart_at-target-eq : (x : M)
       → 𝓝⟨ (ext_chart_at I x).target ⟩ ((ext_chart_at I x).to_fun x)
@@ -1256,13 +1256,13 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
       let g = (PartialEquiv.symm e).to_fun in
       mem-closure_iff.1 (
         rw interior-inter (
-          simp (← Set.inter_assoc) λ o oo ho.
+          simp (← Set.inter_assoc) λ o o ho.
             obtain
               (out_ex (
                 mem-closure_iff_nhds.0 hx (f ⁻¹' o ∩ e.source) (
                   Filter.inter-mem {f = 𝓝 x}
                     (ContinuousAt.preimage-mem-nhds {t = o} (ContinuousAt.ext_chart_at' h'x)
-                      (IsOpen.mem-nhds oo ho))
+                      (IsOpen.mem-nhds o ho))
                     (IsOpen.mem-nhds (IsOpen.ext_chart_at-source x₀) h'x))))
               λ y h.
                 let (l, ys) = out_and h in
@@ -1274,7 +1274,7 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
                   (Set.Subset.unfold ext_chart_at-target-subset-closure-interior (f y)
                     (PartialEquiv.map-source e hy))
                   (o ∩ interior (g ⁻¹' s))
-                  (Filter.inter-mem {f = 𝓝 (f y)} (IsOpen.mem-nhds oo yo) A)))
+                  (Filter.inter-mem {f = 𝓝 (f y)} (IsOpen.mem-nhds o yo) A)))
 
 pub mod IsOpen where
   mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ {M : Type μ}
@@ -1374,8 +1374,8 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
       OpenPartialHomeomorph.extend-preimage-mem-nhds_of_mem-nhds_within _
         (rw (ext_chart_at-source I x) at hx) hs
 
-  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhood of a point
-  -- in the source is a neighborhood of the preimage, within a set.
+  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhod of a point
+  -- in the source is a neighborhod of the preimage, within a set.
   pub ext_chart_at-preimage-mem-nhds_within' :
       {s t : Set M} {x x' : M} (h : x' ∈ (ext_chart_at I x).source) (ht : t ∈ 𝓝⟨ s ⟩ x')
       → (PartialEquiv.symm (ext_chart_at I x)).to_fun ⁻¹' t
@@ -1385,8 +1385,8 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
   ext_chart_at-preimage-mem-nhds_within' h ht =
       Filter.mem-map.0 (rw (← map-ext_chart_at_symm_nhds_within' h) at ht)
 
-  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhood of the
-  -- base point is a neighborhood of the preimage, within a set.
+  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhod of the
+  -- base point is a neighborhod of the preimage, within a set.
   pub ext_chart_at-preimage-mem-nhds_within : {s t : Set M} {x : M} (ht : t ∈ 𝓝⟨ s ⟩ x)
       → (PartialEquiv.symm (ext_chart_at I x)).to_fun ⁻¹' t
         ∈ 𝓝⟨ (PartialEquiv.symm (ext_chart_at I x)).to_fun ⁻¹' s
@@ -1402,8 +1402,8 @@ mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} �
   ext_chart_at-preimage-mem-nhds' {x} h ht =
       OpenPartialHomeomorph.extend-preimage-mem-nhds _ (rw (ext_chart_at-source I x) at h) ht
 
-  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhood of a point
-  -- is a neighborhood of the preimage.
+  -- Technical lemma ensuring that the preimage under an extended chart of a neighborhod of a point
+  -- is a neighborhod of the preimage.
   pub ext_chart_at-preimage-mem-nhds : {t : Set M} {x : M} (ht : t ∈ 𝓝 x)
       → (PartialEquiv.symm (ext_chart_at I x)).to_fun ⁻¹' t ∈ 𝓝 ((ext_chart_at I x).to_fun x)
   ext_chart_at-preimage-mem-nhds {x} ht =
@@ -1454,9 +1454,9 @@ pub mod ContinuousWithinAt {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇} {�
   ext_chart_at_symm_preimage-inter-range-EventuallyEqSet =
       nhds_within-eq_iff_EventuallyEqSet.0 nhds_within-ext_chart_at_symm_preimage-inter-range
 
--- We use the name ext_coord_change for `PartialEquiv.symm (ext_chart_at I x') ≫ₚ ext_chart_at I x`.
+-- We use the name ext_cord_change for `PartialEquiv.symm (ext_chart_at I x') ≫ₚ ext_chart_at I x`.
 
-pub ext_coord_change-source {ℓ κ μ ν} :
+pub ext_cord_change-source {ℓ κ μ ν} :
     {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ {M : Type μ} ⦃cM : Coded M⦄ {H : Type ν}
     ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄
     ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄
@@ -1465,10 +1465,10 @@ pub ext_coord_change-source {ℓ κ μ ν} :
       ≡ ModelWithCorners.to_fun' I
         '' (OpenPartialHomeomorph.symm (chart_at H x') ≫ₕ chart_at H x).source
 unfolding ext_chart_at
-ext_coord_change-source x x' = simp ModelWithCorners.extend_coord_change-source
+ext_cord_change-source x x' = simp ModelWithCorners.extend_cord_change-source
 
 pub mod ContDiffOn where
-  pub ext_coord_change {ℓ κ μ ν} :
+  pub ext_cord_change {ℓ κ μ ν} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ {M : Type μ} ⦃cM : Coded M⦄
       {H : Type ν} ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄
       ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄
@@ -1478,11 +1478,11 @@ pub mod ContDiffOn where
           ((ext_chart_at I x).to_fun ∘ (PartialEquiv.symm (ext_chart_at I x')).to_fun)
           (PartialEquiv.symm (ext_chart_at I x') ≫ₚ ext_chart_at I x).source
   unfolding PartialEquiv.trans PartialEquiv.trans' ext_chart_at
-  ext_coord_change x x' =
-      search (ModelWithCorners.ContDiffOn-extend_coord_change, IsManifold.chart_mem-maximal_atlas)
+  ext_cord_change x x' =
+      search (ModelWithCorners.ContDiffOn-extend_cord_change, IsManifold.chart_mem-maximal_atlas)
 
 pub mod ContDiffWithinAt where
-  pub ext_coord_change {ℓ κ μ ν} :
+  pub ext_cord_change {ℓ κ μ ν} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ {M : Type μ} ⦃cM : Coded M⦄
       {H : Type ν} ⦃cH : Coded H⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄
       ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃tH : TopologicalSpace H⦄ ⦃tM : TopologicalSpace M⦄
@@ -1494,8 +1494,8 @@ pub mod ContDiffWithinAt where
           (Set.range (ModelWithCorners.to_fun' I))
           y
   unfolding PartialEquiv.symm PartialEquiv.trans PartialEquiv.trans' ext_chart_at
-  ext_coord_change x x' hy =
-      ModelWithCorners.ContDiffWithinAt-extend_coord_change (IsManifold.chart_mem-maximal_atlas x')
+  ext_cord_change x x' hy =
+      ModelWithCorners.ContDiffWithinAt-extend_cord_change (IsManifold.chart_mem-maximal_atlas x')
         (IsManifold.chart_mem-maximal_atlas x) hy
 
 -- Conjugating a function to write it in the preferred charts around `x`.

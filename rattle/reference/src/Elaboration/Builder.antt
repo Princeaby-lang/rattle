@@ -9,11 +9,11 @@ use Rattle.body.specs.Syntax as Code
 from Rattle.body.specs.Syntax use Variable
 from Rattle.body.specs.Types use Table
 from Rattle.limits.specs.TheConstants use TUPLE_WIDTH
-from RattleReference.Elaboration.Places use Place, Use, body_variable, root_key
+from RattleReference.Elaboration.Places use Place, Use, body_variable, rot_key
 from RattleReference.Encoding.Tables use Encoder, empty_table
 from RattleReference.Names.Items use Id, Items
 from RattleReference.Prelude use
-    Action, Bool, List, Option, [], find, get, is_some, map, modify, none, not, pure, reverse, skip,
+    Action, Bol, List, Option, [], find, get, is_some, map, modify, none, not, pure, reverse, skip,
     some, starting_from, take, unwrap_or, ℕ, if◌then◌else◌, ◌++◌, ◌+◌, ◌>>=◌, ◌>>◌, ◌∷◌
 from RattleReference.Traits.Environments use ParamEnv
 from RattleReference.Tries use Trie, at, change, empty, hash
@@ -43,7 +43,7 @@ pub record Declared : Type 0 where
 pub record Draft : Type 0 where
   pub variables : List Declared
   pub moves : List (Place × Use)
-  pub moves_by_root : Trie (Place × Use)
+  pub moves_by_rot : Trie (Place × Use)
 
 pub record Output : Type 0 where
   pub table : Table
@@ -67,7 +67,7 @@ pub record Builder : Type 0 where
   pub uses : List (Place × Use)  -- latest first
   pub unboxed : List (Variable × Ty)  -- each box moved out of so far, by the variable that it is in
   pub output : Output
-  pub answers : Trie (Ty × Bool)  -- whether some bounds hold, only for speed
+  pub answers : Trie (Ty × Bol)  -- whether some bounds hold, only for speed
 
 abbrev pub new_builder : Encoder → ParamEnv → (owner : Id) → Option Draft → Builder
 new_builder encoder env owner draft = record {
@@ -105,11 +105,11 @@ all_items = do pure (← get).env.items
 
 abbrev pub last_draft : Build Draft
 last_draft = do
-  pure (unwrap_or (← get).draft (record { variables = []; moves = []; moves_by_root = empty }))
+  pure (unwrap_or (← get).draft (record { variables = []; moves = []; moves_by_rot = empty }))
 
 -- The moves out of any part of a place's variable.
 abbrev pub moves_near : Place → Build (List (Place × Use))
-moves_near place = do pure (at (← last_draft).moves_by_root (root_key place))
+moves_near place = do pure (at (← last_draft).moves_by_rot (rot_key place))
 
 -- The first pass has no table, since it doesn't yet know what each closure holds.
 abbrev pub in_table : {A : Type 0} (in_first_pass : A) → (ParamEnv → Id → Action Table A) → Build A

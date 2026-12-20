@@ -48,7 +48,7 @@ fn edited(edit: impl FnOnce(&mut PathBuf)) -> PathBuf {
 }
 
 fn main() {
-    let kiln = Kiln { degrees: 940, racks: &["shed/cool/bowls", "shed/fired/jugs"] };
+    let kiln = Kiln { degrees: 940, racks: &["shed/col/bowls", "shed/fired/jugs"] };
     let folder: &Path = kiln.as_ref();
     println!("kiln {folder:?} {:?}", Path::new("shed/fired/jugs/tall").strip_prefix(&kiln));
 

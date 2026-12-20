@@ -14,8 +14,8 @@ from Rattle.specializer.types use
 use RattleLanguage.Syntax as Mir
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Code, Span, Store, is_address, reads_a, reads_b
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, not, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, not, true
 from std.List use map
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -50,8 +50,8 @@ op_of Op.Storage = Theory.storage
 op_of Op.EndStorage = Theory.end_storage
 op_of Op.Block = Theory.block
 op_of Op.EndBlock = Theory.end_block
-op_of Op.Loop = Theory.loop
-op_of Op.EndLoop = Theory.end_loop
+op_of Op.Lop = Theory.lop
+op_of Op.EndLop = Theory.end_lop
 op_of Op.Switch = Theory.switch
 op_of Op.Case = Theory.case
 op_of Op.EndSwitch = Theory.end_switch
@@ -60,10 +60,10 @@ op_of Op.Return = Theory.return
 op_of (Op.Abort kind) = Theory.abort (abort_kind_of kind)
 op_of Op.Unreachable = Theory.unreachable
 
-abbrev pub has_folds : (flags : ℕ) → Bool
+abbrev pub has_folds : (flags : ℕ) → Bol
 has_folds flags = ltb 127 flags
 
-abbrev pub names_place : Row-Instruction → Bool
+abbrev pub names_place : Row-Instruction → Bol
 names_place it = is_address (op_of it.op)
 
 abbrev pub instruction_of : Row-Instruction → Theory.Instruction
@@ -124,11 +124,11 @@ flags_of Theory.call = 4
 flags_of Theory.other = 4
 flags_of Theory.storage = 64
 flags_of Theory.block = 64
-flags_of Theory.loop = 64
+flags_of Theory.lop = 64
 flags_of Theory.switch = 65
 flags_of Theory.end_storage = 16
 flags_of Theory.end_block = 16
-flags_of Theory.end_loop = 16
+flags_of Theory.end_lop = 16
 flags_of Theory.end_switch = 16
 flags_of Theory.case = 80
 flags_of Theory.exit = 0
@@ -143,5 +143,5 @@ HasFlags it =
     ⊎ ((it.op ≡ Op.Other) × (it.flags ≡ 12))
     ⊎ ((is_address (op_of it.op) ≡ true) × (it.flags ≡ flags_of (op_of it.op) + 128))
 
-abbrev pub has_flag : Row-Instruction → (flag : ℕ) → Bool
+abbrev pub has_flag : Row-Instruction → (flag : ℕ) → Bol
 has_flag it flag = not (eqb (bit_and it.flags flag) 0)

@@ -106,7 +106,7 @@ impl N {
         }
         t
     }
-    /// EqN a b = (P : ℕ → Type 0) → P a → P b, and its proof λ P p. p (checks iff a ≡ b)
+    /// EqN a b = (P : ℕ → Type 0) → P a → P b, and its prof λ P p. p (checks iff a ≡ b)
     fn eqn(&self, a: TmId, c: TmId) -> TmId {
         let b = &self.b;
         b.pi(
@@ -145,10 +145,10 @@ fn a_refusal_says_what_its_check_read() {
 }
 
 /// Sharper precision: a definition mentioned under a binder that checking never
-/// enters is an interface read, not a look-through; a data type mentioned only in a type is an
+/// enters is an interface read, not a lok-through; a data type mentioned only in a type is an
 /// interface read.
 #[test]
-fn mentions_are_not_look_throughs() {
+fn mentions_are_not_lok_throughs() {
     let mut s = nat_session();
     let nat_ty = s.ty();
     let two = s.b.g.add_definition("two", &[], nat_ty, s.num(2)).unwrap();
@@ -204,7 +204,7 @@ fn admitted_items_own_disjoint_term_blocks() {
         );
         assert!(
             def.ty.index() < b.end && def.body.term().is_none_or(|t| t.index() < b.end),
-            "{}: roots below the block's end",
+            "{}: rots below the block's end",
             def.name
         );
         prev_end = b.end;
@@ -244,7 +244,7 @@ fn admitted_items_own_disjoint_term_blocks() {
         }], // `two` is taken
     };
     assert!(s.b.g.add_data(&clash).is_err());
-    let too_big = DataSig {
+    let to_big = DataSig {
         level_names: vec![],
         level: Level::constant(0),
         params: vec![],
@@ -264,7 +264,7 @@ fn admitted_items_own_disjoint_term_blocks() {
             boundary: vec![],
         }],
     };
-    assert!(s.b.g.add_data(&too_big).is_err());
+    assert!(s.b.g.add_data(&to_big).is_err());
     let six = s.b.g.add_definition("six", &[], nat_ty, s.num(6)).unwrap();
     assert!(s.b.g.def(six).unwrap().block.start > bad_ty.index());
 }

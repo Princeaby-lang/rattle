@@ -2,12 +2,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- `cat` meets its clauses. Its author's part is the plain lemmas at the top.
-mod Proof {𝓁} where
+mod Prof {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌-∗◌, ◌∗◌
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Implements, MeetsSpecs, Sees, crate, declares, no_exports
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContractsTests.Io.Buffers {𝓁} use
     byte_array, bytes_from, bytes_up_to, counts, no_numbers, spells_rest, still_to_send,
@@ -32,7 +32,7 @@ from RattleLanguage.Target use address_space
 from RattleLanguage.Value use Pointer, ptr
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Place {𝓁} use raw_bytes
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use a_usize
@@ -43,22 +43,22 @@ from RattleSep.Statements.Accesses {𝓁} use releasing, reserving
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Scalars use usize_difference, usize_result
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, assigning, branching, computing, looping_freely, repeating, returning, rewriting
+    Invariant, assigning, branching, computing, loping_freely, repeating, returning, rewriting
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use contract_at, read_off
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, applied, assoc, assuming, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use trace
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -138,7 +138,7 @@ after_write io waiting reply h valid =
             ∙ ap (λ more. bytes_in 0 io ++ more) reads_nothing
             ∙ append_nothing _))
 
-abbrev is_err : KernelReply → Bool
+abbrev is_err : KernelReply → Bol
 is_err reply = ltb_ℤ (reply_code reply) (pos 0)
 
 has_failed : (io : List Event) (reply : KernelReply)
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
           given_facts ← obtain "trace" itself
           have [] [ "back" ] (assuming emp (mean (fslice g.0)) _ (second _))
           h ←
-              looping_freely (λ is_total. is_total) (writing t Allowed g.0)
+              loping_freely (λ is_total. is_total) (writing t Allowed g.0)
                 (λ _. free_with t clear _) (g.0, g.1, is_slice, given_facts.0)
                 [ "thread", "bytes", "back", "trace" ] "all" refl itself
           let s = h.0
@@ -221,9 +221,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
               returning refl
               have [ "back", "bytes" ] [ "bytes" ] (applied _)
               leaving [ "bytes", "trace" ] refl (
-                  choosing _ false (
+                  chosing _ false (
                     mono (give refl) (
-                      choosing _ (new.0,
+                      chosing _ (new.0,
                           subst HasFailed new.1.1 (has_failed (events_of h.1) reply failure).1)
                         itself)))
             let written = length (bytes_moved reply)
@@ -265,9 +265,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
           returning refl
           have [ "back", "bytes" ] [ "bytes" ] (applied _)
           leaving [ "bytes", "trace" ] refl (
-              choosing _ true (
+              chosing _ true (
                 mono (give refl) (
-                  choosing _ (h.1,
+                  chosing _ (h.1,
                       subst (Behind (events_of h.1)) (no_numbers s.now (grind_qf only finished))
                         h.3)
                     itself)))
@@ -292,7 +292,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
           in_space ← obtain "buffer" (byte_array 4095 p)
           have [ "buffer" ] [ "buffer", "array" ] itself
           h ←
-              looping_freely (λ is_total. is_total) (copying t Allowed p) (λ _. free_with t clear _)
+              loping_freely (λ is_total. is_total) (copying t Allowed p) (λ _. free_with t clear _)
                 (g.1, given_facts.0) [ "thread", "buffer", "pre" ] "all" refl itself
           have [ "all" ] [ "thread", "all" ] itself
           _ ←
@@ -317,10 +317,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
             have [ "array", "buffer" ] [ "buffer" ] (mono itself emptied ⨾ applied _)
             releasing "buffer" "block" refl itself
             leaving [ "trace" ] refl (
-                choosing _ false (
+                chosing _ false (
                   add_emp
                   ⨾ mono (give refl) (
-                      choosing _ (new.0,
+                      chosing _ (new.0,
                           subst HasFailed new.1.1 (has_failed (events_of h.0) reply failure).0)
                         itself)))
           let bytes = bytes_moved reply
@@ -350,7 +350,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
             is_result ← obtain "start" itself
             later ← obtain "trace" itself
             let Leaves =
-                λ (b : Bool). cond b (Behind (events_of later.0) []) (HasFailed (events_of later.0))
+                λ (b : Bol). cond b (Behind (events_of later.0) []) (HasFailed (events_of later.0))
             have [ "buffer", "start" ] [ "buffer" ] (applied _ ⨾ emptied)
             rewriting 2 refl is_result
             failure ← branching refl λ success.
@@ -360,9 +360,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
             have [ "array", "buffer" ] [ "buffer" ] (applied _)
             releasing "buffer" "block" refl itself
             leaving [ "trace" ] refl (
-                choosing _ false (
+                chosing _ false (
                   add_emp
-                  ⨾ mono (give refl) (choosing _ (later.0, subst Leaves failure later.1) itself)))
+                  ⨾ mono (give refl) (chosing _ (later.0, subst Leaves failure later.1) itself)))
           let nothing_read = no_numbers bytes (grind_qf only at_end)
           let done : IsDone (events_of new.0) =
               (ap last_event (sym new.1.1)
@@ -373,7 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
           have [ "array", "buffer" ] [ "buffer" ] (mono itself emptied ⨾ applied _)
           releasing "buffer" "block" refl itself
           leaving [ "trace" ] refl
-              (choosing _ true (add_emp ⨾ mono (give refl) (choosing _ (new.0, done) itself)))
+              (chosing _ true (add_emp ⨾ mono (give refl) (chosing _ (new.0, done) itself)))
 
   main_meets : (Allowed : List Exchange → Type 𝓁)
       → Implements main [] (row_of (contract_at (main_header Allowed) 0))
@@ -394,21 +394,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (core : Sees core_io.exports) (self 
           have [ "after" ] [ "result", "trace" ] itself
           is_result ← obtain "result" itself
           new ← obtain "trace" itself
-          let Leaves = λ (b : Bool). cond b (IsDone (events_of new.0)) (HasFailed (events_of new.0))
+          let Leaves = λ (b : Bol). cond b (IsDone (events_of new.0)) (HasFailed (events_of new.0))
           rewriting 0 refl is_result
           failure ← branching refl λ success. do
             returning refl
             leaving [ "trace" ] refl (
-                choosing _ 0 (
+                chosing _ 0 (
                   add_emp
                   ⨾ mono (give refl)
-                      (choosing _ (new.0, inl (refl, subst Leaves success new.1)) itself)))
+                      (chosing _ (new.0, inl (refl, subst Leaves success new.1)) itself)))
           returning refl
           leaving [ "trace" ] refl (
-              choosing _ 1 (
+              chosing _ 1 (
                 add_emp
                 ⨾ mono (give refl)
-                    (choosing _ (new.0, inr (refl, subst Leaves failure new.1)) itself)))
+                    (chosing _ (new.0, inr (refl, subst Leaves failure new.1)) itself)))
 
   each_meets : EachMeetsItsSpec (CatSpecs S.declarations) cat.functions
   each_meets _ _ (write_all_spec Allowed) =

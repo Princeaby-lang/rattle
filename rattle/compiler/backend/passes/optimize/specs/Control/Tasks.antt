@@ -30,10 +30,10 @@ from Rattle.mir_optimizer.types use
 from Rattle.stack.specs.Pieces use Ends, Pieces
 from Rattle.stack.types use step-Step as Step
 from RattleGenerated.Prelude use ⊤
-from RattleLanguage.Syntax use Body, Statement, block, loop, skip, unreachable, with_storage, ◌⨾◌
+from RattleLanguage.Syntax use Body, Statement, block, lop, skip, unreachable, with_storage, ◌⨾◌
 from RattleMirOptimizer.Control use Point
 from native.List use drop, length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -92,11 +92,11 @@ aim_of (Task.InBlock it end) = for_compound it end
 aim_of (Task.Outline it _ end) = for_compound it end
 aim_of (Task.WithArms it _ fall) = for_compound it fall
 
-pub record Did (old : Now) (aim : Aim) (new : Now) (goes_on : Bool) : Type 0 where
+pub record Did (old : Now) (aim : Aim) (new : Now) (goes_on : Bol) : Type 0 where
   pub emits : Emits (state_of old) (state_of new) aim.storages aim.from (at_id aim.fall) goes_on
   pub scoped : Scopes old.0 new.0 old.1 new.1 aim.source anything
 
-abbrev pub Post : Now → Task → Now → Bool → Type 0
+abbrev pub Post : Now → Task → Now → Bol → Type 0
 Post old task = Did old (aim_of task)
 
 abbrev pub Pre : Now → Task → Type 0
@@ -167,7 +167,7 @@ pub record CanGoOn (now : Control) (it : Split) : Type 0 where
         (arm_bodies it.left)
         it.shapes.now it.fall)
 
-pub record Finishes (old : Now) (it : Split) (new : Now) (goes_on : Bool) : Type 0 where
+pub record Finishes (old : Now) (it : Split) (new : Now) (goes_on : Bol) : Type 0 where
   pub emits : (first : State)
       → Knows first.points (HasArms it.first_arm it.around (statement_of it.statement))
       → HasWritten first (state_of old) it.around (sources it) it.fall it.arms
@@ -191,61 +191,61 @@ task_of (Later.Body at around fall) = Task.Body at around fall
 task_of (Later.GoTo id storages fall) = Task.GoTo id storages fall
 task_of (Later.Run id storages fall) = Task.Run id storages fall
 
-abbrev pub ResumesArm : Now → Split → (goes_on : Bool) → Type 0
+abbrev pub ResumesArm : Now → Split → (goes_on : Bol) → Type 0
 ResumesArm now it goes_on =
     (arms : Arms)
     → ClosesArm it.arms arms goes_on (text now.1)
     → CanGoOn now.0 (record it { arms = arms })
 
-abbrev pub AfterArm : Now → Split → (outer : Packed) (given : Bool) → Now → Bool → Type 0
+abbrev pub AfterArm : Now → Split → (outer : Packed) (given : Bol) → Now → Bol → Type 0
 AfterArm old it outer given new goes_on =
     (arms : Arms) × (out : Writer) × ClosesArm it.arms arms given (text old.1)
     × (out.body ≡ outer)
     × Finishes (old.0, out) (record it { arms = arms }) new goes_on
 
-abbrev pub Resumes : Now → Frame → (goes_on : Bool) → Type 0
+abbrev pub Resumes : Now → Frame → (goes_on : Bol) → Type 0
 Resumes now (Frame.Then next) _ = Pre now (task_of next)
 Resumes now (Frame.Block id _) _ = IsInnermost now.0.blocks id
-Resumes now (Frame.Loop top _) _ = IsInnermost now.0.blocks top
+Resumes now (Frame.Lop top _) _ = IsInnermost now.0.blocks top
 Resumes _ (Frame.Storage _ _ _) _ = ⊤
 Resumes now (Frame.Arm it _) goes_on = ResumesArm now it goes_on
 
 -- Output that falls to `aim.from` has become output that falls to `aim.fall`.
-pub record GoesOn (old : Now) (aim : Aim) (is_reached : Bool) (new : Now) (goes_on : Bool)
+pub record GoesOn (old : Now) (aim : Aim) (is_reached : Bol) (new : Now) (goes_on : Bol)
     : Type 0 where
   pub emits : (first : State) (from : Reading → Point)
       → Emits first (state_of old) aim.storages from aim.from is_reached
       → Emits first (state_of new) aim.storages from (at_id aim.fall) goes_on
   pub scoped : Scopes old.0 new.0 old.1 new.1 aim.source anything
 
-pub record ClosesLoop (old : Now) (top : ℕ) (outer : Packed) (new : Now) : Type 0 where
+pub record ClosesLop (old : Now) (top : ℕ) (outer : Packed) (new : Now) : Type 0 where
   pub others : Blocks
-  pub has_exit : Bool
+  pub has_exit : Bol
   pub pops : Pops old.0.blocks others top has_exit
   pub points : points_of old.0.blocks ≡ points_of others ++ [ top ]
   pub control : new.0 ≡ record old.0 { blocks = others }
-  pub closes : Closes old.1 new.1 outer loop
+  pub closes : Closes old.1 new.1 outer lop
 
-abbrev pub After : Now → Frame → (given : Bool) → Now → (goes_on : Bool) → Type 0
+abbrev pub After : Now → Frame → (given : Bol) → Now → (goes_on : Bol) → Type 0
 After old (Frame.Then next) given new goes_on = GoesOn old (aim_of (task_of next)) given new goes_on
 After old (Frame.Block id outer) given new goes_on = record {
   emits : ClosesBlock (state_of old) (state_of new) (body_of outer) id given goes_on;
   scoped : CopiesBody old.0 new.0 old.1 new.1 (body_of outer);
 }
-After old (Frame.Loop top outer) _ new goes_on = ClosesLoop old top outer new × (goes_on ≡ false)
+After old (Frame.Lop top outer) _ new goes_on = ClosesLop old top outer new × (goes_on ≡ false)
 After old (Frame.Storage pointer ty outer) given new goes_on =
     Closes old.1 new.1 outer (with_storage pointer (ty_of ty)) × (new.0 ≡ old.0) × (goes_on ≡ given)
 After old (Frame.Arm it outer) given new goes_on = AfterArm old it outer given new goes_on
 
-abbrev pub pieces : Pieces Now Task Frame Bool
+abbrev pub pieces : Pieces Now Task Frame Bol
 pieces = record { Pre = Pre; Post = Post; Resumes = Resumes; After = After }
 
 mod _ (old : Now) where
-  abbrev pub Does : Task → Now → Step Task Frame Bool → Type 0
+  abbrev pub Does : Task → Now → Step Task Frame Bol → Type 0
   Does task = Ends pieces (Post old task)
 
-  abbrev pub WritesBody : Around → Body → (fall : ℕ) → Now → Step Task Frame Bool → Type 0
+  abbrev pub WritesBody : Around → Body → (fall : ℕ) → Now → Step Task Frame Bol → Type 0
   WritesBody around body fall = Ends pieces (Did old (for_body around body fall))
 
-  abbrev pub WritesStatement : Around → Statement → (fall : ℕ) → Now → Step Task Frame Bool → Type 0
+  abbrev pub WritesStatement : Around → Statement → (fall : ℕ) → Now → Step Task Frame Bol → Type 0
   WritesStatement around it fall = Ends pieces (Did old (for_statement around it fall))

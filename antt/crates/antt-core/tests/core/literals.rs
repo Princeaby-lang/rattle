@@ -11,7 +11,7 @@ fn of(sort: &str, term: &str) -> String {
     format!("t : \"Prim.Id\" {{0}} \"Prim.Native.{sort}\" ({term}) ({term})\nt = \"Prim.refl\"\n")
 }
 
-/// The main kernel has no room for so long a text in one term.
+/// The main kernel has no rom for so long a text in one term.
 #[test]
 fn a_body_that_fills_a_table_is_named_and_the_rest_is_checked() {
     let (text, long) = ("\"Prim.Native.String.String\"", "a".repeat(40 << 20));

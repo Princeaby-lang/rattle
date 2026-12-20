@@ -19,7 +19,7 @@ fn is_beside_another<'a>(first: &'a u8, second: &u8) -> (impl Copy, &'a u8) {
     (first, second)
 }
 
-fn promises_too_much(all: &[u8]) -> Peekable<impl Iterator<Item = &'static u8>> {
+fn promises_to_much(all: &[u8]) -> Peekable<impl Iterator<Item = &'static u8>> {
     all.iter().peekable()
 }
 

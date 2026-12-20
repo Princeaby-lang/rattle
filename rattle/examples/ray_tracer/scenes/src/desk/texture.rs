@@ -3,12 +3,12 @@
 
 //! The desk's own noise.
 
-use crate::tools::random::{hash, smooth};
-use crate::tools::vector::{V, askew, v};
+use crate::tols::random::{hash, smoth};
+use crate::tols::vector::{V, askew, v};
 
 /// From -1 to 1.
 pub fn noise(p: V) -> f64 {
-    2.0 * smooth(p + v(9000.3, 9000.6, 9000.1), 1 << 16, 1 << 32, |n| hash(n)) - 1.0
+    2.0 * smoth(p + v(9000.3, 9000.6, 9000.1), 1 << 16, 1 << 32, |n| hash(n)) - 1.0
 }
 
 /// Layers of noise, each finer and fainter than the last, and askew to it.

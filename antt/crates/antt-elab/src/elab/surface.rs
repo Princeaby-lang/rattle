@@ -38,7 +38,7 @@ struct Noted {
     /// by [`key`]
     by_name: IdMap<NotedSlot>,
     /// with each: whether an outer noted slot stands at the same level
-    by_level: IdMap<(NotedSlot, bool)>,
+    by_level: IdMap<(NotedSlot, bol)>,
 }
 
 /// One-to-one on `Name`s with today's hasher. [`Surface::named_at`] does not rely on that.
@@ -85,7 +85,7 @@ impl<T: Slot> Surface<T> {
         }
     }
 
-    /// What `Cx::writable_in` gives at `level` in a context of `n` levels, but that the caller looks whether the level is hidden.
+    /// What `Cx::writable_in` gives at `level` in a context of `n` levels, but that the caller loks whether the level is hidden.
     /// `Some(None)`: the level has no slot that a text can name, or it has one, which is a `_` (`blank`) or whose name an inner slot at a
     /// level below `n` has. `None`: what is noted cannot tell, and the caller goes through every binder. That is so if nothing is
     /// noted; if the level's innermost slot does not count and an outer one might; or if what has its name stands at no level below `n`.

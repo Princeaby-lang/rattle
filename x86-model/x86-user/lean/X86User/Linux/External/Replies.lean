@@ -28,9 +28,9 @@ def word (arg : Nat) : U64 := r.words.getD arg 0#64
 
 def number (arg : Nat) : Nat := (r.word arg).toNat
 
-def flag (arg mask : Nat) : Bool := has (r.word arg) (Bits.ofNat 64 mask)
+def flag (arg mask : Nat) : Bol := has (r.word arg) (Bits.ofNat 64 mask)
 
-def failed : Bool := isErrno r.result
+def failed : Bol := isErrno r.result
 
 def input (arg : Nat) : List Byte := r.inputs.getD arg []
 
@@ -39,7 +39,7 @@ def output (arg : Nat) : List Byte := r.outputs.getD arg []
 /-- What was read, with the output in its place. -/
 def after (arg : Nat) : List Byte := r.output arg ++ (r.input arg).drop (r.output arg).length
 
-def kept (arg : Nat) : Bool := r.after arg == r.input arg
+def kept (arg : Nat) : Bol := r.after arg == r.input arg
 
 /-- An `int` of `after`. -/
 def int (arg offset : Nat) : Nat := (u64At (r.after arg) offset).field 0 32
@@ -47,27 +47,27 @@ def int (arg offset : Nat) : Nat := (u64At (r.after arg) offset).field 0 32
 def long (arg offset : Nat) : Nat := (u64At (r.after arg) offset).toNat
 
 /-- If `done`, a buffer that is not null gets this many bytes and they fit. Else it is kept. -/
-def fills (done : Bool) (arg bytes : Nat) (fits : Bool) : Bool :=
+def fills (done : Bol) (arg bytes : Nat) (fits : Bol) : Bol :=
   if done && r.word arg != 0#64 then (r.output arg).length == bytes && fits else r.kept arg
 
 /-! ## Times -/
 
 /-- Seconds that are not negative, then a fraction below `parts`. -/
-def normalTime (parts : Nat) (time : List Byte) : Bool :=
+def normalTime (parts : Nat) (time : List Byte) : Bol :=
   !(u64At time 0).msb && (u64At time 8).toNat <ᵇ parts
 
 /-- What is left of a sleep is written if it is to go on, perhaps at an earlier start. -/
-def sleepLeft (arg : Nat) : Bool :=
+def sleepLeft (arg : Nat) : Bol :=
   r.fills (!r.kept arg || errnoOf r.result == ERESTART_RESTARTBLOCK) arg 16
     (normalTime (10 ^ 9) (r.output arg))
 
 /-- No limit means no result of zero. A valid limit stays valid. -/
-def timeLeft (arg parts : Nat) : Bool :=
+def timeLeft (arg parts : Nat) : Bol :=
   if r.word arg == 0#64 then r.result != 0#64
   else !normalTime parts (r.input arg) || normalTime parts (r.after arg)
 
 /-- A negative number of milliseconds means no limit. -/
-def timesOut (arg : Nat) : Bool := r.result != 0#64 || !(r.word arg).bit 31
+def timesOut (arg : Nat) : Bol := r.result != 0#64 || !(r.word arg).bit 31
 
 /-! ## Waits for descriptors -/
 
@@ -80,7 +80,7 @@ def pieces (size : Nat) (bytes : List Byte) : (count : Nat) → List U64
 
 /-- Nothing for a negative descriptor. `POLLNVAL` alone for one that is not found. Else what was
 asked, errors and hang-ups. -/
-def answers (asked found : U64) : Bool :=
+def answers (asked found : U64) : Bol :=
   let n := asked.field 0 32
   if asked.bit 31 then found == 0#64
   else if r.before.notFound n false then found.toNat == POLLNVAL
@@ -88,10 +88,10 @@ def answers (asked found : U64) : Bool :=
     || Bits.subsetOf found ((asked >>> 32) ||| Bits.ofNat 64 (POLLERR + POLLHUP))
 
 /-- No one else can change the entries of a poll, each page of which the call writes. -/
-def steady : Bool := r.before.spaceThreads.length == 1 && r.number 0 % pageBytes + 8 ≤ᵇ pageBytes
+def steady : Bol := r.before.spaceThreads.length == 1 && r.number 0 % pageBytes + 8 ≤ᵇ pageBytes
 
 /-- The result counts the entries with events. -/
-def polled : Bool :=
+def polled : Bol :=
   let found := pieces 2 (r.output 0) (((r.output 0).length + 1) / 2)
   found.countP (· != 0#64) == r.count && (r.failed || !r.steady
     || ((pieces 8 (r.input 0) found.length).zip found).all fun x => r.answers x.1 x.2)
@@ -100,7 +100,7 @@ def members (set : List Byte) : List Nat :=
   set.zipIdx.flatMap fun x => x.1.onePositions.map (8 * x.2 + ·)
 
 /-- The result counts the bits written. Linux writes as far as the table of descriptors reaches. -/
-def selected : Bool :=
+def selected : Bol :=
   let sets := [1, 2, 3]
   let ready := sets.flatMap fun k => members (r.output k)
   let skipped := sets.flatMap fun k => (members (r.after k)).filter (8 * (r.output k).length ≤ᵇ ·)
@@ -108,12 +108,12 @@ def selected : Bool :=
   else ready.length == r.count && ready.all (· <ᵇ r.number 0)
     && skipped.all fun n => NR_OPEN_DEFAULT ≤ᵇ n && r.before.fds.all (·.slots.get n != .live)
 
-def eventsFound : Bool := (pieces 12 (r.output 1) r.count).all (·.field 0 32 != 0)
+def eventsFound : Bol := (pieces 12 (r.output 1) r.count).all (·.field 0 32 != 0)
 
 /-! ## Sockets -/
 
 /-- The next argument gets the length of the address, of which as much is written as fits. -/
-def address (arg : Nat) : Bool :=
+def address (arg : Nat) : Bol :=
   let size := r.int (arg + 1) 0
   r.fills (!r.failed) arg (min size (u64At (r.input (arg + 1)) 0).toNat) true
     && if r.failed then r.kept (arg + 1) || [ENOMEM, EFAULT].contains (errnoOf r.result)
@@ -121,7 +121,7 @@ def address (arg : Nat) : Bool :=
 
 /-- At most `left` control messages. Each starts with its length, and is padded to a multiple of
 8. -/
-def areMessages (bytes : List Byte) (total : Nat) : (left : Nat) → Bool
+def areMessages (bytes : List Byte) (total : Nat) : (left : Nat) → Bol
   | .zero => total == 0
   | .succ left =>
     let size := (u64At bytes 0).toNat
@@ -130,38 +130,38 @@ def areMessages (bytes : List Byte) (total : Nat) : (left : Nat) → Bool
       && areMessages (bytes.drop step) (total - step) left)
 
 /-- Argument 8 gets the length of the control data. -/
-def received : Bool :=
+def received : Bol :=
   r.address 4 && (r.failed || (r.long 8 0 ≤ᵇ r.number 7
     && areMessages (r.output 6) (r.long 8 0) ((r.output 6).length + 1)))
 
 /-- A list of interfaces has 40 bytes for each, and a name ends in zero. -/
-def interfaceFits : Bool :=
+def interfaceFits : Bol :=
   if r.number 1 == SIOCGIFCONF then r.int 3 0 % 40 == 0 && r.fills true 2 (r.int 3 0) true
   else r.number 1 != SIOCGIFNAME || ((r.after 2).take IFNAMSIZ).contains 0#8
 
 /-! ## Files -/
 
 /-- The offset moves by the result. -/
-def advances (arg : Nat) : Bool :=
+def advances (arg : Nat) : Bol :=
   r.word arg == 0#64 || u64At (r.after arg) 0 == u64At (r.input arg) 0 + Bits.ofNat 64 r.count
 
 /-- Only the type changes if no lock is in the way. Else the start is from the start of the file. -/
-def lockFound : Bool :=
+def lockFound : Bol :=
   if r.failed then r.kept 2
   else if r.int 2 0 % 2 ^ 16 == F_UNLCK then (r.after 2).drop 2 == (r.input 2).drop 2
   else r.int 2 0 ≤ᵇ F_WRLCK
 
-def endsInZero (arg : Nat) : Bool := (r.output arg).getLast?.all (· == 0#8)
+def endsInZero (arg : Nat) : Bol := (r.output arg).getLast?.all (· == 0#8)
 
 /-- It starts with `/`, or with `(` as in `(unreachable)`. -/
-def isAbsolute : Bool := (r.output 0).head?.all [0x2F#8, 0x28#8].contains
+def isAbsolute : Bol := (r.output 0).head?.all [0x2F#8, 0x28#8].contains
 
 end Answered
 open Answered
 
 /-- The rule of a call, if any. Exempt are the model's own `select`, whose sixth argument is odd,
 and a sleep on a negative clock, which may be that of a process that ends. -/
-def replyRule : Sysno → Option (Answered → Bool)
+def replyRule : Sysno → Option (Answered → Bol)
   | .poll => some fun r => r.polled && r.timesOut 2
   | .ppoll => some fun r => r.polled && r.timeLeft 2 (10 ^ 9)
   | .select => some fun r => r.flag 5 1 || (r.selected && r.timeLeft 4 (10 ^ 6))
@@ -181,8 +181,8 @@ def replyRule : Sysno → Option (Answered → Bool)
   | .time => some fun r => r.fills true 0 8 (r.long 0 0 == r.result.toNat)
   | .nanosleep => some (·.sleepLeft 1)
   | .clock_nanosleep => some fun r => r.flag 0 (2 ^ 31) || r.sleepLeft 3
-  | .getcpu => some fun r => r.int 0 0 ≤ᵇ r.before.boot.maxCpu
-  | .sched_getaffinity => some fun r => (members (r.output 2)).all (· ≤ᵇ r.before.boot.maxCpu)
+  | .getcpu => some fun r => r.int 0 0 ≤ᵇ r.before.bot.maxCpu
+  | .sched_getaffinity => some fun r => (members (r.output 2)).all (· ≤ᵇ r.before.bot.maxCpu)
   | _ => none
 
 end X86.User.Linux

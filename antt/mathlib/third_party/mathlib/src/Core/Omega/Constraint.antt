@@ -14,16 +14,16 @@ from mathlib.Algebra.Arithmetic.Int use
 from mathlib.Algebra.Arithmetic.IntDivMod use has_div
 from mathlib.Algebra.Arithmetic.NatCast use ℕ↑, #◌, -#◌
 from mathlib.Base.Codes use ℕ_coded
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Core use ge_iff_le, ite-eq_left, ite-eq_right
 from mathlib.Core.Omega.IntList use Omega-IntList-has_hmul_int
 from mathlib.Core.Prelude use
-    And-decidable, Bool-decidable_eq, Decidable, List-coded, Nat-decidable_eq, Option-coded, decide,
+    And-decidable, Bol-decidable_eq, Decidable, List-coded, Nat-decidable_eq, Option-coded, decide,
     if◌then◌else◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-mere, Option, ap, by_em, by_fields, dec, enc, eq-false, false, in_and,
+    Bol, Coded, El, El-mere, Option, ap, by_em, by_fields, dec, enc, eq-false, false, in_and,
     in_eq, in_refl, logicᵖ, max, min, none, of_true, or_inl, out_eq, propext, refl, some, subst,
     sym, true, Σ_coded, Ω, ℕ, ℤ, ℤ_coded, →_encodes, ≡_encodes, ⊥_encodes, ⊥ᵖ, -◌, ◌*◌, ◌+◌, ◌-◌,
     ◌/◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∙◌, ◌∣◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≥◌, ◌⬝₀, ◌⬝₁
@@ -36,7 +36,7 @@ mod Int where
       max-le, mul-le-mul_of_nonneg_left, mul-le-mul_of_nonpos_left, neg-le-neg_iff, not-le, not-lt,
       of_nat-lt, sub_left_le_of_le-add, sub_nonneg_of_le
   pub from mathlib.Base.Int.Facts.Int use neg-eq-neg-one-mul
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       add-ediv_of_dvd_left, dvd_refl, ediv_nonneg_iff_of_pos, sub-ediv_of_dvd
   unfoldable pub from mathlib.Algebra.Arithmetic.Int use sub
 mod Nat where
@@ -67,7 +67,7 @@ mod Option where
   unfoldable pub from mathlib.Core.Data.Option.Basic.Option use merge
   unfoldable pub from mathlib.Core.Prelude.Option use ctor_idx
 
-mod Root where
+mod Rot where
   pub mod Int where
     pub from mathlib.Algebra.Arithmetic.IntOrder use
         neg-le-neg_iff, not-le, lt_of_lt_of_le, le_refl, le_of_lt, not-lt,
@@ -75,7 +75,7 @@ mod Root where
         sub_nonneg_of_le, le_of_sub_nonneg, sub_left_le_of_le-add, eq_iff_le-and-ge
     pub from mathlib.Algebra.Arithmetic.Int use has_mul, dec_lt
     pub from mathlib.Algebra.Arithmetic.IntLemmas use mul-eq-zero, sub-neg, zero-sub
-    pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+    pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
         ediv_nonneg_iff_of_pos, add-ediv_of_dvd_left, sub-ediv_of_dvd, dvd_refl
     pub from mathlib.Base.Int.Facts.Int use neg-eq-neg-one-mul
 
@@ -90,12 +90,12 @@ pub mod Omega where
 
   pub mod LowerBound where
     -- A lower bound at `x` is satisfied at `t` if `x ≤ t`.
-    abbrev pub sat : (b : LowerBound) (t : ℤ) → Bool
+    abbrev pub sat : (b : LowerBound) (t : ℤ) → Bol
     sat b t = Option.all (λ x. decide (x ≤ᵖ t)) b
 
   pub mod UpperBound where
     -- A upper bound at `y` is satisfied at `t` if `t ≤ y`.
-    abbrev pub sat : (b : UpperBound) (t : ℤ) → Bool
+    abbrev pub sat : (b : UpperBound) (t : ℤ) → Bol
     sat b t = Option.all (λ y. decide (t ≤ᵖ y)) b
 
   -- A `Constraint` consists of an optional lower and upper bound (inclusive),
@@ -116,7 +116,7 @@ pub mod Omega where
     mk lower_bound upper_bound = record { lower_bound = lower_bound; upper_bound = upper_bound }
 
     -- A constraint is satisfied at `t` if both the lower bound and upper bound are satisfied.
-    unfoldable pub sat : (c : Constraint) (t : ℤ) → Bool
+    unfoldable pub sat : (c : Constraint) (t : ℤ) → Bol
     sat c t =
         decide (LowerBound.sat c.lower_bound t ≡ᵖ true ∧ᵖ UpperBound.sat c.upper_bound t ≡ᵖ true)
 
@@ -140,12 +140,12 @@ pub mod Omega where
     unfolding flip map neg sat
     neg-sat {c} {v} h = let (a, b) = sp _ _ h in mk (u c.upper_bound b) (l c.lower_bound a)
       where
-        sp : (a b : Bool) → Bool.and a b ≡ true → (a ≡ true) × (b ≡ true)
+        sp : (a b : Bol) → Bol.and a b ≡ true → (a ≡ true) × (b ≡ true)
         sp true b e = (refl, e)
         sp false b e =
             absurd (subst (λ z. elim z as (λ _. Type 0) [ false ↦ ⊥ | true ↦ Unit ]) (sym e) tt)
 
-        mk : {a b : Bool} → a ≡ true → b ≡ true → Bool.and a b ≡ true
+        mk : {a b : Bol} → a ≡ true → b ≡ true → Bol.and a b ≡ true
         mk {a = true} e f = f
         mk {a = false} e f = e
 
@@ -155,7 +155,7 @@ pub mod Omega where
         u none e = refl
         u (some y) e = dec (
             subst El (sym decide-eq-true-eq)
-              ((Root.Int.neg-le-neg_iff {a = y} {b = v}).1 (subst El decide-eq-true-eq (enc e))))
+              ((Rot.Int.neg-le-neg_iff {a = y} {b = v}).1 (subst El decide-eq-true-eq (enc e))))
 
         l : (o : Option ℤ)
             → LowerBound.sat o v ≡ true
@@ -163,7 +163,7 @@ pub mod Omega where
         l none e = refl
         l (some y) e = dec (
             subst El (sym decide-eq-true-eq)
-              ((Root.Int.neg-le-neg_iff {a = v} {b = y}).1 (subst El decide-eq-true-eq (enc e))))
+              ((Rot.Int.neg-le-neg_iff {a = v} {b = y}).1 (subst El decide-eq-true-eq (enc e))))
 
     -- The trivial constraint, satisfied everywhere.
     unfoldable pub trivial : Constraint
@@ -207,9 +207,9 @@ pub mod Omega where
           λ _. h₂ (record { lower_bound = x.lower_bound; upper_bound = x.upper_bound })
 
     -- Check if a constraint is unsatisfiable.
-    unfoldable pub is_impossible : Constraint → Bool
+    unfoldable pub is_impossible : Constraint → Bol
     is_impossible a =
-        is_impossible-cases_some_some (λ _. Bool) a (λ x y. decide (y <ᵖ x)) λ _. false
+        is_impossible-cases_some_some (λ _. Bol) a (λ x y. decide (y <ᵖ x)) λ _. false
 
     not-sat_of_is_impossible :
         {c : Constraint} (h : is_impossible c ≡ true) {t : ℤ} → sat c t ≢ true
@@ -219,7 +219,7 @@ pub mod Omega where
         td : {p : Ω} ⦃dp : Decidable p⦄ → decide p ≡ true → El p
         td e = subst El decide-eq-true-eq (in_eq e)
 
-        T : Bool → Type 0
+        T : Bol → Type 0
         T false = Unit
         T true = ⊥
 
@@ -231,8 +231,8 @@ pub mod Omega where
         go (some x) none e s = subst T e tt
         go (some x) (some y) e s =
             let r = td s in
-            Root.Int.not-le.1
-              (Root.Int.lt_of_lt_of_le {a = y} {b = x} {c = t} (td e) (td (out_eq (r ⬝₀))))
+            Rot.Int.not-le.1
+              (Rot.Int.lt_of_lt_of_le {a = y} {b = x} {c = t} (td e) (td (out_eq (r ⬝₀))))
               (td (out_eq (r ⬝₁)))
 
     not-sat_of_is_impossibleᵖ :
@@ -267,23 +267,23 @@ pub mod Omega where
               λ ni.
                 let e : scale k c ≡ R =
                   ite-eq_left hk
-                    {e = if◌then◌else◌ (◌<ᵖ◌ (ℤ# 0) k) (map c (◌*◌ ⦃i = Root.Int.has_mul⦄ k))
-                      (map (flip c) (◌*◌ ⦃i = Root.Int.has_mul⦄ k))}
-                  ∙ ite-eq_right {h = Bool.decidable_eq (is_impossible c) true} ni in
-                let zt : # 0 * t ≡ # 0 = Root.Int.mul-eq-zero.1 (or_inl refl) in
+                    {e = if◌then◌else◌ (◌<ᵖ◌ (ℤ# 0) k) (map c (◌*◌ ⦃i = Rot.Int.has_mul⦄ k))
+                      (map (flip c) (◌*◌ ⦃i = Rot.Int.has_mul⦄ k))}
+                  ∙ ite-eq_right {h = Bol.decidable_eq (is_impossible c) true} ni in
+                let zt : # 0 * t ≡ # 0 = Rot.Int.mul-eq-zero.1 (or_inl refl) in
                 rw (e, out_eq hk, zt)
-                  (jn {c = R} (el (Root.Int.le_refl (# 0))) (el (Root.Int.le_refl (# 0)))))
+                  (jn {c = R} (el (Rot.Int.le_refl (# 0))) (el (Rot.Int.le_refl (# 0)))))
           λ nk.
             by_em (El (# 0 <ᵖ k))
               (λ hp.
-                let h0 : # 0 ≤ k = Root.Int.le_of_lt hp in
+                let h0 : # 0 ≤ k = Rot.Int.le_of_lt hp in
                 let e : scale k c ≡ map c (k *◌) =
-                  ite-eq_right nk {t = I} ∙ ite-eq_left {h = Root.Int.dec_lt (ℤ# 0) k} hp in
+                  ite-eq_right nk {t = I} ∙ ite-eq_left {h = Rot.Int.dec_lt (ℤ# 0) k} hp in
                 rw e (jn (lp h0 c.lower_bound s.0) (up h0 c.upper_bound s.1)))
               λ np.
-                let h1 : k ≤ # 0 = Root.Int.not-lt.0 np in
+                let h1 : k ≤ # 0 = Rot.Int.not-lt.0 np in
                 let e : scale k c ≡ map (flip c) (k *◌) =
-                  ite-eq_right nk {t = I} ∙ ite-eq_right {h = Root.Int.dec_lt (ℤ# 0) k} np in
+                  ite-eq_right nk {t = I} ∙ ite-eq_right {h = Rot.Int.dec_lt (ℤ# 0) k} np in
                 rw e (jn (ln h1 c.upper_bound s.1) (un h1 c.lower_bound s.0))
       where
         td : {p : Ω} ⦃dp : Decidable p⦄ → decide p ≡ true → El p
@@ -314,28 +314,28 @@ pub mod Omega where
             → (p : LowerBound) → LowerBound.sat p t ≡ true
             → LowerBound.sat (Option.map (k *◌) p) (k * t) ≡ true
         lp h none e = refl
-        lp h (some l) e = el (Root.Int.mul-le-mul_of_nonneg_left (le e) h)
+        lp h (some l) e = el (Rot.Int.mul-le-mul_of_nonneg_left (le e) h)
 
         up :
             # 0 ≤ k
             → (p : UpperBound) → UpperBound.sat p t ≡ true
             → UpperBound.sat (Option.map (k *◌) p) (k * t) ≡ true
         up h none e = refl
-        up h (some u) e = el (Root.Int.mul-le-mul_of_nonneg_left (le e) h)
+        up h (some u) e = el (Rot.Int.mul-le-mul_of_nonneg_left (le e) h)
 
         ln :
             k ≤ # 0
             → (p : UpperBound) → UpperBound.sat p t ≡ true
             → LowerBound.sat (Option.map (k *◌) p) (k * t) ≡ true
         ln h none e = refl
-        ln h (some u) e = el (Root.Int.mul-le-mul_of_nonpos_left h (le e))
+        ln h (some u) e = el (Rot.Int.mul-le-mul_of_nonpos_left h (le e))
 
         un :
             k ≤ # 0
             → (p : LowerBound) → LowerBound.sat p t ≡ true
             → UpperBound.sat (Option.map (k *◌) p) (k * t) ≡ true
         un h none e = refl
-        un h (some l) e = el (Root.Int.mul-le-mul_of_nonpos_left h (le e))
+        un h (some l) e = el (Rot.Int.mul-le-mul_of_nonpos_left h (le e))
 
     -- The sum of two constraints. [a, b] + [c, d] = [a + c, b + d].
     unfoldable pub add : (x y : Constraint) → Constraint
@@ -379,7 +379,7 @@ pub mod Omega where
             → LowerBound.sat (Option.bind p λ a. Option.map (a +◌) q) (x₁ + x₂) ≡ true
         lo none q a b = refl
         lo (some y) none a b = refl
-        lo (some y) (some z) a b = dt (Root.Int.add-le-add (le y x₁ a) (le z x₂ b))
+        lo (some y) (some z) a b = dt (Rot.Int.add-le-add (le y x₁ a) (le z x₂ b))
 
         up : (p q : UpperBound)
             → UpperBound.sat p x₁ ≡ true
@@ -387,7 +387,7 @@ pub mod Omega where
             → UpperBound.sat (Option.bind p λ a. Option.map (a +◌) q) (x₁ + x₂) ≡ true
         up none q a b = refl
         up (some y) none a b = refl
-        up (some y) (some z) a b = dt (Root.Int.add-le-add (le x₁ y a) (le x₂ z b))
+        up (some y) (some z) a b = dt (Rot.Int.add-le-add (le x₁ y a) (le x₂ z b))
 
     -- A linear combination of two constraints.
     unfoldable pub combo : ℤ → (x : Constraint) (b : ℤ) (y : Constraint) → Constraint
@@ -433,8 +433,8 @@ pub mod Omega where
         mL none (some b) = (λ e. (refl, e), λ e. e.1)
         mL (some a) none = (λ e. (e, refl), λ e. e.0)
         mL (some a) (some b) =
-            (λ e. let h = (Root.Int.max-le {a = a} {b = b} {c = t}).0 (td e) in (dt h.0, dt h.1),
-              λ e. dt ((Root.Int.max-le {a = a} {b = b} {c = t}).1 (td e.0, td e.1)))
+            (λ e. let h = (Rot.Int.max-le {a = a} {b = b} {c = t}).0 (td e) in (dt h.0, dt h.1),
+              λ e. dt ((Rot.Int.max-le {a = a} {b = b} {c = t}).1 (td e.0, td e.1)))
 
         mU : (p q : UpperBound)
             → (UpperBound.sat (Option.merge min p q) t ≡ true)
@@ -443,8 +443,8 @@ pub mod Omega where
         mU none (some b) = (λ e. (refl, e), λ e. e.1)
         mU (some a) none = (λ e. (e, refl), λ e. e.0)
         mU (some a) (some b) =
-            (λ e. let h = (Root.Int.le-min {a = t} {b = a} {c = b}).0 (td e) in (dt h.0, dt h.1),
-              λ e. dt ((Root.Int.le-min {a = t} {b = a} {c = b}).1 (td e.0, td e.1)))
+            (λ e. let h = (Rot.Int.le-min {a = t} {b = a} {c = b}).0 (td e) in (dt h.0, dt h.1),
+              λ e. dt ((Rot.Int.le-min {a = t} {b = a} {c = b}).1 (td e.0, td e.1)))
 
     -- Dividing a constraint by a natural number, and tightened to integer bounds.
     -- Thus the lower bound is rounded up, and the upper bound is rounded down.
@@ -470,7 +470,7 @@ pub mod Omega where
         dt ⦃dp⦄ e = out_eq (subst El (sym (decide-eq-true-eq ⦃dp = dp⦄)) e)
 
         n' : # 0 < ℕ↑ {R = ℤ} k
-        n' = Root.Int.of_nat-lt.1 (Nat.pos_of_ne-zero n)
+        n' = Rot.Int.of_nat-lt.1 (Nat.pos_of_ne-zero n)
 
         lo : (p : LowerBound)
             → LowerBound.sat p t ≡ true
@@ -478,10 +478,10 @@ pub mod Omega where
         lo none e = refl
         lo (some l) e =
             let s : # 0 ≤ (t + - l) / ℕ↑ k =
-              (Root.Int.ediv_nonneg_iff_of_pos n').1 (Root.Int.sub_nonneg_of_le (td e)) in
+              (Rot.Int.ediv_nonneg_iff_of_pos n').1 (Rot.Int.sub_nonneg_of_le (td e)) in
             dt (
-              Root.Int.le_of_sub_nonneg {a = t / ℕ↑ k} {b = - (- l / ℕ↑ k)}
-                (rw (Root.Int.sub-neg, ← Root.Int.add-ediv_of_dvd_left h) s))
+              Rot.Int.le_of_sub_nonneg {a = t / ℕ↑ k} {b = - (- l / ℕ↑ k)}
+                (rw (Rot.Int.sub-neg, ← Rot.Int.add-ediv_of_dvd_left h) s))
 
         up : (p : UpperBound)
             → UpperBound.sat p t ≡ true
@@ -489,14 +489,14 @@ pub mod Omega where
         up none e = refl
         up (some y) e =
             let s : # 0 ≤ (y - t) / ℕ↑ k =
-              (Root.Int.ediv_nonneg_iff_of_pos n').1 (Root.Int.sub_nonneg_of_le (td e)) in
+              (Rot.Int.ediv_nonneg_iff_of_pos n').1 (Rot.Int.sub_nonneg_of_le (td e)) in
             dt (
-              Root.Int.le_of_sub_nonneg {a = y / ℕ↑ k} {b = t / ℕ↑ k}
-                (rw (← Root.Int.sub-ediv_of_dvd y h) s))
+              Rot.Int.le_of_sub_nonneg {a = y / ℕ↑ k} {b = t / ℕ↑ k}
+                (rw (← Rot.Int.sub-ediv_of_dvd y h) s))
 
     -- It is convenient below to say that a constraint is satisfied at the dot product of two
     -- vectors, so we make an abbreviation `sat'` for this.
-    abbrev pub sat' : (c : Constraint) (x y : Coeffs) → Bool
+    abbrev pub sat' : (c : Constraint) (x y : Coeffs) → Bol
     sat' c x y = sat c (Coeffs.dot x y)
 
     pub combine-sat' :
@@ -509,7 +509,7 @@ pub mod Omega where
         {c : Constraint} {x y : Coeffs} (h : Coeffs.gcd x ≢ 0) (w : sat c (Coeffs.dot x y) ≡ true)
         → sat' (div c (Coeffs.gcd x)) (Coeffs.sdiv x (↑ℤ (Coeffs.gcd x))) y ≡ true
     div-sat' {c} {x} {y} h w =
-        rw (Coeffs.dot-sdiv_left x y (Root.Int.dvd_refl _))
+        rw (Coeffs.dot-sdiv_left x y (Rot.Int.dvd_refl _))
           (div-sat c _ (Coeffs.gcd x) h (Coeffs.gcd-dvd-dot_left x y) w)
 
     pub not-sat'_of_is_impossible :
@@ -524,7 +524,7 @@ pub mod Omega where
           {p = LowerBound.sat (some (- c)) (Coeffs.dot x y) ≡ᵖ true
             ∧ᵖ UpperBound.sat none (Coeffs.dot x y) ≡ᵖ true}
           (in_and
-            (in_eq (dt (rw Root.Int.zero-sub at (Root.Int.sub_left_le_of_le-add (ge_iff_le.0 w)))))
+            (in_eq (dt (rw Rot.Int.zero-sub at (Rot.Int.sub_left_le_of_le-add (ge_iff_le.0 w)))))
             in_refl)
       where
         dt : {p : Ω} ⦃dp : Decidable p⦄ → El p → decide p ≡ true
@@ -538,7 +538,7 @@ pub mod Omega where
           (in_eq (dt (Omega.Int.add-le-zero_iff_le-neg'.0 e.0))))
       where
         e : (c + Coeffs.dot x y ≤ # 0) × (# 0 ≤ c + Coeffs.dot x y)
-        e = Root.Int.eq_iff_le-and-ge.0 w
+        e = Rot.Int.eq_iff_le-and-ge.0 w
 
         dt : {p : Ω} ⦃dp : Decidable p⦄ → El p → decide p ≡ true
         dt e = out_eq (subst El (sym decide-eq-true-eq) e)
@@ -624,7 +624,7 @@ pub mod Omega where
   positivize-sat {x} {v} w =
       by_em (El (# 0 ≤ᵖ Coeffs.leading x)) (λ h. rw (ite-eq_left h) w)
         λ n.
-          rw (ite-eq_right n, Coeffs.dot-smul_left x v (- # 1), ← Root.Int.neg-eq-neg-one-mul)
+          rw (ite-eq_right n, Coeffs.dot-smul_left x v (- # 1), ← Rot.Int.neg-eq-neg-one-mul)
             (Constraint.neg-sat w)
 
   -- `positivize` and `normalize`, returning `none` if neither does anything.

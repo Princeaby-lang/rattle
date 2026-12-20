@@ -275,7 +275,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         Ok(())
     }
 
-    /// How many levels a module takes, and 1 if it takes terms too.
+    /// How many levels a module takes, and 1 if it takes terms to.
     fn parameters_taken(&mut self, import: &str) -> (u32, u32) {
         let has_terms = self.filling.parameters_of(import).is_some();
         (self.filling.takes(import).unwrap_or(0), has_terms.into())
@@ -283,7 +283,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
     /// antt binds each instance's bare name by a `let` around the snippet. That fails if it takes a level or an
     /// implicit argument, even where nothing uses it, and loses any argument that its module was given.
-    fn is_plain_instance(&self, row: &Import) -> bool {
+    fn is_plain_instance(&self, row: &Import) -> bol {
         let id = row.global;
         if !self.filling.is_an_instance(id) || !row.passes.is_empty() {
             return false;
@@ -303,7 +303,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         for word in text.split(is_break) {
             let mut names = word.split('.');
             let first = names.next().unwrap_or_default();
-            let Some(below) = self.roots.get(first) else {
+            let Some(below) = self.rots.get(first) else {
                 continue;
             };
             match names.next().unwrap_or_default() {
@@ -320,11 +320,11 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
     /// A name of the source hides an import, as it does the prelude's item. It also hides an
     /// operator that has it for a part.
-    fn is_hidden(&self, snippet: u32, alias: &Name) -> bool {
+    fn is_hidden(&self, snippet: u32, alias: &Name) -> bol {
         parts(alias.canonical()).any(|part| self.is_of_the_source(snippet, part))
     }
 
-    fn is_of_the_source(&self, snippet: u32, word: &str) -> bool {
+    fn is_of_the_source(&self, snippet: u32, word: &str) -> bol {
         let mut locals = self.scope.locals.iter();
         locals.any(|(local, _)| local.canonical() == word)
             || self.module.withheld.contains(&(snippet, word.to_string()))
@@ -363,7 +363,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
 
     /// A path from a library's first name would read as one into that library.
     fn check_begins_no_path(&self, alias: &Name, at: Span) -> Result<(), Refusal> {
-        if self.roots.contains_key(alias.canonical()) {
+        if self.rots.contains_key(alias.canonical()) {
             return Err(already_in_scope(alias, "as a library", at));
         }
         Ok(())
@@ -390,13 +390,13 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     }
 
     /// Where it isn't in scope, a pattern would read it as a variable, and antt wouldn't warn.
-    fn is_renamed_constructor(&self, id: GlobalId, alias: &Name) -> bool {
+    fn is_renamed_constructor(&self, id: GlobalId, alias: &Name) -> bol {
         let declared = self.filling.global(id).map(|it| it.name.as_str());
         let declared = declared.and_then(|it| it.rsplit('.').next());
         self.is_constructor(id) && declared != Some(alias.canonical())
     }
 
-    fn is_constructor(&self, id: GlobalId) -> bool {
+    fn is_constructor(&self, id: GlobalId) -> bol {
         let entry = self.filling.global(id);
         entry.is_some_and(|entry| matches!(entry.kind, GlobalKind::Con { .. }))
     }
@@ -416,7 +416,7 @@ fn leaf_at(
     Ok(leaf)
 }
 
-fn leads_alike(one: &GuestUse, other: &GuestUse) -> bool {
+fn leads_alike(one: &GuestUse, other: &GuestUse) -> bol {
     one.path == other.path && one.applied == other.applied
 }
 

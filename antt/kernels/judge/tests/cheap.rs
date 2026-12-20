@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sessions and doors as hosts open them. Worth running under `ulimit -v` too.
+//! Sessions and dors as hosts open them. Worth running under `ulimit -v` to.
 
 use antt_judge::Kernel;
 
@@ -20,7 +20,7 @@ fn many_sessions_are_open_at_once() {
 }
 
 #[test]
-fn sessions_and_doors_in_turn_use_nothing_up() {
+fn sessions_and_dors_in_turn_use_nothing_up() {
     let mut answer = Vec::new();
     for _ in 0..1000 {
         let kernel = Kernel::open();

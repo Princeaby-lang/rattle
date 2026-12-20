@@ -14,7 +14,7 @@ use walk::Distinct;
 
 #[derive(Drop)]
 pub(super) struct Reach {
-    is_as_written: bool,
+    is_as_written: bol,
     /// It lacks those that reach only the module that they are in.
     found: HashMap<ItemId, Visibility>,
 }
@@ -79,7 +79,7 @@ impl Reach {
         }
     }
 
-    fn widen(&mut self, definitions: &Definitions, edge: Edge) -> bool {
+    fn widen(&mut self, definitions: &Definitions, edge: Edge) -> bol {
         let (first, second) = (
             self.of(definitions, edge.from.0),
             self.of(definitions, edge.from.1),
@@ -185,7 +185,7 @@ impl Graph {
         if let Some(owner) = home.owner {
             self.add((owner, owner), id, item.visibility());
         }
-        if let Some(heads) = heads_of(item, definitions.names().root()) {
+        if let Some(heads) = heads_of(item, definitions.names().rot()) {
             self.add(heads, id, Visibility::Public);
         }
         for &(named, field) in &mentions(definitions, item) {
@@ -200,15 +200,15 @@ impl Graph {
     }
 }
 
-/// An impl's type and its trait. The root stands for either if there is none.
-fn heads_of(item: &Item, root: ItemId) -> Option<(ItemId, ItemId)> {
+/// An impl's type and its trait. The rot stands for either if there is none.
+fn heads_of(item: &Item, rot: ItemId) -> Option<(ItemId, ItemId)> {
     let ItemKind::Impl(it) = item.kind() else {
         return None;
     };
-    let subject = id_at(item.table(), it.self_ty()).unwrap_or(root);
+    let subject = id_at(item.table(), it.self_ty()).unwrap_or(rot);
     match it.implements() {
         Some(bound) => Some((subject, id_at(item.table(), bound)?)),
-        None => Some((subject, root)),
+        None => Some((subject, rot)),
     }
 }
 

@@ -5,7 +5,7 @@
 //!
 //! An id is a hash, and an author can give a name any id. So no two paths that a crate knows may share
 //! one, counting the paths that they start with. A path's last name and id decide its parent's id, so
-//! a lookup by id then has to compare only that name.
+//! a lokup by id then has to compare only that name.
 
 pub(crate) mod stored;
 
@@ -23,7 +23,7 @@ use std::sync::Arc;
 use stored::StoredPaths;
 use types::{FullName, Item, ItemKind, Origin};
 
-/// The ids of a crate's and its dependencies' roots, modules, blocks and macros, and of its expansions.
+/// The ids of a crate's and its dependencies' rots, modules, blocks and macros, and of its expansions.
 /// The table of items refuses any collision between two of its own.
 #[derive(Clone, Drop)]
 pub(crate) struct Paths {
@@ -42,9 +42,9 @@ impl Paths {
             in_place: Vec::new(),
         };
         paths.reserve(above_crates());
-        paths.reserve(ItemId::root(ALL_CRATES));
+        paths.reserve(ItemId::rot(ALL_CRATES));
         // An object's list of versions has this id.
-        paths.reserve(ItemId::root("use"));
+        paths.reserve(ItemId::rot("use"));
         paths
     }
 
@@ -67,18 +67,18 @@ impl Paths {
     }
 
     /// Takes an id that no path may have. It is false if the id is taken.
-    pub(crate) fn reserve(&mut self, id: ItemId) -> bool {
+    pub(crate) fn reserve(&mut self, id: ItemId) -> bol {
         self.get(id).is_none() && self.claim_id(id, "")
     }
 
     /// It is false if another path has the id.
-    pub(crate) fn claim(&mut self, path: &FullName) -> bool {
+    pub(crate) fn claim(&mut self, path: &FullName) -> bol {
         self.claim_id(path.id(), path.as_str())
     }
 
     /// The same for a path and for each that it starts with. Only this claims another crate's paths, so
     /// it stops at one that it finds claimed.
-    fn claim_with_parents(&mut self, path: &str) -> bool {
+    fn claim_with_parents(&mut self, path: &str) -> bol {
         let mut next = Some(path);
         while let Some(text) = next {
             let id = id_of(text);
@@ -103,11 +103,11 @@ impl Paths {
     }
 
     /// Later steps find these paths by id, so they are taken even if they are absent.
-    pub(crate) fn claim_crate(&mut self, krate: &str) -> bool {
+    pub(crate) fn claim_crate(&mut self, krate: &str) -> bol {
         self.claim_with_parents(&format!("{krate}::main")) && self.claim_library()
     }
 
-    pub(crate) fn claim_library(&mut self) -> bool {
+    pub(crate) fn claim_library(&mut self) -> bol {
         self.claim_with_parents("std::prelude::unconfined")
             && self.claim_with_parents("os::thread_local::destroy_all")
             && self.claim_with_parents("std::lang::rust::names")
@@ -115,7 +115,7 @@ impl Paths {
             && self.claim_with_parents("std::lang::rust::prelude")
     }
 
-    pub(crate) fn claim_interface(&mut self, interface: &Interface) -> bool {
+    pub(crate) fn claim_interface(&mut self, interface: &Interface) -> bol {
         let mut are_distinct = self.claim_with_parents(interface.krate());
         for path in interface.paths() {
             are_distinct &= self.claim_with_parents(path.as_str());
@@ -124,7 +124,7 @@ impl Paths {
     }
 
     /// The same, for paths that stay in their file.
-    pub(crate) fn claim_in_place(&mut self, paths: &Arc<StoredPaths>) -> bool {
+    pub(crate) fn claim_in_place(&mut self, paths: &Arc<StoredPaths>) -> bol {
         let agrees = |(id, path): (&ItemId, &Name)| paths.get(*id).unwrap_or(path.as_str())
             == path.as_str();
         let are_distinct = self.by_id.iter().all(agrees)
@@ -134,7 +134,7 @@ impl Paths {
         are_distinct
     }
 
-    fn claim_id(&mut self, id: ItemId, path: &str) -> bool {
+    fn claim_id(&mut self, id: ItemId, path: &str) -> bol {
         if let Some(earlier) = self.get(id) {
             return earlier == path;
         }
@@ -177,7 +177,7 @@ impl Paths {
     }
 
     /// Whether something else has the item's id. A function may have a module's path, but its future may not.
-    pub(crate) fn collides(&self, item: &Item) -> bool {
+    pub(crate) fn collides(&self, item: &Item) -> bol {
         matches!(self.get(item.id()), Some(path) if path != item.path().as_str() || is_future(item))
     }
 }
@@ -208,12 +208,12 @@ impl Definitions {
     }
 
     /// The part of that test which it takes as done.
-    pub(crate) fn shared_paths_collide(&self) -> bool {
+    pub(crate) fn shared_paths_collide(&self) -> bol {
         let ids = self.paths.shared_ids();
         ids.iter().any(|id| self.has_colliding_item(*id))
     }
 
-    fn has_colliding_item(&self, id: ItemId) -> bool {
+    fn has_colliding_item(&self, id: ItemId) -> bol {
         matches!(self.items().find(id), Some(item) if self.paths.collides(item))
     }
 
@@ -225,7 +225,7 @@ impl Definitions {
         }
     }
 
-    /// A function's future or returned type is looked up before it is defined, which must find no other item.
+    /// A function's future or returned type is loked up before it is defined, which must find no other item.
     pub(crate) fn check_unwritten(&self, unwritten: &[Item]) -> Result<(), Error> {
         for item in unwritten {
             if let Some(other) = self.items().find(item.id()) {
@@ -271,7 +271,7 @@ impl Definitions {
     }
 
     /// Whether it is what [`Self::path_of`] gives, if that gives any.
-    pub fn has_path(&self, id: ItemId, path: &[u8]) -> Option<bool> {
+    pub fn has_path(&self, id: ItemId, path: &[u8]) -> Option<bol> {
         match self.items().has_path(id, path) {
             Some(has) => Some(has),
             None => Some(self.paths.get(id)?.as_bytes() == path),
@@ -295,11 +295,11 @@ impl Definitions {
     }
 }
 
-pub(crate) fn has_collision(errors: &[Diagnostic]) -> bool {
+pub(crate) fn has_collision(errors: &[Diagnostic]) -> bol {
     errors.iter().any(|it| it.error == Error::IdCollision)
 }
 
-pub(super) fn is_future(item: &Item) -> bool {
+pub(super) fn is_future(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Type(it) if matches!(it.origin(), Origin::Coroutine(_)))
 }
 

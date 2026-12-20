@@ -11,7 +11,7 @@ from Rattle.specializer_passes.specs.Lemmas.Sinking.Respelling use
     Sinking, act_again, closes_again, leaving_again, may_change, new, operand_again, ready_again,
     same_as, same_row
 from Rattle.specializer_passes.specs.Lemmas.Sinking.Sunk use
-    IdlesFrom, Keeps, LeadsOn, ends_later, in_block, in_cond, in_loop, in_storage, in_switch,
+    IdlesFrom, Keeps, LeadsOn, ends_later, in_block, in_cond, in_lop, in_storage, in_switch,
     in_turn, itself, returns_early
 from Rattle.specializer_passes.specs.Sinking use
     Becomes, IsDropped, IsLastSet, ReturnsFor, Waits, returns_here, returns_next, stays, was_exit
@@ -21,7 +21,7 @@ from RattleLanguage.Options use find, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Operand, Statement, skip, ◌⨾◌
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleMirOptimizer.Sleeping use arms_keep_to, body_keeps_to
 from RattleSpecializer.Code use Instruction, Op, blank, is_address
 from RattleSpecializer.Meaning use
@@ -29,9 +29,9 @@ from RattleSpecializer.Meaning use
     allocates, also, at, encloses, ends, exits, faults, goes_on, last_arm, leaves, next_arm,
     operands_of, repeats, returns, skips, switches, tests, variable
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or-eq_default, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -49,14 +49,14 @@ mod _ (s : Sinking) where
     pub body : Body
     pub spells : Spells (new s) around before from to body after
     pub follows : (setting : Setting) → Keeps s setting around to body old
-    pub keeps_to : (may : Bool) → body_keeps_to may old ≡ true → body_keeps_to may body ≡ true
+    pub keeps_to : (may : Bol) → body_keeps_to may old ≡ true → body_keeps_to may body ≡ true
 
   record SunkOne (around : List Target) (before : Ready) (here next : ℕ) (old : Statement)
       (after : Ready) : Type 1 where
     pub statement : Statement
     pub says : Says (new s) around before here next statement after
     pub follows : (setting : Setting) → Keeps s setting around next (statement ⨾ skip) (old ⨾ skip)
-    pub keeps_to : (may : Bool)
+    pub keeps_to : (may : Bol)
         → body_keeps_to may (old ⨾ skip) ≡ true
         → body_keeps_to may (statement ⨾ skip) ≡ true
 
@@ -66,14 +66,14 @@ mod _ (s : Sinking) where
     pub spells : SpellsArms (new s) start around before first count here end arms after
     pub follows : (setting : Setting) (bits : ℕ)
         → Keeps s setting around (suc end) (arm_for arms bits) (arm_for old bits)
-    pub keeps_to : (may : Bool) → arms_keep_to may old ≡ true → arms_keep_to may arms ≡ true
+    pub keeps_to : (may : Bol) → arms_keep_to may old ≡ true → arms_keep_to may arms ≡ true
 
   -- An exit has become a return, and what follows it is never run.
   record Replaced (around : List Target) (before : Ready) (from to : ℕ) (a : Operand) (old : Body)
       (after : Ready) : Type 1 where
     pub dead : Body
     pub spells : Spells (new s) around before from to (Mir.return a ⨾ dead) after
-    pub keeps_to : (may : Bool) → body_keeps_to may old ≡ true → body_keeps_to may dead ≡ true
+    pub keeps_to : (may : Bol) → body_keeps_to may old ≡ true → body_keeps_to may dead ≡ true
 
   is_inside : (here : ℕ) (op : Op)
       → (at s.old here).op ≡ op
@@ -195,7 +195,7 @@ mod _ (s : Sinking) where
   idling setting spells number value =
       idles s.old s.sinks.tails setting value s.sinks.are_tails spells number
 
-  either : {around : List Target} {to : ℕ} {a b c d : Body} (setting : Setting) (test : Bool)
+  either : {around : List Target} {to : ℕ} {a b c d : Body} (setting : Setting) (test : Bol)
       → Keeps s setting around to a c
       → Keeps s setting around to b d
       → Keeps s setting around to (cond test a b) (cond test c d)
@@ -376,10 +376,10 @@ mod _ (s : Sinking) where
           sunk_body body (ends_at closed λ never. cc only never)
             (calm_after here _ is λ never. cc only never) in
         record {
-          statement = Mir.loop inner.body;
+          statement = Mir.lop inner.body;
           says = repeats (rw same is) ready inner.spells (closes_again s _ here end refl closed);
           follows = λ setting.
-              in_loop s setting
+              in_lop s setting
                 (λ number p.
                   never_leads s.old s.sinks.tails _ closed.0 refl
                     (s.sinks.are_tails.leads end number p))

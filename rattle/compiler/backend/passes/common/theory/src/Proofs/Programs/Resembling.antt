@@ -12,17 +12,17 @@ from RattleLanguage.Value use Value
 from RattleMachine.Machine use is_asleep
 from RattleMachine.Thread use Caller, Thread, at_node
 from RattleMachine.World use World
-from RattleMirOptimizer.Proofs.Declaring use Change, ProgramSetting, after_change
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Programs.Asking use
+from RattleMirOptimizer.Profs.Declaring use Change, ProgramSetting, after_change
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Programs.Asking use
     AsksLess, Resembles, all_ask_less, same_asks, same_rest
-from RattleMirOptimizer.Proofs.Programs.Basics use IsAsleep
-from RattleMirOptimizer.Proofs.Programs.States use Matched
-from RattleMirOptimizer.Proofs.Programs.Threads use
+from RattleMirOptimizer.Profs.Programs.Basics use IsAsleep
+from RattleMirOptimizer.Profs.Programs.States use Matched
+from RattleMirOptimizer.Profs.Programs.Threads use
     Aligned, BothPerform, IsEntering, Settled, at_its_frame, at_its_pick
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret
-from std.Bool use false≢true
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret
+from std.Bol use false≢true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none-ne-some, some, some-injective
@@ -54,7 +54,7 @@ mod _ (setting : ProgramSetting) (change : Change) (config : RuntimeConfig) wher
   while_entering :
       (arity : Arity) (next : Choice arity → Code Value) (tc : List Caller) {s : Thread}
       → IsEntering s
-      → Alike (at_node (choose arity next) tc) s
+      → Alike (at_node (chose arity next) tc) s
   while_entering _ _ _ (at_its_frame _ _) = record {
     asked = λ _. refl;
     ended = refl;
@@ -78,16 +78,16 @@ mod _ (setting : ProgramSetting) (change : Change) (config : RuntimeConfig) wher
       subst (Alike (at_node (ret value) (next ∷ tc))) it.2
         (record { asked = λ _. refl; ended = refl; hangs = λ _. refl; runs = same_kind })
   resembles _ _ (at_node fault _) _ never = absurd never.0
-  resembles _ _ (at_node (choose arity next) tc) _ (inl it) =
-      subst (Alike (at_node (choose arity next) tc)) it.3
+  resembles _ _ (at_node (chose arity next) tc) _ (inl it) =
+      subst (Alike (at_node (chose arity next) tc)) it.3
         (record { asked = λ _. refl; ended = refl; hangs = λ _. refl; runs = same_kind })
-  resembles _ _ (at_node (choose arity next) tc) _ (inr (inl (call _ _ _, _, _, is, _))) =
-      subst (Alike (at_node (choose arity next) tc)) is
+  resembles _ _ (at_node (chose arity next) tc) _ (inr (inl (call _ _ _, _, _, is, _))) =
+      subst (Alike (at_node (chose arity next) tc)) is
         (record { asked = λ _. refl; ended = refl; hangs = λ _. refl; runs = same_kind })
-  resembles _ _ (at_node (choose arity next) tc) _ (inr (inr (inr it))) =
+  resembles _ _ (at_node (chose arity next) tc) _ (inr (inr (inr it))) =
       while_entering arity next tc it.0
-  resembles _ _ (at_node (choose arity next) tc) _ (inr (inr (inl it))) =
-      subst (Alike (at_node (choose arity next) tc)) it.3
+  resembles _ _ (at_node (chose arity next) tc) _ (inr (inr (inl it))) =
+      subst (Alike (at_node (chose arity next) tc)) it.3
         (record { asked = λ _. refl; ended = refl; hangs = λ _. refl; runs = same_kind })
   resembles _ _ (at_node (op (inl (reserve for_frame)) next) tc) s (inl it) =
       same_op (reserve for_frame) next tc s it

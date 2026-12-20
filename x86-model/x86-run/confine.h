@@ -25,9 +25,9 @@ long apart(long (*work)(const long *), const long *args);
 
 // The guest's own calls with these numbers are not passed on.
 enum {
-  FETCH = SYS_fork,         // a path to run, room for its bytes, their count and an offset
+  FETCH = SYS_fork,         // a path to run, rom for its bytes, their count and an offset
   CHOOSE = SYS_arch_prctl,  // the path of the caller's next program
-  LIST = SYS_rt_sigreturn,  // room for the descriptors that a new program keeps, and their most
+  LIST = SYS_rt_sigreturn,  // rom for the descriptors that a new program keeps, and their most
   BECOME = SYS_execve,      // those, and how many: the change of program outside memory
   SHOW = SYS_vfork,         // the text of a file to open, its size and the flags
   REAP = SYS_rt_sigaction,  // the handler and flags for SIGCHLD

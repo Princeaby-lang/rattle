@@ -249,11 +249,11 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use lt-succ_iff
   pub from mathlib.Algebra.Arithmetic.NatMinMax use le-max_left, le-max_right
   pub from mathlib.Algebra.Arithmetic.NatPrelude use lt-succ_of_le, sub-le
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use le-ceil
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use le-ceil
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast_nonneg
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial
 mod NeZero where
   pub from mathlib.Algebra.CharZero.Defs.NeZero use char_zero_one
@@ -299,7 +299,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.Calculus.ContDiff.FTaylorSeries use iterated_fderiv
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use id
@@ -312,7 +312,7 @@ mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F�
       × ((n : ℕ)
           → ∃₂ λ (k : ℕ) (C : ℝ). (x : E) → ‖ iterated_fderiv ℝ n f x ‖ ≤ C * (𝟙 + ‖ x ‖) ^ k))
 
-  -- A function is called of temperate growth if it is smooth and all iterated derivatives are
+  -- A function is called of temperate growth if it is smoth and all iterated derivatives are
   -- polynomially bounded.
   abbrev pub HasTemperateGrowth : Type 0
   HasTemperateGrowth = El HasTemperateGrowthᵖ
@@ -320,7 +320,7 @@ mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F�
 pub mod HasTemperateGrowth where
   mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F⦄ ⦃gE : NormedAddCommGroup E⦄
       ⦃nE : NormedSpace ℝ E⦄ ⦃gF : NormedAddCommGroup F⦄ ⦃nF : NormedSpace ℝ F⦄ {f : E → F} where
-    -- A function has temperate growth if and only if it is smooth and its `n`-th iterated
+    -- A function has temperate growth if and only if it is smoth and its `n`-th iterated
     -- derivative is O((1 + ‖x‖)^k) for some `k : ℕ` (depending on `n`).
     --
     -- Note that the `O` here is with respect to the `⊤` filter, meaning that the bound holds
@@ -355,10 +355,10 @@ pub mod HasTemperateGrowth where
     pub IsBigO-uniform : (hf_temperate : HasTemperateGrowth f) (N : ℕ)
         → ∃ λ (k : ℕ). (n : ℕ) → n ≤ N → iterated_fderiv ℝ n f =O⟨ ⊤ ⟩ λ x. (𝟙 + ‖ x ‖) ^ k
     IsBigO-uniform hf_temperate N =
-        let kf = λ (n : ℕ). Classical.choose (in_exists (is_big_o hf_temperate n)) in
+        let kf = λ (n : ℕ). Classical.chose (in_exists (is_big_o hf_temperate n)) in
         let K = Finset.sup (Finset.range (N + 1)) kf in
         ∣ (K,
-          λ n hn. IsBigO.trans (Classical.choose_spec (in_exists (is_big_o hf_temperate n))) (
+          λ n hn. IsBigO.trans (Classical.chose_spec (in_exists (is_big_o hf_temperate n))) (
             IsBigO.of_le ⊤ λ x.
               let p : 𝟘 < 𝟙 + ‖ x ‖ =
                 linarith (over_field ℝ ⨾ norm_nonneg x) (reify terms) found tt in
@@ -451,8 +451,8 @@ pub mod HasCompactSupport where
                 (via (le-top {α = ℕ∞} {a = ℕ↑ n}) (simp (← WithTop.coe-le-coeᵖ {α = ℕ∞}))) h₂))
             (norm (iterated_fderiv {𝕜 = ℝ} h₁ n)))
           λ y g.
-            witness₂ 0 ‖ Root.iterated_fderiv ℝ n f y ‖
-              λ x. rw (pow-zero (𝟙 + ‖ x ‖), mul-one ‖ Root.iterated_fderiv ℝ n f y ‖) (g x))
+            witness₂ 0 ‖ Rot.iterated_fderiv ℝ n f y ‖
+              λ x. rw (pow-zero (𝟙 + ‖ x ‖), mul-one ‖ Rot.iterated_fderiv ℝ n f y ‖) (g x))
 
 pub mod HasTemperateGrowth where
   mod _ {ℓ κ μ} {D : Type ℓ} ⦃cD : Coded D⦄ {E : Type κ} ⦃cE : Coded E⦄ {F : Type μ} ⦃cF : Coded F⦄
@@ -623,13 +623,13 @@ pub mod ContinuousLinearMap where
                     subst
                       (λ K.
                         (λ (x : D).
-                          ℕ↑ (Nat.choose n i)
+                          ℕ↑ (Nat.chose n i)
                           * ‖ iterated_fderiv ℝ i f x ‖
                           * ‖ iterated_fderiv ℝ (n - i) g x ‖)
                         =O⟨ ⊤ ⟩ K)
                       (fun_ext λ (x : D). sym (pow-add (𝟙 + ‖ x ‖) k1 k2))
                       (IsBigO.mul
-                        (IsBigO.const-mul_left (IsBigO.norm_left (h1 i hle)) (ℕ↑ (Nat.choose n i)))
+                        (IsBigO.const-mul_left (IsBigO.norm_left (h1 i hle)) (ℕ↑ (Nat.chose n i)))
                         (IsBigO.norm_left (h2 (n - i) (Nat.sub-le n i)))))
                   ‖ B ‖)) ∣₁)
     where
@@ -637,7 +637,7 @@ pub mod ContinuousLinearMap where
           → ‖ iterated_fderiv ℝ n (λ (x : D). ⟦ ⟦ B ⟧ (f x) ⟧ (g x)) x ‖
             ≤ ‖ B ‖
               * ∑∈ (Finset.range (n + 1)) λ i.
-                ℕ↑ (Nat.choose n i)
+                ℕ↑ (Nat.chose n i)
                 * ‖ iterated_fderiv ℝ i f x ‖
                 * ‖ iterated_fderiv ℝ (n - i) g x ‖
       estimate n x =
@@ -647,10 +647,10 @@ pub mod ContinuousLinearMap where
 
 pub mod HasTemperateGrowth where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ where
-    pub id : HasTemperateGrowth (Root.id {α = E})
+    pub id : HasTemperateGrowth (Rot.id {α = E})
     id =
         of_fderiv
-          (let h : fderiv ℝ Root.id ≡ λ _. ContinuousLinearMap.id ℝ E =
+          (let h : fderiv ℝ Rot.id ≡ λ _. ContinuousLinearMap.id ℝ E =
               fun_ext λ x. fderiv-fun-id in
             subst HasTemperateGrowth (sym h) (const (ContinuousLinearMap.id ℝ E)))
           Differentiable.id {k = 1} {C = 𝟙}
@@ -998,7 +998,7 @@ pub mod Measure where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (HasTemperateGrowth μ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (exists_integrable : El
@@ -1027,7 +1027,7 @@ pub mod Measure where
     integrable_power =
         diteᶜ (HasTemperateGrowthᵖ μ)
           (λ h.
-            Exists.choose (in_exists (HasTemperateGrowth.exists_Integrable {μ = μ} ⦃i = dec h⦄)))
+            Exists.chose (in_exists (HasTemperateGrowth.exists_Integrable {μ = μ} ⦃i = dec h⦄)))
           λ _. 0
 
     pub Integrable-pow-neg-integrable_power : ⦃h : HasTemperateGrowth μ⦄
@@ -1038,7 +1038,7 @@ pub mod Measure where
           (dite-eq_left_of_eq-true {α = ℕ} {c = HasTemperateGrowth.encodes.code}
             {dc = mathlib.Core.Classical.classical} {e = λ x. 0}
             (propext (λ _. in_true, λ _. enc h)))
-          (Exists.choose_spec (in_exists HasTemperateGrowth.exists_Integrable))
+          (Exists.chose_spec (in_exists HasTemperateGrowth.exists_Integrable))
 
 pub from Measure.HasTemperateGrowth use
     encodes as Measure-HasTemperateGrowth-encodes, mere as Measure-HasTemperateGrowth-mere

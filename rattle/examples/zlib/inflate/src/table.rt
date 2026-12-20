@@ -63,7 +63,7 @@ impl Numbers {
 /// The total of an entry that only gives a number has this added. Alone, it marks an entry that says nothing.
 pub const NUMBER: u8 = 128;
 
-/// Indexed by the next `bits` bits. The bits that each entry takes are kept apart, since the next lookup waits for them.
+/// Indexed by the next `bits` bits. The bits that each entry takes are kept apart, since the next lokup waits for them.
 #[derive(Drop)]
 pub struct Table {
     pub code: Code,
@@ -75,7 +75,7 @@ pub struct Table {
 impl Table {
     pub fn new(most: usize) -> Table
         requires { most ≤ 12 }
-        ensures { specs.HasRoom result most }
+        ensures { specs.HasRom result most }
     {
         let step = Step {
             low: 0,
@@ -93,7 +93,7 @@ impl Table {
     }
 
     pub fn clear(&mut self)
-        requires { specs.HasRoom self.old 0 }
+        requires { specs.HasRom self.old 0 }
         ensures same { specs.SameCode self.old self.new }
         ensures bits { self.new.bits ≡ 0 }
         ensures clear { specs.get_or self.new.totals 0 0 ≡ 128 }
@@ -104,10 +104,10 @@ impl Table {
 
     /// Takes one more bit, which no entry depends on.
     pub fn widen(&mut self)
-        requires { specs.HasRoom self.old (self.old.bits + 1) }
+        requires { specs.HasRom self.old (self.old.bits + 1) }
         ensures same { specs.SameCode self.old self.new }
         ensures bits { self.new.bits ≡ self.old.bits + 1 }
-        ensures room { specs.HasRoom self.new self.new.bits }
+        ensures rom { specs.HasRom self.new self.new.bits }
         ensures entries { specs.SameEntries self.old self.new }
     {
         let size = 1 << self.bits;
@@ -120,7 +120,7 @@ impl Table {
 
     pub fn fill(&mut self, numbers: Numbers, bits: usize)
         requires canonical { specs.Canonical self.old.code }
-        requires room { specs.HasRoom self.old bits }
+        requires rom { specs.HasRom self.old bits }
         ensures same { specs.SameCode self.old self.new }
         ensures filled { specs.HasNumbers self.new numbers.bases.now numbers.extras.now }
     {

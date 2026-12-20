@@ -11,7 +11,7 @@ use std::fmt;
 /// renaming one edits every fixture that names it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ErrorKind {
-    /// A `?m` reached a door (`docs/kernel/interface.md`).
+    /// A `?m` reached a dor (`docs/kernel/interface.md`).
     MetaInKernel,
     /// A de Bruijn index points past the context.
     UnboundVariable,
@@ -22,7 +22,7 @@ pub enum ErrorKind {
     /// A level mentions a parameter the enclosing definition does not have.
     LevelScope,
     /// A level written in a term is beyond the kernel's input bound (`Level::INPUT_MAX`, 2²⁴).
-    LevelTooLarge,
+    LevelToLarge,
     /// A definition with this name already exists.
     DuplicateDefinition,
     /// Something used as a type does not have type `Type ℓ`.
@@ -47,7 +47,7 @@ pub enum ErrorKind {
 
     // ---- data types ----
     /// A feature of the design the kernel does not implement yet: refused, never approximated.
-    /// (The front ends produce it, for surface forms to come, and a door of a session with no kernel behind it.)
+    /// (The front ends produce it, for surface forms to come, and a dor of a session with no kernel behind it.)
     NotYetSupported,
     /// A data signature violates R1–R6 or its shape rules (empty, dangling sort reference, a
     /// field type outside the sort's universe, …); the message says which.
@@ -69,7 +69,7 @@ pub enum ErrorKind {
     /// has not enabled or whose sort it has not bound, or whose payload is not canonical.
     InvalidLiteral,
     /// An invariant was found broken, or a kernel refused with a kind that has no name here.
-    /// Nothing is published. Of an item given to a door this is a bug,
+    /// Nothing is published. Of an item given to a dor this is a bug,
     /// unless an item admitted on trust is ill-typed ([`crate::trust::Admission::Trusted`]). A Rust
     /// caller can bring it about by misuse: for one, a native binding made twice
     /// ([`crate::Globals::bind_native_op`]).
@@ -127,7 +127,7 @@ impl ErrorKind {
             UnknownDefinition,
             LevelArity,
             LevelScope,
-            LevelTooLarge,
+            LevelToLarge,
             DuplicateDefinition,
             ExpectedType,
             ExpectedFunction,
@@ -171,7 +171,7 @@ pub struct Error {
     pub term: Option<crate::syntax::TmId>,
     /// For a [`ErrorKind::ResourceLimit`], where it is known: which limit was met.
     pub limit: Option<crate::store::Resource>,
-    /// [`Error::parts`]. (Behind one pointer: every function that can refuse keeps room for an `Error` in its stack
+    /// [`Error::parts`]. (Behind one pointer: every function that can refuse keeps rom for an `Error` in its stack
     /// frame.)
     pub(crate) said: Box<Said>,
 }
@@ -197,7 +197,7 @@ pub struct Shown {
 }
 
 impl Shown {
-    /// The term: a handle into the arena of the session that made the part. A scratch handle is good until its arena is
+    /// The term: a handle into the arena of the session that made the part. A scratch handle is god until its arena is
     /// emptied or its region closed, and is refused with a panic afterward. Any other handle lasts as long as the session.
     pub fn term(&self) -> crate::syntax::TmId {
         self.term
@@ -235,7 +235,7 @@ impl Globals {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Said {
     /// [`Error::is_unworded`]
-    unworded: bool,
+    unworded: bol,
     parts: Vec<Part>,
     /// [`Error::seen_with`]
     pub(crate) own: Option<std::sync::Arc<Own>>,
@@ -322,7 +322,7 @@ impl Error {
         self
     }
 
-    /// If this is unworded, what `find` finds in its place, with this one's reads, and unworded too.
+    /// If this is unworded, what `find` finds in its place, with this one's reads, and unworded to.
     pub(crate) fn or_for_now(self, find: impl FnOnce() -> Option<Error>) -> Error {
         match self.is_unworded().then(find).flatten() {
             Some(found) => found.for_now().having_read(self.said.reads),
@@ -331,7 +331,7 @@ impl Error {
     }
 
     /// It comes of a kernel's no, which gives a kind alone, and nobody has typed the refused terms to say where and why.
-    pub fn is_unworded(&self) -> bool {
+    pub fn is_unworded(&self) -> bol {
         self.said.unworded
     }
 
@@ -370,7 +370,7 @@ impl Error {
     #[cold]
     #[inline(never)]
     pub(crate) fn seen_with(mut self, own: Own) -> Error {
-        // (words alone name nothing that a printer looks up)
+        // (words alone name nothing that a printer loks up)
         if (self.parts().iter()).any(|part| matches!(part, Part::Term(_))) {
             self.said.own = Some(std::sync::Arc::new(own));
         }

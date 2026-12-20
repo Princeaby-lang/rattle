@@ -2,22 +2,22 @@
 
 `carry_text.py` writes two files of `lib/native-text`, whole: `src/TextLaws.antt` and `src/TextLemmas.antt`.
 They carry std's lemmas about lists, at `List Char`, to the texts of the `string` extension.
-It is `tools/carry-nat`'s method, with two types in the structure where that has one.
+It is `tols/carry-nat`'s method, with two types in the structure where that has one.
 
 ```
-python3 tools/carry-text/carry_text.py            # from the antt folder: writes both files; then run antt fmt on them
-python3 tools/carry-text/carry_text.py --check    # writes nothing; exit 1 if a file has other words than it would write
-python3 tools/carry-text/carry_text.py --names    # also prints the names of what it carries
+python3 tols/carry-text/carry_text.py            # from the antt folder: writes both files; then run antt fmt on them
+python3 tols/carry-text/carry_text.py --check    # writes nothing; exit 1 if a file has other words than it would write
+python3 tols/carry-text/carry_text.py --names    # also prints the names of what it carries
 ```
 
-`devloop.sh` runs it with `--check`.
+`devlop.sh` runs it with `--check`.
 
 ## What it reads
 
-The SIGNATURES of `lib/src/List/Basic.antt` and then of `lib/src/List.antt`, which passes that file's lemmas on. No proof is read or copied.
+The SIGNATURES of `lib/src/List/Basic.antt` and then of `lib/src/List.antt`, which passes that file's lemmas on. No prof is read or copied.
 A signature is taken if all of this holds:
 
-- it stands in a block `mod _ {ℓ} {A : Type ℓ} where` (the other blocks have more parameters: a second type or level, a relation, a decision, a proof that `A` is a set);
+- it stands in a block `mod _ {ℓ} {A : Type ℓ} where` (the other blocks have more parameters: a second type or level, a relation, a decision, a prof that `A` is a set);
 - it is `pub`, and has no universe level of its own;
 - its name is not in `NOT_LEMMAS` (definitions);
 - every word of it is a binder of its own or stands in `VOCABULARY`;
@@ -33,7 +33,7 @@ The logic: `≡ ≢ ¬ ⊥ ⊎ × ↔ Path →`.
 
 That takes 30 lemmas, and four of std's defining clauses are added by hand (`CLAUSES`). The program prints how many public signatures it leaves.
 What keeps most of them out: `List.Mem`, `get_elem`, `Sublist`, `Perm`.
-Each is a data family or a recursive function. To carry its lemmas, the structure needs a field for it, the texts a definition of their own, and `text.TextBridge` a proof that `of_list` respects it.
+Each is a data family or a recursive function. To carry its lemmas, the structure needs a field for it, the texts a definition of their own, and `text.TextBridge` a prof that `of_list` respects it.
 
 ## What it changes in a statement
 

@@ -15,13 +15,13 @@ pub mod Places
 pub mod PackFunction
 pub mod Operands
 pub mod Nesting
-pub mod Loops
+pub mod Lops
 pub mod Homes
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Core use core_of, or_itself, reading_in, rest_of
 from Rattle.specializer.specs.Internal.Nested.Opening use WroteBody, now, now as moment
 from Rattle.specializer.specs.Lemmas.Packing.Listing use found_at_depth
@@ -29,12 +29,12 @@ from Rattle.specializer.specs.Lemmas.Packing.Opened use
     IsRow, can_open, can_write, goes_in, goes_in_again, goes_on, goes_out, has_body, has_target,
     is_closed, is_over, kind, past_leaf, starts
 from Rattle.specializer.specs.Lemmas.Packing.Starting use can_pack, can_pack_header
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Rules use elements
 from RattleLists.Elements use is_below
 from RattleLists.Members use at_in
 from RattleSpecializer.Code use Name, by_itself
 from native.List use length-reverse, set
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], reverse, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -45,22 +45,22 @@ pack-depth_of-returns-then-item-target known =
     found_at_depth _ _ _ _ known.from_end.ensures.value
       (rw known.if-item-target.is at known.item.ensures.value)
 
-pub pack-depth_of-loop-depth-preserved : goal.pack-depth_of-loop-depth-preserved-goal
-pack-depth_of-loop-depth-preserved known =
-    loops.ranged_at (known.loop-depth.depth + 1) (grind usual)
+pub pack-depth_of-lop-depth-preserved : goal.pack-depth_of-lop-depth-preserved-goal
+pack-depth_of-lop-depth-preserved known =
+    lops.ranged_at (known.lop-depth.depth + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub pack-depth_of-unreachable!abort-allowed : goal.pack-depth_of-unreachable!abort-allowed-goal
 pack-depth_of-unreachable!abort-allowed known =
-    let depth-loop = known.loop-depth.invariant in
-    let depth-holds = depth-loop.holds in
+    let depth-lop = known.lop-depth.invariant in
+    let depth-holds = depth-lop.holds in
     λ _.
       let (place, there) = at_in (reverse known.args.scopes.now) known.requires in
       let inside = is_below (reverse known.args.scopes.now) place there in
       let seen = length-reverse known.args.scopes.now in
       absurd (
         depth-holds place
-          (omega only (inside, seen, known.loop-depth-test.is, known.len-count.ensures.value))
+          (omega only (inside, seen, known.lop-depth-test.is, known.len-count.ensures.value))
           there)
 
 pub pack-impl-Specializer-a-header-pack_function-requires :

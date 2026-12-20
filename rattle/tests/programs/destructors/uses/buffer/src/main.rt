@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A destructor that uses another crate's thread local: directly, through a generic drop, and from a box that
-//! it allocates. The proof is that each use finds it alive, and the status is 0 if all three were counted.
+//! it allocates. The prof is that each use finds it alive, and the status is 0 if all three were counted.
 
 #![total]
 
-use pool::{Log, POOL};
+use pol::{Log, POOL};
 use std::alloc::Global;
 use std::mem::forget;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -17,7 +17,7 @@ struct Block(Log);
 
 impl Drop for Block {
     fn drop(&mut self) {
-        pool::give_back(self.0);
+        pol::give_back(self.0);
     }
 }
 
@@ -26,7 +26,7 @@ struct Buffer(Log);
 impl Drop for Buffer {
     fn drop(&mut self) {
         let log = self.0;
-        pool::give_back(log);
+        pol::give_back(log);
         drop(Block(log));
         drop(Box::new(Block(log)));
     }
@@ -50,7 +50,7 @@ trait Lender {
 impl Lender for Log {
     #[partial]
     fn repay(&self) {
-        pool::give_back(*self);
+        pol::give_back(*self);
     }
 }
 

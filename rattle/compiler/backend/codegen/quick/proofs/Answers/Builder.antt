@@ -20,22 +20,22 @@ from Rattle.flat.specs.Lemmas.Fine.Flow.Building use
     places, places_nothing, pushes_plain
 from Rattle.flat.specs.Lemmas.Tables.Binding use
     binds_label, binds_nothing, drops_and_binds, drops_only_jump, jumps_away
-from Rattle.flat.specs.Lemmas.Tables.Building use adds_end, end_is_plain, ends_loop
+from Rattle.flat.specs.Lemmas.Tables.Building use adds_end, end_is_plain, ends_lop
 from Rattle.flat.specs.Lemmas.Tables.Entries use restarts
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
-from Rattle.flat.specs.Lemmas.Tables.Tracking use aims, gets_anew, gets_known, sets, starts_loop
+from Rattle.flat.specs.Lemmas.Tables.Tracking use aims, gets_anew, gets_known, sets, starts_lop
 from Rattle.flat.specs.Open use count, marker, unaimed
 from Rattle.flat.specs.Parts use always_jumps, may_branch, never_jumps
 from Rattle.flat.specs.View use program_of
 from Rattle.flat_ir.types use Kind
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use bounds as rules, elements
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use bounds as rules, elements
 from RattleLists.Elements use at_set, is_below, or_is
 from RattleLists.Ends use length_next, or_filled
 from native.List use length, length-replicate, length-set
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -382,29 +382,29 @@ builder-impl-Builder-branch-returns-clause-fine known = elim known.after-match-k
       ]
 ]
 
-pub builder-impl-Builder-end_loop-returns-clause-meaning :
-    goal.builder-impl-Builder-end_loop-returns-clause-meaning-goal
-builder-impl-Builder-end_loop-returns-clause-meaning known =
-    (ends_loop known.args.self.old known.args.self.new known.args.label
+pub builder-impl-Builder-end_lop-returns-clause-meaning :
+    goal.builder-impl-Builder-end_lop-returns-clause-meaning-goal
+builder-impl-Builder-end_lop-returns-clause-meaning known =
+    (ends_lop known.args.self.old known.args.self.new known.args.label
         (rw known.marker.ensures.value at known.push.ensures.pushes) known.push.ensures.keeps,
       rw known.push.ensures.keeps refl)
 
-pub builder-impl-Builder-end_loop-returns-clause-flows :
-    goal.builder-impl-Builder-end_loop-returns-clause-flows-goal
-builder-impl-Builder-end_loop-returns-clause-flows known = λ flow start outer top.
+pub builder-impl-Builder-end_lop-returns-clause-flows :
+    goal.builder-impl-Builder-end_lop-returns-clause-flows-goal
+builder-impl-Builder-end_lop-returns-clause-flows known = λ flow start outer top.
     let old = known.args.self.old in
     rw (known.push.ensures.keeps, known.push.ensures.pushes, known.marker.ensures.value)
       (leaves old.ops old.targets flow known.args.label start outer known.requires.1 top)
 
-pub builder-impl-Builder-forget_values-loop-index-preserved :
-    goal.builder-impl-Builder-forget_values-loop-index-preserved-goal
-builder-impl-Builder-forget_values-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) (grind usual)
+pub builder-impl-Builder-forget_values-lop-index-preserved :
+    goal.builder-impl-Builder-forget_values-lop-index-preserved-goal
+builder-impl-Builder-forget_values-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub builder-impl-Builder-get-returns-clause-meaning :
     goal.builder-impl-Builder-get-returns-clause-meaning-goal
-builder-impl-Builder-get-returns-clause-meaning known = elim known.if-since-latest_loop.branch [
+builder-impl-Builder-get-returns-clause-meaning known = elim known.if-since-latest_lop.branch [
   | inl way ↦ bridge.but known.args.self.new (
       simp (way.end-self, way.value-is)
         (gets_known known.args.self.old known.args.variable known.known-known.result false
@@ -413,7 +413,7 @@ builder-impl-Builder-get-returns-clause-meaning known = elim known.if-since-late
               known.requires.1)
             (grind_qf only (
               (simp (way.end-self, way.value-is) at
-                (bridge.beside known.args.self.new way.if-since-latest_loop.is)).0)),
+                (bridge.beside known.args.self.new way.if-since-latest_lop.is)).0)),
           refl))
   | inr way ↦ grind_qf
 ]
@@ -537,9 +537,9 @@ builder-impl-Builder-push-returns-clause-flows known = bridge.but known.args.sel
               plain),
         refl))
 
-pub builder-impl-Builder-read-returns-then-since-latest_loop-clause-meaning :
-    goal.builder-impl-Builder-read-returns-then-since-latest_loop-clause-meaning-goal
-builder-impl-Builder-read-returns-then-since-latest_loop-clause-meaning known =
+pub builder-impl-Builder-read-returns-then-since-latest_lop-clause-meaning :
+    goal.builder-impl-Builder-read-returns-then-since-latest_lop-clause-meaning-goal
+builder-impl-Builder-read-returns-then-since-latest_lop-clause-meaning known =
     bridge.but known.args.self.new (
       simp known.end-self
         (gets_known known.args.self.old known.args.variable known.known-known.result
@@ -549,7 +549,7 @@ builder-impl-Builder-read-returns-then-since-latest_loop-clause-meaning known =
               known.requires.1)
             (grind_qf only (
               (simp known.end-self at
-                (bridge.beside known.args.self.new known.if-since-latest_loop.is)).0)),
+                (bridge.beside known.args.self.new known.if-since-latest_lop.is)).0)),
           refl))
 
 pub builder-impl-Builder-read-learn-requires : goal.builder-impl-Builder-read-learn-requires-goal
@@ -647,10 +647,10 @@ builder-impl-Builder-restart-returns-clause-exists known = bridge.but known.len.
 
 pub builder-impl-Builder-restart-returns-clause-flows :
     goal.builder-impl-Builder-restart-returns-clause-flows-goal
-builder-impl-Builder-restart-returns-clause-flows known = rw known.end-self λ flow no_loops opened.
+builder-impl-Builder-restart-returns-clause-flows known = rw known.end-self λ flow no_lops opened.
     rw (known.fill.ensures.value, known.forget_values.ensures.value.keeps, known.push.ensures.items,
         known.clear.ensures.value)
-      (begins _ known.len.result flow (rw known.marker.ensures.value refl) no_loops
+      (begins _ known.len.result flow (rw known.marker.ensures.value refl) no_lops
         (rw (known.fill.ensures.value, length-replicate) at opened))
 
 pub builder-impl-Builder-set-returns-clause-meaning :
@@ -672,15 +672,15 @@ builder-impl-Builder-set-returns-clause-fine known = λ fine exists side.
       (set_may_follow known.args.self.old known.args.variable fine known.args.value
         (exists, (known).ranges.variable) side)
 
-pub builder-impl-Builder-start_loop-returns-clause-meaning :
-    goal.builder-impl-Builder-start_loop-returns-clause-meaning-goal
-builder-impl-Builder-start_loop-returns-clause-meaning known =
+pub builder-impl-Builder-start_lop-returns-clause-meaning :
+    goal.builder-impl-Builder-start_lop-returns-clause-meaning-goal
+builder-impl-Builder-start_lop-returns-clause-meaning known =
     let keeps =
       (simp known.end-self at
         (bridge.beside known.args.self.new known.push-first.ensures.keeps)).0 in
     bridge.but known.args.self.new (
       simp known.end-self
-        ((starts_loop known.args.self.old _ (marker Kind.Loop known.args.label)
+        ((starts_lop known.args.self.old _ (marker Kind.Lop known.args.label)
               known.item-target.result _
               (rw known.marker.ensures.value at (
                 (simp known.end-self at
@@ -698,9 +698,9 @@ builder-impl-Builder-start_loop-returns-clause-meaning known =
             refl),
           refl))
 
-pub builder-impl-Builder-start_loop-returns-clause-exists :
-    goal.builder-impl-Builder-start_loop-returns-clause-exists-goal
-builder-impl-Builder-start_loop-returns-clause-exists known =
+pub builder-impl-Builder-start_lop-returns-clause-exists :
+    goal.builder-impl-Builder-start_lop-returns-clause-exists-goal
+builder-impl-Builder-start_lop-returns-clause-exists known =
     let marked = known.borrow-push.new in
     let (grows, _) =
       (simp known.end-self at
@@ -714,9 +714,9 @@ builder-impl-Builder-start_loop-returns-clause-exists known =
     bridge.but known.args.self.new
       (simp known.end-self ((aimed.0, omega only (grows.1, as_long)), refl))
 
-pub builder-impl-Builder-start_loop-returns-clause-flows :
-    goal.builder-impl-Builder-start_loop-returns-clause-flows-goal
-builder-impl-Builder-start_loop-returns-clause-flows known = bridge.but known.args.self.new (
+pub builder-impl-Builder-start_lop-returns-clause-flows :
+    goal.builder-impl-Builder-start_lop-returns-clause-flows-goal
+builder-impl-Builder-start_lop-returns-clause-flows known = bridge.but known.args.self.new (
     simp known.end-self
       (λ flow may.
           let old = known.args.self.old in

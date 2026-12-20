@@ -12,9 +12,9 @@ from Rattle.flat.specs.Passes.Inserting use
     jump, label, passes, search_at
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside
 from Rattle.flat_ir.specs.Program use
-    IsLoop, IsOperand, IsShaped, Program, is_jump_to, is_label, op_at
+    IsLop, IsOperand, IsShaped, Program, is_jump_to, is_label, op_at
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
@@ -44,23 +44,23 @@ mod _ {old : Program} (shaped : IsShaped old) {search : Search} (suits : Suits s
         λ same. cc only (rw (same, suits.starts.kind) at is_it) in
       omega only (path_is_ahead on_path, other)
 
-  -- A loop around a place on the path is around its start.
+  -- A lop around a place on the path is around its start.
   pub path_stays_inside : (outer first end : ℕ)
-      → IsLoop old outer first end
+      → IsLop old outer first end
       → {position : ℕ} → IsOnPath search old position
       → (first < position) × (position < end)
       → first < search.start
   path_stays_inside _ _ _ _ begins within = within.0
-  path_stays_inside outer first end loop (passes {position = earlier} on_path idle _) within =
-      let other : ¬ (first ≡ earlier) = λ same. grind_qf only (idle, rw same at loop.starts) in
-      path_stays_inside outer first end loop on_path (omega only (within, other))
-  path_stays_inside outer first end loop (falls {position = earlier} on_path test _) within =
-      let other : ¬ (first ≡ earlier) = λ same. cc only (rw (same, test.0.kind) at loop.starts) in
-      path_stays_inside outer first end loop on_path (omega only (within, other))
-  path_stays_inside outer first end loop (hops {position = earlier} to on_path test _ ahead)
+  path_stays_inside outer first end lop (passes {position = earlier} on_path idle _) within =
+      let other : ¬ (first ≡ earlier) = λ same. grind_qf only (idle, rw same at lop.starts) in
+      path_stays_inside outer first end lop on_path (omega only (within, other))
+  path_stays_inside outer first end lop (falls {position = earlier} on_path test _) within =
+      let other : ¬ (first ≡ earlier) = λ same. cc only (rw (same, test.0.kind) at lop.starts) in
+      path_stays_inside outer first end lop on_path (omega only (within, other))
+  path_stays_inside outer first end lop (hops {position = earlier} to on_path test _ ahead)
         within =
-      path_stays_inside outer first end loop on_path
-        (shaped.loops_have_one_way_in outer first end _ earlier to loop
+      path_stays_inside outer first end lop on_path
+        (shaped.lops_have_one_way_in outer first end _ earlier to lop
             (rw test.0.kind (grind_qf only)) ahead.1 within,
           omega only (within, ahead.0))
 
@@ -76,7 +76,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Inserts old new) where
   abbrev pub moves : Moves old new
   moves = record {
     all = it.all;
-    room = it.room;
+    rom = it.rom;
     header = it.header;
     floats = it.floats;
     size = it.size;
@@ -122,8 +122,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Inserts old new) where
     aimed_at (inl (is_old, on_path, is_it)) =
         let its = suits start index inside in
         (shift (it.all.place name),
-          omega only (inside, apart it.all it.room 0 start (start_is_inside shaped its).0,
-            apart it.all it.room start _ (label_is_later shaped its name _ on_path is_it)),
+          omega only (inside, apart it.all it.rom 0 start (start_is_inside shaped its).0,
+            apart it.all it.rom start _ (label_is_later shaped its name _ on_path is_it)),
           still_label moves name _ ∙ is_it, inl (is_old, refl, on_path))
     aimed_at (inr (is_own, within, is_it)) = (base it.all start + it.all.landing name,
         omega only within, rw (it.inside start _ within.1) is_it, inr (is_own, refl, within))
@@ -169,7 +169,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Inserts old new) where
             let valid = rw its.starts.kind at (shaped.are_valid start later) in
             as_kind shaped moves op _ kind (record {
               operands = λ positive.
-                  (rw fields.0 (omega only (apart it.all it.room value start operand.0),
+                  (rw fields.0 (omega only (apart it.all it.rom value start operand.0),
                       rw (same_kind moves value) operand.1),
                     (key.1, inr (inl (rw is_key key.2))), has_any shaped moves _ positive);
               is_valid = λ _.
@@ -215,7 +215,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Inserts old new) where
           aims = λ name is_jump. elim (aims name start index inside is_jump) [
             | inl (_, on_path, is_it) ↦
                 at_label _ (label_is_later shaped its name _ on_path is_it, is_it)
-                  λ outer first end loop. path_stays_inside shaped its outer first end loop on_path
+                  λ outer first end lop. path_stays_inside shaped its outer first end lop on_path
             | inr (_, within, is_it) ↦
                 let landing = it.all.landing name in
                 let same : (it.all.op start landing).c ≡ name = grind_qf only is_it in

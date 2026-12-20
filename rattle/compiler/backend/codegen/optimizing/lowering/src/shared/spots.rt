@@ -18,7 +18,7 @@ ghost {
     Anchors, AreFieldsAt, AreGone, AreSafe, AreSpotted, IsBeside, IsNamed, IsSafe, IsSpot,
     LendsSpot, Spares, StartsAt, named_in
 };
-ghost { from Rattle.to_mid.specs.Internal.Control.Usages use WritesNoRoot };
+ghost { from Rattle.to_mid.specs.Internal.Control.Usages use WritesNoRot };
 ghost { from Rattle.to_mid.specs.Internal.Control.Walking use CoversNames, WalksLeaf };
 ghost {
   from Rattle.to_mid.specs.Internal.Existing use
@@ -110,13 +110,13 @@ fn start_in(address: Addr, zone: u32) -> Option<u32>
     Some(address.disp as u32)
 }
 
-fn is_area(base: Base) -> bool
+fn is_area(base: Base) -> bol
     ensures { result ≡ is_area base }
 {
     matches!(base, Base::Area)
 }
 
-fn is_same_base(first: Base, second: Base) -> bool
+fn is_same_base(first: Base, second: Base) -> bol
     ensures { IsTrue result → first ≡ second }
 {
     match (first, second) {
@@ -135,7 +135,7 @@ pub(crate) fn anchor(pass: &mut Lowering<'_>)
     }
     ensures exists { Stays pass.old pass.new }
 {
-    if pass.zone.room == 0 {
+    if pass.zone.rom == 0 {
         return;
     }
     match pass.result_address {
@@ -147,7 +147,7 @@ pub(crate) fn anchor(pass: &mut Lowering<'_>)
 }
 
 /// Whether the code can read the local here.
-pub(super) fn is_kept(pass: &Lowering<'_>, local: Local) -> bool
+pub(super) fn is_kept(pass: &Lowering<'_>, local: Local) -> bol
     ensures { IsTrue result → (is_gone : _) → AreGone pass.now is_gone → is_gone local ≡ false }
 {
     match find(pass, local) {
@@ -156,13 +156,13 @@ pub(super) fn is_kept(pass: &Lowering<'_>, local: Local) -> bool
     }
 }
 
-pub(crate) fn is_special(pass: &Lowering<'_>, local: Local) -> bool
+pub(crate) fn is_special(pass: &Lowering<'_>, local: Local) -> bol
     ensures { result ≡ is_special_in (fixed pass.now) local }
 {
-    lent::is_lent(pass, local) || laid::is_rooted(pass, local)
+    lent::is_lent(pass, local) || laid::is_roted(pass, local)
 }
 
-fn is_set(marks: &[bool], local: Local) -> bool
+fn is_set(marks: &[bol], local: Local) -> bol
     ensures { result ≡ get_or marks.now local false }
 {
     (local as usize) < marks.len() && marks[local as usize]
@@ -222,7 +222,7 @@ where
     }
     ensures exists { Stays pass.old pass.new }
 {
-    if let Some((pointer, spot)) = laid::root(pass, &statement) {
+    if let Some((pointer, spot)) = laid::rot(pass, &statement) {
         return laid::lower_leaf(pass, shared, statement, pointer, spot);
     }
     if let Some(taker) = inside::taker(pass, &statement) {
@@ -276,23 +276,23 @@ fn rejoin(pass: &mut Lowering<'_>, mut kept: Vec<Loan>, lent: &[Loan], target: O
     pass.loans = kept;
 }
 
-fn may_assign(pass: &Lowering<'_>, target: Option<Spot>, statement: &Statement<'_>) -> bool
+fn may_assign(pass: &Lowering<'_>, target: Option<Spot>, statement: &Statement<'_>) -> bol
     ensures {
         IsTrue result
-        → IfSome target (MayTake pass.now) × WritesNoRoot pass.now (statement_of statement.now)
+        → IfSome target (MayTake pass.now) × WritesNoRot pass.now (statement_of statement.now)
     }
 {
     is_writable(pass, target) && !laid::is_written(pass, statement)
 }
 
-fn is_writable(pass: &Lowering<'_>, target: Option<Spot>) -> bool
+fn is_writable(pass: &Lowering<'_>, target: Option<Spot>) -> bol
     ensures { IsTrue result → IfSome target (MayTake pass.now) }
 {
     is_ours(pass, target) && !ceded::is_taken(pass, target)
 }
 
 /// An argument's place is the caller's.
-fn is_ours(pass: &Lowering<'_>, target: Option<Spot>) -> bool
+fn is_ours(pass: &Lowering<'_>, target: Option<Spot>) -> bol
     ensures { IsTrue result → IfSome target λ spot. is_writable pass.now.zone spot.base ≡ true }
 {
     match target {
@@ -407,7 +407,7 @@ fn spared_by(pass: &Lowering<'_>, target: Spot, local: Local, rvalue: &Rvalue<'_
     safe(pass, target, &List::empty())
 }
 
-fn starts_at(pass: &Lowering<'_>, target: Spot, local: Local, start: u64) -> bool
+fn starts_at(pass: &Lowering<'_>, target: Spot, local: Local, start: u64) -> bol
     ensures { IsTrue result → StartsAt pass.now target local start }
 {
     match find(pass, local) {
@@ -420,7 +420,7 @@ fn starts_at(pass: &Lowering<'_>, target: Spot, local: Local, start: u64) -> boo
     }
 }
 
-fn is_safe(pass: &Lowering<'_>, target: Spot, local: Local) -> bool
+fn is_safe(pass: &Lowering<'_>, target: Spot, local: Local) -> bol
     ensures { IsTrue result → IsSafe pass.now target local }
 {
     let Some(other) = find(pass, local) else {
@@ -429,7 +429,7 @@ fn is_safe(pass: &Lowering<'_>, target: Spot, local: Local) -> bool
     local == target.local || is_beside(target, other)
 }
 
-fn is_beside(target: Spot, other: Spot) -> bool
+fn is_beside(target: Spot, other: Spot) -> bol
     ensures { IsTrue result → IsBeside target other }
 {
     if is_area(target.base) != is_area(other.base) {
@@ -447,7 +447,7 @@ fn are_in_place(
     shape: ShapeId,
     variant: u32,
     mut fields: List<'_, Operand>,
-) -> bool
+) -> bol
     requires { IsCurrent pass.now.layouts.now shape }
     ensures { IsTrue result → AreFieldsAt pass.now target shape variant 0 fields }
 {
@@ -468,7 +468,7 @@ fn is_in_place(
     variant: u32,
     index: u64,
     field: Operand,
-) -> bool
+) -> bol
     requires { IsCurrent pass.now.layouts.now shape }
     ensures { IsTrue result → AreFieldsAt pass.now target shape variant index [ field ] }
 {
@@ -500,13 +500,13 @@ fn safe(pass: &Lowering<'_>, target: Spot, fields: &List<'_, Operand>) -> Vec<Lo
     kept
 }
 
-fn is_spared(pass: &Lowering<'_>, target: Spot, fields: &List<'_, Operand>, local: Local) -> bool
+fn is_spared(pass: &Lowering<'_>, target: Spot, fields: &List<'_, Operand>, local: Local) -> bol
     ensures { IsTrue result → IsSafe pass.now target local ⊎ IsNamed fields.now local }
 {
     is_safe(pass, target, local) || is_named(fields.clone(), local)
 }
 
-fn is_copy_of(field: Operand, local: Local) -> bool
+fn is_copy_of(field: Operand, local: Local) -> bol
     ensures { IsTrue result → field ≡ Operand.Copy local }
 {
     match field {
@@ -515,7 +515,7 @@ fn is_copy_of(field: Operand, local: Local) -> bool
     }
 }
 
-fn is_named(mut fields: List<'_, Operand>, local: Local) -> bool
+fn is_named(mut fields: List<'_, Operand>, local: Local) -> bol
     ensures { IsTrue result → IsNamed fields local }
 {
     while let Some(field) = fields.next() {

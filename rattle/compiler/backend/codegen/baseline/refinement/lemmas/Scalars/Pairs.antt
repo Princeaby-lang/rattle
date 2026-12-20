@@ -25,14 +25,14 @@ from RattleIntegers.Integer use ℤ
 from RattleLanguage.Syntax use IntTy, Operand, i128, u128
 from RattleLanguage.Value use Provenance, Value, fits, int
 from RattleMachine.Thread use Computation
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub by_choice : {Claim : Type 0} (b : Bool) (first second : Fragment) (at : Placement) (from to : ℕ)
+pub by_choice : {Claim : Type 0} (b : Bol) (first second : Fragment) (at : Placement) (from to : ℕ)
     → cond b first second at from to
     → (b ≡ true → first at from to → Claim)
     → (b ≡ false → second at from to → Claim)
@@ -40,7 +40,7 @@ pub by_choice : {Claim : Type 0} (b : Bool) (first second : Fragment) (at : Plac
 by_choice true _ _ _ _ _ code if_first _ = if_first refl code
 by_choice false _ _ _ _ _ code _ if_second = if_second refl code
 
-abbrev pub is_among : Register → List Register → Bool
+abbrev pub is_among : Register → List Register → Bol
 is_among _ [] = false
 is_among r (first ∷ rest) = eqb (register_number r) (register_number first) || is_among r rest
 
@@ -64,7 +64,7 @@ pub record Changes (written : List Register) (s t : Core) : Type 0 where
   pub keeps : kept t ≡ kept s
   pub others : (r : Register) → is_among r written ≡ false → t.register r ≡ s.register r
 
--- The same, but the frame's temporaries below `depth` may differ too.
+-- The same, but the frame's temporaries below `depth` may differ to.
 pub record Spills {linked : Linked} (this : Activation linked) (depth : ℕ) (written : List Register)
     (s t : Core) : Type 0 where
   pub keeps : kept t ≡ record (kept s) { bytes = t.bytes }
@@ -106,7 +106,7 @@ abbrev pub IsLowWord : (Public : Provenance → Type 0) (low : ℕ) → Value �
 IsLowWord _ low (int ty n) = (fits ty n ≡ true) × (low ≡ word n 0)
 IsLowWord Public low value = Represents Public low value
 
-pub long_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bool) (n : ℤ)
+pub long_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bol) (n : ℤ)
     → fits (long signed) n ≡ true
     → HasWords low high n
     → InPair Public low high (int (long signed) n)
@@ -124,14 +124,14 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) (locals 
       → At aim tree h to t
 
   -- The first operand is in `rdx:rax`.
-  pub record HasOperand (s : Core) (signed : Bool) (source : Operand) (a : ℤ) : Type 0 where
+  pub record HasOperand (s : Core) (signed : Bol) (source : Operand) (a : ℤ) : Type 0 where
     pub ready : Ready scope scope.bottom locals h.shared (kept s)
     pub is_read : Expressions.read (the_context this) locals source ≡ some (int (long signed) a)
     pub does_fit : fits (long signed) a ≡ true
     pub has_words : HasWords (s.register Rax) (s.register Rdx) a
 
   -- The second is in `r9:r8`.
-  pub record HasOperands (s : Core) (signed : Bool) (left right : Operand) (a : ℤ) (other : IntTy)
+  pub record HasOperands (s : Core) (signed : Bol) (left right : Operand) (a : ℤ) (other : IntTy)
       (b : ℤ) : Type 0 where
     pub first : HasOperand s signed left a
     pub is_read : Expressions.read (the_context this) locals right ≡ some (int other b)
@@ -144,7 +144,7 @@ sign_word n is_word = grind_qf only is_word
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  pub run_sign_of : (target source : Register) (signed : Bool)
+  pub run_sign_of : (target source : Register) (signed : Bol)
       → SignOf target source signed at from to
       → ((flags : Flags)
           → At aim tree h to

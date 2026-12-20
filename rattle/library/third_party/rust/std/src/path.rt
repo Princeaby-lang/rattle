@@ -38,7 +38,7 @@ pub const MAIN_SEPARATOR: char = '/';
 pub const MAIN_SEPARATOR_STR: &str = "/";
 
 #[inline]
-pub fn is_separator(character: char) -> bool {
+pub fn is_separator(character: char) -> bol {
     character == MAIN_SEPARATOR
 }
 
@@ -117,34 +117,34 @@ impl<'a> RefPath<'a> {
     }
 
     #[inline]
-    pub fn has_root(self) -> bool
-        ensures { result ≡ specs.parts.has_root self.bytes.now }
+    pub fn has_rot(self) -> bol
+        ensures { result ≡ specs.parts.has_rot self.bytes.now }
     {
         !self.bytes.is_empty() && self.bytes[0] == b'/'
     }
 
     #[inline]
-    pub fn is_absolute(self) -> bool
-        ensures { result ≡ specs.parts.has_root self.bytes.now }
+    pub fn is_absolute(self) -> bol
+        ensures { result ≡ specs.parts.has_rot self.bytes.now }
     {
-        self.has_root()
+        self.has_rot()
     }
 
     #[inline]
-    pub fn is_relative(self) -> bool
-        ensures { result ≡ not (specs.parts.has_root self.bytes.now) }
+    pub fn is_relative(self) -> bol
+        ensures { result ≡ not (specs.parts.has_rot self.bytes.now) }
     {
-        !self.has_root()
+        !self.has_rot()
     }
 
     // ---- Its parts
 
-    /// All but the last component. The root and the empty path have none.
+    /// All but the last component. The rot and the empty path have none.
     pub fn parent(self) -> Option<RefPath<'a>>
         ensures { specs.parts.IsParent self.bytes.now (elim result [ Some it ↦ Some it.bytes.now | None ↦ None ]) }
     {
         let mut rest = self.components();
-        if let Component::RootDir = rest.next_back()? {
+        if let Component::RotDir = rest.next_back()? {
             return None;
         }
         Some(rest.as_path())
@@ -211,7 +211,7 @@ impl<'a> RefPath<'a> {
 
     #[partial]
     #[never_panics]
-    pub fn starts_with<P: AsPath + Drop>(self, base: P) -> bool
+    pub fn starts_with<P: AsPath + Drop>(self, base: P) -> bol
         ensures { result ≡ true ↔ specs.parts.StartsWith self.bytes.now (P-AsPath.text base) }
     {
         self.strip_prefix(base).is_ok()
@@ -219,7 +219,7 @@ impl<'a> RefPath<'a> {
 
     #[partial]
     #[never_panics]
-    pub fn ends_with<P: AsPath + Drop>(self, child: P) -> bool
+    pub fn ends_with<P: AsPath + Drop>(self, child: P) -> bol
         ensures { result ≡ true ↔ specs.parts.EndsWith self.bytes.now (P-AsPath.text child) }
     {
         let (mut rest, mut wanted) = (self.iter(), child.as_ref().iter());
@@ -383,7 +383,7 @@ impl<'a> IntoIterator for RefPath<'a> {
 impl PartialEq for RefPath<'_> {
     ghost eq = { λ x y. specs.cmp.is_eq (specs.path.order x.bytes.now y.bytes.now) };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         are_equal(self.bytes, other.bytes)
     }
 }
@@ -414,7 +414,7 @@ impl Hash for RefPath<'_> {
     }
 }
 
-fn is_same(expected: RefOsStr<'_>, found: Option<RefOsStr<'_>>) -> bool
+fn is_same(expected: RefOsStr<'_>, found: Option<RefOsStr<'_>>) -> bol
     ensures { elim found [ Some it ↦ result ≡ true ↔ (it.bytes.now ≡ expected.bytes.now) | None ↦ result ≡ false ] }
 {
     match found {

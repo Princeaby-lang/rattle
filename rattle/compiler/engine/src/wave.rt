@@ -22,7 +22,7 @@ use crate::rules::Rules;
 use crate::schedule::Schedule;
 use crate::store::Store;
 use crate::update::{Outcome, attempt, is_red};
-use pool::Pool;
+use pol::Pol;
 
 pub(crate) fn request_all<R: Rules>(store: &mut Store<R>, schedule: &mut Schedule, keys: &[R::Key])
     requires presumed { All (MayAsk R-Rules.presumes store.old) keys.now }
@@ -58,7 +58,7 @@ pub(crate) fn run_wave<R: Queries<Q>, Q: Send + Sync>(
     store: &mut Store<R>,
     schedule: &mut Schedule,
     executed: &mut Vec<R::Key>,
-    pool: &Pool,
+    pol: &Pol,
 )
     requires used { AreInputs (build_of store.old).inputs (R-Queries.uses queries.now) }
     requires stale { AreStale store.old schedule.old }
@@ -71,7 +71,7 @@ pub(crate) fn run_wave<R: Queries<Q>, Q: Send + Sync>(
 {
     let ready = schedule.take_ready();
     let red = settle_unless_red::<R, Q>(queries, store, schedule, executed, ready);
-    settle_in_parallel::<R, Q>(queries, store, schedule, executed, &red, pool);
+    settle_in_parallel::<R, Q>(queries, store, schedule, executed, &red, pol);
 }
 
 /// Returns the red slots. After an edit most aren't, and take less time than starting a thread.
@@ -115,7 +115,7 @@ fn settle_in_parallel<R: Queries<Q>, Q: Send + Sync>(
     schedule: &mut Schedule,
     executed: &mut Vec<R::Key>,
     slots: &[SlotId],
-    pool: &Pool,
+    pol: &Pol,
 )
     requires used { AreInputs (build_of store.old).inputs (R-Queries.uses queries.now) }
     requires stale { AreStale store.old schedule.old }
@@ -127,7 +127,7 @@ fn settle_in_parallel<R: Queries<Q>, Q: Send + Sync>(
     ensures stale { AreStale store.new schedule.new }
     ensures grows { Grows store.old store.new }
 {
-    let outcomes = attempt_all::<R, Q>(queries, store, slots, pool);
+    let outcomes = attempt_all::<R, Q>(queries, store, slots, pol);
     for (slot, outcome) in outcomes {
         commit::<R>(store, schedule, executed, slot, outcome);
     }
@@ -139,7 +139,7 @@ fn attempt_all<R: Queries<Q>, Q: Send + Sync>(
     queries: &Q,
     store: &Store<R>,
     slots: &[SlotId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<(SlotId, Outcome<R::Key, R::Value>)>
     requires used { AreInputs (build_of store.now).inputs (R-Queries.uses queries.now) }
     requires stale { All (IsStale store.now) slots.now }
@@ -151,7 +151,7 @@ fn attempt_all<R: Queries<Q>, Q: Send + Sync>(
     ensures finds { All (FindsInputs R-Rules.presumes R-Rules.names store.now) result }
     ensures in_order { slots_of result ≡ slots.now }
 {
-    pool.map(
+    pol.map(
         slots,
         |slot: &SlotId| -> (SlotId, Outcome<R::Key, R::Value>)
             requires used { AreInputs (build_of store.now).inputs (R-Queries.uses queries.now) }

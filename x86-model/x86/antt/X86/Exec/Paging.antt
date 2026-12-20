@@ -10,7 +10,7 @@ use X86.Config.Config.{CpuModel}
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, Nat, Option, eqBits, false, none, some, !◌, if◌then◌else◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌,
+  Bol, Nat, Option, eqBits, false, none, some, !◌, if◌then◌else◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Accept.{
   Accepted, Regs-diverts, Regs-masks, Regs-takes, Regs-takesInterrupts, Regs-takesNmi,
@@ -58,7 +58,7 @@ pub data TranslateOracle : Type 0 where
   largeApic : TranslateOracle
   wideTable : TranslateOracle
 
-unfoldable pub guardThen : {α : Type 0} (b : Bool) (a : α) → Option α
+unfoldable pub guardThen : {α : Type 0} (b : Bol) (a : α) → Option α
 guardThen b a = if b then some a else none
 
 unfoldable pub WalkResult-table? : WalkResult → Option PhysFrame
@@ -73,14 +73,14 @@ unfoldable pub Tlb-fill : (p : Profile) (cpu : CpuModel) (r : Paging) (t : Tlb) 
     → FillOracle
     → Option (MemEvent × Tlb)
 Tlb-fill p cpu r t e (extend k la) = do
-  w ← List.get? (Tlb.lookup t r la) k
+  w ← List.get? (Tlb.lokup t r la) k
   table ← WalkResult-table? w.result
   guardThen
       (! Walk-failed (Walk.next w cpu r la e)
         || (Profile.allows p earlyWalkFault || w.level == PageLevel.paePdpt))
       (Tlb.read false (Walk.entry w table la) e, Walk.next w cpu r la e ∷ t)
 Tlb-fill p cpu r t e (setAccessed k la) = do
-  w ← List.get? (Tlb.lookup t r la) k
+  w ← List.get? (Tlb.lokup t r la) k
   table ← WalkResult-table? w.result
   guardThen
       (! Walk-failed (Walk.next w cpu r la e)
@@ -90,7 +90,7 @@ Tlb-fill p cpu r t e (setAccessed k la) = do
         Walk.next w cpu r la (PageEntry.setAccessed e) ∷ t)
 
 unfoldable pub Tlb-consult :
-    (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64) (acc : Access)
+    (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64) (acc : Access)
     (t : Tlb) (w : Walk)
     → Option (Translation × Tlb)
 Tlb-consult p cpu isRam r la acc t w = elim (Walk.faultCause w r acc) [
@@ -112,16 +112,16 @@ Tlb-consult p cpu isRam r la acc t w = elim (Walk.faultCause w r acc) [
   ]
 ]
 
-module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64)
+module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64)
     (acc : Access) (t : Tlb) (e : PageEntry) where
   unfoldable pub Tlb-translate : TranslateOracle → Option (Option MemEvent × Translation × Tlb)
   Tlb-translate noWalk = guardThen (! r.cr0.pg) (none, Tlb.unpagedAddress isRam r la, t)
   Tlb-translate (cached k) = do
-    w ← List.get? (Tlb.lookup t r la) k
+    w ← List.get? (Tlb.lokup t r la) k
     y ← Tlb-consult p cpu isRam r la acc t w
     pure (none, y.0, y.1)
   Tlb-translate (setDirty k) = do
-    w ← List.get? (Tlb.lookup t r la) k
+    w ← List.get? (Tlb.lokup t r la) k
     table ← WalkResult-table? w.result
     page ← WalkResult-page? (Walk.next w cpu r la (PageEntry.setDirty e)).result
     guardThen
@@ -132,13 +132,13 @@ module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (l
           Walk.address (Walk.next w cpu r la (PageEntry.setDirty e)) page isRam la,
           Walk.next w cpu r la (PageEntry.setDirty e) ∷ t)
   Tlb-translate (fault k) = do
-    w ← List.get? (Tlb.lookup t r la) k
+    w ← List.get? (Tlb.lokup t r la) k
     table ← WalkResult-table? w.result
     cause ← Walk.faultCause (Walk.next w cpu r la e) r acc
     pure (some (Tlb.read (! Access-isFetch acc) (Walk.entry w table la) e), pageFault cause,
         Tlb.noteFault t r la acc)
   Tlb-translate (outsideRam k other) = do
-    w ← List.get? (Tlb.lookup t r other) k
+    w ← List.get? (Tlb.lokup t r other) k
     table ← WalkResult-table? w.result
     guardThen (! (table.writeBack && isRam table.base)) (none, unmodelled, t)
   Tlb-translate (placed _ _) = none
@@ -153,9 +153,9 @@ unfoldable pub Tlb-setDirty :
     (e : PageEntry) (j k : Nat)
     → Option (MemEvent × Tlb)
 Tlb-setDirty p cpu r la acc t e j k = do
-  old ← List.get? (Tlb.lookup t r la) j
+  old ← List.get? (Tlb.lokup t r la) j
   page ← WalkResult-page? old.result
-  w ← List.get? (Tlb.lookup t r la) k
+  w ← List.get? (Tlb.lokup t r la) k
   table ← WalkResult-table? w.result
   now ← WalkResult-page? (Walk.next w cpu r la e).result
   guardThen

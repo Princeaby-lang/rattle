@@ -8,10 +8,10 @@ from Prim.Native.Char use code
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.assembler.specs.Lemmas.Appends use appending, appends_nothing, given, next_turn, ◌▸◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.recipes.specs.Slots use slot_count
 use Rattle.x64_backend.crate.needs {𝓁} as goal
-from Rattle.x64_backend.specs.Emits use Agrees, HasRoom, HasTable
+from Rattle.x64_backend.specs.Emits use Agrees, HasRom, HasTable
 from Rattle.x64_backend.specs.Frames.Tables use StartsAs
 from Rattle.x64_backend.specs.Lemmas.Calls use prologue_code, taken_by_next
 from Rattle.x64_backend.specs.Lemmas.Functions use are_fixed
@@ -22,11 +22,11 @@ from Rattle.x64_backend.specs.Types.Codegen use Codegen
 from Rattle.x64_backend.types use generic-OwnTable as OwnTable
 from Rattle.x64_refinement.specs.Internal.Prologue use is_open
 from Rattle.x64_refinement.specs.Lemmas.Invariant use away_is_placed, placed_has_none
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pools use shares
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Pols use shares
 from RattleLanguage.Syntax use local_types
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -76,7 +76,7 @@ prologue-impl-Codegen-a-is_placed-returns known = elim known.after-if-local-para
   ]
 ]
 
-if_not_fixed : (needs before after : Bool) {instantiates : Bool}
+if_not_fixed : (needs before after : Bol) {instantiates : Bol}
     → after ≡ true
     → (before ≡ true → needs ≡ true)
     → (needs ≡ false → after ≡ before)
@@ -122,24 +122,24 @@ prologue-impl-Codegen-a-prologue-returns-clause-appends known =
                 ∙ ap table_of finds.rest
                 ∙ same_table))
           instantiates in
-      let has_room : HasRoom plan ended =
+      let has_rom : HasRom plan ended =
         (rw (sets_up.0, finds.rest, receives.0, saves.0, opens.0) omega,
           subst⁻¹ (λ id. HasTable plan id ended.table)
             (ap id_of sets_up.0 ∙ ap id_of finds.rest ∙ same_id)
             (record { is_kept = uses; slots = has_slots })) in
-      let set_up = sets_up.1 has_room in
-      let had_room : HasRoom plan known.borrow-receive_all.new =
-        subst (HasRoom plan) finds.rest set_up.0 in
+      let set_up = sets_up.1 has_rom in
+      let had_rom : HasRom plan known.borrow-receive_all.new =
+        subst (HasRom plan) finds.rest set_up.0 in
       ((subst (λ id. HasTable plan id known.args.self.old.table) same_id
-          (subst (HasTable plan _) same_table had_room.1)).slots,
+          (subst (HasTable plan _) same_table had_rom.1)).slots,
         λ count has_locals has_steps suits may_start.
           let starts : StartsAs plan known.borrow-receive_all.new.table.slots =
-            (had_room.1.slots.has_asked, had_room.1.slots.has_order,
+            (had_rom.1.slots.has_asked, had_rom.1.slots.has_order,
               has_steps ∙ ap (λ (it : OwnTable). ltb 0 (slot_count it.slots)) (sym same_table)) in
           let locals : known.own_count.result ≡ length (local_types plan.f) =
             known.own_count.ensures.value ∙ found.2.own in
           prologue_code plan known.args.id (rw (← depth) at opens.1) (rw opened.4 at saves.1)
-            (rw count at (receives.1 had_room).1)
+            (rw count at (receives.1 had_rom).1)
             (rw (← instantiates) at (finds.code plan received starts suits))
             (rw (locals, count) at set_up.1) may_start has_locals
             (omega only
@@ -154,27 +154,27 @@ prologue-impl-Codegen-a-receive-returns-clause-emits known = elim known.match-pa
   | inr (inr (inr way)) ↦ grind (usual, appending)
 ]
 
-pub prologue-impl-Codegen-a-receive_all-loop-local-preserved :
-    goal.prologue-impl-Codegen-a-receive_all-loop-local-preserved-goal
-prologue-impl-Codegen-a-receive_all-loop-local-preserved known =
-    loops.ranged_at (known.loop-local.local + 1) (grind usual) (record {
+pub prologue-impl-Codegen-a-receive_all-lop-local-preserved :
+    goal.prologue-impl-Codegen-a-receive_all-lop-local-preserved-goal
+prologue-impl-Codegen-a-receive_all-lop-local-preserved known =
+    lops.ranged_at (known.lop-local.local + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds = grind (usual, appending, next_turn, taken_by_next);
     })
 
-pub prologue-impl-Codegen-a-reserve_room-returns-clause-emits :
-    goal.prologue-impl-Codegen-a-reserve_room-returns-clause-emits-goal
-prologue-impl-Codegen-a-reserve_room-returns-clause-emits known = grind (usual, appending)
+pub prologue-impl-Codegen-a-reserve_rom-returns-clause-emits :
+    goal.prologue-impl-Codegen-a-reserve_rom-returns-clause-emits-goal
+prologue-impl-Codegen-a-reserve_rom-returns-clause-emits known = grind (usual, appending)
 
 pub prologue-impl-Codegen-a-save_result_address-returns :
     goal.prologue-impl-Codegen-a-save_result_address-returns-goal
 prologue-impl-Codegen-a-save_result_address-returns known = grind (usual, appending)
 
-pub prologue-impl-Codegen-a-set_up_all-loop-local-preserved :
-    goal.prologue-impl-Codegen-a-set_up_all-loop-local-preserved-goal
-prologue-impl-Codegen-a-set_up_all-loop-local-preserved known =
-    loops.ranged_at (known.loop-local.local + 1) (grind usual)
+pub prologue-impl-Codegen-a-set_up_all-lop-local-preserved :
+    goal.prologue-impl-Codegen-a-set_up_all-lop-local-preserved-goal
+prologue-impl-Codegen-a-set_up_all-lop-local-preserved known =
+    lops.ranged_at (known.lop-local.local + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, appending, next_turn) })
 
 pub prologue-needs_tables-returns-clause-locals :
@@ -203,13 +203,13 @@ pub prologue-set_up-returns-then-is_placed-clause-emits :
 prologue-set_up-returns-then-is_placed-clause-emits known = rw known.end-pass (
     (grind_qf,
       λ plan agrees. (refl,
-        λ has_room.
+        λ has_rom.
           let has_none =
             placed_has_none plan known.args.local
               (known.is_placed.ensures.value known.if-is_placed.is plan agrees) in
           let is_variable : ltb known.args.local known.args.parameters ≡ false =
             grind_qf only known.if-local-parameters.is in
-          (has_room,
+          (has_rom,
             rw (known.member.ensures.alone known.in-None.is plan agrees.9,
                 ((rw known.in-None-loan.is at known.loan.ensures).found plan agrees).0, has_none,
                 is_variable)

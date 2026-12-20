@@ -9,10 +9,10 @@ from RattleLanguage.Value use BlockId, Pointer, to_block
 from RattleMemory.Memory use
     Block, Memory, ThreadId, block_id, exposes, find_block, has_address, holds_static
 from RattleMemory.ThreadLocals use is_copy_of
-from RattlePruning.Proofs.Live use Clear, IfSome, Scene, Shown, Unseen, Visible, hidden, restored
-from native.Bool use eqb-eq-false_iff
+from RattlePruning.Profs.Live use Clear, IfSome, Scene, Shown, Unseen, Visible, hidden, restored
+from native.Bol use eqb-eq-false_iff
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -44,7 +44,7 @@ mod _ (scene : Scene) where
       ∙ (eqb-eq-false_iff it.id id).1
           λ same. false≢true (sym it.is_hidden ∙ ap scene.shown same ∙ shown)
 
-  mod _ (test : Block → Bool) where
+  mod _ (test : Block → Bol) where
     abbrev pub Misses : (first : BlockId) → Memory → Type 0
     Misses _ [] = Unit
     Misses first (block ∷ rest) =
@@ -75,8 +75,8 @@ mod _ (scene : Scene) where
       where
         by_tests :
             IfSome (λ it. Visible scene it.0) (find_block test (first + 1) rest)
-            → (passes : Bool) → test block ≡ passes
-            → (is : Bool) → hidden scene first ≡ is
+            → (passes : Bol) → test block ≡ passes
+            → (is : Bol) → hidden scene first ≡ is
             → IfSome
                 (λ it. Visible scene it.0)
                 (cond passes (some (first, block)) (find_block test (first + 1) rest))
@@ -94,7 +94,7 @@ mod _ (scene : Scene) where
         by_test :
             find_block test (first + 1) (restored scene (first + 1) rest)
               ≡ find_block test (first + 1) rest
-            → (is : Bool) → hidden scene first ≡ is
+            → (is : Bol) → hidden scene first ≡ is
             → let own = cond is (scene.attic.was first) block in
               cond
                 (test own)

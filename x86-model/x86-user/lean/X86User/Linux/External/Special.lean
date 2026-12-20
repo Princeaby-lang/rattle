@@ -20,7 +20,7 @@ def onlyFailing (world : M U64) : M U64 := do
 
 /-- The model has one table of descriptors for a process, so a thread that takes a copy must be
 alone. -/
-def unshareFds (copies : Bool) (world : M U64) : M U64 := do
+def unshareFds (copies : Bol) (world : M U64) : M U64 := do
   demand (!copies || (← get).threads.length == 1)
   let result ← world
   when copies (modifyState ownFds)
@@ -47,7 +47,7 @@ def queryMaps (a : U64) (world : M U64) : M U64 := do
 /-! ## Results that depend on the state -/
 
 /-- A process keeps its parent while that has a thread that lives on. -/
-def State.isParentId (x : State) (id : U64) : Bool :=
+def State.isParentId (x : State) (id : U64) : Bol :=
   let lives := fun (y : ProcessState) => !y.dying && !y.tasks.isEmpty
   match x.processes.find? fun y => some y.firstThread == x.parent && lives y with
   | some y => id == y.pid
@@ -93,12 +93,12 @@ def nameToHandle (i : Nat) (handle : U64) (args : List U64) : M U64 := do
 
 /-- Linux may read a 32-byte header, whatever size is given. -/
 def lsmGetSelfAttr (i : Nat) (size : U64) (args : List U64) : M U64 := do
-  let room ← pinReadU32 size
-  external i .lsm_get_self_attr (args.set 4 (Bits.ofNat 64 (max room 32)))
+  let rom ← pinReadU32 size
+  external i .lsm_get_self_attr (args.set 4 (Bits.ofNat 64 (max rom 32)))
 
 /-- Linux copies all 64 bytes of a `sigevent` and uses the first few. The request has only those if
 all are promised or the stack may grow to the first, and else all 64, to meet the fault. -/
-abbrev State.sigeventReadable (x : State) (a : U64) : Bool :=
+abbrev State.sigeventReadable (x : State) (a : U64) : Bol :=
   Buffer.accessible ⟨a, 64, .read⟩ x.space || (x.mayGrowTo (pageOf a) && !x.mustFault .read a)
 
 /-- Linux uses 20 bytes of the event. -/
@@ -111,8 +111,8 @@ bytes to send. -/
 def mqNotify (i : Nat) (queue a : U64) : M U64 := do
   if (← get).sigeventReadable a then
     let event ← pinRead a 16
-    let cookie := if (u64At event 8).field 32 32 == SIGEV_THREAD then u64At event 0 else 0#64
-    external i .mq_notify [queue, a, 16#64, cookie]
+    let cokie := if (u64At event 8).field 32 32 == SIGEV_THREAD then u64At event 0 else 0#64
+    external i .mq_notify [queue, a, 16#64, cokie]
   else external i .mq_notify [queue, a, 64#64, 0#64]
 
 /-- The question about mounts starts with its size. -/
@@ -139,7 +139,7 @@ def allSemaphores (i : Nat) (set : U64) (args : List U64) : M U64 := do
   let count ← external i .semctl [set, 0#64, Bits.ofNat 64 GETALL, 0#64, 0#64]
   external i .semctl (args.set 4 (count + count))
 
-/-- Linux looks no further than the table of descriptors reaches. Above `FD_SETSIZE` the model first
+/-- Linux loks no further than the table of descriptors reaches. Above `FD_SETSIZE` the model first
 asks how far that is, by a `select` with 1 added to the sixth argument. -/
 def select (i : Nat) (call : Sysno) (count limit : U64) (args : List U64) (mark : U64) :
     M U64 := do
@@ -169,7 +169,7 @@ def ioctl (i : Nat) (fd command a : U64) (args : List U64) (world : M U64) : M U
   let kind := command.field 0 32
   if fd.bit 31 then fail EBADF
   else if kind == SIOCGIFCONF then listInterfaces i fd command a
-  else if kind == SIOCETHTOOL then ethtool i fd command a
+  else if kind == SIOCETHTOOL then ethtol i fd command a
   else if kind == FS_IOC_FIEMAP then mapExtents i a args
   else if kind == PROCMAP_QUERY then queryMaps a world else world
 

@@ -15,7 +15,7 @@ from Rattle.o3_rules.specs.Lemmas.Open.Assigning use
     chosen_by, construct_rule, copy_rule, extract_rule, size_of_operand, takes_part
 from Rattle.o3_rules.specs.Lemmas.Open.Building use
     building_less, ends_building, finds_keeping, proceeds_at_once, proceeds_by_part, proceeds_less,
-    proceeds_then, room_ends, starts_building
+    proceeds_then, rom_ends, starts_building
 from Rattle.o3_rules.specs.Lemmas.Open.Delivering use Delivers
 from Rattle.o3_rules.specs.Lemmas.Open.Offers use
     offer_ends, offers_source, settles_assuming, settles_given
@@ -30,7 +30,7 @@ from Rattle.o3_tracking.specs.Known use IsSettled, Known, Run, Scope, types
 from Rattle.o3_tracking.specs.Reading.Builtins.Tables use AsksForLayout
 from Rattle.o3_tracking.specs.Shared.Borrowing use Forgets
 use Rattle.o3_tracking.specs.Shared.Loans as Tracked
-from Rattle.o3_tracking.specs.Shared.Open use FindsRoom, IsAddress, room_loan
+from Rattle.o3_tracking.specs.Shared.Open use FindsRom, IsAddress, rom_loan
 from Rattle.o3_tracking.specs.Statements use Facts, reader_of
 use Rattle.o3_tracking.specs.Within
 from Rattle.o3_tracking.specs.Within use IsMore, Lasts, Taken
@@ -70,17 +70,17 @@ from Rattle.to_mid.types use
     loans-Need as Need, shared-Shared as Shared, shared-place-Located as Located
 from RattleDenotation.Context use type_layout
 from RattleDenotation.Denotation use can_start
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleLists.Tests use passes_in
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.Lists use is_in_at
+from RattleTables.Profs.Lists use is_in_at
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, List as Vec, []
 from std.Logic use inl, inr
 from std.Option use none, some, some as Some, some-injective
@@ -139,14 +139,14 @@ finds_settled finds points scope Extra fits lasts settled given rest =
 asks_for_local : (it : Run) (term : ℕ) (ty : Concrete) (known : Known) (tree : Computation)
     → can_start it.context it.call.function ≡ true
     → IsIn (Mir.generic term) (types it)
-    → lookup it.context.environment term ≡ some ty
+    → lokup it.context.environment term ≡ some ty
     → AsksForLayout (reader_of it) tree known (Mir.known term)
 asks_for_local it term ty _ _ started listed found =
     let test = λ (own : Mir.Ty). is_some (type_layout it.context own) in
     let exists = passes_in test (types it) (Mir.generic term) (grind_qf only started) listed in
     record {
       mir = record {
-        if_too_deep = λ never. absurd (cc only never);
+        if_to_deep = λ never. absurd (cc only never);
         is_found = λ _. ap is_some found;
       };
       if_missing = λ other _ is_other missing. absurd (cc only (rw (is_other, missing) at exists));
@@ -286,7 +286,7 @@ mod _ (whole : Located) (within : Tracked.Source) (variant : ℕ) where
                 (rw is_within at delivering) (rw (kept, is_within) at forgets) part.is_other
                 part.is_read part.is_inside part.fits))
 
-  mod _ (sources : List Mir.Operand) (are_open : Bool) where
+  mod _ (sources : List Mir.Operand) (are_open : Bol) where
     abbrev pub IsBefore : (done : ℕ) → Run → (index : ℕ) → Type 0
     IsBefore done it index = index < done × IsChosen sources are_open it index
 
@@ -316,14 +316,14 @@ mod _ (whole : Located) (within : Tracked.Source) (variant : ℕ) where
                       let (early, chosen) = field.is_chosen in
                       by_test (eqb field.index done)
                         (λ last. inr (inr (chosen_by _ field (grind_qf only last))))
-                        λ sooner. inr (inl (inr
-                            (chosen_by _ field (grind_qf only (sooner, early), chosen))))
+                        λ soner. inr (inl (inr
+                            (chosen_by _ field (grind_qf only (soner, early), chosen))))
                 ])
                 (proceeds_then (more.registers, more.depth.0)
                   (first draft ty WasDone Kept keeps is_within small assembly)
                   (second draft ty _ Kept keeps is_within small assembly))
 
-      pub skips_next : (is_open : Bool)
+      pub skips_next : (is_open : Bol)
           → TellsOpenLocal middle between source is_open
           → ¬ (is_open ≡ are_open)
           → WritesSome old middle before between whole within variant sources (IsBefore (suc done))
@@ -339,8 +339,8 @@ mod _ (whole : Located) (within : Tracked.Source) (variant : ℕ) where
                         (λ last.
                           let here : field.index ≡ done = grind_qf only last in
                           absurd (other (tells it has ∙ chosen source (rw here is_next))))
-                        λ sooner.
-                          inr (inr (chosen_by _ field (grind_qf only (sooner, early), chosen)))
+                        λ soner.
+                          inr (inr (chosen_by _ field (grind_qf only (soner, early), chosen)))
                 ])
                 (first draft ty WasDone Kept keeps is_within small assembly)
 
@@ -387,7 +387,7 @@ mod _ (whole : Located) (within : Tracked.Source) (variant : ℕ) where
             (λ at _. elim (assembly.is_covered at) [
               | inl unset ↦ inl unset
               | inr (inl field) ↦
-                  let chosen : (test : Bool)
+                  let chosen : (test : Bol)
                       → not (is_closed it.plan.is_open field.source) ≡ test
                       → IsChosen sources test it field.index =
                     λ _ is_test own is_own.
@@ -485,23 +485,23 @@ mod _ {old : Lowering} {before : Shared} (local : ℕ) where
                               (taking _ (sym still.same_loans) (may_write local refl)) inner)))
 
   pub constructs :
-      {roomed placed built new : Lowering} {between after : Shared} (other : Lowering)
-      (term variant : ℕ) (sources : List Mir.Operand) (room : Addr) (within : Tracked.Source)
+      {romed placed built new : Lowering} {between after : Shared} (other : Lowering)
+      (term variant : ℕ) (sources : List Mir.Operand) (rom : Addr) (within : Tracked.Source)
       (whole : Located) (stated : Mir.Ty)
       → IsOpenOperand old.layouts.now before (Operand.Copy local) (Some term)
-      → Addresses old roomed before between room (λ it _ from to.
-        it.plan.is_open local ≡ true → FindsRoom it (taken_by old.out) from to local within room)
-      → AreBeside (loans_in roomed) (loans_in other) local
-      → Places (record roomed { loans = other.loans }) placed room term whole
+      → Addresses old romed before between rom (λ it _ from to.
+        it.plan.is_open local ≡ true → FindsRom it (taken_by old.out) from to local within rom)
+      → AreBeside (loans_in romed) (loans_in other) local
+      → Places (record romed { loans = other.loans }) placed rom term whole
       → Builds placed built between after whole within variant sources
-      → Defining built new after after (room_loan local within) room
+      → Defining built new after after (rom_loan local within) rom
       → before.is_generic ≡ true
       → WalksLeaf old new before after (Mir.assign local (Mir.construct stated variant sources))
-  constructs {roomed} {placed} {built} {new} {between} other term variant sources room within whole
+  constructs {romed} {placed} {built} {new} {between} other term variant sources rom within whole
         stated opened finds beside placing building defining generic may_write walking =
       let sharing : IsSharing old before = record { is_walking = walking; is_generic = generic } in
       let steps = steps_then finds.steps (
-        steps_then (steps_with_loans roomed other between)
+        steps_then (steps_with_loans romed other between)
           (steps_then (placing between finds.is_there) (steps_then building defining))) in
       let is_free = may_write local refl in
       let (own, is_own, opens) = opened in
@@ -513,12 +513,12 @@ mod _ {old : Lowering} {before : Shared} (local : ℕ) where
               _.
             let is_open = had.knows_open local own (Some term) is_own opens in
             let typed = open_type_is old local term had opened in
-            let roomy = finding is_open in
-            let start = roomy.start in
-            let is_room = roomy.is_room in
-            let Roomed : MirState → Facts = λ _. IsAddress it room start in
-            let room_lasts =
-              λ (scope : Scope). is_there it roomed.out room finds.is_there scope start in
+            let romy = finding is_open in
+            let start = romy.start in
+            let is_rom = romy.is_rom in
+            let Romed : MirState → Facts = λ _. IsAddress it rom start in
+            let rom_lasts =
+              λ (scope : Scope). is_there it romed.out rom finds.is_there scope start in
             let same_loans = ap (λ (own : Vec Loan). loans_of own) finds.same_loans in
             construct_rule (taken_by old.out) local stated variant sources (loans_in new)
               (omega only, omega only more.depth)
@@ -534,30 +534,30 @@ mod _ {old : Lowering} {before : Shared} (local : ℕ) where
                 let same : ty ≡ Mir.generic term = some-injective _ _ (sym exists ∙ typed) in
                 let Placed = IsPlaced it whole start own in
                 let Kept : MirState → Facts =
-                  λ s regs bytes. Roomed s regs bytes × Placed s regs bytes in
-                settles_after_finding (taken_by roomed.out) found (λ _ _ _. Unit) more
-                  (λ _ _ _ _ _ _ _ _. tt) (roomy.finds known now tree) (λ _. refl)
+                  λ s regs bytes. Romed s regs bytes × Placed s regs bytes in
+                settles_after_finding (taken_by romed.out) found (λ _ _ _. Unit) more
+                  (λ _ _ _ _ _ _ _ _. tt) (romy.finds known now tree) (λ _. refl)
                   λ _ next _ _ _.
-                    settles_given (Roomed next) (λ _ _ _ both. both.1)
+                    settles_given (Romed next) (λ _ _ _ both. both.1)
                       (rw stays (
-                        settles_after_finding (taken_by placed.out) located Roomed later
-                          (room_lasts _)
+                        settles_after_finding (taken_by placed.out) located Romed later
+                          (rom_lasts _)
                           (locating known next tree start own (is_in_at (types it) local typed)
                             (rw same at is_type))
                           (λ _. refl)
                           λ _ final _ settled_final _. settles_assuming λ _ valid.
-                            starts_building draft (loans_in placed) is_free is_open is_room
+                            starts_building draft (loans_in placed) is_free is_open is_rom
                               (λ loan among.
                                 let (old_loan, differs) =
                                   beside loan (rw (← still.same_loans) among) in
                                 (rw (settled.has_loans, ← same_loans) old_loan, differs))
                               (λ drafted begun settled_drafted.
                                 (builds draft own _ Kept (λ _ _ _ both. both.1) refl
-                                    (room_ends valid settled_final is_open is_room)
+                                    (rom_ends valid settled_final is_open is_rom)
                                     assembly).proceeds
                                   _ drafted final tree _ _ is_free
-                                  (both_last Roomed Placed
-                                    (lasts_longer (later.registers, later.depth.0) (room_lasts _))
+                                  (both_last Romed Placed
+                                    (lasts_longer (later.registers, later.depth.0) (rom_lasts _))
                                     (place_lasts it _ placed.out whole start own still.is_there))
                                   settled_drafted begun
                                   λ filled _ settled_filled done.

@@ -15,25 +15,25 @@ from RattleLanguage.Syntax use
     TypeId
 from RattleLanguage.Types use
     Concrete, Environment, GenericArgs, a_const, add_terms, apply_witness, array_of, as_const,
-    concrete_term, environment_by, fits_usize, from_args, instance_of, instantiate, lookup,
+    concrete_term, environment_by, fits_usize, from_args, instance_of, instantiate, lokup,
     next_arg, no_args, part_of, simd_of, to_args, variants_of, witness_of
 from RattleLanguage.Value use Callee
 from RattlePruning.Fields use in_fields, trimmed
 from RattlePruning.Names use in_term, in_type
-from RattlePruning.Proofs.Fields use fields_by, same_fields
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Fields use fields_by, same_fields
+from RattlePruning.Profs.Live use
     Agree, Anything, Every, Live, LiveArgs, LiveCallee, LiveHeld, LiveNames, LiveTerms, LiveType,
     Scene, Shown, from_type, new, old, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_cond, agree_itself, agree_none, agree_only_if, agree_some,
     agree_traverse, every_both, every_cons, every_gathered, every_head, every_left, every_map,
     every_repeat, every_right, every_tail, everything, holds_at, if_found, is_found, no_element,
     only_if_holds, whatever
 from RattlePruning.Selections use a_method
 from RattleTables.Table use gather
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, sym, transport, ◌∙◌, ◌≡◌
@@ -93,16 +93,16 @@ mod _ (scene : Scene) where
   to_args_is_live [] _ = tt
   to_args_is_live (_ ∷ rest) live = (every_head live, to_args_is_live rest (every_tail live))
 
-  pub lookup_is_live : (terms : Environment) (index : TermIndex)
+  pub lokup_is_live : (terms : Environment) (index : TermIndex)
       → LiveTerms scene terms
-      → Holds (LiveType scene) (lookup terms index)
-  lookup_is_live terms index live = agree_bind _ _ _ _ (holds_at terms index live) agree_itself
+      → Holds (LiveType scene) (lokup terms index)
+  lokup_is_live terms index live = agree_bind _ _ _ _ (holds_at terms index live) agree_itself
 
-  pub lookups_are_live : (terms : Environment) (indices : List TermIndex)
+  pub lokups_are_live : (terms : Environment) (indices : List TermIndex)
       → LiveTerms scene terms
-      → Holds (Every (LiveType scene)) (traverse (lookup terms) indices)
-  lookups_are_live terms indices live =
-      agree_traverse _ _ indices (everything indices) λ index _. lookup_is_live terms index live
+      → Holds (Every (LiveType scene)) (traverse (lokup terms) indices)
+  lokups_are_live terms indices live =
+      agree_traverse _ _ indices (everything indices) λ index _. lokup_is_live terms index live
 
   -- It is the same in both contexts by `refl`.
   pub concrete_is_live : (terms : Environment) (ty : Ty)
@@ -116,7 +116,7 @@ mod _ (scene : Scene) where
   concrete_is_live terms (Mir.maybe_uninit ty) live names =
       agree_bind _ _ _ _ (concrete_is_live terms ty live names) λ _ it. agree_some _ it
   concrete_is_live _ (Mir.named _) _ names = agree_some _ (every_head names, tt)
-  concrete_is_live terms (Mir.generic index) live _ = lookup_is_live terms index live
+  concrete_is_live terms (Mir.generic index) live _ = lokup_is_live terms index live
   concrete_is_live _ _ _ _ = agree_some _ no_element
 
   applied_is_live : (more : List Concrete) (witness : Concrete)
@@ -133,11 +133,11 @@ mod _ (scene : Scene) where
       → ((ty : Concrete) (n : ℕ) → LiveType scene ty → LiveType scene (make ty n))
       → Holds (LiveType scene) (
           bind
-            (lookup terms element)
-            λ ty. bind (bind (lookup terms count) as_const) λ n. some (make ty n))
+            (lokup terms element)
+            λ ty. bind (bind (lokup terms count) as_const) λ n. some (make ty n))
   with_count terms element count make live makes =
-      agree_bind _ _ _ _ (lookup_is_live terms element live) λ ty it.
-        agree_bind _ _ _ _ (whatever (bind (lookup terms count) as_const))
+      agree_bind _ _ _ _ (lokup_is_live terms element live) λ ty it.
+        agree_bind _ _ _ _ (whatever (bind (lokup terms count) as_const))
           λ n _. agree_some _ (makes ty n it)
 
   mod _ (f g : Concrete → ℕ → Option Concrete)
@@ -153,7 +153,7 @@ mod _ (scene : Scene) where
             (concrete_term (old scene).target g terms term)
     terms_agree terms (Mir.type_term ty) live names = concrete_is_live terms ty live names
     terms_agree terms (Mir.named_term _ indices) live names =
-        agree_bind _ _ _ _ (lookups_are_live terms indices live)
+        agree_bind _ _ _ _ (lokups_are_live terms indices live)
           λ arguments it. agree_some _ (every_head names, to_args_is_live arguments it)
     terms_agree _ (Mir.const_term n) _ _ =
         agree_only_if (fits_usize (old scene).target n) _ (a_const n) refl tt
@@ -162,13 +162,13 @@ mod _ (scene : Scene) where
     terms_agree terms (Mir.simd_term lane count) live _ =
         with_count terms lane count simd_of live λ _ _ it. it
     terms_agree terms (Mir.impl_term _ indices) live names =
-        agree_bind _ _ _ _ (lookups_are_live terms indices live)
+        agree_bind _ _ _ _ (lokups_are_live terms indices live)
           λ arguments it. agree_some _ (every_head names, to_args_is_live arguments it)
     terms_agree terms (Mir.part_term witness index) live _ =
-        agree_bind _ _ _ _ (lookup_is_live terms witness live) λ found it. parts found index it
+        agree_bind _ _ _ _ (lokup_is_live terms witness live) λ found it. parts found index it
     terms_agree terms (Mir.apply_term witness indices) live _ =
-        agree_bind _ _ _ _ (lookups_are_live terms indices live) λ more others.
-          agree_bind _ _ _ _ (lookup_is_live terms witness live)
+        agree_bind _ _ _ _ (lokups_are_live terms indices live) λ more others.
+          agree_bind _ _ _ _ (lokup_is_live terms witness live)
             λ found it. applied_is_live more found others it
 
     additions_agree : (more : List Term) (terms : Environment)
@@ -216,7 +216,7 @@ mod _ (scene : Scene) where
             own.terms (from_args_is_live arguments live.1))
           λ terms it.
             agree_bind _ _ _ _ (whatever (get_elem? impl.parts index))
-              λ term _. lookup_is_live terms term it
+              λ term _. lokup_is_live terms term it
   parts_agree _ _ _ _ = agree_none
 
   pub added_terms_agree : (more : List Term) (terms : Environment)
@@ -286,7 +286,7 @@ mod _ (scene : Scene) where
       → impl_of (new scene) witness ≡ impl_of (old scene) witness
   same_impl witness live = (witness_impls_agree witness live).same
 
-  if_same_trait : (own trait : TraitId) (test : Bool) (callee : Callee)
+  if_same_trait : (own trait : TraitId) (test : Bol) (callee : Callee)
       → eqb own trait ≡ test
       → (own ≡ trait → LiveCallee scene callee)
       → Holds (LiveCallee scene) (only_if test callee)
@@ -307,7 +307,7 @@ mod _ (scene : Scene) where
         agree_bind _ _ _ _
           (instances_agree impl.generics _ own.terms (from_args_is_live arguments live.1))
           λ terms it. agree_bind _ _ _ _ (is_found (get_elem? impl.methods index)) λ entry found.
-            agree_bind _ _ _ _ (lookups_are_live terms entry.1 it) λ first firsts.
+            agree_bind _ _ _ _ (lokups_are_live terms entry.1 it) λ first firsts.
               if_same_trait impl.trait trait _ _ refl λ same.
                 (own.methods index entry found
                     (subst⁻¹ (λ it. scene.Selected (a_method it index)) same chosen),

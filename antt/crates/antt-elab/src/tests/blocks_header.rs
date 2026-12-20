@@ -3,7 +3,7 @@
 
 //! Named blocks of `use` lines in a header (docs/packaging.md §1.1).
 
-use super::modules::{Tree, roots_checked};
+use super::modules::{Tree, rots_checked};
 use crate::hash::Map;
 use crate::session::{CheckOptions, Checked, MemoryModules, Status, check_with};
 
@@ -105,7 +105,7 @@ fn others_reach_it_through_its_parent() {
         let why = refusal(&private, "M", text);
         assert!(why.contains("private to `L.P`"), "{why}");
     }
-    // (the type's members come first there too, and a glob brings the type alone)
+    // (the type's members come first there to, and a glob brings the type alone)
     let member = "from L.P.Bag use size\n\nx : L.P.ℕ\nx = size L.P.Bag.empty\n";
     assert_eq!(refusal(&shown, "M", member), "");
     let globbed = |more: &str| {
@@ -181,7 +181,7 @@ fn its_lines_are_imports_of_its_file() {
     let tree = tree("block-cache");
     let text = format!("pub {BAG}\nx : Type 1\nx = Type 0\n");
     let elaborated = || {
-        let (accepted, modules) = roots_checked(&tree, &["Over"], true);
+        let (accepted, modules) = rots_checked(&tree, &["Over"], true);
         let anew = modules.into_iter().filter(|it| !it.1);
         (accepted, Vec::from_iter(anew.map(|it| it.0)).join(" "))
     };
@@ -215,7 +215,7 @@ fn its_file_answers_for_the_axioms_that_it_passes_on() {
     });
 }
 
-/// A file outside the sources is read under the root's name, and still by the root's `mod` lines.
+/// A file outside the sources is read under the rot's name, and still by the rot's `mod` lines.
 #[test]
 fn the_formatter_reads_fixities_through_it() {
     let tree = tree("inline-fixities");

@@ -4,16 +4,16 @@
 -- How one lane gets from each stage of a bounce to the next.
 
 use Prim.Native.Nat as Nat
-from Rattle.fast.crate.proofs.Geometry.Units use cosine
-from Rattle.fast.crate.proofs.Light.Tests use branch, choose, clamped, short, sign, split, tossed
-from Rattle.fast.crate.proofs.Light.Ways use
+from Rattle.fast.crate.profs.Geometry.Units use cosine
+from Rattle.fast.crate.profs.Light.Tests use branch, chose, clamped, short, sign, split, tossed
+from Rattle.fast.crate.profs.Light.Ways use
     dark_way, got_away, matte_way, member, mirror_way, passes, sky_way
-from Rattle.fast.crate.proofs.Light.Weights use
+from Rattle.fast.crate.profs.Light.Weights use
     IsSeen, IsSeen-black, IsSeen-color, IsSeen-shadow, IsSeen-slanted, black-⊕, both, ends, gray,
     ⊕-black, ⊙-black
 from Rattle.fast.specs.Casts use Finds, IsStopped
 from Rattle.fast.specs.Paths use
-    AreDone, AreLeaving, AreSunward, Follows, HaveLooked, Hits, IsIdle, Leaves, Packet, Waits,
+    AreDone, AreLeaving, AreSunward, Follows, HaveLoked, Hits, IsIdle, Leaves, Packet, Waits,
     gloss_die, hits
 from Rattle.fast.specs.Refines use Rays, Triple, course, far, started, triple, ε, ◌≋◌
 from Rattle.fast.specs.Surfaces use IsSurface, LandOn, surface
@@ -23,15 +23,15 @@ from Rattle.lemmas.specs.Near use Near
 from Rattle.lemmas.specs.Outcomes use escapes_or_touches, some_aim
 from Rattle.lemmas.specs.Outcomes.Merely use either, ◌>>=◌
 from Rattle.lemmas.specs.Prelude use
-    Bool, Color, Float, Vec, ap, atom, color, cond, follows, fun_ext, inl, inr, linear, lt, max,
+    Bol, Color, Float, Vec, ap, atom, color, cond, follows, fun_ext, inl, inr, linear, lt, max,
     refl, subst⁻¹, ℕ, ℝ_field, 𝟘, 𝟙, ◌<◌, ◌·◌, ◌∙◌, ◌≡◌, ◌⊎◌, ◌⊕◌, ◌⊙◌, ◌⊛◌
 from Rattle.lemmas.specs.Reals use by_margin, max_above
 from Rattle.optics.specs.Light use Escapes, black, radiance, sunlight
 from Rattle.optics.specs.May use May, ◌∈◌
 from Rattle.optics.specs.Solids use Ray
-from std.Bool use not, ◌&&◌
+from std.Bol use not, ◌&&◌
 
-abbrev pub masked : Bool → Triple → Triple
+abbrev pub masked : Bol → Triple → Triple
 masked flag u = both (cond flag) u (gray nought)
 
 -- The floats stand for some light, and the path can go on from having seen it.
@@ -62,9 +62,9 @@ mod _ (it : Packet) (b i : ℕ) (early : b Nat.< 4) where
         | inl free ↦ rw free (color it.scene.sky, IsSeen-color it.scene.sky near,
             subst⁻¹ wanted (⊕-black (color it.scene.sky))
               (gives _ (sky_way it b i early r (got_away it.scene finds free))))
-        | inr (soon, reason) ↦
+        | inr (son, reason) ↦
             let (thing, found, stops, _) = reason in
-            rw (short t finds.time.0 soon) (
+            rw (short t finds.time.0 son) (
               split (lt nought t)
                 (λ is. rw is (
                   nothing IsSeen-black (Hits it b paths rays i) wanted (r, tracks,
@@ -103,7 +103,7 @@ mod _ (it : Packet) (b i : ℕ) (early : b Nat.< 4) where
             lands i r thing hit tracks its (its.bounds boxed.0 boxed.1) stops late in
           let toss = rw (← (rw hit at matte)) at (tossed _ thing.gloss shows its.gloss) in
           (thing.color, its.tint, (color thing.glow, rw hit (IsSeen-color thing.glow its.glow),
-            choose (paths.matte i)
+            chose (paths.matte i)
               (λ is. (p, n, on,
                 λ direct lit. inr (rw hit, p, n, r.toward, on, tracks.heads.along,
                   rw is λ light way. gives _ (
@@ -114,7 +114,7 @@ mod _ (it : Packet) (b i : ℕ) (early : b Nat.< 4) where
                   mirror_way it b i early r thing (member _ _ found) (reaches, struck)
                     (rw is at toss) light way)))))
         λ miss done. (c, tint, (black, rw miss IsSeen-black,
-          choose (paths.matte i) (λ is. absurd grind_qf)
+          chose (paths.matte i) (λ is. absurd grind_qf)
             λ _. inl (rw miss, subst⁻¹ wanted (black-⊕ _ ∙ ⊙-black (color c)) done)))
 
 thick : 𝟘 < ε
@@ -125,18 +125,18 @@ pub basks :
     (it : Packet) (b i : ℕ) (paths : Paths) (rays sun : Rays) (u : Triple) (wanted : May Vec)
     → i Nat.< 8
     → u ≋ color it.scene.sun.color
-    → HaveLooked it paths rays.from sun
+    → HaveLoked it paths rays.from sun
     → cond (paths.matte i) (Waits it b paths rays i wanted) (Leaves it b paths rays i wanted)
     → ∥ Sees
         (both times u (gray (cond (not (lt (sun.t i) far)) (dot sun.toward paths.normal i) nought)))
         (Leaves it b paths rays i)
         wanted ∥₁
-unfolding HaveLooked AreSunward sunlight
-basks it b i paths rays sun u wanted small near (sunward, looked) stage =
+unfolding HaveLoked AreSunward sunlight
+basks it b i paths rays sun u wanted small near (sunward, loked) stage =
     let a = dot sun.toward paths.normal i in
     let Goal =
       λ (slant : Float). ∥ Sees (both times u (gray slant)) (Leaves it b paths rays i) wanted ∥₁ in
-    let (idle, cast) = looked i small in
+    let (idle, cast) = loked i small in
     let dark = IsSeen-shadow it.scene.sun.color near in
     branch (paths.matte i) stage
       (λ matte (p, n, (from, normal), gives).
@@ -156,7 +156,7 @@ basks it b i paths rays sun u wanted small near (sunward, looked) stage =
             let finds = cast (rw (matte, faces)) r from heads in
             elim finds.cause [
               | inl free ↦ rw free ((rw faces at lit) (got_away it.scene finds free))
-              | inr (soon, reason) ↦ rw (short _ finds.time.0 soon) (shaded reason)
+              | inr (son, reason) ↦ rw (short _ finds.time.0 son) (shaded reason)
             ])
           λ away. rw (idle (rw (matte, away))) (
             either (escapes_or_touches ε thick it.scene r heads.along.unit) (rw away at lit)

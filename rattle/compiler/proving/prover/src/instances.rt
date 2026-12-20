@@ -41,7 +41,7 @@ pub struct Scheme {
     name: Name,
     level_count: u32,
     /// A function's `RankedFunction`s.
-    proofs: IdVec<(), Name>,
+    profs: IdVec<(), Name>,
     /// A type's `Meaning`.
     meaning: Option<Name>,
     /// An opaque type's hidden parts, which come after this many types that the theorem hides.
@@ -53,7 +53,7 @@ pub struct Scheme {
 #[derive(Drop)]
 pub struct Added {
     /// The `RankedFunction`s that the crate's theorem lacks.
-    pub proofs: Vec<Term>,
+    pub profs: Vec<Term>,
     /// The same for `Meaning`s.
     pub meanings: Vec<Term>,
     picks: Vec<(u32, Name, Vec<Level>)>,
@@ -83,7 +83,7 @@ impl Leveled {
     pub fn definitions(&self) -> Vec<&Name> {
         let mut names = Vec::new();
         for scheme in self.schemes.as_slice() {
-            names.extend(scheme.proofs.as_slice());
+            names.extend(scheme.profs.as_slice());
             names.extend(scheme.meaning.as_ref());
             names.extend(scheme.pick.as_ref().map(|it| &it.1));
         }
@@ -129,7 +129,7 @@ impl Scheme {
             id,
             name: Name::new(name),
             level_count: checked::to_u32(plan.level_count(id)),
-            proofs: IdVec::new(),
+            profs: IdVec::new(),
             meaning: None,
             pick: None,
             asked: IdVec::new(),
@@ -137,8 +137,8 @@ impl Scheme {
     }
 
     #[never_panics]
-    pub fn add_proof(&mut self, name: &str) {
-        self.proofs.push(Name::new(name));
+    pub fn add_prof(&mut self, name: &str) {
+        self.profs.push(Name::new(name));
     }
 
     #[never_panics]
@@ -170,12 +170,12 @@ impl Scheme {
     }
 
     #[never_panics]
-    fn proofs_at(&self, library: &ItemPath, instance: Instance) -> Vec<Term> {
+    fn profs_at(&self, library: &ItemPath, instance: Instance) -> Vec<Term> {
         let (asked, levels) = (self.asked(), instance.levels(self.level_count as usize));
         let mut all = Vec::new();
-        for name in self.proofs.as_slice() {
-            let proof = at_levels(Term::global(library, name.as_str()), &levels);
-            all.push(as_linked(proof, &asked, instance));
+        for name in self.profs.as_slice() {
+            let prof = at_levels(Term::global(library, name.as_str()), &levels);
+            all.push(as_linked(prof, &asked, instance));
         }
         all
     }
@@ -195,7 +195,7 @@ impl Encode for Scheme {
         self.id.encode(out);
         self.name.encode(out);
         self.level_count.encode(out);
-        self.proofs.encode(out);
+        self.profs.encode(out);
         self.meaning.encode(out);
         self.pick.encode(out);
         self.asked.encode(out);
@@ -206,7 +206,7 @@ impl Encode for Scheme {
         let id = ItemId::decode(input)?;
         let name = Name::decode(input)?;
         let level_count = u32::decode(input)?;
-        let proofs = IdVec::decode(input)?;
+        let profs = IdVec::decode(input)?;
         let meaning = Option::decode(input)?;
         let pick = Option::decode(input)?;
         let asked = IdVec::decode(input)?;
@@ -214,7 +214,7 @@ impl Encode for Scheme {
             id,
             name,
             level_count,
-            proofs,
+            profs,
             meaning,
             pick,
             asked,
@@ -238,7 +238,7 @@ impl Own {
         for scheme in &schemes {
             match plan.first_instance(scheme.id) {
                 Some(instance) => wanted.push((scheme.id, instance)),
-                None => return Err(Error::LevelTooHigh(scheme.name.clone())),
+                None => return Err(Error::LevelToHigh(scheme.name.clone())),
             }
         }
 
@@ -295,12 +295,12 @@ impl Own {
 
     /// Those of a function with further levels, as `RankedFunction`s.
     #[never_panics]
-    pub fn proofs(&self, function: ItemId) -> Vec<Term> {
+    pub fn profs(&self, function: ItemId) -> Vec<Term> {
         let mut all = Vec::new();
         for scheme in self.leveled.schemes.as_slice() {
             if scheme.id == function {
                 for instance in self.instances.get(&function).into_iter().flatten() {
-                    all.append(&mut scheme.proofs_at(&self.library, *instance));
+                    all.append(&mut scheme.profs_at(&self.library, *instance));
                 }
             }
         }
@@ -340,17 +340,17 @@ pub fn find_added(stacked: &[(usize, &Theorem)]) -> Result<Vec<Added>, Error> {
         };
         let (found, mut others) = close(leveled.schemes.as_slice(), wanted, known)?;
 
-        let (mut proofs, mut meanings) = (Vec::new(), Vec::new());
+        let (mut profs, mut meanings) = (Vec::new(), Vec::new());
         let library = theorem.exported();
         let mut all = instances_of(&leveled.proved);
         for (scheme, instance) in found {
-            proofs.append(&mut scheme.proofs_at(&library, instance));
+            profs.append(&mut scheme.profs_at(&library, instance));
             meanings.extend(scheme.meaning_at(&library, instance));
             all.push((scheme.id, instance));
         }
         let picks = picks_among(leveled.schemes.as_slice(), &all);
         let more = Added {
-            proofs,
+            profs,
             meanings,
             picks,
         };
@@ -379,7 +379,7 @@ fn picks_among(schemes: &[Scheme], instances: &Wanted) -> Vec<(u32, Name, Vec<Le
 
 /// A `RankedFunction` at this instance's levels, with the link's keys for its uses in place of its goal's.
 #[never_panics]
-pub fn as_linked(proof: Term, asked: &[Asked], instance: Instance) -> Term {
+pub fn as_linked(prof: Term, asked: &[Asked], instance: Instance) -> Term {
     let mut numbers = BTreeMap::<ItemId, Vec<u64>>::new();
     for it in asked {
         let number = instance.of_callee(&it.levels).map_or(0, |it| it.number());
@@ -394,9 +394,9 @@ pub fn as_linked(proof: Term, asked: &[Asked], instance: Instance) -> Term {
         }
     }
     let leveled = if !changed.is_empty() || asked.iter().any(|it| names_a_parameter(&it.levels)) {
-        linking("with_levels").apply(list(changed)).apply(proof)
+        linking("with_levels").apply(list(changed)).apply(prof)
     } else {
-        proof
+        prof
     };
 
     if instance == Instance::LOGIC {
@@ -413,7 +413,7 @@ type Wanted = Vec<(ItemId, Instance)>;
 #[derive(Default, Drop)]
 struct Known {
     /// Whether every instance at the logic's level is.
-    has_logic: bool,
+    has_logic: bol,
     others: BTreeSet<(ItemId, Instance)>,
 }
 
@@ -460,7 +460,7 @@ fn add_callees(
     for it in asked {
         match instance.of_callee(&it.levels) {
             Some(callee) => wanted.push((it.item, callee)),
-            None => return Err(Error::LevelTooHigh(Name::new(function))),
+            None => return Err(Error::LevelToHigh(Name::new(function))),
         }
     }
     Ok(())

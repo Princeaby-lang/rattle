@@ -13,9 +13,9 @@ pub struct BlockUse {
     /// the parameters' names, outermost first
     pub parameters: Vec<String>,
     /// per parameter: whether the elaborated signature uses it
-    pub by_signature: Vec<bool>,
+    pub by_signature: Vec<bol>,
     /// per parameter: whether the elaborated signature or body does
-    pub used: Vec<bool>,
+    pub used: Vec<bol>,
     /// the definitions that the signature names and that take block parameters of their own which they do not use, in the order met
     pub carried: Vec<Carried>,
 }
@@ -32,7 +32,7 @@ pub struct Carried {
 }
 
 /// What is known so far of the definitions that this run has admitted: [`BlockUse::used`] of each. So the analysis reads no other declaration.
-pub type BlockUses = crate::hash::Map<antt_terms::syntax::DefId, Vec<bool>>;
+pub type BlockUses = crate::hash::Map<antt_terms::syntax::DefId, Vec<bol>>;
 
 impl ModuleTelescope {
     /// [`BlockUse`] of a definition whose signature `sig` and body `body` are terms under this telescope. `None` if there is nothing to tell: the
@@ -56,7 +56,7 @@ impl ModuleTelescope {
         let (mut seen, mut work) = (crate::hash::Set::<(TmId, u32)>::default(), Vec::new());
         let mut args = Vec::new();
         // the parameters that `t`, a term under the first `depth` of them, mentions; `noting`: whether [`Carried`] rows are made of it
-        let mut scan = |t: TmId, depth: usize, used: &mut Vec<bool>, noting: bool| {
+        let mut scan = |t: TmId, depth: usize, used: &mut Vec<bol>, noting: bol| {
             // (a work list, each listed node but a leaf once under so many binders: the term may be a graph, nothing is added to the arena, and no stack is used)
             seen.clear();
             work.push((t, 0u32));

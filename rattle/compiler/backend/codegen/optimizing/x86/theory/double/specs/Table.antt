@@ -11,7 +11,7 @@ from Rattle.x64.types use
 from Rattle.x64_halves.types use Halves, Name, Term, Value
 from Rattle.x64_support.specs.Vectors use is_unary
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -82,7 +82,7 @@ grown t x = record { rows = t.rows ++ x ∷ []; fresh = t.fresh }
 abbrev pub forgot : Table → Table
 forgot t = record { rows = t.rows; fresh = length t.rows }
 
--- a new row for the term, or no name where the table has no room
+-- a new row for the term, or no name where the table has no rom
 pub data Adds (t : Table) (x : Term) : Value → Table → Type 0 where
   added : Adds t x (made (length t.rows)) (grown t x)
   lost : Adds t x unknown t
@@ -92,7 +92,7 @@ pub data Gets (t : Table) (x : Term) : Value → Table → Type 0 where
   found : (k : ℕ) → k < length t.rows → row_at t k ≡ x → KnownTerm x → Gets t x (made k) t
   anew : {v : Value} {t' : Table} → Adds t x v t' → Gets t x v t'
 
--- the row of a load that is still good
+-- the row of a load that is still god
 pub record Loaded (t : Table) (at : Mem) (v : Value) : Type 0 where
   pub row : ℕ
   pub from : t.fresh ≤ row
@@ -100,13 +100,13 @@ pub record Loaded (t : Table) (at : Mem) (v : Value) : Type 0 where
   pub is : row_at t row ≡ Term.Loaded at
   pub named : v ≡ made row
 
--- the row that says what a general register holds, which is still good
+-- the row that says what a general register holds, which is still god
 pub record HeldRow (t : Table) (d : Reg) (b k : ℕ) : Type 0 where
   pub from : t.fresh ≤ k
   pub within : k < length t.rows
   pub is : row_at t k ≡ Term.Held d b
 
--- the row of what `vpbroadcast` read from memory, which is still good
+-- the row of what `vpbroadcast` read from memory, which is still god
 pub record SpreadRow (t : Table) (w : Width) (p : Mem) (v : Value) : Type 0 where
   pub row : ℕ
   pub from : t.fresh ≤ row
@@ -114,7 +114,7 @@ pub record SpreadRow (t : Table) (w : Width) (p : Mem) (v : Value) : Type 0 wher
   pub is : row_at t row ≡ Term.Broadcast w p
   pub named : v ≡ made row
 
--- the name of a load: a new row, or that of a load of this address that is still good
+-- the name of a load: a new row, or that of a load of this address that is still god
 pub data Notes (t : Table) (at : Mem) : Value → Table → Type 0 where
   anew : {v : Value} {t' : Table} → Adds t (Term.Loaded at) v t' → Notes t at v t'
   again : {v : Value} → Loaded t at v → Notes t at v t
@@ -123,7 +123,7 @@ pub data Zips (t : Table) (w : Width) (a b : Name) : Value → Table → Type 0 
   words : w ≡ Width.W64 → Zips t w a b (record { low = a; high = b }) t
   lanes : {v : Value} {t' : Table} → Gets t (Term.Zip w a b) v t' → Zips t w a b v t'
 
-abbrev pub is_pack : PackedOp → Bool
+abbrev pub is_pack : PackedOp → Bol
 is_pack PackedOp.Andps = false
 is_pack PackedOp.Andnps = false
 is_pack PackedOp.Orps = false
@@ -194,7 +194,7 @@ pub data FromLane (t : Table) (a : Value) : Width → Value → Table → Type 0
   repeat : (b : ℕ) → a.low ≡ Name.Repeat b → FromLane t a Width.W64 (twice b) t
 
 -- the lane is in memory. With `first`, a row may be new: the function before reads the lane.
-pub data SpreadFrom (t : Table) (first : Bool) (w : Width) (p : Mem) : Value → Table → Type 0 where
+pub data SpreadFrom (t : Table) (first : Bol) (w : Width) (p : Mem) : Value → Table → Type 0 where
   row : {v : Value} → SpreadRow t w p v → SpreadFrom t first w p v t
   noted : {v : Value} {t' : Table}
       → first ≡ true
@@ -202,7 +202,7 @@ pub data SpreadFrom (t : Table) (first : Bool) (w : Width) (p : Mem) : Value →
       → SpreadFrom t first w p v t'
 
 -- what `vpbroadcast` makes, where a names what each vector register holds
-pub data Broadcasts (t : Table) (first : Bool) (a : ℕ → Value)
+pub data Broadcasts (t : Table) (first : Bol) (a : ℕ → Value)
     : Width → Lane → Value → Table → Type 0 where
   lane : {w : Width} {v : Value} {t' : Table} (x : Vreg)
       → FromLane t (a x.n) w v t'

@@ -36,7 +36,7 @@ data Exchanged (a b : Level) : Set where
   sw : Exchanged b a → Exchanged a b
 
 -- Nothing else of the type depends on the level, so here the meaning would be Agda's. The converter
--- does not look for that: a hole all the same.
+-- does not lok for that: a hole all the same.
 data Phantom (ℓ : Level) (A : Set) : Set where
   p70 : A → Phantom ℓ A
   p7  : Phantom (lsuc ℓ) A → Phantom ℓ A

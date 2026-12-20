@@ -28,11 +28,11 @@ from RattleLemmas.Instructions use perform
 from RattleLemmas.Lanes use high_word, join_lanes, lanes, low_word
 from RattleLemmas.Memory use allowed, can_read
 from RattleLemmas.Processor use Core, set_whole
-from RattleLemmas.Proofs.Tests use Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-leb, true_of_Passes
 from RattleLemmas.Widths use bytes, w32, w64
 from X86.Syntax.Operand use Length
-from native.Bool use leb
-from std.Bool use Bool, false, true, true≢false
+from native.Bol use leb
+from std.Bol use Bol, false, true, true≢false
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -125,7 +125,7 @@ row-says {t = t} E g mem r h =
       (h.rows r.row (rw h.size r.within)) (Passes-leb _ _ r.from)
 
 spread-from :
-    {first : Bool} {t t' : Table} {w : Width} {p : Mem} {v : Value} (E : Env) (g : ℕ → ℕ)
+    {first : Bol} {t t' : Table} {w : Width} {p : Mem} {v : Value} (E : Env) (g : ℕ → ℕ)
     (mem : Memory) (L : ℕ)
     → SpreadFrom t first w p v t'
     → Valid E t g mem
@@ -146,7 +146,7 @@ spread-from E g mem L (SpreadFrom.noted e a) h l =
 
 -- what a line that repeats a lane makes, where a names what the vector registers hold
 pub broadcasts-holds :
-    {first : Bool} {t t' : Table} {a : ℕ → Value} {w : Width} {p : Lane} {v : Value} (E : Env)
+    {first : Bol} {t t' : Table} {a : ℕ → Value} {w : Width} {p : Lane} {v : Value} (E : Env)
     (g : ℕ → ℕ) (mem : Memory) (ρ : Regs) (L : ℕ)
     → Broadcasts t first a w p v t'
     → Valid E t g mem
@@ -198,7 +198,7 @@ lane-cases w d (Lane.Xmm x) ρ m K stops runs =
 lane-cases w d (Lane.Mem at) ρ m K stops runs =
     go (allowed can_read (perm_of m) (bytes (width w)) (address ρ.gpr at)) refl
   where
-    go : (a : Bool)
+    go : (a : Bol)
         → allowed can_read (perm_of m) (bytes (width w)) (address ρ.gpr at) ≡ a
         → K (perform (meaning (Op.Long (Long.Broadcast w d (Lane.Mem at)))) (core ρ m))
     go true e =

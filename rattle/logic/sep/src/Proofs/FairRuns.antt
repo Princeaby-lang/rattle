@@ -14,23 +14,23 @@ from RattleMachine.Fairness use HasTurn, access_count, is_runnable, missed_write
 from RattleMachine.Machine use
     State, Step, StepBy, Steps, awaken, first_step, halted, has_ended, is_asleep, is_blocked, moves,
     no_steps, pauses, running, schedules, wakes_up
-from RattleMachine.Proofs.Fairness use EndlessRun, as_run
-from RattleMachine.Proofs.Messages use NoneBelow
-from RattleMachine.Proofs.Progress use by_option
+from RattleMachine.Profs.Fairness use EndlessRun, as_run
+from RattleMachine.Profs.Messages use NoneBelow
+from RattleMachine.Profs.Progress use by_option
 from RattleMachine.Thread use Caller, Thread, at_node, calls
 from RattleMachine.World use Sleeper, World
 from RattleMemory.Memory use ThreadId
 from RattleSep.Conclusion use CallReturns, EndsFairly, FairQuietRun, GoesQuiet, may_hang, sets_back
-from RattleSep.Proofs.OrdinaryRuns use
+from RattleSep.Profs.OrdinaryRuns use
     CanReach, Ends, GetsBack, HasQuietAnswers, IsOrdinary, arrived, goes_on, has_halted,
     invents_a_call, scheduled_misses, times_out
-from RattleSep.Proofs.OrdinarySteps use ordinary_step
+from RattleSep.Profs.OrdinarySteps use ordinary_step
 from RattleTrees.Node use op
-from RattleTrees.Tree use op, root
+from RattleTrees.Tree use op, rot
 from RattleTriples.Outside use Outside
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, set
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, some
@@ -83,18 +83,18 @@ in_a_row turns (suc j) =
 abbrev whose_turn : (time : ℕ) → ThreadId
 whose_turn = twice λ k. (clock k).0
 
-by_bool : {Goal : Type 0} (b : Bool) → (b ≡ true → Goal) → (b ≡ false → Goal) → Goal
-by_bool true yes_case _ = yes_case refl
-by_bool false _ no_case = no_case refl
+by_bol : {Goal : Type 0} (b : Bol) → (b ≡ true → Goal) → (b ≡ false → Goal) → Goal
+by_bol true yes_case _ = yes_case refl
+by_bol false _ no_case = no_case refl
 
-not_both : {Goal : Type 0} {b : Bool} → b ≡ true → b ≡ false → Goal
+not_both : {Goal : Type 0} {b : Bol} → b ≡ true → b ≡ false → Goal
 not_both yes_case no_case = let clash = sym yes_case ∙ no_case in absurd (cc only clash)
 
-none_left : (test : Sleeper → Bool) (all : List Sleeper) → any test (without test all) ≡ false
+none_left : (test : Sleeper → Bol) (all : List Sleeper) → any test (without test all) ≡ false
 none_left test [] = refl
 none_left test (first ∷ rest) =
-    let kept = λ (b : Bool). any test (cond b (without test rest) (first ∷ without test rest)) in
-    by_bool (test first) (λ e. ap kept e ∙ none_left test rest)
+    let kept = λ (b : Bol). any test (cond b (without test rest) (first ∷ without test rest)) in
+    by_bol (test first) (λ e. ap kept e ∙ none_left test rest)
       λ e. ap kept e ∙ λ i. e i || none_left test rest i
 
 abbrev in_front : {A : Type 0} → A → (ℕ → A) → ℕ → A
@@ -104,7 +104,7 @@ in_front _ rest (suc k) = rest k
 -- ---- The run
 
 mod _ (program : Program) (outside : Outside) where
-  abbrev has_to_wait : World → ThreadId → Thread → Bool
+  abbrev has_to_wait : World → ThreadId → Thread → Bol
   has_to_wait w t thread =
       cond (is_asleep w t) (is_blocked w t) (may_hang outside thread || has_ended t thread)
 
@@ -112,13 +112,13 @@ mod _ (program : Program) (outside : Outside) where
       → is_runnable (may_hang outside) (running threads w) t ≡ true
       → (thread : Thread) × (get_elem? threads t ≡ some thread) × (has_to_wait w t thread ≡ false)
   runnable_thread threads w t runnable =
-      let test = λ (found : Option Thread). elim found as (λ _. Bool) [
+      let test = λ (found : Option Thread). elim found as (λ _. Bol) [
         | some thread ↦ not (has_to_wait w t thread)
         | none ↦ false
       ] in
       by_option (get_elem? threads t) (λ e. not_both runnable (ap test e))
         λ thread e. (thread, e,
-          by_bool (has_to_wait w t thread) (λ waits. not_both runnable (ap test e ∙ ap not waits))
+          by_bol (has_to_wait w t thread) (λ waits. not_both runnable (ap test e ∙ ap not waits))
             λ free. free)
 
   -- An endless quiet run in which each thread gets its turns.
@@ -171,7 +171,7 @@ mod _ (program : Program) (outside : Outside) where
     record Stuck : Type 0 where
       threads : List Thread
       world : World
-      for_good : ¬ (CanReach program outside Goal (running threads world))
+      for_god : ¬ (CanReach program outside Goal (running threads world))
 
     abbrev CanRun : Stuck → ThreadId → Type 0
     CanRun it who = is_runnable (may_hang outside) (running it.threads it.world) who ≡ true
@@ -187,13 +187,13 @@ mod _ (program : Program) (outside : Outside) where
           → (thread : Thread) × (mover step ≡ some (who, thread))
       if_timed : CanRun from who → is_asleep from.world who ≡ true → is_asleep to.world who ≡ false
 
-    neither : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+    neither : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
     neither a b e = grind_qf only e
 
     mod _ (it : Stuck) (who : ThreadId) (thread : Thread)
         (found : get_elem? it.threads who ≡ some thread)
         (free : has_to_wait it.world who thread ≡ false) where
-      abbrev waits_if : (asleep : Bool) → Bool
+      abbrev waits_if : (asleep : Bol) → Bol
       waits_if asleep =
           cond asleep (is_blocked it.world who) (may_hang outside thread || has_ended who thread)
 
@@ -202,8 +202,8 @@ mod _ (program : Program) (outside : Outside) where
         to = record {
           threads = it.threads;
           world = awaken who it.world;
-          for_good = λ rest.
-              it.for_good
+          for_god = λ rest.
+              it.for_god
                 (times_out it.threads it.world who asleep (ap waits_if (sym asleep) ∙ free) rest);
         };
         step = wakes_up it.threads it.world who asleep;
@@ -220,22 +220,22 @@ mod _ (program : Program) (outside : Outside) where
               (ap waits_if (sym awake) ∙ free) in
           let (state, step, ordinary) =
             ordinary_step program outside it.threads it.world who thread answers more
-              (prompt, λ forged. it.for_good (invents_a_call _ _ who thread found forged)) in
+              (prompt, λ forged. it.for_god (invents_a_call _ _ who thread found forged)) in
           by_state state step ordinary more
         where
           by_state : (state : State) (step : StepBy program it.threads it.world who thread state)
               → IsOrdinary outside step
               → has_ended who thread ≡ false
               → Move it who
-          by_state (halted how events) step ordinary more = absurd (it.for_good (
+          by_state (halted how events) step ordinary more = absurd (it.for_god (
                 goes_on _ _ who thread found awake (_, step, ordinary) more
                   (has_halted how events)))
           by_state (running threads w) step ordinary more = record {
             to = record {
               threads = threads;
               world = w;
-              for_good = λ rest.
-                  it.for_good (goes_on _ _ who thread found awake (_, step, ordinary) more rest);
+              for_god = λ rest.
+                  it.for_god (goes_on _ _ who thread found awake (_, step, ordinary) more rest);
             };
             step = schedules _ _ who thread found awake step;
             no_setback = ordinary.no_setback;
@@ -247,10 +247,10 @@ mod _ (program : Program) (outside : Outside) where
     -- A thread that can't run passes.
     move : (it : Stuck) (who : ThreadId) → Move it who
     move it who =
-        by_bool (is_runnable (may_hang outside) (running it.threads it.world) who)
+        by_bol (is_runnable (may_hang outside) (running it.threads it.world) who)
           (λ runnable.
             let (thread, found, free) = runnable_thread it.threads it.world who runnable in
-            by_bool (is_asleep it.world who) (sleeper_move it who thread found free)
+            by_bol (is_asleep it.world who) (sleeper_move it who thread found free)
               (awake_move it who thread found free))
           λ waits. record {
             to = it;
@@ -289,9 +289,9 @@ mod _ (program : Program) (outside : Outside) where
           let (j, late, e) = comes_again u k in
           let (i, later, one, two) = in_a_row (λ n. (clock n).0) j in
           let now = state_at i in
-          by_bool (is_runnable (may_hang outside) (running now.threads now.world) u)
+          by_bol (is_runnable (may_hang outside) (running now.threads now.world) u)
             (λ runnable.
-              by_bool (is_asleep now.world u)
+              by_bol (is_asleep now.world u)
                 (λ asleep. (suc i, omega only (late, later),
                   awake_turn (suc i) u (two ∙ e) (
                     subst
@@ -315,7 +315,7 @@ mod _ (program : Program) (outside : Outside) where
       }
 
       never_arrives : (k : ℕ) → ¬ (Goal (run.threads k) (run.world k))
-      never_arrives k there = (state_at k).for_good (arrived _ _ there)
+      never_arrives k there = (state_at k).for_god (arrived _ _ there)
 
   -- P holds of the run from some time on, whatever comes before.
   steps_before : {before later : State} (P : EndlessRun program → (time : ℕ) → Type 0)
@@ -347,7 +347,7 @@ mod _ (program : Program) (outside : Outside) where
   fair_run_exists {state = running threads w} answers so_far endless =
       is_fair
         (steps_before (λ _ _. Unit {0}) (λ _ _ _ _ _ _ _. tt) so_far
-          (stuck_goes_on answers _ (record { threads = threads; world = w; for_good = endless }), 0,
+          (stuck_goes_on answers _ (record { threads = threads; world = w; for_god = endless }), 0,
             tt)).0
 
   pub fairly_ends : {initial state : State}
@@ -365,7 +365,7 @@ mod _ (program : Program) (outside : Outside) where
       → Steps program initial (running threads w)
       → get_elem? threads t ≡ some (at_node (op (inr i) next) callers)
       → is_asleep w t ≡ false
-      → let inside = set threads t (at_node (root (enter program i)) (next ∷ callers)) in
+      → let inside = set threads t (at_node (rot (enter program i)) (next ∷ callers)) in
         ¬ (¬ (GetsBack program outside t next callers (running inside w)))
   can_return i answers returns threads w t next callers so_far found awake stays =
       let caller = at_node (op (inr i) next) callers in
@@ -373,8 +373,8 @@ mod _ (program : Program) (outside : Outside) where
         (mover (run.step since) ≡ some (t, caller))
         × ((k : ℕ) (v : Value)
             → since < k
-            → ¬ (get_elem? (run.threads k) t ≡ some (at_node (root (next v)) callers))) in
-      let first : Stuck answers _ = record { threads = _; world = w; for_good = stays } in
+            → ¬ (get_elem? (run.threads k) t ≡ some (at_node (rot (next v)) callers))) in
+      let first : Stuck answers _ = record { threads = _; world = w; for_god = stays } in
       let entered =
         step_before threads w (stuck_goes_on answers _ first)
           (schedules threads w t caller found awake (moves (calls i next callers))) in

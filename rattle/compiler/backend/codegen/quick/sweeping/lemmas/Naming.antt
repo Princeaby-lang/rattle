@@ -4,7 +4,7 @@
 -- Operations on variables.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, lop_fields
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use Program, op_at
 from Rattle.flat_ir.types use Kind, Op
@@ -22,16 +22,16 @@ use Rattle.flat_sweeping.specs.Lemmas.Holding
 from Rattle.flat_sweeping.specs.Lemmas.Holding use
     Ready, enters_next, for_other, has_operands, holds, is_left
 from Rattle.flat_sweeping.specs.Lemmas.Keeping use same_slide
-from Rattle.flat_sweeping.specs.Lemmas.Rising use IsGood, rises_to, stays, still_end
+from Rattle.flat_sweeping.specs.Lemmas.Rising use IsGod, rises_to, stays, still_end
 from Rattle.flat_sweeping.specs.Lemmas.Steering use Leaves, at_changed, not_changed, same_left
 from Rattle.flat_sweeping.specs.Lives use IsEnd, IsTyped, IsUser, at_firm, gets, sets
 from Rattle.flat_sweeping.specs.Midway use Flows, IsMidway, is_large
 from Rattle.flat_sweeping.specs.Steps use
     Fixed, IsUsed, IsWanted, Row, View, absent, got, got_apart, got_in_place, halting, kept,
     nowhere, reaching, set_kept, shares_get
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use cond, false, not, true, ◌&&◌, ◌||◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -50,15 +50,15 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                 let same = (aim_is_live at way (grind_qf only passes) (grind_qf only found)).0 in
                 rw (passes, found, same) (at.course.ahead (grind_qf only (passes, same))).more)
 
-  pub variable_is_good : (new : Ops) (number end : ℕ)
+  pub variable_is_god : (new : Ops) (number end : ℕ)
       → position ≤ end
       → IsEnd new ⊥ position (fixed.count + number) end
-      → IsGood old fixed.count position new (fixed.count + number) end
-  variable_is_good _ _ _ reaches is_end = record {
+      → IsGod old fixed.count position new (fixed.count + number) end
+  variable_is_god _ _ _ reaches is_end = record {
     reaches = reaches;
     is_end = is_end;
-    spans = λ label start _ loop inside.
-        let kind = (loop_fields label (op_at old start) loop.starts).0 in
+    spans = λ label start _ lop inside.
+        let kind = (lop_fields label (op_at old start) lop.starts).0 in
         absurd (
           omega only
             (inside.0, at.given.has_count, is_inside old start λ never. cc only (never, kind)));
@@ -107,7 +107,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           calls = v.calls;
           divisions = v.divisions;
           stack_slots = v.stack_slots;
-          loops = v.loops;
+          lops = v.lops;
         }
         → (left fixed w position ≡ final) × (final.kind ≡ op.kind)
         → (op.kind ≡ Kind.Get) ⊎ (op.kind ≡ Kind.Set)
@@ -133,7 +133,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           | inl is_get ↦ rw (kind, is_get) (refl, refl, refl)
           | inr is_set ↦ rw (kind, is_set) (refl, refl, refl)
         ] in
-      let others : ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.Loop) × ¬ (op.kind ≡ Kind.EndLoop) =
+      let others : ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.Lop) × ¬ (op.kind ≡ Kind.EndLop) =
         grind_qf only which in
       is_midway at w next leaves (λ never. absurd never) (own_way ∙ rw cursor refl)
         (record {
@@ -169,9 +169,9 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
               let slots = ap (λ (it : View). it.stack_slots) same in
               (omega only slots, omega only (slots, at.lists.few_slots),
                 λ never. absurd (grind_qf only (rw is_final at never, unlisted.2)));
-          ascend = rw (ap (λ (it : View). it.loops) same) at.lists.ascend;
-          are_open = rw (ap (λ (it : View). it.loops) same) (still_open at others.1);
-          has_open = rw (ap (λ (it : View). it.loops) same) (still_listed at others.2);
+          ascend = rw (ap (λ (it : View). it.lops) same) at.lists.ascend;
+          are_open = rw (ap (λ (it : View). it.lops) same) (still_open at others.1);
+          has_open = rw (ap (λ (it : View). it.lops) same) (still_listed at others.2);
         })
 
   -- ## Get
@@ -261,7 +261,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           has_code = (rw is_get refl, rw is_get (cc only), rw (is_here at, is_get) (cc only));
           rises = λ new is_it.
               rises_to old fixed.count position new life position
-                (variable_is_good new number position omega
+                (variable_is_god new number position omega
                   (at_firm omega (rw (is_it, is_get) refl)))
                 (stays old fixed.count position new v.end);
           own_end = not_changed v.end life _ position (omega only at.place);
@@ -286,7 +286,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                 λ apart. inl (
                   rw (not_changed v.end life _ (fixed.count + other) (grind_qf only apart))
                     (live_lasts at way other (rw apart at is_live)));
-          loop_starts = λ _ never. absurd (cc only (never, is_get));
+          lop_starts = λ _ never. absurd (cc only (never, is_get));
           has_started = started;
           set_lasts = λ _ never. absurd (cc only (rw is_get at never));
           has_user = λ never. absurd (cc only (rw (is_here at, is_get) at never));
@@ -331,7 +331,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           (record {
             rises =
                 rises_to old fixed.count position (left fixed w) life _
-                  (variable_is_good (left fixed w) number _ (omega only later)
+                  (variable_is_god (left fixed w) number _ (omega only later)
                     (elim (at.values.end position) [
                       | inl never ↦ absurd (used never)
                       | inr is_end ↦
@@ -355,7 +355,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                       (live_lasts at way other (rw apart at is_live)));
             is_live = rw (at_changed at.trace.needs position needs) within.0;
             saves_live = λ label never. absurd (cc only (rw is_get at never));
-            loop_starts = λ _ never. absurd (cc only (never, is_get));
+            lop_starts = λ _ never. absurd (cc only (never, is_get));
             has_started = λ other named. started other (rw is_it at named);
             set_lasts = λ _ never. absurd (cc only (rw (is_it, is_get) at never));
             has_user = λ never. absurd (cc only (rw (is_here at, is_get) at never));
@@ -525,7 +525,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           flows = set_flows w absent is_it (refl, refl, refl) later operand;
           is_within = set_within;
           live_lasts = λ other is_live. inl (still_lasts other is_live);
-          loop_starts = λ _ never. absurd (cc only (never, is_set));
+          lop_starts = λ _ never. absurd (cc only (never, is_set));
           has_started = set_started;
           set_lasts = set_lasts;
           has_user = λ _.
@@ -576,7 +576,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
             live_lasts = λ other is_live. inl (still_lasts other is_live);
             is_live = rw (at_changed at.trace.needs position after_set) set_within.0;
             saves_live = λ _ never. absurd (cc only (rw is_set at never));
-            loop_starts = λ _ never. absurd (cc only (never, is_set));
+            lop_starts = λ _ never. absurd (cc only (never, is_set));
             has_started = λ other named. set_started other (rw is_it at named);
             set_lasts = λ other named. set_lasts other (rw is_it at named);
             has_user = λ _. is_user w to is_it (refl, refl, refl) later (inl any) λ _ _. refl;

@@ -38,7 +38,7 @@ pub fn with_test(tests: &Table<Test>, passed: Option<Test>) -> Table<Test>
     more
 }
 
-pub fn has_test(tests: &Table<Test>, part: PartId, variant: u32) -> bool
+pub fn has_test(tests: &Table<Test>, part: PartId, variant: u32) -> bol
     ensures { IsTrue result → tests_of tests.now part variant ≡ true }
 {
     for index in 0..tests.len() {
@@ -84,17 +84,17 @@ pub fn after_begin(plan: &Plan, pointer: Local, tests: &Table<Test>) -> Table<Te
         → AreLasting plan.now tests.now (Syntax.with_storage pointer ty Syntax.skip) result
     }
 {
-    let root = plan.root(pointer);
+    let rot = plan.rot(pointer);
     let mut kept = Table::new();
     for index in 0..tests.len() {
         let test = tests.item(index);
-        push_if(is_outside(plan, test.part, root), test, &mut kept);
+        push_if(is_outside(plan, test.part, rot), test, &mut kept);
     }
     kept
 }
 
 #[inline]
-pub fn push_if<T: Copy>(wanted: bool, item: T, table: &mut Table<T>)
+pub fn push_if<T: Copy>(wanted: bol, item: T, table: &mut Table<T>)
     ensures { table.new ≡ pushed_if wanted item table.old }
 {
     if wanted {
@@ -112,7 +112,7 @@ pub fn extend<T: Copy>(table: &mut Table<T>, more: &Table<T>)
     }
 }
 
-fn is_outside(plan: &Plan, tested: PartId, written: Option<PartId>) -> bool
+fn is_outside(plan: &Plan, tested: PartId, written: Option<PartId>) -> bol
     requires { Has plan.now tested }
     ensures { IsTrue result → IfSome written λ id. IsOutside plan.now id tested }
 {
@@ -152,7 +152,7 @@ fn written_in(plan: &Plan, statement: &Statement<'_>) -> Table<PartId>
     written
 }
 
-/// Looks only at the statement itself, and not at those inside it.
+/// Loks only at the statement itself, and not at those inside it.
 fn note_write(plan: &Plan, statement: &Statement<'_>, written: &mut Table<PartId>)
     requires { NamesOnly (HasLocal plan.now) (statement_of statement.now) }
     ensures {
@@ -168,7 +168,7 @@ fn note_write(plan: &Plan, statement: &Statement<'_>, written: &mut Table<PartId
     written.push(id);
 }
 
-fn is_spared(plan: &Plan, tested: PartId, written: &Table<PartId>) -> bool
+fn is_spared(plan: &Plan, tested: PartId, written: &Table<PartId>) -> bol
     requires { Has plan.now tested }
     ensures { IsTrue result → IsClearOf plan.now written.now tested }
 {

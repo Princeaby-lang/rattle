@@ -5,7 +5,7 @@
 
 ghost { from Rattle.pruned.specs.Pruned use HaveDistinctIds, Prunes, pruned_crate };
 ghost { from Rattle.pruning.specs.Names use Adds };
-ghost { from Rattle.pruning.specs.Roots use PrunesFrom };
+ghost { from Rattle.pruning.specs.Rots use PrunesFrom };
 ghost {
   from Rattle.pruning.specs.Walk use
     Carries, Indexes, IndexesMore, all_entries, always_stays_lem, entries_in, entry_of, if_static,
@@ -19,7 +19,7 @@ use base::ItemId;
 use codegen::{Named, Unit};
 use limits::NAMED_ITEMS_PER_TASK;
 use mir::{Declaration, PackedDeclaration, PackedFunction};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 
 /// Two items have this id.
@@ -29,11 +29,11 @@ pub struct SameId(pub ItemId);
 /// Keeps what `main` and the statics reach, in order. Statics all stay.
 #[partial]
 #[never_panics]
-pub fn prune(units: &[Unit], main: ItemId, pool: &Pool) -> Result<Vec<Unit>, SameId>
+pub fn prune(units: &[Unit], main: ItemId, pol: &Pol) -> Result<Vec<Unit>, SameId>
     ensures prunes { IfOk result (λ it. Prunes units.now main it) }
     ensures refuses { IfErr result (λ _. ¬ HaveDistinctIds units.now) }
 {
-    let kept = prune_from(units, main, Vec::new(), pool)?;
+    let kept = prune_from(units, main, Vec::new(), pol)?;
     Ok(kept)
 }
 
@@ -44,7 +44,7 @@ pub fn prune_from(
     units: &[Unit],
     main: ItemId,
     others: Vec<ItemId>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Unit>, SameId>
     ensures prunes { IfOk result (λ it. PrunesFrom units.now main others it) }
     ensures refuses { IfErr result (λ _. ¬ HaveDistinctIds units.now) }
@@ -58,7 +58,7 @@ pub fn prune_from(
     }
     let mut items = take_all(&mut waiting, names);
     while items.len() > 0 {
-        let more = names_in_all(items.as_slice(), pool);
+        let more = names_in_all(items.as_slice(), pol);
         items = take_all(&mut waiting, more);
     }
 
@@ -141,16 +141,16 @@ fn take_all<'u>(waiting: &mut Waiting<'u>, mut names: Vec<ItemId>) -> Vec<Item<'
 
 #[partial]
 #[never_panics]
-fn names_in_all(items: &[Item<'_>], pool: &Pool) -> Vec<ItemId>
+fn names_in_all(items: &[Item<'_>], pol: &Pol) -> Vec<ItemId>
     ensures { Adds [] (named_by items.now) result }
 {
-    let alone = pool.alone();
-    let pool = if items.len() < NAMED_ITEMS_PER_TASK {
+    let alone = pol.alone();
+    let pol = if items.len() < NAMED_ITEMS_PER_TASK {
         &alone
     } else {
-        pool
+        pol
     };
-    let each = pool.map(
+    let each = pol.map(
         items,
         |item: &Item<'_>| -> Vec<ItemId>
             ensures { Adds [] (in_entry (entry_of item.now)) result }
@@ -212,7 +212,7 @@ fn without_waiting(unit: &Unit, waiting: &Waiting<'_>) -> Unit
     Unit::new(functions, declarations)
 }
 
-fn always_stays(declaration: &PackedDeclaration) -> bool
+fn always_stays(declaration: &PackedDeclaration) -> bol
     ensures { result ≡ always_stays_lem declaration.now }
 {
     matches!(declaration.get(), Declaration::Static(_))

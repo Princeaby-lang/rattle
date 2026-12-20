@@ -9,11 +9,11 @@ from Rattle.linux.specs.Lemmas.Follows.Group use
     IsGroup, KeepsHeld, is_deadly, is_held, known_in, may_hold, stays_default, trap_signo
 from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use updated
 from RattleLanguage.Options use is_some
-from RattleX86Words.Proofs.Bits use bit-and, bit-not, bit-setBit, bit-zero, bit_within
+from RattleX86Words.Profs.Bits use bit-and, bit-not, bit-setBit, bit-zero, bit_within
 use X86.Base.Bits
 from X86.Base.Bits use Bits, toNat
 from X86.Init use eqNat, if◌then◌else◌, ~~~◌, ◌#◌, ◌&&&◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use and_left, and_right
+from X86.Profs.Basics use and_left, and_right
 use X86.Std.List
 from X86User.Abi.Signal use SIGKILL, SIGSTOP, SIG_DFL, SIG_IGN, Signo
 from X86User.Linux.Interface use ExitStatus
@@ -22,15 +22,15 @@ from X86User.Linux.Signal.Pending use
     stopSignals
 from X86User.Linux.State use KernelTask, ProcessState, State
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use all_of_forall, all_of_mem, forall_mem_map, mem_filter
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from X86User.Profs.Basics use all_of_forall, all_of_mem, forall_mem_map, mem_filter
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub or_mono : (a b c : Bool) → (b ≡ true → c ≡ true) → a || b ≡ true → a || c ≡ true
+pub or_mono : (a b c : Bol) → (b ≡ true → c ≡ true) → a || b ≡ true → a || c ≡ true
 or_mono true _ _ _ _ = refl
 or_mono false _ _ f h = f h
 
@@ -53,7 +53,7 @@ each_holds _ new each signo held = λ i.
     && all_of_forall (λ (own : KernelTask). sigismember own.blocked signo) new (each signo held) i
 
 pub fewer_hold :
-    (test : KernelTask → Bool) (tasks : List KernelTask) → KeepsHeld tasks (List.filter test tasks)
+    (test : KernelTask → Bol) (tasks : List KernelTask) → KeepsHeld tasks (List.filter test tasks)
 fewer_hold test tasks =
     each_holds tasks (List.filter test tasks)
       λ signo held _ member. held_is_blocked tasks signo (mem_filter test tasks member).0 held
@@ -110,7 +110,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
   unfolding State-disposition stopSignals
   default_is_kill usual =
       let handlers : (toNat SIG_DFL ≡ 0) × (toNat SIG_IGN ≡ 1) =
-        unfold x86_user-specs-Proofs-Unfold-all in (refl, refl) in
+        unfold x86_user-specs-Profs-Unfold-all in (refl, refl) in
       rw (group.are_default signo usual) (grind_qf only (usual, handlers.0, handlers.1))
 
   pub deadly_kills :
@@ -145,7 +145,7 @@ kill_is_unblockable mask = grind_qf only (bit-and mask (~~~ sigset [ SIGKILL, SI
     bit-not (sigset [ SIGKILL, SIGSTOP ]) 8, bit-setBit (0 # 64) 8 true 8,
     bit-setBit (Bits.setBit (0 # 64) 8 true) 18 true 8)
 
-pub stays_blocked : (is_panic : Bool) (blocked : U64) (signo : Signo)
+pub stays_blocked : (is_panic : Bol) (blocked : U64) (signo : Signo)
     → may_hold signo ≡ true
     → sigismember blocked signo ≡ true
     → sigismember (blockable (blocked &&& ~~~ sigset [ trap_signo is_panic ])) signo ≡ true

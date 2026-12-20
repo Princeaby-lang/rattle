@@ -27,12 +27,12 @@ from Rattle.vector_theory.specs.Lemmas.Carrying.Widths use
     Carries-Narrowed, Carries-packed, Carries-packed_signed, Carries-widened, Narrowed, Zipped
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Numbers use le-two-pow-sub-one_iff
+from RattleLemmas.Profs.Numbers use le-two-pow-sub-one_iff
 from RattleLemmas.Widths use Width as W, bits, w16, w32, w64, w8
 from RattleLemmas.Words use shift_left, shift_right, sign_extend, truncate
 from native.Bits use two-pow-le-two-pow, two-pow-pos
 from native.Nat use div-le_self, lt_of_lt_of_le, mod-eq_of_lt, mod-lt, mod-mod
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -284,9 +284,9 @@ mod _ (k : ℕ) (φ : Floats) where
         (λ j l.
           let few : truncate w64 (f j) ≤ most = bound j l in
           let fit : truncate w64 (f j) < 2 ^ n = (le-two-pow-sub-one_iff n).0 omega in
-          let wider_room : 2 ^ n ≤ 2 ^ bits (width a.w) = two-pow-le-two-pow _ _ omega in
+          let wider_rom : 2 ^ n ≤ 2 ^ bits (width a.w) = two-pow-le-two-pow _ _ omega in
           let same : truncate (width a.w) (f j) ≡ truncate w64 (f j) =
-            sym (word_low a.w (f j)) ∙ mod-eq_of_lt (lt_of_lt_of_le fit wider_room) in
+            sym (word_low a.w (f j)) ∙ mod-eq_of_lt (lt_of_lt_of_le fit wider_rom) in
           rw same fit)
         got carried
 
@@ -324,7 +324,7 @@ mod _ (k : ℕ) (φ : Floats) where
           ap (truncate (width g.w)) same ∙ word_low g.w (f j))
         carried
 
-  pub mask_Zipped : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bool)
+  pub mask_Zipped : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bol)
       → Doubles a.w d.w
       → Zipped k φ ρ ρ' d a.w a (λ q. ρ (word_of a q))
       → Carries k ρ a (λ j. ones_if (width a.w) (t j))
@@ -349,7 +349,7 @@ mod _ (k : ℕ) (φ : Floats) where
             lane_halves w u (result φ (LaneOp.Vector VectorOp.ZipHigh) w x x) i dbl small
             ∙ rw (even, odd, at) (ones_doubled w u (t (q * per w + (per u + i))) dbl))
 
-  pub mask_packed : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bool)
+  pub mask_packed : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bol)
       → Doubles d.w a.w
       → Narrowed k φ ρ ρ' d (LaneOp.Vector VectorOp.PackSigned) a
       → Carries k ρ a (λ j. ones_if (width a.w) (t j))
@@ -358,7 +358,7 @@ mod _ (k : ℕ) (φ : Floats) where
       Carries-packed_signed k φ ρ ρ' d a (λ j. ones_if (width d.w) (t j))
         (λ j. ones_if (width a.w) (t j)) dbl (λ j l. ones_signed d.w a.w (t j) dbl) got carried
 
-  pub mask_Narrowed : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bool)
+  pub mask_Narrowed : (d a : Group) (ρ ρ' : Regs) (t : ℕ → Bol)
       → Doubles d.w a.w
       → Narrowed k φ ρ ρ' d (LaneOp.Vector VectorOp.Narrow) a
       → Carries k ρ a (λ j. ones_if (width a.w) (t j))
@@ -368,7 +368,7 @@ mod _ (k : ℕ) (φ : Floats) where
         (λ j l. ones_narrowed d.w a.w (t j) dbl)
         (Carries-Narrowed k φ ρ ρ' d a (λ j. ones_if (width a.w) (t j)) dbl got carried)
 
-  pub blended : (d on off : Group) (ρ ρ' : Regs) (t : ℕ → Bool) (f g : ℕ → ℕ)
+  pub blended : (d on off : Group) (ρ ρ' : Regs) (t : ℕ → Bol) (f g : ℕ → ℕ)
       → on.w ≡ d.w
       → off.w ≡ d.w
       → Got k φ ρ ρ' d (LaneOp.Each BinOp.Or) on off
@@ -427,7 +427,7 @@ mod _ (k : ℕ) (φ : Floats) where
         (Carries-and_not k φ ρ ρ' d a b x g (is_a ∙ sym is_d) (is_b ∙ sym is_d) got carried_a
           carried_b)
 
-  pub blended_at : (d on off : Group) (w : Width) (ρ ρ' : Regs) (t : ℕ → Bool) (f g : ℕ → ℕ)
+  pub blended_at : (d on off : Group) (w : Width) (ρ ρ' : Regs) (t : ℕ → Bol) (f g : ℕ → ℕ)
       → d.w ≡ w
       → on.w ≡ w
       → off.w ≡ w

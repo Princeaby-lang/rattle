@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A prepared item belongs to the session that prepared it: its terms are indices into THAT
-//! session's arena, so every door that takes one refuses another session's item, in release
-//! builds too.
+//! session's arena, so every dor that takes one refuses another session's item, in release
+//! builds to.
 use crate::build::*;
 use antt_terms::globals::PreparedItem;
 
@@ -121,21 +121,21 @@ const ITEMS: [(&str, Maker); 7] = [
     }),
 ];
 
-/// What `door` said in refusing (it must panic).
-fn refusal(door: impl FnOnce()) -> String {
-    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(door))
+/// What `dor` said in refusing (it must panic).
+fn refusal(dor: impl FnOnce()) -> String {
+    let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(dor))
         .expect_err("another session's thing is refused");
     words(&*refused).to_string()
 }
 
-/// Each kind of item of a session that is gone, at each door that takes an item, of a
+/// Each kind of item of a session that is gone, at each dor that takes an item, of a
 /// later session: refused in the words of the session check. The later session then admits its own.
 #[test]
-fn a_dead_sessions_item_is_refused_at_every_door() {
+fn a_dead_sessions_item_is_refused_at_every_dor() {
     let unlimited = antt_terms::StackBudget::UNLIMITED;
     let grant = antt_terms::trust::TrustedAdmission::granted_by_the_user;
     for (kind, make) in ITEMS {
-        for door in [
+        for dor in [
             "Worker::check",
             "Worker::admit_trusted",
             "Worker::check on another thread",
@@ -146,7 +146,7 @@ fn a_dead_sessions_item_is_refused_at_every_door() {
             assert!(said.contains("ANOTHER SESSION"), "{kind}: {said}");
             let own = PreparedItem::Def(thm(&mut b));
             let l = b.begin_checking(&[&own]);
-            let said = refusal(|| match door {
+            let said = refusal(|| match dor {
                 "Worker::check" => drop(l.worker(unlimited).check(item)),
                 "Worker::admit_trusted" => drop(l.worker(unlimited).admit_trusted(grant(), item)),
                 _ => std::thread::scope(|s| {
@@ -154,10 +154,10 @@ fn a_dead_sessions_item_is_refused_at_every_door() {
                     std::panic::resume_unwind(on_a_thread.join().expect_err("refused there"))
                 }),
             });
-            assert!(said.contains("ANOTHER SESSION"), "{kind} at {door}: {said}");
+            assert!(said.contains("ANOTHER SESSION"), "{kind} at {dor}: {said}");
             // the refusal changed nothing: b still admits its own item
             l.worker(unlimited).check(own).verdict.expect("b's own");
-            assert_eq!(b.finish_checking(l), 1, "{kind} at {door}");
+            assert_eq!(b.finish_checking(l), 1, "{kind} at {dor}");
         }
     }
 }
@@ -181,9 +181,9 @@ fn a_dead_sessions_load_is_anothers() {
     assert!(said.contains("begun on another session"), "{said}");
 }
 
-/// The same session's own items go through a load's doors.
+/// The same session's own items go through a load's dors.
 #[test]
-fn a_sessions_own_items_are_admitted_at_every_door() {
+fn a_sessions_own_items_are_admitted_at_every_dor() {
     let mut g = globals();
     let items = [
         PreparedItem::Def(thm(&mut g)),
@@ -214,7 +214,7 @@ fn a_sessions_own_items_are_admitted_at_every_door() {
 
 /// A load checks exactly the items it was begun with. An item of the SAME session that is not one
 /// of them is refused: here a prepared `x` that was kept past `abandon_prepared`. Its id is spent,
-/// so it is the id of neither of the load's items, one of which is named `x` too.
+/// so it is the id of neither of the load's items, one of which is named `x` to.
 #[test]
 #[should_panic(
     expected = "Worker::check: the prepared item `x` is this session's but NOT ONE OF THE ITEMS THIS LOAD WAS BEGUN WITH"
@@ -267,13 +267,13 @@ fn an_item_left_out_of_the_loads_list_is_not_of_it() {
         .check(left_out);
 }
 
-/// The on-trust door of a load holds the same line: the stale `x` of
-/// `a_loads_worker_takes_only_the_items_it_was_begun_with` is refused there too, before its scope pass or anything else runs.
+/// The on-trust dor of a load holds the same line: the stale `x` of
+/// `a_loads_worker_takes_only_the_items_it_was_begun_with` is refused there to, before its scope pass or anything else runs.
 #[test]
 #[should_panic(
     expected = "Worker::admit_trusted: the prepared item `x` is this session's but NOT ONE OF THE ITEMS THIS LOAD WAS BEGUN WITH"
 )]
-fn a_loads_on_trust_door_takes_only_the_items_it_was_begun_with() {
+fn a_loads_on_trust_dor_takes_only_the_items_it_was_begun_with() {
     let mut g = globals();
     let (t, b) = (ty(&g, 2), ty(&g, 1));
     let stale = PreparedItem::Def(g.prepare_definition("x", &[], t, b));
@@ -290,7 +290,7 @@ fn a_loads_on_trust_door_takes_only_the_items_it_was_begun_with() {
 }
 
 /// A load's LIST is held to the order the items were prepared in, each once, in release builds
-/// too: `finish_checking` installs by position in it. Here the stale `x` of
+/// to: `finish_checking` installs by position in it. Here the stale `x` of
 /// `a_loads_worker_takes_only_the_items_it_was_begun_with` is put IN the list, after the load's
 /// own two: every checked item would then be "of the load", two of them named `x`.
 #[test]
@@ -322,7 +322,7 @@ fn a_list_out_of_order_is_refused_where_the_load_begins() {
     let _ = g.begin_checking(&[&later, &first]);
 }
 
-/// The order is held ACROSS kinds too: an item's names are judged against what was before it
+/// The order is held ACROSS kinds to: an item's names are judged against what was before it
 /// when it was prepared, so a definition and a record of one name listed record-first would each
 /// find the name free, and both would be installed.
 #[test]
@@ -337,7 +337,7 @@ fn kinds_listed_in_another_order_than_prepared_are_refused_where_the_load_begins
     let _ = g.begin_checking(&[&record, &def]);
 }
 
-/// And a stale item of one kind beside a fresh item of another, in an order that looks right:
+/// And a stale item of one kind beside a fresh item of another, in an order that loks right:
 /// the stale definition is refused by its serial.
 #[test]
 #[should_panic(
@@ -402,13 +402,13 @@ fn abandoning_while_a_load_is_being_checked_is_refused() {
     g.abandon_prepared();
 }
 
-/// A one-shot door while a load is being checked is refused at its entry, before it writes. The load
+/// A one-shot dor while a load is being checked is refused at its entry, before it writes. The load
 /// here was begun with an empty list, so no prepared item is outstanding to refuse it by.
 #[test]
 #[should_panic(
     expected = "Globals::add_definition: called while a load of this session is being checked"
 )]
-fn a_one_shot_door_while_a_load_is_being_checked_is_refused_at_entry() {
+fn a_one_shot_dor_while_a_load_is_being_checked_is_refused_at_entry() {
     let mut g = globals();
     let _checking = g.begin_checking(&[]);
     let (t, b) = (ty(&g, 1), ty(&g, 0));

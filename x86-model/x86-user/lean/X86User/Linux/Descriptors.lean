@@ -15,13 +15,13 @@ namespace X86.User.Linux
 /-- The same state, but unknown if it is `lost`. -/
 def FdState.unless (s lost : FdState) : FdState := if s == lost then .unknown else s
 
-def FdCall.closes (c : FdCall) (n : Nat) : Bool :=
+def FdCall.closes (c : FdCall) (n : Nat) : Bol :=
   match c.work with
   | .closes first count => first ≤ᵇ n && n <ᵇ first + count
   | _ => false
 
 /-- What it holds may be open before the reply. -/
-def FdCall.installsEarly (c : FdCall) : Bool :=
+def FdCall.installsEarly (c : FdCall) : Bol :=
   match c.work with
   | .returns | .copies => false
   | _ => c.holds != 0
@@ -31,22 +31,22 @@ def FdWork.firstSeen (slots : FdSlots) : FdWork → FdSlots
   | _ => slots
 
 /-- The call may install a descriptor at a number in this state. -/
-def FdWork.mayInstall (s : FdState) : FdWork → Bool
+def FdWork.mayInstall (s : FdState) : FdWork → Bol
   | .replaces _ => true
   | _ => s != .live
 
 /-- It may change the file or mark at the number, which it does not free. -/
-def FdWork.alters (n : Nat) : FdWork → Bool
+def FdWork.alters (n : Nat) : FdWork → Bol
   | .replaces number => n == number
   | .marks first count => first ≤ᵇ n && n <ᵇ first + count
   | _ => false
 
 /-- It does not name the number at which it installs. -/
-def FdWork.fillsAny : FdWork → Bool
+def FdWork.fillsAny : FdWork → Bol
   | .replaces _ => false
   | _ => true
 
-def FdCall.lost (c : FdCall) (n : Nat) : Bool := c.overtaken.get n != 0
+def FdCall.lost (c : FdCall) (n : Nat) : Bol := c.overtaken.get n != 0
 
 /-- A call that was overtaken `times` at the number shows it as new. That uses up the oldest of
 those times, for each call that `fillsAny` and counted them all. -/
@@ -56,7 +56,7 @@ def FdCall.excuse (n times : Nat) (c : FdCall) : FdCall :=
   else c
 
 /-- At most `spare` of these numbers are free. -/
-def passesOver (slots : FdSlots) (spare first : Nat) : (count : Nat) → Bool
+def passesOver (slots : FdSlots) (spare first : Nat) : (count : Nat) → Bol
   | .zero => true
   | .succ count =>
     if slots.get first != .free then passesOver slots spare (first + 1) count
@@ -85,7 +85,7 @@ def forget : FdTable → FdTable := changeAll (·.map (·.unless .free))
 def closers (t : FdTable) (n : Nat) : List Nat := (t.calls.filter (·.closes n)).map (·.thread)
 
 /-- More calls are closing the number than its reuses account for. Each frees it at most once. -/
-def mayBeClosed (t : FdTable) (n : Nat) : Bool :=
+def mayBeClosed (t : FdTable) (n : Nat) : Bol :=
   (t.reused.filter (·.1 == n)).length <ᵇ (t.closers n).length
 
 /-- The call gets `n`, if it may. From `first` on, `n` skips no more numbers that stayed free during
@@ -107,7 +107,7 @@ def giveAll (first : Nat) : List Nat → FdTable → Option FdTable
 /-! ## Closing and replacing -/
 
 /-- Calls under way may have installed a file at a number that is now closed or replaced. -/
-def overtake (first count : Nat) (gone : Nat → Bool) (t : FdTable) : FdTable :=
+def overtake (first count : Nat) (gone : Nat → Bol) (t : FdTable) : FdTable :=
   let times := fun (c : FdCall) n =>
     c.overtaken.get n + (gone n && c.work.mayInstall (t.slots.get n)).toNat
   { t with
@@ -127,7 +127,7 @@ def settle (done : List Nat) : List (Nat × List Nat) → List (Nat × List Nat)
     else (r.1, r.2.filter (· != i)) :: settle done rest
 
 /-- A reused number stays. Another is free if the call is `done` and it was not given meanwhile. -/
-def close (first count : Nat) (done : Bool) (t : FdTable) (c : FdCall) : FdTable :=
+def close (first count : Nat) (done : Bol) (t : FdTable) (c : FdCall) : FdTable :=
   let spared := (t.reused.filter (·.2.contains i)).map (·.1)
   let after := fun n =>
     if spared.contains n then t.slots.get n
@@ -178,12 +178,12 @@ def since (old t : FdTable) : FdTable :=
   .of (.ofFn fun n => if same n then old.steady n else .unknown) t.files
 
 /-- Another file may have taken the place of the one that the call installed. -/
-def displaced (n : Nat) (old t : FdTable) : Bool :=
+def displaced (n : Nat) (old t : FdTable) : Bol :=
   let regiven := old.files.gives.get n != t.files.gives.get n && t.slots.get n != .free
   (t.call i).all fun c => c.lost n || (c.installsEarly && regiven)
 
 /-- A call under way may have put another file at the number. -/
-def contested (t : FdTable) (n : Nat) : Bool :=
+def contested (t : FdTable) (n : Nat) : Bol :=
   t.calls.any fun c => c.installsEarly
     && (c.work.alters n || (c.work.fillsAny && (t.slots.get n != .live || t.mayBeClosed n)))
 
@@ -202,7 +202,7 @@ def note (new : Nat × FdInfo) (t : FdTable) : FdTable :=
 
 def noteUnseen (t : FdTable) : FdTable := { t with files.gives := t.files.gives.map (· + 1) }
 
-def mark (first count : Nat) (cloexec : Nat → Option Bool) (t : FdTable) : FdTable :=
+def mark (first count : Nat) (cloexec : Nat → Option Bol) (t : FdTable) : FdTable :=
   { t with
     files.info := t.files.info.cover first (min count (t.files.top - first)) fun n =>
       { t.files.info.get n with cloexec := cloexec n }
@@ -244,7 +244,7 @@ def State.installed (x : State) (i : Nat) (old : Option FdTable) (n : Nat) (file
   (n, (old.bind fun t => x.fds.map (t.installed i n file)).getD .unknown)
 
 /-- The number is closed, or only names a path where the call needs more. -/
-def State.notFound (x : State) (n : Nat) (takesPath : Bool) : Bool :=
+def State.notFound (x : State) (n : Nat) (takesPath : Bol) : Bol :=
   x.fdState n == .free || (!takesPath && (x.fdInfo n).access == some O_PATH)
 
 /-- New numbers are below 2 ^ 31 and any known limit. Without `lowestFds` they may skip any. -/
@@ -262,12 +262,12 @@ def atRequest (f : State → State) : M SyscallReply → M SyscallReply
   | done => done
 
 /-- An error from `refusals` that does not ask to start again. -/
-def isRefusal (refusals : List Errno) (result : U64) : Bool :=
+def isRefusal (refusals : List Errno) (result : U64) : Bol :=
   let error := errnoOf result
   isErrno result && refusals.contains error
     && (error <ᵇ ERESTARTSYS || ERESTART_RESTARTBLOCK <ᵇ error)
 
-def State.refuses (x : State) (result : U64) : Bool := isRefusal x.refusals result
+def State.refuses (x : State) (result : U64) : Bol := isRefusal x.refusals result
 
 def orRefusal (f : SyscallReply → State → Option State) (a : SyscallReply) (x : State) :
     Option State :=
@@ -305,7 +305,7 @@ def replacingFd (i n : Nat) (old : Option FdTable) (new : State → FdInfo) :
     if isErrno a.result then some (onFds (·.finish i) x)
     else admitIf (· <ᵇ 2 ^ 31) n (onFds (fun t => ((t.note file).replace i n).finish i) x)
 
-def markingFds (i first count : Nat) (cloexec : Bool) (old : Option FdTable) :
+def markingFds (i first count : Nat) (cloexec : Bol) (old : Option FdTable) :
     M SyscallReply → M SyscallReply :=
   onTable i (.marks first count) 0 fun a x =>
     let mark := FdTable.mark first count fun n =>
@@ -314,7 +314,7 @@ def markingFds (i first count : Nat) (cloexec : Bool) (old : Option FdTable) :
 
 /-- `close` frees its number `evenOnError`, unless it may have been refused. `close_range` does
 not. -/
-def closingFds (i first count : Nat) (evenOnError : Bool) : M SyscallReply → M SyscallReply :=
+def closingFds (i first count : Nat) (evenOnError : Bol) : M SyscallReply → M SyscallReply :=
   onTable i (.closes first count) 0 fun a x =>
     let surely := (evenOnError && !x.refuses a.result) || !isErrno a.result
     let close := FdTable.close i first count surely

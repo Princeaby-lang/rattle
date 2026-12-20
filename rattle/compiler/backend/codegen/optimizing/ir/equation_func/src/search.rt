@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The order in which to look for the least equations at each block's start: a block is walked
+//! The order in which to lok for the least equations at each block's start: a block is walked
 //! again while a block that follows it has gained one. What is found is checked
 //! afterwards, so a fault here can only refuse.
 
@@ -54,23 +54,23 @@ pub struct Search {
     pub nblocks: usize,
     pub targets: [Label; EDGES],
     pub ntargets: usize,
-    pub full: bool,
+    pub full: bol,
     pub order: [Label; BLOCKS],
     pub norder: usize,
     pub path: [Visit; BLOCKS],
-    pub seen: [bool; BLOCKS],
+    pub seen: [bol; BLOCKS],
     /// When each block last was walked and last gained an equation, by `clock`.
     pub walked: [u64; BLOCKS],
     pub grown: [u64; BLOCKS],
     pub clock: u64,
     /// The place in `order`, and whether no block has gained an equation in this round.
     pub at: usize,
-    pub settled: bool,
+    pub settled: bol,
     /// In the order of their rows.
     pub kept: [Kept; KEPT],
     pub nkept: usize,
-    /// The table had no room, so the search began again with lists that blocks share.
-    pub shares: bool,
+    /// The table had no rom, so the search began again with lists that blocks share.
+    pub shares: bol,
     pub sharing: Sharing,
     /// For each block, the only block that leads to it, or `NO_WAY`.
     pub ways: [u32; BLOCKS],
@@ -117,18 +117,18 @@ impl Search {
         self.edges[self.nblocks - 1].len += 1;
     }
 
-    /// Lists in postorder what is reached from `root` and not seen yet.
-    fn descend(&mut self, root: Label)
+    /// Lists in postorder what is reached from `rot` and not seen yet.
+    fn descend(&mut self, rot: Label)
         requires {
             Listing self.old self.old.nblocks 0
-            × (root.id < self.old.nblocks)
-            × (get_or self.old.seen root.id false ≡ false)
+            × (rot.id < self.old.nblocks)
+            × (get_or self.old.seen rot.id false ≡ false)
         }
         ensures { Listing self.new self.old.nblocks 0 }
     {
-        self.seen[root.id as usize] = true;
+        self.seen[rot.id as usize] = true;
         self.path[0] = Visit {
-            block: root,
+            block: rot,
             taken: 0,
         };
         let mut depth = 1;
@@ -156,7 +156,7 @@ impl Search {
     }
 
     /// Starts the search of the graph, and returns whether the graph is whole.
-    pub fn begin(&mut self, entries: &mut Entries) -> bool
+    pub fn begin(&mut self, entries: &mut Entries) -> bol
         requires { Building self.old self.old.nblocks × (0 < self.old.nblocks) }
         ensures { result ≡ true → Searching self.new entries.new self.old.nblocks }
     {
@@ -186,7 +186,7 @@ impl Search {
 
     /// `grown` and `walked` share a clock, and a gain in a block's own walk has that walk's time.
     /// So that gain calls for another walk only where the block is its own successor.
-    fn is_stale(&self, block: Label) -> bool
+    fn is_stale(&self, block: Label) -> bol
         requires { Graph self.now self.now.nblocks × (block.id < self.now.nblocks) }
     {
         let walked = self.walked[block.id as usize];
@@ -243,7 +243,7 @@ impl Search {
         if self.clock >= MAX_WALKS {
             return Next::Done;
         }
-        loop {
+        lop {
             if self.at == self.norder {
                 if self.settled {
                     return Next::Done;
@@ -325,7 +325,7 @@ impl Search {
         self.at = 0;
     }
 
-    fn share(&mut self, entries: &mut Entries, block: Label, needs: &Set) -> bool
+    fn share(&mut self, entries: &mut Entries, block: Label, needs: &Set) -> bol
         requires {
             Searching self.old entries.old self.old.nblocks
             × (block.id < self.old.nblocks)
@@ -343,8 +343,8 @@ impl Search {
         }
     }
 
-    /// Keeps what a walk of the block needed, and returns whether there was room.
-    pub fn keep(&mut self, entries: &mut Entries, block: Label, needs: &Set) -> bool
+    /// Keeps what a walk of the block needed, and returns whether there was rom.
+    pub fn keep(&mut self, entries: &mut Entries, block: Label, needs: &Set) -> bol
         requires {
             Searching self.old entries.old self.old.nblocks
             × (block.id < self.old.nblocks)
@@ -365,10 +365,10 @@ impl Search {
         if self.shares {
             return self.share(entries, block, needs);
         }
-        if self.nkept == KEPT || !entries.has_room(needs) {
+        if self.nkept == KEPT || !entries.has_rom(needs) {
             entries.of[block.id as usize].len = 0;
             self.compact(entries);
-            if self.nkept == KEPT || !entries.has_room(needs) {
+            if self.nkept == KEPT || !entries.has_rom(needs) {
                 self.begin_to_share(entries);
                 return true;
             }

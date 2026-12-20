@@ -22,9 +22,9 @@ from mathlib.SolverAdapter.ByReal.Shape use
     monic, mono_degree, monomials, mul, multiplied, neg, occurs, once, only, opened, pairs, pow,
     pushed, same_mono, shape, shape_mono, shared, single, size, some_of, summands, zip
 from mathlib.SolverAdapter.ByReal.Tableau use
-    Model, Tableau, assert, clash, empty, evaluate, fits, holds_at, look, model, order, product,
+    Model, Tableau, assert, clash, empty, evaluate, fits, holds_at, lok, model, order, product,
     settle_within, tired
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, length, take
 from solver.Exponent use at
 use solver.Groebner
@@ -34,7 +34,7 @@ use solver.Numbers.Z
 from solver.Numbers.Z use Z
 use solver.Poly
 from solver.Poly use Base, Exp, Exps, Mono, Poly, cast, factor, nil, recip, sum, term, unit
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -42,9 +42,9 @@ from std.Option use Option, none, some
 abbrev pub Known : Type 0 → Type 0
 Known X = Term X × Fact
 
--- a fact on p if the Boolean is true, and else on − p
+-- a fact on p if the Bolean is true, and else on − p
 abbrev pub Signed : Type 0 → Type 0
-Signed X = Bool × Known X
+Signed X = Bol × Known X
 
 -- an equation as a `Rule`
 abbrev pub Oriented : Type 0 → Type 0
@@ -64,9 +64,9 @@ pub record Store (X : Type 0) : Type 0 where
   pub apart : List (Known X)
   pub values : Model
 
-pub record Tools (H X : Type 0) : Type 0 where
+pub record Tols (H X : Type 0) : Type 0 where
   pub signed : Shape H → Signed X
-  pub below : Bool → Shape H → Shape H → Known X
+  pub below : Bol → Shape H → Shape H → Known X
 
 abbrev pub rank : Sign → ℕ
 rank any = 0
@@ -75,7 +75,7 @@ rank nonneg = 2
 rank pos = 3
 rank null = 4
 
-abbrev pub is_order : Sign → Bool
+abbrev pub is_order : Sign → Bol
 is_order s = is_nonneg s && not (is_null s)
 
 abbrev pub level : Q → Ordering
@@ -107,7 +107,7 @@ mod _ {X : Type 0} where
   abbrev pub unknown : Poly Q → Known X
   unknown p = (poly p, (any, p))
 
-  abbrev pub provided : Bool → Poly Q → (Unit {0} → Known X) → Known X
+  abbrev pub provided : Bol → Poly Q → (Unit {0} → Known X) → Known X
   provided b p k = when b k λ _. unknown p
 
   abbrev pub numeral : Q → Known X
@@ -126,17 +126,17 @@ mod _ {X : Type 0} where
   abbrev pub canceled : Known X → Known X
   canceled k = applied (mine (cancel k.1.1)) [ k ]
 
-  abbrev pub holds : Known X → Bool
+  abbrev pub holds : Known X → Bol
   holds k = is_nonneg k.1.0
 
   -- an order or an equation that the values break
-  abbrev pub broken : Store X → Known X → Bool
+  abbrev pub broken : Store X → Known X → Bol
   broken S k = holds k && not (holds_at S.values k.1)
 
-  abbrev pub is_apart : Known X → Bool
+  abbrev pub is_apart : Known X → Bol
   is_apart k = eqb (rank k.1.0) 1
 
-  abbrev pub has_content : Known X → Bool
+  abbrev pub has_content : Known X → Bol
   has_content k = ltb 0 (rank k.1.0) && not (is_number k.1.1)
 
   abbrev pub evident_factor : Base Q → Exp → ℕ → Option (Term X)
@@ -229,7 +229,7 @@ mod _ {X : Type 0} where
   with_new l S go other = attempt (tell_all l S) go
 
   -- 𝟘 < q or 𝟘 ≤ q by linear arithmetic, for a q that is reduced
-  abbrev pub prove : Store X → Bool → Poly Q → Known X
+  abbrev pub prove : Store X → Bol → Poly Q → Known X
   prove S strict q =
       let U = tell (poly nil, denial (cond strict pos nonneg, q)) S in
       elim (settle_within 400 U.tab) [
@@ -240,23 +240,23 @@ mod _ {X : Type 0} where
         | _ ↦ unknown q
       ]
 
-  abbrev pub enough : Bool → Known X → Bool
+  abbrev pub enough : Bol → Known X → Bol
   enough want k = cond want (is_pos k.1.0) (holds k)
 
-  abbrev pub or_best : Bool → Known X → (Unit {0} → Known X) → Known X
+  abbrev pub or_best : Bol → Known X → (Unit {0} → Known X) → Known X
   or_best want a f =
       when (enough want a) (λ _. a)
         λ _. let b = f tt in cond (enough want b || ltb (rank a.1.0) (rank b.1.0)) b a
 
-  abbrev pub prove_best : Store X → Bool → Poly Q → Known X
+  abbrev pub prove_best : Store X → Bol → Poly Q → Known X
   prove_best S want q = or_best false (provided want q λ _. prove S true q) λ _. prove S false q
 
   -- a fact on the reduced form of p, stated of p
   abbrev pub back : Store X → Poly Q → Known X → Known X
   back S p k = cond (is_empty S.rl || same p k.1.1) k (recast S.rs k.0 p, (k.1.0, p))
 
-  abbrev pub is_named : Store X → Mono Q → Bool
-  is_named S m = elim (look m S.values) [
+  abbrev pub is_named : Store X → Mono Q → Bol
+  is_named S m = elim (lok m S.values) [
     | some _ ↦ true
     | none ↦ elim (evident m) [ none ↦ false | some _ ↦ true ]
   ]
@@ -275,7 +275,7 @@ mod _ {X : Type 0} where
   ]
 
   -- 𝟘 ≤ p by linear arithmetic in a settled store, or 𝟘 < p if that is wanted
-  abbrev pub ask_up : Store X → Bool → Poly Q → Known X
+  abbrev pub ask_up : Store X → Bol → Poly Q → Known X
   ask_up S want p =
       let q = reduce_all S.rl p in
       let k : Known X =
@@ -295,7 +295,7 @@ mod _ {X : Type 0} where
         λ _. let l = ask_up S true (minus p) in cond (holds l) (false, l) (true, k)
 
   -- the fact stated of p, or of − p
-  abbrev pub toward : Bool → Signed X → Known X
+  abbrev pub toward : Bol → Signed X → Known X
   toward u s = cond (cond u s.0 (not s.0)) s.1 (numeral Q.minus_one ⊗ s.1)
 
   -- The second is tried unless the first is strict or an equation.
@@ -328,7 +328,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   arguments (app h x y z r) = filter (λ a. not (is_nil (form a))) [ x, y, z ]
   arguments a = []
 
-  mod _ (S : Store X) (T : Tools H X) where
+  mod _ (S : Store X) (T : Tols H X) where
     abbrev pub up : Shape H → Known X
     up a = toward true (T.signed a)
 
@@ -342,14 +342,14 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         elim (joined fit all) [ x ∷ _ ↦ T.below (is_pos s) x.0 x.1 | [] ↦ up (unfolded p) ]
 
     -- the best that these laws give of p
-    abbrev pub by_laws : Bool → List (Shape H) → Poly Q → List (Claim X) → Known X
+    abbrev pub by_laws : Bol → List (Shape H) → Poly Q → List (Claim X) → Known X
     by_laws want l p [] = unknown p
     by_laws want l p (c ∷ cs) =
         or_best want (provided (same c.1.1.1 p) p λ _. applied c (map (premise l) c.1.0))
           λ _. by_laws want l p cs
 
     -- the product of the second terms less that of the first
-    abbrev pub chain : Bool → List (Shape H × Shape H) → Known X
+    abbrev pub chain : Bol → List (Shape H × Shape H) → Known X
     chain want [] = numeral (Q.of_nat 0)
     chain want [ x ] = T.below want x.0 x.1
     chain want (x ∷ l) =
@@ -359,9 +359,9 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         provided (when (holds g) (λ _. holds rest) λ _. false) nil
           λ _. g ⊗ up (multiplied (map (λ z. z.0) l)) ⊕ b ⊗ rest
 
-    abbrev pub powers : Bool → Shape H → Exps → Shape H → Exps → Poly Q → Known X
+    abbrev pub powers : Bol → Shape H → Exps → Shape H → Exps → Poly Q → Known X
     powers want a s b t p =
-        let all : Bool → List Own =
+        let all : Bol → List Own =
           λ k. [ raise k (form a) (form b) s, grow k (form a) s t, shrink k (form a) t s ] in
         or_best want
           (by_laws want [ a, b ] p (
@@ -372,7 +372,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
               λ _. T.below want (pow a s) (pow b s) ⊕ T.below want (pow b s) (pow b t)
 
     -- two terms that are no products
-    abbrev pub single_gap : Bool → Shape H → Shape H → Poly Q → Known X
+    abbrev pub single_gap : Bol → Shape H → Shape H → Poly Q → Known X
     single_gap want (pow a s) (pow b t) p = powers want a s b t p
     single_gap want (pow a s) b p = powers want a s b (cond (alike a b) [ (0, []) ] s) p
     single_gap want a (pow b t) p = powers want a (cond (alike a b) [ (0, []) ] t) b t p
@@ -389,7 +389,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
     ]
 
     -- the sign of p, where p * d ^ s is the product of r less that of l
-    abbrev pub crossed : Bool → Shape H → Exps → List (Shape H) → List (Shape H) → Poly Q → Known X
+    abbrev pub crossed : Bol → Shape H → Exps → List (Shape H) → List (Shape H) → Poly Q → Known X
     crossed want d s l r p =
         let c = T.signed d in
         let k = signed_pow c s in
@@ -399,7 +399,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         provided (is_pos k.1.1.0) p
           λ _. (recast (as_rules [ by_lead e ]) (times g.0 over.0) p, (g.1.0, p))
 
-    abbrev pub across_by : Bool → List (Shape H) → List (Shape H) → Known X
+    abbrev pub across_by : Bol → List (Shape H) → List (Shape H) → Known X
     across_by want l r =
         let p = sub (form (multiplied r)) (form (multiplied l)) in
         elim (first_inverse l) [
@@ -410,7 +410,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
           ]
         ]
 
-    abbrev pub by_factors : Bool → Shape H → Shape H → Known X
+    abbrev pub by_factors : Bol → Shape H → Shape H → Known X
     by_factors want a b =
         let p = sub (form b) (form a) in
         let f = factors a (Q.one, []) in
@@ -439,7 +439,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         only (not (is_leaf a)) (multiplied (seen ++ l)) ++ all_but_one (a ∷ seen) l
 
     -- a ≤ b by linear arithmetic from orders between the terms of the two sums, and their signs
-    abbrev pub by_summands : Bool → Shape H → Shape H → Known X
+    abbrev pub by_summands : Bol → Shape H → Shape H → Known X
     by_summands want a b =
         let p = sub (form b) (form a) in
         let s = summands true a (summands false b []) in
@@ -479,7 +479,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         or_better (or_better (ask S r) λ _. (true, by_laws true l r cs))
           λ _. (false, by_laws true l (minus r) cs)
 
-    abbrev pub below : Bool → Shape H → Shape H → Known X
+    abbrev pub below : Bol → Shape H → Shape H → Known X
     below want a b =
         let p = sub (form b) (form a) in
         let x = opened hints.expand a in
@@ -492,27 +492,27 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
                   or_best want (provided (not (is_sum x && is_sum y)) p λ _. by_factors want x y)
                     λ _. provided (is_sum x || is_sum y) p λ _. by_summands want x y
 
-  abbrev pub tools_for : ℕ → Store X → Tools H X
-  tools_for zero S = record {
+  abbrev pub tols_for : ℕ → Store X → Tols H X
+  tols_for zero S = record {
     signed = λ a. (true, unknown (form a));
     below = λ want a b. unknown (sub (form b) (form a));
   }
-  tools_for (suc n) S =
-      let T = tools_for n S in
+  tols_for (suc n) S =
+      let T = tols_for n S in
       record { signed = λ a. signed S T a; below = λ u a b. below S T u a b }
 
-  abbrev pub tools : Store X → Tools H X
-  tools = tools_for 14
+  abbrev pub tols : Store X → Tols H X
+  tols = tols_for 14
 
 -- ---- equations and denominators
 -- the factors b ^ e of a denominator, and its sign
 abbrev pub Denominator : Type 0 → Type 0
 Denominator X = List (Mono Q) × Known X
 
-abbrev pub is_atom : Base Q → Bool
+abbrev pub is_atom : Base Q → Bol
 is_atom b = elim b [ cast i ↦ false | _ ↦ true ]
 
-abbrev pub is_compound : Mono Q → Bool
+abbrev pub is_compound : Mono Q → Bol
 is_compound m = not (is_plain m)
 
 abbrev pub turned : Mono Q → List (Mono Q)
@@ -557,7 +557,7 @@ abbrev pub sum_of : List (Poly Q) → Poly Q
 sum_of [] = nil
 sum_of (p ∷ l) = term Q.one (factor (sum p) [] 0 unit) (sum_of l)
 
-abbrev pub within : Poly Q → Poly Q → Bool
+abbrev pub within : Poly Q → Poly Q → Bol
 within b t = let l = codes b [] in all_of (λ i. meets [ i ] l) (codes t [])
 
 -- what rounds a number with a long denominator up to a multiple of 10 ^ −24
@@ -579,9 +579,9 @@ spread unit = []
 spread (factor b e k m) =
     cond (ltb k 16) (copies (factor b e 0 unit) (suc (min k 16)) (spread m)) [ factor b e k m ]
 
-abbrev pub root_of : Mono Q → Option (Mono Q)
-root_of unit = some unit
-root_of (factor b e k m) = elim (cond (is_even k) none (root_of m)) [
+abbrev pub rot_of : Mono Q → Option (Mono Q)
+rot_of unit = some unit
+rot_of (factor b e k m) = elim (cond (is_even k) none (rot_of m)) [
   | none ↦ none
   | some r ↦ some (factor b e (k / 2) r)
 ]
@@ -596,11 +596,11 @@ across ms u (term c m p) = elim (divide m u) [
       Cone.add (cond fits (term c w nil) nil) (across ms u p)
 ]
 
--- a square term of p with a positive number, and its root
+-- a square term of p with a positive number, and its rot
 abbrev pub square_term : Poly Q → Option (Q × Mono Q)
 square_term nil = none
 square_term (term c unit p) = none
-square_term (term c m p) = elim (cond (Q.is_pos c) (root_of m) none) [
+square_term (term c m p) = elim (cond (Q.is_pos c) (rot_of m) none) [
   | none ↦ square_term p
   | some u ↦ some (c, u)
 ]
@@ -642,7 +642,7 @@ mod _ {X : Type 0} where
   commit_all ((given i, f) ∷ l) n k = commit_all l n λ r j. k ((given i, f) ∷ r) j
   commit_all (x ∷ l) n k = commit x.0 n λ y i. commit_all l i λ r j. k (y ∷ r) j
 
-  abbrev pub is_number_of : ℕ → Known X → Bool
+  abbrev pub is_number_of : ℕ → Known X → Bol
   is_number_of n k = elim k.0 [ given i ↦ eqb i n | _ ↦ false ]
 
   -- the facts by their distance from the unknowns in `seen`, counted through shared unknowns
@@ -656,7 +656,7 @@ mod _ {X : Type 0} where
             (filter (λ y. not (meets y.0 seen)) l)
   ]
 
-  abbrev pub is_linear : Known X → Bool
+  abbrev pub is_linear : Known X → Bol
   is_linear k = all_of is_plain (monomials k.1.1)
 
   -- at most m facts that are linear, and n others
@@ -743,7 +743,7 @@ mod _ {X : Type 0} where
       ++ divisors k (a ∷ seen) l
 
   -- the terms t with x ≤ t among the facts, or with t ≤ x
-  abbrev pub bounds : Bool → Mono Q → List (Known X) → List (Poly Q)
+  abbrev pub bounds : Bol → Mono Q → List (Known X) → List (Poly Q)
   bounds u m = joined λ k.
       let fit = λ (x : Q × Mono Q). same_mono m x.1 && cond u (not (Q.is_pos x.0)) (Q.is_pos x.0) in
       if_so (is_order k.1.0 && ltb (size k.1.1) 4)
@@ -759,12 +759,12 @@ mod _ {X : Type 0} where
   abbrev pub square_of : Store X → Poly Q → Known X
   square_of S p = lowered S.rs S.rl (by₁ square (unknown p))
 
-  abbrev pub same_fact : Known X → Known X → Bool
+  abbrev pub same_fact : Known X → Known X → Bol
   same_fact k l =
       gives k.1.0 l.1.0
       && same (scale (size_of (lead l.1.1)) k.1.1) (scale (size_of (lead k.1.1)) l.1.1)
 
-  abbrev pub is_closed : Store X → Known X → Bool
+  abbrev pub is_closed : Store X → Known X → Bol
   is_closed S k = all_of (is_named S) (monomials k.1.1)
 
   -- Fourier–Motzkin elimination of each m, unless it makes many more facts
@@ -833,24 +833,24 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         same (monic x.0.1.1) (monic (sub (form x.1) (form x.2))) in
       take 1 (filter exact (take 2 all) ++ all)
 
-  abbrev pub sign_of : Store X → Tools H X → Mono Q → Known X
+  abbrev pub sign_of : Store X → Tols H X → Mono Q → Known X
   sign_of S T m = by_rules S (T.signed (shape_mono hints.expand m)).1
 
-  abbrev pub is_call : Mono Q → Bool
+  abbrev pub is_call : Mono Q → Bol
   is_call m = is_plain m && not (is_leaf (hints.expand (base_of m)))
 
   -- the signs of monomials
   abbrev pub signs : ℕ → Store X → (Store X → Plan X) → Plan X
   signs zero S go = go S
   signs (suc fuel) S go =
-      let T = tools laws hints S in
+      let T = tols laws hints S in
       let l = map (sign_of S T) (take 16 (astray S.values)) in
       with_new (filter (broken S) l) S (λ U. signs fuel U go) go
 
   -- a product that is 𝟘, less what the signs of its factors say of it
   abbrev pub vanishing : Store X → Known X → Known X
   vanishing S k =
-      let t = sign_of S (tools laws hints S) (first_mono k.1.1) in
+      let t = sign_of S (tols laws hints S) (first_mono k.1.1) in
       k ⊕ numeral (Q.neg (Q.mul (lead k.1.1) (Q.inv (lead t.1.1)))) ⊗ t
 
   -- linear arithmetic, products that are 𝟘, orders that inequations make strict, and signs
@@ -865,7 +865,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
       ]
 
   -- a bound on the unknown p in the unknowns of b, directly or through a bound on a bound
-  abbrev pub bound : ℕ → Store X → Poly Q → Bool → Poly Q → Poly Q
+  abbrev pub bound : ℕ → Store X → Poly Q → Bol → Poly Q → Poly Q
   bound zero S b u p = p
   bound (suc fuel) S b u p =
       let m = first_mono p in
@@ -873,7 +873,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
       when (is_plain m && (same p (single m) && not (occurs (base_of m) b)))
         (λ _. at p (filter (within b) (l ++ map (λ t. bound fuel S b u t) l)) 0) λ _. p
 
-  abbrev pub bounded : Store X → Poly Q → Bool → Shape H → Shape H
+  abbrev pub bounded : Store X → Poly Q → Bol → Shape H → Shape H
   bounded S b u (leaf p) = leaf (bound 2 S b u p)
   bounded S b u (add x y) = add (bounded S b u x) (bounded S b u y)
   bounded S b u (mul x y) = mul (bounded S b u x) (bounded S b u y)
@@ -891,7 +891,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
     | [] ↦ go [] S
     | x ∷ _ ↦
         let g = x.0 in
-        let T = tools laws hints S in
+        let T = tols laws hints S in
         let flip = is_number (sub g.1.1 (sub (form x.2) (form x.1))) in
         let a = cond flip x.2 x.1 in
         let b = cond flip x.1 x.2 in
@@ -926,7 +926,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   -- their products stand to those of the goal.
   abbrev pub reversed : List (Known X) → Store X → List (Known X)
   reversed ks S =
-      let below = (tools laws hints S).below in
+      let below = (tols laws hints S).below in
       let turn = λ (x : ℕ × Shape H × Shape H).
         let g = at (unknown nil) ks x.0 in
         let flip = is_number (sub g.1.1 (sub (form x.2) (form x.1))) in
@@ -946,13 +946,13 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
           ++ joined (λ x. joined (beside x) (take 3 parts)) (take 1 sides)))
 
   -- each fact times the monomial that makes one of its terms m
-  abbrev pub multiples : Store X → Tools H X → List (Known X) → Mono Q → List (Known X)
-  multiples S T pool m =
+  abbrev pub multiples : Store X → Tols H X → List (Known X) → Mono Q → List (Known X)
+  multiples S T pol m =
       let by : Known X → Mono Q → List (Known X) = λ k n. elim (divide m n) [
         | none ↦ []
         | some w ↦ if_so (ltb 1 (mono_degree w)) λ _. [ product_of S (sign_of S T w, k) ]
       ] in
-      joined (λ k. joined (by k) (monomials k.1.1)) pool
+      joined (λ k. joined (by k) (monomials k.1.1)) pol
 
   -- Each round adds candidates that the values break: bounds on the monomials that are astray, else
   -- those with no new monomial, else any. `more` makes new candidates of those taken.
@@ -988,34 +988,34 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
       filter has_content (without (take 8 ms) orders)
 
   -- x ^ k against t ^ k, for the bounds t of x
-  abbrev pub power_bounds : Tools H X → List (Known X) → Mono Q → List (Known X)
+  abbrev pub power_bounds : Tols H X → List (Known X) → Mono Q → List (Known X)
   power_bounds T ks (factor b e (suc k) m) =
       let x = factor b e 0 unit in
       let to = λ (p : Poly Q). pow (unfolded laws hints p) [ (suc k, []) ] in
-      let some_by = λ (u : Bool). take 2 (filter (λ t. eqb (size t) 1) (bounds u x ks)) in
+      let some_by = λ (u : Bol). take 2 (filter (λ t. eqb (size t) 1) (bounds u x ks)) in
       map (λ t. T.below true (to (single x)) (to t)) (some_by true)
       ++ map (λ t. T.below true (to t) (to (single x))) (some_by false)
   power_bounds T ks m = []
 
   abbrev pub products : ℕ → List (Known X) → Store X → Plan X
   products fuel facts S =
-      let T = tools laws hints S in
+      let T = tols laws hints S in
       let compound = filter is_compound (map (λ x. x.0) S.values) in
       let parts = once same_mono (joined atoms_in compound) in
       let ks = projected compound facts in
       let powers = take 4 (filter is_compound (once same_mono (joined factors_in compound))) in
       let known = map (sign_of S T) parts ++ map (by_rules S) (joined (power_bounds T ks) powers) in
       let fit = λ (k : Known X). is_order k.1.0 && (has_content k && ltb (size k.1.1) 9) in
-      let pool = take 16 (once same_fact (filter fit (ks ++ known))) in
-      let top = highest (map (λ k. k.1.1) pool) in
+      let pol = take 16 (once same_fact (filter fit (ks ++ known))) in
+      let top = highest (map (λ k. k.1.1) pol) in
       let high = λ (x : Known X × Known X). ltb top (degree x.0.1.1 + degree x.1.1.1) in
-      let linear = take (cond (ltb 2 top) 8 0) (filter (λ k. eqb (degree k.1.1) 1) pool) in
+      let linear = take (cond (ltb 2 top) 8 0) (filter (λ k. eqb (degree k.1.1) 1) pol) in
       let by_linear = joined λ (k : Known X). map (λ f. product_of S (k, f)) linear in
       let latent =
         map (square_of S) (pairs (λ p q. [ sub p q ]) (map single (take 4 parts) ++ [ one ])) in
       let halving : List (Mono Q) → List (Known X) =
         λ l. map (square_of S) (take 24 (once same (joined (λ m. halves_of (spread m)) l))) in
-      multiply fuel (S.tab.work + 220 * fuel) (magnitudes S (sign_of S T) ks) (multiples S T pool)
+      multiply fuel (S.tab.work + 220 * fuel) (magnitudes S (sign_of S T) ks) (multiples S T pol)
         (λ l.
           squares_for S (filter (λ k. ltb (size k.1.1) 7) l)
           ++ halving (filter (λ m. not (is_named S m)) (joined (λ k. monomials k.1.1) l))
@@ -1023,7 +1023,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         (squares_for S (take 2 ks)
           ++ halving compound
           ++ map (product_of S)
-              (filter (λ x. not (high x)) (couples pool) ++ filter high (couples (take 6 pool)))
+              (filter (λ x. not (high x)) (couples pol) ++ filter high (couples (take 6 pol)))
           ++ if_so (not (is_empty linear)) λ _. latent ++ by_linear latent)
         S
 
@@ -1037,7 +1037,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   -- products, and failing that the two cases of an unknown of unknown sign
   abbrev pub by_cases : List (Known X) → Store X → ℕ → Plan X
   by_cases ks S n = else (products 14 ks S) λ _.
-      let T = tools laws hints S in
+      let T = tols laws hints S in
       let is_open = λ (m : Mono Q). is_plain m && not (holds (sign_of S T m)) in
       elim (filter is_open (joined factors_in (filter is_compound (map (λ x. x.0) S.values)))) [
         | [] ↦ fail
@@ -1045,7 +1045,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
       ]
 
   -- the sign of the denominator x, by its terms or as a statement writes it
-  abbrev pub sign_below : Store X → Tools H X → Mono Q → Known X
+  abbrev pub sign_below : Store X → Tols H X → Mono Q → Known X
   sign_below S T x =
       let k = sign_of S T x in
       let fits = λ (a : Shape H). same (monic (reduce_all S.rl (form a))) (as_poly (base_of x)) in
@@ -1069,7 +1069,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         ]
 
   -- an equation without the factors that are in each term and are not 𝟘
-  abbrev pub thinned : Store X → Tools H X → List (Mono Q) → Known X → Known X
+  abbrev pub thinned : Store X → Tols H X → List (Mono Q) → Known X → Known X
   thinned S T [] k = k
   thinned S T (x ∷ l) k =
       let parts = Cone.parted x k.1.1 in
@@ -1085,11 +1085,11 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   -- cleared of them. If `hard`, products of facts may show the sign of one, and an atom is not 𝟘
   -- if the facts are refuted where it is.
   abbrev pub denominated :
-      Bool
+      Bol
       → List (Oriented X)
       → List (Known X)
       → Store X
-      → Tools H X
+      → Tols H X
       → List (Mono Q)
       → ℕ
       → (List (Denominator X) → ℕ → Plan X)
@@ -1098,7 +1098,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   denominated hard rs ks S T (x ∷ l) n go = denominated hard rs ks S T l n λ r i.
       let k = or_product (map (λ u. u.1) r ++ S.apart) (sign_below S T x) in
       let p = cond (Q.is_pos (evaluate S.values k.1.1)) k.1.1 (minus k.1.1) in
-      let shown : Bool → Fact → (q other : Unit {0} → Plan X) → Plan X = λ b f q other.
+      let shown : Bol → Fact → (q other : Unit {0} → Plan X) → Plan X = λ b f q other.
         when b (λ _. cut f (q tt) λ c. when c (λ _. go (([ x ], (given i, f)) ∷ r) (suc i)) other)
           other in
       let null_at = cleared r (given i, (null, p)) in
@@ -1124,7 +1124,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
   -- the denominators x * y that are positive though the sign of x or y is not known
   abbrev pub joint : Store X → List (Known X)
   joint S =
-      let T = tools laws hints S in
+      let T = tols laws hints S in
       let fit = λ (m : Mono Q).
         is_compound m
         && (all_of is_plain (spread m)
@@ -1143,7 +1143,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
         tell_all
           (joined (λ k. divisors k [] (factors (unfolded laws hints k.1.1) (Q.one, [])).1) js) R in
       let keys = monomials (nested 12 (once same_mono (joined (λ k. inverses k.1.1) ks))) in
-      let T = tools laws hints S in
+      let T = tols laws hints S in
       let thin = λ (k : Known X). thinned S T (spread (first_mono k.1.1)) k in
       denominated (ltb 1 effort) rs ks S T keys n λ each i.
         commit_all
@@ -1174,7 +1174,7 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
             complete 12 rs (joined with_signs (filter (λ k. is_null k.1.0) ds)) last []
               (filter is_apart ds)
 
-  abbrev pub is_goal : Known X → Bool
+  abbrev pub is_goal : Known X → Bol
   is_goal k = elim hints.sides [ [] ↦ false | x ∷ _ ↦ is_number_of x.0 k ]
 
   -- the goal's denial, the last fact, and the nearest m linear and n other facts
@@ -1199,9 +1199,9 @@ mod _ {H X : Type 0} (laws : X → List Fact × Fact) (hints : Hints H X) where
       let compound = filter is_compound (monomials g.1.1) in
       let orders = projected compound ks in
       let fit = λ (k : Known X). is_linear k && (ltb (size k.1.1) 4 && within g.1.1 k.1.1) in
-      let pool = take 6 (once same_fact (filter fit orders)) in
+      let pol = take 6 (once same_fact (filter fit orders)) in
       let sizes = joined (magnitudes S (λ m. unknown nil) orders) (take 12 compound) in
-      let l = squares_for S [ g ] ++ sizes ++ map (product_of S) (couples pool) in
+      let l = squares_for S [ g ] ++ sizes ++ map (product_of S) (couples pol) in
       when (is_empty compound || not (is_order g.1.0)) (λ _. fail)
         λ _. multiply 2 (S.tab.work + 300) (λ _. []) (λ _. []) (λ _. []) (filter (is_closed S) l) S
 

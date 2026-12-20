@@ -125,7 +125,7 @@ fn the_preludes_path_is_written_whole_where_the_word_means_something_else() {
             "Eq a a",
             "Prim.Path N a a",
         ),
-        // (where a line brings an item under the word `Prim` too, the whole name stands behind `package.`)
+        // (where a line brings an item under the word `Prim` to, the whole name stands behind `package.`)
         (
             "from lib.M use F as Prim\n\n",
             "",
@@ -134,7 +134,7 @@ fn the_preludes_path_is_written_whole_where_the_word_means_something_else() {
             "Eq a a",
             "package.Prim.Path N a a",
         ),
-        // (so too below a definition of that name that is declared and refused: to the reader the name is bound all the same)
+        // (so to below a definition of that name that is declared and refused: to the reader the name is bound all the same)
         (
             "",
             "Prim : N\nPrim = Type 0\n\n",
@@ -247,7 +247,7 @@ fn the_preludes_path_is_written_whole_where_the_word_means_something_else() {
 }
 
 /// The word is judged by what it means at the place of the print. `abbrev Path : A → A → Type ℓ` in `mod _ {ℓ} (A : Type ℓ)` is the prelude's `Path` below
-/// the block, where it takes `A`. Inside the block it stands at the block's `A` and takes no type: `Path N a a` is refused there. So too under a level parameter alone, and in
+/// the block, where it takes `A`. Inside the block it stands at the block's `A` and takes no type: `Path N a a` is refused there. So to under a level parameter alone, and in
 /// the outer of two blocks. A block with no parameter changes nothing, nor does a block around the goal alone. Each print is read back where it was shown.
 #[test]
 fn inside_its_blocks_a_path_of_the_file_is_not_the_preludes() {
@@ -316,9 +316,9 @@ fn inside_its_blocks_a_path_of_the_file_is_not_the_preludes() {
     }
 }
 
-/// So too where the declaration itself binds the word somewhere else: outside that binder the word means what the header brings. Guards against a
+/// So to where the declaration itself binds the word somewhere else: outside that binder the word means what the header brings. Guards against a
 /// goal there that showed `Path N a a`, which is refused when pasted: the header's `Path` is a data type. In such
-/// a declaration a library's own `Path` counts as something else too: the print is longer than it need be. Each print is written back as the
+/// a declaration a library's own `Path` counts as something else to: the print is longer than it need be. Each print is written back as the
 /// type, and gives itself.
 #[test]
 fn the_preludes_path_is_written_whole_where_the_declaration_binds_the_word_elsewhere() {
@@ -349,9 +349,9 @@ fn the_preludes_path_is_written_whole_where_the_declaration_binds_the_word_elsew
     }
 }
 
-/// `antt nf` and `antt type`, which print when the check is over, write the prelude's `Path` whole too, in a file that has a `Path` of its own.
+/// `antt nf` and `antt type`, which print when the check is over, write the prelude's `Path` whole to, in a file that has a `Path` of its own.
 #[test]
-fn what_the_session_prints_of_a_checked_file_writes_it_whole_too() {
+fn what_the_session_prints_of_a_checked_file_writes_it_whole_to() {
     let text = "abbrev Path : N → N → N → Type 0\nPath A a b = N\n\nabbrev T : Type 0\nT = Eq z z\n\n\
                 k : ((i : 𝕀) → N [ i = 0 ↦ z | i = 1 ↦ z ]) → N\nk p = z\n";
     let (nf, ty) = check_and_then("", text, |c, stack| {
@@ -365,7 +365,7 @@ fn what_the_session_prints_of_a_checked_file_writes_it_whole_too() {
     });
     assert_eq!(nf.as_deref(), Some("package.Prim.Path N z z"));
     assert_eq!(ty.as_deref(), Some("package.Prim.Path N z z → N"));
-    // (so too under an operator of which the word is a part)
+    // (so to under an operator of which the word is a part)
     let text = "infixl 6 ◌Path◌\n◌Path◌ : N → N → N\na Path b = a\n\nabbrev T : Type 0\nT = Eq z z\n\n\
                 k : ((i : 𝕀) → N [ i = 0 ↦ z | i = 1 ↦ z ]) → N\nk p = z\n";
     let (nf, ty) = check_and_then("", text, |c, stack| {
@@ -380,7 +380,7 @@ fn what_the_session_prints_of_a_checked_file_writes_it_whole_too() {
         nf.as_deref(),
         Some("(◌Path◌ : N → N → N) → Prim.Path N (◌Path◌ z z) z")
     );
-    // (so too below an `open` line that brings a field of that name)
+    // (so to below an `open` line that brings a field of that name)
     let text = "record R : Type 0 where\n  Path : N\n\nabbrev r : R\nr = record { Path = z }\n\nopen r use Path\n\n\
                 abbrev T : Type 0\nT = Eq z z\n\nk : ((i : 𝕀) → N [ i = 0 ↦ z | i = 1 ↦ z ]) → N\nk p = z\n";
     let (nf, ty) = check_and_then("", text, |c, stack| {

@@ -16,7 +16,7 @@ from mathlib.Algebra.Arithmetic.IntDivModLemmas use
     Std-LinearPreorderPackage-to_is_linear_preorder, Std-LinearPreorderPackage-to_preorder_package,
     Std-OrientedCmp-encodes, Std-PartialOrderPackage-to_preorder_package, Std-PreorderPackage-to_le,
     Std-refl_cmp
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Core use iff_iff_eq, ite-eq_left, ite-eq_right
 from mathlib.Core.Data.Ord.Basic use Ord, Ord-coded, Ord-compare, Ordering-coded
 use mathlib.Core.Data.Ord.Basic.Ord
@@ -25,7 +25,7 @@ from mathlib.Core.Data.Order.Lemmas use
     Std-antisymm_le_of_lawful_order_lt, Std-total_le, Std-trichotomous_lt
 from mathlib.Core.Data.Order.LemmasExtra use Std-antisymm_le_of_lawful_order_ord, Std-oriented_ord
 from mathlib.Core.Prelude use
-    And-decidable, BEq, BEq-coded, Bool-decidable_eq, Decidable-coded, DecidableLe, DecidableLt,
+    And-decidable, BEq, BEq-coded, Bol-decidable_eq, Decidable-coded, DecidableLe, DecidableLt,
     Not-decidable, decide, dite, if◌then◌else◌, ◌==◌
 use mathlib.Core.Prelude.BEq
 use mathlib.Core.Prelude.Decidable
@@ -40,10 +40,10 @@ from mathlib.Prelude.Base use
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊓◌, ◌⊔◌, ◌⬝◌
 use std.Logic.Iff
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true, false-ne-true
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true, false-ne-true
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true
 mod Le where
   pub from mathlib.Base.Notation.Le use coded
 mod Lt where
@@ -143,7 +143,7 @@ pub mod Std where
     instance pub lawful_order_beq {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃dα : DecidableLe α⦄ → LawfulOrderBEq α
     lawful_order_beq =
-        LawfulOrderBEq.intro λ a b. iff_by (simp (Bool.and-eq-true, decide-eq-true-eq))
+        LawfulOrderBEq.intro λ a b. iff_by (simp (Bol.and-eq-true, decide-eq-true-eq))
 
     mod _ {ℓ} {α : Type ℓ} ⦃leα : Le α⦄ ⦃ltα : Lt α⦄ where
       mod _ ⦃lolα : LawfulOrderLt α⦄ (a b : α) where
@@ -191,7 +191,7 @@ pub mod Std where
                 (λ h'. rw (ite-eq_left h') (simp (Ordering.is_le-eq, ↔-true h, logic) tt))
                 λ h'. rw (ite-eq_right h') (simp (Ordering.is_le-lt, ↔-true h, logic) tt)))
             λ h.
-              rw (ite-eq_right h) (iff_by (rw (Ordering.is_le-gt, Bool.false-eq-true, eq-false h)))
+              rw (ite-eq_right h) (iff_by (rw (Ordering.is_le-gt, Bol.false-eq-true, eq-false h)))
 
       is_ge-compare : (le_total : (a b : α) → a ≤ b ∨₁ b ≤ a) {a b : α}
           → Ordering.is_ge (Ord-compare a b) ≡ true ↔ b ≤ a
@@ -201,7 +201,7 @@ pub mod Std where
               by_em (b ≤ a) (λ h. rw (ite-eq_left h) (simp (Ordering.is_ge-eq, ↔-true h, logic) tt))
                 λ h.
                   rw (ite-eq_right h)
-                    (iff_by (rw (Ordering.is_ge-lt, Bool.false-eq-true, eq-false h)))))
+                    (iff_by (rw (Ordering.is_ge-lt, Bol.false-eq-true, eq-false h)))))
             λ h. rw (ite-eq_right h) (
               simp (Ordering.is_ge-gt, ↔-true (simp (↔-false h, false-∨, logic) at (le_total a b)),
                   logic)
@@ -338,7 +338,7 @@ pub mod Std where
   from Packages.LinearPreorderOfOrdArgs use coded as Packages-LinearPreorderOfOrdArgs-coded
 
   pub mod LinearPreorderPackage where
-    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃leα : Le α⦄ ⦃looα : LawfulOrderOrd α⦄
+    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃leα : Le α⦄ ⦃loα : LawfulOrderOrd α⦄
         {a b : α} where
       pub of_ord-prop_ext_is_le : Ordering.is_le (Ord-compare a b) ≡ᵖ true ≡ a ≤ᵖ b
       of_ord-prop_ext_is_le = is_le-compareᵖ
@@ -363,7 +363,7 @@ pub mod Std where
         let instance l = args.le in
         let instance bq = args.beq in
         let instance ls = args.lt in
-        let instance lo = loo in
+        let instance lo = lo in
         let tot : (a b : α) → a ≤ b ∨₁ b ≤ a = λ a b.
           Or.imp (LawfulOrderOrd.is_le-compare a b).0 (LawfulOrderOrd.is_ge-compare a b).0
             (ordtot (Ord-compare a b)) in
@@ -407,8 +407,8 @@ pub mod Std where
           le_total' = λ a b. enc (tot a b);
         }
       where
-        loo : LawfulOrderOrd α ⦃ordα = args.ord⦄ ⦃leα = args.le⦄
-        loo = dec args.lawful_order_ord'
+        lo : LawfulOrderOrd α ⦃ordα = args.ord⦄ ⦃leα = args.le⦄
+        lo = dec args.lawful_order_ord'
 
         eqle : Ordering.is_le Ordering.eq ≡ true × Ordering.is_ge Ordering.eq ≡ true
         eqle = (Ordering.eq-eq_iff_is_le-and-is_ge).0 refl
@@ -430,7 +430,7 @@ pub mod Std where
             (λ e.
                 subst (λ p. Ordering.is_le p ≡ true × ¬ Ordering.is_ge p ≡ true) (sym e)
                   (Ordering.is_le-lt,
-                    λ h. Bool.false-ne-true (sym ((Ordering.is_ge-eq-false).1 refl) ∙ h)),
+                    λ h. Bol.false-ne-true (sym ((Ordering.is_ge-eq-false).1 refl) ∙ h)),
               back o)
 
   pub mod FactoryInstances where
@@ -444,14 +444,14 @@ pub mod Std where
       has_max = record { max = λ a b. if Ordering.is_le (Ord-compare b a) ≡ᵖ true then a else b }
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃leα : Le α⦄
-        ⦃looα : LawfulOrderOrd α⦄ where
+        ⦃loα : LawfulOrderOrd α⦄ where
       instance pub lawful_order_left_leaning_min : LawfulOrderLeftLeaningMin α
       lawful_order_left_leaning_min =
           LawfulOrderLeftLeaningMin.intro
             (λ a b h. ite-eq_left_of_eq-true a b (rw (Std.is_le-compare.1 h, eq_self)))
             λ a b h.
               ite-eq_right_of_eq-false a b
-                (rw (Bool.of_not-eq-true λ e. h (Std.is_le-compare.0 e), Bool.false-eq-true))
+                (rw (Bol.of_not-eq-true λ e. h (Std.is_le-compare.0 e), Bol.false-eq-true))
 
       instance pub lawful_order_left_leaning_max : LawfulOrderLeftLeaningMax α
       lawful_order_left_leaning_max =
@@ -459,7 +459,7 @@ pub mod Std where
             (λ a b h. ite-eq_left_of_eq-true a b (rw (Std.is_le-compare.1 h, eq_self)))
             λ a b h.
               ite-eq_right_of_eq-false a b
-                (rw (Bool.of_not-eq-true λ e. h (Std.is_le-compare.0 e), Bool.false-eq-true))
+                (rw (Bol.of_not-eq-true λ e. h (Std.is_le-compare.0 e), Bol.false-eq-true))
 
   from FactoryInstances use
       has_min as FactoryInstances-has_min, has_max as FactoryInstances-has_max,
@@ -548,14 +548,14 @@ pub mod Std where
               let l =
                 LawfulEqCmp.mk {cmp = p.compare}
                   ⦃to_refl_cmp = refl_cmp
-                    ⦃h = dec (oriented_ord ⦃ordα = _⦄ ⦃looα = p.to_lawful_order_ord⦄).out⦄⦄
+                    ⦃h = dec (oriented_ord ⦃ordα = _⦄ ⦃loα = p.to_lawful_order_ord⦄).out⦄⦄
                   λ a b. dec (args.eq_of_compare' ⬝ a ⬝ b) in
               λ a b h k. dec (enc (
                   Antisymm.antisymm {r = ◌≤ᵖ◌}
                     ⦃i = antisymm_le_of_lawful_order_lt
                       ⦃triα = trichotomous_lt ⦃totalα = total_le⦄
                         ⦃antα = antisymm_le_of_lawful_order_ord ⦃ordα = _⦄
-                          ⦃looα = p.to_lawful_order_ord⦄ ⦃leoα = dec (enc l)⦄⦄⦄⦄
+                          ⦃loα = p.to_lawful_order_ord⦄ ⦃leoα = dec (enc l)⦄⦄⦄⦄
                     a b h k));
           to_min = args.min;
           to_max = args.max;
@@ -565,7 +565,7 @@ pub mod Std where
                   out_eq (args.min_eq' ⬝ a ⬝ b)
                   ∙ ite_congr ⦃dc = decidable_le a b⦄
                       (LinearPreorderPackage.of_ord-prop_ext_is_le ⦃ordα = _⦄
-                        ⦃looα = p.to_lawful_order_ord⦄ {a = a} {b = b})
+                        ⦃loα = p.to_lawful_order_ord⦄ {a = a} {b = b})
                       (λ _. refl) λ _. refl⦄;
           to_lawful_order_max =
               lawful_order_max ⦃maxα = _⦄
@@ -573,7 +573,7 @@ pub mod Std where
                   out_eq (args.max_eq' ⬝ a ⬝ b)
                   ∙ ite_congr ⦃dc = decidable_le b a⦄
                       (LinearPreorderPackage.of_ord-prop_ext_is_ge ⦃ordα = _⦄
-                        ⦃looα = p.to_lawful_order_ord⦄ {a = a} {b = b})
+                        ⦃loα = p.to_lawful_order_ord⦄ {a = a} {b = b})
                       (λ _. refl) λ _. refl⦄;
         }
 

@@ -41,7 +41,7 @@
 //! ```
 //!
 //! (Format 1 wrote each read inline in its record; a module's groups mostly read the same
-//! names, and on the proof-heavy library that prompted the tables they cut the reads' bytes by
+//! names, and on the prof-heavy library that prompted the tables they cut the reads' bytes by
 //! about four fifths, the packs by about a third. Format 2 had no read
 //! kinds 5 and 6. Format 3 had no read kind 7. Until format 8 a term shown in a report carried a fourth part, whether a path's
 //! two ends were one term, which only `antt suggest` read. Until format 13 a note in a report was its place and its words, without its kind.
@@ -50,7 +50,7 @@
 //! There is no source hash: records are keyed by content and outlive edits of the file; the
 //! kernel build id must match, as for an artifact. A pack that is damaged (digest), of another
 //! build or module, or unreadable is treated as EMPTY and said so — a cold cache, never an error
-//! that stops a check. A rewrite drops the records whose mark has grown too old
+//! that stops a check. A rewrite drops the records whose mark has grown to old
 //! ([`KEEP_GENERATIONS`]). A reuse renews the mark only if its own run rewrites the pack; it asks
 //! for that itself once the mark is old enough ([`REFRESH_AFTER`]). A run that used some of a
 //! pack's records also rewrites it if it holds more than twice as many ([`Pack::overgrown`]).
@@ -134,7 +134,7 @@ impl Rows {
         datas: &[antt_terms::syntax::DataId],
         origin: crate::span::Origin,
         prefix: &str,
-        refused: bool,
+        refused: bol,
     ) -> Result<Rows, crate::artifact::NotWritten> {
         // (no table: the scope checker works the file's table out again from the names that an install binds, as
         // it does for an elaborated group)
@@ -159,7 +159,7 @@ impl Rows {
     pub fn sites_fit(
         &self,
         origin: crate::span::Origin,
-        holds: &dyn Fn(crate::span::Span) -> bool,
+        holds: &dyn Fn(crate::span::Span) -> bol,
     ) -> Result<(), String> {
         crate::artifact::sites_fit(&self.0, origin, holds)
     }
@@ -220,7 +220,7 @@ impl Rows {
         origin: crate::span::Origin,
         declared: Vec<crate::elab::Unfilled>,
         index: &mut crate::incr::NameIndex,
-        refused: bool,
+        refused: bol,
     ) -> Result<Entered, (String, Vec<crate::elab::Unfilled>)> {
         let (mark, scope_first) = (table.mark(), scope_globals.len());
         let mut declared: std::collections::VecDeque<_> = declared.into();
@@ -318,7 +318,7 @@ pub struct Pack {
     made: Set<RecordKey>,
     /// a record was taken to be reused this run ([`Pack::get`]) whose mark was more than
     /// [`REFRESH_AFTER`] generations old
-    marks_due: bool,
+    marks_due: bol,
     /// how many records of earlier runs the pack was given: those that it was read with, and those that were lent to it. What the run
     /// makes, replaces or drops does not move it
     given: usize,
@@ -349,7 +349,7 @@ impl Pack {
     }
 
     /// Whether this run has made the record under `key`.
-    pub(crate) fn made_now(&self, key: &RecordKey) -> bool {
+    pub(crate) fn made_now(&self, key: &RecordKey) -> bol {
         self.made.contains(key)
     }
 
@@ -368,7 +368,7 @@ impl Pack {
     pub fn len(&self) -> usize {
         self.records.len()
     }
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.records.is_empty()
     }
     pub fn records(&self) -> &[Record] {
@@ -449,13 +449,13 @@ impl Pack {
     }
 
     /// Whether the record under `key` is one that a pack below has lent, and that the run has not installed yet.
-    pub(crate) fn is_lent(&self, key: &RecordKey) -> bool {
+    pub(crate) fn is_lent(&self, key: &RecordKey) -> bol {
         self.lent.contains(key)
     }
 
     /// The record under `found` has been installed. If a pack below lent it, it is this pack's from now on, under `own`, the key that this run gives its group; and the answer is
     /// `true`: the pack is to be written. (A record of this pack's own stays under its key, whichever kind of run made it.)
-    pub(crate) fn keep_as(&mut self, found: &RecordKey, own: RecordKey) -> bool {
+    pub(crate) fn keep_as(&mut self, found: &RecordKey, own: RecordKey) -> bol {
         if !self.lent.remove(found) {
             return false;
         }
@@ -511,7 +511,7 @@ impl Pack {
 
     /// Whether the marks that this run moved are worth a rewrite by themselves: one of them was
     /// more than [`REFRESH_AFTER`] generations old.
-    pub fn marks_due(&self) -> bool {
+    pub fn marks_due(&self) -> bol {
         self.marks_due
     }
 
@@ -525,11 +525,11 @@ impl Pack {
     ///
     /// If the rest is not dead, but belongs to other sets of records that runs use in turn, nothing
     /// is dropped and every run rewrites, as under the older rule: so with three to twenty sets in
-    /// all, of one size, that share nothing. (From eleven on a due mark asks for it too.)
+    /// all, of one size, that share nothing. (From eleven on a due mark asks for it to.)
     ///
     /// A run for which this holds installed or made a record, so it is one that the older rule had
-    /// rewrite the pack, too.
-    pub fn overgrown(&self) -> bool {
+    /// rewrite the pack, to.
+    pub fn overgrown(&self) -> bol {
         !self.used.is_empty() && self.records.len() - self.lent.len() > 2 * self.used.len()
     }
 
@@ -573,7 +573,7 @@ impl Pack {
     }
 
     /// Write the pack to `path` as generation `generation + 1`, dropping the records whose mark is
-    /// too old for it ([`KEEP_GENERATIONS`]), through a temporary file of
+    /// to old for it ([`KEEP_GENERATIONS`]), through a temporary file of
     /// this call's own, renamed into place (`crate::atomic_write::write_atomic`; two processes
     /// saving at once: each writes a whole file, the later rename wins). The pack takes the new
     /// generation only if the write succeeded; returns how many bytes it wrote. A write that failed
@@ -862,17 +862,17 @@ impl Pack {
 
 /// (tests) The packs that an entry is handed as bytes (`Entry::open_recording`): what earlier runs' [`Pack::of_this_run`] gave.
 #[cfg(test)]
-pub(crate) struct Pool(Vec<Pack>);
+pub(crate) struct Pol(Vec<Pack>);
 
 #[cfg(test)]
-impl Pool {
+impl Pol {
     /// Panics at bytes that are no pack.
-    pub(crate) fn of(earlier: &[&[u8]]) -> Pool {
+    pub(crate) fn of(earlier: &[&[u8]]) -> Pol {
         let read = |bytes: &&[u8]| Pack::decode(bytes).expect("a pack").0;
-        Pool(earlier.iter().map(read).collect())
+        Pol(earlier.iter().map(read).collect())
     }
 
-    /// The records of `module`, taken out of the pool. Of two under one key, the earlier in the list stands.
+    /// The records of `module`, taken out of the pol. Of two under one key, the earlier in the list stands.
     pub(crate) fn take(&mut self, module: &str) -> Pack {
         let mut joined = Pack::empty(module, "");
         (self.0.extract_if(.., |p| p.module == module)).for_each(|p| joined.borrow_from(p));
@@ -1086,7 +1086,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// Loaded at a late generation: record 3's mark is too old for the next. This run has made records 1 and 2.
+    /// Loaded at a late generation: record 3's mark is to old for the next. This run has made records 1 and 2.
     fn aged() -> Pack {
         let mut p = Pack::empty("M", "std");
         p.generation = KEEP_GENERATIONS + 3;
@@ -1119,7 +1119,7 @@ mod tests {
         let failed = after_a_failure.save_by(|_| Err(std::io::Error::other("the disk is full")));
         assert_eq!(failed.unwrap_err().to_string(), "the disk is full");
         assert_eq!(after_a_failure.generation(), late);
-        assert_eq!(after_a_failure.len(), 3, "record 3 was too old");
+        assert_eq!(after_a_failure.len(), 3, "record 3 was to old");
         assert!(after_a_failure.peek(&RecordKey([2; 32])).is_some());
         assert!(after_a_failure.peek(&RecordKey([3; 32])).is_none());
         assert_eq!(bytes_of(&mut after_a_failure), bytes_of(&mut straight));
@@ -1174,16 +1174,16 @@ mod tests {
         p.put(record(2, 0));
         p.save(&path).unwrap();
         // both marks say generation 0. Record 2 is reused before every rewrite, so that the pack
-        // ages; record 1 is only looked at
+        // ages; record 1 is only loked at
         for g in 1..=REFRESH_AFTER + 1 {
             let (mut q, _) = Pack::read(&path, "M", "std");
             assert_eq!(q.generation(), g);
             assert!(!q.marks_due(), "nothing reused yet");
             // (a copy, so that the reuse is not written down)
-            let (mut look, _) = Pack::read(&path, "M", "std");
-            assert!(look.get(&RecordKey([1; 32])).is_some());
+            let (mut lok, _) = Pack::read(&path, "M", "std");
+            assert!(lok.get(&RecordKey([1; 32])).is_some());
             assert_eq!(
-                look.marks_due(),
+                lok.marks_due(),
                 g > REFRESH_AFTER,
                 "the mark is {g} generation(s) old"
             );
@@ -1283,13 +1283,13 @@ mod tests {
         let mut p = Pack::empty("M", "");
         (1..=3).for_each(|k| p.put(record(k, 2)));
         let bytes = rewritten(&p.encode(), "generation", "3");
-        let (mut looked_at, _) = Pack::decode(&bytes).unwrap();
+        let (mut loked_at, _) = Pack::decode(&bytes).unwrap();
         let (mut lent, _) = Pack::decode(&bytes).unwrap();
-        let seen = looked_at.get(&key(2)).cloned().unwrap();
+        let seen = loked_at.get(&key(2)).cloned().unwrap();
         let out = lent.lend(&key(2)).unwrap();
         assert_eq!((out.last_hit, &out), (3, &seen));
         lent.take_back(out);
-        assert_eq!(lent.records(), looked_at.records());
+        assert_eq!(lent.records(), loked_at.records());
         assert!(lent.lend(&key(9)).is_none());
     }
 
@@ -1354,8 +1354,8 @@ mod tests {
         let mut p = Pack::empty("M", "std");
         p.generation = 3;
         p.put(record(1, 1));
-        let good = p.encode();
-        assert!(Pack::decode(&good).is_ok());
+        let god = p.encode();
+        assert!(Pack::decode(&god).is_ok());
         let err = |b: &[u8]| Pack::decode(b).err().unwrap_or_default();
         // not a pack at all; a newer format
         assert_eq!(err(b"--@ antt-checked 9\n"), "not an antt record pack");
@@ -1367,22 +1367,22 @@ mod tests {
         // an unknown read kind (tag 4 is reserved): flip the one read-table entry's tag, re-digest
         // (the body: magic, a one-name table — count, then "M.x0" as length + bytes —, then the
         // read table's count and its first entry's tag)
-        let body_start = good
+        let body_start = god
             .windows(9)
             .position(|w| w == b"--@ body ")
             .expect("body line");
         let body_start =
-            body_start + good[body_start..].iter().position(|&c| c == b'\n').unwrap() + 1;
+            body_start + god[body_start..].iter().position(|&c| c == b'\n').unwrap() + 1;
         let tag_at = body_start + 4 + 1 + (1 + 4) + 1;
-        assert_eq!(good[tag_at], ReadKind::Scope.tag());
-        let mut b = good.clone();
+        assert_eq!(god[tag_at], ReadKind::Scope.tag());
+        let mut b = god.clone();
         b[tag_at] = 4;
         let b = rewritten(&b, "generation", "3");
         assert!(err(&b).contains("unknown read kind 4"), "{}", err(&b));
         // the read's NAME index past the name table (the byte after its tag), and the record's
         // READ index past the read table (record 1: key, last hit, count 1, then the index — the
         // read table entry is tag + index + 32-byte hash, the record count one byte)
-        let mut b = good.clone();
+        let mut b = god.clone();
         b[tag_at + 1] = 5;
         let b = rewritten(&b, "generation", "3");
         assert!(
@@ -1392,10 +1392,10 @@ mod tests {
         );
         let first_index_at = tag_at + 1 + 1 + 32 + 1 + 32 + 1 + 1;
         assert_eq!(
-            good[first_index_at], 0,
+            god[first_index_at], 0,
             "the one record's one read is read 0"
         );
-        let mut b = good.clone();
+        let mut b = god.clone();
         b[first_index_at] = 9;
         let b = rewritten(&b, "generation", "3");
         assert!(
@@ -1404,7 +1404,7 @@ mod tests {
             err(&b)
         );
         // a record used after the pack's own generation (record 1 was put at generation 3)
-        let b = rewritten(&good, "generation", "2");
+        let b = rewritten(&god, "generation", "2");
         assert!(
             err(&b).contains("after the pack's own generation"),
             "{}",
@@ -1491,7 +1491,7 @@ mod tests {
             );
             // the same rows with a damaged EXPORT entry — read last, after every global was
             // entered, the field's Table::fields insert among them: the refusal must undo it
-            // (Table::derived is restored too, though re-entering the same kernel items gives
+            // (Table::derived is restored to, though re-entering the same kernel items gives
             // it equal values, so of that this test cannot tell. What the scope checker's table is told of
             // the data type's derived definitions it can tell: that table was told nothing before.)
             let mut bad = rows.0.clone();

@@ -35,7 +35,7 @@ pub struct SourceFile {
 
 /// The file has more than [`limits::MAX_FILE_BYTES`] bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FileTooLarge;
+pub struct FileToLarge;
 
 impl Model for SourceFile {
     ghost Value = { Text };
@@ -46,12 +46,12 @@ impl Model for SourceFile {
 }
 
 impl SourceFile {
-    pub fn new(text: String) -> Result<Self, FileTooLarge>
+    pub fn new(text: String) -> Result<Self, FileToLarge>
         ensures succeeds { IsOk result ↔ (length (text) ≤ MAX_FILE_BYTES) }
         ensures text { IfOk result (λ file. file ≡ text) }
     {
         if text.len() > limits::MAX_FILE_BYTES as usize {
-            return Err(FileTooLarge);
+            return Err(FileToLarge);
         }
         Ok(SourceFile { text })
     }
@@ -137,7 +137,7 @@ impl PartialEq for SourceFile {
           trans = (partial_equiv_from_equiv nat_list_eq_equiv).trans; }
     };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.text == other.text
     }
 }

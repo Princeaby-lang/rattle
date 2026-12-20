@@ -22,7 +22,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use sees_no_signal, task_is
 from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use not_alive
 from Rattle.linux.specs.Lemmas.Follows.Signals.Taking use in_filter
 from RattleLanguage.Options use any, is_some
-from RattleX86Words.Proofs.Bits use bit-and, bit-zero
+from RattleX86Words.Profs.Bits use bit-and, bit-zero
 from X86.Base.Address use Bytes-loc, Contents-write, overlap
 use X86.Base.Bits
 from X86.Base.Bits use Bits, toNat
@@ -32,8 +32,8 @@ from X86.Base.Table use Table
 from X86.Init use eqBits, eqNat, eqOption, if◌then◌else◌, ◌#◌, ◌&&&◌, ◌==◌, ◌∈◌
 use X86.Machine.Memory
 from X86.Machine.Memory use Memory, Prefetched-miss
-from X86.Proofs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq, false_of_not
-from X86.Proofs.Bytes use miss_nil
+from X86.Profs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq, false_of_not
+from X86.Profs.Bytes use miss_nil
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Signal use
@@ -55,18 +55,18 @@ from X86User.Linux.WorldActions use actionFinds, actionWrites, applyAction, ifSi
 from X86User.Machine.Interface use U64
 from X86User.Machine.Pins use Thread-contest, UserMachine-yields
 from X86User.Machine.UserMachine use Pin, UserMachine
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     all_of_forall, all_of_mem, any_append, any_map, any_of_mem, filter_none, forall_mem_map,
     mem_filter, mem_of_any, of_find?
-from X86User.Proofs.Lent use Thread-contest_nil
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from X86User.Profs.Lent use Thread-contest_nil
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub either : {A : Type 0} (Holds : A → Type 0) (test : Bool) {yes no : A}
+pub either : {A : Type 0} (Holds : A → Type 0) (test : Bol) {yes no : A}
     → (test ≡ true → Holds yes)
     → (test ≡ false → Holds no)
     → Holds (if test then yes else no)
@@ -78,7 +78,7 @@ maps_to_itself :
 maps_to_itself _ _ [] = refl
 maps_to_itself f same (first ∷ rest) = λ i. same first i ∷ maps_to_itself f same rest i
 
-is_among_kills : (pid : U64) (signo : Signo) (test : Signo → Bool)
+is_among_kills : (pid : U64) (signo : Signo) (test : Signo → Bol)
     → test signo ≡ true
     → (kills : List (U64 × ℕ)) → any (λ (it : U64 × ℕ). it.0 == pid && eqb it.1 signo) kills ≡ true
     → any (λ (it : U64 × ℕ). test it.1) kills ≡ true
@@ -86,11 +86,11 @@ is_among_kills _ _ _ _ [] never = never
 is_among_kills pid signo test passes (_ ∷ rest) sent =
     grind_qf only (passes, sent, is_among_kills pid signo test passes rest)
 
-or_false : (test : Bool) → test || false ≡ test
+or_false : (test : Bol) → test || false ≡ test
 or_false true = refl
 or_false false = refl
 
-replacing_keeps_any : {A : Type 0} (test is_replaced : A → Bool) (new : A)
+replacing_keeps_any : {A : Type 0} (test is_replaced : A → Bol) (new : A)
     → ((it : A) → is_replaced it ≡ true → test it ≡ test new)
     → (items : List A)
     → List.any (List.map (λ it. if is_replaced it then new else it) items) test
@@ -100,7 +100,7 @@ replacing_keeps_any test is_replaced new each (first ∷ rest) =
     grind_qf only (replacing_keeps_any test is_replaced new each rest, each first)
 
 -- It isn't a trap's, and doesn't stop or continue the process.
-abbrev is_plain : Signo → Bool
+abbrev is_plain : Signo → Bol
 is_plain signo = may_hold signo || signo == SIGKILL
 
 mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.current) where
@@ -113,7 +113,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
           × (it.sigpending ≡ false)
           × (may_dump world ≡ false))
 
-  abbrev Spares : (ending : Option ExitStatus) (is_hit : KernelTask → Bool) → Type 0
+  abbrev Spares : (ending : Option ExitStatus) (is_hit : KernelTask → Bol) → Type 0
   Spares ending is_hit =
       (it : KernelTask)
       → it ∈ kernel.tasks
@@ -124,7 +124,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
 
   pub record IsAlike (ending : Option ExitStatus) (pending : List SigInfo) : Type 0 where
     pub are_known : List.all pending (known_in group ending kernel.tasks) ≡ true
-    pub traps : (wanted : Signo → Bool) (number : ℕ)
+    pub traps : (wanted : Signo → Bol) (number : ℕ)
         → has_trap wanted pending number ≡ has_trap wanted kernel.pending number
     pub has_targets : HasTargets kernel.tasks pending
     pub threats : (it : KernelTask)
@@ -196,16 +196,16 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
 
   mod _ (signal : SigInfo) (plain : is_plain signal.signo ≡ true) where
     mod _ (ending : Option ExitStatus) (may_end : MayEnd ending) where
-      abbrev known : SigInfo → Bool
+      abbrev known : SigInfo → Bol
       known = known_in group ending kernel.tasks
 
       abbrev IsWelcome : Type 0
       IsWelcome = (known signal ≡ true) × Spares ending λ it. threatens it signal
 
-      abbrev is_like : SigInfo → Bool
+      abbrev is_like : SigInfo → Bol
       is_like it = sameQueue signal it && it.signo == signal.signo
 
-      is_no_trap : (wanted : Signo → Bool) (number : ℕ) (it : SigInfo)
+      is_no_trap : (wanted : Signo → Bol) (number : ℕ) (it : SigInfo)
           → it.signo ≡ signal.signo
           → is_trap_among wanted number it ≡ false
       is_no_trap _ _ it same =
@@ -217,7 +217,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
           → State-keepsSignal kernel signal ≡ true
           → IsWelcome
           → List.all pending known ≡ true
-          → ((test : SigInfo → Bool)
+          → ((test : SigInfo → Bol)
               → ((it : SigInfo) → is_like it ≡ true → test it ≡ test signal)
               → List.any pending test ≡ (List.any kernel.pending test || test signal))
           → IsAlike ending pending
@@ -261,7 +261,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
       unfolding queueSignal
       queues Holds before if_kept each =
           let is_kept = State-keepsSignal (with_exit before) signal in
-          let same : SigInfo → Bool = λ it.
+          let same : SigInfo → Bol = λ it.
             isQueueable signal
             && is_kept
             && Option.isNone it.code
@@ -301,7 +301,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
         queues kernel.groupExit (inl refl) IsStirred kernel.groupExit if_kept
           (with_pending kernel.groupExit (inl refl))
 
-    posts : (old : State) (at_once : Bool)
+    posts : (old : State) (at_once : Bol)
         → (State-isFatal old signal ≡ true
             → IsStirred (setGroupExit (ExitStatus.killed signal.signo) (queueSignal signal old)))
         → (State-isFatal old signal && (at_once || signal.signo == SIGKILL) ≡ false
@@ -341,8 +341,8 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
             either IsStirred (quiet && List.any kernel.tasks wants)
               (λ _. stirred alike may_end same apart) λ _. stirred alike may_end same apart
 
-    arrives : (at_once : Bool)
-        → ((is_prompt : Bool)
+    arrives : (at_once : Bol)
+        → ((is_prompt : Bol)
             → (State-fatalOnArrival kernel signal && not (dumpsCore signal.signo) ≡ true
                 → is_prompt ≡ true)
             → IsStirred (postSignal signal is_prompt (killDuringDump signal at_once kernel)))
@@ -370,7 +370,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
 
   held_arrives : (signal : SigInfo)
       → is_held kernel.tasks signal.signo ≡ true
-      → (at_once : Bool) → IsStirred (postExternal signal at_once kernel)
+      → (at_once : Bol) → IsStirred (postExternal signal at_once kernel)
   held_arrives signal held at_once =
       let may = and_left (may_hold signal.signo) _ held in
       let plain : is_plain signal.signo ≡ true = grind_qf only may in
@@ -408,14 +408,14 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
         ] in
       λ i. keeps signal.code kept i && kills i == Disposition.kill && accepted i
 
-  dooms : (signal : SigInfo) (before : Option ExitStatus)
+  doms : (signal : SigInfo) (before : Option ExitStatus)
       → signal.signo == SIGKILL || is_deadly world kernel.pid signal.signo ≡ true
       → has_sent world kernel.pid (some (ExitStatus.killed signal.signo)) ≡ true
       → (is_some before ≡ true → kernel.groupExit ≡ before)
       → IsStirred
           (setGroupExit (ExitStatus.killed signal.signo) (queueSignal signal (with_exit before)))
   unfolding setGroupExit
-  dooms signal before kills sent if_ending =
+  doms signal before kills sent if_ending =
       let status = ExitStatus.killed signal.signo in
       let after = λ (it : Option ExitStatus). (setGroupExit status (with_exit it)).groupExit in
       let may_end : MayEnd (after before) =
@@ -480,7 +480,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
 
     deadly_arrives :
         world.has_blocked_late ≡ false
-        → (at_once : Bool) → IsStirred (postExternal signal at_once kernel)
+        → (at_once : Bol) → IsStirred (postExternal signal at_once kernel)
     deadly_arrives is_early at_once =
         let plain : is_plain signal.signo ≡ true = grind_qf only deadly in
         let is_no_kill : signal.signo == SIGKILL ≡ false = grind_qf only deadly in
@@ -489,7 +489,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
         arrives signal plain at_once λ is_prompt if_fatal. rw as_it_is (
           posts signal plain kernel is_prompt
             (λ _.
-              dooms signal kernel.groupExit (grind_qf only deadly) (grind_qf only deadly) λ _. refl)
+              doms signal kernel.groupExit (grind_qf only deadly) (grind_qf only deadly) λ _. refl)
             λ waits. (unstirred,
               only_queues signal plain λ kept. (grind_qf only deadly,
                 λ it member watched spared alive. false_of_not _ λ threat. elim watched [
@@ -529,7 +529,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
     mod _ (sent : has_sent world kernel.pid (some (ExitStatus.killed signal.signo)) ≡ true) where
       kill_arrives :
           (kernel.groupExit ≡ none → (it : KernelTask) × it ∈ kernel.tasks)
-          → (at_once : Bool) → IsStirred (postExternal signal at_once kernel)
+          → (at_once : Bol) → IsStirred (postExternal signal at_once kernel)
       unfolding killDuringDump
       kill_arrives has_task at_once = arrives signal kill_is_plain at_once λ is_prompt _.
           let as_fatal : State-isFatal (with_exit none) signal ≡ State-isFatal kernel signal =
@@ -543,11 +543,11 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
             (λ on.
               posts signal kill_is_plain (with_exit none) is_prompt
                 (λ _.
-                  dooms signal none (grind_qf only is_it) sent λ never. absurd (false≢true never))
+                  doms signal none (grind_qf only is_it) sent λ never. absurd (false≢true never))
                 λ never. absurd (grind_qf only (on, never, as_fatal)))
             λ _.
               posts signal kill_is_plain kernel is_prompt
-                (λ _. dooms signal kernel.groupExit (grind_qf only is_it) sent λ _. refl)
+                (λ _. doms signal kernel.groupExit (grind_qf only is_it) sent λ _. refl)
                 λ harmless. (unstirred,
                   only_queues signal kill_is_plain λ kept.
                     by_option kernel.groupExit
@@ -593,7 +593,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
         let known = known_in group kernel.groupExit kernel.tasks in
         let is_next = λ (it : SigInfo). next == some it in
         let keeps =
-          λ (test : SigInfo → Bool)
+          λ (test : SigInfo → Bol)
               (fails : (it : SigInfo) → it.signo - 1 ≡ signo - 1 → ¬ (test it ≡ true)).
             erase_keeps_any test is_next known
               (λ it _ passes.
@@ -624,7 +624,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
           group.orders_once
 
   mod _ (no_sharers : kernel.sharers ≡ []) (no_spaces : kernel.otherSpaces ≡ []) where
-    on_itself : (test : ProcessState → Bool) (f : State → State)
+    on_itself : (test : ProcessState → Bol) (f : State → State)
         → (test kernel.current ≡ true → IsStirred (f kernel))
         → IsStirred (onProcess test f kernel)
     on_itself test f holds =
@@ -648,7 +648,7 @@ mod _ {world : Subscription} (kernel : State) (group : IsGroup world kernel.curr
         → (action : WorldAction) → may_act it (some action) ≡ true
         → actionFinds action kernel ≡ true
         → world ≡ after_act it (some action)
-        → (at_once : Bool) → IsStirred (applyAction action at_once kernel)
+        → (at_once : Bol) → IsStirred (applyAction action at_once kernel)
     unfolding actionFinds applyAction onProcessOf ifSignal
     acts it holds has_task (WorldAction.signal pid signal) may _ same at_once =
         on_itself _ _ λ is_own.

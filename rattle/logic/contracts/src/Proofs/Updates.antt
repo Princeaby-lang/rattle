@@ -3,14 +3,14 @@
 
 -- Script steps for `fetch`, on a word that an atomic invariant holds.
 --
--- A `fetch` that the target lacks is a compare-exchange loop. That has a rule only for partial code.
+-- A `fetch` that the target lacks is a compare-exchange lop. That has a rule only for partial code.
 mod Updates {𝓁} where
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, seen, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
 from RattleContracts.AtomicSteps {𝓁} use cargo_numbers, trading, word_accessor
-from RattleContracts.Proofs.WordOps {𝓁} use WordUpdate
+from RattleContracts.Profs.WordOps {𝓁} use WordUpdate
 from RattleDenotation.Denotation use by_tries, or_fault
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, Request
 from RattleLanguage.Bytes use Bytes, read_number
@@ -30,7 +30,7 @@ from RattleOwnership.Values use HasType, Represents, type_size
 from RattleOwnership.Word {𝓁} use Cargo, fhistory, fmessages, fword_for
 from RattleSep.Operations.Atomics {𝓁} use atomic_rule
 from RattleSep.Operations.Requests {𝓁} use requesting
-from RattleSep.Proofs.OneStep use as_fetch, may_loop
+from RattleSep.Profs.OneStep use as_fetch, may_lop
 from RattleSep.Script {𝓁} use take_out, ◌▸◌
 from RattleSep.State.Messages {𝓁} use stored_by
 from RattleSep.Statements.Control {𝓁} use
@@ -39,18 +39,18 @@ from RattleSep.Statements.Effects {𝓁} use performing_as
 from RattleSep.Statements.Steps {𝓁} use After, At, receiving
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, local_type, operand_in, operands_of, shown_values
-from RattleSep.Triple {𝓁} use bind_rule, frame, loop_post, loop_rule, pure_rule
+from RattleSep.Triple {𝓁} use bind_rule, frame, lop_post, lop_rule, pure_rule
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, applied, assoc, assoc', assuming, at_mono, comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Proof, entailed, have, others, taken, taking, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleSpecs.Profs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Prof, entailed, have, others, taken, taking, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use iterate, pure, ◌>>=◌ as followed_by
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Milestones {𝓁} use free
@@ -58,8 +58,8 @@ from RattleTriples.Rule {𝓁} use Claim, Code
 from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Rules.Words {𝓁} use Handles, Stores, cargo_moves, word_for_twice
 from RattleTypes.Setting {𝓁} use atomic_invariant
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -119,7 +119,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                               ⨾ mono itself (
                                   for_each λ z.
                                     at_mono _
-                                      (choosing _ z itself ⨾ shows s.position.found.bytes))))))
+                                      (chosing _ z itself ⨾ shows s.position.found.bytes))))))
                   λ _. for_each λ _. itself)))
 
     only_reading : (v : Value) → Handles C τ true v none P (alive τ ∗ P)
@@ -134,15 +134,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (some new, stores, handle v new found.typed wrote))
           λ _. first _
 
-    -- ---- The loop
+    -- ---- The lop
 
-    abbrev after_try : Value → (matches : Bool) → Assertion
+    abbrev after_try : Value → (matches : Bol) → Assertion
     after_try v true = Q v
     after_try v false = alive τ ∗ P
 
     tried : (v : Value) (b : Bytes)
         → Represents c p v b
-        → (matches : Bool)
+        → (matches : Bol)
         → (w : Option Value) × Stores c p w (only_if matches (it.change b))
           × Handles C τ true v w P (after_try v matches)
     tried v b found true =
@@ -154,15 +154,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     Guess = (b : Bytes) × (n : ℕ) × (number_in b ≡ some n)
 
     abbrev after_round : Guess → Bytes ⊎ Bytes → Assertion
-    after_round = loop_post (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) (found_as c p Q)
+    after_round = lop_post (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) (found_as c p Q)
 
     decided : (g : Guess) (v : Value) (b : Bytes)
         → Represents c p v b
-        → (matches : Bool)
+        → (matches : Bol)
         → after_try v matches ∗ the_word ⊢ after_round g (cond matches (inr b) (inl b))
-    decided _ v _ found true = first _ ⨾ choosing _ (v, found) itself
+    decided _ v _ found true = first _ ⨾ chosing _ (v, found) itself
     decided _ v b found false =
-        choosing _ ((b, it.number v, it.has_number v b found), tt, refl) (comm _ _)
+        chosing _ ((b, it.number v, it.has_number v b found), tt, refl) (comm _ _)
 
     abbrev deciding : (expected : ℕ) (found : Bytes) (n : ℕ) → Code (Bytes ⊎ Bytes)
     deciding expected found n = pure (cond (eqb n expected) (inr found) (inl found))
@@ -201,13 +201,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (strengthen (decided g z.0 b z.1 (eqb (it.number z.0) g.1))
                       (pure_rule _ (after_round g)))))
 
-    looping :
+    loping :
         ¬ (IsTotal claim.fold)
         → P ⊢ free claim.thread P
         → Triple claim ready
             (by_tries S.declarations.target acquire_release it.change p (type_size c))
             (found_as c p Q)
-    looping partly frees =
+    loping partly frees =
         bind_rule (iterate round)
           (one_step AtomicOp.atomic_load (λ _. alive τ ∗ P) (found_as c p λ _. alive τ ∗ P)
             (λ _. itself) λ v _ _. (none, tt, only_reading v))
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (for_each_beside _ _
                 λ z. comm _ _ ⨾ there_is (λ (_ : (v : Value) × Represents c p v b). ready) z)
               (from_each λ z.
-                loop_rule round (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) one_round
+                lop_rule round (λ (g : Guess). g.0) (λ _. ready) (λ _ _. Unit {0}) one_round
                   (inr (partly,
                     λ _.
                       assoc' _ _ _
@@ -225,7 +225,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       ⨾ free_beside claim.thread _ _ (comm _ _ ⨾ assoc _ _ _)))
                   (b, it.number z.0, it.has_number z.0 b z.1))
 
-    either_way : (has : Bool)
+    either_way : (has : Bol)
         → (has ≡ true) ⊎ (¬ (IsTotal claim.fold) × (P ⊢ free claim.thread P))
         → Triple claim ready
             (cond has
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (found_as c p Q)
     either_way true _ = at_once
     either_way false (inl clash) = absurd (cc only clash)
-    either_way false (inr it) = looping it.0 it.1
+    either_way false (inr it) = loping it.0 it.1
 
   -- ---- The steps. Each takes the word, "alive" and `ins`, and gives Q of the value that it replaced.
 
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → local_type X.frame x ≡ some d
         → ((old : Value) → After X ((out, Q old) ∷ Γ) ((x, (d, answer old)) ∷ A) s)
         → (b : Bytes)
-        → Proof
+        → Prof
             (executing X)
             (("result", found_as c p Q b) ∷ Γ)
             (A, about (to_assign x (it.result b)) s)
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       next z.0
 
   mod _ {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} where
-    -- For any `fetch` but of a sum or a difference. Without the instruction it is a loop, so the code
+    -- For any `fetch` but of a sum or a difference. Without the instruction it is a lop, so the code
     -- has to be partial and owe nothing.
     pub on_fetch :
         {ty : Ty} {sources : List Operand} {x : ℕ} {found : List Typed} {c d : Concrete}
@@ -282,7 +282,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (C : Cargo) (τ : Token) (Q : Value → Assertion) (word : String) (ins : List String)
         (out : String) (how : BinaryOp)
         → let r = intrinsic (fetch how acquire_release ty) sources in
-          may_loop r ≡ true
+          may_lop r ≡ true
           → (S.declarations.target.has_fetch how (type_size c) ≡ true)
             ⊎ (¬ (IsTotal X.claim.fold)
                 × (brought Γ word ins ⊢ free X.claim.thread (brought Γ word ins)))
@@ -298,11 +298,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → ((old : Value)
               → After X ((out, Q old) ∷ left_over Γ word ins) ((x, (d, answer old)) ∷ A) s)
           → At X Γ A (assign x r) s
-    on_fetch {ty} {sources} {c} C τ Q word ins out how loops needs operands it local live has handle
+    on_fetch {ty} {sources} {c} C τ Q word ins out how lops needs operands it local live has handle
           next =
         gathering _ τ word ins has (
           performing_as _ [ "all" ] "result" operands it.does
-            (as_fetch S.declarations.target _ acquire_release ty sources how loops)
+            (as_fetch S.declarations.target _ acquire_release ty sources how lops)
             (either_way X.claim it C τ (brought Γ word ins) Q live handle
               (S.declarations.target.has_fetch how (type_size c)) needs)
             (answering Q out it local next))

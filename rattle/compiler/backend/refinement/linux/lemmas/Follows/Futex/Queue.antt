@@ -21,16 +21,16 @@ from RattleThreads.Machine use Task, in_kernel, woken_up
 from RattleThreads.Runs use ProcessSteps
 from X86.Base.Bits use toNat
 from X86.Init use eqBits, eqNat, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use beq_false_of_ne, beq_self, by_cases, by_option, mem_of_filter
+from X86.Profs.Basics use beq_false_of_ne, beq_self, by_cases, by_option, mem_of_filter
 use X86.Std.List
 from X86.Std.List use Pairwise, head, tail
 from X86User.Abi.Flags use FUTEX_BITSET_MATCH_ANY
 from X86User.Linux.State use FutexKey, State
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     any_eq_false, any_of_mem, forall_mem_append, mem_filter, mem_left, mem_right, mem_singleton,
     ofNat_toNat
-from std.Bool use Bool, false, false≢true, not, true
+from std.Bol use Bol, false, false≢true, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -43,7 +43,7 @@ abbrev pub with_queue : State → List Entry → State
 with_queue kernel queue = record kernel { futexQueue = queue }
 
 mod _ {A : Type 0} (Apart : A → A → Type 0) where
-  pub pairwise_filter : (test : A → Bool) {items : List A}
+  pub pairwise_filter : (test : A → Bol) {items : List A}
       → Pairwise Apart items
       → Pairwise Apart (List.filter test items)
   pairwise_filter _ Pairwise.nil = Pairwise.nil
@@ -77,7 +77,7 @@ mem_snoc items last {it} member =
     forall_mem_append {P = λ found. (found ∈ items) ⊎ (found ≡ last)} items [ last ]
       (λ _ earlier. inl earlier) (λ _ final. inr (mem_singleton final)) it member
 
-pub in_filter : {A : Type 0} (test : A → Bool) {it : A} {items : List A}
+pub in_filter : {A : Type 0} (test : A → Bol) {it : A} {items : List A}
     → it ∈ items
     → test it ≡ true
     → it ∈ List.filter test items
@@ -86,13 +86,13 @@ in_filter test (tail {x} later) passes =
     by_cases (test x) (λ kept. rw kept (tail (in_filter test later passes)))
       λ dropped. rw dropped (in_filter test later passes)
 
-not_true : (b : Bool) → not b ≡ true → b ≡ false
+not_true : (b : Bol) → not b ≡ true → b ≡ false
 not_true _ holds = grind_qf
 
 abbrev pub private_key : U64 → FutexKey
 private_key address = record { address = address; isPrivate = true; mask = FUTEX_BITSET_MATCH_ANY }
 
-abbrev pub is_kept : (gone : List ℕ) → Entry → Bool
+abbrev pub is_kept : (gone : List ℕ) → Entry → Bol
 is_kept gone entry = not (List.contains gone entry.0)
 
 abbrev pub without_slots : (gone : List ℕ) → List Entry → List Entry
@@ -262,7 +262,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
         task =
             may_wake_twice theirs.task (now.process.tasks theirs.id) (tasks theirs.id) knows.task
               (others theirs.id (other_id sees other theirs differ knows));
-        mood = knows.mood;
+        mod = knows.mod;
         reserved = knows.reserved;
         drained = knows.drained;
         seen = knows.seen;
@@ -271,7 +271,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     knows = record {
       seat = sees.knows.seat;
       task = is_own;
-      mood = sees.knows.mood;
+      mod = sees.knows.mod;
       reserved = sees.knows.reserved;
       drained = sees.knows.drained;
       seen = (λ _ never. absurd (false≢true never), λ _ n never. absurd (none-ne-some n never));

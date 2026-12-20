@@ -26,9 +26,9 @@ from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use done, undefined
 from RattleMemory.ThreadLocals use cleanup
 from RattleTrees.Node use op, ret
-from RattleTrees.Tree use pure, root
+from RattleTrees.Tree use pure, rot
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use some
@@ -48,7 +48,7 @@ pub data StepBy (program : Program) (threads : List Thread) (world : World) (me 
       → perform program.declarations.target me request choice world ≡ done (answer, after)
       → StepBy program threads world me
           (at_node (op (inl (on_world request)) next) callers)
-          (running (set threads me (at_node (root (next answer)) callers)) after)
+          (running (set threads me (at_node (rot (next answer)) callers)) after)
   violates :
       (request : Request) (next : RequestAnswer request → Computation) (callers : List Caller)
       (choice : RequestChoice request)
@@ -88,20 +88,20 @@ pub data StepBy (program : Program) (threads : List Thread) (world : World) (me 
           (at_node (ret value) [])
           (running (set threads me (at_node (op (inl (on_memory o)) λ _. pure value) [])) world)
   spawns :
-      {stack_size : ℕ} (invocation : Invocation) (next : Bool → Computation) (callers : List Caller)
+      {stack_size : ℕ} (invocation : Invocation) (next : Bol → Computation) (callers : List Caller)
       → StepBy program threads world me
           (at_node (op (inl (spawn invocation stack_size)) next) callers)
           (running
-            (set threads me (at_node (root (next true)) callers) ++ [ new_thread invocation ])
+            (set threads me (at_node (rot (next true)) callers) ++ [ new_thread invocation ])
             (record world {
               history = learn (length threads) (world.history.views me) world.history;
             }))
   spawn_fails :
-      {stack_size : ℕ} (invocation : Invocation) (next : Bool → Computation) (callers : List Caller)
+      {stack_size : ℕ} (invocation : Invocation) (next : Bol → Computation) (callers : List Caller)
       → StepBy program threads world me
           (at_node (op (inl (spawn invocation stack_size)) next) callers)
           (running
-            (set threads me (at_node (root (next false)) callers))
+            (set threads me (at_node (rot (next false)) callers))
             (record world { trace = world.trace ++ [ spawn_refused stack_size ] }))
 
 pub data Step (program : Program) : State → State → Type 0 where

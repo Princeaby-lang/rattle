@@ -6,7 +6,7 @@ const fn doubled(number: u8) -> u8 {
 }
 
 fn stop(_code: u8) -> ! {
-    loop {}
+    lop {}
 }
 
 fn chosen() -> u8 {

@@ -91,7 +91,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a pattern that is tried on its own takes the value apart, if it matches.
-    fn is_consumed(&mut self, pattern: Pattern, place: Place, mismatch: Mismatch) -> bool
+    fn is_consumed(&mut self, pattern: Pattern, place: Place, mismatch: Mismatch) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -129,7 +129,7 @@ impl<'a> Walk<'a> {
 
         let used_at = self.first_use(span, arms);
         then!(self, todo, after self.subject_place(todo, scrutinee, need, used_at), [
-            Task::ChooseArm(destination, span, origin, scrutinee, arms, switch)
+            Task::ChoseArm(destination, span, origin, scrutinee, arms, switch)
         ]);
     }
 
@@ -146,7 +146,7 @@ impl<'a> Walk<'a> {
         patterns
     }
 
-    pub(crate) fn choose_arm(
+    pub(crate) fn chose_arm(
         &mut self,
         todo: &mut Tasks<'a>,
         destination: Destination,
@@ -220,7 +220,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether each arm has keys, apart from wildcards at the end.
-    fn has_only_keys(&self, arms: &[Arm]) -> bool
+    fn has_only_keys(&self, arms: &[Arm]) -> bol
         requires known { IsReady self.now × All (HasArm self.now) arms.now }
     {
         let mut follows_wildcard = false;
@@ -237,7 +237,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether it is an enum of this many, and more than one, behind any references.
-    fn has_variants(&self, mut ty: Ty, count: usize) -> bool
+    fn has_variants(&self, mut ty: Ty, count: usize) -> bol
         requires known { IsReady self.now × HasTy self.now ty }
     {
         while let Some(pointee) = self.cx.types.pointee(ty) {
@@ -260,7 +260,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether it is in a variable or a temporary.
-    pub(crate) fn is_known_valid(&self, expr: Expr) -> bool
+    pub(crate) fn is_known_valid(&self, expr: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         let mut whole = expr;
@@ -293,7 +293,7 @@ impl<'a> Walk<'a> {
     }
 
     /// With more than two variants, a pattern that fails would need a second test to take the value apart.
-    fn is_used_up_by(&mut self, pattern: Pattern, place: Place, may_fail: bool) -> bool
+    fn is_used_up_by(&mut self, pattern: Pattern, place: Place, may_fail: bol) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -305,7 +305,7 @@ impl<'a> Walk<'a> {
     }
 
     /// A subject lasts till the end of its statement, so one whose drop may use a loan keeps that drop.
-    fn leave_no_loan(&mut self, patterns: &[Pattern], place: Place) -> bool
+    fn leave_no_loan(&mut self, patterns: &[Pattern], place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × All (HasPattern self.old) patterns.now }
         ensures { Keeps self.old self.new }
@@ -320,7 +320,7 @@ impl<'a> Walk<'a> {
         place: Place,
         arms: &[Arm],
         unguarded: &[Pattern],
-    ) -> bool
+    ) -> bol
         requires place { Has self.old place }
         requires known {
             IsReady self.old
@@ -357,13 +357,13 @@ impl<'a> Walk<'a> {
         self.assign(span, holder, Rvalue::Borrow(Access::Shared, place));
     }
 
-    fn lends_one_of_several(&self, pattern: Pattern) -> bool
+    fn lends_one_of_several(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         self.checks_at_run_time() && self.bindings(pattern).len() > 1 && self.binds_mutably(pattern)
     }
 
-    fn any_lends_one_of_several(&self, arms: &[Arm]) -> bool
+    fn any_lends_one_of_several(&self, arms: &[Arm]) -> bol
         requires known { IsReady self.now × All (HasArm self.now) arms.now }
     {
         for arm in arms {
@@ -374,13 +374,13 @@ impl<'a> Walk<'a> {
         false
     }
 
-    pub(crate) fn uses_its_subject(&self, pattern: Pattern) -> bool
+    pub(crate) fn uses_its_subject(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         !self.bindings(pattern).is_empty() || self.has_test(pattern)
     }
 
-    pub(crate) fn has_test(&self, pattern: Pattern) -> bool
+    pub(crate) fn has_test(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Patterns::new(self.tree, pattern);
@@ -418,7 +418,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// Each arm with its keys, if one look at a variant or an integer chooses the arm, and each arm
+    /// Each arm with its keys, if one lok at a variant or an integer choses the arm, and each arm
     /// can be chosen.
     fn as_one_switch(&self, arms: &[Arm]) -> Option<Vec<(Arm, Keys)>>
         requires known { IsReady self.now × All (HasArm self.now) arms.now }
@@ -585,7 +585,7 @@ impl<'a> Walk<'a> {
         if let Some(block) = target
             && !self.open.draft.is_left(block)
         {
-            let always = Value::Constant(self.cx.types.boolean(), 1);
+            let always = Value::Constant(self.cx.types.bolean(), 1);
             self.go_on_if(todo, span, Name::None, always, target);
         }
     }
@@ -606,7 +606,7 @@ impl<'a> Walk<'a> {
         todo: &mut Tasks<'a>,
         pattern: Pattern,
         place: Place,
-        is_used_up: bool,
+        is_used_up: bol,
     )
         requires place { Has self.old place }
         requires known { IsReady self.old × HasPattern self.old pattern }

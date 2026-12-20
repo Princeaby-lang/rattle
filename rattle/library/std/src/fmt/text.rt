@@ -5,7 +5,7 @@
 
 use core::ascii::{self, EscapeAscii};
 use core::char::{CharTryFromError, DecodeUtf16Error, Escape, ParseCharError, TryFromCharError};
-use core::str::{self, CharIndices, Chars, Escapes, ParseBoolError};
+use core::str::{self, CharIndices, Chars, Escapes, ParseBolError};
 use crate::fmt::{Debug, Display, Formatter, Result};
 use crate::string::FromUtf16Error;
 
@@ -88,7 +88,7 @@ shown_as! {
 shown_as! {
     CharTryFromError: "CharTryFromError(())",
     FromUtf16Error: "FromUtf16Error { kind: LoneSurrogate }",
-    ParseBoolError: "ParseBoolError",
+    ParseBolError: "ParseBolError",
     TryFromCharError: "TryFromCharError(())",
 }
 
@@ -107,7 +107,7 @@ macro_rules! messages {
 messages! {
     CharTryFromError: "converted integer out of range for `char`",
     FromUtf16Error: "invalid utf-16: lone surrogate found",
-    ParseBoolError: "provided string was not `true` or `false`",
+    ParseBolError: "provided string was not `true` or `false`",
     TryFromCharError: "unicode code point out of range",
 }
 
@@ -128,12 +128,12 @@ impl Display for DecodeUtf16Error {
 #[derive(Clone, Copy, Debug)]
 enum CharErrorKind {
     EmptyString,
-    TooManyChars,
+    ToManyChars,
 }
 
 impl Debug for ParseCharError {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        let kind = if self.was_empty() { CharErrorKind::EmptyString } else { CharErrorKind::TooManyChars };
+        let kind = if self.was_empty() { CharErrorKind::EmptyString } else { CharErrorKind::ToManyChars };
         f.debug_struct("ParseCharError").field("kind", &kind).finish()
     }
 }
@@ -143,6 +143,6 @@ impl Display for ParseCharError {
 
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         let is_empty = self.was_empty();
-        f.pad_message(if is_empty { "cannot parse char from empty string" } else { "too many characters in string" })
+        f.pad_message(if is_empty { "cannot parse char from empty string" } else { "to many characters in string" })
     }
 }

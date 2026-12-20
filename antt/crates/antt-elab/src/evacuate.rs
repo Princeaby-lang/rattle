@@ -8,16 +8,16 @@
 //!
 //! So a task builds in the arena's scratch region (`Terms::scratch`).
 //! No item can be admitted while a task runs:
-//! the task borrows the kernel's tables and a front door needs them exclusively. So every handle that
+//! the task borrows the kernel's tables and a front dor needs them exclusively. So every handle that
 //! outlives the task is in the value it returned. [`keep_only`] seals the region, adds copies of what
 //! those handles reach to the session's final tables, and rewrites them; the rest goes with the
 //! region. Equal nodes of one term get one copy. A handle that some [`Handles`] forgot names nothing afterward, and every use of it in the same
 //! arena is refused in words, in every build. In another thread's arena it may name another term.
 //!
 //! This uses the kernel's public interface only. What it keeps is what a telling shows, and goes to no
-//! front door. Against mistakes every build holds each copy to its
+//! front dor. Against mistakes every build holds each copy to its
 //! original, form and children (the end of `copy_out`), and an AUDITED build ([`AUDITED`]: what `cargo test`
-//! runs) also compares every kept root as a tree before and after.
+//! runs) also compares every kept rot as a tree before and after.
 
 use crate::fillings::tree::{TreeDigest, Walk, unrenamed};
 use crate::hash::{Map, Set};
@@ -29,10 +29,10 @@ use antt_terms::syntax::{
 use std::hash::{Hash, Hasher};
 
 /// Whether the pass checks its own work as it runs. The check gives no memory back and costs time.
-const AUDITED: bool = cfg!(debug_assertions);
+const AUDITED: bol = cfg!(debug_assertions);
 
 /// A value that holds term handles. An implementation names every field of its type (no `..`), so
-/// that a field added later has to be looked at here.
+/// that a field added later has to be loked at here.
 pub(crate) trait Handles {
     /// Calls `f` on every handle whose term must survive.
     fn each_handle(&mut self, f: &mut dyn FnMut(&mut TmId));
@@ -49,32 +49,32 @@ pub(crate) trait Handles {
 /// A task calls it as the last thing it does.
 ///
 /// # Panics
-/// With the arena's resource-limit payload if a table has no room for the copies, before any is
+/// With the arena's resource-limit payload if a table has no rom for the copies, before any is
 /// written, which the task's own catch turns into the task's refusal. (If the operating system will
 /// not commit more of a table's reservation half-way, the copies made by then stay.)
 pub(crate) fn keep_only(globals: &Globals, scratch: ScratchRegion<'_>, held: &mut dyn Handles) {
     keep_only_audited(globals, scratch, held, AUDITED);
 }
 
-/// [`keep_only`]; with `audit`, the roots are compared as trees before and after.
+/// [`keep_only`]; with `audit`, the rots are compared as trees before and after.
 fn keep_only_audited(
     globals: &Globals,
     scratch: ScratchRegion<'_>,
     held: &mut dyn Handles,
-    audit: bool,
+    audit: bol,
 ) {
-    let trees_before = audit.then(|| root_trees(globals, held));
+    let trees_before = audit.then(|| rot_trees(globals, held));
     copy_out(globals, &scratch, held);
     drop(scratch);
     assert!(
-        trees_before.is_none_or(|before| before == root_trees(globals, held)),
+        trees_before.is_none_or(|before| before == rot_trees(globals, held)),
         "a term changed while it was copied out of the term arena's scratch region: a bug in antt, \
          please report it"
     );
 }
 
 /// Whether `t` is a scratch handle.
-fn is_scratch(t: TmId) -> bool {
+fn is_scratch(t: TmId) -> bol {
     t.index() >= antt_terms::syntax::SCRATCH
 }
 
@@ -107,7 +107,7 @@ impl<T: Copy + Eq + Hash, R: Copy + Eq + Hash> Runs<T, R> {
 
     /// What stands for `r`, given what stands for its entries: the first run met that holds the same.
     /// (A final run is not written again. It counts by what it holds: which items share a run turns on how they came into the session.)
-    fn stand_in(&mut self, (r, scratch): (R, bool), entries: impl Iterator<Item = T>) -> R {
+    fn stand_in(&mut self, (r, scratch): (R, bol), entries: impl Iterator<Item = T>) -> R {
         self.entries.clear();
         self.entries.extend(entries);
         let run = &self.entries[..];
@@ -133,27 +133,27 @@ impl<T: Copy + Eq + Hash, R: Copy + Eq + Hash> Runs<T, R> {
     }
 }
 
-/// Copies of the nodes that `roots` reach among the final nodes from `first` on, added now. So a task builds on what an earlier one kept as on nodes of its own.
+/// Copies of the nodes that `rots` reach among the final nodes from `first` on, added now. So a task builds on what an earlier one kept as on nodes of its own.
 /// No step is counted. `news`: the copies that have been made, by their nodes; those are not made again.
 pub(crate) fn copied_in(
     ts: &Terms,
     first: u32,
-    roots: &[TmId],
+    rots: &[TmId],
     news: &mut Map<TmId, TmId>,
 ) -> Vec<TmId> {
-    copies_of(ts, &to_copy_in(ts, first, roots, news), roots, news)
+    copies_of(ts, &to_copy_in(ts, first, rots, news), rots, news)
 }
 
 /// The nodes that [`copied_in`] copies, oldest first.
 pub(crate) fn to_copy_in(
     ts: &Terms,
     first: u32,
-    roots: &[TmId],
+    rots: &[TmId],
     news: &Map<TmId, TmId>,
 ) -> Vec<TmId> {
-    let (mut olds, mut met, mut todo) = (Vec::new(), Set::new(), roots.to_vec());
+    let (mut olds, mut met, mut todo) = (Vec::new(), Set::new(), rots.to_vec());
     while let Some(t) = todo.pop() {
-        // (no need to look below a node that is left out: its parts are older than `first` too, or were copied before it)
+        // (no need to lok below a node that is left out: its parts are older than `first` to, or were copied before it)
         if t.index() >= first && !news.contains_key(&t) && met.insert(t) {
             olds.push(t);
             ts.each_child(t, &mut |part| todo.push(part));
@@ -167,13 +167,13 @@ pub(crate) fn to_copy_in(
 pub(crate) fn copies_of(
     ts: &Terms,
     olds: &[TmId],
-    roots: &[TmId],
+    rots: &[TmId],
     news: &mut Map<TmId, TmId>,
 ) -> Vec<TmId> {
     for &old in olds {
         news.insert(old, copy_of(ts, old, news));
     }
-    (roots.iter().map(|t| news.get(t).copied().unwrap_or(*t))).collect()
+    (rots.iter().map(|t| news.get(t).copied().unwrap_or(*t))).collect()
 }
 
 /// A copy of the node `old`, over the copies of its parts that `news` has.
@@ -188,8 +188,8 @@ fn copy_of(ts: &Terms, old: TmId, news: &Map<TmId, TmId>) -> TmId {
 }
 
 /// The most entries that copies of `olds` can take in the tables of nodes, fields, level arguments, arguments.
-fn room_for_copies(ts: &Terms, olds: &[TmId]) -> [usize; 4] {
-    fn once<R: Copy + Eq + Hash>(met: &mut (Set<R>, usize), r: R, scratch: bool, len: usize) -> R {
+fn rom_for_copies(ts: &Terms, olds: &[TmId]) -> [usize; 4] {
+    fn once<R: Copy + Eq + Hash>(met: &mut (Set<R>, usize), r: R, scratch: bol, len: usize) -> R {
         met.1 += if scratch && met.0.insert(r) { len } else { 0 };
         r
     }
@@ -215,18 +215,18 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     };
     // which of them are reached, a bit for each that was written
     let mut kept = vec![0u64; ts.nodes_written().div_ceil(64)];
-    let (mut met, mut roots): (Vec<(TmId, u32)>, Vec<TmId>) = (Vec::new(), Vec::new());
+    let (mut met, mut rots): (Vec<(TmId, u32)>, Vec<TmId>) = (Vec::new(), Vec::new());
     let (mut args, mut fields, mut levels) = (Runs::new(), Runs::new(), Runs::new());
-    held.each_handle(&mut |t| roots.push(*t));
+    held.each_handle(&mut |t| rots.push(*t));
     // (`met` has each node with the number of the first handle that reaches it)
     let (mut all_new, mut an_eliminator, mut todo) = (true, false, Vec::new());
-    for (&handle, root) in roots.iter().zip(0..) {
+    for (&handle, rot) in rots.iter().zip(0..) {
         todo.push(handle);
         while let Some(t) = todo.pop() {
             match is_scratch(t).then(|| row(t)) {
                 Some(k) if kept[k / 64] >> (k % 64) & 1 == 0 => {
                     kept[k / 64] |= 1 << (k % 64);
-                    met.push((t, root));
+                    met.push((t, rot));
                     ts.each_child(t, &mut |c| todo.push(c));
                     an_eliminator |= matches!(ts.get(t), Tm::Elim(..));
                 }
@@ -235,8 +235,8 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
             }
         }
     }
-    // no room for them all: the arena's own refusal, raised before anything is written, so that one
-    // declaration too large for the arena does not fill it for those that follow
+    // no rom for them all: the arena's own refusal, raised before anything is written, so that one
+    // declaration to large for the arena does not fill it for those that follow
     let cap = ts.shared().capacity();
     let tables = [
         (ArenaTable::Nodes, cap.nodes),
@@ -246,14 +246,14 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     ];
     let full = |need: [usize; 4]| {
         let mut asked = tables.into_iter().zip(ts.final_lengths()).zip(need);
-        (asked.find(|(((_, room), have), need)| have + need > *room)).map(|it| it.0.0)
+        (asked.find(|(((_, rom), have), need)| have + need > *rom)).map(|it| it.0.0)
     };
     let refuse_if_full = |need| {
-        if let Some((table, room)) = full(need) {
+        if let Some((table, rom)) = full(need) {
             std::panic::panic_any(ResourceLimitExceeded {
                 resource: Resource::TermArena(ArenaFull::Table {
                     table,
-                    entries: room as u64,
+                    entries: rom as u64,
                 }),
                 bytes: 0,
                 limit: cap.nodes as u64,
@@ -276,9 +276,9 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
         Vec::from_iter(met.iter().map(|it| it.0)),
         vec![0; met.len()],
     );
-    for (t, root) in met {
+    for (t, rot) in met {
         let at = place_of_row(row(t)).expect("it was reached");
-        (olds[at], reached_from[at]) = (t, root);
+        (olds[at], reached_from[at]) = (t, rot);
     }
     // (a motive needs an eliminator, which is among these nodes unless an older node is reached)
     let apart = match an_eliminator || !all_new {
@@ -307,7 +307,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     }
     let none = (ts.args(&[]), ts.fields(&[]));
     let form = |node| with_its_parts(node, &|t| t, (|_| none.0, |_| none.1, |r| r));
-    for (at, (&old, &root)) in olds.iter().zip(&reached_from).enumerate() {
+    for (at, (&old, &rot)) in olds.iter().zip(&reached_from).enumerate() {
         let tm = |t: TmId| match is_scratch(t) {
             true => news[kept_place(t)],
             false => t,
@@ -321,7 +321,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
         let (run, fields_run) = runs_of(node);
         let entries = |r: Args| (0..r.len()).map(move |i| tm(ts.arg(r, i)));
         let named = |r: Fields| (0..r.len()).map(move |i| (ts.field(r, i).0, tm(ts.field(r, i).1)));
-        (root, form(node)).hash(&mut sum);
+        (rot, form(node)).hash(&mut sum);
         if let Some(r) = run {
             args.met += if r.is_scratch() { r.len() } else { 0 };
             entries(r).for_each(|it| it.hash(&mut sum));
@@ -330,7 +330,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
             named(r).for_each(|it| it.hash(&mut sum));
         }
         let same = |(its, other): (u32, Tm)| {
-            reached_from[its as usize] == root
+            reached_from[its as usize] == rot
                 && form(other) == form(node)
                 && run.is_none_or(|r| entries(r).eq(entries(runs_of(other).0.expect("one form"))))
                 && fields_run
@@ -338,7 +338,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
         };
         let stays = stays[at];
         let mut slot = (sum.finish() >> 32) as usize & (table.len() - 1);
-        let one = loop {
+        let one = lop {
             match table[slot].checked_sub(1) {
                 _ if stays => break None,
                 None => {
@@ -359,7 +359,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     drop(table);
     // the nodes that are their own stand-ins, in order, with their places
     let mut to_write: Vec<(u32, Tm)> = Vec::with_capacity(firsts.len());
-    // (counted above for every old node; the loop below must not count again)
+    // (counted above for every old node; the lop below must not count again)
     let counted = (args.met, fields.met);
     for (at, node) in firsts {
         let tm = |t: TmId| match is_scratch(t) {
@@ -385,7 +385,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     // (this counts a run for each node that names it; if that does not fit, each run is counted once, and that count decides)
     let mut need = [olds.len(), fields.met, levels.met, args.met];
     if full(need).is_some() {
-        need = room_for_copies(ts, &olds);
+        need = rom_for_copies(ts, &olds);
         refuse_if_full(need);
     }
     let turn = ts.one_turn();
@@ -428,7 +428,7 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
         }
         news[*at as usize] = ts.add(*node);
     }
-    // (the room was asked for by these counts, before anything was written)
+    // (the rom was asked for by these counts, before anything was written)
     assert!(
         (0..4).all(|k| ts.final_lengths()[k] <= start[k] + need[k]),
         "the copy out of the term arena's scratch region wrote more entries than were counted for \
@@ -478,17 +478,17 @@ fn copy_out(globals: &Globals, scratch: &ScratchRegion<'_>, held: &mut dyn Handl
     // (and the handles rewritten are those that were collected, in their order)
     let (mut listed, mut alike) = (0, true);
     held.each_handle(&mut |t| {
-        alike &= roots.get(listed) == Some(t);
+        alike &= rots.get(listed) == Some(t);
         listed += 1;
         if alike {
             *t = copy_of(*t).expect("shown when the handles were collected");
         }
     });
     assert!(
-        alike && listed == roots.len(),
+        alike && listed == rots.len(),
         "a task's result gave a different list of the terms that it holds when it was asked a second time ({} terms, \
          then {listed}): a bug in antt's elaborator (an `each_handle`), please report it",
-        roots.len()
+        rots.len()
     );
     held.rekey(&moved);
 }
@@ -537,7 +537,7 @@ fn bodies_of_motives(globals: &Globals, olds: &[TmId]) -> crate::hash::Set<TmId>
 }
 
 /// The tree of every handle of `held`, in its order.
-fn root_trees(globals: &Globals, held: &mut dyn Handles) -> Vec<TreeDigest> {
+fn rot_trees(globals: &Globals, held: &mut dyn Handles) -> Vec<TreeDigest> {
     let names = ByNumber(globals);
     let mut walk = Walk::over(globals.terms(), &names, &unrenamed);
     let mut trees = Vec::new();
@@ -635,7 +635,7 @@ impl Handles for TmId {
 // arena; and types of five files whose type definitions a test below holds to naming no other.
 hold_no_handle!(
     (),
-    bool,
+    bol,
     u32,
     u64,
     usize,
@@ -686,7 +686,7 @@ impl Handles for std::sync::Arc<[antt_text::copy::Position]> {
                 Position::Explicit => {}
                 Position::Implicit { name, told_by } => {
                     let antt_text::show::ImplicitName { name, instance } = name;
-                    let _: (&std::sync::Arc<str>, &bool, u64) = (name, instance, told_by.bits());
+                    let _: (&std::sync::Arc<str>, &bol, u64) = (name, instance, told_by.bits());
                 }
             }
         }
@@ -776,7 +776,7 @@ each_field!(crate::elab::ContextNames {
     variables,
     unnameable,
     helpers,
-    too_large,
+    to_large,
     written_elsewhere,
     parts
 });
@@ -788,7 +788,7 @@ each_field!(crate::elab::shown_helpers::Helper {
 });
 // Each pair is a level and a name, so the list holds no term.
 hold_no_handle!(crate::elab::Few<u32>);
-hold_no_handle!(crate::elab::Few<(u32, String, bool)>);
+hold_no_handle!(crate::elab::Few<(u32, String, bol)>);
 hold_no_handle!(crate::elab::Few<(u32, antt_text::copy::PartOf)>);
 hold_no_handle!(std::sync::Arc<[antt_text::copy::Found]>);
 each_field!(crate::elab::NfSpec {
@@ -923,7 +923,7 @@ each_plain_variant!(crate::elab::InfoKind {
     HeadAtItsUse,
     Computed,
     NormalForm,
-    NormalFormButForProofs,
+    NormalFormButForProfs,
     NoNormalForm
 });
 each_plain_variant!(crate::elab::LevelKind {
@@ -933,7 +933,7 @@ each_plain_variant!(crate::elab::LevelKind {
     Prf
 });
 /// (Written out, so that a variant that is added, or one that comes to carry something else, does not compile until someone has
-/// looked at whether it holds a term. `Told` is a set of positions of the telescope: plain data, and it must stay so.)
+/// loked at whether it holds a term. `Told` is a set of positions of the telescope: plain data, and it must stay so.)
 impl Handles for crate::elab::determined::How {
     fn each_handle(&mut self, _: &mut dyn FnMut(&mut TmId)) {
         use crate::elab::determined::{How, Told};
@@ -999,7 +999,7 @@ mod tests {
     use antt_terms::level::Level;
     use antt_terms::syntax::{ConRef, DefId, Ix, LevelArgs, RecordId, SortRef, Terms, Tm};
 
-    /// Roots, and a map keyed on handles.
+    /// Rots, and a map keyed on handles.
     struct Keyed(Vec<TmId>, Map<TmId, u32>);
     impl Handles for Keyed {
         fn each_handle(&mut self, f: &mut dyn FnMut(&mut TmId)) {
@@ -1222,27 +1222,27 @@ mod tests {
                 nodes.push(ts.add(tm));
             }
             // some of them, some twice
-            let mut roots: Vec<TmId> = (0..below(6)).map(|_| nodes[below(nodes.len())]).collect();
-            let trees = |roots: &[TmId]| -> Vec<TreeDigest> {
+            let mut rots: Vec<TmId> = (0..below(6)).map(|_| nodes[below(nodes.len())]).collect();
+            let trees = |rots: &[TmId]| -> Vec<TreeDigest> {
                 let names = ByNumber(&g);
                 let mut walk = Walk::over(ts, &names, &unrenamed);
-                roots.iter().map(|t| walk.term(*t)).collect()
+                rots.iter().map(|t| walk.term(*t)).collect()
             };
-            let before = trees(&roots);
-            keep_only_audited(&g, since, &mut roots, round % 2 == 0);
-            assert_eq!(before, trees(&roots), "round {round}");
-            // what the roots reach of the new nodes is all that was written, and no two that one root is the first to reach are equal
+            let before = trees(&rots);
+            keep_only_audited(&g, since, &mut rots, round % 2 == 0);
+            assert_eq!(before, trees(&rots), "round {round}");
+            // what the rots reach of the new nodes is all that was written, and no two that one rot is the first to reach are equal
             let mut reached = crate::hash::Set::<TmId>::default();
             let mut todo: Vec<(TmId, usize)> =
-                roots.iter().copied().zip(0..roots.len()).rev().collect();
+                rots.iter().copied().zip(0..rots.len()).rev().collect();
             let mut held = crate::hash::Set::<(usize, Tm)>::default();
-            while let Some((t, root)) = todo.pop() {
+            while let Some((t, rot)) = todo.pop() {
                 if t.index() as usize >= start[0] && reached.insert(t) {
                     assert!(
-                        held.insert((root, ts.get(t))),
+                        held.insert((rot, ts.get(t))),
                         "round {round}: {t:?} is there twice"
                     );
-                    todo.extend(ts.children(t).into_iter().map(|c| (c, root)));
+                    todo.extend(ts.children(t).into_iter().map(|c| (c, rot)));
                 }
             }
             assert_eq!(ts.final_lengths()[0], start[0] + reached.len());
@@ -1258,37 +1258,37 @@ mod tests {
         let (first, second) = (run(), run());
         let since = ts.scratch();
         let over = |run| ts.add(Tm::Def(DefId(0), run));
-        let mut roots = vec![ts.add(Tm::App(over(first), over(second)))];
-        keep_only_audited(&g, since, &mut roots, true);
-        let parts = ts.children(roots[0]);
+        let mut rots = vec![ts.add(Tm::App(over(first), over(second)))];
+        keep_only_audited(&g, since, &mut rots, true);
+        let parts = ts.children(rots[0]);
         assert_eq!(parts[0], parts[1]);
     }
 
-    /// A run that several nodes name takes its room once. Equal runs take it each, and a refusal for room leaves nothing behind.
+    /// A run that several nodes name takes its rom once. Equal runs take it each, and a refusal for rom leaves nothing behind.
     #[test]
-    fn the_room_for_a_run_is_asked_once_however_many_nodes_name_it() {
+    fn the_rom_for_a_run_is_asked_once_however_many_nodes_name_it() {
         use antt_terms::{store::Limits, syntax::ArenaCapacity};
         for one_run in [true, false] {
-            let room = ArenaCapacity {
+            let rom = ArenaCapacity {
                 runs: 1 << 13,
                 ..ArenaCapacity::with_nodes(1 << 16)
             };
-            let limits = Limits::on(antt_terms::StackBudget::UNLIMITED).with_arena(room);
+            let limits = Limits::on(antt_terms::StackBudget::UNLIMITED).with_arena(rom);
             let g = Globals::with_limits(limits);
             let ts = g.terms();
             let levels = [1, 2].map(|n| ts.level(Level::constant(n)));
-            // (it leaves room for seven entries)
-            let older = ts.level_args(&vec![levels[0]; room.runs - ts.final_lengths()[2] - 7]);
+            // (it leaves rom for seven entries)
+            let older = ts.level_args(&vec![levels[0]; rom.runs - ts.final_lengths()[2] - 7]);
             let (start, since) = (ts.final_lengths(), ts.scratch());
             let first = ts.level_args(&levels);
             let run = |k| match one_run || k == 0 {
                 true => first,
                 false => ts.level_args(&levels),
             };
-            let mut roots = Vec::from_iter((0..4).map(|k| ts.add(Tm::Def(DefId(k), run(k)))));
-            roots.push(ts.add(Tm::Def(DefId(4), older)));
+            let mut rots = Vec::from_iter((0..4).map(|k| ts.add(Tm::Def(DefId(k), run(k)))));
+            rots.push(ts.add(Tm::Def(DefId(4), older)));
             let kept = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                keep_only_audited(&g, since, &mut roots, false)
+                keep_only_audited(&g, since, &mut rots, false)
             }));
             assert_eq!(kept.is_ok(), one_run);
             assert_eq!(ts.final_lengths() == start, !one_run);
@@ -1309,9 +1309,9 @@ mod tests {
             let before = g.data(sort.data).expect("declared").nparams();
             (0..before + 2).fold(elim, |head, _| ts.add(Tm::App(head, lam())))
         };
-        let mut roots = vec![ts.add(Tm::The(applied(), applied())), applied()];
-        keep_only_audited(&g, since, &mut roots, true);
-        let both = ts.children(roots[0]);
+        let mut rots = vec![ts.add(Tm::The(applied(), applied())), applied()];
+        keep_only_audited(&g, since, &mut rots, true);
+        let both = ts.children(rots[0]);
         let case_and_motive = |t: TmId| {
             let body = |lam| ts.children(lam)[0];
             let (head, case) = (ts.children(t)[0], ts.children(t)[1]);
@@ -1321,12 +1321,12 @@ mod tests {
             (case_and_motive(both[0]), case_and_motive(both[1]));
         assert_eq!(case1, case2);
         assert!(motive1 != motive2 && motive1 != case1 && motive2 != case1);
-        assert_ne!(case1, case_and_motive(roots[1]).0);
+        assert_ne!(case1, case_and_motive(rots[1]).0);
     }
 
     thread_local! {
         /// While set, [`spoiled`] swaps the two parts of every application that is copied.
-        static SPOILS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        static SPOILS: std::cell::Cell<bol> = const { std::cell::Cell::new(false) };
     }
 
     /// The node that `copy_out` is about to write, or, for the test below, a wrong one in its place.
@@ -1346,16 +1346,16 @@ mod tests {
             .expect("a panic with words")
     }
 
-    /// The copy is held to its original without the audit too, as in a build without debug assertions.
+    /// The copy is held to its original without the audit to, as in a build without debug assertions.
     #[test]
     fn a_copy_with_two_parts_exchanged_is_caught_without_the_audit() {
         let g = Globals::on(antt_terms::StackBudget::UNLIMITED);
         let ts = g.terms();
         let since = ts.scratch();
         let (f, x) = (ts.add(Tm::Var(Ix(0))), ts.add(Tm::Var(Ix(1))));
-        let mut roots = vec![ts.add(Tm::App(f, x))];
+        let mut rots = vec![ts.add(Tm::App(f, x))];
         SPOILS.set(true);
-        let said = panic_of(|| keep_only_audited(&g, since, &mut roots, false));
+        let said = panic_of(|| keep_only_audited(&g, since, &mut rots, false));
         SPOILS.set(false);
         assert!(
             said.starts_with("a term changed while it was copied"),
@@ -1364,7 +1364,7 @@ mod tests {
     }
 
     /// A value that lists its two handles the other way round every second time that it is asked.
-    struct Fickle([TmId; 2], bool);
+    struct Fickle([TmId; 2], bol);
     impl Handles for Fickle {
         fn each_handle(&mut self, f: &mut dyn FnMut(&mut TmId)) {
             self.1 = !self.1;
@@ -1392,12 +1392,12 @@ mod tests {
             let (g, sort, con, record) = session();
             let ts = g.terms();
             let since = ts.scratch();
-            let mut roots = every_form(ts, sort, con, record);
-            let before: Vec<String> = roots.iter().map(|&t| spell(ts, t)).collect();
+            let mut rots = every_form(ts, sort, con, record);
+            let before: Vec<String> = rots.iter().map(|&t| spell(ts, t)).collect();
             // (every form of `Tm` but the literal, which needs a bound extension: a leaf, copied as it is)
             assert_eq!(before.len(), 50);
-            keep_only_audited(&g, since, &mut roots, audit);
-            let after: Vec<String> = roots.iter().map(|&t| spell(ts, t)).collect();
+            keep_only_audited(&g, since, &mut rots, audit);
+            let after: Vec<String> = rots.iter().map(|&t| spell(ts, t)).collect();
             assert_eq!(before, after);
         }
     }
@@ -1445,7 +1445,7 @@ mod tests {
             let mut keys: Vec<(TmId, u32)> = held.1.into_sorted().collect();
             keys.sort_by_key(|&(_, n)| n);
             assert_eq!(keys, vec![(a, 1), (older, 3)]);
-            // three nodes are kept, where the final tables stood when the task began
+            // three nodes are kept, where the final tables stod when the task began
             assert_eq!(ts.len(), start + 3);
             // and a handle of what was dropped names nothing
             let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ts.get(junk)));
@@ -1515,18 +1515,18 @@ mod tests {
     }
 
     /// The first line of `text`, a source file, by which one of its types could come to hold a term
-    /// handle unseen, if any; and the type definitions looked at. A definition may name plain data,
+    /// handle unseen, if any; and the type definitions loked at. A definition may name plain data,
     /// types of the six files below, those of the files under `matter/`, and three types without a handle, two of the kernel's and the breaker of lines'; and since a name
     /// imported for the whole file could stand in a definition without its path, few may be.
     fn first_offense(text: &str) -> (Option<&str>, Vec<&str>) {
         const MAY_BE_NAMED: [&str; 26] = [
             // (its terms are places in a task's bytes)
             "antt_tree::call::Datum",
-            // (the container alone: what stands in its brackets is looked at like any other name)
+            // (the container alone: what stands in its brackets is loked at like any other name)
             "crate::hash::Map",
             "crate::report::",
             "crate::message::",
-            // (its own types are looked at below; those of the files under it are held by the compiler: `matter::Datum`. What a tactic's crate declares, behind
+            // (its own types are loked at below; those of the files under it are held by the compiler: `matter::Datum`. What a tactic's crate declares, behind
             // `Box<dyn matter::OfATactic>`, is seen by neither: plug-ins are trusted)
             "crate::matter::reason::",
             "crate::matter::clauses::",
@@ -1538,7 +1538,7 @@ mod tests {
             "antt_text::show::Node",
             "antt_text::show::Mounts",
             // (three numbers)
-            "antt_text::show::Room",
+            "antt_text::show::Rom",
             "std::borrow::Cow",
             "std::sync::Arc",
             "std::sync::OnceLock",
@@ -1629,10 +1629,10 @@ mod tests {
         ] {
             assert!(
                 seen.contains(&vouched_for),
-                "{vouched_for} was not looked at"
+                "{vouched_for} was not loked at"
             );
         }
-        // and the look sees what it is for
+        // and the lok sees what it is for
         for bad in [
             "pub struct X {\n    t: antt_terms::syntax::TmId,\n}\n",
             "pub(crate) enum X {\n    A(crate::elab::NfJob),\n}\n",

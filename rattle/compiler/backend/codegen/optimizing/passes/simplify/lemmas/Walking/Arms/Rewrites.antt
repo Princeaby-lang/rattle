@@ -44,7 +44,7 @@ from Rattle.walk_theory.specs.Lemmas.Whole use lines_Code
 from Rattle.walk_theory.specs.Renames use on_addr, on_operand
 from Rattle.walk_theory.specs.Walked use writes
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -64,7 +64,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (small : i < S.a.graph.norder)
   not_nop₁ e = no_IsNop (ap line_inst e)
 
   near₁ : block_at S i < S.f.nblocks
-  near₁ = ready.ssa.1.tree.rooted.inside i small
+  near₁ = ready.ssa.1.tree.roted.inside i small
 
   code₁ :
       (c₀ : Code) × (get_elem? (source_of S).blocks (block_at S i) ≡ some c₀)
@@ -73,7 +73,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (small : i < S.a.graph.norder)
 
   row_len₁ : k < (block_row S.f (block_at S i)).insts.len
   row_len₁ =
-      let code = has_code S.f S.roles ready.good (block_at S i) near₁ in
+      let code = has_code S.f S.roles ready.god (block_at S i) near₁ in
       let run = (block_row S.f (block_at S i)).insts in
       let in_lines = row_in (block_lines (source_of S) (block_at S i)) k (plain x) row in
       let short : length (block_lines (source_of S) (block_at S i)) ≤ run.len =
@@ -88,7 +88,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (small : i < S.a.graph.norder)
         has-mem (order_in S) (block_at S i) (Listed-has S ready (block_Listed S ready i small)) in
       let e : line_at S.f S.roles (block_at S i) k ≡ plain x =
         row_Line (source_of S) (join_of S) (order_in S) (parent_raw S) (block_at S i) code₁.0 inside
-          code₁.1 k _ (plain x) (line_at_lem S.f S.roles ready.good (block_at S i) k near₁ row_len₁)
+          code₁.1 k _ (plain x) (line_at_lem S.f S.roles ready.god (block_at S i) k near₁ row_len₁)
           code₁.2 in
       elim op [
         | inl st ↦ no_move _ _ (ap line_inst (sym e ∙ st.1.2))
@@ -203,7 +203,7 @@ stores_at S ready i k w w' g small A wd a v ok ok' row St whole =
 
 copies_at :
     (S : Setting) (ready : Ready S) (i k : ℕ) (w w' : Walker) (g : Point)
-    (small : i < S.a.graph.norder) (A : At S i k w g) (d a : Addr) (c : ℕ) (apart : Bool)
+    (small : i < S.a.graph.norder) (A : At S i k w g) (d a : Addr) (c : ℕ) (apart : Bol)
     → WalkOk w
     → WalkOk w'
     → get_elem? (block_lines (source_of S) (block_at S i)) k ≡ some (plain (Inst.Copy d a c apart))
@@ -371,7 +371,7 @@ store_parts w₀ a₀ v₀ (Inst.Copy a0 a1 a2 a3) = (w₀, a₀, v₀)
 store_parts w₀ a₀ v₀ (Inst.Bulk a0 a1 a2 a3) = (w₀, a₀, v₀)
 store_parts w₀ a₀ v₀ (Inst.Call a0 a1 a2) = (w₀, a₀, v₀)
 
-abbrev copy_parts : Addr → Addr → ℕ → Bool → Inst → Addr × Addr × ℕ × Bool
+abbrev copy_parts : Addr → Addr → ℕ → Bol → Inst → Addr × Addr × ℕ × Bol
 copy_parts d₀ a₀ c₀ p₀ (Inst.Copy d a c p) = (d, a, c, p)
 copy_parts d₀ a₀ c₀ p₀ (Inst.Bulk d a x most) = (d₀, a₀, c₀, p₀)
 copy_parts d₀ a₀ c₀ p₀ Inst.Nop = (d₀, a₀, c₀, p₀)
@@ -469,7 +469,7 @@ Stores-as w w' wd a v ok ok' St S i k g (Inst.Call a0 a1 a2) o ready small A row
     absurd (omega (ap the_tag rn.1))
 
 -- and for a copy
-pub copies_as : (w w' : Walker) (d a : Addr) (c : ℕ) (apart : Bool)
+pub copies_as : (w w' : Walker) (d a : Addr) (c : ℕ) (apart : Bol)
     → WalkOk w
     → WalkOk w'
     → StoresAnew w w' (CopyHas d a) (CopyLike d a c apart)
@@ -478,7 +478,7 @@ copies_as w w' d a c apart ok ok' St S i k g (Inst.Copy a0 a1 a2 a3) o ready sma
     let e = ap (copy_parts d a c apart) rn.0 in
     copies_at S ready i k w w' g small A a0 a1 a2 a3 ok ok' row
       (subst
-        (λ (p : Addr × Addr × ℕ × Bool).
+        (λ (p : Addr × Addr × ℕ × Bol).
           StoresAnew w w' (CopyHas p.0 p.1) (CopyLike p.0 p.1 p.2 p.3))
         e St)
       whole

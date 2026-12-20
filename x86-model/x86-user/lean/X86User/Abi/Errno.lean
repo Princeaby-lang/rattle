@@ -40,7 +40,7 @@ abbrev ETIMEDOUT : Errno := 110
 
 abbrev MAX_ERRNO : Errno := 4095
 
-abbrev validErrno (number : Errno) : Bool := 0 <ᵇ number && number ≤ᵇ MAX_ERRNO
+abbrev validErrno (number : Errno) : Bol := 0 <ᵇ number && number ≤ᵇ MAX_ERRNO
 
 /-! Results of a call that a signal cuts short. It starts again if no handler runs. -/
 

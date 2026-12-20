@@ -8,7 +8,7 @@ from RattleDenotation.Operations use atomic, plain, wait
 from RattleFunction.Agreement use Encodes, IsPublic, has_byte, is_real
 from RattleFunction.Operations use IsShared, number
 from RattleFunction.Processor use Processor, Setting, atomic, reads
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Bytes use Bytes, Range, in_range, range
 from RattleLanguage.MemoryOp use find_exposed
 from RattleLanguage.Value use BlockId, Pointer, Provenance
@@ -19,43 +19,43 @@ from RattleMemory.Memory use Block, Memory, ThreadId, cast_pointer, exposes, fin
 from RattleThreads.Buffers use Buffered, Covers, Patch, patched
 from RattleThreads.Build use Build, Region, setting_of
 from RattleThreads.Machine use word_at
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Landing.Laws use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Landing.Laws use
     Lands, held_is_plain, lands_reshaped, lands_waited, lands_woken, new_write_is_missed,
     others_still_miss
-from RattleThreads.Proofs.Landing.Ledger use
+from RattleThreads.Profs.Landing.Ledger use
     Appends, HoldsNothing, IsPlaced, MeansAt, Misses, atomic_at, covers, location_at
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Actions use core_rebuffered
-from RattleThreads.Proofs.Sharing.Aside use aside_along
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Actions use core_rebuffered
+from RattleThreads.Profs.Sharing.Aside use aside_along
+from RattleThreads.Profs.Sharing.Blocks use
     KeepsReal, becomes_real, block_at, block_found_at, real_at, shape_has
-from RattleThreads.Proofs.Sharing.Effect use
+from RattleThreads.Profs.Sharing.Effect use
     IsTaken, holds_access, holds_write, is_rewritten, is_untouched, others_stay
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Invariant use
     Global, HasBytes, Shared, ghost_of, global_of, ledger_of, touches, writes_to
-from RattleThreads.Proofs.Sharing.Rights use
+from RattleThreads.Profs.Sharing.Rights use
     loader_holds, reads_alone, storer_holds, writable_is_inside, writes_alone
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Space use
     byte_is_mapped, byte_is_not_aside, mapped_bounds, space_reshaped
-from RattleThreads.Proofs.Sharing.Sync use
+from RattleThreads.Profs.Sharing.Sync use
     Away, acquire, assigned_elsewhere, quiet_effect, release, released, same_settled
-from RattleThreads.Proofs.Sharing.Words use
+from RattleThreads.Profs.Sharing.Words use
     Aims, aimed_has, alike_encodes, load_aimed, load_aims, rewritten, rewritten_alike,
     rewritten_byte, rewritten_exposed, rewritten_replaces, wait_loads, word_in, word_in_at
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.SharingLaws use
     Agrees, HasAlone, IsDefined, Local, OnceRenewed, Performs, ReadsAlone, Whole, WritesAlone,
     cache_of
 from RattleThreads.Runs use is_buffered
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 found_block_passes :
-    (test : Block → Bool) (first : BlockId) (memory : Memory) (id : BlockId) (block : Block)
+    (test : Block → Bol) (first : BlockId) (memory : Memory) (id : BlockId) (block : Block)
     → find_block test first memory ≡ some (id, block)
     → (index : ℕ) × (id ≡ first + index)
       × (get_elem? memory index ≡ some block)
@@ -229,13 +229,13 @@ mod _ {processor : Processor} (build : Build processor) where
         in_place = aimed_has aims real;
       }
 
-      abbrev pub IsClear : (is_write : Bool) → Type 0
+      abbrev pub IsClear : (is_write : Bol) → Type 0
       IsClear is_write =
           (other : ThreadId) (it : History.Access)
           → (ledger_of build g).Held other it
           → conflict it (atomic_at (location_at block part) is_write) ≡ false
 
-      mod _ (is_write : Bool) (clear : IsClear is_write) (address : ℕ)
+      mod _ (is_write : Bol) (clear : IsClear is_write) (address : ℕ)
           (inside : in_range part address ≡ true) where
         held_only_reads : (other : ThreadId) (it : History.Access)
             → (ledger_of build g).Held other it
@@ -480,7 +480,7 @@ mod _ {processor : Processor} (build : Build processor) where
             holds_nothing = away.holds_nothing;
           }
 
-    pub shared_on_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool)
+    pub shared_on_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol)
         → IsShared own.memory pointer
         → IsDefined build whole id (wait pointer expected has_timeout)
         → (world : World) × Performs build whole id (wait pointer expected has_timeout) tt world

@@ -118,7 +118,7 @@ impl<'a, 'g, 'v> Teller<'_, 'a, 'g, 'v> {
         let mut defined = Vec::new();
         for l in (it.own[1]..here.levels.len() as u32).map(|l| level(&l)) {
             let value = cx.k.value(self.st, depth - 1 - l.0);
-            let ty = cx.k.lookup(self.st, depth - 1 - l.0).expect("in scope").ty;
+            let ty = cx.k.lokup(self.st, depth - 1 - l.0).expect("in scope").ty;
             if it.named.iter().map(level).any(|it| it == l) {
                 cx.the_text_writes(value, WrittenAs::Name(l), None);
             } else if is_written(&l) {
@@ -150,7 +150,7 @@ impl<'a, 'g, 'v> Teller<'_, 'a, 'g, 'v> {
         let arguments = it.arguments.iter().flatten();
         let arguments = Vec::from_iter(arguments.map(|(x, is)| (name(*x), is.as_ref().map(level))));
         let so_named = |l: Lvl| {
-            let name = cx.k.lookup(self.st, depth - 1 - l.0)?.name;
+            let name = cx.k.lokup(self.st, depth - 1 - l.0)?.name;
             arguments.iter().any(|it| it.0 == name).then_some((l, name))
         };
         let live = own
@@ -356,7 +356,7 @@ impl<'a, 'g, 'v> Teller<'_, 'a, 'g, 'v> {
 
     /// The `elim` at this place. Several nodes may share a place (in a `do` block, or in a host's tree): then the smallest that holds the text in hand is taken.
     /// With `around`, that text itself does not count as holding it.
-    fn form_at(&mut self, at: Place, around: bool) -> Option<crate::ast::TmRef> {
+    fn form_at(&mut self, at: Place, around: bol) -> Option<crate::ast::TmRef> {
         use antt_tree::syntax::{Tm as Text, TmId as Node};
         let (tree, in_hand) = (self.tree, self.in_hand);
         let placed = |&e: &Node| matches!(tree[e], Text::Elim { .. }) && tree.at(e) == at;

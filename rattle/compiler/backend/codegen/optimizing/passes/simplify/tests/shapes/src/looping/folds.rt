@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Folds by `max` over a few floats, tests for a NaN, loops over digits, short searches and
+//! Folds by `max` over a few floats, tests for a NaN, lops over digits, short searches and
 //! lines of arms that cost nothing.
 
 use crate::lines::{
-    at, bin, branch, done, jump, load, local, loops, open, selects, set, store, words,
+    at, bin, branch, done, jump, load, local, lops, open, selects, set, store, words,
 };
 use crate::{Run, floats};
 use ids::{Class, FnId, Label};
@@ -52,7 +52,7 @@ fn keep(f: &mut Func, from: Label, kept: Reg, x: Reg, low: Reg, high: Reg) -> La
 }
 
 /// For each row of a list, the greatest of 0 and three floats. With `ends`, a row may be shorter.
-fn greatest_of_rows(f: &mut Func, ends: bool) {
+fn greatest_of_rows(f: &mut Func, ends: bol) {
     let entry = open(f, 3);
     let (most, x) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
     let (count, place) = (local(f), local(f));
@@ -99,7 +99,7 @@ fn nan_tests(f: &Func) -> u32 {
 }
 
 /// What `max` or `min` writes for 0 and a float, with 0 as the side that is kept or the other.
-fn beside_zero(f: &mut Func, greater: bool, keeps_zero: bool) {
+fn beside_zero(f: &mut Func, greater: bol, keeps_zero: bol) {
     let entry = open(f, 1);
     let (zero, x) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
     set(f, zero, imm(0));
@@ -144,7 +144,7 @@ fn item(nth: Reg) -> Addr {
 }
 
 /// For each row of a list, the place of the least of floats 0, 2, 3 and 4, as one number or as two.
-fn places_of_rows(f: &mut Func, two: bool) {
+fn places_of_rows(f: &mut Func, two: bol) {
     let entry = open(f, 2);
     let (least, x) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
     let (count, first, second) = (local(f), local(f), local(f));
@@ -183,7 +183,7 @@ fn places_of_rows(f: &mut Func, two: bool) {
     done(f, exit);
 }
 
-fn loads_by_index(f: &Func) -> bool {
+fn loads_by_index(f: &Func) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Load {
             addr:
@@ -249,7 +249,7 @@ fn divide(f: &mut Func, dst: Reg, lhs: Operand, rhs: Operand) {
 }
 
 /// Ten turns that call, each with a tenth of the last turn's number, which `divides` a word or not.
-fn digits(f: &mut Func, divides: bool) {
+fn digits(f: &mut Func, divides: bol) {
     let entry = open(f, 2);
     let (by, part) = (local(f), local(f));
     let (body, exit) = (build::label(f), build::label(f));
@@ -274,7 +274,7 @@ fn digits(f: &mut Func, divides: bool) {
     done(f, exit);
 }
 
-/// Six turns that each hold a loop, whose length a quotient by the turn's number gives.
+/// Six turns that each hold a lop, whose length a quotient by the turn's number gives.
 fn bars(f: &mut Func) {
     let entry = open(f, 2);
     let (by, left) = (local(f), local(f));
@@ -296,7 +296,7 @@ fn bars(f: &mut Func) {
     done(f, exit);
 }
 
-/// A loop that only calls.
+/// A lop that only calls.
 fn calls(f: &mut Func, turns: u64) {
     let entry = open(f, 1);
     let count = local(f);
@@ -319,14 +319,14 @@ fn calls(f: &mut Func, turns: u64) {
 fn unrolled_digits(r: &mut Run) {
     for (turns, left) in [(8, 0), (9, 1)] {
         calls(&mut r.f, turns);
-        assert!(loops(r.simplified(true)) == left);
+        assert!(lops(r.simplified(true)) == left);
     }
     bars(&mut r.f);
-    assert!(loops(r.simplified(true)) == 6);
+    assert!(lops(r.simplified(true)) == 6);
     digits(&mut r.f, true);
-    assert!(loops(r.simplified(true)) == 0);
+    assert!(lops(r.simplified(true)) == 0);
     digits(&mut r.f, false);
-    assert!(loops(r.simplified(true)) == 1);
+    assert!(lops(r.simplified(true)) == 1);
 }
 
 /// For each row of a list, the address of the least of its first word and `turns` words elsewhere.
@@ -360,7 +360,7 @@ fn least_by_address(f: &mut Func, turns: Operand) {
     done(f, exit);
 }
 
-fn is_chosen(f: &Func, place: Reg) -> bool {
+fn is_chosen(f: &Func, place: Reg) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Select { dst, .. } = f.insts[k] {
             if dst.id == place.id {
@@ -371,7 +371,7 @@ fn is_chosen(f: &Func, place: Reg) -> bool {
     false
 }
 
-fn loads_by_choice(f: &Func) -> bool {
+fn loads_by_choice(f: &Func) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Load {
             addr:
@@ -400,7 +400,7 @@ fn unrolled_searches(r: &mut Run) {
 }
 
 /// A choice by a bit between arms of three lines and two, which start with the same two or not.
-fn stepped(f: &mut Func, shares: bool) {
+fn stepped(f: &mut Func, shares: bol) {
     let entry = open(f, 2);
     let (bit, next) = (local(f), local(f));
     let (set_arm, clear_arm, merge) = (build::label(f), build::label(f), build::label(f));
@@ -426,9 +426,9 @@ fn stepped(f: &mut Func, shares: bool) {
     done(f, merge);
 }
 
-/// A loop that stores `op` of the magnitude of a float and itself where it is below another, or
+/// A lop that stores `op` of the magnitude of a float and itself where it is below another, or
 /// with `numbers` where it is no NaN.
-fn magnitudes(f: &mut Func, op: FloatOp, numbers: bool) {
+fn magnitudes(f: &mut Func, op: FloatOp, numbers: bol) {
     let entry = open(f, 2);
     let (x, y) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
     let (size, bits) = (build::fresh(f, Class::Float), local(f));

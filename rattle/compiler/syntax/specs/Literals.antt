@@ -10,15 +10,15 @@ from Rattle.syntax.specs.Tokens use after_letters, hash_count, is_quote
 from RattleLemmas.Lists use get_or_zero, prefix_length, slice
 from RattleLemmas.Options use and_then
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Option use Option, get_or, map, none as None, some as Some
 
 -- A suffix may be empty. A float's digits, and quoted text, stay as they are written.
 pub data Value : Type 0 where
-  bool : Bool → Value
+  bol : Bol → Value
   integer : ℕ → (suffix : Text) → Value
   float : (digits suffix : Text) → Value
   byte : ℕ → Value
@@ -32,7 +32,7 @@ digit_value it =
     else if is_between b'A' b'F' it then it - b'A' + 10
     else 16
 
-abbrev pub is_digit_in : (radix it : ℕ) → Bool
+abbrev pub is_digit_in : (radix it : ℕ) → Bol
 is_digit_in radix it = it == b'_' || ltb (digit_value it) radix
 
 unfoldable pub digits_end : Text → (start radix : ℕ) → ℕ
@@ -60,7 +60,7 @@ abbrev pub fraction_end : Text → (start : ℕ) → ℕ
 fraction_end token start =
     if get_or_zero token start == b'.' then digits_end token (start + 1) 10 else start
 
-abbrev pub is_underscore : ℕ → Bool
+abbrev pub is_underscore : ℕ → Bol
 is_underscore it = it == b'_'
 
 unfoldable pub underscores_end : Text → (start : ℕ) → ℕ
@@ -122,8 +122,8 @@ unfoldable pub literal_value : (token : Text) → Option Value
 literal_value token =
     let at = get_or_zero token in
     let quoted_from = λ (start : ℕ). slice token start (length token - 1) in
-    if at 0 == b't' then Some (bool true)
-    else if at 0 == b'f' then Some (bool false)
+    if at 0 == b't' then Some (bol true)
+    else if at 0 == b'f' then Some (bol false)
     else if at 0 == 0x22 then Some (string (quoted_from 1))
     else if at 0 == 0x27 then Some (char (quoted_from 1))
     else if at 0 == b'r' then map (λ text. string (from_raw text)) (raw_text token)

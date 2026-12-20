@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Choosing one of two values, and hiding a value from the optimizer.
+-- Chosing one of two values, and hiding a value from the optimizer.
 
 from Prim.Native.Nat use ℕ, ◌≤◌
 use Rattle.mid.specs.Graph as Mid
@@ -19,18 +19,18 @@ from Rattle.o3_tracking.specs.Known use IsSettled, Known, Run, Scope, Shows, thi
 from Rattle.o3_tracking.specs.Shared.Loans use AreHidden, Loans
 from Rattle.o3_tracking.specs.Statements use Facts, Passes, Steps, run_reserved
 from Rattle.o3_tracking.specs.Within use Finds, IsMore, Lasts, Taken
-from RattleDenotation.Context use Action, Context, as_bool, gives, has_type
+from RattleDenotation.Context use Action, Context, as_bol, gives, has_type
 from RattleDenotation.Denotation use Flow, finish_with, run_action
 from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleLanguage.Options use bind, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Intrinsic, Local, Ty
-from RattleLanguage.Value use Value, bool
+from RattleLanguage.Value use Value, bol
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -108,11 +108,11 @@ mod _ (context : Context) (locals : Locals) (ty : Ty) (condition first second : 
   abbrev pub IsChoice : Option Action → Type 0
   IsChoice action =
       (action ≡ none)
-      ⊎ ((flag : Bool) × (bind (read context locals condition) as_bool ≡ some flag)
+      ⊎ ((flag : Bol) × (bind (read context locals condition) as_bol ≡ some flag)
           × (action ≡ evaluate context locals (Mir.operand (cond flag first second))))
 
-  if_typed : (is_typed flag : Bool) (a b : Value)
-      → read context locals condition ≡ some (bool flag)
+  if_typed : (is_typed flag : Bol) (a b : Value)
+      → read context locals condition ≡ some (bol flag)
       → read context locals first ≡ some a
       → read context locals second ≡ some b
       → IsChoice (cond is_typed (gives (cond flag a b)) none)
@@ -125,7 +125,7 @@ mod _ (context : Context) (locals : Locals) (ty : Ty) (condition first second : 
       → read context locals first ≡ some a
       → read context locals second ≡ some b
       → IsChoice (intrinsic_action context (Intrinsic.select ty) (flag ∷ a ∷ b ∷ others))
-  by_list (bool flag) a b [] = if_typed (has_type context a ty && has_type context b ty) flag a b
+  by_list (bol flag) a b [] = if_typed (has_type context a ty && has_type context b ty) flag a b
   by_list _ _ _ _ = λ _ _ _. inl refl
 
   abbrev ahead_of : Option Value → Option (List Value) → Option (List Value)
@@ -149,9 +149,9 @@ pub select_rule :
     {it : Run} {scope : Scope} {targets : List ℕ} {left : Flow → Loans}
     {from on_true on_false to : Code} (target : Local) (ty : Ty)
     (condition first second : Mir.Operand) (rest : List Mir.Operand)
-    → ((known : Known) (now : MirState) (flag : Bool)
+    → ((known : Known) (now : MirState) (flag : Bol)
         → IsSettled it scope known now
-        → bind (read it.context known.locals condition) as_bool ≡ some flag
+        → bind (read it.context known.locals condition) as_bol ≡ some flag
         → Steps it now from (cond flag on_true on_false) (Shows it known now) (Shows it known now))
     → Passes it scope targets left
         (run_reserved it (Mir.assign target (Mir.operand first)))

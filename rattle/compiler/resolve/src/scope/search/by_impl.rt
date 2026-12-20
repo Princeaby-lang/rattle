@@ -33,7 +33,7 @@ pub(crate) struct Candidates {
     wanted: Wanted,
     impls: SmallVec<ItemId>,
     next: usize,
-    are_for_any_type: bool,
+    are_for_any_type: bol,
 }
 
 /// An unfinished built-in witness. Each of the subject's first `count` children needs one of `needed`.
@@ -187,17 +187,17 @@ impl<'a> Scope<'a> {
         requires { AreCandidates (items_of self.now) types.now.table candidates }
         ensures { IfSome result (IsNext (items_of self.now) types.now.table) }
     {
-        let task = self.choose_candidate(types, &mut candidates)?;
+        let task = self.chose_candidate(types, &mut candidates)?;
         Some(Step::Call(task, Frame::Candidate(candidates)))
     }
 
-    fn choose_candidate(&self, types: &Inference, candidates: &mut Candidates) -> Option<Task<'a>>
+    fn chose_candidate(&self, types: &Inference, candidates: &mut Candidates) -> Option<Task<'a>>
         requires { AreCandidates (items_of self.now) types.now.table candidates.old }
         ensures keeps { AreCandidates (items_of self.now) types.now.table candidates.new }
         ensures has { IfSome result (IsTask (items_of self.now) types.now.table) }
     {
         let own_head = types.head(types.child(candidates.wanted.bound.ty, 0));
-        loop {
+        lop {
             let id = self.take_candidate(types, candidates)?;
             let item = self.items().present(id);
             let is_for_copy = matches!(
@@ -234,7 +234,7 @@ impl<'a> Scope<'a> {
     }
 
     /// The crate's own inferred impls follow its fields. Only an update in place could see one early.
-    fn comes_late(&self, impl_id: ItemId, trait_id: ItemId) -> bool
+    fn comes_late(&self, impl_id: ItemId, trait_id: ItemId) -> bol
         requires is_trait { HasTrait (items_of self.now) trait_id }
         requires is_impl { HasImpl (items_of self.now) impl_id }
     {
@@ -433,7 +433,7 @@ impl<'a> Scope<'a> {
 
         // The values are reduced together, as if they were a bound's arguments.
         matching.patterns = patterns;
-        // Reducing reads only the children. This head is a binder too, and takes any number of them.
+        // Reducing reads only the children. This head is a binder to, and takes any number of them.
         let head = Head::Function {
             binds: 0,
             is_unsafe: false,

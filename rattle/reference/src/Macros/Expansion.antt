@@ -16,7 +16,7 @@ from RattleReference.Macros.Pieces use
 from RattleReference.Macros.Reading use after_token, at_word, next, second
 from RattleReference.Names.Items use Item
 from RattleReference.Prelude use
-    Bool, List, Option, Result, Text, [], any, expect, false, filter, find, flat_map, get_or,
+    Bol, List, Option, Result, Text, [], any, expect, false, filter, find, flat_map, get_or,
     invalid, is_empty, is_some, map, none, not, pure, same_text, skip, some, suc, take, text, true,
     undecided, unwrap_or, when, without_last, zero, zip, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌,
     ◌>>◌, ◌||◌, ◌∷◌
@@ -42,7 +42,7 @@ separated _ [ last ] later = last later
 separated separator (first ∷ rest) later =
     first (separator ++ b' ' ∷ separated separator rest later)
 
-mod _ (has_labels : Bool) (taken : List Text) (mark : Text) where
+mod _ (has_labels : Bol) (taken : List Text) (mark : Text) where
   abbrev transcribe : Pieces → (before : Text) → Captures → (later : Text) → Text
   transcribe no_pieces _ _ later = later
   transcribe (word name rest) before captures later =
@@ -132,7 +132,7 @@ static_input = through_semicolon max_tokens
 
 pub record Call : Type 0 where
   pub input : Text  -- a derive's item, or what is between a call's brackets
-  pub is_derive : Bool
+  pub is_derive : Bol
   pub locals : Option (List Text)  -- in a body, the variables and labels in scope
 
 abbrev by_rule : (crate : ℕ) → Call → (matcher template : Text) → Option (Result Text)
@@ -157,7 +157,7 @@ first_rule (suc fuel) crate call (first ∷ rest) =
     let is_derive = at_word (text "derive") (first ∷ rest) in
     let matcher = if is_derive then after_tree (after_token (first ∷ rest)) else first ∷ rest in
     let template = after_token (after_tree matcher) in
-    let applies : Bool = if is_derive then call.is_derive else not call.is_derive in
+    let applies : Bol = if is_derive then call.is_derive else not call.is_derive in
     elim (if applies then by_rule crate call (inside matcher) (inside template) else none) [
       | some output ↦ output
       | none ↦ first_rule fuel crate call (after_token (after_tree template))

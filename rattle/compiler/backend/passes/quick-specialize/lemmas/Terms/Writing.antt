@@ -37,19 +37,19 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, a_const, add_terms, array_of, concrete_term, concrete_type,
-    fits_usize, instance_of, lookup, maybe_uninit_of, part_of, scalar, simd_of, to_args, witness_of
-from RattleLemmas.Proofs.Tests use ltb_of_lt
+    fits_usize, instance_of, lokup, maybe_uninit_of, part_of, scalar, simd_of, to_args, witness_of
+from RattleLemmas.Profs.Tests use ltb_of_lt
 from RattleSpecializer.Meaning use is_simple
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append, length-map, take
-from std.Bool use Bool, false, or-true, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, or-true, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-abbrev is_plain : Mir.Ty → Bool
+abbrev is_plain : Mir.Ty → Bol
 is_plain (Mir.generic _) = false
 is_plain ty = is_simple ty
 
@@ -88,8 +88,8 @@ scalar_is_plain declarations environment term ty there =
 
 found_later_on : {fewer more : Environment} (index : ℕ) {value : Concrete}
     → IsBefore fewer more
-    → lookup fewer index ≡ some value
-    → lookup more index ≡ some value
+    → lokup fewer index ≡ some value
+    → lokup more index ≡ some value
 found_later_on {fewer} index before p = elim (by_cases (get_elem? fewer index)) [
   | inl missing ↦ absurd (not_none (rw missing at p))
   | inr (_, there) ↦ rw (still_at index before there) (rw there at p)
@@ -275,9 +275,9 @@ mod _ (declarations : Declarations) where
           each = λ term index there found. absurd (none_left term index there found);
         })
 
-pub listed_too :
+pub listed_to :
     {old new : Output} {term index : ℕ} → Notes old new term index → AreListed old → AreListed new
-listed_too {old} {term} notes listed other number there found =
+listed_to {old} {term} notes listed other number there found =
     elim (notes.each other number there) [
       | inl never ↦ absurd (found never)
       | inr (inl (same, _)) ↦
@@ -413,7 +413,7 @@ mod _ {graph : Graph} (is_graph : IsGraph graph) (term : ℕ) (head : Head)
       (declarations : Declarations) (output : Output) (indices : List ℕ) (values : List Concrete)
       → (head.kind ≡ Kind.Named) ⊎ (head.kind ≡ Kind.Impl)
       → traverse (value_in closed graph) head.arguments ≡ some values
-      → traverse (lookup (output_values declarations output)) indices ≡ some values
+      → traverse (lokup (output_values declarations output)) indices ≡ some values
       → value_for declarations output (applied_term head.kind head.item indices) ≡ some value
   applied_value _ _ _ values either found written =
       let (own, also, made) = meant_parts is_graph term head there (value_means _ has) in
@@ -429,7 +429,7 @@ pub record WritingArguments (term count : ℕ) (span : Span) (old new : Terms) :
   pub pending : new.pending ≡ old.pending ++ done
   pub writes : Writes old (record new { pending = old.pending })
   pub steps : WritesAs old new term λ declarations.
-      (values : List Concrete) × (traverse (lookup (output_values declarations new.output)) done
+      (values : List Concrete) × (traverse (lokup (output_values declarations new.output)) done
         ≡ some values)
       × (traverse (value_of new) (take count (within old.arguments span)) ≡ some values)
 

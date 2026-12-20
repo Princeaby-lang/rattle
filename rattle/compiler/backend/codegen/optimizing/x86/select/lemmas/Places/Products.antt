@@ -54,7 +54,7 @@ from RattleLemmas.Memory use update
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -77,7 +77,7 @@ keeps_both κ live after n d e more dead k =
     Keeps-line κ (λ r a x. more r (without_was after e r a) x (without_not after e r a)) dead k
 
 -- code that leaves both halves, for two lines that write d and e
-abbrev pub Leaves : Cx → Cx → Bool → Reg → Reg → Sides → List LowInst → Type 0
+abbrev pub Leaves : Cx → Cx → Bol → Reg → Reg → Sides → List LowInst → Type 0
 Leaves c c' h lo hi s z =
     (π : ℕ → Places) (L : Graph) (live₀ : Live) (enter : List LowInst) (after : Live) (d e : ℕ)
     → Tidy (choice_of (frame_of c) live₀ enter)
@@ -93,7 +93,7 @@ Leaves c c' h lo hi s z =
           × (t'.gpr (32 + lo.id) ≡ bin_of BinOp.Mul Size.S64 s.lhs s.rhs area ρ m)
           × (t'.gpr (32 + hi.id) ≡ bin_of (high_op h) Size.S64 s.lhs s.rhs area ρ m)
 
-abbrev pub Multiplied : Cx → Cx → Bool → Reg → Reg → Sides → Type 0
+abbrev pub Multiplied : Cx → Cx → Bol → Reg → Reg → Sides → Type 0
 Multiplied c c' h lo hi s =
     Ready c'
     × SameFrame c c'
@@ -122,7 +122,7 @@ regrouped a x z q = rw (append_assoc a (x ++ [ q ]) z, append_assoc x [ q ] z,
     append_assoc a (x ++ []) (q ∷ z), append_assoc x [] (q ∷ z))
 
 -- the first line is o into d, and the second o' into e
-both_lines : (c c' : Cx) (h : Bool) (lo hi d e : Reg) (s : Sides) (o o' : BinOp)
+both_lines : (c c' : Cx) (h : Bol) (lo hi d e : Reg) (s : Sides) (o o' : BinOp)
     → Ready c
     → RegOk c lo
     → RegOk c hi
@@ -312,7 +312,7 @@ mulx_multiplied c c₁ c₂ c₃ lo hi s p o ready ok class-lo class-hi is_o r�
             (mulx_leaves c c₁ c₂ c₃ lo hi s p q₀.1 q₁.1 ready r₁ op.0 f₁ frame q₀.0 q₁.0 ok
               q₀.2.rows.nregs q₀.3 q₁.3 (λ r t. tail.noted_more r t) λ r t. q₂.1.noted_more r t)))
 
-pub multiplies_both : (c c' : Cx) (h : Bool) (lo hi : Reg) (s : Sides)
+pub multiplies_both : (c c' : Cx) (h : Bol) (lo hi : Reg) (s : Sides)
     → Ready c
     → RegOk c lo
     → RegOk c hi

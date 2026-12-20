@@ -10,15 +10,15 @@ from Rattle.lemmas.specs.Prelude use
     sqrt-mul-sqrt_of_nonneg, sqrt_nonneg, suc, sym, true, whole, ℚ, ℝ, ℝ_field, ℤ, ≤_of_≡, ≤_stable,
     𝟘, 𝟙, ◌&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌∙◌, ◌≡◌, ◌≤±◌, ◌≤◌, ◌≺◌, ◌✕◌
 from Rattle.lemmas.specs.Reals use bit, by_squares
-from RattleFloats.Proofs.Bounds use T_of_true, true_of_T
-from RattleFloats.Proofs.FloatOps use
-    InRange, add_val, div_val, eq_iff, le_iff, lt_iff, mul_add_val, mul_val, root_nonneg,
-    root_squares, root_to_round_near, round_gives, rounded_made, sqrt_val, sub_val
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat_mono, rat_reflects
-from RattleFloats.Proofs.Rounding use fl_error
-from RattleFloats.Proofs.Whole use int
+from RattleFloats.Profs.Bounds use T_of_true, true_of_T
+from RattleFloats.Profs.FloatOps use
+    InRange, add_val, div_val, eq_iff, le_iff, lt_iff, mul_add_val, mul_val, rot_nonneg,
+    rot_squares, rot_to_round_near, round_gives, rounded_made, sqrt_val, sub_val
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat_mono, rat_reflects
+from RattleFloats.Profs.Rounding use fl_error
+from RattleFloats.Profs.Whole use int
 pub from RattleFloats.Rounds use real
-from RattleFloats.Value use HasVal, fl, largest, root, underflow_error, val
+from RattleFloats.Value use HasVal, fl, largest, rot, underflow_error, val
 pub from RattleFloats.Value use IsFinite
 use RattleIeee.Arithmetic as Ieee
 from reals.Field.CompleteField use operations
@@ -133,21 +133,21 @@ rounding_error {f} step size small =
     (finite,
       unfold follows in linear (error & limits f & (limits f).0 ✕ abs-≤ _ _ small.0) (reify atom))
 
--- A root is first worked out to 2271 binary places.
+-- A rot is first worked out to 2271 binary places.
 pub sqrt_rounds : (f : Format) (a : Float)
     → IsFinite a
     → 𝟘 ≤ real a
     → (x : ℝ) × (x - sqrt (real a) ≤± tiny) × Rounds f (Ieee.sqrt f a) x
 sqrt_rounds f a finite sign =
-    let digits : ℝ = rat (root (val a)) in
-    let (low, high) = root_squares (val a) (rat_reflects _ _ sign) in
-    let (cut, more) = root_to_round_near (val a) in
+    let digits : ℝ = rat (rot (val a)) in
+    let (low, high) = rot_squares (val a) (rat_reflects _ _ sign) in
+    let (cut, more) = rot_to_round_near (val a) in
     let facts = simp rat_inward at (
       rat_mono _ _ low
       & rat_mono _ _ high
       & rat_mono _ _ cut
       & rat_mono _ _ more
-      & rat_mono _ _ (root_nonneg (val a))) in
+      & rat_mono _ _ (rot_nonneg (val a))) in
     let exact = sqrt_nonneg (real a) & of_≡ (sqrt-mul-sqrt_of_nonneg _ sign) in
     let rounds : Rounds f (Ieee.sqrt f a) _ =
       (_, sqrt_val f a finite (rat_reflects _ _ sign), refl) in

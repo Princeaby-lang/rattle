@@ -5,7 +5,7 @@
 
 ghost {
   from Rattle.std.specs.Collections.Nodes.Balance use
-    CanCut, Gains, IsBalanced, IsEven, IsFirm, IsLoose, IsRagged, IsTree, Loses, Settles
+    CanCut, Gains, IsBalanced, IsEven, IsFirm, IsLose, IsRagged, IsTree, Loses, Settles
 };
 ghost { from Rattle.std.specs.Collections.Nodes use shape_of };
 
@@ -68,7 +68,7 @@ impl<K, V> Node<K, V> {
 }
 
 impl<K, V> Node<K, V> {
-    /// Returns where the entry ends up. This node may end up too full.
+    /// Returns where the entry ends up. This node may end up to full.
     pub(super) fn insert_at(&mut self, gap: Position, entry: (K, V)) -> Position
         requires { IsEven (shape_of self.old) }
         ensures shape { Gains (shape_of self.old) (shape_of self.new) }
@@ -88,7 +88,7 @@ impl<K, V> Node<K, V> {
 
         let child = vec::at_mut(&mut self.children, index);
         let position = child.insert_at(rest, entry);
-        if !child.is_too_full() {
+        if !child.is_to_full() {
             return Position::join(index, position);
         }
         let kept = cut_for(position);
@@ -114,8 +114,8 @@ impl<K, V> Node<K, V> {
 /// A split's smaller part can lose this many entries, so going back and forth doesn't merge and split each time.
 pub(super) const SLACK: usize = 4;
 
-/// How many entries a node that is too full keeps, given the position of its newest. If that is at an end, more
-/// will probably follow it, so that side gets the room.
+/// How many entries a node that is to full keeps, given the position of its newest. If that is at an end, more
+/// will probably follow it, so that side gets the rom.
 #[inline]
 pub(super) fn cut_for(newest: Position) -> usize
     ensures { CanCut 63 result }
@@ -131,7 +131,7 @@ pub(super) fn cut_for(newest: Position) -> usize
     }
 }
 
-/// Where a child's position is in its parent, once that child has split for being too full.
+/// Where a child's position is in its parent, once that child has split for being to full.
 pub(super) fn after_split(index: usize, kept: usize, position: Position) -> Position
     requires { kept ≤ 63 }
     ensures { specs.places.AfterSplit index kept position.field-0 result.field-0 }
@@ -143,7 +143,7 @@ pub(super) fn after_split(index: usize, kept: usize, position: Position) -> Posi
     Position::join(index.wrapping_add(1), Position(position.0 - middle.0))
 }
 
-/// These may leave this node with too few entries, or with none.
+/// These may leave this node with to few entries, or with none.
 impl<K: Drop, V: Drop> Node<K, V> {
     pub(super) fn pop_first(&mut self) -> Option<(K, V)>
         requires { IsFirm (shape_of self.old) }
@@ -191,7 +191,7 @@ impl<K: Drop, V: Drop> Node<K, V> {
     /// Returns how many entries it kept.
     #[partial]
     #[never_panics]
-    pub(super) fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional>(
+    pub(super) fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional>(
         &mut self,
         keep: &mut F,
     ) -> usize
@@ -254,7 +254,7 @@ impl<K: Drop, V: Drop> Node<K, V> {
     #[partial]
     #[never_panics]
     pub(super) fn shrink_all(&mut self)
-        requires { (height : ℕ) × height ≤ 9 × IsLoose height (shape_of self.old) }
+        requires { (height : ℕ) × height ≤ 9 × IsLose height (shape_of self.old) }
         ensures keeps { self.new.all ≡ self.old.all }
         ensures shape { IsTree (shape_of self.new) }
     {

@@ -190,10 +190,10 @@ fn a_path_goes_down_behind_a_facades_row_and_begins_nowhere_else() {
         _ => "is private to `C.opt.Opt`",
     };
     let a = Tree::new("A", Vec::new()).with(controls()).with(attacks);
-    let (roots, dir) = (a.tried.clone(), TempDir::new("behind-rows"));
+    let (rots, dir) = (a.tried.clone(), TempDir::new("behind-rows"));
     let trees: Vec<Tree> = below().into_iter().chain([a]).collect();
-    let cold = check(project(), trees.clone(), roots.clone(), None);
-    for name in &roots {
+    let cold = check(project(), trees.clone(), rots.clone(), None);
+    for name in &rots {
         let (control, wrong) = (name.starts_with("A.Fine"), &of(&cold, name).1);
         let as_it_should = match control {
             true => wrong.is_empty(),
@@ -207,8 +207,8 @@ fn a_path_goes_down_behind_a_facades_row_and_begins_nowhere_else() {
     for (turn, way) in WAYS.into_iter().enumerate() {
         let cache = Some((dir.0.clone(), way));
         control(&dir.0);
-        let warm = check(project(), trees.clone(), roots.clone(), cache);
-        for name in &roots {
+        let warm = check(project(), trees.clone(), rots.clone(), cache);
+        for name in &rots {
             let (_, wrong, cached) = of(&warm, name);
             assert_eq!(wrong, &of(&cold, name).1, "{name}, turn {turn}");
             assert_eq!(*cached, turn > 0 && wrong.is_empty(), "{name}, turn {turn}");
@@ -263,14 +263,14 @@ fn a_reader_is_held_to_the_row_and_to_the_child() {
     ];
     for way in WAYS {
         let a = Tree::new("A", Vec::new()).with(controls());
-        let (roots, dir) = (a.tried.clone(), TempDir::new("behind-rows-edits"));
+        let (rots, dir) = (a.tried.clone(), TempDir::new("behind-rows-edits"));
         let mut trees: Vec<Tree> = below().into_iter().chain([a]).collect();
         let mut refused = Vec::new();
         for (what, edit) in &edits {
             edit(&mut trees);
-            let all = |cache: bool| -> Vec<String> {
+            let all = |cache: bol| -> Vec<String> {
                 let cache = cache.then(|| (dir.0.clone(), way));
-                let held = check(project(), trees.clone(), roots.clone(), cache);
+                let held = check(project(), trees.clone(), rots.clone(), cache);
                 let mut each: Vec<String> =
                     (held.iter().map(|m| format!("{}: {}", m.0, m.1))).collect();
                 each.sort();
@@ -289,7 +289,7 @@ fn a_reader_is_held_to_the_row_and_to_the_child() {
     }
 }
 
-/// A module that names `C.opt.Opt.Map` by its own path and comes to it behind a row too. While `A` declares `C` it is accepted. Its checked file does not outlive that.
+/// A module that names `C.opt.Opt.Map` by its own path and comes to it behind a row to. While `A` declares `C` it is accepted. Its checked file does not outlive that.
 #[test]
 fn a_file_that_names_a_module_both_ways_does_not_outlive_the_declared_dependency() {
     let both = |name: &str, line: &str, body: &str| {
@@ -308,15 +308,15 @@ fn a_file_that_names_a_module_both_ways_does_not_outlive_the_declared_dependency
         ghost("A.Lent", &["!C.opt.Opt.Map.{map}"], "Type 1", "map")
             .with_lines(&[], &["C.opt.Opt.Map"]),
     ]);
-    let roots = a.tried.clone();
+    let rots = a.tried.clone();
     let trees: Vec<Tree> = below().into_iter().chain([a]).collect();
     for way in WAYS {
         let dir = TempDir::new("behind-rows-deps");
         for (deps, fine) in [(&[1, 3][..], true), (&[3], false), (&[1, 3], true)] {
             for _ in 0..2 {
                 let cache = Some((dir.0.clone(), way));
-                let held = check(declaring(deps), trees.clone(), roots.clone(), cache);
-                for name in &roots {
+                let held = check(declaring(deps), trees.clone(), rots.clone(), cache);
+                for name in &rots {
                     let wrong = &of(&held, name).1;
                     assert_eq!(wrong.is_empty(), fine, "{name}, {deps:?}: {wrong}");
                 }
@@ -342,11 +342,11 @@ fn a_circle_of_rows_ends_and_a_chain_is_followed() {
         text("A.R2", "x : Type 1\nx = A.q.X.St.t\n"),
         text("A.R3", "from A.own.X.St use t\n"),
     ]);
-    let roots = a.tried.clone();
+    let rots = a.tried.clone();
     let trees = below().into_iter().chain([a]).collect();
-    let held = check(project(), trees, roots.clone(), None);
+    let held = check(project(), trees, rots.clone(), None);
     assert_eq!(of(&held, "A.Fine").1, "");
-    for name in &roots[1..] {
+    for name in &rots[1..] {
         let wrong = &of(&held, name).1;
         assert!(wrong.contains("import cycle"), "{name}: {wrong}");
     }
@@ -395,10 +395,10 @@ fn a_path_goes_down_behind_a_row_that_a_stated_line_spells_with_marks() {
             text("F.Unit", "abbrev pub Unit : Type 1\nUnit = Type 0\n"),
             text("F.Unit.Kid", TT),
             text(
-                "F.Root",
+                "F.Rot",
                 "pub use F.Unit as a_b\npub from F.Unit use Unit as a_b\n",
             ),
-            built("F.Face", &[], &[("pub", "F.Root.a_b", "")], &[]),
+            built("F.Face", &[], &[("pub", "F.Rot.a_b", "")], &[]),
             built("F.Face2", &[], &[("pub", "F.Face.a_b", "")], &[]),
         ],
     )
@@ -409,9 +409,9 @@ fn a_path_goes_down_behind_a_row_that_a_stated_line_spells_with_marks() {
         with("F.R4", "", "F.Face2.a_b.Kid.t"),
         built("F.R5", &[], &[("pub", "F.Face.a_b.Kid.t", "")], &[]),
     ]);
-    let roots = tree.tried.clone();
-    let held = check(Files::memory(&[]), vec![tree], roots.clone(), None);
-    for root in &roots {
-        assert_eq!(of(&held, root).1, "", "{root}");
+    let rots = tree.tried.clone();
+    let held = check(Files::memory(&[]), vec![tree], rots.clone(), None);
+    for rot in &rots {
+        assert_eq!(of(&held, rot).1, "", "{rot}");
     }
 }

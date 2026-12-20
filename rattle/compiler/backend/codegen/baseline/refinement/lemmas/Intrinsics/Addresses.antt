@@ -21,7 +21,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use
     Operates, Poised, giving, if_found, in_word_bytes, no_action, performing, represents_u64,
     usize_found, usize_is_u64
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Locked use bind_done, with_frame
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use afresh, at_root, go_finding
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use afresh, at_rot, go_finding
 from Rattle.x64_refinement.specs.Lemmas.Invariant use IsFrame, Scope
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents, cond_found
 from RattleDenotation.Context use as_usize, performs, type_layout, usize_value
@@ -30,16 +30,16 @@ from RattleDenotation.Operations use find_thread_local, on_memory, on_world
 from RattleFunction.Agreement use block_is, is_own, is_real
 from RattleFunction.Cache use no_updates
 from RattleFunction.Operations use finds_exposed, finds_thread_local
-from RattleFunction.Proofs.Blocks use by_test, set_changes
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_test, set_changes
+from RattleFunction.Profs.Frame use
     after_change, block_found, change_agrees, change_grows, own_view
-from RattleFunction.Proofs.Moves use from_done, public_is_shared
-from RattleInstances.Thread use chooses
+from RattleFunction.Profs.Moves use from_done, public_is_shared
+from RattleInstances.Thread use choses
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use Layout
 from RattleLanguage.MemoryOp use expose, find_exposed, find_static
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use
     FunctionId, Intrinsic, StaticId, c_function_pointer, expose_provenance, static_pointer,
     thread_local_pointer, u64, with_addr, with_exposed_provenance
@@ -51,20 +51,20 @@ from RattleMemory.Memory use
     Block, Memory, block_id, find_block, holds_static, mark_exposed, perform_memory, pointer_into
 use RattleMemory.Result as Results
 from RattleMemory.Result use Result, done, impossible, required
-from RattleTrees.Proofs.Tree use node-bind, pure-bind
+from RattleTrees.Profs.Tree use node-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
 from native.List use get_elem?, get_or, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-found_block : (test : Block → Bool) (first : ℕ) (memory : Memory) (id : BlockId) (it : Block)
+found_block : (test : Block → Bol) (first : ℕ) (memory : Memory) (id : BlockId) (it : Block)
     → find_block test first memory ≡ some (id, it)
     → (index : ℕ) × (id ≡ first + index) × (get_elem? memory index ≡ some it) × (test it ≡ true)
 found_block _ _ [] _ _ found = absurd (cc only found)
 found_block test first (head ∷ rest) id it found =
-    let by_head = λ (b : Bool) (is : test head ≡ b).
+    let by_head = λ (b : Bol) (is : test head ≡ b).
       ap (λ c. cond c (some (first, head)) (find_block test (first + 1) rest)) (sym is) ∙ found in
     by_test (test head)
       (λ passes.
@@ -93,7 +93,7 @@ exposing memory id found = elim found [
   | none ↦ memory
 ]
 
-abbrev pub is_some_real : Option Block → Bool
+abbrev pub is_some_real : Option Block → Bol
 is_some_real found = elim found [ some it ↦ is_real it | none ↦ false ]
 
 mod _ (id : StaticId) (memory : Memory) where
@@ -133,7 +133,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         let same : old ≡ it = cc only (has_old, found) in
         (ap (λ (b : Block). b.kind) same, ap (λ (b : Block). b.addresses) same) in
       let same_view : own_view setting (some new) ≡ own_view setting (some old) =
-        let view = λ (it : Block) (b : Bool).
+        let view = λ (it : Block) (b : Bol).
           only_if (old.live && is_own setting old)
             (cond b (record old { contents = λ _. uninit; exposed = false }) it) in
         ap (view new) is_really ∙ sym (ap (view old) is_really) in
@@ -340,9 +340,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         ap address_space this.host.is_linked.is_for_x86 in
       let value = pointer_to (λ origin. to_c_function origin id) (address - 1) in
       along (node-bind _ next) (
-        at_root _ (
+        at_rot _ (
           take_step _
-            (chooses (nonzero_addresses (the_declarations this).target) _ this.site.callers
+            (choses (nonzero_addresses (the_declarations this).target) _ this.site.callers
               (address - 1, omega only (limits, space)))
             (forget_step (
               run_load_address code

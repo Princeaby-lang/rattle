@@ -14,7 +14,7 @@ from RattleLanguage.Syntax use acquire_release
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use Message, View, after_fence, join
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMachine.World use
     World, atomic_answer, latest_writes, needs_a_number, perform, perform_atomic
 from RattleMemory.Result use Result, done, impossible, undefined, ◌>>=◌ as and_with
@@ -28,16 +28,16 @@ from RattleSep.State.Steps {𝓁} use despite_update, heap_step, step_defined
 from RattleSep.State.Wait {𝓁} use heap_after_fence, heap_fenced
 from RattleSep.State.Word {𝓁} use heap_atomic, heap_passed, word_after
 pub from RattleSep.State.Word {𝓁} use bytes_to_word, word_has_shape, word_to_bytes
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc, assoc', at_later, at_mono, at_objective, at_split, first, forget,
     from_view, itself, mono, second, unchanged, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use seen_at
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_all, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use seen_at
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_all, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.Memory {𝓁} use Machine, fenced, snapshot, word_at
 from RattleTriples.Milestones {𝓁} use visible
 from RattleTriples.Rule {𝓁} use Claim, Logic, Reply, everything
@@ -45,7 +45,7 @@ from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Sleep {𝓁} use sleep_state
 from RattleTriples.State.Trace {𝓁} use trace_state
 from RattleTriples.Triple {𝓁} use Triple
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -80,7 +80,7 @@ pub needs_no_number {ℓ} : {A : Type ℓ} → false ≡ true → A
 needs_no_number clash = absurd (false≢true clash)
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
-  pub when_needed : {P : Assertion} (needed : Bool) (fact : Type 0)
+  pub when_needed : {P : Assertion} (needed : Bol) (fact : Type 0)
       → (needed ≡ true → P ⊢ truth fact)
       → P ⊢ truth (needed ≡ true → fact)
   when_needed true _ e = e refl ⨾ for_each λ h. give λ _. h
@@ -96,17 +96,17 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfolding fenced snapshot
   fenced_twice V = for_each λ h. for_each λ within. for_each λ i.
       let again : M.snapshots.entry i (record { lower = h }) ⊢ fenced V =
-        choosing _ h (choosing _ within (choosing _ i itself)) in
+        chosing _ h (chosing _ within (chosing _ i itself)) in
       M.snapshots.twice i _ ⨾ mono again again
 
   pub fenced_less : {U V : View} → U ⊆ V → fenced V ⊢ fenced U
   unfolding fenced
-  fenced_less less = for_each λ h. for_each λ within. choosing _ h (give (⊆_trans less within))
+  fenced_less less = for_each λ h. for_each λ within. chosing _ h (give (⊆_trans less within))
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ where
   -- How a thread with P, at any view V, gets a word out of the world and puts it back after a step.
   pub record Accessor (o : AtomicOp) (p : Pointer) (size : ℕ) (P : Assertion)
-      (Φ : (stale : Bool) → AtomicAnswer o → Assertion) : Type (𝓁 + 2) where
+      (Φ : (stale : Bol) → AtomicAnswer o → Assertion) : Type (𝓁 + 2) where
     pub Rest : (V : View) → OpenWord → Assertion
     pub numbers :
         needs_a_number o ≡ true
@@ -219,7 +219,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                                 r))
                       ⨾ for_each λ h. give (still_defined o r h))
               finish [ "state", "word", "rest" ] (
-                  choosing _ safe
+                  chosing _ safe
                     (for_all λ r. without_world (one_reply c w n x r.0 r.1 since numbers))))
 
   none_below_zero : (writes : List Message) → NoneBelow 0 writes
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   pub atomic_rule :
       {o : AtomicOp} {p : Pointer} {size : ℕ} {P : Assertion}
-      {Φ : Bool → AtomicAnswer o → Assertion} (how : Accessor o p size P Φ) {c : Claim}
+      {Φ : Bol → AtomicAnswer o → Assertion} (how : Accessor o p size P Φ) {c : Claim}
       → Triple c P
           (requesting (atomic acquire_release o p size))
           λ answer. exists λ stale. Φ stale answer
@@ -239,7 +239,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         opens = how.opens;
         closes = λ V x s _.
             how.closes V x s
-            ▸ entailed (mono itself (at_mono _ (choosing _ (is_stale s.position) itself)));
+            ▸ entailed (mono itself (at_mono _ (chosing _ (is_stale s.position) itself)));
       } in
       strengthen (add_emp ⨾ mono nothing_visible itself) (fresh_atomic_rule any_way)
 
@@ -250,7 +250,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → Triple c P (requesting fence) λ _. Q
   unfolding machine_state
   fence_rule {c} P Q e = by_everything fence _ λ w n.
-      choosing _ (λ _ clash. cc only clash)
+      chosing _ (λ _ clash. cc only clash)
         (for_all λ r. assoc _ _ _ ⨾ (fencing w n r).it ⨾ under (assoc' _ _ _))
       ⨾ unchanged
     where

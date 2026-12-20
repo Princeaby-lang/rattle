@@ -6,7 +6,7 @@
 
 pub mod beside;
 pub mod chained;
-pub mod choosing;
+pub mod chosing;
 mod divided;
 pub mod floats;
 pub mod folded;
@@ -46,7 +46,7 @@ use crate::walk::state::{Dest, Stage, Walk, held, in_reg};
 use crate::walk::tables::value_table::Key;
 use crate::walk::tables::values::{Values, class, resolved};
 use crate::walk::words::halves;
-use choosing::{biased, clamped, extremes, masks, signs, tops};
+use chosing::{biased, clamped, extremes, masks, signs, tops};
 use floats::relaned::packed;
 use floats::{bits, relaned, singles};
 use ids::Class;
@@ -163,7 +163,7 @@ fn by_rules(w: &mut Walk, dst: Reg, line: Line) -> Operand
         return reg(moved(w, Dest::Reg { reg: dst }, imm(word)));
     }
     if let Some(same) = units::given_back(&w.t.values, line) {
-        if holds_like(w.out, dst, same) && mate_goes_too(w, dst) {
+        if holds_like(w.out, dst, same) && mate_goes_to(w, dst) {
             return same;
         }
     }
@@ -271,7 +271,7 @@ fn improved(w: &Walk, dst: Reg, line: Line) -> Line
     masks::ordered(w, line)
 }
 
-fn placed(w: &mut Walk, dst: Reg, line: Line, anew: bool) -> Operand
+fn placed(w: &mut Walk, dst: Reg, line: Line, anew: bol) -> Operand
     requires {
         WalkOk w.old
         × (dst.id < (out_of w.old).nregs)
@@ -289,8 +289,8 @@ fn placed(w: &mut Walk, dst: Reg, line: Line, anew: bool) -> Operand
     put(w, dst, line, anew)
 }
 
-/// Whether a number that a line of a loop reads goes to a register, so that it can be hoisted.
-fn holds_number(w: &Walk, line: Line, bits: u64) -> bool
+/// Whether a number that a line of a lop reads goes to a register, so that it can be hoisted.
+fn holds_number(w: &Walk, line: Line, bits: u64) -> bol
     requires { WalkOk w.now }
     ensures { bits < 2 ^ 64 }
 {
@@ -298,10 +298,10 @@ fn holds_number(w: &Walk, line: Line, bits: u64) -> bool
     is_word
         && bits != 0
         && w.stage == Stage::Last
-        && w.analyses.loops.depth[w.block.id as usize] > 0
+        && w.analyses.lops.depth[w.block.id as usize] > 0
 }
 
-fn put(w: &mut Walk, dst: Reg, line: Line, anew: bool) -> Operand
+fn put(w: &mut Walk, dst: Reg, line: Line, anew: bol) -> Operand
     requires {
         WalkOk w.old
         × (dst.id < (out_of w.old).nregs)
@@ -317,7 +317,7 @@ fn put(w: &mut Walk, dst: Reg, line: Line, anew: bool) -> Operand
 }
 
 /// Whether the line on the other word, if there is one, gives an operand back as well.
-fn mate_goes_too(w: &Walk, dst: Reg) -> bool
+fn mate_goes_to(w: &Walk, dst: Reg) -> bol
     requires { WalkOk w.now }
 {
     let Some(other) = beside::mate(w, dst) else {
@@ -544,7 +544,7 @@ fn shift_line(by: VectorOp, w: Width, lhs: Operand, count: u64) -> Line
 }
 
 /// Whether the operand is a register of the class of `dst`.
-fn holds_like(out: &Func, dst: Reg, operand: Operand) -> bool
+fn holds_like(out: &Func, dst: Reg, operand: Operand) -> bol
     requires { (dst.id < REGS) × Live out.now operand × (out.now.nregs ≤ REGS) }
     ensures { T result → (x : Reg) × (operand ≡ Operand.Reg x) }
 {
@@ -600,7 +600,7 @@ fn byte_mask(by: VectorOp, count: u64) -> u64
     byte * 0x0101_0101_0101_0101
 }
 
-/// The vector register from which a move took the word.
+/// The vector register from which a move tok the word.
 pub fn from_lanes(w: &Walk, word: Operand) -> Option<Operand>
     requires { WalkOk w.now × Live (out_of w.now) word }
     ensures { FromLanes w.now word result }
@@ -649,7 +649,7 @@ fn joined_halves(w: &mut Walk, word: Operand) -> Option<Operand>
 }
 
 /// Whether both halves of the word came from vector registers.
-pub fn has_halves_of_lanes(w: &Walk, word: Operand) -> bool
+pub fn has_halves_of_lanes(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     match halves::of(w.out, &w.t.values, w.block, word) {
@@ -659,24 +659,24 @@ pub fn has_halves_of_lanes(w: &Walk, word: Operand) -> bool
 }
 
 /// The same, and it is joined best at its store.
-pub fn is_of_lanes(w: &Walk, word: Operand) -> bool
+pub fn is_of_lanes(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     has_halves_of_lanes(w, word) && !beside::stores_two_words(w)
 }
 
-/// Whether a loop that has ended joined the word from two halves. To read them here would keep them
-/// apart in that loop.
-fn is_joined_deeper(w: &Walk, word: Reg) -> bool
+/// Whether a lop that has ended joined the word from two halves. To read them here would keep them
+/// apart in that lop.
+fn is_joined_deeper(w: &Walk, word: Reg) -> bol
     requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg word) }
 {
-    let depth = &w.analyses.loops.depth;
+    let depth = &w.analyses.lops.depth;
     let home = w.t.values.home[word.id as usize % REGS];
     depth[home.id as usize % BLOCKS] > depth[w.block.id as usize % BLOCKS]
         && halves::of(w.out, &w.t.values, home, reg(word)).is_some()
 }
 
-/// The register of the class of `dest` from which a move took the word, for a move back to it.
+/// The register of the class of `dest` from which a move tok the word, for a move back to it.
 fn moved_back(w: &Walk, dest: Dest, word: Operand) -> Option<Reg>
     requires { WalkOk w.now × Aimed (out_of w.now) dest × Live (out_of w.now) word }
     ensures { TakenBack w.now word result }
@@ -706,7 +706,7 @@ pub fn held_float(w: &mut Walk, operand: Operand) -> Operand
     requires { WalkOk w.old × Live (out_of w.old) operand }
     ensures { HeldIn w.old w.new Dest.Fresh operand result }
 {
-    if is_imm(operand) && w.analyses.loops.depth[w.block.id as usize] > 0 {
+    if is_imm(operand) && w.analyses.lops.depth[w.block.id as usize] > 0 {
         return reg(moved(w, Dest::Fresh, operand));
     }
     held(w, operand)
@@ -754,7 +754,7 @@ pub fn moved(w: &mut Walk, dest: Dest, src: Operand) -> Reg
 
 /// Whether the line asks which lanes of a mask are negative: each of them is all ones or 0, so the
 /// answer is the mask.
-fn same_mask(w: &Walk, dst: Reg, line: Line) -> bool
+fn same_mask(w: &Walk, dst: Reg, line: Line) -> bol
     requires {
         WalkOk w.now
         × (dst.id < (out_of w.now).nregs)
@@ -776,7 +776,7 @@ fn same_mask(w: &Walk, dst: Reg, line: Line) -> bool
     }
 }
 
-pub fn is_test(op: LaneOp, width: Width) -> bool
+pub fn is_test(op: LaneOp, width: Width) -> bol
     ensures { T result → Masks op width }
 {
     match op {

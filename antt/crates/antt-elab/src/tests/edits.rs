@@ -101,9 +101,9 @@ struct Tally {
 }
 
 /// The edits of the fixture, with what the host builds placed as `how` says: every one, or with `one_in` 3 every third. All four ways whole take an
-/// hour and a half of one processor, which is too much for the whole gate, which runs on trunk after landings: so three of them make every third edit
+/// hour and a half of one processor, which is to much for the whole gate, which runs on trunk after landings: so three of them make every third edit
 /// there, and every edit where ANTT_EDITS_ALL is set, as the nightly run sets it. (A landing's own gate leaves these tests out:
-/// tools/par-tests/landing-skip-tests.txt.) ANTT_EDITS_THREADS threads (6) share the edits, each over a copy of the fixture of its own.
+/// tols/par-tests/landing-skip-tests.txt.) ANTT_EDITS_THREADS threads (6) share the edits, each over a copy of the fixture of its own.
 fn the_edits_under_a_host(how: AtTickets, one_in: usize) {
     let one_in = match std::env::var_os("ANTT_EDITS_ALL") {
         Some(_) => 1,
@@ -150,7 +150,7 @@ fn the_edits_under_a_host(how: AtTickets, one_in: usize) {
 
 /// The edit number `first`, and each `step`th after it. `blind`: after an edit no read of a record is asked about
 /// ([`crate::incr::NO_READ_IS_ASKED`]).
-fn a_share_of_the_edits(how: AtTickets, first: usize, step: usize, blind: bool) -> Tally {
+fn a_share_of_the_edits(how: AtTickets, first: usize, step: usize, blind: bol) -> Tally {
     super::with_large_stack(move |stack| {
         let own = format!("antt-edits-{}-{how:?}-{first}-{blind}", std::process::id());
         let scratch = std::env::temp_dir().join(own);
@@ -235,7 +235,7 @@ fn a_share_of_the_edits(how: AtTickets, first: usize, step: usize, blind: bool) 
                     ));
                     continue;
                 }
-                // What the warm run hands on is as good as what the cold one does: a run from the warm run's packs agrees too, and makes
+                // What the warm run hands on is as god as what the cold one does: a run from the warm run's packs agrees to, and makes
                 // no record anew. (A record that was installed is written out again. Were it spoiled on the way, this run would agree
                 // and the next be poisoned.)
                 let next = run(path, src, &warm.packs).expect("what drove once drives again");
@@ -261,27 +261,27 @@ fn a_share_of_the_edits(how: AtTickets, first: usize, step: usize, blind: bool) 
 }
 
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn every_edit_with_a_ticket_for_each_place() {
     the_edits_under_a_host(AtTickets::Each, 1);
 }
 
 /// No ticket: a host that places what it builds at ranges of its text.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn every_third_edit_at_ranges_of_a_hosts_text() {
     the_edits_under_a_host(AtTickets::Ranges, 3);
 }
 
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn every_third_edit_with_one_ticket_for_each_group() {
     the_edits_under_a_host(AtTickets::One, 3);
 }
 
 /// An author's right sides under a host's signatures and patterns: Rattle's shape.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn every_third_edit_with_written_bodies_under_tickets() {
     the_edits_under_a_host(AtTickets::AllButBodies, 3);
 }
@@ -289,7 +289,7 @@ fn every_third_edit_with_written_bodies_under_tickets() {
 /// The control: these tests would see a record that is used when it should not be. With no read of a record asked about, in a fortieth of the
 /// edits warm and cold part.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn a_record_that_is_used_though_what_it_read_has_changed_is_seen() {
     let blind = std::thread::spawn(|| a_share_of_the_edits(AtTickets::Each, 0, 40, true));
     let t = blind.join().expect("the runs themselves go through");

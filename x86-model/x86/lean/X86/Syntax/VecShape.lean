@@ -71,7 +71,7 @@ def FloatScalar.source : FloatScalar → VecSource
   | .reg _ v => .reg v
   | .mem a => .mem a
 
-def VecSource.names (v : VReg) : VecSource → Bool
+def VecSource.names (v : VReg) : VecSource → Bol
   | .reg u => u == v
   | _ => false
 

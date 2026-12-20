@@ -40,7 +40,7 @@ impl<'a> Builder<'a> {
         place: Place<'a>,
         loan: (Expr<'a>, &str),
     ) -> Result<Value<'a>, Unsupported> {
-        let (root, lender) = (self.function.places().root(place), self.type_of(place));
+        let (rot, lender) = (self.function.places().rot(place), self.type_of(place));
         let (was_mut, is_mut) = (self.object_access(&lender)?, self.object_access(ty)?);
         if is_mut && lender.is_pinned_object() != ty.is_pinned_object() {
             return self.unsupported("pinning or unpinning a reference to a `dyn`");
@@ -52,9 +52,9 @@ impl<'a> Builder<'a> {
         self.note_object(ty);
 
         // The last reborrow of a `&mut dyn` is that reference, so goals get no new last value.
-        let is_passed_on = is_mut && !self.may_be_lent(place) && self.is_last_mention(root);
+        let is_passed_on = is_mut && !self.may_be_lent(place) && self.is_last_mention(rot);
         if self.is_whole_local(place) && (is_passed_on || !was_mut) {
-            return self.copy_object(variable, ty, root, is_mut);
+            return self.copy_object(variable, ty, rot, is_mut);
         }
         if !was_mut {
             let (table, cursor) = self.object_words();
@@ -75,7 +75,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether this statement may use it up, since nothing reads it afterwards.
-    pub(crate) fn is_last_mention(&self, variable: Variable<'a>) -> bool {
+    pub(crate) fn is_last_mention(&self, variable: Variable<'a>) -> bol {
         let here = self.walk.point.index();
         for point in self.function.body().points() {
             if point.index() > here && self.function.mentioned_in(point).contains(&variable.get()) {
@@ -85,10 +85,10 @@ impl<'a> Builder<'a> {
         self.is_in_local(variable) && !self.is_kept_for_next_turn(variable)
     }
 
-    /// Whether the head of any loop around this statement has it.
-    fn is_kept_for_next_turn(&self, variable: Variable<'a>) -> bool {
+    /// Whether the head of any lop around this statement has it.
+    fn is_kept_for_next_turn(&self, variable: Variable<'a>) -> bol {
         for target in &self.walk.targets {
-            if let Target::Loop(around) = target
+            if let Target::Lop(around) = target
                 && matches!(around.head.binding(variable), Some(it) if it.has_value)
             {
                 return true;
@@ -110,7 +110,7 @@ impl<'a> Builder<'a> {
         variable: Variable<'a>,
         ty: &Type<'a>,
         old: Variable<'a>,
-        is_mut: bool,
+        is_mut: bol,
     ) -> Result<Value<'a>, Unsupported> {
         let operand = if is_mut {
             Operand::Move(old)

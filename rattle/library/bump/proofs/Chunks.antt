@@ -9,7 +9,7 @@ use Rattle.bump.contracts {𝓁} as contracts
 use Rattle.bump.crate.contracts {𝓁} as private
 use Rattle.bump.crate.goals {𝓁} as goals
 from Rattle.bump.crate.invariants {𝓁} use TOP
-from Rattle.bump.crate.proofs.Cell {𝓁} use close_cell, content, open_cell, top_in
+from Rattle.bump.crate.profs.Cell {𝓁} use close_cell, content, open_cell, top_in
 use Rattle.bump.crate.src
 use Rattle.bump.mir
 from Rattle.bump.specs use chunk_size, top_definition, unused, zeros_between
@@ -37,13 +37,13 @@ from RattleDescriptions.Use {𝓁} use a_thread_local, mir_type, of_the_host
 from RattleLanguage.Target use address_space
 from RattleLanguage.Value use Pointer, no_provenance, ptr
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use a_usize
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.Allocation {𝓁} use map_pages_rule
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use raw_pointer_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Copies {𝓁} use past_copies
@@ -52,18 +52,18 @@ from RattleSep.Statements.Scalars use space_at_least, typed_raw, usize_differenc
 from RattleSep.Statements.Steps {𝓁} use
     assigning, branching, computing, deciding, receiving, returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use known_by
-from RattleStatements.Proofs.HostFacts {𝓁} use host_mapping
-from RattleStatements.Proofs.ThreadLocal {𝓁} use finding_thread_local
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use known_by
+from RattleStatements.Profs.HostFacts {𝓁} use host_mapping
+from RattleStatements.Profs.ThreadLocal {𝓁} use finding_thread_local
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTyping.Givens use use_among
 from native.Nat use mod-lt, mod_self
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
@@ -154,31 +154,31 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           loading _ _ "cell" refl itself
           is_pointer ← typing_latest refl
           let in_space = (typed_raw is_pointer).1
-          let room = old.address % chunk_size
+          let rom = old.address % chunk_size
           past_copies refl
           assigning refl
           computing refl (usize_remainder old.address chunk_size in_space omega)
           assigning refl
           size_test ← branching refl λ _. do
-            have [ "cell", "unused" ] [ "cell" ] (choosing _ old itself ⨾ same (mean (content l)))
+            have [ "cell", "unused" ] [ "cell" ] (chosing _ old itself ⨾ same (mean (content l)))
             update [ "open", "cell" ] [ "alive", "thread" ] (close_cell t τ l)
             _ ←
                 invoking τ t refills (scalars [ a_usize size, a_usize align ]) [] "block" refl
                   ⊑_static (passed_on B t _ suits) (calls_down B 1) asks
             returning refl
             leaving [ "block" ] refl itself
-          let size_fits : size ≤ room = grind only size_test
-          computing refl (usize_difference room size size_fits (omega only in_space))
+          let size_fits : size ≤ rom = grind only size_test
+          computing refl (usize_difference rom size size_fits (omega only in_space))
           assigning refl
           align_test ← branching refl λ _. do
-            have [ "cell", "unused" ] [ "cell" ] (choosing _ old itself ⨾ same (mean (content l)))
+            have [ "cell", "unused" ] [ "cell" ] (chosing _ old itself ⨾ same (mean (content l)))
             update [ "open", "cell" ] [ "alive", "thread" ] (close_cell t τ l)
             _ ←
                 invoking τ t refills (scalars [ a_usize size, a_usize align ]) [] "block" refl
                   ⊑_static (passed_on B t _ suits) (calls_down B 1) asks
             returning refl
             leaving [ "block" ] refl itself
-          let align_fits : align ≤ room - size = grind only align_test
+          let align_fits : align ≤ rom - size = grind only align_test
           let latest = old.address - size
           let less = mod-lt latest (is_positive asked.1.0)
           let address = latest - latest % align
@@ -197,10 +197,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           computing refl (usize_difference latest (latest % align) omega omega)
           assigning refl
           past_copies refl
-          storing "cell" refl (points_room _ _ _)
+          storing "cell" refl (points_rom _ _ _)
           have [ "unused" ] [ "unused", "block" ]
-              (carve old (old.address - room) address address size old.address omega omega omega)
-          have [ "cell", "unused" ] [ "cell" ] (choosing _ block itself ⨾ same (mean (content l)))
+              (carve old (old.address - rom) address address size old.address omega omega omega)
+          have [ "cell", "unused" ] [ "cell" ] (chosing _ block itself ⨾ same (mean (content l)))
           update [ "open", "cell" ] [ "alive", "thread" ] (close_cell t τ l)
           past_copies refl
           returning refl
@@ -362,9 +362,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   have [ "cell" ] [ "cell", "_" ] itself
                   addressing refl is_place
                   past_copies refl
-                  storing "cell" refl (points_room _ _ _)
+                  storing "cell" refl (points_rom _ _ _)
                   have [ "cell", "unused" ] [ "cell" ]
-                      (choosing _ (at_address p (boundary - 1)) itself ⨾ same (mean (content l)))
+                      (chosing _ (at_address p (boundary - 1)) itself ⨾ same (mean (content l)))
                   update [ "open", "cell" ] [ "alive", "thread" ] (close_cell t τ l)
                   past_copies refl
                   assigning refl

@@ -169,7 +169,7 @@ mod Sum where
 pub mod WellFounded where
   pub from mathlib.Core.Wf.WellFounded use apply, intro
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use enc, mere, refl
   pub from mathlib.Core.Prelude use id, cast
   pub from mathlib.Order.Defs.Unbundled use irrefl, symm, asymm, antisymm
@@ -266,7 +266,7 @@ pub mod RelHomClass where
 
     instance pub mere :
         {r : α → α → Ω} {s : β → β → Ω} ⦃flF : FunLike F α β⦄ → Mere (RelHomClass F r s)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃flF : FunLike F α β⦄ {r : α → α → Ω} {s : β → β → Ω}
@@ -289,12 +289,12 @@ pub mod RelHomClass where
     pub irrefl : ⦃irrs : Std.Irrefl s⦄ → Std.Irrefl r
     irrefl ⦃irrs⦄ = Std.Irrefl.mk (dec (
           in_all
-            λ a. in_not λ h. out_false (Root.enc irrs.irrefl' ⬝ _ ⬝ map-rel {r = r} {s = s} f h)))
+            λ a. in_not λ h. out_false (Rot.enc irrs.irrefl' ⬝ _ ⬝ map-rel {r = r} {s = s} f h)))
 
     pub asymm : ⦃asymms : Std.Asymm s⦄ → Std.Asymm r
     asymm ⦃asymms⦄ = Std.Asymm.mk (dec (
           in_all₃ λ a b h₁. in_not λ h₂. out_false (
-            Root.enc asymms.asymm'
+            Rot.enc asymms.asymm'
             ⬝ _
             ⬝ _
             ⬝ map-rel {r = r} {s = s} f h₁
@@ -434,7 +434,7 @@ pub mod RelHom where
   -- A function is a relation homomorphism from the preimage relation of `s` to `s`.
   unfoldable pub preimage {ℓ κ} :
       {α : Type ℓ} {β : Type κ} (f : α → β) (s : β → β → Ω) → Order.Preimageᵖ f s →r s
-  preimage f s = record { to_fun = f; map_rel'' = unfold Order.Preimageᵖ in λ _ _. Root.id }
+  preimage f s = record { to_fun = f; map_rel'' = unfold Order.Preimageᵖ in λ _ _. Rot.id }
 
   pub preimage_apply {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (f : α → β) (s : β → β → Ω) (a : α)
@@ -580,7 +580,7 @@ pub mod RelEmbedding where
     pub to_embedding-Injective : Injective λ (a : r ↪r s). a.to_embedding
     to_embedding-Injective = Injective.fold λ f g h.
         subst (λ e. (q : (a b : α) → El (s (⟦ e ⟧ a) (⟦ e ⟧ b)) ↔ El (r a b)) → f ≡ k e q) h
-          (λ q. Root.refl) g.map_rel_iff''
+          (λ q. Rot.refl) g.map_rel_iff''
       where
         k : (e : α ↪ β) → ((a b : α) → El (s (⟦ e ⟧ a) (⟦ e ⟧ b)) ↔ El (r a b)) → r ↪r s
         k e q = record { to_embedding = e; map_rel_iff'' = q }
@@ -707,7 +707,7 @@ pub mod RelEmbedding where
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (f : α ↪ β) (s : β → β → Ω) (a : α)
       → ⟦ preimage f s ⟧ a ≡ ⟦ f ⟧ a
   unfolding DFunLike.coe preimage
-  preimage_apply f s a = Root.refl
+  preimage_apply f s a = Rot.refl
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {r : α → α → Ω}
       {s : β → β → Ω} where
@@ -717,17 +717,17 @@ pub mod RelEmbedding where
 
     pub irrefl : (f : r ↪r s) ⦃irrs : Std.Irrefl s⦄ → Std.Irrefl r
     irrefl f =
-        Std.Irrefl.mk λ a. dec (in_not (mt (map-rel_iff f).1 (Root.irrefl {r = s} (⟦ f ⟧ a))))
+        Std.Irrefl.mk λ a. dec (in_not (mt (map-rel_iff f).1 (Rot.irrefl {r = s} (⟦ f ⟧ a))))
 
     pub std_refl : (f : r ↪r s) ⦃refls : Std.Refl s⦄ → Std.Refl r
     std_refl f = Std.Refl.mk λ a. (map-rel_iff f).0 (refl' {r = s} (⟦ f ⟧ a))
 
     pub symm : (f : r ↪r s) ⦃symms : Std.Symm s⦄ → Std.Symm r
-    symm f = Std.Symm.mk λ a b. imp_imp_imp (map-rel_iff f).1 (map-rel_iff f).0 (Root.symm {r = s})
+    symm f = Std.Symm.mk λ a b. imp_imp_imp (map-rel_iff f).1 (map-rel_iff f).0 (Rot.symm {r = s})
 
     pub asymm : (f : r ↪r s) ⦃asymms : Std.Asymm s⦄ → Std.Asymm r
     asymm f = Std.Asymm.mk λ a b h₁.
-        dec (in_not λ h₂. Root.asymm {r = s} ((map-rel_iff f).1 h₁) ((map-rel_iff f).1 h₂))
+        dec (in_not λ h₂. Rot.asymm {r = s} ((map-rel_iff f).1 h₁) ((map-rel_iff f).1 h₂))
 
     pub antisymm : (x : r ↪r s) ⦃ants : Std.Antisymm s⦄ → Std.Antisymm r
     unfolding DFunLike.coe Injectiveᵖ
@@ -850,7 +850,7 @@ pub mod Quotient where
         {r : α → α → Ω} (H : (a₁ b₁ a₂ b₂ : α) → a₁ ≈ a₂ → b₁ ≈ b₂ → r a₁ b₁ ≐ r a₂ b₂)
         (a : Quotient setα)
         → ⟦ out_rel_embedding H ⟧ a ≡ out a
-    unfolding Classical.choose DFunLike.coe Embedding.quotient_out Quot.out out_rel_embedding
+    unfolding Classical.chose DFunLike.coe Embedding.quotient_out Quot.out out_rel_embedding
     out_rel_embedding_apply H a = refl
 
 pub mod Acc where
@@ -915,7 +915,7 @@ pub mod RelEmbedding where
         (hf : (a b : α) → El (s (f a) (f b)) ↔ El (r a b)) where
       pub of_map_rel_iff-inj : Injective f
       of_map_rel_iff-inj = Injective.fold λ x x' h.
-          Root.antisymm {r = r} ((hf x x').0 (rw (← h) (refl' {r = s} (f x))))
+          Rot.antisymm {r = r} ((hf x x').0 (rw (← h) (refl' {r = s} (f x))))
             ((hf x' x).0 (rw (← h) (refl' {r = s} (f x))))
 
       pub of_map_rel_iff-map_rel_iff : (a b : α)
@@ -924,14 +924,14 @@ pub mod RelEmbedding where
                 (⟦ Embedding.mk f (
                     unfold law in
                     Injective.fold λ x x' h.
-                      Root.antisymm {r = r}
+                      Rot.antisymm {r = r}
                         ((hf x x').0 (rw (← h) (refl' {r = s} (f x))))
                         ((hf x' x).0 (rw (← h) (refl' {r = s} (f x))))) ⟧
                   a)
                 (⟦ Embedding.mk f (
                     unfold law in
                     Injective.fold λ x x' h.
-                      Root.antisymm {r = r}
+                      Rot.antisymm {r = r}
                         ((hf x x').0 (rw (← h) (refl' {r = s} (f x))))
                         ((hf x' x).0 (rw (← h) (refl' {r = s} (f x))))) ⟧
                   b))
@@ -940,7 +940,7 @@ pub mod RelEmbedding where
       of_map_rel_iff-map_rel_iff = hf
 
       -- To define a relation embedding from an antisymmetric relation `r` to a reflexive relation
-      -- `s` it suffices to give a function together with a proof that it satisfies
+      -- `s` it suffices to give a function together with a prof that it satisfies
       -- `s (f a) (f b) ↔ r a b`.
       unfoldable pub of_map_rel_iff : r ↪r s
       of_map_rel_iff = record {
@@ -1237,7 +1237,7 @@ pub mod RelIso where
     pub to_equiv-Injective : Injective λ (a : r ≃r s). a.to_equiv
     to_equiv-Injective = Injective.fold λ f g h.
         subst (λ e. (q : (a b : α) → El (s (⟦ e ⟧ a) (⟦ e ⟧ b)) ↔ El (r a b)) → f ≡ k e q) h
-          (λ q. Root.refl) g.map_rel_iff''
+          (λ q. Rot.refl) g.map_rel_iff''
       where
         k : (e : α ≃ β) → ((a b : α) → El (s (⟦ e ⟧ a) (⟦ e ⟧ b)) ↔ El (r a b)) → r ≃r s
         k e q = record { to_equiv = e; map_rel_iff'' = q }
@@ -1351,7 +1351,7 @@ pub mod RelIso where
     inhabited r = record { default = refl r }
 
     pub default_def : (r : α → α → Ω) → default ≡ refl r
-    default_def r = Root.refl
+    default_def r = Rot.refl
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ where
     mod _ {r : α → α → Ω} {s : β → β → Ω} (e : r ≃r s) where
@@ -1465,7 +1465,7 @@ pub mod RelIso where
       unfolding Equiv.cast cast
       cast-to_equiv = mathlib.Prelude.Base.refl
 
-      pub cast_apply : (a : α) → ⟦ cast ⟧ a ≡ Root.cast h₁ a
+      pub cast_apply : (a : α) → ⟦ cast ⟧ a ≡ Rot.cast h₁ a
       unfolding DFunLike.coe Equiv.cast cast
       cast_apply a = mathlib.Prelude.Base.refl
 
@@ -1528,7 +1528,7 @@ pub mod RelIso where
         to_equiv = EquivLike.to_equiv f;
         map_rel_iff'' =
             unfold DFunLike.coe EquivLike.to_equiv in
-            λ a b. out_iff (enc_iff (Root.Iff.not (map-rel_iff f {a = a} {b = b})));
+            λ a b. out_iff (enc_iff (Rot.Iff.not (map-rel_iff f {a = a} {b = b})));
       }
 
       pub compl_apply : (f : r ≃r s) (a : α) → ⟦ compl f ⟧ a ≡ ⟦ f ⟧ a
@@ -2013,7 +2013,7 @@ pub mod RelHom where
   -- `r`.
   unfoldable pub of_on_fun {ℓ κ} :
       {α : Type ℓ} {β : Type κ} (r : β → β → Ω) (f : α → β) → (r on f) →r r
-  of_on_fun r f = record { to_fun = f; map_rel'' = λ _ _. Root.id }
+  of_on_fun r f = record { to_fun = f; map_rel'' = λ _ _. Rot.id }
 
   pub coe-of_on_fun {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (r : β → β → Ω) (f : α → β)
@@ -2032,7 +2032,7 @@ pub mod RelEmbedding where
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (r : β → β → Ω) (f : α ↪ β)
       → ⟦ of_on_fun r f ⟧ ≡ ⟦ f ⟧
   unfolding DFunLike.coe of_on_fun
-  coe-of_on_fun r f = Root.refl
+  coe-of_on_fun r f = Rot.refl
 
 pub mod RelIso where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (r : β → β → Ω)

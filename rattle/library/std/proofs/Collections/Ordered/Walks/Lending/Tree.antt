@@ -12,17 +12,17 @@ use Rattle.alloc.types {𝓁} as alloc
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use MayBeSlots, Slot
 use Rattle.std.contracts {𝓁} as contracts
 from Rattle.std.crate.invariants.Rows {𝓁} use collections-btree_map-row-Row-is_parametric
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Lending.Loans {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Lending.Loans {𝓁} use
     HasAddresses, each, in_column, in_node, in_row, loans
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Lending.Places {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Lending.Places {𝓁} use
     Lender, Lends, Pairwise, Real, all_split, as_many, at_place, from_place, in_vector, key_slot,
     keys_lend, lender, read_alike, stays, struct_lends, unchanged, value_slot, values_lend,
     vector_lends
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Lending.Splitting {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Lending.Splitting {𝓁} use
     Standing, beside, both_split, is_a_place, set_aside, share_bytes, wrapped
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Reading {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Reading {𝓁} use
     node_is, node_read, on_entry, read_shape
-from Rattle.std.crate.proofs.Collections.Rows.Block.Laws {𝓁} use
+from Rattle.std.crate.profs.Collections.Rows.Block.Laws {𝓁} use
     Block, block_in, block_meaning, block_out, keys_from
 use Rattle.std.mir
 from Rattle.std.specs.Collections.Nodes use Node, node, shape_of
@@ -59,16 +59,16 @@ from RattleSep.Places.OwnTags {𝓁} use has_own_tag
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc, assoc', comm, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc, assoc', comm, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
+from RattleStatements.Profs.DataType {𝓁} use owns_its_fields
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Rules.Ownership {𝓁} use pack_shared
 from native.List use drop, length, length-map
-from std.Bool use false
+from std.Bol use false
 from std.List use [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -103,7 +103,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub IsDefined : DataType → Type (𝓁 + 1)
   IsDefined T = Defines T.head.id (owning_fields T S.declarations)
 
-  -- What a proof has from its uses.
+  -- What a prof has from its uses.
   pub record KnowsTrees (K V : Name) : Type (𝓁 + 1) where
     pub addresses : HasAddresses
     pub keys : MayBeSlots K
@@ -148,7 +148,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
   mod _ ⦃B : HasBuiltins⦄ (knows : KnowsTrees K V) where
     block_lends : (x : Model) → Lends κ a_block x
     block_lends x p = record {
-      run = λ root Q. by do
+      run = λ rot Q. by do
         let key = concrete_of K
         let value = concrete_of V
         let capacity = length (key_slots x)
@@ -160,8 +160,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
         typed ← learn [ "handle" ] (points_typed _ _ _ _)
         is ← obtain "block" (block_out knows.block K V x v)
         have [ "block" ] [ "columns", "rest" ] (assoc' _ _ _)
-        update [ "owed", "handle" ] [ "owed", "handle" ] (share_bytes root λ r. fpoints a_block.concrete r p v)
-        have [ "owed", "rest" ] [ "owed" ] (set_aside root _ (assoc' _ _ _))
+        update [ "owed", "handle" ] [ "owed", "handle" ] (share_bytes rot λ r. fpoints a_block.concrete r p v)
+        have [ "owed", "rest" ] [ "owed" ] (set_aside rot _ (assoc' _ _ _))
 
         let keys = keys_from key value K V x (first_key v)
         let values = values_after key value keys
@@ -178,7 +178,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
               (other ∙ is.0 ∙ sym one, omega only (one, is.1), subst (IsBase key value keys) (sym one) is.2,
                 is.3 ∙ ap (shortcut key value (start_in x)) (sym one))
         update [ "owed", "columns", "handle" ] [ "all" ] (
-            wrapped {inner = columns} root (at_place κ a_block p) x _ _ Q
+            wrapped {inner = columns} rot (at_place κ a_block p) x _ _ Q
               (both_split (all_split κ _ (field 0 x) _ λ m _. keys_lend κ knows.addresses K knows.keys m)
                 (all_split κ _ (right_of (right_of x)) _ λ m _. values_lend κ knows.addresses V knows.values m))
               (record {
@@ -190,7 +190,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
                     let column = λ (n : ℕ).
                       mean (fshared_places (Slot (AddressOf V)) κ (values n) (unlisted (right_of a))) in
                     entailed (
-                      choosing _ (v, typed, still a (sym count.0) (sym count.1))
+                      chosing _ (v, typed, still a (sym count.0) (sym count.1))
                         (comm _ _ ⨾ mono itself (mono itself (along column count.0))))
                     ▸ pack_shared emp knows.block _ a_block.view κ (with_columns a) p is_place;
                 lends = λ _. itself;
@@ -201,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
                     mean (fplaces (Slot V) (values n) (unlisted (right_of m))) ∗ mean (remains key value keys n)
                   from [ "columns", "rest", "handle" ]
                   have [ "columns", "rest" ] [ "block" ] (
-                      choosing _ (still m (new.0 ∙ sym old.0) (new.1 ∙ sym old.1))
+                      chosing _ (still m (new.0 ∙ sym old.0) (new.1 ∙ sym old.1))
                         (assoc _ _ _ ⨾ mono itself (along rest (old.0 ∙ sym new.0)))
                       ⨾ block_in knows.block K V (with_columns m) v)
                   exact [ "handle", "block" ] (place_in (with_columns m) p v (Block K V));
@@ -299,10 +299,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (κ : Lifetime) (K V : Name) where
             view = owns_its_fields map_type knows.map.0 a_map.view;
             layout = (variants, has_own_tag _ knows.map.1 refl variants);
             stands = λ _ _ _ it. (it.0, (it.1).0);
-            keeps = λ side _ a (root, (len, _)) π.
-                let shape = ap shape_of (root π) ∙ read_shape π π right_of side (left_of a) in
+            keeps = λ side _ a (rot, (len, _)) π.
+                let shape = ap shape_of (rot π) ∙ read_shape π π right_of side (left_of a) in
                 let count =
-                  ap (λ (it : Node Model Model). length it.all) (root π ∙ sym (node_read π π right_of side (left_of a)))
+                  ap (λ (it : Node Model Model). length it.all) (rot π ∙ sym (node_read π π right_of side (left_of a)))
                   ∙ length-map (read_node π unread unread (left_of a)).all (on_entry right_of side) in
                 let alike : ◌≡◌ {A = Type 0} _ _ = λ i. IsTree (shape i) × (number_of (len i) ≡ count i) in
                 (λ it.

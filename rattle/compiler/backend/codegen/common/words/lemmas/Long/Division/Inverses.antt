@@ -16,7 +16,7 @@ from native.Decide use dec_lt
 from native.Nat use
     div-add-mod', div-lt_iff_lt-mul, lt_of_mul-lt-mul_right, mod-eq_of_lt, mod-lt, mod-mul-mod,
     mul-le-mul, mul-le-mul_left, mul-le-mul_right
-from std.Bool use false
+from std.Bol use false
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, sym, ◌∙◌, ◌≡◌
 
@@ -98,10 +98,10 @@ mod _ (divisor : ℕ) (is_high : 2 ^ 63 ≤ divisor) (is_word : divisor < 2 ^ 64
         adjusted ((guess + 1) % 2 ^ 64)
           ((n % 2 ^ 64 + 2 ^ 64 - (taken + divisor) % 2 ^ 64) % 2 ^ 64) bound divisor
 
-    too_large :
+    to_large :
         taken ≤ n → n < taken + divisor → taken + divisor + bound < n + 2 ^ 64 → result ≡ guess
     unfolding adjusted bin compare
-    too_large first second third = grind_qf only (first, second, third, are_words, is_word)
+    to_large first second third = grind_qf only (first, second, third, are_words, is_word)
 
     is_right :
         taken + divisor ≤ n
@@ -113,13 +113,13 @@ mod _ (divisor : ℕ) (is_high : 2 ^ 63 ≤ divisor) (is_word : divisor < 2 ^ 64
     is_right first second third fourth =
         grind_qf only (first, second, third, fourth, are_words, is_word)
 
-    too_small :
+    to_small :
         taken + divisor + divisor ≤ n
         → n < taken + divisor + bound
         → guess + 2 < 2 ^ 64
         → result ≡ guess + 2
     unfolding adjusted bin compare
-    too_small first second third = grind_qf only (first, second, third, are_words, is_word)
+    to_small first second third = grind_qf only (first, second, third, are_words, is_word)
 
   adjusts : (n guess bound : ℕ) (are_words : (guess < 2 ^ 64) × (bound < 2 ^ 64))
       → n < 2 ^ 64 * divisor
@@ -132,7 +132,7 @@ mod _ (divisor : ℕ) (is_high : 2 ^ 63 ≤ divisor) (is_word : divisor < 2 ^ 64
           (omega only (within, is_short)) in
       elim (dec_lt n (taken + divisor)) [
         | yes is_under ↦
-            too_large n guess taken bound are_words it.at_least is_under it.passes
+            to_large n guess taken bound are_words it.at_least is_under it.passes
             ∙ quotient_of n divisor guess (n - taken) (omega only it.at_least)
                 (omega only (is_under, it.at_least))
         | no is_over ↦ elim (dec_lt n (taken + divisor + divisor)) [
@@ -146,7 +146,7 @@ mod _ (divisor : ℕ) (is_high : 2 ^ 63 ≤ divisor) (is_word : divisor < 2 ^ 64
                 | inl never ↦ absurd (omega only (never, is_far, is_high))
                 | inr within ↦ within
               ] in
-              too_small n guess taken bound are_words (omega only is_far) within
+              to_small n guess taken bound are_words (omega only is_far) within
                 (fits 2 (omega only is_far))
               ∙ quotient_of n divisor (guess + 2) (n - taken - divisor - divisor)
                   (omega only is_far) (omega only (within, are_words, is_far, is_high))

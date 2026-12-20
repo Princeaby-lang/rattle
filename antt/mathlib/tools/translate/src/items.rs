@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Finds what is to be translated: all the items that the roots use, directly or not, in a fixed order.
+//! Finds what is to be translated: all the items that the rots use, directly or not, in a fixed order.
 //! An item is a constant, or its copy with some levels at Prop (level.rs). This step comes before the translation.
 use crate::env::*;
 use crate::level::*;
@@ -18,7 +18,7 @@ pub struct Closure {
 }
 
 /// The items that i uses, and those that come with it (for an inductive type, its block).
-fn uses_of(cx: &mut Cx, i: ItemId, by_hand: bool) -> (Vec<ItemId>, Vec<ItemId>) {
+fn uses_of(cx: &mut Cx, i: ItemId, by_hand: bol) -> (Vec<ItemId>, Vec<ItemId>) {
     let (c, z) = item_mask(i);
     let d = decl(c);
     let ls = own_levels(cx, i);
@@ -44,14 +44,14 @@ fn uses_of(cx: &mut Cx, i: ItemId, by_hand: bool) -> (Vec<ItemId>, Vec<ItemId>) 
 }
 
 /// by_hand(i) is true if the base has i, so that its value isn't followed. A use that fails to resolve is skipped.
-pub fn closure_of(roots: &[ItemId], threads: usize, by_hand: &(dyn Fn(ItemId) -> bool + Sync)) -> Closure {
+pub fn closure_of(rots: &[ItemId], threads: usize, by_hand: &(dyn Fn(ItemId) -> bol + Sync)) -> Closure {
     struct Queue { todo: Vec<ItemId>, seen: Set<ItemId>, busy: usize, out: Closure }
-    let seen: Set<ItemId> = roots.iter().copied().collect();
+    let seen: Set<ItemId> = rots.iter().copied().collect();
     let q = Mutex::new(Queue { todo: seen.iter().copied().collect(), seen, busy: 0, out: Closure::default() });
     let cv = Condvar::new();
     parallel(threads, threads, || (), |_, _| {
         let mut cx = Cx::default();
-        loop {
+        lop {
             let batch = {
                 let mut g = q.lock().unwrap();
                 while g.todo.is_empty() && g.busy > 0 { g = cv.wait(g).unwrap() }

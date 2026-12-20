@@ -21,9 +21,9 @@ from RattleLanguage.Layout.Shapes use Shape, read_variant, variant_of_tag
 use RattleLanguage.MemoryOp as Memory
 from RattleLanguage.MemoryOp use find_static
 from RattleLanguage.Options use bind, find, is_some
-from RattleLanguage.Proofs.Bytes use Agree, same_number
-from RattleLanguage.Proofs.Layout use layout_sound
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Bytes use Agree, same_number
+from RattleLanguage.Profs.Layout use layout_sound
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Arms, Body, Constant, Constants, Generics, Local, Operand, Place, Rvalue, Statement, StaticId,
     Term, Ty, abort, aggregate_constant, array, assign, bulk, call, constant, construct, copy,
@@ -35,31 +35,31 @@ from RattleLanguage.Types use
 from RattleLanguage.Value use Pointer, Value, aggregate, ptr, to_values
 from RattleMachine.Statics use Placement, value_of_constant, values_of_constants
 from RattleMirOptimizer.Constants use IsConstant, is_plain
-from RattleMirOptimizer.Proofs.Locals.Numbers use tag_constant
-from RattleMirOptimizer.Proofs.Locals.Running use asks_the_same, refines_asking
-from RattleMirOptimizer.Proofs.Locals.Simulation use
+from RattleMirOptimizer.Profs.Locals.Numbers use tag_constant
+from RattleMirOptimizer.Profs.Locals.Running use asks_the_same, refines_asking
+from RattleMirOptimizer.Profs.Locals.Simulation use
     finish_with-fits, refines_at, refines_write, write-fits
-from RattleMirOptimizer.Proofs.Promote.Layouts use layout_is_local
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Promote.Layouts use layout_is_local
+from RattleMirOptimizer.Profs.Refinement use
     drop_expected, expect_answer, refines_abort, refines_after, refines_bind, refines_fault,
     refines_iterate, refines_pure, refines_refl, refines_weaken
-from RattleMirOptimizer.Proofs.Refinement.Expected use Expecting, IsFixed, context_for
-from RattleMirOptimizer.Proofs.Refinement.Relation use
+from RattleMirOptimizer.Profs.Refinement.Expected use Expecting, IsFixed, context_for
+from RattleMirOptimizer.Profs.Refinement.Relation use
     Code, ProgramSetting, Refines, Same, Setting, for_calls
 from RattleStaticReads.Folded use
     AreScalars, Folds, FoldsArms, FoldsInside, FoldsRvalue, Follows, Holds, Known, Reaches,
     SameType, Scope, Spares, all_of_it, assigning, at_end, either, forgetting, found_by, in_arm,
-    in_block, in_cond, in_loop, in_otherwise, in_storage, in_switch, its_element, its_field,
+    in_block, in_cond, in_lop, in_otherwise, in_storage, in_switch, its_element, its_field,
     nothing, same_rvalue, same_statement, to_built, to_constant, to_item, to_part, to_variant,
     together
-from RattleStaticReads.Proofs.Items use item_read, item_unset, position_in, starts_at
-from RattleStaticReads.Proofs.Parts use fielded, found, scalar_values, told_by
-from RattleStaticReads.Proofs.Plain use Plain, plain_form
-from RattleStaticReads.Proofs.Types use same_type
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleStaticReads.Profs.Items use item_read, item_unset, position_in, starts_at
+from RattleStaticReads.Profs.Parts use fielded, found, scalar_values, told_by
+from RattleStaticReads.Profs.Plain use Plain, plain_form
+from RattleStaticReads.Profs.Types use same_type
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -99,16 +99,16 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
   abbrev PointsInto : Option Value → StaticId → Type 0
   PointsInto found id = (found ≡ none) ⊎ Pointing found id
 
-  record Good (known : Known) (locals : Locals) : Type 0 where
+  record God (known : Known) (locals : Locals) : Type 0 where
     each : (x : Local) (id : StaticId) → known x ≡ some id → PointsInto (locals x) id
 
-  knows_nothing : (locals : Locals) → Good nothing locals
+  knows_nothing : (locals : Locals) → God nothing locals
   knows_nothing _ = record { each = λ _ id never. absurd (none-ne-some id never) }
 
   knows_both : {first second : Known} {l : Locals}
-      → Good first l
-      → Good second l
-      → Good (together first second) l
+      → God first l
+      → God second l
+      → God (together first second) l
   knows_both {first} {second} {l} one other = record { each = λ x id. by x id (first x) refl }
     where
       by : (x : Local) (id : StaticId) (found : Option StaticId)
@@ -121,35 +121,35 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
   abbrev Fits : Known → Rvalue → Value → Type 0
   Fits known e value = (id : StaticId) → found_by known e ≡ some id → PointsInto (some value) id
 
-  good_update : {seen known after : Known} {l : Locals} (x : Local) (e : Rvalue) (value : Value)
-      → Good known l
+  god_update : {seen known after : Known} {l : Locals} (x : Local) (e : Rvalue) (value : Value)
+      → God known l
       → Follows seen known x e after
       → Fits seen e value
-      → Good after (update l x value)
-  good_update {seen} {known} {l} x e value good follows fits = record {
+      → God after (update l x value)
+  god_update {seen} {known} {l} x e value god follows fits = record {
     each = λ y id p. by_test y id (eqb y x) (follows y id p);
   }
     where
-      by_test : (y : Local) (id : StaticId) (test : Bool)
+      by_test : (y : Local) (id : StaticId) (test : Bol)
           → cond test (found_by seen e) (known y) ≡ some id
           → PointsInto (cond test (some value) (l y)) id
       by_test _ id true p = fits id p
-      by_test y id false p = good.each y id p
+      by_test y id false p = god.each y id p
 
-  good_beside : {l : Locals} (x : Local) (value : Value)
+  god_beside : {l : Locals} (x : Local) (value : Value)
       → steady x ≡ none
-      → Good steady l
-      → Good steady (update l x value)
-  good_beside {l} x value other good = record { each = λ y id p. by_test y id p (eqb y x) refl }
+      → God steady l
+      → God steady (update l x value)
+  god_beside {l} x value other god = record { each = λ y id p. by_test y id p (eqb y x) refl }
     where
       by_test : (y : Local) (id : StaticId)
           → steady y ≡ some id
-          → (test : Bool) → eqb y x ≡ test
+          → (test : Bol) → eqb y x ≡ test
           → PointsInto (cond test (some value) (l y)) id
       by_test y id p true same =
           let is : y ≡ x = grind_qf only same in
           absurd (none-ne-some id (sym other ∙ ap steady (sym is) ∙ p))
-      by_test y id p false _ = good.each y id p
+      by_test y id p false _ = god.each y id p
 
   abbrev Alike : {A : Type 0} → (A → Type 0) → A → A → Type 0
   Alike P new old = (new ≡ old) × P old
@@ -286,7 +286,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
       let (is_inside, _, (at_start, all, laid)) =
         points position it.item is_listed it.is_read_only.has_id in
       let own = context_for source.declarations laid.terms in
-      let (root, is_root, has_all) =
+      let (rot, is_rot, has_all) =
         bind_found (concrete own it.item.type) (layout_of source.declarations) laid.has_layout in
       let parts = part_of source.declarations source.declarations.limits.max_type_depth in
       let alike : (a b : Ty)
@@ -297,8 +297,8 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
           ∙ same_type source.declarations.target parts generics.terms it.item.terms same
           ∙ ap (λ any. concrete_type source.declarations.target any b)
               (some-injective _ laid.terms laid.has_terms) in
-      let typed : concrete context it.ty ≡ some root = alike _ _ it.same_type ∙ is_root in
-      elim (found context l it.pointer it.ty it.item.initial own base root all is_pointer typed
+      let typed : concrete context it.ty ≡ some rot = alike _ _ it.same_type ∙ is_rot in
+      elim (found context l it.pointer it.ty it.item.initial own base rot all is_pointer typed
         has_all it.reaches) [
           | inr faults ↦ inr faults
           | inl here ↦ inl (record {
@@ -315,7 +315,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
                     it.is_read_only.read_only laid in
                 let (program, placement, inside, valued) = part.denotes in
                 let decoded =
-                  ((layout_sound source.declarations root all has_all).round_trip part.value
+                  ((layout_sound source.declarations rot all has_all).round_trip part.value
                     part.nans part.whole part.whole part.encodes λ _ _. refl).0 in
                 let (value, is_value, decodes) =
                   here.keeps program placement inside part.value part.whole valued decoded in
@@ -330,9 +330,9 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
         ]
 
   located : {known : Known} {place : Place} {part : Constant} (l : Locals)
-      → Good known l
+      → God known l
       → (it : Holds scope known place part) → Located l place part it.item.terms ⊎ Faults l place
-  located l good it = elim (good.each it.pointer it.id it.points) [
+  located l god it = elim (god.each it.pointer it.id it.points) [
     | inl unset ↦ inr (unset_faults l unset it.reaches)
     | inr points ↦ located_at l it points
   ]
@@ -361,14 +361,14 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
           ∙ decodes)
 
   reads_part : {known : Known} (l : Locals) (place : Place) (ty : Ty) (bits : ℕ)
-      → Good known l
+      → God known l
       → Holds scope known place (scalar_constant ty bits)
       → is_plain ty ≡ true
       → Refines setting
           (Alike (Fits known (load place)))
           (running l (operand (constant ty bits)))
           (running l (load place))
-  reads_part l place ty bits good holds is_scalar = elim (located l good holds) [
+  reads_part l place ty bits god holds is_scalar = elim (located l god holds) [
     | inr faults ↦ refines_at refl (ap run_action (faults _)) refines_fault
     | inl it ↦
         let layout = it.layout in
@@ -386,7 +386,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
   ]
 
   reads_item : {known : Known} (l : Locals) (x : Local) (ty : Ty) (count index bits : ℕ)
-      → Good known l
+      → God known l
       → Holds scope known
           (field_of (deref (copy x) (array ty count)) 0 index)
           (scalar_constant ty bits)
@@ -398,10 +398,10 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
           (Alike (Fits known old))
           (running l (operand (constant ty bits)))
           (running l old)
-  reads_item l x ty count index bits good it is_scalar inside small =
+  reads_item l x ty count index bits god it is_scalar inside small =
       let (is_x, is_array) = starts_at it.reaches in
       let form = plain ty is_scalar in
-      elim (good.each it.pointer it.id it.points) [
+      elim (god.each it.pointer it.id it.points) [
         | inl unset ↦
             let faults = item_unset context l x ty index small (ap l (sym is_x) ∙ unset) in
             refines_at refl (ap run_action faults) refines_fault
@@ -411,28 +411,28 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
             let (is_inside, fits, (at_start, all, laid)) =
               points position it.item is_listed it.is_read_only.has_id in
             let target = source.declarations.target in
-            let (root, is_root, has_all) =
+            let (rot, is_rot, has_all) =
               bind_found (concrete (context_for source.declarations laid.terms) it.item.type)
                 (layout_of source.declarations) laid.has_layout in
             let parts = part_of source.declarations source.declarations.limits.max_type_depth in
             let arrayed : concrete context (array ty count) ≡ some (array_of form.own count) =
               ap (λ found. bind found λ element. some (array_of element count))
                 (form.is_closed terms) in
-            let typed : concrete context (array ty count) ≡ some root =
+            let typed : concrete context (array ty count) ≡ some rot =
               ap (concrete context) (sym is_array)
               ∙ ap (λ any. concrete_type target any it.ty) (closed_terms it.no_parameters)
               ∙ same_type target parts generics.terms it.item.terms it.same_type
               ∙ ap (λ any. concrete_type target any it.item.type)
                   (some-injective _ laid.terms laid.has_terms)
-              ∙ is_root in
+              ∙ is_rot in
             let has_whole : layout_of source.declarations (array_of form.own count) ≡ some all =
-              ap (layout_of source.declarations) (some-injective _ root (sym arrayed ∙ typed))
+              ap (layout_of source.declarations) (some-injective _ rot (sym arrayed ∙ typed))
               ∙ has_all in
             elim (item_read context l x ty count index base form.own form.layout all
               (ap l (sym is_x) ∙ found_at) (form.is_closed terms) form.is_laid_out has_whole inside
               small fits) [
                 | inl same ↦
-                    refines_at refl (ap run_action same) (reads_part l _ ty bits good it is_scalar)
+                    refines_at refl (ap run_action same) (reads_part l _ ty bits god it is_scalar)
                 | inr (moved, same_block, below, has_bytes, loads) ↦
                     let o = Memory.load moved form.layout.size form.layout.align in
                     refines_at refl (ap run_action loads) (
@@ -447,7 +447,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
   reads_built :
       {known : Known} {ty : Ty} {fields : Constants} (l : Locals) (place : Place) (own : Ty)
       (variant : ℕ) (sources : List Operand)
-      → Good known l
+      → God known l
       → (holds : Holds scope known place (aggregate_constant ty variant fields))
       → SameType generics.terms holds.item.terms own ty
       → AreScalars fields sources
@@ -455,7 +455,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
           (Alike (Fits known (load place)))
           (running l (construct own variant sources))
           (running l (load place))
-  reads_built {ty} l place own n sources good holds same plains = elim (located l good holds) [
+  reads_built {ty} l place own n sources god holds same plains = elim (located l god holds) [
     | inr faults ↦ refines_at refl (ap run_action (faults _)) refines_fault
     | inl it ↦
         let layout = it.layout in
@@ -483,15 +483,15 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
 
   reads_variant :
       {known : Known} (l : Locals) (place : Place) (ty : Ty) (variant : ℕ) (fields : Constants)
-      → Good known l
+      → God known l
       → Holds scope known place (aggregate_constant ty variant fields)
       → variant < 2 ^ 32
       → Refines setting
           (Alike (Fits known (variant_at place)))
           (running l (operand (constant (int u32) variant)))
           (running l (variant_at place))
-  reads_variant {known} l place ty variant fields good holds is_small =
-      elim (located l good holds) [
+  reads_variant {known} l place ty variant fields god holds is_small =
+      elim (located l god holds) [
         | inr faults ↦ refines_at refl (ap run_action (faults _)) refines_fault
         | inl it ↦ by_shape it (shape_of source.declarations it.type) refl
       ]
@@ -547,9 +547,9 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
                   λ _ other never. absurd (none-ne-some other never)))
 
   gets : {known : Known} (l : Locals) (e : Rvalue)
-      → Good known l
+      → God known l
       → Refines setting (Alike (Fits known e)) (running l e) (running l e)
-  gets {known} l (operand (copy x)) good = by_value (l x) (good.each x)
+  gets {known} l (operand (copy x)) god = by_value (l x) (god.each x)
     where
       by_value : (found : Option Value)
           → ((id : StaticId) → known x ≡ some id → PointsInto found id)
@@ -567,43 +567,43 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
         (refines_refl _)
 
   folded_value : {known : Known} {e g : Rvalue} (l : Locals)
-      → Good known l
+      → God known l
       → FoldsRvalue scope known e g
       → Refines setting (Alike (Fits known e)) (running l g) (running l e)
-  folded_value l good (same_rvalue e) = gets l e good
-  folded_value {known} l good (to_constant x id ty bits p it) =
-      reads_constant known l x id ty bits (good.each x id p) it
-  folded_value l good (to_part place ty bits holds is_scalar) =
-      reads_part l place ty bits good holds is_scalar
-  folded_value l good (to_item x ty count index bits holds is_scalar inside small) =
-      reads_item l x ty count index bits good holds is_scalar inside small
-  folded_value l good (to_variant place ty variant fields holds is_small) =
-      reads_variant l place ty variant fields good holds is_small
-  folded_value l good (to_built place own _ variant _ sources holds same scalars) =
-      reads_built l place own variant sources good holds same scalars
+  folded_value l god (same_rvalue e) = gets l e god
+  folded_value {known} l god (to_constant x id ty bits p it) =
+      reads_constant known l x id ty bits (god.each x id p) it
+  folded_value l god (to_part place ty bits holds is_scalar) =
+      reads_part l place ty bits god holds is_scalar
+  folded_value l god (to_item x ty count index bits holds is_scalar inside small) =
+      reads_item l x ty count index bits god holds is_scalar inside small
+  folded_value l god (to_variant place ty variant fields holds is_small) =
+      reads_variant l place ty variant fields god holds is_small
+  folded_value l god (to_built place own _ variant _ sources holds same scalars) =
+      reads_built l place own variant sources god holds same scalars
 
-  abbrev GoodFlow : Known → Flow → Type 0
-  GoodFlow known (normally l) = Good known l × Good steady l
-  GoodFlow _ (exiting _ l) = Good steady l
-  GoodFlow _ (returning _) = Unit
+  abbrev GodFlow : Known → Flow → Type 0
+  GodFlow known (normally l) = God known l × God steady l
+  GodFlow _ (exiting _ l) = God steady l
+  GodFlow _ (returning _) = Unit
 
   assigned : {known after : Known} {e g : Rvalue} (types : List Ty) (l : Locals) (target : Local)
-      → Good known l
-      → Good steady l
+      → God known l
+      → God steady l
       → FoldsRvalue scope (together known steady) e g
       → Follows (together known steady) known target e after
       → Follows (together known steady) steady target e steady
       → Refines setting
-          (Alike (GoodFlow after))
+          (Alike (GodFlow after))
           (run_statement context types (assign target g) l)
           (run_statement context types (assign target e) l)
-  assigned {e} types l target good always folds follows stays =
-      alike_then (folded_value l (knows_both good always) folds) λ value fits.
+  assigned {e} types l target god always folds follows stays =
+      alike_then (folded_value l (knows_both god always) folds) λ value fits.
         refines_write context types l target value
           (λ it. or_fault (bind it λ changed. some (normally changed))) refl
           λ typed. refines_at (finish_with-fits context types l target value typed) refl (
-            refines_pure _ _ (refl, (good_update target e value good follows fits,
-              good_update target e value always stays fits)))
+            refines_pure _ _ (refl, (god_update target e value god follows fits,
+              god_update target e value always stays fits)))
 
   as_late : {known : Known} {e g : Rvalue} (target : Local)
       → FoldsRvalue scope known e g
@@ -623,11 +623,11 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
   -- ## Bodies
 
   abbrev Stays : Flow → Flow → Type 0
-  Stays = Alike (GoodFlow nothing)
+  Stays = Alike (GodFlow nothing)
 
   finished : (types : List Ty) (l : Locals) (target : Local)
       → steady target ≡ none
-      → Good steady l
+      → God steady l
       → (value : Value)
       → let it = finish_with context types l target value in Refines setting Stays it it
   finished types l target other always value =
@@ -635,12 +635,12 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
         (λ it. or_fault (bind it λ changed. some (normally changed))) refl
         λ typed.
           refines_at (finish_with-fits context types l target value typed) refl
-            (refines_pure _ _ (refl, (knows_nothing _, good_beside target value other always)))
+            (refines_pure _ _ (refl, (knows_nothing _, god_beside target value other always)))
 
-  all_stay : steady ≡ nothing → (flow : Flow) → GoodFlow nothing flow
+  all_stay : steady ≡ nothing → (flow : Flow) → GodFlow nothing flow
   all_stay none_at_all (normally l) =
-      (knows_nothing l, subst (λ it. Good it l) (sym none_at_all) (knows_nothing l))
-  all_stay none_at_all (exiting _ l) = subst (λ it. Good it l) (sym none_at_all) (knows_nothing l)
+      (knows_nothing l, subst (λ it. God it l) (sym none_at_all) (knows_nothing l))
+  all_stay none_at_all (exiting _ l) = subst (λ it. God it l) (sym none_at_all) (knows_nothing l)
   all_stay _ (returning _) = tt
 
   returns : (found : Option Value)
@@ -651,7 +651,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
 
   spared : (it : Statement) (types : List Ty) (l : Locals)
       → Spares steady it
-      → Good steady l
+      → God steady l
       → let runs = run_statement context types it l in Refines setting Stays runs runs
   spared (vector target _) types l other always = refines_after _ λ _.
       refines_after _
@@ -675,50 +675,50 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
       refines_weaken (λ _ flow same. (same, all_stay none_at_all flow)) (refines_refl _)
 
   continuing : {known : Known} {new old : Locals → Code Flow}
-      → ((l : Locals) → Good known l → Good steady l → Refines setting Stays (new l) (old l))
-      → (flow : Flow) → GoodFlow known flow
+      → ((l : Locals) → God known l → God steady l → Refines setting Stays (new l) (old l))
+      → (flow : Flow) → GodFlow known flow
       → Refines setting Stays (and_then new flow) (and_then old flow)
-  continuing rest (normally l) good = rest l good.0 good.1
-  continuing _ (exiting _ _) good = refines_pure _ _ (refl, good)
+  continuing rest (normally l) god = rest l god.0 god.1
+  continuing _ (exiting _ _) god = refines_pure _ _ (refl, god)
   continuing _ (returning _) _ = refines_pure _ _ (refl, tt)
 
-  whichever : (test : Bool) {t s t' s' : Code Flow}
+  whichever : (test : Bol) {t s t' s' : Code Flow}
       → Refines setting Stays t s
       → Refines setting Stays t' s'
       → Refines setting Stays (cond test t t') (cond test s s')
   whichever true h _ = h
   whichever false _ h = h
 
-  past_block : (flow : Flow) → GoodFlow nothing flow → GoodFlow nothing (after_block flow)
-  past_block (normally _) good = good
-  past_block (exiting zero l) good = (knows_nothing l, good)
-  past_block (exiting (suc _) _) good = good
-  past_block (returning _) good = good
+  past_block : (flow : Flow) → GodFlow nothing flow → GodFlow nothing (after_block flow)
+  past_block (normally _) god = god
+  past_block (exiting zero l) god = (knows_nothing l, god)
+  past_block (exiting (suc _) _) god = god
+  past_block (returning _) god = god
 
   past_turn : (flow : Flow)
-      → GoodFlow nothing flow
-      → RattleMirOptimizer.Proofs.Refinement.Either {A = Locals} {C = Flow}
-          (Alike (Good steady))
+      → GodFlow nothing flow
+      → RattleMirOptimizer.Profs.Refinement.Either {A = Locals} {C = Flow}
+          (Alike (God steady))
           Stays
           (after_iteration flow)
           (after_iteration flow)
-  past_turn (normally _) good = (refl, good.1)
-  past_turn (exiting zero _) good = (refl, good)
-  past_turn (exiting (suc _) _) good = (refl, good)
-  past_turn (returning _) good = (refl, good)
+  past_turn (normally _) god = (refl, god.1)
+  past_turn (exiting zero _) god = (refl, god)
+  past_turn (exiting (suc _) _) god = (refl, god)
+  past_turn (returning _) god = (refl, god)
 
   mutual
     body_refines : {known : Known} {old new : Body}
         → Folds scope known old new
-        → (types : List Ty) (l : Locals) → Good known l
-        → Good steady l
+        → (types : List Ty) (l : Locals) → God known l
+        → God steady l
         → Refines setting Stays (run_body context types new l) (run_body context types old l)
     body_refines at_end _ l _ always = refines_pure _ _ (refl, (knows_nothing l, always))
-    body_refines (assigning {e} {g} target folds follows stays rest) types l good always =
+    body_refines (assigning {e} {g} target folds follows stays rest) types l god always =
         alike_then
           (refines_asking {context = context} {types = types} {old = assign target e}
             {new = assign target g} {m = l} {l = l} (asks_the_same (as_late target folds))
-            (assigned types l target good always folds follows stays))
+            (assigned types l target god always folds follows stays))
           (continuing (body_refines rest types))
     body_refines (forgetting first rest) types l _ always =
         alike_then
@@ -728,7 +728,7 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
 
     statement_refines : {old new : Statement}
         → FoldsInside scope old new
-        → (types : List Ty) (l : Locals) → Good steady l
+        → (types : List Ty) (l : Locals) → God steady l
         → Refines setting Stays
             (run_statement context types new l)
             (run_statement context types old l)
@@ -747,8 +747,8 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
                 (pure-bind later (rest old))
                 (alike_then
                   (body_refines body types later (knows_nothing later)
-                    (good_beside x pointer other always))
-                  λ flow good. refines_after _ λ _. refines_pure _ _ (refl, good))
+                    (god_beside x pointer other always))
+                  λ flow god. refines_after _ λ _. refines_pure _ _ (refl, god))
     statement_refines (in_cond _ first second) types l always = refines_after _ λ test.
         whichever test (body_refines first types l (knows_nothing l) always)
           (body_refines second types l (knows_nothing l) always)
@@ -756,21 +756,21 @@ mod _ (source : Program) (starts : StaticId → ℕ) (generics : Generics) (argu
         refines_after _ λ bits. arms_refine arms types bits l always
     statement_refines (in_block body) types l always =
         alike_then (body_refines body types l (knows_nothing l) always)
-          λ flow good. refines_pure _ _ (refl, past_block flow good)
-    statement_refines (in_loop {old} {new} body) types l always =
-        refines_iterate {Q = Alike (Good steady)} _ _
+          λ flow god. refines_pure _ _ (refl, past_block flow god)
+    statement_refines (in_lop {old} {new} body) types l always =
+        refines_iterate {Q = Alike (God steady)} _ _
           (λ _ now same.
             refines_at
               (ap (λ it. run_body context types new it >>= λ flow. pure (after_iteration flow))
                 same.0)
               refl
               (alike_then (body_refines body types now (knows_nothing now) same.1)
-                λ flow good. refines_pure _ _ (past_turn flow good)))
+                λ flow god. refines_pure _ _ (past_turn flow god)))
           l l (refl, always)
 
     arms_refine : {old new : Arms}
         → FoldsArms scope old new
-        → (types : List Ty) (bits : ℕ) (l : Locals) → Good steady l
+        → (types : List Ty) (bits : ℕ) (l : Locals) → God steady l
         → Refines setting Stays
             (run_arms context types new bits l)
             (run_arms context types old bits l)

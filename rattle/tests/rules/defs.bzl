@@ -1,9 +1,9 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""A test of which proofs a build would run. It reads the action graph, and builds nothing."""
+"""A test of which profs a build would run. It reads the action graph, and builds nothing."""
 
-load("//bazel:proofs.bzl", "ProofInfo")
+load("//bazel:profs.bzl", "ProfInfo")
 
 _GraphInfo = provider(fields = {"actions": "A depset of a target's actions, and those of all the targets below it."})
 
@@ -33,11 +33,11 @@ def _needed_files(target):
 
 def _proves_test_impl(ctx):
     needed = _needed_files(ctx.attr.target)
-    errors = ["doesn't prove %s" % crate.label for crate in ctx.attr.proves if crate[ProofInfo].theorem not in needed]
+    errors = ["doesn't prove %s" % crate.label for crate in ctx.attr.proves if crate[ProfInfo].theorem not in needed]
 
     # Every step of proving reads the checked logic.
     if not ctx.attr.proves and ctx.file._logic in needed:
-        errors.append("runs a proof")
+        errors.append("runs a prof")
 
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     lines = ['echo "Building %s %s."\n' % (ctx.attr.target.label, error) for error in errors]
@@ -46,9 +46,9 @@ def _proves_test_impl(ctx):
 
 _proves_test = rule(
     implementation = _proves_test_impl,
-    # Bazel doesn't run a tool's validations.
+    # Bazel doesn't run a tol's validations.
     attrs = {
-        "proves": attr.label_list(providers = [ProofInfo], cfg = "exec"),
+        "proves": attr.label_list(providers = [ProfInfo], cfg = "exec"),
         "target": attr.label(aspects = [_graph], cfg = "exec"),
         "_logic": attr.label(default = "//bazel:checked_logic", allow_single_file = True, cfg = "exec"),
     },
@@ -56,5 +56,5 @@ _proves_test = rule(
 )
 
 def proves_test(**kwargs):
-    """Checks that building `target` proves the crates in `proves`, or with none, that it runs no proof."""
+    """Checks that building `target` proves the crates in `proves`, or with none, that it runs no prof."""
     _proves_test(**dict(kwargs, size = "small"))

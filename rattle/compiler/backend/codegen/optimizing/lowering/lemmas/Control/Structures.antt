@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Bodies, blocks, loops and conditionals, from what the builder wrote.
+-- Bodies, blocks, lops and conditionals, from what the builder wrote.
 
 from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.ids.types use Label
@@ -34,7 +34,7 @@ from Rattle.to_mid.specs.Lemmas.Building.Writing use no_code
 from Rattle.to_mid.specs.Lemmas.Control.Covering use
     covers_names, covers_parts, covers_rest, still_covers
 from Rattle.to_mid.specs.Lemmas.Control.Passing use
-    alone_passes, append_passes, block_passes, ending_fewer, exit_passes, keeps_loans, loop_passes,
+    alone_passes, append_passes, block_passes, ending_fewer, exit_passes, keeps_loans, lop_passes,
     sequence_passes, skip_passes, stays_inside
 from Rattle.to_mid.specs.Lemmas.Control.Walking use
     achieving, arrive, as_rest, beside, frees_temporaries, gives_up, joins, moved_back, moves_to,
@@ -48,7 +48,7 @@ from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some as Some
@@ -224,7 +224,7 @@ walks_exit old _ _ depth _ is_inside is_target among jumps walking _ =
           among,
         λ _. is_ahead refl refl)
 
--- ## Blocks and loops
+-- ## Blocks and lops
 
 pub walks_inside :
     (old pushed middle popped new : Lowering) (before after : Shared) (target : Label)
@@ -313,7 +313,7 @@ mod _ (old middle : Lowering) (begun last : Builder) (before hinted after : Shar
                     (ends [] part code is_part))
                 (resumes number))
 
-  pub walks_loop : (lent ended : Lowering)
+  pub walks_lop : (lent ended : Lowering)
       → AreAmong there (loans_in old)
       → loans_in lent ≡ there
       → Writes old.out begun (Binds target)
@@ -325,8 +325,8 @@ mod _ (old middle : Lowering) (begun last : Builder) (before hinted after : Shar
       → WalksStatement old
           (record middle { out = last; loans = ended.loans })
           before after
-          (Mir.loop body)
-  walks_loop lent ended among is_lent enters walks jumps_back may_end walking covers =
+          (Mir.lop body)
+  walks_lop lent ended among is_lent enters walks jumps_back may_end walking covers =
       let hinting = hints walking in
       let may = may_lend_there walking in
       let lending_it =
@@ -358,7 +358,7 @@ mod _ (old middle : Lowering) (begun last : Builder) (before hinted after : Shar
               → PassesBody it (bare old) inner_labels inner_left part code bottom =
             λ _ _ is_part. rw (is_there, enters.keeps.1) at is_part in
           let turns =
-            loop_passes (exits_in old) (loans_in ended) body target.id top bottom to is_top is_body
+            lop_passes (exits_in old) (loans_in ended) body target.id top bottom to is_top is_body
               jumps in
           (starting_fewer there among (record {
             runs = λ points rest known now settled continues.
@@ -366,14 +366,14 @@ mod _ (old middle : Lowering) (begun last : Builder) (before hinted after : Shar
                   (by_jump target.id is_top (turns.runs points rest known now settled continues));
           }),
             λ number.
-              resumes_within (λ part. Mir.◌⨾◌ (Mir.block part) (Mir.◌⨾◌ (Mir.loop body) Mir.skip))
+              resumes_within (λ part. Mir.◌⨾◌ (Mir.block part) (Mir.◌⨾◌ (Mir.lop body) Mir.skip))
                 scope refl refl
                 (λ part code is_part.
-                  sequence_passes (exits_in old) (Mir.block part) (Mir.◌⨾◌ (Mir.loop body) Mir.skip)
+                  sequence_passes (exits_in old) (Mir.block part) (Mir.◌⨾◌ (Mir.lop body) Mir.skip)
                     there (loans_in ended)
                     (block_passes (exits_in old) part target.id there (at_head part code is_part)
                       jumps is_top)
-                    (alone_passes (exits_in old) (Mir.loop body) (loans_in ended) turns))
+                    (alone_passes (exits_in old) (Mir.lop body) (loans_in ended) turns))
                 (resumes number))
 
 -- ## Conditionals
@@ -441,7 +441,7 @@ mod _ (old first joined : Lowering) (tested : Builder) (before hinted between : 
                     λ loans part code is_part. goes_on _ part code (
                       rw (← skips.keeps.1, ← ends)
                         (ending_fewer (exits_in old) (loans_in first) there among is_part)) in
-                  let picks : (b : Bool)
+                  let picks : (b : Bol)
                       → get_elem? it.graph.blocks (cond b entered.id otherwise.id)
                         ≡ some (cond b top other) =
                     elim [
@@ -536,12 +536,12 @@ mod _ (old first joined : Lowering) (tested : Builder) (before hinted between : 
                 (moved_back loans there same
                   (ending_fewer (exits_in restored) (loans_in second) there among is_part))
                 (ends ∙ jumps) is_done in
-          let (whole, sooner) =
+          let (whole, soner) =
             is_taken.branches on_false _ to is_no parts.0
               (λ _ _ _ is_part. then_jumps done.id is_part leaves is_done)
               (rw (stays, ← is_lent) (to_end (loans_in lent) on_false top passes)) in
           rw joins_false.1 (whole,
-            λ number. resumes_then {b = joined} at_join (sooner number) (
+            λ number. resumes_then {b = joined} at_join (soner number) (
               resumes_onward {a = joined} {b = restored} (same.scope ∙ sym at_join) refl
                 (ap (λ own. resume_point own number) joins_false.0)
                 (λ part code is_part. rw at_join (to_end [] part code is_part)) (resumes number)))

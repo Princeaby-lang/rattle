@@ -24,9 +24,9 @@ from Rattle.to_mid.specs.Internal.Words.Pairs use on_words
 from Rattle.to_mid.types use
     Declined, builder-Builder as Builder, function-Lowering as Lowering, value-Source as Source,
     value-Value as Value
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use cond, true, ◌&&◌, ◌||◌
+from std.Bol use cond, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
@@ -116,18 +116,18 @@ raised address slack =
 pub record Aligns (old new : Builder) (size align : ℕ) (result : Word) : Type 0 where
   pub laid : Builder
   pub lays_out : LaysOut old laid
-  pub room : Addr
+  pub rom : Addr
   pub total : ℕ
   pub has_total : (0 < total) × (size + slack_for size align ≤ total)
   pub is_short : laid.declined ≡ None → total < 2 ^ 31
-  pub is_reserved : laid.declined ≡ None → IsReserved old laid total room
+  pub is_reserved : laid.declined ≡ None → IsReserved old laid total rom
   pub computes :
       ComputesIn laid new
         (λ _ _. true)
         λ world regs.
-          operand regs result ≡ raised (address_at world regs room) (slack_for size align)
+          operand regs result ≡ raised (address_at world regs rom) (slack_for size align)
 
 abbrev pub IsLaidOut : (old new : Lowering) → Ty → prelude-Option ShapeId → Type 0
 IsLaidOut old new ty (Some shape) =
     (new ≡ old) × ((answers_of old.layouts.now).shape ty ≡ Some shape)
-IsLaidOut old new _ None = new ≡ record old { out.declined = Some Declined.TooLarge }
+IsLaidOut old new _ None = new ≡ record old { out.declined = Some Declined.ToLarge }

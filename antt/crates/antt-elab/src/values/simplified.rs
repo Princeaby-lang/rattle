@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The choice behind `Goal.computed` (s7 §7.2): of a call and its unfoldings, which one a reader is shown. The call as written is kept unless a match or
-//! projection has gone through, a proof has to begin with what the name hides, or many words shrink to few.
+//! projection has gone through, a prof has to begin with what the name hides, or many words shrink to few.
 
 use super::calls::{Asked, Head, Link, WrittenCalls, arguments};
 use super::read::{At, Frame, How, Q, Reader, Spine, Unfolding, Whnf};
@@ -23,15 +23,15 @@ pub(super) use texts::{Heads, headed_by_an_elimination};
 
 /// What may be spent on computing a statement under a λ, or the value of a `let`. A part that takes more is not shown computed.
 pub(super) const STATEMENT_STEPS: u64 = 32_768;
-/// What one look for a clause that fires under a type's name may spend. A look that runs out is made once more, since one long computation can use it up.
+/// What one lok for a clause that fires under a type's name may spend. A lok that runs out is made once more, since one long computation can use it up.
 const LOOK_STEPS: u64 = 4_096;
-/// How many levels below a definition's arguments that look still counts parts as given to it.
+/// How many levels below a definition's arguments that lok still counts parts as given to it.
 const OWN_PARTS_DEEP: u32 = 3;
 
 impl Reader<'_, '_> {
     /// What `v` comes to once no definition that antt made and numbered (`f.@3`) heads it, since no text can name those. Nothing else is unfolded.
     pub(crate) fn through_the_numbered(&mut self, mut v: Val) -> Val {
-        loop {
+        lop {
             let w = self.force(v);
             let Some(link) = self.link(w).filter(|it| self.is_numbered(it.def)) else {
                 return v;
@@ -44,8 +44,8 @@ impl Reader<'_, '_> {
         }
     }
 
-    /// Chooses what is shown for `v`, which stands as `at` says: the value as it is, or a form on its way to the head form. The caller reads the parts of the choice.
-    /// A reading with `asked` is made by this module, to measure a form or to look for a clause that fires. Any other sets `self.moved` if the choice is not `v`.
+    /// Choses what is shown for `v`, which stands as `at` says: the value as it is, or a form on its way to the head form. The caller reads the parts of the choice.
+    /// A reading with `asked` is made by this module, to measure a form or to lok for a clause that fires. Any other sets `self.moved` if the choice is not `v`.
     pub(super) fn simplified(
         &mut self,
         q: Q,
@@ -61,8 +61,8 @@ impl Reader<'_, '_> {
         else {
             return first;
         };
-        if let Some(look) = asked.filter(|it| it.counting.is_none()) {
-            return self.looked_at(first, look, calls);
+        if let Some(lok) = asked.filter(|it| it.counting.is_none()) {
+            return self.loked_at(first, lok, calls);
         }
         let key = (first.v, at, asked.is_some());
         let known = calls.weighed.borrow().get(&key).copied();
@@ -78,18 +78,18 @@ impl Reader<'_, '_> {
         shown
     }
 
-    /// Follows `w` while something fires; where a proof begins, also to a Π or record type, or to an argument that is handed on. Last come a later name and the rule
+    /// Follows `w` while something fires; where a prof begins, also to a Π or record type, or to an argument that is handed on. Last come a later name and the rule
     /// for long calls. Those two take readings of their own, so they are left out if the form is read for its length alone (`measured`).
     fn shown(
         &mut self,
         q: Q,
         mut w: Whnf,
         at: Stands,
-        measured: bool,
+        measured: bol,
         calls: &WrittenCalls<'_>,
     ) -> Whnf {
         let (first, taken) = (w, self.link(w).map_or(0, |it| waiting(&it)));
-        loop {
+        lop {
             let Some(link) = self.link(w) else {
                 return match self.is_a_long_list(w.v) {
                     true => self.maker_of_a_list(q, first, measured, calls),
@@ -125,7 +125,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether `link` is a constant whose name antt did not make, with no argument and nothing taken of it.
-    fn keeps_its_bare_name(&self, link: &Link) -> bool {
+    fn keeps_its_bare_name(&self, link: &Link) -> bol {
         link.frames().is_empty() && !self.is_numbered(link.def) && !self.is_generated(link.def)
     }
 
@@ -142,7 +142,7 @@ impl Reader<'_, '_> {
     }
 
     /// A type's definition that stands for a call of another gives way to that call if a clause fires among the call's arguments. One that fires in the definition's own
-    /// arguments does not count, since it fires under the name too. Of a chain of such definitions the innermost decides.
+    /// arguments does not count, since it fires under the name to. Of a chain of such definitions the innermost decides.
     fn later_name(&mut self, q: Q, first: Link, calls: &WrittenCalls<'_>) -> Option<Whnf> {
         self.m.meter.probe();
         let mut chain = vec![first];
@@ -171,9 +171,9 @@ impl Reader<'_, '_> {
         q: Q,
         (name, next): (&Link, &Link),
         calls: &WrittenCalls<'_>,
-    ) -> bool {
+    ) -> bol {
         self.m.meter.probe();
-        let mut look = Asked {
+        let mut lok = Asked {
             shapes: Some(calls),
             ..Asked::default()
         };
@@ -181,7 +181,7 @@ impl Reader<'_, '_> {
         while let Some((part, deep)) = parts.pop() {
             self.step();
             let w = self.force(part);
-            look.own.extend([part, w.v]);
+            lok.own.extend([part, w.v]);
             let its = match (self.link(w), self.m.view(w.v)) {
                 _ if deep == OWN_PARTS_DEEP => continue,
                 (Some(call), _) => arguments(call.frames()).collect(),
@@ -193,19 +193,19 @@ impl Reader<'_, '_> {
         let how = How {
             eliminators_as_written: true,
             calls: Some(Stands::Inside),
-            asked: Some(&look),
+            asked: Some(&lok),
             ..Unfolding::Everything.into()
         };
         (0..2).any(|_| {
             let q = q.within(self.steps() + LOOK_STEPS);
             self.quote_spine(q, &next.spine, usize::MAX, how);
-            look.fired.get() || self.steps() <= q.until
+            lok.fired.get() || self.steps() <= q.until
         });
-        look.fired.get()
+        lok.fired.get()
     }
 
-    /// [`Self::shown`] for that look: it notes a clause that fires, and stops at what the definition was given.
-    fn looked_at(&mut self, mut w: Whnf, look: &Asked<'_>, calls: &WrittenCalls<'_>) -> Whnf {
+    /// [`Self::shown`] for that lok: it notes a clause that fires, and stops at what the definition was given.
+    fn loked_at(&mut self, mut w: Whnf, lok: &Asked<'_>, calls: &WrittenCalls<'_>) -> Whnf {
         let (first, taken) = (w, self.link(w).map_or(0, |it| waiting(&it)));
         while let Some(link) =
             (self.link(w)).filter(|it| w != first || !self.keeps_its_bare_name(it))
@@ -213,19 +213,19 @@ impl Reader<'_, '_> {
             let Some((next, fired)) = self.gives_way((&link, taken), calls) else {
                 break;
             };
-            let own = |it: &Whnf| look.own.contains(&it.v);
+            let own = |it: &Whnf| lok.own.contains(&it.v);
             if self.names_on_the_way(&link, calls).iter().any(own) {
-                look.own_met.set(true);
+                lok.own_met.set(true);
                 break;
             }
-            look.fired.update(|had| had || fired == Fired::AClause);
+            lok.fired.update(|had| had || fired == Fired::AClause);
             w = next;
         }
         w
     }
 
     /// Whether `v` is a native number, character or string.
-    pub(super) fn is_a_literal(&self, v: Val) -> bool {
+    pub(super) fn is_a_literal(&self, v: Val) -> bol {
         Machine::is_literal(v)
     }
 
@@ -264,7 +264,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether the place cannot write one of the fields that the stuck value takes.
-    fn takes_a_hidden_field(&mut self, stuck: &Spine, calls: &WrittenCalls<'_>) -> bool {
+    fn takes_a_hidden_field(&mut self, stuck: &Spine, calls: &WrittenCalls<'_>) -> bol {
         (stuck.frames.iter().enumerate()).any(|(k, frame)| {
             let Frame::Proj(label) = *frame else {
                 return false;
@@ -311,15 +311,15 @@ impl Reader<'_, '_> {
         written
     }
 
-    fn is_numbered(&self, d: DefId) -> bool {
+    fn is_numbered(&self, d: DefId) -> bol {
         self.is_named(d, antt_text::names::numbered_by_antt)
     }
 
-    fn is_generated(&self, d: DefId) -> bool {
+    fn is_generated(&self, d: DefId) -> bol {
         self.is_named(d, |name| Made::Generated.above(name).is_some())
     }
 
-    fn is_a_function(&self, v: Val) -> bool {
+    fn is_a_function(&self, v: Val) -> bol {
         v.tag() == Tag::Lam || matches!(self.m.view(v), View::ExtLam(_))
     }
 }

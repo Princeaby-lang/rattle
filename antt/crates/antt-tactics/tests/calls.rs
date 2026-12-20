@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Calls of tactics through the core's task, with the kernel behind the door. This is a crate of its own, and it compiles
+//! Calls of tactics through the core's task, with the kernel behind the dor. This is a crate of its own, and it compiles
 //! the very files of antt's tactics: so rustc holds that they get nothing that a plug-in's tactic does not.
 #![allow(clippy::type_complexity)]
 
 use antt_tree::call::{self, Answer, Around, Tactic, Task};
 use antt_tree::finding::Kind;
-use antt_tree::looks::Looks;
+use antt_tree::loks::Loks;
 use antt_tree::rows::{self, Kernel};
 use antt_tree::syntax::CallId;
 use antt_tree::{Item, Place, Tree};
@@ -28,7 +28,7 @@ struct Known<'a>(antt_tactics::Tactics<'a>, [Tactic; 2]);
 
 impl call::Tactics for Known<'_> {
     fn tactic(&self, of: Item) -> Option<&Tactic> {
-        let name = &self.0.looks.row(of).name;
+        let name = &self.0.loks.row(of).name;
         self.1.iter().find(|it| it.name == *name)
     }
     fn run(&self, tree: &Tree, call: CallId, task: &Task, around: &mut dyn Around) -> Answer {
@@ -70,7 +70,7 @@ fn rows() -> [Tactic; 2] {
         asks_for_its_goal: false,
         takes_constructors: true,
         leaves_unread: false,
-        chooses_nothing: false,
+        choses_nothing: false,
         passes_over: false,
         sees_all: false,
     })
@@ -87,9 +87,9 @@ fn world() -> World {
 /// Whether the kernel has admitted the definition, or else the refusal's kind and place.
 fn define(w: &mut World, name: &'static str, ty: &T, body: T) -> Result<(), (Kind, Place)> {
     let idle = Default::default();
-    let (looks, session): (&dyn Looks, _) = (w, &w.session);
+    let (loks, session): (&dyn Loks, _) = (w, &w.session);
     let tactics = antt_tactics::Tactics {
-        looks,
+        loks,
         session,
         idle: &idle,
         rows: &Default::default(),
@@ -105,7 +105,7 @@ fn define(w: &mut World, name: &'static str, ty: &T, body: T) -> Result<(), (Kin
     Ok(())
 }
 
-fn call(tactic: &'static str, only: bool, list: Option<T>) -> T {
+fn call(tactic: &'static str, only: bol, list: Option<T>) -> T {
     here(Call(tactic, only, list.map(Box::new)))
 }
 
@@ -115,7 +115,7 @@ fn toward(goal: T) -> T {
     pi([("A", Type), ("B", Type), ("", f), ("", N("A"))], goal)
 }
 
-const NOT_FOUND: Result<(), (Kind, Place)> = Err((Kind::NoProofFound, HERE));
+const NOT_FOUND: Result<(), (Kind, Place)> = Err((Kind::NoProfFound, HERE));
 
 #[test]
 fn assumption_takes_a_hypothesis_and_applies_none() {
@@ -195,7 +195,7 @@ impl call::Tactics for Replaces<'_> {
             unreachable!("a term")
         };
         let as_written = self.0.0.inside(task, |m, _, _| {
-            let terms = Loaded::of(m, &it.nodes, |f| it.clone().each_root(f));
+            let terms = Loaded::of(m, &it.nodes, |f| it.clone().each_rot(f));
             let Node::Ext(1, _, [_, [_, end]]) = m.node(terms.at(it.dropped[0].2)) else {
                 unreachable!("a path")
             };
@@ -212,7 +212,7 @@ fn the_kernel_holds_what_replaces_a_term_to_it_as_it_is_written() {
     for (entry, holds) in [("b", true), ("a", false)] {
         let (w, idle) = (world(), Default::default());
         let tactics = antt_tactics::Tactics {
-            looks: &w,
+            loks: &w,
             session: &w.session,
             idle: &idle,
             rows: &Default::default(),
@@ -232,7 +232,7 @@ mod common {
     use antt_tree::call::Tactics;
     use antt_tree::finding::{KernelKind, Limit, Said};
     use antt_tree::ids::{Ref, Sort, Table};
-    use antt_tree::looks::{Around, Late, Looks, Mark, Prim};
+    use antt_tree::loks::{Around, Late, Loks, Mark, Prim};
     use antt_tree::made::{Answer, Ask, Made, Mode, Part};
     use antt_tree::rows::{self, Derived, Kernel, Row};
     use antt_tree::syntax::{self as s, BinderKind, List, Tm, TmId};
@@ -246,7 +246,7 @@ mod common {
         N(&'static str),
         Type,
         /// a tactic, whether `only` is written, and its list if it has one
-        Call(&'static str, bool, Option<Box<T>>),
+        Call(&'static str, bol, Option<Box<T>>),
         /// the empty name binds nothing
         Pi(Vec<(&'static str, T)>, Box<T>),
         /// the variables, apart by spaces
@@ -373,7 +373,7 @@ mod common {
         pub session: Session,
         mode: Mode,
         /// the next function is abstract
-        pub opaque: bool,
+        pub opaque: bol,
         judge: Judge,
         around: Around,
         rows: Vec<Row>,
@@ -398,7 +398,7 @@ mod common {
                     probe: None,
                     steps: 1 << 24,
                     bytes: 1 << 28,
-                    floor: (&raw const here).addr() - (1 << 20),
+                    flor: (&raw const here).addr() - (1 << 20),
                 },
                 opaque: false,
                 judge: Judge::open(),
@@ -485,9 +485,9 @@ mod common {
         }
     }
 
-    impl Looks for World {
-        fn for_a_test(&self, asked: antt_tree::looks::ForATest) -> Option<u64> {
-            use antt_tree::looks::ForATest::{KeepsOtherwise, NoClausesKept};
+    impl Loks for World {
+        fn for_a_test(&self, asked: antt_tree::loks::ForATest) -> Option<u64> {
+            use antt_tree::loks::ForATest::{KeepsOtherwise, NoClausesKept};
             matches!(asked, NoClausesKept | KeepsOtherwise).then_some(1)
         }
 
@@ -517,17 +517,17 @@ mod common {
         fn derived(&self, _: Sort) -> Option<&Derived> {
             None
         }
-        fn at_home(&self, _: Item) -> bool {
+        fn at_home(&self, _: Item) -> bol {
             true
         }
         fn instances_are_read(&self, _: Option<u32>) {}
-        fn stands_by_its_signature(&self, _: u32) -> bool {
+        fn stands_by_its_signature(&self, _: u32) -> bol {
             false
         }
         fn name_of(&self, it: Ref) -> &str {
             self.names[it.1 as usize].get().expect("a name")
         }
-        fn name_taken(&self, whole: &str) -> bool {
+        fn name_taken(&self, whole: &str) -> bol {
             self.admitted.borrow().iter().any(|it| it == whole)
         }
         fn built_in(&self, _: &str) -> Option<u32> {
@@ -548,7 +548,7 @@ mod common {
         fn bindings(&self, _: usize) -> Vec<(Ref, Vec<u8>)> {
             Vec::new()
         }
-        fn has_read(&self, _: &[(u8, u32)]) -> bool {
+        fn has_read(&self, _: &[(u8, u32)]) -> bol {
             true
         }
         fn felt(&self, _: Limit) {}

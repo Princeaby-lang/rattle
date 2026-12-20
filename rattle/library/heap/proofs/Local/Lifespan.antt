@@ -4,13 +4,13 @@
 -- How a heap's state begins and ends.
 mod Lifespan {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use
     all_there, below_free, below_mono, cell_excludes, shares_back, token_ends, token_halves,
     token_whole
-from Rattle.heap.crate.proofs.Laws.Lists {𝓁} use all_nothing
-from Rattle.heap.crate.proofs.Laws.Stacks {𝓁} use stack_back, stack_begins
-from Rattle.heap.crate.proofs.Lent.Laws {𝓁} use lent_begins, lent_room, no_lent, no_run
-from Rattle.heap.crate.proofs.Recent.Laws {𝓁} use first_in, first_out, no_recent
+from Rattle.heap.crate.profs.Laws.Lists {𝓁} use all_nothing
+from Rattle.heap.crate.profs.Laws.Stacks {𝓁} use stack_back, stack_begins
+from Rattle.heap.crate.profs.Lent.Laws {𝓁} use lent_begins, lent_rom, no_lent, no_run
+from Rattle.heap.crate.profs.Recent.Laws {𝓁} use first_in, first_out, no_recent
 use Rattle.heap.mir
 from Rattle.heap.specs.Basics use below, cells_from, each, token
 from Rattle.heap.specs.Layout use HasLink, page_at
@@ -37,7 +37,7 @@ from RattleOwnership.Alive {𝓁} use alive, atom_alive, dead
 from RattleOwnership.Formula {𝓁} use falive, ftrue
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil
-from RattleOwnership.Place {𝓁} use points, remainder, room
+from RattleOwnership.Place {𝓁} use points, remainder, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
@@ -45,23 +45,23 @@ from RattleOwnership.Tokens use entire
 from RattleOwnership.Values use IsVariant, a_usize, raw_pointer_type
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use each_field, each_type
-from RattleSep.Places.Fields {𝓁} use points_fields, rooms_room
-from RattleSep.Places.Laws {𝓁} use points_place, points_room, room_raw
+from RattleSep.Places.Fields {𝓁} use points_fields, roms_rom
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom, rom_raw
 from RattleSep.Places.Typing use array_variants, declared_variants, the_variant
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Pointers {𝓁} use copies, repeated
 from RattleSep.Statements.Scalars use usize_type
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assoc', assuming, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use allocation
 from RattleTypes.Rules.Words {𝓁} use IsAtomic
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -103,11 +103,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   empty_queue :
       (head : Pointer) → points raw_pointer_type whole head (ptr null) ⊢ mean (queue head [])
-  empty_queue head = alone ⨾ mono (choosing _ (null, refl) itself) itself
+  empty_queue head = alone ⨾ mono (chosing _ (null, refl) itself) itself
 
-  queue_room : (head : Pointer) (members : List Pointer)
-      → mean (queue head members) ⊢ room raw_pointer_type head
-  queue_room head members = first _ ⨾ for_each λ _. points_room _ _ _
+  queue_rom : (head : Pointer) (members : List Pointer)
+      → mean (queue head members) ⊢ rom raw_pointer_type head
+  queue_rom head members = first _ ⨾ for_each λ _. points_rom _ _ _
 
   empty_queues : (n : ℕ) (head : ℕ → Pointer) (rest : Assertion)
       → each_field
@@ -122,15 +122,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ assoc' _ _ _
       ⨾ mono (first_in n λ q. queue (head q) []) itself
 
-  queues_room : (n : ℕ) (head : ℕ → Pointer) (members : ℕ → List Pointer) (rest : Assertion)
+  queues_rom : (n : ℕ) (head : ℕ → Pointer) (members : ℕ → List Pointer) (rest : Assertion)
       → mean (below n λ q. queue (head q) (members q)) ∗ rest
-        ⊢ each_type (λ i T. room T (head i)) (repeat n raw_pointer_type) rest
-  queues_room zero head members rest = second _
-  queues_room (suc n) head members rest =
+        ⊢ each_type (λ i T. rom T (head i)) (repeat n raw_pointer_type) rest
+  queues_rom zero head members rest = second _
+  queues_rom (suc n) head members rest =
       mono (first_out n λ q. queue (head q) (members q)) itself
       ⨾ assoc _ _ _
-      ⨾ mono (queue_room (head 0) (members 0))
-          (queues_room n (λ q. head (suc q)) (λ q. members (suc q)) rest)
+      ⨾ mono (queue_rom (head 0) (members 0))
+          (queues_rom n (λ q. head (suc q)) (λ q. members (suc q)) rest)
 
   heads_variant : IsVariant Heads false 0 (repeat 98 raw_pointer_type)
   heads_variant = the_variant (array_variants raw_pointer_type 98) 0 refl
@@ -191,15 +191,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "pages", "padding", "no padding", "lender" ] [ "backing" ] (give it)
       have [ "backing", "countdown", "plain", "lent" ] [ "backing" ] (
           mono itself (
-            mono (choosing _ 0 itself)
-              (mono (choosing _ 0 itself) (lent_begins (local_field H 8) has_lent)))
+            mono (chosing _ 0 itself)
+              (mono (chosing _ 0 itself) (lent_begins (local_field H 8) has_lent)))
           ⨾ add_emp)
       have [ "top", "alive", "cells", "backing" ] [ "rest" ] add_emp
       have [ "heads", "unfilled", "filled", "id", "log", "rest" ] [ "frame" ]
           (give (is_place, positive, has_link) ⨾ same (mean (frame H running [] nothing_yet)))
       finish [ "frame", "recent", "run" ] (
           mono
-            (choosing _ (nothing_yet, valid_at_first)
+            (chosing _ (nothing_yet, valid_at_first)
               (alone ⨾ mono itself (below_free 98 (λ _. ftrue) λ _ _. itself)))
             itself)
 
@@ -211,8 +211,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ∗ mean (segments (local_field H 2) z.1)
                 ∗ (mean (segments (local_field H 1) [])
                       ∗ mean (segments (local_field H 2) [])
-                      ∗ room RecentType (local_field H 5)
-                      ∗ room RunType (local_field H 9)
+                      ∗ rom RecentType (local_field H 5)
+                      ∗ rom RunType (local_field H 9)
                     -∗ mean (mapping (local_at H) local_mapped))
     unfolding state_without local_backing
     state_ends H = by do
@@ -225,8 +225,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           itself
       have [ "backing" ] [ "backing", "countdown", "plain", "lent" ] (
           mono itself (
-            mono (for_each λ _. points_room _ _ _)
-              (mono (for_each λ _. points_room _ _ _) (lent_room (local_field H 8)))))
+            mono (for_each λ _. points_rom _ _ _)
+              (mono (for_each λ _. points_rom _ _ _) (lent_rom (local_field H 8)))))
       it ← obtain "backing" itself
       have [ "backing" ] [ "pages", "padding", "no padding", "lender" ] itself
       let count = z.1.passes.0
@@ -234,26 +234,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "spare", "alive" ] [ "dead" ] (stack_ends H c.issued c.spare omega z.1.passes.1)
       update [ "lender", "dead" ] [ "top" ] (stack_back delayed_block [ H.atom ] (local_field H 3))
       have [ "heads", "no padding" ] [ "heads" ] (
-          queues_room 98 (first_page H) (λ q. map page_at (c.pages q))
+          queues_rom 98 (first_page H) (λ q. map page_at (c.pages q))
             (remainder Heads whole (local_field H 0) 0)
-          ⨾ rooms_room (local_field H 0) heads_variant)
+          ⨾ roms_rom (local_field H 0) heads_variant)
       let kept = [ "heads", "top", "id", "countdown", "plain", "lent", "padding", "pages" ]
       have kept [ "back" ] (
           assuming _
             (mean (segments (local_field H 1) [])
               ∗ mean (segments (local_field H 2) [])
-              ∗ room RecentType (local_field H 5)
-              ∗ room RunType (local_field H 9))
+              ∗ rom RecentType (local_field H 5)
+              ∗ rom RunType (local_field H 9))
             (mean (mapping (local_at H) local_mapped))
             (by do
               from [ "rest", "unfilled", "filled", "recent", "run" ]
               have [ "rest" ] kept itself
-              have [ "id" ] [ "id" ] (points_room _ _ _)
+              have [ "id" ] [ "id" ] (points_rom _ _ _)
               have [ "heads", "unfilled", "filled", "top", "id", "recent", "countdown", "plain",
                   "lent", "run", "padding" ] [ "bytes" ] (
                   mono itself
-                    (mono (first _ ⨾ queue_room _ []) (mono (first _ ⨾ queue_room _ []) itself))
-                  ⨾ rooms_room (local_at H) local_variant
-                  ⨾ room_raw _ _)
-              exact [ "pages", "bytes" ] (choosing _ (H.block, refl, it.0, it.1) itself)))
-      finish [ "unfilled", "filled", "back" ] (choosing _ (c.unfilled, c.filled) itself)
+                    (mono (first _ ⨾ queue_rom _ []) (mono (first _ ⨾ queue_rom _ []) itself))
+                  ⨾ roms_rom (local_at H) local_variant
+                  ⨾ rom_raw _ _)
+              exact [ "pages", "bytes" ] (chosing _ (H.block, refl, it.0, it.1) itself)))
+      finish [ "unfilled", "filled", "back" ] (chosing _ (c.unfilled, c.filled) itself)

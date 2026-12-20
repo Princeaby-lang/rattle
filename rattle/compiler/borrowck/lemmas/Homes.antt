@@ -4,7 +4,7 @@
 -- The instances at which a home's types can be read.
 
 from Prim.Native.Nat use ℕ, ◌≤◌
-from Rattle.borrowck.specs.Ids.Tables use HasRoom, Sizes, world
+from Rattle.borrowck.specs.Ids.Tables use HasRom, Sizes, world
 from Rattle.borrowck.specs.Internal.Known.Reading use IsHomeOf
 from Rattle.borrowck.specs.Internal.Known.Scopes use Fits, Serves, Supplies
 from Rattle.borrowck.specs.Internal.Known.Witnesses use IsOwn, StartsLike
@@ -21,7 +21,7 @@ from Rattle.types.specs.Table use Has
 from Rattle.types.types use item-Generics as Generics, table-Ty as Ty
 from RattleLists.Elements use at_take
 from native.List use get_elem?, length, length-take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- An instance for all of an item's generics reads each of the item's types.
@@ -29,7 +29,7 @@ pub reads_item : (tables : Sizes) (it : Instance) (item : ℕ) (home : Home) (ty
     → IsHomeOf (world tables) item home
     → IsDeclaredIn home
     → Has home.table.now ty
-    → HasRoom it (parameters_of (world tables) item) (lifetimes_of (world tables) item)
+    → HasRom it (parameters_of (world tables) item) (lifetimes_of (world tables) item)
     → parameters_of (world tables) item
       ≤ filled tables.rows it.arguments.start (asked_by (world tables) item)
     → it.is_own ≡ false
@@ -48,7 +48,7 @@ pub reads_own : (scope : Scope) (tables : Sizes) (it : Instance) (home : Home) (
     → home.generics.now ≡ scope.generics.now
     → IsDeclaredIn home
     → Has home.table.now ty
-    → HasRoom it tables.own_arguments tables.own_lifetimes
+    → HasRom it tables.own_arguments tables.own_lifetimes
     → IsOwn tables.rows tables.table tables.generics it
     → Fits it home ty × Supplies tables it home ty
 reads_own _ tables it home ty ((_, _, _, table, generics), count, declares, _) at_table at_generics
@@ -64,7 +64,7 @@ reads_own _ tables it home ty ((_, _, _, table, generics), count, declares, _) a
       (omega only (witnesses, all_parameters, arguments, full), (either it.is_own _ _ same_table,
       either it.is_own _ _ same_generics)))
   where
-    either : {A : Type 0} (test : Bool) (first second : A)
+    either : {A : Type 0} (test : Bol) (first second : A)
         → first ≡ second
         → cond test first second ≡ second
     either true _ _ same = same
@@ -97,9 +97,9 @@ pub suits_start : (scope : Scope) (tables : Sizes) (it : Instance) (item : ℕ) 
     → Serves scope tables
     → StartsLike (world tables) scope.table.now scope.generics.now item
     → IsHomeOf (world tables) item home
-    → HasRoom it tables.own_arguments tables.own_lifetimes
+    → HasRom it tables.own_arguments tables.own_lifetimes
     → IsOwn tables.rows tables.table tables.generics it
-    → HasRoom it (parameters_of (world tables) item) (lifetimes_of (world tables) item)
+    → HasRom it (parameters_of (world tables) item) (lifetimes_of (world tables) item)
       × (parameters_of (world tables) item
           ≤ filled tables.rows it.arguments.start (asked_by (world tables) item))
 suits_start _ tables it item home ((_, _, _, table, generics), count, declares, _) like is_home

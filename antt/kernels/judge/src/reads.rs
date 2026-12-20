@@ -21,11 +21,11 @@ pub enum Read {
     Body,
     Native,
     Rank,
-    /// a definition's type or a declaration was looked at
+    /// a definition's type or a declaration was loked at
     Text,
     /// a symbol was assumed; on the wire, its body was read
     Bound,
-    /// a definition was seen to be no seal, which its body's read says too
+    /// a definition was seen to be no seal, which its body's read says to
     Kind,
 }
 
@@ -56,7 +56,7 @@ struct Marks {
 pub type Noted = Box<[u32]>;
 const _: () = assert!(MAX_ROWS <= 1 << 26);
 
-/// Whoever looks at an item notes it, also where the machine is only borrowed.
+/// Whoever loks at an item notes it, also where the machine is only borrowed.
 #[derive(Default)]
 pub struct Reads(RefCell<Marks>);
 
@@ -167,7 +167,7 @@ impl Reads {
         self.0.borrow_mut().mark(item, bit(kind));
     }
 
-    pub fn has(&self, kind: Read, item: u32) -> bool {
+    pub fn has(&self, kind: Read, item: u32) -> bol {
         self.0.borrow().read(item) & bit(kind) != 0
     }
 
@@ -209,10 +209,10 @@ impl Reads {
             }
             let answered =
                 table == 0 && read & bit(Native) != 0 && matches!(g.item(id).decl, Decl::Def(_));
-            let looked = read & (bit(Text) | bit(Bound)) != 0;
+            let loked = read & (bit(Text) | bit(Bound)) != 0;
             let opened = answered || read & bit(Bound) != 0;
             let read =
-                told(read) | (u32::from(opened) * bit(Body)) | (u32::from(looked) * bit(Interface));
+                told(read) | (u32::from(opened) * bit(Body)) | (u32::from(loked) * bit(Interface));
             (0..4)
                 .filter(|k| read >> k & 1 == 1)
                 .for_each(|k| each(table << 2 | k, outer));
@@ -250,14 +250,14 @@ impl<'h> Machine<'h> {
 
 impl Globals {
     /// It has no body, and gets none.
-    pub fn assumed(&self, d: DefId) -> bool {
+    pub fn assumed(&self, d: DefId) -> bol {
         match self.def(d).body {
             Body::Late => self.given(d) == Given::Never,
             body => body == Body::Axiom,
         }
     }
 
-    pub fn waits(&self, d: DefId) -> bool {
+    pub fn waits(&self, d: DefId) -> bol {
         self.def(d).body == Body::Late && self.given(d) == Given::Not
     }
 
@@ -311,19 +311,19 @@ impl Globals {
 
     /// Whether these items lead to `late` through types, bodies and declarations. An item leads to none of a higher level:
     /// its level is its id, or what `lowered` has.
-    fn lead_to(&self, late: DefId, named: &[u32], lowered: &mut Map<u32, u32>) -> bool {
+    fn lead_to(&self, late: DefId, named: &[u32], lowered: &mut Map<u32, u32>) -> bol {
         let level = |id: u32| lowered.get(&id).copied().unwrap_or(id);
-        let (floor, mut work, mut seen) = (level(late.0), named.to_vec(), Set::default());
+        let (flor, mut work, mut seen) = (level(late.0), named.to_vec(), Set::default());
         while let Some(word) = work.pop() {
             let id = word & !MARKS;
             if id == late.0 {
                 return true;
             }
-            if id >= floor && level(id) >= floor && seen.insert(id) {
+            if id >= flor && level(id) >= flor && seen.insert(id) {
                 work.extend(self.named_by(id));
             }
         }
-        lowered.extend(seen.into_iter().map(|id| (id, floor)));
+        lowered.extend(seen.into_iter().map(|id| (id, flor)));
         false
     }
 

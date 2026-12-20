@@ -10,8 +10,8 @@ from mathlib.Algebra.Arithmetic.Int use ℤ↑, ↑ℤ◌
 from mathlib.Algebra.Arithmetic.NatCast use ℕ↑
 from mathlib.Algebra.Group.Basic use eq-sub_of_add-eq
 from mathlib.Algebra.Group.DivInvMonoid use neg-neg
-from mathlib.Algebra.Order.Floor.Defs use ⌈◌⌉, ⌈◌⌉₊, ⌊◌⌋, ⌊◌⌋₊
-from mathlib.Algebra.Order.Floor.Ring use nat_cast-floor-eq-int_cast-floor
+from mathlib.Algebra.Order.Flor.Defs use ⌈◌⌉, ⌈◌⌉₊, ⌊◌⌋, ⌊◌⌋₊
+from mathlib.Algebra.Order.Flor.Ring use nat_cast-flor-eq-int_cast-flor
 from mathlib.Algebra.Order.Group.Unbundled.Abs use ∣◌∣
 from mathlib.Algebra.Order.Group.Unbundled.Basic use neg_nonneg, sub_nonneg, sub_nonpos
 from mathlib.Algebra.Order.GroupWithZero.Basic use div_nonneg
@@ -39,24 +39,24 @@ from mathlib.SolverAdapter.Order use ordered
 from solver.Algebra use Field
 from solver.Exponent use at
 from solver.Ordered use Ordered
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 mod Complex where
   pub from mathlib.Basic.Complex.Basic.Complex use mk
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use to_nat-eq-max
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use ceil-to_nat, floor-to_nat, fract
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      floor-div-cast_of_nonneg, floor-int_cast, floor-neg, self_sub-floor
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use ceil-to_nat, flor-to_nat, fract
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      flor-div-cast_of_nonneg, flor-int_cast, flor-neg, self_sub-flor
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-abs, cast-max, cast-pos
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use emod_def
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use emod_def
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-nat_cast, cast-neg, cast-sub, cast-zero
   pub from mathlib.Base.Int.Int use nat_abs, to_nat
   pub from mathlib.Base.Int.Laws.Int use ediv-neg
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use sub-eq-zero_of_le
-  pub from mathlib.Algebra.Order.Floor.Semifield.Nat use floor-div-eq-div
+  pub from mathlib.Algebra.Order.Flor.Semifield.Nat use flor-div-eq-div
   pub from mathlib.Algebra.Order.Ring.Int.Nat use cast-nat_abs
   pub from mathlib.Data.Int.Cast.Basic.Nat use cast-sub
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul, cast-pow
@@ -82,9 +82,9 @@ abbrev pub InTurn : (ℕ → Type 0) → (ℕ → Type 0) → (ℕ → Type 0) �
 InTurn f g h zero = f 0
 InTurn f g h (suc n) = InTurn g h (λ i. f (suc i)) n
 
--- The statements that are atoms: codes, types and Booleans in turn.
+-- The statements that are atoms: codes, types and Boleans in turn.
 abbrev pub Atom : Values → List (Type 0) → ℕ → Type 0
-Atom V θ = InTurn (λ i. El (at ⊤ᵖ V.codes i)) (at (Unit {0}) θ) λ i. at true V.booleans i ≡ true
+Atom V θ = InTurn (λ i. El (at ⊤ᵖ V.codes i)) (at (Unit {0}) θ) λ i. at true V.boleans i ≡ true
 
 mod _ (V : Values) (ν : ℕ → Type 0) where
   abbrev pub function : Fn → ℕ → ℝ → ℝ → ℝ → ℝ
@@ -106,7 +106,7 @@ mod _ (V : Values) (ν : ℕ → Type 0) where
   function Fn.pi i x y z = π
   function Fn.rpow i x y z = x ^ y
   function Fn.zpow i x y z = x ^ ⌊ y ⌋
-  function Fn.floor i x y z = ℤ↑ ⌊ x ⌋
+  function Fn.flor i x y z = ℤ↑ ⌊ x ⌋
   function Fn.arctan i x y z = Real.arctan x
   function Fn.re_pow i x y z = (Complex.mk x y ^ ⌊ z ⌋₊).re
   function Fn.im_pow i x y z = (Complex.mk x y ^ ⌊ z ⌋₊).im
@@ -139,7 +139,7 @@ int-nat_abs a = Nat.cast-nat_abs a ∙ Int.cast-abs
 mod _ (a b : ℤ) where
   pub int-div_of_nonneg : 𝟘 ≤ b → ℤ↑ {R = ℝ} (a / b) ≡ ℤ↑ ⌊ ℤ↑ {R = ℝ} a / ℤ↑ b ⌋
   int-div_of_nonneg h =
-      ap ℤ↑ (sym (Int.floor-div-cast_of_nonneg h (ℤ↑ a) ∙ ap (◌/ b) (Int.floor-int_cast a)))
+      ap ℤ↑ (sym (Int.flor-div-cast_of_nonneg h (ℤ↑ a) ∙ ap (◌/ b) (Int.flor-int_cast a)))
 
   pub int-mod : ℤ↑ {R = ℝ} (a % b) ≡ ℤ↑ a - ℤ↑ b * ℤ↑ (a / b)
   int-mod =
@@ -163,8 +163,8 @@ int-div a b =
 mod _ (a b : ℕ) where
   pub nat-div : ℕ↑ {R = ℝ} (a N./ b) ≡ ℤ↑ ⌊ ℕ↑ {R = ℝ} a / ℕ↑ b ⌋
   nat-div =
-      ap ℕ↑ (sym (Nat.floor-div-eq-div {K = ℝ} a b))
-      ∙ nat_cast-floor-eq-int_cast-floor (div_nonneg (Nat.cast_nonneg a) (Nat.cast_nonneg b))
+      ap ℕ↑ (sym (Nat.flor-div-eq-div {K = ℝ} a b))
+      ∙ nat_cast-flor-eq-int_cast-flor (div_nonneg (Nat.cast_nonneg a) (Nat.cast_nonneg b))
 
   pub native-mod : ℕ↑ {R = ℝ} (a N.% b) ≡ ℕ↑ a - ℕ↑ b * ℤ↑ ⌊ ℕ↑ {R = ℝ} a / ℕ↑ b ⌋
   native-mod =
@@ -205,13 +205,13 @@ mod _ (a b : ℕ) where
 -- ---- functions that are written in terms of others
 mod _ (x : ℝ) where
   pub cast-ceil : ℤ↑ {R = ℝ} ⌈ x ⌉ ≡ - ℤ↑ ⌊ - x ⌋
-  cast-ceil = sym (ap -◌ (ap ℤ↑ Int.floor-neg ∙ Int.cast-neg _) ∙ neg-neg _)
+  cast-ceil = sym (ap -◌ (ap ℤ↑ Int.flor-neg ∙ Int.cast-neg _) ∙ neg-neg _)
 
-  pub cast-nfloor : ℕ↑ {R = ℝ} ⌊ x ⌋₊ ≡ max (ℤ↑ ⌊ x ⌋) 𝟘
-  cast-nfloor = ap ℕ↑ (sym (Int.floor-to_nat x)) ∙ int-to_nat _
+  pub cast-nflor : ℕ↑ {R = ℝ} ⌊ x ⌋₊ ≡ max (ℤ↑ ⌊ x ⌋) 𝟘
+  cast-nflor = ap ℕ↑ (sym (Int.flor-to_nat x)) ∙ int-to_nat _
 
   pub cast-nceil : ℕ↑ {R = ℝ} ⌈ x ⌉₊ ≡ max (- ℤ↑ ⌊ - x ⌋) 𝟘
   cast-nceil = ap ℕ↑ (sym (Int.ceil-to_nat x)) ∙ int-to_nat _ ∙ ap (λ t. max t 𝟘) cast-ceil
 
   pub fract-eq : Int.fract x ≡ x - ℤ↑ ⌊ x ⌋
-  fract-eq = sym (Int.self_sub-floor x)
+  fract-eq = sym (Int.self_sub-flor x)

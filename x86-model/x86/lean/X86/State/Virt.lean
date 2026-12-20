@@ -17,7 +17,7 @@ namespace X86
 inductive VirtMode
   /-- Neither a guest nor in VMX operation. An AMD host is bare. -/
   | bare
-  | vmxRoot (x : VmxRoot)
+  | vmxRot (x : VmxRot)
   | vmxGuest (g : VmxGuest)
   /-- A failed exit stops the processor until a reset. SDM 3C 30.7. -/
   | vmxAborted
@@ -29,27 +29,27 @@ structure Lease where
   start : PAddr
   size : Nat
   /-- The processor may write anything there. -/
-  occupied : Bool
+  occupied : Bol
   /-- Some of the bytes, as the processor last saw them. -/
   seen : Bytes
 
-def Lease.admits (x : Lease) (a : PAddr) : Bool :=
+def Lease.admits (x : Lease) (a : PAddr) : Bol :=
   x.occupied && x.start ≤ᵇ a && a <ᵇ x.start + x.size
 
 def Lease.afterWrite (x : Lease) (y : ByteUpdate) : Lease :=
   if x.admits y.addr then { x with seen := [(y.addr, y.new)] } else x
 
-def Lease.brokenBy (x : Lease) (bytes : Bytes) : Bool := x.seen.loc == bytes.loc && x.seen != bytes
+def Lease.brokenBy (x : Lease) (bytes : Bytes) : Bol := x.seen.loc == bytes.loc && x.seen != bytes
 
 /-- What a host adds to the FRED frame of an event that it injects. SDM 3C 29.6.1. -/
 structure InjectedData where
   data : Bits 64
-  nestedException : Bool
+  nestedException : Bol
 
 structure Virt where
   mode : VirtMode
   /-- AMD's global interrupt flag. -/
-  gif : Bool
+  gif : Bol
   leases : List Lease
   /-- Each VMCB as its last exit under each ASID left it, latest first. INIT on the host keeps
   them. APM 2 15.15. -/
@@ -59,7 +59,7 @@ structure Virt where
   /-- The processor tried to enter a guest before the run began. An entry under EPT, or any on AMD,
   is stuck until it has flushed all that it cached from second tables and, on AMD, has been told
   the address of the save area again. INIT keeps these. -/
-  (pastUnknown saveAreaUnknown : Bool)
+  (pastUnknown saveAreaUnknown : Bol)
   injected : Option InjectedData
   /-- AMD's records of the last branch and the one before an interrupt, as far as known. -/
   branches : List (Bits 64)
@@ -71,22 +71,22 @@ def Virt.initial : Virt :=
     pastUnknown := false, saveAreaUnknown := false, injected := none, branches := []
     space := .blank }
 
-def Virt.isBare (v : Virt) : Bool :=
+def Virt.isBare (v : Virt) : Bol :=
   match v.mode with
   | .bare => true
   | _ => false
 
-def Virt.inSvmGuest (v : Virt) : Bool :=
+def Virt.inSvmGuest (v : Virt) : Bol :=
   match v.mode with
   | .svmGuest _ => true
   | _ => false
 
-def Virt.inVmxGuest (v : Virt) : Bool :=
+def Virt.inVmxGuest (v : Virt) : Bol :=
   match v.mode with
   | .vmxGuest _ => true
   | _ => false
 
-def Virt.inGuest (v : Virt) : Bool :=
+def Virt.inGuest (v : Virt) : Bol :=
   match v.mode with
   | .vmxGuest _ | .svmGuest _ => true
   | _ => false

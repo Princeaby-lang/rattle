@@ -15,7 +15,7 @@ impl Ord for Odd {
     }
 }
 
-fn has<K: PartialOrd>(range: impl RangeBounds<K>, key: K) -> bool {
+fn has<K: PartialOrd>(range: impl RangeBounds<K>, key: K) -> bol {
     range.contains(&key)
 }
 

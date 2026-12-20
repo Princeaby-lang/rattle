@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Showing a need, whose proof may rest on other needs.
+//! Showing a need, whose prof may rest on other needs.
 
 use crate::Unsupported;
 use crate::builder::Builder;
@@ -25,7 +25,7 @@ pub(crate) enum Goal<'a> {
     AllBeside(Called<'a>, Span<'a>, Kept<'a>),
     Shown(Expr<'a>),
     Need(Need<'a>),
-    /// This rule takes the need's proof.
+    /// This rule takes the need's prof.
     By(Expr<'a>, Need<'a>),
     Method(Type<'a>, Member<'a>, Span<'a>),
     MethodBy(Type<'a>, Member<'a>, Span<'a>, Expr<'a>),
@@ -33,7 +33,7 @@ pub(crate) enum Goal<'a> {
     AsWritten(Called<'a>, Span<'a>),
     Exactly(Called<'a>, Span<'a>, Option<Expr<'a>>),
     Relaxed(Need<'a>, Span<'a>),
-    /// This rule takes the need's proof, which is relaxed unless it is of a part.
+    /// This rule takes the need's prof, which is relaxed unless it is of a part.
     RelaxedBy(Expr<'a>, Need<'a>, Span<'a>),
     ForAll(Need<'a>, u32, Span<'a>),
     Ranked(Ranked<'a>, Span<'a>),
@@ -44,19 +44,19 @@ pub(crate) enum Goal<'a> {
         GivenTo,
         Vec<(Need<'a>, Span<'a>)>,
         Vec<Option<Ranked<'a>>>,
-        Vec<bool>,
+        Vec<bol>,
     ),
     Given(Need<'a>, Span<'a>, GivenTo),
     /// A `clone` that a generic method is given for an `ExactClone` bound.
     GivenExact(Type<'a>, Member<'a>, Span<'a>),
     Entailed(Need<'a>, Span<'a>, Given<'a>),
-    /// With a proof of a plain method's bounds, and that method.
+    /// With a prof of a plain method's bounds, and that method.
     GenericMethodBy(Type<'a>, Member<'a>, Span<'a>, (Expr<'a>, Called<'a>)),
     ByImpl(Type<'a>, Member<'a>, Span<'a>, Expr<'a>),
-    NotGiven(Called<'a>, Span<'a>, Vec<bool>),
+    NotGiven(Called<'a>, Span<'a>, Vec<bol>),
 }
 
-/// What becomes of the proofs that a goal waits for.
+/// What becomes of the profs that a goal waits for.
 #[derive(Drop)]
 pub(crate) enum Then<'a> {
     Apply(Expr<'a>),
@@ -107,14 +107,14 @@ impl<'a> Builder<'a> {
 
     fn show_with_parts(&mut self, goal: Goal<'a>) -> Result<Expr<'a>, Unsupported> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter(goal));
-        loop {
+        lop {
             let next = match visit {
                 Visit::Enter(goal) => self.begin_goal(&goal),
                 Visit::Leave(then, shown) => self.end_goal(&then, &shown),
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
             visit = match next {
-                Ok(Next::Shown(proof)) => fold.value(proof),
+                Ok(Next::Shown(prof)) => fold.value(prof),
                 Ok(Next::After(goals, then)) => fold.after(goals, then),
                 Err(cause) => return Err(self.abandon_goals(fold, cause)),
             };
@@ -125,7 +125,7 @@ impl<'a> Builder<'a> {
         match goal {
             Goal::All(called, span) => self.show_all(called, *span, &[]),
             Goal::AllBeside(method, span, kept) => self.show_all_beside(method, *span, kept),
-            Goal::Shown(proof) => Ok(Next::Shown(*proof)),
+            Goal::Shown(prof) => Ok(Next::Shown(*prof)),
             Goal::Need(need) => self.show_need(need),
             Goal::By(rule, need) => Ok(Next::After(
                 vec![Goal::Need(need.clone())],
@@ -220,8 +220,8 @@ impl<'a> Builder<'a> {
             Then::PromisingLess(rule) => x.apply(*rule, &self.by_own_evidence(shown)),
             Then::ImplMethod(method) => self.shown_by_impl(*method, shown),
             Then::KeepAlone(witness, member) => {
-                let proof = self.found(shown.first().copied(), Flaw::IllTyped)?;
-                self.keep_alone(witness, *member, proof).unwrap_or(proof)
+                let prof = self.found(shown.first().copied(), Flaw::IllTyped)?;
+                self.keep_alone(witness, *member, prof).unwrap_or(prof)
             }
             Then::EntailedMethod(rule) => x.apply(*rule, &[self.each_entailed(shown)]),
         }))

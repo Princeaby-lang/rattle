@@ -22,26 +22,26 @@ from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd, and_then
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from RattleLemmas.Text use codes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, ◌≡◌
 
-abbrev pub is_apply : Head → Bool
+abbrev pub is_apply : Head → Bol
 is_apply (Head.Apply _) = true
 is_apply _ = false
 
-abbrev pub is_parameter : Head → Bool
+abbrev pub is_parameter : Head → Bol
 is_parameter (Head.Parameter _) = true
 is_parameter _ = false
 
-abbrev pub is_function : Head → Bool
+abbrev pub is_function : Head → Bol
 is_function (Head.Function _ _) = true
 is_function _ = false
 
-abbrev pub may_be_rest : Head → Bool
+abbrev pub may_be_rest : Head → Bol
 may_be_rest Head.Tuple = true
 may_be_rest (Head.Parameter _) = true
 may_be_rest _ = false
@@ -59,7 +59,7 @@ abbrev pub tuple_drops : (most_parts : ℕ) → List ℕ
 tuple_drops zero = []
 tuple_drops (suc fewer) = tuple_drops fewer ++ [ tuple_drop (suc fewer) ]
 
--- Where lowering looks for the library's impls of `Drop`.
+-- Where lowering loks for the library's impls of `Drop`.
 abbrev pub drop_impls : (lang : LangItem → Option ℕ) → List ℕ
 drop_impls lang =
     filter_map lang [ LangItem.DropForMut, LangItem.DropForCopy ]
@@ -68,7 +68,7 @@ drop_impls lang =
     ++ tuple_drops MAX_BUILT_IN_PARTS
 
 mod _ (world : World) where
-  abbrev pub is_marker_trait : Option ℕ → Bool
+  abbrev pub is_marker_trait : Option ℕ → Bol
   is_marker_trait None = false
   is_marker_trait (Some trait) = elim (world trait) [
     | Some item ↦ elim item.kind [ ItemKind.Trait it ↦ it.is_marker | _ ↦ false ]
@@ -76,7 +76,7 @@ mod _ (world : World) where
   ]
 
   mod _ (table : Table) (generics : Generics) where
-    abbrev pub is_marker : Ty → Bool
+    abbrev pub is_marker : Ty → Bol
     is_marker ty = is_marker_trait (shows world table generics ty)
 
     abbrev pub HasTerm : Ty → Type 0
@@ -133,7 +133,7 @@ mod _ (world : World) where
 
     -- MIR puts a family's arguments before the parts that it declares. So they can be counted from
     -- the declaration, and only the family's own table names a part of its witness.
-    abbrev pub FitsFamily : (is_family : Bool) → Ty → Type 0
+    abbrev pub FitsFamily : (is_family : Bol) → Ty → Type 0
     FitsFamily is_family ty =
         let node = node_at table ty in
         elim node.head [
@@ -145,7 +145,7 @@ mod _ (world : World) where
           | _ ↦ ⊤
         ]
 
-    unfoldable pub FitsFamilies : (is_family : Bool) → Type 0
+    unfoldable pub FitsFamilies : (is_family : Bol) → Type 0
     FitsFamilies is_family = (ty : Ty) → Has table ty → FitsFamily is_family ty
 
   -- ## The library

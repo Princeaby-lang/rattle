@@ -7,24 +7,24 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌
 from RattleIeee.Arithmetic use closest
 from RattleIeee.Float use Float, Format, down, emax, fin, inf, low, nan, prec, up
 from RattleIeee.Round use count_trailing_zeros, minus, odd, round, units
-from RattleSep.Proofs.Ieee.Class use prec-le-emax, prec_pos
-from RattleSep.Proofs.Ieee.Digits use minus_val, size-le, zeros_divide, zeros_of_shifted
-from RattleSep.Proofs.Ieee.Kept use drop, kept
-from RattleSep.Proofs.Ieee.Nearest use closest_whole
-from RattleSep.Proofs.Ieee.Numbers use is_true, lt→ltb, pow-add, pow-lt, pow_pos, shl_lt
+from RattleSep.Profs.Ieee.Class use prec-le-emax, prec_pos
+from RattleSep.Profs.Ieee.Digits use minus_val, size-le, zeros_divide, zeros_of_shifted
+from RattleSep.Profs.Ieee.Kept use drop, kept
+from RattleSep.Profs.Ieee.Nearest use closest_whole
+from RattleSep.Profs.Ieee.Numbers use is_true, lt→ltb, pow-add, pow-lt, pow_pos, shl_lt
 from native.Nat use
     add_comm, eq-or-lt_of_le, eq_of_mul-eq-mul_right, le_dest, mul-div_cancel, mul-pos
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use inl, inr
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 -- x is finite, has the sign s, and its magnitude is a / c.
-abbrev pub HasValue : Float → Bool → ℕ → ℕ → Type 0
+abbrev pub HasValue : Float → Bol → ℕ → ℕ → Type 0
 HasValue (nan _ _ _) _ _ _ = ⊥
 HasValue (inf _) _ _ _ = ⊥
 HasValue (fin sign m e) s a c = (sign ≡ s) × (m * up e * c ≡ a * down e)
 
-pub odd_sign : (d : ℕ) (s : Bool) (q k l : ℕ) → HasValue (odd d s q k l) s (q * 2 ^ k) (2 ^ l)
+pub odd_sign : (d : ℕ) (s : Bol) (q k l : ℕ) → HasValue (odd d s q k l) s (q * 2 ^ k) (2 ^ l)
 odd_sign _ _ zero _ _ = (refl, omega only)
 odd_sign d _ (suc q) k l =
     let zeros = count_trailing_zeros d (suc q) in
@@ -34,7 +34,7 @@ odd_sign d _ (suc q) k l =
         ap (λ (power : ℕ). suc q / 2 ^ zeros * power * below) (pow-add 2 k zeros),
         ap (λ (whole : ℕ). whole * 2 ^ k * below) (zeros_divide d (suc q))))
 
-pub odd_of_shifted : (d : ℕ) (s : Bool) (m i k l : ℕ)
+pub odd_of_shifted : (d : ℕ) (s : Bol) (m i k l : ℕ)
     → m % 2 ≡ 1
     → i < d
     → odd d s (m * 2 ^ i) k l ≡ fin s m (minus (k + i) l)
@@ -43,14 +43,14 @@ odd_of_shifted d _ m i _ _ is_odd short =
     grind_qf only (mul-pos positive (pow_pos i), zeros_of_shifted d m i is_odd short,
       mul-div_cancel m (pow_pos i))
 
-pub units_val : (f : Format) (s : Bool) (q k : ℕ)
+pub units_val : (f : Format) (s : Bol) (q k : ℕ)
     → q * 2 ^ k < 2 ^ (low f + suc (emax f))
     → HasValue (units f s q k) s (q * 2 ^ k) (2 ^ low f)
 units_val f s q k in_range =
     rw (is_true _ (lt→ltb _ _ in_range)) (odd_sign (suc (prec f)) s q k (low f))
 
 -- A value a / c is also any fraction equal to it.
-same_value : (x : Float) (s : Bool) (a c num den : ℕ)
+same_value : (x : Float) (s : Bol) (a c num den : ℕ)
     → 0 < c
     → num * c ≡ a * den
     → HasValue x s a c
@@ -81,7 +81,7 @@ nothing_lost p n den q j positive short exact =
     rw digits split
 
 -- num / den is q * 2 ^ j times the smallest value.
-pub round_exact : (f : Format) (s : Bool) (num den q j : ℕ)
+pub round_exact : (f : Format) (s : Bol) (num den q j : ℕ)
     → 0 < den
     → q < 2 ^ prec f
     → q * 2 ^ j < 2 ^ (low f + suc (emax f))
@@ -93,7 +93,7 @@ round_exact f s num den q j positive short in_range exact =
     same_value _ s _ (2 ^ low f) num den (pow_pos (low f)) (omega only (exact, ap (◌* den) whole))
       (units_val f s (kept (prec f) n den) (drop (prec f) n den) (rw whole in_range))
 
-pub round_whole : (f : Format) (s : Bool) (n : ℕ) → n ≤ 2 ^ prec f → HasValue (round f s n 1) s n 1
+pub round_whole : (f : Format) (s : Bol) (n : ℕ) → n ≤ 2 ^ prec f → HasValue (round f s n 1) s n 1
 round_whole f s n small =
     let (q, j, short, same) = shifted in
     let scaled : q * 2 ^ (j + low f) ≡ n * 2 ^ low f =

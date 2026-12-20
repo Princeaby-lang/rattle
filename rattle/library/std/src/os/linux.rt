@@ -5,7 +5,7 @@
 //! answer. An answer from -4095 to -1 is minus an error's number. Any call may wait forever.
 //!
 //! A slice stands for a pointer. If its length is among the request's numbers, as in `read`, it stands for that
-//! size too. `None` is a null pointer, whose number of items has to be 0; Linux may answer it with `EFAULT`.
+//! size to. `None` is a null pointer, whose number of items has to be 0; Linux may answer it with `EFAULT`.
 //! A slice can't be empty, but for the data that `read`, `write` and the like move. A string ends with its only
 //! zero, and a negative number is passed wrapped.
 //!
@@ -1857,21 +1857,21 @@ pub fn fchdir(number_1: u32) -> isize
 
 #[partial]
 #[unconfined]
-pub fn chroot(string_1: &[u8]) -> isize
+pub fn chrot(string_1: &[u8]) -> isize
     requires string_1 { specs.linux.is_string string_1.now ≡ true }
-    ensures { specs.linux.Made (specs.linux.request "chroot" [] [ string_1.now ]) [] result }
+    ensures { specs.linux.Made (specs.linux.request "chrot" [] [ string_1.now ]) [] result }
     panics_only_if { ⊥ }
-    spec { λ run. limited_to (λ _ _. call_named "chroot") this-clauses run }
+    spec { λ run. limited_to (λ _ _. call_named "chrot") this-clauses run }
 
-    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "chroot" [] [ string_1.now ]) io.old) io.log }
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "chrot" [] [ string_1.now ]) io.old) io.log }
     ensures io {
-        (it : specs.linux.Appends (specs.linux.request "chroot" [] [ string_1.now ]) io.old io.new)
+        (it : specs.linux.Appends (specs.linux.request "chrot" [] [ string_1.now ]) io.old io.new)
         × specs.linux.Gave it.call [] result
     }
 {
     let string_1_start = string_1.as_ptr();
     let string_1_size = string_1.len();
-    unsafe { raw::chroot(string_1_start, string_1_size) }
+    unsafe { raw::chrot(string_1_start, string_1_size) }
 }
 
 #[partial]
@@ -4638,22 +4638,22 @@ pub fn setsockopt_ip_multicast_ttl(number_1: u32, number_2: u32, number_3: u32, 
 
 #[partial]
 #[unconfined]
-pub fn setsockopt_ip_multicast_loop(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+pub fn setsockopt_ip_multicast_lop(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
     requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
     requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
-    requires may_pass { specs.linux.may_pass "setsockopt_ip_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
-    ensures { specs.linux.Made (specs.linux.request "setsockopt_ip_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    requires may_pass { specs.linux.may_pass "setsockopt_ip_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ip_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
     panics_only_if { ⊥ }
-    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ip_multicast_loop") this-clauses run }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ip_multicast_lop") this-clauses run }
 
-    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ip_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ip_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
     ensures io {
-        (it : specs.linux.Appends (specs.linux.request "setsockopt_ip_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ip_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
         × specs.linux.Gave it.call [] result
     }
 {
     let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
-    unsafe { raw::setsockopt_ip_multicast_loop(number_1, number_2, number_3, bytes_4_start, number_5) }
+    unsafe { raw::setsockopt_ip_multicast_lop(number_1, number_2, number_3, bytes_4_start, number_5) }
 }
 
 #[partial]
@@ -4738,22 +4738,22 @@ pub fn setsockopt_ipv6_multicast_hops(number_1: u32, number_2: u32, number_3: u3
 
 #[partial]
 #[unconfined]
-pub fn setsockopt_ipv6_multicast_loop(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
+pub fn setsockopt_ipv6_multicast_lop(number_1: u32, number_2: u32, number_3: u32, bytes_4: Option<&[u8]>, number_5: u32) -> isize
     requires bytes_4_not_empty { elim bytes_4 [ Some _ ↦ 0 < number_5 | None ↦ number_5 ≡ 0 ] }
     requires bytes_4 { elim bytes_4 [ Some it ↦ length it.now ≡ number_5 | None ↦ ⊤ ] }
-    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
-    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
+    requires may_pass { specs.linux.may_pass "setsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "setsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) [] result }
     panics_only_if { ⊥ }
-    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_multicast_loop") this-clauses run }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "setsockopt_ipv6_multicast_lop") this-clauses run }
 
-    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "setsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old) io.log }
     ensures io {
-        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
+        (it : specs.linux.Appends (specs.linux.request "setsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, specs.linux.flag bytes_4, number_5 ] (specs.linux.if_any bytes_4 (λ it. it.now))) io.old io.new)
         × specs.linux.Gave it.call [] result
     }
 {
     let bytes_4_start = match bytes_4 { Some(it) => it.as_ptr(), None => 0 as *const u8 };
-    unsafe { raw::setsockopt_ipv6_multicast_loop(number_1, number_2, number_3, bytes_4_start, number_5) }
+    unsafe { raw::setsockopt_ipv6_multicast_lop(number_1, number_2, number_3, bytes_4_start, number_5) }
 }
 
 #[partial]
@@ -5345,24 +5345,24 @@ pub fn getsockopt_ip_multicast_ttl(number_1: u32, number_2: u32, number_3: u32, 
 
 #[partial]
 #[unconfined]
-pub fn getsockopt_ip_multicast_loop(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+pub fn getsockopt_ip_multicast_lop(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
     requires buffer_4 { length buffer_4.old ≡ 128 }
     requires buffer_5 { length buffer_5.old ≡ 4 }
     requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
-    requires may_pass { specs.linux.may_pass "getsockopt_ip_multicast_loop" [ number_1, number_2, number_3, 1 ] ≡ true }
-    ensures { specs.linux.Made (specs.linux.request "getsockopt_ip_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    requires may_pass { specs.linux.may_pass "getsockopt_ip_multicast_lop" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ip_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
     panics_only_if { ⊥ }
-    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ip_multicast_loop") this-clauses run }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ip_multicast_lop") this-clauses run }
 
-    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ip_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ip_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
     ensures io {
-        (it : specs.linux.Appends (specs.linux.request "getsockopt_ip_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ip_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
         × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
     }
 {
     let buffer_4_start = buffer_4.as_mut_ptr();
     let buffer_5_start = buffer_5.as_mut_ptr();
-    unsafe { raw::getsockopt_ip_multicast_loop(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+    unsafe { raw::getsockopt_ip_multicast_lop(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
 }
 
 #[partial]
@@ -5411,24 +5411,24 @@ pub fn getsockopt_ipv6_multicast_hops(number_1: u32, number_2: u32, number_3: u3
 
 #[partial]
 #[unconfined]
-pub fn getsockopt_ipv6_multicast_loop(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
+pub fn getsockopt_ipv6_multicast_lop(number_1: u32, number_2: u32, number_3: u32, buffer_4: &mut [u8], buffer_5: &mut [u8]) -> isize
     requires buffer_4 { length buffer_4.old ≡ 128 }
     requires buffer_5 { length buffer_5.old ≡ 4 }
     requires buffer_5_form { buffer_5.old ≡ [ 128, 0, 0, 0 ] }
-    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, 1 ] ≡ true }
-    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
+    requires may_pass { specs.linux.may_pass "getsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, 1 ] ≡ true }
+    ensures { specs.linux.Made (specs.linux.request "getsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result }
     panics_only_if { ⊥ }
-    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_multicast_loop") this-clauses run }
+    spec { λ run. limited_to (λ _ _ _ _ _ _. call_named "getsockopt_ipv6_multicast_lop") this-clauses run }
 
-    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
+    always io { specs.io.Own (specs.linux.Appends (specs.linux.request "getsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old) io.log }
     ensures io {
-        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_multicast_loop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
+        (it : specs.linux.Appends (specs.linux.request "getsockopt_ipv6_multicast_lop" [ number_1, number_2, number_3, 1 ] [ buffer_5.old ]) io.old io.new)
         × specs.linux.Gave it.call [ (buffer_4.old, buffer_4.new), (buffer_5.old, buffer_5.new) ] result
     }
 {
     let buffer_4_start = buffer_4.as_mut_ptr();
     let buffer_5_start = buffer_5.as_mut_ptr();
-    unsafe { raw::getsockopt_ipv6_multicast_loop(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
+    unsafe { raw::getsockopt_ipv6_multicast_lop(number_1, number_2, number_3, buffer_4_start, buffer_5_start) }
 }
 
 #[partial]
@@ -6021,8 +6021,8 @@ mod raw {
     #[system_call = "fchdir"]
     pub unsafe fn fchdir(number_1: u32) -> isize;
 
-    #[system_call = "chroot"]
-    pub unsafe fn chroot(string_1: *const u8, string_1_size: usize) -> isize;
+    #[system_call = "chrot"]
+    pub unsafe fn chrot(string_1: *const u8, string_1_size: usize) -> isize;
 
     #[system_call = "umask"]
     pub unsafe fn umask(number_1: u32) -> isize;
@@ -6468,8 +6468,8 @@ mod raw {
     #[system_call = "setsockopt_ip_multicast_ttl"]
     pub unsafe fn setsockopt_ip_multicast_ttl(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
-    #[system_call = "setsockopt_ip_multicast_loop"]
-    pub unsafe fn setsockopt_ip_multicast_loop(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+    #[system_call = "setsockopt_ip_multicast_lop"]
+    pub unsafe fn setsockopt_ip_multicast_lop(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
     #[system_call = "setsockopt_ip_add_membership"]
     pub unsafe fn setsockopt_ip_add_membership(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
@@ -6483,8 +6483,8 @@ mod raw {
     #[system_call = "setsockopt_ipv6_multicast_hops"]
     pub unsafe fn setsockopt_ipv6_multicast_hops(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
-    #[system_call = "setsockopt_ipv6_multicast_loop"]
-    pub unsafe fn setsockopt_ipv6_multicast_loop(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
+    #[system_call = "setsockopt_ipv6_multicast_lop"]
+    pub unsafe fn setsockopt_ipv6_multicast_lop(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
 
     #[system_call = "setsockopt_ipv6_add_membership"]
     pub unsafe fn setsockopt_ipv6_add_membership(number_1: u32, number_2: u32, number_3: u32, bytes_4: *const u8, number_5: u32) -> isize;
@@ -6567,8 +6567,8 @@ mod raw {
     #[system_call = "getsockopt_ip_multicast_ttl"]
     pub unsafe fn getsockopt_ip_multicast_ttl(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
 
-    #[system_call = "getsockopt_ip_multicast_loop"]
-    pub unsafe fn getsockopt_ip_multicast_loop(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+    #[system_call = "getsockopt_ip_multicast_lop"]
+    pub unsafe fn getsockopt_ip_multicast_lop(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
 
     #[system_call = "getsockopt_ipv6_unicast_hops"]
     pub unsafe fn getsockopt_ipv6_unicast_hops(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
@@ -6576,8 +6576,8 @@ mod raw {
     #[system_call = "getsockopt_ipv6_multicast_hops"]
     pub unsafe fn getsockopt_ipv6_multicast_hops(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
 
-    #[system_call = "getsockopt_ipv6_multicast_loop"]
-    pub unsafe fn getsockopt_ipv6_multicast_loop(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
+    #[system_call = "getsockopt_ipv6_multicast_lop"]
+    pub unsafe fn getsockopt_ipv6_multicast_lop(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;
 
     #[system_call = "getsockopt_ipv6_v6only"]
     pub unsafe fn getsockopt_ipv6_v6only(number_1: u32, number_2: u32, number_3: u32, buffer_4: *mut u8, buffer_5: *mut u8) -> isize;

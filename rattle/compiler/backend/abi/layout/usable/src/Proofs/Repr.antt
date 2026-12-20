@@ -7,29 +7,29 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌
 from RattleIntegers.Integer use modulo, negative_part, negsuc, pos, positive_part, ℤ
 from RattleLanguage.Layout.Rules use
     Case, Extent, cases_from, discriminants, fits_in, has_no_values, largest, tag_size
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleLanguage.Proofs.Usable.Cases use cases_found, has_discriminant
-from RattleLanguage.Proofs.Usable.Lists use
-    any_by_member, get_or_at, in_map, largest_at, map_at, split_bool
-from RattleLanguage.Proofs.Usable.Numbers use factor_is_power, one_is_power, power-max, wraps
-from RattleLanguage.Proofs.Usable.TagInFront use tag_size_is_enough
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleLanguage.Profs.Usable.Cases use cases_found, has_discriminant
+from RattleLanguage.Profs.Usable.Lists use
+    any_by_member, get_or_at, in_map, largest_at, map_at, split_bol
+from RattleLanguage.Profs.Usable.Numbers use factor_is_power, one_is_power, power-max, wraps
+from RattleLanguage.Profs.Usable.TagInFront use tag_size_is_enough
 from RattleLanguage.Syntax use Repr
 from RattleLanguage.Target use max_align, x86_64
 from RattleLanguage.Value use width
 from RattleUsable.Conditions use
     HasDistinctTags, In, IsPowerOfTwo, Suits, are_distinct, has_own_tag, is_order,
     is_supported_repr, is_valid_repr, widest_tag, widest_tag_of
-from native.Bool use eqb, of_all_below
+from native.Bol use eqb, of_all_below
 from native.Decide use dec_le
 from native.List use get_elem?, get_or, length
 from native.Nat use pow-le-pow_right
-from std.Bool use false, not, true
+from std.Bol use false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- ---- By looking at one instance's tags
+-- ---- By loking at one instance's tags
 
 mod _ (size : ℕ) where
   abbrev number : ℤ → ℕ
@@ -58,7 +58,7 @@ mod _ (size : ℕ) where
   later_are_distinct : (first : Case) (rest : List Case)
       → are_distinct (tags_in_front (first ∷ rest)) ≡ true
       → are_distinct (tags_in_front rest) ≡ true
-  later_are_distinct first rest distinct = elim (split_bool (has_no_values first)) [
+  later_are_distinct first rest distinct = elim (split_bol (has_no_values first)) [
     | inl dropped ↦ rw dropped at distinct
     | inr kept ↦ grind_qf only (rw kept at distinct)
   ]
@@ -74,7 +74,7 @@ mod _ (size : ℕ) where
   tags_by_test (first ∷ rest) distinct (suc i) (suc j) a b is_a is_b a_has b_has same = ap suc (
       tags_by_test rest (later_are_distinct first rest distinct) i j a b is_a is_b a_has b_has same)
 
--- ---- By looking at the `repr` alone
+-- ---- By loking at the `repr` alone
 
 -- Numbers that are less than `count` apart have different remainders.
 close_and_congruent : (count below above : ℕ) (a b : ℤ)
@@ -107,7 +107,7 @@ fitting_and_congruent least size numbers a b wider fits has_a has_b =
       (largest_at negative_part numbers a has_a) (largest_at positive_part numbers a has_a)
       (largest_at negative_part numbers b has_b) (largest_at positive_part numbers b has_b)
 
--- The rules never choose so small a tag that two discriminants collide in it.
+-- The rules never chose so small a tag that two discriminants collide in it.
 pub chosen_tags_are_distinct :
     (cases : List Case) → HasDistinctTags cases 8 → HasDistinctTags cases (tag_size x86_64 cases)
 chosen_tags_are_distinct cases distinct = elim (tag_size_is_enough x86_64 cases) [

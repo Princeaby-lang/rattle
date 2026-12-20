@@ -11,7 +11,7 @@ from Rattle.flat.specs.Internal.Fine use
     IsSide, IsThere, KeepsWords, Makes, MovesNoWord, Refines
 from Rattle.flat.specs.Internal.Mirrors use IsMirrored, Revives
 from Rattle.flat.specs.Internal.Promoting use
-    AreBuilt, IsAccess, IsChosen, IsDoing, IsDue, IsFramed, IsLoose, IsRebuiltBelow, IsTable, Job,
+    AreBuilt, IsAccess, IsChosen, IsDoing, IsDue, IsFramed, IsLose, IsRebuiltBelow, IsTable, Job,
     is_folded
 from Rattle.flat.specs.Internal.Shape use Keys, MayReceive
 from Rattle.flat.specs.Open use IsEnd
@@ -25,9 +25,9 @@ from Rattle.flat_ir.specs.Program use
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use AreAvailable, IsAvailable
 from Rattle.flat_rules.specs.Rebuilt use HasWord, Matters, missing
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -91,7 +91,7 @@ mod _ (job : Job) where
         × AreBetween job.old Kind.Outgoing earlier position
 
     pub record Replayed : Type 0 where
-      pub may_receive : Bool
+      pub may_receive : Bol
       pub sending : Keys
       pub words : HasWords b may_receive sending
       pub receives : b.is_reached ≡ true → MayReceive job.old position → may_receive ≡ true
@@ -103,7 +103,7 @@ mod _ (job : Job) where
 
   -- ## Values
 
-  abbrev pub side_of : (index : ℕ) → Bool
+  abbrev pub side_of : (index : ℕ) → Bol
   side_of index = eqb (op_at job.old index).class 16
 
   abbrev pub Takes : Builder → (index value : ℕ) → Type 0
@@ -113,8 +113,8 @@ mod _ (job : Job) where
         × (kind_at job.old index ≡ Kind.Constant → IsConstant b value)
 
   -- The same, though not every way may have made it.
-  abbrev pub Took : Builder → (index value : ℕ) → Type 0
-  Took b index value =
+  abbrev pub Tok : Builder → (index value : ℕ) → Type 0
+  Tok b index value =
       Matters job.old job.choice index × HasWord job.old index
       → HasSide b (side_of index) value
         × (kind_at job.old index ≡ Kind.Constant → IsConstant b value)
@@ -136,7 +136,7 @@ mod _ (job : Job) where
       pub each : (index : ℕ)
           → index < position
           → ¬ (get_or values index 0 ≡ missing)
-          → Took b index (get_or values index 0)
+          → Tok b index (get_or values index 0)
       pub built : b.is_reached ≡ true → AreBuilt job.old values position
       pub live : (index : ℕ)
           → Matters job.old job.choice index × HasWord job.old index
@@ -158,7 +158,7 @@ AgainWell p old new op position result =
     (job : Job)
     → IsDoing job p old × (op ≡ op_at job.old position)
     → IsDue job p.values old position × AreMapped job p.values old position
-    → ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLoop)
+    → ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLop)
     → IsAgainWell job old new position result
 
 abbrev pub StepsWell : (p q : Promoter) (old new : Builder) (position : ℕ) → Type 0
@@ -222,7 +222,7 @@ mod _ (p : Promoter) (b : Builder) where
     -- The variables of a promoted object have the bytes that the operation names. Only the base of
     -- such an access has no value.
     pub record HasCells : Type 0 where
-      pub first : (IsAccess op → IsLoose p base) → ValueExists b (get_or p.values op.a 0)
+      pub first : (IsAccess op → IsLose p base) → ValueExists b (get_or p.values op.a 0)
       pub may_clear : (it : Table)
           → op.kind ≡ Kind.Frame
           → IsTable p b op.c it × ¬ (it.first ≡ missing)

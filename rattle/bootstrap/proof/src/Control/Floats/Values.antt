@@ -16,21 +16,21 @@ from RattleIeee.Float use
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Floats use FloatTy, as_float, float_result, float_value, is_pattern
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use IntTy, Mode, any_nan, saturating, strict, wrapping
 from RattleLanguage.Value use Provenance, Value, float, int, maybe_nan
-from RattleMiniProof.Control.Floats.Theory use
+from RattleMiniProf.Control.Floats.Theory use
     FitsFormat, IsPattern, nan_bits-is_nan, rounded-of_bits, to_bits-of_bits
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- A `maybe_nan` forgets its NaN's bits.
-abbrev pub seen : (is_maybe_nan : Bool) → Float → Float
+abbrev pub seen : (is_maybe_nan : Bol) → Float → Float
 seen forgets x = cond forgets (canonicalize x) x
 
-abbrev pub float_type : Format → (is_maybe_nan : Bool) → FloatTy
+abbrev pub float_type : Format → (is_maybe_nan : Bol) → FloatTy
 float_type format forgets = record { format = format; is_maybe_nan = forgets }
 
 pub pattern_bound :
@@ -39,7 +39,7 @@ pattern_bound binary32 word = (grind_qf, grind_qf)
 pattern_bound binary64 word = (grind_qf, grind_qf)
 
 -- The word holds a value that MIR reads as this float.
-pub record IsFloatOperand (word : ℕ) (value : Value) (format : Format) (forgets : Bool)
+pub record IsFloatOperand (word : ℕ) (value : Value) (format : Format) (forgets : Bol)
     : Type 0 where
   pub is_small : IsPattern format word
   pub reads_as :
@@ -51,7 +51,7 @@ canonicalize-cond : (x : Float) → canonicalize x ≡ cond (is_nan x) canonical
 canonicalize-cond (inf _) = refl
 canonicalize-cond _ = refl
 
-pub canonicalize-of_bits : (format : Format) (word : ℕ) (b : Bool)
+pub canonicalize-of_bits : (format : Format) (word : ℕ) (b : Bol)
     → nan_bits format word ≡ b
     → canonicalize (of_bits format word) ≡ cond b canonical_nan (of_bits format word)
 canonicalize-of_bits format word b same =
@@ -59,7 +59,7 @@ canonicalize-of_bits format word b same =
     ∙ ap (λ c. cond c canonical_nan (of_bits format word))
         (sym (nan_bits-is_nan format word) ∙ same)
 
-forgetting_operand : (format : Format) (word : ℕ) (b : Bool)
+forgetting_operand : (format : Format) (word : ℕ) (b : Bol)
     → nan_bits format word ≡ b
     → IsPattern format word
     → IsFloatOperand word (maybe_nan format (only_if (not b) word)) format true
@@ -85,7 +85,7 @@ int_is_no_float ty n format has_kind = cc only (scalar_of_int ty n (a_float form
 pub float_operand : (Public : Provenance → Type 0) (word : ℕ) (value : Value) (format : Format)
     → Represents Public word value
     → scalar_of value ≡ some (a_float format)
-    → (forgets : Bool) × IsFloatOperand word value format forgets
+    → (forgets : Bol) × IsFloatOperand word value format forgets
 float_operand _ word (float own bits) format (is_small, is_word) has_kind =
     let same : own ≡ format = cc only has_kind in
     (false,
@@ -122,7 +122,7 @@ is_own_rounding format word is_small = record {
     twice (inf _) = refl
     twice _ = refl
 
-result_by_cases : (format : Format) (word : ℕ) (x : Float) (b : Bool)
+result_by_cases : (format : Format) (word : ℕ) (x : Float) (b : Bol)
     → is_nan x ≡ b
     → IsPattern format word
     → FitsFormat format x
@@ -147,14 +147,14 @@ pub result_in_xmm : (p : Precision) (word : ℕ) (x : Float)
 result_in_xmm Single word x _ = result_by_cases binary32 (word % 2 ^ 32) x (is_nan x) refl omega
 result_in_xmm Double word x is_word = result_by_cases binary64 word x (is_nan x) refl omega
 
-float_result-canonicalize : (x : Float) (mode : Mode) (format : Format) (forgets : Bool)
+float_result-canonicalize : (x : Float) (mode : Mode) (format : Format) (forgets : Bol)
     → float_result mode (float_type format forgets) (canonicalize x)
       ≡ float_result mode (float_type format forgets) x
 float_result-canonicalize (nan _ _ _) strict _ true = refl
 float_result-canonicalize _ _ _ _ = refl
 
 mod _ (Public : Provenance → Type 0) (format : Format) (word : ℕ) where
-  pub represents_exactly : (forgets : Bool)
+  pub represents_exactly : (forgets : Bol)
       → IsPattern format word
       → Represents Public word (float_value (float_type format forgets) (of_bits format word))
   represents_exactly false is_small =
@@ -164,7 +164,7 @@ mod _ (Public : Provenance → Type 0) (format : Format) (word : ℕ) where
       ap (only_if (not (is_nan (of_bits format word)))) (to_bits-of_bits format word is_small)
         ∙ ap (λ b. only_if (not b) word) (sym (nan_bits-is_nan format word)))
 
-  represents_own_result : (mode : Mode) (forgets : Bool) (result : Value)
+  represents_own_result : (mode : Mode) (forgets : Bol) (result : Value)
       → IsPattern format word
       → float_result mode (float_type format forgets) (of_bits format word) ≡ some result
       → Represents Public word result
@@ -178,7 +178,7 @@ mod _ (Public : Provenance → Type 0) (format : Format) (word : ℕ) where
   represents_own_result wrapping _ _ _ gives = absurd (cc only gives)
   represents_own_result saturating _ _ _ gives = absurd (cc only gives)
 
-  pub represents_result : (x : Float) (mode : Mode) (forgets : Bool) (result : Value)
+  pub represents_result : (x : Float) (mode : Mode) (forgets : Bol) (result : Value)
       → IsResult format word x
       → float_result mode (float_type format forgets) x ≡ some result
       → Represents Public word result
@@ -189,11 +189,11 @@ mod _ (Public : Provenance → Type 0) (format : Format) (word : ℕ) where
         ∙ float_result-canonicalize x mode format forgets
         ∙ gives)
 
--- ## No operation looks at a NaN's bits
+-- ## No operation loks at a NaN's bits
 
 pub by_seen : {A : Type 0} (f : Float → Float → A)
     → ((x y : Float) → (f (canonicalize x) y ≡ f x y) × (f x (canonicalize y) ≡ f x y))
-    → (a b : Bool) (x y : Float) → f (seen a x) (seen b y) ≡ f x y
+    → (a b : Bol) (x y : Float) → f (seen a x) (seen b y) ≡ f x y
 by_seen f ignores true true x y = (ignores x (canonicalize y)).0 ∙ (ignores x y).1
 by_seen f ignores true false x y = (ignores x y).0
 by_seen f ignores false true x y = (ignores x y).1
@@ -207,7 +207,7 @@ operation_ignores (nan _ _ _) _ FloatOp.Add _ = (refl, refl)
 operation_ignores _ (nan _ _ _) (FloatOp.Round TiesEven) _ = (refl, refl)
 operation_ignores _ _ _ _ = (refl, refl)
 
-pub operation-seen : (o : FloatOp) (format : Format) (a b : Bool) (x y : Float)
+pub operation-seen : (o : FloatOp) (format : Format) (a b : Bol) (x y : Float)
     → float_operation o format (seen a x) (seen b y) ≡ float_operation o format x y
 operation-seen o format = by_seen (float_operation o format) λ x y. operation_ignores x y o format
 
@@ -220,13 +220,13 @@ comparisons_ignore (nan _ _ _) (nan _ _ _) = ((refl, refl), (refl, refl))
 comparisons_ignore _ (nan _ _ _) = ((refl, refl), (refl, refl))
 comparisons_ignore _ _ = ((refl, refl), (refl, refl))
 
-pub lt-seen : (a b : Bool) (x y : Float) → Compare.lt (seen a x) (seen b y) ≡ Compare.lt x y
+pub lt-seen : (a b : Bol) (x y : Float) → Compare.lt (seen a x) (seen b y) ≡ Compare.lt x y
 lt-seen = by_seen Compare.lt λ x y. (comparisons_ignore x y).0
 
-pub eq-seen : (a b : Bool) (x y : Float) → Compare.eq (seen a x) (seen b y) ≡ Compare.eq x y
+pub eq-seen : (a b : Bol) (x y : Float) → Compare.eq (seen a x) (seen b y) ≡ Compare.eq x y
 eq-seen = by_seen Compare.eq λ x y. (comparisons_ignore x y).1
 
-pub le-seen : (a b : Bool) (x y : Float) → Compare.le (seen a x) (seen b y) ≡ Compare.le x y
+pub le-seen : (a b : Bol) (x y : Float) → Compare.le (seen a x) (seen b y) ≡ Compare.le x y
 le-seen a b x y =
     ap (λ c. c || Compare.eq (seen a x) (seen b y)) (lt-seen a b x y)
     ∙ ap (λ c. Compare.lt x y || c) (eq-seen a b x y)

@@ -5,7 +5,7 @@
 
 ghost { from Rattle.machine.types use Size };
 ghost { from Rattle.mid.types use BinOp, Cond, Operand, Test-Type as Test };
-ghost { from std.Bool use cond };
+ghost { from std.Bol use cond };
 ghost { from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest };
 ghost { from Rattle.simplify.specs.Walk.Conditions.Cheaper use Made };
 ghost { from Rattle.simplify.specs.Walk.Conditions.Parts use Asks, Cut, Extended, Times };
@@ -105,7 +105,7 @@ fn extended(w: &Walk, x: Operand) -> Option<Part>
 /// Both sides of a test whether two words are alike.
 #[derive(Clone, Copy)]
 pub struct Asked {
-    pub differs: bool,
+    pub differs: bol,
     pub lhs: Operand,
     pub rhs: Operand,
 }
@@ -134,7 +134,7 @@ fn asked(test: Test) -> Option<Asked>
     }
 }
 
-fn bounded(above: bool, w: Width, lhs: Operand, most: u64) -> Test
+fn bounded(above: bol, w: Width, lhs: Operand, most: u64) -> Test
     ensures { result ≡ Test.Int (cond above Cond.Ugt Cond.Ule) w lhs (Operand.Imm most) }
 {
     let rhs = imm(most);
@@ -174,8 +174,8 @@ pub fn of_unsigned(w: &Walk, test: Test) -> Test
     )
 }
 
-/// Whether the part's low bits are those of the product, which a shorter line may have made too.
-fn is_low(w: &Walk, part: Part, product: Operand, times: Scaled, factor: Part) -> bool
+/// Whether the part's low bits are those of the product, which a shorter line may have made to.
+fn is_low(w: &Walk, part: Part, product: Operand, times: Scaled, factor: Part) -> bol
     requires { WalkOk w.now × Live (out_of w.now) part.of × Live (out_of w.now) factor.of }
     ensures {
         T result
@@ -204,9 +204,9 @@ fn is_low(w: &Walk, part: Part, product: Operand, times: Scaled, factor: Part) -
 
 /// Lanes have no flag for overflow. Later walks, and a check before a panic, leave the test to
 /// selection, which has one.
-fn may_widen(w: &Walk) -> bool {
+fn may_widen(w: &Walk) -> bol {
     w.stage == Stage::Early
-        && w.analyses.loops.depth[w.block.id as usize % BLOCKS] > 0
+        && w.analyses.lops.depth[w.block.id as usize % BLOCKS] > 0
         && check_of(w.f, w.block).is_none()
 }
 

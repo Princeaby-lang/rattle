@@ -38,9 +38,9 @@ from RattleMachineTests.Build use
     first_call, fn, generic_fn, over, program as mir_program, word, ◌≔◌
 from RattleMachineTests.Run use ending_from, first_memory
 from RattleMachineTests.Script use no_scripts
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -50,8 +50,8 @@ from std.Path use refl, ◌≡◌
 abbrev pub u8 : Ty
 u8 = 0
 
-abbrev pub bool : Ty
-bool = 1
+abbrev pub bol : Ty
+bol = 1
 
 abbrev pub unit : Ty
 unit = 2
@@ -79,7 +79,7 @@ guard_drops = 9
 
 abbrev pub table : (more : List Term) → Table
 table more = table_of [] [] (
-    [ scalar (Mir.int Mir.u8), scalar Mir.bool, scalar Mir.unit ]
+    [ scalar (Mir.int Mir.u8), scalar Mir.bol, scalar Mir.unit ]
     ++ map (λ id. named id (given [] [])) [ 0, 1, 2, 3 ]
     ++ map (λ id. impl id (given [] [])) [ 0, 1, 2 ]
     ++ more)
@@ -235,7 +235,7 @@ items types impls functions methods = record {
   impls =
       get_elem? (map (λ ty. impl_of (table []) (meets 0 [ ty ])) [ Loud, Either, Guard ] ++ impls);
   functions =
-      get_elem? (map taking [ unit, bool, u8, Loud, unit, unit, unit, unit, unit ] ++ functions);
+      get_elem? (map taking [ unit, bol, u8, Loud, unit, unit, unit, unit, unit ] ++ functions);
   methods = λ trait _. get_elem? (method_of 0 owning ∷ methods) trait;
 }
 
@@ -273,7 +273,7 @@ returns_unit = Mir.return (Mir.constant Mir.unit 0) ⨾ Mir.skip
 
 abbrev main : Mir.Function
 main =
-    fn [ Mir.bool ] Mir.unit [ Mir.unit ]
+    fn [ Mir.bol ] Mir.unit [ Mir.unit ]
       λ flag nothing. Mir.call nothing (Mir.function 1 []) [ Mir.copy flag ] ⨾ returns_unit
 
 -- A digit is logged by a system call that takes it.
@@ -366,7 +366,7 @@ Ends whole arguments outcome =
     ≡ some outcome
 
 -- The test is well formed, and `test(flag)` may end in this way.
-abbrev pub Does : (test : Function) (flag : Bool) → Outcome → Type 0
+abbrev pub Does : (test : Function) (flag : Bol) → Outcome → Type 0
 Does test flag outcome =
     (is_valid (items [] [] [] []) lang test false ≡ true)
-    × Ends (program [] [] [] test) [ Value.bool flag ] outcome
+    × Ends (program [] [] [] test) [ Value.bol flag ] outcome

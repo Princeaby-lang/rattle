@@ -9,17 +9,17 @@ from RattleChecker.Goals {𝓁} use model_of
 from RattleChecker.Invariant {𝓁} use Around, Holds, IsSound, World, ahead, context_of, site_for
 from RattleChecker.Lowering {𝓁} use Location, at_place, held_in
 from RattleChecker.Meaning {𝓁} use Laws, Scene, lifetimes_of, meaning_of, name_of
-from RattleChecker.Places {𝓁} use accessed, is_memory, reading, root_spot, spot_of
+from RattleChecker.Places {𝓁} use accessed, is_memory, reading, rot_spot, spot_of
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer, in_value
 from RattleChecker.Places.Pinned {𝓁} use may_visit
-from RattleChecker.Proofs.Access {𝓁} use after_path, rooted
-from RattleChecker.Proofs.Paths {𝓁} use IsAt
-from RattleChecker.Proofs.Paths.Ghosts {𝓁} use glimpsing
-from RattleChecker.Proofs.Planting {𝓁} use Bare, Has, as_stored, as_value
-from RattleChecker.Proofs.Regions {𝓁} use type_laws
-from RattleChecker.Proofs.Steps.Calls {𝓁} use all_alive_means
-from RattleChecker.Proofs.Steps.Moves {𝓁} use erased
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Access {𝓁} use after_path, roted
+from RattleChecker.Profs.Paths {𝓁} use IsAt
+from RattleChecker.Profs.Paths.Ghosts {𝓁} use glimpsing
+from RattleChecker.Profs.Planting {𝓁} use Bare, Has, as_stored, as_value
+from RattleChecker.Profs.Regions {𝓁} use type_laws
+from RattleChecker.Profs.Steps.Calls {𝓁} use all_alive_means
+from RattleChecker.Profs.Steps.Moves {𝓁} use erased
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Rules {𝓁} use is_whole
 from RattleChecker.Steps {𝓁} use Projection, State, Variable, Where, recall_facts
 from RattleChecker.Tests use Passes
@@ -46,7 +46,7 @@ from RattleTyping.Ranges {𝓁} use by_its_type, stored_in
 from RattleTyping.Rules.Control {𝓁} use typing_operand
 from RattleTyping.Rules.Places {𝓁} use leave
 from RattleTyping.Values {𝓁} use Later
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -65,19 +65,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   revealing _ _ (as_value r _ _) typed law m = law.it m r typed
 
   -- A value in memory is typed by its bytes, and one in a local by its frame.
-  typing_root :
+  typing_rot :
       {X : Typing} {Γ : Context} {route : Route} {h : Holding} {A : Assigned} {position : Position}
       (T : Name) (r : Value) (p : Pointer) (l : Location)
       → IsAt X.frame A (concrete_of T) r p l
       → (IsTypedAt T (site_for (is_memory l) p r) → Reached X Γ to_read route h (A, position))
       → Reached X Γ to_read route h (A, position)
-  typing_root _ _ _ (at_place _) _ next = next tt
-  typing_root _ _ _ (held_in x) found next = record {
+  typing_rot _ _ _ (at_place _) _ next = next tt
+  typing_rot _ _ _ (held_in x) found next = record {
     it = λ ended spot. typing_operand (Mir.copy x) found λ typed. (next typed).it ended spot;
   }
 
   either_one :
-      {P : Type (𝓁 + 2)} (a b : Bool) → (a || b) ≡ true → (a ≡ true → P) → (b ≡ true → P) → P
+      {P : Type (𝓁 + 2)} (a b : Bol) → (a || b) ≡ true → (a ≡ true → P) → (b ≡ true → P) → P
   either_one true _ _ this _ = this refl
   either_one false _ e _ that = that e
 
@@ -107,11 +107,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     of_a_variable _ _ (_ ∷ _) e = never_both refl e
     of_a_variable x stored [] _ = λ s around W position holds test law next.
         let w : Where = record { variable = x; stored = stored; path = [] } in
-        let t = root_spot Z.tables s w in
+        let t = rot_spot Z.tables s w in
         let T = name_of Z W.atoms t.kind in
         let v : Later = λ π. W.models π x in
-        rooted laws s around W reading w [] position holds test λ it.
-          typing_root T it.value (around.slots x) t.location
+        roted laws s around W reading w [] position holds test λ it.
+          typing_rot T it.value (around.slots x) t.location
             (subst (λ c. IsAt Z.typing.frame W.assigned c it.value (around.slots x) t.location)
               (erased laws W.atoms t.kind) it.is_at)
             λ typed.

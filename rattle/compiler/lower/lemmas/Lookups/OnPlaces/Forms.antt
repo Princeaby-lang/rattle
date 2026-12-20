@@ -25,27 +25,27 @@ from Rattle.lower.types use emitter-Emitter as Emitter, emitter-places-Location 
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-Ty as Ty
 from RattleLemmas.Options use IsSomeAnd
-from RattleLemmas.Proofs.Tests use both_false
+from RattleLemmas.Profs.Tests use both_false
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use both_true
-from native.Bool use eqb
-from std.Bool use Bool, false, true, true≢false, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub address_after : (parent_has : Bool) → Step → Bool
+abbrev pub address_after : (parent_has : Bol) → Step → Bol
 address_after parent_has (Step.Field _) = parent_has
 address_after parent_has (Step.Payload _ _) = parent_has
 address_after _ _ = true
 
-first_if_not : (a b c : Bool) → c ≡ false → IsTrue (a || (b && c)) → IsTrue a
+first_if_not : (a b c : Bol) → c ≡ false → IsTrue (a || (b && c)) → IsTrue a
 first_if_not _ _ _ fails either = grind_qf
 
-neither : {a b : Bool} → a ≡ false → b ≡ false → (a || b) ≡ false
+neither : {a b : Bol} → a ≡ false → b ≡ false → (a || b) ≡ false
 neither first second = rw (first, second)
 
-either_if : (a b c : Bool) → IsTrue (a || (b && c)) → IsTrue (a || b)
+either_if : (a b c : Bol) → IsTrue (a || (b && c)) → IsTrue (a || b)
 either_if _ _ _ either = grind_qf
 
 pub is_in_local : (home : Home) → IsTrue (eqb (the_tag home) 0) → home ≡ Home.InLocal
@@ -69,7 +69,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
   address_by_step _ _ _ _ _ found from = rw (found, from)
 
   -- A test on fuel that reads only the entry and, with less fuel, the parent.
-  mod _ (test : (fuel : ℕ) → Place → Bool) (after : Place → Step → Bool → Bool)
+  mod _ (test : (fuel : ℕ) → Place → Bol) (after : Place → Step → Bol → Bol)
       (at_step : (fuel : ℕ) (place parent : Place) (step : Step) (entry : Entry)
         → entry_of world f place ≡ Some entry
         → entry.from ≡ Some (parent, step)
@@ -179,16 +179,16 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) where
               (is_earlier place parent step entry found (sym from))
             ∙ above)
 
-  pub local_has_no_address : (place : Place) (root : Variable) (its : Declaration)
+  pub local_has_no_address : (place : Place) (rot : Variable) (its : Declaration)
       → IsSomeAnd (entry_of world f place) (λ entry. None ≡ entry.from)
-      → IsSomeAnd (entry_of world f place) (λ entry. root ≡ entry.root)
-      → declared world f root ≡ Some its
+      → IsSomeAnd (entry_of world f place) (λ entry. rot ≡ entry.rot)
+      → declared world f rot ≡ Some its
       → its.home ≡ Home.InLocal
       → has_address world lang f place ≡ false
   unfolding has_address
-  local_has_no_address place _ _ has_none has_root is_declared home =
+  local_has_no_address place _ _ has_none has_rot is_declared home =
       let (entry, found, from) = is_some_and (entry_of world f place) _ has_none in
-      rw (found, ← from, ← rw found at has_root, is_declared, home)
+      rw (found, ← from, ← rw found at has_rot, is_declared, home)
 
 mod _ (it : Emitter) (place : Place) where
   pub is_no_field : (found : Location)
@@ -217,7 +217,7 @@ mod _ (it : Emitter) (place : Place) where
   field_has_form _ (Location.Field _ _ _) _ _ form same inside =
       neither (same ∙ (both_false _ _ form).0) inside
 
-  abbrev has_slice : Bool
+  abbrev has_slice : Bol
   has_slice = holds_slice (world_in it) (lang_in_use it) (body_in it) place
 
   pub indexes_memory : (index : Variable) (ty : Ty)
@@ -235,7 +235,7 @@ mod _ (it : Emitter) (place : Place) where
       → IsTrue (is_addressed it place || is_variable it place)
   indexes_no_field _ = either_if (is_addressed it place) (is_variable it place) has_slice
 
-named_either : (head : Head) (first second : ℕ → Bool)
+named_either : (head : Head) (first second : ℕ → Bol)
     → elim head [ Head.Named id ↦ first id || second id | _ ↦ false ] ≡ (
         elim head [ Head.Named id ↦ first id | _ ↦ false ]
         || elim head [ Head.Named id ↦ second id | _ ↦ false ])

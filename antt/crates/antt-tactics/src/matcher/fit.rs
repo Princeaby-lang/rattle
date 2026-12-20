@@ -16,7 +16,7 @@ pub(super) struct Fit<'x> {
     pub vars: Vars<'x>,
     pub b: &'x mut Binds,
     /// records fit stuck values by their fields
-    pub eta: bool,
+    pub eta: bol,
     pub fired: Option<&'x HeldBack>,
     /// If given, a variable with frames fits anything, and is listed here with its place.
     pub wild: Option<Vec<(Key, Val)>>,
@@ -25,12 +25,12 @@ pub(super) struct Fit<'x> {
     /// the way of the nearest call in whose end the pattern in hand stands
     pub came_by: Option<Rc<Way>>,
     /// a call of the pattern has been unfolded
-    pub has_unfolded: bool,
+    pub has_unfolded: bol,
     /// the place that was last followed to its end, in search of a call like one of the pattern's stages
     pub followed: Val,
     pub kept: Answers,
     /// A projection has missed outside the pair in hand, or will have if this pair does not fit.
-    pub missed_around: bool,
+    pub missed_around: bol,
 }
 
 /// Where a pair of values stands, as far as that tells their types.
@@ -54,12 +54,12 @@ pub(super) enum At {
 pub(super) struct Mark {
     pub terms: usize,
     pub levels: usize,
-    numeral: bool,
+    numeral: bol,
     pub spoiled: usize,
 }
 
 impl<'x> Fit<'x> {
-    pub fn new(vars: Vars<'x>, b: &'x mut Binds, eta: bool, fired: Option<&'x HeldBack>) -> Self {
+    pub fn new(vars: Vars<'x>, b: &'x mut Binds, eta: bol, fired: Option<&'x HeldBack>) -> Self {
         Fit {
             vars,
             b,
@@ -82,18 +82,18 @@ impl<'x> Fit<'x> {
         inner.under = self.under.take();
         let done = work(&mut inner);
         self.under = inner.under;
-        self.kept.counts_too(&inner.kept);
+        self.kept.counts_to(&inner.kept);
         done
     }
 
     /// A reading of its own: it knows nothing of the pairs that were read before.
-    pub fn anew(&mut self, read: impl FnOnce(&mut Self) -> bool) -> bool {
+    pub fn anew(&mut self, read: impl FnOnce(&mut Self) -> bol) -> bol {
         let had = (take(&mut self.kept), take(&mut self.followed));
         let unfolded = take(&mut self.has_unfolded);
         let yes = read(self);
         let inner = take(&mut self.kept);
         ((self.kept, self.followed), self.has_unfolded) = (had, unfolded);
-        self.kept.counts_too(&inner);
+        self.kept.counts_to(&inner);
         yes
     }
 
@@ -116,14 +116,14 @@ impl<'x> Fit<'x> {
     }
 
     /// The caller's count has been passed, which is reported.
-    pub fn is_over(&self, tc: &Tc) -> bool {
+    pub fn is_over(&self, tc: &Tc) -> bol {
         let over = self.b.give_up_at.is_some_and(|it| tc.steps() > it);
         tc.matcher.cut_short.update(|was| was || over);
         over
     }
 
     /// Whether the place may be an instance of the pattern.
-    pub fn fit(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bool {
+    pub fn fit(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bol {
         tc.m.meter.probe();
         tc.spend(1);
         if self.is_over(tc) {
@@ -140,7 +140,7 @@ impl<'x> Fit<'x> {
                 return true;
             }
             if s.frames.len() == var.own as usize {
-                self.kept.looks += 1;
+                self.kept.loks += 1;
                 return self.alone(tc, cx, var, t);
             }
             let framed = |fit: &mut Self, tc: &mut Tc| fit.framed(tc, cx, var, &s, t);
@@ -176,17 +176,17 @@ impl<'x> Fit<'x> {
     }
 
     /// No variable and no level that is sought stands in it.
-    pub fn has_nothing_to_find(&self, tc: &mut Tc, p: Val) -> bool {
+    pub fn has_nothing_to_find(&self, tc: &mut Tc, p: Val) -> bol {
         self.vars.levels.is_empty() && tc.m.open_in(p) == Open::Nothing && !tc.names_a_rigid(p)
     }
 
-    /// The same, seen without a look through solved blanks.
-    pub fn is_plainly_closed(&self, tc: &mut Tc, p: Val) -> bool {
+    /// The same, seen without a lok through solved blanks.
+    pub fn is_plainly_closed(&self, tc: &mut Tc, p: Val) -> bol {
         self.vars.levels.is_empty() && !p.meta() && !tc.names_a_rigid(p)
     }
 
     /// A variable with no frame but its own arguments is noted at the place. A second value has to convert with the first.
-    pub fn alone(&mut self, tc: &mut Tc, cx: Cx, var: Var, t: Val) -> bool {
+    pub fn alone(&mut self, tc: &mut Tc, cx: Cx, var: Var, t: Val) -> bol {
         if self.under.is_some() {
             return self.alone_under(tc, cx, var, t);
         }
@@ -208,7 +208,7 @@ impl<'x> Fit<'x> {
         cx: Cx,
         (p, from): (&Spine, usize),
         (t, front): (&Spine, usize),
-    ) -> bool {
+    ) -> bol {
         let both = p.frames[from..].iter().zip(&t.frames[front..]);
         both.zip(0..).all(|(it, k)| match it {
             (&Frame::App(x), &Frame::App(y)) => {
@@ -227,7 +227,7 @@ impl<'x> Fit<'x> {
     }
 
     /// By the eliminator and all its arguments but the value that is taken apart. Levels are left to the types.
-    pub fn eliminations(&mut self, tc: &mut Tc, cx: Cx, x: Val, y: Val) -> bool {
+    pub fn eliminations(&mut self, tc: &mut Tc, cx: Cx, x: Val, y: Val) -> bol {
         if tc.eliminator(x) != tc.eliminator(y) {
             return false;
         }
@@ -239,7 +239,7 @@ impl<'x> Fit<'x> {
     }
 
     /// Two declared constants fit by name, levels and arguments. None: neither is one.
-    fn constants(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> Option<bool> {
+    fn constants(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> Option<bol> {
         let both = (tc.constant(p), tc.constant(t));
         let (Some((x, xs, name)), Some((y, ys, its))) = both else {
             return (both.0.is_some() || both.1.is_some()).then_some(false);
@@ -254,8 +254,8 @@ impl<'x> Fit<'x> {
     }
 
     /// The pattern is a head form, and no variable heads it.
-    fn forms(&mut self, tc: &mut Tc, cx: Cx, (p, place): (Val, Val), at: At) -> bool {
-        // (a constant that does not unfold is a call as it is written too)
+    fn forms(&mut self, tc: &mut Tc, cx: Cx, (p, place): (Val, Val), at: At) -> bol {
+        // (a constant that does not unfold is a call as it is written to)
         if self.vars.sides && p.stuck() {
             let head = tc.m.stuck_head(p);
             if tc.m.kind(head) == Kind::Rigid {
@@ -292,7 +292,7 @@ impl<'x> Fit<'x> {
             (View::Con(c, xs), _) if literal(t) => {
                 if !self.vars.peels {
                     self.b.numeral = true;
-                    self.kept.looks += 1;
+                    self.kept.loks += 1;
                     return true;
                 }
                 let (d, ys) = tc.m.peel(t);
@@ -322,12 +322,12 @@ impl<'x> Fit<'x> {
         tc: &mut Tc,
         cx: Cx,
         mut pairs: impl Iterator<Item = (Val, Val)>,
-    ) -> bool {
+    ) -> bol {
         pairs.all(|both| self.fit(tc, cx, both, At::Unknown))
     }
 
     /// Of two constructors or records.
-    fn parts(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bool {
+    fn parts(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bol {
         let mut both = tc.m.parts(p).iter().zip(tc.m.parts(t).iter()).enumerate();
         self.within(at, |fit, whole| {
             let at = |k| whole.map_or(At::Unknown, |n| At::Part(n, (p, t), k));
@@ -335,7 +335,7 @@ impl<'x> Fit<'x> {
         })
     }
 
-    fn fields(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val), at: At) -> bool {
+    fn fields(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val), at: At) -> bol {
         let missed = take(&mut self.b.missed);
         let yes = self.parts(tc, cx, both, at);
         self.missed_in_a_record(tc, missed);
@@ -343,16 +343,16 @@ impl<'x> Fit<'x> {
     }
 
     /// Two λs, function types or record types.
-    pub fn binders(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val), at: At) -> bool {
+    pub fn binders(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val), at: At) -> bol {
         if self.under.is_some() || self.vars.sides {
             return self.enter(tc, cx, both, at);
         }
         self.b.unread = true;
-        self.kept.looks += 1;
+        self.kept.loks += 1;
         true
     }
 
-    fn both_stuck(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    fn both_stuck(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         let (Some(ours), Some(its)) = (tc.spine(p), tc.spine(t)) else {
             return false;
         };
@@ -363,14 +363,14 @@ impl<'x> Fit<'x> {
 }
 
 /// A λ over a term, a dimension or a cofibration, or what computes like one; no partial element.
-fn is_a_function(tc: &Tc, v: Val) -> bool {
+fn is_a_function(tc: &Tc, v: Val) -> bol {
     v.tag() == Tag::Lam
         && tc.m.kind(v) != Kind::Delay
-        && !matches!(tc.m.view(v), View::Lam(Binder::Proof(_), _))
+        && !matches!(tc.m.view(v), View::Lam(Binder::Prof(_), _))
 }
 
 /// Whether two values for one variable convert; none, if the first tells no type.
-pub(super) fn agree(tc: &mut Tc, cx: Cx, old: Val, new: Val) -> Option<bool> {
+pub(super) fn agree(tc: &mut Tc, cx: Cx, old: Val, new: Val) -> Option<bol> {
     if old == new {
         return Some(true);
     }

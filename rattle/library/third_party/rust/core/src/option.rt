@@ -16,7 +16,7 @@ pub use iter::{IntoIter, Iter, IterMut};
 
 #[lang = "option"]
 #[derive(Clone, Copy, Drop, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[derive(rust::LoosePartialEq, rust::LooseEq, rust::LoosePartialOrd, rust::LooseOrd, rust::LooseHash)]
+#[derive(rust::LosePartialEq, rust::LoseEq, rust::LosePartialOrd, rust::LoseOrd, rust::LoseHash)]
 pub enum Option<T> {
     None,
     Some(T),
@@ -33,7 +33,7 @@ impl<T> Default for Option<T> {
 
 impl<T> Option<T> {
     #[inline]
-    pub const fn is_some(&self) -> bool
+    pub const fn is_some(&self) -> bol
         ensures { result ≡ elim self.now [ Some _ ↦ true | None ↦ false ] }
     {
         match self {
@@ -43,7 +43,7 @@ impl<T> Option<T> {
     }
 
     #[inline]
-    pub const fn is_none(&self) -> bool
+    pub const fn is_none(&self) -> bol
         ensures { result ≡ elim self.now [ Some _ ↦ false | None ↦ true ] }
     {
         match self {
@@ -106,7 +106,7 @@ impl<T> Option<T> {
 impl<T: Drop> Option<T> {
     #[inline]
     pub fn unwrap_or(self, default: T) -> T
-        ensures chooses { result ≡ elim self [ Some value ↦ value | None ↦ default ] }
+        ensures choses { result ≡ elim self [ Some value ↦ value | None ↦ default ] }
         ensures drops_unused { (value : T) → self ≡ Some value → T-Drop.dropped default }
     {
         match self {
@@ -245,7 +245,7 @@ impl<T> Option<T> {
     }
 
     #[inline]
-    pub fn is_some_and<F: FnOnce(T) -> bool + Drop>(self, f: F) -> bool
+    pub fn is_some_and<F: FnOnce(T) -> bol + Drop>(self, f: F) -> bol
         requires { (value : T) (_ : self ≡ Some value) → F-FnOnce.pre f value }
         ensures {
             elim self [
@@ -261,7 +261,7 @@ impl<T> Option<T> {
     }
 
     #[inline]
-    pub fn is_none_or<F: FnOnce(T) -> bool + Drop>(self, f: F) -> bool
+    pub fn is_none_or<F: FnOnce(T) -> bol + Drop>(self, f: F) -> bol
         requires { (value : T) (_ : self ≡ Some value) → F-FnOnce.pre f value }
         ensures {
             elim self [
@@ -343,11 +343,11 @@ impl<T: Drop> Option<T> {
     }
 
     #[inline]
-    pub fn filter<F: FnOnce(&T) -> bool + Drop>(self, keep: F) -> Option<T>
+    pub fn filter<F: FnOnce(&T) -> bol + Drop>(self, keep: F) -> Option<T>
         requires { (value : T) (_ : self ≡ Some value) → F-FnOnce.pre keep (record { now = value }) }
         ensures {
             elim self [
-                | Some value ↦ (is_kept : Bool) × F-FnOnce.post keep (record { now = value }) is_kept
+                | Some value ↦ (is_kept : Bol) × F-FnOnce.post keep (record { now = value }) is_kept
                     × (result ≡ elim is_kept [ true ↦ Some value | false ↦ None ])
                     × (is_kept ≡ false → T-Drop.dropped value)
                 | None ↦ (result ≡ None) × F-Drop.dropped keep

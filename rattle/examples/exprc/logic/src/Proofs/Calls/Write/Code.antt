@@ -5,15 +5,15 @@
 
 from Prim.Native.Nat use ℕ, ◌≤◌
 from RattleX86Thread.Instructions use IsSent
-from RattleX86Thread.Proofs.Calls.Returning use decode-callNumber, numbering, requests
-from RattleX86Thread.Proofs.Calls.Write.Buffer use source
+from RattleX86Thread.Profs.Calls.Returning use decode-callNumber, numbering, requests
+from RattleX86Thread.Profs.Calls.Write.Buffer use source
 from RattleX86Thread.Setup use IsInherited, IsSettled
 use X86.Base.Bits
 from X86.Base.Bits use Byte
 from X86.Base.Prelude use leb_iff
 use X86.Base.Table
-from X86.Init use Bool, List, [], eqNat, none, refl, some, true, ◌#◌, ◌++◌, ◌↔◌, ◌∷◌, ◌≡◌
-from X86.Proofs.Basics use eq_of_beq
+from X86.Init use Bol, List, [], eqNat, none, refl, some, true, ◌#◌, ◌++◌, ◌↔◌, ◌∷◌, ◌≡◌
+from X86.Profs.Basics use eq_of_beq
 from X86.State.Regs use Gpr, UserRegs, eqGpr
 use X86.Std.List
 use X86.Std.Option
@@ -22,8 +22,8 @@ from X86User.Abi.Sysno use Sysno
 from X86User.Linux.Descriptors use State-notFound
 from X86User.Linux.External.AttrUses use CallView-uses
 from X86User.Linux.External.FdPromises use
-    FdInfo-lacks, FdNeed-refusal, FdNeed-takesPath, FdUse-closesOne, Param-fdRefusal, Param-goodFd,
-    Signature-fdPromises, Signature-success, Signature-transferPromises, State-goodFd,
+    FdInfo-lacks, FdNeed-refusal, FdNeed-takesPath, FdUse-closesOne, Param-fdRefusal, Param-godFd,
+    Signature-fdPromises, Signature-success, Signature-transferPromises, State-godFd,
     keepingPromises
 from X86User.Linux.External.Marshal use
     FdUse-around, FdUse-placing, Locking-drains, Marshalled, Param-buffer, Param-lacks,
@@ -51,7 +51,7 @@ from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelProg, KernelReq
-from X86User.Proofs.Basics use all_of_forall
+from X86User.Profs.Basics use all_of_forall
 from std.Path use ap
 
 abbrev pub row : Signature
@@ -64,7 +64,7 @@ row = record {
   fds = FdUse.writes;
 }
 
-abbrev pub any_result : U64 → Bool
+abbrev pub any_result : U64 → Bol
 any_result _ = true
 
 abbrev pub arguments : (fd : U64) (text : List Byte) (size : ℕ) (count : U64) → List Marshalled
@@ -109,7 +109,7 @@ mod _ (fd start count : U64) (state : State) where
   pub invoke-write :
       Bits.toNat start ≤ taskSize
       → Signature-invoke row 0 state words any_result (marshalArg words)
-        ≡ KernelProg.ask (KernelReq.pinLoose (source start (Bits.toNat count))) λ text.
+        ≡ KernelProg.ask (KernelReq.pinLose (source start (Bits.toNat count))) λ text.
           KernelProg.bind (on_table (arguments fd (text ++ []) (Bits.toNat count) count)) result_of
   unfolding Signature-invoke Signature-ask Signature-admits Signature-refusals Signature-mayRaise
       Signature.fd Locking-drains Raise-allows Result-allows Result-refusable Param-readsLate
@@ -124,7 +124,7 @@ mod _ (fd start count : U64) (state : State) where
       → IsInherited state (Bits.toNat fd)
       → on_table lent ≡ drainThenSend 0 row any_result lent
   unfolding Signature-onTable Signature-onFiles Signature-fdPromises Signature-transferPromises
-      Signature-success Signature.fd keepingPromises Param-fdRefusal Param-goodFd State-goodFd
+      Signature-success Signature.fd keepingPromises Param-fdRefusal Param-godFd State-godFd
       State-notFound FdNeed-refusal FdNeed-takesPath FdInfo-lacks FdUse-around FdUse-placing
       FdUse-closesOne argNat Table.get Table.const
   on_table_inherited lent settled inherited =

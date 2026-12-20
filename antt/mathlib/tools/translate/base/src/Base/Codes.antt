@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
 
--- Ways to carry a code along a map, and the codes of `El p`, ℕ, Bool, Ω, Σ-types and Π-types.
+-- Ways to carry a code along a map, and the codes of `El p`, ℕ, Bol, Ω, Σ-types and Π-types.
 -- Then `U`, the universe of coded types, with its own code. The translator writes the code of
 -- each Lean type from these and from `Inductive`.
 from Prim.Native.Nat use suc, zero, ℕ
@@ -11,8 +11,8 @@ from ml.Base.Iter use
     member, sup⁰
 from ml.Base.Pair use
     Apart, numeral, numeral-inj, pair, pair-fst, pair-snd, tagged, tagged-apart, ∅⁰
-from ml.Base.Prop use El, Prf, prf, Ω, Ω-to_bool, Ω-to_bool-inj
-from std.Bool use Bool, false, true
+from ml.Base.Prop use El, Prf, prf, Ω, Ω-to_bol, Ω-to_bol-inj
+from std.Bol use Bol, false, true
 from std.Equiv use Fiber
 from std.HLevel use Π_prop, Σ_prop_path
 from std.Logic use Lift
@@ -78,29 +78,29 @@ abbrev pub ℕ_inj : (m n : ℕ) → Prf (numeral {0} m ≡ numeral {0} n) → I
 instance abbrev pub ℕ_coded : Coded ℕ
 ℕ_coded = record { code = numeral; inj = ℕ_inj }
 
-pub bool_code : Bool → V⁰ {0}
-bool_code false = tagged 0 ∅⁰
-bool_code true = tagged 1 ∅⁰
+pub bol_code : Bol → V⁰ {0}
+bol_code false = tagged 0 ∅⁰
+bol_code true = tagged 1 ∅⁰
 
-pub bool_apart : ¬ Prf (bool_code false ≡ bool_code true)
-unfolding bool_code
-bool_apart p = tagged-apart (V⁰-out p) tt
+pub bol_apart : ¬ Prf (bol_code false ≡ bol_code true)
+unfolding bol_code
+bol_apart p = tagged-apart (V⁰-out p) tt
 
-pub bool_apart' : ¬ Prf (bool_code true ≡ bool_code false)
-unfolding bool_code
-bool_apart' p = tagged-apart (V⁰-out p) tt
+pub bol_apart' : ¬ Prf (bol_code true ≡ bol_code false)
+unfolding bol_code
+bol_apart' p = tagged-apart (V⁰-out p) tt
 
-abbrev pub bool_inj : (a b : Bool) → Prf (bool_code a ≡ bool_code b) → Id Bool a b
-bool_inj false false p = Id.refl
-bool_inj true true p = Id.refl
-bool_inj false true p = absurd (bool_apart p)
-bool_inj true false p = absurd (bool_apart' p)
+abbrev pub bol_inj : (a b : Bol) → Prf (bol_code a ≡ bol_code b) → Id Bol a b
+bol_inj false false p = Id.refl
+bol_inj true true p = Id.refl
+bol_inj false true p = absurd (bol_apart p)
+bol_inj true false p = absurd (bol_apart' p)
 
-instance abbrev pub Bool-coded : Coded Bool
-Bool-coded = record { code = bool_code; inj = bool_inj }
+instance abbrev pub Bol-coded : Coded Bol
+Bol-coded = record { code = bol_code; inj = bol_inj }
 
 instance pub Ω-coded : Coded Ω
-Ω-coded = of_inj Ω-to_bool Ω-to_bool-inj
+Ω-coded = of_inj Ω-to_bol Ω-to_bol-inj
 
 mod _ {ℓ κ} (α : Type ℓ) (β : α → Type κ) (a : Coded α) (b : (x : α) → Coded (β x)) where
   pub Σ_code : (x : α) × β x → V⁰ {ℓ ⊔ κ}

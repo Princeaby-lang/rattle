@@ -19,7 +19,7 @@ from mathlib.Batteries.Data.List.Basic use List-IsChain-mere
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, ap₂, dec, enc, false, false-∨, fun_ext, in_eq, in_ex, logic,
+    Bol, Coded, El, List, ap, ap₂, dec, enc, false, false-∨, fun_ext, in_eq, in_ex, logic,
     no_confusion_of_nat, none, obtain, obtain₂, or_elim, or_inl, out_eq, out_ex, out_false, recode,
     refl, some, subst, sym, true, witness₂, ↔-false, ∃₂, ∃₂ᵖ, ◌++◌, ◌↔◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≢ᵖ◌, ◌≭◌
@@ -40,7 +40,7 @@ pub mod List where
   pub from mathlib.Data.List.Flatten.List use
       get_last-get_last-eq-get_last-flatten, head-head-eq-head-flatten
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      get_last, head, head?, reverse, reverse_aux, split_by, split_by-loop, tail
+      get_last, head, head?, reverse, reverse_aux, split_by, split_by-lop, tail
 
   pub mod IsChain where
     pub from mathlib.Batteries.Data.List.Basic.List.IsChain use nil
@@ -52,78 +52,78 @@ mod Option where
   unfoldable pub from mathlib.Core.Prelude.Option use ctor_idx
 
 pub mod List where
-  pub split_by-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) → split_by r [] ≡ []
+  pub split_by-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) → split_by r [] ≡ []
   unfolding split_by
   split_by-nil r = refl
 
-  split_by_loop-eq-append {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} {a : α} {g : List α}
+  split_by_lop-eq-append {ℓ} :
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} {a : α} {g : List α}
       (gs : List (List α))
-      → split_by-loop r l a g gs ≡ reverse gs ++ split_by-loop r l a g []
-  unfolding reverse reverse_aux split_by-loop
-  split_by_loop-eq-append {l = []} gs = rw reverse-cons
-  split_by_loop-eq-append {r} {l = b ∷ l} {a} {g} gs =
+      → split_by-lop r l a g gs ≡ reverse gs ++ split_by-lop r l a g []
+  unfolding reverse reverse_aux split_by-lop
+  split_by_lop-eq-append {l = []} gs = rw reverse-cons
+  split_by_lop-eq-append {r} {l = b ∷ l} {a} {g} gs =
       elim (r a b)
         as (λ c.
           elim c [
-            | false ↦ split_by-loop r l b [] (reverse (a ∷ g) ∷ gs)
-            | true ↦ split_by-loop r l b (a ∷ g) gs
+            | false ↦ split_by-lop r l b [] (reverse (a ∷ g) ∷ gs)
+            | true ↦ split_by-lop r l b (a ∷ g) gs
           ]
           ≡ reverse gs ++ elim c [
-            | false ↦ split_by-loop r l b [] (reverse (a ∷ g) ∷ [])
-            | true ↦ split_by-loop r l b (a ∷ g) []
+            | false ↦ split_by-lop r l b [] (reverse (a ∷ g) ∷ [])
+            | true ↦ split_by-lop r l b (a ∷ g) []
           ]) [
-            | false ↦ rw (split_by_loop-eq-append {l = l} (reverse (a ∷ g) ∷ gs),
-                split_by_loop-eq-append {l = l} (reverse (a ∷ g) ∷ []), reverse-cons, append_assoc)
-            | true ↦ split_by_loop-eq-append {l = l} gs
+            | false ↦ rw (split_by_lop-eq-append {l = l} (reverse (a ∷ g) ∷ gs),
+                split_by_lop-eq-append {l = l} (reverse (a ∷ g) ∷ []), reverse-cons, append_assoc)
+            | true ↦ split_by_lop-eq-append {l = l} gs
           ]
 
-  flatten-split_by_loop {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} {a : α} {g : List α}
-      → flatten (split_by-loop r l a g []) ≡ reverse g ++ a ∷ l
-  unfolding reverse reverse_aux split_by-loop
-  flatten-split_by_loop {l = []} = rw (append-nil, reverse-cons)
-  flatten-split_by_loop {r} {l = b ∷ l} {a} {g} =
+  flatten-split_by_lop {ℓ} :
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} {a : α} {g : List α}
+      → flatten (split_by-lop r l a g []) ≡ reverse g ++ a ∷ l
+  unfolding reverse reverse_aux split_by-lop
+  flatten-split_by_lop {l = []} = rw (append-nil, reverse-cons)
+  flatten-split_by_lop {r} {l = b ∷ l} {a} {g} =
       elim (r a b)
         as (λ c.
           flatten (elim c [
-            | false ↦ split_by-loop r l b [] (reverse (a ∷ g) ∷ [])
-            | true ↦ split_by-loop r l b (a ∷ g) []
+            | false ↦ split_by-lop r l b [] (reverse (a ∷ g) ∷ [])
+            | true ↦ split_by-lop r l b (a ∷ g) []
           ])
           ≡ reverse g ++ a ∷ b ∷ l) [
-            | false ↦ rw (split_by_loop-eq-append (reverse (a ∷ g) ∷ []),
-                flatten-split_by_loop {l = l}, reverse-cons, append_assoc)
-            | true ↦ rw (flatten-split_by_loop {l = l}, reverse-cons, append_assoc)
+            | false ↦ rw (split_by_lop-eq-append (reverse (a ∷ g) ∷ []),
+                flatten-split_by_lop {l = l}, reverse-cons, append_assoc)
+            | true ↦ rw (flatten-split_by_lop {l = l}, reverse-cons, append_assoc)
           ]
 
   pub flatten-split_by {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) (l : List α) → flatten (split_by r l) ≡ l
+      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) (l : List α) → flatten (split_by r l) ≡ l
   unfolding reverse reverse_aux split_by
   flatten-split_by r [] = refl
-  flatten-split_by r (a ∷ l) = flatten-split_by_loop
+  flatten-split_by r (a ∷ l) = flatten-split_by_lop
 
   pub split_by-eq-nil {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} → split_by r l ≡ [] ↔ l ≡ []
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} → split_by r l ≡ [] ↔ l ≡ []
   unfolding split_by
   split_by-eq-nil {r} {l} = (λ h. sym (flatten-split_by r l) ∙ ap flatten h, λ h. rw h refl)
 
   pub split_by-ne-nil {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} → split_by r l ≢ [] ↔ l ≢ []
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} → split_by r l ≢ [] ↔ l ≢ []
   split_by-ne-nil = (λ n e. n (split_by-eq-nil.1 e), λ n e. n (split_by-eq-nil.0 e))
 
-  nil-not_mem-split_by_loop {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} {a : α} {g : List α}
-      → nil-at {α = α} ∉ split_by-loop r l a g []
-  unfolding split_by-loop
-  nil-not_mem-split_by_loop {α} ⦃cα⦄ {r} {l = []} {a} {g} h = B a g h
+  nil-not_mem-split_by_lop {ℓ} :
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} {a : α} {g : List α}
+      → nil-at {α = α} ∉ split_by-lop r l a g []
+  unfolding split_by-lop
+  nil-not_mem-split_by_lop {α} ⦃cα⦄ {r} {l = []} {a} {g} h = B a g h
     where
       B : (x : α) (k : List α) → nil-at {α = α} ∈ reverse (reverse (x ∷ k) ∷ []) → ⊥
       B x k h' =
           cons-ne-nil x []
             (append-eq-nil_iff.0
               (sym reverse-cons ∙ sym (mem-singleton.0 (rw reverse-singleton at h')))).1
-  nil-not_mem-split_by_loop {α} {r} {l = b ∷ l} {a} {g} h =
-      K (r a b) (nil-not_mem-split_by_loop {l = l}) (nil-not_mem-split_by_loop {l = l}) h
+  nil-not_mem-split_by_lop {α} {r} {l = b ∷ l} {a} {g} h =
+      K (r a b) (nil-not_mem-split_by_lop {l = l}) (nil-not_mem-split_by_lop {l = l}) h
     where
       B : (x : α) (k : List α) → nil-at {α = α} ∈ reverse (reverse (x ∷ k) ∷ []) → ⊥
       B x k h' =
@@ -131,33 +131,33 @@ pub mod List where
             (append-eq-nil_iff.0
               (sym reverse-cons ∙ sym (mem-singleton.0 (rw reverse-singleton at h')))).1
 
-      K : (c : Bool)
-          → (nil-at {α = α} ∈ split_by-loop r l b [] [] → ⊥)
-          → (nil-at {α = α} ∈ split_by-loop r l b (a ∷ g) [] → ⊥)
+      K : (c : Bol)
+          → (nil-at {α = α} ∈ split_by-lop r l b [] [] → ⊥)
+          → (nil-at {α = α} ∈ split_by-lop r l b (a ∷ g) [] → ⊥)
           → nil-at {α = α} ∈ elim c [
-            | false ↦ split_by-loop r l b [] (reverse (a ∷ g) ∷ [])
-            | true ↦ split_by-loop r l b (a ∷ g) []
+            | false ↦ split_by-lop r l b [] (reverse (a ∷ g) ∷ [])
+            | true ↦ split_by-lop r l b (a ∷ g) []
           ]
           → ⊥
       K false i1 i2 h' =
-          or_elim (mem-append.0 (rw (split_by_loop-eq-append (reverse (a ∷ g) ∷ [])) at h')) (B a g)
+          or_elim (mem-append.0 (rw (split_by_lop-eq-append (reverse (a ∷ g) ∷ [])) at h')) (B a g)
             λ h2. i1 h2
       K true i1 i2 h' = i2 h'
 
   pub nil-not_mem-split_by {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) (l : List α) → nil-at {α = α} ∉ split_by r l
+      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) (l : List α) → nil-at {α = α} ∉ split_by r l
   unfolding split_by
   nil-not_mem-split_by r [] = not-mem-nil
-  nil-not_mem-split_by r (a ∷ l) = nil-not_mem-split_by_loop
+  nil-not_mem-split_by r (a ∷ l) = nil-not_mem-split_by_lop
 
   pub ne-nil_of_mem-split_by {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l : List α}
       (h : m ∈ split_by r l)
       → m ≢ []
   ne-nil_of_mem-split_by {r} {l} h e = nil-not_mem-split_by r l (rw e at h)
 
   pub head-head-split_by {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) {l : List α} (hn : l ≢ [])
+      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) {l : List α} (hn : l ≢ [])
       → head
           (head (split_by r l) (split_by-ne-nil.1 hn))
           (ne-nil_of_mem-split_by (head-mem (split_by-ne-nil.1 hn)))
@@ -171,7 +171,7 @@ pub mod List where
             λ q. ap (head x) (fun_ext λ z. absurd (p z))
 
   pub get_last-get_last-split_by {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) {l : List α} (hn : l ≢ [])
+      {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) {l : List α} (hn : l ≢ [])
       → get_last
           (get_last (split_by r l) (split_by-ne-nil.1 hn))
           (ne-nil_of_mem-split_by (get_last-mem (split_by-ne-nil.1 hn)))
@@ -186,29 +186,29 @@ pub mod List where
             λ q. ap (get_last x) (fun_ext λ z. absurd (p z))
 
   pub mod IsChain where
-    of_mem-split_by_loop {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l : List α} {a : α}
+    of_mem-split_by_lop {ℓ} :
+        {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l : List α} {a : α}
         {g : List α} (hga : (b : α) → b ∈ head? g → r b a ≡ true)
-        (hg : IsChain (λ y x. r x y ≡ᵖ true) g) (h : m ∈ split_by-loop r l a g [])
+        (hg : IsChain (λ y x. r x y ≡ᵖ true) g) (h : m ∈ split_by-lop r l a g [])
         → IsChain (λ x y. r x y ≡ᵖ true) m
-    unfolding split_by-loop
-    of_mem-split_by_loop {α} {m} {r} {l = []} {a} {g} hga hg h =
+    unfolding split_by-lop
+    of_mem-split_by_lop {α} {m} {r} {l = []} {a} {g} hga hg h =
         let h' : m ∈ List.reverse (List.reverse (a ∷ g) ∷ []) = h in
         rw (mem-singleton.0 (rw reverse-singleton at h'))
           (reverse.1 (is_chain-cons.1 (λ y hy. in_eq (hga y hy), hg)))
-    of_mem-split_by_loop {α} {m} {r} {l = b ∷ l} {a} {g} hga hg h =
-        go (λ a' g'. of_mem-split_by_loop {l = l} {a = a'} {g = g'}) (r a b) refl h
+    of_mem-split_by_lop {α} {m} {r} {l = b ∷ l} {a} {g} hga hg h =
+        go (λ a' g'. of_mem-split_by_lop {l = l} {a = a'} {g = g'}) (r a b) refl h
       where
         go :
             ((a' : α) (g' : List α)
               → ((c : α) → c ∈ head? g' → r c a' ≡ true)
               → IsChain (λ y x. r x y ≡ᵖ true) g'
-              → m ∈ split_by-loop r l a' g' []
+              → m ∈ split_by-lop r l a' g' []
               → IsChain (λ x y. r x y ≡ᵖ true) m)
-            → (c : Bool) → r a b ≡ c
+            → (c : Bol) → r a b ≡ c
             → m ∈ elim c [
-              | false ↦ split_by-loop r l b [] (List.reverse (a ∷ g) ∷ [])
-              | true ↦ split_by-loop r l b (a ∷ g) []
+              | false ↦ split_by-lop r l b [] (List.reverse (a ∷ g) ∷ [])
+              | true ↦ split_by-lop r l b (a ∷ g) []
             ]
             → IsChain (λ x y. r x y ≡ᵖ true) m
         go ih true e h =
@@ -217,25 +217,25 @@ pub mod List where
         go ih false e h =
             or_elim
               (mem-append.0
-                (rw (split_by_loop-eq-append (List.reverse (a ∷ g) ∷ []), reverse-singleton) at h))
+                (rw (split_by_lop-eq-append (List.reverse (a ∷ g) ∷ []), reverse-singleton) at h))
               (λ h1.
                 rw (mem-singleton.0 h1)
                   (reverse.1 (is_chain-cons.1 (λ y hy. in_eq (hga y hy), hg))))
               (ih b [] (λ c hc. absurd (not-mem-nil (mem_of_mem-head? hc))) nil)
 
     pub of_mem-split_by {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l : List α}
+        {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l : List α}
         (h : m ∈ split_by r l)
         → IsChain (λ x y. r x y ≡ᵖ true) m
     unfolding head? split_by Option.ctor_idx
     of_mem-split_by {l = []} h = absurd (ne-nil_of_mem h refl)
     of_mem-split_by {l = a ∷ l} h =
-        of_mem-split_by_loop
+        of_mem-split_by_lop
           (λ b hb. absurd (out_false (no_confusion_of_nat Option.ctor_idx (Option.mem_def.0 hb))))
           nil h
 
-    get_last-head-split_by_loop {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} (l : List α) {a : α} {g : List α}
+    get_last-head-split_by_lop {ℓ} :
+        {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} (l : List α) {a : α} {g : List α}
         {gs : List (List α)} (hgs' : nil-at {α = α} ∉ gs)
         (hgs : IsChain
           (λ b a.
@@ -248,11 +248,11 @@ pub mod List where
         → IsChain
             (λ a b.
               ∃₂ᵖ λ (ha : a ≭ []) (hb : b ≭ []). r (get_last a (dec ha)) (head b (dec hb)) ≡ᵖ false)
-            (split_by-loop r l a g gs)
-    unfolding get_last head head? List.reverse reverse_aux split_by-loop
-    get_last-head-split_by_loop {α} [] _ hgs hga =
+            (split_by-lop r l a g gs)
+    unfolding get_last head head? List.reverse reverse_aux split_by-lop
+    get_last-head-split_by_lop {α} [] _ hgs hga =
         reverse.1 (is_chain-cons.1 (recode (rw (← reverse-cons) at hga), hgs))
-    get_last-head-split_by_loop {α} {r} (b ∷ l) {a} {g} {gs} hgs' hgs hga =
+    get_last-head-split_by_lop {α} {r} (b ∷ l) {a} {g} {gs} hgs' hgs hga =
         elim (r a b)
             as (λ c.
               r a b ≡ c
@@ -260,11 +260,11 @@ pub mod List where
                   (λ x y. ∃₂ᵖ λ (ha : El (x ≢ᵖ [])) (hb : El (y ≢ᵖ [])).
                     r (get_last x (dec ha)) (head y (dec hb)) ≡ᵖ false)
                   (elim c [
-                    | false ↦ split_by-loop r l b [] (List.reverse (a ∷ g) ∷ gs)
-                    | true ↦ split_by-loop r l b (a ∷ g) gs
+                    | false ↦ split_by-lop r l b [] (List.reverse (a ∷ g) ∷ gs)
+                    | true ↦ split_by-lop r l b (a ∷ g) gs
                   ])) [
                     | false ↦ λ e.
-                        get_last-head-split_by_loop l
+                        get_last-head-split_by_lop l
                           (simp (reverse-cons, mem-cons, nil-eq, append-eq-nil_iff,
                               reverse-eq-nil_iff, ↔-false (cons-ne_self a []), false-∨, logic)
                             hgs')
@@ -279,7 +279,7 @@ pub mod List where
                                     (cons-ne-nil a [])))
                                 (enc (cons-ne-nil b []))
                                 (rw (get_last-append_of_ne-nil _ (cons-ne-nil a [])) e))
-                    | true ↦ λ _. get_last-head-split_by_loop l hgs' hgs λ m hm.
+                    | true ↦ λ _. get_last-head-split_by_lop l hgs' hgs λ m hm.
                         obtain₂ (hga m hm) λ ha w H.
                           let q =
                             append-ne-nil_of_right_ne-nil (List.reverse g ++ a ∷ [])
@@ -301,7 +301,7 @@ pub mod List where
         hd : (x y : List α) → x ≡ y → (u : x ≢ []) (v : y ≢ []) → head x u ≡ head y v
         hd x y p u v = subst (λ z. (v' : z ≢ []) → head x u ≡ head z v') p (λ _. refl) v
 
-    pub get_last-head-split_by {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bool) (l : List α)
+    pub get_last-head-split_by {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Bol) (l : List α)
         → IsChain
             (λ a b.
               ∃₂ᵖ λ (ha : a ≭ []) (hb : b ≭ []). r (get_last a (dec ha)) (head b (dec hb)) ≡ᵖ false)
@@ -309,66 +309,66 @@ pub mod List where
     unfolding head? split_by Option.ctor_idx
     get_last-head-split_by r [] = is_chain-nil
     get_last-head-split_by r (a ∷ l) =
-        get_last-head-split_by_loop l not-mem-nil is_chain-nil
+        get_last-head-split_by_lop l not-mem-nil is_chain-nil
           λ m hm. absurd (out_false (no_confusion_of_nat Option.ctor_idx (Option.mem_def.0 hm)))
 
-  split_by_loop-append {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l g : List α} {a : α}
+  split_by_lop-append {ℓ} :
+      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l g : List α} {a : α}
       (h : IsChain (λ x y. r x y ≡ᵖ true) (reverse g ++ a ∷ l))
       (ha : (x : α) → x ∈ head? m → r (get_last (a ∷ l) (cons-ne-nil a l)) x ≡ false)
-      → split_by-loop r (l ++ m) a g [] ≡ (reverse g ++ a ∷ l) ∷ split_by r m
-  unfolding get_last head? reverse reverse_aux split_by split_by-loop
-  split_by_loop-append {m = []} {l = []} {g} h ha = ap (λ z. z ∷ []) (reverse-cons {as' = g})
-  split_by_loop-append {m = c ∷ m} {r} {l = []} {g} {a} h ha =
+      → split_by-lop r (l ++ m) a g [] ≡ (reverse g ++ a ∷ l) ∷ split_by r m
+  unfolding get_last head? reverse reverse_aux split_by split_by-lop
+  split_by_lop-append {m = []} {l = []} {g} h ha = ap (λ z. z ∷ []) (reverse-cons {as' = g})
+  split_by_lop-append {m = c ∷ m} {r} {l = []} {g} {a} h ha =
       let e : r a c ≡ false = ha c (Option.mem_def.1 refl) in
       subst
         (λ t.
           elim t [
-            | false ↦ split_by-loop r m c [] (reverse (a ∷ g) ∷ [])
-            | true ↦ split_by-loop r m c (a ∷ g) []
+            | false ↦ split_by-lop r m c [] (reverse (a ∷ g) ∷ [])
+            | true ↦ split_by-lop r m c (a ∷ g) []
           ]
           ≡ (reverse g ++ a ∷ []) ∷ split_by r (c ∷ m))
         (sym e)
-        (split_by_loop-eq-append {l = m} (reverse (a ∷ g) ∷ [])
-          ∙ ap (λ z. z ∷ split_by-loop r m c [] []) (reverse-cons {as' = g}))
-  split_by_loop-append {m} {r} {l = b ∷ l} {g} {a} h ha =
+        (split_by_lop-eq-append {l = m} (reverse (a ∷ g) ∷ [])
+          ∙ ap (λ z. z ∷ split_by-lop r m c [] []) (reverse-cons {as' = g}))
+  split_by_lop-append {m} {r} {l = b ∷ l} {g} {a} h ha =
       let e : r a b ≡ true = out_eq (IsChain.append-cons-cons.0 h).1.0 in
       let q : reverse (a ∷ g) ++ b ∷ l ≡ reverse g ++ a ∷ b ∷ l = rw (reverse-cons, append_assoc) in
       subst
         (λ t.
           elim t [
-            | false ↦ split_by-loop r (l ++ m) b [] (reverse (a ∷ g) ∷ [])
-            | true ↦ split_by-loop r (l ++ m) b (a ∷ g) []
+            | false ↦ split_by-lop r (l ++ m) b [] (reverse (a ∷ g) ∷ [])
+            | true ↦ split_by-lop r (l ++ m) b (a ∷ g) []
           ]
           ≡ (reverse g ++ a ∷ b ∷ l) ∷ split_by r m)
         (sym e)
-        (split_by_loop-append (rw (← q) at h)
+        (split_by_lop-append (rw (← q) at h)
             (λ x hx. rw (get_last-cons (cons-ne-nil b l)) at (ha x hx))
           ∙ ap (λ z. z ∷ split_by r m) q)
 
   pub split_by_of_IsChain {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} (hn : l ≢ [])
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} (hn : l ≢ [])
       (h : IsChain (λ x y. r x y ≡ᵖ true) l)
       → split_by r l ≡ l ∷ []
   unfolding head? reverse reverse_aux split_by
   split_by_of_IsChain {l = []} hn h = absurd (hn refl)
   split_by_of_IsChain {l = a ∷ l} hn h = rw (append-nil l) at (
-      split_by_loop-append {m = []} {g = []} h
+      split_by_lop-append {m = []} {g = []} h
         λ x hx. absurd (subst (λ o. elim o [ none ↦ Unit | some _ ↦ ⊥ ]) (Option.mem_def.0 hx) tt))
 
   split_by-append_of_IsChain {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l : List α} (hn : l ≢ [])
+      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l : List α} (hn : l ≢ [])
       (h : IsChain (λ x y. r x y ≡ᵖ true) l)
       (ha : (x : α) → x ∈ head? m → r (get_last l hn) x ≡ false)
       → split_by r (l ++ m) ≡ l ∷ split_by r m
   unfolding reverse reverse_aux split_by
   split_by-append_of_IsChain {l = []} hn h ha = absurd (hn refl)
   split_by-append_of_IsChain {r} {l = a ∷ l} hn h ha =
-      split_by_loop-append h
+      split_by_lop-append h
         λ x hx. subst (λ p. r (get_last (a ∷ l) p) x ≡ false) (fun_ext λ e. absurd (hn e)) (ha x hx)
 
   pub split_by-flatten {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List (List α)} (hn : nil-at {α = α} ∉ l)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List (List α)} (hn : nil-at {α = α} ∉ l)
       (hc : (m : List α) → m ∈ l → IsChain (λ x y. r x y ≡ᵖ true) m)
       (hc' : IsChain
         (λ a b.
@@ -402,7 +402,7 @@ pub mod List where
   -- * Every list in `l` is `List.IsChain` of `r`.
   -- * The last element of each list in `l` is not related by `r` to the head of the next.
   pub split_by-eq_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bool} {l : List (List α)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {m : List α} {r : α → α → Bol} {l : List (List α)}
       → split_by r m ≡ l
         ↔ m ≡ flatten l
           × (nil-at {α = α} ∉ l
@@ -417,7 +417,7 @@ pub mod List where
         λ (e, (hn, (hc, hc'))). rw e (split_by-flatten hn hc hc'))
 
   pub split_by-append {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l m : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l m : List α}
       (ha : (x : α) → x ∈ get_last? l → (y : α) → y ∈ head? m → r x y ≡ false)
       → split_by r (l ++ m) ≡ split_by r l ++ split_by r m
   unfolding split_by
@@ -471,7 +471,7 @@ pub mod List where
             (λ h''. ap (f z) (fun_ext λ w. absurd (h w))) h'
 
   pub split_by-append-cons {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bool} {l : List α} {a : α} (m : List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Bol} {l : List α} {a : α} (m : List α)
       (ha : (x : α) → x ∈ get_last? l → r x a ≡ false)
       → split_by r (l ++ a ∷ m) ≡ split_by r l ++ split_by r (a ∷ m)
   unfolding head?

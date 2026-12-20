@@ -8,7 +8,7 @@
 -- `CLAIM.md` lists.
 use X86.Base.Bits
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqBits, eqNat, false, none, ofDiscrete, some, true,
+  Bol, DecidableEq, List, Nat, Option, [], eqBits, eqNat, false, none, ofDiscrete, some, true,
   if◌then◌else◌, ~~~◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌∷◌,
 }
 use X86.Std.List
@@ -79,7 +79,7 @@ pub data Param : Type 0 where
   -- A `long` or an address, and the row covers only zero.
   null : Param
   -- An `int` that must be open, for such a file. If `early`, Linux tests that first.
-  descriptor : (needs : FdNeed) (early : Bool) → Param
+  descriptor : (needs : FdNeed) (early : Bol) → Param
   -- Read up to the first zero byte, and no further than `PATH_MAX`.
   cString : Param
   -- Read up to the first zero byte, and no further than 15 bytes.
@@ -113,9 +113,9 @@ pub data Param : Type 0 where
   outPartialSized : (arg : Nat) → Param
   -- As many bytes as an argument says. The result is at most their number.
   inCounted : (arg : Nat) → Param
-  -- Room for as many items as an argument says. The result is the number written.
+  -- Rom for as many items as an argument says. The result is the number written.
   outCounted : (arg itemBytes : Nat) → Param
-  -- As `outCounted`, but if there is no room at all, the result is the number needed.
+  -- As `outCounted`, but if there is no rom at all, the result is the number needed.
   outOrCount : (arg itemBytes : Nat) → Param
   -- As `outCounted` for bytes, which have this shape unless some are in a shared mapping.
   outShaped : (arg : Nat) (shape : Shape) → Param
@@ -123,11 +123,11 @@ pub data Param : Type 0 where
   outReceived : (arg : Nat) → Param
   -- As many (address, length) pairs (`iovec`) as an argument says, naming bytes to send.
   inIovec : (arg : Nat) → Param
-  -- Such pairs, naming room elsewhere filled in order, as for `outReceived`.
+  -- Such pairs, naming rom elsewhere filled in order, as for `outReceived`.
   outIovec : (arg : Nat) → Param
   -- As `outIovec`, but the result says nothing of what is written.
   outIovecPartial : (arg : Nat) → Param
-  -- The number of pairs at an argument. The request shows their lengths, or the number if it is too
+  -- The number of pairs at an argument. The request shows their lengths, or the number if it is to
   -- large.
   iovcnt : (arg : Nat) → Param
   -- Null stands for no buffer.
@@ -228,7 +228,7 @@ pub data NewFile : Type 0 where
 pub data FdUse : Type 0 where
   -- The row records no change.
   keeps : FdUse
-  -- As `keeps`, and it looks up no descriptors but its arguments.
+  -- As `keeps`, and it loks up no descriptors but its arguments.
   uses : FdUse
   -- It moves bytes with one buffer.
   reads : FdUse
@@ -271,7 +271,7 @@ Param-core (perhaps p) = Param-core p
 Param-core (checked _ p) = Param-core p
 Param-core p = p
 
--- The part of a register that the kernel looks at.
+-- The part of a register that the kernel loks at.
 unfoldable pub Param-truncate : (word : U64) → Param → U64
 Param-truncate word int = Bits.zext 64 (Bits.zext 32 word)
 Param-truncate word (const _) = Bits.zext 64 (Bits.zext 32 word)
@@ -280,7 +280,7 @@ Param-truncate word (descriptor _ _) = Bits.zext 64 (Bits.zext 32 word)
 Param-truncate word (checked _ p) = Param-truncate word p
 Param-truncate word _ = word
 
-unfoldable pub Param-accepts : (word : U64) → Param → Bool
+unfoldable pub Param-accepts : (word : U64) → Param → Bol
 Param-accepts word (const value) = Bits.field word 0 32 == value
 Param-accepts word (flags mask) = Bits.slice word 0 32 &&& ~~~ Bits.ofNat 32 mask == 0 # 32
 Param-accepts word null = word == 0 # 64
@@ -372,6 +372,6 @@ socklen = inout (fixed 4)
 unfoldable pub socketFamilies : List Nat
 socketFamilies = [ AF_UNIX, AF_INET, AF_INET6, AF_NETLINK, AF_PACKET, AF_VSOCK ]
 
-unfoldable pub accepts : (c : Signature) (number : Sysno) (words : List U64) → Bool
+unfoldable pub accepts : (c : Signature) (number : Sysno) (words : List U64) → Bol
 accepts c number words =
     c.call == number && List.all (List.zip c.params words) λ x. Param-accepts x.1 x.0

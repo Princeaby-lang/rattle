@@ -4,12 +4,12 @@
 -- Where a side is 0 or infinite, the ordinary `atan2` gives the nearest float.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ArcOfPoints use IsAngle-atan2
-use Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Marks as Marks
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Roots use is_positive, rounds_opposite
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Settled use Settled, settled_by
-use Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Turns as Turns
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Top use by_signs
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ArcOfPoints use IsAngle-atan2
+use Rattle.core.crate.profs.Numbers.Elementary.Nearest.Marks as Marks
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Rots use is_positive, rounds_opposite
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Settled use Settled, settled_by
+use Rattle.core.crate.profs.Numbers.Elementary.Nearest.Turns as Turns
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Top use by_signs
 from Rattle.core.specs.Lemmas.Numbers.Elementary.ArcLaws use angle_by_steep_slope, atan-zero
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use size_pos
 from Rattle.core.specs.Lemmas.Numbers.Elementary.PiDigits use two_parts
@@ -21,10 +21,10 @@ use Rattle.core.specs.Numbers.Elementary.Models.ArcEstimate as ArcEstimate
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
 use Rattle.core.specs.Numbers.Elementary.Models.Estimate as Estimate
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
-from Rattle.core.specs.Numbers.Elementary.Roots use mark_of
+from Rattle.core.specs.Numbers.Elementary.Rots use mark_of
 use RattleFloats.Ieee as F
-from RattleFloats.Proofs.FloatOps use val-zero
-from RattleFloats.Proofs.Real use rat_pos, ≤_refl
+from RattleFloats.Profs.FloatOps use val-zero
+from RattleFloats.Profs.Real use rat_pos, ≤_refl
 from RattleFloats.Rounds use Rounds, bit, round_rat
 use RattleFloats.Solve.Rat as S
 from RattleFloats.Solve.Real use alike, atom, follows, lin, of_≡, ring, to_≡, ◌&◌
@@ -41,7 +41,7 @@ from reals.Field.Size use abs-≤
 from reals.Rational.Dec use T
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌//◌, ◌<◌ as ◌<ℚ◌, ◌≤◌ as ◌≤ℚ◌
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -53,7 +53,7 @@ of_eighths : (n lo : ℕ)
         (rat (n // 4) *ℝ π)
       × In (rat (2 // 3)) (whole (2 ^ 56) *ℝ rat (n // (2 ^ 56))) (rat (n // 4) *ℝ π)
     → round_rat binary64 (lo // (2 ^ 58)) ≡ round_rat binary64 ((lo + 8 * n + 1) // (2 ^ 58))
-    → (s : Bool) → Settled (It.eighths s n)
+    → (s : Bol) → Settled (It.eighths s n)
 unfolding Rounds
 of_eighths n lo known same = by_sign
   where
@@ -67,7 +67,7 @@ of_eighths n lo known same = by_sign
         lin (known & close) (reify atom) unfold follows in tt,
         lin (known & close) (reify atom) unfold follows in tt, refl, sym same)
 
-    by_sign : (s : Bool) → Settled (It.near (signed s v))
+    by_sign : (s : Bol) → Settled (It.near (signed s v))
     by_sign false =
         settled_by v _ (λ it. lin (known & it) (reify atom) unfold follows in tt)
           λ w close. rounds w (
@@ -83,27 +83,27 @@ of_eighths n lo known same = by_sign
                 (λ it. lin (known & close & it) (reify atom) unfold follows in tt)
                 (rounds (neg w) (lin close (reify atom) unfold follows in tt)))
 
-one_eighth : (s : Bool) → Settled (It.eighths s 1)
+one_eighth : (s : Bol) → Settled (It.eighths s 1)
 one_eighth =
     of_eighths 1 226375608064910084 (lin two_parts (reify atom) unfold follows in tt)
       unfold Q.computes round_rat in refl
 
-two_eighths : (s : Bool) → Settled (It.eighths s 2)
+two_eighths : (s : Bol) → Settled (It.eighths s 2)
 two_eighths =
     of_eighths 2 452751216129820169 (lin two_parts (reify atom) unfold follows in tt)
       unfold Q.computes round_rat in refl
 
-three_eighths : (s : Bool) → Settled (It.eighths s 3)
+three_eighths : (s : Bol) → Settled (It.eighths s 3)
 three_eighths =
     of_eighths 3 679126824194730254 (lin two_parts (reify atom) unfold follows in tt)
       unfold Q.computes round_rat in refl
 
-four_eighths : (s : Bool) → Settled (It.eighths s 4)
+four_eighths : (s : Bol) → Settled (It.eighths s 4)
 four_eighths =
     of_eighths 4 905502432259640339 (lin two_parts (reify atom) unfold follows in tt)
       unfold Q.computes round_rat in refl
 
-upright : (s t : Bool) (m : ℕ) (e d : ℤ)
+upright : (s t : Bol) (m : ℕ) (e d : ℤ)
     → It.eighths s 2 ≡ It.near (Angles.atan2 (val (fin s (suc m) e)) (val (fin t 0 d)))
 upright s t m e d =
     let a = val (fin false (suc m) e) in
@@ -122,8 +122,8 @@ upright s t m e d =
         (to_≡ (lin (of_≡ right & of_≡ atan-zero) (reify atom) unfold follows in tt))
       ∙ is)
 
-mod _ (P : It.Outcome → Type 0) (exact : P It.a_nan × ((s : Bool) → P (It.zero_of s)))
-    (eighths : (s : Bool)
+mod _ (P : It.Outcome → Type 0) (exact : P It.a_nan × ((s : Bol) → P (It.zero_of s)))
+    (eighths : (s : Bol)
       → P (It.eighths s 1) × P (It.eighths s 2) × P (It.eighths s 3) × P (It.eighths s 4)) where
   pub special_angles : (y x : Float)
       → T (F.fits binary64 y) × T (F.fits binary64 x)

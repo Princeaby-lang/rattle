@@ -19,39 +19,39 @@ from Rattle.lemmas.specs.Same use inflate_same
 from Rattle.lemmas.specs.Steps use coded, stream, unless_final
 from RattleGenerated.Prelude use Err
 
-pub fails_too : {d d' : Decoded} {room : ℕ} (e : Error) → d ≡ d' → Fails d' room e → Fails d room e
-fails_too {room = room} e same = subst (λ x. Fails x room e) (sym same)
+pub fails_to : {d d' : Decoded} {rom : ℕ} (e : Error) → d ≡ d' → Fails d' rom e → Fails d rom e
+fails_to {rom = rom} e same = subst (λ x. Fails x rom e) (sym same)
 
-pub overflows : {d : Decoded} {ws ds : List (List ℕ)} {bs out : List ℕ} {room : ℕ}
+pub overflows : {d : Decoded} {ws ds : List (List ℕ)} {bs out : List ℕ} {rom : ℕ}
     → d ≡ coded ws ds bs out
-    → room < length out
-    → Fails d room Error.TooSmall
+    → rom < length out
+    → Fails d rom Error.ToSmall
 overflows {ws = ws} {ds = ds} {bs = bs} {out = out} same past p is =
     let n = suc (length bs) in
     omega (held (coded_alike ws ds n n bs out omega omega) p (sym same ∙ is))
 
-fails_then : (d : Decoded) (K : List ℕ → List ℕ → Decoded) (room : ℕ) (e : Error)
+fails_then : (d : Decoded) (K : List ℕ → List ℕ → Decoded) (rom : ℕ) (e : Error)
     → ((o r : List ℕ) (p : List ℕ × List ℕ) → K o r ≡ some p → length o ≤ length p.0)
-    → Fails d room e
-    → Fails (and_then d K) room e
+    → Fails d rom e
+    → Fails (and_then d K) rom e
 unfolding and_then
-fails_then d K room Error.Invalid grows it = ap (λ x. and_then x K) it
-fails_then none K room Error.TooSmall grows it = it
-fails_then (some q) K room Error.TooSmall grows it = λ p is. omega (it q refl, grows q.0 q.1 p is)
+fails_then d K rom Error.Invalid grows it = ap (λ x. and_then x K) it
+fails_then none K rom Error.ToSmall grows it = it
+fails_then (some q) K rom Error.ToSmall grows it = λ p is. omega (it q refl, grows q.0 q.1 p is)
 
-pub block_fails : {d : Decoded} {room : ℕ} (final : ℕ) (e : Error)
-    → Fails d room e
-    → Fails (and_then d (unless_final final)) room e
+pub block_fails : {d : Decoded} {rom : ℕ} (final : ℕ) (e : Error)
+    → Fails d rom e
+    → Fails (and_then d (unless_final final)) rom e
 unfolding pick
-block_fails {d} {room} final e =
-    fails_then d _ room e
+block_fails {d} {rom} final e =
+    fails_then d _ rom e
       λ o r p is. let n = suc (length r) in grind_qf (held (blocks_alike n n r o omega omega) p)
 
 inflate_fails : {input out : List ℕ} (e : Error)
     → Fails (inflate input) (length out) e
     → Inflates input out (Err e)
 inflate_fails Error.Invalid it = it
-inflate_fails Error.TooSmall it = it
+inflate_fails Error.ToSmall it = it
 
 pub stream_fails : {out : List ℕ} (input : List ℕ) (e : Error)
     → Fails (stream (bits input) []) (length out) e
@@ -59,4 +59,4 @@ pub stream_fails : {out : List ℕ} (input : List ℕ) (e : Error)
 unfolding Chained.inflate
 stream_fails input e it =
     inflate_fails e
-      (fails_too e (inflate_same input) (fails_then _ _ _ e (λ o r p is. grind_qf) it))
+      (fails_to e (inflate_same input) (fails_then _ _ _ e (λ o r p is. grind_qf) it))

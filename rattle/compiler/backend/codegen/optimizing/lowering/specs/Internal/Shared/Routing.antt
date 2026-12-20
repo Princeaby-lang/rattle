@@ -17,7 +17,7 @@ from Rattle.to_mid.specs.Internal.Shared.Lending use source_of
 from Rattle.to_mid.specs.Internal.Shared.Open use is_fixed
 from Rattle.to_mid.types use
     function-Lowering as Lowering, loans-Source as Source, shared-Shared as Shared
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option as prelude-Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -27,7 +27,7 @@ IsOther (Some (at, _)) index = ¬ (index ≡ at)
 IsOther None _ = Unit
 
 mod _ (layouts : Layouts) (types : List Ty) where
-  unfoldable pub has_open_type : Operand → Bool
+  unfoldable pub has_open_type : Operand → Bol
   has_open_type (Operand.Copy local) = is_open_at layouts types local
   has_open_type (Operand.Constant ty _) = is_open_in layouts ty
   has_open_type (Operand.WideConstant ty _) = is_open_in layouts ty
@@ -44,7 +44,7 @@ mod _ (layouts : Layouts) (types : List Ty) where
       (IsOther but index → has_open_type first ≡ false) × AreClosedFrom but (suc index) rest
 
 mod _ (pass : Lowering) (shared : Shared) where
-  abbrev pub is_open : Operand → Bool
+  abbrev pub is_open : Operand → Bol
   is_open = has_open_type pass.layouts.now shared.types
 
   abbrev pub IsOpen : Operand → Type 0
@@ -74,7 +74,7 @@ mod _ (pass : Lowering) (shared : Shared) where
   -- Only an open local that isn't fixed borrows.
   pub record MayBorrow (local : ℕ) : Type 0 where
     pub is_open : shared.is_borrowing ≡ true → IsOpenLocal local
-    pub is_loose : shared.is_borrowing ≡ true → is_fixed shared local ≡ false
+    pub is_lose : shared.is_borrowing ≡ true → is_fixed shared local ≡ false
 
   abbrev pub IsBegun : Statement → Type 0
   IsBegun (Statement-variants.Assign local _) = MayBorrow local
@@ -83,16 +83,16 @@ mod _ (pass : Lowering) (shared : Shared) where
 
 -- A fixed local is built in its buffer.
 pub record MayStay (shared : Shared) (local : ℕ) (within : Source) : Type 0 where
-  pub is_loose : ¬ (source_of within ≡ buffer local) → is_fixed shared local ≡ false
+  pub is_lose : ¬ (source_of within ≡ buffer local) → is_fixed shared local ≡ false
 
-abbrev pub IsRoomFor : Lowering → Shared → (local : ℕ) → prelude-Option (Addr × Source) → Type 0
-IsRoomFor pass shared local (Some room) =
-    IsOpenLocal pass shared local × MayStay shared local room.1
-IsRoomFor _ _ _ None = Unit
+abbrev pub IsRomFor : Lowering → Shared → (local : ℕ) → prelude-Option (Addr × Source) → Type 0
+IsRomFor pass shared local (Some rom) =
+    IsOpenLocal pass shared local × MayStay shared local rom.1
+IsRomFor _ _ _ None = Unit
 
 -- A fixed local isn't lent.
-abbrev pub IsLoose : Shared → (local : ℕ) → Type 0
-IsLoose shared local = shared.is_borrowing ≡ true → is_fixed shared local ≡ false
+abbrev pub IsLose : Shared → (local : ℕ) → Type 0
+IsLose shared local = shared.is_borrowing ≡ true → is_fixed shared local ≡ false
 
 abbrev pub SameBorrowing : (old new : Shared) → Type 0
 SameBorrowing old new = (new.is_borrowing ≡ old.is_borrowing) × (new.fixed ≡ old.fixed)

@@ -17,8 +17,8 @@ from Rattle.body.types use
     handle-Point as Point, place-Entry as Entry, place-Place as Place, place-Step as Step,
     statement-Statement as Statement
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-nil
-from RattleLemmas.Proofs.Tests use eq_of_eqb, lt_of_ltb
+from RattleLemmas.Profs.Quantifiers use All-cons, All-nil
+from RattleLemmas.Profs.Tests use eq_of_eqb, lt_of_ltb
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use below_or_beyond, both_true
@@ -100,7 +100,7 @@ mod _ (it : Function) where
         → FollowInside it point statement
     follow_inside _ _ (Statement.Scope _ _) fill = fill.1
     follow_inside _ _ (Statement.Block _) fill = fill.1
-    follow_inside _ _ (Statement.Loop _) fill = fill.1
+    follow_inside _ _ (Statement.Lop _) fill = fill.1
     follow_inside _ _ (Statement.Await _ _) fill = fill.1
     follow_inside _ _ (Statement.Branch _ _ _) (_, first, (_, second, _)) = (first, second)
     follow_inside start end (Statement.Switch _ arms last) fill =
@@ -155,7 +155,7 @@ mod _ (it : Function) where
         (statement : Statement) → FollowInside it point statement → FollowInside it low statement
     follow_lower (Statement.Scope _ body) its = follows_lower body its
     follow_lower (Statement.Block body) its = follows_lower body its
-    follow_lower (Statement.Loop body) its = follows_lower body its
+    follow_lower (Statement.Lop body) its = follows_lower body its
     follow_lower (Statement.Await _ body) its = follows_lower body its
     follow_lower (Statement.Branch _ on_true on_false) both =
         (follows_lower on_true both.0, follows_lower on_false both.1)
@@ -178,16 +178,16 @@ mod _ (it : Function) where
   pub parent_is_earlier : (place : Place) (entry : Entry)
       → get_elem? it.tables.places.entries place.field-0 ≡ Some entry
       → IfSome entry.from λ (from : Place × Step). from.0.field-0 < place.field-0
-  parent_is_earlier place entry found = by_from entry.from entry.root entry.ty (
+  parent_is_earlier place entry found = by_from entry.from entry.rot entry.ty (
       all_at (is_place (stored it.tables)) it.tables.places.entries place.field-0 entry
         (built_parts (stored it.tables) it.body it.is_built).places found)
     where
-      by_from : (from : Option (Place × Step)) (root ty : _)
+      by_from : (from : Option (Place × Step)) (rot ty : _)
           → IsTrue (
               is_place
                 (stored it.tables)
                 place.field-0
-                (record entry { from = from; root = root; ty = ty }))
+                (record entry { from = from; rot = rot; ty = ty }))
           → IfSome from λ (its : Place × Step). its.0.field-0 < place.field-0
       by_from None _ _ _ = tt
       by_from (Some (parent, _)) _ _ passes = lt_of_ltb parent.field-0 place.field-0 grind_qf

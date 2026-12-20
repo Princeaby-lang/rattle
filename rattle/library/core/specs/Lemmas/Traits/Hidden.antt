@@ -10,7 +10,7 @@ from RattleOwnership.Ends use Ends
 from RattleOwnership.Model use Model, number, pair, unlisted
 from RattleOwnership.References use decode_mut_slice
 from native.List use length, replicate
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, ◌≡◌
@@ -40,7 +40,7 @@ mod _ {A B : Type 0} {is_clone : Relation A} (inner : Ends → Model → A) (out
       (made : List C) × ((decode_mut_slice (decode read) ends slots).new ≡ filled made)
       × AreClones relation (map (read ends) (unlisted items)) made
 
-  pub clone_in_bulk : (slots items : Model) (result : Bool)
+  pub clone_in_bulk : (slots items : Model) (result : Bol)
       → (result ≡ true → Copies is_clone inner slots items)
       → result ≡ true
       → Copies (λ _ _. Unit) outer slots items
@@ -67,7 +67,7 @@ mod _ {A B : Type 0} {is_clone : Relation A} (inner : Ends → Model → A) (out
       (made : List C) × ((decode_mut_slice (decode read) ends slots).new ≡ filled made)
       × AreClones relation (replicate (length made) (read ends value)) made
 
-  pub fill_in_bulk : (slots value : Model) (result : Bool)
+  pub fill_in_bulk : (slots value : Model) (result : Bol)
       → (result ≡ true → Spreads is_clone inner slots value)
       → result ≡ true
       → Spreads (λ _ _. Unit) outer slots value
@@ -87,21 +87,21 @@ mod _ {A : Type 0} {is_clone : Relation A} where
   each_follows weaker follows (original ∷ originals) (clone ∷ made) (first, rest) =
       (follows original clone first, each_follows weaker follows originals made rest)
 
-  abbrev Clones : Relation A → List (Option A) → (List A → List A) → Bool → Type 0
+  abbrev Clones : Relation A → List (Option A) → (List A → List A) → Bol → Type 0
   Clones relation slots originals result =
       result ≡ true
       → (made : List A) × (slots ≡ filled made) × AreClones relation (originals made) made
 
   still_clones : (weaker : Relation A)
       → ((original clone : A) → is_clone original clone → weaker original clone)
-      → (slots : List (Option A)) (originals : List A → List A) (result : Bool)
+      → (slots : List (Option A)) (originals : List A → List A) (result : Bol)
       → Clones is_clone slots originals result
       → Clones weaker slots originals result
   still_clones weaker follows _ _ _ ensured is =
       let (made, same, related) = ensured is in
       (made, same, each_follows weaker follows _ made related)
 
-  mod _ {slots : List (Option A)} {result : Bool} where
+  mod _ {slots : List (Option A)} {result : Bol} where
     pub clone_in_bulk_weakened : {items : List A}
         → Clones is_clone slots (λ _. items) result
         → Clones (λ _ _. Unit) slots (λ _. items) result

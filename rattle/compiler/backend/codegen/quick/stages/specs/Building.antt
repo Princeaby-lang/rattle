@@ -9,9 +9,9 @@ from Rattle.flat_ir.specs.Program use IsOperand, IsShaped, Placement, Program, m
 from Rattle.flat_ir.specs.Words use Word, plain
 from Rattle.flat_ir.types use Kind, Op
 from RattleLanguage.Options use all, only_if, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -26,7 +26,7 @@ pub record IsMore (less more : Word) : Type 0 where
   pub marks : (i object : ℕ) → i < 8 → (less i).mark ≡ some object → (more i).mark ≡ some object
 
 -- It depends only on its operands.
-abbrev pub is_pure : Kind → Bool
+abbrev pub is_pure : Kind → Bol
 is_pure Kind.Address = true
 is_pure Kind.Alu = true
 is_pure Kind.Multiply = true
@@ -56,7 +56,7 @@ is_pure Kind.DivideLong = true
 is_pure Kind.Carry = true
 is_pure _ = false
 
-abbrev pub falls_through : Op → Bool
+abbrev pub falls_through : Op → Bol
 falls_through op = elim op.kind [
   | Kind.Jump ↦ false
   | Kind.Return ↦ false
@@ -84,14 +84,14 @@ mod _ (program : Program) where
           (index : ℕ) (word : Word) → now.values index ≡ some word → index < length program.ops
       pub are_earlier : (index : ℕ) (word : Word)
           → now.values index ≡ some word
-          → (index < now.position) ⊎ ((op_at program now.position).kind ≡ Kind.Loop)
+          → (index < now.position) ⊎ ((op_at program now.position).kind ≡ Kind.Lop)
 
     -- No call, return or write is under way.
     pub record IsQuiet (now : State) : Type 0 where
       pub goes_on : now.gives_up ≡ false
       pub has_nothing : (now.outgoing ≡ []) × (now.sent ≡ none)
 
-    -- Steps that touch no memory and choose nothing.
+    -- Steps that touch no memory and chose nothing.
     pub data Slides : (from to : State) → Type 0 where
       stays : {now : State} → Slides now now
       steps : {now next last : State}
@@ -135,7 +135,7 @@ abbrev pub the_value : ℕ → Reading
 the_value index program placement _ now = value program placement now index
 
 -- The value, if it is kept as a float or as a word, as said.
-abbrev pub the_value_as : (is_float : Bool) → ℕ → Reading
+abbrev pub the_value_as : (is_float : Bol) → ℕ → Reading
 the_value_as is_float index program placement _ now =
     only_if (is_as program placement is_float index) tt >>= λ _. value program placement now index
 
@@ -151,7 +151,7 @@ Gives old new given wanted =
     → GivesIn whole placement symbol (length old.ops) (length new.ops)
         (given whole placement symbol) (wanted whole placement symbol)
 
-abbrev pub is_quiet : Op → Bool
+abbrev pub is_quiet : Op → Bol
 is_quiet op = elim op.kind [ Kind.Constant ↦ true | Kind.Frame ↦ eqb op.x 0 | kind ↦ is_pure kind ]
 
 pub record Extends (old new : Program) : Type 0 where

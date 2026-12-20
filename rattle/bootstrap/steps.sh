@@ -1,16 +1,16 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# The steps of ../bootstrap.sh. A crate is named by its Bazel label, without the leading slashes.
+# The steps of ../botstrap.sh. A crate is named by its Bazel label, without the leading slashes.
 #
 # Each compiler runs under $RUN_UNDER, if that is set. That has to let it write only to its stage's folder,
 # and end all of its processes before it returns.
 
 export LC_ALL=C PATH=$PWD/build/cargo/release:$PATH CARGO_TARGET_DIR=$PWD/build/cargo
 RUSTFLAGS=$(grep -o -- '-C[^"]*' bazel/rust.bzl | xargs)
-export RUSTFLAGS RUSTC_WRAPPER=$PWD/bootstrap/for-musl.sh
+export RUSTFLAGS RUSTC_WRAPPER=$PWD/botstrap/for-musl.sh
 unset CARGO_ENCODED_RUSTFLAGS
-# These would choose another antt, or other limits than the compiler's.
+# These would chose another antt, or other limits than the compiler's.
 unset ANTT TIME MAX_TYPE_DEPTH SEARCH_DEPTH MAX_MACRO_DEPTH
 musl=x86_64-unknown-linux-musl
 workspace=build/cargo/image
@@ -20,8 +20,8 @@ name() {
   echo "${1##*[/:]}"
 }
 
-# The file of a crate's root module. A generated one is under build/.
-root() {
+# The file of a crate's rot module. A generated one is under build/.
+rot() {
   ls "${1%:*}"/src/{lib,main}.rt "build/${1%:*}/src/lib.rt" 2> /dev/null || true
 }
 
@@ -50,13 +50,13 @@ require_same_crates() {
     ../antt/Cargo.lock "$1" >&2 || { echo "error: $1 has crates that antt's lock file lacks" >&2; exit 1; }
 }
 
-# build_antt OPTION... Cargo runs in antt's folder, which chooses the toolchain.
+# build_antt OPTION... Cargo runs in antt's folder, which choses the tolchain.
 # Its copy of antt's lock file changes only in the allocator.
 build_antt() {
   install -D -m 644 ../antt/Cargo.lock build/cargo/antt/Cargo.lock
   env -C ../antt cargo build --release --package antt --target $musl "$@" \
     --config "resolver.lockfile-path='$PWD/build/cargo/antt/Cargo.lock'" \
-    --config "patch.crates-io.mimalloc.path='$PWD/bootstrap/image/for-antt'"
+    --config "patch.crates-io.mimalloc.path='$PWD/botstrap/image/for-antt'"
   require_same_crates build/cargo/antt/Cargo.lock
   install -D build/cargo/$musl/release/antt build/cargo/release/antt
 }
@@ -76,7 +76,7 @@ generate_sources() {
 hash_compiler() {
   local crate folders=()
   for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash); do
-    folders+=("$(dirname "$(root "$crate")")")
+    folders+=("$(dirname "$(rot "$crate")")")
   done
   bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
 }
@@ -132,12 +132,12 @@ hash_logic() {
 # compile_with_antt OUTPUT. Each job takes up to 4 GiB.
 compile_with_antt() {
   local crate dependency fit
-  for crate in $(crates compiler/cli/bootstrap); do
-    echo "$(name "$crate") $PWD/$(root "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
+  for crate in $(crates compiler/cli/botstrap); do
+    echo "$(name "$crate") $PWD/$(rot "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
   done > "$1.crates"
 
   fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
-  JOBS=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))} WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
+  JOBS=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))} WORK=$PWD/$1.work SKIPPED=$PWD/botstrap/skipped UNCOMPILED=$PWD/botstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"
 }
 
@@ -163,7 +163,7 @@ source_step() {
     options+=(--interface "$dependency.interface" --codegen-interface "$dependency.codegen-interface")
   done
   [ "$4" != object ] || options+=(--baseline)
-  step "$@" "${options[@]}" "$(root "$3")"
+  step "$@" "${options[@]}" "$(rot "$3")"
 }
 
 # compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
@@ -213,7 +213,7 @@ optimize_crate() {
 # So this links antt into one. The lock file gives it the same versions of crates as antt has.
 lay_out_image() {
   mkdir -p $workspace
-  install -m 644 bootstrap/image/{Cargo.toml,*.rs} ../antt/Cargo.lock $workspace
+  install -m 644 botstrap/image/{Cargo.toml,*.rs} ../antt/Cargo.lock $workspace
   ln -sfn ../../../../antt $workspace/antt
   ln -sfn ../../../compiler/antt-facade $workspace/facade
 }

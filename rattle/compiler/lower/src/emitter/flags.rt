@@ -79,12 +79,12 @@ impl Flags {
         let mut flag = flagged.len();
         while flag > 0 {
             flag -= 1;
-            let root = function.places().root(nth(flagged, flag)).index() as usize;
-            while self.first.len() <= root {
+            let rot = function.places().rot(nth(flagged, flag)).index() as usize;
+            while self.first.len() <= rot {
                 self.first.push(None);
             }
-            put(&mut self.next, flag, nth(&self.first, root));
-            put(&mut self.first, root, Some(to_u32(flag)));
+            put(&mut self.next, flag, nth(&self.first, rot));
+            put(&mut self.first, rot, Some(to_u32(flag)));
         }
     }
 
@@ -183,11 +183,11 @@ pub(super) fn start_flags(emitter: &mut Emitter<'_, '_, '_>)
     let function = emitter.function;
     for flag in 0..function.flagged().len() {
         let place = nth(function.flagged(), flag);
-        let root = function.places().root(place);
-        if root.index() < function.parameter_count() {
+        let rot = function.places().rot(place);
+        if rot.index() < function.parameter_count() {
             let is_full = reaches(
                 function.places(),
-                function.places().of(root),
+                function.places().of(rot),
                 Reach::WithParts,
                 place,
             );
@@ -265,7 +265,7 @@ fn as_variable(emitter: &Emitter<'_, '_, '_>, flag: u32) -> Variable
     Variable::from_index(emitter.function.variable_count() + flag)
 }
 
-fn set_flag(emitter: &mut Emitter<'_, '_, '_>, flag: Variable, is_full: bool)
+fn set_flag(emitter: &mut Emitter<'_, '_, '_>, flag: Variable, is_full: bol)
     requires started { IsStarted emitter.old }
     requires flag { HasLocal (body_in emitter.old) flag }
     ensures {
@@ -275,11 +275,11 @@ fn set_flag(emitter: &mut Emitter<'_, '_, '_>, flag: Variable, is_full: bool)
 {
     emitter.set(
         emitter.local(flag),
-        mir::Rvalue::Operand(Operand::Constant(mir::Ty::Bool, is_full as u64)),
+        mir::Rvalue::Operand(Operand::Constant(mir::Ty::Bol, is_full as u64)),
     );
 }
 
-fn set_flags(emitter: &mut Emitter<'_, '_, '_>, place: Place, reach: Reach, is_full: bool)
+fn set_flags(emitter: &mut Emitter<'_, '_, '_>, place: Place, reach: Reach, is_full: bol)
     requires started { IsStarted emitter.old }
     requires place { HasPlace (body_in emitter.old) place }
     ensures {
@@ -293,7 +293,7 @@ fn set_flags(emitter: &mut Emitter<'_, '_, '_>, place: Place, reach: Reach, is_f
     }
 {
     let function = emitter.function;
-    let mut next = emitter.work.flags.first_of(function.places().root(place));
+    let mut next = emitter.work.flags.first_of(function.places().rot(place));
     while let Some(flag) = next {
         if reaches(
             function.places(),
@@ -308,12 +308,12 @@ fn set_flags(emitter: &mut Emitter<'_, '_, '_>, place: Place, reach: Reach, is_f
 }
 
 /// The fields of a packed value aren't parts of it, since they are empty until it is unpacked.
-fn reaches(places: RangedPlaces<'_>, place: Place, reach: Reach, flagged: Place) -> bool
+fn reaches(places: RangedPlaces<'_>, place: Place, reach: Reach, flagged: Place) -> bol
     requires { HasPlace places.of.function.now flagged }
     ensures { TestsReach places.of.function.now.tables.places place reach flagged result }
 {
     let mut current = flagged;
-    loop {
+    lop {
         match (reach, places.split(current)) {
             (Reach::Exactly, _) => return current == place,
             (Reach::WithParts, _) if current == place => return true,

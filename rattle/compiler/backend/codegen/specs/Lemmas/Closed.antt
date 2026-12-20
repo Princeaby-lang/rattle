@@ -3,7 +3,7 @@
 
 -- A program that passes MIR's type checker, and starts without a fault, has all that the backend needs.
 
-pub mod Lookups
+pub mod Lokups
 pub mod Moving
 pub mod Statics
 pub mod Crates
@@ -27,7 +27,7 @@ from RattleGuarantees.Typed use ItemHeader, ProgramIsTyped, declarations_seen
 from RattleGuarantees.Verified use LoadsAlone
 from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Options use all, bind
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Function, FunctionId, FunctionRef, Generics, Impl, Static, Term, ThreadLocal, TypeDefinition,
     impl_term, named_term
@@ -37,7 +37,7 @@ from RattleMachine.Statics use Placement, initial_memory
 from RattleTables.Table use IsIn, Item, function_item, impl_item, type_item
 from RattleTypeCheck.Headers use Headers, Trait
 from RattleTypeCheck.Items use function_ok, impl_ok, static_ok, thread_local_ok, trait_ok, type_ok
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -52,7 +52,7 @@ mod _ (limits : CompilationConfig) (calls : String → Option SystemCall) (crate
   program = link x86_64 limits calls crates
 
   -- An item passed its check, in whichever crate has it.
-  abbrev Passed : (check : Declarations → Headers → Bool) → Type 0
+  abbrev Passed : (check : Declarations → Headers → Bol) → Type 0
   Passed check =
       (seen : Index ItemHeader) × Sees (HasItem whole) seen
       × (check (declarations_seen x86_64 limits seen) (headers_seen seen) ≡ true)
@@ -68,25 +68,25 @@ mod _ (limits : CompilationConfig) (calls : String → Option SystemCall) (crate
   crate_passed code checked =
       let D = declarations_seen x86_64 limits checked.seen in
       let H = headers_seen checked.seen in
-      let good_types = λ (it : ℕ × TypeDefinition). type_ok D H it.0 it.1 in
-      let good_impls = λ (it : ℕ × Impl). impl_ok D H it.0 it.1 in
-      let good_functions = λ (it : ℕ × Function). function_ok D H it.0 it.1 in
-      let two = all good_types code.types && all good_impls code.impls in
+      let god_types = λ (it : ℕ × TypeDefinition). type_ok D H it.0 it.1 in
+      let god_impls = λ (it : ℕ × Impl). impl_ok D H it.0 it.1 in
+      let god_functions = λ (it : ℕ × Function). function_ok D H it.0 it.1 in
+      let two = all god_types code.types && all god_impls code.impls in
       let three = two && all (λ (it : ℕ × Trait). trait_ok D H it.0 it.1) checked.traits in
       let four = three && all (static_ok D H) code.statics in
       let locals = all (λ (it : ℕ × ThreadLocal). thread_local_ok D H it.1) code.thread_locals in
       let (declarations, functions) = both (four && locals) _ checked.passes in
       let (headers, statics) = both three _ (both four _ declarations).0 in
-      let (types, impls) = both (all good_types code.types) _ (both two _ headers).0 in
+      let (types, impls) = both (all god_types code.types) _ (both two _ headers).0 in
       record {
         types =
-            λ it is_in. (checked.seen, checked.sees, passes it good_types code.types types is_in);
+            λ it is_in. (checked.seen, checked.sees, passes it god_types code.types types is_in);
         impls =
-            λ it is_in. (checked.seen, checked.sees, passes it good_impls code.impls impls is_in);
+            λ it is_in. (checked.seen, checked.sees, passes it god_impls code.impls impls is_in);
         statics = λ it is_in.
             (checked.seen, checked.sees, passes it (static_ok D H) code.statics statics is_in);
         functions = λ it is_in.
-            (checked.seen, checked.sees, passes it good_functions code.functions functions is_in);
+            (checked.seen, checked.sees, passes it god_functions code.functions functions is_in);
       }
 
   all_passed : (some_crates : List CrateCode)

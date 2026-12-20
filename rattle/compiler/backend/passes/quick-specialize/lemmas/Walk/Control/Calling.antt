@@ -8,7 +8,7 @@ from Rattle.specializer.specs.Internal.Building use
     AddsNoLeaf, DoesIf, Forgets, IfSound, IsBlockAt, KeepsKnowledge, Touches, mark_at,
     nothing_stored, row_of
 from Rattle.specializer.specs.Internal.Copying use
-    CanClose, CanCopy, CanGo, Chooses, ClosesTerm, CopiesInBody, CopiesList, FindsTarget, Goes,
+    CanClose, CanCopy, CanGo, Choses, ClosesTerm, CopiesInBody, CopiesList, FindsTarget, Goes,
     HasOp, Inlines, IsCallee, Job, Place, Route, Source, declarations, frame_in
 from Rattle.specializer.specs.Internal.Lists use IsRead
 from Rattle.specializer.specs.Internal.Nested.Threading use FindsSwitch, IsSwitchAfter, Threads
@@ -39,9 +39,9 @@ from RattleLanguage.Value use Callee
 from RattleLemmas.Options use IfSome
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append, set
-from std.Bool use cond, false, false≢true, true
+from std.Bol use cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, some, some as Some
@@ -57,7 +57,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
     (position len target : ℕ) (it : Row-Instruction)
     (found : IsRead old.store.instructions (own.code + position) it)
     (finds : FindsTarget g own old aimed w it.c target) (result : Maybe Code)
-    (chooses : Chooses aimed.terms g w chosen (record it { c = target }) result) where
+    (choses : Choses aimed.terms g w chosen (record it { c = target }) result) where
   abbrev call : Row-Instruction
   call = record it { c = target }
 
@@ -94,14 +94,14 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
           by_terms job source own route w from is_row can_go aimed finds.only_terms
             (table, grows) in
         let like : Resembles w chosen = record {
-          values = rw chooses.only (refl, refl);
-          known = rw chooses.only refl;
-          sleeps = chooses.sleeps;
-          asks = chooses.asks;
-          apart = chooses.apart written.apart;
+          values = rw choses.only (refl, refl);
+          known = rw choses.only refl;
+          sleeps = choses.sleeps;
+          asks = choses.asks;
+          apart = choses.apart written.apart;
         } in
         let unset : chosen.returned ≡ no_index =
-          ap (λ (x : Walker). x.returned) chooses.only ∙ can_go.2 in
+          ap (λ (x : Walker). x.returned) choses.only ∙ can_go.2 in
         let (_, can_close) =
           can_go.0.is_frame.listed mine (
             row_is_listed job source _ (is_listed job source own route old w from can_go is_row)) in
@@ -122,7 +122,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
         → result ≡ Some code
         → IsCallee job source chosen from.position code
     is_callee ready code is_some =
-        let can : CanCopy aimed.terms g chosen call code = rw is_some at chooses.can_copy in
+        let can : CanCopy aimed.terms g chosen call code = rw is_some at choses.can_copy in
         let (_, (_, _, _, names, _, _), _) =
           act job source own route old w from can_go is_row old 0 Op.call (is, refl, inr refl) in
         let (callee, is_called) = named_callee names in
@@ -137,7 +137,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
           kept = kept;
           is_code = is_code;
           counted = rw (← ready.row.1) can.counted;
-          has_room = can.has_room;
+          has_rom = can.has_rom;
           sleeps = can.sleeps;
           asks = can.asks;
         }
@@ -254,19 +254,19 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
     }
 
     mod _ (terms : Terms) (switch : Maybe ℕ)
-        (looks : FindsSwitch aimed.store aimed.terms terms own position len code.result switch)
+        (loks : FindsSwitch aimed.store aimed.terms terms own position len code.result switch)
         (leaves : Leaves aimed.terms terms) where
-      abbrev looked : Builder
-      looked = record aimed { terms = terms }
+      abbrev loked : Builder
+      loked = record aimed { terms = terms }
 
       mod _ (job : Job g) (source : Source job) (route : Route) (from : Place)
           (can_go : CanGo job source own route w old from) (is_row : from.position < route.to)
           (given : (from.position ≡ position) × (len ≡ length (frame_in job source).listing))
           (is : (at (frame_in job source) from.position).op ≡ Op.call) where
-        pub record HasLooked : Type 1 where
-          pub goes_on : CanGo job source own route chosen looked from
+        pub record HasLoked : Type 1 where
+          pub goes_on : CanGo job source own route chosen loked from
           pub back : {final : Builder} {later : Walker} {next : ℕ}
-              → Goes job source own route looked final chosen later from next
+              → Goes job source own route loked final chosen later from next
               → Goes job source own route old final w later from next
           pub called : IsCallee job source chosen from.position code
           pub row : instruction_of it ≡ at (frame_in job source) from.position
@@ -277,14 +277,14 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                 (frame_in job source)
                 own position there len code.result
 
-        pub has_looked : HasLooked
-        has_looked =
+        pub has_loked : HasLoked
+        has_loked =
             let ready = is_ready job source route from can_go is_row given.0 is in
             let is_frame = ready.goes_on.0.is_frame in
             let written = ready.goes_on.0.written in
-            let (table, grows, after) = looks.at (declarations job) written.sound.table in
+            let (table, grows, after) = loks.at (declarations job) written.sound.table in
             let prepared =
-              by_terms job source own route chosen from is_row ready.goes_on looked
+              by_terms job source own route chosen from is_row ready.goes_on loked
                 (refl, leaves.own) (table, grows) in
             record {
               goes_on = prepared.can_go;
@@ -305,13 +305,13 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
 
       pub threads : (new : Builder) (later : Walker) (there end : ℕ)
           → switch ≡ Some there
-          → Threads g own looked new chosen later position there len code end
+          → Threads g own loked new chosen later position there len code end
           → Copies new later end
       threads _ _ _ _ is_there threaded = record {
         at = λ job source route from (is_here, inside, is_long) ends can_go is.
             let is_row : from.position < route.to = omega only (is_here, inside) in
             let now =
-              has_looked job source route from can_go is_row (is_here, is_long) (rw is_here is) in
+              has_loked job source route from can_go is_row (is_here, is_long) (rw is_here is) in
             let (onwards, goes) =
               threaded.at.at job source route from (is_here, inside, is_long) ends now.goes_on
                 (subst (λ x. IsCallee job source chosen x code) is_here now.called,
@@ -320,11 +320,11 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
       }
 
       mod _ (varied opened final ended : Builder) (last : Walker) (number done : ℕ)
-          (variable : (number ≡ length looked.variables)
+          (variable : (number ≡ length loked.variables)
             × (number + 1 < 2 ^ 32)
-            × (varied ≡ record looked {
+            × (varied ≡ record loked {
               variables =
-                  looked.variables
+                  loked.variables
                   ++ [ record { ty = code.result; value = 4294967295; since = 0 } ];
             }))
           (block : (done ≡ length varied.out)
@@ -341,7 +341,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
             → ((new ≡ ended) × (later ≡ last) × (ended.is_reachable ≡ false) × Unit {1})
               ⊎ ((value : ℕ) × (later ≡ binding last value)
                   × (ended.is_reachable ≡ true)
-                  × (AddsNoLeaf ended new × Touches ended new λ _. 0 < ended.floor)
+                  × (AddsNoLeaf ended new × Touches ended new λ _. 0 < ended.flor)
                   × DoesIf
                       (number < length ended.variables)
                       ended new
@@ -352,12 +352,12 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
           at = λ job source route from (is_here, inside, is_long) _ can_go is.
               let is_row : from.position < route.to = omega only (is_here, inside) in
               let now =
-                has_looked job source route from can_go is_row (is_here, is_long) (rw is_here is) in
+                has_loked job source route from can_go is_row (is_here, is_long) (rw is_here is) in
               let called = now.called in
-              let few : length looked.variables + 1 < 2 ^ 32 =
+              let few : length loked.variables + 1 < 2 ^ 32 =
                 omega only (variable.0, variable.1) in
-              let at_end : done ≡ length looked.out = rw variable.2 at block.0 in
-              let is_opened : opened ≡ Calls.with_block job source own route looked chosen from
+              let at_end : done ≡ length loked.out = rw variable.2 at block.0 in
+              let is_opened : opened ≡ Calls.with_block job source own route loked chosen from
                     now.goes_on is_row code called =
                 rw variable.2 at block.1 in
               let inlined =
@@ -366,20 +366,20 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                       Inlines g own x.0 final chosen last call code (Returns.Joined x.1 x.2))
                     (λ i. (is_opened i, variable.0 i, at_end i)) inlines).at
                   job source route from called is_row
-                  (Calls.can_inline job source own route looked chosen from now.goes_on is_row code
+                  (Calls.can_inline job source own route loked chosen from now.goes_on is_row code
                     called few)
                   (rw (← now.row) (refl, refl))
                   (record {
                     last = λ p. absurd (cc only p);
                     not_itself = λ p. cc only p;
                     can_thread = tt;
-                    can_receive = omega (length-append looked.variables _);
+                    can_receive = omega (length-append loked.variables _);
                   })
                   λ _ same. rw same (
-                    Calls.block_is_open job source own route looked chosen from now.goes_on is_row
+                    Calls.block_is_open job source own route loked chosen from now.goes_on is_row
                       code called few) in
               let (can_close, mark, long) =
-                Calls.can_join job source own route looked chosen from now.goes_on is_row code
+                Calls.can_join job source own route loked chosen from now.goes_on is_row code
                   called few final last inlined in
               let sound = inlined.written.sound in
               let (sound_now, advances, shuts, gains) =
@@ -388,7 +388,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                     at_end does).at
                   (declarations job) sound can_close in
               let closing =
-                closes_forgetting final ended (length looked.trail) (sound_now, advances, gains)
+                closes_forgetting final ended (length loked.trail) (sound_now, advances, gains)
                   (λ x p q. inl (forgets.0 (declarations job) sound (rw at_end can_close) x p q))
                   (rw (at_end, mark) at forgets.1) long in
               (omega only,
@@ -399,11 +399,11 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                           Goes job source own route old x.0 w x.1 from (x.2 + 1))
                         (λ i. (sym same i, sym same_walker i, is_here i))
                         (now.back (
-                          Calls.by_no_return job source own route looked chosen from now.goes_on
+                          Calls.by_no_return job source own route loked chosen from now.goes_on
                             is_row code called few final last inlined ended closing shuts is_over))
                   | inr (value, is_later, alive, (no_leaf, touches), gets) ↦
                       let written =
-                        Calls.written_at_join job source own route looked chosen from now.goes_on
+                        Calls.written_at_join job source own route loked chosen from now.goes_on
                           is_row code called few final last inlined ended closing shuts in
                       let (got, moved, reads, gained) =
                         (subst
@@ -412,12 +412,12 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                                 λ scene a b. Gets scene a b x value)
                             variable.0 gets).at
                           (declarations job) written.sound
-                          (below_later looked.variables _ (length final.variables) _
+                          (below_later loked.variables _ (length final.variables) _
                             inlined.keeps.count closing.0.count) in
                       binds_here job source own route old w from can_go is_row position is_here last
                         later value is_later
                         (now.back (
-                          Calls.by_getting job source own route looked chosen from now.goes_on
+                          Calls.by_getting job source own route loked chosen from now.goes_on
                             is_row code called few final last inlined ended closing shuts new value
                             alive
                             (record {
@@ -428,7 +428,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
                               count = touches.count;
                               spares = λ mark_now other entry p _.
                                   touches.spares mark_now other entry p
-                                    λ never. omega only (never, written.floor);
+                                    λ never. omega only (never, written.flor);
                               leaves = λ x p q. inl (no_leaf x p q);
                             })
                             reads))
@@ -440,7 +440,7 @@ mod _ (g : Graph) (own : Own-Frame) (old aimed : Builder) (w chosen : Walker)
 
         pub joins_value : (new : Builder) (later : Walker) (value : ℕ)
             → (later ≡ binding last value) × (ended.is_reachable ≡ true)
-            → AddsNoLeaf ended new × Touches ended new (λ _. 0 < ended.floor)
+            → AddsNoLeaf ended new × Touches ended new (λ _. 0 < ended.flor)
             → DoesIf
                 (number < length ended.variables)
                 ended new

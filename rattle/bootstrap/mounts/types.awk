@@ -7,7 +7,7 @@
 function antt_type(it,    inner) {
   if (it ~ /^u([0-9]|size)/ || it == "ItemId") return "ℕ"
   if (it ~ /^i[0-9]/) return "ℤ"
-  if (it == "bool") return "Bool"
+  if (it == "bol") return "Bol"
   if (match(it, /^Vec<.*>$/)) return "List " antt_type(substr(it, 5, length(it) - 5))
   # Another crate's type that shares its name with a variant is imported under this one.
   return it in named ? named[it] : it in variant ? "the-" it : it
@@ -58,7 +58,7 @@ kind[name] == "enum" && held ~ /{[^}]*$/ { next }
 
 END {
   for (pair in uses_of) { split(pair, both, SUBSEP); if (both[2] in kind) uses[both[2]] = uses[both[2]] " " both[1] " " }
-  # A type of the crate's root that shares its name with a variant gets a suffix.
+  # A type of the crate's rot that shares its name with a variant gets a suffix.
   for (i = 1; i <= total; i++) if (named[order[i]] in variant) named[order[i]] = named[order[i]] "-Type"
   for (i = 1; i <= total; i++) emit(order[i])
 }

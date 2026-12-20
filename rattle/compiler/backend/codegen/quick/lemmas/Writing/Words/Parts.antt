@@ -14,12 +14,12 @@ from Rattle.flat_rules.specs.Lemmas.Words use no_digit_beyond
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from Rattle.x64_refinement.specs.Lemmas.Places.Digits use same_digits
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Widths use w64
 from native.Bits use mul-two-pow-bit_or
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use div-le_self, mod-eq_of_lt
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -140,7 +140,7 @@ cleared_above x start width short = record {
   above = λ _ never. absurd (cc only never);
 }
 
-pub cleared_by_turns : (start width x first second n : ℕ) (keeps : Bool)
+pub cleared_by_turns : (start width x first second n : ℕ) (keeps : Bol)
     → (start + width ≤ 8) × (first < 2 ^ 64)
     → ((i : ℕ) → i < 8 → digit first i ≡ digit x ((i + 8 - (8 - start) % 8) % 8))
     → second ≡ first / 256 ^ width
@@ -165,7 +165,7 @@ cleared_by_turns start width x first second n _ (short, fits) turned shifted bac
     }
 
 pub cleared_already :
-    (x start width : ℕ) (keeps : Bool) → x < 256 ^ start → IsCleared start width keeps x x
+    (x start width : ℕ) (keeps : Bol) → x < 256 ^ start → IsCleared start width keeps x x
 cleared_already x start _ _ small = record {
   below = λ _ _. refl;
   inside = λ i late _. no_digit_beyond start x i small late;
@@ -173,11 +173,11 @@ cleared_already x start _ _ small = record {
 }
 
 -- So many bytes of the part are moved up.
-abbrev pub IsEnough : (taken width : ℕ) (keeps : Bool) (part : ℕ) → Type 0
+abbrev pub IsEnough : (taken width : ℕ) (keeps : Bol) (part : ℕ) → Type 0
 IsEnough taken width keeps part =
     (taken ≡ width) ⊎ ((taken ≡ 8) × ((keeps ≡ false) ⊎ (part < 256 ^ width)))
 
-pub joined : (x start width y taken rest : ℕ) (keeps : Bool)
+pub joined : (x start width y taken rest : ℕ) (keeps : Bol)
     → start + width ≤ 8
     → IsEnough taken width keeps y
     → IsCleared start width keeps x rest

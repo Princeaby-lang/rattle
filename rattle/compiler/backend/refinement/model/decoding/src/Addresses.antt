@@ -13,8 +13,8 @@ from X86.Decode.DecodeM use
 from X86.Decode.Head use Head, modOf, regOf, rmOf
 from X86.Decode.Parser use Parser, signed
 from X86.Init use
-    Bool, List, Option, [], eqNat, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌
-from X86.Proofs.Encode.Feed use Parser-feed
+    Bol, List, Option, [], eqNat, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.State.Regs use Gpr, Gpr-ofNumber, eqGpr
 from X86.Std.List use filter, getD
 from X86.Std.Option use bind
@@ -22,7 +22,7 @@ from X86.Syntax.Operand use AddrOrigin, Address, Scale
 
 abbrev pub decoder_state :
     CpuModel
-    → (has_apx : Bool) → Head
+    → (has_apx : Bol) → Head
     → (modrm : Option Byte) → Option ModrmAddress
     → (unused : List PrefixField) → DecodeState
 decoder_state cpu has_apx head modrm address unused = record {
@@ -35,10 +35,10 @@ decoder_state cpu has_apx head modrm address unused = record {
 
 -- SIB has its scale, index and base where ModRM has its mode, register and base. So `last` is SIB
 -- if there is one, and otherwise ModRM again.
-abbrev pub has_no_base : (modrm last : Byte) → Bool
+abbrev pub has_no_base : (modrm last : Byte) → Bol
 has_no_base modrm last = modOf modrm == 0 && rmOf last == 5
 
-abbrev pub displacement_parser : (mode : ℕ) (has_no_base : Bool) → Parser (Bits 64)
+abbrev pub displacement_parser : (mode : ℕ) (has_no_base : Bol) → Parser (Bits 64)
 displacement_parser mode has_no_base =
     if mode == 1 then signed 8 else signed (if has_no_base || mode == 2 then 32 else 0)
 
@@ -46,7 +46,7 @@ abbrev pub scale_of : (exponent : ℕ) → Scale
 scale_of exponent = getD [ Scale.x1, Scale.x2, Scale.x4 ] exponent Scale.x8
 
 abbrev pub address_parts :
-    Head → (modrm : Byte) (has_sib : Bool) (last : Byte) (displacement : Bits 64) → ModrmAddress
+    Head → (modrm : Byte) (has_sib : Bol) (last : Byte) (displacement : Bits 64) → ModrmAddress
 address_parts head modrm has_sib last displacement = record {
   base = if has_no_base modrm last then none else some (Gpr-ofNumber (rmOf last + head.b));
   index = if has_sib then some (regOf last + head.x) else none;

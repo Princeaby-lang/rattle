@@ -54,14 +54,14 @@ fn opts() -> CheckOptions {
 
 #[test]
 fn keys_are_stable_and_reads_are_recorded() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/src")
         .canonicalize()
         .expect("lib/src")
         .join("Int.antt");
-    let text = std::fs::read_to_string(&root).expect("lib/src/Int.antt");
-    let a = internal::none_in(&root, check_path(&root, &text, opts()));
-    let b = check_path(&root, &text, opts());
+    let text = std::fs::read_to_string(&rot).expect("lib/src/Int.antt");
+    let a = internal::none_in(&rot, check_path(&rot, &text, opts()));
+    let b = check_path(&rot, &text, opts());
     assert!(a.stopped.is_none(), "{:?}", a.stopped);
     assert!(!a.group_records.is_empty(), "no groups recorded");
     let ka: Vec<_> = a
@@ -86,7 +86,7 @@ fn keys_are_stable_and_reads_are_recorded() {
     keys.dedup();
     assert_eq!(keys.len(), ka.len(), "two groups of one file share a key");
     // a comment changes no key
-    let c = check_path(&root, &format!("-- a leading comment\n{text}"), opts());
+    let c = check_path(&rot, &format!("-- a leading comment\n{text}"), opts());
     let kc: Vec<_> = c
         .group_records
         .iter()
@@ -166,7 +166,7 @@ fn keys_are_stable_and_reads_are_recorded() {
         text2, text,
         "lib/src/Int.antt no longer contains the clause this test edits: suc_ℤ (negsuc (suc n)) = negsuc n"
     );
-    let d = check_path(&root, &text2, opts());
+    let d = check_path(&rot, &text2, opts());
     assert!(
         d.stopped.is_none() && d.decls.iter().all(|x| x.errors.is_empty()),
         "{:?}",
@@ -259,12 +259,12 @@ fn keys_are_stable_and_reads_are_recorded() {
 /// reports equal a FRESH check's of the edited text apart from the reused marks and wall times.
 #[test]
 fn groups_are_reused_and_reuse_equals_fresh() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../lib/src")
         .canonicalize()
         .expect("lib/src")
         .join("Int.antt");
-    let text = std::fs::read_to_string(&root).expect("lib/src/Int.antt");
+    let text = std::fs::read_to_string(&rot).expect("lib/src/Int.antt");
     // a cache of this test's own (the other test's runs must not feed it)
     let dir = std::env::temp_dir().join(format!("antt-incr-reuse-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -304,7 +304,7 @@ fn groups_are_reused_and_reuse_equals_fresh() {
         kernel: None,
     };
     // 1. cold: everything elaborated, records written
-    let a = internal::none_in(&root, check_path(&root, &text, opts()));
+    let a = internal::none_in(&rot, check_path(&rot, &text, opts()));
     assert!(a.stopped.is_none());
     assert!(
         a.decls.iter().all(|d| !d.reused),
@@ -312,7 +312,7 @@ fn groups_are_reused_and_reuse_equals_fresh() {
     );
     let n = a.decls.len();
     // 2. same text again: everything installed
-    let b = check_path(&root, &text, opts());
+    let b = check_path(&rot, &text, opts());
     assert!(b.stopped.is_none(), "{:?}", b.stopped);
     let elaborated: Vec<&str> = b
         .decls
@@ -336,7 +336,7 @@ fn groups_are_reused_and_reuse_equals_fresh() {
         "suc_ℤ (negsuc (suc n)) = negsuc n",
         "suc_ℤ (negsuc (suc n)) = let r : ℤ = negsuc n in r",
     );
-    let c = check_path(&root, &text2, opts());
+    let c = check_path(&rot, &text2, opts());
     assert!(c.stopped.is_none());
     let elaborated: Vec<&str> = c
         .decls
@@ -369,7 +369,7 @@ fn groups_are_reused_and_reuse_equals_fresh() {
     // 4. and that equals a FRESH check of the edited text (no cache), reused marks apart
     let mut fresh_opts = opts();
     fresh_opts.cache = None;
-    let f = check_path(&root, &text2, fresh_opts);
+    let f = check_path(&rot, &text2, fresh_opts);
     assert_eq!(c.decls.len(), f.decls.len());
     for (x, y) in c.decls.iter().zip(&f.decls) {
         assert_eq!(

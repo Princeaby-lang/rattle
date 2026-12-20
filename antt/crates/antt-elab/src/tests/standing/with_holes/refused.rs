@@ -9,7 +9,7 @@ fn filled(term: &str) -> String {
     H.replace("f = ?", &format!("f = {term}"))
 }
 
-/// A blank that nothing decides, alone or beside a hole: the definition stands in by its signature, the verdict stays a refusal, and what rests on it says so, from the cache too.
+/// A blank that nothing decides, alone or beside a hole: the definition stands in by its signature, the verdict stays a refusal, and what rests on it says so, from the cache to.
 #[test]
 fn a_body_with_an_undecided_blank_stands_in_and_stays_refused() {
     let first = "first : N → N → N\nfirst a b = a\n\npub f : N";
@@ -102,12 +102,12 @@ fn what_is_not_admitted_reads_what_the_check_of_a_form_read() {
             "from H use N, zero, s\n\nx : (a c : N) → Id N a c → Id N s zero × N\nx a c e = (unfold s in refl, {rest})\n"
         )
     };
-    let (zero, roots) = (below("zero"), ["H", "U", "V"]);
+    let (zero, rots) = (below("zero"), ["H", "U", "V"]);
     for layout in LAYOUTS {
         let texts = [("H", &*zero), ("U", &above("?")), ("V", &above("rw e c"))];
         let mut w = world("form", layout, &texts);
         let errors = |w: &World| {
-            let c = w.run_under(&roots, allow_holes);
+            let c = w.run_under(&rots, allow_holes);
             let errors = ["U", "V"].map(|module| row(&c, module, "x")[0].errors.len());
             (errors, of(&told(&c), "U"))
         };
@@ -126,15 +126,15 @@ fn a_reader_of_a_hole_and_of_a_refusal_stands_with_both_rows() {
     let both = format!("{H}\npub bad : N N\nbad = N\n");
     let reads = "from H use N, f, bad\n\npub x : N\nx = f\n\npub y : N\ny = bad\n";
     let above = "from U use x\nfrom H use N\n\npub v : N\nv = x\n";
-    let roots = ["H", "U", "V"];
+    let rots = ["H", "U", "V"];
     for layout in LAYOUTS {
         let w = world("both", layout, &[("H", &both), ("U", reads), ("V", above)]);
-        flagged(&w, &roots);
+        flagged(&w, &rots);
         for run in 2..=3 {
-            let c = w.run_under(&roots, allow_holes);
+            let c = w.run_under(&rots, allow_holes);
             let said = told(&c);
             assert_eq!(
-                roots.map(|name| of(&said, name)),
+                rots.map(|name| of(&said, name)),
                 [Refused, StandsInPart, Stands],
                 "{layout:?}, run {run}"
             );
@@ -143,10 +143,10 @@ fn a_reader_of_a_hole_and_of_a_refusal_stands_with_both_rows() {
             assert_eq!(row(&c, "U", "y")[0].status, Status::Skipped);
             assert_eq!(row(&c, "V", "v")[0].depends_on_holes, ["H.f"]);
         }
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         assert!(assumed(&c).is_empty(), "{layout:?}");
         assert_eq!(row(&c, "V", "v")[0].status, Status::Skipped);
-        flagged(&w, &roots);
+        flagged(&w, &rots);
     }
 }
 

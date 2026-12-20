@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops whose few turns are known when they are compiled.
+//! Lops whose few turns are known when they are compiled.
 
 use std::hint::black_box;
 
@@ -36,10 +36,10 @@ fn skips_and_breaks(x: u64) -> u64 {
 }
 
 #[inline(never)]
-fn first_above(items: &[u32; 5], floor: u32) -> Option<usize> {
+fn first_above(items: &[u32; 5], flor: u32) -> Option<usize> {
     let mut i = 0;
     while i < 5 {
-        if items[i] > floor {
+        if items[i] > flor {
             return Some(i);
         }
         i += 1;
@@ -82,7 +82,7 @@ fn no_turn(x: u64) -> u64 {
 }
 
 #[inline(never)]
-fn too_many(x: u64) -> u64 {
+fn to_many(x: u64) -> u64 {
     let mut sum = 0u64;
     for i in 0..40 {
         sum = sum.rotate_left(3) ^ (x + i);
@@ -107,12 +107,12 @@ fn main() {
     for x in [0, 5, 7, 63] {
         println!("{}", skips_and_breaks(black_box(x)));
     }
-    for floor in [0, 3, 9] {
-        println!("{:?}", first_above(black_box(&[1, 3, 2, 8, 4]), floor));
+    for flor in [0, 3, 9] {
+        println!("{:?}", first_above(black_box(&[1, 3, 2, 8, 4]), flor));
     }
     println!("{:?}", counts_down(black_box(1_000_003)));
     println!("{}", nested(black_box(&[[1, 2, 3], [4, 9, 5], [9, 1, 1], [0, 0, 7]])));
-    println!("{} {}", no_turn(black_box(4)), too_many(black_box(4)));
+    println!("{} {}", no_turn(black_box(4)), to_many(black_box(4)));
     println!("{}", drops(black_box(10)));
 
     for wanted in 0..4 {

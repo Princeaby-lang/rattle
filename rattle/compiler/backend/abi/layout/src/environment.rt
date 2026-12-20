@@ -3,14 +3,14 @@
 
 ghost { from Rattle.layout.specs.Errors use Gives };
 ghost { from Rattle.layout.specs.Handles use Agrees, Meaning, value_of };
-ghost { from Rattle.layout.specs.Internal.Lookups use handle_for, value_at };
+ghost { from Rattle.layout.specs.Internal.Lokups use handle_for, value_at };
 ghost { from Rattle.layout.specs.Internal.Ranges use Knows, KnowsAll };
 ghost { from Rattle.layout.types use concrete-Node as Node };
 ghost { from Rattle.mir.specs.Meaning use ty_of };
 ghost { from RattleLanguage.Options use all as list_all };
 ghost { from RattleLanguage.Target use x86_64 };
 ghost { use RattleLanguage.Types };
-ghost { from RattleLanguage.Types use concrete_type, lookup };
+ghost { from RattleLanguage.Types use concrete_type, lokup };
 ghost { from RattleLemmas.Results use IfOk, is_ok };
 
 use crate::concrete::Concrete;
@@ -38,12 +38,12 @@ impl Model for Environment {
 
 impl Environment {
     #[inline]
-    pub fn lookup(&self, index: TermIndex) -> Result<Concrete, Error>
+    pub fn lokup(&self, index: TermIndex) -> Result<Concrete, Error>
         ensures value { result ≡ value_at self.now index }
         ensures agrees {
             (m : Meaning) (environment : Types.Environment)
             → Agrees m self.now environment
-            → Gives result (value_of m) (lookup environment index)
+            → Gives result (value_of m) (lokup environment index)
         }
         ensures known { (nodes : List Node) → KnowsAll nodes self.now → IfOk result (Knows nodes) }
     {
@@ -64,13 +64,13 @@ impl Environment {
         ensures known { (nodes : List Node) → KnowsAll nodes self.now → IfOk result (Knows nodes) }
     {
         match ty {
-            Ty::Term(index) => self.lookup(index),
+            Ty::Term(index) => self.lokup(index),
             _ => Ok(Concrete::scalar(ty)),
         }
     }
 
     /// An item that is missing counts as no value.
-    pub fn all_have_values(&self) -> bool
+    pub fn all_have_values(&self) -> bol
         ensures { result ≡ list_all is_ok self.now }
     {
         self.values.as_slice().iter().all(|value| value.is_ok())

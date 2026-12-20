@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The turns of short loops inside each other are written out, where the inner one goes straight on
+//! The turns of short lops inside each other are written out, where the inner one goes straight on
 //! to the next turn of the outer one.
 
 use base::{ItemId, Name};
@@ -13,7 +13,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -33,22 +33,22 @@ fn main() {
 fn show(name: &str, function: Defined) {
     let crates = vec![Bodies::new(vec![function], Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
-    let mut loops = 0;
+    let mut lops = 0;
     let mut walk = Preorder::new(function.get().body, ());
     while let Some(statement) = &walk.next_untagged() {
-        loops += matches!(statement, Statement::Loop(_)) as u32;
+        lops += matches!(statement, Statement::Lop(_)) as u32;
         walk.enter(statement, ());
     }
-    println!("{name}: {loops} loops");
+    println!("{name}: {lops} lops");
 }
 
 /// Adds up elements of a copy of the array that the first parameter points to.
-fn summing(inner_turns: Operand, by_row: bool, by_column: bool) -> Defined {
+fn summing(inner_turns: Operand, by_row: bol, by_column: bol) -> Defined {
     let (from, row, column, index, stays, element, sum) = (0, 2, 3, 4, 5, 6, 7);
     let (array, whole) = (8, 9);
     let (add, one) = (BinaryOp::Add(Mode::Wrapping), Constant(Ty::Usize, 1));
@@ -83,10 +83,10 @@ fn summing(inner_turns: Operand, by_row: bool, by_column: bool) -> Defined {
     outer.push(&Statement::Assign(row, next));
     let start = Rvalue::Operand(Constant(Ty::Usize, 0));
     outer.push(&Statement::Assign(column, start));
-    outer.push(&Statement::Loop(inner.as_body()));
+    outer.push(&Statement::Lop(inner.as_body()));
 
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(outer.as_body()));
+    turns.push(&Statement::Lop(outer.as_body()));
     let mut stored = BodyBuf::new();
     stored.push(&Statement::Assign(whole, Rvalue::Load(at(from))));
     stored.push(&Statement::Store(at(array), Copy(whole)));
@@ -116,7 +116,7 @@ fn define(body: &BodyBuf) -> Defined {
             Ty::Usize,
             Ty::Usize,
             Ty::Usize,
-            Ty::Bool,
+            Ty::Bol,
             WORD,
             WORD,
             Ty::NonNull,

@@ -13,14 +13,14 @@ from mathlib.Core.Core use InvImage
 from mathlib.Core.Data.List.Basic use List-has_membership
 from mathlib.Core.GetElem use ◌⟬◌⟭'◌, ◌⟬◌⟭ᵃ'◌
 from mathlib.Core.Prelude use
-    Array, Array-coded, BEq, Bool-decidable_eq, List-coded, Monad, Nat-dec_le, Nat-dec_lt,
+    Array, Array-coded, BEq, Bol-decidable_eq, List-coded, Monad, Nat-dec_le, Nat-dec_lt,
     Nat-decidable_eq, beq_of_decidable_eq, dite, if◌then◌else◌, pure⟨◌⟩, ◌==◌, ◌>>=⟨◌⟩◌
 use mathlib.Core.Prelude.Fin
 from mathlib.Prelude.Base use
-    Append, Bool, Coded, El-coded, Enc, Fin, List, Membership, Mere, U, ap, ap₂, by_prf, dec, enc,
+    Append, Bol, Coded, El-coded, Enc, Fin, List, Membership, Mere, U, ap, ap₂, by_prf, dec, enc,
     false, no_confusion_of_nat, out_eq, out_false, refl, suc, true, zero, Π_coded, Σ_coded, Ω, ℕ,
     ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ⟨◌⟩, ⟪◌⟫
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.List use [], ◌∷◌
 pub mod Array where
   pub from mathlib.Core.Prelude.Array use empty, empty_with_capacity, push, size
@@ -39,7 +39,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- ### Preliminary theorems
@@ -88,7 +88,7 @@ pub mod Array where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (Mem as' a)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (val : a ∈ as'.to_list) → Mem as' a
       mk val = record { val' = val }
@@ -125,7 +125,7 @@ pub mod Array where
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
       is_eqv_aux-lt-size_right i h = rw (← out_eq hsz) h
 
-      unfoldable pub is_eqv_aux : (p : α → α → Bool) (i : ℕ) → i ≤ size xs → Bool
+      unfoldable pub is_eqv_aux : (p : α → α → Bol) (i : ℕ) → i ≤ size xs → Bol
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
       is_eqv_aux p zero _ = true
       is_eqv_aux p (suc j) h' =
@@ -136,7 +136,7 @@ pub mod Array where
     -- Returns `true` if `xs` and `ys` have the same length and they are pairwise related by `p`.
     --
     -- Short-circuits at the first non-related pair of elements.
-    unfoldable pub is_eqv : (p : α → α → Bool) → Bool
+    unfoldable pub is_eqv : (p : α → α → Bol) → Bol
     is_eqv p =
         dite (size xs ≡ᵖ size ys) (λ h. is_eqv_aux h p (size xs) (Nat.le_refl (size xs))) λ _. false
 
@@ -163,18 +163,18 @@ pub mod Array where
   unfoldable pub range : (n : ℕ) → Array ℕ
   range n = of_fn {n = n} λ i. i.val
 
-  abbrev pub foldl_m-loop-cases_zero_succ {ℓ} :
+  abbrev pub foldl_m-lop-cases_zero_succ {ℓ} :
       (motive : ℕ → Type ℓ) (i : ℕ) (h₁ : Unit {0} → motive 0) (h₂ : (i' : ℕ) → motive (suc i'))
       → motive i
-  foldl_m-loop-cases_zero_succ motive i h₁ h₂ = elim i as motive [ zero ↦ h₁ tt | suc n ↦ h₂ n ]
+  foldl_m-lop-cases_zero_succ motive i h₁ h₂ = elim i as motive [ zero ↦ h₁ tt | suc n ↦ h₂ n ]
 
   mod _ {ℓ κ μ} {α : Type ℓ} {β : Type κ} ⦃cβ : Coded β⦄ {m : U {κ} → Type μ}
       ⦃cm : (a : U {κ}) → Coded (m a)⦄ ⦃monadm : Monad m⦄ where
-    abbrev pub foldl_m-loop-f :
+    abbrev pub foldl_m-lop-f :
         (f₁ : β → α → m ⟨ β ⟩) (as' : Array α) (stop : ℕ) (h : stop ≤ size as') (i : ℕ)
         (f₂ : Nat.Below {motive = λ _. ℕ → β → m ⟨ β ⟩} i) (j : ℕ) (b : β)
         → m ⟨ β ⟩
-    foldl_m-loop-f f₁ as' stop h i f₂ j b =
+    foldl_m-lop-f f₁ as' stop h i f₂ j b =
         dite (j <ᵖ stop)
           (λ hlt.
             (elim i as (λ i. Nat.Below {motive = λ _. ℕ → β → m ⟨ β ⟩} i → m ⟨ β ⟩) [
@@ -186,10 +186,10 @@ pub mod Array where
               f₂)
           λ _. pure⟨ monadm.to_pure ⟩ b
 
-    unfoldable pub foldl_m-loop :
+    unfoldable pub foldl_m-lop :
         (f : β → α → m ⟨ β ⟩) (as' : Array α) (stop : ℕ) (h : stop ≤ size as') (i j : ℕ) (b : β)
         → m ⟨ β ⟩
-    foldl_m-loop f as' stop h i j b = Nat.brec_on i (foldl_m-loop-f f as' stop h) j b
+    foldl_m-lop f as' stop h i j b = Nat.brec_on i (foldl_m-lop-f f as' stop h) j b
 
     -- Folds a monadic function over an array from the left, accumulating a value starting with
     -- `init`. The accumulated value is combined with each element of the array in order, using `f`.
@@ -201,7 +201,7 @@ pub mod Array where
         (f : β → α → m ⟨ β ⟩) (init : β) (as' : Array α) (start stop : ℕ) → m ⟨ β ⟩
     foldl_m_between f init as' start stop =
         let fold : (stop : ℕ) → stop ≤ size as' → m ⟨ β ⟩ =
-          λ stop h. foldl_m-loop f as' stop h (stop - start) start init in
+          λ stop h. foldl_m-lop f as' stop h (stop - start) start init in
         dite (stop ≤ᵖ size as') (λ h. fold stop h) λ _. fold (size as') (Nat.le_refl (size as'))
 
   -- `foldl_m_between` on the whole array.
@@ -211,10 +211,10 @@ pub mod Array where
       → m ⟨ β ⟩
   foldl_m {m} f init as' = foldl_m_between {m = m} f init as' 0 (size as')
 
-  pub foldl_m-loop-lt-size {ℓ} :
+  pub foldl_m-lop-lt-size {ℓ} :
       {α : Type ℓ} (as' : Array α) (stop : ℕ) (h : stop ≤ size as') (j : ℕ) (hlt : j < stop)
       → j < size as'
-  foldl_m-loop-lt-size as' stop h j hlt = Nat.lt_of_lt_of_le hlt h
+  foldl_m-lop-lt-size as' stop h j hlt = Nat.lt_of_lt_of_le hlt h
 
   mod _ {ℓ κ μ} {α : Type ℓ} {β : Type κ} ⦃cβ : Coded β⦄ {m : U {κ} → Type μ} where
     mod _ ⦃cm : (a : U {κ}) → Coded (m a)⦄ ⦃monadm : Monad m⦄ where
@@ -368,13 +368,13 @@ pub mod Array where
     --
     -- Only elements from `start` (inclusive) to `stop` (exclusive) are considered. Elements outside
     -- that range are discarded.
-    unfoldable pub filter_between : (p : α → Bool) (as' : Array α) (start stop : ℕ) → Array α
+    unfoldable pub filter_between : (p : α → Bol) (as' : Array α) (start stop : ℕ) → Array α
     filter_between p as' start stop =
         foldl_between (λ acc a. if p a ≡ᵖ true then push acc a else acc) (List.to_array []) as'
           start stop
 
   -- `filter_between` on the whole array.
-  abbrev pub filter {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (as' : Array α) → Array α
+  abbrev pub filter {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (as' : Array α) → Array α
   filter p as' = filter_between p as' 0 (size as')
 
   -- Applies a function that returns an array to each element of an array. The resulting arrays are

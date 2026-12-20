@@ -11,7 +11,7 @@ ghost { from Rattle.mir_optimizer.specs.Propagating.Facts use Has, facts_of };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Folding use word_width };
 ghost {
   from Rattle.mir_optimizer.specs.Propagating.Knowledge use
-    AreIndices, AreIndicesIn, FillsWith, FoldsIn, FoldsInLanes, IsBuiltOf, IsIn, IsSized, room, seen
+    AreIndices, AreIndicesIn, FillsWith, FoldsIn, FoldsInLanes, IsBuiltOf, IsIn, IsSized, rom, seen
 };
 ghost {
   from Rattle.mir_optimizer.specs.Propagating.Propagation use
@@ -21,7 +21,7 @@ ghost { from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, NamesOn
 ghost { from Rattle.mir_optimizer.specs.Traversal.Taming use StaysTame };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow, Knows, count_of };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Walking use IsLanewise, Wrote };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLanguage.Syntax use from_array, shuffle_by, skip, vector, ◌⨾◌ };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleMirOptimizer.Operands use EachBy };
@@ -41,11 +41,11 @@ use crate::writer::Writer;
 use mir::{List, Local, Operand, Rvalue, Statement, Ty, VectorOp};
 
 impl Propagator {
-    pub(super) fn from_array(&mut self, target: Local, array: Operand, out: &mut Writer) -> bool
+    pub(super) fn from_array(&mut self, target: Local, array: Operand, out: &mut Writer) -> bol
         requires ready { IsReady self.old }
         requires names {
             NamesOnly
-              (below (room self.old.knowledge))
+              (below (rom self.old.knowledge))
               (vector target (from_array (operand_of array)))
         }
         ensures learns {
@@ -85,10 +85,10 @@ impl Propagator {
         second: Operand,
         indices: Operand,
         out: &mut Writer,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.old }
         requires names {
-            NamesOnly (below (room self.old.knowledge)) (
+            NamesOnly (below (rom self.old.knowledge)) (
               vector target
                 (shuffle_by (operand_of first) (operand_of second) (operand_of indices)))
         }
@@ -135,10 +135,10 @@ impl Propagator {
         operation: VectorOp<'_>,
         terms: &Terms<'_>,
         out: &mut Writer,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.old }
         requires names {
-            NamesOnly (below (room self.old.knowledge)) (vector target (vector_op_of operation))
+            NamesOnly (below (rom self.old.knowledge)) (vector target (vector_op_of operation))
         }
         requires tame { IsLanewise (vector_op_of operation) }
         requires typed { PropagatorIn (count_of terms.now) self.old }
@@ -185,7 +185,7 @@ fn lanes_given(
 ) -> Option<Table<Operand>>
     requires sized { IsSized known.now }
     requires names {
-        All (IsAllowed (below (room known.now))) (vector_operands (vector_op_of operation.now))
+        All (IsAllowed (below (rom known.now))) (vector_operands (vector_op_of operation.now))
     }
     requires typed { IsTypeBelow (count_of terms.now) ty }
     ensures {
@@ -207,7 +207,7 @@ fn lanes_given(
 
 fn folded(known: &Knowledge, rvalue: &Rvalue<'_>, count: u32) -> Option<Table<Operand>>
     requires sized { IsSized known.now }
-    requires names { All (IsAllowed (below (room known.now))) (operands_of (rvalue_of rvalue.now)) }
+    requires names { All (IsAllowed (below (rom known.now))) (operands_of (rvalue_of rvalue.now)) }
     ensures {
         IfSome result
           λ it. (length it ≡ count) × FoldsInLanes (seen known.now) (rvalue_of rvalue.now) it
@@ -222,7 +222,7 @@ fn folded(known: &Knowledge, rvalue: &Rvalue<'_>, count: u32) -> Option<Table<Op
 
 fn folded_in(known: &Knowledge, rvalue: &Rvalue<'_>, lane: u32) -> Option<Operand>
     requires sized { IsSized known.now }
-    requires names { All (IsAllowed (below (room known.now))) (operands_of (rvalue_of rvalue.now)) }
+    requires names { All (IsAllowed (below (rom known.now))) (operands_of (rvalue_of rvalue.now)) }
     ensures { IfSome result (FoldsIn (seen known.now) (rvalue_of rvalue.now) lane) }
 {
     match rvalue {
@@ -241,7 +241,7 @@ fn folded_in(known: &Knowledge, rvalue: &Rvalue<'_>, lane: u32) -> Option<Operan
 
 fn in_lane(known: &Knowledge, operand: Operand, lane: u32) -> Option<Operand>
     requires sized { IsSized known.now }
-    requires names { Has (room known.now) operand }
+    requires names { Has (rom known.now) operand }
     ensures { IfSome result λ it. IsIn (seen known.now) lane (operand_of operand) (operand_of it) }
 {
     let value = known.value(operand);
@@ -311,7 +311,7 @@ fn number_of(operand: Operand) -> Option<u32>
     }
 }
 
-fn is_whole(ty: Ty) -> bool
+fn is_whole(ty: Ty) -> bol
     ensures { result ≡ is_whole (ty_of ty) }
 {
     matches!(ty, Ty::Int(_) | Ty::Usize | Ty::Isize)

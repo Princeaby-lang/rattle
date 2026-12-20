@@ -38,16 +38,16 @@
 //===----------------------------------------------------------------------===//
 // Modified by Anthropic, 2026-12-14
 
-//! Cube roots, and the roots of sums of squares.
+//! Cube rots, and the rots of sums of squares.
 
 use super::common::signed;
 use super::double::{from_bits, to_bits};
 use super::exact::{Real, product, sum};
 use super::tables::cube::cube_row;
-use crate::intrinsics::choose_bits;
+use crate::intrinsics::chose_bits;
 use crate::num::MaybeNan;
 
-/// The cube root of the normal float above 0 that has these bits, times 2^(bias - 682), is
+/// The cube rot of the normal float above 0 that has these bits, times 2^(bias - 682), is
 /// `start * cbrt(1 + gap)`. This gives `(start, gap)`, and the gap is below 1/64 in size.
 #[inline]
 fn cube_parts(bits: u64, bias: u64) -> (Real, Real)
@@ -56,15 +56,15 @@ fn cube_parts(bits: u64, bias: u64) -> (Real, Real)
 {
     // The exponent's own bias of 1023 is 3 * 341, so 1 starts a round of the table.
     let part = bits >> 47;
-    let (root, inverse) = cube_row(part);
+    let (rot, inverse) = cube_row(part);
     let significand = from_bits(bits % (1 << 52) + (1023 << 52));
     (
-        root * from_bits((part / 96 + bias) * (1 << 52)),
+        rot * from_bits((part / 96 + bias) * (1 << 52)),
         significand.mul_add(inverse, -1.0),
     )
 }
 
-/// The root that `cube_parts` describes, with the sign of `x`.
+/// The rot that `cube_parts` describes, with the sign of `x`.
 #[inline]
 fn normal_cbrt(x: f64, bits: u64, bias: u64) -> Real
     requires { bias < 1024 }
@@ -84,32 +84,32 @@ fn normal_cbrt(x: f64, bits: u64, bias: u64) -> Real
     (start * gap).mul_add(series, start)
 }
 
-/// The root of the rounded sum of the squares, and what its own square lacks. A call would slow a dev build.
-macro_rules! root_and_rest {
+/// The rot of the rounded sum of the squares, and what its own square lacks. A call would slow a dev build.
+macro_rules! rot_and_rest {
     ($long:ident, $short:ident) => {{
         let (long_square, long_error) = product($long, $long);
         let (short_square, short_error) = product($short, $short);
         let (squares, error) = sum(long_square, short_square);
-        let root = squares.sqrt();
-        let rest = root.mul_add(-root, squares) + (error + long_error + short_error);
-        (root, rest)
+        let rot = squares.sqrt();
+        let rest = rot.mul_add(-rot, squares) + (error + long_error + short_error);
+        (rot, rest)
     }};
 }
 
 #[inline(always)]
-pub(super) fn root_and_rest(long: Real, short: Real) -> (Real, Real)
-    ensures { result ≡ specs.power_model.root_and_rest long short }
+pub(super) fn rot_and_rest(long: Real, short: Real) -> (Real, Real)
+    ensures { result ≡ specs.power_model.rot_and_rest long short }
 {
-    root_and_rest!(long, short)
+    rot_and_rest!(long, short)
 }
 
-/// It mends that root by a step of Newton's method.
+/// It mends that rot by a step of Newton's method.
 #[inline]
 fn diagonal(long: Real, short: Real) -> Real
     ensures { result ≡ specs.power_model.diagonal long short }
 {
-    let (root, rest) = root_and_rest!(long, short);
-    rest.mul_add(MaybeNan::new(0.5) / root, root)
+    let (rot, rest) = rot_and_rest!(long, short);
+    rest.mul_add(MaybeNan::new(0.5) / rot, rot)
 }
 
 /// A factor of 2^700 brings the squares in range. An infinity hides a NaN.
@@ -135,10 +135,10 @@ impl f64 {
     {
         let size = self.abs();
         if size >= f64::MIN_POSITIVE && size <= f64::MAX {
-            choose_bits(normal_cbrt(self, size.to_bits(), 682))
+            chose_bits(normal_cbrt(self, size.to_bits(), 682))
         } else if size > 0.0 && size <= f64::MAX {
-            // The cube root of 2^54 is 2^18.
-            choose_bits(normal_cbrt(
+            // The cube rot of 2^54 is 2^18.
+            chose_bits(normal_cbrt(
                 self,
                 to_bits(MaybeNan::new(size) * 18014398509481984.0),
                 664,
@@ -156,7 +156,7 @@ impl f64 {
         let (x, y) = (MaybeNan::new(self.abs()), MaybeNan::new(other.abs()));
         let (long, short) = if x > y { (x, y) } else { (y, x) };
         // From 2^-300 to 2^300, the squares are in range.
-        choose_bits(if long > 4.909093465297727e-91 && long < 2.037035976334486e90 {
+        chose_bits(if long > 4.909093465297727e-91 && long < 2.037035976334486e90 {
             diagonal(long, short)
         } else {
             scaled_diagonal(long, short)

@@ -13,35 +13,35 @@ from RattleLanguage.Layout use
     layout_within, scalar_layout, shape_by, shape_from
 from RattleLanguage.Layout.Rules use arrangement_of
 from RattleLanguage.Layout.Scalars use
-    Niche, bool_layout, if_outside, in_niche, int_layout, is_byte, maybe_uninit_layout, niche,
+    Niche, bol_layout, if_outside, in_niche, int_layout, is_byte, maybe_uninit_layout, niche,
     no_niche, pointer_layout, restricted, unit_layout
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, decode_fields, elements, encode_fields,
     encode_variant, field_niche, field_range, index_of_tag, is_number, read_variant, tag_of_variant,
     tags_differ, variant_of_tag, with_tag
 from RattleLanguage.Options use all, any, bind, only_if, pair_up, traverse
-from RattleLanguage.Proofs.Bytes use
+from RattleLanguage.Profs.Bytes use
     Agree, overwrite_inside, overwrite_outside, read_written_number, read_written_provenance,
     same_number
-from RattleLanguage.Proofs.Floats use float_reads_back, maybe_nan_reads_back
-from RattleLanguage.Proofs.Options use
+from RattleLanguage.Profs.Floats use float_reads_back, maybe_nan_reads_back
+from RattleLanguage.Profs.Options use
     All, all_at, bind_found, index_in_bounds, only_if_found, traverse_found
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Usable.Checks use
     all_clear_of, are_apart, are_ascending, field_fits, holds_the_niche, holds_the_tags,
     is_recognized, is_usable, niches_of, same_range, variant_fits
-from RattleLanguage.Proofs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-lt
-from RattleLanguage.Syntax use IntTy, Repr, Ty, bool, int, non_null, raw_pointer, u8, unit
+from RattleLanguage.Profs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-lt
+from RattleLanguage.Syntax use IntTy, Repr, Ty, bol, int, non_null, raw_pointer, u8, unit
 from RattleLanguage.Target use PointerSize, Target, bits32, bits64, max_type_size, word_bytes
 from RattleLanguage.Types use
     Concrete, Declarations, array_of, compare_concrete, instance_of, maybe_uninit_of, same_type,
     scalar, simd_of, variants_of
 from RattleLanguage.Value use
-    Byte, Value, Values, aggregate, any_bytes, bool, eqb_IntTy, fits, from_bits, int, next_value,
+    Byte, Value, Values, aggregate, any_bytes, bol, eqb_IntTy, fits, from_bits, int, next_value,
     no_provenance, no_values, ptr, to_bits, unit, width
-from native.Bool use eqb, eqb-eq-true_iff, leb, ltb
+from native.Bol use eqb, eqb-eq-true_iff, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -64,7 +64,7 @@ mod _ (target : Target) where
   pub record Sound (layout : Layout) : Type 0 where
     pub round_trip : (value : Value) → RoundTrip layout value
 
-  pub both_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+  pub both_true : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
   both_true a b = grind_qf
 
   pub read_at_zero : (size : ℕ) (bytes : Bytes)
@@ -85,7 +85,7 @@ mod _ (target : Target) where
             | no _ ↦ λ found. absurd (none-ne-some bytes found)
           ]
 
-  guarded_bytes : (condition : Bool) (size : ℕ) (expected encoded bytes : Bytes)
+  guarded_bytes : (condition : Bol) (size : ℕ) (expected encoded bytes : Bytes)
       → only_if condition expected ≡ some encoded
       → Agree size bytes encoded
       → (condition ≡ true) × Agree size bytes expected
@@ -97,25 +97,25 @@ mod _ (target : Target) where
   unit_round_trip unit = λ _ _ _ _ _. (refl, (0, refl, refl))
   unit_round_trip _ = λ _ encoded _ encodes. absurd (none-ne-some encoded encodes)
 
-  bool_round_trip : (value : Value) → RoundTrip (bool_layout target) value
-  bool_round_trip (bool b) = λ nans encoded bytes encodes agree.
+  bol_round_trip : (value : Value) → RoundTrip (bol_layout target) value
+  bol_round_trip (bol b) = λ nans encoded bytes encodes agree.
       let n : ℕ = cond b 1 0 in
       let (_, same) =
         guarded_bytes true 1 (number_bytes target.endianness 1 n no_provenance) encoded bytes
           encodes agree in
       let is_read =
         read_written_number target.endianness 1 n no_provenance bytes (valid b).0 same in
-      (ap (λ o. bind o λ m. only_if (ltb m 2) (Value.bool (eqb m 1))) is_read ∙ (valid b).1, (n,
+      (ap (λ o. bind o λ m. only_if (ltb m 2) (Value.bol (eqb m 1))) is_read ∙ (valid b).1, (n,
         read_at_zero 1 bytes ∙ is_read, (valid b).2))
     where
-      valid : (c : Bool)
+      valid : (c : Bol)
           → let m : ℕ = cond c 1 0 in
             (m < 256)
-            × (only_if (ltb m 2) (Value.bool (eqb m 1)) ≡ some (bool c))
-            × (in_niche (bool_layout target).niche m ≡ false)
+            × (only_if (ltb m 2) (Value.bol (eqb m 1)) ≡ some (bol c))
+            × (in_niche (bol_layout target).niche m ≡ false)
       valid true = (omega, refl, refl)
       valid false = (omega, refl, refl)
-  bool_round_trip _ = λ _ encoded _ encodes. absurd (none-ne-some encoded encodes)
+  bol_round_trip _ = λ _ encoded _ encodes. absurd (none-ne-some encoded encodes)
 
   pub whole_bytes : (ty : IntTy) → 2 ^ width ty ≡ 256 ^ (width ty / 8)
   whole_bytes u8 = refl
@@ -140,7 +140,7 @@ mod _ (target : Target) where
       → 0 < word_bytes target
       → lowest ≤ 256 ^ word_bytes target
       → (value : Value) → RoundTrip (pointer_layout target lowest) value
-  pointer_round_trip lowest not_empty has_room (ptr p) = λ nans encoded bytes encodes agree.
+  pointer_round_trip lowest not_empty has_rom (ptr p) = λ nans encoded bytes encodes agree.
       let size = word_bytes target in
       let (typed, same) =
         guarded_bytes (leb lowest p.address && ltb p.address (256 ^ size)) size
@@ -154,7 +154,7 @@ mod _ (target : Target) where
       (rw (is_read, high_enough,
           read_written_provenance target.endianness size p.address p.provenance bytes not_empty
             same),
-        (p.address, read_at_zero size bytes ∙ is_read, grind_qf only (high_enough, has_room)))
+        (p.address, read_at_zero size bytes ∙ is_read, grind_qf only (high_enough, has_rom)))
   pointer_round_trip _ _ _ _ = λ _ encoded _ encodes. absurd (none-ne-some encoded encodes)
 
   pub has_bytes : (size : PointerSize)
@@ -165,8 +165,8 @@ mod _ (target : Target) where
 
   pointer_sound : (lowest : ℕ) → lowest ≤ 1 → Sound (pointer_layout target lowest)
   pointer_sound lowest low =
-      let (not_empty, has_room) = has_bytes target.pointer_size in
-      record { round_trip = pointer_round_trip lowest not_empty (omega only (low, has_room)) }
+      let (not_empty, has_rom) = has_bytes target.pointer_size in
+      record { round_trip = pointer_round_trip lowest not_empty (omega only (low, has_rom)) }
 
   abbrev SoundIfAny : Option Layout → Type 0
   SoundIfAny (some layout) = Sound layout
@@ -174,7 +174,7 @@ mod _ (target : Target) where
 
   scalar_sound : (ty : Ty) → SoundIfAny (scalar_layout target ty)
   scalar_sound unit = record { round_trip = unit_round_trip }
-  scalar_sound bool = record { round_trip = bool_round_trip }
+  scalar_sound bol = record { round_trip = bol_round_trip }
   scalar_sound (int ty) = record { round_trip = int_round_trip ty }
   scalar_sound (Ty.float format) = record {
     round_trip = λ value nans encoded bytes encodes agree.
@@ -247,7 +247,7 @@ mod _ (target : Target) where
           (n, also_read, grind_qf only outside));
   }
 
-  hidden_sound : (hides : Bool) (found : Option Layout)
+  hidden_sound : (hides : Bol) (found : Option Layout)
       → SoundIfAny found
       → SoundIfAny
           (bind found λ layout. some (record layout { niche = cond hides no_niche layout.niche }))
@@ -313,7 +313,7 @@ mod _ (target : Target) where
       let (first, rest) = both_true (all_clear_of (field_range field) fields) _ checked in
       (λ i. covered_outside (field_range field) fields i first, apart_if_checked fields rest)
 
-  pub apart_either_way : (fields : List Field) (b : Bool)
+  pub apart_either_way : (fields : List Field) (b : Bol)
       → are_ascending 0 fields ≡ b
       → b || are_apart fields ≡ true
       → Apart fields
@@ -364,7 +364,7 @@ mod _ (target : Target) where
       (rw (head.0, tail.0), (field_avoids field bytes head.1, tail.1))
   fields_round_trip nans _ _ encoded _ _ _ encodes _ = absurd (none-ne-some encoded encodes)
 
-  pub any_found : {A : Type 0} (P : A → Type 0) (test : A → Bool) (list : List A)
+  pub any_found : {A : Type 0} (P : A → Type 0) (test : A → Bol) (list : List A)
       → All P list
       → any test list ≡ true
       → (a : A) × P a × (test a ≡ true)
@@ -398,7 +398,7 @@ mod _ (target : Target) where
       → in_range outer m || in_range outer n ≡ false
       → in_range inner m || in_range inner n ≡ false
   still_outside inner outer m n within outside =
-      let neither : (a b : Bool) → a || b ≡ false → (a ≡ false) × (b ≡ false) =
+      let neither : (a b : Bol) → a || b ≡ false → (a ≡ false) × (b ≡ false) =
         λ a b it. (grind_qf only it, grind_qf only it) in
       let (first, second) = neither (in_range outer m) (in_range outer n) outside in
       λ j. outside_both inner outer m within first j || outside_both inner outer n within second j
@@ -414,28 +414,28 @@ mod _ (target : Target) where
   no_such_tag gap n first (some m ∷ rest) otherwise outside inside =
       let (this, others) = both_true (in_niche gap m) _ inside in
       let differs =
-        (native.Bool.eqb-eq-false_iff m n).1
+        (native.Bol.eqb-eq-false_iff m n).1
           λ same. false≢true (sym outside ∙ ap (in_niche gap) (sym same) ∙ this) in
       rw differs (no_such_tag gap n (first + 1) rest otherwise outside others)
 
-  pub record GoodVariant (shape : Shape) (variant : ℕ) (fields : List Field) : Type 0 where
+  pub record GodVariant (shape : Shape) (variant : ℕ) (fields : List Field) : Type 0 where
     pub inside : (i : ℕ) → Covered fields i → i < shape.size
     pub apart : Apart fields
     pub recognized : is_recognized shape variant fields (tag_of_variant shape variant) ≡ true
 
   -- What the round trip needs of a shape. A struct or an enum has it by being usable.
-  pub record GoodShape (shape : Shape) : Type 0 where
+  pub record GodShape (shape : Shape) : Type 0 where
     pub tag_inside : end_of shape.tag ≤ shape.size
     pub variant : (index : ℕ) (fields : List Field)
         → get_elem? shape.variants index ≡ some fields
-        → GoodVariant shape index fields
+        → GodVariant shape index fields
 
-  pub usable_is_good : (shape : Shape) → is_usable shape ≡ true → GoodShape shape
-  usable_is_good shape usable = record {
+  pub usable_is_god : (shape : Shape) → is_usable shape ≡ true → GodShape shape
+  usable_is_god shape usable = record {
     tag_inside = grind_qf only usable;
     variant = λ index fields found.
         let each =
-          native.Bool.of_all_below (length shape.variants) (variant_fits shape)
+          native.Bol.of_all_below (length shape.variants) (variant_fits shape)
             (grind_qf only usable) index (index_in_bounds shape.variants index fields found) in
         let own : all (field_fits shape) fields
               && (are_ascending 0 fields || are_apart fields)
@@ -472,18 +472,18 @@ mod _ (target : Target) where
   array_recognized layout (suc count) =
       let holds = holds_the_niche (array_shape layout (suc count)) in
       let first : holds (field_niche (record { offset = 0; layout = layout })) ≡ true = grind_qf in
-      let second : (a b c : Bool) → b ≡ true → a || (b || c) ≡ true =
+      let second : (a b c : Bol) → b ≡ true → a || (b || c) ≡ true =
         λ a b c it. grind_qf only it in
       second (holds no_niche) _
         (any holds (map field_niche (elements layout (0 + layout.size) count))) first
 
-  pub array_is_good : (layout : Layout) (count align : ℕ)
-      → GoodShape (record (array_shape layout count) { align = align })
-  array_is_good layout count align = record {
+  pub array_is_god : (layout : Layout) (count align : ℕ)
+      → GodShape (record (array_shape layout count) { align = align })
+  array_is_god layout count align = record {
     tag_inside = omega;
     variant = elim [
       | zero ↦ λ fields found.
-          subst (GoodVariant (record (array_shape layout count) { align = align }) 0)
+          subst (GodVariant (record (array_shape layout count) { align = align }) 0)
             (some-injective (elements layout 0 count) fields found)
             (record {
               inside = λ i covered. omega only (elements_inside layout 0 count i covered);
@@ -496,15 +496,15 @@ mod _ (target : Target) where
   }
 
   mod _ (ty : Concrete) (shape : Shape) (all_sound : All AllSound shape.variants)
-      (good : GoodShape shape) where
+      (god : GodShape shape) where
     abbrev number_at : Bytes → Range → Option ℕ
     number_at bytes r = read_number target.endianness r.size (from_offset r.start bytes)
 
     mod _ (variant : ℕ) (fields : List Field)
         (is_variant : get_elem? shape.variants variant ≡ some fields) (values : Values) (nans : ℕ)
         (plain bytes : Bytes) (encodes : encode_fields nans fields values ≡ some plain) where
-      this_variant : GoodVariant shape variant fields
-      this_variant = good.variant variant fields is_variant
+      this_variant : GodVariant shape variant fields
+      this_variant = god.variant variant fields is_variant
 
       fields_decode :
           ((i : ℕ) → Covered fields i → i < shape.size → bytes i ≡ plain i)
@@ -563,7 +563,7 @@ mod _ (target : Target) where
             read_written_number target.endianness shape.tag.size n no_provenance
               (from_offset shape.tag.start bytes) (grind_qf only recognized)
               λ i inside.
-                same (shape.tag.start + i) (omega only (inside, good.tag_inside))
+                same (shape.tag.start + i) (omega only (inside, god.tag_inside))
                 ∙ overwrite_inside shape.tag number plain i inside in
           (decodes,
             ap (λ o. bind o (variant_of_tag shape)) is_read
@@ -589,7 +589,7 @@ mod _ (target : Target) where
         let (decodes, reads, avoids) =
           variant_round_trip variant fields is_variant values nans plain bytes is_plain
             (tag_of_variant shape variant) encoded
-            (good.variant variant fields is_variant).recognized finished agree in
+            (god.variant variant fields is_variant).recognized finished agree in
         (rw (reads, is_variant, decodes, is_own), avoids)
     aggregate_round_trip _ = λ _ encoded _ encodes. absurd (none-ne-some encoded encodes)
 
@@ -624,30 +624,30 @@ mod _ (Holds : Layout → Type 0) where
       (each : (ty : Concrete) (layout : Layout)
         → field_layout ty ≡ some layout
         → Holds layout) where
-    abbrev pub IsGood : Shape → Type 0
-    IsGood shape = GoodShape declarations.target shape × All OfFields shape.variants
+    abbrev pub IsGod : Shape → Type 0
+    IsGod shape = GodShape declarations.target shape × All OfFields shape.variants
 
-    pub shape_is_good :
+    pub shape_is_god :
         GivesProper field_layout
         → (ty : Concrete) (shape : Shape) → shape_by declarations field_layout ty ≡ some shape
-        → IsGood shape
-    shape_is_good _ (array_of element count) shape found =
+        → IsGod shape
+    shape_is_god _ (array_of element count) shape found =
         let (layout, has, same) =
           bind_found (field_layout element) (λ l. some (array_shape l count)) found in
-        subst IsGood (some-injective (array_shape layout count) shape same)
-          (array_is_good declarations.target layout count layout.align,
+        subst IsGod (some-injective (array_shape layout count) shape same)
+          (array_is_god declarations.target layout count layout.align,
             (of_elements layout 0 count (each element layout has), tt))
-    shape_is_good _ (simd_of lane count) shape found =
+    shape_is_god _ (simd_of lane count) shape found =
         let aligned = λ (l : Layout). record (array_shape l count) { align = count * l.size } in
         let (layout, checked, same) =
           bind_found (bind (only_if (is_vector lane count) lane) field_layout)
             (λ l. some (aligned l)) found in
         let (element, _, has) =
           bind_found (only_if (is_vector lane count) lane) field_layout checked in
-        subst IsGood (some-injective (aligned layout) shape same)
-          (array_is_good declarations.target layout count (count * layout.size),
+        subst IsGod (some-injective (aligned layout) shape same)
+          (array_is_god declarations.target layout count (count * layout.size),
             (of_elements layout 0 count (each element layout has), tt))
-    shape_is_good proper (instance_of id arguments) shape found =
+    shape_is_god proper (instance_of id arguments) shape found =
         let declared = variants_of declarations (instance_of id arguments) in
         let finish = λ (repr : Repr) (types : List (List Concrete)).
           bind (traverse (traverse field_layout) types) (arrange declarations repr types) in
@@ -664,14 +664,14 @@ mod _ (Holds : Layout → Type 0) where
             (tags_differ it.tags
               && is_supported declarations.target definition.repr types (shape_from it variants))
             (shape_from it variants) chosen in
-        subst IsGood same
-          (usable_is_good declarations.target (shape_from it variants) (
+        subst IsGod same
+          (usable_is_god declarations.target (shape_from it variants) (
               ap is_usable same
               ∙ instance_is_usable declarations field_layout proper id arguments shape found),
             of_variants it.offsets variants (
               traverse_found (All Holds) (traverse field_layout)
                 (traverse_found Holds field_layout each) types variants laid_out))
-    shape_is_good _ _ shape found = absurd (none-ne-some shape found)
+    shape_is_god _ _ shape found = absurd (none-ne-some shape found)
 
 mod _ (declarations : Declarations) where
   composite_sound : (field_layout : Concrete → Option Layout)
@@ -692,11 +692,11 @@ mod _ (declarations : Declarations) where
           let (own, has, small) =
             bind_found (shape_by declarations field_layout ty) (if_small declarations) is_shape in
           let same = (only_if_found (leb own.size (max_type_size target)) own small).1 in
-          let (good, all_sound) =
-            shape_is_good (Sound target) declarations field_layout
+          let (god, all_sound) =
+            shape_is_god (Sound target) declarations field_layout
               (λ field _ found. subst (SoundIfAny target) found (fields_sound field)) proper ty
               shape (has ∙ ap {B = Option Shape} some same) in
-          record { round_trip = aggregate_round_trip target ty shape all_sound good }
+          record { round_trip = aggregate_round_trip target ty shape all_sound god }
 
   sound_within : (depth : ℕ) (ty : Concrete)
       → SoundIfAny declarations.target (layout_within declarations depth ty)

@@ -32,7 +32,7 @@ from Rattle.to_mid.specs.Internal.Control.Overlays use
     AreGone, AreSafe, IsSpot, LendsSpot, Overlays, Spares, StartsAt, beside, built, copied,
     extracted, start_of
 from Rattle.to_mid.specs.Internal.Control.Usages use
-    IsUsage, WritesNoRoot, WritesNoneLent, lent_in, place_is_read, statement_for
+    IsUsage, WritesNoRot, WritesNoneLent, lent_in, place_is_read, statement_for
 from Rattle.to_mid.specs.Internal.Control.Walking use IsWalking, Walks, WalksLeaf
 from Rattle.to_mid.specs.Internal.Slots use
     is_hidden_in, is_lent_in, is_shared_in, is_special_in, is_unread
@@ -58,21 +58,21 @@ from RattleDenotation.Denotation use Flow, reserving, run_statement
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use Call, Op, for_tables
 from RattleDenotation.Tables use late_method
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IfSome
 from RattleTables.Table use IsIn
 from RattleTrees.Node use ◌⊕◌
 from RattleTrees.Tree use Tree
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], map, ◌++◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-closed_whole : (is_open : ℕ → Bool) (statement : Mir.Statement)
+closed_whole : (is_open : ℕ → Bol) (statement : Mir.Statement)
     → reads_are_closed is_open statement ≡ true
     → ((local : ℕ) → target_of statement ≡ some local → is_open local ≡ false)
     → statement_is_closed is_open statement ≡ true
@@ -80,7 +80,7 @@ closed_whole _ (Mir.assign local _) reads target = grind_qf only (reads, target 
 closed_whole _ (Mir.call local _ _) reads target = grind_qf only (reads, target local refl)
 closed_whole _ _ reads _ = reads
 
-target_is_closed : (is_open : ℕ → Bool) (statement : Mir.Statement) (local : ℕ)
+target_is_closed : (is_open : ℕ → Bol) (statement : Mir.Statement) (local : ℕ)
     → statement_is_closed is_open statement ≡ true
     → target_of statement ≡ some local
     → is_open local ≡ false
@@ -112,7 +112,7 @@ IsTarget pass statement after None =
 -- It reads no local whose spot has lost its value.
 abbrev pub ReadsHeld : Lowering → Mir.Statement → Type 0
 ReadsHeld pass statement =
-    (is_gone : ℕ → Bool)
+    (is_gone : ℕ → Bol)
     → ((local : ℕ)
         → is_gone local ≡ true
         → (is_shared_in (fixed pass) local ≡ true) × AreOfOthers (loans_in pass) local)
@@ -141,7 +141,7 @@ never_built :
     → ¬ (rvalue ≡ Mir.construct ty variant fields)
 never_built _ _ _ _ _ reads is_it = rw is_it at reads
 
--- What the checks say of where a load or a store through a root writes.
+-- What the checks say of where a load or a store through a rot writes.
 abbrev pub IsCleared :
     Lowering → (lent : Loans) → Spot → prelude-Option Spot → Mir.Statement → Type 0
 IsCleared pass _ _ target (Mir.assign _ _) =
@@ -173,7 +173,7 @@ mod _ (pass : Lowering) (statement : Mir.Statement) (after : Loans) where
   is_aimed None _ _ _ _ = tt
 
   mod _ {it : Run} (over : Overlays it (fixed pass)) (are_own : AreBuffers (loans_in pass))
-      (all : Loans) (among : AreAmong (loans_in pass) all) (passed : ℕ → Bool) where
+      (all : Loans) (among : AreAmong (loans_in pass) all) (passed : ℕ → Bol) where
     abbrev scope : Scope
     scope = lending (scope_of pass) all
 
@@ -229,7 +229,7 @@ mod _ (pass : Lowering) (statement : Mir.Statement) (after : Loans) where
               rw same (spot_is_shared (fixed pass) spot is_spot,
                 λ loan listed named. cc only (rw named at (loan_is_found _ loan listed), gone))))
       where
-        alike : (is_gone : ℕ → Bool)
+        alike : (is_gone : ℕ → Bol)
             → is_gone spot.local ≡ true
             → (own : Mir.Statement) → target_of own ≡ some spot.local
             → reads_are_closed is_gone own ≡ true
@@ -263,7 +263,7 @@ mod _ (pass : Lowering) (statement : Mir.Statement) (after : Loans) where
         holds None = refl
 
     admits : {graph : Graph} (target : prelude-Option Spot)
-        → ((is_gone : ℕ → Bool) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
+        → ((is_gone : ℕ → Bol) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
         → statement_is_closed (is_unread (fixed pass)) statement ≡ true
         → WritesNoneLent pass statement
         → IsTarget pass statement after target
@@ -540,7 +540,7 @@ mod _ (old kept start ended last : Lowering) (frame : Shared) (statement : Mir.S
     (writable : IfSome target (MayTake old))
     (are_kept : AreAmong (loans_in kept) (loans_in old) × AreHidden (loans_in kept))
     (is_target : IsTarget (record old { loans = kept.loans }) statement own target)
-    (passed : ℕ → Bool)
+    (passed : ℕ → Bol)
     (are_lent : AreAmong lent (loans_in old) × AreCarried (fixed old) passed lent)
     (passing : IsPassing (record old { loans = kept.loans }) passed target)
     (rejoined : loans_in last ≡ own ++ more) where
@@ -672,7 +672,7 @@ mod _ (old kept start ended last : Lowering) (frame : Shared) (statement : Mir.S
             finds
 
   pub is_admitted :
-      ((is_gone : ℕ → Bool) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
+      ((is_gone : ℕ → Bol) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
       → statement_is_closed (is_unread (fixed old)) statement ≡ true
       → WritesNoneLent old statement
       → (it : Run) (graph : Graph) (over : Overlays it (fixed old)) (walking : IsWalking old frame)
@@ -687,7 +687,7 @@ mod _ (old kept start ended last : Lowering) (frame : Shared) (statement : Mir.S
       record { is_used = used; is_closed = closed; spares = spares }
 
   pub sees_leaf :
-      ((is_gone : ℕ → Bool) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
+      ((is_gone : ℕ → Bol) → AreGone pass is_gone → reads_are_closed is_gone statement ≡ true)
       → statement_is_closed (is_unread (fixed old)) statement ≡ true
       → WritesNoneLent old statement
       → (loans_in start ≡ lent) × (more ≡ lent) × (is_loud statement ≡ true → AreHidden lent)
@@ -711,17 +711,17 @@ mod _ (old kept start ended last : Lowering) (frame : Shared) (usage : Usage)
     (writable : IfSome target (MayTake old))
     (are_kept : AreAmong (loans_in kept) (loans_in old) × AreHidden (loans_in kept))
     (is_target : IsTarget (record old { loans = kept.loans }) (statement_for usage) own target)
-    (passed : ℕ → Bool)
+    (passed : ℕ → Bol)
     (are_lent : AreAmong lent (loans_in old) × AreCarried (fixed old) passed lent)
     (passing : IsPassing (record old { loans = kept.loans }) passed target)
     (rejoined : loans_in last ≡ own ++ more) where
   pub sees_usage :
       IsUsage old usage
-      → ((is_gone : ℕ → Bool)
+      → ((is_gone : ℕ → Bol)
           → AreGone (record old { loans = kept.loans }) is_gone
           → place_is_read is_gone usage ≡ true)
       → statement_is_closed (is_unread (fixed old)) (statement_for usage) ≡ true
-      → WritesNoRoot old (statement_for usage)
+      → WritesNoRot old (statement_for usage)
       → loans_in start ≡ []
       → UsesLent (record old { loans = start.loans }) ended lent more (statement_for usage)
       → WalksLeaf old (record ended { loans = last.loans }) frame frame (statement_for usage)
@@ -756,7 +756,7 @@ mod _ (old kept start ended last : Lowering) (frame : Shared) (usage : Usage)
                   local source rvalue is_it only
                   (grind_qf only (is_read, plain local (rw is_it refl))) is_target)
     where
-      reads : (one : Usage) (is_gone : ℕ → Bool)
+      reads : (one : Usage) (is_gone : ℕ → Bol)
           → place_is_read is_gone one ≡ true
           → is_gone (lent_in one) ≡ false
           → reads_are_closed is_gone (statement_for one) ≡ true

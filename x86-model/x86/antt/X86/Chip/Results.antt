@@ -21,12 +21,12 @@ use X86.Config.ChipResult.ChipResult.{
   bf16InfinityInvalid, bf16ScaleKeepsNan, bf8SparesInfinity, biasSkipsDenormal, biasesAdjacent,
   bitTest, blsi, blsmsk, blsr, bsf, bsr, bswap16, bzhi, controlMove, cos, daa, das, div, exp2m1,
   extrq, failedRandom, hf8SparesInfinity, idiv, imul, insertq, leafBeyond, log2, log2p1, logic,
-  longShld, longShrd, looseFunctions, lzcnt, modeChange, mul, pairedCos, pairedSin, rcl, rcp, rcp14,
+  longShld, longShrd, loseFunctions, lzcnt, modeChange, mul, pairedCos, pairedSin, rcl, rcp, rcp14,
   rcpBf16, rcr, realVerw, remainderStep, rol, rolImm, ror, rorImm, rsqrt, rsqrt14, rsqrtBf16, sar,
   shl, shld, shr, shrd, sin, tan, tileSumKeepsDenormal, tzcnt,
 }
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, eqBool, eqNat, false, modNat, mulBits, mulNat, none, some,
+  Bol, Nat, Option, [], addBits, addNat, eqBol, eqNat, false, modNat, mulBits, mulNat, none, some,
   subBits, subNat, true, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Control.{Flags, Flags-ofBits, Flags-toBits}
@@ -43,7 +43,7 @@ unfoldable pub cleared : (f : Flags) → Flags
 cleared f = record (Flags-ofBits (0 # 64)) { df = f.df }
 
 -- Bit `i` counted from the top.
-unfoldable pub top : {n : Nat} (x : Bits n) (i : Nat) → Bool
+unfoldable pub top : {n : Nat} (x : Bits n) (i : Nat) → Bol
 top {n} x i = Bits.bit x (n - 1 - i)
 
 -- A 16-bit shift by more than 16 goes on from the fill into `next`.
@@ -108,7 +108,7 @@ module _ {n : Nat} (f : Flags) (a b : Bits n) (k : Nat) where
 
 -- OF comes from the last step of a shift. A double shift takes CF, and SHLD also OF, from the
 -- shift without the fill.
-module _ {n : Nat} (scanKeeps : Bool) (f : Flags) (a b : Bits n) (k : Nat) where
+module _ {n : Nat} (scanKeeps : Bol) (f : Flags) (a b : Bits n) (k : Nat) where
   unfoldable pub amdFlags : ChipResult → Flags
   amdFlags mul = f
   amdFlags imul = f
@@ -230,7 +230,7 @@ Chip-undefinedResult chip width x u = elim u as (λ _. Option Nat) [
   | hf8SparesInfinity ↦ none
   | biasesAdjacent ↦ none
   | biasSkipsDenormal ↦ none
-  | looseFunctions ↦ some 0
+  | loseFunctions ↦ some 0
   | logic ↦ some (Bits.toNat (Flags-toBits (flags chip x u)))
   | mul ↦ some (Bits.toNat (Flags-toBits (flags chip x u)))
   | imul ↦ some (Bits.toNat (Flags-toBits (flags chip x u)))

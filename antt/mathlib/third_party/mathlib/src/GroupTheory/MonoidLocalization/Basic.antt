@@ -40,7 +40,7 @@
 -- up to isomorphism, and reason about things that satisfy the predicate.
 --
 -- The infimum form of the localization congruence relation is chosen as 'canonical' here, since it
--- shortens some proofs.
+-- shortens some profs.
 --
 -- To reason about the localization as a quotient type, use `Localization.mk-eq-monoid_of-mk'` and
 -- associated lemmas. These show the quotient map `Localization.mk : M → S → Localization S` equals
@@ -100,12 +100,12 @@ from mathlib.Algebra.Group.Monoid use
     AddCommMonoid-to_add_monoid, AddMonoid, AddZero-to_add, AddZero-to_zero, CancelCommMonoid,
     CancelCommMonoid-to_cancel_monoid, CancelCommMonoid-to_comm_monoid,
     CancelMonoid-to_is_cancel_mul, CommMonoid, CommMonoid-to_comm_semigroup, CommMonoid-to_monoid,
-    HasUniqueDiv, HasUniqueRoots, Monoid, Monoid-to_mul_one_class, Monoid-to_semigroup,
+    HasUniqueDiv, HasUniqueRots, Monoid, Monoid-to_mul_one_class, Monoid-to_semigroup,
     MulOne-to_mul, MulOne-to_one, NSMul-to_smul, add-zero, is_dedekind_finite_add_monoid,
     is_dedekind_finite_monoid, mul-one, nsmul_right_Injective, one-mul, pow-succ,
     pow_left_Injective, succ-nsmul, zero-add, zero-nsmul
 use mathlib.Algebra.Group.Monoid.HasUniqueDiv
-use mathlib.Algebra.Group.Monoid.HasUniqueRoots
+use mathlib.Algebra.Group.Monoid.HasUniqueRots
 from mathlib.Algebra.Group.Nat.Defs use Nat-add_comm_monoid
 from mathlib.Algebra.Group.Prod use Prod-add_zero_class, Prod-mul_one_class
 from mathlib.Algebra.Group.Semigroup use
@@ -292,7 +292,7 @@ mod Units where
   pub from mathlib.Algebra.Group.Units.Defs.Units use inv-mul-eq_iff_eq-mul
   unfoldable pub from mathlib.Algebra.Group.Units.Hom.Units use lift_right
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use id
   pub from mathlib.Prelude.Base use mere
 
@@ -319,7 +319,7 @@ pub mod AddSubmonoid where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsLocalizationMap S f)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (map_add_units : (y : ↥ S) → IsAddUnit (f y.0))
@@ -408,7 +408,7 @@ pub mod Submonoid where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsLocalizationMap S f)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (map_units : (y : ↥ S) → IsUnit (f y.0))
@@ -1561,7 +1561,7 @@ pub mod Submonoid where
       -- Given a localization map `f : M →* N`, a section function sending `z : N` to some
       -- `(x, y) : M × S` such that `f x * (f y) ⁻¹ ≡ z`.
       unfoldable pub sec : (z : N) → M × ↥ S
-      sec z = Classical.choose (enc (surj f z))
+      sec z = Classical.chose (enc (surj f z))
 
 pub mod AddSubmonoid where
   pub mod LocalizationMap where
@@ -1570,12 +1570,12 @@ pub mod AddSubmonoid where
       -- Given a localization map `f : M →+ N`, a section function sending `z : N`
       -- to some `(x, y) : M × S` such that `f x - f y ≡ z`.
       unfoldable pub sec : (f : LocalizationMap S N) (z : N) → M × ↥ S
-      sec f z = Classical.choose (enc (surj f z))
+      sec f z = Classical.chose (enc (surj f z))
 
       pub sec_spec : {f : LocalizationMap S N} (z : N) → z + ⟦ f ⟧ (sec f z).1.0 ≡ ⟦ f ⟧ (sec f z).0
       unfolding sec
       sec_spec {f} z =
-          out_eq (Classical.choose_spec (in_exists (∥∥₁_map (surj f z) λ (x, h). (x, in_eq h))))
+          out_eq (Classical.chose_spec (in_exists (∥∥₁_map (surj f z) λ (x, h). (x, in_eq h))))
 
 pub mod Submonoid where
   pub mod LocalizationMap where
@@ -1584,7 +1584,7 @@ pub mod Submonoid where
       pub sec_spec : z * ⟦ f ⟧ (sec f z).1.0 ≡ ⟦ f ⟧ (sec f z).0
       unfolding sec
       sec_spec =
-          out_eq (Classical.choose_spec (in_exists (∥∥₁_map (surj f z) λ (x, h). (x, in_eq h))))
+          out_eq (Classical.chose_spec (in_exists (∥∥₁_map (surj f z) λ (x, h). (x, in_eq h))))
 
       pub sec_spec' : ⟦ f ⟧ (sec f z).0 ≡ ⟦ f ⟧ (sec f z).1.0 * z
       sec_spec' =
@@ -2585,9 +2585,9 @@ pub mod Localization where
     mk-eq-mk_iffᵖ {a} {c} {b} {d} = eqv (mk-eq-mk_iff {a = a} {c = c} {b = b} {d = d})
 
     -- The localization of a torsion-free monoid is torsion-free.
-    instance pub has_unique_roots :
-        ⦃urM : HasUniqueRoots M⦄ {S : Submonoid M} → HasUniqueRoots (Localization S)
-    has_unique_roots {S} = HasUniqueRoots.mk λ n hn. Injective.fold λ x y e.
+    instance pub has_unique_rots :
+        ⦃urM : HasUniqueRots M⦄ {S : Submonoid M} → HasUniqueRots (Localization S)
+    has_unique_rots {S} = HasUniqueRots.mk λ n hn. Injective.fold λ x y e.
         out_eq (induction_on₂ {p = λ x y. El (x ^ n ≡ᵖ y ^ n →ᵖ x ≡ᵖ y)} x y (stp n hn) ⬝ in_eq e)
       where
         pw : (c x p y q : M) (k : ℕ)
@@ -2615,7 +2615,7 @@ pub mod Localization where
             → (a b : M × ↥ S) → El (mk a.0 a.1 ^ n ≡ᵖ mk b.0 b.1 ^ n →ᵖ mk a.0 a.1 ≡ᵖ mk b.0 b.1)
         stp n hn a b = in_all λ h. in_eq (inj n hn a b (out_eq h))
 
-pub from Localization use has_unique_roots as Localization-has_unique_roots
+pub from Localization use has_unique_rots as Localization-has_unique_rots
 
 pub mod AddLocalization where
   mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄ where
@@ -2788,14 +2788,14 @@ pub mod AddSubmonoid where
 pub mod Submonoid where
   pub mod IsLocalizationMap where
     pub id {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ (S : Submonoid G)
-        → IsLocalizationMap S Root.id
+        → IsLocalizationMap S Rot.id
     unfolding DFunLike.coe
     id {G} S = (iff_Bijective {f = MulHom.id G}).1 Bijective.id
 
 pub mod AddSubmonoid where
   pub mod IsLocalizationMap where
     pub id {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : AddCommGroup G⦄ (S : AddSubmonoid G)
-        → IsLocalizationMap S Root.id
+        → IsLocalizationMap S Rot.id
     unfolding DFunLike.coe
     id {G} S = (iff_Bijective {f = AddHom.id G}).1 Bijective.id
 

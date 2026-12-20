@@ -52,7 +52,7 @@ pub struct Bound {
     pub val: Val,
     pub name: Name,
     /// a pattern has given the name
-    pub named: bool,
+    pub named: bol,
     /// the binder for which it stands
     pub like: Option<X>,
 }
@@ -124,7 +124,7 @@ impl Judge<'_, '_, '_> {
 
     /// Of the outermost eliminator in `t`: what stands in the method of `c`, under these binders; none: any.
     pub fn method_of(&self, mut t: T, c: ConId, binders: &[Option<X>]) -> Option<T> {
-        let args = loop {
+        let args = lop {
             t = match self.read(t) {
                 E::Lam(.., inner) | E::Let(.., inner) => inner,
                 E::App(f, args) if matches!(self.read(f), E::At(..)) => break args,
@@ -232,7 +232,7 @@ impl Judge<'_, '_, '_> {
         self.app(elim, args)
     }
 
-    pub fn computes(&self, head: &ElimHead<K>, sort: u32) -> bool {
+    pub fn computes(&self, head: &ElimHead<K>, sort: u32) -> bol {
         sort == head.sort.1 || head.siblings.iter().any(|it| it.0.1 == sort)
     }
 

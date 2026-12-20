@@ -58,7 +58,7 @@ pub(crate) fn place(pass: &Lowering<'_>, pointer: Local) -> Option<Spot>
     *pass.ceding.get(pointer as usize)?
 }
 
-pub(super) fn is_taken(pass: &Lowering<'_>, target: Option<Spot>) -> bool
+pub(super) fn is_taken(pass: &Lowering<'_>, target: Option<Spot>) -> bol
     ensures { IsFalse result → IfSome target (IsBesideCeded pass.now) }
 {
     let Some(target) = target else {
@@ -72,7 +72,7 @@ pub(super) fn is_taken(pass: &Lowering<'_>, target: Option<Spot>) -> bool
     false
 }
 
-fn is_clear(pass: &Lowering<'_>, target: Spot, pointer: Local) -> bool
+fn is_clear(pass: &Lowering<'_>, target: Spot, pointer: Local) -> bol
     ensures { IsTrue result → IsClearOf pass.now target pointer }
 {
     match place(pass, pointer) {
@@ -81,14 +81,14 @@ fn is_clear(pass: &Lowering<'_>, target: Spot, pointer: Local) -> bool
     }
 }
 
-fn misses(pass: &Lowering<'_>, target: Spot, taken: Spot) -> bool
+fn misses(pass: &Lowering<'_>, target: Spot, taken: Spot) -> bol
     ensures { IsTrue result → Misses pass.now target taken }
 {
     let end = taken.start as u64 + taken.size as u64;
     match target.base {
         Base::Area => {
-            let room = (target.size as u64 + 7) / 8 * 8;
-            target.start as u64 + room <= taken.start as u64 || end <= target.start as u64
+            let rom = (target.size as u64 + 7) / 8 * 8;
+            target.start as u64 + rom <= taken.start as u64 || end <= target.start as u64
         }
         Base::Reg { .. } => end <= pass.out.depth as u64,
     }
@@ -117,7 +117,7 @@ pub(crate) fn offer(
     }
 }
 
-fn is_placed(spot: Spot, wanted: Spot, size: u64, depth: u32) -> bool
+fn is_placed(spot: Spot, wanted: Spot, size: u64, depth: u32) -> bol
     ensures {
         IsTrue result
         → ((spot.base ≡ Base.Area) × (0 < size) × (size ≡ spot.size))
@@ -136,7 +136,7 @@ fn is_placed(spot: Spot, wanted: Spot, size: u64, depth: u32) -> bool
         && spot.start as u64 <= MAX_OFFSET as u64
 }
 
-pub(super) fn has_own_loan(pass: &Lowering<'_>, local: Local) -> bool
+pub(super) fn has_own_loan(pass: &Lowering<'_>, local: Local) -> bol
     ensures { IsTrue result → IsIn (own_loan local) (loans_in pass.now) }
 {
     match loans::find(&pass.loans, local) {
@@ -145,7 +145,7 @@ pub(super) fn has_own_loan(pass: &Lowering<'_>, local: Local) -> bool
     }
 }
 
-/// It stands for the first statement too.
+/// It stands for the first statement to.
 pub(crate) fn take<level l>(pass: &mut Lowering<'_>, pointer: Local, spot: Spot)
 where
     l >= 1,
@@ -174,7 +174,7 @@ fn beside(pass: &Lowering<'_>, taken: Spot) -> Vec<Loan>
     kept
 }
 
-fn lies_beside(pass: &Lowering<'_>, local: Local, taken: Spot) -> bool
+fn lies_beside(pass: &Lowering<'_>, local: Local, taken: Spot) -> bol
     ensures { IsTrue result → LiesBeside pass.now taken local }
 {
     match find(pass, local) {

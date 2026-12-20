@@ -15,18 +15,18 @@ from RattleLanguage.Layout.Scalars use
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, decode_fields, read_variant, tags_differ, variant_of_tag
 from RattleLanguage.Options use bind, pair_up, traverse
-from RattleLanguage.Proofs.Layout use Covered, GoodShape, shape_is_good
-from RattleLanguage.Proofs.Options use Finds, bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Layouts use is_proper_within
+from RattleLanguage.Profs.Layout use Covered, GodShape, shape_is_god
+from RattleLanguage.Profs.Options use Finds, bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Layouts use is_proper_within
 from RattleLanguage.Syntax use IntTy, Repr, Ty, u8
 from RattleLanguage.Target use Target, address_space, max_type_size
 from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, array_of, instance_of, maybe_uninit_of, scalar, simd_of,
     variants_of
 from RattleLanguage.Value use Value, Values, aggregate, from_bits, int, next_value, no_values, width
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?
-from std.Bool use cond, false≢true, true, ◌&&◌
+from std.Bol use cond, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -84,18 +84,18 @@ mod _ (target : Target) where
       }
 
   one_integer : (own : Concrete) (shape : Shape) (ty : IntTy) (offset : ℕ)
-      → GoodShape target shape
+      → GodShape target shape
       → shape.size ≡ width ty / 8
       → shape.variants ≡ [ [ record { offset = offset; layout = int_layout target ty } ] ]
       → IsNumber (aggregate_layout target own shape)
-  one_integer own shape ty offset good full only bytes value found =
+  one_integer own shape ty offset god full only bytes value found =
       let it = decoded own shape bytes value found in
       let field : Field = record { offset = offset; layout = int_layout target ty } in
       let is_field =
         sole [ field ] it.fields it.variant
           (ap (λ l. get_elem? l it.variant) (sym only) ∙ it.has_fields) in
       let inside =
-        (good.variant it.variant it.fields it.has_fields).inside (offset + width ty / 8 - 1) (
+        (god.variant it.variant it.fields it.has_fields).inside (offset + width ty / 8 - 1) (
           subst (λ l. Covered target l (offset + width ty / 8 - 1)) is_field
             (inl (grind_qf only (not_empty ty)))) in
       let at_start : 0 ≡ offset = omega only (inside, full, not_empty ty) in
@@ -160,7 +160,7 @@ mod _ (declarations : Declarations) where
         is_shape = same;
         supported =
             ap (is_supported declarations.target definition.repr types) (sym same)
-            ∙ (RattleLanguage.Proofs.Layout.both_true declarations.target (tags_differ own.tags) _
+            ∙ (RattleLanguage.Profs.Layout.both_true declarations.target (tags_differ own.tags) _
                 passes).1;
       }
 
@@ -176,10 +176,10 @@ mod _ (declarations : Declarations) where
       → traverse (traverse (layout_within declarations depth)) types ≡ some variants
       → shape_from (arrangement_of declarations.target repr (map (map extent_of) variants)) variants
         ≡ shape
-      → GoodShape declarations.target shape
+      → GodShape declarations.target shape
       → IsNumber declarations.target (aggregate_layout declarations.target own shape)
   restricts_a_number own repr shape _ variants [ [ scalar (Ty.int ty) ] ] (suc _) allowed laid_out
-        is_shape good =
+        is_shape god =
       let target = declarations.target in
       let layout = int_layout target ty in
       let case = case_of repr 0 [ extent_of layout ] in
@@ -189,7 +189,7 @@ mod _ (declarations : Declarations) where
       ] in
       let (slot, placed) = one_slot case.order (plan.start case) (extent_of layout) in
       let same = some-injective {A = List (List Layout)} [ [ layout ] ] variants laid_out in
-      one_integer target own shape ty slot.offset good (grind_qf only allowed) (
+      one_integer target own shape ty slot.offset god (grind_qf only allowed) (
         (λ i. (sym is_shape i).variants)
         ∙ ap (λ it. (shape_from (arrangement_of target repr (map (map extent_of) it)) it).variants)
             (sym same)
@@ -284,7 +284,7 @@ mod _ (declarations : Declarations) where
               restricts_a_number ty it.repr shape bounds it.variants it.types depth
                 (ap (can_restrict it.types shape.size) (sym valid) ∙ allowed) it.laid_out
                 it.is_shape
-                (shape_is_good (λ _. Unit) declarations (layout_within declarations depth)
+                (shape_is_god (λ _. Unit) declarations (layout_within declarations depth)
                   (λ _ _ _. tt) (is_proper_within declarations depth) ty shape has).0))
             (of_composite ty (some plain) found)
 

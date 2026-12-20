@@ -17,22 +17,22 @@ from RattleLanguage.Syntax use
     BinaryOp, BulkOp, Intrinsic, Ordering, Ty, can_fetch, i8, u32, u64, u8
 from RattleLanguage.Target use big_endian
 from RattleLanguage.Types use Concrete, Environment, array_of, instance_of, scalar
-from RattleLanguage.Value use Pointer, Value, bool, byte, has_nan, int, no_provenance, ptr, uninit
+from RattleLanguage.Value use Pointer, Value, bol, byte, has_nan, int, no_provenance, ptr, uninit
 from RattlePruning.Names use in_intrinsic, in_type
-from RattlePruning.Proofs.Code.Contexts use layouts_agree, same_has_type, type_layouts_agree
-from RattlePruning.Proofs.Code.Encoding use decodes, encodes, scalar_layout_is_live
-from RattlePruning.Proofs.Code.Operands use callee_is_live, to_values_is_live
-from RattlePruning.Proofs.Code.Operators use binary_is_live, funnel_is_live, wide_is_live
-from RattlePruning.Proofs.Code.Types use concrete_is_live, definitions_agree
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Contexts use layouts_agree, same_has_type, type_layouts_agree
+from RattlePruning.Profs.Code.Encoding use decodes, encodes, scalar_layout_is_live
+from RattlePruning.Profs.Code.Operands use callee_is_live, to_values_is_live
+from RattlePruning.Profs.Code.Operators use binary_is_live, funnel_is_live, wide_is_live
+from RattlePruning.Profs.Code.Types use concrete_is_live, definitions_agree
+from RattlePruning.Profs.Live use
     Agree, Every, IfSome, LiveAction, LiveBytes, LiveLayout, LiveNames, LivePointer, LiveTerms,
     LiveType, LiveValue, Scene, new_context, old, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_cond, agree_none, agree_only_if, agree_some, every_head, every_left,
     every_repeat, every_right, every_tail, whatever
 from RattleTrees.Node use ret
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -115,7 +115,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
       agree_bind _ _ _ _ (definitions_agree scene id live.0) λ _ _. agree_only_if _ _ _ refl live
   structs_agree _ _ = agree_none
 
-  either : (test : Bool) (a b : Value)
+  either : (test : Bol) (a b : Value)
       → LiveValue scene a
       → LiveValue scene b
       → LiveValue scene (cond test a b)
@@ -156,7 +156,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
       agree_bind _ _ _ _ (funnel_is_live scene true operands) λ _ it. agree_some _ it
   intrinsics_agree Mir.funnel_shr operands _ _ =
       agree_bind _ _ _ _ (funnel_is_live scene false operands) λ _ it. agree_some _ it
-  intrinsics_agree (Intrinsic.select ty) [ bool test, a, b ] names live =
+  intrinsics_agree (Intrinsic.select ty) [ bol test, a, b ] names live =
       agree_cond _ _ _ _ _ _ (λ i. typed a ty names i && typed b ty names i)
         (agree_some _ (either test a b (second live) (second (every_tail live)))) agree_none
   intrinsics_agree (Intrinsic.repeat ty) [ value ] names live =
@@ -183,7 +183,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   intrinsics_agree (Mir.black_box ty) [ value ] names live =
       agree_cond _ _ _ _ _ _ (typed value ty names) (agree_some _ (every_head live)) agree_none
   intrinsics_agree Mir.prefetch [ ptr _ ] _ _ = agree_some _ tt
-  intrinsics_agree Mir.spin_loop [] _ _ = agree_some _ tt
+  intrinsics_agree Mir.spin_lop [] _ _ = agree_some _ tt
   intrinsics_agree Mir.offset [ ptr _, int _ _ ] _ live =
       agree_cond _ _ _ _ _ _ refl (agree_some _ (every_head live)) agree_none
   intrinsics_agree Mir.distance [ ptr _, ptr _ ] _ _ =

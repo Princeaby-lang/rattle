@@ -62,8 +62,8 @@ fn pat_at<'a>(pats: &'a [Arg<Pattern>], path: &[usize]) -> Option<&'a Pattern> {
 /// constructor 'refutable' says a case tree splits on (a data constructor; every
 /// constructor's sub-patterns are searched, a record's is just not itself a split) — or a
 /// literal, which no split here handles (expand gives up on meeting it).
-fn con_paths(pats: &[Arg<Pattern>], limit: usize, refutable: &dyn Fn(&QName) -> bool) -> Vec<Path> {
-    fn go(p: &Pattern, here: &mut Path, refutable: &dyn Fn(&QName) -> bool, out: &mut Vec<Path>) {
+fn con_paths(pats: &[Arg<Pattern>], limit: usize, refutable: &dyn Fn(&QName) -> bol) -> Vec<Path> {
+    fn go(p: &Pattern, here: &mut Path, refutable: &dyn Fn(&QName) -> bol, out: &mut Vec<Path>) {
         match p {
             Pattern::Con(c, ps) => {
                 if refutable(c) {
@@ -87,7 +87,7 @@ fn con_paths(pats: &[Arg<Pattern>], limit: usize, refutable: &dyn Fn(&QName) -> 
 }
 
 /// Replace, in a term standing under 'd' binders above the variable being split, that variable
-/// (index d) by 'con' (a term over the r new field binders, which take its place) and make room
+/// (index d) by 'con' (a term over the r new field binders, which take its place) and make rom
 /// for the fields: indices above d grow by r − 1.
 fn replace(t: &Term, d: usize, r: usize, con: &Rc<Term>) -> Term {
     let widened = db::shift(t, r as isize, d + 1);
@@ -119,7 +119,7 @@ fn map_pat_vars(p: &Pattern, f: &mut dyn FnMut(usize) -> Pattern) -> Pattern {
 /// dot pattern accepts any argument (so a genuine call whose prefix arguments differ from the
 /// clause's only at dotted positions is taken for a self-projection — antt then meets the
 /// name unbound, visibly).
-pub(super) fn arg_is_pat(em: &Emitter<'_>, t: &Term, p: &Pattern, d: usize) -> bool {
+pub(super) fn arg_is_pat(em: &Emitter<'_>, t: &Term, p: &Pattern, d: usize) -> bol {
     match (t, p) {
         (_, Pattern::Dot(_)) => true,
         (Term::Var(i, a), Pattern::Var(x)) => a.is_empty() && *i >= d && i - d == *x,
@@ -140,8 +140,8 @@ pub(super) fn arg_is_pat(em: &Emitter<'_>, t: &Term, p: &Pattern, d: usize) -> b
 impl Emitter<'_> {
     /// Does the clause body call 'q' other than on the clause's own patterns before position
     /// 'p0' (which is how a copattern clause projects the record being defined — not a call)?
-    pub fn calls_self_elsewhere(&self, q: &QName, cl: &Clause, p0: usize) -> bool {
-        fn go(em: &Emitter<'_>, t: &Term, q: &QName, cl: &Clause, p0: usize, d: usize) -> bool {
+    pub fn calls_self_elsewhere(&self, q: &QName, cl: &Clause, p0: usize) -> bol {
+        fn go(em: &Emitter<'_>, t: &Term, q: &QName, cl: &Clause, p0: usize, d: usize) -> bol {
             let args_go =
                 |a: &[Arg<Rc<Term>>], d: usize| a.iter().any(|x| go(em, &x.value, q, cl, p0, d));
             match t {
@@ -179,7 +179,7 @@ impl Emitter<'_> {
     }
 
     /// Is this constructor one a case tree splits on (a data constructor, not a record's)?
-    fn splits(&self, c: &QName) -> bool {
+    fn splits(&self, c: &QName) -> bol {
         self.ctors
             .get(c)
             .is_some_and(|(owner, _)| !self.records.contains_key(owner))
@@ -194,7 +194,7 @@ impl Emitter<'_> {
         // through aliases ('HLevel = ℕ'): a single-clause definition without patterns unfolds
         let mut ty = ty.clone();
         let mut fuel = 4;
-        let (d, args, cons, npars) = loop {
+        let (d, args, cons, npars) = lop {
             let Term::Def(d, args) = &ty else {
                 return None;
             };
@@ -226,7 +226,7 @@ impl Emitter<'_> {
             }
             let mut fields = Vec::new();
             for (k, b) in sig.binders[npars..].iter().enumerate() {
-                // a path constructor (an interval argument) or a constructor over a proof: not
+                // a path constructor (an interval argument) or a constructor over a prof: not
                 // a split this pass makes
                 if super::sig::is_def(&b.ty, super::sig::INTERVAL)
                     || super::sig::is_def(&b.ty, super::sig::ISONE)
@@ -399,10 +399,10 @@ impl Emitter<'_> {
     fn split_position(
         &self,
         rows: &[Clause],
-        copattern: bool,
+        copattern: bol,
         limit: usize,
-        refutable: &dyn Fn(&QName) -> bool,
-    ) -> Option<(Path, bool)> {
+        refutable: &dyn Fn(&QName) -> bol,
+    ) -> Option<(Path, bol)> {
         let drivers = if copattern {
             rows.len()
         } else {
@@ -433,9 +433,9 @@ impl Emitter<'_> {
     fn expand(
         &self,
         rows: Vec<Clause>,
-        copattern: bool,
+        copattern: bol,
         limit: usize,
-        refutable: &dyn Fn(&QName) -> bool,
+        refutable: &dyn Fn(&QName) -> bol,
         depth: usize,
     ) -> Option<Vec<Clause>> {
         if rows.is_empty() || depth > 64 {
@@ -443,7 +443,7 @@ impl Emitter<'_> {
         }
         let Some((path, _)) = self.split_position(&rows, copattern, limit, refutable) else {
             // a leaf: every row agrees with the first wherever the first has a constructor, so
-            // whatever any row matches, the first matches too — the rest are shadowed. A
+            // whatever any row matches, the first matches to — the rest are shadowed. A
             // copattern definition keeps its fields' rows, first-match applying per field to
             // the patterns after the projection (an ordinary row standing first takes the
             // whole case; one standing later is left for decl.rs to report)

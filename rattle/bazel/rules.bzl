@@ -3,7 +3,7 @@
 
 """Rules for the crates that this compiler builds.
 
-Each step is its own action, so no crate waits for another's object or proofs. Compiling reads only the
+Each step is its own action, so no crate waits for another's object or profs. Compiling reads only the
 crate's source and its direct dependencies' interfaces, so an edit stops at the first crate whose
 interfaces stay the same. Proving also reads those dependencies' contracts, and the standard library's.
 
@@ -12,7 +12,7 @@ An unproved binary links the standard library's code at O3, whatever the level o
 A binary gets a dev build, or with `o3 = True` the fastest code (compiler/backend). A proved one is compiled whole,
 by its verdict. In an unproved dev build, each object also reads the generic and inline bodies of every crate below.
 
-NAME.tests is the same crate as a library, with its tests. Building a proved crate proves that too, and every crate below.
+NAME.tests is the same crate as a library, with its tests. Building a proved crate proves that to, and every crate below.
 Building an unproved one proves nothing, and nor does building a library with `--output_groups=code`.
 
 A crate is identified by its target's name alone, so two crates in one program can't share one.
@@ -23,7 +23,7 @@ load(":dev.bzl", "dev_script")
 load(":foreign.bzl", "FOREIGN_ATTRIBUTES", "ForeignInfo", "compile_shims", "foreign_info", "image_library", "link_image")
 load(":limits.bzl", "LIMIT_ATTRIBUTES", "limit_words")
 load(":malloc.bzl", "MALLOC_TUNING")
-load(":proofs.bzl", "PROOF_ATTRIBUTES", "ProofInfo", "crate_name", "crate_words", "if_io_tests", "is_io_harness", "is_library", "prove_and_compile", "prove_crate")
+load(":profs.bzl", "PROOF_ATTRIBUTES", "ProfInfo", "crate_name", "crate_words", "if_io_tests", "is_io_harness", "is_library", "prove_and_compile", "prove_crate")
 
 CrateInfo = provider(
     doc = "A compiled crate.",
@@ -32,7 +32,7 @@ CrateInfo = provider(
         "codegen_interface": "The File of its layouts and inline functions, for its dependents' code.",
         "mir": "A depset of the File of its MIR and those of all the crates below it, for the interpreter.",
         "objects": "A depset of its baseline object File and those of all the crates below it. The library's are at O3.",
-        "unoptimized_objects": "The same, with the library's baseline objects too.",
+        "unoptimized_objects": "The same, with the library's baseline objects to.",
         "bodies": "A depset of the File of its bodies, and those of all the crates below it.",
         "named_interfaces": "A depset of its name with its interface, and those of all the crates below it.",
         "exports": "A depset of the File of its generic and inline bodies, and those of all the crates below it.",
@@ -82,7 +82,7 @@ def _run_source_step(ctx, step, extension, codegen_interfaces = [], other_output
     arguments.add_all(codegen_interfaces, before_each = "--codegen-interface")
     for option, file in other_outputs.items():
         arguments.add(option, file)
-    arguments.add(ctx.file.root)
+    arguments.add(ctx.file.rot)
     return _run_step(ctx, step, extension, arguments, ctx.files.srcs + interfaces + codegen_interfaces, other_outputs.values())
 
 def _for_constants(ctx):
@@ -221,9 +221,9 @@ def _library_impl(ctx):
     if not ctx.attr.proved:
         return common + [DefaultInfo(files = code)]
 
-    # These can't be validations, which Bazel would run for an unproved dependent too.
-    proof = _prove(ctx, is_program = False)
-    return common + [proof, DefaultInfo(files = depset(transitive = [code, proof.checks]))]
+    # These can't be validations, which Bazel would run for an unproved dependent to.
+    prof = _prove(ctx, is_program = False)
+    return common + [prof, DefaultInfo(files = depset(transitive = [code, prof.checks]))]
 
 def _build_whole(ctx, crate):
     """Compiles every crate's bodies in one step, as a verdict would."""
@@ -238,7 +238,7 @@ def _binary_impl(ctx):
 
     crate, listed, checks = _compile(ctx), [], []
     if ctx.attr.proved:
-        checks = ctx.attr.with_tests[ProofInfo].checks
+        checks = ctx.attr.with_tests[ProfInfo].checks
 
         # An IO harness with no test writes no list, so only the plain harness declares one. The two would be equal.
         if ctx.attr.axioms and not is_io_harness(ctx):
@@ -283,17 +283,17 @@ def _check_axioms(ctx):
 
 def _conditional_binary_impl(ctx):
     _check_axioms(ctx)
-    crate, proof, image = ctx.attr.crate[CrateInfo], ctx.attr.crate[ProofInfo], ctx.executable.image
+    crate, prof, image = ctx.attr.crate[CrateInfo], ctx.attr.crate[ProfInfo], ctx.executable.image
     options = ["--image", image.path] + _level_options(ctx) + _runtime_options(ctx)
 
     listed = ctx.actions.declare_file(ctx.label.name + ".verdict.axioms")
-    executable = prove_and_compile(ctx, proof, options, _hints(ctx, crate), [image] + _profile(ctx), [listed])
+    executable = prove_and_compile(ctx, prof, options, _hints(ctx, crate), [image] + _profile(ctx), [listed])
     published = _publish(ctx, executable)
-    return [crate, DefaultInfo(executable = published, files = depset([published, listed])), OutputGroupInfo(_validation = proof.checks)]
+    return [crate, DefaultInfo(executable = published, files = depset([published, listed])), OutputGroupInfo(_validation = prof.checks)]
 
 _STEP_ATTRIBUTES = LIMIT_ATTRIBUTES | {
-    "large": attr.bool(doc = "Its proving steps reserve more memory. Outside the library and the compiler, its theorem also has fewer threads."),
-    "proof_megabytes": attr.int(doc = "The memory that each step of proving reserves, or only the theorem of a large crate, if that needs more than most."),
+    "large": attr.bol(doc = "Its proving steps reserve more memory. Outside the library and the compiler, its theorem also has fewer threads."),
+    "prof_megabytes": attr.int(doc = "The memory that each step of proving reserves, or only the theorem of a large crate, if that needs more than most."),
     "threads": attr.int(doc = "Threads for each step, though proving uses at least 12. Raise it for a large crate.", default = 1),
     # With cfg = "exec", Bazel would build and prove the compiler a second time.
     "_rattle": attr.label(default = "//bazel:rattle", executable = True, cfg = "target"),
@@ -307,28 +307,28 @@ _FUEL = {
 }
 
 _LEVEL = {
-    "baseline": attr.bool(doc = "Whether to use only the baseline generator, for testing the compiler."),
-    "o3": attr.bool(doc = "Whether to run every pass, for a release."),
-    "whole_program": attr.bool(doc = "Whether O3 optimizes all the crates as one."),
+    "baseline": attr.bol(doc = "Whether to use only the baseline generator, for testing the compiler."),
+    "o3": attr.bol(doc = "Whether to run every pass, for a release."),
+    "whole_program": attr.bol(doc = "Whether O3 optimizes all the crates as one."),
 }
 
 _FALLBACK = {
-    "fallback": attr.bool(doc = "Whether O3 or a verdict may try again with fewer optimizations if its first try fails.", default = True),
+    "fallback": attr.bol(doc = "Whether O3 or a verdict may try again with fewer optimizations if its first try fails.", default = True),
     "profile": attr.label(doc = "What ran when it was last measured, which guides O3.", allow_single_file = [".txt"]),
 }
 
 _LINK_ATTRIBUTES = _STEP_ATTRIBUTES | _FUEL | _LEVEL | {"crate": attr.label(providers = [CrateInfo])}
 
 _ATTRIBUTES = _STEP_ATTRIBUTES | _FUEL | FOREIGN_ATTRIBUTES | PROOF_ATTRIBUTES | {
-    "const_eval": attr.bool(doc = "Its constants run another crate's `const fn`, or need the layout of another crate's type."),
+    "const_eval": attr.bol(doc = "Its constants run another crate's `const fn`, or need the layout of another crate's type."),
     "crate_edition": attr.string(doc = "The edition that its `.rs` files were written for. Before 2024, some temporaries end later.", values = ["", "2015", "2018", "2021", "2024"]),
     "crate_env": attr.string_dict(doc = "What `env!` and `option_env!` find."),
     "crate_features": attr.string_list(doc = "The features for `cfg` in its `.rs` files."),
-    "debug_assertions": attr.bool(doc = "Whether its `.rs` files have them.", default = True),
+    "debug_assertions": attr.bol(doc = "Whether its `.rs` files have them.", default = True),
     "deps": attr.label_list(doc = "The crates that it names.", providers = [CrateInfo]),
-    "keeps_tests": attr.bool(doc = "Whether it is another target's NAME.tests."),
-    "proves_on_build": attr.bool(doc = "If False, only a theorem_test or a verdict checks its proofs.", default = True),
-    "root": attr.label(doc = "The file of its root module.", allow_single_file = [".rs", ".rt"], mandatory = True),
+    "keeps_tests": attr.bol(doc = "Whether it is another target's NAME.tests."),
+    "proves_on_build": attr.bol(doc = "If False, only a theorem_test or a verdict checks its profs.", default = True),
+    "rot": attr.label(doc = "The file of its rot module.", allow_single_file = [".rs", ".rt"], mandatory = True),
     "srcs": attr.label_list(doc = "All its source files, and those that they include.", allow_files = True),
     "with_tests": attr.label(doc = "Its NAME.tests, which is proved with it."),
 }
@@ -336,8 +336,8 @@ _ATTRIBUTES = _STEP_ATTRIBUTES | _FUEL | FOREIGN_ATTRIBUTES | PROOF_ATTRIBUTES |
 # The executable's default sizes in bytes. They are strings, since Bazel's integer attributes have 32 bits.
 _RUNTIME_CONFIG = {
     "foreign_stack": attr.string(doc = "How much stack foreign code can count on."),
-    "stack_size": attr.string(doc = "The stack size to use when `ulimit -s` is too large."),
-    "table_space": attr.string(doc = "Room for the tables that generic code builds."),
+    "stack_size": attr.string(doc = "The stack size to use when `ulimit -s` is to large."),
+    "table_space": attr.string(doc = "Rom for the tables that generic code builds."),
 }
 
 _library = rule(implementation = _library_impl, attrs = _ATTRIBUTES)
@@ -371,28 +371,28 @@ _conditional_binary = rule(
     executable = True,
 )
 
-def _root(stem, kwargs):
-    if "root" in kwargs:
-        return kwargs["root"]
+def _rot(stem, kwargs):
+    if "rot" in kwargs:
+        return kwargs["rot"]
 
     found = native.glob([stem + ".rs", stem + ".rt"], allow_empty = True)
     if len(found) > 1:
-        fail("there is both a %s and a %s, so remove one or set `root`" % tuple(found))
+        fail("there is both a %s and a %s, so remove one or set `rot`" % tuple(found))
     return found[0] if found else stem + ".rt"
 
-def _check_proofs_folder():
-    """A review may skip proofs/ and most of lemmas/, so they may hold nothing that a build would run."""
-    others = native.glob(["lemmas/**", "proofs/**"], exclude = ["**/*.antt"], allow_empty = True)
-    others += native.subpackages(include = ["lemmas", "lemmas/**", "proofs", "proofs/**"], allow_empty = True)
+def _check_profs_folder():
+    """A review may skip profs/ and most of lemmas/, so they may hold nothing that a build would run."""
+    others = native.glob(["lemmas/**", "profs/**"], exclude = ["**/*.antt"], allow_empty = True)
+    others += native.subpackages(include = ["lemmas", "lemmas/**", "profs", "profs/**"], allow_empty = True)
     if others:
-        fail("proofs/ and lemmas/ may have only .antt files, and no package, but there is %s" % others[0])
+        fail("profs/ and lemmas/ may have only .antt files, and no package, but there is %s" % others[0])
 
-def _defaults(root, deps, uses_core):
-    _check_proofs_folder()
+def _defaults(rot, deps, uses_core):
+    _check_profs_folder()
     return {
         "deps": ([Label("//library/core")] if uses_core else []) + deps,
-        "proofs": native.glob(["proofs/**/*.antt"], allow_empty = True),
-        "root": root,
+        "profs": native.glob(["profs/**/*.antt"], allow_empty = True),
+        "rot": rot,
         "specs": native.glob(["specs/**/*.antt", "lemmas/**/*.antt"], allow_empty = True),
         "srcs": native.glob(["src/**"], allow_empty = True),
         "visibility": ["//visibility:public"],
@@ -402,7 +402,7 @@ def _export_files(name):
     """NAME_files is the crate's own files, for a test that builds an edited copy."""
     native.filegroup(
         name = name + "_files",
-        srcs = native.glob(["BUILD.bazel", "src/**", "specs/**", "lemmas/**", "proofs/**"], allow_empty = True),
+        srcs = native.glob(["BUILD.bazel", "src/**", "specs/**", "lemmas/**", "profs/**"], allow_empty = True),
         visibility = ["//visibility:public"],
     )
 
@@ -448,7 +448,7 @@ def _sizes(stack_size, table_space, foreign_stack):
     }
 
 def rattle_library(name, deps = [], cc_deps = None, rust_deps = None, uses_core = True, test_deps = [], unproved_tests = [], **kwargs):
-    """A crate that others can depend on, made of its package's src/, specs/, lemmas/ and proofs/.
+    """A crate that others can depend on, made of its package's src/, specs/, lemmas/ and profs/.
 
     A crate with `extern` blocks gives the libraries that define their items, in `cc_deps` or `rust_deps`.
     An empty list is enough for libc, and for a `rust_path` in `std`.
@@ -456,7 +456,7 @@ def rattle_library(name, deps = [], cc_deps = None, rust_deps = None, uses_core 
     `test_deps` has the crates that only its tests name, and `unproved_tests` is like `unproved`, for modules that only tests have.
     """
     _export_files(name)
-    attributes = _defaults(_root("src/lib", kwargs), deps, uses_core) | kwargs
+    attributes = _defaults(_rot("src/lib", kwargs), deps, uses_core) | kwargs
     _add_dev(name, attributes)
     _library(name = name, **_with_tests(name, test_deps, unproved_tests, _with_shims(name, cc_deps, rust_deps, attributes)))
 
@@ -467,11 +467,11 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
 
     With `cc_deps` or `rust_deps`, libc starts it, and its verdict is conditional. `axioms` has the crates, functions or
     modules, as `app::ffi::*`, whose foreign contracts that may assume, and NAME.verdict.axioms lists each one.
-    Any program's `axioms` may also have the logic's, like `Prim.Axiom.lem`, which that file lists too.
+    Any program's `axioms` may also have the logic's, like `Prim.Axiom.lem`, which that file lists to.
     """
     _export_files(name)
     of_logic, foreign = [it for it in axioms if "." in it], [it for it in axioms if "." not in it]
-    attributes = _defaults(_root("src/main", kwargs), deps, True) | kwargs | {"axioms": of_logic}
+    attributes = _defaults(_rot("src/main", kwargs), deps, True) | kwargs | {"axioms": of_logic}
     _add_dev(name, attributes)
     config = _sizes(stack_size, table_space, foreign_stack)
     if cc_deps == None and rust_deps == None:
@@ -480,7 +480,7 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
         _binary(name = name, **(_with_tests(name, test_deps, unproved_tests, attributes) | config))
         return
 
-    if attributes.get("proved", True) != bool(foreign):
+    if attributes.get("proved", True) != bol(foreign):
         fail("%s calls foreign code, so it needs either foreign `axioms` or `proved = False`" % name)
 
     crate = name + ".crate"
@@ -499,7 +499,7 @@ def rattle_binary(name, deps = [], cc_deps = None, rust_deps = None, axioms = []
     image = _identifier(name) + "_image"
     link_image(image, crate, name + ".imports")
     if foreign:
-        proving = _among(attributes, ["large", "logic", "proof_megabytes"])
+        proving = _among(attributes, ["large", "logic", "prof_megabytes"])
         _conditional_binary(name = name, axioms = axioms, crate = crate, fallback = fallback, image = image, profile = profile, **(common | level | config | proving))
     else:
         _hosted_binary(name = name, crate = crate, image = image, **(common | level | config))
@@ -516,16 +516,16 @@ def rattle_join(name, crate, image, stack_size = 0, table_space = 0, foreign_sta
     """Adds a crate's code to an image that links its `rattle_exports`. No verdict covers the result."""
     _hosted_binary(name = name, crate = crate, image = image, tags = tags, **(_sizes(stack_size, table_space, foreign_stack) | kwargs))
 
-def _harness(name, root, with_tests, proofs, attributes):
-    sources = [root, Label("//bazel/harness:protocol.rt")]
-    rattle_binary(name, [with_tests, Label("//library/std")], root = root, srcs = sources, specs = [], proofs = proofs, **attributes)
+def _harness(name, rot, with_tests, profs, attributes):
+    sources = [rot, Label("//bazel/harness:protocol.rt")]
+    rattle_binary(name, [with_tests, Label("//library/std")], rot = rot, srcs = sources, specs = [], profs = profs, **attributes)
 
 def rattle_test(name, crate, **kwargs):
     """Runs a crate's #[test] functions.
 
     NAME_harness is their executable, a `rattle_binary` that takes all but a test's own arguments. It gets a
     verdict, so if a test or the crate is unproved, this has to say `proved = False`. It needs the crate's
-    `processor` and `axioms` too.
+    `processor` and `axioms` to.
     NAME_io_harness is the same, for the tests that have `io` clauses. With none, it may be an empty file.
     """
     label = native.package_relative_label(crate)
@@ -534,6 +534,6 @@ def rattle_test(name, crate, **kwargs):
     own = {key: kwargs.pop(key) for key in ["args", "flaky", "size", "timeout"] if key in kwargs}
     harness, io_harness = _identifier(name) + "_harness", _identifier(name) + "_io_harness"
     _harness(harness, Label("//bazel/harness:plain.rt"), with_tests, [], kwargs)
-    _harness(io_harness, Label("//bazel/harness:with_io.rt"), with_tests, [Label("//bazel/harness:proofs/Lib.antt")], kwargs)
+    _harness(io_harness, Label("//bazel/harness:with_io.rt"), with_tests, [Label("//bazel/harness:profs/Lib.antt")], kwargs)
     tags = {it: None for it in ["runs_program"] + kwargs.get("tags", [])}.keys()
     _crate_test(name = name, crate = with_tests, harness = harness, io_harness = io_harness, tags = tags, **own)

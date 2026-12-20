@@ -30,30 +30,30 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use Value, fits
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, none as None, some, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub sign_of : Ty → Maybe Bool
+abbrev pub sign_of : Ty → Maybe Bol
 sign_of (Ty.Int Written-IntTy.U128) = Some false
 sign_of (Ty.Int Written-IntTy.I128) = Some true
 sign_of _ = None
 
-abbrev pub HasSign : Maybe Bool → Value → Type 0
+abbrev pub HasSign : Maybe Bol → Value → Type 0
 HasSign sign value =
-    (signed : Bool) → sign ≡ Some signed → (n : ℤ) × (value ≡ Value.int (long signed) n)
+    (signed : Bol) → sign ≡ Some signed → (n : ℤ) × (value ≡ Value.int (long signed) n)
 
 abbrev pub IsShort : Concrete → Type 0
-IsShort own = (signed : Bool) → ¬ (own ≡ scalar (Mir.int (long signed)))
+IsShort own = (signed : Bol) → ¬ (own ≡ scalar (Mir.int (long signed)))
 
-abbrev pub is_integer : Form → Bool
+abbrev pub is_integer : Form → Bol
 is_integer Form.Unsigned = true
 is_integer Form.Signed = true
 is_integer _ = false
 
-abbrev pub shifts : BinaryOp → Bool
+abbrev pub shifts : BinaryOp → Bol
 shifts (BinaryOp.Shl _) = true
 shifts (BinaryOp.Shr _) = true
 shifts BinaryOp.RotateLeft = true
@@ -73,8 +73,8 @@ IsAnyCast own a found =
 abbrev pub signs_of : (from to : Ty) → Signs
 signs_of from to = record { from = sign_of from; to = sign_of to }
 
-abbrev pub NamesSign : Maybe Bool → Mir.Ty → Type 0
-NamesSign sign own = (signed : Bool) → sign ≡ Some signed → own ≡ Mir.int (long signed)
+abbrev pub NamesSign : Maybe Bol → Mir.Ty → Type 0
+NamesSign sign own = (signed : Bol) → sign ≡ Some signed → own ≡ Mir.int (long signed)
 
 abbrev pub HasSigns :
     Signs → (Casts : Mir.Ty → (a found : Value) → Type 0) → Mir.Ty → (a found : Value) → Type 0
@@ -118,7 +118,7 @@ pub record Operands : Type 0 where
 abbrev pub words_of : Operands → List ℕ
 words_of it = [ word it.first 0, word it.first 1, word it.second 0, it.high ]
 
-pub record AreOperated (operator : BinaryOp) (signed : Bool) (it : Operands) (value : Value)
+pub record AreOperated (operator : BinaryOp) (signed : Bol) (it : Operands) (value : Value)
     : Type 0 where
   pub fit : (fits (long signed) it.first ≡ true) × (fits it.ty it.second ≡ true)
   pub high : is_shift (binary_op_of operator) ≡ false → it.high ≡ word it.second 1
@@ -130,7 +130,7 @@ pub record AreOperated (operator : BinaryOp) (signed : Bool) (it : Operands) (va
       ≡ some value
 
 abbrev pub OperatesOnWords :
-    (old new : Lowerer) → BinaryOp → (signed : Bool) (words : List ℕ) (result : Datum) → Type 1
+    (old new : Lowerer) → BinaryOp → (signed : Bol) (words : List ℕ) (result : Datum) → Type 1
 OperatesOnWords old new operator signed words result = Lowers old new (
     AreAllWords old.b words × (length words ≡ 4)
     → Gives old new result Operands (λ it _ asked. AreSo it (known words (words_of asked)))

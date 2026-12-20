@@ -32,7 +32,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Masked use
 from Rattle.linux.specs.Lemmas.Follows.Signals.Pipe use provides_sigaction
 from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use quiet_is_cornered, quiet_signals
 from Rattle.linux.specs.Lemmas.Follows.Signals.Return use wp_exit_to_user
-from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mood
+from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mod
 from Rattle.linux.specs.Lemmas.Follows.Signals.Trap use wp_trap
 from Rattle.linux.specs.Lemmas.Follows.Sizes use provides_getrlimit, provides_sysinfo
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Messages use has_indirect_name, serves_indirect
@@ -52,13 +52,13 @@ from Rattle.linux.specs.Lemmas.Services use
 from Rattle.x86_processor.specs.Instruction use Registers
 from Rattle.x86_processor.specs.Lemmas.User.Thread use IsContext
 from RattleLanguage.Options use bind, find, only_if
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLinux.Proofs use
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLinux.Profs use
     Indirect, Row, by_attribute, by_header, by_list, call_table, indirect_calls, indirect_row,
     open_, rows
 from RattleLinux.SystemCalls use has_command, kinds_named
 from RattleLinux.Vectored use at_cursor
-from RattleLists.Cases use both_true, both_true as and_right, by_test as by_bool, either_true
+from RattleLists.Cases use both_true, both_true as and_right, by_test as by_bol, either_true
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Holds, seen_by
 from RattleThreads.Kernel use Service, Transfer, finds_transfer, found_in, transfers
@@ -81,10 +81,10 @@ from X86User.Linux.State use Scope-alone
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
-from X86User.Proofs.Basics use mem_of_any
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, or-true, true, ◌&&◌, ◌||◌
+from X86User.Profs.Basics use mem_of_any
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, or-true, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 use std.Option
@@ -124,7 +124,7 @@ each_member _ _ ◌∈◌.head each = each.0
 each_member Holds (_ ∷ rest) (◌∈◌.tail member) each = each_member Holds rest member each.1
 
 all_routed : Each IsRouted used_calls
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 all_routed = ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl),
     ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl),
     ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl), ((refl, refl, refl),
@@ -138,7 +138,7 @@ all_dispatched = (λ _ _ _ it. rw it, (λ _ _ _ it. rw it, (λ _ _ _ it. rw it, 
 
 used_numbers :
     List.map Sysno.number used_calls ≡ [ 25, 9, 11, 56, 202, 60, 231, 13, 97, 99, 24, 28 ]
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 used_numbers = refl
 
 has_row : {A : Type 0} (number : ℕ) (rows : List (ℕ × Option A)) (it : A)
@@ -148,7 +148,7 @@ has_row _ [] it never = absurd (none-ne-some it never)
 has_row number (first ∷ rest) it found = grind_qf (has_row number rest it)
 
 in_either :
-    (test : ℕ → Bool) (f : Row → Option Service) (own : List (ℕ × Option Service))
+    (test : ℕ → Bol) (f : Row → Option Service) (own : List (ℕ × Option Service))
     (among : List Row)
     → List.any (own ++ map (λ (row : Row). (row.number, f row)) among) (λ it. test it.0)
       ≡ (List.any own (λ it. test it.0) || List.any among λ it. test it.number)
@@ -156,7 +156,7 @@ in_either _ _ [] [] = refl
 in_either test f [] (first ∷ rest) = ap (test first.number ||◌) (in_either test f [] rest)
 in_either test f (_ ∷ own) among = grind_qf only (in_either test f own among)
 
-own_numbers : (test : ℕ → Bool) (value : _ → ℕ)
+own_numbers : (test : ℕ → Bol) (value : _ → ℕ)
     → (List.any [ 25, 9, 11, 56, 202, 60, 231, 13, 97, 99, 24, 28 ] test
         || List.any indirect_calls λ it. test (indirect_row it).number)
       ≡ List.any (own_services value ++ list_services value) λ it. test it.0
@@ -169,7 +169,7 @@ names_a_call : (registers : Registers) (number : ℕ) (service : Service)
         ≡ true)
       ⊎ (List.any rows (λ it. eqb it.number number) ≡ true)
 names_a_call registers number service found =
-    let test : ℕ → Bool = λ it. eqb it number in
+    let test : ℕ → Bol = λ it. eqb it number in
     let value = register registers in
     let is_listed = List.any rows λ it. test it.number in
     either_true _ is_listed (
@@ -199,7 +199,7 @@ narrowed_numbers :
     × (Sysno.number Sysno.getrlimit ≡ 97)
     × (Sysno.number Sysno.mremap ≡ 25)
     × (Sysno.number Sysno.madvise ≡ 28)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 narrowed_numbers = (refl, refl, refl, refl, refl, refl, refl)
 
 usual_futex : IsUsedAsUsual Sysno.futex
@@ -261,14 +261,14 @@ mod _ (args : List U64) where
   abbrev IsOwn : Sysno → Option Service → Type 0
   IsOwn call found = (service : Service) → found ≡ some service → IsCallOf args service call
 
-  own_if : (call : Sysno) (test : Bool) (it : Service)
+  own_if : (call : Sysno) (test : Bol) (it : Service)
       → IsCallOf args it call
       → IsOwn call (only_if test it)
   own_if call true it is_own service found =
       subst (λ other. IsCallOf args other call) (some-injective it service found) is_own
   own_if _ false _ _ service never = absurd (none-ne-some service never)
 
-  own_either : (call : Sysno) (test : Bool) (it : Service) (other : Option Service)
+  own_either : (call : Sysno) (test : Bol) (it : Service) (other : Option Service)
       → IsCallOf args it call
       → IsOwn call other
       → IsOwn call (cond test (some it) other)
@@ -276,7 +276,7 @@ mod _ (args : List U64) where
   own_either _ false _ _ _ otherwise = otherwise
 
   all_own : Each NamesOwnService used_calls
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   all_own = (λ _ _. own_if Sysno.mremap _ _ refl, (λ _ _. own_if Sysno.mmap _ _ refl,
       (λ _ _. own_if Sysno.munmap _ _ refl, (λ _ _. own_if Sysno.clone _ _ refl,
       (λ it _.
@@ -330,7 +330,7 @@ is_as_asked _ _ _ _ _ = refl
 
 -- ## The calls of MIR's table
 
-abbrev changes_registers : Sysno → Bool
+abbrev changes_registers : Sysno → Bol
 changes_registers Sysno.rt_sigreturn = true
 changes_registers Sysno.arch_prctl = true
 changes_registers Sysno.execve = true
@@ -379,12 +379,12 @@ takes_no_old_mask {row} word member = by_test (eqb row.number 14) (may_ask row w
     for_rows member (λ it. eqb it.number 14 && may_ask it word)
       (λ it. eqb it.number 14 && may_ask block_row word) refl)
   where
-    by_test : (is_it asks : Bool)
+    by_test : (is_it asks : Bol)
         → (is_it && asks) ≡ (is_it && may_ask block_row word)
         → asks ≡ true
         → cond is_it (eqb (word 2) 0) true ≡ true
     by_test _ _ same holds =
-        by_bool (eqb (word 1) 0) (λ is_null. grind_qf only (rw is_null at same, holds))
+        by_bol (eqb (word 1) 0) (λ is_null. grind_qf only (rw is_null at same, holds))
           λ not_null. grind_qf only (rw not_null at same, holds)
 
 suits_filter : {row : Row}
@@ -405,9 +405,9 @@ suits_filter {row} member context service serves =
     let is_other =
       λ (it : Row). not (List.any [ 41, 53, 270, 271, 281, 302, 441 ] (eqb it.number)) in
     let usual = λ (it : Row). is_usual_use (call_for it) (syscallArgs context) in
-    let unless_block = λ (it : Row). cond {A = Bool} (eqb it.number 14) (eqb (word 2) 0) in
+    let unless_block = λ (it : Row). cond {A = Bol} (eqb it.number 14) (eqb (word 2) 0) in
     let operands = λ (it : Row). as_passed itself it word λ _. 0 in
-    let each_way = λ (it : Row) (test : List (Operand ℕ) → Bool).
+    let each_way = λ (it : Row) (test : List (Operand ℕ) → Bol).
       is_other it || by_nulls itself test (operands it) in
     (has_own_name lows (map toNat (syscallArgs context)) member
         (was_addressed word member (was_asked row word service serves).0)
@@ -477,7 +477,7 @@ mod _ {row : Row} (member : row ∈ rows) where
           (λ it. service_numbered registers it.number) refl
         ∙ ap (service_numbered registers) (sym (has_number member))
         ∙ found in
-      by_bool (is_probe value row.number)
+      by_bol (is_probe value row.number)
         (λ probes.
           subst Goal (probes_by_sigprocmask value row probes)
             (if_probe (ap (row_service value row.number) (sym probes) ∙ is_its)))
@@ -486,7 +486,7 @@ mod _ {row : Row} (member : row ∈ rows) where
             (ap (row_service value row.number) (sym is_other) ∙ is_its))
 
   row_is_routed : IsRouted (call_for row) × (changes_registers (call_for row) ≡ false)
-  unfolding x86_user-specs-Proofs-Unfold-all call_table
+  unfolding x86_user-specs-Profs-Unfold-all call_table
   row_is_routed =
       let number = λ (it : Row). Sysno.number (call_for it) in
       ((for_rows member (λ it. Sysno.decode (number it)) (λ it. some (call_for it)) refl,
@@ -578,7 +578,7 @@ record IsListCall (call : Indirect) : Type 0 where
         ≡ service_numbered registers (Sysno.number (list_call call))
 
 is_list_call : (call : Indirect) → IsListCall call
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 is_list_call (by_list (true, at_cursor)) = record {
   routed = (refl, refl, refl);
   keeps_registers = refl;
@@ -790,7 +790,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (context : UserRegs) where
     on_interrupt =
         λ _ awake. wp_paged (wp_exit_to_user awake context λ _ _ _ junk. (junk, refl, refl));
     on_signal = λ _ awake now sees due. (_,
-        knows_mood sees.knows cornered now.kernel.current
+        knows_mod sees.knows cornered now.kernel.current
           (quiet_is_cornered sees refl (quiet_signals sees refl due)),
         refl, wp_paged (takes_its_signal awake refl context));
   }

@@ -5,11 +5,11 @@
 //! elaborator's interface for its names, written after the module is elaborated and read by an
 //! importer INSTEAD of elaborating the module's source again (docs/packaging.md §4 "first form";
 //! the binary body since format 10). The importer skips parsing, scope checking and
-//! elaboration of the module and the kernel's check of its items too: a valid
+//! elaboration of the module and the kernel's check of its items to: a valid
 //! artifact is believed (TRUST, below).
 //!
 //! This is the artifact docs/packaging.md §3's per-file Bazel action will produce and consume;
-//! the cache directory under which `antt check` looks it up (`session/options.rs`, `Cache`) is the interim
+//! the cache directory under which `antt check` loks it up (`session/options.rs`, `Cache`) is the interim
 //! driver until the `antt_library` rule exists, removable without touching the format.
 //!
 //! FORMAT (one file per module, `<library>.<module>.oantt` — NAMES,
@@ -26,7 +26,7 @@
 //! --@ part <n>                          only in a PART of a module, which a step of a build carries for the
 //!                                       steps above it (`crate::carried`); the number's
 //!                                       bits are the `mod` lines above the module that are not `pub`,
-//!                                       from the library's root down. The file then holds some of the module's
+//!                                       from the library's rot down. The file then holds some of the module's
 //!                                       items and rows, with a list of clusters in place of the items; its
 //!                                       source line, its table's hashes and its interface line say nothing
 //! --@ content sha256:<hex>              the module's CONTENT hash (format 23; `content_hash`): of all
@@ -45,7 +45,7 @@
 //!                                       among the reads: `ReadKind::Named`). Until format
 //!                                       35 the line also stated that module's content hash (BYTES, below)
 //! --@ saw <module> <sha256:<hex> | -> <sha256:<hex> | ->
-//!                                       one per other module that this module's elaboration looked
+//!                                       one per other module that this module's elaboration loked
 //!                                       at (format 23): the owner of something that its reads name
 //!                                       (an item, or since format 32 a spelling asked of its table),
 //!                                       or a module whose table an import's leads into; with the
@@ -72,9 +72,9 @@
 //!                                       is `pub`. A part has them for the rows that it shows
 //! --@ applies <pub | own> <item | module> <spelling> <name> <gives>
 //!                                       likewise (format 87), the rows whose lines give arguments, each with what it gives
-//!                                       (`antt_text::show::Gives`). One that gives just the module's own levels has a `passes` line too
+//!                                       (`antt_text::show::Gives`). One that gives just the module's own levels has a `passes` line to
 //! --@ covers <pub | own> <text>         likewise, each text `Q.x` that a member covers (`crate::elab::around::Covered`)
-//! --@ reaches <name …>                  what the display took for a module's name while the module
+//! --@ reaches <name …>                  what the display tok for a module's name while the module
 //!                                       was checked (format 23): the first segments of the names
 //!                                       of what it reaches, sorted
 //! --@ unowned                           only if some read of it was found to be nobody's, or its reads
@@ -93,7 +93,7 @@
 //!                                       with the answer (`AskedOutside`)
 //! --@ declarations <n>                  how many surface declarations it admitted (for a summary)
 //! --@ limits steps <n> bytes <m> [alone] nodes <k>
-//!                                       the step limit, the byte budget and the room of the term
+//!                                       the step limit, the byte budget and the rom of the term
 //!                                       arena of a run that elaborated the module; one line or
 //!                                       several (format 15; the arena since format 31; VALIDITY, below).
 //!                                       `alone`: this budget and no larger one
@@ -238,8 +238,8 @@
 //! session until its source or the build changes.
 //!
 //! VALIDITY (`Header::valid_for`): the kernel build id is this binary's, the source hash is the
-//! current source's, each module on its `import` and `saw` lines has a file that this run wrote or took (and, of a file in the cache's own directory, the session asks that the module still reaches each module of its own library on its `saw` lines), and two tests hold — so a change in
-//! anything that the module's elaboration is RECORDED as having looked at is seen, with no timestamps, and a change in
+//! current source's, each module on its `import` and `saw` lines has a file that this run wrote or tok (and, of a file in the cache's own directory, the session asks that the module still reaches each module of its own library on its `saw` lines), and two tests hold — so a change in
+//! anything that the module's elaboration is RECORDED as having loked at is seen, with no timestamps, and a change in
 //! anything else is not asked about. The tests: every table that the module's scope check went through, or handed to a
 //! plug-in, hashes as recorded, and what it asked of a table by name reads as recorded (format 32:
 //! `ReadKind::Named`; so the module's import lines and unqualified names resolve as
@@ -276,29 +276,29 @@
 //! elaborates the rest. THE LIMITS (format 15): the file states the step limit
 //! and the byte budget of the run that elaborated the module, and a run uses it when it has that step limit and
 //! at least that budget, or that very budget if the line says `alone` ([`Header::not_for`]). Where no task goes over the budget, the same elaboration
-//! runs to the same end under a higher one (in one admission order: docs/tooling.md). With more steps it need not: tactics and the search for a blank size their work
+//! runs to the same end under a higher one (in one admission order: docs/toling.md). With more steps it need not: tactics and the search for a blank size their work
 //! by the steps that are left. A run under other limits elaborates the module itself and adds its own line to those of the file
 //! it passed over, if that file held in every other way and is the very file that the run made, but for those lines
 //! ([`MadeUnder::beside`]): every line states limits under which some run made this file, and a run
 //! uses the file when it fits any one of them. THE ARENA (format 31) stands
-//! beside the two: how many term nodes the session's arena had room for. It is a session's limit and not a
-//! task's, so it promises less: a run with as much room need not be able to check from nothing all that many
-//! runs, each of which held little, put in the cache. What the line does is keep a run with LESS room than a file's maker from taking
+//! beside the two: how many term nodes the session's arena had rom for. It is a session's limit and not a
+//! task's, so it promises less: a run with as much rom need not be able to check from nothing all that many
+//! runs, each of which held little, put in the cache. What the line does is keep a run with LESS rom than a file's maker from taking
 //! a yes that it could perhaps not have reached itself. Whatever depends on
 //! a limit's value and can leave a declaration admitted says so when it does
 //! (`crate::incr::Recorder::limit_felt`), and such a module gets no artifact ([`NotWritten::FeltTheLimit`]), unless the limit is one that a file states:
-//! steps or bytes. If bytes were met, its line says `alone`: it serves no larger budget. A check that carries says so of all that imports the module too. NATIVE EXTENSIONS (format 16): the file names
+//! steps or bytes. If bytes were met, its line says `alone`: it serves no larger budget. A check that carries says so of all that imports the module to. NATIVE EXTENSIONS (format 16): the file names
 //! the extensions whose built-in module the module's own source names, and a run uses it when it
 //! has enabled them all ([`Header::not_without`]). What it needs through its imports is not in the
-//! line and need not be: a module's file is taken only if each module that it looked at has a file that the same run wrote or took.
+//! line and need not be: a module's file is taken only if each module that it loked at has a file that the same run wrote or tok.
 //! A module that imports none, itself or through its imports, elaborates to the same items in the
 //! same steps whatever is enabled, so one file serves runs with the flag and without. HOLES (format
 //! 17): under `--allow-holes` a module every declaration of which is admitted or
-//! stands in by its signature gets an artifact too. Its body holds each such declaration as a
+//! stands in by its signature gets an artifact to. Its body holds each such declaration as a
 //! definition with NO body, its holes line their reports, and only a run under the flag uses it
 //! ([`Header::not_without_holes`]; the reader of the body refuses such an item to any other run,
 //! `antt_text::binary::Bodyless`, whatever the header says), and loads it whole: it is never left unopened. A run without the flag does not take that file.
-//! While the module's text keeps its holes, such a run writes no file for it, so it takes no file of a module that looked at the holed
+//! While the module's text keeps its holes, such a run writes no file for it, so it takes no file of a module that loked at the holed
 //! one, by a `use` line or by a path alone. The run puts no marker over that file, which serves runs under the flag (tested in
 //! `tests/plugin_uses.rs`, `no_file_that_rests_on_a_hole_is_taken_where_a_path_alone_leads_to_it`).
 //! A file above does not state the hole beneath it. So once the
@@ -310,10 +310,10 @@
 //! module. An axiom that came in unreported would be the one fault that such a list may not have, so the line is held to the body on both
 //! sides. [`write`] returns no bytes unless the items that the kernel holds with no body are exactly the declarations of the two lines,
 //! and every reader of the whole body is handed those names (`antt_text::binary::Bodyless::Exactly`) and refuses the whole body on any difference. A reader
-//! of single items (`crate::by_need`) is handed them too, and refuses an item with no body that they lack; whether each name has its item it does not see, and there the
+//! of single items (`crate::by_need`) is handed them to, and refuses an item with no body that they lack; whether each name has its item it does not see, and there the
 //! writer's word stands, as it does for a file that is left unopened. The list of the axioms that a run reaches is made of each module's
 //! own axioms line. What a module RESTS ON (format 52) stands on its rests-on line: the axioms that its kernel items
-//! mention, at any remove, through the bodies of abstract definitions too. A body below can take up an axiom and move nothing else that this
+//! mention, at any remove, through the bodies of abstract definitions to. A body below can take up an axiom and move nothing else that this
 //! module read. So the file has a read (`ReadKind::RestsOn`) for each item of another module that one of its items mentions, taken from the
 //! kernel's lists of mentions, with a hash of the axioms that the item is or rests on. While those reads hold, the line is what a check from
 //! nothing would write.
@@ -325,7 +325,7 @@
 //! then all that was not admitted in it was PLAINLY SKIPPED, for resting on what was not admitted, and a run that takes the file, loaded or left unopened, reports those rows from the
 //! `skipped` line, with the errors that the first run gave. While the file states a refusal, a run makes the module from source, words the refusal anew and takes nothing of the text
 //! from the file, unless the record of what was judged keeps the refusals. NO SUCH FILE is written where something was not admitted for a reason that says nothing lasting of the text (a limit of the run, a caught panic,
-//! a fault of antt's own). A run under `--allow-holes` writes and takes one like any other run: its file may state holes too, and is then for such
+//! a fault of antt's own). A run under `--allow-holes` writes and takes one like any other run: its file may state holes to, and is then for such
 //! runs alone. It writes none where a declaration stands in and keeps more than goals, as with a probe. One that lies in a directory below the cache's own is not taken. No part is made of one (`crate::carried`).
 //!
 //! COVERAGE: a module that can have no artifact, not even in part (the cases just named), or whose written body a later load
@@ -358,7 +358,7 @@
 //! integrity rules above establish that the file is undamaged and CLAIMS
 //! to be this build's record of admitting these items for this source against these imports;
 //! the digest is a checksum, so it detects damage, not authorship — whoever can write the
-//! cache directory can write a valid-looking artifact. So the cache directory is in the trusted
+//! cache directory can write a valid-loking artifact. So the cache directory is in the trusted
 //! base of every check that uses it (signing would move that trust, not end it: as above),
 //! and so are antt-text's binary writer and reader (`antt_text::binary`):
 //! the body is the ENCODED form of the checked items,
@@ -525,7 +525,7 @@ fn build_id_among(notes: &[u8], to: usize) -> Option<String> {
         |at: usize| Some(u32::from_le_bytes(notes.get(at..at + 4)?.try_into().ok()?) as usize);
     let pad = |n: usize| n.checked_next_multiple_of(to);
     let mut p = 0;
-    loop {
+    lop {
         let (name_len, len, kind) = (u32_at(p)?, u32_at(p + 4)?, u32_at(p + 8)?);
         let name = p + 12;
         let contents = pad(name.checked_add(name_len)?)?;
@@ -540,7 +540,7 @@ fn build_id_among(notes: &[u8], to: usize) -> Option<String> {
 /// Whether this process could tell which build it is ([`build_stamp`]). When it could not,
 /// nothing in a cache matches it and nothing it writes there is ever used: a host should run
 /// without a cache, and say so (`antt` does).
-pub fn build_is_identified() -> bool {
+pub fn build_is_identified() -> bol {
     build_stamp().1.is_none()
 }
 
@@ -587,14 +587,14 @@ fn kernel_parts(line: &str) -> Option<Value> {
 /// denotes a module, into that module's table, and on: each such table once (it is that module's one view from
 /// outside: [`crate::scope::ModuleRow::table`]). And `Plugin::build` resolves names, on the importer's behalf, against the export sets of the modules
 /// that a plug-in's module's own text imports (`Reach::get`): those of `exports` itself, each in the view that the plug-in's module has
-/// of it. From such a set a plug-in can go on through the rows that denote modules, so what those lead into is here too. (It cannot
+/// of it. From such a set a plug-in can go on through the rows that denote modules, so what those lead into is here to. (It cannot
 /// go on to what such a set itself reaches.)
-pub fn led_into(exports: &ModuleExports) -> Vec<(&ModuleExports, bool)> {
+pub fn led_into(exports: &ModuleExports) -> Vec<(&ModuleExports, bol)> {
     let mut held: crate::hash::Set<&str> = Default::default();
-    let mut met: Vec<(&ModuleExports, bool)> = Vec::new();
+    let mut met: Vec<(&ModuleExports, bol)> = Vec::new();
     let (mut t, mut at) = (exports, 0);
     let mut reach = exports.reach.sets();
-    loop {
+    lop {
         for row in &t.modules {
             if held.insert(row.table.module.as_str()) {
                 met.push((&row.table, false));
@@ -781,8 +781,8 @@ pub(crate) fn shows(g: &Globals, table: &Table, m: &Showing<'_>) -> Vec<crate::r
     shown.into_values().collect()
 }
 
-/// The list of what a module shows its readers ([`shows`]), as a run keeps it to look entries up in. A run keeps such a list for every module that it
-/// leaves unopened, and every read of every kept file is looked up in one. So the names stand end to end in one piece of memory, each once, and the
+/// The list of what a module shows its readers ([`shows`]), as a run keeps it to lok entries up in. A run keeps such a list for every module that it
+/// leaves unopened, and every read of every kept file is loked up in one. So the names stand end to end in one piece of memory, each once, and the
 /// entries of one name stand together in another.
 ///
 /// It is made of a list in the order of (name, kind), as [`shows`] gives one and a file holds it. Of a list in another order not every entry need be found.
@@ -794,7 +794,7 @@ pub struct Shown {
     names: Vec<ShownName>,
     /// the entries, in the list's order: each one's kind ([`crate::records::ReadKind::tag`]) and hash
     entries: Vec<(u8, antt_text::hash::Digest)>,
-    /// A hash table of places in `names`, each plus one; 0 is free. A name lies in one of its [`Shown::slots_for`]. Empty: the names are few, or too many have one hash, and they are searched by halves.
+    /// A hash table of places in `names`, each plus one; 0 is free. A name lies in one of its [`Shown::slots_for`]. Empty: the names are few, or to many have one hash, and they are searched by halves.
     slots: Vec<u32>,
 }
 
@@ -832,7 +832,7 @@ impl Shown {
         shown
     }
 
-    /// Which of so many `slots` may have the place of `name`, in the order in which they are tried. At most 64 are: a text can choose names with one hash.
+    /// Which of so many `slots` may have the place of `name`, in the order in which they are tried. At most 64 are: a text can chose names with one hash.
     fn slots_for(name: &[u8], slots: usize) -> impl Iterator<Item = usize> {
         use std::hash::BuildHasher;
         let hash = antt_terms::store::FixedState::default().hash_one(name);
@@ -856,7 +856,7 @@ impl Shown {
     }
 
     /// Whether this view of the module's table has a row that denotes a module ([`Spelled::passed_on`]).
-    pub(crate) fn a_row_for_a_module(&self, seen: Seen) -> bool {
+    pub(crate) fn a_row_for_a_module(&self, seen: Seen) -> bol {
         let view = named_read(seen == Seen::Whole, "");
         (self.hash_of(crate::records::ReadKind::Named, &view)).is_some()
     }
@@ -937,7 +937,7 @@ impl Shown {
 
     /// Whether the definitions `names` (with a space between), all of the module, stand in that order in it: what a
     /// [`crate::records::ReadKind::Standing`] read of its definitions asks.
-    pub fn stand(&self, names: &str) -> bool {
+    pub fn stand(&self, names: &str) -> bol {
         let place =
             |d: &str| (self.hash_of(crate::records::ReadKind::Standing, d)).map(|place| place.0);
         crate::incr::out_of_order(names, place).is_none()
@@ -996,19 +996,19 @@ pub struct NameRow {
     pub fixity: String,
     /// the stable (kernel) name of the global that it denotes
     pub denotes: String,
-    /// what kind of thing that global is, and where its module's name ends, which its stable name does not say; of a constructor, the constructor's own type too. (A
+    /// what kind of thing that global is, and where its module's name ends, which its stable name does not say; of a constructor, the constructor's own type to. (A
     /// constructor's stable name has the FIRST type of its declaration, so one that moves from one type of a `mutual` block to another
-    /// keeps it. And `use` lines look at the constructor's own type: two of their items may share a spelling only if they are
+    /// keeps it. And `use` lines lok at the constructor's own type: two of their items may share a spelling only if they are
     /// constructors of different types.)
     pub kind: String,
     /// whether that global has members written after a dot
-    pub namespace: bool,
-    pub public: bool,
-    pub unfold: bool,
+    pub namespace: bol,
+    pub public: bol,
+    pub unfold: bol,
     /// of a row of the whole table: what [`ModuleExports::outside`] would make of its `unfold`. (A module below may pass the row on.)
-    pub sealed: bool,
+    pub sealed: bol,
     /// [`ModuleExports::beside_a_child`] lists the row
-    pub beside_a_child: bool,
+    pub beside_a_child: bol,
     /// what the name passes and what the module takes, as text; empty if both are nothing
     pub passes: String,
 }
@@ -1051,7 +1051,7 @@ impl NameRow {
             KernelRef::Set if row.instance => "instances".into(),
             _ if row.instance => "instance".into(),
             _ if row.kind == GlobalKind::Bundle => "bundle".into(),
-            // (no `use` line looks at whether the KERNEL has a definition sealed. Who may unfold it is [`NameRow::sealed`])
+            // (no `use` line loks at whether the KERNEL has a definition sealed. Who may unfold it is [`NameRow::sealed`])
             KernelRef::Waiting(_) if row.kind == GlobalKind::Record => "record".into(),
             KernelRef::Waiting(_) if matches!(row.kind, GlobalKind::Field { .. }) => "field".into(),
             KernelRef::Def(_) | KernelRef::Sealed(_) | KernelRef::Waiting(_) => "definition".into(),
@@ -1111,17 +1111,17 @@ pub struct Spelled {
     /// the rows of that spelling that denote globals, in the table's order: several where constructors share it
     pub names: Vec<NameRow>,
     /// the row of that spelling that denotes a module: that module's name, and whether the row is `pub`
-    pub module: Option<(String, bool)>,
+    pub module: Option<(String, bol)>,
     /// the view leaves out a row of that spelling. (Whoever asks is told that it is private; and a path by a module's whole
     /// name is taken only if the module has its next segment, "even one hidden from this file".)
-    pub hidden: bool,
+    pub hidden: bol,
     /// Under the EMPTY spelling, which no text can write: all the rows of the view that denote modules, each with its spelling, that module's
-    /// name, whether the row is `pub` (a whole view has the private ones too), and the stable name of the item with members that shares its spelling, in the table's order.
+    /// name, whether the row is `pub` (a whole view has the private ones to), and the stable name of the item with members that shares its spelling, in the table's order.
     /// It is what a printed text hangs on that may write an item behind such a row, `Q.AA.x`: a row that comes may give a way, or a shorter one, and a member
     /// of an item that comes may cover one.
-    pub passed_on: Vec<(String, String, bool, Option<String>)>,
+    pub passed_on: Vec<(String, String, bol, Option<String>)>,
     /// the view is a part's that lacks rows ([`crate::scope::LeftOut`]): it counts only where nothing is found
-    pub lacks_rows: bool,
+    pub lacks_rows: bol,
     /// Of the row that denotes a module, [`NameRow::passes`]. Under the empty spelling: that of each such row. Under [`WHAT_IT_TAKES`]: what the module takes. Under
     /// [`ALL_OF_A_BLOCK`]: the hash of the block's table.
     pub takes: Vec<String>,
@@ -1276,16 +1276,16 @@ pub fn read_head(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
 pub struct Header {
     /// the lines that any reader of the file goes by
     pub stated: Stated,
-    /// the other modules that the module's elaboration looked at
+    /// the other modules that the module's elaboration loked at
     /// (`--@ saw`, format 23): the owners of what its reads name, and the modules whose tables are led into by a table that
     /// was gone through
     pub saw: Vec<SeenLine>,
-    /// what the display took for a module's name while the module was checked, sorted
+    /// what the display tok for a module's name while the module was checked, sorted
     /// (`--@ reaches`, format 23; `crate::elab::Table::reach`): all that a module-named read is judged by
     pub reaches: Vec<String>,
     /// whether some read of the module's was found to be nobody's, or its reads were not all recorded
     /// (`--@ unowned`, format 23): then the file is never judged apart from the session ([`Header::asks_more`])
-    pub unowned: bool,
+    pub unowned: bol,
     /// the modules whose numbers the elaboration went by (`--@ stands`, format 27; [`Header::order_holds`]): a row for each
     /// group of declarations that went by two or more, least number first, each module by the place of its line
     /// among `imports` and then `saw`
@@ -1308,12 +1308,12 @@ pub struct Header {
     /// [`Header::parse`])
     pub notes: Option<Vec<NotedDecl>>,
     /// whether [`HeadAlone::its_turn_is_over`] has emptied the lines by which the file is judged
-    pub(crate) lines_gone: bool,
+    pub(crate) lines_gone: bol,
     /// once `lines_gone` is set: the modules of the `saw` lines, each followed by a blank
     pub(crate) saw_modules: Box<str>,
 }
 
-/// The limits and the arena's room are taken apart with every field named and no `..`: whoever adds a field must say here whether a file states
+/// The limits and the arena's rom are taken apart with every field named and no `..`: whoever adds a field must say here whether a file states
 /// it, or why not.
 pub fn made_under(limits: &antt_terms::store::Limits) -> MadeUnder {
     let antt_terms::store::Limits {
@@ -1327,7 +1327,7 @@ pub fn made_under(limits: &antt_terms::store::Limits) -> MadeUnder {
     let antt_terms::syntax::ArenaCapacity {
         nodes,
         // NOT STATED. Each arena that `antt` itself opens gets these two from its nodes (`ArenaCapacity::with_nodes`), so more nodes is never less of either. A host
-        // that sizes them by hand is not held to that: a file made with more room in them can serve its run
+        // that sizes them by hand is not held to that: a file made with more rom in them can serve its run
         runs: _,
         interned: _,
     } = arena_asked_for(arena);
@@ -1339,7 +1339,7 @@ pub fn made_under(limits: &antt_terms::store::Limits) -> MadeUnder {
     }
 }
 
-/// The room of the term arena that the cache goes by: what the caller asked for, or the default. Under an address-space limit a session that asks for none gets less. That is
+/// The rom of the term arena that the cache goes by: what the caller asked for, or the default. Under an address-space limit a session that asks for none gets less. That is
 /// the process's want of memory, to which no file is held.
 pub(crate) fn arena_asked_for(
     arena: Option<antt_terms::syntax::ArenaCapacity>,
@@ -1354,8 +1354,8 @@ pub(crate) fn warnings_of_json(val: &str) -> Option<Vec<crate::scope::HeaderWarn
     let one = |v: &Value| {
         let (kind, at, spelling, module, names, through) = match v.as_array()?.as_slice() {
             [kind, at, spelling, module, names] => (kind, at, spelling, module, names, None),
-            [kind, at, spelling, module, names, through, rooted] => {
-                let through = (text(through)?, rooted.as_bool()?);
+            [kind, at, spelling, module, names, through, roted] => {
+                let through = (text(through)?, roted.as_bol()?);
                 (kind, at, spelling, module, names, Some(through))
             }
             _ => return None,
@@ -1374,7 +1374,7 @@ pub(crate) fn warnings_of_json(val: &str) -> Option<Vec<crate::scope::HeaderWarn
             spelling: text(spelling)?,
             module: text(module)?,
             names,
-            rooted: through.as_ref().is_some_and(|(_, rooted)| *rooted),
+            roted: through.as_ref().is_some_and(|(_, roted)| *roted),
             through: through.map(|(module, _)| module),
         };
         (start <= end && !covered.names.is_empty())
@@ -1507,13 +1507,13 @@ pub enum AskedOutside {
     /// a whole name, and what a mount on its way makes of it ([`antt_text::show::Mounts::below_as_written`])
     Below(String, Option<String>),
     /// a whole name, and whether a mount lies on it at some place of its library ([`antt_text::show::Mounts::cover`])
-    Covered(String, bool),
+    Covered(String, bol),
     /// a name, and whether the host gives the module a child of that name
-    Given(String, bool),
+    Given(String, bol),
     /// the host gives the module some child
     SomeGiven,
     /// a variable's name, and whether the project lets a path begin with it
-    Begins(String, bool),
+    Begins(String, bol),
 }
 
 impl AskedOutside {
@@ -1584,13 +1584,13 @@ impl AskedOutside {
 impl Header {
     /// The `--@` lines at the top of `bytes`: an artifact's header ends with its `--@ body N` line
     /// (and exactly N bytes must follow it — a file cut short or grown is refused here, before its
-    /// digest is looked at); a source-only mark's ends at the first other line or the end.
+    /// digest is loked at); a source-only mark's ends at the first other line or the end.
     pub fn parse(bytes: &[u8]) -> Result<Header, String> {
         Header::parse_as(bytes, false)
     }
 
     /// [`Header::parse`], or, with `head_alone`, the same of a file's head by itself ([`HeadAlone::parse`]).
-    fn parse_as(bytes: &[u8], head_alone: bool) -> Result<Header, String> {
+    fn parse_as(bytes: &[u8], head_alone: bol) -> Result<Header, String> {
         Header::default().parsed_on(None, bytes, 0, (head_alone, true))
     }
 
@@ -1605,7 +1605,7 @@ impl Header {
         version: Option<String>,
         bytes: &[u8],
         pos: usize,
-        how: (bool, bool),
+        how: (bol, bol),
     ) -> Result<Header, String> {
         let stated = std::mem::take(&mut self.stated);
         self.stated = stated.parsed_on(version, bytes, pos, how, &mut self)?;
@@ -1618,7 +1618,7 @@ impl Header {
 
     /// Whether `at` is a place of the module, whose source is `src`: a range of that on character boundaries ([`Span::holds_in`]), or a ticket
     /// for which the file has a handle.
-    fn is_a_place(&self, src: &str, at: Span) -> bool {
+    fn is_a_place(&self, src: &str, at: Span) -> bol {
         at.is_a_place_of(src, self.handles.len())
     }
 
@@ -1674,7 +1674,7 @@ impl Header {
     }
 
     /// Whether one of [`Stated::row_spellings`] is `such`. The interface line is long, so the list of what the module shows is asked first: it has every spelling of the whole table.
-    pub(crate) fn has_a_row(&self, file: &[u8], such: impl Fn(&str) -> bool) -> bool {
+    pub(crate) fn has_a_row(&self, file: &[u8], such: impl Fn(&str) -> bol) -> bol {
         let all = named_read(true, "");
         let shown = |list: ReadsIn<'_>| {
             let named = (list.iter()).filter(|r| r.kind == crate::records::ReadKind::Named);
@@ -1690,7 +1690,7 @@ impl Header {
         may && self.row_spellings().any(&such)
     }
 
-    /// [`Stated::parsed_shows`], to look entries up in.
+    /// [`Stated::parsed_shows`], to lok entries up in.
     pub fn shown(&self, file: &[u8]) -> Result<Shown, String> {
         Ok(Shown::of(self.shows_in(file)?.iter()))
     }
@@ -1718,7 +1718,7 @@ impl Header {
 
     /// Whether a cached file's header states holes, read off its first lines without parsing it: a
     /// run without `--allow-holes` goes no further into such a file ([`HOLED_FILE`]).
-    pub fn states_holes(bytes: &[u8]) -> bool {
+    pub fn states_holes(bytes: &[u8]) -> bol {
         let mut rest = bytes;
         while rest.starts_with(b"--@ ") && !rest.starts_with(b"--@ body ") {
             let end = rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
@@ -1732,7 +1732,7 @@ impl Header {
 
     /// Why a run does not use this artifact on account of its holes, or `None`: it has none, or the
     /// run is under `--allow-holes` (the module doc, VALIDITY).
-    pub fn not_without_holes(&self, allow_holes: bool) -> Option<String> {
+    pub fn not_without_holes(&self, allow_holes: bol) -> Option<String> {
         let n = self.holes_stated();
         (n > 0 && !allow_holes).then(|| {
             format!(
@@ -1757,7 +1757,7 @@ impl Header {
     /// it treats a damaged one.
     pub fn without_bodies(&self, src: &str) -> Result<Vec<crate::session::DeclReport>, String> {
         use crate::incr::reuse::{is_an_axiom, is_of_the_holes_line};
-        type Is = fn(&crate::session::DeclReport) -> bool;
+        type Is = fn(&crate::session::DeclReport) -> bol;
         let lines: [(_, &str, Is); 2] = [
             (&self.holes, "holes", is_of_the_holes_line),
             (&self.axioms, "axioms", is_an_axiom),
@@ -1772,7 +1772,7 @@ impl Header {
     }
 
     /// Why a run under `limits` does not use this artifact, or `None` if the step limit, the byte
-    /// budget and the arena's room are no reason (the module doc, VALIDITY).
+    /// budget and the arena's rom are no reason (the module doc, VALIDITY).
     pub fn not_for(&self, limits: &antt_terms::store::Limits) -> Option<String> {
         let run = made_under(limits);
         if self.made_under.is_empty() || self.made_under.iter().any(|made| made.within(run)) {
@@ -1787,7 +1787,7 @@ impl Header {
     }
 
     /// Where a run under `limits` does not use this artifact for its limits ([`Header::not_for`]): the limit that is the reason. It goes by
-    /// the entry that the file states last: the steps if they are not the run's, else the arena's room, if it is beyond the run's and the budget is not; else the bytes.
+    /// the entry that the file states last: the steps if they are not the run's, else the arena's rom, if it is beyond the run's and the budget is not; else the bytes.
     pub fn wants_more_of(
         &self,
         limits: &antt_terms::store::Limits,
@@ -1803,7 +1803,7 @@ impl Header {
     }
 
     /// Whether the reads can be read, and each name of which the module asked whether it is a module's has the answer that `named` gives. These reads alone go by [`Header::reaches`].
-    pub(crate) fn names_modules_as(&self, file: &[u8], named: impl Fn(&str) -> bool) -> bool {
+    pub(crate) fn names_modules_as(&self, file: &[u8], named: impl Fn(&str) -> bol) -> bol {
         use crate::records::{NAME_TAKEN, ReadKind::ModuleNamed};
         let reads = self.reads_in(file).ok().flatten();
         reads.is_some_and(|reads| {
@@ -1819,10 +1819,10 @@ impl Header {
         &self,
         file: &[u8],
         source_hash: &str,
-        has_file: impl Fn(&str) -> bool,
-        apart: bool,
-        to_be_held: impl Fn(&str) -> bool,
-        table_of: impl Fn(&str, bool) -> Option<String>,
+        has_file: impl Fn(&str) -> bol,
+        apart: bol,
+        to_be_held: impl Fn(&str) -> bol,
+        table_of: impl Fn(&str, bol) -> Option<String>,
         stale_read: impl Fn(&ReadsIn<'_>) -> Option<String>,
     ) -> Result<usize, String> {
         self.valid_but_for_reads(source_hash, has_file, to_be_held, table_of)?;
@@ -1833,9 +1833,9 @@ impl Header {
     pub(crate) fn valid_but_for_reads(
         &self,
         source_hash: &str,
-        has_file: impl Fn(&str) -> bool,
-        to_be_held: impl Fn(&str) -> bool,
-        table_of: impl Fn(&str, bool) -> Option<String>,
+        has_file: impl Fn(&str) -> bol,
+        to_be_held: impl Fn(&str) -> bol,
+        table_of: impl Fn(&str, bol) -> Option<String>,
     ) -> Result<(), String> {
         self.is_of(source_hash)?;
         if let Some(line) = self.imports.iter().find(|line| !has_file(&line.module)) {
@@ -1864,13 +1864,13 @@ impl Header {
         self
     }
 
-    /// Whether the modules whose numbers the elaboration went by still stand as they stood ([`Header::stands`]).
+    /// Whether the modules whose numbers the elaboration went by still stand as they stod ([`Header::stands`]).
     /// `rank_of`: a module's number now. Where conversion meets two definitions of two modules it unfolds first the one
     /// whose module has the greater number, and that can decide what an implicit argument is solved to
     /// and what a comparison costs. A number moves when an import is added or taken away beneath its module, or a
     /// dependency of a library in the project file; no read sees that, and only the order of two numbers
     /// matters.
-    pub(crate) fn order_holds(&self, rank_of: &impl Fn(&str) -> Option<u64>) -> bool {
+    pub(crate) fn order_holds(&self, rank_of: &impl Fn(&str) -> Option<u64>) -> bol {
         let lines: Vec<&SeenLine> = self.seen().collect();
         let rank = |at: &u32| rank_of(&lines.get(*at as usize)?.module);
         (self.stands.iter()).all(|row| {
@@ -1897,7 +1897,7 @@ impl Header {
         }
     }
 
-    fn begins(&self) -> impl Iterator<Item = (&String, bool)> {
+    fn begins(&self) -> impl Iterator<Item = (&String, bol)> {
         (self.at_its_turn().asked.iter()).filter_map(|it| match it {
             AskedOutside::Begins(name, did) => Some((name, *did)),
             _ => None,
@@ -1905,7 +1905,7 @@ impl Header {
     }
 
     /// Whether the project answers each [`AskedOutside::Begins`] as it did; `Err`: the first that it does not.
-    pub(crate) fn begins_as_before(&self, now: &impl Fn(&str) -> bool) -> Result<(), String> {
+    pub(crate) fn begins_as_before(&self, now: &impl Fn(&str) -> bol) -> Result<(), String> {
         match self.begins().find(|(name, did)| now(name) != *did) {
             Some((name, _)) => Err(format!(
                 "a field of the variable `{}` would now be printed differently, because the project's dependencies or mounts have changed",
@@ -1931,22 +1931,22 @@ impl Header {
         Ok(())
     }
 
-    /// Why the file cannot be judged APART, that is, by the cached files of the modules that it looked at and with
+    /// Why the file cannot be judged APART, that is, by the cached files of the modules that it loked at and with
     /// nothing asked of the session; or `None`: its reads were all recorded and all had owners, the module reaches what
     /// it reached, and every module on its `import` and `saw` lines has a file that this run wrote or found valid
     /// (`has_file`). Then each read that has an owner is held to what that module's file shows ([`shows`]).
     pub(crate) fn asks_more(
         &self,
-        has_file: &impl Fn(&str) -> bool,
+        has_file: &impl Fn(&str) -> bol,
         reaches: &[String],
-        hashed: bool,
+        hashed: bol,
     ) -> Option<String> {
         // (of a file whose items are held to what its own step states, such a read is that step's to answer for)
         if self.unowned && !hashed {
             return Some("a read of it is of no module".into());
         }
         if self.reads == ReadsSection::Incomplete {
-            return Some("what it looked at is not known".into());
+            return Some("what it loked at is not known".into());
         }
         // (a part has no read that goes by what its module reaches)
         if self.part.is_none() && self.at_its_turn().reaches != reaches {
@@ -1961,8 +1961,8 @@ impl Header {
     /// ([`crate::carried`], THE RULE), or had where the file was written, where the file is a lower step's.
     fn tables_hold(
         &self,
-        to_be_held: &impl Fn(&str) -> bool,
-        table_of: &impl Fn(&str, bool) -> Option<String>,
+        to_be_held: &impl Fn(&str) -> bol,
+        table_of: &impl Fn(&str, bol) -> Option<String>,
     ) -> Result<(), String> {
         let states_one = |line: &&SeenLine| line.tables.iter().any(Option::is_some);
         for line in (self.seen().filter(states_one)).filter(|line| to_be_held(&line.module)) {
@@ -1990,7 +1990,7 @@ impl Header {
     fn reads_hold(
         &self,
         file: &[u8],
-        apart: bool,
+        apart: bol,
         stale_read: &impl Fn(&ReadsIn<'_>) -> Option<String>,
     ) -> Result<usize, String> {
         let Some(mut reads) = self.reads_in(file)? else {
@@ -2010,7 +2010,7 @@ impl Header {
 
 /// Says that `module`, on one of the file's `import` or `saw` lines, has no file in this run.
 fn no_file_of(module: &str) -> String {
-    format!("module {module}, which this module looked at, has no usable cached file in this run")
+    format!("module {module}, which this module loked at, has no usable cached file in this run")
 }
 
 /// The head of an artifact that was read by itself ([`read_head`]), parsed. What stands after the `head` line was not
@@ -2046,7 +2046,7 @@ impl HeadAlone {
     }
 
     /// Whether [`HeadAlone::its_turn_is_over`] has been called.
-    pub(crate) fn lacks_lines(&self) -> bool {
+    pub(crate) fn lacks_lines(&self) -> bol {
         self.0.lines_gone
     }
 
@@ -2067,13 +2067,13 @@ impl HeadAlone {
         it.lines_gone = true;
     }
 
-    /// Lets go of the names on the `saw` lines too, once the caller holds those modules by number.
+    /// Lets go of the names on the `saw` lines to, once the caller holds those modules by number.
     pub(crate) fn forgets_what_it_saw(&mut self) {
         self.0.saw_modules = Default::default();
     }
 
     /// Whether `file` begins with the head that this was parsed from. `kept`: that head's bytes, or [`seal_of`] them.
-    pub(crate) fn begins(&self, kept: &[u8], file: &[u8]) -> bool {
+    pub(crate) fn begins(&self, kept: &[u8], file: &[u8]) -> bol {
         file.len() >= self.0.body_start && file.starts_with(kept)
     }
 
@@ -2167,7 +2167,7 @@ impl OwnLines for Header {
                             start: place(row[1])?,
                             end: place(row[2])?,
                         },
-                        rooted: match row[3] {
+                        roted: match row[3] {
                             "p" => true,
                             "w" => false,
                             _ => return Err(format!("bad paths line: {line}")),
@@ -2264,7 +2264,7 @@ impl<'a> Head<'a> {
     pub fn part(self) -> Option<u64> {
         self.0.part
     }
-    pub fn over_parts(self) -> bool {
+    pub fn over_parts(self) -> bol {
         self.0.over_parts
     }
     pub fn walked(self) -> &'a [crate::scope::Walked] {
@@ -2321,7 +2321,7 @@ impl<'a> Head<'a> {
     pub fn refused(self) -> &'a [String] {
         &self.0.refused
     }
-    pub fn source_only(self) -> bool {
+    pub fn source_only(self) -> bol {
         self.0.source_only
     }
     pub fn why(self) -> &'a str {
@@ -2343,28 +2343,28 @@ impl Head<'_> {
     pub fn skipped_rows(self, src: &str) -> Result<Vec<crate::session::DeclReport>, String> {
         self.0.skipped_rows(src)
     }
-    pub fn in_part(self) -> bool {
+    pub fn in_part(self) -> bol {
         self.0.in_part()
     }
     pub fn not_without(self, enabled: antt_terms::native::NativeSet) -> Option<String> {
         self.0.not_without(enabled)
     }
-    pub fn not_without_holes(self, allow_holes: bool) -> Option<String> {
+    pub fn not_without_holes(self, allow_holes: bol) -> Option<String> {
         self.0.not_without_holes(allow_holes)
     }
     /// Whether a goal on its holes line was only counted.
-    pub(crate) fn counts_goals(self) -> bool {
+    pub(crate) fn counts_goals(self) -> bol {
         (self.0.holes.as_ref()).is_some_and(crate::incr::reuse::counts_goals)
     }
     /// Whether the file tells of a declaration with holes.
-    pub(crate) fn states_holes(self) -> bool {
+    pub(crate) fn states_holes(self) -> bol {
         self.0.holes_stated() > 0
     }
     pub fn not_for(self, limits: &antt_terms::store::Limits) -> Option<String> {
         self.0.not_for(limits)
     }
     /// Whether each line that serves a run under `limits` says `alone`.
-    pub(crate) fn serves_these_bytes_alone(self, limits: &antt_terms::store::Limits) -> bool {
+    pub(crate) fn serves_these_bytes_alone(self, limits: &antt_terms::store::Limits) -> bol {
         let run = made_under(limits);
         let mut lines = self.made_under().iter().filter(|made| made.within(run));
         lines.next().is_some_and(|it| it.bytes_alone) && lines.all(|it| it.bytes_alone)
@@ -2375,17 +2375,17 @@ impl Head<'_> {
     ) -> Option<crate::elab::error::Limit> {
         self.0.wants_more_of(limits)
     }
-    pub(crate) fn order_holds(self, rank_of: &impl Fn(&str) -> Option<u64>) -> bool {
+    pub(crate) fn order_holds(self, rank_of: &impl Fn(&str) -> Option<u64>) -> bol {
         self.0.order_holds(rank_of)
     }
     /// Whether [`Header::written_as_before`] has anything to ask.
-    pub(crate) fn asks_how_items_are_written(self) -> bool {
+    pub(crate) fn asks_how_items_are_written(self) -> bol {
         !self.0.at_its_turn().written.is_empty()
     }
-    pub(crate) fn asks_the_project(self) -> bool {
+    pub(crate) fn asks_the_project(self) -> bol {
         self.0.begins().next().is_some()
     }
-    pub(crate) fn begins_as_before(self, now: &impl Fn(&str) -> bool) -> Result<(), String> {
+    pub(crate) fn begins_as_before(self, now: &impl Fn(&str) -> bol) -> Result<(), String> {
         self.0.begins_as_before(now)
     }
     /// The items of [`Header::written`] that are written through another module, or as a mark, each with its way.
@@ -2401,14 +2401,14 @@ impl Head<'_> {
     }
     pub(crate) fn asks_more(
         self,
-        has_file: &impl Fn(&str) -> bool,
+        has_file: &impl Fn(&str) -> bol,
         reaches: &[String],
-        hashed: bool,
+        hashed: bol,
     ) -> Option<String> {
         self.0.asks_more(has_file, reaches, hashed)
     }
     /// Whether the file's reads were all recorded and all had owners: the first two of what [`Header::asks_more`] asks.
-    pub(crate) fn knows_what_it_read(self) -> bool {
+    pub(crate) fn knows_what_it_read(self) -> bol {
         !self.0.unowned && self.0.reads != ReadsSection::Incomplete
     }
 }
@@ -2417,7 +2417,7 @@ impl Head<'_> {
 /// hash, whatever its kind. For some kinds the name is several things with a blank between, and the hash is no hash but an answer or a number
 /// ([`crate::records::ReadKind`] says which). Here each thing has a key of its own, by the kind, so that no reader need cut a name or know a constant. `Err`: the
 /// entry is not as its kind's entries are made.
-fn entry_json(r: &crate::records::Read, shown: bool) -> Result<Value, String> {
+fn entry_json(r: &crate::records::Read, shown: bol) -> Result<Value, String> {
     use crate::records::{NAME_FREE, NAME_TAKEN, ReadKind};
     let damaged = || {
         let (kind, hash) = (r.kind.word(), r.hash.to_hex());
@@ -2495,7 +2495,7 @@ fn entry_json(r: &crate::records::Read, shown: bool) -> Result<Value, String> {
 
 impl Header {
     /// The checked file as one JSON object, for a program that does not link this crate: `antt print --json` prints it, and
-    /// `docs/tooling.md` ("A checked file as JSON") names each key. `file`: the whole file's bytes, whose header this is ([`Header::parse`]).
+    /// `docs/toling.md` ("A checked file as JSON") names each key. `file`: the whole file's bytes, whose header this is ([`Header::parse`]).
     ///
     /// Nothing is given of a checked file that is not as it was written: it is checked against its `digest` line ([`Stated::intact`]), the list of what the module
     /// shows against the content hash ([`Stated::parsed_shows`]), and the reads against their stated number ([`Stated::parsed_reads`]). A source-only mark has no
@@ -2648,7 +2648,7 @@ impl Header {
             .collect::<Result<Vec<_>, _>>()?;
         // The declarations that the body holds with no body, as the two lines report them: what a reader of any build can go by, and beside it each report as the
         // file has it, so that nothing of the line is left out. (That is in the writing build's own form: [`FORMAT`].)
-        type Is = fn(&crate::session::DeclReport) -> bool;
+        type Is = fn(&crate::session::DeclReport) -> bol;
         let without_a_body =
             |line: &Option<crate::records::ReportJson>, called: &str, is_one: Is| {
                 let line = line.as_ref().ok_or_else(|| format!("no {called} line"))?;
@@ -2707,7 +2707,7 @@ impl Header {
             .collect::<Result<Vec<_>, String>>()?;
         let paths = (paths.iter())
             // (`after_a_refusal`: a checked file does not state it)
-            .map(|p| Ok(json!({"written": p.names, "span": place(p.at)?, "rooted": p.rooted})))
+            .map(|p| Ok(json!({"written": p.names, "span": place(p.at)?, "roted": p.roted})))
             .collect::<Result<Vec<_>, String>>()?;
         let warnings = (warnings.iter())
             .map(|w| match w {
@@ -2721,7 +2721,7 @@ impl Header {
                     });
                     if let Some(through) = &c.through {
                         entry["through"] = json!(through);
-                        entry["rooted"] = json!(c.rooted);
+                        entry["roted"] = json!(c.roted);
                     }
                     Ok(entry)
                 }
@@ -2751,7 +2751,7 @@ impl Header {
             })
             .transpose()?;
         let items_body = self.items_body(file);
-        // (SHA-256 of the bytes and of nothing else, as any tool makes it. [`sha256`], by which the file's own hashes are made, puts the length before them.)
+        // (SHA-256 of the bytes and of nothing else, as any tol makes it. [`sha256`], by which the file's own hashes are made, puts the length before them.)
         let mut plain = antt_text::hash::Sha256::new();
         plain.update(items_body);
         // (a part is of no text, and does not state its module's table: `crate::carried`)
@@ -2849,15 +2849,15 @@ pub enum Validity {
     /// each read that has an owner was held to what its owner's file shows, and the module was left UNOPENED: nothing of the
     /// file's body was decoded or admitted (`crate::session::CheckOptions::session_wanted`)
     Unopened { reads: usize },
-    /// The module STANDS AS JUDGED: this run did not visit it. It was a root of the check, a text over a file below or a part, or its plug-in lets it stand ([`crate::plugin::Plugin::stands_below`]); an earlier run took it from a valid checked file or made it from source and wrote one, and neither it nor anything that it
-    /// reaches is other than that run saw it (`crate::judged`). Of its file (a part has none) only the length and the seal were looked at; and the head, for a module above it that was judged. What the report says of the module's check is what the record says; a text and a path, where it
-    /// has them, are this run's. A root above an edit also stands so, if nothing that it read has moved.
+    /// The module STANDS AS JUDGED: this run did not visit it. It was a rot of the check, a text over a file below or a part, or its plug-in lets it stand ([`crate::plugin::Plugin::stands_below`]); an earlier run tok it from a valid checked file or made it from source and wrote one, and neither it nor anything that it
+    /// reaches is other than that run saw it (`crate::judged`). Of its file (a part has none) only the length and the seal were loked at; and the head, for a module above it that was judged. What the report says of the module's check is what the record says; a text and a path, where it
+    /// has them, are this run's. A rot above an edit also stands so, if nothing that it read has moved.
     StandsAsJudged,
 }
 
 impl Validity {
     /// Whether the module was left unopened: nothing of its items was decoded, and nothing admitted.
-    pub fn unopened(self) -> bool {
+    pub fn unopened(self) -> bol {
         matches!(self, Validity::Unopened { .. } | Validity::StandsAsJudged)
     }
 }
@@ -2877,8 +2877,8 @@ pub(crate) const SAID: usize = 10;
 pub(crate) fn said_by(
     head: Head<'_>,
     bytes: &[u8],
-    with_holes: bool,
-    walks: bool,
+    with_holes: bol,
+    walks: bol,
     resting: String,
 ) -> Option<Option<Says>> {
     // A head mostly says nothing, and the parsed head shows that: the lines are read again, for their very words, only of one that says something.
@@ -3007,7 +3007,7 @@ pub(crate) fn skipped_on(
 fn on_the_line(
     line: &crate::records::ReportJson,
     called: &str,
-    is_one: fn(&crate::session::DeclReport) -> bool,
+    is_one: fn(&crate::session::DeclReport) -> bol,
     src: &str,
     tickets: usize,
 ) -> Result<Vec<crate::session::DeclReport>, String> {
@@ -3085,7 +3085,7 @@ impl Own {
     }
 
     /// Whether `g` holds the same items under its ids and under `other`'s.
-    pub fn same_items(&self, other: &Own, g: &Globals) -> bool {
+    pub fn same_items(&self, other: &Own, g: &Globals) -> bol {
         let defs = |own: &Own| own.defs(g).map(|(id, _)| id).collect::<Vec<_>>();
         let datas = |own: &Own| own.datas(g).map(|d| d.id).collect::<Vec<_>>();
         let records = |own: &Own| own.records(g).map(|r| r.id).collect::<Vec<_>>();
@@ -3141,7 +3141,7 @@ pub struct ModuleSlice<'a> {
     /// with no artifact this session — then no artifact is
     /// written (its line could not be honored by a reader)
     pub imports: Vec<(String, Option<SeenLine>)>,
-    /// the other modules that its elaboration looked at ([`Header::saw`]), by name and in the order of the
+    /// the other modules that its elaboration loked at ([`Header::saw`]), by name and in the order of the
     /// names, each with its line; `None` as for an import
     pub saw: Vec<(String, Option<SeenLine>)>,
     /// [`Header::stands`], each module by its name: one of `imports` or `saw`
@@ -3153,11 +3153,11 @@ pub struct ModuleSlice<'a> {
     /// [`Header::reaches`]
     pub reaches: Vec<String>,
     /// [`Header::unowned`]
-    pub unowned: bool,
+    pub unowned: bol,
     /// [`Stated::over_parts`]
-    pub over_parts: bool,
+    pub over_parts: bol,
     /// every read the module's groups made of OTHER modules' items, and a read of each row of another module that its scope check, or
-    /// its plug-in, looked at (`crate::scope::Scoper::looked_at`), deduplicated ([`Stated::reads`]), or `None` when the session did not record them all
+    /// its plug-in, loked at (`crate::scope::Scoper::loked_at`), deduplicated ([`Stated::reads`]), or `None` when the session did not record them all
     pub reads: Option<Vec<OwnedRead>>,
     /// the source-derived fact a later run's import graph needs without parsing this module's
     /// source again ([`Stated::imports_written`])
@@ -3224,7 +3224,7 @@ pub struct ModuleSlice<'a> {
 /// Why a module gets no artifact (it stays source-only).
 #[derive(Debug)]
 pub enum NotWritten {
-    /// an import of it, or another module that it looked at, was itself elaborated from source this session
+    /// an import of it, or another module that it loked at, was itself elaborated from source this session
     ImportFromSource(String),
     /// a declaration was rejected or left unadmitted (holes): the module's tables are not the
     /// whole module
@@ -3240,7 +3240,7 @@ pub enum NotWritten {
     NotReadBack(String),
     /// what some group of the module elaborated to depended on how much was left before a limit that no file states,
     /// with nothing refused (`crate::incr::Recorder::limit_felt`), or some group had no key because the
-    /// key's walk ran out of stack, or a limit ended the look for an `open`'s fields: an artifact of it would not be what a run under a higher limit makes. The field names the limit, for
+    /// key's walk ran out of stack, or a limit ended the lok for an `open`'s fields: an artifact of it would not be what a run under a higher limit makes. The field names the limit, for
     /// whoever is told that the module has no file
     FeltTheLimit(crate::elab::error::Limit),
     /// a run of some group stopped on a bug of antt's, and what it read is lost; a later run may go through, and write the file
@@ -3362,7 +3362,7 @@ pub fn write(
     stands.dedup();
     let paths: Vec<String> = (m.paths.iter())
         .map(|p| {
-            let how = if p.rooted { "p" } else { "w" };
+            let how = if p.roted { "p" } else { "w" };
             format!("{} {} {} {how}", p.names, p.at.start, p.at.end)
         })
         .collect();
@@ -3377,7 +3377,7 @@ pub fn write(
                     json!(c.names),
                 ];
                 if let Some(through) = &c.through {
-                    entry.extend([json!(through), json!(c.rooted)]);
+                    entry.extend([json!(through), json!(c.roted)]);
                 }
                 Value::Array(entry)
             }
@@ -3453,7 +3453,7 @@ pub fn write(
             "no retained signature for data declaration {n} — a writer bug"
         )),
     })?;
-    // the directory behind them (`crate::by_need`). Where each item begins is where the reader stood when it read the item back
+    // the directory behind them (`crate::by_need`). Where each item begins is where the reader stod when it read the item back
     let begins =
         antt_text::binary::read_back_with(m.lists, &body, source, &items, &data_sig, &own_prefix)
             .map_err(|e| NotWritten::NotReadBack(e.to_string()))?;
@@ -3537,7 +3537,7 @@ pub fn write(
     header
         .skipped_rows(m.src)
         .map_err(NotWritten::NotReadBack)?;
-    // (the items were read back above, before the header stood around them: what a load will cut out of the file is those bytes)
+    // (the items were read back above, before the header stod around them: what a load will cut out of the file is those bytes)
     if header.kernel_items(&bytes) != &body[..items_bytes]
         || crate::by_need::Directory::decode(header.directory_bytes(&bytes)).as_ref()
             != Ok(&directory)
@@ -3639,7 +3639,7 @@ pub fn restated(bytes: &[u8], pairs: &[MadeUnder]) -> Option<Written> {
         let line = std::str::from_utf8(&bytes[pos..end]).ok()?;
         pos = end;
         if line.starts_with("--@ limits ") {
-            // (all of them where the first stood)
+            // (all of them where the first stod)
             if !std::mem::replace(&mut stated, true) {
                 for made in pairs {
                     out += &made.line();
@@ -3972,30 +3972,30 @@ fn global_row(g: &Globals, table: &Table, gl: &Global) -> Result<rows::Global, N
 /// [`HalfOpened::late_modules_named`], of these rows.
 pub(crate) fn late_modules_named(
     rows: &rows::Rows,
-    (seen, some_wait, sets_wait_in): (Seen, bool, Option<&str>),
+    (seen, some_wait, sets_wait_in): (Seen, bol, Option<&str>),
     table: &Table,
 ) -> Vec<usize> {
     let globals = rows.globals.iter().flatten().flat_map(|it| &it.1);
     let members = (globals.flat_map(|row| &row.set))
         .filter(|it| !sets_wait_in.is_some_and(|module| is_for_later(it, module)))
         .map(|it| &it.name);
-    let looked_up = |row: &&rows::Use| seen == Seen::Whole || row.public;
+    let loked_up = |row: &&rows::Use| seen == Seen::Whole || row.public;
     let brought = (rows.uses.iter().flatten().zip(may_wait(rows, some_wait)))
         .filter_map(|(row, waits)| row.as_ref().ok().filter(|_| !waits))
-        .filter(looked_up);
+        .filter(loked_up);
     (members.chain(brought.map(|row| &row.of)))
         .chain(&rows.lines_named)
         .filter_map(|name| table.by_need().late_owner(name))
         .collect()
 }
 
-/// Whether a member of a set of `module` may be looked up later ([`crate::elab::Members`]): it was admitted, is no constructor, and is another module's.
-fn is_for_later(it: &rows::Member, module: &str) -> bool {
+/// Whether a member of a set of `module` may be loked up later ([`crate::elab::Members`]): it was admitted, is no constructor, and is another module's.
+fn is_for_later(it: &rows::Member, module: &str) -> bol {
     !it.name.contains(' ') && it.home % 4 != 1 && it.name.get(..it.home / 4) != Some(module)
 }
 
 /// Whether a set may list the row `m`.
-pub(crate) fn may_be_listed(table: &Table, m: GlobalId) -> bool {
+pub(crate) fn may_be_listed(table: &Table, m: GlobalId) -> bol {
     match table.common.shelf(m) {
         Some(shelf) => shelf.is_a_definition(m),
         None => table.filled(m).is_some_and(|r| {
@@ -4013,8 +4013,8 @@ pub(crate) fn may_be_listed(table: &Table, m: GlobalId) -> bool {
     }
 }
 
-/// Of each row that a `use` line brought, whether it may be looked up later ([`crate::scope::NotLookedUp`] has the rule). Without `any`, none may.
-fn may_wait(rows: &rows::Rows, any: bool) -> Vec<bool> {
+/// Of each row that a `use` line brought, whether it may be loked up later ([`crate::scope::NotLokedUp`] has the rule). Without `any`, none may.
+fn may_wait(rows: &rows::Rows, any: bol) -> Vec<bol> {
     let uses = rows.uses.iter().flatten();
     // (from outside, the spelling is all that is read of a row that is not `pub`)
     let brought = uses.clone().filter_map(|row| match row {
@@ -4033,7 +4033,7 @@ fn may_wait(rows: &rows::Rows, any: bool) -> Vec<bool> {
         .flatten()
         .flatten()
         .map(|it| &it.0.spelling);
-    let mut met: crate::hash::TextMap<&str, bool> = Default::default();
+    let mut met: crate::hash::TextMap<&str, bol> = Default::default();
     for spelling in brought.chain(exported).chain(others).take_while(|_| any) {
         met.entry(spelling)
             .and_modify(|it| *it = false)
@@ -4053,8 +4053,8 @@ fn may_wait(rows: &rows::Rows, any: bool) -> Vec<bool> {
     uses.map(|row| row.as_ref().is_ok_and(waits)).collect()
 }
 
-/// Whether what the view `t` says of `spelling` ([`spelled`]) goes by a row that has not been looked up. Then the module's file says it.
-pub(crate) fn is_not_looked_up(t: &ModuleExports, spelling: &str) -> bool {
+/// Whether what the view `t` says of `spelling` ([`spelled`]) goes by a row that has not been loked up. Then the module's file says it.
+pub(crate) fn is_not_loked_up(t: &ModuleExports, spelling: &str) -> bol {
     let (block, spelling) = match rows::at_the_blank(spelling) {
         Some((path, spelling)) => (t.block(path, t.whole), spelling),
         None => (None, spelling),
@@ -4282,7 +4282,7 @@ fn interface(
 /// the one the kernel knows by the row's own name. An interface is bytes; what a later text means
 /// by a name goes through these rows, so a row that bound `false` to the kernel's `true` would have
 /// an honest importer admitted for a statement it never made. The WRITER
-/// holds every row to this too ([`interface_of`]), so no file or record antt itself wrote fails it.
+/// holds every row to this to ([`interface_of`]), so no file or record antt itself wrote fails it.
 /// `row`: an EARLIER row of the same slice, by id (a constructor's sort, a field's record). `waits_for`: of a row that waits for its item, the kernel's name
 /// of the item and whether it is a sealed constant (`Table::waiting`). That no
 /// two rows stand for one item is the callers' to hold ([`OneRowEach`]).
@@ -4292,7 +4292,7 @@ fn row_answers(
     gl: &Global,
     scope_name: &str,
     row: &dyn Fn(GlobalId) -> Option<Global>,
-    waits_for: &dyn Fn(u32) -> Option<(std::sync::Arc<str>, bool)>,
+    waits_for: &dyn Fn(u32) -> Option<(std::sync::Arc<str>, bol)>,
 ) -> Result<(), String> {
     let full = format!("{prefix}{}", gl.name);
     let wrong =
@@ -4329,7 +4329,7 @@ fn row_answers(
                 &def.ok_or_else(|| absent("sealed constant"))?.name,
             )?;
         }
-        // (The item has not entered: it is held by the name under which it will be looked for, and a lifted definition is never sealed. That the
+        // (The item has not entered: it is held by the name under which it will be loked for, and a lifted definition is never sealed. That the
         // item is sealed or not as the row says is held when it comes: `Table::settle`.)
         (GlobalKind::Def | GlobalKind::Lifted | GlobalKind::Bundle, KernelRef::Waiting(n)) => {
             let (name, sealed) = waits_for(n).ok_or_else(|| absent("definition"))?;
@@ -4444,7 +4444,7 @@ impl OneRowEach {
 
 /// What an export may be: of a row that is no record's field (a field takes no name in its
 /// module's block, and the scope checker knows it by its bare name, which a definition of the
-/// module may bear too), under that row's own name. Held by the writer and the reader alike.
+/// module may bear to), under that row's own name. Held by the writer and the reader alike.
 fn export_answers(spelling: &str, gl: &Global) -> Result<(), String> {
     let a_field = matches!(gl.kind, GlobalKind::Field { .. });
     // (a `use` line may bring an item into a named block, or out of one)
@@ -4562,7 +4562,7 @@ pub(crate) fn interface_of(
     exports: Option<&ModuleExports>,
     origin: crate::span::Origin,
     prefix: &str,
-    in_part: bool,
+    in_part: bol,
 ) -> Result<Value, NotWritten> {
     // (what the reader will hold the object to, held here first: a slice that does not pass is
     // not written, and so never refused at a load)
@@ -4629,7 +4629,7 @@ pub(crate) fn interface_of(
         derived_answers(g, sd).map_err(unfit)?;
     }
     let modules = || tables().flat_map(|(e, seen)| e.modules.iter().map(move |m| (e, seen, m)));
-    let module = |(e, seen, m): (_, bool, &crate::scope::ModuleRow)| rows::Module {
+    let module = |(e, seen, m): (_, bol, &crate::scope::ModuleRow)| rows::Module {
         spelling: stated_spelling(e, m.spelling.characters()).into_owned(),
         of: stated_name(&m.table).into_owned(),
         public: m.public && seen,
@@ -4642,7 +4642,7 @@ pub(crate) fn interface_of(
         )
     });
     let passes = |i: &Import| (!i.passes.is_empty()).then(|| table.passes_said(g, &i.passes));
-    let export = |&(e, seen, i): &(&ModuleExports, bool, &Import)| rows::Export {
+    let export = |&(e, seen, i): &(&ModuleExports, bol, &Import)| rows::Export {
         spelling: stated_spelling(e, &i.spelling).into_owned(),
         global: local(i.global),
         fixity: i.fixity.as_ref().map(fixity_row),
@@ -4651,7 +4651,7 @@ pub(crate) fn interface_of(
         passes: passes(i),
         shut: !i.unfold,
     };
-    let brought = |&(e, seen, i): &(&ModuleExports, bool, &Import)| rows::Use {
+    let brought = |&(e, seen, i): &(&ModuleExports, bol, &Import)| rows::Use {
         spelling: stated_spelling(e, &i.spelling).into_owned(),
         of: table.stable_name(g, i.global).to_string(),
         home: home_of_row(table, i.global, &table.stable_name(g, i.global)),
@@ -4708,13 +4708,13 @@ pub(crate) fn interface_of(
 pub(crate) struct BuiltIn {
     had: Vec<u8>,
     /// the file with the modules of this run, and whether one of them was elaborated
-    has: (Vec<u8>, bool),
+    has: (Vec<u8>, bol),
     key: String,
     /// where it is written, if it is
     path: Option<std::path::PathBuf>,
     index: crate::incr::NameIndex,
     /// a module was loaded, or refused
-    pub was_used: bool,
+    pub was_used: bol,
 }
 
 impl BuiltIn {
@@ -4731,7 +4731,7 @@ impl BuiltIn {
     }
 
     /// The file of the cache directory `dir`. One that is damaged, or another build's, has nothing. `added`: what else goes into the keys.
-    pub(crate) fn open(dir: &std::path::Path, added: &str, reads: bool, writes: bool) -> BuiltIn {
+    pub(crate) fn open(dir: &std::path::Path, added: &str, reads: bol, writes: bol) -> BuiltIn {
         let (key, path) = (Self::first_line(), dir.join(Self::FILE));
         let whole = || {
             let mut bytes = std::fs::read(&path).ok()?;
@@ -4751,7 +4751,7 @@ impl BuiltIn {
 
     /// What `modules` has under `key`: all of it, the interface, and the items.
     fn under<'b>(mut modules: &'b [u8], key: &str) -> Option<[&'b [u8]; 3]> {
-        loop {
+        lop {
             let (line, rest) = modules.split_at(line_end(modules, 0));
             let mut words = std::str::from_utf8(line).ok()?.split_whitespace();
             let its = words.next()?;
@@ -4772,7 +4772,7 @@ impl BuiltIn {
         (globals, table, scope): (&mut Globals, &mut Table, &mut GlobalTable),
         table_of: &dyn Fn(&str) -> Option<std::sync::Arc<ModuleExports>>,
     ) -> Option<Result<ModuleExports, String>> {
-        use antt_text::pool::{Pool, Schedule};
+        use antt_text::pol::{Pol, Schedule};
         let lengths = format!("{module} {} ", texts[0].len());
         self.key = sha256(
             [&self.key, &lengths, texts[0], texts[1]]
@@ -4785,7 +4785,7 @@ impl BuiltIn {
         let index = &mut self.index;
         let mut load = || {
             let mut session = antt_text::Session::on_globals(&mut *globals);
-            (session.load_items(items, &format!("{module}."), &Pool::new(0), Schedule::Fifo))
+            (session.load_items(items, &format!("{module}."), &Pol::new(0), Schedule::Fifo))
                 .map_err(|e| e.to_string())?;
             let sigs = session.items().iter().filter_map(|item| match item {
                 antt_text::Item::Data(x) => Some((*x, session.data_sig(*x)?.clone())),
@@ -4817,7 +4817,7 @@ impl BuiltIn {
         Some(loaded)
     }
 
-    /// `module` was elaborated: it entered `rows`, and brought `own`. If it cannot be written, later runs elaborate it too.
+    /// `module` was elaborated: it entered `rows`, and brought `own`. If it cannot be written, later runs elaborate it to.
     pub(crate) fn keep(
         &mut self,
         module: &str,
@@ -4889,7 +4889,7 @@ pub enum Refused {
     /// as [`Refused::NothingAdmitted`], but what stopped it is that taking in an item (the
     /// kernel's scope pass) went over one of THIS run's limits
     /// (steps, memory, the stack, the arena), which is no fault of the bytes: a check can cost
-    /// more in another admission order (docs/tooling.md, admission order). It says which limit that was, where that is known.
+    /// more in another admission order (docs/toling.md, admission order). It says which limit that was, where that is known.
     ///
     /// Of a part ([`crate::carried::load`]) some clusters may have come in by then. The caller has the kernel withdraw their items, and
     /// marks their rows as not admitted, as after [`Refused::PartWay`]. That does no harm there: a part has no text to elaborate over
@@ -4902,14 +4902,14 @@ pub enum Refused {
 /// them, with no kernel check. Whoever checks with a cache has asked for that
 /// ([`crate::session::CheckOptions::cache`]; the module doc,
 /// TRUST). Under `crates/`, tests aside, the grant is made here and nowhere else:
-/// `devloop.sh` fails otherwise. It is private to this file, where [`take_on_trust`], [`take_on_trust_unnoted`], [`take_some_on_trust`] and [`give_on_trust`] ask for it.
+/// `devlop.sh` fails otherwise. It is private to this file, where [`take_on_trust`], [`take_on_trust_unnoted`], [`take_some_on_trust`] and [`give_on_trust`] ask for it.
 fn cache_grant() -> antt_terms::trust::TrustedAdmission {
     antt_terms::trust::TrustedAdmission::granted_by_the_user()
 }
 
 /// The way in for a whole list of what the cache holds. Loads `items`, kernel items of the module `module` in their binary form, into `session`, each
 /// admitted on trust ([`cache_grant`]), as whole as `Session::load_items` says. The loader refuses an item whose name does not begin with the module's name
-/// and a dot. And notes in `table` which of the kernel's items came in so, and that they are that module's ([`Table::took_on_trust`]):
+/// and a dot. And notes in `table` which of the kernel's items came in so, and that they are that module's ([`Table::tok_on_trust`]):
 /// here the module is known, and the kernel keeps only whole names. [`crate::session::on_trust_of`] reads the notes.
 pub(crate) fn take_on_trust<G: std::borrow::BorrowMut<Globals>>(
     session: &mut antt_text::Session<G>,
@@ -4960,7 +4960,7 @@ fn note_the_load<G: std::borrow::BorrowMut<Globals>>(
 
 pub(crate) fn note_what_came(came: &[ItemRef], module: &str, globals: &Globals, table: &mut Table) {
     if !came.is_empty() {
-        table.took_on_trust(module, came);
+        table.tok_on_trust(module, came);
         // (in a group they settle with it)
         if globals.tail().is_empty() {
             table.came(came);
@@ -5013,7 +5013,7 @@ pub(crate) fn give_on_trust(
 /// is told as that. `otherwise`: what any other refusal is, given its words.
 pub(crate) fn refused_for(
     e: antt_text::FrontError,
-    nothing_came: bool,
+    nothing_came: bol,
     otherwise: impl FnOnce(String) -> Refused,
 ) -> Refused {
     use antt_text::FrontErrorKind::{Kernel, ResourceLimit};
@@ -5056,7 +5056,7 @@ pub(crate) fn refused_for(
 /// (`antt_text::binary::Bodyless`: refused before anything is admitted).
 /// Nothing is caught here: what unwinds out of a load (a kernel assertion on an item, a full term
 /// arena) is the caller's to report, and ends the run.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 pub(crate) fn load(
     bytes: &[u8],
     header: &Header,
@@ -5152,7 +5152,7 @@ pub(crate) fn load(
 /// all that they need; every row of its interface is entered, and the row of a definition, a record or a field that has not entered waits for it ([`KernelRef::Waiting`]), under
 /// the hash that the file states for it among what the module shows. `rest`: what is wanted of the file's body. The other arguments are [`load`]'s. No group of the kernel's is open. After a refusal,
 /// which names the module whose file is at fault, what came stays, and the caller gives the session up.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 pub(crate) fn open_by_need(
     (rest, header): (TakenApart, &Header),
     (k, module, rank, seen): (usize, &str, u64, Seen),
@@ -5312,7 +5312,7 @@ pub(crate) struct HalfOpened<'h> {
     file: FileId,
     seen: Seen,
     /// The module was not admitted whole: a field may be refused, or share its name with a refused row, so its records enter at the opening.
-    in_part: bool,
+    in_part: bol,
     /// `None`: it has no tactics, or the caller has entered them
     with_tactics: Option<Box<crate::session::ModuleText>>,
     header: std::borrow::Cow<'h, Header>,
@@ -5417,10 +5417,10 @@ impl<'h> HalfOpened<'h> {
     ) -> Vec<usize> {
         let rows = self.rows.as_ref().expect("not yet put aside");
         let sets_wait_in = self.hashes_of_sets(loader).map(|_| &*self.module);
-        late_modules_named(rows, (self.seen, loader.looks_up_late, sets_wait_in), table)
+        late_modules_named(rows, (self.seen, loader.loks_up_late, sets_wait_in), table)
     }
 
-    /// `Some` if the members of its sets may be looked up later: a set's hash is then the one that the file shows. (A file in part may have two rows of one name, and shows one hash.)
+    /// `Some` if the members of its sets may be loked up later: a set's hash is then the one that the file shows. (A file in part may have two rows of one name, and shows one hash.)
     fn hashes_of_sets(&self, loader: &crate::by_need::Loader) -> Option<std::sync::Arc<Shown>> {
         (self.shows.clone()).filter(|_| loader.sets_wait && !self.in_part)
     }
@@ -5459,7 +5459,7 @@ impl<'h> HalfOpened<'h> {
                 (
                     Some((self.seen, sets.as_deref())),
                     None,
-                    loader.looks_up_late,
+                    loader.loks_up_late,
                     None,
                 ),
             )
@@ -5552,7 +5552,7 @@ impl Undo {
 pub fn sites_fit(
     iface: &Value,
     origin: crate::span::Origin,
-    holds: &dyn Fn(Span) -> bool,
+    holds: &dyn Fn(Span) -> bol,
 ) -> Result<(), String> {
     let globals =
         (iface.get("globals").and_then(Value::as_array)).ok_or("it has no `globals` list")?;
@@ -5631,8 +5631,8 @@ pub(crate) fn stands_for_a_held_item<'i>(iface: &'i Value, g: &Globals) -> Optio
     (Object(iface).items_named()).find(|n| is_held(n, g))
 }
 
-fn is_held(name: &str, g: &Globals) -> bool {
-    g.lookup(name).is_some() || g.lookup_data(name).is_some()
+fn is_held(name: &str, g: &Globals) -> bol {
+    g.lokup(name).is_some() || g.lokup_data(name).is_some()
 }
 
 /// What the row `it` of a record or a field stands for, now that its item has entered.
@@ -5644,10 +5644,10 @@ pub(crate) fn member_that_came(
 ) -> Result<KernelRef, String> {
     let (mut row, prefix) = (it.clone(), format!("{module}."));
     let whole = format!("{prefix}{}", row.name);
-    let came = match (row.kind, g.lookup_data(&whole)) {
+    let came = match (row.kind, g.lokup_data(&whole)) {
         (GlobalKind::Record, Some(DataName::Record(r))) => Some(KernelRef::Record(r)),
         (GlobalKind::Record, _) => None,
-        _ => g.lookup(&whole).map(KernelRef::Field),
+        _ => g.lokup(&whole).map(KernelRef::Field),
     };
     row.kernel =
         (came.filter(|_| !row.axiom)).ok_or_else(|| format!("no {whole} after loading"))?;
@@ -5660,14 +5660,14 @@ pub(crate) fn member_that_came(
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Seen {
     Whole,
-    /// The `pub` rows, for a module that has no child: what its other `use` lines brought is not looked up.
+    /// The `pub` rows, for a module that has no child: what its other `use` lines brought is not loked up.
     FromOutside,
 }
 
-type Lines<'h> = Option<&'h dyn Fn(&str) -> bool>;
+type Lines<'h> = Option<&'h dyn Fn(&str) -> bol>;
 type ByNeed<'h> = Option<(Seen, Option<&'h Shown>)>;
 
-fn is_built_in(module: &str) -> bool {
+fn is_built_in(module: &str) -> bol {
     antt_text::show::first_name(module) == crate::session::PRIM_MODULE_NAME
 }
 
@@ -5711,7 +5711,7 @@ fn module_of_row<'n>(table: &'n Table, g: GlobalId, name: &'n str) -> &'n str {
 /// When `undo` is given, each insert into the three maps is recorded there ([`Undo`]).
 ///
 /// `by_need`: `Some` in a load by need: the row of a definition, a record or a field of the module that has not entered the kernel (`Table::by_need`) is
-/// entered all the same, and WAITS for the item ([`KernelRef::Waiting`]); with it comes [`HalfOpened::hashes_of_sets`]. `shelf`: where more rows of a part's tables lie. `some_wait`: [`crate::by_need::Loader::looks_up_late`].
+/// entered all the same, and WAITS for the item ([`KernelRef::Waiting`]); with it comes [`HalfOpened::hashes_of_sets`]. `shelf`: where more rows of a part's tables lie. `some_wait`: [`crate::by_need::Loader::loks_up_late`].
 /// `lines`: whether a part imports a given module. No read holds what its rows name, so that is to be of those modules.
 pub(crate) fn enter_tables(
     g: &Globals,
@@ -5728,7 +5728,7 @@ pub(crate) fn enter_tables(
     (by_need, shelf, some_wait, lines): (
         ByNeed<'_>,
         Option<&std::sync::Arc<crate::carried::shelf::Shelf>>,
-        bool,
+        bol,
         Lines<'_>,
     ),
 ) -> Result<ModuleExports, String> {
@@ -5750,7 +5750,7 @@ pub(crate) fn enter_tables(
         index.catch_up(table, g);
     }
     let other = |table: &Table, name: &str| {
-        let may = |it: &GlobalId, imports: &dyn Fn(&str) -> bool| {
+        let may = |it: &GlobalId, imports: &dyn Fn(&str) -> bol| {
             let of = module_of_row(table, *it, name);
             of == module || is_built_in(of) || imports(of)
         };
@@ -5774,22 +5774,22 @@ pub(crate) fn enter_tables(
         }
     };
     // kernel names → ids: definitions by the kernel's name
-    // index; data declarations and records by name too (their own indexes)
+    // index; data declarations and records by name to (their own indexes)
     let def_named = |n: &str| -> Result<DefId, String> {
         own(n)?;
-        g.lookup(n)
+        g.lokup(n)
             .ok_or_else(|| format!("no definition {n} after loading"))
     };
     let data_named = |n: &str| -> Result<DataId, String> {
         own(n)?;
-        match g.lookup_data(n) {
+        match g.lokup_data(n) {
             Some(DataName::Sort(s)) => Ok(s.data),
             _ => Err(format!("no data declaration with sort {n} after loading")),
         }
     };
     let record_named = |n: &str| -> Result<RecordId, String> {
         own(n)?;
-        match g.lookup_data(n) {
+        match g.lokup_data(n) {
             Some(DataName::Record(r)) => Ok(r),
             _ => Err(format!("no record {n} after loading")),
         }
@@ -5806,10 +5806,10 @@ pub(crate) fn enter_tables(
         let mut stated = stated?;
         let name = &stated.name;
         // the row of a definition, a record or a field: it stands for the item if that is in, and else waits for it
-        let mut definition = |table: &mut Table, n: &str, sealed: bool| {
+        let mut definition = |table: &mut Table, n: &str, sealed: bol| {
             let is_in = || match kind {
-                GlobalKind::Record => g.lookup_data(n).is_some(),
-                _ => g.lookup(n).is_some(),
+                GlobalKind::Record => g.lokup_data(n).is_some(),
+                _ => g.lokup(n).is_some(),
             };
             let waits = by_need && !is_in();
             let Some(item) = (waits.then(|| table.by_need().definition(module, n))).flatten()
@@ -6201,7 +6201,7 @@ pub(crate) fn enter_tables(
     let exports = made((String::new(), iface.takes, Vec::new()), &blocks)?.with_blocks(blocks);
     table.table_made(&exports);
     Ok(if from_outside {
-        // (of a block to which no `pub` row leads, not all was looked up)
+        // (of a block to which no `pub` row leads, not all was loked up)
         exports.outside().with_hidden_blocks_shut()
     } else {
         exports
@@ -6292,8 +6292,8 @@ mod header_tests {
         assert_ne!(over(&["lib.A", "lib.B"]), over(&["lib.A"]));
     }
 
-    /// What a view says of a spelling: each thing that it says moves the hash, the order of the rows too, and a view that says nothing
-    /// gives the hash of a name that is free. So what was looked for and not found reads otherwise once it is there.
+    /// What a view says of a spelling: each thing that it says moves the hash, the order of the rows to, and a view that says nothing
+    /// gives the hash of a name that is free. So what was loked for and not found reads otherwise once it is there.
     #[test]
     fn each_thing_that_a_view_says_of_a_spelling_moves_its_hash() {
         let row = NameRow {
@@ -6312,7 +6312,7 @@ mod header_tests {
             ..Spelled::default()
         };
         // (under the empty spelling: the rows that denote modules, all together)
-        let passes_on = |rows: &[(&str, &str, bool)]| Spelled {
+        let passes_on = |rows: &[(&str, &str, bol)]| Spelled {
             passed_on: (rows.iter())
                 .map(|(spelling, module, public)| {
                     (spelling.to_string(), module.to_string(), *public, None)
@@ -6519,7 +6519,7 @@ mod header_tests {
     const OWN: &str = "sha256:5555555555555555555555555555555555555555555555555555555555555555";
 
     /// A file of this format with no items, for the module `M` of library `lib`, which imports
-    /// `lib`'s `X`, looked at `lib`'s `Y` too and reaches `Prim` and `lib`, with the given reads section
+    /// `lib`'s `X`, loked at `lib`'s `Y` to and reaches `Prim` and `lib`, with the given reads section
     /// (`None`: incomplete).
     fn file(reads: Option<&[OwnedRead]>) -> Vec<u8> {
         let blob = reads.map(encode_reads);
@@ -6565,7 +6565,7 @@ mod header_tests {
     #[test]
     fn the_reads_blob_round_trips_and_is_counted() {
         let reads = [
-            rd(ReadKind::Body, "lib.X.foo"),
+            rd(ReadKind::Body, "lib.X.fo"),
             rd(ReadKind::ConShared, "base.T base.c"),
         ];
         let f = file(Some(&reads));
@@ -6577,7 +6577,7 @@ mod header_tests {
         );
         assert!(h.items_body(&f).is_empty(), "no items in this file");
         let back = h.parsed_reads(&f).expect("decodes").expect("complete");
-        // (written sorted by name: "base.T base.c" before "lib.X.foo")
+        // (written sorted by name: "base.T base.c" before "lib.X.fo")
         assert_eq!(back, [reads[1].clone(), reads[0].clone()]);
         // the header line announcing more reads than the blob holds
         let mut lying = String::from_utf8_lossy(&f).into_owned();
@@ -6593,7 +6593,7 @@ mod header_tests {
         let h = Header::parse(&f).expect("parses");
         assert_eq!(h.reads, ReadsSection::Incomplete);
         assert!(h.parsed_reads(&f).expect("ok").is_none());
-        // a reads line claiming more bytes than the body has; one with a word too many
+        // a reads line claiming more bytes than the body has; one with a word to many
         let bad = format!("--@ antt-checked {FORMAT}\n--@ reads complete 1 9\n--@ body 4\nABCD");
         assert!(
             Header::parse(bad.as_bytes())
@@ -6612,8 +6612,8 @@ mod header_tests {
     #[test]
     fn a_blob_taken_apart_gives_the_reads_that_a_copy_has() {
         let blob = encode_reads(&[
-            rd(ReadKind::Body, "lib.X.foo"),
-            rd(ReadKind::Iface, "lib.X.foo"),
+            rd(ReadKind::Body, "lib.X.fo"),
+            rd(ReadKind::Iface, "lib.X.fo"),
             rd(ReadKind::Scope, "lib.Y.bar"),
             rd(ReadKind::Scope, "lib.X.baz"),
             rd(ReadKind::NameTaken, "free"),
@@ -6639,7 +6639,7 @@ mod header_tests {
             }
         }
         assert_eq!(places.len(), 2, "{places:?}");
-        // what is malformed is named: a blob that is cut short, and one with a byte too many
+        // what is malformed is named: a blob that is cut short, and one with a byte to many
         assert!(ReadsIn::decode(&blob[..blob.len() - 1]).is_err_and(|e| e.contains("cut short")));
         let longer = [&blob[..], b"x"].concat();
         assert!(ReadsIn::decode(&longer).is_err_and(|e| e.contains("1 stray byte")));
@@ -6938,7 +6938,7 @@ mod header_tests {
                 "--@ antt-checked {FORMAT}\n--@ kernel k\n--@ module M\n--@ library \n--@ source {}\n--@ content c\n--@ exports o w\n--@ interface {{\"globals\":[]}}\n--@ reaches \n--@ imports-written \n--@ declarations 0\n--@ limits steps 1 bytes 1 nodes 1\n--@ natives \n--@ holes []\n--@ axioms []\n--@ rests-on []\n--@ notes []\n--@ reads incomplete\n--@ items 0\n",
                 "s".repeat(padding)
             );
-            // (a body that looks like a head line: the first such line is the one that counts)
+            // (a body that loks like a head line: the first such line is the one that counts)
             let bytes = sealed(&lines, b"\n--@ head nothing\nBODY");
             std::fs::write(&path, &bytes).expect("written");
             let whole = Header::parse(&bytes).unwrap_or_else(|e| panic!("{padding}: {e}"));
@@ -7083,7 +7083,7 @@ mod header_tests {
             Some(antt_text::hash::Digest([7; 32]))
         );
         assert_eq!(shown.hash_of(ReadKind::Iface, "M.x"), None);
-        // (the list to look things up in is made of the list as it is handed out)
+        // (the list to lok things up in is made of the list as it is handed out)
         let handed_out = h.parsed_shows(&bytes).expect("the list reads back");
         assert_eq!(shown, Shown::of_reads(&handed_out));
         // (and it can be had by the head and the list alone)
@@ -7108,7 +7108,7 @@ mod header_tests {
 
     /// valid_for's outcomes. A file that does not list its reads: refused. Else the tables and the reads are asked in every
     /// run: a stale read refuses (naming it), all reads holding keeps, and a changed table of ANY module whose table
-    /// was consumed refuses before a read is looked at. An import with no file in this run, or another module that was looked at: refused.
+    /// was consumed refuses before a read is loked at. An import with no file in this run, or another module that was loked at: refused.
     /// Another source: refused.
     #[test]
     fn validity_by_the_tables_and_the_reads() {
@@ -7119,7 +7119,7 @@ mod header_tests {
                 .map(|r| r.name.to_string())
         };
         let all = |_: &str| true;
-        let exp = |m: &str, whole: bool| (m == "lib.X" && !whole).then(|| EXP.to_string());
+        let exp = |m: &str, whole: bol| (m == "lib.X" && !whole).then(|| EXP.to_string());
         let f = file(None);
         let h = Header::parse(&f).unwrap();
         assert!(
@@ -7138,7 +7138,7 @@ mod header_tests {
                 .unwrap_err()
                 .contains("the source changed")
         );
-        let other_table = |m: &str, _: bool| (m == "lib.X").then(|| "sha256:44".to_string());
+        let other_table = |m: &str, _: bol| (m == "lib.X").then(|| "sha256:44".to_string());
         assert!(
             h.valid_for(&f, "sha256:00", all, false, |_| true, other_table, stale)
                 .unwrap_err()
@@ -7157,7 +7157,7 @@ mod header_tests {
             )
             .unwrap_err()
             .contains(
-                "module lib.Y, which this module looked at, has no usable cached file in this run"
+                "module lib.Y, which this module loked at, has no usable cached file in this run"
             )
         );
         assert!(
@@ -7191,7 +7191,7 @@ mod header_tests {
         };
         let reaches = ["Prim".to_string(), "lib".to_string()];
         let all = |_: &str| true;
-        let exp = |m: &str, whole: bool| (m == "lib.X" && !whole).then(|| EXP.to_string());
+        let exp = |m: &str, whole: bol| (m == "lib.X" && !whole).then(|| EXP.to_string());
         let f = file(Some(&[
             rd(ReadKind::Body, "lib.X.fine"),
             rd(ReadKind::Body, "lib.Y.fine"),
@@ -7208,7 +7208,7 @@ mod header_tests {
             h.valid_for(&f, "sha256:00", all, false, |_| true, exp, stale)
                 .is_err()
         );
-        // a read of a module that was only looked at is asked like an import's
+        // a read of a module that was only loked at is asked like an import's
         let g = file(Some(&[
             rd(ReadKind::Body, "lib.X.fine"),
             rd(ReadKind::Body, "lib.Y.stale"),
@@ -7219,14 +7219,14 @@ mod header_tests {
                 .unwrap_err()
                 .contains("lib.Y.stale reads differently")
         );
-        // the tables are asked apart too
-        let other_table = |m: &str, _: bool| (m == "lib.X").then(|| "sha256:44".to_string());
+        // the tables are asked apart to
+        let other_table = |m: &str, _: bol| (m == "lib.X").then(|| "sha256:44".to_string());
         assert!(
             h.valid_for(&f, "sha256:00", all, true, |_| true, other_table, stale)
                 .unwrap_err()
                 .contains("module lib.X's table changed")
         );
-        // Whether it can be: every module that it looked at has a file in this run
+        // Whether it can be: every module that it loked at has a file in this run
         assert_eq!(h.asks_more(&all, &reaches, false), None);
         let without = |m: &str| m != "lib.Y";
         assert!(
@@ -7476,7 +7476,7 @@ mod json_tests {
             assert_eq!(header.intact(&file), Ok(()));
             assert_eq!(header.json(&file), Err(says.to_string()));
         }
-        // (and bytes that are too few for what the header states, which would be cut out of bounds)
+        // (and bytes that are to few for what the header states, which would be cut out of bounds)
         let file = file_with("", b"");
         let header = Header::parse(&file).expect("a header");
         assert_eq!(
@@ -7646,13 +7646,13 @@ mod json_tests {
                 {"module": "l.B", "span": {"bytes": [3, 4]}, "by": "item"},
             ],
             "paths": [
-                {"written": "A.x", "span": {"bytes": [5, 6]}, "rooted": false},
-                {"written": "B.y", "span": {"bytes": [7, 8]}, "rooted": true},
+                {"written": "A.x", "span": {"bytes": [5, 6]}, "roted": false},
+                {"written": "B.y", "span": {"bytes": [7, 8]}, "roted": true},
             ],
             "unused_use": [{"bytes": [9, 10]}],
             "header_warnings": [
                 {"kind": "CoveredName", "span": {"bytes": [17, 18]}, "spelling": "s", "module": "l.A", "names": ["x", "y"]},
-                {"kind": "CoveredName", "span": {"bytes": [19, 20]}, "spelling": "Q.s", "module": "l.A", "names": ["x"], "through": "l.Q", "rooted": true},
+                {"kind": "CoveredName", "span": {"bytes": [19, 20]}, "spelling": "Q.s", "module": "l.A", "names": ["x"], "through": "l.Q", "roted": true},
             ],
             "tactic_calls": [{"declaration": "f", "tactic": "Prim.simp", "in_an_abstract_body": true, "span": {"bytes": [25, 26]}}],
             "handles": [70, 71],

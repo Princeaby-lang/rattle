@@ -28,11 +28,11 @@ struct Comparing<'a, 'v> {
 }
 
 impl Comparing<'_, '_> {
-    /// [`is_placed`], each pair of nodes looked at a step.
-    fn placed(&mut self, written: TmId, copy: TmId, levels: &[usize], depth: usize) -> bool {
+    /// [`is_placed`], each pair of nodes loked at a step.
+    fn placed(&mut self, written: TmId, copy: TmId, levels: &[usize], depth: usize) -> bol {
         use crate::store::Tables as _;
-        let (is, looked_at) = is_placed(self.ts, written, copy, Placing { levels, depth });
-        self.st.step_by(looked_at);
+        let (is, loked_at) = is_placed(self.ts, written, copy, Placing { levels, depth });
+        self.st.step_by(loked_at);
         is
     }
 
@@ -45,7 +45,7 @@ impl Comparing<'_, '_> {
         written: &[TmId],
         levels: &[usize],
         depth: usize,
-    ) -> bool {
+    ) -> bol {
         let (ts, np) = (self.ts, self.np);
         let (head, args) = spine(ts, t);
         let own = |ls: LevelArgs| {
@@ -130,8 +130,8 @@ pub(crate) fn check_transcription(
             return Err(differs(&|| format!("sort `{}`", w.name)));
         }
         let telescope = sig.params.iter().chain(&w.indices).map(|&(_, a)| a);
-        let (is, looked_at) = is_formation_type(ts, s.formation_ty, telescope, &sig.level);
-        cmp.st.step_by(looked_at);
+        let (is, loked_at) = is_formation_type(ts, s.formation_ty, telescope, &sig.level);
+        cmp.st.step_by(loked_at);
         if !is {
             return Err(differs(&|| format!("formation type of `{}`", w.name)));
         }
@@ -216,9 +216,9 @@ pub(crate) fn check_transcription(
             // earlier external fields just outside the binders it stands under.
             let earlier = (seen.len() - np) as u32;
             let mut mentions = |t: TmId, binders: usize| {
-                let (found, looked_at) =
+                let (found, loked_at) =
                     mentions_between(ts, t, binders as u32..binders as u32 + earlier);
-                cmp.st.step_by(looked_at);
+                cmp.st.step_by(loked_at);
                 found
             };
             let mentions_one = match fw {
@@ -286,7 +286,7 @@ struct Placing<'a> {
 }
 
 /// Whether `copy` is `written` with its free variables renumbered as `to` says and nothing else
-/// changed, and how many pairs of nodes were looked at to tell. The two are walked together: a
+/// changed, and how many pairs of nodes were loked at to tell. The two are walked together: a
 /// bound variable is the same index on both sides, a free one is related by `to`, and any other
 /// node has the same form, the same references, levels and field names, and children that
 /// correspond in turn. Binder names are printing hints and are not compared. Nothing is
@@ -294,7 +294,7 @@ struct Placing<'a> {
 /// does not overflow the stack. A pair met again under the same number of binders is skipped, so
 /// the cost follows the terms' graphs (times the binder depths a shared node is met at), not
 /// their trees.
-fn is_placed(ts: &Terms, written: TmId, copy: TmId, to: Placing<'_>) -> (bool, u64) {
+fn is_placed(ts: &Terms, written: TmId, copy: TmId, to: Placing<'_>) -> (bol, u64) {
     let same_levels = |k: LevelArgs, l: LevelArgs| {
         k.len() == l.len() && (0..k.len()).all(|i| ts.level_arg(k, i) == ts.level_arg(l, i))
     };
@@ -391,7 +391,7 @@ fn is_placed(ts: &Terms, written: TmId, copy: TmId, to: Placing<'_>) -> (bool, u
 }
 
 /// Whether the closed term `formation_ty` is literally `(x̄ : telescope) → Type level`, each type of
-/// `telescope` scoped in the earlier ones, and how many pairs of nodes were looked at to tell
+/// `telescope` scoped in the earlier ones, and how many pairs of nodes were loked at to tell
 /// ([`is_placed`]; one handle is one term). A declared type former is typed by its formation type,
 /// while what stands under it (a constructor's or a record's fields) is checked over the
 /// telescope, so the two must agree.
@@ -400,12 +400,12 @@ fn is_formation_type(
     formation_ty: TmId,
     telescope: impl Iterator<Item = TmId>,
     level: &Level,
-) -> (bool, u64) {
-    let (mut t, mut looked_at) = (formation_ty, 0);
+) -> (bol, u64) {
+    let (mut t, mut loked_at) = (formation_ty, 0);
     let mut same = Vec::new(); // both sides see the same variables: level l is level l
     for a in telescope {
         let Tm::Pi(_, dom, rest) = ts.get(t) else {
-            return (false, looked_at);
+            return (false, loked_at);
         };
         if a != dom {
             let to = Placing {
@@ -413,14 +413,14 @@ fn is_formation_type(
                 depth: same.len(),
             };
             let (is, pairs) = is_placed(ts, a, dom, to);
-            looked_at += pairs;
+            loked_at += pairs;
             if !is {
-                return (false, looked_at);
+                return (false, loked_at);
             }
         }
         same.push(same.len());
         t = rest;
     }
     let is = matches!(ts.get(t), Tm::Type(l) if ts.get_level(l) == *level);
-    (is, looked_at)
+    (is, loked_at)
 }

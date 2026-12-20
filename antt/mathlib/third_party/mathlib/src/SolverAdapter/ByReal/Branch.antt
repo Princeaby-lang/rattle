@@ -14,7 +14,7 @@ from solver.Exponent use at, of_compare
 from solver.OrderSearch use All
 from solver.Ordered use Ordered
 from solver.Poly use nil, term, unit
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use subst⁻¹, ◌≡◌
 
@@ -23,9 +23,9 @@ from std.Path use subst⁻¹, ◌≡◌
 pub data Nnf : Type 0 where
   top bot : Nnf
   lit : Fact → Nnf
-  prop : Bool → ℕ → Nnf
+  prop : Bol → ℕ → Nnf
   and : Nnf → Nnf → Nnf
-  or : Bool → Nnf → Nnf → Nnf
+  or : Bol → Nnf → Nnf → Nnf
 
 -- A fact on a number is decided.
 abbrev pub literal : Fact → Nnf
@@ -40,7 +40,7 @@ both f top = f
 both f bot = bot
 both f g = and f g
 
-abbrev pub either : Bool → Nnf → Nnf → Nnf
+abbrev pub either : Bol → Nnf → Nnf → Nnf
 either k top g = top
 either k bot g = g
 either k f top = top
@@ -52,26 +52,26 @@ Cases = List (Nnf × Nnf)
 
 -- What holds on a branch. New facts and rules stand last, new disjunctions first.
 pub record Branch : Type 0 where
-  pub closed : Bool
+  pub closed : Bol
   pub facts : List Fact
-  pub props : List (Bool × ℕ)
+  pub props : List (Bol × ℕ)
   pub ors : Cases
   pub rules : Cases
 
 abbrev pub start : Branch
 start = record { closed = false; facts = []; props = []; ors = []; rules = [] }
 
-abbrev pub against : Bool → Bool → Ordering → Bool → Bool
+abbrev pub against : Bol → Bol → Ordering → Bol → Bol
 against true false Ordering.eq rest = true
 against false true Ordering.eq rest = true
 against s t o rest = rest
 
 -- whether the list has the statement with the other sign
-abbrev pub denied : Bool → ℕ → List (Bool × ℕ) → Bool
+abbrev pub denied : Bol → ℕ → List (Bol × ℕ) → Bol
 denied s i [] = false
 denied s i (x ∷ l) = against s x.0 (compare i x.1) (denied s i l)
 
-abbrev pub shut : Bool → Branch → Branch
+abbrev pub shut : Bol → Branch → Branch
 shut true b = record b { closed = true }
 shut false b = b
 
@@ -96,36 +96,36 @@ put r zero (x ∷ l) = r ++ l
 put r (suc i) (x ∷ l) = x ∷ put r i l
 
 -- A rule leaves a blank, so that the others keep their numbers.
-abbrev pub without : Bool → ℕ → Branch → Branch
+abbrev pub without : Bol → ℕ → Branch → Branch
 without false i b = record b { ors = put [] i b.ors }
 without true i b = record b { rules = put [ (top, top) ] i b.rules }
 
-abbrev pub chosen : Bool → ℕ → Branch → Nnf × Nnf
+abbrev pub chosen : Bol → ℕ → Branch → Nnf × Nnf
 chosen k i b = at (top, top) (cond k b.rules b.ors) i
 
-abbrev pub turned : Bool → Nnf × Nnf → Nnf × Nnf
+abbrev pub turned : Bol → Nnf × Nnf → Nnf × Nnf
 turned false d = d
 turned true d = (d.1, d.0)
 
 -- `probe k i s p y n` takes disjunction or rule i, turned if s. If p refutes its
 -- first side, it goes on by y with the second, and else by n.
--- The run has a budget: `spend` lowers it, and `look` reads it and the branch.
+-- The run has a budget: `spend` lowers it, and `lok` reads it and the branch.
 pub data Course (L X : Type 0) : Type 0 where
   fail done : Course L X
   close : Plan X → Course L X
   law : L → Course L X → Course L X
   derive : Cone.Term X → Course L X → Course L X
-  probe : Bool → ℕ → Bool → Course L X → Course L X → Course L X → Course L X
+  probe : Bol → ℕ → Bol → Course L X → Course L X → Course L X → Course L X
   spend : ℕ → Course L X → Course L X
-  look : (Branch → ℕ → Course L X) → Course L X
+  lok : (Branch → ℕ → Course L X) → Course L X
   else : Course L X → Course L X → Course L X
 
-abbrev pub after : Bool × ℕ → (ℕ → Bool × ℕ) → (ℕ → Bool × ℕ) → Bool × ℕ
+abbrev pub after : Bol × ℕ → (ℕ → Bol × ℕ) → (ℕ → Bol × ℕ) → Bol × ℕ
 after (true, n) f g = f n
 after (false, n) f g = g n
 
 mod _ {L X : Type 0} (state : L → Nnf) (laws : X → List Fact × Fact) where
-  abbrev pub runs : Course L X → Branch → ℕ → Bool × ℕ
+  abbrev pub runs : Course L X → Branch → ℕ → Bol × ℕ
   runs fail b n = (false, n)
   runs done b n = (b.closed, n)
   runs (close p) b n = (Cone.run laws p b.facts, n)
@@ -136,21 +136,21 @@ mod _ {L X : Type 0} (state : L → Nnf) (laws : X → List Fact × Fact) where
       let c = without k i b in
       after (runs p (assume d.0 c) n) (λ m. runs y (assume d.1 c) m) λ m. runs z b m
   runs (spend m k) b n = runs k b (n - m)
-  runs (look k) b n = runs (k b n) b n
+  runs (lok k) b n = runs (k b n) b n
   runs (else p q) b n = after (runs p b n) (λ m. (true, m)) λ m. runs q b m
 
-of_after : (r : Bool × ℕ) (f g : ℕ → Bool × ℕ)
+of_after : (r : Bol × ℕ) (f g : ℕ → Bol × ℕ)
     → Holds (after r f g).0
     → (Holds r.0 → ¬ Holds (f r.1).0)
     → ¬ ¬ Holds (g r.1).0
 of_after (true, n) f g t h k = h tt t
 of_after (false, n) f g t h k = k t
 
-abbrev pub Signed : Bool → Type 0 → Type 0
+abbrev pub Signed : Bol → Type 0 → Type 0
 Signed true A = ¬ ¬ A
 Signed false A = ¬ A
 
-not-against : (s t : Bool) (o : Ordering) (rest : Bool) {A B : Type 0}
+not-against : (s t : Bol) (o : Ordering) (rest : Bol) {A B : Type 0}
     → Signed s A
     → Signed t B
     → (IsEq o → A ≡ B)
@@ -171,7 +171,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
   Sat (and f g) = Sat f × Sat g
   Sat (or k f g) = ¬ Sat f → ¬ ¬ Sat g
 
-  decided : (c : Bool) → ¬ Holds c → Sat (cond c bot top)
+  decided : (c : Bol) → ¬ Holds c → Sat (cond c bot top)
   decided true n = n tt
   decided false n = tt
 
@@ -189,7 +189,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
     both f bot h k = k
     both f g h k = (h, k)
 
-    pub either : (k : Bool) (f g : Nnf)
+    pub either : (k : Bol) (f g : Nnf)
         → (¬ Sat f → ¬ ¬ Sat g)
         → ¬ ¬ Sat (mathlib.SolverAdapter.ByReal.Branch.either k f g)
     either k top g h = λ n. n tt
@@ -201,7 +201,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
   abbrev Or : Nnf × Nnf → Type 0
   Or d = ¬ Sat d.0 → ¬ ¬ Sat d.1
 
-  abbrev Props : List (Bool × ℕ) → Type 0
+  abbrev Props : List (Bol × ℕ) → Type 0
   Props = All λ x. Signed x.0 (ν x.1)
 
   abbrev pub True : Branch → Type 0
@@ -213,13 +213,13 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
       × All Or b.rules
 
   not-denied :
-      (s : Bool) (i : ℕ) (l : List (Bool × ℕ)) → Signed s (ν i) → Props l → ¬ Holds (denied s i l)
+      (s : Bol) (i : ℕ) (l : List (Bol × ℕ)) → Signed s (ν i) → Props l → ¬ Holds (denied s i l)
   not-denied s i [] h a = λ t. t
   not-denied s i (x ∷ l) h a =
       not-against s x.0 (compare i x.1) _ h a.0 (λ w j. ν (of_compare i x.1 w j))
         (not-denied s i l h a.1)
 
-  True-shut : (c : Bool) (b : Branch) → ¬ Holds c → True b → True (shut c b)
+  True-shut : (c : Bol) (b : Branch) → ¬ Holds c → True b → True (shut c b)
   True-shut true b n h = absurd (n tt)
   True-shut false b n h = h
 
@@ -246,16 +246,16 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
   Or-put r zero (x ∷ l) h k = All-append Or r l h k.1
   Or-put r (suc i) (x ∷ l) h k = (k.0, Or-put r i l h k.1)
 
-  True-without : (k : Bool) (i : ℕ) (b : Branch) → True b → True (without k i b)
+  True-without : (k : Bol) (i : ℕ) (b : Branch) → True b → True (without k i b)
   True-without false i b h = (h.0, h.1, h.2, Or-put [] i b.ors tt h.3, h.4)
   True-without true i b h =
       (h.0, h.1, h.2, h.3, Or-put [ (top, top) ] i b.rules (λ n _. n tt, tt) h.4)
 
-  Or-chosen : (k : Bool) (i : ℕ) (b : Branch) → True b → Or (chosen k i b)
+  Or-chosen : (k : Bol) (i : ℕ) (b : Branch) → True b → Or (chosen k i b)
   Or-chosen false i b h = All-at Or (top, top) b.ors i (λ n _. n tt) h.3
   Or-chosen true i b h = All-at Or (top, top) b.rules i (λ n _. n tt) h.4
 
-  Or-turned : (s : Bool) (d : Nnf × Nnf) → Or d → Or (turned s d)
+  Or-turned : (s : Bol) (d : Nnf × Nnf) → Or d → Or (turned s d)
   Or-turned false d h = h
   Or-turned true d h = λ m n. h n m
 
@@ -285,7 +285,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (ρ : Lis
               λ x. refuted y (assume d.1 c) r.1 v (True-assume d.1 c x w))
           λ v. refuted z b r.1 v h
     refuted (spend m k) b n t h = refuted k b (n - m) t h
-    refuted (look k) b n t h = refuted (k b n) b n t h
+    refuted (lok k) b n t h = refuted (k b n) b n t h
     refuted (else p q) b n t h =
         let r = runs state laws p b n in
         of_after r (λ m. (true, m)) (λ m. runs state laws q b m) t (λ u _. refuted p b n u h)

@@ -7,7 +7,7 @@
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Checks.Sinking use PlanFit, RowsBelow };
 ghost { from Rattle.simplify.types use sink-ranks-Found as Found };
 ghost {
@@ -45,7 +45,7 @@ struct Found {
     times: usize,
 }
 
-fn is_word_load(f: &Func, inst: Inst) -> bool {
+fn is_word_load(f: &Func, inst: Inst) -> bol {
     match inst {
         Inst::Load {
             w: Width::W64,
@@ -57,7 +57,7 @@ fn is_word_load(f: &Func, inst: Inst) -> bool {
 }
 
 /// Whether the second line does what the first does, on the next word if they load.
-fn alike(f: &Func, a: Inst, b: Inst) -> bool {
+fn alike(f: &Func, a: Inst, b: Inst) -> bol {
     match (a, b) {
         (Inst::Load { addr: x, .. }, Inst::Load { addr: y, .. }) => {
             is_word_load(f, a)
@@ -78,7 +78,7 @@ fn alike(f: &Func, a: Inst, b: Inst) -> bool {
 }
 
 /// Whether both lines load words of one array.
-fn load_along(f: &Func, a: Inst, b: Inst) -> bool {
+fn load_along(f: &Func, a: Inst, b: Inst) -> bol {
     match (a, b) {
         (Inst::Load { addr: x, .. }, Inst::Load { addr: y, .. }) => {
             is_word_load(f, a) && is_word_load(f, b) && same_start(x, y) && x.disp < y.disp
@@ -87,7 +87,7 @@ fn load_along(f: &Func, a: Inst, b: Inst) -> bool {
     }
 }
 
-fn reads(inst: Inst, a: Operand) -> bool {
+fn reads(inst: Inst, a: Operand) -> bol {
     match inst {
         Inst::Lanes { lhs, rhs, .. } => same(lhs, a) || same(rhs, a),
         _ => false,
@@ -102,7 +102,7 @@ fn line_of(f: &Func, rows: &[u32; MAX_ROWS], x: Found, k: usize, j: usize) -> In
 }
 
 /// Whether no run reads what an earlier one writes.
-fn keeps_order(f: &Func, rows: &[u32; MAX_ROWS], x: Found) -> bool
+fn keeps_order(f: &Func, rows: &[u32; MAX_ROWS], x: Found) -> bol
     requires { x.first + x.times * x.period ≤ MAX_ROWS }
 {
     for k in 1..x.times {
@@ -178,7 +178,7 @@ fn find(f: &Func, rows: &[u32; MAX_ROWS], len: usize, from: usize) -> Option<Fou
 }
 
 fn copy_rows(f: &Func, out: &mut Func, from: u32, to: u32)
-    requires { Good f.now × Sized out.old × (to ≤ f.now.ninsts) }
+    requires { God f.now × Sized out.old × (to ≤ f.now.ninsts) }
     ensures { Sized out.new × RowsGrew out.old out.new }
 {
     for row in from..to {
@@ -188,7 +188,7 @@ fn copy_rows(f: &Func, out: &mut Func, from: u32, to: u32)
 
 /// Puts the rows of a run that are not `Nop`s in `rows`, as many as fit, and returns how many.
 fn gather(f: &Func, insts: Run, rows: &mut [u32; MAX_ROWS]) -> usize
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
     ensures { (result ≤ MAX_ROWS) × RowsBelow rows.new result f.now.ninsts }
 {
     let mut len = 0;
@@ -212,7 +212,7 @@ fn lay_runs(
     next: u32,
 ) -> u32
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × RowsBelow rows.now (x.first + x.times * x.period) f.now.ninsts
         × (x.first + x.times * x.period ≤ MAX_ROWS)
@@ -255,7 +255,7 @@ fn lay_runs(
 
 /// Lays the runs of a block's rows, and returns the row from which the rest is copied.
 fn move_runs(f: &Func, out: &mut Func, plan: &mut Plan, insts: Run) -> u32
-    requires { Good f.now × Sized out.old × Within_ insts f.now.ninsts × PlanFit plan.old }
+    requires { God f.now × Sized out.old × Within_ insts f.now.ninsts × PlanFit plan.old }
     ensures { Sized out.new × PlanFit plan.new × RowsGrew out.old out.new }
 {
     let mut rows = [0u32; MAX_ROWS];
@@ -273,13 +273,13 @@ fn move_runs(f: &Func, out: &mut Func, plan: &mut Plan, insts: Run) -> u32
     next
 }
 
-fn rebuild(f: &Func, out: &mut Func, plan: &mut Plan, b: Label, is_looped: bool)
-    requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) × PlanFit plan.old }
+fn rebuild(f: &Func, out: &mut Func, plan: &mut Plan, b: Label, is_loped: bol)
+    requires { God f.now × Sized out.old × (b.id < f.now.nblocks) × PlanFit plan.old }
     ensures { Sized out.new × PlanFit plan.new }
 {
     build::start(out, b);
     let insts = f.blocks[b.id as usize].insts;
-    let next = if is_looped {
+    let next = if is_loped {
         move_runs(f, out, plan, insts)
     } else {
         insts.first
@@ -289,19 +289,19 @@ fn rebuild(f: &Func, out: &mut Func, plan: &mut Plan, b: Label, is_looped: bool)
     build::end(out, b, term);
 }
 
-fn is_looped(a: &Analyses, b: usize) -> bool
+fn is_loped(a: &Analyses, b: usize) -> bol
     requires { b < BLOCKS }
 {
-    a.graph.reached[b] && a.loops.depth[b] > 0
+    a.graph.reached[b] && a.lops.depth[b] > 0
 }
 
-/// Whether a block of a loop has such rows.
-pub fn has_wanted(f: &Func, a: &Analyses) -> bool
-    requires { Good f.now }
+/// Whether a block of a lop has such rows.
+pub fn has_wanted(f: &Func, a: &Analyses) -> bol
+    requires { God f.now }
 {
     let mut rows = [0u32; MAX_ROWS];
     for b in 0..f.nblocks {
-        if is_looped(a, b) {
+        if is_loped(a, b) {
             let len = gather(f, f.blocks[b].insts, &mut rows);
             if find(f, &rows, len, 0).is_some() {
                 return true;
@@ -312,8 +312,8 @@ pub fn has_wanted(f: &Func, a: &Analyses) -> bool
 }
 
 /// Writes the result to `spare` and what `check` reads to `plan`, and returns whether a line moved.
-pub fn line_up(f: &Func, spare: &mut Func, a: &Analyses, plan: &mut Plan) -> bool
-    requires { Good f.now × Sized spare.old }
+pub fn line_up(f: &Func, spare: &mut Func, a: &Analyses, plan: &mut Plan) -> bol
+    requires { God f.now × Sized spare.old }
     ensures { Sized spare.new }
 {
     plan.len = 0;
@@ -325,7 +325,7 @@ pub fn line_up(f: &Func, spare: &mut Func, a: &Analyses, plan: &mut Plan) -> boo
     for b in 0..f.nblocks {
         plan.stale[b] = EMPTY;
         plan.owed[b] = EMPTY;
-        rebuild(f, spare, plan, Label { id: b as u32 }, is_looped(a, b));
+        rebuild(f, spare, plan, Label { id: b as u32 }, is_loped(a, b));
     }
     plan.len > 0
 }

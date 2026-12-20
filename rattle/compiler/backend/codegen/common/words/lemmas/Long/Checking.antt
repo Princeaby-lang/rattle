@@ -22,30 +22,30 @@ from Rattle.o3_words.specs.Long use
     signed_difference, signed_product, signed_sum, spills, split
 use Rattle.o3_words.specs.Words
 from Rattle.o3_words.specs.Words use whole
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use ltb_ℤ, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 from RattleLanguage.Operators use clamp, int_wide, with_overflow
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use fits, max_value, min_value
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from native.Bits use bit_xor-lt-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mul-le-mul, mul-pos
-from std.Bool use Bool, cond, false, not, true, xor, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, xor, ◌&&◌, ◌||◌
 from std.List use []
 from std.Option use some as Some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-or_flags : (a b : Bool) → whole BinOp.Or (of_bool a) (of_bool b) ≡ of_bool (a || b)
+or_flags : (a b : Bol) → whole BinOp.Or (of_bol a) (of_bol b) ≡ of_bol (a || b)
 unfolding bin
 or_flags true true = refl
 or_flags true false = refl
 or_flags false true = refl
 or_flags false false = refl
 
-and_flags : (a b : Bool) → whole BinOp.And (of_bool a) (of_bool b) ≡ of_bool (a && b)
+and_flags : (a b : Bol) → whole BinOp.And (of_bol a) (of_bol b) ≡ of_bol (a && b)
 unfolding bin
 and_flags true true = refl
 and_flags true false = refl
@@ -55,32 +55,32 @@ and_flags false false = refl
 abbrev bits : ℤ → Halves
 bits a = split (long_bits a)
 
-abbrev Fits : (signed : Bool) → ℤ → Type 0
+abbrev Fits : (signed : Bol) → ℤ → Type 0
 Fits signed a = fits (long_type signed) a ≡ true
 
-abbrev pub IsChecked : (signed : Bool) → Checked → ℤ → Type 0
-IsChecked signed it c = (it.0 ≡ bits c) × (it.1 ≡ of_bool (not (fits (long_type signed) c)))
+abbrev pub IsChecked : (signed : Bol) → Checked → ℤ → Type 0
+IsChecked signed it c = (it.0 ≡ bits c) × (it.1 ≡ of_bol (not (fits (long_type signed) c)))
 
 -- ## Sums and differences
 
 carries : (x y : ℕ)
     → x < 2 ^ 128
     → y < 2 ^ 128
-    → (natural_sum (split x) (split y)).1 ≡ of_bool (leb (2 ^ 128) (x + y))
+    → (natural_sum (split x) (split y)).1 ≡ of_bol (leb (2 ^ 128) (x + y))
 unfolding natural_sum bin compare
-carries _ _ first second = or_flags _ _ ∙ ap of_bool (grind_qf only (first, second))
+carries _ _ first second = or_flags _ _ ∙ ap of_bol (grind_qf only (first, second))
 
 borrows : (x y : ℕ)
     → x < 2 ^ 128
     → y < 2 ^ 128
-    → (natural_difference (split x) (split y)).1 ≡ of_bool (ltb x y)
+    → (natural_difference (split x) (split y)).1 ≡ of_bol (ltb x y)
 unfolding natural_difference compare
 borrows _ _ first second = grind_qf only (first, second)
 
 abbrev top : ℤ → ℕ
 top a = long_bits a / 2 ^ 64
 
-abbrev unlike : ℕ → ℕ → Bool
+abbrev unlike : ℕ → ℕ → Bol
 unlike = Saturating.signs_differ 63
 
 sum_signs : (a b c : ℤ)
@@ -127,7 +127,7 @@ below_zero :
 below_zero _ _ (pos _) is_long is_c = grind_qf only (is_long, is_c)
 below_zero _ _ (negsuc _) is_long is_c = grind_qf only (is_long, is_c)
 
-pub checks_sum : (signed : Bool) (a b : ℤ)
+pub checks_sum : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsChecked signed (Long.checked BinOp.Add signed (bits a) (bits b)) (a +ℤ b)
@@ -139,12 +139,12 @@ checks_sum false a b a_fits b_fits =
       rw (is_x, is_y)
         (ap₂ (λ left right. (natural_sum left right).1) (small x first) (small y second)
           ∙ carries x y first second
-          ∙ ap of_bool (grind_qf only)))
+          ∙ ap of_bol (grind_qf only)))
 checks_sum true a b a_fits b_fits = (adds a b,
-    ap (λ (it : Halves). of_bool (Words.differs_from_both it.high (top a) (top b))) (adds a b)
-      ∙ ap of_bool (sum_signs a b (a +ℤ b) (is_sum a b).0 a_fits b_fits))
+    ap (λ (it : Halves). of_bol (Words.differs_from_both it.high (top a) (top b))) (adds a b)
+      ∙ ap of_bol (sum_signs a b (a +ℤ b) (is_sum a b).0 a_fits b_fits))
 
-pub checks_difference : (signed : Bool) (a b : ℤ)
+pub checks_difference : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsChecked signed (Long.checked BinOp.Sub signed (bits a) (bits b)) (a -ℤ b)
@@ -156,10 +156,10 @@ checks_difference false a b a_fits b_fits =
       rw (is_x, is_y)
         (ap₂ (λ left right. (natural_difference left right).1) (small x first) (small y second)
           ∙ borrows x y first second
-          ∙ ap of_bool (below_zero x y _ first (is_sum (pos x) (pos y)).1)))
+          ∙ ap of_bol (below_zero x y _ first (is_sum (pos x) (pos y)).1)))
 checks_difference true a b a_fits b_fits = (subtracts a b,
-    ap (λ (it : Halves). of_bool (Words.differs_from_both (top a) (top b) it.high)) (subtracts a b)
-      ∙ ap of_bool (difference_signs a b (a -ℤ b) (is_sum a b).1 a_fits b_fits))
+    ap (λ (it : Halves). of_bol (Words.differs_from_both (top a) (top b) it.high)) (subtracts a b)
+      ∙ ap of_bol (difference_signs a b (a -ℤ b) (is_sum a b).1 a_fits b_fits))
 
 -- ## Products
 
@@ -209,7 +209,7 @@ words_read a b c d (first, second, third, fourth) =
 passes : (a b c d : ℕ)
     → (a < 2 ^ 64) × (b < 2 ^ 64) × (c < 2 ^ 64) × (d < 2 ^ 64)
     → (natural_product (halves a b) (halves c d)).1
-      ≡ of_bool (leb (2 ^ 128) ((a + 2 ^ 64 * b) * (c + 2 ^ 64 * d)))
+      ≡ of_bol (leb (2 ^ 128) ((a + 2 ^ 64 * b) * (c + 2 ^ 64 * d)))
 unfolding natural_product spills
 passes a b c d (first, second, third, fourth) =
     let none : (n m : ℕ) → n ≡ 0 → n * m ≡ 0 = λ n m is_zero. rw is_zero (omega only) in
@@ -223,7 +223,7 @@ passes a b c d (first, second, third, fourth) =
       omega only in
     ap₂ (whole BinOp.Or) (ap₂ (whole BinOp.Or) (and_flags _ _) (or_flags _ _) ∙ or_flags _ _) refl
     ∙ or_flags _ _
-    ∙ ap of_bool (
+    ∙ ap of_bol (
         words_read a b c d (first, second, third, fourth)
         ∙ parts
         ∙ ap (leb (2 ^ 128)) whole_product)
@@ -232,15 +232,15 @@ naturally : (x y : ℕ)
     → x < 2 ^ 128
     → y < 2 ^ 128
     → let it = natural_product (split x) (split y) in
-      (it.0 ≡ bits (pos (x * y))) × (it.1 ≡ of_bool (leb (2 ^ 128) (x * y)))
+      (it.0 ≡ bits (pos (x * y))) × (it.1 ≡ of_bol (leb (2 ^ 128) (x * y)))
 naturally x y first second = (unfold natural_product in multiply_words x y first second,
     passes (x % 2 ^ 64) (x / 2 ^ 64) (y % 2 ^ 64) (y / 2 ^ 64) (omega only (first, second))
-      ∙ ap₂ (λ a b. of_bool (leb (2 ^ 128) (a * b))) {y = x} {v = y} (omega only) (omega only))
+      ∙ ap₂ (λ a b. of_bol (leb (2 ^ 128) (a * b))) {y = x} {v = y} (omega only) (omega only))
 
-abbrev is_opposed : ℤ → ℤ → Bool
+abbrev is_opposed : ℤ → ℤ → Bol
 is_opposed a b = xor (is_negative a) (is_negative b)
 
-abbrev with_sign : Bool → ℕ → ℤ
+abbrev with_sign : Bol → ℕ → ℤ
 with_sign negative size = cond negative (neg_ℤ (pos size)) (pos size)
 
 signed_size : (a b : ℤ) → with_sign (is_opposed a b) (magnitude a * magnitude b) ≡ a *ℤ b
@@ -264,11 +264,11 @@ xor_is_word u v = bit_xor-lt-two-pow 64 (u % 2 ^ 64) (v % 2 ^ 64) (omega only) (
 
 is_some : (size : ℕ)
     → Long.compare Cond.Ne Cond.Ne (bits (pos size)) (halves 0 0)
-      ≡ of_bool (not (eqb (size % 2 ^ 128) 0))
+      ≡ of_bol (not (eqb (size % 2 ^ 128) 0))
 unfolding compare
 is_some _ = grind_qf only
 
-misses : (negative : Bool) (size : ℕ)
+misses : (negative : Bol) (size : ℕ)
     → let c = with_sign negative size in
       leb (2 ^ 128) size || (xor (leb 1 (top c / 2 ^ 63)) negative && not (eqb (size % 2 ^ 128) 0))
       ≡ not (fits Mir.i128 c)
@@ -277,7 +277,7 @@ misses false _ = grind_qf only
 misses true zero = refl
 misses true (suc _) = grind_qf only
 
-pub checks_product : (signed : Bool) (a b : ℤ)
+pub checks_product : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsChecked signed (Long.checked BinOp.Mul signed (bits a) (bits b)) (a *ℤ b)
@@ -288,7 +288,7 @@ checks_product false a b a_fits b_fits =
     let same = ap₂ natural_product (small x first) (small y second) in
     let (wrapped, flag) = naturally x y first second in
     rw (is_x, is_y) (ap (λ (it : Checked). it.0) same ∙ wrapped,
-        ap (λ (it : Checked). it.1) same ∙ flag ∙ ap of_bool (grind_qf only))
+        ap (λ (it : Checked). it.1) same ∙ flag ∙ ap of_bol (grind_qf only))
 checks_product true a b a_fits b_fits =
     let size = magnitude a * magnitude b in
     let negative = is_opposed a b in
@@ -306,12 +306,12 @@ checks_product true a b a_fits b_fits =
     rw (← signed_size a b) (product,
       ap₂ (whole BinOp.Or) (ap (λ (it : Checked). it.1) same ∙ flag) (
           ap₂ (whole BinOp.And)
-            (ap (λ (it : Halves). of_bool (has_sign (whole BinOp.Xor it.high sign))) product
-              ∙ ap of_bool turned)
+            (ap (λ (it : Halves). of_bol (has_sign (whole BinOp.Xor it.high sign))) product
+              ∙ ap of_bol turned)
             (ap (λ it. Long.compare Cond.Ne Cond.Ne it (halves 0 0)) sized ∙ is_some size)
           ∙ and_flags _ _)
         ∙ or_flags _ _
-        ∙ ap of_bool (misses negative size))
+        ∙ ap of_bol (misses negative size))
 
 -- ## Each operator
 
@@ -320,7 +320,7 @@ exactly BinOp.Add a b = a +ℤ b
 exactly BinOp.Sub a b = a -ℤ b
 exactly _ a b = a *ℤ b
 
-pub checks : (operator : BinOp) (signed : Bool) (a b : ℤ)
+pub checks : (operator : BinOp) (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsChecked signed (Long.checked operator signed (bits a) (bits b)) (exactly operator a b)
@@ -344,11 +344,11 @@ gives_flag _ _ _ _ _ never = absurd (cc only never)
 
 -- ## Saturating
 
-abbrev pub limit : (signed : Bool) → ℤ → ℤ
+abbrev pub limit : (signed : Bol) → ℤ → ℤ
 limit signed c =
     cond (ltb_ℤ c (pos 0)) (min_value (long_type signed)) (max_value (long_type signed))
 
-abbrev IsBound : BinOp → (signed : Bool) (a b c : ℤ) → Type 0
+abbrev IsBound : BinOp → (signed : Bol) (a b c : ℤ) → Type 0
 IsBound operator signed a b c =
     fits (long_type signed) c ≡ false
     → Long.bound operator signed (bits a) (bits b) ≡ bits (limit signed c)
@@ -359,14 +359,14 @@ unfolding extreme
 extreme_is _ c same =
     by_test (ltb_ℤ c (pos 0)) (λ is_so. rw (same, is_so) refl) λ is_not. rw (same, is_not) refl
 
-unsigned_limit : (c : ℤ) (negative : Bool)
+unsigned_limit : (c : ℤ) (negative : Bol)
     → ltb_ℤ c (pos 0) ≡ negative
     → cond negative (halves 0 0) (halves 18446744073709551615 18446744073709551615)
       ≡ bits (limit false c)
 unsigned_limit _ true same = rw same refl
 unsigned_limit _ false same = rw same refl
 
-sum_side : (signed : Bool) (a b c : ℤ)
+sum_side : (signed : Bol) (a b c : ℤ)
     → IsSum a b c
     → Fits signed a
     → Fits signed b
@@ -375,7 +375,7 @@ sum_side : (signed : Bool) (a b c : ℤ)
 sum_side true (pos _) (pos _) (pos _) _ _ _ _ = grind_qf only
 sum_side _ _ _ _ is_c a_fits b_fits outside = grind_qf only (is_c, a_fits, b_fits, outside)
 
-difference_side : (signed : Bool) (a b c : ℤ)
+difference_side : (signed : Bol) (a b c : ℤ)
     → IsSum c b a
     → Fits signed a
     → Fits signed b
@@ -384,14 +384,14 @@ difference_side : (signed : Bool) (a b c : ℤ)
 difference_side true (pos _) (pos _) (pos _) _ _ _ _ = grind_qf only
 difference_side _ _ _ _ is_c a_fits b_fits outside = grind_qf only (is_c, a_fits, b_fits, outside)
 
-product_side : (negative : Bool) (size : ℕ)
+product_side : (negative : Bol) (size : ℕ)
     → fits Mir.i128 (with_sign negative size) ≡ false
     → negative ≡ ltb_ℤ (with_sign negative size) (pos 0)
 product_side false _ _ = grind_qf only
 product_side true zero never = absurd (cc only never)
 product_side true (suc _) _ = grind_qf only
 
-sum_bound : (signed : Bool) (a b : ℤ)
+sum_bound : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsBound BinOp.Add signed a b (a +ℤ b)
@@ -403,7 +403,7 @@ sum_bound false a b a_fits b_fits outside =
     unsigned_limit (a +ℤ b) false
       (sym (sum_side false a b _ (is_sum a b).0 a_fits b_fits outside) ∙ ap is_negative is_x)
 
-difference_bound : (signed : Bool) (a b : ℤ)
+difference_bound : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsBound BinOp.Sub signed a b (a -ℤ b)
@@ -414,7 +414,7 @@ difference_bound false a b a_fits b_fits outside =
     unsigned_limit (a -ℤ b) true
       (sym (difference_side false a b _ (is_sum a b).1 a_fits b_fits outside))
 
-product_bound : (signed : Bool) (a b : ℤ)
+product_bound : (signed : Bol) (a b : ℤ)
     → Fits signed a
     → Fits signed b
     → IsBound BinOp.Mul signed a b (a *ℤ b)
@@ -426,16 +426,16 @@ product_bound false a b a_fits b_fits =
     let (y, is_y, _) = is_natural b b_fits in
     rw (is_x, is_y) λ _. unsigned_limit (pos (x * y)) false (grind_qf only)
 
-tests_flag : (b : Bool) → Words.test Cond.Ne Width.W8 (of_bool b) 0 ≡ b
+tests_flag : (b : Bol) → Words.test Cond.Ne Width.W8 (of_bol b) 0 ≡ b
 unfolding compare
 tests_flag true = refl
 tests_flag false = refl
 
-abbrev pub Saturates : BinOp → (signed : Bool) (a b c : ℤ) → Type 0
+abbrev pub Saturates : BinOp → (signed : Bol) (a b c : ℤ) → Type 0
 Saturates operator signed a b c =
     saturating operator signed (bits a) (bits b) ≡ bits (clamp (long_type signed) c)
 
-saturates : (operator : BinOp) (signed : Bool) (a b c : ℤ)
+saturates : (operator : BinOp) (signed : Bol) (a b c : ℤ)
     → IsChecked signed (Long.checked operator signed (bits a) (bits b)) c
     → IsBound operator signed a b c
     → Saturates operator signed a b c
@@ -445,7 +445,7 @@ saturates _ signed _ _ c (wrapped, flag) bound =
     by_test (fits (long_type signed) c) (λ inside. rw (tested, inside) wrapped)
       λ outside. rw (tested, outside) (bound outside)
 
-mod _ (signed : Bool) (a b : ℤ) (a_fits : Fits signed a) (b_fits : Fits signed b) where
+mod _ (signed : Bol) (a b : ℤ) (a_fits : Fits signed a) (b_fits : Fits signed b) where
   pub sum_saturates : Saturates BinOp.Add signed a b (a +ℤ b)
   sum_saturates =
       saturates BinOp.Add signed a b _ (checks_sum signed a b a_fits b_fits)

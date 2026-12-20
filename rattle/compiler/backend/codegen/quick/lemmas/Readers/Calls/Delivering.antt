@@ -39,7 +39,7 @@ from Rattle.flat_ir.specs.Meaning use value, word
 from Rattle.flat_ir.specs.Program use place_of, result_keys
 from Rattle.flat_ir.specs.Words use Word, number_in
 from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Staged use
-    at_by_moving, at_by_writing, avoids_new, avoids_room, held_after, lendable_after,
+    at_by_moving, at_by_writing, avoids_new, avoids_rom, held_after, lendable_after,
     new_is_lendable, staged_after, staged_again, within_fewer
 from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Staging use DescribeEach, at_call_line
 from Rattle.flat_rules.specs.Lemmas.Reading.Keeping use word_stays
@@ -71,15 +71,15 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use function
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Value use Callee, Value
 from RattleLists.Cases use by_test, same_some
 from RattleLists.Elements use is_below
 from RattleLists.Members use in_back
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -88,7 +88,7 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 -- ## What the values are
 
 describe_each :
-    (it : Run) (by_descriptor : Bool) (image : ℕ → Mir.Bytes) (first : ℕ)
+    (it : Run) (by_descriptor : Bol) (image : ℕ → Mir.Bytes) (first : ℕ)
     (arguments : List (Datum × Passing)) (values : List Value)
     → length values ≡ length arguments
     → ((index : ℕ) (own : Datum) (way : Passing)
@@ -171,7 +171,7 @@ mod _ (it : Run) (now : MirState) where
       by_way _ _ last = last
 
   reaches_after :
-      {has_pointer : Bool} {pointer way : ℕ} {called : Callee} (steps : ℕ) (action : Action)
+      {has_pointer : Bol} {pointer way : ℕ} {called : Callee} (steps : ℕ) (action : Action)
       → Reaches (this it) now action has_pointer pointer called way
       → Reaches (this it) (after now steps) action has_pointer pointer called way
   reaches_after _ _ (Reaches.by_symbol how described) = Reaches.by_symbol how described
@@ -200,16 +200,16 @@ quietly early late =
 
 pub delivers :
     (old staged placed sent new : Lowerer) (callee : Written-Callee) (ty : Data-Type)
-    (way : Passing) (room inner place answer : ℕ) (result : Datum)
+    (way : Passing) (rom inner place answer : ℕ) (result : Datum)
     → (IsType ty × SuitsResult way ty) × AreArguments old (is_by_descriptor callee)
-    → IsWord old (pointer_of callee) × IsWord old room
+    → IsWord old (pointer_of callee) × IsWord old rom
     → StagesAll old staged (is_by_descriptor callee) old.arguments inner
-    → IsPlaced staged placed inner ty way room place
+    → IsPlaced staged placed inner ty way rom place
     → IsSent placed sent callee way place answer
-    → Takes sent new ty way answer room result
-    → Writes old new NoVariable λ it. Delivers old new callee it ty way room result
-delivers old staged placed sent new callee ty way room inner place answer result
-      (suits, are_arguments) (is_pointer, is_room) staging placing sending taking =
+    → Takes sent new ty way answer rom result
+    → Writes old new NoVariable λ it. Delivers old new callee it ty way rom result
+delivers old staged placed sent new callee ty way rom inner place answer result
+      (suits, are_arguments) (is_pointer, is_rom) staging placing sending taking =
     let by_descriptor = is_by_descriptor callee in
     let pointer = pointer_of callee in
     let front = front_for way place pointer in
@@ -224,7 +224,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
               let at_placed = ends_before sending.writes it.program at_sent in
               let at_staged = ends_before placing.runs.writes it.program at_placed in
               let passing = staging.runs.writes.does it at_staged was known now in
-              let (mark, address, inside, where_, making_room) =
+              let (mark, address, inside, where_, making_rom) =
                 placing.runs.writes.does it at_placed
                   (opens_after staging.runs.writes it.program at_staged was) known now given_mark
                   given in
@@ -239,7 +239,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
               let exists : placing.bound ≤ length new.b.objects =
                 omega only (placing.is_made, onward.objects) in
               let is_kept =
-                λ (fresh : IsNewPlace staged placed inner ty way room place it placing.bound mark
+                λ (fresh : IsNewPlace staged placed inner ty way rom place it placing.bound mark
                       address)
                     (in_memory : ty.form ≡ Form.Memory).
                   made_is_kept it staged new fresh.object
@@ -251,8 +251,8 @@ delivers old staged placed sent new callee ty way room inner place answer result
               let early_pointer = is_pointer.is_there.0 in
               let HasPointer = λ (regs : Regs) (bytes : Bytes).
                 ¬ (pointer ≡ 0) → IsNumber it now pointer asked.pointer regs bytes in
-              let HasRoom = λ (regs : Regs) (bytes : Bytes).
-                IsGiven old new ty room → Points it now room given_mark given regs bytes in
+              let HasRom = λ (regs : Regs) (bytes : Bytes).
+                IsGiven old new ty rom → Points it now rom given_mark given regs bytes in
               let Ready = λ (state : MirState) (regs : Regs) (bytes : Bytes).
                 AreStaged it state made arguments none_taken staged.outgoing regs bytes
                 × HasPointer regs bytes
@@ -262,22 +262,22 @@ delivers old staged placed sent new callee ty way room inner place answer result
                   (λ regs bytes.
                     HoldEach it now old asked.address asked.image regs bytes
                     × HasPointer regs bytes
-                    × HasRoom regs bytes)
+                    × HasRom regs bytes)
                   λ _ _. Ready now =
                 goes_then it (made_of staged)
-                  (λ regs bytes. HasPointer regs bytes × HasRoom regs bytes)
+                  (λ regs bytes. HasPointer regs bytes × HasRom regs bytes)
                   (is_further it to_staged)
                   (covers_making it _ _ _ placing.runs.writes.extends.objects,
                     covers_making it _ _ _ placing.is_made)
                   (both_last it (each_lasts it _ _ λ _. number_lasts it now pointer _ early_pointer)
-                    (each_lasts it _ _ λ _. points_lasts it now room _ _ is_room.is_there.0))
-                  (λ _ _ _ (holds, has_pointer, has_room). (holds, (has_pointer, has_room)))
+                    (each_lasts it _ _ λ _. points_lasts it now rom _ _ is_rom.is_there.0))
+                  (λ _ _ _ (holds, has_pointer, has_rom). (holds, (has_pointer, has_rom)))
                   (passing asked.address asked.image asked.may_stay) (λ _ _ _ has. has)
                   (keeping_by it
                     (λ regs bytes.
                       AreStaged it now made arguments none_taken staged.outgoing regs bytes
                       × HasPointer regs bytes)
-                    (λ _ _ (_, (_, has_room)). has_room)
+                    (λ _ _ (_, (_, has_rom)). has_rom)
                     (λ regs bytes later after_bytes changes ((_, are_staged), (has_pointer, _)).
                       (staged_again it now arguments none_taken staged.outgoing changes inside
                           (no_further it made)
@@ -287,7 +287,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
                           (number_lasts it now pointer _
                               (omega only (early_pointer, to_staged.ops))).lasts
                             regs bytes later after_bytes changes (has_pointer is_one)))
-                    making_room
+                    making_rom
                     λ _ _ ((are_staged, has_pointer), points). (are_staged, has_pointer, points)) in
               let expected =
                 (signature_in (this it).scene.host.linking (setting (this it))
@@ -296,9 +296,9 @@ delivers old staged placed sent new callee ty way room inner place answer result
                 λ is. grind_qf only (asked.signature.1, is) in
               let object = length sent.b.objects in
               let spot : (at : ℕ) × ((¬ (IsLodged ty way) → at ≡ address)
-                    × (IsLodged ty way → room ≡ 0 → at ≡ start_of it object))
-                  × (IsLodged ty way → ¬ (room ≡ 0) → at ≡ given)
-                  × IsWhere old new callee it ty way room result given at =
+                    × (IsLodged ty way → rom ≡ 0 → at ≡ start_of it object))
+                  × (IsLodged ty way → ¬ (rom ≡ 0) → at ≡ given)
+                  × IsWhere old new callee it ty way rom result given at =
                 elim taking.how [
                   | inl other ↦ (address, (λ _. refl, λ never. absurd (other never)),
                       λ never. absurd (other never),
@@ -314,10 +314,10 @@ delivers old staged placed sent new callee ty way room inner place answer result
                         ])
                   | inr (lodged, inl (is_new, is_made)) ↦
                       let early : object < length new.b.objects =
-                        is_below new.b.objects object is_made.is_room.room in
+                        is_below new.b.objects object is_made.is_rom.rom in
                       let was =
                         was_made it sent new object
-                          (taking.runs.writes.extends.rooms, ends.is_end.objects) is_made in
+                          (taking.runs.writes.extends.roms, ends.is_end.objects) is_made in
                       (start_of it object, (λ never. absurd (never lodged), λ _ _. refl),
                         λ _ never. absurd (never is_new),
                         λ _. inr (is_new, object,
@@ -326,7 +326,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
                           made_is_kept it sent new object
                             (still_within it (made_of old) (is_further it called.extends) within)
                             early was,
-                          (_, ends.is_end.objects object _ is_made.is_room.room, omega only,
+                          (_, ends.is_end.objects object _ is_made.is_rom.rom, omega only,
                             omega only),
                           refl))
                   | inr (lodged, inr is_given) ↦ (given,
@@ -334,8 +334,8 @@ delivers old staged placed sent new callee ty way room inner place answer result
                       λ _ _. refl, λ _. inl (is_given, refl))
                 ] in
               let (at, is_at, at_given, is_where) = spot in
-              let is_home : IsLodged ty way × IsGiven old new ty room
-                  → IsHome old new callee it ty way room result (with_loans known fewer) target
+              let is_home : IsLodged ty way × IsGiven old new ty rom
+                  → IsHome old new callee it ty way rom result (with_loans known fewer) target
                       given_mark at =
                 λ how. rw (at_given how.0 how.1.1) ((is_lent how.1).is_home how.0.0) in
               let outgoing = placing.lists.outgoing in
@@ -347,12 +347,12 @@ delivers old staged placed sent new callee ty way room inner place answer result
                 {Needs = λ regs bytes.
                   (HoldEach it now old asked.address asked.image regs bytes
                     × HasPointer regs bytes
-                    × HasRoom regs bytes)
+                    × HasRom regs bytes)
                   × Reached now}
                 scope (within, settled)
                 (λ regs bytes has.
-                  let (shows, holds, has_pointer, has_room, reaches) = first regs bytes has in
-                  (shows, ((holds, has_pointer, has_room), reaches)))
+                  let (shows, holds, has_pointer, has_rom, reaches) = first regs bytes has in
+                  (shows, ((holds, has_pointer, has_rom), reaches)))
                 (keeping_by it {Gives = λ regs bytes. Ready now regs bytes × Reached now}
                   (λ _ _. Reached now) (λ _ _ (needs, _). needs) (λ _ _ _ _ _ (_, reaches). reaches)
                   moving λ _ _ (reaches, is_ready). (is_ready, reaches))
@@ -388,7 +388,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
                         are_computed =
                             front_is_computed it now regs bytes way place pointer mark address
                               asked.pointer points has_pointer;
-                        has_room = λ is.
+                        has_rom = λ is.
                             let is_way = lends is in
                             (going_out 11 place, (rw is_way (inl refl), refl), mark, points is_way,
                               lendable_after it now steps mark address ty.size
@@ -407,7 +407,7 @@ delivers old staged placed sent new callee ty way room inner place answer result
                               has_pointer (grind_qf only is));
                       })
                       (is_free, among, hidden)
-                      (avoids_room it (with_loans known fewer) target expected address ty.size λ is.
+                      (avoids_rom it (with_loans known fewer) target expected address ty.size λ is.
                         elim (where_ (lends is)) [
                           | inl (is_given, _, same) ↦ rw same (is_lent is_given).avoids
                           | inr fresh ↦ rw fresh.is_it.1 (
@@ -445,11 +445,11 @@ delivers old staged placed sent new callee ty way room inner place answer result
                                         (Brings it later ty way answer mark address image own_regs
                                             last
                                           × IsWhole ty.form ty.size image)
-                                        × (IsLodged ty way × IsGiven old new ty room
-                                            → IsFree it later room given_mark at ty.size own_regs
+                                        × (IsLodged ty way × IsGiven old new ty rom
+                                            → IsFree it later rom given_mark at ty.size own_regs
                                                 last)}
                                       (lending scope fewer) (inside_now, is_settled)
-                                      (may_lodge sent new ty way answer room result it
+                                      (may_lodge sent new ty way answer rom result it
                                         (with_loans known fewer) target given_mark at is_home)
                                       (λ own_regs _ (shows, (((gains, _), taken), same)). (shows,
                                         ((rw (is_answer, same)
@@ -486,13 +486,13 @@ delivers old staged placed sent new callee ty way room inner place answer result
 
 pub writes_call :
     (old staged middle sent new : Lowerer) (callee : Written-Callee) (ty : Data-Type)
-    (way : Passing) (room inner place answer : ℕ) (result : Datum)
+    (way : Passing) (rom inner place answer : ℕ) (result : Datum)
     → PassesAll old staged (is_by_descriptor callee) inner
-    → FindsPlace staged middle inner ty way room place
+    → FindsPlace staged middle inner ty way rom place
     → Sends middle sent callee way place answer × (sent.is_supported ≡ middle.is_supported)
-    → ReceivesResult sent new ty way answer room result
-    → WritesCall old new callee ty way room result
-writes_call old staged middle sent new callee ty way room inner place answer result passes finds
+    → ReceivesResult sent new ty way answer rom result
+    → WritesCall old new callee ty way rom result
+writes_call old staged middle sent new callee ty way rom inner place answer result passes finds
       (sends, supported) receives =
     let was_sent : new.is_supported ≡ true → sent.is_supported ≡ true = elim receives [
       | inl (_, plainly) ↦ plainly.was_supported
@@ -501,7 +501,7 @@ writes_call old staged middle sent new callee ty way room inner place answer res
     record {
       was_supported =
           λ is. passes.was_supported (finds.was_supported (sym supported ∙ was_sent is));
-      claim = λ is fit (is_type, suits, are_arguments, has_scope) (is_pointer, is_room).
+      claim = λ is fit (is_type, suits, are_arguments, has_scope) (is_pointer, is_rom).
           let was_placed = sym supported ∙ was_sent is in
           let passed = passes.claim (finds.was_supported was_placed) in
           let placed = finds.claim was_placed in
@@ -509,8 +509,8 @@ writes_call old staged middle sent new callee ty way room inner place answer res
           let first = staging.runs.writes in
           let staged_fit = still_fit first fit in
           let placing =
-            is_placed staged middle inner ty way room place
-              (staging.is_inner, still_word first.extends fit.1 is_room)
+            is_placed staged middle inner ty way rom place
+              (staging.is_inner, still_word first.extends fit.1 is_rom)
               (placed staged_fit (is_type, staging.is_inner)) in
           let second = placing.runs.writes in
           let placed_fit = still_fit second staged_fit in
@@ -526,7 +526,7 @@ writes_call old staged middle sent new callee ty way room inner place answer res
           let is_place = still_word sending.writes.extends placed_fit.1 placing.is_word in
           let received : KeepsLists sent new
               × ((result.ty ≡ ty) × IsThere new result)
-              × Takes sent new ty way answer room result =
+              × Takes sent new ty way answer rom result =
             elim receives [
               | inl (other, plainly) ↦
                   let (lists, same_type, found) = plainly.claim is sent_fit (is_type,
@@ -535,7 +535,7 @@ writes_call old staged middle sent new callee ty way room inner place answer res
                         λ in_memory. other (by_value, in_memory)))
                       sending.are_there sending.answer is_place) in
                   (lists, (same_type, found.is_there),
-                    takes_plainly sent new ty way answer room result other found)
+                    takes_plainly sent new ty way answer rom result other found)
               | inr (lodged, lodging) ↦
                   let facts = fits_result way ty (is_type, suits) lodged.0 in
                   let lodges =
@@ -554,9 +554,9 @@ writes_call old staged middle sent new callee ty way room inner place answer res
                           sending.are_there sending.answer is_place,
                         still_word sending.writes.extends placed_fit.1 (
                           still_word second.extends staged_fit.1
-                            (still_word first.extends fit.1 is_room))) in
+                            (still_word first.extends fit.1 is_rom))) in
                   (lodges.lists, (lodges.has_type, lodges.is_there),
-                    takes_lodged sent new ty way answer room result lodged lodges)
+                    takes_lodged sent new ty way answer rom result lodged lodges)
             ] in
           let (lists, is_result, taking) = received in
           let kept = sending.keeps in
@@ -573,7 +573,7 @@ writes_call old staged middle sent new callee ty way room inner place answer res
               ∙ ap (λ (l : Lowerer). l.b.is_reached) kept
               ∙ placing.runs.same_reach
               ∙ staging.runs.same_reach,
-            delivers old staged middle sent new callee ty way room inner place answer result
-              ((is_type, suits), are_arguments) (is_pointer, is_room) staging placing sending
+            delivers old staged middle sent new callee ty way rom inner place answer result
+              ((is_type, suits), are_arguments) (is_pointer, is_rom) staging placing sending
               taking);
     }

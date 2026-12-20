@@ -5,7 +5,7 @@
 -- SDM 3C 27.6 to 27.8, 3D Appendix B.
 use X86.Base.Bits
 use X86.Config.Vmx.{Vmcs}
-use X86.Init.{Bool, List, Nat, [], addNat, eqNat, mulNat, ◌&&◌, ◌*◌, ◌+◌, ◌∷◌}
+use X86.Init.{Bol, List, Nat, [], addNat, eqNat, mulNat, ◌&&◌, ◌*◌, ◌+◌, ◌∷◌}
 use X86.State.Vmcs
 use X86.State.Vmcs.{
   apicAccess, cr0Mask, deadlineShadow, enclsExiting, entryControls, eoiExitBitmaps, eptPointer,
@@ -139,8 +139,8 @@ apicRegisters = record { field = secondaryControls; bit = 8 }
 unfoldable pub interruptDelivery : VmxControl
 interruptDelivery = record { field = secondaryControls; bit = 9 }
 
-unfoldable pub pauseLoopExiting : VmxControl
-pauseLoopExiting = record { field = secondaryControls; bit = 10 }
+unfoldable pub pauseLopExiting : VmxControl
+pauseLopExiting = record { field = secondaryControls; bit = 10 }
 
 unfoldable pub rdrandExiting : VmxControl
 rdrandExiting = record { field = secondaryControls; bit = 11 }
@@ -358,7 +358,7 @@ modelled = [ interruptExiting, nmiExiting, virtualNmis, preemption, interruptWin
     hltExiting, invlpgExiting, mwaitExiting, rdpmcExiting, rdtscExiting, cr3LoadExiting,
     cr3StoreExiting, tertiary, cr8LoadExiting, cr8StoreExiting, tprShadow, nmiWindow, movDrExiting,
     ioExiting, ioBitmaps, monitorTrap, useMsrBitmaps, monitorExiting, pauseExiting, secondary, ept,
-    tableExiting, enableRdtscp, enableVpid, wbinvdExiting, unrestricted, pauseLoopExiting,
+    tableExiting, enableRdtscp, enableVpid, wbinvdExiting, unrestricted, pauseLopExiting,
     rdrandExiting, enableInvpcid, functions, enclsExits, rdseedExiting, concealInGuest,
     enableXsaves, modeBasedExecute, tscScaling, enableUserWait, enablePconfig, busLockExiting,
     loadiwkeyExiting, enableMsrLists, virtualSpecCtrl, enablePbndkb, eptpSwitching, saveDebug,
@@ -384,12 +384,12 @@ activators = [
   (secondaryExitControls, [ secondaryExit ]),
 ]
 
-unfoldable pub Vmcs-counts : (v : Vmcs) (field : Nat) → Bool
+unfoldable pub Vmcs-counts : (v : Vmcs) (field : Nat) → Bol
 Vmcs-counts v field =
-    List.all (Option.getD (List.lookup field activators) [])
+    List.all (Option.getD (List.lokup field activators) [])
       λ c. Bits.bit (Vmcs.get v c.field) c.bit
 
-unfoldable pub Vmcs-has : (v : Vmcs) (c : VmxControl) → Bool
+unfoldable pub Vmcs-has : (v : Vmcs) (c : VmxControl) → Bol
 Vmcs-has v c = Bits.bit (Vmcs.get v c.field) c.bit && Vmcs-counts v c.field
 
 -- Consecutive fields that exist if the processor allows one of the controls.
@@ -475,7 +475,7 @@ Vmcs-optionalRuns = [
   record { first = hostSpecCtrl; count = 1; needs = [ loadHostSpecCtrl ] },
   record { first = tprThreshold; count = 1; needs = [ tprShadow ] },
   record { first = secondaryControls; count = 1; needs = [ secondary ] },
-  record { first = pauseGap; count = 2; needs = [ pauseLoopExiting ] },
+  record { first = pauseGap; count = 2; needs = [ pauseLopExiting ] },
   record { first = timeoutControl; count = 1; needs = [ instructionTimeout ] },
   record { first = seamKeyId; count = 1; needs = [ seamWidth ] },
   record { first = preemptionTimer; count = 1; needs = [ preemption ] },

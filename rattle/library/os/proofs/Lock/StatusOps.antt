@@ -5,7 +5,7 @@
 mod StatusOps {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.core.specs.Threads.AtomicWord use a_u32
-from Rattle.os.crate.proofs.Lock.Positions {𝓁} use too_long
+from Rattle.os.crate.profs.Lock.Positions {𝓁} use to_long
 from Rattle.os.specs.Lock.Statuses use
     AreUpdates, HasStatus, Says, Status, demanded, handed, locked, status_in, status_number,
     status_of, status_value, unlocked, wanted
@@ -16,7 +16,7 @@ from RattleLanguage.Bytes use read_number
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Intrinsic, Operand, Rvalue, Ty, acquire_release, intrinsic, u32
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, ptr
@@ -27,9 +27,9 @@ from RattleSep.State.Messages {𝓁} use HoldNumbers, is_claimed
 from RattleSep.Statements.Effects {𝓁} use atomic_in
 from RattleSep.Statements.Symbolic use Frame, type_in
 from RattleTriples.State.Messages use latest_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -78,10 +78,10 @@ mod _ ⦃D : Declarations⦄ (p : Pointer) where
       → AreUpdates p m older
       → All (λ (x : Message). V x.access ≡ false) passed
       → ((passed ≡ []) × (m ∷ older ≡ found ∷ rest))
-        ⊎ (((b : Bool) → is_claimed b passed ≡ true) × HasStatus p found)
+        ⊎ (((b : Bol) → is_claimed b passed ≡ true) × HasStatus p found)
   latest_or_claimed V m older [] found rest e _ _ = inl (refl, e)
   latest_or_claimed V m [] (x ∷ more) found rest e _ _ =
-      absurd (too_long more found rest (ap (drop 1) e))
+      absurd (to_long more found rest (ap (drop 1) e))
   latest_or_claimed V m (next ∷ earlier) (x ∷ more) found rest e chained unseen =
       elim (latest_or_claimed V next earlier more found rest (ap (drop 1) e) chained.2 unseen.1) [
         | inl here ↦

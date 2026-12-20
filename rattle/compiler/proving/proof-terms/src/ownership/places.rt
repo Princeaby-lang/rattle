@@ -34,17 +34,17 @@ pub(crate) fn stored_temporaries<'a>(function: Function<'a>) -> Vec<(Variable<'a
             point,
         )
             && places.split(place).is_none()
-            && !matches!(function.declaration(places.root(place)).home, Home::InLocal)
+            && !matches!(function.declaration(places.rot(place)).home, Home::InLocal)
             && function.name(function.declaration(it).site).is_empty()
         {
-            found.push((it, places.root(place)));
+            found.push((it, places.rot(place)));
         }
     }
     found
 }
 
 impl<'a> Builder<'a> {
-    pub(crate) fn is_mut(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_mut(&self, place: Place<'a>) -> bol {
         self.head_of(place) == Head::Reference(Access::Unique)
             || self.is_unpinned(place)
             || self.is_projecting(place)
@@ -80,7 +80,7 @@ impl<'a> Builder<'a> {
         &self,
         place: Place<'a>,
         ty: &'t Type<'a>,
-    ) -> Option<(bool, &'t Type<'a>)> {
+    ) -> Option<(bol, &'t Type<'a>)> {
         match ty.form() {
             Form::Slice { is_mut, elements } if !self.is_receiver(place) => Some((
                 *is_mut,
@@ -90,7 +90,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn is_in_memory(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_in_memory(&self, place: Place<'a>) -> bol {
         let (places, mut next) = (self.function.places(), place);
         while let Some((parent, step)) = places.split(next) {
             if matches!(step, Step::Deref | Step::Element(_)) {
@@ -98,10 +98,10 @@ impl<'a> Builder<'a> {
             }
             next = parent;
         }
-        !self.is_in_local(places.root(next))
+        !self.is_in_local(places.rot(next))
     }
 
-    pub(crate) fn is_whole_local(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_whole_local(&self, place: Place<'a>) -> bol {
         self.function.places().split(place).is_none() && !self.is_in_memory(place)
     }
 
@@ -138,9 +138,9 @@ impl<'a> Builder<'a> {
     pub(crate) fn place_name(&self, place: Place<'a>) -> String {
         let places = self.function.places();
         let climb = Climb::to_variable(places, place);
-        let mut variable = self.name_for_goals(places.root(climb.top()));
+        let mut variable = self.name_for_goals(places.rot(climb.top()));
         if variable.is_empty() {
-            variable = self.name_for_claims(places.root(climb.top()));
+            variable = self.name_for_claims(places.rot(climb.top()));
         }
         let mut name = String::from(if variable.is_empty() {
             "value"
@@ -175,7 +175,7 @@ impl<'a> Builder<'a> {
             .retain(|it| !contains(places, place, *it));
     }
 
-    pub(crate) fn may_be_moved(&self, place: Place<'a>) -> bool {
+    pub(crate) fn may_be_moved(&self, place: Place<'a>) -> bol {
         for other in &self.state.maybe_moved {
             if self.contains(*other, place) {
                 return true;
@@ -249,18 +249,18 @@ impl<'a> Builder<'a> {
     }
 
     pub(crate) fn enter_reference(&mut self, reference: Place<'a>) {
-        let (root, general) = (self.root_type(reference), self.note_entered(reference));
+        let (rot, general) = (self.rot_type(reference), self.note_entered(reference));
         let Ok(borrowed) = self.borrowed(&general) else {
             return;
         };
         let position = self.position_of(borrowed.lifetime);
-        if !self.row(&root).entered.contains(&position) {
-            self.row(&root).entered.push(position);
+        if !self.row(&rot).entered.contains(&position) {
+            self.row(&rot).entered.push(position);
         }
     }
 
     /// Whether the function goes behind a `&mut` in it whose key is neither alive nor retired.
-    pub(crate) fn has_expired(&mut self, ty: &Type<'a>) -> bool {
+    pub(crate) fn has_expired(&mut self, ty: &Type<'a>) -> bol {
         let (regions, entered) = (self.lifetimes_in(ty), self.row(ty).entered.clone());
         for (index, region) in regions.iter().copied().enumerate() {
             let position = self.exprs.number(plus(count(index), 1));
@@ -280,7 +280,7 @@ impl<'a> Builder<'a> {
         &mut self,
         place: Place<'a>,
         destination: u32,
-        is_loaded: bool,
+        is_loaded: bol,
     ) -> Result<Expr<'a>, Unsupported> {
         if self.is_pinned_place(place) {
             return self.unsupported("a use of a pinned place, other than by `&pin mut` or `&`");
@@ -299,7 +299,7 @@ impl<'a> Builder<'a> {
         place: Place<'a>,
         path: &[Expr<'a>],
     ) -> Result<Expr<'a>, Unsupported> {
-        let (x, variable) = (self.exprs, self.function.places().root(place));
+        let (x, variable) = (self.exprs, self.function.places().rot(place));
         let (ty, number) = (self.binding(variable).ty, self.local(variable));
         if self.has_expired(&ty) {
             return self.unsupported("a use of a value after one of its lifetimes has ended");
@@ -422,7 +422,7 @@ impl<'a> Builder<'a> {
             return Ok(x.call("of_struct", &[x.number(index)]));
         }
         let exists = match self.state.variant_at(parent) {
-            Some(known) if known.variant == variant => known.proof,
+            Some(known) if known.variant == variant => known.prof,
             _ => return self.unsupported("a field of an enum whose variant isn't known"),
         };
         self.show(exists);

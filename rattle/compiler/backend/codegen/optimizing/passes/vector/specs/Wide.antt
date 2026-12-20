@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the steps of wide.rt promise: the count, the tests, the loop's blocks and the registers
+-- What the steps of wide.rt promise: the count, the tests, the lop's blocks and the registers
 -- after it.
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Ahead
@@ -39,7 +39,7 @@ from Rattle.vector.specs.Turns.Roles use
 from Rattle.vector.specs.Turns.Rowed use Rowed
 from Rattle.vector.specs.Turns.Tied use Spread, Tied
 from Rattle.vector.specs.View use
-    Alike, Found, carried_of, len_of, loop_of, row_at, row_of, rows_of, written_by
+    Alike, Found, carried_of, len_of, lop_of, row_at, row_of, rows_of, written_by
 from Rattle.vector.specs.Widths use is_signed
 from Rattle.vector.types use
     Plan, Tables, body-Body as Body, ranges-Ranges as Ranges, ranges-Trip as Trip,
@@ -54,9 +54,9 @@ from RattleLemmas.Memory use update
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -138,7 +138,7 @@ pub record Planned (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (y : Try) (ar
       → ρ y.count.end.id ≡ truncate (width t.w) (operand ρ last)
   pub all : ρ y.all.id ≡ left_of (ρ y.count.first.id) (ρ y.count.end.id) y.count.way
 
--- from c the target keeps up with the source, which stands at its loop
+-- from c the target keeps up with the source, which stands at its lop
 abbrev pub Enters : Func → Turn → Roles → Ranges → Try → Graph → Code → Type 0
 Enters f t r rs y G' c =
     (area : ℕ) (H ρ₀ ρ : Regs) (m : Mem)
@@ -147,13 +147,13 @@ Enters f t r rs y G' c =
     → ((x : ℕ) → ρ₀ x < 2 ^ 64)
     → Planned f t r rs y area H ρ₀ ρ
     → KeptIn f t r H area ρ₀ m
-    → Ahead (old_of f) (graph f) G' (state c ρ area) m (state (turn (loop_of f t)) ρ₀ area) m
+    → Ahead (old_of f) (graph f) G' (state c ρ area) m (state (turn (lop_of f t)) ρ₀ area) m
 
 -- between two blocks, with the labels below n left waiting
 abbrev pub Between : ℕ → Func → Func → Type 0
 Between n o o' = Step n o o' (λ w. w.here ≡ none) λ w w'. w'.here ≡ none
 
-abbrev pub Tried : Func → Turn → Roles → Ranges → Try → Func → Func → Bool → Type 0
+abbrev pub Tried : Func → Turn → Roles → Ranges → Try → Func → Func → Bol → Type 0
 Tried f t r rs y o o' false = Between (suc y.tests.id) o o'
 Tried f t r rs y o o' true = Step y.tests.id o o' (Ready y.tests.id) λ w w'.
     (w'.here ≡ none) × ((G' : Graph) → Extends w' G' → Holds G' y.tests.id (Enters f t r rs y))
@@ -197,10 +197,10 @@ abbrev pub Counted : Func → Turn → Roles → Regs → ℕ → ℕ → Regs �
 Counted f t r H N area ρ₀ =
     (m : Mem) (F : Files) (j n : ℕ)
     → n < N
-    → Upto (loop_of f t) area m F j (len_of f t)
-    → Seen (loop_of f t) area m (KeptAt f t r) F j (len_of f t)
-    → Advanced (loop_of f t) (Stepping f t r H area ρ₀) n ρ₀ (F j) m
-    → test (F (suc j)) (loop_of f t).again ≡ not (eqb (n + 1) N)
+    → Upto (lop_of f t) area m F j (len_of f t)
+    → Seen (lop_of f t) area m (KeptAt f t r) F j (len_of f t)
+    → Advanced (lop_of f t) (Stepping f t r H area ρ₀) n ρ₀ (F j) m
+    → test (F (suc j)) (lop_of f t).again ≡ not (eqb (n + 1) N)
 
 -- no row stores
 abbrev pub NoStores : Func → Turn → Type 0
@@ -214,18 +214,18 @@ NoStores f t =
 abbrev pub Laps : Func → Turn → Plan → ℕ → Type 0
 Laps f t p way = (way ≡ 1) × NoStores f t × Idems p.roles
 
--- what leaves the turns for the wide loop: a loop that laps takes them all, and any other a whole
+-- what leaves the turns for the wide lop: a lop that laps takes them all, and any other a whole
 -- number of k
-abbrev pub mask_of : Bool → ℕ → ℕ
+abbrev pub mask_of : Bol → ℕ → ℕ
 mask_of false k = (2 ^ 64 - k) % 2 ^ 64
 mask_of true k = 2 ^ 64 - 1
 
--- the last count, from all the turns that the wide loop takes
-abbrev pub limit_of : Bool → Wide → ℕ → ℕ
+-- the last count, from all the turns that the wide lop takes
+abbrev pub limit_of : Bol → Wide → ℕ → ℕ
 limit_of false w a = word BinOp.Mul a w.trip.way
 limit_of true w a = word BinOp.Sub a w.trip.turns
 
-abbrev pub stop_of : Bool → Wide → ℕ → ℕ
+abbrev pub stop_of : Bol → Wide → ℕ → ℕ
 stop_of false w a = a * w.trip.way % 2 ^ 64
 stop_of true w a = a - w.trip.turns
 
@@ -237,7 +237,7 @@ ReadsAt f t p u =
     → is_store (row_of f t u) ≡ false
     → (range_of p.ranges u).stores ≡ false
 
--- a loop that ends with one more wide turn
+-- a lop that ends with one more wide turn
 pub record TailOk (f : Func) (t : Turn) (p : Plan) (k way : ℕ) : Type 0 where
   pub forward : way ≡ 1
   pub no_sums : p.roles.nsums ≡ 0
@@ -249,12 +249,12 @@ abbrev pub reach_of : Wide → Try → Trip
 reach_of w y =
     cond w.has_tail (record { all = y.all; turns = 2 * w.trip.turns; way = w.trip.way }) w.trip
 
--- what the tests show, of a loop of N turns
+-- what the tests show, of a lop of N turns
 pub record Entered (f : Func) (t : Turn) (p : Plan) (h : Held) (w : Wide) (N area : ℕ)
     (H ρ₀ ρ : Regs) : Type 0 where
   pub short : N < 2 ^ 64
   pub narrowed : Narrowed p.roles N ρ₀
-  pub closed : Closed (loop_of f t) (Stepping f t p.roles H area ρ₀) N area ρ₀
+  pub closed : Closed (lop_of f t) (Stepping f t p.roles H area ρ₀) N area ρ₀
   pub counted : Counted f t p.roles H N area ρ₀
   pub small : Small p.bounds ρ₀
   pub fit : PicksTo p.roles h p.roles.nsums ρ
@@ -267,7 +267,7 @@ pub record Entered (f : Func) (t : Turn) (p : Plan) (h : Held) (w : Wide) (N are
   pub near_end : w.has_tail ≡ true → N < ρ w.trip.all.id + w.trip.turns
   pub reach : ℕ
   pub span : ℕ
-  pub first : Bool
+  pub first : Bol
   pub reaches :
       (w.has_tail ≡ false → (reach ≡ w.trip.turns) × (span ≡ ρ w.trip.all.id))
       × (w.has_tail ≡ true → (reach ≡ 2 * w.trip.turns) × (span ≡ N) × (first ≡ false))
@@ -290,21 +290,21 @@ abbrev pub Tested : Func → Turn → Plan → Held → Wide → Try → Func �
 Tested f t p h w y o o' here =
     GuardsFrom w.done.id (opened o y.tests.id) o' y.tests.id here t.head.id (Checked f t p h w y)
 
--- ---- the loop's blocks
+-- ---- the lop's blocks
 abbrev pub Turns : ℕ → Type 0
 Turns k = (k ≡ 4) ⊎ ((k ≡ 8) ⊎ ((k ≡ 16) ⊎ (k ≡ 32)))
 
--- the loop's three registers follow each other from n on
+-- the lop's three registers follow each other from n on
 abbrev pub Three : Wide → ℕ → Type 0
 Three w n = (w.done.id ≡ n) × (w.limit.id ≡ n + 1) × (w.trip.all.id ≡ n + 2)
 
 -- no block, with no tail, and else two
-abbrev pub TailNamed : Func → Func → Label → Label → Label → Bool → Type 0
+abbrev pub TailNamed : Func → Func → Label → Label → Label → Bol → Type 0
 TailNamed o o' after tail join false = (o' ≡ o) × (tail ≡ after) × (join ≡ after)
 TailNamed o o' after tail join true = (g : Func) × Labeled o g tail × Labeled g o' join
 
-abbrev pub OpenLoop : Func → Func → Wide → Type 0
-OpenLoop o o' w =
+abbrev pub OpenLop : Func → Func → Wide → Type 0
+OpenLop o o' w =
     (g₁ g₂ g₂' g₃ : Func) × Labeled o g₁ w.top
     × Labeled g₁ g₂ w.after
     × TailNamed g₂ g₂' w.after w.tail w.join w.has_tail
@@ -319,28 +319,28 @@ step_of w = w.trip.turns * w.trip.way % 2 ^ 64
 abbrev pub next_of : Wide → Reg → Regs → Regs
 next_of w next ρ = update ρ next.id (word BinOp.Add (ρ w.done.id) (step_of w))
 
--- the lines that count a wide turn: in a loop that laps, the count stops at the limit, and next
+-- the lines that count a wide turn: in a lop that laps, the count stops at the limit, and next
 -- goes on
-abbrev pub Bumped : Bool → Wide → Reg → Regs → Regs → Type 0
+abbrev pub Bumped : Bol → Wide → Reg → Regs → Regs → Type 0
 Bumped false w next ρ ρ' = ρ' ≡ update ρ w.done.id (word BinOp.Add (ρ w.done.id) (step_of w))
 Bumped true w next ρ ρ' =
     ρ' ≡ update (next_of w next ρ) w.done.id (
       cond (test (next_of w next ρ) (asks Cond.Ult next (Operand.Reg w.limit)))
         (next_of w next ρ next.id) (next_of w next ρ w.limit.id))
 
--- the test that sends the loop round again
-abbrev pub again_of : Bool → Wide → Reg → Test
+-- the test that sends the lop round again
+abbrev pub again_of : Bol → Wide → Reg → Test
 again_of false w next = asks Cond.Ne w.done (Operand.Reg w.limit)
 again_of true w next = asks Cond.Ult next (Operand.Reg w.trip.all)
 
-abbrev pub CloseLoop : Func → Func → Wide → Type 0
-CloseLoop o o' w =
+abbrev pub CloseLop : Func → Func → Wide → Type 0
+CloseLop o o' w =
     (g g' : Func) × (next : Reg) × GivesFrom w.done.id o g (λ area ρ ρ'. Bumped w.laps w next ρ ρ')
     × (Whole g' → g' ≡ closed g w.top.id (Term.Branch (again_of w.laps w next) w.top w.after))
     × (o' ≡ opened g' w.after.id)
     × (w.laps ≡ true → Whole g → o.nregs ≤ next.id)
 
--- ---- after the loop
+-- ---- after the lop
 abbrev pub Totaled : Body → Body → Held → ℕ → (ℕ → ℕ) → Type 0
 Totaled b b' h n r =
     Set b'
@@ -382,7 +382,7 @@ Gets f t s sums last Role.Other d ρ v = ⊥
 Gets f t s sums last (Role.Paced phi start per ahead) d ρ v =
     v ≡ word BinOp.Add (word BinOp.Mul last (ρ per.id)) (ρ start.id)
 
-abbrev pub RestoresTo : Func → Turn → Roles → Final → ℕ → ℕ → Bool → ℕ → Regs → Regs → Type 0
+abbrev pub RestoresTo : Func → Turn → Roles → Final → ℕ → ℕ → Bol → ℕ → Regs → Regs → Type 0
 RestoresTo f t r s n rows ok last ρ ρ' =
     ((x : ℕ) → x < n → Unwritten (rows_of f t) x → ρ' x ≡ ρ x)
     × (ok ≡ true
@@ -391,7 +391,7 @@ RestoresTo f t r s n rows ok last ρ ρ' =
         → Passes (old_of f d.id)
         → Gets f t s r.nsums last (role_at r u) d ρ (ρ' d.id))
 
-abbrev pub Restores : Func → Turn → Roles → Final → Reg → Bool → Func → Func → Type 0
+abbrev pub Restores : Func → Turn → Roles → Final → Reg → Bol → Func → Func → Type 0
 Restores f t r s turns ok o o' = GivesFrom 0 o o' λ area ρ ρ'.
     RestoresTo f t r s o.nregs (len_of f t) ok (word BinOp.Add (ρ turns.id) (2 ^ 64 - 1)) ρ ρ'
 
@@ -403,21 +403,21 @@ Restorable f t r s n =
     × ((nth : ℕ) → nth < r.nsums → (f.nregs ≤ tip_of s.totals nth) × (tip_of s.totals nth < n))
     × (r.ok ≡ true)
 
-abbrev pub Left : Func → Turn → Roles → Final → Wide → Try → Bool → Func → Func → Type 0
+abbrev pub Left : Func → Turn → Roles → Final → Wide → Try → Bol → Func → Func → Type 0
 Left f t r s w y ok o o' =
     (g : Func) × Restores f t r s w.trip.all ok o g
     × (Whole o'
         → o' ≡ closed g w.join.id
             (Term.Branch (asks Cond.Ne w.trip.all (Operand.Reg y.all)) t.head t.exit))
 
--- ---- one more wide turn after the loop
+-- ---- one more wide turn after the lop
 abbrev pub tail_sub : Wide → Try → Inst
 tail_sub w y = Inst.Bin BinOp.Sub Size.S64 w.done (Operand.Reg y.all) (Operand.Imm w.trip.turns)
 
 abbrev pub tail_move : Wide → Try → Inst
 tail_move w y = Inst.Move w.trip.all (Operand.Reg y.all)
 
--- the block after the loop ends, and the turn's block starts
+-- the block after the lop ends, and the turn's block starts
 abbrev pub OpenTail : Func → Func → Wide → Try → Type 0
 OpenTail o o' w y =
     (c d : Func) × (Whole c
@@ -465,7 +465,7 @@ pub record Tailed (b b' : Body) (h : Held) (w : Wide) (y : Try) : Type 0 where
   pub none : w.has_tail ≡ false → b' ≡ b
   pub some : w.has_tail ≡ true → TailWritten b b' h w y
 
-abbrev pub Entering : Func → Func → Label → Label → Label → Bool → Type 0
+abbrev pub Entering : Func → Func → Label → Label → Label → Bol → Type 0
 Entering o o' block top head ok =
     (to : Label) × (Whole o' → o' ≡ closed o block.id (Term.Jump to))
     × ((to ≡ head) ⊎ ((to ≡ top) × (ok ≡ true)))
@@ -474,7 +474,7 @@ Entering o o' block top head ok =
 abbrev pub scene_for : Func → Turn → Plan → Wide → Scene
 scene_for f t p w = record { f = f; t = t; p = p; trip = w.trip; done = w.done }
 
--- the loop is named, and its block has been started in o
+-- the lop is named, and its block has been started in o
 pub record Beginning (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try) (o : Func)
     : Type 0 where
   pub plain : Plain f t tables y
@@ -488,7 +488,7 @@ pub record Beginning (f : Func) (t : Turn) (tables : Tables) (w : Wide) (y : Try
   pub begun : Begun o w.top.id
   pub labels : (w.top.id < BLOCKS) × (w.after.id < BLOCKS)
   pub tail_labels : (w.tail.id < BLOCKS) × (w.join.id < BLOCKS)
-  pub opening : OpenLoop before o w
+  pub opening : OpenLop before o w
   pub turns : Turns w.trip.turns
   pub way : w.trip.way ≡ y.way
   pub spares : Spares f t tables.plan.ranges w.trip.turns w.trip.way
@@ -522,25 +522,25 @@ pub record Begins (b : Body) (f : Func) (t : Turn) (tables : Tables) (w : Wide) 
         × (w.top.id < w.after.id)
         × (w.has_tail ≡ true → (w.after.id < w.tail.id) × (w.tail.id < w.join.id))
 
--- the loop's block is in hand and empty, and the block after it waits
-abbrev pub InLoop : Wide → Progress → Type 0
-InLoop w v =
+-- the lop's block is in hand and empty, and the block after it waits
+abbrev pub InLop : Wide → Progress → Type 0
+InLop w v =
     (v.here ≡ some w.top.id)
     × (v.lines ≡ [])
     × Waits v w.after.id
     × (w.has_tail ≡ true → Waits v w.tail.id × Waits v w.join.id)
 
-abbrev pub Written : Func → Turn → Plan → Wide → Try → Func → Func → Bool → Type 0
-Written f t p w y o o' false = Step (suc y.tests.id) o o' (InLoop w) λ v v'. v'.here ≡ none
+abbrev pub Written : Func → Turn → Plan → Wide → Try → Func → Func → Bol → Type 0
+Written f t p w y o o' false = Step (suc y.tests.id) o o' (InLop w) λ v v'. v'.here ≡ none
 Written f t p w y o o' true =
-    Step y.tests.id o o' (λ v. InLoop w v × Waits v y.tests.id)
+    Step y.tests.id o o' (λ v. InLop w v × Waits v y.tests.id)
       λ v v'.
         (v'.here ≡ none)
         × ((G' : Graph) → Extends v' G' → Holds G' y.tests.id (Enters f t p.roles p.ranges y))
 
--- ---- what comes before a loop's copy
--- with no try the block goes to the old loop, and with one it does so once the try is written
-abbrev pub Prepared : Func → Turn → Tables → Label → Bool → Func → Func → Option Try → Type 0
+-- ---- what comes before a lop's copy
+-- with no try the block goes to the old lop, and with one it does so once the try is written
+abbrev pub Prepared : Func → Turn → Tables → Label → Bol → Func → Func → Option Try → Type 0
 Prepared f t tables b holds o o' Option.none = LeavesBy f (old_of f) o o' b.id (jump t.head.id)
 Prepared f t tables b holds o o' (Option.some y) =
     Plain f t tables y

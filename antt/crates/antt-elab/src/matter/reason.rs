@@ -26,9 +26,9 @@ pub enum Clause {
     /// the definitions behind the refusal's terms that were admitted without their bodies, since they or their `mutual` blocks have holes: a hint that may not bear. `refused`: the body of one of them was refused
     StandBySignature {
         definitions: Vec<NamedItem>,
-        refused: bool,
+        refused: bol,
     },
-    /// The definitions that do not unfold where the refusal was made, with what to do about each sort of them: up to four hints that may not bear, one of them on proofs that `omega` found (`Elab::shut_among`). They are
+    /// The definitions that do not unfold where the refusal was made, with what to do about each sort of them: up to four hints that may not bear, one of them on profs that `omega` found (`Elab::shut_among`). They are
     /// those among the refusal's terms; or, where its terms were not written out, those that the declaration's text has mentioned so far.
     DoNotUnfold {
         /// those that this module may unfold, in the order in which they are told. Two that read alike (one name from two modules) are told once, and both are here
@@ -36,7 +36,7 @@ pub enum Clause {
         /// the same by their whole names, in the order in which they were met: what a trial run adds to the `unfolding` line
         a_trial_unfolds: Vec<NamedItem>,
         /// the refusal stands in a function's body, where an `unfolding` line helps; else in a signature or a `data` or `record` declaration
-        in_a_body: bool,
+        in_a_body: bol,
         /// operations of native extensions, which nobody can mark, by their modules
         native: Vec<OfAModule>,
         /// which laws to rewrite those by, if there are any
@@ -51,13 +51,13 @@ pub enum Clause {
         definition: NamedItem,
         remedy: Remedy,
         /// this module may unfold it, so a trial run can try
-        a_trial_unfolds_it: bool,
+        a_trial_unfolds_it: bol,
     },
     /// a stuck constant among the refusal's terms that an `unfold … in` stands for: a hint that may not bear.
     ConstantOfAForm {
         /// the constant, or the `let` by which the terms show it
         named: NamedItem,
-        by_a_let: bool,
+        by_a_let: bol,
         /// the definitions that must unfold for it to compute where the refusal was made, which a trial run adds to the `unfolding` line
         waits_for: Vec<NamedItem>,
     },
@@ -69,7 +69,7 @@ pub enum Clause {
         /// one of those is named through this module, so the name serves only if the module passes it on as `unfoldable`
         passed_on_by: Option<NamedItem>,
         /// the refusal stands in a function's body, where an `unfolding` line helps; else in a signature or a `data` or `record` declaration
-        in_a_body: bool,
+        in_a_body: bol,
     },
     /// What the kinds of the two types of a mismatch suggest: a hint that may not bear (`Elab::what_the_two_types_suggest`).
     OfTheseKinds { kinds: Kinds },
@@ -79,7 +79,7 @@ pub enum Clause {
         /// that text, abridged
         by: Quoted,
         /// that argument is an end of a path
-        an_end: bool,
+        an_end: bol,
         /// that text is headed by the bare name of a constructor of a block around: its whole path
         whole: Option<Quoted>,
     },
@@ -94,7 +94,7 @@ pub enum Kinds {
     /// An order between native numbers is expected; or an equation with a variable, where it or the term's own has an operation on them at an end; or `⊥`, of a term that proves an order or such an equation.
     AFactAboutNumbers {
         /// the term proves an equation, and none is expected
-        an_equation_for_none: bool,
+        an_equation_for_none: bol,
     },
     /// a function type is expected, and the term's type is none
     NoFunctionForAFunction,
@@ -103,9 +103,9 @@ pub enum Kinds {
     /// one of the two is a path type, and the other the prelude's `Id`
     APathAndAnId,
     /// a path type is expected, and the term's type is no extension type
-    NoProofForAnEquation,
+    NoProfForAnEquation,
     /// the term has a path type, and no extension type is expected
-    AProofOfAnEquationForNone,
+    AProfOfAnEquationForNone,
     /// as printed, the two are of one data type, not a built-in one, and first differ at an index where an operation on native numbers has a variable in it
     ArithmeticInAnIndex,
 }
@@ -154,7 +154,7 @@ shaped! {
 /// What to do about one definition that does not unfold.
 pub enum Remedy {
     /// name it on an `unfolding` line, or in a signature write `unfold … in`
-    Unfold { in_a_body: bool },
+    Unfold { in_a_body: bol },
     /// use a lemma: this module may not unfold it
     ALemma,
     /// rewrite by a native operation's laws
@@ -176,7 +176,7 @@ pub enum Solvers {
         /// the metavariables whose scopes narrowed the subject's by pruning: its value enters theirs
         seen_also_by: Vec<Who>,
         /// two of its uses, at different arguments, had to be equal, so it cannot use the arguments where they differed
-        intersected: bool,
+        intersected: bol,
         /// where to write a term by hand, if one without the variable is meant
         edit: Option<Edit>,
     },
@@ -192,13 +192,13 @@ pub enum Solvers {
     Universe {
         subject: Who,
         /// it is a family of types, and the universe is that of its values
-        family: bool,
+        family: bol,
         wants: ShownLevel,
         has: ShownLevel,
         stand_for: Vec<LevelShown>,
     },
     /// What was found for `subject` lies in no universe.
-    NoUniverse { subject: Who, family: bool, found: Sortless, hint: NotYet },
+    NoUniverse { subject: Who, family: bol, found: Sortless, hint: NotYet },
 }
 }
 
@@ -211,8 +211,8 @@ pub enum Sortless {
     Interval,
     /// `𝔽`
     Cofibrations,
-    /// a proof sort `[φ]`
-    Proofs,
+    /// a prof sort `[φ]`
+    Profs,
 }
 }
 
@@ -243,7 +243,7 @@ shaped! {
 pub struct StandsFor {
     /// It is what is left of that one after pruning, refining or splitting: "a part of …". Only where a sentence's metavariables are listed ([`Shown::Introduced`]): a reason
     /// of the solver's ([`Who`]) describes such a remainder by the words that were kept when it was made ([`Origin::InWords`]), and never sets this.
-    pub a_part: bool,
+    pub a_part: bol,
     pub of: Origin,
 }
 }
@@ -326,7 +326,7 @@ pub enum Unnamed {
     HiddenFunction { shown_as: NamedItem, function: NamedItem },
     /// An induction hypothesis that no pattern has named, where antt could not show the recursive call in its place. `field`: the field whose hypothesis it is; none for the record of
     /// hypotheses by which a recursion goes more than one constructor down. `can_be_named`: a pattern can name it, `(y → hy)`, as in a case of an `elim` expression.
-    InductionHypothesis { shown_as: NamedItem, field: Option<NamedItem>, can_be_named: bool },
+    InductionHypothesis { shown_as: NamedItem, field: Option<NamedItem>, can_be_named: bol },
     /// the open place of a section, `(◌⊕ b)`, for which the text has no binder
     PlaceOfASection { shown_as: NamedItem },
     /// a variable that a front end binds around its user's text, and for which no name can be written there
@@ -340,7 +340,7 @@ pub enum Unnamed {
     MatchedByTheClauses { shown_as: NamedItem, argument: u32 },
     /// A variable that is shown under a name other than its own; `written`: the name as the text writes it elsewhere, for example further out, in the clause around a `where` block. No pattern passes it over.
     /// `hidden_by_a_nearer`: a nearer binder of that spelling, which the text can write, hides it here; this is checked, not assumed.
-    WrittenElsewhere { shown_as: NamedItem, written: NamedItem, hidden_by_a_nearer: bool },
+    WrittenElsewhere { shown_as: NamedItem, written: NamedItem, hidden_by_a_nearer: bol },
     /// a dimension for which the text has no binder
     Dimension { shown_as: NamedItem },
     /// any other
@@ -357,7 +357,7 @@ impl Worded for Reason {
 }
 
 impl Reason {
-    /// Says it after a clause of the finding's own that stands where a reason's first clause would: each clause is joined by a semicolon, the first too.
+    /// Says it after a clause of the finding's own that stands where a reason's first clause would: each clause is joined by a semicolon, the first to.
     pub(super) fn word_on(&self, to: &mut Wording) {
         for clause in &self.0 {
             clause.word_at(to, false);
@@ -365,7 +365,7 @@ impl Reason {
     }
 
     /// It begins with the solver's own reason.
-    pub(super) fn begins_with_the_solvers(&self) -> bool {
+    pub(super) fn begins_with_the_solvers(&self) -> bol {
         matches!(self.0.first(), Some(Clause::WhyDifferent { .. }))
     }
 
@@ -417,7 +417,7 @@ pub(crate) fn in_words(clauses: &[Clause]) -> crate::message::Parts {
 }
 
 /// " — ", or "; " for a clause that is not the first.
-fn open(to: &mut Wording, first: bool) {
+fn open(to: &mut Wording, first: bol) {
     to.words(if first { " — " } else { "; " });
 }
 
@@ -426,7 +426,7 @@ fn ticked(to: &mut Wording, item: &NamedItem) {
 }
 
 impl Clause {
-    fn word_at(&self, to: &mut Wording, first: bool) {
+    fn word_at(&self, to: &mut Wording, first: bol) {
         match self {
             Clause::WhyDifferent { why } => {
                 open(to, first);
@@ -958,7 +958,7 @@ impl Clause {
 
 /// What to do about a definition, or several, that does not unfold where a declaration needs it. What to write comes first and the reason after it in brackets, since readers cut long
 /// lines.
-fn to_unfold(to: &mut Wording, in_a_body: bool, one: bool) {
+fn to_unfold(to: &mut Wording, in_a_body: bol, one: bol) {
     let it = if one { "it" } else { "them" };
     match in_a_body {
         true => to.words("if the body needs ").words(it).words(", name ").words(it).words(" on an `unfolding` line under this declaration's signature (in a `mutual` block: first inside the block; a definition unfolds by itself only if it is marked `abbrev` and unfolds nothing itself; a line can name it in its own module and those below it, and everywhere if it is marked `unfoldable`)"),
@@ -967,7 +967,7 @@ fn to_unfold(to: &mut Wording, in_a_body: bool, one: bool) {
 }
 
 /// What to do about a definition, or several, that this module may not unfold.
-fn a_lemma(to: &mut Wording, one: bool) {
+fn a_lemma(to: &mut Wording, one: bol) {
     let it = if one { "it" } else { "them" };
     to.words("use a lemma about ")
         .words(it)
@@ -980,7 +980,7 @@ fn a_lemma(to: &mut Wording, one: bool) {
 
 impl Shut {
     /// Whether the two are told in the same words.
-    fn reads_as(&self, other: &Shut) -> bool {
+    fn reads_as(&self, other: &Shut) -> bol {
         fn spelled(one: &Shut) -> impl Iterator<Item = &str> {
             std::iter::once(&one.named)
                 .chain(&one.block)
@@ -1025,10 +1025,10 @@ impl Worded for Kinds {
             Kinds::APathAndAnId => {
                 "`Id` and a path type are two kinds of equation: `path_to_id` and `id_to_path` of `std.Identity` turn one into the other; `Prim.refl` and `J` are for `Id`, and `refl` and `path_j` of `std.Path` for paths"
             }
-            Kinds::NoProofForAnEquation => {
+            Kinds::NoProfForAnEquation => {
                 "an equation is to be proved here, and this proves none: a path library's `refl` proves `a ≡ a`, and its chain of `≡⟨ ⟩` ends in `∎`"
             }
-            Kinds::AProofOfAnEquationForNone => NONE_IS_WANTED,
+            Kinds::AProfOfAnEquationForNone => NONE_IS_WANTED,
             Kinds::ArithmeticInAnIndex => {
                 "if values of this type are to compute, index it by an `abbrev` of your own that is defined by clauses, not by a native operation: else each value must be transported, and `refl` no longer proves equations about it"
             }
@@ -1322,7 +1322,7 @@ impl Worded for Solvers {
                     Sortless::Pretype => None,
                     Sortless::Interval => Some("`𝕀`"),
                     Sortless::Cofibrations => Some("`𝔽`"),
-                    Sortless::Proofs => Some("a proof sort `[φ]`"),
+                    Sortless::Profs => Some("a prof sort `[φ]`"),
                 };
                 match (sort, family) {
                     (Some(sort), _) => {

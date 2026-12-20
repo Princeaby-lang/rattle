@@ -52,19 +52,19 @@ from Rattle.x64_refinement.specs.Lemmas.Layouts use answers_are_sound, shape-ty_
 from RattleDenotation.Context use concrete
 from RattleDenotation.Expressions use read, scalar_value
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes as Image
 from RattleLanguage.Layout.Rules use Extent
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use Value
 from RattleLemmas.Widths use bytes as bytes_in
-from RattleTableRuntime.Proofs.Shapes.Fields use get_or_at
-from native.Bool use ltb
+from RattleTableRuntime.Profs.Shapes.Fields use get_or_at
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, take
 from native.Nat use mod-lt, one-le-pow
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some, some-injective
@@ -72,14 +72,14 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Pieces
 
-abbrev slot_pieces : (is_word : Bool) (local total size : ℕ) → List Piece
+abbrev slot_pieces : (is_word : Bol) (local total size : ℕ) → List Piece
 slot_pieces true local _ size = [ record { offset = 0; size = size; register = local } ]
 slot_pieces false local total size = take ((size + 7) / 8) [
   record { offset = 0; size = 8; register = local },
   record { offset = 8; size = 8; register = local + total },
 ]
 
-are_slot_pieces : (is_word : Bool) (local total size : ℕ) (pieces : List Piece)
+are_slot_pieces : (is_word : Bol) (local total size : ℕ) (pieces : List Piece)
     → IsSlot local total is_word size pieces
     → pieces ≡ slot_pieces is_word local total size
 are_slot_pieces true _ _ _ _ same = same
@@ -110,7 +110,7 @@ mod _ (local total size : ℕ) (regs : Regs) where
               let count : (size + 7) / 8 ≡ 0 = grind_qf only no_bytes in
               rw count (empty (grind_qf only no_bytes))
 
-  byte_in_slot : (is_word : Bool) (i : ℕ)
+  byte_in_slot : (is_word : Bol) (i : ℕ)
       → (is_word ≡ true → size ≤ 8) × (size ≤ 16)
       → i < size
       → piece_byte (slot_pieces is_word local total size) regs i
@@ -126,7 +126,7 @@ mod _ (local total size : ℕ) (regs : Regs) where
         (λ short. rw back (grind_qf only (short, inside)))
         λ _. rw back (grind_qf only (small.1, inside))
 
-  words_in_slot : (is_word : Bool)
+  words_in_slot : (is_word : Bol)
       → (is_word ≡ true → size ≤ 8) × (size ≤ 16)
       → AreClean (slot_pieces is_word local total size) regs
       → (0 < size → regs local < 2 ^ 64) × (8 < size → regs (local + total) < 2 ^ 64)
@@ -144,7 +144,7 @@ mod _ (local total size : ℕ) (regs : Regs) where
         (λ _ (first, (second, _)). (λ _. first, λ _. second)) clean
 
   has_pieces :
-      (is_word : Bool) → (0 < size) × (size ≤ 16) → ¬ ([] ≡ slot_pieces is_word local total size)
+      (is_word : Bol) → (0 < size) × (size ≤ 16) → ¬ ([] ≡ slot_pieces is_word local total size)
   has_pieces true _ never = cc only never
   has_pieces false inside same =
       by_count (λ pieces. ¬ ([] ≡ pieces)) inside.1 (λ empty _. omega only (empty, inside))
@@ -161,11 +161,11 @@ mod _ (local total size : ℕ) (regs : Regs) where
 pair_is_small : (size : ℕ) → is_pair_size size ≡ true → size ≤ 16
 pair_is_small _ is_pair = grind_qf only is_pair
 
-is_false : (test : Bool) → not test ≡ true → test ≡ false
+is_false : (test : Bol) → not test ≡ true → test ≡ false
 is_false _ holds = grind_qf only holds
 
 pub get_or_past :
-    (list : List Mir.Ty) (index : ℕ) → length list ≤ index → get_or list index Mir.bool ≡ Mir.bool
+    (list : List Mir.Ty) (index : ℕ) → length list ≤ index → get_or list index Mir.bol ≡ Mir.bol
 get_or_past [] _ _ = refl
 get_or_past (_ ∷ _) ℕ.zero never = absurd (omega only never)
 get_or_past (_ ∷ rest) (ℕ.suc index) past = get_or_past rest index (omega only past)
@@ -222,7 +222,7 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
       let is_shut : it.plan.is_open local ≡ false = grind_qf only closed in
       by_test (ltb local (length (types it)))
         (λ inside.
-          let exists = get_or_at (types it) local Mir.bool (grind_qf only inside) in
+          let exists = get_or_at (types it) local Mir.bol (grind_qf only inside) in
           found_or (types_of pass) local _ (fits.has_types local _ is_shut exists))
         λ outside.
           get_or_past (types_of pass) local (grind_qf only (outside, fits.has_count))
@@ -277,7 +277,7 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
   word_type (Mir.int Mir.u128) never = absurd (cc only never)
   word_type (Mir.int Mir.i128) never = absurd (cc only never)
   word_type (Mir.int _) _ = (refl, omega, refl)
-  word_type Mir.bool _ = (refl, omega, refl)
+  word_type Mir.bol _ = (refl, omega, refl)
   word_type Mir.usize _ = (rw (is_for_x86 it) refl, omega, refl)
   word_type Mir.isize _ = (rw (is_for_x86 it) refl, omega, refl)
   word_type Mir.raw_pointer _ = (rw (is_for_x86 it) refl, omega, refl)

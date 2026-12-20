@@ -118,7 +118,7 @@ from mathlib.Prelude.Basic use
     set_of
 from mathlib.Prelude.Topology use
     Continuous, ContinuousAt, EventuallyEqᵖ, Eventuallyᵖ, Filter-complete_lattice,
-    Filter-partial_order, Ico-mem-nhds_lt, Ioc-mem-nhds_gt, Ioo-mem-nhds_gt, Ioo-mem-nhds_lt,
+    Filter-partial_order, Ico-mem-nhds_lt, Ioc-mem-nhds_gt, Io-mem-nhds_gt, Io-mem-nhds_lt,
     Prod-topological_space, PseudoMetricSpace-to_uniform_space, Tendsto,
     UniformSpace-to_topological_space, at_bot, at_top, continuous-add, not-ContinuousAt_of_Tendsto,
     ∀ᶠ, ◌=ᶠ⟨◌⟩◌, 𝓝<◌, 𝓝>◌, 𝓝◌
@@ -199,7 +199,7 @@ mod Tendsto where
       neg-at_top_iff
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp, congr'
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous
 
   pub mod Continuous where
@@ -356,12 +356,12 @@ pub mod Real where
 
   -- Binary entropy is continuous everywhere.
   -- This is due to definition of `Real.log` for negative numbers.
-  pub bin_entropy-Continuous : Root.Continuous bin_entropy
+  pub bin_entropy-Continuous : Rot.Continuous bin_entropy
   bin_entropy-Continuous = rw bin_entropy-eq-neg_mul_log-add-neg_mul_log-one-sub' (
-      Root.Continuous.comp' continuous-add (
-        Root.Continuous.prod_mk Real.Continuous.neg_mul_log (
-          Root.Continuous.comp' Real.Continuous.neg_mul_log
-            (Root.Continuous.fun-sub Root.Continuous.const Root.Continuous.id'))))
+      Rot.Continuous.comp' continuous-add (
+        Rot.Continuous.prod_mk Real.Continuous.neg_mul_log (
+          Rot.Continuous.comp' Real.Continuous.neg_mul_log
+            (Rot.Continuous.fun-sub Rot.Continuous.const Rot.Continuous.id'))))
 
   pub DifferentiableAt-bin_entropy :
       {p : ℝ} (hp₀ : p ≢ 𝟘) (hp₁ : p ≢ 𝟙) → DifferentiableAt ℝ bin_entropy p
@@ -482,10 +482,10 @@ pub mod Real where
 
   -- The q-ary entropy function is continuous everywhere.
   -- This is due to definition of `Real.log` for negative numbers.
-  pub qary_entropy-Continuous : {q : ℕ} → Root.Continuous (qary_entropy q)
+  pub qary_entropy-Continuous : {q : ℕ} → Rot.Continuous (qary_entropy q)
   unfolding qary_entropy
-  qary_entropy-Continuous = Root.Continuous.comp' continuous-add (
-      Root.Continuous.prod_mk (Root.Continuous.mul-const Root.Continuous.id' _)
+  qary_entropy-Continuous = Rot.Continuous.comp' continuous-add (
+      Rot.Continuous.prod_mk (Rot.Continuous.mul-const Rot.Continuous.id' _)
         bin_entropy-Continuous)
 
   pub DifferentiableAt-qary_entropy :
@@ -573,7 +573,7 @@ pub mod Real where
       t1 = Tendsto.comp {f = λ (x : ℝ). 𝟙 - x} Tendsto-log-nhds_gt-zero (
           rw (sub-eq-zero_of_eq {a = 𝟙 {α = ℝ}} refl) at (
             ContinuousWithinAt.Tendsto-nhds_within {x = 𝟙}
-              (Root.Continuous.continuous_within_at (Root.Continuous.sub_left {G = ℝ} 𝟙)) mt))
+              (Rot.Continuous.continuous_within_at (Rot.Continuous.sub_left {G = ℝ} 𝟙)) mt))
 
       t2 : ∀ᶠ (𝓝< (𝟙 {α = ℝ})) λ x. - log x ≤ᵖ - log (𝟙 - (# 2) ⁻¹)
       t2 =
@@ -583,14 +583,14 @@ pub mod Real where
               dec (in_all λ hx. neg-le-neg (log-le-log {y = p} h₀ (dec (◌⬝₀ {q = ◌<ᵖ◌ p 𝟙} hx)))))
 
   pub not-ContinuousAt-deriv-qary_entropy-one : {q : ℕ} → ¬ ContinuousAt (deriv (qary_entropy q)) 𝟙
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Ioo ◌∈ᵖ◌
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Io ◌∈ᵖ◌
   not-ContinuousAt-deriv-qary_entropy-one {q} =
       let pos : 𝟘 < (#⟨ ℝ ⟩ 2) ⁻¹ = inv-pos.1 Nat.of_nat-pos in
       not-ContinuousAt_of_Tendsto
         (Tendsto.congr'
-          (Filter.mp_mem {f = 𝓝< (𝟙 {α = ℝ})} {s = Set.Ioo ((#⟨ ℝ ⟩ 2) ⁻¹) 𝟙}
+          (Filter.mp_mem {f = 𝓝< (𝟙 {α = ℝ})} {s = Set.Io ((#⟨ ℝ ⟩ 2) ⁻¹) 𝟙}
             {t = set_of λ x. log (ℕ↑ q - 𝟙) + (log (𝟙 - x) - log x) ≡ᵖ deriv (qary_entropy q) x}
-            (Ioo-mem-nhds_lt two-inv-lt-one)
+            (Io-mem-nhds_lt two-inv-lt-one)
             (Filter.univ-mem'
               {f = 𝓝<◌
                 ⦃tα = UniformSpace-to_topological_space {α = ℝ}
@@ -627,12 +627,12 @@ pub mod Real where
         nhds_within-le-nhds (Disjoint.nhds-at_bot_iff.1 (not-IsBot _))
 
   pub not-ContinuousAt-deriv-qary_entropy-zero : {q : ℕ} → ¬ ContinuousAt (deriv (qary_entropy q)) 𝟘
-  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Ioo ◌∈ᵖ◌
+  unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Io ◌∈ᵖ◌
   not-ContinuousAt-deriv-qary_entropy-zero {q} =
       not-ContinuousAt_of_Tendsto
         (Tendsto.congr'
-          (Filter.mp_mem {f = 𝓝> 𝟘} {s = Set.Ioo 𝟘 ((# 2) ⁻¹)}
-            (Ioo-mem-nhds_gt (inv-pos.1 Nat.of_nat-pos))
+          (Filter.mp_mem {f = 𝓝> 𝟘} {s = Set.Io 𝟘 ((# 2) ⁻¹)}
+            (Io-mem-nhds_gt (inv-pos.1 Nat.of_nat-pos))
             (Filter.univ-mem' {f = 𝓝> 𝟘} λ x. dec (
               in_all λ a. in_eq (
                 sym (add-sub_assoc _ _ _)
@@ -706,9 +706,9 @@ pub mod Real where
       {q : ℕ} (qLe2 : 2 ≤ q) → StrictMonoOn (qary_entropy q) (Set.Icc 𝟘 (𝟙 - 𝟙 / ℕ↑ q))
   qary_entropy-StrictMonoOn {q} qLe2 =
       StrictMonoOn.of_deriv-pos (Convex.icc _ _)
-        (Root.Continuous.continuous_on qary_entropy-Continuous)
+        (Rot.Continuous.continuous_on qary_entropy-Continuous)
         λ p hp.
-          let hp' : 𝟘 < p × p < 𝟙 - 𝟙 / ℕ↑ q = Set.mem-Ioo.0 (rw interior-Icc at hp) in
+          let hp' : 𝟘 < p × p < 𝟙 - 𝟙 / ℕ↑ q = Set.mem-Io.0 (rw interior-Icc at hp) in
           let q1 : 1 < q = omega nat_arith in
           let hq1 : 𝟙 < ℕ↑ {R = ℝ} q = rw Nat.cast-one at ((Nat.cast-lt {α = ℝ}).1 q1) in
           let hQ : 𝟘 < ℕ↑ {R = ℝ} q = lt_of_lt_of_le Linarith.zero-lt-one (le_of_lt hq1) in
@@ -734,9 +734,9 @@ pub mod Real where
       {q : ℕ} (qLe2 : 2 ≤ q) → StrictAntiOn (qary_entropy q) (Set.Icc (𝟙 - 𝟙 / ℕ↑ q) 𝟙)
   qary_entropy-StrictAntiOn {q} qLe2 =
       StrictAntiOn.of_deriv-neg (Convex.icc _ _)
-        (Root.Continuous.continuous_on qary_entropy-Continuous)
+        (Rot.Continuous.continuous_on qary_entropy-Continuous)
         λ p hp.
-          let hp' : 𝟙 - 𝟙 / ℕ↑ q < p × p < 𝟙 = Set.mem-Ioo.0 (rw interior-Icc at hp) in
+          let hp' : 𝟙 - 𝟙 / ℕ↑ q < p × p < 𝟙 = Set.mem-Io.0 (rw interior-Icc at hp) in
           let q1 : 1 < q = omega nat_arith in
           let hq1 : 𝟙 < ℕ↑ {R = ℝ} q = rw Nat.cast-one at ((Nat.cast-lt {α = ℝ}).1 q1) in
           let hQ : 𝟘 < ℕ↑ {R = ℝ} q = lt_of_lt_of_le Linarith.zero-lt-one (le_of_lt hq1) in
@@ -776,9 +776,9 @@ pub mod Real where
   pub StrictConcaveOn-qary_entropy : {q : ℕ} → StrictConcaveOn ℝ (Set.Icc 𝟘 𝟙) (qary_entropy q)
   StrictConcaveOn-qary_entropy =
       StrictConcaveOn.of_deriv2-neg (Convex.icc 𝟘 𝟙)
-        (Root.Continuous.continuous_on qary_entropy-Continuous)
+        (Rot.Continuous.continuous_on qary_entropy-Continuous)
         λ x hx.
-          let h = Set.mem-Ioo.0 (rw interior-Icc at hx) in
+          let h = Set.mem-Io.0 (rw interior-Icc at hx) in
           rw deriv2-qary_entropy (
             div-neg_of_neg_of_pos (neg-neg_of_pos Linarith.zero-lt-one) (
               (mul-pos_iff_of_pos_left h.0).1

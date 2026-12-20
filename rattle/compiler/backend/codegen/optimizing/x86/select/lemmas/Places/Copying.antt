@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- memory::copy: the pieces that its loops load and store, as the moves of the theory's rule. Which
--- piece comes at an offset follows from the length alone, so both loops reach the same moves.
+-- memory::copy: the pieces that its lops load and store, as the moves of the theory's rule. Which
+-- piece comes at an offset follows from the length alone, so both lops reach the same moves.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.mid.specs.Graph as Mid
 from Rattle.mid.specs.Meaning use Regs as Words, address as mid_address
@@ -37,19 +37,19 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Copies use
     Apart_chunks, Chunk, Copy-Line, Covers, CoversAll, Differ, Free, Mode, Move, Sound, batch_code,
     chunk_bytes, load_chunk, plan_code, store_chunk, vector, word
 from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
-from RattleLemmas.Proofs.Integers use +ℤ_assoc
-from RattleLemmas.Proofs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Integers use +ℤ_assoc
+from RattleLemmas.Profs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use FitsSigned, w64
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_or, length, set
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- the largest size of a piece that n bytes have room for
+-- the largest size of a piece that n bytes have rom for
 abbrev pub piece_for : ℕ → ℕ
 piece_for n = cond (leb 16 n) 16 (cond (leb 8 n) 8 (cond (leb 4 n) 4 (cond (leb 2 n) 2 1)))
 
@@ -137,10 +137,10 @@ pub moves_grow : (a b : Address) (hs : List Held') (x : Held') (p off len stored
     → p ≡ piece_for (len - off)
     → moves_of a b (set hs k x) len stored 0 (suc k)
       ≡ moves_of a b hs len stored 0 k ++ [ move_at a b x p off ]
-moves_grow a b hs x p off len stored k room e f =
+moves_grow a b hs x p off len stored k rom e f =
     let zero_k : 0 + k ≡ k = omega in
     moves_next a b (set hs k x) len stored 0 k
-    ∙ rw (zero_k, get_or-set_here hs k x no_held room, moves_set a b hs k x len stored 0 k omega,
+    ∙ rw (zero_k, get_or-set_here hs k x no_held rom, moves_set a b hs k x len stored 0 k omega,
         ← e, ← f)
 
 -- the moves one further, from the list's own register
@@ -201,7 +201,7 @@ Loaded c len a v =
 pub record Loads (cs c : Cx) (len : ℕ) (src : Addr) (ms : List Move) : Type 0 where
   pub emitted : Emitted cs c (map (λ v. load_chunk v.chunk v.from) ms)
   pub apart : Apart_chunks ms
-  pub good : Each (Loaded cs len src) ms
+  pub god : Each (Loaded cs len src) ms
   pub below : Each (λ v. ChunkBelow c v.chunk) ms
 
 -- a register that a later load takes is another
@@ -285,7 +285,7 @@ pub load_step :
     → off + p ≤ len
     → Loads cs c₂ len src
         (ms ++ [ move_at (spell (out cs).outgoing src) (spell (out cs).outgoing dst) h p off ])
-load_step cs c c₁ c₂ len off p src dst ms from h st same e₁ sp e₂ new fits size is room =
+load_step cs c c₁ c₂ len off p src dst ms from h st same e₁ sp e₂ new fits size is rom =
     let A = spell (out cs).outgoing src in
     let x = move_at A (spell (out cs).outgoing dst) h p off in
     let from_is : from ≡ move_on A off = rw (← same) sp.0 in
@@ -302,7 +302,7 @@ load_step cs c c₁ c₂ len off p src dst ms from h st same e₁ sp e₂ new fi
               ∙ sym (map_snoc (λ v. load_chunk v.chunk v.from) ms x))
             code;
       apart = apart_snoc ms x c₁ st.apart above₁ below₁;
-      good = Each-snoc (Loaded cs len src) ms x st.good (bytes ∙ is, rw bytes room,
+      god = Each-snoc (Loaded cs len src) ms x st.god (bytes ∙ is, rw bytes rom,
           above_from cs c₁ _ x.chunk (Emitted-then st.emitted e₁) above₁, rw (← same) (sp.3, sp.4));
       below =
           Each-snoc (λ v. ChunkBelow c₂ v.chunk) ms x
@@ -348,7 +348,7 @@ store_step cl c c₁ c₂ off p dst ms to h v st same e₁ sp e₂ chunk to_is o
       fits = Each-snoc (λ x. FitsAt cl dst x.off) ms v st.fits (rw (off_is, ← same) (sp.3, sp.4));
     }
 
--- the moves that both loops reach cover their offsets
+-- the moves that both lops reach cover their offsets
 pub Covers-of : (a b : Address) (hs : List Held') (len off j k : ℕ) (c : Cx) (src : Addr)
     → Each (Loaded c len src) (moves_of a b hs len off j k)
     → Covers off (moves_of a b hs len off j k) (off_at len off k)
@@ -441,14 +441,14 @@ Batches-next c₀ cs cl c' len src dst bs stored e hs k now same same' l s is =
       Each-three _ _ _ (Planned c₀ len src dst) ms
         (λ v u x y. (u.0, u.1, x.1, above_from c₀ cs _ v.chunk now.emitted x.2, rw same at x.3,
           rw same' at y))
-        (moves_shape A B hs len stored 0 k) l.good s.fits in
+        (moves_shape A B hs len stored 0 k) l.god s.fits in
     record {
       emitted =
           subst (Emitted c₀ c') (sym (plan_snoc bs ms))
             (Emitted-then now.emitted (Emitted-then l.emitted s.emitted));
       cover =
           rw is (
-            Covers-snoc 0 stored _ bs ms now.cover (Covers-of A B hs len stored 0 k cs src l.good));
+            Covers-snoc 0 stored _ bs ms now.cover (Covers-of A B hs len stored 0 k cs src l.god));
       each = Each-snoc _ bs ms now.each (planned, l.apart);
     }
 
@@ -528,14 +528,14 @@ place_at :
     → FitsAt c a off
     → mid_address area ρ a + off < 2 ^ 64
     → X.address t₁.gpr (move_on (spell (out c).outgoing a) off) ≡ mid_address area ρ a + off
-place_at π G L κ c live e a off t t₁ area ρ m first st k dead h same f₀ f room =
+place_at π G L κ c live e a off t t₁ area ρ m first st k dead h same f₀ f rom =
     let base : X.address t₁.gpr (spell (out c).outgoing a) ≡ mid_address area ρ a =
       rw same (address_stays κ live L.outgoing e a k dead h ∙ spell-address π G L κ a st h) in
-    at_offset t₁.gpr c a off f₀ f ∙ ap (λ (x : ℕ). (x + off) % 2 ^ 64) base ∙ mod-eq_of_lt room
+    at_offset t₁.gpr c a off f₀ f ∙ ap (λ (x : ℕ). (x + off) % 2 ^ 64) base ∙ mod-eq_of_lt rom
 
--- the whole line, from the two spellings and the batches that the loop leaves
+-- the whole line, from the two spellings and the batches that the lop leaves
 pub Copy-selected :
-    (ce c₁ c₂ c' : Cx) (dst src : Addr) (len : ℕ) (apart : Bool) (m₁ m₂ : Address) (stored : ℕ)
+    (ce c₁ c₂ c' : Cx) (dst src : Addr) (len : ℕ) (apart : Bol) (m₁ m₂ : Address) (stored : ℕ)
     → Ready ce
     → Did ce c₁ [] × (Fine c₁ → Spelled ce c₁ src 0 m₁)
     → Did c₁ c₂ [] × (Fine c₂ → Spelled c₁ c₂ dst 0 m₂)
@@ -547,12 +547,12 @@ pub Copy-selected :
             × Mode apart bs
             × (len ≤ stored))
     → LineSelected ce c' (MidInst.Copy dst src len apart)
-Copy-selected ce c₁ c₂ c' dst src len apart m₁ m₂ stored ready d₁ d₂ loop =
+Copy-selected ce c₁ c₂ c' dst src len apart m₁ m₂ stored ready d₁ d₂ lop =
     let i = MidInst.Copy dst src len apart in
     let front = Did-then chip d₁.0 d₂.0 in
-    let all = Frame-then front.1 loop.1 in
-    Line-of chip ce c' i ready loop.0 all λ fine.
-      let r = loop.2 fine in
+    let all = Frame-then front.1 lop.1 in
+    Line-of chip ce c' i ready lop.0 all λ fine.
+      let r = lop.2 fine in
       let bt = r.2 in
       let y = front.2 r.0 in
       let f₁ = (d₂.0.2 r.0).0 in
@@ -570,7 +570,7 @@ Copy-selected ce c₁ c₂ c' dst src len apart m₁ m₂ stored ready d₁ d₂
           let n_same : (source c').nregs ≡ (source ce).nregs =
             ap (λ (v : MidFunc). v.nregs) all.same_source in
           let small : (q : ℕ) → Passes (reading_of c' q) → q < (frame_of ce).regs =
-            λ q u. rw n_same at (reading_small chip c' loop.0 q u) in
+            λ q u. rw n_same at (reading_small chip c' lop.0 q u) in
           let dead : Passes (reading_of c' e) → ⊥ = λ u. let l = small e u in omega in
           let to_c' : (q : ℕ)
               → Passes (is_one_of (noted_of c₂) q)
@@ -597,7 +597,7 @@ Copy-selected ce c₁ c₂ c' dst src len apart m₁ m₂ stored ready d₁ d₂
                 (λ b h.
                   (Each-on (Planned c₂ len src dst) (Sound κ (reading_of c') e m A D len t) b
                       (λ v x. record {
-                        room = x.2;
+                        rom = x.2;
                         free =
                             Free-of ce live enter (reading_of c') e m A D len t v.chunk ready y.0
                               tidy small (above_from ce c₂ _ v.chunk y.1 x.3);

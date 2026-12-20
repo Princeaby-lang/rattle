@@ -5,8 +5,8 @@
 mod Locking {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌≤◌
 from RattleContracts.Forms.Debts {𝓁} use in_order
-from RattleContracts.Proofs.Program {𝓁} use both_true
-from RattleDescriptions.Calls use Floor, Wanted, needs_for
+from RattleContracts.Profs.Program {𝓁} use both_true
+from RattleDescriptions.Calls use Flor, Wanted, needs_for
 from RattleDescriptions.Locking use
     Debt, MayTake, Owes, all_but, is_same_promise, obligation_for, owed_with, owing_only, paying,
     sole_number
@@ -14,8 +14,8 @@ from RattleSpecs.Accounts use Account, Thread
 from RattleSpecs.Forms.Debts use SameDebts
 from RattleSpecs.Forms.Needs use AllFrom, Offers
 from RattleTriples.Obligations use IsBelow as IsBelowAll, Obligation
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -33,22 +33,22 @@ below_all _ [] _ = tt
 below_all level (_ ∷ rest) each = (each.0, below_all level rest each.1)
 
 -- What a thread owes is above the level, or else the call is partial and it owes nothing.
-pub owes_above : (wanted : Wanted) (floor : Floor) (level : ℕ) (t : Thread)
-    → Offers (needs_for wanted floor) t
-    → (wanted.is_total ≡ true → level ≤ floor.level)
+pub owes_above : (wanted : Wanted) (flor : Flor) (level : ℕ) (t : Thread)
+    → Offers (needs_for wanted flor) t
+    → (wanted.is_total ≡ true → level ≤ flor.level)
     → AllFrom (suc level) t.owes
 owes_above (record { is_total = false; .. }) _ level _ offers _ =
     subst (AllFrom (suc level)) (sym offers.0) tt
-owes_above (record { is_total = true; .. }) floor level t offers low =
-    let less = low refl in all_from_less (suc level) (suc floor.level) t.owes omega offers.0
+owes_above (record { is_total = true; .. }) flor level t offers low =
+    let less = low refl in all_from_less (suc level) (suc flor.level) t.owes omega offers.0
 
-pub may_wait_for : (wanted : Wanted) (floor : Floor) (level : ℕ) (t : Thread)
-    → Offers (needs_for wanted floor) t
-    → (wanted.is_total ≡ true → MayTake level (suc floor.level))
+pub may_wait_for : (wanted : Wanted) (flor : Flor) (level : ℕ) (t : Thread)
+    → Offers (needs_for wanted flor) t
+    → (wanted.is_total ≡ true → MayTake level (suc flor.level))
     → IsBelowAll (suc level) t.owes
-may_wait_for wanted floor level t offers may =
+may_wait_for wanted flor level t offers may =
     below_all (suc level) t.owes
-      (owes_above wanted floor (suc level) t offers λ e. let less = may e in omega)
+      (owes_above wanted flor (suc level) t offers λ e. let less = may e in omega)
 
 pub all_from_with : (level : ℕ) (debt : Debt) (others : List Obligation)
     → level ≤ debt.level
@@ -78,7 +78,7 @@ owed_on_top debt these those =
         | false ↦ refl
       ]
 
-in_either_order : (a b : Obligation) (p q : Bool) (these those : List Obligation)
+in_either_order : (a b : Obligation) (p q : Bol) (these those : List Obligation)
     → SameDebts these (cond q (b ∷ those) those)
     → SameDebts
         (cond p (a ∷ these) these)
@@ -109,7 +109,7 @@ owed_under newer older =
 
 -- ---- Paying a debt, if it is owed
 
-same_first : (m n : ℕ) {rest : Bool} → (eqb m n && rest) ≡ true → (m ≡ n) × (rest ≡ true)
+same_first : (m n : ℕ) {rest : Bol} → (eqb m n && rest) ≡ true → (m ≡ n) × (rest ≡ true)
 same_first m n {rest} both =
     let (first, later) = both_true (eqb m n) rest both in ((eqb-eq-true_iff m n).0 first, later)
 
@@ -148,7 +148,7 @@ listed_or_not : (o : Obligation) (all : List Obligation)
     → SameDebts all (o ∷ all_but o all) ⊎ (all_but o all ≡ all)
 listed_or_not _ [] = inr refl
 listed_or_not o (first ∷ rest) =
-    let left = λ (b : Bool). cond b rest (first ∷ all_but o rest) in
+    let left = λ (b : Bol). cond b rest (first ∷ all_but o rest) in
     (elim (is_same_promise o first)
         as (λ b.
           is_same_promise o first ≡ b
@@ -182,7 +182,7 @@ pub owes_or_not :
     (it : Account) (debt : Debt) → Owes it debt (paying debt it).owes ⊎ (paying debt it ≡ it)
 owes_or_not it debt =
     let o = obligation_for debt in
-    let left = λ (b : Bool). cond b (all_but o it.owes) it.owes in
+    let left = λ (b : Bol). cond b (all_but o it.owes) it.owes in
     elim debt.is_owed
       as (λ b. SameDebts it.owes (cond b (o ∷ left b) (left b)) ⊎ (owing_only (left b) it ≡ it)) [
         | false ↦ inr refl

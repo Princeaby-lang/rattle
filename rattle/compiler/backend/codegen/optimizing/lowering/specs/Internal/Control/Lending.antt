@@ -48,7 +48,7 @@ from RattleTables.Table use IsIn
 from RattleTrees.Node use ◌⊕◌
 from RattleTrees.Tree use Tree
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map
 from std.Logic use ◌⊎◌
 from std.Option use none, some, some as Some
@@ -66,14 +66,14 @@ pub record IsLending (it : Run) (basis : Fixed) : Type 0 where
   pub has_mirrors : (local : ℕ) → it.plan.mirrors local ≡ mirror_in basis local
 
 -- Loans of memory, and those of the spare locals that a view lets pass.
-abbrev pub IsCarried : Fixed → (is_passed : ℕ → Bool) → Loan → Type 0
+abbrev pub IsCarried : Fixed → (is_passed : ℕ → Bol) → Loan → Type 0
 IsCarried basis is_passed loan =
     ((loan ≡ memory_loan loan.local) × (is_lent_in basis loan.local ≡ true))
     ⊎ ((loan ≡ own_loan loan.local)
         × (is_shared_in basis loan.local ≡ true)
         × (is_passed loan.local ≡ true))
 
-abbrev pub AreCarried : Fixed → (is_passed : ℕ → Bool) → Loans → Type 0
+abbrev pub AreCarried : Fixed → (is_passed : ℕ → Bol) → Loans → Type 0
 AreCarried basis is_passed loans = (loan : Loan) → IsIn loan loans → IsCarried basis is_passed loan
 
 -- The code runs with these loans of memory, which the pass holds apart.
@@ -83,7 +83,7 @@ abbrev pub RunsLent :
     → Type 1
 RunsLent old new before after Admits run =
     IsReady old
-    → (is_passed : ℕ → Bool) → AreCarried (fixed old) is_passed before
+    → (is_passed : ℕ → Bol) → AreCarried (fixed old) is_passed before
     → (AreCarried (fixed old) is_passed after × AsksMore old new)
       × Achieves old new λ it _ from to.
         IsLending it (fixed old)
@@ -130,7 +130,7 @@ abbrev pub Lends :
 Lends old new before after Done =
     (setting new ≡ setting old)
     × (IsReady old
-        → (is_passed : ℕ → Bool) → AreCarried (fixed old) is_passed before
+        → (is_passed : ℕ → Bol) → AreCarried (fixed old) is_passed before
         → AreCarried (fixed old) is_passed after
           × Achieves old new λ it _ from to. IsLending it (fixed old) → Done it from to)
 

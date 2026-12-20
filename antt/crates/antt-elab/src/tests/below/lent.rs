@@ -24,32 +24,32 @@ fn h(f: &str, g: &str) -> String {
 /// `a` reads nothing of `f` or `g`; `on-f` and `on-g` mention them and unfold nothing; `by-g` reads the body of `g`.
 const U: &str = "from H use N, z, s, f, g\n\npub a : N\na = s z\n\npub on-f : N\non-f = f\n\npub on-g : N\non-g = g\n\npub by-g : Id N g (s z)\nby-g = refl\n";
 
-/// [`U`] with `n` comments at its end: another text, so that its checked file is passed over and its groups are looked up one by one.
+/// [`U`] with `n` comments at its end: another text, so that its checked file is passed over and its groups are loked up one by one.
 fn u(n: usize) -> String {
     format!("{U}{}", "-- a comment\n".repeat(n))
 }
 
 /// Where the runs under the flag keep what they check: in the directory of the others, or in one of their own with that one below it.
 struct Dirs {
-    room: Room,
-    two: bool,
+    rom: Rom,
+    two: bol,
 }
 
 impl Dirs {
     fn both(test: &str) -> [Dirs; 2] {
         [false, true].map(|two| Dirs {
-            room: Room::new(&format!("lent-{test}-{two}")),
+            rom: Rom::new(&format!("lent-{test}-{two}")),
             two,
         })
     }
     fn plain(&self) -> PathBuf {
-        self.room.dir("plain")
+        self.rom.dir("plain")
     }
     fn of_the_flag(&self) -> PathBuf {
-        self.room.dir(if self.two { "holes" } else { "plain" })
+        self.rom.dir(if self.two { "holes" } else { "plain" })
     }
     /// One run over `H` and `U`, held to a run with no cache; and, under the flag in two folders, to leaving the folder below as it lay.
-    fn run(&self, h: &str, u: &str, flag: bool) -> LibraryChecked {
+    fn run(&self, h: &str, u: &str, flag: bol) -> LibraryChecked {
         let texts = [("H", h), ("U", u)];
         let under = move |o: CheckOptions| CheckOptions {
             allow_holes: flag,
@@ -99,7 +99,7 @@ fn row<'c>(c: &'c LibraryChecked, name: &str) -> &'c crate::session::DeclReport 
     (of(c, "U").decls.iter().find(|d| d.name == name)).unwrap_or_else(|| panic!("no row of {name}"))
 }
 
-fn installed(c: &LibraryChecked, name: &str) -> bool {
+fn installed(c: &LibraryChecked, name: &str) -> bol {
     matches!(row(c, name).record, RecordUse::Installed { .. })
 }
 
@@ -192,11 +192,11 @@ fn a_run_without_the_flag_records_nothing_that_rests_on_a_hole() {
 }
 
 /// A RECORD THAT WAS MADE WHILE THE HOLE STOOD comes from a run in which the holed definition, and all that mentions it, was not admitted. A group with no hole can fare otherwise
-/// there than under the flag. Each such record is missed by its key or refused by a read. `y` spells a constructor that `D`, which rests on the hole, has too: its key differs.
+/// there than under the flag. Each such record is missed by its key or refused by a read. `y` spells a constructor that `D`, which rests on the hole, has to: its key differs.
 /// `dropped` mentions the hole where elaboration drops the mention: it was skipped, and has no record. `t`'s note prints a name behind the word `H`, which the hole has for its name: it read
-/// that no definition had that name. `free` looks at none of it, and is installed.
+/// that no definition had that name. `free` loks at none of it, and is installed.
 #[test]
-fn a_record_that_was_made_while_the_hole_stood_is_missed_or_refused_where_the_flag_matters() {
+fn a_record_that_was_made_while_the_hole_stod_is_missed_or_refused_where_the_flag_matters() {
     const TEXT: &str = "pub H : Type 0\nH = ?\n
 pub data D : Type 0 where\n  c : H → D\n
 pub data E : Type 0 where\n  c : E\n
@@ -232,7 +232,7 @@ pub free : Type 1\nfree = Type 0\n";
 }
 
 /// THE OTHER WAY: what a run under the flag records of a group that no hole has touched serves a run without the flag over the same directory. What mentions a hole, by a mention that
-/// is dropped too, or rests on one, does not, also once the hole is filled.
+/// is dropped to, or rests on one, does not, also once the hole is filled.
 #[test]
 fn a_run_without_the_flag_installs_what_a_run_under_it_recorded_beside_it() {
     let own = "\npub above : N\nabove = on-g\n\npub mine : N\nmine = ?\n\nabbrev K : Type 0 → N → Type 0\nK X y = X\n\npub dropped : N → N\ndropped = λ (x : K N g). x\n";
@@ -292,7 +292,7 @@ fn above_a_hole_that_is_filled_by_a_refused_term_the_rest_is_installed() {
     for d in Dirs::both("refused") {
         d.run(&h("z", "s z"), &u(0), false);
         d.run(&h("?", "s z"), &u(0), true);
-        // (in its signature too, so that nothing stands in for it)
+        // (in its signature to, so that nothing stands in for it)
         let c = d.run(&h("N", "s z").replace("f : N", "f : N N"), &u(0), true);
         assert!(!loaded(of(&c, "U")), "PREMISE: U is made from source");
         assert!(
@@ -393,7 +393,7 @@ fn a_panic_over_a_lent_record_leaves_an_empty_pack_of_the_flags_own() {
 struct Twice;
 
 impl Plugin for Twice {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Gen"
     }
     fn describe(&self) -> String {
@@ -448,12 +448,12 @@ impl Plugin for Twice {
 /// the hole: that record is found and declined, and the declaration is refused, as in a run with no cache.
 #[test]
 fn the_record_of_a_declaration_that_has_the_name_of_the_hole_is_declined() {
-    let run = |own: Option<PathBuf>, below: Vec<Below>, flag: bool| {
+    let run = |own: Option<PathBuf>, below: Vec<Below>, flag: bol| {
         antt_terms::with_large_stack(move |stack| {
             let plugins = Plugins::new(vec![Arc::new(Twice) as Arc<dyn Plugin>]).expect("one");
             let texts = [("Top".to_string(), "from Gen.M use x\n".to_string())];
             let texts = Box::new(MemoryModules(texts.into_iter().collect()));
-            let mut resolve = WithPlugins::new(texts, plugins).expect("each root is a library");
+            let mut resolve = WithPlugins::new(texts, plugins).expect("each rot is a library");
             let opts = CheckOptions {
                 allow_holes: flag,
                 cache: own.map(|dir| Cache { dir, threads: 0 }),

@@ -19,7 +19,7 @@ def shebang (f : File) : Option (List (List Byte)) :=
   let whole := ((f.bytes 2 254).dropWhile blank).any ([0, 9, 10, 32].contains ·)
   if f.uint 0 2 == 0x2123 && whole then some (words.filter (!·.isEmpty)) else none
 
-def isProgram (data : ByteArray) : Bool :=
+def isProgram (data : ByteArray) : Bol :=
   let f := fileOf data
   Elf.isElf f && (Elf.Kind.parse f).isSome && (Elf.programHeaders f).isSome
 
@@ -53,7 +53,7 @@ def pathToOpen (path : List Byte) (more : List U64) : List Byte :=
 from 128 KiB up to 6 MiB, and a string is shorter than 128 KiB. Descriptors that a call may still be
 `closing` are not kept. -/
 def answerExecve (line : Outside.Line) (auxv path : List Byte) (args env : List (List Byte))
-    (stack : Nat) (closing : Nat → Bool) (forced : Option U64) : BaseIO Outside.Pending := do
+    (stack : Nat) (closing : Nat → Bol) (forced : Option U64) : BaseIO Outside.Pending := do
   let long := (args ++ env).any (MAX_ARG_STRLEN ≤ ·.length)
   let checked := do
     forced.forM throw
@@ -65,7 +65,7 @@ def answerExecve (line : Outside.Line) (auxv path : List Byte) (args env : List 
   match ← checked.run with
   | .error e => return ⟨line, .execve, [], e, [], none, fun _ => true⟩
   | .ok ((file, linker, args), kept) =>
-    let fixed := Bits.ofBool 64 (← Outside.fixedLayout line)
+    let fixed := Bits.ofBol 64 (← Outside.fixedLayout line)
     let kept :=
       ((numbersIn (bytesOf kept)).filter (!closing ·)).flatMap (Bits.ofNat 32 · |>.toBytes)
     let parts := bytesOf file :: bytesOf linker :: auxv :: kept :: args

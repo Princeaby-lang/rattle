@@ -13,29 +13,29 @@ from Rattle.mir.types use ty-Ty as Ty
 from Rattle.to_mid.specs.Internal.Values use is_pointer_type
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use width
-from native.Bool use eqb, leb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option as prelude-Option, none as None, some as Some
 
--- A Boolean, or an integer of up to 64 bits.
-abbrev pub covers_type : Mir.Ty → Bool
-covers_type Mir.bool = true
+-- A Bolean, or an integer of up to 64 bits.
+abbrev pub covers_type : Mir.Ty → Bol
+covers_type Mir.bol = true
 covers_type Mir.usize = true
 covers_type Mir.isize = true
 covers_type (Mir.int ty) = leb (width ty) 64
 covers_type _ = false
 
-abbrev pub covers_word : Mir.Ty → Bool
+abbrev pub covers_word : Mir.Ty → Bol
 covers_word ty = covers_type ty || is_pointer_type ty
 
-abbrev pub is_unit_type : Mir.Ty → Bool
+abbrev pub is_unit_type : Mir.Ty → Bol
 is_unit_type Mir.unit = true
 is_unit_type _ = false
 
-abbrev pub covers_local : Mir.Ty → Bool
+abbrev pub covers_local : Mir.Ty → Bol
 covers_local ty = covers_word ty || is_unit_type ty
 
-abbrev pub covers_unary : Mir.UnaryOp → Bool
+abbrev pub covers_unary : Mir.UnaryOp → Bol
 covers_unary Mir.neg = true
 covers_unary Mir.not = true
 covers_unary (Mir.abs _) = true
@@ -46,7 +46,7 @@ covers_unary Mir.swap_bytes = true
 covers_unary Mir.reverse_bits = true
 covers_unary _ = false
 
-abbrev pub covers_binary : Mir.BinaryOp → Bool
+abbrev pub covers_binary : Mir.BinaryOp → Bol
 covers_binary Mir.carryless_mul = false
 covers_binary Mir.copy_sign = false
 covers_binary (Mir.minimum _) = false
@@ -54,30 +54,30 @@ covers_binary (Mir.maximum _) = false
 covers_binary _ = true
 
 -- One or two loads reach exactly this many bytes.
-abbrev pub is_pair_size : ℕ → Bool
+abbrev pub is_pair_size : ℕ → Bol
 is_pair_size size =
     leb size 2 || eqb size 4 || leb 8 size && leb size 10 || eqb size 12 || eqb size 16
 
-abbrev pub is_scalar_kind : ShapeKind-Kind → Bool
+abbrev pub is_scalar_kind : ShapeKind-Kind → Bol
 is_scalar_kind (ShapeKind-Kind.Scalar _) = true
 is_scalar_kind _ = false
 
-abbrev pub is_number_kind : ShapeKind-Kind → Bool
+abbrev pub is_number_kind : ShapeKind-Kind → Bol
 is_number_kind (ShapeKind-Kind.Scalar Ty.Unit) = false
 is_number_kind (ShapeKind-Kind.Scalar (Ty.Term _)) = false
 is_number_kind kind = is_scalar_kind kind
 
 mod _ (layouts : Layouts) where
-  abbrev pub is_pair_shape : prelude-Option ShapeId → Bool
+  abbrev pub is_pair_shape : prelude-Option ShapeId → Bol
   is_pair_shape (Some shape) =
       not (is_scalar_kind ((answers_of layouts).kind shape))
       && is_pair_size ((answers_of layouts).layout shape).size
   is_pair_shape None = false
 
   -- An aggregate that fits in a pair of words.
-  abbrev pub is_pair : Mir.Ty → Bool
+  abbrev pub is_pair : Mir.Ty → Bol
   is_pair (Mir.generic index) = is_pair_shape ((answers_of layouts).shape (Ty.Term index))
   is_pair _ = false
 
-  abbrev pub covers_slot : Mir.Ty → Bool
+  abbrev pub covers_slot : Mir.Ty → Bol
   covers_slot ty = covers_local ty || is_pair ty

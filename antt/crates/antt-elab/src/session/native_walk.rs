@@ -114,14 +114,14 @@ fn operations(globals: &Globals, extension: ExtensionRef) -> impl Iterator<Item 
     let listed = extension
         .scalar()
         .map_or(&[][..], |literals| literals.ops());
-    listed.iter().filter_map(|name| globals.lookup(name))
+    listed.iter().filter_map(|name| globals.lokup(name))
 }
 
 /// The walk from one operation ([`may_get_stuck`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Walked {
     pub operation: Arc<str>,
-    /// how many items it looked at beyond the operation's own entry
+    /// how many items it loked at beyond the operation's own entry
     pub items: usize,
     /// one for each item that may leave the operation's definition stuck
     pub warnings: Vec<NativeWarning>,
@@ -130,7 +130,7 @@ pub struct Walked {
 /// What the definition of each of `extension`'s operations reaches that may leave it stuck. Call it when the extension has been bound.
 ///
 /// From an operation's own entry it goes on through all that each item mentions ([`Globals::mentions_of`]): definitions, their
-/// types too, and data and record declarations. It enters a sealed constant whose face the operation's face entails. It does not
+/// types to, and data and record declarations. It enters a sealed constant whose face the operation's face entails. It does not
 /// enter another bound operation, of whatever extension: at literals that one answers, and it is walked for itself.
 pub fn may_get_stuck(globals: &Globals, extension: ExtensionRef) -> Vec<Walked> {
     let bound: BTreeSet<DefId> = crate::elab::seen::native_ops(globals).into_iter().collect();
@@ -138,14 +138,14 @@ pub fn may_get_stuck(globals: &Globals, extension: ExtensionRef) -> Vec<Walked> 
     for operation in operations(globals, extension) {
         let mut warnings = Vec::new();
         let holds = entailed_by(globals, face(globals, operation));
-        let root = ItemRef::Def(operation);
+        let rot = ItemRef::Def(operation);
         // who mentioned each item first
         let mut found_in: BTreeMap<ItemRef, ItemRef> = BTreeMap::new();
-        let mut todo = VecDeque::from([root]);
+        let mut todo = VecDeque::from([rot]);
         while let Some(item) = todo.pop_front() {
             let name = || name_of(globals, item);
             let met = match item {
-                ItemRef::Def(d) if item != root => {
+                ItemRef::Def(d) if item != rot => {
                     if bound.contains(&d) {
                         continue;
                     }
@@ -167,28 +167,28 @@ pub fn may_get_stuck(globals: &Globals, extension: ExtensionRef) -> Vec<Walked> 
             if let Some(met) = met {
                 let mut through = Vec::new();
                 let mut at = found_in[&item];
-                while at != root {
+                while at != rot {
                     through.push(name_of(globals, at));
                     at = found_in[&at];
                 }
                 through.reverse();
                 warnings.push(NativeWarning {
                     extension: extension.name(),
-                    operation: name_of(globals, root),
+                    operation: name_of(globals, rot),
                     met,
                     through,
                 });
                 continue;
             }
             for &next in globals.mentions_of(item) {
-                if next != root && !found_in.contains_key(&next) {
+                if next != rot && !found_in.contains_key(&next) {
                     found_in.insert(next, item);
                     todo.push_back(next);
                 }
             }
         }
         walks.push(Walked {
-            operation: name_of(globals, root),
+            operation: name_of(globals, rot),
             items: found_in.len(),
             warnings,
         });

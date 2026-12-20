@@ -6,7 +6,7 @@
 -- # Algebraic instances for unit intervals
 --
 -- For suitably structured underlying type `α`, we exhibit the structure of the unit intervals
--- (`Set.Icc`, `Set.Ico`, `Set.Ioc`, and `Set.Ioo`) from `𝟘` to `𝟙`. Note: The structures on the
+-- (`Set.Icc`, `Set.Ico`, `Set.Ioc`, and `Set.Io`) from `𝟘` to `𝟙`. Note: The structures on the
 -- interval `Set.Ici 𝟘` are dealt with in `mathlib.Algebra.Order.Nonneg.Basic`.
 --
 -- ## Main definitions
@@ -15,7 +15,7 @@
 -- * `Set.Icc.comm_monoid_with_zero`, `Set.Icc.is_cancel_mul_zero`
 -- * `Set.Ico.comm_semigroup`, `Set.Ico.semigroup_with_zero`, `Set.Ico.is_cancel_mul_zero`
 -- * `Set.Ioc.cancel_comm_monoid`
--- * `Set.Ioo.comm_semigroup`, `Set.Ioo.is_cancel_mul`
+-- * `Set.Io.comm_semigroup`, `Set.Io.is_cancel_mul`
 
 use mathlib.Algebra.Group.Defs.AddGroup
 use mathlib.Algebra.Group.Monoid.AddLeftCancelMonoid
@@ -83,9 +83,9 @@ mod NeZero where
   pub from mathlib.Core.Data.NeZero.NeZero use mk, ne
 pub mod Set where
   pub from mathlib.Order.Interval.Set.Basic.Set use left_mem-Icc, right_mem-Icc
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Icc, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Icc, mem-Io
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Io
 mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Core.Ext.Subtype use ext_iff
@@ -615,52 +615,52 @@ pub mod Set where
       is_ordered_monoid_elem as Ioc-is_ordered_monoid_elem,
       cancel_comm_monoid as Ioc-cancel_comm_monoid
 
-  pub mod Ioo where
+  pub mod Io where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
-      mod _ ⦃zeroR : Zero R⦄ ⦃oneR : One R⦄ ⦃oR : Preorder R⦄ (x : ↥ (Ioo (𝟘 {α = R}) 𝟙)) where
-        -- ### Instances for `↥ (Ioo 𝟘 𝟙)`
+      mod _ ⦃zeroR : Zero R⦄ ⦃oneR : One R⦄ ⦃oR : Preorder R⦄ (x : ↥ (Io (𝟘 {α = R}) 𝟙)) where
+        -- ### Instances for `↥ (Io 𝟘 𝟙)`
 
         pub pos : 𝟘 < x.0
-        pos = (mem-Ioo.0 (Subtype.property x)).0
+        pos = (mem-Io.0 (Subtype.property x)).0
 
         pub lt-one : x.0 < 𝟙
-        lt-one = (mem-Ioo.0 (Subtype.property x)).1
+        lt-one = (mem-Io.0 (Subtype.property x)).1
 
       mod _ ⦃sR : Semiring R⦄ ⦃oR : PartialOrder R⦄ ⦃sorR : IsStrictOrderedRing R⦄ where
-        instance abbrev pub has_mul : Mul (↥ (Ioo (𝟘 {α = R}) 𝟙))
+        instance abbrev pub has_mul : Mul (↥ (Io (𝟘 {α = R}) 𝟙))
         has_mul = record {
           mul = λ p q. (p.0 * q.0,
-              unfold Set Ioo ◌∈ᵖ◌ in
+              unfold Set Io ◌∈ᵖ◌ in
                 in_and (mul-pos (p.1 ⬝₀) (q.1 ⬝₀)) (
                   lt_of_lt_of_le (mul-lt-mul_of_pos_right (p.1 ⬝₁) (q.1 ⬝₀)) (
                     rw (one-mul q.0)
                       (le_imp_le_of_le_of_le (le_of_lt (q.1 ⬝₁)) (le_refl 𝟙) (le_refl 𝟙)))));
         }
 
-        pub coe-mul : (x y : ↥ (Ioo (𝟘 {α = R}) 𝟙)) → (x * y).0 ≡ x.0 * y.0
+        pub coe-mul : (x y : ↥ (Io (𝟘 {α = R}) 𝟙)) → (x * y).0 ≡ x.0 * y.0
         coe-mul x y = refl
 
-        instance pub mul_left_strict_mono : MulLeftStrictMono (↥ (Ioo (𝟘 {α = R}) 𝟙))
-        unfolding Set Ioo ◌<ᵖ◌ ◌∈ᵖ◌
+        instance pub mul_left_strict_mono : MulLeftStrictMono (↥ (Io (𝟘 {α = R}) 𝟙))
+        unfolding Set Io ◌<ᵖ◌ ◌∈ᵖ◌
         mul_left_strict_mono = recode (
-            CovariantClass.mk {N = ↥ (Ioo (𝟘 {α = R}) 𝟙)} {μ = ◌*◌} (
+            CovariantClass.mk {N = ↥ (Io (𝟘 {α = R}) 𝟙)} {μ = ◌*◌} (
               Covariant.fold
                 λ x y z h. mul-lt-mul_of_pos_left {b = y.0} {c = z.0} (dec h) (dec (x.1 ⬝₀))))
 
-        instance pub mul_right_strict_mono : MulRightStrictMono (↥ (Ioo (𝟘 {α = R}) 𝟙))
-        unfolding Ioo Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
+        instance pub mul_right_strict_mono : MulRightStrictMono (↥ (Io (𝟘 {α = R}) 𝟙))
+        unfolding Io Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
         mul_right_strict_mono = recode (
-            CovariantClass.mk {N = ↥ Ioo (𝟘 {α = R}) 𝟙} {μ = Function.swap ◌*◌} {r = ◌<ᵖ◌} (
+            CovariantClass.mk {N = ↥ Io (𝟘 {α = R}) 𝟙} {μ = Function.swap ◌*◌} {r = ◌<ᵖ◌} (
               Covariant.fold λ x a b h. Subtype.coe-lt-coe.0 (
                 mul-lt-mul_of_pos_right (Subtype.coe-lt-coe.1 h) (out_and (Subtype.property x)).0)))
 
-        instance pub mul_left_mono : MulLeftMono (↥ (Ioo (𝟘 {α = R}) 𝟙))
+        instance pub mul_left_mono : MulLeftMono (↥ (Io (𝟘 {α = R}) 𝟙))
         mul_left_mono = MulLeftMono.of_MulLeftStrictMono _
 
-        instance pub mul_right_mono : MulRightMono (↥ (Ioo (𝟘 {α = R}) 𝟙))
+        instance pub mul_right_mono : MulRightMono (↥ (Io (𝟘 {α = R}) 𝟙))
         mul_right_mono = MulRightMono.of_MulRightStrictMono _
 
-        instance abbrev pub semigroup : Semigroup (↥ (Ioo (𝟘 {α = R}) 𝟙))
+        instance abbrev pub semigroup : Semigroup (↥ (Io (𝟘 {α = R}) 𝟙))
         semigroup = record {
           to_mul = has_mul;
           mul_assoc' =
@@ -671,46 +671,46 @@ pub mod Set where
                     (coe-mul (x * y) z, coe-mul x y, coe-mul x (y * z), coe-mul y z, mul_assoc _)));
         }
 
-        -- The inclusion of `Set.Ioo 𝟘 𝟙` into the ambient semiring as a `MulHom`.
-        unfoldable pub coe_mul_hom : ↥ (Ioo (𝟘 {α = R}) 𝟙) →ₙ* R
+        -- The inclusion of `Set.Io 𝟘 𝟙` into the ambient semiring as a `MulHom`.
+        unfoldable pub coe_mul_hom : ↥ (Io (𝟘 {α = R}) 𝟙) →ₙ* R
         coe_mul_hom = record { to_fun = λ s. s.0; map_mul'' = recode coe-mul }
 
-        pub coe_mul_hom_apply : (s : Subtype λ (x : R). x ∈ᵖ Ioo 𝟘 𝟙) → ⟦ coe_mul_hom ⟧ s ≡ s.0
+        pub coe_mul_hom_apply : (s : Subtype λ (x : R). x ∈ᵖ Io 𝟘 𝟙) → ⟦ coe_mul_hom ⟧ s ≡ s.0
         unfolding DFunLike.coe coe_mul_hom
         coe_mul_hom_apply s = refl
 
         instance pub is_left_cancel_mul :
-            ⦃lcmzR : IsLeftCancelMulZero R⦄ → IsLeftCancelMul (↥ (Ioo (𝟘 {α = R}) 𝟙))
+            ⦃lcmzR : IsLeftCancelMulZero R⦄ → IsLeftCancelMul (↥ (Io (𝟘 {α = R}) 𝟙))
         unfolding Injectiveᵖ
         is_left_cancel_mul = IsLeftCancelMul.mk λ a. in_all₃ λ b c h.
             in_eq (Subtype.ext (mul_left_cancel₀ (ne_of_gt (pos a)) (ap (λ z. z.0) (out_eq h))))
 
         instance pub is_right_cancel_mul :
-            ⦃rcmzR : IsRightCancelMulZero R⦄ → IsRightCancelMul (↥ (Ioo (𝟘 {α = R}) 𝟙))
+            ⦃rcmzR : IsRightCancelMulZero R⦄ → IsRightCancelMul (↥ (Io (𝟘 {α = R}) 𝟙))
         unfolding Injectiveᵖ
         is_right_cancel_mul = IsRightCancelMul.mk λ a. in_all₃ λ b c h.
             in_eq (Subtype.ext (mul_right_cancel₀ (ne_of_gt (pos a)) (ap (λ z. z.0) (out_eq h))))
 
         instance pub is_cancel_mul :
-            ⦃cmzR : IsCancelMulZero R⦄ → IsCancelMul (↥ (Ioo (𝟘 {α = R}) 𝟙))
+            ⦃cmzR : IsCancelMulZero R⦄ → IsCancelMul (↥ (Io (𝟘 {α = R}) 𝟙))
         is_cancel_mul = IsCancelMul.mk
 
       instance abbrev pub comm_semigroup :
           ⦃sR : CommSemiring R⦄ ⦃oR : PartialOrder R⦄ ⦃sorR : IsStrictOrderedRing R⦄
-          → CommSemigroup (↥ (Ioo (𝟘 {α = R}) 𝟙))
+          → CommSemigroup (↥ (Io (𝟘 {α = R}) 𝟙))
       comm_semigroup = record {
         to_semigroup = semigroup;
         mul_comm' =
             unfold law in
-            (Injective.comm_magma (λ (a : Subtype λ (x : R). x ∈ᵖ Ioo 𝟘 𝟙). a.0)
+            (Injective.comm_magma (λ (a : Subtype λ (x : R). x ∈ᵖ Io 𝟘 𝟙). a.0)
               Subtype.coe-Injective (recode coe-mul)).mul_comm';
       }
 
       mod _ ⦃gR : AddCommGroupWithOne R⦄ ⦃oR : PartialOrder R⦄ ⦃oamR : IsOrderedAddMonoid R⦄ where
-        pub one-sub-mem : {t : R} (ht : t ∈ Ioo (𝟘 {α = R}) 𝟙) → 𝟙 - t ∈ Ioo (𝟘 {α = R}) 𝟙
+        pub one-sub-mem : {t : R} (ht : t ∈ Io (𝟘 {α = R}) 𝟙) → 𝟙 - t ∈ Io (𝟘 {α = R}) 𝟙
         one-sub-mem ht =
-            let h = mem-Ioo.0 ht in
-            mem-Ioo.1
+            let h = mem-Io.0 ht in
+            mem-Io.1
               ((sub-pos
                     ⦃arsmα = IsRightCancelAdd.add_right_strict_mono_of_add_right_mono R
                       ⦃rcaN = AddGroup.to_add_cancel_monoid-to_is_right_cancel_add⦄⦄).1
@@ -721,11 +721,11 @@ pub mod Set where
                     𝟙).1
                   h.0)
 
-        pub mem_iff_one-sub-mem : {t : R} → t ∈ Ioo (𝟘 {α = R}) 𝟙 ↔ 𝟙 - t ∈ Ioo (𝟘 {α = R}) 𝟙
+        pub mem_iff_one-sub-mem : {t : R} → t ∈ Io (𝟘 {α = R}) 𝟙 ↔ 𝟙 - t ∈ Io (𝟘 {α = R}) 𝟙
         mem_iff_one-sub-mem = grind (one-sub-mem, sub-sub_cancel)
 
-        pub one-sub-pos : (x : ↥ (Ioo (𝟘 {α = R}) 𝟙)) → 𝟘 < 𝟙 - x.0
-        unfolding Set Ioo ◌∈ᵖ◌
+        pub one-sub-pos : (x : ↥ (Io (𝟘 {α = R}) 𝟙)) → 𝟘 < 𝟙 - x.0
+        unfolding Set Io ◌∈ᵖ◌
         one-sub-pos x =
             let instance i = IsOrderedAddMonoid.to_is_ordered_cancel_add_monoid {α = R} in
             (sub-pos
@@ -734,20 +734,20 @@ pub mod Set where
                     ⦃i = IsOrderedCancelAddMonoid.to_is_cancel_add⦄⦄⦄).1
               (dec (x.1 ⬝₁))
 
-        pub one-sub-lt-one : (x : ↥ (Ioo (𝟘 {α = R}) 𝟙)) → 𝟙 - x.0 < 𝟙
+        pub one-sub-lt-one : (x : ↥ (Io (𝟘 {α = R}) 𝟙)) → 𝟙 - x.0 < 𝟙
         one-sub-lt-one x =
             (sub-lt_self_iff
                 ⦃alsmα = IsLeftCancelAdd.add_left_strict_mono_of_add_left_mono R
                   ⦃lcaN = AddLeftCancelMonoid.to_is_left_cancel_add⦄⦄
                 𝟙).1
-              (mem-Ioo.0 x.1).0
+              (mem-Io.0 x.1).0
 
-  from Ioo use
-      has_mul as Ioo-has_mul, mul_left_strict_mono as Ioo-mul_left_strict_mono,
-      mul_right_strict_mono as Ioo-mul_right_strict_mono, mul_left_mono as Ioo-mul_left_mono,
-      mul_right_mono as Ioo-mul_right_mono, semigroup as Ioo-semigroup,
-      is_left_cancel_mul as Ioo-is_left_cancel_mul, is_right_cancel_mul as Ioo-is_right_cancel_mul,
-      is_cancel_mul as Ioo-is_cancel_mul, comm_semigroup as Ioo-comm_semigroup
+  from Io use
+      has_mul as Io-has_mul, mul_left_strict_mono as Io-mul_left_strict_mono,
+      mul_right_strict_mono as Io-mul_right_strict_mono, mul_left_mono as Io-mul_left_mono,
+      mul_right_mono as Io-mul_right_mono, semigroup as Io-semigroup,
+      is_left_cancel_mul as Io-is_left_cancel_mul, is_right_cancel_mul as Io-is_right_cancel_mul,
+      is_cancel_mul as Io-is_cancel_mul, comm_semigroup as Io-comm_semigroup
 
 pub from Set.Icc use
     has_zero as Set-Icc-has_zero, has_one as Set-Icc-has_one,
@@ -778,15 +778,15 @@ pub from Set.Ioc use
     cancel_monoid as Set-Ioc-cancel_monoid, comm_semigroup as Set-Ioc-comm_semigroup,
     comm_monoid as Set-Ioc-comm_monoid, is_ordered_monoid_elem as Set-Ioc-is_ordered_monoid_elem,
     cancel_comm_monoid as Set-Ioc-cancel_comm_monoid
-pub from Set.Ioo use
-    has_mul as Set-Ioo-has_mul, mul_left_strict_mono as Set-Ioo-mul_left_strict_mono,
-    mul_right_strict_mono as Set-Ioo-mul_right_strict_mono, mul_left_mono as Set-Ioo-mul_left_mono,
-    mul_right_mono as Set-Ioo-mul_right_mono, semigroup as Set-Ioo-semigroup,
-    is_left_cancel_mul as Set-Ioo-is_left_cancel_mul,
-    is_right_cancel_mul as Set-Ioo-is_right_cancel_mul, is_cancel_mul as Set-Ioo-is_cancel_mul,
-    comm_semigroup as Set-Ioo-comm_semigroup
+pub from Set.Io use
+    has_mul as Set-Io-has_mul, mul_left_strict_mono as Set-Io-mul_left_strict_mono,
+    mul_right_strict_mono as Set-Io-mul_right_strict_mono, mul_left_mono as Set-Io-mul_left_mono,
+    mul_right_mono as Set-Io-mul_right_mono, semigroup as Set-Io-semigroup,
+    is_left_cancel_mul as Set-Io-is_left_cancel_mul,
+    is_right_cancel_mul as Set-Io-is_right_cancel_mul, is_cancel_mul as Set-Io-is_cancel_mul,
+    comm_semigroup as Set-Io-comm_semigroup
 
 -- ── rulesets
-pub ruleset simps = (Set.Ioo.coe_mul_hom_apply, Set.Ico.coe-eq-zero, Set.Icc.coe-eq-one,
+pub ruleset simps = (Set.Io.coe_mul_hom_apply, Set.Ico.coe-eq-zero, Set.Icc.coe-eq-one,
     Set.Icc.coe_monoid_with_zero_hom_apply, Set.Icc.coe-eq-zero, Set.Ioc.coe-eq-one,
     Set.Ioc.coe_monoid_hom_apply, Set.Ico.coe_mul_hom_apply)

@@ -18,9 +18,9 @@ from RattleGenerated.Prelude use ⊤
 from RattleLemmas.Lists use flat_map, sum_by
 from RattleLemmas.Quantifiers use All, AllPairs, Any, Contains
 from RattleLemmas.Tests use IsTrue
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ◌≡◌
@@ -30,31 +30,31 @@ definitions_of objects = flat_map (λ object. object.definitions) objects
 
 -- ## Layout
 
--- An item gets enough room to be aligned, rounded up to 16 bytes.
+-- An item gets enough rom to be aligned, rounded up to 16 bytes.
 abbrev pub slot_size : Contents → ℕ
 slot_size contents = (size_of contents + (align_of contents - 1) + 15) / 16 * 16
 
 -- Each of its pointers also takes an entry in the list of pointers.
-abbrev pub footprint : Contents → ℕ
-footprint contents = slot_size contents + 24 * length (pointers_of contents)
+abbrev pub fotprint : Contents → ℕ
+fotprint contents = slot_size contents + 24 * length (pointers_of contents)
 
 -- The items, a page of headers, and a page of padding for each section.
 abbrev pub image_size : List Object → ℕ
-image_size objects = sum_by (λ it. footprint it.contents) (definitions_of objects) + 8 * 4096
+image_size objects = sum_by (λ it. fotprint it.contents) (definitions_of objects) + 8 * 4096
 
 -- What the largest image leaves for the items, beside the headers and padding.
-abbrev pub max_footprint : ℕ
-max_footprint = MAX_IMAGE_BYTES - 8 * 4096
+abbrev pub max_fotprint : ℕ
+max_fotprint = MAX_IMAGE_BYTES - 8 * 4096
 
-abbrev pub is_code : Contents → Bool
+abbrev pub is_code : Contents → Bol
 is_code (Kind.Code _) = true
 is_code _ = false
 
-abbrev pub is_cache : Contents → Bool
+abbrev pub is_cache : Contents → Bol
 is_cache (Kind.Cache _ _) = true
 is_cache _ = false
 
-abbrev pub is_thread_local : Contents → Bool
+abbrev pub is_thread_local : Contents → Bol
 is_thread_local (Kind.ThreadLocal _ _) = true
 is_thread_local _ = false
 
@@ -65,15 +65,15 @@ local_id _ = []
 abbrev pub local_ids : List Definition → List ℕ
 local_ids = flat_map λ it. local_id (symbol_of it)
 
-abbrev pub locals_footprint : List Definition → ℕ
-locals_footprint = sum_by λ it. cond (is_thread_local it.contents) (slot_size it.contents) 0
+abbrev pub locals_fotprint : List Definition → ℕ
+locals_fotprint = sum_by λ it. cond (is_thread_local it.contents) (slot_size it.contents) 0
 
 -- These two lie on Linux's stack. No object may define them, so none can refer to them.
-abbrev pub is_from_linux : Symbol → Bool
+abbrev pub is_from_linux : Symbol → Bol
 is_from_linux (Static id) = eqb id input_bytes_id || eqb id input_pointers_id
 is_from_linux _ = false
 
-abbrev pub suits : Symbol → Contents → Bool
+abbrev pub suits : Symbol → Contents → Bol
 suits (Marker _) _ = false  -- The linker defines these.
 suits (Function _) contents = is_code contents
 suits (Runtime Start) contents = is_code contents
@@ -100,10 +100,10 @@ pub record CanLayOut (definitions : List Definition) : Type 0 where
   -- Nothing is defined twice, and no two items have the same hash.
   pub are_distinct : AllPairs (λ a b. symbol_of a ≢ symbol_of b) definitions
   pub are_placeable : All IsPlaceable definitions
-  pub fits : sum_by (λ it. footprint it.contents) definitions ≤ max_footprint
-  -- Linux also needs room to load the file at an aligned address. The limit allows for a page.
+  pub fits : sum_by (λ it. fotprint it.contents) definitions ≤ max_fotprint
+  -- Linux also needs rom to load the file at an aligned address. The limit allows for a page.
   pub can_align :
-      let left = max_footprint - sum_by (λ it. footprint it.contents) definitions in
+      let left = max_fotprint - sum_by (λ it. fotprint it.contents) definitions in
       All (λ it. align_of it.contents ≤ left + 4096) definitions
 
 -- ## Names
@@ -114,18 +114,18 @@ suffix_size (Shortcut _) = 9
 suffix_size _ = 0
 
 -- What the compiler makes of a literal has a dash in the last part of its name.
-abbrev pub is_literal : Bytes → (end : ℕ) → Bool
+abbrev pub is_literal : Bytes → (end : ℕ) → Bol
 is_literal _ zero = false
 is_literal name (suc at) =
     let byte = get_or name at 0 in eqb byte 45 || (not (eqb byte 58) && is_literal name at)
 
-abbrev pub is_named : Symbol → Contents → (name : Bytes) → Bool
+abbrev pub is_named : Symbol → Contents → (name : Bytes) → Bol
 is_named (Recipe _) _ _ = false
 is_named (Descriptors _) _ _ = false
 is_named (Static _) (Kind.Constant _) name = not (is_literal name (length name))
 is_named _ _ _ = true
 
-abbrev pub is_listed : Definition → Bool
+abbrev pub is_listed : Definition → Bol
 is_listed it =
     ltb 0 (size_of it.contents) && is_named (symbol_of it) it.contents it.declaration.name
 
@@ -147,7 +147,7 @@ abbrev pub all_relocations : List Definition → List (Relocation Symbol)
 all_relocations = flat_map λ it. relocations_of it.contents
 
 -- These need no import.
-abbrev pub is_from_runtime : Symbol → Bool
+abbrev pub is_from_runtime : Symbol → Bol
 is_from_runtime (Runtime _) = true
 is_from_runtime (Static id) = eqb id input_bounds_id
 is_from_runtime _ = false

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! More traits have a method of this name than a lookup scans one by one.
+//! More traits have a method of this name than a lokup scans one by one.
 
 macro_rules! crowd {
     ($($name:ident $owner:ident),*) => {

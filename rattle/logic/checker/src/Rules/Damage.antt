@@ -10,7 +10,7 @@ from RattleChecker.Steps {𝓁} use
 from RattleTyping.Loans {𝓁} use
     Loans, Marks, Side, a_move, behind, below, has, left, marks, node, only, right, with_below,
     with_marks
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 
 abbrev pub narrowed_marks : Marks → (damage : Marks) → Marks
@@ -27,7 +27,7 @@ narrowed (node m a b c) K =
     node (narrowed_marks m (marks K)) (narrowed a (below left K)) (narrowed b (below right K))
       (narrowed c (below behind K))
 
-abbrev pub damage_fits : (actual stated : Loans) → Bool
+abbrev pub damage_fits : (actual stated : Loans) → Bol
 damage_fits (only _) _ = true
 damage_fits (node m a b c) K =
     (cond (has a_move m) (has a_move (marks K)) true
@@ -35,31 +35,31 @@ damage_fits (node m a b c) K =
     && (damage_fits a (below left K)
         && (damage_fits b (below right K) && damage_fits c (below behind K)))
 
--- ---- Footprints. A tie keeps what it knows outside the footprint of a step.
+-- ---- Fotprints. A tie keeps what it knows outside the fotprint of a step.
 
-pub data Footprint : Type 0 where
-  no_marks own_marks all_marks : Footprint
+pub data Fotprint : Type 0 where
+  no_marks own_marks all_marks : Fotprint
   -- Its own marks, and some on one side.
-  through : Side → Footprint → Footprint
+  through : Side → Fotprint → Fotprint
 
-abbrev pub through_variant : ℕ → Footprint → Footprint
+abbrev pub through_variant : ℕ → Fotprint → Fotprint
 through_variant zero it = through left it
 through_variant (suc k) it = through right (through_variant k it)
 
-abbrev pub footprint_past : Projection → Footprint → Footprint
-footprint_past (in_field f) it =
+abbrev pub fotprint_past : Projection → Fotprint → Fotprint
+fotprint_past (in_field f) it =
     through_variant (variant_of_field f) (through_variant (index_of_field f) it)
-footprint_past (extracted f _) it =
+fotprint_past (extracted f _) it =
     through_variant (variant_of_field f) (through_variant (index_of_field f) it)
-footprint_past (loaded _) it = through left it
-footprint_past (behind_mut _) it = through behind it
-footprint_past (indexed _ _ _ _) _ = all_marks  -- no element has a flag
+fotprint_past (loaded _) it = through left it
+fotprint_past (behind_mut _) it = through behind it
+fotprint_past (indexed _ _ _ _) _ = all_marks  -- no element has a flag
 
-abbrev pub footprint_along : List Projection → Footprint → Footprint
-footprint_along [] it = it
-footprint_along (p ∷ path) it = footprint_past p (footprint_along path it)
+abbrev pub fotprint_along : List Projection → Fotprint → Fotprint
+fotprint_along [] it = it
+fotprint_along (p ∷ path) it = fotprint_past p (fotprint_along path it)
 
-abbrev pub grafted : Footprint → (inside outside : Loans) → Loans
+abbrev pub grafted : Fotprint → (inside outside : Loans) → Loans
 grafted no_marks _ K = K
 grafted own_marks L K = with_marks (marks L) K
 grafted all_marks L _ = L

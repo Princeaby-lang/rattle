@@ -24,8 +24,8 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use performs, pinned_is
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Read use is_a_word
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Rows use
-    Serves, ServesWith, call_for, does_start, has_usable_limit, have_room, in_model, is_covered,
-    is_picked, is_usual, listed_for, performs_row, serves_row, takes_one, was_allowed, with_room,
+    Serves, ServesWith, call_for, does_start, has_usable_limit, have_rom, in_model, is_covered,
+    is_picked, is_usual, listed_for, performs_row, serves_row, takes_one, was_allowed, with_rom,
     words_for
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use truncated
 from Rattle.linux.specs.Lemmas.Operands use
@@ -35,17 +35,17 @@ from Rattle.linux.specs.Lemmas.Services use register
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use all, find, is_some
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLemmas.Proofs.Tests use false_of_not
-from RattleLinux.Proofs use Row, call_of, open_, rows
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLemmas.Profs.Tests use false_of_not
+from RattleLinux.Profs use Row, call_of, open_, rows
 from RattleLinux.SystemCalls use first_word
-from RattleLinux.Translation use has_form, size_of_room
+from RattleLinux.Translation use has_form, size_of_rom
 from RattleLists.Cases use both_true, both_true as and_right, by_test
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use seen_by
 from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, in_ranges, sent_from, transfers
 from RattleThreads.Machine use entered, in_kernel
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use ofNat, toNat
 from X86.Init use eqBits, ◌==◌, ◌∈◌
@@ -68,10 +68,10 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, leb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, leb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], drop, map, ◌∷◌
 use std.Option
 from std.Option use Option, none, some, some-injective
@@ -126,23 +126,23 @@ mounts_row it =
       | _ ↦ with_answer Sysno.listmount Result.wide (Param.outCounted 2 8)
     ]
 
-abbrev faults_in : State → Signature → List U64 → Bool
+abbrev faults_in : State → Signature → List U64 → Bol
 faults_in kernel row given = List.any (List.zip row.params given) (State-argMustFault kernel given)
 
 abbrev StepsAlike : Special → Type 0
 StepsAlike it =
-    (slot : ℕ) (kernel : State) (a b c d : U64) (allowed : U64 → Bool)
+    (slot : ℕ) (kernel : State) (a b c d : U64) (allowed : U64 → Bol)
     → let given = [ a, b, c, d, ofNat 64 128 ] in
       Signature-invoke (mounts_row it) slot kernel given allowed (marshalArg given)
-      ≡ Signature-invoke (with_room (mounts_row it)) slot kernel given allowed (marshalArg given)
+      ≡ Signature-invoke (with_rom (mounts_row it)) slot kernel given allowed (marshalArg given)
 
 -- The model's row acts as MIR's does, if the size is 128.
 record AsksOfMounts (it : Special) : Type 0 where
   is_listed : listed_for (row_for it) ≡ [ mounts_row it ]
-  is_in_model : in_model (row_for it) ≡ [ with_room (mounts_row it) ]
+  is_in_model : in_model (row_for it) ≡ [ with_rom (mounts_row it) ]
   same_faults : (kernel : State) (a b c d : U64)
       → let given = [ a, b, c, d, ofNat 64 128 ] in
-        faults_in kernel (mounts_row it) given ≡ faults_in kernel (with_room (mounts_row it)) given
+        faults_in kernel (mounts_row it) given ≡ faults_in kernel (with_rom (mounts_row it)) given
   same_steps : StepsAlike it
 
 same_after : {first other : M (List Marshalled)} {f g : List Marshalled → M U64}
@@ -162,13 +162,13 @@ unfolding Signature-invoke
 step_alike =
     (λ _ _ _ _ _ _ _.
         same_after
-          unfold x86_user-specs-Proofs-Unfold-all word_arithmetic in (refl, refl, λ _ _. refl),
+          unfold x86_user-specs-Profs-Unfold-all word_arithmetic in (refl, refl, λ _ _. refl),
       λ _ _ _ _ _ _ _.
         same_after
-          unfold x86_user-specs-Proofs-Unfold-all word_arithmetic in (refl, refl, λ _ _. refl))
+          unfold x86_user-specs-Profs-Unfold-all word_arithmetic in (refl, refl, λ _ _. refl))
 
 ask_of_mounts : AsksOfMounts statmount × AsksOfMounts listmount
-unfolding x86_user-specs-Proofs-Unfold-all word_arithmetic
+unfolding x86_user-specs-Profs-Unfold-all word_arithmetic
 ask_of_mounts =
     (record {
       is_listed = refl;
@@ -210,11 +210,11 @@ starts_with_word memory start more (suc index) (_ ∷ rest) found =
     let later = starts_with_word memory start more index rest found in
     (λ address inside. grind_qf only (later.0 address inside), later.1)
 
-is_room_size : (sent : List (List ℕ))
-    → has_form (size_of_room 128) (get_or (drop 1 sent) 0 []) ≡ true
+is_rom_size : (sent : List (List ℕ))
+    → has_form (size_of_rom 128) (get_or (drop 1 sent) 0 []) ≡ true
     → first_word sent 1 ≡ 128
-is_room_size (_ ∷ (_ ∷ _ ∷ _ ∷ _ ∷ _) ∷ _) holds = grind_qf only holds
-is_room_size _ holds = grind_qf only holds
+is_rom_size (_ ∷ (_ ∷ _ ∷ _ ∷ _ ∷ _) ∷ _) holds = grind_qf only holds
+is_rom_size _ holds = grind_qf only holds
 
 mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (wants : Transfer) where
   record IsAsked (word : ℕ → U64) (row : Row) : Type 0 where
@@ -313,7 +313,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (want
           (grind_qf only is_null) in
       let it =
         takes_a_row Sysno.gettimeofday 0 [] [ Param.int, Param.int ] (six_words word) omega
-          (unfold x86_user-specs-Proofs-Unfold-all in refl) refl refl in
+          (unfold x86_user-specs-Profs-Unfold-all in refl) refl refl in
       performs {stay = with_pins []}
         (λ result _.
           splits_result {slot = slot} (HasResult slot registers (transfers wants)) result)
@@ -354,13 +354,13 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (want
   asks_of_mounts : {word : ℕ → U64} (it : Special) (pins : List Buffer) (a b c d : U64)
       → IsAsked word (row_for it)
       → AsksOfMounts it
-      → (is_picked word (row_for it) ≡ true) × (have_room word (row_for it) ≡ true)
-      → [ a, b, c, d, ofNat 64 128 ] ≡ words_for word (with_room (mounts_row it))
-      → words_for word (with_room (mounts_row it)) ≡ words_for word (mounts_row it)
+      → (is_picked word (row_for it) ≡ true) × (have_rom word (row_for it) ≡ true)
+      → [ a, b, c, d, ofNat 64 128 ] ≡ words_for word (with_rom (mounts_row it))
+      → words_for word (with_rom (mounts_row it)) ≡ words_for word (mounts_row it)
       → Goes pins (external slot (call_for (row_for it)) (six_words word))
-  asks_of_mounts {word} it pins a b c d asked alike (picked, rooms) has_size same_words =
+  asks_of_mounts {word} it pins a b c d asked alike (picked, roms) has_size same_words =
       let theirs = mounts_row it in
-      let ours = with_room theirs in
+      let ours = with_rom theirs in
       let taken = takes_one word asked.member picked in
       let is_theirs : taken.0 ≡ theirs =
         same_member (λ own. own) (λ _. theirs) [ theirs ]
@@ -373,7 +373,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (want
         λ now sees.
           let started =
             does_start word asked.member asked.covered
-              (subst (λ each. ours ∈ each) (sym alike.is_in_model) ◌∈◌.head) rooms pins setup slot
+              (subst (λ each. ours ∈ each) (sym alike.is_in_model) ◌∈◌.head) roms pins setup slot
               id registers _ wants asked.asks refl now sees in
           let faults = faults_in now.kernel in
           let steps = λ (row : Signature) (given : List U64).
@@ -523,7 +523,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (want
       let word = word_in context in
       wp_bind _ _ (
         reads_word (row_for lsm_get_self_attr) asked (word 2) 1 0 (λ _. refl) 128
-          (λ sent holds. is_room_size sent (grind_qf only holds))
+          (λ sent holds. is_rom_size sent (grind_qf only holds))
           (with_size word Sysno.lsm_get_self_attr 4 asked.guard
             (by_row lsm_get_self_attr asked (grind_qf only (asked.guard, asked.covered)))))
   serves_special context capset asked =
@@ -562,11 +562,11 @@ serves_any_row {row} member setup slot id registers context wants number passes 
     let word = word_in context in
     let guard_for =
       λ (it : Row). guard_of (call_for it) (λ i. low_half (word i)) λ i. toNat (word i) in
-    let facts = λ (it : Row) (which : Option Special). elim which as (λ _. Row × Bool × Bool) [
+    let facts = λ (it : Row) (which : Option Special). elim which as (λ _. Row × Bol × Bol) [
       | some one ↦ (row_for one, true, true)
       | none ↦ (it, false, is_some (guard_for it))
     ] in
-    let own_facts : Row → Row × Bool × Bool =
+    let own_facts : Row → Row × Bol × Bol =
       λ it. (it, is_special (call_for it), is_some (guard_for it)) in
     let are_so = for_rows member own_facts (λ it. facts it (special_of it)) refl in
     let Served = λ (it : Row).

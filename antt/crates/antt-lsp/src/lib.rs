@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt lsp`: the Language Server Protocol over stdio (`docs/tooling.md`). This crate is the
-//! protocol side only — message framing, the request loop, the open-document store, position
+//! `antt lsp`: the Language Server Protocol over stdio (`docs/toling.md`). This crate is the
+//! protocol side only — message framing, the request lop, the open-document store, position
 //! and token encoding — and knows nothing about antt's languages: every answer comes from an
 //! [`antt_ide::FrontEnd`] the binary hands in (the surface language's and the core text
 //! format's). What it serves: document sync (full text), diagnostics published after each open
@@ -14,7 +14,7 @@
 //! Messages are built and read as `serde_json::Value`s against the specification's JSON shapes
 //! (3.17) rather than through a protocol-types crate: the server answers seven message kinds, each
 //! literal mirrors the specification text, and the editor is the conformance test
-//! (`docs/tooling.md`, "Dependencies"). Single-threaded: one message at a time, analysis
+//! (`docs/toling.md`, "Dependencies"). Single-threaded: one message at a time, analysis
 //! inline — adequate for the file sizes antt has and the simplest thing that is correct.
 
 #![forbid(unsafe_code)]

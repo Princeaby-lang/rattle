@@ -25,7 +25,7 @@ use mir::Ty;
 use stack::{Machine, Step};
 
 /// Whether fresh storage holds the constant of this type whose bits are zero.
-pub fn is_blank(ty: Ty, terms: &Terms<'_>) -> bool
+pub fn is_blank(ty: Ty, terms: &Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.now) ty }
     ensures { Knows terms.now λ c. IsTrue result → IsBlank c ty }
 {
@@ -35,7 +35,7 @@ pub fn is_blank(ty: Ty, terms: &Terms<'_>) -> bool
     }
 }
 
-pub fn is_array(ty: Ty, terms: &Terms<'_>) -> bool
+pub fn is_array(ty: Ty, terms: &Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.now) ty }
     ensures { Knows terms.now λ c. IsTrue result → (count : ℕ) × IsArray c (ty_of ty) count }
 {
@@ -46,7 +46,7 @@ pub fn is_array(ty: Ty, terms: &Terms<'_>) -> bool
 }
 
 /// Whether a load from fresh storage is sure to fault. A struct's fields share the fuel.
-pub fn needs_bytes(ty: Ty, fuel: u32, terms: &mut Terms<'_>) -> bool
+pub fn needs_bytes(ty: Ty, fuel: u32, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ c. IsTrue result → NeedsBytes c (ty_of ty) }
     ensures items { KeepsItems terms.old terms.new }
@@ -69,12 +69,12 @@ pub struct Fields {
     pub share: u32,
 }
 
-type Next = Step<Search, Fields, bool>;
+type Next = Step<Search, Fields, bol>;
 
 impl<'a> Machine<Search> for Terms<'a> {
     type Frame = Fields;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { lifted (in_pieces searching) };
 
@@ -82,7 +82,7 @@ impl<'a> Machine<Search> for Terms<'a> {
         search_type(task, self)
     }
 
-    fn resume(&mut self, frame: Fields, value: bool) -> Next {
+    fn resume(&mut self, frame: Fields, value: bol) -> Next {
         if value {
             return Step::Done(true);
         }
@@ -162,7 +162,7 @@ fn search_next_field(fields: Fields, terms: &mut Terms<'_>) -> Next
     Step::Call(search, others)
 }
 
-fn has_digits(ty: Ty) -> bool
+fn has_digits(ty: Ty) -> bol
     ensures { result ≡ Code.has_digits (ty_of ty) }
 {
     match ty {
@@ -172,7 +172,7 @@ fn has_digits(ty: Ty) -> bool
     }
 }
 
-fn has_tag(ty: Ty, terms: &mut Terms<'_>) -> bool
+fn has_tag(ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ c. IsTrue result → IsTagged c ty }
     ensures items { KeepsItems terms.old terms.new }
@@ -184,7 +184,7 @@ fn has_tag(ty: Ty, terms: &mut Terms<'_>) -> bool
 }
 
 /// Whether the type has several variants, and fresh storage has none of them.
-pub fn is_enum(ty: Ty, terms: &mut Terms<'_>) -> bool
+pub fn is_enum(ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ c. IsTrue result → IsEnum c (ty_of ty) }
     ensures items { KeepsItems terms.old terms.new }
@@ -198,7 +198,7 @@ pub fn is_enum(ty: Ty, terms: &mut Terms<'_>) -> bool
     has_tag(ty, terms)
 }
 
-pub fn is_small(ty: Ty, terms: &mut Terms<'_>) -> bool
+pub fn is_small(ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ c. IsTrue result → HasLayout c ty }
     ensures items { KeepsItems terms.old terms.new }

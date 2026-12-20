@@ -17,7 +17,7 @@ pub fn fresh_dim(m: &mut M, cx: T, ty: T, a: T, b: T) -> T {
 }
 
 /// Equal where φ holds. `ty` is a value or none.
-pub fn under(m: &mut M, g: &G, cx: T, phi: T, ty: T, a: T, b: T) -> bool {
+pub fn under(m: &mut M, g: &G, cx: T, phi: T, ty: T, a: T, b: T) -> bol {
     if same(a, b) {
         return true;
     }
@@ -33,7 +33,7 @@ pub fn under(m: &mut M, g: &G, cx: T, phi: T, ty: T, a: T, b: T) -> bool {
 }
 
 /// Two lines in `ty`, or with none of types, are equal where φ holds.
-pub fn lines(m: &mut M, g: &G, cx: T, phi: T, ty: T, a: T, b: T) -> bool {
+pub fn lines(m: &mut M, g: &G, cx: T, phi: T, ty: T, a: T, b: T) -> bol {
     let dom = mk0(m, DIMT, 0);
     let z = fvar(m, above(above(above(above(top(cx), phi), ty), a), b), dom);
     let x = app(m, a, z);

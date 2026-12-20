@@ -55,10 +55,10 @@ pub struct Code<'a> {
     /// which of them is `steps`
     pub steps: Option<usize>,
     /// It ends whatever it is given, so it has no ceiling.
-    pub always_ends: bool,
+    pub always_ends: bol,
     /// It neither evaluates a term of its goal nor builds on it, so it may leave its check to the kernel ([`Tc::leaves_the_check`]).
-    pub unread: bool,
+    pub unread: bol,
     /// It is the prelude's, and its no is not passed over by the run: it may make a last attempt.
-    pub tries_again: bool,
+    pub tries_again: bol,
     pub run: &'a dyn Fn(&mut Tc, Given) -> Res<Made>,
 }

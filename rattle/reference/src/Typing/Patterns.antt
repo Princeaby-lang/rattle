@@ -11,7 +11,7 @@ from Rattle.syntax.specs.Ast use Ast
 from RattleReference.Names.Items use Id
 from RattleReference.Names.Outlines use access_of, lone
 from RattleReference.Prelude use
-    Bool, List, Option, Text, [], all, any, are_distinct, distinct, done, expect, false, filter,
+    Bol, List, Option, Text, [], all, any, are_distinct, distinct, done, expect, false, filter,
     filter_map, find, get_elem?, invalid, is_empty, is_some, length, lift, list_of, map, no_fuel,
     none, not, numbered, position, pure, require, same_text, skip, some, suc, take, true,
     try_filter, try_flat_map, try_map, undecided, unwrap_or, when, without, zero, ℕ, if◌then◌else◌,
@@ -25,7 +25,7 @@ from RattleReference.Typing.Tree use
     Expr, Mode, Pattern, Sort, Tree, absent, apply, between, binding, by_ref, by_value, call,
     construct, either, elements, equal_to, nil, operation, pointee, present, to_many, variant, wild
 mod Patterns (env : ParamEnv) (here : Id) where
-from RattleReference.Names.Lookups env.items here use a_constructor, lone_name, struct_of, value_of
+from RattleReference.Names.Lokups env.items here use a_constructor, lone_name, struct_of, value_of
 from RattleReference.Typing.Calls env here use path_value
 from RattleReference.Typing.Coercions env use as_reference, coerce, reference
 from RattleReference.Typing.Fields env here use field_named, positional_fields, variant_of
@@ -41,7 +41,7 @@ pub record Name : Type 0 where
 abbrev pub name_in : List Name → Text → Option Name
 name_in names word = find (λ it. same_text word it.text) names
 
-abbrev binds : Text → Rule Bool
+abbrev binds : Text → Rule Bol
 binds name = do pure (not (is_some (← lift (lone_name name))))
 
 -- The variable that a path pattern binds, if any.
@@ -49,7 +49,7 @@ abbrev as_variable : Ast Ast.path → Rule (List Text)
 as_variable path = try_filter (filter_map lone [ path ]) binds
 
 -- Each name that a pattern binds, and whether it says `ref`.
-abbrev pub bound_by : {s : Ast.Sort} → Ast s → Rule (List (Text × Bool))
+abbrev pub bound_by : {s : Ast.Sort} → Ast s → Rule (List (Text × Bol))
 bound_by (Ast.binding is_ref _ name) = pure [ (name, is_ref) ]
 bound_by (Ast.path_pattern path) = do pure (map (λ it. (it, false)) (← as_variable path))
 bound_by (Ast.or_pattern several) = do
@@ -75,7 +75,7 @@ abbrev behind : Access → Mode → Mode
 behind _ (by_ref _ shared) = by_ref false shared
 behind access _ = by_ref false access
 
--- A pattern that looks at its value goes through any references, and then binds by reference.
+-- A pattern that loks at its value goes through any references, and then binds by reference.
 abbrev through : (steps : ℕ) → Matcher → Matcher
 through zero _ _ _ = no_fuel
 through (suc steps) matcher type mode = known type >>= elim [
@@ -116,7 +116,7 @@ range_end τ (Ast.some it) = do pure (present (← constant it >>= coerce τ))
 range_end τ _ = pure absent
 
 abbrev in_range :
-    (low : Ast (Ast.maybe Ast.pat)) (is_inclusive : Bool) (high : Ast (Ast.maybe Ast.pat)) → Matcher
+    (low : Ast (Ast.maybe Ast.pat)) (is_inclusive : Bol) (high : Ast (Ast.maybe Ast.pat)) → Matcher
 in_range Ast.none _ Ast.none = λ _ _. invalid "a range has no end"
 in_range _ true Ast.none = λ _ _. invalid "`..=` has no end"
 in_range low is_inclusive high =
@@ -175,17 +175,17 @@ of_tuple_type inner = through fuel λ τ mode. do
   σ ← if has_head of_tuple τ then pure τ else do pure (tuple_of (← try_map inner λ _. unknown))
   with_nested_fields σ (inner_tuples σ) (← by_position (numbered (tuple_fields σ)) inner) τ mode
 
-abbrev is_rest : Ast Ast.pat → Bool
+abbrev is_rest : Ast Ast.pat → Bol
 is_rest Ast.rest_pattern = true
 is_rest (Ast.at_pattern _ Ast.rest_pattern) = true
 is_rest _ = false
 
 -- Each pattern comes with whether it is the `..`.
-abbrev of_elements : List (Bool × Matcher) → Matcher
+abbrev of_elements : List (Bol × Matcher) → Matcher
 of_elements inner τ mode = do
   require (has_head of_array τ || has_head of_slice τ) "not an array or a slice"
   let count = unwrap_or (position (λ it. it.0) inner) (length inner)
-  let each = λ (some_inner : List (Bool × Matcher)).
+  let each = λ (some_inner : List (Bol × Matcher)).
       try_map some_inner
         λ it. do require (not it.0) "a pattern has `..` twice" >> it.1 (part τ 0) mode
   front ← each (take count inner)
@@ -260,7 +260,7 @@ mod _ (names : List Name) where
     listed (Ast.cons first rest) = some (matcher_of first) ∷ listed rest
     listed _ = []
 
-    items_of : Ast (Ast.many Ast.pat) → List (Bool × Matcher)
+    items_of : Ast (Ast.many Ast.pat) → List (Bol × Matcher)
     items_of (Ast.cons first rest) = (is_rest first, matcher_of first) ∷ items_of rest
     items_of _ = []
 

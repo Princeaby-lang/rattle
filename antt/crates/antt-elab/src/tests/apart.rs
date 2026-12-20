@@ -43,7 +43,7 @@ fn a_pair_that_waits_again_is_not_run_from_its_beginning() {
     let (small, large) = (steps_of_a_storm(32), steps_of_a_storm(128));
     assert!(
         large < small * 24,
-        "32 blanks and waits took {small} elaboration steps, 128 took {large}: more than 24 times"
+        "32 blanks and waits tok {small} elaboration steps, 128 tok {large}: more than 24 times"
     );
 }
 
@@ -65,11 +65,11 @@ fn a_part_waits_twice(j: &str) -> String {
     )
 }
 
-/// The run of check whose comparison was taken apart waits for every part, and for a part that waits again: `t` is stood for until the
+/// The run of check whose comparison was taken apart waits for every part, and for a part that waits again: `t` is stod for until the
 /// whole has held. With `j` decided as `zero` the type is `Pair ℕ (ℕ → ℕ)`, and the part fails. Were `t` let through before that, `r` would be
 /// `sndp pz zero`, a number applied, and the evaluator would break.
 #[test]
-fn a_term_is_stood_for_until_every_part_of_its_comparison_has_held() {
+fn a_term_is_stod_for_until_every_part_of_its_comparison_has_held() {
     antt_terms::with_large_stack(|_| {
         let c = check_file(
             &a_part_waits_twice("zero"),
@@ -100,7 +100,7 @@ struct Chain {
     dear: usize,
     /// the chain ends in a closed type, written out, of some 2 to this power nodes
     tail: usize,
-    first_to_last: bool,
+    first_to_last: bol,
 }
 
 /// A λ's annotation, a chain of Πs or of Σs, meets the domain that `pick` gives it. Each domain in `pick`'s waits for a blank of its own, and
@@ -151,7 +151,7 @@ fn steps_of_a_chain(c: Chain) -> u64 {
 /// Decided last to first, nothing moves until the last decision, and the comparison is run again once. Decided first to last, each decision
 /// lets one domain hold, and what was left of that layer, the codomains, is run from there: some two and a half
 /// times the steps of the other order. Were it run from the top of the comparison at each decision, every domain that had held would
-/// be computed again under a fresh variable: at 40 that took over seven times the steps of the other order.
+/// be computed again under a fresh variable: at 40 that tok over seven times the steps of the other order.
 #[test]
 fn what_a_layer_left_is_run_from_that_layer() {
     let steps = |first_to_last| {
@@ -186,13 +186,13 @@ fn a_chain_of_sigmas_costs_about_its_length() {
     let (small, large) = (steps(10), steps(40));
     assert!(
         large < small * 8,
-        "a chain of 10 took {small} elaboration steps, one of 40 took {large}: more than 8 times"
+        "a chain of 10 tok {small} elaboration steps, one of 40 tok {large}: more than 8 times"
     );
 }
 
 /// Whether the rest of a layer mentions a place is read off the text as it is written where that settles it, and
 /// no further than the first mention. Here each `K xᵢ` shows its variable outright, before the tail of 2¹² nodes. Were the
-/// solutions put in place first, each layer would walk that tail: that took 4.6 times the steps of the last-to-first order.
+/// solutions put in place first, each layer would walk that tail: that tok 4.6 times the steps of the last-to-first order.
 #[test]
 fn to_ask_whether_the_rest_mentions_a_place_does_not_walk_the_rest() {
     let steps = |first_to_last| {
@@ -235,9 +235,9 @@ fn wrapped_chain(n: usize, wrapper: &str) -> String {
     )
 }
 
-/// A part in which conversion is known to stop is taken apart without conversion being run on it first, through a folded call too.
+/// A part in which conversion is known to stop is taken apart without conversion being run on it first, through a folded call to.
 /// Were conversion run on each codomain under `K`, each run would walk the rest of the chain down to the
-/// one wait: at 100 links that took seventeen times the steps of the chain under a data type.
+/// one wait: at 100 links that tok seventeen times the steps of the chain under a data type.
 #[test]
 fn a_chain_of_folded_calls_is_not_walked_once_for_each_link() {
     let steps = |wrapper: &'static str| {
@@ -328,7 +328,7 @@ fn blanks_then_decisions(n: usize, wanted: &str, wrong: usize) -> String {
 
 /// `n` types `E3 mₖ zero`, each of which waits for a blank of its own, and then `ℕ`, joined by `former`. `→` gives a chain of plain arrows. `×`
 /// gives ONE record type of n + 1 fields, and with `nested`, which brackets each rest, a chain of pair types.
-fn plain_chain(n: usize, former: &str, nested: bool) -> String {
+fn plain_chain(n: usize, former: &str, nested: bol) -> String {
     let each = |f: &dyn Fn(usize) -> String| (0..n).map(f).collect::<String>();
     let (open, close) = if nested {
         ("(", ")".repeat(n))
@@ -353,7 +353,7 @@ fn plain_chain(n: usize, former: &str, nested: bool) -> String {
 /// No codomain, and no later field, mentions a variable, on either side. So every place of each layer is run, and no layer but the rule's
 /// own comparison is run again, and that once. That nothing mentions a binder is learned by one walk: of the whole chain of arrows or of
 /// pairs, or of the record type's fields. So four times the chain is four times the steps.
-/// With each layer run again over all beneath it, and each asked by a walk of its own, the arrows took fourteen times. (Nested pair types hold the variables of what
+/// With each layer run again over all beneath it, and each asked by a walk of its own, the arrows tok fourteen times. (Nested pair types hold the variables of what
 /// follows, a word each: a known cost, n² / 2 words.)
 #[test]
 fn a_chain_of_plain_arrows_or_pairs_costs_about_its_length() {
@@ -362,14 +362,14 @@ fn a_chain_of_plain_arrows_or_pairs_costs_about_its_length() {
         let (small, large) = (steps(50), steps(200));
         assert!(
             large < small * 8,
-            "{former}, nested: {nested}: 50 took {small} elaboration steps, 200 took {large}: more than 8 times"
+            "{former}, nested: {nested}: 50 tok {small} elaboration steps, 200 tok {large}: more than 8 times"
         );
     }
 }
 
 /// A spine of `n` places, each of whose types mentions the place before it, and each of which waits for a blank of its own: of the type
 /// former `DN`, or, with `variable`, of a variable `g` of `DN`'s type. The blank at `wrong` is decided so that its place differs.
-fn dependent_places(n: usize, variable: bool, wrong: usize) -> String {
+fn dependent_places(n: usize, variable: bol, wrong: usize) -> String {
     let each = |f: &dyn Fn(usize) -> String| (0..n).map(f).collect::<String>();
     let kind = format!(
         "(a0 : ℕ) → {}Type 0",
@@ -404,8 +404,8 @@ fn dependent_places(n: usize, variable: bool, wrong: usize) -> String {
     )
 }
 
-/// Each decision lets one place hold, and the places that have held are passed at a look each (a known cost): four times the places are some seven times the
-/// steps. Run again from its first place at each decision, a type former's took fourteen times.
+/// Each decision lets one place hold, and the places that have held are passed at a lok each (a known cost): four times the places are some seven times the
+/// steps. Run again from its first place at each decision, a type former's tok fourteen times.
 #[test]
 fn a_spine_is_taken_up_where_it_left_off() {
     for variable in [false, true] {
@@ -413,7 +413,7 @@ fn a_spine_is_taken_up_where_it_left_off() {
         let (small, large) = (steps(40), steps(160));
         assert!(
             large < small * 8,
-            "of a variable: {variable}: 40 places took {small} elaboration steps, 160 took {large}: more than 8 times"
+            "of a variable: {variable}: 40 places tok {small} elaboration steps, 160 tok {large}: more than 8 times"
         );
     }
 }
@@ -464,7 +464,7 @@ fn chain_with_solved_metavariables(n: usize) -> String {
     )
 }
 
-/// Whether the LEFT codomain mentions its variable too is asked only to spare a run. So the solutions are not put in place for it,
+/// Whether the LEFT codomain mentions its variable to is asked only to spare a run. So the solutions are not put in place for it,
 /// and the chain costs what it cost before that was asked: four times the links are some fourteen times
 /// the steps. With the solutions put in place at every link it was thirty-two times.
 #[test]
@@ -473,14 +473,14 @@ fn a_question_that_only_spares_a_run_puts_no_solutions_in_place() {
     let (small, large) = (steps(25), steps(100));
     assert!(
         large < small * 20,
-        "25 links took {small} elaboration steps, 100 took {large}: more than 20 times"
+        "25 links tok {small} elaboration steps, 100 tok {large}: more than 20 times"
     );
 }
 
 /// `use`'s blanks `a` and `w` are decided by `S a w`, a record type, whose parameters conversion compares in turn. `T a w` is a definition, so it
 /// decides neither: it is compared unfolded, its domain waits for the field `q` of `a`, and its codomain, which mentions its variable, is left.
-/// `D` hands `w` down to each of its 2ⁿ leaves and never looks at it.
-fn a_blank_that_nothing_looks_at_is_handed_down(n: usize) -> String {
+/// `D` hands `w` down to each of its 2ⁿ leaves and never loks at it.
+fn a_blank_that_nothing_loks_at_is_handed_down(n: usize) -> String {
     let depth = format!("{}zero{}", "suc (".repeat(n), ")".repeat(n));
     format!(
         "{PLAIN}abbrev K : {{X : Type 0}} → X → Type 0 → Type 0\nK x B = B\n\n\
@@ -495,20 +495,20 @@ fn a_blank_that_nothing_looks_at_is_handed_down(n: usize) -> String {
 
 /// The walk over `S a w ≡ S ?a ?w` solves `?a`'s fields, which lets the domains of `T` hold, and then comes to `?w`. The parked pair of the two
 /// `T`s is kept, and run again when that walk has ended: both blanks are solved, and conversion tells the two
-/// calls equal from their arguments. Run again as soon as its last part held, with `?w` open, no two calls of `D` could be told equal from
+/// calls equal from their arguments. Run again as son as its last part held, with `?w` open, no two calls of `D` could be told equal from
 /// their arguments, and all 2ⁿ leaves were compared: 320,245 steps at 12, where 593 are taken now.
 #[test]
 fn a_pair_that_is_run_again_waits_until_the_walk_has_ended() {
-    let steps = |n| steps_of(a_blank_that_nothing_looks_at_is_handed_down(n));
+    let steps = |n| steps_of(a_blank_that_nothing_loks_at_is_handed_down(n));
     let (small, large) = (steps(4), steps(12));
     assert!(
         large < small + 100,
-        "a depth of 4 took {small} elaboration steps, a depth of 12 took {large}: the leaves were compared"
+        "a depth of 4 tok {small} elaboration steps, a depth of 12 tok {large}: the leaves were compared"
     );
 }
 
-/// The mirror image of [`a_blank_that_nothing_looks_at_is_handed_down`]. Here the parked pair of the two `T`s is what solves `b`, in its
-/// codomain, and the walk over `S`'s parameters comes next to `B`, which hands `b` down to each of its 2ⁿ leaves and never looks at it.
+/// The mirror image of [`a_blank_that_nothing_loks_at_is_handed_down`]. Here the parked pair of the two `T`s is what solves `b`, in its
+/// codomain, and the walk over `S`'s parameters comes next to `B`, which hands `b` down to each of its 2ⁿ leaves and never loks at it.
 fn the_walk_lacks_what_a_kept_pair_solves(n: usize) -> String {
     let depth = format!("{}zero{}", "suc (".repeat(n), ")".repeat(n));
     format!(
@@ -531,7 +531,7 @@ fn what_was_kept_is_run_before_an_attempt_is_given_up() {
     let (small, large) = (steps(4), steps(12));
     assert!(
         large < small * 2,
-        "a depth of 4 took {small} elaboration steps, a depth of 12 took {large}: the leaves were compared"
+        "a depth of 4 tok {small} elaboration steps, a depth of 12 tok {large}: the leaves were compared"
     );
 }
 
@@ -559,7 +559,7 @@ fn what_was_kept_is_run_before_two_calls_at_an_open_level_are_unfolded() {
     let (small, large) = (steps(4), steps(12));
     assert!(
         large < small * 2,
-        "a depth of 4 took {small} elaboration steps, a depth of 12 took {large}: the leaves were compared"
+        "a depth of 4 tok {small} elaboration steps, a depth of 12 tok {large}: the leaves were compared"
     );
 }
 
@@ -582,7 +582,7 @@ fn a_nest_of_a_constants_calls_costs_about_its_depth() {
         let (small, large) = (steps(80), steps(320));
         assert!(
             large < small * 6,
-            "{head}: 80 layers took {small} elaboration steps, 320 took {large}: more than 6 times"
+            "{head}: 80 layers tok {small} elaboration steps, 320 tok {large}: more than 6 times"
         );
     }
 }

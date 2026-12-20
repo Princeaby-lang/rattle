@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code that `src/vector/lanes.rt` emits: loops over lanes, and one lane of an operand.
+-- The code that `src/vector/lanes.rt` emits: lops over lanes, and one lane of an operand.
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌^◌
 from Rattle.assembler.specs.Assembler use Binds, Fragment, Given, Is, Nothing, When, WithLabel, ◌▹◌
@@ -20,7 +20,7 @@ from Rattle.x64_refinement.specs.Internal.Number.Integer use all_ones
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use CompareWith
 from RattleLanguage.Syntax use
     Local, Mask, Operand, constant, copy, first_lanes, set_bits, top_bits, true_lanes
-from std.Bool use Bool, cond, not, ◌||◌
+from std.Bol use Bol, cond, not, ◌||◌
 from std.List use List, [], ◌∷◌
 
 -- The base-two logarithm of a lane's size.
@@ -42,30 +42,30 @@ abbrev pub StoreBytes : (lane : Repr) → Address → Fragment
 StoreBytes (scalar_repr kind) to = Is (Store (scalar_width kind) to Rax)
 StoreBytes _ to = StorePair to
 
--- ## Loops
+-- ## Lops
 
--- A loop keeps the number of lanes, and then the current one, in the two words past this depth.
-abbrev pub count_depth : (loop : ℕ) → ℕ
-count_depth loop = deeper loop 8 8
+-- A lop keeps the number of lanes, and then the current one, in the two words past this depth.
+abbrev pub count_depth : (lop : ℕ) → ℕ
+count_depth lop = deeper lop 8 8
 
-abbrev pub lanes_depth : (loop : ℕ) → ℕ
-lanes_depth loop = deeper (count_depth loop) 8 8
+abbrev pub lanes_depth : (lop : ℕ) → ℕ
+lanes_depth lop = deeper (count_depth lop) 8 8
 
-abbrev pub count_at : (loop : ℕ) → Address
-count_at loop = below Rbp (count_depth loop)
+abbrev pub count_at : (lop : ℕ) → Address
+count_at lop = below Rbp (count_depth lop)
 
-abbrev pub index_at : (loop : ℕ) → Address
-index_at loop = below Rbp (lanes_depth loop)
+abbrev pub index_at : (lop : ℕ) → Address
+index_at lop = below Rbp (lanes_depth lop)
 
-abbrev pub NextLane : (loop : ℕ) → Fragment
-NextLane loop =
-    Is (Mov Rax (Mem (index_at loop))) ▹ Is (Alu Add Rax (small 1)) ▹ StoreWord (index_at loop) Rax
+abbrev pub NextLane : (lop : ℕ) → Fragment
+NextLane lop =
+    Is (Mov Rax (Mem (index_at lop))) ▹ Is (Alu Add Rax (small 1)) ▹ StoreWord (index_at lop) Rax
 
 -- A vector has at least one lane.
-abbrev pub EachLane : (loop : ℕ) (body : Fragment) → Fragment
-EachLane loop body =
+abbrev pub EachLane : (lop : ℕ) (body : Fragment) → Fragment
+EachLane lop body =
     WithLabel
-      λ start. Binds start ▹ body ▹ NextLane loop ▹ JumpWhen Rax Below (Mem (count_at loop)) start
+      λ start. Binds start ▹ body ▹ NextLane lop ▹ JumpWhen Rax Below (Mem (count_at lop)) start
 
 mod _ (plan : Plan) where
   abbrev pub lane_repr : Local → Repr
@@ -80,12 +80,12 @@ mod _ (plan : Plan) where
   CountLanes local =
       LoadSize plan Rax (local_repr plan local) ▹ Is (ShiftImm Shr Rax (log_size (lane_repr local)))
 
-  abbrev pub StartLanes : (loop : ℕ) → Local → Fragment
-  StartLanes loop local =
+  abbrev pub StartLanes : (lop : ℕ) → Local → Fragment
+  StartLanes lop local =
       CountLanes local
-      ▹ Spill plan loop Rax
+      ▹ Spill plan lop Rax
       ▹ Is (Mov Rax (small 0))
-      ▹ Spill plan (count_depth loop) Rax
+      ▹ Spill plan (count_depth lop) Rax
 
   -- Leaves the address of lane `rcx` in `rsi`.
   abbrev pub FindLane : Local → Fragment
@@ -101,7 +101,7 @@ mod _ (plan : Plan) where
   -- ## Operands
 
   -- It stands for itself in every lane.
-  abbrev pub is_plain : Operand → Bool
+  abbrev pub is_plain : Operand → Bol
   is_plain source =
       is_scalar (operand_repr plan source) || is_long plan.shapes (operand_repr plan source)
 
@@ -130,12 +130,12 @@ mod _ (plan : Plan) where
       ▹ Is (Shift Shr Rax)
       ▹ Is (Alu And Rax (small 1))
 
-  mod _ (loop : ℕ) where
+  mod _ (lop : ℕ) where
     -- Puts a vector's current lane in its spare.
     abbrev pub Fetch : Operand → Fragment
     Fetch source = When (not (is_plain source)) (
         OnVector source λ local.
-          Is (Mov Rcx (Mem (index_at loop)))
+          Is (Mov Rcx (Mem (index_at lop)))
           ▹ FindLane local
           ▹ Read plan (spare_of plan local) (above Rsi 0))
 
@@ -147,7 +147,7 @@ mod _ (plan : Plan) where
     abbrev pub LaneOf : Operand → Fragment
     LaneOf source =
         cond (is_plain source) (LoadPlain source)
-          (OnVector source λ local. Is (Mov Rcx (Mem (index_at loop))) ▹ LoadLane local)
+          (OnVector source λ local. Is (Mov Rcx (Mem (index_at lop))) ▹ LoadLane local)
 
     -- Leaves 1 in `rax` if the current lane is active, and otherwise 0.
     abbrev pub TestMask : Mask → Fragment
@@ -156,6 +156,6 @@ mod _ (plan : Plan) where
         Fetch source
         ▹ LoadWord Rcx (8 * 2 ^ log_size (operand_repr plan (in_lane source)) - 1)
         ▹ TestBit (in_lane source)
-    TestMask (set_bits source) = Is (Mov Rcx (Mem (index_at loop))) ▹ TestBit source
+    TestMask (set_bits source) = Is (Mov Rcx (Mem (index_at lop))) ▹ TestBit source
     TestMask (first_lanes source) =
-        LoadIndex source ▹ Is (Mov Rax (Reg Rcx)) ▹ CompareWith Above (Mem (index_at loop))
+        LoadIndex source ▹ Is (Mov Rax (Reg Rcx)) ▹ CompareWith Above (Mem (index_at lop))

@@ -9,20 +9,20 @@ public import X86User.Machine.UserConfig
 @[expose] public section
 namespace X86.User
 
-def inBreakpointGate (la : Bits 64) : Bool := la.toNat / 16 == idtBase / 16 + 3
+def inBreakpointGate (la : Bits 64) : Bol := la.toNat / 16 == idtBase / 16 + 3
 
 /-- INT3 and INT 3 read gate 3. In a space that does not grant it, they arrive as a page fault. -/
-def readsBreakpointGate (la : Bits 64) (acc : Access) : Bool :=
+def readsBreakpointGate (la : Bits 64) (acc : Access) : Bol :=
   acc.privilege == .implicit && inBreakpointGate la
 
-def atUserCodeEntry (la : Bits 64) : Bool := isGdtBase (la.toNat - 8 * 6)
+def atUserCodeEntry (la : Bits 64) : Bol := isGdtBase (la.toNat - 8 * 6)
 
 /-- IRET to 64-bit user code reads descriptor 6, and arrives in the same way. -/
-def readsUserCodeEntry (la : Bits 64) (acc : Access) : Bool :=
+def readsUserCodeEntry (la : Bits 64) (acc : Access) : Bol :=
   acc.privilege == .implicit && atUserCodeEntry la
 
 /-- The data segments are unusable, with zero selectors, which entering the kernel keeps. -/
-def nullDataSegments (u : UserRegs) : Bool :=
+def nullDataSegments (u : UserRegs) : Bol :=
   [u.ds, u.es, u.fs, u.gs].all fun s => s.selector.toBits == 0#16 && !(s.readable || s.isCode)
 
 /-- No trap, delivery or interrupt shadow is pending. -/

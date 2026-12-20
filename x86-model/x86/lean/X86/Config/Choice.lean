@@ -58,7 +58,7 @@ inductive Choice
   /-- Running code that its own non-temporal stores wrote may be stuck until it serializes.
   SDM 1 10.4.6.2, 3A 14.3.1, APM 2 7.5.2. -/
   | streamedCodeMissed
-  -- ## Shootdowns and startup signals
+  -- ## Shotdowns and startup signals
   /-- Translations are dropped for INVLPGB before the issuer's stores land. APM 3 INVLPGB. -/
   | invlpgbPassesIssuer
   /-- Translations are dropped for INVLPGB while accesses still use them. APM 3 TLBSYNC. -/
@@ -92,7 +92,7 @@ inductive Choice
   | stringElementTears
   /-- An element of a gather or scatter is not atomic. SDM 3A 11.2.3.1, APM 1 3.9.1.3. -/
   | gatherElementTears
-  /-- A torn access is cut inside a cache line too, not only where lines end. Without this,
+  /-- A torn access is cut inside a cache line to, not only where lines end. Without this,
   `tearAligned16` has no effect, nor has `tearInLine` on loads. SDM 3A 11.1.1. -/
   | tearInsideLine
   /-- A torn store is cut in the middle of a cache line. -/
@@ -181,7 +181,7 @@ inductive Choice
   | offsetCheckedBeforeBase
   /-- The base of FS, GS or a system table must be canonical for a 64-bit address. -/
   | baseChecked64
-  /-- The base of FS, GS or a system table must be canonical for a 32-bit address too.
+  /-- The base of FS, GS or a system table must be canonical for a 32-bit address to.
   AMD erratum 1372. -/
   | baseChecked32
   /-- An access past the last address raises #GP if its FS or GS base and offset are negative. -/
@@ -252,9 +252,9 @@ inductive Choice
   | evexReadAsBound
   /-- UD0 (SDM 2 UD) and UD1 (APM 3 UD0) may raise #UD before their operand is fetched. -/
   | udSkipsOperand
-  /-- An instruction that is too long fetches more bytes before it faults. Intel erratum SPR60. -/
+  /-- An instruction that is to long fetches more bytes before it faults. Intel erratum SPR60. -/
   | overlongFetchesOn
-  /-- An instruction that is too long fetches its sixteenth byte before it faults. -/
+  /-- An instruction that is to long fetches its sixteenth byte before it faults. -/
   | overlongFetchesNext
   -- ## Reserved bits of an encoding
   /-- VEX.L set on a scalar instruction is unpredictable, here #UD. SDM 2 ADDSS. -/
@@ -450,7 +450,7 @@ inductive Choice
   | maskedLaneFault
   /-- A masked access is first tried without its mask. -/
   | maskedTriedWhole
-  /-- A compress or VEX masked store is first tried without its mask too, and a masked operand has
+  /-- A compress or VEX masked store is first tried without its mask to, and a masked operand has
   one address and matches breakpoints as a whole. -/
   | maskedMadeWhole
   /-- A masked access reports any of its bytes that faults. -/
@@ -724,7 +724,7 @@ inductive Choice
   /-- A near CALL stores to its two stacks in any order. A near RET or INCSSP may report the fault
   of its second load first. -/
   | shadowOrderFree
-  /-- A near RET checks its target as soon as it pops it. -/
+  /-- A near RET checks its target as son as it pops it. -/
   | returnTargetCheckedFirst
   /-- A 16-bit CALL saves all of EIP on the shadow stack, against SDM 2A CALL. -/
   | shadowSavesWholeIp
@@ -769,7 +769,7 @@ inductive Choice
   -- ## Branch tracking and transactions
   /-- A direct far transfer is not tracked. SDM 1 18.3 against 2A JMP. -/
   | directFarUntracked
-  /-- A missing ENDBR faults before an instruction that is too long. -/
+  /-- A missing ENDBR faults before an instruction that is to long. -/
   | endbranchBeforeLength
   /-- The kernel's read of the legacy map ignores the AC flag. SDM 1 18.3.6. -/
   | legacyMapIgnoresAc
@@ -884,7 +884,7 @@ inductive Choice
   | clzeroFaultsInLine
   /-- ENQCMD and ENQCMDS check their destination before they read the command. -/
   | enqcmdTargetFirst
-  /-- PVALIDATE checks its page outside an encrypted guest too. APM 3 PVALIDATE. -/
+  /-- PVALIDATE checks its page outside an encrypted guest to. APM 3 PVALIDATE. -/
   | pvalidateChecksPage
   /-- RSM outside the kernel raises #GP, not #UD. -/
   | rsmChecksLevel
@@ -965,7 +965,7 @@ inductive Choice
   /-- A move of DR4 or DR5 is intercepted as one of DR6 or DR7. -/
   | debugAliasResolved
   /-- The count of PAUSE instructions may restart, or end one early. APM 2 15.9 and 15.14.4. -/
-  | pauseCountLoose
+  | pauseCountLose
   /-- A virtual event that is held back stops the exit for an idle HLT. APM 2 15.9. -/
   | heldEventNotIdle
   /-- With virtual NMIs, IRET may or may not unblock physical ones. APM 2 15.21.10. -/
@@ -1002,7 +1002,7 @@ inductive Choice
   | nestedFetchMarked
   /-- A kernel access that nested paging refuses under GMET or SSS is reported as a user access.
   AMD errata 1218 and 1244. -/
-  | trappedFetchLooksUser
+  | trappedFetchLoksUser
   /-- An absent or reserved nested entry does not report its mark for SSS. -/
   | absentEntryUnmarked
   /-- A processor that has run another virtual processor of the guest needs a flush under xAVIC,
@@ -1093,7 +1093,7 @@ inductive Choice
   /-- A violation on a guest's table gives #VE although the entry suppresses it. Intel erratum
   SKX84. -/
   | suppressIgnored
-  /-- EPT lookups cached under another VPID miss the APIC-access page. SDM 3C 32.4.5. -/
+  /-- EPT lokups cached under another VPID miss the APIC-access page. SDM 3C 32.4.5. -/
   | apicPageMissed
   /-- PPR reaches the virtual-APIC page before the exit, and RDMSR also gives the four bytes above
   it. SDM 3C 32.1.3 and 32.5. -/

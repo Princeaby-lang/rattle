@@ -21,18 +21,18 @@ from RattleFunction.Processor use Access, Cpu, Image, Rights, atomic, reads, upd
 from RattleLanguage.Bytes use Range
 from RattleLemmas.Memory use can_read, can_write
 from RattleLemmas.Processor use Core, State, set_mem
-from RattleLemmas.Proofs.Tests use cond_of_false, cond_of_true
+from RattleLemmas.Profs.Tests use cond_of_false, cond_of_true
 from RattleLists.Cases use by_test
 from RattleX86Execution.Environment use Environment, HasBytes, IsPaging, to_physical
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Representation use
     Represents-set_mem, Represents-with_flags, Represents-with_raised, Represents_is_user
-from RattleX86Execution.Proofs.Saving use saving_wp-TreeWp
-from RattleX86Execution.Proofs.Trees use TreeWp_weaken_both
+from RattleX86Execution.Profs.Saving use saving_wp-TreeWp
+from RattleX86Execution.Profs.Trees use TreeWp_weaken_both
 from RattleX86Execution.Representation use ExecutesRestartably, Represents, View, without_memory
 from RattleX86Execution.User use IsEnabled, fixed_part
 from RattleX86Instructions.Atomicity use at_most_once
 from RattleX86Instructions.Cycle use IsAt, IsCode
-from RattleX86Instructions.Proofs.Cycle use TreeWp-run, Wp-instructionCycle
+from RattleX86Instructions.Profs.Cycle use TreeWp-run, Wp-instructionCycle
 from RattleX86Instructions.Vectors use enables_unit
 from X86.Base.Address use Contents
 from X86.Base.Bits use toNat
@@ -48,7 +48,7 @@ from X86.State.Translation use AccessKind
 use X86.Std.List as L
 from X86.Syntax.Instr use Instr
 from X86.Syntax.Operand use Encoding
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -374,21 +374,21 @@ mod _ {host : Host} {image : Image} (rights : Rights) {view : View} {encoding : 
 mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     (attempt : Attempt host image rights cpu) where
   abbrev pub AsksOnce :
-      (Touch : Req → Type 0) (in_the_end : Bool) → Prog Regs → (has_accessed : Bool) → Type 0
+      (Touch : Req → Type 0) (in_the_end : Bol) → Prog Regs → (has_accessed : Bol) → Type 0
   AsksOnce Touch in_the_end =
       at_most_once (space_of attempt λ _. ⊥) Touch attempt.contents
         λ _ touched. touched ≡ in_the_end
 
-  mod _ (Touch : Req → Type 0) (in_the_end : Bool)
+  mod _ (Touch : Req → Type 0) (in_the_end : Bol)
       (accesses : (request : Req) → Touch request → is_access request ≡ true) where
-    abbrev IsSingle : Prog Regs → Contents → (has_accessed : Bool) → Type 0
+    abbrev IsSingle : Prog Regs → Contents → (has_accessed : Bol) → Type 0
     IsSingle rest contents has_accessed =
         AsksOnce Touch in_the_end rest has_accessed
         × (has_accessed ≡ false → contents ≡ attempt.contents)
 
     single_answered :
         {saved new_saved : Regs} {contents new_contents : Contents} {request : Req}
-        {answer : Req-Ans request} (next : Req-Ans request → Prog Regs) (has_accessed : Bool)
+        {answer : Req-Ans request} (next : Req-Ans request → Prog Regs) (has_accessed : Bol)
         → Answers attempt saved contents request answer new_saved new_contents
         → IsSingle (Prog.ask request next) contents has_accessed
         → IsSingle (next answer) new_contents (is_access request || has_accessed)
@@ -431,7 +431,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     has_retired (Prog.ask (Req.fetch _) _) holds = absurd (false≢true (sym holds.0))
     has_retired (Prog.ask _ _) holds = absurd (false≢true (sym holds.0))
 
-    single_is_atomic : (rest : Prog Regs) (has_accessed : Bool)
+    single_is_atomic : (rest : Prog Regs) (has_accessed : Bol)
         → AsksOnce Touch true rest has_accessed
         → IsAtomic attempt access has_accessed rest
     single_is_atomic (Prog.ret _) _ holds = holds

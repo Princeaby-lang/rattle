@@ -57,7 +57,7 @@ const WORDS: usize = FACTS / 64;
 /// The row of `Seats::numbers` of a register of which no fact says what number it holds.
 pub const NO_NUMBER: u16 = FACTS as u16;
 
-/// The most vector registers of a function that the pass takes, which leaves room in `REGS` for
+/// The most vector registers of a function that the pass takes, which leaves rom in `REGS` for
 /// those it adds.
 const MAX_XMMS: usize = REGS / 2 + 4096;
 
@@ -71,7 +71,7 @@ const ROUNDS: u32 = 4;
 /// How many copies a search for a zero follows back.
 pub const MAX_COPIES: u32 = 4;
 
-/// The most rows that a look ahead in the search reads. Past them it answers false, which is always
+/// The most rows that a lok ahead in the search reads. Past them it answers false, which is always
 /// safe.
 const MAX_WALK: usize = 256;
 
@@ -80,7 +80,7 @@ fn row_of(b: usize, word: usize) -> usize {
     b.saturating_mul(WORDS).saturating_add(word)
 }
 
-fn is_twice(fact: Fact, x: u32, whole: u32) -> bool
+fn is_twice(fact: Fact, x: u32, whole: u32) -> bol
     ensures { TwiceIs fact x whole result }
 {
     match fact {
@@ -94,7 +94,7 @@ fn is_twice(fact: Fact, x: u32, whole: u32) -> bool
     }
 }
 
-fn says_number(fact: Fact, x: u32) -> bool
+fn says_number(fact: Fact, x: u32) -> bol
     ensures { NumberIs fact x result }
 {
     match fact {
@@ -111,14 +111,14 @@ pub struct Seats {
     pub numbers: [u16; REGS],
     pub nfacts: usize,
     /// No block reads the register before it writes it.
-    pub local: [bool; REGS],
+    pub local: [bol; REGS],
     /// The facts that hold where each block starts, a bit for each, in `WORDS` rows for a block.
     pub known: [u64; BLOCKS],
 }
 
 impl Seats {
     /// Whether the fact holds where the block starts.
-    pub fn knows(&self, b: usize, nth: usize) -> bool
+    pub fn knows(&self, b: usize, nth: usize) -> bol
         requires { nth < 512 }
         ensures { result ≡ known_bit self.now b nth }
     {
@@ -128,7 +128,7 @@ impl Seats {
         (self.known[WORDS * b + nth / 64] >> (nth % 64)) & 1 == 1
     }
 
-    pub fn knows_none_at_entry(&self) -> bool
+    pub fn knows_none_at_entry(&self) -> bol
         ensures { result ≡ true → (k : ℕ) → known_bit self.now 0 k ≡ false }
     {
         for at in 0..WORDS {
@@ -141,7 +141,7 @@ impl Seats {
 
     /// Whether each register's row of `numbers` is `NO_NUMBER` or names a fact that says what this
     /// register holds.
-    pub fn are_numbers_named(&self, regs: u32) -> bool
+    pub fn are_numbers_named(&self, regs: u32) -> bol
         requires { SeatsOk self.now × (regs ≤ REGS) }
         ensures { NumbersNamed self.now regs result }
     {
@@ -153,7 +153,7 @@ impl Seats {
         true
     }
 
-    fn number_named(&self, n: u32) -> bool
+    fn number_named(&self, n: u32) -> bol
         requires { SeatsOk self.now × (n < REGS) }
         ensures { NumberNamed self.now n result }
     {
@@ -167,7 +167,7 @@ impl Seats {
         says_number(self.facts[nth], n)
     }
 
-    fn seat_new(&self, old: u32, n: u32) -> bool
+    fn seat_new(&self, old: u32, n: u32) -> bol
         requires { SeatsOk self.now × (n < REGS) }
         ensures { SeatNewIs self.now old n result }
     {
@@ -192,7 +192,7 @@ impl Seats {
     }
 
     /// The new registers hold an old one twice, or nothing yet.
-    pub fn are_new(&self, old: u32, new: u32) -> bool
+    pub fn are_new(&self, old: u32, new: u32) -> bol
         requires { SeatsOk self.now × (new ≤ REGS) }
         ensures { AreNew self.now old new result }
     {
@@ -204,7 +204,7 @@ impl Seats {
         true
     }
 
-    fn seat_fits(&self, old: u32, n: u32) -> bool
+    fn seat_fits(&self, old: u32, n: u32) -> bol
         requires { SeatsOk self.now × (n < REGS) × (old ≤ REGS) }
         ensures { SeatFitsIs self.now old n result }
     {
@@ -241,7 +241,7 @@ impl Seats {
 
     /// The old registers sit alone or in pairs that name each other. The processor's sit alone, and
     /// none of them is local.
-    pub fn are_apart(&self, old: u32) -> bool
+    pub fn are_apart(&self, old: u32) -> bol
         requires { SeatsOk self.now × (old ≤ REGS) }
         ensures { AreApart self.now old result }
     {
@@ -306,12 +306,12 @@ pub struct Tables {
     pub twice: [u32; REGS],
     /// Whether `weigh` has charged for a register that holds this one in both halves, and in
     /// `part_idle` whether a pair writes these halves.
-    pub charged: [bool; REGS],
+    pub charged: [bol; REGS],
     /// How often each register is written, not counting `Havoc`.
     pub defs: [u32; REGS],
     /// The last row that `defs` counts.
     pub last: [u32; REGS],
-    /// The depth in loops of that row.
+    /// The depth in lops of that row.
     pub depths: [u8; REGS],
     /// One more than the last block that wrote it.
     pub written_in: [u32; REGS],
@@ -319,26 +319,26 @@ pub struct Tables {
     /// For each row of the function, what it may pair with and whether it stores what is handed
     /// on, and whether pairs may start in each block.
     pub kinds: [kinds::Kind; INSTS],
-    pub handed: [bool; INSTS],
-    pub seeds: [bool; BLOCKS],
-    /// The rules of `handed` hold, and leave no load outside loops that may join.
-    pub takes_all: bool,
+    pub handed: [bol; INSTS],
+    pub seeds: [bol; BLOCKS],
+    /// The rules of `handed` hold, and leave no load outside lops that may join.
+    pub takes_all: bol,
     /// Registers that paired rows tie together, as a forest. `drop_unread` reuses it to count
     /// reads.
     pub parents: [u32; REGS],
-    /// What pairing gains at each root of that forest.
+    /// What pairing gains at each rot of that forest.
     pub gains: [i64; REGS],
     /// The facts that writes in each block make true, laid out as `Seats::known` is.
     pub made_in: [u64; BLOCKS],
     /// The blocks whose successors are still to hear what holds at their ends.
     pub waiting: [u32; BLOCKS],
-    pub waits: [bool; BLOCKS],
+    pub waits: [bol; BLOCKS],
     /// Scratch lists of locations, which each walk fills anew.
     pub a: Locs,
     pub b: Locs,
 }
 
-/// The address 16 bytes on, for a base with or without an index, where `disp` has room.
+/// The address 16 bytes on, for a base with or without an index, where `disp` has rom.
 pub fn next_half(at: Mem) -> Option<Mem>
     ensures { NextHalf at result }
 {
@@ -364,7 +364,7 @@ pub fn next_half(at: Mem) -> Option<Mem>
     }
 }
 
-pub fn follows(low: Mem, high: Mem) -> bool
+pub fn follows(low: Mem, high: Mem) -> bol
     ensures { FollowsIf low high result }
 {
     match next_half(low) {
@@ -373,7 +373,7 @@ pub fn follows(low: Mem, high: Mem) -> bool
     }
 }
 
-pub fn meet(a: &Locs, b: &Locs) -> bool {
+pub fn meet(a: &Locs, b: &Locs) -> bol {
     for i in 0..a.len {
         for k in 0..b.len {
             if locs::same(read(&a.locs, i, NO_LOC), read(&b.locs, k, NO_LOC)) {
@@ -409,7 +409,7 @@ pub fn as_row(n: usize) -> u32
     }
 }
 
-/// Where a look ahead from `from` stops: at `end`, or `MAX_WALK` rows on.
+/// Where a lok ahead from `from` stops: at `end`, or `MAX_WALK` rows on.
 pub fn walk_end(from: usize, end: usize) -> usize {
     let limit = from.saturating_add(MAX_WALK);
     if end < limit { end } else { limit }
@@ -426,7 +426,7 @@ pub fn at_row(f: &Func, row: usize) -> Inst {
 
 impl Tables {
     /// Whether any row is the second of a pair or an insert that selection wrote.
-    fn has_pair(&self, f: &Func) -> bool {
+    fn has_pair(&self, f: &Func) -> bol {
         for j in 0..f.ninsts {
             if let Role::Second { .. } | Role::Lent = read(&self.roles, j, Role::Single) {
                 return true;
@@ -435,21 +435,21 @@ impl Tables {
         false
     }
 
-    pub fn are_halves(&self, x: Vreg, y: Vreg) -> bool {
+    pub fn are_halves(&self, x: Vreg, y: Vreg) -> bol {
         match read(&self.check.seats.of, x.n as usize, Seat::New) {
             Seat::Low { high } => high == y.n,
             _ => false,
         }
     }
 
-    pub fn is_alone(&self, x: Vreg) -> bool {
+    pub fn is_alone(&self, x: Vreg) -> bol {
         match read(&self.check.seats.of, x.n as usize, Seat::New) {
             Seat::Alone => true,
             _ => false,
         }
     }
 
-    pub fn is_high(&self, x: Vreg) -> bool {
+    pub fn is_high(&self, x: Vreg) -> bol {
         match read(&self.check.seats.of, x.n as usize, Seat::New) {
             Seat::High { .. } => true,
             _ => false,
@@ -458,7 +458,7 @@ impl Tables {
 
     /// Whether `x` is written once, by a zeroing or by a chain of at most `MAX_COPIES` copies of
     /// one.
-    pub fn is_zero(&self, f: &Func, x: Vreg) -> bool {
+    pub fn is_zero(&self, f: &Func, x: Vreg) -> bol {
         let mut at = x;
         for counter in 0..MAX_COPIES {
             if read(&self.defs, at.n as usize, 0) != 1 {
@@ -485,7 +485,7 @@ impl Tables {
     }
 
     /// Settles which rows run as pairs.
-    fn pair_rows(&mut self, f: &Func, sigs: &Signatures, hands: bool) {
+    fn pair_rows(&mut self, f: &Func, sigs: &Signatures, hands: bol) {
         self.survey(f, sigs);
         self.takes_all = hands;
         for b in 0..f.nblocks {
@@ -508,7 +508,7 @@ impl Tables {
     }
 
     /// A round that changes nothing is the last.
-    fn find_all(&mut self, f: &Func, sigs: &Signatures, sows: bool) {
+    fn find_all(&mut self, f: &Func, sigs: &Signatures, sows: bol) {
         for round in 0..ROUNDS {
             let mut found = false;
             for b in 0..f.nblocks {
@@ -621,8 +621,8 @@ impl Tables {
         }
     }
 
-    /// Whether one more fact has room. The tables hold the words of so many blocks only.
-    pub fn has_room(&self, f: &Func) -> bool
+    /// Whether one more fact has rom. The tables hold the words of so many blocks only.
+    pub fn has_rom(&self, f: &Func) -> bol
         ensures { result ≡ true → self.now.check.seats.nfacts < 512 }
     {
         self.check.seats.nfacts < FACTS && f.nblocks <= BLOCKS / WORDS
@@ -682,7 +682,7 @@ impl Tables {
     }
 
     /// Returns whether `to` lost a fact.
-    fn narrow(&mut self, from: usize, to: usize) -> bool {
+    fn narrow(&mut self, from: usize, to: usize) -> bol {
         let mut lost = false;
         for word in 0..self.check.seats.nfacts.div_ceil(64) {
             let at = row_of(from, word);
@@ -707,7 +707,7 @@ impl Tables {
         for word in 0..WORDS {
             put(&mut self.check.seats.known, word, 0);
         }
-        // The rows keep an earlier function's words, past `count` too. Only those of facts are read.
+        // The rows keep an earlier function's words, past `count` to. Only those of facts are read.
         if count == 0 {
             return;
         }

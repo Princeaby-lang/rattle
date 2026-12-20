@@ -18,21 +18,21 @@ from RattleMemory.Memory use
     deallocate, exposes, find_block, holds_static, is_clear_of, is_pages, is_stack, is_thread_local,
     load_bytes, mark_exposed, new_block, pages, perform_memory, pointer_into, stack, store_bytes,
     thread_local, unmap, write_block
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, assume, done, require, required
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
-from RattlePruning.Proofs.Code.Encoding use from_offset_is_live, overwrite_is_live
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Encoding use from_offset_is_live, overwrite_is_live
+from RattlePruning.Profs.Live use
     Clear, ClearMemoryOp, Every, IfSome, IsStored, LiveBytes, LiveMemory, LiveMemoryAnswer,
     LivePointer, Scene, Unseen, Visible, hidden
-from RattlePruning.Proofs.Machine.Hidden use
+from RattlePruning.Profs.Machine.Hidden use
     Misses, finds_visible, holds_another, is_no_copy, is_unexposed, misses_at, named_is_visible
-from RattlePruning.Proofs.Machine.Results use after, after_any, after_found, either_done
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Machine.Results use after, after_any, after_found, either_done
+from RattlePruning.Profs.Options use
     every_at, every_both, every_cons, every_head, every_tail, found_holds, if_found, no_element
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -76,12 +76,12 @@ mod _ (scene : Scene) (memory : Memory) (live : LiveMemory scene memory) where
   pub next_is_visible : Visible scene (length memory)
   next_is_visible = by_test (hidden scene (length memory)) refl
     where
-      by_test : (test : Bool) → hidden scene (length memory) ≡ test → Visible scene (length memory)
+      by_test : (test : Bol) → hidden scene (length memory) ≡ test → Visible scene (length memory)
       by_test false is = is
       by_test true is =
           absurd (omega only (is_below memory (length memory) (live.stored _ is).found))
 
-  pub misses : (test : Block → Bool)
+  pub misses : (test : Block → Bol)
       → ((block : Block) → Unseen scene block → test block ≡ false)
       → Misses scene test 0 memory
   misses test fails = misses_at scene test 0 memory λ id block found is.
@@ -152,7 +152,7 @@ mod _ (scene : Scene) (memory : Memory) (live : LiveMemory scene memory) where
                       (at_front memory [ new ] id (is_below memory id (live.stored id is).found));
               })
 
-  free_is_live : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+  free_is_live : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
       → Clear scene pointer
       → IfDone (deallocate memory pointer size may_free) (LiveMemory scene)
   free_is_live pointer size may_free at =

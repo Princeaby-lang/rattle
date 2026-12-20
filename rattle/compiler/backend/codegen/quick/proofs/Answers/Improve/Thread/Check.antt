@@ -10,25 +10,25 @@ from Rattle.flat.specs.Lemmas.Deciding.Threading use
     are_done, are_own, repeats_copy, repeats_name, repeats_nothing, reruns, reruns_next
 from Rattle.flat.specs.Lemmas.Deciding.Walks use held_by_none
 from Rattle.flat.specs.Lemmas.Folds.Keeping use same_kind
-from Rattle.flat.specs.Passes.Bypassing use begins, by_loop
+from Rattle.flat.specs.Passes.Bypassing use begins, by_lop
 from Rattle.flat.specs.Threading use holding_of
-from Rattle.flat_ir.specs.Program use is_loop
+from Rattle.flat_ir.specs.Program use is_lop
 from Rattle.flat_ir.specs.Tags.Kind use the_tag as tag_of-Kind
 from Rattle.flat_ir.types use Kind
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Rules use elements
-from native.Bool use eqb
-from std.Bool use false, true
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Rules use elements
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub improve-thread-check-follow-loop-walk-init :
-    goal.improve-thread-check-follow-loop-walk-init-goal
-improve-thread-check-follow-loop-walk-init known =
+pub improve-thread-check-follow-lop-walk-init :
+    goal.improve-thread-check-follow-lop-walk-init-goal
+improve-thread-check-follow-lop-walk-init known =
     rw (known.begin.ensures.value, known.clear.ensures.value, known.shifted.ensures.value,
         known.requires.1.is_head.0)
       (record { along = (refl, refl, refl); is_at = begins; latest = λ _ never. absurd never })
@@ -118,17 +118,17 @@ improve-thread-check-is_hoist-returns known = bridge.but known.args.walk.new (
           },
         refl))
 
-pub improve-thread-check-is_loop-returns : goal.improve-thread-check-is_loop-returns-goal
-improve-thread-check-is_loop-returns known = elim known.after-if-eq.branch [
+pub improve-thread-check-is_lop-returns : goal.improve-thread-check-is_lop-returns-goal
+improve-thread-check-is_lop-returns known = elim known.after-if-eq.branch [
   | inl way ↦ bridge.but (way.value-is 0) (
       simp way.value-is
         (λ same.
-            let kind = same_kind _ Kind.Loop (
+            let kind = same_kind _ Kind.Lop (
               rw way.if-eq.is at
                 let said : known.eq.result ≡ (eqb (tag_of-Kind known.op-op.result.kind) 45) =
                     grind_qf only known.eq.ensures.value in
                   said) in
-            let is_it : is_loop known.args.label known.op-op.result ≡ true =
+            let is_it : is_lop known.args.label known.op-op.result ≡ true =
               rw kind let said = same in grind_qf in
             (known.item-first.result.first, rw known.op-op.ensures.value at is_it),
           refl))
@@ -141,7 +141,7 @@ improve-thread-check-is_marked-returns known = elim known.if-item.branch [
     | inl way_2 ↦ elim way_2.after-if-eq.branch [
       | inl way_3 ↦ λ _.
           let kind = known.op-kind.result.kind in
-          let other : ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Loop) =
+          let other : ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Lop) =
             elim way_2.matches!match-kind.branch [
               | inl way ↦ absurd (cc only (way.value-is, way_2.if-not-matches.is))
               | inr way ↦ (λ is. grind_qf only (is, way.matches!in_default.is),
@@ -156,7 +156,7 @@ improve-thread-check-is_marked-returns known = elim known.if-item.branch [
             λ _. (branch, inside), λ _. inl inside)
       | inr way_3 ↦ λ _.
           let kind = known.op-kind.result.kind in
-          let other : ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Loop) =
+          let other : ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Lop) =
             elim way_2.matches!match-kind.branch [
               | inl way ↦ absurd (cc only (way.value-is, way_2.if-not-matches.is))
               | inr way ↦ (λ is. grind_qf only (is, way.matches!in_default.is),
@@ -213,36 +213,36 @@ improve-thread-check-leaves-returns-then-goes_back known = bridge.but known.args
                   (simp known.end-walk at
                     (bridge.beside known.args.walk.new known.goes_back.ensures.value)).0))
                 refl) in
-          let (first, is_it) = known.is_loop.ensures.value does in
-          by_loop first taken is_it (
+          let (first, is_it) = known.is_lop.ensures.value does in
+          by_lop first taken is_it (
             are_own known.args.b.now known.args.search.now known.args.walk.old
               known.requires.1.0.latest knowledge.0),
         refl))
 
-pub improve-thread-check-may_thread-loop-position-preserved :
-    goal.improve-thread-check-may_thread-loop-position-preserved-goal
-improve-thread-check-may_thread-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-thread-check-may_thread-lop-position-preserved :
+    goal.improve-thread-check-may_thread-lop-position-preserved-goal
+improve-thread-check-may_thread-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ position inside.
-          by_test (eqb position known.loop-position.position)
+          by_test (eqb position known.lop-position.position)
             (λ here.
-              let same : position ≡ known.loop-position.position = grind_qf only here in
+              let same : position ≡ known.lop-position.position = grind_qf only here in
               rw same ((rw known.if-not-is_right.is at known.is_right.ensures.value) refl))
             λ earlier. position-holds position (grind_qf only (earlier, inside));
     })
 
 pub improve-thread-check-may_thread-returns : goal.improve-thread-check-may_thread-returns-goal
 improve-thread-check-may_thread-returns known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     bridge.but known.args.walk.new (
       simp known.end-walk
         (λ _. record {
-          sizes = (rw known.if-not-has_room.is at known.has_room.ensures.value) refl;
+          sizes = (rw known.if-not-has_rom.is at known.has_rom.ensures.value) refl;
           ends_outside = rw (← known.position.ensures.value) (
               sym (item_is known.args.search.now.are_inside _ _ false known.item.ensures.value)
               ∙ known.if-item.is);
@@ -331,8 +331,8 @@ improve-thread-check-repeat-returns known = bridge.but known.args.walk.new (
             known.borrow-name.new ((rw known.if-not-name.is at known.name.ensures).names refl),
         refl))
 
-pub improve-thread-check-rerun-loop-walk-init : goal.improve-thread-check-rerun-loop-walk-init-goal
-improve-thread-check-rerun-loop-walk-init known =
+pub improve-thread-check-rerun-lop-walk-init : goal.improve-thread-check-rerun-lop-walk-init-goal
+improve-thread-check-rerun-lop-walk-init known =
     rw known.begin.ensures.value
       (record {
         along = (refl, sym known.shifted.ensures.value, refl);
@@ -344,11 +344,11 @@ improve-thread-check-rerun-loop-walk-init known =
       },
         omega)
 
-pub improve-thread-check-rerun-loop-walk-preserved :
-    goal.improve-thread-check-rerun-loop-walk-preserved-goal
-improve-thread-check-rerun-loop-walk-preserved known =
+pub improve-thread-check-rerun-lop-walk-preserved :
+    goal.improve-thread-check-rerun-lop-walk-preserved-goal
+improve-thread-check-rerun-lop-walk-preserved known =
     let repeats = (rw known.if-not-repeat.is at known.repeat.ensures.value) refl in
-    (reruns_next known.args.b.now known.args.search.now known.args.start known.loop-walk.walk
-        known.borrow-repeat.new _ known.loop-walk.invariant.0
-        (rw known.requires.2 at known.loop-walk-test.is) repeats,
-      omega only (repeats.next.0, known.loop-walk-test.is))
+    (reruns_next known.args.b.now known.args.search.now known.args.start known.lop-walk.walk
+        known.borrow-repeat.new _ known.lop-walk.invariant.0
+        (rw known.requires.2 at known.lop-walk-test.is) repeats,
+      omega only (repeats.next.0, known.lop-walk-test.is))

@@ -38,12 +38,12 @@ from Rattle.walk_rules.specs.Lemmas.Signs use to_pos
 from Rattle.wide_run.specs.Run use Mem, refill
 from RattleIntegers.Integer use pos, ◌+ℤ◌
 from RattleLemmas.Memory use load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb, lt_of_Passes-ltb, lt_of_Passes-not-leb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use le_of_Passes-leb, lt_of_Passes-ltb, lt_of_Passes-not-leb
 from RattleLemmas.Widths use FitsSigned, bytes, of_ℤ, w32, w64
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -52,7 +52,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 wrapped : (s y q x p : ℕ) → Near y (q + p) → x ≡ (s + q) % W → x + p < W → (s + y) % W ≡ x + p
 wrapped s y q x p near is word = omega
 
--- moved by less than the room above it, an address does not wrap
+-- moved by less than the rom above it, an address does not wrap
 pub moved_address : (area : ℕ) (t : Regs) (a : Addr) (p x : ℕ)
     → FitsSigned w32 a.disp
     → p ≤ 256
@@ -69,7 +69,7 @@ moved_address area t a p x fit small is word =
     address_is area t (moved_by a p)
     ∙ wrapped _ (of_ℤ w64 z) (of_ℤ w64 a.disp) x p near (sym is ∙ address_is area t a) word
 
-mod _ (old : ℕ → Bool) (G : Graph) (area : ℕ) (ρ : Regs) (m₀ : Mem) (n first : ℕ) (apart : Bool)
+mod _ (old : ℕ → Bol) (G : Graph) (area : ℕ) (ρ : Regs) (m₀ : Mem) (n first : ℕ) (apart : Bol)
     (to from : ℕ) (span : Span m₀ to from n apart) (fresh : Olds old first) (small : n ≤ 160) where
   abbrev size : ℕ → ℕ
   size k = bytes (width (piece_width n k))
@@ -90,11 +90,11 @@ mod _ (old : ℕ → Bool) (G : Graph) (area : ℕ) (ρ : Regs) (m₀ : Mem) (n 
       → ((t' : Regs) → Agree old ρ t' → Has k t' → Flows G P (state (ls, e) t' area) m₀)
       → Flows G P (state (load_lines a n first k ++ ls, e) t area) m₀
   unfolding step
-  loads a fit_a at_from zero room ls e t P agree next = next t agree λ j l. absurd omega
-  loads a fit_a at_from (suc k) room ls e t P agree next =
+  loads a fit_a at_from zero rom ls e t P agree next = next t agree λ j l. absurd omega
+  loads a fit_a at_from (suc k) rom ls e t P agree next =
       let off = offset n k in
       let source = span.source in
-      let fits : off + size k ≤ n = room in
+      let fits : off + size k ≤ n = rom in
       let row = load_row a n first k in
       let rest : Flows G P (state (load_lines a n first k ++ (plain row ∷ ls), e) t area) m₀ =
         loads a fit_a at_from k omega (plain row ∷ ls) e t P agree λ t' same has.
@@ -128,12 +128,12 @@ mod _ (old : ℕ → Bool) (G : Graph) (area : ℕ) (ρ : Regs) (m₀ : Mem) (n 
           → Flows G P (state (ls, e) t area) m)
       → Flows G P (state (store_lines d n first k ++ ls, e) t area) m₀
   unfolding step
-  stores d fit_d at_to t agree total has zero room within ls e P next =
+  stores d fit_d at_to t agree total has zero rom within ls e P next =
       next m₀ (unmoved m₀ to from n apart span 0)
-  stores d fit_d at_to t agree total has (suc k) room within ls e P next =
+  stores d fit_d at_to t agree total has (suc k) rom within ls e P next =
       let off = offset n k in
       let target = span.target in
-      let fits : off + size k ≤ n = room in
+      let fits : off + size k ≤ n = rom in
       let row = store_row d n first k in
       let held = has k omega in
       let at = moved_address area t d off to fit_d omega (at_to t agree) omega in
@@ -149,7 +149,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (area : ℕ) (ρ : Regs) (m₀ : Mem) (n 
 
 -- Registers from `first` on are the target's own, and the first k pieces make up the n bytes.
 pub parted :
-    (old : ℕ → Bool) (G G' : Graph) (d a : Addr) (n : ℕ) (apart : Bool) (first k : ℕ) (c : Code)
+    (old : ℕ → Bol) (G G' : Graph) (d a : Addr) (n : ℕ) (apart : Bol) (first k : ℕ) (c : Code)
     → Olds old first
     → Needed old (inputs (Inst.Copy d a n apart))
     → FitsSigned w32 d.disp
@@ -171,14 +171,14 @@ parted old G G' d a n apart first k c fresh read fit_d fit_a small ends area ρ 
     let at_from : (t : Regs) → Agree old ρ t → address area t a ≡ from = λ t same.
       let x = same_inputs old area ρ t (inputs (Inst.Copy d a n apart)) same read in
       sym (same_address area ρ t a x.1.1.0 x.1.1.1.0) in
-    let room : offset n k ≤ n = omega in
+    let rom : offset n k ≤ n = omega in
     let run : Flows G' (After old c ρ area m (mid-specs-Meaning-write (copy_of m to from n)))
         (state (load_lines a n first k ++ (store_lines d n first k ++ c.0), c.1) ρ' area) m =
-      loads old G' area ρ m n first apart to from span fresh small a fit_a at_from k room
+      loads old G' area ρ m n first apart to from span fresh small a fit_a at_from k rom
         (store_lines d n first k ++ c.0) c.1 ρ' _ agree
         λ t same has.
           stores old G' area ρ m n first apart to from span fresh small d fit_d at_to t same k has k
-            room omega c.0 c.1 _
+            rom omega c.0 c.1 _
             λ m' going.
               there
                 (refl, refl, refl, same, finished m to from n apart span m' (rw ends at going)) in
@@ -192,9 +192,9 @@ parted old G G' d a n apart first k c fresh read fit_d fit_a small ends area ρ 
 abbrev piece_size : ℕ → ℕ
 piece_size left = bytes (width (width_for left))
 
-bool_cases : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
-bool_cases true = inl refl
-bool_cases false = inr refl
+bol_cases : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
+bol_cases true = inl refl
+bol_cases false = inr refl
 
 at_least : (m left : ℕ) → leb m left ≡ true → m ≤ left
 at_least m left e = le_of_Passes-leb m left (rw e tt)
@@ -204,11 +204,11 @@ below m left e = lt_of_Passes-not-leb m left (rw e tt)
 
 -- a piece has a byte, and no more than are left
 pub piece_fits : (left : ℕ) → (1 ≤ piece_size left) × (0 < left → piece_size left ≤ left)
-piece_fits left = elim (bool_cases (leb 8 left)) [
+piece_fits left = elim (bol_cases (leb 8 left)) [
   | inl e₈ ↦ let h = at_least 8 left e₈ in rw e₈ (omega, λ l. omega)
-  | inr e₈ ↦ elim (bool_cases (leb 4 left)) [
+  | inr e₈ ↦ elim (bol_cases (leb 4 left)) [
     | inl e₄ ↦ let h = at_least 4 left e₄ in rw (e₈, e₄) (omega, λ l. omega)
-    | inr e₄ ↦ elim (bool_cases (leb 2 left)) [
+    | inr e₄ ↦ elim (bol_cases (leb 2 left)) [
       | inl e₂ ↦ let h = at_least 2 left e₂ in rw (e₈, e₄, e₂) (omega, λ l. omega)
       | inr e₂ ↦ rw (e₈, e₄, e₂) (omega, λ l. omega)
     ]
@@ -303,7 +303,7 @@ at_state : (t : State) (c : Code) (area : ℕ)
 at_state t c area lines end same =
     λ k. record { lines = lines k; end = end k; regs = t.regs; area = same k }
 
-pub Becomes-then : (old : ℕ → Bool) (G G' : Graph) (d a : Addr) (p q : ℕ) (c₀ c₁ c₂ : Code)
+pub Becomes-then : (old : ℕ → Bol) (G G' : Graph) (d a : Addr) (p q : ℕ) (c₀ c₁ c₂ : Code)
     → FitsSigned w32 d.disp
     → FitsSigned w32 a.disp
     → p ≤ 256
@@ -354,7 +354,7 @@ pub parts_none : (o : Func) (d a : Addr) → Parts o o d a 0 true
 parts_none o d a = ([], lines_none o, λ whole old G G' c fresh read. no_copy old G G' d a true c)
 
 -- the loads and the stores of a whole copy
-pub parts_of : (o g o' : Func) (d a : Addr) (n : ℕ) (apart : Bool) (j k : ℕ)
+pub parts_of : (o g o' : Func) (d a : Addr) (n : ℕ) (apart : Bol) (j k : ℕ)
     → Lines o g (load_lines a n o.nregs j)
     → Lines g o' (store_lines d n o.nregs k)
     → offset n j ≡ n
@@ -396,7 +396,7 @@ pub parts_kept : (o o' : Func) (d a : Addr) (n : ℕ)
 parts_kept o o' d a n line =
     (_, line, λ whole old G G' c fresh read. kept old G G' (Inst.Copy d a n true) c read)
 
-is_apart : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bool) (e : Effect)
+is_apart : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bol) (e : Effect)
     → (address area ρ d + n < 2 ^ 64
         → address area ρ a + n < 2 ^ 64
         → leb (address area ρ d + n) (address area ρ a)
@@ -408,7 +408,7 @@ unfolding effect
 is_apart area ρ m d a n true e _ p = p
 is_apart area ρ m d a n false e ways p = on _ _ refl refl
   where
-    on : (s t : Bool)
+    on : (s t : Bol)
         → ltb (address area ρ a + n) (2 ^ 64) ≡ s
         → ltb (address area ρ d + n) (2 ^ 64) ≡ t
         → effect area ρ m (Inst.Copy d a n true) ≡ some e
@@ -419,7 +419,7 @@ is_apart area ρ m d a n false e ways p = on _ _ refl refl
         rw (from, to, both) (rw (from, to) at p)
 
 -- ranges that lie apart go as if the copy said so
-pub parts_apart : (o o' : Func) (d a : Addr) (n : ℕ) (apart : Bool)
+pub parts_apart : (o o' : Func) (d a : Addr) (n : ℕ) (apart : Bol)
     → LieApart d a n
     → FitsSigned w32 d.disp
     → FitsSigned w32 a.disp
@@ -436,7 +436,7 @@ parts_apart o o' d a n apart (base, index, order) fit_d fit_a small (ls, lines, 
           eff))
 
 -- a row that went as such lines
-pub parts_lined : (o o' : Func) (h : ℕ) (x : Inst) (d a : Addr) (n : ℕ) (apart : Bool)
+pub parts_lined : (o o' : Func) (h : ℕ) (x : Inst) (d a : Addr) (n : ℕ) (apart : Bol)
     → x ≡ Inst.Copy d a n apart
     → Parts o o' d a n apart
     → (Begun o h → Begun o' h) × Lined o o' h h x

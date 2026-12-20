@@ -49,7 +49,7 @@ impl Curve {
     }
 
     /// The inverse never reaches this `t`. From it on, the curve's rounding stays the same, unless it is of an angle.
-    pub(super) fn end(self, is_negative: bool) -> u64
+    pub(super) fn end(self, is_negative: bol) -> u64
         ensures { result ≡ specs.curves.end self is_negative }
     {
         match self {
@@ -62,7 +62,7 @@ impl Curve {
     }
 
     /// From this value on, the inverse is special, or its rounding stays the same.
-    pub(super) fn ceiling(self, is_negative: bool) -> u64
+    pub(super) fn ceiling(self, is_negative: bol) -> u64
         ensures { result ≡ specs.curves.ceiling self is_negative }
     {
         match self {
@@ -72,7 +72,7 @@ impl Curve {
         }
     }
 
-    pub(super) fn falls(self, is_negative: bool) -> bool
+    pub(super) fn falls(self, is_negative: bol) -> bol
         ensures { result ≡ specs.curves.falls self is_negative }
     {
         match self {
@@ -82,7 +82,7 @@ impl Curve {
         }
     }
 
-    fn fraction(self, is_negative: bool) -> (Series, Series)
+    fn fraction(self, is_negative: bol) -> (Series, Series)
         ensures { result ≡ specs.curves.fraction self is_negative }
     {
         match (self, is_negative) {
@@ -99,7 +99,7 @@ impl Curve {
     }
 
     /// Whether `rough` can compare the curve with that value.
-    fn is_exp(self, is_negative: bool, value: u64) -> bool
+    fn is_exp(self, is_negative: bol, value: u64) -> bol
         ensures { result ≡ specs.curves.is_exp self is_negative value }
     {
         match self {
@@ -110,7 +110,7 @@ impl Curve {
     }
 
     /// The digits and twos of the exponential where the curve has that value.
-    fn exponential(self, is_negative: bool, value: u64) -> (u128, u64)
+    fn exponential(self, is_negative: bol, value: u64) -> (u128, u64)
         requires { specs.curves.is_exp self is_negative value ≡ true }
         ensures same { result ≡ specs.curves.exponential self is_negative value }
         ensures small { result.1 < 2048 }
@@ -123,14 +123,14 @@ impl Curve {
     }
 
     /// Below 0 the exponential falls, whether or not the curve does.
-    fn turned(self, is_negative: bool, is_greater: bool) -> bool
+    fn turned(self, is_negative: bol, is_greater: bol) -> bol
         ensures { result ≡ specs.curves.turned self is_negative is_greater }
     {
         is_greater != (is_negative && !self.falls(is_negative))
     }
 
     /// Whether the value at the mark `t` is above the mark `value`.
-    pub(super) fn exceeds(self, is_negative: bool, t: u64, value: u64) -> bool
+    pub(super) fn exceeds(self, is_negative: bol, t: u64, value: u64) -> bol
         requires { specs.curves.IsOn self is_negative t × specs.marks.IsPositive value }
         ensures { specs.series.HasSign result (specs.curves.gap self is_negative t value) }
     {
@@ -148,8 +148,8 @@ impl Curve {
     }
 }
 
-/// 1 plus or minus a mark. It is exact, though that is left to the caller's proof.
-fn beside_one(is_below: bool, digits: u64, twos: u64) -> (u128, u64)
+/// 1 plus or minus a mark. It is exact, though that is left to the caller's prof.
+fn beside_one(is_below: bol, digits: u64, twos: u64) -> (u128, u64)
     requires { (968 ≤ twos) × (twos < 1130) }
     ensures same { result ≡ specs.curves.beside_one is_below digits twos }
     ensures small { result.1 < 2048 }

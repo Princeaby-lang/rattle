@@ -141,8 +141,8 @@ from mathlib.Instances.Parts.Ring use
     basics, fins, finsupps, function_orders, localizations, pairs, set_like
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.Finsupp.VectorSpace use Module-Free-finsupp
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded, Module-Free-self
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded, Module-Free-self
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.Quotient.Defs use
     Submodule-Quotient-add_comm_group, Submodule-Quotient-has_module, Submodule-has_quotient
 from mathlib.LinearAlgebra.StdBasis use Module-Free-function
@@ -329,7 +329,7 @@ pub mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, of_equiv
+        ChoseBasisIndex, chose_basis, of_equiv
 
   pub mod Projective where
     pub from mathlib.Algebra.Module.Projective.Module.Projective use lifting_property
@@ -410,7 +410,7 @@ pub mod TensorProduct where
     unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Tower.TensorProduct.AlgebraTensorModule use
         curry, lift, map, mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use Finite
 
@@ -437,7 +437,7 @@ pub mod Module where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (FinitePresentation R M)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (out' : El (
@@ -580,8 +580,8 @@ pub mod Module where
             ∙ LinearMap.range-eq-top.1 hl,
           subst Submodule.Fg K (Submodule.Fg.map f hl'))) ∣₁)
       where
-        b : Basis (Free.ChooseBasisIndex R M) R M
-        b = Free.choose_basis R M
+        b : Basis (Free.ChoseBasisIndex R M) R M
+        b = Free.chose_basis R M
 
         h : Set.Finite (Set.range (⟦ l ⟧ ∘ ⟦ b ⟧ᵇ))
         h = Set.Finite.range _
@@ -589,7 +589,7 @@ pub mod Module where
         s : Finset N
         s = Set.Finite.to_finset h
 
-        π : Free.ChooseBasisIndex R M → ↥ s
+        π : Free.ChoseBasisIndex R M → ↥ s
         π i = (⟦ l ⟧ (⟦ b ⟧ᵇ i), (Set.Finite.mem-to_finset h).1 (Set.mem-range.1 (∣ (i, refl) ∣₁)))
 
         hx : (x : ↥ s) → ∃ λ y. El (⟦ l ⟧ (⟦ b ⟧ᵇ y) ≡ᵖ x.0)
@@ -614,14 +614,14 @@ pub mod Module where
         w : (x : ↥ s →₀ R)
             → ⟦ f ⟧ (
                 ⟦ LinearEquiv.symm b.repr ⟧
-                  (Finsupp.map_domain (λ c. Classical.choose (in_exists (hx c))) x))
+                  (Finsupp.map_domain (λ c. Classical.chose (in_exists (hx c))) x))
               ≡ x
         w x =
             q _
             ∙ ap (Finsupp.map_domain π) (LinearEquiv.apply_symm_apply b.repr _)
             ∙ sym Finsupp.map_domain-comp
             ∙ ap (λ (t : ↥ s → ↥ s). Finsupp.map_domain t x)
-                (fun_ext λ c. Subtype.ext (out_eq (Classical.choose_spec (in_exists (hx c)))))
+                (fun_ext λ c. Subtype.ext (out_eq (Classical.chose_spec (in_exists (hx c)))))
             ∙ Finsupp.map_domain-id
 
         K : Submodule.map f (LinearMap.ker l) ≡ LinearMap.ker V
@@ -685,9 +685,9 @@ pub mod Module where
               let H : Surjective ⟦ g ⟧ =
                 (LinearMap.range-eq-top {f = g}).0
                   (rw (Finsupp.range-linear_combination R, Subtype.range-val) hs) in
-              let c : M → ↥ s →₀ R = λ b. Classical.choose (enc (Surjective.unfold H b)) in
+              let c : M → ↥ s →₀ R = λ b. Classical.chose (enc (Surjective.unfold H b)) in
               let h : (b : M) → ⟦ g ⟧ (c b) ≡ b =
-                λ b. dec (Classical.choose_spec (enc (Surjective.unfold H b))) in
+                λ b. dec (Classical.chose_spec (enc (Surjective.unfold H b))) in
               let e : ⟦ g ⟧ '' (c '' ⟦ t ⟧) ≡ ⟦ t ⟧ = simp (Set.image-image, h, Set.image-id') in
               let d : DecidableEq (↥ s →₀ R) = Finsupp.decidable_eq in
               let z = Finset.image ⦃dβ = d⦄ c t in
@@ -714,10 +714,10 @@ pub mod Module where
           ex y = ∥∥₁_map (Surjective.unfold hl y) λ (a, e). (a, in_eq e)
 
           g : N → M
-          g y = Classical.choose (in_exists (ex y))
+          g y = Classical.chose (in_exists (ex y))
 
           hg : (y : N) → ⟦ l ⟧ (g y) ≡ y
-          hg y = out_eq (Classical.choose_spec (in_exists (ex y)))
+          hg y = out_eq (Classical.chose_spec (in_exists (ex y)))
 
           er : (s : Finset N) → Set.range (λ (a : ↥ s). a.0) ≡ ⟦ s ⟧
           er s = Set.ext λ x.
@@ -996,7 +996,7 @@ pub mod Module where
       instance pub pi {κ μ} :
           ⦃rR : Ring R⦄ {ι : Type κ} ⦃cι : Coded ι⦄ (M : ι → Type μ) ⦃cM : (a : ι) → Coded (M a)⦄
           ⦃gM : (i : ι) → AddCommGroup (M i)⦄ ⦃modRM : (i : ι) → Module R (M i)⦄
-          ⦃fpRM : (i : ι) → FinitePresentation R (M i)⦄ ⦃finι : Root.Finite ι⦄
+          ⦃fpRM : (i : ι) → FinitePresentation R (M i)⦄ ⦃finι : Rot.Finite ι⦄
           → FinitePresentation R ((i : ι) → M i)
       pi M ⦃fpRM⦄ =
           pi_induction' R
@@ -1127,10 +1127,10 @@ pub mod Module where
         surj' y = ∥∥₁_map (IsLocalizedModule.surj S f y) λ (x, e). (x, in_eq e)
 
         sp : M → N × ↥ S
-        sp j = Classical.choose (in_exists (surj' (⟦ g ⟧ j)))
+        sp j = Classical.chose (in_exists (surj' (⟦ g ⟧ j)))
 
         hs : (j : M) → (sp j).1 • ⟦ g ⟧ j ≡ ⟦ f ⟧ (sp j).0
-        hs j = out_eq (Classical.choose_spec (in_exists (surj' (⟦ g ⟧ j))))
+        hs j = out_eq (Classical.chose_spec (in_exists (surj' (⟦ g ⟧ j))))
 
         rv : (σ : Finset M) → Set.range (λ (a : ↥ σ). a.0) ≡ ⟦ σ ⟧
         rv σ = let e = Subtype.range-val {s = ⟦ σ ⟧} in unfold ◌∈ᵖ◌ in e
@@ -1207,8 +1207,8 @@ pub mod Module where
                   ∙ smul-zero s₀
                   ∙ sym (LinearMap.map-zero f)))
                 λ (d, e). (d, in_eq (e ∙ smul-zero d)) in
-            core2 σ τ p hp hτ Lc s₀ hpt (λ x. Classical.choose (in_exists (ex x)))
-              λ x. out_eq (Classical.choose_spec (in_exists (ex x)))
+            core2 σ τ p hp hτ Lc s₀ hpt (λ x. Classical.chose (in_exists (ex x)))
+              λ x. out_eq (Classical.chose_spec (in_exists (ex x)))
 
         top : (σ : Finset M)
             → Submodule.span R ⟦ σ ⟧ ≡ ⊤
@@ -1298,10 +1298,10 @@ pub mod Module where
               λ (c, q). (c, in_eq q)
 
         s : M → ↥ S
-        s x = Classical.choose (in_exists (ex x))
+        s x = Classical.chose (in_exists (ex x))
 
         spec : (x : M) → s x • ⟦ g₁ ⟧ x ≡ s x • ⟦ g₂ ⟧ x
-        spec x = out_eq (Classical.choose_spec (in_exists (ex x)))
+        spec x = out_eq (Classical.chose_spec (in_exists (ex x)))
 
         d : DecidableEq M
         d = λ a b. Classical.prop_decidable (a ≡ᵖ b)
@@ -1851,7 +1851,7 @@ pub mod Module where
   pub IsBaseChange-map_of_Finite_free {ℓ κ μ ν} :
       {R : Type ℓ} ⦃cR : Coded R⦄ (N : Type κ) ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄
       ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ (S : Type μ) ⦃cS : Coded S⦄ (ι : Type ν)
-      ⦃cι : Coded ι⦄ ⦃finι : Root.Finite ι⦄ ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄
+      ⦃cι : Coded ι⦄ ⦃finι : Rot.Finite ι⦄ ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄
       → IsBaseChange S (LinearMap.base_change_hom R S (ι → R) N)
   IsBaseChange-map_of_Finite_free {R} N S ι = IsBaseChange.of_equiv e he
     where

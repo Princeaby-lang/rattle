@@ -26,7 +26,7 @@ use types::{Access, Head, LangItem};
 struct Reservation {
     place: Place,
     /// Whether it is what a slice or a `dyn` pointer points to.
-    is_wide: bool,
+    is_wide: bol,
     /// Keeps the place reserved while it is in use.
     holder: Place,
     argument: Place,
@@ -268,7 +268,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn are_quiet(&self, exprs: &[Expr]) -> bool
+    fn are_quiet(&self, exprs: &[Expr]) -> bol
         requires known { IsReady self.now × All (HasExpr self.now) exprs.now }
     {
         for &expr in exprs {
@@ -279,16 +279,16 @@ impl<'a> Walk<'a> {
         true
     }
 
-    fn may_read(&self, later: &[Expr], place: Place) -> bool
+    fn may_read(&self, later: &[Expr], place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × All (HasExpr self.now) later.now }
     {
-        let root = self.open.draft.places().root(place);
+        let rot = self.open.draft.places().rot(place);
         for &expr in later {
             let is_apart = match self.tree.kind(expr) {
                 ExprKind::Constant(_) => true,
                 ExprKind::Variable(variable) => match self.open.draft.variable(variable) {
-                    Some(other) => self.open.draft.places().root(other) != root,
+                    Some(other) => self.open.draft.places().rot(other) != rot,
                     None => false,
                 },
                 _ => false,
@@ -300,7 +300,7 @@ impl<'a> Walk<'a> {
         false
     }
 
-    pub(crate) fn is_behind_raw_pointer(&self, place: Place) -> bool
+    pub(crate) fn is_behind_raw_pointer(&self, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {

@@ -38,7 +38,7 @@ use mathlib.CategoryTheory.Types.Basic.Epi
 use mathlib.Core.Core.Sigma
 use mathlib.Core.Data.Function.Injective
 use mathlib.Core.Data.Function.Surjective
-from mathlib.Data.Finset.BooleanAlgebra use Finset-bounded_order
+from mathlib.Data.Finset.BoleanAlgebra use Finset-bounded_order
 use mathlib.Data.Fintype.EquivFin.Fintype
 from mathlib.Instances.Parts.Category use
     basics, categories, complete_lattices, finsets, naturals, sets, type_categories
@@ -114,7 +114,7 @@ mod Subtype where
   pub from mathlib.Data.Fintype.EquivFin.Subtype use finite
   pub from mathlib.Data.Subtype.Subtype use val-Injective
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Finite
   pub from mathlib.Prelude.Base use mere
 
@@ -125,7 +125,7 @@ mod Root where
 pub mod SSet where
   -- A simplicial set is finite if it has finitely many nondegenerate simplices.
   pub record Finite {ℓ} (X : SSet {ℓ}) : Type 0 where
-    pub finite : Root.Finite (N X)
+    pub finite : Rot.Finite (N X)
 
   abbrev pub Finiteᵖ {ℓ} : (X : SSet {ℓ}) → Ω
   Finiteᵖ X = ⟪ Finite X ⟫
@@ -135,21 +135,21 @@ pub mod SSet where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {ℓ} : {X : SSet {ℓ}} → Mere (Finite X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
-    pub mk {ℓ} : {X : SSet {ℓ}} (finite : Root.Finite (N X)) → Finite X
+    pub mk {ℓ} : {X : SSet {ℓ}} (finite : Rot.Finite (N X)) → Finite X
     mk finite = record { finite = finite }
 
   from Finite use encodes as Finite-encodes, mere as Finite-mere
 
-  instance pub Finite-finite {ℓ} : {X : SSet {ℓ}} ⦃i : Finite X⦄ → Root.Finite (N X)
+  instance pub Finite-finite {ℓ} : {X : SSet {ℓ}} ⦃i : Finite X⦄ → Rot.Finite (N X)
   Finite-finite ⦃i⦄ = i.finite
 
   instance pub finite_elem_obj {ℓ} :
-      (X : SSet {ℓ}) ⦃finX : Finite X⦄ (n : ℕ) → Root.Finite (↥ (non_degenerate X n))
+      (X : SSet {ℓ}) ⦃finX : Finite X⦄ (n : ℕ) → Rot.Finite (↥ (non_degenerate X n))
   finite_elem_obj X n =
       let instance code₁ = (X.obj (⦋ n ⦌ ᵒᵖ₀)).coded in
-      Root.Finite.of_Injective (λ x. N.mk {X = X} x.0 x.1)
+      Rot.Finite.of_Injective (λ x. N.mk {X = X} x.0 x.1)
         (Injective.fold λ x y h.
           obtain ((S.ext_iff' _ _).0 (ap (λ z. z.to_s) h))
             λ hd e. Subtype.ext (sym (cast-eq in_refl x.0) ∙ e))
@@ -157,15 +157,15 @@ pub mod SSet where
   pub mod Finite where
     pub of_HasDimensionLt {ℓ} :
         (X : SSet {ℓ}) (d : ℕ) ⦃dlXd : HasDimensionLt X d⦄
-        (h : (i : ℕ) → i < d → Root.Finite (↥ (non_degenerate X i)))
+        (h : (i : ℕ) → i < d → Rot.Finite (↥ (non_degenerate X i)))
         → Finite X
     of_HasDimensionLt X d h =
         let cb = λ (i : Fin d).
           let instance ci = (X.obj (Opposite.op ⦋ i.val ⦌)).coded in Set.Elem.coded in
         let instance cd = Sigma.coded ⦃cβ = cb⦄ in
         mk (
-          Root.Finite.of_Surjective
-            ⦃finα = Root.Finite.has_sigma ⦃cβ = cb⦄ ⦃finβ = λ i. h i.val (Fin.is_lt i)⦄⦄
+          Rot.Finite.of_Surjective
+            ⦃finα = Rot.Finite.has_sigma ⦃cβ = cb⦄ ⦃finβ = λ i. h i.val (Fin.is_lt i)⦄⦄
             (λ (x : Sigma λ (i : Fin d). ↥ (non_degenerate X i.val)). N.mk x.snd.0 (dec x.snd.1))
             (Surjective.fold λ x.
               by_em (x.dim < d)
@@ -202,15 +202,15 @@ pub mod SSet where
                     omega nat_arith) ∣₁
 
   pub finite_obj_opposite_simplex_category {ℓ} :
-      (X : SSet {ℓ}) ⦃finX : Finite X⦄ (n : SimplexCategory ᵒᵖ) → Root.Finite (X.obj n).carrier
+      (X : SSet {ℓ}) ⦃finX : Finite X⦄ (n : SimplexCategory ᵒᵖ) → Rot.Finite (X.obj n).carrier
   finite_obj_opposite_simplex_category X n =
       let instance cd : (k : ℕ) → Coded (X.obj (⦋ k ⦌ ᵒᵖ₀)).carrier =
         λ k. (X.obj (⦋ k ⦌ ᵒᵖ₀)).coded in
       let m = n.unop.len in
-      Root.Finite.of_Surjective
-        ⦃finα = Root.Finite.has_sigma {α = Fin (suc m)}
+      Rot.Finite.of_Surjective
+        ⦃finα = Rot.Finite.has_sigma {α = Fin (suc m)}
           ⦃finβ = λ k.
-            Root.Finite.has_sigma {α = ⦋ m ⦌ ⟶ₛ ⦋ k.val ⦌} ⦃finβ = λ _. finite_elem_obj X k.val⦄⦄⦄
+            Rot.Finite.has_sigma {α = ⦋ m ⦌ ⟶ₛ ⦋ k.val ⦌} ⦃finβ = λ _. finite_elem_obj X k.val⦄⦄⦄
         (λ s. ⟦ X $₁ s.snd.fst ᵒᵖ₁ ⟧ s.snd.snd.0)
         (Surjective.fold λ x. obtain (exists_non_degenerate X x) λ k r. obtain r λ f r2.
           obtain r2 λ e r3. obtain r3 λ y p.
@@ -224,7 +224,7 @@ pub mod SSet where
       Finite.of_HasDimensionLt _ d ⦃dlXd = Subcomplex.has_dimension_lt_to_sset d ⦃dlXd = h⦄ A⦄ λ i.
         let instance c' = (X.obj (Opposite.op ⦋ i ⦌)).coded in
         λ _.
-          Root.Finite.of_Injective
+          Rot.Finite.of_Injective
             ⦃finβ = finite_obj_opposite_simplex_category X (Opposite.op ⦋ i ⦌)⦄ _
             (Injective.comp Subtype.val-Injective Subtype.val-Injective)
 
@@ -236,7 +236,7 @@ pub mod SSet where
           let instance cx = (X.obj (⦋ x ⦌ ᵒᵖ₀)).coded in
           let instance cx' = (Y.obj (⦋ x ⦌ ᵒᵖ₀)).coded in
           λ _.
-            Root.Finite.of_Injective ⦃finβ = finite_obj_opposite_simplex_category Y (⦋ x ⦌ ᵒᵖ₀)⦄
+            Rot.Finite.of_Injective ⦃finβ = finite_obj_opposite_simplex_category Y (⦋ x ⦌ ᵒᵖ₀)⦄
               (⟦ (⇓ f).app (⦋ x ⦌ ᵒᵖ₀) ⟧ ∘ λ s. s.0)
               (Injective.comp
                 (CategoryTheory.Injective.of_Mono ((⇓ f).app (⦋ x ⦌ ᵒᵖ₀))
@@ -249,7 +249,7 @@ pub mod SSet where
           let instance a = (X.obj (Opposite.op ⦋ i ⦌)).coded in
           let instance b = (Y.obj (Opposite.op ⦋ i ⦌)).coded in
           let instance t =
-            Root.Finite.of_Surjective
+            Rot.Finite.of_Surjective
               ⦃finα = finite_obj_opposite_simplex_category X (Opposite.op ⦋ i ⦌)⦄ _
               ((Epi.iff_Surjective ((⇓ f).app (Opposite.op ⦋ i ⦌))).0
                 ((NatTrans.Epi-iff_Epi-app f).0 hf (Opposite.op ⦋ i ⦌))) in
@@ -270,12 +270,12 @@ pub mod SSet where
 
   pub mod Finite where
     pub i_sup_iff {ℓ κ} :
-        {ι : Type κ} ⦃cι : Coded ι⦄ ⦃finι : Root.Finite ι⦄ {X : SSet {ℓ}} (A : ι → Subcomplex X)
+        {ι : Type κ} ⦃cι : Coded ι⦄ ⦃finι : Rot.Finite ι⦄ {X : SSet {ℓ}} (A : ι → Subcomplex X)
         → Finite (Subcomplex.to_sset (⨆ A)) ↔ ((i : ι) → Finite (Subcomplex.to_sset (A i)))
     unfolding DFunLike.coe Subfunctor.hom_of_le
     i_sup_iff {ι} {X} A = (λ h i. of_Mono ⦃finY = h⦄ (j i),
         λ h. mk (
-          Root.Finite.of_Surjective ⦃finα = Root.Finite.has_sigma ⦃finβ = λ i. (h i).finite⦄⦄ f
+          Rot.Finite.of_Surjective ⦃finα = Rot.Finite.has_sigma ⦃finβ = λ i. (h i).finite⦄⦄ f
             surj))
       where
         j : (i : ι) → Subcomplex.to_sset (A i) ⟹ Subcomplex.to_sset (⨆ A)

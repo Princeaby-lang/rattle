@@ -36,13 +36,13 @@ from Rattle.vector_theory.specs.Lemmas.Guards use gives_so, gives_then
 from Rattle.vector_theory.specs.Picks use Semi, folded, held_of
 from Rattle.vector_theory.specs.Sums use Gathers, Owes, adds, held, muls, ors, xors
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-two-pow-sub-one, two-pow-pos
 from native.Decide use ℕ_discrete
 from native.Nat use mod-eq_of_lt
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -50,9 +50,9 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev Outside : ℕ → ℕ → ℕ → Type 0
 Outside first len r = (r < first) ⊎ (first + len ≤ r)
 
--- the first n words took theirs, and the other registers stand
-abbrev Took : Group → Group → ℕ → Regs → Regs → Type 0
-Took to from n ρ ρ' =
+-- the first n words tok theirs, and the other registers stand
+abbrev Tok : Group → Group → ℕ → Regs → Regs → Type 0
+Tok to from n ρ ρ' =
     ((q : ℕ) → q < n → ρ' (to.first.id + q) ≡ ρ (word_of (group_of from) q))
     × ((r : ℕ) → Outside to.first.id n r → ρ' r ≡ ρ r)
 
@@ -75,7 +75,7 @@ moved_lines : (area t len : ℕ) (to from : Group) (ρ : Regs) (m : Mem)
     → t ≤ to.first.id
     → Safe to from len
     → (n : ℕ) → n ≤ len
-    → Computes area t (up_to n (move_line to from)) ρ m (Took to from n ρ)
+    → Computes area t (up_to n (move_line to from)) ρ m (Tok to from n ρ)
 unfolding effect
 moved_lines area t len to from ρ m low safe zero few =
     Computes-done area (λ q l. absurd omega, λ r out. refl)
@@ -104,7 +104,7 @@ moved_lines area t len to from ρ m low safe (suc n) few =
 moves : (e e' : Emitter) (t len : ℕ) (to from : Group)
     → Added e e' (up_to len (move_line to from))
     → (Whole (out_of e') → (t ≤ to.first.id) × Safe to from len)
-    → GivesFrom t (out_of e) (out_of e') λ area ρ ρ'. Took to from len ρ ρ'
+    → GivesFrom t (out_of e) (out_of e') λ area ρ ρ'. Tok to from len ρ ρ'
 moves e e' t len to from a facts = (_, a.1,
     λ whole area ρ m. moved_lines area t len to from ρ m (facts whole).0 (facts whole).1 len omega)
 

@@ -32,7 +32,7 @@ const LOWER_BITS: u64 = 0x7F7F_7F7F_7F7F_7F7F;
 
 const GATHERING: u64 = 0x0102_0408_1020_4080;
 
-/// A longer vector takes a loop over its lanes.
+/// A longer vector takes a lop over its lanes.
 const MOST_WORDS: u32 = 8;
 
 /// A vector of bytes in the frame.
@@ -45,7 +45,7 @@ struct Words {
 }
 
 /// Emits nothing, and gives false, if the operation has no such form.
-pub fn by_eights(pass: &mut Codegen<'_>, local: Local, op: &VectorOp<'_>) -> Result<bool, Refusal>
+pub fn by_eights(pass: &mut Codegen<'_>, local: Local, op: &VectorOp<'_>) -> Result<bol, Refusal>
     ensures emits {
         IfOk result λ it.
           it ≡ true
@@ -97,7 +97,7 @@ fn word(words: Words, index: u32) -> Address
     plus(words.start, 8 * index)
 }
 
-fn splat(pass: &mut Codegen<'_>, local: Local, source: Operand) -> Result<bool, Refusal>
+fn splat(pass: &mut Codegen<'_>, local: Local, source: Operand) -> Result<bol, Refusal>
     ensures emits {
         IfOk result λ it.
           it ≡ true
@@ -136,7 +136,7 @@ fn compare(
     ty: IntTy,
     left: Local,
     right: Local,
-) -> Result<bool, Refusal>
+) -> Result<bol, Refusal>
     ensures emits {
         IfOk result λ it.
           it ≡ true
@@ -170,7 +170,7 @@ fn compare(
     Ok(true)
 }
 
-fn sign_of_byte(ty: IntTy) -> Option<bool>
+fn sign_of_byte(ty: IntTy) -> Option<bol>
     ensures { IfSome result λ signed. spec.is_byte (int_ty_of ty) signed ≡ true }
 {
     match ty {
@@ -180,7 +180,7 @@ fn sign_of_byte(ty: IntTy) -> Option<bool>
     }
 }
 
-fn is_test(op: BinaryOp) -> bool
+fn is_test(op: BinaryOp) -> bol
     ensures { result ≡ spec.is_test (binary_op_of op) }
 {
     matches!(
@@ -193,7 +193,7 @@ fn compare_each(
     pass: &mut Codegen<'_>,
     words: Words,
     op: BinaryOp,
-    signed: bool,
+    signed: bol,
     left: Words,
     right: Words,
 )
@@ -211,7 +211,7 @@ fn compare_each(
 }
 
 /// Leaves all ones in each byte of `rax` for which the test holds.
-fn compare_words(pass: &mut Codegen<'_>, op: BinaryOp, signed: bool, left: Address, right: Address)
+fn compare_words(pass: &mut Codegen<'_>, op: BinaryOp, signed: bol, left: Address, right: Address)
     requires { spec.is_test (binary_op_of op) ≡ true }
     ensures { Adds pass.old pass.new (spec.CompareWords (binary_op_of op) signed left right) }
 {
@@ -221,7 +221,7 @@ fn compare_words(pass: &mut Codegen<'_>, op: BinaryOp, signed: bool, left: Addre
     pass.emit(Imul(Rax, Imm(255)));
 }
 
-fn test(pass: &mut Codegen<'_>, op: BinaryOp, signed: bool, left: Address, right: Address)
+fn test(pass: &mut Codegen<'_>, op: BinaryOp, signed: bol, left: Address, right: Address)
     requires { spec.is_test (binary_op_of op) ≡ true }
     ensures { Adds pass.old pass.new (spec.Test (binary_op_of op) signed left right) }
 {
@@ -259,7 +259,7 @@ fn differs(pass: &mut Codegen<'_>, left: Address, right: Address)
 }
 
 /// `x < y` if the average of `255 - x` and `y` is at least 128.
-fn is_less(pass: &mut Codegen<'_>, signed: bool, left: Address, right: Address)
+fn is_less(pass: &mut Codegen<'_>, signed: bol, left: Address, right: Address)
     ensures { Adds pass.old pass.new (spec.IsLess signed left right) }
 {
     pass.emit(Mov(Rax, Mem(left)));
@@ -269,7 +269,7 @@ fn is_less(pass: &mut Codegen<'_>, signed: bool, left: Address, right: Address)
     average(pass);
 }
 
-fn flip(pass: &mut Codegen<'_>, signed: bool)
+fn flip(pass: &mut Codegen<'_>, signed: bol)
     ensures { Adds pass.old pass.new (spec.Flip signed) }
 {
     if signed {
@@ -300,7 +300,7 @@ fn top_bits(pass: &mut Codegen<'_>)
     pass.emit(Alu(And, Rax, Reg(Rcx)));
 }
 
-fn bitmask(pass: &mut Codegen<'_>, local: Local, source: Local) -> Result<bool, Refusal>
+fn bitmask(pass: &mut Codegen<'_>, local: Local, source: Local) -> Result<bol, Refusal>
     ensures emits {
         IfOk result λ it.
           it ≡ true

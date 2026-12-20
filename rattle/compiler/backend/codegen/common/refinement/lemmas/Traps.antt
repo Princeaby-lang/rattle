@@ -25,10 +25,10 @@ use RattleLanguage.Value as Values
 from RattleLanguage.Value use Value
 from RattleMachine.Machine use runs_out
 from RattleMachine.Thread use Caller, Computation, at_node
-from RattleTrees.Node use choose, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Node use chose, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use Tree
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -52,9 +52,9 @@ starts_by_reserving :
     (program : Program) (found : Option Function) (invocation : Invocation) (callers : List Caller)
     → runs_out (resumed (tree_for program found invocation) callers) ≡ some stack_overflow
 starts_by_reserving _ (some _) (Invocation.call _ _ _) callers =
-    ap (λ n. runs_out (at_node n callers)) (root-node _)
+    ap (λ n. runs_out (at_node n callers)) (rot-node _)
 starts_by_reserving _ none (Invocation.call _ _ _) callers =
-    ap (λ n. runs_out (at_node n callers)) (root-node _)
+    ap (λ n. runs_out (at_node n callers)) (rot-node _)
 
 mod _ (scene : Scene) (Goal : State (processor_of scene) → Type 0) (callee : Values.Callee)
     (arguments : List Value) (ty : Concrete) (callers : List Caller) where
@@ -86,11 +86,11 @@ mod _ (scene : Scene) (Goal : State (processor_of scene) → Type 0) (callee : V
         own_tree program (Invocation.call (picked callee (first ∷ rest) choice) arguments ty) in
       Reaches.by_step
         (subst⁻¹ (λ it. ThreadStep program it (resumed (tree 0) callers))
-          (entered ∙ ap (λ n. at_node n callers) (root-node (choose ω tree)))
-          (ThreadStep.chooses ω tree callers 0))
+          (entered ∙ ap (λ n. at_node n callers) (rot-node (chose ω tree)))
+          (ThreadStep.choses ω tree callers 0))
         (own_runs_out _ is_at refl)
 
--- MIR enters the callee, which finds too little stack.
+-- MIR enters the callee, which finds to little stack.
 pub overflows_at_call :
     (scene : Scene) {Goal : State (processor_of scene) → Type 0} (callee : Values.Callee)
     (arguments : List Value) (ty : Concrete) {then : Caller} {callers : List Caller}

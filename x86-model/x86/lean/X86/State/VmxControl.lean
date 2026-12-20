@@ -55,7 +55,7 @@ def wbinvdExiting : VmxControl := ⟨secondaryControls, 6⟩
 def unrestricted : VmxControl := ⟨secondaryControls, 7⟩
 def apicRegisters : VmxControl := ⟨secondaryControls, 8⟩
 def interruptDelivery : VmxControl := ⟨secondaryControls, 9⟩
-def pauseLoopExiting : VmxControl := ⟨secondaryControls, 10⟩
+def pauseLopExiting : VmxControl := ⟨secondaryControls, 10⟩
 def rdrandExiting : VmxControl := ⟨secondaryControls, 11⟩
 def enableInvpcid : VmxControl := ⟨secondaryControls, 12⟩
 def functions : VmxControl := ⟨secondaryControls, 13⟩
@@ -139,7 +139,7 @@ def modelled : List VmxControl :=
    cr3StoreExiting, tertiary, cr8LoadExiting, cr8StoreExiting, tprShadow, nmiWindow,
    movDrExiting, ioExiting, ioBitmaps, monitorTrap, useMsrBitmaps, monitorExiting, pauseExiting,
    secondary, ept, tableExiting, enableRdtscp, enableVpid, wbinvdExiting, unrestricted,
-   pauseLoopExiting, rdrandExiting, enableInvpcid, functions, enclsExits, rdseedExiting,
+   pauseLopExiting, rdrandExiting, enableInvpcid, functions, enclsExits, rdseedExiting,
    concealInGuest, enableXsaves, modeBasedExecute, tscScaling, enableUserWait, enablePconfig,
    busLockExiting, loadiwkeyExiting, enableMsrLists, virtualSpecCtrl, enablePbndkb,
    eptpSwitching, saveDebug, host64, loadHostPerf, acknowledge, savePat, loadHostPat, saveEfer,
@@ -165,10 +165,10 @@ end VmxControl
 
 namespace Vmcs
 
-def counts (v : Vmcs) (field : Nat) : Bool :=
-  ((VmxControl.activators.lookup field).getD []).all fun c => (v.get c.field).bit c.bit
+def counts (v : Vmcs) (field : Nat) : Bol :=
+  ((VmxControl.activators.lokup field).getD []).all fun c => (v.get c.field).bit c.bit
 
-def has (v : Vmcs) (c : VmxControl) : Bool := (v.get c.field).bit c.bit && v.counts c.field
+def has (v : Vmcs) (c : VmxControl) : Bol := (v.get c.field).bit c.bit && v.counts c.field
 
 /-- Consecutive fields that exist if the processor allows one of the controls. -/
 structure Run where
@@ -211,7 +211,7 @@ def optionalRuns : List Run :=
    ⟨hostPerfControl, 1, [.loadHostPerf]⟩, ⟨hostPkrs, 1, [.loadHostPkrs]⟩,
    ⟨hostFred 0, 8, [.loadHostFred]⟩, ⟨hostSpecCtrl, 1, [.loadHostSpecCtrl]⟩,
    ⟨tprThreshold, 1, [.tprShadow]⟩, ⟨secondaryControls, 1, [.secondary]⟩,
-   ⟨pauseGap, 2, [.pauseLoopExiting]⟩, ⟨timeoutControl, 1, [.instructionTimeout]⟩,
+   ⟨pauseGap, 2, [.pauseLopExiting]⟩, ⟨timeoutControl, 1, [.instructionTimeout]⟩,
    ⟨seamKeyId, 1, [.seamWidth]⟩, ⟨preemptionTimer, 1, [.preemption]⟩,
    ⟨guestCet, 3, [.loadGuestCet]⟩, ⟨hostCet, 3, [.loadHostCet]⟩]
 

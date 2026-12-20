@@ -10,7 +10,7 @@ from Rattle.linux.specs.Lemmas.Follows.Futex.Faults use guarded_is_low, wp_fail_
 from Rattle.linux.specs.Lemmas.Follows.Futex.Queue use
     Entry, MayWake, is_queued, private_key, queue_grows, queue_shrinks, requeues, with_queue,
     without_slots
-from Rattle.linux.specs.Lemmas.Follows.Group use calm, hurried, is_doomed, is_quiet
+from Rattle.linux.specs.Lemmas.Follows.Group use calm, hurried, is_domed, is_quiet
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     as_last_step, assigned_other, assigned_own, logs, own_task, queue_keeps, seating_keeps,
     unchanged, wp_await, wp_bind, wp_chance, wp_demand, wp_fail_if, wp_get, wp_get_modify, wp_if,
@@ -36,17 +36,17 @@ from RattleThreads.Machine use
     KernelStep, Phase, Task, answered, asleep, by_kernel, entered, in_kernel, retries, settles,
     skips_sleep, sleeps, stops_sleeping
 from RattleThreads.Runs use is_stuck, is_waiting_on, stays, then_steps
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use Bits, Byte, ofNat, toNat
 from X86.Init use eqBits, eqNat, ◌!=◌, ◌#◌, ◌==◌
-from X86.Proofs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq
+from X86.Profs.Basics use and_left, and_right, by_cases, by_option, eq_of_beq
 from X86.State.Translation use AccessKind, eqAccessKind
 use X86.Std.BitVec
 use X86.Std.List
 from X86User.Abi.Errno use EAGAIN, ETIMEDOUT
 from X86User.Abi.Flags use FUTEX_BITSET_MATCH_ANY
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.External.Marshal use
     TimeLimit, pinTimespec, readNow, readTimeLimit, rereadTime, waitWithTimeout
 from X86User.Linux.Futex use
@@ -65,8 +65,8 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get, getModifyState
 from X86User.Machine.KernelProg use KernelReq
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -138,7 +138,7 @@ at_stay :
     → Wp slot Returns Fails program stay
 at_stay {slot} {Returns} {Fails} {program} same = subst (Wp slot Returns Fails program) (sym same)
 
-either_is_quiet : (is_hurried : Bool) → is_quiet (cond is_hurried hurried calm) ≡ true
+either_is_quiet : (is_hurried : Bol) → is_quiet (cond is_hurried hurried calm) ≡ true
 either_is_quiet true = refl
 either_is_quiet false = refl
 
@@ -150,9 +150,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
   abbrev task_in : Phase → Task (processor_of setup)
   task_in phase = in_kernel registers the_wait phase
 
-  abbrev stay_in : Phase → (is_hurried is_drained : Bool) → Stay setup
+  abbrev stay_in : Phase → (is_hurried is_drained : Bol) → Stay setup
   stay_in phase is_hurried is_drained = record (entering setup id (task_in phase)) {
-    local.mood = cond is_hurried hurried calm;
+    local.mod = cond is_hurried hurried calm;
     local.is_drained = is_drained;
   }
 
@@ -170,7 +170,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   -- ## Steps
 
-  mod _ (is_hurried is_drained : Bool) {now : Scene setup} (before after : Phase) where
+  mod _ (is_hurried is_drained : Bol) {now : Scene setup} (before after : Phase) where
     changes_phase : (queue : List Entry)
         → Sees slot (stay_in before is_hurried is_drained).local now
         → now.process.tasks id ≡ task_in before
@@ -193,7 +193,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   -- Another thread has woken this one, so any phase that allows for that describes it.
   was_woken :
-      (is_hurried is_drained : Bool) {now : Scene setup} (before after : Phase) (queue : List Entry)
+      (is_hurried is_drained : Bol) {now : Scene setup} (before after : Phase) (queue : List Entry)
       → Sees slot (stay_in before is_hurried is_drained).local now
       → IsQueue now.seats now.process.tasks queue
       → MayWake (task_in after) (now.process.tasks id)
@@ -236,7 +236,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
               (sym (others other λ same. none-ne-some at (sym (is_own other same) ∙ found)))
             ∙ found
 
-  mod _ (is_hurried is_drained may_retry : Bool) {Fails : ℕ → Stay setup → Type 0}
+  mod _ (is_hurried is_drained may_retry : Bol) {Fails : ℕ → Stay setup → Type 0}
       {Returns : State → Stay setup → Type 0} where
     -- The thread takes itself off the queue, and learns whether it was still there.
     wp_unqueue : (after if_woken : Phase)
@@ -248,7 +248,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                 process id registers the_wait
                 (asleep may_retry)
                 after process)
-        → ((kernel : State) (learns : Bool)
+        → ((kernel : State) (learns : Bol)
             → State-queued kernel slot ≡ true
             → (State-signalPending kernel slot || List.contains kernel.spuriouslyWoken slot ≡ true
                 → learns ≡ true)
@@ -305,7 +305,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
   -- ## Results
 
   -- A wait that isn't asleep may end with any result.
-  gives_any : (is_hurried is_drained : Bool) (pins : List Buffer) (result : U64)
+  gives_any : (is_hurried is_drained : Bol) (pins : List Buffer) (result : U64)
       → Gives result (record (stay_in entered is_hurried is_drained) { pins = pins })
   gives_any true _ _ _ = (refl, inl refl)
   gives_any false is_drained _ result = (refl,
@@ -320,7 +320,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                     (ap (sleeps_on {processor = processor_of setup}) (sym found))),
             (refl, refl))))
 
-  gives_own : (is_hurried is_drained : Bool) (result : U64)
+  gives_own : (is_hurried is_drained : Bol) (result : U64)
       → Gives result (stay_in (with_result result) is_hurried is_drained)
   gives_own true _ _ = (refl, inl refl)
   gives_own false is_drained result = (refl,
@@ -328,7 +328,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
         λ _ sees.
           ((stay_in (with_result result) false is_drained).local, unchanged sees, (refl, refl))))
 
-  gives_zero : (is_hurried is_drained : Bool)
+  gives_zero : (is_hurried is_drained : Bol)
       → Gives (0 # 64) (stay_in (answered (pos 0)) is_hurried is_drained)
   unfolding word_arithmetic
   gives_zero is_hurried is_drained = gives_own is_hurried is_drained (0 # 64)
@@ -337,11 +337,11 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   -- The thread is on the queue, unless it has been woken.
   abbrev Joined : Unit {0} → Stay setup → Type 0
-  Joined _ stay = (is_hurried : Bool) × (stay ≡ stay_in (asleep true) is_hurried true)
+  Joined _ stay = (is_hurried : Bol) × (stay ≡ stay_in (asleep true) is_hurried true)
 
   wp_enqueue :
       IsFutex address
-      → (is_hurried is_drained : Bool) {Returns : Unit {0} → Stay setup → Type 0}
+      → (is_hurried is_drained : Bol) {Returns : Unit {0} → Stay setup → Type 0}
       → Returns tt (stay_in (asleep true) is_hurried true)
       → Wp slot Returns Failed
           (enqueueIfEqual slot (private_key address) expected)
@@ -372,11 +372,11 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   abbrev MayEnd : M (Unit {0}) → Type 0
   MayEnd program =
-      (is_hurried : Bool)
-      → Wp slot (λ _ stay. (learns : Bool) × (stay ≡ stay_in entered learns true)) Failed program
+      (is_hurried : Bol)
+      → Wp slot (λ _ stay. (learns : Bol) × (stay ≡ stay_in entered learns true)) Failed program
           (stay_in entered is_hurried true)
 
-  mod _ (is_hurried is_drained : Bool) {now : Scene setup}
+  mod _ (is_hurried is_drained : Bol) {now : Scene setup}
       (sees : Sees slot (stay_in entered is_hurried is_drained).local now) where
     is_present : (pages_in now).is_present (toNat address) ≡ true
     is_present =
@@ -389,11 +389,11 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
     never_faults : ¬ (MmState-mustFault now.kernel.mm AccessKind.read address ≡ true)
     unfolding MmState-mustFault
     never_faults =
-        rw ((layout_has_pages sees.scene.layout).looks_up AccessKind.read _ is_present) false≢true
+        rw ((layout_has_pages sees.scene.layout).loks_up AccessKind.read _ is_present) false≢true
 
   wp_recheck :
       IsFutex address
-      → (is_hurried : Bool) {Returns : Unit {0} → Stay setup → Type 0}
+      → (is_hurried : Bol) {Returns : Unit {0} → Stay setup → Type 0}
       → Returns tt (stay_in entered is_hurried true)
       → Wp slot Returns Failed
           (checkWaitKey (private_key address))
@@ -413,7 +413,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
   wp_retry :
       IsFutex address
       → (may_end : M (Unit {0})) → MayEnd may_end
-      → (times : ℕ) (is_hurried : Bool)
+      → (times : ℕ) (is_hurried : Bol)
       → Wp slot Joined Failed
           (retryWait slot (private_key address) expected may_end times)
           (stay_in (asleep true) is_hurried true)
@@ -449,7 +449,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
       → Wp slot Joined Failed
           (joinQueue slot (private_key address) expected may_end)
           (stay_in entered false false)
-  unfolding joinQueue checkWaitKey choose
+  unfolding joinQueue checkWaitKey chose
   wp_join may_end ends_well = wp_bind _ _ (
       wp_bind _ _ (
         wp_fail_if _ _ (λ _. gives_any false false [] _)
@@ -464,7 +464,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                       (λ outside. absurd (false≢true
                           (ap not (sym (futex_is_internal now.kernel address valid)) ∙ outside)))
                       λ _. wp_bind _ _ (
-                        wp_request (KernelReq.choose KernelChoice.retries) λ times _. wp_bind _ _ (
+                        wp_request (KernelReq.chose KernelChoice.retries) λ times _. wp_bind _ _ (
                           wp_enqueue valid false false
                             (wp_retry valid may_end ends_well times false)))))))
 
@@ -476,7 +476,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   -- ## Sleeping
 
-  wp_settle : (is_hurried : Bool) {Returns : Bool → Stay setup → Type 0}
+  wp_settle : (is_hurried : Bol) {Returns : Bol → Stay setup → Type 0}
       → Returns false (stay_in (asleep false) is_hurried true)
       → Wp slot Returns Failed (wakesSpuriously slot) (stay_in (asleep true) is_hurried true)
   unfolding wakesSpuriously get
@@ -497,12 +497,12 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
             absurd (false≢true (sym (quiet_not_woken sees (either_is_quiet is_hurried)) ∙ woken)))
           λ _. wp_pure h))
 
-  wp_finish : (is_hurried : Bool) (code : ℕ) (is_late : Bool)
+  wp_finish : (is_hurried : Bol) (code : ℕ) (is_late : Bol)
       → Wp slot Done Failed (finishWait slot code is_late) (stay_in (asleep false) is_hurried true)
   unfolding finishWait
   wp_finish is_hurried code is_late =
       let result = cond is_late (negErrno ETIMEDOUT) (0 # 64) in
-      let gives = λ (learns : Bool) (late : Bool) (same : is_late ≡ late).
+      let gives = λ (learns : Bol) (late : Bol) (same : is_late ≡ late).
         subst
           (λ b.
             Gives (cond b (negErrno ETIMEDOUT) (0 # 64)) (stay_in (with_result result) learns true))
@@ -519,7 +519,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                       ap (λ b. cond b hurried calm)
                         (informed (and_right (State-queued kernel slot) _ due)) in
                     wp_fail_interrupted code is_hurried_now
-                      (refl, inl (ap is_doomed is_hurried_now)))
+                      (refl, inl (ap is_domed is_hurried_now)))
                   λ _. gives learns false (ap (◌&& is_late) (sym queued) ∙ on_time)))
           λ kernel gone. wp_bind _ _ (
             wp_fail_if _ _
@@ -530,10 +530,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                     absurd (false≢true (sym gone ∙ and_left (State-queued kernel slot) _ due)))
                   λ _. gives_zero is_hurried true))
 
-  abbrev Finishes : (code : ℕ) → Bool → Stay setup → Type 0
+  abbrev Finishes : (code : ℕ) → Bol → Stay setup → Type 0
   Finishes code is_late = Wp slot Done Failed (finishWait slot code is_late)
 
-  abbrev sleep : Option TimeLimit → M Bool
+  abbrev sleep : Option TimeLimit → M Bol
   sleep time = sleepUntil slot time λ it. not (State-queued it slot)
 
   not_over : {local : Local setup} {now : Scene setup}
@@ -547,7 +547,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
 
   wp_sleep :
       limit ≡ none
-      → (code : ℕ) (is_hurried : Bool)
+      → (code : ℕ) (is_hurried : Bol)
       → Wp slot (Finishes code) Failed (sleep none) (stay_in (asleep true) is_hurried true)
   unfolding sleepUntil block
   wp_sleep no_limit code is_hurried = wp_bind _ _ (
@@ -572,7 +572,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
                 wp_pure (wp_finish is_hurried code false))))))
 
   wp_await_time :
-      (stay : Stay setup) (time : List Byte) (is_over : State → Bool)
+      (stay : Stay setup) (time : List Byte) (is_over : State → Bol)
       {Returns : Option (Unit {0}) → Stay setup → Type 0}
       → ((now : Scene setup)
           → Sees slot stay.local now
@@ -587,7 +587,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
           λ now sees. (goes_on now sees, λ _. (stay.local, unchanged sees, h none),
             λ found _ _. (stay.local, logs sees _ refl refl refl, h (some found))))
 
-  wp_sleep_until : (time : List Byte) (code : ℕ) (is_hurried : Bool)
+  wp_sleep_until : (time : List Byte) (code : ℕ) (is_hurried : Bol)
       → Wp slot
           (Finishes code)
           Failed
@@ -630,10 +630,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
     wp_reread : (left : ℕ) (bytes : List Byte) (pins : List Buffer)
         → AreReads pins
         → Wp slot PinsReads Failed (rereadTime time bytes left) (pinning pins)
-    unfolding rereadTime anyBits choose
+    unfolding rereadTime anyBits chose
     wp_reread zero _ pins reads = wp_pure (pins, reads, refl)
     wp_reread (suc left) _ pins reads = wp_bind _ _ (
-        wp_request (KernelReq.choose (KernelChoice.bits 4)) λ offset _. wp_bind _ _ (
+        wp_request (KernelReq.chose (KernelChoice.bits 4)) λ offset _. wp_bind _ _ (
           wp_weaken
             (wp_read_now _ 1 pins reads λ _ sees. (refl,
               λ at inside. guards.1 at (
@@ -645,14 +645,14 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
     wp_pin_time : {Returns : List Byte → Stay setup → Type 0}
         → ((bytes : List Byte) → Returns bytes (stay_in entered false false))
         → Wp slot Returns Failed (pinTimespec time) (stay_in entered false false)
-    unfolding pinTimespec anyBits choose unpinReads
+    unfolding pinTimespec anyBits chose unpinReads
     wp_pin_time h = wp_bind _ _ (
         wp_fail_if_faults (for_read time 16) guards (
           wp_bind _ _ (
             wp_weaken (wp_read_now time 16 [] refl λ _ _. guards)
               (λ first _ next. at_stay next.2 (
                 wp_bind _ _ (
-                  wp_request (KernelReq.choose (KernelChoice.bits 4)) λ times _. wp_bind _ _ (
+                  wp_request (KernelReq.chose (KernelChoice.bits 4)) λ times _. wp_bind _ _ (
                     wp_weaken (wp_reread (toNat times) first next.0 next.1)
                       (λ bytes _ last. at_stay last.2 (
                         wp_bind _ _ (

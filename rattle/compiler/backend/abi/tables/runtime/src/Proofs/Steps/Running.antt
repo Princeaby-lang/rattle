@@ -11,20 +11,20 @@ from RattleTableRuntime.Contents use IsResolved, Stands, depth_limit, own_slots
 from RattleTableRuntime.Language use Name, construct, fetch, put, run_terms
 from RattleTableRuntime.Meaning use
     Assertion, Caller, CanWrite, HasWord, Memory, Postcondition, Reads, with_scratch
-from RattleTableRuntime.Proofs.Rules use Returns, Since, counts, enter, since
-from RattleTableRuntime.Proofs.Steps.Constructing use construct_spec, fetches_value, first_value
-from RattleTableRuntime.Proofs.Steps.Decoding use
+from RattleTableRuntime.Profs.Rules use Returns, Since, counts, enter, since
+from RattleTableRuntime.Profs.Steps.Constructing use construct_spec, fetches_value, first_value
+from RattleTableRuntime.Profs.Steps.Decoding use
     Decoded, HasSubject, as_numbers, decode, first_opcode, opcode_for
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Steps.Frames use
     HasFrame, Keeps, MayUse, below_frames, grown, keeps_all, keeps_both, keeps_less, loads,
     put_spec, reads_word, still_framed, unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Lists use
+from RattleTableRuntime.Profs.Steps.Lists use
     Agrees, after_action, either_way, same_result, same_values
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     address_part, address_part_is, impl_units, unit_fits
-from RattleTableRuntime.Proofs.Steps.Witnesses use
+from RattleTableRuntime.Profs.Steps.Witnesses use
     count_of_parts, impl_of_spec, is_complete, lacks_parts, no_such_part, part_row
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use function_frame, scratch_words
@@ -38,8 +38,8 @@ from RattleTables.Steps use
     taking_constant, taking_method, taking_part, value_at
 from RattleTables.Table use Table, slot_at, word_at
 from RattleTables.View use Settles
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -116,7 +116,7 @@ mod _ (caller : Caller) (table : Table) where
   passes_step now destination action rest found needed depth is_term_step gives =
       ap (then_steps depth now destination action rest) gives ∙ by_depth (leb needed depth)
     where
-      by_depth : (is_deep : Bool)
+      by_depth : (is_deep : Bol)
           → then_steps depth now destination action rest (cond is_deep (some found) none)
             ≡ cond is_deep
                 (after_steps caller.executable.program.declarations depth table rest
@@ -234,7 +234,7 @@ mod _ (caller : Caller) (table : Table) where
       pub later : Since caller.is_linked before.tables.view memory
       pub walked : Walked at memory rest
 
-    mod _ {room : ℕ} (has_room : 10 ≤ room) (may_run_out : caller.MayRunOut)
+    mod _ {rom : ℕ} (has_rom : 10 ≤ rom) (may_run_out : caller.MayRunOut)
         (may_use : MayUse caller frame)
         (may_abort : ((depth : ℕ)
             → after_steps caller.executable.program.declarations depth table steps first ≡ none)
@@ -251,7 +251,7 @@ mod _ (caller : Caller) (table : Table) where
         abbrev Puts : (value : ℕ) → Memory → Type 0
         Puts value ready =
             (n : ℕ) × HasUnit caller.executable (past at 1) n
-            × Calls caller (room - 1) put [ frame, n, value ] ready λ result last.
+            × Calls caller (rom - 1) put [ frame, n, value ] ready λ result last.
               (head : ℕ) × HasUnit caller.executable (past at 0) head
               × (0 < 16
                   × (past at (head / 16 + 4) < 2 ^ 64
@@ -282,7 +282,7 @@ mod _ (caller : Caller) (table : Table) where
               gives (depth_limit caller.executable) ∙ grind_qf only is_shallow in
             let fits = it.framed.fits in
             (step.has_first.1.0, step.has_first.1.1,
-              put_spec caller ready (omega only has_room) may_use since_then.is_cache
+              put_spec caller ready (omega only has_rom) may_use since_then.is_cache
                 (still_framed caller.executable it.framed since_then.extends
                   (keeps_less kept fits.0 (omega only fits.1)))
                 _ value action found stands destination step.has_first.1.2
@@ -346,8 +346,8 @@ mod _ (caller : Caller) (table : Table) where
         abbrev TakesPart : Type 0
         TakesPart =
             (n : ℕ) × HasUnit caller.executable (past at 2) n
-            × Calls caller (room - 1) fetch [ frame, n ] memory λ own fetched.
-              Calls caller (room - 1) Name.impl_of [ own ] fetched λ impl checked.
+            × Calls caller (rom - 1) fetch [ frame, n ] memory λ own fetched.
+              Calls caller (rom - 1) Name.impl_of [ own ] fetched λ impl checked.
                 (count : ℕ) × HasUnit caller.executable (past impl 3) count
                 × ((index : ℕ) × HasUnit caller.executable (past at 3) index
                     × ((count ≤ index → caller.MayAbort)
@@ -394,11 +394,11 @@ mod _ (caller : Caller) (table : Table) where
               λ never.
                 fails destination (taking_part source index) rest it
                   λ depth. result depth none (never depth) in
-            fetches_value caller memory (omega only has_room) may_run_out later.is_cache it.framed _
+            fetches_value caller memory (omega only has_rom) may_run_out later.is_cache it.framed _
               source witness.0 listed.0 witness.2
               λ own is_table.
                 impl_of_spec caller memory later.is_cache own witness.0 is_table
-                  (omega only has_room)
+                  (omega only has_rom)
                   (λ partial. lacks λ depth.
                     lacks_parts caller.executable.program.declarations depth index witness.0
                       partial)
@@ -479,7 +479,7 @@ mod _ (caller : Caller) (table : Table) where
                                 → (head % 16 ≡ 5 → TakesPart)
                                   × (¬ (head % 16 ≡ 5)
                                       → Calls caller
-                                          (room - 1)
+                                          (rom - 1)
                                           construct
                                           [ frame, at ]
                                           memory Puts)))))
@@ -504,7 +504,7 @@ mod _ (caller : Caller) (table : Table) where
                 → step.head % 16 ≤ 6
                 → (step.head % 16 ≡ 5 → TakesPart)
                   × (¬ (step.head % 16 ≡ 5)
-                      → Calls caller (room - 1) construct [ frame, at ] memory Puts)
+                      → Calls caller (rom - 1) construct [ frame, at ] memory Puts)
             by_step [] _ step wrong _ = absurd (wrong step.has_opcode)
             by_step (lays_out _ ∷ _) _ step _ wrong = absurd (omega only (wrong, step.has_opcode))
             by_step (assigns destination action ∷ others) walked step _ low =
@@ -515,7 +515,7 @@ mod _ (caller : Caller) (table : Table) where
                       omega only (low, step.has_opcode) in
                     let is_other : ¬ (opcode_for action ≡ part_step) =
                       λ same. no_part (step.has_opcode ∙ same) in
-                    construct_spec caller memory (omega only has_room) may_run_out later.is_cache
+                    construct_spec caller memory (omega only has_rom) may_run_out later.is_cache
                       walked.framed at step.head step.has_head destination action step.has_opcode
                       is_low is_other step.has_first.2 walked.cursor.can_follow.0
                       (λ lacks. fails destination action others walked λ depth.
@@ -537,9 +537,9 @@ mod _ (caller : Caller) (table : Table) where
           → HasFrame caller.executable before.tables.view before.scratch_word frame address recipe
               table first
           → Cursor recipe after Last steps first at
-          → Returns caller room run_terms [ frame, at ] before Stopped
+          → Returns caller rom run_terms [ frame, at ] before Stopped
       run_terms_spec at is_cache framed cursor Then goes_on =
-          enter caller (omega only has_room) (refl,
+          enter caller (omega only has_rom) (refl,
             λ turn value n.
               counts 0x4000_0000_0000_0000 (λ _. Turn)
                 (λ _ it. ([ frame, it.at, turn, it.value, it.n ], it.memory))

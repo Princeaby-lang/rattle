@@ -10,7 +10,7 @@ use limits::CompilationConfig;
 use mir::{AllStatements, FunctionRef, Statement};
 use mir_library::{Bodies, Defined, Library};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::{count_refused, optimize};
 
 /// Gives `false` if the program has undefined behavior, and so says nothing.
@@ -18,8 +18,8 @@ pub fn check(
     program: Bodies,
     main: ItemId,
     arguments: &[u128],
-    pool: &Pool,
-) -> Result<bool, String> {
+    pol: &Pol,
+) -> Result<bol, String> {
     let crates = vec![program];
     let (own, library) = (
         &crates[0],
@@ -38,11 +38,11 @@ pub fn check(
         tiny_size: 60,
         ..Budget::large()
     };
-    let finished = optimize(main, own, &library, large, pool);
+    let finished = optimize(main, own, &library, large, pol);
     let mut previous = Bodies::new(Vec::new(), Vec::new(), Vec::new());
 
     for passes in 0..=large.passes {
-        let optimized = optimize(main, own, &library, Budget { passes, ..large }, pool);
+        let optimized = optimize(main, own, &library, Budget { passes, ..large }, pol);
         if !are_same(&optimized, &previous) {
             let actual = run(&optimized, main, arguments);
             if actual.outcome() != expected.outcome() || actual.stdout() != expected.stdout() {
@@ -60,11 +60,11 @@ pub fn check(
 }
 
 /// How many functions the passes refuse, and how many calls of `simd`'s functions there are before and after.
-pub fn count_left(program: Bodies, main: ItemId, budget: Budget, pool: &Pool) -> [u32; 3] {
+pub fn count_left(program: Bodies, main: ItemId, budget: Budget, pol: &Pol) -> [u32; 3] {
     let crates = vec![program];
     let library = Library::new(&crates, CompilationConfig::default());
-    let refused = count_refused(main, &crates[0], &library, budget, pool);
-    let optimized = optimize(main, &crates[0], &library, budget, pool);
+    let refused = count_refused(main, &crates[0], &library, budget, pol);
+    let optimized = optimize(main, &crates[0], &library, budget, pol);
     [refused, count_calls(&crates[0]), count_calls(&optimized)]
 }
 
@@ -88,13 +88,13 @@ fn count_calls(bodies: &Bodies) -> u32 {
 }
 
 /// Prints what two functions on 16 bytes become.
-pub fn show_probe(budget: Budget, pool: &Pool) {
+pub fn show_probe(budget: Budget, pol: &Pol) {
     let (id, mut functions) = (ItemId::from_bits(99), simd::functions());
     functions.push(simd::probe_of(99, 16));
     functions.push(simd::sample(98, 16));
     let crates = vec![Bodies::new(functions, simd::declarations(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    for it in optimize(id, &crates[0], &library, budget, pool).functions() {
+    for it in optimize(id, &crates[0], &library, budget, pol).functions() {
         if it.name.as_str() != "simd" {
             println!(" {}", it.name.as_str());
             for statement in AllStatements::new(body(it).get().body) {
@@ -115,7 +115,7 @@ fn run(bodies: &Bodies, main: ItemId, arguments: &[u128]) -> Run {
     program.run(main, arguments, &Options::new())
 }
 
-fn are_same(left: &Bodies, right: &Bodies) -> bool {
+fn are_same(left: &Bodies, right: &Bodies) -> bol {
     let (left, right) = (left.functions(), right.functions());
     left.len() == right.len()
         && left

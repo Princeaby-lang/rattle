@@ -37,7 +37,7 @@ from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
 from mathlib.Core.Data.Subtype.Order use Subtype-has_le
 from mathlib.Core.Prelude use
     DecidableEq, DecidableLe, DecidableLt, decide, if◌then◌else◌, ◌⊂◌, ◌⊆◌, ⟮◌，◌⟯
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Core.PropLemmas use ne_of_apply_ne
 from mathlib.Core.SimpLemmas use dite-eq_left_of_eq-true, dite-eq_right_of_eq-false
 from mathlib.Data.Set.CoeSort use Set-Elem-sort
@@ -53,8 +53,8 @@ from mathlib.Order.Basic use
     Subtype-decidable_le, Subtype-decidable_lt, Subtype-partial_order, Subtype-preorder
 use mathlib.Order.Basic.Ne
 use mathlib.Order.Basic.Order
-from mathlib.Order.BooleanAlgebra.Basic use BooleanAlgebra-to_biheyting_algebra
-from mathlib.Order.BooleanAlgebra.Set use Set-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Basic use BoleanAlgebra-to_biheyting_algebra
+from mathlib.Order.BoleanAlgebra.Set use Set-bolean_algebra
 from mathlib.Order.BoundedOrder.Basic use
     BoundedOrder, BoundedOrder-to_order_bot, BoundedOrder-to_order_top, OrderBot, OrderBot-to_bot,
     OrderTop, OrderTop-to_top, bot-le, le-top
@@ -87,7 +87,7 @@ from mathlib.Order.RelIso.Basic use
 use mathlib.Order.RelIso.Basic.RelEmbedding
 use mathlib.Order.RelIso.Basic.RelIso
 from mathlib.Prelude.Base use
-    Coded, CoeFun, CoeSort, El, Le, List, Nonempty, Subtype, ap, ap_proof, back, by_em, code_of,
+    Coded, CoeFun, CoeSort, El, Le, List, Nonempty, Subtype, ap, ap_prof, back, by_em, code_of,
     codes, dec, decode, enc, in_all, in_all₅, in_and, in_eq, in_exists, in_not, in_or, in_refl,
     in_true, insert, law, obtain, of_true, or_elim, or_inl, or_inr, out_and, out_eq, out_false,
     out_not, out_or, propext, recode, refl, subst, suppose_not, sym, Ω, ∃, ∃ᵖ, ∃₂, ∅, ∥∥₁_map,
@@ -143,7 +143,7 @@ pub mod Set where
       eq_of_mem-singleton, mem-insert, ne-insert_of_not_mem, singleton-ne-empty, subset-insert
   pub from mathlib.Data.Set.Operations.Set use mem-preimage, range
   pub from mathlib.Data.Set.Subsingleton.Set use Subsingleton
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use sdiff-subset
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use sdiff-subset
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, image, univ
   unfoldable pub from mathlib.Data.Set.Subsingleton.Set use Subsingletonᵖ
   unfoldable pub from mathlib.Logic.Pairwise.Set use Pairwiseᵖ
@@ -173,7 +173,7 @@ mod Subtype where
   pub from mathlib.Order.Basic.Subtype use decidable_le, decidable_lt, partial_order, preorder
   pub from mathlib.Order.BoundedOrder.Basic.Subtype use order_bot, order_top
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert
 
 mod _ {ℓ} {α : Type ℓ} (r : α → α → Ω) (s : Set α) where
@@ -271,7 +271,7 @@ pub mod IsChain where
       pub insert :
           {s : Set α} {a : α} (hs : IsChain r s)
           (ha : (b : α) → b ∈ s → a ≢ b → El (r a b) ∨₁ El (r b a))
-          → IsChain r (Root.insert a s)
+          → IsChain r (Rot.insert a s)
       unfolding IsChainᵖ
       insert hs ha =
           Set.Pairwise.insert_of_symm ⦃symmr = Std.Symm.mk (recode sy)⦄ hs
@@ -507,14 +507,14 @@ pub mod IsChain where
     unfolding IsChainᵖ ◌≤ᵖ◌
     linear_order-le_total {s} hs = λ (a, ha) (b, hb).
         or_elim (eq-or-ne a b)
-          (λ x. simp (ap_proof (Subtype.mk {p = ◌∈ᵖ s}) x ha, Std.le_refl, ∨_self, decode) tt)
+          (λ x. simp (ap_prof (Subtype.mk {p = ◌∈ᵖ s}) x ha, Std.le_refl, ∨_self, decode) tt)
           λ x. in_or (
             mathlib.Core.SimpLemmas.Or.imp le_of_lt le_of_lt
               (out_or (Set.Pairwise.unfold hs a ha b hb x)))
 
   pub linear_order-reflects_decide {ℓ} :
       {α : Type ℓ} ⦃oα : Preorder α⦄ ⦃dα : DecidableLe α⦄ {s : Set α} (a b : ↥ s)
-      → Bool.Reflects (decide (a.0 ≤ᵖ b.0)) (a ≤ᵖ b)
+      → Bol.Reflects (decide (a.0 ≤ᵖ b.0)) (a ≤ᵖ b)
   unfolding ◌≤ᵖ◌
   linear_order-reflects_decide ⦃dα⦄ a b = (dα a.0 b.0).reflects_decide'
 
@@ -643,7 +643,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
   unfoldable pub SuccChain : (r : α → α → Ω) (s : Set α) → Set α
   SuccChain r s =
       diteᶜ (∃ᵖ λ (t : Set α). IsChainᵖ r s ∧ᵖ SuperChainᵖ r s t)
-        (Exists.choose {p = λ t. IsChainᵖ r s ∧ᵖ SuperChainᵖ r s t}) λ _. s
+        (Exists.chose {p = λ t. IsChainᵖ r s ∧ᵖ SuperChainᵖ r s t}) λ _. s
 
   pub SuccChain-spec :
       {r : α → α → Ω} {s : Set α} (h : ∃ λ (t : Set α). IsChain r s × SuperChain r s t)
@@ -654,7 +654,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
         propext (λ _. in_true, λ _. enc h) in
       let P : ∥ ((t : Set α) × El (IsChainᵖ r s ∧ᵖ SuperChainᵖ r s t)) ∥₁ =
         ∥∥₁_map h λ (t, hts). (t, in_and hts.0 hts.1) in
-      rw (dite-eq_left_of_eq-true e) (out_and (Exists.choose_spec (in_exists P))).1
+      rw (dite-eq_left_of_eq-true e) (out_and (Exists.chose_spec (in_exists P))).1
 
 pub mod IsChain where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Ω} {s : Set α} where

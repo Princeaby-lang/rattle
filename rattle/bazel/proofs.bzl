@@ -3,7 +3,7 @@
 
 """The actions that prove a crate, which run beside those that compile it.
 
-Only contracts pass from crate to crate. They don't depend on any body or proof, so editing one of
+Only contracts pass from crate to crate. They don't depend on any body or prof, so editing one of
 those rechecks that crate and the program's verdict, and no other crate. One exception is a body or a
 private static that a public constant or static gets its value from. The other is an edit that
 changes which thread locals a function needs.
@@ -14,13 +14,13 @@ load(":limits.bzl", "limit_words")
 load(":logic.bzl", "LogicInfo", unchecked_logic = "logic")
 load(":malloc.bzl", "MALLOC_TUNING")
 
-ProofInfo = provider(
+ProfInfo = provider(
     doc = "A proved crate.",
     fields = {
         "all_contracts": "A depset of its contracts and those of all the crates below it, for type checks.",
         "all_records": "A depset of what the contracts steps of it and of all the crates below it read, for trials.",
         "checks": "A depset of its theorem, its tests' and those of all the crates below it, which a proved build needs.",
-        "contracts": "The File that its direct dependents' proofs read.",
+        "contracts": "The File that its direct dependents' profs read.",
         "is_sliced": "Whether a verdict takes only what it reaches of the crate.",
         "layouts": "A depset of what else its dependents' type checks read, which shows private fields.",
         "library": "The standard library's crates at or below it, by name, each with its contracts and passed_on.",
@@ -34,15 +34,15 @@ ProofInfo = provider(
 # keeps the others busy only briefly.
 _PROOF_THREADS = 12
 
-# These steps keep few of them busy. Two theorems fill each other's gaps, and leave room for the contracts that
+# These steps keep few of them busy. Two theorems fill each other's gaps, and leave rom for the contracts that
 # others wait for.
 _MOST_PROCESSORS = {"contracts": 2, "theorem": 5, "typing": 2}
 
-# A large crate's theorem needs more memory with each thread, and most of all when its proofs fail. The library's
+# A large crate's theorem needs more memory with each thread, and most of all when its profs fail. The library's
 # fit, and the compiler's are proved on a machine with 32 GB.
 _LARGE_THEOREM_THREADS = 4
 
-# The memory that a step takes if its proofs pass: in a crate of 3,000 lines, in the library's small crates and in its
+# The memory that a step takes if its profs pass: in a crate of 3,000 lines, in the library's small crates and in its
 # large ones, as measured, and an allowance in any other large crate. A step that isn't listed takes the last figure.
 _MEGABYTES = {"contracts": 1900, "theorem": 4400, "typing": 1100, "verdict": 5000}
 _LIBRARY_MEGABYTES = _MEGABYTES | {"contracts": 1200, "theorem": 2000, "typing": 800}
@@ -55,10 +55,10 @@ _OTHER_MEGABYTES = 3600
 _RESERVED_PERCENT = 80
 
 # The library is to be proved in 8 GB, which one large theorem fills. So its contracts, theorems and typing reserve
-# more than they take, and on a machine with 16 GB no other proof runs beside that theorem. It costs 2% in time.
+# more than they take, and on a machine with 16 GB no other prof runs beside that theorem. It costs 2% in time.
 _RESERVED_LIBRARY_PERCENT = 135
 
-# The compiler's crates read the contracts of many others. These are reservations, like `proof_megabytes`, and about
+# The compiler's crates read the contracts of many others. These are reservations, like `prof_megabytes`, and about
 # four fifths of the peaks. The compiler's own verdict takes more, and has that attribute.
 _COMPILERS_MEGABYTES = {"contracts": 2400, "theorem": 3600, "typing": 2000, "verdict": 8000}
 _LARGE_COMPILERS_CONTRACTS_MEGABYTES = 6700
@@ -73,14 +73,14 @@ def is_library(ctx):
     return ctx.label.repo_name == library.repo_name and ctx.label.package == "%s/%s" % (library.package, crate_name(ctx))
 
 def _library_below(ctx):
-    return {name: it for dep in ctx.attr.deps for name, it in dep[ProofInfo].library.items()}
+    return {name: it for dep in ctx.attr.deps for name, it in dep[ProfInfo].library.items()}
 
 def contracts_below(ctx):
     """The contracts that a crate's steps read, each with the File beside it.
 
     They are its direct dependencies' and the standard library's, which no crate passes on.
     """
-    read = _library_below(ctx).values() + [dep[ProofInfo] for dep in ctx.attr.deps]
+    read = _library_below(ctx).values() + [dep[ProfInfo] for dep in ctx.attr.deps]
     return {it.contracts: it.passed_on for it in read}
 
 def crate_words(ctx, library_below = []):
@@ -119,7 +119,7 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
         megabytes = _LARGE_COMPILERS_CONTRACTS_MEGABYTES
     elif is_compilers:
         megabytes = max(megabytes, _COMPILERS_MEGABYTES[step])
-    given = getattr(ctx.attr, "proof_megabytes", 0)
+    given = getattr(ctx.attr, "prof_megabytes", 0)
     if step == "theorem" or not is_large:
         megabytes = max(megabytes, given)
     reserved = {"cpu:%d" % min(threads, _MOST_PROCESSORS.get(step, threads)): "", "resources:memory:%d" % megabytes: ""}
@@ -130,8 +130,8 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
 
     common.add_all(axiom_words(ctx))
     common.add("--logic-hashes", logic.hashes)
-    for name, root in logic.roots.items():
-        common.add("--logic", "%s=%s" % (name, root.dirname))
+    for name, rot in logic.rots.items():
+        common.add("--logic", "%s=%s" % (name, rot.dirname))
 
     return dict(
         arguments = [common] + arguments,
@@ -175,15 +175,15 @@ def _in_package(file):
     return file.short_path.removeprefix(repository + package)
 
 def read_by_contracts(ctx):
-    """The rule's specs, and the proofs that give its impls' members."""
+    """The rule's specs, and the profs that give its impls' members."""
     return ctx.files.specs + [
         file
-        for file in ctx.files.proofs
-        if _in_package(file) == "proofs/Impls.antt" or _in_package(file).startswith("proofs/Impls/")
+        for file in ctx.files.profs
+        if _in_package(file) == "profs/Impls.antt" or _in_package(file).startswith("profs/Impls/")
     ]
 
 def antt_name(ctx, folder, file):
-    """A file's path from specs/ or from proofs/. lemmas/ stands for specs/Lemmas/."""
+    """A file's path from specs/ or from profs/. lemmas/ stands for specs/Lemmas/."""
     if folder == "specs" and file not in ctx.files.specs:
         return "../" + _in_package(file)
     if _in_package(file).startswith("lemmas/"):
@@ -199,7 +199,7 @@ def selection(ctx):
 
 def is_io_harness(ctx):
     """Whether it only runs its dependencies' tests that have `io` clauses. With none, its theorem and executable are empty files."""
-    return ctx.file.root.owner == Label("//bazel/harness:with_io.rt")
+    return ctx.file.rot.owner == Label("//bazel/harness:with_io.rt")
 
 def if_io_tests(ctx, interfaces):
     """The options that end a harness's step at once, if its dependencies have no test for it."""
@@ -217,20 +217,20 @@ def _run_crate_step(ctx, step, interfaces, codegen_interfaces, contracts, option
 
     # Otherwise any edit to a source would change the step's output, and so rerun its dependents.
     arguments.add("--untracked")
-    arguments.add(ctx.file.root)
+    arguments.add(ctx.file.rot)
     return _run_step(ctx, step, [arguments], ctx.files.srcs + interfaces + codegen_interfaces + contracts + other_inputs, other_outputs, extension)
 
 def _processor(ctx):
     return ["--processor", ctx.attr.processor] if ctx.attr.processor else []
 
 def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
-    """Proves the rule's crate, given its dependencies' interfaces, and returns its ProofInfo."""
+    """Proves the rule's crate, given its dependencies' interfaces, and returns its ProfInfo."""
     for dep in ctx.attr.deps:
-        if ProofInfo not in dep:
+        if ProfInfo not in dep:
             fail("a proved crate can't depend on %s, which isn't proved" % dep.label)
-        if ctx.attr.sliced and not dep[ProofInfo].is_sliced:
+        if ctx.attr.sliced and not dep[ProfInfo].is_sliced:
             fail("a sliced crate can't depend on %s, which isn't sliced" % dep.label)
-    deps = [dep[ProofInfo] for dep in ctx.attr.deps]
+    deps = [dep[ProfInfo] for dep in ctx.attr.deps]
     library = _library_below(ctx)
     if crate_name(ctx) in library:
         fail("a crate below this one is also named `%s`" % crate_name(ctx))
@@ -244,23 +244,23 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
     records = ctx.actions.declare_file(ctx.label.name + ".contracts.records")
     layouts_below = depset(transitive = [dep.layouts for dep in deps])
 
-    specs, proofs = read_by_contracts(ctx), ctx.files.proofs
+    specs, profs = read_by_contracts(ctx), ctx.files.profs
     contracts = _run_crate_step(ctx, "contracts", interfaces, codegen_interfaces, direct, _antt_files(ctx, "--antt", "specs", specs), passed + specs, [layouts, passed_on, records])
 
     # The contracts and typing steps are for other crates to share, so a program skips both. Its theorem
     # checks its contracts, and its verdict checks its types. A crate with its tests does the same.
-    options = selection(ctx) + _antt_files(ctx, "--antt", "proofs", proofs)
+    options = selection(ctx) + _antt_files(ctx, "--antt", "profs", profs)
     if not is_shared:
         alone = options + if_io_tests(ctx, interfaces) + _antt_files(ctx, "--spec", "specs", specs)
-        theorem = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct, alone, passed + specs + proofs)
+        theorem = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct, alone, passed + specs + profs)
         linked = theorem
 
         # A harness reads the contracts, so its verdict needs a theorem that has their records.
         if ctx.attr.keeps_tests:
-            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs, extension = "linked-theorem")
+            linked = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + profs, extension = "linked-theorem")
     else:
         options += ["--sliced"] if ctx.attr.sliced else []
-        untyped = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + proofs)
+        untyped = _run_crate_step(ctx, "theorem", interfaces, codegen_interfaces, direct + [contracts], options, passed + [passed_on, records] + profs)
         arguments = ctx.actions.args().add_all(below, before_each = "--contracts").add(untyped)
         arguments.add_all(["--sliced"] if ctx.attr.sliced else [])
         theorem = _run_step(ctx, "typing", [arguments], [untyped] + below + layouts_below.to_list())
@@ -270,8 +270,8 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
 
     if is_library(ctx):
         library[crate_name(ctx)] = struct(contracts = contracts, passed_on = passed_on)
-    tests = [ctx.attr.with_tests[ProofInfo]] if ctx.attr.with_tests else []
-    return ProofInfo(
+    tests = [ctx.attr.with_tests[ProfInfo]] if ctx.attr.with_tests else []
+    return ProfInfo(
         all_contracts = depset([contracts], transitive = [dep.all_contracts for dep in deps]),
         all_records = depset([records], transitive = [dep.all_records for dep in deps]),
         checks = depset([theorem] if ctx.attr.proves_on_build else [], transitive = [it.checks for it in deps + tests]),
@@ -284,20 +284,20 @@ def prove_crate(ctx, interfaces, codegen_interfaces, is_shared):
         theorems = depset([linked], transitive = [dep.theorems for dep in deps], order = "postorder"),
     )
 
-def prove_and_compile(ctx, proof, options, bodies, other_inputs = [], other_outputs = []):
+def prove_and_compile(ctx, prof, options, bodies, other_inputs = [], other_outputs = []):
     """Checks `main`'s contract of the whole program, and compiles the proved MIR. `bodies` only guide the optimizer. Returns the executable's File."""
-    theorems = proof.theorems.to_list()
+    theorems = prof.theorems.to_list()
     hints = [word for file in bodies for word in ["--bodies", file.path]]
     return _run_step(ctx, "verdict", options + _processor(ctx) + hints + [file.path for file in theorems], bodies + theorems + other_inputs, other_outputs)
 
 PROOF_ATTRIBUTES = CHECKED_ATTRIBUTES | {
-    "axioms": attr.string_list(doc = "The axioms that its specs and proofs may use: `Prim.Axiom.lem`, `Prim.Axiom.ac` or those of its logic's libraries. It needs all that its dependencies list."),
-    "logic": attr.label(doc = "A rattle_logic, if its specs or proofs import other antt libraries. It needs all that its dependencies add.", default = "//bazel:checked_logic", providers = [LogicInfo]),
+    "axioms": attr.string_list(doc = "The axioms that its specs and profs may use: `Prim.Axiom.lem`, `Prim.Axiom.ac` or those of its logic's libraries. It needs all that its dependencies list."),
+    "logic": attr.label(doc = "A rattle_logic, if its specs or profs import other antt libraries. It needs all that its dependencies add.", default = "//bazel:checked_logic", providers = [LogicInfo]),
     "needs_type_depth": attr.int(doc = "Its theorem holds for every `max_type_depth` from this one up. It is proved at this depth, so its constants and futures have to fit. By default that is the build's.", default = -1),
-    "proofs": attr.label_list(doc = "The files of its proofs/.", allow_files = [".antt"]),
-    "proved": attr.bool(doc = "Whether building it checks its proofs.", default = True),
+    "profs": attr.label_list(doc = "The files of its profs/.", allow_files = [".antt"]),
+    "proved": attr.bol(doc = "Whether building it checks its profs.", default = True),
     "processor": attr.string(values = ["", "x86-64-v3", "x86-64-v4+vbmi2+vnni+vpopcntdq"], doc = "With `x86-64-v4+vbmi2+vnni+vpopcntdq`, its `asm fn`s for that processor run their code. A program and the crates below it that have such functions have to agree, and a verdict with such code holds only there. An unproved build ignores this."),
-    "sliced": attr.bool(doc = "Whether each verdict takes only the items that the program's unsliced crates reach, and links and type checks those again. That is faster for a large library of which programs use little."),
+    "sliced": attr.bol(doc = "Whether each verdict takes only the items that the program's unsliced crates reach, and links and type checks those again. That is faster for a large library of which programs use little."),
     "specs": attr.label_list(doc = "The files of its specs/ and lemmas/.", allow_files = [".antt"]),
     "unproved": attr.string_list(doc = "Modules, like `io-error`, that its theorem leaves out, but for what the others use. A program that needs the rest gets no verdict."),
     "_linux_logic": attr.label(default = "//bazel:checked_linux_logic"),
@@ -311,16 +311,16 @@ def _checked_logic_impl(ctx):
     lines = ["cp -RL {0}/. {1}\nchmod -R u+w {1}".format(base.path, output.path) for base in bases]
     actions_for(ctx).run_shell(
         command = "\n".join(["set -e"] + lines + ['exec %s "$@"' % ctx.executable._rattle.path]),
-        tools = [ctx.executable._rattle],
+        tols = [ctx.executable._rattle],
         **_prover_action(ctx, "logic", logic, output, threads = 1 if ctx.attr.base else 8, arguments = [], inputs = bases)
     )
     return [
         DefaultInfo(files = depset([output])),
-        LogicInfo(bases = logic.bases, checked = output, hashes = logic.hashes, roots = logic.roots, sources = logic.sources),
+        LogicInfo(bases = logic.bases, checked = output, hashes = logic.hashes, rots = logic.rots, sources = logic.sources),
     ]
 
 checked_logic = rule(
-    doc = "Checks the logic once per build of the compiler, for every crate's proofs to reuse.",
+    doc = "Checks the logic once per build of the compiler, for every crate's profs to reuse.",
     implementation = _checked_logic_impl,
     attrs = CHECKED_ATTRIBUTES | {
         "axioms": attr.string_list(),

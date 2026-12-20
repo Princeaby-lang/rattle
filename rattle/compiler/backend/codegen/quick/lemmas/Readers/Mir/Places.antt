@@ -64,13 +64,13 @@ from RattleDenotation.Intrinsics use as_word
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, Declarations, array_of, scalar, simd_of
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleLemmas.Options use IfSome
 from native.Nat use mod-eq_of_lt
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some, some-injective
@@ -207,7 +207,7 @@ mod _ (old new : Reader) (source : Mir.Operand) (held : Datum)
                   pointer_held it now new.l regs bytes _ address held is_word holds n pointer
                     (rw same at spells))))
 
-pub reads_root :
+pub reads_rot :
     (old middle : Reader) (source : Mir.Operand) (ty : Ty) (at : ℕ) (result : Address)
     (shape : Option ShapeId)
     → ReadsWord old middle source at
@@ -216,7 +216,7 @@ pub reads_root :
     → shape ≡ (answers_of old.layouts.now).shape ty
     → (middle.l.is_supported ≡ true → (id : ShapeId) × (shape ≡ Some id))
     → ReadsPlace old middle (Mir.deref source (ty_of ty)) result shape
-reads_root old middle _ ty at result _ reads finds fine is_shape has_shape =
+reads_rot old middle _ ty at result _ reads finds fine is_shape has_shape =
     reads_then reads (reads_building middle middle.l.b {Claim = Unit} λ _ _. tt)
       λ supported (fit, ready) (side, runs) _.
         let later = fit_after runs.achieves fit in
@@ -249,7 +249,7 @@ reads_root old middle _ ty at result _ reads finds fine is_shape has_shape =
 
 mod _ (old middle : Reader) (place next : Mir.Place) (from to : Address) (shape : ShapeId)
     (inner : Option ShapeId) (reads : ReadsPlace old middle place from (Some shape))
-    (same_root : (it : Run) (known : Known)
+    (same_rot : (it : Run) (known : Known)
       → Places.Overflows it.context known.locals next
       → Places.Overflows it.context known.locals place) where
   abbrev Describes : (it : Run) → ShapeId → Concrete → Type 0
@@ -282,7 +282,7 @@ mod _ (old middle : Reader) (place next : Mir.Place) (from to : Address) (shape 
                   λ _ _ _ _ did. did)
               λ it _ _ (before, _) early aims known now settled.
                 let (is_laid_out, locates) = early known now settled in
-                (λ overflows. is_laid_out (same_root it known overflows),
+                (λ overflows. is_laid_out (same_rot it known overflows),
                   λ found is_at.
                     let (outer, is_outer, step) =
                       means supported it known found
@@ -340,7 +340,7 @@ mod _ (old middle : Reader) (place next : Mir.Place) (from to : Address) (shape 
             runs_after ready (reads.keeps, runs) (fetched.keeps, fetching)
               λ it _ _ (before, _) early fetches known now settled.
                 let (is_laid_out, locates) = early known now settled in
-                (λ overflows. is_laid_out (same_root it known overflows),
+                (λ overflows. is_laid_out (same_rot it known overflows),
                   λ found is_at.
                     let (outer, is_outer, value, is_read, wide, step) =
                       means supported it known found

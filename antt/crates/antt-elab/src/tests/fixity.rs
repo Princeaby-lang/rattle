@@ -21,7 +21,7 @@ struct Operator {
 }
 
 /// The table given extensionally: operator `OpId(i)` is `ops[i]`, and candidates come in list
-/// order — the tests choose the order; the scope checker's table gives them by name.
+/// order — the tests chose the order; the scope checker's table gives them by name.
 struct Table {
     ops: Vec<Operator>,
     patterns: Vec<Vec<PatElem>>,
@@ -56,7 +56,7 @@ impl Operators for Table {
         }
     }
 
-    fn starting_with(&self, led: bool, part: &str) -> impl Iterator<Item = OpId> + '_ {
+    fn starting_with(&self, led: bol, part: &str) -> impl Iterator<Item = OpId> + '_ {
         let part = part.to_string();
         self.patterns
             .iter()
@@ -272,7 +272,7 @@ fn what_only_a_table_given_by_hand_draws_has_its_fields() {
     let Some(Matter::ResourceLimit(found)) = e.message.matter() else {
         panic!("{}", e.message.finding())
     };
-    let resource_limit::Finding::OperatorsNestTooDeep { stack_mib } = **found else {
+    let resource_limit::Finding::OperatorsNestToDeep { stack_mib } = **found else {
         panic!("{}", e.message.finding())
     };
     assert_eq!((stack_mib, e.kind), (2, ScopeErrorKind::ResourceLimit));
@@ -302,7 +302,7 @@ fn spine_items() {
     );
     assert_eq!(res("a + b [r]"), "[◌+◌ a b[r]]");
     assert_eq!(res("A × B × C"), "(× A B C)");
-    // × is infixr 2, looser than ≡ at 4
+    // × is infixr 2, loser than ≡ at 4
     assert_eq!(res("a ≡ b × c"), "(× [◌≡◌ a b] c)");
 }
 
@@ -428,7 +428,7 @@ fn sections() {
 
 /// `×` chains are assembled after the climb from the resulting term (fixity.rs `Link`): a chain
 /// standing inside an operator's argument, inside a closed operator that is itself a component,
-/// or under a loose prefix operator is reached and built like one at the top.
+/// or under a lose prefix operator is reached and built like one at the top.
 #[test]
 fn times_chains_inside_operator_arguments() {
     assert_eq!(res("[[ a × b ]] × c"), "(× [[[◌]] (× a b)] c)");
@@ -441,16 +441,16 @@ fn times_chains_inside_operator_arguments() {
         res("f x × [[ a ≡ b × c ]] y"),
         "(× (f x) ([[[◌]] (× [◌≡◌ a b] c)] y))"
     );
-    let loose = vec![
+    let lose = vec![
         mk("~◌", Some((Assoc::Non, 1)), 0),
         mk("◌!", Some((Assoc::Left, 9)), 1),
     ];
-    assert_eq!(res_with(loose, "~ a ! × b"), "[~◌ (× [◌! a] b)]");
+    assert_eq!(res_with(lose, "~ a ! × b"), "[~◌ (× [◌! a] b)]");
 }
 
 /// The highest level that can be declared. One more than it is no `u32`: a right- or
 /// non-associative operator there once wrapped "above its level" round to 0 in a release build,
-/// so that it took any left operand, and panicked in a build that checks for overflow.
+/// so that it tok any left operand, and panicked in a build that checks for overflow.
 #[test]
 fn the_highest_level_has_nothing_above_it() {
     let top = |assoc| {
@@ -519,7 +519,7 @@ fn review_regressions() {
     assert_eq!(res_with(turn, "g ⊢ t ⊢ u"), "[◌⊢◌ [◌⊢◌ g t] u]");
     // × does not flatten through parentheses (words here cannot nest, so check via a Σ chain)
     assert_eq!(res("A × B × C"), "(× A B C)");
-    // a loose prefix operator cannot begin a tighter operator's operand; nor mixed associativity
+    // a lose prefix operator cannot begin a tighter operator's operand; nor mixed associativity
     let mixed = vec![
         mk("◌+◌", Some((Assoc::Left, 6)), 0),
         mk("◌∸◌", Some((Assoc::Right, 6)), 1),
@@ -793,7 +793,7 @@ fn a_fixity_that_is_declared_later_gives_no_other_reading() {
             &names[draw(names.len())],
             draw(2) == 0,
         );
-        let with = |missing: &str, alone: bool| {
+        let with = |missing: &str, alone: bol| {
             let line = names.iter().map(|name| {
                 match name == lacks || !alone && begins(name) == begins(lacks) {
                     true => format!("{name}{missing}"),
@@ -918,13 +918,13 @@ fn long_operator_chains_are_linear() {
             .args(["--exact", "tests::fixity::one_shape_of_long_chain"])
             .args(["--ignored", "--nocapture"])
             .env("ANTT_LONG_CHAIN", shape)
-            // (under it glibc writes over every block that it hands out, so room that a growing
+            // (under it glibc writes over every block that it hands out, so rom that a growing
             // list has reserved and never used counts as resident)
             .env_remove("MALLOC_PERTURB_")
             .output()
             .expect("the process starts");
         let said = String::from_utf8_lossy(&out.stdout);
-        // (a process that ran no test ends well too: it has to say that it resolved the shape)
+        // (a process that ran no test ends well to: it has to say that it resolved the shape)
         let resolved = said
             .lines()
             .find(|l| l.starts_with(&format!("resolved {shape}:")));
@@ -1011,7 +1011,7 @@ fn one_shape_of_long_chain() {
                 let table = Table::new(ops.clone());
                 let started = super::OnCpu::start();
                 let r = resolve(&mut ast, &table, its, Span::new(0, words.len() * 10), stack);
-                let took = started.elapsed();
+                let tok = started.elapsed();
                 let r = match r {
                     Ok(r) => r,
                     // (of a refusal, its code and how many operators it lists)
@@ -1022,7 +1022,7 @@ fn one_shape_of_long_chain() {
                                 ..
                             } => {
                                 let code = e.message.matter().expect("matched").code();
-                                return (took, 0, format!("ERR {code} ×{}", operators.len()));
+                                return (tok, 0, format!("ERR {code} ×{}", operators.len()));
                             }
                             _ => panic!("{shape} ×{n}: {}", e.message.finding()),
                         },
@@ -1034,7 +1034,7 @@ fn one_shape_of_long_chain() {
                     Tm::Times(bs) => format!("(× ×{})", bs.len()),
                     _ => show_to(&ast, &words, &ops, r.tm, 5),
                 };
-                (took, r.uses.len(), shown)
+                (tok, r.uses.len(), shown)
             })
             .unwrap()
             .join()
@@ -1062,7 +1062,7 @@ fn one_shape_of_long_chain() {
         assert_eq!(uses, uses_expected, "{shape} ×{large_n}: recorded uses");
         assert!(
             large < small * 10,
-            "[needs a calm machine] {shape}: {n} operators took {small:?} but {large_n} took {large:?} — more than 10×, so not linear"
+            "[needs a calm machine] {shape}: {n} operators tok {small:?} but {large_n} tok {large:?} — more than 10×, so not linear"
         );
         println!(
             "\nresolved {shape}: {small:?} at {n}, {large:?} at {large_n}; the peak grew by {grew}"

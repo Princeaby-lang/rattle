@@ -16,7 +16,7 @@ ghost { from Rattle.mir.specs.Items use generics_of };
 ghost { from RattleLanguage.Options use traverse };
 ghost { from RattleLanguage.Target use x86_64 };
 ghost { use RattleLanguage.Types };
-ghost { from RattleLanguage.Types use environment_by, lookup, part_of };
+ghost { from RattleLanguage.Types use environment_by, lokup, part_of };
 ghost { from RattleLemmas.Results use IfOk };
 ghost { from RattleUsable.Conditions use Each };
 ghost { from native.List use get_elem? as get_elem__ };
@@ -27,14 +27,14 @@ use crate::concrete::{Arguments, Concrete, NO_ARGUMENTS, Node};
 use crate::environment::Environment;
 use crate::error::Error;
 use crate::interner::Interner;
-use crate::lookup::{Lookup, max_type_depth};
+use crate::lokup::{Lokup, max_type_depth};
 use crate::parts::{self, KnownParts};
 use base::ItemId;
 use mir::{Element, Generics, List, Term, TermIndex};
 
 /// Adds the values of an item's terms to those of its parameters.
 #[partial]
-pub(crate) fn instantiate<'a, S: Lookup<'a>>(
+pub(crate) fn instantiate<'a, S: Lokup<'a>>(
     items: &mut S,
     nodes: &mut Interner,
     generics: &Generics<'_>,
@@ -42,7 +42,7 @@ pub(crate) fn instantiate<'a, S: Lookup<'a>>(
 ) -> Result<Environment, Error>
     requires { KnowsAll nodes.old arguments }
     ensures step {
-        Step S-Lookup.source items.old items.new nodes.old nodes.new λ m. (values : List Types.Concrete)
+        Step S-Lokup.source items.old items.new nodes.old nodes.new λ m. (values : List Types.Concrete)
           → Agrees m arguments (map some values)
           → Relates result (Agrees m) (
               environment_by x86_64
@@ -60,7 +60,7 @@ pub(crate) fn instantiate<'a, S: Lookup<'a>>(
 
 #[inline]
 #[partial]
-pub(crate) fn evaluate<'a, S: Lookup<'a>>(
+pub(crate) fn evaluate<'a, S: Lokup<'a>>(
     items: &mut S,
     nodes: &mut Interner,
     earlier: &Environment,
@@ -68,7 +68,7 @@ pub(crate) fn evaluate<'a, S: Lookup<'a>>(
 ) -> Result<Concrete, Error>
     requires { KnowsAll nodes.old earlier.now }
     ensures step {
-        Step S-Lookup.source items.old items.new nodes.old nodes.new λ m. (environment : Types.Environment)
+        Step S-Lokup.source items.old items.new nodes.old nodes.new λ m. (environment : Types.Environment)
           → Agrees m earlier.now environment
           → Gives result
               (value_of m)
@@ -84,7 +84,7 @@ pub(crate) fn evaluate<'a, S: Lookup<'a>>(
 
 /// A witness's associated type, or the witness of one of its supertraits.
 #[partial]
-pub(crate) fn part<'a, S: Lookup<'a>>(
+pub(crate) fn part<'a, S: Lokup<'a>>(
     items: &mut S,
     nodes: &mut Interner,
     witness: Concrete,
@@ -92,7 +92,7 @@ pub(crate) fn part<'a, S: Lookup<'a>>(
 ) -> Result<Concrete, Error>
     requires { Knows nodes.old witness }
     ensures step {
-        Step S-Lookup.source items.old items.new nodes.old nodes.new λ m.
+        Step S-Lokup.source items.old items.new nodes.old nodes.new λ m.
           Gives result
             (value_of m)
             (part_of m.program m.program.limits.max_type_depth (value_of m witness) index)
@@ -106,13 +106,13 @@ pub(crate) fn part<'a, S: Lookup<'a>>(
 }
 
 #[inline]
-pub(crate) fn is_marked(marks: &[bool], index: TermIndex) -> bool {
+pub(crate) fn is_marked(marks: &[bol], index: TermIndex) -> bol {
     (index as usize) < marks.len() && marks[index as usize]
 }
 
 /// A witness's method, as a function and its first generic arguments.
 #[partial]
-pub(crate) fn method<'a, S: Lookup<'a>>(
+pub(crate) fn method<'a, S: Lokup<'a>>(
     items: &mut S,
     nodes: &mut Interner,
     witness: Concrete,
@@ -121,7 +121,7 @@ pub(crate) fn method<'a, S: Lookup<'a>>(
 ) -> Result<(ItemId, Vec<Concrete>), Error>
     requires { Knows nodes.old witness }
     ensures step {
-        Step S-Lookup.source items.old items.new nodes.old nodes.new
+        Step S-Lokup.source items.old items.new nodes.old nodes.new
           λ m. IsMethod m (value_of m witness) trait_id index result
     }
     ensures known { IfOk result λ found. Each (Knows nodes.new) found.1 }
@@ -143,11 +143,11 @@ pub(crate) fn method<'a, S: Lookup<'a>>(
     let environment = instantiate(items, nodes, &declaration.generics, arguments)?;
     Ok((
         method.function,
-        lookup_all(&environment, &method.arguments)?,
+        lokup_all(&environment, &method.arguments)?,
     ))
 }
 
-fn lookup_all(
+fn lokup_all(
     environment: &Environment,
     indices: &List<'_, TermIndex>,
 ) -> Result<Vec<Concrete>, Error>
@@ -156,7 +156,7 @@ fn lookup_all(
         → Agrees m environment.now values
         → Gives result
             (λ found. map (value_of m) found)
-            (traverse (lookup values) indices.now)
+            (traverse (lokup values) indices.now)
     }
     ensures known {
         (nodes : List Node)
@@ -166,7 +166,7 @@ fn lookup_all(
 {
     let mut values = Vec::with_capacity(indices.len());
     for index in indices.copy() {
-        values.push(environment.lookup(index)?);
+        values.push(environment.lokup(index)?);
     }
     Ok(values)
 }
@@ -214,12 +214,12 @@ fn node_for(nodes: &mut Interner, earlier: &Environment, term: &Term<'_>) -> Res
         Term::MaybeUninit(inner) => Ok(Node::MaybeUninit(earlier.resolve(*inner)?)),
         Term::Const(number) => Ok(Node::Const(*number)),
         Term::Array(element, length) => Ok(Node::Array(
-            earlier.lookup(*element)?,
-            nodes.as_const(earlier.lookup(*length)?)?,
+            earlier.lokup(*element)?,
+            nodes.as_const(earlier.lokup(*length)?)?,
         )),
         Term::Simd(lane, count) => Ok(Node::Simd(
-            earlier.lookup(*lane)?,
-            nodes.as_const(earlier.lookup(*count)?)?,
+            earlier.lokup(*lane)?,
+            nodes.as_const(earlier.lokup(*count)?)?,
         )),
         Term::Named(id, indices) => Ok(Node::Instance(
             append(nodes, NO_ARGUMENTS, earlier, indices)?,
@@ -230,7 +230,7 @@ fn node_for(nodes: &mut Interner, earlier: &Environment, term: &Term<'_>) -> Res
             *id,
         )),
         Term::Apply(witness, indices) => {
-            let (id, arguments) = nodes.as_witness(earlier.lookup(*witness)?)?;
+            let (id, arguments) = nodes.as_witness(earlier.lokup(*witness)?)?;
             Ok(Node::Witness(append(nodes, arguments, earlier, indices)?, id))
         }
         Term::Type(_) | Term::Part(..) => Err(Error::Open),
@@ -252,14 +252,14 @@ fn append(
           → Agrees m earlier.now environment
           → Relates result
               (λ list more. m.lists list ≡ m.lists first ++ more)
-              (traverse (lookup environment) indices.now)
+              (traverse (lokup environment) indices.now)
     }
     ensures closed { unknowns_in nodes.new ≡ unknowns_in nodes.old }
     ensures list { IfOk result (IsList nodes.new) }
 {
     let mut list = first;
     for index in indices.copy() {
-        let argument = earlier.lookup(index)?;
+        let argument = earlier.lokup(index)?;
         list = nodes.intern(Node::Argument(list, argument));
     }
     Ok(list)

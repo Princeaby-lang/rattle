@@ -48,12 +48,12 @@ from Rattle.walk_theory.specs.Lemmas.Walks use All-split
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
 from RattleLemmas.Words use truncate
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use dec_lt
 from native.Nat use add-mod_right, mod-add-mod, mod-eq-sub-mod, mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, Option as Maybe, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -61,7 +61,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 -- the two sizes of a division give one word
 abbrev pub SameOver : Walk → DivOp → Size → Size → Operand → Operand → Type 0
 SameOver w op s s' a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Both a b fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -72,7 +72,7 @@ reads_over : (w : Walk) (op : DivOp) (s s' : Size) (lhs rhs a b : Operand)
     → ReadAt (out_of w) (values_of w) s lhs a
     → ReadAt (out_of w) (values_of w) s rhs b
     → SameOver w op s s' a b
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → Both lhs rhs fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
     → (v : ℕ) → inst_word (Inst.Div op s no_reg lhs rhs) area ρ' m ≡ some v
@@ -97,7 +97,7 @@ told_over fs op s a b (Operand.Reg d) says area ρ ρ' ε m under =
 
 -- a row of a division: its value is in scope, and holds what the division gives
 pub row-over :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (op : DivOp) (s : Size) (a b value : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (op : DivOp) (s : Size) (a b value : Operand)
     → ToldAt fs sc w
     → Finds (dom_of w) (table_of w) (Key.Divided op s a b) w.block (Option.some value)
     → Has sc value
@@ -135,7 +135,7 @@ Valued-read w w' dest op s s' lhs rhs a b r ra rb same h =
 -- what the low bits of both operands are, by their words
 abbrev pub LowsKnown : Walk → Size → Operand → Operand → Known → Known → Type 0
 LowsKnown w s a b ka kb =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Both a b fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -238,7 +238,7 @@ pub Valued-rest_of_row :
     → Valued w₁ w₂ dest (Both a whole) (word_of (On s BinOp.Sub a whole)) r
     → Valued w w₂ dest (Both a b) (inst_word (Inst.Div op s no_reg a b)) r
 Valued-rest_of_row w w₁ w₂ dest op by s a b q whole r leaves finds v₁ v₂ =
-    let P = λ (fs : List Fact) (sc : ℕ → Bool). Has sc a × Has sc b × Has sc q in
+    let P = λ (fs : List Fact) (sc : ℕ → Bol). Has sc a × Has sc b × Has sc q in
     Valued-by w w₂ dest P (Both a b)
       (word_of λ ρ. at s BinOp.Sub (operand ρ a) (On s BinOp.Mul q b ρ))
       (inst_word (Inst.Div op s no_reg a b)) r
@@ -301,7 +301,7 @@ Valued-div_row w w₁ w₃ w₄ dest op s a b o r k h e ok₄ noted bound =
     record {
       ok = ok₄;
       stepped = Stepped-then w w₁ w₄ s₁ s₂₄;
-      indexes = rw noted.1 (rw e.pushed.regs e.room);
+      indexes = rw noted.1 (rw e.pushed.regs e.rom);
       gave = λ whole fs sc told op₀ pre.
           let whole₃ = s₄.whole whole in
           let whole₂ = s₃.whole whole₃ in
@@ -355,7 +355,7 @@ unfolding compare
 size_cases Size.S32 x y = refl
 size_cases Size.S64 x y = refl
 
-arms : (s : Size) (x y : ℕ) (c : Bool)
+arms : (s : Size) (x y : ℕ) (c : Bol)
     → low s (cond c (at s BinOp.Sub x y) x)
       ≡ cond c ((low s x + (P s - low s y)) % P s) (low s x) % P s
 arms s x y true = ap (low s) (sub_is s x y ∙ sym (mod-add-mod x (P s) (P s - low s y)))

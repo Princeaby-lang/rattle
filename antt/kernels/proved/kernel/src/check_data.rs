@@ -6,7 +6,7 @@ use crate::prelude::*;
 use crate::scope::*;
 use crate::{check_cube, data, decl, kan, level};
 
-fn same_labels(a: T, b: T) -> bool {
+fn same_labels(a: T, b: T) -> bol {
     let mut i = 0;
     while i < len(a) && aux(kid(a, i)) == aux(kid(b, i)) {
         i += 1;

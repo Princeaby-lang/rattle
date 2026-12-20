@@ -18,8 +18,8 @@ use crate::table::Table;
 use flat_ir::*;
 use limits::{EXACT_SWEEPING_ROUNDS, MAX_FLAT_LIVE_WORDS, SWEEPING_ROUNDS};
 
-/// Says whether the loops' rows have stopped growing.
-pub(super) fn settle(s: &mut Sweeper, b: &Builder) -> bool
+/// Says whether the lops' rows have stopped growing.
+pub(super) fn settle(s: &mut Sweeper, b: &Builder) -> bol
     requires rows { HasFirstRow s.old }
     requires ready { IsReady b.now s.old }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
@@ -29,7 +29,7 @@ pub(super) fn settle(s: &mut Sweeper, b: &Builder) -> bool
         → (most : ℕ → Row) × AreSettled (program_of b.now) (fixed_of b.now) (tables s.new).rows most
     }
 {
-    // A variable gets through one more loop in each round.
+    // A variable gets through one more lop in each round.
     let mut left = b
         .position()
         .saturating_mul(SWEEPING_ROUNDS)
@@ -60,7 +60,7 @@ pub(super) fn settle(s: &mut Sweeper, b: &Builder) -> bool
     false
 }
 
-/// Adds the row of each loop to those of the loops inside it, which is all that they can still gain. A
+/// Adds the row of each lop to those of the lops inside it, which is all that they can still gain. A
 /// variable may then count as live for longer than it is.
 fn widen(s: &mut Sweeper, b: &Builder)
     requires rows { HasFirstRow s.old }
@@ -71,22 +71,22 @@ fn widen(s: &mut Sweeper, b: &Builder)
     let mut outer = Table::new();
     for position in 1..b.position() {
         let op = b.op(position);
-        if op.kind == Kind::Loop {
+        if op.kind == Kind::Lop {
             if !outer.is_empty() && s.live.size() <= MAX_FLAT_LIVE_WORDS {
                 follow(s, outer.item(outer.len() - 1), false);
                 follow(s, op.c, true);
                 save(s, op.c);
             }
             outer.push(op.c);
-        } else if op.kind == Kind::EndLoop {
+        } else if op.kind == Kind::EndLop {
             outer.pop();
         }
     }
 }
 
-/// Finds the variables that are live at each label, and says whether no loop gained one. It stops if the rows
+/// Finds the variables that are live at each label, and says whether no lop gained one. It stops if the rows
 /// don't fit.
-pub(super) fn pass(s: &mut Sweeper, b: &Builder) -> bool
+pub(super) fn pass(s: &mut Sweeper, b: &Builder) -> bol
     requires rows { HasFirstRow s.old }
     requires ready { IsReady b.now s.old }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
@@ -105,17 +105,17 @@ pub(super) fn pass(s: &mut Sweeper, b: &Builder) -> bool
         }
         let op = b.op(b.position() - later);
         has_changed |= visit(s, b, op);
-        if op.kind == Kind::EndLoop {
+        if op.kind == Kind::EndLop {
             depth += 1;
         }
     }
-    // With one loop, one pass is enough.
+    // With one lop, one pass is enough.
     !has_changed || depth == 1
 }
 
-/// Says whether a loop's row has changed.
+/// Says whether a lop's row has changed.
 #[inline(always)]
-pub(super) fn visit(s: &mut Sweeper, b: &Builder, op: Op) -> bool
+pub(super) fn visit(s: &mut Sweeper, b: &Builder, op: Op) -> bol
     requires rows { HasFirstRow s.old }
     requires met { IsMet b.now s.old op }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
@@ -130,7 +130,7 @@ pub(super) fn visit(s: &mut Sweeper, b: &Builder, op: Op) -> bool
             }
         }
         Kind::Label => save(s, op.c),
-        Kind::Loop => return replace(s, op.c),
+        Kind::Lop => return replace(s, op.c),
         Kind::Jump | Kind::Branch => follow(s, op.c, op.kind == Kind::Branch),
         Kind::Return | Kind::Unreachable => forget(s),
         Kind::Call if op.x == FOR_GOOD => forget(s),
@@ -140,7 +140,7 @@ pub(super) fn visit(s: &mut Sweeper, b: &Builder, op: Op) -> bool
 }
 
 #[inline(always)]
-pub(super) fn mark(s: &mut Sweeper, number: u32, is_live: bool) -> bool
+pub(super) fn mark(s: &mut Sweeper, number: u32, is_live: bol) -> bol
     requires rows { HasFirstRow s.old }
     requires bit { HasBit (sizes_of s.old) number }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
@@ -165,7 +165,7 @@ pub(super) fn save(s: &mut Sweeper, label: Label)
 }
 
 /// The same. It says whether the row has changed.
-fn replace(s: &mut Sweeper, label: Label) -> bool
+fn replace(s: &mut Sweeper, label: Label) -> bol
     requires rows { HasFirstRow s.old }
     requires row { HasRow (sizes_of s.old) label }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
@@ -179,7 +179,7 @@ fn replace(s: &mut Sweeper, label: Label) -> bool
 }
 
 #[inline(always)]
-pub(super) fn follow(s: &mut Sweeper, label: Label, goes_on: bool)
+pub(super) fn follow(s: &mut Sweeper, label: Label, goes_on: bol)
     requires rows { HasFirstRow s.old }
     requires row { HasRow (sizes_of s.old) label }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }

@@ -57,7 +57,7 @@ twice n = (plus n n ∷ (plus n (suc n) ∷ (plus (suc n) n ∷ (plus (suc n) (s
 
 -- (e) the copies stand under a pattern-matching λ whose PATTERN binds what the call mentions. For a
 -- declared record the converter writes one binder for the whole pattern, 'λ r. …', and spells the
--- pattern's variables '(r .fst)', '(r .snd)', under a constructor ('suc') too: the call mentions r
+-- pattern's variables '(r .fst)', '(r .snd)', under a constructor ('suc') to: the call mentions r
 -- through them and must stay under the λ (lifted, antt says "r is not in scope")
 ap : (Σ′ ℕ (λ _ → ℕ) → ℕ) → Σ′ ℕ (λ _ → ℕ) → ℕ
 ap f t = f t

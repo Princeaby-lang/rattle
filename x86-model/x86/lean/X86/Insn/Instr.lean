@@ -47,7 +47,7 @@ open Insn Sem
 
 /-- The instruction may run where ENDBR is awaited. Each mode has its own ENDBR. Breakpoints may
 replace its first byte, and an enclave may be resumed without it. SDM 1 18.3.4, 3D 41.2. -/
-def Instr.isBranchTarget (r : Regs) : Instr → Bool
+def Instr.isBranchTarget (r : Regs) : Instr → Bol
   | .cet .endbr64 => r.in64BitMode
   | .cet .endbr32 => !r.in64BitMode
   | .far .int3 | .far .int1 => true

@@ -6,7 +6,7 @@ mod Walk {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.check_rename.crate.needs {𝓁} as goal
 from Rattle.check_rename.specs.Lemmas.Commons use
-    Paired-havoc, Took-none, no_pairs-fresh, test_added
+    Paired-havoc, Tok-none, no_pairs-fresh, test_added
 from Rattle.check_rename.specs.Lemmas.Ending use
     Branch-by, Casing-step, Ended-jump, Ended-return, Ended-stuck, Switch-by, cases_done,
     cases_next, other_edge
@@ -17,23 +17,23 @@ from Rattle.check_rename.specs.Lemmas.Lines use
     paired_none
 from Rattle.check_rename.specs.Lemmas.Passing use PassedRow
 from Rattle.check_rename.specs.Lemmas.Tracking use
-    List-read, List-wrote, Reading-begins, Reading-step, Skipping-begins, Skipping-step, Took-by,
+    List-read, List-wrote, Reading-begins, Reading-step, Skipping-begins, Skipping-step, Tok-by,
     Writing-begins, Writing-step, calls_by, free_Move, free_nop, free_other, ids_next, ids_whole,
     out_Both, out_none, rows_next, rows_whole, sources_next, targets_next
 from Rattle.check_rename.specs.Tracks use Ahead, is_call
 from Rattle.equation_func.specs.Lemmas.Steps use not_taken
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Tags.Inst use the_type
 from Rattle.mid.specs.TheConstants use INSTS, LISTS
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Inst, Term
 from Rattle.std_lemmas.specs.Tagged use tag_of
-from RattleLemmas.Proofs.Tests use lt_of_ltb, not_listed
+from RattleLemmas.Profs.Tests use lt_of_ltb, not_listed
 from RattleLemmas.Tests use OneOf
 from native.List use get_or, length, set
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -63,20 +63,20 @@ walk-body-returns known =
             refl refl refl refl refl,
           refl))
 
-pub walk-cases-loop-k-preserved : goal.walk-cases-loop-k-preserved-goal
-walk-cases-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-cases-lop-k-preserved : goal.walk-cases-lop-k-preserved-goal
+walk-cases-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.source.now.cases (known.args.run.first + known.loop-k.k)
+            bridge.element_is known.args.source.now.cases (known.args.run.first + known.lop-k.k)
               known.element-source-cases.value (record { key = 0; to = record { id = 0 } })
               known.element-source-cases.is) in
           let same_1 = sym (
-            bridge.element_is known.args.target.now.cases (known.args.run2.first + known.loop-k.k)
+            bridge.element_is known.args.target.now.cases (known.args.run2.first + known.lop-k.k)
               known.element-target-cases.value (record { key = 0; to = record { id = 0 } })
               known.element-target-cases.is) in
           let f = known.args.source.now in
@@ -88,12 +88,12 @@ walk-cases-loop-k-preserved known =
           let g_len : length g.cases ≡ LISTS = grind_qf in
           bridge.but known.element-source-cases.value (
             simp (same_0, same_1)
-              ((Casing-step _ _ _ _ _ _ _ _ _ known.loop-k.k _ _ _ omega
+              ((Casing-step _ _ _ _ _ _ _ _ _ known.lop-k.k _ _ _ omega
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-source-cases.value k-holds)).0
                       ).0
-                    (cases_next f known.args.run known.loop-k.k _ omega (omega (ok, f_len)))
-                    (cases_next g known.args.run2 known.loop-k.k _ (omega ok) (omega (ok, g_len)))
+                    (cases_next f known.args.run known.lop-k.k _ omega (omega (ok, f_len)))
+                    (cases_next g known.args.run2 known.lop-k.k _ (omega ok) (omega (ok, g_len)))
                     refl refl refl refl refl
                     ((simp (same_0, same_1) at
                       (bridge.beside known.element-source-cases.value known.edge.ensures.value)).0),
@@ -106,10 +106,10 @@ walk-cases-loop-k-preserved known =
 
 pub walk-cases-returns : goal.walk-cases-returns-goal
 walk-cases-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let ok = ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).1 in
-    let at_end : known.loop-k.k ≡ known.args.run.len =
+    let at_end : known.lop-k.k ≡ known.args.run.len =
       omega (((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).0.bound) in
     bridge.but known.args.st.new (
       simp known.end-st
@@ -130,7 +130,7 @@ walk-common-returns known = elim known.match-a.branch [
       simp way.value-is
         (rw (way.in-Havoc.is, way.in-Havoc-b.is) ((_,
                 Paired-havoc way.in-Havoc.dst way.in-Havoc-b.dst,
-                Took-none _ _ way.in-Havoc.dst way.in-Havoc-b.dst way.write.ensures.value),
+                Tok-none _ _ way.in-Havoc.dst way.in-Havoc-b.dst way.write.ensures.value),
               refl, refl),
           refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inl way)))))))) ↦ grind usual
@@ -196,17 +196,17 @@ walk-enter-returns known =
       (omega (fewer, known.havocs-all.ensures.value)) known.write_all.ensures.value
       known.pass_havocs.ensures.value
 
-pub walk-lines-loop-x-preserved : goal.walk-lines-loop-x-preserved-goal
-walk-lines-loop-x-preserved known =
-    let more : (known.loop-x.x < known.args.x_end) × (known.loop-x.y < known.args.y_end) =
+pub walk-lines-lop-x-preserved : goal.walk-lines-lop-x-preserved-goal
+walk-lines-lop-x-preserved known =
+    let more : (known.lop-x.x < known.args.x_end) × (known.lop-x.y < known.args.y_end) =
       (known.if-x-x_end.is, lt_of_ltb _ _ grind_qf) in
     let t = more in
     let pair =
-      lining_pair _ _ _ _ _ _ _ _ _ _ _ known.loop-x.invariant.0 t.0 t.1 known.loop-x.invariant.1
-        known.loop-x.invariant.2 known.paired.ensures.value in
+      lining_pair _ _ _ _ _ _ _ _ _ _ _ known.lop-x.invariant.0 t.0 t.1 known.lop-x.invariant.1
+        known.lop-x.invariant.2 known.paired.ensures.value in
     let one = lining_before _ _ _ _ _ _ _ _ _ _ _ _ pair known.skip-x-then-is_sound.ensures.value in
     let two = lining_after _ _ _ _ _ _ _ _ _ _ _ _ one known.skip-y-then-is_sound.ensures.value in
-    (two, known.loop-x.invariant.1, known.loop-x.invariant.2)
+    (two, known.lop-x.invariant.1, known.lop-x.invariant.2)
 
 pub walk-lines-returns : goal.walk-lines-returns-goal
 walk-lines-returns known =
@@ -221,11 +221,11 @@ walk-lines-returns known =
         ((simp known.end-st at (bridge.beside known.args.st.new known.skip-y.ensures.value)).0) in
     let whole =
       Lining-then _ _ _ _ _ _ _ _ _ _ _ _ _ two
-        ((simp known.end-st at (bridge.beside known.args.st.new known.loop-x.invariant.0)).0) in
+        ((simp known.end-st at (bridge.beside known.args.st.new known.lop-x.invariant.0)).0) in
     bridge.but known.args.st.new (
       simp known.end-st
         (let none : (known.after-if-x-x_end-2).value ≡ false
-                → (known.args.x_end ≤ known.loop-x.x) × (known.args.y_end ≤ known.loop-x.y) =
+                → (known.args.x_end ≤ known.lop-x.x) × (known.args.y_end ≤ known.lop-x.y) =
               λ e. grind_qf in
             lining_ends _ _ _ _ _ _ _ _ _ _ _ _ whole none refl refl refl refl refl,
           refl))
@@ -352,30 +352,30 @@ walk-paired-returns known =
                 at known.take.ensures.value),
           refl))
 
-pub walk-pass_havocs-loop-k-preserved : goal.walk-pass_havocs-loop-k-preserved-goal
-walk-pass_havocs-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) (grind usual) (record {
+pub walk-pass_havocs-lop-k-preserved : goal.walk-pass_havocs-lop-k-preserved-goal
+walk-pass_havocs-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.target.now.insts (known.args.rows.first + known.loop-k.k)
+            bridge.element_is known.args.target.now.insts (known.args.rows.first + known.lop-k.k)
               known.element-target-insts.value mid-types.Nop known.element-target-insts.is) in
           let g = known.args.target.now in
           let long : length g.insts ≡ INSTS = grind usual in
-          let i = get_or g.insts (known.args.rows.first + known.loop-k.k) Inst.Nop in
+          let i = get_or g.insts (known.args.rows.first + known.lop-k.k) Inst.Nop in
           let ok =
             ((simp same_0 at (bridge.beside known.element-target-insts.value k-holds)).0
             ).0.stepped.ok in
           let passed : PassedRow
               (record known.args.st.old {
                 before = known.args.st.old.before;
-                after = known.loop-k.st-after;
+                after = known.lop-k.st-after;
                 locals = known.args.st.old.locals;
                 needs = known.args.st.old.needs;
-                differ = known.loop-k.st-differ;
+                differ = known.lop-k.st-differ;
                 block = known.args.st.old.block;
                 taken = known.args.st.old.taken;
               })
@@ -387,7 +387,7 @@ walk-pass_havocs-loop-k-preserved known =
             grind usual in
           bridge.but known.element-target-insts.value (
             simp same_0
-              ((Havocking-step _ _ _ _ _ _ known.loop-k.k _ omega
+              ((Havocking-step _ _ _ _ _ _ known.lop-k.k _ omega
                     (omega (long,
                       ((simp same_0 at (bridge.beside known.element-target-insts.value k-holds)).0
                         ).1))
@@ -398,29 +398,29 @@ walk-pass_havocs-loop-k-preserved known =
                 refl));
     })
 
-pub walk-read_all-loop-k-init : goal.walk-read_all-loop-k-init-goal
-walk-read_all-loop-k-init known = record {
+pub walk-read_all-lop-k-init : goal.walk-read_all-lop-k-init-goal
+walk-read_all-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
       (Reading-begins _ _ _ _ known.requires, known.same_runs.ensures.value (not_taken _ grind_qf));
 }
 
-pub walk-read_all-loop-k-preserved : goal.walk-read_all-loop-k-preserved-goal
-walk-read_all-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-read_all-lop-k-preserved : goal.walk-read_all-lop-k-preserved-goal
+walk-read_all-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.source.now.operands (known.args.run.first + known.loop-k.k)
+            bridge.element_is known.args.source.now.operands (known.args.run.first + known.lop-k.k)
               known.element-source-operands.value (mid-types.Reg (record { id = 0 }))
               known.element-source-operands.is) in
           let same_1 = sym (
             bridge.element_is known.args.target.now.operands
-              (known.args.run2.first + known.loop-k.k) known.element-target-operands.value
+              (known.args.run2.first + known.lop-k.k) known.element-target-operands.value
               (mid-types.Reg (record { id = 0 })) known.element-target-operands.is) in
           let f = known.args.source.now in
           let g = known.args.target.now in
@@ -432,9 +432,9 @@ walk-read_all-loop-k-preserved known =
           let g_len : length g.operands ≡ LISTS = grind_qf in
           bridge.but known.element-source-operands.value (
             simp (same_0, same_1)
-              ((Reading-step _ _ _ _ _ _ known.loop-k.k _ _ omega
-                    (rows_next f.operands known.args.run known.loop-k.k _ omega (omega (ok, f_len)))
-                    (rows_next g.operands known.args.run2 known.loop-k.k _ (omega ok)
+              ((Reading-step _ _ _ _ _ _ known.lop-k.k _ _ omega
+                    (rows_next f.operands known.args.run known.lop-k.k _ omega (omega (ok, f_len)))
+                    (rows_next g.operands known.args.run2 known.lop-k.k _ (omega ok)
                       (omega (ok, g_len)))
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-source-operands.value k-holds)).0
@@ -448,10 +448,10 @@ walk-read_all-loop-k-preserved known =
 
 pub walk-read_all-returns : goal.walk-read_all-returns-goal
 walk-read_all-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let ok = ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).1 in
-    let at_end : known.loop-k.k ≡ known.args.run.len =
+    let at_end : known.lop-k.k ≡ known.args.run.len =
       omega (((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).0.bound) in
     bridge.but known.args.st.new (
       simp known.end-st
@@ -463,14 +463,14 @@ walk-read_all-returns known =
 
 pub walk-read_one-returns : goal.walk-read_one-returns-goal
 walk-read_one-returns known =
-    Took-by known.args.st.old _ _ _ 1 refl refl refl refl known.requires refl
+    Tok-by known.args.st.old _ _ _ 1 refl refl refl refl known.requires refl
       (Reading-step _ _ _ _ _ _ 0 _ _ omega refl refl (Reading-begins _ _ _ _ known.requires)
         known.read.ensures.value)
       (λ h. absurd omega) _ (out_Both _ _ _ _ _ refl known.write.ensures.value)
 
 pub walk-read_pair-returns : goal.walk-read_pair-returns-goal
 walk-read_pair-returns known =
-    Took-by known.args.st.old _ _ _ 2 refl refl refl refl known.requires refl
+    Tok-by known.args.st.old _ _ _ 2 refl refl refl refl known.requires refl
       (Reading-step _ _ _ _ _ _ 1 _ _ omega refl refl
         (Reading-step _ _ _ _ _ _ 0 _ _ omega refl refl (Reading-begins _ _ _ _ known.requires)
           known.read.ensures.value)
@@ -480,7 +480,7 @@ walk-read_pair-returns known =
 
 pub walk-read_store-returns : goal.walk-read_store-returns-goal
 walk-read_store-returns known =
-    Took-by known.args.st.old _ _ _ 3 refl refl refl refl known.requires refl
+    Tok-by known.args.st.old _ _ _ 3 refl refl refl refl known.requires refl
       (Reading-step _ _ _ _ _ _ 2 _ _ omega refl refl
         (Reading-step _ _ _ _ _ _ 1 _ _ omega refl refl
           (Reading-step _ _ _ _ _ _ 0 _ _ omega refl refl (Reading-begins _ _ _ _ known.requires)
@@ -492,27 +492,27 @@ walk-read_store-returns known =
 
 pub walk-read_two-returns : goal.walk-read_two-returns-goal
 walk-read_two-returns known =
-    Took-by known.args.st.old _ _ _ 2 refl refl refl refl known.requires refl
+    Tok-by known.args.st.old _ _ _ 2 refl refl refl refl known.requires refl
       (Reading-step _ _ _ _ _ _ 1 _ _ omega refl refl
         (Reading-step _ _ _ _ _ _ 0 _ _ omega refl refl (Reading-begins _ _ _ _ known.requires)
           known.read.ensures.value)
         known.read-2.ensures.value)
       (λ h. absurd omega) _ (out_Both _ _ _ _ _ refl known.write.ensures.value)
 
-pub walk-skip-loop-row-init : goal.walk-skip-loop-row-init-goal
-walk-skip-loop-row-init known = Skipping-begins _ _ _ _ known.requires.0 known.requires.1
+pub walk-skip-lop-row-init : goal.walk-skip-lop-row-init-goal
+walk-skip-lop-row-init known = Skipping-begins _ _ _ _ known.requires.0 known.requires.1
 
-pub walk-skip-loop-row-preserved : goal.walk-skip-loop-row-preserved-goal
-walk-skip-loop-row-preserved known =
+pub walk-skip-lop-row-preserved : goal.walk-skip-lop-row-preserved-goal
+walk-skip-lop-row-preserved known =
     let same_0 = sym (
-      bridge.element_is known.args.f.now.insts known.loop-row.row known.element-f-insts.value
+      bridge.element_is known.args.f.now.insts known.lop-row.row known.element-f-insts.value
         mid-types.Nop known.element-f-insts.is) in
     let f = known.args.f.now in
     let long : length f.insts ≡ INSTS = grind_qf in
     bridge.but known.element-f-insts.value (
       simp (same_0, known.row.is)
-        (Skipping-step _ _ _ _ _ _ known.loop-row.row _ _ _ omega (omega (long, known.requires.2))
-            refl known.loop-row.invariant
+        (Skipping-step _ _ _ _ _ _ known.lop-row.row _ _ _ omega (omega (long, known.requires.2))
+            refl known.lop-row.invariant
             ((simp (same_0, known.row.is) at
               (bridge.beside known.element-f-insts.value known.step_if_unpaired.ensures.value)).0)
             known.if-step_if_unpaired.is,
@@ -535,36 +535,36 @@ walk-step_if_unpaired-returns known = elim known.match-inst.branch [
         (free_other known.args.side.old known.args.inst.now known.requires, refl))
 ]
 
-pub walk-take-loop-k-init : goal.walk-take-loop-k-init-goal
-walk-take-loop-k-init known = record {
+pub walk-take-lop-k-init : goal.walk-take-lop-k-init-goal
+walk-take-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = Reading-begins _ _ _ _ known.requires.0;
 }
 
-pub walk-take-loop-k-preserved : goal.walk-take-loop-k-preserved-goal
-walk-take-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-take-lop-k-preserved : goal.walk-take-lop-k-preserved-goal
+walk-take-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.p.now.reads known.loop-k.k known.element-p-reads.value
+            bridge.element_is known.args.p.now.reads known.lop-k.k known.element-p-reads.value
               (record {
                 source = mid-types.Reg (record { id = 0 });
                 target = mid-types.Reg (record { id = 0 });
               })
               known.element-p-reads.is) in
           let p = known.args.p.now in
-          let room : p.nreads ≤ length p.reads = omega (known.requires.1.0, known.requires.1.1) in
-          let less = known.loop-k-test.is in
+          let rom : p.nreads ≤ length p.reads = omega (known.requires.1.0, known.requires.1.1) in
+          let less = known.lop-k-test.is in
           bridge.but known.element-p-reads.value (
             simp same_0
-              (Reading-step _ _ _ _ _ _ known.loop-k.k _ _ less
-                  (sources_next p known.loop-k.k _ less room)
-                  (targets_next p known.loop-k.k _ less room)
+              (Reading-step _ _ _ _ _ _ known.lop-k.k _ _ less
+                  (sources_next p known.lop-k.k _ less rom)
+                  (targets_next p known.lop-k.k _ less rom)
                   ((simp same_0 at (bridge.beside known.element-p-reads.value k-holds)).0)
                   ((simp same_0 at
                     (bridge.beside known.element-p-reads.value known.read.ensures.value)).0),
@@ -574,25 +574,25 @@ walk-take-loop-k-preserved known =
 pub walk-take-returns : goal.walk-take-returns-goal
 walk-take-returns known = elim known.after-match-write.branch [
   | inl way ↦
-      let k-loop = known.loop-k.invariant in
-      let k-holds = k-loop.holds in
-      let k-starts = k-loop.starts in
-      let k-stays = k-loop.stays in
-      Took-by known.args.st.old _ _ known.args.p.now known.loop-k.k refl refl refl refl
+      let k-lop = known.lop-k.invariant in
+      let k-holds = k-lop.holds in
+      let k-starts = k-lop.starts in
+      let k-stays = k-lop.stays in
+      Tok-by known.args.st.old _ _ known.args.p.now known.lop-k.k refl refl refl refl
         known.requires.0 refl k-holds (λ h. absurd (omega h)) _
         (out_Both _ _ known.args.p.now.write _ _ way.in-Both.is way.write.ensures.value)
   | inr way ↦
-      let k-loop = known.loop-k.invariant in
-      let k-holds = k-loop.holds in
-      let k-starts = k-loop.starts in
-      let k-stays = k-loop.stays in
+      let k-lop = known.lop-k.invariant in
+      let k-holds = k-lop.holds in
+      let k-starts = k-lop.starts in
+      let k-stays = k-lop.stays in
       bridge.but known.args.st.new (
         simp way.end-st
-          (Took-by known.args.st.old _ _ known.args.p.now known.loop-k.k refl refl refl refl
+          (Tok-by known.args.st.old _ _ known.args.p.now known.lop-k.k refl refl refl refl
               known.requires.0 refl
               ((simp way.end-st at (bridge.beside known.args.st.new k-holds)).0)
               (λ h. absurd (omega h)) _
-              (out_none known.loop-k.st known.args.p.now.write
+              (out_none known.lop-k.st known.args.p.now.write
                 ((simp way.end-st at (bridge.beside known.args.st.new k-holds)).0).stepped.ok
                 way.in-Nothing.is),
             refl))
@@ -630,28 +630,28 @@ walk-walk-returns known =
             known.is_sound.ensures.value,
           refl))
 
-pub walk-write_all-loop-k-init : goal.walk-write_all-loop-k-init-goal
-walk-write_all-loop-k-init known = record {
+pub walk-write_all-lop-k-init : goal.walk-write_all-lop-k-init-goal
+walk-write_all-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
       (Writing-begins _ _ _ _ known.requires, known.same_runs.ensures.value (not_taken _ grind_qf));
 }
 
-pub walk-write_all-loop-k-preserved : goal.walk-write_all-loop-k-preserved-goal
-walk-write_all-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub walk-write_all-lop-k-preserved : goal.walk-write_all-lop-k-preserved-goal
+walk-write_all-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.source.now.results (known.args.run.first + known.loop-k.k)
+            bridge.element_is known.args.source.now.results (known.args.run.first + known.lop-k.k)
               known.element-source-results.value (record { id = 0 })
               known.element-source-results.is) in
           let same_1 = sym (
-            bridge.element_is known.args.target.now.results (known.args.run2.first + known.loop-k.k)
+            bridge.element_is known.args.target.now.results (known.args.run2.first + known.lop-k.k)
               known.element-target-results.value (record { id = 0 })
               known.element-target-results.is) in
           let f = known.args.source.now in
@@ -663,9 +663,9 @@ walk-write_all-loop-k-preserved known =
           let g_len : length g.results ≡ LISTS = grind_qf in
           bridge.but known.element-source-results.value (
             simp (same_0, same_1)
-              ((Writing-step _ _ _ _ _ _ known.loop-k.k _ _ omega
-                    (ids_next f.results known.args.run known.loop-k.k _ omega (omega (ok, f_len)))
-                    (ids_next g.results known.args.run2 known.loop-k.k _ (omega ok)
+              ((Writing-step _ _ _ _ _ _ known.lop-k.k _ _ omega
+                    (ids_next f.results known.args.run known.lop-k.k _ omega (omega (ok, f_len)))
+                    (ids_next g.results known.args.run2 known.lop-k.k _ (omega ok)
                       (omega (ok, g_len)))
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-source-results.value k-holds)).0
@@ -679,10 +679,10 @@ walk-write_all-loop-k-preserved known =
 
 pub walk-write_all-returns : goal.walk-write_all-returns-goal
 walk-write_all-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let ok = ((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).1 in
-    let at_end : known.loop-k.k ≡ known.args.run.len =
+    let at_end : known.lop-k.k ≡ known.args.run.len =
       omega (((simp known.end-st at (bridge.beside known.args.st.new k-holds)).0).0.bound) in
     bridge.but known.args.st.new (
       simp known.end-st

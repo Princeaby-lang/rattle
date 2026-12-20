@@ -25,7 +25,7 @@ pub struct Picked<'a> {
     first_lifetime: usize,
     pub first_parameter: usize,
     /// Whether the second variable's type is being written, where its fields are variables themselves.
-    is_declaring: bool,
+    is_declaring: bol,
 }
 
 impl<'a> Scope<'a> {
@@ -160,7 +160,7 @@ impl<'a> Terms<'a> {
         witness: &Value<'a>,
         depth: usize,
         position: usize,
-        is_declaring: bool,
+        is_declaring: bol,
     ) -> Result<Draft<'a>, Error> {
         let ghosts = if is_declaring {
             Term::Variable(Name::new(&nth_ghosts(position)))
@@ -175,7 +175,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether it is a generic method's own bound by `Clone`, with `ExactClone` beside it.
-    pub fn is_picked_exact(&mut self, witness: &Value<'a>) -> Result<bool, Error> {
+    pub fn is_picked_exact(&mut self, witness: &Value<'a>) -> Result<bol, Error> {
         let first = self.scope.first_route(witness);
         if !self.is_picked(&first) || self.scope.as_clone(&first)?.is_none() {
             return Ok(false);
@@ -215,7 +215,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Gives the innermost picking's first slot.
-    fn set_declaring(&mut self, is_declaring: bool) -> usize {
+    fn set_declaring(&mut self, is_declaring: bol) -> usize {
         let Some(mut picked) = self.picked.pop() else {
             return 0;
         };
@@ -322,7 +322,7 @@ impl<'a> Terms<'a> {
         ))
     }
 
-    pub fn is_picked(&self, witness: &Value<'a>) -> bool {
+    pub fn is_picked(&self, witness: &Value<'a>) -> bol {
         self.picked.first().is_some_and(|picked| {
             self.scope
                 .bounds
@@ -332,7 +332,7 @@ impl<'a> Terms<'a> {
         })
     }
 
-    pub(crate) fn is_picked_type(&self, ty: &Value<'_>) -> bool {
+    pub(crate) fn is_picked_type(&self, ty: &Value<'_>) -> bol {
         matches!(ty.shape(), Shape::Variable(slot) if self.picked_slot(slot).is_some())
     }
 
@@ -383,7 +383,7 @@ fn nth_ghosts(position: usize) -> String {
 }
 
 /// Whether a member doesn't get this slot from its trait or its impl.
-pub(crate) fn is_own_slot(member: ItemRef<'_>, slot: &Slot) -> bool {
+pub(crate) fn is_own_slot(member: ItemRef<'_>, slot: &Slot) -> bol {
     let Some(&first) = slot.path.first() else {
         return false;
     };

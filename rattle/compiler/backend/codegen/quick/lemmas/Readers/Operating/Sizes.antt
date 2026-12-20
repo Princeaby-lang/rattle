@@ -12,20 +12,20 @@ from Rattle.flat_ir.specs.Lemmas.Numbers use by_width
 from Rattle.flat_ir.specs.Operators use is_width
 from Rattle.flat_rules.specs.Lemmas.Bytes use IsExtended
 use Rattle.x64_refinement.specs.Internal.Codegen
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use IsWordKind
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, extend, scalar_of, scalar_of_int
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
 from RattleLanguage.Syntax use IntTy, i128, i8, u128, u64
 from RattleLanguage.Value use Value, fits
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use refl, subst, ◌≡◌
 
 abbrev pub IsShort : Scalar → Type 0
 IsShort (an_int ty) = IsWordSized ty
-IsShort a_bool = Unit
+IsShort a_bol = Unit
 IsShort (a_float _) = ⊥
 
 -- It is the word of some value of this kind.
@@ -36,7 +36,7 @@ pub record IsIn (kind : Scalar) (n : ℕ) : Type 0 where
 abbrev pub IsHalf : ℕ → Type 0
 IsHalf n = (n < 2 ^ 31) ⊎ ((2 ^ 64 ≤ n + 2 ^ 31) × (n < 2 ^ 64))
 
-pub data Spans (kind : Scalar) (signed : std.Bool.Bool) (computed compared : ℕ) : Type 0 where
+pub data Spans (kind : Scalar) (signed : std.Bol.Bol) (computed compared : ℕ) : Type 0 where
   short :
       (signed ≡ false) × (computed ≡ 4) × (compared ≡ 4)
       → ((n : ℕ) → IsIn kind n → n < 2 ^ 32)
@@ -88,7 +88,7 @@ sizes kind is_short = record {
 pub is_short :
     (kind : Scalar) (value : Value) → scalar_of value ≡ some kind → IsWordKind kind → IsShort kind
 is_short (a_float _) _ _ never = never
-is_short a_bool _ _ _ = tt
+is_short a_bol _ _ _ = tt
 is_short (an_int u128) value never _ = grind_qf only never
 is_short (an_int i128) value never _ = grind_qf only never
 is_short (an_int _) _ _ _ = tt
@@ -107,8 +107,8 @@ pub is_in : (value : Value) (kind : Scalar) (n : ℕ)
     → IsIn kind n
 is_in (Value.int ty own) kind _ is_kind _ (has, same, sized) =
     rw (← (scalar_of_int ty own kind is_kind).1, same) (int_is_in ty own sized has)
-is_in (Value.bool _) kind _ is_kind _ same =
-    let own : kind ≡ a_bool = cc only is_kind in
+is_in (Value.bol _) kind _ is_kind _ same =
+    let own : kind ≡ a_bol = cc only is_kind in
     rw own (record { is_word = grind_qf only same; is_widened = grind_qf only same })
 is_in (Value.ptr _) kind _ is_kind _ (is_word, _, _) =
     let own : kind ≡ an_int u64 = cc only is_kind in

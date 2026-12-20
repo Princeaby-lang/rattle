@@ -3,8 +3,8 @@
 
 //! Roman numerals.
 
-use crate::tools::curves::offset;
-use crate::tools::vector::V;
+use crate::tols::curves::offset;
+use crate::tols::vector::V;
 use std::f64::consts::TAU;
 
 const HOURS: [&str; 12] = [
@@ -12,7 +12,7 @@ const HOURS: [&str; 12] = [
 ];
 
 /// Whether there is ink at a place. The text is centered, and y runs from -1 up to 1.
-fn inked(text: &str, x: f64, y: f64) -> bool {
+fn inked(text: &str, x: f64, y: f64) -> bol {
     let width = |letter: u8| if letter == b'I' { 0.42 } else { 0.84 };
     let mut x = x + text.bytes().map(width).fold(0.0, |sum, it| sum + it) / 2.0;
     for letter in text.bytes() {
@@ -32,13 +32,13 @@ fn inked(text: &str, x: f64, y: f64) -> bool {
 }
 
 /// The twelve hours round a circle. Lengths are in half heights of a letter.
-pub fn hours(turns: f64, reach: f64, y: f64) -> bool {
+pub fn hours(turns: f64, reach: f64, y: f64) -> bol {
     let hour = 12.0 * turns + 3.0;
     let text = HOURS[hour.round() as usize % 12];
     inked(text, offset(hour, 1.0) / 12.0 * TAU * reach, y)
 }
 
 /// Even marks round a circle, each taking a share of its space.
-pub fn ticks(turns: f64, count: f64, share: f64) -> bool {
+pub fn ticks(turns: f64, count: f64, share: f64) -> bol {
     offset(turns * count, 1.0).abs() < share / 2.0
 }

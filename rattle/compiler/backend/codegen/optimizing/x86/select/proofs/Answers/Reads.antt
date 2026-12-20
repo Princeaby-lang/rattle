@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Reads {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.machine.types use Reg, Size, Width
 from Rattle.std_lemmas.specs.Tagged use tag_of
 from Rattle.wide_low.specs.Lemmas.Spreads use stores-only
@@ -33,9 +33,9 @@ from RattleLemmas.Instructions use
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use set_flags, set_mem
 from RattleLemmas.Tests use OneOf, Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -43,8 +43,8 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub reads-flags_read-returns-then-covers : goal.reads-flags_read-returns-then-covers-goal
 reads-flags_read-returns-then-covers known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.f.now.blocks known.args.label.id known.element-f-blocks.value
         (record {
@@ -54,15 +54,15 @@ reads-flags_read-returns-then-covers known =
         })
         known.element-f-blocks.is) in
     let same_1 = sym (
-      bridge.element_is known.args.f.now.insts known.loop-row.row known.element-f-insts.value
+      bridge.element_is known.args.f.now.insts known.lop-row.row known.element-f-insts.value
         wide_low-types.Nop known.element-f-insts.is) in
     let f = known.args.f.now in
     let B = get_or f.blocks known.args.label.id no_block in
-    let i = get_or f.insts known.loop-row.row Inst.Nop in
-    let size : known.loop-row.row < length f.insts = omega (known.requires.0.insts,
+    let i = get_or f.insts known.lop-row.row Inst.Nop in
+    let size : known.lop-row.row < length f.insts = omega (known.requires.0.insts,
       known.requires.1.1,
       (simp (same_0, same_1) at
-        (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0) in
+        (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0) in
     let stop =
       Covers-as (inst_reads i nothing) _ (inst_reads i every) _
         (sym (
@@ -73,7 +73,7 @@ reads-flags_read-returns-then-covers known =
             (bridge.beside known.element-f-blocks.value known.before-2.ensures.value)).0))
         ((rw known.if-covers.is at known.covers.ensures.value) tt) in
     let whole = Rd f B known.args.first in
-    let acc = reads_of known.loop-row.reads in
+    let acc = reads_of known.lop-row.reads in
     bridge.but known.element-f-blocks.value (
       simp (same_0, same_1)
         (Covers-as _ (most acc (inst_reads i nothing)) whole whole
@@ -82,21 +82,21 @@ reads-flags_read-returns-then-covers known =
                   (simp (same_0, same_1) at
                     (bridge.beside known.element-f-blocks.value known.before-own.ensures.value)).0))
             refl
-            (Seen-stop whole acc (Rd f B (known.loop-row.row + 1)) i stop (
+            (Seen-stop whole acc (Rd f B (known.lop-row.row + 1)) i stop (
               subst (Seen whole acc)
-                (Rd-next f B known.loop-row.row Inst.Nop
+                (Rd-next f B known.lop-row.row Inst.Nop
                   ((simp (same_0, same_1) at
-                    (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0)
+                    (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0)
                   size)
                 ((simp (same_0, same_1) at
                   (bridge.beside known.element-f-blocks.value row-holds)).0))),
           refl))
 
-pub reads-flags_read-loop-row-preserved : goal.reads-flags_read-loop-row-preserved-goal
-reads-flags_read-loop-row-preserved known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+pub reads-flags_read-lop-row-preserved : goal.reads-flags_read-lop-row-preserved-goal
+reads-flags_read-lop-row-preserved known =
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -110,18 +110,18 @@ reads-flags_read-loop-row-preserved known =
               })
               known.element-f-blocks.is) in
           let same_1 = sym (
-            bridge.element_is known.args.f.now.insts known.loop-row.row known.element-f-insts.value
+            bridge.element_is known.args.f.now.insts known.lop-row.row known.element-f-insts.value
               wide_low-types.Nop known.element-f-insts.is) in
           let f = known.args.f.now in
           let B = get_or f.blocks known.args.label.id no_block in
-          let i = get_or f.insts known.loop-row.row Inst.Nop in
-          let size : known.loop-row.row < length f.insts = omega (known.requires.0.insts,
+          let i = get_or f.insts known.lop-row.row Inst.Nop in
+          let size : known.lop-row.row < length f.insts = omega (known.requires.0.insts,
             known.requires.1.1,
             (simp (same_0, same_1) at
-              (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0) in
+              (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0) in
           let whole = Rd f B known.args.first in
-          let acc = reads_of known.loop-row.reads in
-          let left = Rd f B (known.loop-row.row + 1) in
+          let acc = reads_of known.lop-row.reads in
+          let left = Rd f B (known.lop-row.row + 1) in
           bridge.but known.element-f-blocks.value (
             simp (same_0, same_1)
               (subst (λ (x : Reads). Seen whole x left)
@@ -133,9 +133,9 @@ reads-flags_read-loop-row-preserved known =
                             known.before-own.ensures.value)).0)))
                   (Seen-next whole acc left i (
                     subst (Seen whole acc)
-                      (Rd-next f B known.loop-row.row Inst.Nop
+                      (Rd-next f B known.lop-row.row Inst.Nop
                         ((simp (same_0, same_1) at
-                          (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0)
+                          (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0)
                         size)
                       ((simp (same_0, same_1) at
                         (bridge.beside known.element-f-blocks.value row-holds)).0))),
@@ -164,14 +164,14 @@ write_keeps g c c' (to_counted m r) v e =
     stored (allowed can_write c.perm (g r) (address g m))
       (set_mem c (store_bytes c.mem (g r) (address g m) v)) e
   where
-    stored : (b : Bool) (x : Core) → only_if b x ≡ some c' → c'.flags ≡ x.flags
+    stored : (b : Bol) (x : Core) → only_if b x ≡ some c' → c'.flags ≡ x.flags
     stored true x q = flags_of q
     stored false x q = absurd (none-ne-some _ q)
 write_keeps g c c' (to_mem m n) v e =
     stored (allowed can_write c.perm n (address g m))
       (set_mem c (store_bytes c.mem n (address g m) v)) e
   where
-    stored : (b : Bool) (x : Core) → only_if b x ≡ some c' → c'.flags ≡ x.flags
+    stored : (b : Bol) (x : Core) → only_if b x ≡ some c' → c'.flags ≡ x.flags
     stored true x q = flags_of q
     stored false x q = absurd (none-ne-some _ q)
 
@@ -199,7 +199,7 @@ stays_by op h t m c e = row_keeps (meaning op) h _ c e
 gives-Flags : {x : ℕ} {f : Flags} {r : List ℕ × Flags} → gives x f ≡ some r → r.1 ≡ f
 gives-Flags e = ap (λ (p : List ℕ × Flags). p.1) (sym (some-injective _ _ e))
 
-after_holds : (k : Cond) (f : Flags) (g : Bool → ℕ) (r : List ℕ × Flags)
+after_holds : (k : Cond) (f : Flags) (g : Bol → ℕ) (r : List ℕ × Flags)
     → (holds k f >>= λ t. gives (g t) f) ≡ some r
     → r.1 ≡ f
 after_holds k f g r e =
@@ -210,7 +210,7 @@ abbrev writers : List ℕ
 writers = [ 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 30, 38, 39, 42, 43 ]
 
 -- a load or a store that stops where the address runs out
-fetched_flags : (b : Bool) (a : ℕ) (f : Flags) (r : List ℕ × Flags)
+fetched_flags : (b : Bol) (a : ℕ) (f : Flags) (r : List ℕ × Flags)
     → (only_if b a >>= λ v. gives v f) ≡ some r
     → r.1 ≡ f
 fetched_flags true a f r e = gives-Flags e
@@ -300,18 +300,18 @@ stays (Op.Long (Long.Broadcast w d p)) h =
 stays (Op.Long (Long.Grow s u v d x)) h =
     stays_by (Op.Long (Long.Grow s u v d x)) λ v f r e. gives-Flags e
 
-abbrev clear : List ℕ → Bool
+abbrev clear : List ℕ → Bol
 clear [] = true
 clear (k ∷ ks) = not (is_one_of writers k) && clear ks
 
-parts : (a b : Bool) → Passes (a && b) → Passes a × Passes b
+parts : (a b : Bol) → Passes (a && b) → Passes a × Passes b
 parts true b h = (tt, h)
 parts false b h = absurd h
 
 abbrev resetters : List ℕ
 resetters = [ 8, 9, 10, 11, 13, 14, 15, 16, 17, 30, 38, 42, 43 ]
 
-abbrev named : List ℕ → Bool
+abbrev named : List ℕ → Bol
 named [] = true
 named (k ∷ ks) = is_one_of resetters k && named ks
 
@@ -433,7 +433,7 @@ away (k ∷ j ∷ ks) x h (inr e) =
     away (j ∷ ks) x (parts (not (is_one_of writers k)) (clear (j ∷ ks)) h).1 e
 
 -- not and bswap leave the flags, and the others write some of them
-abbrev Written {ℓ ≥ 1} : Op → Bool → Type 0
+abbrev Written {ℓ ≥ 1} : Op → Bol → Type 0
 Written op b = (Passes (not b) → KeepsFlags op) × FlagsRead {ℓ} op b
 
 not_first {ℓ ≥ 1} : (o : UnaryOp) (w : Width) (p : Rm)

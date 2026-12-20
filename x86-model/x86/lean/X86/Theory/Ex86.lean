@@ -26,7 +26,7 @@ def Ex86Entry.bytes : Ex86Entry → Bytes
   | .sfence | .endString => []
 
 /-- `young` may leave the buffer before `old`. -/
-def Ex86Entry.passes : (young old : Ex86Entry) → Bool
+def Ex86Entry.passes : (young old : Ex86Entry) → Bol
   | .sfence, _ | _, .sfence => false
   | .nonTemporal x, y => !overlap x.loc y.bytes.loc
   | x, .nonTemporal y => !overlap x.bytes.loc y.loc
@@ -95,7 +95,7 @@ def Memory.Mirrors (m : Memory π) (s : Ex86 π) : Prop :=
 /-! ## Comparing a run with the reference on the bytes in `shared` -/
 
 /-- An event that the reference knows, cut down to the shared bytes. -/
-def MemEvent.within (shared : PAddr → Bool) : MemEvent → Option MemEvent
+def MemEvent.within (shared : PAddr → Bol) : MemEvent → Option MemEvent
   | .load bytes => some (.load (bytes.filter (shared ·.1)))
   | .fence .discardPrefetch | .fence .discardRewritten => none
   | .store kind bytes => some (.store kind (bytes.filter (shared ·.1)))
@@ -109,10 +109,10 @@ def MemEvent.foreign : MemEvent → Bytes
   | .load _ | .store _ _ | .rmw .lock _ | .fence _ | .fetch _ _ | .prefetch _
   | .walkRead _ _ => []
 
-def Bytes.outside (shared : PAddr → Bool) (bytes : Bytes) : Bool := !bytes.loc.any shared
+def Bytes.outside (shared : PAddr → Bol) (bytes : Bytes) : Bol := !bytes.loc.any shared
 
 /-- The event takes effect at once, and does not join a buffer. -/
-def MemEvent.immediate : MemEvent → Bool
+def MemEvent.immediate : MemEvent → Bol
   | .store _ _ | .fence (.buffered _) => false
   | .load _ | .rmw _ _ | .fence _ | .fetch _ _ | .prefetch _ | .walkRead _ _
   | .walkUpdate _ => true
@@ -122,7 +122,7 @@ def eventsOf {α : Type} (i : Agent π) (h : List (Agent π × α)) : List α :=
 
 /-- Both hold the same shared bytes, and what memory has buffered for them is the reference's buffer
 followed by `owed`, which it has not yet served. An idle reference may owe everything. -/
-def Ex86.Trails (s : Ex86 π) (shared : PAddr → Bool) (m : Memory π)
+def Ex86.Trails (s : Ex86 π) (shared : PAddr → Bol) (m : Memory π)
     (owed : Agent π → List MemEvent) : Prop :=
   (∀ a, shared a → s.contents.get a = m.contents.get a) ∧
     ∀ i, (s.buffer.get i).map Ex86Entry.event ++ owed i = (m.buffered i).filterMap (·.within shared)
@@ -130,7 +130,7 @@ def Ex86.Trails (s : Ex86 π) (shared : PAddr → Bool) (m : Memory π)
 /-- From any state that trails `initial`, the reference serves what `h` does to the shared bytes,
 except what is `late`, and then trails `final`. Each agent's events keep their order, after those
 owed, and so do the `immediate` events of all agents. -/
-def Ex86Follows (shared : PAddr → Bool) (initial final : Memory π)
+def Ex86Follows (shared : PAddr → Bol) (initial final : Memory π)
     (h : List (Agent π × MemEvent)) : Prop :=
   let seen := h.filterMap fun x => (x.2.within shared).map fun e => (x.1, e)
   ∀ (s : Ex86 π) (owed : Agent π → List MemEvent), s.Trails shared initial owed →

@@ -17,27 +17,27 @@ from RattleLanguage.Bits use
     bit_at, bits_reversed, bytes_swapped, count_places, deposited, extracted, from_places
 from RattleLanguage.Value use width
 from RattleLemmas.Bits use count_ones, deposit, extract
-from RattleLemmas.Proofs.Bits.Counting use count_ones-mod-one, count_ones-mod-two-pow-suc
-from RattleLemmas.Proofs.Bits.Packing use
+from RattleLemmas.Profs.Bits.Counting use count_ones-mod-one, count_ones-mod-two-pow-suc
+from RattleLemmas.Profs.Bits.Packing use
     bit_value-deposit, deposit-zero, deposit_even, deposit_odd, extract-lt, extract-zero,
     extract_even, extract_odd
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc, odd_or_even
-from RattleLemmas.Proofs.Words use swap_bytes-lt
+from RattleLemmas.Profs.Numbers use div-two-pow-suc, odd_or_even
+from RattleLemmas.Profs.Words use swap_bytes-lt
 from RattleLemmas.Widths use bits as Widths-bits
 from RattleLemmas.Words use swap_bytes
 from native.Bits use
     bit_or-lt-two-pow, digit_laws, eq_of_test_bit-eq_of_lt, test_bit, test_bit-div-two-pow,
     test_bit-mod-two-pow, test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt,
     test_bit_def, test_bit_of_lt-two-pow, two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb, of_all_below
+from native.Bol use eqb, leb, ltb, of_all_below
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mod-lt, pow-add
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- A number is made of the places where it is set.
-pub is_from_places : (count n : ℕ) (is_set : ℕ → Bool)
+pub is_from_places : (count n : ℕ) (is_set : ℕ → Bol)
     → n < 2 ^ count
     → ((place : ℕ) → place < count → test_bit n place ≡ is_set place)
     → n ≡ from_places count is_set
@@ -103,7 +103,7 @@ abbrev partner : (bits low_groups place : ℕ) → ℕ
 partner bits low_groups place = cond (test_bit low_groups place) (bits + place) (place - bits)
 
 -- Each place is in a low group, or just above one.
-abbrev alternates : (bits low_groups place : ℕ) → Bool
+abbrev alternates : (bits low_groups place : ℕ) → Bol
 alternates bits low_groups place =
     let follows = leb bits place && test_bit low_groups (place - bits) in
     cond (test_bit low_groups place) (not follows && ltb (bits + place) 64) follows
@@ -123,7 +123,7 @@ swapped_group_bit bits low_groups x place is_short is_word is_inside is_alternat
 abbrev from_reversed : (place : ℕ) → ℕ
 from_reversed place = place / 8 * 8 + (7 - place % 8)
 
-abbrev is_reversed : (place : ℕ) → Bool
+abbrev is_reversed : (place : ℕ) → Bol
 is_reversed place =
     let pair = partner 1 0x5555_5555_5555_5555 place in
     let nibble = partner 2 0x3333_3333_3333_3333 pair in
@@ -159,7 +159,7 @@ groups_fit x bits low_groups = bit_or-lt-two-pow 64 _ _ omega omega
 
 -- ## Masks
 
-same_count : (total : ℕ) (first second : ℕ → Bool)
+same_count : (total : ℕ) (first second : ℕ → Bol)
     → ((place : ℕ) → place < total → first place ≡ second place)
     → count_places total first ≡ count_places total second
 same_count zero _ _ _ = refl

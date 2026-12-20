@@ -11,11 +11,11 @@ pub use antt_terms::syntax::{DefId, Ix, Name, Terms, Tm, TmId};
 use antt_terms::{globals::ItemRef, trace::ReadKind, trace::Trace};
 
 pub trait Reads {
-    fn contains(&self, item: ItemRef, kind: ReadKind) -> bool;
+    fn contains(&self, item: ItemRef, kind: ReadKind) -> bol;
 }
 
 impl Reads for Trace {
-    fn contains(&self, item: ItemRef, kind: ReadKind) -> bool {
+    fn contains(&self, item: ItemRef, kind: ReadKind) -> bol {
         (self.reads.iter()).any(|it| it.item() == item && it.kind == kind)
     }
 }

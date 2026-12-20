@@ -29,9 +29,9 @@ from RattleListing.Routines use
     FillsTables, MapCode, RemapCode, ReportCode, SpawnCode, UnmapCode, WaitCode, WakeCode
 from RattleListing.Vdso use CallCode
 from RattleMini.Runtime.Drafts use assembled
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 
@@ -39,7 +39,7 @@ from std.Option use Option, some
 abbrev pub reserve : ℕ
 reserve = 4112
 
--- Nothing builds a table, but the settings end with room for some.
+-- Nothing builds a table, but the settings end with rom for some.
 abbrev pub table_space : ℕ
 table_space = 4096
 
@@ -58,7 +58,7 @@ assemble_all ((name, listing) ∷ rest) = bind (assembled listing) λ code.
     bind (assemble_all rest)
       λ later. some (definition (Symbol.Runtime name) (Kinds.Code code) ∷ later)
 
-mod _ (wanted : ℕ → Bool) where
+mod _ (wanted : ℕ → Bol) where
   unfoldable pub calls_among : List Entry → Listed
   calls_among [] = []
   calls_among (it ∷ rest) = elim (wanted (item_id [ codes it.0 ])) [
@@ -67,7 +67,7 @@ mod _ (wanted : ℕ → Bool) where
     | false ↦ calls_among rest
   ]
 
-  abbrev pub with_report : (is_wanted : Bool) → Listed → Listed
+  abbrev pub with_report : (is_wanted : Bol) → Listed → Listed
   with_report true rest = (call_named (codes "report"), ReportCode) ∷ rest
   with_report false rest = rest
 
@@ -95,22 +95,22 @@ with_fixed routines =
 
 -- ---- What a linker needs
 
-abbrev pub defines : List Definition → Symbol → Bool
+abbrev pub defines : List Definition → Symbol → Bol
 defines definitions symbol = any (λ it. eqb (key_of (symbol_of it)) (key_of symbol)) definitions
 
-abbrev pub are_distinct : List Definition → Bool
+abbrev pub are_distinct : List Definition → Bol
 are_distinct [] = true
 are_distinct (first ∷ rest) = not (defines rest (symbol_of first)) && are_distinct rest
 
-abbrev pub is_own : Symbol → Bool
+abbrev pub is_own : Symbol → Bol
 is_own (Symbol.Runtime _) = true
 is_own symbol = eqb (key_of symbol) (key_of bounds_symbol)
 
-abbrev pub is_known : (main : Symbol) → List Definition → Symbol → Bool
+abbrev pub is_known : (main : Symbol) → List Definition → Symbol → Bol
 is_known _ _ (Symbol.Marker _) = true
 is_known main definitions symbol = eqb (key_of symbol) (key_of main) || defines definitions symbol
 
-abbrev pub is_linkable : (main : Symbol) → List Definition → Definition → Bool
+abbrev pub is_linkable : (main : Symbol) → List Definition → Definition → Bol
 is_linkable main definitions it =
     is_own (symbol_of it)
     && (suits (symbol_of it) it.contents
@@ -124,7 +124,7 @@ is_linkable main definitions it =
 
 -- `wanted` goes by the id of a system call's name.
 unfoldable pub runtime_definitions :
-    (wanted : ℕ → Bool) (main : Symbol) (stack_size : ℕ) → Option (List Definition)
+    (wanted : ℕ → Bol) (main : Symbol) (stack_size : ℕ) → Option (List Definition)
 runtime_definitions wanted main stack_size =
     bind (assemble_all (listings wanted main stack_size)) λ routines.
       let definitions = with_fixed routines in

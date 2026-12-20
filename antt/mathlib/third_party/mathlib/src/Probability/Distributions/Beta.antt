@@ -31,7 +31,7 @@ from mathlib.MeasureTheory.Integral.Bochner.Basic use
     integral, integral-const-mul, integral-eq-lintegral_of_nonneg_ae, ∫∂
 from mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap use integral-re
 from mathlib.MeasureTheory.Integral.Bochner.Set use
-    integral-Ioc-eq-integral-Ioo, set_integral_congr_fun
+    integral-Ioc-eq-integral-Io, set_integral_congr_fun
 from mathlib.MeasureTheory.Integral.IntegrableOn use IntegrableOnᵖ
 from mathlib.MeasureTheory.Integral.IntervalIntegral.Basic use interval_integral-integral_of_le
 use mathlib.MeasureTheory.Integral.IntervalIntegral.Basic.IntervalIntegrable
@@ -88,7 +88,7 @@ pub mod Measurable where
   pub from mathlib.MeasureTheory.MeasurableSpace.Defs.Measurable use const, id'
 mod MeasurableSet where
   pub from mathlib.MeasureTheory.Constructions.BorelSpace.Order.MeasurableSet use
-      ici, iic, iio, ioc, ioo
+      ici, iic, iio, ioc, io
   pub from mathlib.MeasureTheory.MeasurableSpace.Defs.MeasurableSet use univ
 mod Measure where
   pub from mathlib.MeasureTheory.Measure.Restrict.Measure use
@@ -104,7 +104,7 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Basic.Set use Iio-inter-Ioi
   pub from mathlib.Order.Interval.Set.Defs.Set use Ioi
   pub from mathlib.Order.Interval.Set.LinearOrder.Set use compl-Ici, compl-Iic
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ici, Iic, Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ici, Iic, Ioc, Io
 
 -- The normalizing constant in the beta distribution.
 unfoldable pub beta : (α β : ℝ) → ℝ
@@ -163,9 +163,9 @@ beta_pdf_of_pos-lt-one hx_pos hx_lt = rw (beta_pdf-eq, ite-eq_left (in_and hx_po
 pub lintegral-beta_pdf : {α β : ℝ}
     → ∫⁻ (λ (x : ℝ). beta_pdf α β x)
       ≡ ∫⁻∈
-          (Set.Ioo 𝟘 𝟙)
+          (Set.Io 𝟘 𝟙)
           λ (x : ℝ). EnnReal.of_real (𝟙 / beta α β * x ^ (α - 𝟙) * (𝟙 - x) ^ (β - 𝟙))
-unfolding Set Set.Ici Set.Iic Set.Ioo ◌∈ᵖ◌
+unfolding Set Set.Ici Set.Iic Set.Io ◌∈ᵖ◌
 lintegral-beta_pdf {α} {β} =
     sym (lintegral-add-compl (beta_pdf α β) MeasurableSet.iic)
     ∙ ap (λ a. a + ∫⁻∈ (Set.Iic 𝟘 ᶜ) (beta_pdf α β))
@@ -184,7 +184,7 @@ lintegral-beta_pdf {α} {β} =
         Set.compl-Ici
     ∙ ap (λ μ. lintegral μ (beta_pdf α β)) (Measure.restrict-restrict MeasurableSet.iio)
     ∙ ap (λ s. ∫⁻∈ s (beta_pdf α β)) Set.Iio-inter-Ioi
-    ∙ set_lintegral_congr_fun MeasurableSet.ioo
+    ∙ set_lintegral_congr_fun MeasurableSet.io
         (EqOn.fold λ x hx. beta_pdf_of_pos-lt-one (hx ⬝₀) (hx ⬝₁))
 
 -- The beta pdf is positive for all positive reals with positive parameters.
@@ -198,9 +198,9 @@ beta_pdf_real-pos hx1 hx2 hα hβ = rw (ite-eq_left (in_and hx1 hx2)) (
 pub mod Measurable where
   -- The beta pdf is measurable.
   pub beta_pdf_real : (α β : ℝ) → Measurable (Up.Beta.beta_pdf_real α β)
-  unfolding Set.Ioo Up.Beta.beta_pdf_real
+  unfolding Set.Io Up.Beta.beta_pdf_real
   beta_pdf_real α β =
-      Measurable.ite MeasurableSet.ioo
+      Measurable.ite MeasurableSet.io
         (Measurable.fun-mul
           (Measurable.fun-mul Measurable.const (Measurable.pow-const Measurable.id' (α - 𝟙)))
           (Measurable.pow-const (Measurable.const-sub Measurable.id' 𝟙) (β - 𝟙)))
@@ -223,7 +223,7 @@ lintegral-beta_pdf-eq-one {α} {β} hα hβ = rw lintegral-beta_pdf (
             Measurable.fun-mul
               (Measurable.const-mul (Measurable.pow-const Measurable.id' (α - 𝟙)) _)
               (Measurable.pow-const (Measurable.const-sub Measurable.id' 𝟙) (β - 𝟙)))))
-      ∙ ap (integral (Measure.restrict volume (Set.Ioo 𝟘 𝟙))) (fun_ext λ x. mul_assoc _ _ _)
+      ∙ ap (integral (Measure.restrict volume (Set.Io 𝟘 𝟙))) (fun_ext λ x. mul_assoc _ _ _)
       ∙ integral-const-mul _ _
       ∙ ap (◌*◌ _) hI
       ∙ hfin))
@@ -263,10 +263,10 @@ lintegral-beta_pdf-eq-one {α} {β} hα hβ = rw lintegral-beta_pdf (
           ∙ Complex.re-mul-of_real _ _)
 
     hI :
-        ∫∂ (Measure.restrict volume (Set.Ioo 𝟘 𝟙)) (λ (x : ℝ). x ^ (α - 𝟙) * (𝟙 - x) ^ (β - 𝟙))
+        ∫∂ (Measure.restrict volume (Set.Io 𝟘 𝟙)) (λ (x : ℝ). x ^ (α - 𝟙) * (𝟙 - x) ^ (β - 𝟙))
         ≡ beta α β
     hI =
-        sym integral-Ioc-eq-integral-Ioo
+        sym integral-Ioc-eq-integral-Io
         ∙ set_integral_congr_fun MeasurableSet.ioc heq
         ∙ integral-re (
             unfold IntegrableOnᵖ in
@@ -280,10 +280,10 @@ lintegral-beta_pdf-eq-one {α} {β} hα hβ = rw lintegral-beta_pdf (
     hfin : 𝟙 / beta α β * beta α β ≡ 𝟙
     hfin = field_simp (in_field ℝ ⨾ (ne_of_gt (beta_pos hα hβ))) (reify terms) found tt
 
-    hnn : 𝟘 ≤ᵐ⟨ Measure.restrict {α = ℝ} volume (Set.Ioo 𝟘 𝟙) ⟩ λ x.
+    hnn : 𝟘 ≤ᵐ⟨ Measure.restrict {α = ℝ} volume (Set.Io 𝟘 𝟙) ⟩ λ x.
         𝟙 / beta α β * x ^ (α - 𝟙) * (𝟙 - x) ^ (β - 𝟙)
-    hnn = ae-restrict_of_forall_mem MeasurableSet.ioo λ x hx.
-        let h : El (𝟘 <ᵖ x ∧ᵖ x <ᵖ 𝟙) = unfold Set Set.Ioo ◌∈ᵖ◌ in hx in
+    hnn = ae-restrict_of_forall_mem MeasurableSet.io λ x hx.
+        let h : El (𝟘 <ᵖ x ∧ᵖ x <ᵖ 𝟙) = unfold Set Set.Io ◌∈ᵖ◌ in hx in
         mul_nonneg ⦃pmmα = PosMulStrictMono.to_pos_mul_mono⦄
           (mul_nonneg ⦃pmmα = PosMulStrictMono.to_pos_mul_mono⦄
             (le_of_lt (one-div-pos.1 (beta_pos hα hβ)))

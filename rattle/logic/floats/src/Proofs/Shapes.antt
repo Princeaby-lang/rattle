@@ -6,27 +6,27 @@ from Prim.Native.Nat use min, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from RattleFloats.Ieee use
     Float, Format, binary32, binary64, closest, down, emax, fin, fits, inf, is_sign_negative, low,
     nan, neg, prec, round, to_bits, units, up, with_sign
-from RattleFloats.Proofs.Closest use Near, Near-rescale, kept_snaps
+from RattleFloats.Profs.Closest use Near, Near-rescale, kept_snaps
 from RattleFloats.Support.Numbers use T, ltb, pow-add, pow_pos
 from RattleFloats.Support.Scale use grid, overflow
 from RattleIntegers.Integer use ℤ
-from RattleSep.Proofs.Ieee.Bits use of_bits-to_bits
-from RattleSep.Proofs.Ieee.Class use NotNan, fits→Proper, is_sign_negative-with_sign
-from RattleSep.Proofs.Ieee.Digits use as_minus, minus_val
-from RattleSep.Proofs.Ieee.Exact use HasValue, units_val
-from RattleSep.Proofs.Ieee.Fits use down_pos, neg-fits, round-fits
-from RattleSep.Proofs.Ieee.Kept use round_is
-from RattleSep.Proofs.Ieee.Nan use is_nan-round
-from RattleSep.Proofs.Ieee.Numbers use cond_no
-from RattleSep.Proofs.Ieee.Signs use with_sign-round
+from RattleSep.Profs.Ieee.Bits use of_bits-to_bits
+from RattleSep.Profs.Ieee.Class use NotNan, fits→Proper, is_sign_negative-with_sign
+from RattleSep.Profs.Ieee.Digits use as_minus, minus_val
+from RattleSep.Profs.Ieee.Exact use HasValue, units_val
+from RattleSep.Profs.Ieee.Fits use down_pos, neg-fits, round-fits
+from RattleSep.Profs.Ieee.Kept use round_is
+from RattleSep.Profs.Ieee.Nan use is_nan-round
+from RattleSep.Profs.Ieee.Numbers use cond_no
+from RattleSep.Profs.Ieee.Signs use with_sign-round
 use native.Nat as Nat
-from std.Bool use Bool, not
+from std.Bol use Bol, not
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- Negation
 
-sign-round : (f : Format) (s : Bool) (a c : ℕ) → is_sign_negative (round f s a c) ≡ s
+sign-round : (f : Format) (s : Bol) (a c : ℕ) → is_sign_negative (round f s a c) ≡ s
 sign-round f s a c =
     sym (ap is_sign_negative (with_sign-round s f s a c)) ∙ is_sign_negative-with_sign s _
 
@@ -35,10 +35,10 @@ neg_flips (fin _ _ _) = refl
 neg_flips (inf _) = refl
 neg_flips (nan _ _ _) = refl
 
-pub neg-round : (f : Format) (s : Bool) (a c : ℕ) → neg (round f s a c) ≡ round f (not s) a c
+pub neg-round : (f : Format) (s : Bol) (a c : ℕ) → neg (round f s a c) ≡ round f (not s) a c
 neg-round f s a c =
     neg_flips _
-    ∙ ap (λ (t : Bool). with_sign (not t) (round f s a c)) (sign-round f s a c)
+    ∙ ap (λ (t : Bol). with_sign (not t) (round f s a c)) (sign-round f s a c)
     ∙ with_sign-round (not s) f s a c
 
 -- ---- Units
@@ -50,7 +50,7 @@ InUnits f m e =
     × (m * up e * 2 ^ low f ≡ m * 2 ^ j * down e)
     × (m * 2 ^ j < overflow f)
 
-pub in_units : (f : Format) (s : Bool) (m : ℕ) (e : ℤ) → T (fits f (fin s m e)) → InUnits f m e
+pub in_units : (f : Format) (s : Bol) (m : ℕ) (e : ℤ) → T (fits f (fin s m e)) → InUnits f m e
 in_units f _ zero _ _ = (0, pow_pos _, omega, omega only (pow_pos (low f + suc (emax f))))
 in_units f s (suc m) e held =
     let (_, short, coarse, bounded) = fits→Proper f s m e held in
@@ -64,20 +64,20 @@ in_units f s (suc m) e held =
 
 -- ---- The weight
 
--- The number of units, where an infinity counts as the first number that is too large.
+-- The number of units, where an infinity counts as the first number that is to large.
 unfoldable pub weight : Format → Float → ℕ
 weight f (fin _ m e) = m * up e * 2 ^ low f / down e
 weight f (inf _) = overflow f
 weight _ (nan _ _ _) = 0
 
 weight_of_value :
-    (f : Format) (x : Float) (s : Bool) (g : ℕ) → HasValue x s g (2 ^ low f) → weight f x ≡ g
+    (f : Format) (x : Float) (s : Bol) (g : ℕ) → HasValue x s g (2 ^ low f) → weight f x ≡ g
 unfolding weight
 weight_of_value _ (fin _ _ e) _ _ value = Nat.div-eq_of_eq-mul_left (down_pos e) value.1
 weight_of_value _ (inf _) _ _ never = absurd never
 weight_of_value _ (nan _ _ _) _ _ never = absurd never
 
-weight-fin : (f : Format) (s : Bool) (m : ℕ) (e : ℤ)
+weight-fin : (f : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits f (fin s m e))
     → weight f (fin s m e) < overflow f
 weight-fin f s m e held =
@@ -85,7 +85,7 @@ weight-fin f s m e held =
     rw (weight_of_value f (fin s m e) s _ (refl, value)) bounded
 
 weight-units :
-    (f : Format) (s : Bool) (q k : ℕ) → weight f (units f s q k) ≡ min (q * 2 ^ k) (overflow f)
+    (f : Format) (s : Bol) (q k : ℕ) → weight f (units f s q k) ≡ min (q * 2 ^ k) (overflow f)
 unfolding weight
 weight-units f s q k =
     let cases : (q * 2 ^ k < overflow f) ⊎ (overflow f ≤ q * 2 ^ k) = omega in
@@ -99,13 +99,13 @@ weight-units f s q k =
 -- ---- The shape
 
 -- A value of f with the sign s, whose weight is g as far as weights go.
-pub record Shape (f : Format) (x : Float) (s : Bool) (g : ℕ) : Type 0 where
+pub record Shape (f : Format) (x : Float) (s : Bol) (g : ℕ) : Type 0 where
   pub held : T (fits f x)
   pub number : NotNan x
   pub sign : is_sign_negative x ≡ s
   pub weighs : weight f x ≡ min g (overflow f)
 
-pub Shape-round : (f : Format) (s : Bool) (a c : ℕ) → Shape f (round f s a c) s (grid f a c)
+pub Shape-round : (f : Format) (s : Bol) (a c : ℕ) → Shape f (round f s a c) s (grid f a c)
 Shape-round f s a c = record {
   held = round-fits f s a c;
   number = rw (is_nan-round f s a c) tt;
@@ -114,7 +114,7 @@ Shape-round f s a c = record {
 }
 
 -- A sign and a weight up to `overflow` fix the value, since they fix its bits.
-pub Shape-capped : {f : Format} {x y : Float} {s : Bool} {g h : ℕ}
+pub Shape-capped : {f : Format} {x y : Float} {s : Bol} {g h : ℕ}
     → Shape f x s g
     → Shape f y s h
     → min g (overflow f) ≡ min h (overflow f)
@@ -154,7 +154,7 @@ kept_by_neg _ (inf _) = (λ it. it, refl, refl)
 kept_by_neg _ (nan _ _ _) = (λ it. it, refl, refl)
 
 pub Shape-neg :
-    {f : Format} {x : Float} {s : Bool} {g : ℕ} → Shape f x s g → Shape f (neg x) (not s) g
+    {f : Format} {x : Float} {s : Bol} {g : ℕ} → Shape f x s g → Shape f (neg x) (not s) g
 Shape-neg {f} {x} x_shape = record {
   held = neg-fits f x x_shape.held;
   number = (kept_by_neg f x).0 x_shape.number;
@@ -163,11 +163,11 @@ Shape-neg {f} {x} x_shape = record {
 }
 
 pub Shape-same :
-    {f : Format} {x y : Float} {s : Bool} {g h : ℕ} → Shape f x s g → Shape f y s h → g ≡ h → x ≡ y
+    {f : Format} {x y : Float} {s : Bol} {g h : ℕ} → Shape f x s g → Shape f y s h → g ≡ h → x ≡ y
 Shape-same {f} x_shape y_shape same =
     Shape-capped x_shape y_shape (ap (λ (n : ℕ). min n (overflow f)) same)
 
-pub Shape-between : {f : Format} {x y z : Float} {s : Bool} {g h k : ℕ}
+pub Shape-between : {f : Format} {x y z : Float} {s : Bol} {g h k : ℕ}
     → Shape f x s g
     → Shape f y s h
     → Shape f z s k
@@ -186,7 +186,7 @@ tie_goes_up binary32 = refl
 tie_goes_up binary64 = refl
 
 -- A fraction within a part in 2 ^ (prec + 1) of a finite value rounds to it.
-pub round_snaps : (f : Format) (s : Bool) (m : ℕ) (e : ℤ) (a c : ℕ)
+pub round_snaps : (f : Format) (s : Bol) (m : ℕ) (e : ℤ) (a c : ℕ)
     → T (fits f (fin s m e))
     → 0 < c
     → Near (2 ^ suc (prec f)) (a * down e) (m * up e * c)

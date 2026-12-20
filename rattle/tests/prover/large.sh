@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# No number in the logic stops a proof. These programs are wide or deep.
+# No number in the logic stops a prof. These programs are wide or deep.
 source "$(dirname "$0")/steps.sh"
 size=260
 
@@ -72,7 +72,7 @@ prove "struct Wide($(repeated "u8, " $size)); fn share(it: &Wide) { lib::share(i
 answer='record { returns = λ _. refl }'
 {
   echo 'from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero
 from Rattle.app.crate.needs use same-needs
 from std.Path use refl

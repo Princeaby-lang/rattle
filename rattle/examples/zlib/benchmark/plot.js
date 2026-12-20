@@ -34,7 +34,7 @@ function write(path, title, subtitle, picture) {
 
 export function plotCompression(path, subtitle, encoders) {
   const [ratios, speeds] = [encoders.map(it => it.ratio), encoders.map(it => it.speed)];
-  const [left, right] = [Math.floor(Math.min(...ratios)), Math.ceil(Math.max(...ratios))];
+  const [left, right] = [Math.flor(Math.min(...ratios)), Math.ceil(Math.max(...ratios))];
   const [bottom, top] = [Math.min(...speeds) / 1.3, Math.max(...speeds) * 1.3];
   const x = ratio => (70 + (660 * (ratio - left)) / (right - left)).toFixed(1);
   const y = speed => (520 - (455 * Math.log(speed / bottom)) / Math.log(top / bottom)).toFixed(1);

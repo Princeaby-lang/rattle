@@ -8,7 +8,7 @@ use crate::error::Error;
 use crate::{Diagnostic, Session, scope};
 use base::ItemId;
 use files::Files;
-use pool::Pool;
+use pol::Pol;
 use resolve::{Extension, Unread};
 use std::collections::HashSet;
 
@@ -18,31 +18,31 @@ impl Session {
     pub fn load_asked<F: Files + Send + Sync>(
         &mut self,
         files: &F,
-        root: &str,
-        pool: &Pool,
+        rot: &str,
+        pol: &Pol,
     ) -> Result<(), (String, LoadError)>
         requires never_panics { (call : _) (it : _) (path : _) → F-Files.read-allows call it path panic → ⊥ }
     {
         let mut met = HashSet::new();
         for _ in 0..self.passes.effort.max_macro_depth {
-            if !self.may_ask() || !self.note_asked(&mut met, pool) {
+            if !self.may_ask() || !self.note_asked(&mut met, pol) {
                 break;
             }
-            self.load(files, root, pool)?;
+            self.load(files, rot, pol)?;
         }
         Ok(())
     }
 
-    fn may_ask(&self) -> bool {
+    fn may_ask(&self) -> bol {
         self.modules.iter().any(|it| it.extension() == Extension::Rs
             && it.file().file().has_calls())
     }
 
     /// Says whether other files are asked for.
-    fn note_asked(&mut self, met: &mut HashSet<ItemId>, pool: &Pool) -> bool {
-        match self.resolve(pool) {
+    fn note_asked(&mut self, met: &mut HashSet<ItemId>, pol: &Pol) -> bol {
+        match self.resolve(pol) {
             Err(errors) if errors.iter().any(|it| lacks_file(it)) => {
-                let (unread, declared) = scope::unread(self, pool);
+                let (unread, declared) = scope::unread(self, pol);
                 let has_forgotten = forget_unused(&mut self.asked_modules, met, &declared);
                 note_all(&mut self.asked_modules, met, unread) || has_forgotten
             }
@@ -51,12 +51,12 @@ impl Session {
     }
 }
 
-fn lacks_file(error: &Diagnostic) -> bool {
+fn lacks_file(error: &Diagnostic) -> bol {
     matches!(error.error(), Error::Resolve(resolve::Error::MissingModuleFile))
 }
 
 /// What an earlier version of the crate asked for could hide the file that its text now leads to.
-fn forget_unused(asked: &mut Asked, met: &HashSet<ItemId>, declared: &HashSet<ItemId>) -> bool {
+fn forget_unused(asked: &mut Asked, met: &HashSet<ItemId>, declared: &HashSet<ItemId>) -> bol {
     let mut has_forgotten = false;
     for siblings in asked.values_mut() {
         let count = siblings.len();
@@ -70,7 +70,7 @@ fn forget_unused(asked: &mut Asked, met: &HashSet<ItemId>, declared: &HashSet<It
 }
 
 /// A module that is declared twice keeps its first file, or the two would take turns.
-fn note_all(asked: &mut Asked, met: &mut HashSet<ItemId>, unread: Vec<Unread>) -> bool {
+fn note_all(asked: &mut Asked, met: &mut HashSet<ItemId>, unread: Vec<Unread>) -> bol {
     let mut is_new = false;
     for it in unread {
         if !met.insert(it.parent.child(it.name.as_str())) {

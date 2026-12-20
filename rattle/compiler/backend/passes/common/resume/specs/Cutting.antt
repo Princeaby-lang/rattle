@@ -9,10 +9,10 @@ from Rattle.resume.specs.Pieces use Pending, added, jump, nested, placed, with_p
 from RattleDenotation.Coroutine use append
 from RattleLanguage.Options use any
 from RattleLanguage.Syntax use
-    Arms, Body, Local, Operand, Statement, abort, arm, block, copy, label, loop, otherwise, skip,
+    Arms, Body, Local, Operand, Statement, abort, arm, block, copy, label, lop, otherwise, skip,
     switch, user_abort, ◌⨾◌
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -37,11 +37,11 @@ after_plain plain exits next it = starting it (with_plain it.pieces plain exits 
 abbrev pub settled : Cut → State × ℕ
 settled it = let new = added it.state.pieces it.code in (record it.state { pieces = new.0 }, new.1)
 
-abbrev pub is_label : Statement → Bool
+abbrev pub is_label : Statement → Bol
 is_label (label _) = true
 is_label _ = false
 
-abbrev pub has_label : Statement → Bool
+abbrev pub has_label : Statement → Bol
 has_label it = any is_label (all_in_body (it ⨾ skip) [])
 
 mod _ (pieces : List Body) where
@@ -93,8 +93,8 @@ abbrev mutual
       starting (record old { labels = (n, next) ∷ old.labels }) (jump next)
   cut_statement (block body) exits next old =
       let it = cut skip body (next ∷ exits) next old in starting it.state it.code
-  cut_statement (loop body) exits next old =
-      let top = settled (after_plain (loop body ⨾ skip) exits (jump next) old) in
+  cut_statement (lop body) exits next old =
+      let top = settled (after_plain (lop body ⨾ skip) exits (jump next) old) in
       starting (cut skip body (top.1 ∷ exits) top.1 top.0).state (jump top.1)
   cut_statement (Statement.cond test on_true on_false) exits next old =
       let later = cut skip on_false exits next old in

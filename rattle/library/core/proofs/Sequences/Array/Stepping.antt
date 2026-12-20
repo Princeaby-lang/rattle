@@ -7,7 +7,7 @@ mod Stepping {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌
 use Rattle.core.crate.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Unsafe.Memory.Ptr {𝓁} use first_and_rest, no_models
+from Rattle.core.crate.profs.Unsafe.Memory.Ptr {𝓁} use first_and_rest, no_models
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.Pairs {𝓁} use pair_out, pair_type, second_field
 from Rattle.core.specs.Sequences.Array use MayStep, Steps
@@ -15,8 +15,8 @@ from Rattle.core.specs.Lemmas.Steps.Allowances {𝓁} use by_bound
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use passing_in, rewriting_latest, with_plain
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
 from Rattle.core.specs.Lemmas.Steps.Invoking use invoking_method
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, values
-from Rattle.core.specs.Lemmas.Unsafe.Rooms {𝓁} use array_rooms, rooms_array
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms, values
+from Rattle.core.specs.Lemmas.Unsafe.Roms {𝓁} use array_roms, roms_array
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slices_used
 from Rattle.core.specs.Lemmas.Written use fact_of, from_asked, from_clause, to_asked, to_clause
 from Rattle.core.specs.Unsafe.Memory use size_of
@@ -33,28 +33,28 @@ from RattleOwnership.Meaning {𝓁} use own, place
 from RattleOwnership.Model use Model, left_of, listed, right_of, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Slice {𝓁} use Array
 from RattleOwnership.Values use a_usize, first_value, other_values
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use
-    maybe_uninit_in, maybe_uninit_out, points_place, points_room, room_place
+    maybe_uninit_in, maybe_uninit_out, points_place, points_rom, rom_place
 from RattleSep.Statements.Accesses {𝓁} use leaving_blank, loading, releasing, reserving, storing
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Effects {𝓁} use addressing
 from RattleSep.Statements.Scalars use typed_usize, usize_difference, usize_result
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, assigning, branching, computing, looping, repeating, returning, sizing, typing
+    Invariant, assigning, branching, computing, loping, repeating, returning, sizing, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assuming, drop_emp, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by, met_above, method_found
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at, to_height
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by, met_above, method_found
+from RattleStatements.Profs.Flors {𝓁} use may_call_at, to_height
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Lifetime use ⊑_refl
@@ -82,7 +82,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev stepped : (source target : Pointer) (state : Model) (items : List Model) → Assertion
     stepped source target state items =
         exists λ (z : (results : List Model) × (length results ≡ length items)).
-          rooms g.T.name source (length items)
+          roms g.T.name source (length items)
           ∗ values g.U.name target z.0
           ∗ observed λ π.
             Steps g.S-Step.gives (g.S.decode π state) (map (g.T.decode π) items)
@@ -92,14 +92,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev stepping : Assertion → (source target : Pointer) (state : Model) → List Model → Assertion
     stepping Q source target state items =
         values g.T.name source items
-        ∗ rooms g.U.name target (length items)
+        ∗ roms g.U.name target (length items)
         ∗ observed (IsReady state items)
         ∗ (stepped source target state items -∗ Q)
 
     one_stepped :
         (Q : Assertion) (source target : Pointer) (state item result next : Model)
         (rest : List Model)
-        → room (concrete_of g.T.name) source
+        → rom (concrete_of g.T.name) source
             ∗ place g.U.name result target
             ∗ observed (Gives state item result next)
             ∗ (stepped source target state (item ∷ rest) -∗ Q)
@@ -111,15 +111,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     one_stepped Q source target state item result next rest = assuming _ _ _ (
         by do
           from [ "first", "later" ]
-          have [ "first" ] [ "room", "value", "one", "then" ] itself
+          have [ "first" ] [ "rom", "value", "one", "then" ] itself
           z ← obtain "later" itself
-          have [ "later" ] [ "rooms", "values", "others" ] itself
-          have [ "room", "rooms" ] [ "rooms" ] itself
+          have [ "later" ] [ "roms", "values", "others" ] itself
+          have [ "rom", "roms" ] [ "roms" ] itself
           have [ "value", "values" ] [ "values" ] itself
           have [ "one", "others" ] [ "all" ] (observed_both _ _)
-          exact [ "then", "rooms", "values", "all" ] (
+          exact [ "then", "roms", "values", "all" ] (
               mono itself (
-                choosing _ (result ∷ z.0, ap suc z.1)
+                chosing _ (result ∷ z.0, ap suc z.1)
                   (mono itself (mono itself (observed_mono λ π h. (g.S.decode π next, h.0, h.1))))
                 ⨾ same (stepped source target state (item ∷ rest)))
               ⨾ applied _))
@@ -129,7 +129,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → stepping Q source target state items ⊢ Q
     all_stepped Q source target state items h =
         let no_steps : emp ⊢ stepped source target state [] =
-          choosing _ ([], refl) 
+          chosing _ ([], refl) 
             (add_emp ⨾ mono itself (alone ⨾ mono itself (observed_always λ _. tt))) in
         along (stepping Q source target state) (no_models items h)
         ⨾ second _
@@ -163,8 +163,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (from_asked {Q = IsReady g state (unlisted items)} λ _ h. h.0)
           source ← reserving "before" "before-storage" refl
           target ← reserving "after" "after-storage" refl
-          before ← learn [ "before" ] (room_place _ _)
-          after ← learn [ "after" ] (room_place _ _)
+          before ← learn [ "before" ] (rom_place _ _)
+          after ← learn [ "after" ] (rom_place _ _)
           _ ← leaving_blank refl
           storing "before" refl itself
           _ ← leaving_blank refl
@@ -173,15 +173,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           addressing refl after
           past_copies refl
-          storing "before" refl (points_room _ _ _ ⨾ maybe_uninit_out _ _)
+          storing "before" refl (points_rom _ _ _ ⨾ maybe_uninit_out _ _)
           have [ "before", "items" ] [ "items" ] (place_in items source _ (Array T g.N))
           facts ← learn [ "items" ] (array_facts T g.N items source)
           let is_count = facts.0.1
           have [ "items" ] [ "items" ] (array_places T g.N items source)
-          have [ "after" ] [ "after" ] (points_room _ _ _ ⨾ maybe_uninit_out _ _)
-          is_target ← learn [ "after" ] (room_place _ _)
-          have [ "after" ] [ "rooms" ]
-              (array_rooms U is_target ⨾ along (rooms U target) (sym is_count))
+          have [ "after" ] [ "after" ] (points_rom _ _ _ ⨾ maybe_uninit_out _ _)
+          is_target ← learn [ "after" ] (rom_place _ _)
+          have [ "after" ] [ "roms" ]
+              (array_roms U is_target ⨾ along (roms U target) (sym is_count))
           past_copies refl
           _ ← sizing refl
           _ ← sizing refl
@@ -196,8 +196,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             size = λ z. length z.4;
           }
           z ←
-              looping I (source, target, state, first_value (other_values a.values), unlisted items)
-                [ "state", "items", "rooms", "ready" ] "stepping" refl
+              loping I (source, target, state, first_value (other_values a.values), unlisted items)
+                [ "state", "items", "roms", "ready" ] "stepping" refl
                 (mono itself
                   (mono itself (mono itself (alone ⨾ mono itself (assuming _ _ _ drop_emp)))))
           have [ "stepping" ] [ "state", "stepping" ] itself
@@ -206,14 +206,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             let (item, rest, e) = first_and_rest z.4 grind
             let count : length z.4 ≡ suc (length rest) = ap length e
             let one_less : length z.4 - 1 ≡ length rest = omega
-            have [ "stepping" ] [ "values", "rooms", "ready", "then" ]
+            have [ "stepping" ] [ "values", "roms", "ready", "then" ]
                 (along (stepping g Q z.0 z.1 z.2) e)
             have [ "values" ] [ "source", "values" ] itself
-            have [ "rooms" ] [ "target", "rooms" ] itself
+            have [ "roms" ] [ "target", "roms" ] itself
             v ← obtain "source" itself
             have [ "source" ] [ "source", "item" ] itself
             source_place ← learn [ "source" ] (points_place _ _ _ _)
-            target_place ← learn [ "target" ] (room_place _ _)
+            target_place ← learn [ "target" ] (rom_place _ _)
             past_copies refl
             loading _ _ "source" refl itself
             have [ "requires" ] [ "requires", "wanted" ] (observed_twice _)
@@ -248,7 +248,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             storing "target" refl itself
             have [ "target", "result" ] [ "target" ] (place_in result z.1 _ U)
             have [ "source", "target", "one", "then" ] [ "then" ] (
-                mono (points_room _ _ _) itself ⨾ one_stepped g Q z.0 z.1 z.2 item result next rest)
+                mono (points_rom _ _ _) itself ⨾ one_stepped g Q z.0 z.1 z.2 item result next rest)
             past_copies refl
             assigning refl
             computing refl (usize_result (z.0.address + size_of T) source_place.in_space)
@@ -264,7 +264,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 some (a_usize (one_less i)))
             repeating
                 (offset_by z.0 (size_of T), offset_by z.1 (size_of U), next, second_field w, rest)
-                [ "state", "values", "rooms", "ready", "then" ] refl itself itself omega
+                [ "state", "values", "roms", "ready", "then" ] refl itself itself omega
           results ← obtain "stepping" (all_stepped g Q z.0 z.1 z.2 z.4 grind)
           have [ "stepping" ] [ "before", "after", "steps" ] itself
           _ ← obtain "after" (places_array U results.0 is_target (results.1 ∙ is_count))
@@ -272,16 +272,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           loading _ _ "after" refl itself
           releasing "after" "after-storage" refl
-              (mono (points_room _ _ _ ⨾ maybe_uninit_in target after.has_layout) itself)
+              (mono (points_rom _ _ _ ⨾ maybe_uninit_in target after.has_layout) itself)
           releasing "before" "before-storage" refl (
               mono
-                (along (rooms T source) is_count
-                  ⨾ rooms_array T facts.1
+                (along (roms T source) is_count
+                  ⨾ roms_array T facts.1
                   ⨾ maybe_uninit_in source before.has_layout)
                 itself)
           returning refl
           leaving [ "results", "steps" ] refl (
-              choosing _ (listed results.0) (
+              chosing _ (listed results.0) (
                 mono itself (
                   to_clause λ π h.
                     subst

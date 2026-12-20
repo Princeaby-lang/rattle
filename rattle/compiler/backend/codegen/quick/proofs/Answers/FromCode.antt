@@ -6,7 +6,7 @@ mod FromCode {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod ImplReaderParameters
 pub mod Vectors
 pub mod Values
-pub mod Rooms
+pub mod Roms
 pub mod Ending
 pub mod Roads
 pub mod Read
@@ -56,7 +56,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.mir.specs.Meaning use abort_kind_of
 from Rattle.specializer.specs.Lemmas.Inside use is_inside, spelled_is_readable
 from Rattle.specializer.specs.Lemmas.Sessions.Serving use serving
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Greatest use nothing_is_needed
 from RattleSpecializer.Code use Op
 from native.List use length, length-set, set
@@ -319,10 +319,10 @@ pub from_code-impl-Reader-leaf-instruction-next-requires-clause-exist :
     goal.from_code-impl-Reader-leaf-instruction-next-requires-clause-exist-goal
 from_code-impl-Reader-leaf-instruction-next-requires-clause-exist known =
     let ((indexed, (words, result, values, seconds, fit, _)), arguments, (entries, variables, types,
-        rooms)) =
+        roms)) =
       known.requires.exist in
     let (left, inner) =
-      innermost_exists known.args.self.old _ _ _ known.release-inner.ensures.value rooms in
+      innermost_exists known.args.self.old _ _ _ known.release-inner.ensures.value roms in
     ((indexed, (words, result, values, seconds, fit, inner)), arguments, (entries, variables, types,
       left))
 
@@ -420,22 +420,22 @@ pub from_code-impl-Reader-parameters-receive_parameters-requires :
     goal.from_code-impl-Reader-parameters-receive_parameters-requires-goal
 from_code-impl-Reader-parameters-receive_parameters-requires known =
     let (fit, expected, _) = known.expect_parameters.ensures.exists in
-    let (is_type, (looks, _)) = known.type_of-returned.ensures.exists in
-    (rw (looks, expected) known.requires.exist.0, rw looks fit, is_type)
+    let (is_type, (loks, _)) = known.type_of-returned.ensures.exists in
+    (rw (loks, expected) known.requires.exist.0, rw loks fit, is_type)
 
 pub from_code-impl-Reader-parameters-shared_until-until-requires :
     goal.from_code-impl-Reader-parameters-shared_until-until-requires-goal
 from_code-impl-Reader-parameters-shared_until-until-requires known =
     let ((can, sizes), none) = known.requires.inside in
     let expected = known.expect_parameters.ensures.exists.1 in
-    let looks = known.type_of-returned.ensures.exists.1.0 in
+    let loks = known.type_of-returned.ensures.exists.1.0 in
     let early = known.expect_parameters.ensures.same.0 in
     let late = known.type_of-returned.ensures.same in
     let (still, _) =
       can_still_read known.args.self.old known.args.s.old known.borrow-type_of-2.new
         (late.0 ∙ early.0, late.1 ∙ early.1) can in
-    let count = rw looks at known.receive_parameters.ensures.count in
-    rw (looks, expected) ((still,
+    let count = rw loks at known.receive_parameters.ensures.count in
+    rw (loks, expected) ((still,
           record { values = sizes.values; owners = sizes.owners; uses = sizes.uses }),
         omega only (count, known.expect_parameters.ensures.same.1, ap length none,
           can.is_readable.has_parameters))
@@ -444,10 +444,10 @@ pub from_code-impl-Reader-parameters-keep_parameters-requires-clause-exist :
     goal.from_code-impl-Reader-parameters-keep_parameters-requires-clause-exist-goal
 from_code-impl-Reader-parameters-keep_parameters-requires-clause-exist known =
     let expected = known.expect_parameters.ensures.exists.1 in
-    let (looks, knows) = known.type_of-returned.ensures.exists.1 in
-    let received = rw (looks, expected) at known.receive_parameters.ensures.exists in
+    let (loks, knows) = known.type_of-returned.ensures.exists.1 in
+    let received = rw (loks, expected) at known.receive_parameters.ensures.exists in
     rw known.shared_until-until.ensures.keeps
-      (grind_qf only (known.requires.exist, looks, expected, knows, received))
+      (grind_qf only (known.requires.exist, loks, expected, knows, received))
 
 pub from_code-impl-Reader-parameters-returns-clause-meaning :
     goal.from_code-impl-Reader-parameters-returns-clause-meaning-goal
@@ -480,12 +480,12 @@ from_code-impl-Reader-parameters-returns-clause-exists known =
     let expected =
       (simp (known.end-s, known.end-self) at
         (bridge.beside known.args.s.new known.expect_parameters.ensures.exists.1)).0 in
-    let (looks, knows) = known.type_of-returned.ensures.exists.1 in
-    let received = rw (looks, expected) at known.receive_parameters.ensures.exists in
+    let (loks, knows) = known.type_of-returned.ensures.exists.1 in
+    let received = rw (loks, expected) at known.receive_parameters.ensures.exists in
     let last = record known.borrow-keep_parameters.new.l { arguments = known.borrow-clear.new } in
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-self)
-        (grind_qf only (known.requires.exist, looks, expected, knows, received,
+        (grind_qf only (known.requires.exist, loks, expected, knows, received,
             rw known.shared_until-until.ensures.keeps at known.keep_parameters.ensures.exists,
             has_no_arguments last known.clear.ensures.value),
           refl))
@@ -497,7 +497,7 @@ from_code-impl-Reader-parameters-returns-clause-same known =
     let expected =
       (simp (known.end-s, known.end-self) at
         (bridge.beside known.args.s.new known.expect_parameters.ensures.exists.1)).0 in
-    let looks = known.type_of-returned.ensures.exists.1.0 in
+    let loks = known.type_of-returned.ensures.exists.1.0 in
     let early =
       (simp (known.end-s, known.end-self) at
         (bridge.beside known.args.s.new known.expect_parameters.ensures.same.0)).0 in
@@ -506,10 +506,10 @@ from_code-impl-Reader-parameters-returns-clause-same known =
       can_still_read known.args.self.old known.args.s.old known.borrow-type_of-2.new
         (late.0 ∙ early.0, late.1 ∙ early.1) can in
     let (code, values, owners, variables, uses) =
-      rw (known.shared_until-until.ensures.keeps, looks, expected) at
+      rw (known.shared_until-until.ensures.keeps, loks, expected) at
         known.keep_parameters.ensures.same in
     let noted =
-      rw (known.shared_until-until.ensures.keeps, looks, expected) at
+      rw (known.shared_until-until.ensures.keeps, loks, expected) at
         known.shared_until-until.ensures.same.1.uses in
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-self)

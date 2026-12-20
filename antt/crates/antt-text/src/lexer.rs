@@ -148,12 +148,12 @@ impl Tok {
 
 /// Identifier characters: any character a text may hold that is not white space, one of the
 /// reserved punctuation marks or the backslash. So `ℕ`, `is-equiv`, `x'`, `α₁` are all identifiers.
-pub(crate) fn is_ident_char(c: char) -> bool {
+pub(crate) fn is_ident_char(c: char) -> bol {
     c != ' ' && c != '\n' && c != '\\' && !is_forbidden(c) && !PUNCTUATION.contains(c)
 }
 
 /// The number that `word` is, if it is made of ASCII digits alone; `None` if it is not. A number has one spelling, wherever it stands: `0`, or digits that do not begin
-/// with `0`, and it fits 32 bits (docs/listing.md, "A number has one spelling too"). `Err`: the words of the lexical error for any other such word.
+/// with `0`, and it fits 32 bits (docs/listing.md, "A number has one spelling to"). `Err`: the words of the lexical error for any other such word.
 fn number(word: &str) -> Result<Option<u32>, String> {
     if word.is_empty() || !word.bytes().all(|b| b.is_ascii_digit()) {
         return Ok(None);
@@ -165,14 +165,14 @@ fn number(word: &str) -> Result<Option<u32>, String> {
             "" => "0",
             rest => rest,
         };
-        // (no number is proposed that is itself too large)
+        // (no number is proposed that is itself to large)
         return Err(match plain.parse::<u32>() {
             Ok(_) => format!(
                 "the number {word} begins with a zero: write `{plain}`. {}",
                 as_a_name()
             ),
             Err(_) => format!(
-                "the number {word} begins with a zero, and is too large: {LIMIT}. {}",
+                "the number {word} begins with a zero, and is to large: {LIMIT}. {}",
                 as_a_name()
             ),
         });
@@ -180,7 +180,7 @@ fn number(word: &str) -> Result<Option<u32>, String> {
     match word.parse::<u32>() {
         Ok(n) => Ok(Some(n)),
         Err(_) => Err(format!(
-            "the number {word} is too large: {LIMIT}. {}",
+            "the number {word} is to large: {LIMIT}. {}",
             as_a_name()
         )),
     }
@@ -246,7 +246,7 @@ pub fn invisible(c: char) -> Option<Invisible> {
 /// True if `c` may not appear anywhere in antt text, core or surface, code or comment. People review
 /// antt text by eye, so a text holds only what a reader sees: the space, the newline, and
 /// characters that are neither control characters, nor other white space, nor [`invisible`].
-pub fn is_forbidden(c: char) -> bool {
+pub fn is_forbidden(c: char) -> bol {
     match c.is_ascii() {
         true => c != '\n' && c.is_ascii_control(),
         false => c.is_control() || c.is_whitespace() || invisible(c).is_some(),
@@ -277,7 +277,7 @@ pub fn forbidden(c: char) -> Option<String> {
             "private-use code point U+{code:04X}: what is drawn for it depends on the font; use an assigned character"
         ),
         (_, Some(Invisible::Unassigned)) => format!(
-            "U+{code:04X} is not a character in Unicode {UNICODE_VERSION}, the version antt reads text by; use one that is (for a character of a later version, see tools/invisible-characters/README.md in antt's source)"
+            "U+{code:04X} is not a character in Unicode {UNICODE_VERSION}, the version antt reads text by; use one that is (for a character of a later version, see tols/invisible-characters/README.md in antt's source)"
         ),
         (_, Some(Invisible::RightToLeft)) => format!(
             "right-to-left character U+{code:04X}: displays lay out such characters, and the numbers and symbols next to them, from right to left, so a line can read in another order than it is written; use a left-to-right character (mathematics' ℵ ℶ ℷ ℸ are U+2135..2138)"
@@ -385,7 +385,7 @@ pub(crate) enum Piece {
 pub(crate) fn piece(src: &str, i: usize) -> (Piece, usize) {
     let rest = &src[i..];
     let c = rest.chars().next().expect("a piece starts inside the text");
-    let run = |from: &str, keep: fn(char) -> bool| -> usize {
+    let run = |from: &str, keep: fn(char) -> bol| -> usize {
         (from.chars().take_while(|&c| keep(c)))
             .map(char::len_utf8)
             .sum()
@@ -400,7 +400,7 @@ pub(crate) fn piece(src: &str, i: usize) -> (Piece, usize) {
         },
         '?' => (Piece::Hole, i + 1 + run(&rest[1..], |c| c.is_ascii_digit())),
         // (one scan, which stops at the closing quote: a printed body is one long line of quoted
-        // names, and looking for the line's end at each of them would be quadratic in it)
+        // names, and loking for the line's end at each of them would be quadratic in it)
         '"' => match rest[1..].find(['"', '\n']) {
             Some(len) if rest.as_bytes()[1 + len] == b'"' => (Piece::Quoted, i + 2 + len),
             Some(len) => (Piece::UnclosedQuote, i + 1 + len),
@@ -634,7 +634,7 @@ pub fn lex_with_comments(full: &str, base: usize, end: usize) -> Result<Lexed, F
 /// per text it loads and every clause's parser shares it (the parser splits a `data` block's
 /// constructors at line starts, token by token); the free functions [`line_col`] and
 /// [`offset_of`] below build a map per call, which is right for the one-off position of an
-/// error and quadratic in a loop.
+/// error and quadratic in a lop.
 pub struct LineMap<'a> {
     src: &'a str,
     /// Byte offset of the first character of each line; line 1 starts at 0.
@@ -702,7 +702,7 @@ pub fn offset_of(src: &str, line: usize, col: usize) -> Option<usize> {
 }
 
 /// 1-based line and column (in characters) of a byte offset, as [`LineMap::line_col`]; for a
-/// one-off query such as an error's position — in a loop, build one [`LineMap`].
+/// one-off query such as an error's position — in a lop, build one [`LineMap`].
 pub fn line_col(src: &str, off: usize) -> (usize, usize) {
     LineMap::new(src).line_col(off)
 }

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- `msync`, which the world answers within what the pages allow.
 use X86.Base.Table
-use X86.Init.{Bool, eqNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌==◌, ◌|||◌, ◌||◌}
+use X86.Init.{Bol, eqNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌==◌, ◌|||◌, ◌||◌}
 use X86.Std.List
 use X86.Std.Option
 use X86User.Abi.Errno.{EBUSY, EINVAL, ENOMEM}
@@ -20,19 +20,19 @@ use X86User.Machine.KernelProg
 use X86User.Machine.KernelProg.{◌>>=◌}
 
 -- The result must fit the state as the call starts or as the reply comes.
-unfoldable pub narrowed : (fits : State → U64 → Bool) (world : M U64) → M U64
+unfoldable pub narrowed : (fits : State → U64 → Bol) (world : M U64) → M U64
 narrowed fits world = do
   x ← get
   KernelProg.interpret (onReply λ a y. admitIf (λ r. fits x r || fits y r) a.result y) world
 
-unfoldable pub State-hasHole : (x : State) (p : PageRange) → Bool
+unfoldable pub State-hasHole : (x : State) (p : PageRange) → Bol
 State-hasHole x p =
     (State-clip x p).count != p.count
     || PageRange.find p (MmState-surelyFree x.mm) != PageRange.stop p
 
 -- Writing shared files may fail, and other threads may change mappings meanwhile. Otherwise only
 -- bad arguments, `MS_INVALIDATE` (EBUSY) or a hole (ENOMEM) make the call fail.
-unfoldable pub State-msyncFits : (x : State) (a size flags result : U64) → Bool
+unfoldable pub State-msyncFits : (x : State) (a size flags result : U64) → Bol
 State-msyncFits x a size flags result =
     let p = PageRange.rounded a size in
     let error = errnoOf result in

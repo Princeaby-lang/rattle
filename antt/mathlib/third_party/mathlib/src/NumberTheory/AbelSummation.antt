@@ -187,7 +187,7 @@ pub mod LocallyIntegrableOn where
 
 mod Measurable where
   pub from mathlib.Analysis.Calculus.FDeriv.Measurable.Measurable use deriv
-  pub from mathlib.MeasureTheory.Function.Floor.Measurable use Nat-floor
+  pub from mathlib.MeasureTheory.Function.Flor.Measurable use Nat-flor
   pub from mathlib.MeasureTheory.Function.StronglyMeasurable.AeStronglyMeasurable.Measurable use
       aestrongly_measurable
   pub from mathlib.MeasureTheory.MeasurableSpace.Defs.Measurable use id'
@@ -206,11 +206,11 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use
       add-one-le_of_lt, add-one-ne-zero, sub-add_cancel, succ-ne-zero
   pub from mathlib.Algebra.Arithmetic.NatPrelude use le-succ, zero-le
-  pub from mathlib.Algebra.Order.Floor.Defs.Nat use le-floor, le-floor_iff
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use
-      floor-eq-zero, floor-eq_on_Ico, floor-le, floor-le-floor, floor-lt, floor-lt', floor-nat_cast,
-      floor-of_nat, floor-one, floor-zero, le-floor_iff', lt-floor-add-one, one-le-floor_iff,
-      pos_of_floor-pos
+  pub from mathlib.Algebra.Order.Flor.Defs.Nat use le-flor, le-flor_iff
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use
+      flor-eq-zero, flor-eq_on_Ico, flor-le, flor-le-flor, flor-lt, flor-lt', flor-nat_cast,
+      flor-of_nat, flor-one, flor-zero, le-flor_iff', lt-flor-add-one, one-le-flor_iff,
+      pos_of_flor-pos
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add-one, cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le, one-le-cast
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast_nonneg
@@ -255,19 +255,19 @@ pub mod Tendsto where
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use sub
 
 mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜⦄ (c : ℕ → 𝕜) where
-  abel_summation_proof-sumlocc : {m : ℕ} (n : ℕ)
+  abel_summation_prof-sumlocc : {m : ℕ} (n : ℕ)
       → ∀ᵐ (volume {α = ℝ}) λ (t : ℝ).
         t ∈ᵖ Set.Icc (ℕ↑ {R = ℝ} n) (ℕ↑ n + 𝟙)
         →ᵖ ∑∈ (Finset.Icc m ⌊ t ⌋₊) c ≡ᵖ ∑∈ (Finset.Icc m n) c
   unfolding EventuallyEqᵖ Eventuallyᵖ Filter.EventuallyEqSetᵖ ◌∈ᵖ◌
-  abel_summation_proof-sumlocc n =
+  abel_summation_prof-sumlocc n =
       Eventually.mono
         {p = λ x.
           (x ∈ᵖ Set.Ico (ℕ↑ {R = ℝ} n) (ℕ↑ n + 𝟙)) ≡ᵖ (x ∈ᵖ Set.Icc (ℕ↑ {R = ℝ} n) (ℕ↑ n + 𝟙))}
         {f = ae volume} Ico-ae-eq-Icc
-        λ t h. in_all λ ht. rw (Nat.floor-eq_on_Ico n t (via ht (simp (out_eq h)))) in_refl
+        λ t h. in_all λ ht. rw (Nat.flor-eq_on_Ico n t (via ht (simp (out_eq h)))) in_refl
 
-  abel_summation_proof-integralmulsum :
+  abel_summation_prof-integralmulsum :
       {f : ℝ → 𝕜} {a b : ℝ}
       (hf_diff : let instance i = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
         (t : ℝ) → t ∈ Set.Icc a b → DifferentiableAt ℝ f t)
@@ -279,10 +279,10 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
         ∫⟨ t₁ ⋯ t₂ ⟩ (λ t. deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c)
         ≡ (f t₂ - f t₁) * ∑∈ (Finset.Icc 0 n) c
   unfolding Set.Icc Set.Subsetᵖ ◌≤ᵖ◌
-  abel_summation_proof-integralmulsum {f} {a} {b} hf_diff hf_int t₁ t₂ n h h₁ h₂ h₃ h₄ =
+  abel_summation_prof-integralmulsum {f} {a} {b} hf_diff hf_int t₁ t₂ n h h₁ h₂ h₃ h₄ =
       let instance irc𝕜 = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
       interval_integral-integral_congr_ae (
-        Eventually.mono (abel_summation_proof-sumlocc n) λ t e. in_all λ h'. in_eq (
+        Eventually.mono (abel_summation_prof-sumlocc n) λ t e. in_all λ h'. in_eq (
           ap (deriv f t *◌) (
             out_eq (
               e
@@ -297,20 +297,20 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
             ((IntervalIntegrable.iff_IntegrableOn-Icc_of_le h (enorm-ne-top {x = deriv f t₁})).1
               (IntegrableOn.mono_Set hf_int (Set.Icc.subset-Icc h₃ h₄))))
 
-abel_summation_proof-ineqofmem_ico :
+abel_summation_prof-ineqofmem_ico :
     {a b : ℝ} {k : ℕ} (hk : k ∈ Set.Ico (⌊ a ⌋₊ + 1) ⌊ b ⌋₊) → a ≤ ℕ↑ k × ℕ↑ k + 𝟙 ≤ b
 unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-abel_summation_proof-ineqofmem_ico {a} {k} hk =
+abel_summation_prof-ineqofmem_ico {a} {k} hk =
     (let this = (Set.mem-Ico.0 hk).0 in
-        le_of_lt {a = a} {b = ℕ↑ k} ((Nat.floor-lt' (omega only (nat_arith, this))).0 this),
+        le_of_lt {a = a} {b = ℕ↑ k} ((Nat.flor-lt' (omega only (nat_arith, this))).0 this),
       rw (← Nat.cast-add-one {R = ℝ} k)
-        ((Nat.le-floor_iff' (Nat.succ-ne-zero k)).0 (Set.mem-Ico.0 hk).1))
+        ((Nat.le-flor_iff' (Nat.succ-ne-zero k)).0 (Set.mem-Ico.0 hk).1))
 
-abel_summation_proof-ineqofmem_ico' :
+abel_summation_prof-ineqofmem_ico' :
     {a b : ℝ} {k : ℕ} (hk : k ∈ Finset.Ico (⌊ a ⌋₊ + 1) ⌊ b ⌋₊) → a ≤ ℕ↑ k × ℕ↑ k + 𝟙 ≤ b
 unfolding ◌∈ᵖ◌
-abel_summation_proof-ineqofmem_ico' hk =
-    abel_summation_proof-ineqofmem_ico (rw (← Finset.coe-Ico) hk)
+abel_summation_prof-ineqofmem_ico' hk =
+    abel_summation_prof-ineqofmem_ico (rw (← Finset.coe-Ico) hk)
 
 pub mod IntegrableOn where
   pub mul-sum-Icc {ℓ} :
@@ -321,28 +321,28 @@ pub mod IntegrableOn where
   mul-sum-Icc {𝕜} c {a} {b} {m} ha {g} hg_int =
       or_elim (le-or-gt a b)
         (λ hab.
-          or_elim (eq-or-lt_of_le (Nat.floor-le-floor hab))
+          or_elim (eq-or-lt_of_le (Nat.flor-le-flor hab))
             (λ hb.
-              loc (Nat.floor-le ha)
-                (le_of_lt (subst (λ j. b < ℕ↑ j + 𝟙) (sym hb) (Nat.lt-floor-add-one b))) le_rfl
+              loc (Nat.flor-le ha)
+                (le_of_lt (subst (λ j. b < ℕ↑ j + 𝟙) (sym hb) (Nat.lt-flor-add-one b))) le_rfl
                 le_rfl)
             λ hb.
-              let z = le_of_lt (Nat.pos_of_floor-pos (lt_of_le_of_lt (Nat.zero-le _) hb)) in
+              let z = le_of_lt (Nat.pos_of_flor-pos (lt_of_le_of_lt (Nat.zero-le _) hb)) in
               let h = Nat.add-one-le_of_lt hb in
-              let u = (Nat.le-floor_iff z).0 h in
+              let u = (Nat.le-flor_iff z).0 h in
               let ca = Nat.cast-add-one {R = ℝ} in
-              let v = subst (λ x. a ≤ x) (sym (ca ⌊ a ⌋₊)) (le_of_lt (Nat.lt-floor-add-one a)) in
+              let v = subst (λ x. a ≤ x) (sym (ca ⌊ a ⌋₊)) (le_of_lt (Nat.lt-flor-add-one a)) in
               (IntervalIntegrable.iff_IntegrableOn-Icc_of_le (le_trans v u)
                   (enorm-ne-top {E = 𝕜})).0
                 (IntervalIntegrable.trans
                   (IntervalIntegrable.trans
-                    (loci v (Nat.floor-le ha) (le_of_eq_of_le (ca ⌊ a ⌋₊) le_rfl) le_rfl u)
+                    (loci v (Nat.flor-le ha) (le_of_eq_of_le (ca ⌊ a ⌋₊) le_rfl) le_rfl u)
                     (IntervalIntegrable.trans_iterate-Ico {a = λ k. ℕ↑ k} h λ k hk.
-                      let e = abel_summation_proof-ineqofmem_ico hk in
+                      let e = abel_summation_prof-ineqofmem_ico hk in
                       loci ((Nat.cast-le {α = ℝ}).1 (Nat.le-succ k)) le_rfl
                         (le_of_eq_of_le (ca k) le_rfl) e.0 (le_of_eq_of_le (ca k) e.1)))
-                  (loci (Nat.floor-le z) le_rfl (le_of_lt (Nat.lt-floor-add-one b))
-                    (le_of_lt ((Nat.floor-lt ha).0 hb)) le_rfl)))
+                  (loci (Nat.flor-le z) le_rfl (le_of_lt (Nat.lt-flor-add-one b))
+                    (le_of_lt ((Nat.flor-lt ha).0 hb)) le_rfl)))
         λ hab. rw (Set.Icc.eq-empty_of_lt hab) empty
     where
       aeq : (n : ℕ)
@@ -362,7 +362,7 @@ pub mod IntegrableOn where
                 ⦃msα = MeasureSpace-to_measurable_space {α = ℝ} ⦃cα = Real.coded⦄
                   ⦃i = Real.measure_space⦄⦄⦄
               (volume {α = ℝ} ⦃cα = Real.coded⦄ ⦃i = Real.measure_space⦄)}
-            (abel_summation_proof-sumlocc c {m = m} n)
+            (abel_summation_prof-sumlocc c {m = m} n)
             (Filter.univ-mem' {f = ae (volume {α = ℝ})} λ t. in_all λ h.
               in_all {α = El (t ∈ᵖ Set.Icc {α = ℝ} (ℕ↑ n) (ℕ↑ n + 𝟙))}
                 λ ht. in_eq (ap (g t *◌) {x = ∑∈ (Finset.Icc m n) c} (sym (out_eq (h ⬝ ht)))))
@@ -400,20 +400,20 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
   sum-mul-eq-sub-sub-integral-mul {a} {b} ha hab hf_diff hf_int =
       let instance ir𝕜 = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
       let hab' : 𝟘 ≤ b = le_trans ha hab in
-      let aux1 : ℕ↑ ⌊ a ⌋₊ ≤ a = Nat.floor-le ha in
-      let aux2 : b ≤ ℕ↑ ⌊ b ⌋₊ + 𝟙 = le_of_lt (Nat.lt-floor-add-one b) in
+      let aux1 : ℕ↑ ⌊ a ⌋₊ ≤ a = Nat.flor-le ha in
+      let aux2 : b ≤ ℕ↑ ⌊ b ⌋₊ + 𝟙 = le_of_lt (Nat.lt-flor-add-one b) in
       let aux3 : a ≤ ℕ↑ (⌊ a ⌋₊ + 1) =
-        subst (λ x. a ≤ x) (sym (Nat.cast-add-one ⌊ a ⌋₊)) (le_of_lt (Nat.lt-floor-add-one a)) in
-      let aux5 : ℕ↑ ⌊ b ⌋₊ ≤ b = Nat.floor-le hab' in
+        subst (λ x. a ≤ x) (sym (Nat.cast-add-one ⌊ a ⌋₊)) (le_of_lt (Nat.lt-flor-add-one a)) in
+      let aux5 : ℕ↑ ⌊ b ⌋₊ ≤ b = Nat.flor-le hab' in
       let e8 = interval_integral-integral_of_le hab in
-      or_elim (eq-or-lt_of_le (Nat.floor-le-floor hab))
+      or_elim (eq-or-lt_of_le (Nat.flor-le-flor hab))
         (λ hb.
           alg0
             (ap (λ n. ∑∈ (Finset.Ioc n ⌊ b ⌋₊) λ k. f (ℕ↑ k) * c k) hb
               ∙ ap (λ s. ∑∈ s λ k. f (ℕ↑ k) * c k) (Finset.Ioc-eq-empty_of_le le_rfl)
               ∙ Finset.sum-empty)
             (ap (λ n. ∑∈ (Finset.Icc 0 n) c) hb)
-            (abel_summation_proof-integralmulsum c hf_diff hf_int a b ⌊ b ⌋₊ hab
+            (abel_summation_prof-integralmulsum c hf_diff hf_int a b ⌊ b ⌋₊ hab
               (subst (λ n. ℕ↑ n ≤ a) hb aux1) aux2 le_rfl le_rfl)
             e8)
         λ hb.
@@ -422,14 +422,14 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
           let ioc : Finset.Ioc ⌊ a ⌋₊ (⌊ b ⌋₊ - 1) ≡ Finset.Ico (⌊ a ⌋₊ + 1) ⌊ b ⌋₊ =
             sym (Finset.Ico-add-one-add-one-eq-Ioc ⌊ a ⌋₊ (⌊ b ⌋₊ - 1))
             ∙ ap (Finset.Ico (⌊ a ⌋₊ + 1)) (Nat.sub-add_cancel h1) in
-          let aux6 : a ≤ ℕ↑ ⌊ b ⌋₊ = le_of_lt ((Nat.floor-lt ha).0 hb) in
-          let aux4 : ℕ↑ (⌊ a ⌋₊ + 1) ≤ b = (Nat.le-floor_iff hab').0 hmn in
+          let aux6 : a ≤ ℕ↑ ⌊ b ⌋₊ = le_of_lt ((Nat.flor-lt ha).0 hb) in
+          let aux4 : ℕ↑ (⌊ a ⌋₊ + 1) ≤ b = (Nat.le-flor_iff hab').0 hmn in
           let bp = Finset.sum-Ioc_by_parts (λ k. f (ℕ↑ k)) c hb in
           let e0 = Finset.sum_congr refl λ k _. sym (smul-eq-mul (f (ℕ↑ k)) (c k)) in
           let e3 = interval_integral-sum-integral_adjacent_intervals_Ico hmn λ k hk.
             ii (ℕ↑ k) (ℕ↑ (k + 1)) (Nat.cast-le.1 (Nat.le-succ k))
-              (abel_summation_proof-ineqofmem_ico hk).0
-              (le_of_eq_of_le (Nat.cast-add-one k) (abel_summation_proof-ineqofmem_ico hk).1) in
+              (abel_summation_prof-ineqofmem_ico hk).0
+              (le_of_eq_of_le (Nat.cast-add-one k) (abel_summation_prof-ineqofmem_ico hk).1) in
           let e4 =
             interval_integral-integral_interval_sub_left (ii a (ℕ↑ ⌊ b ⌋₊) aux6 le_rfl aux5)
               (ii a (ℕ↑ (⌊ a ⌋₊ + 1)) aux3 le_rfl aux4) in
@@ -437,10 +437,10 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
             interval_integral-integral-add_adjacent_intervals (ii a (ℕ↑ ⌊ b ⌋₊) aux6 le_rfl aux5)
               (ii (ℕ↑ ⌊ b ⌋₊) b aux5 aux6 le_rfl) in
           let e6 =
-            abel_summation_proof-integralmulsum c hf_diff hf_int a (ℕ↑ (⌊ a ⌋₊ + 1)) ⌊ a ⌋₊ aux3
+            abel_summation_prof-integralmulsum c hf_diff hf_int a (ℕ↑ (⌊ a ⌋₊ + 1)) ⌊ a ⌋₊ aux3
               aux1 (le_of_eq_of_le (Nat.cast-add-one ⌊ a ⌋₊) le_rfl) le_rfl aux4 in
           let e7 =
-            abel_summation_proof-integralmulsum c hf_diff hf_int (ℕ↑ ⌊ b ⌋₊) b ⌊ b ⌋₊ aux5 le_rfl
+            abel_summation_prof-integralmulsum c hf_diff hf_int (ℕ↑ ⌊ b ⌋₊) b ⌊ b ⌋₊ aux5 le_rfl
               aux2 aux6 le_rfl in
           alg (e0 ∙ bp)
             (smul-eq-mul (f (ℕ↑ ⌊ b ⌋₊)) _ ∙ ap (λ s. f (ℕ↑ ⌊ b ⌋₊) * ∑∈ s c) (rg ⌊ b ⌋₊))
@@ -461,10 +461,10 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
           → (f (ℕ↑ (k + 1)) - f (ℕ↑ k)) * ∑∈ (Finset.Icc 0 k) c
             ≡ ∫⟨ ℕ↑ k ⋯ ℕ↑ (k + 1) ⟩∂ volume λ t. deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c
       gk k hk = sym (
-          abel_summation_proof-integralmulsum c hf_diff hf_int (ℕ↑ k) (ℕ↑ (k + 1)) k
+          abel_summation_prof-integralmulsum c hf_diff hf_int (ℕ↑ k) (ℕ↑ (k + 1)) k
             (Nat.cast-le.1 (Nat.le-succ k)) le_rfl (le_of_eq_of_le (Nat.cast-add-one k) le_rfl)
-            (abel_summation_proof-ineqofmem_ico' hk).0
-            (le_of_eq_of_le (Nat.cast-add-one k) (abel_summation_proof-ineqofmem_ico' hk).1))
+            (abel_summation_prof-ineqofmem_ico' hk).0
+            (le_of_eq_of_le (Nat.cast-add-one k) (abel_summation_prof-ineqofmem_ico' hk).1))
 
       ii :
           let instance ir𝕜 = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
@@ -506,7 +506,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
           - f (ℕ↑ n) * ∑∈ (Finset.Icc 0 n) c
           - ∫∈ (Set.Ioc (ℕ↑ n) (ℕ↑ m)) λ (t : ℝ). deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c
   sum-mul-eq-sub-sub-integral-mul' {n} {m} h hf_diff hf_int =
-      rw (Nat.floor-nat_cast {R = ℝ} n, Nat.floor-nat_cast {R = ℝ} m) at
+      rw (Nat.flor-nat_cast {R = ℝ} n, Nat.flor-nat_cast {R = ℝ} m) at
         (sum-mul-eq-sub-sub-integral-mul (Nat.cast_nonneg n) (Nat.cast-le.1 h) hf_diff hf_int)
 
   -- Specialized version of `sum-mul-eq-sub-sub-integral-mul` for the case `a ≡ 𝟘`
@@ -536,7 +536,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
               ≡ f b * ∑∈ (Finset.Icc 0 ⌊ b ⌋₊) c
                 - f 𝟘 * ∑∈ (Finset.Icc 0 k) c
                 - ∫∈ (Set.Ioc 𝟘 b) λ t. deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c)
-            Nat.floor-zero (sum-mul-eq-sub-sub-integral-mul le_rfl hb hf_diff hf_int)
+            Nat.flor-zero (sum-mul-eq-sub-sub-integral-mul le_rfl hb hf_diff hf_int)
           ∙ ap
               (λ s.
                 f b * ∑∈ (Finset.Icc 0 ⌊ b ⌋₊) c
@@ -567,7 +567,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
         ≡ f (ℕ↑ m) * ∑∈ (Finset.Icc 0 m) c
           - ∫∈ (Set.Ioc 𝟘 (ℕ↑ m)) λ (t : ℝ). deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c
   sum-mul-eq-sub-integral-mul' m hf_diff hf_int =
-      rw (Nat.floor-nat_cast {R = ℝ} m) at
+      rw (Nat.flor-nat_cast {R = ℝ} m) at
         (sum-mul-eq-sub-integral-mul (Nat.cast_nonneg m) hf_diff hf_int)
 
   -- Specialized version of `sum-mul-eq-sub-integral-mul` when the first coefficient of the sequence
@@ -586,7 +586,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
       or_elim (le-or-gt 𝟙 b)
         (λ hb.
           al (λ n. ∑∈ (Finset.Ioc n ⌊ b ⌋₊) λ k. f (ℕ↑ k) * c k) (λ n. f 𝟙 * ∑∈ (Finset.Icc 0 n) c)
-            Nat.floor-one (sp _ _ ((Nat.one-le-floor_iff b).1 hb))
+            Nat.flor-one (sp _ _ ((Nat.one-le-flor_iff b).1 hb))
             (sum-mul-eq-sub-sub-integral-mul zero-le-one hb hf_diff hf_int) z
             (ap (λ x. f x * c 1) Nat.cast-one
               ∙ ap (f 𝟙 *◌) (
@@ -599,7 +599,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
         λ hb.
           let instance ir = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
           let s0 : (F : ℕ → 𝕜) → ∑∈ (Finset.Icc 0 ⌊ b ⌋₊) F ≡ F 0 = λ F.
-            ap (λ s. ∑∈ s F) (ap (Finset.Icc 0) (Nat.floor-eq-zero.1 hb) ∙ Finset.Icc_self 0)
+            ap (λ s. ∑∈ s F) (ap (Finset.Icc 0) (Nat.flor-eq-zero.1 hb) ∙ Finset.Icc_self 0)
             ∙ Finset.sum-singleton F 0 in
           s0 _
           ∙ z
@@ -645,7 +645,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
         ≡ f (ℕ↑ m) * ∑∈ (Finset.Icc 0 m) c
           - ∫∈ (Set.Ioc 𝟙 (ℕ↑ m)) λ (t : ℝ). deriv f t * ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) c
   sum-mul-eq-sub-integral-mul₀' hc m hf_diff hf_int =
-      rw (Nat.floor-nat_cast {R = ℝ} m) at (sum-mul-eq-sub-integral-mul₀ hc (ℕ↑ m) hf_diff hf_int)
+      rw (Nat.flor-nat_cast {R = ℝ} m) at (sum-mul-eq-sub-integral-mul₀ hc (ℕ↑ m) hf_diff hf_int)
 
   -- Specialized version of `sum-mul-eq-sub-integral-mul` when c 0 = c 1 = 0.
   pub sum-mul-eq-sub-integral-mul₁ :
@@ -662,7 +662,7 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
       let instance ir = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
       by_em (b < # 2)
         (λ hb.
-          let H : ⌊ b ⌋₊ < 2 = (Nat.floor-lt' (Nat.add-one-ne-zero 1)).1 hb in
+          let H : ⌊ b ⌋₊ < 2 = (Nat.flor-lt' (Nat.add-one-ne-zero 1)).1 hb in
           let z : (x : ℕ) → x ∈ Finset.Icc 0 ⌊ b ⌋₊ → c x ≡ 𝟘 =
             λ x hx. cz2 x let q = I.0 hx in omega nat_arith in
           Finset.sum-eq-zero (λ x hx. ap (f (ℕ↑ x) *◌) (z x hx) ∙ mul-zero _)
@@ -676,8 +676,8 @@ mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃rc𝕜 : RcLike 𝕜�
               ∙ sub_self 𝟘))
         λ n.
           let h : # 2 ≤ b = not-lt.0 n in
-          let k : 2 ≤ ⌊ b ⌋₊ = Nat.le-floor h in
-          let e : ⌊ ℕ↑ 2 ⌋₊ ≡ 2 = Nat.floor-of_nat 2 ⦃altn = record { prop' = omega nat_arith }⦄ in
+          let k : 2 ≤ ⌊ b ⌋₊ = Nat.le-flor h in
+          let e : ⌊ ℕ↑ 2 ⌋₊ ≡ 2 = Nat.flor-of_nat 2 ⦃altn = record { prop' = omega nat_arith }⦄ in
           Z _ (λ a l. ap (f (ℕ↑ a) *◌) (cz2 a l) ∙ mul-zero _) ⌊ b ⌋₊ k
           ∙ sym (Finset.add-sum-Ioc-eq-sum-Icc k)
           ∙ alg (ap (λ j. ∑∈ (Finset.Ioc j ⌊ b ⌋₊) λ k. f (ℕ↑ k) * c k) (sym e))
@@ -829,7 +829,7 @@ pub mod Summable where
         (hg₂ : IntegrableAtFilter g at_top volume)
         → Summableᵘ λ (n : ℕ). f (ℕ↑ n) * c n
     unfolding EventuallyLeᵖ Finset.Icc Finset.range Finset.sum IntegrableOnᵖ List.foldr List.range
-        List.range-loop Multiset.foldr Multiset.map Multiset.range Multiset.sum Nat.sub
+        List.range-lop Multiset.foldr Multiset.map Multiset.range Multiset.sum Nat.sub
     mul_of_IsBigO-at_top_aux c {f} m h_bdd hf_int hf {g} hg₁ hg₂ =
         let instance i = RcLike.to_inner_product_space_real {𝕜 = 𝕜} in
         obtain (IsBigO.one-Nat-at_top_iff.0 h_bdd) λ C₁ hC₁. of_sum-range-norm-le (go C₁ hC₁)
@@ -848,7 +848,7 @@ pub mod Summable where
                     {g = λ (n : ℕ). ∑∈ (Finset.Icc 0 n) λ k. ‖ c k ‖} Continuous.of_DiscreteTopology
                     (Measurable.aestrongly_measurable
                       ⦃sctβ = DiscreteTopology.second_countable_topology_of_countable⦄
-                      (Measurable.Nat-floor Measurable.id'))))).1
+                      (Measurable.Nat-flor Measurable.id'))))).1
               (LocallyIntegrableOn.IntegrableOn-of_IsBigO-at_top
                 (LocallyIntegrableOn.mul-sum-Icc (λ k. ‖ c k ‖) (Nat.cast_nonneg m) hf_int) hg₁ hg₂)
 

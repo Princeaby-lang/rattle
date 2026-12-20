@@ -25,12 +25,12 @@ from X86User.Linux.Mm.Touch use residentSpace
 from X86User.Linux.Monad use pinRead
 from X86User.Linux.Signal.Fault use breakpoint
 use X86User.Linux.State
-from X86User.Machine.AddressSpace use Buffer, lookup
+from X86User.Machine.AddressSpace use Buffer, lokup
 from X86User.Machine.Entry use inBreakpointGate, readsBreakpointGate
 from X86User.Machine.Kernel use Unpromised
 from X86User.Machine.KernelProg use KernelReq
 from X86User.Machine.UserConfig use idtBase
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use none, some
@@ -82,15 +82,15 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} (cont
       {Returns : UserRegs → Stay setup → Type 0} {stay : Stay setup} (address : Bits 64)
       (access : PageAccess)
       → ReadsGate address access
-      → stay.local.mood ≡ calm
+      → stay.local.mod ≡ calm
       → sleeps_on stay.local.task ≡ none
       → ends_with stay.local.task ≡ some overflowed
       → Wp slot Returns Fails (pageFault (allocator_of setup) slot context address access) stay
-  unfolding pageFault lookup breakpoint BitVec.toNat BitVec.ofNat
+  unfolding pageFault lokup breakpoint BitVec.toNat BitVec.ofNat
   wp_breakpoint address access reads is_calm awake asks = wp_bind _ _ (
       wp_get λ now sees.
         let loading = sees.scene.layout.is_loading in
-        let is_refused : lookup (State.space now.kernel) access.kind (toNat address) ≡ none =
+        let is_refused : lokup (State.space now.kernel) access.kind (toNat address) ≡ none =
           rw (gate_is_unmapped sees.scene address access reads) in
         rw (is_refused, reads.0)
           (wp_bind _ _ (

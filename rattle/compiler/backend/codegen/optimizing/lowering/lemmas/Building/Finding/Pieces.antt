@@ -63,19 +63,19 @@ from Rattle.wide_run.specs.Run use AreBytes, Bytes, Mem, load, perm_of
 from Rattle.x64_refinement.specs.Convention use in_word, none_taken
 from Rattle.x64_refinement.specs.Instructions use Rcx, Rdi, Rdx, Rsi
 from Rattle.x64_refinement.specs.Internal.Generic use routine_number
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Syntax use type_overflow
 from RattleLemmas.Memory use allowed, can_read, load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use displace
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from native.Bits use two-pow-le-two-pow
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -192,18 +192,18 @@ takes_symbol symbol result points is_there = record {
   is_there = is_there;
 }
 
-equal_words : (regs : Regs) (first second : Word) (a b : ℕ) (same : Bool)
+equal_words : (regs : Regs) (first second : Word) (a b : ℕ) (same : Bol)
     → (operand regs first ≡ a) × a < 2 ^ 64
     → (operand regs second ≡ b) × b < 2 ^ 64
     → eqb a b ≡ same
-    → of_bool (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)) ≡ bit same
+    → of_bol (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)) ≡ bit same
 unfolding compare
 equal_words _ _ _ _ _ true is_a is_b same = grind_qf only (is_a, is_b, same)
 equal_words _ _ _ _ _ false is_a is_b same = grind_qf only (is_a, is_b, same)
 
 pub compares : {old new : Builder} (first second result : Word)
     → Gives old new result
-        (λ regs. of_bool (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)))
+        (λ regs. of_bol (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)))
     → Acts old new λ it _ from to.
       IsEarly (taken_by old) first × IsEarly (taken_by old) second
       → Compares it (taken_by old) from to first second result
@@ -436,27 +436,27 @@ stores_word {old} {new} next source (level, moves) = record {
       let (from, earlier, travels) = moves.back graph to before in
       (from, earlier,
         λ it hosts offset is_there inside. record {
-          stores = λ known now _ floor word below.
+          stores = λ known now _ flor word below.
               finds_by_computing _ λ scope _ First Then fits settled valid first then.
-                let lower : Hosts it graph (record old { depth = floor }) new =
+                let lower : Hosts it graph (record old { depth = flor }) new =
                   hosts_part hosts _ new (omega only) in
                 let scratch = hosted_scratch lower scope fits.0 settled valid in
-                let room : offset + 8 ≤ graph.area = omega only (inside, hosts.has_depth, level) in
+                let rom : offset + 8 ≤ graph.area = omega only (inside, hosts.has_depth, level) in
                 let at = λ (regs : Regs).
                   ap (Mid.address (base it) regs) is_there
-                  ∙ area_address (base it) offset regs (omega only (scratch.is_low, room)) in
+                  ∙ area_address (base it) offset regs (omega only (scratch.is_low, rom)) in
                 subst⁻¹ (λ whole. ComputesOn whole (ground_at it now) from to First Then)
                   hosts.has_graph
                   (travels_computes graph (ground_at it now) from to _ First Then _
                     (travels (ground_at it now) new.pieces (whole_start _)
                       (hosted_scratch hosts scope (omega only (fits, below, inside)) settled valid))
                     (λ regs bytes holds. ((first regs bytes holds).0.0.are_bytes,
-                      rw (at regs) (omega only (scratch.is_low, room),
+                      rw (at regs) (omega only (scratch.is_low, rom),
                         λ i small.
                           let same : base it + offset + i ≡ base it + (offset + i) = omega only in
                           rw same (
                             scratch.is_free (offset + i) (omega only below)
-                              (omega only (room, small))))))
+                              (omega only (rom, small))))))
                     λ regs bytes new_regs new_bytes holds (spares, gave).
                       let has = (first regs bytes holds).1 in
                       let place = at regs in
@@ -473,7 +473,7 @@ stores_word {old} {new} next source (level, moves) = record {
                                 inr
                                   (inl (
                                       grind_qf only
-                                        (may, place, fits, below, room, hosts.has_area)),
+                                        (may, place, fits, below, rom, hosts.has_area)),
                                     spares.are_bytes address)
                           ];
                         })

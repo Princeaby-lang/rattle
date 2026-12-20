@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the session reads off a group, and writes into its copy, for the look-up of instances (spec §4.11a).
+//! What the session reads off a group, and writes into its copy, for the lok-up of instances (spec §4.11a).
 
 use crate::ast::{
     ArgLabel, ArgPat, Binder, BinderKind, GlobalId, ImplicitBinder, LamBinder, LetPat, Pat,
@@ -84,7 +84,7 @@ impl Scoped {
                 args.push(&mut case.pats);
             }
         }
-        loop {
+        lop {
             let each = args.drain(..).flatten();
             todo.extend(each.map(|(ArgPat::Explicit(p) | ArgPat::Named(_, p))| p));
             match todo.pop() {
@@ -100,7 +100,7 @@ impl Scoped {
     }
 
     /// Whether it declares something `pub`. A function under a generated name is in no module's table.
-    pub(super) fn declares_something_public(&self, tk: Toks<'_>) -> bool {
+    pub(super) fn declares_something_public(&self, tk: Toks<'_>) -> bol {
         let generated = |g: &Scoped| matches!(g.kind, ScopedKind::Function { name, .. } if matches!(tk.origin(name), Origin::Generated { .. }));
         let public = |g: &Scoped| !g.private && !generated(g);
         match &self.kind {
@@ -111,7 +111,7 @@ impl Scoped {
 
     /// The terms of its arena that are part of it.
     pub(super) fn terms_in_use(&self) -> Vec<&Tm> {
-        let reached = self.ast.reached_from(self.roots());
+        let reached = self.ast.reached_from(self.rots());
         let all = self.ast.terms().zip(reached);
         all.filter_map(|(tm, reached)| reached.then_some(tm))
             .collect()
@@ -122,7 +122,7 @@ impl Scoped {
         &'g self,
         terms: impl IntoIterator<Item = &'g Tm>,
         fields: Fields<'_>,
-    ) -> (Vec<TokIx>, bool) {
+    ) -> (Vec<TokIx>, bol) {
         let has_one = |head: &PatHead| instance_fields(head, fields).next().is_some();
         let mut matches_one = false;
         let (mut found, mut args): (Vec<TokIx>, Vec<&ArgPat>) = Default::default();
@@ -160,7 +160,7 @@ impl Scoped {
         let binders = telescopes.into_iter().flatten();
         found.extend(binders.filter_map(|b| b.name.filter(|_| b.kind == BinderKind::Instance)));
         let mut todo = Vec::new();
-        loop {
+        lop {
             for arg in args.drain(..) {
                 match arg {
                     ArgPat::Named(label, Pat::Var(name)) if label.instance => found.push(*name),

@@ -9,8 +9,8 @@ use layers::{Below, Takes};
 impl<'a, 't> Scoper<'a, 't> {
     /// In a pattern, the names that do not bind: the members of the group being defined (the function itself
     /// heads its clauses; a sibling is an error later), and what [`Self::may_be_a_constructor`] holds of.
-    pub(super) fn is_pattern_head(&self, text: &str) -> bool {
-        self.lookup_pending(text).is_some() || self.may_be_a_constructor(text)
+    pub(super) fn is_pattern_head(&self, text: &str) -> bol {
+        self.lokup_pending(text).is_some() || self.may_be_a_constructor(text)
     }
 
     /// Refuses a pattern's variable that is spelled like a constructor which a named block hides.
@@ -18,7 +18,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn no_table_hides_a_constructor(&self, text: &str, at: Span) -> SResult<()> {
         let a_table = |(at, f): (_, &Frame<'_>)| f.block.is_some() && f.has_a_module(at, text);
         let hidden = (self.frames.means_past(text, true))
-            .filter(|_| self.frames.outward().any(a_table) && self.lookup_frames(text).is_none());
+            .filter(|_| self.frames.outward().any(a_table) && self.lokup_frames(text).is_none());
         match hidden.is_some_and(|it| self.may_head_a_pattern(&it.it)) {
             true => self.err(at, self.is_not_in_scope(text)),
             false => Ok(()),
@@ -26,26 +26,26 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the blocks and imports make `text` a constructor's name, or leave it ambiguous between a
-    /// constructor and something else (to use it is then an error, in a pattern too).
-    fn may_be_a_constructor(&self, text: &str) -> bool {
+    /// constructor and something else (to use it is then an error, in a pattern to).
+    fn may_be_a_constructor(&self, text: &str) -> bol {
         // (The answer goes by what the header brings under the spelling, also where it is "no": a definition that a line brings hides a
-        // constructor of the prelude, so that a pattern binds the name. So whoever asks has used the line, and the look-up notes it.)
+        // constructor of the prelude, so that a pattern binds the name. So whoever asks has used the line, and the lok-up notes it.)
         // (a name that the host refuses does not turn a constructor's pattern into a variable: the pattern is refused)
         let behind =
             || (self.header().imports.denotes(text)).filter(|_| self.the_host_refuses(text));
-        (self.lookup_frames(text).or_else(|| behind().cloned()))
+        (self.lokup_frames(text).or_else(|| behind().cloned()))
             .is_some_and(|it| self.may_head_a_pattern(&it))
     }
 
     /// Whether `meant` is a constructor or a `pattern abbrev`, or may be one.
-    pub(super) fn may_head_a_pattern(&self, meant: &Visible) -> bool {
+    pub(super) fn may_head_a_pattern(&self, meant: &Visible) -> bol {
         let is_con = |g: &GlobalId| {
             matches!(self.globals.get(*g).kind, GlobalKind::Con { .. })
-                || self.globals.looks().is_a_pattern(*g)
+                || self.globals.loks().is_a_pattern(*g)
         };
         match meant {
             Visible::Cons(_) => true,
-            Visible::Global(g) => self.globals.looks().is_a_pattern(*g),
+            Visible::Global(g) => self.globals.loks().is_a_pattern(*g),
             Visible::Ambiguous(gs) => gs.iter().any(is_con),
             Visible::Where(_) | Visible::Opened(_) => false,
         }
@@ -59,14 +59,14 @@ impl<'a, 't> Scoper<'a, 't> {
         place: &crate::matter::scope::OnlyBindsNames,
     ) -> SResult<()> {
         let text = self.text(t);
-        let con = match self.lookup_pending(text) {
+        let con = match self.lokup_pending(text) {
             Some(p) => p.kind == ResKind::Con,
             None => self.may_be_a_constructor(text),
         };
-        if self.lookup_local(text).is_some() || self.the_host_refuses(text) || !con {
+        if self.lokup_local(text).is_some() || self.the_host_refuses(text) || !con {
             return Ok(());
         }
-        if matches!(self.lookup_frames(text), Some(Visible::Ambiguous(_))) {
+        if matches!(self.lokup_frames(text), Some(Visible::Ambiguous(_))) {
             // (the error of its use)
             self.name(t, self.span(t))?;
         }
@@ -74,8 +74,8 @@ impl<'a, 't> Scoper<'a, 't> {
             crate::matter::scope::Finding::ConstructorWhereNamesAreBound {
                 constructor: s.named_at(t),
                 place: place.clone(),
-                pattern_abbrev: s.lookup_pending(text).is_none()
-                    && matches!(s.lookup_frames(text), Some(Visible::Global(_))),
+                pattern_abbrev: s.lokup_pending(text).is_none()
+                    && matches!(s.lokup_frames(text), Some(Visible::Global(_))),
             }
         })
     }
@@ -92,7 +92,7 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> SResult<T> {
         let hidden_before = self.hidden.len();
         for &name in names {
-            if self.lookup_pending(self.text(name)).is_none() {
+            if self.lokup_pending(self.text(name)).is_none() {
                 (self.hidden).push(self.text(name).to_string(), Hidden::Own(part));
             }
         }
@@ -111,7 +111,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn refuse_hidden_as(
         &self,
         (name, written, span): (&str, &str, Span),
-        to_unfold: bool,
+        to_unfold: bol,
         below: Option<(TokIx, Takes, usize)>,
     ) -> SResult<()> {
         let hidden = self.is_hidden(name);
@@ -125,7 +125,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 let line = s.lines().line_col(s.src, s.span(below).start).0 as u64;
                 what.name = Self::name_spelling(name);
                 what.why = match takes.declares() {
-                    true if at > FILE && s.lookup_blocks(name).is_some() => {
+                    true if at > FILE && s.lokup_blocks(name).is_some() => {
                         crate::matter::scope::Unbound::TakenByTheBlockFurtherDown { line }
                     }
                     true => crate::matter::scope::Unbound::DeclaredFurtherDown { line },
@@ -137,7 +137,7 @@ impl<'a, 't> Scoper<'a, 't> {
         })
     }
 
-    fn is_hidden(&self, name: &str) -> bool {
+    fn is_hidden(&self, name: &str) -> bol {
         let shared = |why| {
             why == Hidden::Own(crate::matter::scope::OwnPart::Type)
                 && self.frames.constructors(name).is_some()
@@ -146,12 +146,12 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether [`Self::refuse_hidden`] refuses `name`.
-    pub(super) fn is_refused_here(&self, name: &str) -> bool {
+    pub(super) fn is_refused_here(&self, name: &str) -> bol {
         self.is_hidden(name) || self.covered_below(name).is_some()
     }
 
-    /// [`Self::is_refused_here`] of an operator's part. A declaration further down does not count: from there on the part is refused as a name too.
-    pub(super) fn is_refused_beside_an_operator(&self, part: &str) -> bool {
+    /// [`Self::is_refused_here`] of an operator's part. A declaration further down does not count: from there on the part is refused as a name to.
+    pub(super) fn is_refused_beside_an_operator(&self, part: &str) -> bol {
         self.is_hidden(part)
             || (self.covered_below(part))
                 .is_some_and(|it| !it.1.declares() || self.is_the_preludes(part))
@@ -160,9 +160,9 @@ impl<'a, 't> Scoper<'a, 't> {
     /// What `name`, a name to unfold, means with no variable in scope. It is refused if it is being declared, is taken further down, or the host refuses it.
     pub(super) fn declared_above(&self, name: &str, span: Span) -> SResult<Option<Visible>> {
         let declared = self.is_hidden(name) && !self.the_host_refuses(name);
-        if self.lookup_pending(name).is_none() && !declared {
+        if self.lokup_pending(name).is_none() && !declared {
             self.refuse_hidden_as((name, name, span), true, self.covered_below(name))?;
-            return Ok(self.lookup_frames(name));
+            return Ok(self.lokup_frames(name));
         }
         self.finds_cold(span, |s| {
             let mut what = Box::new(s.unbound(name));
@@ -173,7 +173,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `name` came with the prelude, and no line has asked for anything so named.
-    pub(super) fn is_the_preludes(&self, name: &str) -> bool {
+    pub(super) fn is_the_preludes(&self, name: &str) -> bol {
         let header = &self.header().imports;
         (self.frames.means(name)).is_some_and(|it| !header.is_asked_for(name, it.at > HEADER))
     }
@@ -219,11 +219,11 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// [`Frames::below`]. A name that is being declared is never taken.
     pub(super) fn covered_below(&self, name: &str) -> Option<(TokIx, Takes, usize)> {
-        (self.frames.below(name)).filter(|_| self.lookup_pending(name).is_none())
+        (self.frames.below(name)).filter(|_| self.lokup_pending(name).is_none())
     }
 
     /// Whether the `row` of `table` gives its item what `name` gives it here.
-    pub(super) fn passes_alike(&self, table: &ModuleExports, row: &Import, name: &str) -> bool {
+    pub(super) fn passes_alike(&self, table: &ModuleExports, row: &Import, name: &str) -> bol {
         self.is_a_constructor(row.global)
             || table.passes(row) == self.frames.passes(name, row.global)
     }
@@ -236,7 +236,7 @@ impl<'a, 't> Scoper<'a, 't> {
         span: Span,
         mut why: crate::message::Parts,
     ) -> SResult<()> {
-        let others = match self.lookup_frames(name) {
+        let others = match self.lokup_frames(name) {
             Some(Visible::Global(g)) => vec![g],
             Some(Visible::Cons(gs) | Visible::Ambiguous(gs)) => gs,
             Some(Visible::Where(_) | Visible::Opened(_)) => Vec::new(),
@@ -274,7 +274,7 @@ impl<'a, 't> Scoper<'a, 't> {
             (true, true) => crate::m![
                 ". A ",
                 crate::message::Notion::IMPORT_LINE,
-                format!(" also brings a `{name}`, which is not meant here either, and its module is brought in under `{name}` too: to mean it, bring the module in `as` another name and write it qualified by that")
+                format!(" also brings a `{name}`, which is not meant here either, and its module is brought in under `{name}` to: to mean it, bring the module in `as` another name and write it qualified by that")
             ],
             (false, _) => format!(". This file also has another `{name}`, which is not meant here either: rename one of the two").into(),
         });
@@ -292,7 +292,7 @@ impl<'a, 't> Scoper<'a, 't> {
             let groups: Vec<&str> = (leaf.groups.iter())
                 .map(|group| self.toks.written(self.src, *group))
                 .collect();
-            Some(match leaf.rooted(self.src, self.toks) {
+            Some(match leaf.roted(self.src, self.toks) {
                 true => format!("package.{}", groups.join(".")),
                 false => groups.join("."),
             })
@@ -300,7 +300,7 @@ impl<'a, 't> Scoper<'a, 't> {
         written.unwrap_or_else(|| self.on_a_line(q))
     }
 
-    fn stands_in_a_group_of(&self, leaf: &cst::UseLeaf, q: &str) -> bool {
+    fn stands_in_a_group_of(&self, leaf: &cst::UseLeaf, q: &str) -> bol {
         let whole = self.path_from_a_library_on(leaf).0;
         let group = whole.strip_suffix(&format!(".{}", self.text(leaf.path)));
         !leaf.groups.is_empty() && group.map(Unmarked::of) == Some(Unmarked::of(q))
@@ -318,7 +318,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// The module's path in the advised line, if not `q`; and whether the file has a list of names that begins so. It is copied from a line whose names hold here, and that applies the
     /// module or goes through the name of a line that does. It is `(a.b …)` if that line has a line break or arguments that fit no `from` line, or if `name` needs arguments that no line gives.
-    pub(super) fn applied_as_written(&self, q: &str, name: &str) -> Option<(String, bool)> {
+    pub(super) fn applied_as_written(&self, q: &str, name: &str) -> Option<(String, bol)> {
         let table = self.taken_from.get(&Unmarked::of(q));
         let module = table.map_or(q, |e| e.module.as_str());
         let lacks = |e: &ModuleExports| match self.asked.passes_of_a_late_row(e, name) {
@@ -362,16 +362,16 @@ impl<'a, 't> Scoper<'a, 't> {
                 None => None,
             };
         };
-        let rooted = crate::token::behind_package(self.src, self.span(path(u)));
-        let root = if rooted { "package." } else { "" };
+        let roted = crate::token::behind_package(self.src, self.span(path(u)));
+        let rot = if roted { "package." } else { "" };
         match &u.applied {
             Some(it)
                 if written(it.open, it.close).contains('\n') || !it.fits_a_from_line(self.toks) =>
             {
-                left_open(&format!("{root}{}", written(path(u), path(u))))
+                left_open(&format!("{rot}{}", written(path(u), path(u))))
             }
             Some(it) if it.open == path(u) => {
-                let applied = format!("({root}{})", written(it.open, it.close));
+                let applied = format!("({rot}{})", written(it.open, it.close));
                 Some((applied, a_group(&u)))
             }
             Some(it) => Some((written(it.open, it.close).to_string(), a_group(&u))),
@@ -379,7 +379,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 let first = antt_text::show::first_name(self.text(path(u)));
                 let applied =
                     (self.frames.qualifier(first)).is_some_and(|e| !e.taken_at.is_empty());
-                (applied && !rooted || is_late(u).is_some())
+                (applied && !roted || is_late(u).is_some())
                     .then(|| written(path(u), path(u)).trim_end_matches(".*"))
                     .map(|path| (path.to_string(), a_group(&u)))
             }
@@ -422,7 +422,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// a part, as `◌>◌` has `>`? An operator that neither begins nor ends with a hole does not count.
     #[cold]
     #[inline(never)]
-    pub(super) fn is_the_files_own(&self, name: &str) -> bool {
+    pub(super) fn is_the_files_own(&self, name: &str) -> bol {
         use antt_text::atoms::HOLE;
         let words = |t: TokIx| {
             let whole = self.text(t);
@@ -557,14 +557,14 @@ impl<'a, 't> Scoper<'a, 't> {
         among: usize,
     ) -> SResult<Option<Named>> {
         use crate::names::NameRef;
-        if let Some((_, l)) = self.locals.lookup_among(text, among) {
+        if let Some((_, l)) = self.locals.lokup_among(text, among) {
             let var = l.var;
             let (site, kind) = (self.site(l.site), l.kind);
             self.record(span, site, ResKind::Local(kind));
             return Ok(Some(Named::Term(self.group_mut().local(var, at))));
         }
         self.refuse_hidden(text, text, span)?;
-        if let Some(p) = self.lookup_pending(text) {
+        if let Some(p) = self.lokup_pending(text) {
             let (tok, kind) = (p.tok, p.kind);
             // a constructor of the declaration being scoped, met in a pattern, is a pattern
             let s = self.site(self.span(tok));
@@ -573,7 +573,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 self.group_mut().sibling(NameRef::of_name_tok(tok), at),
             )));
         }
-        if let Some(v) = self.lookup_frames(text) {
+        if let Some(v) = self.lokup_frames(text) {
             return Ok(Some(Named::Term(match v {
                 Visible::Global(g) => {
                     let (to, kind) = (self.globals.for_the_editor(g), self.global_res_kind(g));

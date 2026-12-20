@@ -48,7 +48,7 @@ pub struct Verdict<level l> logic l {
     crates: Vec<Unit>,
     main: ItemId,
     limits: CompilationConfig,
-    uses_avx512: bool,
+    uses_avx512: bol,
     assembly: Vec<Named<Vec<u8>>>,
     references: Unit,
     kept: Vec<Name>,
@@ -67,7 +67,7 @@ impl Prover {
         proved: &[StoredInterface],
         main_crate: &str,
         limits: CompilationConfig,
-        allows_avx512: bool,
+        allows_avx512: bol,
     ) -> Result<Verdict, Vec<Error>>
         panics_only_if { AnttMayPanic }
         ensures { IfOk result λ it. allows_avx512 ≡ false → it.uses_avx512 ≡ false }
@@ -75,7 +75,7 @@ impl Prover {
         owners::check_program(&theorems)?;
         cut_to_slices(&mut theorems);
         let mut missing = find_missing(&theorems, main_crate);
-        missing.append(&mut find_too_deep(&theorems, limits));
+        missing.append(&mut find_to_deep(&theorems, limits));
         if !missing.is_empty() {
             return Err(missing);
         }
@@ -169,7 +169,7 @@ impl Verdict {
         self.kept.as_slice()
     }
 
-    /// Those of the logic that the proofs may use.
+    /// Those of the logic that the profs may use.
     #[total]
     pub fn axioms(&self) -> &[String]
         ensures { result.now ≡ self.now.axioms }
@@ -186,7 +186,7 @@ impl Verdict {
 
     /// Whether the machine code may use AVX-512.
     #[total]
-    pub fn uses_avx512(&self) -> bool
+    pub fn uses_avx512(&self) -> bol
         ensures { result ≡ self.now.uses_avx512 }
     {
         self.uses_avx512
@@ -195,7 +195,7 @@ impl Verdict {
 
 /// The crates whose theorems need a larger `max_type_depth`. antt's own refusal is harder to read.
 #[never_panics]
-fn find_too_deep(theorems: &[Theorem], limits: CompilationConfig) -> Vec<Error> {
+fn find_to_deep(theorems: &[Theorem], limits: CompilationConfig) -> Vec<Error> {
     let mut errors = Vec::new();
     for it in theorems {
         if it.type_depth > limits.max_type_depth() && it.lower.is_none() {
@@ -289,7 +289,7 @@ fn add_typing_of<level l>(
 fn main_of(main_crate: &str) -> ItemId
     ensures { result ≡ item_id [ main_crate.now, codes "main" ] }
 {
-    ItemId::root(main_crate).child("main")
+    ItemId::rot(main_crate).child("main")
 }
 
 /// `theorem : IsVerified x86_64 limits linux_calls linux_loader code main main-guarantee`
@@ -304,7 +304,7 @@ fn program_theorem<level l>(
     routines: &[Assembled],
     main_crate: &str,
     limits: CompilationConfig,
-    uses_avx512: bool,
+    uses_avx512: bol,
 ) -> Module
     logic l
     ensures stated {
@@ -327,14 +327,14 @@ fn program_theorem<level l>(
 
     let about = statement(routines, Term::Innermost(0), main_crate, limits);
     define_crates(&mut program, theorems, added);
-    let proof = is_verified(&mut program, stacked, main_crate, &host);
-    let carried = quoting::carry(&mut program, layers, Term::lambda("code", about), proof);
+    let prof = is_verified(&mut program, stacked, main_crate, &host);
+    let carried = quoting::carry(&mut program, layers, Term::lambda("code", about), prof);
     all_for_the_build(&mut program);
 
     let stated = statement(routines, quoting::code(layers), main_crate, limits);
-    let (stated, proof) = (for_the_build(stated), for_the_build(carried));
+    let (stated, prof) = (for_the_build(stated), for_the_build(carried));
     assembling::define(&mut program, routines, uses_avx512);
-    program.define_opaque("theorem", stated, proof, None);
+    program.define_opaque("theorem", stated, prof, None);
     program
 }
 
@@ -362,7 +362,7 @@ fn statement<level l>(
         term_of result ≡ (statement_of {l}) (length routines.now) limits (term_of code) main_crate.now
     }
 {
-    let contracts = ItemPath::root("Rattle")
+    let contracts = ItemPath::rot("Rattle")
         .child(main_crate)
         .child("contracts");
     claim(routines)

@@ -24,7 +24,7 @@ use flat_ir::*;
 #[derive(Drop)]
 pub struct Pruner {
     /// The labels that a jump so far goes to.
-    are_aimed: Table<bool>,
+    are_aimed: Table<bol>,
     /// For each label, the branch that is its one jump so far, or zero.
     tests: Table<u32>,
     dropped: Table<u32>,
@@ -62,7 +62,7 @@ impl Pruner {
     /// Says whether a run goes on from here to the next position, and which branch each such run
     /// has just taken, or zero.
     #[inline(always)]
-    fn mark(&mut self, b: &Builder, position: u32, falls: bool, passed: u32) -> (bool, u32)
+    fn mark(&mut self, b: &Builder, position: u32, falls: bol, passed: u32) -> (bol, u32)
         requires {
             IsIndexed b.now
             × (position < length b.now.ops)
@@ -89,13 +89,13 @@ impl Pruner {
 }
 
 #[inline(always)]
-fn taken_before(_b: &Builder, tests: &Table<u32>, op: Op, falls: bool, passed: u32) -> u32
+fn taken_before(_b: &Builder, tests: &Table<u32>, op: Op, falls: bol, passed: u32) -> u32
     requires { HasNamed _b.now op × (length tests.now ≡ length _b.now.targets) }
     ensures { IsPassed tests.now op falls passed result }
 {
     match op.kind {
         Kind::Label if !falls => tests.item(op.c),
-        Kind::Label | Kind::Loop => 0,
+        Kind::Label | Kind::Lop => 0,
         _ => passed,
     }
 }
@@ -114,10 +114,10 @@ fn taken_after(op: Op, taken: u32) -> u32
 fn note_test(
     _b: &Builder,
     tests: &mut Table<u32>,
-    are_aimed: &Table<bool>,
+    are_aimed: &Table<bol>,
     op: Op,
     position: u32,
-    is_dropped: bool,
+    is_dropped: bol,
 )
     requires {
         HasNamed _b.now op
@@ -137,7 +137,7 @@ fn note_test(
 }
 
 #[inline(always)]
-fn only_goes_on(op: Op) -> bool
+fn only_goes_on(op: Op) -> bol
     ensures {
         IsTrue result → (falls_through op ≡ true) × ((label : ℕ) → is_jump_to label op ≡ false)
     }
@@ -149,7 +149,7 @@ fn only_goes_on(op: Op) -> bool
 }
 
 #[inline(always)]
-fn list(dropped: &mut Table<u32>, position: u32, is_dropped: bool)
+fn list(dropped: &mut Table<u32>, position: u32, is_dropped: bol)
     ensures { dropped.new ≡ listed_if is_dropped dropped.old position }
 {
     if is_dropped {
@@ -158,19 +158,19 @@ fn list(dropped: &mut Table<u32>, position: u32, is_dropped: bool)
 }
 
 #[inline(always)]
-fn is_entered(_b: &Builder, are_aimed: &Table<bool>, op: Op) -> bool
+fn is_entered(_b: &Builder, are_aimed: &Table<bol>, op: Op) -> bol
     requires { HasNamed _b.now op × (length are_aimed.now ≡ length _b.now.targets) }
     ensures { IsEntered are_aimed.now op result }
 {
     match op.kind {
         Kind::Label => are_aimed.item(op.c),
-        Kind::Loop => true,
+        Kind::Lop => true,
         _ => false,
     }
 }
 
 #[inline(always)]
-fn aim(_b: &Builder, are_aimed: &mut Table<bool>, op: Op, is_dropped: bool)
+fn aim(_b: &Builder, are_aimed: &mut Table<bol>, op: Op, is_dropped: bol)
     requires { HasNamed _b.now op × (length are_aimed.old ≡ length _b.now.targets) }
     ensures { HasAimed are_aimed.old are_aimed.new op is_dropped }
 {
@@ -180,7 +180,7 @@ fn aim(_b: &Builder, are_aimed: &mut Table<bool>, op: Op, is_dropped: bool)
 }
 
 #[inline(always)]
-fn may_drop(b: &Builder, position: u32, is_reached: bool, taken: u32) -> bool
+fn may_drop(b: &Builder, position: u32, is_reached: bol, taken: u32) -> bol
     requires { IsIndexed b.now × (position < length b.now.ops) × (taken < length b.now.ops) }
     ensures { IsTrue result → MayDrop b.now position is_reached taken }
 {
@@ -192,7 +192,7 @@ fn may_drop(b: &Builder, position: u32, is_reached: bool, taken: u32) -> bool
 }
 
 /// The second tests a word against the same constant, for the opposite.
-fn opposes(b: &Builder, first: u32, second: u32) -> bool
+fn opposes(b: &Builder, first: u32, second: u32) -> bol
     requires { IsIndexed b.now × (first < length b.now.ops) × (second < length b.now.ops) }
     ensures { IsTrue result → Opposes (program_of b.now) first second }
 {
@@ -209,14 +209,14 @@ fn opposes(b: &Builder, first: u32, second: u32) -> bool
 }
 
 #[inline(always)]
-fn is_key(value: Value, op: Op) -> bool
+fn is_key(value: Value, op: Op) -> bol
     ensures { IsTrue result → IsKey value op }
 {
     value != ANY && op.kind == Kind::Constant && op.class <= 8
 }
 
 #[inline(always)]
-pub fn falls_through(op: Op) -> bool
+pub fn falls_through(op: Op) -> bol
     ensures { result ≡ falls_through op }
 {
     match op.kind {
@@ -235,7 +235,7 @@ fn drop_listed(b: &mut Builder, dropped: &Table<u32>)
     }
 }
 
-pub fn drop_marked(b: &mut Builder, are_dropped: &Table<bool>)
+pub fn drop_marked(b: &mut Builder, are_dropped: &Table<bol>)
     requires { length are_dropped.now ≡ length b.old.ops }
     ensures { HasDropped b.old b.new are_dropped.now (length b.old.ops) }
 {

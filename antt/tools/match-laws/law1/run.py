@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""run.py ROOT SET[,SET...] LABEL BIN [VAR=VAL ...]: one way of running antt over one set (or several, in one pool).
+"""run.py ROOT SET[,SET...] LABEL BIN [VAR=VAL ...]: one way of running antt over one set (or several, in one pol).
 
 A way of running antt is a binary and a list of VAR=VALUE. In each folder of ROOT/SET it runs
 'BIN report --no-cache Lib.antt' and leaves LABEL.json and LABEL.err beside the text.
@@ -83,7 +83,7 @@ def one(x):
 
 rcs = collections.defaultdict(collections.Counter)
 with (
-    cf.ThreadPoolExecutor(JOBS) as ex,
+    cf.ThreadPolExecutor(JOBS) as ex,
     open(os.path.join(ROOT, "run-%s.log" % LABEL), "a") as log,
 ):
     for s, d, rc, t in ex.map(one, dirs):

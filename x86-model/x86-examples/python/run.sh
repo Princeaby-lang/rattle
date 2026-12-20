@@ -4,7 +4,7 @@
 cd "$(dirname "$0")" || exit
 . ../common.sh
 prepare
-usr=work/root/usr
+usr=work/rot/usr
 environment="PYTHONPATH=$usr/lib/python3/dist-packages PYTHON_JIT=1
   HOME=work/out LC_ALL=C TZ=UTC0 OPENSSL_CONF=/dev/null"
 

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Steps for a proof by hand against generated contracts: reading arguments, calling and returning.
+-- Steps for a prof by hand against generated contracts: reading arguments, calling and returning.
 mod ByHand {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Prim.Native.String use String
@@ -11,7 +11,7 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌,
 from RattleAssertions.Derived {𝓁} use never
 from RattleAssertions.Quantifiers use exists, given, truth
 from RattleDescriptions.Callable {𝓁} use Regions, header_at
-from RattleDescriptions.Calls use Floor, Wanted, needs_for
+from RattleDescriptions.Calls use Flor, Wanted, needs_for
 from RattleDescriptions.Clauses {𝓁} use Arguments
 from RattleDescriptions.Function {𝓁} use
     FunctionContract, callee_at, finds_alive, partial_offer, ranked_offer
@@ -41,19 +41,19 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, drop_emp, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof, hypothesis, remove, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof, hypothesis, remove, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use AreCovered
-from RattleStatements.Goal {𝓁} use AreMet, Budget, MayRoam, at_height, own_floor
-from RattleStatements.Proofs.Calls {𝓁} use all_met_for_less, called, called_partially, declared_at
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at, same_floor
+from RattleStatements.Goal {𝓁} use AreMet, Budget, MayRoam, at_height, own_flor
+from RattleStatements.Profs.Calls {𝓁} use all_met_for_less, called, called_partially, declared_at
+from RattleStatements.Profs.Flors {𝓁} use may_call_at, same_flor
 from RattleTriples.Fold use MayCall
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in, scalar_out
 from RattleTypes.Observing use observed_always, observed_possible
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, some
@@ -90,13 +90,13 @@ pub asking_nothing : {requires : Type 𝓁} {marked : Effects} (wanted : Wanted)
       × Unit {0}
 asking_nothing _ h = (h, λ _. tt, λ _ does. absurd does.0.lower, tt)
 
-abbrev pub callee_floor : Budget → (height : ℕ) → Floor
-callee_floor B = at_height B [] B.witnesses.level
+abbrev pub callee_flor : Budget → (height : ℕ) → Flor
+callee_flor B = at_height B [] B.witnesses.level
 
 pub calls_down : (B : Budget) (height : ℕ)
     → MayCall
-        (needs_for B.wanted (own_floor B)).fold
-        (needs_for B.wanted (callee_floor B height)).fold
+        (needs_for B.wanted (own_flor B)).fold
+        (needs_for B.wanted (callee_flor B height)).fold
 calls_down B = may_call_at B [] B.witnesses.level
 
 -- How a starred clause reads a parameter that is a number or a pointer.
@@ -115,34 +115,34 @@ latest_local (latest ∷ _) = latest.0
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub callee_contract : Budget → (f : FunctionContract) → f.Generics → Contract
   callee_contract B f g =
-      contract_at (header_at (f.at_generics S.declarations g).callable B.wanted (callee_floor B 1))
+      contract_at (header_at (f.at_generics S.declarations g).callable B.wanted (callee_flor B 1))
         0
 
   -- For a confined function with no bound, the last argument is `(tt, tt)`.
   pub the_callee : (G : Basics) (B : Budget) (f : FunctionContract) (g : f.Generics)
       → IsOffered G.markers f.id (ranked_offer f) B.callees
       → MayRoam f
-        × AreMet G B.wanted.is_total (callee_floor B 0) (f.at_generics S.declarations g).constraints
+        × AreMet G B.wanted.is_total (callee_flor B 0) (f.at_generics S.declarations g).constraints
       → Declared (callee_at f S.declarations g) (row_of (callee_contract B f g))
-  the_callee G B f g it h = declared_at B.wanted (called G f g (callee_floor B 0) it h.0 h.1)
+  the_callee G B f g it h = declared_at B.wanted (called G f g (callee_flor B 0) it h.0 h.1)
 
   -- A call in partial code, of a function whose bounds hold during a lifetime.
   pub the_partial :
       (G : Basics) (B : Budget) (during : Lifetime) (f : FunctionContract) (g : f.Generics)
       → let it = f.at_generics S.declarations g in
-        let floor = at_height B during B.witnesses.level 1 in
+        let flor = at_height B during B.witnesses.level 1 in
         IsOffered G.markers f.id (partial_offer f) 0
         → (B.wanted.is_total ≡ true → ⊥)
-        → MayRoam f × AreMet G B.wanted.is_total floor it.constraints
+        → MayRoam f × AreMet G B.wanted.is_total flor it.constraints
         → Declared
             (callee_at f S.declarations g)
-            (row_of (contract_at (header_at it.callable B.wanted floor) 0))
+            (row_of (contract_at (header_at it.callable B.wanted flor) 0))
   the_partial G B during f g offer is_partial (may_roam, met) =
-      let floor = at_height B during B.witnesses.level 1 in
+      let flor = at_height B during B.witnesses.level 1 in
       let constraints = (f.at_generics S.declarations g).constraints in
-      (called_partially G f g floor offer may_roam
-          (all_met_for_less G floor constraints (λ e. absurd (cc only e)) met)).rows
-        B.wanted floor (same_floor floor) λ e. absurd (is_partial e)
+      (called_partially G f g flor offer may_roam
+          (all_met_for_less G flor constraints (λ e. absurd (cc only e)) met)).rows
+        B.wanted flor (same_flor flor) λ e. absurd (is_partial e)
 
   abbrev pub FindsAlive : Basics → Budget → (stage : ℕ) → Type (𝓁 + 1)
   FindsAlive G B stage = AreMet G B.wanted.is_total B.witnesses [ finds_alive stage ]
@@ -150,7 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- That argument, for a confined function that only needs one thread local to be alive.
   pub finding : {stage : ℕ} (G : Basics) (B : Budget)
       → FindsAlive G B stage
-      → Unit {𝓁} × AreMet G B.wanted.is_total (callee_floor B 0) [ finds_alive stage ]
+      → Unit {𝓁} × AreMet G B.wanted.is_total (callee_flor B 0) [ finds_alive stage ]
   finding _ _ it = (tt, (record { satisfied = it.0.satisfied }, tt))
 
   -- ---- A precondition or a postcondition: what the types own, the plain clauses, and any starred ones
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub plain_result : (ty : Ty) (Holds : Model → Ends → Type 𝓁) (v : Value)
         → ((π : Ends) → Holds (scalar_model v) π)
         → emp ⊢ exists λ m. own (Scalar ty) m v ∗ observed (Holds m)
-    plain_result ty _ v h = choosing _ (scalar_model v) (scalar_owned ty v ⨾ with_plain h)
+    plain_result ty _ v h = chosing _ (scalar_model v) (scalar_owned ty v ⨾ with_plain h)
 
     pub plain_part : (ty : Ty) (Holds : Model → Ends → Type 𝓁) (v : Value)
         → (exists λ m. own (Scalar ty) m v ∗ observed (Holds m))
@@ -207,7 +207,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → P ⊢ exists λ (o : Model × Value).
           given (v ≡ o.1) (own (Scalar ty) o.0 v) ∗ observed (Holds o) ∗ Q o
     starred_result ty _ _ v h starred =
-        choosing _ (scalar_model v, v) (starred ⨾ only_starred (scalar_owned ty v ⨾ give refl) h)
+        chosing _ (scalar_model v, v) (starred ⨾ only_starred (scalar_owned ty v ⨾ give refl) h)
 
   pub size_by_model : {v : Value}
       → HasType usize_type v
@@ -245,11 +245,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (local_value A x, hypothesis name Γ)
             (some (usize_type, v), own (Scalar ty) m v ∗ Rest)
         → (number_of m < address_space S.declarations.target
-            → Proof
+            → Prof
                 (executing X)
                 ((name, Rest) ∷ remove name Γ)
                 ((x, (usize_type, a_usize (number_of m))) ∷ A, position))
-        → Proof (executing X) Γ (A, position)
+        → Prof (executing X) Γ (A, position)
     naming_size {v} {Rest} ty m G x name e go_on = do
       is_model ← obtain name (
           along (λ (z : Option (Concrete × Value) × Assertion). z.1) e
@@ -265,31 +265,31 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → local_value A x ≡ some (c, v)
         → (HasType c v → HasType raw_pointer_type v)
         → Plain
-            (Proof (executing X) Γ ((x, (c, ptr (pointer_of v))) ∷ A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) Γ ((x, (c, ptr (pointer_of v))) ∷ A, position))
+            (Prof (executing X) Γ (A, position))
     naming_pointer x e is_raw = record {
       run = λ go_on. typing x e λ typed. (rewriting x e (typed_raw (is_raw typed)).0).run go_on;
     }
 
-    -- The rest are about the local that was assigned last, so a proof needn't know its number.
+    -- The rest are about the local that was assigned last, so a prof needn't know its number.
     pub typing_latest : {c : Concrete} {v : Value}
         → local_value A (latest_local A) ≡ some (c, v)
-        → (HasType c v → Proof (executing X) Γ (A, position))
-        → Proof (executing X) Γ (A, position)
+        → (HasType c v → Prof (executing X) Γ (A, position))
+        → Prof (executing X) Γ (A, position)
     typing_latest e = typing (latest_local A) e
 
     pub rewriting_latest : {c : Concrete} {v w : Value}
         → local_value A (latest_local A) ≡ some (c, v)
         → v ≡ w
         → Plain
-            (Proof (executing X) Γ ((latest_local A, (c, w)) ∷ A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) Γ ((latest_local A, (c, w)) ∷ A, position))
+            (Prof (executing X) Γ (A, position))
     rewriting_latest e is = rewriting (latest_local A) e is
 
     pub naming_latest_pointer : {c : Concrete} {v : Value}
         → local_value A (latest_local A) ≡ some (c, v)
         → (HasType c v → HasType raw_pointer_type v)
         → Plain
-            (Proof (executing X) Γ ((latest_local A, (c, ptr (pointer_of v))) ∷ A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) Γ ((latest_local A, (c, ptr (pointer_of v))) ∷ A, position))
+            (Prof (executing X) Γ (A, position))
     naming_latest_pointer e = naming_pointer (latest_local A) e

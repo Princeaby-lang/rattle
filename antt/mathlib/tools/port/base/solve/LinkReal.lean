@@ -196,7 +196,7 @@ theorem inv_eq (O : Ops zero one add mul neg lt le) (i : ℝ → ℝ)
     (mul_inv : ∀ x, ¬ x = zero → mul x (i x) = one) (inv_zero : i zero = zero) (x : ℝ) : x⁻¹ = i x := by
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := O
   by_cases h : x = 0
-  · rw [h, inv_zero, _root_.inv_zero]
+  · rw [h, inv_zero, _rot_.inv_zero]
   · exact (eq_inv_of_mul_eq_one_right (mul_inv x h)).symm
 
 theorem max_eq (O : Ops zero one add mul neg lt le) (m : ℝ → ℝ → ℝ)
@@ -258,11 +258,11 @@ theorem isLUB_iff (O : Ops zero one add mul neg lt le) (S : Set ℝ) (m : ℝ) :
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := O
   exact ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
 
-theorem floor_eq (O : Ops zero one add mul neg lt le) (w : ℕ → ℝ) (hw : ∀ n : ℕ, (n : ℝ) = w n) (x : ℝ) (n : ℕ)
+theorem flor_eq (O : Ops zero one add mul neg lt le) (w : ℕ → ℝ) (hw : ∀ n : ℕ, (n : ℝ) = w n) (x : ℝ) (n : ℕ)
     (h : le (w n) x) (k : lt x (w (Nat.succ n))) : ⌊x⌋₊ = n := by
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := O
   rw [← hw] at h k
-  exact (Nat.floor_eq_iff ((Nat.cast_nonneg n).trans h)).2 ⟨h, k.trans_eq (Nat.cast_succ n)⟩
+  exact (Nat.flor_eq_iff ((Nat.cast_nonneg n).trans h)).2 ⟨h, k.trans_eq (Nat.cast_succ n)⟩
 
 theorem tendsto_iff (O : Ops zero one add mul neg lt le) (plus : ℕ → ℕ → ℕ) (plus_zero : ∀ m, plus m Nat.zero = m)
     (plus_succ : ∀ m n, plus m (Nat.succ n) = Nat.succ (plus m n)) (s : ℕ → ℝ) (y : ℝ) :
@@ -334,7 +334,7 @@ theorem arctan_eq (O : Ops zero one add mul neg lt le) (p : ℝ) (hp : Real.pi =
   obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := O
   have h : p = Real.pi / 2 := (add_self_div_two p).symm.trans (congrArg (· / 2) hp.symm)
   rw [h] at h0 h1
-  rw [← k (Real.cos_pos_of_mem_Ioo ⟨h0, h1⟩).ne', Real.arctan_tan h0 h1]
+  rw [← k (Real.cos_pos_of_mem_Io ⟨h0, h1⟩).ne', Real.arctan_tan h0 h1]
 
 theorem sqrt_eq (O : Ops zero one add mul neg lt le) (m : ℝ → ℝ → ℝ)
     (h : ∀ x y z, le (m x y) z ↔ le x z ∧ le y z) (x s : ℝ) (h0 : le zero s) (e : mul s s = m x zero) :
@@ -456,7 +456,7 @@ theorem integral_eq (F f : ℝ → ℝ) (a b : ℝ) (h : a ≤ b)
     (hF : ∀ x, x ∈ Set.Icc a b → HasDerivWithinAt F (f x) (Set.Icc a b) x) (hf : ContinuousOn f (Set.Icc a b)) :
     ∫ x in a..b, f x = F b - F a :=
   intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le h (fun x hx => (hF x hx).continuousWithinAt)
-    (fun x hx => (hF x (Set.Ioo_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)) (hf.intervalIntegrable_of_Icc h)
+    (fun x hx => (hF x (Set.Io_subset_Icc_self hx)).hasDerivAt (Icc_mem_nhds hx.1 hx.2)) (hf.intervalIntegrable_of_Icc h)
 
 theorem summable_iff (G : Gauge rat pos near size) (f B : ℕ → ℝ) (hB : ∀ n, ∑ k ∈ Finset.range n, size (f k) = B n) :
     Summable f ↔ ∃ z, Tendsto B atTop (𝓝 z) := by

@@ -12,11 +12,11 @@ use X86.Decode.Parser.Parser.{invalid, next, ret, unmodelled}
 use X86.Decode.Unmodelled.{unlessOmitted}
 use X86.Encode.Prefixes.{byte}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqNat, false, id, min, modNat, none, refl, some,
+  Bol, List, Nat, Option, [], addNat, divNat, eqNat, false, id, min, modNat, none, refl, some,
   subNat, suc, true, zero, if◌then◌else◌, ~~~◌, ◌%◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌==◌, ◌^◌, ◌↔◌, ◌∷◌,
   ◌≡◌, ◌≤◌,
 }
-use X86.Proofs.Basics.{by_cases}
+use X86.Profs.Basics.{by_cases}
 use X86.Std.BitVec
 use X86.Std.List
 use X86.Std.Option
@@ -67,13 +67,13 @@ pub Parser-feed_byte_nil : Parser-feed Parser.byte [] ≡ none
 unfolding Parser-feed Parser.byte
 Parser-feed_byte_nil = refl
 
-pub Parser-feed_require : (ok : Bool) (bs : List Byte)
+pub Parser-feed_require : (ok : Bol) (bs : List Byte)
     → Parser-feed (Parser.require ok) bs ≡ (if ok then some (tt, bs) else none)
 unfolding Parser-feed Parser.require
 Parser-feed_require true bs = refl
 Parser-feed_require false bs = refl
 
-pub Parser-feed_ite : {α : Type 0} (c : Bool) (p q : Parser α) (bs : List Byte)
+pub Parser-feed_ite : {α : Type 0} (c : Bol) (p q : Parser α) (bs : List Byte)
     → Parser-feed (if c then p else q) bs ≡ (if c then Parser-feed p bs else Parser-feed q bs)
 Parser-feed_ite true p q bs = refl
 Parser-feed_ite false p q bs = refl
@@ -87,7 +87,7 @@ Parser-run_iff (ret x) (b ∷ bs) a =
     (none_ne, λ h. let e : b ∷ bs ≡ [] = λ i. (some_inj h i).1 in absurd cc)
 Parser-run_iff _ _ a = (none_ne, none_ne)
 
-pub Parser-feed_unlessOmitted : {α : Type 0} (o : Bool) (p : Parser α) (bs : List Byte)
+pub Parser-feed_unlessOmitted : {α : Type 0} (o : Bol) (p : Parser α) (bs : List Byte)
     → Parser-feed (unlessOmitted o p) bs ≡ Parser-feed p bs
 unfolding Parser-feed unlessOmitted
 Parser-feed_unlessOmitted o (next k) (b ∷ bs) = Parser-feed_unlessOmitted o (k b) bs
@@ -137,7 +137,7 @@ Parser-feed_of_orLenient d invalid invalid bs x = id
 Parser-feed_of_orLenient d _ _ bs x = id
 
 -- Parsing does not end before these bytes do, unless it rejects them.
-unfoldable pub Parser-patient : {α : Type 0} → Parser α → List Byte → Bool
+unfoldable pub Parser-patient : {α : Type 0} → Parser α → List Byte → Bol
 Parser-patient _ [] = true
 Parser-patient q (b ∷ bs) = elim (Parser.accepting q) [
   | next j ↦ Parser-patient (j b) bs
@@ -153,7 +153,7 @@ unfolding Parser-feed Parser.orLenient Parser-patient
 Parser-feed_orLenient {α} d (next k) q (b ∷ bs) a h =
     go (λ j. Parser-feed_orLenient d (k b) j bs a h) (Parser.accepting q)
   where
-    waits : Parser α → Bool
+    waits : Parser α → Bol
     waits = elim [ next j ↦ Parser-patient (j b) bs | invalid ↦ true | _ ↦ false ]
 
     go :

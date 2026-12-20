@@ -21,7 +21,7 @@
 -- ## Main definitions and results
 --
 -- * `Matrix.transvection i j c` is the matrix equal to `𝟙 + single i j c`.
--- * `Matrix.TransvectionStruct n R` is a structure containing the data of `i`, `j`, `c` and a proof
+-- * `Matrix.TransvectionStruct n R` is a structure containing the data of `i`, `j`, `c` and a prof
 --   that `i ≢ j`. These are often easier to manipulate than straight matrices, especially in
 --   inductive arguments.
 --
@@ -36,7 +36,7 @@
 --
 -- ## Implementation details
 --
--- The proof of the reduction results is done inductively on the size of the matrices, reducing an
+-- The prof of the reduction results is done inductively on the size of the matrices, reducing an
 -- (r + 1) × (r + 1) matrix to a matrix whose last row and column are zeroes, except possibly for
 -- the last diagonal entry. This step is done as follows.
 --
@@ -45,7 +45,7 @@
 -- then subtract this last diagonal entry from the other entries in the last row and column to make
 -- them vanish.
 --
--- This step is done in the type `Fin r ⊎ Unit {0}`, where `Fin r` is useful to choose arbitrarily
+-- This step is done in the type `Fin r ⊎ Unit {0}`, where `Fin r` is useful to chose arbitrarily
 -- some order in which we cancel the coefficients, and the sum structure is useful to use the
 -- formalism of block matrices.
 --
@@ -196,7 +196,7 @@ mod Sum where
   unfoldable pub from mathlib.Core.Core.Sum use ctor_idx
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Monoid use mul-one, one-mul
   pub from mathlib.Algebra.GroupWithZero.Defs use mul-zero
 
@@ -227,9 +227,9 @@ pub mod Matrix where
           (λ ha.
             by_em (j ≡ b)
               (λ hb. rw (← ha, update_row_self, pw b, add_e i b, ← hb, single_apply_same, one_e j,
-                Root.mul-one))
+                Rot.mul-one))
               λ hb. rw (← ha, update_row_self, pw b, add_e i b,
-                single_apply_of_ne i j c i b λ p. hb p.1, off_e j b hb, Root.mul-zero {M₀ = R},
+                single_apply_of_ne i j c i b λ p. hb p.1, off_e j b hb, Rot.mul-zero {M₀ = R},
                 add-zero {M = R}))
           λ ha. rw (update_row-ne (Ne.symm ha), add_e a b, single_apply_of_ne i j c a b λ p. ha p.0,
             add-zero)
@@ -350,7 +350,7 @@ pub mod Matrix where
         → Matrix.det (List.prod (List.map to_matrix L)) ≡ 𝟙
     unfolding List.foldr List.prod
     det-to_matrix-prod [] = det-one
-    det-to_matrix-prod (t ∷ L) = rw (det-mul, det t, det-to_matrix-prod L, Root.mul-one)
+    det-to_matrix-prod (t ∷ L) = rw (det-mul, det t, det-to_matrix-prod L, Rot.mul-one)
 
     -- The inverse of a `TransvectionStruct`, designed so that
     -- `to_matrix (inv t)` is the inverse of
@@ -757,7 +757,7 @@ pub mod Matrix where
                   (List.prod (List.drop m list_transvec_col) *ₘ M)
                   (Sum.inr mathlib.Core.Prelude.Unit.unit)
                   i
-                ≡ ⇓ M (Sum.inr Root.Unit.unit) i
+                ≡ ⇓ M (Sum.inr Rot.Unit.unit) i
           G zero m e =
               let h : List.length list_transvec_col ≤ m =
                 rw length-list_transvec_col (omega nat_arith) in
@@ -858,7 +858,7 @@ pub mod Matrix where
         → ⇓ (M *ₘ List.prod (List.take k (list_transvec_row M))) i (Sum.inr tt) ≡ ⇓ M i (Sum.inr tt)
     unfolding List.foldr List.prod List.take list_transvec_row Option.to_list ◌<ᵖ◌ ◌≤ᵖ◌
     mul-list_transvec_row-last_col_take {𝕜} {r} M i {k = zero} hk =
-        ap (λ X. ⇓ X i (Sum.inr Root.Unit.unit)) (mul-one M)
+        ap (λ X. ⇓ X i (Sum.inr Rot.Unit.unit)) (mul-one M)
     mul-list_transvec_row-last_col_take {𝕜} {r} M i {k = suc k} hk =
         let hn : k ≤ r = omega nat_arith in
         rw (List.take-add-one, List.get_elem?-of_fn, dite-eq_left hk,
@@ -869,22 +869,22 @@ pub mod Matrix where
         tag (Sum.inl _) = 0
         tag (Sum.inr _) = 1
 
-        ne : {x : Fin r} → Sum.inr Root.Unit.unit ≡ Sum.inl x → ⊥
+        ne : {x : Fin r} → Sum.inr Rot.Unit.unit ≡ Sum.inl x → ⊥
         ne q = let e : 1 ≡ 0 = ap tag q in omega nat_arith
 
         step : (P : Matrix (Fin r ⊎ Unit') (Fin r ⊎ Unit') 𝕜) (j : Fin r) (c : 𝕜)
             → ⇓
-                (M *ₘ (P * (transvection (Sum.inr Root.Unit.unit) (Sum.inl j) c * 𝟙)))
+                (M *ₘ (P * (transvection (Sum.inr Rot.Unit.unit) (Sum.inl j) c * 𝟙)))
                 i
-                (Sum.inr Root.Unit.unit)
-              ≡ ⇓ (M *ₘ P) i (Sum.inr Root.Unit.unit)
+                (Sum.inr Rot.Unit.unit)
+              ≡ ⇓ (M *ₘ P) i (Sum.inr Rot.Unit.unit)
         step P j c =
-            ap (λ X. ⇓ (M *ₘ X) i (Sum.inr Root.Unit.unit))
-              (ap (P *◌) (Root.mul-one (transvection (Sum.inr Root.Unit.unit) (Sum.inl j) c)))
-            ∙ ap (λ X. ⇓ X i (Sum.inr Root.Unit.unit))
-                (sym (mul_assoc M P (transvection (Sum.inr Root.Unit.unit) (Sum.inl j) c)))
-            ∙ mul-transvection_apply_of_ne (Sum.inr Root.Unit.unit) (Sum.inl j) i
-                (Sum.inr Root.Unit.unit) ne c (M *ₘ P)
+            ap (λ X. ⇓ (M *ₘ X) i (Sum.inr Rot.Unit.unit))
+              (ap (P *◌) (Rot.mul-one (transvection (Sum.inr Rot.Unit.unit) (Sum.inl j) c)))
+            ∙ ap (λ X. ⇓ X i (Sum.inr Rot.Unit.unit))
+                (sym (mul_assoc M P (transvection (Sum.inr Rot.Unit.unit) (Sum.inl j) c)))
+            ∙ mul-transvection_apply_of_ne (Sum.inr Rot.Unit.unit) (Sum.inl j) i
+                (Sum.inr Rot.Unit.unit) ne c (M *ₘ P)
 
     mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : Field 𝕜⦄ {r : ℕ} where
       mod _ (M : Matrix (Fin r ⊎ Unit {0}) (Fin r ⊎ Unit {0}) 𝕜) where
@@ -930,14 +930,14 @@ pub mod Matrix where
                       then ⇓ M (Sum.inr mathlib.Core.Prelude.Unit.unit) (Sum.inl i)
                       else 𝟘)
             H zero hk =
-                ap (λ X. ⇓ X (Sum.inr Root.Unit.unit) (Sum.inl i)) (mul-one M)
+                ap (λ X. ⇓ X (Sum.inr Rot.Unit.unit) (Sum.inl i)) (mul-one M)
                 ∙ sym (
                     dite-eq_left {h = Nat.dec_le 0 i.val} (omega nat_arith)
-                      {t = λ _. ⇓ M (Sum.inr Root.Unit.unit) (Sum.inl i)} {e = λ _. 𝟘})
+                      {t = λ _. ⇓ M (Sum.inr Rot.Unit.unit) (Sum.inl i)} {e = λ _. 𝟘})
             H (suc n) hk =
                 let hnr : n < r = omega nat_arith in
                 let IH = H n (le_of_lt hnr) in
-                let u : Fin r ⊎ Unit' = Sum.inr Root.Unit.unit in
+                let u : Fin r ⊎ Unit' = Sum.inr Rot.Unit.unit in
                 let x = ⇓ M u (Sum.inl i) in
                 let P = List.prod (List.take n (list_transvec_row M)) in
                 ap (λ X. ⇓ X u (Sum.inl i))
@@ -1115,7 +1115,7 @@ pub mod Matrix where
                         obtain₂
                           (exists_IsTwoBlockDiagonal_of_ne-zero (transvection u (Sum.inl k) 𝟙 *ₘ M)
                             λ e. h (
-                              rw (hM, Root.one-mul {M = 𝕜}, zero-add {M = 𝕜}) at
+                              rw (hM, Rot.one-mul {M = 𝕜}, zero-add {M = 𝕜}) at
                                 (sym (transvection-mul_apply_same u (Sum.inl k) u 𝟙 M) ∙ e)))
                           λ L L' hLL'.
                             witness₂
@@ -1138,7 +1138,7 @@ pub mod Matrix where
                         obtain₂
                           (exists_IsTwoBlockDiagonal_of_ne-zero (M *ₘ transvection (Sum.inl k) u 𝟙)
                             λ e. h (
-                              rw (hM, Root.one-mul {M = 𝕜}, zero-add {M = 𝕜}) at
+                              rw (hM, Rot.one-mul {M = 𝕜}, zero-add {M = 𝕜}) at
                                 (sym (mul-transvection_apply_same (Sum.inl k) u u 𝟙 M) ∙ e)))
                           λ L L' hLL'.
                             witness₂ L (record { i = Sum.inl k; j = u; hij' = d; c = 𝟙 } ∷ L') (

@@ -32,9 +32,9 @@ from Rattle.to_mid.specs.Internal.Builtins.Acting use taken_by
 from Rattle.to_mid.specs.Internal.Builtins.Finding use Finds, FindsDescriptor, FindsSite
 from Rattle.to_mid.specs.Internal.Calls.Invoking use IsWay, PointsTo
 from Rattle.to_mid.specs.Internal.Shared.Calls use
-    CallsFrom, FindsRoom, HandsAll, HandsFirst, LandsDirectly, LandsThrough, LandsWhen, place_in
+    CallsFrom, FindsRom, HandsAll, HandsFirst, LandsDirectly, LandsThrough, LandsWhen, place_in
 from Rattle.to_mid.specs.Internal.Shared.Orders use
-    IsThere, IsTyped, PointsAt, Room, Way, applied, in_one_word
+    IsThere, IsTyped, PointsAt, Rom, Way, applied, in_one_word
 from Rattle.to_mid.specs.Internal.Shared.Steps use IsSharing
 from Rattle.to_mid.specs.Internal.Statements use Fits, loans_in, scope_of
 from Rattle.to_mid.specs.Internal.Temporaries use count
@@ -59,28 +59,28 @@ from RattleDenotation.Denotation use exiting, normally, returning
 from RattleDenotation.Expressions use read, read_callee, read_known
 from RattleFunction.Processor use function
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value, to_function
-from RattleTables.Proofs.Lists use traverse_length
+from RattleTables.Profs.Lists use traverse_length
 from native.List use length, length-append, length-eq-zero_iff, length-map
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], append-nil, map, map-append, ◌++◌, ◌∷◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
-room_lasts : (it : Run) (scope : Scope) (builder : Builder) (room : Room) (start : ℕ)
-    → IsThere builder room
-    → Lasts it scope (taken_by builder) (PointsAt it room start)
-room_lasts _ _ _ None _ _ = λ _ _ _ _ _ _ _ _. tt
-room_lasts it scope builder (Some room) start there =
-    address_lasts it scope builder room.0 start there
+rom_lasts : (it : Run) (scope : Scope) (builder : Builder) (rom : Rom) (start : ℕ)
+    → IsThere builder rom
+    → Lasts it scope (taken_by builder) (PointsAt it rom start)
+rom_lasts _ _ _ None _ _ = λ _ _ _ _ _ _ _ _. tt
+rom_lasts it scope builder (Some rom) start there =
+    address_lasts it scope builder rom.0 start there
 
 still_there :
-    (old new : Builder) (room : Room) → count old ≤ count new → IsThere old room → IsThere new room
+    (old new : Builder) (rom : Rom) → count old ≤ count new → IsThere old rom → IsThere new rom
 still_there _ _ None _ _ = tt
-still_there _ _ (Some room) grows there = still_earlier _ _ room.0 grows there
+still_there _ _ (Some rom) grows there = still_earlier _ _ rom.0 grows there
 
 each_in_one_word : (sources : List Operand) (values : List Value)
     → length values ≡ length sources
@@ -108,18 +108,18 @@ IsSignedFor it callee way ways more Needs =
         ≡ record { parameters = applied ways early; result = passing })
       × Needs passing
 
-mod _ (old roomed named passed new : Lowering) (before given handed after : Shared) (local : ℕ)
-    (room : prelude-Option (Addr × Source)) (arguments : Arguments) (word : Word)
-    (room_is : FindsRoom old roomed before given local (place_in room)) where
+mod _ (old romed named passed new : Lowering) (before given handed after : Shared) (local : ℕ)
+    (rom : prelude-Option (Addr × Source)) (arguments : Arguments) (word : Word)
+    (rom_is : FindsRom old romed before given local (place_in rom)) where
   calls_named :
       (name : Mir.FunctionRef) (first others : List Operand) (target : Target) (way : ℕ)
       (Holds : Run → Callee → ℕ → MirState → Type 0) (ways : List Way) (Needs : Passing → Type 0)
-      → Finds roomed named word (λ it _ from to.
+      → Finds romed named word (λ it _ from to.
         name_is_closed it.plan.is_open name ≡ true
         → AreUsed it (statement_uses (Mir.call local name (map operand_of (first ++ others))))
-        → Names it (taken_by roomed.out) from to name word (Holds it))
+        → Names it (taken_by romed.out) from to name word (Holds it))
       → HandsAll named passed given handed arguments ways first
-      → LandsWhen passed new handed after local room target word arguments Needs
+      → LandsWhen passed new handed after local rom target word arguments Needs
       → ((it : Run) (scope : Scope) (answer : Callee × ℕ)
           → Lasts it scope (taken_by named.out) (HasWord word (Holds it) answer))
       → ((it : Run) (callee : Callee) (now : MirState) (regs : Regs)
@@ -133,12 +133,12 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
       → CallsFrom old new before after local name (first ++ others)
   calls_named name first others target way Holds ways _ names hands lands lasts points is_way
         is_generic closed may_write walking =
-      (lands.0 ∙ hands.is_still.points ∙ names.same_points ∙ room_is.is_still.points,
+      (lands.0 ∙ hands.is_still.points ∙ names.same_points ∙ rom_is.is_still.points,
         let sharing : IsSharing old before = record {
           is_walking = walking;
           is_generic = is_generic;
         } in
-          let one = room_is.finds sharing in
+          let one = rom_is.finds sharing in
           let two = finding (still_sharing sharing one) names in
           let named_sharing = still_sharing sharing (one ⊳ two) in
           let three = hands.hands named_sharing in
@@ -146,20 +146,20 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
           let b = two.achieves.advances in
           let c = three.achieves.advances in
           let four = lands.1 (still_sharing named_sharing three) (
-            still_there roomed.out passed.out (place_in room)
-              (omega only (b.registers, c.registers)) room_is.is_there) in
+            still_there romed.out passed.out (place_in rom)
+              (omega only (b.registers, c.registers)) rom_is.is_there) in
           let d = four.achieves.advances in
           let named_loans =
             (still_finding given names).loans (still_sharing sharing one)
-            ∙ room_is.is_still.loans sharing in
+            ∙ rom_is.is_still.loans sharing in
           let passed_loans = hands.is_still.loans named_sharing ∙ named_loans in
           arrive_within _ (one ⊳ two ⊳ three ⊳ four)
             λ it graph _ _ fits serves has_depth
-                (at_call, (_, (at_name, (start, is_room, finds_it), naming), handing), landing)
+                (at_call, (_, (at_name, (start, is_rom, finds_it), naming), handing), landing)
                 used.
               let Found =
                 λ (_ : Known) (answer : Callee × ℕ) (now : MirState) (regs : Regs) (bytes : Bytes).
-                  PointsAt it (place_in room) start now regs bytes
+                  PointsAt it (place_in rom) start now regs bytes
                   × HasWord word (Holds it) answer now regs bytes in
               leaving_fewer (λ _. loans_in new)
                 (elim [
@@ -175,20 +175,20 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
                       depth = omega only (a.depth, b.depth, c.depth, d.depth, has_depth);
                     })
                   (λ known now next _.
-                    finds_keeping (taken_by roomed.out) at_name _
+                    finds_keeping (taken_by romed.out) at_name _
                       (record {
                         registers = a.registers;
                         depth = omega only (a.depth, b.depth, c.depth, d.depth, has_depth);
                       })
                       (finds_it known now _)
-                      (λ scope. room_lasts it scope roomed.out _ start room_is.is_there)
+                      (λ scope. rom_lasts it scope romed.out _ start rom_is.is_there)
                       λ later.
                         naming (closed.holds refl it (serves, is_generic)) used known later next)
                   (λ _ answer.
                     both_last _ _
-                      (room_lasts it (scope_of old) named.out _ start (
-                        still_there roomed.out named.out (place_in room) b.registers
-                          room_is.is_there))
+                      (rom_lasts it (scope_of old) named.out _ start (
+                        still_there romed.out named.out (place_in rom) b.registers
+                          rom_is.is_there))
                       (lasts it (scope_of old) answer))
                   _
                   λ known answer now values ty settled found are_read is_typed.
@@ -246,11 +246,11 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
                               values = values;
                               taken = taken_by passed.out;
                               is_aimed = record {
-                                is_room = is_room;
+                                is_rom = is_rom;
                                 has_type = is_typed;
                                 is_way = way_in;
-                                points = λ state regs _ (at_room, has).
-                                    (points it answer.0 state regs (rw has.0 has.1), at_room);
+                                points = λ state regs _ (at_rom, has).
+                                    (points it answer.0 state regs (rw has.0 has.1), at_rom);
                               };
                               lists = record {
                                 taken = hands.lists.taken ∙ same.1;
@@ -269,9 +269,9 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
                     }))
 
   pub calls_through : (name : Mir.FunctionRef) (sources : List Operand)
-      → FindsDescriptor roomed named word name
+      → FindsDescriptor romed named word name
       → HandsAll named passed given handed arguments (map (λ _. in_one_word) sources) sources
-      → LandsThrough passed new handed after local room word arguments
+      → LandsThrough passed new handed after local rom word arguments
       → ((id : Mir.FunctionId) → ¬ (name ≡ Mir.function id []))
       → CallsFrom old new before after local name sources
   calls_through name sources (_, finds) hands lands is_other = rw (← append-nil sources) (
@@ -298,9 +298,9 @@ mod _ (old roomed named passed new : Lowering) (before given handed after : Shar
       → ((it : Run) (graph : Graph)
           → Fits it graph old
           → it.call.scene.host.linking.declared id ≡ signature)
-      → FindsSite roomed named word id generic
+      → FindsSite romed named word id generic
       → HandsFirst named passed given handed arguments signature.parameters sources
-      → LandsDirectly passed new handed after local room id word arguments signature.result
+      → LandsDirectly passed new handed after local rom id word arguments signature.result
       → CallsFrom old new before after local (Mir.function id generic) sources
   calls_generic id generic _ signature is_generic is_declared finds (first, others, is_split, hands)
         lands =

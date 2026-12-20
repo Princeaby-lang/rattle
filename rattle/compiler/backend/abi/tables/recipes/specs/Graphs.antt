@@ -8,7 +8,7 @@ from Rattle.mir.specs.Types.Items.ItemGenerics use Generics as mir_generics-Gene
 from Rattle.mir.specs.Types.TyTerm use Term as mir_term-Term
 from Rattle.mir.types use
     ty-Format as Format, ty-IntTy as IntTy, ty-Term as mir_term-Term-variants, ty-Ty as mir_ty-Ty
-from Rattle.recipes.specs.Loops use Repeats, times
+from Rattle.recipes.specs.Lops use Repeats, times
 from Rattle.recipes.specs.Slots use is_risky
 from Rattle.recipes.specs.Types.SlotsAsk use Ask
 from Rattle.recipes.types use
@@ -18,9 +18,9 @@ from Rattle.table_linking.specs.Written use Use
 from RattleLanguage.Options use bind, traverse
 from RattleTables.Requests use FieldPath
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -158,7 +158,7 @@ term_formula (mir_term-Term-variants.Part witness index) =
 term_formula (mir_term-Term-variants.Apply witness terms) =
     formula Shape.Node Operation.MoreArguments (mir_ty-Ty.Term witness) terms
 
-abbrev pub wanted_shape : Wanted → (is_free : Bool) → Shape
+abbrev pub wanted_shape : Wanted → (is_free : Bol) → Shape
 wanted_shape Wanted.Nothing _ = Shape.Subject
 wanted_shape (Wanted.Term _) is_free = cond is_free Shape.Subject Shape.Copied
 wanted_shape _ _ = Shape.Node
@@ -181,7 +181,7 @@ wanted_subject (Wanted.Vtable term) = mir_ty-Ty.Term term
 wanted_subject (Wanted.Constant term _) = mir_ty-Ty.Term term
 wanted_subject _ = mir_ty-Ty.Unit
 
-abbrev pub ask_formula : Ask → (is_free : Bool) → Formula
+abbrev pub ask_formula : Ask → (is_free : Bol) → Formula
 ask_formula it is_free = record {
   shape = wanted_shape it.wanted is_free;
   operation = wanted_operation it.wanted;
@@ -192,7 +192,7 @@ ask_formula it is_free = record {
 
 abbrev pub scalar_number : mir_ty-Ty → Option ℕ
 scalar_number mir_ty-Ty.Unit = some 0
-scalar_number mir_ty-Ty.Bool = some 1
+scalar_number mir_ty-Ty.Bol = some 1
 scalar_number mir_ty-Ty.RawPointer = some 2
 scalar_number mir_ty-Ty.NonNull = some 3
 scalar_number mir_ty-Ty.Usize = some 7
@@ -270,7 +270,7 @@ pub record AddsUse (uses : List Use) (old : Values) (it : Ask) (new : Values) : 
 
 abbrev pub AddsAsk : List Use → Values → Ask → Values → Type 0
 AddsAsk uses old it new =
-    ((is_free : Bool) × AddsAnswer old (ask_formula it is_free) new) ⊎ AddsUse uses old it new
+    ((is_free : Bol) × AddsAnswer old (ask_formula it is_free) new) ⊎ AddsUse uses old it new
 
 abbrev pub IsGraphOf : mir_generics-Generics → (levels : ℕ) → Values → Type 0
 IsGraphOf generics levels =

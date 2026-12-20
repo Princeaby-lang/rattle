@@ -25,7 +25,7 @@ use lanes::context::Context;
 use lanes::parts_of;
 use o3_worker::Worker as Optimizing;
 use object::Definition;
-use pool::Pool;
+use pol::Pol;
 use specializer::{Hint, Library, Policy};
 use std::collections::HashSet;
 use std::marker::Model;
@@ -144,7 +144,7 @@ pub fn compile_crate<level l>(
     main: Option<ItemId>,
     library: &Library<'_, '_>,
     fuel: u32,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Part, BuildError>
 where
     l >= 1,
@@ -160,7 +160,7 @@ where
         compiled: HashSet::new(),
         offers: Offers::none(),
     };
-    let roots = match main {
+    let rots = match main {
         Some(id) => vec![id],
         None => exports_of(library),
     };
@@ -169,11 +169,11 @@ where
     let part = compile(
         library,
         &scope,
-        roots,
+        rots,
         stands_alone,
         &mut unread,
         &mut workers,
-        pool,
+        pol,
     )?;
     Ok(part)
 }
@@ -185,7 +185,7 @@ pub fn compile_rest<level l>(
     library: &Library<'_, '_>,
     earlier: &[Part],
     fuel: u32,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Part, BuildError>
 where
     l >= 1,
@@ -202,7 +202,7 @@ where
         &scope,
         &mut unread,
         &mut workers,
-        pool,
+        pol,
     ) {
         Err(_) if copies::may_be_bought(policy) => {}
         outcome => return outcome,
@@ -215,7 +215,7 @@ where
         &fewer,
         &mut unread,
         &mut workers,
-        pool,
+        pol,
     )
 }
 
@@ -236,7 +236,7 @@ pub(crate) fn compile_rest_under<level l>(
     scope: &Scope,
     fallbacks: &mut Vec<Fallback>,
     workers: &mut Vec<Optimizing>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Part, BuildError>
 where
     l >= 1,
@@ -246,32 +246,32 @@ where
     let part = compile(
         library,
         scope,
-        roots_after(earlier, main),
+        rots_after(earlier, main),
         earlier.is_empty(),
         fallbacks,
         workers,
-        pool,
+        pol,
     )?;
     Ok(part)
 }
 
 /// A dependent makes its own copy of any other function that it calls.
 fn exports_of(library: &Library<'_, '_>) -> Vec<ItemId> {
-    let mut roots = Vec::new();
+    let mut rots = Vec::new();
     for id in library.own_ids() {
         if let Some(it) = library.own_function(*id)
             && !it.is_generic
             && !matches!(it.hint, Hint::Inline | Hint::Always)
         {
-            roots.push(*id);
+            rots.push(*id);
         }
     }
-    roots
+    rots
 }
 
 pub(crate) fn scope_after(earlier: &[Part], main: ItemId, policy: Policy, offers: Offers) -> Scope {
     let mut scope = Scope {
-        crate_id: ItemId::root("the whole program"),
+        crate_id: ItemId::rot("the whole program"),
         policy,
         main: Some(main),
         declared: Mutex::new(HashSet::new()),
@@ -291,13 +291,13 @@ pub(crate) fn scope_after(earlier: &[Part], main: ItemId, policy: Policy, offers
 }
 
 /// All of the earlier parts' code is linked, so all that it names has to be defined.
-fn roots_after(earlier: &[Part], main: ItemId) -> Vec<ItemId> {
-    let mut roots = Vec::new();
+fn rots_after(earlier: &[Part], main: ItemId) -> Vec<ItemId> {
+    let mut rots = Vec::new();
     for part in earlier {
-        roots.extend_from_slice(part.reached());
+        rots.extend_from_slice(part.reached());
     }
-    roots.push(main);
-    roots
+    rots.push(main);
+    rots
 }
 
 fn add_unit(unit: &Unit, out: &mut HashSet<u64>) {
@@ -313,11 +313,11 @@ fn add_unit(unit: &Unit, out: &mut HashSet<u64>) {
 fn compile<level l>(
     library: &Library<'_, '_>,
     scope: &Scope,
-    mut roots: Vec<ItemId>,
-    stands_alone: bool,
+    mut rots: Vec<ItemId>,
+    stands_alone: bol,
     fallbacks: &mut Vec<Fallback>,
     workers: &mut Vec<Optimizing>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Part, BuildError>
 where
     l >= 1,
@@ -327,22 +327,22 @@ where
     if let Some(id) = library.clash() {
         return Err(BuildError::SameId(id));
     }
-    add_storage(library, scope, &mut roots);
-    roots.retain(|id| scope.compiles(library, *id));
+    add_storage(library, scope, &mut rots);
+    rots.retain(|id| scope.compiles(library, *id));
     let Work {
         sources,
         mut declarations,
         mut made,
         called,
         reached,
-    } = threads::work(library, scope, &roots, pool)?;
+    } = threads::work(library, scope, &rots, pol)?;
     let (sources, called) = (order::distinct(sources), order::distinct(called));
-    order::arrange(&roots, &mut made);
+    order::arrange(&rots, &mut made);
 
     let Left { units, needed } = units::left_by(&made, &reached, library, scope)?;
-    let context = units::context_for(&units, library, pool);
+    let context = units::context_for(&units, library, pol);
     let offered = units::offered(&made, &units, &scope.offers);
-    let mut backends = Flat::for_threads(pool.threads(), workers, &offered);
+    let mut backends = Flat::for_threads(pol.threads(), workers, &offered);
     let declared = copies::to_declare(scope, &made, library);
     let for_copies = copies::wanted_by(&made, &declared);
     let compiled = pieces_of(
@@ -351,14 +351,14 @@ where
         &context,
         &mut backends,
         stands_alone,
-        pool,
+        pol,
     );
     Flat::put_back(&mut backends, workers);
     let (pieces, wanted) = compiled?;
     copies::check_compiled(scope.policy, &pieces, &for_copies)?;
 
     let settled = direct::settle_all(made, &wanted, &declared);
-    let placed = direct::place_all(&settled, library, pool)?;
+    let placed = direct::place_all(&settled, library, pol)?;
     let Placed {
         code,
         declarations: mut for_thunks,
@@ -379,10 +379,10 @@ where
     Ok(Part::new(share, pieces, code, listed, one_pass))
 }
 
-fn add_storage(library: &Library<'_, '_>, scope: &Scope, roots: &mut Vec<ItemId>) {
-    library.add_own_storage(roots);
+fn add_storage(library: &Library<'_, '_>, scope: &Scope, rots: &mut Vec<ItemId>) {
+    library.add_own_storage(rots);
     if scope.is_last {
-        library.add_storage_below(roots);
+        library.add_storage_below(rots);
     }
 }
 
@@ -391,8 +391,8 @@ fn pieces_of<level l>(
     for_copies: &[ItemId],
     context: &Context,
     backends: &mut Vec<Flat>,
-    stands_alone: bool,
-    pool: &Pool,
+    stands_alone: bol,
+    pol: &Pol,
 ) -> Result<(Vec<Piece>, Wanted), BuildError>
 where
     l >= 1,
@@ -401,8 +401,8 @@ where
 {
     let parts = parts_of(units);
     if stands_alone {
-        return lanes::with_wanted(&parts, for_copies, context, backends, pool);
+        return lanes::with_wanted(&parts, for_copies, context, backends, pol);
     }
-    let pieces = lanes::each_crate(&parts, context, backends, pool)?;
+    let pieces = lanes::each_crate(&parts, context, backends, pol)?;
     Ok((pieces, Wanted::all()))
 }

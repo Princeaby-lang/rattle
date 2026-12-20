@@ -10,15 +10,15 @@ from Rattle.flat.specs.Internal.Writing.Emitting use IsHomeOf, IsPlaceOf, IsRead
 from Rattle.flat.specs.Internal.Writing.Forms use IsXmm
 from Rattle.flat.specs.Internal.Writing.Moving use Assigns, IsStorable, is_stored
 from Rattle.flat.specs.Internal.Writing.Vectors use AssignsWhole, IsFloatPlace
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Advancing use
-    HasRoom, IsWrittenBeside, is_that_step, other_is_kept, put_is_at_home, put_keeps, room_is_low,
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Advancing use
+    HasRom, IsWrittenBeside, is_that_step, other_is_kept, put_is_at_home, put_keeps, rom_is_low,
     shows_next, slots_differ
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Delivering use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Delivering use
     Delivered, is_float_place, whole_is_delivered, word_is_delivered
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Operands use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Operands use
     computed_is_at_home, has_operand, may_read_slot, may_write_slot
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Quiet use keeps_spared
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Values use home_is_apart, home_is_own
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Quiet use keeps_spared
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Values use home_is_apart, home_is_own
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use gpr_kept, reaches_less, register_fits
 from Rattle.flat.types use emit-Place as Place
 from Rattle.flat_emission.specs.Lemmas.Moves use unset_is_at_home
@@ -39,14 +39,14 @@ from Rattle.flat_machine.specs.Lines use Line
 from Rattle.flat_machine.specs.Live use Item, defines, goes_on, is_float, uses, value, variable
 from Rattle.wide_run.specs.Run use Mem, go
 from Rattle.x64.specs.State use Core
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Memory use can_write
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -83,7 +83,7 @@ mod _ (it : Setup) where
 
   -- The step gives the item this word, and changes nothing else.
   record Copies (now later : State) (written : Item) (word : Word) : Type 0 where
-    falls : let op = op_at it.program now.position in (goes_on op ≡ true) × ¬ (op.kind ≡ Kind.Loop)
+    falls : let op = op_at it.program now.position in (goes_on op ≡ true) × ¬ (op.kind ≡ Kind.Lop)
     writes : defines it.program now.position written ≡ true
     writes_one : (item : Item) → defines it.program now.position item ≡ true → item ≡ written
     is_whole : IsWhole written
@@ -171,7 +171,7 @@ mod _ (it : Setup) where
           | inl (moves, apart) ↦
               let (puts, above) = done.puts apart in
               let same_rsp = gpr_kept puts.keeps 4 (omega only) (grind_qf only is_own) in
-              let room : HasRoom it written done.size = (occurs, done.is_sized) in
+              let rom : HasRom it written done.size = (occurs, done.is_sized) in
               let fills : Fills it written done.actual word =
                 (done.spells.0, copies.is_whole _ done.spells.1) in
               (advances puts.keeps.fits
@@ -179,15 +179,15 @@ mod _ (it : Setup) where
                   (λ item wanted lasts.
                     let live = lasts.0 in
                     let is : Occurs it.program it.homes item = (now.position, grind_qf only live) in
-                    other_is_kept it written is_home room puts same_rsp item wanted is (refl, refl)
+                    other_is_kept it written is_home rom puts same_rsp item wanted is (refl, refl)
                       ((now.position, copies.writes, grind_qf only live),
                         homes.writes_spare now.position written item copies.writes moves lasts)
                       λ register found.
                         let other = home_is_apart it item register is found in
                         (other.0, grind_qf only other))
-                  (put_is_at_home it written is_home room puts same_rsp word (refl, refl) fills
+                  (put_is_at_home it written is_home rom puts same_rsp word (refl, refl) fills
                     above),
-                put_keeps it written is_home room puts same_rsp memory (λ _ is. grind_qf only is)
+                put_keeps it written is_home rom puts same_rsp memory (λ _ is. grind_qf only is)
                   is_own)
           | inr (same, itself, at_home) ↦
               let spares = done.spares same itself in
@@ -219,7 +219,7 @@ mod _ (it : Setup) where
 
   -- A float is moved whole.
   abbrev pub AssignsEither :
-      (is_whole : Bool) (home : ℕ × ℕ) (from : Place) (own : ℕ) → List Line → Type 0
+      (is_whole : Bol) (home : ℕ × ℕ) (from : Place) (own : ℕ) → List Line → Type 0
   AssignsEither is_whole home from own lines =
       (is_whole ≡ false) × Assigns home.0 home.1 from own lines
       ⊎ (is_whole ≡ true) × AssignsWhole home.0 home.1 from own lines
@@ -268,7 +268,7 @@ mod _ (it : Setup) where
       may_store size sized stores =
           let has = is_home.1 in
           may_write_slot it sees home.1
-            (room_is_low it written size home.1 (occurs, sized) (grind_qf only (has, stores))).0
+            (rom_is_low it written size home.1 (occurs, sized) (grind_qf only (has, stores))).0
 
   slots_apart : (item other : Item) (home theirs : ℕ × ℕ)
       → IsWrittenBeside it item other

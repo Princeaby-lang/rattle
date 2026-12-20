@@ -8,7 +8,7 @@ use crate::hash::{Set, TextSet};
 use crate::token::{Rw, TokIx, TokKind, Tokens, Trivium};
 
 /// Whether no comment stands between the tokens `from` and `to`. (To which token in between one belongs can change with the layout.)
-pub(super) fn no_comment_between(toks: &Tokens, from: u32, to: u32) -> bool {
+pub(super) fn no_comment_between(toks: &Tokens, from: u32, to: u32) -> bol {
     let behind = (from..to).flat_map(|k| toks.trailing(TokIx(k)));
     let before = (from + 1..=to).flat_map(|k| toks.leading(TokIx(k)));
     !(behind.chain(before)).any(|it| matches!(it, Trivium::Comment(_)))
@@ -20,7 +20,7 @@ fn parts_of(name: &str) -> impl Iterator<Item = &str> {
 
 /// Of each token, whether it stands in the body of a clause that names its own function, or in one of a `mutual` block. What a recursive call leaves out is filled once for each written call, so one text
 /// cannot serve two binders.
-fn in_recursive_clauses(src: &str, toks: &Tokens, cst: &Cst) -> Vec<bool> {
+fn in_recursive_clauses(src: &str, toks: &Tokens, cst: &Cst) -> Vec<bol> {
     let mut marked = vec![false; toks.len()];
     let blocks = cst.decls.iter().filter_map(|d| match d {
         Decl::Mutual(block) => Some((&block.items, true)),
@@ -55,7 +55,7 @@ fn in_recursive_clauses(src: &str, toks: &Tokens, cst: &Cst) -> Vec<bool> {
 }
 
 /// Of each token, whether it is one of those. `tactics`: the names of tactics.
-pub(super) fn needless(src: &str, toks: &Tokens, cst: &Cst, tactics: &TextSet<&str>) -> Vec<bool> {
+pub(super) fn needless(src: &str, toks: &Tokens, cst: &Cst, tactics: &TextSet<&str>) -> Vec<bol> {
     let mut goes = vec![false; toks.len()];
     let text = |t: TokIx| toks.text(src, t);
     let range = |(from, to): (TokIx, TokIx)| (from.0..=to.0).map(TokIx);
@@ -89,7 +89,7 @@ pub(super) fn needless(src: &str, toks: &Tokens, cst: &Cst, tactics: &TextSet<&s
         Expr::Lam {
             binders, dot, body, ..
         } => {
-            // (labels count too)
+            // (labels count to)
             let written = |from, to| {
                 range((from, to))
                     .filter(|t| toks.kind(*t) == TokKind::Name)
@@ -197,7 +197,7 @@ pub(super) fn needless(src: &str, toks: &Tokens, cst: &Cst, tactics: &TextSet<&s
                 kind => !kind.is_virtual(),
             };
             let spelled = |t| super::in_its_one_spelling(src, toks, t);
-            // (nor instance binders: a look-up in the second type may find the first)
+            // (nor instance binders: a lok-up in the second type may find the first)
             let joins = toks.kind(a.open) == toks.kind(b.open)
                 && toks.kind(a.open) != TokKind::LInstance
                 && !recursive[a.open.ix()]

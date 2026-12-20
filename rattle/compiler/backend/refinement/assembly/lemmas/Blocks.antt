@@ -17,8 +17,8 @@ from Rattle.x64_theory.specs.Lemmas.Packed use
     unpack_low_law
 from RattleAssembly.Forms use moves_blocks
 from RattleAssembly.Operands use is_negative
-from RattleAssembly.Proofs.Bits use with_bits-suc, with_bits-zero
-from RattleAssembly.Proofs.Lanes use joined-cong, joined-lanes, lane-lt
+from RattleAssembly.Profs.Bits use with_bits-suc, with_bits-zero
+from RattleAssembly.Profs.Lanes use joined-cong, joined-lanes, lane-lt
 from RattleAssembly.State use Size, bits, bytes, joined, lane, size16, size32, size8
 use RattleAssembly.Vector as V
 from RattleDenotation.Vectors use bitmask
@@ -26,9 +26,9 @@ from RattleLemmas.Lanes use
     join_lanes, lanes, lanewise, saturate_signed, saturate_unsigned, sign_mask
 from RattleLemmas.Widths use w128
 from RattleLemmas.Words use sign_bit
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use zero-div, zero-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 -- ## One block
@@ -69,7 +69,7 @@ upper_lanes size8 a = lanes-eq size8 8 _ ∙ λ j. listed 8 λ k. lane-div size8
 upper_lanes size a =
     lanes-eq size 8 _ ∙ λ j. listed (8 / bytes size) λ k. lane-div size (8 / bytes size) k a j
 
-packs : (is_signed : Bool) (size : Size) (a b : ℕ)
+packs : (is_signed : Bol) (size : Size) (a b : ℕ)
     → bits size ≤ 16
     → let from = λ (k : ℕ).
       cond
@@ -85,7 +85,7 @@ packs is_signed size a b is_small =
     joined-eq size _ _
     ∙ joined-wraps size _ _ _ λ k _. nearest-eq is_signed size _ is_small (either _ _ _)
   where
-    either : (it : Bool) (i j : ℕ)
+    either : (it : Bol) (i j : ℕ)
         → Fits (V.twice size) (cond it (lane (V.twice size) i a) (lane (V.twice size) j b))
     either true i _ = lane-lt _ i a
     either false _ j = lane-lt _ j b
@@ -95,7 +95,7 @@ block-eq : (o : V.InBlocks) (a b : ℕ)
     → a < 2 ^ 128
     → b < 2 ^ 128
     → whole_val (to_blocks o) a b ≡ block o a b
-block-eq V.look_up a b _ _ _ =
+block-eq V.lok_up a b _ _ _ =
     pshufb_law a b
     ∙ mapped-eq size8 size8 16 _ b
     ∙ joined-cong size8 16 _ _ λ k _.
@@ -135,7 +135,7 @@ in_block-cong : (o : V.InBlocks) (f g x y : ℕ → ℕ) (k : ℕ)
     → k < per_half (V.size_given o)
     → ((i : ℕ) → i < per_half (V.size_taken o) → (f i ≡ x i) × (g i ≡ y i))
     → V.in_block o f g k ≡ V.in_block o x y k
-in_block-cong V.look_up _ _ _ y k _ is_in same = rw ((same k is_in).1, (same (y k % 16) omega).0)
+in_block-cong V.lok_up _ _ _ y k _ is_in same = rw ((same k is_in).1, (same (y k % 16) omega).0)
 in_block-cong (V.align skip) _ _ _ _ k _ _ same =
     grind_qf only (same (k + skip), same (k + skip - 16))
 in_block-cong (V.interleave is_high size8) _ _ _ _ k _ is_in same =
@@ -199,7 +199,7 @@ mod _ (o : V.InBlocks) (is_valid : moves_blocks o ≡ true) (a b : ℕ) where
 
 -- ## Signs
 
-pub mask-eq : (count : ℕ) (f : ℕ → Bool) → bitmask (listed count f) ≡ V.with_bits count f
+pub mask-eq : (count : ℕ) (f : ℕ → Bol) → bitmask (listed count f) ≡ V.with_bits count f
 mask-eq zero f = sym (with_bits-zero f)
 mask-eq (suc count) f = rw (with_bits-suc count f, mask-eq count λ k. f (suc k))
 

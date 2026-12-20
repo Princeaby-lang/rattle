@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Refusals that no kernel makes: look-up, determinedness, levels, matches.
-from unify.Base use ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
+-- Refusals that no kernel makes: lok-up, determinedness, levels, matches.
+from unify.Base use ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
 from unify.SitesLib use Cl, Pv, want, Col, red, Far
 
 pub data Tg (a : ℕ) : Type 0 where
@@ -76,7 +76,7 @@ record Fc : Type 0 where
   op : ⦃c : Cl ℕ⦄ → {n : ℕ} → Vec ℕ n → ℕ
 
 record Fd : Type 0 where
-  op : ℕ → ⦃c : Cl ℕ⦄ → Bool → ℕ
+  op : ℕ → ⦃c : Cl ℕ⦄ → Bol → ℕ
 
 abbrev Kc : Cl ℕ → Type 0
 Kc c = Cl ℕ
@@ -152,7 +152,7 @@ pub record KPrivateField : Type 0 where
 
 -- refuse ImplicitRequired
 k_not_brought : ℕ
-k_not_brought = want Bool
+k_not_brought = want Bol
 
 -- refuse ImplicitRequired
 k_below : ℕ
@@ -193,7 +193,7 @@ k_field_case : Boxed → ℕ
 k_field_case b = elim b [ boxed n ↦ want One ]
 
 -- refuse ImplicitRequired
-k_field_under_a_catch_all : Boxed → Bool → ℕ
+k_field_under_a_catch_all : Boxed → Bol → ℕ
 k_field_under_a_catch_all (boxed n) true = zero
 k_field_under_a_catch_all b false = want One
 
@@ -231,7 +231,7 @@ k_where_behind_an_explicit = λ n. h
     h = want One
 
 -- refuse CannotInfer
-k_lambda_of_another_clause : Bool → ⦃c : Cl One⦄ → ℕ
+k_lambda_of_another_clause : Bol → ⦃c : Cl One⦄ → ℕ
 k_lambda_of_another_clause true = h
   where
     h : ℕ
@@ -373,27 +373,27 @@ d_alias_dimension n = zero
 d_inner_implicit : ({n : ℕ} → ℕ) → ℕ
 d_inner_implicit f = zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_written : ℕ
 l_written = let A = Unit {16777217} in zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_written_sum {ℓ} : ℕ
 l_written_sum = let A = Unit {(ℓ + 16777216 + 1)} in zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_written_annotation : Id (ℕ → ℕ) (λ (x : K2 ℕ (Type 16777217)). x) (λ x. x) → ℕ
 l_written_annotation e = zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_inferred_annotation : Id (ℕ → ℕ) (λ (x : K2 ℕ (Type 16777216)). x) (λ x. x) → ℕ
 l_inferred_annotation e = zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_inferred : ℕ
 l_inferred = let A = idf (Type 16777216) in zero
 
--- refuse LevelTooLarge
+-- refuse LevelToLarge
 l_bound : ℕ
 l_bound = let A = Raised {16777216, 0} in zero
 
@@ -466,21 +466,21 @@ unfolding shut
 l_abbrev_line = ℕ
 
 -- admit
-abbrev l_abbrev_clauses : Bool → Type _
+abbrev l_abbrev_clauses : Bol → Type _
 l_abbrev_clauses true = ℕ
-l_abbrev_clauses false = Bool
+l_abbrev_clauses false = Bol
 
 -- refuse Unsolved
 abbrev l_abbrev_undecided : Unit → ℕ
 l_abbrev_undecided u = zero
 
 -- refuse CannotInfer
-l_clause_own : Bool → ℕ
+l_clause_own : Bol → ℕ
 l_clause_own true = let u = tt in zero
 l_clause_own false = zero
 
 -- admit
-l_case_own : Bool → ℕ
+l_case_own : Bol → ℕ
 l_case_own b = let A = Unit in elim b [ true ↦ drop_any A | false ↦ let e : Type 1 = A in zero ]
 
 -- refuse TypeMismatch
@@ -511,15 +511,15 @@ record LRecordJoin {ℓ} (A : Type ℓ) : Type (ℓ ⊔ _) where
   f : A × Type 1
 
 -- refuse ImplicitRequired
-k_under_a_bare_elim : ⦃c : Cl ℕ⦄ → Bool → ℕ
+k_under_a_bare_elim : ⦃c : Cl ℕ⦄ → Bol → ℕ
 k_under_a_bare_elim = elim [ true ↦ want ℕ | false ↦ zero ]
 
 -- refuse ImplicitRequired
-k_bare_elim_behind_a_lambda : ℕ → ⦃c : Cl ℕ⦄ → Bool → ℕ
+k_bare_elim_behind_a_lambda : ℕ → ⦃c : Cl ℕ⦄ → Bol → ℕ
 k_bare_elim_behind_a_lambda = λ v. elim [ true ↦ want ℕ | false ↦ zero ]
 
 -- refuse ImplicitRequired
-k_bare_elim_in_a_case : Bool → ⦃c : Cl ℕ⦄ → Bool → ℕ
+k_bare_elim_in_a_case : Bol → ⦃c : Cl ℕ⦄ → Bol → ℕ
 k_bare_elim_in_a_case = elim [ true ↦ elim [ true ↦ want ℕ | false ↦ zero ] | false ↦ λ b. zero ]
 
 -- refuse ImplicitRequired
@@ -531,7 +531,7 @@ k_bare_elim_field_lambda : Fd
 k_bare_elim_field_lambda = record { op = λ v. elim [ true ↦ want ℕ | false ↦ zero ] }
 
 -- admit
-k_bare_elim_finds_it : ℕ → ⦃c : Cl One⦄ → Bool → ℕ
+k_bare_elim_finds_it : ℕ → ⦃c : Cl One⦄ → Bol → ℕ
 k_bare_elim_finds_it = λ v. elim [ true ↦ want One | false ↦ zero ]
 
 -- admit

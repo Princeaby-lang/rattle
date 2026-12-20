@@ -18,20 +18,20 @@ from Rattle.flat.specs.Lemmas.Writing.Encoding.Relaid use
 from Rattle.flat.specs.Lemmas.Writing.Encoding.Sides use passes_jump, takes_none, takes_own
 from Rattle.flat.specs.Lemmas.Writing.Lines.Shuffling use take_more
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from RattleLemmas.Lists use slice
 from RattleLists.Cases use by_test
 from RattleLists.Elements use or_is
 from native.List use
     drop-take, length, length-append, length-replicate, length-set, take_of_length-le
 from native.Numerals use add-one
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], append-nil, append_assoc
 from std.Logic use inl, inr
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub encode-outline-choose-loop-index-init : goal.encode-outline-choose-loop-index-init-goal
-encode-outline-choose-loop-index-init known = record {
+pub encode-outline-chose-lop-index-init : goal.encode-outline-chose-lop-index-init-goal
+encode-outline-chose-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -39,19 +39,19 @@ encode-outline-choose-loop-index-init known = record {
         (rw length-replicate (omega only known.len-count.ensures.value), may_begin _ _ _);
 }
 
-pub encode-outline-choose-may_move-requires-clause-label :
-    goal.encode-outline-choose-may_move-requires-clause-label-goal
-encode-outline-choose-may_move-requires-clause-label known =
+pub encode-outline-chose-may_move-requires-clause-label :
+    goal.encode-outline-chose-may_move-requires-clause-label-goal
+encode-outline-chose-may_move-requires-clause-label known =
     λ inside. (known.requires.ordered (known.item-stretch.result - 1) (omega only inside)).2
 
-pub encode-outline-choose-loop-index-preserved :
-    goal.encode-outline-choose-loop-index-preserved-goal
-encode-outline-choose-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
-      starts = let so_far = known.loop-index.invariant.starts in omega;
+pub encode-outline-chose-lop-index-preserved :
+    goal.encode-outline-chose-lop-index-preserved-goal
+encode-outline-chose-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
+      starts = let so_far = known.lop-index.invariant.starts in omega;
       stays = grind_qf;
       holds =
-          let (size, each) = known.loop-index.invariant.holds in
+          let (size, each) = known.lop-index.invariant.holds in
           elim known.if-may_move.branch [
             | inl w ↦
                 rw (w.are_moved-is, w.put.ensures.items) (length-set _ _ _ ∙ size,
@@ -60,22 +60,22 @@ encode-outline-choose-loop-index-preserved known =
           ];
     })
 
-pub encode-outline-choose-item-to-requires : goal.encode-outline-choose-item-to-requires-goal
-encode-outline-choose-item-to-requires known =
-    let index = known.loop-index-2.index in
+pub encode-outline-chose-item-to-requires : goal.encode-outline-chose-item-to-requires-goal
+encode-outline-chose-item-to-requires known =
+    let index = known.lop-index-2.index in
     rw (← or_is _ index no_jump (found_at _ index known.item.ensures.value))
       (known.requires.ordered index
-        (omega only (known.loop-index-2-test.is, known.len-count.ensures.value))).2
+        (omega only (known.lop-index-2-test.is, known.len-count.ensures.value))).2
 
-pub encode-outline-choose-loop-index-2-preserved :
-    goal.encode-outline-choose-loop-index-2-preserved-goal
-encode-outline-choose-loop-index-2-preserved known =
-    loops.ranged_at (known.loop-index-2.index + 1) grind_qf (record {
-      starts = let so_far = known.loop-index-2.invariant.starts in omega;
+pub encode-outline-chose-lop-index-2-preserved :
+    goal.encode-outline-chose-lop-index-2-preserved-goal
+encode-outline-chose-lop-index-2-preserved known =
+    lops.ranged_at (known.lop-index-2.index + 1) grind_qf (record {
+      starts = let so_far = known.lop-index-2.invariant.starts in omega;
       stays = grind_qf;
       holds =
-          let (size, each, stay) = known.loop-index-2.invariant.holds in
-          let index = known.loop-index-2.index in
+          let (size, each, stay) = known.lop-index-2.invariant.holds in
+          let index = known.lop-index-2.index in
           let jump =
             or_is _ index no_jump (found_at known.args.jumps.now index known.item.ensures.value) in
           let to =
@@ -87,10 +87,10 @@ encode-outline-choose-loop-index-2-preserved known =
                 rw (w.are_moved-is, w.put-then-to-index.ensures.items) (length-set _ _ _ ∙ size,
                     may_keep _ _ _ _ inside each,
                     rw (jump, to) at
-                      (goes_back _ known.args.labels.now known.loop-index-2.are_moved index stay
+                      (goes_back _ known.args.labels.now known.lop-index-2.are_moved index stay
                         (rw (jump, to) inside)))
             | inr w ↦ rw w.are_moved-is (size, each,
-                goes_ahead _ known.args.labels.now known.loop-index-2.are_moved index stay
+                goes_ahead _ known.args.labels.now known.lop-index-2.are_moved index stay
                   (rw (jump, to) (omega only w.if-to-index.is)))
           ];
     })
@@ -99,10 +99,10 @@ pub encode-outline-impl-Outline-aim-item-requires :
     goal.encode-outline-impl-Outline-aim-item-requires-goal
 encode-outline-impl-Outline-aim-item-requires known =
     let (tables, chosen) = known.requires.given in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let jumps = known.args.jumps.now in
     let inside : index < length jumps =
-      omega only (known.loop-index-test.is, known.len.ensures.value) in
+      omega only (known.lop-index-test.is, known.len.ensures.value) in
     let jump = or_is jumps index no_jump (found_at jumps index known.item-jump.ensures.value) in
     rw jump at (tables.ordered index inside).2
 
@@ -110,10 +110,10 @@ pub encode-outline-impl-Outline-aim-moved-target-requires-clause-inside :
     goal.encode-outline-impl-Outline-aim-moved-target-requires-clause-inside-goal
 encode-outline-impl-Outline-aim-moved-target-requires-clause-inside known =
     let (tables, chosen) = known.requires.given in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let jumps = known.args.jumps.now in
     let inside : index < length jumps =
-      omega only (known.loop-index-test.is, known.len.ensures.value) in
+      omega only (known.lop-index-test.is, known.len.ensures.value) in
     let jump = or_is jumps index no_jump (found_at jumps index known.item-jump.ensures.value) in
     let to =
       or_is known.args.labels.now _ (point_in [] 0)
@@ -128,10 +128,10 @@ pub encode-outline-impl-Outline-aim-moved-target-requires-clause-bytes :
     goal.encode-outline-impl-Outline-aim-moved-target-requires-clause-bytes-goal
 encode-outline-impl-Outline-aim-moved-target-requires-clause-bytes known =
     let (tables, chosen) = known.requires.given in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let jumps = known.args.jumps.now in
     let inside : index < length jumps =
-      omega only (known.loop-index-test.is, known.len.ensures.value) in
+      omega only (known.lop-index-test.is, known.len.ensures.value) in
     let jump = or_is jumps index no_jump (found_at jumps index known.item-jump.ensures.value) in
     let to =
       or_is known.args.labels.now _ (point_in [] 0)
@@ -145,19 +145,19 @@ encode-outline-impl-Outline-aim-moved-target-requires-clause-bytes known =
       (start_found _ jumps old.are_moved old.starts tables true known.requires.starts _ place
         (inl refl)).1)
 
-pub encode-outline-impl-Outline-aim-loop-index-preserved :
-    goal.encode-outline-impl-Outline-aim-loop-index-preserved-goal
-encode-outline-impl-Outline-aim-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub encode-outline-impl-Outline-aim-lop-index-preserved :
+    goal.encode-outline-impl-Outline-aim-lop-index-preserved-goal
+encode-outline-impl-Outline-aim-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (tables, chosen) = known.requires.given in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let jumps = known.args.jumps.now in
           let inside : index < length jumps =
-            omega only (known.loop-index-test.is, known.len.ensures.value) in
+            omega only (known.lop-index-test.is, known.len.ensures.value) in
           let jump =
             or_is jumps index no_jump (found_at jumps index known.item-jump.ensures.value) in
           let old = known.args.self.old in
@@ -185,13 +185,13 @@ encode-outline-impl-Outline-aim-loop-index-preserved known =
                     way.moved-target.ensures.value, (found way.item.result place (inl refl)).0)
             ] in
           rw known.push.ensures.items
-            (targets_with bytes jumps old.are_moved _ _ index _ index-loop.holds is_target);
+            (targets_with bytes jumps old.are_moved _ _ index _ index-lop.holds is_target);
     })
 
-pub encode-outline-impl-Outline-copy-loop-index-init :
-    goal.encode-outline-impl-Outline-copy-loop-index-init-goal
+pub encode-outline-impl-Outline-copy-lop-index-init :
+    goal.encode-outline-impl-Outline-copy-lop-index-init-goal
 unfolding bytes_on jumps_on
-encode-outline-impl-Outline-copy-loop-index-init known = record {
+encode-outline-impl-Outline-copy-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
@@ -207,31 +207,31 @@ encode-outline-impl-Outline-copy-loop-index-init known = record {
 pub encode-outline-impl-Outline-copy-index-requires :
     goal.encode-outline-impl-Outline-copy-index-requires-goal
 encode-outline-impl-Outline-copy-index-requires known =
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let jump = or_is _ index no_jump (found_at _ index known.item-jump.ensures.value) in
     let ordered = rw jump at (
       known.requires.given.0.ordered index
-        (omega only (known.loop-index-test.is, known.len.ensures.value))) in
-    rw known.loop-index.invariant.holds.is_done (ordered.0, ordered.1)
+        (omega only (known.lop-index-test.is, known.len.ensures.value))) in
+    rw known.lop-index.invariant.holds.is_done (ordered.0, ordered.1)
 
-pub encode-outline-impl-Outline-copy-loop-index-preserved :
-    goal.encode-outline-impl-Outline-copy-loop-index-preserved-goal
+pub encode-outline-impl-Outline-copy-lop-index-preserved :
+    goal.encode-outline-impl-Outline-copy-lop-index-preserved-goal
 unfolding jumps_on
-encode-outline-impl-Outline-copy-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+encode-outline-impl-Outline-copy-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let bytes = known.args.bytes.now in
           let jumps = known.args.jumps.now in
           let moves = known.args.self.old.are_moved in
-          let so_far = index-loop.holds in
-          let index = known.loop-index.index in
+          let so_far = index-lop.holds in
+          let index = known.lop-index.index in
           let side = known.args.side in
           let (begun_bytes, begun_jumps, _) = known.requires.begun in
           let inside : index < length jumps =
-            omega only (known.loop-index-test.is, known.len.ensures.value) in
+            omega only (known.lop-index-test.is, known.len.ensures.value) in
           let own = known.item-jump.result in
           let jump =
             or_is jumps index no_jump (found_at jumps index known.item-jump.ensures.value) in
@@ -244,14 +244,14 @@ encode-outline-impl-Outline-copy-loop-index-preserved known =
                   grind_qf only (moved, way.if-item-side.is) in
                 let has_bytes = rw (so_far.is_done, begun_bytes) at so_far.has_bytes in
                 let (here, starts) =
-                  start_set bytes jumps moves known.loop-index.self-starts side index _ _
+                  start_set bytes jumps moves known.lop-index.self-starts side index _ _
                     (is, omega only inside) has_bytes (rw begun_jumps at so_far.has_jumps) in
-                let part : way.index.result.now ≡ slice bytes known.loop-index.done own.bytes =
+                let part : way.index.result.now ≡ slice bytes known.lop-index.done own.bytes =
                   way.index.ensures.value ∙ drop-take _ _ bytes in
                 let copied =
                   rw (part, so_far.is_done) at
                     (bridge.appended way.extend_from_slice.ensures.value) in
-                let size : way.len-then-item-side.result ≡ length known.loop-index.self-bytes
+                let size : way.len-then-item-side.result ≡ length known.lop-index.self-bytes
                       + (own.bytes - resumes jumps index) =
                   omega only (way.len-then-item-side.ensures.value,
                     rw length-append at (ap length copied),
@@ -274,7 +274,7 @@ encode-outline-impl-Outline-copy-loop-index-preserved known =
                     is_done = rw jump;
                     has_bytes =
                         rw (passes,
-                            takes_none bytes jumps moves side index known.loop-index.done _ is)
+                            takes_none bytes jumps moves side index known.lop-index.done _ is)
                           so_far.has_bytes;
                     has_jumps = rw (is, append-nil) so_far.has_jumps;
                     has_starts = start_passed bytes jumps moves _ side index is so_far.has_starts;
@@ -288,18 +288,18 @@ encode-outline-impl-Outline-copy-returns-clause-bytes known =
     let bytes = known.args.bytes.now in
     let jumps = known.args.jumps.now in
     let moves = known.args.self.old.are_moved in
-    let index-loop = known.loop-index.invariant in
-    let so_far = index-loop.holds in
-    let index = known.loop-index.index in
+    let index-lop = known.lop-index.invariant in
+    let so_far = index-lop.holds in
+    let index = known.lop-index.index in
     let is_count : index ≡ length jumps =
-      omega only (known.loop-index-test.is, known.len.ensures.value, index-loop.stays) in
+      omega only (known.lop-index-test.is, known.len.ensures.value, index-lop.stays) in
     let stays : is_moved moves (length jumps) ≡ false =
       by_test (is_moved moves (length jumps))
         (λ is. absurd (omega only (known.requires.given.1.may_move _ is).0)) λ is. is in
     rw known.end-self (elim known.if-not-side.branch [
       | inl way ↦
           let last = resumes_within jumps _ known.requires.given.0.ordered in
-          let part : way.index-then-not-side.result.now ≡ slice bytes known.loop-index.done
+          let part : way.index-then-not-side.result.now ≡ slice bytes known.lop-index.done
                 way.len-then-not-side-2.result =
             way.index-then-not-side.ensures.value ∙ drop-take _ _ bytes in
           rw (way.self-bytes-is, bridge.appended way.extend_from_slice-then-not-side.ensures.value,
@@ -312,7 +312,7 @@ encode-outline-impl-Outline-copy-returns-clause-bytes known =
           let is : is_on moves known.args.side index ≡ false =
             grind_qf only (way.if-not-side.is, is_count, stays) in
           rw (way.self-bytes-is, ← is_count,
-              takes_none bytes jumps moves known.args.side index known.loop-index.done _ is)
+              takes_none bytes jumps moves known.args.side index known.lop-index.done _ is)
             so_far.has_bytes
     ])
 
@@ -322,11 +322,11 @@ encode-outline-impl-Outline-copy-returns-clause-starts known =
     let bytes = known.args.bytes.now in
     let jumps = known.args.jumps.now in
     let moves = known.args.self.old.are_moved in
-    let index-loop = known.loop-index.invariant in
-    let so_far = index-loop.holds in
-    let index = known.loop-index.index in
+    let index-lop = known.lop-index.invariant in
+    let so_far = index-lop.holds in
+    let index = known.lop-index.index in
     let is_count : index ≡ length jumps =
-      omega only (known.loop-index-test.is, known.len.ensures.value, index-loop.stays) in
+      omega only (known.lop-index-test.is, known.len.ensures.value, index-lop.stays) in
     let stays : is_moved moves (length jumps) ≡ false =
       by_test (is_moved moves (length jumps))
         (λ is. absurd (omega only (known.requires.given.1.may_move _ is).0)) λ is. is in
@@ -336,7 +336,7 @@ encode-outline-impl-Outline-copy-returns-clause-starts known =
           rw (way.self-starts-is, way.begin-then-not-side.ensures.value,
               way.len-then-not-side.ensures.value)
             (rw is_count at (
-              (start_set bytes jumps moves known.loop-index.self-starts known.args.side index _ _
+              (start_set bytes jumps moves known.lop-index.self-starts known.args.side index _ _
                   (rw (way.if-not-side.is, is_count, stays), omega only is_count)
                   (rw (so_far.is_done, begun_bytes) at so_far.has_bytes)
                   (rw begun_jumps at so_far.has_jumps)).1
@@ -363,7 +363,7 @@ encode-outline-impl-Outline-lay-returns known =
     let again = known.refer-2.ensures in
     rw known.aim.ensures.same record {
       chosen =
-          rw (again.same, second.same.0, referred.same, first.same.0) known.choose.ensures.value;
+          rw (again.same, second.same.0, referred.same, first.same.0) known.chose.ensures.value;
       has_bytes = rw (again.same, second.bytes, second.same.0, referred.same, first.same.0,
           first.bytes, known.clear.ensures.empties);
       has_jumps = rw (again.same, second.jumps, second.same.0, referred.same, first.same.0,
@@ -374,10 +374,10 @@ encode-outline-impl-Outline-lay-returns known =
       targets = known.aim.ensures.targets;
     }
 
-pub encode-outline-impl-Outline-refer-loop-index-init :
-    goal.encode-outline-impl-Outline-refer-loop-index-init-goal
+pub encode-outline-impl-Outline-refer-lop-index-init :
+    goal.encode-outline-impl-Outline-refer-lop-index-init-goal
 unfolding references_on
-encode-outline-impl-Outline-refer-loop-index-init known = record {
+encode-outline-impl-Outline-refer-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = rw append-nil;
@@ -390,7 +390,7 @@ encode-outline-impl-Outline-refer-moved-start-requires-clause-bytes known =
     let old = known.args.self.old in
     let bytes = known.args._bytes.now in
     let jumps = known.args.jumps.now in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let own = known.item-it.result in
     let found = found_at known.args.references.now index known.item-it.ensures.value in
     let place = (reference_is_place bytes jumps old.are_moved tables index _ found).0 in
@@ -403,12 +403,12 @@ encode-outline-impl-Outline-refer-moved-start-requires-clause-bytes known =
       (start_found bytes jumps old.are_moved old.starts tables _ known.requires.starts _ place
         (inr is)).1)
 
-pub encode-outline-impl-Outline-refer-loop-index-preserved :
-    goal.encode-outline-impl-Outline-refer-loop-index-preserved-goal
+pub encode-outline-impl-Outline-refer-lop-index-preserved :
+    goal.encode-outline-impl-Outline-refer-lop-index-preserved-goal
 unfolding references_on
-encode-outline-impl-Outline-refer-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+encode-outline-impl-Outline-refer-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -416,14 +416,14 @@ encode-outline-impl-Outline-refer-loop-index-preserved known =
           let old = known.args.self.old in
           let bytes = known.args._bytes.now in
           let jumps = known.args.jumps.now in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let own = known.item-it.result in
           let found = found_at known.args.references.now index known.item-it.ensures.value in
           let place = (reference_is_place bytes jumps old.are_moved tables index _ found).0 in
           let moves =
             or_is old.are_moved _ false
               (found_at old.are_moved own.start.jumps known.item.ensures.value) in
-          let has = index-loop.holds in
+          let has = index-lop.holds in
           rw (add-one, take_more known.args.references.now index _ found,
               references_add bytes jumps old.are_moved known.args.side)
             (elim known.if-item-side.branch [
@@ -445,7 +445,7 @@ encode-outline-impl-Outline-refer-loop-index-preserved known =
 pub encode-outline-impl-Outline-refer-returns-clause-references :
     goal.encode-outline-impl-Outline-refer-returns-clause-references-goal
 encode-outline-impl-Outline-refer-returns-clause-references known =
-    let all : length known.args.references.now ≤ known.loop-index.index =
-      omega only (known.loop-index-test.is, known.len.ensures.value) in
+    let all : length known.args.references.now ≤ known.lop-index.index =
+      omega only (known.lop-index-test.is, known.len.ensures.value) in
     rw known.end-self
-      (rw (take_of_length-le known.args.references.now all) at known.loop-index.invariant.holds)
+      (rw (take_of_length-le known.args.references.now all) at known.lop-index.invariant.holds)

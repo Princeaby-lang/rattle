@@ -11,7 +11,7 @@ from Rattle.flat.specs.Lemmas.Fine.Flow.Adding use
     Appends, Thins, bound_is_inside, closes_unused, is_jump, jump_is_inside, opens_unnamed, reopens,
     same_open, thins_flow
 from Rattle.flat.specs.Lemmas.Fine.Flow.Control use
-    enters_loop, jumps_flow, leaves_loop, places_label
+    enters_lop, jumps_flow, leaves_lop, places_label
 from Rattle.flat.specs.Open use marker, unaimed
 from Rattle.flat.types use builder-Target as Target
 from Rattle.flat_ir.specs.Program use is_jump_to, nothing
@@ -20,11 +20,11 @@ from RattleLists.Cases use by_test
 from RattleLists.Elements use or_is
 from RattleLists.Ends use length_next
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use
     get_elem?, get_or, get_or-append, get_or-replicate, get_or-set-ne, get_or-set_same, length,
     length-replicate, length-set, replicate, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -107,7 +107,7 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
   pub adds_label :
       Flows ops targets flow
       → Flows ops (targets ++ [ unaimed ]) flow
-        × ((is_unused : Bool)
+        × ((is_unused : Bol)
             → Flows ops
                 (targets ++ [ unaimed ])
                 (opening (length targets) (length ops) is_unused flow))
@@ -156,29 +156,29 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
       → (flow.is_open label ≡ true) × ((from : ℕ) → ¬ IsJump (written ops targets) label from)
       → Flows ops targets flow
       → Flows
-          (ops ++ [ marker Kind.Loop label ])
+          (ops ++ [ marker Kind.Lop label ])
           (set targets label it)
           (entering label (length ops) flow)
   unfolding Flows
   enters label it (exists, aimed) (is_open, unused) was =
-      enters_loop was (appends ops targets (marker Kind.Loop label) it exists)
+      enters_lop was (appends ops targets (marker Kind.Lop label) it exists)
         (rw (get_or-set_same targets label it unaimed exists) aimed) is_open unused
 
   pub leaves : (label start : ℕ) (outer : List Running)
       → label < length targets
-      → flow.loops ≡ record { label = label; start = start } ∷ outer
+      → flow.lops ≡ record { label = label; start = start } ∷ outer
       → Flows ops targets flow
-      → Flows (ops ++ [ marker Kind.EndLoop label ]) targets (record flow { loops = outer })
+      → Flows (ops ++ [ marker Kind.EndLop label ]) targets (record flow { lops = outer })
   unfolding Flows
   leaves label start outer exists top was =
-      leaves_loop was start outer (appends_only ops targets (marker Kind.EndLoop label) exists) refl
+      leaves_lop was start outer (appends_only ops targets (marker Kind.EndLop label) exists) refl
         top
 
   mod _ (label : ℕ) (is_open : flow.is_open label ≡ true) where
     abbrev AreInside : List Op → Type 0
     AreInside code =
         (it : Running) (from : ℕ)
-        → IsIn it flow.loops
+        → IsIn it flow.lops
         → IsJump (written code targets) label from
         → it.start < from
 
@@ -264,7 +264,7 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
   flows_in was = was
 
   pub starts_before :
-      Flows ops targets flow → (it : Running) → IsIn it flow.loops → it.start < length ops
+      Flows ops targets flow → (it : Running) → IsIn it flow.lops → it.start < length ops
   unfolding Flows
   starts_before was it listed =
       (bound_is_inside was it.label it.start (inr (was.are_running it listed).0)).0
@@ -285,7 +285,7 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
 
   -- The same labels are open.
   pub same_flow : (now : Flow)
-      → now.loops ≡ flow.loops
+      → now.lops ≡ flow.lops
       → ((label : ℕ)
           → label < length targets
           → (now.is_open label ≡ flow.is_open label)
@@ -296,7 +296,7 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
       → Flows ops targets flow
       → Flows ops targets now
   unfolding Flows
-  same_flow now loops same exist was = rw (ap (λ list. record now { loops = list }) loops) (
+  same_flow now lops same exist was = rw (ap (λ list. record now { lops = list }) lops) (
       reopens was now.is_open now.since now.is_unused
         (λ label is_open.
           let (opened, since) = same label (exist label is_open) in
@@ -306,11 +306,11 @@ mod _ (ops : List Op) (targets : List Target) (flow : Flow) where
 
 pub begins : (first : Op) (labels : ℕ) (flow : Flow)
     → has_label first.kind ≡ false
-    → flow.loops ≡ []
+    → flow.lops ≡ []
     → ((label : ℕ) → flow.is_open label ≡ true → (label < labels) × (flow.since label ≡ 0))
     → Flows [ first ] (replicate labels unaimed) flow
 unfolding Flows
-begins first labels flow plain no_loops opened = pushes_plain [] _ flow first plain (
+begins first labels flow plain no_lops opened = pushes_plain [] _ flow first plain (
     is_empty (replicate labels unaimed) λ label is_open.
       let (exists, since) = opened label is_open in
       (rw (length-replicate labels unaimed) exists, since,
@@ -341,9 +341,9 @@ begins first labels flow plain no_loops opened = pushes_plain [] _ flow first pl
       go_forward = λ _ _ _ never. absurd (cc only never);
       stay_inside = λ _ _ _ never. absurd (cc only never);
       one_way_in = λ _ _ _ _ _ never. absurd (cc only never);
-      are_running = rw no_loops λ _ never. absurd never;
-      are_aimed = rw no_loops λ _ never. absurd never;
-      are_nested = rw no_loops tt;
+      are_running = rw no_lops λ _ never. absurd never;
+      are_aimed = rw no_lops λ _ never. absurd never;
+      are_nested = rw no_lops tt;
       will_end = λ _ _ never. absurd (cc only never);
       ends_once = λ _ _ never. absurd (cc only never);
       nest = λ _ _ _ _ _ _ never. absurd (cc only never);

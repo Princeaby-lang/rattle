@@ -37,24 +37,24 @@ from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join
 from Rattle.walk_theory.specs.Walked use Wordy
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, of_ℤ, w32, w64
 from native.Bits use bit_and-zero
-from native.Bool use eqb
-from std.Bool use Bool, false
+from native.Bol use eqb
+from std.Bol use Bol, false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- an address unchanged
-pub has_wider : (sc sc' : ℕ → Bool) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (a : Addr)
+pub has_wider : (sc sc' : ℕ → Bol) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (a : Addr)
     → AddrHas sc a
     → AddrHas sc' a
 has_wider sc sc' i a h =
     (Has-more sc sc' i (base a.base) h.0, (Has-more sc sc' i (index a.index) h.1.0, tt))
 
-pub Folds-self : (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (a : Addr)
+pub Folds-self : (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (a : Addr)
     → ToldAt fs sc w
     → AddrHas sc a
     → Folds fs sc w w a a
@@ -167,7 +167,7 @@ Under-drop area ρ ρ' ε m c fs gs hs u =
     (v.0, (v.1.0, (All-split (Holds area ρ ρ' ε m) hs (gs ++ fs) v.1.1).1))
 
 held_link :
-    (sc : ℕ → Bool) (fs gs : List Fact) → Linked sc fs gs no_word (Operand.Imm 0) no_word no_word
+    (sc : ℕ → Bol) (fs gs : List Fact) → Linked sc fs gs no_word (Operand.Imm 0) no_word no_word
 held_link sc fs gs area ρ ρ' ε m under v e = (v, e, λ τ a o h. e)
 
 pub Folded-then :
@@ -225,7 +225,7 @@ lea_Moves a b area τ ρ' m v same e =
     lea_value area τ m b ∙ ap some same ∙ sym (lea_value area ρ' m a) ∙ e
 
 Gets-folded :
-    (sc' : ℕ → Bool) (c : Fact) (fs gs hs : List Fact) (ys zs : List Line) (o : Operand)
+    (sc' : ℕ → Bol) (c : Fact) (fs gs hs : List Fact) (ys zs : List Line) (o : Operand)
     (a b : Addr) (p q : Word)
     → Moves p q a b
     → All (Speaks sc') gs
@@ -249,7 +249,7 @@ Gets-folded sc' c fs gs hs ys zs o a b p q moves speaks wz az same second area �
         (After-frame area m ρ ε sc' gs τ zs τ _ speaks wz az fine next)
 
 Gave-Gets :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (dest : Dest) (p p' : Word) (r : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (dest : Dest) (p p' : Word) (r : Operand)
     (g : Gave fs sc w w' dest p r)
     → Gets (current w.version.nth ∷ fs) p' g.lines r g.facts
     → Gave fs sc w w' dest p' r
@@ -351,7 +351,7 @@ Computed-Reg w dest at b ok eb ei ed live = record {
 }
 
 -- an address that goes to a register of its own
-lea_Worded : (at : Addr) (k : Known) (fs : List Fact) (sc : ℕ → Bool)
+lea_Worded : (at : Addr) (k : Known) (fs : List Fact) (sc : ℕ → Bol)
     → Reaches at k
     → AddrPremise at fs sc
     → Worded (Expr.Lea at) k fs sc
@@ -401,14 +401,14 @@ pub Aimed-on :
 Aimed-on {w} {w'} (Dest.Reg d) s a = let more = s.regs in omega
 Aimed-on {w} {w'} Dest.Fresh s a = tt
 
-pub base_Agrees : (sc : ℕ → Bool) (area : ℕ) (ρ σ : Regs) (b : Base)
+pub base_Agrees : (sc : ℕ → Bol) (area : ℕ) (ρ σ : Regs) (b : Base)
     → Has sc (base b)
     → Agrees sc ρ σ
     → base_of area σ b ≡ base_of area ρ b
 base_Agrees sc area ρ σ (Base.Reg r) h same = same r.id h
 base_Agrees sc area ρ σ Base.Area h same = refl
 
-index-Agrees : (sc : ℕ → Bool) (area : ℕ) (ρ σ : Regs) (i : Index)
+index-Agrees : (sc : ℕ → Bol) (area : ℕ) (ρ σ : Regs) (i : Index)
     → Has sc (index i)
     → Agrees sc ρ σ
     → index_of area σ i ≡ index_of area ρ i
@@ -445,7 +445,7 @@ folded_from w w' a b c t f = record {
 
 -- what lines that gave a word leave
 pub Gave-After :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (dest : Dest) (p : Word) (o : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (dest : Dest) (p : Word) (o : Operand)
     (g : Gave fs sc w w' dest p o)
     → ToldAt fs sc w
     → Open sc (out_of w) dest
@@ -468,7 +468,7 @@ Gave-After fs sc w w' dest p o g told op area ρ ρ' ε m under v e =
 
 -- lines that gave a word, taken only for having run
 unfoldable pub held_of :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (p : Word) (o : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (p : Word) (o : Operand)
     (g : Gave fs sc w w' Dest.Fresh p o)
     → ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
         → Under (current w.version.nth ∷ fs) area ρ ρ' ε m
@@ -499,7 +499,7 @@ held_of fs sc w w' p o g total = record {
 }
 
 -- the sum of an address stays while its registers do
-pub sum_Agrees : (sc : ℕ → Bool) (area : ℕ) (ρ σ : Regs) (a : Addr)
+pub sum_Agrees : (sc : ℕ → Bol) (area : ℕ) (ρ σ : Regs) (a : Addr)
     → AddrHas sc a
     → Agrees sc ρ σ
     → sum_of area σ a ≡ sum_of area ρ a
@@ -516,7 +516,7 @@ pub Live-on : {w w' : Walk} → Stepped w w' → (o : Operand) → Live (out_of 
 Live-on {w} {w'} s (Operand.Reg d) l = let more = s.regs in omega
 Live-on {w} {w'} s (Operand.Imm n) l = tt
 
-start-Has : (sc : ℕ → Bool) (addr start : Addr) (r x : Reg) (k : Scale)
+start-Has : (sc : ℕ → Bol) (addr start : Addr) (r x : Reg) (k : Scale)
     → addr.index ≡ Index.Scaled r k
     → start.base ≡ addr.base
     → start.index ≡ Index.Scaled x k
@@ -529,7 +529,7 @@ start-Has sc addr start r x k ei sb si has hx = (rw sb has.0, (rw si hx, tt))
 -- what the pair of the index says, in the order of the code
 abbrev pub PairIs : Walk → Reg → Reg → Reg → Type 0
 PairIs w r x y =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc (Operand.Reg r)
     → Has sc (Operand.Reg x)
@@ -559,7 +559,7 @@ pub regroup_said :
     (w w₁ w₂ w₃ : Walk) (start fixed : Addr) (sum : Operand) (bs : Reg)
     (f : Folded w w₁ start fixed) (cm : Computed w₁ w₂ Dest.Fresh fixed sum)
     (hi : HeldIn w₂ w₃ Dest.Fresh sum (Operand.Reg bs)) (whole : (out_of w₃).full ≡ false)
-    (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w) (pre : AddrPremise start fs sc)
+    (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w) (pre : AddrPremise start fs sc)
     (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under
         (current w.version.nth
@@ -606,7 +606,7 @@ pub regroup_step :
         (AddrPremise start)
         (inst_word (Inst.Lea no_reg start))
         (Operand.Reg bs))
-    → ((whole : (out_of w₃).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    → ((whole : (out_of w₃).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
           (pre : AddrPremise start fs sc) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
         → Under (current w.version.nth ∷ (v.gave whole fs sc told tt pre).facts ++ fs) area ρ ρ' ε m
         → Near (ρ' bs.id) (sum_of area ρ' start))

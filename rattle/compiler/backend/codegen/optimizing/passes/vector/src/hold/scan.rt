@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A look at a function, before anything is done to it, for a loop that `hold` may take. What makes
+//! A lok at a function, before anything is done to it, for a lop that `hold` may take. What makes
 //! a copy possible changes the function, and that costs where no copy follows.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
@@ -11,11 +11,11 @@ use crate::turn::{ROWS, written};
 use ids::Label;
 use mid::{Addr, Base, Func, Index, Inst, Reg, Term};
 
-/// The most blocks of a loop that `may_hold` follows.
+/// The most blocks of a lop that `may_hold` follows.
 const MAX_CHAIN: usize = 64;
 
 /// Whether the block is one that no turn goes on from, as a failed bounds check is.
-fn is_dead_end(f: &Func, b: Label) -> bool
+fn is_dead_end(f: &Func, b: Label) -> bol
     requires { Sized f.now }
 {
     if b.id as usize >= f.nblocks {
@@ -51,7 +51,7 @@ fn next_of(f: &Func, b: Label) -> Option<Label>
 }
 
 /// Whether the block ends by going back to `head`.
-fn goes_back(f: &Func, b: Label, head: Label) -> bool
+fn goes_back(f: &Func, b: Label, head: Label) -> bol
     requires { Sized f.now }
 {
     if b.id as usize >= f.nblocks {
@@ -110,16 +110,16 @@ fn lines_in(f: &Func, b: Label) -> usize
 }
 
 /// Whether the lines of the `n` blocks from `head` fit in a turn.
-fn chain_fits(f: &Func, head: Label, n: usize) -> bool
+fn chain_fits(f: &Func, head: Label, n: usize) -> bol
     requires { Sized f.now }
 {
-    let (mut b, mut room) = (head, ROWS);
+    let (mut b, mut rom) = (head, ROWS);
     for counter in 0..n {
         let lines = lines_in(f, b);
-        if lines > room {
+        if lines > rom {
             return false;
         }
-        room -= lines;
+        rom -= lines;
         b = match next_of(f, b) {
             Some(to) => to,
             None => return true,
@@ -129,7 +129,7 @@ fn chain_fits(f: &Func, head: Label, n: usize) -> bool
 }
 
 /// Whether a line of the `n` blocks from `head` writes the register.
-fn chain_writes(f: &Func, head: Label, n: usize, r: Reg) -> bool
+fn chain_writes(f: &Func, head: Label, n: usize, r: Reg) -> bol
     requires { Sized f.now }
 {
     let mut b = head;
@@ -151,8 +151,8 @@ fn chain_writes(f: &Func, head: Label, n: usize, r: Reg) -> bool
     false
 }
 
-/// Whether the address looks to stay in place over the turns of the chain.
-fn stays(f: &Func, head: Label, n: usize, a: Addr) -> bool
+/// Whether the address loks to stay in place over the turns of the chain.
+fn stays(f: &Func, head: Label, n: usize, a: Addr) -> bol
     requires { Sized f.now }
 {
     if let Index::Scaled { reg, .. } = a.index {
@@ -166,9 +166,9 @@ fn stays(f: &Func, head: Label, n: usize, a: Addr) -> bool
     }
 }
 
-/// Whether the chain looks to have a cell that is worth a register: it stores, and two of its
+/// Whether the chain loks to have a cell that is worth a register: it stores, and two of its
 /// accesses stay in place, at least one of them a load.
-fn chain_may_hold(f: &Func, head: Label, n: usize) -> bool
+fn chain_may_hold(f: &Func, head: Label, n: usize) -> bol
     requires { Sized f.now }
 {
     let (mut b, mut stores, mut fixed, mut read, mut worth) = (head, false, false, false, false);
@@ -195,8 +195,8 @@ fn chain_may_hold(f: &Func, head: Label, n: usize) -> bool
     false
 }
 
-/// Whether some loop looks to have a cell that a copy would hold.
-pub fn may_hold(f: &Func) -> bool
+/// Whether some lop loks to have a cell that a copy would hold.
+pub fn may_hold(f: &Func) -> bol
     requires { Sized f.now }
 {
     for b in 0..f.nblocks {
@@ -209,9 +209,9 @@ pub fn may_hold(f: &Func) -> bool
     false
 }
 
-/// Whether the block, a loop of its own, stores at a place that stays and at one that moves, and
+/// Whether the block, a lop of its own, stores at a place that stays and at one that moves, and
 /// loads from none that stays.
-fn stores_in_place(f: &Func, head: Label) -> bool
+fn stores_in_place(f: &Func, head: Label) -> bol
     requires { Sized f.now }
 {
     let (mut stay, mut step) = (false, false);
@@ -230,8 +230,8 @@ fn stores_in_place(f: &Func, head: Label) -> bool
     stay && step
 }
 
-/// Whether some loop may be wide once a store leaves it, as that of a vector's length does.
-pub fn may_sink(f: &Func) -> bool
+/// Whether some lop may be wide once a store leaves it, as that of a vector's length does.
+pub fn may_sink(f: &Func) -> bol
     requires { Sized f.now }
 {
     for b in 0..f.nblocks {
@@ -246,7 +246,7 @@ pub fn may_sink(f: &Func) -> bool
 /// The most bytes of a copy that lanes may take as words.
 const MAX_COPIED: u32 = 16;
 
-fn copies_words(f: &Func, head: Label) -> bool
+fn copies_words(f: &Func, head: Label) -> bol
     requires { Sized f.now }
 {
     for row in 0..lines_in(f, head) {
@@ -257,8 +257,8 @@ fn copies_words(f: &Func, head: Label) -> bool
     false
 }
 
-/// Whether some loop of one block may be wide once its short copy is loads and stores.
-pub fn may_part(f: &Func) -> bool
+/// Whether some lop of one block may be wide once its short copy is loads and stores.
+pub fn may_part(f: &Func) -> bol
     requires { Sized f.now }
 {
     for b in 0..f.nblocks {

@@ -47,7 +47,7 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use digits
 from RattleLanguage.Layout.Scalars use int_layout, pointer_layout, unit_layout
 from RattleLanguage.Operators use wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Intrinsic, i64, u64
 from RattleLanguage.Target use signed_word, unsigned_word, x86_64
@@ -55,10 +55,10 @@ from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use
     Pointer, Provenance, Value, eqb_IntTy, fits, has_nan, int, no_provenance, ptr, to_bits, uninit,
     unit
-from RattleTrees.Proofs.Tree use pure-bind
-from native.Bool use eqb, leb, ltb
+from RattleTrees.Profs.Tree use pure-bind
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use false, true, ◌&&◌, ◌||◌
+from std.Bol use false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -320,13 +320,13 @@ mod _ (it : Run) where
 
   -- ## Spinning
 
-  pub spin_loop_acts :
+  pub spin_lop_acts :
       (made : Made) (known : Known) (now : MirState) (op : Op) (values : List Value)
       (words : List ℕ)
       → (get_elem? it.program.ops made.position ≡ some op) × (op.kind ≡ Kind.Barrier)
       → made.objects ≤ length it.program.objects
-      → Does made known now (suc made.position) Intrinsic.spin_loop values words 0
-  spin_loop_acts made known now op [] _ is_barrier is_made = record {
+      → Does made known now (suc made.position) Intrinsic.spin_lop values words 0
+  spin_lop_acts made known now op [] _ is_barrier is_made = record {
     runs = λ scope points First next (within, settled) hidden first rest.
         as_tree (pure-bind unit next) (
           knowing First (λ regs bytes has. ((first regs bytes has).0, tt))
@@ -340,7 +340,7 @@ mod _ (it : Run) where
                 knowing _ (λ regs bytes (shows, _). (shows.0, unit_is_output later regs bytes))
                   (rest unit _ later (tt, unit_image declarations is_x86) (is_later, still))));
   }
-  spin_loop_acts _ _ _ _ _ _ _ _ = acts_faulting it
+  spin_lop_acts _ _ _ _ _ _ _ _ = acts_faulting it
 
   -- ## Pointers that others may follow
 

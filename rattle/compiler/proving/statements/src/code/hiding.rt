@@ -6,7 +6,7 @@
 use super::filling::Filling;
 use super::groups::method_in_group;
 use super::{Bound, is_left_open, open_types_of};
-use crate::names::{Library, Named, list, logic, quote_bool, quote_id, quote_index};
+use crate::names::{Library, Named, list, logic, quote_bol, quote_id, quote_index};
 use crate::scope::{Arguments, Level, Value};
 use crate::terms::{Selection, Terms};
 use crate::writing::{After, Draft, Wanted, draft, draft_list, value_type};
@@ -60,7 +60,7 @@ fn awaited(hiding: &Hiding<'_>) -> Term {
     list(all)
 }
 
-fn is_unconditional(listed: &[Value<'_>]) -> bool {
+fn is_unconditional(listed: &[Value<'_>]) -> bol {
     listed.iter().any(
         |it| matches!(it.as_bound(), Some((of, _)) if of.item().lang() == Some(LangItem::Unconditional)),
     )
@@ -95,14 +95,14 @@ impl<'a> Terms<'a> {
                     break;
                 }
             };
-            let chooser = written.filter(|_| !is_unconditional(&at.values));
+            let choser = written.filter(|_| !is_unconditional(&at.values));
 
             for &promise in &promises_of(&hiding, hidden) {
                 promises.push(self.draft_promise(
                     hidden,
                     &bound,
                     subject.as_ref(),
-                    chooser,
+                    choser,
                     promise,
                 ));
             }
@@ -183,7 +183,7 @@ impl<'a> Terms<'a> {
         hidden: HiddenBound<'a>,
         bound: &Bound<'a>,
         subject: Option<&Value<'a>>,
-        chooser: Option<&Value<'a>>,
+        choser: Option<&Value<'a>>,
         promise: Promise<'a>,
     ) -> Draft<'a> {
         let witness = number(hidden.witness);
@@ -201,7 +201,7 @@ impl<'a> Terms<'a> {
             Promise::Method(index, method) => {
                 let whole = match &Group::of(bound.of) {
                     Some(group) => self.draft_promise_in_group(group, bound, (index, method)),
-                    None => self.draft_promised_prototype(hidden, bound, subject, chooser, method),
+                    None => self.draft_promised_prototype(hidden, bound, subject, choser, method),
                 };
 
                 draft(logic("method_promise")).apply(
@@ -221,14 +221,14 @@ impl<'a> Terms<'a> {
         hidden: HiddenBound<'a>,
         bound: &Bound<'a>,
         subject: Option<&Value<'a>>,
-        chooser: Option<&Value<'a>>,
+        choser: Option<&Value<'a>>,
         method: FunctionRef<'a>,
     ) -> Draft<'a> {
         let contract = Library::Contracts.cite(method.item().path(), "dyn_at");
         let contract = crate::at_levels(contract, &bound.arguments.levels).apply(Term::Local(
             self.declarations,
         ));
-        match self.draft_hidden_members(bound, chooser) {
+        match self.draft_hidden_members(bound, choser) {
             Some(members) => draft(contract)
                 .apply_all(quoted_sources(hidden, bound))
                 .apply(members)
@@ -255,9 +255,9 @@ impl<'a> Terms<'a> {
     fn draft_hidden_members(
         &self,
         bound: &Bound<'a>,
-        chooser: Option<&Value<'a>>,
+        choser: Option<&Value<'a>>,
     ) -> Option<Draft<'a>> {
-        if let Some(written) = chooser
+        if let Some(written) = choser
             && let Some(chosen) = self.choice_for(written)
         {
             return Some(draft(chosen));
@@ -423,20 +423,20 @@ fn self_source<'a>(hidden: HiddenBound<'a>, subject: Option<&Value<'a>>) -> Draf
     match subject {
         Some(ty) => draft(logic("self_of_part"))
             .apply(subject_source(hidden.subject, ty))
-            .apply(quote_bool(hidden.is_seen && is_left_open(ty))),
-        None => draft(logic("self_in_promises").apply(quote_bool(hidden.is_seen))),
+            .apply(quote_bol(hidden.is_seen && is_left_open(ty))),
+        None => draft(logic("self_in_promises").apply(quote_bol(hidden.is_seen))),
     }
 }
 
-pub(super) fn open_source(witness: usize, index: u32, is_seen: bool) -> Term {
+pub(super) fn open_source(witness: usize, index: u32, is_seen: bol) -> Term {
     logic("open_source")
         .apply(number(witness))
         .apply(quote_index(index))
-        .apply(quote_bool(is_seen))
+        .apply(quote_bol(is_seen))
 }
 
-pub(crate) fn hidden_source(is_seen: bool, tag: Term) -> Term {
-    logic("hidden_source").apply(quote_bool(is_seen)).apply(tag)
+pub(crate) fn hidden_source(is_seen: bol, tag: Term) -> Term {
+    logic("hidden_source").apply(quote_bol(is_seen)).apply(tag)
 }
 
 fn number(value: usize) -> Term {

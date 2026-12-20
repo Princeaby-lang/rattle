@@ -17,9 +17,9 @@ struct Build(PathBuf);
 impl Build {
     fn new(test: &str) -> Build {
         let name = format!("antt-facade-{}-{test}", std::process::id());
-        let root = std::env::temp_dir().join(name);
-        std::fs::create_dir_all(root.join("src")).unwrap();
-        Build(root)
+        let rot = std::env::temp_dir().join(name);
+        std::fs::create_dir_all(rot.join("src")).unwrap();
+        Build(rot)
     }
 
     fn folder(&self, name: &str) -> String {

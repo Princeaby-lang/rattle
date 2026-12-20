@@ -44,7 +44,7 @@ five seven : ℕ
 five  = suc (suc (suc (suc (suc zero))))
 seven = suc (suc five)
 
-module I = User Bool Const (str five)
+module I = User Bol Const (str five)
 
 -- the applying module's own structure
 use-it : I.use zero ≡ five

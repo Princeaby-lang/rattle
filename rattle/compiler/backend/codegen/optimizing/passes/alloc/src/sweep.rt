@@ -31,7 +31,7 @@ pub struct Flow {
     pub kills: u64,
     pub live_out: u64,
     /// The block is on the work list.
-    pub waits: bool,
+    pub waits: bol,
 }
 
 const STILL: Flow = Flow {
@@ -59,14 +59,14 @@ impl Flow {
 }
 
 /// Whether a call leaves the place as it was: a saved register or a slot.
-fn outlasts_a_call<M: Machine>(loc: Loc) -> bool {
+fn outlasts_a_call<M: Machine>(loc: Loc) -> bol {
     match loc {
         Loc::Gpr { reg } => M::is_kept(reg.n) || reg.n >= M::first_virtual(),
         Loc::Xmm { .. } | Loc::In { .. } | Loc::Out { .. } => false,
     }
 }
 
-fn is_same(a: Loc, b: Loc) -> bool {
+fn is_same(a: Loc, b: Loc) -> bol {
     match (a, b) {
         (Loc::Gpr { reg }, Loc::Gpr { reg: other }) => reg.n == other.n,
         (Loc::Xmm { xmm }, Loc::Xmm { xmm: other }) => xmm.n == other.n,
@@ -75,7 +75,7 @@ fn is_same(a: Loc, b: Loc) -> bool {
 }
 
 /// Whether the instruction does the same before a call as after it.
-fn passes_a_call<M: Machine>(inst: Inst<M::Op>) -> bool {
+fn passes_a_call<M: Machine>(inst: Inst<M::Op>) -> bol {
     match inst {
         Inst::Nop => true,
         Inst::Move { dst, src } => {
@@ -198,7 +198,7 @@ impl Flows {
 
     /// Returns whether liveness settled. The blocks take their first turns from the last one back,
     /// and what they change behind them is finished before the next.
-    fn settle(&mut self, order: &Order, nblocks: usize) -> bool
+    fn settle(&mut self, order: &Order, nblocks: usize) -> bol
         requires { nblocks ≤ BLOCKS }
     {
         let mut left = TURNS;
@@ -222,13 +222,13 @@ impl Flows {
 /// The kinds of places whose dead stores go.
 #[derive(Clone, Copy)]
 struct Kinds {
-    words: bool,
-    vectors: bool,
+    words: bol,
+    vectors: bol,
 }
 
 /// Whether only the block before it in the table enters the block, by a terminator that writes
 /// nothing, so that what was known there still holds.
-fn goes_on<M: Machine>(order: &Order, out: &FuncOf<M>, b: usize) -> bool
+fn goes_on<M: Machine>(order: &Order, out: &FuncOf<M>, b: usize) -> bol
     requires { Sized out.now × (b < BLOCKS) }
 {
     let Link::To { row } = order.preds[b] else {
@@ -259,7 +259,7 @@ pub struct Sweep {
 }
 
 /// Whether all that the instruction does is set places that are not live.
-fn is_unread<M: Machine>(inst: &Inst<M::Op>, written: u64, live: u64) -> bool {
+fn is_unread<M: Machine>(inst: &Inst<M::Op>, written: u64, live: u64) -> bol {
     let is_plain = match *inst {
         Inst::Move { .. } => true,
         Inst::Op { op } => M::constant(op).is_some(),
@@ -346,7 +346,7 @@ impl Sweep {
 
     /// Whether the register holds the constant already. Where another holds it, reads go there, and
     /// nothing may be left to read this one.
-    fn is_set<M: Machine>(&mut self, op: M::Op, flow: &mut Flow) -> bool {
+    fn is_set<M: Machine>(&mut self, op: M::Op, flow: &mut Flow) -> bol {
         let Some(constant) = M::constant(op) else {
             return false;
         };
@@ -365,7 +365,7 @@ impl Sweep {
         out: &mut FuncOf<M>,
         k: usize,
         flow: &mut Flow,
-    ) -> bool
+    ) -> bol
         requires { Sized out.old × (k < INSTS) }
         ensures { Sized out.new × (out.new.id ≡ out.old.id) }
     {
@@ -424,8 +424,8 @@ impl Sweep {
         sigs: &Signatures,
         out: &mut FuncOf<M>,
         b: usize,
-        goes_on: bool,
-    ) -> bool
+        goes_on: bol,
+    ) -> bol
         requires { Sized out.old × SignatureFits sigs.now out.old.id × (b < BLOCKS) }
         ensures { Sized out.new × SignatureFits sigs.now out.new.id }
     {
@@ -455,8 +455,8 @@ impl Sweep {
         sigs: &Signatures,
         out: &mut FuncOf<M>,
         b: usize,
-        is_known: bool,
-    ) -> bool
+        is_known: bol,
+    ) -> bol
         requires { Sized out.old × SignatureFits sigs.now out.old.id × (b < BLOCKS) }
         ensures { Sized out.new × SignatureFits sigs.now out.new.id }
     {

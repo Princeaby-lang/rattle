@@ -146,7 +146,7 @@ fn every_fixture_is_admitted_unsealed() {
 
 /// The symbols in `t`, and those in the face of each sealed constant that it mentions. With `assumed_only`, the
 /// latter are left out.
-fn symbols(g: &Globals, t: TmId, assumed_only: bool, out: &mut BTreeSet<DefId>) {
+fn symbols(g: &Globals, t: TmId, assumed_only: bol, out: &mut BTreeSet<DefId>) {
     let ts = g.terms();
     match ts.get(t) {
         Tm::CofSym(d) => drop(out.insert(d)),
@@ -222,7 +222,7 @@ fn an_item_that_assumes_no_symbol_reads_no_body_behind_a_seal() {
 }
 
 /// `n` mentions of one function, nested: of an opaque `f`, or of the definition that holds its body.
-fn mentions(opaque: bool, n: usize) -> String {
+fn mentions(opaque: bol, n: usize) -> String {
     let f = if opaque { "f" } else { "δf" };
     let chain = (0..n).fold(String::from("zero"), |inner, _| format!("{f} ({inner})"));
     format!(
@@ -233,13 +233,13 @@ fn mentions(opaque: bool, n: usize) -> String {
 }
 
 /// What a mention of an opaque definition costs the kernel: what a mention of a transparent one costs, to the step,
-/// where nothing looks through either. The term carries nothing, and nothing is checked at a mention but the level
+/// where nothing loks through either. The term carries nothing, and nothing is checked at a mention but the level
 /// arguments (`sealed.md`, "A reference to a sealed constant"; compare the
 /// form that wrote the `out_s` out: five times as much).
 #[test]
 fn a_mention_of_an_opaque_definition_costs_what_a_mention_of_a_transparent_one_costs() {
     antt_terms::with_large_stack(|stack| {
-        let steps = |opaque: bool| {
+        let steps = |opaque: bol| {
             let mut session = core_session(stack);
             session
                 .load(&mentions(opaque, 300))

@@ -36,10 +36,10 @@ pub struct Merger {
     /// The only jump to each label.
     jumps: Table<u32>,
     /// These are plain: they point into no hidden object, whose bytes may be unknown.
-    values: Table<bool>,
-    variables: Table<bool>,
+    values: Table<bol>,
+    variables: Table<bol>,
     /// Whether no hidden object ever holds a pointer to one, so that every load is plain.
-    is_clean: bool,
+    is_clean: bol,
 }
 
 impl Merger {
@@ -117,8 +117,8 @@ fn list_tops(tops: &mut Table<u32>, b: &Builder) {
     }
 }
 
-/// Most functions have nothing to list, and this finds it out sooner.
-fn joins_loads(b: &Builder) -> bool {
+/// Most functions have nothing to list, and this finds it out soner.
+fn joins_loads(b: &Builder) -> bol {
     for op in b.ops.as_slice() {
         if may_join(op) && reads_a_load(b, op) {
             return true;
@@ -128,7 +128,7 @@ fn joins_loads(b: &Builder) -> bool {
 }
 
 #[inline(always)]
-fn may_join(op: &Op) -> bool {
+fn may_join(op: &Op) -> bol {
     match op.kind {
         Kind::Insert => op.d == 0,
         Kind::Alu => op.x == OR,
@@ -137,7 +137,7 @@ fn may_join(op: &Op) -> bool {
 }
 
 #[cold]
-fn reads_a_load(b: &Builder, op: &Op) -> bool {
+fn reads_a_load(b: &Builder, op: &Op) -> bol {
     let is_load = |at| matches!(b.ops.item_if_any(at, NOTHING).kind, Kind::Load);
     is_load(op.a) || is_load(op.b)
 }
@@ -153,7 +153,7 @@ fn aim_all(jumps: &mut Table<u32>, b: &Builder)
 }
 
 /// It first takes it that no hidden object holds a pointer to one, and says whether that was kept.
-fn find_plain(values: &mut Table<bool>, variables: &mut Table<bool>, b: &Builder) -> Option<bool>
+fn find_plain(values: &mut Table<bol>, variables: &mut Table<bol>, b: &Builder) -> Option<bol>
     ensures {
         IfSome result λ is_clean.
           ArePlain (program_of b.now) is_clean (flag_in values.new) (flag_in variables.new)
@@ -170,11 +170,11 @@ fn find_plain(values: &mut Table<bool>, variables: &mut Table<bool>, b: &Builder
 
 /// A variable counts as plain until a round finds otherwise. It fails if the last round does.
 fn settles(
-    values: &mut Table<bool>,
-    variables: &mut Table<bool>,
+    values: &mut Table<bol>,
+    variables: &mut Table<bol>,
     b: &Builder,
-    is_clean: bool,
-) -> bool
+    is_clean: bol,
+) -> bol
     ensures {
         IsTrue result
         → ArePlain (program_of b.now) is_clean (flag_in values.new) (flag_in variables.new)
@@ -194,11 +194,11 @@ fn settles(
 
 /// Says whether the variables are as they were. It fails at a store that isn't as it takes them to be.
 fn mark_all(
-    values: &mut Table<bool>,
-    variables: &mut Table<bool>,
+    values: &mut Table<bol>,
+    variables: &mut Table<bol>,
     b: &Builder,
-    is_clean: bool,
-) -> Option<bool>
+    is_clean: bol,
+) -> Option<bol>
     ensures {
         IfSome result λ are_kept.
           IsTrue are_kept
@@ -219,7 +219,7 @@ fn mark_all(
 }
 
 #[inline(always)]
-fn mark(values: &mut Table<bool>, variables: &mut Table<bool>, op: Op, is_clean: bool) -> bool
+fn mark(values: &mut Table<bol>, variables: &mut Table<bol>, op: Op, is_clean: bol) -> bol
     ensures { HasMarked is_clean values.old values.new variables.old variables.new op result }
 {
     let (first, second, third) = (
@@ -238,7 +238,7 @@ fn mark(values: &mut Table<bool>, variables: &mut Table<bool>, op: Op, is_clean:
 
 /// Whether it sets a plain variable to what may not be plain.
 #[inline(always)]
-fn is_lost(kind: Kind, first: bool, variable: bool) -> bool
+fn is_lost(kind: Kind, first: bol, variable: bol) -> bol
     ensures if_so { IsTrue result → variable ≡ true }
     ensures if_not { result ≡ false → kind ≡ Kind.Set → variable ≡ true → first ≡ true }
 {
@@ -247,7 +247,7 @@ fn is_lost(kind: Kind, first: bool, variable: bool) -> bool
 
 /// Whether it may put such a pointer where there should be none.
 #[inline(always)]
-fn may_hide(kind: Kind, address: bool, stored: bool, is_clean: bool) -> bool
+fn may_hide(kind: Kind, address: bol, stored: bol, is_clean: bol) -> bol
     ensures {
         result ≡ false → kind ≡ Kind.Store → is_clean ≡ true → (address ≡ true) ⊎ (stored ≡ true)
     }
@@ -256,7 +256,7 @@ fn may_hide(kind: Kind, address: bool, stored: bool, is_clean: bool) -> bool
 }
 
 #[inline(always)]
-fn may_be_plain(kind: Kind, first: bool, second: bool, variable: bool, is_clean: bool) -> bool
+fn may_be_plain(kind: Kind, first: bol, second: bol, variable: bol, is_clean: bol) -> bol
     ensures { result ≡ by_operands kind first second variable is_clean }
 {
     match kind {
@@ -323,21 +323,21 @@ fn join_at(b: &Builder, at: u32) -> Option<Join>
 }
 
 #[inline(always)]
-fn keeps_the_rest(op: Op) -> bool
+fn keeps_the_rest(op: Op) -> bol
     ensures { IsTrue result → (op.kind ≡ Kind.Insert) × (op.d ≡ 0) }
 {
     matches!(op.kind, Kind::Insert) && op.d == 0
 }
 
 #[inline(always)]
-fn is_or(op: Op) -> bool
+fn is_or(op: Op) -> bol
     ensures { IsTrue result → (op.kind ≡ Kind.Alu) × (op.x ≡ 1) }
 {
     matches!(op.kind, Kind::Alu) && op.x == OR
 }
 
 #[inline(always)]
-fn moves_bytes_up(op: Op) -> bool
+fn moves_bytes_up(op: Op) -> bol
     ensures { IsTrue result → MovesUp op op.a (op.d / 8) }
 {
     matches!(op.kind, Kind::Shift) && op.x == SHL && op.b == ANY && op.d % 8 == 0
@@ -395,7 +395,7 @@ fn whole_of(join: Join, last: Op, class: u8) -> Option<Op>
     })
 }
 
-fn adds_piece(b: &Builder, jumps: &Table<u32>, whole: Op, it: Join, end: u8, top: u32) -> bool
+fn adds_piece(b: &Builder, jumps: &Table<u32>, whole: Op, it: Join, end: u8, top: u32) -> bol
     requires { IsTop b.now jumps.now top × (it.piece < length b.now.ops) × (end ≤ 8) }
     ensures {
         IsTrue result
@@ -415,7 +415,7 @@ fn is_piece(
     start: u8,
     width: u8,
     top: u32,
-) -> bool
+) -> bol
     requires { IsTop b.now jumps.now top × (at < length b.now.ops) × (start + width ≤ 8) }
     ensures { IsTrue result → IsPiece (program_of b.now) whole top at start width }
 {
@@ -439,7 +439,7 @@ fn piece_of(whole: Op, start: u8, width: u8, class: u8) -> Op
 }
 
 /// Whether the load is on the only way to the top, and nothing after it changes memory.
-fn still_holds(b: &Builder, jumps: &Table<u32>, load: u32, top: u32) -> bool
+fn still_holds(b: &Builder, jumps: &Table<u32>, load: u32, top: u32) -> bol
     requires { IsTop b.now jumps.now top }
     ensures { IsTrue result → StillHolds (program_of b.now) load top }
 {

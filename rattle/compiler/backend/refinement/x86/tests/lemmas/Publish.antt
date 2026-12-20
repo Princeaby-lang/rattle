@@ -24,11 +24,11 @@ from RattleFunction.Function use
 from RattleFunction.Operations use
     IsShared, at_builtin, is_atomic, is_writable, perform_atomic, resumed, touched_after
 from RattleFunction.Processor use Cpu, Encoding, Image, Rights, Setting, atomic, program_in, updates
-from RattleFunction.Proofs.Blocks use load_is_possible, store_is_possible, store_writes
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use load_is_possible, store_is_possible, store_writes
+from RattleFunction.Profs.Frame use
     Grows, InFrame, Start, callers_stay_private, frame_after_others, frame_at_exit, frame_at_start,
     is_callers, is_spill, no_slots, stays_encoded
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_store, mapped_done, may_follow_shared, public_is_shared, store_keeps_private
 from RattleFunction.Simulation use
     Executes, Reaches, State, Synchronizes, after_instruction, after_step, arrives, assumes,
@@ -48,23 +48,23 @@ from RattleLemmas.Instructions use perform
 from RattleLemmas.Memory use
     Permission, allowed, can_read, can_write, load_bytes as load_le, store_bytes as store_le, update
 from RattleLemmas.Processor use at, set_gpr, set_mem
-from RattleLemmas.Proofs.Memory use load_bytes_alike, store_bytes_inside, store_bytes_outside
+from RattleLemmas.Profs.Memory use load_bytes_alike, store_bytes_inside, store_bytes_outside
 from RattleLemmas.Widths use w8
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleMachine.World use access_at
 from RattleMemory.Memory use Memory, load_bytes, store_bytes
 from RattleMemory.Result use done, ◌>>=◌
 from RattleTrees.Node use fault, op, ret
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
 from X86.Base.Bits use toNat
 from X86.Base.Size use bytes as size_in_bytes
 use X86.Base.Table
 from X86.State.Regs use Gpr-ofNumber
 from X86.Std.BitVec use toNat_lt
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use some
@@ -210,7 +210,7 @@ HasCode image entry =
         → (image.bytes (entry + j) ≡ some (get_or machine_code j 0))
           × (in_range image.code (entry + j) ≡ true))
 
-abbrev is_at_offset : (offset : ℕ) → List ℕ → Bool
+abbrev is_at_offset : (offset : ℕ) → List ℕ → Bol
 is_at_offset _ [] = true
 is_at_offset offset (first ∷ rest) =
     (eqb (get_or machine_code offset 0) first && ltb first 256) && is_at_offset (suc offset) rest
@@ -248,7 +248,7 @@ has_inst _ image entry code offset i spelled can_run stays matches fits = record
   is_simple = stays;
 }
 
--- ## The proof
+-- ## The prof
 
 mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 host abi))
     (entered : IsEntry (x86 host abi) setting site start) (entry : ℕ)
@@ -424,7 +424,7 @@ mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 ho
             subst (Keeps now.memory) (λ i a. (shown.bytes a ∙ sym (after.bytes a)) i) keeps in
           arrives (inl (record {
             result = unit;
-            is_returning = is_at ∙ ap (λ top. at_node top site.callers) (root-node _);
+            is_returning = is_at ∙ ap (λ top. at_node top site.callers) (rot-node _);
             is_return = record {
               in_sync = kept.in_frame.agree;
               returns = (after.rip ∙ target, after.gpr 4 omega);
@@ -595,7 +595,7 @@ mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 ho
                   instructions = suc now.instructions;
                 } in
                 subst⁻¹ (λ top. Ends (record later { thread = at_node top site.callers }))
-                  (root-node _)
+                  (rot-node _)
                   (at_xchg later _ value same_frames (kept cpu.bytes after.bytes).0 after has_rsp
                     names_flag
                     (stays_encoded {setting = setting} (PointsToCode setting.image)
@@ -666,7 +666,7 @@ mod _ (host : Host) (setting : Setting) (site : CallSite) (start : State (x86 ho
                   let after = ran.1 cpu went in
                   let later = after_instruction (x86 host abi) setting middle cpu in
                   subst⁻¹ (λ top. Ends (record later { thread = at_node top site.callers }))
-                    (root-node _)
+                    (rot-node _)
                     (at_mov later _ value refl
                       (subst⁻¹ (Keeps start.memory) (λ i a. after.bytes a i)
                         (record {
@@ -706,7 +706,7 @@ code_implements_publish host setting _ entry code is_linked has_tree site start 
                 (ap tree_of has_id
                   ∙ has_tree site.callee.generic_args site.arguments site.result_type
                   ∙ ap (λ arguments. reserving for_frame (publish arguments)) it.are_three)
-            ∙ ap (λ top. at_node top site.callers) (root-node _) in
+            ∙ ap (λ top. at_node top site.callers) (rot-node _) in
           let is_at : toNat start.cpu.registers.rip ≡ entry =
             cc (entered.is_call.is_at, is_linked site has_id) in
           subst Goes same (
@@ -716,6 +716,6 @@ code_implements_publish host setting _ entry code is_linked has_tree site start 
                   (λ top.
                     Goes
                       (record start { thread = at_node top site.callers; steps = suc start.steps }))
-                  (root-node _)
+                  (rot-node _)
                   (at_movzx host setting site start entered entry code Otherwise omega))));
     }

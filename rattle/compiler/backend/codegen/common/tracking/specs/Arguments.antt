@@ -9,7 +9,7 @@ from Rattle.mir.types use ty-IntTy as IntTy, ty-Ty as Ty
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_interface.specs.Names use Place, in_register, in_xmm
 from Rattle.o3_tracking.specs.Activation use Activation
-from Rattle.o3_tracking.specs.Words use Has, IsAboveCallee, place_for_slot, room_at
+from Rattle.o3_tracking.specs.Words use Has, IsAboveCallee, place_for_slot, rom_at
 from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Convention use
     Passing, Taken, after_argument, by_address, bytes_from, in_float, in_many_words, in_two_words,
@@ -19,7 +19,7 @@ from Rattle.x64_refinement.specs.Instructions use R10, R11, Rax, Rdx, Xmm0
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Value use Value
 from native.List use take
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -55,7 +55,7 @@ places_of (first ∷ rest) taken =
     places_for first taken ++ places_of rest (after_argument first taken)
 
 -- These come after the arguments.
-abbrev pub last_places : (has_result_place has_pointer : Bool) → List Place
+abbrev pub last_places : (has_result_place has_pointer : Bol) → List Place
 last_places has_result_place has_pointer =
     cond has_result_place [ in_register R11 ] [] ++ cond has_pointer [ in_register R10 ] []
 
@@ -82,7 +82,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) where
     abbrev pub IsPassedAt : Passing → Value → List ℕ → Type 0
     IsPassedAt not_passed _ words = words ≡ []
     IsPassedAt by_address value [ address ] =
-        Lies (room_at this now bytes (type_of value) address)
+        Lies (rom_at this now bytes (type_of value) address)
         × Has this now bytes value (bytes_from address bytes)
     IsPassedAt passing value words = IsInWords passing value words
 
@@ -101,6 +101,6 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) where
   ArePassedIn = ArePassedAt (IsAboveCallee this now bytes)
 
 -- The words for `last_places`.
-abbrev pub last_words : (has_result_place has_pointer : Bool) (address pointer : ℕ) → List ℕ
+abbrev pub last_words : (has_result_place has_pointer : Bol) (address pointer : ℕ) → List ℕ
 last_words has_result_place has_pointer address pointer =
     cond has_result_place [ address ] [] ++ cond has_pointer [ pointer ] []

@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Nothing shadows itself, so each point of the moon that the eye can see is lit.
+-- Nothing shadows itself, so each point of the mon that the eye can see is lit.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.lemmas.specs.Lengths use coordinates, projection, same_vec, unit_squared
+from Rattle.lemmas.specs.Lengths use cordinates, projection, same_vec, unit_squared
 from Rattle.lemmas.specs.Linear use atom, follows, linear, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
 from Rattle.lemmas.specs.Reals use by_margin, max_above
 from Rattle.optics.specs.Light use Dice, on_sphere, radiance, sunlight
@@ -13,11 +13,11 @@ from Rattle.optics.specs.Solids use Ray, StartsIn, Strikes, Touches, aim, along,
 from Rattle.optics.specs.Space use
     In, Vec, fixed, length, point, vec, whole, ℝ, ℝ_field, 𝟘, 𝟙, ◌+◌, ◌/◌, ◌·◌, ◌≤◌, ◌⊕◌, ◌⊖◌, ◌⊛◌
 from Rattle.optics.types use Scene
-from Rattle.theorems.crate.proofs.Pixels use AreDice, EveryPath, half_is_bright, pixel_between
-from Rattle.theorems.crate.proofs.Sources use
+from Rattle.theorems.crate.profs.Pixels use AreDice, EveryPath, half_is_bright, pixel_between
+from Rattle.theorems.crate.profs.Sources use
     from_inside, from_matte, from_mirror, from_sky, source, spent
-from Rattle.theorems.crate.proofs.Textbook use is_moon, normal_is_radial
-from Rattle.theorems.specs use FullMoonIsBright, NoAcne, full_moon, moon, on_axis
+from Rattle.theorems.crate.profs.Textbok use is_mon, normal_is_radial
+from Rattle.theorems.specs use FullMonIsBright, NoAcne, full_mon, mon, on_axis
 from RattleIntegers.Integer use pos
 from native.Bridge use le_prop
 from reals.Analysis.Sqrt use sqrt_unique
@@ -40,7 +40,7 @@ eye = point (on_axis (pos 16384))
 mod _ (ε : ℝ) (small : In 𝟘 (𝟙 / 16) ε) (scene : Scene) where
   any_sunlight : {sun p n light : Vec}
       → length n ≡ 𝟙
-      → light ∈ sunlight ε (full_moon scene) sun p n
+      → light ∈ sunlight ε (full_mon scene) sun p n
       → light ∈ between 𝟘 𝟙
   unfolding sunlight aim follows
   any_sunlight {n} unit (ray, aimed, inl (_, lit)) =
@@ -51,7 +51,7 @@ mod _ (ε : ℝ) (small : In 𝟘 (𝟙 / 16) ε) (scene : Scene) where
       rw (← shadow) (linear small (reify atom))
 
   any_radiance : (left : ℕ) {sun light : Vec} {dice : Dice} {ray : Ray}
-      → light ∈ radiance ε (full_moon scene) sun left dice ray
+      → light ∈ radiance ε (full_mon scene) sun left dice ray
       → light ∈ between 𝟘 (whole left)
   unfolding Strikes follows
   any_radiance zero outcome = rw (spent outcome) (linear small (reify atom))
@@ -61,17 +61,17 @@ mod _ (ε : ℝ) (small : In 𝟘 (𝟙 / 16) ε) (scene : Scene) where
         | from_sky is _ ↦ rw is (linear one_more (reify atom))
         | from_inside is _ _ ↦ rw is (linear one_more (reify atom))
         | from_mirror is lands _ onward ↦
-            rw (is, is_moon lands.0) (linear (one_more & any_radiance left onward.3) (reify atom))
+            rw (is, is_mon lands.0) (linear (one_more & any_radiance left onward.3) (reify atom))
         | from_matte is (member, _, _, (_, _, normal, _)) direct onward ↦
-            rw (is, is_moon member)
+            rw (is, is_mon member)
               (linear (one_more & any_sunlight normal.1 direct & any_radiance left onward.3)
                 (reify atom))
       ]
 
-  -- A point that faces the eye faces the sun too.
+  -- A point that faces the eye faces the sun to.
   faces_sun : (t : ℝ) (p n : Vec) (ray up : Ray)
       → ray.from ≡ eye
-      → Strikes ε ray moon.shape t p n
+      → Strikes ε ray mon.shape t p n
       → up ∈ aim ε p eye
       → 𝟙 / 2 ≤ up.toward · n
   unfolding Strikes Touches aim grown follows
@@ -95,8 +95,8 @@ mod _ (ε : ℝ) (small : In 𝟘 (𝟙 / 16) ε) (scene : Scene) where
 
   is_lit : {t : ℝ} {p n light : Vec} {ray : Ray}
       → ray.from ≡ eye
-      → Strikes ε ray moon.shape t p n
-      → light ∈ sunlight ε (full_moon scene) eye p n
+      → Strikes ε ray mon.shape t p n
+      → light ∈ sunlight ε (full_mon scene) eye p n
       → light ∈ between (𝟙 / 2) 𝟙
   unfolding sunlight Strikes aim follows
   is_lit {t} {p} {n} {light} {ray} from_eye strike (up, aimed, outcome) =
@@ -107,36 +107,36 @@ mod _ (ε : ℝ) (small : In 𝟘 (𝟙 / 16) ε) (scene : Scene) where
             rw (← lit, max-eq_left ℝ _ _ (≤_of_< _ _ leaves))
               (linear (cosine & projection up.toward n strike.2.1 & of_≡ aimed.1) (reify atom))
         | inr (_, member, (s, _, (touch, _))) ↦ absurd (
-            no_acne ε s up moon.shape n (rw aimed.0 strike.2) leaves (rw (is_moon member) at touch))
+            no_acne ε s up mon.shape n (rw aimed.0 strike.2) leaves (rw (is_mon member) at touch))
       ]
 
   first_bounce : (left : ℕ) {light : Vec} {dice : Dice} {ray : Ray}
       → AreDice dice
       → ray.from ≡ eye
-      → light ∈ radiance ε (full_moon scene) eye (suc left) dice ray
+      → light ∈ radiance ε (full_mon scene) eye (suc left) dice ray
       → light ∈ between (𝟙 / 2) (whole left + 𝟙)
   unfolding StartsIn grown follows
   first_bounce left signs from_eye outcome = elim (source outcome) [
     | from_sky is _ ↦ rw is (linear (whole_nonneg ℝ left) (reify atom))
     | from_inside _ member starts ↦
-        let inside = rw (is_moon member, from_eye) at starts.0 in
-        absurd (linear (small & inside & coordinates (eye ⊖ point (on_axis (pos 0)))) (reify atom))
+        let inside = rw (is_mon member, from_eye) at starts.0 in
+        absurd (linear (small & inside & cordinates (eye ⊖ point (on_axis (pos 0)))) (reify atom))
     | from_mirror _ lands glossy _ ↦
-        absurd (not-≤_of_< _ _ glossy (rw (is_moon lands.0) (linear (signs 2) (reify atom))))
+        absurd (not-≤_of_< _ _ glossy (rw (is_mon lands.0) (linear (signs 2) (reify atom))))
     | from_matte is (member, _, _, strike) direct onward ↦
-        let lit = is_lit from_eye (rw (is_moon member) at strike) direct in
-        rw (is, is_moon member) (linear (lit & any_radiance left onward.3) (reify atom))
+        let lit = is_lit from_eye (rw (is_mon member) at strike) direct in
+        rw (is, is_mon member) (linear (lit & any_radiance left onward.3) (reify atom))
   ]
 
-pub full_moon_is_bright : FullMoonIsBright
+pub full_mon_is_bright : FullMonIsBright
 unfolding aim follows
-full_moon_is_bright scene c shown =
-    ∥∥₁_elim (pixel_between _ _ (full_moon scene) c every_path shown) (hlevel le_prop)
+full_mon_is_bright scene c shown =
+    ∥∥₁_elim (pixel_between _ _ (full_mon scene) c every_path shown) (hlevel le_prop)
       λ (_, (x, y, z), (red, green, blue)).
         (half_is_bright _ _ x.0 red, half_is_bright _ _ y.0 green, half_is_bright _ _ z.0 blue)
   where
-    every_path : EveryPath (𝟙 / 16) (full_moon scene) (between (𝟙 / 2) (whole 3 + 𝟙))
+    every_path : EveryPath (𝟙 / 16) (full_mon scene) (between (𝟙 / 2) (whole 3 + 𝟙))
     every_path ε a b _ light dice ray small signs aimed seen =
         let speck : eye ⊕ on_sphere a b ⊛ fixed (pos 0) ≡ eye = same_vec (linear tt (reify atom)) in
         first_bounce ε small scene 3 signs aimed.0
-          (subst (λ sun. light ∈ radiance ε (full_moon scene) sun 4 dice ray) speck seen)
+          (subst (λ sun. light ∈ radiance ε (full_mon scene) sun 4 dice ray) speck seen)

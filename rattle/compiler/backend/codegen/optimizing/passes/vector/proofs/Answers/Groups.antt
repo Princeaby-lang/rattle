@@ -11,7 +11,7 @@ from Prim.Native.Nat use bit_and, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/�
 from Rattle.expand_theory.specs.Lemmas.Running use Emits-line, Into-fresh
 from Rattle.expand_theory.specs.Lemmas.Written use Lines-new
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.types use Class
 from Rattle.lanes_theory.specs.Lane use Doubles, per, result, units
 from Rattle.machine.specs.Sizes use width
@@ -44,12 +44,12 @@ from Rattle.vector_theory.specs.Lemmas.Across use up_to, word_at
 from Rattle.vector_theory.specs.Lemmas.Carrying.Lanewise use Carries-kept
 from Rattle.vector_theory.specs.Lemmas.Carrying.Widths use at_lanes, in_turn
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Rules use bounds
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes, le_of_leb
+from RattleLemmas.Profs.Rules use bounds
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes, le_of_leb
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use sign_extend, truncate
-from native.Bool use eqb
-from std.Bool use Bool, cond
+from native.Bol use eqb
+from std.Bol use Bol, cond
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -69,7 +69,7 @@ groups-impl-Emitter-blend-returns known =
     let both =
       Wrote-then e e₁ e₂ _ _
         (λ φ ρ ρ'.
-          (t : ℕ → Bool) (f g : ℕ → ℕ)
+          (t : ℕ → Bol) (f g : ℕ → ℕ)
           → Carries k ρ (group_of m) (λ j. ones_if v (t j))
           → Carries k ρ (group_of known.args.yes) f
           → Carries k ρ (group_of known.args.no) g
@@ -204,32 +204,32 @@ groups-impl-Emitter-four_in_turn-returns known =
         rw (at₂, known.zipped_by-even.ensures.value.0.1) at (known.zipped_by.ensures.value.2 ok),
       done)
 
-pub groups-impl-Emitter-fresh-loop-counter-init :
-    goal.groups-impl-Emitter-fresh-loop-counter-init-goal
-groups-impl-Emitter-fresh-loop-counter-init known = search bounds
+pub groups-impl-Emitter-fresh-lop-counter-init :
+    goal.groups-impl-Emitter-fresh-lop-counter-init-goal
+groups-impl-Emitter-fresh-lop-counter-init known = search bounds
 
-pub groups-impl-Emitter-fused-loop-q-init : goal.groups-impl-Emitter-fused-loop-q-init-goal
-groups-impl-Emitter-fused-loop-q-init known = record {
+pub groups-impl-Emitter-fused-lop-q-init : goal.groups-impl-Emitter-fused-lop-q-init-goal
+groups-impl-Emitter-fused-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub groups-impl-Emitter-fused-loop-q-preserved :
-    goal.groups-impl-Emitter-fused-loop-q-preserved-goal
-groups-impl-Emitter-fused-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub groups-impl-Emitter-fused-lop-q-preserved :
+    goal.groups-impl-Emitter-fused-lop-q-preserved-goal
+groups-impl-Emitter-fused-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let n = known.count-n.result in
-          let high_is : known.if-low-n.high ≡ high_of n known.loop-q.q = grind_qf in
+          let high_is : known.if-low-n.high ≡ high_of n known.lop-q.q = grind_qf in
           bridge.but known.low.result (
-            simp known.low.is ((omega known.loop-q-test.is,
-                Running-more known.borrow-fresh.new known.loop-q.self known.borrow-put_fused.new
-                  known.loop-q.q
+            simp known.low.is ((omega known.lop-q-test.is,
+                Running-more known.borrow-fresh.new known.lop-q.self known.borrow-put_fused.new
+                  known.lop-q.q
                   (fused_line known.args.f n known.fresh-made.result known.args.a known.args.b
                     known.args.c)
                   ((simp known.low.is at (bridge.beside known.low.result q-holds)).0).1
@@ -248,18 +248,18 @@ groups-impl-Emitter-fused-loop-q-preserved known =
 
 pub groups-impl-Emitter-fused-returns : goal.groups-impl-Emitter-fused-returns-goal
 groups-impl-Emitter-fused-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let pre = known.requires in
     let fr =
       (simp known.end-self at
         (bridge.beside known.args.self.new known.fresh-made.ensures.value)).0 in
-    let all : known.loop-q.q ≡ known.count-n.result =
+    let all : known.lop-q.q ≡ known.count-n.result =
       omega (((simp known.end-self at (bridge.beside known.args.self.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     bridge.but known.args.self.new (
       simp known.end-self
-        (fused_made known.args.self.old known.borrow-fresh.new known.loop-q.self
+        (fused_made known.args.self.old known.borrow-fresh.new known.lop-q.self
             known.fresh-made.result known.count-n.result pre.0 fr.0 fr.3 known.args.f known.args.a
             known.args.b known.args.c pre.1 pre.2 pre.3 pre.4 pre.5 pre.6 fr.1 fr.2
             known.count-n.ensures.value
@@ -292,8 +292,8 @@ groups-impl-Emitter-line-returns known =
               p.2),
           refl))
 
-pub groups-impl-Emitter-load-loop-q-init : goal.groups-impl-Emitter-load-loop-q-init-goal
-groups-impl-Emitter-load-loop-q-init known = record {
+pub groups-impl-Emitter-load-lop-q-init : goal.groups-impl-Emitter-load-lop-q-init-goal
+groups-impl-Emitter-load-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (omega,
@@ -304,22 +304,22 @@ groups-impl-Emitter-load-loop-q-init known = record {
         known.fresh-made.ensures.value.0.0.0);
 }
 
-pub groups-impl-Emitter-load-loop-q-preserved : goal.groups-impl-Emitter-load-loop-q-preserved-goal
-groups-impl-Emitter-load-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub groups-impl-Emitter-load-lop-q-preserved : goal.groups-impl-Emitter-load-lop-q-preserved-goal
+groups-impl-Emitter-load-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let ready = q-holds.1.0.0.0 in
           let i =
-            Inst.Load Width.W64 (record { id = known.fresh-made.result.first.id + known.loop-q.q })
-              (word_at known.args.addr known.loop-q.q) in
+            Inst.Load Width.W64 (record { id = known.fresh-made.result.first.id + known.lop-q.q })
+              (word_at known.args.addr known.lop-q.q) in
           let line =
             Added-out
               (record known.args.self.old {
-                out = record { old = known.loop-q.self-out; new = known.borrow-fresh.new.out.new };
+                out = record { old = known.lop-q.self-out; new = known.borrow-fresh.new.out.new };
                 set = known.borrow-fresh.new.set;
                 turns = known.borrow-fresh.new.turns;
                 ok = known.borrow-fresh.new.ok;
@@ -329,7 +329,7 @@ groups-impl-Emitter-load-loop-q-preserved known =
               (Emits-line
                 (out_of (record known.args.self.old {
                   out = record {
-                    old = known.loop-q.self-out;
+                    old = known.lop-q.self-out;
                     new = known.borrow-fresh.new.out.new;
                   };
                   set = known.borrow-fresh.new.set;
@@ -339,10 +339,10 @@ groups-impl-Emitter-load-loop-q-preserved known =
                 }))
                 known.borrow-push.new i ready.0.insts
                 (rw known.past.ensures.value at known.push.ensures.value.1) tt refl) in
-          (omega known.loop-q-test.is,
+          (omega known.lop-q-test.is,
             Running-more known.borrow-fresh.new
               (record known.args.self.old {
-                out = record { old = known.loop-q.self-out; new = known.borrow-fresh.new.out.new };
+                out = record { old = known.lop-q.self-out; new = known.borrow-fresh.new.out.new };
                 set = known.borrow-fresh.new.set;
                 turns = known.borrow-fresh.new.turns;
                 ok = known.borrow-fresh.new.ok;
@@ -351,7 +351,7 @@ groups-impl-Emitter-load-loop-q-preserved known =
               (onto
                 (record known.args.self.old {
                   out = record {
-                    old = known.loop-q.self-out;
+                    old = known.lop-q.self-out;
                     new = known.borrow-fresh.new.out.new;
                   };
                   set = known.borrow-fresh.new.set;
@@ -360,7 +360,7 @@ groups-impl-Emitter-load-loop-q-preserved known =
                   works = known.borrow-fresh.new.works;
                 })
                 known.borrow-push.new)
-              known.loop-q.q
+              known.lop-q.q
               (λ q. plain (
                 Inst.Load Width.W64 (record { id = known.fresh-made.result.first.id + q })
                   (word_at known.args.addr q)))
@@ -369,8 +369,8 @@ groups-impl-Emitter-load-loop-q-preserved known =
 
 pub groups-impl-Emitter-load-returns : goal.groups-impl-Emitter-load-returns-goal
 groups-impl-Emitter-load-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let e = known.args.self.old in
     let e₀ = known.borrow-must_fill.new in
     let e₁ = known.borrow-fresh.new in
@@ -381,14 +381,14 @@ groups-impl-Emitter-load-returns known =
         ((simp known.end-self at
           (bridge.beside known.args.self.new known.must_fill.ensures.value.0)).0)
         fr.0 in
-    let all : known.loop-q.q ≡ known.words-q_end.result =
+    let all : known.lop-q.q ≡ known.words-q_end.result =
       omega (((simp known.end-self at (bridge.beside known.args.self.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     bridge.but known.args.self.new (
       simp known.end-self
         ((Shaped-on e₁
               (record known.args.self.old {
-                out = record { old = known.loop-q.self-out; new = known.borrow-fresh.new.out.new };
+                out = record { old = known.lop-q.self-out; new = known.borrow-fresh.new.out.new };
                 set = known.borrow-fresh.new.set;
                 turns = known.borrow-fresh.new.turns;
                 ok = known.borrow-fresh.new.ok;
@@ -408,7 +408,7 @@ groups-impl-Emitter-load-returns known =
                   Whole-back e₁
                     (record known.args.self.old {
                       out = record {
-                        old = known.loop-q.self-out;
+                        old = known.lop-q.self-out;
                         new = known.borrow-fresh.new.out.new;
                       };
                       set = known.borrow-fresh.new.set;
@@ -426,7 +426,7 @@ groups-impl-Emitter-load-returns known =
                 Added e
                   (record known.args.self.old {
                     out = record {
-                      old = known.loop-q.self-out;
+                      old = known.lop-q.self-out;
                       new = known.borrow-fresh.new.out.new;
                     };
                     set = known.borrow-fresh.new.set;
@@ -441,7 +441,7 @@ groups-impl-Emitter-load-returns known =
               (Added-then e e₁
                 (record known.args.self.old {
                   out = record {
-                    old = known.loop-q.self-out;
+                    old = known.lop-q.self-out;
                     new = known.borrow-fresh.new.out.new;
                   };
                   set = known.borrow-fresh.new.set;
@@ -602,8 +602,8 @@ groups-impl-Emitter-shift-returns known =
               left right other few (known.with.ensures.value.0.1 ∙ is_crossed) is_crossed is_a
               (rw same₁ at p) (rw (same₂, (known.each).ensures.value, is_crossed) at q) carried)))
 
-pub groups-impl-Emitter-shift_all-loop-q-init : goal.groups-impl-Emitter-shift_all-loop-q-init-goal
-groups-impl-Emitter-shift_all-loop-q-init known = record {
+pub groups-impl-Emitter-shift_all-lop-q-init : goal.groups-impl-Emitter-shift_all-lop-q-init-goal
+groups-impl-Emitter-shift_all-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (omega,
@@ -613,16 +613,16 @@ groups-impl-Emitter-shift_all-loop-q-init known = record {
         known.fresh-made.ensures.value.0.0.0);
 }
 
-pub groups-impl-Emitter-shift_all-loop-q-preserved :
-    goal.groups-impl-Emitter-shift_all-loop-q-preserved-goal
-groups-impl-Emitter-shift_all-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub groups-impl-Emitter-shift_all-lop-q-preserved :
+    goal.groups-impl-Emitter-shift_all-lop-q-preserved-goal
+groups-impl-Emitter-shift_all-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.borrow-fresh.new known.loop-q.self known.borrow-line.new known.loop-q.q
+      holds = (omega known.lop-q-test.is,
+          Running-more known.borrow-fresh.new known.lop-q.self known.borrow-line.new known.lop-q.q
             (lane_line known.fresh-made.result (λ q. LaneOp.Vector known.args.op) known.args.w
               (word_in known.args.a) λ q. known.args.count)
             q-holds.1
@@ -633,18 +633,18 @@ groups-impl-Emitter-shift_all-loop-q-preserved known =
 
 pub groups-impl-Emitter-shift_all-returns : goal.groups-impl-Emitter-shift_all-returns-goal
 groups-impl-Emitter-shift_all-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let fr =
       (simp known.end-self at
         (bridge.beside known.args.self.new known.fresh-made.ensures.value)).0 in
-    let all : known.loop-q.q ≡ known.count-q_end.result =
+    let all : known.lop-q.q ≡ known.count-q_end.result =
       omega (((simp known.end-self at (bridge.beside known.args.self.new q-holds)).0).0,
-        known.loop-q-test.is) in
+        known.lop-q-test.is) in
     bridge.but known.args.self.new (
       simp known.end-self
-        (shift_all_made known.args.self.old known.borrow-fresh.new known.loop-q.self
-            known.fresh-made.result known.loop-q.q known.requires.0 fr.0 fr.3
+        (shift_all_made known.args.self.old known.borrow-fresh.new known.lop-q.self
+            known.fresh-made.result known.lop-q.q known.requires.0 fr.0 fr.3
             (LaneOp.Vector known.args.op) known.args.w known.args.a known.args.count
             known.requires.1 known.requires.2 fr.1 fr.2 (all ∙ known.count-q_end.ensures.value)
             ((simp known.end-self at (bridge.beside known.args.self.new q-holds)).0).1,
@@ -734,24 +734,24 @@ groups-impl-Emitter-splat-returns known =
               known.push-2.ensures.value.0 line),
           refl))
 
-pub groups-impl-Emitter-store-loop-q-preserved :
-    goal.groups-impl-Emitter-store-loop-q-preserved-goal
-groups-impl-Emitter-store-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub groups-impl-Emitter-store-lop-q-preserved :
+    goal.groups-impl-Emitter-store-lop-q-preserved-goal
+groups-impl-Emitter-store-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let ready = q-holds.1.0.0.0 in
           let i =
-            Inst.Store Width.W64 (word_at known.args.addr known.loop-q.q)
-              (word_in known.args.a known.loop-q.q) in
+            Inst.Store Width.W64 (word_at known.args.addr known.lop-q.q)
+              (word_in known.args.a known.lop-q.q) in
           let line =
             Added-out
               (record known.args.self.old {
                 out = record {
-                  old = known.loop-q.self-out;
+                  old = known.lop-q.self-out;
                   new = known.borrow-must_fill.new.out.new;
                 };
                 set = known.borrow-must_fill.new.set;
@@ -763,7 +763,7 @@ groups-impl-Emitter-store-loop-q-preserved known =
               (Emits-line
                 (out_of (record known.args.self.old {
                   out = record {
-                    old = known.loop-q.self-out;
+                    old = known.lop-q.self-out;
                     new = known.borrow-must_fill.new.out.new;
                   };
                   set = known.borrow-must_fill.new.set;
@@ -775,11 +775,11 @@ groups-impl-Emitter-store-loop-q-preserved known =
                 (rw (known.past.ensures.value, known.word.ensures.value) at
                   known.push.ensures.value.1)
                 tt refl) in
-          (omega known.loop-q-test.is,
+          (omega known.lop-q-test.is,
             Running-more known.borrow-must_fill.new
               (record known.args.self.old {
                 out = record {
-                  old = known.loop-q.self-out;
+                  old = known.lop-q.self-out;
                   new = known.borrow-must_fill.new.out.new;
                 };
                 set = known.borrow-must_fill.new.set;
@@ -790,7 +790,7 @@ groups-impl-Emitter-store-loop-q-preserved known =
               (onto
                 (record known.args.self.old {
                   out = record {
-                    old = known.loop-q.self-out;
+                    old = known.lop-q.self-out;
                     new = known.borrow-must_fill.new.out.new;
                   };
                   set = known.borrow-must_fill.new.set;
@@ -799,7 +799,7 @@ groups-impl-Emitter-store-loop-q-preserved known =
                   works = known.borrow-must_fill.new.works;
                 })
                 known.borrow-push.new)
-              known.loop-q.q
+              known.lop-q.q
               (λ q.
                 plain (Inst.Store Width.W64 (word_at known.args.addr q) (word_in known.args.a q)))
               q-holds.1 line known.push.ensures.value.2);

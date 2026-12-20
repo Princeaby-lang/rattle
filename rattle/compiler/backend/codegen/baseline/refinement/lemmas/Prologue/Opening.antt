@@ -49,18 +49,18 @@ from RattleFunction.Agreement use Encodes, has_byte, is_private
 from RattleFunction.Function use routine_of
 from RattleFunction.Operations use HasFaulted, resumed
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use any_at, by_equality
-from RattleFunction.Proofs.Frame use InFrame, Slots, Start, frame_at_start, is_spill, no_slots
+from RattleFunction.Profs.Blocks use any_at, by_equality
+from RattleFunction.Profs.Frame use InFrame, Slots, Start, frame_at_start, is_spill, no_slots
 from RattleLanguage.Bytes use is_inside
 from RattleLanguage.Syntax use Function, Local, local_types
 from RattleLanguage.Value use Callee, Provenance
 from RattleMachine.Thread use Caller, Computation, at_node
 from RattleMemory.Memory use Memory
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -76,7 +76,7 @@ pub faults_behind :
 faults_behind goal w pc s waiting callers =
     pass_reserves goal w pc s HasFaulted (λ _ is_fault. has_faulted is_fault)
       (is_behind HasFaulted callers waiting (node fault)
-        (subst⁻¹ (λ n. HasFaulted (at_node n callers)) (root-node fault) tt))
+        (subst⁻¹ (λ n. HasFaulted (at_node n callers)) (rot-node fault) tt))
 
 mod _ {linked : Linked} (this : Activation linked) where
   abbrev pub first_heap : Heap
@@ -258,15 +258,15 @@ mod _ {linked : Linked} (this : Activation linked) (plan : Plan) where
           → new a ≡ old a)
       → IsReceived new local
   still_received {old} {local} received new same =
-      let has_room = words_fit_home (local_repr plan local) in
+      let has_rom = words_fit_home (local_repr plan local) in
       record {
         first = λ has.
             load_cong 8 _ _ old new
-              (λ i is_below. ap (λ n. n % 256) (same _ (omega only (is_below, has, has_room))))
+              (λ i is_below. ap (λ n. n % 256) (same _ (omega only (is_below, has, has_rom))))
             ∙ received.first has;
         second = λ has.
             load_cong 8 _ _ old new
-              (λ i is_below. ap (λ n. n % 256) (same _ (omega only (is_below, has, has_room))))
+              (λ i is_below. ap (λ n. n % 256) (same _ (omega only (is_below, has, has_rom))))
             ∙ received.second has;
       }
 
@@ -315,13 +315,13 @@ mod _ {linked : Linked} (this : Activation linked) (plan : Plan) where
     is_now_open :
         stack_limit this + fixed_size plan ≤ frame_base this
         → IsOpen this plan (kept (set_register Rsp new_bottom with_base)) (incoming with_base)
-    is_now_open has_room =
+    is_now_open has_rom =
         let entry = entry_core this in
         let is_base : new_base ≡ frame_base this = omega only (bounds this) in
         let has_rsp : new_bottom + fixed_size plan ≡ frame_base this =
-          omega only (has_room, may_lower) in
+          omega only (has_rom, may_lower) in
         record {
-          fits_stack = (fits.0, fits.1, has_room);
+          fits_stack = (fits.0, fits.1, has_rom);
           has_registers = (has_rsp, is_base);
           keeps_others = refl;
           keeps_incoming = refl;
@@ -354,7 +354,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               {s = set_register Rsp (new_bottom this plan) (with_base this plan)} (frame_base this)
               (fixed_size plan) code.rest.rest.rest (refl, may.0, may.1, may.2)
               (λ _. frame_overflows refl)
-              λ _ has_room. rest _ (is_now_open this plan given.fact has_room))))
+              λ _ has_rom. rest _ (is_now_open this plan given.fact has_rom))))
 
   pub run_open_any_frame :
       OpenAnyFrame plan at from to
@@ -374,7 +374,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               {s = set_register Rax (new_bottom this plan) (with_base this plan)} Rax
               (frame_base this) (fixed_size plan) code.rest.rest.rest (refl, may.0, may.1, may.2)
               (λ _. frame_overflows refl)
-              λ _ has_room. rest _ (is_now_open this plan given.fact has_room))))
+              λ _ has_rom. rest _ (is_now_open this plan given.fact has_rom))))
 
   mod _ {s : Core} (is_opened : IsOpen this plan (kept s) (incoming s)) where
     pub run_save : (target : Address) (r : Register) (address : ℕ)
@@ -470,14 +470,14 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               ≡ wrap (extend_if_scalar (local_repr plan local) (passed_word this plan slot))
             → At aim tree (first_heap this) to t)
         → At aim tree (first_heap this) from s
-    run_receive_first slot code is_within has_room rest =
+    run_receive_first slot code is_within has_rom rest =
         let limits =
           bounds this
           & is_opened.has_registers
           & home_bounds this plan is_opened.fits_stack local
               (parameter_exists plan local is_parameter)
           & depth_after-suc plan local
-          & has_room in
+          & has_rom in
         let t =
           set_register Rax (extend_if_scalar (local_repr plan local) (passed_word this plan slot))
             s in
@@ -509,13 +509,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             ≤ (taken_by plan (length plan.f.parameters)).stack
           → At aim tree (first_heap this) from s
       one_word is_one code is_within =
-          let has_room : 8 ≤ home_size (local_repr plan local) =
+          let has_rom : 8 ≤ home_size (local_repr plan local) =
             omega only (is_one, words_fit_home (local_repr plan local)) in
           run_receive_first to is_opened local is_parameter _ code
-            (next_is_within (local_passing plan local) _ _ is_within) has_room
+            (next_is_within (local_passing plan local) _ _ is_within) has_rom
             λ t opened changes loads.
               rest t opened
-                (record { keeps = λ a outside. changes.keeps a (omega only (outside, has_room)) })
+                (record { keeps = λ a outside. changes.keeps a (omega only (outside, has_rom)) })
                 (record {
                   first = λ _. loads;
                   second = λ is_two. absurd (omega only (is_one, is_two));

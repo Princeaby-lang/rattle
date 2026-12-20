@@ -9,7 +9,7 @@ OUT/antt-project.json has to be a link to this library's."""
 import re
 import shutil
 import sys
-from functools import cache
+from functols import cache
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"

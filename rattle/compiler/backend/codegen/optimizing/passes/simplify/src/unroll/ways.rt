@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The usual way round a loop of many blocks, such as the way that plain text takes through a loop
-//! over characters. A fast loop copies that way alone, and its other arms go on in the old loop.
+//! The usual way round a lop of many blocks, such as the way that plain text takes through a lop
+//! over characters. A fast lop copies that way alone, and its other arms go on in the old lop.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Way };
 ghost { from Rattle.simplify.specs.TheConstants use unroll-counted-MEMBERS as MEMBERS };
 
@@ -25,8 +25,8 @@ const MAX_COST: u32 = 12;
 const ASCII_LIMIT: u64 = 0x80;
 
 /// Whether `part` is the low bits of `whole`.
-fn is_cut(f: &Func, t: &Tables, part: Operand, whole: Operand) -> bool
-    requires { Good f.now }
+fn is_cut(f: &Func, t: &Tables, part: Operand, whole: Operand) -> bol
+    requires { God f.now }
 {
     let Operand::Reg { reg: part } = part else {
         return false;
@@ -39,8 +39,8 @@ fn is_cut(f: &Func, t: &Tables, part: Operand, whole: Operand) -> bool
 
 /// The outcome that the test usually has, if that is known: a byte is ASCII, and two values differ,
 /// unless the test is whether a value fits fewer bits.
-fn usual_outcome(f: &Func, t: &Tables, test: Test) -> Option<bool>
-    requires { Good f.now }
+fn usual_outcome(f: &Func, t: &Tables, test: Test) -> Option<bol>
+    requires { God f.now }
 {
     let Test::Int { cond, lhs, rhs, .. } = test else {
         return None;
@@ -55,18 +55,18 @@ fn usual_outcome(f: &Func, t: &Tables, test: Test) -> Option<bool>
     }
 }
 
-/// Whether the test may often end the loop: it is of floats, or of a flag, which may stand for
+/// Whether the test may often end the lop: it is of floats, or of a flag, which may stand for
 /// several tests.
-fn is_flag(test: Test) -> bool {
+fn is_flag(test: Test) -> bol {
     match test {
         Test::Int { rhs, .. } => same(rhs, imm(0)),
         Test::Float { .. } => true,
     }
 }
 
-/// Where the way goes from the end of a block of the loop at `head`.
+/// Where the way goes from the end of a block of the lop at `head`.
 fn onward(f: &Func, a: &Analyses, t: &Tables, head: Label, term: &Term) -> Option<Label>
-    requires { Good f.now }
+    requires { God f.now }
 {
     match *term {
         Term::Jump { to } => Some(to),
@@ -74,8 +74,8 @@ fn onward(f: &Func, a: &Analyses, t: &Tables, head: Label, term: &Term) -> Optio
             if yes.id >= BLOCKS as u32 || no.id >= BLOCKS as u32 {
                 return None;
             }
-            let mut takes_yes = a.loops.is_in(head, yes);
-            if takes_yes && a.loops.is_in(head, no) {
+            let mut takes_yes = a.lops.is_in(head, yes);
+            if takes_yes && a.lops.is_in(head, no) {
                 takes_yes = usual_outcome(f, t, test)?;
             } else if is_flag(test) {
                 return None;
@@ -88,13 +88,13 @@ fn onward(f: &Func, a: &Analyses, t: &Tables, head: Label, term: &Term) -> Optio
 
 /// Lists the way from row `first` of the members on, if it is short.
 pub fn usual(f: &Func, a: &Analyses, t: &mut Tables, head: Label, first: usize) -> Option<Run>
-    requires { Good f.now × (first + 4 ≤ MEMBERS) }
+    requires { God f.now × (first + 4 ≤ MEMBERS) }
     ensures { Way first result × (t.new.nmembers ≡ t.old.nmembers) × (t.new.nplans ≡ t.old.nplans) }
 {
     let mut at = head;
     let mut cost = 0;
     for row in first..first + MAX_LEN {
-        if at.id as usize >= f.nblocks || !a.loops.is_in(head, at) {
+        if at.id as usize >= f.nblocks || !a.lops.is_in(head, at) {
             return None;
         }
         t.members[row] = at;

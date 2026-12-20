@@ -11,13 +11,13 @@ from Rattle.flat.specs.Internal.Code.Lending use Plan
 from Rattle.flat.specs.Internal.Code.Reading use
     HasForm, IsAbout, IsRow, Source, State, frame_in, is_made, value_at
 from Rattle.flat.specs.Internal.Code.Values use
-    FindsField, FindsShape, Goes, IsPointer, IsRead, LooksUp, ReadsAddress, ReadsOperand
+    FindsField, FindsShape, Goes, IsPointer, IsRead, LoksUp, ReadsAddress, ReadsOperand
 from Rattle.flat.specs.Internal.Data use Extends, IsWord, made_of
 from Rattle.flat.specs.Internal.Fine use AreFine, IsAddress, IsSide, Makes, Refines
 from Rattle.flat.specs.Internal.Types use FindsStride, IsWordType, is_scalar
 from Rattle.flat.specs.Lemmas.Fine.Adding use has_value
 from Rattle.flat.specs.Lemmas.Readers.Code.Computing.Preparing use
-    IsOperandOf, Prepares, addressing, brings_words, builds, fetching, is_closed, looking,
+    IsOperandOf, Prepares, addressing, brings_words, builds, fetching, is_closed, loking,
     prepares_both, prepares_less, prepares_then, same_operands, staged, starts
 from Rattle.flat.specs.Lemmas.Readers.Code.Places use located_type, step_is_laid_out
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
@@ -69,7 +69,7 @@ from RattleDenotation.Context use Context, as_usize
 from RattleDenotation.Expressions use read
 use RattleDenotation.Intrinsics
 from RattleLanguage.Layout use layout_of
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, Declarations, array_of, scalar, simd_of
 from RattleLanguage.Value use Pointer, Value, ptr
@@ -83,7 +83,7 @@ from RattleSpecializer.Meaning use
 from RattleTables.Table use IsIn
 from native.List use get_elem?
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some as Some
@@ -161,14 +161,14 @@ mod _ (l : Lowerer) (b : Builder) where
 
 -- ## Steps
 
-pub looks_for_stride : (old middle : State) (l : Lowerer) (term stride : ℕ) (id : ShapeId)
+pub loks_for_stride : (old middle : State) (l : Lowerer) (term stride : ℕ) (id : ShapeId)
     → FindsShape old middle term (Some id)
     → FindsStride (terms_in middle.s).layouts middle.r.l l id stride
-    → LooksUp old (with_lowerer middle l) term λ declarations own.
+    → LoksUp old (with_lowerer middle l) term λ declarations own.
       (element : Concrete) × (count : ℕ) × ((own ≡ array_of element count)
         ⊎ (own ≡ simd_of element count))
       × ((count ≡ 0) ⊎ (stride ≡ type_size declarations element))
-looks_for_stride _ _ _ _ _ id shape finds = record {
+loks_for_stride _ _ _ _ _ id shape finds = record {
   keeps = rw (finds.checks.keeps, shape.keeps) refl;
   reads = record {
     is_kept = shape.reads.is_kept;
@@ -386,7 +386,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
         reaches_by Op.field last b from to (always (plain bytes)) 1 (
           prepares_less here
             (prepares_both (addressing here reads λ source. first_is_read Op.field source refl)
-              (looking here offset))
+              (loking here offset))
             λ source _ ((is_row, is), start, _) ((((place, made), (same, is_at)), _, _), _).
               let still : IsAddress last.r.l.b from = rw same place in
               let (same_a, same_b, _, _) = same_operands source row here is_row in
@@ -444,7 +444,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
           → Refines last.r.l.b b × IsAddress b to) where
       by_word : (op : Op) (Claim : Declarations → Concrete → Type 0)
           → (is_address op ≡ true) × ¬ (op ≡ Op.field)
-          → LooksUp next last row.c Claim
+          → LoksUp next last row.c Claim
           → ((source : Source) (it : Run) (known : Known) (now : MirState) (n : ℕ) (inner : Pointer)
               → IsStep op source × IsAbout source old × (it.context ≡ (frame_in source).context)
               → ((own : Concrete)
@@ -462,7 +462,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
                 (prepares_both (addressing here reads λ source. first_is_read op source is_step) (
                   fetching here fetches λ source given.
                     rw (both_are_read op source (is_step, other) given) (inr (inl refl))))
-                (looking here sized))
+                (loking here sized))
               λ source _ (given, start, supported) ((((((place, made), ((there, _), computed)),
                           (early, late, fit), values),
                         (same, claim)),
@@ -513,7 +513,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
                                 (number_in-pointing 8 count _ ∙ ap some (mod-eq_of_lt small)))))))
 
       pub reaches_further :
-          LooksUp next last row.c (λ declarations own. stride ≡ type_size declarations own)
+          LoksUp next last row.c (λ declarations own. stride ≡ type_size declarations own)
           → Reaches Op.further (building last b) to
       reaches_further sized =
           by_word Op.further _ (refl, λ never. cc only never) sized
@@ -545,7 +545,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
                 })
 
       pub reaches_element :
-          LooksUp next last row.c (λ declarations own.
+          LoksUp next last row.c (λ declarations own.
             (element : Concrete) × (count : ℕ) × ((own ≡ array_of element count)
               ⊎ (own ≡ simd_of element count))
             × ((count ≡ 0) ⊎ (stride ≡ type_size declarations element)))
@@ -672,7 +672,7 @@ mod _ (old : State) (row : Instruction) (here : ℕ) where
                           {aim = at_value it result}
                           (record {
                             is_within = stage.is_within;
-                            has_room = stage.has_room;
+                            has_rom = stage.has_rom;
                             is_laid_out = λ known _ _. rw same (step_is_laid_out known.locals how);
                             moves = λ known now found settled locates.
                                 goes_less it (covers_itself it _ _) (λ _ _ _ shows. shows)

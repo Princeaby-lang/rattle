@@ -12,7 +12,7 @@ use X86.Config.Config.{CpuModel-canonical}
 use X86.Config.Quirk.{Quirk}
 use X86.Delivery.FredDelivery.{Regs-fredSsp, setFred}
 use X86.Init.{
-  Bool, Nat, addBits, eqBits, eqNat, false, modNat, mulNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌,
+  Bol, Nat, addBits, eqBits, eqNat, false, modNat, mulNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌,
   ◌&&◌, ◌*◌, ◌+◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌,
 }
 use X86.Insn.System.FarTransfer.{returnCode}
@@ -33,7 +33,7 @@ use X86.State.Fred
 use X86.State.Fred.{StackLevel}
 use X86.State.Interrupt.ControlFault.{farReturn}
 use X86.State.Interrupt.Exception.{controlProtection}
-use X86.State.Mode.{Regs-addressWidth, Regs-shadowActive, Regs-sspTooHigh}
+use X86.State.Mode.{Regs-addressWidth, Regs-shadowActive, Regs-sspToHigh}
 use X86.State.Regs.{Gpr, InterruptShadow, Seg, eqInterruptShadow}
 use X86.State.Segment
 use X86.State.Segment.{Selector, Selector-ofBits, Selector-plus, Selector-toBits, ring0, ring3}
@@ -49,30 +49,30 @@ pub record EventFrame : Type 0 where
 unfoldable pub EventFrame-level : (f : EventFrame) → StackLevel
 EventFrame-level f = Bits.slice f.cs 16 2
 
-unfoldable pub EventFrame-awaitsEndbranch : (f : EventFrame) → Bool
+unfoldable pub EventFrame-awaitsEndbranch : (f : EventFrame) → Bol
 EventFrame-awaitsEndbranch f = Bits.bit f.cs 18
 
-unfoldable pub EventFrame-followsSti : (f : EventFrame) → Bool
+unfoldable pub EventFrame-followsSti : (f : EventFrame) → Bol
 EventFrame-followsSti f = Bits.bit f.ss 16
 
-unfoldable pub EventFrame-endsCall : (f : EventFrame) → Bool
+unfoldable pub EventFrame-endsCall : (f : EventFrame) → Bol
 EventFrame-endsCall f = Bits.bit f.ss 17
 
-unfoldable pub EventFrame-endsNmi : (f : EventFrame) → Bool
+unfoldable pub EventFrame-endsNmi : (f : EventFrame) → Bol
 EventFrame-endsNmi f = Bits.bit f.ss 18
 
 -- Word `i` above the error code.
-unfoldable pub EventFrame-word : (i : Nat) (valid : Bits 64 → Bool) → Sem (Bits 64)
+unfoldable pub EventFrame-word : (i : Nat) (valid : Bits 64 → Bol) → Sem (Bits 64)
 EventFrame-word i valid = do x ← stackWord Size.b64 (8 * i); gpIf (! valid x); pure x
 
-unfoldable pub EventFrame-validFlags : (x : Bits 64) → Bool
+unfoldable pub EventFrame-validFlags : (x : Bits 64) → Bol
 EventFrame-validFlags x =
     Flags-toBits (Flags-ofBits x)
       ||| SystemFlags-toBits (record (SystemFlags-ofBits x) { vm = false })
     == x
 
 -- Each word may be checked before the others are read.
-unfoldable pub EventFrame-read : (rip cs rflags ss : Bits 64 → Bool) → Sem EventFrame
+unfoldable pub EventFrame-read : (rip cs rflags ss : Bits 64 → Bol) → Sem EventFrame
 EventFrame-read rip cs rflags ss = do
   stuckUnless (← quirk Quirk.fredDocumented)
   let flags = EventFrame-word 3 λ x. EventFrame-validFlags x && rflags x
@@ -126,7 +126,7 @@ execErets = do
 unfoldable pub loadUserSegments : (cs ss : Selector) → Sem Unit
 loadUserSegments cs ss = do
   r ← regs
-  let usual : Selector → Bits 13 → Bool =
+  let usual : Selector → Bits 13 → Bol =
       λ s k. Selector-toBits s == Selector-toBits (Selector-plus r.star.user k)
   if usual ss (1 # 13) && (usual cs (0 # 13) || usual cs (2 # 13))
       then do
@@ -151,7 +151,7 @@ execEretu = do
   r ← regs
   jump (Size32Up-wrap (Regs-addressWidth r) f.rip)
   when (Regs-shadowActive r) (setSsp (Table.get r.cet.plSsp ring3))
-  gpIf (Regs-sspTooHigh (← regs))
+  gpIf (Regs-sspToHigh (← regs))
   raiseIf (Regs-shadowActive old && old.ssp != Regs-fredSsp old (0 # 2))
       (controlProtection farReturn)
   setGpr Gpr.rsp (Size32Up-wrap (Regs-addressWidth r) f.rsp)

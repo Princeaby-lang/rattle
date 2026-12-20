@@ -9,9 +9,9 @@ from Rattle.object.types use
     Address, AddressOrStub, FarHigh, FarLow, Near, NearOrStub, WordHigh, WordLow,
     relocation-Field as Field, relocation-Relocation as Relocation, symbol-Symbol as Symbol
 from RattleLemmas.Quantifiers use All
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 
 pub record Code : Type 0 where
@@ -31,7 +31,7 @@ abbrev pub long_distance : (from to : ℕ) → ℕ
 long_distance from to = (to + 2 ^ 64 - from % 2 ^ 64) % 2 ^ 64
 
 -- They are less than 2 GiB apart.
-unfoldable pub is_close : (from to : ℕ) → Bool
+unfoldable pub is_close : (from to : ℕ) → Bol
 is_close from to = ltb ((long_distance from to + (2 ^ 31 - 1)) % 2 ^ 64) (2 ^ 32 - 1)
 
 -- How many bytes the linker may change.
@@ -50,7 +50,7 @@ field_value WordHigh place target = long_distance place (target + 4) / 2 ^ 32
 field_value field place target = distance (place + width field) target
 
 -- It only reaches a target that is close.
-abbrev pub is_near : Field → Bool
+abbrev pub is_near : Field → Bol
 is_near Near = true
 is_near (Address _) = true
 is_near _ = false
@@ -73,11 +73,11 @@ mod _ {Target : Type 0} where
   abbrev pub AreInside : List (Relocation Target) → (size : ℕ) → Type 0
   AreInside relocations size = All (λ r. r.offset + width r.field ≤ size) relocations
 
-  abbrev pub are_inside : List (Relocation Target) → (size : ℕ) → Bool
+  abbrev pub are_inside : List (Relocation Target) → (size : ℕ) → Bol
   are_inside [] size = true
   are_inside (r ∷ rest) size = leb (r.offset + width r.field) size && are_inside rest size
 
-  abbrev pub has_near : List (Relocation Target) → Bool
+  abbrev pub has_near : List (Relocation Target) → Bol
   has_near [] = false
   has_near (r ∷ rest) = is_near r.field || has_near rest
 

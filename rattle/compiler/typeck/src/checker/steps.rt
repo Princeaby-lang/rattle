@@ -96,7 +96,7 @@ pub(crate) struct Waiting<'src> {
 #[derive(Clone, Copy)]
 struct Use {
     /// Whether what follows is unreachable if the part has the type `!`.
-    may_diverge: bool,
+    may_diverge: bol,
     coercion: Option<Ty>,
 }
 
@@ -109,21 +109,21 @@ pub(super) enum Rest<'src> {
     Index(Span, Unsized, Expr),
     FieldBase(Span, Ident<'src>),
     Borrowed(Span, syntax::Access),
-    RawBorrowed { span: Span, is_mutable: bool },
+    RawBorrowed { span: Span, is_mutable: bol },
     Unary(Span, UnaryOp),
     BinaryLeft(Span, BinaryOp, Source<'src>),
     OverloadedRight(Applied),
     PlainRight(Applied),
     LazyLeft {
         span: Span,
-        is_and: bool,
+        is_and: bol,
         right: Source<'src>,
     },
     LazyRight {
         span: Span,
-        is_and: bool,
+        is_and: bol,
         left: Expr,
-        was_unreachable: bool,
+        was_unreachable: bol,
     },
     ComparedLeft(Span, BinaryOp, Source<'src>),
     ComparedRight(Span, BinaryOp, Operand),
@@ -175,9 +175,9 @@ pub(super) enum Rest<'src> {
         block: OpenBlock<'src>,
         source: Let<'src>,
         subject: Matched,
-        was_unreachable: bool,
+        was_unreachable: bol,
     },
-    UnsafeBlock { was_unsafe: bool },
+    UnsafeBlock { was_unsafe: bol },
     FinallyBody(Span, Block<'src>),
     FinallyCleanup(Span, Frame, Expr),
     ConstBlock(Span, Frame),
@@ -199,9 +199,9 @@ pub(super) enum Rest<'src> {
     ArmBody(Arms<'src>, OpenMatch, Pattern, Option<Expr>),
     Tried(Span),
 
-    // Loops and jumps
+    // Lops and jumps
     LabeledBlock(Entered, Join),
-    LoopBody(Entered, Join),
+    LopBody(Entered, Join),
     WhileCondition(Entered, Block<'src>),
     WhileBody(Entered, Expr),
     ForItems(
@@ -384,7 +384,7 @@ impl<'src> Checker<'src> {
         ensures { Builds self.old.cx self.new.cx result }
     {
         let mut step = self.check_next(body, Some(ty));
-        'steps: loop {
+        'steps: lop {
             step = match step {
                 Step::Check => self.start_part(None),
                 Step::CheckAs(expected) => self.start_part(Some(expected)),
@@ -617,12 +617,12 @@ impl<'src> Checker<'src> {
             Rest::LabeledBlock(entered, start) => done(self.after_labeled_block(
                 entered, start, expr,
             )),
-            Rest::LoopBody(entered, start) => done(self.loop_after_body(entered, start, expr)),
+            Rest::LopBody(entered, start) => done(self.lop_after_body(entered, start, expr)),
             Rest::WhileCondition(entered, body) => self.while_after_condition(entered, body, expr),
             Rest::WhileBody(entered, condition) => done(self.while_after_body(
                 entered, condition, expr,
             )),
-            Rest::ForItems(span, label, pattern, body) => self.for_loop(
+            Rest::ForItems(span, label, pattern, body) => self.for_lop(
                 span, label, pattern, body, expr,
             ),
             Rest::ForBody(entered, iterator, next, on_some) => done(self.for_after_body(

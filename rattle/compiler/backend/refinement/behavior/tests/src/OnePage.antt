@@ -8,7 +8,7 @@ from RattleBehavior.Behavior use
     Status, exited, has_aborted, has_returned, is_running, refusals_in
 from RattleBehavior.Budget use
     Resource, Usage, asks, bytes_for, mapped_bytes, new_threads, unmappings, usage, usage_after
-from RattleBehaviorTests.OneCall use main, never_hangs, roomy, success, world_with
+from RattleBehaviorTests.OneCall use main, never_hangs, romy, success, world_with
 from RattleBehaviorTests.Tidy use
     inputs_if, is_tidy, nothing_to_clean, starts_tidy, stays_tidy, world_in
 from RattleDenotation.Operations use
@@ -33,11 +33,11 @@ from RattleMachine.World use World, perform
 from RattleMemory.Memory use Memory, is_clear_of, new_block, pages
 from RattleMemory.Result use Result, done, impossible, undefined
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from native.Bool use eqb, leb, ltb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -53,17 +53,17 @@ mapping_page = op (inl (on_memory (map_pages 4096))) after_map
 abbrev pub reserving : Node (Op ⊕ Call) Value Computation
 reserving = op (inl (reserve for_frame)) λ _. node mapping_page
 
-abbrev size_for : (is_greedy : Bool) → ℕ
+abbrev size_for : (is_greedy : Bol) → ℕ
 size_for is_greedy = cond is_greedy (2 ^ 62) 4096
 
-abbrev next_for : (is_greedy : Bool) → Option Pointer → Computation
+abbrev next_for : (is_greedy : Bol) → Option Pointer → Computation
 next_for false = after_map
 next_for true = elim [ none ↦ node mapping_page | some _ ↦ pure success ]
 
-abbrev first_map : (is_greedy : Bool) → Node (Op ⊕ Call) Value Computation
+abbrev first_map : (is_greedy : Bol) → Node (Op ⊕ Call) Value Computation
 first_map is_greedy = op (inl (on_memory (map_pages (size_for is_greedy)))) (next_for is_greedy)
 
-abbrev pub is_page : (size : ℕ) → Bool
+abbrev pub is_page : (size : ℕ) → Bol
 is_page size = eqb size 4096
 
 -- ## What holds at each step
@@ -73,13 +73,13 @@ IsFresh world =
     (memory : Memory) × (events : List Event) × (is_tidy memory ≡ true)
     × (world_in memory events ≡ world)
 
-abbrev has_mapped : Result (Option Pointer × World) → Bool
+abbrev has_mapped : Result (Option Pointer × World) → Bol
 has_mapped (done (answer, world)) =
     eqb (length world.sleepers) 0 && is_some answer && is_tidy world.memory
 has_mapped impossible = true
 has_mapped undefined = false
 
-always_maps : (is_greedy : Bool) (address : ℕ) (memory : Memory) (events : List Event)
+always_maps : (is_greedy : Bol) (address : ℕ) (memory : Memory) (events : List Event)
     → is_tidy memory ≡ true
     → has_mapped (
         perform x86_64 0
@@ -101,7 +101,7 @@ always_maps is_greedy address memory _ tidy =
           λ beyond. rw (aligned, beyond))
       λ unaligned. rw unaligned
   where
-    by_cases : {Goal : Type 0} (test : Bool) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
+    by_cases : {Goal : Type 0} (test : Bol) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
     by_cases true if_so _ = if_so refl
     by_cases false _ if_not = if_not refl
 
@@ -114,11 +114,11 @@ abbrev AtStage : Thread → World → Type 0
 AtStage (at_node (op (inr invocation) next) callers) world =
     (main ≡ invocation) × ([ pure ] ≡ next ∷ callers) × IsFresh world
 AtStage (at_node (op (inl (reserve for_frame)) next) callers) world =
-    ((is_greedy : Bool) × (first_map is_greedy ≡ root (next tt)))
+    ((is_greedy : Bol) × (first_map is_greedy ≡ rot (next tt)))
     × ([ pure ] ≡ callers)
     × IsFresh world
 AtStage (at_node (op (inl (on_world (plain (map_pages size)))) next) callers) world =
-    (is_greedy : Bool) × (size_for is_greedy ≡ size)
+    (is_greedy : Bol) × (size_for is_greedy ≡ size)
     × (next_for is_greedy ≡ next)
     × ([ pure ] ≡ callers)
     × IsFresh world
@@ -153,17 +153,17 @@ two_left : (state : State) → left_in state ≤ 2
 two_left (running [ thread ] _) = omega (two_at_most thread)
 two_left _ = omega
 
-one_fewer : (is_greedy : Bool) (answer : Option Pointer) (callers : List Caller)
-    → 1 + maps_left (at_node (root (next_for is_greedy answer)) callers)
+one_fewer : (is_greedy : Bol) (answer : Option Pointer) (callers : List Caller)
+    → 1 + maps_left (at_node (rot (next_for is_greedy answer)) callers)
       ≤ cond (is_page (size_for is_greedy)) 1 2
 one_fewer true none callers =
-    subst (λ top. 1 + maps_left (at_node top callers) ≤ 2) (sym (root-node mapping_page)) omega
+    subst (λ top. 1 + maps_left (at_node top callers) ≤ 2) (sym (rot-node mapping_page)) omega
 one_fewer true (some _) callers =
-    subst (λ top. 1 + maps_left (at_node top callers) ≤ 2) (sym (root-node _)) omega
+    subst (λ top. 1 + maps_left (at_node top callers) ≤ 2) (sym (rot-node _)) omega
 one_fewer false none callers =
-    subst (λ top. 1 + maps_left (at_node top callers) ≤ 1) (sym (root-node _)) omega
+    subst (λ top. 1 + maps_left (at_node top callers) ≤ 1) (sym (rot-node _)) omega
 one_fewer false (some _) callers =
-    subst (λ top. 1 + maps_left (at_node top callers) ≤ 1) (sym (root-node _)) omega
+    subst (λ top. 1 + maps_left (at_node top callers) ≤ 1) (sym (rot-node _)) omega
 
 abbrev Invariant : State → (asked : ℕ) → Type 0
 Invariant (running [ thread ] world) asked =
@@ -193,7 +193,7 @@ is_awake : (world : World) (id : ℕ) → length world.sleepers ≡ 0 → is_asl
 is_awake record { sleepers = []; .. } _ _ = refl
 is_awake record { sleepers = _ ∷ _; .. } _ never = absurd grind_qf
 
-mod _ (platform : (name : String) → Option SystemCall) (is_greedy : Bool) where
+mod _ (platform : (name : String) → Option SystemCall) (is_greedy : Bol) where
   abbrev pub one_page : Program
   one_page = record {
     declarations = record {
@@ -210,7 +210,7 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy : Bool) wher
     foreign = λ _ _ _. node (first_map is_greedy);
   }
 
-mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched : Bool) where
+mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched : Bol) where
   abbrev program : Program
   program = one_page platform is_greedy
 
@@ -218,16 +218,16 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
   page_source = record {
     program = program;
     main = main;
-    config = record roomy { inputs = inputs_if is_launched };
+    config = record romy { inputs = inputs_if is_launched };
   }
 
   abbrev asked_by : Thread → ℕ
   asked_by thread = asks page_source.config thread mapped_bytes
 
   mod _ (asked : ℕ) where
-    abbrev AfterAsking : (greedy : Bool) → Result (Option Pointer × World) → Type 0
+    abbrev AfterAsking : (greedy : Bol) → Result (Option Pointer × World) → Type 0
     AfterAsking greedy (done (answer, world)) =
-        Invariant (running [ at_node (root (next_for greedy answer)) [ pure ] ] world)
+        Invariant (running [ at_node (rot (next_for greedy answer)) [ pure ] ] world)
           (asked + bytes_for (size_for greedy))
     AfterAsking _ impossible = Unit
     AfterAsking _ undefined = ⊥
@@ -236,13 +236,13 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
       is_content : (more : ℕ) (world : World)
           → more ≤ 4096
           → eqb (length world.sleepers) 0 && true && is_tidy world.memory ≡ true
-          → Invariant (running [ at_node (root (pure success)) [ pure ] ] world) (asked + more)
+          → Invariant (running [ at_node (rot (pure success)) [ pure ] ] world) (asked + more)
       is_content more world small fine =
           subst (λ top. Invariant (running [ at_node top [ pure ] ] world) (asked + more))
-            (sym (root-node _))
+            (sym (rot-node _))
             (grind_qf only fine, (refl, grind_qf only fine, refl), omega (few, small))
 
-      after_grant : (greedy : Bool) (result : Result (Option Pointer × World))
+      after_grant : (greedy : Bol) (result : Result (Option Pointer × World))
           → has_mapped result ≡ true
           → AfterAsking greedy result
       after_grant true (done (some _, world)) fine = is_content 0 world omega fine
@@ -250,7 +250,7 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
       after_grant _ impossible _ = tt
       after_grant _ _ never = absurd (grind_qf only never)
 
-      after_answer : (greedy : Bool) (choice : Option ℕ) (memory : Memory) (events : List Event)
+      after_answer : (greedy : Bol) (choice : Option ℕ) (memory : Memory) (events : List Event)
           → is_tidy memory ≡ true
           → AfterAsking greedy (
               perform x86_64 0
@@ -264,7 +264,7 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
                 (running [ at_node top [ pure ] ]
                   (world_in memory (events ++ [ map_refused (2 ^ 62) ])))
                 (asked + 0))
-            (sym (root-node mapping_page))
+            (sym (rot-node mapping_page))
             (refl, (false, refl, refl, refl, (memory, _, tidy, refl)), omega few)
       after_answer false none memory events _ =
           subst
@@ -273,7 +273,7 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
                 (running [ at_node top [ pure ] ]
                   (world_in memory (events ++ [ map_refused 4096 ])))
                 (asked + 4096))
-            (sym (root-node _)) (refl, page_counts events, omega few)
+            (sym (rot-node _)) (refl, page_counts events, omega few)
       after_answer greedy (some address) memory events tidy =
           after_grant greedy _ (always_maps greedy address memory events tidy)
 
@@ -284,21 +284,21 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
     after_move world (calls invocation next callers) (awake, stage, few) =
         subst
           (λ it.
-            Invariant (running [ at_node (root (enter program it)) (next ∷ callers) ] world)
+            Invariant (running [ at_node (rot (enter program it)) (next ∷ callers) ] world)
               (asked + 0))
           stage.0
           (subst (λ top. Invariant (running [ at_node top (next ∷ callers) ] world) (asked + 0))
-            (sym (root-node _))
-            (awake, ((is_greedy, sym (root-node (first_map is_greedy))), stage.1, stage.2), omega))
+            (sym (rot-node _))
+            (awake, ((is_greedy, sym (rot-node (first_map is_greedy))), stage.1, stage.2), omega))
     after_move world (reserves for_frame _ callers) (awake, stage, few) =
         subst (λ top. Invariant (running [ at_node top callers ] world) (asked + 0)) stage.0.1
           (awake, (stage.0.0, refl, refl, stage.1, stage.2), omega)
     after_move world (returns value next []) (awake, stage, few) =
         subst
-          (λ (it : Caller). Invariant (running [ at_node (root (it value)) [] ] world) (asked + 0))
+          (λ (it : Caller). Invariant (running [ at_node (rot (it value)) [] ] world) (asked + 0))
           stage.2
           (subst (λ top. Invariant (running [ at_node top [] ] world) (asked + 0))
-            (sym (root-node _)) (awake, (stage.0, stage.1), omega))
+            (sym (rot-node _)) (awake, (stage.0, stage.1), omega))
     after_move _ (returns _ _ (_ ∷ _)) holds = absurd holds.1
     after_move _ _ holds = absurd holds.1
 
@@ -326,9 +326,9 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
         subst (AfterAsking asked greedy)
           ((λ i. perform x86_64 0 (plain (map_pages (same_size i))) choice (same_world i)) ∙ went)
           (after_answer asked few greedy choice memory events tidy) in
-      let same : (at_node (root (next_for greedy answer)) [ pure ], size_for greedy)
-          ≡ (at_node (root (next answer)) callers, size) =
-        λ i. (at_node (root (same_next i answer)) (same_callers i), same_size i) in
+      let same : (at_node (rot (next_for greedy answer)) [ pure ], size_for greedy)
+          ≡ (at_node (rot (next answer)) callers, size) =
+        λ i. (at_node (rot (same_next i answer)) (same_callers i), same_size i) in
       subst (λ (it : Thread × ℕ). Invariant (running [ it.0 ] after) (asked + bytes_for it.1)) same
         holds
   after_own_step asked _ _ (violates (plain (map_pages _)) _ _ choice went)
@@ -474,19 +474,19 @@ mod _ (platform : (name : String) → Option SystemCall) (is_greedy is_launched 
       → Invariant (running [ thread ] world) asked
       → advised_by thread + left_in after ≤ maps_left thread
   spends_own _ _ _ (moves (calls invocation next callers)) _ =
-      two_at_most (at_node (root (enter program invocation)) (next ∷ callers))
+      two_at_most (at_node (rot (enter program invocation)) (next ∷ callers))
   spends_own _ _ _ (moves (reserves _ next callers)) _ =
-      two_at_most (at_node (root (next tt)) callers)
+      two_at_most (at_node (rot (next tt)) callers)
   spends_own _ _ _ (moves (returns value _ [])) (_, stage, _) =
-      subst (λ (it : Caller). 0 + maps_left (at_node (root (it value)) []) ≤ 0) stage.2
-        (subst (λ top. 0 + maps_left (at_node top []) ≤ 0) (sym (root-node _)) omega)
+      subst (λ (it : Caller). 0 + maps_left (at_node (rot (it value)) []) ≤ 0) stage.2
+        (subst (λ top. 0 + maps_left (at_node top []) ≤ 0) (sym (rot-node _)) omega)
   spends_own _ _ _ (moves _) holds = absurd holds.1
   spends_own _ _ world (halts thread _ _) holds = omega (wants_few thread world holds.1)
   spends_own _ _ _ (performs (plain (map_pages size)) next callers _ answer _ _)
         (_, (greedy, same_size, same_next, _, _), _) =
       subst
         (λ (it : Computation × ℕ).
-          1 + maps_left (at_node (root it.0) callers) ≤ cond (is_page it.1) 1 2)
+          1 + maps_left (at_node (rot it.0) callers) ≤ cond (is_page it.1) 1 2)
         (λ i. (same_next i answer, same_size i)) (one_fewer greedy answer callers)
   spends_own _ _ world (violates (plain (map_pages size)) next callers _ _) holds =
       omega (wants_few (at_node (op (inl (on_memory (map_pages size))) next) callers) world holds.1)
@@ -603,7 +603,7 @@ mod _ (platform : (name : String) → Option SystemCall) where
   mapping = at_node mapping_page [ pure ]
 
   abbrev giving_up : Thread
-  giving_up = at_node (root (after_map none)) [ pure ]
+  giving_up = at_node (rot (after_map none)) [ pure ]
 
   abbrev state_at : ℕ → State
   state_at zero = running [ new_thread main ] (world_with [])
@@ -616,20 +616,20 @@ mod _ (platform : (name : String) → Option SystemCall) where
   step_at zero = schedules _ _ 0 _ refl refl (
       moves (
         subst (λ top. ThreadStep (one_page platform false) (new_thread main) (at_node top [ pure ]))
-          (root-node _) (calls main pure [])))
+          (rot-node _) (calls main pure [])))
   step_at (suc zero) = schedules _ _ 0 _ refl refl (
       moves (
         subst
           (λ top.
             ThreadStep (one_page platform false) (at_node reserving [ pure ])
               (at_node top [ pure ]))
-          (root-node mapping_page) (reserves for_frame _ [ pure ])))
+          (rot-node mapping_page) (reserves for_frame _ [ pure ])))
   step_at (suc (suc zero)) = schedules _ _ 0 mapping refl refl (
       performs (plain (map_pages 4096)) after_map [ pure ] none none
         (world_with [ map_refused 4096 ]) refl)
   step_at (suc (suc (suc zero))) = schedules _ _ 0 _ refl refl (
       halts giving_up (aborted heap_overflow)
-        (ap (λ top. ending 0 (at_node top [ pure ])) (root-node _)))
+        (ap (λ top. ending 0 (at_node top [ pure ])) (rot-node _)))
   step_at _ = pauses _
 
   nothing_missed : (time : ℕ) → missed_writes (step_at time) ≡ []

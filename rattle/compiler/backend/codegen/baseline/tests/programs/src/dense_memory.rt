@@ -7,7 +7,7 @@ use crate::dense::Pointer;
 use crate::generator::Generator;
 use crate::scalars::{INTEGERS, width};
 use crate::types::{Type, TypeId};
-use crate::values::{Root, place};
+use crate::values::{Rot, place};
 use mir::Operand::{Constant, Copy};
 use mir::{
     BinaryOp, Format, FunctionRef, IntTy, Intrinsic, List, Mode, Operand, Ordering, Projection,
@@ -29,22 +29,22 @@ impl Generator {
         }
         let position = self.random.below(self.dense.pointers.len() as u32) as usize;
         let (pointer, mut path) = (self.dense.pointers[position], Vec::new());
-        let (start, root, ty) = (
+        let (start, rot, ty) = (
             Copy(pointer.local),
             self.ty(pointer.ty),
             self.part_of(pointer.ty, &mut path),
         );
 
         match self.random.below(12) {
-            0..=2 => self.assign_any(ty, Rvalue::Load(place(start, root, &path))),
+            0..=2 => self.assign_any(ty, Rvalue::Load(place(start, rot, &path))),
             3..=5 => {
                 let value = self.value(ty);
-                self.push(Statement::Store(place(start, root, &path), value));
+                self.push(Statement::Store(place(start, rot, &path), value));
             }
             6 => self.visit_place(
-                Root {
+                Rot {
                     pointer: start,
-                    ty: root,
+                    ty: rot,
                     is_writable: true,
                 },
                 &mut path,
@@ -53,7 +53,7 @@ impl Generator {
             7 | 8 => self.pun(pointer),
             choice => {
                 let address =
-                    self.compute(Ty::NonNull, Rvalue::AddressOf(place(start, root, &path)));
+                    self.compute(Ty::NonNull, Rvalue::AddressOf(place(start, rot, &path)));
                 match self.view(ty) {
                     Type::Scalar(scalar) if choice == 9 && INTEGERS.contains(&scalar) => {
                         self.dense_atomic(address, scalar)
@@ -78,10 +78,10 @@ impl Generator {
                 0 if !self.dense.pointers.is_empty() => {
                     let (pointer, mut path) = (self.random.pick(&self.dense.pointers), Vec::new());
                     if self.part_of(pointer.ty, &mut path) == ty {
-                        let root = self.ty(pointer.ty);
+                        let rot = self.ty(pointer.ty);
                         return Some(self.compute(
                             mir_ty,
-                            Rvalue::Load(place(Copy(pointer.local), root, &path)),
+                            Rvalue::Load(place(Copy(pointer.local), rot, &path)),
                         ));
                     }
                 }

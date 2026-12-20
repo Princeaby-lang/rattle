@@ -39,7 +39,7 @@ impl Names {
     fn visible_member(&self, module: ItemId, name: &str) -> Option<Target> {
         for namespace in NAMESPACES {
             if let Ok(Some((target, visibility))) = self.member(module, name, namespace)
-                && self.can_see(self.root, visibility)
+                && self.can_see(self.rot, visibility)
             {
                 return Some(target);
             }
@@ -50,9 +50,9 @@ impl Names {
     /// Those with shorter paths come first.
     fn visible_modules(&self) -> Vec<Way> {
         let bindings = self.modules_and_macros(0);
-        let (mut ways, mut seen, mut level) = (Vec::new(), HashSet::new(), self.roots());
+        let (mut ways, mut seen, mut level) = (Vec::new(), HashSet::new(), self.rots());
         // `std::lang` is for the compiler, and not for imports.
-        seen.insert(ItemId::root("std").child("lang"));
+        seen.insert(ItemId::rot("std").child("lang"));
 
         while !level.is_empty() {
             let next = self.modules_in(&level, &bindings, &mut seen);
@@ -63,15 +63,15 @@ impl Names {
     }
 
     /// `std` stands for the library's other crates.
-    fn roots(&self) -> Vec<Way> {
+    fn rots(&self) -> Vec<Way> {
         let has_std = self.dependency("std").is_some();
-        let mut roots = vec![(self.root, String::from("crate"))];
+        let mut rots = vec![(self.rot, String::from("crate"))];
         for krate in &self.dependencies {
             if !(has_std && matches!(krate.as_str(), "core" | "alloc")) {
-                roots.push((krate.id(), String::from(krate.as_str())));
+                rots.push((krate.id(), String::from(krate.as_str())));
             }
         }
-        roots
+        rots
     }
 
     fn modules_in(
@@ -85,7 +85,7 @@ impl Names {
             for binding in bindings {
                 if let Target::Module(module) = binding.target
                     && binding.parent == *parent
-                    && self.can_see(self.root, binding.visibility)
+                    && self.can_see(self.rot, binding.visibility)
                     && seen.insert(module)
                 {
                     inner.push((module, format!("{path}::{}", binding.name.as_str())));

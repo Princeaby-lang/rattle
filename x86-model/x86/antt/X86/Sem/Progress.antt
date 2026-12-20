@@ -2,12 +2,12 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Instructions that stop, or finish in several rounds.
 use X86.Config.Choice.Choice.{suspendKeepsRf}
-use X86.Init.{Bool, [], false, true, !◌, if◌then◌else◌, ◌==◌, ◌||◌, ◌∷◌}
+use X86.Init.{Bol, [], false, true, !◌, if◌then◌else◌, ◌==◌, ◌||◌, ◌∷◌}
 use X86.Machine.Prog.{Stop}
 use X86.Machine.Request.{Req}
 use X86.Sem.Registers.{setSystemFlags}
 use X86.Sem.Sem.{
-  Sem, anyBool, anyOf, ask, commit, modifyRegs, persist, pure, regs, shows, startRegs, stop, when,
+  Sem, anyBol, anyOf, ask, commit, modifyRegs, persist, pure, regs, shows, startRegs, stop, when,
   ◌>>=◌, ◌>>◌,
 }
 use X86.State.Mode.{Regs-stepsInstructions, Regs-trapDue, Regs-trapPending}
@@ -43,16 +43,16 @@ restart = do
 unfoldable pub halt : Sem Unit
 halt = do commit; stop Stop.halted
 
-unfoldable pub wait : (masked : Bool) → Sem Unit
+unfoldable pub wait : (masked : Bol) → Sem Unit
 wait masked = do commit; stop (Stop.waiting masked)
 
 -- `m` is skipped if a debug trap is due, and may be skipped if one is perhaps due. When
 -- stepping, `stopsStepped` decides.
-unfoldable pub unlessTrapped : (stopsStepped : Sem Bool) (m : Sem Unit) → Sem Unit
+unfoldable pub unlessTrapped : (stopsStepped : Sem Bol) (m : Sem Unit) → Sem Unit
 unlessTrapped stopsStepped m = do
   r ← regs
   let untouched = if Regs-stepsInstructions r then stopsStepped else pure true
-  when (! Regs-trapDue r) do when (← if Regs-trapPending r then anyBool else untouched) m
+  when (! Regs-trapDue r) do when (← if Regs-trapPending r then anyBol else untouched) m
 
 unfoldable pub setResumeFlag : Sem Unit
 setResumeFlag = setSystemFlags λ f. record f { rf = true }

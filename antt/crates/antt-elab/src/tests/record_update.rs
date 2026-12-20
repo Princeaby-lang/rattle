@@ -120,7 +120,7 @@ fn an_update_is_refused_where_its_literal_is() {
         ),
         (
             "record D : Type 1 where\n  A : Type 0\n  x : A\n\nrecord E : Type 1 where\n  d : D\n\nf : E → E\nf e = record e { d.A = N }",
-            "give the field `d.x` too: its type names `d.A`",
+            "give the field `d.x` to: its type names `d.A`",
         ),
         (
             "record In : Type 0 where\n  w : W\n  open w use *\n\nf : In → In\nf i = record i { c = z }",
@@ -215,7 +215,7 @@ fn an_updated_field_waits_for_its_type() {
     );
 }
 
-/// The old value is bound once under a dotted label too, where the update by hand writes it twice.
+/// The old value is bound once under a dotted label to, where the update by hand writes it twice.
 #[test]
 fn a_nest_of_dotted_updates_computes_each_value_once() {
     let nest = (0..40).fold("x".to_string(), |r, k| {

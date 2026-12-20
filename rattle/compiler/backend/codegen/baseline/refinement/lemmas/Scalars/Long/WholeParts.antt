@@ -16,11 +16,11 @@ from RattleIeee.Convert use to_signed
 from RattleIeee.Float use
     Float, Format, binary32, binary64, down, fin, inf, is_nan, low, nan, prec, up, with_sign
 from RattleIntegers.Integer use negative, pos, ℤ
-from RattleSep.Proofs.Ieee.Nearest use div_same
+from RattleSep.Profs.Ieee.Nearest use div_same
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use pow-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -29,30 +29,30 @@ IsFinite (fin _ _ _) = Unit
 IsFinite _ = ⊥
 
 -- The float is finite, and has this sign and this magnitude once its fraction is dropped.
-abbrev pub HasWhole : Float → (sign : Bool) (whole : ℕ) → Type 0
+abbrev pub HasWhole : Float → (sign : Bol) (whole : ℕ) → Type 0
 HasWhole (fin own m e) sign whole = (own ≡ sign) × (m * up e / down e ≡ whole)
 HasWhole _ _ _ = ⊥
 
-abbrev pub signed_whole : (sign : Bool) (whole : ℕ) → ℤ
+abbrev pub signed_whole : (sign : Bol) (whole : ℕ) → ℤ
 signed_whole sign whole = cond sign (negative whole) (pos whole)
 
-abbrev pub saturated : (bits : ℕ) (sign : Bool) (whole : ℕ) → ℤ
+abbrev pub saturated : (bits : ℕ) (sign : Bol) (whole : ℕ) → ℤ
 saturated bits sign whole =
     cond sign (negative (min whole (2 ^ bits))) (pos (min whole (2 ^ bits - 1)))
 
-pub to_signed_whole : (bits : ℕ) (x : Float) (sign : Bool) (whole : ℕ)
+pub to_signed_whole : (bits : ℕ) (x : Float) (sign : Bol) (whole : ℕ)
     → HasWhole x sign whole
     → (is_nan x ≡ false) × (to_signed bits x ≡ saturated bits sign whole)
 to_signed_whole bits (fin _ _ _) _ _ has = (refl, λ i. saturated bits (has.0 i) (has.1 i))
 to_signed_whole _ _ _ _ never = absurd never
 
-pub not_saturated : (bits : ℕ) (sign : Bool) (whole : ℕ)
+pub not_saturated : (bits : ℕ) (sign : Bol) (whole : ℕ)
     → whole < 2 ^ bits
     → saturated bits sign whole ≡ signed_whole sign whole
 not_saturated _ true _ is_small = ap negative (omega only is_small)
 not_saturated _ false _ is_small = ap pos (omega only is_small)
 
-measured_whole : (c n : ℕ) (sign : Bool) (x : Float)
+measured_whole : (c n : ℕ) (sign : Bol) (x : Float)
     → 0 < c
     → Measures c x n
     → HasWhole (with_sign sign x) sign (n / c)
@@ -63,7 +63,7 @@ measured_whole _ _ _ _ _ never = absurd never
 abbrev unsigned : Format → (word : ℕ) → ℕ
 unsigned f word = word % sign_pattern f
 
-abbrev sign_in : Format → (word : ℕ) → Bool
+abbrev sign_in : Format → (word : ℕ) → Bol
 sign_in f word = leb (sign_pattern f) word
 
 sign_and_rest : (f : Format) (word : ℕ)
@@ -106,7 +106,7 @@ finite_pattern f word is_small is_finite =
               is_finite)))
       λ is_less. is_less
   where
-    is_not_special : (new b sign is_quiet : Bool) (payload : ℕ)
+    is_not_special : (new b sign is_quiet : Bol) (payload : ℕ)
         → ¬ (IsFinite (with_sign new (cond b (inf sign) (nan sign is_quiet payload))))
     is_not_special _ true _ _ _ never = never
     is_not_special _ false _ _ _ never = never
@@ -135,7 +135,7 @@ abbrev pub lowered : Format → (word : ℕ) → ℕ
 lowered format word = word - excess_in format word * 2 ^ fraction_bits format
 
 pub record Lowering (format : Format) (word : ℕ) : Type 0 where
-  pub sign : Bool
+  pub sign : Bol
   pub digits : ℕ
   pub is_small : digits < 2 ^ 63
   pub has_digits : (excess_in format word ≡ 0) ⊎ (0 < digits)

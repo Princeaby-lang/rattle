@@ -94,9 +94,9 @@ from std.Logic use ◌≢◌
 use std.Logic.Iff
 pub mod Basis where
   pub from mathlib.LinearAlgebra.Basis.Defs.Basis use
-      apply_eq_iff, coord_apply, eq_of_apply_eq, equiv_fun, ext_elem_iff, injective,
+      apply_eq_iff, cord_apply, eq_of_apply_eq, equiv_fun, ext_elem_iff, injective,
       linear_combination-repr, of_repr, repr-linear_combination, repr_self, repr_symm_apply
-  unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use constr, coord, map
+  unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use constr, cord, map
 mod Equiv where
   unfoldable pub from mathlib.Algebra.Group.Equiv.Basic.Equiv use neg
   unfoldable pub from mathlib.Logic.Equiv.Defs.Equiv use trans
@@ -195,7 +195,7 @@ mod Subtype where
 mod Unique where
   pub from mathlib.Basic.Unique.Unique use eq_default
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Module.Torsion.Free use smul-eq-zero
 
 pub mod Basis where
@@ -355,16 +355,16 @@ pub mod Basis where
         → ⟦ mk hli hsp ⟧ᵇ ≡ v
     coe-mk hli hsp = simp mk_apply
 
-  pub LinearIndependent-coord {ℓ κ μ} :
+  pub LinearIndependent-cord {ℓ κ μ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄ {R : Type μ}
       ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ ⦃modRM : Module R M⦄ (b : Basis ι R M)
-      → LinearIndependent R (coord b)
-  LinearIndependent-coord {ι} {M} {R} b = LinearIndependent.iff'ₛ.1 λ s f g e j hj.
-      let k : (c : ι → R) → ⟦ ∑∈ s (λ i. c i • coord b i) ⟧ (⟦ b ⟧ᵇ j) ≡ c j = λ c.
+      → LinearIndependent R (cord b)
+  LinearIndependent-cord {ι} {M} {R} b = LinearIndependent.iff'ₛ.1 λ s f g e j hj.
+      let k : (c : ι → R) → ⟦ ∑∈ s (λ i. c i • cord b i) ⟧ (⟦ b ⟧ᵇ j) ≡ c j = λ c.
         let hj' : (j ∈ᵖ s) ≡ ⊤ᵖ = propext (λ _. in_true, λ _. hj) in
         rw (LinearMap.coe-sum, Finset.sum_apply)
           (Finset.sum_congr refl (λ x _.
-              rw (LinearMap.smul_apply, coord_apply {ι = ι} {R = R} {M = M}, repr_self,
+              rw (LinearMap.smul_apply, cord_apply {ι = ι} {R = R} {M = M}, repr_self,
                   Finsupp.single_apply {α = ι} {M = R} ⦃daa' = Classical.prop_decidable _⦄,
                   smul-eq-mul {α = R}, mul-ite {α = R}, mul-one {M = R}, mul-zero {M₀ = R})
                 refl)
@@ -376,36 +376,36 @@ pub mod Basis where
       ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ where
     -- Given a basis, the `i`th element of the dual basis evaluates to 1 on the `i`th element of the
     -- basis.
-    pub mk-coord_apply_eq :
+    pub mk-cord_apply_eq :
         {v : ι → M} {hli : LinearIndependent R v} {hsp : ⊤ ≤ Submodule.span R (Set.range v)} (i : ι)
-        → ⟦ coord (mk hli hsp) i ⟧ (v i) ≡ 𝟙
-    unfolding mk coord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply LinearMap.cod_restrict ◌≤ᵖ◌
-    mk-coord_apply_eq {hli} i =
+        → ⟦ cord (mk hli hsp) i ⟧ (v i) ≡ 𝟙
+    unfolding mk cord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply LinearMap.cod_restrict ◌≤ᵖ◌
+    mk-cord_apply_eq {hli} i =
         rw (LinearIndependent.repr-eq-single hli i _ refl) Finsupp.single-eq_same
 
     -- Given a basis, the `i`th element of the dual basis evaluates to 0 on the `j`th element of the
     -- basis if `j ≢ i`.
-    pub mk-coord_apply_ne :
+    pub mk-cord_apply_ne :
         {v : ι → M} {hli : LinearIndependent R v} {hsp : ⊤ ≤ Submodule.span R (Set.range v)}
         {i j : ι} (h : j ≢ i)
-        → ⟦ coord (mk hli hsp) i ⟧ (v j) ≡ 𝟘
-    unfolding mk coord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply LinearMap.cod_restrict ◌≤ᵖ◌
-    mk-coord_apply_ne {hli} {j} h =
+        → ⟦ cord (mk hli hsp) i ⟧ (v j) ≡ 𝟘
+    unfolding mk cord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply LinearMap.cod_restrict ◌≤ᵖ◌
+    mk-cord_apply_ne {hli} {j} h =
         rw (LinearIndependent.repr-eq-single hli j _ refl) (Finsupp.single-eq_of_ne' h)
 
     -- Given a basis, the `i`th element of the dual basis evaluates to the Kronecker delta on the
     -- `j`th element of the basis.
-    pub mk-coord_apply :
+    pub mk-cord_apply :
         ⦃dι : DecidableEq ι⦄ {v : ι → M} {hli : LinearIndependent R v}
         {hsp : ⊤ ≤ Submodule.span R (Set.range v)} {i j : ι}
-        → ⟦ coord (mk hli hsp) i ⟧ (v j) ≡ (if j ≡ᵖ i then 𝟙 else 𝟘)
-    mk-coord_apply {v} {hli} {hsp} {i} {j} =
+        → ⟦ cord (mk hli hsp) i ⟧ (v j) ≡ (if j ≡ᵖ i then 𝟙 else 𝟘)
+    mk-cord_apply {v} {hli} {hsp} {i} {j} =
         or_elim (eq-or-ne j i)
           (λ h.
             rw (ite-eq_left_of_eq-true 𝟙 𝟘 (propext (λ _. in_true, λ _. in_eq h)))
-              (subst (λ k. ⟦ coord (mk hli hsp) i ⟧ (v k) ≡ 𝟙) (sym h) (mk-coord_apply_eq i)))
+              (subst (λ k. ⟦ cord (mk hli hsp) i ⟧ (v k) ≡ 𝟙) (sym h) (mk-cord_apply_eq i)))
           λ h.
-            mk-coord_apply_ne h
+            mk-cord_apply_ne h
             ∙ sym (
                 ite_congr {x = 𝟙} ⦃dc = Classical.prop_decidable ⊥ᵖ⦄
                   (propext (λ e. absurd (h (out_eq e)), λ e. absurd (out_false e)))
@@ -579,7 +579,7 @@ pub mod Basis where
         {M : Type μ} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
         ⦃domR : IsDomain R⦄ (b : Basis ι R M) {c : R} {x : M}
         → c • x ≡ 𝟘 ↔ c ≡ 𝟘 ∨₁ x ≡ 𝟘
-    smul-eq-zero b = search (is_torsion_free, Root.smul-eq-zero)
+    smul-eq-zero b = search (is_torsion_free, Rot.smul-eq-zero)
 
   pub Basis-singleton_iff {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃rR : Ring R⦄ ⦃domR : IsDomain R⦄
@@ -599,12 +599,12 @@ pub mod Basis where
             };
             map_smul'' = in_all₂ λ _ _. rw (← smul_assoc {α = M} {M = R} {N = R}) in_refl;
           };
-          inv_fun = λ y. Finsupp.single default (Exists.choose (enc (w y)));
+          inv_fun = λ y. Finsupp.single default (Exists.chose (enc (w y)));
           left_inv' = in_all λ f. in_eq (Finsupp.Unique-ext (
                 Injective.unfold (smul_left_Injective R nz) _ _ (
                   simp Finsupp.single-eq_same
-                    (dec (Exists.choose_spec (enc (w (⟦ f ⟧ default • x))))))));
-          right_inv' = in_all λ y. simp Finsupp.single-eq_same (Exists.choose_spec (enc (w y)));
+                    (dec (Exists.chose_spec (enc (w (⟦ f ⟧ default • x))))))));
+          right_inv' = in_all λ y. simp Finsupp.single-eq_same (Exists.chose_spec (enc (w y)));
         }))))
 
 pub from Basis use unique_basis as Basis-unique_basis, empty_unique as Basis-empty_unique
@@ -626,5 +626,5 @@ pub mod Module where
 
 -- ── rulesets
 pub ruleset simps = (Basis.singleton-repr, Basis.self_mem-span-image, Basis.singleton_apply,
-    Basis.coe-singleton, Basis.LinearIndependent-coord, Basis.span_apply, Basis.span-eq,
+    Basis.coe-singleton, Basis.LinearIndependent-cord, Basis.span_apply, Basis.span-eq,
     Basis.mk-repr, Basis.coe-mk, Basis.span-repr-eq-single)

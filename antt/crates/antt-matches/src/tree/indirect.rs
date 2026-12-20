@@ -32,7 +32,7 @@ pub(crate) fn indirect<S: Sem>(
     st: &mut State<S::T>,
     alive: &mut Vec<Alive<S::T>>,
 ) -> Made<S, Option<(Var<S>, At<S>)>> {
-    loop {
+    lop {
         let met = st.label.in_order().into_iter().find(|&slot| {
             st.label.row(slot).own.is_none()
                 && alive.iter().any(|a| a.open_at(slot).next().is_some())

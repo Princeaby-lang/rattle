@@ -41,20 +41,20 @@ from Rattle.simplify.types use
 from Rattle.walk_rules.specs.Lemmas.Gives use Equal
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Within
 from Rattle.walk_theory.specs.Facts use Fact
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Renames use on_operand
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb
 from RattleOwnership.References use MutValue
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 lt_dec : (a b : ℕ) → (a < b) ⊎ (b ≤ a)
-lt_dec a b = elim (Bool-cases (ltb a b)) [
+lt_dec a b = elim (Bol-cases (ltb a b)) [
   | inl e ↦ inl (lt_of_Passes-ltb a b (rw e tt))
   | inr e ↦ let n : ¬ (a < b) = λ h. rw e at (Passes-ltb a b h) in inr (omega n)
 ]
@@ -120,7 +120,7 @@ Value-phi : {b : Label} {h : Reg} {n : ℕ} → Role.Value ≡ Role.Phi b h n �
 Value-phi e =
     true≢false (ap (λ (r : Role). elim r [ Role.Value ↦ true | Role.Phi x h n ↦ false ]) e)
 
-not-true : (b : Bool) → not b ≡ true → b ≡ false
+not-true : (b : Bol) → not b ≡ true → b ≡ false
 not-true true e = absurd (true≢false (sym e))
 not-true false e = refl
 
@@ -129,7 +129,7 @@ phi_wrote :
     (w wm wb ws w' : Walker) (term : Term) (phi : Reg) (src : Operand) (blk : Label) (res : Reg)
     (nth : ℕ) (value : Operand) (k : Known)
     → get_or (roles_of w).of phi.id Role.Value ≡ Role.Phi blk res nth
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc (on_operand (name_of (values_of w).names) src)
         → Has sc value
@@ -328,7 +328,7 @@ walk-tables-phis-write-hold_to_claim-requires known =
     let named = known.renamed_operand-named.result in
     let named_is : named ≡ on_operand (name_of (values_of w₀).names) known.args.src =
       known.renamed_operand-named.ensures.value in
-    let rd₀ : (fs : List Fact) (sc : ℕ → Bool)
+    let rd₀ : (fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w₀
         → Has sc (on_operand (name_of (values_of w₀).names) known.args.src)
         → Has sc known.input_for-given.result
@@ -340,7 +340,7 @@ walk-tables-phis-write-hold_to_claim-requires known =
     let vl : Live (out_of w₀) val = tn.0 in
     bridge.but known.element-w-roles-of.value (
       simp (same_0, same_1, same_2, same_3, same_4)
-        (let rd : (fs : List Fact) (sc : ℕ → Bool)
+        (let rd : (fs : List Fact) (sc : ℕ → Bol)
                 → ToldAt fs sc w₀
                 → Has sc (on_operand (name_of (values_of w₀).names) known.args.src)
                 → Has sc val
@@ -515,7 +515,7 @@ walk-tables-phis-write-returns known =
     let named = known.renamed_operand-named.result in
     let named_is : named ≡ on_operand (name_of (values_of w₀).names) known.args.src =
       known.renamed_operand-named.ensures.value in
-    let rd₀ : (fs : List Fact) (sc : ℕ → Bool)
+    let rd₀ : (fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w₀
         → Has sc (on_operand (name_of (values_of w₀).names) known.args.src)
         → Has sc known.input_for-given.result
@@ -527,7 +527,7 @@ walk-tables-phis-write-returns known =
     let vl : Live (out_of w₀) val = tn.0 in
     bridge.but known.element-w-roles-of.value (
       simp (same_0, same_1, same_2, same_3, same_4)
-        (let rd : (fs : List Fact) (sc : ℕ → Bool)
+        (let rd : (fs : List Fact) (sc : ℕ → Bol)
                 → ToldAt fs sc w₀
                 → Has sc (on_operand (name_of (values_of w₀).names) known.args.src)
                 → Has sc val

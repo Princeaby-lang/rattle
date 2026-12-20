@@ -43,7 +43,7 @@ mod List where
   pub from mathlib.Core.Data.List.Lemmas.List use ext_get, is_empty_iff
   pub from mathlib.Core.Data.List.Perm.List use is_setoid, perm-singleton
   pub from mathlib.Core.Prelude.List use get, length
-  pub from mathlib.Data.List.Defs.List use choose_x
+  pub from mathlib.Data.List.Defs.List use chose_x
 
   pub mod Perm where
     pub from mathlib.Core.Data.List.Perm.List.Perm use length-eq
@@ -212,14 +212,14 @@ pub mod Multiset where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Ω) ⦃dp : DecidablePred p⦄ (l : Multiset α)
       (hp : ∃! λ (a : α). a ∈ᵖ l ∧ᵖ p a) where
-    -- Given a proof `hp` that there exists a unique `a ∈ l` such that `p a`,
-    -- `choose_x p l hp` returns that `a` together with proofs of `a ∈ l` and `p a`.
-    unfoldable pub choose_x : Subtype λ (a : α). a ∈ᵖ l ∧ᵖ p a
+    -- Given a prof `hp` that there exists a unique `a ∈ l` such that `p a`,
+    -- `chose_x p l hp` returns that `a` together with profs of `a ∈ l` and `p a`.
+    unfoldable pub chose_x : Subtype λ (a : α). a ∈ᵖ l ∧ᵖ p a
     unfolding ExistsUniqueᵖ Memᵖ Quotient.mk ◌∈ᵖ◌
-    choose_x =
+    chose_x =
         Quotient.rec_on
           {motive = λ x. ∃! (λ (a : α). a ∈ᵖ x ∧ᵖ p a) → Subtype λ (a : α). a ∈ᵖ x ∧ᵖ p a} l
-          (λ l' e. List.choose_x p l' (in_exists (ExistsUnique.exists e)))
+          (λ l' e. List.chose_x p l' (in_exists (ExistsUnique.exists e)))
           (λ a b _. in_eq (fun_ext λ h. all_eq {x = Quotient.mk (List.is_setoid α) b} h _ _)) hp
       where
         all_eq : {x : Multiset α}
@@ -231,24 +231,24 @@ pub mod Multiset where
                 λ z k. in_eq (out_eq (k ⬝₁ ⬝ u.0 ⬝ u.1) ∙ sym (out_eq (k ⬝₁ ⬝ v.0 ⬝ v.1))) in
             Subtype.ext (out_eq e)
 
-    -- Given a proof `hp` that there exists a unique `a ∈ l` such that `p a`, `choose p l hp`
+    -- Given a prof `hp` that there exists a unique `a ∈ l` such that `p a`, `chose p l hp`
     -- returns that `a`.
-    unfoldable pub choose : α
-    choose = (choose_x).0
+    unfoldable pub chose : α
+    chose = (chose_x).0
 
-    pub choose_spec : choose ∈ l × El (p choose)
-    unfolding choose
-    choose_spec = let q = Subtype.property choose_x in ((out_and q).0, (out_and q).1)
+    pub chose_spec : chose ∈ l × El (p chose)
+    unfolding chose
+    chose_spec = let q = Subtype.property chose_x in ((out_and q).0, (out_and q).1)
 
-    pub choose-mem : choose ∈ l
-    choose-mem = grind Up.Basic.Multiset.choose_spec
+    pub chose-mem : chose ∈ l
+    chose-mem = grind Up.Basic.Multiset.chose_spec
 
-    pub choose_property : El (p choose)
-    choose_property = grind Up.Basic.Multiset.choose_spec
+    pub chose_property : El (p chose)
+    chose_property = grind Up.Basic.Multiset.chose_spec
 
-    pub choose-eq_iff : {a : α} → choose ≡ a ↔ a ∈ l × El (p a)
-    choose-eq_iff = (λ e. subst (λ x. x ∈ l × El (p x)) e choose_spec,
-        λ h. ExistsUnique.unique hp (in_and (choose_spec).0 (choose_spec).1) (in_and h.0 h.1))
+    pub chose-eq_iff : {a : α} → chose ≡ a ↔ a ∈ l × El (p a)
+    chose-eq_iff = (λ e. subst (λ x. x ∈ l × El (p x)) e chose_spec,
+        λ h. ExistsUnique.unique hp (in_and (chose_spec).0 (chose_spec).1) (in_and h.0 h.1))
 
   -- The equivalence between lists and multisets of a subsingleton type.
   unfoldable pub subsingleton_equiv {ℓ} :

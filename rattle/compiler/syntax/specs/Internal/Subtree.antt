@@ -15,9 +15,9 @@ from Rattle.syntax.types use
     End, form-Form as Form, input-Entry as Entry, tree-Node as Node, view-Subtree as SubtreeView,
     view-TreeText as TreeTextView, view-TreeTokens as TreeTokensView, view-tree-Tree as TreeView
 from RattleLemmas.Tests use if◌then◌else◌
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -36,8 +36,8 @@ offset_of (TreeTokensView.Owned _) = 0
 unfoldable pub tree_input : TreeView → Input
 tree_input tree = lay 0 (entries_of tree.tokens) (offset_of tree.tokens) (text_of tree.text)
 
-abbrev pub root_of : TreeView → Tree
-root_of tree = last_tree (trees_of (tree_input tree) tree.nodes)
+abbrev pub rot_of : TreeView → Tree
+rot_of tree = last_tree (trees_of (tree_input tree) tree.nodes)
 
 unfoldable pub node_at : SubtreeView → Node
 node_at it = get_or it.tree.now.nodes it.index no_node
@@ -79,11 +79,11 @@ subtrees first (suc count) = tree_at first ∷ subtrees (sibling first 1) count
 abbrev pub read_as : Form → (sort : Sort) → SubtreeView → Ast sort
 read_as form sort it = reading sort form End [] (children_of it)
 
-abbrev pub is_owned : TreeTextView → Bool
+abbrev pub is_owned : TreeTextView → Bol
 is_owned (TreeTextView.Owned _) = true
 is_owned _ = false
 
-unfoldable pub is_packed : TreeView → Bool
+unfoldable pub is_packed : TreeView → Bol
 is_packed tree =
     are_packed (text_of tree.text) tree.nodes
     && is_laid (entries_of tree.tokens) (offset_of tree.tokens) (text_of tree.text)
@@ -105,14 +105,14 @@ Plays it role = IsPlaced it × (fits (tree_at it) role ≡ true)
 abbrev pub AllPlay : (first : SubtreeView) (count : ℕ) → Role → Type 0
 AllPlay first count role = ArePlaced first count × (all_fit (subtrees first count) role ≡ true)
 
-abbrev pub HasWholeRoot : TreeView → Type 0
-HasWholeRoot tree = IsPacked tree × (0 < length tree.nodes) × (is_whole (root_of tree) ≡ true)
+abbrev pub HasWholeRot : TreeView → Type 0
+HasWholeRot tree = IsPacked tree × (0 < length tree.nodes) × (is_whole (rot_of tree) ≡ true)
 
 abbrev pub IsListOf : TreeView → Sort → Type 0
-IsListOf tree sort = HasWholeRoot tree × (children_fit (root_of tree) (Role.of sort) ≡ true)
+IsListOf tree sort = HasWholeRot tree × (children_fit (rot_of tree) (Role.of sort) ≡ true)
 
--- A handle's invariant. It is opaque, so that a caller's proofs don't search it.
-unfoldable pub can_play : SubtreeView → Role → Bool
+-- A handle's invariant. It is opaque, so that a caller's profs don't search it.
+unfoldable pub can_play : SubtreeView → Role → Bol
 can_play it role =
     is_packed it.tree.now && leb (it.index + 1) (length it.tree.now.nodes) && fits (tree_at it) role
 

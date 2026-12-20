@@ -32,15 +32,15 @@ use X86.Encode.Form.{Form, onlyIf, op}
 use X86.Encode.GeneralField.{tracking}
 use X86.Encode.Operands.{Operands}
 use X86.Init.{List, [], eqBits, ◌#◌, ◌++◌, ◌==◌, ◌∷◌}
-use X86.Syntax.General.{Branch, LoopOp}
-use X86.Syntax.General.Branch.{call, callIndirect, jcc, jmp, jmpIndirect, jmpabs, jrcxz, loop, ret}
-use X86.Syntax.General.LoopOp.{loop, loope, loopne}
+use X86.Syntax.General.{Branch, LopOp}
+use X86.Syntax.General.Branch.{call, callIndirect, jcc, jmp, jmpIndirect, jmpabs, jrcxz, lop, ret}
+use X86.Syntax.General.LopOp.{lop, lope, lopne}
 
 -- On AMD, F3 turns LOOPNE into LOOPE and F2 does the reverse.
-unfoldable pub loops : (x : List Operands) → LoopOp → List Form
-loops x loop = op 0xE2 [] x
-loops x loope = op 0xE1 [] x ++ op 0xE0 [ amd, mandatory pF3 ] x
-loops x loopne = op 0xE0 [] x ++ op 0xE1 [ amd, mandatory pF2 ] x
+unfoldable pub lops : (x : List Operands) → LopOp → List Form
+lops x lop = op 0xE2 [] x
+lops x lope = op 0xE1 [] x ++ op 0xE0 [ amd, mandatory pF3 ] x
+lops x lopne = op 0xE0 [] x ++ op 0xE1 [ amd, mandatory pF2 ] x
 
 unfoldable pub branchForms : Branch → List Form
 branchForms (jcc c sz offset) =
@@ -48,8 +48,8 @@ branchForms (jcc c sz offset) =
     ++ op 0x0F80 [] [ branchOpSize sz, cond c, signedFor (Size16Up-size sz) offset ]
 branchForms (jrcxz asz sz offset) =  -- JRCXZ JCXZ JECXZ
     op 0xE3 [] [ addressSize asz, branchOpSize sz, signedFor b8 offset ]
-branchForms (loop o asz sz offset) =
-    loops [ addressSize asz, branchOpSize sz, signedFor b8 offset ] o
+branchForms (lop o asz sz offset) =
+    lops [ addressSize asz, branchOpSize sz, signedFor b8 offset ] o
 branchForms (jmp sz offset) =
     op 0xEB [] [ branchOpSize sz, signedFor b8 offset ]
     ++ op 0xE9 [] [ branchOpSize sz, signedFor (Size16Up-size sz) offset ]

@@ -31,7 +31,7 @@ from RattleFunction.Processor use Image
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Range, range
 from native.List use get_or
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -46,7 +46,7 @@ filled_in base (first ∷ rest) bytes =
     filled_in base rest (stored 8 (base + first.place) (base + first.target) bytes)
 
 -- The linker's list lies between two addresses, and every place that it names lies above it.
-abbrev pub IsListed : (readable writable : ℕ → Bool) (bytes : ℕ → ℕ) (base end : ℕ)
+abbrev pub IsListed : (readable writable : ℕ → Bol) (bytes : ℕ → ℕ) (base end : ℕ)
     → List Entry
     → (address : ℕ) → Type 0
 IsListed _ _ _ _ end [] address = address ≡ end
@@ -62,7 +62,7 @@ abbrev pub load_address : Linked → ℕ
 load_address linked = linked.address (Symbols.Marker Markers.LoadAddress)
 
 abbrev pub HasEntries :
-    Linked → (readable writable : ℕ → Bool) (bytes : ℕ → ℕ) → List Entry → Type 0
+    Linked → (readable writable : ℕ → Bol) (bytes : ℕ → ℕ) → List Entry → Type 0
 HasEntries linked readable writable bytes entries =
     IsListed readable writable bytes (load_address linked)
       (linked.address (Symbols.Marker PointersEnd)) entries
@@ -183,7 +183,7 @@ HoldsSettings address it bytes =
     × (load 8 (address + 8) bytes ≡ it.table_size)
     × (load 8 (address + 16) bytes ≡ it.stack_size)
 
-pub word_passes : {allows : ℕ → Bool} {start : ℕ}
+pub word_passes : {allows : ℕ → Bol} {start : ℕ}
     → AllPass allows (range start 112)
     → (address : ℕ) → (start ≤ address) × (address ≤ start + 104)
     → AllPass allows (range address 8)
@@ -242,7 +242,7 @@ pub record HasEntered (site : Site) (main : Symbol) (Fills : Fragment) (stack : 
   pub has_bytes : s.bytes ≡ wanted
 
 pub runs_start :
-    (site : Site) (main : Symbol) (Fills : Fragment) (readable writable : ℕ → Bool) (s : Core)
+    (site : Site) (main : Symbol) (Fills : Fragment) (readable writable : ℕ → Bol) (s : Core)
     (entries : List Entry) (stack : Stack)
     → let linked = site.at.image in
       HasEntries linked readable writable s.bytes entries
@@ -285,7 +285,7 @@ mod _ (site : Site) (main : Symbol) (Fills : Fragment) (reserve : ℕ) where
     pub keeps : kept_in s ≡ kept
     pub has_bytes : s.bytes ≡ wanted
 
-  pub records_settings : (failed : Label) (writable : ℕ → Bool) (s : Core) (space : Space)
+  pub records_settings : (failed : Label) (writable : ℕ → Bol) (s : Core) (space : Space)
       → AllPass writable (range (settings_address site.at.image) 112)
       → (settings_address site.at.image + 128 ≡ space.start) × (s.register R12 ≡ space.stack_size)
       → Performs
@@ -314,7 +314,7 @@ mod _ (site : Site) (main : Symbol) (Fills : Fragment) (reserve : ℕ) where
 
 abbrev pub MainEnds : Image → Goal
 MainEnds image pc s =
-    (scratch : ℕ → Bool) → CallsLinux image scratch [ 231, s.register Rax ] (λ _ _ _. Unit) pc s
+    (scratch : ℕ → Bol) → CallsLinux image scratch [ 231, s.register Rax ] (λ _ _ _. Unit) pc s
 
 main_ends : (site : Site) {from to : ℕ}
     → (Is (Mov Rdi (Reg Rax)) ▹ Calls 231) site.at from to
@@ -328,7 +328,7 @@ main_ends site code _ _ = goes_on site.has_code code.first tt tt λ _.
 
 pub calls_main : (site : Site) (main : Symbol) {from to : ℕ}
     → CallsMain main site.at from to
-    → (readable writable : ℕ → Bool) (s : Core) (stack : Stack) → IsOnStack site.at.image stack s
+    → (readable writable : ℕ → Bol) (s : Core) (stack : Stack) → IsOnStack site.at.image stack s
     → AllPass writable (range (stack.top - 8) 8)
     → Runs site.image readable writable
         (IsFirstCall site.at.image stack (site.at.image.address main) (MainEnds site.image))
@@ -337,15 +337,15 @@ calls_main site main code readable writable s stack inside may_write =
     let linked = site.at.image in
     let entry = linked.address main in
     let is_low = symbol_is_low linked main in
-    let has_room : 8 ≤ s.register Rsp = omega only (inside.1, inside.4) in
+    let has_rom : 8 ≤ s.register Rsp = omega only (inside.1, inside.4) in
     elim code.first [
       | from_near (_, is, target) ↦
-          goes_on site.has_code is (rw target is_low, has_room) (rw inside.1 may_write)
+          goes_on site.has_code is (rw target is_low, has_rom) (rw inside.1 may_write)
             λ _.
               rw target (stops (is_first_call s is inside λ last _. main_ends site code.rest last))
       | from_far far ↦
           let (_, is, stub) = far.leaves in
-          goes_on site.has_code is (rw stub (starts_low far.goes_on.first), has_room)
+          goes_on site.has_code is (rw stub (starts_low far.goes_on.first), has_rom)
             (rw inside.1 may_write)
             λ _. rw stub (
               loads_far (record { site = site; readable = readable; writable = writable; Then = _ })

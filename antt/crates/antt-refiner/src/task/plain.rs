@@ -8,24 +8,24 @@ use antt_values::{Cx, Lenv, Machine, Node, Scope, Tm, Val, View};
 
 /// Whether the type is data with no statement in it: a universe; a record of such, or a function into such; a data type with no index and
 /// no path, with two constructors or a field, all of whose fields are recursive or such.
-/// Its head is computed; its parts are taken at sight, and what lies too deep counts as data.
-pub fn is_plainly_data(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+/// Its head is computed; its parts are taken at sight, and what lies to deep counts as data.
+pub fn is_plainly_data(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     let ty = m.former(ty);
     at_sight(m, cx, ty, &mut 64)
 }
 
 /// Whether it is, or is a sum or a variable, or a record or a type of one constructor of which a field is, at any depth; or a function into such.
-pub fn holds_data(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+pub fn holds_data(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     in_a_part(m, cx, ty, false, &mut 64)
 }
 
-/// The same, where these count too: a type that is stuck and not sealed, a path between types, a type with indices, paths or recursion.
-pub fn may_hold_data(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+/// The same, where these count to: a type that is stuck and not sealed, a path between types, a type with indices, paths or recursion.
+pub fn may_hold_data(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     in_a_part(m, cx, ty, true, &mut 64)
 }
 
 fn under_its_arguments(m: &mut Machine, mut cx: Cx, mut ty: Val) -> (Cx, Val) {
-    loop {
+    lop {
         ty = m.former(ty);
         let View::Pi(..) = m.view(ty) else {
             return (cx, ty);
@@ -38,14 +38,14 @@ fn under_its_arguments(m: &mut Machine, mut cx: Cx, mut ty: Val) -> (Cx, Val) {
 }
 
 /// Whether it is a universe; a record or a data type of which a field is, at any depth; or a function into such, or a path in such.
-pub fn holds_types(m: &mut Machine, cx: Cx, ty: Val, left: &mut u32) -> bool {
+pub fn holds_types(m: &mut Machine, cx: Cx, ty: Val, left: &mut u32) -> bol {
     m.meter.probe();
     let (mut cx, ty) = under_its_arguments(m, cx, ty);
     let Some(less) = left.checked_sub(1) else {
         return true;
     };
     *left = less;
-    let mut any = |m: &mut Machine, mut at: Scope, tele: &[Tm], own: &dyn Fn(usize) -> bool| {
+    let mut any = |m: &mut Machine, mut at: Scope, tele: &[Tm], own: &dyn Fn(usize) -> bol| {
         let mut cx = cx;
         tele.iter().enumerate().any(|(k, &field)| {
             let field = m.eval_in(at, field);
@@ -78,7 +78,7 @@ pub fn holds_types(m: &mut Machine, cx: Cx, ty: Val, left: &mut u32) -> bool {
     }
 }
 
-fn in_a_part(m: &mut Machine, cx: Cx, ty: Val, wide: bool, left: &mut u32) -> bool {
+fn in_a_part(m: &mut Machine, cx: Cx, ty: Val, wide: bol, left: &mut u32) -> bol {
     m.meter.probe();
     let (mut cx, ty) = under_its_arguments(m, cx, ty);
     let (mut at, fields) = match (m.record_fields(ty), m.view(ty)) {
@@ -117,7 +117,7 @@ fn in_a_part(m: &mut Machine, cx: Cx, ty: Val, wide: bool, left: &mut u32) -> bo
 }
 
 /// `is_plainly_data`, as far as it shows without running a match.
-fn at_sight(m: &mut Machine, mut cx: Cx, ty: Val, left: &mut u32) -> bool {
+fn at_sight(m: &mut Machine, mut cx: Cx, ty: Val, left: &mut u32) -> bol {
     m.meter.probe();
     let mut ty = m.open(ty);
     while let View::Call(d, ..) = m.view(ty) {
@@ -148,7 +148,7 @@ fn at_sight(m: &mut Machine, mut cx: Cx, ty: Val, left: &mut u32) -> bool {
     };
     *left = less;
     let mut each =
-        |m: &mut Machine, mut at: Scope, tele: &[Tm], recursive: &dyn Fn(usize) -> bool| {
+        |m: &mut Machine, mut at: Scope, tele: &[Tm], recursive: &dyn Fn(usize) -> bol| {
             let mut cx = cx;
             tele.iter().enumerate().all(|(k, &field)| {
                 let field = m.eval_in(at, field);
@@ -167,7 +167,7 @@ fn at_sight(m: &mut Machine, mut cx: Cx, ty: Val, left: &mut u32) -> bool {
         View::Pi(_, cod) => {
             let dom = m.pi_dom(ty);
             let dom = m.force(dom);
-            if matches!(m.view(dom), View::CofSort | View::ProofSort(_)) {
+            if matches!(m.view(dom), View::CofSort | View::ProfSort(_)) {
                 return false;
             }
             let x;
@@ -194,17 +194,17 @@ fn at_sight(m: &mut Machine, mut cx: Cx, ty: Val, left: &mut u32) -> bool {
 }
 
 /// Whether it shows that it has one element at most: a path with both ends in a set, an empty type, or records of and functions into such.
-pub fn is_plainly_a_statement(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+pub fn is_plainly_a_statement(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     of_level(m, cx, ty, (false, false, false), &mut 64)
 }
 
 /// `is_plainly_a_statement`, as far as it shows without running a match.
-pub fn is_a_statement_at_sight(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+pub fn is_a_statement_at_sight(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     of_level(m, cx, ty, (false, true, false), &mut 64)
 }
 
 /// The same with no path and no family: η makes its elements equal.
-pub fn has_one_element_at_sight(m: &mut Machine, cx: Cx, ty: Val) -> bool {
+pub fn has_one_element_at_sight(m: &mut Machine, cx: Cx, ty: Val) -> bol {
     of_level(m, cx, ty, (false, true, true), &mut 64)
 }
 
@@ -213,9 +213,9 @@ fn of_level(
     m: &mut Machine,
     mut cx: Cx,
     ty: Val,
-    (set, at_sight, by_eta): (bool, bool, bool),
+    (set, at_sight, by_eta): (bol, bol, bol),
     left: &mut u32,
-) -> bool {
+) -> bol {
     m.meter.probe();
     let Some(less) = left.checked_sub(1) else {
         return false;
@@ -238,7 +238,7 @@ fn of_level(
             of_level(m, cx, ty, (set, at_sight, by_eta), left)
         };
     }
-    let mut each = |m: &mut Machine, (mut at, set), tele: &[Tm], own: &dyn Fn(usize) -> bool| {
+    let mut each = |m: &mut Machine, (mut at, set), tele: &[Tm], own: &dyn Fn(usize) -> bol| {
         let mut cx = cx;
         tele.iter().enumerate().all(|(k, &field)| {
             let field = m.eval_in(at, field);
@@ -306,7 +306,7 @@ fn of_level(
 }
 
 /// At some place they have other constructors.
-fn are_apart(terms: &Terms, these: &[Tm], those: &[Tm]) -> bool {
+fn are_apart(terms: &Terms, these: &[Tm], those: &[Tm]) -> bol {
     let mut work = Vec::from_iter(these.iter().zip(those));
     while let Some((&a, &b)) = work.pop() {
         match (terms.node(a), terms.node(b)) {
@@ -322,7 +322,7 @@ fn are_apart(terms: &Terms, these: &[Tm], those: &[Tm]) -> bool {
 }
 
 /// The variable stands in them under constructors alone.
-fn tells(terms: &Terms, all: &[Tm], x: u32) -> bool {
+fn tells(terms: &Terms, all: &[Tm], x: u32) -> bol {
     let mut work = all.to_vec();
     while let Some(t) = work.pop() {
         match terms.node(t) {

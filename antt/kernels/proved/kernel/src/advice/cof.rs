@@ -34,11 +34,11 @@ pub type Rows = Vec<[u32; 2]>;
 
 pub struct Symbol {
     number: u32,
-    /// what it entails, itself too
+    /// what it entails, itself to
     below: Box<[[u32; 2]]>,
 }
 
-/// The symbols of a session, by id. All its doors share one.
+/// The symbols of a session, by id. All its dors share one.
 pub type Symbols = Arc<RwLock<Map<u64, Arc<Symbol>>>>;
 
 /// A set that is closed under the order.
@@ -63,12 +63,12 @@ pub struct State {
     sets: Vec<Set>,
     names: Map<Vec<u32>, u64>,
     /// whether a seal is open in a set
-    open: Map<(u64, u64), bool>,
+    open: Map<(u64, u64), bol>,
     /// a bit for each symbol, all zero outside `keep_greatest`
     span: Vec<u32>,
 }
 
-fn in_rows(rows: &[[u32; 2]], q: u32) -> bool {
+fn in_rows(rows: &[[u32; 2]], q: u32) -> bol {
     rows.binary_search_by_key(&(q / 32), |row| row[0])
         .is_ok_and(|at| rows[at][1] >> (q % 32) & 1 == 1)
 }
@@ -153,7 +153,7 @@ impl State {
             .or_insert_with(|| shared().unwrap_or_else(|| stop(Stop::No(EXPECTED_COFIBRATION))))
     }
 
-    fn has(&mut self, set: u64, id: u64) -> bool {
+    fn has(&mut self, set: u64, id: u64) -> bol {
         if set <= ALL {
             return set == ALL;
         }
@@ -189,13 +189,13 @@ pub fn install(a: &mut Advice, id: u64, mut below: Rows) {
 }
 
 /// The shape rule of a seal's face.
-pub fn is_seal(face: T) -> bool {
+pub fn is_seal(face: T) -> bol {
     conjunction(face).is_some()
 }
 
 /// Whether the seal with this face, a text, is open.
 #[inline]
-pub fn opens(a: &mut Advice, cx: T, face: T) -> bool {
+pub fn opens(a: &mut Advice, cx: T, face: T) -> bol {
     let set = set_of(cx);
     match tag(face) {
         SYM => a.cof.has(set, aux(face)),
@@ -215,7 +215,7 @@ pub fn opens(a: &mut Advice, cx: T, face: T) -> bool {
     }
 }
 
-pub fn has(a: &mut Advice, cx: T, id: u64) -> bool {
+pub fn has(a: &mut Advice, cx: T, id: u64) -> bol {
     a.cof.has(set_of(cx), id)
 }
 
@@ -257,13 +257,13 @@ pub fn assume(a: &mut Advice, cx: T, phi: T) -> u64 {
 }
 
 #[inline(always)]
-pub fn has_atoms(marks: u8) -> bool {
+pub fn has_atoms(marks: u8) -> bol {
     marks & ATOMS != 0
 }
 
 /// Its truth is not worth a row. An atom costs a search of `cx`.
 #[inline(always)]
-pub fn is_small(a: &mut Advice, cx: T, phi: T) -> bool {
+pub fn is_small(a: &mut Advice, cx: T, phi: T) -> bol {
     let atoms =
         || std::iter::successors(Some(cx), |&c| (tag(c) == CAND).then(|| kid(c, 0))).count() as u64;
     tick(
@@ -278,13 +278,13 @@ pub fn is_small(a: &mut Advice, cx: T, phi: T) -> bool {
 }
 
 /// In the order 0, 1, then the variables by name.
-pub fn is_later(r: T, s: T) -> bool {
+pub fn is_later(r: T, s: T) -> bol {
     let rank = |r| (tag(r) == FVAR, tag(r), aux(r));
     rank(r) > rank(s)
 }
 
 /// Of a conjunction: atoms are assumed before a disjunction is split.
-pub fn right_first(phi: T) -> bool {
+pub fn right_first(phi: T) -> bol {
     let rank = |t| (former(t) == CAND, former(t) == COR);
     rank(kid(phi, 1)) < rank(kid(phi, 0))
 }

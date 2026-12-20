@@ -48,17 +48,17 @@ impl Reached {
         })
     }
 
-    /// `has_read` says that the reader took every statement, so that only its limits can have
+    /// `has_read` says that the reader tok every statement, so that only its limits can have
     /// stopped it.
-    pub fn cause(self, has_read: bool) -> Cause {
+    pub fn cause(self, has_read: bol) -> Cause {
         let reason = match self {
             Reached::Header => "it is generic, resumes or names an open type",
-            Reached::Locals | Reached::Statement(_) if has_read => "it is too large to read",
+            Reached::Locals | Reached::Statement(_) if has_read => "it is to large to read",
             Reached::Locals => "a variable's type is over 1 MiB, or has no layout",
             Reached::Statement(kind) => unsupported(kind),
-            Reached::Promoting => "it is too large to build again",
+            Reached::Promoting => "it is to large to build again",
             Reached::Allocating => "it misses a limit on liveness or on its frame",
-            Reached::Encoding => "its code is too large",
+            Reached::Encoding => "its code is to large",
         };
         Cause {
             pass: "the flat backend",
@@ -69,7 +69,7 @@ impl Reached {
 
 fn kind_of(rvalue: &Rvalue<'_>) -> Kind {
     match rvalue {
-        Rvalue::Unary(..) | Rvalue::Binary(..) | Rvalue::MulAdd(..) | Rvalue::ChooseBits(..) =>
+        Rvalue::Unary(..) | Rvalue::Binary(..) | Rvalue::MulAdd(..) | Rvalue::ChoseBits(..) =>
             Kind::Operator,
         Rvalue::Cast(..)
         | Rvalue::TruncatingCast(..)
@@ -99,7 +99,7 @@ fn unsupported(kind: Kind) -> &'static str {
         Kind::Operator => "it has no code for one of its operators",
         Kind::Cast => "it has no code for one of its casts",
         Kind::Aggregate => "it has no code for a use of a struct or an enum",
-        Kind::Variant => "it reads tags with gaps too often, or has no code for such a read",
+        Kind::Variant => "it reads tags with gaps to often, or has no code for such a read",
         Kind::Memory => "it has no code for one of its loads or stores",
         Kind::Witness => "it has no code for a use of a witness or of a type's size",
         Kind::Pointer => "it has no code for a pointer to an item",
@@ -107,7 +107,7 @@ fn unsupported(kind: Kind) -> &'static str {
         Kind::Vector => "it has no code for one of its operations on vectors",
         Kind::Bulk => "it has no code for an operation on a run of memory",
         Kind::Call => "it has no code for one of its calls",
-        Kind::Storage => "it has no room for a variable's storage",
+        Kind::Storage => "it has no rom for a variable's storage",
         Kind::Control => "it has no code for one of its tests or returns",
     }
 }

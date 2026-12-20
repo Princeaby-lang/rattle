@@ -15,18 +15,18 @@ from RattleMemory.Memory use Memory, MemoryChoice, ThreadId, perform_memory
 from RattleMemory.Result use Result, done, impossible, require, undefined, ◌>>=◌
 from RattleThreads.Buffers use assigned
 from RattleThreads.Build use Build, Region
-from RattleThreads.Proofs.Landing.Laws use lands_recorded, lands_reshaped, record_keeps_missed
-from RattleThreads.Proofs.Landing.Ledger use covers
-from RattleThreads.Proofs.Sharing.Blocks use block_at
-from RattleThreads.Proofs.Sharing.Effect use others_stay
-from RattleThreads.Proofs.Sharing.Invariant use Core, Global, Others, ledger_of, writes_to
-from RattleThreads.Proofs.Sharing.Space use both_true
-from RattleThreads.Proofs.Sharing.Sync use
+from RattleThreads.Profs.Landing.Laws use lands_recorded, lands_reshaped, record_keeps_missed
+from RattleThreads.Profs.Landing.Ledger use covers
+from RattleThreads.Profs.Sharing.Blocks use block_at
+from RattleThreads.Profs.Sharing.Effect use others_stay
+from RattleThreads.Profs.Sharing.Invariant use Core, Global, Others, ledger_of, writes_to
+from RattleThreads.Profs.Sharing.Space use both_true
+from RattleThreads.Profs.Sharing.Sync use
     assigned_cases, assigned_elsewhere, assigned_here, quiet_effect
-from RattleThreads.Proofs.SharingLaws use Local
-from native.Bool use eqb
+from RattleThreads.Profs.SharingLaws use Local
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -36,14 +36,14 @@ pub done_injective : {A : Type 0} {a b : A} → ◌≡◌ {A = Result A} (done a
 done_injective {A} {a} same =
     ap (λ (it : Result A). elim it as (λ _. A) [ done value ↦ value | _ ↦ a ]) same
 
-pub either_true : (a b : Bool) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub either_true : (a b : Bol) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either_true true _ _ = inl refl
 either_true false _ second = inr second
 
-pub or_first : (a b : Bool) → a ≡ true → a || b ≡ true
+pub or_first : (a b : Bol) → a ≡ true → a || b ≡ true
 or_first _ b first = ap (λ it. it || b) first
 
-pub or_second : (a b : Bool) → b ≡ true → a || b ≡ true
+pub or_second : (a b : Bol) → b ≡ true → a || b ≡ true
 or_second true _ _ = refl
 or_second false _ second = second
 
@@ -65,7 +65,7 @@ noted_or_undefined _ none before = inl (before, refl, refl)
 noted_or_undefined id (some new) before =
     by_races (sees_conflicts (before.views id) new 0 before.accesses) _
   where
-    by_races : (test : Bool) (changed : History)
+    by_races : (test : Bol) (changed : History)
         → let result : Result History = require test >>= λ _. done changed in
           ((after : History) × (result ≡ done after) × (result ≡ done after)) ⊎ (result ≡ undefined)
     by_races true changed = inl (changed, refl, refl)

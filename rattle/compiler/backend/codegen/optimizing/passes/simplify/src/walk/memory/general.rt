@@ -19,7 +19,7 @@ use machine::Width;
 use mid::{Addr, BinOp, INSTS, Inst, Operand, REGS, Reg, Test, ThreeOp};
 use mid_func::operand::{reg, same};
 
-fn is_tested(test: Test, r: Reg) -> bool {
+fn is_tested(test: Test, r: Reg) -> bol {
     match test {
         Test::Float { lhs, rhs, .. } => lhs.id == r.id || rhs.id == r.id,
         Test::Int { .. } => false,
@@ -28,7 +28,7 @@ fn is_tested(test: Test, r: Reg) -> bool {
 
 /// Whether the instruction wants the word in a vector register. One that takes many words is taken
 /// to want it.
-fn reads_in_place(inst: Inst, r: Reg) -> bool {
+fn reads_in_place(inst: Inst, r: Reg) -> bol {
     match inst {
         Inst::Lanes { lhs, rhs, .. } => same(lhs, reg(r)) || same(rhs, reg(r)),
         Inst::FloatBin { lhs, rhs, .. } => lhs.id == r.id || rhs.id == r.id,
@@ -63,7 +63,7 @@ struct Parts {
 }
 
 impl Parts {
-    fn has(&self, a: Operand) -> bool {
+    fn has(&self, a: Operand) -> bol {
         for k in 0..self.len {
             if same(a, reg(self.regs[k % PARTS])) {
                 return true;
@@ -97,7 +97,7 @@ impl Parts {
 /// Whether a row of the block moves `dst` to a general register, no row wants it where it is, and
 /// no part of it goes back, as a lane of floats does. The block's end and later blocks are not
 /// searched.
-fn leaves(w: &Walk, dst: Reg) -> bool
+fn leaves(w: &Walk, dst: Reg) -> bol
     requires { WalkOk w.now }
 {
     let insts = w.f.blocks[w.block.id as usize].insts;
@@ -130,7 +130,7 @@ fn leaves(w: &Walk, dst: Reg) -> bool
 
 /// Whether the load is to go to a general register. A word that a vector register holds stays
 /// there.
-pub fn is_wanted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bool
+pub fn is_wanted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     let key = key_of(w.version.nth, Class::Float, width, at);

@@ -37,7 +37,7 @@ from Rattle.specializer_rules.specs.Decoded use
     Addresses, AreFor, AreKeys, AreRead, CopiesLeaf, Extends, Finds, Given, GivesValue, IsAt,
     IsFound, IsStep, NamesReached, Point, ReadsPlace, Runs, arm_count
 from Rattle.specializer_rules.specs.Decoding use
-    Assigned, Assigns, HasAll, IsSource, IsTypeTerm, is_assigned, place_reads, root_of
+    Assigned, Assigns, HasAll, IsSource, IsTypeTerm, is_assigned, place_reads, rot_of
 from Rattle.specializer_rules.specs.Existing use AllExist, StillExist
 from Rattle.specializer_rules.specs.Finished use IsScalar, operands_in
 from Rattle.specializer_rules.specs.Following use Side
@@ -50,27 +50,27 @@ from RattleDenotation.Denotation use Flow
 from RattleDenotation.Expressions use Locals
 from RattleLanguage.Options use all, is_some
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Types use Concrete, Declarations, lookup
+from RattleLanguage.Types use Concrete, Declarations, lokup
 from RattleLanguage.Value use Callee
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleMirOptimizer.Sleeping use body_keeps_to
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use slice
 from RattleSpecializer.Leaves use rvalue_parts, target_of
 from RattleSpecializer.Meaning use AreAmong, Each
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, some, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub marked : List Bool → Assigned
+abbrev pub marked : List Bol → Assigned
 marked marks index = get_or marks index false
 
-abbrev pub is_callee : Kind → Bool
+abbrev pub is_callee : Kind → Bol
 is_callee Kind.Function = true
 is_callee Kind.Method = true
 is_callee _ = false
@@ -162,7 +162,7 @@ mod _ (b : Builder) (d : Decoder) where
   pub record IsOrderly (declarations : Declarations) (first_site : ℕ) : Type 0 where
     pub sound : IsSound declarations b
     pub dated : IsDated b
-    pub floor : IsAfterRow b b.floor
+    pub flor : IsAfterRow b b.flor
     pub first_list : b.first_list ≤ length b.store.lists
     pub are_open :
         (target : ℕ) → IsIn target d.targets → IsOpenAt (state_of b).out target × (target < 2 ^ 32)
@@ -174,16 +174,16 @@ mod _ (b : Builder) (d : Decoder) where
     pub removable : (it : Instruction) → IsIn it b.out → IsRemovable it
     pub callees :
         d.is_closed ≡ true → (term : ℕ) → IsIn term d.mentioned → IsFunction (graph_of b.terms) term
-    pub sites : (index position loops : ℕ)
+    pub sites : (index position lops : ℕ)
         → first_site ≤ index
-        → get_elem? d.sites index ≡ some (position, loops)
+        → get_elem? d.sites index ≡ some (position, lops)
         → (term : ℕ) × (get_elem? d.mentioned position ≡ some term)
           × (d.is_supported ≡ true → HasKind (graph_of b.terms) term λ kind. is_callee kind ≡ true)
     pub started : first_site ≤ length d.sites
     pub covered : (position term : ℕ)
         → get_elem? d.mentioned position ≡ some term
-        → ((index : ℕ) × (loops : ℕ) × (first_site ≤ index)
-            × (get_elem? d.sites index ≡ some (position, loops)))
+        → ((index : ℕ) × (lops : ℕ) × (first_site ≤ index)
+            × (get_elem? d.sites index ≡ some (position, lops)))
           ⊎ ((d.is_closed ≡ false) × IsIn term b.terms.own)
 
   -- What the terms mean to the old side, and what later tests find.
@@ -205,7 +205,7 @@ mod _ (b : Builder) (d : Decoder) where
     pub own : (index term : ℕ)
         → get_elem? b.terms.own index ≡ some term
         → (value : Concrete) × (world.frame.reading.value term ≡ some value)
-          × (lookup source.context.environment index ≡ some value)
+          × (lokup source.context.environment index ≡ some value)
     pub types : (index term : ℕ)
         → get_elem? b.terms.own index ≡ some term
         → marked d.is_type index ≡ true
@@ -257,7 +257,7 @@ pub record Step (Q R : Type 0) (old new : Builder) (earlier later : Decoder) (P 
             → P scene source watched (state_of old) (state_of new))
 
 -- An address and its type, as far as a place has been read.
-pub record IsPointed (b : Builder) (d : Decoder) (folds : Bool) (it : ℕ × ℕ) : Type 0 where
+pub record IsPointed (b : Builder) (d : Decoder) (folds : Bol) (it : ℕ × ℕ) : Type 0 where
   pub fair : IsFairBase b d it.0
   pub fits : IsFit b d it.1
   pub valued : IsValued b d it.1
@@ -307,7 +307,7 @@ GivesIfAny e ty result scene source _ old new =
     → HasTypeAt old target ty
     → GivesValue scene source old new (Mir.assign target e) value
 
-abbrev pub has_row : Mir.Rvalue → Bool
+abbrev pub has_row : Mir.Rvalue → Bol
 has_row (Mir.intrinsic Mir.addr _) = true
 has_row (Mir.intrinsic Mir.with_addr _) = true
 has_row e = not (is_some (rvalue_parts e))
@@ -349,23 +349,23 @@ pub record AddsArms (old new : Store) (all : Mir.Arms) : Type 0 where
       → StoreBegins (tables_of new) later
       → AreKeys later (length old.arms) all
 
-pub record CanCopy (b : Builder) (body : Mir.Body) (ty : ℕ) (is_pure : Bool) : Type 0 where
+pub record CanCopy (b : Builder) (body : Mir.Body) (ty : ℕ) (is_pure : Bol) : Type 0 where
   pub leaf : Mir.Statement
   pub starts : StartsWith body leaf
   pub is_leaf : IsLeaf leaf
   pub removable : is_pure ≡ true → is_removable leaf ≡ true
   pub typed : HasTypeAt (state_of b) (target_of leaf) ty
 
-abbrev pub IsResolved : Declarations → Graph → (is_closed : Bool) (term value : ℕ) → Type 0
+abbrev pub IsResolved : Declarations → Graph → (is_closed : Bol) (term value : ℕ) → Type 0
 IsResolved declarations graph true term value =
     (Evaluates declarations graph 0 term value × KeepsSort graph term value) × IsGiven graph value
 IsResolved _ _ false term value = value ≡ term
 
-abbrev pub is_copied : Mir.Statement → Bool
+abbrev pub is_copied : Mir.Statement → Bol
 is_copied (Mir.call _ name _) = is_unknown name
 is_copied _ = true
 
-abbrev pub IsFirstLeaf : Mir.Body → Mir.Statement → (target : ℕ) (is_pure : Bool) → Type 0
+abbrev pub IsFirstLeaf : Mir.Body → Mir.Statement → (target : ℕ) (is_pure : Bol) → Type 0
 IsFirstLeaf body leaf target is_pure =
     StartsWith body leaf
     × IsLeaf leaf
@@ -373,7 +373,7 @@ IsFirstLeaf body leaf target is_pure =
     × (is_pure ≡ true → is_removable leaf ≡ true)
     × (is_copied leaf ≡ true)
 
-abbrev pub ReadsMentioned : List Mir.Operand → (late : Bool) (start : ℕ) → Claim
+abbrev pub ReadsMentioned : List Mir.Operand → (late : Bol) (start : ℕ) → Claim
 ReadsMentioned operands late start scene source watched old new =
     (point : Point scene.Index) (sure : Assigned)
     → IsAt scene source old point
@@ -383,7 +383,7 @@ ReadsMentioned operands late start scene source watched old new =
     → Finds scene source old new point λ _ facts.
       AreFor facts (slice scene.world.frame.store.lists start (length operands)) operands
 
-pub record ListsMentioned (old new : Builder) (earlier later : Decoder) (are_terms : Bool)
+pub record ListsMentioned (old new : Builder) (earlier later : Decoder) (are_terms : Bol)
     (mentioned : List Ty) : Type 0 where
   pub terms : List ℕ
   pub are_own :
@@ -444,10 +444,10 @@ KeepsSites b generics old new =
     → Reads declarations (graph_of b.terms) generics b.terms.own
     → IsBefore old.sites new.sites
 
-abbrev pub KeepsTo : (may_sleep : Bool) → Mir.Statement → Type 0
+abbrev pub KeepsTo : (may_sleep : Bol) → Mir.Statement → Type 0
 KeepsTo may_sleep leaf = IsLeaf leaf → body_keeps_to may_sleep (Mir.seq leaf Mir.skip) ≡ true
 
-abbrev pub IsSafe : (marks : List Bool) (parameter_count : ℕ) → Mir.Body → Type 0
+abbrev pub IsSafe : (marks : List Bol) (parameter_count : ℕ) → Mir.Body → Type 0
 IsSafe marks parameter_count body =
     (watched : Assigned) × (after : Assigned) × AreAmong (marked marks) watched
     × Assigns watched [] (λ x. ltb x parameter_count) body after
@@ -468,7 +468,7 @@ abbrev pub IsNamed : Scene → Graph → (term : ℕ) → Type 0
 IsNamed scene graph term = scene.world.frame.reading.is_open ≡ false → term < length graph
 
 abbrev pub TakesStep :
-    Projection → (from : ℕ × ℕ) (folds : Bool) (to : ℕ × ℕ) (earlier later : Graph) → Claim
+    Projection → (from : ℕ × ℕ) (folds : Bol) (to : ℕ × ℕ) (earlier later : Graph) → Claim
 TakesStep step from folds to earlier later scene source _ old new =
     IsNamed scene earlier from.1
     → (base : Mir.Place)
@@ -493,7 +493,7 @@ NamesPart step ty earlier later scene source _ old new =
         → NamesReached scene.world.frame (instruction_of (record step { ty = ty }))
           × IsNamed scene later ty)
 
-abbrev pub PushesStep : Instruction → (folds : Bool) (to : ℕ × ℕ) (earlier later : Graph) → Claim
+abbrev pub PushesStep : Instruction → (folds : Bol) (to : ℕ × ℕ) (earlier later : Graph) → Claim
 PushesStep step folds to earlier later scene source _ old new =
     IsNamed scene earlier step.c
     → (base place : Mir.Place) (point : Point scene.Index) → IsAt scene source old point
@@ -508,9 +508,9 @@ PushesStep step folds to earlier later scene source _ old new =
             × AreRead scene source point (place_reads place)
           → Names scene old new point.ready (Given scene source rest point.P target to.0) to.0)
 
-abbrev pub ReadsWholePlace : Mir.Place → (folds : Bool) (to : ℕ × ℕ) → Graph → Claim
+abbrev pub ReadsWholePlace : Mir.Place → (folds : Bol) (to : ℕ × ℕ) → Graph → Claim
 ReadsWholePlace place folds to graph scene source _ old new =
-    (scene.mark ≤ length old.trail → is_some (type_layout source.context (root_of place)) ≡ true)
+    (scene.mark ≤ length old.trail → is_some (type_layout source.context (rot_of place)) ≡ true)
     × (folds ≡ true → ReadsPlace scene source old new place to.0 to.1 (IsNamed scene graph to.1))
     × (folds ≡ false
         → (target : ℕ) → target < length old.variables
@@ -523,7 +523,7 @@ CopiesFirst body ty result scene source watched old new =
     → HasTypeAt old (target_of s) ty
     → CopiesLeaf scene source old new watched s result
 
--- ## What the look-ups need
+-- ## What the lok-ups need
 
 pub record CanExtend (b : Builder) : Type 0 where
   pub whole : IsWhole b
@@ -581,7 +581,7 @@ pub record IsStepOf (b : Builder) (step : Instruction) : Type 0 where
   pub flags : step.flags ≡ flags_of (op_of step.op)
   pub operands : AllExist (state_of b) (operands_in (tables_of b.store) (instruction_of step))
 
-abbrev pub names_places : Decoder → Bool
+abbrev pub names_places : Decoder → Bol
 names_places d = d.is_closed && d.is_supported
 
 abbrev pub NamedBefore : (old new : Decoder) → Type 0

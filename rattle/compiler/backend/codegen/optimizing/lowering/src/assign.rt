@@ -54,7 +54,7 @@ where
     match rvalue {
         Rvalue::Operand(operand)
         | Rvalue::BitCast(_, _, operand)
-        | Rvalue::ChooseBits(_, operand) => copy(pass, local, operand),
+        | Rvalue::ChoseBits(_, operand) => copy(pass, local, operand),
         Rvalue::Unary(op, ty, operand) => unary(pass, local, op, ty, operand),
         Rvalue::Binary(op, ty, left, right) => binary(pass, local, op, ty, left, right),
 
@@ -263,7 +263,7 @@ where
         × IsSized pass.old operand
     }
     ensures value {
-        (ty : Ty) (signed : Bool)
+        (ty : Ty) (signed : Bol)
         → IsKindOf pass.old.layouts.now ty (Scalar.Long signed)
         → LowersStatement pass.old pass.new
             (Mir.assign local (Mir.unary (unary_op_of op) (ty_of ty) (operand_of operand)))
@@ -390,7 +390,7 @@ fn long_binary<level l>(
     pass: &mut Lowering<'_>,
     local: Local,
     op: BinaryOp,
-    signed: bool,
+    signed: bol,
     left: Operand,
     right: Operand,
 )
@@ -457,7 +457,7 @@ where
         Scalar::Float(format) => {
             return cast_to_float(pass, local, as_number(source), format, operand);
         }
-        Scalar::Bool => return pass.out.declined = Some(Declined::IllTyped),
+        Scalar::Bol => return pass.out.declined = Some(Declined::IllTyped),
         Scalar::Long(_) => unreachable!(),
     };
 
@@ -532,7 +532,7 @@ where
         × Knows pass.old (named_by operand)
         × IsSized pass.old operand
     }
-    requires given { ¬ (from ≡ Scalar.Bool) }
+    requires given { ¬ (from ≡ Scalar.Bol) }
     ensures value {
         (source target : Ty) (kind : Scalar)
         → ¬ (mode ≡ Mode.AnyNan)
@@ -550,7 +550,7 @@ where
 
 fn lengthen(out: &mut Builder, mode: Mode, from: Scalar, to: Scalar, value: Long) -> Long
     requires exist { HasLong out.old value }
-    requires given { ¬ (from ≡ Scalar.Bool) }
+    requires given { ¬ (from ≡ Scalar.Bol) }
     ensures value {
         Scalars.can_lengthen mode from to ≡ true
         → GivesHalves out.old out.new result λ regs. Scalars.lengthen from to (halves_in regs value)
@@ -575,7 +575,7 @@ fn lengthen(out: &mut Builder, mode: Mode, from: Scalar, to: Scalar, value: Long
         ),
         (_, Scalar::Int(int), _) => long::widen(out, int, value.low),
         (_, Scalar::Long(_), _) => value,
-        (_, Scalar::Bool, _) => unreachable!(),
+        (_, Scalar::Bol, _) => unreachable!(),
     }
 }
 
@@ -630,7 +630,7 @@ pub(crate) fn scalar_unary(out: &mut Builder, op: UnaryOp, scalar: Scalar, value
     ensures exists { Makes out.old out.new result }
 {
     match scalar {
-        Scalar::Bool => integer::bool_not(out, value),
+        Scalar::Bol => integer::bol_not(out, value),
         Scalar::Int(int) => integer::integer_unary(out, op, int, value),
         Scalar::Float(format) => float::float_unary(out, op, format, value),
         Scalar::Long(_) => unreachable!(),
@@ -657,7 +657,7 @@ pub(crate) fn scalar_binary(
     ensures exists { Makes out.old out.new result }
 {
     match scalar {
-        Scalar::Bool => integer::bool_binary(out, op, left, right),
+        Scalar::Bol => integer::bol_binary(out, op, left, right),
         Scalar::Int(int) => integer::integer_binary(out, op, int, left, right),
         Scalar::Float(format) => float::float_binary(out, op, format, left, right),
         Scalar::Long(_) => unreachable!(),
@@ -675,7 +675,7 @@ pub(crate) fn cast_to_int(out: &mut Builder, mode: Mode, from: Scalar, to: Int, 
     ensures exists { Makes out.old out.new result }
 {
     match from {
-        Scalar::Bool => cast::bool_to_int(out, mode, to, value),
+        Scalar::Bol => cast::bol_to_int(out, mode, to, value),
         Scalar::Int(int) => cast::int_to_int(out, mode, int, to, value),
         Scalar::Float(format) if mode == Mode::Saturating => cast::saturate_float(
             out, format, to, value,
@@ -685,7 +685,7 @@ pub(crate) fn cast_to_int(out: &mut Builder, mode: Mode, from: Scalar, to: Int, 
     }
 }
 
-fn is_long(scalar: Scalar) -> bool
+fn is_long(scalar: Scalar) -> bol
     ensures { result ≡ Scalars.is_long scalar }
 {
     matches!(scalar, Scalar::Long(_))
@@ -695,7 +695,7 @@ pub(crate) fn as_number(scalar: Scalar) -> Scalar
     ensures { result ≡ Scalars.as_number scalar }
 {
     match scalar {
-        Scalar::Bool => Scalar::Int(U8),
+        Scalar::Bol => Scalar::Int(U8),
         other => other,
     }
 }

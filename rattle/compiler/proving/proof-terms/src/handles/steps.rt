@@ -52,7 +52,7 @@ impl<'a> Step<'a> {
     }
 }
 
-/// It leaves out what no proof reads.
+/// It leaves out what no prof reads.
 #[derive(Drop)]
 pub(crate) enum Rule<'a> {
     Read(&'a [Atoms]),
@@ -61,7 +61,7 @@ pub(crate) enum Rule<'a> {
     Borrow {
         local: Option<LocalLifetime>,
         lifetimes: &'a [Atoms],
-        is_like_move: bool,
+        is_like_move: bol,
     },
     Compute(&'a [Atoms]),
     Call(&'a [Atoms], &'a [Atoms]),
@@ -72,7 +72,7 @@ pub(crate) enum Rule<'a> {
     Prove,
     /// A branch, a switch or a block, with the join at its end if control gets there.
     Fork(Option<Join<'a>>),
-    Loop(Join<'a>),
+    Lop(Join<'a>),
     Await(&'a [Atoms]),
     Cancel,
     Arm,
@@ -121,7 +121,7 @@ impl<'a> Rule<'a> {
             derivation::Rule::Branch(end) => Rule::fork(of, end)?,
             derivation::Rule::Switch(end) => Rule::fork(of, end)?,
             derivation::Rule::Block(end) => Rule::fork(of, end)?,
-            derivation::Rule::Loop(head, _) => Rule::Loop(Join::new(of, head)?),
+            derivation::Rule::Lop(head, _) => Rule::Lop(Join::new(of, head)?),
             derivation::Rule::Await(_, lifetimes) => Rule::Await(lifetimes.as_slice()),
             derivation::Rule::Cancel => Rule::Cancel,
             derivation::Rule::Arm(_) => Rule::Arm,
@@ -159,7 +159,7 @@ impl<'a> Rule<'a> {
     pub(crate) fn join(&self) -> Option<&Join<'a>> {
         match self {
             Rule::Fork(Some(end)) => Some(end),
-            Rule::Loop(head) => Some(head),
+            Rule::Lop(head) => Some(head),
             _ => None,
         }
     }
@@ -169,7 +169,7 @@ impl<'a> Rule<'a> {
 pub(crate) struct Part<'a> {
     pub(crate) variable: Variable<'a>,
     pub(crate) place: Place<'a>,
-    pub(crate) is_elements: bool,
+    pub(crate) is_elements: bol,
 }
 
 impl<'a> Part<'a> {
@@ -209,11 +209,11 @@ impl<'a> Join<'a> {
         self.join.alive()
     }
 
-    pub(crate) fn has(&self, variable: Variable<'a>) -> bool {
+    pub(crate) fn has(&self, variable: Variable<'a>) -> bol {
         self.join.has(variable.get())
     }
 
-    pub(crate) fn has_value(&self, variable: Variable<'a>) -> bool {
+    pub(crate) fn has_value(&self, variable: Variable<'a>) -> bol {
         self.join.has_value(variable.get())
     }
 

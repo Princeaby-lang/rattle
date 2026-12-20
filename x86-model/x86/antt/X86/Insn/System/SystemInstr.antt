@@ -18,7 +18,7 @@ use X86.Config.Feature.{cacheCounters, hypervisor, northbridgeCounters, perfctrC
 use X86.Config.Quirk.{CpuModel-hasQuirk}
 use X86.Config.Quirk.Quirk.{amdRegisters, failedRdrandUndefined}
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, min, none, some, true, !◌,
+  Bol, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, min, none, some, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+◌, ◌==◌, ◌>>>◌, ◌||◌,
 }
 use X86.Insn.General.SegmentInstr.{RegMem16-write, RegMem16-writeSelector}
@@ -38,7 +38,7 @@ use X86.Sem.Access.{fence, load, locateLinear, serialize}
 use X86.Sem.Fault.{gp, gpIf, mayGpIf, requireCpl0, requireTsc, ud, udIf, udIn8086Mode}
 use X86.Sem.Registers.{gpr, setGpr, setOnlyFlag}
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, askPlatform, cpu, maybe, modifyRegs, onFault, pure, quirk, raise, regs,
+  Sem, anyBits, anyBol, askPlatform, cpu, maybe, modifyRegs, onFault, pure, quirk, raise, regs,
   showsIf, undefinedResult, unlessShown, void, when, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Cr0-toBits, Flag}
@@ -57,7 +57,7 @@ use X86.Syntax.System.SystemInstr.{
 }
 
 -- Six core counters, four northbridge, six cache, then the other northbridge ones. APM 3 RDPMC.
-unfoldable pub CpuModel-hasAmdCounter : (c : CpuModel) (i : Nat) → Bool
+unfoldable pub CpuModel-hasAmdCounter : (c : CpuModel) (i : Nat) → Bol
 CpuModel-hasAmdCounter c i =
     if i <ᵇ 6 then i <ᵇ 4 || CpuModel-has c perfctrCore
     else if i <ᵇ 16 then CpuModel-has c (if i <ᵇ 10 then northbridgeCounters else cacheCounters)
@@ -67,7 +67,7 @@ unfoldable pub readTsc : Sem Unit
 readTsc = do writeEdxEax (← TscMsr.read TscMsr.tsc)
 
 -- For user code the MSR that lists Intel's metrics is not consulted.
-unfoldable pub listsMetrics : (index : Bits 32) → Sem Bool
+unfoldable pub listsMetrics : (index : Bits 32) → Sem Bol
 listsMetrics index = do
   if index != 0x20000000 # 32 || Regs-inUserMode (← regs)
       then pure false
@@ -132,7 +132,7 @@ userMsrIndex index = do udIf (! Regs.userMsrsEnabled (← regs)); RegImm-read in
 
 -- The bitmap has one bit for reading each of the first 4000H registers, then one for writing.
 -- A fault on the bitmap may become #GP, since the register may be checked first.
-unfoldable pub grantedMsr : (index : Bits 64) (writes : Bool) → Sem (Bits 32)
+unfoldable pub grantedMsr : (index : Bits 64) (writes : Bol) → Sem (Bits 32)
 grantedMsr index writes = do
   gpIf (index >>> 14 != 0 # 64)
   r ← regs
@@ -146,7 +146,7 @@ grantedMsr index writes = do
   gpIf (! Bits.bit (← load 8 loc) (Bits.field index 0 3))
   pure (Bits.zext 32 index)
 
-unfoldable pub userMsr : (index : RegImm b64) (writes : Bool) → Sem (Bits 32)
+unfoldable pub userMsr : (index : RegImm b64) (writes : Bol) → Sem (Bits 32)
 userMsr index writes = do grantedMsr (← userMsrIndex index) writes
 
 unfoldable pub requireUserWritable : (index : Bits 32) → Sem Unit
@@ -182,7 +182,7 @@ run rdpru = do
       CpuModel-reports c Feature.rdpru
       && Bits.ult ((CpuModel-addressLeaf c).edx >>> 16) (← readGpr b32 rcx)
   writeEdxEax (← if beyond then pure (0 # 64) else anyBits 64)
-  whenShown rdpruSetsFlags do setOnlyFlag Flag.cf (← anyBool)
+  whenShown rdpruSetsFlags do setOnlyFlag Flag.cf (← anyBol)
 run rdpkru = do
   udIf (! (← regs).cr4.pke)
   gpIf ((← readGpr b32 rcx) != 0 # 32)

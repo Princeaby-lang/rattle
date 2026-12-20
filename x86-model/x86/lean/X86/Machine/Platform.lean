@@ -5,7 +5,7 @@ module
 public import X86.Machine.Processor
 
 /-! State outside processors and memory: model-specific registers (MSRs), which processors may
-share, a clock per processor, and interrupt messages and TLB shootdowns on their way. Port input and
+share, a clock per processor, and interrupt messages and TLB shotdowns on their way. Port input and
 output are left open for devices. -/
 
 @[expose] public section
@@ -18,14 +18,14 @@ inductive MsrOwner (n : Nat)
   | socket (k : Nat)
   deriving DecidableEq, Hashable
 
-structure PendingShootdown (n : Nat) where
+structure PendingShotdown (n : Nat) where
   (issuer target : Fin n)
   request : TlbFlush
   /-- Only stale pages are left to drop. -/
-  expired : Bool
+  expired : Bol
 
-/-- What lets the shootdown pass the buffered stores of processor `i`. -/
-def PendingShootdown.passing {n : Nat} (x : PendingShootdown n) (i : Fin n) : Choice :=
+/-- What lets the shotdown pass the buffered stores of processor `i`. -/
+def PendingShotdown.passing {n : Nat} (x : PendingShotdown n) (i : Fin n) : Choice :=
   if i == x.issuer then .invlpgbPassesIssuer else .invlpgbPassesTarget
 
 structure Platform (n : Nat) where
@@ -33,7 +33,7 @@ structure Platform (n : Nat) where
   time : Table (Fin n) Nat
   /-- Signals on their way, with their targets, oldest first. -/
   inFlight : List (Fin n × ApicSignal)
-  shootdowns : List (PendingShootdown n)
+  shotdowns : List (PendingShotdown n)
 
 namespace Platform
 variable {n : Nat} (cfg : Config n) (s : Platform n)
@@ -61,16 +61,16 @@ def post (signals : List (Fin n × ApicSignal)) : Platform n :=
 
 /-- Whether `m` may reach processor `i` ahead of the signals sent `before` it. INIT may always
 pass a startup signal. -/
-def mayArrive (before : List (Fin n × ApicSignal)) (i : Fin n) (m : ApicSignal) : Bool :=
-  cfg.profile.allows .startupUnordered || !m.boots ||
-    before.all fun x => x.1 != i || (m == .init && x.2.boots)
+def mayArrive (before : List (Fin n × ApicSignal)) (i : Fin n) (m : ApicSignal) : Bol :=
+  cfg.profile.allows .startupUnordered || !m.bots ||
+    before.all fun x => x.1 != i || (m == .init && x.2.bots)
 
-def startShootdown (i : Fin n) (f : TlbFlush) : Platform n :=
+def startShotdown (i : Fin n) (f : TlbFlush) : Platform n :=
   { s with
-    shootdowns := s.shootdowns ++ (List.finRange n).map fun j =>
+    shotdowns := s.shotdowns ++ (List.finRange n).map fun j =>
       { issuer := i, target := j, request := f, expired := false } }
 
-def shootdownPending (i : Fin n) : Bool := s.shootdowns.any (·.issuer == i)
+def shotdownPending (i : Fin n) : Bol := s.shotdowns.any (·.issuer == i)
 
 def tick (i : Fin n) : Platform n := { s with time := s.time.set i (s.time.get i + 1) }
 

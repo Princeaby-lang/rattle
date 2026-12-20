@@ -17,7 +17,7 @@ use crate::headers::RESULT;
 use crate::{Definitions, Diagnostic, Error};
 use base::{ItemId, Span};
 use parallel::{Cut, cheap_cuts};
-use pool::Pool;
+use pol::Pol;
 use reach::{Reach, narrower, written};
 use syntax::{AnyNode, Form, Nonterminal, Reader, Step};
 use types::{Head, Item, ItemKind, Origin, Parameter, Part, Table, Ty, Visibility};
@@ -27,14 +27,14 @@ use walk::Seen;
 type Mention = (ItemId, Visibility);
 
 /// Whether an item is wrong if it is as reachable as it is visible.
-pub(super) fn any_in_doubt(pool: &Pool, definitions: &Definitions, places: &[Place<'_>]) -> bool {
-    let found = pool.map(&cheap_cuts(pool, places.len()), |cut| {
+pub(super) fn any_in_doubt(pol: &Pol, definitions: &Definitions, places: &[Place<'_>]) -> bol {
+    let found = pol.map(&cheap_cuts(pol, places.len()), |cut| {
         any_in_doubt_among(definitions, places, *cut)
     });
     found.contains(&true)
 }
 
-fn any_in_doubt_among(definitions: &Definitions, places: &[Place<'_>], cut: Cut) -> bool {
+fn any_in_doubt_among(definitions: &Definitions, places: &[Place<'_>], cut: Cut) -> bol {
     let reach = Reach::as_written();
     for index in cut.start()..cut.end().min(places.len()) {
         if hidden_at(definitions, &reach, &places[index]).is_some() {
@@ -45,7 +45,7 @@ fn any_in_doubt_among(definitions: &Definitions, places: &[Place<'_>], cut: Cut)
 }
 
 /// The same for an item that isn't among the definitions yet.
-pub(crate) fn is_in_doubt(definitions: &Definitions, item: &Item, home: Home) -> bool {
+pub(crate) fn is_in_doubt(definitions: &Definitions, item: &Item, home: Home) -> bol {
     first_hidden(
         definitions,
         &Reach::as_written(),
@@ -154,7 +154,7 @@ fn reach_of_members(definitions: &Definitions, reach: &Reach, owner: ItemId) -> 
 }
 
 /// Whether an `impl Trait` has this impl only for the sake of a subtrait, which may be a sealed one.
-fn is_implied(definitions: &Definitions, item: &Item) -> bool {
+fn is_implied(definitions: &Definitions, item: &Item) -> bol {
     let items = definitions.items();
     let (Some(function), Some(trait_id)) = (returner(item), items.implemented_by(item.id())) else {
         return false;
@@ -336,7 +336,7 @@ fn find_name(reader: &mut Reader<'_, '_>, name: &str) -> Option<Span> {
     None
 }
 
-fn is_bare_field(node: AnyNode<'_>) -> bool {
+fn is_bare_field(node: AnyNode<'_>) -> bol {
     node.form() == Form::Field
         && matches!(node.children().get(1), Some(it) if it.form() == Form::Absent)
 }

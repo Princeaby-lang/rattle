@@ -27,7 +27,7 @@ from RattleFunction.Operations use
 from RattleFunction.Processor use overflow, panic, program_in
 from RattleFunction.Simulation use
     Reaches, State, aborts, assumes, by_instruction, by_memory, by_step, faults, panics
-from RattleInstances.Thread use ThreadStep, chooses, reserves
+from RattleInstances.Thread use ThreadStep, choses, reserves
 from RattleLanguage.Bytes use range
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp
 from RattleLanguage.Syntax use AbortKind, stack_overflow, table_overflow, user_abort
@@ -37,9 +37,9 @@ from RattleMachine.World use plain_access
 from RattleMemory.Memory use Memory, MemoryChoice
 from RattleMemory.Result use done, impossible
 from RattleTrees.Node use ω
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use some
@@ -209,7 +209,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) (w : World
   pass_reserves (past_table next callers later) =
       take_step _ (reserves for_tables next callers) (forget_step (pass_reserves later))
   pass_reserves (past_choice next callers later) =
-      take_step _ (chooses ω next callers 0) (forget_step (pass_reserves later))
+      take_step _ (choses ω next callers 0) (forget_step (pass_reserves later))
 
 -- ## Instructions
 
@@ -459,13 +459,13 @@ mod _ {at : Placement} {runner : Runner at.image} {goal : Goal runner} {w : Worl
         → ((junk : ℕ)
             → From (after_an_instruction goal) w target (push to (set_register Rax junk s)))
         → From goal w from s
-    run_call (from_near (offset, code, lands)) is_low has_room is_allowed rest =
-        run_counted code (subst⁻¹ IsUserAddress lands is_low, has_room) is_allowed
+    run_call (from_near (offset, code, lands)) is_low has_rom is_allowed rest =
+        run_counted code (subst⁻¹ IsUserAddress lands is_low, has_rom) is_allowed
           λ _ _.
             same_address (sym lands) (same_core (ap (push to) (set_register-own Rax s)) (rest _))
-    run_call (from_far far) is_low has_room is_allowed rest =
+    run_call (from_far far) is_low has_rom is_allowed rest =
         let (_, code, lands) = far.leaves in
-        run_counted code (subst⁻¹ IsUserAddress lands (starts_low far.goes_on.first), has_room)
+        run_counted code (subst⁻¹ IsUserAddress lands (starts_low far.goes_on.first), has_rom)
           is_allowed
           λ _ _. same_address (sym lands) (
             forget_instruction (

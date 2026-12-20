@@ -39,7 +39,7 @@ int main(int count, char **arguments) {
     CHECK(count >= 5);
     char *task = arguments[1], **files = arguments + 3;
     int level = atoi(arguments[2]);
-    bool is_compressing = !strstr(task, "decompress"), is_zlib = strstr(task, "zlib");
+    bol is_compressing = !strstr(task, "decompress"), is_zlib = strstr(task, "zlib");
 
     // Only a fresh process, which has one file, leaves the output's pages for the call to touch.
     byte *input = aligned_alloc(64, ROOM), *output = aligned_alloc(64, ROOM);

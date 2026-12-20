@@ -8,18 +8,18 @@ from RattleIeee.Float use Format, binary32, binary64
 from RattleLanguage.Bytes use Bytes, Range, digits, from_list, in_range, number_bytes, overwrite
 from RattleLanguage.Floats use float_size, is_pattern, some_nan
 from RattleLanguage.Layout.Scalars use
-    Layout, bool_layout, is_byte, maybe_uninit_layout, no_niche, pattern_bytes, pointer_layout,
+    Layout, bol_layout, is_byte, maybe_uninit_layout, no_niche, pattern_bytes, pointer_layout,
     scalar_layout
 from RattleLanguage.Layout.Shapes use Field, encode_fields, field_range
 from RattleLanguage.Options use all, bind, only_if
-from RattleLanguage.Proofs.Layout use both_true
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Layout use both_true
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use
     Endianness, PointerSize, big_endian, bits32, bits64, int_align, little_endian, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, same_type
 from RattleLanguage.Value use
-    Byte, Provenance, Value, Values, any_bytes, bits_type, bool, eqb_Format, eqb_IntTy, fits, int,
+    Byte, Provenance, Value, Values, any_bytes, bits_type, bol, eqb_Format, eqb_IntTy, fits, int,
     next_value, no_provenance, no_values, ptr, to_bits, unit, width
 from RattleOwnership.Place.Alignments use IsAlignment
 from RattleOwnership.Values use AreBytes, IsValidTarget
@@ -28,9 +28,9 @@ from RattleSep.Places.Alignments use
     less_aligned
 pub from RattleSep.Places.Plans use IfAny, either_way, if_bound, if_found, if_only
 from RattleSep.Typing use tag_align
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌≡◌
@@ -44,13 +44,13 @@ GivesBytes found = (b : Bytes) × (found ≡ some b) × AreBytes b
 abbrev pub AlsoGives : (first second : Option Bytes) → Type 0
 AlsoGives first second = IfAny (λ _. GivesBytes second) first
 
-pub when_both : (test : Bool) (first second : Option Bytes)
+pub when_both : (test : Bol) (first second : Option Bytes)
     → (test ≡ true → AlsoGives first second)
     → AlsoGives (cond test first none) (cond test second none)
 when_both true _ _ h = h refl
 when_both false _ _ _ = tt
 
-given_that : (test : Bool) (b : Bytes)
+given_that : (test : Bol) (b : Bytes)
     → (test ≡ true → AreBytes b)
     → AlsoGives (only_if test b) (only_if test b)
 given_that test b h = when_both test (some b) (some b) λ passed. (b, refl, h passed)
@@ -179,11 +179,11 @@ mod _ ⦃D : Declarations⦄ where
     niche_aligned = no_niche_aligned 1;
     gives_bytes = λ _ _. elim [ unit ↦ (_, refl, λ _. refl) | _ ↦ tt ];
   }
-  scalar_regular Ty.bool = record {
+  scalar_regular Ty.bol = record {
     size_aligned = λ _. refl;
-    niche_aligned = small_niche_aligned 1 (bool_layout D.target).niche.bytes omega;
+    niche_aligned = small_niche_aligned 1 (bol_layout D.target).niche.bytes omega;
     gives_bytes = λ _ _. elim [
-      | bool c ↦ (_, refl, number_gives_bytes D.target.endianness 1 (cond c 1 0) no_provenance)
+      | bol c ↦ (_, refl, number_gives_bytes D.target.endianness 1 (cond c 1 0) no_provenance)
       | _ ↦ tt
     ];
   }
@@ -214,7 +214,7 @@ mod _ ⦃D : Declarations⦄ where
     niche_aligned = no_niche_aligned (int_align D.target (float_size format));
     gives_bytes = λ first nans. elim [
       | Value.maybe_nan own (some bits) ↦
-          let unless = λ (is_nan : Bool). cond is_nan none (pattern_bytes D.target format bits) in
+          let unless = λ (is_nan : Bol). cond is_nan none (pattern_bytes D.target format bits) in
           when_both (eqb_Format own format) (unless (nan_bits format bits))
             (unless (nan_bits format bits))
             λ _. elim (nan_bits format bits) as (λ b. AlsoGives (unless b) (unless b)) [

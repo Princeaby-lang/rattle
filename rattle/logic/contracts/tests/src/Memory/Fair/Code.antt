@@ -12,8 +12,8 @@ from RattleContractsTests.Threads.Levels.Contracts {𝓁} use leveled_lock_id, l
 from RattleContractsTests.Together.JoinCode use sleeping_join_id
 from RattleLanguage.Syntax use
     Body, Function, Impl, Statement, Term, TypeDefinition, acquire_release, add, addr, address_of,
-    arm, atomic_load, atomic_store, binary, bool, call, compare_exchange, constant, copy, eq,
-    field_of, function, function_pointer, generic, impl_term, int, intrinsic, known, load, loop,
+    arm, atomic_load, atomic_store, binary, bol, call, compare_exchange, constant, copy, eq,
+    field_of, function, function_pointer, generic, impl_term, int, intrinsic, known, load, lop,
     named, named_term, non_null, otherwise, raw_pointer, return, skip, spawn, static_pointer, store,
     strict, swap, switch, thread_local_pointer, type_term, u32, u64, u8, unit, usize, wait, wake,
     with_addr, with_storage, wrapping, ◌⨾◌
@@ -39,7 +39,7 @@ done = return (constant unit 0) ⨾ skip
 --     fn await(flag: *const AtomicU32) { while flag.load() == 0 { wait(flag, 0) } }
 abbrev pub await : Function
 await = fn [ raw_pointer ] unit [ int u32, unit ] λ flag found nothing.
-    loop (
+    lop (
       found ≔ intrinsic (atomic_load acquire_release (int u32)) [ copy flag ]
       ⨾ switch (copy found) (
           arm [ 0 ] (nothing ≔ intrinsic wait [ copy flag, constant (int u32) 0 ] ⨾ skip)
@@ -81,7 +81,7 @@ enqueue =
 --     }
 abbrev pub dequeue : Function
 dequeue =
-    fn [ raw_pointer, raw_pointer ] unit [ raw_pointer, usize, usize, bool, raw_pointer, unit ]
+    fn [ raw_pointer, raw_pointer ] unit [ raw_pointer, usize, usize, bol, raw_pointer, unit ]
       λ tail node last theirs address is_last taken nothing.
         last ≔ intrinsic (compare_exchange acquire_release raw_pointer)
             [ copy tail, copy node, constant raw_pointer 0 ]
@@ -122,10 +122,10 @@ count_definition = record (struct [ generic 1 ]) {
 abbrev box_terms : List Term
 box_terms = [ type_term (int u8), impl_term drop_for_u8_id [], named_term box_type [ 0 ] ]
 
---     fn hog(_: *mut ()) { loop { Box::new(0u8).into_inner(); } }
+--     fn hog(_: *mut ()) { lop { Box::new(0u8).into_inner(); } }
 abbrev pub hog : Function
 hog = generic_fn (over 0 box_terms) [ raw_pointer ] unit [ generic 2, int u8 ] λ _ boxed content.
-    loop (
+    lop (
       call boxed (function box_new_id [ known 0, known 1 ]) [ constant (int u8) 0 ]
       ⨾ call content (function box_into_inner_id [ known 0, known 1 ]) [ copy boxed ]
       ⨾ skip)
@@ -195,7 +195,7 @@ work =
 
 --     fn main() -> u8 { spawn(hog, null()); work() }
 abbrev pub main : Function
-main = fn [] (int u8) [ non_null, bool, int u8 ] λ entry has_started status.
+main = fn [] (int u8) [ non_null, bol, int u8 ] λ entry has_started status.
     entry ≔ function_pointer (function hog_id [])
     ⨾ has_started ≔ intrinsic spawn [ copy entry, constant raw_pointer 0, constant (int u64) 0 ]
     ⨾ call status (function work_id []) []

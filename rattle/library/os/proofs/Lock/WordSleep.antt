@@ -4,10 +4,10 @@
 -- How the claimer sleeps on a lock's word, and its excuse for trying again.
 mod WordSleep {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.os.crate.proofs.Lock.Promising {𝓁} use with_level
-from Rattle.os.crate.proofs.Lock.StatusOps {𝓁} use status_back, status_said
-from Rattle.os.crate.proofs.Lock.Statuses {𝓁} use carried_objective, carries_numbers
-from Rattle.os.crate.proofs.Lock.WordSteps {𝓁} use marks_are_closed, same_claimer
+from Rattle.os.crate.profs.Lock.Promising {𝓁} use with_level
+from Rattle.os.crate.profs.Lock.StatusOps {𝓁} use status_back, status_said
+from Rattle.os.crate.profs.Lock.Statuses {𝓁} use carried_objective, carries_numbers
+from Rattle.os.crate.profs.Lock.WordSteps {𝓁} use marks_are_closed, same_claimer
 from Rattle.os.specs.Lemmas.Lock.Basics {𝓁} use four_bytes, has_ledger, not_both
 from Rattle.os.specs.Lock.Promising use HasLevel, InOrder, MayBlock, fpromised, level_or_zero
 from Rattle.os.specs.Lock.Statuses use
@@ -21,7 +21,7 @@ from RattleAssertions.Views use ⊆_trans, ◌⊆◌
 from RattleContracts.AtomicSteps {𝓁} use waiter_keeping, waiter_shows
 from RattleDenotation.Operations use Request, on_world
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use u32
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use Message, View, join
@@ -47,15 +47,15 @@ from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Messages {𝓁} use HoldNumbers, Position
 from RattleSep.State.Wait {𝓁} use AreNumbers, number_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc, assuming, at_join, at_mono, at_split, comm, first, forget, from_view,
     itself, mono, second, to_view, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Allows, Fold, may_deadlock
 from RattleTriples.Memory {𝓁} use obligations
@@ -66,8 +66,8 @@ from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "outer", "mine" ] [ "word" ] (a.opens V)
       x ← obtain "word" itself
       facts ← obtain "word" itself
-      finish [ "word", "frame" ] (choosing _ x (choosing _ facts (assoc _ _ _)));
+      finish [ "word", "frame" ] (chosing _ x (chosing _ facts (assoc _ _ _)));
     closes = λ V W x grows. by do
       begin [ "word", "rest", "frame" ]
       update [ "word", "rest" ] [ "outer", "mine" ] (a.closes V W x grows)
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Word) (T : Terms {𝓁}) where
       ⨾ first _
       ⨾ along (λ b. mean (fpromised w.level (turn_debt w d) b)) (sym (z.4 marked is_watching))
       ⨾ with_level (fatom (has_promise (turn_debt w d) true)) w.level has
-      ⨾ choosing _ d.promised (on_left _)
+      ⨾ chosing _ d.promised (on_left _)
       ⨾ on_left _
 
   wake_is_coming : (c : Claimer) (t : Status) (access : ℕ) (older : Writes) (woken : View)
@@ -181,8 +181,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Word) (T : Terms {𝓁}) where
     moved ← obtain "watching" itself
     exact [ "watching" ] (
         with_level (fatom (is_due (turn_debt w moved.0) (eqb moved.1))) w.level has
-        ⨾ choosing _ (moved.0).promised
-            (choosing _ (eqb moved.1) (give (is_unseen moved.1 moved.3)) ⨾ on_right _)
+        ⨾ chosing _ (moved.0).promised
+            (chosing _ (eqb moved.1) (give (is_unseen moved.1 moved.3)) ⨾ on_right _)
         ⨾ on_left _
         ⨾ along (λ h. may_sleep_on (holder_futex w h) woken) moved.2)
 
@@ -300,7 +300,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Word) (T : Terms {𝓁}) where
     unheard ←
         obtain "held" (with_level (ftruth (¬ (Tells news (is_kept (turn_debt w d))))) w.level has)
     finish [ "debts" ] (
-        choosing _
+        chosing _
           (record {
             milestone = is_kept (turn_debt w d);
             source = its_own refl;
@@ -320,7 +320,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Word) (T : Terms {𝓁}) where
     cases "receipt" itself do
       i ← obtain "receipt" itself
       finish [ "receipt", "debts" ] (
-          choosing _
+          chosing _
             (record {
               milestone = is_kept z.0;
               source = paid_for i.0 (subst (λ n. i.0 < n) (z.2).has_credits i.1);

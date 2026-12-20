@@ -9,11 +9,11 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 
 | Write | Binds | Lean |
 |---|---|---|
-| `A → B` | loosest, right | `A → B`; `(x : A) → B x` is `∀ x, B x` |
-| `A × B` | tighter than `∨₁`, looser than `¬` | `A ∧ B`, `A × B`; `(x : A) × B x` is a pair with its proof or value |
+| `A → B` | losest, right | `A → B`; `(x : A) → B x` is `∀ x, B x` |
+| `A × B` | tighter than `∨₁`, loser than `¬` | `A ∧ B`, `A × B`; `(x : A) × B x` is a pair with its prof or value |
 | `¬ A` | 3 | `¬ A` |
 | `∃ λ x. P x` |  | `∃ x, P x` |
-| `∥ A ∥₁` |  | `Nonempty A`, with `∣ a ∣₁` for its proof |
+| `∥ A ∥₁` |  | `Nonempty A`, with `∣ a ∣₁` for its prof |
 | `Ω` |  | `Prop` |
 | `ℕ` |  | `Nat`; `ℕ# 2` tells a numeral its type |
 | `ℤ` |  | `Int` |
@@ -147,7 +147,7 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 | `x >>=⟨ i ⟩ f` |  | 55 left | `Bind.bind i x f` | `Core.Prelude` |
 | `a >>> b` |  | 75 left | `HShiftRight.hShiftRight a b` | `Core.Prelude` |
 | `a ^^^ b` |  | 58 left | `HXor.hXor a b` | `Core.Prelude` |
-| `a ^^ b` |  | 33 left | `Bool.xor a b` | `Core.Data.Bool` |
+| `a ^^ b` |  | 33 left | `Bol.xor a b` | `Core.Data.Bol` |
 | `a \|\|\| b` |  | 55 left | `HOr.hOr a b` | `Core.Prelude` |
 | `l₁ ~ l₂` | `l₁ ~ᵖ l₂` | 50 | `List.Perm l₁ l₂` | `Core.Data.List.Basic` |
 | `m ×10⁻ e` |  | 90 | `OfScientific.ofScientific m true e` | `Core.Data.OfScientific.Basic` |
@@ -234,12 +234,12 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 | `∑∈ s f` |  |  | `Finset.sum s f` | `Algebra.BigOperators.Group.Finset.Defs` |
 | `∑ f` |  | 1000 right | `Finset.sum Finset.univ f` | `Algebra.BigOperators.Group.Finset.Defs` |
 | `∣ a ∣` |  |  | `abs a` | `Algebra.Order.Group.Unbundled.Abs` |
-| `⌈ a ⌉` |  |  | `Int.ceil a` | `Algebra.Order.Floor.Defs` |
-| `⌈ a ⌉₊` |  |  | `Nat.ceil a` | `Algebra.Order.Floor.Defs` |
-| `⌈ r ⌉ₑ` |  |  | `ENat.ceil r` | `Algebra.Order.Floor.Extended` |
-| `⌊ a ⌋` |  |  | `Int.floor a` | `Algebra.Order.Floor.Defs` |
-| `⌊ a ⌋₊` |  |  | `Nat.floor a` | `Algebra.Order.Floor.Defs` |
-| `⌊ r ⌋ₑ` |  |  | `ENat.floor r` | `Algebra.Order.Floor.Extended` |
+| `⌈ a ⌉` |  |  | `Int.ceil a` | `Algebra.Order.Flor.Defs` |
+| `⌈ a ⌉₊` |  |  | `Nat.ceil a` | `Algebra.Order.Flor.Defs` |
+| `⌈ r ⌉ₑ` |  |  | `ENat.ceil r` | `Algebra.Order.Flor.Extended` |
+| `⌊ a ⌋` |  |  | `Int.flor a` | `Algebra.Order.Flor.Defs` |
+| `⌊ a ⌋₊` |  |  | `Nat.flor a` | `Algebra.Order.Flor.Defs` |
+| `⌊ r ⌋ₑ` |  |  | `ENat.flor r` | `Algebra.Order.Flor.Extended` |
 | `p %ₘ q` |  | 70 left | `Polynomial.modByMonic p q` | `Algebra.Polynomial.Div` |
 | `a -ᵥ b` |  | 65 left | `VSub.vsub a b` | `Algebra.Notation.Defs` |
 | `a -ᵥ⟨ G ⟩ b` |  | 65 left | `VSub.vsub G a b` | `Algebra.Notation.Defs` |
@@ -306,8 +306,8 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 | `A ≃⋆ₐ⟨ R ⟩ B` |  | 0 | `StarAlgEquiv R A B` | `Algebra.Star.StarAlgHom` |
 | `e₁ ≪≫ₗ e₂` |  | 80 left | `LinearEquiv.trans e₁ e₂` | `Algebra.Module.Equiv.Defs` |
 | `a ⋆` |  | 1024 left | `KStar.kstar a` | `Algebra.Order.Kleene` |
-| `b ⌈/⌉ a` |  | 70 left | `CeilDiv.ceilDiv b a` | `Algebra.Order.Floor.Div` |
-| `b ⌊/⌋ a` |  | 70 left | `FloorDiv.floorDiv b a` | `Algebra.Order.Floor.Div` |
+| `b ⌈/⌉ a` |  | 70 left | `CeilDiv.ceilDiv b a` | `Algebra.Order.Flor.Div` |
+| `b ⌊/⌋ a` |  | 70 left | `FlorDiv.florDiv b a` | `Algebra.Order.Flor.Div` |
 | `x ◃ y` |  | 65 right | `Shelf.act x y` | `Algebra.Quandle` |
 | `A ⧸ s` |  | 35 | `HasQuotient.Quotient A s` | `Algebra.Quotient` |
 | `⟦ ρ ⟧ʳ g v` |  |  | `DFunLike.coe (DFunLike.coe ρ g) v` at `LinearMap` | `Algebra.Module.LinearMap.Defs` |
@@ -465,8 +465,8 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 | `CategoricalPullbackᶜ F G` |  |  | `CategoryTheory.Limits.CategoricalPullback.instCategory F G` | `CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic` |
 | `Centerᵠ 𝒞` |  |  | `CategoryTheory.Center.instQuiver 𝒞` | `CategoryTheory.Monoidal.Center` |
 | `Centerᶜ 𝒞` |  |  | `CategoryTheory.Center.instCategory 𝒞` | `CategoryTheory.Monoidal.Center` |
-| `CoEilenbergMooreˢ G` |  |  | `CategoryTheory.Comonad.Coalgebra.instCategoryStruct G` | `CategoryTheory.Monad.Algebra` |
-| `CoEilenbergMooreᶜ G` |  |  | `CategoryTheory.Comonad.Coalgebra.eilenbergMoore G` | `CategoryTheory.Monad.Algebra` |
+| `CoEilenbergMoreˢ G` |  |  | `CategoryTheory.Comonad.Coalgebra.instCategoryStruct G` | `CategoryTheory.Monad.Algebra` |
+| `CoEilenbergMoreᶜ G` |  |  | `CategoryTheory.Comonad.Coalgebra.eilenbergMore G` | `CategoryTheory.Monad.Algebra` |
 | `Coconeᶜ F` |  |  | `Limits.Cocone.category F` | `CategoryTheory.Limits.Cones` |
 | `CommComonᶜ 𝒞` |  |  | `CategoryTheory.CommComon.instCategory 𝒞` | `CategoryTheory.Monoidal.CommComon` |
 | `CommGrpᶜ 𝒞` |  |  | `CategoryTheory.CommGrp.instCategory 𝒞` | `CategoryTheory.Monoidal.CommGrp` |
@@ -484,8 +484,8 @@ Some texts that AnTT accepts mean another thing than in Lean: `closure s ᶜ`, `
 | `DescentDataᶜ F f` |  |  | `CategoryTheory.Pseudofunctor.DescentData.instCategory F f` | `CategoryTheory.Sites.Descent.DescentData` |
 | `Dialᶜ 𝒞` |  |  | `CategoryTheory.Dial.instCategory 𝒞` | `CategoryTheory.Dialectica.Basic` |
 | `DifferentialObjectᶜ S 𝒞` |  |  | `CategoryTheory.DifferentialObject.categoryOfDifferentialObjects S 𝒞` | `CategoryTheory.DifferentialObject` |
-| `EilenbergMooreˢ T` |  |  | `CategoryTheory.Monad.Algebra.instCategoryStruct T` | `CategoryTheory.Monad.Algebra` |
-| `EilenbergMooreᶜ T` |  |  | `CategoryTheory.Monad.Algebra.eilenbergMoore T` | `CategoryTheory.Monad.Algebra` |
+| `EilenbergMoreˢ T` |  |  | `CategoryTheory.Monad.Algebra.instCategoryStruct T` | `CategoryTheory.Monad.Algebra` |
+| `EilenbergMoreᶜ T` |  |  | `CategoryTheory.Monad.Algebra.eilenbergMore T` | `CategoryTheory.Monad.Algebra` |
 | `Elementsᶜ F` |  |  | `CategoryTheory.Functor.Elements.instCategory F` | `CategoryTheory.Elements` |
 | `EndMonoidalᶜ ℭ X` |  |  | `CategoryTheory.instCategoryEndMonoidal ℭ X` | `CategoryTheory.Bicategory.End` |
 | `EnrichedFunctorᶜ 𝒱 C D` |  |  | `CategoryTheory.EnrichedFunctor.category 𝒱 C D` | `CategoryTheory.Enriched.Basic` |

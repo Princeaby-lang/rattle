@@ -6,15 +6,15 @@
 use std::collections::{LinkedList, VecDeque};
 use std::ops::{Range, ShlAssign, Sub};
 
-struct Soot;
+struct Sot;
 
 pub trait Stains<Surface> {}
 
-impl<Surface> Stains<Surface> for LinkedList<Soot> {}
+impl<Surface> Stains<Surface> for LinkedList<Sot> {}
 
 pub struct Tray<Contents>(pub Contents);
 
-impl<Brush> Sub<Brush> for Tray<Soot> {
+impl<Brush> Sub<Brush> for Tray<Sot> {
     type Output = Tray<()>;
 
     fn sub(self, _brush: Brush) -> Tray<()> {
@@ -22,7 +22,7 @@ impl<Brush> Sub<Brush> for Tray<Soot> {
     }
 }
 
-impl<Brush> Sub<Brush> for Box<Tray<Soot>> {
+impl<Brush> Sub<Brush> for Box<Tray<Sot>> {
     type Output = Box<Tray<()>>;
 
     fn sub(self, _brush: Brush) -> Box<Tray<()>> {

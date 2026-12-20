@@ -10,12 +10,12 @@ from Rattle.pruning.specs.Seeking use in_holder
 from Rattle.pruning.types use names-Holder as Holder
 from RattleDenotation.Coroutine use append, entries, first_of, from_label, or_abort
 from RattleLanguage.Options use bind
-from RattleLanguage.Syntax use Body, block, loop, skip, ◌⨾◌
+from RattleLanguage.Syntax use Body, block, lop, skip, ◌⨾◌
 from RattleMirOptimizer.Operands use given
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
 from RattlePruning.Names use in_arms, in_body, in_statement
 from RattleTables.Table use IsIn
-from std.Bool use Bool, true, true≢false
+from std.Bol use Bol, true, true≢false
 from std.List use List, append-nil, append_assoc, ◌++◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -51,19 +51,19 @@ mod _ {old middle new : List ℕ} where
   }
   found_before none _ _ early _ = absurd (true≢false early.says)
 
-  pub found_looping : (found : Option Body) (body : Body)
+  pub found_loping : (found : Option Body) (body : Body)
       → AddsIfFound old found middle true
       → Adds middle (in_body body) new
-      → AddsIfFound old (bind found λ part. some (block part ⨾ loop body ⨾ skip)) new true
-  found_looping (some part) body early late = record {
+      → AddsIfFound old (bind found λ part. some (block part ⨾ lop body ⨾ skip)) new true
+  found_loping (some part) body early late = record {
     says = refl;
     adds =
         adds_both early.adds
           (subst (λ names. Adds middle names new) (sym (append-nil (in_body body))) late);
   }
-  found_looping none _ early _ = absurd (true≢false early.says)
+  found_loping none _ early _ = absurd (true≢false early.says)
 
-  pub one_more_entry : (body : Body) (label : ℕ) {result : Bool}
+  pub one_more_entry : (body : Body) (label : ℕ) {result : Bol}
       → Adds old (in_arms (entries body label)) middle
       → AddsIfFound middle (from_label label body) new result
       → Adds old (in_arms (entries body (suc label))) new
@@ -81,7 +81,7 @@ mod _ {old new : List ℕ} where
   found_first (some _) _ it = it
   found_first none _ it = absurd (true≢false it.says)
 
-  found_blocked : (found : Option Body) {result : Bool}
+  found_blocked : (found : Option Body) {result : Bol}
       → AddsIfFound old found new result
       → AddsIfFound old (bind found λ part. some (block part ⨾ skip)) new result
   found_blocked none it = it
@@ -91,10 +91,10 @@ mod _ {old new : List ℕ} where
   }
 
   pub found_in_holder : (label : ℕ) (holder : Holder) (found : Option Body)
-      → ((body : _) → ¬ (holder ≡ Holder.Loop body))
+      → ((body : _) → ¬ (holder ≡ Holder.Lop body))
       → AddsIfFound old found new true
       → AddsIfFound old (in_holder label holder found) new true
   found_in_holder _ Holder.Block found _ it = found_blocked found it
-  found_in_holder _ (Holder.Loop _) _ differs _ = absurd (differs _ refl)
+  found_in_holder _ (Holder.Lop _) _ differs _ = absurd (differs _ refl)
   found_in_holder _ (Holder.Arm _ _) found _ it = found_first found _ it
   found_in_holder _ Holder.LastArm _ _ it = it

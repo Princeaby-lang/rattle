@@ -35,19 +35,19 @@ from Rattle.simplify_theory.specs.Uses use inputs, line_inputs
 from Rattle.wide_run.specs.Run use Mem, go, stuck as wide_run-specs-Run-stuck
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use update_same
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width as W, bits, w32, w64
 from RattleLemmas.Words use divide, truncate
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_or-add-bit_and, bit_or-lt-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_elem?, length
 from native.Nat use div-eq_of_lt, div-le_self, mod-eq_of_lt
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], append-nil, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -148,11 +148,11 @@ sets : (x : Option ℕ) (area : ℕ) (ρ : Regs) (d : Reg) (e : Effect)
 sets none area ρ d e p = absurd (none-ne-some e p)
 sets (some v) area ρ d e p = (v, sym (some-injective _ _ p))
 
-Bool-cases : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
-Bool-cases true = inl refl
-Bool-cases false = inr refl
+Bol-cases : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
+Bol-cases true = inl refl
+Bol-cases false = inr refl
 
-mod _ (old : ℕ → Bool) (G G' : Graph) where
+mod _ (old : ℕ → Bol) (G G' : Graph) where
   -- a line that sets a register, then a jump to the block next
   pub arm_runs : (i : Inst) (c : Code) (next : ℕ) (ρ ρ' : Regs) (area : ℕ) (m : Mem) (d v : ℕ)
       → Agree old ρ ρ'
@@ -199,17 +199,17 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
       let agree₂ = Agree-fresh old ρ ρ₁ _ v₂ new_g (Agree-fresh old ρ ρ' _ v₁ new_e agree) in
       let same₂ = same_inputs old area ρ ρ₂ (inputs i) agree₂ read in
       let (v, is) = sets (div op w64 a b) area ρ dst eff p in
-      let took_e : step G' [ plain (either_of by lhs e), plain (high_of e g) ] end ρ' area m
+      let tok_e : step G' [ plain (either_of by lhs e), plain (high_of e g) ] end ρ' area m
           ≡ go (λ z. state ([ plain (high_of e g) ], end) ρ₁ area) m =
         rw (← same.0, ← same.1.0) refl in
-      let took_g : step G' [ plain (high_of e g) ] end ρ₁ area m
+      let tok_g : step G' [ plain (high_of e g) ] end ρ₁ area m
           ≡ go (λ z. state ([], end) ρ₂ area) m =
         rw (update_same ρ' e.id v₁) refl in
       let tested : test ρ₂ (no_high g) ≡ eqb (v₂ % 2 ^ 64) 0 = rw (update_same ρ₁ g.id v₂) refl in
       let long_step : effect area ρ₂ m i ≡ some (set dst.id v) =
         sym (same_effect area ρ ρ₂ m i same₂) ∙ p ∙ ap some is in
       rw is (
-        steps _ m took_e λ z. steps _ m took_g λ z'. elim (ℕ_discrete (v₂ % 2 ^ 64) 0) [
+        steps _ m tok_e λ z. steps _ m tok_g λ z'. elim (ℕ_discrete (v₂ % 2 ^ 64) 0) [
           | yes none_high ↦
               let fits = halves b a omega omega omega in
               let short_step : effect area ρ₂ m (div_of op Size.S32 dst lhs by)
@@ -253,7 +253,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
           area ρ dst eff p in
       let long_step : effect area ρ' m i ≡ some (set dst.id v) =
         sym (same_effect area ρ ρ' m i same) ∙ p ∙ ap some is in
-      rw is (elim (Bool-cases (test ρ' t)) [
+      rw is (elim (Bol-cases (test ρ' t)) [
         | inl over ↦
             steps _ m (leaves G' t long short ρ' area m long _ (rw over refl) at_long)
               λ z. arm_runs _ c next ρ ρ' area m dst.id v agree long_step at_next
@@ -340,7 +340,7 @@ pub diamond :
     → (Whole o₈
         → Whole o₂
         → (o₂.nregs ≤ o₇.nregs)
-        → (old : ℕ → Bool) (G G' : Graph) (c : Code) → Olds old o₀.nregs
+        → (old : ℕ → Bol) (G G' : Graph) (c : Code) → Olds old o₀.nregs
         → Needed old (line_inputs x)
         → get_elem? G'.blocks first.id ≡ some (first_lines, jump next.id)
         → get_elem? G'.blocks second.id ≡ some (second_lines, jump next.id)
@@ -353,11 +353,11 @@ diamond o₀ o₂ o₃ o₄ o₅ o₆ o₇ o₈ o₉ h x ls first_lines second_l
     let w₇ : Whole o₇ = rw second_arm.1 at (second_arm.2 w₈).0 in
     let w₆ : Whole o₆ = rw first_arm.1 at (first_arm.2 w₇).0 in
     let w₅ : Whole o₅ = rw (ended w₆) at w₆ in
-    let (at₅, is₅, room₅) = at_next w₅ in
+    let (at₅, is₅, rom₅) = at_next w₅ in
     let w₄ : Whole o₄ = rw at₅ at w₅ in
-    let (at₄, is₄, room₄) = at_second w₄ in
+    let (at₄, is₄, rom₄) = at_second w₄ in
     let w₃ : Whole o₃ = rw at₄ at w₄ in
-    let (at₃, is₃, room₃) = at_first w₃ in
+    let (at₃, is₃, rom₃) = at_first w₃ in
     let w₂ : Whole o₂ = rw at₃ at w₃ in
     let same₂ = (lines.1 w₂).1 in
     let more₃ : o₃.nblocks ≡ o₂.nblocks + 1 = ap (λ (x : Func). x.nblocks) at₃ in

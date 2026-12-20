@@ -123,7 +123,7 @@ fn arithmetic() {
     }
 }
 
-const COMPARISONS: [(BinaryOp, Ty, u64, u64, bool); 11] = [
+const COMPARISONS: [(BinaryOp, Ty, u64, u64, bol); 11] = [
     (BinaryOp::Eq, I8, 0xff, 1, false),
     (BinaryOp::Ne, U8, 1, 1, false),
     (BinaryOp::Lt, I8, 0xff, 0, true),
@@ -131,7 +131,7 @@ const COMPARISONS: [(BinaryOp, Ty, u64, u64, bool); 11] = [
     (BinaryOp::Le, U8, 1, 1, true),
     (BinaryOp::Gt, U8, 3, 3, false),
     (BinaryOp::Ge, U8, 2, 3, false),
-    (BinaryOp::Lt, Ty::Bool, 0, 1, true),
+    (BinaryOp::Lt, Ty::Bol, 0, 1, true),
     (BinaryOp::Eq, F32, 0, MINUS_ZERO, true),
     (BinaryOp::Ge, F32, NAN, ONE, false),
     (BinaryOp::Ne, MAYBE, NAN, NAN, true),
@@ -141,7 +141,7 @@ const COMPARISONS: [(BinaryOp, Ty, u64, u64, bool); 11] = [
 fn comparisons() {
     for (op, ty, left, right, holds) in COMPARISONS {
         check(
-            Ty::Bool,
+            Ty::Bol,
             Rvalue::Binary(op, ty, constant(ty, left), constant(ty, right)),
             Ok(holds as u64),
         );
@@ -169,8 +169,8 @@ const UNARY: [(UnaryOp, Ty, u64, Ty, Expected); 11] = [
     (Not, I8, 5, I8, Ok(0xfa)),
     (Neg, F32, NAN, F32, Ok(0xff80_0001)),
     (Abs(Strict), F32, MINUS_ZERO, F32, Ok(0)),
-    (IsNan, MAYBE, NAN, Ty::Bool, Ok(1)),
-    (IsNan, F32, INFINITY, Ty::Bool, Ok(0)),
+    (IsNan, MAYBE, NAN, Ty::Bol, Ok(1)),
+    (IsNan, F32, INFINITY, Ty::Bol, Ok(0)),
     (Canonical, MAYBE, NAN, F32, Ok(0x7fc0_0000)),
     (Sqrt(Strict), F32, 0x4080_0000, F32, Ok(0x4000_0000)),
     (Sqrt(Strict), F32, 0xbf80_0000, F32, Err(NanResult)),
@@ -220,7 +220,7 @@ enum Cast {
 const CASTS: [(Cast, Ty, u64, Ty, Expected); 26] = [
     (Cast::Exact, I8, 0xff, Ty::Isize, Ok(u64::MAX)),
     (Cast::Exact, I8, 0xff, U8, Err(LossyCast)),
-    (Cast::Exact, Ty::Bool, 1, I8, Ok(1)),
+    (Cast::Exact, Ty::Bol, 1, I8, Ok(1)),
     (Cast::Exact, U32, 1 << 24, F32, Ok(0x4b80_0000)),
     (Cast::Exact, U32, 1 << 25, F32, Err(LossyCast)),
     (Cast::Exact, F32, 0xc300_0000, I8, Ok(0x80)),

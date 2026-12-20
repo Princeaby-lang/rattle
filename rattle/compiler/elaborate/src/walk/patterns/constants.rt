@@ -40,7 +40,7 @@ impl<'a> Walk<'a> {
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
     {
-        let holds = self.temporary(span, self.cx.types.boolean());
+        let holds = self.temporary(span, self.cx.types.bolean());
         self.assign(
             span,
             holds,
@@ -49,19 +49,19 @@ impl<'a> Walk<'a> {
         self.go_on_if(todo, span, Name::None, Value::Move(holds), target);
     }
 
-    /// An `==` that compares field by field, as a pattern does. This doesn't look inside a derived impl.
+    /// An `==` that compares field by field, as a pattern does. This doesn't lok inside a derived impl.
     fn structural_equality(&mut self, span: Span, ty: Ty) -> Option<Callee>
         requires known { IsReady self.old × HasTy self.old ty }
         ensures keeps { Keeps self.old self.new }
         ensures has { IfSome result (HasCallee self.new) }
     {
-        let boolean = self.cx.types.boolean();
+        let bolean = self.cx.types.bolean();
         if self.cx.witness(LangItem::PartialEq, ty).is_some() {
-            let (_, lawful) = self.find_method(span, LangItem::PartialEq, ty, None, boolean)?;
+            let (_, lawful) = self.find_method(span, LangItem::PartialEq, ty, None, bolean)?;
             return self.unless_written(span, lawful);
         }
-        let (_, loose) = self.find_method(span, LangItem::LoosePartialEq, ty, Some(ty), boolean)?;
-        self.unless_written(span, loose)
+        let (_, lose) = self.find_method(span, LangItem::LosePartialEq, ty, Some(ty), bolean)?;
+        self.unless_written(span, lose)
     }
 
     fn unless_written(&mut self, span: Span, equals: Callee) -> Option<Callee>
@@ -79,7 +79,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Of `core`'s, only the one for function pointers counts, since a function may have several addresses.
-    fn has_written_impl(&self, arguments: &[Ty]) -> bool
+    fn has_written_impl(&self, arguments: &[Ty]) -> bol
         requires known { IsReady self.now × HasTys self.now arguments.now }
     {
         let mut walk = Preorder::over(arguments);
@@ -92,7 +92,7 @@ impl<'a> Walk<'a> {
         false
     }
 
-    fn is_written_equality(&self, witness: Ty) -> bool
+    fn is_written_equality(&self, witness: Ty) -> bol
         requires known { IsReady self.now × HasTy self.now witness }
     {
         let Head::Impl(id) = self.cx.types.head(witness) else {
@@ -106,7 +106,7 @@ impl<'a> Walk<'a> {
             && let Head::Bound { trait_id, .. } = item.table().head_at(bound)
         {
             return (Some(trait_id) == self.cx.types.lang(LangItem::PartialEq)
-                || Some(trait_id) == self.cx.types.lang(LangItem::LoosePartialEq))
+                || Some(trait_id) == self.cx.types.lang(LangItem::LosePartialEq))
                 && it.origin() != Origin::Derived
                 && Some(item.krate()) != self.cx.crate_of(LangItem::PartialEq);
         }
@@ -129,7 +129,7 @@ impl<'a> Walk<'a> {
     {
         let (ty, holds) = (
             self.tree.ty(constant),
-            self.temporary(span, self.cx.types.boolean()),
+            self.temporary(span, self.cx.types.bolean()),
         );
         let Some(equals) = self.structural_equality(span, ty) else {
             return;
@@ -172,7 +172,7 @@ impl<'a> Walk<'a> {
         ensures { Keeps self.old self.new }
     {
         let ty = self.ty_of(constant);
-        if self.open.draft.places().root(constant) == constant
+        if self.open.draft.places().rot(constant) == constant
             && !self.cx.is_trivial(ty)
             && let Some(witness) = self.cx.witness(LangItem::Drop, ty)
             && let Some(forget) = self.core_function(span, &["mem"], "forget", &[ty, witness])

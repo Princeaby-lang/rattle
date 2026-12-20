@@ -19,18 +19,18 @@ from RattleTyping.Scalars {𝓁} use
     Conversion, Partial, Sort, ValueOf, are_keys, arithmetic, by_bits, clamping, comparison,
     converted, decode_scalar, exactly, floats, int_sort, integers, naturals, no_operators, on_one,
     rounding, shifted, simply, sort_of, truncating
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
 -- ---- Literals
 
 -- It is false of any other type.
-abbrev pub same_scalar : Mir.Ty → Mir.Ty → Bool
+abbrev pub same_scalar : Mir.Ty → Mir.Ty → Bol
 same_scalar Mir.Ty.unit Mir.Ty.unit = true
-same_scalar Mir.Ty.bool Mir.Ty.bool = true
+same_scalar Mir.Ty.bol Mir.Ty.bol = true
 same_scalar Mir.usize Mir.usize = true
 same_scalar Mir.isize Mir.isize = true
 same_scalar (Mir.Ty.int a) (Mir.Ty.int b) = eqb_IntTy a b
@@ -38,7 +38,7 @@ same_scalar (Mir.Ty.float a) (Mir.Ty.float b) = eqb_Format a b
 same_scalar (Mir.Ty.maybe_nan a) (Mir.Ty.maybe_nan b) = eqb_Format a b
 same_scalar _ _ = false
 
-abbrev pub same_mir : Mir.Ty → Mir.Ty → Bool
+abbrev pub same_mir : Mir.Ty → Mir.Ty → Bol
 same_mir Mir.raw_pointer Mir.raw_pointer = true
 same_mir Mir.non_null Mir.non_null = true
 same_mir (Mir.Ty.array a m) (Mir.Ty.array b n) = same_mir a b && eqb m n
@@ -49,9 +49,9 @@ same_mir (Mir.Ty.generic a) (Mir.Ty.generic b) = eqb a b
 same_mir a b = same_scalar a b
 
 -- It means the same on every target.
-abbrev pub is_portable : Mir.Ty → (bits : ℕ) → Bool
+abbrev pub is_portable : Mir.Ty → (bits : ℕ) → Bol
 is_portable Mir.Ty.unit bits = eqb 0 bits
-is_portable Mir.Ty.bool bits = ltb bits 2
+is_portable Mir.Ty.bol bits = ltb bits 2
 is_portable Mir.usize bits = ltb bits (2 ^ 32)
 is_portable Mir.isize bits = ltb bits (2 ^ 31)
 is_portable (Mir.Ty.int t) bits = ltb bits (2 ^ width t)
@@ -59,21 +59,21 @@ is_portable (Mir.Ty.float format) bits = is_pattern format bits
 is_portable (Mir.Ty.maybe_nan format) bits = is_pattern format bits
 is_portable _ _ = false
 
-abbrev pub is_wide_word : Mir.Ty → (bits : ℕ) → Bool
+abbrev pub is_wide_word : Mir.Ty → (bits : ℕ) → Bol
 is_wide_word Mir.usize bits = ltb bits (2 ^ 64)
 is_wide_word Mir.isize bits = ltb bits (2 ^ 64)
 is_wide_word _ _ = false
 
-abbrev pub is_literal : (has_wide_words : Bool) → Mir.Ty → (bits : ℕ) → Bool
+abbrev pub is_literal : (has_wide_words : Bol) → Mir.Ty → (bits : ℕ) → Bol
 is_literal has_wide_words ty bits =
     cond (is_portable ty bits) true (has_wide_words && is_wide_word ty bits)
 
-abbrev pub is_a_char : Model → Bool
+abbrev pub is_a_char : Model → Bol
 is_a_char m = ltb (number_of m) 0xd800 || (ltb 0xdfff (number_of m) && ltb (number_of m) 0x110000)
 
 abbrev pub model_of_bits : Mir.Ty → (bits : ℕ) → Model
 model_of_bits Mir.Ty.unit _ = nil
-model_of_bits Mir.Ty.bool bits = scalar_model (Value.bool (eqb bits 1))
+model_of_bits Mir.Ty.bol bits = scalar_model (Value.bol (eqb bits 1))
 model_of_bits (Mir.Ty.int t) bits = scalar_model (Value.int t (from_bits t bits))
 model_of_bits (Mir.Ty.maybe_nan format) bits = scalar_model (forget_nan format bits)
 model_of_bits Mir.isize bits =
@@ -82,7 +82,7 @@ model_of_bits Mir.isize bits =
 model_of_bits _ bits = number bits
 
 -- As `are_keys`, on every target that the function allows.
-abbrev pub are_keys_of : (has_wide_words : Bool) → Mir.Ty → List ℕ → Bool
+abbrev pub are_keys_of : (has_wide_words : Bol) → Mir.Ty → List ℕ → Bol
 are_keys_of _ (Mir.Ty.int t) keys = are_keys (int_sort t) keys
 are_keys_of _ Mir.usize _ = true
 are_keys_of has_wide_words Mir.isize keys =
@@ -97,9 +97,9 @@ pub data Operator : Type 0 where
   unary_on : Mir.UnaryOp → Mir.Ty → Operator
   cast_on : Conversion → (from to : Mir.Ty) → Operator
   bits_for : Format → Operator
-  byte_as_char : (truncates : Bool) → Operator
+  byte_as_char : (truncates : Bol) → Operator
 
-abbrev pub gives_a_char : Operator → Bool
+abbrev pub gives_a_char : Operator → Bol
 gives_a_char = elim [ byte_as_char _ ↦ true | _ ↦ false ]
 
 abbrev pub operand_tys : Operator → List Mir.Ty
@@ -113,7 +113,7 @@ operand_tys (byte_as_char _) = [ Mir.Ty.int Mir.u8 ]
 
 abbrev pub result_ty : Operator → Mir.Ty
 result_ty (arithmetic_on _ ty) = ty
-result_ty (comparison_on _ _) = Mir.Ty.bool
+result_ty (comparison_on _ _) = Mir.Ty.bol
 result_ty (shift_on _ ty _) = ty
 result_ty (unary_on _ ty) = ty
 result_ty (cast_on _ _ to) = to
@@ -126,22 +126,22 @@ operator_code (comparison_on op ty) a = Mir.binary op ty (a 0) (a 1)
 operator_code (shift_on op ty _) a = Mir.binary op ty (a 0) (a 1)
 operator_code (unary_on op ty) a = Mir.unary op ty (a 0)
 operator_code (cast_on how from to) a = cast_code how from to (a 0)
-operator_code (bits_for format) a = Mir.choose_bits format (a 0)
+operator_code (bits_for format) a = Mir.chose_bits format (a 0)
 operator_code (byte_as_char truncates) a =
     cast_code (cond truncates truncating exactly) (Mir.Ty.int Mir.u8) (Mir.Ty.int Mir.u32) (a 0)
 
 -- ---- Which are well typed
 
-abbrev pub is_strict : Mir.Mode → Bool
+abbrev pub is_strict : Mir.Mode → Bol
 is_strict = elim [ Mir.strict ↦ true | _ ↦ false ]
 
-abbrev pub is_integer_sort : Sort → Bool
+abbrev pub is_integer_sort : Sort → Bol
 is_integer_sort = elim [ naturals _ _ ↦ true | integers _ ↦ true | _ ↦ false ]
 
-abbrev pub has_operators : Sort → Bool
+abbrev pub has_operators : Sort → Bol
 has_operators = elim [ no_operators ↦ false | _ ↦ true ]
 
-abbrev pub is_on_numbers : Mir.BinaryOp → Bool
+abbrev pub is_on_numbers : Mir.BinaryOp → Bol
 is_on_numbers = elim [
   | Mir.add _ ↦ true
   | Mir.sub _ ↦ true
@@ -154,25 +154,25 @@ is_on_numbers = elim [
   | _ ↦ false
 ]
 
-abbrev pub is_on_bits : Mir.BinaryOp → Bool
+abbrev pub is_on_bits : Mir.BinaryOp → Bol
 is_on_bits = elim [ Mir.bit_and ↦ true | Mir.bit_or ↦ true | Mir.bit_xor ↦ true | _ ↦ false ]
 
-abbrev pub has_arithmetic : Mir.BinaryOp → Sort → Bool
+abbrev pub has_arithmetic : Mir.BinaryOp → Sort → Bol
 has_arithmetic op (floats _) = is_on_numbers op && is_strict (binary_mode op)
 has_arithmetic op s = has_operators s && (is_on_numbers op || is_on_bits op)
 
-abbrev pub has_comparison : Mir.BinaryOp → Sort → Bool
+abbrev pub has_comparison : Mir.BinaryOp → Sort → Bol
 has_comparison op s = is_comparison op && has_operators s
 
-abbrev pub has_shift : Mir.BinaryOp → (shifted amount : Sort) → Bool
+abbrev pub has_shift : Mir.BinaryOp → (shifted amount : Sort) → Bol
 has_shift op s amount = is_shift op && (is_integer_sort s && is_integer_sort amount)
 
-abbrev pub has_unary : Mir.UnaryOp → Sort → Bool
+abbrev pub has_unary : Mir.UnaryOp → Sort → Bol
 has_unary Mir.is_nan _ = false
 has_unary Mir.canonical _ = false
 has_unary op s = has_operators s && is_strict (unary_mode op)
 
-abbrev pub has_cast : Conversion → (from to : Sort) → Bool
+abbrev pub has_cast : Conversion → (from to : Sort) → Bol
 has_cast by_bits (floats ty) to = not ty.is_maybe_nan && is_integer_sort to
 has_cast by_bits from (floats ty) = not ty.is_maybe_nan && is_integer_sort from
 has_cast by_bits _ _ = false
@@ -183,7 +183,7 @@ has_cast rounding _ _ = false
 has_cast exactly from to = has_operators from && is_integer_sort to
 
 mod _ (target : Target) where
-  abbrev pub is_well_typed : Operator → Bool
+  abbrev pub is_well_typed : Operator → Bol
   is_well_typed (arithmetic_on op ty) = has_arithmetic op (sort_of target ty)
   is_well_typed (comparison_on op ty) = has_comparison op (sort_of target ty)
   is_well_typed (shift_on op ty amount) = has_shift op (sort_of target ty) (sort_of target amount)
@@ -227,7 +227,7 @@ first_fields (suc count) m = pair (left_of m) (first_fields count (right_of m))
 abbrev pub HasVariantAt : (counts : List ℕ) → Model → (variant : ℕ) → Type 0
 HasVariantAt counts m k = m ≡ pair (number k) (first_fields (nth 0 counts k) (right_of m))
 
--- `Proofs/Tags` puts this together with what an arm knows of the tag.
+-- `Profs/Tags` puts this together with what an arm knows of the tag.
 pub record IsTagged (counts : List ℕ) (m : Model) : Type 0 where
   pub in_range : variant_number m < length counts
   pub has_variant : HasVariantAt counts m (variant_number m)

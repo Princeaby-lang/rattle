@@ -21,11 +21,11 @@ pub trait Viewer: for<'a> View<'a> {}
 
 impl Viewer for u8 {}
 
-fn look<V: Viewer>(byte: &u8) -> &u8 {
+fn lok<V: Viewer>(byte: &u8) -> &u8 {
     drop(V::view(byte));
     byte
 }
 
-pub fn looker() -> fn(&u8) -> &u8 {
-    look::<u8>
+pub fn loker() -> fn(&u8) -> &u8 {
+    lok::<u8>
 }

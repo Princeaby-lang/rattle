@@ -54,10 +54,10 @@ def strength (s : Signs) (k : Nf) : Nat :=
     (fun c m _ _ ih => pick (Nat.beq (s.sign (index m)) 0) ih (pick (both (Nat.beq c.n 0) (Nat.ble 1 ih))
       (pick (both (Nat.ble 2 (s.sign (index m))) (both (Nat.ble 1 c.p) (Nat.ble 1 c.d))) 2 ih) 0))
     (fun _ _ _ _ _ _ => 1)
-def negative (t : Nf) : Bool :=
+def negative (t : Nf) : Bol :=
   t.onTerm (fun c m r => both (m.is 1) (both (r.is 0) (both (Nat.beq c.p 0) (both (Nat.ble 1 c.n) (Nat.ble 1 c.d))))) false
-def absurdSum (r : Nat) (t : Nf) : Bool := pick (t.is 0) (Nat.ble 2 r) (both (Nat.ble 1 r) (negative t))
-def check (F : Flags) (s : Signs) (k : Nf) : Bool := absurdSum (strength s k) (total F s k)
+def absurdSum (r : Nat) (t : Nf) : Bol := pick (t.is 0) (Nat.ble 2 r) (both (Nat.ble 1 r) (negative t))
+def check (F : Flags) (s : Signs) (k : Nf) : Bol := absurdSum (strength s k) (total F s k)
 
 def coeff (m t : Nf) : Co :=
   t.rec (.of 0) (.of 0) (fun _ => .of 0) (fun _ => .of 0) (fun _ _ => .of 0)
@@ -69,13 +69,13 @@ def rid (F : Flags) (a : Co) (p k p' k' : Nf) (b : Co) (rest : Rows) : Rows :=
   pick b.isZero (.cons p' k' rest) (.cons (cross F a b p p') (cross F a b k k') rest)
 def Rows.without (F : Flags) (a : Co) (m p k : Nf) (rows : Rows) : Rows :=
   rows.rec .nil fun p' k' _ ih => rid F a p k p' k' (coeff m p') ih
-def tries (F : Flags) (s : Signs) (k : Nf) : Bool := pick (check F s k) true (check F s (neg F k))
-def search (F : Flags) (s : Signs) (fuel : Nat) : Rows → Bool :=
+def tries (F : Flags) (s : Signs) (k : Nf) : Bol := pick (check F s k) true (check F s (neg F k))
+def search (F : Flags) (s : Signs) (fuel : Nat) : Rows → Bol :=
   fuel.rec (fun _ => false) fun _ ih rows => rows.rec false fun p k rest _ =>
     p.onTerm (fun a m _ => pick (m.is 1) (pick (tries F s k) true (ih rest)) (ih (rest.without F a m p k)))
       (pick (tries F s k) true (ih rest))
-def refutes (F : Flags) (s : Signs) : Bool := search F s s.size (s.rows 0)
-def follows (F : Flags) (h g : Fact) : Bool :=
+def refutes (F : Flags) (s : Signs) : Bol := search F s s.size (s.rows 0)
+def follows (F : Flags) (h g : Fact) : Bol :=
   g.rec (fun a b => refutes F (.cons 2 (gap F b a) (h.signs F))) (fun a b => refutes F (.cons 1 (gap F b a) (h.signs F)))
     (fun a b => both (refutes F (.cons 2 (gap F b a) (h.signs F))) (refutes F (.cons 2 (gap F a b) (h.signs F))))
     (fun _ _ p q => both p q) (fun _ _ _ _ => false) (refutes F (h.signs F)) true

@@ -80,18 +80,18 @@ pick n {H = H} f = «use» n H
 #[test]
 fn no_solution_is_given_past_a_place_that_waits() {
     let c = run(
-        "abbrev good : ℕ
-good = let k : ℕ = _ in let r : ℕ = pick (dbl k) (λ (z : D (suc (suc zero)) zero). zero) in let e1 : Eq ℕ k (suc zero) = rfl in let e2 : Eq ℕ r zero = rfl in zero",
+        "abbrev god : ℕ
+god = let k : ℕ = _ in let r : ℕ = pick (dbl k) (λ (z : D (suc (suc zero)) zero). zero) in let e1 : Eq ℕ k (suc zero) = rfl in let e2 : Eq ℕ r zero = rfl in zero",
     );
-    let good = decl(&c, "good");
-    assert_eq!(good.status, Status::Admitted, "{:?}", good.errors);
+    let god = decl(&c, "god");
+    assert_eq!(god.status, Status::Admitted, "{:?}", god.errors);
 }
 
 #[test]
 fn the_same_text_where_nothing_waits() {
     let c = run(
-        "abbrev good : ℕ
-good = let k : ℕ = suc zero in let r : ℕ = pick (dbl k) (λ (z : D (suc (suc zero)) zero). zero) in let e2 : Eq ℕ r zero = rfl in zero",
+        "abbrev god : ℕ
+god = let k : ℕ = suc zero in let r : ℕ = pick (dbl k) (λ (z : D (suc (suc zero)) zero). zero) in let e2 : Eq ℕ r zero = rfl in zero",
     );
     for d in &c.decls {
         assert_eq!(d.status, Status::Admitted, "{}: {:?}", d.name, d.errors);
@@ -126,21 +126,21 @@ fn what_stands_for_a_term_that_waits_has_the_type_expected() {
     let c = run("abbrev one : ℕ
 one = suc zero
 
-abbrev good : ℕ
-good = let k : ℕ = _ in let b : D k one = mk k one in let e : Eq ℕ k (suc zero) = rfl in zero");
-    let good = decl(&c, "good");
-    assert_eq!(good.status, Status::Admitted, "{:?}", good.errors);
+abbrev god : ℕ
+god = let k : ℕ = _ in let b : D k one = mk k one in let e : Eq ℕ k (suc zero) = rfl in zero");
+    let god = decl(&c, "god");
+    assert_eq!(god.status, Status::Admitted, "{:?}", god.errors);
 }
 
 /// A comparison under a binder whose own type holds a blank, `y : F ?k`. Were that reading wrong, the kernel would refuse `y`, or the question would be skipped.
 #[test]
 fn a_variable_whose_type_holds_a_blank_is_bound_again() {
     let c = run(
-        "abbrev good : ℕ
-good = let k : ℕ = _ in let f : F k → ℕ = λ y. (let e : Eq (F k) y y = rfl in zero) in let e : Eq ℕ k (suc zero) = rfl in zero",
+        "abbrev god : ℕ
+god = let k : ℕ = _ in let f : F k → ℕ = λ y. (let e : Eq (F k) y y = rfl in zero) in let e : Eq ℕ k (suc zero) = rfl in zero",
     );
-    let good = decl(&c, "good");
-    assert_eq!(good.status, Status::Admitted, "{:?}", good.errors);
+    let god = decl(&c, "god");
+    assert_eq!(god.status, Status::Admitted, "{:?}", god.errors);
 }
 
 /// A comparison has not held if a constraint that its own solution woke has failed. In both texts `ℕ ≟ F ?k` waits, and `e`'s comparison decides `k` and wakes it.
@@ -367,7 +367,7 @@ fn a_field_left_blank_is_its_current_value_at_its_own_type() {
     ));
 }
 
-/// Where its two types must wait, a witness of a `×` type is fitted component by component, so that only a component whose own type waits is stood for. Here the blank on which that type waits is decided through another component, which must compute meanwhile.
+/// Where its two types must wait, a witness of a `×` type is fitted component by component, so that only a component whose own type waits is stod for. Here the blank on which that type waits is decided through another component, which must compute meanwhile.
 #[test]
 fn a_tuple_is_fitted_component_by_component() {
     the_call_is_admitted(include_str!(
@@ -452,12 +452,12 @@ fn a_term_that_waits_is_read_only_where_it_has_its_type() {
     }
 }
 
-/// In `p` the case of `gl` does not meet its face. The clause compiler does not rebuild it around `suc n` to see whether to say that this value would do. In `f` the `zero` in the call's first argument, `cast k zero`, fails its type `TT k S¹` once `rfl` decides `k`, so the attempt is already refused when the case under two cubes is compared with its faces. A metavariable stands for the inner cube, and there is no note. `kp` draws no note either. Its recursive call is the one of `accept/clauses/AKeptProofNamesAnArgumentThatTheCallWritesByATermThatWaits`. Before it, `w` fails once `d` decides `k`, so the attempt is already refused at the call.
+/// In `p` the case of `gl` does not meet its face. The clause compiler does not rebuild it around `suc n` to see whether to say that this value would do. In `f` the `zero` in the call's first argument, `cast k zero`, fails its type `TT k S¹` once `rfl` decides `k`, so the attempt is already refused when the case under two cubes is compared with its faces. A metavariable stands for the inner cube, and there is no note. `kp` draws no note either. Its recursive call is the one of `accept/clauses/AKeptProfNamesAnArgumentThatTheCallWritesByATermThatWaits`. Before it, `w` fails once `d` decides `k`, so the attempt is already refused at the call.
 #[test]
 fn wrong_cases_and_calls_beside_what_waits_are_refused() {
     let c = run("data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data E : Type 0 where
   e0 : E
@@ -477,11 +477,11 @@ fin n a e = a
 abbrev f : S¹ → E → S¹ → ℕ
 f base e0 base = zero
 f base (e1 n) base = suc (f base n base)
-f base d (loop j) = elim d [ e0 ↦ zero | e1 (n → h) ↦ suc h ]
-f (loop i) e0 base = zero
-f (loop i) (e1 n) base = suc (f (loop i) n base)
-f (loop i) e0 (loop j) = zero
-f (loop i) (e1 n) (loop j) = let k : ℕ = _ in fin k (suc (f (cast k zero) n (loop j))) rfl
+f base d (lop j) = elim d [ e0 ↦ zero | e1 (n → h) ↦ suc h ]
+f (lop i) e0 base = zero
+f (lop i) (e1 n) base = suc (f (lop i) n base)
+f (lop i) e0 (lop j) = zero
+f (lop i) (e1 n) (lop j) = let k : ℕ = _ in fin k (suc (f (cast k zero) n (lop j))) rfl
 
 data B : Type 0 where
   true false : B
@@ -562,35 +562,35 @@ fn the_constant_of_an_unfinished_case_is_defined_as_the_case() {
         "data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Susp (A : Type 0) : Type 0 where
   north south : Susp A
   merid : (a : A) (i : 𝕀) → Susp A [ i = 0 ↦ north | i = 1 ↦ south ]
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data D (s : S¹) : Type 0 where
   d0 : D s
   d1 : D s → D s
 
-abbrev hn5 : Susp Bool → (s : S¹) → D s → ℕ → Bool
+abbrev hn5 : Susp Bol → (s : S¹) → D s → ℕ → Bol
 hn5 north s d0 m = true
 hn5 north base (d1 n) zero = hn5 north base n zero
 hn5 north base (d1 n) (suc m) = hn5 ? base (d1 n) m
-hn5 north (loop k) (d1 n) zero = hn5 north (loop k) n zero
-hn5 north (loop k) (d1 n) (suc m) = hn5 north (loop k) (d1 n) m
+hn5 north (lop k) (d1 n) zero = hn5 north (lop k) n zero
+hn5 north (lop k) (d1 n) (suc m) = hn5 north (lop k) (d1 n) m
 hn5 south s d0 m = true
 hn5 south base (d1 n) zero = hn5 south base n zero
 hn5 south base (d1 n) (suc m) = hn5 south base (d1 n) m
-hn5 south (loop k) (d1 n) zero = hn5 south (loop k) n zero
-hn5 south (loop k) (d1 n) (suc m) = hn5 south (loop k) (d1 n) m
+hn5 south (lop k) (d1 n) zero = hn5 south (lop k) n zero
+hn5 south (lop k) (d1 n) (suc m) = hn5 south (lop k) (d1 n) m
 hn5 (merid a j) s d0 m = true
 hn5 (merid a j) base (d1 n) zero = hn5 (merid a j) base n zero
 hn5 (merid a j) base (d1 n) (suc m) = hn5 (merid a j) base (d1 n) m
-hn5 (merid a j) (loop k) (d1 n) zero = hn5 (merid a j) (loop k) n zero
-hn5 (merid a j) (loop k) (d1 n) (suc m) = hn5 (merid a j) (loop k) (d1 n) m",
+hn5 (merid a j) (lop k) (d1 n) zero = hn5 (merid a j) (lop k) n zero
+hn5 (merid a j) (lop k) (d1 n) (suc m) = hn5 (merid a j) (lop k) (d1 n) m",
     );
     let hn5 = decl(&c, "hn5");
     assert_eq!(hn5.status, Status::HasHoles, "{:?}", hn5.errors);

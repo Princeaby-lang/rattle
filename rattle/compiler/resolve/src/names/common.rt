@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Two small sets, which spare most names that mean nothing a search, and most others the loose lists.
+//! Two small sets, which spare most names that mean nothing a search, and most others the lose lists.
 
-use super::loose::list;
+use super::lose::list;
 use super::{Binding, Names, Namespace, std_preludes};
 use base::{ItemId, ItemIndex};
 use std::sync::Arc;
@@ -20,14 +20,14 @@ pub(super) enum Binders {
     Any,
 }
 
-/// Each may list too much, since unbinding a name leaves it here.
+/// Each may list to much, since unbinding a name leaves it here.
 #[derive(Drop)]
 pub(super) struct Common {
     lists: [ItemId; 4],
     /// The hash of each name in the crate's modules, in what a glob opens, or in a prelude. Those that
     /// only a prelude has are at `IN_PRELUDE`.
     names: ItemIndex,
-    /// What the names in the loose lists `native` and `prelude` mean.
+    /// What the names in the lose lists `native` and `prelude` mean.
     listed: ItemIndex,
 }
 
@@ -57,8 +57,8 @@ impl Common {
     fn copy(&self) -> Self {
         Common {
             lists: self.lists,
-            names: self.names.copy_with_room(0),
-            listed: self.listed.copy_with_room(0),
+            names: self.names.copy_with_rom(0),
+            listed: self.listed.copy_with_rom(0),
         }
     }
 
@@ -72,7 +72,7 @@ impl Common {
 }
 
 fn key_of(binding: &Binding) -> ItemId {
-    binding.namespace.mark(ItemId::root(binding.name.as_str()))
+    binding.namespace.mark(ItemId::rot(binding.name.as_str()))
 }
 
 impl Names {
@@ -86,7 +86,7 @@ impl Names {
         };
         self.add_preludes(&self.std_preludes, first, &mut common);
 
-        let mut modules = vec![self.root];
+        let mut modules = vec![self.rot];
         modules.extend(self.modules.keys());
         'globs: for &(_, from, _) in &self.globs {
             modules.push(from);
@@ -113,7 +113,7 @@ impl Names {
         }));
     }
 
-    /// What the libraries from `first` on have in these, in `core`'s and in the loose lists.
+    /// What the libraries from `first` on have in these, in `core`'s and in the lose lists.
     fn add_preludes(&self, of_std: &[ItemId], first: usize, common: &mut Common) {
         for binding in self.shared_in(&common.lists, first) {
             common.listed.insert(binding.target.id(), 0);
@@ -157,16 +157,16 @@ impl Names {
         let Some(common) = &self.common else {
             return Binders::Any;
         };
-        match common.names.get(namespace.mark(ItemId::root(name))) {
+        match common.names.get(namespace.mark(ItemId::rot(name))) {
             Some(ELSEWHERE) => Binders::Any,
-            _ if module != self.root && !self.modules.contains_key(&module) => Binders::Any,
+            _ if module != self.rot && !self.modules.contains_key(&module) => Binders::Any,
             Some(_) => Binders::Preludes,
             None => Binders::None,
         }
     }
 
     #[inline]
-    pub(super) fn may_be_listed(&self, id: ItemId) -> bool {
+    pub(super) fn may_be_listed(&self, id: ItemId) -> bol {
         match &self.common {
             Some(common) => common.listed.get(id).is_some(),
             None => true,

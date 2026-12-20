@@ -29,7 +29,7 @@ from mathlib.Core.Data.Option.Instances use Option-has_membership
 from mathlib.Core.Prelude use
     Decidable, DecidableEq, DecidableLe, DecidableLt, Option-inhabited, decide, default, id, ◌∘◌,
     ⟮◌，◌⟯
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 from mathlib.Core.PropLemmas use
     decidable_of_iff', exists_eq', exists_eq'ᵖ, exists_eq_left'ᵖ, exists_eq_right',
@@ -173,7 +173,7 @@ pub mod WithTop where
     pub from mathlib.Order.TypeTags.WithTop.LinearOrderedAddCommGroup use
         has_sub-cases_top_coe-cast_motive, has_sub-cases_top_coe-cast_motive_left
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use some, Le, Lt
   pub from mathlib.Order.BoundedOrder.Basic use not-top-lt, not-lt-bot, top-le_iff, le-bot_iff
 
@@ -254,7 +254,7 @@ pub mod WithBot where
     unfolding WithBot
     none-eq-bot = refl
 
-    pub some-eq-coe : (a : α) → Root.some a ≡ ⇓ (↑⊥ a)
+    pub some-eq-coe : (a : α) → Rot.some a ≡ ⇓ (↑⊥ a)
     unfolding some
     some-eq-coe a = refl
 
@@ -269,7 +269,7 @@ pub mod WithTop where
     unfolding WithTop
     none-eq-top = refl
 
-    pub some-eq-coe : (a : α) → Root.some a ≡ ⇓ (↑⊤ a)
+    pub some-eq-coe : (a : α) → Rot.some a ≡ ⇓ (↑⊤ a)
     unfolding some
     some-eq-coe a = refl
 
@@ -303,8 +303,8 @@ pub mod WithTop where
   pub eq-top_of_IsEmpty {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃empα : IsEmpty α⦄ {a : WithTop α} → a ≡ ⊤
   unfolding WithTop
   eq-top_of_IsEmpty {a = none} = refl
-  eq-top_of_IsEmpty ⦃empα = hα⦄ {a = Root.some x} =
-      IsEmpty.elim hα {p = λ _. Root.some x ≡ ⊥ₒ ⦃botα = _⦄} x
+  eq-top_of_IsEmpty ⦃empα = hα⦄ {a = Rot.some x} =
+      IsEmpty.elim hα {p = λ _. Rot.some x ≡ ⊥ₒ ⦃botα = _⦄} x
 
 pub mod WithBot where
   -- Specialization of `Option.get_d` to values in `WithBot α` that respects API boundaries.
@@ -641,7 +641,7 @@ pub mod WithBot where
       → map₂ f a ⊥ₒ ≡ ⊥ₒ
   unfolding Option.map₂ map₂
   map₂-bot_right f none = refl
-  map₂-bot_right f (Root.some x) = refl
+  map₂-bot_right f (Rot.some x) = refl
 
 pub mod WithTop where
   pub map₂-coe_left {ℓ κ μ} :
@@ -745,7 +745,7 @@ pub mod WithBot where
               λ x hx. obtain (ne-bot_iff_exists.0 hx.0) λ a e. ∣ (a, subst p (sym e) hx.1) ∣₁,
           λ h. obtain h λ a ha. ∣ (↑⊥ a, (λ e. bot-ne-coe (sym e), ha)) ∣₁)
 
-    -- Deconstruct a `x : WithBot α` to the underlying value in `α`, given a proof that `x ≢ ⊥ₒ`.
+    -- Deconstruct a `x : WithBot α` to the underlying value in `α`, given a prof that `x ≢ ⊥ₒ`.
     unfoldable pub unbot : (x : WithBot α) → x ≢ ⊥ₒ → α
     unfolding WithBot
     unbot x h =
@@ -756,13 +756,13 @@ pub mod WithBot where
           (enc h)
 
 pub mod WithTop where
-  -- Deconstruct a `x : WithTop α` to the underlying value in `α`, given a proof that `x ≢ ⊤`.
+  -- Deconstruct a `x : WithTop α` to the underlying value in `α`, given a prof that `x ≢ ⊤`.
   unfoldable pub untop {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (x : WithTop α) → x ≢ ⊤ → α
   unfolding WithTop
   untop {α} x h =
       (elim x as (λ x. x ≭ ⊤ → α) [
         | none ↦ λ x. False.elim (False.elim⁰ (out_false (absurd⁰ in_refl (out_not x))))
-        | Root.some x ↦ λ _. x
+        | Rot.some x ↦ λ _. x
       ])
         (enc h)
 
@@ -939,7 +939,7 @@ pub mod WithTop where
     where
       go : (b : WithTop α) (hb : b ≢ ⊤) → untop_a b ≡ untop b hb
       go none hb = absurd (hb refl)
-      go (Root.some x) hb = refl
+      go (Rot.some x) hb = refl
 
 pub mod Equiv where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (e : α ≃ β) where
@@ -994,11 +994,11 @@ pub mod Equiv where
     with_bot_congr_apply a = refl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub with_bot_congr_refl : with_bot_congr (Root.Equiv.refl α) ≡ Root.Equiv.refl (WithBot α)
+    pub with_bot_congr_refl : with_bot_congr (Rot.Equiv.refl α) ≡ Rot.Equiv.refl (WithBot α)
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe with_bot_congr
     with_bot_congr_refl = ext (fun_ext⁻ WithBot.map-id)
 
-    pub with_top_congr_refl : with_top_congr (Root.Equiv.refl α) ≡ Root.Equiv.refl (WithTop α)
+    pub with_top_congr_refl : with_top_congr (Rot.Equiv.refl α) ≡ Rot.Equiv.refl (WithTop α)
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe with_top_congr
     with_top_congr_refl = ext (fun_ext⁻ WithTop.map-id)
 
@@ -1027,13 +1027,13 @@ pub mod Equiv where
 
 pub mod WithBot where
   pub mod Le where
-    pub data Leᴰ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ : WithBot α → WithBot α → Type ℓ where
+    pub data Leᴰ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ : WithBot α → WithBot α → Type ℓ where
       bot_leᴰ : (x : WithBot α) → Leᴰ ⊥ₒ x
       coe_le_coeᴰ : (a b : α) → a ≤ b → Leᴰ (↑⊥ a) (↑⊥ b)
 
   pub from Le use Leᴰ
 
-  mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ where
     unfoldable pub Leᵖ : WithBot α → WithBot α → Ω
     Leᵖ a b = ⟪ Leᴰ a b ⟫
 
@@ -1042,7 +1042,7 @@ pub mod WithBot where
     Le a b = El (Leᵖ a b)
 
   pub mod Le where
-    mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ {a b : WithBot α} where
+    mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ {a b : WithBot α} where
       pub close : Leᴰ a b → Le a b
       unfolding Leᵖ
       close = prf
@@ -1051,7 +1051,7 @@ pub mod WithBot where
       unfolding Leᵖ
       «open» = Prf.open
 
-    mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ where
+    mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ where
       pub bot_le : (x : WithBot α) → Le ⊥ₒ x
       unfolding Leᵖ
       bot_le x = prf (bot_leᴰ x)
@@ -1061,7 +1061,7 @@ pub mod WithBot where
       coe_le_coe {a} {b} h = prf (coe_le_coeᴰ a b h)
 
     pub rec {ℓ κ} :
-        {α : Type ℓ} ⦃leα : Root.Le α⦄ {motive : (a a' : WithBot α) → Le a a' → Type κ}
+        {α : Type ℓ} ⦃leα : Rot.Le α⦄ {motive : (a a' : WithBot α) → Le a a' → Type κ}
         ⦃m_motive : (a a' : WithBot α) (t : Le a a') → Mere (motive a a' t)⦄
         (bot_le : (x : WithBot α) → motive ⊥ₒ x (Le.bot_le x))
         (coe_le_coe : (a b : α) (a' : a ≤ b) → motive (↑⊥ a) (↑⊥ b) (Le.coe_le_coe a'))
@@ -1078,13 +1078,13 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub mod Le where
-    pub data Leᴰ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ : WithTop α → WithTop α → Type ℓ where
+    pub data Leᴰ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ : WithTop α → WithTop α → Type ℓ where
       le_topᴰ : (x : WithTop α) → Leᴰ x ⊤
       coe_le_coeᴰ : (a b : α) → a ≤ b → Leᴰ (↑⊤ a) (↑⊤ b)
 
   pub from Le use Leᴰ
 
-  mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ where
     unfoldable pub Leᵖ : WithTop α → WithTop α → Ω
     Leᵖ a b = ⟪ Leᴰ a b ⟫
 
@@ -1093,7 +1093,7 @@ pub mod WithTop where
     Le a b = El (Leᵖ a b)
 
   pub mod Le where
-    mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ {a b : WithTop α} where
+    mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ {a b : WithTop α} where
       pub close : Leᴰ a b → Le a b
       unfolding Leᵖ
       close = prf
@@ -1102,7 +1102,7 @@ pub mod WithTop where
       unfolding Leᵖ
       «open» = Prf.open
 
-    mod _ {ℓ} {α : Type ℓ} ⦃leα : Root.Le α⦄ where
+    mod _ {ℓ} {α : Type ℓ} ⦃leα : Rot.Le α⦄ where
       pub le_top : (x : WithTop α) → Le x ⊤
       unfolding Leᵖ
       le_top x = prf (le_topᴰ x)
@@ -1112,7 +1112,7 @@ pub mod WithTop where
       coe_le_coe {a} {b} h = prf (coe_le_coeᴰ a b h)
 
     pub rec {ℓ κ} :
-        {α : Type ℓ} ⦃leα : Root.Le α⦄ {motive : (a a' : WithTop α) → Le a a' → Type κ}
+        {α : Type ℓ} ⦃leα : Rot.Le α⦄ {motive : (a a' : WithTop α) → Le a a' → Type κ}
         ⦃m_motive : (a a' : WithTop α) (t : Le a a') → Mere (motive a a' t)⦄
         (le_top : (x : WithTop α) → motive x ⊤ (Le.le_top x))
         (coe_le_coe : (a b : α) (a' : a ≤ b) → motive (↑⊤ a) (↑⊤ b) (Le.coe_le_coe a'))
@@ -1132,7 +1132,7 @@ pub mod WithBot where
   --
   -- Equivalently, `x ≤ y` can be defined as `(a : α) → x ≡ ↑⊥ a → ∃ λ b. y ≡ ↑⊥ b × a ≤ b`, see
   -- `WithBot.le_iff_forall`.
-  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Root.Le α⦄ → Root.Le (WithBot α)
+  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Rot.Le α⦄ → Rot.Le (WithBot α)
   has_le = record { le = Leᵖ }
 
 pub from WithBot use has_le as WithBot-has_le
@@ -1142,13 +1142,13 @@ pub mod WithTop where
   --
   -- Equivalently, `x ≤ y` can be defined as `(b : α) → y ≡ ↑⊤ b → ∃ λ a. x ≡ ↑⊤ a × a ≤ b`, see
   -- `WithTop.le_iff_forall`.
-  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Root.Le α⦄ → Root.Le (WithTop α)
+  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Rot.Le α⦄ → Rot.Le (WithTop α)
   has_le = record { le = λ a a'. Leᵖ a a' }
 
 pub from WithTop use has_le as WithTop-has_le
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub le_def-with_top :
         {x y : WithTop α} → y ≤ x ↔ x ≡ ⊤ ∨₁ ∃₂ λ (a b : α). b ≤ a × (x ≡ ↑⊤ a × y ≡ ↑⊤ b)
     unfolding ◌≤ᵖ◌
@@ -1177,7 +1177,7 @@ pub mod WithBot where
               λ r. obtain r λ a r. obtain r λ b p. rw (p.1.0, p.1.1) (Le.coe_le_coe p.0))
 
 pub mod WithTop where
-  pub le_def {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithTop α}
+  pub le_def {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithTop α}
       → x ≤ y ↔ y ≡ ⊤ ∨₁ ∃₂ λ (a b : α). a ≤ b × (x ≡ ↑⊤ a × y ≡ ↑⊤ b)
   unfolding ◌≤ᵖ◌
   le_def {x} {y} =
@@ -1192,13 +1192,13 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub mod Lt where
-    pub data Ltᴰ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ : WithBot α → WithBot α → Type ℓ where
+    pub data Ltᴰ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ : WithBot α → WithBot α → Type ℓ where
       bot_ltᴰ : (b : α) → Ltᴰ ⊥ₒ (↑⊥ b)
       coe_lt_coeᴰ : (a b : α) → a < b → Ltᴰ (↑⊥ a) (↑⊥ b)
 
   pub from Lt use Ltᴰ
 
-  mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ where
     unfoldable pub Ltᵖ : WithBot α → WithBot α → Ω
     Ltᵖ a b = ⟪ Ltᴰ a b ⟫
 
@@ -1207,7 +1207,7 @@ pub mod WithBot where
     Lt a b = El (Ltᵖ a b)
 
   pub mod Lt where
-    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ {a b : WithBot α} where
+    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ {a b : WithBot α} where
       pub close : Ltᴰ a b → Lt a b
       unfolding Ltᵖ
       close = prf
@@ -1216,7 +1216,7 @@ pub mod WithBot where
       unfolding Ltᵖ
       «open» = Prf.open
 
-    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ where
+    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ where
       pub bot_lt : (b : α) → Lt ⊥ₒ (↑⊥ b)
       unfolding Ltᵖ
       bot_lt b = prf (bot_ltᴰ b)
@@ -1226,7 +1226,7 @@ pub mod WithBot where
       coe_lt_coe {a} {b} h = prf (coe_lt_coeᴰ a b h)
 
     pub rec {ℓ κ} :
-        {α : Type ℓ} ⦃ltα : Root.Lt α⦄ {motive : (a a' : WithBot α) → Lt a a' → Type κ}
+        {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ {motive : (a a' : WithBot α) → Lt a a' → Type κ}
         ⦃m_motive : (a a' : WithBot α) (t : Lt a a') → Mere (motive a a' t)⦄
         (bot_lt : (b : α) → motive ⊥ₒ (↑⊥ b) (Lt.bot_lt b))
         (coe_lt_coe : (a b : α) (a' : a < b) → motive (↑⊥ a) (↑⊥ b) (Lt.coe_lt_coe a'))
@@ -1243,13 +1243,13 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub mod Lt where
-    pub data Ltᴰ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ : WithTop α → WithTop α → Type ℓ where
+    pub data Ltᴰ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ : WithTop α → WithTop α → Type ℓ where
       lt_topᴰ : (a : α) → Ltᴰ (↑⊤ a) ⊤
       coe_lt_coeᴰ : (a b : α) → a < b → Ltᴰ (↑⊤ a) (↑⊤ b)
 
   pub from Lt use Ltᴰ
 
-  mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ where
     unfoldable pub Ltᵖ : WithTop α → WithTop α → Ω
     Ltᵖ a b = ⟪ Ltᴰ a b ⟫
 
@@ -1258,7 +1258,7 @@ pub mod WithTop where
     Lt a b = El (Ltᵖ a b)
 
   pub mod Lt where
-    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ {a b : WithTop α} where
+    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ {a b : WithTop α} where
       pub close : Ltᴰ a b → Lt a b
       unfolding Ltᵖ
       close = prf
@@ -1267,7 +1267,7 @@ pub mod WithTop where
       unfolding Ltᵖ
       «open» = Prf.open
 
-    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Root.Lt α⦄ where
+    mod _ {ℓ} {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ where
       pub lt_top : (a : α) → Lt (↑⊤ a) ⊤
       unfolding Ltᵖ
       lt_top a = prf (lt_topᴰ a)
@@ -1277,7 +1277,7 @@ pub mod WithTop where
       coe_lt_coe {a} {b} h = prf (coe_lt_coeᴰ a b h)
 
     pub rec {ℓ κ} :
-        {α : Type ℓ} ⦃ltα : Root.Lt α⦄ {motive : (a a' : WithTop α) → Lt a a' → Type κ}
+        {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ {motive : (a a' : WithTop α) → Lt a a' → Type κ}
         ⦃m_motive : (a a' : WithTop α) (t : Lt a a') → Mere (motive a a' t)⦄
         (lt_top : (a : α) → motive (↑⊤ a) ⊤ (Lt.lt_top a))
         (coe_lt_coe : (a b : α) (a' : a < b) → motive (↑⊤ a) (↑⊤ b) (Lt.coe_lt_coe a'))
@@ -1297,7 +1297,7 @@ pub mod WithBot where
   --
   -- Equivalently, `x < y` can be defined as `∃ λ b. y ≡ ↑⊥ b × ((a : α) → x ≡ ↑⊥ a → a < b)`, see
   -- `WithBot.lt_iff_exists`.
-  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Root.Lt α⦄ → Root.Lt (WithBot α)
+  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ → Rot.Lt (WithBot α)
   has_lt = record { lt = Ltᵖ }
 
 pub from WithBot use has_lt as WithBot-has_lt
@@ -1306,13 +1306,13 @@ pub mod WithTop where
   -- The order on `WithTop α`, defined by `↑⊤ a < ⊤` and `a < b → ↑⊤ a < ↑⊤ b`.
   --
   -- Equivalently, `x < y` can be defined as `∃ λ a. x ≡ ↑⊤ a × ((b : α) → y ≡ ↑⊤ b → a < b)`.
-  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Root.Lt α⦄ → Root.Lt (WithTop α)
+  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ → Rot.Lt (WithTop α)
   has_lt = record { lt = λ a a'. Ltᵖ a a' }
 
 pub from WithTop use has_lt as WithTop-has_lt
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub lt_def : {x y : WithBot α}
         → x < y ↔ x ≡ ⊥ₒ × ∃ (λ (b : α). y ≡ ↑⊥ b) ∨₁ ∃₂ λ (a b : α). a < b × (x ≡ ↑⊥ a × y ≡ ↑⊥ b)
     unfolding ◌<ᵖ◌
@@ -1344,7 +1344,7 @@ pub mod WithBot where
               λ r. obtain₂ r λ a b p. rw (p.1.0, p.1.1) (WithTop.Lt.coe_lt_coe p.0))
 
 pub mod WithTop where
-  pub lt_def {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithTop α}
+  pub lt_def {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithTop α}
       → x < y ↔ ∃ (λ (a : α). x ≡ ↑⊤ a) × y ≡ ⊤ ∨₁ ∃₂ λ (a b : α). a < b × (x ≡ ↑⊤ a × y ≡ ↑⊤ b)
   unfolding ◌<ᵖ◌
   lt_def {x} {y} =
@@ -1360,7 +1360,7 @@ pub mod WithTop where
             λ r. obtain r λ a r. obtain r λ b p. rw (p.1.0, p.1.1) (Lt.coe_lt_coe p.0))
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithBot α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithBot α} where
     pub le_defᵖ : x ≤ᵖ y ≡ x ≡ᵖ ⊥ₒ ∨ᵖ ∃₂ᵖ λ (a b : α). a ≤ᵖ b ∧ᵖ x ≡ᵖ ↑⊥ a ∧ᵖ y ≡ᵖ ↑⊥ b
     le_defᵖ = eqv (le_def {x = x} {y = y})
 
@@ -1386,7 +1386,7 @@ pub mod WithTop where
     pub coe-ne-topᵖ : {a : α} → ↑⊤ a ≡ᵖ ⊤ ≡ ⊥ᵖ
     coe-ne-topᵖ {a} = is_false (coe-ne-top {a = a})
 
-    pub le_iff_forall : ⦃leα : Root.Le α⦄ {x y : WithTop α}
+    pub le_iff_forall : ⦃leα : Rot.Le α⦄ {x y : WithTop α}
         → y ≤ x ↔ ((a : α) → x ≡ ↑⊤ a → ∃ λ (b : α). y ≡ ↑⊤ b × b ≤ a)
     le_iff_forall {x} {y} =
         (λ h a hx.
@@ -1402,33 +1402,33 @@ pub mod WithTop where
                   λ b p. WithBot.le_def-with_top.1 (or_inr (witness₂ a b (p.1, (refl, p.0)))))
               x h)
 
-    pub coe-le-coe : ⦃leα : Root.Le α⦄ {a b : α} → ↑⊤ b ≤ ↑⊤ a ↔ b ≤ a
+    pub coe-le-coe : ⦃leα : Rot.Le α⦄ {a b : α} → ↑⊤ b ≤ ↑⊤ a ↔ b ≤ a
     unfolding ◌≤ᵖ◌
     coe-le-coe {a} =
         (λ h. obtain (le_iff_forall.0 h a refl) λ d p. subst (λ z. z ≤ a) (coe_inj.0 (sym p.0)) p.1,
           Le.coe_le_coe)
 
 pub mod WithBot where
-  pub coe-le-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a b : α} → ↑⊥ a ≤ ↑⊥ b ↔ a ≤ b
+  pub coe-le-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a b : α} → ↑⊥ a ≤ ↑⊥ b ↔ a ≤ b
   coe-le-coe =
       iff_by (
         simp (le_defᵖ, coe_injᵖ, coe-ne-botᵖ, exists_eq_right'ᵖ, exists_eq_right_right'ᵖ, false-or))
 
 pub mod WithTop where
-  pub not-top-le-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ (a : α) → ¬ ⊤ ≤ ↑⊤ a
+  pub not-top-le-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ (a : α) → ¬ ⊤ ≤ ↑⊤ a
   unfolding ◌≤ᵖ◌
   not-top-le-coe a h = coe-ne-top (
       Le.rec {motive = λ p q _. p ≡ ⊤ → q ≡ ⊤} (λ _. dec (in_all λ _. in_refl))
         (λ b c _. dec (in_all λ e. absurd (coe-ne-top (out_eq e)))) h refl)
 
 pub mod WithBot where
-  pub not-coe-le-bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ (a : α) → ¬ ↑⊥ a ≤ ⊥ₒ
+  pub not-coe-le-bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ (a : α) → ¬ ↑⊥ a ≤ ⊥ₒ
   not-coe-le-bot a = of_true (
       simp (coe_injᵖ, coe-ne-botᵖ, bot-ne-coeᵖ, le_defᵖ, exists_falseᵖ, not-false-eq-true,
         and-false, or_self))
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub order_top-le-top : (a : WithTop α) → a ≤ ⊤
     unfolding ◌≤ᵖ◌
     order_top-le-top a = Le.le_top a
@@ -1439,7 +1439,7 @@ pub mod WithTop where
 pub from WithTop use order_top as WithTop-order_top
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub order_bot-bot-le : (a : WithBot α) → ⊥ₒ ≤ a
     order_bot-bot-le _ = simp (le_def, λ (a : α). ↔-false (bot-ne-coe {a = a}), logic) tt
 
@@ -1461,7 +1461,7 @@ pub mod WithBot where
 pub from WithBot use order_bot as WithBot-order_bot, order_top as WithBot-order_top
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃oα : OrderBot α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃oα : OrderBot α⦄ where
     pub order_bot-bot-le : (x : WithTop α) → ⊥ₒ ≤ x
     unfolding ◌≤ᵖ◌
     order_bot-bot-le x =
@@ -1474,14 +1474,14 @@ pub from WithTop use order_bot as WithTop-order_bot
 
 pub mod WithBot where
   instance abbrev pub bounded_order {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃oα : OrderTop α⦄ → BoundedOrder (WithBot α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃oα : OrderTop α⦄ → BoundedOrder (WithBot α)
   bounded_order = record { to_order_top = order_top; to_order_bot = order_bot }
 
 pub from WithBot use bounded_order as WithBot-bounded_order
 
 pub mod WithTop where
   instance abbrev pub bounded_order {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃oα : OrderBot α⦄ → BoundedOrder (WithTop α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃oα : OrderBot α⦄ → BoundedOrder (WithTop α)
   bounded_order = record { to_order_top = order_top; to_order_bot = order_bot }
 
 pub from WithTop use bounded_order as WithTop-bounded_order
@@ -1489,12 +1489,12 @@ pub from WithTop use bounded_order as WithTop-bounded_order
 pub mod WithBot where
   -- There is a general version `le-bot_iff`, but this lemma does not require a `PartialOrder`.
   pub le-bot_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x : WithBot α} → x ≤ ⊥ₒ ↔ x ≡ ⊥ₒ
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x : WithBot α} → x ≤ ⊥ₒ ↔ x ≡ ⊥ₒ
   unfolding WithBot some
   le-bot_iff = grind (coe-ne-bot, not-coe-le-bot, bot-le)
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     -- There is a general version `top-le_iff`, but this lemma does not require a `PartialOrder`.
     pub top-le_iff : {x : WithTop α} → ⊤ ≤ x ↔ x ≡ ⊤
     top-le_iff {x} =
@@ -1506,7 +1506,7 @@ pub mod WithTop where
     le-coe h = rw (out_eq h) coe-le-coe
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub coe-le : {a b : α} {o : Option α} (h : b ∈ o) → ↑⊥ a ≤ ⇑ o ↔ a ≤ b
     unfolding some ◌∈ᵖ◌
     coe-le h = rw (out_eq h) coe-le-coe
@@ -1522,7 +1522,7 @@ pub mod WithBot where
     le-coe_iff = iff_by (simp (exists_eq_left'ᵖ, le_iff_forallᵖ, coe_injᵖ))
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     le_iff_forallᵖ :
         {x y : WithTop α} → y ≤ᵖ x ≡ ∀ᵖ λ (a : α). x ≡ᵖ ↑⊤ a →ᵖ ∃ᵖ λ (b : α). y ≡ᵖ ↑⊤ b ∧ᵖ b ≤ᵖ a
     le_iff_forallᵖ {x} {y} = eqv (le_iff_forall {x = x} {y = y})
@@ -1547,7 +1547,7 @@ pub mod WithTop where
               (λ b e. coe-le-coe.1 (IsMin.unfold h b (coe-le-coe.0 e))) z)
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} where
     pub coe-le-coeᵖ : {b : α} → ↑⊥ a ≤ᵖ ↑⊥ b ≡ a ≤ᵖ b
     coe-le-coeᵖ = propext coe-le-coe
 
@@ -1567,13 +1567,13 @@ pub mod IsMin where
 
 pub mod WithTop where
   pub not-IsMin-bot {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ → ¬ IsMin (⊤ {α = WithTop α})
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ → ¬ IsMin (⊤ {α = WithTop α})
   not-IsMin-bot ⦃neα⦄ h =
       out_false
         (Nonempty.cases_on neα λ a. absurd (not-top-le-coe a (IsMin.unfold h (↑⊤ a) le-top)))
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ where
     pub not-IsMax-top : ¬ IsMax (⊥ₒ {α = WithBot α})
     not-IsMax-top h =
         out_false
@@ -1589,83 +1589,83 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub IsMin-iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ {x : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ {x : WithTop α}
       → IsMin x ↔ ∃ λ (y : α). x ≡ ↑⊤ y × IsMin y
   unfolding some
   IsMin-iff {x = none} =
       (λ h. absurd (not-IsMin-bot h), λ h. obtain h λ y p. absurd (top-ne-coe p.0))
-  IsMin-iff {x = Root.some y} = (λ h. ∣ (y, (refl, IsMin-coe_iff.0 h)) ∣₁,
+  IsMin-iff {x = Rot.some y} = (λ h. ∣ (y, (refl, IsMin-coe_iff.0 h)) ∣₁,
       λ h. obtain h λ z p. rw (coe_inj.0 p.0) (IsMin-coe_iff.1 p.1))
 
 pub mod WithBot where
   pub le-unbot_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
       → a ≤ unbot x hx ↔ ↑⊥ a ≤ x
   unfolding WithBot unbot some
   le-unbot_iff hx = grind (coe-le-coe, CanLift.prf)
 
 pub mod WithTop where
   pub untop-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} {x : WithTop α} (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} {x : WithTop α} (hx : x ≢ ⊤)
       → untop x hx ≤ a ↔ x ≤ ↑⊤ a
   unfolding untop some
   untop-le_iff {x = none} hx = absurd (hx refl)
-  untop-le_iff {x = Root.some y} hx = Iff.symm coe-le-coe
+  untop-le_iff {x = Rot.some y} hx = Iff.symm coe-le-coe
 
 pub mod WithBot where
   pub unbot-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
       → unbot x hx ≤ a ↔ x ≤ ↑⊥ a
   unfolding WithBot unbot some
   unbot-le_iff hx = grind (coe-le-coe, CanLift.prf)
 
 pub mod WithTop where
   pub le-untop_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} {x : WithTop α} (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} {x : WithTop α} (hx : x ≢ ⊤)
       → a ≤ untop x hx ↔ ↑⊤ a ≤ x
   unfolding WithTop untop some
   le-untop_iff hx = grind (coe-le-coe, CanLift.prf)
 
 pub mod WithBot where
   pub unbot-le-unbot_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithBot α} (hx : x ≢ ⊥ₒ) (hy : y ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithBot α} (hx : x ≢ ⊥ₒ) (hy : y ≢ ⊥ₒ)
       → unbot x hx ≤ unbot y hy ↔ x ≤ y
   unbot-le-unbot_iff hx hy = grind (le-unbot_iff, coe-unbot)
 
 pub mod WithTop where
   pub untop-le-untop_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithTop α} (hy : y ≢ ⊤) (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithTop α} (hy : y ≢ ⊤) (hx : x ≢ ⊤)
       → untop y hy ≤ untop x hx ↔ y ≤ x
   untop-le-untop_iff {x} {y} hy hx =
       Iff.trans (untop-le_iff hy) (subst (λ z. (y ≤ z) ↔ (y ≤ x)) (sym (coe-untop x hx)) Iff.rfl)
 
 pub mod WithBot where
   pub unbot_mono {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithBot α} (hx : x ≢ ⊥ₒ) (hy : y ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithBot α} (hx : x ≢ ⊥ₒ) (hy : y ≢ ⊥ₒ)
       → x ≤ y
       → unbot x hx ≤ unbot y hy
   unbot_mono hx hy h = (unbot-le-unbot_iff hx hy).1 h
 
 pub mod WithTop where
   pub untop_mono {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithTop α} (hx : x ≢ ⊤) (hy : y ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithTop α} (hx : x ≢ ⊤) (hy : y ≢ ⊤)
       → y ≤ x
       → untop y hy ≤ untop x hx
   untop_mono hx hy h = (untop-le-untop_iff hy hx).1 h
 
 pub mod WithBot where
   pub le-unbot_d_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a b : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a b : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
       → b ≤ unbot_d a x ↔ ↑⊥ b ≤ x
   unfolding unbot_d rec_bot_coe
   le-unbot_d_iff {α} {a} {b} {x} hx = go x hx
     where
       go : (y : WithBot α) → y ≢ ⊥ₒ → b ≤ unbot_d a y ↔ ↑⊥ b ≤ y
       go none h = absurd (h refl)
-      go (Root.some c) h = Iff.symm coe-le-coe
+      go (Rot.some c) h = Iff.symm coe-le-coe
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a b : α} {x : WithTop α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a b : α} {x : WithTop α} where
     pub untop_d-le_iff : (hx : x ≢ ⊤) → untop_d a x ≤ b ↔ x ≤ ↑⊤ b
     unfolding untop_d rec_top_coe
     untop_d-le_iff hx = go x hx
@@ -1680,14 +1680,14 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub unbot_d-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a b : α} {x : WithBot α} (hx : x ≡ ⊥ₒ → a ≤ b)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a b : α} {x : WithBot α} (hx : x ≡ ⊥ₒ → a ≤ b)
       → unbot_d a x ≤ b ↔ x ≤ ↑⊥ b
   unfolding WithBot unbot_d rec_bot_coe some
   unbot_d-le_iff hx = grind (coe-le-coe, bot-le)
 
 pub mod WithTop where
   pub untop_d_mono {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {a : α} {x y : WithTop α} (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {a : α} {x y : WithTop α} (hx : x ≢ ⊤)
       (h : y ≤ x)
       → untop_d a y ≤ untop_d a x
   unfolding untop_d rec_top_coe
@@ -1699,7 +1699,7 @@ pub mod WithTop where
         x hx h
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub unbot_d_mono :
         {a : α} {x y : WithBot α} (hx : x ≢ ⊥ₒ) (h : x ≤ y) → unbot_d a x ≤ unbot_d a y
     unfolding unbot_d rec_bot_coe
@@ -1716,14 +1716,14 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub untop_a-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
       (hx : x ≢ ⊤)
       → untop_a x ≤ a ↔ x ≤ ↑⊤ a
   untop_a-le_iff hx = untop_d-le_iff hx
 
 pub mod WithBot where
   pub unbot_a-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
       (hx : x ≢ ⊥ₒ)
       → unbot_a x ≤ a ↔ x ≤ ↑⊥ a
   unfolding unbot_d rec_bot_coe
@@ -1732,7 +1732,7 @@ pub mod WithBot where
         (λ c _. Iff.symm coe-le-coe) x hx
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ where
     pub le-untop_a_iff : {a : α} {x : WithTop α} (hx : x ≢ ⊤) → a ≤ untop_a x ↔ ↑⊤ a ≤ x
     unfolding untop_d rec_top_coe
     le-untop_a_iff {a} {x} hx =
@@ -1744,12 +1744,12 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub unbot_a_mono {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃neα : Nonempty α⦄ {x y : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃neα : Nonempty α⦄ {x y : WithBot α}
       (hy : x ≢ ⊥ₒ) (h : x ≤ y)
       → unbot_a x ≤ unbot_a y
   unbot_a_mono hy h = search unbot_d_mono
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithBot α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithBot α} where
     lt_defᵖ :
         x <ᵖ y
         ≡ x ≡ᵖ ⊥ₒ ∧ᵖ ∃ᵖ (λ (b : α). y ≡ᵖ ↑⊥ b) ∨ᵖ ∃₂ᵖ λ (a b : α). a <ᵖ b ∧ᵖ x ≡ᵖ ↑⊥ a ∧ᵖ y ≡ᵖ ↑⊥ b
@@ -1767,7 +1767,7 @@ pub mod WithBot where
               (λ a hx. lt_def.1 (or_inr (∣ (a, ∣ (b, (p.1 a hx, (hx, p.0))) ∣₁) ∣₁))) x refl)
 
 pub mod WithTop where
-  pub lt_iff_exists {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithTop α}
+  pub lt_iff_exists {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithTop α}
       → y < x ↔ ∃ λ (b : α). y ≡ ↑⊤ b × ((a : α) → x ≡ ↑⊤ a → b < a)
   unfolding ◌<ᵖ◌
   lt_iff_exists {x} {y} =
@@ -1782,7 +1782,7 @@ pub mod WithTop where
             (λ a hx. rw (p.0, hx) (Lt.coe_lt_coe (p.1 a hx))) x refl)
 
 pub mod WithBot where
-  pub coe-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} → ↑⊥ a < ↑⊥ b ↔ a < b
+  pub coe-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} → ↑⊥ a < ↑⊥ b ↔ a < b
   coe-lt-coe {a} {b} = (mp, mpr)
     where
       mp : (↑⊥ a) < (↑⊥ b) → a < b
@@ -1794,7 +1794,7 @@ pub mod WithBot where
       mpr h = lt_def.1 (or_inr (∣ (a, ∣ (b, (h, (refl, refl))) ∣₁) ∣₁))
 
 pub mod WithTop where
-  pub coe-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} → ↑⊤ b < ↑⊤ a ↔ b < a
+  pub coe-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} → ↑⊤ b < ↑⊤ a ↔ b < a
   coe-lt-coe {a} {b} = (mp, mpr)
     where
       mp : some a > some b → a > b
@@ -1806,23 +1806,23 @@ pub mod WithTop where
       mpr h = WithBot.lt_def-with_top.1 (or_inr (∣ (a, ∣ (b, (h, (refl, refl))) ∣₁) ∣₁))
 
 pub mod WithBot where
-  pub bot-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ (a : α) → ⊥ₒ < ↑⊥ a
+  pub bot-lt-coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ (a : α) → ⊥ₒ < ↑⊥ a
   bot-lt-coe a = of_true (
       simp (lt_defᵖ, coe_injᵖ, bot-ne-coeᵖ, exists_falseᵖ, exists_eq'ᵖ, or-false, and-false,
         false-and, logicᵖ))
 
 pub mod WithTop where
-  pub coe-lt-top {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ (a : α) → ↑⊤ a < ⊤
+  pub coe-lt-top {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ (a : α) → ↑⊤ a < ⊤
   unfolding ◌<ᵖ◌
   coe-lt-top a = Lt.lt_top a
 
 pub mod WithBot where
-  pub not-lt-bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ (a : WithBot α) → ¬ a < ⊥ₒ
+  pub not-lt-bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ (a : WithBot α) → ¬ a < ⊥ₒ
   not-lt-bot a =
       of_true (simp (lt_defᵖ, bot-ne-coeᵖ, exists_falseᵖ, not-false-eq-true, and-false, or_self))
 
 pub mod WithTop where
-  pub not-top-lt {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ (a : WithTop α) → ¬ ⊤ < a
+  pub not-top-lt {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ (a : WithTop α) → ¬ ⊤ < a
   unfolding ◌<ᵖ◌
   not-top-lt a h = out_false (
       Lt.rec {motive = λ p q _. El (p ≡ᵖ ⊤ →ᵖ ⊥ᵖ)} (λ b. in_all λ e. absurd (coe-ne-top (out_eq e)))
@@ -1830,7 +1830,7 @@ pub mod WithTop where
       ⬝ in_refl)
 
 pub mod WithBot where
-  pub lt_iff_exists_coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithBot α}
+  pub lt_iff_exists_coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithBot α}
       → x < y ↔ ∃ λ (b : α). y ≡ ↑⊥ b × x < ↑⊥ b
   lt_iff_exists_coe {α} {x} {y} =
       rec_bot_coe {C = λ y. x < y ↔ ∥ ((b : α) × (y ≡ ↑⊥ b × x < ↑⊥ b)) ∥₁}
@@ -1838,7 +1838,7 @@ pub mod WithBot where
         (λ a. (λ h. ∣ (a, (refl, h)) ∣₁, λ e. obtain e λ b hb. rw hb.0 hb.1)) y
 
 pub mod WithTop where
-  pub lt_iff_exists_coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithTop α}
+  pub lt_iff_exists_coe {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithTop α}
       → y < x ↔ ∃ λ (b : α). y ≡ ↑⊤ b × ↑⊤ b < x
   lt_iff_exists_coe {α} {x} {y} =
       (rec_top_coe {C = λ y. y < x → ∥ ((b : α) × (y ≡ (↑⊤ b) × (↑⊤ b) < x)) ∥₁}
@@ -1846,7 +1846,7 @@ pub mod WithTop where
         λ e. obtain e λ b hb. subst (λ z. z < x) (sym hb.0) hb.1)
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     lt_iff_existsᵖ :
         {x y : WithBot α} → x <ᵖ y ≡ ∃ᵖ λ (b : α). y ≡ᵖ ↑⊥ b ∧ᵖ ∀ᵖ λ (a : α). x ≡ᵖ ↑⊥ a →ᵖ a <ᵖ b
     lt_iff_existsᵖ {x} {y} = eqv (lt_iff_exists {x = x} {y = y})
@@ -1861,7 +1861,7 @@ pub mod WithBot where
     bot-lt_iff_ne-bot = grind (not-lt-bot, bot-lt-coe)
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     lt_iff_existsᵖ :
         {x y : WithTop α} → y <ᵖ x ≡ ∃ᵖ λ (b : α). y ≡ᵖ ↑⊤ b ∧ᵖ ∀ᵖ λ (a : α). x ≡ᵖ ↑⊤ a →ᵖ b <ᵖ a
     lt_iff_existsᵖ {x} {y} = eqv (lt_iff_exists {x = x} {y = y})
@@ -1885,20 +1885,20 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub lt-unbot_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
       → a < unbot x hx ↔ ↑⊥ a < x
   unfolding WithBot unbot some
   lt-unbot_iff hx = grind (coe-lt-coe, CanLift.prf)
 
 pub mod WithTop where
   pub lt-untop_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {b : α} {x : WithTop α} (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {b : α} {x : WithTop α} (hx : x ≢ ⊤)
       → b < untop x hx ↔ ↑⊤ b < x
   unfolding WithTop untop some
   lt-untop_iff hx = grind (coe-lt-coe, CanLift.prf)
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub unbot-lt_iff : {b : α} {x : WithBot α} (hx : x ≢ ⊥ₒ) → unbot x hx < b ↔ x < ↑⊥ b
     unfolding WithBot unbot some
     unbot-lt_iff hx = grind (coe-lt-coe, CanLift.prf)
@@ -1910,14 +1910,14 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub untop-lt-untop_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithTop α} (hy : y ≢ ⊤) (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithTop α} (hy : y ≢ ⊤) (hx : x ≢ ⊤)
       → untop y hy < untop x hx ↔ y < x
   untop-lt-untop_iff {x} {y} hy hx =
       Iff.trans (untop-lt_iff hy) (subst (λ z. y < z ↔ y < x) (sym (coe-untop x hx)) Iff.rfl)
 
 pub mod WithBot where
   pub lt-unbot_d_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} {x : WithBot α} (hx : x ≢ ⊥ₒ)
       → b < unbot_d a x ↔ ↑⊥ b < x
   unfolding unbot_d rec_bot_coe
   lt-unbot_d_iff {a} {b} {x} hx =
@@ -1926,7 +1926,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub untop_d-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} {x : WithTop α} (hx : x ≢ ⊤)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} {x : WithTop α} (hx : x ≢ ⊤)
       → untop_d a x < b ↔ x < ↑⊤ b
   unfolding untop_d rec_top_coe
   untop_d-lt_iff {a} {b} {x} hx =
@@ -1935,35 +1935,35 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub unbot_d-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} {x : WithBot α} (hx : x ≡ ⊥ₒ → a < b)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} {x : WithBot α} (hx : x ≡ ⊥ₒ → a < b)
       → unbot_d a x < b ↔ x < ↑⊥ b
   unfolding WithBot unbot_d rec_bot_coe some
   unbot_d-lt_iff hx = grind (bot-lt-coe, coe-lt-coe)
 
 pub mod WithTop where
   pub lt-untop_d_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {a b : α} {x : WithTop α} (hx : x ≡ ⊤ → b < a)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {a b : α} {x : WithTop α} (hx : x ≡ ⊤ → b < a)
       → b < untop_d a x ↔ ↑⊤ b < x
   unfolding WithTop untop_d rec_top_coe some
   lt-untop_d_iff hx = grind (coe-lt-coe, coe-lt-top)
 
 pub mod WithBot where
   pub lt-unbot_a_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
       (hx : x ≢ ⊥ₒ)
       → a < unbot_a x ↔ ↑⊥ a < x
   lt-unbot_a_iff hx = simp lt-unbot_d_iff Iff.rfl
 
 pub mod WithTop where
   pub untop_a-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
       (hx : x ≢ ⊤)
       → untop_a x < a ↔ x < ↑⊤ a
   untop_a-lt_iff hx = untop_d-lt_iff hx
 
 pub mod WithBot where
   pub unbot_a-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithBot α}
       (hx : x ≢ ⊥ₒ)
       → unbot_a x < a ↔ x < ↑⊥ a
   unfolding unbot_d rec_bot_coe
@@ -1973,7 +1973,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub lt-untop_a_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃neα : Nonempty α⦄ {a : α} {x : WithTop α}
       (hx : x ≢ ⊤)
       → a < untop_a x ↔ ↑⊤ a < x
   unfolding untop_d rec_top_coe
@@ -2120,9 +2120,9 @@ pub mod WithBot where
           → (a b : WithBot α) → a ≤ b
           → f a ≤ f b
       g h none none _ = le_rfl
-      g h none (Root.some x) _ = h.1 x
-      g h (Root.some x) none e = absurd (not-coe-le-bot x e)
-      g h (Root.some x) (Root.some y) e = Monotone.unfold h.0 x y (coe-le-coe.0 e)
+      g h none (Rot.some x) _ = h.1 x
+      g h (Rot.some x) none e = absurd (not-coe-le-bot x e)
+      g h (Rot.some x) (Rot.some y) e = Monotone.unfold h.0 x y (coe-le-coe.0 e)
 
 pub mod WithTop where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -2183,7 +2183,7 @@ pub mod WithTop where
         λ h. StrictMono.fold λ a b.
           rec_top_coe {C = λ a. a < b → f a < f b}
             (rec_top_coe {C = λ b. ⊤ < b → f ⊤ < f b} (λ l. absurd (lt_irrefl ⊤ l))
-              (λ y l. absurd (Root.not-top-lt l)) b)
+              (λ y l. absurd (Rot.not-top-lt l)) b)
             (λ x.
               rec_top_coe {C = λ b. (↑⊤ x) < b → f (↑⊤ x) < f b} (λ _. h.1 x)
                 (λ y l. StrictMono.unfold h.0 x y (coe-lt-coe.0 l)) b)
@@ -2202,7 +2202,7 @@ pub mod WithBot where
               (rec_bot_coe {C = λ b. ⊥ₒ < b → f ⊥ₒ < f b} (λ l. absurd (lt_irrefl ⊥ₒ l))
                 (λ y _. h.1 y) b)
               (λ x.
-                rec_bot_coe {C = λ b. (↑⊥ x) < b → f (↑⊥ x) < f b} (λ l. absurd (Root.not-lt-bot l))
+                rec_bot_coe {C = λ b. (↑⊥ x) < b → f (↑⊥ x) < f b} (λ l. absurd (Rot.not-lt-bot l))
                   (λ y l. StrictMono.unfold h.0 x y (coe-lt-coe.0 l)) b)
               a)
 
@@ -2220,7 +2220,7 @@ pub mod WithTop where
     unfolding OrderDual StrictAntiᵖ StrictMonoᵖ ◌<ᵖ◌
     StrictAnti-iff {β} ⦃oα⦄ ⦃oβ⦄ = StrictMono-iff ⦃oα = oα⦄ ⦃oβ = OrderDual.preorder β ⦃oα = oβ⦄⦄
 
-    pub coe-lt-coeᵖ : ⦃ltα : Root.Lt α⦄ {a b : α} → ↑⊤ b <ᵖ ↑⊤ a ≡ b <ᵖ a
+    pub coe-lt-coeᵖ : ⦃ltα : Rot.Lt α⦄ {a b : α} → ↑⊤ b <ᵖ ↑⊤ a ≡ b <ᵖ a
     coe-lt-coeᵖ = propext coe-lt-coe
 
     pub StrictMono-map_iff {κ} :
@@ -2304,7 +2304,7 @@ pub mod WithTop where
     pub coe-top-lt : ↑⊤ ⊤ < x ↔ x ≡ ⊤
     coe-top-lt =
         rec_top_coe {C = λ z. ↑⊤ ⊤ < z ↔ z ≡ ⊤} (λ _. refl, λ _. coe-lt-top ⊤)
-          (λ c. (λ h. absurd (Root.not-top-lt (coe-lt-coe.0 h)), λ e. absurd (coe-ne-top e))) x
+          (λ c. (λ h. absurd (Rot.not-top-lt (coe-lt-coe.0 h)), λ e. absurd (coe-ne-top e))) x
 
     pub le-coe-top : x ≤ ↑⊤ ⊤ ↔ x ≢ ⊤
     unfolding some
@@ -2358,7 +2358,7 @@ pub mod WithBot where
     where
       g : (z : WithBot α) → ((a : α) → ↑⊥ a ≤ z → ↑⊥ a ≤ y) ↔ z ≤ y
       g none = (λ _. bot-le, λ _ a ha. absurd (not-coe-le-bot a ha))
-      g (Root.some a) = (λ hh. hh a le_rfl, λ hay b. ge_trans hay)
+      g (Rot.some a) = (λ hh. hh a le_rfl, λ hay b. ge_trans hay)
 
 pub mod WithTop where
   pub forall_le-coe_iff_le {ℓ} :
@@ -2379,7 +2379,7 @@ pub mod WithBot where
       go : (z : WithBot α) → ((a : α) → z ≤ ↑⊥ a → x ≤ ↑⊥ a) ↔ x ≤ z
       go none = (λ h. le-bot_iff.1 (eq-bot_iff_forall_le.1 λ b. h b bot-le),
           λ hx a _. eq-bot_iff_forall_le.0 (le-bot_iff.0 hx) a)
-      go (Root.some b) = (λ h. h b le_rfl, λ hmn a. le_trans hmn)
+      go (Rot.some b) = (λ h. h b le_rfl, λ hmn a. le_trans hmn)
 
 pub mod WithTop where
   pub forall_coe-le_iff_le {ℓ} :
@@ -2397,7 +2397,7 @@ pub mod WithBot where
       → ((x : WithBot α) → ↑⊥ a < x → p x) ↔ ((b : α) → a < b → p (↑⊥ b))
   forall_coe-lt {p} {a} = (λ h b hab. h (↑⊥ b) (coe-lt-coe.1 hab),
       λ h.
-        rec_bot_coe {C = λ z. ↑⊥ a < z → p z} (λ hl. absurd (Root.not-lt-bot hl))
+        rec_bot_coe {C = λ z. ↑⊥ a < z → p z} (λ hl. absurd (Rot.not-lt-bot hl))
           λ b hl. h b (coe-lt-coe.0 hl))
 
 pub mod WithTop where
@@ -2409,8 +2409,8 @@ pub mod WithTop where
   forall_lt-coe {α} {p} {a} = (λ h b hab. h (↑⊤ b) (coe-lt-coe.1 hab), go)
     where
       go : ((b : α) → b < a → p (↑⊤ b)) → (x : WithTop α) → x < ↑⊤ a → p x
-      go h none hl = absurd (Root.not-top-lt hl)
-      go h (Root.some b) hl = h b (coe-lt-coe.0 hl)
+      go h none hl = absurd (Rot.not-top-lt hl)
+      go h (Rot.some b) hl = h b (coe-lt-coe.0 hl)
 
 pub mod WithBot where
   pub exists_coe-lt {ℓ κ} :
@@ -2422,8 +2422,8 @@ pub mod WithBot where
       (λ h. obtain h go, λ h. obtain h λ b hb. ∣ (↑⊥ b, (coe-lt-coe.1 hb.0, hb.1)) ∣₁)
     where
       go : (x : WithBot α) → ↑⊥ a < x × (p x) → ∃ λ b. a < b × p (↑⊥ b)
-      go none hq = absurd (Root.not-lt-bot hq.0)
-      go (Root.some b) hq = ∣ (b, (coe-lt-coe.0 hq.0, hq.1)) ∣₁
+      go none hq = absurd (Rot.not-lt-bot hq.0)
+      go (Rot.some b) hq = ∣ (b, (coe-lt-coe.0 hq.0, hq.1)) ∣₁
 
 pub mod WithTop where
   pub exists_lt-coe {ℓ κ} :
@@ -2435,8 +2435,8 @@ pub mod WithTop where
       (λ h. obtain h go, λ h. obtain h λ b hb. ∣ (↑⊤ b, (coe-lt-coe.1 hb.0, hb.1)) ∣₁)
     where
       go : (x : WithTop α) → x < ↑⊤ a × (p x) → ∃ λ b. b < a × p (↑⊤ b)
-      go none hq = absurd (Root.not-top-lt hq.0)
-      go (Root.some b) hq = ∣ (b, (coe-lt-coe.0 hq.0, hq.1)) ∣₁
+      go none hq = absurd (Rot.not-top-lt hq.0)
+      go (Rot.some b) hq = ∣ (b, (coe-lt-coe.0 hq.0, hq.1)) ∣₁
 
 pub mod WithBot where
   pub forall_coe-le {ℓ κ} :
@@ -2448,7 +2448,7 @@ pub mod WithBot where
     where
       go : ((b : α) → a ≤ b → p (↑⊥ b)) → (x : WithBot α) → ↑⊥ a ≤ x → p x
       go g none h = absurd (coe-ne-bot (le-bot_iff.0 h))
-      go g (Root.some b) h = g b (coe-le-coe.0 h)
+      go g (Rot.some b) h = g b (coe-le-coe.0 h)
 
 pub mod WithTop where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ {p : WithTop α → Type κ}
@@ -2478,7 +2478,7 @@ pub mod WithBot where
     where
       go : (x : WithBot α) → ↑⊥ a ≤ x × (p x) → ∃ λ b. a ≤ b × p (↑⊥ b)
       go none hq = absurd (coe-ne-bot (le-bot_iff.0 hq.0))
-      go (Root.some b) hq = ∣ (b, (coe-le-coe.0 hq.0, hq.1)) ∣₁
+      go (Rot.some b) hq = ∣ (b, (coe-le-coe.0 hq.0, hq.1)) ∣₁
 
 pub mod WithTop where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ where
@@ -2544,7 +2544,7 @@ pub mod WithTop where
         ⦃nboα : NoBotOrder α⦄ {x : WithTop (WithBot α)} → x ≡ ⊥ₒ ↔ ((a : α) → x ≤ ↑⊤ ↑⊥ a)
     eq-bot_iff_forall_le {x} = (λ e a. rw e bot-le,
         rec_top_coe {C = λ z. ((a : α) → z ≤ (↑⊤ (↑⊥ a))) → z ≡ ⊥ₒ}
-          (λ h. nonempty_elim neα λ a. absurd (coe-ne-top (Root.top-le_iff.0 (h a))))
+          (λ h. nonempty_elim neα λ a. absurd (coe-ne-top (Rot.top-le_iff.0 (h a))))
           (λ b h. coe-eq-bot.1 (WithBot.eq-bot_iff_forall_le.1 λ a. coe-le-coe.0 (h a))) x)
 
 pub mod WithBot where
@@ -2554,7 +2554,7 @@ pub mod WithBot where
     eq-top_iff_forall_ge ⦃neα⦄ {x} = (λ e a. rw e le-top,
         rec_bot_coe {C = λ z. ((a : α) → (↑⊥ (↑⊤ a)) ≤ z) → z ≡ ⊤}
           (λ h. absurd (out_false
-              (Nonempty.elim neα λ a. absurd (coe-ne-bot (Root.le-bot_iff.0 (h a))))))
+              (Nonempty.elim neα λ a. absurd (coe-ne-bot (Rot.le-bot_iff.0 (h a))))))
           (λ b h. coe-eq-top.1 (WithTop.eq-top_iff_forall_ge.1 λ a. coe-le-coe.0 (h a))) x)
 
     pub eq_of_forall_coe-le_iff :
@@ -2587,20 +2587,20 @@ pub mod WithTop where
 pub mod WithBot where
   abbrev pub semilattice_sup-cases_pair {ℓ κ} :
       {α : Type ℓ} (motive : WithBot α → WithBot α → Type κ) (x y : WithBot α)
-      (h₁ : Unit {0} → motive (⇑ none) (⇑ none)) (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-      (h₃ : (a : α) → motive (⇑ none) (⇑ (Root.some a)))
-      (h₄ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : Unit {0} → motive (⇑ none) (⇑ none)) (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+      (h₃ : (a : α) → motive (⇑ none) (⇑ (Rot.some a)))
+      (h₄ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   semilattice_sup-cases_pair motive x y h₁ h₂ h₃ h₄ =
       mul_zero_class-cases_pair-cast_pair {α₂ = motive} (elim (⇓ x) as (λ x. motive (⇑ x) y) [
         | none ↦
             mul_zero_class-cases_pair-cast_snd_of_none {α₂ = motive}
-              (elim (⇓ y) as (λ x. motive (⇑ none) (⇑ x)) [ none ↦ h₁ tt | Root.some val ↦ h₃ val ])
-        | Root.some val ↦
+              (elim (⇓ y) as (λ x. motive (⇑ none) (⇑ x)) [ none ↦ h₁ tt | Rot.some val ↦ h₃ val ])
+        | Rot.some val ↦
             mul_zero_class-cases_pair-cast_snd_of_some {α₂ = motive}
-              (elim (⇓ y) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+              (elim (⇓ y) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                 | none ↦ h₂ val
-                | Root.some val' ↦ h₄ val val'
+                | Rot.some val' ↦ h₄ val val'
               ])
       ])
 
@@ -2683,9 +2683,9 @@ pub from WithBot use semilattice_sup as WithBot-semilattice_sup
 pub mod WithTop where
   abbrev pub semilattice_inf-cases_pair {ℓ κ} :
       {α : Type ℓ} (motive : WithTop α → WithTop α → Type κ) (x y : WithTop α)
-      (h₁ : Unit {0} → motive (⇑ none) (⇑ none)) (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-      (h₃ : (b : α) → motive (⇑ none) (⇑ (Root.some b)))
-      (h₄ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : Unit {0} → motive (⇑ none) (⇑ none)) (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+      (h₃ : (b : α) → motive (⇑ none) (⇑ (Rot.some b)))
+      (h₄ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   semilattice_inf-cases_pair motive x y h₁ h₂ h₃ h₄ =
       mul_zero_class-cases_pair-cast_motive_left {α₂ = motive} {a = x} {b = y}
@@ -2694,13 +2694,13 @@ pub mod WithTop where
               mul_zero_class-cases_pair-cast_motive_right_top {α₂ = motive} {a = y}
                 (elim (⇓ y) as (λ x. motive (⇑ none) (⇑ x)) [
                   | none ↦ h₁ tt
-                  | Root.some val ↦ h₃ val
+                  | Rot.some val ↦ h₃ val
                 ])
-          | Root.some val ↦
+          | Rot.some val ↦
               mul_zero_class-cases_pair-cast_motive_right_coe {α₂ = motive} {a = y} {b = val}
-                (elim (⇓ y) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                (elim (⇓ y) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                   | none ↦ h₂ val
-                  | Root.some val' ↦ h₄ val val'
+                  | Rot.some val' ↦ h₄ val val'
                 ])
         ])
 
@@ -2978,37 +2978,37 @@ pub from WithBot use decidable_eq as WithBot-decidable_eq
 pub mod WithTop where
   abbrev pub decidable_le-cases_top_coe {ℓ κ} :
       {α : Type ℓ} (motive : WithTop α → WithTop α → Type κ) (x y : WithTop α)
-      (h₁ : (x : WithTop α) → motive (⇑ none) x) (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-      (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : (x : WithTop α) → motive (⇑ none) x) (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+      (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   decidable_le-cases_top_coe motive x y h₁ h₂ h₃ =
       mul_zero_class-cases_pair-cast_motive_left {α₂ = motive} {a = x} {b = y}
         (elim (⇓ x) as (λ x. motive (⇑ x) y) [
           | none ↦ h₁ y
-          | Root.some val ↦
+          | Rot.some val ↦
               mul_zero_class-cases_pair-cast_motive_right_coe {α₂ = motive} {a = y} {b = val}
-                (elim (⇓ y) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                (elim (⇓ y) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                   | none ↦ h₂ val
-                  | Root.some val' ↦ h₃ val val'
+                  | Rot.some val' ↦ h₃ val val'
                 ])
         ])
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub decidable_le-reflects_decide : (a : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide
               (⊤ ≤ᵖ ↑⊤ a)
               ⦃i = Decidable.is_false
                 unfold law in simp (top-le_iff, ↔-false coe-ne-top, logic) tt⦄)
-            (⇑ {F = WithTop α} none ≤ᵖ ⇑ (Root.some a))
+            (⇑ {F = WithTop α} none ≤ᵖ ⇑ (Rot.some a))
     unfolding some
     decidable_le-reflects_decide a =
         (Decidable.is_false (simp (top-le_iff, ↔-false coe-ne-top, logic) tt)).reflects_decide'
 
     pub decidable_le-reflects_coe-le-coe : ⦃dα : DecidableLe α⦄ (a b : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (↑⊤ b ≤ᵖ ↑⊤ a) ⦃i = decidable_of_iff' (b ≤ᵖ a) coe-le-coe⦄)
-            (⇑ {F = WithTop α} (Root.some b) ≤ᵖ ⇑ (Root.some a))
+            (⇑ {F = WithTop α} (Rot.some b) ≤ᵖ ⇑ (Rot.some a))
     unfolding some
     decidable_le-reflects_coe-le-coe a b = (decidable_of_iff' (b ≤ᵖ a) coe-le-coe).reflects_decide'
 
@@ -3030,36 +3030,36 @@ pub from WithTop use decidable_le as WithTop-decidable_le
 pub mod WithBot where
   abbrev pub decidable_le-cases {ℓ κ} :
       {α : Type ℓ} (motive : WithBot α → WithBot α → Type κ) (x y : WithBot α)
-      (h₁ : (x : WithBot α) → motive (⇑ none) x) (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-      (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : (x : WithBot α) → motive (⇑ none) x) (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+      (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   decidable_le-cases motive x y h₁ h₂ h₃ =
       mul_zero_class-cases_pair-cast_pair {α₂ = motive} (elim (⇓ x) as (λ x. motive (⇑ x) y) [
         | none ↦ h₁ y
-        | Root.some val ↦
+        | Rot.some val ↦
             mul_zero_class-cases_pair-cast_snd_of_some {α₂ = motive}
-              (elim (⇓ y) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+              (elim (⇓ y) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                 | none ↦ h₂ val
-                | Root.some val' ↦ h₃ val val'
+                | Rot.some val' ↦ h₃ val val'
               ])
       ])
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub decidable_le-reflects_decide : (a : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide
               (↑⊥ a ≤ᵖ ⊥ₒ)
               ⦃i = Decidable.is_false
                 unfold law in simp (le-bot_iff, ↔-false coe-ne-bot, logic) tt⦄)
-            (⇑ {F = WithBot α} (Root.some a) ≤ᵖ ⇑ none)
+            (⇑ {F = WithBot α} (Rot.some a) ≤ᵖ ⇑ none)
     unfolding some
     decidable_le-reflects_decide a =
         (Decidable.is_false (simp (le-bot_iff, ↔-false coe-ne-bot, logic) tt)).reflects_decide'
 
     pub decidable_le-reflects_coe-le : ⦃dα : DecidableLe α⦄ (a b : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (↑⊥ a ≤ᵖ ↑⊥ b) ⦃i = decidable_of_iff' (a ≤ᵖ b) coe-le-coe⦄)
-            (⇑ {F = WithBot α} (Root.some a) ≤ᵖ ⇑ (Root.some b))
+            (⇑ {F = WithBot α} (Rot.some a) ≤ᵖ ⇑ (Rot.some b))
     unfolding some
     decidable_le-reflects_coe-le a b = (decidable_of_iff' (a ≤ᵖ b) coe-le-coe).reflects_decide'
 
@@ -3081,37 +3081,37 @@ pub from WithBot use decidable_le as WithBot-decidable_le
 pub mod WithTop where
   abbrev pub decidable_lt-cases_top_coe {ℓ κ} :
       {α : Type ℓ} (motive : WithTop α → WithTop α → Type κ) (x y : WithTop α)
-      (h₁ : (x : WithTop α) → motive x (⇑ none)) (h₂ : (b : α) → motive (⇑ none) (⇑ (Root.some b)))
-      (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : (x : WithTop α) → motive x (⇑ none)) (h₂ : (b : α) → motive (⇑ none) (⇑ (Rot.some b)))
+      (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   decidable_lt-cases_top_coe motive x y h₁ h₂ h₃ =
       LinearOrderedAddCommGroup.has_sub-cases_top_coe-cast_motive {α₂ = motive} {a = x} {b = y}
         (elim (⇓ y) as (λ x'. motive x (⇑ x')) [
           | none ↦ h₁ x
-          | Root.some val ↦
+          | Rot.some val ↦
               LinearOrderedAddCommGroup.has_sub-cases_top_coe-cast_motive_left {α₂ = motive} {a = x}
                 {b = val}
-                (elim (⇓ x) as (λ x. motive (⇑ x) (⇑ (Root.some val))) [
+                (elim (⇓ x) as (λ x. motive (⇑ x) (⇑ (Rot.some val))) [
                   | none ↦ h₂ val
-                  | Root.some val' ↦ h₃ val' val
+                  | Rot.some val' ↦ h₃ val' val
                 ])
         ])
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub decidable_lt-not-top-lt : (x : WithTop α) → ¬ ⊤ < x
     decidable_lt-not-top-lt x = not-top-lt x
 
     pub decidable_lt-reflects_decide : (a : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (↑⊤ a <ᵖ ⊤) ⦃i = Decidable.is_true (coe-lt-top a)⦄)
-            (⇑ {F = WithTop α} (Root.some a) <ᵖ ⇑ none)
+            (⇑ {F = WithTop α} (Rot.some a) <ᵖ ⇑ none)
     unfolding some
     decidable_lt-reflects_decide a = (Decidable.is_true (coe-lt-top a)).reflects_decide'
 
     pub decidable_lt-reflects_coe-lt-coe : ⦃dα : DecidableLt α⦄ (a b : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (↑⊤ b <ᵖ ↑⊤ a) ⦃i = decidable_of_iff' (b <ᵖ a) coe-lt-coe⦄)
-            (⇑ {F = WithTop α} (Root.some b) <ᵖ ⇑ (Root.some a))
+            (⇑ {F = WithTop α} (Rot.some b) <ᵖ ⇑ (Rot.some a))
     unfolding some
     decidable_lt-reflects_coe-lt-coe a b = (decidable_of_iff' (b <ᵖ a) coe-lt-coe).reflects_decide'
 
@@ -3133,8 +3133,8 @@ pub from WithTop use decidable_lt as WithTop-decidable_lt
 pub mod WithBot where
   unfoldable abbrev pub decidable_lt-cast {ℓ κ} :
       {α₁ : Type ℓ} {α₂ : WithBot α₁ → WithBot α₁ → Type κ} {a : WithBot α₁} {b : α₁}
-      (x : α₂ (⇑ (⇓ a)) (⇑ (Root.some b)))
-      → α₂ a (⇑ (Root.some b))
+      (x : α₂ (⇑ (⇓ a)) (⇑ (Rot.some b)))
+      → α₂ a (⇑ (Rot.some b))
   unfolding WithBot
   decidable_lt-cast x = x
 
@@ -3146,34 +3146,34 @@ pub mod WithBot where
 
   abbrev pub decidable_lt-cases {ℓ κ} :
       {α : Type ℓ} (motive : WithBot α → WithBot α → Type κ) (x y : WithBot α)
-      (h₁ : (x : WithBot α) → motive x (⇑ none)) (h₂ : (a : α) → motive (⇑ none) (⇑ (Root.some a)))
-      (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+      (h₁ : (x : WithBot α) → motive x (⇑ none)) (h₂ : (a : α) → motive (⇑ none) (⇑ (Rot.some a)))
+      (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
       → motive x y
   decidable_lt-cases motive x y h₁ h₂ h₃ =
       decidable_lt-cast_coe {α₂ = motive} (elim (⇓ y) as (λ x'. motive x (⇑ x')) [
         | none ↦ h₁ x
-        | Root.some val ↦
-            decidable_lt-cast {α₂ = motive} (elim (⇓ x) as (λ x. motive (⇑ x) (⇑ (Root.some val))) [
+        | Rot.some val ↦
+            decidable_lt-cast {α₂ = motive} (elim (⇓ x) as (λ x. motive (⇑ x) (⇑ (Rot.some val))) [
               | none ↦ h₂ val
-              | Root.some val' ↦ h₃ val' val
+              | Rot.some val' ↦ h₃ val' val
             ])
       ])
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub decidable_lt-not-lt-bot : (x : WithBot α) → ¬ x < ⊥ₒ
     decidable_lt-not-lt-bot x = simp (↔-false (not-lt-bot x), logic) tt
 
     pub decidable_lt-reflects_decide : (a : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (⊥ₒ <ᵖ ↑⊥ a) ⦃i = Decidable.is_true (bot-lt-coe a)⦄)
-            (⇑ {F = WithBot α} none <ᵖ ⇑ (Root.some a))
+            (⇑ {F = WithBot α} none <ᵖ ⇑ (Rot.some a))
     unfolding some
     decidable_lt-reflects_decide a = (Decidable.is_true (bot-lt-coe a)).reflects_decide'
 
     pub decidable_lt-reflects_coe-lt : ⦃dα : DecidableLt α⦄ (a b : α)
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (↑⊥ a <ᵖ ↑⊥ b) ⦃i = decidable_of_iff' (a <ᵖ b) coe-lt-coe⦄)
-            (⇑ {F = WithBot α} (Root.some a) <ᵖ ⇑ (Root.some b))
+            (⇑ {F = WithBot α} (Rot.some a) <ᵖ ⇑ (Rot.some b))
     unfolding some
     decidable_lt-reflects_coe-lt a b = (decidable_of_iff' (a <ᵖ b) coe-lt-coe).reflects_decide'
 
@@ -3191,7 +3191,7 @@ pub mod WithBot where
           }
 
   instance pub total_le {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃totalα : Std.Total λ (x₁ x₂ : α). x₁ ≤ᵖ x₂⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃totalα : Std.Total λ (x₁ x₂ : α). x₁ ≤ᵖ x₂⦄
       → Std.Total λ (x₁ x₂ : WithBot α). x₁ ≤ᵖ x₂
   total_le {α} = Std.Total.mk (
       rec_bot_coe {C = λ p. (q : WithBot α) → El (p ≤ᵖ q ∨ᵖ q ≤ᵖ p)} (λ q. in_left bot-le)
@@ -3206,7 +3206,7 @@ pub from WithBot use decidable_lt as WithBot-decidable_lt, total_le as WithBot-t
 
 pub mod WithTop where
   instance pub total_le {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃totalα : Std.Total λ (x₁ x₂ : α). x₁ ≤ᵖ x₂⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃totalα : Std.Total λ (x₁ x₂ : α). x₁ ≤ᵖ x₂⦄
       → Std.Total λ (x₁ x₂ : WithTop α). x₁ ≤ᵖ x₂
   total_le {α} = Std.Total.mk (
       rec_top_coe {C = λ p. (q : WithTop α) → El (p ≤ᵖ q ∨ᵖ q ≤ᵖ p)} (λ q. in_right le-top)
@@ -3239,7 +3239,7 @@ pub from WithTop use linear_order as WithTop-linear_order
 
 pub mod WithBot where
   instance pub well_founded_lt {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃wflα : WellFoundedLt α⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃wflα : WellFoundedLt α⦄
       → WellFoundedLt (WithBot α)
   well_founded_lt {α} = WellFounded.intro λ a.
       rec_bot_coe {C = λ a. El (Accᵖ (λ (x₁ : WithBot α) (x₂ : WithBot α). x₁ <ᵖ x₂) a)} ab ac a
@@ -3261,7 +3261,7 @@ pub mod WithBot where
 pub from WithBot use well_founded_lt as WithBot-well_founded_lt
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub not-top-ltᵖ : (a : WithTop α) → ⊤ <ᵖ a ≡ ⊥ᵖ
     not-top-ltᵖ a = eq-false (not-top-lt a)
 
@@ -3311,7 +3311,7 @@ pub from WithTop use
     well_founded_gt as WithTop-well_founded_gt, well_founded_lt as WithTop-well_founded_lt
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     instance pub well_founded_gt : ⦃wfgα : WellFoundedGt α⦄ → WellFoundedGt (WithBot α)
     well_founded_gt = WellFounded.intro (
         rec_bot_coe
@@ -3365,7 +3365,7 @@ pub mod WithBot where
 pub from WithBot use well_founded_gt as WithBot-well_founded_gt
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub DenselyOrdered-iff : ⦃nmoα : NoMaxOrder α⦄ → DenselyOrdered (WithTop α) ↔ DenselyOrdered α
     DenselyOrdered-iff = (λ h. DenselyOrdered.intro (fwd h), λ h. DenselyOrdered.intro (bwd h))
       where
@@ -3404,7 +3404,7 @@ pub from WithTop use densely_ordered as WithTop-densely_ordered
 
 pub mod WithBot where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    instance pub densely_ordered : ⦃ltα : Root.Lt α⦄ ⦃doα : DenselyOrdered α⦄ ⦃nmoα : NoMinOrder α⦄
+    instance pub densely_ordered : ⦃ltα : Rot.Lt α⦄ ⦃doα : DenselyOrdered α⦄ ⦃nmoα : NoMinOrder α⦄
         → DenselyOrdered (WithBot α)
     densely_ordered = grind DenselyOrdered-iff
 
@@ -3435,10 +3435,10 @@ pub mod WithTop where
     where
       go : (x y : WithTop α) → El (x <ᵖ y) ∨₁ x ≡ y ∨₁ El (y <ᵖ x)
       go none none = or_inr (or_inl refl)
-      go none (Root.some b) = or_inr (or_inr (coe-lt-top b))
-      go (Root.some c) none = or_inl (coe-lt-top c)
-      go (Root.some c) (Root.some b) =
-          Or.imp coe-lt-coe.1 (Or.imp (ap Root.some) coe-lt-coe.1)
+      go none (Rot.some b) = or_inr (or_inr (coe-lt-top b))
+      go (Rot.some c) none = or_inl (coe-lt-top c)
+      go (Rot.some c) (Rot.some b) =
+          Or.imp coe-lt-coe.1 (Or.imp (ap Rot.some) coe-lt-coe.1)
             (trichotomous {r = λ x₁ x₂. x₁ <ᵖ x₂} c b)
 
 pub from WithTop use trichotomous-lt as WithTop-trichotomous-lt
@@ -3645,7 +3645,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   instance pub no_bot_order {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ ⦃nboα : NoBotOrder α⦄ ⦃neα : Nonempty α⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ ⦃nboα : NoBotOrder α⦄ ⦃neα : Nonempty α⦄
       → NoBotOrder (WithTop α)
   no_bot_order ⦃neα⦄ = NoBotOrder.mk (
       rec_top_coe {C = λ z. El (∃ᵖ λ b. ¬ᵖ z ≤ᵖ b)}
@@ -3660,7 +3660,7 @@ pub from WithTop use no_bot_order as WithTop-no_bot_order
 pub mod WithBot where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     instance pub no_top_order :
-        ⦃leα : Root.Le α⦄ ⦃ntoα : NoTopOrder α⦄ ⦃neα : Nonempty α⦄ → NoTopOrder (WithBot α)
+        ⦃leα : Rot.Le α⦄ ⦃ntoα : NoTopOrder α⦄ ⦃neα : Nonempty α⦄ → NoTopOrder (WithBot α)
     no_top_order ⦃neα⦄ = NoTopOrder.mk (
         rec_bot_coe {C = λ z. El (∃ᵖ λ b. ¬ᵖ b ≤ᵖ z)}
           (Nonempty.elim neα
@@ -3670,7 +3670,7 @@ pub mod WithBot where
               λ y hy. in_ex (↑⊥ y) let n : ¬ (↑⊥ y ≤ ↑⊥ x) = λ le. hy (coe-le-coe.0 le) in enc n)
 
     instance pub no_max_order :
-        ⦃ltα : Root.Lt α⦄ ⦃nmoα : NoMaxOrder α⦄ ⦃neα : Nonempty α⦄ → NoMaxOrder (WithBot α)
+        ⦃ltα : Rot.Lt α⦄ ⦃nmoα : NoMaxOrder α⦄ ⦃neα : Nonempty α⦄ → NoMaxOrder (WithBot α)
     no_max_order ⦃neα⦄ = NoMaxOrder.mk (
         rec_bot_coe {C = λ z. El (∃ᵖ λ b. z <ᵖ b)}
           (Nonempty.elim neα λ x. in_ex (↑⊥ x) (enc (bot-lt-coe x)))
@@ -3680,7 +3680,7 @@ pub from WithBot use no_top_order as WithBot-no_top_order, no_max_order as WithB
 
 pub mod WithTop where
   instance pub no_min_order {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ ⦃nmoα : NoMinOrder α⦄ ⦃neα : Nonempty α⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ ⦃nmoα : NoMinOrder α⦄ ⦃neα : Nonempty α⦄
       → NoMinOrder (WithTop α)
   no_min_order ⦃neα⦄ = NoMinOrder.mk (
       rec_top_coe (Nonempty.elim neα λ x. in_ex (↑⊤ x) (coe-lt-top x))
@@ -3695,21 +3695,21 @@ pub mod WithBot where
   -- `OrderDual.to_dual· a : α ᵒᵈ`. See `WithBot.to_dual_top_equiv` for the related order-iso.
   unfoldable pub to_dual {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → WithBot α ≃ WithTop (α ᵒᵈ)
   unfolding OrderDual WithBot WithTop
-  to_dual {α} = Root.Equiv.refl (WithBot α)
+  to_dual {α} = Rot.Equiv.refl (WithBot α)
 
 pub mod WithTop where
   -- `to_dual` is the equivalence sending `⊤` to `⊥ₒ` and any `a : α` to
   -- `OrderDual.to_dual· a : α ᵒᵈ`. See `WithTop.to_dual_bot_equiv` for the related order-iso.
   unfoldable pub to_dual {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → WithTop α ≃ WithBot (α ᵒᵈ)
   unfolding OrderDual WithBot WithTop
-  to_dual {α} = Root.Equiv.refl (WithTop α)
+  to_dual {α} = Rot.Equiv.refl (WithTop α)
 
 pub mod WithBot where
   -- `of_dual` is the equivalence sending `⊥ₒ` to `⊤` and any `a : α ᵒᵈ` to
   -- `OrderDual.of_dual· a : α`.
   unfoldable pub of_dual {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → WithBot (α ᵒᵈ) ≃ WithTop α
   unfolding OrderDual WithBot WithTop
-  of_dual {α} = Root.Equiv.refl (WithBot (α ᵒᵈ))
+  of_dual {α} = Rot.Equiv.refl (WithBot (α ᵒᵈ))
 
 pub mod WithTop where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -3878,7 +3878,7 @@ pub mod WithBot where
         map of_dual WithTop.map
     of_dual-map f a = refl
 
-    pub to_dual-le_iff : ⦃leα : Root.Le α⦄ {x : WithBot α} {y : WithTop (α ᵒᵈ)}
+    pub to_dual-le_iff : ⦃leα : Rot.Le α⦄ {x : WithBot α} {y : WithTop (α ᵒᵈ)}
         → ⟦ to_dual {α = α} ⟧ x ≤ y ↔ ⟦ WithTop.of_dual {α = α} ⟧ y ≤ x
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
         WithBot to_dual some WithTop WithTop.of_dual WithTop.some
@@ -3896,12 +3896,12 @@ pub mod WithBot where
               λ h. absurd (coe-ne-bot ((le-bot_iff ⦃leα = _⦄).0 h)))
         go (mathlib.Prelude.Base.some a) none = (λ _. bot-le ⦃leα = _⦄ ⦃oα = order_bot ⦃leα = leα⦄⦄,
             λ _. le-top ⦃leα = _⦄ ⦃oα = WithTop.order_top ⦃leα = OrderDual.has_le α ⦃h = leα⦄⦄⦄)
-        go (Root.some a) (Root.some b) =
+        go (Rot.some a) (Rot.some b) =
             Iff.trans (WithTop.coe-le-coe ⦃leα = _⦄)
               (Iff.trans (OrderDual.to_dual-le ⦃leα = _⦄) (Iff.symm (coe-le-coe ⦃leα = _⦄)))
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub le-to_dual_iff : {x : WithTop α} {y : WithBot (α ᵒᵈ)}
         → y ≤ ⟦ to_dual {α = α} ⟧ x ↔ x ≤ ⟦ WithBot.of_dual {α = α} ⟧ y
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
@@ -3919,7 +3919,7 @@ pub mod WithTop where
               λ h. absurd (coe-ne-top ((top-le_iff ⦃leα = _⦄).0 h)))
         go (mathlib.Prelude.Base.some a) none = (λ _. le-top ⦃leα = _⦄ ⦃oα = order_top ⦃leα = leα⦄⦄,
             λ _. bot-le ⦃leα = _⦄ ⦃oα = WithBot.order_bot ⦃leα = OrderDual.has_le α ⦃h = leα⦄⦄⦄)
-        go (Root.some a) (Root.some b) =
+        go (Rot.some a) (Rot.some b) =
             Iff.trans (WithBot.coe-le-coe ⦃leα = _⦄)
               (Iff.trans (OrderDual.le-to_dual ⦃leα = _⦄) (Iff.symm (coe-le-coe ⦃leα = _⦄)))
 
@@ -3964,7 +3964,7 @@ pub mod WithTop where
             refl
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub le-to_dual_iff : {x : WithTop (α ᵒᵈ)} {y : WithBot α}
         → x ≤ ⟦ to_dual {α = α} ⟧ y ↔ y ≤ ⟦ WithTop.of_dual {α = α} ⟧ x
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
@@ -3982,7 +3982,7 @@ pub mod WithBot where
               λ h. absurd (coe-ne-bot ((le-bot_iff ⦃leα = _⦄).0 h)))
         go (mathlib.Prelude.Base.some a) none = (λ _. bot-le ⦃leα = _⦄ ⦃oα = order_bot ⦃leα = leα⦄⦄,
             λ _. le-top ⦃leα = _⦄ ⦃oα = WithTop.order_top ⦃leα = OrderDual.has_le α ⦃h = leα⦄⦄⦄)
-        go (Root.some a) (Root.some b) =
+        go (Rot.some a) (Rot.some b) =
             Iff.trans (WithTop.coe-le-coe ⦃leα = _⦄)
               (Iff.trans (OrderDual.le-to_dual ⦃leα = leα⦄) (Iff.symm (coe-le-coe ⦃leα = leα⦄)))
 
@@ -4009,7 +4009,7 @@ pub mod WithBot where
             refl
 
 pub mod WithTop where
-  pub to_dual-le-to_dual_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithTop α}
+  pub to_dual-le-to_dual_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithTop α}
       → ⟦ to_dual {α = α} ⟧ y ≤ ⟦ to_dual {α = α} ⟧ x ↔ x ≤ y
   to_dual-le-to_dual_iff {α} {x} {y} =
       rec_top_coe {C = λ x. (y : WithTop α) → ⟦ to_dual {α = α} ⟧ y ≤ ⟦ to_dual {α = α} ⟧ x ↔ x ≤ y}
@@ -4032,7 +4032,7 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub of_dual-le_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x : WithBot (α ᵒᵈ)} {y : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x : WithBot (α ᵒᵈ)} {y : WithTop α}
       → ⟦ of_dual {α = α} ⟧ x ≤ y ↔ ⟦ WithTop.to_dual {α = α} ⟧ y ≤ x
   of_dual-le_iff {α} {x} {y} =
       rec_bot_coe
@@ -4072,7 +4072,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub le-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
       → y ≤ ⟦ of_dual {α = α} ⟧ x ↔ x ≤ ⟦ WithBot.to_dual {α = α} ⟧ y
   le-of_dual_iff {α} {x} {y} =
       rec_top_coe
@@ -4112,7 +4112,7 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub le-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
       → x ≤ ⟦ of_dual {α = α} ⟧ y ↔ y ≤ ⟦ WithTop.to_dual {α = α} ⟧ x
   le-of_dual_iff {α} {x} {y} =
       WithTop.rec_top_coe
@@ -4152,7 +4152,7 @@ pub mod WithBot where
           refl
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ where
     pub of_dual-le_iff : {x : WithBot α} {y : WithTop (α ᵒᵈ)}
         → ⟦ of_dual {α = α} ⟧ y ≤ x ↔ ⟦ WithBot.to_dual {α = α} ⟧ x ≤ y
     of_dual-le_iff = Iff.symm WithBot.to_dual-le_iff
@@ -4181,7 +4181,7 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub of_dual-le-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Root.Le α⦄ {x y : WithBot (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Rot.Le α⦄ {x y : WithBot (α ᵒᵈ)}
       → ⟦ of_dual {α = α} ⟧ x ≤ ⟦ of_dual {α = α} ⟧ y ↔ y ≤ x
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual of_dual some
       WithTop.some
@@ -4210,7 +4210,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub lt-to_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
       → y < ⟦ to_dual {α = α} ⟧ x ↔ x < ⟦ WithBot.of_dual {α = α} ⟧ y
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       WithBot.of_dual WithBot.some to_dual some
@@ -4240,7 +4240,7 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub to_dual-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithBot α} {y : WithTop (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithBot α} {y : WithTop (α ᵒᵈ)}
       → ⟦ to_dual {α = α} ⟧ x < y ↔ ⟦ WithTop.of_dual {α = α} ⟧ y < x
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       to_dual some WithTop.of_dual WithTop.some
@@ -4265,7 +4265,7 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub to_dual-lt_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithBot (α ᵒᵈ)} {y : WithTop α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithBot (α ᵒᵈ)} {y : WithTop α}
       → ⟦ to_dual {α = α} ⟧ y < x ↔ ⟦ WithBot.of_dual {α = α} ⟧ x < y
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       WithBot.of_dual WithBot.some to_dual some
@@ -4290,7 +4290,7 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub lt-to_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
       → x < ⟦ to_dual {α = α} ⟧ y ↔ y < ⟦ WithTop.of_dual {α = α} ⟧ x
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       to_dual some WithTop.of_dual WithTop.some
@@ -4314,7 +4314,7 @@ pub mod WithBot where
         x y
 
 pub mod WithTop where
-  pub to_dual-lt-to_dual_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithTop α}
+  pub to_dual-lt-to_dual_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithTop α}
       → ⟦ to_dual {α = α} ⟧ y < ⟦ to_dual {α = α} ⟧ x ↔ x < y
   to_dual-lt-to_dual_iff {α} {x} {y} =
       rec_top_coe {C = λ x. (y : WithTop α) → ⟦ to_dual {α = α} ⟧ y < ⟦ to_dual {α = α} ⟧ x ↔ x < y}
@@ -4339,7 +4339,7 @@ pub mod WithTop where
           refl
 
 pub mod WithBot where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub to_dual-lt-to_dual_iff :
         {x y : WithBot α} → ⟦ to_dual {α = α} ⟧ x < ⟦ to_dual {α = α} ⟧ y ↔ y < x
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.to_dual to_dual some
@@ -4377,34 +4377,34 @@ pub mod WithBot where
 
 pub mod WithTop where
   pub lt-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithTop (α ᵒᵈ)} {y : WithBot α}
       → y < ⟦ of_dual {α = α} ⟧ x ↔ x < ⟦ WithBot.to_dual {α = α} ⟧ y
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       WithBot.to_dual WithBot.some WithTop of_dual some
   lt-of_dual_iff ⦃ltα⦄ {x = none} =
       (λ h. absurd (WithBot.not-lt-bot ⦃ltα = _⦄ _ h), λ h. absurd (not-top-lt ⦃ltα = _⦄ _ h))
-  lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = none} =
+  lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = none} =
       (λ _. coe-lt-top ⦃ltα = _⦄ a, λ _. WithBot.bot-lt-coe ⦃ltα = _⦄ a)
-  lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = Root.some b} =
+  lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = Rot.some b} =
       Iff.trans (WithBot.coe-lt-coe ⦃ltα = _⦄)
         (Iff.trans (Iff.symm (OrderDual.lt-to_dual ⦃ltα = _⦄)) (Iff.symm (coe-lt-coe ⦃ltα = _⦄)))
 
 pub mod WithBot where
   pub lt-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x : WithTop α} {y : WithBot (α ᵒᵈ)}
       → x < ⟦ of_dual {α = α} ⟧ y ↔ y < ⟦ WithTop.to_dual {α = α} ⟧ x
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
       of_dual some WithTop WithTop.to_dual WithTop.some
   lt-of_dual_iff ⦃ltα⦄ {x = none} =
       (λ h. absurd (WithTop.not-top-lt ⦃ltα = _⦄ _ h), λ h. absurd (not-lt-bot ⦃ltα = _⦄ _ h))
-  lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = none} =
+  lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = none} =
       (λ _. bot-lt-coe ⦃ltα = _⦄ a, λ _. WithTop.coe-lt-top ⦃ltα = _⦄ a)
-  lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = Root.some b} =
+  lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = Rot.some b} =
       Iff.trans (WithTop.coe-lt-coe ⦃ltα = _⦄)
         (Iff.trans (Iff.symm (OrderDual.lt-to_dual ⦃ltα = _⦄)) (Iff.symm (coe-lt-coe ⦃ltα = _⦄)))
 
 pub mod WithTop where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ where
     pub of_dual-lt_iff : {x : WithBot α} {y : WithTop (α ᵒᵈ)}
         → ⟦ of_dual {α = α} ⟧ y < x ↔ ⟦ WithBot.to_dual {α = α} ⟧ x < y
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual OrderDual.to_dual
@@ -4431,15 +4431,15 @@ pub mod WithTop where
 
 pub mod WithBot where
   pub of_dual-lt-of_dual_iff {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Root.Lt α⦄ {x y : WithBot (α ᵒᵈ)}
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ltα : Rot.Lt α⦄ {x y : WithBot (α ᵒᵈ)}
       → ⟦ of_dual {α = α} ⟧ x < ⟦ of_dual {α = α} ⟧ y ↔ y < x
   unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe OrderDual.of_dual WithBot of_dual some
       WithTop.some
   of_dual-lt-of_dual_iff ⦃ltα⦄ {x = none} =
       (λ h. absurd (WithTop.not-top-lt ⦃ltα = _⦄ _ h), λ h. absurd (not-lt-bot ⦃ltα = _⦄ _ h))
-  of_dual-lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = none} =
+  of_dual-lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = none} =
       (λ _. bot-lt-coe ⦃ltα = _⦄ a, λ _. WithTop.coe-lt-top ⦃ltα = _⦄ a)
-  of_dual-lt-of_dual_iff ⦃ltα⦄ {x = Root.some a} {y = Root.some b} =
+  of_dual-lt-of_dual_iff ⦃ltα⦄ {x = Rot.some a} {y = Rot.some b} =
       Iff.trans (WithTop.coe-lt-coe ⦃ltα = _⦄)
         (Iff.trans (OrderDual.of_dual-lt-of_dual ⦃ltα = _⦄) (Iff.symm (coe-lt-coe ⦃ltα = _⦄)))
 

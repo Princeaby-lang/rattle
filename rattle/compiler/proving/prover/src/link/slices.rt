@@ -10,7 +10,7 @@
 ghost { from Rattle.antt.specs.Project use libraries_of };
 ghost { from Rattle.prover.specs.Internal.Quoted use StaysDirect };
 
-use super::items::{COMMON_USES, Needs, code_name, of_logic, proof_name};
+use super::items::{COMMON_USES, Needs, code_name, of_logic, prof_name};
 use super::{
     EXPORTS_OF_A_FUNCTION, SHARED_CHECKS, check_shared, code_module, has_ids, ids_in,
     last_part_of_uses, table,
@@ -172,21 +172,21 @@ fn table_of(items: Vec<(ItemId, Term)>, function: &str) -> Term {
 }
 
 #[never_panics]
-fn proofs_in(slice: &Theorem) -> Vec<(ItemId, Term)> {
-    let mut proofs = Vec::new();
+fn profs_in(slice: &Theorem) -> Vec<(ItemId, Term)> {
+    let mut profs = Vec::new();
     for it in slice.items.as_slice() {
-        if let Some(name) = proof_name(it) {
-            proofs.push((it.id(), Library::Items.cite(slice.krate.as_str(), &name)));
+        if let Some(name) = prof_name(it) {
+            profs.push((it.id(), Library::Items.cite(slice.krate.as_str(), &name)));
         }
     }
-    proofs
+    profs
 }
 
 #[never_panics]
-fn list_proofs(slices: &[&Theorem]) -> Term {
+fn list_profs(slices: &[&Theorem]) -> Term {
     let mut items = Vec::new();
     for slice in slices {
-        for (_, item) in proofs_in(*slice) {
+        for (_, item) in profs_in(*slice) {
             items.push(item);
         }
     }
@@ -209,9 +209,9 @@ fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]
     let own = |name: &str| Library::Link.cite(krate, name);
     let of_items = |function: &str| of_logic(function).apply(own("items"));
 
-    let ty = || list_type(of_logic("ItemProof"));
-    generated.define("items", ty(), with_parts(all, list_proofs(&[slice])), None);
-    generated.define("below", ty(), with_parts(all, list_proofs(below)), None);
+    let ty = || list_type(of_logic("ItemProf"));
+    generated.define("items", ty(), with_parts(all, list_profs(&[slice])), None);
+    generated.define("below", ty(), with_parts(all, list_profs(below)), None);
 
     let imports = linking("joined").apply(list(vec![
         Library::Items.cite(krate, COMMON_USES),
@@ -220,7 +220,7 @@ fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]
     ]));
     generated.define("imports", linking("Uses"), imports, None);
 
-    let exports = with_parts(all, table_of(proofs_in(slice), "exported_by"));
+    let exports = with_parts(all, table_of(profs_in(slice), "exported_by"));
     let of_uses = quote::cite("RattleGenerated", "Tables", "Table").apply(linking("Use"));
     generated.define("export_table", of_uses, exports, None);
 
@@ -260,7 +260,7 @@ fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]
     let last = last_part_of_uses(count_uses(slice));
     let in_parts = |head: &str| {
         statement(head)
-            .apply(of_items("proofs_of"))
+            .apply(of_items("profs_of"))
             .apply(Library::Items.cite(krate, COMMON_USES))
     };
     check_shared(&mut generated, in_parts("SharedChecks"));
@@ -276,10 +276,10 @@ fn slice_theorem(slice: &Theorem, below: &[&Theorem], all: &[(&Theorem, &Added)]
         .apply(Term::Number(last))
         .apply(own(SHARED_CHECKS))
         .apply(parts);
-    let proof = statement("crate_is_proved")
-        .apply(of_items("proofs_of"))
+    let prof = statement("crate_is_proved")
+        .apply(of_items("profs_of"))
         .apply(checks);
-    generated.define_opaque("theorem", statement("CrateIsProved"), proof, None);
+    generated.define_opaque("theorem", statement("CrateIsProved"), prof, None);
     generated
 }
 

@@ -19,17 +19,17 @@ from Rattle.x64.types use AluOp, Coding, Imm, Inst, Op-Type as Op, Rm
 from Rattle.x64_asm.types use Item
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from native.List use get_elem?, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, ◌≡◌
 
-abbrev pub always_framed : (is_checked : Bool) → ℕ → Known
+abbrev pub always_framed : (is_checked : Bol) → ℕ → Known
 always_framed is_checked _ = record { stance = framed; is_checked = is_checked; is_based = false }
 
 pub fits_when_checked :
-    (names : Names) (items : List Item) (size i : ℕ) (is_late : Bool) (it : Item)
+    (names : Names) (items : List Item) (size i : ℕ) (is_late : Bol) (it : Item)
     → SparesReserved it
     → Fits names items size is_late (λ own. own) 0 (always_framed true) i it
 fits_when_checked _ _ _ _ _ (Item.Here _) _ = (refl, λ checked. checked, λ never. inl never)
@@ -59,7 +59,7 @@ fits_when_checked _ _ _ _ _ (Item.Inst (Inst.Push _)) never = never
 fits_when_checked _ _ _ _ _ (Item.Inst (Inst.Pop _)) never = never
 fits_when_checked _ _ _ _ _ (Item.Inst _) _ = (refl, λ checked. checked, λ never. inl never)
 
-pub keeps_no_base : (names : Names) (items : List Item) (size i : ℕ) (is_checked : Bool) (it : Item)
+pub keeps_no_base : (names : Names) (items : List Item) (size i : ℕ) (is_checked : Bol) (it : Item)
     → KeepsBase names items size is_checked (λ own. own) 0 (always_framed is_checked) i it
 keeps_no_base _ _ _ _ _ (Item.Inst (Inst.Op _ _)) = λ never. absurd (cc only never)
 keeps_no_base _ _ _ _ _ (Item.AddrOf _ _) = λ never. absurd (cc only never)

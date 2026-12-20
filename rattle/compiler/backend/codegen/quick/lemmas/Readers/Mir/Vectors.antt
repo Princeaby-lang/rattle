@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌^◌
 from Rattle.flat.specs.Internal.Data use made_of
 from Rattle.flat.specs.Internal.Mir use Fits, IsFor, Lists, Reads, ReadsOperand, ReadsValue
 from Rattle.flat.specs.Internal.Mir.Vectors use
-    FitsWork, HasLanes, IsFullAt, Looks, Makes, ReadsWork, sources_of
+    FitsWork, HasLanes, IsFullAt, Loks, Makes, ReadsWork, sources_of
 from Rattle.flat.specs.Internal.Operating.Lanes use
     AreAlike, FindsLane, IsEither, IsFull, IsInteger, IsMadeFor, IsSize, lane_at, result_type
 from Rattle.flat.specs.Internal.Operating.Listed use IsMove, WorksOnGiven
@@ -20,7 +20,7 @@ from Rattle.flat.specs.Lemmas.Readers.Mir.Achieving use
 from Rattle.flat.specs.Lemmas.Readers.Mir.Homes use is_memory
 from Rattle.flat.specs.Lemmas.Readers.Mir.Listing use runs_alike
 from Rattle.flat.specs.Lemmas.Readers.Mir.Places use type_of_shape
-from Rattle.flat.specs.Lemmas.Readers.Mir.Rooms use IsHoused, is_clear, is_housed
+from Rattle.flat.specs.Lemmas.Readers.Mir.Roms use IsHoused, is_clear, is_housed
 from Rattle.flat.specs.Lemmas.Readers.Mir.Straight use
     fit_after, reads_less, reads_then, runs_after, runs_less, runs_straight, same_reader
 from Rattle.flat.specs.Lemmas.Readers.Mir.Values use blank_is_for
@@ -51,9 +51,9 @@ from RattleLanguage.Value use Value
 from RattleLemmas.Options use IfSome
 from RattleLists.Cases use by_test
 from RattleLists.Traversals use traversed
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none as None, some, some as Some, some-injective
@@ -67,12 +67,12 @@ pub is_current : (layouts : Layouts) (ty : Ty) (found : prelude-Option ShapeId)
 is_current _ _ None _ = tt
 is_current layouts ty (Some id) is = shape_is_current layouts ty id (sym is)
 
-pub looks_then : {first second third : Reader} {Early Late Claim : Type 1}
-    → Looks first second Early
-    → Looks second third Late
+pub loks_then : {first second third : Reader} {Early Late Claim : Type 1}
+    → Loks first second Early
+    → Loks second third Late
     → (third.l.is_supported ≡ true → second ≡ first → Early → Late → Claim)
-    → Looks first third Claim
-looks_then {first} {second} early late both = record {
+    → Loks first third Claim
+loks_then {first} {second} early late both = record {
   keeps = late.keeps ∙ rw early.keeps;
   was_supported = λ is. early.was_supported (late.was_supported is);
   claim = λ is.
@@ -81,43 +81,43 @@ looks_then {first} {second} early late both = record {
         (early.claim was) (late.claim is);
 }
 
-pub looks_if : (r : Reader) (test : Bool) {Claim : Type 1}
+pub loks_if : (r : Reader) (test : Bol) {Claim : Type 1}
     → (test ≡ true → Claim)
-    → Looks r (record r { l.is_supported = r.l.is_supported && test }) Claim
-looks_if _ _ claim = record {
+    → Loks r (record r { l.is_supported = r.l.is_supported && test }) Claim
+loks_if _ _ claim = record {
   keeps = refl;
   was_supported = λ is. grind_qf only is;
   claim = λ is. claim (grind_qf only is);
 }
 
-pub looks_checked : {first second : Reader} (test : Bool) {Early Claim : Type 1}
-    → Looks first second Early
+pub loks_checked : {first second : Reader} (test : Bol) {Early Claim : Type 1}
+    → Loks first second Early
     → (Early → test ≡ true → Claim)
-    → Looks first (record second { l.is_supported = second.l.is_supported && test }) Claim
-looks_checked _ early claim = record {
+    → Loks first (record second { l.is_supported = second.l.is_supported && test }) Claim
+loks_checked _ early claim = record {
   keeps = rw early.keeps;
   was_supported = λ is. early.was_supported (grind_qf only is);
   claim = λ is. claim (early.claim (grind_qf only is)) (grind_qf only is);
 }
 
-pub looks_declined :
-    (r : Reader) {Claim : Type 1} → Looks r (record r { l.is_supported = false }) Claim
-looks_declined _ = record {
+pub loks_declined :
+    (r : Reader) {Claim : Type 1} → Loks r (record r { l.is_supported = false }) Claim
+loks_declined _ = record {
   keeps = refl;
   was_supported = λ never. absurd (cc only never);
   claim = λ never. absurd (cc only never);
 }
 
 mod _ {total : ℕ} (r : Reader) (l : Lowerer) (ty : Ty) (lane : Written-Type) where
-  looks_up : (Is : Written-Type → Concrete → Type 0) {Claim : Type 1}
+  loks_up : (Is : Written-Type → Concrete → Type 0) {Claim : Type 1}
       → FindsLane Is r.layouts.now r.l l ((answers_of r.layouts.now).shape ty) lane
       → (IsInteger lane
           → ((it : Run)
               → Fits it r
               → (own : Concrete) × (concrete it.context (ty_of ty) ≡ some own) × Is lane own)
           → Claim)
-      → Looks r (with_lowerer r l) Claim
-  looks_up _ (_, checks) implies = record {
+      → Loks r (with_lowerer r l) Claim
+  loks_up _ (_, checks) implies = record {
     keeps = rw checks.keeps;
     was_supported = checks.was_supported;
     claim = λ is.
@@ -129,8 +129,8 @@ mod _ {total : ℕ} (r : Reader) (l : Lowerer) (ty : Ty) (lane : Written-Type) w
 
   pub constant_has_lanes : (bits : ℕ)
       → FindsLane (IsEither total) r.layouts.now r.l l ((answers_of r.layouts.now).shape ty) lane
-      → Looks r (with_lowerer r l) (HasLanes r total (Mir.constant (ty_of ty) bits) lane)
-  constant_has_lanes bits finds = looks_up (IsEither total) finds λ is_integer typed. (is_integer,
+      → Loks r (with_lowerer r l) (HasLanes r total (Mir.constant (ty_of ty) bits) lane)
+  constant_has_lanes bits finds = loks_up (IsEither total) finds λ is_integer typed. (is_integer,
       λ it _ _ _ value fits _ found.
         let (own, is_own, either) = typed it fits in
         either_of_typed it.context value (ty_of ty) own total lane is_own
@@ -147,8 +147,8 @@ mod _ {total : ℕ} (r : Reader) (l : Lowerer) (ty : Ty) (lane : Written-Type) w
 
     pub local_has_lanes :
         FindsLane (IsEither total) r.layouts.now r.l l ((answers_of r.layouts.now).shape ty) lane
-        → Looks r (with_lowerer r l) (HasLanes r total (Mir.copy local) lane)
-    local_has_lanes finds = looks_up (IsEither total) finds λ is_integer typed. (is_integer,
+        → Loks r (with_lowerer r l) (HasLanes r total (Mir.copy local) lane)
+    local_has_lanes finds = loks_up (IsEither total) finds λ is_integer typed. (is_integer,
         λ it _ _ _ value fits settled is_read.
           let (own, is_own, either) = typed it fits in
           let has = settled.steady.values local value is_read in
@@ -157,8 +157,8 @@ mod _ {total : ℕ} (r : Reader) (l : Lowerer) (ty : Ty) (lane : Written-Type) w
 
     pub local_is_full :
         FindsLane (IsFull total) r.layouts.now r.l l ((answers_of r.layouts.now).shape ty) lane
-        → Looks r (with_lowerer r l) (IsFullAt r total local lane)
-    local_is_full finds = looks_up (IsFull total) finds λ is_integer typed.
+        → Loks r (with_lowerer r l) (IsFullAt r total local lane)
+    local_is_full finds = loks_up (IsFull total) finds λ is_integer typed.
         (is_integer, λ it other fits has. rw (same_type it other fits has) (typed it fits))
 
 made_for : {total : ℕ} (work : Work) (made : Written-Type) (context : Context) (ty : Mir.Ty)
@@ -258,22 +258,22 @@ in_words : (total : ℕ) (work : Work) → ¬ ((result_type total work).form ≡
 in_words _ Work.TakesSigns never = cc only never
 in_words _ _ never = cc only never
 
-pub after_looking :
+pub after_loking :
     (old typed new : Reader) (local : ℕ) (statement : Mir.Statement) (result : Datum)
     {Claim : Type 1}
-    → Looks old typed Claim
+    → Loks old typed Claim
     → ReadsValue typed new local statement result
     → ReadsValue old new local statement result
-after_looking old typed _ _ _ _ looks reads = record {
+after_loking old typed _ _ _ _ loks reads = record {
   keeps =
       keeps_then
-        (rw looks.keeps (keeps_itself old (record old.l { is_supported = typed.l.is_supported })))
+        (rw loks.keeps (keeps_itself old (record old.l { is_supported = typed.l.is_supported })))
         reads.keeps;
   lowers = record {
-    was_supported = λ is. looks.was_supported (reads.lowers.was_supported is);
+    was_supported = λ is. loks.was_supported (reads.lowers.was_supported is);
     claim = λ is.
         let was = reads.lowers.was_supported is in
-        rw (← same_reader old typed looks.keeps (was, looks.was_supported was))
+        rw (← same_reader old typed loks.keeps (was, loks.was_supported was))
           (reads.lowers.claim is);
   };
 }
@@ -282,22 +282,22 @@ pub reads_work :
     (old typed listed : Reader) (l : Lowerer) (local : ℕ) (work : Work) (a b c : Mir.Operand)
     (first lane : Written-Type) (result : Datum) (total : ℕ)
     → IsSize total
-    → Looks old typed (FitsWork old total local work a b c first lane)
+    → Loks old typed (FitsWork old total local work a b c first lane)
     → Lists typed listed (sources_of work a b c)
     → WorksOnGiven listed.l l total work first lane result
     → ReadsWork old (with_lowerer listed l) local work a b c result
-reads_work old typed listed l local work a b c first lane result total is_size looks lists works
+reads_work old typed listed l local work a b c first lane result total is_size loks lists works
       operation is_work =
     let idle = record listed { l.arguments = [] } in
     let after : Reads listed (with_lowerer listed l) Unit = record {
       keeps = keeps_itself listed l;
       lowers = record { was_supported = works.was_supported; claim = λ _ _ _. tt };
     } in
-    after_looking old typed _ local (Mir.vector local operation) result looks (
+    after_loking old typed _ local (Mir.vector local operation) result loks (
       reads_then lists after λ is (fit, ready) listed_all _.
         let was = lists.lowers.was_supported (works.was_supported is) in
         let (of_a, of_b, of_c, makes) : FitsWork typed total local work a b c first lane =
-          rw (same_reader old typed looks.keeps (was, looks.was_supported was)) (looks.claim was) in
+          rw (same_reader old typed loks.keeps (was, loks.was_supported was)) (loks.claim was) in
         let early = listed_all.runs in
         let worked =
           works.claim is (fit_after early.achieves fit)

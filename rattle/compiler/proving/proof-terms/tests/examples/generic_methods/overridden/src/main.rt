@@ -8,33 +8,33 @@ trait Seats {
 
     fn reserve(&self) -> Option<Self::Guest>;
 
-    fn booked(&self) -> Option<Self::Guest>;
+    fn boked(&self) -> Option<Self::Guest>;
 
-    /// It drops the reserve if there is a booking.
+    /// It drops the reserve if there is a boking.
     fn seated(&self) -> Option<Self::Guest>
     where
         Self::Guest: Drop,
     {
-        self.booked().or(self.reserve())
+        self.boked().or(self.reserve())
     }
 
     fn waiting(&self) -> Option<Self::Guest>
     where
         Self::Guest: Drop,
     {
-        self.booked().and(self.reserve())
+        self.boked().and(self.reserve())
     }
 }
 
 #[derive(Drop)]
 struct Ticket<Name> {
     name: Name,
-    is_paid: bool,
+    is_paid: bol,
 }
 
 #[derive_where(Drop)]
 struct Table<'a, Name> {
-    booked: Option<&'a Ticket<Name>>,
+    boked: Option<&'a Ticket<Name>>,
     reserve: Option<&'a Ticket<Name>>,
 }
 
@@ -45,15 +45,15 @@ impl<'a, Name> Seats for Table<'a, Name> {
         self.reserve.map(|ticket| &ticket.name)
     }
 
-    fn booked(&self) -> Option<&'a Name> {
-        self.booked.map(|ticket| &ticket.name)
+    fn boked(&self) -> Option<&'a Name> {
+        self.boked.map(|ticket| &ticket.name)
     }
 
     fn seated(&self) -> Option<&'a Name>
     where
         Self::Guest: Drop,
     {
-        match self.booked {
+        match self.boked {
             Some(ticket) if ticket.is_paid => Some(&ticket.name),
             _ => self.reserve.map(|ticket| &ticket.name),
         }
@@ -61,7 +61,7 @@ impl<'a, Name> Seats for Table<'a, Name> {
 
     /// It has the bound without writing it.
     fn waiting(&self) -> Option<&'a Name> {
-        match self.booked {
+        match self.boked {
             Some(ticket) if ticket.is_paid => self.reserve.map(holder),
             _ => None,
         }
@@ -87,11 +87,11 @@ fn main() -> u8 {
     };
 
     let open = Table {
-        booked: Some(&owing),
+        boked: Some(&owing),
         reserve: Some(&spare),
     };
     let taken = Table {
-        booked: Some(&paid),
+        boked: Some(&paid),
         reserve: Some(&spare),
     };
     match (

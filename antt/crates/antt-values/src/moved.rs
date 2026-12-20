@@ -31,12 +31,12 @@ impl Puts {
         self.added
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.added == 0
     }
 
     /// (A list may hold another variable of that level, which nothing reads.)
-    fn is_for(&self, m: &Machine, x: Val) -> bool {
+    fn is_for(&self, m: &Machine, x: Val) -> bol {
         self.binders.get(&m.aux(x)) == Some(&m.binder_of(x))
     }
 
@@ -119,7 +119,7 @@ impl<'h> Machine<'h> {
         p: &Puts,
         known: &mut Reach,
         seen: &mut crate::hash::Set<Val>,
-    ) -> bool {
+    ) -> bol {
         let hit = v.flags() & p.dom;
         if hit == 0 || hit == OPEN && self.reach(v, known) <= p.least {
             return false;

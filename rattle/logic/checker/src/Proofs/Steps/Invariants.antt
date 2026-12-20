@@ -10,18 +10,18 @@ from RattleChecker.Invariant {𝓁} use
     Always, Around, Holds, IsSound, Safe, World, context_of, site_for
 from RattleChecker.Meaning {𝓁} use
     Laws, Scene, atom_for, datatype_in, key_lifetime, lifetime_of, lifetimes_of, referent_in
-from RattleChecker.Places {𝓁} use Access, changing, is_memory, is_present, root_spot, spot_of
-from RattleChecker.Proofs.Access {𝓁} use after_path
-from RattleChecker.Proofs.Paths {𝓁} use Narrows, is_passable, leaving
-from RattleChecker.Proofs.Paths.Ghosts {𝓁} use Glimpse, glimpsing, pointed_at
-from RattleChecker.Proofs.Paths.Indices {𝓁} use as_a_slice
-from RattleChecker.Proofs.Paths.Ties {𝓁} use guard_is
-from RattleChecker.Proofs.Paths.Words {𝓁} use thin_skeleton, to_thin
-from RattleChecker.Proofs.Planting {𝓁} use Bare, Element, Follows, bare
-from RattleChecker.Proofs.Regions {𝓁} use
+from RattleChecker.Places {𝓁} use Access, changing, is_memory, is_present, rot_spot, spot_of
+from RattleChecker.Profs.Access {𝓁} use after_path
+from RattleChecker.Profs.Paths {𝓁} use Narrows, is_passable, leaving
+from RattleChecker.Profs.Paths.Ghosts {𝓁} use Glimpse, glimpsing, pointed_at
+from RattleChecker.Profs.Paths.Indices {𝓁} use as_a_slice
+from RattleChecker.Profs.Paths.Ties {𝓁} use guard_is
+from RattleChecker.Profs.Paths.Words {𝓁} use thin_skeleton, to_thin
+from RattleChecker.Profs.Planting {𝓁} use Bare, Element, Follows, bare
+from RattleChecker.Profs.Regions {𝓁} use
     alive_means, append_parts, invariant_is, live_of, slice_law, within_means
-from RattleChecker.Proofs.Steps.Lifetimes {𝓁} use is_live_is
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, is_itself, never_both, same_number
+from RattleChecker.Profs.Steps.Lifetimes {𝓁} use is_live_is
+from RattleChecker.Profs.Tests {𝓁} use by_truth, is_itself, never_both, same_number
 from RattleChecker.Rules {𝓁} use
     access_rule, breaking, guarding, has_fields_as, is_open_mut, showing_invariant, unguarding
 from RattleChecker.Rules.Elementwise {𝓁} use as_reference, is_sequence_at
@@ -35,7 +35,7 @@ from RattleLanguage.Value use Value
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Among, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_trans
 from RattleOwnership.References use mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -43,7 +43,7 @@ from RattleOwnership.Tokens use Token, entire, with_atom
 from RattleOwnership.Values use pointer_of
 from RattleSep.Statements.Control {𝓁} use Position
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>◌
 from RattleTypes.Lifetime use ⊑_meet, ⊑_refl
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTyping.Context {𝓁} use Derivation, Holding, Shows, held_by, with_atoms
@@ -54,15 +54,15 @@ from RattleTyping.Holders.Data {𝓁} use IsBuilt, IsOpened
 from RattleTyping.Loans {𝓁} use
     Key, Live, Loans, a_break, has, has_key, in_variant, marks, moved_out, spare_of, with_variant
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Loans {𝓁} use one_of
+from RattleTyping.Profs.Loans {𝓁} use one_of
 from RattleTyping.Rules.Accesses {𝓁} use by_release
 from RattleTyping.Rules.Lending.Guards {𝓁} use are_live, by_guard, by_unguard
 from RattleTyping.Rules.Marks {𝓁} use by_break, guarded, open_in_local, open_stored, with_broken
 from RattleTyping.Rules.Places {𝓁} use leave
 from RattleTyping.Skeleton {𝓁} use Skeleton, by_payload, by_referent, by_variants
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -75,7 +75,7 @@ spare_has : (most : ℕ) (atoms : Key → ℕ) (keys alive : List Key) (τ : Tok
 spare_has most atoms keys [] τ key _ e = never_both refl e
 spare_has most atoms keys (k ∷ rest) τ key is_held e =
     let σ = spare_of most keys (live_of atoms rest) τ in
-    let P = λ (b : Bool).
+    let P = λ (b : Bol).
       Among (atoms key) (cond b (with_atom (atoms k) (piece_of most entire) σ) σ).lifetime in
     elim (one_of (eqb key k) (has_key rest key) e) [
       | inl this ↦
@@ -137,7 +137,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
             (it.holds v) λ π facts. after_path (W.models π) w.path _ (Rest π) (goal π facts)
 
   showing :
-      (is_goal : Bool) (type : ℕ) (w : Where) (s : State) (around : Around) (W : World)
+      (is_goal : Bol) (type : ℕ) (w : Where) (s : State) (around : Around) (W : World)
       (Next : Ends → Models → Type 𝓁) (position : Position) (Rest : Ends → Type 𝓁)
       → let it =
           access_rule Z.tables
@@ -252,7 +252,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
         → P it.cursor.bare
   at_reference s around W access w position it (is_held, (is_mut, within)) next =
       let outlives = ⊑_trans it.is_entered (
-        within_means laws W.atoms (entered_region Z.tables (root_spot Z.tables s w).kind)
+        within_means laws W.atoms (entered_region Z.tables (rot_spot Z.tables s w).kind)
           (nth [] (spot_of Z.tables s w).kind.regions 0) within) in
       let opened = (pointed_at it.cursor false is_held).1.as_mut is_mut outlives in
       subst
@@ -341,7 +341,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       let v : Later = λ π. model_of w (W.models π) in
       let site = site_for (is_memory t.location) there.pointer there.value in
       let (slices, outlives, element, is_planted) =
-        as_a_slice laws W it.lifetime (entered_region Z.tables (root_spot Z.tables s w).kind)
+        as_a_slice laws W it.lifetime (entered_region Z.tables (rot_spot Z.tables s w).kind)
           it.is_entered (suc it.depth) t site there.bare there.follows is_slice in
       subst
         (λ (b : Bare it.lifetime).

@@ -10,7 +10,7 @@ use layout::{ItemMap, Layouts};
 use limits::CompilationConfig;
 use mir::{Generics, PackedFunction};
 use mir_library::{Bodies, Source};
-use pool::Pool;
+use pol::Pol;
 use specializer::{
     DEFAULT_FUEL, Declared, Defined, Hint, Library, Policy, Session, Shelf, Written,
 };
@@ -39,11 +39,11 @@ fn main() {
 }
 
 /// Gives two functions one id.
-fn refuses_clash(program: &Program, name: &Name) -> bool {
+fn refuses_clash(program: &Program, name: &Name) -> bol {
     let mut functions = Vec::new();
     for (_, function) in &program.functions {
         functions.push(mir_library::Defined {
-            id: ItemId::root("clash"),
+            id: ItemId::rot("clash"),
             name: name.clone(),
             header: None,
             source: Some(Source::new(function.clone(), mir_library::Hint::UNMARKED)),
@@ -56,7 +56,7 @@ fn refuses_clash(program: &Program, name: &Name) -> bool {
         &[],
         Policy::new(DEFAULT_FUEL),
         CompilationConfig::default(),
-        &Pool::new(1),
+        &Pol::new(1),
     );
     matches!(outcome, Err(BuildError::SameId(_)))
 }
@@ -83,10 +83,10 @@ fn shelf_of<'a>(program: &'a Program, name: &'a Name, seed: u64) -> Shelf<'a> {
 }
 
 fn new<'a>(library: &'a Library<'a, 'a>) -> Session<'a> {
-    Session::new(ItemId::root("broken"), library, Policy::new(DEFAULT_FUEL))
+    Session::new(ItemId::rot("broken"), library, Policy::new(DEFAULT_FUEL))
 }
 
-fn stays_whole(program: &Program, library: &Library<'_, '_>) -> bool {
+fn stays_whole(program: &Program, library: &Library<'_, '_>) -> bol {
     let mut items = ItemMap::new(CompilationConfig::default());
     for (id, declaration) in &program.declarations {
         items.insert(*id, &declaration.get());
@@ -144,7 +144,7 @@ fn forgets(
     library: &Library<'_, '_>,
     shared: &mut Backend,
     count: &mut usize,
-) -> bool {
+) -> bol {
     let codes = compiled(program, library, shared);
     *count += codes.iter().filter(|it| it.is_some()).count();
     codes == compiled(program, library, &mut Backend::new())

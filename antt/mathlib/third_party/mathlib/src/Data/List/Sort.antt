@@ -57,9 +57,9 @@ from mathlib.Order.RelClasses use
     has_antisymm_le, has_antisymm_lt, has_irrefl_lt, is_trans_le
 from mathlib.Order.RelIso.Basic use RelEmbedding-fun_like-coe, RelIso-fun_like-coe, ◌↪r◌, ◌≃r◌
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, List, ap, ap₂, by_em, dec, decode, enc, enc_iff, eqv, false, fun_ext,
+    Bol, Coded, El, Fin, List, ap, ap₂, by_em, dec, decode, enc, enc_iff, eqv, false, fun_ext,
     iff_by, in_all, in_and, in_eq, in_not, in_refl, in_true, obtain, or_elim, or_inl, or_inr,
-    out_eq, out_false, propext, refl, subst, sym, true, via, Π_encodes, Π_proof_encodes, Ω, ℕ, ∀ᵖ,
+    out_eq, out_false, propext, refl, subst, sym, true, via, Π_encodes, Π_prof_encodes, Ω, ℕ, ∀ᵖ,
     ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌++◌, ◌+◌, ◌<ᵖ◌, ◌<◌, ◌>ᵖ◌, ◌→ᵖ◌, ◌↔◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌,
     ◌≤◌, ◌≥ᵖ◌, ◌⊆ₗ◌, ◌⬝₁, ◌⬝◌, ⟦◌⟧
 from mathlib.Solve.Omega use fin_arith, nat_arith
@@ -69,10 +69,10 @@ use std.Logic.Iff
 pub mod Antitone where
   pub from mathlib.Order.Monotone.Defs.Antitone use
       StrictAnti-of_Injective, fold, iff_forall_lt, «unfold»
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use or-eq-true
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use or-eq-true
 mod Fin where
   pub from mathlib.Algebra.Arithmetic.FinLemmas use forall_iff, lt_def, mk-le-mk, mk-lt-mk
   pub from mathlib.Algebra.Arithmetic.FinPrelude use is_lt
@@ -225,7 +225,7 @@ pub mod List where
       by_em (El (r a b))
         (λ h.
           let e : decide (¬ᵖ r a b) ≡ false =
-            decide-not {p = r a b} ∙ ap Bool.not (out_eq (subst El (sym decide-eq-true-eq) h)) in
+            decide-not {p = r a b} ∙ ap Bol.not (out_eq (subst El (sym decide-eq-true-eq) h)) in
           rw (ite-eq_left_of_eq-true _ _ (propext (λ _. in_true, λ _. h)))
             (sym (ap₂ ◌++◌ (tw0 e) (ap (a ∷◌) (dw0 e)))))
         λ n.
@@ -489,7 +489,7 @@ pub mod List where
       go (b == x) refl λ h. ordered_insert-erase x l h (Pairwise.of_cons hxs)
     where
       ft : false ≡ true → ⊥
-      ft p = out_false (subst (λ c. El (Bool.rec ⊤ᵖ ⊥ᵖ c)) p in_true)
+      ft p = out_false (subst (λ c. El (Bol.rec ⊤ᵖ ⊥ᵖ c)) p in_true)
 
       top : (a : α) (k : List α) → ((y : α) → y ∈ k → El (r a y)) → ordered_insert r a k ≡ a ∷ k
       top a [] h = ordered_insert-nil r a
@@ -497,7 +497,7 @@ pub mod List where
           ordered_insert-cons r a c k
           ∙ ite-eq_left (h c (mem-cons.1 (or_inl refl))) {e = cons-at c (ordered_insert r a k)}
 
-      go : (c : Bool)
+      go : (c : Bol)
           → (b == x) ≡ c
           → (x ∈ l → ordered_insert r x (erase l x) ≡ l)
           → ordered_insert r x (elim c [ false ↦ b ∷ erase l x | true ↦ l ]) ≡ b ∷ l
@@ -750,7 +750,7 @@ pub mod List where
               rw decide-eq-true-eq
                 (trans_of r (rw decide-eq-true-eq at (enc h₁)) (rw decide-eq-true-eq at (enc h₂)))))
             (λ a b.
-              dec (simp (Bool.or-eq-true, decide-eq-true-eq) (enc (Std.Total.total {r = r} a b))))
+              dec (simp (Bol.or-eq-true, decide-eq-true-eq) (enc (Std.Total.total {r = r} a b))))
             l l' (simp decide-eq-true-eq h) (simp decide-eq-true-eq h'))
 
       -- Variant of `List.Pairwise.merge_sort` using relation classes.
@@ -761,7 +761,7 @@ pub mod List where
       merge_sort' r l = simp decide-eq-true-eq at (
           merge_sort {le = λ x₁ x₂. decide (r x₁ x₂)}
             (λ x x' x''. via (trans_of r {a = x} {b = x'} {c = x''}) (simp decide-eq-true-eq))
-            (via (total_of r) (simp (Bool.or-eq-true, decide-eq-true-eq))) l)
+            (via (total_of r) (simp (Bol.or-eq-true, decide-eq-true-eq))) l)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (r : α → α → Ω) ⦃dr : DecidableRel r⦄ ⦃totalr : Std.Total r⦄
       ⦃transαr : IsTrans α r⦄ ⦃antr : Std.Antisymm r⦄ where
@@ -945,7 +945,7 @@ pub mod List where
                       enc_iff
                         ⦃b = Π_encodes
                           ⦃a = λ _.
-                            Π_encodes ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄
+                            Π_encodes ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄
                         (Pairwise.iff_get_elem {R = ◌≤ᵖ◌} {l = l})))))
                 (reify atomₛ)
                 (grind only
@@ -977,7 +977,7 @@ pub mod List where
                   & h''
                   & enc_iff
                       ⦃b = Π_encodes
-                        ⦃a = λ _. Π_encodes ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄
+                        ⦃a = λ _. Π_encodes ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄
                       (Pairwise.iff_get_elem {R = ◌<ᵖ◌} {l = l}))
                 (reify atomₛ)
                 (grind only

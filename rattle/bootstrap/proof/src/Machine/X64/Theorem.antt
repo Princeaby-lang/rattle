@@ -10,31 +10,31 @@ from Rattle.assembler.specs.Lemmas.Running use From, Goal, Runner, World, same_a
 from Rattle.assembler.specs.Loaded use IsUserAddress, Linked
 from Rattle.assembler.specs.Machine use Core, byte_count, effective, is_known, load as read, test
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleMini.Code use Code, above as over, emit, ◌++◌
 from RattleMini.Words use
-    Binary, Word, above, address_of, below, binary, choose, compare_bytes, load, long_quotient,
+    Binary, Word, above, address_of, below, binary, chose, compare_bytes, load, long_quotient,
     long_remainder, number, thread_pointer, unary
 from RattleMini.X64 use
     based, compared, direct, displacement, fails_if, frame_address, into, is_chain, is_working,
     jump_if_zero, word_code
-from RattleMiniProof.Machine.Meaning use AllIn, CanCompute, value
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Machine.Meaning use AllIn, CanCompute, value
+from RattleMiniProf.Machine.Placed use
     At, ends_low, first_of, jumps, past, past-join, rest_of, unlabeled
-from RattleMiniProof.Machine.Processor use IsAt, Kept, Station, still_at
-from RattleMiniProof.Machine.Words use value_is_word
-from RattleMiniProof.Machine.X64.Operands use
+from RattleMiniProf.Machine.Processor use IsAt, Kept, Station, still_at
+from RattleMiniProf.Machine.Words use value_is_word
+from RattleMiniProf.Machine.X64.Operands use
     Sets, changed_then, changes_only_working, effective_over, effective_under, frame_address_is,
     is_displacement, operands_run, sets, sets_as, then_sets, unchanged
-from RattleMiniProof.Machine.X64.Operators use
+from RattleMiniProf.Machine.X64.Operators use
     direct_runs, fails_if_zero, on_registers_runs, unary_runs
-from RattleMiniProof.Machine.X64.Parts use
+from RattleMiniProf.Machine.X64.Parts use
     Tests, compares_bytes, comparing_runs, divides_long, finds_item, loads, skips
-from RattleMiniProof.Machine.X64.Runs use
+from RattleMiniProf.Machine.X64.Runs use
     Changed, Computes, ComputesWord, Runs, Suits, changed_is_kept, changes, is_not_saved,
     working_is_kept
-from RattleMiniProof.Machine.X64.Steps use step, step_jump
-from std.Bool use Bool, false, true, ◌&&◌
+from RattleMiniProf.Machine.X64.Steps use step, step_jump
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -43,12 +43,12 @@ is_rax : {r : Register} → Suits false r → r ≡ Rax
 is_rax (inl same) = same
 is_rax (inr it) = absurd (cc only it.0)
 
-suits_part : (test chain : Bool) {r : Register} → Suits (test && chain) r → Suits chain r
+suits_part : (test chain : Bol) {r : Register} → Suits (test && chain) r → Suits chain r
 suits_part _ _ (inl same) = inl same
 suits_part _ _ (inr it) = inr (grind_qf only it.0, it.1)
 
 mod _ {stack depth : ℕ} {r : Register} {s t : Core} where
-  as_whole : (test chain : Bool)
+  as_whole : (test chain : Bol)
       → Changed stack depth (changes chain r) s t
       → Changed stack depth (changes (test && chain) r) s t
   as_whole _ _ it = record {
@@ -62,7 +62,7 @@ mod _ {stack depth : ℕ} {r : Register} {s t : Core} where
     bytes = it.bytes;
   }
 
-  alone : (chain : Bool) {n : ℕ}
+  alone : (chain : Bol) {n : ℕ}
       → Sets r n s t
       → (t.register r ≡ n) × Changed stack depth (changes chain r) s t
   alone chain it = (it.has, then_sets chain unchanged it)
@@ -76,7 +76,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
   worth = value station.frame bytes
 
   -- The register and the displacement make up this address.
-  abbrev pub Bases : (chain : Bool) (n : ℕ) → Register → (depth : ℕ) → Code × ℕ → Type 0
+  abbrev pub Bases : (chain : Bol) (n : ℕ) → Register → (depth : ℕ) → Code × ℕ → Type 0
   Bases chain n r depth it =
       (from : ℕ) (s : Core)
       → Suits chain r
@@ -100,7 +100,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
         λ t (has, changed). rest t (ap t.register (is_rax suits) ∙ has, from_working changed)
 
   loads_based :
-      (chain : Bool) (r : Register) (width : Width) (n depth from : ℕ) (s : Core) (it : Code × ℕ)
+      (chain : Bol) (r : Register) (width : Width) (n depth from : ℕ) (s : Core) (it : Code × ℕ)
       → Bases chain n r depth it
       → AllIn station.rights.may_read n (byte_count width)
       → Suits chain r
@@ -195,7 +195,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                               bytes = λ address _ i. same_bytes i address;
                             })))))
 
-  choosing : (test a b : Word)
+  chosing : (test a b : Word)
       → ComputesWord goal station bytes test (into station.frame.places test)
       → ((depth : ℕ) (it : Code × Condition)
           → Can test
@@ -204,10 +204,10 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       → ComputesWord goal station bytes a (into station.frame.places a)
       → ComputesWord goal station bytes b (into station.frame.places b)
       → ComputesWord goal station bytes
-          (choose test a b)
-          (into station.frame.places (choose test a b))
+          (chose test a b)
+          (into station.frame.places (chose test a b))
   unfolding into CanCompute value is_chain
-  choosing test a b plain tests first second can = in_rax _ λ depth from s code at rest.
+  chosing test a b plain tests first second can = in_rax _ λ depth from s code at rest.
       let one = into station.frame.places a Rax depth in
       let two = into station.frame.places b Rax depth in
       let after_test = rest_of code in
@@ -215,7 +215,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       let end = past-join _ _ from ∙ past-join _ _ _ ∙ past-join _ _ _ in
       let sized = (jumps {at = unlabeled linked} _ (first_of after_one)).0 in
       let both =
-        λ (t u : Core) (chain : Bool) (early : Changed station.stack depth is_working s t)
+        λ (t u : Core) (chain : Bol) (early : Changed station.stack depth is_working s t)
             (late : Changed station.stack depth (changes chain Rax) t u).
           changed_then {both = is_working}
             (λ other is_kept. (is_kept, changes_only_working chain Rax other refl is_kept))
@@ -304,8 +304,8 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
             same_address (past-join _ _ from)
               (rest u (last.has ∙ rw has refl, then_sets _ changed last))
     into_runs (binary op a b) = applying op a b (into_runs a) (into_runs b)
-    into_runs (choose test a b) =
-        choosing test a b (into_runs test) (compared_runs test) (into_runs a) (into_runs b)
+    into_runs (chose test a b) =
+        chosing test a b (into_runs test) (compared_runs test) (into_runs a) (into_runs b)
     into_runs (long_quotient half a b c d) = λ can. in_rax _ (
         divides_long goal station bytes _ _ _ _ half Rax Rdx _ (into_runs a can.0)
           (into_runs b can.1) (into_runs c can.2) (into_runs d can.3) can.4 λ _ it. (it.0, it.1))

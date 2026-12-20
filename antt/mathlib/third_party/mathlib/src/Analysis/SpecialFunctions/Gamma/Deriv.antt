@@ -167,7 +167,7 @@ mod IsLittleO where
   pub from mathlib.Analysis.Asymptotics.Basic.IsLittleO use is_big_o
   pub from mathlib.Analysis.SpecialFunctions.Pow.Asymptotics.IsLittleO use exp-neg-mul-rpow-at_top
 mod IsOpen where
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.Separation.Basic.IsOpen use ne
 mod Measurable where
   pub from mathlib.MeasureTheory.Function.SpecialFunctions.Basic.Measurable use exp, log
@@ -178,7 +178,7 @@ mod Measurable where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use one-le_iff_ne-zero
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast-add-one-ne-zero, cast-ne-zero
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use lt-floor-add-one
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use lt-flor-add-one
   pub from mathlib.Data.Int.Cast.Basic.Nat use cast-sub
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-succ, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast-eq-neg-cast
@@ -211,7 +211,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use not-Tendsto
   pub from mathlib.Topology.NhdsWithin.Tendsto use nhds_within_congr
 
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.Calculus.Deriv.Basic use HasDerivAt
 
   pub mod HasDerivAt where
@@ -231,7 +231,7 @@ pub mod Complex where
     -- The derivative of the `Γ` integral, at any `s ∈ ℂ` with `𝟙 < s.re`, is given by the Mellin
     -- transform of t ↦ log t * exp (-t).
     pub gamma_integral : {s : ℂ} (hs : 𝟘 < s.re)
-        → Root.HasDerivAt Complex.gamma_integral
+        → Rot.HasDerivAt Complex.gamma_integral
             (∫∈ (Set.Ioi 𝟘) λ (t : ℝ). ↑ℂ t ^ (s - 𝟙) * (↑ℂ (Real.log t) * ↑ℂ (Real.exp (- t))))
             s
     unfolding ContinuousWithinAtᵖ DFunLike.coe mellin
@@ -245,7 +245,7 @@ pub mod Complex where
         let q : s.re < s.re + 𝟙 = rw e at t in
         subst
           (λ F.
-            Root.HasDerivAt F
+            Rot.HasDerivAt F
               (∫∈ (Set.Ioi 𝟘) λ (t : ℝ). ↑ℂ t ^ (s - 𝟙) * (↑ℂ Real.log t * ↑ℂ Real.exp (- t))) s)
           (sym gamma_integral-eq-mellin)
           (subst (λ v. El (HasDerivAtᵖ (mellin λ x. ↑ℂ (Real.exp (- x))) v s)) refl
@@ -272,18 +272,18 @@ pub mod Complex where
               hs).1)
 
     pub gamma_of_re-pos : {s : ℂ} (hs : 𝟘 < s.re)
-        → Root.HasDerivAt gamma
+        → Rot.HasDerivAt gamma
             (∫∈ (Set.Ioi 𝟘) λ (t : ℝ). ↑ℂ t ^ (s - 𝟙) * (↑ℂ (Real.log t) * ↑ℂ (Real.exp (- t))))
             s
     unfolding EventuallyEqᵖ Eventuallyᵖ Set ◌∈ᵖ◌
-    gamma_of_re-pos {s} hs = Root.HasDerivAt.congr_of_EventuallyEq (gamma_integral hs) (
+    gamma_of_re-pos {s} hs = Rot.HasDerivAt.congr_of_EventuallyEq (gamma_integral hs) (
         Filter.mp_mem {f = 𝓝◌ s} (IsOpen.mem-nhds (IsOpen-re-gt 𝟘) (dec hs))
           (Filter.univ-mem' {f = 𝓝◌ s} λ a. recode (gamma-eq-integral {s = a})))
 
   pub deriv-gamma-one-eq-integral-log :
       deriv gamma 𝟙 ≡ ∫∈ (Set.Ioi 𝟘) λ (t : ℝ). ↑ℂ (Real.log t) * ↑ℂ (Real.exp (- t))
   deriv-gamma-one-eq-integral-log =
-      Root.HasDerivAt.deriv (Complex.HasDerivAt.gamma_of_re-pos
+      Rot.HasDerivAt.deriv (Complex.HasDerivAt.gamma_of_re-pos
         (zero-lt-one ⦃h = NeZero.char_zero_one⦄))
       ∙ ap (integral _) (
           fun_ext λ t.
@@ -296,7 +296,7 @@ pub mod Complex where
   DifferentiableAt-gamma s hs =
       go (⌊ - s.re ⌋₊ + 1) s
         (subst (λ x. - x < s.re) (sym (Nat.cast-succ ⌊ - s.re ⌋₊))
-          (linarith (over_field ℝ ⨾ Nat.lt-floor-add-one (- s.re)) (reify terms) found tt))
+          (linarith (over_field ℝ ⨾ Nat.lt-flor-add-one (- s.re)) (reify terms) found tt))
         hs
     where
       step : (x : ℂ) → x ≢ 𝟘 → gamma x ≡ gamma (x + 𝟙) / x
@@ -308,7 +308,7 @@ pub mod Complex where
               ⦃mdcM₀ = GroupWithZero.to_mul_div_cancel_class⦄ (gamma x) hx))
 
       go : (n : ℕ) (z : ℂ) → - ℕ↑ n < z.re → ((m : ℕ) → z ≢ - ℕ↑ m) → DifferentiableAt ℂ gamma z
-      go zero z h _ = Root.HasDerivAt.differentiable_at (Complex.HasDerivAt.gamma_of_re-pos
+      go zero z h _ = Rot.HasDerivAt.differentiable_at (Complex.HasDerivAt.gamma_of_re-pos
             (rw (Nat.cast-zero {R = ℝ}, neg-zero) at h))
       go (suc n) z h hz =
           let ne : z ≢ 𝟘 = λ e. hz 0 (rw (Nat.cast-zero {R = ℂ}, neg-zero) e) in
@@ -406,14 +406,14 @@ pub mod Complex where
             subst (λ v. HasDerivWithinAt (id * gamma) v (｛ 𝟘 ｝ˢ ᶜ) s)
               (ap (λ a. a + s * deriv gamma s) (one-mul (gamma s)))
               (HasDerivWithinAt.mul (HasDerivWithinAt.id s (｛ 𝟘 ｝ˢ ᶜ)) (
-                Root.HasDerivAt.has_deriv_within_at (DifferentiableAt.has_deriv_at
+                Rot.HasDerivAt.has_deriv_within_at (DifferentiableAt.has_deriv_at
                   (DifferentiableAt-gamma s hs')))) in
           let H : HasDerivWithinAt (λ x. gamma (x + 𝟙)) (gamma s + s * deriv gamma s) (｛ 𝟘 ｝ˢ ᶜ) s =
             HasDerivWithinAt.congr H1
               (λ x hx. gamma-add-one x unfold Set Set.singleton ◌∈ᵖ◌ in dec hx)
               (gamma-add-one s hs) in
           sym (deriv-comp-add-const gamma 𝟙 s)
-          ∙ Root.HasDerivAt.deriv (HasDerivWithinAt.has_deriv_at H (compl-singleton-mem-nhds hs))
+          ∙ Rot.HasDerivAt.deriv (HasDerivWithinAt.has_deriv_at H (compl-singleton-mem-nhds hs))
 
 pub mod Real where
   pub HasDerivAt-gamma_of_pos : {s : ℝ} (hs : 𝟘 < s)

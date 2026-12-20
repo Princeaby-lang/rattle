@@ -17,7 +17,7 @@ from Rattle.flat_emission.specs.Lemmas.Processor use Leads
 from Rattle.flat_emission.specs.Lemmas.Seeing use
     Matches, leads_by_lines, matches_shown, seen, sees, shows_matched, still_matches, still_open
 from Rattle.flat_ir.specs.Lemmas.Equations use
-    branch_step, jump_step, label_step, loop_step, unreachable_step
+    branch_step, jump_step, label_step, lop_step, unreachable_step
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, target_is_bound
 from Rattle.flat_ir.specs.Meaning use
     Move, State, jumping, only, onward, perform, step, takes_outgoing, test
@@ -36,11 +36,11 @@ from Rattle.x64.specs.State use Core
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -82,7 +82,7 @@ mod _ (it : Call) (now : State) where
         → now.outgoing ≡ []
         → Passes it.setup core quiet later
 
-  pub binding : (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop) → Binding
+  pub binding : (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop) → Binding
   binding (inl kind) = record {
     later = following;
     steps = λ symbol. label_step _ _ now symbol op kind;
@@ -98,7 +98,7 @@ mod _ (it : Call) (now : State) where
     later = record following {
       values = λ index. cond (ltb index now.position) (now.values index) none;
     };
-    steps = λ symbol. loop_step _ _ now symbol op kind;
+    steps = λ symbol. lop_step _ _ now symbol op kind;
     is_alone = rw kind refl;
     falls = rw kind refl;
     is_next = (refl, refl);
@@ -117,7 +117,7 @@ mod _ (it : Call) (now : State) where
 
   -- After a jump to the label, or after the lines before it.
   pub after_landing : (rank : ℕ) (held : Held) (bytes : Bytes) (cpu : Cpu Registers)
-      → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop)
+      → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop)
       → (it.selected.is_reached (suc now.position) ≡ true) × (after ≡ settled) × (now.sent ≡ none)
       → IsAtLine it (line_of it (suc now.position)) settled now cpu
       → Stack.Shows (frame it) bytes cpu
@@ -144,7 +144,7 @@ mod _ (it : Call) (now : State) where
         ]
 
   pub at_label :
-      (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop)
+      (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop)
       → EndsWith it.setup lines [ here op.c ] (Settles it.setup now.position false before)
       → after ≡ settled
       → StepsFrom it now
@@ -205,11 +205,11 @@ mod _ (it : Call) (now : State) where
         (leads_to_target it.setup now.position to is_jump found)
         (elim there.direction [
           | inl (forward, _) ↦ inl forward
-          | inr (_, at_loop) ↦ inr (op.c, at_loop)
+          | inr (_, at_lop) ↦ inr (op.c, at_lop)
         ])
         shows.has_thread_pointer (rw empty refl)
 
-  mod _ (rank : ℕ) (bytes : Bytes) (readable writable : ℕ → Bool) where
+  mod _ (rank : ℕ) (bytes : Bytes) (readable writable : ℕ → Bol) where
     abbrev pub LeadsTo : State → (count address : ℕ) → Core → Type 0
     LeadsTo later =
         Leads (processor it) readable writable
@@ -314,7 +314,7 @@ mod _ (it : Call) (now : State) where
 
   pub branch_goes : (to : ℕ)
       → target it.setup.program now.position op.c ≡ some to
-      → (taken : Bool) (own : Move)
+      → (taken : Bol) (own : Move)
       → cond taken (jumping it.setup.program it.setup.placement now op.c) (some (goes_to following))
         ≡ some own
       → own ≡ goes_to (cond taken (at_target to) following)

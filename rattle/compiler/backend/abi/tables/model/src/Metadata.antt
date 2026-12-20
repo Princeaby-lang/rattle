@@ -19,9 +19,9 @@ from RattleTables.Format use
     niche_start_at, scalar_flag, signed_flag, size_at, uninhabited_flag
 from RattleTables.Table use slot_at
 from RattleTables.View use Settles
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -30,10 +30,10 @@ from std.Path use ◌≡◌
 abbrev pub digit_of : (n position width : ℕ) → ℕ
 digit_of n position width = n / 2 ^ position % 2 ^ width
 
-abbrev pub has_flag : (info flag : ℕ) → Bool
+abbrev pub has_flag : (info flag : ℕ) → Bol
 has_flag info flag = eqb (digit_of info 24 8 / flag % 2) 1
 
-abbrev pub is_scalar_type : Concrete → Bool
+abbrev pub is_scalar_type : Concrete → Bol
 is_scalar_type (scalar _) = true
 is_scalar_type _ = false
 
@@ -84,11 +84,11 @@ mod _ (size first packed : ℕ) where
 abbrev pub discriminant_word : Repr → (variant : ℕ) → ℕ
 discriminant_word repr variant = modulo (get_or repr.discriminants variant (pos variant)) (2 ^ 64)
 
-abbrev pub extended : (is_signed : Bool) (size tag : ℕ) → ℕ
+abbrev pub extended : (is_signed : Bol) (size tag : ℕ) → ℕ
 extended is_signed size tag =
     cond (is_signed && leb (256 ^ size / 2) tag) (tag + 2 ^ 64 - 256 ^ size) tag
 
-pub record HasDiscriminants (repr : Repr) (shape : Shape) (is_signed : Bool) : Type 0 where
+pub record HasDiscriminants (repr : Repr) (shape : Shape) (is_signed : Bol) : Type 0 where
   pub is_in_front : (shape.untagged ≡ none) × 0 < shape.tag.size
   pub decodes : (tag variant other : ℕ)
       → variant_of_tag shape tag ≡ some variant

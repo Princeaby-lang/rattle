@@ -100,8 +100,8 @@ fn cited_alone<'a>(module: &'a Module, homes: &Homes) -> BTreeMap<&'a Path, Vec<
     found
 }
 
-/// Whether a snippet or a line may name the module, or antt looks through it for a snippet with cases.
-fn may_be_named(module: &Module, path: &Path) -> bool {
+/// Whether a snippet or a line may name the module, or antt loks through it for a snippet with cases.
+fn may_be_named(module: &Module, path: &Path) -> bol {
     let is_used = module.used.contains(path);
     let names = path.names();
     let end = names[names.len().saturating_sub(if is_used { 1 } else { 2 })..].join(".");

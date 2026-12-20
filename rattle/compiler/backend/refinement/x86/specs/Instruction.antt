@@ -42,8 +42,8 @@ use X86.Std.List
 from X86.Syntax.Instr use Instr
 from X86User.Machine.Entry use NothingPending, nullDataSegments, readsBreakpointGate
 from X86User.Machine.UserConfig use Supports, UserConfig, UserMode
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -59,9 +59,9 @@ pub record Registers : Type 0 where
   pub vec : Table VReg (Bits 512)
   pub mask : Table KReg (Bits 64)
   -- The resume flag is known to be set, so a `rep` has to make progress. The kernel may set it.
-  pub resumes : Bool
+  pub resumes : Bol
 
-abbrev pub registers_with : (resumes : Bool) → UserRegs → Registers
+abbrev pub registers_with : (resumes : Bol) → UserRegs → Registers
 registers_with resumes u = record {
   rip = u.rip;
   gpr = u.gpr;
@@ -74,7 +74,7 @@ registers_with resumes u = record {
 abbrev pub registers_of : UserRegs → Registers
 registers_of u = registers_with u.systemFlags.rf u
 
-abbrev pub MayResume : (resumes : Bool) → UserRegs → Type 0
+abbrev pub MayResume : (resumes : Bol) → UserRegs → Type 0
 MayResume resumes u = resumes ≡ true → u.systemFlags.rf ≡ true
 
 -- The others are as Linux starts a process.
@@ -114,26 +114,26 @@ control_state r = record r {
 pub record Host : Type 0 where
   pub config : UserConfig
   pub has_baseline : Supports config [ Feature.cmov, Feature.sse, Feature.sse2, Feature.syscall ]
-  pub uses_avx512 : Bool  -- whether the program may
+  pub uses_avx512 : Bol  -- whether the program may
   pub has_avx512 : uses_avx512 ≡ true → HasAvx512 config
 
 -- ## Memory
 
-abbrev pub grants_write : Rights → (address : ℕ) → Bool
+abbrev pub grants_write : Rights → (address : ℕ) → Bol
 grants_write (plain _ writable) = writable
 grants_write (atomic (reads _)) = λ _. false
 grants_write (atomic (writes word)) = in_range word
 grants_write (atomic (updates word)) = in_range word
 
-abbrev pub grants_read : Rights → (address : ℕ) → Bool
+abbrev pub grants_read : Rights → (address : ℕ) → Bol
 grants_read (plain readable _) = readable
 grants_read (atomic (reads word)) = in_range word
 grants_read (atomic _) = λ _. false
 
-abbrev pub is_code : Image → (address : ℕ) → Bool
+abbrev pub is_code : Image → (address : ℕ) → Bol
 is_code image address = is_some (image.bytes address) && in_range image.code address
 
-abbrev pub grants : Image → Rights → AccessKind → (address : ℕ) → Bool
+abbrev pub grants : Image → Rights → AccessKind → (address : ℕ) → Bol
 grants image _ AccessKind.execute address = is_code image address
 grants _ rights AccessKind.write address = grants_write rights address
 grants image rights AccessKind.read address =
@@ -155,9 +155,9 @@ pub record Progress : Type 0 where
   pub rest : Prog Regs
   pub saved : Regs  -- what a page fault restores
   pub contents : Contents  -- by physical address
-  pub has_accessed : Bool
+  pub has_accessed : Bol
 
-abbrev pub is_access : Req → Bool
+abbrev pub is_access : Req → Bol
 is_access (Req.load _) = true
 is_access (Req.store _ _) = true
 is_access (Req.rmw _ _ _) = true
@@ -173,7 +173,7 @@ mod _ (host : Host) (image : Image) (rights : Rights) where
     pub resumes : MayResume cpu.registers.resumes start.user
     pub is_ordinary :
         IsOrdinary start.user × UserMode host.config start.system × NothingPending start.hidden
-    pub may_page : Bool  -- whether anything is paged out
+    pub may_page : Bol  -- whether anything is paged out
     pub frame_of : (page : ℕ) → ℕ
     pub contents : Contents
     pub has_bytes : (address : ℕ)
@@ -206,7 +206,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   pub data Answers (saved : Regs) (contents : Contents)
       : (request : Req) → Req-Ans request → Regs → Contents → Type 0 where
     picks : {bound n : ℕ} → n ≤ bound → Answers saved contents (Req.any bound) n saved contents
-    chooses : {choice : Choice} {taken : Bool}
+    choses : {choice : Choice} {taken : Bol}
         → (taken ≡ true → allows host.config.cfg.profile choice ≡ true)
         → Answers saved contents (Req.choice choice) taken saved contents
     translates : {address : Bits 64} {access : PageAccess} {found : Translation}
@@ -243,7 +243,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     begins : GetsTo beginning
     continues :
         {request : Req} {next : Req-Ans request → Prog Regs} {answer : Req-Ans request}
-        {saved new_saved : Regs} {contents new_contents : Contents} {has_accessed : Bool}
+        {saved new_saved : Regs} {contents new_contents : Contents} {has_accessed : Bol}
         → GetsTo (record {
           rest = Prog.ask request next;
           saved = saved;
@@ -302,7 +302,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   IsAccess _ _ = ⊥
 
   -- An atomic instruction fetches itself, makes its one access and retires.
-  abbrev pub IsAtomic : Access → (has_accessed : Bool) → Prog Regs → Type 0
+  abbrev pub IsAtomic : Access → (has_accessed : Bol) → Prog Regs → Type 0
   IsAtomic _ has_accessed (Prog.ret _) = has_accessed ≡ true
   IsAtomic _ has_accessed (Prog.exit _) = has_accessed ≡ false
   IsAtomic access has_accessed (Prog.ask request next) =
@@ -325,12 +325,12 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
           (Bits.toNat (Table.get contents (physical attempt.frame_of address))) (cpu.bytes address);
   }
 
-abbrev pub has_byte : Image → (address byte : ℕ) → Bool
+abbrev pub has_byte : Image → (address byte : ℕ) → Bol
 has_byte image address byte =
     in_range image.code address && elim (image.bytes address) [ some n ↦ eqb n byte | none ↦ false ]
 
 -- `syscall`, `ud2`, or `int3` before a `ud2`.
-abbrev pub is_kernel_entry : Image → (address : ℕ) → Bool
+abbrev pub is_kernel_entry : Image → (address : ℕ) → Bol
 is_kernel_entry image address =
     has_byte image address 0x0F
       && (has_byte image (address + 1) 0x05 || has_byte image (address + 1) 0x0B)
@@ -348,7 +348,7 @@ decode_code _ _ _ = none
 abbrev pub IsAtSubset : Host → Image → (address : ℕ) → Type 0
 IsAtSubset host image address =
     (it : Instr) × IsInSubset host.uses_avx512 it
-    × ((core : Fin (suc host.config.lastCore)) (has_apx : Bool)
+    × ((core : Fin (suc host.config.lastCore)) (has_apx : Bol)
         → decode_code image
             (decode (record {
               cpu = host.config.cfg.cpu core;

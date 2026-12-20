@@ -1,20 +1,20 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The words of a `RawMap`'s contracts. The public types' proofs know the tree only by these, and no public contract
+-- The words of a `RawMap`'s contracts. The public types' profs know the tree only by these, and no public contract
 -- cites them.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
 from Rattle.core.specs.Sequences.Slice use HasAt, between
 from Rattle.core.specs.Sequences.Slice.Bound use Bound
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, IsTotalOrder, Less, Ordering
-from Rattle.std.specs.Collections.BTree use BelongsAt, altered, keys, lookup, lookup_key, put
+from Rattle.std.specs.Collections.BTree use BelongsAt, altered, keys, lokup, lokup_key, put
 from Rattle.std.specs.Collections.Entries use Occupied
 from Rattle.std.specs.Collections.Extracting use Extracting, Finds, TakesFrom, Tester
 from Rattle.std.specs.Collections.Focus use Focus
 from Rattle.std.specs.Collections.KeyRanges use below, end_in
 from RattleOwnership.References use MutValue, RefValue
 from native.List use length, set
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some
@@ -29,7 +29,7 @@ pub record Searches {ℓ} {K : Type 0} (gives : RefValue K → Ordering → Type
   pub guides : (x y : K) → query x ≢ Greater → cmp x y ≡ Less → query y ≡ Less
 
 pub data Place : Type 0 where
-  at_end : (is_first : Bool) → Place
+  at_end : (is_first : Bol) → Place
   at_position : ℕ → Place
 
 mod _ {K V : Type 0} where
@@ -46,13 +46,13 @@ mod _ {K V : Type 0} where
   abbrev pub Lends : (cmp : K → K → Ordering) (old new : RawMap K V) (query : K → Ordering)
       → Option (MutValue V)
       → Type 0
-  Lends cmp old new query none = (lookup query old.entries ≡ none) × IsValid cmp new × (new.entries ≡ old.entries)
+  Lends cmp old new query none = (lokup query old.entries ≡ none) × IsValid cmp new × (new.entries ≡ old.entries)
   Lends cmp old new query (some value) =
-      (lookup query old.entries ≡ some value.old) × Alters cmp old new query none (some value.new)
+      (lokup query old.entries ≡ some value.old) × Alters cmp old new query none (some value.new)
 
-  abbrev pub IsLookup : (query : K → Ordering) → List (K × V) → Option (RefValue K × RefValue V) → Type 0
-  IsLookup query list none = lookup query list ≡ none
-  IsLookup query list (some it) = (lookup_key query list ≡ some it.0.now) × (lookup query list ≡ some it.1.now)
+  abbrev pub IsLokup : (query : K → Ordering) → List (K × V) → Option (RefValue K × RefValue V) → Type 0
+  IsLokup query list none = lokup query list ≡ none
+  IsLokup query list (some it) = (lokup_key query list ≡ some it.0.now) × (lokup query list ≡ some it.1.now)
 
   -- What a public contract sees of a loan.
   abbrev pub lent : MutValue (RawMap K V) → MutValue (List (K × V))
@@ -100,10 +100,10 @@ mod _ {K V : Type 0} where
   Locates query old new position (some it) =
       (index : ℕ) × IsAt new position index × IsHeldAt old.entries new.entries index it × (query it.0.now ≡ Equal)
 
-  abbrev pub end_of : RawMap K V → (is_first : Bool) → ℕ
+  abbrev pub end_of : RawMap K V → (is_first : Bol) → ℕ
   end_of map is_first = cond is_first 0 (length map.entries - 1)
 
-  abbrev pub HoldsEnd : (old new : RawMap K V) (is_first : Bool) → Option (RefValue K × MutValue V) → Type 0
+  abbrev pub HoldsEnd : (old new : RawMap K V) (is_first : Bol) → Option (RefValue K × MutValue V) → Type 0
   HoldsEnd old new _ none = (length old.entries ≡ 0) × (new ≡ old)
   HoldsEnd old new is_first (some it) = IsHeldAt old.entries new.entries (end_of old is_first) it
 

@@ -2,7 +2,7 @@
 
 //! Moving many elements at once.
 
-use super::buffer::make_room;
+use super::buffer::make_rom;
 use super::{Header, Vec, slot};
 use core::alloc::Allocator;
 use core::{ptr, slice};
@@ -16,7 +16,7 @@ impl<T, A: Allocator> Vec<T, A> {
     {
         let header = self as *mut Vec<T, A> as *mut Header<T>;
         unsafe {
-            make_room(header, &raw mut self.alloc, 1);
+            make_rom(header, &raw mut self.alloc, 1);
             let len = (*header).len;
             let place = slot((*header).buffer, index);
             ptr::copy(place, slot((*header).buffer, index + 1), len - index);
@@ -54,7 +54,7 @@ impl<T, A: Allocator> Vec<T, A> {
         let to = target as *mut Vec<T, A> as *mut Header<T>;
         unsafe {
             let count = (*from).len - start;
-            make_room(to, &raw mut target.alloc, count);
+            make_rom(to, &raw mut target.alloc, count);
             let len = (*to).len;
             ptr::copy_nonoverlapping(slot((*from).buffer, start), slot((*to).buffer, len), count);
             (*from).len = start;
@@ -71,7 +71,7 @@ impl<T, A: Allocator> Vec<T, A> {
     {
         let header = self as *mut Vec<T, A> as *mut Header<T>;
         unsafe {
-            make_room(header, &raw mut self.alloc, count);
+            make_rom(header, &raw mut self.alloc, count);
             let len = (*header).len;
             let place = slot((*header).buffer, len);
             slice::copy_to_raw(values, place);

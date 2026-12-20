@@ -13,7 +13,7 @@ use syntax::{Attribute, Expr, ExprKind, Ident, Item};
 use types::Visibility;
 
 impl<'a, 's> Collector<'a, 's> {
-    /// In the root, it also gives every module that name, and the macros that `#[macro_use]` asks for.
+    /// In the rot, it also gives every module that name, and the macros that `#[macro_use]` asks for.
     pub(super) fn collect_crate(
         &mut self,
         module: ItemId,
@@ -22,8 +22,8 @@ impl<'a, 's> Collector<'a, 's> {
         alias: Ident<'s>,
         visibility: Visibility,
     ) -> Outcome<()> {
-        let root = match name.as_str() {
-            "self" if alias.as_str() != "self" => self.names.root(),
+        let rot = match name.as_str() {
+            "self" if alias.as_str() != "self" => self.names.rot(),
             other => self
                 .outer
                 .given_crate(other)
@@ -35,14 +35,14 @@ impl<'a, 's> Collector<'a, 's> {
                 module,
                 alias,
                 &[Namespace::Types],
-                Target::Module(root),
+                Target::Module(rot),
                 visibility,
             )?;
         }
 
-        let is_in_root = module == self.names.root();
+        let is_in_rot = module == self.names.rot();
         let (has_all_macros, macros) = match find_only(item.attributes(), "macro_use")? {
-            Some(it) if !is_in_root || root == module => {
+            Some(it) if !is_in_rot || rot == module => {
                 return Err((it.name().span(), Error::MisplacedAttribute));
             }
             // That name may stand for `std`, which has more.
@@ -50,13 +50,13 @@ impl<'a, 's> Collector<'a, 's> {
                 false,
                 vec![Name::new("format"), Name::new("vec")],
             ),
-            Some(it) => (it.arguments().is_empty(), self.listed_macros(root, it)?),
+            Some(it) => (it.arguments().is_empty(), self.listed_macros(rot, it)?),
             None => (false, Vec::new()),
         };
-        if is_in_root {
+        if is_in_rot {
             self.found.crates.push(ExternCrate {
                 name: Name::new(alias.as_str()),
-                root,
+                rot,
                 has_all_macros,
                 macros,
             });
@@ -64,7 +64,7 @@ impl<'a, 's> Collector<'a, 's> {
         Ok(())
     }
 
-    fn listed_macros(&self, root: ItemId, attribute: Attribute<'s>) -> Outcome<Vec<Name>> {
+    fn listed_macros(&self, rot: ItemId, attribute: Attribute<'s>) -> Outcome<Vec<Name>> {
         if attribute.value().is_some() {
             return Err((attribute.name().span(), Error::MalformedAttribute));
         }
@@ -77,7 +77,7 @@ impl<'a, 's> Collector<'a, 's> {
             ))?;
             if self
                 .outer
-                .get(root, name.as_str(), Namespace::Macros)
+                .get(rot, name.as_str(), Namespace::Macros)
                 .is_none()
             {
                 return Err((name.span(), Error::UnknownName));

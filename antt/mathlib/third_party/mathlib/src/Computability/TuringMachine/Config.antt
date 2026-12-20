@@ -8,7 +8,7 @@
 -- The files `mathlib.Computability.TuringMachine.Config` and
 -- `mathlib.Computability.TuringMachine.ToPartrec` define a simplified basis for partial recursive
 -- functions, and a TM2 model Turing machine for evaluating these functions. This amounts to a
--- constructive proof that every `Partrec` function can be evaluated by a Turing machine.
+-- constructive prof that every `Partrec` function can be evaluated by a Turing machine.
 --
 -- ## Main definitions
 --
@@ -22,7 +22,7 @@ use mathlib.Computability.Partrec.Vector
 use mathlib.Computability.StateTransition.StateTransition
 from mathlib.Core.Control.Lawful.Basic use bind-map_left, map-bind
 use mathlib.Core.Control.Lawful.Basic.LawfulMonad
-from mathlib.Core.Data.Bool use false-eq-decide_iff, true-eq-decide_iff
+from mathlib.Core.Data.Bol use false-eq-decide_iff, true-eq-decide_iff
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 from mathlib.Data.List.Monad use List-alternative_monad
 from mathlib.Data.PFun use ◌→∙◌
@@ -88,7 +88,7 @@ mod Sum where
   pub from mathlib.Core.Core.Sum use inl-at, inr-at
   unfoldable pub from mathlib.Core.Core.Sum use ctor_idx
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₂, cong₃
 
@@ -157,15 +157,15 @@ pub mod Turing where
       code_inj Code.succ Code.succ _ = Id.refl
       code_inj Code.tail Code.tail _ = Id.refl
       code_inj (Code.cons a a') (Code.cons a'' a''') p =
-          Root.Id.cong₂ Code.cons (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Code.cons (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
       code_inj (Code.comp a a') (Code.comp a'' a''') p =
-          Root.Id.cong₂ Code.comp (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Code.comp (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
       code_inj (Code.case a a') (Code.case a'' a''') p =
-          Root.Id.cong₂ Code.case (code_inj a a'' (first_of (untag p)))
+          Rot.Id.cong₂ Code.case (code_inj a a'' (first_of (untag p)))
             (code_inj a' a''' (rest_of (untag p)))
-      code_inj (Code.fix a) (Code.fix a') p = Root.Id.cong Code.fix (code_inj a a' (untag p))
+      code_inj (Code.fix a) (Code.fix a') p = Rot.Id.cong Code.fix (code_inj a a' (untag p))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded Code
@@ -439,8 +439,8 @@ pub mod Turing where
                 ≡ pure⟨ (List.alternative_monad {0}).to_pure ⟩
                   <$>⟨ (Part.monad {0}).to_functor ⟩ g v
 
-          Good : (k : ℕ) → (List.Vector ℕ k → ℕ) → Type 0
-          Good k g = ∃ λ (c : Code). (v : List.Vector ℕ k) → eval c (⇓ v).0 ≡ Part.some [ g v ]
+          God : (k : ℕ) → (List.Vector ℕ k → ℕ) → Type 0
+          God k g = ∃ λ (c : Code). (v : List.Vector ℕ k) → eval c (⇓ v).0 ≡ Part.some [ g v ]
 
           nr : (k : ℕ)
               → (List.Vector ℕ k → ℕ)
@@ -465,19 +465,19 @@ pub mod Turing where
           hd : {k : ℕ} (v : List.Vector ℕ (suc k)) → List.head_i (⇓ v).0 ≡ List.Vector.head v
           hd v = rw (← List.Vector.cons-head-tail v, List.Vector.cons-val, List.Vector.head-cons)
 
-          to_p : (k : ℕ) (g : List.Vector ℕ k → ℕ) → Good k g → Lifts k (PFun.lift g)
+          to_p : (k : ℕ) (g : List.Vector ℕ k → ℕ) → God k g → Lifts k (PFun.lift g)
           to_p k g h = ∥∥₁_map h λ (c, hc). (c, λ v. hc v ∙ sym (map_pure_some (g v)))
 
-          pZero : Good 0 λ _. 0
+          pZero : God 0 λ _. 0
           pZero = ∣ (Code.zero',
               λ v. rw (zero'-eval, List.eq-nil_of_length-eq-zero (out_eq (⇓ v).1))) ∣₁
 
-          pSucc : Good 1 λ v. suc (List.Vector.head v)
+          pSucc : God 1 λ v. suc (List.Vector.head v)
           pSucc = ∣ (Code.succ, λ v. rw (succ-eval, hd v)) ∣₁
 
-          pGet : (k : ℕ) (i : Fin k) → Good k λ v. List.Vector.get v i
+          pGet : (k : ℕ) (i : Fin k) → God k λ v. List.Vector.get v i
           pGet k i =
-              Fin.succ_rec {motive = λ k i. Good k λ v. List.Vector.get v i}
+              Fin.succ_rec {motive = λ k i. God k λ v. List.Vector.get v i}
                 (λ n. ∣ (head, λ v. rw (head-eval, hd v, List.Vector.get-zero v)) ∣₁)
                 (λ n i ih. ∥∥₁_map ih λ (c, hc). (Code.comp c Code.tail,
                   λ v. rw (comp-eval, tail-eval, bind_pure, ← List.Vector.tail-val v,
@@ -485,9 +485,9 @@ pub mod Turing where
                 i
 
           pComp : (m k : ℕ) (f' : List.Vector ℕ k → ℕ) (g : Fin k → List.Vector ℕ m → ℕ)
-              → Good k f'
-              → ((i : Fin k) → Good m (g i))
-              → Good m λ v. f' (List.Vector.of_fn λ i. g i v)
+              → God k f'
+              → ((i : Fin k) → God m (g i))
+              → God m λ v. f' (List.Vector.of_fn λ i. g i v)
           pComp m k f' g hf' hg =
               ∥∥₁_map
                 (exists_Code-comp {f = PFun.lift f'} {g = λ i. PFun.lift (g i)} (to_p k f' hf')
@@ -561,9 +561,9 @@ pub mod Turing where
                 refl
 
           pPrec : (k : ℕ) (f' : List.Vector ℕ k → ℕ) (g : List.Vector ℕ (k + 2) → ℕ)
-              → Good k f'
-              → Good (k + 2) g
-              → Good (k + 1) λ v. nr k f' g (List.Vector.tail v) (List.Vector.head v)
+              → God k f'
+              → God (k + 2) g
+              → God (k + 1) λ v. nr k f' g (List.Vector.tail v) (List.Vector.head v)
           pPrec k f' g hf' hg = obtain hf' λ cf hf. obtain hg λ cg hg'. ∣ (prec cf cg,
               λ v.
                 rw
@@ -575,9 +575,9 @@ pub mod Turing where
                         (hg' (List.Vector.cons a (List.Vector.cons b (List.Vector.tail v)))))
                     (List.Vector.head v))) ∣₁
 
-          prim_q : (k : ℕ) (g : List.Vector ℕ k → ℕ) → El (Nat.Primrec'ᵖ k g) → Good k g
+          prim_q : (k : ℕ) (g : List.Vector ℕ k → ℕ) → El (Nat.Primrec'ᵖ k g) → God k g
           prim_q k g h = dec (
-              Nat.Primrec'.unfold k g h (λ k g. code_of (Good k g) ⦃r = _⦄) (enc pZero) (enc pSucc)
+              Nat.Primrec'.unfold k g h (λ k g. code_of (God k g) ⦃r = _⦄) (enc pZero) (enc pSucc)
                 (λ k i. enc (pGet k i))
                 (λ m k f' g hf' hg. enc (pComp m k f' g (dec hf') λ i. dec (hg ⬝ i)))
                 λ k f' g hf' hg. enc (pPrec k f' g (dec hf') (dec hg)))
@@ -765,16 +765,16 @@ pub mod Turing where
       abbrev pub code_inj : (x y : Cont) → Prf (code x ≡ code y) → Id {0} Cont x y
       code_inj Cont.halt Cont.halt _ = Id.refl
       code_inj (Cont.cons₁ _ _ a) (Cont.cons₁ _ _ a') p =
-          Root.Id.cong₃ Cont.cons₁ (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₃ Cont.cons₁ (leaf_inj (first_of (untag p)))
             (leaf_inj (first_of (rest_of (untag p)))) (code_inj a a' (rest_of (rest_of (untag p))))
       code_inj (Cont.cons₂ _ a) (Cont.cons₂ _ a') p =
-          Root.Id.cong₂ Cont.cons₂ (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₂ Cont.cons₂ (leaf_inj (first_of (untag p)))
             (code_inj a a' (rest_of (untag p)))
       code_inj (Cont.comp _ a) (Cont.comp _ a') p =
-          Root.Id.cong₂ Cont.comp (leaf_inj (first_of (untag p)))
+          Rot.Id.cong₂ Cont.comp (leaf_inj (first_of (untag p)))
             (code_inj a a' (rest_of (untag p)))
       code_inj (Cont.fix _ a) (Cont.fix _ a') p =
-          Root.Id.cong₂ Cont.fix (leaf_inj (first_of (untag p))) (code_inj a a' (rest_of (untag p)))
+          Rot.Id.cong₂ Cont.fix (leaf_inj (first_of (untag p))) (code_inj a a' (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded Cont
@@ -817,9 +817,9 @@ pub mod Turing where
       code (Cfg.ret a a') = ind_tag 1 (ind_pair (leaf a) (leaf a'))
 
       abbrev pub code_inj : (x y : Cfg) → Prf (code x ≡ code y) → Id {0} Cfg x y
-      code_inj (Cfg.halt _) (Cfg.halt _) p = Root.Id.cong Cfg.halt (leaf_inj (untag p))
+      code_inj (Cfg.halt _) (Cfg.halt _) p = Rot.Id.cong Cfg.halt (leaf_inj (untag p))
       code_inj (Cfg.ret _ _) (Cfg.ret _ _) p =
-          Root.Id.cong₂ Cfg.ret (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Cfg.ret (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub coded : Coded Cfg
@@ -887,7 +887,7 @@ pub mod Turing where
         else step_normal fs (Cont.fix fs k) (List.tail v)
 
     -- If we are not done (in `Cfg.halt` state), then we must be still stuck on a
-    -- continuation, so this main loop calls `step_ret` with the new continuation. The
+    -- continuation, so this main lop calls `step_ret` with the new continuation. The
     -- overall `step` function transitions from one `Cfg` to another, only halting at
     -- the `Cfg.halt` state.
     unfoldable pub step : Cfg → Option Cfg

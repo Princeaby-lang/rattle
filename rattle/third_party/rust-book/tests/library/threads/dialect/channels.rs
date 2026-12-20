@@ -41,7 +41,7 @@ fn bounds() {
     drop(receiver);
     println!("{}", sender.try_send(6) == Err(TrySendError::Disconnected(6)));
 
-    // With no room at all, a message passes only while the other end waits.
+    // With no rom at all, a message passes only while the other end waits.
     let (sender, receiver) = mpsc::sync_channel(0);
     println!("{:?} {:?}", receiver.recv_timeout(Duration::ZERO), sender.try_send(1));
     let other = thread::spawn(move || {
@@ -113,12 +113,12 @@ fn many_threads() {
     }
 }
 
-fn pool() {
+fn pol() {
     let (jobs, queue) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
     let queue = Arc::new(Mutex::new(queue));
     for _ in 0..3 {
         let queue = Arc::clone(&queue);
-        thread::spawn(move || loop {
+        thread::spawn(move || lop {
             let job = queue.lock().unwrap().recv();
             match job {
                 Ok(job) => job(),
@@ -141,7 +141,7 @@ fn main() {
     bounds();
     drops();
     many_threads();
-    pool();
+    pol();
 
     println!("{0} {0:?}", SendError(1));
     println!("{0} {0:?} {1} {1:#?}", TrySendError::Full(1), TrySendError::from(SendError(1)));

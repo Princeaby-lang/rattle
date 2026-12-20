@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
--- Instructions that are restricted in VMX root operation. SDM 3C 26.8.
+-- Instructions that are restricted in VMX rot operation. SDM 3C 26.8.
 use X86.Insn.Instr
 use X86.Insn.System.Privileged
 use X86.Insn.System.Privileged.{SystemAccess, SystemAccess-direct}
@@ -15,8 +15,8 @@ use X86.Syntax.System.{Confidential}
 use X86.Virt.Vmx.ControlReg.{checkFixed}
 use X86.Virt.Vmx.Swap.{checkTracing}
 
-unfoldable pub VmxRoot-access : SystemAccess
-VmxRoot-access = record SystemAccess-direct {
+unfoldable pub VmxRot-access : SystemAccess
+VmxRot-access = record SystemAccess-direct {
   writeCr = λ cr v. do
     checkFixed everyBit v cr
     SystemAccess-direct.writeCr cr v;
@@ -28,9 +28,9 @@ VmxRoot-access = record SystemAccess-direct {
     SystemAccess-direct.writeMsr index v;
 }
 
-unfoldable pub VmxRoot-dispatch : (i : Instr) → Sem Unit
-VmxRoot-dispatch i = elim i as (λ _. Sem Unit) [
-  | Instr.privileged k ↦ Privileged.runWith k VmxRoot-access
+unfoldable pub VmxRot-dispatch : (i : Instr) → Sem Unit
+VmxRot-dispatch i = elim i as (λ _. Sem Unit) [
+  | Instr.privileged k ↦ Privileged.runWith k VmxRot-access
   | Instr.confidential Confidential.tdcall ↦ ud
   | _ ↦ Instr.dispatch i
 ]

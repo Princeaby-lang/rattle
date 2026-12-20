@@ -9,7 +9,7 @@ from RattleX86Thread.Setup use IsUsed, Outside, Process, Setup, Trace, linux
 from RattleX86Thread.Thread use IsAlone, view
 from X86.Base.Address use Contents, PAddr
 use X86.Base.Bits
-from X86.Init use Bool, Fin, [], false, suc, true, ◌#◌, ◌≡◌, ◌⊎◌
+from X86.Init use Bol, Fin, [], false, suc, true, ◌#◌, ◌≡◌, ◌⊎◌
 from X86.Isa use x86Isa
 from X86.Machine.Processor use EntryPoint
 from X86.Machine.Prog use Prog
@@ -69,14 +69,14 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
         (linux.enter 0 user entry) [] setup.kernel trace
 
   -- An attempt that succeeds stays in user mode, or is a system call.
-  abbrev pub Commits : Trace → (last saved : Regs) → Contents → (in_user_mode : Bool) → Type 0
+  abbrev pub Commits : Trace → (last saved : Regs) → Contents → (in_user_mode : Bol) → Type 0
   Commits trace last _ memory true = plan.After last.user memory trace
   Commits trace last saved memory false =
       Handles plan.After KernelEntry.syscall (syscallContext saved last) memory trace
 
   -- What is left of an attempt succeeds, or faults and starts again. It faults only if Linux
   -- paged memory out, so a fair run doesn't do that forever.
-  pub record Attempts (start : Regs) (is_delayed : Bool) (rest : Prog Regs) (memory : Contents)
+  pub record Attempts (start : Regs) (is_delayed : Bol) (rest : Prog Regs) (memory : Contents)
       (trace : Trace) : Type 0 where
     pub no_protection_key : Bits.slice start.pkru 0 2 ≡ 0 # 2
     pub is_safe :

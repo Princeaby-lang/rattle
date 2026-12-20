@@ -11,7 +11,7 @@ pub const RULES: [Rule; 8] = [
     (
         "sink",
         "no turn moves the result",
-        |it| it.moves_in_loops() == 0,
+        |it| it.moves_in_lops() == 0,
     ),
     (
         "clusters",
@@ -21,7 +21,7 @@ pub const RULES: [Rule; 8] = [
     (
         "constants",
         "a constant with no register is set where it is read",
-        |it| it.ops_in_loops(|op| matches!(op, Op::Const { .. })) >= 8,
+        |it| it.ops_in_lops(|op| matches!(op, Op::Const { .. })) >= 8,
     ),
     (
         "sweep",
@@ -50,11 +50,11 @@ pub const RULES: [Rule; 8] = [
     ),
 ];
 
-fn calls_rarely(block: &Block) -> bool {
+fn calls_rarely(block: &Block) -> bol {
     block.calls() && block.is_rare
 }
 
-fn reloads(inst: Inst) -> bool {
+fn reloads(inst: Inst) -> bol {
     let Inst::Op {
         op: Op::Mov {
             src: Rm::Mem { mem },
@@ -68,22 +68,22 @@ fn reloads(inst: Inst) -> bool {
     matches!(mem, Mem::Base { base, .. } if base.n == RSP.n)
 }
 
-fn copies(inst: Inst) -> bool {
+fn copies(inst: Inst) -> bol {
     matches!(inst, Inst::Op { op: Op::Mov { src: Rm::Reg { .. }, .. }, .. })
 }
 
-fn stores(inst: Inst) -> bool {
+fn stores(inst: Inst) -> bol {
     matches!(inst, Inst::Op { op: Op::Store { .. }, .. })
 }
 
-fn multiplies(op: Op) -> bool {
+fn multiplies(op: Op) -> bol {
     matches!(op, Op::Imul { .. })
 }
 
-fn multiplies_slot(op: Op) -> bool {
+fn multiplies_slot(op: Op) -> bol {
     matches!(op, Op::Imul { src: Rm::Mem { .. }, .. })
 }
 
-fn syncs(inst: Inst) -> bool {
+fn syncs(inst: Inst) -> bol {
     matches!(inst, Inst::Sync { .. })
 }

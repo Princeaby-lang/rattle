@@ -18,7 +18,7 @@ use X86.Decode.Field.{
 }
 use X86.Decode.Head.{regOf}
 use X86.Init.{
-  Bool, [], addNat, eqNat, false, mulNat, true, if◌then◌else◌, ~~~◌, ◌!=◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌,
+  Bol, [], addNat, eqNat, false, mulNat, true, if◌then◌else◌, ~~~◌, ◌!=◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌,
   ◌∷◌,
 }
 use X86.State.Regs.{Gpr, Seg, eqGpr, eqSeg}
@@ -47,7 +47,7 @@ movbeStore sz = do
 unfoldable pub promotedMove : (c : Cond) (sz : Size16Up) → DecodeM Move
 promotedMove c sz = do r ← regGpr; match r (← nd) (← nf)
   where
-    match : (r : Gpr) → Bool → Bool → DecodeM Move
+    match : (r : Gpr) → Bol → Bol → DecodeM Move
     match r false false = do pure (Move.cfcmovcc c sz (CfcmovOperands.toReg r (← rm)))
     match r false true = do
       let toReg = do pure (CfcmovOperands.toReg (← rmGpr) (RegMem.reg (Reg.low r)))
@@ -76,7 +76,7 @@ dfv = do
   let v = ~~~ Bits.ofNat 5 (← vvvvNumber)
   let code = 8 * Bits.field v 4 1 + Bits.toNat (← head).aaa
   let premise =
-      Option.getD (List.lookup code [ (10, SourceCond.always), (11, SourceCond.never) ])
+      Option.getD (List.lokup code [ (10, SourceCond.always), (11, SourceCond.never) ])
         (SourceCond.cond (condOf code))
   pure (record {
     cond = premise;
@@ -123,7 +123,7 @@ portSize = do sz ← opSizeOrByte; pure (if sz == b8 then b8 else if sz == b16 t
 
 unfoldable pub loadableSeg : DecodeM LoadableSeg
 loadableSeg = do
-  orInvalid (List.lookup (regOf (← modrm)) [ (0, es), (2, ss), (3, ds), (4, fs), (5, gs) ])
+  orInvalid (List.lokup (regOf (← modrm)) [ (0, es), (2, ss), (3, ds), (4, fs), (5, gs) ])
 
 unfoldable pub segReg : DecodeM Seg
 segReg = do orInvalid (List.get? [ es, cs, ss, ds, fs, gs ] (regOf (← modrm)))

@@ -70,7 +70,7 @@ impl BinderId {
         BinderId(Id::Inserted(n))
     }
 
-    pub(crate) fn is_inserted(self) -> bool {
+    pub(crate) fn is_inserted(self) -> bol {
         matches!(self.0, Id::Inserted(_))
     }
 
@@ -89,13 +89,13 @@ impl BinderId {
     }
 
     /// Whether text can name the binder by its spelling: its name is written, or given.
-    pub fn nameable(self) -> bool {
+    pub fn nameable(self) -> bol {
         matches!(self.0, Id::At(_) | Id::Given(_))
     }
 
     /// Whether a front end generated the binder's name, or antt inserted the binder. No text names such a binder, whatever the
     /// text spells: a generated one is mentioned only through its `Var`.
-    pub fn is_generated(self) -> bool {
+    pub fn is_generated(self) -> bol {
         matches!(self.0, Id::Generated(_) | Id::Inserted(_))
     }
 
@@ -180,14 +180,14 @@ pub struct Ast {
     /// declarations, so each field added to `Ast` makes such nests shallower (docs/elaborator/messages-as-data.md, section 6). A new list that is mostly empty goes in [`Seldom`].
     seldom: Option<Box<Seldom>>,
     /// The arena's number, which the builder that made it gave it ([`crate::build::Builder::group`]: antt's scope checker makes its arenas through a
-    /// builder too). No other arena of its entry, and so of its module, has it; 0 only in an arena that holds nothing. With a node's number it
+    /// builder to). No other arena of its entry, and so of its module, has it; 0 only in an arena that holds nothing. With a node's number it
     /// tells the node from every other of the module, whatever their places: a host may build many nodes at one span. Whoever lays
     /// what the elaborator recorded over a print goes by it. It is no part of what the arena says: arenas are compared without it, and no key is made of it.
     tree: u32,
 }
 
 impl PartialEq for Ast {
-    fn eq(&self, other: &Ast) -> bool {
+    fn eq(&self, other: &Ast) -> bol {
         let Ast {
             nodes,
             made,
@@ -207,7 +207,7 @@ impl Eq for Ast {}
 struct Seldom {
     /// the nodes that stand for the members of sets ([`Ast::bring`]), in rising order: they stand in no text
     brought: Vec<TmRef>,
-    /// The nodes that antt made for what the text means and does not write ([`Ast::made_for_no_text`]), in rising order: what a look-up goes by, the operator of a `do` block, the rest
+    /// The nodes that antt made for what the text means and does not write ([`Ast::made_for_no_text`]), in rising order: what a lok-up goes by, the operator of a `do` block, the rest
     /// of a λ after a binder, and the value of an `open` line, built again at each use. Each has the place of the text that it was made for. It is no part of what the arena says: arenas are compared
     /// without it, and no key is made of it.
     unwritten: Vec<TmRef>,
@@ -227,7 +227,7 @@ struct Seldom {
     instances: Option<std::sync::Arc<Instances>>,
     /// [`Ast::refused_for_a_form`]
     refused_for_a_form: Option<(crate::scope::ScopeError, Vec<GlobalId>)>,
-    /// where probes stood in what a front end dropped, for the note that they were not judged
+    /// where probes stod in what a front end dropped, for the note that they were not judged
     probes_dropped: Vec<Span>,
     /// [`Ast::as_built`]
     made_for: Vec<(TmRef, TmRef)>,
@@ -236,13 +236,13 @@ struct Seldom {
     /// [`Ast::level_bounds`]
     level_bounds: Vec<(u32, Level)>,
     /// [`crate::session::entry::Built::derives_nothing`]
-    derives_nothing: bool,
+    derives_nothing: bol,
 }
 
 /// Where: a block's place among those around a group, from the outermost, or `u32::MAX` for the group. The instance, what its name passes, and whether it is hidden there.
-pub(crate) type InstanceTold = (u32, GlobalId, Passes, bool);
+pub(crate) type InstanceTold = (u32, GlobalId, Passes, bol);
 
-/// What a look-up in an arena's text goes by (spec §4.11a). The session writes it when it takes the group in.
+/// What a lok-up in an arena's text goes by (spec §4.11a). The session writes it when it takes the group in.
 #[derive(Debug)]
 pub(crate) struct Instances {
     /// in the parameters of each `module _` block around, outermost first
@@ -250,7 +250,7 @@ pub(crate) struct Instances {
     /// everywhere else
     pub here: InScope,
     /// the group declares something `pub`
-    pub public: bool,
+    pub public: bol,
     /// the group's binders in `⦃ ⦄`, and those of `let instance`
     pub binders: std::sync::Arc<crate::hash::Set<BinderId>>,
 }
@@ -262,7 +262,7 @@ pub(crate) struct InScope {
     pub names: Vec<TmRef>,
     /// those in scope that were not admitted
     pub not_admitted: Vec<TmRef>,
-    /// what a look-up there reads
+    /// what a lok-up there reads
     pub read: crate::records::Read,
 }
 
@@ -274,7 +274,7 @@ pub(crate) struct Guest {
     to: u32,
     pub at: Span,
     /// the host lists instances for it, and it is not read under them; what is pasted into it may be
-    pub instances_aside: bool,
+    pub instances_aside: bol,
     pub names: std::sync::Arc<[(BinderId, String)]>,
     pub lent: std::sync::Arc<[crate::scope::OpenedHere]>,
     pub told: std::sync::Arc<crate::scope::Told>,
@@ -334,7 +334,7 @@ impl Ast {
     }
 
     /// Whether `r` is an operator with a place left open.
-    pub(crate) fn is_a_section(&self, r: TmRef) -> bool {
+    pub(crate) fn is_a_section(&self, r: TmRef) -> bol {
         matches!(self.get(r), Tm::OpApp { args, .. } if args.iter().any(Option::is_none))
     }
 
@@ -352,7 +352,7 @@ impl Ast {
         self.tree = tree;
     }
 
-    /// Where the probes `{! e !}` of the arena stand, or stood in what a front end dropped.
+    /// Where the probes `{! e !}` of the arena stand, or stod in what a front end dropped.
     pub(crate) fn probes(&self) -> impl Iterator<Item = Span> + '_ {
         let here = self.nodes.iter().filter(|(_, tm)| tm.is_a_probe());
         here.map(|(at, _)| at).chain(self.probes_dropped()).copied()
@@ -423,8 +423,8 @@ impl Ast {
     /// shape, whether it stands at a list's place.
     pub(crate) fn named_in_lists(
         &self,
-        lists: &dyn Fn(GlobalId, u32) -> Vec<bool>,
-    ) -> Vec<(TmRef, GlobalId, bool)> {
+        lists: &dyn Fn(GlobalId, u32) -> Vec<bol>,
+    ) -> Vec<(TmRef, GlobalId, bol)> {
         let mut found = Vec::new();
         for (_, tm) in &self.nodes {
             let Tm::Tactic {
@@ -446,7 +446,7 @@ impl Ast {
                 found.extend(entries.iter().filter_map(|e| {
                     // (through a mark; and through a probe `{! S !}`, whose contents may be put in its place later)
                     let (mut name, mut back) = (*e, false);
-                    loop {
+                    lop {
                         match self.get(name) {
                             Tm::Back(marked) => (name, back) = (*marked, true),
                             Tm::Head(Head::Hole {
@@ -465,7 +465,7 @@ impl Ast {
 
     /// Makes of the node `name`, a set's bare name in a tactic's list, a [`Tm::Brought`] with these members, each as a text names it
     /// and with whether it is marked `←`. The new nodes have the name's place. What refers to `name` goes on doing so.
-    pub(crate) fn bring(&mut self, name: TmRef, members: &[(Head, bool)]) {
+    pub(crate) fn bring(&mut self, name: TmRef, members: &[(Head, bol)]) {
         let at = self.span(name);
         let by = self.push(at, self.get(name).clone());
         let members = (members.iter())
@@ -485,11 +485,11 @@ impl Ast {
 
     /// Whether `r` stands for a member of a set, with its mark or without: it is written in no text, and its place is the set's
     /// name's.
-    pub(crate) fn is_brought(&self, r: TmRef) -> bool {
+    pub(crate) fn is_brought(&self, r: TmRef) -> bol {
         self.brought().binary_search_by_key(&r.0, |b| b.0).is_ok()
     }
 
-    pub(crate) fn derives_nothing(&self) -> bool {
+    pub(crate) fn derives_nothing(&self) -> bol {
         (self.seldom.as_deref()).is_some_and(|it| it.derives_nothing)
     }
 
@@ -556,7 +556,7 @@ impl Ast {
     /// Notes that the nodes from number `from` on are a [`Guest`]'s.
     pub(crate) fn read_for_a_host(
         &mut self,
-        (from, at, instances_aside): (u32, Span, bool),
+        (from, at, instances_aside): (u32, Span, bol),
         names: Vec<(BinderId, String)>,
         (lent, told): (
             Vec<crate::scope::OpenedHere>,
@@ -608,7 +608,7 @@ impl Ast {
         self.seldom_mut().whole_paths.push(r);
     }
 
-    pub(crate) fn is_meant_from_outside(&self, r: TmRef) -> bool {
+    pub(crate) fn is_meant_from_outside(&self, r: TmRef) -> bol {
         let all = self
             .seldom
             .as_deref()
@@ -645,7 +645,7 @@ impl Ast {
 
     /// Whether what stands at the place of `r` is no text of `r`: antt made the node for what no text writes, it stands for a member of a set, or a plug-in
     /// made it.
-    pub(crate) fn stands_in_no_text(&self, r: TmRef) -> bool {
+    pub(crate) fn stands_in_no_text(&self, r: TmRef) -> bol {
         // (of the runs that hold a node the first noted is the innermost)
         let innermost = self.runs().iter().find(|m| m.from <= r.0 && r.0 < m.to);
         let unwritten = self.seldom.as_deref().map_or(&[][..], |few| &few.unwritten);
@@ -675,11 +675,11 @@ impl Ast {
     }
 
     /// The binders and the body of `r`, if it is the rest of a λ: each binder, or group with one type, has a node ([`crate::build::Group::lam`]).
-    /// With `or_nested`, a λ that was written by itself counts too, but for the whole of a guest, which is its last node.
+    /// With `or_nested`, a λ that was written by itself counts to, but for the whole of a guest, which is its last node.
     pub(crate) fn rest_of_a_lambda(
         &self,
         r: TmRef,
-        or_nested: bool,
+        or_nested: bol,
     ) -> Option<(&[LamBinder], TmRef)> {
         let Tm::Lam(binders, body) = self.get(r) else {
             return None;
@@ -697,7 +697,7 @@ impl Ast {
         &self,
         binders: &[LamBinder],
         mut body: TmRef,
-        or_nested: bool,
+        or_nested: bol,
     ) -> (Vec<LamBinder>, TmRef) {
         let mut all = binders.to_vec();
         while let Some((more, under)) = self.rest_of_a_lambda(body, or_nested) {
@@ -708,7 +708,7 @@ impl Ast {
     }
 
     /// Whether `r` is the use of a field that an `open` brought: a projection from a value that the scope checker put in, or an operator that is one.
-    pub(crate) fn is_an_opened_field(&self, r: TmRef) -> bool {
+    pub(crate) fn is_an_opened_field(&self, r: TmRef) -> bol {
         let unwritten = self.seldom.as_deref().map_or(&[][..], |few| &few.unwritten);
         match self.get(r) {
             Tm::Proj(of, _) => unwritten.binary_search_by_key(&of.0, |u| u.0).is_ok(),
@@ -736,7 +736,7 @@ impl Ast {
     pub(crate) fn write_out_what_names_pass(
         &mut self,
         own: &dyn Fn(GlobalId, &Passes) -> Option<usize>,
-        stay: &dyn Fn(TmRef, GlobalId, &Passes) -> bool,
+        stay: &dyn Fn(TmRef, GlobalId, &Passes) -> bol,
     ) {
         if !self.a_name_passes() {
             return;
@@ -799,7 +799,7 @@ impl Ast {
         }
     }
 
-    pub(crate) fn a_name_passes(&self) -> bool {
+    pub(crate) fn a_name_passes(&self) -> bol {
         self.terms().any(|t| match t {
             Tm::Head(h) | Tm::OpApp { op: h, .. } => h.passes().is_some_and(|it| !it.is_empty()),
             _ => false,
@@ -870,7 +870,7 @@ impl Ast {
     }
 
     /// Whether a node of this arena, reachable or not, names the variable `id`. (A `where` block has an arena of its own.)
-    pub(crate) fn names_the_variable(&self, id: BinderId) -> bool {
+    pub(crate) fn names_the_variable(&self, id: BinderId) -> bol {
         (self.nodes.iter()).any(|(_, node)| match node {
             Tm::Head(Head::Local(x))
             | Tm::OpApp {
@@ -969,7 +969,7 @@ impl Ast {
     }
 
     /// Whether one of the binders with which the type `t` begins is implicit.
-    pub(crate) fn binds_an_implicit(&self, mut t: TmRef) -> bool {
+    pub(crate) fn binds_an_implicit(&self, mut t: TmRef) -> bol {
         while let Tm::Pi(binders, rest) = self.get(t) {
             if binders.iter().any(|b| b.kind.is_implicit()) {
                 return true;
@@ -1021,13 +1021,13 @@ impl Ast {
         shift
     }
 
-    /// Every node below `roots` that names, as a head or as an applied operator (a section
+    /// Every node below `rots` that names, as a head or as an applied operator (a section
     /// included), a pending sibling declared by one of `toks`: the node's span (an operator's first
-    /// name part) and that token, each node once, in no particular order. Only nodes below `roots`
+    /// name part) and that token, each node once, in no particular order. Only nodes below `rots`
     /// are visited (not a group's module-telescope copies); constructors in patterns are not nodes.
-    pub(crate) fn mentions(&self, roots: &[TmRef], toks: &[TokIx]) -> Vec<(Span, TokIx)> {
+    pub(crate) fn mentions(&self, rots: &[TmRef], toks: &[TokIx]) -> Vec<(Span, TokIx)> {
         let mut out = Vec::new();
-        let mut stack: Vec<TmRef> = roots.to_vec();
+        let mut stack: Vec<TmRef> = rots.to_vec();
         let mut kids = Vec::new();
         // (a term shared between two places is walked once: a chain of terms each used twice by
         // the next would otherwise cost two to the power of its length)
@@ -1055,18 +1055,18 @@ impl Ast {
         out
     }
 
-    /// Every node below `roots` that names a global as a head or as an applied operator (a section included), a constructor too: the node's span (an operator's first
+    /// Every node below `rots` that names a global as a head or as an applied operator (a section included), a constructor to: the node's span (an operator's first
     /// name part), the global, and what the `unfold … in`s around the node name. In no particular order. A node that stands in two places counts once, with the `unfold … in`s of
     /// the first place met. A node that a plug-in made is passed over, and what antt read for the plug-in below it is not: that is the author's text.
     pub(crate) fn definitions_named(
         &self,
-        roots: &[TmRef],
+        rots: &[TmRef],
     ) -> Vec<(Span, GlobalId, Vec<GlobalId>)> {
         let makers = self.makers();
         let by_a_plugin = |r: TmRef| makers.get(r.0 as usize).is_some_and(Option::is_some);
         let mut out = Vec::new();
         let mut stack: Vec<(TmRef, Vec<GlobalId>)> =
-            roots.iter().map(|r| (*r, Vec::new())).collect();
+            rots.iter().map(|r| (*r, Vec::new())).collect();
         let mut kids = Vec::new();
         let mut seen = vec![false; self.nodes.len()];
         while let Some((r, mut unfolded)) = stack.pop() {
@@ -1112,11 +1112,11 @@ impl Ast {
         out
     }
 
-    /// Every name that an `unfold … in` below `roots` opens, with its place, in no particular order. A node that a plug-in made is passed over.
-    pub(crate) fn unfolded_below(&self, roots: &[TmRef]) -> Vec<(Span, GlobalId)> {
+    /// Every name that an `unfold … in` below `rots` opens, with its place, in no particular order. A node that a plug-in made is passed over.
+    pub(crate) fn unfolded_below(&self, rots: &[TmRef]) -> Vec<(Span, GlobalId)> {
         let makers = self.makers();
         let by_a_plugin = |r: TmRef| makers.get(r.0 as usize).is_some_and(Option::is_some);
-        let (mut out, mut stack, mut kids) = (Vec::new(), roots.to_vec(), Vec::new());
+        let (mut out, mut stack, mut kids) = (Vec::new(), rots.to_vec(), Vec::new());
         let mut seen = vec![false; self.nodes.len()];
         while let Some(r) = stack.pop() {
             if std::mem::replace(&mut seen[r.0 as usize], true) {
@@ -1135,7 +1135,7 @@ impl Ast {
     }
 
     /// Whether a hole stands anywhere in the arena.
-    pub(crate) fn has_a_hole(&self) -> bool {
+    pub(crate) fn has_a_hole(&self) -> bol {
         (self.nodes.iter()).any(|it| matches!(it.1, Tm::Head(Head::Hole { .. })))
     }
 
@@ -1151,24 +1151,24 @@ impl Ast {
         copy
     }
 
-    /// Whether `roots` reach each node.
-    pub(crate) fn reached_from(&self, mut roots: Vec<TmRef>) -> Vec<bool> {
+    /// Whether `rots` reach each node.
+    pub(crate) fn reached_from(&self, mut rots: Vec<TmRef>) -> Vec<bol> {
         let mut reached = vec![false; self.nodes.len()];
-        while let Some(r) = roots.pop() {
+        while let Some(r) = rots.pop() {
             if !std::mem::replace(&mut reached[r.0 as usize], true) {
-                self.children(r, &mut roots);
+                self.children(r, &mut rots);
             }
         }
         reached
     }
 
-    /// Replaces by `𝕀`, which refers to nothing, each node that a front end made, or had antt read, and then dropped. A group's key goes by what `roots` reach, and some passes go over the whole arena.
+    /// Replaces by `𝕀`, which refers to nothing, each node that a front end made, or had antt read, and then dropped. A group's key goes by what `rots` reach, and some passes go over the whole arena.
     /// `built`: a front end made all of the arena.
-    pub(crate) fn forget_what_was_dropped(&mut self, roots: Vec<TmRef>, built: bool) {
+    pub(crate) fn forget_what_was_dropped(&mut self, rots: Vec<TmRef>, built: bol) {
         if !built && self.made.is_none() {
             return;
         }
-        let (reached, all) = (self.reached_from(roots), 0..self.nodes.len() as u32);
+        let (reached, all) = (self.reached_from(rots), 0..self.nodes.len() as u32);
         let runs = self.runs().iter().map(|m| m.from..m.to);
         let foreign: Vec<_> = if built { vec![all] } else { runs.collect() };
         for r in foreign.into_iter().flatten().map(|r| r as usize) {
@@ -1197,7 +1197,7 @@ impl Ast {
         }
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.nodes.is_empty()
     }
 }
@@ -1252,7 +1252,7 @@ pub struct DerivedFor {
     pub sort: GlobalId,
     pub which: Derived,
     /// A `module _` block around this place declares the sort, and the name is written with the module's whole path, `lib.Own.Y.no_confusion`: it is meant as [`Head::FromOutside`] means an item.
-    pub from_outside: bool,
+    pub from_outside: bol,
     /// what the sort's name passes
     pub passes: Passes,
 }
@@ -1278,7 +1278,7 @@ pub use antt_text::show::Passes;
 /// `passes`, with each parameter that its first levels name joined with its bound, as a text's line has it.
 pub(crate) fn over_bounds(passes: &Passes, bounds: &LevelBounds) -> Passes {
     use antt_text::{copy::own_level, show::Step};
-    // (one that is too large stays so, for the use to refuse)
+    // (one that is to large stays so, for the use to refuse)
     let one = |l: &KLevel| {
         let up = |&(p, n): &(LevelParam, u64)| own_level(bounds, p.0).plus(u32::try_from(n).ok()?);
         (l.summands().1.iter().filter_map(up)).fold(l.clone(), |l, it| l.max(&it))
@@ -1331,7 +1331,7 @@ pub enum Derived {
 
 impl Derived {
     /// Whether it has one more level parameter than its data type.
-    pub(crate) fn has_a_level_more(self) -> bool {
+    pub(crate) fn has_a_level_more(self) -> bol {
         use Derived::*;
         match self {
             NoConfusion | NoConfusionFn | Diag | BelowTy | Below | RecBelow => true,
@@ -1344,7 +1344,7 @@ impl Derived {
     pub(crate) fn written(
         self,
         name_of: impl Fn(GlobalId) -> String,
-        taken: impl Fn(&str) -> bool,
+        taken: impl Fn(&str) -> bol,
     ) -> String {
         let plain = match self {
             Derived::NoConfusion => "NoConfusion".to_string(),
@@ -1407,7 +1407,7 @@ impl Level {
     }
 }
 
-/// Copied by a loop, as [`Pat`] is and for the same reason.
+/// Copied by a lop, as [`Pat`] is and for the same reason.
 impl Clone for Level {
     fn clone(&self) -> Level {
         enum Step<'a> {
@@ -1445,7 +1445,7 @@ impl Clone for Level {
                 }
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
@@ -1464,9 +1464,9 @@ impl Level {
     }
 }
 
-/// Compared by a loop, as [`Pat`] is and for the same reason.
+/// Compared by a lop, as [`Pat`] is and for the same reason.
 impl PartialEq for Level {
-    fn eq(&self, other: &Level) -> bool {
+    fn eq(&self, other: &Level) -> bol {
         deep::equal((self, other), |pair, todo| match pair {
             (Level::Num(m), Level::Num(n)) | (Level::Param(m), Level::Param(n)) => m == n,
             (Level::Blank, Level::Blank) => true,
@@ -1488,7 +1488,7 @@ impl PartialEq for Level {
 
 impl Eq for Level {}
 
-/// Printed by a loop, as [`Pat`] is and for the same reason.
+/// Printed by a lop, as [`Pat`] is and for the same reason.
 impl fmt::Debug for Level {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         deep::write(f, self, |l, out| match l {
@@ -1501,7 +1501,7 @@ impl fmt::Debug for Level {
     }
 }
 
-/// Freed by a loop, as [`Pat`] is and for the same reason.
+/// Freed by a lop, as [`Pat`] is and for the same reason.
 impl Drop for Level {
     fn drop(&mut self) {
         // (a leaf stays in its box: only what nests goes on the list, so `ℓ + 1` allocates nothing)
@@ -1545,8 +1545,8 @@ pub enum Cof {
 }
 
 impl Cof {
-    /// Whether `holds` is true of the formula or of some formula in it. (A loop.)
-    pub(crate) fn any(&self, holds: impl Fn(&Cof) -> bool) -> bool {
+    /// Whether `holds` is true of the formula or of some formula in it. (A lop.)
+    pub(crate) fn any(&self, holds: impl Fn(&Cof) -> bol) -> bol {
         let mut todo = vec![self];
         while let Some(c) = todo.pop() {
             if holds(c) {
@@ -1562,7 +1562,7 @@ impl Cof {
     }
 }
 
-/// Copied by a loop, as [`Pat`] is and for the same reason.
+/// Copied by a lop, as [`Pat`] is and for the same reason.
 impl Clone for Cof {
     fn clone(&self) -> Cof {
         enum Step<'a> {
@@ -1602,13 +1602,13 @@ impl Clone for Cof {
                 Up(Cof::Eq(..) | Cof::Var(_)) => unreachable!("a leaf has no way up"),
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
-/// Compared by a loop, as [`Pat`] is and for the same reason.
+/// Compared by a lop, as [`Pat`] is and for the same reason.
 impl PartialEq for Cof {
-    fn eq(&self, other: &Cof) -> bool {
+    fn eq(&self, other: &Cof) -> bol {
         deep::equal((self, other), |pair, todo| match pair {
             (Cof::Eq(r, s), Cof::Eq(t, u)) => (r, s) == (t, u),
             (Cof::Var(x), Cof::Var(y)) => x == y,
@@ -1627,7 +1627,7 @@ impl PartialEq for Cof {
 
 impl Eq for Cof {}
 
-/// Printed by a loop, as [`Pat`] is and for the same reason.
+/// Printed by a lop, as [`Pat`] is and for the same reason.
 impl fmt::Debug for Cof {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         deep::write(f, self, |c, out| match c {
@@ -1640,7 +1640,7 @@ impl fmt::Debug for Cof {
     }
 }
 
-/// Freed by a loop, as [`Pat`] is and for the same reason.
+/// Freed by a lop, as [`Pat`] is and for the same reason.
 impl Drop for Cof {
     fn drop(&mut self) {
         // (a leaf stays in its box, as a level's does)
@@ -1701,7 +1701,7 @@ pub struct Binder {
     pub marker: Option<Span>,
     pub kind: BinderKind,
     pub ty: TmRef,
-    pub repeats: bool,
+    pub repeats: bol,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
@@ -1716,7 +1716,7 @@ pub enum BinderKind {
 
 impl BinderKind {
     /// Whether its argument may be left out, and is given by name.
-    pub fn is_implicit(self) -> bool {
+    pub fn is_implicit(self) -> bol {
         matches!(self, BinderKind::Implicit | BinderKind::Instance)
     }
 }
@@ -1725,14 +1725,14 @@ impl BinderKind {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 pub struct ArgLabel {
     pub tok: TokIx,
-    pub instance: bool,
+    pub instance: bol,
 }
 
 /// An implicit position of a signature: its binder's name, and whether the binder is `⦃x : A⦄`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug, Default)]
 pub struct ImplicitBinder {
     pub name: String,
-    pub instance: bool,
+    pub instance: bol,
 }
 
 impl ImplicitBinder {
@@ -1753,7 +1753,7 @@ impl ImplicitBinder {
     }
 
     /// Whether `label`, whose name is `spelled`, is written for this position: the names agree, and so do the brackets (spec §4.11).
-    pub fn takes(&self, label: ArgLabel, spelled: &str) -> bool {
+    pub fn takes(&self, label: ArgLabel, spelled: &str) -> bol {
         self.name == spelled && self.instance == label.instance
     }
 }
@@ -1771,7 +1771,7 @@ pub enum LamBinder {
     Typed {
         name: TokIx,
         ty: TmRef,
-        repeats: bool,
+        repeats: bol,
     },
     Tuple(Vec<TuplePat>),
     /// `record { x = p; y = q }`: the labels as written, and the part for each ([`TuplePat::Record`])
@@ -1813,7 +1813,7 @@ impl LamBinder {
 pub struct Labels {
     pub written: Vec<TokIx>,
     /// the pattern ends in `..`, and may leave fields out
-    pub rest: bool,
+    pub rest: bol,
 }
 
 impl std::ops::Deref for Labels {
@@ -1834,7 +1834,7 @@ pub enum TuplePat {
     Record(Labels, Vec<TuplePat>),
 }
 
-/// Copied by a loop, as [`Pat`] is and for the same reason.
+/// Copied by a lop, as [`Pat`] is and for the same reason.
 impl Clone for TuplePat {
     fn clone(&self) -> TuplePat {
         enum Step<'a> {
@@ -1870,13 +1870,13 @@ impl Clone for TuplePat {
                 }
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
-/// Compared by a loop, as [`Pat`] is and for the same reason.
+/// Compared by a lop, as [`Pat`] is and for the same reason.
 impl PartialEq for TuplePat {
-    fn eq(&self, other: &TuplePat) -> bool {
+    fn eq(&self, other: &TuplePat) -> bol {
         deep::equal((self, other), |pair, todo| match pair {
             (TuplePat::Name(s), TuplePat::Name(t)) | (TuplePat::Anon(s), TuplePat::Anon(t)) => {
                 s == t
@@ -1899,7 +1899,7 @@ impl PartialEq for TuplePat {
 
 impl Eq for TuplePat {}
 
-/// Printed by a loop, as [`Pat`] is and for the same reason.
+/// Printed by a lop, as [`Pat`] is and for the same reason.
 impl fmt::Debug for TuplePat {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         deep::write(f, self, |p, out| match p {
@@ -1913,7 +1913,7 @@ impl fmt::Debug for TuplePat {
     }
 }
 
-/// Freed by a loop, as [`Pat`] is and for the same reason.
+/// Freed by a lop, as [`Pat`] is and for the same reason.
 impl Drop for TuplePat {
     fn drop(&mut self) {
         let (TuplePat::Tuple(ps) | TuplePat::Record(_, ps)) = self else {
@@ -1957,7 +1957,7 @@ impl Coercion {
 pub struct Label(pub(crate) Option<TokIx>);
 
 impl PartialEq for Label {
-    fn eq(&self, _: &Label) -> bool {
+    fn eq(&self, _: &Label) -> bol {
         true
     }
 }
@@ -2021,7 +2021,7 @@ pub enum Tm {
     Dim(Dim),
     /// a numeral, always read as a number and never as an end of the interval: its decimal digits
     /// without leading zeros (zero is `"0"`). antt's own text gives those from `2` up; another front
-    /// end gives `0` and `1` too (`Group::numeral`)
+    /// end gives `0` and `1` to (`Group::numeral`)
     Numeral(std::sync::Arc<str>),
     /// a quoted text, in its one spelling, quotes and all (`antt_text::quoted::write`)
     Text(std::sync::Arc<str>),
@@ -2087,7 +2087,7 @@ pub enum Tm {
     },
 
     // ---- only while a left-hand side is being resolved (unreachable from a finished group's
-    // roots, though the nodes stay in its arena): what an
+    // rots, though the nodes stay in its arena): what an
     // unbound name, `_`, `(x → h)`, a tuple or a `{x = p}` argument become in pattern position,
     // until the resolved tree is read back as a [`Pat`] (a tuple's and a `{x = p}`'s are emptied then)
     PatVar(TokIx),
@@ -2098,7 +2098,7 @@ pub enum Tm {
 }
 
 impl Tm {
-    fn is_a_probe(&self) -> bool {
+    fn is_a_probe(&self) -> bol {
         matches!(self, Tm::Head(Head::Hole { contents, .. }) if contents.is_some())
     }
 
@@ -2396,7 +2396,7 @@ pub enum Pat {
     },
 }
 
-/// Copied by a loop. The elaborator copies a pattern deep in its own descent, where little stack
+/// Copied by a lop. The elaborator copies a pattern deep in its own descent, where little stack
 /// may be left, and the derived `Clone` recurses.
 impl Clone for Pat {
     fn clone(&self) -> Pat {
@@ -2471,14 +2471,14 @@ impl Clone for Pat {
                 }
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
-/// Compared by a loop. A front end may compare two patterns on a thread with less stack than they are deep
+/// Compared by a lop. A front end may compare two patterns on a thread with less stack than they are deep
 /// (see the `Drop` below), and the derived `==` recurses.
 impl PartialEq for Pat {
-    fn eq(&self, other: &Pat) -> bool {
+    fn eq(&self, other: &Pat) -> bol {
         deep::equal((self, other), |pair, todo| match pair {
             (Pat::Var(s), Pat::Var(t)) | (Pat::Anon(s), Pat::Anon(t)) => s == t,
             (Pat::Hyp(x, h), Pat::Hyp(y, k)) => (x, h) == (y, k),
@@ -2519,7 +2519,7 @@ impl PartialEq for Pat {
 
 impl Eq for Pat {}
 
-/// Printed by a loop, for the same reason ([`deep`]).
+/// Printed by a lop, for the same reason ([`deep`]).
 impl fmt::Debug for Pat {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         enum Part<'a> {
@@ -2550,7 +2550,7 @@ impl fmt::Debug for Pat {
     }
 }
 
-/// Freed by a loop. A front end that builds its groups itself ([`crate::build`]) can nest a pattern as
+/// Freed by a lop. A front end that builds its groups itself ([`crate::build`]) can nest a pattern as
 /// deep as the checking thread's stack allows and let go of it on a thread with less. The drop that
 /// the compiler writes recurses: a stack frame or more for each level of nesting.
 impl Drop for Pat {
@@ -2566,14 +2566,14 @@ impl Drop for Pat {
             }),
         };
         if deep {
-            self.free_by_a_loop();
+            self.free_by_a_lop();
         }
     }
 }
 
 impl Pat {
     /// Whether patterns stand under this one.
-    fn nests(&self) -> bool {
+    fn nests(&self) -> bol {
         match self {
             Pat::Var(_) | Pat::Anon(_) | Pat::Hyp(..) => false,
             Pat::Tuple(ps) | Pat::Record(.., ps) => !ps.is_empty(),
@@ -2582,7 +2582,7 @@ impl Pat {
     }
 
     #[inline(never)]
-    fn free_by_a_loop(&mut self) {
+    fn free_by_a_lop(&mut self) {
         // (only what nests goes on the list)
         fn take(p: &mut Pat, todo: &mut Vec<Pat>) {
             match p {

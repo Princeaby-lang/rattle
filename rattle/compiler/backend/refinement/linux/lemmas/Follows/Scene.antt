@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌�
 from Rattle.linux.specs.Executable use Subscription, is_usual_use, linux_with
 from Rattle.linux.specs.Lemmas.Clock use ResumesIn, service_in
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, Given, IgnoresPipe, IsGroup, KeepsHeld, Mood, all_let_through, given_to, is_from_outside,
+    Feels, Given, IgnoresPipe, IsGroup, KeepsHeld, Mod, all_let_through, given_to, is_from_outside,
     listing
 from Rattle.linux.specs.Lemmas.Follows.Space use
     AreLeaving, AreMovable, IsLayout, Loading, Reservations, Reserves, growth_of, layout_of,
@@ -47,7 +47,7 @@ from X86User.Linux.Mm.Allocator use Allocator
 from X86User.Linux.State use FutexKey, KernelTask, PageRange, ProcessState, SeccompFilter, State
 from X86User.Machine.Interface use U64
 from X86User.Machine.Kernel use Kernel
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldl
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -83,7 +83,7 @@ linux_host _ _ loading = record {
   is_loaded = loading.is_loaded;
   is_loaded_writable = loading.is_writable;
   stack_limit = loading.stack_limit;
-  stack_room = loading.stack_room;
+  stack_rom = loading.stack_rom;
 }
 
 abbrev pub host_of : (setup : Setup) → Middle.Host (processor_of setup)
@@ -116,13 +116,13 @@ pub record Accounts (ledger : Ledger) (events : List LinuxEvent) (allocations : 
   pub bytes : List.sum (List.map bytes_asked allocations) ≤ ledger.asked mapped_bytes
   pub unmaps : List.countP asks_to_unmap allocations ≤ ledger.asked unmappings
   pub threads : List.countP asks_for_thread events ≤ ledger.asked new_threads
-  pub refused_maps : (has_size : ℕ → Bool)
+  pub refused_maps : (has_size : ℕ → Bol)
       → ledger.refused_maps has_size
         ≤ List.countP (λ it. refuses_memory it && has_size (bytes_asked it)) allocations
   pub refused_threads : ledger.refused_threads ≤ List.countP refuses_thread events
 
-abbrev pub IsLoose : Given → Type 0
-IsLoose (is_lowest, refusals, keeps_ids, parent, pid) =
+abbrev pub IsLose : Given → Type 0
+IsLose (is_lowest, refusals, keeps_ids, parent, pid) =
     (is_lowest ≡ false)
     × (List.contains refusals EPERM ≡ true)
     × (keeps_ids ≡ false)
@@ -143,7 +143,7 @@ IsPlain filter stack_limit kernel =
         → all_let_through kernel.tasks number args ≡ true)
     × (toNat kernel.stack.limit ≡ stack_limit)
     × (kernel.shared ≡ Table.const false)
-    × IsLoose (given_to kernel.current)
+    × IsLose (given_to kernel.current)
 
 pub plain_with : {filter : SeccompFilter} {limit : ℕ} (kernel : State) (tasks : List KernelTask)
     → IsPlain filter limit kernel
@@ -167,7 +167,7 @@ mod _ {processor : Processor} where
   AsksToEnd tasks status =
       (id : ThreadId) × (ends_with (tasks id) ≡ some (status_of (some status) false))
 
-  abbrev pub is_leaving : Task processor → Bool
+  abbrev pub is_leaving : Task processor → Bol
   is_leaving (in_kernel _ ends_thread entered) = true
   is_leaving _ = false
 
@@ -262,7 +262,7 @@ mod _ {setup : Setup} where
 
 -- Pages may come, go and move, but the model's memory still matches.
 pub record KeepsMemory (old new : Pages) (before after : Buffered)
-    (was_stable is_stable : ThreadId → ℕ → Bool) : Type 0 where
+    (was_stable is_stable : ThreadId → ℕ → Bol) : Type 0 where
   pub same_frames : (address : ℕ)
       → old.is_present address ≡ true
       → new.is_present address ≡ true
@@ -281,10 +281,10 @@ pub record KeepsMemory (old new : Pages) (before after : Buffered)
 pub record Local (setup : Setup) : Type 0 where
   pub id : ThreadId
   pub task : Task (processor_of setup)
-  pub mood : Mood
+  pub mod : Mod
   pub reserved : Option PageRange
   pub duty : Duty
-  pub is_drained : Bool
+  pub is_drained : Bol
   pub seen : Patch  -- what it sees of a buffer that the kernel is filling
 
 mod _ {setup : Setup} where
@@ -294,7 +294,7 @@ mod _ {setup : Setup} where
         (now.process.tasks local.id ≡ local.task)
         ⊎ ((is_some (sleeps_on local.task) ≡ true)
             × (now.process.tasks local.id ≡ woken_up local.task))
-    pub mood : Feels now.world slot local.mood now.kernel.current
+    pub mod : Feels now.world slot local.mod now.kernel.current
     pub reserved : Reserves (layout_of now.kernel) now.reserved slot local.reserved
     pub drained : local.is_drained ≡ true → now.process.memory.buffers local.id ≡ []
     pub seen :

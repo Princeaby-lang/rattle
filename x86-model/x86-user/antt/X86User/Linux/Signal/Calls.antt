@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, eqOption, false, mulNat, none, some,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, eqOption, false, mulNat, none, some,
   suc, true, zero, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌,
   ◌∷◌,
 }
@@ -25,7 +25,7 @@ use X86User.Abi.Signal.{
 use X86User.Abi.Sysno.{Sysno}
 use X86User.Linux.Attr.{Attr, IdKind, eqAttr}
 use X86User.Linux.Children.{forgetIfDeclined}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.External.Marshal.{pinTimespec, waitWithTimeout}
 use X86User.Linux.Futex.{wakesSpuriously}
 use X86User.Linux.Interface.{KernelChoice, Notice, SigInfo}
@@ -85,7 +85,7 @@ setAction signo bytes x =
 -- The result is the old state. An action that a filter froze can be neither changed nor read.
 unfoldable pub changeAction : (signo : Signo) (f : State → State) → M State
 changeAction signo f = do
-  let frozen : State → Bool = λ x. has (Table.get x.actions signo).flags SA_IMMUTABLE
+  let frozen : State → Bol = λ x. has (Table.get x.actions signo).flags SA_IMMUTABLE
   x ← getModifyState λ y. if frozen y then y else f y
   failIf (frozen x) EINVAL
   pure x
@@ -113,7 +113,7 @@ unfoldable pub newMask : (how : Nat) (mask set : U64) → U64
 newMask how mask set =
     if how == SIG_BLOCK then mask ||| set else if how == SIG_UNBLOCK then mask &&& ~~~ set else set
 
--- Linux reads the set before it looks at `how`, so a bad one probes the address.
+-- Linux reads the set before it loks at `how`, so a bad one probes the address.
 unfoldable pub sigprocmask : (A : Allocator) (i how : Nat) (new old size : U64) → M Unit
 sigprocmask A i how new old size = do
   let mask = (State.task (← get) i).blocked
@@ -163,7 +163,7 @@ targetExited x id = do
 -- The caller is woken for a signal that names it and that it does not block.
 unfoldable pub postAndReport : (i : Nat) (g : SigInfo) → M Unit
 postAndReport i g = do
-  let wakes : State → Bool = λ x.
+  let wakes : State → Bol = λ x.
       g.target == (State.task x i).tid
       && State-keepsSignal x g
       && ! sigismember (State.task x i).blocked g.signo
@@ -191,7 +191,7 @@ unfoldable pub State-signed : (x : State) (i : Nat) (g : SigInfo) → SigInfo
 State-signed x i g =
     List.foldr
       (λ id (h : SigInfo). record h { fields = Bits.splice h.fields 32 (Bits.ofNat 32 id) }) g
-      (Option.getD (List.lookup (Attr.realId IdKind.user) (State.task x i).attrs) [])
+      (Option.getD (List.lokup (Attr.realId IdKind.user) (State.task x i).attrs) [])
 
 -- The world delivers to other processes and to groups.
 unfoldable pub kill : (i : Nat) (target : U64) (signo : Signo) (world : M U64) → M U64
@@ -208,7 +208,7 @@ checkThreadIds process thread =
 
 -- `tkill` or `tgkill`. The world sends it unless the call names the `own` process.
 unfoldable pub tkill :
-    (i : Nat) (own : State → Bool) (process thread : U64) (signo : Signo) (world : M U64) → M U64
+    (i : Nat) (own : State → Bol) (process thread : U64) (signo : Signo) (world : M U64) → M U64
 tkill i own process thread signo world = do
   checkThreadIds process thread
   x ← get
@@ -221,10 +221,10 @@ unfoldable pub queueCodes : List (Bits 32)
 queueCodes = [ SI_QUEUE, SI_MESGQ, SI_ASYNCIO, SI_SIGIO, SI_DETHREAD, SI_ASYNCNL ]
 
 -- Codes that a thread may send only to itself. Linux knows positive ones at least up to `last`.
-unfoldable pub isOwnCode : (signo : Signo) (code : Bits 32) → Bool
+unfoldable pub isOwnCode : (signo : Signo) (code : Bits 32) → Bol
 isOwnCode signo code =
     let last : Nat =
-      Option.getD (List.lookup signo [ (SIGSYS, 2), (SIGBUS, 5), (SIGFPE, Bits.toNat FPE_FLTINV) ])
+      Option.getD (List.lokup signo [ (SIGSYS, 2), (SIGBUS, 5), (SIGFPE, Bits.toNat FPE_FLTINV) ])
         6 in
     Bits.toNat code ≤ᵇ last
     || code == SI_TKILL
@@ -232,7 +232,7 @@ isOwnCode signo code =
 
 -- The caller gives the details. The code must be one of those above.
 unfoldable pub sigqueue :
-    (i : Nat) (process thread : U64) (shared : Bool) (signo : Signo) (a : U64) (world : M U64)
+    (i : Nat) (process thread : U64) (shared : Bol) (signo : Signo) (a : U64) (world : M U64)
     → M U64
 sigqueue i process thread shared signo a world = do
   bytes ← copyFromUser a 48
@@ -334,7 +334,7 @@ takeLive i set awaited (suc left) = do
 -- Report a signal in `set` that is not stale, or run `otherwise`.
 unfoldable pub dequeueWaited : (i : Nat) (set awaited a : U64) (otherwise : M U64) → M U64
 dequeueWaited i set awaited a otherwise = do
-  let turns = List.length (← get).pending + 1 + (← choose KernelChoice.retries)
+  let turns = List.length (← get).pending + 1 + (← chose KernelChoice.retries)
   elim (← takeLive i set awaited turns) [
     | none ↦ otherwise
     | some g ↦ do putUnlessNull a (siginfoBytes g); pure (Bits.ofNat 64 g.signo)
@@ -344,9 +344,9 @@ dequeueWaited i set awaited a otherwise = do
 unfoldable pub sigtimedwait : (i : Nat) (a limit wanted : U64) → M U64
 sigtimedwait i a limit wanted = do
   let set = blockable wanted
-  let ready : State → Bool =
+  let ready : State → Bol =
       λ x. State-signalPending x i || Option.isSome (State-nextSignal x i set)
-  let last : Bool → M U64 =
+  let last : Bol → M U64 =
       λ late. dequeueWaited i set (0 # 64) a (fail (if late then EAGAIN else EINTR))
   let early = boundedChance i Sysno.rt_sigtimedwait spuriousWake
   notify (Notice.sigtimedwait set)

@@ -32,13 +32,13 @@ from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleLemmas.Floats use convert, convert_value, from_int, other_format, quieted
-from RattleLemmas.Proofs.Floats use nan_bits_by_magnitude
+from RattleLemmas.Profs.Floats use nan_bits_by_magnitude
 from RattleLemmas.Widths use to_ℤ, w64, width_of
 from RattleLemmas.Words use replace_low, truncate
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
 from RattleX86Floats.Results use result_bits, truncate_value, unless_nan
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, or-true, true, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, or-true, true, ◌||◌
 from std.Path use ap, refl, sym, transport, ◌∙◌, ◌≡◌
 
 abbrev pub x86_format : Precision → Format
@@ -141,7 +141,7 @@ spells_binary f op a b spreads =
       (spells_passed f b _ _ (λ is_nan. spreads _ _ (grind_qf only is_nan)) (spells_result f _))
 
 spells_unary : (f : Format) (op : Float → Float) (a : ℕ)
-    → ((sign is_quiet : Bool) (payload : ℕ) → X-is_nan (op (nan sign is_quiet payload)) ≡ true)
+    → ((sign is_quiet : Bol) (payload : ℕ) → X-is_nan (op (nan sign is_quiet payload)) ≡ true)
     → Spells f (unless_nan f a (result_bits f (op (of_bits f a)))) (op (of_bits f a))
 unfolding X-is_nan
 spells_unary f op a on_nan = spells_passed f a _ _ (spreads (of_bits f a)) (spells_result f _)
@@ -161,7 +161,7 @@ mul_add_spreads f x y (nan sign is_quiet payload) _ =
     add_spreads f (mul f x y) (nan sign is_quiet payload) (or-true (X-is_nan (mul f x y)))
 mul_add_spreads f _ _ _ has_nan = absurd (cc only has_nan)
 
-round_is_number : (f : Format) (s : Bool) (num den : ℕ) → X-is_nan (round f s num den) ≡ false
+round_is_number : (f : Format) (s : Bol) (num den : ℕ) → X-is_nan (round f s num den) ≡ false
 unfolding round units odd X-is_nan
 round_is_number f s num den =
     let n = num * 2 ^ low f in
@@ -169,7 +169,7 @@ round_is_number f s num den =
     let q = nearest (n / (den * 2 ^ k)) (compare (n % (den * 2 ^ k) * 2) (den * 2 ^ k)) in
     by_size (ltb (q * 2 ^ k) (2 ^ (low f + suc (emax f)))) q k
   where
-    by_size : (fits : Bool) (q k : ℕ)
+    by_size : (fits : Bol) (q k : ℕ)
         → X-is_nan (cond fits (odd (suc (prec f)) s q k (low f)) (inf s)) ≡ false
     by_size true zero _ = refl
     by_size _ _ _ = refl
@@ -205,7 +205,7 @@ has_float p old {bits} {spelled} x y is_word same spells is_that_float =
       (by_test (Ieee.is_nan x) (λ is_nan. spells.if_nan is_nan)
         λ is_number. spells.if_number is_number)
   where
-    by_test : {A B : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → B) → cond b A B
+    by_test : {A B : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → B) → cond b A B
     by_test true if_so _ = if_so refl
     by_test false _ if_not = if_not refl
 
@@ -346,7 +346,7 @@ gives_converted Double old a =
     converts Double old (lane Single a) _ (lane-lt Single a) (float_in-eq Single a)
 
 -- Only the whole part of a finite float matters.
-truncated_whole : (sign : Bool) (n : ℕ)
+truncated_whole : (sign : Bol) (n : ℕ)
     → truncate_value w64 (fin sign n (pos 0)) ≡ truncated_word (fin sign n (pos 0))
 unfolding X-is_nan to_signed
 truncated_whole false n = grind_qf

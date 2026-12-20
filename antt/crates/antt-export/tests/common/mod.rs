@@ -16,7 +16,7 @@ pub fn sessions() -> impl Iterator<Item = (String, Globals)> {
 }
 
 /// Each accept fixture's path and session, one at a time: each session reserves some 27 GiB of
-/// address space, and a run under `ulimit -v` has not room for hundreds.
+/// address space, and a run under `ulimit -v` has not rom for hundreds.
 pub fn loaded() -> impl Iterator<Item = (String, antt_text::Session)> {
     fixtures::accepted().into_iter().map(|p| {
         let text = std::fs::read_to_string(&p).expect("readable");

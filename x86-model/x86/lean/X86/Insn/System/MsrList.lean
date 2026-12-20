@@ -57,7 +57,7 @@ def run (t : Transfer) : Sem Unit := do
   let todo := (List.range 64).filter (← gpr .rcx).bit
   let left ← anyUpTo (todo.length - 1)
   runAhead t [] (todo.take (todo.length - left))
-  when (left != 0 || (!todo.isEmpty && (← anyBool))) do
+  when (left != 0 || (!todo.isEmpty && (← anyBol))) do
     maybe setResumeFlag
     restart
 

@@ -2,7 +2,7 @@
 
 //! The methods that move elements. Each moves those on the shorter side.
 
-use super::capacity::make_room;
+use super::capacity::make_rom;
 use super::ring::{self, position};
 use super::{VecDeque, at, at_mut};
 use crate::slot::{Slot, Slots};
@@ -16,7 +16,7 @@ impl<T> VecDeque<T> {
         if index > self.len {
             core::panicking::abort("index out of bounds");
         }
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
+        make_rom(&mut self.slots, &mut self.head, self.len, 1);
         self.head = open_gap(self.slots.as_mut_slice(), self.head, index, self.len);
         let at = position(self.slots.capacity(), self.head, index);
         self.slots.put(at, value);
@@ -92,14 +92,14 @@ impl<T> VecDeque<T> {
         ensures empties { other.new ≡ [] }
     {
         let count = other.len;
-        make_room(&mut self.slots, &mut self.head, self.len, count);
+        make_rom(&mut self.slots, &mut self.head, self.len, count);
         let (ours, theirs) = (self.slots.as_mut_slice(), other.slots.as_mut_slice());
         self.len = ring::move_in(ours, self.head, self.len, theirs, other.head, count);
         other.head = 0;
         other.len = 0;
     }
 
-    /// Leaves the first `count` elements in their slots, which is as good as dropping them.
+    /// Leaves the first `count` elements in their slots, which is as god as dropping them.
     #[inline]
     pub(crate) fn skip_front(&mut self, count: usize)
     where
@@ -165,7 +165,7 @@ impl<T> VecDeque<T> {
 
 impl<T: Drop> VecDeque<T> {
     /// Nothing is dropped until every element has been tested.
-    pub fn retain<F: FnMut(&T) -> bool + Unconditional + Drop>(&mut self, mut keep: F)
+    pub fn retain<F: FnMut(&T) -> bol + Unconditional + Drop>(&mut self, mut keep: F)
         ensures { specs.vec.Retains F-FnMut.post keep self.old self.new }
     {
         let (len, mut index, mut kept) = (self.len(), 0, 0);
@@ -179,7 +179,7 @@ impl<T: Drop> VecDeque<T> {
         self.truncate(kept);
     }
 
-    pub fn retain_mut<F: FnMut(&mut T) -> bool + Unconditional + Drop>(&mut self, mut keep: F)
+    pub fn retain_mut<F: FnMut(&mut T) -> bol + Unconditional + Drop>(&mut self, mut keep: F)
         ensures { specs.retaining.RetainsChanged F-FnMut.post keep self.old self.new }
     {
         let (len, mut index, mut kept) = (self.len(), 0, 0);

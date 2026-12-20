@@ -24,8 +24,8 @@ from Rattle.syntax.specs.Internal.TypeProductions use after_type_arguments
 from Rattle.syntax.specs.Positions use is_edge
 from Rattle.syntax.types use CloseBrace, CloseParen, Comma, Or, Semicolon, parser-tasks-Task as Task
 from RattleLemmas.Options use or_else
-from native.Bool use leb, ltb
-from std.Bool use Bool, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, get_or, none as None, some as Some
 
@@ -168,12 +168,12 @@ abbrev pub starts_of : List Task → List Gap
 starts_of [] = []
 starts_of (task ∷ later) = with_gap (start_of task) (starts_of later)
 
-abbrev pub is_on_edge : Text → Option Gap → Bool
+abbrev pub is_on_edge : Text → Option Gap → Bol
 is_on_edge text (Some gap) = is_edge text gap.end
 is_on_edge text None = true
 
 -- Each node that the tasks will close starts between two characters.
-abbrev pub are_on_edges : Text → List Task → Bool
+abbrev pub are_on_edges : Text → List Task → Bol
 are_on_edges text [] = true
 are_on_edges text (task ∷ later) = is_on_edge text (start_of task) && are_on_edges text later
 
@@ -190,14 +190,14 @@ abbrev pub kept : List Task → (nodes : ℕ) → ℕ
 kept tasks nodes = get_or (last_mark tasks) nodes
 
 -- At level 0, every token would count as an operator.
-abbrev pub has_level : Task → Bool
+abbrev pub has_level : Task → Bol
 has_level (Task.Binary lowest _) = ltb 0 lowest
 has_level (Task.Operators _ lowest _ _) = ltb 0 lowest
 has_level (Task.Suffixes _ lowest _ _) = ltb 0 lowest
 has_level _ = true
 
 -- An inner node ends first.
-abbrev pub are_sound : List Task → Bool
+abbrev pub are_sound : List Task → Bol
 are_sound [] = true
 are_sound (task ∷ later) =
     has_level task && leb (first_mark later) (first_mark (task ∷ later)) && are_sound later

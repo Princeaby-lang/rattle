@@ -2,7 +2,7 @@
 
 ## With a workaround
 
-Microcode, firmware or the kernel can avoid these published bugs (A45 of `CLAIM.md`). In the model a kernel may use the instructions involved, or leave clear a bit named below, with no ill effect, so a proof about a kernel does not cover chips that lack the fix. Those marked † are published with no condition on timing.
+Microcode, firmware or the kernel can avoid these published bugs (A45 of `CLAIM.md`). In the model a kernel may use the instructions involved, or leave clear a bit named below, with no ill effect, so a prof about a kernel does not cover chips that lack the fix. Those marked † are published with no condition on timing.
 
 | Erratum | Parts | What goes wrong | A kernel's workaround |
 |---|---|---|---|

@@ -6,7 +6,7 @@
 -- # Characteristic polynomial
 --
 -- We define the characteristic polynomial of `f : M →ₗ⟨ R ⟩ M`, where `M` is a finite and free
--- `R`-module. The proof that `LinearMap.charpoly f` is the characteristic polynomial of the matrix
+-- `R`-module. The prof that `LinearMap.charpoly f` is the characteristic polynomial of the matrix
 -- of `f` in any basis is in `mathlib.LinearAlgebra.Charpoly.ToMatrix`.
 --
 -- ## Main definition
@@ -91,8 +91,8 @@ from mathlib.LinearAlgebra.DFinsupp use
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
 from mathlib.LinearAlgebra.FiniteDimensional.Defs use FiniteDimensional
 from mathlib.LinearAlgebra.FreeModule.Basic use
-    Module-Free-ChooseBasisIndex-coded, Module-Free-ChooseBasisIndex-decidable_eq
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+    Module-Free-ChoseBasisIndex-coded, Module-Free-ChoseBasisIndex-decidable_eq
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.InvariantBasisNumber use
     StrongRankCondition, invariant_basis_number_of_rank_condition,
     nontrivial_of_invariant_basis_number, rank_condition_of_strong_rank_condition
@@ -138,15 +138,15 @@ mod Matrix where
 
 mod Module where
   pub from mathlib.Algebra.Module.LinearMap.End.Module use End
-  pub from mathlib.LinearAlgebra.Dimension.Free.Module use finrank-eq-card-ChooseBasisIndex
+  pub from mathlib.LinearAlgebra.Dimension.Free.Module use finrank-eq-card-ChoseBasisIndex
   pub from mathlib.LinearAlgebra.FreeModule.Basic.Module use Free
   pub from mathlib.RingTheory.Finiteness.Defs.Module use Finite
 
   pub mod Free where
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChooseBasisIndex, choose_basis
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChoseBasisIndex, chose_basis
 
-    pub mod ChooseBasisIndex where
-      pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free.ChooseBasisIndex use decidable_eq
+    pub mod ChoseBasisIndex where
+      pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free.ChoseBasisIndex use decidable_eq
 
 mod Polynomial where
   pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use aeval-AlgHom_apply, aeval-X, aeval·
@@ -157,7 +157,7 @@ mod Polynomial where
       degree-lt-degree-mul-X, leading_coeff-mul-X
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use X-dvd_iff
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use comp, eval
-  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_root
+  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_rot
   unfoldable pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use
       aeval, aeval_equiv, eval₂_alg_hom
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval₂_ring_hom'
@@ -177,12 +177,12 @@ pub mod LinearMap where
     unfoldable pub charpoly : (f : M →ₗ⟨ R ⟩ M) → R [X]
     charpoly f =
         Matrix.charpoly
-          (⟦ to_matrix (Module.Free.choose_basis R M) (Module.Free.choose_basis R M) ⟧ f)
+          (⟦ to_matrix (Module.Free.chose_basis R M) (Module.Free.chose_basis R M) ⟧ f)
 
     pub charpoly_def : (f : M →ₗ⟨ R ⟩ M)
         → charpoly f
           ≡ Matrix.charpoly
-              (⟦ to_matrix (Module.Free.choose_basis R M) (Module.Free.choose_basis R M) ⟧ f)
+              (⟦ to_matrix (Module.Free.chose_basis R M) (Module.Free.chose_basis R M) ⟧ f)
     unfolding charpoly
     charpoly_def f = refl
 
@@ -190,9 +190,9 @@ pub mod LinearMap where
         → Polynomial.eval t (charpoly f) ≡ det· (⟦ algebra_map R (M →ₗ⟨ R ⟩ M) ⟧ t - f)
     unfolding charpoly
     eval-charpoly f t =
-        let ι = Module.Free.ChooseBasisIndex R M in
-        let b = Module.Free.choose_basis R M in
-        let l = Module.Free.ChooseBasisIndex.decidable_eq R M in
+        let ι = Module.Free.ChoseBasisIndex R M in
+        let b = Module.Free.chose_basis R M in
+        let l = Module.Free.ChoseBasisIndex.decidable_eq R M in
         rw (Matrix.eval-charpoly {R = R} ⦃dm = l⦄, ← det-to_matrix ⦃dι = l⦄ b,
             map-sub {H = Matrix ι ι R} (to_matrix ⦃dn = l⦄ b b) (⟦ algebra_map R (M →ₗ⟨ R ⟩ M) ⟧ t)
               f,
@@ -202,30 +202,30 @@ pub mod LinearMap where
     pub charpoly-zero : ⦃srcR : StrongRankCondition R⦄ → charpoly 𝟘 ≡ 𝐗 ^ finrank R M
     unfolding charpoly
     charpoly-zero =
-        let b = Module.Free.choose_basis R M in
-        ap (λ m. Matrix.charpoly ⦃dn = Module.Free.ChooseBasisIndex.decidable_eq R M⦄ m)
+        let b = Module.Free.chose_basis R M in
+        ap (λ m. Matrix.charpoly ⦃dn = Module.Free.ChoseBasisIndex.decidable_eq R M⦄ m)
           (LinearEquiv.map-zero {M = M →ₗ⟨ R ⟩ M}
-            {M₂ = Matrix (Module.Free.ChooseBasisIndex R M) (Module.Free.ChooseBasisIndex R M) R}
+            {M₂ = Matrix (Module.Free.ChoseBasisIndex R M) (Module.Free.ChoseBasisIndex R M) R}
             ⦃mM₂ = mathlib.Algebra.Group.Monoid.AddCancelCommMonoid-to_add_comm_monoid
               ⦃i = AddCommGroup.to_add_cancel_comm_monoid⦄⦄
             ⦃module_S_M₂ = _⦄ (to_matrix b b))
-        ∙ Matrix.charpoly-zero ⦃dn = Module.Free.ChooseBasisIndex.decidable_eq R M⦄
-        ∙ ap (λ n. 𝐗 ^ n) (sym (Module.finrank-eq-card-ChooseBasisIndex R M))
+        ∙ Matrix.charpoly-zero ⦃dn = Module.Free.ChoseBasisIndex.decidable_eq R M⦄
+        ∙ ap (λ n. 𝐗 ^ n) (sym (Module.finrank-eq-card-ChoseBasisIndex R M))
 
     pub charpoly-one : ⦃srcR : StrongRankCondition R⦄ → charpoly 𝟙 ≡ (𝐗 - 𝟙) ^ finrank R M
     unfolding charpoly
     charpoly-one =
-        rw (to_matrix-one, Matrix.charpoly-one, Module.finrank-eq-card-ChooseBasisIndex R M)
+        rw (to_matrix-one, Matrix.charpoly-one, Module.finrank-eq-card-ChoseBasisIndex R M)
 
     pub charpoly-sub-smul :
         (f : Module.End R M) (μ : R) → charpoly (f - μ • 𝟙) ≡ Polynomial.comp (charpoly f) (𝐗 + 𝐂 μ)
     unfolding DFunLike.coe Function.const charpoly Matrix.diagonal_ring_hom Matrix.scalar
         Pi.const_ring_hom
     charpoly-sub-smul f μ =
-        let ι = Module.Free.ChooseBasisIndex R M in
-        let instance l = Module.Free.ChooseBasisIndex.decidable_eq R M in
+        let ι = Module.Free.ChoseBasisIndex R M in
+        let instance l = Module.Free.ChoseBasisIndex.decidable_eq R M in
         let S = Matrix ι ι R in
-        let b = Module.Free.choose_basis R M in
+        let b = Module.Free.chose_basis R M in
         let T = to_matrix b b in
         rw (← Matrix.charpoly-sub-scalar (⟦ T ⟧ f) μ, map-sub {H = S} T f (μ • 𝟙),
             map-smul {Y = S}
@@ -243,7 +243,7 @@ pub mod LinearMap where
     charpoly-nat_degree f ⦃srcR⦄ =
         rw (charpoly_def f,
             Matrix.charpoly-nat_degree-eq-dim ⦃ntR = nontrivial_of_invariant_basis_number R⦄,
-            Module.finrank-eq-card-ChooseBasisIndex R M)
+            Module.finrank-eq-card-ChoseBasisIndex R M)
           refl
 
     -- The **Cayley-Hamilton Theorem**, that the characteristic polynomial of a linear map, applied
@@ -257,8 +257,8 @@ pub mod LinearMap where
         alg_equiv_matrix alg_equiv_matrix'
     aeval_self_charpoly f =
         let e =
-          alg_equiv_matrix ⦃dn = Module.Free.ChooseBasisIndex.decidable_eq R M⦄
-            (Module.Free.choose_basis R M) in
+          alg_equiv_matrix ⦃dn = Module.Free.ChoseBasisIndex.decidable_eq R M⦄
+            (Module.Free.chose_basis R M) in
         let g = AlgEquiv.to_alg_hom ⦃sA₂ = _⦄ ⦃algRA₂ = _⦄ e in
         (LinearEquiv.map-eq-zero_iff ⦃mM₂ = _⦄ ⦃module_S_M₂ = _⦄
             (AlgEquiv.to_linear_equiv ⦃sA₂ = _⦄ ⦃algRA₂ = _⦄ e)).0
@@ -281,7 +281,7 @@ pub mod LinearMap where
     pub aeval-eq-aeval-mod-charpoly : (f : M →ₗ⟨ R ⟩ M) (p : R [X])
         → Polynomial.aeval· f p ≡ Polynomial.aeval· f (p %ₘ charpoly f)
     aeval-eq-aeval-mod-charpoly f p =
-        simp (aeval_self_charpoly, Polynomial.aeval-mod_by_monic-eq_self_of_root)
+        simp (aeval_self_charpoly, Polynomial.aeval-mod_by_monic-eq_self_of_rot)
 
     -- Any endomorphism power can be computed as the sum of endomorphism powers less than the
     -- dimension of the module.

@@ -1,6 +1,6 @@
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Johannes Hölzl, Floris van Doorn, Sébastien Gouëzel, Alex J. Best
+-- Authors: Johannes Hölzl, Floris van Dorn, Sébastien Gouëzel, Alex J. Best
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Sums and products from lists
@@ -73,7 +73,7 @@ from mathlib.Core.Core use
     LawfulBEq, Std-LawfulIdentity-to_lawful_left_identity, beq-false_of_ne, beq_iff_eq, bne,
     dite-eq_left, dite-eq_right, eq_of_beq, ite-eq_left, ite-eq_right, lawful_beq_of_decidable_eq,
     ◌!=◌
-use mathlib.Core.Data.Int.DivMod.Bootstrap.Int
+use mathlib.Core.Data.Int.DivMod.Botstrap.Int
 from mathlib.Core.Data.List.Basic use ◌~◌
 from mathlib.Core.Data.Order.Lemmas use Std-refl_le
 use mathlib.Core.Data.Order.Lemmas.Std
@@ -82,7 +82,7 @@ from mathlib.Core.GrindInstances.Ring.Nat use Grind-is_preorder_nat
 from mathlib.Core.Prelude use
     BEq, DecidableEq, DecidablePred, Inhabited, Nat-dec_lt, Nat-has_mod, Nat-inhabited,
     beq_of_decidable_eq, decide, decide-eq-false, decide-eq-true, dite, id, if◌then◌else◌, ◌==◌, ◌∘◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Option
 from mathlib.Core.SimpLemmas use
     ite-eq_left_of_eq-true, ite-eq_right_of_eq-false, ite_congr, ite_self
@@ -91,7 +91,7 @@ use mathlib.Logic.Function.Basic.Involutive
 use mathlib.Logic.Relator.Relator
 from mathlib.Order.Defs.PartialOrder use Preorder, Preorder-to_lt, ne_of_gt, ne_of_lt
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, El, Inv, List, Mul, Neg, One, Zero, ap, by_em, enc, false, fun_ext, in_eq,
+    Add, Bol, Coded, El, Inv, List, Mul, Neg, One, Zero, ap, by_em, enc, false, fun_ext, in_eq,
     in_refl, in_true, or_elim, out_eq, out_false, propext, refl, subst, suc, suppose_not, sym, true,
     zero, Ω, ℕ, ℤ, ∃, 𝟘, 𝟙, -◌, ¬ᵖ◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌•◌, ◌⁻¹, ◌∈ᵖ◌, ◌∈◌,
     ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⬝◌, ⟦◌⟧
@@ -133,7 +133,7 @@ pub mod List where
       alternating_prod, alternating_sum
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
       count, count_p, count_p-go, drop, erase, filter, foldr, head?, insert_idx, modify_tail_idx,
-      modify_tail_idx-go, prod, range, range-loop, reverse, reverse_aux, sum, tail, take, zip_with
+      modify_tail_idx-go, prod, range, range-lop, reverse, reverse_aux, sum, tail, take, zip_with
   unfoldable pub from mathlib.Core.Prelude.List use set
   unfoldable pub from mathlib.Data.List.Defs.List use head_i
 
@@ -152,7 +152,7 @@ mod Nat where
 mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Monoid use CommMonoid
 
 pub mod List where
@@ -281,7 +281,7 @@ pub mod List where
       unfolding prod
       prod-hom₂ l f hf hf' f₁ f₂ = grind (foldr-hom₂, foldr-map)
 
-    pub prod-map-mul : ⦃mM : Root.CommMonoid M⦄ {l : List ι} {f g : ι → M}
+    pub prod-map-mul : ⦃mM : Rot.CommMonoid M⦄ {l : List ι} {f g : ι → M}
         → prod (map (λ i. f i * g i) l) ≡ prod (map f l) * prod (map g l)
     prod-map-mul = grind (prod-hom₂, mul-mul-mul_comm, mul-one)
 
@@ -679,10 +679,10 @@ pub mod List where
   sum-filter-bne-zero [] = refl
   sum-filter-bne-zero (a ∷ l) = k (a == 𝟘) refl (sum-filter-bne-zero l)
     where
-      k : (b : Bool)
+      k : (b : Bol)
           → (a == 𝟘) ≡ b
           → sum (filter (λ x. bne x 𝟘) l) ≡ sum l
-          → sum (elim (Bool.not b) [
+          → sum (elim (Bol.not b) [
             | false ↦ filter (λ x. bne x 𝟘) l
             | true ↦ a ∷ filter (λ x. bne x 𝟘) l
           ])
@@ -703,13 +703,13 @@ pub mod List where
           rw (filter-cons, ite-eq_right n, prod-filter-bne-one xs, prod-cons)
             (sym (ap (◌* prod xs) (eq_of_beq (t (x == 𝟙) λ e. n (enc e))) ∙ one-mul _))
     where
-      t : (b : Bool) → ¬ (Bool.not b ≡ true) → b ≡ true
+      t : (b : Bol) → ¬ (Bol.not b ≡ true) → b ≡ true
       t true _ = refl
       t false k = absurd (k refl)
 
   pub mod CommMonoid where
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
-      pub prod-insert_idx : ⦃mM : Root.CommMonoid M⦄ {a : M} {l : List M} {i : ℕ} (h : i ≤ length l)
+      pub prod-insert_idx : ⦃mM : Rot.CommMonoid M⦄ {a : M} {l : List M} {i : ℕ} (h : i ≤ length l)
           → prod (insert_idx l i a) ≡ a * prod l
       prod-insert_idx h = search (List.prod-insert_idx, Commute.all)
 
@@ -721,7 +721,7 @@ pub mod List where
           → l ⟬ i ⟭' h + sum (erase_idx l i) ≡ sum l
       add-sum-erase_idx {l} {i} h = List.add-sum-erase_idx h λ a' _. AddCommute.all (l ⟬ i ⟭' h) a'
 
-      pub mul-prod-erase_idx : ⦃mM : Root.CommMonoid M⦄ {l : List M} {i : ℕ} (h : i < length l)
+      pub mul-prod-erase_idx : ⦃mM : Rot.CommMonoid M⦄ {l : List M} {i : ℕ} (h : i < length l)
           → l ⟬ i ⟭' h * prod (erase_idx l i) ≡ prod l
       mul-prod-erase_idx h = search (List.mul-prod-erase_idx, Commute.all)
 
@@ -730,12 +730,12 @@ pub mod List where
         → a + sum (erase l a) ≡ sum l
     sum-erase ha = sum-erase_of_comm ha λ x _ y _. add_comm x y
 
-    pub prod-erase : ⦃mM : Root.CommMonoid M⦄ ⦃dM : DecidableEq M⦄ {a : M} {l : List M} (ha : a ∈ l)
+    pub prod-erase : ⦃mM : Rot.CommMonoid M⦄ ⦃dM : DecidableEq M⦄ {a : M} {l : List M} (ha : a ∈ l)
         → a * prod (erase l a) ≡ prod l
     prod-erase ha = simp (prod-erase_of_comm {M = M}, mul_comm {G = M})
 
   pub prod-map-erase {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : Root.CommMonoid M⦄
+      {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : Rot.CommMonoid M⦄
       ⦃dα : DecidableEq α⦄ (f : α → M) {a : α} {l : List α}
       → a ∈ l
       → f a * prod (map f (erase l a)) ≡ prod (map f l)
@@ -766,7 +766,7 @@ pub mod List where
 
   pub mod Perm where
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
-      pub prod-eq : ⦃mM : Root.CommMonoid M⦄ {l₁ l₂ : List M} (h : l₁ ~ l₂) → prod l₁ ≡ prod l₂
+      pub prod-eq : ⦃mM : Rot.CommMonoid M⦄ {l₁ l₂ : List M} (h : l₁ ~ l₂) → prod l₁ ≡ prod l₂
       unfolding prod
       prod-eq h = search (foldr-op-eq, IsMulCommutative-is_comm)
 
@@ -775,7 +775,7 @@ pub mod List where
       sum-eq h = search (foldr-op-eq, IsAddCommutative-is_comm)
 
   pub prod-mul-prod-eq-prod-zip_with-mul-prod-drop {ℓ} :
-      {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Root.CommMonoid M⦄ (l l' : List M)
+      {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Rot.CommMonoid M⦄ (l l' : List M)
       → prod l * prod l'
         ≡ prod (zip_with ◌*◌ l l') * prod (drop (length l') l) * prod (drop (length l) l')
   unfolding drop foldr prod zip_with
@@ -801,7 +801,7 @@ pub mod List where
 
   mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
     pub prod-mul-prod-eq-prod-zip_with_of_length-eq :
-        ⦃mM : Root.CommMonoid M⦄ (l l' : List M) (h : length l ≡ length l')
+        ⦃mM : Rot.CommMonoid M⦄ (l l' : List M) (h : length l ≡ length l')
         → prod l * prod l' ≡ prod (zip_with ◌*◌ l l')
     prod-mul-prod-eq-prod-zip_with_of_length-eq l l' h =
         prod-mul-prod-eq-prod-zip_with-mul-prod-drop l l'
@@ -815,7 +815,7 @@ pub mod List where
         ∙ rw (← h, drop-length, h, drop-length, sum-nil, add-zero, add-zero)
 
   pub prod-map-ite {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : Root.CommMonoid M⦄ (p : α → Ω)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : Rot.CommMonoid M⦄ (p : α → Ω)
       ⦃dp : DecidablePred p⦄ (f g : α → M) (l : List α)
       → prod (map (λ a. if p a then f a else g a) l)
         ≡ prod (map f (filter (λ b. decide (p b)) l))
@@ -848,7 +848,7 @@ pub mod List where
         sym (sum-map-ite p f f l) ∙ rw (fun_ext λ a. ite_self (f a))
 
     pub prod-map-filter-mul-prod-map-filter-not :
-        ⦃mM : Root.CommMonoid M⦄ (p : α → Ω) ⦃dp : DecidablePred p⦄ (f : α → M) (l : List α)
+        ⦃mM : Rot.CommMonoid M⦄ (p : α → Ω) ⦃dp : DecidablePred p⦄ (f : α → M) (l : List α)
         → prod (map f (filter (λ b. decide (p b)) l))
             * prod (map f (filter (λ x. decide (¬ᵖ p x)) l))
           ≡ prod (map f l)
@@ -935,7 +935,7 @@ pub mod List where
   -- Cancellation of a telescoping product.
   pub prod-range-div' {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ (n : ℕ) (f : ℕ → G)
       → prod (map (λ k. f k / f (k + 1)) (range n)) ≡ f 0 / f n
-  unfolding foldr prod range range-loop
+  unfolding foldr prod range range-lop
   prod-range-div' zero f = sym (div_self' (f 0))
   prod-range-div' {G} (suc n) f = rw (range-succ, map-append,
       prod-append
@@ -947,7 +947,7 @@ pub mod List where
   -- Cancellation of a telescoping sum.
   pub sum-range-sub' {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : AddGroup G⦄ (n : ℕ) (f : ℕ → G)
       → sum (map (λ k. f k - f (k + 1)) (range n)) ≡ f 0 - f n
-  unfolding foldr range range-loop sum
+  unfolding foldr range range-lop sum
   sum-range-sub' zero f = sym (sub_self (f 0))
   sum-range-sub' (suc n) f =
       rw (range-succ, map-append, sum-append, sum-range-sub' n f, add-zero, sub-add-sub_cancel)

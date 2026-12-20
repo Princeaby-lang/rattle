@@ -26,7 +26,7 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleMemory.Memory use ThreadId
@@ -40,7 +40,7 @@ from X86.Base.Bits use ofNat, toNat
 from X86.Base.Prelude use compareNat, ◌≤ᵇ◌
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, ◌#◌, ◌==◌
-from X86.Proofs.Basics use and_left
+from X86.Profs.Basics use and_left
 from X86.State.Regs use rax, rdi, rsi
 use X86.Std.BitVec
 use X86.Std.List
@@ -56,7 +56,7 @@ from X86User.Linux.Mm.Pages use
     MmState-sealedIn, MmState-surelyUnmapped, State-clip, State-spacePages, onPages, spareVdso,
     unmap
 from X86User.Linux.Mm.Placement use
-    AllocRequest-barred, AllocRequest-fits, AllocRequest-inRoom, AllocRequest-outcome,
+    AllocRequest-barred, AllocRequest-fits, AllocRequest-inRom, AllocRequest-outcome,
     AllocRequest-place, AllocRequest-sparesGap
 from X86User.Linux.Mm.Remapping use endBeforeUnmapping, remapping
 from X86User.Linux.Monad use drain, getMm, negErrno, returnZero, syscallArgs, void
@@ -64,9 +64,9 @@ from X86User.Linux.State use AllocRequest, MmState, PageRange, Scope-alone, Stat
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq, ◌>>◌
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -81,7 +81,7 @@ no_common_page a b apart = grind_qf only (apart (max a.first b.first))
 abbrev error_given : (usual : ℕ) (others : List ℕ) → Option ℕ → ℕ
 error_given usual others code = Option.getD (Option.filter (List.contains others) code) usual
 
-holds_at_first : (first count : ℕ) (test : ℕ → Bool)
+holds_at_first : (first count : ℕ) (test : ℕ → Bol)
     → 0 < count
     → List.all (List.range' first count) test ≡ true
     → test first ≡ true
@@ -89,7 +89,7 @@ holds_at_first _ zero _ never _ = absurd omega
 holds_at_first _ (suc _) _ _ holds = and_left _ _ holds
 
 is_zero : from_bits i64 (toNat (0 # 64)) ≡ pos 0
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_zero = refl
 
 mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 0 < toNat size) where
@@ -143,7 +143,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
 
   mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
       (cause : SyscallArgs) where
-    abbrev at_phase : Phase → (is_drained : Bool) → Stay setup
+    abbrev at_phase : Phase → (is_drained : Bol) → Stay setup
     at_phase phase is_drained =
         record (entering setup id (in_kernel registers (unmaps region) phase)) {
           local.is_drained = is_drained;
@@ -152,7 +152,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
     abbrev Gives : U64 → Stay setup → Type 0
     Gives = HasResult slot registers (unmaps region)
 
-    mod _ (is_drained : Bool) {now : Scene setup}
+    mod _ (is_drained : Bol) {now : Scene setup}
         (sees : Sees slot (at_phase entered is_drained).local now) where
       is_in_reach : (address : ℕ)
           → in_range (whole_pages region) address ≡ true
@@ -243,7 +243,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
                 (omega, omega, omega, omega, omega)),
             gives slot id registers (unmaps region) true word _ refl refl)
 
-      drops_pages : {growth : Growth} (within : ℕ → Bool)
+      drops_pages : {growth : Growth} (within : ℕ → Bol)
           → ((address : ℕ) → within address ≡ PageRange.contains part (address / 4096))
           → ((address : ℕ)
               → within address ≡ true
@@ -326,7 +326,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
             (allocateAt (allocator_of setup) (λ _. wanted) (unmap part))
             (at_phase entered true)
     unfolding allocateAt AllocRequest-sparesGap AllocRequest-outcome AllocRequest-place
-        AllocRequest-fits AllocRequest-inRoom AllocRequest-barred
+        AllocRequest-fits AllocRequest-inRom AllocRequest-barred
     asks_allocator _ _ =
         wp_allocate nowhere none (λ _. wanted) (λ _. unmap part)
           λ now sees. elim [
@@ -416,7 +416,7 @@ pub provides_munmap : (setup : Setup) → Provides setup Sysno.munmap
 unfolding doSyscall syscallArgs
 provides_munmap setup slot id registers context service is_context is_number is_service _ =
     let value = register registers in
-    let number : value rax ≡ 11 = is_number ∙ unfold x86_user-specs-Proofs-Unfold-all in refl in
+    let number : value rax ≡ 11 = is_number ∙ unfold x86_user-specs-Profs-Unfold-all in refl in
     let (fit, same) =
       only_if_found (eqb (value rdi % 4096) 0 && ltb 0 (value rsi))
         (unmaps (range (value rdi) (value rsi)))

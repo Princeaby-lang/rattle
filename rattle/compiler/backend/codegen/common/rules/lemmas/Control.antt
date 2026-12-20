@@ -26,7 +26,7 @@ from Rattle.o3_tracking.specs.Statements use
 from Rattle.o3_tracking.specs.Tracks use Tracks
 from Rattle.object.types use symbol-Symbol as Symbol
 from Rattle.x64_refinement.specs.Internal.Statement use trap_for
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Denotation use Flow, after_block, exiting, run_arms, run_body
 from RattleDenotation.Expressions use read
 use RattleDenotation.Operations
@@ -34,10 +34,10 @@ from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleMachine.Thread use at_node
 from RattleTrees.Node use fault, op
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, node-bind, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -67,7 +67,7 @@ mod _ {it : Run} {scope : Scope} {targets : List ℕ} {left : Flow → Loans} wh
           as_tree (node-bind (op (inl (Operations.abort kind)) absurd) rest) (record {
             goes = λ is_running. Tracks.by_stopping λ _ bytes (regs, same, _). rw same (
                 by_aborting (this it) kind settled.is_laid_out is_abort (rw has_none refl)
-                  (is_running ∙ ap (λ n. at_node n it.call.site.callers) (root-node stops)));
+                  (is_running ∙ ap (λ n. at_node n it.call.site.callers) (rot-node stops)));
           }));
   }
 
@@ -82,9 +82,9 @@ mod _ {it : Run} {scope : Scope} {targets : List ℕ} {left : Flow → Loans} wh
 
   pub cond_rule :
       (condition : Mir.Operand) (on_true on_false : Mir.Body) {from first second to : Code}
-      → ((known : Known) (now : MirState) (flag : Bool)
+      → ((known : Known) (now : MirState) (flag : Bol)
           → IsSettled it scope known now
-          → bind (read it.context known.locals condition) as_bool ≡ some flag
+          → bind (read it.context known.locals condition) as_bol ≡ some flag
           → Steps it now from (cond flag first second) (Shows it known now) (Shows it known now))
       → Passes it scope targets left (run_body it.context (types it) on_true) first to
       → Passes it scope targets left (run_body it.context (types it) on_false) second to
@@ -131,16 +131,16 @@ mod _ (it : Run) (scope : Scope) (targets : List ℕ) (left : Flow → Loans) (b
       (run_body it.context (types it) body)
       top bottom)
     (jumps_back : bottom ≡ jump_to start) where
-  pub passes_from_top : Passes it scope targets left (run_reserved it (Mir.loop body)) top to
+  pub passes_from_top : Passes it scope targets left (run_reserved it (Mir.lop body)) top to
   passes_from_top =
       Reading.passes_from_top (reader_of it) scope targets left body start top bottom to
         (lands it scope start top is_top) is_body
         λ known now. lands it scope start top is_top bottom known now jumps_back
 
-  pub loop_passes : {from : Code}
+  pub lop_passes : {from : Code}
       → from ≡ jump_to start
-      → Passes it scope targets left (run_reserved it (Mir.loop body)) from to
-  loop_passes enters = record {
+      → Passes it scope targets left (run_reserved it (Mir.lop body)) from to
+  lop_passes enters = record {
     runs = λ points rest known now settled continues.
         as_code enters
           (by_jump start is_top (passes_from_top.runs points rest known now settled continues));
@@ -155,7 +155,7 @@ mod _ (it : Run) (scope : Scope) (targets : List ℕ) (body : Mir.Body) (start :
   same_loans (exiting (suc _) _) _ listed = listed
   same_loans _ _ listed = listed
 
-  pub loop_from_top : DoesStatement it scope targets (Mir.loop body) top to
-  loop_from_top =
+  pub lop_from_top : DoesStatement it scope targets (Mir.lop body) top to
+  lop_from_top =
       passes_from_top it scope targets _ body start top bottom to is_top
         (leaving_fewer _ (λ flow _ _ _. same_loans flow) is_body) goes_back

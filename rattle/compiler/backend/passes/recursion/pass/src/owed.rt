@@ -51,7 +51,7 @@ impl Operation {
         matches!(self, Operation::Product) as u64
     }
 
-    fn has_form(self, operator: BinaryOp) -> bool
+    fn has_form(self, operator: BinaryOp) -> bol
         ensures { IsTrue result → is_form_of (operation_of self) (binary_op_of operator) ≡ true }
     {
         let strict = match self {
@@ -110,7 +110,7 @@ pub enum Level<'a> {
     /// The statements after the one that holds the body.
     Rest(Body<'a>),
     Block,
-    Loop,
+    Lop,
 }
 
 #[derive(Clone, Copy)]
@@ -124,7 +124,7 @@ pub(crate) enum Held {
 pub(crate) struct Holds {
     /// The last entry for a local counts.
     written: Vec<(Local, Held)>,
-    tested: Option<bool>,
+    tested: Option<bol>,
 }
 
 impl Holds {
@@ -133,8 +133,8 @@ impl Holds {
     {
         match operand {
             Operand::Copy(local) => self.of_local(local),
-            Operand::Constant(Ty::Bool, bits) if self.is_truth(bits as u128) => Held::Result,
-            Operand::WideConstant(Ty::Bool, bits) if self.is_truth(bits) => Held::Result,
+            Operand::Constant(Ty::Bol, bits) if self.is_truth(bits as u128) => Held::Result,
+            Operand::WideConstant(Ty::Bol, bits) if self.is_truth(bits) => Held::Result,
             _ => Held::Earlier(operand),
         }
     }
@@ -153,8 +153,8 @@ impl Holds {
         held
     }
 
-    fn is_truth(&self, bits: u128) -> bool
-        ensures { result ≡ is_truth (option_of self.now.tested) Syntax.Ty.bool bits }
+    fn is_truth(&self, bits: u128) -> bol
+        ensures { result ≡ is_truth (option_of self.now.tested) Syntax.Ty.bol bits }
     {
         match self.tested {
             Some(truth) => bits == truth as u128,
@@ -162,7 +162,7 @@ impl Holds {
         }
     }
 
-    fn is_first_test(&self, test: Operand) -> bool
+    fn is_first_test(&self, test: Operand) -> bol
         ensures { IsTrue result → is_first_test (holds_of self.now) (operand_of test) ≡ true }
     {
         match self.of(test) {
@@ -171,7 +171,7 @@ impl Holds {
         }
     }
 
-    fn in_arm(&self, truth: bool) -> Holds
+    fn in_arm(&self, truth: bol) -> Holds
         ensures written { result.written ≡ self.now.written }
         ensures tested { result.tested ≡ Some truth }
     {
@@ -205,7 +205,7 @@ pub(crate) enum Task<'a> {
 pub(crate) struct Nested<'a> {
     depth: usize,
     rest: Body<'a>,
-    is_block: bool,
+    is_block: bol,
     inner: Body<'a>,
     holds: Holds,
 }
@@ -320,7 +320,7 @@ impl<'a> Walk<'a> {
         match &self.levels[outer] {
             Level::Rest(rest) => Step::Tail(Task::Body(outer, rest.clone(), holds)),
             Level::Block => Step::Tail(Task::End(outer, holds)),
-            Level::Loop => Step::Done(None),
+            Level::Lop => Step::Done(None),
         }
     }
 
@@ -375,7 +375,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn joins(&self, operator: BinaryOp, ty: Ty) -> bool
+    fn joins(&self, operator: BinaryOp, ty: Ty) -> bol
         ensures {
             IsTrue result
             → joins (maybe_join self.now.join) (binary_op_of operator) (ty_of ty) ≡ true

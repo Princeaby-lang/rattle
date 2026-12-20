@@ -17,7 +17,7 @@ use crate::context::Context;
 use crate::context::questions::{Next, Question, Waiting};
 use crate::derived::clones_by_copy;
 use crate::writer::dyn_calls::{as_dyn_call, number_pointer};
-use crate::writer::{Root, Writing};
+use crate::writer::{Rot, Writing};
 use crate::{Error, Flaw};
 use base::{ItemId, SmallVec};
 use stack::Step;
@@ -80,7 +80,7 @@ pub(super) fn write_witness(cx: &mut Context<'_>, writing: Writing, witness: Ty)
     }
 }
 
-fn is_aggregate(head: Head) -> bool {
+fn is_aggregate(head: Head) -> bol {
     matches!(head, Head::Tuple | Head::Array | Head::MaybeUninit)
 }
 
@@ -88,9 +88,9 @@ fn is_aggregate(head: Head) -> bool {
 /// builds that from its parts, so this item has to as well, even where the aggregate is `Copy`.
 ///
 /// The witnesses of a returned `impl Trait` always go by parts, and the types in them have to be the
-/// body's. So there a future's or a hidden type's own witnesses count too, and those of a closure.
+/// body's. So there a future's or a hidden type's own witnesses count to, and those of a closure.
 #[inline(never)]
-pub(super) fn holds_witness_by_parts(cx: &mut Context<'_>, of: LangItem) -> bool
+pub(super) fn holds_witness_by_parts(cx: &mut Context<'_>, of: LangItem) -> bol
     ensures typed { Extends cx.old.types cx.new.types }
 {
     let found = if of == LangItem::Drop {
@@ -132,9 +132,9 @@ fn has_witness_by_parts(
     cx: &Context<'_>,
     term: Ty,
     of: LangItem,
-    hides: bool,
+    hides: bol,
     seen: &mut Seen<Ty>,
-) -> bool
+) -> bol
     requires known { HasTy cx.now.types term }
 {
     let mut walk = Preorder::new(term);
@@ -149,7 +149,7 @@ fn has_witness_by_parts(
     false
 }
 
-fn is_witness_by_parts(cx: &Context<'_>, term: Ty, of: LangItem, hides: bool) -> bool
+fn is_witness_by_parts(cx: &Context<'_>, term: Ty, of: LangItem, hides: bol) -> bol
     requires known { HasTy cx.now.types term }
 {
     match (cx.types.head(term), cx.types.children(term).first()) {
@@ -202,7 +202,7 @@ pub(crate) fn clone_by_copying(
 
 /// Whether a witness and those that it is given are all core's, or derived as copies. A closure's
 /// depends on its captures, so it doesn't count.
-fn is_plain_clone(cx: &Context<'_>, whole: Ty) -> bool
+fn is_plain_clone(cx: &Context<'_>, whole: Ty) -> bol
     requires known { HasTy cx.now.types whole }
 {
     let (mut walk, mut seen) = (Preorder::new(whole), Seen::new());
@@ -238,7 +238,7 @@ fn is_plain_clone(cx: &Context<'_>, whole: Ty) -> bool
 }
 
 /// Whether a witness of `Clone` would copy a closure or a tuple.
-pub(crate) fn copies_parts(cx: &Context<'_>, witness: Ty) -> bool
+pub(crate) fn copies_parts(cx: &Context<'_>, witness: Ty) -> bol
     requires known { HasTy cx.now.types witness }
 {
     matches!(copied_by(cx, witness), Some(Head::Closure(_) | Head::Tuple))
@@ -275,7 +275,7 @@ pub(super) fn clone_parts(cx: &mut Context<'_>, writing: Writing, witness: Ty) -
     cx.write_plain(writing, witness)
 }
 
-fn is_plainly_cloned(cx: &mut Context<'_>, clone: ItemId, closure: Ty) -> bool
+fn is_plainly_cloned(cx: &mut Context<'_>, clone: ItemId, closure: Ty) -> bol
     requires known { HasTrait cx.old.types clone × HasTy cx.old.types closure }
     ensures typed { Extends cx.old.types cx.new.types }
 {
@@ -321,7 +321,7 @@ pub(super) fn write_future(cx: &mut Context<'_>, writing: Writing, index: u32) -
         Question::CalledShape(Subject::of(&block)),
         futures::future_path(&block).id(),
     );
-    Step::Call(question, Waiting::ImplRoot(writing, block, Head::Named(id)))
+    Step::Call(question, Waiting::ImplRot(writing, block, Head::Named(id)))
 }
 
 /// A closure's witnesses are impls from here on, but for those of markers.
@@ -354,7 +354,7 @@ pub(crate) fn closure_witness(
         let question = Question::CalledShape(Subject::of(&closure));
         return Step::Call(
             question,
-            Waiting::ImplRoot(writing, closure, Head::Impl(id)),
+            Waiting::ImplRot(writing, closure, Head::Impl(id)),
         );
     }
     if !cx.types.trait_of(trait_id).is_marker() {
@@ -362,15 +362,15 @@ pub(crate) fn closure_witness(
         let id = closure.path.id().child(cx.types.item(trait_id).name());
         return Step::Call(
             shape_question(cx, &closure, trait_id),
-            Waiting::ImplRoot(writing, closure, Head::Impl(id)),
+            Waiting::ImplRot(writing, closure, Head::Impl(id)),
         );
     }
 
     let mut parts = SmallVec::from_slice(&[closure.closure]);
     parts.extend_from_slice(&evidence);
-    cx.write_root(
+    cx.write_rot(
         writing,
-        Root {
+        Rot {
             head: Head::BuiltIn(trait_id),
             lifetimes: SmallVec::new(),
             parts,

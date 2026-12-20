@@ -8,12 +8,12 @@
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Ready as Ready_, Stays, Stepped };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
-use crate::branches::copies::has_room;
+use crate::branches::copies::has_rom;
 use crate::branches::heads;
 use crate::mates::kinds::is_float;
 use crate::sink::delay::rows::read_by_row;
@@ -90,7 +90,7 @@ struct Found {
     after: u32,
 }
 
-fn is_read_by(test: Test, id: u32) -> bool {
+fn is_read_by(test: Test, id: u32) -> bol {
     let (lhs, rhs) = match test {
         Test::Int { lhs, rhs, .. } => (lhs, rhs),
         Test::Float { lhs, rhs, .. } => (Operand::Reg { reg: lhs }, Operand::Reg { reg: rhs }),
@@ -101,7 +101,7 @@ fn is_read_by(test: Test, id: u32) -> bool {
 
 /// Walks the rows from `last` back to the first that follows the test's operands.
 fn walk_back(f: &Func, arms: &mut [u8; REGS], first: u32, last: u32, test: Test) -> Found
-    requires { Good f.now × (first ≤ last) × (last < f.now.ninsts) }
+    requires { God f.now × (first ≤ last) × (last < f.now.ninsts) }
     ensures { result.after ≤ last + 1 }
 {
     let mut found = Found {
@@ -151,7 +151,7 @@ fn walk_back(f: &Func, arms: &mut [u8; REGS], first: u32, last: u32, test: Test)
 
 /// Clears the marks of what the rows read.
 fn clear(f: &Func, arms: &mut [u8; REGS], first: u32, last: u32)
-    requires { Good f.now × (last < f.now.ninsts) }
+    requires { God f.now × (last < f.now.ninsts) }
 {
     let mut list = Regs::new();
     for row in first..last + 1 {
@@ -184,7 +184,7 @@ impl Wanted {
 }
 
 /// Whether a row gives `quotient` by dividing `a` by the register `b`.
-fn is_quotient(f: &Func, insts: Run, quotient: Operand, a: Operand, b: Operand) -> bool
+fn is_quotient(f: &Func, insts: Run, quotient: Operand, a: Operand, b: Operand) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     for row in insts.first..insts.first + insts.len {
@@ -197,7 +197,7 @@ fn is_quotient(f: &Func, insts: Run, quotient: Operand, a: Operand, b: Operand) 
     false
 }
 
-fn spares_quotient(f: &Func, insts: Run, test: Test, yes: Operand, no: Operand) -> bool
+fn spares_quotient(f: &Func, insts: Run, test: Test, yes: Operand, no: Operand) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     let Test::Int { cond, lhs, rhs, .. } = test else {
@@ -213,7 +213,7 @@ fn spares_quotient(f: &Func, insts: Run, test: Test, yes: Operand, no: Operand) 
 }
 
 /// Whether a float is picked by the sign of a word.
-fn picks_by_sign(f: &Func, test: Test, yes: Operand) -> bool {
+fn picks_by_sign(f: &Func, test: Test, yes: Operand) -> bol {
     let is_of_sign = matches!(
         test,
         Test::Int {
@@ -227,7 +227,7 @@ fn picks_by_sign(f: &Func, test: Test, yes: Operand) -> bool {
 }
 
 /// Whether a row gives `yes` by doubling the float `no`.
-fn is_doubled(f: &Func, insts: Run, yes: Operand, no: Operand) -> bool
+fn is_doubled(f: &Func, insts: Run, yes: Operand, no: Operand) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     for row in insts.first..insts.first + insts.len {
@@ -261,8 +261,8 @@ const MAX_SCANS: u32 = 16;
 
 /// Whether the tested word counts up, or is a float made whole. The top bit of a hash or a loaded
 /// word may be set as often as not, and a branch on it would be guessed wrong.
-fn is_of_count(f: &Func, test: Test, scans: &mut u32) -> bool
-    requires { Good f.now }
+fn is_of_count(f: &Func, test: Test, scans: &mut u32) -> bol
+    requires { God f.now }
 {
     let Test::Int { lhs: word, .. } = test else {
         return false;
@@ -293,7 +293,7 @@ fn is_of_count(f: &Func, test: Test, scans: &mut u32) -> bool
 
 /// A block is cut only before a line that computes.
 fn first_line(f: &Func, from: u32, end: u32) -> u32
-    requires { Good f.now × (from ≤ end) × (end ≤ f.now.ninsts) }
+    requires { God f.now × (from ≤ end) × (end ≤ f.now.ninsts) }
     ensures { result ≤ end }
 {
     for row in from..end {
@@ -306,8 +306,8 @@ fn first_line(f: &Func, from: u32, end: u32) -> u32
 }
 
 /// Finds the block's last select that is worth a branch.
-fn search_block(f: &Func, t: &mut Tables, b: usize, wanted: Wanted, scans: &mut u32) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+fn search_block(f: &Func, t: &mut Tables, b: usize, wanted: Wanted, scans: &mut u32) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let insts = f.blocks[b].insts;
     if wanted != Wanted::Halved && divisions(f, insts) < LONG_DIVISION {
@@ -347,9 +347,9 @@ fn search_block(f: &Func, t: &mut Tables, b: usize, wanted: Wanted, scans: &mut 
 
 /// Returns how many blocks it found.
 fn search(f: &Func, t: &mut Tables, wanted: Wanted) -> u32
-    requires { Good f.now }
+    requires { God f.now }
 {
-    if !has_room(f) {
+    if !has_rom(f) {
         return 0;
     }
     let (mut found, mut scans) = (0u32, 0);
@@ -364,7 +364,7 @@ fn search(f: &Func, t: &mut Tables, wanted: Wanted) -> u32
 /// Each block among the first `count` that was cut branches to the lines and to a copy of them.
 fn add_tests(f: &Func, out: &mut Func, origins: &mut [Origin], t: &Tables, count: usize)
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (length origins.old ≡ BLOCKS)
@@ -375,7 +375,7 @@ fn add_tests(f: &Func, out: &mut Func, origins: &mut [Origin], t: &Tables, count
     for b in 0..count {
         let end = f.blocks[b].term;
         if let (Some(test), Term::Jump { to }) = (t.tests[b], end) {
-            if !has_room(out) || to.id as usize >= f.nblocks {
+            if !has_rom(out) || to.id as usize >= f.nblocks {
                 return;
             }
             let no = Label {
@@ -387,7 +387,7 @@ fn add_tests(f: &Func, out: &mut Func, origins: &mut [Origin], t: &Tables, count
     }
 }
 
-fn cut(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn cut(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
@@ -426,15 +426,15 @@ pub fn part(f: &mut Func, spare: &mut Func, s: &mut Scratch, wanted: Wanted) -> 
     found
 }
 
-fn finds_heads(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now }
+fn finds_heads(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now }
     ensures { Stays s.old s.new }
 {
-    has_room(f) && heads::search(f, &s.analyses, &mut s.costly.cuts)
+    has_rom(f) && heads::search(f, &s.analyses, &mut s.costly.cuts)
 }
 
 /// Cuts the joins that `heads` finds. Returns whether it found one.
-pub fn cut_heads(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn cut_heads(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {

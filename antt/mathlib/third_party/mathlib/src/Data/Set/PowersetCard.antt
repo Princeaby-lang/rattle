@@ -12,7 +12,7 @@
 --   the analogous structure for subsets of given cardinality of a given `Finset`, as a `Finset`.
 --
 -- * `Set.powerset_card-card` proves that the `Nat.card`-cardinality of this set is equal to
---   `Nat.choose (Nat.card α) n`.
+--   `Nat.chose (Nat.card α) n`.
 
 from mathlib.Algebra.Arithmetic.NatCast use ℕ↑
 from mathlib.Algebra.Group.Semigroup use add_comm
@@ -75,7 +75,7 @@ mod Finite where
   pub from mathlib.Data.Fintype.EquivFin.Finite use of_fintype
   pub from mathlib.SetTheory.Cardinal.NatCard.Finite use one-lt-card_iff_Nontrivial
 mod Finset where
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use mem-compl, subset-compl_iff_Disjoint_right
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use mem-compl, subset-compl_iff_Disjoint_right
   pub from mathlib.Data.Finset.Card.Finset use
       card-disj_union, card-eq-one, card-eq-zero, card-map, card-singleton, exists_subset-card-eq,
       one-le-card, one-lt-card_iff_Nontrivial, subset_iff_eq_of_card-le
@@ -100,8 +100,8 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use
       le-one_iff_eq-zero-or-eq-one, one-lt_iff_ne-zero-and-ne-one
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-lt, one-le-cast
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-eq-one_iff, choose-eq-zero_iff, choose-zero-succ, choose_self
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-eq-one_iff, chose-eq-zero_iff, chose-zero-succ, chose_self
   pub from mathlib.Data.Set.Card.Nat use card-coe-Set-eq
   pub from mathlib.SetTheory.Cardinal.Finite.Nat use
       Finite-of_card-ne-zero, card, card-eq-Fintype-card, card-eq-zero_of_Infinite, card_unique
@@ -123,7 +123,7 @@ pub mod Set where
   pub from mathlib.Data.Set.Operations.Set use
       mem-image, mem-image_of_mem, mem-of_pred-eq, mem-range, range
   pub from mathlib.Data.Set.Subsingleton.Set use Nontrivial, nontrivial-coe-sort
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use subset-compl-singleton_iff
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use subset-compl-singleton_iff
   unfoldable pub from mathlib.Basic.Finite.Defs.Set use Finiteᵖ
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
 
@@ -142,7 +142,7 @@ mod Subtype where
   pub from mathlib.Data.Fintype.EquivFin.Subtype use finite
   pub from mathlib.Data.Subtype.Subtype use prop
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Nonempty
   pub from mathlib.Prelude.Basic use Finite, Nontrivial
 
@@ -198,15 +198,15 @@ pub mod Set where
     powerset_card-mem_iffᵖ {s} = eqv (powerset_card-mem_iff {s = s})
 
   pub powerset_card-Nonempty-iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ {n : ℕ}
-      → Root.Nonempty (↥ (powerset_card α n)) ↔ n ≤ Fintype.card α
+      → Rot.Nonempty (↥ (powerset_card α n)) ↔ n ≤ Fintype.card α
   unfolding Fintype.card
   powerset_card-Nonempty-iff {n} =
       (λ hn.
-          Root.Nonempty.cases_on hn λ s.
+          Rot.Nonempty.cases_on hn λ s.
             let e : ♯ s.0 ≡ n = powerset_card-mem_iff.0 s.1 in rw e at (Finset.card-le-univ s.0),
         λ h.
           obtain (Finset.exists_subset-card-eq h)
-            λ t ht. Root.Nonempty.intro (t, powerset_card-mem_iff.1 ht.1))
+            λ t ht. Rot.Nonempty.intro (t, powerset_card-mem_iff.1 ht.1))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     mod _ {n : ℕ} {s : ↥ (powerset_card α n)} where
@@ -305,10 +305,10 @@ pub mod Set where
   unfolding Set powerset_card ◌∈ᵖ◌
   powerset_card-of_singleton =
       Equiv.mk (λ a. (｛ a ｝ᶠ, in_eq (Finset.card-singleton a)))
-        (λ s. Exists.choose (enc ((Finset.card-eq-one {s = s.0}).0 (dec s.1))))
-        (in_all λ a. in_eq (sym (Finset.singleton_inj.0 (out_eq (Exists.choose_spec (enc
+        (λ s. Exists.chose (enc ((Finset.card-eq-one {s = s.0}).0 (dec s.1))))
+        (in_all λ a. in_eq (sym (Finset.singleton_inj.0 (out_eq (Exists.chose_spec (enc
             ((Finset.card-eq-one {s = ｛ a ｝ᶠ}).0 (Finset.card-singleton a))))))))
-        (in_all λ s. in_eq (Subtype.ext (sym (out_eq (Exists.choose_spec (enc
+        (in_all λ s. in_eq (Subtype.ext (sym (out_eq (Exists.chose_spec (enc
             ((Finset.card-eq-one {s = s.0}).0 (dec s.1))))))))
 
   mod _ {ℓ} (n : ℕ) (β : Type ℓ) ⦃cβ : Coded β⦄ (f : Fin n ↪ β) where
@@ -422,11 +422,11 @@ pub mod Set where
         (FinsetCoe.fintype (Finset.powerset_card n Finset.univ))
 
   instance pub powerset_card-finite_elem_finset {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ (n : ℕ) ⦃finα : Root.Finite α⦄
-      → Root.Finite (↥ (powerset_card α n))
+      (α : Type ℓ) ⦃cα : Coded α⦄ (n : ℕ) ⦃finα : Rot.Finite α⦄
+      → Rot.Finite (↥ (powerset_card α n))
   powerset_card-finite_elem_finset α n =
       Subtype.finite
-        ⦃finα = Root.Finite.of_fintype (Finset α)
+        ⦃finα = Rot.Finite.of_fintype (Finset α)
           ⦃ftα = Finset.fintype ⦃ftα = Fintype.of_finite α⦄⦄⦄
 
   pub powerset_card-exist_mem-powerset_card_of_inf {ℓ} :
@@ -445,7 +445,7 @@ pub mod Set where
       let this : ⋃₀ (⟦◌⟧ '' powerset_card α n) ≡ univ = s_union-eq-univ_iff.1 λ a.
         obtain (powerset_card-exist_mem-powerset_card_of_inf α n (Nat.pos_of_NeZero n) a)
           λ s (s_mem, mem_s). ∣ (⟦ s ⟧, (mem-image_of_mem ⟦◌⟧ s_mem, Finset.mem-coe.1 mem_s)) ∣₁ in
-      Root.Finite.false (
+      Rot.Finite.false (
         (Set.Finite.univ_iff {α = α}).0 (
           rw (← this) (
             Set.Finite.s_union (Set.Finite.image ⟦◌⟧ (enc finite)) λ _ a.
@@ -453,7 +453,7 @@ pub mod Set where
                 λ w (_, right). rw (← right) (Finset.Finite-to_set w))))
 
   pub powerset_card-card {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ (n : ℕ)
-      → Nat.card (↥ (powerset_card α n)) ≡ Nat.choose (Nat.card α) n
+      → Nat.card (↥ (powerset_card α n)) ≡ Nat.chose (Nat.card α) n
   unfolding powerset_card ◌∈ᵖ◌
   powerset_card-card α n = elim (fintype_or_infinite α) [
     | PSum.inl f ↦ unfold Set in fin ⦃f = f⦄
@@ -461,25 +461,25 @@ pub mod Set where
   ]
     where
       fin : ⦃f : Fintype α⦄
-          → Nat.card (Subtype λ (s : Finset α). ♯ s ≡ᵖ n) ≡ Nat.choose (Nat.card α) n
+          → Nat.card (Subtype λ (s : Finset α). ♯ s ≡ᵖ n) ≡ Nat.chose (Nat.card α) n
       fin = rw (Nat.card-eq-Fintype-card, Fintype.card-Finset-len n, Nat.card-eq-Fintype-card)
 
       z0 : Nat.card (Subtype λ (s : Finset α). ♯ s ≡ᵖ 0) ≡ 1
       z0 =
-          Nat.card_unique ⦃neα = Root.Nonempty.intro ⟮ ∅ ， in_eq (Finset.card-eq-zero.1 refl) ⟯⦄
+          Nat.card_unique ⦃neα = Rot.Nonempty.intro ⟮ ∅ ， in_eq (Finset.card-eq-zero.1 refl) ⟯⦄
             ⦃ssα = Subsingleton.intro λ x y. in_eq (Subtype.ext
                 (Finset.card-eq-zero.0 (out_eq x.1) ∙ sym (Finset.card-eq-zero.0 (out_eq y.1))))⦄
 
-      inf : ⦃hi : Infinite α⦄ (m : ℕ) → Nat.card (↥ (powerset_card α m)) ≡ Nat.choose (Nat.card α) m
-      inf zero = rw (Nat.card-eq-zero_of_Infinite {α = α}, Nat.choose_self 0) unfold Set in z0
+      inf : ⦃hi : Infinite α⦄ (m : ℕ) → Nat.card (↥ (powerset_card α m)) ≡ Nat.chose (Nat.card α) m
+      inf zero = rw (Nat.card-eq-zero_of_Infinite {α = α}, Nat.chose_self 0) unfold Set in z0
       inf (suc m) =
-          rw (Nat.card-eq-zero_of_Infinite {α = α}, Nat.choose-zero-succ m)
+          rw (Nat.card-eq-zero_of_Infinite {α = α}, Nat.chose-zero-succ m)
             Nat.card-eq-zero_of_Infinite
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- If `0 < n` and `ℕ↑ n < ENat.card α`, then `powerset_card α n` is nontrivial.
     pub powerset_card-nontrivial :
-        {n : ℕ} (h1 : 0 < n) (h2 : ℕ↑ n < ENat.card α) → Root.Nontrivial (↥ (powerset_card α n))
+        {n : ℕ} (h1 : 0 < n) (h2 : ℕ↑ n < ENat.card α) → Rot.Nontrivial (↥ (powerset_card α n))
     powerset_card-nontrivial {n} h1 h2 = elim (fintype_or_infinite α) [
       | PSum.inl f ↦ fin ⦃f = f⦄
       | PSum.inr h ↦
@@ -487,14 +487,14 @@ pub mod Set where
             ⦃infα = powerset_card-infinite α n ⦃infα = dec h⦄ ⦃nzn = NeZero.of_pos h1⦄⦄
     ]
       where
-        fin : ⦃f : Fintype α⦄ → Root.Nontrivial (↥ (powerset_card α n))
+        fin : ⦃f : Fintype α⦄ → Rot.Nontrivial (↥ (powerset_card α n))
         fin =
             let hN : n < Nat.card α = Nat.cast-lt.0 (rw (ENat.card-eq-coe-nat_card α) at h2) in
-            let g : 1 < Nat.choose (Nat.card α) n = suppose_not λ c.
+            let g : 1 < Nat.chose (Nat.card α) n = suppose_not λ c.
               or_elim (Nat.le-one_iff_eq-zero-or-eq-one.0 (not-lt.0 c))
-                (λ e. absurd ((lt_self_iff_false n).0 (lt_trans hN (Nat.choose-eq-zero_iff.0 e))))
+                (λ e. absurd ((lt_self_iff_false n).0 (lt_trans hN (Nat.chose-eq-zero_iff.0 e))))
                 λ e.
-                  or_elim (Nat.choose-eq-one_iff.0 e)
+                  or_elim (Nat.chose-eq-one_iff.0 e)
                     (λ z. absurd ((lt_self_iff_false 0).0 (rw z at h1)))
                     λ z. absurd ((lt_self_iff_false n).0 (rw z at hN)) in
             nontrivial-coe-sort.1 (one-lt-ncard_iff_Nontrivial.0
@@ -502,23 +502,23 @@ pub mod Set where
 
     -- A variant of `powerset_card-nontrivial` that uses `Nat.card`.
     pub powerset_card-nontrivial' :
-        {n : ℕ} (h1 : 0 < n) (h2 : n < Nat.card α) → Root.Nontrivial (↥ (powerset_card α n))
+        {n : ℕ} (h1 : 0 < n) (h2 : n < Nat.card α) → Rot.Nontrivial (↥ (powerset_card α n))
     powerset_card-nontrivial' h1 h2 = powerset_card-nontrivial h1 (
         rw (ENat.card-eq-coe-nat_card α ⦃finα = Nat.Finite-of_card-ne-zero (ne-zero_of_lt h2)⦄)
           (Nat.cast-lt.1 h2))
 
     pub powerset_card-eq-empty_iff :
-        ⦃finα : Root.Finite α⦄ {n : ℕ} → powerset_card α n ≡ ∅ ↔ Nat.card α < n
+        ⦃finα : Rot.Finite α⦄ {n : ℕ} → powerset_card α n ≡ ∅ ↔ Nat.card α < n
     powerset_card-eq-empty_iff =
         Iff.trans (Iff.symm (ncard-eq-zero (to_finite _)))
-          (rw (← Nat.card-coe-Set-eq, powerset_card-card) Nat.choose-eq-zero_iff)
+          (rw (← Nat.card-coe-Set-eq, powerset_card-card) Nat.chose-eq-zero_iff)
 
-    pub powerset_card-Nontrivial-iff : ⦃finα : Root.Finite α⦄ {n : ℕ}
-        → Root.Nontrivial (↥ (powerset_card α n)) ↔ 0 < n × n < Nat.card α
-    powerset_card-Nontrivial-iff {n} = Iff.trans (Iff.symm Root.Finite.one-lt-card_iff_Nontrivial) (
+    pub powerset_card-Nontrivial-iff : ⦃finα : Rot.Finite α⦄ {n : ℕ}
+        → Rot.Nontrivial (↥ (powerset_card α n)) ↔ 0 < n × n < Nat.card α
+    powerset_card-Nontrivial-iff {n} = Iff.trans (Iff.symm Rot.Finite.one-lt-card_iff_Nontrivial) (
         rw (powerset_card-card α n) (
           Iff.trans Nat.one-lt_iff_ne-zero-and-ne-one
-            (grind (Nat.choose-eq-zero_iff, Nat.choose-eq-one_iff, nat_arith))))
+            (grind (Nat.chose-eq-zero_iff, Nat.chose-eq-one_iff, nat_arith))))
 
     -- The bijection between the product of `n : ℕ` and the finsets of `α` of cardinality `n` and
     -- `Finset α`.

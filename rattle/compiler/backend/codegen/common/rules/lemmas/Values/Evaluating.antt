@@ -13,21 +13,21 @@ from Rattle.o3_tracking.specs.Numbers use
 pub from Rattle.o3_tracking.specs.Numbers use IsValid
 from RattleDenotation.Context use Action, Context, concrete, gives, has_type
 from RattleDenotation.Expressions use Locals, cast_by, evaluate, gives_in, read, read_as, with_bits
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use Float, Format
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Floats use FloatTy, as_float, common_type
 from RattleLanguage.Operators use
-    binary_mode, binary_value, bool_binary, cast_value, comparison, float_binary, int_binary,
+    binary_mode, binary_value, bol_binary, cast_value, comparison, float_binary, int_binary,
     mul_add_value, reinterpreted_value, rounded_value, saturated_value, truncated_value, unary_mode,
     unary_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Value, no_provenance
-from RattleTrees.Node use Choice, choose, fault, op, ret
-from std.Bool use Bool, cond, false, true
+from RattleTrees.Node use Choice, chose, fault, op, ret
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
 
@@ -43,7 +43,7 @@ pub record IsWordOf (word : ℕ) (value : Value) : Type 0 where
 
 -- ## No operator gives a pointer or a `()`
 
-abbrev pub is_no_number : Option Value → Bool
+abbrev pub is_no_number : Option Value → Bol
 is_no_number (some (Value.ptr _)) = true
 is_no_number (some Value.unit) = true
 is_no_number _ = false
@@ -58,7 +58,7 @@ plain_after (some it) _ each = each it
 plain_after none _ _ = refl
 
 plain_when :
-    (test : Bool) (result : Option Value) → IsPlain result → IsPlain (cond test result none)
+    (test : Bol) (result : Option Value) → IsPlain result → IsPlain (cond test result none)
 plain_when true _ plain = plain
 plain_when false _ _ = refl
 
@@ -86,8 +86,8 @@ plain_as_floats operator a b = plain_after (as_float a) _ λ x.
 pub plain_binary : (operator : Mir.BinaryOp) (a b : Value) → IsPlain (binary_value operator a b)
 plain_binary operator (Value.int ty a) (Value.int _ b) =
     plain_when _ _ (plain_integers operator ty a b)
-plain_binary operator (Value.bool a) (Value.bool b) =
-    plain_after (bool_binary operator a b) _ λ _. refl
+plain_binary operator (Value.bol a) (Value.bol b) =
+    plain_after (bol_binary operator a b) _ λ _. refl
 plain_binary operator (Value.ptr a) (Value.ptr b) =
     plain_comparison operator (pos a.address) (pos b.address)
 plain_binary Mir.copy_sign a (Value.float _ _) = grind_qf
@@ -125,10 +125,10 @@ plain_has_word _ (Value.any_bytes _ _) never _ = absurd never
 plain_has_word _ (Value.aggregate _ _ _) never _ = absurd never
 plain_has_word _ _ _ _ = refl
 
--- It holds whatever MIR chooses.
+-- It holds whatever MIR choses.
 abbrev OfEachGiven : (Value → Type 0) → Option Action → Type 0
 OfEachGiven Holds (some (ret value)) = Holds value
-OfEachGiven Holds (some (choose arity next)) =
+OfEachGiven Holds (some (chose arity next)) =
     (choice : Choice arity) → UnlessNone Holds (next choice)
 OfEachGiven _ _ = Unit
 
@@ -159,7 +159,7 @@ mod _ (Found Always Wanted : Value → Type 0)
       → CanGive Wanted action
   gives_more none _ _ = tt
   gives_more (some (ret value)) found always = implies value found always
-  gives_more (some (choose _ next)) (choice, found) always =
+  gives_more (some (chose _ next)) (choice, found) always =
       (choice, if_given (next choice) found (always choice))
   gives_more (some fault) never _ = never
   gives_more (some (op _ _)) never _ = never
@@ -170,7 +170,7 @@ pub gives_weaker : (Found Wanted : Value → Type 0)
     → CanGive Wanted action
 gives_weaker _ _ _ none _ = tt
 gives_weaker _ _ implies (some (ret value)) found = implies value found
-gives_weaker Found Wanted implies (some (choose _ next)) (choice, found) =
+gives_weaker Found Wanted implies (some (chose _ next)) (choice, found) =
     (choice, if_given Found Found Wanted (λ value it _. implies value it) (next choice) found found)
 gives_weaker _ _ _ (some fault) never = never
 gives_weaker _ _ _ (some (op _ _)) never = never
@@ -358,7 +358,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
       → has_word value ≡ true
       → (n : ℕ) × IsWordOf n value × ((regs : Regs) → Shown regs → operand regs word ≡ n)
 
-  mod _ (needs : Regs → Bool) (result : Regs → ℕ) where
+  mod _ (needs : Regs → Bol) (result : Regs → ℕ) where
     pub record IsComputed (n : ℕ) (value : Value) : Type 0 where
       pub is_plain : provenance_of value ≡ no_provenance
       pub each : (regs : Regs) → Shown regs → (needs regs ≡ true) × (result regs ≡ n)
@@ -407,7 +407,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
             goes_on value (subst (λ it. has_type context it ty ≡ true) same is_typed)
               (is_read ∙ ap some same))
 
-  computed : (needs : Regs → Bool) (result : Regs → ℕ) (action : Option Action) (has : Bool) (n : ℕ)
+  computed : (needs : Regs → Bol) (result : Regs → ℕ) (action : Option Action) (has : Bol) (n : ℕ)
       → IsAction has n action
       → OfEachGiven (λ it. IsPlain (some it)) action
       → ((regs : Regs) → Shown regs → (needs regs ≡ has) × (result regs ≡ n))
@@ -423,7 +423,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
 
   -- ## One operand
 
-  mod _ (source : Mir.Operand) (word : Word) (reads : ReadsAs source word) (needs : ℕ → Bool)
+  mod _ (source : Mir.Operand) (word : Word) (reads : ReadsAs source word) (needs : ℕ → Bol)
       (result : ℕ → ℕ) where
     abbrev pub OfOne : Mir.Rvalue → Type 0
     OfOne = Evaluates (λ regs. needs (operand regs word)) λ regs. result (operand regs word)
@@ -463,7 +463,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
 
     pub evaluates_choice : (format : Format)
         → Converts (Mir.Ty.maybe_nan format) some
-        → OfOne (Mir.choose_bits format source)
+        → OfOne (Mir.chose_bits format source)
     evaluates_choice format converts =
         let Goal =
           Computes (λ regs. needs (operand regs word)) λ regs. result (operand regs word) in
@@ -510,7 +510,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
 
   pub evaluates_binary :
       (operator : Mir.BinaryOp) (ty : Mir.Ty) (left right : Mir.Operand) (first second : Word)
-      (needs : ℕ → ℕ → Bool) (result : ℕ → ℕ → ℕ)
+      (needs : ℕ → ℕ → Bol) (result : ℕ → ℕ → ℕ)
       → ReadsAs left first
       → ReadsAs right second
       → ((a b : Value) (x y : ℕ)
@@ -548,7 +548,7 @@ mod _ (context : Context) (locals : Locals) (Shown : Regs → Type 0) where
 
   pub evaluates_mul_add :
       (mode : Mir.Mode) (ty : Mir.Ty) (left right addend : Mir.Operand) (first second third : Word)
-      (needs : ℕ → ℕ → ℕ → Bool) (result : ℕ → ℕ → ℕ → ℕ)
+      (needs : ℕ → ℕ → ℕ → Bol) (result : ℕ → ℕ → ℕ → ℕ)
       → ReadsAs left first × ReadsAs right second × ReadsAs addend third
       → ((a b c : Value) (x y z : ℕ)
           → has_type context a ty ≡ true

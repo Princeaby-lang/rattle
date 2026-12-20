@@ -45,7 +45,7 @@ fn shape(lang: LangItem) -> (Kind, Option<(u8, u8)>) {
         | LangItem::WrappingSub
         | LangItem::OverflowingMul
         | LangItem::LeadingZeros
-        | LangItem::ChooseBits
+        | LangItem::ChoseBits
         | LangItem::FailedOperator
         | LangItem::CheckedSubslice
         | LangItem::Report
@@ -59,11 +59,11 @@ fn shape(lang: LangItem) -> (Kind, Option<(u8, u8)>) {
         LangItem::DropForCopy
         | LangItem::DropForMut
         | LangItem::CloneForCopy
-        | LangItem::LooseByPartialEq
-        | LangItem::LooseByEq
-        | LangItem::LooseByPartialOrd
-        | LangItem::LooseByOrd
-        | LangItem::LooseByHash
+        | LangItem::LoseByPartialEq
+        | LangItem::LoseByEq
+        | LangItem::LoseByPartialOrd
+        | LangItem::LoseByOrd
+        | LangItem::LoseByHash
         | LangItem::CloneForArray
         | LangItem::FnMutForFn
         | LangItem::FnOnceForFnMut
@@ -142,17 +142,17 @@ fn shape(lang: LangItem) -> (Kind, Option<(u8, u8)>) {
         | LangItem::DerefSlice
         | LangItem::DerefSliceMut
         | LangItem::DerefStr
-        | LangItem::LooseEq
-        | LangItem::LooseOrd
-        | LangItem::LooseHash
+        | LangItem::LoseEq
+        | LangItem::LoseOrd
+        | LangItem::LoseHash
         | LangItem::Hash => (Kind::Trait, Some((0, 0))),
         LangItem::DerefUnsized | LangItem::DerefUnsizedMut => (Kind::Trait, Some((1, 0))),
         LangItem::Fn
-        | LangItem::LoosePartialEq
-        | LangItem::LoosePartialOrd
-        | LangItem::LooseBorrow
-        | LangItem::LooseEquivalent
-        | LangItem::LooseComparable
+        | LangItem::LosePartialEq
+        | LangItem::LosePartialOrd
+        | LangItem::LoseBorrow
+        | LangItem::LoseEquivalent
+        | LangItem::LoseComparable
         | LangItem::FnMut
         | LangItem::FnOnce
         | LangItem::DynFnOnce
@@ -196,7 +196,7 @@ pub(super) fn of(item: syntax::Item<'_>) -> Outcome<Option<LangItem>> {
     }
 }
 
-fn has_shape(item: syntax::Item<'_>, lang: LangItem) -> bool {
+fn has_shape(item: syntax::Item<'_>, lang: LangItem) -> bol {
     let (kind, generics) = match item.kind() {
         Written::Trait(it) => (Kind::Trait, it.generics()),
         Written::Enum(it) => (Kind::Enum, it.generics()),
@@ -213,7 +213,7 @@ fn has_shape(item: syntax::Item<'_>, lang: LangItem) -> bool {
     }
 }
 
-fn takes<'a>(generics: List<'a, Generic<'a>>, lifetimes: u8, types: u8) -> bool {
+fn takes<'a>(generics: List<'a, Generic<'a>>, lifetimes: u8, types: u8) -> bol {
     let mut count = 0usize;
     for index in 0..generics.len() {
         let is_expected = match generics.element(index).kind() {

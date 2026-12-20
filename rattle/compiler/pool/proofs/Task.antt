@@ -5,10 +5,10 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Task {𝓁} ⦃this_target : ThisTarget⦄ where
 from Rattle.core.specs.Lemmas.Auto use auto
-use Rattle.pool.crate.needs {𝓁} as needs
-from Rattle.pool.crate.proofs.Lists use item_after, map_pushed, no_more, yielded_none, yielded_some
-from Rattle.pool.specs.Lemmas.Lists use All-unmap, AllZip-map_left
-from RattleLemmas.Proofs.Quantifiers use All-head, All-tail
+use Rattle.pol.crate.needs {𝓁} as needs
+from Rattle.pol.crate.profs.Lists use item_after, map_pushed, no_more, yielded_none, yielded_some
+from Rattle.pol.specs.Lemmas.Lists use All-unmap, AllZip-map_left
+from RattleLemmas.Profs.Quantifiers use All-head, All-tail
 from RattleLemmas.Quantifiers use All, AllZip
 from std.List use [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -101,30 +101,30 @@ task-run_known_aside generics = record {
 
 pub task-make_slots : (generics : _) → needs.task-make_slots-needs generics
 task-make_slots generics = record {
-  loop-task-finite = λ it. grind auto;
-  loop-task-smaller = λ it. grind auto;
-  loop-task-init = λ it. cc only (it.with_capacity-slots.ensures.value, it.into_iter.ensures.value);
+  lop-task-finite = λ it. grind auto;
+  lop-task-smaller = λ it. grind auto;
+  lop-task-init = λ it. cc only (it.with_capacity-slots.ensures.value, it.into_iter.ensures.value);
   new-slot-requires = λ it.
-      let steps : it.loop-task.task-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
+      let steps : it.lop-task.task-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
         yielded_some it.in-Some.is it.next.ensures.value.lower in
-      cc only (steps, it.requires, it.loop-task.invariant, it.len-2.ensures.value,
-        item_after (λ slot. slot.task) it.loop-task.slots it.in-Some.field-0 it.borrow-next.new);
-  loop-task-preserved = λ it.
-      let steps : it.loop-task.task-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
+      cc only (steps, it.requires, it.lop-task.invariant, it.len-2.ensures.value,
+        item_after (λ slot. slot.task) it.lop-task.slots it.in-Some.field-0 it.borrow-next.new);
+  lop-task-preserved = λ it.
+      let steps : it.lop-task.task-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
         yielded_some it.in-Some.is it.next.ensures.value.lower in
-      cc only (steps, it.loop-task.invariant, it.push.ensures.value, it.new-slot.ensures.value,
-        map_pushed (λ slot. slot.task) it.loop-task.slots it.new-slot.result it.borrow-next.new);
+      cc only (steps, it.lop-task.invariant, it.push.ensures.value, it.new-slot.ensures.value,
+        map_pushed (λ slot. slot.task) it.lop-task.slots it.new-slot.result it.borrow-next.new);
   returns = λ it.
-      let ended : it.loop-task.task-iterator ≡ [] =
+      let ended : it.lop-task.task-iterator ≡ [] =
         yielded_none it.in-None.is it.next.ensures.value.lower in
-      cc only (ended, it.loop-task.invariant, no_more (map (λ slot. slot.task) it.loop-task.slots));
+      cc only (ended, it.lop-task.invariant, no_more (map (λ slot. slot.task) it.lop-task.slots));
 }
 
 pub task-collect_outputs : (generics : _) → needs.task-collect_outputs-needs generics
 task-collect_outputs generics = record {
-  loop-slot-finite = λ it. grind auto;
-  loop-slot-smaller = λ it. grind auto;
-  loop-slot-init = λ it.
+  lop-slot-finite = λ it. grind auto;
+  lop-slot-smaller = λ it. grind auto;
+  lop-slot-init = λ it.
       let same : it.args.slots ≡ it.into_iter.result = cc only it.into_iter.ensures.value in
       (subst (All λ slot. generics.T-Task.can_run slot.task) same it.requires,
         λ later all.
@@ -133,29 +133,29 @@ task-collect_outputs generics = record {
             (subst (λ xs. AllZip (λ slot. generics.T-Task.gives slot.task) xs later) (sym same)
               all));
   into_output-requires = λ it.
-      let steps : it.loop-slot.slot-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
+      let steps : it.lop-slot.slot-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
         yielded_some it.in-Some.is it.next.ensures.value.lower in
       All-head (λ slot. generics.T-Task.can_run slot.task) it.in-Some.field-0 it.borrow-next.new
-        (subst (All λ slot. generics.T-Task.can_run slot.task) steps it.loop-slot.invariant.0);
-  loop-slot-preserved = λ it.
-      let steps : it.loop-slot.slot-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
+        (subst (All λ slot. generics.T-Task.can_run slot.task) steps it.lop-slot.invariant.0);
+  lop-slot-preserved = λ it.
+      let steps : it.lop-slot.slot-iterator ≡ it.in-Some.field-0 ∷ it.borrow-next.new =
         yielded_some it.in-Some.is it.next.ensures.value.lower in
       (All-tail (λ slot. generics.T-Task.can_run slot.task) it.in-Some.field-0 it.borrow-next.new
-          (subst (All λ slot. generics.T-Task.can_run slot.task) steps it.loop-slot.invariant.0),
+          (subst (All λ slot. generics.T-Task.can_run slot.task) steps it.lop-slot.invariant.0),
         λ later all.
           let more = it.into_output.result ∷ later in
-          let same : it.loop-slot.outputs ++ more ≡ it.borrow-push.new ++ later =
+          let same : it.lop-slot.outputs ++ more ≡ it.borrow-push.new ++ later =
             cc only (it.push.ensures.value,
-              append_assoc it.loop-slot.outputs [ it.into_output.result ] later) in
+              append_assoc it.lop-slot.outputs [ it.into_output.result ] later) in
           subst (AllZip (λ slot. generics.T-Task.gives slot.task) it.args.slots) same (
-            it.loop-slot.invariant.1 more (
+            it.lop-slot.invariant.1 more (
               subst (λ xs. AllZip (λ slot. generics.T-Task.gives slot.task) xs more) (sym steps)
                 (it.into_output.ensures.value, all))));
   returns = λ it.
-      let ended : it.loop-slot.slot-iterator ≡ [] =
+      let ended : it.lop-slot.slot-iterator ≡ [] =
         yielded_none it.in-None.is it.next.ensures.value.lower in
       subst (AllZip (λ slot. generics.T-Task.gives slot.task) it.args.slots)
-        (no_more it.loop-slot.outputs)
-        (it.loop-slot.invariant.1 []
+        (no_more it.lop-slot.outputs)
+        (it.lop-slot.invariant.1 []
           (subst (λ xs. AllZip (λ slot. generics.T-Task.gives slot.task) xs []) (sym ended) tt));
 }

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop of compare-exchanges, as MIR has for a `fetch` that the target lacks. Each try is one atomic
+-- A lop of compare-exchanges, as MIR has for a `fetch` that the target lacks. Each try is one atomic
 -- step on both sides.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌
@@ -10,10 +10,10 @@ from RattleFunction.Agreement use IsPublic, IsWellFormed
 from RattleFunction.Function use Implements
 from RattleFunction.Operations use IsShared, is_atomic, number, resumed
 from RattleFunction.Processor use Cpu, Setting
-from RattleFunction.Proofs.Blocks use when_done
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use when_done
+from RattleFunction.Profs.Frame use
     Grows, callers_stay_private, frame_after_others, grows_transitive, no_slots, stays_public
-from RattleFunction.Proofs.Moves use mapped_done, public_is_shared, store_keeps_private
+from RattleFunction.Profs.Moves use mapped_done, public_is_shared, store_keeps_private
 from RattleFunctionTests.Atomics use after_claim
 from RattleFunctionTests.Goes use
     Activation, FromTop, Goes, HasTree, IsLinked, IsPlacedAt, Keeps, at_top, bind_done, implements,
@@ -35,8 +35,8 @@ from RattleMemory.Memory use Memory, load_bytes, store_bytes
 from RattleMemory.Result use Result, done, require, undefined, ◌>>=◌
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
 from RattleTrees.Tree use generate, node
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -81,7 +81,7 @@ or_old new old = elim new [ some bytes ↦ bytes | none ↦ old ]
 
 mod _ {setting : Setting} (it : Activation retrying setting 0 (takes_two adds_one)) where
   after_exchange :
-      (wins : Bool) (pointer : Pointer) (expected : ℕ) (old : Bytes) (memory stored : Memory)
+      (wins : Bol) (pointer : Pointer) (expected : ℕ) (old : Bytes) (memory stored : Memory)
       (bytes : ℕ → ℕ)
       → Keeps it no_slots memory bytes
       → IsWellFormed setting memory bytes
@@ -106,7 +106,7 @@ mod _ {setting : Setting} (it : Activation retrying setting 0 (takes_two adds_on
           (cpu_at 2 pointer expected found bytes)
   branches_alike pointer expected found _ bytes is_public keeps =
       let next_tree =
-        λ (wins : Bool). generate (tries pointer) (cond wins succeeded (trying found)) in
+        λ (wins : Bol). generate (tries pointer) (cond wins succeeded (trying found)) in
       runs_either (eqb found expected) (cpu_at 5 pointer expected found bytes)
         (cpu_at 3 pointer expected found bytes) (refl, refl)
         (λ wins. with_tree (ap next_tree (sym wins)) (
@@ -190,10 +190,10 @@ mod _ {setting : Setting} (it : Activation retrying setting 0 (takes_two adds_on
           }))
   retries _ _ _ _ _ _ _ _ _ = opens is_undefined
 
-pub a_retry_loop : {setting : Setting}
+pub a_retry_lop : {setting : Setting}
     → IsLinked setting
     → IsPlacedAt setting 0 0
     → HasTree setting 0 (takes_two adds_one)
     → Implements (toy retrying) setting 0
-a_retry_loop is_linked is_placed has_tree =
+a_retry_lop is_linked is_placed has_tree =
     implements (takes_two adds_one) is_linked is_placed has_tree retries

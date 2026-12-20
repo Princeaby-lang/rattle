@@ -36,14 +36,14 @@ from RattleIeee.Float use
     neg as negated, with_sign
 from RattleLanguage.Floats use float_result, float_value
 from RattleLanguage.Operators use float_binary, float_unary
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use
     BinaryOp, Mode, UnaryOp, abs, add, canonical, copy_sign, div, eq, ge, gt, le, lt, mul, ne, neg,
     sqrt, sub, to_whole
 from RattleLanguage.Value use Provenance, Value
 from RattleMachine.Thread use Computation
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -52,7 +52,7 @@ negated-with_sign (inf _) = refl
 negated-with_sign _ = refl
 
 -- Of what a `maybe_nan` forgets, these operators show nothing.
-signs_ignore : (forgets : Bool) (x : Float) (format : Format) (sign : Bool)
+signs_ignore : (forgets : Bol) (x : Float) (format : Format) (sign : Bol)
     → (float_value (float_type format forgets) (with_sign sign x)
         ≡ float_value (float_type format forgets) (with_sign sign (seen forgets x)))
       × (float_value (float_type format forgets) (negated x)
@@ -64,7 +64,7 @@ signs_ignore true (inf _) _ _ = (refl, refl, refl, refl)
 signs_ignore _ _ _ _ = (refl, refl, refl, refl)
 
 mod _ (Public : Provenance → Type 0) where
-  represents_signed : (format : Format) (forgets sign : Bool) (word : ℕ)
+  represents_signed : (format : Format) (forgets sign : Bol) (word : ℕ)
       → Represents Public
           (signed_pattern format sign word)
           (float_value (float_type format forgets) (with_sign sign (of_bits format word)))
@@ -76,7 +76,7 @@ mod _ (Public : Provenance → Type 0) where
             (float_value (float_type format forgets) x))
         same (represents_exactly Public format _ forgets is_small)
 
-  represents_canonical : (format : Format) (word : ℕ) (b : Bool)
+  represents_canonical : (format : Format) (word : ℕ) (b : Bol)
       → nan_bits format word ≡ b
       → IsPattern format word
       → Represents Public
@@ -118,7 +118,7 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {tree : Comp
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} (format : Format) (result : Value)
     (rest : WithValue aim tree h to s result) (has_left : IsPattern format (s.register Rax)) where
-  run_operation : (o : FloatOp) (right : Register) (mode : Mode) (forgets a b : Bool)
+  run_operation : (o : FloatOp) (right : Register) (mode : Mode) (forgets a b : Bol)
       → FloatArithmetic format o right at from to
       → IsPattern format (s.register right)
       → float_result mode (float_type format forgets) (
@@ -138,7 +138,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             ∙ gives))
           rest
 
-  pub run_unary_on_float : (forgets : Bool) (operator : UnaryOp)
+  pub run_unary_on_float : (forgets : Bol) (operator : UnaryOp)
       → FloatUnary format operator at from to
       → float_unary operator
           (float_type format forgets)
@@ -203,14 +203,14 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             (ap (float_result mode (float_type format forgets)) (ignores forgets _) ∙ gives))
           rest
     where
-      ignores : (b : Bool) (x : Float)
+      ignores : (b : Bol) (x : Float)
           → Arithmetic.to_whole Arithmetic.ties_away format x
             ≡ Arithmetic.to_whole Arithmetic.ties_away format (seen b x)
       ignores true (inf _) = refl
       ignores _ _ = refl
   run_unary_on_float _ _ code _ = absurd code
 
-  pub run_sign_from : (other : Format) (forgets : Bool)
+  pub run_sign_from : (other : Format) (forgets : Bol)
       → CopySign format (a_float other) at from to
       → IsPattern other (s.register Rcx)
       → some (
@@ -232,7 +232,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             ∙ gives)
           (represents_signed _ format forgets sign (s.register Rax)))
 
-  pub run_binary_on_floats : (forgets a b : Bool) (operator : BinaryOp)
+  pub run_binary_on_floats : (forgets a b : Bol) (operator : BinaryOp)
       → FloatOperator format (a_float format) operator at from to
       → IsPattern format (s.register Rcx)
       → float_binary operator

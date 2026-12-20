@@ -11,7 +11,7 @@ pub mod kit;
 mod lemmas;
 mod list;
 mod means;
-mod proof;
+mod prof;
 mod read;
 mod rules;
 mod solve;
@@ -37,11 +37,11 @@ struct Call<'c, 'a, 'h> {
     kit: kit::Kit,
     cx: Cx,
     goal: Val,
-    for_search: bool,
+    for_search: bol,
     /// the count of steps past which a question of search's is given up
     give_up_at: u64,
     known: read::Known,
-    proofs: proof::Proofs,
+    profs: prof::Profs,
     lemmas: lemmas::Known,
     list: Vec<list::Listed>,
     /// the list's rules and lemmas, once they are read
@@ -51,17 +51,17 @@ struct Call<'c, 'a, 'h> {
     plans: goal::Plans,
     later: Later,
     /// a part was not read in which a function at hand may end
-    a_function_may_turn: bool,
-    /// a field that the look for such a function did not enter
+    a_function_may_turn: bol,
+    /// a field that the lok for such a function did not enter
     large: Option<(Cx, Val)>,
-    /// By context and statement: the proofs; and by the reading and whether the counts were on, what came of the first means.
+    /// By context and statement: the profs; and by the reading and whether the counts were on, what came of the first means.
     proved: Map<(Val, Val), Tm>,
-    bases: Map<(Val, Val, u8, bool), Rc<means::Base>>,
+    bases: Map<(Val, Val, u8, bol), Rc<means::Base>>,
 }
 
 impl<'c, 'a, 'h> Call<'c, 'a, 'h> {
-    fn new(tc: &'c mut Tc<'a, 'h>, kit: kit::Kit, (cx, goal): (Cx, Val), for_search: bool) -> Self {
-        let (known, proofs, lemmas, list, listed, hand) = Default::default();
+    fn new(tc: &'c mut Tc<'a, 'h>, kit: kit::Kit, (cx, goal): (Cx, Val), for_search: bol) -> Self {
+        let (known, profs, lemmas, list, listed, hand) = Default::default();
         let (place, plans, later, a_function_may_turn, large, proved, bases) = Default::default();
         Call {
             tc,
@@ -71,7 +71,7 @@ impl<'c, 'a, 'h> Call<'c, 'a, 'h> {
             for_search,
             give_up_at: u64::MAX,
             known,
-            proofs,
+            profs,
             lemmas,
             list,
             listed,
@@ -90,7 +90,7 @@ impl<'c, 'a, 'h> Call<'c, 'a, 'h> {
     fn on_a_share<T>(&mut self, steps: u64, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         self.give_up_at = self.tc.steps() + steps;
         let (doing, notes) = (self.tc.doing.clone(), self.tc.notes.len());
-        let work = |it: &mut Self| crate::tc::not_too_deep(it, |it| it.tc, work);
+        let work = |it: &mut Self| crate::tc::not_to_deep(it, |it| it.tc, work);
         let done = antt_values::view::catch(self, |it| it.tc.m, work);
         match (done, std::mem::replace(&mut self.give_up_at, u64::MAX)) {
             (Ok(None), _) => antt_values::limit::limit(Limit::Nesting),
@@ -145,13 +145,13 @@ pub fn omega(tc: &mut Tc, given: Given) -> Res<Made> {
         call.tc.doing = told::doing(&mut call);
         resume_unwind(stop)
     });
-    let proof = call.with_what_is_unread(done)?;
-    Ok(Made::of(proof))
+    let prof = call.with_what_is_unread(done)?;
+    Ok(Made::of(prof))
 }
 
 /// What [`closes`] comes to.
 pub enum Closed {
-    Proof(Tm),
+    Prof(Tm),
     /// no goal for `omega`
     NotRead,
     Refused(Box<No>),
@@ -159,7 +159,7 @@ pub enum Closed {
     GaveUp(u64),
 }
 
-/// Search asks for a proof of a type of a context. The first try goes by what is in reach, by `listed` (values with their types) and by
+/// Search asks for a prof of a type of a context. The first try goes by what is in reach, by `listed` (values with their types) and by
 /// fields; the second adds `lemmas`, which are dear to make, and the functions at hand. `spent` counts what second tries have taken
 /// for the one and for the other.
 pub fn closes(
@@ -180,7 +180,7 @@ pub fn closes(
     };
     let first = match call.on_a_share(share(SHARE), alone) {
         None => return Ok(Closed::GaveUp(share(SHARE))),
-        Some(Ok(proof)) => return Ok(Closed::Proof(proof)),
+        Some(Ok(prof)) => return Ok(Closed::Prof(prof)),
         Some(Err(no)) if no.code == told::TOO_MANY_PARTS => return Ok(Closed::Refused(no)),
         Some(Err(no)) => no,
     };
@@ -205,7 +205,7 @@ pub fn closes(
     spent[0] += (call.tc.steps() - from).saturating_sub(functions);
     spent[1] += functions;
     Ok(match second.unwrap_or(Err(first)) {
-        Ok(proof) => Closed::Proof(proof),
+        Ok(prof) => Closed::Prof(prof),
         Err(no) if no.code == told::NOT_READ => Closed::NotRead,
         Err(no) => Closed::Refused(no),
     })

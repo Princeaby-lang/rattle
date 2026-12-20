@@ -10,18 +10,18 @@ public import X86User.Linux.Monad
 namespace X86.User.Linux
 
 /-- Thread `j` is drained. With `syncCore` it first drops the code it fetched early. -/
-def membarrierIpi (syncCore : Bool) (j : Nat) : M Unit := do
+def membarrierIpi (syncCore : Bol) (j : Nat) : M Unit := do
   when syncCore (request (.flushCode fun _ thread _ => thread == j))
   request (.drainOther j)
 
 /-- As far as threads can tell, the stores of each reach memory at some time during the call. -/
-def barrier (threads : State → List Nat) (syncCore : Bool) : M Unit := do
+def barrier (threads : State → List Nat) (syncCore : Bol) : M Unit := do
   drain
   let x ← get
   inAnyOrder (membarrierIpi syncCore) (threads x) (threads x).length
 
 /-- A barrier for the caller's address space. Aimed at `oneCpu`, it may reach no other thread. -/
-def privateBarrier (syncCore oneCpu : Bool) : M Unit := do
+def privateBarrier (syncCore oneCpu : Bol) : M Unit := do
   when ((← get).mmUsers.length != 1 || syncCore)
     (if oneCpu then drain else barrier (·.mmUsers) syncCore)
 
@@ -37,9 +37,9 @@ def orderThreads (kind flags : Nat) : M U64 := do
   let oneCpu := kind == MEMBARRIER_CMD_PRIVATE_EXPEDITED_RSEQ && flags == MEMBARRIER_CMD_FLAG_CPU
   if flags != 0 && !oneCpu then fail EINVAL
   else if kind == MEMBARRIER_CMD_QUERY then
-    if x.boot.nohzFull then pure 0x3FE#64 else pure 0x3FF#64
+    if x.bot.nohzFull then pure 0x3FE#64 else pure 0x3FF#64
   else if kind == MEMBARRIER_CMD_GLOBAL then
-    if x.boot.nohzFull then fail EINVAL
+    if x.bot.nohzFull then fail EINVAL
     else returnZero (barrier (·.processes.flatMap (·.threads)) (syncCore := false))
   else if expedited.any (2 * · == kind) then
     returnZero (modifyState fun y => { y with barriers := kind / 2 :: y.barriers })

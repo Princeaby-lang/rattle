@@ -41,7 +41,7 @@ pub enum Body {
     /// it may come later
     Late,
     /// it is there, and is loaded when it is opened: from the item's part, or else as one that came late
-    Withheld(bool),
+    Withheld(bol),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -161,7 +161,7 @@ struct Brief {
     kind: u8,
     flags: u8,
     /// it came without a body
-    owed: bool,
+    owed: bol,
     mentions: [List; 2],
     /// of a definition: the type of a reference to it
     ty: Tm,
@@ -252,7 +252,7 @@ pub struct Globals {
 }
 
 impl Globals {
-    /// With room for so many words of terms.
+    /// With rom for so many words of terms.
     pub(crate) fn new(words: usize) -> Globals {
         Globals {
             terms: Terms::new(words),
@@ -349,7 +349,7 @@ impl Globals {
     }
 
     /// From now on the item stands, unless another has its id on the wire.
-    fn stand(&self, id: ItemId) -> bool {
+    fn stand(&self, id: ItemId) -> bol {
         let (table, outer) = self.outer(id);
         let top = &self.standing[usize::from(table) << 9 | (outer >> 22) as usize];
         let row = open(open(top, outer >> 11), outer);

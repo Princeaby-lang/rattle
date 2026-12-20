@@ -16,22 +16,22 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Lanes use word
 from Rattle.x64_theory.specs.Lemmas.Packed use packsswb_law
 from RattleDenotation.Vectors use bitmask
 from RattleIntegers.Integer use negsuc, pos
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLemmas.Digits use of_digits, to_digits
 from RattleLemmas.Lanes use Halves, join_lanes, lanes, saturate_signed, sign_mask
-from RattleLemmas.Proofs.Digits use bitmask-append
-from RattleLemmas.Proofs.Lanes.Halves use sign_mask_of_halves
-from RattleLemmas.Proofs.Lanes.Joining use length-lanes
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
-from RattleLemmas.Proofs.Widths use divides_vector as the-divides_vector
+from RattleLemmas.Profs.Digits use bitmask-append
+from RattleLemmas.Profs.Lanes.Halves use sign_mask_of_halves
+from RattleLemmas.Profs.Lanes.Joining use length-lanes
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Widths use divides_vector as the-divides_vector
 from RattleLemmas.Widths use bits, sign_place, to_ℤ, w16, w8
 from RattleLemmas.Words use sign_bit, truncate
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-append, length-map
 from native.Nat use
     add-mul-div_left, add-mul-mod_self_left, div-eq_of_lt, mod-eq_of_lt, mod-lt, zero-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -64,12 +64,12 @@ pack-sign x f = by (to_z_cases w16 x)
         → sign_bit w8 (truncate w8 (saturate_signed w8 x)) ≡ sign_bit w16 x
     by (inl c) = rw (c.1, msb_no w16 x c.0) (low (ltb x 128) refl)
       where
-        low : (b : Bool) → ltb x 128 ≡ b → sign_bit w8 (truncate w8 (cond b x 127)) ≡ false
+        low : (b : Bol) → ltb x 128 ≡ b → sign_bit w8 (truncate w8 (cond b x 127)) ≡ false
         low true e = msb_no w8 (truncate w8 x) (omega (lt_of_Passes-ltb x 128 (rw e tt)))
         low false e = refl
     by (inr c) = rw (c.1, msb_yes w16 x c.0) (high (ltb (2 ^ bits w16 - suc x) 128) refl)
       where
-        high : (b : Bool)
+        high : (b : Bol)
             → ltb (2 ^ bits w16 - suc x) 128 ≡ b
             → sign_bit w8 (truncate w8 (cond b x 128)) ≡ true
         high true e =
@@ -82,7 +82,7 @@ signs-kept : (xs : List ℕ)
     → map (sign_bit w8) (map (truncate w8) (map (saturate_signed w8) xs)) ≡ map (sign_bit w16) xs
 signs-kept [] h = refl
 signs-kept (x ∷ xs) h =
-    ap₂ (λ (b : Bool) (r : List Bool). b ∷ r) (pack-sign x h.0) (signs-kept xs h.1)
+    ap₂ (λ (b : Bol) (r : List Bol). b ∷ r) (pack-sign x h.0) (signs-kept xs h.1)
 
 each-append : (p : ℕ) (xs ys : List ℕ)
     → All (λ x. x < p) xs

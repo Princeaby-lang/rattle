@@ -41,7 +41,7 @@ from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use of_ℤ, w64
 from native.Bits use bit_and-zero
 from native.Nat use mod-add-mod, mod-mod
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, append_assoc, ◌++◌, ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -62,7 +62,7 @@ sum_word bs k b area ρ m = some (first_sum bs k b area ρ)
 -- what the row of the index says, in the order of the code
 abbrev pub DiffIs : Walk → Reg → Reg → Reg → Type 0
 DiffIs w r a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc (Operand.Reg r)
     → Has sc (Operand.Reg a)
@@ -99,9 +99,9 @@ diff_is w r a b d def fs sc told has =
 -- the step, for any lines that leave a first sum in bs
 pub diff_step :
     (w w₃ : Walk) (addr : Addr) (y bs : Reg) (k : Scale) (st : Step)
-    (Q : List Fact → (ℕ → Bool) → Type 0) (q : Word) (n : ℕ → Regs → ℕ)
+    (Q : List Fact → (ℕ → Bol) → Type 0) (q : Word) (n : ℕ → Regs → ℕ)
     → ((area : ℕ) (ρ : Regs) (m : Mem) → q area ρ m ≡ some (n area ρ))
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → AddrHas sc addr
         → Q fs sc
@@ -112,7 +112,7 @@ pub diff_step :
     → AddrLive (out_of w) addr
     → Live (out_of w) (Operand.Reg y)
     → (v : Valued w w₃ Dest.Fresh Q q (Operand.Reg bs))
-    → ((whole : (out_of w₃).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    → ((whole : (out_of w₃).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
           (pre : Q fs sc) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
         → Under (current w.version.nth ∷ (v.gave whole fs sc told tt pre).facts ++ fs) area ρ ρ' ε m
         → Near (ρ' bs.id) (n area ρ'))
@@ -188,7 +188,7 @@ neg_value :
 neg_value area ρ m b =
     rw (Makes-Bin BinOp.Sub Size.S64 no_reg (Operand.Imm 0) (Operand.Reg b) area ρ m) refl
 
-neg_Worded : (fs : List Fact) (sc : ℕ → Bool) (b : Reg)
+neg_Worded : (fs : List Fact) (sc : ℕ → Bol) (b : Reg)
     → Has sc (Operand.Reg b)
     → Worded (neg_of b) any_known fs sc
 neg_Worded fs sc b has = ((omega, (has, tt)),
@@ -213,7 +213,7 @@ neg_said :
     (w w₁ w₂ : Walk) (b x : Reg) (less : Operand)
     (V : ValueOf w w₁ Dest.Fresh (neg_of b) any_known less)
     (H : HeldIn w₁ w₂ Dest.Fresh less (Operand.Reg x)) (whole : (out_of w₂).full ≡ false)
-    (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w) (op : Unit {0})
+    (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w) (op : Unit {0})
     (pre : Has sc (Operand.Reg b)) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under
         (((neg_then w w₁ w₂ b x less V H).gave whole fs sc told op pre).facts ++ fs)
@@ -253,7 +253,7 @@ sum_then w w₁ w₂ start sum bs cm hi =
 pub sum_said :
     (w w₁ w₂ : Walk) (start : Addr) (sum : Operand) (bs : Reg)
     (cm : Computed w w₁ Dest.Fresh start sum) (hi : HeldIn w₁ w₂ Dest.Fresh sum (Operand.Reg bs))
-    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
     (op : Unit {0}) (pre : AddrPremise start fs sc) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under
         (((sum_then w w₁ w₂ start sum bs cm hi).gave whole fs sc told op pre).facts ++ fs)
@@ -273,10 +273,10 @@ sum_said w w₁ w₂ start sum bs cm hi whole fs sc told op pre area ρ ρ' ε m
       hi.says whole (g.facts ++ fs) (widen sc g.lines) g.told op₁ g.result area ρ ρ' ε m u₀ in
     Near-same _ _ (sym held) ∙ cm.says whole₁ fs sc told record {} pre area ρ ρ' ε m tail
 
-abbrev first_has : Addr → Reg → List Fact → (ℕ → Bool) → Type 0
+abbrev first_has : Addr → Reg → List Fact → (ℕ → Bol) → Type 0
 first_has addr b fs sc = Has sc (base addr.base) × Has sc (Operand.Reg b)
 
-first_Has : (sc sc' : ℕ → Bool) (addr start : Addr) (x : Reg) (k : Scale)
+first_Has : (sc sc' : ℕ → Bol) (addr start : Addr) (x : Reg) (k : Scale)
     → ((n : ℕ) → Passes (sc n) → Passes (sc' n))
     → start.base ≡ addr.base
     → start.index ≡ Index.Scaled x k
@@ -317,12 +317,12 @@ first_said :
     (sb : start.base ≡ addr.base) (si : start.index ≡ Index.Scaled x k) (sd : start.disp ≡ pos 0)
     (V₁ : Valued w w₂ Dest.Fresh (Holding (Operand.Reg b)) (neg_word b) (Operand.Reg x))
     (cm : Computed w₂ w₃ Dest.Fresh start sum) (hi : HeldIn w₃ w₄ Dest.Fresh sum (Operand.Reg bs))
-    → ((whole₂ : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    → ((whole₂ : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
           (op : Unit {0}) (pre : Has sc (Operand.Reg b)) (area : ℕ) (ρ ρ' : Regs) (ε : Names)
           (m : Mem)
         → Under ((V₁.gave whole₂ fs sc told op pre).facts ++ fs) area ρ ρ' ε m
         → ρ' x.id ≡ negated ρ' b)
-    → (whole : (out_of w₄).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    → (whole : (out_of w₄).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : first_has addr b fs sc) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under
         (current w.version.nth

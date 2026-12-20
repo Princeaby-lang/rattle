@@ -26,7 +26,7 @@ pub enum Finding in Internal {
         module: Box<NamedModule>,
         artifact: Box<FilePath>,
         /// it lies in a directory below the cache, which the session only reads, and not in the cache's own
-        lies_below: bool,
+        lies_below: bol,
         why: Box<NotYet>,
         retired: Retired,
     },
@@ -48,7 +48,7 @@ pub enum Finding in Internal {
         module: Box<NamedModule>,
     },
     /// A file stopped at a `use` line or by a path because the module could not be had, and what had stopped that module is a fault of antt's. So nothing is wrong with the file.
-    /// The words are the refusal, as it stood.
+    /// The words are the refusal, as it stod.
     ImportedModuleStoppedOnAFaultOfAntt = "imported-module-stopped-on-a-fault-of-antt" {
         /// the refusal
         refusal: HeldMessage,
@@ -61,7 +61,7 @@ pub enum Finding in Internal {
         /// which derived definition
         wanted: Derived,
     },
-    /// A fault of antt's: the compiler of matches hands a judgment a value that has not the type with which it is handed over (the matches specification, 19.9); looked for in debug builds.
+    /// A fault of antt's: the compiler of matches hands a judgment a value that has not the type with which it is handed over (the matches specification, 19.9); loked for in debug builds.
     MatchInternalValueIllTypedAtAJudgment = "match-internal-value-ill-typed-at-a-judgment" {
         of: Box<Of>,
         /// the value, with the type with which it was handed over
@@ -106,7 +106,7 @@ pub enum Finding in Internal {
     MatchInternalFirstStopAskedForWithNone = "match-internal-first-stop-asked-for-with-none" {
         of: Box<Of>,
     },
-    /// A fault of antt's: an invariant of the state of the compiler of matches fails (the matches specification, 3.9); looked for in debug builds.
+    /// A fault of antt's: an invariant of the state of the compiler of matches fails (the matches specification, 3.9); loked for in debug builds.
     MatchInternalStateBreaksAnInvariant = "match-internal-state-breaks-an-invariant" {
         of: Box<Of>,
         /// which invariant
@@ -122,9 +122,9 @@ pub enum Finding in Internal {
         /// the case, as a clause's left-hand side
         case: Box<Skeleton>,
         /// whether the compiled match refutes it; the statement says the opposite
-        tree_refutes: bool,
+        tree_refutes: bol,
     },
-    /// A fault of antt's: a witness, a value's spelling without a variable on which it does not depend, does not convert with the value (the matches specification, 17.1); looked for in debug builds.
+    /// A fault of antt's: a witness, a value's spelling without a variable on which it does not depend, does not convert with the value (the matches specification, 17.1); loked for in debug builds.
     MatchInternalWitnessDiffersFromItsValue = "match-internal-witness-differs-from-its-value" {
         of: Box<Of>,
         /// the witness, and the value

@@ -53,7 +53,7 @@ pub enum WhyNoName {
     /// antt's lexer refuses the string.
     NotLexed {
         text: Quoted,
-        /// The lexer's refusal. In words alone where it names a place: that is a place of the string that was handed over, which nobody is to look up in a module's text.
+        /// The lexer's refusal. In words alone where it names a place: that is a place of the string that was handed over, which nobody is to lok up in a module's text.
         refused: HeldMessage,
     },
     /// antt reads nothing in the string but space or a comment.
@@ -125,7 +125,7 @@ pub enum ReadAlone {
 }
 
 shaped! {
-/// What was given as the anchor of a name that stands in no text. (In numbers, and not as a place: it is refused because it is none, so nobody is to look it up in the text.)
+/// What was given as the anchor of a name that stands in no text. (In numbers, and not as a place: it is refused because it is none, so nobody is to lok it up in the text.)
 pub enum GivenAsAnAnchor {
     /// A range of the text, in bytes.
     Bytes { start: u32, end: u32 },
@@ -216,7 +216,7 @@ impl Worded for WhyNoName {
                 ticked(to, operator);
                 to.words(": it is ")
                     .clause(read_alone_as)
-                    .words("; choose another atom");
+                    .words("; chose another atom");
             }
             WhyNoName::CanonicalSpellingWouldHoldNoName {
                 spelling,

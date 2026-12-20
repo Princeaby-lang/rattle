@@ -31,18 +31,18 @@ from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_rules.specs.Lemmas.Values.Evaluating use IsValid
 from Rattle.o3_tracking.specs.Activation use Activation
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf, Spells
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Lemmas.Values use
     IsWordSized, bytes_of_low_part, digits-word_bytes, scalar_of_int
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
 from RattleLanguage.Bytes use Bytes, digits
 from RattleLanguage.Floats use float_size
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, fits, no_provenance, to_bits, width
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use mod-eq_of_lt, mod-lt, mod-mod, one-le-pow
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl
 from std.Option use none, some, some-injective
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -96,10 +96,10 @@ pub word_of_number : (ty : Data-Type) (value : Value) (n : ℕ)
 word_of_number _ (Value.int own it) _ ((kind, is_kind, same), valid) (number, _) =
     let (sized, is_own) = scalar_of_int own it kind is_kind in
     (valid, rw (same, ← is_own, number) (int_word own it sized valid).0, sized)
-word_of_number _ (Value.bool true) _ ((kind, is_kind, same), _) (number, _) =
-    let own : kind ≡ a_bool = cc only is_kind in rw (same, own, number)
-word_of_number _ (Value.bool false) _ ((kind, is_kind, same), _) (number, _) =
-    let own : kind ≡ a_bool = cc only is_kind in rw (same, own, number)
+word_of_number _ (Value.bol true) _ ((kind, is_kind, same), _) (number, _) =
+    let own : kind ≡ a_bol = cc only is_kind in rw (same, own, number)
+word_of_number _ (Value.bol false) _ ((kind, is_kind, same), _) (number, _) =
+    let own : kind ≡ a_bol = cc only is_kind in rw (same, own, number)
 word_of_number _ (Value.ptr _) _ ((kind, is_kind, same), valid) (number, _) =
     let own : kind ≡ an_int Mir.u64 = cc only is_kind in
     rw (same, own) (omega only, omega only (valid, number), tt)
@@ -117,10 +117,10 @@ pub number_of_word : (ty : Data-Type) (value : Value) (word : ℕ)
     → IsNumberOf (word % 256 ^ ty.size) value
 number_of_word _ (Value.int own it) _ (kind, is_kind, same) (valid, is_word, sized) =
     rw (same, ← (scalar_of_int own it kind is_kind).1, is_word) (int_word own it sized valid).1
-number_of_word _ (Value.bool true) _ (kind, is_kind, same) is_word =
-    let own : kind ≡ a_bool = cc only is_kind in rw (same, own, is_word)
-number_of_word _ (Value.bool false) _ (kind, is_kind, same) is_word =
-    let own : kind ≡ a_bool = cc only is_kind in rw (same, own, is_word)
+number_of_word _ (Value.bol true) _ (kind, is_kind, same) is_word =
+    let own : kind ≡ a_bol = cc only is_kind in rw (same, own, is_word)
+number_of_word _ (Value.bol false) _ (kind, is_kind, same) is_word =
+    let own : kind ≡ a_bol = cc only is_kind in rw (same, own, is_word)
 number_of_word _ (Value.ptr _) _ (kind, is_kind, same) (_, is_word, _) =
     let own : kind ≡ an_int Mir.u64 = cc only is_kind in rw (same, own, is_word)
 number_of_word _ (Value.float format _) word (kind, is_kind, same) is_word =
@@ -145,7 +145,7 @@ spells_low ty value word (typed, plainly) is_word = record {
 
 -- ## Words
 
-extended_word : (size n : ℕ) (is_signed : Bool) (own : Word)
+extended_word : (size n : ℕ) (is_signed : Bol) (own : Word)
     → is_width size ≡ true
     → Words.Spells size own n
     → IsExtended (cond is_signed sign zeros) size own

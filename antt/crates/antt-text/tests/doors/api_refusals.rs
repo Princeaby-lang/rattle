@@ -45,8 +45,8 @@ fn hcom(ts: &Terms, ty: TmId, cap: TmId) -> TmId {
     ts.add(Tm::HCom(ts.args(&run)))
 }
 
-/// One more than the largest level that a term may hold (`interface.md`: `LevelTooLarge`).
-fn too_large() -> Level {
+/// One more than the largest level that a term may hold (`interface.md`: `LevelToLarge`).
+fn to_large() -> Level {
     Level::constant(u32::try_from(Level::INPUT_MAX).expect("it fits") + 1)
 }
 
@@ -118,18 +118,18 @@ impl OverTwoLevels {
     }
 }
 
-/// A level that is out of bounds, with what is said of it: one that is too large to write, and a
+/// A level that is out of bounds, with what is said of it: one that is to large to write, and a
 /// parameter where there is none.
 fn out_of_bounds() -> [(Level, ErrorKind); 2] {
     [
-        (too_large(), ErrorKind::LevelTooLarge),
+        (to_large(), ErrorKind::LevelToLarge),
         (alpha(), ErrorKind::LevelScope),
     ]
 }
 
-// ---- a term at the door for definitions ----
+// ---- a term at the dor for definitions ----
 
-/// `bad : S¹ = loop`, with `loop` written as a point constructor applied to no field. A constructor
+/// `bad : S¹ = lop`, with `lop` written as a point constructor applied to no field. A constructor
 /// that takes dimensions is written `Tm::PathCon` (`syntax::Tm::Con`). No document names the kind.
 #[test]
 fn a_path_constructor_in_the_form_of_a_point_constructor() {
@@ -202,7 +202,7 @@ fn on_trust_a_signature_of_a_wrong_shape_is_told_which() {
     };
     let no_sort = words(|_| data(vec![], vec![]));
     assert!(no_sort.contains("declares no sort"), "{no_sort}");
-    let an_index_too_many = words(|ts| {
+    let an_index_to_many = words(|ts| {
         let c = ConSig {
             target_indices: vec![universe(ts, zero())],
             ..constant("c")
@@ -210,8 +210,8 @@ fn on_trust_a_signature_of_a_wrong_shape_is_told_which() {
         plain("X", vec![c])
     });
     assert!(
-        an_index_too_many.contains("wrong number of indices"),
-        "{an_index_too_many}"
+        an_index_to_many.contains("wrong number of indices"),
+        "{an_index_to_many}"
     );
 }
 
@@ -239,30 +239,30 @@ fn a_face_on_two_ends_is_told_whether_it_always_or_never_holds() {
 
 // A face is a term of `ConSig::boundary`, in a closed grammar (`docs/kernel/signatures.md`, BdryTm;
 // its rules, and the words quoted below, are `bdry_term_ok`'s in `data.rs`). Each test breaks one
-// rule and asks both doors: on trust nothing is typed, so there the grammar alone refuses the face.
+// rule and asks both dors: on trust nothing is typed, so there the grammar alone refuses the face.
 
-/// What a checked door (`Globals::add_data` and its like) and the door on trust
+/// What a checked dor (`Globals::add_data` and its like) and the dor on trust
 /// (`Worker::admit_trusted`) say of one item.
 #[derive(Debug, PartialEq)]
-struct Doors {
+struct Dors {
     checked: Result<(), ErrorKind>,
     on_trust: Result<(), ErrorKind>,
 }
 
-const ADMITTED: Doors = Doors {
+const ADMITTED: Dors = Dors {
     checked: Ok(()),
     on_trust: Ok(()),
 };
 
-/// The checked door refuses with the kind `said`, the door on trust with `InvalidSignature`.
-fn refused(said: ErrorKind) -> Doors {
-    Doors {
+/// The checked dor refuses with the kind `said`, the dor on trust with `InvalidSignature`.
+fn refused(said: ErrorKind) -> Dors {
+    Dors {
         checked: Err(said),
         on_trust: Err(ErrorKind::InvalidSignature),
     }
 }
 
-/// What is handed to a door.
+/// What is handed to a dor.
 enum Candidate {
     /// `bad : ty = body`
     Definition {
@@ -273,21 +273,21 @@ enum Candidate {
     Record(RecordSig),
 }
 
-/// What the doors say of what `make` builds, each in a session of its own, which `new` opens.
-fn at_both_doors_of(new: impl Fn() -> Globals, make: impl Fn(&mut Globals) -> Candidate) -> Doors {
+/// What the dors say of what `make` builds, each in a session of its own, which `new` opens.
+fn at_both_dors_of(new: impl Fn() -> Globals, make: impl Fn(&mut Globals) -> Candidate) -> Dors {
     let mut g = new();
     let checked = match make(&mut g) {
         Candidate::Definition { ty, body } => g.add_definition("bad", &[], ty, body).map(|_| ()),
         Candidate::Data(sig) => g.add_data(&sig).map(|_| ()),
         Candidate::Record(sig) => g.add_record(&sig).map(|_| ()),
     };
-    Doors {
+    Dors {
         checked: checked.map_err(|e| e.kind),
         on_trust: on_trust_of(new, make),
     }
 }
 
-/// What the door on trust says of what `make` builds, in a session that `new` opens.
+/// What the dor on trust says of what `make` builds, in a session that `new` opens.
 fn on_trust_of(
     new: impl Fn() -> Globals,
     make: impl Fn(&mut Globals) -> Candidate,
@@ -309,33 +309,33 @@ fn on_trust_of(
     on_trust.map_err(|e| e.kind)
 }
 
-fn at_both_doors(make: impl Fn(&mut Globals) -> Candidate) -> Doors {
-    at_both_doors_of(
+fn at_both_dors(make: impl Fn(&mut Globals) -> Candidate) -> Dors {
+    at_both_dors_of(
         || judged(Globals::on(antt_terms::StackBudget::UNLIMITED)),
         make,
     )
 }
 
 /// `bad : c {ℓ̄}`, for each kind of constant `c` and for `Type`, with each level in turn out of bounds.
-/// The door on trust types nothing, so there the scope pass alone refuses (`interface.md`, "The
+/// The dor on trust types nothing, so there the scope pass alone refuses (`interface.md`, "The
 /// walk"), and an eliminator can stand as the "type". The twin, on trust: every level 0.
 #[test]
 fn a_level_argument_out_of_bounds_in_a_declared_type() {
     for (constant, arity) in CONSTANTS.into_iter().chain([("Type", 1)]) {
-        let doors = |ls: &[Level]| {
-            at_both_doors(|g| {
+        let dors = |ls: &[Level]| {
+            at_both_dors(|g| {
                 let ty = over_two_levels(g).at(g.terms(), constant, ls);
                 let body = universe(g.terms(), zero());
                 Candidate::Definition { ty, body }
             })
         };
         let in_bounds = vec![zero(); arity];
-        assert_eq!(doors(&in_bounds).on_trust, Ok(()), "{constant}");
+        assert_eq!(dors(&in_bounds).on_trust, Ok(()), "{constant}");
         for (bad, said) in out_of_bounds() {
             for k in 0..arity {
                 let mut ls = in_bounds.clone();
                 ls[k] = bad.clone();
-                assert_eq!(doors(&ls), refused_alike(said), "{constant}, argument {k}");
+                assert_eq!(dors(&ls), refused_alike(said), "{constant}, argument {k}");
             }
         }
     }
@@ -353,19 +353,19 @@ fn a_declared_universe_out_of_bounds() {
         (data, record)
     };
     let (data, record) = over_u(plain("D", vec![constant("c")]), empty_record("R"));
-    assert_eq!(at_both_doors(|_| Candidate::Data(data.clone())), ADMITTED);
+    assert_eq!(at_both_dors(|_| Candidate::Data(data.clone())), ADMITTED);
     assert_eq!(
-        at_both_doors(|_| Candidate::Record(record.clone())),
+        at_both_dors(|_| Candidate::Record(record.clone())),
         ADMITTED
     );
     for (bad, said) in out_of_bounds() {
-        let data = at_both_doors(|_| {
+        let data = at_both_dors(|_| {
             let mut sig = plain("D", vec![constant("c")]);
             sig.level = bad.clone();
             Candidate::Data(sig)
         });
         assert_eq!(data, refused_alike(said), "data D : Type {bad:?}");
-        let record = at_both_doors(|_| {
+        let record = at_both_dors(|_| {
             let mut sig = empty_record("R");
             sig.level = bad.clone();
             Candidate::Record(sig)
@@ -374,13 +374,13 @@ fn a_declared_universe_out_of_bounds() {
     }
 }
 
-/// A refusal on trust leaves the name free and the session fit for use: `bad : T {ℓ, 0}` with `ℓ` too
+/// A refusal on trust leaves the name free and the session fit for use: `bad : T {ℓ, 0}` with `ℓ` to
 /// large, and then its twin under the same name, in one session.
 #[test]
 fn a_name_that_was_refused_on_trust_is_free() {
     let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
     let declared = over_two_levels(&mut g);
-    for (first, installs) in [(too_large(), 0), (zero(), 1)] {
+    for (first, installs) in [(to_large(), 0), (zero(), 1)] {
         let ty = declared.at(g.terms(), "T", &[first, zero()]);
         let body = universe(g.terms(), zero());
         let item = PreparedItem::Def(g.prepare_definition("bad", &[], ty, body));
@@ -408,10 +408,10 @@ struct Scope<'a> {
     pt: TmId,
 }
 
-/// What the doors say, after `data O {α} (A : Type α) : Type α = o`, of `data T {α} (A : Type α) :
+/// What the dors say, after `data O {α} (A : Type α) : Type α = o`, of `data T {α} (A : Type α) :
 /// Type α = pt | seg [i] [i = 0 ↦ pt | i = 1 ↦ pt] | last [i] [i = 0 ↦ m]`, for the face `m` given.
-fn with_face(m: impl Fn(&Scope<'_>) -> TmId) -> Doors {
-    at_both_doors(|g| {
+fn with_face(m: impl Fn(&Scope<'_>) -> TmId) -> Dors {
+    at_both_dors(|g| {
         let over_a = |g: &Globals, name: &str, cons| DataSig {
             level_names: vec!["α".into()],
             level: alpha(),
@@ -445,10 +445,10 @@ fn with_face(m: impl Fn(&Scope<'_>) -> TmId) -> Doors {
     })
 }
 
-/// What the doors say, after `Two`, of `data Ix : (x : Two) → Type 0 = mk : Ix a | last (x : Two)
+/// What the dors say, after `Two`, of `data Ix : (x : Two) → Type 0 = mk : Ix a | last (x : Two)
 /// [i] : Ix a [i = 0 ↦ m]`, for the face `m`, written in context `x, i` from `Ix`, `a` and `mk`.
-fn with_indexed_face(m: impl Fn(&Terms, [TmId; 3]) -> TmId) -> Doors {
-    at_both_doors(|g| {
+fn with_indexed_face(m: impl Fn(&Terms, [TmId; 3]) -> TmId) -> Dors {
+    at_both_dors(|g| {
         let two = two(g);
         let (ts, own) = (g.terms(), g.next_data_id());
         let (a, two_ty) = (point(ts, two, 0, &[]), sort(ts, two, &[], &[]));
@@ -476,7 +476,7 @@ fn with_indexed_face(m: impl Fn(&Terms, [TmId; 3]) -> TmId) -> Doors {
 }
 
 /// [`with_indexed_face`] of `fcoe r 1 line mk`, for the end `r` and for `line` made of `Ix a`.
-fn with_coercion(r: impl Fn(&Terms) -> TmId, line: impl Fn(&Terms, TmId) -> TmId) -> Doors {
+fn with_coercion(r: impl Fn(&Terms) -> TmId, line: impl Fn(&Terms, TmId) -> TmId) -> Dors {
     with_indexed_face(|ts, [ix, a, mk]| {
         let line = line(ts, ts.add(Tm::App(ix, a)));
         ts.add(Tm::FCoe(r(ts), ts.add(Tm::I1), line, mk))
@@ -484,7 +484,7 @@ fn with_coercion(r: impl Fn(&Terms) -> TmId, line: impl Fn(&Terms, TmId) -> TmId
 }
 
 /// [`with_coercion`] along the line `z. Ix a`.
-fn with_coercion_from(r: impl Fn(&Terms) -> TmId) -> Doors {
+fn with_coercion_from(r: impl Fn(&Terms) -> TmId) -> Dors {
     with_coercion(r, |ts, ix_a| ts.add(Tm::Bind(ts.name("z"), ix_a)))
 }
 
@@ -601,7 +601,7 @@ fn a_face_with_an_earlier_point_constructor_in_the_form_of_a_path_constructor() 
 
 /// `pt A`: a point constructor is applied to exactly its fields, and `pt` has none.
 #[test]
-fn a_face_with_an_earlier_constructor_given_a_field_too_many() {
+fn a_face_with_an_earlier_constructor_given_a_field_to_many() {
     let said = with_face(|s| point(s.ts, s.own, 0, &[s.a]));
     assert_eq!(said, refused(ErrorKind::ConstructorArity));
 }
@@ -652,10 +652,10 @@ impl Branching<'_> {
     }
 }
 
-/// What the doors say, after `Two`, of `data W : Type 0 = leaf | node (g : Two → W) | last (f : Two → W)
+/// What the dors say, after `Two`, of `data W : Type 0 = leaf | node (g : Two → W) | last (f : Two → W)
 /// [i] [i = 0 ↦ m]`, for the face `m` given.
-fn with_branching_face(m: impl Fn(&Branching<'_>) -> TmId) -> Doors {
-    at_both_doors(|g| {
+fn with_branching_face(m: impl Fn(&Branching<'_>) -> TmId) -> Dors {
+    at_both_dors(|g| {
         let two = two(g);
         let (ts, own) = (g.terms(), g.next_data_id());
         let branches = |name: &str| FieldSig::Rec {
@@ -779,27 +779,27 @@ fn a_face_coerced_at_a_sort_that_has_no_index() {
 }
 
 // ---- the scope pass, where nothing is typed after it ----
-// A door walks an item's terms before it types them, and on trust it types nothing: "known items at
+// A dor walks an item's terms before it types them, and on trust it types nothing: "known items at
 // their level arity" (`docs/soundness-ledger.md` I13), "refused otherwise, as a check refuses them"
-// (`trust::Admission::Trusted`). So both doors give the kind that `ErrorKind` has for the fault.
+// (`trust::Admission::Trusted`). So both dors give the kind that `ErrorKind` has for the fault.
 
-/// Both doors refuse with the kind `said`.
-fn refused_alike(said: ErrorKind) -> Doors {
-    Doors {
+/// Both dors refuse with the kind `said`.
+fn refused_alike(said: ErrorKind) -> Dors {
+    Dors {
         checked: Err(said),
         on_trust: Err(said),
     }
 }
 
-/// What the doors say of the type that `ty` builds, as `bad : Type 0 = ty`, as the field of a
+/// What the dors say of the type that `ty` builds, as `bad : Type 0 = ty`, as the field of a
 /// constructor and as the field of a record.
-fn as_a_type(ty: impl Fn(&mut Globals) -> TmId) -> [Doors; 3] {
-    let definition = at_both_doors(|g| {
+fn as_a_type(ty: impl Fn(&mut Globals) -> TmId) -> [Dors; 3] {
+    let definition = at_both_dors(|g| {
         let body = ty(g);
         let ty = universe(g.terms(), zero());
         Candidate::Definition { ty, body }
     });
-    let constructor = at_both_doors(|g| {
+    let constructor = at_both_dors(|g| {
         let (name, ty) = ("x".into(), ty(g));
         let c = ConSig {
             fields: vec![FieldSig::Ext { name, ty }],
@@ -807,7 +807,7 @@ fn as_a_type(ty: impl Fn(&mut Globals) -> TmId) -> [Doors; 3] {
         };
         Candidate::Data(plain("D", vec![c]))
     });
-    let record = at_both_doors(|g| {
+    let record = at_both_dors(|g| {
         let fields = vec![("f".into(), ty(g))];
         Candidate::Record(RecordSig {
             fields,
@@ -862,9 +862,9 @@ fn on_trust_a_record_former_at_the_wrong_number_of_levels() {
     assert_eq!(at(&[0]), [said; 3].map(refused_alike));
 }
 
-/// What the doors say of `bad : (i : 𝕀) → S¹ = c`, for the constant `c` made of the circle.
-fn as_a_loop(c: impl Fn(&Terms, DataId) -> TmId) -> Doors {
-    at_both_doors(|g| {
+/// What the dors say of `bad : (i : 𝕀) → S¹ = c`, for the constant `c` made of the circle.
+fn as_a_lop(c: impl Fn(&Terms, DataId) -> TmId) -> Dors {
+    at_both_dors(|g| {
         let s1 = circle(g);
         let ts = g.terms();
         let ty = ts.add(Tm::Pi(
@@ -881,7 +881,7 @@ fn as_a_loop(c: impl Fn(&Terms, DataId) -> TmId) -> Doors {
 #[test]
 fn on_trust_a_point_constructor_in_the_form_of_a_path_constructor() {
     let written = |base: fn(&Terms, DataId) -> TmId| {
-        at_both_doors(move |g| {
+        at_both_dors(move |g| {
             let s1 = circle(g);
             let (ty, body) = (sort(g.terms(), s1, &[], &[]), base(g.terms(), s1));
             Candidate::Definition { ty, body }
@@ -892,11 +892,11 @@ fn on_trust_a_point_constructor_in_the_form_of_a_path_constructor() {
     assert_eq!(said, refused_alike(ErrorKind::ConstructorArity));
 }
 
-/// `loop {0}`, where the circle was declared with no level parameter. The twin: `loop {}`.
+/// `lop {0}`, where the circle was declared with no level parameter. The twin: `lop {}`.
 #[test]
 fn on_trust_a_path_constructor_at_the_wrong_number_of_levels() {
-    assert_eq!(as_a_loop(|ts, s1| path(ts, s1, 1, &[], &[])), ADMITTED);
-    let said = as_a_loop(|ts, s1| path(ts, s1, 1, &[zero()], &[]));
+    assert_eq!(as_a_lop(|ts, s1| path(ts, s1, 1, &[], &[])), ADMITTED);
+    let said = as_a_lop(|ts, s1| path(ts, s1, 1, &[zero()], &[]));
     assert_eq!(said, refused_alike(ErrorKind::LevelArity));
 }
 
@@ -904,27 +904,27 @@ fn on_trust_a_path_constructor_at_the_wrong_number_of_levels() {
 /// the form of a constructor that takes dimensions.
 #[test]
 fn on_trust_a_path_constructor_that_does_not_exist() {
-    let ninth = as_a_loop(|ts, s1| path(ts, s1, 9, &[], &[]));
+    let ninth = as_a_lop(|ts, s1| path(ts, s1, 9, &[], &[]));
     assert_eq!(ninth, refused_alike(ErrorKind::UnknownData));
-    let nowhere = as_a_loop(|ts, _| path(ts, DataId(99), 1, &[], &[]));
+    let nowhere = as_a_lop(|ts, _| path(ts, DataId(99), 1, &[], &[]));
     assert_eq!(nowhere, refused_alike(ErrorKind::UnknownData));
 }
 
 /// The first constructor the circle does not have, #2, and the first data declaration that does not
-/// exist, in the form of a constructor that takes dimensions; each also with a level too many.
+/// exist, in the form of a constructor that takes dimensions; each also with a level to many.
 #[test]
 fn on_trust_the_first_path_constructor_that_does_not_exist() {
-    let second = as_a_loop(|ts, s1| path(ts, s1, 2, &[], &[]));
+    let second = as_a_lop(|ts, s1| path(ts, s1, 2, &[], &[]));
     assert_eq!(second, refused_alike(ErrorKind::UnknownData));
-    let twice_wrong = as_a_loop(|ts, s1| path(ts, s1, 2, &[zero()], &[]));
+    let twice_wrong = as_a_lop(|ts, s1| path(ts, s1, 2, &[zero()], &[]));
     assert!(twice_wrong.checked.is_err() && twice_wrong.on_trust.is_err());
     for ls in [&[][..], &[zero()][..]] {
-        let next = as_a_loop(|ts, s1| path(ts, DataId(s1.0 + 1), 1, ls, &[]));
+        let next = as_a_lop(|ts, s1| path(ts, DataId(s1.0 + 1), 1, ls, &[]));
         assert_eq!(next, refused_alike(ErrorKind::UnknownData));
     }
 }
 
-/// The first sort that `Two` does not have, #1, with no level and with one too many.
+/// The first sort that `Two` does not have, #1, with no level and with one to many.
 #[test]
 fn on_trust_the_first_sort_that_does_not_exist() {
     let at = |ls: &'static [u32]| {
@@ -941,9 +941,9 @@ fn on_trust_the_first_sort_that_does_not_exist() {
     }
 }
 
-/// What the doors say of `bad : Two = body`.
-fn as_a_two(body: impl Fn(&Terms, DataId) -> TmId) -> Doors {
-    at_both_doors(|g| {
+/// What the dors say of `bad : Two = body`.
+fn as_a_two(body: impl Fn(&Terms, DataId) -> TmId) -> Dors {
+    at_both_dors(|g| {
         let two = two(g);
         let ts = g.terms();
         let (ty, body) = (sort(ts, two, &[], &[]), body(ts, two));
@@ -965,7 +965,7 @@ fn on_trust_the_first_index_that_is_not_bound() {
     let said = refused_alike(ErrorKind::UnboundVariable);
     assert_eq!(as_a_two(|ts, _| var(ts, 0)), said);
     let under = |i| {
-        at_both_doors(move |g| {
+        at_both_dors(move |g| {
             let two = two(g);
             let ts = g.terms();
             let two = sort(ts, two, &[], &[]);
@@ -1008,8 +1008,8 @@ fn on_trust_a_definition_that_does_not_exist_beneath_each_form() {
         }),
     ];
     for (place, form) in forms {
-        let with = |fault: bool| {
-            at_both_doors(move |g| {
+        let with = |fault: bol| {
+            at_both_dors(move |g| {
                 let ts = g.terms();
                 let type0 = universe(ts, zero());
                 let nowhere = ts.add(Tm::Def(DefId(99), levels(ts, &[])));
@@ -1029,12 +1029,12 @@ fn on_trust_a_definition_that_does_not_exist_beneath_each_form() {
 #[test]
 fn on_trust_a_definition_that_does_not_exist_in_three_places_of_a_signature() {
     let with = |fault: Option<usize>| {
-        at_both_doors(move |g| {
+        at_both_dors(move |g| {
             let two = two(g);
             let ts = g.terms();
             let nowhere = ts.add(Tm::Def(DefId(99), levels(ts, &[])));
             let (two, a) = (sort(ts, two, &[], &[]), point(ts, two, 0, &[]));
-            let place = |k: usize, good: TmId| if fault == Some(k) { nowhere } else { good };
+            let place = |k: usize, god: TmId| if fault == Some(k) { nowhere } else { god };
             let d = SortSig {
                 name: "D".into(),
                 indices: vec![("k".into(), place(0, two))],
@@ -1063,14 +1063,14 @@ fn on_trust_a_definition_that_does_not_exist_in_three_places_of_a_signature() {
 /// What is planted in a place of a declaration: built from the number of variables bound there.
 type InAPlace = fn(&Terms, u32) -> Tm;
 
-/// Asserts that `declare`'s declaration is admitted at both doors, what they say of three faults in each place
+/// Asserts that `declare`'s declaration is admitted at both dors, what they say of three faults in each place
 /// in turn, and that the twins are admitted on trust. `declare` makes it, over one level parameter `α`, from
 /// what stands at its places (`Type 0` wherever no fault is). `places` names each and says how many variables
 /// are bound there. `of_an_unbound_index` is what is due for the first fault.
 fn at_each_place(
     what: &str,
     places: &[(&str, u32)],
-    of_an_unbound_index: Doors,
+    of_an_unbound_index: Dors,
     declare: fn(&Terms, &[TmId]) -> Candidate,
 ) {
     let with = |place: usize, planted: InAPlace| {
@@ -1083,9 +1083,9 @@ fn at_each_place(
             declare(ts, &filled)
         }
     };
-    let no_fault = at_both_doors(with(0, |ts, _| Tm::Type(ts.level(zero()))));
+    let no_fault = at_both_dors(with(0, |ts, _| Tm::Type(ts.level(zero()))));
     assert_eq!(no_fault, ADMITTED, "{what}: with no fault");
-    let faults: [(&str, InAPlace, Doors); 3] = [
+    let faults: [(&str, InAPlace, Dors); 3] = [
         (
             "the first index that is not bound",
             |_, bound| Tm::Var(Ix(bound)),
@@ -1104,8 +1104,8 @@ fn at_each_place(
     ];
     for (place, &(name, bound)) in places.iter().enumerate() {
         for (fault, planted, said) in &faults {
-            let doors = at_both_doors(with(place, *planted));
-            assert_eq!(doors, *said, "{what}, {name}: {fault}");
+            let dors = at_both_dors(with(place, *planted));
+            assert_eq!(dors, *said, "{what}, {name}: {fault}");
         }
         // the twins: the last level and the last index that are bound. On trust alone: some are ill typed.
         let twin = on_trust_of(
@@ -1200,19 +1200,19 @@ fn on_trust_the_first_index_and_level_that_are_not_bound_in_each_place_of_a_decl
 /// impossible to express" (`Globals::add_definition`).
 #[test]
 fn a_definition_that_names_itself() {
-    let doors = at_both_doors(|g| {
+    let dors = at_both_dors(|g| {
         let (ts, own) = (g.terms(), DefId(g.defs().len() as u32));
         let ty = universe(ts, Level::constant(1));
         let body = ts.add(Tm::Def(own, levels(ts, &[])));
         Candidate::Definition { ty, body }
     });
-    assert_eq!(doors, refused_alike(ErrorKind::UnknownDefinition));
+    assert_eq!(dors, refused_alike(ErrorKind::UnknownDefinition));
 }
 
 /// "A verdict never depends on what else has been checked by then" (`published.rs`): an item of a load
 /// sees the items before it and no later one, though the later one has been admitted and published.
 /// `early = late` is prepared before `late`, naming the id that `late` will get, and is shown to
-/// each door after `late` was admitted. The twin: the two prepared in the other order.
+/// each dor after `late` was admitted. The twin: the two prepared in the other order.
 #[test]
 fn an_item_that_names_a_later_item_of_its_load() {
     /// The id that the item will get if one definition is prepared before it; how to prepare it; what
@@ -1279,14 +1279,14 @@ fn an_item_that_names_a_later_item_of_its_load() {
             };
             let checking = g.begin_checking(&order);
             let fresh = || checking.worker(StackBudget::UNLIMITED);
-            let door = |item| match on_trust {
+            let dor = |item| match on_trust {
                 true => fresh().admit_trusted(TrustedAdmission::granted_by_the_user(), item),
                 false => fresh().check(item).verdict,
             };
-            door(late).unwrap_or_else(|e| panic!("{case}: late is refused: {e:?}"));
+            dor(late).unwrap_or_else(|e| panic!("{case}: late is refused: {e:?}"));
             let due = if late_first { Ok(()) } else { Err(said) };
-            let verdict = door(early).map_err(|e| e.kind);
-            assert_eq!(verdict, due, "{case}: what the door says of early");
+            let verdict = dor(early).map_err(|e| e.kind);
+            assert_eq!(verdict, due, "{case}: what the dor says of early");
             // (`late`, admitted and published, is not installed where `early` before it was refused)
             let installed = g.finish_checking(checking);
             assert_eq!(
@@ -1298,11 +1298,11 @@ fn an_item_that_names_a_later_item_of_its_load() {
     }
 }
 
-/// `bad : 𝕀`, `bad : 𝔽` and `bad : [0 = 0]` with no body, at every door. These sorts stand as a Π's
+/// `bad : 𝕀`, `bad : 𝔽` and `bad : [0 = 0]` with no body, at every dor. These sorts stand as a Π's
 /// domain alone (`docs/kernel/raw-terms.md`, section 2): `bad : 𝕀` would be a closed dimension that is
-/// neither 0 nor 1. The walk refuses them, so the door on trust does too. The twin: `bad : Type 0`.
+/// neither 0 nor 1. The walk refuses them, so the dor on trust does to. The twin: `bad : Type 0`.
 #[test]
-fn an_assumption_at_the_interval_the_cofibrations_or_a_proof() {
+fn an_assumption_at_the_interval_the_cofibrations_or_a_prof() {
     /// A type's name, the type, and what is due for an assumption at it.
     type At = (&'static str, fn(&Terms) -> TmId, Result<(), ErrorKind>);
     let at: [At; 4] = [
@@ -1326,7 +1326,7 @@ fn an_assumption_at_the_interval_the_cofibrations_or_a_proof() {
         assert_eq!(
             one_shot.map_err(|e| e.kind),
             due,
-            "bad : {name}, the one-shot door"
+            "bad : {name}, the one-shot dor"
         );
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let t = ty(g.terms());
@@ -1405,7 +1405,7 @@ impl ScalarLiterals for Bytes {
             _ => panic!("constructor #{con} with {} fields", fields.len()),
         }
     }
-    fn is_canonical(&self, bytes: &[u8]) -> bool {
+    fn is_canonical(&self, bytes: &[u8]) -> bol {
         matches!(bytes, [] | [1..=255])
     }
     fn print(&self, bytes: &[u8]) -> String {
@@ -1459,8 +1459,8 @@ fn naturals(g: &mut Globals) -> SortRef {
 #[test]
 fn on_trust_a_literal_of_an_extension_with_no_sort() {
     let (one, _) = NativeRegistry::new(&EXTENSIONS).get("nat").expect("nat");
-    let literal_when = |bound: bool| {
-        at_both_doors_of(with_extensions, |g| {
+    let literal_when = |bound: bol| {
+        at_both_dors_of(with_extensions, |g| {
             let nat = naturals(g);
             if bound {
                 g.bind_native_literals(one, nat).expect("nat binds to ℕ");
@@ -1497,11 +1497,11 @@ fn a_sort_bound_to_two_extensions() {
     );
 }
 
-/// What the doors say, after `data At : (n : ℕ) → Type 0` with no constructor, of
+/// What the dors say, after `data At : (n : ℕ) → Type 0` with no constructor, of
 /// `bad : (x : At n) → At n = λ x. x`, for `n` the literal of the payload `bytes`.
-fn with_a_literal_in_the_type(bytes: &[u8]) -> Doors {
+fn with_a_literal_in_the_type(bytes: &[u8]) -> Dors {
     let (one, _) = NativeRegistry::new(&EXTENSIONS).get("nat").expect("nat");
-    at_both_doors_of(with_extensions, |g| {
+    at_both_dors_of(with_extensions, |g| {
         let nat = naturals(g);
         g.bind_native_literals(one, nat).expect("nat binds to ℕ");
         let at = SortSig {
@@ -1739,7 +1739,7 @@ impl ScalarLiterals for Faulty {
     fn construct(&self, con: u32, fields: &[&[u8]]) -> Vec<u8> {
         (self.construct)(con, fields)
     }
-    fn is_canonical(&self, _: &[u8]) -> bool {
+    fn is_canonical(&self, _: &[u8]) -> bol {
         true
     }
     fn print(&self, bytes: &[u8]) -> String {
@@ -1938,11 +1938,11 @@ fn a_face_of_an_extension_type_that_equates_something_that_is_no_dimension() {
     assert!(!ts.ext_cof_closed(no_dimension, 1));
 }
 
-// ---- a door in two halves: prepare, then submit ----
+// ---- a dor in two halves: prepare, then submit ----
 
-/// A record prepared under the name of an installed definition, then submitted. "The front doors
+/// A record prepared under the name of an installed definition, then submitted. "The front dors
 /// refuse a declaration for the first of its names that breaks the rule" (`signatures.md`,
-/// "Names"), and preparing looks at no name.
+/// "Names"), and preparing loks at no name.
 #[test]
 fn a_prepared_record_whose_name_is_taken() {
     let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
@@ -1968,12 +1968,12 @@ fn a_prepared_data_declaration_whose_name_is_taken() {
 
 // ---- a load ----
 // `Globals::begin_checking` opens a load, `Worker::check` and `Worker::admit_trusted` are its
-// doors and `Globals::finish_checking` installs what they admitted.
+// dors and `Globals::finish_checking` installs what they admitted.
 
-/// What the load's doors say of the item that `prepare` makes, alone in its load, in a session
+/// What the load's dors say of the item that `prepare` makes, alone in its load, in a session
 /// where `install` has run.
-fn in_a_load(install: fn(&mut Globals), prepare: fn(&mut Globals) -> PreparedItem) -> Doors {
-    let at = |on_trust: bool| {
+fn in_a_load(install: fn(&mut Globals), prepare: fn(&mut Globals) -> PreparedItem) -> Dors {
+    let at = |on_trust: bol| {
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         install(&mut g);
         let item = prepare(&mut g);
@@ -1987,7 +1987,7 @@ fn in_a_load(install: fn(&mut Globals), prepare: fn(&mut Globals) -> PreparedIte
         assert_eq!(g.finish_checking(checking), usize::from(verdict.is_ok()));
         verdict.map_err(|e| e.kind)
     };
-    Doors {
+    Dors {
         checked: at(false),
         on_trust: at(true),
     }
@@ -2069,7 +2069,7 @@ const BEARERS: [fn(&mut Globals, &str, &str) -> PreparedItem; 5] = [
 ];
 
 /// Two items named `N` in ONE load, each of the five kinds after each, at each of the load's four
-/// doors: side by side, and with another item of the holder's kind between them. A name is tested
+/// dors: side by side, and with another item of the holder's kind between them. A name is tested
 /// "against what the load's *earlier* items in file order declare, whatever order they are checked
 /// in" (`signatures.md`, "Duplicates"): so they are judged last to first. The later one is refused,
 /// unless both are constructors: "constructors of different declarations may share a name"
@@ -2077,7 +2077,7 @@ const BEARERS: [fn(&mut Globals, &str, &str) -> PreparedItem; 5] = [
 /// from 0 in the load.)
 #[test]
 fn an_item_of_a_load_named_like_an_earlier_one_of_the_load() {
-    let doors = [
+    let dors = [
         "check",
         "on trust",
         "a worker's check",
@@ -2085,7 +2085,7 @@ fn an_item_of_a_load_named_like_an_earlier_one_of_the_load() {
     ];
     for (i, holder) in BEARERS.into_iter().enumerate() {
         for (j, taker) in BEARERS.into_iter().enumerate() {
-            for (between, door) in doors.iter().flat_map(|d| [(false, *d), (true, *d)]) {
+            for (between, dor) in dors.iter().flat_map(|d| [(false, *d), (true, *d)]) {
                 let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
                 g.add_data(&plain("D0", vec![constant("c0")])).expect("D0");
                 g.add_record(&empty_record("R0")).expect("R0");
@@ -2103,7 +2103,7 @@ fn an_item_of_a_load_named_like_an_earlier_one_of_the_load() {
                 let fresh = || checking.worker(StackBudget::UNLIMITED);
                 let mut worker = checking.worker(StackBudget::UNLIMITED);
                 let grant = TrustedAdmission::granted_by_the_user;
-                let mut judge = |item| match door {
+                let mut judge = |item| match dor {
                     "check" => fresh().check(item).verdict,
                     "on trust" => fresh().admit_trusted(grant(), item),
                     "a worker's check" => worker.check(item).verdict,
@@ -2113,12 +2113,12 @@ fn an_item_of_a_load_named_like_an_earlier_one_of_the_load() {
                     .map(|item| judge(item).map_err(|e| e.kind))
                     .collect();
                 said.reverse();
-                let which = format!("#{i}, then #{j}; between: {between}; {door}");
+                let which = format!("#{i}, then #{j}; between: {between}; {dor}");
                 assert_eq!(said, expected, "{which}");
                 let admitted = expected.iter().filter(|v| v.is_ok()).count();
                 assert_eq!(g.finish_checking(checking), admitted, "{which}");
-                let held = usize::from(g.lookup("N").is_some())
-                    + usize::from(g.lookup_data("N").is_some());
+                let held = usize::from(g.lokup("N").is_some())
+                    + usize::from(g.lokup_data("N").is_some());
                 let bearers = held + g.cons_named("N").len();
                 assert_eq!(bearers, 1 + usize::from(two_constructors), "{which}");
             }
@@ -2180,8 +2180,8 @@ fn a_level_that_adds_more_than_the_limit_to_a_parameter() {
 fn a_long_system(g: &mut Globals, r: u32, t: u32) -> Candidate {
     let ts = g.terms();
     // (A : Type 0) (x : A) (i : 𝕀) → [i = 0] → A
-    let proofs = ts.add(Tm::PrfType(at_end(ts, 0, Tm::I0)));
-    let ty = ts.add(Tm::Pi(ts.name("_"), proofs, var(ts, 3)));
+    let profs = ts.add(Tm::PrfType(at_end(ts, 0, Tm::I0)));
+    let ty = ts.add(Tm::Pi(ts.name("_"), profs, var(ts, 3)));
     let ty = ts.add(Tm::Pi(ts.name("i"), ts.add(Tm::IType), ty));
     let ty = ts.add(Tm::Pi(ts.name("x"), var(ts, 0), ty));
     let ty = ts.add(Tm::Pi(ts.name("A"), universe(ts, zero()), ty));
@@ -2200,18 +2200,18 @@ fn a_long_system(g: &mut Globals, r: u32, t: u32) -> Candidate {
     Candidate::Definition { ty, body }
 }
 
-// Indices in a clause of `a_long_system`, under the proof: `x`, `i`, and the first that is not bound.
+// Indices in a clause of `a_long_system`, under the prof: `x`, `i`, and the first that is not bound.
 const X: u32 = 2;
 const I: u32 = 1;
 const UNBOUND: u32 = 4;
 
-/// The scope pass reads a long run to its end. A pass that took the run's length in sixteen bits
-/// would see the first clause only, and the door on trust would admit an open term. The twin is
-/// asked on trust alone: at this size the checked door stops it at a limit.
+/// The scope pass reads a long run to its end. A pass that tok the run's length in sixteen bits
+/// would see the first clause only, and the dor on trust would admit an open term. The twin is
+/// asked on trust alone: at this size the checked dor stops it at a limit.
 #[test]
 fn an_unbound_index_in_the_last_of_32_769_clauses() {
-    let doors = at_both_doors(|g| a_long_system(g, I, UNBOUND));
-    assert_eq!(doors, refused_alike(ErrorKind::UnboundVariable));
+    let dors = at_both_dors(|g| a_long_system(g, I, UNBOUND));
+    assert_eq!(dors, refused_alike(ErrorKind::UnboundVariable));
     let twin = on_trust_of(
         || judged(Globals::on(antt_terms::StackBudget::UNLIMITED)),
         |g| a_long_system(g, I, X),
@@ -2219,24 +2219,24 @@ fn an_unbound_index_in_the_last_of_32_769_clauses() {
     assert_eq!(twin, Ok(()), "the twin");
 }
 
-/// It holds the last clause to its classes too. The last face is `x = 0`: `x` is bound, but it is a
+/// It holds the last clause to its classes to. The last face is `x = 0`: `x` is bound, but it is a
 /// term and no dimension. (An ill-typed TERM in the last clause cannot be told from an honest one at
 /// this size: each clause is compared with all before it, and the step limit comes first.)
 #[test]
 fn a_face_that_is_no_cofibration_in_the_last_of_32_769_clauses() {
-    let doors = at_both_doors(|g| a_long_system(g, X, X));
-    assert_eq!(doors, refused_alike(ErrorKind::IllSorted));
+    let dors = at_both_dors(|g| a_long_system(g, X, X));
+    assert_eq!(dors, refused_alike(ErrorKind::IllSorted));
 }
 
 /// A class of raw text (`docs/kernel/raw-terms.md`, section 2). The first four are the classes of
-/// variables too.
+/// variables to.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Class {
     Dim,
     Cof,
-    Proof,
+    Prof,
     Term,
-    /// A pretype by its shape. A part that asks for one takes a term too: it is the grammar's K.
+    /// A pretype by its shape. A part that asks for one takes a term to: it is the grammar's K.
     Pretype,
     /// `𝕀`, `𝔽` or `[φ]`, which stand as a Π's domain alone.
     Sort,
@@ -2245,7 +2245,7 @@ enum Class {
 const CLASSES: [Class; 6] = [
     Class::Dim,
     Class::Cof,
-    Class::Proof,
+    Class::Prof,
     Class::Term,
     Class::Pretype,
     Class::Sort,
@@ -2256,7 +2256,7 @@ fn plain_text(ts: &Terms, class: Class) -> TmId {
     match class {
         Class::Dim => ts.add(Tm::I0),
         Class::Cof => ts.add(Tm::CofTop),
-        Class::Proof => ts.add(Tm::Prf),
+        Class::Prof => ts.add(Tm::Prf),
         Class::Term => universe(ts, zero()),
         Class::Pretype => {
             let (interval, type0) = (ts.add(Tm::IType), universe(ts, zero()));
@@ -2267,7 +2267,7 @@ fn plain_text(ts: &Terms, class: Class) -> TmId {
 }
 
 /// Text of the class `asked` that holds `x`, a variable of the class `of`, at a place for no other class
-/// of variable: `x` itself, `x = x`, `λ [x = x]. Type 0` or `λ [x]. Type 0`. For a proof it is
+/// of variable: `x` itself, `x = x`, `λ [x = x]. Type 0` or `λ [x]. Type 0`. For a prof it is
 /// `(Type 0) x`: an argument is the one place where `*` may stand.
 fn mentioning(ts: &Terms, x: TmId, of: Class, asked: Class) -> TmId {
     let type0 = plain_text(ts, Class::Term);
@@ -2276,7 +2276,7 @@ fn mentioning(ts: &Terms, x: TmId, of: Class, asked: Class) -> TmId {
         (Class::Dim, Class::Cof) => ts.add(Tm::CofEq(x, x)),
         (Class::Dim, Class::Term) => ts.add(Tm::LamP(ts.add(Tm::CofEq(x, x)), type0)),
         (Class::Cof, Class::Term) => ts.add(Tm::LamP(x, type0)),
-        (Class::Proof, Class::Term) => ts.add(Tm::App(type0, x)),
+        (Class::Prof, Class::Term) => ts.add(Tm::App(type0, x)),
         _ => panic!("no text of the class {asked:?} mentions a variable of the class {of:?}"),
     }
 }
@@ -2310,7 +2310,7 @@ struct Cubical {
 /// Whether [`CUBICAL`] owes the form an entry. There is an arm for each form and no catch-all, so a
 /// form added to `Tm` stops this file from compiling until it has an arm here. Whoever puts it in the
 /// last arm owes `CUBICAL` its entries, and raises the 23 in the test.
-fn is_cubical_with_parts(t: Tm) -> bool {
+fn is_cubical_with_parts(t: Tm) -> bol {
     match t {
         Tm::Var(_)
         | Tm::Def(..)
@@ -2372,7 +2372,7 @@ fn ext(ts: &Terms, dims: u32, p: &[TmId]) -> Tm {
 }
 
 /// The run `p` with `z.` written round each of `lines`.
-fn with_lines(ts: &Terms, p: &[TmId], lines: impl Fn(usize) -> bool) -> Args {
+fn with_lines(ts: &Terms, p: &[TmId], lines: impl Fn(usize) -> bol) -> Args {
     let part = |(k, &t)| if lines(k) { line(ts, t) } else { t };
     ts.args(&p.iter().enumerate().map(part).collect::<Vec<_>>())
 }
@@ -2385,7 +2385,7 @@ fn with_tubes(ts: &Terms, p: &[TmId], group: usize) -> Args {
 /// A form whose run has no fixed length stands at several sizes, so that a pass that read only its
 /// first clause, dimension, index, tube or side would be seen.
 const CUBICAL: [Cubical; 41] = {
-    use Class::{Cof, Dim, Pretype, Proof, Term};
+    use Class::{Cof, Dim, Pretype, Prof, Term};
     use Stands::{Body, Domain, Face};
     const fn form(
         name: &'static str,
@@ -2411,9 +2411,9 @@ const CUBICAL: [Cubical; 41] = {
     const T2: Part = (Term, &[Dim; 2]);
     const F3: Part = (Cof, &[Dim; 3]);
     const T3: Part = (Term, &[Dim; 3]);
-    // under a cofibration variable, and under a proof variable
+    // under a cofibration variable, and under a prof variable
     const TA: Part = (Term, &[Cof]);
-    const TP: Part = (Term, &[Proof]);
+    const TP: Part = (Term, &[Prof]);
     // (its third part is the parameter of the session's first sort)
     let tcoe: fn(&Terms, &[TmId]) -> Tm = |ts, p| {
         let mut p = p.to_vec();
@@ -2602,14 +2602,14 @@ fn planted(name: impl Into<String>, text: impl Fn(&Terms) -> TmId + 'static) -> 
 }
 
 /// On trust only the walk judges a term (`docs/soundness-ledger.md` I13). A part that it left out, or
-/// read under a binder too many, would let an open term in. A part that it read at another class, or
+/// read under a binder to many, would let an open term in. A part that it read at another class, or
 /// a binder whose variable it gave another class, would let in what is no raw term.
 ///
 /// So each part of the 23 cubical forms that have parts holds in turn, under the binders over it:
 /// definition #99, a hole, the first index that is not bound, plain text of each class that the part
-/// does not take, each bound variable of another class than the part's, and a proof variable as an
+/// does not take, each bound variable of another class than the part's, and a prof variable as an
 /// argument. The other parts hold plain text of their classes. The twins have in the part under test
-/// plain text of each class that it takes, or a bound variable (but a proof's) at a place for its
+/// plain text of each class that it takes, or a bound variable (but a prof's) at a place for its
 /// class alone. None is well typed, so they are asked on trust alone.
 #[test]
 fn on_trust_beneath_each_cubical_form() {
@@ -2661,33 +2661,33 @@ fn on_trust_beneath_each_cubical_form() {
                     mentioning(ts, ts.add(Tm::Var(x)), class, asked)
                 });
                 match class {
-                    Class::Proof => faults.push((placed, ErrorKind::IllSorted)),
+                    Class::Prof => faults.push((placed, ErrorKind::IllSorted)),
                     _ => twins.push(placed),
                 }
             }
             // (a panic is one more wrong answer, and the places after it are still asked)
             for ((what, fault), said) in &faults {
-                let doors = || at_both_doors(|g| form.with(g, part, fault));
-                match catch_unwind(AssertUnwindSafe(doors)) {
-                    Ok(doors) if doors == refused_alike(*said) => {}
-                    Ok(doors) => wrong.push(format!(
-                        "{place}, {what}: both doors should refuse with {said:?}, but {doors:?}"
+                let dors = || at_both_dors(|g| form.with(g, part, fault));
+                match catch_unwind(AssertUnwindSafe(dors)) {
+                    Ok(dors) if dors == refused_alike(*said) => {}
+                    Ok(dors) => wrong.push(format!(
+                        "{place}, {what}: both dors should refuse with {said:?}, but {dors:?}"
                     )),
                     Err(_) => wrong.push(format!(
-                        "{place}, {what}: a door panicked where both should refuse with {said:?} (its words are above)"
+                        "{place}, {what}: a dor panicked where both should refuse with {said:?} (its words are above)"
                     )),
                 }
             }
             for (what, twin) in &twins {
                 let new = || judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
-                let door = || on_trust_of(new, |g| form.with(g, part, twin));
-                match catch_unwind(AssertUnwindSafe(door)) {
+                let dor = || on_trust_of(new, |g| form.with(g, part, twin));
+                match catch_unwind(AssertUnwindSafe(dor)) {
                     Ok(Ok(())) => {}
                     Ok(Err(e)) => wrong.push(format!(
                         "{place}: the twin with {what} is refused on trust: {e:?}"
                     )),
                     Err(_) => wrong.push(format!(
-                        "{place}: the door on trust panicked at the twin with {what} (its words are above)"
+                        "{place}: the dor on trust panicked at the twin with {what} (its words are above)"
                     )),
                 }
             }
@@ -2732,7 +2732,7 @@ fn on_trust_the_line_of_a_tcoe_names_its_sort() {
         }),
     ];
     // `λ y. tcoe 0 0 (z. head t … t) ⟨⟩ t`
-    let along = |g: &mut Globals, head: Option<Line>, given: usize, spec: bool| {
+    let along = |g: &mut Globals, head: Option<Line>, given: usize, spec: bol| {
         let x = g.add_data(&plain("X", vec![])).expect("X");
         let [t, above] = [0, 1].map(|l| universe(g.terms(), Level::constant(l)));
         g.add_definition("d", &[], above, t).expect("d");
@@ -2751,10 +2751,10 @@ fn on_trust_the_line_of_a_tcoe_names_its_sort() {
     };
     for given in [0, 1, 2] {
         for (what, head) in others {
-            let doors = at_both_doors(|g| along(g, Some(head), given, true));
-            assert_eq!(doors, refused_alike(ErrorKind::IllSorted), "{what}");
+            let dors = at_both_dors(|g| along(g, Some(head), given, true));
+            assert_eq!(dors, refused_alike(ErrorKind::IllSorted), "{what}");
         }
-        let [spec, term] = [true, false].map(|spec| at_both_doors(|g| along(g, None, given, spec)));
+        let [spec, term] = [true, false].map(|spec| at_both_dors(|g| along(g, None, given, spec)));
         assert_eq!(spec.on_trust, Ok(()));
         assert_eq!(term, refused_alike(ErrorKind::IllSorted));
     }
@@ -2765,7 +2765,7 @@ fn on_trust_the_line_of_a_tcoe_names_its_sort() {
 /// The twins are [`CUBICAL`]'s. Below, `r` is `0` and `t` is `Type 0`. (`Terms::add` takes no `@` without a
 /// dimension.)
 #[test]
-fn a_binder_too_few_or_too_many() {
+fn a_binder_to_few_or_to_many() {
     fn none(ts: &Terms) -> TmId {
         ts.add(Tm::Sys(ts.args(&[])))
     }
@@ -2806,23 +2806,23 @@ fn a_binder_too_few_or_too_many() {
         }),
     ];
     for (name, written) in shapes {
-        let doors = at_both_doors(|g| {
+        let dors = at_both_dors(|g| {
             let ts = g.terms();
             let (r, t) = (plain_text(ts, Class::Dim), plain_text(ts, Class::Term));
             let body = ts.add(written(ts, r, t));
             Candidate::Definition { ty: t, body }
         });
-        assert_eq!(doors, refused_alike(ErrorKind::IllSorted), "{name}");
+        assert_eq!(dors, refused_alike(ErrorKind::IllSorted), "{name}");
     }
 }
 
-/// A session's arena can be sized by hand (`ArenaCapacity`'s fields are public). One with no room for the
+/// A session's arena can be sized by hand (`ArenaCapacity`'s fields are public). One with no rom for the
 /// kernel's own names, or for its built-in definitions, is an `Err` of `Globals::try_with_limits`. Each
 /// table is tried at every size from nothing up to the least at which the session opens, the other two at
 /// the least size that `ArenaCapacity::with_nodes` gives. So the arena fills at every place where it can:
 /// as it is made, as the prelude's text is read, and inside the check of a built-in definition.
 #[test]
-fn an_arena_too_small_for_the_prelude() {
+fn an_arena_to_small_for_the_prelude() {
     use antt_terms::ReserveError;
     use antt_terms::syntax::ArenaCapacity;
     let least = ArenaCapacity::with_nodes(0);
@@ -2860,7 +2860,7 @@ fn an_arena_too_small_for_the_prelude() {
             .find(|&size| match opened(sized(size)) {
                 Ok(()) => true,
                 Err(why) => {
-                    assert_eq!(why, ReserveError::NoRoom, "{:?}", sized(size));
+                    assert_eq!(why, ReserveError::NoRom, "{:?}", sized(size));
                     false
                 }
             })
@@ -2873,7 +2873,7 @@ fn an_arena_too_small_for_the_prelude() {
     }
 }
 
-/// `record R : Type 1 = { f : Type 0 → Type 0 }` at both of its checked doors, with no step to
+/// `record R : Type 1 = { f : Type 0 → Type 0 }` at both of its checked dors, with no step to
 /// take: each refuses it for the limit and leaves its name free. The twins have the usual limit.
 #[test]
 fn a_record_whose_check_runs_past_a_limit() {

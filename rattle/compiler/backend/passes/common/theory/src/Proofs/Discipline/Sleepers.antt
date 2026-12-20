@@ -13,7 +13,7 @@ from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp
 from RattleLanguage.Options use all, any, bind, is_some, without
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use acquire_release, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, uninit
@@ -31,33 +31,33 @@ from RattleMemory.Memory use
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use cleanup, own_copy
-from RattleMirOptimizer.Proofs.Discipline.Functions use either_true
-from RattleMirOptimizer.Proofs.Discipline.Trees use
-    Effect, Neat, NeatRoot, effect_of, neat_op, neat_pure, permits, requests
-from RattleMirOptimizer.Proofs.Refinement.Relation use Root
+from RattleMirOptimizer.Profs.Discipline.Functions use either_true
+from RattleMirOptimizer.Profs.Discipline.Trees use
+    Effect, Neat, NeatRot, effect_of, neat_op, neat_pure, permits, requests
+from RattleMirOptimizer.Profs.Refinement.Relation use Rot
 from RattleTrees.Node use op, ◌⊕◌
 from RattleTrees.Tree use node, pure
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_calm : Thread → Bool
+abbrev pub is_calm : Thread → Bol
 is_calm (at_node (op o _) _) = permits false (effect_of o) 1 true true
 is_calm _ = true
 
 abbrev pub Fewer : (new old : List Sleeper) → Type 0
-Fewer new old = (test : Sleeper → Bool) → any test new ≡ true → any test old ≡ true
+Fewer new old = (test : Sleeper → Bol) → any test new ≡ true → any test old ≡ true
 
-pub fewer_without : (other : Sleeper → Bool) (list : List Sleeper) → Fewer (without other list) list
+pub fewer_without : (other : Sleeper → Bol) (list : List Sleeper) → Fewer (without other list) list
 fewer_without _ [] _ p = p
 fewer_without other (_ ∷ rest) test p = grind_qf only (p, fewer_without other rest test)
 
 any_joined :
-    (test : Sleeper → Bool) (a b : List Sleeper) → any test (a ++ b) ≡ (any test a || any test b)
+    (test : Sleeper → Bol) (a b : List Sleeper) → any test (a ++ b) ≡ (any test a || any test b)
 any_joined _ [] _ = refl
 any_joined test (_ ∷ rest) b = grind_qf only (any_joined test rest b)
 
@@ -82,16 +82,16 @@ fewer_left (suc count) pick (first ∷ rest) test p =
 fewer_left _ _ _ _ p = p
 
 -- Whoever is asleep after was before, unless it is `me` and may sleep.
-abbrev pub OnlySleeps : (me : ℕ) (may_sleep : Bool) (before after : World) → Type 0
+abbrev pub OnlySleeps : (me : ℕ) (may_sleep : Bol) (before after : World) → Type 0
 OnlySleeps me may_sleep before after =
     (id : ℕ) → is_asleep after id ≡ true → (eqb id me && may_sleep || is_asleep before id) ≡ true
 
-pub by_fewer : (me : ℕ) (may_sleep : Bool) (before after : World)
+pub by_fewer : (me : ℕ) (may_sleep : Bol) (before after : World)
     → Fewer after.sleepers before.sleepers
     → OnlySleeps me may_sleep before after
 by_fewer _ _ _ _ h id p = grind_qf only (h (λ it. eqb it.thread id) p)
 
-pub by_same : (me : ℕ) (may_sleep : Bool) (before after : World)
+pub by_same : (me : ℕ) (may_sleep : Bol) (before after : World)
     → after.sleepers ≡ before.sleepers
     → OnlySleeps me may_sleep before after
 by_same me may_sleep before after same =
@@ -228,18 +228,18 @@ mod _ (target : Target) (me : ℕ) where
       let list = row.list header.0 operands in
       let o = MemoryOp.load list.start list.size 1 in
       let (loaded, a, p2) = done_parts (perform_plain target me o tt header.1) _ rest in
-      let (footprint, _, p3) =
-        done_parts (required (row.footprint header.0 loaded.0 operands)) _ p2 in
-      let (sent, b, p4) = done_parts (send_buffers target me junk footprint.sent loaded.1) _ p3 in
+      let (fotprint, _, p3) =
+        done_parts (required (row.fotprint header.0 loaded.0 operands)) _ p2 in
+      let (sent, b, p4) = done_parts (send_buffers target me junk fotprint.sent loaded.1) _ p3 in
       let (_, _, p5) = done_parts (require (row.accepts sent.0)) _ p4 in
       sym (ap sleepers_in p5)
-      ∙ sending_stays junk footprint.sent loaded.1 sent b
+      ∙ sending_stays junk fotprint.sent loaded.1 sent b
       ∙ plain_stays o tt header.1 loaded a
       ∙ plain_stays first tt w header h
 
   pub request_sleeps :
       (request : Request) (choice : RequestChoice request) (w : World)
-      (after : RequestAnswer request × World) (depth : ℕ) (mode later : Bool)
+      (after : RequestAnswer request × World) (depth : ℕ) (mode later : Bol)
       → perform target me request choice w ≡ done after
       → permits false (effect_of (inl (on_world request))) depth mode later ≡ true
       → OnlySleeps me later w after.1
@@ -307,7 +307,7 @@ mod _ (target : Target) (me : ℕ) where
         one_more (eqb held expected) id
           (ap (any λ (it : Sleeper). eqb it.thread id) (ap sleepers_in p6) ∙ asleep)
     where
-      one_more : (test : Bool) (id : ℕ)
+      one_more : (test : Bol) (id : ℕ)
           → any
               (λ (it : Sleeper). eqb it.thread id)
               (cond test
@@ -335,8 +335,8 @@ mod _ (target : Target) (me : ℕ) where
                 | inr r ↦ fewer_without (λ it. eqb it.address address) w.sleepers test r
               ])
 
-pub neat_is_calm : {depth : ℕ} (n : Root Value) (callers : List Caller)
-    → NeatRoot false depth true n
+pub neat_is_calm : {depth : ℕ} (n : Rot Value) (callers : List Caller)
+    → NeatRot false depth true n
     → is_calm (at_node n callers) ≡ true
 neat_is_calm {depth} (op o _) _ neat = by_effect (effect_of o) neat.now.1
   where
@@ -347,19 +347,19 @@ neat_is_calm {depth} (op o _) _ neat = by_effect (effect_of o) neat.now.1
     by_effect _ _ = refl
 neat_is_calm _ _ _ = refl
 
-pub neat_start : {loose : Bool} (invocation : Invocation)
-    → Neat loose 0 false 0 false (node {E = Op ⊕ Call} (op (inr invocation) pure))
+pub neat_start : {lose : Bol} (invocation : Invocation)
+    → Neat lose 0 false 0 false (node {E = Op ⊕ Call} (op (inr invocation) pure))
 neat_start invocation = neat_op (inr invocation) false refl neat_pure
 
-pub neat_cleanup : {loose : Bool} (me id : ℕ) (found : Option Block) (o : MemoryOp) (value : Value)
+pub neat_cleanup : {lose : Bol} (me id : ℕ) (found : Option Block) (o : MemoryOp) (value : Value)
     → bind found (cleanup me id) ≡ some o
-    → Neat loose 0 false 0 false (node {E = Op ⊕ Call} (op (inl (on_memory o)) λ _. pure value))
-neat_cleanup {loose} me id found o value p =
+    → Neat lose 0 false 0 false (node {E = Op ⊕ Call} (op (inl (on_memory o)) λ _. pure value))
+neat_cleanup {lose} me id found o value p =
     let (held, _, q) = bind_found found (cleanup me id) p in
     let own =
       MemoryOp.free_thread_local (pointer_into id held.addresses.start) held.addresses.size in
     let same : own ≡ o = grind_qf only q in
     subst
       (λ it.
-        Neat loose 0 false 0 false (node {E = Op ⊕ Call} (op (inl (on_memory it)) λ _. pure value)))
+        Neat lose 0 false 0 false (node {E = Op ⊕ Call} (op (inl (on_memory it)) λ _. pure value)))
       same (neat_op (inl (on_memory own)) false refl λ _. neat_pure value)

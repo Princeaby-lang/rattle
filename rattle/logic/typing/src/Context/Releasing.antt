@@ -32,10 +32,10 @@ from RattleOwnership.Values use
     first_value, other_values, pointer_of, slice_length, slice_start, values_in
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use dead_shorter, dead_twice
 from RattleTypes.Builtin.Mutable {𝓁} use mut_drop, mut_in, mut_shape
@@ -52,7 +52,7 @@ from RattleTypes.Slice.References {𝓁} use mut_slice_in, mut_slice_out
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from RattleTyping.Holders.Data {𝓁} use Datatype, IsDeclared
 from RattleTyping.Rules.Lending.Pins {𝓁} use pin_mut_at, pin_mut_shape
-from native.Bool use ltb-eq-true_iff
+from native.Bol use ltb-eq-true_iff
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -60,8 +60,8 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub Decoder : Type 0 → Type 0
 Decoder A = Ends → Model → A
 
-abbrev pub LooksLike : {A : Type 0} → Decoder A → (new old : Model) → Ends → Type 0
-LooksLike decode new old π = decode π new ≡ decode π old
+abbrev pub LoksLike : {A : Type 0} → Decoder A → (new old : Model) → Ends → Type 0
+LoksLike decode new old π = decode π new ≡ decode π old
 
 abbrev pub decode_both : {A B : Type 0} → Decoder A → Decoder B → Decoder (A × B)
 decode_both this rest π m = (this π (left_of m), rest π (right_of m))
@@ -70,7 +70,7 @@ decode_both this rest π m = (this π (left_of m), rest π (right_of m))
 abbrev pub StaysValid : Datatype → (k : ℕ) (fields : Name) {A : Type 0} → Decoder A → Type 𝓁
 StaysValid d k fields decode =
     (new old : Model) (π : Ends)
-    → LooksLike decode new old π
+    → LoksLike decode new old π
     → d.IsValid (pair (number k) (trimmed fields old)) π
     → d.IsValid (pair (number k) (trimmed fields new)) π
 
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → Decoder A
       → (Ended : A → Type 𝓁) (P : Model → Assertion) (old : Model) → Assertion
   released decode Ended P old =
-      exists λ new. P new ∗ observed λ π. Ended (decode π old) × LooksLike decode new old π
+      exists λ new. P new ∗ observed λ π. Ended (decode π old) × LoksLike decode new old π
 
   pub record Releases (κ : Lifetime) (T : Name) {A : Type 0} (decode : Decoder A)
       (Ended : A → Type 𝓁) : Type (𝓁 + 1) where
@@ -115,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → Releases κ T decode λ _. Unit {𝓁}
   nothing_to_release κ T decode = record {
     ends = λ _ _. forget ⨾ observed_always λ _. tt;
-    law = λ m v. entailed (choosing _ m (mono itself (forget ⨾ observed_always λ _. (tt, refl))));
+    law = λ m v. entailed (chosing _ m (mono itself (forget ⨾ observed_always λ _. (tt, refl))));
   }
 
   abbrev pub HasEnded : {A : Type 0} → MutValue A → Type 𝓁
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (entailed (dead_shorter shorter) ▸ ghost _ (ended_loan α (freferent T γ (pointer_of v))))
       have [ "mine", "loan" ] [ "reference" ] (mono itself (as_borrow α _) ⨾ mut_in α T (mut γ x) v)
       finish [ "reference", "last", "theirs" ] (
-          choosing _ (mut γ x) (
+          chosing _ (mut γ x) (
             mono itself (
               observed_from_both (λ π. π (mut_name m) ≡ x) (λ π. π γ ≡ x)
                 λ π old new. (record { lower = ap (decode π) old },
@@ -191,7 +191,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           have [ "mine", "loan" ] [ "reference" ]
               (mono itself (as_borrow α _) ⨾ pin_mut_at ⦃P = pins⦄ α T γ x z.0 v z.1)
           finish [ "reference", "last", "theirs" ] (
-              choosing _ (mut γ x) (
+              chosing _ (mut γ x) (
                 mono itself (
                   observed_from_both (λ π. π (mut_name m) ≡ x) (λ π. π γ ≡ x)
                     λ π old new. (record { lower = ap (decode π) old },
@@ -215,7 +215,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             entailed (mono (mut_slice_out ⦃A = slices⦄ c α T m v) itself)
             ▸ (of_models v).law m (slice_start v)
             ▸ entailed (
-                for_each λ z. choosing _ z (
+                for_each λ z. chosing _ z (
                   mono (mut_slice_in ⦃A = slices⦄ c α T z v) (
                     observed_mono λ π h. (record { lower = slice_ends decode π m h.0.lower },
                       λ i. record {
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   no_fields_release κ = record {
     ends = λ _ _. forget ⨾ observed_always λ _. tt;
     law = λ m values.
-        entailed (choosing _ nil (mono (give refl) (forget ⨾ observed_always λ _. (tt, refl))));
+        entailed (chosing _ nil (mono (give refl) (forget ⨾ observed_always λ _. (tt, refl))));
   }
 
   pub fields_release :
@@ -267,10 +267,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       exact_fields ← obtain "rest" itself
       have [ "this", "rest" ] [ "fields" ] itself
       finish [ "fields", "facts" ] (
-          choosing _ (pair x y) (
+          chosing _ (pair x y) (
             mono (give (ap (pair x) exact_fields)) (
-              observed_from_both (λ π. P (d π (left_of m)) × LooksLike d x (left_of m) π)
-                (λ π. Q (e π (right_of m)) × LooksLike e y (right_of m) π)
+              observed_from_both (λ π. P (d π (left_of m)) × LoksLike d x (left_of m) π)
+                (λ π. Q (e π (right_of m)) × LoksLike e y (right_of m) π)
                 λ _ a b. ((a.0, b.0), λ i. (a.1 i, b.1 i)))));
   }
 
@@ -317,12 +317,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         it.ends m values ⨾ observed_mono {P = λ π. P (d π m)} λ π. weaker (e π m) (d π m) (is π m);
     law = λ m values.
         let alike =
-          λ (n : Model) (π : Ends) (h : LooksLike d n m π). is π n ∙ ap build h ∙ sym (is π m) in
+          λ (n : Model) (π : Ends) (h : LoksLike d n m π). is π n ∙ ap build h ∙ sym (is π m) in
         it.law m values
         ▸ entailed (
-            for_each λ z. choosing _ z (
+            for_each λ z. chosing _ z (
               mono itself (
-                observed_mono {P = λ π. P (d π m) × LooksLike d z m π}
+                observed_mono {P = λ π. P (d π m) × LoksLike d z m π}
                   λ π h. (weaker (e π m) (d π m) (is π m) h.0, alike z π h.1))));
   }
 
@@ -394,10 +394,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         is_trimmed = exact_fields;
         value_is = is.value_is;
       }
-      let Found = λ (π : Ends). it.Each (it.read π (right_of m)) × LooksLike it.read z (right_of m) π
+      let Found = λ (π : Ends). it.Each (it.read π (right_of m)) × LoksLike it.read z (right_of m) π
       have [ "facts" ] [ "facts", "copy" ] (observed_twice Found)
       have [ "facts" ] [ "facts" ] (
-          observed_mono {P = Found} {Q = λ π. Ended (decode π m) × LooksLike decode new m π}
+          observed_mono {P = Found} {Q = λ π. Ended (decode π m) × LoksLike decode new m π}
             λ π h.
               let old = ap (decode π) (sym is_old) ∙ it.decodes π (right_of m) in
               (this.1 _ _ old h.0,
@@ -408,7 +408,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               (it.stays_valid z (right_of m) π h.1 (subst (λ n. d.IsValid n π) (sym is_old) valid)))
       have [ "valid", "fields" ] [ "value" ]
           (mono itself (data_pack is_data) ⨾ declared.closes new v)
-      finish [ "value", "facts" ] (choosing _ new itself);
+      finish [ "value", "facts" ] (chosing _ new itself);
   }
 
   pub enum_releases :
@@ -483,7 +483,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       z ← obtain "value" itself
       have [ "value" ] [ "fields", "facts" ] itself
       exact_list ← obtain "fields" itself
-      let alike = λ (π : Ends) (h : LooksLike (decode_first decode count) z m π).
+      let alike = λ (π : Ends) (h : LoksLike (decode_first decode count) z m π).
           decodes z exact_list π ∙ h ∙ sym (decodes m is.is_trimmed π)
       let is_data : IsArray T count z v = record {
         in_range = refl;
@@ -493,12 +493,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       }
       let has_length = subst (HasLength count) exact_list (all_elements decode T count z).0
       finish [ "fields", "facts" ] (
-          choosing _ z (
+          chosing _ z (
             mono (data_pack is_data ⨾ array_pack ⦃A = slices⦄ T count v (has_length, refl)) (
               observed_mono
                 {P = λ π.
                   EachEnded Ended (decode_first decode count π m)
-                  × LooksLike (decode_first decode count) z m π}
+                  × LoksLike (decode_first decode count) z m π}
                 λ π h.
                   (subst (EachEnded Ended) (sym (decodes m is.is_trimmed π)) h.0, alike π h.1))));
   }

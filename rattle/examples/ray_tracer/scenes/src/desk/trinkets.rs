@@ -5,9 +5,9 @@
 
 use crate::desk::set::{BRASS, EBONY, GOLD, Paint, SILVER, Set, paint};
 use crate::desk::texture::{cloud, noise};
-use crate::tools::curves::{bump, ramp, spline};
-use crate::tools::random::Random;
-use crate::tools::vector::{Frame, UP, V, circle, v};
+use crate::tols::curves::{bump, ramp, spline};
+use crate::tols::random::Random;
+use crate::tols::vector::{Frame, UP, V, circle, v};
 
 pub fn coins(set: &mut Set) {
     set.random = Random(3000);

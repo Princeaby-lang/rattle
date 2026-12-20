@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! What the maps and sets look a key up by: a reference to anything that the key borrows as. If that is
+//! What the maps and sets lok a key up by: a reference to anything that the key borrows as. If that is
 //! only itself, the compiler coerces the query to a `&K`.
 
 use crate::borrow::{CowSlice, CowStr};
@@ -15,31 +15,31 @@ use crate::string::String;
 use crate::sync::{Arc, ArcSlice, ArcStr};
 use crate::vec::Vec;
 use core::cmp::Ordering;
-use core::lang::rust::{LooseEq, LooseHash, LooseOrd, LoosePartialEq};
-pub use crate::third_party::equivalent::traits::{LooseComparable, LooseEquivalent};
+use core::lang::rust::{LoseEq, LoseHash, LoseOrd, LosePartialEq};
+pub use crate::third_party::equivalent::traits::{LoseComparable, LoseEquivalent};
 
-impl<T: LooseHash + LooseEq, K: BorrowSlice<T>> LooseEquivalent<K> for &[T] {
+impl<T: LoseHash + LoseEq, K: BorrowSlice<T>> LoseEquivalent<K> for &[T] {
     #[inline]
-    fn equivalent(&self, key: &K) -> bool {
-        LoosePartialEq::eq(self, &K::borrow(key))
+    fn equivalent(&self, key: &K) -> bol {
+        LosePartialEq::eq(self, &K::borrow(key))
     }
 }
 
-impl<T: LooseOrd, K: BorrowSlice<T>> LooseComparable<K> for &[T] {
+impl<T: LoseOrd, K: BorrowSlice<T>> LoseComparable<K> for &[T] {
     #[inline]
     fn compare(&self, key: &K) -> Ordering {
-        LooseOrd::cmp(self, &K::borrow(key))
+        LoseOrd::cmp(self, &K::borrow(key))
     }
 }
 
-impl<K: BorrowStr> LooseEquivalent<K> for &str {
+impl<K: BorrowStr> LoseEquivalent<K> for &str {
     #[inline]
-    fn equivalent(&self, key: &K) -> bool {
+    fn equivalent(&self, key: &K) -> bol {
         *self == K::borrow(key)
     }
 }
 
-impl<K: BorrowStr> LooseComparable<K> for &str {
+impl<K: BorrowStr> LoseComparable<K> for &str {
     #[inline]
     fn compare(&self, key: &K) -> Ordering {
         Ord::cmp(self, &K::borrow(key))
@@ -48,13 +48,13 @@ impl<K: BorrowStr> LooseComparable<K> for &str {
 
 macro_rules! as_the_lawful {
     ($($query:ty => $key:ty),*) => {$(
-        impl<'a> LooseEquivalent<$key> for $query {
-            fn equivalent(&self, key: &$key) -> bool {
+        impl<'a> LoseEquivalent<$key> for $query {
+            fn equivalent(&self, key: &$key) -> bol {
                 is_match(*self, key)
             }
         }
 
-        impl<'a> LooseComparable<$key> for $query {
+        impl<'a> LoseComparable<$key> for $query {
             fn compare(&self, key: &$key) -> Ordering {
                 against(*self, key)
             }
@@ -67,13 +67,13 @@ as_the_lawful!(RefPath<'_> => CowPath<'a>, RefPath<'_> => RefPath<'a>);
 
 macro_rules! as_lent {
     ($($query:ty => $key:ty, |$it:ident| $lent:expr);*) => {$(
-        impl<'a> LooseEquivalent<$key> for $query {
-            fn equivalent(&self, $it: &$key) -> bool {
+        impl<'a> LoseEquivalent<$key> for $query {
+            fn equivalent(&self, $it: &$key) -> bol {
                 *self == $lent
             }
         }
 
-        impl<'a> LooseComparable<$key> for $query {
+        impl<'a> LoseComparable<$key> for $query {
             fn compare(&self, $it: &$key) -> Ordering {
                 Ord::cmp(self, &$lent)
             }
@@ -91,9 +91,9 @@ as_lent! {
 // ---- What a tree's search is given
 
 #[derive(Clone, Copy)]
-pub(super) struct LooseQuery<Q>(pub(super) Q);
+pub(super) struct LoseQuery<Q>(pub(super) Q);
 
-impl<K, Q: LooseComparable<K>> Sought<K> for LooseQuery<Q> {
+impl<K, Q: LoseComparable<K>> Sought<K> for LoseQuery<Q> {
     #[inline(always)]
     fn against(self, key: &K) -> Ordering {
         self.0.compare(key)
@@ -101,12 +101,12 @@ impl<K, Q: LooseComparable<K>> Sought<K> for LooseQuery<Q> {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct ByLooseOrd;
+pub(super) struct ByLoseOrd;
 
-impl<K: LooseOrd> Order<K> for ByLooseOrd {
+impl<K: LoseOrd> Order<K> for ByLoseOrd {
     #[inline(always)]
     fn compare(self, one: &K, other: &K) -> Ordering {
-        LooseOrd::cmp(one, other)
+        LoseOrd::cmp(one, other)
     }
 }
 
@@ -115,11 +115,11 @@ impl<K: LooseOrd> Order<K> for ByLooseOrd {
 /// A key that a range of `E`s can select: those are keys, or what it borrows as.
 ///
 /// The impls list the keys, and don't go by `Borrow`, so that a key with just one decides `E`.
-pub trait LooseBoundedBy<E> {
+pub trait LoseBoundedBy<E> {
     fn compare_end(end: &E, key: &Self) -> Ordering;
 }
 
-impl<K: LooseOrd> LooseBoundedBy<K> for K {
+impl<K: LoseOrd> LoseBoundedBy<K> for K {
     #[inline]
     fn compare_end(end: &K, key: &K) -> Ordering {
         K::cmp(end, key)
@@ -128,7 +128,7 @@ impl<K: LooseOrd> LooseBoundedBy<K> for K {
 
 macro_rules! by_target {
     ($($key:ty),*) => {$(
-        impl<T: LooseOrd> LooseBoundedBy<T> for $key {
+        impl<T: LoseOrd> LoseBoundedBy<T> for $key {
             #[inline]
             fn compare_end(end: &T, key: &Self) -> Ordering {
                 T::cmp(end, &**key)
@@ -141,10 +141,10 @@ by_target!(&T, Box<T>, Rc<T>, Arc<T>);
 
 macro_rules! by_query {
     ($([$($generics:tt)*] $key:ty: $end:ty,)*) => {$(
-        impl<'e, $($generics)*> LooseBoundedBy<$end> for $key {
+        impl<'e, $($generics)*> LoseBoundedBy<$end> for $key {
             #[inline]
             fn compare_end(end: &$end, key: &Self) -> Ordering {
-                LooseComparable::compare(end, key)
+                LoseComparable::compare(end, key)
             }
         }
     )*};
@@ -156,9 +156,9 @@ by_query! {
     [] RcStr: &'e str,
     [] ArcStr: &'e str,
     [] CowStr<'_>: &'e str,
-    [T: LooseOrd] Vec<T>: &'e [T],
-    [T: LooseOrd] BoxSlice<T>: &'e [T],
-    [T: LooseOrd] RcSlice<T>: &'e [T],
-    [T: LooseOrd] ArcSlice<T>: &'e [T],
-    [T: LooseOrd + Clone] CowSlice<'_, T>: &'e [T],
+    [T: LoseOrd] Vec<T>: &'e [T],
+    [T: LoseOrd] BoxSlice<T>: &'e [T],
+    [T: LoseOrd] RcSlice<T>: &'e [T],
+    [T: LoseOrd] ArcSlice<T>: &'e [T],
+    [T: LoseOrd + Clone] CowSlice<'_, T>: &'e [T],
 }

@@ -23,7 +23,7 @@ pub const RULES: [Rule; 8] = [
     (
         "insert_exits",
         "no turn moves the result",
-        |it| it.moves_in_loops() == 0,
+        |it| it.moves_in_lops() == 0,
     ),
     (
         "sink_lines",
@@ -42,8 +42,8 @@ pub const RULES: [Rule; 8] = [
     ),
     (
         "part_maps",
-        "the loop gets lanes",
-        |it| it.ops_in_loops(|op| matches!(op, Op::Long { .. })) > 0,
+        "the lop gets lanes",
+        |it| it.ops_in_lops(|op| matches!(op, Op::Long { .. })) > 0,
     ),
     (
         "part_folds",
@@ -52,15 +52,15 @@ pub const RULES: [Rule; 8] = [
     ),
 ];
 
-fn returns_after_call(block: &Block) -> bool {
+fn returns_after_call(block: &Block) -> bol {
     block.calls() && matches!(block.end, Term::Ret)
 }
 
-fn is_count(op: Op) -> bool {
+fn is_count(op: Op) -> bol {
     matches!(op, Op::Bits { .. })
 }
 
-fn compares_bytes_once(code: &Code) -> bool {
+fn compares_bytes_once(code: &Code) -> bol {
     let loads = code.ops(|op| matches!(op, Op::Movzx { src: Rm::Mem { .. }, .. }));
     let tests = code.ops(|op| matches!(op, Op::AluImm { op: AluOp::Cmp, imm: Imm::I8 { .. }, .. }));
     loads > 0 && tests == loads
@@ -90,7 +90,7 @@ fn compared(item: Item) -> Option<(u32, u32)> {
     }
 }
 
-fn repeats_comparison(code: &Code) -> bool {
+fn repeats_comparison(code: &Code) -> bol {
     let pairs = || code.assembled.windows(2);
     pairs().any(|branch| {
         let (Some(first), Item::Jcc { to, .. }) = (compared(branch[0]), branch[1]) else {

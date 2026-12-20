@@ -42,11 +42,11 @@ where
     }
     ensures exists { Stays pass.old pass.new }
 {
-    let Some(root) = pass.layouts.shape(place.ty) else {
-        return pass.out.declined = Some(Declined::TooLarge);
+    let Some(rot) = pass.layouts.shape(place.ty) else {
+        return pass.out.declined = Some(Declined::ToLarge);
     };
     pause_for(&mut pass.out, place.ty);
-    let Some(found) = address::locate(&mut pass.out, pass.layouts, root, place) else {
+    let Some(found) = address::locate(&mut pass.out, pass.layouts, rot, place) else {
         return pass.out.declined = Some(Declined::IllTyped);
     };
     load_apart(pass, local, found.0);
@@ -91,7 +91,7 @@ fn clear_of(out: &mut Builder, home: Value, address: Addr) -> Addr
     address::at(out, pointer)
 }
 
-fn is_clear_of(out: &Builder, home: Value, address: Addr) -> bool
+fn is_clear_of(out: &Builder, home: Value, address: Addr) -> bol
     requires { HasValue out.now home × HasAddress out.now address }
     ensures { IsTrue result → IsClearOf out.now home address }
 {
@@ -121,11 +121,11 @@ where
     }
     ensures exists { Stays pass.old pass.new }
 {
-    let Some(root) = pass.layouts.shape(place.ty) else {
-        return pass.out.declined = Some(Declined::TooLarge);
+    let Some(rot) = pass.layouts.shape(place.ty) else {
+        return pass.out.declined = Some(Declined::ToLarge);
     };
     pause_for(&mut pass.out, place.ty);
-    let Some(found) = address::locate(&mut pass.out, pass.layouts, root, place) else {
+    let Some(found) = address::locate(&mut pass.out, pass.layouts, rot, place) else {
         return pass.out.declined = Some(Declined::IllTyped);
     };
     store_any(pass, found.0, operand);
@@ -155,11 +155,11 @@ where
     }
     ensures exists { Stays pass.old pass.new }
 {
-    let Some(root) = pass.layouts.shape(place.ty) else {
-        return pass.out.declined = Some(Declined::TooLarge);
+    let Some(rot) = pass.layouts.shape(place.ty) else {
+        return pass.out.declined = Some(Declined::ToLarge);
     };
     pause_for(&mut pass.out, place.ty);
-    let Some(found) = address::locate(&mut pass.out, pass.layouts, root, place) else {
+    let Some(found) = address::locate(&mut pass.out, pass.layouts, rot, place) else {
         return pass.out.declined = Some(Declined::IllTyped);
     };
     pass.out.push(Inst::Lea {
@@ -168,12 +168,12 @@ where
     });
 }
 
-/// MIR takes a step before it uses a place of such a type, and the proof needs Mid to keep up.
-pub(crate) fn pause_for(out: &mut Builder, root: Ty)
-    ensures value { Writes out.old out.new (Instructions (pausing (is_open (ty_of root)))) }
+/// MIR takes a step before it uses a place of such a type, and the prof needs Mid to keep up.
+pub(crate) fn pause_for(out: &mut Builder, rot: Ty)
+    ensures value { Writes out.old out.new (Instructions (pausing (is_open (ty_of rot)))) }
     ensures exists { Grows out.old out.new }
 {
-    if let Ty::Term(_) = root {
+    if let Ty::Term(_) = rot {
         out.push(Inst::Nop);
     }
 }
@@ -186,7 +186,7 @@ pub(crate) fn load_into(out: &mut Builder, dst: Reg, width: Option<Width>, addr:
     out.push(loading(dst, width, addr));
 }
 
-fn mentions(address: Addr, own: Reg) -> bool
+fn mentions(address: Addr, own: Reg) -> bol
     ensures { result ≡ mentions address own.id }
 {
     let in_base = match address.base {

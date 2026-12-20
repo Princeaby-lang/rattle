@@ -101,7 +101,7 @@ g (suc n) (fs k i) (c m r) = zero
 
 #[test]
 fn one_set_of_clauses_in_two_orders_gives_terms_that_convert() {
-    // L/O3, L/O4, L/O34: `rec` on the last column at the root, so n° ≔ ȳ; beneath the split at `e`, k's
+    // L/O3, L/O4, L/O34: `rec` on the last column at the rot, so n° ≔ ȳ; beneath the split at `e`, k's
     // slot and m's slot both hold ȳ, which has no slot of its own.
     let mut p = program(
         "
@@ -307,20 +307,20 @@ r11 a b (e2 a2 b2 t) = zero
 #[test]
 fn the_worked_example_of_section_4() {
     let mut p = program(NAT);
-    let lookup = "
-lookup : (A : Type 0) (n : ℕ) → Vec A n → Fin n → A
-lookup A n (cons m x xs) (fz k) = x
-lookup A n (cons m x xs) (fs k i) = lookup A m xs i
+    let lokup = "
+lokup : (A : Type 0) (n : ℕ) → Vec A n → Fin n → A
+lokup A n (cons m x xs) (fz k) = x
+lokup A n (cons m x xs) (fs k i) = lokup A m xs i
 ";
-    assert_eq!(read(&mut p, lookup), Err("MissingCase".to_owned()));
+    assert_eq!(read(&mut p, lokup), Err("MissingCase".to_owned()));
     let with_the_absurd_clause = "
-lookup' : (A : Type 0) (n : ℕ) → Vec A n → Fin n → A
-lookup' A n nil i = elim i [ ]
-lookup' A n (cons m x xs) (fz k) = x
-lookup' A n (cons m x xs) (fs k i) = lookup' A m xs i
-cl-1 : (A : Type 0) (m : ℕ) (x : A) (xs : Vec A m) → Id A (lookup' A (suc m) (cons m x xs) (fz m)) x
+lokup' : (A : Type 0) (n : ℕ) → Vec A n → Fin n → A
+lokup' A n nil i = elim i [ ]
+lokup' A n (cons m x xs) (fz k) = x
+lokup' A n (cons m x xs) (fs k i) = lokup' A m xs i
+cl-1 : (A : Type 0) (m : ℕ) (x : A) (xs : Vec A m) → Id A (lokup' A (suc m) (cons m x xs) (fz m)) x
 cl-1 A m x xs = refl
-cl-2 : (A : Type 0) (m : ℕ) (x : A) (xs : Vec A m) (i : Fin m) → Id A (lookup' A (suc m) (cons m x xs) (fs m i)) (lookup' A m xs i)
+cl-2 : (A : Type 0) (m : ℕ) (x : A) (xs : Vec A m) (i : Fin m) → Id A (lokup' A (suc m) (cons m x xs) (fs m i)) (lokup' A m xs i)
 cl-2 A m x xs i = refl
 ";
     assert_eq!(read(&mut p, with_the_absurd_clause), Ok(()));
@@ -442,16 +442,16 @@ fn what_the_text_owes_at_a_tuple_and_at_a_split() {
 fn law_2_where_a_slot_further_left_becomes_the_variable_that_row_5_seeks_a_slot_for() {
     // `rec` on the last column, so m° ≔ ȳ, which has no slot of its own. In the case `c`: n° ≔ g k, then
     // k ≔ ȳ. So n's slot holds `g ȳ`, and m's and k's hold ȳ. The patterns on k go to ȳ by row 5. At
-    // g := λ x. x, n's slot IS ȳ too. Were ȳ given the leftmost slot that holds it, it would stand after
+    // g := λ x. x, n's slot IS ȳ to. Were ȳ given the leftmost slot that holds it, it would stand after
     // b's column at the base and before it at the instance, and the two trees would split in two orders.
     let mut p = program(
         "
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data E (g : ℕ → ℕ) : ℕ → ℕ → Type 0 where
   c : (k : ℕ) → E g (g k) k
   c' : (a b : ℕ) → E g a b
@@ -463,14 +463,14 @@ idn x = x
 ",
     );
     let text = "
-fi : (n : ℕ) (b : Bool) (m : ℕ) → E idn n m → L m → ℕ
+fi : (n : ℕ) (b : Bol) (m : ℕ) → E idn n m → L m → ℕ
 fi n true m (c (suc j)) (l1 i v) = fi (idn i) true i (c i) v
 fi n true m (c zero) l0 = zero
 fi n false m (c (suc j)) (l1 i v) = i
 fi n false m (c zero) l0 = zero
 fi n b m (c' x y) v = zero
 mod _ (g : ℕ → ℕ) where
-  fb : (n : ℕ) (b : Bool) (m : ℕ) → E g n m → L m → ℕ
+  fb : (n : ℕ) (b : Bol) (m : ℕ) → E g n m → L m → ℕ
   fb n true m (c (suc j)) (l1 i v) = fb (g i) true i (c i) v
   fb n true m (c zero) l0 = zero
   fb n false m (c (suc j)) (l1 i v) = i
@@ -601,7 +601,7 @@ ne'' g t w = elim w [ ]
 #[test]
 fn a_column_at_which_no_call_can_descend_is_not_asked_for_its_type() {
     // 11.3, 1 before 3. At column 2 the call's text is a proper part of the pattern at no X (`λ x. x` against `suc q`;
-    // `pt n` against `zero`), so the column is no candidate, and that its type has no head form at the root refuses
+    // `pt n` against `zero`), so the column is no candidate, and that its type has no head form at the rot refuses
     // nothing. The recursion is on column 3.
     let mut p = program(NAT);
     let by_a_field = "

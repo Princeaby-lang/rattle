@@ -29,7 +29,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Operands use
     long_operand, long_sign, run_load_long, run_low_word, run_store_long
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Rvalues use ComputesPair
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
-    deeper_bound, of_pairs, pair_at, part_of, room_of, spills_of, still_pair, then_stores
+    deeper_bound, of_pairs, pair_at, part_of, rom_of, spills_of, still_pair, then_stores
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Temporaries use
     run_long_funnel, run_widen_in, start_of, window
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Writing use run_write_long
@@ -47,21 +47,21 @@ from RattleDenotation.Denotation use finish_with, run_action, run_statement
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Operators use as_integer, funnel_value, wrap
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     IntTy, Intrinsic, Local, Operand, Rvalue, assign, i128, intrinsic, local_types, u128
 from RattleLanguage.Value use Provenance, Value, eqb_IntTy, int, to_bits, width
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -69,12 +69,12 @@ from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 -- ## What MIR means
 
 -- A number whose low bits are the result.
-abbrev funnel_of : (to_the_left : Bool) → IntTy → (high low : ℤ) (amount : ℕ) → ℤ
+abbrev funnel_of : (to_the_left : Bol) → IntTy → (high low : ℤ) (amount : ℕ) → ℤ
 funnel_of to_the_left ty high low amount = pos (
     (to_bits ty high * 2 ^ width ty + to_bits ty low)
     / 2 ^ cond to_the_left (width ty - amount) amount)
 
-record Funneled (to_the_left : Bool) (values : List Value) (result : Value) : Type 0 where
+record Funneled (to_the_left : Bol) (values : List Value) (result : Value) : Type 0 where
   ty : IntTy
   high : ℤ
   low : ℤ
@@ -91,7 +91,7 @@ integer_found ty (int own m) n found =
     sym (ap₂ int (eq_of_eqb_IntTy own ty is_own) same)
 integer_found _ _ _ found = absurd (cc only found)
 
-funnel_found : (to_the_left : Bool) (values : List Value) (result : Value)
+funnel_found : (to_the_left : Bol) (values : List Value) (result : Value)
     → funnel_value to_the_left values ≡ some result
     → Funneled to_the_left values result
 funnel_found to_the_left [ int ty high, second, int other (pos amount) ] _ found =
@@ -115,7 +115,7 @@ funnel_found _ _ _ found = absurd (cc only found)
 
 -- ## What the words hold
 
-funneled_bits : (to_the_left : Bool) (ty : IntTy) (high low : ℤ) (amount : ℕ)
+funneled_bits : (to_the_left : Bol) (ty : IntTy) (high low : ℤ) (amount : ℕ)
     → IsWordSized ty
     → amount < width ty
     → funneled to_the_left (width ty) (to_word high) (to_word low) amount
@@ -147,7 +147,7 @@ words_side_by_side : (high low : ℤ)
 words_side_by_side high low = omega only (halves high, halves low,
     modulo-lt (2 ^ 128) (omega only) high, modulo-lt (2 ^ 128) (omega only) low)
 
-long_funnel : (to_the_left signed : Bool) (high low : ℤ) (amount : ℕ)
+long_funnel : (to_the_left signed : Bol) (high low : ℤ) (amount : ℕ)
     → (width (long signed) ≡ 128)
       × (window to_the_left (side_by_side high low) amount
           ≡ funnel_of to_the_left (long signed) high low amount)
@@ -158,7 +158,7 @@ long_funnel _ false _ _ _ = (refl, refl)
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals}
-    (ready : Ready scope scope.bottom locals h.shared (kept s)) (to_the_left : Bool)
+    (ready : Ready scope scope.bottom locals h.shared (kept s)) (to_the_left : Bol)
     (high low : Operand) (a b : ℤ) (amount : ℕ) (has_amount : s.register Rcx ≡ amount) where
   run_short_funnel : (ty : IntTy)
       → (LoadScalar this.plan Rdx high
@@ -195,7 +195,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                           ∙ funneled_bits to_the_left ty a b amount is_sized is_short),
                       is_sized)))
 
-  run_wide_funnel : (signed : Bool)
+  run_wide_funnel : (signed : Bol)
       → (WidenOperand this.plan scope.depth low
             ▹ Write this.plan (plus (four_words scope.depth) 16) high
             ▹ LongFunnel this.plan (widened scope.depth) to_the_left (four_words scope.depth))
@@ -210,16 +210,16 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_wide_funnel signed code is is_a is_b is_short rest = assuming λ well_formed _.
       let depth = scope.depth in
       let is_deep : scope.depth ≤ depth = omega only in
-      let room = room_of ready well_formed depth is_deep in
+      let rom = rom_of ready well_formed depth is_deep in
       let start = start_of this depth in
-      let has_room = code.first.rest.first.fact in
-      let limits = room.is_inside & has_room & deeper_bound depth 32 in
-      let place = room.place (widened depth) 32 (deeper_bound depth 32, has_room) in
+      let has_rom = code.first.rest.first.fact in
+      let limits = rom.is_inside & has_rom & deeper_bound depth 32 in
+      let place = rom.place (widened depth) 32 (deeper_bound depth 32, has_rom) in
       let (has_width, is_window) = long_funnel to_the_left signed a b amount in
       let exact = funnel_of to_the_left (long signed) a b amount in
       run_load_long at _ ready Rax Rdx low (long signed) b code.first.first (refl, refl) is_b
         λ _ (does_fit, same_sign).
-          run_widen_in at _ depth room ready.has_rbp _ b code.first.rest (refl, refl)
+          run_widen_in at _ depth rom ready.has_rbp _ b code.first.rest (refl, refl)
             (subst⁻¹ (λ it. EndsAt it 1 b) (same_sign ∙ long_sign signed)
               (long_ends signed b does_fit))
             λ t widens has.
@@ -236,7 +236,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   let now = still_ready well_formed is_deep spills ready in
                   let same_amount : u.register Rcx ≡ amount = stores.others Rcx refl ∙ has_amount in
                   assuming λ now_formed _.
-                    run_long_funnel at to depth room now.has_rbp to_the_left (side_by_side a b)
+                    run_long_funnel at to depth rom now.has_rbp to_the_left (side_by_side a b)
                       code.rest.rest
                       (of_pairs _
                         (still_pair writes.writes (omega only) (pair_at has 0 _ (omega only))) upper
@@ -283,7 +283,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 
 pub funnel_computes :
     (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
-    (from to : ℕ) (to_the_left : Bool) (operands : List Operand)
+    (from to : ℕ) (to_the_left : Bol) (operands : List Operand)
     → FunnelValue this.plan scope.depth to_the_left operands at from to
     → ComputesPair at aim scope from to
         (intrinsic (cond to_the_left Intrinsic.funnel_shl Intrinsic.funnel_shr) operands)
@@ -310,7 +310,7 @@ funnel_computes at {this} aim scope from to to_the_left operands code locals h s
                   (subst (InPair _ (t.register Rax) (t.register Rdx)) it.is_result in_pair)
     on_numbers _ never _ _ = absurd never
 
-    Shifts : Bool → Type 0
+    Shifts : Bol → Type 0
     Shifts direction =
         At aim
           (run_action (
@@ -324,7 +324,7 @@ funnel_computes at {this} aim scope from to to_the_left operands code locals h s
           on_numbers operands code (are_read reading operands values are)
             (funnel_found to_the_left values result found))
 
-    by_direction : (direction : Bool)
+    by_direction : (direction : Bol)
         → Shifts direction
         → At aim
             (run_action (
@@ -339,7 +339,7 @@ funnel_computes at {this} aim scope from to to_the_left operands code locals h s
 
 pub funnel_performs :
     (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
-    (from to : ℕ) (target : Local) (to_the_left : Bool) (operands : List Operand)
+    (from to : ℕ) (target : Local) (to_the_left : Bol) (operands : List Operand)
     → FunnelShift this.plan scope.depth target to_the_left operands at from to
     → Performs aim scope from to (
         assign target
@@ -357,10 +357,10 @@ funnel_performs at {this} aim scope from to target to_the_left operands code loc
     next value =
         finish_with (the_context this) (local_types this.plan.f) locals target value >>= rest
 
-    shift : Bool → Rvalue
+    shift : Bol → Rvalue
     shift direction = intrinsic (cond direction Intrinsic.funnel_shl Intrinsic.funnel_shr) operands
 
-    by_direction : (direction : Bool)
+    by_direction : (direction : Bol)
         → At aim
             (run_action (Expressions.evaluate (the_context this) locals (shift direction)) >>= next)
             h from s

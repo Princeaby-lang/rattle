@@ -52,7 +52,7 @@ pub fn sender_if_any(held: Held) -> Option<String> {
     }
 }
 
-/// The last arm also stands for each key but the one to room 0, the lobby.
+/// The last arm also stands for each key but the one to rom 0, the lobby.
 pub fn receipt(pigeonhole: &mut Option<Held>) -> String {
     match handed_over(pigeonhole) {
         Held::Key(0) => String::new(),

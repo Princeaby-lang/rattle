@@ -32,29 +32,29 @@ from Rattle.specializer_rules.specs.Source use IsCond, IsSwitch, nth_arm
 from Rattle.specializer_rules.specs.Visiting use
     AreBelow, AreWritten, Comes, GainsExits, Guest, HasLeft, IsAt, IsTrailing, IsVisit, Visit,
     after_statement, bound, into_arm, joined, wanted
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Denotation use exiting, normally, or_fault, returning
 from RattleDenotation.Expressions use Locals, read
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Arms, Body, Operand, Statement, skip, store, switch, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use Value
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, is_below, or_is
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at
-from RattleMirOptimizer.Proofs.Locals.Numbers use HasBits, constant_bits
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_arms-arm_for, run_single
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at
+from RattleMirOptimizer.Profs.Locals.Numbers use HasBits, constant_bits
+from RattleMirOptimizer.Profs.Locals.Simulation use run_arms-arm_for, run_single
 from RattleSpecializer.Code use Constant, Instruction, Op, Span, Store, constant_at
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, CanRun, Frame, IsOperand, Ready, SpellsArms, Target, also, at, operands_of
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, ltb-eq-true_iff
+from native.Bol use eqb, ltb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -73,13 +73,13 @@ cond_runs : (side : Side) (all : Store)
     → (get_elem? all.arms 0 ≡ some (record { start = 0; len = 1 }))
       × (get_elem? all.keys 0 ≡ some 1)
     → (a : Operand) (on_true on_false : Body) (m : Locals) (found : Option Value)
-    → (or_fault (bind found as_bool) >>= λ holds.
+    → (or_fault (bind found as_bol) >>= λ holds.
         cond holds (run side on_true m) (run side on_false m))
       ≡ (or_fault (bind found (key_of 0)) >>= λ key.
           run side (cond (eqb (arm_of all 0 2 key) 0) on_true on_false) m)
-cond_runs side all (arms, keys) _ on_true on_false m (some (Value.bool true)) =
+cond_runs side all (arms, keys) _ on_true on_false m (some (Value.bol true)) =
     pure-bind true _ ∙ rw (arms, or_is all.keys 0 0 keys) (sym (pure-bind 1 _))
-cond_runs side all (arms, keys) _ on_true on_false m (some (Value.bool false)) =
+cond_runs side all (arms, keys) _ on_true on_false m (some (Value.bol false)) =
     pure-bind false _ ∙ rw (arms, or_is all.keys 0 0 keys) (sym (pure-bind 0 _))
 cond_runs _ _ _ _ _ _ _ (some _) = fault-bind _ ∙ sym (fault-bind _)
 cond_runs _ _ _ _ _ _ _ none = fault-bind _ ∙ sym (fault-bind _)
@@ -154,7 +154,7 @@ constant_key world l value own x first key found has has_key =
     by_operand has.operand has.is_operand has.reads
   where
     by_value : (at : ℕ) (y : Value) → HasBits own.bits y → key_of at y ≡ some key → key ≡ own.bits
-    by_value zero (Value.bool holds) (is, small) p = grind_qf only (is, small, p)
+    by_value zero (Value.bol holds) (is, small) p = grind_qf only (is, small, p)
     by_value (suc _) (Value.int _ _) (is, _) p = sym (some-injective _ _ p) ∙ is
     by_value zero _ _ never = absurd (none-ne-some key never)
     by_value (suc _) _ _ never = absurd (none-ne-some key never)
@@ -421,10 +421,10 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
             }
 
       first_switching :
-          closed.floor ≡ state.floor
+          closed.flor ≡ state.flor
           → Expects world (record opened_switch { is_reachable = state.is_reachable })
           → IsSwitching scene fork 0 none opened_switch
-      first_switching same_floor = switch_opens scene is_world fork (record {
+      first_switching same_flor = switch_opens scene is_world fork (record {
         under_way = tested;
         is_reachable = live.is_reachable;
         has_test =
@@ -433,20 +433,20 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
         has_key = λ _ _ _ _ (_, _, (x, key, has, has_key, _)). (x, key, has, has_key);
         has_arms = has_arms;
         after = wants_base world guest final ready after;
-        floor = same_floor;
+        flor = same_flor;
       })
 
       pub opens_switch :
-          closed.floor ≡ state.floor
+          closed.flor ≡ state.flor
           → Expects world (record opened_switch { is_reachable = state.is_reachable })
           → Lasts state opened_switch × GainsExits state opened_switch (λ _. ⊥)
           → InSwitch 0 none opened_switch (suc here)
-      opens_switch same_floor expects (lasts, gains) = record {
-        switching = first_switching same_floor expects;
+      opens_switch same_flor expects (lasts, gains) = record {
+        switching = first_switching same_flor expects;
         exited = λ depth target there found used.
             elim (gains _
               (is_open scene is_world visit is_visit live.under_way depth target there found,
-                is_old (first_switching same_floor expects) depth target there found)
+                is_old (first_switching same_flor expects) depth target there found)
               used) [
                 | inl before ↦
                     let (written, below) = live.exited depth target there found before in
@@ -501,7 +501,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
             → IsAt arm_scene within ended inside left skip end returned
             → (RowsLast between.out ended.out × Lasts state ended)
               × AreLike (λ target. target) between.out ended.out 0 (length between.out)
-              × (ended.floor ≡ between.floor)
+              × (ended.flor ≡ between.flor)
               × (row ended.out (length between.out) ≡ marker Op.case (length state.out))
             → Foresees scene ended × Expects world final
             → (returned ≡ no_index) × InSwitch (suc done) (Moves.joined joins ended) ended end

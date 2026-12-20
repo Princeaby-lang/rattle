@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Types {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌≤◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.layout.crate.needs {𝓁} as goal
 from Rattle.layout.specs.Errors use Relates
 from Rattle.layout.specs.Handles use Agrees, value_of
@@ -29,7 +29,7 @@ from Rattle.layout.types use
     concrete-Concrete as Concrete, concrete-Node as Node, types-View as View
 from Rattle.mir.specs.Items use generics_of
 from RattleGenerated.Prelude use Ok
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLists.Cases use not_none
 from RattleLists.Ends use map_next
 from native.List use get_elem?-eq-get_or, get_or, take-suc, take_of_length-le
@@ -39,29 +39,29 @@ from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, subst, subst₂, sym, ◌≡◌
 
-pub types-environment_of-loop-argument-preserved :
-    goal.types-environment_of-loop-argument-preserved-goal
-types-environment_of-loop-argument-preserved known =
+pub types-environment_of-lop-argument-preserved :
+    goal.types-environment_of-lop-argument-preserved-goal
+types-environment_of-lop-argument-preserved known =
     let argument-same : known.into_iter.result ≡ known.args.arguments.now = grind_qf in
-    let argument-loop = known.loop-argument.invariant in
-    let argument-holds = argument-loop.holds in
-    let argument-steps : known.loop-argument.argument-iterator ≡ known.in-Some.field-0.now
+    let argument-lop = known.lop-argument.invariant in
+    let argument-holds = argument-lop.holds in
+    let argument-steps : known.lop-argument.argument-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let argument-test = loops.counted_inside argument-loop argument-same argument-steps in
-    loops.counted_step argument-loop argument-steps (record {
+    let argument-test = lops.counted_inside argument-lop argument-same argument-steps in
+    lops.counted_step argument-lop argument-steps (record {
       step = λ m.
-          let index = argument-loop.index in
+          let index = argument-lop.index in
           let next = get_or known.args.arguments.now index (record { index = 0 }) in
-          let pushed : known.borrow-push.new ≡ known.loop-argument.environment ++ [ Ok next ] =
+          let pushed : known.borrow-push.new ≡ known.lop-argument.environment ++ [ Ok next ] =
             grind common_steps in
           rw (pushed, add-one, take-suc known.args.arguments.now index (record { index = 0 }) omega,
               map_next (value_of m))
             (Agrees-argument _ (argument-holds.step m) next _ refl);
       known = λ nodes each.
-          let index = argument-loop.index in
+          let index = argument-lop.index in
           let next = get_or known.args.arguments.now index (record { index = 0 }) in
-          let pushed : known.borrow-push.new ≡ known.loop-argument.environment ++ [ Ok next ] =
+          let pushed : known.borrow-push.new ≡ known.lop-argument.environment ++ [ Ok next ] =
             grind common_steps in
           rw pushed (
             knows_one_more _ _ (argument-holds.known nodes each) (
@@ -80,7 +80,7 @@ types-impl-Types-a-argument-returns known = elim known.match-as_witness.branch [
   | inl way ↦ rw way.value-is λ m fits.
       let explains = (subst (IsMeaningOf m) known.fields_of-self.is fits).1 in
       rw ((rw way.in-Ok.is at known.as_witness.ensures).witness m explains, from_args-to_args)
-        (way.lookup.ensures.agrees m _ (way.unpack-arguments.ensures.agrees m explains))
+        (way.lokup.ensures.agrees m _ (way.unpack-arguments.ensures.agrees m explains))
   | inr way ↦ grind_qf
 ]
 
@@ -89,9 +89,9 @@ pub types-impl-Types-a-argument-returns-clause-owned :
 types-impl-Types-a-argument-returns-clause-owned known = elim known.match-as_witness.branch [
   | inl way ↦ rw way.value-is (
       rw known.fields_of-self.is (
-        is_owned_or_definite _ way.lookup.result
-          (way.lookup.ensures.known _ way.unpack-arguments.ensures.known)
-          (rw way.lookup.ensures.value (
+        is_owned_or_definite _ way.lokup.result
+          (way.lokup.ensures.known _ way.unpack-arguments.ensures.known)
+          (rw way.lokup.ensures.value (
             fails_definitely way.unpack-arguments.result known.args.index
               way.unpack-arguments.ensures.values))))
   | inr way ↦ grind_qf
@@ -285,37 +285,37 @@ pub types-impl-Types-a-owns_all-returns-then-not-owns-clause-foreign :
     goal.types-impl-Types-a-owns_all-returns-then-not-owns-clause-foreign-goal
 types-impl-Types-a-owns_all-returns-then-not-owns-clause-foreign known =
     let handle-same : known.into_iter.result ≡ known.args.handles.now = grind_qf in
-    let handle-loop = known.loop-handle.invariant in
-    let handle-steps : known.loop-handle.handle-iterator ≡ known.in-Some.field-0.now
+    let handle-lop = known.lop-handle.invariant in
+    let handle-steps : known.lop-handle.handle-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let handle-test = loops.counted_inside handle-loop handle-same handle-steps in
+    let handle-test = lops.counted_inside handle-lop handle-same handle-steps in
     let handle-item =
-      loops.counted_item handle-loop handle-same handle-steps known.in-Some.field-0.now in
+      lops.counted_item handle-lop handle-same handle-steps known.in-Some.field-0.now in
     λ each.
       let at = rw (← handle-item) at (
-        get_elem?-eq-get_or known.args.handles.now known.in-Some.field-0.now {n = handle-loop.index}
+        get_elem?-eq-get_or known.args.handles.now known.in-Some.field-0.now {n = handle-lop.index}
           handle-test) in
       grind_qf only
         (known.owns.ensures.foreign
-            (each _ (in_by_get known.args.handles.now handle-loop.index _ at)),
+            (each _ (in_by_get known.args.handles.now handle-lop.index _ at)),
           known.if-not-owns.is)
 
-pub types-impl-Types-a-owns_all-loop-handle-preserved :
-    goal.types-impl-Types-a-owns_all-loop-handle-preserved-goal
-types-impl-Types-a-owns_all-loop-handle-preserved known =
+pub types-impl-Types-a-owns_all-lop-handle-preserved :
+    goal.types-impl-Types-a-owns_all-lop-handle-preserved-goal
+types-impl-Types-a-owns_all-lop-handle-preserved known =
     let handle-same : known.into_iter.result ≡ known.args.handles.now = grind_qf in
-    let handle-loop = known.loop-handle.invariant in
-    let handle-holds = handle-loop.holds in
-    let handle-steps : known.loop-handle.handle-iterator ≡ known.in-Some.field-0.now
+    let handle-lop = known.lop-handle.invariant in
+    let handle-holds = handle-lop.holds in
+    let handle-steps : known.lop-handle.handle-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let handle-test = loops.counted_inside handle-loop handle-same handle-steps in
+    let handle-test = lops.counted_inside handle-lop handle-same handle-steps in
     let handle-item =
-      loops.counted_item handle-loop handle-same handle-steps known.in-Some.field-0.now in
-    loops.counted_step handle-loop handle-steps (
+      lops.counted_item handle-lop handle-same handle-steps known.in-Some.field-0.now in
+    lops.counted_step handle-lop handle-steps (
       rw (add-one,
-          take-suc known.args.handles.now handle-loop.index known.in-Some.field-0.now handle-test,
+          take-suc known.args.handles.now handle-lop.index known.in-Some.field-0.now handle-test,
           ← handle-item)
         (each_with_last (Owns known.args.self.now) _ _ handle-holds
           (known.owns.ensures.owned known.if-not-owns.is)))
@@ -324,12 +324,12 @@ pub types-impl-Types-a-owns_all-returns-clause-owned :
     goal.types-impl-Types-a-owns_all-returns-clause-owned-goal
 types-impl-Types-a-owns_all-returns-clause-owned known =
     let handle-same : known.into_iter.result ≡ known.args.handles.now = grind_qf in
-    let handle-loop = known.loop-handle.invariant in
-    let handle-holds = handle-loop.holds in
-    let handle-steps : known.loop-handle.handle-iterator ≡ [] =
+    let handle-lop = known.lop-handle.invariant in
+    let handle-holds = handle-lop.holds in
+    let handle-steps : known.lop-handle.handle-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let handle-test = loops.counted_ended handle-loop handle-same handle-steps in
-    λ _. rw (take_of_length-le known.args.handles.now {i = handle-loop.index} omega) at handle-holds
+    let handle-test = lops.counted_ended handle-lop handle-same handle-steps in
+    λ _. rw (take_of_length-le known.args.handles.now {i = handle-lop.index} omega) at handle-holds
 
 pub types-impl-Types-a-part-invariant_of-self : goal.types-impl-Types-a-part-invariant_of-self-goal
 types-impl-Types-a-part-invariant_of-self known = record {

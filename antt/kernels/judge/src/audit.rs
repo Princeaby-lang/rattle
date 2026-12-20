@@ -11,7 +11,7 @@ use crate::machine::Machine;
 use crate::value::*;
 use std::sync::atomic::Ordering::Relaxed;
 
-/// So many objects are looked at, on each side.
+/// So many objects are loked at, on each side.
 const LOOKS: u32 = 256;
 
 impl Machine<'_> {
@@ -33,7 +33,7 @@ impl Machine<'_> {
     }
 
     /// Some part is read under a symbol that these do not entail. What stands under a face may hold the face's symbols.
-    fn leaks(&self, v: Val, allowed: &[SymId], left: &mut u32) -> bool {
+    fn leaks(&self, v: Val, allowed: &[SymId], left: &mut u32) -> bol {
         let (mut work, mut seen) = (vec![v], Set::default());
         while let Some(v) = work.pop().filter(|_| *left > 0) {
             let Some(held) = self.held_at(v).filter(|_| seen.insert(v.payload())) else {
@@ -70,9 +70,9 @@ impl Machine<'_> {
         false
     }
 
-    /// The variables of terms, and the other variables from `EXACT` on, that the words of a value reach. None: too
+    /// The variables of terms, and the other variables from `EXACT` on, that the words of a value reach. None: to
     /// many words. `opened`: of a thunk that has its value, that is what every reader reads.
-    fn variables(&self, v: Val, opened: bool) -> Option<(Vec<Val>, bool)> {
+    fn variables(&self, v: Val, opened: bol) -> Option<(Vec<Val>, bol)> {
         let far = atom_bit(EXACT);
         let (mut work, mut seen) = (vec![(v, Vec::new())], Set::default());
         let (mut all, mut moved) = (Vec::new(), false);
@@ -170,7 +170,7 @@ impl Machine<'_> {
         assert!(!leaks, "it holds a symbol that its owner does not");
     }
 
-    /// What `kept` asserts of the flags, exactly, as far as the looks go.
+    /// What `kept` asserts of the flags, exactly, as far as the loks go.
     pub(crate) fn audit(&self, of: Val, and: Held, to: Val) {
         self.holds_no_more(of, and, to);
         if of != Val::NONE {

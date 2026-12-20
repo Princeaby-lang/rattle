@@ -9,8 +9,8 @@ use std::task::{Context, Poll, Waker};
 
 fn finish<F: Future>(work: F) -> F::Output {
     let mut work = pin!(work);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(answer) = work.as_mut().poll(&mut context) {
             break answer;
         }

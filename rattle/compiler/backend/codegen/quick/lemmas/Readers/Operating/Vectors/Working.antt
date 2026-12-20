@@ -42,13 +42,13 @@ from RattleLemmas.Lanes use lanewise, ones_if, saturate_signed
 from RattleLemmas.Widths use Width as Widths-Width, bits, to_ℤ
 from RattleLemmas.Words use sign_extend, truncate, twice, wrapping_add, wrapping_sub
 from RattleLists.Cases use by_test
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 in_order-lt :
-    (signed is_strict : Bool) (size x y : ℕ) → in_order signed is_strict size x y < 2 ^ 128
+    (signed is_strict : Bol) (size x y : ℕ) → in_order signed is_strict size x y < 2 ^ 128
 in_order-lt true true _ _ _ = long-lt _
 in_order-lt true false _ _ _ = long-lt _
 in_order-lt false true _ _ _ = long-lt _
@@ -58,7 +58,7 @@ blended-lt : (picks x y : ℕ) → blended picks x y < 2 ^ 128
 blended-lt _ _ _ = long-lt _
 
 any_order-lt :
-    (signed is_strict : Bool) (size x y : ℕ) → any_order signed is_strict size x y < 2 ^ 128
+    (signed is_strict : Bol) (size x y : ℕ) → any_order signed is_strict size x y < 2 ^ 128
 any_order-lt signed is_strict size x y =
     by_test (signed || not (eqb size 8)) (λ plain. rw plain (in_order-lt signed is_strict size x y))
       λ wide. rw wide (in_order-lt true is_strict 8 _ _)
@@ -67,7 +67,7 @@ mod _ {old new : Lowerer} (lane : Written-Type) (a b result : ℕ) where
   abbrev w : Width
   w = lane_of lane.size
 
-  abbrev signed : Bool
+  abbrev signed : Bol
   signed = is_signed lane.form
 
   abbrev u : Widths-Width
@@ -195,7 +195,7 @@ mod _ {old new : Lowerer} (lane : Written-Type) (a b result : ℕ) where
         (rw is (Operators.picks_most w false Mir.strict)) LaneOp.MaxUnsigned (λ _ _. refl)
         (max_unsigned_law w)
 
-  is_uncut : (test : Bool) (x y index : ℕ)
+  is_uncut : (test : Bol) (x y index : ℕ)
       → let own = cond test (Lane.lane w x index) (Lane.lane w y index) in own ≡ truncate u own
   is_uncut true x _ index = sym (mod-eq_of_lt (lane-lt w x index))
   is_uncut false _ y index = sym (mod-eq_of_lt (lane-lt w y index))
@@ -266,7 +266,7 @@ mod _ {old new : Lowerer} (lane : Written-Type) (a b result : ℕ) where
       computes_by 16 BinaryOp.BitXor bit_xor (λ never. cc only never) (Operators.xors w signed)
         λ sized x y small index inside. just_one lane.size sized index inside x y small.0 small.1
 
-  tests_by : (operator : BinaryOp) (test : ℕ → ℕ → Bool) (made : ℕ → ℕ → ℕ → ℕ)
+  tests_by : (operator : BinaryOp) (test : ℕ → ℕ → Bol) (made : ℕ → ℕ → ℕ → ℕ)
       → binary_mode (binary_op_of operator) ≡ Mir.strict
       → Tests w signed (binary_op_of operator) test
       → ((size x y : ℕ) → made size x y < 2 ^ 128)
@@ -331,10 +331,10 @@ mod _ {old new : Lowerer} (lane : Written-Type) (a b result : ℕ) where
           λ x _ _ small.
             (long-lt _, λ index inside. flipped lane.size sized index inside x small.0))
 
-    pub chooses :
+    pub choses :
         OnThree old new result a b c (chosen (min lane.size 8))
         → WorksWhole old new Work.Selects lane a b c result
-    chooses lowers =
+    choses lowers =
         works_on_three Work.Selects lane a b c result any_how (omega only) lowers λ (_, sized). (tt,
           λ x y z small. (long-lt _,
             rw (width_is_few lane.size sized)

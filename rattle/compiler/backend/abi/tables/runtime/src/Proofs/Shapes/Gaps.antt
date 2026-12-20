@@ -6,21 +6,21 @@
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Layout.Rules use largest, longest_gap, smallest
-from RattleTableRuntime.Proofs.Shapes.Cases use lists_map
-from RattleTableRuntime.Proofs.Shapes.Fields use wraps_once
-from RattleTableRuntime.Proofs.Shapes.Most use
+from RattleTableRuntime.Profs.Shapes.Cases use lists_map
+from RattleTableRuntime.Profs.Shapes.Fields use wraps_once
+from RattleTableRuntime.Profs.Shapes.Most use
     Lists, at_most_most, largest_is, most, most_at_most, most_is_met, only_best, smallest_at_most,
     smallest_is, where_most
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- The largest `f` is at a variant that isn't left out, if there is one.
-pub where_kept : (left_out : ℕ → Bool) (f : ℕ → ℕ) (variants one : ℕ)
+pub where_kept : (left_out : ℕ → Bol) (f : ℕ → ℕ) (variants one : ℕ)
     → one < variants
     → left_out one ≡ false
     → (v : ℕ) × v < variants
@@ -45,7 +45,7 @@ higher_score count a b s t at_most small higher = elim (ℕ_discrete b a) [
 ]
 
 -- A tag has `count` numbers. A variant with no values has no tag.
-mod _ (count variants : ℕ) (is_empty : ℕ → Bool) (tag : ℕ → ℕ) where
+mod _ (count variants : ℕ) (is_empty : ℕ → Bol) (tag : ℕ → ℕ) where
   abbrev pub tag_or_zero : (variant : ℕ) → ℕ
   tag_or_zero v = cond (is_empty v) 0 (tag v)
 
@@ -76,7 +76,7 @@ mod _ (count variants : ℕ) (is_empty : ℕ → Bool) (tag : ℕ → ℕ) where
         grind_qf only higher in
       omega only (higher, nearest, at_most_most (nearness_of from) variants next inside)
 
-  abbrev pub is_short : (wanted variant : ℕ) → Bool
+  abbrev pub is_short : (wanted variant : ℕ) → Bol
   is_short wanted v =
       ltb (v + 1) variants
       && (ltb (tag_or_zero v) (tag_or_zero (v + 1))
@@ -89,11 +89,11 @@ mod _ (count variants : ℕ) (is_empty : ℕ → Bool) (tag : ℕ → ℕ) where
       → (gap_if_long wanted v ≡ gap_of v) ⊎ ((gap_if_long wanted v ≡ 0) × gap_of v < wanted)
   long_or_short wanted v = by_test (is_short wanted v) refl
     where
-      by_values : (b : Bool) → cond b 0 (free_after (tag v)) ≤ free_after (cond b 0 (tag v))
+      by_values : (b : Bol) → cond b 0 (free_after (tag v)) ≤ free_after (cond b 0 (tag v))
       by_values true = omega
       by_values false = omega
 
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → is_short wanted v ≡ b
           → (cond b 0 (gap_of v) ≡ gap_of v) ⊎ ((cond b 0 (gap_of v) ≡ 0) × gap_of v < wanted)
       by_test false _ = inl refl
@@ -135,7 +135,7 @@ mod _ (count variants : ℕ) (is_empty : ℕ → Bool) (tag : ℕ → ℕ) where
       each : (v own : ℕ)
           → own < variants
           → tag_or_zero own ≡ most tag_or_zero variants
-          → (b : Bool) → is_empty v ≡ b
+          → (b : Bol) → is_empty v ≡ b
           → cond b 0 (tag v) ≤ most tag_or_zero variants
           → cond b 0 (free_after (tag v)) ≤ free_after (most tag_or_zero variants)
       each _ _ _ _ true _ _ = omega

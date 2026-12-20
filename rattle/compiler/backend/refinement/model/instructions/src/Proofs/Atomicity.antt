@@ -4,31 +4,31 @@
 -- A move or a locked update of an aligned word makes exactly one access.
 
 from Prim.Native.Nat use min, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌≤◌
-from RattleLemmas.Proofs.Tests use eqb_of_eq, leb_of_le
+from RattleLemmas.Profs.Tests use eqb_of_eq, leb_of_le
 from RattleLists.Cases use by_test
 from RattleX86Execution.Environment use Environment, context_of, places_of
-from RattleX86Execution.Proofs.Addresses use
+from RattleX86Execution.Profs.Addresses use
     Yields-linearAligned, Yields-noteBusLock, Yields-programAccess
-from RattleX86Execution.Proofs.Places use
+from RattleX86Execution.Profs.Places use
     Permits_ends_low, length-places_of, places_of_aligned, places_of_in_page
-from RattleX86Execution.Proofs.Yields use Yields-when
+from RattleX86Execution.Profs.Yields use Yields-when
 from RattleX86Execution.User use Yields
 from RattleX86Instructions.Atomicity use AtMostOnce, IsAlignedWord, OnlyAsks, at_most_once
 from RattleX86Instructions.Cycle use
     IsAt, LeadsTo, TreeLeadsTo, after_fetch, arrives, fetches, pages, translates
 from RattleX86Instructions.Operands use CanReach, offset_of
-from RattleX86Instructions.Proofs.Addresses use
+from RattleX86Instructions.Profs.Addresses use
     IsLockable-Size-bytes, Yields-effectiveAddress, locateLocked_of_aligned
-from RattleX86Instructions.Proofs.Checks use Yields-singleStep, run_untracked
-from RattleX86Instructions.Proofs.Fetching use
+from RattleX86Instructions.Profs.Checks use Yields-singleStep, run_untracked
+from RattleX86Instructions.Profs.Fetching use
     LeadsTo-Yields, LeadsTo-instructionCycle, LeadsTo-lift, TreeLeadsTo-bind, TreeLeadsTo-translate
-from RattleX86Words.Proofs.Sizes use Size-bytes_bounds
+from RattleX86Words.Profs.Sizes use Size-bytes_bounds
 from X86.Base.Address use Bytes, Bytes-loc, Contents, Loc, Loc-Value
 from X86.Base.Bits use Bits, toNat, zext
 from X86.Base.Size use Size, Size16Up, Size32Down, Size32Down-size, bits, bytes
 use X86.Base.Table
 from X86.Cycle use instructionCycle, singleStep
-from X86.Init use Bool, eqBits, false, none, refl, true, ◌!=◌, ◌≡◌
+from X86.Init use Bol, eqBits, false, none, refl, true, ◌!=◌, ◌≡◌
 from X86.Insn.ExecUnit use ExecUnit, Instr-unit, enter
 use X86.Insn.General.Exchange as Exchanges
 use X86.Insn.General.Move as Moves
@@ -41,7 +41,7 @@ from X86.Machine.Memory use RmwKind, StoreKind
 use X86.Machine.Prog
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req
-from X86.Proofs.Bytes use Loc-place_loc
+from X86.Profs.Bytes use Loc-place_loc
 use X86.Sem.Access
 from X86.Sem.BusLock use detectsBusLocks, noteBusLock
 use X86.Sem.Physical
@@ -55,17 +55,17 @@ from X86.Std.List use headD, length
 from X86.Syntax.General use Exchange, Move, Sign
 from X86.Syntax.Instr use Instr
 from X86.Syntax.Operand use Address, Lock, Reg, RegImm, RegMem, RegMemImm, RmwDest, TwoOperands
-from std.Bool use and-false
+from std.Bol use and-false
 
 -- ## The rules of `AtMostOnce`
 
 mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} where
-  mod _ {A B : Type 0} (Between : A → Bool → Type 0) (Then : B → Bool → Type 0)
+  mod _ {A B : Type 0} (Between : A → Bol → Type 0) (Then : B → Bol → Type 0)
       (second : A → Prog B)
-      (goes_on : (result : A) (has_asked : Bool)
+      (goes_on : (result : A) (has_asked : Bol)
         → Between result has_asked
         → at_most_once env.space IsAccess memory Then (second result) has_asked) where
-    at_most_once-bind : (first : Prog A) (has_asked : Bool)
+    at_most_once-bind : (first : Prog A) (has_asked : Bol)
         → at_most_once env.space IsAccess memory Between first has_asked
         → at_most_once env.space IsAccess memory Then (Prog.bind first second) has_asked
     unfolding Prog.bind
@@ -80,7 +80,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} where
     at_most_once-bind (Prog.exit _) _ never = never
 
   -- What follows the first tree only computes, so it can be unfolded into the postcondition.
-  AtMostOnce-bind : {A B : Type 0} {first : Prog A} {second : A → Prog B} {Then : B → Bool → Type 0}
+  AtMostOnce-bind : {A B : Type 0} {first : Prog A} {second : A → Prog B} {Then : B → Bol → Type 0}
       → AtMostOnce env IsAccess memory first
           (λ result. at_most_once env.space IsAccess memory Then (second result))
       → AtMostOnce env IsAccess memory (Prog.bind first second) Then
@@ -90,7 +90,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} where
           Then second (λ _ _ same. same) first false holds.out;
   }
 
-  AtMostOnce-TreeLeadsTo : {A : Type 0} {Then : A → Bool → Type 0} {rest tree : Prog A}
+  AtMostOnce-TreeLeadsTo : {A : Type 0} {Then : A → Bol → Type 0} {rest tree : Prog A}
       → TreeLeadsTo env memory rest tree
       → AtMostOnce env IsAccess memory rest Then
       → AtMostOnce env IsAccess memory tree Then
@@ -111,7 +111,7 @@ run_general env instruction regs is_general =
     rw (run_untracked {context = context_of env} env.is_user instruction regs, is_general)
 
 pub at_most_once-instructionCycle :
-    {env : Environment} (IsAccess : Req → Type 0) (asks : Bool) {memory : Contents}
+    {env : Environment} (IsAccess : Req → Type 0) (asks : Bol) {memory : Contents}
     {instruction : Instr} {end : ℕ}
     → Instr-unit instruction ≡ ExecUnit.general
     → IsAt env env.start memory instruction end
@@ -180,7 +180,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
                       (word.permitted.out (toNat offset) omega omega))
                     (arrives (rw (is_at, places_of_in_page env first (bytes size) omega))))))))
 
-    AtMostOnce-locateMem : {Then : Loc × Regs → Bool → Type 0}
+    AtMostOnce-locateMem : {Then : Loc × Regs → Bol → Type 0}
         → Then (places, regs) false
         → AtMostOnce env IsAccess memory
             (locateMem address (bytes size) kind (context_of env) regs)
@@ -201,7 +201,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
     unfolding ◌>>=◌ pure Sem.regs Sem.cpu Sem.lift Prog.bind Prog.request Physical.split
         Physical.tears
 
-    AtMostOnce-readMem : {Then : Bits (bits size) × Regs → Bool → Type 0}
+    AtMostOnce-readMem : {Then : Bits (bits size) × Regs → Bol → Type 0}
         → IsAlignedWord env regs address AccessKind.read first size
         → IsAccess (Req.load places)
         → ((value : Bits (bits size)) → Then (value, regs) true)
@@ -212,7 +212,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
         AtMostOnce-bind
           (AtMostOnce-locateMem word (rw (never_tears word) (refl, is_access, λ _. rest _)))
 
-    AtMostOnce-writeMem : {Then : Unit × Regs → Bool → Type 0} {value : Bits (bits size)}
+    AtMostOnce-writeMem : {Then : Unit × Regs → Bol → Type 0} {value : Bits (bits size)}
         → IsAlignedWord env regs address AccessKind.write first size
         → ((stored : Bytes)
             → Bytes-loc stored ≡ places
@@ -226,7 +226,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
           (rw (never_tears word, and-false) (refl, is_access _ (Loc-place_loc _ _), λ _. rest)))
 
     AtMostOnce-modifyMem :
-        {Then : Bits (bits size) × Regs → Bool → Type 0}
+        {Then : Bits (bits size) × Regs → Bol → Type 0}
         {update : Bits (bits size) → Bits (bits size)}
         → IsAlignedWord env regs address AccessKind.write first size
         → ((change : Loc-Value places → Loc-Value places)
@@ -246,7 +246,7 @@ mod _ {env : Environment} {IsAccess : Req → Type 0} {memory : Contents} {regs 
         let stays_in_line : Yields (context_of env) regs
             (noteBusLock (headD places 0) (length places)) tt =
           rw length-places_of (Yields-noteBusLock is_lockable _ (place_is_aligned word)) in
-        let no_bus_lock = λ (detects : Bool). (Yields-when detects stays_in_line).out in
+        let no_bus_lock = λ (detects : Bol). (Yields-when detects stays_in_line).out in
         rw (locateLocked_of_aligned reaches (context_of env) is_lockable word.is_aligned) (
           AtMostOnce-bind
             (AtMostOnce-locateMem word (simp no_bus_lock (refl, is_access _, λ _. rest _))))

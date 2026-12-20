@@ -28,7 +28,7 @@ pub(crate) struct Parts<'a> {
     picked: usize,
     /// A newer value may name one of the term's own binders.
     first_new: usize,
-    is_at_root: bool,
+    is_at_rot: bol,
     found: BTreeMap<(usize, View), (Value<'a>, usize)>,
     written: Vec<Term>,
 }
@@ -42,7 +42,7 @@ impl<'a> Terms<'a> {
         self.parts.push(Parts {
             picked: self.picked.len(),
             first_new: self.scope.value_count(),
-            is_at_root: matches!(whole, Draft::Wanted(_)),
+            is_at_rot: matches!(whole, Draft::Wanted(_)),
             found: BTreeMap::new(),
             written: Vec::new(),
         });
@@ -57,7 +57,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a term that is written here may cite a variable by how far out it is.
-    fn counts_binders(&self) -> bool {
+    fn counts_binders(&self) -> bol {
         self.function_types > 0 || self.is_erasing || !matches!(self.taken, Taken::Nowhere)
     }
 
@@ -65,7 +65,7 @@ impl<'a> Terms<'a> {
     fn part_wanted(&mut self, wanted: &Wanted<'a>) -> Option<(View, Value<'a>)> {
         let (counts_binders, picked) = (self.counts_binders(), self.picked.len());
         let parts = self.parts.last_mut()?;
-        if std::mem::replace(&mut parts.is_at_root, false) {
+        if std::mem::replace(&mut parts.is_at_rot, false) {
             return None;
         }
 
@@ -117,7 +117,7 @@ impl Clone for Parts<'_> {
         Parts {
             picked: self.picked,
             first_new: 0,
-            is_at_root: false,
+            is_at_rot: false,
             found: BTreeMap::new(),
             written: Vec::new(),
         }

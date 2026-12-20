@@ -5,18 +5,18 @@
 mod Changes {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
-from Rattle.std.crate.proofs.Collections.Ordered.Balance {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Balance {𝓁} use
     after_split, around_new, around_so, each_around, each_at, each_set, is_balanced, is_firm,
     is_ragged, is_settled
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use is_set, not_past
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use is_set, not_past
 from Rattle.std.specs.Collections.BTree use Each
 from Rattle.std.specs.Collections.Nodes.Balance use
     Around, Dents, Gains, HasAtMost, IsBalanced, IsDented, IsEven, IsFirm, IsForked, IsFull,
-    IsInner, IsLeaf, IsLoose, IsRagged, IsSettled, Loses, Mends, Settles, Shape, SplitsChild, below,
+    IsInner, IsLeaf, IsLose, IsRagged, IsSettled, Loses, Mends, Settles, Shape, SplitsChild, below,
     own
 from native.List use drop, length, set, take
 from native.Nat use lt_of_not-le
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Path use refl, subst, sym, ◌≡◌
@@ -74,10 +74,10 @@ pub firm_child : (index : ℕ) (it child : Shape) → IsEven it → HasAt (below
 firm_child _ _ _ (zero, leaf) at = absurd (grind only (leaf.0, at))
 firm_child index it child (suc height, balanced) at = is_firm height child (each_at _ index child balanced.1 at)
 
-pub loose_child : (height index : ℕ) (it child : Shape)
-    → IsRagged height it → HasAt (below it) index child → (lower : ℕ) × IsLoose lower child
-loose_child zero _ _ _ leaf at = absurd (grind only (leaf.0, at))
-loose_child (suc height) index it child ragged at = (height, each_at _ index child ragged.1 at)
+pub lose_child : (height index : ℕ) (it child : Shape)
+    → IsRagged height it → HasAt (below it) index child → (lower : ℕ) × IsLose lower child
+lose_child zero _ _ _ leaf at = absurd (grind only (leaf.0, at))
+lose_child (suc height) index it child ragged at = (height, each_at _ index child ragged.1 at)
 
 mod _ {index : ℕ} {old child new after : Shape} (it : Replaced index old child new after) where
   inside : index < length (below old)
@@ -107,10 +107,10 @@ mod _ {index : ℕ} {old child new after : Shape} (it : Replaced index old child
   only_child _ _ zero leaf = absurd (grind only (leaf.0, it.at))
   only_child none settles (suc height) settled =
       let ragged = is_ragged (suc height) old settled in
-      let loose = each_at _ index child ragged.1 it.at in
+      let lose = each_at _ index child ragged.1 it.at in
       inr (grind only (none, it.count), (it.inner ragged.0,
         rw it.others (
-          each_set (below old) index new ragged.1 (omega only (loose.0, settles.0), settles.1 height loose.1))))
+          each_set (below old) index new ragged.1 (omega only (lose.0, settles.0), settles.1 height lose.1))))
 
   gained : (height : ℕ) → Gains child new → IsBalanced (suc height) old
       → Around (IsFull height) (λ x. 15 ≤ own x × own x ≤ 64 × IsBalanced height x) (IsFull height) index (below after)
@@ -139,7 +139,7 @@ mod _ {index : ℕ} {old child new after : Shape} (it : Replaced index old child
   is_split {final} gains inner splits (suc height) balanced =
       (inner, after_split height index after final (gained height gains balanced) splits)
 
-  pub gains_child : {final : Shape} {kept : ℕ} (did : Bool)
+  pub gains_child : {final : Shape} {kept : ℕ} (did : Bol)
       → Gains child new → 63 < own new → IsInner final
       → (did ≡ true → SplitsChild index 63 kept after final)
       → (did ≡ false → (final ≡ after) × HasAtMost index 63 after)

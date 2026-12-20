@@ -4,16 +4,16 @@
 -- Lemmas for the author of a function whose spec binds the account, or that calls one.
 mod Paying {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌<◌
-from RattleChecker.Proofs.Locking.Held {𝓁} use by_owed, is_itself, owed_if
-from RattleChecker.Proofs.Tests {𝓁} use same_number
+from RattleChecker.Profs.Locking.Held {𝓁} use by_owed, is_itself, owed_if
+from RattleChecker.Profs.Tests {𝓁} use same_number
 from RattleDescriptions.Locking use
     Acquires, Debt, EndsWithin, MayWaitFor, all_but, is_same_promise, obligation_for, owing,
     owing_only, paying
-from RattleSep.Proofs.Waking use true_or_false
+from RattleSep.Profs.Waking use true_or_false
 from RattleSpecs.Accounts use Account
 from RattleSpecs.Forms.Needs use AllFrom
 from RattleTriples.Obligations use IsBelow, Obligation
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -62,12 +62,12 @@ but_both : (o other : Obligation) (all : List Obligation)
     → IsBelow o.futex.level all
     → all_but o (all_but other (o ∷ all)) ≡ all_but other all
 but_both o other all below =
-    let left = λ (b : Bool). all_but o (cond b all (o ∷ all_but other all)) in
+    let left = λ (b : Bol). all_but o (cond b all (o ∷ all_but other all)) in
     elim (true_or_false (is_same_promise other o)) [
       | inr differs ↦ ap left differs ∙ but_first o (all_but other all)
       | inl same ↦
-          let too = subst (λ level. IsBelow level all) (sym (same_level other o same)) below in
-          ap left same ∙ not_listed o all below ∙ sym (not_listed other all too)
+          let to = subst (λ level. IsBelow level all) (sym (same_level other o same)) below in
+          ap left same ∙ not_listed o all below ∙ sym (not_listed other all to)
     ]
 
 pays_owed : (debt : Debt) (it : Account) → paying debt (owing debt it) ≡ it

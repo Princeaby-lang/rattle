@@ -8,11 +8,11 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set_same, drop_at
 from Rattle.core.specs.Unsafe.Slot use contents
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.HashTable.Changes use one_apart, unchanged
-from Rattle.std.crate.proofs.Collections.HashTable.Passing {𝓁} use none_left, one_more
-from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use empty_at, none_is_picked
-from Rattle.std.crate.proofs.Collections.Hashed.Hashes use by_writing, same_hashes, then_keeps
-from Rattle.std.crate.proofs.Collections.Sifting {𝓁} use begins
+from Rattle.std.crate.profs.Collections.HashTable.Changes use one_apart, unchanged
+from Rattle.std.crate.profs.Collections.HashTable.Passing {𝓁} use none_left, one_more
+from Rattle.std.crate.profs.Collections.HashTable.Slots {𝓁} use empty_at, none_is_picked
+from Rattle.std.crate.profs.Collections.Hashed.Hashes use by_writing, same_hashes, then_keeps
+from Rattle.std.crate.profs.Collections.Sifting {𝓁} use begins
 from Rattle.std.specs.Collections.HashTable use Steps, is_ahead, is_used
 from Rattle.std.specs.Collections.HashTable.Slots use IsLaidOut
 from Rattle.std.specs.Collections.Hashed.Visiting use
@@ -21,7 +21,7 @@ from Rattle.std.specs.Collections.RawMap use Holds, Raw, ahead, entries, progres
 from Rattle.std.specs.Collections.Sifting {𝓁} use Keeper
 from RattleOwnership.References use MutValue
 from native.List use drop, drop_of_length-le, get_elem?, set, set-set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, Permᴰ, [], ◌∷◌
 use std.List.Permᴰ
 from std.Logic use inl, inr
@@ -34,17 +34,17 @@ pub collections-hash_map-sifting-impl-RawMap-K-V-retain-new-cursor-requires :
     needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-new-cursor-requires-goal
 collections-hash_map-sifting-impl-RawMap-K-V-retain-new-cursor-requires _ it = none_is_picked it.invariant_of-self.is_laid_out
 
-pub collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-init :
-    needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-init-goal
-collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-init g it = ((0,
+pub collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-init :
+    needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-init-goal
+collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-init g it = ((0,
       λ i. grind only (it.new-cursor.ensures.value i, it.fields_of-self.is),
       begins g.F-FnMut.post it.args.keep _ _ _ refl refl),
     same_hashes _)
 
-pub collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved :
-    needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved-goal
-collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved g it =
-    let old = it.loop-cursor in
+pub collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-preserved :
+    needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-preserved-goal
+collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-preserved g it =
+    let old = it.lop-cursor in
     let slot = it.in-Some.field-0 in
     let opened = sym it.fields_of-self-2.is in
     let lent = it.at_mut-key in
@@ -77,7 +77,7 @@ collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved g it =
 pub collections-hash_map-sifting-impl-RawMap-K-V-retain-returns-clause-retains :
     needs.collections-hash_map-sifting-impl-RawMap-K-V-retain-returns-clause-retains-goal
 collections-hash_map-sifting-impl-RawMap-K-V-retain-returns-clause-retains g it =
-    let last = it.loop-cursor in
+    let last = it.lop-cursor in
     let opened = sym it.fields_of-self-2.is in
     rw it.end-self (_, _, Permᴰ.refl _,
       none_left g.F-FnMut.post last.self last.invariant.0
@@ -106,7 +106,7 @@ mod _ {A : Type 0} where
 
 tested :
     {K V F : Type 0} (gives : Keeper F K V) (old new : Raw K V) (slot : ℕ) (entry : K × V)
-    (value : V) (passes : Bool) (test next : F)
+    (value : V) (passes : Bol) (test next : F)
     → Holds old slot entry
     → gives test (record { now = entry.0 }, record { old = entry.1; new = value }) passes next
     → new.slots ≡ set old.slots slot (cond passes none (some (entry.0, value)))
@@ -138,14 +138,14 @@ tested {K} {V} _ old _ slot entry value passes _ _ found gave written =
 -- A closure that only calls the one that it borrows.
 mod _ {K V Outer F : Type 0} (gives : Keeper F K V) (outer : Keeper Outer K V)
     (inner : Outer → MutValue F)
-    (calls : (it : Outer) (entry : _) (answer : Bool) (next : Outer)
+    (calls : (it : Outer) (entry : _) (answer : Bol) (next : Outer)
       → outer it entry answer next
       → gives (inner it).old entry answer (inner next).old
         × ((inner next).new ≡ (inner it).new)) where
   abbrev within : Progress K V Outer → Progress K V F
   within it = record { map = it.map; rest = it.rest; test = (inner it.test).old }
 
-  tests_within : {before after : Progress K V Outer} {entry : K × V} {value : V} {passes : Bool}
+  tests_within : {before after : Progress K V Outer} {entry : K × V} {value : V} {passes : Bol}
       → Tests outer before entry value passes after
       → Tests gives (within before) entry value passes (within after)
   tests_within it = record {
@@ -168,15 +168,15 @@ mod _ {K V Outer F : Type 0} (gives : Keeper F K V) (outer : Keeper Outer K V)
       (keeps _ entry value (within next) _ _ (tests_within it) later,
         same ∙ (calls _ _ _ _ it.answer).1)
 
-pub collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-init :
-    needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-init-goal
-collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-init _ _ =
+pub collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-init :
+    needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-init-goal
+collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-init _ _ =
     (λ _ _ seeks. seeks, same_hashes _)
 
 pub collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-seeks :
     needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-seeks-goal
 collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-seeks g it =
-    let now = it.loop-next in
+    let now = it.lop-next in
     let lent = it.at_mut-key in
     let key = (lent.result.0).now in
     let value = lent.result.1 in
@@ -197,13 +197,13 @@ pub collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-claus
     needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-hashes-goal
 collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-then-test-clause-hashes _ it =
     then_keeps
-      (then_keeps it.loop-next.invariant.1 (by_writing it.at_mut-key.ensures.writes).hashes)
+      (then_keeps it.lop-next.invariant.1 (by_writing it.at_mut-key.ensures.writes).hashes)
       it.take.ensures.takes.hashes
 
-pub collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-preserved :
-    needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-preserved-goal
-collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-preserved g it =
-    let now = it.loop-next in
+pub collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-preserved :
+    needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-preserved-goal
+collections-hash_map-sifting-impl-RawMap-K-V-extract-lop-next-preserved g it =
+    let now = it.lop-next in
     elim it.if-is_used.branch [
       | inl way ↦
           let lent = way.at_mut-key in
@@ -234,7 +234,7 @@ collections-hash_map-sifting-impl-RawMap-K-V-extract-loop-next-preserved g it =
 pub collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-clause-seeks :
     needs.collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-clause-seeks-goal
 collections-hash_map-sifting-impl-RawMap-K-V-extract-returns-clause-seeks _ it =
-    let now = it.loop-next in
+    let now = it.lop-next in
     rw (it.end-test, it.end-next, it.end-self)
       (now.invariant.0 _ _
         (ends _ (ap contents (drop_of_length-le now.self.slots {i = now.next} grind))))

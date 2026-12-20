@@ -34,7 +34,7 @@ from RattleThreads.Kernel use waits
 use RattleThreads.Machine as Middle
 from RattleThreads.Machine use Task, asleep, in_kernel
 from RattleThreads.Runs use ProcessSteps, is_being_filled, stays, then_steps
-from RattleX86Process.Proofs.Steps use switchTo_alone
+from RattleX86Process.Profs.Steps use switchTo_alone
 from X86.Base.Bits use Byte
 from X86.Init use ◌∈◌
 from X86.Machine.Memory use Memory
@@ -51,11 +51,11 @@ use X86User.Machine.Kernel
 from X86User.Machine.KernelProg use KernelReq, ask
 from X86User.Machine.Pins use Thread-pinned, Thread-pinnedForWrite
 from X86User.Machine.UserMachine use Threads-get, Threads-set, UserMachine, seenBy
-from X86User.Proofs.Reach use Kernel-lookup_reach
-from X86User.Proofs.Threads use
+from X86User.Profs.Reach use Kernel-lokup_reach
+from X86User.Profs.Threads use
     Threads-get_set_ne, Threads-get_set_same, Threads-length_set, Threads-mem_flatMap
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], foldl, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -146,9 +146,9 @@ mod _ {setup : Setup} where
       → HasPages (Kernel.reach (linux_of setup) now.kernel) (pages_in now)
   reach_has_pages {now} scene = record {
     are_valid = (space_has_pages scene).are_valid;
-    looks_up = λ kind address granted.
-        Kernel-lookup_reach (linux_of setup) now.kernel kind address
-          ((space_has_pages scene).looks_up kind address granted);
+    loks_up = λ kind address granted.
+        Kernel-lokup_reach (linux_of setup) now.kernel kind address
+          ((space_has_pages scene).loks_up kind address granted);
   }
 
   pub all_sound : {now : Scene setup} → IsScene now → StaysSound now → AllSound now
@@ -162,7 +162,7 @@ mod _ {setup : Setup} where
   all_waiters {now} scene safe = (safe [] now.process stays scene.is_running).2
 
   pub count_after_set :
-      {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup} {retired : ℕ → Bool}
+      {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup} {retired : ℕ → Bol}
       → Tied threads memory now retired
       → (slot : ℕ) (id : ThreadId) → now.seats slot ≡ some id
       → (thread : RealThread)
@@ -173,7 +173,7 @@ mod _ {setup : Setup} where
 
   -- Until it starts a thread, a thread's mask is every thread's.
   pub tells_block :
-      {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup} {retired : ℕ → Bool}
+      {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup} {retired : ℕ → Bol}
       → Tied threads memory now retired
       → (slot how : ℕ) (set : U64)
       → ((it : KernelTask) × (listing now.kernel.tasks slot ≡ some it) × Blocks set it)
@@ -211,12 +211,12 @@ mod _ {setup : Setup} where
 
   pub knows_less : {slot : ℕ} {local : Local setup} {now : Scene setup}
       → Knows slot local now
-      → local.mood ≡ calm
+      → local.mod ≡ calm
       → Knows slot (entering setup local.id local.task).local now
   knows_less {slot} {now} knows no_race = record {
     seat = knows.seat;
     task = knows.task;
-    mood = subst (λ mood. Feels now.world slot mood now.kernel.current) no_race knows.mood;
+    mod = subst (λ mod. Feels now.world slot mod now.kernel.current) no_race knows.mod;
     reserved = tt;
     drained = λ never. absurd (false≢true never);
     seen = (λ _ never. absurd (false≢true never), λ _ n never. absurd (none-ne-some n never));
@@ -260,7 +260,7 @@ mod _ {setup : Setup} where
   knows_stays knows _ same empty view = record {
     seat = knows.seat;
     task = elim knows.task [ inl it ↦ inl (same ∙ it) | inr it ↦ inr (it.0, same ∙ it.1) ];
-    mood = knows.mood;
+    mod = knows.mod;
     reserved = knows.reserved;
     drained = λ known. empty (knows.drained known);
     seen = (knows.seen.0,
@@ -307,7 +307,7 @@ mod _ {setup : Setup} where
 
   -- ## Where a step leads
 
-  pub record Continues (now : Scene setup) (labels : List Middle.Label) (retired : ℕ → Bool)
+  pub record Continues (now : Scene setup) (labels : List Middle.Label) (retired : ℕ → Bol)
       (real : UserMachine interface State) (events : List LinuxEvent) : Type 0 where
     pub later : Scene setup
     pub steps : ProcessSteps (host_of setup) now.process labels later.process
@@ -360,7 +360,7 @@ mod _ {setup : Setup} where
 
   abbrev pub Outcome : (slot : ℕ)
       → Scene setup
-      → (retired : ℕ → Bool) → UserMachine interface State
+      → (retired : ℕ → Bol) → UserMachine interface State
       → List LinuxEvent
       → Type 0
   Outcome slot now retired real events =
@@ -371,7 +371,7 @@ mod _ {setup : Setup} where
             × HasEnded setup now.world real events last))
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now)
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now)
     (slot : ℕ) where
   pub others_stay : {later : Scene setup}
       → Moves slot now later

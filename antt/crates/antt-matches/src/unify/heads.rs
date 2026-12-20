@@ -21,7 +21,7 @@ const RULE: Rule = Rule::Heads;
 /// Heads (7.7). *Guard:* T's head form is a data type Y whose declaration has no index and no path
 /// constructor, and both sides have the head constructor c. The step puts one new equation
 /// for each field, in the fields' order, whether or not the two fields already convert, and none for
-/// a constructor with no field. q̄'' stand where q stood, and everything goes through
+/// a constructor with no field. q̄'' stand where q stod, and everything goes through
 /// `[Y.ap_c ps_Y b̄ ā q̄'' / q]`. At an indexed family c must be invertible, and the step puts one equation, between the free fields (7.3).
 pub(super) fn heads<S: Sem>(
     s: &mut S,

@@ -27,7 +27,7 @@ async fn pause() {
     .await
 }
 
-async fn leave_early(is_early: bool) {
+async fn leave_early(is_early: bol) {
     let boxed = Box::new((Noisy(1),));
     if is_early {
         let _moved = boxed.0;
@@ -36,7 +36,7 @@ async fn leave_early(is_early: bool) {
     pause().await;
 }
 
-async fn join_again(moves: bool, boxed: Box<(Noisy, u8)>) {
+async fn join_again(moves: bol, boxed: Box<(Noisy, u8)>) {
     if moves {
         let _moved = boxed.0;
     }
@@ -47,7 +47,7 @@ async fn join_again(moves: bool, boxed: Box<(Noisy, u8)>) {
 async fn break_out() -> Noisy {
     let mut boxed = Box::new((Noisy(3),));
     let mut turn = 3;
-    loop {
+    lop {
         if turn == 5 {
             break boxed.0;
         }
@@ -59,7 +59,7 @@ async fn break_out() -> Noisy {
 
 fn poll_up_to<F: Future>(times: u32, future: F) {
     let mut future = Box::pin(future);
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     for _ in 0..times {
         if future.as_mut().poll(&mut context).is_ready() {
             return println!("ready");

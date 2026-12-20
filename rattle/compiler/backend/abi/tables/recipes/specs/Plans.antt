@@ -6,12 +6,12 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.recipes.specs.Data use AddsStep, Datums
 from Rattle.recipes.specs.Graphs use Call
-from Rattle.recipes.specs.Loops use Pairs, Reaches, Repeats
+from Rattle.recipes.specs.Lops use Pairs, Reaches, Repeats
 from Rattle.recipes.types use data-Datum as Datum, data-Operand as Operand, graph-Value as Value
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, replicate, set
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -71,44 +71,44 @@ pub record Places (call : Call) (index : ℕ) (old new : Planned) : Type 0 where
         (Datum.Operand (cell_operand old.first cell))
         subject inputs call.path new.steps
 
-abbrev pub IsMarked : List Call → List Bool → (index : ℕ) → Call → Type 0
+abbrev pub IsMarked : List Call → List Bol → (index : ℕ) → Call → Type 0
 IsMarked nodes marks index it =
     (get_elem? nodes index ≡ some it) × (get_elem? marks index ≡ some true)
 
-abbrev pub MayPlace : List Call → List Bool → Planned → Planned → Type 0
+abbrev pub MayPlace : List Call → List Bol → Planned → Planned → Type 0
 MayPlace nodes marks old new =
     (new ≡ old)
     ⊎ ((index : ℕ) × (it : Call) × IsMarked nodes marks index it × Places it index old new)
 
-pub data IsNeeded (nodes : List Call) (roots : List Value) : Value → Type 0 where
-  as_root : {it : Value} → IsIn it roots → IsNeeded nodes roots it
+pub data IsNeeded (nodes : List Call) (rots : List Value) : Value → Type 0 where
+  as_rot : {it : Value} → IsIn it rots → IsNeeded nodes rots it
   as_input : {it : Value} (index : ℕ) (call : Call)
-      → IsNeeded nodes roots (Value.Node index)
+      → IsNeeded nodes rots (Value.Node index)
       → get_elem? nodes index ≡ some call
       → IsIn it (call.subject ∷ call.inputs)
-      → IsNeeded nodes roots it
+      → IsNeeded nodes rots it
 
-pub record AreNeeded (nodes : List Call) (roots : List Value) (marks : List Bool) : Type 0 where
+pub record AreNeeded (nodes : List Call) (rots : List Value) (marks : List Bol) : Type 0 where
   pub each :
-      (index : ℕ) → get_elem? marks index ≡ some true → IsNeeded nodes roots (Value.Node index)
+      (index : ℕ) → get_elem? marks index ≡ some true → IsNeeded nodes rots (Value.Node index)
 
-abbrev pub Marks : List Bool → Value → List Bool → Type 0
+abbrev pub Marks : List Bol → Value → List Bol → Type 0
 Marks old it new =
     (new ≡ old) ⊎ ((index : ℕ) × (it ≡ Value.Node index) × (new ≡ set old index true))
 
-abbrev pub MaySpread : List Call → List Bool → List Bool → Type 0
+abbrev pub MaySpread : List Call → List Bol → List Bol → Type 0
 MaySpread nodes old new =
     (new ≡ old)
-    ⊎ ((index : ℕ) × (it : Call) × (between : List Bool) × IsMarked nodes old index it
+    ⊎ ((index : ℕ) × (it : Call) × (between : List Bol) × IsMarked nodes old index it
         × Marks old it.subject between
         × Repeats Marks between it.inputs new)
 
 abbrev pub PlacesNeeded : List Call → List Value → Planned → Planned → Type 0
-PlacesNeeded nodes roots old new =
+PlacesNeeded nodes rots old new =
     (index : ℕ) × (call : Call) × (get_elem? nodes index ≡ some call)
-    × IsNeeded nodes roots (Value.Node index)
+    × IsNeeded nodes rots (Value.Node index)
     × Places call index old new
 
-pub record IsPlan (nodes : List Call) (roots : List Value) (first : ℕ) (it : Planned) : Type 0 where
+pub record IsPlan (nodes : List Call) (rots : List Value) (first : ℕ) (it : Planned) : Type 0 where
   pub count : ℕ
-  pub reaches : Reaches (PlacesNeeded nodes roots) (unplanned first count) it
+  pub reaches : Reaches (PlacesNeeded nodes rots) (unplanned first count) it

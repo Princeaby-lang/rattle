@@ -8,32 +8,32 @@ from Rattle.mir_optimizer.specs.Traversal.Walking use IsLeaf
 from Rattle.mir_optimizer.types use passes-control-shapes-Shape as Shape
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Syntax use
-    Arms, Body, Statement, arm, assign, block, exit, loop, otherwise, skip, switch, with_storage,
+    Arms, Body, Statement, arm, assign, block, exit, lop, otherwise, skip, switch, with_storage,
     with_witness, ◌⨾◌
 from RattleMirOptimizer.Copying use is_skip
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
-abbrev pub has_shape : Statement → Bool
+abbrev pub has_shape : Statement → Bol
 has_shape (with_storage _ _ _) = true
 has_shape (with_witness _ _ _ _ _) = true
 has_shape (Statement.cond _ _ _) = true
 has_shape (switch _ _) = true
 has_shape (block _) = true
-has_shape (loop _) = true
+has_shape (lop _) = true
 has_shape _ = false
 
 -- Only assignments come before a branch.
-abbrev pub leads_to_test : Body → Bool
+abbrev pub leads_to_test : Body → Bol
 leads_to_test skip = false
 leads_to_test (assign _ _ ⨾ rest) = leads_to_test rest
 leads_to_test (Statement.cond _ _ _ ⨾ _) = true
 leads_to_test (switch _ _ ⨾ _) = true
 leads_to_test _ = false
 
-abbrev pub starts_copied : List Shape → Bool
+abbrev pub starts_copied : List Shape → Bol
 starts_copied [] = false
 starts_copied (first ∷ _) = first.is_copied
 
@@ -51,7 +51,7 @@ pub record Split (shapes : List Shape) : Type 0 where
 -- What is asked of an exit, by its depth from the body. It is last if it gets where the body's end
 -- does, and here if it is in no storage of the body.
 abbrev pub Rule : Type 1
-Rule = (depth : ℕ) (is_last is_here : Bool) → Type 0
+Rule = (depth : ℕ) (is_last is_here : Bol) → Type 0
 
 abbrev pub no_exit : Rule
 no_exit _ _ _ = ⊥
@@ -59,13 +59,13 @@ no_exit _ _ _ = ⊥
 abbrev pub any_exit : Rule
 any_exit _ _ _ = ⊤
 
-abbrev pub last_if : Bool → Rule → Rule
+abbrev pub last_if : Bol → Rule → Rule
 last_if test P depth is_last = P depth (test && is_last)
 
-abbrev pub is_tail : Shape → (rest : Body) → Bool
+abbrev pub is_tail : Shape → (rest : Body) → Bol
 is_tail own rest = is_skip rest && not own.is_copied
 
-abbrev pub IsMarked : Shape → (is_last is_here : Bool) → Type 0
+abbrev pub IsMarked : Shape → (is_last is_here : Bol) → Type 0
 IsMarked own is_last is_here =
     (is_last ≡ false → own.needs_block ≡ true) × (is_here ≡ false → own.is_pinned ≡ true)
 
@@ -73,9 +73,9 @@ abbrev pub in_block : Shape → Rule → Rule
 in_block own _ zero = IsMarked own
 in_block own P (suc depth) = last_if (not own.is_pinned) P depth
 
-abbrev pub in_loop : Rule → Rule
-in_loop _ zero = any_exit 0
-in_loop P (suc depth) = last_if false P depth
+abbrev pub in_lop : Rule → Rule
+in_lop _ zero = any_exit 0
+in_lop P (suc depth) = last_if false P depth
 
 abbrev pub in_storage : Rule → Rule
 in_storage P depth _ _ = P depth false false
@@ -98,7 +98,7 @@ unfoldable mutual
 
   pub ObeysInside : Rule → Statement → (own : Shape) (inside : List Shape) → Type 0
   ObeysInside P (block body) own inside = Obeys (in_block own P) body inside
-  ObeysInside P (loop body) _ inside = Obeys (in_loop P) body inside
+  ObeysInside P (lop body) _ inside = Obeys (in_lop P) body inside
   ObeysInside P (with_storage _ _ body) _ inside = Obeys (in_storage P) body inside
   ObeysInside P (Statement.cond _ on_true on_false) _ inside =
       (first : Split inside) × Obeys P on_true first.inside

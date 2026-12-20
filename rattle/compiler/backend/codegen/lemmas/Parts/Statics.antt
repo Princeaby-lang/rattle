@@ -8,12 +8,12 @@ from Rattle.codegen.specs.Internal.Definitions use DefinesDeclaration, HasStatic
 from Rattle.codegen.specs.Internal.Fills use holds_table
 from Rattle.codegen.specs.Internal.Index use AreLayoutsOf, Assumed
 from Rattle.codegen.specs.Internal.Parts use HasDeclarations, IsDefined, is_stored
-from Rattle.codegen.specs.Lemmas.Closed.Lookups use
+from Rattle.codegen.specs.Lemmas.Closed.Lokups use
     found_static, from_selected, static_id, static_with
-from Rattle.codegen.specs.Lemmas.Lists use from_mapped, lookup_of, not_some, same_value
+from Rattle.codegen.specs.Lemmas.Lists use from_mapped, lokup_of, not_some, same_value
 from Rattle.codegen.specs.Program use as_static, selected, without_id
 from Rattle.codegen.types use unit-Named as Named
-from Rattle.layout.specs.Internal.Lookups use layout_with, no_extent
+from Rattle.layout.specs.Internal.Lokups use layout_with, no_extent
 from Rattle.layout.specs.Layouts use IsFor
 from Rattle.layout.specs.Types.Layouts use Layouts
 from Rattle.layout.types use layouts-Kind as Kind
@@ -31,7 +31,7 @@ from RattleLanguage.Options use only_if
 use RattleLanguage.Syntax as Mir
 from RattleTables.Requests use Needs
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some
@@ -108,7 +108,7 @@ mod _ {program : Program} {whole : List Definition} where
   needs_if_any none = none
 
 mod _ (program : Program) (declarations : List (Named Declaration)) (whole : List Definition)
-    (lists : HasDeclarations program declarations) (is_kept : ℕ → Bool)
+    (lists : HasDeclarations program declarations) (is_kept : ℕ → Bol)
     (is_defined : (it : Named Declaration)
       → IsIn it declarations
       → (is_kept it.id ≡ true) ⊎ (is_stored it.item ≡ true)
@@ -166,8 +166,8 @@ mod _ (program : Program) (declarations : List (Named Declaration)) (whole : Lis
     is_there = λ _ found. absurd (not_some (sym missing ∙ found));
   }
 
-  pub look_up : (id : ℕ) → Found id
-  look_up id = elim (lookup_of (static_with program.statics id)) [
+  pub lok_up : (id : ℕ) → Found id
+  lok_up id = elim (lokup_of (static_with program.statics id)) [
     | inl (item, found) ↦
         let it = found_static id program.statics found in
         found_as id item found it.1 (static_part item it.0).0 (static_part item it.0).1
@@ -175,12 +175,12 @@ mod _ (program : Program) (declarations : List (Named Declaration)) (whole : Lis
   ]
 
   abbrev pub part_of_static : (id : ℕ) → Option (StaticPart program whole)
-  part_of_static id = (look_up id).part
+  part_of_static id = (lok_up id).part
 
   abbrev pub if_listed : (id : ℕ) (item : Mir.Static)
       → static_with program.statics id ≡ some item
       → (it : StaticPart program whole) × (part_of_static id ≡ some it) × (it.item ≡ item)
-  if_listed id = (look_up id).is_there
+  if_listed id = (lok_up id).is_there
 
   -- What a static's recipe makes, if it holds a table.
   unfoldable pub needs_of_static : (id : ℕ) → Option Needs

@@ -10,7 +10,7 @@ use X86.Config.Config
 use X86.Config.Config.{Config, CpuModel}
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
-use X86.Init.{Bool, DecidableEq, Fin, Nat, eqFin, mulNat, true, ◌≡◌}
+use X86.Init.{Bol, DecidableEq, Fin, Nat, eqFin, mulNat, true, ◌≡◌}
 use X86.Machine.Machine.{X86Machine}
 use X86.Machine.Memory
 use X86.Machine.Memory.{
@@ -23,16 +23,16 @@ use X86.Machine.Memory.StoreKind.{nonTemporal, string}
 use X86.Machine.Mmu
 use X86.Machine.Mmu.{Mmu}
 use X86.Machine.Platform
-use X86.Machine.Platform.{PendingShootdown, Platform}
+use X86.Machine.Platform.{PendingShotdown, Platform}
 use X86.Machine.Processor.{Isa, Processor, ProcessorEvent}
 use X86.Machine.Request.{PlatformReq, PlatformReq-Ans, Req, Req-Ans}
-use X86.Machine.Shootdown.{Machine-ShootdownOrdered, Machine-ShootdownPrefetch}
-use X86.Machine.Shootdown.Machine-ShootdownOrdered.{drained, skipped}
-use X86.Machine.Shootdown.Machine-ShootdownPrefetch.{dropped, kept}
+use X86.Machine.Shotdown.{Machine-ShotdownOrdered, Machine-ShotdownPrefetch}
+use X86.Machine.Shotdown.Machine-ShotdownOrdered.{drained, skipped}
+use X86.Machine.Shotdown.Machine-ShotdownPrefetch.{dropped, kept}
 use X86.Machine.Step.{Machine-Serve, Platform-Serve, Processor-Answer, Processor-Step}
 use X86.Machine.Step.Machine-Serve.{alone, memory, platform, receive}
 use X86.Machine.Step.Machine-Step.{
-  device, deviceInterrupt, memory, processor, shootdown, skipShootdown, splitShootdown, tick, timer,
+  device, deviceInterrupt, memory, processor, shotdown, skipShotdown, splitShotdown, tick, timer,
 }
 use X86.Machine.Step.Platform-Serve.{
   clock, eoi, invlpgb, ipi, portIn, portOut, random, readMsr, tlbsync, writeMsr,
@@ -45,11 +45,11 @@ use X86.Machine.Step.Processor-Step.{
   answer, answerEarly, commit, evict, interrupt, lease, lose, prefetch, raise, readAhead, receive,
   resume, setDirty, start, stop, wake, walk,
 }
-use X86.Proofs.Basics.{all_mono, and_left, and_right}
-use X86.Proofs.GuestPaging.{
+use X86.Profs.Basics.{all_mono, and_left, and_right}
+use X86.Profs.GuestPaging.{
   Mmu-Fill-mono, Mmu-SetDirty-mono, Mmu-Translate-mono, ReadAhead-Step-mono,
 }
-use X86.Proofs.Paging.{Accept-mono}
+use X86.Profs.Paging.{Accept-mono}
 use X86.State.Paging.{Paging}
 use X86.Theory.Theorems
 
@@ -90,7 +90,7 @@ module _ (p q : Profile) (le : Profile.Le p q) where
   unfolding Memory.canWalkUpdate
   canMark_mono m i loc h = grind_qf (le markKeepsBuffer true, le markPassesStore true)
 
-  mayHoldCode_mono : (isRam : PAddr → Bool) (r : Paging) (m : Mmu) (a : PAddr)
+  mayHoldCode_mono : (isRam : PAddr → Bol) (r : Paging) (m : Mmu) (a : PAddr)
       → Mmu.mayHoldCode p isRam r m a ≡ true
       → Mmu.mayHoldCode q isRam r m a ≡ true
   unfolding Mmu.mayHoldCode
@@ -134,7 +134,7 @@ module _ (p q : Profile) (le : Profile.Le p q) where
         (le _ _ c) d
 
   pub Processor-Answer-mono :
-      {cpu : CpuModel} {ram : PAddr → Bool} {c : Processor} {r : Req} {a : Req-Ans r}
+      {cpu : CpuModel} {ram : PAddr → Bol} {c : Processor} {r : Req} {a : Req-Ans r}
       {e : ProcessorEvent} {c' : Processor}
       → Processor-Answer p cpu ram c r a e c'
       → Processor-Answer q cpu ram c r a e c'
@@ -155,7 +155,7 @@ module _ (p q : Profile) (le : Profile.Le p q) where
   Processor-Answer-mono virt = virt
 
   pub Processor-Step-mono :
-      {isa : Isa} {cpu : CpuModel} {ram : PAddr → Bool} {c : Processor} {e : ProcessorEvent}
+      {isa : Isa} {cpu : CpuModel} {ram : PAddr → Bol} {c : Processor} {e : ProcessorEvent}
       {c' : Processor}
       → Processor-Step isa p cpu ram c e c'
       → Processor-Step isa q cpu ram c e c'
@@ -205,17 +205,17 @@ module _ {n : Nat} (cfg : Config n) (q : Profile) where
   serve_mono le (receive before after a b) =
       receive before after a (grind_qf (le startupUnordered true))
 
-  waited_mono : {s : X86Machine n} {x : PendingShootdown n} {i : Fin n}
+  waited_mono : {s : X86Machine n} {x : PendingShotdown n} {i : Fin n}
       → Profile.Le cfg.profile q
-      → Machine-ShootdownOrdered cfg (x86Memory cfg.profile) s x i
-      → Machine-ShootdownOrdered (record cfg { profile = q }) (x86Memory q) s x i
+      → Machine-ShotdownOrdered cfg (x86Memory cfg.profile) s x i
+      → Machine-ShotdownOrdered (record cfg { profile = q }) (x86Memory q) s x i
   waited_mono le (drained a) = drained (Memory-Serve-mono _ _ le a)
   waited_mono le (skipped a) = skipped (le _ _ a)
 
   refetched_mono : {m : Memory (Fin n)} {i : Fin n} {t : Memory (Fin n)}
       → Profile.Le cfg.profile q
-      → Machine-ShootdownPrefetch cfg (x86Memory cfg.profile) m i t
-      → Machine-ShootdownPrefetch (record cfg { profile = q }) (x86Memory q) m i t
+      → Machine-ShotdownPrefetch cfg (x86Memory cfg.profile) m i t
+      → Machine-ShotdownPrefetch (record cfg { profile = q }) (x86Memory q) m i t
   refetched_mono le (dropped a) = dropped (Memory-Serve-mono _ _ le a)
   refetched_mono le (kept a) = kept (le _ _ a)
 
@@ -228,9 +228,9 @@ profileMonotone n isa cfg q le s l t (device a) = device (Memory-Serve-mono _ _ 
 profileMonotone n isa cfg q le s l t deviceInterrupt = deviceInterrupt
 profileMonotone n isa cfg q le s l t tick = tick
 profileMonotone n isa cfg q le s l t timer = timer
-profileMonotone n isa cfg q le s l t (shootdown x y a b c d e) =
-    shootdown x y a b (waited_mono cfg q le c) (waited_mono cfg q le d) (refetched_mono cfg q le e)
-profileMonotone n isa cfg q le s l t (skipShootdown x y a b c d) =
-    skipShootdown x y a (le _ _ b) c (waited_mono cfg q le d)
-profileMonotone n isa cfg q le s l t (splitShootdown x y a b c d) =
-    splitShootdown x y a (le _ _ b) c (waited_mono cfg q le d)
+profileMonotone n isa cfg q le s l t (shotdown x y a b c d e) =
+    shotdown x y a b (waited_mono cfg q le c) (waited_mono cfg q le d) (refetched_mono cfg q le e)
+profileMonotone n isa cfg q le s l t (skipShotdown x y a b c d) =
+    skipShotdown x y a (le _ _ b) c (waited_mono cfg q le d)
+profileMonotone n isa cfg q le s l t (splitShotdown x y a b c d) =
+    splitShotdown x y a (le _ _ b) c (waited_mono cfg q le d)

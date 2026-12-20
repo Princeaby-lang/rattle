@@ -6,25 +6,25 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Layout.Rules use
     Case, Extent, Slot, best_niche, fields_end, has_no_values, in_memory, largest, last_best,
-    place_in_order, round_up, takes_no_room
+    place_in_order, round_up, takes_no_rom
 from RattleLanguage.Layout.Scalars use Niche, moved_niche, no_niche
 from RattleLanguage.Options use all, find, only_if, traverse, without
 from RattleLanguage.Target use max_type_size, x86_64
-from RattleTableRuntime.Proofs.Shapes.Fields use
+from RattleTableRuntime.Profs.Shapes.Fields use
     IsBounded, IsNiche, IsOrder, end_after, end_after_more, end_after_none, ends_ascend, field_at,
     field_is_at, get_or_at, last_end_is, lists_extents, lists_placed, offset_at, round_up_grows,
     round_up_is_capped
-from RattleTableRuntime.Proofs.Shapes.Most use
+from RattleTableRuntime.Profs.Shapes.Most use
     Lists, any_by_largest, at_most_most, find_at, largest_is, lists_nothing, lists_without, most,
     most_at_most, only_best, where_most
 from RattleTables.Metadata use IsWidth
-from RattleTables.Proofs.Lists use element_at, inspect, is_inside, traverse_at, traverse_length
+from RattleTables.Profs.Lists use element_at, inspect, is_inside, traverse_at, traverse_length
 from RattleTables.Table use IsIn
 from RattleUsable.Conditions use IsPowerOfTwo
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_le, dec_lt, ℕ_discrete
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -59,7 +59,7 @@ mod _ {A B : Type 0} (f : A → B) where
   from_map (_ ∷ rest) b (inr later) =
       let (a, listed, same) = from_map rest b later in (a, inr listed, same)
 
-  pub lists_map : {list : List A} {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A}
+  pub lists_map : {list : List A} {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A}
       → Lists list count keep at
       → Lists (map f list) count keep λ i. f (at i)
   lists_map {list} {at} before = record {
@@ -86,11 +86,11 @@ mod _ (case : Case) where
   abbrev pub from_end : (count position : ℕ) → ℕ
   from_end count k = cond (eqb (niche_count k) count) (2 ^ 32 - k) 0
 
-  abbrev pub takes_room : Extent → Bool
-  takes_room extent = not (takes_no_room extent)
+  abbrev pub takes_rom : Extent → Bol
+  takes_rom extent = not (takes_no_rom extent)
 
   abbrev pub first_align : ℕ
-  first_align = elim (find takes_room (in_memory case)) [ some extent ↦ extent.align | none ↦ 32 ]
+  first_align = elim (find takes_rom (in_memory case)) [ some extent ↦ extent.align | none ↦ 32 ]
 
   -- The first and last fields whose niches are the largest.
   pub record AreEnds (count first last : ℕ) : Type 0 where
@@ -159,13 +159,13 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
         (λ k. cond (field_of case k).inhabited 0 1) (λ k inside. grind_qf only inside)
       ∙ any_by_largest (λ (extent : Extent). not extent.inhabited) case.extents
 
-  pub no_room_by_fields :
-      all takes_no_room case.extents
+  pub no_rom_by_fields :
+      all takes_no_rom case.extents
       ≡ eqb
           (most (λ k. (field_of case k).size) (length case.extents)
             + max 1 (most (λ k. (field_of case k).align) (length case.extents)))
           1
-  no_room_by_fields =
+  no_rom_by_fields =
       let lists = lists_extents case.order case.extents is_case.is_order in
       by_largest case.extents (λ extent listed.
         let (k, inside, _, same) = lists.index extent listed in
@@ -178,7 +178,7 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
     where
       by_largest : (list : List Extent)
           → ((it : Extent) → IsIn it list → 0 < it.align)
-          → all takes_no_room list
+          → all takes_no_rom list
             ≡ eqb
                 (largest (λ (it : Extent). it.size) list
                   + max 1 (largest (λ (it : Extent). it.align) list))
@@ -326,7 +326,7 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
                       (omega only (other, between k inside (has_count k inside kept))) last_inside
                       (omega only (positive, has_count k inside kept))))
             ] in
-        let chosen : (b : Bool)
+        let chosen : (b : Bol)
             → ltb 0 (niche_at case first).bytes.start
                 && ltb (case.size - end_of (niche_at case first).bytes)
                     (niche_at case last).bytes.start
@@ -340,7 +340,7 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
           are_inside = (first_inside, last_inside);
           have_count = (first_has, last_has);
           takes_first = λ either. chosen false (fails _ _ _ either);
-          takes_last = λ later roomier. chosen true (holds _ _ _ later roomier);
+          takes_last = λ later romier. chosen true (holds _ _ _ later romier);
         }
       where
         fails : (a b c : ℕ) → (a ≡ 0) ⊎ (c ≤ b) → ltb 0 a && ltb b c ≡ false
@@ -477,13 +477,13 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
       → (own < length case.extents → ¬ ((field_of case own).size + (field_of case own).align ≡ 1))
       → first_align case ≡ cond (ltb own (length case.extents)) (field_of case own).align 32
   first_align_is own before stops =
-      rw (find_at (takes_room case) (in_memory case) own each ∙ in_memory_at own)
+      rw (find_at (takes_rom case) (in_memory case) own each ∙ in_memory_at own)
         (by_test (ltb own (length case.extents)))
     where
       each : (k : ℕ) (extent : Extent)
           → get_elem? (in_memory case) k ≡ some extent
           → k ≤ own
-          → takes_room case extent ≡ eqb k own
+          → takes_rom case extent ≡ eqb k own
       each k extent found within =
           let known : k < length case.extents × (extent ≡ field_of case k) =
             grind_qf only (sym (in_memory_at k) ∙ found) in
@@ -493,7 +493,7 @@ mod _ {least : ℕ} {case : Case} (is_case : IsCase least case) where
             | no other ↦ grind_qf only (other, positive, before k (omega only (other, within)))
           ])
 
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → elim (only_if b (field_of case own)) as (λ _. ℕ) [
             | some extent ↦ extent.align
             | none ↦ 32

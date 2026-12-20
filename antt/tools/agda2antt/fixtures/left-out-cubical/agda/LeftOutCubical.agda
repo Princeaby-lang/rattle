@@ -25,25 +25,25 @@ inside f = f i0
 plain : Nat → (i : I) → Nat
 plain n i = n
 
--- An ARGUMENT that is a proof of IsOne is never written, whatever it looks like: the head's type
+-- An ARGUMENT that is a prof of IsOne is never written, whatever it loks like: the head's type
 -- says that it is one. All are whole but 'own', whose type antt has no text for.
 atAVariable : (φ : I) (u : Partial φ Nat) → .(o : IsOne φ) → Nat
 atAVariable φ u o = u o
 
-atAgda'sProof : (u : Partial i1 Nat) → Nat
-atAgda'sProof u = u itIsOne
+atAgda'sProf : (u : Partial i1 Nat) → Nat
+atAgda'sProf u = u itIsOne
 
 own : IsOne i1
 own = itIsOne
 
-atAProofOfOne'sOwn : (u : Partial i1 Nat) → Nat
-atAProofOfOne'sOwn u = u own
+atAProfOfOne'sOwn : (u : Partial i1 Nat) → Nat
+atAProfOfOne'sOwn u = u own
 
 atAPartialP : (u : PartialP i1 (λ _ → Nat)) → Nat
 atAPartialP u = u own
 
--- Where the head's type does not say it, a proof is known by what it is: one of Agda's three proofs,
--- or a proof variable. The type of 'u' is a name here. ('Named' itself has no text in antt.)
+-- Where the head's type does not say it, a prof is known by what it is: one of Agda's three profs,
+-- or a prof variable. The type of 'u' is a name here. ('Named' itself has no text in antt.)
 Named : I → SSet
 Named φ = Partial φ Nat
 

@@ -8,7 +8,7 @@
 // Modified by Anthropic, 2026-12-14
 
 //! A range of equal bytes whose length is in a register. It stores a piece at each end, and where
-//! they leave a gap one loop fills it from a boundary on.
+//! they leave a gap one lop fills it from a boundary on.
 
 ghost { from Rattle.expand.specs.View use Paces, both_of, fill_of };
 ghost {
@@ -51,7 +51,7 @@ struct Both {
 }
 
 /// The fewest and the most bytes, and how the long fills go, in vectors of 16 bytes. A turn of the
-/// loop stores `piece`, from a multiple of `boundary` on, and with no loop each end takes up to
+/// lop stores `piece`, from a multiple of `boundary` on, and with no lop each end takes up to
 /// `ends`. The boundary is the widest vector, since later passes join neighboring stores.
 #[derive(Clone, Copy)]
 struct Gait {
@@ -62,7 +62,7 @@ struct Gait {
     ends: u32,
 }
 
-/// A known length takes no test, so it goes further with no loop. A fill by plain words takes
+/// A known length takes no test, so it goes further with no lop. A fill by plain words takes
 /// shorter turns.
 fn gait_for(least: u32, most: u64, set: &LaneSet) -> Gait
     ensures { Paces result × (result.least ≡ least) × (result.most ≡ most) }
@@ -263,7 +263,7 @@ fn wide(out: &mut Func, mut block: Label, f: Fill, b: Both, mut vectors: u32, g:
 }
 
 /// Ends `block` with a fill of 16 bytes or more.
-fn by_vectors(out: &mut Func, block: Label, f: Fill, g: Gait, is_plain: bool, next: Label)
+fn by_vectors(out: &mut Func, block: Label, f: Fill, g: Gait, is_plain: bol, next: Label)
     requires { Sized out.old × (block.id < BLOCKS) × Begun out.old block.id × Paces g }
     ensures {
         Sized out.new
@@ -310,7 +310,7 @@ pub fn spell(
     by_vectors(out, more, f, g, is_plain, next);
 }
 
-/// The longest fill that `spell_for` gives a path with no loop.
+/// The longest fill that `spell_for` gives a path with no lop.
 pub const MAX_EXPECTED: u32 = 1024;
 
 /// Ends `block` with that many vectors from the start on, and one more that ends with the range.
@@ -361,7 +361,7 @@ fn from_row(out: &mut Func, block: Label, f: Fill, vectors: u32, set: &LaneSet, 
     spell(out, more, f, VECTOR, u64::MAX, set, next);
 }
 
-/// As `spell` with no upper limit. A fill of exactly `expected` bytes has no loop, so a walk that
+/// As `spell` with no upper limit. A fill of exactly `expected` bytes has no lop, so a walk that
 /// knows the length can drop every other path.
 pub fn spell_for(
     out: &mut Func,

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from RattleFunction.Agreement use Encodes, has_byte
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use all, any, is_some
 from RattleLanguage.Value use BlockId
@@ -14,21 +14,21 @@ from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
     Buffered, Patch, Store, after_move, moved_memory, moved_store, patched, seen_by, through
 from RattleThreads.Build use Build, Region, setting_of
-from RattleThreads.Proofs.Landing.Repainting use SameOutside, lands_repainted
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Actions use seen_is_byte
-from RattleThreads.Proofs.Sharing.Aside use aside_along
-from RattleThreads.Proofs.Sharing.Blocks use Becomes, becomes_itself, block_at
-from RattleThreads.Proofs.Sharing.Effect use
+from RattleThreads.Profs.Landing.Repainting use SameOutside, lands_repainted
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Actions use seen_is_byte
+from RattleThreads.Profs.Sharing.Aside use aside_along
+from RattleThreads.Profs.Sharing.Blocks use Becomes, becomes_itself, block_at
+from RattleThreads.Profs.Sharing.Effect use
     held_write_is_taken, holds_write, is_untouched, others_stay
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Invariant use
     Core, Global, HasBytes, Others, Settled, ledger_of, writes_to
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Space use
     Owner, both_true, is_outside, locals_owner, nobody, pages_of, region_of, stack_owner
-from RattleThreads.Proofs.SharingLaws use Local, cache_of
+from RattleThreads.Profs.SharingLaws use Local, cache_of
 from RattleThreads.Runs use is_buffered
-from native.Bool use ltb
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from native.Bol use ltb
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -38,7 +38,7 @@ abbrev pub IsHeap : Owner → Type 0
 IsHeap owner = (owner ≡ nobody) ⊎ ((block : BlockId) × (owner ≡ pages_of block))
 
 mod _ {processor : Processor} (build : Build processor) (g : Global processor) (id : ThreadId)
-    (area : ℕ → Bool) (real : Buffered) (flat : ℕ → ℕ) where
+    (area : ℕ → Bol) (real : Buffered) (flat : ℕ → ℕ) where
   pub record Repaint : Type 0 where
     pub same_stores :
         (other : ThreadId) → SameOutside area (g.real.buffers other) (real.buffers other)
@@ -192,7 +192,7 @@ mod _ {processor : Processor} (build : Build processor) (g : Global processor) (
 
 -- ## Buffers whose pages have moved
 
-abbrev pub waits_in : List Store → (address : ℕ) → Bool
+abbrev pub waits_in : List Store → (address : ℕ) → Bol
 waits_in buffer address = any (λ (it : Store). is_some (it.patch address)) buffer
 
 pub through_nothing : (buffer : List Store) (ram : ℕ → ℕ) (address : ℕ)
@@ -202,7 +202,7 @@ through_nothing [] _ _ _ = refl
 through_nothing (first ∷ rest) ram address calm =
     through_nothing rest (patched first.patch ram) address (grind_qf only calm) ∙ grind_qf only calm
 
-abbrev is_small : (address : ℕ) → Store → Bool
+abbrev is_small : (address : ℕ) → Store → Bol
 is_small address it = ltb (patched it.patch (λ _. 0) address) 256
 
 mod _ (old new : Range) where
@@ -284,7 +284,7 @@ mod _ (old new : Range) where
             grind_qf only ((parts address).0, (parts (old.start + (address - new.start))).0) in
           ap₂ ◌&&◌ here (go address rest λ before. (parts before).1)
 
-  mod _ (area : ℕ → Bool)
+  mod _ (area : ℕ → Bol)
       (stays : (address : ℕ) → area address ≡ false → origin address ≡ some address) where
     pub same_when_moved : (before after : List Store)
         → SameOutside area before after
@@ -305,6 +305,6 @@ mod _ (old new : Range) where
           λ address outside. sym (patch_moved first.patch address address (stays address outside))),
         same_when_moved_back rest)
 
-pub same_as_itself : (area : ℕ → Bool) (buffer : List Store) → SameOutside area buffer buffer
+pub same_as_itself : (area : ℕ → Bol) (buffer : List Store) → SameOutside area buffer buffer
 same_as_itself _ [] = tt
 same_as_itself area (_ ∷ rest) = ((refl, λ _ _. refl), same_as_itself area rest)

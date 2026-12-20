@@ -15,25 +15,25 @@ from Rattle.mid_func.specs.Fits use ends_Below
 from Rattle.simplify.specs.Flattening use
     ArmOf, Cheaply, Flattened, Flattening, Frame, IsDiamond, PushedTo, Shaped, no_run, pushed,
     rows_of, speculated
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFits use
     Each, Each-Chosen, Each-app, Each-pushed, RowOk, each_at, each_of, spec_ok
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFlat use ChoseTo, Flat-rows, run_from
-from Rattle.simplify.specs.Lemmas.Flattening.ArmGood use flat_Good, row_on
+from Rattle.simplify.specs.Lemmas.Flattening.ArmGod use flat_God, row_on
 from Rattle.simplify.specs.Lemmas.Flattening.ArmRows use row_of_run, run_length
 from Rattle.simplify.specs.Lemmas.Flattening.ArmStep use Frame-then, arm_runs, row_inside, rows_same
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, diamonds-Arm as Arm, diamonds-Diamond as Diamond,
     ssa-roles-Roles as Roles
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.List use get_or, get_or-set_same, length, take_of_length-le
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- the rows of a run in a good function are good
-run_ok : (f : Func) (r : Run) → Good f → Within r f.ninsts → Each (RowOk f) (rows_of f r)
+-- the rows of a run in a god function are god
+run_ok : (f : Func) (r : Run) → God f → Within r f.ninsts → Each (RowOk f) (rows_of f r)
 run_ok f r g w =
     let s = g.0 in
     let fit : r.first + r.len ≤ length f.insts = omega (s.insts, s.ninsts) in
@@ -50,7 +50,7 @@ each_spec f (x ∷ xs) h = (spec_ok f x h.0, each_spec f xs h.1)
 
 -- the four parts of a flat block's rows
 pub lines_ok : (f : Func) (roles : Roles) (d : Diamond) (own : Run) (ys : List Inst)
-    → Good f
+    → God f
     → Within own f.ninsts
     → Within d.yes.body f.ninsts
     → Within d.no.body f.ninsts
@@ -76,20 +76,20 @@ lines_ok f roles d own ys g w₁ w₂ w₃ h =
 
 -- the merge is a block other than the entry
 merge_in : (f : Func) (g : Graph) (from k : ℕ) (to merge : Label) (arm : Arm)
-    → Good f
+    → God f
     → from < f.nblocks
     → k < edge_count (block_row f from).term
     → edge_at f (block_row f from).term k ≡ to.id
     → ArmOf f g from to merge arm
     → (0 < merge.id) × (merge.id < f.nblocks)
-merge_in f g from k to merge arm good l lk e h =
-    let go = good.1.go from k l lk in
+merge_in f g from k to merge arm god l lk e h =
+    let go = god.1.go from k l lk in
     let to_in : to.id < f.nblocks = rw (← e) go.1 in
     ⊎_elim (λ v. rw (← v.0) (rw (← e) go))
-      (λ v. let second = good.1.go to.id 0 to_in (rw v.3 omega) in rw v.3 at second) h
+      (λ v. let second = god.1.go to.id 0 to_in (rw v.3 omega) in rw v.3 at second) h
 
 pub flatten_done : (f f₂ f₃ f₄ f₅ f₆ : Func) (roles : Roles) (g : Graph) (d : Diamond)
-    → Good f
+    → God f
     → d.from.id < f.nblocks
     → IsDiamond f g roles d
     → PushedTo (opened f d.from.id) f₂ roles (block_row f d.from.id).insts false
@@ -99,10 +99,10 @@ pub flatten_done : (f f₂ f₃ f₄ f₅ f₆ : Func) (roles : Roles) (g : Grap
     → Sized f₆
     → f₆ ≡ closed f₅ d.from.id (Term.Jump d.merge)
     → Flattened f f₆ roles d
-flatten_done f f₂ f₃ f₄ f₅ f₆ roles g d good l_from is p₂ p₃ p₄ h z₆ e₆ =
+flatten_done f f₂ f₃ f₄ f₅ f₆ roles g d god l_from is p₂ p₃ p₄ h z₆ e₆ =
     let from = d.from.id in
-    let s = good.0 in
-    let sh = good.1 in
+    let s = god.0 in
+    let sh = god.1 in
     let f₁ = opened f from in
     let fr₁ : Frame f f₁ = record {
       nblocks = refl;
@@ -137,10 +137,10 @@ flatten_done f f₂ f₃ f₄ f₅ f₆ roles g d good l_from is p₂ p₃ p₄ 
     let n₀ : edge_at f (block_row f from).term 1 ≡ is.no.id = rw br refl in
     let in_y : is.yes.id < f.nblocks = rw (← y₀) (sh.go from 0 l_from k₀).1 in
     let in_n : is.no.id < f.nblocks = rw (← n₀) (sh.go from 1 l_from k₁).1 in
-    let run_y = arm_runs f g from is.yes d.merge d.yes good l_from in_y is.yes_arm in
-    let run_n = arm_runs f g from is.no d.merge d.no good l_from in_n is.no_arm in
-    let m = merge_in f g from 0 is.yes d.merge d.yes good l_from k₀ y₀ is.yes_arm in
-    let own_in = row_inside f good from l_from in
+    let run_y = arm_runs f g from is.yes d.merge d.yes god l_from in_y is.yes_arm in
+    let run_n = arm_runs f g from is.no d.merge d.no god l_from in_n is.no_arm in
+    let m = merge_in f g from 0 is.yes d.merge d.yes god l_from k₀ y₀ is.yes_arm in
+    let own_in = row_inside f god from l_from in
     let e_y = rows_same f f₂ d.yes.body s p₂.sized fr₂ run_y.0 in
     let e_n = rows_same f f₃ d.no.body s p₃.sized fr₃ run_n.0 in
     let rows₅ =
@@ -153,10 +153,10 @@ flatten_done f f₂ f₃ f₄ f₅ f₆ roles g d good l_from is p₂ p₃ p₄ 
     let test_in : Below f.nregs (test_regs d.test) = rw br at (ends_Below f s sh from l_from) in
     let test_words : TestWords d.test = rw br at (sh.words.terms from l_from) in
     let ys_ok =
-      Each-Chosen f roles d test_in test_words (run_ok f d.no.inputs good run_n.1)
-        (run_ok f d.yes.inputs good run_y.1) chose in
+      Each-Chosen f roles d test_in test_words (run_ok f d.no.inputs god run_n.1)
+        (run_ok f d.yes.inputs god run_y.1) chose in
     let all_ok =
-      lines_ok f roles d (block_row f from).insts h.ys good own_in run_y.0 run_n.0 ys_ok in
+      lines_ok f roles d (block_row f from).insts h.ys god own_in run_y.0 run_n.0 ys_ok in
     let f₇ = closed f₅ from (Term.Jump d.merge) in
     let fr₆ : Frame f₅ f₇ = record {
       nblocks = refl;
@@ -202,8 +202,8 @@ flatten_done f f₂ f₃ f₄ f₅ f₆ roles g d good l_from is p₂ p₃ p₄ 
         row_on f f₇ (get_or f₇.insts i Inst.Nop) frame (rw (← rows₅, e_x) at at_k) in
     subst (λ (x : Func). Flattened f x roles d) (sym e₆)
       (record {
-        good =
-            flat_Good f f₇ from d.merge run (Term.Branch d.test is.yes is.no) good
+        god =
+            flat_God f f₇ from d.merge run (Term.Branch d.test is.yes is.no) god
               (subst (λ (x : Func). Sized x) e₆ z₆) frame row others l_from br refl m.0 m.1
               (omega n₅) new;
         frame = frame;
@@ -234,7 +234,7 @@ pub flat_later : (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ)
     → Flattening f₀ f a roles i
     → Flattening f₀ f a roles (i + 1)
 flat_later f₀ f a roles i h = record {
-  good = h.good;
+  god = h.god;
   frame = h.frame;
   blocks = λ b l. ⊎_elim (λ e. inl e) (λ z. inr (omega z.0, z.1, z.2)) (h.blocks b l);
 }
@@ -264,17 +264,17 @@ Branch-join x a₁ b₁ c₁ a₂ b₂ c₂ a₃ b₃ c₃ e₁ e₂ e₃ =
     let n : a₃ ≡ c₃ = ap no_of (sym e₁ ∙ e₃) in rw (← y, ← n) e₁
 
 pub Arm-Within : (f : Func) (from : ℕ) (to merge : Label) (r : Arm)
-    → Good f
+    → God f
     → from < f.nblocks
     → to.id < f.nblocks
     → ArmIs f from to merge r
     → Within r.body f.ninsts × Within r.inputs f.ninsts
-Arm-Within f from to merge r good l_from l_to h =
-    ⊎_elim (λ v. (rw v.1 omega, rw v.2 (row_inside f good from l_from)))
-      (λ v. (rw v.1 (row_inside f good to.id l_to), rw (v.2, v.1) (row_inside f good to.id l_to))) h
+Arm-Within f from to merge r god l_from l_to h =
+    ⊎_elim (λ v. (rw v.1 omega, rw v.2 (row_inside f god from l_from)))
+      (λ v. (rw v.1 (row_inside f god to.id l_to), rw (v.2, v.1) (row_inside f god to.id l_to))) h
 
 -- the two ends of a branch are blocks of the function
-pub targets : (f : Func) (G : Good f) (id : ℕ) (t : Test) (y n : Label)
+pub targets : (f : Func) (G : God f) (id : ℕ) (t : Test) (y n : Label)
     → id < f.nblocks
     → (block_row f id).term ≡ Term.Branch t y n
     → (y.id < f.nblocks) × (n.id < f.nblocks)
@@ -284,7 +284,7 @@ targets f G id t y n inF br =
     (rw br at (G.1.go id 0 inF k₀).1, rw br at (G.1.go id 1 inF k₁).1)
 
 -- where an arm ends is a block of the function
-merge_inside : (f : Func) (g : Graph) (G : Good f) (to M : Label)
+merge_inside : (f : Func) (g : Graph) (G : God f) (to M : Label)
     → to.id < f.nblocks
     → Side f g to M
     → M.id < f.nblocks
@@ -296,7 +296,7 @@ merge_inside f g G to M near side =
       side
 
 pub Shaped-of : (f : Func) (g : Graph) (d : Diamond) (y n : Label)
-    → Good f
+    → God f
     → d.from.id < f.nblocks
     → (block_row f d.from.id).term ≡ Term.Branch d.test y n
     → ¬ (y.id ≡ n.id)

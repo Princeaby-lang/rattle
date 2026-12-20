@@ -38,18 +38,18 @@ impl Status {
     }
 
     /// Rejected or skipped: the declaration has errors.
-    pub fn is_rejected(self) -> bool {
+    pub fn is_rejected(self) -> bol {
         matches!(self, Status::Rejected | Status::Skipped)
     }
 }
 
-/// The kernel steps a declaration took (`antt_terms::store::Limits::max_steps`; the same
+/// The kernel steps a declaration tok (`antt_terms::store::Limits::max_steps`; the same
 /// count on every machine and run): elaborating it is one task, the kernel's check of the
 /// result another, and the step limit applies to each (`largest_task`). Zero where that task never ran (a
 /// declaration with holes is not given to the kernel; a scope error elaborates nothing). `kernel` also holds
 /// the tasks in which the kernel answers the questions that the declaration stated, one task for each: questions on text that was read and dropped,
 /// and on a function's written clauses. A function with probes is run
-/// once more for each (spec §4.7), and both sums hold those runs too, so `kernel` need not be zero beside a hole. The
+/// once more for each (spec §4.7), and both sums hold those runs to, so `kernel` need not be zero beside a hole. The
 /// definitions generated from a data declaration (§6.7) or a record declaration (its projection
 /// functions `R.f`, §4.9) are admissions of their own, each a task under the limit; `generated` is
 /// their sum, for data with the small task that reads the declaration's field levels first (zero
@@ -65,7 +65,7 @@ pub struct DeclSteps {
     pub elaboration: u64,
     pub kernel: u64,
     pub generated: u64,
-    /// the most that ONE task took, of those that `elaboration` adds up and of those that `kernel`
+    /// the most that ONE task tok, of those that `elaboration` adds up and of those that `kernel`
     /// does: what the step limit is held against
     pub largest_task: LargestTask,
     /// the most toil that ONE task reported, of the same tasks: what the limit on toil is held against
@@ -75,7 +75,7 @@ pub struct DeclSteps {
 }
 
 impl DeclSteps {
-    /// With what another run of the same declaration took: the sums grow, and the largest task is the larger of the two.
+    /// With what another run of the same declaration tok: the sums grow, and the largest task is the larger of the two.
     pub(super) fn and_those_of(&mut self, run: DeclSteps) {
         self.elaboration += run.elaboration;
         self.kernel += run.kernel;
@@ -132,15 +132,15 @@ impl DeclMemory {
     }
 
     /// With what kernel tasks of the declaration held.
-    pub(super) fn and_the_kernels(&mut self, took: &Took) {
-        self.kernel_peak_bytes = self.kernel_peak_bytes.max(took.peak);
-        self.kernel_peak_charged_bytes = self.kernel_peak_charged_bytes.max(took.peak_charged);
+    pub(super) fn and_the_kernels(&mut self, tok: &Tok) {
+        self.kernel_peak_bytes = self.kernel_peak_bytes.max(tok.peak);
+        self.kernel_peak_charged_bytes = self.kernel_peak_charged_bytes.max(tok.peak_charged);
     }
 }
 
 /// Counts a declaration's elaboration kept beside its steps (§7.1 `counters`, summed over the
 /// file): metavariables created (holes apart) and solved by the run that is reported, and the wall-clock microseconds that
-/// elaboration and the kernel's admission took in all the runs that [`DeclSteps`] counts — machine-dependent, unlike the steps.
+/// elaboration and the kernel's admission tok in all the runs that [`DeclSteps`] counts — machine-dependent, unlike the steps.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DeclCounters {
     pub metas_created: u32,
@@ -150,7 +150,7 @@ pub struct DeclCounters {
 }
 
 impl DeclCounters {
-    /// With the time that another run of the same declaration took.
+    /// With the time that another run of the same declaration tok.
     pub(super) fn and_the_time_of(&mut self, run: DeclCounters) {
         self.elab_micros += run.elab_micros;
         self.kernel_micros += run.kernel_micros;
@@ -186,7 +186,7 @@ pub struct DeclReport {
     /// it was admitted by its signature alone, as a definition with no body, and its users are checked against that. It is
     /// an axiom (`status` is `axiom`); or, under `--allow-holes`, it has holes (`status` stays `has-holes`), or it was refused
     /// ([`DeclReport::stands_in_refused`])
-    pub assumed: bool,
+    pub assumed: bol,
     /// under `--allow-holes`: every declaration with holes that was admitted by its signature alone and stands UNDER
     /// this one. That is, one that the kernel's items for this declaration mention (its type and
     /// body and its auxiliary definitions; its signature, if it is itself so admitted), or that
@@ -218,9 +218,9 @@ pub struct DeclReport {
     pub auxiliary: Vec<AuxReport>,
     /// this declaration was not elaborated this run: its group's earlier result was INSTALLED
     /// from the cache (crate::incr::reuse), its kernel items, if it has any, admitted on TRUST, not checked by the
-    /// kernel that took them in (antt_terms::trust); report and step counts are those of the run
+    /// kernel that tok them in (antt_terms::trust); report and step counts are those of the run
     /// that elaborated it
-    pub reused: bool,
+    pub reused: bol,
     /// what the session did about a record for this declaration's group
     pub record: RecordUse,
     /// of a refused function whose refusal waited on abstract definitions: what came of running it again with those
@@ -288,22 +288,22 @@ impl DeclReport {
     }
 
     /// Whether it has holes and no undetermined implicit, and stands in by its signature (`--allow-holes`). An axiom, which also has no body, does not.
-    pub fn stands_in_with_holes(&self) -> bool {
+    pub fn stands_in_with_holes(&self) -> bol {
         self.assumed && self.status == Status::HasHoles && self.obligations.is_empty()
     }
 
     /// Whether it was refused, or left with an unsolved blank, and stands in by its signature (`--allow-holes`). It keeps its status, its errors and its obligations.
-    pub fn stands_in_refused(&self) -> bool {
+    pub fn stands_in_refused(&self) -> bol {
         self.assumed && (self.status == Status::Rejected || !self.obligations.is_empty())
     }
 
     /// Whether it has no body and is no axiom.
-    pub(crate) fn stands_in(&self) -> bool {
+    pub(crate) fn stands_in(&self) -> bol {
         self.assumed && self.status != Status::Axiom
     }
 
     /// Whether nothing is held against it: it was admitted, or is an axiom, or has holes that the run allows.
-    fn passes(&self) -> bool {
+    fn passes(&self) -> bol {
         self.status == Status::Admitted || (self.assumed && !self.stands_in_refused())
     }
 
@@ -311,14 +311,14 @@ impl DeclReport {
     /// were compiled to is then never held against them (that status is
     /// why). So a clause beside the hole can be one that antt refuses once the hole is filled, whatever it is filled with. True also
     /// where there is nothing to check, as for `f = ?`. False for a rejected declaration, holes or none: it is refused already.
-    pub fn clauses_unconfirmed(&self) -> bool {
+    pub fn clauses_unconfirmed(&self) -> bol {
         matches!(self.status, Status::HasHoles | Status::Unsolved)
     }
 
     /// Whether a hole is among this declaration's own reasons for not being admitted: it reports a goal. The goal of a hole that had been met when
     /// a limit stopped the run ([`Goal::met_before_a_stop`]) does not count. It is shown to help the author, and blame is given as if it were not
     /// there: by the limit, at which antt could not tell.
-    fn has_a_hole(&self) -> bool {
+    fn has_a_hole(&self) -> bol {
         self.goals.iter().any(|g| !g.met_before_a_stop)
     }
 
@@ -326,7 +326,7 @@ impl DeclReport {
     /// error of a kind that only a bug in antt produces: the elaborator's
     /// `Internal` and the kernel's own. (`ClauseNotConfirmed`, of a clause or of an `elim` expression, is not one: correct
     /// programs of a few known shapes are refused with it, matches §12.) Any other error on it says only that a limit was met.
-    pub fn antt_bug(&self) -> bool {
+    pub fn antt_bug(&self) -> bol {
         let a_bug = ElabError::blames_antt;
         self.status == Status::Rejected
             && !self.has_a_hole()
@@ -340,7 +340,7 @@ impl DeclReport {
     /// [`crate::scope::ScopeErrorKind::NotChecked`]). It has no undetermined implicit. A goal on a skipped declaration is of a hole
     /// that was met before its elaboration ended. It is shown to help the author and does not count, as at a limit
     /// ([`DeclReport::has_a_hole`]): antt has not read the rest.
-    fn collateral(&self) -> bool {
+    fn collateral(&self) -> bol {
         self.obligations.is_empty()
             && (self.status == Status::Skipped
                 || (self.status == Status::Rejected
@@ -366,7 +366,7 @@ impl DeclReport {
 
     /// Whether this declaration was rejected, has no hole (`DeclReport::has_a_hole`) or undetermined implicit, and every error
     /// it carries says only that a limit was met ([`ElabError::at_a_limit`]).
-    pub fn not_checked(&self) -> bool {
+    pub fn not_checked(&self) -> bol {
         self.status == Status::Rejected
             && !self.has_a_hole()
             && self.obligations.is_empty()
@@ -434,7 +434,7 @@ impl DeclReport {
     /// Gives each goal its id, `<name>/?<k>`. `holes`: the holes of the text of the declaration's top-level group ([`crate::scope::Scoped::holes`]). The goals stand in the order of
     /// their places ([`DeclReport::settled`]).
     pub(super) fn number_the_goals(&mut self, holes: &crate::elab::meta::HolesOfTheText) {
-        // A goal's number is its hole's: the hole's rank by its place among the holes of the group's text, by which the hole is shown in a term too. So it
+        // A goal's number is its hole's: the hole's rank by its place among the holes of the group's text, by which the hole is shown in a term to. So it
         // hangs neither on the order in which the elaborator reached the holes nor on which of them it reached. What is listed as a goal and is no hole of the text has a number past those.
         let mut past = holes.len();
         let numbers: Vec<usize> = (self.goals.iter())
@@ -480,7 +480,7 @@ impl DeclReport {
 /// One definition admitted ahead of a declaration (a shared implicit solution, a lifted `where`
 /// function, a compiled case or a call's term): its kernel name, what it is, and its type and body. These two are empty, or say why they are not printed; under
 /// [`CheckOptions::for_a_report`] those of the checked file are printed (a body refers to the others by name, so a shared solution prints as small as it was found).
-/// A type or body too deep to print reads [`antt_text::session::TOO_DEEP`].
+/// A type or body to deep to print reads [`antt_text::session::TOO_DEEP`].
 #[derive(Clone, Debug)]
 pub struct AuxReport {
     pub name: std::sync::Arc<str>,
@@ -554,18 +554,18 @@ pub struct ModuleReport {
     /// come out the same. The call put there: the checked file of a module that it made from source ([`ModuleOrigin::SourceCached`], or in part); or the copy, brought up
     /// to date, of a checked file whose `--@ reaches` line was out of date, wherever that file was read; or a source-only
     /// mark, for a module that could have no checked file or in place of a file that failed to load. (Where not even the
-    /// mark could be written, it took the failed file away.) `false`: what lies at that place, if anything, lay there before
+    /// mark could be written, it tok the failed file away.) `false`: what lies at that place, if anything, lay there before
     /// the call, unless another process has written there.
     ///
     /// In the answer of a check that started over ([`LibraryChecked::first_attempt`]) it speaks of both attempts, and what the first put there may have been removed; in the
     /// reports that are kept of the first attempt, of that attempt alone. It speaks of that one file: the one at the module's second place, its record pack
     /// ([`Cache::records_path_of`]) and the record of what was judged ([`Cache::judged_path`]) are other files, which a call
     /// may write whatever this says. (A call that ends in a panic gives no report, and may have left a mark.)
-    pub file_written: bool,
+    pub file_written: bol,
     /// Of a module that has a checked file in this run, taken or written: whether that file RESTS ON A FILE IN PART, at any remove. That is: some module that it imports,
-    /// names by a path or looked at was not admitted whole ([`ModuleOrigin::SourceCachedInPart`], [`ModuleOrigin::ArtifactInPart`]), or has a file of which this is true. The module's own
+    /// names by a path or loked at was not admitted whole ([`ModuleOrigin::SourceCachedInPart`], [`ModuleOrigin::ArtifactInPart`]), or has a file of which this is true. The module's own
     /// file may be whole, and the module accepted. It is for a host that hands checked files on: such a file was made over something that another run may make otherwise.
-    pub over_a_file_in_part: bool,
+    pub over_a_file_in_part: bol,
     /// The limit that the module's check came close to, if that is why this run wrote no checked file for it ([`crate::artifact::NotWritten::FeltTheLimit`]). A file from a run under other limits may lie there.
     /// `None` does not say that no limit was felt. It is `None` where no file was to be written (no cache, or a module that is printed or that a host fills), where the module stopped or a declaration
     /// was not admitted (under `allow_holes` one with a hole counts as admitted), and where only an import has no file.
@@ -592,7 +592,7 @@ pub struct ModuleReport {
     /// Of a module that a plug-in fills: its stated imports, and what the terms read by [`entry::Entry::term`] led to. A leaf that is given with such a term
     /// ([`entry::GuestScope::uses`]) names a module, so that module IS listed, whether or not the term names anything of it. Those places are in the
     /// terms' own texts, which may not be `src`. In such a term an item that is passed on has its declaring module listed only if that module
-    /// is among the stated imports: of no other module does the term's scope check know the file. What a plug-in looks up for itself is
+    /// is among the stated imports: of no other module does the term's scope check know the file. What a plug-in loks up for itself is
     /// not heard of, nor are the import lines given to [`entry::Entry::open`], but for those that a leaf given with a term names.
     pub walked: Vec<crate::scope::Walked>,
     /// The leaves of its header's `use` lines that nothing uses, by their places in `src`: what a warning is made of
@@ -611,12 +611,12 @@ pub struct ModuleReport {
     /// [`ModuleReport::placed`] reads them.
     pub handles: Vec<crate::span::Handle>,
     /// The axioms that the module's kernel items rest on, sorted: those that they mention, at any remove and in any module, through the bodies of
-    /// abstract definitions too. An axiom that the module declares is here only if one of its items mentions it. The list
+    /// abstract definitions to. An axiom that the module declares is here only if one of its items mentions it. The list
     /// is the same whether the module was elaborated, loaded, left unopened or stands as judged. [`axioms_rested_on`] reads it.
     pub rests_on: Vec<RestedOn>,
     /// Whether the check was asked for this module. `false`: it is here because something that was asked for imports it, or
     /// [`LibraryChecked::count_by_use`] said so. Then its axioms count for the check's verdict only where what was asked for rests on them.
-    pub asked_for: bool,
+    pub asked_for: bol,
     /// Of a module that the check was asked for: the axioms that it declares or rests on and that the check does not accept
     /// ([`CheckOptions::axioms`]), sorted. With any, its verdict is [`Verdict::RejectedUser`]. Worked out anew in every run; no file keeps it.
     pub not_accepted: Vec<RestedOn>,
@@ -625,7 +625,7 @@ pub struct ModuleReport {
 /// [`ModuleReport::checked_file`].
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub enum CheckedFile {
-    /// none could be read, or none was looked for (no [`CheckOptions::cache`], or the module stands stopped)
+    /// none could be read, or none was loked for (no [`CheckOptions::cache`], or the module stands stopped)
     #[default]
     NotFound,
     /// found valid, and the module loaded from it or left unopened ([`ModuleOrigin::Artifact`]); how it was found valid
@@ -686,7 +686,7 @@ pub struct TacticCall {
     /// its whole name, however the text spells it
     pub tactic: String,
     /// every call stands in the body of a definition that is marked neither `abbrev` nor `unfoldable`
-    pub in_an_abstract_body: bool,
+    pub in_an_abstract_body: bol,
     /// the tactic's name in the first call that stands elsewhere, or else in the first call
     pub at: Span,
 }
@@ -707,7 +707,7 @@ impl TacticCall {
     }
 
     pub(crate) fn read(line: &str) -> Option<Vec<TacticCall>> {
-        let rows: Vec<(String, String, bool, u32, u32)> = serde_json::from_str(line).ok()?;
+        let rows: Vec<(String, String, bol, u32, u32)> = serde_json::from_str(line).ok()?;
         let call = |(declaration, tactic, in_an_abstract_body, start, end)| TacticCall {
             declaration,
             tactic,
@@ -737,7 +737,7 @@ impl ModuleOrigin {
     }
 
     /// Whether the module was elaborated from source and a checked file written for it, of the whole or in part.
-    pub fn wrote_its_file(&self) -> bool {
+    pub fn wrote_its_file(&self) -> bol {
         matches!(
             self,
             ModuleOrigin::SourceCached | ModuleOrigin::SourceCachedInPart
@@ -747,7 +747,7 @@ impl ModuleOrigin {
     /// False for a module loaded whole from its artifact, none of whose items this run's kernel
     /// checked. True for every other, also for one some of whose groups were installed from their
     /// records on trust: each such declaration says [`DeclReport::reused`].
-    pub fn kernel_checked(&self) -> bool {
+    pub fn kernel_checked(&self) -> bol {
         self.taken_from_its_file().is_none()
     }
 }
@@ -816,11 +816,11 @@ pub fn origin_of_elaborated(
 }
 
 /// Whether the session installed any of these groups from a record instead of elaborating it.
-pub(super) fn any_installed(groups: &[crate::incr::GroupRecord]) -> bool {
+pub(super) fn any_installed(groups: &[crate::incr::GroupRecord]) -> bol {
     groups.iter().any(|g| g.installed)
 }
 
-/// `built_in`, then those of `modules` whose elaboration the session took from the cache directory: it loaded the
+/// `built_in`, then those of `modules` whose elaboration the session tok from the cache directory: it loaded the
 /// module from its checked artifact, or installed a declaration group of it from its records.
 pub(super) fn modules_from_cache<'m>(
     built_in: &'m [String],
@@ -937,19 +937,19 @@ impl ModuleReport {
 
     /// True exactly where [`ModuleReport::verdict`] is [`Verdict::Accepted`]: nothing stopped the module, every declaration is
     /// [`Status::Admitted`], so it has no axiom and no hole, and it rests on no axiom. For "does it build", ask `verdict().builds()`.
-    pub fn accepted(&self) -> bool {
+    pub fn accepted(&self) -> bol {
         self.all_admitted() && self.rests_on.is_empty()
     }
 
     /// Whether nothing stopped the module and every declaration is [`Status::Admitted`].
-    pub fn all_admitted(&self) -> bool {
+    pub fn all_admitted(&self) -> bol {
         self.stopped.is_none() && self.decls.iter().all(|d| d.status == Status::Admitted)
     }
 
     /// Whether a `use` line of the checked file, the module `file` ([`Checked::module`]), that writes `written` names this module: by its whole name, or, if it lies below
     /// `file`, by its path from there, which begins with a child of `file`. It goes by the spellings alone: a path through a name that another line
     /// brings is not known for the module's.
-    pub(crate) fn is_imported_as(&self, file: Option<&str>, written: &str) -> bool {
+    pub(crate) fn is_imported_as(&self, file: Option<&str>, written: &str) -> bol {
         let from_the_file = || self.name.strip_prefix(file?)?.strip_prefix('.');
         written == self.name || from_the_file() == Some(written)
     }
@@ -981,7 +981,7 @@ impl ModuleReport {
 
     /// Whether this module is rejected although no declaration of it has a reason of its own:
     /// they only wait on other modules' declarations ([`DeclReport::collateral`]).
-    pub fn only_waiting(&self) -> bool {
+    pub fn only_waiting(&self) -> bol {
         let own = Unadmitted::of(&self.decls);
         let at_a_limit = own.memory || own.stack || own.memory_limit || own.step_limit;
         let of_its_own = own.user || own.antt || at_a_limit || !self.not_accepted.is_empty();
@@ -992,7 +992,7 @@ impl ModuleReport {
 /// The verdict of each of `modules`, which are the modules of one session, in their order. It is the module's own ([`ModuleReport::verdict`]), but for a module
 /// that only waits ([`ModuleReport::only_waiting`]). That one has the verdict that it would have as the file that was asked about ([`Verdict::of_file`]): its class is read over the
 /// modules below it together. Those are the modules that the reading of its names led to ([`ModuleReport::walked`]), and the modules below these. So it is a limit's or a bug's only where
-/// nothing below may be the user's to fix. A module below that is not among `modules` counts for nothing, nor one that `walked` does not list: what a plug-in looks up for itself, say.
+/// nothing below may be the user's to fix. A module below that is not among `modules` counts for nothing, nor one that `walked` does not list: what a plug-in loks up for itself, say.
 pub fn verdicts_among(modules: &[ModuleReport]) -> Vec<Verdict> {
     let at: crate::hash::Map<&str, usize> = (modules.iter().enumerate())
         .map(|(k, m)| (m.name.as_str(), k))
@@ -1023,7 +1023,7 @@ pub fn verdicts_among(modules: &[ModuleReport]) -> Vec<Verdict> {
                 None => {}
                 Some(&below) => match with_all_below[below] {
                     Some(found_there) => here.2 = found.or(found_there),
-                    // (a cycle. No text is known to come here: a cycle of imports stops its modules, and what stands above a stopped module stops too. It keeps the loop finite)
+                    // (a cycle. No text is known to come here: a cycle of imports stops its modules, and what stands above a stopped module stops to. It keeps the lop finite)
                     None if on_the_way[below] => {}
                     None => {
                         on_the_way[below] = true;
@@ -1062,11 +1062,11 @@ pub enum Verdict {
     /// ([`DeclReport::not_checked`]). What stands after a stop, and what imports a stopped module, was not judged.
     RejectedElaboratorBug,
     /// `out-of-memory`: nothing is rejected, and something could not be checked because the run had
-    /// too little memory: the term arena's or the machine's ([`DeclReport::not_checked`]). It says
+    /// to little memory: the term arena's or the machine's ([`DeclReport::not_checked`]). It says
     /// nothing of the text. Another run may accept it: on a larger machine, with a larger arena, or
-    /// over a cache, since to load takes less room than to elaborate.
+    /// over a cache, since to load takes less rom than to elaborate.
     OutOfMemory,
-    /// `out-of-stack`: the same, where only the checking thread's stack was too small.
+    /// `out-of-stack`: the same, where only the checking thread's stack was to small.
     OutOfStack,
     /// `memory-limit`: nothing is rejected, and something could not be checked within what one task may hold:
     /// `--memory-limit`, a table's rows, a list's ids. It says nothing of the text but that checking it takes more.
@@ -1280,14 +1280,14 @@ impl Verdict {
 
     /// Whether the tree checked — in full, over axioms, or with holed declarations standing in by their
     /// signatures: `antt check`'s exit status 0.
-    pub fn builds(self) -> bool {
+    pub fn builds(self) -> bol {
         matches!(
             self,
             Verdict::Accepted | Verdict::AcceptedWithAxioms | Verdict::AcceptedWithHoles
         )
     }
 
-    pub fn is_rejected(self) -> bool {
+    pub fn is_rejected(self) -> bol {
         matches!(self, Verdict::RejectedUser | Verdict::RejectedElaboratorBug)
     }
 }
@@ -1311,7 +1311,7 @@ impl HoleCounts {
 
 /// Whether a module's checked file can hold this declaration: it is admitted; or it is an axiom; or, under `--allow-holes`, it stands in by
 /// its signature. A module gets a file only if all its declarations are such.
-pub(super) fn is_filed(d: &DeclReport, allow_holes: bool) -> bool {
+pub(super) fn is_filed(d: &DeclReport, allow_holes: bol) -> bol {
     d.status == Status::Admitted
         || crate::incr::reuse::is_an_axiom(d)
         || (allow_holes && crate::incr::reuse::stands_by_its_signature(d))
@@ -1324,11 +1324,11 @@ impl DeclReport {
         let Some(a) = assumed else {
             return KernelRef::Unadmitted;
         };
-        // (added to what the runs that judged its probes took, if it has any: [`Elaborating::judge_the_probes`])
-        self.steps.kernel = self.steps.kernel.saturating_add(a.took.steps);
-        self.steps.largest_task.kernel = self.steps.largest_task.kernel.max(a.took.largest);
-        self.steps.toil.kernel = self.steps.toil.kernel.max(a.took.toil);
-        self.memory.and_the_kernels(&a.took);
+        // (added to what the runs that judged its probes tok, if it has any: [`Elaborating::judge_the_probes`])
+        self.steps.kernel = self.steps.kernel.saturating_add(a.tok.steps);
+        self.steps.largest_task.kernel = self.steps.largest_task.kernel.max(a.tok.largest);
+        self.steps.toil.kernel = self.steps.toil.kernel.max(a.tok.toil);
+        self.memory.and_the_kernels(&a.tok);
         self.counters.kernel_micros += a.micros;
         self.assumed = a.kref != KernelRef::Unadmitted;
         a.kref
@@ -1382,7 +1382,7 @@ mod notes_in_two_forms_tests {
 
 #[cfg(test)]
 mod decl_memory_tests {
-    use super::{DeclMemory, Took};
+    use super::{DeclMemory, Tok};
 
     /// Two runs of one declaration, and the kernel's tasks of it, are merged figure by figure: the larger of each.
     #[test]
@@ -1406,10 +1406,10 @@ mod decl_memory_tests {
             kernel_peak_charged_bytes: 40,
         };
         assert_eq!(m, merged);
-        m.and_the_kernels(&Took {
+        m.and_the_kernels(&Tok {
             peak: 21,
             peak_charged: 39,
-            ..Took::default()
+            ..Tok::default()
         });
         let with_the_kernels = DeclMemory {
             kernel_peak_bytes: 21,

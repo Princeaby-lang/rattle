@@ -10,7 +10,7 @@ use Rattle.core.specs.Numbers.Elementary.Angles
 from Rattle.core.specs.Numbers.Elementary.Functions use cosh, pow, sinh
 from Rattle.core.specs.Numbers.Elementary.Marks use place, twos
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use fraction, part, unit
-from Rattle.core.specs.Numbers.Elementary.Roots use units
+from Rattle.core.specs.Numbers.Elementary.Rots use units
 from reals.Analysis.Exp use exp
 from reals.Analysis.Pi use π/2
 from reals.Analysis.Trig use cos, sin
@@ -18,23 +18,23 @@ from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use abs, neg, rat, whole, 𝟘, ◌*◌, ◌+◌, ◌-◌, ◌≤±◌, ◌≤◌
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- The sign of the gap, or else, with enough limbs, a limit on its size.
-abbrev pub Tells : ℕ → Option Bool → (gap limit : ℝ) → Type 0
+abbrev pub Tells : ℕ → Option Bol → (gap limit : ℝ) → Type 0
 Tells _ (some true) gap _ = ¬ (gap ≤ 𝟘)
 Tells _ (some false) gap _ = ¬ (𝟘 ≤ gap)
 Tells n none gap limit = 64 ≤ℕ n → gap ≤± limit
 
 -- No comparison loses more than 2,500 places.
-abbrev pub Orders : ℕ → ℝ → (mark : ℕ) → Option Bool → Type 0
+abbrev pub Orders : ℕ → ℝ → (mark : ℕ) → Option Bol → Type 0
 Orders n v mark result =
     Tells n result (v - rat (place mark)) (whole (2 ^ 2500) * unit n * rat (place mark))
 
-abbrev pub flipped : Bool → Option Bool → Option Bool
+abbrev pub flipped : Bol → Option Bol → Option Bol
 flipped _ none = none
 flipped flips (some it) = some (cond flips (not it) it)
 
@@ -57,10 +57,10 @@ pub record IsRatio (mark p q : ℕ) : Type 0 where
   pub bottom : (0 <ℕ q) × (q ≤ℕ 2 ^ 116)
   pub is : whole {R = ℝ} p - whole q * rat (place mark) ≤± 𝟘
 
-abbrev pub power : (base : ℕ) (is_negative : Bool) (exponent : ℕ) → ℝ
+abbrev pub power : (base : ℕ) (is_negative : Bol) (exponent : ℕ) → ℝ
 power base s exponent = pow (place base) (signed s (rat (place exponent)))
 
-abbrev pub hyperbolic : (is_cosh : Bool) → ℕ → ℝ
+abbrev pub hyperbolic : (is_cosh : Bol) → ℕ → ℝ
 hyperbolic true t = cosh (rat (place t))
 hyperbolic false t = sinh (rat (place t))
 
@@ -79,11 +79,11 @@ IsAngle mark = (mark % 2 ≡ 0) × (0x7c60000000000000 ≤ℕ mark) × (mark <�
 abbrev pub IsSmall : ℕ → List ℕ → Type 0
 IsSmall n limbs = fraction n limbs ≤ rat (1 // (2 ^ 16))
 
-abbrev pub series_of : (is_cosine : Bool) → ℝ → ℝ
+abbrev pub series_of : (is_cosine : Bol) → ℝ → ℝ
 series_of true x = cos x
 series_of false x = exp (neg x)
 
-abbrev pub IsSeries : ℕ → (is_cosine : Bool) (small result : List ℕ) → Type 0
+abbrev pub IsSeries : ℕ → (is_cosine : Bol) (small result : List ℕ) → Type 0
 IsSeries n is_cosine small result =
     fraction n result - series_of is_cosine (fraction n small) ≤± whole 6 * unit n
 

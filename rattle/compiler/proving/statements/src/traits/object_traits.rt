@@ -72,7 +72,7 @@ fn awaited_along<'a>(mut of: TraitRef<'a>, route: &[u32]) -> Option<Awaited<'a>>
 }
 
 /// Whether these parts lead through supertraits to an associated type.
-fn is_inherited(mut of: TraitRef<'_>, route: &[u32]) -> bool {
+fn is_inherited(mut of: TraitRef<'_>, route: &[u32]) -> bol {
     for &index in route {
         match of.parts().get(index as usize).copied() {
             Some(PartRef::Witness(bound)) if bound.subject.head() == Head::Parameter(0) => {
@@ -87,7 +87,7 @@ fn is_inherited(mut of: TraitRef<'_>, route: &[u32]) -> bool {
 
 /// Something has to fill each slot. A `dyn`'s name holds its methods' signatures, so only a group's can
 /// lead back to it.
-pub(crate) fn may_be_dyn(declared: TraitRef<'_>) -> Result<bool, Error> {
+pub(crate) fn may_be_dyn(declared: TraitRef<'_>) -> Result<bol, Error> {
     let Some(mut scope) = if_stated(Scope::new(declared.item()))? else {
         return Ok(false);
     };
@@ -117,7 +117,7 @@ pub(crate) fn may_be_dyn(declared: TraitRef<'_>) -> Result<bool, Error> {
 }
 
 /// Whether one of its associated types does.
-pub(crate) fn takes_types(declared: TraitRef<'_>) -> bool {
+pub(crate) fn takes_types(declared: TraitRef<'_>) -> bol {
     for index in 0..checked::to_u32(declared.get().parts().len()) {
         if declared.family(index).is_some_and(|it| it.type_count() > 0) {
             return true;
@@ -131,7 +131,7 @@ pub(crate) fn takes_types(declared: TraitRef<'_>) -> bool {
 pub(crate) fn hides_family_members(
     summaries: &Summaries,
     item: ItemRef<'_>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     for ty in item.types() {
         if ty.head() != Head::Dyn {
             continue;
@@ -149,7 +149,7 @@ pub(crate) fn hides_family_members(
 }
 
 /// Whether it or a supertrait bounds a type other than `Self`.
-fn has_bounded_type(of: TraitRef<'_>) -> bool {
+fn has_bounded_type(of: TraitRef<'_>) -> bol {
     let (mut walk, mut seen) = (Preorder::new(of), Vec::new());
     while let Some(declared) = walk.next() {
         if seen.contains(&declared.id()) {
@@ -188,7 +188,7 @@ fn bounds_of<'a>(declared: TraitRef<'a>) -> Vec<BoundRef<'a>> {
     bounds
 }
 
-pub(crate) fn has_clauses(summaries: &Summaries, declared: TraitRef<'_>) -> Result<bool, Error> {
+pub(crate) fn has_clauses(summaries: &Summaries, declared: TraitRef<'_>) -> Result<bol, Error> {
     for &method in declared.get().methods() {
         let summary = summaries.required(method)?;
         if summary.has_requires || summary.has_ensures {
@@ -198,12 +198,12 @@ pub(crate) fn has_clauses(summaries: &Summaries, declared: TraitRef<'_>) -> Resu
     Ok(false)
 }
 
-fn has_starred_clauses(summaries: &Summaries, declared: TraitRef<'_>) -> bool {
+fn has_starred_clauses(summaries: &Summaries, declared: TraitRef<'_>) -> bol {
     let mut methods = declared.get().methods().iter();
     methods.any(|id| matches!(summaries.find(*id), Some(it) if it.has_starred))
 }
 
-pub(crate) fn mentions_itself(declared: TraitRef<'_>) -> bool {
+pub(crate) fn mentions_itself(declared: TraitRef<'_>) -> bol {
     let (mut seen, mut pending) = (Vec::new(), vec![declared]);
     while let Some(next) = pending.pop() {
         for method in next.methods() {

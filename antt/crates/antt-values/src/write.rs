@@ -21,7 +21,7 @@ pub fn put_text(out: &mut Vec<u8>, text: &[u8]) {
     out.extend(text);
 }
 
-/// The nodes of one part: `term` gives the numbers of roots, `finish` writes the list.
+/// The nodes of one part: `term` gives the numbers of rots, `finish` writes the list.
 #[derive(Default)]
 pub struct Writer {
     /// the head of the spine that was last found to hold no redex
@@ -45,7 +45,7 @@ pub struct Writer {
     /// of the level parameters that no declaration has the last that was written, or else a blank
     pub open: Option<Result<BlankId, u32>>,
     /// it writes for a reader: a level that was given up is written as its bound
-    pub shows: bool,
+    pub shows: bol,
 }
 
 /// The definition of which this may be the word.
@@ -87,7 +87,7 @@ impl Places {
     #[inline]
     fn row(&self, key: u32) -> usize {
         let mut at = (u64::from(key).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) as usize;
-        loop {
+        lop {
             at &= self.last;
             let it = self.rows[at];
             if it == 0 || (it >> 32) as u32 == key {
@@ -179,20 +179,20 @@ impl Writer {
         out
     }
 
-    fn root(&mut self, m: &mut Machine, out: &mut Vec<u8>, t: Tm) {
+    fn rot(&mut self, m: &mut Machine, out: &mut Vec<u8>, t: Tm) {
         put(out, self.term(m, t).into());
     }
 
-    fn roots(&mut self, m: &mut Machine, out: &mut Vec<u8>, ts: &[Tm]) {
+    fn rots(&mut self, m: &mut Machine, out: &mut Vec<u8>, ts: &[Tm]) {
         put(out, ts.len() as u128);
-        ts.iter().for_each(|&t| self.root(m, out, t));
+        ts.iter().for_each(|&t| self.rot(m, out, t));
     }
 
     fn tele(&mut self, m: &mut Machine, out: &mut Vec<u8>, tele: &Named) {
         put(out, tele.len() as u128);
         for &(x, t) in tele {
             put_text(out, m.text_of(x).as_bytes());
-            self.root(m, out, t);
+            self.rot(m, out, t);
         }
     }
 
@@ -219,7 +219,7 @@ impl Writer {
             texts(out, levels);
             put(out, rank);
             out.push(kind);
-            ([ty].into_iter().chain(body)).for_each(|t| w.root(m, out, t));
+            ([ty].into_iter().chain(body)).for_each(|t| w.rot(m, out, t));
         })
     }
 
@@ -265,22 +265,22 @@ impl Writer {
                         &FieldOf::Ext(x, ty) => {
                             out.push(0);
                             put_text(out, m.text_of(x).as_bytes());
-                            w.root(m, out, ty);
+                            w.rot(m, out, ty);
                         }
                         FieldOf::Rec(x, doms, sort, indices) => {
                             out.push(1);
                             put_text(out, m.text_of(*x).as_bytes());
                             w.tele(m, out, doms);
                             put(out, (*sort).into());
-                            w.roots(m, out, indices);
+                            w.rots(m, out, indices);
                         }
                     }
                 }
                 put(out, con.sort.into());
-                w.roots(m, out, &con.indices);
+                w.rots(m, out, &con.indices);
                 put(out, con.dims.len() as u128);
                 (con.dims.iter()).for_each(|&i| put_text(out, m.text_of(i).as_bytes()));
-                w.roots(m, out, con.boundary.as_flattened());
+                w.rots(m, out, con.boundary.as_flattened());
             }
         })
     }
@@ -304,7 +304,7 @@ impl Writer {
 
     /// Part 4.
     pub fn gift(&mut self, m: &mut Machine, id: u32, body: Tm) -> Vec<u8> {
-        self.part(4, Some(id), |w, out| w.root(m, out, body))
+        self.part(4, Some(id), |w, out| w.rot(m, out, body))
     }
 
     /// Part 5. `kind` 0: type, term; 1: two types; 2: two terms and their type. `first`: ids on the wire.
@@ -321,12 +321,12 @@ impl Writer {
             first.iter().for_each(|&id| put(out, id.into()));
             texts(out, levels);
             out.push(kind);
-            terms.iter().for_each(|&t| w.root(m, out, t));
+            terms.iter().for_each(|&t| w.rot(m, out, t));
         })
     }
 
     /// The term has its node.
-    pub fn has(&self, t: Tm) -> bool {
+    pub fn has(&self, t: Tm) -> bol {
         self.placed.get(t.0).is_some()
     }
 
@@ -345,7 +345,7 @@ impl Writer {
     /// Returns a parameter that no declaration has.
     fn put_level(
         m: &Machine,
-        (out, shows): (&mut Vec<u8>, bool),
+        (out, shows): (&mut Vec<u8>, bol),
         l: Level,
     ) -> Option<Result<BlankId, u32>> {
         let pairs = || (m.terms.level_pairs(l)).filter(|it| !(shows && it.0 == GONE));
@@ -385,7 +385,7 @@ impl Writer {
         from
     }
 
-    fn unstacked(&mut self, me: u32, count: bool, from: usize) -> u32 {
+    fn unstacked(&mut self, me: u32, count: bol, from: usize) -> u32 {
         if count {
             self.number((self.stack.len() - from) as u32);
         }
@@ -432,7 +432,7 @@ impl Writer {
         self.count - 1
     }
 
-    fn kids(&mut self, me: u32, count: bool, kids: &[u32]) -> u32 {
+    fn kids(&mut self, me: u32, count: bol, kids: &[u32]) -> u32 {
         if count {
             self.number(kids.len() as u32);
         }
@@ -440,7 +440,7 @@ impl Writer {
         me
     }
 
-    fn node(&mut self, tag: u8, count: bool, kids: &[u32]) -> u32 {
+    fn node(&mut self, tag: u8, count: bol, kids: &[u32]) -> u32 {
         let me = self.begin(tag);
         self.kids(me, count, kids)
     }
@@ -488,7 +488,7 @@ impl Writer {
     fn new_term(&mut self, m: &mut Machine, t: Tm) -> u32 {
         m.deeper();
         if let Some(head) = m.terms.eliminated(t) {
-            // an introduction at the root of a spine is reduced, since the kernel infers no type for it
+            // an introduction at the rot of a spine is reduced, since the kernel infers no type for it
             let short = if t == self.plain {
                 t
             } else {
@@ -550,7 +550,7 @@ impl Writer {
                 self.level(m, l);
                 me
             }
-            Node::Lam(Binder::Proof(_), _) => {
+            Node::Lam(Binder::Prof(_), _) => {
                 let kids = self.all(m, g.terms.children(t));
                 self.node(of, false, &kids)
             }

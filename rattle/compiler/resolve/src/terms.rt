@@ -187,7 +187,7 @@ impl Arguments {
         arguments
     }
 
-    /// It is a flaw if these are too few for the head.
+    /// It is a flaw if these are to few for the head.
     pub(crate) fn make_counted(&self, items: &types::Items, types: &mut Inference, head: Head) -> Ty
         requires { HasAll types.old.table self.now.terms }
         ensures keeps { Adds items.now types.old types.new }
@@ -203,7 +203,7 @@ impl Arguments {
         items: &types::Items,
         types: &mut Inference,
         trait_id: ItemId,
-        has_self: bool,
+        has_self: bol,
     ) -> TraitBound
         requires { HasAll types.old.table self.now.terms }
         ensures keeps { Adds items.now types.old types.new }
@@ -344,7 +344,7 @@ impl Arguments {
         // A part comes before its whole, so there are fewer binders than this.
         let _count = from.len();
         let mut walk = Postorder::new((ty, 0u32));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, binders)) if !from.children_at(part).is_empty() => {
                     let inner = binders + from.head_at(part).binds_lifetimes() as u32;
@@ -461,7 +461,7 @@ impl Arguments {
         types.make_with_levels(head, lifetimes.as_slice(), levels.as_slice(), parts)
     }
 
-    fn is_part_of_last(&self, from: &Table, ty: Ty) -> bool
+    fn is_part_of_last(&self, from: &Table, ty: Ty) -> bol
         requires { Has from.now ty }
     {
         if let (Head::Part(_), &[witness]) = (from.head_at(ty), from.children_at(ty))
@@ -507,7 +507,7 @@ pub(crate) fn intern(types: &Inference, ty: Ty, table: &mut Interner) -> Ty
     }
 
     let mut walk = Postorder::new(ty);
-    loop {
+    lop {
         match walk.step() {
             Step::Enter(part) if !types.children(part).is_empty() => {
                 walk.open(part, types.children(part));
@@ -527,7 +527,7 @@ pub(crate) fn intern(types: &Inference, ty: Ty, table: &mut Interner) -> Ty
 }
 
 /// Whether a type that a body wrote has a lifetime that isn't inferred. What `_` stands for doesn't count.
-pub fn names_lifetime(types: &Inference, ty: Ty) -> bool
+pub fn names_lifetime(types: &Inference, ty: Ty) -> bol
     requires { Has types.now.table ty }
 {
     let mut walk = Preorder::new(ty);
@@ -546,7 +546,7 @@ pub fn names_lifetime(types: &Inference, ty: Ty) -> bool
 }
 
 /// The same for a level.
-pub(crate) fn names_level(types: &Inference, ty: Ty) -> bool
+pub(crate) fn names_level(types: &Inference, ty: Ty) -> bol
     requires { Has types.now.table ty }
 {
     if !types.table().has_levels() {
@@ -566,13 +566,13 @@ pub(crate) fn names_level(types: &Inference, ty: Ty) -> bool
 }
 
 /// Whether it has what inference ignores.
-pub fn names_lifetime_or_level(types: &Inference, ty: Ty) -> bool
+pub fn names_lifetime_or_level(types: &Inference, ty: Ty) -> bol
     requires { Has types.now.table ty }
 {
     names_lifetime(types, ty) || names_level(types, ty)
 }
 
-pub(crate) fn is_named_lifetime(lifetime: Lifetime) -> bool {
+pub(crate) fn is_named_lifetime(lifetime: Lifetime) -> bol {
     matches!(lifetime, Lifetime::Static | Lifetime::Declared(_))
 }
 
@@ -678,7 +678,7 @@ pub(crate) fn subject_outside(types: &mut Inference, bound: Ty) -> Ty
     types.child(outside, 0)
 }
 
-fn has_plain_arguments(types: &mut Inference, bound: Ty) -> bool
+fn has_plain_arguments(types: &mut Inference, bound: Ty) -> bol
     requires { Has types.old.table bound }
     ensures { types.new ≡ types.old }
 {

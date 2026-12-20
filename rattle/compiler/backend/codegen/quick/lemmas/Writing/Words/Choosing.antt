@@ -34,13 +34,13 @@ from Rattle.mid.specs.Ops use compare
 from Rattle.x64.specs.Flags use Flags, holds
 from Rattle.x64.specs.State use Core
 from Rattle.x64.types use Op-Type as Op
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLemmas.Widths use bits, of_bool, w64, w8
-from native.Bool use eqb
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLemmas.Widths use bits, of_bol, w64, w8
+from native.Bol use eqb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -123,7 +123,7 @@ is_place : (place : Place) → IsHeld place → IsWordPlace place
 is_place (Place.Register _) held = held
 is_place _ _ = tt
 
-either : (Is : Place → Type 0) (test : Bool) (one other : Place)
+either : (Is : Place → Type 0) (test : Bol) (one other : Place)
     → Is one
     → Is other
     → Is (cond test one other)
@@ -163,7 +163,7 @@ mod _ (core : Core) (width : ℕ) where
   Shows place found =
       CanRead core place × ((n : ℕ) → found ≡ some n → n ≡ word_at core place % 256 ^ width)
 
-  one_of : (test : Bool) {a b : Place} {x y : Option ℕ}
+  one_of : (test : Bol) {a b : Place} {x y : Option ℕ}
       → Shows a x
       → Shows b y
       → Shows (cond test a b) (cond test x y)
@@ -173,7 +173,7 @@ mod _ (core : Core) (width : ℕ) where
 mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
   is_decided : (condition : ℕ) (lines : List Line)
       → IsTestOf op first second third condition lines
-      → (answer : Bool)
+      → (answer : Bol)
       → From program op first second
           (λ placement now _ core.
             Has program placement now core op.c third
@@ -223,7 +223,7 @@ mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
                       ∙ last)))
 
   pub selects :
-      (to condition other : ℕ) (turn : Bool → Bool) (start last : Place)
+      (to condition other : ℕ) (turn : Bol → Bol) (start last : Place)
       (testing replacing : List Line)
       → (op.kind ≡ Kind.Select) × (op.class ≡ 8) × (to < 16)
       → IsHeld first × IsHeld second
@@ -231,7 +231,7 @@ mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
       → ((core : Core)
           → CanRead core first × CanRead core second
           → CanRead core start × CanRead core last)
-      → ((flags : Flags) (answer : Bool)
+      → ((flags : Flags) (answer : Bol)
           → holds (condition_of condition) flags ≡ some answer
           → holds (condition_of other) flags ≡ some (turn answer))
       → IsTestOf op first second third condition testing
@@ -270,11 +270,11 @@ mod _ (program : Program) (op : Flat-Op) (first second third : Place) where
                       fits = rw class (register_fits new to spares.0.fits);
                     })
 
-  pub takes_answer : (to condition other : ℕ) (turn : Bool → Bool) (testing taking : List Line)
+  pub takes_answer : (to condition other : ℕ) (turn : Bol → Bol) (testing taking : List Line)
       → (op.kind ≡ Kind.Select) × (op.class ≡ 8) × (to < 16)
-      → (first ≡ Place.Constant (of_bool (turn true)))
-        × (second ≡ Place.Constant (of_bool (turn false)))
-      → ((flags : Flags) (answer : Bool)
+      → (first ≡ Place.Constant (of_bol (turn true)))
+        × (second ≡ Place.Constant (of_bol (turn false)))
+      → ((flags : Flags) (answer : Bol)
           → holds (condition_of condition) flags ≡ some answer
           → holds (condition_of other) flags ≡ some (turn answer))
       → IsTestOf op first second third condition testing

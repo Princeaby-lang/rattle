@@ -9,7 +9,7 @@ from Rattle.core.specs.Sequences.Slice use HasAt
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleOwnership.References use RefValue
 from native.List use drop, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Path use ◌≡◌
 
@@ -39,22 +39,22 @@ mod _ {A : Type 0} where
       → (order x ≡ Greater → order y ≡ Greater) × (order y ≡ Less → order x ≡ Less)
 
   -- Those that pass the test come first.
-  abbrev pub IsPartitioned : (test : A → Bool) → List A → Type 0
+  abbrev pub IsPartitioned : (test : A → Bol) → List A → Type 0
   IsPartitioned test list =
       (i j : ℕ) (x y : A) → i < j → HasAt list i x → HasAt list j y → test y ≡ true → test x ≡ true
 
-  abbrev pub SplitsAt : (test : A → Bool) → List A → ℕ → Type 0
+  abbrev pub SplitsAt : (test : A → Bol) → List A → ℕ → Type 0
   SplitsAt test list i = AllBefore list i (λ x. test x ≡ true) × AllFrom list i λ x. test x ≡ false
 
   -- What is left without the elements at one end that pass the test.
-  abbrev pub DropsLeading : (test : A → Bool) (list rest : List A) → Type 0
+  abbrev pub DropsLeading : (test : A → Bol) (list rest : List A) → Type 0
   DropsLeading test list rest =
       (start : ℕ)
       × AllBefore list start (λ x. test x ≡ true)
       × ((x : A) → HasAt list start x → test x ≡ false)
       × (rest ≡ drop start list)
 
-  abbrev pub DropsTrailing : (test : A → Bool) (list rest : List A) → Type 0
+  abbrev pub DropsTrailing : (test : A → Bol) (list rest : List A) → Type 0
   DropsTrailing test list rest =
       (end : ℕ)
       × end ≤ length list
@@ -62,16 +62,16 @@ mod _ {A : Type 0} where
       × ((x : A) → 0 < end → HasAt list (end - 1) x → test x ≡ false)
       × (rest ≡ take end list)
 
-  abbrev pub HasAny : (test : A → Bool) → List A → Type 0
+  abbrev pub HasAny : (test : A → Bol) → List A → Type 0
   HasAny test list = (i : ℕ) × (x : A) × HasAt list i x × (test x ≡ true)
 
   -- Each element before `end` passes the test with the one before it.
-  abbrev pub AllNeighbors : (test : A → A → Bool) → List A → (end : ℕ) → Type 0
+  abbrev pub AllNeighbors : (test : A → A → Bol) → List A → (end : ℕ) → Type 0
   AllNeighbors test list end =
       (i : ℕ) (x y : A) → i + 1 < end → HasAt list i x → HasAt list (i + 1) y → test x y ≡ true
 
-  abbrev pub starts_with : (eq : A → A → Bool) (list needle : List A) → Bool
+  abbrev pub starts_with : (eq : A → A → Bol) (list needle : List A) → Bol
   starts_with eq list needle = list_eq eq needle (take (length needle) list)
 
-  abbrev pub ends_with : (eq : A → A → Bool) (list needle : List A) → Bool
+  abbrev pub ends_with : (eq : A → A → Bol) (list needle : List A) → Bol
   ends_with eq list needle = list_eq eq needle (drop (length list - length needle) list)

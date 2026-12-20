@@ -16,11 +16,11 @@ from RattleDenotation.Platform use SystemRequest
 from RattleGenerated.Prelude use Err, None, Ok, Option, Result, Some
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLinuxSignatures.Signatures use has_only
-from RattleStatements.Proofs.OwnCalls use own_steps
+from RattleStatements.Profs.OwnCalls use own_steps
 from native.Bits use bit_and-bit_or_distrib_right, bit_or-zero, bit_or_assoc, zero-bit_or
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, take
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌↔◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -59,21 +59,21 @@ may_block set signals is =
     ap (λ word. has_only word 0x800_4a07) (is_word ∙ is)
     ∙ ap (λ others. eqb others 0) (are_listed signals)
 
-pub signal-set_of-loop-signal-init : needs.signal-set_of-loop-signal-init-goal
-signal-set_of-loop-signal-init it = zero-bit_or _ ∙ ap bits it.into_iter.ensures.value
+pub signal-set_of-lop-signal-init : needs.signal-set_of-lop-signal-init-goal
+signal-set_of-lop-signal-init it = zero-bit_or _ ∙ ap bits it.into_iter.ensures.value
 
-pub signal-set_of-loop-signal-preserved : needs.signal-set_of-loop-signal-preserved-goal
-signal-set_of-loop-signal-preserved it =
+pub signal-set_of-lop-signal-preserved : needs.signal-set_of-lop-signal-preserved-goal
+signal-set_of-lop-signal-preserved it =
     let signal = it.in-Some.field-0.now in
     let rest = it.borrow-next.new in
-    let is_next : it.loop-signal.signal-iterator ≡ signal ∷ rest =
+    let is_next : it.lop-signal.signal-iterator ≡ signal ∷ rest =
       (rw it.in-Some.is at it.next.ensures.value).lower in
-    let is_added : it.set.result ≡ bit_or it.loop-signal.set (2 ^ (number signal - 1)) =
-      it.set.is ∙ ap (bit_or it.loop-signal.set) (rw it.number.ensures.value (fits signal)) in
+    let is_added : it.set.result ≡ bit_or it.lop-signal.set (2 ^ (number signal - 1)) =
+      it.set.is ∙ ap (bit_or it.lop-signal.set) (rw it.number.ensures.value (fits signal)) in
     ap (λ set. bit_or set (bits rest)) is_added
     ∙ bit_or_assoc _ _ (bits rest)
-    ∙ ap (λ left. bit_or it.loop-signal.set (bits left)) (sym is_next)
-    ∙ it.loop-signal.invariant
+    ∙ ap (λ left. bit_or it.lop-signal.set (bits left)) (sym is_next)
+    ∙ it.lop-signal.invariant
 
 all_added : (set : ℕ) {left all : List Signal}
     → left ≡ []
@@ -83,11 +83,11 @@ all_added set is_empty so_far =
     sym (bit_or-zero set) ∙ ap (λ left. bit_or set (bits left)) (sym is_empty) ∙ so_far
 
 pub signal-set_of-returns : needs.signal-set_of-returns-goal
-signal-set_of-returns it = ap as_bytes (all_added it.loop-signal.set grind it.loop-signal.invariant)
+signal-set_of-returns it = ap as_bytes (all_added it.lop-signal.set grind it.lop-signal.invariant)
 
 pub signal-set_of-returns-clause-allowed : needs.signal-set_of-returns-clause-allowed-goal
 signal-set_of-returns-clause-allowed it =
-    may_block _ it.args.signals.now (all_added it.loop-signal.set grind it.loop-signal.invariant)
+    may_block _ it.args.signals.now (all_added it.lop-signal.set grind it.lop-signal.invariant)
 
 -- ---- The calls
 
@@ -214,17 +214,17 @@ waiting {middle} is_own is_full earlier it = record {
 }
 
 mod _ (call : Exchange) where
-  -- It took so many bytes, and its error had this number.
-  abbrev Took : ℤ → (count error : ℕ) → Type 0
-  Took answer count error =
+  -- It tok so many bytes, and its error had this number.
+  abbrev Tok : ℤ → (count error : ℕ) → Type 0
+  Tok answer count error =
       (count_of (record call { result = answer }) ≡ count)
       × (error ≡ decode (λ _. 0) (λ number. number) answer)
 
-  succeeded : (answer : ℤ) (count : ℕ) → as_result answer ≡ Ok count → Took answer count 0
+  succeeded : (answer : ℤ) (count : ℕ) → as_result answer ≡ Ok count → Tok answer count 0
   succeeded (pos _) _ is = (cc only is, refl)
   succeeded (negsuc _) _ is = absurd (cc only is)
 
-  failed : (answer : ℤ) (it : io-Errno) → as_result answer ≡ Err it → Took answer 0 it.field-0
+  failed : (answer : ℤ) (it : io-Errno) → as_result answer ≡ Err it → Tok answer 0 it.field-0
   failed (pos _) _ is = absurd (cc only is)
   failed (negsuc _) _ is = (refl, grind only is)
 
@@ -257,60 +257,60 @@ gives _ byte _ None first is_found is_zero passed = (is_zero ∙ passed, omega o
       let same : number it ≡ byte = cc only (sym told ∙ first) in
       let is = (is_found it).1 same in cc only is)
 
-pub signal-impl-Signals-wait-io-loop-self-init :
-    needs.signal-impl-Signals-wait-io-loop-self-init-goal
-signal-impl-Signals-wait-io-loop-self-init _ = no_read_yet
+pub signal-impl-Signals-wait-io-lop-self-init :
+    needs.signal-impl-Signals-wait-io-lop-self-init-goal
+signal-impl-Signals-wait-io-lop-self-init _ = no_read_yet
 
 pub signal-impl-Signals-wait-io-returns-in_0 : needs.signal-impl-Signals-wait-io-returns-in_0-goal
 signal-impl-Signals-wait-io-returns-in_0 it =
     let (reads, _, is) = it.read.ensures.io in
-    let took = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
+    let tok = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
     let is_zero : it.from.result ≡ 0 = grind in
     let now =
-      waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
+      waiting it.fields_of-self.is it.ranges-lop-self.details-length it.lop-self.invariant
         reads in
     record {
       plain = tt;
-      io = (now, (is_zero ∙ took.1, omega only is_zero,
-          tells_nothing _ (reads.has_bytes ∙ took.0 ∙ it.in_0.is)));
+      io = (now, (is_zero ∙ tok.1, omega only is_zero,
+          tells_nothing _ (reads.has_bytes ∙ tok.0 ∙ it.in_0.is)));
     }
 
 pub signal-impl-Signals-wait-io-returns-in_default :
     needs.signal-impl-Signals-wait-io-returns-in_default-goal
 signal-impl-Signals-wait-io-returns-in_default it =
     let (reads, starts, is) = it.read.ensures.io in
-    let took = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
-    let some : ¬ (count_of reads.call ≡ 0) = grind (took.0, it.in_default.is) in
+    let tok = succeeded reads.call reads.call.result _ (sym is ∙ it.in-Ok.is) in
+    let some : ¬ (count_of reads.call ≡ 0) = grind (tok.0, it.in_default.is) in
     let first = ap (take 1) (sym starts) ∙ first_byte _ _ _ some it.element-details.is in
     let now =
-      waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
+      waiting it.fields_of-self.is it.ranges-lop-self.details-length it.lop-self.invariant
         reads in
     let given =
       gives reads.call _ it.from-in_default.result it.from_number.result first
-        it.from_number.ensures.value grind took.1 in
+        it.from_number.ensures.value grind tok.1 in
     record { plain = tt; io = (now, rw it.ok_or.ensures.value given) }
 
 pub signal-impl-Signals-wait-io-returns-in_err-unless_interrupted :
     needs.signal-impl-Signals-wait-io-returns-in_err-unless_interrupted-goal
 signal-impl-Signals-wait-io-returns-in_err-unless_interrupted it =
     let (reads, _, is) = it.read.ensures.io in
-    let took = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
+    let tok = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
     let same : it.in_err-unless_interrupted.field-0 ≡ it.in-Err.field-0.field-0 = grind in
     let now =
-      waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
+      waiting it.fields_of-self.is it.ranges-lop-self.details-length it.lop-self.invariant
         reads in
     record {
       plain = tt;
-      io = (now, (same ∙ took.1, grind, tells_nothing _ (reads.has_bytes ∙ took.0)));
+      io = (now, (same ∙ tok.1, grind, tells_nothing _ (reads.has_bytes ∙ tok.0)));
     }
 
-pub signal-impl-Signals-wait-io-loop-self-preserved :
-    needs.signal-impl-Signals-wait-io-loop-self-preserved-goal
-signal-impl-Signals-wait-io-loop-self-preserved it =
+pub signal-impl-Signals-wait-io-lop-self-preserved :
+    needs.signal-impl-Signals-wait-io-lop-self-preserved-goal
+signal-impl-Signals-wait-io-lop-self-preserved it =
     let (reads, _, is) = it.read.ensures.io in
-    let took = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
+    let tok = failed reads.call reads.call.result _ (sym is ∙ it.in-Err.is) in
     let is_four : 4 ≡ it.in-Err.field-0.field-0 = grind in
     let now =
-      waiting it.fields_of-self.is it.ranges-loop-self.details-length it.loop-self.invariant
+      waiting it.fields_of-self.is it.ranges-lop-self.details-length it.lop-self.invariant
         reads in
-    once_more _ _ now.earlier now.last (was_interrupted _ (is_four ∙ took.1))
+    once_more _ _ now.earlier now.last (was_interrupted _ (is_four ∙ tok.1))

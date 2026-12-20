@@ -7,13 +7,13 @@
 -- ===----------------------------------------------------------------------===//
 -- Modified by Anthropic, 2026-12-14
 
--- The target's side of a loop that copies or fills: its pieces, and the registers as it leaves.
+-- The target's side of a lop that copies or fills: its pieces, and the registers as it leaves.
 pub mod Running
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Flows, steps
 from Rattle.expand_theory.specs.Lemmas.Bulk.Fills.Stated use Fills
 from Rattle.expand_theory.specs.Lemmas.Bulk.Turns use len, to
-from Rattle.expand_theory.specs.Turning use Loop, Source, again, byte, loaded
+from Rattle.expand_theory.specs.Turning use Lop, Source, again, byte, loaded
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Scale, Size, Width
 from Rattle.mid.specs.Graph use Code, Graph, Line, branch, jump, plain
@@ -25,13 +25,13 @@ from Rattle.wide_run.specs.Lemmas.Lending use writes_reads
 from Rattle.wide_run.specs.Run use Mem, go, load, perm_of, refill, store, stuck as halt
 from RattleIntegers.Integer use pos, ℤ
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -62,13 +62,13 @@ abbrev pub made_reg : Made → Reg
 made_reg (copied r) = r
 made_reg (filled r) = r
 
-abbrev pub reload : Loop → Source → List Line → List Line
+abbrev pub reload : Lop → Source → List Line → List Line
 reload l (loaded from d) rest = plain (Inst.Load l.w d l.to) ∷ rest
 reload l (byte v) rest = rest
 reload l (again from d) rest = plain (Inst.Load l.w d l.to) ∷ rest
 
--- the lines that leave the loop's registers as its last turn does
-abbrev pub leaving : Loop → Reg → List Line
+-- the lines that leave the lop's registers as its last turn does
+abbrev pub leaving : Lop → Reg → List Line
 leaving l end =
     wide BinOp.Sub l.at end (Operand.Imm 1)
     ∷ reload l l.source
@@ -80,7 +80,7 @@ round_code dst last done from body tail =
     (piece dst done from [ wide BinOp.Add done done (Operand.Imm 16) ],
       branch (words Cond.Ult done (Operand.Reg last)) body tail)
 
-abbrev pub final_code : Loop → Reg → Reg → Reg → Reg → Code
+abbrev pub final_code : Lop → Reg → Reg → Reg → Reg → Code
 final_code l end dst last from = (piece dst last from (leaving l end), jump l.exit)
 
 -- the address that a register holds
@@ -88,7 +88,7 @@ abbrev pub at_reg : Reg → Addr
 at_reg r = record { base = Base.Reg r; index = Index.None; disp = pos 0 }
 
 -- one line copies a range of a length known as the code is written
-abbrev pub line_code : Loop → Reg → Reg → Reg → ℕ → Code
+abbrev pub line_code : Lop → Reg → Reg → Reg → ℕ → Code
 line_code l end dst from len =
     (plain (Inst.Copy (at_reg dst) (at_reg from) len false) ∷ leaving l end, jump l.exit)
 
@@ -103,7 +103,7 @@ abbrev pub Holds : Graph → ℕ → (Graph → Code → Type 0) → Type 0
 Holds G b Q = (c : Code) × (get_elem? G.blocks b ≡ some c) × Q G c
 
 -- the code for each length, in registers from r on
-mod _ (l : Loop) where
+mod _ (l : Lop) where
   abbrev pub Two : ℕ → Span → Reg → Width → Graph → Code → Type 0
   Two r s from w G c =
       (x : Reg) × (r ≤ x.id)
@@ -126,20 +126,20 @@ mod _ (l : Loop) where
 
   -- in the block b: with `big` the range is known to be 16 bytes or more, so its pieces need no
   -- test
-  abbrev pub Copying : ℕ → Span → Reg → Bool → ℕ → Graph → Code → Type 0
+  abbrev pub Copying : ℕ → Span → Reg → Bol → ℕ → Graph → Code → Type 0
   Copying r s from big b G c =
       ((big ≡ true) × Long s from b G c)
       ⊎ ((many few : ℕ) × (c ≡ ([], branch (words Cond.Uge s.span (Operand.Imm 16)) many few))
           × Holds G many (Long s from many)
           × Holds G few (Short r s from))
 
-  abbrev pub Filling : ℕ → Span → Reg → Bool → Graph → Code → Type 0
+  abbrev pub Filling : ℕ → Span → Reg → Bol → Graph → Code → Type 0
   Filling r s word big G c =
       (after : ℕ) × Fills (record { to = s.dst; word = Operand.Reg word; len = s.span }) none r
         (cond big 16 4) (2 ^ 64 - 1) after G c
       × (get_elem? G.blocks after ≡ some (leaving l s.end, jump l.exit))
 
-  abbrev pub ByLength : ℕ → Span → Made → Bool → ℕ → Graph → Code → Type 0
+  abbrev pub ByLength : ℕ → Span → Made → Bol → ℕ → Graph → Code → Type 0
   ByLength r s (copied from) big b = Copying r s from big b
   ByLength r s (filled word) big b = Filling r s word big
 

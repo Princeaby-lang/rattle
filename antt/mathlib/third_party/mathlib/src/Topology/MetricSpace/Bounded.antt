@@ -109,7 +109,7 @@ from mathlib.Topology.MetricSpace.Pseudo.Lemmas use
 from mathlib.Topology.Metrizable.Basic use
     TopologicalSpace-t2_space_of_metrizable_space, UniformSpace-pseudo_metrizable_space
 use mathlib.Topology.Metrizable.Basic.PseudoMetrizableSpace
-from mathlib.Topology.Neighborhoods use nhds-basis_opens
+from mathlib.Topology.Neighborhods use nhds-basis_opens
 from mathlib.Topology.NhdsSet use HasBasis-nhds_set
 from mathlib.Topology.Order.Basic use OrderTopology-to_order_closed_topology
 from mathlib.Topology.Order.Bornology use IsOrderBornology
@@ -184,7 +184,7 @@ mod Filter where
 mod IsClosed where
   pub from mathlib.Topology.Basic.IsClosed use univ
   pub from mathlib.Topology.Closure.IsClosed use closure, closure-subset
-  pub from mathlib.Topology.Neighborhoods.IsClosed use mem_of_Tendsto
+  pub from mathlib.Topology.Neighborhods.IsClosed use mem_of_Tendsto
   pub from mathlib.Topology.Order.OrderClosed.IsClosed use iic, le
   pub from mathlib.Topology.UniformSpace.Cauchy.IsClosed use is_complete
 
@@ -199,7 +199,7 @@ pub mod IsCompact where
 mod IsOpen where
   pub from mathlib.Topology.Basic.IsOpen use empty
   pub from mathlib.Topology.Defs.Basic.IsOpen use inter
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 pub mod IsOrderBornology where
   pub from mathlib.Topology.Order.Bornology.IsOrderBornology use mk
@@ -237,9 +237,9 @@ mod Set where
   pub from mathlib.Data.Set.Lattice.Indexed.Set use i_union-empty, inter-i_union
   pub from mathlib.Data.Set.Operations.Set use mem-univ, range
   pub from mathlib.Data.Set.Subsingleton.Set use Nontrivial, Subsingleton
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       compl-subset_comm, subset-compl_iff_Disjoint_right
-  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Ioo, mem-Icc, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Io, mem-Icc, mem-Io
   pub from mathlib.Order.SetNotation.Set use mem-i_inter
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, insert, inter
   unfoldable pub from mathlib.Data.Set.Operations.Set use prod
@@ -255,8 +255,8 @@ mod Set where
   pub mod Ioc where
     pub from mathlib.Order.Interval.Set.Basic.Set.Ioc use subset-Icc_self
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Icc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Icc_self
 
   pub mod Nonempty where
     pub from mathlib.Data.Set.Defs.Set.Nonempty use «unfold»
@@ -281,7 +281,7 @@ pub mod Tendsto where
 pub mod TotallyBounded where
   pub from mathlib.Topology.UniformSpace.Cauchy.TotallyBounded use subset
 
-mod Root where
+mod Rot where
   pub from mathlib.Topology.Defs.Basic use closure
 
 pub mod TotallyBounded where
@@ -296,8 +296,8 @@ pub mod TotallyBounded where
     pub ioc : TotallyBounded (Set.Ioc a b)
     ioc = grind (Up.Bounded.TotallyBounded.icc, subset, Set.Ioc.subset-Icc_self)
 
-    pub ioo : TotallyBounded (Set.Ioo a b)
-    ioo = grind (Up.Bounded.TotallyBounded.icc, subset, Set.Ioo.subset-Icc_self)
+    pub io : TotallyBounded (Set.Io a b)
+    io = grind (Up.Bounded.TotallyBounded.icc, subset, Set.Io.subset-Icc_self)
 
 pub mod Metric where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ where
@@ -400,7 +400,7 @@ pub mod Bornology where
   pub mod IsBounded where
     pub closure {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ {s : Set α} (h : IsBounded s)
-        → IsBounded (Root.closure s)
+        → IsBounded (Rot.closure s)
     closure h = search Metric.IsBounded-closure_of_IsBounded
 
 pub mod Metric where
@@ -640,7 +640,7 @@ pub mod Metric where
 
     mod _ ⦃metα : PseudoMetricSpace α⦄ ⦃tβ : TopologicalSpace β⦄ {k : Set β} where
       -- If a function is continuous within a set `s` at every point of a compact set `k`, then it
-      -- is bounded on some open neighborhood of `k` in `s`.
+      -- is bounded on some open neighborhod of `k` in `s`.
       pub exists_IsOpen-IsBounded-image-inter_of_IsCompact_of_forall_ContinuousWithinAt :
           {s : Set β} {f : β → α} (hk : IsCompact k)
           (hf : (x : β) → x ∈ k → ContinuousWithinAt f s x)
@@ -664,7 +664,7 @@ pub mod Metric where
                     (rw Set.preimage-compl (Set.subset-compl_iff_Disjoint_right.1 hd)))))) ∣₁
 
       -- If a function is continuous at every point of a compact set `k`, then it is bounded on
-      -- some open neighborhood of `k`.
+      -- some open neighborhod of `k`.
       pub exists_IsOpen-IsBounded-image_of_IsCompact_of_forall_ContinuousAt :
           {f : β → α} (hk : IsCompact k) (hf : (x : β) → x ∈ k → ContinuousAt f x)
           → ∃ λ (t : Set β). k ⊆ t × (IsOpen t × Bornology.IsBounded (f '' t))
@@ -675,7 +675,7 @@ pub mod Metric where
             λ (t, (a, (b, c))). (t, (a, (b, rw (Set.inter-univ t) at c)))
 
       -- If a function is continuous on a set `s` containing a compact set `k`, then it is bounded
-      -- on some open neighborhood of `k` in `s`.
+      -- on some open neighborhod of `k` in `s`.
       pub exists_IsOpen-IsBounded-image-inter_of_IsCompact_of_ContinuousOn :
           {s : Set β} {f : β → α} (hk : IsCompact k) (hks : k ⊆ s) (hf : ContinuousOn f s)
           → ∃ λ (t : Set β). k ⊆ t × (IsOpen t × Bornology.IsBounded (f '' (t ∩ s)))
@@ -684,8 +684,8 @@ pub mod Metric where
           exists_IsOpen-IsBounded-image-inter_of_IsCompact_of_forall_ContinuousWithinAt hk
             λ x hx. ContinuousOn.unfold hf x (hks ⬝ x ⬝ hx)
 
-      -- If a function is continuous on a neighborhood of a compact set `k`, then it is bounded on
-      -- some open neighborhood of `k`.
+      -- If a function is continuous on a neighborhod of a compact set `k`, then it is bounded on
+      -- some open neighborhod of `k`.
       pub exists_IsOpen-IsBounded-image_of_IsCompact_of_ContinuousOn :
           {s : Set β} {f : β → α} (hk : IsCompact k) (hs : IsOpen s) (hks : k ⊆ s)
           (hf : ContinuousOn f s)
@@ -713,7 +713,7 @@ pub mod Bornology where
     pub IsCompact-closure {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ ⦃proα : ProperSpace α⦄ {s : Set α}
         (h : IsBounded s)
-        → IsCompact (Root.closure s)
+        → IsCompact (Rot.closure s)
     IsCompact-closure h = search (Metric.IsCompact-of_IsClosed-IsBounded, closure, IsClosed.closure)
 
 pub mod Metric where
@@ -743,8 +743,8 @@ pub mod Metric where
       pub IsBounded-Ioc : (a b : α) → Bornology.IsBounded (Set.Ioc a b)
       IsBounded-Ioc a b = search (TotallyBounded.is_bounded, TotallyBounded.ioc)
 
-      pub IsBounded-Ioo : (a b : α) → Bornology.IsBounded (Set.Ioo a b)
-      IsBounded-Ioo a b = search (TotallyBounded.ioo, TotallyBounded.is_bounded)
+      pub IsBounded-Io : (a b : α) → Bornology.IsBounded (Set.Io a b)
+      IsBounded-Io a b = search (TotallyBounded.io, TotallyBounded.is_bounded)
 
       -- In a pseudometric space with a conditionally complete linear order such that the order and
       -- the metric structure give the same topology, any order-bounded set is metric-bounded.
@@ -784,8 +784,8 @@ pub mod Metric where
     unfolding Set.Unwrapᵖ ◌∈ᵖ◌
     IsBounded-of_abs-lt =
         subst Bornology.IsBounded
-          (sym (Set.ext λ x. (λ h. Set.mem-Ioo.1 (abs-lt.0 h), λ h. abs-lt.1 (Set.mem-Ioo.0 h))))
-          (IsBounded-Ioo (- C) C)
+          (sym (Set.ext λ x. (λ h. Set.mem-Io.1 (abs-lt.0 h), λ h. abs-lt.1 (Set.mem-Io.0 h))))
+          (IsBounded-Io (- C) C)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ where
     -- The diameter of a set in a metric space. To get controllable behavior even when the diameter
@@ -982,7 +982,7 @@ pub mod IsComplete where
   Nonempty-i_inter_of_Nonempty-bi_inter {s} h0 hs h's h h' =
       let I : (n N : ℕ) → n ≤ N → Set.Nonempty.some (h N) ∈ s n = λ n N hn.
         Set.mem_of_subset_of_mem (Set.Subset.fold λ _ hx. (simp Set.mem-i_inter at hx) n hn)
-          (Exists.choose_spec (h N)) in
+          (Exists.chose_spec (h N)) in
       let this : CauchySeq λ (N : ℕ). Set.Nonempty.some (h N) =
         CauchySeq.of_le-Tendsto_0 (λ n. Metric.diam (s n))
           (λ m n N hm hn. Metric.dist-le-diam_of_mem (h's N) (I N m hm) (I N n hn)) h' in

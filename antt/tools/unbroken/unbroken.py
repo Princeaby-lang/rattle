@@ -1,7 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Lets scripts outside antt import `OPAQUE` and `unbroken` from tools/antt_lines.py; --cases runs its cases."""
+"""Lets scripts outside antt import `OPAQUE` and `unbroken` from tols/antt_lines.py; --cases runs its cases."""
 
 import os
 import sys

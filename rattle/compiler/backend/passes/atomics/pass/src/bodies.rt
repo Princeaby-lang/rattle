@@ -9,7 +9,7 @@ ghost {
   from Rattle.plain_atomics.specs.Nesting use
     Entered, IsNextArm, IsReady, Steps, StepsIfReady, before_closing, before_statement, place_of
 };
-ghost { from Rattle.plain_atomics.specs.Rewriting use HasRoom, IsPlain };
+ghost { from Rattle.plain_atomics.specs.Rewriting use HasRom, IsPlain };
 ghost { from Rattle.plain_atomics.specs.Surveyed use Covers, HasUpdate };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use OnTrue };
@@ -23,7 +23,7 @@ use std::mem::replace;
 pub(crate) enum Inner<'a> {
     Storage(Local, Ty),
     Block,
-    Loop,
+    Lop,
     /// Keeps the false arm, not yet rewritten.
     OnTrue(Operand, Body<'a>),
     /// Keeps the true arm, already rewritten.
@@ -61,7 +61,7 @@ pub(crate) struct Rewrite<'a> {
 
 /// `None` if the body has a `WithWitness` at any depth.
 pub(crate) fn plain_body(body: Body<'_>, new: Variables<'_>) -> Option<BodyBuf>
-    requires room { HasRoom new }
+    requires rom { HasRom new }
     requires alone { is_alone (body_of body) ≡ true }
     requires covered { Covers new.types.now λ ty. HasUpdate ty (body_of body) }
     ensures { IfSome result (λ it. IsPlain new (body_of body) (body_of it)) }
@@ -70,7 +70,7 @@ pub(crate) fn plain_body(body: Body<'_>, new: Variables<'_>) -> Option<BodyBuf>
         walk: Walk::new(body),
         out: BodyBuf::new(),
     };
-    'steps: loop {
+    'steps: lop {
         if let Some(statement) = rewrite.walk.next() {
             if !rewrite.statement(statement, new) {
                 return None;
@@ -84,8 +84,8 @@ pub(crate) fn plain_body(body: Body<'_>, new: Variables<'_>) -> Option<BodyBuf>
 }
 
 impl<'a> Rewrite<'a> {
-    fn statement(&mut self, statement: Statement<'a>, new: Variables<'_>) -> bool
-        requires room { HasRoom new }
+    fn statement(&mut self, statement: Statement<'a>, new: Variables<'_>) -> bol
+        requires rom { HasRom new }
         requires ready { IsReady new (before_statement self.old (statement_of statement)) }
         ensures {
             OnTrue result (
@@ -114,7 +114,7 @@ impl<'a> Rewrite<'a> {
                 self.enter(body, inner);
             }
             Statement::Block(body) => self.enter(body, Inner::Block),
-            Statement::Loop(body) => self.enter(body, Inner::Loop),
+            Statement::Lop(body) => self.enter(body, Inner::Lop),
             other => self.out.push(&other),
         }
         true
@@ -135,7 +135,7 @@ impl<'a> Rewrite<'a> {
         match inner {
             Inner::Storage(pointer, ty) => self.out.push_storage(pointer, ty, &mut written),
             Inner::Block => self.out.push_block(&mut written),
-            Inner::Loop => self.out.push_loop(&mut written),
+            Inner::Lop => self.out.push_lop(&mut written),
             Inner::OnTrue(test, on_false) => self.enter(on_false, Inner::OnFalse(test, written)),
             Inner::OnFalse(test, mut on_true) => {
                 self.out.push_cond(test, &mut on_true, &mut written);

@@ -9,7 +9,7 @@ mod Decode
 from Bytes use IsNear, first_byte, no_bytes
 from Decode use encodes, jump_non_negative, jump_not_equal, low, mov_long, mov_short
 from Prim.Native.Nat use ℕ, ◌%◌, ◌^◌
-from Rattle.exprc.crate.proofs.Lists use appended
+from Rattle.exprc.crate.profs.Lists use appended
 use Rattle.exprc.crate.needs {𝓁} as needs
 from Rattle.exprc.specs.Assembler use Gpr-number
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ, ◌≤ℤ◌
@@ -25,23 +25,23 @@ then start x y first second = second ∙ ap (◌++ y) first ∙ append_assoc sta
 
 -- ---- Numbers
 
-pub assembler-little_endian-loop-width-init : needs.assembler-little_endian-loop-width-init-goal
-assembler-little_endian-loop-width-init it = ([], sym (append-nil _), refl)
+pub assembler-little_endian-lop-width-init : needs.assembler-little_endian-lop-width-init-goal
+assembler-little_endian-lop-width-init it = ([], sym (append-nil _), refl)
 
-pub assembler-little_endian-loop-width-preserved :
-    needs.assembler-little_endian-loop-width-preserved-goal
-assembler-little_endian-loop-width-preserved it =
-    let now = it.loop-width in
+pub assembler-little_endian-lop-width-preserved :
+    needs.assembler-little_endian-lop-width-preserved-goal
+assembler-little_endian-lop-width-preserved it =
+    let now = it.lop-width in
     let (bytes, added, left) = now.invariant in
     (bytes ++ [ now.value % 256 ], then it.args.out.old bytes _ added it.push.ensures.value,
       rw (it.width.is, it.value.is, map-append, append_assoc,
-          first_byte now.width now.value it.loop-width-test.is)
+          first_byte now.width now.value it.lop-width-test.is)
         left)
 
 pub assembler-little_endian-returns : needs.assembler-little_endian-returns-goal
 assembler-little_endian-returns it =
-    let (bytes, added, left) = it.loop-width.invariant in
-    let done : it.loop-width.width ≡ 0 = omega it.loop-width-test.is in
+    let (bytes, added, left) = it.lop-width.invariant in
+    let done : it.lop-width.width ≡ 0 = omega it.lop-width-test.is in
     (bytes, it.end-out ∙ added, rw (done, no_bytes, append-nil) at left)
 
 pub assembler-number-returns : needs.assembler-number-returns-goal
@@ -166,15 +166,15 @@ assembler-encode_jump-returns it =
 
 -- ---- Lists of instructions
 
-pub assembler-assemble-loop-instrs-preserved : needs.assembler-assemble-loop-instrs-preserved-goal
-assembler-assemble-loop-instrs-preserved it later others =
+pub assembler-assemble-lop-instrs-preserved : needs.assembler-assemble-lop-instrs-preserved-goal
+assembler-assemble-lop-instrs-preserved it later others =
     let (bytes, added, own) = it.encode.ensures.value in
     let first = it.element-instrs in
     let split = first.starts ∙ ap (first.value ∷◌) it.middle-rest.ensures.rest in
     rw (added, append_assoc)
-      (it.loop-instrs.invariant (bytes ++ later) (rw split (bytes, later, refl, own, others)))
+      (it.lop-instrs.invariant (bytes ++ later) (rw split (bytes, later, refl, own, others)))
 
 pub assembler-assemble-returns : needs.assembler-assemble-returns-goal
 assembler-assemble-returns it =
-    let none : it.loop-instrs.instrs.now ≡ [] = grind it.if-len-ge1.is in
-    rw append-nil at (it.loop-instrs.invariant [] (rw none))
+    let none : it.lop-instrs.instrs.now ≡ [] = grind it.if-len-ge1.is in
+    rw append-nil at (it.lop-instrs.invariant [] (rw none))

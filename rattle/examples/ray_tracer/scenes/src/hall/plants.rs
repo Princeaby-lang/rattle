@@ -6,7 +6,7 @@
 use crate::hall::building::BAY;
 use crate::hall::grains::{View, away, ball, block, slope};
 use crate::hall::texture::{jitter, noise, wobble};
-use crate::tools::vector::{UP, V, v};
+use crate::tols::vector::{UP, V, v};
 use optics::Thing;
 
 fn leaf(things: &mut Vec<Thing>, at: V, normal: V, size: f64, color: V, seed: i64) {
@@ -65,7 +65,7 @@ pub fn plant(things: &mut Vec<Thing>, view: View) {
     let lawn = v(0.3, 0.32, 0.22);
     things.push(block(v(-14.0, -1.0, -0.5), v(14.0, -0.06, 28.5), lawn, 0.0));
     for n in 0..40 {
-        let root = match n {
+        let rot = match n {
             0..=4 => v(2.6 + 0.9 * n as f64, -0.3, 27.3),
             _ => v(-8.0 + 2.5 * wobble(n), -0.3, 10.5 + 0.35 * n as f64),
         };
@@ -75,11 +75,11 @@ pub fn plant(things: &mut Vec<Thing>, view: View) {
         } else {
             0.62 + 0.2 * wobble(n + 99)
         };
-        bough(things, view, root, v(0.0, size, 0.0), 6, green, n + 1);
+        bough(things, view, rot, v(0.0, size, 0.0), 6, green, n + 1);
     }
     for n in 0..50 {
-        let root = v(0.15, 0.3, BAY * (3 + n % 3) as f64 + 0.6 * wobble(n + 70));
-        ivy(things, root, n);
+        let rot = v(0.15, 0.3, BAY * (3 + n % 3) as f64 + 0.6 * wobble(n + 70));
+        ivy(things, rot, n);
     }
     // Fallen leaves gather by the windows and in corners.
     for n in 0..9000 {

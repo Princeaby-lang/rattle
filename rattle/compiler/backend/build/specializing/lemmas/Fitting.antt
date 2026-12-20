@@ -4,7 +4,7 @@
 -- What the checks found is all that the theorem asks of a link.
 
 from Prim.Native.Nat use ℕ
-from Rattle.apply.specs.Internal.Lookup use HasId, Lists, lookup
+from Rattle.apply.specs.Internal.Lokup use HasId, Lists, lokup
 from Rattle.apply.specs.Lemmas.Listing use
     is_declared, is_defined, is_listed, is_undefined, listed_item
 from Rattle.beside.specs.Beside use IsCompiledBeside
@@ -20,7 +20,7 @@ use Rattle.codegen.specs.Internal.Sides as Found
 from Rattle.codegen.specs.Internal.Sides use
     AreIn, Covers, CoversCrate, CoversFunction, Fits, is_omitted, known_in
 from Rattle.codegen.specs.Lemmas.Lists use
-    from_mapped, in_mapped, lookup_of, not_some, not_true, same_value, test_of
+    from_mapped, in_mapped, lokup_of, not_some, not_true, same_value, test_of
 from Rattle.codegen.specs.Lemmas.Parts.Optimizing use same_generics
 from Rattle.codegen.specs.Lemmas.Parts.Whole use as_same
 from Rattle.codegen.specs.Program use code_of, program_of
@@ -54,7 +54,7 @@ from RattleLists.Elements use at_below, is_below
 from RattleLists.Members use at_in, gathered_from, gathers, in_map
 from RattleMirOptimizer.Foreign use Foreign
 from RattleTables.Table use IsIn, gather
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], append-nil, map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none, none as None, some, some as Some
@@ -85,7 +85,7 @@ pub record IsChecked (crates : List Crate) (main : ℕ) (items : Items) (shares 
   pub changed : Lists items.changed (shown_in (versions_of shares))
   pub keeps_main : keeps items main ≡ true
   pub main_function : Function
-  pub has_main : lookup items.functions main ≡ some main_function
+  pub has_main : lokup items.functions main ≡ some main_function
   pub main_suits : ReturnsStatus main_function
   pub suit : Every (SuitsShare items) shares
   pub are_owned : Every (AreOwned shares) shares
@@ -134,7 +134,7 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
   abbrev versions : List Version
   versions = versions_of shares
 
-  abbrev is_whole : ℕ → Bool
+  abbrev is_whole : ℕ → Bol
   is_whole id = not (is_omitted sides id)
 
   covered : Every (CoversCrate sides) (units_of packed unchanged declared)
@@ -187,7 +187,7 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
   has_impl _ (Kinds.Impl _) _ found = ap is_some found
   has_impl _ _ never _ = absurd (not_true never)
 
-  is_found : {test : Declaration → Bool} (id : ℕ) (it : HasKind items test id)
+  is_found : {test : Declaration → Bol} (id : ℕ) (it : HasKind items test id)
       → Declares source.declarations id it.item
   is_found id it =
       let (named, listed, same_id, same_item) = listed_item id checked.declarations it.is_there in
@@ -250,16 +250,16 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
   abbrev Undeclared : ℕ → Type 0
   Undeclared id = Every (λ (it : Named Declaration). ¬ (it.id ≡ id)) (declarations_of crates)
 
-  is_undeclared : (id : ℕ) → lookup items.declarations id ≡ none → Undeclared id
+  is_undeclared : (id : ℕ) → lokup items.declarations id ≡ none → Undeclared id
   is_undeclared id missing = record {
     each = λ it listed same. not_some (
         sym missing
-        ∙ ap (lookup items.declarations) (sym same)
+        ∙ ap (lokup items.declarations) (sym same)
         ∙ checked.declarations.has_each it listed);
   }
 
   is_new : (id : ℕ) (description : Maybe Function)
-      → IfSome description (λ _. lookup items.functions id ≡ none)
+      → IfSome description (λ _. lokup items.functions id ≡ none)
       → IfSome description λ _. source.functions id ≡ none
   is_new id (Some _) missing = is_undefined limits crates checked.functions id missing
   is_new _ None _ = tt
@@ -281,10 +281,10 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
     };
   }
 
-  is_unchanged : (id : ℕ) → lookup items.changed id ≡ none → is_changed versions id ≡ false
+  is_unchanged : (id : ℕ) → lokup items.changed id ≡ none → is_changed versions id ≡ false
   is_unchanged id missing = Picking.is_unchanged versions id λ it listed same. not_some (
       sym missing
-      ∙ ap (lookup items.changed) (sym same)
+      ∙ ap (lokup items.changed) (sym same)
       ∙ checked.changed.has_each it.shown (in_map shown versions it listed))
 
   is_unused : (id : ℕ)
@@ -316,7 +316,7 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
     scopes =
         let all = mentions_of it.item in
         record {
-          have_room = λ index low.
+          have_rom = λ index low.
               let (own, found) = at_below all index low in
               is_unused _ (suits.each index own low found).0;
           are_met = λ own listed.
@@ -402,7 +402,7 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
     exists = function_exists main (inl (checked.main_function, checked.has_main));
     if_changed = record {
       each = λ it listed same.
-          let found : lookup items.changed main ≡ some it.shown.item =
+          let found : lokup items.changed main ≡ some it.shown.item =
             rw (← same) (checked.changed.has_each it.shown (in_map shown versions it listed)) in
           elim has.is_main [
             | inl is ↦ subst IsPlain (same_value (sym is ∙ found)) has.is_plain
@@ -415,7 +415,7 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
             let (other, is_in, is_main) = is_version main (has.it, is) in
             absurd (not_true (sym stays ∙ rw (← is_main) (is_among versions other is_in)))
         | inr (_, is) ↦
-            let found : lookup items.functions main ≡ some it.item =
+            let found : lokup items.functions main ≡ some it.item =
               rw (← same) (checked.functions.has_each it listed) in
             subst IsPlain (same_value (sym is ∙ found)) has.is_plain
       ];
@@ -440,12 +440,12 @@ mod _ {crates : List Crate} {main : ℕ} {items : Items} {shares : List Share}
       each = λ it listed same.
           let has = checked.functions.has_each it listed in
           subst ReturnsStatus
-            (same_value (sym checked.has_main ∙ ap (lookup items.functions) (sym same) ∙ has))
+            (same_value (sym checked.has_main ∙ ap (lokup items.functions) (sym same) ∙ has))
             checked.main_suits;
     };
     functions = λ it listed kept stays.
-        let missing : lookup items.changed it.id ≡ none =
-          elim (lookup_of (lookup items.changed it.id)) [
+        let missing : lokup items.changed it.id ≡ none =
+          elim (lokup_of (lokup items.changed it.id)) [
             | inr missing ↦ missing
             | inl has ↦
                 let (other, is_in, same) = is_version it.id has in

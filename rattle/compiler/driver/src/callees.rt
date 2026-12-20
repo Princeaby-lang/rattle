@@ -24,7 +24,7 @@ use layouts::Finished;
 use limits::{BATCHES_PER_TASK, HEADERS_PER_TASK};
 use mir::{Declaration, PackedDeclaration, PackedFunction};
 use parallel::Reached;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::sync::Arc;
 use types::Tested;
@@ -61,20 +61,20 @@ pub fn prepare(
     session: &mut Session,
     foreign: &ForeignHeaders,
     batches: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Used, Vec<Diagnostic>> {
     let Needs {
         outside,
         mut types,
         callees,
-    } = Needs::of_all(session, batches, pool);
+    } = Needs::of_all(session, batches, pol);
     let used = Used::of(session, foreign, outside, &HashSet::new())?;
 
     let mut pending = foreign_types(session, &used);
     pending.append(&mut types);
-    check_frames(session, pool)?;
-    let made_up = results::made_up(session, pool)?;
-    let (finished, left) = layouts::lay_out(&OwnMir::new(session, made_up.clone()), pending, pool);
+    check_frames(session, pol)?;
+    let made_up = results::made_up(session, pol)?;
+    let (finished, left) = layouts::lay_out(&OwnMir::new(session, made_up.clone()), pending, pol);
     let keys: Vec<Key> = left
         .iter()
         .map(
@@ -83,14 +83,14 @@ pub fn prepare(
             { Key::Layout(*id) },
         )
         .collect();
-    build_items(session, &keys, pool)?;
+    build_items(session, &keys, pol)?;
 
     let (found, rest) = find_headers(
         &OwnMir::new(session, made_up),
         foreign,
         finished,
         &callees,
-        pool,
+        pol,
     );
     session.callees = found;
     let keys: Vec<Key> = rest
@@ -101,7 +101,7 @@ pub fn prepare(
             { Key::Header(*id) },
         )
         .collect();
-    build_headers(session, foreign, &keys, pool)?;
+    build_headers(session, foreign, &keys, pol)?;
     Ok(used)
 }
 
@@ -122,9 +122,9 @@ impl Needs {
         }
     }
 
-    fn of_all(session: &Session, batches: &[Arc<Checked>], pool: &Pool) -> Self {
+    fn of_all(session: &Session, batches: &[Arc<Checked>], pol: &Pol) -> Self {
         let mut all = Needs::new();
-        for some in pool.map(&parallel::pieces(batches, BATCHES_PER_TASK), |task| {
+        for some in pol.map(&parallel::pieces(batches, BATCHES_PER_TASK), |task| {
             Needs::of(session, task)
         }) {
             all.outside.extend_from_slice(&some.outside);
@@ -176,7 +176,7 @@ fn find_headers(
     foreign: &ForeignHeaders,
     layouts: Finished,
     callees: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> (Callees, Vec<ItemId>) {
     let (mut positions, mut ids) = (ItemIndex::new(), Vec::new());
     positions.reserve(callees.len());
@@ -191,7 +191,7 @@ fn find_headers(
         &layouts,
         &SpareTested::new(own.session.items(), &own.session.passes.marks),
     );
-    let (headers, rest) = parallel::unzip(pool.map(
+    let (headers, rest) = parallel::unzip(pol.map(
         &parallel::pieces(&ids, HEADERS_PER_TASK),
         |task| {
             headers_of(own, foreign, spare, known, task)

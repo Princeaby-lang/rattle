@@ -3,8 +3,8 @@
 
 -- Steps for proving a coroutine's body by hand.
 --
--- Each of the rules for a label, a loop or a join takes the ordinary script that leads up to it. That
--- script ends by calling its first argument, and the proof goes on from there.
+-- Each of the rules for a label, a lop or a join takes the ordinary script that leads up to it. That
+-- script ends by calling its first argument, and the prof goes on from there.
 mod Steps {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from Prim.Native.String use String
@@ -18,15 +18,15 @@ from RattleCoroutines.Functions {𝓁} use Calls, Dispatches, Lowered, resume_of
 from RattleCoroutines.Labels {𝓁} use
     Restored, at_checkpoint, can_enter, can_stop, checkpoint, once_saved, restoring_at,
     running_with, with_fewer
-from RattleCoroutines.Proofs.Frames {𝓁} use
+from RattleCoroutines.Profs.Frames {𝓁} use
     Check, IsNewFrame, Passes, after_restoring, checking, finds_slot, forget_copies, frame_at,
     frame_place, frame_slot, no_checks, saving_all, slot_in, ◌also◌
-from RattleCoroutines.Proofs.Resuming {𝓁} use innermost_cut, up_to_cut
+from RattleCoroutines.Profs.Resuming {𝓁} use innermost_cut, up_to_cut
 from RattleCoroutines.Suspending {𝓁} use
-    Enclosing, Entry, MayStop, Resume, States, Suspends, around_join, around_loop, by_rule,
-    enclosing, fin_state, for_every, outermost, side_by_side, state_value, then_loop, without_labels
+    Enclosing, Entry, MayStop, Resume, States, Suspends, around_join, around_lop, by_rule,
+    enclosing, fin_state, for_every, outermost, side_by_side, state_value, then_lop, without_labels
 from RattleLanguage.Syntax use
-    Body, Operand, Statement, abort, label, loop, return, seq, skip, u32, user_abort
+    Body, Operand, Statement, abort, label, lop, return, seq, skip, u32, user_abort
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Alive {𝓁} use alive
@@ -37,17 +37,17 @@ from RattleOwnership.Formula.Forms {𝓁} use ffalse
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use concrete_of
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token, before, entire
 from RattleOwnership.Values use int_type, non_null_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Script {𝓁} use take_out
 from RattleSep.Statements.Accesses {𝓁} use storing
 from RattleSep.Statements.Control {𝓁} use
-    Activation, Cut, Position, Stack, before_body, before_join, executing, in_function, in_loop,
+    Activation, Cut, Position, Stack, before_body, before_join, executing, in_function, in_lop,
     settled, to_run
 from RattleSep.Statements.Effects {𝓁} use addressing
 from RattleSep.Statements.Known use Known
@@ -56,13 +56,13 @@ from RattleSep.Statements.Steps {𝓁} use After, At, Invariant, Shrinks, by_nam
 from RattleSep.Statements.Symbolic use Assigned, with_types
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', comm, drop_emp, first, forget, itself, mono,
     same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Plain, Proof, by, exact, from, have, held, hypothesis, others, remove, taken,
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Plain, Prof, by, exact, from, have, held, hypothesis, others, remove, taken,
     taking, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleTypes.Rules.Borrows {𝓁} use within
@@ -77,7 +77,7 @@ yield code k kept value rest =
     save_all code kept
       (seq (set_state code k) (seq (return value) (seq (label k) (restore_all code kept rest))))
 
--- All that a proof has at a label, which is what the coroutine owns while it is stopped there.
+-- All that a prof has at a label, which is what the coroutine owns while it is stopped there.
 pub record Stop : Type (𝓁 + 1) where
   pub state : ℕ
   pub model : Model
@@ -129,7 +129,7 @@ mod _ ⦃D : Declarations⦄ (frame : Concrete) (p : Pointer) where
       (x, (non_null_type, ptr (slot_address frame p slot))) ∷ kept_locals slots more A
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  -- What a body's proof is about.
+  -- What a body's prof is about.
   pub record Run : Type (𝓁 + 1) where
     pub lowered : Lowered
     pub code : FrameCode
@@ -140,8 +140,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub calls_of : Run → Resume
   calls_of x = resume_of x.lowered x.known x.dispatches x.calls
 
-  abbrev pub BodyProof : Run → Type (𝓁 + 2)
-  BodyProof x = Suspends (calls_of x) outermost (x.lowered.states x.calls.address) (Unit {𝓁 + 2})
+  abbrev pub BodyProf : Run → Type (𝓁 + 2)
+  BodyProf x = Suspends (calls_of x) outermost (x.lowered.states x.calls.address) (Unit {𝓁 + 2})
 
   abbrev pub within_all : List ℕ → Token → Token
   within_all [] τ = τ
@@ -201,15 +201,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev pub frame_with : Slots → Assertion
     frame_with = frame_at frame_type x.calls.address
 
-    abbrev pub tag_room : Assertion
-    tag_room = room (int_type u32) (tag_address frame_type x.calls.address)
+    abbrev pub tag_rom : Assertion
+    tag_rom = rom (int_type u32) (tag_address frame_type x.calls.address)
 
     abbrev pub context_at : Stop → Token → Thread → Hypotheses
     context_at w τ t =
         ("alive", alive (within_all w.lifetimes τ))
         ∷ ("thread", on_thread t)
         ∷ ("frame", frame_with (without_copies w.slots))
-        ∷ ("tag", tag_room)
+        ∷ ("tag", tag_rom)
         ∷ as_hypotheses w.owns
 
     -- The same at the label itself, where the frame still has its state and its copies.
@@ -231,7 +231,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ∗ on_thread x.calls.resuming.thread
         ∗ precondition
         ∗ frame_with slots
-        ∗ tag_room
+        ∗ tag_rom
 
     abbrev pub own_context : Stop → Hypotheses
     own_context w = context_at w x.calls.resuming.token x.calls.resuming.thread
@@ -247,7 +247,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     dropped_locals w =
         kept_locals frame_type x.calls.address w.slots w.kept (calls_of x).dropping.arguments
 
-    -- The proofs that go on from a label, in each function.
+    -- The profs that go on from a label, in each function.
     abbrev pub Resumed : Stop → Stack → Type (𝓁 + 2)
     Resumed w s =
         (calls_of x).now ≡ w.model → After resuming_call (resumed_context w) (resumed_locals w) s
@@ -299,7 +299,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               mono itself (
                 mono itself (
                   mono (forget_copies frame_type x.calls.address w.slots)
-                    (mono (points_room _ _ _) itself)))))
+                    (mono (points_rom _ _ _) itself)))))
             next.it;
     }
 
@@ -406,7 +406,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               once_saved (calls_of x) x.code frame_type x.calls.address w.state w.kept A
                 (without_copies w.slots) in
             let Δ =
-              ("tag", tag_room)
+              ("tag", tag_rom)
               ∷ after_call (within_all w.lifetimes τ) t "owned" (held (as_hypotheses w.owns))
                   (without_names (own_context w) Γ) in
             let saving : After resuming_call (("frame", frame_with (without_copies w.slots)) ∷ Δ) A
@@ -437,7 +437,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       };
     }
 
-    -- ---- Labels. Each may stand for a family of states, indexed by what the proof has named so far.
+    -- ---- Labels. Each may stand for a family of states, indexed by what the prof has named so far.
 
     abbrev pub can_fall_into : Stop → Check
     can_fall_into v =
@@ -459,7 +459,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     abbrev running_at : Stop → Hypotheses
     running_at v =
-        running_with frame_type x.calls.address (without_copies v.slots) tag_room
+        running_with frame_type x.calls.address (without_copies v.slots) tag_rom
           (mean (fbeside_frame v (calls_of x).now)) (calls_of x).resuming.passed
 
     closing :
@@ -606,7 +606,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (labeled {e = outermost} {Y = Y} {rest = rest} {on_cancel = on_cancel} {s = in_function}
               w checks cancels goes_on))
 
-    -- ---- Loops and joins that have labels in them. The invariant says all that the proof keeps.
+    -- ---- Lops and joins that have labels in them. The invariant says all that the prof keeps.
 
     abbrev pub cut_at : (I : Invariant) → (I.Ghost → Type 0) → Cut
     cut_at I Allowed = record {
@@ -622,31 +622,31 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     FromInvariant I g s =
         After resuming_call [ ("invariant", I.holds g) ] ((cut_at I λ _. Unit {0}).assigned g) s
 
-    -- How a script ends at a loop.
-    pub record AtLoop (I : Invariant) (body : Body) (s : Stack) : Type (𝓁 + 2) where
+    -- How a script ends at a lop.
+    pub record AtLop (I : Invariant) (body : Body) (s : Stack) : Type (𝓁 + 2) where
       pub reach : (g : I.Ghost) {Γ : Hypotheses} {A : Assigned} (ins : List String)
           → HasValues A ((cut_at I λ _. Unit {0}).assigned g)
           → taken ins Γ ⊢ I.holds g
-          → At resuming_call Γ A (loop body) s
+          → At resuming_call Γ A (lop body) s
 
     mod _ {e : Enclosing} {Goal : Type (𝓁 + 2)} {s : Stack} (I : Invariant) where
-      pub looping_around : {body : Body} {Y : I.Ghost → States}
-          → (AtLoop I body s → Goal)
+      pub loping_around : {body : Body} {Y : I.Ghost → States}
+          → (AtLop I body s → Goal)
           → innermost_cut s ≡ e.cut
           → ((g : I.Ghost)
-              → let inside = in_loop (cut_at I (Shrinks I g)) s in
+              → let inside = in_lop (cut_at I (Shrinks I g)) s in
                 Suspends
                   (calls_of x)
-                  (enclosing inside (then_loop s e.code body))
+                  (enclosing inside (then_lop s e.code body))
                   (Y g)
                   (FromInvariant I g (before_body body inside)))
           → Suspends (calls_of x) e (for_some I.Ghost Y) Goal
-      looping_around {body} {Y} before is_cut each = record {
+      loping_around {body} {Y} before is_cut each = record {
         it = λ stored.
             let cut = cut_at I λ _. Unit {0} in
             let entered = λ (g : I.Ghost).
               (recut e.code is_cut (
-                  around_loop {c = calls_of x} {s = s} {code = e.code} {A = cut.assigned g}
+                  around_lop {c = calls_of x} {s = s} {code = e.code} {A = cut.assigned g}
                     {body = body} cut (Shrinks I) {Y = Y}
                     (inl
                       λ h. by_size (Shrinks I) I.size (λ _ _ next. next) (suc (I.size h)) h omega)
@@ -674,7 +674,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (calls_of x)
                 (enclosing inside λ part. e.code (up_to_cut s part))
                 Y
-                (Proof (executing resuming_call) Γ (A, settled (to_run statement) inside)))
+                (Prof (executing resuming_call) Γ (A, settled (to_run statement) inside)))
           → Plain
               (Suspends (calls_of x) e Z ((g : I.Ghost) → FromInvariant I g s))
               (Suspends (calls_of x) e (Y and_also Z) Goal)
@@ -700,7 +700,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → let q = slot_address frame_type x.calls.address slot in
             Plain
               (After X
-                ((name, room c q)
+                ((name, rom c q)
                   ∷ ("frame", frame_with (with_slot slot in_use slots))
                   ∷ remove "frame" Γ)
                 ((local, (non_null_type, ptr q)) ∷ A)
@@ -722,13 +722,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           → hypothesis "frame" Γ ⊢ frame_with slots
           → get_elem? slots slot ≡ some (c, in_use)
           → hypothesis name (remove "frame" Γ)
-            ⊢ room c (slot_address frame_type x.calls.address slot)
+            ⊢ rom c (slot_address frame_type x.calls.address slot)
           → Plain
-              (Proof
+              (Prof
                 (executing X)
                 (("frame", frame_with (with_slot slot vacant slots)) ∷ others [ "frame", name ] Γ)
                 (A, position))
-              (Proof (executing X) Γ (A, position))
+              (Prof (executing X) Γ (A, position))
       leaving_slot has e free = record {
         run = λ next. do
           have [ "frame", name ] [ "frame" ] (

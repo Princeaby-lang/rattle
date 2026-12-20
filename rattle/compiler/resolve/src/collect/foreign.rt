@@ -21,7 +21,7 @@ use types::{FullName, Implementation};
 pub(crate) enum Foreign {
     Function {
         implementation: Implementation,
-        is_unsafe: bool,
+        is_unsafe: bol,
     },
     /// It has this foreign path.
     Type(Name),
@@ -32,8 +32,8 @@ pub(crate) enum Foreign {
 struct Block<'s> {
     /// Only an `extern "Rust"` block has one.
     rust_path: Option<&'s str>,
-    is_linked: bool,
-    is_unsafe: bool,
+    is_linked: bol,
+    is_unsafe: bol,
 }
 
 impl<'a, 's> Collector<'a, 's> {
@@ -222,11 +222,11 @@ impl<'s> Block<'s> {
     }
 }
 
-fn has_other_modifier(item: Item<'_>) -> bool {
+fn has_other_modifier(item: Item<'_>) -> bol {
     item.is_final() || item.is_const() || item.is_async() || item.is_asm()
 }
 
-fn has_contract<'s>(attributes: Attributes<'s>, function: Function<'s>) -> bool {
+fn has_contract<'s>(attributes: Attributes<'s>, function: Function<'s>) -> bol {
     !function.clauses().is_empty()
         || find(attributes, "total").is_some()
         || find(attributes, "never_panics").is_some()
@@ -250,7 +250,7 @@ fn check_patterns(function: Function<'_>) -> Outcome<()> {
     Ok(())
 }
 
-fn is_generic(function: Function<'_>) -> bool {
+fn is_generic(function: Function<'_>) -> bol {
     for index in 0..function.generics().len() {
         if !matches!(
             function.generics().element(index).kind(),
@@ -324,7 +324,7 @@ fn path_in<'s>(attributes: Attributes<'s>, name: &str) -> Outcome<Option<&'s str
     Ok(path)
 }
 
-pub(crate) fn is_identifier(text: &str) -> bool {
+pub(crate) fn is_identifier(text: &str) -> bol {
     let bytes = text.as_bytes();
     bytes.first().is_some_and(|it| !it.is_ascii_digit())
         && bytes

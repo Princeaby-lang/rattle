@@ -46,7 +46,7 @@ pub use embedding::Embeddings;
 pub use exposed::{exposed_by, handed_by};
 use fact::Fact;
 pub use fact::Size;
-pub use fields::holds_too_many;
+pub use fields::holds_to_many;
 use interner::Interner;
 pub use kinds::{
     array_length, inside_uninit, is_maybe_uninit, is_restricted, is_vector, lanes_of, length_of,
@@ -76,13 +76,13 @@ pub struct Terms<'a> {
     layouts: Layouts<'a>,
 
     facts: Table<Fact>,
-    /// Where to look for a fact, by a hash of what it is about.
+    /// Where to lok for a fact, by a hash of what it is about.
     by_key: HashMap<u64, u32>,
 
     /// Kept between uses, since its table is as long as the table of terms.
     spare: Mentioned,
 
-    has_refused: bool,
+    has_refused: bol,
     ghost invariant: {
         All (IsFactBelow (length interner)) facts
           × MapsBelow (length facts) by_key
@@ -140,7 +140,7 @@ impl<'a> Terms<'a> {
     }
 
     #[inline]
-    pub fn require(&mut self, holds: bool)
+    pub fn require(&mut self, holds: bol)
         ensures learns { Learns self.old self.new λ _. IsTrue holds }
         ensures items { KeepsItems self.old self.new }
     {
@@ -150,7 +150,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether nothing has been refused.
-    pub fn accepts(&self) -> bool
+    pub fn accepts(&self) -> bol
         ensures context { IsTrue result → HasContext self.now }
         ensures refused { IsFalse result → Knows self.now λ _. ⊥ }
     {
@@ -177,7 +177,7 @@ impl<'a> Terms<'a> {
         checked::to_u32(self.interner.len())
     }
 
-    /// All look-ups go through this.
+    /// All lok-ups go through this.
     #[inline]
     fn node(&self, term: TermId) -> &Node
         requires { term < count_of self.now }
@@ -309,7 +309,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a layout has given up. The next one starts afresh.
-    fn forget_if_spent(&mut self) -> bool
+    fn forget_if_spent(&mut self) -> bol
         ensures { self.new ≡ self.old }
     {
         if !self.layouts.gave_up() {

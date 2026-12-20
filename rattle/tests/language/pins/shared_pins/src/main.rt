@@ -52,7 +52,7 @@ impl<T: Peek> Peek for Tagged<T> {
 #[derive(Drop)]
 enum Either {
     Held(pin Fixed),
-    Loose(Fixed),
+    Lose(Fixed),
 }
 
 impl Peek for Either {
@@ -60,7 +60,7 @@ impl Peek for Either {
         match self {
             Either::Held(fixed) if fixed.get() == 0 => 100,
             Either::Held(fixed) => fixed.get(),
-            Either::Loose(fixed) => fixed.plain(),
+            Either::Lose(fixed) => fixed.plain(),
         }
     }
 }
@@ -69,18 +69,18 @@ fn sum(first: &pin const Fixed, second: &Fixed) -> u8 {
     first.get().wrapping_add(second.plain())
 }
 
-fn is_copied() -> bool {
+fn is_copied() -> bol {
     let fixed = Fixed(1);
     let (plain, pinned) = (&fixed, &pin const fixed);
     let copy = pinned;
     sum(pinned, copy) == 2 && sum(copy, plain) == 2 && fixed.get() == 1
 }
 
-fn weakens(fixed: &pin mut Fixed) -> bool {
+fn weakens(fixed: &pin mut Fixed) -> bol {
     fixed.set(2) == 2 && sum(fixed, fixed) == 4 && fixed.set(3) == 3
 }
 
-fn projects() -> bool {
+fn projects() -> bol {
     let pin tagged = Tagged { inner: Fixed(1), tag: 2 };
     let Tagged { inner, tag } = &pin const tagged;
     let Tagged { inner: ref pin const again, .. } = tagged;
@@ -88,17 +88,17 @@ fn projects() -> bool {
 }
 
 /// A field with no `pin` binds as a `&mut`.
-fn retags(tagged: &pin mut Tagged<Fixed>) -> bool {
+fn retags(tagged: &pin mut Tagged<Fixed>) -> bol {
     let Tagged { inner, tag } = tagged;
     core::mem::replace(tag, 5) == 2 && inner.set(4) == 4
 }
 
-fn matches() -> bool {
-    let (zero, held, loose) = (Either::Held(Fixed(0)), Either::Held(Fixed(1)), Either::Loose(Fixed(2)));
-    zero.peek() == 100 && held.peek() == 1 && loose.peek() == 2
+fn matches() -> bol {
+    let (zero, held, lose) = (Either::Held(Fixed(0)), Either::Held(Fixed(1)), Either::Lose(Fixed(2)));
+    zero.peek() == 100 && held.peek() == 1 && lose.peek() == 2
 }
 
-fn is_captured() -> bool {
+fn is_captured() -> bol {
     let pin tagged = Tagged { inner: Fixed(7), tag: 0 };
     let pinned = &pin const tagged;
     let by_reference = || pinned.inner.get();
@@ -106,7 +106,7 @@ fn is_captured() -> bool {
     by_reference() == 7 && by_value() == 7
 }
 
-fn may_move() -> bool {
+fn may_move() -> bol {
     let mut number = 1u8;
     let seen = *&pin const number;
     core::mem::replace(&mut number, 2) == seen

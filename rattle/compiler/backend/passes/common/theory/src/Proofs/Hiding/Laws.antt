@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The laws of refinement with private blocks. A pass's proof needs only these.
+-- The laws of refinement with private blocks. A pass's prof needs only these.
 
 from Prim.Native.Nat use ℕ
 from RattleDenotation.Operations use Builtin, BuiltinAnswer, Call, Op, on_memory
@@ -9,21 +9,21 @@ from RattleLanguage.Bytes use Bytes, range
 from RattleLanguage.MemoryOp use allocate_stack, free_stack, load, store
 from RattleLanguage.Value use BlockId, Byte, Pointer
 from RattleMemory.Memory use pointer_into
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use reply
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use reply
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Carries, Grows, Held, Hides, Keeps, Known, KnowsBytes, KnowsOperation, KnowsReply,
-    Private, Recalls, Relation, Secrets, Stored, both_abort, both_act, both_call, both_choose,
+    Private, Recalls, Relation, Secrets, Stored, both_abort, both_act, both_call, both_chose,
     both_free, both_hide, both_load, both_return, both_store, both_write, fresh, holding, knowing,
-    read_private, repeats_for_call, source_acts, source_calls, source_chooses, source_faults,
+    read_private, repeats_for_call, source_acts, source_calls, source_choses, source_faults,
     source_frees, source_loads, source_reloads, source_stores, source_stores_nothing, source_takes,
     source_writes, stored_after
-from RattleMirOptimizer.Proofs.Refinement use then, will_abort_then
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root, Setting, is_optional
-from RattleTrees.Node use Arity, Choice, choose, fault, fin, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use again, bind_assoc, iterate_unfold, root-bind, root-node
-from RattleTrees.Tree use iterate, node, pure, root, ◌>>=◌
-from native.Bool use eqb-eq-false_iff, eqb-eq-true_iff
-from std.Bool use cond, false, true
+from RattleMirOptimizer.Profs.Refinement use then, will_abort_then
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot, Setting, is_optional
+from RattleTrees.Node use Arity, Choice, chose, fault, fin, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use again, bind_assoc, iterate_unfold, rot-bind, rot-node
+from RattleTrees.Tree use iterate, node, pure, rot, ◌>>=◌
+from native.Bol use eqb-eq-false_iff, eqb-eq-true_iff
+from std.Bol use cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -73,7 +73,7 @@ holding-other id other contents own differs =
     λ i. cond ((eqb-eq-false_iff other id).1 differs i) (some contents) (own other)
 
 mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code A) (Code B)} where
-  pub keeps_at : {now : Secrets} {n n' : Root A} {m m' : Root B}
+  pub keeps_at : {now : Secrets} {n n' : Rot A} {m m' : Rot B}
       → n' ≡ n
       → m' ≡ m
       → Keeps setting Q R now n m
@@ -83,8 +83,8 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code 
 
 mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code A) (Code B)} where
   pub keeps_weaken :
-      {now : Secrets} {Q' : Relation A B} {R' : Relation (Code A) (Code B)} {n : Root A}
-      {m : Root B}
+      {now : Secrets} {Q' : Relation A B} {R' : Relation (Code A) (Code B)} {n : Rot A}
+      {m : Rot B}
       → ((it : Secrets) (a : A) (b : B) → Q it a b → Q' it a b)
       → ((it : Secrets) (t : Code A) (s : Code B) → R it t s → R' it t s)
       → Keeps setting Q R now n m
@@ -93,13 +93,13 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code 
   keeps_weaken f _ (both_return w a b q) = both_return w a b (f w a b q)
   keeps_weaken _ g (both_act w o t s k h) =
       both_act w o t s k λ more x p q e y. g _ _ _ (h more x p q e y)
-  keeps_weaken _ g (both_choose w i j t s pick h) = both_choose w i j t s pick λ x. g _ _ _ (h x)
+  keeps_weaken _ g (both_chose w i j t s pick h) = both_chose w i j t s pick λ x. g _ _ _ (h x)
   keeps_weaken _ g (both_call w i j t s r k h) =
       both_call w i j t s r k λ more x p q. g _ _ _ (h more x p q)
   keeps_weaken _ g (repeats_for_call w i t old s h) =
       repeats_for_call w i t old s λ x. g _ _ _ (h x)
   keeps_weaken _ _ (both_abort w i t kind s h) = both_abort w i t kind s h
-  keeps_weaken f g (source_chooses w n i s c h) = source_chooses w n i s c (keeps_weaken f g h)
+  keeps_weaken f g (source_choses w n i s c h) = source_choses w n i s c (keeps_weaken f g h)
   keeps_weaken f g (source_acts w n o s p k h) =
       source_acts w n o s p k λ more x a b e y. keeps_weaken f g (h more x a b e y)
   keeps_weaken f g (source_calls w n i s h) = source_calls w n i s (keeps_weaken f g h)
@@ -124,10 +124,10 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code 
 
   pub keeps_then :
       {now : Secrets} {C D : Type 0} {Q' : Relation C D} {R' : Relation (Code C) (Code D)}
-      {n : Root A} {m : Root B} (f : A → Code C) (g : B → Code D)
+      {n : Rot A} {m : Rot B} (f : A → Code C) (g : B → Code D)
       → ((it : Secrets) (a : A) (b : B)
           → Q it a b
-          → Keeps setting Q' R' it (root (f a)) (root (g b)))
+          → Keeps setting Q' R' it (rot (f a)) (rot (g b)))
       → ((it : Secrets) (t : Code A) (s : Code B) → R it t s → R' it (t >>= f) (s >>= g))
       → Keeps setting Q R now n m
       → Keeps setting Q' R' now (then n f) (then m g)
@@ -135,8 +135,8 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code 
   keeps_then _ _ ends _ (both_return w a b q) = ends w a b q
   keeps_then _ _ _ next (both_act w o _ _ k h) =
       both_act w o _ _ k λ more x p q e y. next _ _ _ (h more x p q e y)
-  keeps_then _ _ _ next (both_choose w i j _ _ pick h) =
-      both_choose w i j _ _ pick λ x. next _ _ _ (h x)
+  keeps_then _ _ _ next (both_chose w i j _ _ pick h) =
+      both_chose w i j _ _ pick λ x. next _ _ _ (h x)
   keeps_then _ _ _ next (both_call w i j _ _ r k h) =
       both_call w i j _ _ r k λ more x p q. next _ _ _ (h more x p q)
   keeps_then {R'} f g _ next (repeats_for_call w i t old s h) =
@@ -144,35 +144,35 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {R : Relation (Code 
         λ x. subst (R' w (t x >>= f)) (bind_assoc (setting.enters old) s g) (next _ _ _ (h x))
   keeps_then f _ _ _ (both_abort w i t kind _ h) =
       both_abort w i _ kind _ λ c. will_abort_then (t c) f (h c)
-  keeps_then f g ends next (source_chooses w _ i s c h) =
-      source_chooses w _ i _ c (keeps_at refl (root-bind (s c) g) (keeps_then f g ends next h))
+  keeps_then f g ends next (source_choses w _ i s c h) =
+      source_choses w _ i _ c (keeps_at refl (rot-bind (s c) g) (keeps_then f g ends next h))
   keeps_then f g ends next (source_acts w _ o s p k h) = source_acts w _ o _ p k λ more x a b e y.
-      keeps_at refl (root-bind (s x) g) (keeps_then f g ends next (h more x a b e y))
+      keeps_at refl (rot-bind (s x) g) (keeps_then f g ends next (h more x a b e y))
   keeps_then f g ends next (source_calls w _ i s h) = source_calls w _ i _ (
-      keeps_at refl (ap root (sym (bind_assoc (setting.enters i) s g)) ∙ root-bind _ g)
+      keeps_at refl (ap rot (sym (bind_assoc (setting.enters i) s g)) ∙ rot-bind _ g)
         (keeps_then f g ends next h))
   keeps_then f g ends next (source_takes w _ i body s p h) = source_takes w _ i body _ p (
-      keeps_at refl (ap root (sym (bind_assoc body s g)) ∙ root-bind _ g)
+      keeps_at refl (ap rot (sym (bind_assoc body s g)) ∙ rot-bind _ g)
         (keeps_then f g ends next h))
   keeps_then f g ends next (source_frees w _ p size s h) =
-      source_frees w _ p size _ (keeps_at refl (root-bind (s tt) g) (keeps_then f g ends next h))
+      source_frees w _ p size _ (keeps_at refl (rot-bind (s tt) g) (keeps_then f g ends next h))
   keeps_then f g ends next (source_reloads w _ p size align c s r h) =
       source_reloads w _ p size align c _ r λ y.
-        keeps_at refl (root-bind (s (read_private c p.address size)) g)
+        keeps_at refl (rot-bind (s (read_private c p.address size)) g)
           (keeps_then f g ends next (h y))
   keeps_then f g ends next (source_stores_nothing w _ p align bytes s h) =
       source_stores_nothing w _ p align bytes _
-        (keeps_at refl (root-bind (s tt) g) (keeps_then f g ends next h))
+        (keeps_at refl (rot-bind (s tt) g) (keeps_then f g ends next h))
   keeps_then _ _ _ next (both_hide w size align _ _ h) =
       both_hide w size align _ _ λ id address p q y. next _ _ _ (h id address p q y)
   keeps_then _ _ _ next (both_free w p size _ _ h) = both_free w p size _ _ (next _ _ _ h)
   keeps_then f g ends next (source_loads w _ id c address size align s p h) =
       source_loads w _ id c address size align _ p λ y.
-        keeps_at refl (root-bind (s (read_private c.source address size)) g)
+        keeps_at refl (rot-bind (s (read_private c.source address size)) g)
           (keeps_then f g ends next (h y))
   keeps_then f g ends next (source_stores w _ id c address size align bytes s p h) =
       source_stores w _ id c address size align bytes _ p
-        (keeps_at refl (root-bind (s tt) g) (keeps_then f g ends next h))
+        (keeps_at refl (rot-bind (s tt) g) (keeps_then f g ends next h))
   keeps_then _ _ _ next (both_load w id c address size align _ _ p q h) =
       both_load w id c address size align _ _ p q λ y. next _ _ _ (h y)
   keeps_then _ _ _ next (both_store w id c address size align bytes _ _ p k h) =
@@ -188,13 +188,13 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
   -- One step, to any of a family of refinements.
   pub by_one_step :
       {I : Type 0} {w : I → Secrets} {t : I → Code A} {s : I → Code B} {target : Code A}
-      {source : Code B} {n : Root A} {m : Root B}
+      {source : Code B} {n : Rot A} {m : Rot B}
       → ((i : I) → Hides setting Q (w i) (t i) (s i))
-      → root target ≡ n
-      → root source ≡ m
+      → rot target ≡ n
+      → rot source ≡ m
       → ((R : Relation (Code A) (Code B))
           → ((i : I) → R (w i) (t i) (s i))
-          → ((i : I) → Keeps setting Q R (w i) (root (t i)) (root (s i)))
+          → ((i : I) → Keeps setting Q R (w i) (rot (t i)) (rot (s i)))
           → Keeps setting Q R now n m)
       → Hides setting Q now target source
   by_one_step {I} {target} {source} h p q first = record {
@@ -208,15 +208,15 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
 
       later : (i : I) (it : Secrets) (t : Code A) (s : Code B)
           → (h i).Related it t s
-          → Keeps setting Q R it (root t) (root s)
+          → Keeps setting Q R it (rot t) (rot s)
       later i it t s r = keeps_weaken (λ _ _ _ x. x) (λ _ _ _ x. inr (i, x)) ((h i).keeps it t s r)
 
       keeps : (it : Secrets) (t : Code A) (s : Code B)
           → R it t s
-          → Keeps setting Q R it (root t) (root s)
+          → Keeps setting Q R it (rot t) (rot s)
       keeps _ t s (inl (e, a, b)) =
-          subst (λ it. Keeps setting Q R it (root t) (root s)) (sym e)
-            (keeps_at (ap root a ∙ p) (ap root b ∙ q)
+          subst (λ it. Keeps setting Q R it (rot t) (rot s)) (sym e)
+            (keeps_at (ap rot a ∙ p) (ap rot b ∙ q)
               (first R (λ i. inr (i, (h i).start)) λ i. later i _ _ _ (h i).start))
       keeps it t s (inr (i, r)) = later i it t s r
 
@@ -240,15 +240,15 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
 
   pub hides_fault : {t : Code A} → Hides setting Q now t (node fault)
   hides_fault = record {
-    Related = λ _ _ s. root s ≡ fault;
-    start = root-node _;
+    Related = λ _ _ s. rot s ≡ fault;
+    start = rot-node _;
     keeps = λ it _ _ p. keeps_at refl p (source_faults it _);
   }
 
   pub hides_pure : (a : A) (b : B) → Q now a b → Hides setting Q now (pure a) (pure b)
   hides_pure a b q = record {
-    Related = λ it t s. (root t ≡ ret a) × (root s ≡ ret b) × Q it a b;
-    start = (root-node _, root-node _, q);
+    Related = λ it t s. (rot t ≡ ret a) × (rot s ≡ ret b) × Q it a b;
+    start = (rot-node _, rot-node _, q);
     keeps = λ it _ _ p. keeps_at p.0 p.1 (both_return it a b p.2);
   }
 
@@ -270,16 +270,16 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
 
       later : (w : Secrets) (a : A) (b : B) (q : Q w a b) (it : Secrets) (u : Code C) (v : Code D)
           → (second w a b q).Related it u v
-          → Keeps setting Q' R it (root u) (root v)
+          → Keeps setting Q' R it (rot u) (rot v)
       later w a b q it u v r =
           keeps_weaken (λ _ _ _ x. x) (λ _ _ _ x. inr (w, a, b, q, x))
             ((second w a b q).keeps it u v r)
 
       keeps : (it : Secrets) (u : Code C) (v : Code D)
           → R it u v
-          → Keeps setting Q' R it (root u) (root v)
+          → Keeps setting Q' R it (rot u) (rot v)
       keeps it _ _ (inl (t, s, r, p, q)) =
-          keeps_at (ap root p ∙ root-bind t f) (ap root q ∙ root-bind s g) (
+          keeps_at (ap rot p ∙ rot-bind t f) (ap rot q ∙ rot-bind s g) (
             keeps_then f g (λ w a b q. later w a b q w _ _ (second w a b q).start)
               (λ _ t s r. inl (t, s, r, refl, refl)) (first.keeps it t s r))
       keeps it u v (inr (w, a, b, q, r)) = later w a b q it u v r
@@ -309,28 +309,28 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
 
       at_end : (w : Secrets) (x : A ⊎ C) (y : B ⊎ D)
           → Either Q Q' w x y
-          → Keeps setting Q' R w (root (again f x)) (root (again g y))
+          → Keeps setting Q' R w (rot (again f x)) (rot (again g y))
       at_end w (inl a) (inl b) q =
-          keeps_at (root-node _) (root-node _)
-            (both_choose w (fin 0) (fin 0) _ _ (λ c. c) λ _. start w a b q)
-      at_end w (inr c) (inr d) q = keeps_at (root-node _) (root-node _) (both_return w c d q)
+          keeps_at (rot-node _) (rot-node _)
+            (both_chose w (fin 0) (fin 0) _ _ (λ c. c) λ _. start w a b q)
+      at_end w (inr c) (inr d) q = keeps_at (rot-node _) (rot-node _) (both_return w c d q)
       at_end _ (inl _) (inr _) q = absurd q
       at_end _ (inr _) (inl _) q = absurd q
 
       keeps : (it : Secrets) (u : Code C) (v : Code D)
           → R it u v
-          → Keeps setting Q' R it (root u) (root v)
+          → Keeps setting Q' R it (rot u) (rot v)
       keeps it _ _ (w, a, b, q, t, s, r, p, p') =
-          keeps_at (ap root p ∙ root-bind t (again f)) (ap root p' ∙ root-bind s (again g)) (
+          keeps_at (ap rot p ∙ rot-bind t (again f)) (ap rot p' ∙ rot-bind s (again g)) (
             keeps_then (again f) (again g) at_end (λ _ t s r. (w, a, b, q, t, s, r, refl, refl))
               ((body w a b q).keeps it t s r))
 
   pub drop_choice : (arity : Arity) {t : Code A} (s : Choice arity → Code B) (choice : Choice arity)
       → Hides setting Q now t (s choice)
-      → Hides setting Q now t (node (choose arity s))
+      → Hides setting Q now t (node (chose arity s))
   drop_choice arity s choice h =
-      by_one_step (λ (_ : Unit {0}). h) refl (root-node _)
-        λ _ _ m. source_chooses now _ arity s choice (m tt)
+      by_one_step (λ (_ : Unit {0}). h) refl (rot-node _)
+        λ _ _ m. source_choses now _ arity s choice (m tt)
 
   pub hiding : (size align : ℕ) (t : Pointer → Code A) (s : Pointer → Code B)
       → ((id : BlockId) (address : ℕ)
@@ -351,7 +351,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
           × setting.Expects (allocate_stack size align) (pointer_into id address)}
         {w = λ it. record now { own = holding it.0 fresh now.own }}
         {t = λ it. t (pointer_into it.0 it.1)} {s = λ it. s (pointer_into it.0 it.1)}
-        (λ it. h it.0 it.1 it.2 it.3 it.4) (root-node _) (root-node _)
+        (λ it. h it.0 it.1 it.2 it.3 it.4) (rot-node _) (rot-node _)
         λ _ r _. both_hide now size align t s λ id address p q y. r (id, address, p, q, y)
 
   pub freeing : (pointer : Pointer) (size : ℕ) (t : Unit {0} → Code A) (s : Unit {0} → Code B)
@@ -360,7 +360,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
           (node (op (inl (on_memory (free_stack pointer size))) t))
           (node (op (inl (on_memory (free_stack pointer size))) s))
   freeing pointer size t s h =
-      by_one_step (λ (_ : Unit {0}). h) (root-node _) (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) (rot-node _) (rot-node _)
         λ _ r _. both_free now pointer size t s (r tt)
 
   pub loading :
@@ -370,7 +370,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t
           (node (op (inl (on_memory (load (pointer_into id address) size align))) s))
   loading id contents address size align s p h =
-      by_one_step (λ (_ : Unit {0}). h) refl (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) refl (rot-node _)
         λ _ _ m. source_loads now _ id contents address size align s p λ _. m tt
 
   pub storing :
@@ -386,7 +386,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t
           (node (op (inl (on_memory (store (pointer_into id address) size align bytes))) s))
   storing id contents address size align bytes s p h =
-      by_one_step (λ (_ : Unit {0}). h) refl (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) refl (rot-node _)
         λ _ _ m. source_stores now _ id contents address size align bytes s p (m tt)
 
   pub both_loading :
@@ -401,7 +401,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
           (node (op (inl (on_memory (load (pointer_into id address) size align))) t))
           (node (op (inl (on_memory (load (pointer_into id address) size align))) s))
   both_loading id held address size align t s p q h =
-      by_one_step (λ (_ : Unit {0}). h) (root-node _) (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) (rot-node _) (rot-node _)
         λ _ r _. both_load now id held address size align t s p q λ _. r tt
 
   pub both_storing :
@@ -417,7 +417,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
           (node (op (inl (on_memory (store (pointer_into id address) size align bytes))) t))
           (node (op (inl (on_memory (store (pointer_into id address) size align bytes))) s))
   both_storing id held address size align bytes t s p k h =
-      by_one_step (λ (_ : Unit {0}). h) (root-node _) (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) (rot-node _) (rot-node _)
         λ _ r _. both_store now id held address size align bytes t s p k (r tt)
 
   pub acting :
@@ -432,8 +432,8 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now (node (op o t)) (node (op o s))
   acting o t s knows h =
       by_one_step {I = Answered now o (stored_after o now)} {w = λ it. knowing now it.0}
-        {t = λ it. t it.1} {s = λ it. s it.1} (λ it. h it.0 it.1 it.2 it.3 it.4) (root-node _)
-        (root-node _) λ _ r _. both_act now o t s knows λ more x p q e _. r (more, x, p, q, e)
+        {t = λ it. t it.1} {s = λ it. s it.1} (λ it. h it.0 it.1 it.2 it.3 it.4) (rot-node _)
+        (rot-node _) λ _ r _. both_act now o t s knows λ more x p q e _. r (more, x, p, q, e)
 
   pub acting_alone : (o : Builtin) {t : Code A} (s : BuiltinAnswer o → Code B)
       → is_optional o ≡ true
@@ -446,7 +446,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t (node (op (inl o) s))
   acting_alone o {t} s optional knows h =
       by_one_step {I = Answered now (inl o) now.known.stored} {w = λ it. knowing now it.0}
-        {t = λ _. t} {s = λ it. s it.1} (λ it. h it.0 it.1 it.2 it.3 it.4) refl (root-node _)
+        {t = λ _. t} {s = λ it. s it.1} (λ it. h it.0 it.1 it.2 it.3 it.4) refl (rot-node _)
         λ _ _ m. source_acts now _ o s optional knows λ more x p q e _. m (more, x, p, q, e)
 
   pub recalling_load :
@@ -455,7 +455,7 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t (s (read_private contents pointer.address size))
       → Hides setting Q now t (node (op (inl (on_memory (load pointer size align))) s))
   recalling_load pointer size align contents s p h =
-      by_one_step (λ (_ : Unit {0}). h) refl (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) refl (rot-node _)
         λ _ _ m. source_reloads now _ pointer size align contents s p λ _. m tt
 
   pub storing_nothing :
@@ -463,5 +463,5 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {now : Secrets} wher
       → Hides setting Q now t (s tt)
       → Hides setting Q now t (node (op (inl (on_memory (store pointer 0 align bytes))) s))
   storing_nothing pointer align bytes s h =
-      by_one_step (λ (_ : Unit {0}). h) refl (root-node _)
+      by_one_step (λ (_ : Unit {0}). h) refl (rot-node _)
         λ _ _ m. source_stores_nothing now _ pointer align bytes s (m tt)

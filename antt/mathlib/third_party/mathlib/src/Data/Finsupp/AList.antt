@@ -8,8 +8,8 @@
 -- ## Main definitions
 --
 -- * `Finsupp.to_alist`
--- * `AList.lookup_finsupp`: converts an association list into a finitely supported function
---   via `AList.lookup`, sending absent keys to zero.
+-- * `AList.lokup_finsupp`: converts an association list into a finitely supported function
+--   via `AList.lokup`, sending absent keys to zero.
 
 from mathlib.Algebra.Notation.Defs use Zero-nonempty
 use mathlib.Basic.FunLike.Basic.DFunLike
@@ -32,9 +32,9 @@ from std.Logic use ◌≢◌
 use std.Logic.Iff
 pub mod AList where
   pub from mathlib.Data.List.AList.AList use
-      insert, insert-empty, lookup-eq-none, lookup-insert, lookup-insert-ne, mem-keys,
-      mem-lookup_iff, singleton
-  unfoldable pub from mathlib.Data.List.AList.AList use keys, lookup
+      insert, insert-empty, lokup-eq-none, lokup-insert, lokup-insert-ne, mem-keys,
+      mem-lokup_iff, singleton
+  unfoldable pub from mathlib.Data.List.AList.AList use keys, lokup
 mod Finset where
   pub from mathlib.Data.Finset.Dedup.Finset use Nodup-to_list, mem-to_list, to_list
   pub from mathlib.Data.Finset.Defs.Finset use ext
@@ -53,7 +53,7 @@ mod List where
   unfoldable pub from mathlib.Core.Data.List.Basic.List use filter, foldr
   unfoldable pub from mathlib.Data.Finset.Dedup.List use to_finset
   unfoldable pub from mathlib.Data.List.Defs.List use dedup
-  unfoldable pub from mathlib.Data.List.Sigma.List use dlookup, keys
+  unfoldable pub from mathlib.Data.List.Sigma.List use dlokup, keys
 
   pub mod Nodup where
     pub from mathlib.Data.List.Nodup.List.Nodup use map_iff_InjOn
@@ -120,20 +120,20 @@ pub mod Finsupp where
 
 pub mod AList where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃zeroM : Zero M⦄ where
-    -- Converts an association list into a finitely supported function via `AList.lookup`, sending
+    -- Converts an association list into a finitely supported function via `AList.lokup`, sending
     -- absent keys to zero.
-    unfoldable pub lookup_finsupp : (l : AList λ (_ : α). M) → α →₀ M
-    lookup_finsupp l =
+    unfoldable pub lokup_finsupp : (l : AList λ (_ : α). M) → α →₀ M
+    lokup_finsupp l =
         let instance iα = classical_eq {α = α} in
         record {
           support = List.to_finset (List.keys (
                 List.filter
                   (λ x. let instance ix = classical_eq {α = M} x.snd 𝟘 in decide (x.snd ≢ᵖ 𝟘))
                   l.entries));
-          to_fun = λ a. Option.get_d (lookup a l) 𝟘;
+          to_fun = λ a. Option.get_d (lokup a l) 𝟘;
           mem_support_to_fun' = λ a.
-              simp (List.mem-to_finset, List.mem-keys, List.mem-filter, ← mem-lookup_iff, Iff.trunc)
-                (go (lookup a l));
+              simp (List.mem-to_finset, List.mem-keys, List.mem-filter, ← mem-lokup_iff, Iff.trunc)
+                (go (lokup a l));
         }
       where
         t : {x : M} → (let instance ix = classical_eq {α = M} x 𝟘 in decide (x ≢ᵖ 𝟘) ≡ true) ↔ x ≢ 𝟘
@@ -154,36 +154,36 @@ pub mod AList where
               λ n.
                 ∣ (b, (Option.mem-some_iff.1 refl, t.1 λ e. n (Option.get_d-some {b = 𝟘} ∙ e))) ∣₁)
 
-    pub lookup_finsupp_apply : ⦃dα : DecidableEq α⦄ (l : AList λ (_ : α). M) (a : α)
-        → ⟦ lookup_finsupp l ⟧ a ≡ Option.get_d (lookup a l) 𝟘
-    unfolding lookup_finsupp DFunLike.coe
-    lookup_finsupp_apply l a =
-        ap (λ i. Option.get_d (lookup ⦃dα = i⦄ a l) 𝟘)
+    pub lokup_finsupp_apply : ⦃dα : DecidableEq α⦄ (l : AList λ (_ : α). M) (a : α)
+        → ⟦ lokup_finsupp l ⟧ a ≡ Option.get_d (lokup a l) 𝟘
+    unfolding lokup_finsupp DFunLike.coe
+    lokup_finsupp_apply l a =
+        ap (λ i. Option.get_d (lokup ⦃dα = i⦄ a l) 𝟘)
           (fun_ext λ x. fun_ext λ y. Meta.FastSubsingleton.elim _ _)
 
-    pub lookup_finsupp-support : ⦃dα : DecidableEq α⦄ ⦃dM : DecidableEq M⦄ (l : AList λ (_ : α). M)
-        → (lookup_finsupp l).support
+    pub lokup_finsupp-support : ⦃dα : DecidableEq α⦄ ⦃dM : DecidableEq M⦄ (l : AList λ (_ : α). M)
+        → (lokup_finsupp l).support
           ≡ List.to_finset (List.keys (List.filter (λ x. decide (x.snd ≢ᵖ 𝟘)) l.entries))
-    unfolding lookup_finsupp
-    lookup_finsupp-support ⦃dα⦄ ⦃dM⦄ l =
+    unfolding lokup_finsupp
+    lokup_finsupp-support ⦃dα⦄ ⦃dM⦄ l =
         rw (← Meta.FastSubsingleton.elim classical_eq dα,
             ← Meta.FastSubsingleton.elim classical_eq dM)
           refl
 
-    pub lookup_finsupp-eq_iff_of_ne-zero :
+    pub lokup_finsupp-eq_iff_of_ne-zero :
         ⦃dα : DecidableEq α⦄ {l : AList λ (_ : α). M} {a : α} {x : M} (hx : x ≢ 𝟘)
-        → ⟦ lookup_finsupp l ⟧ a ≡ x ↔ x ∈ lookup a l
-    lookup_finsupp-eq_iff_of_ne-zero {l} {a} {x} hx = rw (lookup_finsupp_apply l a) (h (lookup a l))
+        → ⟦ lokup_finsupp l ⟧ a ≡ x ↔ x ∈ lokup a l
+    lokup_finsupp-eq_iff_of_ne-zero {l} {a} {x} hx = rw (lokup_finsupp_apply l a) (h (lokup a l))
       where
         h : (o : Option M) → Option.get_d o 𝟘 ≡ x ↔ x ∈ o
         h none = (λ e. absurd (hx (sym e)), λ i. ap (λ o. Option.get_d o 𝟘) (Option.mem_def.0 i))
         h (some m) = (λ e. Option.mem_def.1 (ap some e),
             λ i. ap (λ o. Option.get_d o m) (Option.mem_def.0 i))
 
-    pub lookup_finsupp-eq-zero_iff : ⦃dα : DecidableEq α⦄ {l : AList λ (_ : α). M} {a : α}
-        → ⟦ lookup_finsupp l ⟧ a ≡ 𝟘 ↔ a ∉ l ∨₁ 𝟘 {α = M} ∈ lookup a l
-    lookup_finsupp-eq-zero_iff {l} {a} =
-        rw (lookup_finsupp_apply l a) (Iff.trans (h (lookup a l)) (Iff.or lookup-eq-none Iff.rfl))
+    pub lokup_finsupp-eq-zero_iff : ⦃dα : DecidableEq α⦄ {l : AList λ (_ : α). M} {a : α}
+        → ⟦ lokup_finsupp l ⟧ a ≡ 𝟘 ↔ a ∉ l ∨₁ 𝟘 {α = M} ∈ lokup a l
+    lokup_finsupp-eq-zero_iff {l} {a} =
+        rw (lokup_finsupp_apply l a) (Iff.trans (h (lokup a l)) (Iff.or lokup-eq-none Iff.rfl))
       where
         h : (o : Option M) → Option.get_d o 𝟘 ≡ 𝟘 ↔ (o ≡ none) ∨₁ ◌∈◌ {α = M} 𝟘 o
         h none = (λ _. or_inl refl, λ _. refl)
@@ -192,37 +192,37 @@ pub mod AList where
               or_elim d (ap λ o. Option.get_d o 𝟘)
                 λ i. ap (λ o. Option.get_d o m) (Option.mem_def.0 i))
 
-    pub empty-lookup_finsupp : lookup_finsupp ∅ ≡ 𝟘
-    unfolding lookup_finsupp lookup Finset.empty List.dedup List.dlookup List.filter List.foldr
+    pub empty-lokup_finsupp : lokup_finsupp ∅ ≡ 𝟘
+    unfolding lokup_finsupp lokup Finset.empty List.dedup List.dlokup List.filter List.foldr
         List.keys List.pw_filter List.to_finset Multiset.dedup Multiset.to_finset Multiset.zero
-    empty-lookup_finsupp = refl
+    empty-lokup_finsupp = refl
 
-    pub insert-lookup_finsupp : ⦃dα : DecidableEq α⦄ (l : AList λ (_ : α). M) (a : α) (m : M)
-        → lookup_finsupp (insert a m l) ≡ Finsupp.update (lookup_finsupp l) a m
-    insert-lookup_finsupp l a m = Finsupp.ext λ b.
-        rw (lookup_finsupp_apply, Finsupp.coe-update)
-          (by_em (b ≡ a) (λ h. rw (h, lookup-insert, Function.update_self))
-            λ h. rw (lookup-insert-ne h, Function.update_of_ne h, lookup_finsupp_apply))
+    pub insert-lokup_finsupp : ⦃dα : DecidableEq α⦄ (l : AList λ (_ : α). M) (a : α) (m : M)
+        → lokup_finsupp (insert a m l) ≡ Finsupp.update (lokup_finsupp l) a m
+    insert-lokup_finsupp l a m = Finsupp.ext λ b.
+        rw (lokup_finsupp_apply, Finsupp.coe-update)
+          (by_em (b ≡ a) (λ h. rw (h, lokup-insert, Function.update_self))
+            λ h. rw (lokup-insert-ne h, Function.update_of_ne h, lokup_finsupp_apply))
 
-  pub singleton-lookup_finsupp {ℓ κ} :
+  pub singleton-lokup_finsupp {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃zeroM : Zero M⦄ (a : α) (m : M)
-      → lookup_finsupp (singleton a m) ≡ Finsupp.single a m
-  singleton-lookup_finsupp a m = rw (← insert-empty ⦃dα = classical_eq⦄, insert-lookup_finsupp,
-      empty-lookup_finsupp, Finsupp.zero-update)
+      → lokup_finsupp (singleton a m) ≡ Finsupp.single a m
+  singleton-lokup_finsupp a m = rw (← insert-empty ⦃dα = classical_eq⦄, insert-lokup_finsupp,
+      empty-lokup_finsupp, Finsupp.zero-update)
 
 pub mod Finsupp where
-  pub to_alist-lookup_finsupp {ℓ κ} :
+  pub to_alist-lokup_finsupp {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃zeroM : Zero M⦄ (f : α →₀ M)
-      → AList.lookup_finsupp (to_alist f) ≡ f
+      → AList.lokup_finsupp (to_alist f) ≡ f
   unfolding Prod.to_sigma
-  to_alist-lookup_finsupp f = ext λ a.
-      rw (AList.lookup_finsupp_apply ⦃dα = classical_eq⦄ (to_alist f) a) (
+  to_alist-lokup_finsupp f = ext λ a.
+      rw (AList.lokup_finsupp_apply ⦃dα = classical_eq⦄ (to_alist f) a) (
         by_em (⟦ f ⟧ a ≡ 𝟘)
-          (λ h. rw ((AList.lookup-eq-none ⦃dα = classical_eq⦄).1 λ m. mem-to_alist.0 m h) (sym h))
+          (λ h. rw ((AList.lokup-eq-none ⦃dα = classical_eq⦄).1 λ m. mem-to_alist.0 m h) (sym h))
           λ n.
-            let e : AList.lookup ⦃dα = classical_eq⦄ a (to_alist f) ≡ some (⟦ f ⟧ a) =
+            let e : AList.lokup ⦃dα = classical_eq⦄ a (to_alist f) ≡ some (⟦ f ⟧ a) =
               Option.mem_def.0 (
-                (AList.mem-lookup_iff ⦃dα = classical_eq⦄ {a = a}).1 (
+                (AList.mem-lokup_iff ⦃dα = classical_eq⦄ {a = a}).1 (
                   rw (to_alist-entries f) (
                     List.mem-map.1 (
                       ∣ ((a, ⟦ f ⟧ a), (Finset.mem-to_list.1 (mem-graph_iff.1 (refl, n)),
@@ -230,14 +230,14 @@ pub mod Finsupp where
             rw e refl)
 
 pub mod AList where
-  pub lookup_finsupp-Surjective {ℓ κ} :
+  pub lokup_finsupp-Surjective {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃zeroM : Zero M⦄
-      → Surjective (lookup_finsupp {α = α} {M = M})
-  lookup_finsupp-Surjective =
-      Surjective.fold λ f. ∣ (Finsupp.to_alist f, Finsupp.to_alist-lookup_finsupp f) ∣₁
+      → Surjective (lokup_finsupp {α = α} {M = M})
+  lokup_finsupp-Surjective =
+      Surjective.fold λ f. ∣ (Finsupp.to_alist f, Finsupp.to_alist-lokup_finsupp f) ∣₁
 
 -- ── rulesets
-pub ruleset simps = (AList.lookup_finsupp_apply, Finsupp.to_alist-keys-to_finset,
-    Finsupp.mem-to_alist, Finsupp.to_alist-entries, Finsupp.to_alist-lookup_finsupp,
-    AList.lookup_finsupp-support, AList.insert-lookup_finsupp, AList.singleton-lookup_finsupp,
-    AList.empty-lookup_finsupp)
+pub ruleset simps = (AList.lokup_finsupp_apply, Finsupp.to_alist-keys-to_finset,
+    Finsupp.mem-to_alist, Finsupp.to_alist-entries, Finsupp.to_alist-lokup_finsupp,
+    AList.lokup_finsupp-support, AList.insert-lokup_finsupp, AList.singleton-lokup_finsupp,
+    AList.empty-lokup_finsupp)

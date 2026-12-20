@@ -14,41 +14,41 @@ from RattleLanguage.MemoryOp use allocate_stack, free_stack, load, store
 from RattleLanguage.Syntax use AbortKind
 from RattleLanguage.Value use BlockId, Pointer, Provenance, Value, to_block, uninit
 from RattleMemory.Memory use pointer_into
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use reply
-from RattleMirOptimizer.Proofs.Hiding.Accesses use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use reply
+from RattleMirOptimizer.Profs.Hiding.Accesses use
     both_hold, known_inside, outer_recalls, read_across, recalls_hidden, stores_apart, stores_shown,
     writes_nothing
-from RattleMirOptimizer.Proofs.Hiding.Alone use
-    aborts_too, among_nobody, among_wider, carried, names_block, nobody, optional_lasts, reading,
+from RattleMirOptimizer.Profs.Hiding.Alone use
+    aborts_to, among_nobody, among_wider, carried, names_block, nobody, optional_lasts, reading,
     reads_agreed
-from RattleMirOptimizer.Proofs.Hiding.Between use
+from RattleMirOptimizer.Profs.Hiding.Between use
     Between, across, both_forget, both_grown, both_keep, inner_grows, inner_holds, inner_may_name,
     inner_names, inner_stays, is_free, is_new, kept_beside, of_both, of_inner, of_inner_alone,
     of_outer, outer_grows, outer_holds, outer_may_name, outer_names, outer_stays, reads_alike,
     shared_still
-from RattleMirOptimizer.Proofs.Hiding.Confined use KeepsArguments, same_arguments
-from RattleMirOptimizer.Proofs.Hiding.Extending use Among, Wider, is_unknown, keeps_among
-from RattleMirOptimizer.Proofs.Hiding.Known use
+from RattleMirOptimizer.Profs.Hiding.Confined use KeepsArguments, same_arguments
+from RattleMirOptimizer.Profs.Hiding.Extending use Among, Wider, is_unknown, keeps_among
+from RattleMirOptimizer.Profs.Hiding.Known use
     bytes_in_both, call_in_both, joined, joined_left, operation_in_both, overwrite_is_known,
     reply_within, value_in_both, value_within, with_block
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Laws use
     holding-other, holding-same, keeps_at, keeps_then, keeps_weaken
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Carries, Grows, Held, Hides, HidesFrom, Keeps, Known, KnowsBytes, KnowsCall,
     KnowsOperation, KnowsProvenance, KnowsReply, KnowsValue, Private, Recalls, Relation, SameKnown,
-    Secrets, both_abort, both_act, both_call, both_choose, both_free, both_hide, both_load,
+    Secrets, both_abort, both_act, both_call, both_chose, both_free, both_hide, both_load,
     both_return, both_store, both_write, fresh, holding, knowing, no_secrets, read_private,
-    recalling, repeats_for_call, source_acts, source_calls, source_chooses, source_faults,
+    recalling, repeats_for_call, source_acts, source_calls, source_choses, source_faults,
     source_frees, source_loads, source_reloads, source_stores, source_stores_nothing, source_takes,
     source_writes, stored_after
-from RattleMirOptimizer.Proofs.Refinement.Relation use
-    Code, ExpectsMore, Root, Setting, WillAbort, aborts_later, aborts_now, is_optional, meets,
+from RattleMirOptimizer.Profs.Refinement.Relation use
+    Code, ExpectsMore, Rot, Setting, WillAbort, aborts_later, aborts_now, is_optional, meets,
     meets_less
-from RattleMirOptimizer.Proofs.Transitivity use StandsFor
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-bind
-from RattleTrees.Tree use root, ◌>>=◌
-from std.Bool use false, false≢true, true
+from RattleMirOptimizer.Profs.Transitivity use StandsFor
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-bind
+from RattleTrees.Tree use rot, ◌>>=◌
+from std.Bol use false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -115,20 +115,20 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
   inner_among : {now : Secrets} {m s : Code Value}
       → Inner now m s
       → (own : Private) → Among nobody (record now { own = own }) now.own
-      → Keeps second SameKnown Inner (record now { own = own }) (root m) (root s)
+      → Keeps second SameKnown Inner (record now { own = own }) (rot m) (rot s)
   inner_among (as_given {m} {s} (mine, among, r)) own more =
       keeps_weaken (λ _ _ _ q. q.2) (λ _ _ _ h. as_given h)
         (keeps_among nobody (inner.keeps _ m s r) own (among_wider own among more))
   inner_among (in_call start new old way stands given u v after later (mine, among, r) rest p q) own
         more =
-      keeps_at (ap root p ∙ root-bind u after) (ap root q ∙ root-bind v later) (
+      keeps_at (ap rot p ∙ rot-bind u after) (ap rot q ∙ rot-bind v later) (
         keeps_then after later
           (λ all a _ (held, now, (same, knows)).
             let grows : Grows start all.known = record {
               keeps = now.since;
               hides = λ id e. start_is_free all held now id e _ refl;
             } in
-            subst (λ b. Keeps second SameKnown Inner all (root (after a)) (root (later b))) same
+            subst (λ b. Keeps second SameKnown Inner all (rot (after a)) (rot (later b))) same
               (inner_among (rest all.known a grows knows) all.own
                 (among_nobody all start.own (λ id c e. (now.keeps id c e).0) now.sound)))
           (λ _ u' v' h. in_call start new old way stands given u' v' after later h rest refl refl)
@@ -148,7 +148,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
   Both all t s =
       (a b : Secrets) × (m : Code Value) × outer.Related a t m × Inner b m s × Between all a b
 
-  abbrev Goal : Secrets → Root Value → Root Value → Type 0
+  abbrev Goal : Secrets → Rot Value → Rot Value → Type 0
   Goal = Keeps second SameKnown Both
 
   abbrev Later :
@@ -169,7 +169,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       → Inner (knowing b more) (m value) (s value)
 
   abbrev AlsoHides :
-      (all b : Secrets) → Root Value → (size align : ℕ) → (Pointer → Code Value) → Type 0
+      (all b : Secrets) → Rot Value → (size align : ℕ) → (Pointer → Code Value) → Type 0
   AlsoHides all b t size align next =
       (s : Pointer → Code Value)
       → ((id : BlockId) (address : ℕ)
@@ -181,7 +181,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       → Goal all t (op (inl (on_memory (allocate_stack size align))) s)
 
   abbrev AlsoLoads :
-      (all b : Secrets) → Root Value → Pointer → (size align : ℕ) → (Bytes → Code Value) → Type 0
+      (all b : Secrets) → Rot Value → Pointer → (size align : ℕ) → (Bytes → Code Value) → Type 0
   AlsoLoads all b t pointer size align next =
       (id : BlockId) (held : Held) (s : Bytes → Code Value)
       → pointer.provenance ≡ to_block id
@@ -194,7 +194,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       → Goal all t (op (inl (on_memory (load (pointer_into id pointer.address) size align))) s)
 
   abbrev AlsoStores : (all b : Secrets)
-      → Root Value
+      → Rot Value
       → Pointer
       → (size align : ℕ) → Bytes
       → (Unit {0} → Code Value)
@@ -212,7 +212,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
 
   -- The other rules by which the source may follow an operation of the middle tree.
   abbrev HandlesOther : (all b : Secrets)
-      → Root Value
+      → Rot Value
       → (o : (Op ⊕ Call).Operation) → ((Op ⊕ Call).Answer o → Code Value)
       → Type 0
   HandlesOther all b t (inr new) next =
@@ -233,18 +233,18 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       AlsoStores all b t pointer size align bytes next
   HandlesOther _ _ _ _ _ = Unit
 
-  abbrev HandlesAt : (all b : Secrets) → Root Value → Root Value → Type 0
+  abbrev HandlesAt : (all b : Secrets) → Rot Value → Rot Value → Type 0
   HandlesAt all b t (ret x) = (y : Value) → SameKnown b x y → Goal all t (ret y)
   HandlesAt _ _ _ fault = Unit
-  HandlesAt all b t (choose fewer next) =
+  HandlesAt all b t (chose fewer next) =
       ((more : Arity) (s : Choice more → Code Value) (pick : Choice fewer → Choice more)
         → ((choice : Choice fewer) → Inner b (next choice) (s (pick choice)))
-        → Goal all t (choose more s))
+        → Goal all t (chose more s))
       × ((old : Invocation) (s : Value → Code Value)
           → ((choice : Choice fewer) → Inner b (next choice) (second.enters old >>= s))
           → Goal all t (op (inr old) s))
       × ((kind : AbortKind) (s : ⊥ → Code Value)
-          → ((choice : Choice fewer) → WillAbort kind (root (next choice)))
+          → ((choice : Choice fewer) → WillAbort kind (rot (next choice)))
           → Goal all t (op (inl (abort kind)) s))
   HandlesAt all b t (op o next) =
       ((s : (Op ⊕ Call).Answer o → Code Value)
@@ -254,10 +254,10 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       × HandlesOther all b t o next
 
   -- The target keeps up with any step that the source takes together with the middle tree.
-  abbrev Handles : Secrets → Root Value → Root Value → Type 0
+  abbrev Handles : Secrets → Rot Value → Rot Value → Type 0
   Handles a t m = (all b : Secrets) → Between all a b → HandlesAt all b t m
 
-  by_inner : (t : Root Value) {a b : Secrets} {m s : Root Value}
+  by_inner : (t : Rot Value) {a b : Secrets} {m s : Rot Value}
       → Keeps second SameKnown Inner b m s
       → Handles a t m
       → (all : Secrets) → Between all a b
@@ -265,7 +265,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
   by_inner t (source_faults _ _) _ all _ = source_faults all t
   by_inner _ (both_return b _ y q) handles all e = handles all b e y q
   by_inner _ (both_act b _ _ s k h) handles all e = (handles all b e).0 s k h
-  by_inner _ (both_choose b _ j _ s pick h) handles all e = (handles all b e).0 j s pick h
+  by_inner _ (both_chose b _ j _ s pick h) handles all e = (handles all b e).0 j s pick h
   by_inner _ (both_call b _ old _ s r k h) handles all e = (handles all b e).1 old s r k h
   by_inner _ (repeats_for_call b _ _ old s h) handles all e = (handles all b e).1 old s h
   by_inner _ (both_abort b _ _ kind s h) handles all e = (handles all b e).2 kind s h
@@ -275,8 +275,8 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
       (handles all b e).1 id c s refl p q h
   by_inner _ (both_store b id c _ _ _ _ _ s p k h) handles all e =
       (handles all b e).1 id c s refl p k h
-  by_inner t (source_chooses _ _ i s c h) handles all e =
-      source_chooses all t i s c (by_inner t h handles all e)
+  by_inner t (source_choses _ _ i s c h) handles all e =
+      source_choses all t i s c (by_inner t h handles all e)
   by_inner t {a} (source_acts b _ o s p k h) handles all e =
       reading all a b t o s e p k
         λ now more x grows q kept y. by_inner t (h more x grows q kept y) handles now
@@ -305,7 +305,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
                   (op (inl (on_memory (load (record p { provenance = own }) size align))) s))
               (sym (same ∙ block))
               (source_loads all t id held p.address size align s owns λ y.
-                subst (λ bytes. Goal all t (root (s bytes))) alike
+                subst (λ bytes. Goal all t (rot (s bytes))) alike
                   (later (
                     coe 1 0
                       (i.
@@ -330,11 +330,11 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
             (shared_still e id new a.own (λ _ _. refl)
               λ old q r. (q, ap (λ (v : Held). v.target) (some-injective c old (sym p ∙ r))))))
 
-  goes_on : (t : Root Value) {a b : Secrets} {m s : Code Value}
-      → Handles a t (root m)
+  goes_on : (t : Rot Value) {a b : Secrets} {m s : Code Value}
+      → Handles a t (rot m)
       → Inner b m s
       → (all : Secrets) → Between all a b
-      → Goal all t (root s)
+      → Goal all t (rot s)
   goes_on t {b} handles r all e =
       by_inner t (inner_among r b.own (among_nobody b b.own (λ _ _ p. p) e.inner_sound)) handles all
         e
@@ -461,7 +461,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
               r, stores_shown e id c pointer.address size align bytes p (named, k.1)))
     same_step _ _ _ _ _ = tt
 
-    abbrev CallsFor : Root Value → Invocation → (Value → Code Value) → Type 0
+    abbrev CallsFor : Rot Value → Invocation → (Value → Code Value) → Type 0
     CallsFor t between m =
         (old : Invocation) (s : Value → Code Value)
         → StandsFor second between old
@@ -469,7 +469,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
         → Returned b m s
         → Goal all t (op (inr old) s)
 
-    any_call : (t : Root Value) (between : Invocation) (m : Value → Code Value)
+    any_call : (t : Rot Value) (between : Invocation) (m : Value → Code Value)
         → CallsFor t between m
         → HandlesAt all b t (op (inr between) m)
     any_call _ between _ h =
@@ -494,7 +494,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
             (callee_by new old way stands b.known given).start)
           r refl refl
 
-    dropped_step : (t : Root Value) (o : Builtin) (m : BuiltinAnswer o → Code Value)
+    dropped_step : (t : Rot Value) (o : Builtin) (m : BuiltinAnswer o → Code Value)
         → is_optional o ≡ true
         → KnowsOperation a.known (inl o)
         → ((more : Known) (answer : BuiltinAnswer o)
@@ -502,7 +502,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
             → KnowsReply more (reply (inl o) answer)
             → Carries a.known.stored more
             → meets first.Expects (inl o) answer
-            → Handles (knowing a more) t (root (m answer)))
+            → Handles (knowing a more) t (rot (m answer)))
         → HandlesOther all b t (inl o) m
     dropped_step _ (on_world (plain (allocate_stack _ _))) _ never _ _ = absurd (false≢true never)
     dropped_step _ (on_world (plain (free_stack _ _))) _ never _ _ = absurd (false≢true never)
@@ -517,7 +517,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
     dropped_step _ (on_world (plain (store _ _ _ _))) _ never _ _ = absurd (false≢true never)
     dropped_step _ _ _ _ _ _ = tt
 
-  to_abort : {kind : AbortKind} {t : Root Value} (all : Secrets) (s : ⊥ → Code Value)
+  to_abort : {kind : AbortKind} {t : Rot Value} (all : Secrets) (s : ⊥ → Code Value)
       → WillAbort kind t
       → Goal all t (op (inl (abort kind)) s)
   to_abort {kind} all s (aborts_now t) =
@@ -525,7 +525,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
   to_abort {kind} all s (aborts_later i t later) = both_abort all i t kind s later
 
   by_outer :
-      {a : Secrets} {t m : Root Value} → Keeps first SameKnown outer.Related a t m → Handles a t m
+      {a : Secrets} {t m : Rot Value} → Keeps first SameKnown outer.Related a t m → Handles a t m
   by_outer (source_faults _ _) _ _ _ = tt
   by_outer (both_return a x _ p) all b e = λ z q. both_return all x z (p.0 ∙ q.0,
       value_in_both a.known b.known all.known e.meet x p.1
@@ -535,13 +535,13 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
           both_act all o t s (operation_in_both a.known b.known all.known e.meet o k also)
             (answered e o t m s also h r),
         same_step e o t m k h)
-  by_outer (both_choose a i _ t m pick h) all b e =
+  by_outer (both_chose a i _ t m pick h) all b e =
       (λ k s later r.
-          both_choose all i k t s (λ c. later (pick c)) λ c. (a, b, m (pick c), h c, r (pick c), e),
+          both_chose all i k t s (λ c. later (pick c)) λ c. (a, b, m (pick c), h c, r (pick c), e),
         λ old s r. repeats_for_call all i t old s λ c. (a, b, m (pick c), h c, r (pick c), e),
         λ kind s will.
           both_abort all i t kind s
-            λ c. aborts_too outer (will (pick c)) a _ (outer.keeps a (t c) (m (pick c)) (h c)))
+            λ c. aborts_to outer (will (pick c)) a _ (outer.keeps a (t c) (m (pick c)) (h c)))
   by_outer (both_abort _ i t kind _ h) all _ _ = (λ s _ _. both_abort all i t kind s h, tt)
   by_outer (both_call a new between t m replaces k h) all b e =
       any_call e _ between m λ old s stands knows r.
@@ -555,10 +555,10 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
   by_outer (repeats_for_call a i t new m h) all b e = any_call e _ new m λ old s stands knows r.
       repeats_for_call all i t old s
         λ c. (a, b, first.enters new >>= m, h c, entered e new old (inl tt) m s stands knows r, e)
-  by_outer (source_chooses a t _ _ c h) all _ e =
-      (λ k s pick r. source_chooses all t k s (pick c) (goes_on t (by_outer h) (r c) all e),
+  by_outer (source_choses a t _ _ c h) all _ e =
+      (λ k s pick r. source_choses all t k s (pick c) (goes_on t (by_outer h) (r c) all e),
         λ old s r. source_calls all t old s (goes_on t (by_outer h) (r c) all e),
-        λ _ s will. to_abort all s (aborts_too outer (will c) a _ h))
+        λ _ s will. to_abort all s (aborts_to outer (will c) a _ h))
   by_outer (source_acts a t o m p k h) all b e =
       (λ s also r.
           source_acts all t o s p
@@ -636,7 +636,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
           let alike = read_across e id c d address size p (rw (← same) q) agrees in
           source_loads all t own _ address size align s (of_inner e own d q) λ y.
             goes_on t
-              (subst (λ x. Handles a t (root (m x))) alike
+              (subst (λ x. Handles a t (rot (m x))) alike
                 (by_outer (h (it.expects _ _ (rw (alike, ← same) y)))))
               (r y) all e)
   by_outer (source_stores a t id c address size align bytes _ p h) all b e =
@@ -701,7 +701,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
                   recalls)) in
           source_loads all t id _ p.address size align s (of_inner e id d q) λ y.
             goes_on t
-              (subst (λ x. Handles a t (root (m x))) alike
+              (subst (λ x. Handles a t (rot (m x))) alike
                 (by_outer (h (at_block p id size align _ is (it.expects _ _ (rw alike y))))))
               (r y) all e)
   by_outer (source_stores_nothing a t p align bytes _ h) all b e =
@@ -732,7 +732,7 @@ mod _ {first second : Setting} (it : Composes first second) {known : Known}
           outer_stored = λ x never. absurd (none-ne-some x never);
           inner_stored = λ _ p. inl p;
         });
-    keeps = λ all t _ (a, _, m, p, q, e). goes_on (root t) (by_outer (outer.keeps a t m p)) q all e;
+    keeps = λ all t _ (a, _, m, p, q, e). goes_on (rot t) (by_outer (outer.keeps a t m p)) q all e;
   }
 
 pub hides_trans : {first second : Setting} {known : Known} {target middle source : Code Value}

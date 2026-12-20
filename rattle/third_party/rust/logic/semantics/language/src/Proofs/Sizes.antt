@@ -1,20 +1,20 @@
 -- Modified by Anthropic, 2026-12-14
 
--- Every layout's size fits an `isize`, and its alignment is a power of two that does too, if the
+-- Every layout's size fits an `isize`, and its alignment is a power of two that does to, if the
 -- target's alignments are.
 
 from Prim.Native.Nat use bit_and, max, min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLanguage.Layout use extent_of, is_vector, layout_of, layout_within, shape_by
 from RattleLanguage.Layout.Rules use
     Case, Extent, Plan, best_plan, cases_align, cases_from, discriminants, fits_in, in_memory,
-    largest, last_best, present, smallest, tag_size, takes_no_room, with_no_tag, with_tag_in_front,
+    largest, last_best, present, smallest, tag_size, takes_no_rom, with_no_tag, with_tag_in_front,
     with_tag_in_niche
 from RattleLanguage.Layout.Scalars use
     Layout, float_layout, int_layout, maybe_nan_layout, pointer_layout, scalar_layout
 from RattleLanguage.Layout.Shapes use Shape, array_shape
 from RattleLanguage.Options use bind, find, only_if, traverse, without
-from RattleLanguage.Proofs.EveryLayout use arranged, of_every_layout
-from RattleLanguage.Proofs.Options use
+from RattleLanguage.Profs.EveryLayout use arranged, of_every_layout
+from RattleLanguage.Profs.Options use
     All, all_at, bind_found, find_found, only_if_found, traverse_found
 from RattleLanguage.Syntax use IntTy, Repr, Ty, non_null, raw_pointer, u8
 from RattleLanguage.Target use
@@ -22,9 +22,9 @@ from RattleLanguage.Target use
     word_bytes
 from RattleLanguage.Types use Concrete, Declarations, array_of, instance_of, scalar, simd_of
 from RattleLanguage.Value use bits_type, width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -32,17 +32,17 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub PowerOfTwo : (most n : ℕ) → Type 0
 PowerOfTwo most n = (log : ℕ) × (log ≤ most) × (n ≡ 2 ^ log)
 
-abbrev pub is_power : (most n : ℕ) → Bool
+abbrev pub is_power : (most n : ℕ) → Bol
 is_power zero n = eqb n 1
 is_power (suc most) n = eqb n (2 ^ suc most) || is_power most n
 
 pub power_found : (most n : ℕ) → is_power most n ≡ true → PowerOfTwo most n
-power_found zero n one = (0, omega, (native.Bool.eqb-eq-true_iff n 1).0 one)
+power_found zero n one = (0, omega, (native.Bol.eqb-eq-true_iff n 1).0 one)
 power_found (suc most) n found =
     (elim (eqb n (2 ^ suc most))
         as (λ b. eqb n (2 ^ suc most) ≡ b → b || is_power most n ≡ true → PowerOfTwo (suc most) n) [
           | true ↦
-              λ same _. (suc most, omega, (native.Bool.eqb-eq-true_iff n (2 ^ suc most)).0 same)
+              λ same _. (suc most, omega, (native.Bol.eqb-eq-true_iff n (2 ^ suc most)).0 same)
           | false ↦
               λ _ smaller. let it = power_found most n smaller in (it.0, omega only it.1, it.2)
         ])
@@ -77,7 +77,7 @@ factor_of_a_power (suc most) a b product =
     ])
       refl
 
-of_cond : {A : Type 0} (P : A → Type 0) (b : Bool) (x y : A) → P x → P y → P (cond b x y)
+of_cond : {A : Type 0} (P : A → Type 0) (b : Bol) (x y : A) → P x → P y → P (cond b x y)
 of_cond _ true _ _ first _ = first
 of_cond _ false _ _ _ second = second
 
@@ -169,7 +169,7 @@ mod _ (target : Target) where
         of_min (f first) (smallest f most rest) each.0 (of_smallest most rest aligned each.1)
 
   mod _ {A : Type 0} (P : A → Type 0) where
-    all_without : (test : A → Bool) (list : List A) → All P list → All P (without test list)
+    all_without : (test : A → Bol) (list : List A) → All P list → All P (without test list)
     all_without _ [] _ = tt
     all_without test (first ∷ rest) each =
         let others = all_without test rest each.1 in
@@ -218,7 +218,7 @@ mod _ (target : Target) where
             (λ index extent. all_at IsAligned case.extents index extent each) case.order
             (first ∷ rest) same)
 
-  of_first : (test : Extent → Bool) (list : List Extent) (found : Option Extent)
+  of_first : (test : Extent → Bol) (list : List Extent) (found : Option Extent)
       → All IsAligned list
       → find test list ≡ found
       → Alignment (elim found [ some extent ↦ extent.align | none ↦ 32 ])
@@ -239,13 +239,13 @@ mod _ (target : Target) where
 
   lane_size : (count : ℕ) (ty : Ty)
       → is_vector (scalar ty) count ≡ true
-      → (is_vector (scalar Ty.bool) count ≡ true)
+      → (is_vector (scalar Ty.bol) count ≡ true)
         × elim (scalar_layout target ty) as (λ _. Type 0) [
           | some layout ↦ PowerOfTwo 5 layout.size
           | none ↦ Unit
         ]
   lane_size _ Ty.unit never = absurd (false≢true never)
-  lane_size _ Ty.bool counts = (counts, power_found 5 1 refl)
+  lane_size _ Ty.bol counts = (counts, power_found 5 1 refl)
   lane_size _ (Ty.int ty) counts = (counts, int_size ty)
   lane_size _ (Ty.float format) counts = (counts, int_size (bits_type format))
   lane_size _ (Ty.maybe_nan format) counts = (counts, int_size (bits_type format))
@@ -283,7 +283,7 @@ mod _ (target : Target) where
       size = omega only (alignment_is_small 1 (is_alignment 1 (power_found 5 1 refl)));
       align = is_alignment 1 (power_found 5 1 refl);
     }
-    scalar_sized Ty.bool = record {
+    scalar_sized Ty.bol = record {
       size = omega only (alignment_is_small 1 (is_alignment 1 (power_found 5 1 refl)));
       align = is_alignment 1 (power_found 5 1 refl);
     }
@@ -304,28 +304,28 @@ mod _ (target : Target) where
 
       of_tag_size : Alignment (tag_size target cases)
       of_tag_size =
-          let takes_room = λ (extent : Extent). not (takes_no_room extent) in
-          let first : Case → ℕ = λ case. elim (find takes_room (in_memory case)) [
+          let takes_rom = λ (extent : Extent). not (takes_no_rom extent) in
+          let first : Case → ℕ = λ case. elim (find takes_rom (in_memory case)) [
             | some extent ↦ extent.align
             | none ↦ 32
           ] in
-          let room = smallest first 32 cases in
-          let too_narrow = λ (size : ℕ). not (fits_in size (discriminants target cases)) in
-          let narrowest = smallest (λ size. size) 8 (without too_narrow [ 1, 2, 4 ]) in
-          let of_room = of_smallest first 32 cases (is_alignment 32 (power_found 5 32 refl)) (
+          let rom = smallest first 32 cases in
+          let to_narrow = λ (size : ℕ). not (fits_in size (discriminants target cases)) in
+          let narrowest = smallest (λ size. size) 8 (without to_narrow [ 1, 2, 4 ]) in
+          let of_rom = of_smallest first 32 cases (is_alignment 32 (power_found 5 32 refl)) (
             all_weaker CaseIsAligned (λ case. Alignment (first case)) cases
-              (λ case it. of_first takes_room (in_memory case) _ (of_in_memory case it.1) refl)
+              (λ case it. of_first takes_rom (in_memory case) _ (of_in_memory case it.1) refl)
               each) in
           let of_narrowest =
-            of_smallest (λ size. size) 8 (without too_narrow [ 1, 2, 4 ])
+            of_smallest (λ size. size) 8 (without to_narrow [ 1, 2, 4 ])
               (is_alignment 8 (power_found 5 8 refl))
-              (all_without Alignment too_narrow [ 1, 2, 4 ] (is_alignment 1 (power_found 5 1 refl),
+              (all_without Alignment to_narrow [ 1, 2, 4 ] (is_alignment 1 (power_found 5 1 refl),
                 (is_alignment 2 (power_found 5 2 refl), (is_alignment 4 (power_found 5 4 refl),
                 tt)))) in
-          of_cond Alignment (leb room 16 && eqb (int_align target room) room)
-            (max narrowest (min room 8)) narrowest
-            (of_max narrowest (min room 8) of_narrowest
-              (of_min room 8 of_room (is_alignment 8 (power_found 5 8 refl))))
+          of_cond Alignment (leb rom 16 && eqb (int_align target rom) rom)
+            (max narrowest (min rom 8)) narrowest
+            (of_max narrowest (min rom 8) of_narrowest
+              (of_min rom 8 of_rom (is_alignment 8 (power_found 5 8 refl))))
             of_narrowest
 
       in_front : (size : ℕ) → Alignment size → Alignment (with_tag_in_front target cases size).align
@@ -343,7 +343,7 @@ mod _ (target : Target) where
       record Planned (found : Option Plan) : Type 0 where
         holds : IfPlanned found
 
-      if_passes : (b : Bool) (plan : Plan) → PlanIsAligned plan → Planned (only_if b plan)
+      if_passes : (b : Bol) (plan : Plan) → PlanIsAligned plan → Planned (only_if b plan)
       if_passes true _ aligned = record { holds = aligned }
       if_passes false _ _ = record { holds = tt }
 

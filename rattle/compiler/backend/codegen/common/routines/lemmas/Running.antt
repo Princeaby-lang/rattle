@@ -42,31 +42,31 @@ from RattleFunction.Cache use no_updates
 from RattleFunction.Function use BothMoved, CallSite, CallsThen, IsExit
 from RattleFunction.Operations use is_writable
 from RattleFunction.Processor use Cpu, Image, Setting, plain
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use byte_is_in_range, private_unless_owned, stack_is_low
-from RattleFunction.Proofs.Moves use lies_on_cases
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use byte_is_in_range, private_unless_owned, stack_is_low
+from RattleFunction.Profs.Moves use lies_on_cases
 from RattleFunction.Simulation use Reaches, State, arrives, by_instruction, by_step
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Options use all, any, pair_up
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use FunctionId
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, byte
-from RattleLemmas.Proofs.Tests use or_of_right
+from RattleLemmas.Profs.Tests use or_of_right
 use RattleMachine.History
 from RattleMachine.Thread use Caller, Computation, at_node
 from RattleMemory.Memory use Memory
 from RattleRoutines.Tree use
     Piece, Place, Running, advance, as_passed, contains, extent, in_memory, in_register, leaving,
     or_fault, passes, places_in, result_in, round, take, word_count
-from RattleTrees.Node use Node, choose, fault, fin, ◌⊕◌
-from RattleTrees.Proofs.Tree use
-    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, root-node
-from RattleTrees.Tree use iterate, node, pure, root, ◌>>=◌
-from native.Bool use eqb, leb
+from RattleTrees.Node use Node, chose, fault, fin, ◌⊕◌
+from RattleTrees.Profs.Tree use
+    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, rot-node
+from RattleTrees.Tree use iterate, node, pure, rot, ◌>>=◌
+from native.Bol use eqb, leb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -83,10 +83,10 @@ is_past_start _ _ inside = grind_qf only inside
 is_contained : (it : Area) (address : ℕ) → contains address it ≡ true → Calls.Contains it address
 is_contained _ _ inside = grind_qf only inside
 
-is_at_least : (a b : ℕ) (rest : Bool) → leb a b && rest ≡ true → a ≤ b
+is_at_least : (a b : ℕ) (rest : Bol) → leb a b && rest ≡ true → a ≤ b
 is_at_least _ _ _ holds = grind_qf only holds
 
-is_on_stack : (is_mirs is_stack is_outside : Bool)
+is_on_stack : (is_mirs is_stack is_outside : Bol)
     → is_stack ≡ true
     → is_mirs || is_stack || is_outside ≡ true
 is_on_stack _ _ _ holds = grind_qf only holds
@@ -139,7 +139,7 @@ abbrev pub running : List Instruction → Registers → Asm.Memory → Running
 running rest s m = record { rest = rest; registers = s; memory = m }
 
 in_areas :
-    (entry : Entry) (address : ℕ) (keep : (is_inside is_writable : Bool) → Bool)
+    (entry : Entry) (address : ℕ) (keep : (is_inside is_writable : Bol) → Bol)
     (pieces : List Piece) (words floats : ℕ)
     → passes entry pieces words floats ≡ true
     → any
@@ -163,10 +163,10 @@ in_areas entry address keep (in_register (Calls.float size n) ∷ rest) words fl
 in_areas entry address keep (in_memory it ∷ rest) words floats passed found =
     let (is_passed, others) = each_holds (eqb (word_at entry words) it.start.address) _ passed in
     let is_at : word_at entry words ≡ it.start.address = grind_qf only is_passed in
-    let own = λ (b : Bool).
+    let own = λ (b : Bol).
       Calls.area_at (areas_of entry (as_passed [ in_memory (record it { is_writable = b }) ]) words)
         0 in
-    let same_right : (b : Bool) → b ≡ (own b).is_writable = elim [ true ↦ refl | false ↦ refl ] in
+    let same_right : (b : Bol) → b ≡ (own b).is_writable = elim [ true ↦ refl | false ↦ refl ] in
     let later =
       any (λ (other : Place). keep (spans address other) other.is_writable) (places_in rest) in
     either (keep (contains address (own it.is_writable)) (own it.is_writable).is_writable) _ found
@@ -181,7 +181,7 @@ in_areas entry address keep (in_memory it ∷ rest) words floats passed found =
         | inr is_stack ↦ inr is_stack
       ]
 
-runs_ret : (chip : Chip) (image : Image) (readable writable : ℕ → Bool) (cpu : Cpu chip.Registers)
+runs_ret : (chip : Chip) (image : Image) (readable writable : ℕ → Bol) (cpu : Cpu chip.Registers)
     → Follows chip
     → HasReturn image (chip.program_counter cpu.registers)
     → AreBytes image
@@ -271,11 +271,11 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) where
   abbrev pub top_of : ℕ
   top_of = arguments_end host.setting the_signature first_core
 
-  -- The code needs no stack check, since its frame fits in the room below the limit.
-  pub has_room :
+  -- The code needs no stack check, since its frame fits in the rom below the limit.
+  pub has_rom :
       (host.setting.stack.start + 1024 ≤ first_core.register Rsp)
       × (top_of ≤ end_of host.setting.stack)
-  has_room =
+  has_rom =
       let it = this.is_entry.is_call.passes in
       omega only (it.has_limit, it.is_above_limit, it.has_result_place.is_above)
 
@@ -285,7 +285,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) where
       → (is_private host.setting this.start.memory address ≡ true) × address < 2 ^ 47
   is_free was_valid address inside =
       let bounded : (host.setting.stack.start ≤ address) × address < end_of host.setting.stack =
-        omega only (inside, has_room) in
+        omega only (inside, has_rom) in
       let on_the_stack = is_within host.setting.stack address bounded in
       let is_low =
         (stack_is_low host.setting this.start.memory this.start.cpu.bytes address was_valid
@@ -294,7 +294,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) where
           on_the_stack
           λ id part found has.
             omega only
-              (lies_on_cases top_of (end_of host.setting.stack) part.addresses has_room.1
+              (lies_on_cases top_of (end_of host.setting.stack) part.addresses has_rom.1
                   (this.is_entry.is_call.stack_is_free id part found),
                 is_past_start part.addresses address (byte_is_in_range part address has), inside,
                 is_low),
@@ -324,10 +324,10 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (ready : Ready
   abbrev pub the_areas : List Area
   the_areas = areas_of ready.entry (as_passed ready.pieces) 0
 
-  abbrev readable : (address : ℕ) → Bool
+  abbrev readable : (address : ℕ) → Bol
   readable = may_read (world host (site_of this) this.start (node fault) ready.memory ready.touched)
 
-  abbrev writable : (address : ℕ) → Bool
+  abbrev writable : (address : ℕ) → Bol
   writable = is_writable host.setting ready.memory ready.touched
 
   still_private : (memory : Memory)
@@ -376,7 +376,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (ready : Ready
                 it.1)
           | inr (inl inside) ↦ if_stack (
               omega only (is_contained (frame ready.entry) address inside, ready.chosen.general Rsp,
-                has_room this, ready.has_top))
+                has_rom this, ready.has_top))
           | inr (inr inside) ↦ if_stack (
               omega only
                 (is_contained (on_stack ready.entry (word_count ready.pieces 0)) address inside,
@@ -396,7 +396,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (ready : Ready
               omega only
                 (is_contained (frame ready.entry) address
                     (each_holds (contains address (frame ready.entry)) true inside).0,
-                  ready.chosen.general Rsp, has_room this))
+                  ready.chosen.general Rsp, has_rom this))
           | inr (inr never) ↦ absurd (
               cc only
                 (each_holds (contains address (on_stack ready.entry (word_count ready.pieces 0)))
@@ -459,8 +459,8 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
   abbrev pub ending : Ready this → Registers × Asm.Memory → Computation
   ending ready = leaving code ready.pieces this.result ready.entry
 
-  abbrev pub looping : Ready this → Running → Computation
-  looping ready now = iterate (round code (the_areas this ready)) now >>= ending ready
+  abbrev pub loping : Ready this → Running → Computation
+  loping ready now = iterate (round code (the_areas this ready)) now >>= ending ready
 
   abbrev pub Tracks : Ready this → Running → Cpu host.chip.Registers → Type 0
   Tracks ready now cpu =
@@ -476,7 +476,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
         → Tracks ready now cpu
         → Invariant (
             state_of
-              (world host (site_of this) this.start (looping ready now) ready.memory ready.touched)
+              (world host (site_of this) this.start (loping ready now) ready.memory ready.touched)
               cpu.registers cpu.bytes steps instructions)
 
   abbrev pub goal_from : State (the_processor (runner_of host)) → Goal (runner_of host)
@@ -549,7 +549,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
                         is_low = omega only (same_rsp,
                             ready.was_valid.is_mapped rsp (
                               is_on_stack (any (has_byte rsp) this.start.memory) _ _
-                                (is_within host.setting.stack rsp (omega only (has_room this)))));
+                                (is_within host.setting.stack rsp (omega only (has_rom this)))));
                       }) in
                   record {
                     reaches = λ steps instructions _. by_instruction leads.0 λ after went.
@@ -567,7 +567,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
                             (inl (record {
                               result = value;
                               is_returning =
-                                  ap (λ it. at_node it this.callers) (root-node (Node.ret value));
+                                  ap (λ it. at_node it this.callers) (rot-node (Node.ret value));
                               same_frames = refl;
                               is_return = record {
                                 in_sync = agree;
@@ -600,17 +600,17 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
                   }
 
     next_round : (goal : Goal (runner_of host)) (cpu : Cpu host.chip.Registers) (next : Running)
-        → GoesTo (after_a_step goal) cpu (looping ready next)
+        → GoesTo (after_a_step goal) cpu (loping ready next)
         → GoesTo goal cpu (after_round (inl next))
     next_round goal cpu next rest = record {
       reaches = λ steps instructions counts.
           let silent : Node (Op ⊕ Call) Value Computation =
-            choose (fin 0) λ _. looping ready next in
-          let is_silent : root (after_round (inl next)) ≡ silent =
-            ap root (
-              node-bind (choose (fin 0) λ _. iterate (round code (the_areas this ready)) next)
+            chose (fin 0) λ _. loping ready next in
+          let is_silent : rot (after_round (inl next)) ≡ silent =
+            ap rot (
+              node-bind (chose (fin 0) λ _. iterate (round code (the_areas this ready)) next)
                 (ending ready))
-            ∙ root-node silent in
+            ∙ rot-node silent in
           subst⁻¹
             (λ it. Reaches (the_processor (runner_of host)) host.setting goal.Holds (
               state_of
@@ -618,7 +618,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
                   ready.touched) { thread = at_node it this.callers })
                 cpu.registers cpu.bytes steps instructions))
             is_silent
-            (by_step (chooses (fin 0) (λ _. looping ready next) this.callers (0, omega only))
+            (by_step (choses (fin 0) (λ _. loping ready next) this.callers (0, omega only))
               (rest.reaches (suc steps) instructions (omega only counts)));
     }
 
@@ -654,7 +654,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
         → ((outcome : Running ⊎ (Registers × Asm.Memory))
             → advance code (the_areas this ready) now.rest now.registers now.memory ≡ some outcome
             → GoesTo (goal_from origin) cpu (after_round outcome))
-        → GoesTo (goal_from origin) cpu (looping ready now)
+        → GoesTo (goal_from origin) cpu (loping ready now)
     by_advance cpu now rest =
         let body = round code (the_areas this ready) in
         let Going = GoesTo (goal_from origin) cpu in
@@ -674,7 +674,7 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
         → GoesTo
             (goal_from origin)
             cpu
-            (looping ready (record { rest = left; registers = s; memory = m }))
+            (loping ready (record { rest = left; registers = s; memory = m }))
     run_round cpu _ _ [] _ = by_advance cpu _ λ outcome never. absurd (none-ne-some outcome never)
     run_round cpu s m (instruction ∷ rest) (before, same, changes) = by_advance cpu _ λ outcome.
         let areas = the_areas this ready in
@@ -715,11 +715,11 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (code : List I
                     when_well_formed host (site_of this) this.start _ cpu _ ready.memory
                       ready.touched
                       λ well_formed.
-                        let (last, took, is_next) =
+                        let (last, tok, is_next) =
                           bind_found (take code areas (step_of it s) m) _ found in
                         let (bytes, takes, still_same, new_changes) =
                           takes_alike code areas (λ a reads. (can_read this ready a reads).1)
-                            (step_of it s) m cpu.bytes last same took in
+                            (step_of it s) m cpu.bytes last same tok in
                         let next = running rest last.0 last.1 in
                         as_outcome (inl next) is_next (
                           run_instruction cpu next bytes

@@ -6,7 +6,7 @@ mod Moves {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use operand_of, ty_of
 from Rattle.mir.types use rvalue-Operand as Operand, ty-Ty as Ty
 use Rattle.recursion.crate.needs {𝓁} as goal
@@ -16,8 +16,8 @@ from Rattle.recursion.specs.Lemmas.Passing use found_type, passed_at
 from Rattle.recursion.specs.Lemmas.Scheduling use Scheduling
 from Rattle.recursion.specs.Moving use IsRead, Move, ReadsInstead
 from RattleDenotation.Expressions use holds_of
-from RattleLemmas.Proofs.Quantifiers use AllWithin_next
-from RattleLemmas.Proofs.Rules use common_steps, elements
+from RattleLemmas.Profs.Quantifiers use AllWithin_next
+from RattleLemmas.Profs.Rules use common_steps, elements
 from RattleLemmas.Quantifiers use All, HoldsAt
 from RattleRecursion.Moves use is_passed_as
 from native.List use get_elem?, get_elem? as slice_get, get_or, length
@@ -26,11 +26,11 @@ from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub moves-first_unread-loop-index-preserved : goal.moves-first_unread-loop-index-preserved-goal
-moves-first_unread-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub moves-first_unread-lop-index-preserved : goal.moves-first_unread-lop-index-preserved-goal
+moves-first_unread-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -38,13 +38,13 @@ moves-first_unread-loop-index-preserved known =
           bridge.but known.len.result (
             simp known.len.ensures.value
               (let is_read = λ (it : Move). IsRead pending it.0 in
-                  AllWithin_next is_read pending 0 known.loop-index.index
+                  AllWithin_next is_read pending 0 known.lop-index.index
                     ((simp known.len.ensures.value at
                       (bridge.beside known.len.result index-holds)).0)
                     λ default.
                       subst is_read
                         (sym (
-                          bridge.element_is pending known.loop-index.index _ default
+                          bridge.element_is pending known.lop-index.index _ default
                             known.element-pending.is))
                         ((rw known.if-not-is_read.is at known.is_read.ensures.value).0 refl),
                 refl));
@@ -54,7 +54,7 @@ pub moves-is_passed_as-returns-then-has_type : goal.moves-is_passed_as-returns-t
 moves-is_passed_as-returns-then-has_type known = λ _ f describes.
     let types = known.args.header.now.tys in
     let arguments = known.args.arguments.now in
-    let index = known.loop-parameter.parameter in
+    let index = known.lop-parameter.parameter in
     let declared = λ (local : ℕ) (ty : Ty) (found : slice_get types local ≡ Some ty).
       ap (λ it. get_elem? it local) (sym describes.types) ∙ found_type types local ty found in
     let passed =
@@ -72,35 +72,35 @@ moves-is_passed_as-returns-then-has_type known = λ _ f describes.
 pub moves-is_read-returns-then-eq : goal.moves-is_read-returns-then-eq-goal
 moves-is_read-returns-then-eq known =
     let entry-same : known.into_iter.result ≡ known.args.pending.now = grind_qf in
-    let entry-loop = known.loop-entry.invariant in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
+    let entry-lop = known.lop-entry.invariant in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let entry-item =
-      loops.counted_item entry-loop entry-same entry-steps known.in-Some.field-0.now in
-    let entry-test = loops.counted_inside entry-loop entry-same entry-steps in
-    (λ _. (entry-loop.index, known.in-Some.field-0.now, grind_qf, grind_qf, grind usual), grind_qf)
+      lops.counted_item entry-lop entry-same entry-steps known.in-Some.field-0.now in
+    let entry-test = lops.counted_inside entry-lop entry-same entry-steps in
+    (λ _. (entry-lop.index, known.in-Some.field-0.now, grind_qf, grind_qf, grind usual), grind_qf)
 
-pub moves-is_read-loop-entry-preserved : goal.moves-is_read-loop-entry-preserved-goal
-moves-is_read-loop-entry-preserved known =
-    let entry-loop = known.loop-entry.invariant in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
+pub moves-is_read-lop-entry-preserved : goal.moves-is_read-lop-entry-preserved-goal
+moves-is_read-lop-entry-preserved known =
+    let entry-lop = known.lop-entry.invariant in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step entry-loop entry-steps (grind (usual, common_steps))
+    lops.counted_step entry-lop entry-steps (grind (usual, common_steps))
 
 compare_cases : (a b : ℕ) → (a ≡ b) ⊎ ¬ (a ≡ b)
 compare_cases a b = omega
 
-pub moves-read_instead-loop-index-preserved : goal.moves-read_instead-loop-index-preserved-goal
-moves-read_instead-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) (grind usual) (record {
+pub moves-read_instead-lop-index-preserved : goal.moves-read_instead-lop-index-preserved-goal
+moves-read_instead-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds = λ index default.
-          let before = known.loop-index.invariant.holds index default in
+          let before = known.lop-index.invariant.holds index default in
           elim known.if-eq.branch [
-            | inl way ↦ rw way.pending-is (elim (compare_cases index known.loop-index.index) [
+            | inl way ↦ rw way.pending-is (elim (compare_cases index known.lop-index.index) [
               | inl same ↦ inr (grind (usual, common_steps), grind (usual, common_steps))
               | inr other ↦ grind (usual, common_steps)
             ])
@@ -111,20 +111,20 @@ moves-read_instead-loop-index-preserved known =
 below_or_at : (a b : ℕ) → a < b + 1 → (a < b) ⊎ (a ≡ b)
 below_or_at a b below = omega
 
-pub moves-schedule-loop-parameter-preserved : goal.moves-schedule-loop-parameter-preserved-goal
-moves-schedule-loop-parameter-preserved known =
-    loops.ranged_at (known.loop-parameter.parameter + 1) (grind usual) (record {
+pub moves-schedule-lop-parameter-preserved : goal.moves-schedule-lop-parameter-preserved-goal
+moves-schedule-lop-parameter-preserved known =
+    lops.ranged_at (known.lop-parameter.parameter + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         each = grind (usual, elements);
         others = λ p below. elim known.if-not-eq.branch [
           | inl way ↦ elim (below_or_at p _ below) [
-            | inl less ↦ elim (known.loop-parameter.invariant.holds.others p less) [
+            | inl less ↦ elim (known.lop-parameter.invariant.holds.others p less) [
               | inl at ↦ inl (at.0, grind (usual, elements), grind (usual, elements))
               | inr same ↦ inr same
             ]
-            | inr is ↦ inl (length known.loop-parameter.pending, grind (usual, elements),
+            | inr is ↦ inl (length known.lop-parameter.pending, grind (usual, elements),
                 grind (usual, elements))
           ]
           | inr way ↦ grind (usual, elements)
@@ -134,8 +134,8 @@ moves-schedule-loop-parameter-preserved known =
 
 pub moves-schedule-pending-init : goal.moves-schedule-pending-init-goal
 moves-schedule-pending-init known =
-    let parameter-loop = known.loop-parameter.invariant in
-    let parameter-holds = parameter-loop.holds in
+    let parameter-lop = known.lop-parameter.invariant in
+    let parameter-holds = parameter-lop.holds in
     starts known.new-moves.result parameter-holds omega known.new-moves.ensures.value
 
 pub moves-schedule-type_of-requires : goal.moves-schedule-type_of-requires-goal
@@ -144,10 +144,10 @@ moves-schedule-type_of-requires known = grind (usual, elements)
 pub moves-schedule-pending-preserved : goal.moves-schedule-pending-preserved-goal
 moves-schedule-pending-preserved known = elim known.after-match-first_unread.branch [
   | inl way ↦
-      let parameter-loop = known.loop-parameter.invariant in
-      let parameter-holds = parameter-loop.holds in
-      let parameter-starts = parameter-loop.starts in
-      let parameter-stays = parameter-loop.stays in
+      let parameter-lop = known.lop-parameter.invariant in
+      let parameter-holds = parameter-lop.holds in
+      let parameter-starts = parameter-lop.starts in
+      let parameter-stays = parameter-lop.stays in
       let pending = known.pending.pending in
       let index = way.in-Some.field-0 in
       let move = way.remove.result in
@@ -172,10 +172,10 @@ moves-schedule-pending-preserved known = elim known.after-match-first_unread.bra
               way.push-in-Some.ensures.value,
             refl))
   | inr way ↦
-      let parameter-loop = known.loop-parameter.invariant in
-      let parameter-holds = parameter-loop.holds in
-      let parameter-starts = parameter-loop.starts in
-      let parameter-stays = parameter-loop.stays in
+      let parameter-lop = known.lop-parameter.invariant in
+      let parameter-holds = parameter-lop.holds in
+      let parameter-starts = parameter-lop.starts in
+      let parameter-stays = parameter-lop.stays in
       let pending = known.pending.pending in
       let first = way.element-value.value in
       let spare = way.in_ok-spare.field-0 in

@@ -23,7 +23,7 @@ use = f zero ℕ (suc zero)
 use-it : use ≡ suc zero
 use-it = refl
 
--- the term variable is used after the level is bound: the clause names it too
+-- the term variable is used after the level is bound: the clause names it to
 g : (j : ℕ) {j : Level} (A : Type j) → A → ℕ
 g n A a = n
 

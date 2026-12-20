@@ -27,12 +27,12 @@ from Rattle.x64_refinement.specs.Lemmas.Operands use effective-below
 from Rattle.x64_refinement.specs.Lemmas.Reprs use byte_count-range
 from Rattle.x64_refinement.specs.Lemmas.Routines use CanLoad, counts_down, moves_up, run_load
 from Rattle.x64_refinement.specs.Lemmas.Values use word_bytes-load
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use range
 from RattleLemmas.Bits use count_trailing_zeros
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -97,10 +97,10 @@ decide_moves _ _ _ _ _ _ _ agree (inr (i, inside, same, is_a, is_b, differ)) = i
     λ k before. omega only (same k before, agree k (omega only (before, inside))),
     is_a ∙ (agree i inside).0, is_b ∙ (agree i inside).1, differ)
 
-abbrev mark : Bool → ℕ
+abbrev mark : Bol → ℕ
 mark test = cond test (2 ^ 64 - 1) 0
 
-all_marked : (a b c d : Bool)
+all_marked : (a b c d : Bol)
     → top_bits (mark a + 2 ^ 64 * (mark b + 2 ^ 64 * (mark c + 2 ^ 64 * mark d))) ≡ 15
     → (a ≡ true) × (b ≡ true) × (c ≡ true) × (d ≡ true)
 all_marked true true true true _ = (refl, refl, refl, refl)
@@ -272,9 +272,9 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
       → ((t : Core) → HasPassed count t → From goal w (label_address at label) t)
       → ((t : Core) → HasPassed (count + 128) t → From goal w to t)
       → From goal w from s
-  run_pass_four asked count label _ _ s code passed has_room differs rest =
+  run_pass_four asked count label _ _ s code passed has_rom differs rest =
       let fits : (count + 128 ≡ count + 128) × (count + 128 ≤ size) × (0 < size) =
-        omega only has_room in
+        omega only has_rom in
       let (left_range, right_range) = asked.can_load in
       let moves = code.rest.rest.rest.rest in
       let step = λ (ahead : ℕ). run_unless_same asked ahead count label in
@@ -337,9 +337,9 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
             λ t further. run test.first tt tt refl (
               run_branch test.rest (label_is_low at code.code.label) refl
                 (λ does_fit.
-                  let has_room : 160 ≤ t.register Rdx = grind_qf only does_fit in
+                  let has_rom : 160 ≤ t.register Rdx = grind_qf only does_fit in
                   run_fours turns (count + 128) _ (omega only has_turns)
-                    (omega only (has_room, further.registers))
+                    (omega only (has_rom, further.registers))
                     (record {
                       registers = further.registers;
                       keeps = further.keeps;
@@ -366,9 +366,9 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
                 (record { registers = passed.registers; keeps = passed.keeps; same = passed.same })
                 fits))
             λ is_long.
-              let has_room : 160 ≤ s.register Rdx = grind_qf only is_long in
+              let has_rom : 160 ≤ s.register Rdx = grind_qf only is_long in
               same_address parts.rest.first.1 (
-                run_fours (suc size) count _ (omega only) (omega only (has_room, passed.registers))
+                run_fours (suc size) count _ (omega only) (omega only (has_rom, passed.registers))
                   (record {
                     registers = passed.registers;
                     keeps = passed.keeps;
@@ -388,8 +388,8 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
       run_branch code.rest (label_is_low at label) refl
         (λ does_fit.
           fits _ (record { registers = passed.registers; keeps = passed.keeps; same = passed.same })
-            let has_room : 32 ≤ s.register Rdx = grind_qf only does_fit in
-              omega only (has_room, passed.registers))
+            let has_rom : 32 ≤ s.register Rdx = grind_qf only does_fit in
+              omega only (has_rom, passed.registers))
         λ _.
           is_short _
             (record { registers = passed.registers; keeps = passed.keeps; same = passed.same }))
@@ -402,9 +402,9 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
       → ((t : Core) → HasPassed count t → From goal w (label_address at label) t)
       → ((t : Core) → HasPassed (count + 32) t → From goal w to t)
       → From goal w from s
-  run_pass_block asked count label _ _ s code passed has_room differs rest =
+  run_pass_block asked count label _ _ s code passed has_rom differs rest =
       let fits : (count + 32 ≡ count + 32) × (count + 32 ≤ size) × (0 < size) =
-        omega only has_room in
+        omega only has_rom in
       let (left_range, right_range) = asked.can_load in
       let moves = code.rest.rest.rest.rest in
       let step = λ (ahead : ℕ). run_unless_equal asked ahead count label in

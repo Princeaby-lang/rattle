@@ -104,10 +104,10 @@ impl<'a, 't> Scoper<'a, 't> {
     // references) must not be in `seq_item`'s frame. The last three are handed parts already scoped.
 
     #[inline(never)]
-    pub(super) fn item_cof(&mut self, cof: &'a cst::Cof, proof: bool, at: Span) -> SResult<TmRef> {
+    pub(super) fn item_cof(&mut self, cof: &'a cst::Cof, prof: bol, at: Span) -> SResult<TmRef> {
         let c = self.cof(cof, at)?;
         let g = grp!(self);
-        let n = if proof { g.prf(c, at) } else { g.cof(c, at) };
+        let n = if prof { g.prf(c, at) } else { g.cof(c, at) };
         Ok(self.placed(n, at))
     }
 
@@ -115,7 +115,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn item_sys(
         &mut self,
         sys: &'a cst::Sys,
-        first: bool,
+        first: bol,
         at: Span,
     ) -> SResult<SeqItem> {
         let faces = self.faces(sys)?;
@@ -300,7 +300,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }),
             cst::Dim::Var(t) => {
                 let text = self.text(*t);
-                match self.lookup_local(text) {
+                match self.lokup_local(text) {
                     // a λ- or pattern-bound name's sort is known only when checked; the elaborator
                     // rejects one that is not an interval variable
                     Some((_, l)) if l.kind != LocalKind::Cof => {
@@ -343,7 +343,7 @@ impl<'a, 't> Scoper<'a, 't> {
             cst::Cof::Paren { inner, .. } => self.cof(inner, whole)?,
             cst::Cof::Var(t) => {
                 let text = self.text(*t);
-                match self.lookup_local(text) {
+                match self.lokup_local(text) {
                     Some((_, l)) if l.kind != LocalKind::Dim => {
                         let (site, kind, var) = (self.site(l.site), l.kind, l.var);
                         self.record(self.span(*t), site, ResKind::Local(kind));
@@ -376,7 +376,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// The connective that the name at `t` stands for. `binds`: it stands before a dimension and a dot.
     #[inline(never)]
-    fn connective(&mut self, t: TokIx, binds: bool) -> SResult<Former> {
+    fn connective(&mut self, t: TokIx, binds: bol) -> SResult<Former> {
         let (text, at) = (self.text(t), self.span(t));
         let a_part = self.ops_at(self.locals.len()).is_part(text);
         let named = match self.toks.kind(t) {
@@ -410,7 +410,7 @@ impl<'a, 't> Scoper<'a, 't> {
     #[inline(never)]
     fn grouped(
         &mut self,
-        parts: Vec<(b::Cof<'t>, bool)>,
+        parts: Vec<(b::Cof<'t>, bol)>,
         last: b::Cof<'t>,
         at: Span,
     ) -> b::Cof<'t> {
@@ -522,8 +522,8 @@ impl<'a, 't> Scoper<'a, 't> {
                     {
                         b::Level::param(lent.1)
                     }
-                    None if self.lookup_local(text).is_some()
-                        || self.lookup_frames(text).is_some() =>
+                    None if self.lokup_local(text).is_some()
+                        || self.lokup_frames(text).is_some() =>
                     {
                         return self.finds_cold(self.span(*t), |s| {
                             crate::matter::scope::Finding::NotALevel {
@@ -550,7 +550,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
             }
             cst::Level::Plus(..) => {
-                // `ℓ + m + n …` is the grammar's one left recursion, read by a loop, so the chain
+                // `ℓ + m + n …` is the grammar's one left recursion, read by a lop, so the chain
                 // can be longer than any stack is deep: sum it here (in u64: exact — at most 2³²
                 // tokens of at most 2³² each) into ONE node; the elaborator shifts by the total,
                 // which the kernel's additive, monotone `Level::plus` turns into the same level —

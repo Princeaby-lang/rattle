@@ -85,7 +85,7 @@ from solver.Linear use refute_all
 from solver.Ring use
     Expr, NatExpr, add, cast, div, lit, mul, neg, nlit, nsmul, one, pow, recip, sub, zero
 use solver.Simplex
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use refl, sym, transport, ◌∙◌, ◌≡◌
 mod Even where
@@ -104,7 +104,7 @@ mod Nat where
 mod NeZero where
   pub from mathlib.Algebra.GroupWithZero.NeZero.NeZero use one
 
-abbrev pub is_even : ℕ → Bool
+abbrev pub is_even : ℕ → Bol
 is_even naught = true
 is_even (suc naught) = false
 is_even (suc (suc n)) = is_even n
@@ -114,11 +114,11 @@ of_is_even naught t = refl
 of_is_even (suc naught) t = absurd t
 of_is_even (suc (suc n)) t = let h = of_is_even n t in omega nat_arith
 
-abbrev pub even_power : NatExpr → Bool
+abbrev pub even_power : NatExpr → Bol
 even_power (nlit n) = is_even n
 even_power a = false
 
-passes : (b : Bool) → Holds b → Passes b
+passes : (b : Bol) → Holds b → Passes b
 passes true t = t
 passes false t = absurd t
 
@@ -174,33 +174,33 @@ below_all (Clearing.more c p) l = below_all c l
 
 mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrder K⦄
     ⦃s : IsStrictOrderedRing K⦄ where
-  abbrev pub linear : Claims → Claims → Bool
+  abbrev pub linear : Claims → Claims → Bol
   linear f g =
       let L = (field_by c s).L in
       refute_all L.T.K (tasks L f g) (map (Simplex.linear L.T.K L.T.ratio) (tasks L f g))
 
-  abbrev pub nonlinear : Claims → Claims → Bool
+  abbrev pub nonlinear : Claims → Claims → Bol
   nonlinear f g =
       let L = (field_by c s).L in
       refute_all L.T.K (tasks L f g) (
         map
           (Simplex.nonlinear L.T.K L.T.ratio
-            (Solver.all_roots L (lower g) ++ Solver.all_roots L (lower f)))
+            (Solver.all_rots L (lower g) ++ Solver.all_rots L (lower f)))
           (tasks L f g))
 
-  abbrev pub cleared : Clearing.Claims → Clearing.Claim → Bool
+  abbrev pub cleared : Clearing.Claims → Clearing.Claim → Bol
   cleared f g =
       let E = rational c IsStrictOrderedRing.to_char_zero in
       Clearing.checks ⦃md = plain⦄ E f g (Clearing.factors_for ⦃md = plain⦄ E f g)
 
   -- whether a term is known to be at least 𝟘, and whether it is known not to be 𝟘
-  abbrev pub asked : Claims → Expr → Bool × Bool → Bool × Bool
+  abbrev pub asked : Claims → Expr → Bol × Bol → Bol × Bol
   asked f a k = (or_else k.0 λ _. linear f (Linarith.order Linarith.none (le zero a)),
       or_else k.1 λ _.
         or_else (cleared (plainly f) (Clearing.unequal a zero))
           λ _. linear f (Linarith.order Linarith.none (lt zero a)))
 
-  abbrev pub sign : Claims → Expr → Bool × Bool
+  abbrev pub sign : Claims → Expr → Bol × Bol
   sign f (lit naught) = (true, false)
   sign f (lit (suc n)) = (true, true)
   sign f zero = (true, false)
@@ -219,7 +219,7 @@ mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrd
   sign f (recip a) = sign f a
   sign f a = asked f a (false, false)
 
-  abbrev pub signed : Claims → Claims → Bool
+  abbrev pub signed : Claims → Claims → Bol
   signed f (Linarith.order Linarith.none (le zero a)) = (sign f a).0
   signed f (Linarith.order Linarith.none (lt zero a)) = (sign f a).0 && (sign f a).1
   signed f (Linarith.unequal Linarith.none a zero) = (sign f a).1
@@ -232,7 +232,7 @@ mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrd
       let rest = with_units f l in
       cond (sign f a).1 (Clearing.more rest (Clearing.unequal a zero)) rest
 
-  abbrev pub divided : Claims → Claims → Bool
+  abbrev pub divided : Claims → Claims → Bol
   divided f (Linarith.equal Linarith.none a b) =
       cleared (with_units f (below a (below b (below_all (plainly f) [])))) (Clearing.equal a b)
   divided f (Linarith.unequal Linarith.none a b) =
@@ -253,7 +253,7 @@ mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrd
   abbrev pub widened : Claims → Claims → Claims
   widened f g = with_inverses f (below_claims g (below_claims f []))
 
-  abbrev pub solved : Claims → Claims → Bool
+  abbrev pub solved : Claims → Claims → Bol
   solved f g =
       or_else (linear f g)
         λ _. or_else (signed f g) λ _. or_else (divided f g) λ _. nonlinear (widened f g) g
@@ -268,7 +268,7 @@ mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrd
     abbrev Plain : Clearing.Claims → Type ℓ
     Plain = Clearing.SaysAllBy ⦃md = plain⦄ (any_field_setting c) ρ σ
 
-    abbrev Signed : Bool × Bool → K → Type ℓ
+    abbrev Signed : Bol × Bol → K → Type ℓ
     Signed k x = (Holds k.0 → 𝟘 ≤ x) × (Holds k.1 → x ≢ 𝟘)
 
     of_linear : (f : Claims) (p : Order)
@@ -308,14 +308,14 @@ mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃c : Field K⦄ ⦃o : LinearOrd
           (record { out = h }) (ρ, σ, f, g, refl, refl) found (passes _ t)
 
     mod _ (f : Claims) (h : Says {0} f) where
-      of_asked : (a : Expr) (k : Bool × Bool) → Signed k (value a) → Signed (asked f a k) (value a)
+      of_asked : (a : Expr) (k : Bol × Bol) → Signed k (value a) → Signed (asked f a k) (value a)
       of_asked a k p = (λ t. of_or_else k.0 _ t p.0 (of_linear f (le zero a) h),
           λ t. of_or_else k.1 _ t p.1 λ u.
             of_or_else (cleared (plainly f) (Clearing.unequal a zero)) _ u
               (of_cleared (plainly f) (Clearing.unequal a zero) (of_plainly f h))
               λ v. ne_of_gt (of_linear f (lt zero a) h v))
 
-      sum_signed : (p q : Bool × Bool) {x y : K}
+      sum_signed : (p q : Bol × Bol) {x y : K}
           → Signed p x
           → Signed q y
           → Signed (p.0 && q.0, (p.0 && q.0) && (p.1 || q.1)) (x + y)

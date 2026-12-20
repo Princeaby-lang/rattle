@@ -3,18 +3,18 @@
 -- Authors: Leonardo de Moura
 -- Modified by Anthropic, 2026-12-13
 
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Data.List.Basic use List-has_append
-from mathlib.Core.Prelude use Array, BEq, Bool-decidable_eq, List-coded, if◌then◌else◌, ◌==◌
-use mathlib.Core.Prelude.Bool
+from mathlib.Core.Prelude use Array, BEq, Bol-decidable_eq, List-coded, if◌then◌else◌, ◌==◌
+use mathlib.Core.Prelude.Bol
 from mathlib.Core.SimpLemmas use ite-eq_left_of_eq-true, ite-eq_right_of_eq-false
 from mathlib.Prelude.Base use
-    Bool, Coded, List, U, false, fun_ext, in_refl, in_true, no_confusion_of_nat, out_eq, out_false,
+    Bol, Coded, List, U, false, fun_ext, in_refl, in_true, no_confusion_of_nat, out_eq, out_false,
     propext, refl, sym, true, ◌++◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌
 from std.List use [], ◌∷◌
 mod Array where
   pub from mathlib.Core.Data.Array.Basic.Array use to_list_append
-  pub from mathlib.Core.Data.Array.Bootstrap.Array use to_list-push, to_list_append-eq
+  pub from mathlib.Core.Data.Array.Botstrap.Array use to_list-push, to_list_append-eq
   pub from mathlib.Core.Prelude.Array use push
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use append_assoc
@@ -29,7 +29,7 @@ pub mod List where
   -- * `split_on_p_prepend (◌== 2) (1 ∷ 1 ∷ 2 ∷ 3 ∷ 2 ∷ 4 ∷ 4 ∷ []) (0 ∷ 5 ∷ []) ≡ (5 ∷ 0 ∷ 1 ∷ 1
   --   ∷ []) ∷ (3 ∷ []) ∷ (4 ∷ 4 ∷ []) ∷ []`
   unfoldable pub split_on_p_prepend {ℓ} :
-      {α : Type ℓ} (p : α → Bool) (l acc : List α) → List (List α)
+      {α : Type ℓ} (p : α → Bol) (l acc : List α) → List (List α)
   split_on_p_prepend p [] acc' = [ reverse acc' ]
   split_on_p_prepend p (a ∷ t) acc' =
       if p a ≡ᵖ true
@@ -41,14 +41,14 @@ pub mod List where
   -- Examples:
   -- * `split_on_p (◌== 2) (1 ∷ 1 ∷ 2 ∷ 3 ∷ 2 ∷ 4 ∷ 4 ∷ []) ≡ (1 ∷ 1 ∷ []) ∷ (3 ∷ []) ∷ (4 ∷ 4 ∷
   --   []) ∷ []`
-  unfoldable pub split_on_p {ℓ} : {α : Type ℓ} (p : α → Bool) (l : List α) → List (List α)
+  unfoldable pub split_on_p {ℓ} : {α : Type ℓ} (p : α → Bol) (l : List α) → List (List α)
   split_on_p p l = split_on_p_prepend p l []
 
-  unfoldable pub split_on_p-go {ℓ} : {α : Type ℓ} (p : α → Bool) (l acc : List α) → List (List α)
+  unfoldable pub split_on_p-go {ℓ} : {α : Type ℓ} (p : α → Bol) (l acc : List α) → List (List α)
   split_on_p-go p l acc = split_on_p_prepend p l acc
 
   unfoldable pub split_on_ptr-go {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) → List α → Array α → Array (List α) → List (List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) → List α → Array α → Array (List α) → List (List α)
   split_on_ptr-go p [] acc r = Array.to_list_append r [ acc.to_list ]
   split_on_ptr-go p (a' ∷ t) acc r =
       if p a' ≡ᵖ true
@@ -57,22 +57,22 @@ pub mod List where
 
   -- A version of `split_on_p`.
   unfoldable pub split_on_ptr {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α) → List (List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α) → List (List α)
   split_on_ptr p l = split_on_ptr-go p l (to_array []) (to_array [])
 
   pub split_on_p-eq-split_on_ptr {ℓ} :
       Path
-        ((α : U {ℓ}) → (α.carrier → Bool) → List α.carrier → List (List α.carrier))
+        ((α : U {ℓ}) → (α.carrier → Bol) → List α.carrier → List (List α.carrier))
         (λ _. split_on_p)
         λ α. split_on_ptr ⦃cα = α.coded⦄
-  unfolding Bool.ctor_idx split_on_p split_on_p_prepend split_on_ptr split_on_ptr-go reverse
+  unfolding Bol.ctor_idx split_on_p split_on_p_prepend split_on_ptr split_on_ptr-go reverse
       reverse_aux
   split_on_p-eq-split_on_ptr =
       fun_ext
         λ α. fun_ext λ P. fun_ext λ l. sym (aux ⦃cA = α.coded⦄ P l (to_array []) (to_array []))
     where
       aux :
-          {A : Type ℓ} ⦃cA : Coded A⦄ (P : A → Bool) (xs : List A) (acc : Array A)
+          {A : Type ℓ} ⦃cA : Coded A⦄ (P : A → Bol) (xs : List A) (acc : Array A)
           (r : Array (List A))
           → split_on_ptr-go P xs acc r ≡ r.to_list ++ split_on_p_prepend P xs (reverse acc.to_list)
       aux P [] acc r = rw (Array.to_list_append-eq, reverse-reverse) refl
@@ -102,14 +102,14 @@ pub mod List where
                               (split_on_ptr-go P xs (Array.push acc x) r)
                               (propext
                                 (λ e. absurd (out_false
-                                      (no_confusion_of_nat Bool.ctor_idx (out_eq e))),
+                                      (no_confusion_of_nat Bol.ctor_idx (out_eq e))),
                                   λ b. absurd (out_false b))),
                             ite-eq_right_of_eq-false
                               (reverse (reverse acc.to_list) ∷ split_on_p_prepend P xs [])
                               (split_on_p_prepend P xs (x ∷ reverse acc.to_list))
                               (propext
                                 (λ e. absurd (out_false
-                                      (no_confusion_of_nat Bool.ctor_idx (out_eq e))),
+                                      (no_confusion_of_nat Bol.ctor_idx (out_eq e))),
                                   λ b. absurd (out_false b))))
                           (aux P xs (Array.push acc x) r
                             ∙ rw (Array.to_list-push, reverse-append) refl)

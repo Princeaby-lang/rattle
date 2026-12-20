@@ -126,7 +126,7 @@ pub mod Types where
 mod Unit where
   pub from mathlib.Core.Prelude.Unit use unit
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Set
 
   pub mod Set where
@@ -159,15 +159,15 @@ pub mod HasCardinalLt where
                 λ a.
                   obtain₂ (Types.JointlySurjective-of_IsColimit hc (⟦ x ⟧ a))
                     λ j y hy. ∣ (j, in_ex y (in_eq hy)) ∣₁ in
-              let j : X → J.carrier = λ a. Classical.choose (in_exists (p a)) in
+              let j : X → J.carrier = λ a. Classical.chose (in_exists (p a)) in
               let q : (a : X)
                   → ∃ λ (y : (F.obj (j a)).carrier). El (⟦ (⇓ c.ι).app (j a) ⟧ y ≡ᵖ ⟦ x ⟧ a) =
-                λ a. dec (Classical.choose_spec (in_exists (p a))) in
+                λ a. dec (Classical.chose_spec (in_exists (p a))) in
               let g : (a : X) → (F.obj (j a)).carrier =
-                λ a. Classical.choose ⦃cα = (F.obj (j a)).coded⦄ (in_exists (q a)) in
+                λ a. Classical.chose ⦃cα = (F.obj (j a)).coded⦄ (in_exists (q a)) in
               let hg : (a : X) → ⟦ (⇓ c.ι).app (j a) ⟧ (g a) ≡ ⟦ x ⟧ a = λ a.
                 out_eq ⦃c = c.pt.coded⦄
-                  (Classical.choose_spec ⦃cα = (F.obj (j a)).coded⦄ (in_exists (q a))) in
+                  (Classical.chose_spec ⦃cα = (F.obj (j a)).coded⦄ (in_exists (q a))) in
               let m : (a : X) → j a ⟶⟨ i ⟩ IsCardinalFiltered.max i j hX =
                 IsCardinalFiltered.to_max i j hX in
               in_ex (IsCardinalFiltered.max i j hX) (
@@ -183,13 +183,13 @@ pub mod HasCardinalLt where
                   obtain₂
                     ((Types.FilteredColimit.IsColimit-eq_iff' hc (⟦ x ⟧ a) (⟦ y ⟧ a)).0 (tap h a))
                     λ k f hf. ∣ (k, in_ex f (in_eq hf)) ∣₁ in
-              let k : X → J.carrier = λ a. Classical.choose (in_exists (p a)) in
+              let k : X → J.carrier = λ a. Classical.chose (in_exists (p a)) in
               let q : (a : X)
                   → ∃ λ (f : i' ⟶⟨ i ⟩ k a). El (⟦ F $₁ f ⟧ (⟦ x ⟧ a) ≡ᵖ ⟦ F $₁ f ⟧ (⟦ y ⟧ a)) =
-                λ a. dec (Classical.choose_spec (in_exists (p a))) in
-              let f : (a : X) → i' ⟶⟨ i ⟩ k a = λ a. Classical.choose (in_exists (q a)) in
+                λ a. dec (Classical.chose_spec (in_exists (p a))) in
+              let f : (a : X) → i' ⟶⟨ i ⟩ k a = λ a. Classical.chose (in_exists (q a)) in
               let hk : (a : X) → ⟦ F $₁ f a ⟧ (⟦ x ⟧ a) ≡ ⟦ F $₁ f a ⟧ (⟦ y ⟧ a) =
-                λ a. out_eq ⦃c = (F.obj (k a)).coded⦄ (Classical.choose_spec (in_exists (q a))) in
+                λ a. out_eq ⦃c = (F.obj (k a)).coded⦄ (Classical.chose_spec (in_exists (q a))) in
               let φ : X → i' ⟶⟨ i ⟩ IsCardinalFiltered.max i k hX =
                 λ a. f a ≫ IsCardinalFiltered.to_max i k hX a in
               let b : (a : X) → k a ⟶⟨ i ⟩ IsCardinalFiltered.coeq φ hX =
@@ -221,7 +221,7 @@ pub mod HasCardinalLt where
   -- Given `X : Type ℓ` and `κ : Cardinal {ℓ}`, this is the preordered type of subsets of `X` of
   -- cardinality `< κ`.
   abbrev pub Set {ℓ} : (X : Type ℓ) ⦃cX : Coded X⦄ (κ : Cardinal {ℓ}) → Type ℓ
-  Set X κ = Subtype λ (A : Root.Set X). HasCardinalLtᵖ (↥ A) κ
+  Set X κ = Subtype λ (A : Rot.Set X). HasCardinalLtᵖ (↥ A) κ
 
   pub mod Set where
     abbrev pub coded {ℓ} : {X : Type ℓ} ⦃cX : Coded X⦄ {κ : Cardinal {ℓ}} → Coded (Set X κ)
@@ -266,7 +266,7 @@ pub mod HasCardinalLt where
       -- The functor `Set X κ ⥤ Type ℓ` which sends a subset of `X`
       -- of cardinality `κ` to the corresponding subtype.
       abbrev pub functor : ⌜ Set X κ ⌝ₛ ⥤ ⌜ U {ℓ} ⌝
-      functor = Monotone.functor functor-val-Monotone ⋙ Root.Set.functor_to_types
+      functor = Monotone.functor functor-val-Monotone ⋙ Rot.Set.functor_to_types
 
       -- The cocone for `functor X κ : Set X κ ⥤ Type ℓ` with point `X`.
       abbrev pub cocone : Cocone functor
@@ -311,7 +311,7 @@ pub mod HasCardinalLt where
         Types.FilteredColimit.is_colimit_of' (functor X κ) (cocone X κ)
           (λ x.
             in_ex (｛ x ｝ˢ, of_Finite (↥ ｛ x ｝ˢ) κ hκ)
-              (in_ex (x, simp Root.Set.mem-singleton_iff) in_refl))
+              (in_ex (x, simp Rot.Set.mem-singleton_iff) in_refl))
           λ A (x', hx) (y', hy) a.
             let e : x' ≡ y' = a in
             subst
@@ -328,7 +328,7 @@ pub mod HasCardinalLt where
           (x : ↥ (
             (Monotone.functor {f = λ s. s.0}
                 unfold ◌≤ᵖ◌ in
-                  Monotone.fold λ _ _ a. Root.Set.Subset.fold (Root.Set.Subset.unfold a)).obj
+                  Monotone.fold λ _ _ a. Rot.Set.Subset.fold (Rot.Set.Subset.unfold a)).obj
               X₂))
           → (⟦ functor X₁ κ $₁ f ⟧ x).0 ≡ x.0
       unfolding DFunLike.coe

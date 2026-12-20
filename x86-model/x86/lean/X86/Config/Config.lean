@@ -40,15 +40,15 @@ structure CpuModel where
   manual gives a bound, an answer outside it is replaced by the exact result. -/
   result : ChipResult → (width : Nat) → (inputs : List Nat) → Bits width
   /-- Numbers that name no model-specific register here, whatever the platform stores. -/
-  lacksMsr : Bits 32 → Bool
+  lacksMsr : Bits 32 → Bol
   /-- The features that work. CPUID may list fewer, as when a hypervisor hides some. -/
-  features : Feature → Bool
+  features : Feature → Bol
   vmx : VmxSupport
 
-def CpuModel.reports (c : CpuModel) (f : Feature) : Bool :=
+def CpuModel.reports (c : CpuModel) (f : Feature) : Bol :=
   ((c.cpuid f.leaf f.subleaf).get f.reg).bit f.bit
 
-def CpuModel.has (c : CpuModel) (f : Feature) : Bool := c.features f
+def CpuModel.has (c : CpuModel) (f : Feature) : Bol := c.features f
 
 /-- The processor with just the features it reports. Switches for the others may be refused. -/
 def CpuModel.asReported (c : CpuModel) : CpuModel := { c with features := c.reports }
@@ -68,7 +68,7 @@ def CpuModel.avx10Version (c : CpuModel) : Nat :=
   if c.has .avx10 then max ((c.cpuid 0x24 0).ebx.field 0 8) (if c.has .avx10v2 then 2 else 0) else 0
 
 /-- AVX10 after version 2, whose encodings are not known. -/
-def CpuModel.hasLaterAvx10 (c : CpuModel) : Bool := 2 <ᵇ c.avx10Version
+def CpuModel.hasLaterAvx10 (c : CpuModel) : Bol := 2 <ᵇ c.avx10Version
 
 /-- The address other processors send interrupts to. If the topology leaf counts no processors,
 leaf 1 gives it in 8 bits. SDM 3A 13.12.8, APM 3 E.3.2. -/
@@ -93,7 +93,7 @@ def CpuModel.signExtend (c : CpuModel) (la : Bits 64) : Bits 64 :=
   Bits.sext 64 (la.slice 0 c.linearBits)
 
 /-- The address fits the widest paging mode. SDM 3A 4.5, APM 2 1.1.3. -/
-def CpuModel.canonical (c : CpuModel) (la : Bits 64) : Bool := canonicalAt c.linearBits la
+def CpuModel.canonical (c : CpuModel) (la : Bits 64) : Bol := canonicalAt c.linearBits la
 
 /-- The core of each of `n` logical processors, and the socket of each core, numbered
 system-wide. It decides who shares a register, whatever CPUID tells a virtual machine. -/
@@ -117,10 +117,10 @@ structure Config (n : Nat) where
   ROM, the APIC's page, ranges kept for enclaves, trust domains or system management mode,
   addresses whose key ID is not zero, and memory written through them. Pages that software maps
   with another type at any time may be left out, for the whole run. -/
-  ramPage : Nat → Bool
+  ramPage : Nat → Bol
   /-- In a valid configuration it admits whatever any processor may do. -/
   profile : Profile
 
-def Config.isRam {n : Nat} (cfg : Config n) (a : PAddr) : Bool := cfg.ramPage (a / pageBytes)
+def Config.isRam {n : Nat} (cfg : Config n) (a : PAddr) : Bol := cfg.ramPage (a / pageBytes)
 
 end X86

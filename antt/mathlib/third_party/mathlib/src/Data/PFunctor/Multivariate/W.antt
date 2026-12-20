@@ -18,14 +18,14 @@
 --
 -- * `wp`: polynomial functor
 -- * `W`: data type inductively defined by a triple:
---      shape of the root, data in the root and children of the root
+--      shape of the rot, data in the rot and children of the rot
 -- * `W`: least fixed point of a polynomial functor
 --
 -- Specifically, we define the polynomial functor `wp` as:
 --
 -- * A := a tree-like structure without information in the nodes
 -- * B := given the tree-like structure `t`, `B t` is a valid path (specified inductively) from the
---   root of `t` to any given node.
+--   rot of `t` to any given node.
 --
 -- As a result `wp α` is made of a dataless tree and a function from
 -- its valid paths to values of `α`
@@ -64,10 +64,10 @@ mod Sigma where
   pub from mathlib.Data.Sigma.Basic.Sigma use mk-inj_iff
 
 pub mod MvPFunctor where
-  -- A path from the root of a tree to one of its node
+  -- A path from the rot of a tree to one of its node
   pub data WPath {ℓ} {n : ℕ} (P : MvPFunctor {ℓ} (n + 1))
       : PFunctor.W (last {n = n} P) → Fin2 n → Type ℓ where
-    root :
+    rot :
         (a : P.A.carrier) (f : ((last {n = n} P).B a).carrier → PFunctor.W (last {n = n} P))
         (i : Fin2 n)
         → ((drop {n = n} P).B a i).carrier
@@ -81,7 +81,7 @@ pub mod MvPFunctor where
   pub mod WPath where
     mod _ {ℓ} {n : ℕ} {P : MvPFunctor {ℓ} (n + 1)} where
       abbrev pub code : (a : PFunctor.W (last P)) (a' : Fin2 n) → WPath P a a' → V⁰ {ℓ}
-      code _ _ (WPath.root a f i c) = ind_tag 0 (
+      code _ _ (WPath.rot a f i c) = ind_tag 0 (
           ind_field {ℓ, ℓ}
             ((a : P.A.carrier) × ((((last {n = n} P).B a).carrier → PFunctor.W (last {n = n} P))
                 × ((i : Fin2 n) × ((drop {n = n} P).B a i).carrier)))
@@ -114,7 +114,7 @@ pub mod MvPFunctor where
               ((w : PFunctor.W (last P) × Fin2 n) × WPath P w.0 w.1)
               ((a, a'), x)
               ((a'', a₃), x')
-      code_inj _ _ (WPath.root a f i c) _ _ (WPath.root a' f' j c') p =
+      code_inj _ _ (WPath.rot a f i c) _ _ (WPath.rot a' f' j c') p =
           let p' = untag p in
           J {ℓ, ℓ}
             ((a : P.A.carrier) × ((((last {n = n} P).B a).carrier → PFunctor.W (last {n = n} P))
@@ -122,8 +122,8 @@ pub mod MvPFunctor where
             (a, (f, (i, c)))
             (λ w _.
               Id {ℓ} ((w : PFunctor.W (last {n = n} P) × Fin2 n) × WPath P w.0 w.1)
-                ((WType.mk a f, i), WPath.root a f i c)
-                ((WType.mk w.0 w.1.0, w.1.1.0), WPath.root w.0 w.1.0 w.1.1.0 w.1.1.1))
+                ((WType.mk a f, i), WPath.rot a f i c)
+                ((WType.mk w.0 w.1.0, w.1.1.0), WPath.rot w.0 w.1.0 w.1.1.0 w.1.1.1))
             Id.refl (a', (f', (j, c'))) (leaf_inj p')
       code_inj _ _ (WPath.child a f i j c) _ _ (WPath.child a' f' k j' c') p =
           let p' = untag p in
@@ -197,7 +197,7 @@ pub mod MvPFunctor where
               as (λ x.
                 Inhabited ((drop P).B (PFunctor.W.head {P = last P} x) i).carrier → WPath P x i) [
                   | WType.mk a f ↦
-                      λ I. WPath.root a f i (default ⦃i = Inhabited.via_head {a₂ = P} I⦄)
+                      λ I. WPath.rot a f i (default ⦃i = Inhabited.via_head {a₂ = P} I⦄)
                 ])
             I;
     }
@@ -210,7 +210,7 @@ pub mod MvPFunctor where
         (motive : (i : Fin2 n) → WPath P (WType.mk a f) i → Type κ)
         ⦃c_motive : (i : Fin2 n) (x : WPath P (WType.mk a f) i) → Coded (motive i x)⦄ (i : Fin2 n)
         (x : WPath P (WType.mk a f) i)
-        (h₁ : (i : Fin2 n) (c : ((drop P).B a i).carrier) → motive i (WPath.root a f i c))
+        (h₁ : (i : Fin2 n) (c : ((drop P).B a i).carrier) → motive i (WPath.rot a f i c))
         (h₂ : (i : Fin2 n) (j : ((last P).B a).carrier) (c : WPath P (f j) i)
           → motive i (WPath.child a f i j c))
         → motive i x
@@ -222,7 +222,7 @@ pub mod MvPFunctor where
                     ⟨◌⟩
                       ((x'' : (i : Fin2 n) → WPath P (WType.mk a f) i → U)
                         → ((i : Fin2 n) (c : ((drop P).B a i).carrier)
-                            → (x'' i (WPath.root a f i c)).carrier)
+                            → (x'' i (WPath.rot a f i c)).carrier)
                         → ((i : Fin2 n) (j : ((last P).B a).carrier) (c : WPath P (f j) i)
                             → (x'' i (WPath.child a f i j c)).carrier)
                         → (x'' a'' x).carrier)
@@ -232,7 +232,7 @@ pub mod MvPFunctor where
                             ⦃a = Π_coded
                               ⦃b = λ i.
                                 Π_coded ⦃a = ((drop P).B a i).coded⦄
-                                  ⦃b = λ c. (x'' i (WPath.root a f i c)).coded⦄⦄⦄
+                                  ⦃b = λ c. (x'' i (WPath.rot a f i c)).coded⦄⦄⦄
                             ⦃b = λ _.
                               Π_coded
                                 ⦃a = Π_coded
@@ -243,7 +243,7 @@ pub mod MvPFunctor where
                                 ⦃b = λ _. (x'' a'' x).coded⦄⦄⦄⦄
               ])
                 t).carrier) [
-                  | WPath.root _ _ i c ↦ λ _ x _. x i c
+                  | WPath.rot _ _ i c ↦ λ _ x _. x i c
                   | WPath.child _ _ i j c ↦ λ _ _ x. x i j c
                 ])
           (λ i x. ⟨ motive i x ⟩) h₁ h₂
@@ -261,7 +261,7 @@ pub mod MvPFunctor where
       -- Specialized destructor on `WPath`
       unfoldable pub w_path_dest_left : (h : TypeVec.Arrow (λ a'. ⟨ WPath P (WType.mk a f) a' ⟩) α)
           → TypeVec.Arrow ((drop P).B a) α
-      w_path_dest_left h i c = h i (WPath.root a f i c)
+      w_path_dest_left h i c = h i (WPath.rot a f i c)
 
       -- Specialized destructor on `WPath`
       unfoldable pub w_path_dest_right :
@@ -294,7 +294,7 @@ pub mod MvPFunctor where
         c : (i : Fin2 n) (x : WPath P (WType.mk a f) i)
             → w_path_cases_on {α = α} (w_path_dest_left {α = α} h) (w_path_dest_right {α = α} h) i x
               ≡ h i x
-        c i (WPath.root _ _ _ y) =
+        c i (WPath.rot _ _ _ y) =
             ap (λ k. k i y)
               (w_path_dest_left-w_path_cases_on (w_path_dest_left {α = α} h)
                 (w_path_dest_right {α = α} h))

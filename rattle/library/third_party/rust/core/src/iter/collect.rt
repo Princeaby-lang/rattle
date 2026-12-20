@@ -9,7 +9,7 @@ use crate::iter::until::{UntilError, UntilNone};
 #[default_in_dyn]
 pub trait FromIterator<A> {
     ghost start_gives: { Option Self → Type 0 } = { λ _. ⊤ };
-    ghost collect_one_gives: { Self → A → Bool → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
+    ghost collect_one_gives: { Self → A → Bol → (after : Self) → Type 0 } = { λ _ _ _ _. ⊤ };
 
     fn from_iter<I>(items: I) -> Self
     where
@@ -26,7 +26,7 @@ pub trait FromIterator<A> {
     /// With the first item, `_more` is the least that the iterator's hint then gives. With the others it is 0.
     /// Returns whether it wants more.
     #[partial]
-    fn collect_one(collected: &mut Self, item: A, _more: usize) -> bool
+    fn collect_one(collected: &mut Self, item: A, _more: usize) -> bol
         ensures { collect_one_gives collected.old item result collected.new }
     {
         abort()
@@ -60,7 +60,7 @@ pub trait Extend<A: Drop> {
     }
 
     /// A hint that this many items follow.
-    fn make_room(collection: &mut Self, _more: usize)
+    fn make_rom(collection: &mut Self, _more: usize)
         ensures { collection.new ≡ collection.old }
     {}
 }
@@ -92,7 +92,7 @@ impl<A: Drop, C: FromIterator<A> + Drop> FromIterator<Option<A>> for Option<C> {
     }
 
     #[inline]
-    fn collect_one(collected: &mut Option<C>, item: Option<A>, _more: usize) -> bool
+    fn collect_one(collected: &mut Option<C>, item: Option<A>, _more: usize) -> bol
         total_if {
             ((c : _) (x : _) (n : _) → C-FromIterator.collect_one-total_if this-call c x n)
             × ((x : _) → A-Drop.drop-total_if this-call x)
@@ -142,7 +142,7 @@ impl<A: Drop, E: Drop, C: FromIterator<A> + Drop> FromIterator<Result<A, E>> for
     }
 
     #[inline]
-    fn collect_one(collected: &mut Result<C, E>, item: Result<A, E>, _more: usize) -> bool
+    fn collect_one(collected: &mut Result<C, E>, item: Result<A, E>, _more: usize) -> bol
         total_if {
             ((c : _) (x : _) (n : _) → C-FromIterator.collect_one-total_if this-call c x n)
             × ((x : _) → A-Drop.drop-total_if this-call x)
@@ -186,7 +186,7 @@ impl FromIterator<()> for () {
         Some(())
     }
 
-    fn collect_one(_collected: &mut (), _item: (), _more: usize) -> bool {
+    fn collect_one(_collected: &mut (), _item: (), _more: usize) -> bol {
         true
     }
 }
@@ -203,7 +203,7 @@ impl Extend<()> for () {
 
     fn extend_one(_collection: &mut (), _item: ()) {}
 
-    fn make_room(_collection: &mut (), _more: usize) {}
+    fn make_rom(_collection: &mut (), _more: usize) {}
 }
 
 /// Each collection gets its half of every pair.
@@ -238,18 +238,18 @@ impl<A: Drop, B: Drop, L: Extend<A>, R: Extend<B>> Extend<(A, B)> for (L, R) {
     }
 
     #[inline]
-    fn make_room(collection: &mut (L, R), more: usize)
+    fn make_rom(collection: &mut (L, R), more: usize)
         total_if {
-            ((c : _) (n : _) → L-Extend.make_room-total_if this-call c n)
-            × ((c : _) (n : _) → R-Extend.make_room-total_if this-call c n)
+            ((c : _) (n : _) → L-Extend.make_rom-total_if this-call c n)
+            × ((c : _) (n : _) → R-Extend.make_rom-total_if this-call c n)
         }
         panics_only_if {
-            ((c : _) × (n : _) × L-Extend.make_room-allows this-call c n panic)
-            ⊎ ((c : _) × (n : _) × R-Extend.make_room-allows this-call c n panic)
+            ((c : _) × (n : _) × L-Extend.make_rom-allows this-call c n panic)
+            ⊎ ((c : _) × (n : _) × R-Extend.make_rom-allows this-call c n panic)
         }
     {
-        L::make_room(&mut collection.0, more);
-        R::make_room(&mut collection.1, more);
+        L::make_rom(&mut collection.0, more);
+        R::make_rom(&mut collection.1, more);
     }
 }
 
@@ -287,22 +287,22 @@ impl<A: Drop, B: Drop, L: Default + Extend<A>, R: Default + Extend<B>> FromItera
     }
 
     #[inline]
-    fn collect_one(collected: &mut (L, R), item: (A, B), more: usize) -> bool
+    fn collect_one(collected: &mut (L, R), item: (A, B), more: usize) -> bol
         total_if {
-            ((c : _) (n : _) → L-Extend.make_room-total_if this-call c n)
-            × ((c : _) (n : _) → R-Extend.make_room-total_if this-call c n)
+            ((c : _) (n : _) → L-Extend.make_rom-total_if this-call c n)
+            × ((c : _) (n : _) → R-Extend.make_rom-total_if this-call c n)
             × ((c : _) (x : _) → L-Extend.extend_one-total_if this-call c x)
             × ((c : _) (x : _) → R-Extend.extend_one-total_if this-call c x)
         }
         panics_only_if {
-            ((c : _) × (n : _) × L-Extend.make_room-allows this-call c n panic)
-            ⊎ ((c : _) × (n : _) × R-Extend.make_room-allows this-call c n panic)
+            ((c : _) × (n : _) × L-Extend.make_rom-allows this-call c n panic)
+            ⊎ ((c : _) × (n : _) × R-Extend.make_rom-allows this-call c n panic)
             ⊎ ((c : _) × (x : _) × L-Extend.extend_one-allows this-call c x panic)
             ⊎ ((c : _) × (x : _) × R-Extend.extend_one-allows this-call c x panic)
         }
     {
         if more != 0 {
-            Extend::<(A, B)>::make_room(collected, more.saturating_add(1));
+            Extend::<(A, B)>::make_rom(collected, more.saturating_add(1));
         }
         Extend::extend_one(collected, item);
         true
@@ -315,7 +315,7 @@ pub(crate) fn partition<A: Drop, I, B, P>(mut items: I, mut predicate: P) -> (B,
 where
     I: Iterator<Item = A> + Drop,
     B: Default + Extend<A>,
-    P: FnMut(&A) -> bool + Unconditional + Drop,
+    P: FnMut(&A) -> bol + Unconditional + Drop,
     ensures {
         specs.accumulate.Partitions (specs.iter.AtRef P-FnMut.post) B-Extend.extend_one_gives
             I-Iterator.next_gives B-Default.is_default items predicate result

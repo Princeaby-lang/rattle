@@ -22,23 +22,23 @@ from Rattle.versions_theory.specs.Lemmas.Facts use
     After, Covers, Holds-taken, Holds-update, OfRegisters, Outlasts, Spares
 from Rattle.versions_theory.specs.Lemmas.Rules use Renews
 from Rattle.versions_theory.specs.Versioned use Fact, tested
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb, true_of_Passes
-from native.Bool use ltb
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb, true_of_Passes
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_or, length, set
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- the facts that are picked
-pub picked-parts : (plan : Plan) (run : Run) (p : ℕ → Bool) (k : ℕ) (x : Fact)
+pub picked-parts : (plan : Plan) (run : Run) (p : ℕ → Bol) (k : ℕ) (x : Fact)
     → picked plan run p k ≡ some x
     → (k < run.len) × (p k ≡ true) × (fact_at plan (run.first + k) ≡ some x)
 picked-parts plan run p k x e = by (ltb k run.len) (p k) refl refl
   where
-    by : (a b : Bool)
+    by : (a b : Bol)
         → ltb k run.len ≡ a
         → p k ≡ b
         → (k < run.len) × (p k ≡ true) × (fact_at plan (run.first + k) ≡ some x)
@@ -46,13 +46,13 @@ picked-parts plan run p k x e = by (ltb k run.len) (p k) refl refl
     by true false u v = absurd (none-ne-some x (rw (u, v) at e))
     by false b u v = absurd (none-ne-some x (rw u at e))
 
-pub picked-of : (plan : Plan) (run : Run) (p : ℕ → Bool) (k : ℕ)
+pub picked-of : (plan : Plan) (run : Run) (p : ℕ → Bol) (k : ℕ)
     → k < run.len
     → p k ≡ true
     → picked plan run p k ≡ fact_at plan (run.first + k)
 picked-of plan run p k low is = rw (true_of_Passes _ (Passes-ltb k run.len low), is) refl
 
-pub picked-fewer : (plan : Plan) (run : Run) (p q : ℕ → Bool)
+pub picked-fewer : (plan : Plan) (run : Run) (p q : ℕ → Bol)
     → ((k : ℕ) → k < run.len → q k ≡ true → p k ≡ true)
     → Covers (picked plan run p) (picked plan run q)
 picked-fewer plan run p q h k x e =
@@ -60,10 +60,10 @@ picked-fewer plan run p q h k x e =
     picked-of plan run p k low (h k low is) ∙ fact
 
 -- P holds of each place below n that is on
-abbrev pub Filled : List Bool → ℕ → (ℕ → Type 0) → Type 0
+abbrev pub Filled : List Bol → ℕ → (ℕ → Type 0) → Type 0
 Filled on n P = (j : ℕ) → j < n → is_on on j ≡ true → P j
 
-pub Filled-more : (on : List Bool) (n : ℕ) (P : ℕ → Type 0) (v : Bool)
+pub Filled-more : (on : List Bol) (n : ℕ) (P : ℕ → Type 0) (v : Bol)
     → n < length on
     → Filled on n P
     → (v ≡ true → P n)
@@ -73,7 +73,7 @@ Filled-more on n P v low h new j l e = elim (dec_lt j n) [
   | no same ↦ let is : j ≡ n = omega in rw is (new (sym (get_set_at on n v false low) ∙ rw is at e))
 ]
 
-pub After-of : (plan : Plan) (a : Alive) (i : Inst) (on : List Bool) (n : ℕ)
+pub After-of : (plan : Plan) (a : Alive) (i : Inst) (on : List Bol) (n : ℕ)
     → a.set.len ≤ n
     → Filled on n (λ j. Lasts plan a j i)
     → After (living plan a) i (picked plan a.set (is_on on))
@@ -94,7 +94,7 @@ of_registers (Told.Held w at by) x never e = absurd (true≢false never)
 of_registers (Told.Apart at len from span) x _ e = rw (← some-injective _ x e) tt
 of_registers (Told.Tested t out) x _ e = rw (← some-injective _ x e) tt
 of_registers (Told.Most of top) x _ e = rw (← some-injective _ x e) tt
-of_registers (Told.Room of s) x _ e = rw (← some-injective _ x e) tt
+of_registers (Told.Rom of s) x _ e = rw (← some-injective _ x e) tt
 of_registers (Told.Flip d of s) x _ e = rw (← some-injective _ x e) tt
 of_registers (Told.Above d of) x _ e = rw (← some-injective _ x e) tt
 of_registers (Told.Same one other) x _ e = rw (← some-injective _ x e) tt
@@ -128,7 +128,7 @@ outlasting (Told.Held w at by) x other e = absurd (other w at by refl)
 outlasting (Told.Apart at len from span) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Tested t out) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Most of top) x other e = rw (← some-injective _ x e) tt
-outlasting (Told.Room of s) x other e = rw (← some-injective _ x e) tt
+outlasting (Told.Rom of s) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Flip d of s) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Above d of) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Same a b) x other e = rw (← some-injective _ x e) tt
@@ -136,7 +136,7 @@ outlasting (Told.Is of n) x other e = rw (← some-injective _ x e) tt
 outlasting (Told.Ahead d of s by) x other e = rw (← some-injective _ x e) tt
 
 pub Renews-of :
-    (plan : Plan) (a : Alive) (w : Width) (at : Addr) (by : Reg) (on : List Bool) (n : ℕ)
+    (plan : Plan) (a : Alive) (w : Width) (at : Addr) (by : Reg) (on : List Bol) (n : ℕ)
     → a.set.len ≤ n
     → Filled on n (Anew plan a w at by)
     → Renews (living plan a) w at by (picked plan a.set (is_on on))
@@ -178,7 +178,7 @@ Meet-turned a r s k base index one area ρ =
 pub reg_is : (a b : Reg) → a.id ≡ b.id → a ≡ b
 reg_is a b e = ap (λ (n : ℕ). let r : Reg = record { id = n } in r) e
 
-pub Informed-of : (plan : Plan) (a : Alive) (t : Test) (out : Bool) (on : List Bool) (n : ℕ)
+pub Informed-of : (plan : Plan) (a : Alive) (t : Test) (out : Bol) (on : List Bol) (n : ℕ)
     → a.set.len ≤ n
     → Filled on n (Learned plan a t out)
     → (k : ℕ) (x : Fact) → picked plan a.set (is_on on) k ≡ some x

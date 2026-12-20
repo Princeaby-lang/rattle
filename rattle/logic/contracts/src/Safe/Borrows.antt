@@ -40,11 +40,11 @@ from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc', comm, drop_emp, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Plain, begin, by, entailed, finish, framed, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use
     end_atom, field_parts, lend_mut, models_by, mut_again, mut_back, mut_drop, mut_fields,
@@ -57,8 +57,8 @@ from RattleTypes.Formula {𝓁} use ffollows
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, ghost, within
 from RattleTypes.Rules.Loans {𝓁} use already, make_promise
 from RattleTypes.Tracking {𝓁} use pairwise, tracks_follow
-from native.Bool use ltb
-from std.Bool use Bool, true
+from native.Bol use ltb
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -120,7 +120,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → Derivation X τ O Δ g
     by_some ins outs Q e =
         by_choice ins outs (λ _. τ) Q
-          (entailed (mono e itself ⨾ for_each_beside _ _ λ x. choosing _ x itself))
+          (entailed (mono e itself ⨾ for_each_beside _ _ λ x. chosing _ x itself))
 
   by_entailment :
       {X : Typing} {τ : Token} {O : List Opened} {Δ Θ : Rows} {g : Assigned × Position}
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         by_choice ins outs (λ _. τ)
           (λ γ. fown (Mut κ T) (mut γ x) (ptr p) ⋆ flender 0 κ (freferent T γ p))
           (beside (alive τ) (lend_mut emp x p κ T)
-            ▸ entailed (for_each_beside _ _ λ γ. choosing _ γ itself))
+            ▸ entailed (for_each_beside _ _ λ γ. chosing _ γ itself))
 
     -- `&place`
     pub borrowing : {m : Model} {p : Pointer} (T : Name) (κ : Lifetime)
@@ -226,7 +226,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (λ ε. fown (Mut α T) (mut ε x) v ⋆ ffollows γ [ ε ] only_part ⋆ fsuspended α κ T γ v)
           (reborrow _ _ _ _ _ _ shorter live
             ▸ entailed (
-                for_each λ ε. choosing _ ε (
+                for_each λ ε. chosing _ ε (
                   mono itself (mono itself (mono (as_row α κ T γ v) itself) ⨾ assoc' _ _ _)
                   ⨾ assoc' _ _ _)))
 
@@ -277,7 +277,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
     -- `let Variant(a, b, ..) = r`, for a `&mut`
     pub splitting_mut :
-        {c : Concrete} {hides : Bool} {variants : Name} {κ : Lifetime} {γ : ℕ} {x : Model}
+        {c : Concrete} {hides : Bol} {variants : Name} {κ : Lifetime} {γ : ℕ} {x : Model}
         {v : Value} (α : Lifetime)
         → Supplies Δ (fown (Mut κ (DataOf c variants)) (mut γ x) v) Θ
         → HasVariants c hides (variant_concretes variants)
@@ -294,7 +294,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         by_choice ins outs (λ _. τ) (fsplit α κ c variants γ x v)
           (mut_fields emp τ γ x v (DataOf c variants) declared shorter live
             ▸ entailed (
-                for_each λ names. choosing _ names (
+                for_each λ names. chosing _ names (
                   field_muts_give α _ (alive τ)
                     (ffollows γ (part_names (field_parts fields names address))
                         (λ xs. pair (number k) (models_by fields (model_at xs)))
@@ -302,7 +302,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                     (mono itself (mono (as_row α κ (DataOf c variants) γ v) itself) ⨾ assoc' _ _ _)
                     fields names (right_of x) address)))
 
-    pub into_fields : {c : Concrete} {hides : Bool} {variants : Name} {m : Model} {p : Pointer}
+    pub into_fields : {c : Concrete} {hides : Bol} {variants : Name} {m : Model} {p : Pointer}
         → Supplies Δ (fplace (DataOf c variants) m p) Θ
         → HasVariants c hides (variant_concretes variants)
         → (outs : List String)
@@ -318,10 +318,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 (right_of m) λ i. field_pointer c k i p))
 
     -- The equation is `refl`.
-    pub from_fields : {hides : Bool} (T : Name) (k : ℕ) (models : List Model) (p : Pointer)
+    pub from_fields : {hides : Bol} (T : Name) (k : ℕ) (models : List Model) (p : Pointer)
         → Supplies Δ (fdata_places (concrete_of T) (variants_named T) (variant k models) p) Θ
         → HasVariants (concrete_of T) hides (variant_concretes (variants_named T))
-        → ◌≡◌ {A = Bool × Model}
+        → ◌≡◌ {A = Bol × Model}
             (ltb k (name_count (variants_named T)),
               trimmed (name_at (variants_named T) k) (listed models))
             (true, listed models)
@@ -343,7 +343,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     -- A struct or an enum that has just been constructed. The equation is `refl`.
     pub building : (T : Name) (k : ℕ) (models : List Model) (values : List Value)
         → Supplies Δ (ffields (name_at (variants_named T) k) (listed models) (to_values values)) Θ
-        → ◌≡◌ {A = Bool × Values × Model}
+        → ◌≡◌ {A = Bol × Values × Model}
             (ltb k (name_count (variants_named T)),
               spread (name_at (variants_named T) k) (to_values values),
               trimmed (name_at (variants_named T) k) (listed models))
@@ -401,7 +401,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (for_each λ v.
             mono itself (represented_out _ _ _ it)
             ⨾ comm _ _
-            ⨾ for_each_beside _ _ λ z. choosing _ z (choosing _ v (comm _ _)))
+            ⨾ for_each_beside _ _ λ z. chosing _ z (chosing _ v (comm _ _)))
 
     pub hiding_place :
         {id : ℕ} {f : Name → Name} {Stands : Name → Model → Model → Type 0} {a : Name} {r : Model}
@@ -415,7 +415,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             (Derivation X τ O Δ g)
     hiding_place {id} {f} {a} {r} {p} it ins m stands out =
         by_entailment ins [ out ] (fplace (item (concrete_of (f a)) id a) m p)
-          (for_each λ v. choosing _ v (mono itself (represented_in {m = m} {r = r} v it stands)))
+          (for_each λ v. chosing _ v (mono itself (represented_in {m = m} {r = r} v it stands)))
 
     -- ---- After a lifetime has ended. `outs` name what comes back, and the dead lifetime again.
 
@@ -452,7 +452,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     pub beginning : {τ : Token} → ((a : ℕ) → Derivation X (within a τ) O Δ g) → Derivation X τ O Δ g
     beginning {τ} =
         by_choice no_rows [] (λ a. within a τ) (λ _. ftrue)
-          (entailed drop_emp ▸ begin_lifetime emp τ ▸ entailed (for_each λ a. choosing _ a add_emp))
+          (entailed drop_emp ▸ begin_lifetime emp τ ▸ entailed (for_each λ a. chosing _ a add_emp))
 
     pub ending : (a : ℕ) (κ : Lifetime) (τ : Token) (out : String)
         → Plain (Derivation X τ O ((out, fdead (a ∷ κ)) ∷ Δ) g) (Derivation X (within a τ) O Δ g)
@@ -462,7 +462,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             (entailed drop_emp ▸ end_atom a κ τ ▸ entailed (comm _ _ ⨾ give tt)) λ _. next;
     }
 
-    -- On a branch that returns a reborrow, its lifetime doesn't end, and it is good for all of κ.
+    -- On a branch that returns a reborrow, its lifetime doesn't end, and it is god for all of κ.
     pub prolonging :
         {Θ : Rows} {T : Name} {m : Model} {v : Value} (a : ℕ) (κ : Lifetime) (τ : Token)
         → Supplies Δ (fown (Mut (a ∷ κ) T) m v) Θ

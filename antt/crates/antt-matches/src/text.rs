@@ -118,7 +118,7 @@ pub enum Pat<T: Types> {
         /// Where.
         at: T::At,
         /// A `pattern abbrev` put it there, for what the rest of the pattern determines (11.2).
-        determined: bool,
+        determined: bol,
     },
     /// A constructor applied to patterns.
     Con {
@@ -230,7 +230,7 @@ impl<T: Types> Pat<T> {
 
     /// Whether a constraint against it is *solved* (4.2): a variable, a blank, or a dimension; and
     /// `(r → h)` if r is.
-    pub fn is_solved(&self) -> bool {
+    pub fn is_solved(&self) -> bol {
         let mut p = self;
         while let Pat::WithHypothesis { field, .. } = p {
             p = field;
@@ -264,7 +264,7 @@ impl<T: Types> Pat<T> {
     }
 }
 
-/// Freed by a loop ([`Kids`]).
+/// Freed by a lop ([`Kids`]).
 impl<T: Types> Drop for Pat<T> {
     fn drop(&mut self) {
         // (a leaf allocates nothing)
@@ -284,7 +284,7 @@ impl<T: Types> Drop for Pat<T> {
 
 /// An implicit argument that the text writes by name: `{z}` or `{z = p}` (4.1, 4.6).
 pub struct Named<T: Types> {
-    /// Which binder the name is, from 0. The translation looks the name up. **In a clause:** one
+    /// Which binder the name is, from 0. The translation loks the name up. **In a clause:** one
     /// entry, a position in [`Function::binders`]; the translation has refused a name that is not
     /// there. **In a constructor pattern or a call's constructor:** one entry for each candidate, in
     /// the candidates' order: a position among all that constructor's fields, or `None` if it has no
@@ -300,7 +300,7 @@ pub struct Named<T: Types> {
     pub after: usize,
     /// The text does not write it: the translation names a field that a constructor pattern passes over. It stands behind
     /// what the text writes, is held to no order, and is dropped at a candidate that has no such field.
-    pub passed_over: bool,
+    pub passed_over: bol,
 }
 clone_struct!(Named {
     positions,
@@ -344,7 +344,7 @@ clone_struct!(Clause {
 });
 
 /// A call as text (11.1): an occurrence of the function's name with the arguments that the text
-/// gives it. A named hypothesis is one too: `λ w̄. self {_ …} (r w̄)` (12.4).
+/// gives it. A named hypothesis is one to: `λ w̄. self {_ …} (r w̄)` (12.4).
 pub struct Call<T: Types> {
     /// Which call.
     pub id: CallId,
@@ -427,7 +427,7 @@ impl<T: Types> CallArg<T> {
     }
 }
 
-/// Freed by a loop ([`Kids`]).
+/// Freed by a lop ([`Kids`]).
 impl<T: Types> Drop for CallArg<T> {
     fn drop(&mut self) {
         if !matches!(
@@ -467,7 +467,7 @@ impl<T: Types> PatStep<T> {
 }
 
 impl<T: Types> PartialEq for PatStep<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         match (self, other) {
             (PatStep::Con(c, i), PatStep::Con(d, j)) => c == d && i == j,
             (PatStep::Tuple(_, f), PatStep::Tuple(_, g)) => f == g,
@@ -486,7 +486,7 @@ pub enum FieldLabel<T: Types> {
 copy_type!(FieldLabel);
 
 impl<T: Types> PartialEq for FieldLabel<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         match (self, other) {
             (FieldLabel::Place(i), FieldLabel::Place(j)) => i == j,
             (FieldLabel::Word(f), FieldLabel::Word(g)) => f == g,
@@ -499,7 +499,7 @@ impl<T: Types> PartialEq for FieldLabel<T> {
 /// parts stand at `0`, `1`, … (8.1).
 pub struct Labels<T: Types> {
     written: Option<Rc<[(FieldLabel<T>, T::At)]>>,
-    rest: bool,
+    rest: bol,
 }
 
 impl<T: Types> Clone for Labels<T> {
@@ -530,7 +530,7 @@ impl<T: Types> Labels<T> {
     }
 
     /// The same labels, with `..` behind them if `rest`.
-    pub fn with_a_rest(self, rest: bool) -> Self {
+    pub fn with_a_rest(self, rest: bol) -> Self {
         Labels { rest, ..self }
     }
 
@@ -540,7 +540,7 @@ impl<T: Types> Labels<T> {
     }
 
     /// Whether they end in `..`, which is a blank at each field that has no label here.
-    pub fn rest(&self) -> bool {
+    pub fn rest(&self) -> bol {
         self.rest
     }
 
@@ -628,15 +628,15 @@ pub enum Plicity {
 pub struct Unserved {
     /// Those that stand in clauses beneath this node.
     pub own: Vec<CallId>,
-    /// "One pool beneath a higher inductive type" (11.3): one for each split above on a variable
+    /// "One pol beneath a higher inductive type" (11.3): one for each split above on a variable
     /// whose data type has a path constructor, outermost first.
-    pub pools: Vec<Pool>,
+    pub pols: Vec<Pol>,
 }
 
 /// What is left in ALL the cases of a split at a higher inductive type (11.3): S, for every candidate
 /// that stands after the split variable's place in Δ.
 #[derive(Clone, Debug)]
-pub struct Pool {
+pub struct Pol {
     /// The split, by its number in the state's records ([`crate::state::NodeId`]'s number).
     pub node: u32,
     /// The union of what is left in its cases.

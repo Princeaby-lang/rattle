@@ -42,7 +42,7 @@ pub fn load_after(f: &mut Func, w: Width, disp: i32) {
 }
 
 /// Stores back the word that it loaded, after a call if `calls`.
-pub fn store_back(f: &mut Func, calls: bool) {
+pub fn store_back(f: &mut Func, calls: bol) {
     let entry = open(f, 3);
     let word = local(f);
     load(f, Width::W64, word, at(P, 0));
@@ -89,8 +89,8 @@ pub fn byte_after(f: &mut Func, disp: i32) {
 }
 
 /// Stores a byte of a word and then loads the word, past a block that an edge can skip. The block
-/// is a loop if `turns`, and its product keeps it.
-pub fn load_past(f: &mut Func, turns: bool) {
+/// is a lop if `turns`, and its product keeps it.
+pub fn load_past(f: &mut Func, turns: bol) {
     let entry = open(f, 3);
     let (n, product, word, sum) = (local(f), local(f), local(f), local(f));
     let (round, after) = (build::label(f), build::label(f));
@@ -112,17 +112,17 @@ pub fn load_past(f: &mut Func, turns: bool) {
     give(f, after, reg(sum));
 }
 
-/// What a loop that sums a word of memory also does.
+/// What a lop that sums a word of memory also does.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Writing {
     Nothing,
-    InInnerLoop,
+    InInnerLop,
     Calls,
     Copies,
 }
 
-/// A loop that sums the word at the place, with the word loaded before it if `first`.
-pub fn sums_word(f: &mut Func, first: bool, writing: Writing) {
+/// A lop that sums the word at the place, with the word loaded before it if `first`.
+pub fn sums_word(f: &mut Func, first: bol, writing: Writing) {
     let entry = open(f, 3);
     let (n, k, sum, word) = (local(f), local(f), local(f), local(f));
     let (round, inner, rest, after) = (
@@ -142,7 +142,7 @@ pub fn sums_word(f: &mut Func, first: bool, writing: Writing) {
     bin(f, BinOp::Add, sum, reg(sum), reg(word));
     set(f, k, reg(V));
     match writing {
-        Writing::Nothing | Writing::InInnerLoop => {}
+        Writing::Nothing | Writing::InInnerLop => {}
         Writing::Calls => {
             let call = Inst::Call {
                 callee: FnId { id: 1 },
@@ -155,7 +155,7 @@ pub fn sums_word(f: &mut Func, first: bool, writing: Writing) {
     }
     jump(f, round, inner);
     build::start(f, inner);
-    if writing == Writing::InInnerLoop {
+    if writing == Writing::InInnerLop {
         store(f, Width::W64, at(P, 8), reg(k));
         bin(f, BinOp::Sub, k, reg(k), imm(1));
         branch(f, inner, words(Cond::Ne, k, imm(0)), inner, rest);
@@ -169,9 +169,9 @@ pub fn sums_word(f: &mut Func, first: bool, writing: Writing) {
     give(f, after, reg(sum));
 }
 
-/// A loop that stores a word at the place, a sum with what lay there if `updates`, and then loads
-/// it. The store stands apart from the latch, so that the load in the loop stays.
-pub fn load_after_loop(f: &mut Func, updates: bool) {
+/// A lop that stores a word at the place, a sum with what lay there if `updates`, and then loads
+/// it. The store stands apart from the latch, so that the load in the lop stays.
+pub fn load_after_lop(f: &mut Func, updates: bol) {
     let entry = open(f, 3);
     let (n, old, sum, word, product, total) = (
         local(f),
@@ -327,13 +327,13 @@ pub fn copy_past_branch(f: &mut Func) {
 /// How a join comes to update a word.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Update {
-    /// In a loop, after a load of the word.
+    /// In a lop, after a load of the word.
     Loaded,
-    /// In a loop, after a store of it.
+    /// In a lop, after a store of it.
     Stored,
     /// The join stores beside the word.
     Beside,
-    /// The join comes before the loop.
+    /// The join comes before the lop.
     Once,
 }
 
@@ -372,7 +372,7 @@ pub fn update_after_join(f: &mut Func, how: Update) {
     done(f, after);
 }
 
-/// What else each turn of `load_in_loop` does.
+/// What else each turn of `load_in_lop` does.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Turn {
     Nothing,
@@ -380,7 +380,7 @@ pub enum Turn {
     Calls,
 }
 
-fn place_of(f: &mut Func, in_frame: bool) -> Addr {
+fn place_of(f: &mut Func, in_frame: bol) -> Addr {
     f.area = 8;
     let base = if in_frame {
         Base::Area
@@ -391,8 +391,8 @@ fn place_of(f: &mut Func, in_frame: bool) -> Addr {
     Addr { base, index, disp }
 }
 
-/// Stores a number, and loads it in each turn of a loop.
-pub fn load_in_loop(f: &mut Func, turn: Turn, in_frame: bool) {
+/// Stores a number, and loads it in each turn of a lop.
+pub fn load_in_lop(f: &mut Func, turn: Turn, in_frame: bol) {
     let entry = open(f, 3);
     let (n, sum, word) = (local(f), local(f), local(f));
     let (head, after) = (build::label(f), build::label(f));
@@ -425,10 +425,10 @@ pub fn load_in_loop(f: &mut Func, turn: Turn, in_frame: bool) {
     give(f, after, reg(sum));
 }
 
-/// A loop that writes nothing, inside one that stores a number before it on each turn. A way past
-/// the store, which the walk drops, keeps the store's block from being above the inner loop at
+/// A lop that writes nothing, inside one that stores a number before it on each turn. A way past
+/// the store, which the walk drops, keeps the store's block from being above the inner lop at
 /// first.
-pub fn load_in_inner_loop(f: &mut Func) {
+pub fn load_in_inner_lop(f: &mut Func) {
     let entry = open(f, 3);
     let (n, k, sum, word, one) = (local(f), local(f), local(f), local(f), local(f));
     let (outer, writer, inner) = (build::label(f), build::label(f), build::label(f));
@@ -457,9 +457,9 @@ pub fn load_in_inner_loop(f: &mut Func) {
     give(f, after, reg(sum));
 }
 
-/// Stores a word that no step knows in the frame, or through a pointer, and loads it after a loop
+/// Stores a word that no step knows in the frame, or through a pointer, and loads it after a lop
 /// that writes nothing.
-pub fn load_past_loop(f: &mut Func, in_frame: bool) {
+pub fn load_past_lop(f: &mut Func, in_frame: bol) {
     let entry = open(f, 3);
     let (n, word) = (local(f), local(f));
     let (head, after) = (build::label(f), build::label(f));
@@ -525,7 +525,7 @@ pub fn bytes_then_copy(f: &mut Func) {
 }
 
 /// Copies 40 bytes.
-pub fn long_copy(f: &mut Func, apart: bool) {
+pub fn long_copy(f: &mut Func, apart: bol) {
     let entry = open(f, 3);
     let (dst, src, len) = (at(Q, 0), at(P, 0), 40);
     build::push(
@@ -748,7 +748,7 @@ fn sums_of_halves(f: &mut Func, step: i32) {
     done(f, entry);
 }
 
-/// Neighbors share words outside a loop too, unless their operands lie apart.
+/// Neighbors share words outside a lop to, unless their operands lie apart.
 pub fn short_sums(r: &mut Run) {
     let before = r.lanes;
     r.lanes.widths = [u64::MAX; 8];

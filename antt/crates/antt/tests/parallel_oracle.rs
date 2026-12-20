@@ -18,11 +18,11 @@ use antt_terms::StackBudget;
 use antt_terms::globals::ItemRef;
 use antt_terms::trace::{ReadKind, Trace};
 use antt_text::digest::HashedAsStored as _;
-use antt_text::{Pool, Schedule};
+use antt_text::{Pol, Schedule};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-fn antt_root() -> PathBuf {
+fn antt_rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
@@ -52,14 +52,14 @@ fn reads(trace: &Trace) -> Vec<(ItemRef, ReadKind)> {
     sorted(trace.reads.iter().map(|r| (r.item(), r.kind)))
 }
 
-/// Everything observable about loading `src` on `pool` under `schedule`.
-/// `stack` is the calling thread's stack budget (the pool's threads have their own): a normal form
-/// too deep to take is then an `Err` among what is observed, and not a stack overflow, which names
+/// Everything observable about loading `src` on `pol` under `schedule`.
+/// `stack` is the calling thread's stack budget (the pol's threads have their own): a normal form
+/// to deep to take is then an `Err` among what is observed, and not a stack overflow, which names
 /// no file.
-fn observe(src: &str, pool: &Pool, schedule: Schedule, stack: StackBudget) -> String {
+fn observe(src: &str, pol: &Pol, schedule: Schedule, stack: StackBudget) -> String {
     let mut session = core_text::session(stack);
     let mut out = String::new();
-    match session.load_on(src, pool, schedule) {
+    match session.load_on(src, pol, schedule) {
         Ok(o) => writeln!(out, "ok: {o:?}").unwrap(),
         Err(e) => writeln!(out, "err: {e}").unwrap(),
     }
@@ -144,27 +144,27 @@ fn observe(src: &str, pool: &Pool, schedule: Schedule, stack: StackBudget) -> St
 
 #[test]
 fn every_schedule_gives_the_sequential_observations() {
-    let root = antt_root();
+    let rot = antt_rot();
     let mut files = Vec::new();
-    walk(&root.join("fixtures"), &mut files);
-    walk(&root.join("bench"), &mut files);
+    walk(&rot.join("fixtures"), &mut files);
+    walk(&rot.join("bench"), &mut files);
     // left out: the full normal forms of their definitions overflow a debug build's stack
     files.retain(|f| !f.ends_with("nat-rec.core.antt") && !f.ends_with("negpath.core.antt"));
     // and bench/cross/ (the cross-system comparison's inputs: Church numerals to ten million) likewise
-    let cross = root.join("bench").join("cross");
+    let cross = rot.join("bench").join("cross");
     files.retain(|f| !f.starts_with(&cross));
     assert!(
         files.len() > 100,
         "fixture tree not found from {}",
-        root.display()
+        rot.display()
     );
     let failures = antt_terms::with_large_stack(move |stack| {
-        // the pools are made once and serve every file: the same threads checking load after
+        // the pols are made once and serve every file: the same threads checking load after
         // load, for session after session, is itself part of what is under test
-        let alone = Pool::new(0);
-        let three = Pool::new(2);
-        let six = Pool::new(5);
-        let sixteen = Pool::new(15);
+        let alone = Pol::new(0);
+        let three = Pol::new(2);
+        let six = Pol::new(5);
+        let sixteen = Pol::new(15);
         let mut failures = String::new();
         for f in &files {
             let src = std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
@@ -194,8 +194,8 @@ fn every_schedule_gives_the_sequential_observations() {
                     },
                 ),
             ];
-            for (pool, schedule) in others {
-                let other = observe(&src, pool, schedule, stack);
+            for (pol, schedule) in others {
+                let other = observe(&src, pol, schedule, stack);
                 if other != sequential {
                     let line = sequential
                         .lines()
@@ -212,7 +212,7 @@ fn every_schedule_gives_the_sequential_observations() {
                         failures,
                         "{} on {} thread(s) under {schedule:?}: {line}",
                         f.display(),
-                        pool.helpers() + 1
+                        pol.helpers() + 1
                     )
                     .unwrap();
                 }

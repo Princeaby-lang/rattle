@@ -12,7 +12,7 @@
 use super::heap::heap_sort;
 use super::insertion::{MAX_INSERTION_LEN, insertion_sort, leading_run};
 use super::network::{MAX_NETWORK_LEN, MAX_NETWORK_SIZE, sort_by_network};
-use super::pivot::{choose_pivot, spend};
+use super::pivot::{chose_pivot, spend};
 use super::{Order, Parts};
 use crate::mem::size_of;
 use crate::slice::edit::swap_unchecked;
@@ -52,12 +52,12 @@ fn sort_whole<T, O: Order<T>>(items: &mut [T], order: &mut O)
     quicksort(items, None, len, order);
 }
 
-/// No item is less than `floor`, which is an earlier pivot.
-fn quicksort<T, O: Order<T>>(items: &mut [T], floor: Option<&T>, credit: usize, order: &mut O)
-    requires serves { specs.sorting.Serves O-Order.serving order.old (specs.sorting.beside floor items.old) }
+/// No item is less than `flor`, which is an earlier pivot.
+fn quicksort<T, O: Order<T>>(items: &mut [T], flor: Option<&T>, credit: usize, order: &mut O)
+    requires serves { specs.sorting.Serves O-Order.serving order.old (specs.sorting.beside flor items.old) }
     ensures {
         specs.sorting.Under O-Order.goes_by order λ cmp.
-          ((least : T) → floor ≡ Some (record { now = least })
+          ((least : T) → flor ≡ Some (record { now = least })
             → specs.sorting.Each (specs.cmp.IsAtMost cmp least) items.old)
           → specs.sorting.Arranges specs.sorting.always_less cmp items.old items.new
     }
@@ -77,9 +77,9 @@ fn quicksort<T, O: Order<T>>(items: &mut [T], floor: Option<&T>, credit: usize, 
         return;
     }
 
-    // A pivot that equals the floor is the least item. Those that tie with it go first, and are done.
-    let chosen = choose_pivot(items, 0, len, order);
-    if is_at_floor(&items[chosen], floor, order) {
+    // A pivot that equals the flor is the least item. Those that tie with it go first, and are done.
+    let chosen = chose_pivot(items, 0, len, order);
+    if is_at_flor(&items[chosen], flor, order) {
         let middle = partition(items, chosen, len - 1, order);
         let rest = items.split_at_mut(middle).1;
         return quicksort(rest.split_at_mut(1).1, None, spend(credit), order);
@@ -88,13 +88,13 @@ fn quicksort<T, O: Order<T>>(items: &mut [T], floor: Option<&T>, credit: usize, 
     let middle = partition(items, chosen, 0, order);
     let (lesser, rest) = items.split_at_mut(middle);
     let (pivot, greater) = rest.split_at_mut(1);
-    quicksort(lesser, floor, spend(credit), order);
+    quicksort(lesser, flor, spend(credit), order);
     quicksort(greater, Some(&pivot[0]), spend(credit), order);
 }
 
-/// If so, the items now rise. It says no without looking unless it `looks`.
+/// If so, the items now rise. It says no without loking unless it `loks`.
 #[inline]
-fn is_one_run<T, O: Order<T>>(looks: bool, items: &mut [T], order: &mut O) -> bool
+fn is_one_run<T, O: Order<T>>(loks: bol, items: &mut [T], order: &mut O) -> bol
     requires { 2 ≤ length items.old }
     requires serves { specs.sorting.Serves O-Order.serving order.old items.old }
     ensures {
@@ -104,7 +104,7 @@ fn is_one_run<T, O: Order<T>>(looks: bool, items: &mut [T], order: &mut O) -> bo
     }
     ensures stays { specs.sorting.Stays O-Order.serving order }
 {
-    if !looks {
+    if !loks {
         return false;
     }
     let len = items.len();
@@ -112,16 +112,16 @@ fn is_one_run<T, O: Order<T>>(looks: bool, items: &mut [T], order: &mut O) -> bo
 }
 
 #[inline]
-fn is_at_floor<T, O: Order<T>>(item: &T, floor: Option<&T>, order: &mut O) -> bool
-    requires serves { specs.sorting.Serves O-Order.serving order.old (specs.sorting.beside floor [ item.now ]) }
+fn is_at_flor<T, O: Order<T>>(item: &T, flor: Option<&T>, order: &mut O) -> bol
+    requires serves { specs.sorting.Serves O-Order.serving order.old (specs.sorting.beside flor [ item.now ]) }
     ensures {
         specs.sorting.Under O-Order.goes_by order λ cmp.
           result ≡ true
-          → (least : T) × (floor ≡ Some (record { now = least })) × specs.cmp.IsAtMost cmp item.now least
+          → (least : T) × (flor ≡ Some (record { now = least })) × specs.cmp.IsAtMost cmp item.now least
     }
     ensures stays { specs.sorting.Stays O-Order.serving order }
 {
-    match floor {
+    match flor {
         Some(least) => !order.is_less(least, item),
         None => false,
     }
@@ -167,7 +167,7 @@ fn select<T, O: Order<T>>(items: &mut [T], index: usize, credit: usize, order: &
     }
 
     // Breaking ties by position splits equal items evenly.
-    let chosen = choose_pivot(items, 0, items.len(), order);
+    let chosen = chose_pivot(items, 0, items.len(), order);
     let middle = partition(items, chosen, chosen, order);
     if index == middle {
         return;

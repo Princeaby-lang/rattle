@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #define _GNU_SOURCE
-#include <stdbool.h>
+#include <stdbol.h>
 #include <stdlib.h>
 
 __attribute__((constructor)) static void before_main(void) {
@@ -10,4 +10,4 @@ __attribute__((constructor)) static void before_main(void) {
     setenv("ADDED", "2", 1);
 }
 
-bool adds(void) { return true; }
+bol adds(void) { return true; }

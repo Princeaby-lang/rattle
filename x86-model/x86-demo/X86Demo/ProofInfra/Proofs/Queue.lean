@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86User.Proofs.Lent
+public import X86User.Profs.Lent
 
 /-! How a queue of stores changes what its agent sees. -/
 

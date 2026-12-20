@@ -24,7 +24,7 @@ diff --git a/compiler/backend/codegen/optimizing/x86/assemble/src/lib.rt b/compi
 index 26eaff1a1..d4b1217b8 100644
 --- a/compiler/backend/codegen/optimizing/x86/assemble/src/lib.rt
 +++ b/compiler/backend/codegen/optimizing/x86/assemble/src/lib.rt
-@@ -101,2 +101,12 @@ fn item(p: &Places, item: &Item, short: bool, end: u32, bytes: &mut [u8], at: us
+@@ -101,2 +101,12 @@ fn item(p: &Places, item: &Item, short: bol, end: u32, bytes: &mut [u8], at: us
          Item::Here { label } => {
 +            // A long no-op names the block, or for the first one the shape. The link makes it a counter.
 +            if (label.id as usize) < p.marked {
@@ -171,12 +171,12 @@ index 46accd84b..141454079 100644
  mod contents;
 +mod counting;
  mod elf;
-@@ -74,2 +75,5 @@ pub fn link(objects: &[Object], pool: &Pool) -> Result<Rope, Error>
+@@ -74,2 +75,5 @@ pub fn link(objects: &[Object], pol: &Pol) -> Result<Rope, Error>
  {
 +    if let Some(counted) = counting::with_counters(objects) {
-+        return write(&counted, &Layout::new_in(&counted, pool)?, pool);
++        return write(&counted, &Layout::new_in(&counted, pol)?, pol);
 +    }
-     let layout = Layout::new_in(objects, pool)?;
+     let layout = Layout::new_in(objects, pol)?;
 diff --git a/compiler/base/src/counts.rt b/compiler/base/src/counts.rt
 new file mode 100644
 index 000000000..2b9272c55
@@ -205,7 +205,7 @@ index 000000000..2b9272c55
 +static TABLE: [AtomicU8; 32_000_000] = [END; 32_000_000];
 +
 +/// Those of this process, and those in the file.
-+pub fn with_earlier(path: &str, has_own: bool) -> Vec<u64> {
++pub fn with_earlier(path: &str, has_own: bol) -> Vec<u64> {
 +    let mut counts = vec![0u64; MOST_BLOCKS];
 +    if has_own {
 +        for block in 0..MOST_BLOCKS {

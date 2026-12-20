@@ -52,7 +52,7 @@ def shownLeaf (leaf ecx : Nat) : Sem CpuidResult := do
   pure (hidden.flatten.foldl CpuidResult.without (cpuidDynamic (← cpu) (← regs) leaf subleaf))
 
 /-- The answer may depend on the last basic leaf, `top`. SDM 1 21.1.3. -/
-def missingLeaf (leaf ecx top : Nat) (removed : Bool) : Sem CpuidResult := do
+def missingLeaf (leaf ecx top : Nat) (removed : Bol) : Sem CpuidResult := do
   let c ← cpu
   let last ← shownLeaf top ecx
   let native := !removed && !c.has .hypervisor

@@ -14,7 +14,7 @@ from RattleFunction.Frames use Frame, call_frame, frames_after
 from RattleFunction.Function use IsExit
 from RattleFunction.Operations use perform_atomic, resumed, touched_after
 from RattleFunction.Processor use Cpu, Processor, Setting, atomic, function
-from RattleFunction.Proofs.Compose use synchronizes_counts
+from RattleFunction.Profs.Compose use synchronizes_counts
 from RattleFunction.Simulation use
     Executes, InSync, Reaches, State, Synchronizes, aborts, after_instruction, after_step, arrives,
     assumes, by_atomic, by_cache, by_finding, by_instruction, by_memory, by_routine, by_step,
@@ -25,31 +25,31 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Syntax use u8
 from RattleLanguage.Value use BlockId, Provenance, Value, int
-from RattleMachine.Proofs.Progress use by_option, finishes
+from RattleMachine.Profs.Progress use by_option, finishes
 from RattleMachine.Thread use Thread, at_node
 from RattleMachine.World use plain_access
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use done
 from RattleThreads.Build use Build, IsRegion, Region, kept_at, pages_under, setting_of, source_in
 from RattleThreads.Kernel use Service, ends_process, unmaps
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Protocol use
     IsNewborn, RealMove, atomically, finding, for_abort, for_end, for_panic, for_return,
     has_faulted, locally, misaccesses, misreturns, no_spare, on_cache, silently
-from RattleThreads.Proofs.Solo.Plans use
+from RattleThreads.Profs.Solo.Plans use
     FirstCall, Given, Milestone, Plan, Prospect, Seed, Tail, after_code, after_mir, assuming,
     at_last, in_code, is_undefined, known_in, newborn, recounted, seeded, sequel_of, simulation_of
-from RattleThreads.Proofs.Solo.Ranks use if_cached, if_found, if_performed, one_way
-from RattleThreads.Proofs.Solo.Slots use by_offering
-from RattleThreads.Proofs.Solo.Stretches use IsFreeBelow, after_stretch, by_plain_instruction, moved
-from RattleThreads.Proofs.Solo.Systems use routine_plan
+from RattleThreads.Profs.Solo.Ranks use if_cached, if_found, if_performed, one_way
+from RattleThreads.Profs.Solo.Slots use by_offering
+from RattleThreads.Profs.Solo.Stretches use IsFreeBelow, after_stretch, by_plain_instruction, moved
+from RattleThreads.Profs.Solo.Systems use routine_plan
 from RattleThreads.Stubs use
     Begins, Condition, Finishes, IsCalled, Knowledge, Offers, Requests, UnmapsOwn, encoding_in,
     stack_below
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use pure
 from native.List use drop
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -80,10 +80,10 @@ is_exit_code _ = inr refl
 
 mod _ {processor : Processor} {build : Build processor} (given : Given build) (id : ThreadId)
     (region : Region) where
-  abbrev pub FullPlan : (mir code : Bool) → State processor → Type 0
+  abbrev pub FullPlan : (mir code : Bol) → State processor → Type 0
   FullPlan mir code = Plan given id region (Tail given id region) mir code no_spare
 
-  by_silent_step : {mir code : Bool} (now : State processor) (thread : Thread)
+  by_silent_step : {mir code : Bol} (now : State processor) (thread : Thread)
       → ThreadStep (source_in build).program now.thread thread
       → FullPlan true code (after_step processor (setting_of build region) now thread now.memory)
       → FullPlan mir code now
@@ -94,7 +94,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
   -- A side has moved if its count is above `steps` or `instructions`.
   abbrev Covers : (steps instructions : ℕ) → State processor → Type 0
   Covers steps instructions now =
-      (mir code : Bool)
+      (mir code : Bol)
       → (steps < now.steps → true ≡ mir)
       → (instructions < now.instructions → true ≡ code)
       → (m n : ℕ) → FullPlan mir code (recounted now m n)
@@ -234,9 +234,9 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
         (in_sync : InSync processor (setting_of build region) now)
         (owns_nothing : (block : BlockId)
           → own_part (setting_of build region) now.memory block ≡ none) where
-      until_end : (code : Bool) (service : Service) (Then : Condition build)
+      until_end : (code : Bol) (service : Service) (Then : Condition build)
           → Requests build (stack_below build region (end_of region.stack)) service Then now.cpu
-          → ((cpu : Cpu processor.Registers) (n : ℕ) (Next : Prospect processor) (has_moved : Bool)
+          → ((cpu : Cpu processor.Registers) (n : ℕ) (Next : Prospect processor) (has_moved : Bol)
               → InSync processor (setting_of build region) (moved now cpu n)
               → Then cpu
               → RealMove build id region
@@ -256,7 +256,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
                 at_last (some service) holds.0 λ Next. serves cpu n Next true agrees holds.1)
 
       unmapping :
-          ¬ (id ≡ 0) → (code : Bool) → UnmapsOwn build region now.cpu → FullPlan true code now
+          ¬ (id ≡ 0) → (code : Bol) → UnmapsOwn build region now.cpu → FullPlan true code now
       unmapping not_main code finishes =
           until_end code (unmaps (pages_under build region)) _ finishes
             λ _ _ _ _ agrees then_leaves.
@@ -270,14 +270,14 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
               → InSync processor (setting_of build region) (moved now cpu n)
               → IfFull cpu
               → FullPlan true true (moved now cpu n))
-          → (code : Bool) → Offers build region index IfFull now.cpu
+          → (code : Bol) → Offers build region index IfFull now.cpu
           → FullPlan true code now
       offering index IfFull below not_main has_size if_full code gets =
           after_stretch now _ code (end_of region.stack) (λ _. false)
             (λ number block found. absurd (none-ne-some block (sym (owns_nothing number) ∙ found)))
             in_sync (λ _ never. absurd (false≢true never)) gets
             λ cpu n _ agrees locks.
-              let plan : (has_moved : Bool) → FullPlan true has_moved (moved now cpu n) = λ _.
+              let plan : (has_moved : Bol) → FullPlan true has_moved (moved now cpu n) = λ _.
                 by_offering (moved now cpu n) index value IfFull below not_main has_returned agrees
                   owns_nothing has_size locks
                   λ registers. if_full (record cpu { registers = registers }) (suc n) agrees in
@@ -287,7 +287,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
         → now.thread ≡ at_node (ret value) []
         → InSync processor (setting_of build region) now
         → ((block : BlockId) → own_part (setting_of build region) now.memory block ≡ none)
-        → (code : Bool) (who : ThreadId) → id ≡ who
+        → (code : Bol) (who : ThreadId) → id ≡ who
         → Finishes build who region value now.cpu
         → FullPlan true code now
     end_plan now value has_returned in_sync owns_nothing code zero is_main finishes =
@@ -321,7 +321,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
 
     exit_plan : (now : State processor)
         → IsExit processor (setting_of build region) it.site it.start now
-        → (mir code : Bool) (m n : ℕ) → FullPlan mir code (recounted now m n)
+        → (mir code : Bol) (m n : ℕ) → FullPlan mir code (recounted now m n)
     exit_plan now exits _ code m n =
         let ended : Thread = resumed (pure exits.result) [] in
         by_silent_step (recounted now m n) ended
@@ -330,7 +330,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
             (returns exits.result pure []))
           (end_plan
             (after_step processor (setting_of build region) (recounted now m n) ended now.memory)
-            exits.result (ap (λ first. Thread.at_node first []) (root-node (ret exits.result)))
+            exits.result (ap (λ first. Thread.at_node first []) (rot-node (ret exits.result)))
             exits.is_return.in_sync
             (λ block. exits.is_return.memory.same_stack_blocks block ∙ it.owns_nothing block) code
             id refl (it.finishes (known_in build now) exits.result now.cpu exits.is_return.returns))
@@ -338,7 +338,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
     -- Both sides move before the invariant holds again.
     invariant_plan : (now : State processor)
         → (simulation_of given id region it).Invariant now
-        → (mir code : Bool) (m n : ℕ) → FullPlan mir code (recounted now m n)
+        → (mir code : Bol) (m n : ℕ) → FullPlan mir code (recounted now m n)
     invariant_plan now holds mir code =
         code_plan now now.steps now.instructions at_milestone
           ((simulation_of given id region it).is_kept now holds) mir code
@@ -386,7 +386,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
                   (function callee result_type way)
                   arguments cpu result last
               → Finishes build id region result last)
-          → (code : Bool) → FullPlan false code (moved now cpu n)
+          → (code : Bol) → FullPlan false code (moved now cpu n)
       calling cpu n in_sync way is_called finishes code =
           let invocation : Invocation = call callee arguments result_type in
           let inside : Thread = resumed (enter (source_in build).program invocation) [ pure ] in

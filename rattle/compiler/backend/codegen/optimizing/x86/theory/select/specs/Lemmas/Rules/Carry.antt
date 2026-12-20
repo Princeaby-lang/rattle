@@ -28,16 +28,16 @@ from Rattle.x64_theory.specs.Lemmas.Alu use adc_is, alu_number, alu_val_is, sbb_
 from Rattle.x64_theory.specs.Lemmas.Conds use holds_is
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, le_of_Passes-leb,
     lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Widths use Width as W, bits, of_bool, w32, w64
+from RattleLemmas.Widths use Width as W, bits, of_bol, w32, w64
 from RattleLemmas.Words use low_part, truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -61,7 +61,7 @@ mod _ {φ : Floats} where
       → ¬ (NamesEither a b d.id)
       → Past φ area past ρ m
       → Since (MidInst.Set (Test.Int k w a b) d) d.id (NamesEither a b) false past
-      → ρ d.id ≡ of_bool (test ρ (Test.Int k w a b))
+      → ρ d.id ≡ of_bol (test ρ (Test.Int k w a b))
   unfolding effect
   set_fact k w d a b own p s = sym (
       ap value (
@@ -160,13 +160,13 @@ against_carry BinOp.Extract = AluOp.Adc
 against_carry BinOp.MulHighSigned = AluOp.Adc
 
 -- the flag is the carry, or 1 less it
-abbrev pub pick : Bool → Bool → Bool
+abbrev pub pick : Bol → Bol → Bol
 pick below v = cond below v (not v)
 
 pub with_plain : (k : BinOp)
     → Counts k
-    → (s : Size) (a : ℕ) (v : Bool)
-    → alu_val (with_carry k) (of_bool v) (size s) a 0 ≡ bin k (size s) a (of_bool v)
+    → (s : Size) (a : ℕ) (v : Bol)
+    → alu_val (with_carry k) (of_bol v) (size s) a 0 ≡ bin k (size s) a (of_bol v)
 unfolding bin
 with_plain BinOp.Add h s a true = adc_is true (size s) a 0
 with_plain BinOp.Add h s a false = adc_is false (size s) a 0
@@ -187,10 +187,10 @@ with_plain BinOp.MulHighSigned h s a v = absurd h
 
 with_made_number : (k : BinOp)
     → Counts k
-    → (s : Size) (a b : ℕ) (v : Bool) → a < 2 ^ bits (size s)
+    → (s : Size) (a b : ℕ) (v : Bol) → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_number (with_carry k) (of_bool v) (size s) a b
-      ≡ bin k (size s) (truncate (size s) (bin k (size s) a b)) (of_bool v)
+    → alu_number (with_carry k) (of_bol v) (size s) a b
+      ≡ bin k (size s) (truncate (size s) (bin k (size s) a b)) (of_bol v)
 unfolding bin
 with_made_number BinOp.Add h Size.S32 a b true p q = omega
 with_made_number BinOp.Add h Size.S32 a b false p q = omega
@@ -215,18 +215,18 @@ with_made_number BinOp.MulHighSigned h s a b v p q = absurd h
 
 pub with_made : (k : BinOp)
     → Counts k
-    → (s : Size) (a b : ℕ) (v : Bool) → a < 2 ^ bits (size s)
+    → (s : Size) (a b : ℕ) (v : Bol) → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_val (with_carry k) (of_bool v) (size s) a b
-      ≡ bin k (size s) (truncate (size s) (bin k (size s) a b)) (of_bool v)
+    → alu_val (with_carry k) (of_bol v) (size s) a b
+      ≡ bin k (size s) (truncate (size s) (bin k (size s) a b)) (of_bol v)
 with_made k h s a b v p q =
     rw (alu_val_is (with_carry k) v (size s) a b p q) (with_made_number k h s a b v p q)
 
 against_number : (k : BinOp)
     → Counts k
-    → (s : Size) (a : ℕ) (v : Bool) → a < 2 ^ bits (size s)
-    → alu_number (against_carry k) (of_bool v) (size s) a (truncate (size s) 18446744073709551615)
-      ≡ bin k (size s) a (of_bool (not v))
+    → (s : Size) (a : ℕ) (v : Bol) → a < 2 ^ bits (size s)
+    → alu_number (against_carry k) (of_bol v) (size s) a (truncate (size s) 18446744073709551615)
+      ≡ bin k (size s) a (of_bol (not v))
 unfolding bin
 against_number BinOp.Add h Size.S32 a true p = omega
 against_number BinOp.Add h Size.S32 a false p = omega
@@ -251,9 +251,9 @@ against_number BinOp.MulHighSigned h s a v p = absurd h
 
 pub against : (k : BinOp)
     → Counts k
-    → (s : Size) (a : ℕ) (v : Bool) → a < 2 ^ bits (size s)
-    → alu_val (against_carry k) (of_bool v) (size s) a (truncate (size s) 18446744073709551615)
-      ≡ bin k (size s) a (of_bool (not v))
+    → (s : Size) (a : ℕ) (v : Bol) → a < 2 ^ bits (size s)
+    → alu_val (against_carry k) (of_bol v) (size s) a (truncate (size s) 18446744073709551615)
+      ≡ bin k (size s) a (of_bol (not v))
 against k h s a v p =
     rw (alu_val_is (against_carry k) v (size s) a _ p (cut_fits (size s) 18446744073709551615))
       (against_number k h s a v p)
@@ -261,20 +261,20 @@ against k h s a v p =
 -- ---- what adc and sbb do
 pub exec_carry_imm : (o : AluOp)
     → CarryOp o
-    → (g : XReg) (i : Imm) (c : Core) (v : Bool) → holds XCond.B c.flags ≡ some v
+    → (g : XReg) (i : Imm) (c : Core) (v : Bol) → holds XCond.B c.flags ≡ some v
     → exec_op (Op.AluImm o (Rm.Reg g) i) c
       ≡ some (
           set_gpr
             (set_flags c (
               alu_flags o
-                (of_bool v)
+                (of_bol v)
                 (imm_width i)
                 (low_part (imm_width i) (c.gpr g.n))
                 (low_part (imm_width i) (imm_val i))))
             g.n
             (put (imm_width i) (c.gpr g.n) (
               alu_val o
-                (of_bool v)
+                (of_bol v)
                 (imm_width i)
                 (low_part (imm_width i) (c.gpr g.n))
                 (low_part (imm_width i) (imm_val i)))))
@@ -290,20 +290,20 @@ exec_carry_imm AluOp.Cmp h g i c v e = absurd h
 
 pub exec_carry_to : (o : AluOp)
     → CarryOp o
-    → (w : Width) (acc g : XReg) (c : Core) (v : Bool) → holds XCond.B c.flags ≡ some v
+    → (w : Width) (acc g : XReg) (c : Core) (v : Bol) → holds XCond.B c.flags ≡ some v
     → exec_op (Op.AluTo o w (Rm.Reg acc) g) c
       ≡ some (
           set_gpr
             (set_flags c (
               alu_flags o
-                (of_bool v)
+                (of_bol v)
                 (width w)
                 (low_part (width w) (c.gpr acc.n))
                 (low_part (width w) (c.gpr g.n))))
             acc.n
             (put (width w) (c.gpr acc.n) (
               alu_val o
-                (of_bool v)
+                (of_bol v)
                 (width w)
                 (low_part (width w) (c.gpr acc.n))
                 (low_part (width w) (c.gpr g.n)))))
@@ -344,11 +344,11 @@ carry_imm_word Size.S32 o c u x y i e l p f = rw (e, f) (ap (alu_val o c w32 (x 
 carry_imm_word Size.S64 o c u x y i e l p f = rw (e, ← f, mod-eq_of_lt p) (ap (alu_val o c w64 u) l)
 
 -- ---- a flag as a carry
-twice-not : (y : Bool) → not (not y) ≡ y
+twice-not : (y : Bol) → not (not y) ≡ y
 twice-not true = refl
 twice-not false = refl
 
-pub pick_turned : (b x y : Bool) → x ≡ not y → pick b x ≡ pick (not b) y
+pub pick_turned : (b x y : Bol) → x ≡ not y → pick b x ≡ pick (not b) y
 pick_turned true x y e = e
 pick_turned false x y e = rw e (twice-not y)
 

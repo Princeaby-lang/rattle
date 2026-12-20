@@ -22,21 +22,21 @@ from Rattle.x64_refinement.specs.Lemmas.Values use cond_found, value_size
 from RattleDenotation.Context use Context, concrete, gives, type_layout
 from RattleDenotation.Denotation use or_fault, run_action
 from RattleDenotation.Intrinsics use intrinsic_action
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Information use BytesBelow
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Information use BytesBelow
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax
 from RattleLanguage.Value use Value, has_nan
 from RattleLists.Cases use same_some
 from RattleMachine.Thread use Computation
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, root-node
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use fault-bind, node-bind, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -115,28 +115,28 @@ mod _ (it : Run) (scope : Scope) (known : Known) (now : MirState) (points : Poin
         rest later result since
           (rereads it.context from to old new value result image is_image has is_result)
 
-    by_nans : (is_open : Bool)
+    by_nans : (is_open : Bol)
         → has_nan value ≡ is_open
         → At
             (reader_of it)
             points
             (run_action (
                 cond is_open
-                  (some (choose ω (reread old new value)))
+                  (some (chose ω (reread old new value)))
                   (bind (reread old new value 0) gives))
               >>= next)
             now code First
     by_nans true _ =
         let onward = λ (nans : ℕ). or_fault (reread old new value nans) >>= next in
-        let waiting = choose ω onward in
-        as_tree (node-bind (choose ω λ nans. or_fault (reread old new value nans)) next) (record {
+        let waiting = chose ω onward in
+        as_tree (node-bind (chose ω λ nans. or_fault (reread old new value nans)) next) (record {
           goes = λ is_running.
               (by_silent_step {it = reader_of it} {points = points} {now = now}
                   {tree = node waiting} {code = code} {Holds = First} (onward is_image.nans)
                   settled.steady.is_laid_out
-                  (rw (root-node waiting) (chooses ω onward it.call.site.callers is_image.nans))
+                  (rw (rot-node waiting) (choses ω onward it.call.site.callers is_image.nans))
                   λ later stepped. found later (stepped.memory, stepped.tables,
-                    stepped.frames ∙ rw (is_running, root-node waiting) refl,
+                    stepped.frames ∙ rw (is_running, rot-node waiting) refl,
                     stepped.holds_more)).goes
                 is_running;
         })
@@ -149,7 +149,7 @@ mod _ (it : Run) (scope : Scope) (known : Known) (now : MirState) (points : Poin
           (ap (λ tree. tree >>= next) (gives_found _) ∙ ap (λ own. or_fault own >>= next) same)
           (found now (refl, refl, refl, λ _. omega only))
 
-  -- MIR may choose the bits of NaNs first.
+  -- MIR may chose the bits of NaNs first.
   pub rereading :
       IsSettled it scope known now
       → Rest
@@ -170,7 +170,7 @@ mod _ (it : Run) (scope : Scope) (known : Known) (now : MirState) (points : Poin
                   bind first λ old. bind second λ new.
                     cond
                       (has_nan value)
-                      (some (choose ω (reread old new value)))
+                      (some (chose ω (reread old new value)))
                       (bind (reread old new value 0) gives))
                 >>= next)
               now code First

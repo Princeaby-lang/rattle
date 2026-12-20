@@ -614,9 +614,9 @@ the A x = x
 pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 pub data ⊥ : Type 0 where
 abbrev pub plus : ℕ → ℕ → ℕ
 plus zero n = n
@@ -947,9 +947,9 @@ the A x = x
 pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 pub data ⊥ : Type 0 where
 abbrev pub plus : ℕ → ℕ → ℕ
 plus zero n = n
@@ -1003,9 +1003,9 @@ the A x = x
 pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 pub data ⊥ : Type 0 where
 abbrev pub plus : ℕ → ℕ → ℕ
 plus zero n = n
@@ -1022,11 +1022,11 @@ pub data Le : ℕ → ℕ → Type 0 where
 pub data List (A : Type 0) : Type 0 where
   lnil : List A
   lcons : A → List A → List A
-abbrev pub le : ℕ → ℕ → Bool
+abbrev pub le : ℕ → ℕ → Bol
 le zero n = true
 le (suc m) zero = false
 le (suc m) (suc n) = le m n
-abbrev pub ite : {A : Type 0} → Bool → A → A → A
+abbrev pub ite : {A : Type 0} → Bol → A → A → A
 ite true a b = a
 ite false a b = b"##,
             r##"pub mod Prelude
@@ -1164,27 +1164,27 @@ d4 n t r = refl"##,
             r##"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true false : Bool"##,
+pub data Bol : Type 0 where
+  true false : Bol"##,
             r##"pub mod Prelude
 pub mod src
 pub mod hand
 pub mod stated
 pub mod agree"##,
             r##"abbrev mutual
-  pub even : ℕ → Bool
+  pub even : ℕ → Bol
   even zero = true
   even (suc n) = odd n
-  pub odd : ℕ → Bool
+  pub odd : ℕ → Bol
   odd zero = false
   odd (suc n) = even n"##,
-            r##"cl-1 : Id {0} Bool (even zero) true
+            r##"cl-1 : Id {0} Bol (even zero) true
 cl-1 = refl
-cl-2 : (n : ℕ) → Id {0} Bool (even (suc n)) (odd n)
+cl-2 : (n : ℕ) → Id {0} Bol (even (suc n)) (odd n)
 cl-2 n = refl
-cl-3 : Id {0} Bool (odd zero) false
+cl-3 : Id {0} Bol (odd zero) false
 cl-3 = refl
-cl-4 : (n : ℕ) → Id {0} Bool (odd (suc n)) (even n)
+cl-4 : (n : ℕ) → Id {0} Bol (odd (suc n)) (even n)
 cl-4 n = refl"##,
         ],
     ),
@@ -1195,28 +1195,28 @@ cl-4 n = refl"##,
             r##"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  false : Bool
-  true : Bool"##,
+pub data Bol : Type 0 where
+  false : Bol
+  true : Bol"##,
             r##"pub mod Prelude
 pub mod src
 pub mod hand
 pub mod stated
 pub mod agree"##,
             r##"abbrev mutual
-  pub ev : ℕ → Bool
+  pub ev : ℕ → Bol
   ev zero = true
   ev (suc n) = od n
-  pub od : ℕ → Bool
+  pub od : ℕ → Bol
   od zero = false
   od (suc n) = ev n"##,
-            r##"abbrev c1 : Id Bool (ev zero) true
+            r##"abbrev c1 : Id Bol (ev zero) true
 c1 = refl
-abbrev c2 : (n : ℕ) → Id Bool (ev (suc n)) (od n)
+abbrev c2 : (n : ℕ) → Id Bol (ev (suc n)) (od n)
 c2 n = refl
-abbrev c3 : Id Bool (od zero) false
+abbrev c3 : Id Bol (od zero) false
 c3 = refl
-abbrev c4 : (n : ℕ) → Id Bool (od (suc n)) (ev n)
+abbrev c4 : (n : ℕ) → Id Bol (od (suc n)) (ev n)
 c4 n = refl"##,
         ],
     ),
@@ -1336,7 +1336,7 @@ abbrev c3 : (n : ℕ) (e : Even n) → Id ℕ (dO (suc n) (osuc n e)) (suc (dE n
 c3 n e = refl"##],
     ),
     (
-        "11.9.8: a member's own call that repeats at y and descends beneath (fx MutualMemoBeneathSharedRoot)",
+        "11.9.8: a member's own call that repeats at y and descends beneath (fx MutualMemoBeneathSharedRot)",
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
@@ -1500,9 +1500,9 @@ hs n (holds (suc m)) = hs m (holds m)"##,
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data Li (A : Type 0) : Type 0 where
   nl : Li A
   cn : A → Li A → Li A
@@ -1510,7 +1510,7 @@ abbrev mutual
   f : Li ℕ → ℕ
   f nl = zero
   f (cn a t) = f t
-  g : Li Bool → ℕ
+  g : Li Bol → ℕ
   g nl = zero
   g (cn a t) = g t"##],
     ),
@@ -1520,9 +1520,9 @@ abbrev mutual
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data Li (A : Type 0) : Type 0 where
   nl : Li A
   cn : A → Li A → Li A
@@ -1540,9 +1540,9 @@ abbrev mutual
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data Li (A : Type 0) : Type 0 where
   nl : Li A
   cn : A → Li A → Li A
@@ -1560,18 +1560,18 @@ abbrev mutual
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data Li (A : Type 0) : Type 0 where
   nl : Li A
   cn : A → Li A → Li A
 abbrev mutual
-  f : ℕ → Bool
+  f : ℕ → Bol
   f zero = true
   f (suc n) = f n
   g : ℕ → Type 0
-  g zero = Bool
+  g zero = Bol
   g (suc n) = g n"##],
     ),
     (
@@ -1580,9 +1580,9 @@ abbrev mutual
         &[r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data Li (A : Type 0) : Type 0 where
   nl : Li A
   cn : A → Li A → Li A
@@ -1686,9 +1686,9 @@ fn the_block_ends_in(block: &str) -> String {
 const BLOCKS_OVER: &str = r##"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data ⊥ : Type 0 where
 abbrev plus : ℕ → ℕ → ℕ
 plus zero n = n
@@ -1702,7 +1702,7 @@ mutual
     u1 : T1 → T2 → T2
   data T3 : Type 0 where
     base : T3
-    loop : (i : 𝕀) → T3 [ i = 0 ↦ base | i = 1 ↦ base ]
+    lop : (i : 𝕀) → T3 [ i = 0 ↦ base | i = 1 ↦ base ]
 "##;
 
 /// What is wrong with the block; the block; [`in_a_line`]; and the block mended, which is admitted.
@@ -1864,7 +1864,7 @@ g x = zero"##,
     (
         "a call descends only from a column on which its caller cannot recurse: a variable in some clause, and no Below",
         r##"abbrev mutual
-  a : T1 → Bool → ℕ
+  a : T1 → Bol → ℕ
   a t0 true = zero
   a (t1 x) true = b x
   a y false = zero
@@ -1873,7 +1873,7 @@ g x = zero"##,
   b (u1 x r) = a x true"##,
         "at call 0: NoChoiceServes call 0 in member 0 of member 1: 0 (NoBelow { closed_by: Mutual, in_every_clause: false }) to 0",
         r##"abbrev mutual
-  a : T1 → Bool → ℕ
+  a : T1 → Bol → ℕ
   a t0 true = zero
   a (t1 x) true = b x
   a t0 false = zero
@@ -2035,7 +2035,7 @@ fn two_data_types_in_one_block_are_told_at_the_member_that_differs() {
   g : ℕ → ℕ
   g zero = zero
   g (suc n) = f n
-  k : Bool → ℕ
+  k : Bol → ℕ
   k true = zero
   k false = zero"##;
     assert_eq!(the_block_ends_in(block), "at member 2: MutualBlock ");

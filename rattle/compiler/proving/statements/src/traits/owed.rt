@@ -3,8 +3,8 @@
 
 //! The ghost members that an impl leaves out.
 //!
-//! A proof's answer goes through two definitions. `IMPL-NAME-as-type` fixes its type without it, and
-//! `IMPL-NAME-in-proofs` holds it. The prover makes the second opaque.
+//! A prof's answer goes through two definitions. `IMPL-NAME-as-type` fixes its type without it, and
+//! `IMPL-NAME-in-profs` holds it. The prover makes the second opaque.
 
 use super::{Member, before_member, ghost_binders, ghost_value};
 use crate::names::{Library, Named, logic, part_name};
@@ -97,7 +97,7 @@ fn define_answer<'a>(
 
     let answer = Term::OrElse(
         Box::new(from_author(written, terms, Library::Impls, name)),
-        Box::new(from_author(written, terms, Library::ImplProofs, name)),
+        Box::new(from_author(written, terms, Library::ImplProfs, name)),
     );
     let fields = Named::new()
         .with("it", answer)
@@ -105,7 +105,7 @@ fn define_answer<'a>(
     written.define(
         stated,
         Library::Contracts,
-        &format!("{name}-in-proofs"),
+        &format!("{name}-in-profs"),
         terms.bind(Selection::Plain, 0)?,
         cite_own(written, terms, &part)?,
         fields.into_record(),
@@ -113,7 +113,7 @@ fn define_answer<'a>(
     Ok(())
 }
 
-/// What `specs/Impls.antt` gives, or else the proof's answer. Only the former can replace a default.
+/// What `specs/Impls.antt` gives, or else the prof's answer. Only the former can replace a default.
 pub(super) fn value<'a>(
     written: &Written<'a>,
     terms: &mut Terms<'a>,
@@ -131,18 +131,18 @@ pub(super) fn value<'a>(
         return Ok(from_author(written, terms, Library::Impls, name));
     }
 
-    let sealed = cite_own(written, terms, &format!("{name}-in-proofs"))?;
+    let sealed = cite_own(written, terms, &format!("{name}-in-profs"))?;
     Ok(Term::OrElse(
         Box::new(from_author(written, terms, Library::Impls, name)),
         Box::new(Term::project(sealed, "it")),
     ))
 }
 
-fn is_owed(written: &Written<'_>, declared: &Ghost, given: &[Member<'_>]) -> bool {
+fn is_owed(written: &Written<'_>, declared: &Ghost, given: &[Member<'_>]) -> bol {
     !declared.has_default && is_left_out(written, declared, given)
 }
 
-fn is_left_out(written: &Written<'_>, declared: &Ghost, given: &[Member<'_>]) -> bool {
+fn is_left_out(written: &Written<'_>, declared: &Ghost, given: &[Member<'_>]) -> bol {
     let name = declared.name.as_str();
     !given.iter().any(|it| it.name == name) && super::constant_of_impl(written, declared).is_none()
 }
@@ -206,7 +206,7 @@ pub(super) fn note(
     Ok(())
 }
 
-fn has_foreign_method(written: &Written<'_>) -> bool {
+fn has_foreign_method(written: &Written<'_>) -> bol {
     let KindRef::Impl(it) = written.item.kind() else {
         return false;
     };

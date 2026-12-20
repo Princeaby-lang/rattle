@@ -7,12 +7,12 @@ from Prim.Native.Nat use min, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤�
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.std.specs.System.Io.Memory use overwrite
 from Rattle.std.specs.System.Io.Streams use Moving, Steps, lacks, no_step, one_more, through
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use
     drop, drop-append, drop-drop, drop-nil, drop_left, drop_of_length-le, get_elem?, length,
     lengths, replicate, replicate-append-replicate, set, take, take-append-drop, take-append_of_le,
     take-take, take_left, take_of_length-le
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -103,7 +103,7 @@ ends_through _ [] is = absurd (grind only is)
 ends_through delimiter (byte ∷ rest) is =
     by_test (eqb byte delimiter) refl (ends_through delimiter rest)
   where
-    by_test : (found : Bool)
+    by_test : (found : Bol)
         → eqb byte delimiter ≡ found
         → (lacks delimiter rest ≡ false
             → (front : List ℕ) × (through delimiter rest ≡ front ++ [ delimiter ]))
@@ -151,7 +151,7 @@ pub through_nothing :
 through_nothing _ [] _ = refl
 through_nothing _ (_ ∷ _) is = absurd (omega only is)
 
-either : (b : Bool) → (b ≡ true) ⊎ (b ≡ false)
+either : (b : Bol) → (b ≡ true) ⊎ (b ≡ false)
 either true = inl refl
 either false = inr refl
 
@@ -188,14 +188,14 @@ pub written_after : (position : ℕ) (given old : List ℕ)
       ≡ (old ++ replicate (position - length old) 0) ++ given
 written_after position given old is =
     let gap : List ℕ = replicate (position - length old) 0 in
-    let room : List ℕ = replicate (length given) 0 in
+    let rom : List ℕ = replicate (length given) 0 in
     let count : position + length given - length old ≡ (position - length old) + length given =
       omega in
-    let whole : old ++ replicate (position + length given - length old) 0 ≡ (old ++ gap) ++ room =
+    let whole : old ++ replicate (position + length given - length old) 0 ≡ (old ++ gap) ++ rom =
       grind only (count, append_assoc,
         replicate-append-replicate {A = ℕ} (position - length old) (length given) 0) in
     let front : length (old ++ gap) ≡ position = omega lengths in
-    grind (bytes, take_left (old ++ gap) room)
+    grind (bytes, take_left (old ++ gap) rom)
 
 pub written_across : (position : ℕ) (given old : List ℕ)
     → position ≤ length old

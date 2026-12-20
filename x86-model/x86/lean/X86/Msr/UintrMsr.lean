@@ -17,7 +17,7 @@ namespace UintrMsr
 
 def ofIndex (index : Bits 32) : Option UintrMsr :=
   [(0x985#32, uirr), (0x986#32, .handler), (0x987#32, .stackAdjust), (0x988#32, .misc),
-   (0x989#32, .upid), (0x98A#32, .uitt)].lookup index
+   (0x989#32, .upid), (0x98A#32, .uitt)].lokup index
 
 def read (u : Uintr) : UintrMsr → Bits 64
   | .uirr => u.uirr

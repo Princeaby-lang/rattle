@@ -9,7 +9,7 @@ from Rattle.mid.specs.Graph use Line, graph, line_of
 from Rattle.mid.types use Func, Inst
 from Rattle.simplify.specs.Flattening use
     AllCheap, Flat, Flattening, pushed, rows_of, speculated, writes_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatBlocks use Fs, Gt, T, on
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd.Moves use sels
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnds use own₁, ss₁
@@ -26,7 +26,7 @@ from Rattle.walk_theory.specs.Lemmas.Lines use plus_nil
 from Rattle.walk_theory.specs.Lemmas.Raised use at_appended, at_left, at_right
 from Rattle.walk_theory.specs.Walked use ◌∈◌
 from native.List use get_elem?, length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -37,24 +37,24 @@ map_app h [] ys = refl
 map_app h (x ∷ xs) ys = rw (map_app h xs ys) refl
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
     (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks)
-    (is_flat : fa f₀ f a roles i H good A b ≡ some F)
-    (free_b : am f₀ f a roles i H good A b ≡ false) (pre tail : List Inst)
-    (e_own : own₁ f₀ f a roles i H good A S b F inside near b ≡ pre ++ tail)
+    (is_flat : fa f₀ f a roles i H god A b ≡ some F)
+    (free_b : am f₀ f a roles i H god A b ≡ false) (pre tail : List Inst)
+    (e_own : own₁ f₀ f a roles i H god A S b F inside near b ≡ pre ++ tail)
     (nofree : (n : ℕ) (x : Inst) → get_elem? pre n ≡ some x → writes_phi roles x ≡ false)
     (Tl : Tailing roles tail) where
   abbrev pub PT : List Inst
   PT = pushed roles (λ x. x) tail
 
   abbrev pub Q₂ : List Inst
-  Q₂ = P₂ f₀ f a roles i H good A S b F
+  Q₂ = P₂ f₀ f a roles i H god A S b F
 
   abbrev pub Q₃ : List Inst
-  Q₃ = P₃ f₀ f a roles i H good A S b F
+  Q₃ = P₃ f₀ f a roles i H god A S b F
 
   abbrev pub Ys : List Inst
-  Ys = ys_of f₀ f a roles i H good A S b F
+  Ys = ys_of f₀ f a roles i H god A S b F
 
   abbrev pub Ws : List Inst
   Ws = PT ++ (Q₂ ++ Q₃)
@@ -62,11 +62,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   -- the rows of the block in f
   pub rows_eq : rows_of f F.run ≡ pre ++ (Ws ++ Ys)
   rows_eq =
-      let p₁ : P₁ f₀ f a roles i H good A S b ≡ pre ++ PT =
+      let p₁ : P₁ f₀ f a roles i H god A S b ≡ pre ++ PT =
         rw e_own (split_pushed roles pre tail nofree) in
       let w : (PT ++ (Q₂ ++ Q₃)) ++ Ys ≡ PT ++ (Q₂ ++ (Q₃ ++ Ys)) =
         append_assoc PT (Q₂ ++ Q₃) Ys ∙ ap (λ (l : List Inst). PT ++ l) (append_assoc Q₂ Q₃ Ys) in
-      Flat-rows f₀ f a roles i H good A S b F
+      Flat-rows f₀ f a roles i H god A S b F
       ∙ ap (λ (l : List Inst). l ++ (Q₂ ++ (Q₃ ++ Ys))) p₁
       ∙ append_assoc pre PT (Q₂ ++ (Q₃ ++ Ys))
       ∙ ap (λ (l : List Inst). pre ++ l) (sym w)
@@ -79,7 +79,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         (at_right pre (Ws ++ Ys) n ∙ at_left Ws Ys n y e)
 
   abbrev Ah₁ : Inst → ℕ → ℕ → Type 0
-  Ah₁ = Ah f₀ f a roles i H good A S b F inside near is_flat free_b
+  Ah₁ = Ah f₀ f a roles i H god A S b F inside near is_flat free_b
 
   elem₂ : (r : Run)
       → AllCheap f₀ roles r
@@ -87,35 +87,35 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → get_elem? Ws n ≡ some y
       → (y ≡ Inst.Nop) ⊎ ((d : ℕ) × Ah₁ y d (length pre + n))
   elem₂ r cheap n n₂ y u e =
-      elim (arm_elem f₀ f a roles i H good A S b F inside near is_flat free_b r cheap n₂ y u) [
+      elim (arm_elem f₀ f a roles i H god A S b F inside near is_flat free_b r cheap n₂ y u) [
         | inl nop ↦ inl nop
         | inr v ↦
             let (total, nr, w) = v in
             inr (
-              ahead_of_lem f₀ f a roles i H good A S b F inside near is_flat free_b (length pre + n)
+              ahead_of_lem f₀ f a roles i H god A S b F inside near is_flat free_b (length pre + n)
                 y total nr w (row_of_w n y e))
       ]
 
   pub Added-Ws :
       Added
         (graph f₀)
-        (Gt f₀ f a roles i H good A S)
+        (Gt f₀ f a roles i H god A S)
         (phi_of roles)
         (order_of a)
         (parent_of a)
-        (Fs f₀ f a roles i H good A S)
-        (on f₀ f a roles i H good A S)
-        (T f₀ f a roles i H good A S)
+        (Fs f₀ f a roles i H god A S)
+        (on f₀ f a roles i H god A S)
+        (T f₀ f a roles i H god A S)
         b
         (code_at f₀ b)
         (code_at f b)
         inside
-        (at₀ f₀ f a roles i H good A S b F inside near is_flat free_b)
-        (at₁ f₀ f a roles i H good A S b F inside near is_flat free_b)
+        (at₀ f₀ f a roles i H god A S b F inside near is_flat free_b)
+        (at₁ f₀ f a roles i H god A S b F inside near is_flat free_b)
         (length pre)
         (map (line_of f) Ws)
   Added-Ws =
-      Added-of f₀ f a roles i H good A S b F inside near is_flat free_b Ws (length pre) λ n y e.
+      Added-of f₀ f a roles i H god A S b F inside near is_flat free_b Ws (length pre) λ n y e.
         elim (at_appended PT (Q₂ ++ Q₃) n y e) [
           | inl u ↦ inl (tail_nop roles tail Tl n y u)
           | inr v ↦
@@ -163,11 +163,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   pub lines₁ :
       (code_at f b).0
       ≡ map (line_of f₀) pre
-        ++ (map (line_of f) Ws ++ (sels (ss₁ f₀ f a roles i H good A S b F inside near) ++ []))
+        ++ (map (line_of f) Ws ++ (sels (ss₁ f₀ f a roles i H god A S b F inside near) ++ []))
   lines₁ =
       let rows₂ : (code_at f b).0 ≡ map (line_of f) (rows_of f F.run) =
         rw (code_at, block_at, F.row) refl in
-      rw (plus_nil (sels (ss₁ f₀ f a roles i H good A S b F inside near)), ← ss_lines f F.lines.1,
+      rw (plus_nil (sels (ss₁ f₀ f a roles i H god A S b F inside near)), ← ss_lines f F.lines.1,
           ← map_frame pre)
         (rows₂
           ∙ ap (map (line_of f)) rows_eq

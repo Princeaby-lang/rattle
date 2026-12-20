@@ -12,7 +12,7 @@ from Rattle.o3_interface.specs.Instance use OfNeeds
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_rules.specs.Lemmas.Builtins.Acting use is_for_x86
 from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Arguments use finds_slot
-from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Listing use finds_sooner
+from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Listing use finds_soner
 from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Words use executable
 from Rattle.o3_rules.specs.Lemmas.Following use as_code, is_now, knowing
 from Rattle.o3_rules.specs.Lemmas.Values.Giving use image_size, word_at_home
@@ -50,16 +50,16 @@ from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use all, bind, is_some, only_if, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Types use Concrete, lookup, maybe_uninit_of, scalar
+from RattleLanguage.Types use Concrete, lokup, maybe_uninit_of, scalar
 from RattleLanguage.Value use Pointer, Value, any_bytes, no_provenance, ptr, uninit
 from RattleLemmas.Widths use FitsSigned, w32
-from RattleTables.Proofs.Lists use element_at, holds_at, value_in
+from RattleTables.Profs.Lists use element_at, holds_at, value_in
 from RattleTables.Requests use Home, Needs, Request, in_argument, in_slot
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length, length-map
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -145,9 +145,9 @@ pub ◌▸▸▸◌ : {a b c : Lowering} {first second : Word} {First Second : D
     → Finds a b first First
     → Finds b c second Second
     → Finds a c second (AndThen a b first First Second)
-◌▸▸▸◌ {b} {first} sooner later = record {
+◌▸▸▸◌ {b} {first} soner later = record {
   achieves = λ ready.
-      let one = sooner.achieves ready in
+      let one = soner.achieves ready in
       let two = later.achieves one.keeps.is_ready in
       let both = one ▸ two in
       record {
@@ -164,11 +164,11 @@ pub ◌▸▸▸◌ : {a b c : Lowering} {first second : Word} {First Second : D
                     depth = omega only (one.advances.depth, two.advances.depth, before.others.depth,
                         fits.has_graph.has_area);
                   },
-                  is_early b.out first sooner.is_there, tt))));
+                  is_early b.out first soner.is_there, tt))));
       };
   is_there = later.is_there;
-  same_points = later.same_points ∙ sooner.same_points;
-  names = asks_both sooner.names later.names;
+  same_points = later.same_points ∙ soner.same_points;
+  names = asks_both soner.names later.names;
 }
 
 -- ## The table's register
@@ -234,7 +234,7 @@ loads_own {old} {middle} {table} _ _ takes loads =
         code = record {
           loads = λ known now tree address n. record {
             finds =
-                rw same (finds_sooner _ grows ((code early).loads known now tree address n).finds);
+                rw same (finds_soner _ grows ((code early).loads known now tree address n).finds);
           };
         };
       }
@@ -277,7 +277,7 @@ asking {old} {slots = slots} more finds =
       names = asks_both more finds.names;
     }
 
-same_offset : (it : Run) (up : Bool) (home : Home)
+same_offset : (it : Run) (up : Bol) (home : Home)
     → up ≡ eqb it.call.function.generics.parameter_count 0
     → offset_of up home ≡ Reading.offset_of (reader_of it) home
 same_offset _ _ (in_argument _) _ = refl
@@ -288,7 +288,7 @@ pub offset_fits : (slots : Slots) (request : Request) (offset : ℤ)
     → FitsSigned w32 offset
 offset_fits slots _ _ (home, _, is_at, small) = rw is_at (fits (is_plain slots) home small)
   where
-    fits : (up : Bool) (home : Home) → index_of home < 2 ^ 24 → FitsSigned w32 (offset_of up home)
+    fits : (up : Bol) (home : Home) → index_of home < 2 ^ 24 → FitsSigned w32 (offset_of up home)
     fits _ (in_argument _) small = record { fits = omega only small }
     fits true (in_slot _) small = record { fits = omega only small }
     fits false (in_slot _) small = record { fits = omega only small }
@@ -406,7 +406,7 @@ is_part {it} fits = whole_is_part (record {
 pub term_has_value : {it : Run} {graph : Graph} {pass : Lowering} (term : ℕ)
     → Fits it graph pass
     → term < pass.generics.now.parameter_count + length pass.generics.now.terms
-    → is_some (lookup it.context.environment term) ≡ true
+    → is_some (lokup it.context.environment term) ≡ true
 term_has_value {it} {pass = pass} term fits inside =
     let generics = it.call.function.generics in
     let count : length it.context.environment ≡ generics.parameter_count + length generics.terms =
@@ -423,7 +423,7 @@ term_has_value {it} {pass = pass} term fits inside =
 pub terms_have_values : {it : Run} {graph : Graph} {pass : Lowering} (terms : List ℕ)
     → Fits it graph pass
     → AreInScope pass.generics.now (map Mir.known terms)
-    → is_some (traverse (lookup it.context.environment) terms) ≡ true
+    → is_some (traverse (lokup it.context.environment) terms) ≡ true
 terms_have_values [] _ _ = refl
 terms_have_values {it} (first ∷ rest) fits (inside, others) =
     let (_, one) = value_in _ (term_has_value first fits inside) in

@@ -6,7 +6,7 @@
 //!
 //! Within its range, an estimate in floats decides all but about one case in 4,000, or one in 650 for `exp_nearest`.
 //! For the rest, `search` compares the value with the points halfway between floats. The arcsine and the arccosine
-//! try the quicker bounds of `sines` first. `angle`, `refined` and `roots` have searches of their own.
+//! try the quicker bounds of `sines` first. `angle`, `refined` and `rots` have searches of their own.
 
 pub(super) mod angle;
 mod arc;
@@ -15,7 +15,7 @@ mod estimate;
 mod limbs;
 mod marks;
 pub(super) mod refined;
-pub(super) mod roots;
+pub(super) mod rots;
 mod rough;
 mod search;
 mod series;
@@ -26,7 +26,7 @@ use self::curve::Curve;
 use self::estimate::{LOOSE, TIGHT};
 use super::common::is_normal;
 use super::log;
-use crate::intrinsics::choose_bits;
+use crate::intrinsics::chose_bits;
 use crate::num::MaybeNan;
 
 /// 2^-54 and 2^-28, the values of `Curve::bend`.
@@ -40,7 +40,7 @@ macro_rules! return_if_clear {
     ($estimate:expr, $margin:expr) => {
         let sum = $estimate;
         if estimate::is_clear(sum, $margin) {
-            return choose_bits(sum.high);
+            return chose_bits(sum.high);
         }
     };
 }
@@ -50,7 +50,7 @@ macro_rules! return_if_alike {
     ($bounds:expr) => {
         let (first, second) = $bounds;
         if first == second {
-            return choose_bits(first);
+            return chose_bits(first);
         }
     };
 }
@@ -58,7 +58,7 @@ macro_rules! return_if_alike {
 impl f64 {
     /// The float nearest to `e^self`, which `exp` may miss by one.
     ///
-    /// In each `_nearest` method but the two roots, a value very near halfway between two floats takes far longer: up
+    /// In each `_nearest` method but the two rots, a value very near halfway between two floats takes far longer: up
     /// to tens of microseconds as a rule, and about a millisecond at the worst that we know.
     pub fn exp_nearest(self) -> f64
         ensures { specs.elementary.Nearest64 (specs.elementary.exp self) result }
@@ -164,17 +164,17 @@ impl f64 {
         angle::atan2(self, other)
     }
 
-    /// The float nearest to the cube root.
+    /// The float nearest to the cube rot.
     pub fn cbrt_nearest(self) -> f64
         ensures { specs.elementary.Nearest64 (specs.elementary.cbrt self) result }
     {
-        roots::cbrt(self)
+        rots::cbrt(self)
     }
 
     /// The float nearest to `sqrt(self^2 + other^2)`, or the even one at a tie.
     pub fn hypot_nearest(self, other: f64) -> f64
         ensures { specs.elementary.Nearest64 (specs.elementary.hypot self other) result }
     {
-        roots::hypot(self, other)
+        rots::hypot(self, other)
     }
 }

@@ -10,7 +10,7 @@ from Rattle.o3_interface.specs.Frame use CpuOf, Frame, Scene, core, frame_at, pr
 from Rattle.o3_interface.specs.Held use ◌≼◌
 use Rattle.o3_interface.specs.Lowered as Lowering
 from Rattle.o3_interface.specs.Lowered use
-    Follows, GoesOn, IsFrom, MirState, Points, Resumes, Soon, beside, by_mid, by_mir, by_stopping,
+    Follows, GoesOn, IsFrom, MirState, Points, Resumes, Son, beside, by_mid, by_mir, by_stopping,
     calls, held_at, leads_now, memory_at, mir_of, returns
 from Rattle.o3_refinement.specs.Lemmas.Traps use has_overflowed, only_jumps_stop, overflows_at_call
 from Rattle.o3_refinement_tests.specs.Lemmas.Boundaries use
@@ -38,9 +38,9 @@ from RattleFunction.Frames use frames_after
 from RattleFunction.Function use CallSite, IsExit, routine_of
 from RattleFunction.Operations use resumed, touched_after
 from RattleFunction.Processor use program_in
-from RattleFunction.Proofs.Blocks use any_at, load_is_possible
-from RattleFunction.Proofs.Frame use whose_block
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Blocks use any_at, load_is_possible
+from RattleFunction.Profs.Frame use whose_block
+from RattleFunction.Profs.Moves use
     lies_on_cases, loaded_from, mapped_done, may_follow_shared, public_is_shared
 from RattleFunction.Simulation use State, after_step, arrives, assumes, by_memory, by_step
 from RattleInstances.Program use enter
@@ -57,12 +57,12 @@ from RattleMachine.Thread use Caller, Computation, at_node
 from RattleMachine.World use plain_access
 from RattleMemory.Memory use Memory, load_bytes
 from RattleMemory.Result use done
-from RattleTrees.Node use choose, fault, fin, op, ret
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Node use chose, fault, fin, op, ret
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -120,20 +120,20 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
     Related = λ {now} _ s bytes. (s ≡ waiting pointer.address) × Runs now bytes;
   }
 
-  abbrev Goes : (mir mid : Bool) → MirState → (Stage → Bytes → Type 0) → Type 1
+  abbrev Goes : (mir mid : Bol) → MirState → (Stage → Bytes → Type 0) → Type 1
   Goes = Follows frame relaying Done points
 
   abbrev Is : Stage → Bytes → Stage → Bytes → Type 0
   Is stage = IsFrom λ _. stage
 
-  faulting : {mir mid : Bool} {now : MirState} {Known : Stage → Bytes → Type 0}
+  faulting : {mir mid : Bol} {now : MirState} {Known : Stage → Bytes → Type 0}
       → now.thread ≡ resumed (node fault) callers
       → Goes mir mid now Known
   faulting is_fault =
       by_mir false (λ _. ⊥) (λ _ _. has_faulted callers is_fault) λ _ never. absurd never
 
   decoding :
-      {mir mid : Bool} {now : MirState} {Known : Stage → Bytes → Type 0} (bytes : Mir.Bytes)
+      {mir mid : Bol} {now : MirState} {Known : Stage → Bytes → Type 0} (bytes : Mir.Bytes)
       (next : Value → Computation) (n : ℕ)
       → now.thread ≡ resumed (or_fault (decode bytes) >>= next) callers
       → n < 2 ^ 64
@@ -166,7 +166,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
       → Goes true true now (Is (leaving n) bytes)
   returning now locals result n bytes thread running holds = by_case _ refl
     where
-      by_case : (b : Bool)
+      by_case : (b : Bol)
           → has_type (Trees.context declarations other) result (Ty.int u64) ≡ b
           → Goes true true now (Is (leaving n) bytes)
       by_case false is_not = faulting (
@@ -183,7 +183,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                   (thread
                     ∙ ap (λ tree. resumed tree callers)
                         (Trees.returns declarations other locals result is_typed)
-                    ∙ ap (λ it. at_node it callers) (root-node (ret result)))
+                    ∙ ap (λ it. at_node it callers) (rot-node (ret result)))
                   running.frames running.tables running.spills running.in_frame at_return
                   (subst⁻¹
                     (λ it.
@@ -240,7 +240,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
 
     comes_back : (after : State (processor_of here))
         → IsExit (processor_of here) own.host.setting inner entered after
-        → Soon here (Resumes frame 1 [ n ] (HasReturned locals) now cpu) after
+        → Son here (Resumes frame 1 [ n ] (HasReturned locals) now cpu) after
     comes_back after exit = assumes λ valid.
         let returned = exit.is_return in
         let is_below = jumped.is_below.0 in
@@ -276,7 +276,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                 holds = returned.returns.has_result;
               })))
 
-    goes_on : Soon here (GoesOn frame 1 [ n ] (HasReturned locals) now cpu true) asking
+    goes_on : Son here (GoesOn frame 1 [ n ] (HasReturned locals) now cpu true) asking
     goes_on =
         let has_word : (core here cpu).register Rdi ≡ n = cc only jumped.has_words in
         let is_on_stack = starts.is_call.passes.has_result_place.is_above in
@@ -336,7 +336,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
         (calls true (λ ready. ready ≡ now) (HasReturned locals) (λ _. refl)
           (λ _ _ _. arrives (refl, (refl, running.spills, tt)))
           (λ ready cpu count is_now. rw is_now λ (shows, jumped). assumes λ valid.
-            with_thread (thread ∙ ap (λ it. at_node it callers) (root-node _)) (
+            with_thread (thread ∙ ap (λ it. at_node it callers) (rot-node _)) (
               goes_on now locals n fits cpu count bytes
                 (shown here (relay other) site start starts base same_top cpu running shows) jumped
                 valid.0))
@@ -344,7 +344,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
             overflows_at_call here _ _ _ (beside here ready cpu count)
               (ap (λ (it : MirState). it.thread) is_now
                 ∙ thread
-                ∙ ap (λ it. at_node it callers) (root-node _))
+                ∙ ap (λ it. at_node it callers) (rot-node _))
               (has_overflowed stopped refl).1.is_at)
           λ results later back.
             returning (mir_of here later) locals back.result (get_or results 0 0) later.cpu.bytes
@@ -415,7 +415,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
       let n = load_le bytes 8 pointer.address in
       by_mir false (HasLoaded now then)
         (λ cpu count. assumes λ valid.
-          let at_load = thread ∙ ap (λ it. at_node it callers) (root-node _) in
+          let at_load = thread ∙ ap (λ it. at_node it callers) (rot-node _) in
           by_memory at_load tt (may_follow_shared own.host.setting now.memory pointer is_shared)
             (λ _. load_is_possible now.memory pointer 8 8)
             λ _ answer memory performed.
@@ -428,7 +428,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                 any_at (has_byte (pointer.address + 0)) now.memory block_id block has_block has in
               subst
                 (λ (it : Mir.Bytes × Memory).
-                  Soon here
+                  Son here
                     (λ later.
                       (later.cpu ≡ cpu)
                       × (HasLoaded now then (mir_of here later)
@@ -488,7 +488,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                       spills = running.spills;
                     })))
 
-  -- ## The loop
+  -- ## The lop
 
   record HasAcquired (locals : Locals) (results : List ℕ) (later : State (processor_of here))
       : Type 0 where
@@ -510,7 +510,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
       → Goes true true now (Is (testing pointer.address n) bytes)
   testing_it now locals n bytes has_pointer fits thread running is_public are_bytes = by_case _ refl
     where
-      by_case : (b : Bool) → eqb n 0 ≡ b → Goes true true now (Is (testing pointer.address n) bytes)
+      by_case : (b : Bol) → eqb n 0 ≡ b → Goes true true now (Is (testing pointer.address n) bytes)
       by_case false is_other =
           by_mid (Is (found pointer.address) bytes)
             (λ s last (_, is_testing, same).
@@ -522,22 +522,22 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                       has_pointer n fits is_other))
               running is_public are_bytes)
       by_case true is_zero =
-          let again = update (update locals 1 (word n)) 2 (Value.bool (not (eqb n 0))) in
+          let again = update (update locals 1 (word n)) 2 (Value.bol (not (eqb n 0))) in
           let next = resumed (Trees.head declarations other again) callers in
           let at_choice : now.thread ≡ at_node
-                (choose (fin 0) λ _. Trees.head declarations other again) callers =
+                (chose (fin 0) λ _. Trees.head declarations other again) callers =
             thread
             ∙ ap (λ tree. resumed tree callers)
                 (Trees.goes_round declarations other own.host.is_linked.is_for_x86 locals pointer
                   has_pointer n fits is_zero)
-            ∙ ap (λ it. at_node it callers) (root-node _) in
+            ∙ ap (λ it. at_node it callers) (rot-node _) in
           by_mid (Is (waiting pointer.address) bytes)
             (λ s last (_, is_testing, same).
               rw (is_testing, same, is_zero) λ junk. leads_now (junk, refl, refl))
             (by_mir false (λ later. later ≡ record now { thread = next; steps = suc now.steps })
               (λ _ _. with_thread at_choice (
                 by_step
-                  (Threads.chooses (fin 0) (λ _. Trees.head declarations other again) callers
+                  (Threads.choses (fin 0) (λ _. Trees.head declarations other again) callers
                     (0, omega))
                   (arrives (refl, (refl, λ never. absurd (cc only never), holds_the_same frame now,
                     running.spills)))))
@@ -569,7 +569,7 @@ mod _ (own : Scene) (other id : FunctionId) (callers : List Caller) (pointer : P
                 ∙ ap (λ tree. resumed tree callers)
                     (Trees.acquires declarations other own.host.is_linked.is_for_x86 point.locals
                       pointer point.has_pointer)
-                ∙ ap (λ it. at_node it callers) (root-node _))
+                ∙ ap (λ it. at_node it callers) (rot-node _))
               (acquires_word here (relay other) site start starts base same_top now cpu count
                 pointer then callers ((names other).callee 0)
                 (shown here (relay other) site start starts base same_top cpu running shows)

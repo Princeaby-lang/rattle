@@ -29,9 +29,9 @@ from RattleTables.Steps use scalars
 from RattleTables.Table use
     Item, Table, descriptor, function_item, globals, slot_at, startup_item, type_item, value_table,
     word_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -84,7 +84,7 @@ mod _ (program : Program) (linked : Linked) (choices : Choices) where
         })
         choices λ _. none
 
-  abbrev pub covers : Definition → (address : ℕ) → Bool
+  abbrev pub covers : Definition → (address : ℕ) → Bol
   covers own = in_range (range (linked.address (symbol_of own)) (size_of own.contents))
 
   abbrev pub symbol_at : List Definition → (address : ℕ) → Option Symbol
@@ -133,7 +133,7 @@ mod _ (program : Program) (linked : Linked) (choices : Choices) where
         (some (value_table (a_const 0)))
         (scalar_at address ((address - text_only.built_in_address) / (8 * scalar_words)))
 
-  -- A descriptor's address is just past its one word, so this looks at the start of the 16 bytes.
+  -- A descriptor's address is just past its one word, so this loks at the start of the 16 bytes.
   unfoldable pub constant_at : List Definition → (address : ℕ) → Option Table
   constant_at definitions address =
       bind (symbol_at definitions (address / 16 * 16)) (constant_in address)
@@ -162,8 +162,8 @@ pub record HasBuiltIn (executable : Executable) : Type 0 where
         ≡ some (2 ^ exponent)
 
 mod _ (it : Loaded) (choices : Choices) (definitions : List Definition) where
-  abbrev pub TakesRoom : Symbol → (size : ℕ) → Type 0
-  TakesRoom symbol size =
+  abbrev pub TakesRom : Symbol → (size : ℕ) → Type 0
+  TakesRom symbol size =
       (contents : Contents) × Defines definitions symbol contents × size ≤ size_of contents
 
   -- What the linker's and the loader's theorems give.
@@ -191,13 +191,13 @@ mod _ (it : Loaded) (choices : Choices) (definitions : List Definition) where
           × it.shortcut_words.start ≤ it.linked.address symbol
           × it.linked.address symbol + size ≤ end_of it.shortcut_words
     pub descriptor :
-        (id : FunctionId) → choices.has_descriptor id ≡ true → TakesRoom (Symbol.Descriptors id) 8
+        (id : FunctionId) → choices.has_descriptor id ≡ true → TakesRom (Symbol.Descriptors id) 8
     pub descriptor_words : (id : FunctionId)
         → choices.has_descriptor id ≡ true
         → let word = number_at (executable_of it choices definitions) 8 in
           let start = it.linked.address (Symbol.Descriptors id) in
           (word start ≡ some (it.linked.address (Symbol.Thunk id))) × start + 8 < 2 ^ 47
-    pub built_in : TakesRoom built_in_symbol (8 * first_power)
+    pub built_in : TakesRom built_in_symbol (8 * first_power)
     pub built_in_words : HasBuiltIn (executable_of it choices definitions)
 
 abbrev pub LinksTables : Type 0

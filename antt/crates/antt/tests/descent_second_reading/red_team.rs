@@ -14,7 +14,7 @@ use crate::read::Reader;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Expect {
-    Loops,
+    Lops,
     Descends,
     Undecided(Why),
     NotScoped,
@@ -25,7 +25,7 @@ enum Expect {
 struct Text {
     name: &'static str,
     /// whether [`LISTS`] stands between [`PRELUDE`] and the text
-    lists: bool,
+    lists: bol,
     text: &'static str,
     expect: &'static [(&'static str, Expect)],
 }
@@ -34,13 +34,13 @@ const PRELUDE: &str = "\
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data ⊥ : Type 0 where
 abbrev plus : ℕ → ℕ → ℕ
 plus zero m = m
 plus (suc n) m = suc (plus n m)
-abbrev isZero : ℕ → Bool
+abbrev isZero : ℕ → Bol
 isZero zero = true
 isZero (suc n) = false
 ";
@@ -56,7 +56,7 @@ data Vec (A : Type 0) : ℕ → Type 0 where
 
 const TEXTS: &[Text] = &[
     Text {
-        name: "a30-trivial-helper-loop",
+        name: "a30-trivial-helper-lop",
         lists: false,
         text: "\
 abbrev f : ℕ → ℕ
@@ -99,7 +99,7 @@ f (suc n) = go n where
 abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = go true (suc n) where
-  go : Bool → ℕ → ℕ
+  go : Bol → ℕ → ℕ
   go true = f
   go false = λ x. x
 ",
@@ -114,7 +114,7 @@ app g x = g x
 abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = go true where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = app (λ x. f x) (suc n)
   go false = zero
 ",
@@ -129,7 +129,7 @@ app g x = g x
 abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = go true where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = app f (suc n)
   go false = zero
 ",
@@ -144,7 +144,7 @@ abbrev f : ℕ → ℕ → ℕ
 f zero m = m
 f (suc n) zero = f n (suc zero)
 f (suc n) (suc m) = go true where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = f (suc (suc n)) m
   go false = f n (suc (suc m))
 ",
@@ -158,13 +158,13 @@ abbrev mutual
   a : ℕ → ℕ
   a zero = zero
   a (suc n) = ga true where
-    ga : Bool → ℕ
+    ga : Bol → ℕ
     ga true = b (suc n)
     ga false = zero
   b : ℕ → ℕ
   b zero = zero
   b (suc n) = gb true where
-    gb : Bool → ℕ
+    gb : Bol → ℕ
     gb true = a (suc n)
     gb false = zero
 ",
@@ -219,7 +219,7 @@ abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = app (λ n. f n) (suc n)
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "c04-let-shadows",
@@ -229,7 +229,7 @@ abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = let n = suc n in f n
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "c05-let-alias-ok",
@@ -248,7 +248,7 @@ f (suc n) = let m = n in suc (f m)
 abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = go true where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = let n = suc n in f n
   go false = zero
 ",
@@ -262,7 +262,7 @@ abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = elim (suc (suc n)) [ zero ↦ zero | suc n ↦ f n ]
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "c08-helper-elim-case-shadows",
@@ -271,7 +271,7 @@ f (suc n) = elim (suc (suc n)) [ zero ↦ zero | suc n ↦ f n ]
 abbrev f : ℕ → ℕ
 f zero = zero
 f (suc n) = go true where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = elim (suc (suc n)) [ zero ↦ zero | suc n ↦ f n ]
   go false = zero
 ",
@@ -369,7 +369,7 @@ f nil = zero
 f (cons a nil) = a
 f (cons c (cons a m)) = f (cons a (cons c m))
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v02-vary-one-deep",
@@ -391,7 +391,7 @@ f nil = zero
 f (cons a nil) = a
 f (cons c (cons a m)) = f (cons zero (cons zero m))
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v04-elim-bound-subterm",
@@ -441,7 +441,7 @@ abbrev f : L → ℕ
 f nil = zero
 f (cons a m) = f (cons zero m)
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v08-one-deep-vary-same-level-helper",
@@ -477,7 +477,7 @@ g zero m = m
 g (suc n) zero = g n (suc zero)
 g (suc n) (suc m) = go true
   where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true = g (suc n) m
   go false = g n (suc (suc m))
 ",
@@ -503,7 +503,7 @@ g zero m = m
 g (suc n) zero = n
 g (suc n) (suc m) = plus (g (suc (suc n)) m) (g n (suc (suc m)))
 ",
-        expect: &[("g", Expect::Loops)],
+        expect: &[("g", Expect::Lops)],
     },
     Text {
         name: "v13-vec-vary",
@@ -528,7 +528,7 @@ f leaf = zero
 f (node leaf r) = suc (f r)
 f (node (node a b) r) = f (node a (node b r))
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v15-tree-rebuild-smaller",
@@ -553,7 +553,7 @@ f (zero , zero) = zero
 f (zero , suc b) = f (suc b , b)
 f (suc a , b) = f (a , suc b)
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v21-tuple-whole-variable",
@@ -566,7 +566,7 @@ abbrev g : (ℕ × ℕ) × ℕ → ℕ
 g (p , zero) = zero
 g (p , suc n) = g (p , suc n)
 ",
-        expect: &[("f", Expect::Descends), ("g", Expect::Loops)],
+        expect: &[("f", Expect::Descends), ("g", Expect::Lops)],
     },
     Text {
         name: "v22-tuple-swap",
@@ -577,7 +577,7 @@ f (zero , b) = b
 f (suc a , zero) = a
 f (suc a , suc b) = f (suc b , suc a)
 ",
-        expect: &[("f", Expect::Loops)],
+        expect: &[("f", Expect::Lops)],
     },
     Text {
         name: "v23-tuple-swap-descending-sum",
@@ -615,7 +615,7 @@ fn the_red_teams_texts() {
         for group in groups(&reader.prog, &module.functions) {
             for (f, verdict) in group.decide(&module.functions, &group.calls) {
                 let verdict = match verdict {
-                    Verdict::Loops(_) => Expect::Loops,
+                    Verdict::Lops(_) => Expect::Lops,
                     Verdict::Undecided(why) => Expect::Undecided(why),
                     Verdict::Descends => Expect::Descends,
                     Verdict::NoCalls => Expect::NoCalls,

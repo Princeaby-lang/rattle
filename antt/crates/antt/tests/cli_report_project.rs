@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt report DIR`: a project's check as one JSON document (docs/tooling.md, "A project's check as JSON"). It is held here to what
+//! `antt report DIR`: a project's check as one JSON document (docs/toling.md, "A project's check as JSON"). It is held here to what
 //! is EXPECTED of each project, to what `antt check DIR` says of the same project in words, and module by module to `antt report FILE`. The projects take
 //! each road on which the exit status is set and that a text can take ([`ROADS_NOT_TAKEN`] names the others).
 
@@ -24,7 +24,7 @@ const APP_OVER_BASE: &str = r#"{"name": "app", "src": "app", "mounts": {"base": 
 const USES_BASE: &str = "use base.A\n\nabbrev pub x : Type 1\nx = Type 0\n";
 
 /// The verdicts that no project here draws. `out-of-stack` and `memory-limit` go through the one arm of `lib.rs`'s `tally` that `step-limit` and
-/// `out-of-memory` go through, which are drawn (`cli_out_of_room.rs` and `cli_memory_limit.rs` draw the two for `antt check`).
+/// `out-of-memory` go through, which are drawn (`cli_out_of_rom.rs` and `cli_memory_limit.rs` draw the two for `antt check`).
 const ROADS_NOT_TAKEN: [&str; 2] = ["out-of-stack", "memory-limit"];
 
 /// A project in a folder of its own, removed on drop.
@@ -56,17 +56,17 @@ impl Project {
         Project(dir)
     }
 
-    /// Writes `files`. These tests' kit then lays each library's root, with a `mod` line for each file. A path that begins with `+` is written after
+    /// Writes `files`. These tests' kit then lays each library's rot, with a `mod` line for each file. A path that begins with `+` is written after
     /// that, so no `mod` line names it; one that ends in `/` is a folder.
     fn write(&self, files: &[(&str, &str)]) {
-        let (loose, named): (Vec<_>, Vec<_>) =
+        let (lose, named): (Vec<_>, Vec<_>) =
             files.iter().partition(|(file, _)| file.starts_with('+'));
         for (file, text) in named {
             let path = self.0.join(file);
             std::fs::create_dir_all(path.parent().expect("in the folder")).expect("a directory");
             common::write(path, text).expect("a file");
         }
-        for (file, text) in loose {
+        for (file, text) in lose {
             match file[1..].strip_suffix('/') {
                 Some(folder) => std::fs::create_dir_all(self.0.join(folder)).expect("a folder"),
                 None => {
@@ -127,7 +127,7 @@ const SUMS: [&str; 9] = [
     "libraries_unchecked",
 ];
 
-/// (Each library has one module more than is written: its root, which these tests' kit lays.)
+/// (Each library has one module more than is written: its rot, which these tests' kit lays.)
 fn cases() -> Vec<Case<'static>> {
     const PLAIN: &[&str] = &["--no-cache", "-j", "1", "."];
     const WITH_AN_EMPTY_ONE: &str = r#"{"name": "none", "src": "none", "mounts": {"l": "src"}}"#;
@@ -223,16 +223,16 @@ fn cases() -> Vec<Case<'static>> {
             libraries: named(vec![("l", Value::Null), ("none", json!("no-module"))]),
         },
         Case {
-            tag: "a-source-root-that-is-not-there",
+            tag: "a-source-rot-that-is-not-there",
             project: WITH_AN_EMPTY_ONE,
             files: &[("src/A.antt", NAT)],
             args: PLAIN,
             status: 2,
             verdict: "no-module",
             sums: [1, 2, 1, 0, 0, 0, 0, 0, 1],
-            libraries: named(vec![("l", Value::Null), ("none", json!("no-source-root"))]),
+            libraries: named(vec![("l", Value::Null), ("none", json!("no-source-rot"))]),
         },
-        // (a folder that is named like a module: the listing refuses the source root)
+        // (a folder that is named like a module: the listing refuses the source rot)
         Case {
             tag: "a-library-that-cannot-be-listed",
             project: THREE,
@@ -494,11 +494,11 @@ fn what_else_the_document_says() {
             .is_some_and(|n| n > 0),
         "{limits}"
     );
-    // (and how full the arena is: four tables; the nodes' room is the limit's, and so is each run table's)
+    // (and how full the arena is: four tables; the nodes' rom is the limit's, and so is each run table's)
     let arena = in_order["arena"].as_object().expect("an object");
     assert_eq!(arena.len(), 4, "{arena:?}");
     for table in ["nodes", "args", "fields", "level_args"] {
-        assert_eq!(arena[table]["room"], limits["arena_nodes"], "{table}");
+        assert_eq!(arena[table]["rom"], limits["arena_nodes"], "{table}");
         let entries = arena[table]["entries"].as_u64().expect("a number");
         assert!(entries > 0 && entries < 1 << 20, "{table}: {entries}");
     }
@@ -988,7 +988,7 @@ fn what_a_text_declares_is_listed_with_a_cache_and_without() {
 
 /// A header with a syntax error that is nested deeper than the stack can follow costs the module its verdict, not the run its document.
 #[test]
-fn a_header_too_deep_to_read_leaves_a_document() {
+fn a_header_to_deep_to_read_leaves_a_document() {
     let p = Project::new("deep", ONE_LIBRARY);
     let (open, close) = ("(".repeat(1_000_000), ")".repeat(1_000_000));
     let deep = format!("from l.A {open}x{close} use B use \t\n");
@@ -1065,7 +1065,7 @@ fn where_nothing_is_checked_there_is_no_document() {
 
 /// Where the cache has the modules' records and their checked files are gone, the unchanged declarations are installed on trust, on whichever thread.
 #[test]
-fn what_a_walk_took_from_records_is_on_trust() {
+fn what_a_walk_tok_from_records_is_on_trust() {
     let p = Project::new("ledger", ONE_LIBRARY);
     p.write(&[
         ("src/A.antt", NAT),
@@ -1328,7 +1328,7 @@ fn what_was_opened_for_nothing_is_told_apart() {
 /// THE ONE CLAUSE OF `antt check DIR` THAT MOVES. With an extension enabled, a library's line says ", and the items admitted on trust had
 /// no check in it" if some item of its modules came in on trust. Whose an item is was guessed by cutting its name at dots: the longest beginning that is a reported
 /// module's name. Here the only items on trust are those of `base.Far`, which was opened for nothing and is no reported module, and `app` reaches
-/// `base`, the root above it, elaborated afresh after an edit: the cut took them for `base`'s, and the clause was said. By the module that was noted as each item
+/// `base`, the rot above it, elaborated afresh after an edit: the cut tok them for `base`'s, and the clause was said. By the module that was noted as each item
 /// came in it is not.
 #[test]
 fn the_clause_on_items_on_trust_goes_by_the_module_that_was_noted() {
@@ -1352,7 +1352,7 @@ fn the_clause_on_items_on_trust_goes_by_the_module_that_was_noted() {
         .lines()
         .find(|l| l.contains(": library `app`: "))
         .expect("the library's line");
-    // (the clause on native code is the line's last, and ends where ", and the items admitted on trust had no check in it" stood)
+    // (the clause on native code is the line's last, and ends where ", and the items admitted on trust had no check in it" stod)
     let (_, clause) = line
         .split_once("; native code enabled (nat: ")
         .expect("the clause");
@@ -1432,7 +1432,7 @@ fn the_reads_that_were_asked_and_the_limits_that_were_given() {
         "--process-memory",
         "20GiB",
     ];
-    let bare = Project::new("no-source-root", ONE_LIBRARY);
+    let bare = Project::new("no-source-rot", ONE_LIBRARY);
     for (p, status) in [(&p, 3), (&bare, 2)] {
         let said = p.antt(&[&["report"][..], &given[..], &["."][..]].concat());
         assert_eq!(said.code, Some(status), "{}", said.stdout);
@@ -1441,7 +1441,7 @@ fn the_reads_that_were_asked_and_the_limits_that_were_given() {
     }
 }
 
-/// A term arena that is too small for a text: `out-of-memory`, status 3.
+/// A term arena that is to small for a text: `out-of-memory`, status 3.
 #[test]
 fn an_arena_that_fills_is_out_of_memory() {
     let mut text = NAT.to_string();

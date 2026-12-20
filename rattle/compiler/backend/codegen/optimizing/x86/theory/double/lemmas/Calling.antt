@@ -27,20 +27,20 @@ from Rattle.x64_double_theory.specs.Lemmas.Numbers.Growing use
 from Rattle.x64_double_theory.specs.Table use forgot
 from RattleIeee.Float use binary64
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, le_of_Passes-not-ltb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Words use replace_low-lt
+from RattleLemmas.Profs.Words use replace_low-lt
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use width_of
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- each number of a vector register as it stands below n, and as it stood from n up
+-- each number of a vector register as it stands below n, and as it stod from n up
 abbrev up_to : ℕ → (ℕ → ℕ) → (ℕ → ℕ) → ℕ → ℕ
 up_to n f g x = cond (ltb x n) (f x) (g x)
 
@@ -48,7 +48,7 @@ up_one : (n : ℕ) (f g : ℕ → ℕ) (x : ℕ) → update (up_to n f g) n (f n
 unfolding update
 up_one n f g x = go (eqb x n) (ltb x n) refl refl
   where
-    go : (a b : Bool)
+    go : (a b : Bol)
         → eqb x n ≡ a
         → ltb x n ≡ b
         → cond a (f n) (cond b (f x) (g x)) ≡ up_to (suc n) f g x
@@ -101,7 +101,7 @@ mod _ (P : Plan) (g : ℕ → ℕ) (m : Memory) (E : Env) {σ : View} (src over 
               (up_one n u up);
       }
 
-abbrev pub is_real : Loc → Bool
+abbrev pub is_real : Loc → Bol
 is_real (Loc.Gpr r) = true
 is_real (Loc.Xmm x) = ltb x.n 32
 is_real (Loc.In k) = true
@@ -184,28 +184,28 @@ mod _ (P : Plan) (E : Env) {σ τ : View} (ρ ρ' : Regs) (m : Memory) (r : Rel 
   vec-is : (x : ℕ) → up_to 32 ρ₁.vec ρ.vec x ≡ ρ₁.vec x
   vec-is x = go (ltb x 32) refl
     where
-      go : (t : Bool) → ltb x 32 ≡ t → cond t (ρ₁.vec x) (ρ.vec x) ≡ ρ₁.vec x
+      go : (t : Bol) → ltb x 32 ≡ t → cond t (ρ₁.vec x) (ρ.vec x) ≡ ρ₁.vec x
       go true e = refl
       go false e = sym (unit-out ρ x λ l. rw e at (Passes-ltb x 32 l))
 
   over-is : (x : ℕ) → up_to 32 (over_of ρ₁) (over_of ρ) x ≡ over_of ρ₁ x
   over-is x = go (ltb x 32) refl
     where
-      go : (t : Bool) → ltb x 32 ≡ t → cond t (over_of ρ₁ x) (over_of ρ x) ≡ over_of ρ₁ x
+      go : (t : Bol) → ltb x 32 ≡ t → cond t (over_of ρ₁ x) (over_of ρ x) ≡ over_of ρ₁ x
       go true e = refl
       go false e = sym (over-out ρ x λ l. rw e at (Passes-ltb x 32 l))
 
   vec-is' : (x : ℕ) → up_to 32 ρ₁.vec ρ'.vec x ≡ ρ₁'.vec x
   vec-is' x = go (ltb x 32) refl
     where
-      go : (t : Bool) → ltb x 32 ≡ t → cond t (ρ₁.vec x) (ρ'.vec x) ≡ ρ₁'.vec x
+      go : (t : Bol) → ltb x 32 ≡ t → cond t (ρ₁.vec x) (ρ'.vec x) ≡ ρ₁'.vec x
       go true e = same_low (inside (vreg x) (rw e tt))
       go false e = sym (unit-out ρ' x λ l. rw e at (Passes-ltb x 32 l))
 
   high_is : (x : ℕ) → up_to 32 (over_of ρ₁') (over_of ρ') x ≡ over_of ρ₁' x
   high_is x = go (ltb x 32) refl
     where
-      go : (t : Bool) → ltb x 32 ≡ t → cond t (over_of ρ₁' x) (over_of ρ' x) ≡ over_of ρ₁' x
+      go : (t : Bol) → ltb x 32 ≡ t → cond t (over_of ρ₁' x) (over_of ρ' x) ≡ over_of ρ₁' x
       go true e = refl
       go false e = sym (over-out ρ' x λ l. rw e at (Passes-ltb x 32 l))
 

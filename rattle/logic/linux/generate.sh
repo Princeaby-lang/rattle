@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Rewrites the files that repeat the model's table, for the calls that Calls.antt allows.
-# Proofs check all that it writes, so it isn't trusted. Run bootstrap/mounts/generate.sh first.
+# Profs check all that it writes, so it isn't trusted. Run botstrap/mounts/generate.sh first.
 set -euo pipefail
 cd "$(dirname "$0")"
 export LC_ALL=C.UTF-8
@@ -28,7 +28,7 @@ rows=$(items calls/src/Row.antt derived_rows 'record ' | sed -E '
 sed -E 's/result = ([^; ]* [^;]*)/result = (\1)/; s/^record \{name =/  row/; s/; [a-z]+ =//g; s/$/,/' <<< "$rows" |
   grep -Ev 'iovcnt|"[gs]etxattrat"' | fill calls/src/Rows.antt
 
-items host/src/Proofs.antt derived_shapes '\("' | sed -E '
+items host/src/Profs.antt derived_shapes '\("' | sed -E '
   s/RattleSpecs\.SystemCalls\.//g
   s/(returns_[a-z]+) \((.*) ∷ \[\]\)/\1 [ \2 ]/; s/ ∷ /, /g; s/" , /", /; s/.*/  &,/' |
   fill signatures/src/Shapes.antt

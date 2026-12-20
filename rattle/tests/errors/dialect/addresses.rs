@@ -26,11 +26,11 @@ const IS_FINE: Option<&u64> = unsafe { *(&PAIR[0] as *const &u64 as *const Optio
 static ONE: u8 = 1;
 static TWO: [u8; 2] = [1, 2];
 
-const WRAPS: bool = ptr::from_ref(&ONE).wrapping_add(1 << 63).is_null();
+const WRAPS: bol = ptr::from_ref(&ONE).wrapping_add(1 << 63).is_null();
 const BEFORE: *const u8 = TWO.as_ptr().wrapping_sub(1);
 
 const START: *mut u8 = TWO.as_ptr().cast_mut();
 const BEHIND: *mut u8 = START.wrapping_offset(-1);
-const IS_NULL: bool = START.is_null();
-const IS_SHARED_NULL: bool = START.cast_const().is_null();
-const IS_NONE: bool = NonNull::new(START).is_none();
+const IS_NULL: bol = START.is_null();
+const IS_SHARED_NULL: bol = START.cast_const().is_null();
+const IS_NONE: bol = NonNull::new(START).is_none();

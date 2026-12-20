@@ -23,5 +23,5 @@ own = nil zero
 test-pp : pp ℕ zero zero ≡ (zero ≡ zero)
 test-pp = refl
 
-loop : pp ℕ zero zero
-loop = λ _ → zero
+lop : pp ℕ zero zero
+lop = λ _ → zero

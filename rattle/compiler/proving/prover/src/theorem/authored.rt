@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The author's `proofs/`, as the theorem step divides it. The contracts have `Impls.antt` already.
+//! The author's `profs/`, as the theorem step divides it. The contracts have `Impls.antt` already.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
@@ -9,7 +9,7 @@ use super::homes::Homes;
 use super::imported::Imported;
 use super::words::Words;
 use crate::Error;
-use crate::contracts::owed::{check_proof_paths, path_in_impls};
+use crate::contracts::owed::{check_prof_paths, path_in_impls};
 use crate::generated::answers::Answers;
 use crate::headers::Headers;
 use crate::prover::FOR_TESTS;
@@ -24,15 +24,15 @@ pub(super) struct Authored {
     pub(super) invariants: Vec<File>,
     imported: Imported,
     /// All the others, imported or not.
-    proofs: Vec<File>,
+    profs: Vec<File>,
 }
 
 impl Authored {
     pub(super) fn new(krate: &str, files: Vec<File>) -> Result<Self, Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
-        check_proof_paths(&files)?;
-        let (mut invariants, mut proofs) = (Vec::new(), Vec::new());
+        check_prof_paths(&files)?;
+        let (mut invariants, mut profs) = (Vec::new(), Vec::new());
         for file in files {
             let path = String::from(file.path());
             if path.as_str() == "Invariants.antt" {
@@ -40,19 +40,19 @@ impl Authored {
             } else if let Some(below) = path.strip_prefix("Invariants/") {
                 invariants.push(file.at(below));
             } else if path_in_impls(&path).is_none() {
-                proofs.push(file);
+                profs.push(file);
             }
         }
 
-        let imported = Imported::by(krate, &invariants, &proofs)?;
+        let imported = Imported::by(krate, &invariants, &profs)?;
         Ok(Authored {
             invariants,
             imported,
-            proofs,
+            profs,
         })
     }
 
-    /// What the invariants' roots themselves export. No other file can change what is asked.
+    /// What the invariants' rots themselves export. No other file can change what is asked.
     pub(super) fn declared(&self) -> Vec<String>
         panics_only_if { AnttMayPanic }
     {
@@ -65,7 +65,7 @@ impl Authored {
         names
     }
 
-    /// In any of the invariants' files, since the root may export it from another. `f.x` is a field that
+    /// In any of the invariants' files, since the rot may export it from another. `f.x` is a field that
     /// `f` gives.
     pub(super) fn mentioned(&self) -> Vec<String>
         panics_only_if { AnttMayPanic }
@@ -83,7 +83,7 @@ impl Authored {
         panics_only_if { AnttMayPanic }
     {
         let mut names = BTreeSet::new();
-        for file in &self.proofs {
+        for file in &self.profs {
             names.extend(file.public_functions());
         }
         names
@@ -93,7 +93,7 @@ impl Authored {
     #[never_panics]
     pub(super) fn names_ending_in(&self, end: &str) -> BTreeSet<String> {
         let mut names = BTreeSet::new();
-        for file in self.invariants.iter().chain(self.proofs.iter()) {
+        for file in self.invariants.iter().chain(self.profs.iter()) {
             for word in file.text().split(ends_a_name) {
                 if word.ends_with(end) {
                     names.insert(String::from(word));
@@ -105,19 +105,19 @@ impl Authored {
 
     #[never_panics]
     pub(super) fn words_to_state(&self, selection: Selection<'_>) -> Words {
-        words_to_state(selection, &self.invariants, &self.proofs)
+        words_to_state(selection, &self.invariants, &self.profs)
     }
 
     pub(super) fn answers(&self, krate: &str, headers: &Headers) -> Answers
         panics_only_if { AnttMayPanic }
     {
-        Answers::new(krate, &self.proofs, &headers.locations)
+        Answers::new(krate, &self.profs, &headers.locations)
     }
 
     pub(super) fn homes(&self, krate: &str) -> Homes
         panics_only_if { AnttMayPanic }
     {
-        Homes::new(krate, &self.proofs)
+        Homes::new(krate, &self.profs)
     }
 
     /// Adds them after what they import, and gives the files that are left.
@@ -127,19 +127,19 @@ impl Authored {
         let Authored {
             invariants,
             imported,
-            mut proofs,
+            mut profs,
         } = self;
-        imported.move_to(project, krate, &mut proofs);
+        imported.move_to(project, krate, &mut profs);
 
         let (library, given) = (Library::Invariants.path(krate), Library::Given.path(krate));
         project.type_by(&library, &given, "-given");
         project.type_by(&library.child(FOR_TESTS), &given, "-given");
         project.add_files(library, invariants);
-        proofs
+        profs
     }
 }
 
 #[never_panics]
-fn ends_a_name(c: char) -> bool {
+fn ends_a_name(c: char) -> bol {
     c.is_whitespace() || "(){}⦃⦄.;,@\"«»".contains(c)
 }

@@ -34,12 +34,12 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use number
 from RattleOwnership.Name {𝓁} use concrete_of
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use raw_pointer_type, type_size
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Effects {𝓁} use addressing
 from RattleSep.Statements.Known use Known
@@ -52,16 +52,16 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Needs use AllFrom
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, others, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, others, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Measure use Measure, above, first_below, no_calls, second_below
 from RattleTriples.Obligations use Obligation
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -134,12 +134,12 @@ from_at_most : (low high : ℕ) → low ≤ high → (O : List Obligation) → A
 from_at_most low high h [] _ = tt
 from_at_most low high h (o ∷ rest) (this, others) = (omega, from_at_most low high h rest others)
 
-over_the_locks : (c : Channel) (is_sender : Bool) (i : ℕ) → suc c.level ≤ level_of c is_sender i
+over_the_locks : (c : Channel) (is_sender : Bol) (i : ℕ) → suc c.level ≤ level_of c is_sender i
 over_the_locks c true i = omega
 over_the_locks c false i = omega
 
 -- Transfer i waits only for the other end's transfer j.
-waits_lower : (c : Channel) (is_sender : Bool) (i j : ℕ)
+waits_lower : (c : Channel) (is_sender : Bol) (i j : ℕ)
     → 0 < c.plan.capacity
     → cond (not is_sender) 0 c.plan.capacity + j ≡ i
     → suc (level_of c (not is_sender) j) ≤ level_of c is_sender i
@@ -158,7 +158,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
   abbrev all_known : Known
   all_known = ◌and◌ (known_from this) (◌and◌ (known_from semaphores) (known_from L))
 
-  mod _ (c : Channel) (is_sender : Bool) (z : Holder c is_sender) where
+  mod _ (c : Channel) (is_sender : Bol) (z : Holder c is_sender) where
     abbrev debts : List Obligation
     debts = (owing_transfer c is_sender z.index z.name z.thread).owes
 
@@ -211,16 +211,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           computing refl (usize_result (i + 1) (omega only (in_range, small, space)))
           assigning refl
           let as_tested =
-              λ (b : Bool). points cursor_of whole g.0 (cursor_value plan (cond b 0 (i + 1)))
+              λ (b : Bol). points cursor_of whole g.0 (cursor_value plan (cond b 0 (i + 1)))
           goes_on ← branching refl λ wraps. do
             assigning refl
             assigning refl
-            storing "pre" refl (points_room _ _ _)
+            storing "pre" refl (points_rom _ _ _)
             returning refl
             leaving [ "pre" ] refl
                 (along as_tested (sym wraps ∙ same_test (i + 1) plan.capacity) ⨾ give refl)
           assigning refl
-          storing "pre" refl (points_room _ _ _)
+          storing "pre" refl (points_rom _ _ _)
           returning refl
           leaving [ "pre" ] refl
               (along as_tested (sym goes_on ∙ same_test (i + 1) plan.capacity) ⨾ give refl)
@@ -242,10 +242,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         leaving [] refl (give refl)
 
   -- The slot goes to the other end, which for the sender is one lap on.
-  passing_on : (c : Channel) (is_sender : Bool) (i : ℕ)
+  passing_on : (c : Channel) (is_sender : Bol) (i : ℕ)
       → 0 < c.plan.capacity
-      → let source = (released_by c (not is_sender)).books in
-        let target = (released_by c is_sender).books in
+      → let source = (released_by c (not is_sender)).boks in
+        let target = (released_by c is_sender).boks in
         mean (fcontent c.plan i (element c.plan (index_for c.plan.capacity i)) is_sender)
           ∗ mean (freaches source.ceiling (suc (source.slack + i)))
         ⊢ own target.payload (number (target.initial + i)) unit
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         itself
       ⨾ slot_in measure this false c.plan (c.ceiling true) (number (c.plan.capacity + i))
 
-  transfer_meets : (c : Channel) (is_sender : Bool)
+  transfer_meets : (c : Channel) (is_sender : Bol)
       → Implements
           (transfer is_sender)
           [ concrete_of c.plan.Item ]
@@ -310,14 +310,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
             storing "slot" refl itself
             have [ "slot", "value", "sent" ] [ "slot" ] (
                 assoc' _ _ _
-                ⨾ choosing _ m (mono (choosing _ x itself) itself)
+                ⨾ chosing _ m (mono (chosing _ x itself) itself)
                 ⨾ same (mean (fcontent c.plan i slot true)))
-            have [ "outside" ] [ "outside" ] (points_room _ _ _)
+            have [ "outside" ] [ "outside" ] (points_rom _ _ _)
             have [ "slot", "their leave" ] [ "permit" ] (passing_on c true i sound.0)
             _ ←
                 calling _ [ "alive", "thread", "releaser", "to release", "allowed", "permit" ]
                   "released" refl directly
-                  (by_spec [ (reference, ptr (released_by c true).books.address) ]
+                  (by_spec [ (reference, ptr (released_by c true).boks.address) ]
                     (declares semaphores (release_declared (released_by c true)))
                     (as_releasing c true z.0) ⦃calm = tt⦄ refl (_, first_below) (give refl))
             name ← obtain "released" itself
@@ -325,13 +325,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 (mono itself (mono itself (give facts)))
             have [ "releaser", "acquirer", "cursor" ] [ "end" ] itself
             returning refl
-            finishing [ "alive", "thread", "end", "outside" ] (choosing _ name itself)
+            finishing [ "alive", "thread", "end", "outside" ] (chosing _ name itself)
           y ← obtain "acquired" (along (λ ok. mean (facquired source i ok)) failed)
           have [ "releaser" ] [ "releaser" ] (give facts)
           have [ "acquired" ] [ "last" ]
               (slot_out measure this false c.plan (c.ceiling true) (closed_at y.0))
           returning refl
-          finishing [ "alive", "thread", "releaser", "outside", "last" ] (choosing _ y itself)
+          finishing [ "alive", "thread", "releaser", "outside", "last" ] (chosing _ y itself)
   transfer_meets c false =
       implementing_spec (transfer false) [ concrete_of c.plan.Item ] (transfer_spec c false measure)
         all_known refl refl
@@ -374,14 +374,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
             storing "outside" refl itself
             have [ "outside", "value", "sent" ] [ "outside" ] (
                 assoc' _ _ _
-                ⨾ choosing _ m (mono (choosing _ x itself) itself)
+                ⨾ chosing _ m (mono (chosing _ x itself) itself)
                 ⨾ same (mean (fcontent c.plan i z.1 true)))
-            have [ "slot" ] [ "slot" ] (points_room _ _ _)
+            have [ "slot" ] [ "slot" ] (points_rom _ _ _)
             have [ "slot", "their leave" ] [ "permit" ] (passing_on c false i sound.0)
             _ ←
                 calling _ [ "alive", "thread", "releaser", "to release", "allowed", "permit" ]
                   "released" refl directly
-                  (by_spec [ (reference, ptr (released_by c false).books.address) ]
+                  (by_spec [ (reference, ptr (released_by c false).boks.address) ]
                     (declares semaphores (release_declared (released_by c false)))
                     (as_releasing c false z.0) ⦃calm = tt⦄ refl (_, first_below) (give refl))
             name ← obtain "released" itself
@@ -389,15 +389,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 (mono itself (mono itself (give facts)))
             have [ "releaser", "acquirer", "cursor" ] [ "end" ] itself
             returning refl
-            finishing [ "alive", "thread", "end", "outside" ] (choosing _ name itself)
+            finishing [ "alive", "thread", "end", "outside" ] (chosing _ name itself)
           y ← obtain "acquired" (along (λ ok. mean (facquired source i ok)) failed)
           have [ "releaser" ] [ "releaser" ] (give facts)
           have [ "acquired" ] [ "last" ]
               (slot_out measure this true c.plan (c.ceiling false) (closed_at y.0))
           returning refl
-          finishing [ "alive", "thread", "releaser", "outside", "last" ] (choosing _ y itself)
+          finishing [ "alive", "thread", "releaser", "outside", "last" ] (chosing _ y itself)
 
-  hang_up_meets : (c : Channel) (is_sender : Bool)
+  hang_up_meets : (c : Channel) (is_sender : Bol)
       → Implements (hang_up is_sender) [] (hang_up_spec c is_sender measure)
   hang_up_meets c true =
       implementing_spec (hang_up true) [] (hang_up_spec c true measure) all_known refl refl
@@ -411,7 +411,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           addressing refl facts.0
           _ ←
               calling _ [ "alive", "thread", "releaser", "credits", "last" ] "closed" refl directly
-                (by_spec [ (reference, ptr (released_by c true).books.address) ]
+                (by_spec [ (reference, ptr (released_by c true).boks.address) ]
                   (declares semaphores (close_declared (released_by c true)))
                   (as_releasing c true z) ⦃calm = tt⦄ refl (_, first_below) (give refl))
           returning refl
@@ -428,7 +428,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           addressing refl facts.0
           _ ←
               calling _ [ "alive", "thread", "releaser", "credits", "last" ] "closed" refl directly
-                (by_spec [ (reference, ptr (released_by c false).books.address) ]
+                (by_spec [ (reference, ptr (released_by c false).boks.address) ]
                   (declares semaphores (close_declared (released_by c false)))
                   (as_releasing c false z) ⦃calm = tt⦄ refl (_, first_below) (give refl))
           returning refl

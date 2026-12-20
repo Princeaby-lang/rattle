@@ -21,7 +21,7 @@ use antt_elab::matter::{HeldMessage, NamedItem, NotYet, Quoted, ShownTerm, Worde
 use antt_elab::message::Import;
 use antt_elab::tactic::on_values::{Given, Made, Res, Tc, ours};
 use antt_elab::tactic::{Mode, Opt, Place, Reads, Runs, STEPS, Shape, Tactic};
-use fields::{NotLookedInto, Shut};
+use fields::{NotLokedInto, Shut};
 use rw::LeftOpen;
 use simp::BoundMet;
 
@@ -85,10 +85,10 @@ static AN_ELEMENT: [Shape; 1] = [Shape {
 }];
 
 /// In `L at h`, `h` states its type.
-const ON_A_HYPOTHESIS: &[&[bool]] = &[&[true]];
+const ON_A_HYPOTHESIS: &[&[bol]] = &[&[true]];
 
 /// A tactic that has every text read: what it does not ask for goes to the kernel.
-fn code(subjects: &'static [&'static [bool]], reads: Reads, matches: bool) -> Option<Runs> {
+fn code(subjects: &'static [&'static [bol]], reads: Reads, matches: bol) -> Option<Runs> {
     Some(Runs::Code {
         subjects,
         reads,
@@ -117,11 +117,11 @@ impl Tactic for Cap {
         Some(Runs::Cap)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -129,7 +129,7 @@ impl Tactic for Cap {
         &AN_ELEMENT
     }
 
-    fn chooses_nothing(&self) -> bool {
+    fn choses_nothing(&self) -> bol {
         true
     }
 
@@ -139,7 +139,7 @@ impl Tactic for Cap {
 }
 
 impl Tactic for Cc {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -151,11 +151,11 @@ impl Tactic for Cc {
         ours::cc(tc, given)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -181,11 +181,11 @@ impl Tactic for Grw {
         ours::grw(tc, given)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -203,7 +203,7 @@ impl Tactic for Grw {
 }
 
 impl Tactic for Rw {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -215,11 +215,11 @@ impl Tactic for Rw {
         ours::rw(tc, given, false)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -227,7 +227,7 @@ impl Tactic for Rw {
         &ON_A_HYPOTHESIS_THE_GOAL_OR_TO_ITS_END
     }
 
-    fn asks_for_its_goal(&self) -> bool {
+    fn asks_for_its_goal(&self) -> bol {
         true
     }
 
@@ -241,7 +241,7 @@ impl Tactic for Rw {
 }
 
 impl Tactic for RwInv {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -253,11 +253,11 @@ impl Tactic for RwInv {
         ours::rw(tc, given, true)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -265,7 +265,7 @@ impl Tactic for RwInv {
         &ON_THE_GOAL_OR_TO_ITS_END
     }
 
-    fn asks_for_its_goal(&self) -> bool {
+    fn asks_for_its_goal(&self) -> bol {
         true
     }
 
@@ -279,7 +279,7 @@ impl Tactic for RwInv {
 }
 
 impl Tactic for Simp {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -291,7 +291,7 @@ impl Tactic for Simp {
         ours::simp(tc, given)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -299,7 +299,7 @@ impl Tactic for Simp {
         &ON_A_HYPOTHESIS_THE_GOAL_OR_TO_ITS_END
     }
 
-    fn asks_for_its_goal(&self) -> bool {
+    fn asks_for_its_goal(&self) -> bol {
         true
     }
 
@@ -336,7 +336,7 @@ static BOUNDS_OF_SEARCH: [Opt; 4] = [
 static STEPS_ALONE: [Opt; 1] = [STEPS];
 
 /// Whether `word` is an option of one of the prelude's tactics.
-pub(crate) fn is_an_options_word(word: &str) -> bool {
+pub(crate) fn is_an_options_word(word: &str) -> bol {
     (BOUNDS_OF_SEARCH.iter().chain(&BOUND_OF_GRIND)).any(|o| o.word == word)
 }
 
@@ -349,7 +349,7 @@ impl Tactic for Search {
         ours::search(tc, given)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -367,7 +367,7 @@ impl Tactic for Search {
 }
 
 impl Tactic for Hlevel {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -379,7 +379,7 @@ impl Tactic for Hlevel {
         ours::hlevel(tc, given)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -387,7 +387,7 @@ impl Tactic for Hlevel {
         &A_LIST_OR_NOTHING
     }
 
-    fn always_ends(&self) -> bool {
+    fn always_ends(&self) -> bol {
         true
     }
 
@@ -405,7 +405,7 @@ impl Tactic for Assumption {
         ours::assumption(tc, given)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -413,7 +413,7 @@ impl Tactic for Assumption {
         &A_LIST_OR_NOTHING
     }
 
-    fn always_ends(&self) -> bool {
+    fn always_ends(&self) -> bol {
         true
     }
 
@@ -431,7 +431,7 @@ impl Tactic for Reify {
         ours::reify(tc, given)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -462,11 +462,11 @@ impl Tactic for FirstOf {
         Some(Runs::FirstOf)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -475,12 +475,12 @@ impl Tactic for FirstOf {
     }
 
     fn summary(&self) -> &'static str {
-        "makes the calls of its list in turn, until one finds a proof"
+        "makes the calls of its list in turn, until one finds a prof"
     }
 }
 
 impl Tactic for Omega {
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         true
     }
 
@@ -492,11 +492,11 @@ impl Tactic for Omega {
         ours::omega(tc, given)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -532,7 +532,7 @@ impl Tactic for Grind {
         ours::grind(tc.hands_the_call_on(), given, false)
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -562,11 +562,11 @@ impl Tactic for GroundFacts {
         ours::grind(tc.hands_the_call_on(), given, true)
     }
 
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         false
     }
 
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         false
     }
 
@@ -583,7 +583,7 @@ impl Tactic for GroundFacts {
     }
 
     fn summary(&self) -> &'static str {
-        "decides whether the goal follows from the hypotheses and the facts of `L` alone, by equality, constructors, cases and linear arithmetic; it looks for no instance of a lemma"
+        "decides whether the goal follows from the hypotheses and the facts of `L` alone, by equality, constructors, cases and linear arithmetic; it loks for no instance of a lemma"
     }
 }
 

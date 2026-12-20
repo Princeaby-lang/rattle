@@ -16,7 +16,7 @@ use X86.Config.Choice.Choice.{repeatedStores, stringStoresReorder}
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, DecidableEq, List, Option, [], false, none, some, true, !◌, ◌&&◌, ◌++◌, ◌==◌, ◌∷◌, ◌≡◌,
+  Bol, DecidableEq, List, Option, [], false, none, some, true, !◌, ◌&&◌, ◌++◌, ◌==◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Memory.{
   Agent, BufferEntry, BufferedFence, Fence, MemEvent, Memory, MemorySystem, StoreKind, eqAgent,
@@ -42,7 +42,7 @@ Ex86Entry-bytes sfence = []
 Ex86Entry-bytes endString = []
 
 -- `young` may leave the buffer before `old`.
-unfoldable pub Ex86Entry-passes : (p : Profile) (young old : Ex86Entry) → Bool
+unfoldable pub Ex86Entry-passes : (p : Profile) (young old : Ex86Entry) → Bol
 Ex86Entry-passes p sfence _ = false
 Ex86Entry-passes p _ sfence = false
 Ex86Entry-passes p (nonTemporal x) y = ! overlap (Bytes-loc x) (Bytes-loc (Ex86Entry-bytes y))
@@ -132,7 +132,7 @@ Memory-Mirrors {π} m s =
 -- ## Comparing a run with the reference on the bytes in `shared`
 
 -- An event that the reference knows, cut down to the shared bytes.
-unfoldable pub MemEvent-within : (shared : PAddr → Bool) → MemEvent → Option MemEvent
+unfoldable pub MemEvent-within : (shared : PAddr → Bol) → MemEvent → Option MemEvent
 MemEvent-within shared (MemEvent.load bytes) =
     some (MemEvent.load (List.filter (λ x. shared x.0) bytes))
 MemEvent-within shared (fence discardPrefetch) = none
@@ -159,11 +159,11 @@ MemEvent-foreign (fetch _ _) = []
 MemEvent-foreign (prefetch _) = []
 MemEvent-foreign (walkRead _ _) = []
 
-unfoldable pub Bytes-outside : (shared : PAddr → Bool) (bytes : Bytes) → Bool
+unfoldable pub Bytes-outside : (shared : PAddr → Bol) (bytes : Bytes) → Bol
 Bytes-outside shared bytes = ! List.any (Bytes-loc bytes) shared
 
 -- The event takes effect at once, and does not join a buffer.
-unfoldable pub MemEvent-immediate : MemEvent → Bool
+unfoldable pub MemEvent-immediate : MemEvent → Bol
 MemEvent-immediate (store _ _) = false
 MemEvent-immediate (fence (buffered _)) = false
 MemEvent-immediate (MemEvent.load _) = true
@@ -181,7 +181,7 @@ eventsOf i h = List.map (λ x. x.1) (List.filter (λ x. x.0 == i) h)
 -- Both hold the same shared bytes, and what memory has buffered for them is the reference's buffer
 -- followed by `owed`, which it has not yet served. An idle reference may owe everything.
 abbrev pub Trails :
-    {π : Type 0} (s : Ex86 π) (shared : PAddr → Bool) (m : Memory π)
+    {π : Type 0} (s : Ex86 π) (shared : PAddr → Bol) (m : Memory π)
     (owed : Agent π → List MemEvent)
     → Type 0
 Trails {π} s shared m owed =
@@ -194,7 +194,7 @@ Trails {π} s shared m owed =
 -- except what is `late`, and then trails `final`. Each agent's events keep their order, after those
 -- owed, and so do the `immediate` events of all agents.
 abbrev pub Ex86Follows :
-    {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (shared : PAddr → Bool)
+    {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (shared : PAddr → Bol)
     (initial final : Memory π) (h : List (Agent π × MemEvent))
     → Type 0
 Ex86Follows {π} p shared initial final h =

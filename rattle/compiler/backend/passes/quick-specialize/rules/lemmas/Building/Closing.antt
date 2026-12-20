@@ -40,14 +40,14 @@ from RattleLanguage.Syntax use Body, block, exit, skip, ◌⨾◌
 use RattleLanguage.Value
 from RattleLists.Cases use same_or_not
 from RattleLists.Ends use length_next
-from RattleMirOptimizer.Proofs.Hiding.Relation use Relation, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use Relation, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Listing, Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use AreAmong, Frame, Ready, Target, also, at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-set, length-take_of_le
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -72,7 +72,7 @@ in_either : (first second : Ready) (value : ℕ)
     → (first value ≡ true) ⊎ (second value ≡ true)
 in_either first second value = by_test (first value) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → first value ≡ test
         → test || second value ≡ true
         → (first value ≡ true) ⊎ (second value ≡ true)
@@ -90,7 +90,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
   abbrev inner : Scene
   inner = in_block scene start old ready there Here Lands
 
-  abbrev AfterBlock : Listing → Bool → (more tail : Ready) → scene.Index → Relation Flow (Code Flow)
+  abbrev AfterBlock : Listing → Bol → (more tail : Ready) → scene.Index → Relation Flow (Code Flow)
   AfterBlock out is_reachable more _ i now (normally l) left =
       AreDefined scene.world l there
       × Keeps inner l
@@ -106,7 +106,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
   AfterBlock _ _ _ _ i now (returning value) left = scene.Returns i now value left
 
   -- The block's body is all of `out` after its first row.
-  pub record IsClosing (out : Listing) (is_reachable : Bool) : Type 1 where
+  pub record IsClosing (out : Listing) (is_reachable : Bol) : Type 1 where
     pub body : Body
     pub more : Ready
     pub tail : Ready
@@ -364,7 +364,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
                 λ only. absurd (trails_nothing it shorter no_tail_left at r (only at (r, s))),
                 lands_outside depth target lands i now l left found arrives)
 
-  mod _ (first : IsUnderWay scene start ready Here) (out : Listing) (is_reachable : Bool)
+  mod _ (first : IsUnderWay scene start ready Here) (out : Listing) (is_reachable : Bol)
       (closing : IsClosing out is_reachable) (foresees : Foresees scene old)
       (marked : length start.trail ≤ length old.trail) where
     inside : position < length out
@@ -515,7 +515,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
             position)
         (is_fresh : (after.is_reachable ≡ true)
           × (after.held ≡ unknown)
-          × (after.floor ≡ old.floor))
+          × (after.flor ≡ old.flor))
         (forgets : (after.variables ≡ (since_mark old (length start.trail)).variables)
           × (after.trail ≡ (since_mark old (length start.trail)).trail))
         (there_facts : AreAmong ready there × IsClosed it there)
@@ -534,7 +534,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
       is_kept : (number : ℕ) (entry : Variable)
           → get_elem? after.variables number ≡ some entry
           → ¬ (entry.value ≡ no_index)
-          → after.floor ≤ entry.since
+          → after.flor ≤ entry.since
           → inner.kept number ≡ some entry
       is_kept number entry found known counts =
           it_lasts scene old (length start.trail) number entry
@@ -581,7 +581,7 @@ mod _ (scene : Scene) (start old : State) (ready there : Ready)
                 λ value t. known.defined value (closing.is_tail.among.0 value t),
             arrives)
 
-      landed : (test : Bool)
+      landed : (test : Bol)
           → is_reachable ≡ test
           → IsOpen it out closing.tail inner.around ready
               (suc position)

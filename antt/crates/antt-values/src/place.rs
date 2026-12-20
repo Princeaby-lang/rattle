@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A text belongs to the context in which it was written, and goes to another by a map on levels alone. A blank's node is such a
-//! map too, from the blank's context to its place: the first levels go to themselves, and each other to a term or to nothing.
+//! map to, from the blank's context to its place: the first levels go to themselves, and each other to a term or to nothing.
 //! A node shares a level only if the place's variable of that level IS the entry; and no text that is put at a place may name
 //! a level for which the place gives nothing. Nodes are made and taken apart here alone, and so are the texts of blanks kept.
 
@@ -26,7 +26,7 @@ pub struct At {
 pub(crate) struct Bare(Tm);
 
 impl Bare {
-    /// To be looked at.
+    /// To be loked at.
     pub(crate) fn text(self) -> Tm {
         self.0
     }
@@ -43,10 +43,10 @@ pub(crate) struct Texts {
     finished: Tm,
     /// the text of which these are to be read again, so that they name nothing that it did not
     stale: Tm,
-    /// `Blanks::taken` when these were last looked at
+    /// `Blanks::taken` when these were last loked at
     seen: u32,
     /// the finished term has been noted for the hold (hold.rs)
-    held: bool,
+    held: bol,
 }
 
 /// What a place gives for a level of the blank's context.
@@ -96,7 +96,7 @@ impl<'h> Place<'h> {
         self.depth - self.shared..self.depth
     }
 
-    pub(crate) fn is_home(&self) -> bool {
+    pub(crate) fn is_home(&self) -> bol {
         self.shared == self.home
     }
 }
@@ -115,9 +115,9 @@ struct Move<'a, 'h> {
     to: u32,
     fixed: u32,
     /// the depths count only by their difference, so that no blank comes to share anything
-    loose: bool,
+    lose: bol,
     /// an open blank may stand at a level that goes nowhere; if it comes to name it, its solution cannot be put there
-    lenient: bool,
+    lenient: bol,
     /// names it in a memo that is kept
     stamp: u32,
     f: &'a Goes<'a, 'h>,
@@ -128,7 +128,7 @@ type Goes<'a, 'h> = dyn Fn(&mut Machine<'h>, u32) -> Option<Tm> + 'a;
 impl<'h> Machine<'h> {
     /// The first variables of `inner` are those of `outer`, as far as can be seen: faces and solutions may have changed types, and
     /// what is dead in either may be anything.
-    pub fn extends(&mut self, inner: Cx, outer: Cx) -> bool {
+    pub fn extends(&mut self, inner: Cx, outer: Cx) -> bol {
         if self.is_made_from(inner, outer) {
             return true;
         }
@@ -174,7 +174,7 @@ impl<'h> Machine<'h> {
     }
 
     /// By more binders, faces, or what is said anew of its entries.
-    pub fn is_made_from(&self, inner: Cx, outer: Cx) -> bool {
+    pub fn is_made_from(&self, inner: Cx, outer: Cx) -> bol {
         inner.depth >= outer.depth && self.cut(inner.born, outer.depth) == outer.born
     }
 
@@ -245,7 +245,7 @@ impl<'h> Machine<'h> {
         t: Tm,
         [from, to, fixed]: [u32; 3],
         f: &Goes<'_, 'h>,
-        [off, lenient]: [bool; 2],
+        [off, lenient]: [bol; 2],
         kept: Option<(u32, &mut Exact<2>)>,
     ) -> Option<Tm> {
         assert!(
@@ -253,12 +253,12 @@ impl<'h> Machine<'h> {
             "a term names a variable that its context lacks"
         );
         // (only a term that shares shows that its depth is what it is said to be)
-        let loose = off || !self.terms.rooted(t);
+        let lose = off || !self.terms.roted(t);
         let mut by = Move {
             from,
             to,
             fixed,
-            loose,
+            lose,
             lenient,
             stamp: 0,
             f,
@@ -276,7 +276,7 @@ impl<'h> Machine<'h> {
 
     /// The term with `f` put for each free variable, by its index; `f` gives terms of the new context.
     pub fn substitute(&mut self, t: Tm, f: &dyn Fn(&mut Self, u32) -> Tm) -> Tm {
-        let from = self.terms.loose(t);
+        let from = self.terms.lose(t);
         let new = self.moved_off(t, from, &|m, l| Some(f(m, from - 1 - l)));
         new.expect("a variable of the term was given no value")
     }
@@ -317,7 +317,7 @@ impl<'h> Machine<'h> {
         done: &mut Exact<2>,
     ) -> Option<Tm> {
         let terms = self.terms;
-        if terms.loose(t) <= under && !terms.rooted(t) {
+        if terms.lose(t) <= under && !terms.roted(t) {
             return Some(t);
         }
         let level = |m: &mut Self, l: u32| match l {
@@ -365,7 +365,7 @@ impl<'h> Machine<'h> {
             for l in Vec::from_iter(lost.iter().copied().filter(|l| !named && bound(l))) {
                 self.blanks.short.insert((id, l));
             }
-            (!named).then(|| self.node_at(id, kept, if by.loose { 0 } else { by.to + under }, &all))
+            (!named).then(|| self.node_at(id, kept, if by.lose { 0 } else { by.to + under }, &all))
         } else {
             let new = self.over_kids(t, |m, c, more| m.move_under(c, under + more, by, done));
             new.map(|new| self.reduced(new))
@@ -377,11 +377,11 @@ impl<'h> Machine<'h> {
     }
 
     /// A text that is put in its place may name that level: a written term may name a let, and what a let computes away.
-    fn is_given_at(&self, id: BlankId, level: u32) -> bool {
+    fn is_given_at(&self, id: BlankId, level: u32) -> bol {
         self.row(id).guard || self.may_read(id, level)
     }
 
-    pub(crate) fn may_read(&self, id: BlankId, level: u32) -> bool {
+    pub(crate) fn may_read(&self, id: BlankId, level: u32) -> bol {
         !matches!(
             self.entry_at(self.row(id).cx, level),
             Entry::Let | Entry::Dead
@@ -516,7 +516,7 @@ impl<'h> Machine<'h> {
     /// The environment that a node denotes in a frame.
     pub(crate) fn place_in(&mut self, env: Env, node: Tm) -> Scope {
         let place = self.place(node);
-        let mut list = self.root_of(env, place.depth, place.shared);
+        let mut list = self.rot_of(env, place.depth, place.shared);
         for (_, count, x) in place.runs() {
             list = match x {
                 None => self.without_values(list, count),
@@ -621,7 +621,7 @@ impl<'h> Machine<'h> {
     }
 
     /// `names_open` of its solution, and of its text: what fills a guard may name more than its value holds, and so may what names it.
-    pub(crate) fn solution_names_open(&mut self, it: Option<(BlankId, u32)>, id: BlankId) -> bool {
+    pub(crate) fn solution_names_open(&mut self, it: Option<(BlankId, u32)>, id: BlankId) -> bol {
         let (row, at) = (self.row(id), self.home(id).env);
         let (v, t) = (
             row.solved(),
@@ -630,7 +630,7 @@ impl<'h> Machine<'h> {
         self.names_open(it, v)
             || self.names_open(it, self.row(id).entry)
             || t.is_some_and(|t| {
-                let mut named = match self.terms.rooted(t) {
+                let mut named = match self.terms.roted(t) {
                     true => self.written(t, false),
                     false => self.free(t, false),
                 };
@@ -640,7 +640,7 @@ impl<'h> Machine<'h> {
     }
 
     /// It was solved by another blank.
-    pub(crate) fn is_an_alias(&self, id: BlankId) -> bool {
+    pub(crate) fn is_an_alias(&self, id: BlankId) -> bol {
         let given = self.row(id).texts.written;
         given != Tm(0) && matches!(self.node(given), Node::Blank(_))
     }
@@ -692,7 +692,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The head of the applications is the node of a solved blank.
-    pub(crate) fn is_solved(&self, t: Tm) -> bool {
+    pub(crate) fn is_solved(&self, t: Tm) -> bol {
         matches!(self.node(self.terms.head_of(t)), Node::Blank(id) if self.solution(id).is_some())
     }
 
@@ -747,7 +747,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Whether the text of its solution names that level.
-    pub(crate) fn may_name(&mut self, id: BlankId) -> impl Fn(u32) -> bool + use<> {
+    pub(crate) fn may_name(&mut self, id: BlankId) -> impl Fn(u32) -> bol + use<> {
         let (t, home) = (self.bare(id).0, self.row(id).cx.depth);
         let named = self.variables_in(t);
         move |level| named.has((home - 1 - level) as usize)
@@ -802,7 +802,7 @@ impl<'h> Machine<'h> {
         let row = self.row(id);
         if !row.texts.held
             && !self.terms.hole(tm)
-            && !self.terms.children(tm).is_empty() | (self.terms.loose(tm) > 0)
+            && !self.terms.children(tm).is_empty() | (self.terms.lose(tm) > 0)
         {
             self.hold(Held::Read(cx, tm, [row.solved(), row.ty]));
             self.row_mut(id).texts.held = true;
@@ -852,7 +852,7 @@ impl<'h> Machine<'h> {
 
     /// A term of `r`'s own context, under so many more variables, with all put in that has been solved. No value is read for
     /// it, so that all that was written stays. `head`: it is eliminated.
-    pub(crate) fn fill_in(&mut self, r: &Ren, t: Tm, under: u32, head: bool) -> Tm {
+    pub(crate) fn fill_in(&mut self, r: &Ren, t: Tm, under: u32, head: bol) -> Tm {
         let (terms, cx, folds) = (self.terms, r.home, self.reading.folds);
         if !terms.hole(t) {
             return t;
@@ -992,7 +992,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Of a term that is being filled in: the variable of this level is a let's.
-    fn is_let_at(&self, cx: Cx, under: u32, level: u32) -> bool {
+    fn is_let_at(&self, cx: Cx, under: u32, level: u32) -> bol {
         match level.checked_sub(cx.depth) {
             None => self.entry_at(cx, level) == Entry::Let,
             Some(k) => self.reading.over[self.reading.over.len() - (under - k) as usize].0,
@@ -1000,10 +1000,10 @@ impl<'h> Machine<'h> {
     }
 
     /// A solution where its node stands. Where it is eliminated it gets its type, unless it was found and computes there.
-    fn solution_for(&mut self, id: BlankId, node: Tm, (cx, under): (Cx, u32), head: bool) -> Tm {
+    fn solution_for(&mut self, id: BlankId, node: Tm, (cx, under): (Cx, u32), head: bol) -> Tm {
         let (mut text, shared) = (self.finished_term(id), self.place(node).shared);
         if text.cx.lets != Val::NONE {
-            let named = match self.terms.rooted(text.tm) {
+            let named = match self.terms.roted(text.tm) {
                 true => self.written(text.tm, false),
                 false => self.free(text.tm, false),
             };

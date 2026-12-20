@@ -37,7 +37,7 @@ def markFileBacked (p : PageRange) (x : MmState) : MmState :=
     { x with immovable := ⟨x.frame p.first, p.count⟩ :: x.immovable }
 
 /-- The pages still have the frames that were filled. -/
-def MmState.stillFilled (x : MmState) (v : FileMap) : Bool :=
+def MmState.stillFilled (x : MmState) (v : FileMap) : Bol :=
   (List.range v.pages.count).all fun k =>
     (x.pages.get (v.pages.first + k)).any (·.frame == v.frame + k)
 
@@ -54,7 +54,7 @@ def addFileMap (v : FileMap) (x : MmState) : MmState :=
   updatePages v.pages (fun page => Option.map (reuse page)) known
 
 /-- Past the end of the file, the rest of its page is zeroed and later pages fault. -/
-def populateFromFile (a size prot file offset : U64) (shared zeros segment : Bool) : M Unit := do
+def populateFromFile (a size prot file offset : U64) (shared zeros segment : Bol) : M Unit := do
   let p := PageRange.of a size
   let bytes := p.count * pageBytes
   let frame := (← getModifyMm (markFileBacked p)).frame p.first
@@ -81,7 +81,7 @@ def MmState.mapErrors (x : MmState) (cause : SyscallArgs) : List Errno :=
   if x.mapsLocked cause then EAGAIN :: mapDenied else mapDenied
 
 /-- No file is named, and the pages are of ordinary size. -/
-def isZeros (flags : U64) : Bool :=
+def isZeros (flags : U64) : Bol :=
   hasFlags flags MAP_ANONYMOUS (~~~(MAP_ANONYMOUS ||| MAP_HUGETLB))
 
 /-- The error for flags with which no mapping is made. -/
@@ -93,7 +93,7 @@ def badMapFlags (flags : U64) : Option Errno :=
     some EOPNOTSUPP
   else none
 
-def errorAmong {α : Type} (allowed : Errno → Bool) : OrError α → Bool
+def errorAmong {α : Type} (allowed : Errno → Bol) : OrError α → Bol
   | .error number => allowed number
   | .ok _ => true
 
@@ -107,20 +107,20 @@ variable (A : Allocator) (cause : SyscallArgs)
 
 /-- The pages are in doubt before they are promised: an access may have begun while they were
 free. -/
-def mapWithin (room : Option PageRange) (hint : PageRange) (prot : U64) (usual : MmState → Errno) :
+def mapWithin (rom : Option PageRange) (hint : PageRange) (prot : U64) (usual : MmState → Errno) :
     M U64 := do
   let give := fun p x => setPageState p [.normal] .inTransition (mapFresh p prot x)
-  match ← allocateIn A cause nowhere hint room give with
+  match ← allocateIn A cause nowhere hint rom give with
   | .granted _ p => do
     modifyMm (setPageState p [.inTransition] .normal)
     pure p.address
   | .refused x error =>
-    let free := room.isSome || x.allPages hint Option.isNone
+    let free := rom.isSome || x.allPages hint Option.isNone
     failRefused (usual x) (ENOMEM :: if free then x.mapErrors cause else mapDenied) error
 
 /-- A refusal leaves what was there, unless it may come `late`, as for `shmat` and `mremap`. The old
 pages may show until their files are let go. -/
-def mapFixed (p : PageRange) (prot : U64) (late : Bool) : M U64 := do
+def mapFixed (p : PageRange) (prot : U64) (late : Bol) : M U64 := do
   let old ← getModifyMm (restrictProt p PROT_NONE)
   let held := if old.files.any (old.endsIn p) then p else nowhere
   let closed := fun x => restrictProt held PROT_NONE (mapFresh p prot x)
@@ -147,12 +147,12 @@ def mapAnonymous (flags a size prot : U64) : M U64 := do
   let x ← get
   let p := PageRange.of a size
   let low : PageRange := if p.first == 0 then ⟨gibPages, gibPages⟩ else .span 1 (2 * gibPages)
-  let room := if has flags MAP_32BIT then low else x.roomFor p
+  let rom := if has flags MAP_32BIT then low else x.romFor p
   let taken := fun (y : MmState) => if p.toList.all y.surelyUnmapped then ENOMEM else EEXIST
   let fixed := has flags (MAP_FIXED ||| MAP_FIXED_NOREPLACE)
   let noPlace := if has flags MAP_FIXED_NOREPLACE then [ENOMEM, EEXIST] else [ENOMEM]
   when (size == 0#64) (failAmong EINVAL mapDenied)
-  when (if fixed then x.spacePages ≤ᵇ p.stop else !x.isHigh p && tooLarge size)
+  when (if fixed then x.spacePages ≤ᵇ p.stop else !x.isHigh p && toLarge size)
     (failAmong ENOMEM mapDenied)
   when (fixed && misaligned a) (failAmong EINVAL (ENOMEM :: mapDenied))
   forM (failAmong · (noPlace ++ x.mapErrors cause)) (badMapFlags flags).toList
@@ -164,10 +164,10 @@ def mapAnonymous (flags a size prot : U64) : M U64 := do
     spareVdso p
     if isPrivateZeros flags && (← getMm).staysData p prot then replaceData A cause p prot
     else mapFixed A cause p prot (cause.call != .mmap)
-  else mapWithin A cause (some room) p prot fun _ => ENOMEM
+  else mapWithin A cause (some rom) p prot fun _ => ENOMEM
 
 /-- If placing fails, the call may fail as `other` does instead. -/
-def mapNamed (a size prot flags file offset : U64) (segment : Bool) (other : M Unit) : M U64 := do
+def mapNamed (a size prot flags file offset : U64) (segment : Bol) (other : M Unit) : M U64 := do
   let start ← onFail (mapAnonymous A cause flags a size readWrite) fun _ => do
     notify (.mapped none)
     mayFail other
@@ -177,7 +177,7 @@ def mapNamed (a size prot flags file offset : U64) (segment : Bool) (other : M U
   pure start
 
 /-- A fixed mapping may fail once the old pages are split off or, if `late`, gone. -/
-def mayUnmapOld (flags a size : U64) (late : Bool) : M Unit :=
+def mayUnmapOld (flags a size : U64) (late : Bol) : M Unit :=
   when (has flags MAP_FIXED && !has flags MAP_FIXED_NOREPLACE) do
     let p := PageRange.of a size
     let x ← getModifyState (onMm (splitStack p))
@@ -263,7 +263,7 @@ def shmat (i : Nat) (id a flags : U64) : M U64 := do
       failAny)
 
 /-- All of the segment is still mapped, and `mremap` has added no mapping of its file. -/
-def MmState.wholeSegment (x : MmState) (v : FileMap) : Bool :=
+def MmState.wholeSegment (x : MmState) (v : FileMap) : Bol :=
   v.segment && v.pages.toList.all (x.stillMaps v)
     && x.files.all fun w => w.file != v.file || w.segment
 

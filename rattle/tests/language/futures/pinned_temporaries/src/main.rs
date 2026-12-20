@@ -21,7 +21,7 @@ struct Pair {
 }
 
 fn run<F: Future>(future: Pin<&mut F>) -> Option<F::Output> {
-    match future.poll(&mut Context::from_waker(Waker::noop())) {
+    match future.poll(&mut Context::from_waker(Waker::nop())) {
         Poll::Ready(output) => Some(output),
         Poll::Pending => None,
     }

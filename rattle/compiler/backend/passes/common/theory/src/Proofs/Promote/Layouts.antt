@@ -21,14 +21,14 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, decode_aggregate, decode_fields, elements,
     field_range, tag_of_variant, tags_differ, variant_of_tag
 from RattleLanguage.Options use all, bind, is_some, only_if, pair_up, repeat, traverse
-from RattleLanguage.Proofs.Bytes use Agree, same_number
-from RattleLanguage.Proofs.EveryLayout use decoded, of_every_layout
-from RattleLanguage.Proofs.Layout use
-    Covered, GoodShape, OfFields, array_is_good, has_bytes, shape_is_good, usable_is_good
-from RattleLanguage.Proofs.Options use All, all_at, bind_found, index_in_bounds, only_if_found
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Bytes use Agree, same_number
+from RattleLanguage.Profs.EveryLayout use decoded, of_every_layout
+from RattleLanguage.Profs.Layout use
+    Covered, GodShape, OfFields, array_is_god, has_bytes, shape_is_god, usable_is_god
+from RattleLanguage.Profs.Options use All, all_at, bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Usable.Checks use
     are_apart, are_ascending, field_fits, is_recognized, is_usable, variant_fits
-from RattleLanguage.Proofs.Usable.Layouts use instance_is_usable, is_proper_within
+from RattleLanguage.Profs.Usable.Layouts use instance_is_usable, is_proper_within
 from RattleLanguage.Syntax use Repr, Ty, TypeDefinition, TypeId, non_null, raw_pointer
 from RattleLanguage.Target use Target, word_bytes
 from RattleLanguage.Types use
@@ -36,10 +36,10 @@ from RattleLanguage.Types use
     variants_of
 from RattleLanguage.Value use Byte, Value, aggregate, no_provenance, width
 from RattleMirOptimizer.Promote.Parts use can_split
-from native.Bool use all_below, of_all_below
+from native.Bol use all_below, of_all_below
 from native.List use get_elem?, length
 from native.Nat use suc-mul
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -230,7 +230,7 @@ mod _ (declarations : Declarations) where
     pub types : List (List Concrete)
     pub has_shape : shape_of declarations ty ≡ some shape
     pub has_types : variants_of declarations ty ≡ some types
-    pub is_good : GoodShape declarations.target shape
+    pub is_god : GodShape declarations.target shape
     pub holds_fields : HoldsFields shape
     pub fields : Pairwise (Pairwise LaysOut) types shape.variants
     pub size : layout.size ≡ shape.size
@@ -400,7 +400,7 @@ mod _ (declarations : Declarations) where
         types = types;
         has_shape = same_shape ∙ has_shape;
         has_types = has_types;
-        is_good = usable_is_good target shape usable;
+        is_god = usable_is_god target shape usable;
         holds_fields = usable_holds shape usable;
         fields = fields;
         size = facts.0;
@@ -455,7 +455,7 @@ mod _ (declarations : Declarations) where
           types = [ repeat count element ];
           has_shape = has_shape ∙ std.Path.sym is_shape;
           has_types = refl;
-          is_good = array_is_good declarations.target inner count inner.align;
+          is_god = array_is_god declarations.target inner count inner.align;
           holds_fields = array_holds inner count;
           fields =
               next_pair
@@ -495,7 +495,7 @@ mod _ (declarations : Declarations) where
           types = [ repeat count lane ];
           has_shape = has_shape ∙ std.Path.sym is_shape;
           has_types = refl;
-          is_good = array_is_good declarations.target inner count (count * inner.size);
+          is_god = array_is_god declarations.target inner count (count * inner.size);
           holds_fields = array_holds inner count;
           fields =
               next_pair
@@ -519,7 +519,7 @@ mod _ (target : Target) where
         ≡ bind (read_number target.endianness size b) k
   by_number size k a b agree = ap (λ it. bind it k) (same_number target.endianness size a b agree)
 
-  same_tests : (size : ℕ) (p q : ℕ → Bool)
+  same_tests : (size : ℕ) (p q : ℕ → Bol)
       → ((i : ℕ) → i < size → p i ≡ q i)
       → all_below size p ≡ all_below size q
   same_tests zero _ _ _ = refl
@@ -536,7 +536,7 @@ mod _ (target : Target) where
           → read_provenance (word_bytes target) a ≡ read_provenance (word_bytes target) b
       provenances a b agree =
           let first = agree 0 (has_bytes target target.pointer_size).0 in
-          ap₂ (λ (holds : Bool) (it : Byte). cond holds (byte_provenance it) no_provenance)
+          ap₂ (λ (holds : Bol) (it : Byte). cond holds (byte_provenance it) no_provenance)
             (same_tests (word_bytes target)
               (λ i. same_provenance (byte_provenance (a i)) (byte_provenance (a 0)))
               (λ i. same_provenance (byte_provenance (b i)) (byte_provenance (b 0)))
@@ -549,7 +549,7 @@ mod _ (target : Target) where
       (ty : Ty)
       → elim (scalar_layout target ty) as (λ _. Type 0) [ some it ↦ IsLocal it | none ↦ Unit ]
   scalar_is_local Ty.unit = record { same = λ _ _ _. refl }
-  scalar_is_local Ty.bool = record { same = by_number 1 _ }
+  scalar_is_local Ty.bol = record { same = by_number 1 _ }
   scalar_is_local (Ty.int ty) = record { same = by_number (width ty / 8) _ }
   scalar_is_local (Ty.float format) = record { same = by_number (float_size format) _ }
   scalar_is_local (Ty.maybe_nan format) = record { same = by_number (float_size format) _ }
@@ -581,16 +581,16 @@ mod _ (target : Target) where
         same_field field a b each.0 λ i it. agree i (inl it))
 
   shape_is_local : (ty : Concrete) (shape : Shape)
-      → GoodShape target shape
+      → GodShape target shape
       → All (OfFields IsLocal) shape.variants
       → IsLocal (aggregate_layout target ty shape)
-  shape_is_local ty shape good each = record {
+  shape_is_local ty shape god each = record {
     same = λ a b agree.
         ap₂
           (λ (found : Option ℕ) (k : ℕ → Option Value). bind (bind found (variant_of_tag shape)) k)
           (same_number target.endianness shape.tag.size (from_offset shape.tag.start a)
             (from_offset shape.tag.start b)
-            λ i small. agree (shape.tag.start + i) (omega only (small, good.tag_inside)))
+            λ i small. agree (shape.tag.start + i) (omega only (small, god.tag_inside)))
           (fun_ext λ variant. in_variant a b agree variant (get_elem? shape.variants variant) refl);
   }
     where
@@ -605,7 +605,7 @@ mod _ (target : Target) where
       in_variant _ _ _ _ none _ = refl
       in_variant a b agree variant (some fields) e = rw (
           same_fields fields a b (all_at _ shape.variants variant fields each e)
-            λ i covered. agree i ((good.variant variant fields e).inside i covered))
+            λ i covered. agree i ((god.variant variant fields e).inside i covered))
 
 pub layout_is_local : (declarations : Declarations) (ty : Concrete) (layout : Layout)
     → layout_of declarations ty ≡ some layout
@@ -616,10 +616,10 @@ layout_is_local declarations = of_every_layout declarations IsLocal (record {
     same = λ a b agree. rw (same_list declarations.target inner.size a b agree);
   };
   of_shape = λ depth ty shape each found _.
-      let good =
-        shape_is_good IsLocal declarations (layout_within declarations depth) each
+      let god =
+        shape_is_god IsLocal declarations (layout_within declarations depth) each
           (is_proper_within declarations depth) ty shape found in
-      shape_is_local declarations.target ty shape good.0 good.1;
+      shape_is_local declarations.target ty shape god.0 god.1;
   of_restricted = λ _ _ bounds plain _ _ local. record {
     same = λ a b agree.
         limited (restricted declarations.target (some bounds) plain).niche plain a b

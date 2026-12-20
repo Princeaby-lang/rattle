@@ -9,30 +9,30 @@ from RattleDenotation.Expressions use Locals, read, scalar_value
 from RattleDenotation.Vectors use as_index, lane_of
 from RattleIntegers.Integer use difference, pos
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use
     IntTy, Local, Operand, Rvalue, Ty, constant, int, isize, usize, works_on_lanes
 from RattleLanguage.Target use signed_word, unsigned_word
 from RattleLanguage.Types use Concrete, scalar, simd_of
 from RattleLanguage.Value use Value, Values, aggregate, fits, from_values, to_values, width
 from RattleMirOptimizer.Operands use EachBy, both_empty, both_next
-from RattleMirOptimizer.Proofs.Locals.Numbers use int_constant
-from RattleMirOptimizer.Proofs.Locals.Operands use rvalue_at_most
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Numbers use int_constant
+from RattleMirOptimizer.Profs.Locals.Operands use rvalue_at_most
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_equal, at_most_first, at_most_none, at_most_trans
-from RattleMirOptimizer.Proofs.Locals.Rebuilding use reads_fields
-from RattleMirOptimizer.Proofs.Locals.Simplify use
+from RattleMirOptimizer.Profs.Locals.Rebuilding use reads_fields
+from RattleMirOptimizer.Profs.Locals.Simplify use
     Holds, TrueOf, from_values-to_values, traverse_at, traverse_finds, traverse_length, true_lanes,
     true_numbers
-from RattleMirOptimizer.Proofs.Locals.Vectors use read_in_lane
-from RattleMirOptimizer.Proofs.Vectors use lane_action
+from RattleMirOptimizer.Profs.Locals.Vectors use read_in_lane
+from RattleMirOptimizer.Profs.Vectors use lane_action
 from RattleMirOptimizer.Propagate use
     Facts, FoldsInLane, HasIndices, InLane, IsBuilt, IsNumber, Replaced, has_lanes, has_numbers,
     in_every_lane, in_known_lane, is_whole, small
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -111,7 +111,7 @@ mod _ (context : Context) (locals : Locals) where
       wanted : Option ℕ
       wanted = cond (eqb (length numbers) count) (get_elem? numbers lane) none
 
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → bind (cond test (get_elem? (from_values fields) lane) none) as_index
             ≡ cond test (get_elem? numbers lane) none
       by_test true = traverse_at as_index (from_values fields) numbers lane found
@@ -159,7 +159,7 @@ mod _ (context : Context) (locals : Locals) where
         (by_test (eqb (length (from_values (to_values values))) count) (here ∙ sym is_read))
     where
       by_test :
-          (test : Bool) {less more : Option Value} → less ≡ more → AtMost (cond test less none) more
+          (test : Bol) {less more : Option Value} → less ≡ more → AtMost (cond test less none) more
       by_test true same = at_most_equal same
       by_test false _ = at_most_none
 
@@ -192,7 +192,7 @@ mod _ (context : Context) (locals : Locals) where
           related)
         (record { keeps = folds.always λ _. none }))
     where
-      if_so : (test : Bool) {less more : Option Action}
+      if_so : (test : Bol) {less more : Option Action}
           → AtMost less more
           → AtMost (cond test less none) more
       if_so true h = h

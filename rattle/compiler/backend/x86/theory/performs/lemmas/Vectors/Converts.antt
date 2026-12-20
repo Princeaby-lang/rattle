@@ -23,29 +23,29 @@ from RattleLanguage.Options use pair_up
 from RattleLemmas.Instructions use gives, perform, read, reading2, to_vec, to_whole, vec, whole
 from RattleLemmas.Lanes use join_lanes, lanewise
 from RattleLemmas.Processor use load, set_whole
-from RattleLemmas.Proofs.Instructions.Running use move_ran, reading2_ran
+from RattleLemmas.Profs.Instructions.Running use move_ran, reading2_ran
 from RattleLemmas.Widths use w128, w32
 from RattleLists.Cases use same_some
 from RattleX86Arithmetic.Blocks use blockwise
-from RattleX86Arithmetic.Proofs.Blocks use IsBlockwise-zipLanes
+from RattleX86Arithmetic.Profs.Blocks use IsBlockwise-zipLanes
 from RattleX86Execution.Environment use CanFault, Environment, Wp
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-when_false
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-when_false
 from RattleX86Execution.Representation use Represents
 from RattleX86Execution.User use IsEnabled
 from RattleX86Floats.Formats use default_controls
-from RattleX86Floats.Proofs.Conversions use
+from RattleX86Floats.Profs.Conversions use
     toNat-converted_float, toNat-converted_fromInt, toNat-converted_toInt
 from RattleX86Instructions.Operands use IsAddress
-from RattleX86Instructions.Proofs.Addresses use Represents-IsAddress
-from RattleX86Instructions.Proofs.Vectors.Floats use Wp-Unary-convert
-from RattleX86Instructions.Proofs.Vectors.Memory use Wp-loadUnmasked
-from RattleX86Instructions.Proofs.Vectors.Registers use Wp-readVec_low, Wp-readVec_wide
-from RattleX86Instructions.Proofs.Vectors.Shapes use
+from RattleX86Instructions.Profs.Addresses use Represents-IsAddress
+from RattleX86Instructions.Profs.Vectors.Floats use Wp-Unary-convert
+from RattleX86Instructions.Profs.Vectors.Memory use Wp-loadUnmasked
+from RattleX86Instructions.Profs.Vectors.Registers use Wp-readVec_low, Wp-readVec_wide
+from RattleX86Instructions.Profs.Vectors.Shapes use
     IsAccessSize-Length, max_bits_at_least, set_whole-eq-set_vec
 from RattleX86Instructions.Vectors use ReadsValue, as_encoded, max_bits, unmasked_operands
-from RattleX86Words.Proofs.Lanes use ofLanes_congr
-from RattleX86Words.Proofs.Sizes use Length-bits_bounds, lanes_fill
-from RattleX86Words.Proofs.Words use ofNat-toNat, toNat-lt_of_le, toNat-mod
+from RattleX86Words.Profs.Lanes use ofLanes_congr
+from RattleX86Words.Profs.Sizes use Length-bits_bounds, lanes_fill
+from RattleX86Words.Profs.Words use ofNat-toNat, toNat-lt_of_le, toNat-mod
 from X86.Arith.Convert use Conversion-apply, Conversion-reporting
 from X86.Arith.Lanes use zipLanes
 from X86.Base.Address use Contents
@@ -66,8 +66,8 @@ from X86.Syntax.Simd use Conversion
 from X86.Syntax.VecShape use
     FloatSource-rounding, FloatSource-source, Length-bits, Shape-whole, Unary-operands,
     Unary-rounding, VecMem-source, VexLength-length
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -82,9 +82,9 @@ abbrev pub Wide : Coding → Type 0
 Wide Coding.Plain = ⊥
 Wide _ = Unit {0}
 
-room : (k : Coding) → Wide k → 256 ≤ max_bits (encoding k)
-room Coding.Plain w = absurd w
-room _ w = omega
+rom : (k : Coding) → Wide k → 256 ≤ max_bits (encoding k)
+rom Coding.Plain w = absurd w
+rom _ w = omega
 
 shapes : Unit {0}
 unfolding Unary-operands VecMem-source FloatSource-source Unary-rounding FloatSource-rounding
@@ -430,7 +430,7 @@ unfolding rows
 long_cvtdq2ps k d x p w td tp E on c pc r m d' h fr z =
     let fit = fit_from binary32 O.Length.v256 in
     spread (encoding k) O.Length.v256 _ _ d (whole x.n 32) (ym p) p _ (ops256 k _ d p w)
-      (by_mxcsr at256 d p) fit (room k w) (blocks256 _ refl refl) h fr td
+      (by_mxcsr at256 d p) fit (rom k w) (blocks256 _ refl refl) h fr td
       (λ b. reads256 _ _ _ p h fr tp) z
 
 pub long_cvttps2dq : (k : Coding) (d x : Vreg) (p : Xm)
@@ -442,10 +442,10 @@ unfolding rows
 long_cvttps2dq k d x p w td tp E on c pc r m d' h fr z =
     let fit = fit_to binary32 O.Length.v256 in
     spread (encoding k) O.Length.v256 _ _ d (whole x.n 32) (ym p) p _ (ops256 k _ d p w)
-      (by_mxcsr at256 d p) fit (room k w) (blocks256 _ refl refl) h fr td
+      (by_mxcsr at256 d p) fit (rom k w) (blocks256 _ refl refl) h fr td
       (λ b. reads256 _ _ _ p h fr tp) z
 
-pub widen_floats : (k : Coding) (ints : Bool) (d : Vreg) (p : Xm)
+pub widen_floats : (k : Coding) (ints : Bol) (d : Vreg) (p : Xm)
     → Wide k
     → d.n < 16
     → Source (encoding k) p
@@ -454,8 +454,8 @@ unfolding rows
 widen_floats k true d p w td tp E on c pc r m d' h fr z =
     move_ran (xm_of w128 p) (to_whole d.n) (doubled true) c z λ b eb ez. ends (encoding k) c ez (
       converts (encoding k) O.Length.v256 _ _ d p b (ops256 k _ d p w) (by_mxcsr at256 d p)
-        (fit_from binary64 O.Length.v256) (room k w) h fr td (reads128 _ _ _ p h fr tp eb))
+        (fit_from binary64 O.Length.v256) (rom k w) h fr td (reads128 _ _ _ p h fr tp eb))
 widen_floats k false d p w td tp E on c pc r m d' h fr z =
     move_ran (xm_of w128 p) (to_whole d.n) (doubled false) c z λ b eb ez. ends (encoding k) c ez (
       converts (encoding k) O.Length.v256 _ _ d p b (ops256 k _ d p w) (by_mxcsr at256 d p)
-        (fit_across binary64 O.Length.v256) (room k w) h fr td (reads128 _ _ _ p h fr tp eb))
+        (fit_across binary64 O.Length.v256) (rom k w) h fr td (reads128 _ _ _ p h fr tp eb))

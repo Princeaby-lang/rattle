@@ -37,7 +37,7 @@ fn steps_of(t: &str) -> u64 {
 fn assert_under(what: &str, steps: u64, bound: u64, when_set: u64) {
     assert!(
         steps <= bound,
-        "{what} took {steps} elaboration steps (bound {bound}; {when_set} when set). {ADVICE}"
+        "{what} tok {steps} elaboration steps (bound {bound}; {when_set} when set). {ADVICE}"
     );
 }
 
@@ -85,10 +85,10 @@ fn a_round_of_simp_tests_no_projection() {
     assert_under("`simp`", steps, 1_400, 938);
 }
 
-/// A lemma over a class may fit what an instance unfolds to, so the class is looked up at the type of a place. At the type of a proof that
+/// A lemma over a class may fit what an instance unfolds to, so the class is loked up at the type of a place. At the type of a prof that
 /// search went beneath each binder, through each class of the ladder, and found nothing: some 19,000 steps.
 #[test]
-fn no_class_is_looked_up_at_the_type_of_a_proof() {
+fn no_class_is_loked_up_at_the_type_of_a_prof() {
     let mut src = String::from(
         "data ⊥ : Type 0 where\n\nrecord El (n : ℕ) : Type 0 where\n  holds : n ≡ zero → ⊥\n\n\
          record C0 (A : Type 0) : Type 0 where\n  op : A → A → A\n  one : A\n  law : (x : A) → op x one ≡ x\n\n\

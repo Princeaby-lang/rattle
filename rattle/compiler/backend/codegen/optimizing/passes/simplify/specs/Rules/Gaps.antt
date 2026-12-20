@@ -31,7 +31,7 @@ from Rattle.walk_theory.specs.Leaves use Decides, Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Tests use Passes
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -50,8 +50,8 @@ abbrev pub Strict : ℤ → Type 0
 Strict z = (up z ≤ 2 ^ 31) × (down z ≡ 0)
 
 -- a distance that may still grow at each of the steps left
-abbrev pub Room : ℤ → ℕ → Type 0
-Room z depth = (up z + depth * 2 ^ 35 ≤ 2 ^ 38) × (down z ≡ 0)
+abbrev pub Rom : ℤ → ℕ → Type 0
+Rom z depth = (up z + depth * 2 ^ 35 ≤ 2 ^ 38) × (down z ≡ 0)
 
 -- and one asked for at this depth, which may be negative
 abbrev pub Wanted : ℤ → ℕ → Type 0
@@ -67,7 +67,7 @@ Summed fs r s =
 pub record SumOf (out : Func) (v : Values) (r : Reg) (s : Sum) : Type 0 where
   pub live : s.base.id < out.nregs
   pub small : Small s.by
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc r.id)
       → Passes (sc s.base.id) × Summed fs r.id s
@@ -99,7 +99,7 @@ Gapped fs low high Option.none = Unit {0}
 -- the gap that follows from p + strict ≤ q
 abbrev pub GapFrom : Func → Values → Reg → Reg → ℤ → Reg → Reg → Option ℤ → Type 0
 GapFrom out v p q strict low high g =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Passes (sc p.id)
     → Passes (sc q.id)
@@ -116,13 +116,13 @@ Asked out t d at =
     × KeysFit t.table
     × ((i : ℕ) → i < t.table.nentries → Live out (row t.table i).value)
 
-abbrev pub ToldBy : List Fact → (ℕ → Bool) → Func → Tables → Dom → Label → Type 0
+abbrev pub ToldBy : List Fact → (ℕ → Bol) → Func → Tables → Dom → Label → Type 0
 ToldBy fs sc out t d at = Told fs sc out t.values t.table d at
 
 -- what a hint gives
 abbrev pub HintGap : Func → Tables → Dom → Label → Reg → Reg → Option ℤ → Type 0
 HintGap out t d at low high g =
-    (fs : List Fact) (sc : ℕ → Bool) → ToldBy fs sc out t d at → Gapped fs low.id high.id g
+    (fs : List Fact) (sc : ℕ → Bol) → ToldBy fs sc out t d at → Gapped fs low.id high.id g
 
 -- the gap is at least wanted
 abbrev pub Reaches : Option ℤ → ℤ → Type 0
@@ -131,7 +131,7 @@ Reaches Option.none wanted = ⊥
 
 abbrev pub BelowBy : Func → Tables → Dom → Label → Reg → Reg → ℤ → Type 0
 BelowBy out t d at a b strict =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc out t d at
     → Passes (sc a.id)
     → Passes (sc b.id)
@@ -146,7 +146,7 @@ BelowFits fs w a b strict =
 
 abbrev pub BelowAt : Func → Tables → Dom → Label → Width → Reg → Reg → ℤ → Type 0
 BelowAt out t d at w a b strict =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc out t d at
     → Passes (sc a.id)
     → Passes (sc b.id)
@@ -173,7 +173,7 @@ NeitherWraps v low high =
     × StaysExact (known_at v low.base.id) low.by
 
 -- where no word wraps, a sum at or above another: low + strict ≤ high as integers
-pub record SumsHold (fs : List Fact) (sc : ℕ → Bool) (v : Values) (low high : Sum) (strict : ℤ)
+pub record SumsHold (fs : List Fact) (sc : ℕ → Bol) (v : Values) (low high : Sum) (strict : ℤ)
     : Type 0 where
   pub exact : Exact (known_at v high.base.id) high.by ⊎ Reached low high
   pub stays : StaysExact (known_at v low.base.id) low.by
@@ -184,7 +184,7 @@ pub record SumsHold (fs : List Fact) (sc : ℕ → Bool) (v : Values) (low high 
 
 abbrev pub Ordered : Question → Order → Type 0
 Ordered q it =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc q.out.now q.t.now q.dom.now q.at
     → Passes (sc it.low.base.id)
     → Passes (sc it.high.base.id)
@@ -197,13 +197,13 @@ pub record Ready (q : Question) (it : Order) : Type 0 where
   pub high_live : it.high.base.id < nregs_in q
   pub low_big : Big it.low.by
   pub high_big : Big it.high.by
-  pub room : Room it.strict it.depth
+  pub rom : Rom it.strict it.depth
   pub raisable : it.is_raised ≡ false → Small it.low.by
 
 -- the order holds if its bases are that far apart, which a further question may show
 pub record Wants (q : Question) (it : Order) (wanted : ℤ) : Type 0 where
   pub ready : Ready q it
-  pub room : Wanted wanted it.depth
+  pub rom : Wanted wanted it.depth
   pub deeper : 0 < it.depth
   pub enough : down wanted ≡ 0 → BelowIn q it.low.base it.high.base wanted → Ordered q it
 
@@ -214,7 +214,7 @@ Follows q it wanted (Awaited.Rest from) =
     (from.id < nregs_in q) × (down wanted ≡ 0) × (BelowIn q from it.high.base wanted → Ordered q it)
 Follows q it wanted Awaited.Minuend = Ordered q it
 
-abbrev pub ordering : Contract {0} Question Order Waiting Bool
+abbrev pub ordering : Contract {0} Question Order Waiting Bol
 ordering = record {
   Pre = Ready;
   Post = λ q it q' holds. (q' ≡ q) × (Passes holds → Ordered q it);
@@ -245,7 +245,7 @@ order_levels = record {
 pub record UpperOf (out : Func) (v : Values) (r : Reg) (s : Sum) : Type 0 where
   pub live : s.base.id < out.nregs
   pub small : Small s.by
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc r.id)
       → Passes (sc s.base.id)
@@ -258,7 +258,7 @@ pub record UpperOf (out : Func) (v : Values) (r : Reg) (s : Sum) : Type 0 where
 -- the register is at or below each of the two
 pub record PartOf (out : Func) (v : Values) (part : Reg) (w : Wholes) : Type 0 where
   pub live : (w.one.id < out.nregs) × (w.other.id < out.nregs)
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc part.id)
       → Passes (sc w.one.id)
@@ -270,7 +270,7 @@ pub record PartOf (out : Func) (v : Values) (part : Reg) (w : Wholes) : Type 0 w
 -- and at or above each
 pub record WholeOf (out : Func) (v : Values) (whole : Reg) (w : Wholes) : Type 0 where
   pub live : (w.one.id < out.nregs) × (w.other.id < out.nregs)
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc whole.id)
       → Passes (sc w.one.id)
@@ -282,7 +282,7 @@ pub record WholeOf (out : Func) (v : Values) (whole : Reg) (w : Wholes) : Type 0
 -- the register is one operand where the two are in order, and else the other
 pub record ChosenBy (out : Func) (v : Values) (r : Reg) (c : Chosen) : Type 0 where
   pub live : (c.one.id < out.nregs) × (c.other.id < out.nregs)
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc r.id)
       → Passes (sc c.one.id)
@@ -298,7 +298,7 @@ pub record Above (out : Func) (v : Values) (low top : Sum) : Type 0 where
   pub big : Big top.by
   pub low_adds : down low.by ≡ 0
   pub top_adds : down top.by ≡ 0
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Passes (sc low.base.id)
       → Passes (sc top.base.id)
@@ -311,21 +311,21 @@ pub record Above (out : Func) (v : Values) (low top : Sum) : Type 0 where
 abbrev pub Compared : Func → Tables → Dom → Label → Reg → Type 0
 Compared out t d at r =
     (r.id < out.nregs)
-    × ((fs : List Fact) (sc : ℕ → Bool) → ToldBy fs sc out t d at → Passes (sc r.id))
+    × ((fs : List Fact) (sc : ℕ → Bol) → ToldBy fs sc out t d at → Passes (sc r.id))
 
 -- the register and the number add up to a word
-abbrev pub HasRoom : Func → Tables → Dom → Label → Reg → ℕ → Type 0
-HasRoom out t d at a room =
-    (fs : List Fact) (sc : ℕ → Bool)
+abbrev pub HasRom : Func → Tables → Dom → Label → Reg → ℕ → Type 0
+HasRom out t d at a rom =
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc out t d at
     → Passes (sc a.id)
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
-    → ρ' a.id + room < 2 ^ 64
+    → ρ' a.id + rom < 2 ^ 64
 
 -- the register is at least the number
 abbrev pub AtLeast : Func → Tables → Dom → Label → Reg → ℕ → Type 0
 AtLeast out t d at a least =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc out t d at
     → Passes (sc a.id)
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -334,17 +334,17 @@ AtLeast out t d at a least =
 -- the answer to a test
 abbrev pub SaysOf : Func → Tables → Dom → Label → Test → Truth → Type 0
 SaysOf out t d at test r =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldBy fs sc out t d at
     → TestHas sc test
     → Says r (Decides fs test)
 
 -- a Truth that says nothing unless it was known
-abbrev pub HoldsIf : Bool → Truth → Type 0
+abbrev pub HoldsIf : Bol → Truth → Type 0
 HoldsIf true r = r ≡ Truth.Holds
 HoldsIf false r = r ≡ Truth.Unknown
 
-abbrev pub FailsIf : Bool → Truth → Type 0
+abbrev pub FailsIf : Bol → Truth → Type 0
 FailsIf true r = r ≡ Truth.Fails
 FailsIf false r = r ≡ Truth.Unknown
 

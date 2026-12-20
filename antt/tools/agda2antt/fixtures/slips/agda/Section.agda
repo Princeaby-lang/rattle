@@ -36,7 +36,7 @@ cnt-it : cnt d zero ≡ suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (suc (s
 cnt-it = refl
 
 -- a hidden argument between the matched one and the one the section leaves out
-pick : {m : ℕ} → D m → {b : Bool} → ℕ → ℕ
+pick : {m : ℕ} → D m → {b : Bol} → ℕ → ℕ
 pick dl       {true}  a = a
 pick dl       {false} a = suc a
 pick (da f x) {b}     a = app (λ c → pick f {b} c) (pick x {b} a)

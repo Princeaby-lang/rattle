@@ -11,7 +11,7 @@ from Rattle.mid.specs.Shape use Shaped
 from Rattle.mid.types use Cond, Func, Operand, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.simplify_theory.specs.Uses use of_test
 from Rattle.vector.specs.Lemmas.Source.Viewing use block_here, block_inside, rows_Orderly
-from Rattle.vector.specs.View use Found, InPlace, InTable, Turned, len_of, loop_of, test_of
+from Rattle.vector.specs.View use Found, InPlace, InTable, Turned, len_of, lop_of, test_of
 from Rattle.vector.types use turn-Turn as Turn
 from Rattle.vector_theory.specs.Turns use turn
 from std.List use [], ◌∷◌
@@ -24,7 +24,7 @@ pub record Made (f : Func) (head : Label) (t : Turn) : Type 0 where
   pub asked : Test
   pub back : Label
   pub term : (block_row f head.id).term ≡ Term.Branch asked back t.exit
-  pub loops : back.id ≡ head.id
+  pub lops : back.id ≡ head.id
   pub leaves : t.exit.id ≢ head.id
   pub again : (ρ : Regs) → test ρ asked ≡ test ρ (Test.Int t.cond t.w (Operand.Reg t.count) t.end)
   pub asks :
@@ -49,13 +49,13 @@ mod _ (f : Func) (head : Label) where
       → back.id ≡ head.id
       → exit.id ≢ head.id
       → Made f head (made exit c w count b)
-  plain_turn c w a b back exit term is loops leaves = record {
+  plain_turn c w a b back exit term is lops leaves = record {
     at = refl;
     insts = refl;
     asked = Test.Int c w a b;
     back = back;
     term = term;
-    loops = loops;
+    lops = lops;
     leaves = leaves;
     again = λ ρ. rw is refl;
     asks = inl (rw is refl);
@@ -70,13 +70,13 @@ mod _ (f : Func) (head : Label) where
       → back.id ≡ head.id
       → exit.id ≢ head.id
       → Made f head (made exit c' w other (Operand.Reg first))
-  Turned-turn c c' w a b back exit first other term was is turned loops leaves = record {
+  Turned-turn c c' w a b back exit first other term was is turned lops leaves = record {
     at = refl;
     insts = refl;
     asked = Test.Int c w a b;
     back = back;
     term = term;
-    loops = loops;
+    lops = lops;
     leaves = leaves;
     again = λ ρ. rw (was, is) (sym (turned _ _ _));
     asks = inr (rw (was, is) refl);
@@ -105,14 +105,14 @@ mod _ (f : Func) (head : Label) where
       let term : (block_row f t.head.id).term ≡ Term.Branch m.asked m.back t.exit =
         rw m.at m.term in
       let here =
-        block_here f t places m.asked m.back table shaped near' insts term (rw m.at m.loops) in
-      let asked : m.asked ≡ (loop_of f t).again = sym (ap test_of term) in
+        block_here f t places m.asked m.back table shaped near' insts term (rw m.at m.lops) in
+      let asked : m.asked ≡ (lop_of f t).again = sym (ap test_of term) in
       (m.at,
         record {
           table = table;
           shaped = shaped;
           head = near';
-          exit = (shaped.edges t.head.id t.exit.id (turn (loop_of f t)) here (inr refl)).1;
+          exit = (shaped.edges t.head.id t.exit.id (turn (lop_of f t)) here (inr refl)).1;
           leaves = rw m.at m.leaves;
           insts = insts;
           places = places;

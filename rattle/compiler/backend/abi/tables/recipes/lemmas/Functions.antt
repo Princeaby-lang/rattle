@@ -36,29 +36,29 @@ from RattleTables.Encoding use HasEntries, Leads, number_entries, past
 from RattleTables.Format use code_unit, plain_kind
 from RattleTables.Recipe use is_offset, of_code
 from RattleTables.Table use function_item
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## Functions
 
-mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk : Bool)
+mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk : Bol)
     (it : Written) where
   abbrev checked_from : ℕ
   checked_from = (needs_for (generics_of generics) slots).first_checked
 
-  abbrev code_to : Reference → Bool → Datums
+  abbrev code_to : Reference → Bol → Datums
   code_to to test = cond test [ Datum.Distance to ] no_code
 
-  code_size : (to : Reference) (test : Bool) → units_in (code_to to test) ≡ 4
+  code_size : (to : Reference) (test : Bol) → units_in (code_to to test) ≡ 4
   code_size _ true = refl
   code_size _ false = refl
 
   leads_to_thunk :
-      (test : Bool) (site : Site)
+      (test : Bol) (site : Site)
       → LiesAt site (code_to (Reference.Thunk id) test) 3
       → elim (only_if test id) [
         | some own ↦
@@ -70,7 +70,7 @@ mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk :
   leads_to_thunk false _ lies = lies
 
   leads_to_descriptor :
-      (test : Bool) (site : Site)
+      (test : Bol) (site : Site)
       → LiesAt site (code_to (Reference.Descriptor id) test) 3
       → elim (only_if test id) [
         | some own ↦
@@ -104,7 +104,7 @@ mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk :
           is_right = λ executable same has_needs _. record {
             is_code = tt;
             has_row = has.has_row;
-            has_room = has.has_room;
+            has_rom = has.has_rom;
             counts = λ _ _. refl;
             writes = has.writes;
             starts = λ table environment is_its _ found.
@@ -175,7 +175,7 @@ mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk :
           is_right = λ executable same has_needs declared. record {
             is_code = tt;
             has_row = has.has_row;
-            has_room = has.has_room;
+            has_rom = has.has_rom;
             counts = λ _ _. refl;
             writes = has.writes;
             starts = λ table environment is_its _ found.
@@ -225,7 +225,7 @@ mod _ (id : ℕ) (generics : mir_generics-Generics) (slots : Slots) (has_thunk :
           is_right = λ executable same has_needs. record {
             is_code = tt;
             has_row = has.has_row;
-            has_room = has.has_room;
+            has_rom = has.has_rom;
             counts = λ _ wrong. absurd (cc only wrong);
             writes = has.writes;
             starts = λ table environment is_its _ found.
@@ -275,7 +275,7 @@ writes_copy {answered = answered} {last = last} generics callee _ _ terms it is_
         is_right = λ executable same has_needs is_listed. record {
           is_code = tt;
           has_row = has.has_row;
-          has_room = has.has_room;
+          has_rom = has.has_rom;
           counts = λ _ wrong. absurd (cc only wrong);
           writes = has.writes;
           starts = λ table environment is_its _ found.

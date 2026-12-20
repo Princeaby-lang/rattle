@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Applied twice at different arguments in one module: both copies are the one original, at ℕ
--- and at Bool.
+-- and at Bol.
 module Twice where
 
 open import Base
 import Param
 private module N = Param ℕ
-private module B = Param Bool
+private module B = Param Bol
 
-isZero : ℕ → Bool
+isZero : ℕ → Bol
 isZero zero    = true
 isZero (suc n) = false
 

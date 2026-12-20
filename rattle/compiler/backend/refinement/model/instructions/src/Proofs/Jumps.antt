@@ -7,31 +7,31 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from RattleLemmas.Processor use Core, load, set_gpr, store
 from RattleX86Execution.Accesses use CanAccess
 from RattleX86Execution.Environment use CanFault, Environment, Permits, Post, Wp
-from RattleX86Execution.Proofs.Accesses use Wp-load, Wp-locate, Wp-store
-from RattleX86Execution.Proofs.Addresses use Yields-checkTarget
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Accesses use Wp-load, Wp-locate, Wp-store
+from RattleX86Execution.Profs.Addresses use Yields-checkTarget
+from RattleX86Execution.Profs.Representation use
     Represents-set_mem, Represents-with_rip, Represents_gpr_fits, Represents_is_user,
     Represents_of_eq
-from RattleX86Execution.Proofs.Rules use
+from RattleX86Execution.Profs.Rules use
     Wp-Yields, Wp-bind, Wp-fence, Wp-modifyRegs, Wp-pure, Wp-regs, Wp-unlessShown, Wp_of_same_tree
-from RattleX86Execution.Proofs.User use IsUserState-in64BitMode
-from RattleX86Execution.Proofs.Yields use
+from RattleX86Execution.Profs.User use IsUserState-in64BitMode
+from RattleX86Execution.Profs.Yields use
     Yields-bind, Yields-onFault, Yields-regs, Yields-when, Yields-when_false
 from RattleX86Execution.Representation use Represents, View
 from RattleX86Execution.User use IsFlat, IsUserState, Yields
-from RattleX86Instructions.Proofs.Addresses use
+from RattleX86Instructions.Profs.Addresses use
     Represents-load, Represents-load_fits, Represents-store
-from RattleX86Instructions.Proofs.Registers use
+from RattleX86Instructions.Profs.Registers use
     IsRegister-rsp, Represents-IsRegister, Represents-with_gpr, Wp-setGpr_of_Represents,
     set_gpr_same
-from RattleX86Words.Proofs.Bits use toNat-splice_low
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Bits use toNat-splice_low
+from RattleX86Words.Profs.Words use
     slice_lowest, toNat-add, toNat-add-ofNat, toNat-zext_wider, zext_self
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, ofNat, splice, toNat, zext
 from X86.Base.Size use Size, Size16Up
 use X86.Base.Table
-from X86.Init use Bool, some, ◌≡◌
+from X86.Init use Bol, some, ◌≡◌
 from X86.Insn.General.Branch use
     Tracking-apply, callTo, jumpTo, popAtFault, popReturn, pushReturn, relativeTarget, run
 use X86.Machine.Prog
@@ -46,7 +46,7 @@ from X86.State.Translation use AccessKind
 use X86.Std.BitVec
 from X86.Std.BitVec use add, ext, neg, toNat_lt, toNat_ofNat
 from X86.Syntax.General use Branch, Tracking
-from std.Bool use and-false
+from std.Bol use and-false
 from std.Path use sym, ◌∙◌
 
 splice_all : (old new : Bits 64) → splice old 0 new ≡ new
@@ -73,7 +73,7 @@ mod _ {context : Sem.Env} {regs : Regs} (is_user : IsUserState regs) where
   unfolding moveStack setStack gpr
   moveStack_plain _ = simp (IsUserState-in64BitMode is_user, slice_lowest, zext_self, splice_all)
 
-  pub pushReturn_plain : (is_shadowed : Bool) (check : Sem Unit)
+  pub pushReturn_plain : (is_shadowed : Bol) (check : Sem Unit)
       → pushReturn Size.b64 is_shadowed check context regs
         ≡ (do check; pushValue regs.rip) context regs
   unfolding pushReturn
@@ -221,7 +221,7 @@ mod _ {view : View} {env : Environment} {core : Core view.isa} {pc : ℕ} {regs 
   pub Wp-callTo : {top : ℕ} {after : Core view.isa}
       → Represents view env core pc regs memory
       → CanFault env memory
-      → (word : Bits 64) (is_shadowed : Bool) → toNat word ≡ target
+      → (word : Bits 64) (is_shadowed : Bol) → toNat word ≡ target
       → target < 2 ^ 47
       → (core.gpr 4 + (2 ^ 64 - 8)) % 2 ^ 64 ≡ top
       → store (set_gpr core 4 top) 8 top pc ≡ some after

@@ -13,7 +13,7 @@ from Rattle.assembler.specs.Machine use Core, effective, load, set_bytes
 from Rattle.x64_refinement.specs.Convention use bytes_from, direct_signature
 from Rattle.x64_refinement.specs.Instructions use Rax, Rsp
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Plan, Repr, all_types, is_kept, is_pooled, local_repr, open_repr, own_signature, tables_home
+    Plan, Repr, all_types, is_kept, is_poled, local_repr, open_repr, own_signature, tables_home
 from Rattle.x64_refinement.specs.Internal.Generic use term_count
 from Rattle.x64_refinement.specs.Internal.Instance use IsInstance
 from Rattle.x64_refinement.specs.Internal.Prologue use
@@ -39,9 +39,9 @@ from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
     first_heap, frame_after_writes, home_bounds, incoming, is_free, may_instantiate,
     run_open_any_frame, run_save_registers, still_received, stored_or_same, write_private
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use depth_grows, parameter_exists, ◌&◌
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pooling use
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Poling use
     buffer_alone, buffer_is_inside, buffer_of, buffers_are_apart, finds_member, run_set_up_all
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pools use is_alone, mate, member
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Pols use is_alone, mate, member
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Received use HasStarted, is_argument, unwrapped
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Signatures use always_starts, signature_by_types
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Sizes use IsWordFor, stack_grows, stack_is_aligned
@@ -62,13 +62,13 @@ from RattleFunction.Cache use Updates, no_updates
 from RattleFunction.Frames use Frame, call_frame
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use InFrame, grows_reflexive, no_slots
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use InFrame, grows_reflexive, no_slots
 from RattleFunction.Simulation use Reaches, State, assumes, the_cache
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Options use all, bind, is_some, only_if
-from RattleLanguage.Proofs.Layout use both_true
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Layout use both_true
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Function, Local, TermIndex, local_types, type_overflow
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Environment, instantiate, same_type
@@ -76,36 +76,36 @@ from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation, at_node
 from RattleTables.Stored use Tables
 from RattleTrees.Node use Node
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-never_both : (b : Bool) → b ≡ true → b ≡ false → ⊥
+never_both : (b : Bol) → b ≡ true → b ≡ false → ⊥
 never_both _ holds fails = cc only (holds, fails)
 
-when_typed : (starts values result arguments : Bool)
+when_typed : (starts values result arguments : Bol)
     → result ≡ true
     → arguments ≡ true
     → starts || values && not (result && arguments) ≡ starts
 when_typed _ _ _ _ has_result are_typed = grind_qf only (has_result, are_typed)
 
 when_going :
-    (values layouts typed : Bool) → values && layouts || values && not typed ≡ true → values ≡ true
+    (values layouts typed : Bol) → values && layouts || values && not typed ≡ true → values ≡ true
 when_going _ _ _ goes = grind_qf only goes
 
-when_stopping : (starts values typed : Bool)
+when_stopping : (starts values typed : Bol)
     → starts || values && not typed ≡ false
     → (starts ≡ false) × (values ≡ true → typed ≡ true)
 when_stopping _ _ _ stops = (grind_qf only stops, λ has_values. grind_qf only (stops, has_values))
 
 mod _ (context : Context) (f : Function) (arguments : List Value) (result : Concrete) where
-  abbrev is_expected : Option Concrete → Bool
+  abbrev is_expected : Option Concrete → Bol
   is_expected found = holds_of found λ own. same_type own result
 
   abbrev expecting : Option Concrete → Option (Unit {0})
@@ -116,7 +116,7 @@ mod _ (context : Context) (f : Function) (arguments : List Value) (result : Conc
   expecting-is_expected none = refl
   expecting-is_expected (some _) = refl
 
-  abbrev is_well_typed : Bool
+  abbrev is_well_typed : Bol
   is_well_typed =
       is_expected (concrete context f.result) && have_types context arguments f.parameters
 
@@ -220,16 +220,16 @@ mod _ {linked : Linked} (this : Activation linked) where
       are_disjoint = buffers_are_apart this (omega only set_up.has_registers);
       finds_alone = λ local term is alone.
           (has_word local term is).if_alone alone ∙ sym (buffer_alone this local alone);
-      finds_pooled = λ local first second pooled mates.
-          let it = member this.plan local pooled in
-          finds_member this local first second _ _ pooled mates
+      finds_poled = λ local first second poled mates.
+          let it = member this.plan local poled in
+          finds_member this local first second _ _ poled mates
             (has_word first _ (mate this.plan it mates.0).is_shared.is_open,
               has_word second _ (mate this.plan it mates.1).is_shared.is_open);
     }
 
     place_starts : (local : Local) (repr : Repr)
         → local_repr this.plan local ≡ repr
-        → is_pooled this.plan local ≡ false
+        → is_poled this.plan local ≡ false
         → (local_place (outermost this the_places) local).start ≡ value_at this repr local
     unfolding local_place
     place_starts local (open_repr _) is alone = rw is (buffer_alone this local alone)
@@ -237,14 +237,14 @@ mod _ {linked : Linked} (this : Activation linked) where
 
     is_ready :
         HasSeen tables
-        → this.plan.room ≤ this.plan.greatest_depth
+        → this.plan.rom ≤ this.plan.greatest_depth
         → Ready
             (outermost this the_places)
             k.rsp
             (get_elem? this.site.arguments)
             (seeing tables (first_heap this)).shared
             k
-    is_ready seen has_room =
+    is_ready seen has_rom =
         let advances : Advances this (first_heap this).shared
             (seeing tables (first_heap this)).shared =
           record {
@@ -254,7 +254,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         record {
           frame = record {
             is_scope = record {
-              has_depth = omega only (set_up.fits_stack, has_room);
+              has_depth = omega only (set_up.fits_stack, has_rom);
               has_bottom = omega only (set_up.has_registers, bounds this,
                   stack_is_aligned this (length (local_types this.plan.f)));
               has_blocks = λ _ _ is_slot. absurd (cc only is_slot);
@@ -283,7 +283,7 @@ mod _ {linked : Linked} (this : Activation linked) where
             has_buffers = λ _ _ _. refl;
             has_pinned = λ _ _ is_pinned. absurd (cc only is_pinned);
             has_advanced = λ _ is_since. absurd (cc only is_since);
-            keeps_rooms = λ _ _ is_held. absurd (cc only is_held);
+            keeps_roms = λ _ _ is_held. absurd (cc only is_held);
             has_values = λ local value found.
                 let argument = is_argument this started local value found in
                 let exists = parameter_exists this.plan local argument.is_parameter in
@@ -339,7 +339,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄
       → IsOpen this this.plan (kept s) (incoming s)
       → HasSaved this this.plan (length this.plan.f.parameters) s.bytes
       → (this.plan.instantiates ≡ true → HasOwnSymbols this.host this.site.callee.id this.plan.f)
-      → (b : Bool) → this.plan.instantiates ≡ b
+      → (b : Bol) → this.plan.instantiates ≡ b
       → When b (FindTables this.plan this.site.callee.id) at from to
       → ((tables : Tables) (t : Core)
           → HasSeen this tables
@@ -431,7 +431,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄
                 })))
 
   -- The call is to abort, and `instantiate` finds that out.
-  run_doomed : (plan : Plan)
+  run_domed : (plan : Plan)
       → IsOwnPlan this plan
       → (from to : ℕ) → PrologueCode plan this.site.callee.id at from to
       → HasSignature this plan
@@ -441,7 +441,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄
       → can_start (the_context this) this.plan.f ≡ false
       → IsOverflowing (resumed tree this.site.callers)
       → At first_aim tree (first_heap this) from (entry_core this)
-  run_doomed plan own _ _ given has_signature same_function instantiates symbols cannot
+  run_domed plan own _ _ given has_signature same_function instantiates symbols cannot
         is_aborting =
       let code = given.code in
       let finding =
@@ -502,7 +502,7 @@ run_prologue at this goal _ to own given started has_symbols rest =
                 λ u set_up.
                   rest (the_places this started tables (kept u) set_up)
                     (seeing tables (first_heap this)) u (0, is_running this)
-                    (is_ready this started tables (kept u) set_up seen given.fact.has_room)
+                    (is_ready this started tables (kept u) set_up seen given.fact.has_rom)
 
 abbrev pub without_shapes : Plan → Plan
 without_shapes plan = record plan { shapes = record plan.shapes { shape = λ _. none } }
@@ -606,12 +606,12 @@ mod _ (at : Placement) (host : Host at.image) (plan : Plan) (site : CallSite)
         let does : plan.instantiates ≡ true =
           by_test plan.instantiates (λ it. it)
             λ does_not. absurd (may_fail (code.fact.unless_instantiated does_not)) in
-        (run_doomed at this goal (aborting type_overflow) plan
+        (run_domed at this goal (aborting type_overflow) plan
           (record { planned = planned; has_context = has_context }) _ to code
           (is_own_signature λ starts. absurd (may_fail starts)) refl does (planned.has_symbols does)
           cannot
           (subst⁻¹ (λ n. IsOverflowing (at_node n site.callers))
-            (root-node (Node.op (inl (Builtin.abort type_overflow)) absurd)) tt)).from
+            (rot-node (Node.op (inl (Builtin.abort type_overflow)) absurd)) tt)).from
 
     passes :
         Denotation.goes_on (context_with host environment) plan.f site.arguments site.result_type
@@ -692,7 +692,7 @@ mod _ (at : Placement) (host : Host at.image) (plan : Plan) (site : CallSite)
               cannot_start (context_with host environment) plan.f site.arguments site.result_type
                 stops)))
     where
-      Either : Bool → Type 0
+      Either : Bol → Type 0
       Either b = Starts (
           cond b
             (or_fault (check_result (context_with host environment) plan.f site.result_type)

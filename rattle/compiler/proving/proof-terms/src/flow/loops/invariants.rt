@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop's invariant and its measure.
+//! A lop's invariant and its measure.
 
 use super::hidden::may_hide_last_values;
 use super::measured::{is_all_at_hand, may_be_broken};
@@ -21,10 +21,10 @@ use crate::walks::Pending;
 use types::{Access, Head};
 
 impl<'a> Builder<'a> {
-    /// Of two with one name, the later keeps it. A loop also reads those that are past their last use.
-    pub(crate) fn named_variables(&self, is_for_loop: bool) -> Vec<(String, Binding<'a>)> {
+    /// Of two with one name, the later keeps it. A lop also reads those that are past their last use.
+    pub(crate) fn named_variables(&self, is_for_lop: bol) -> Vec<(String, Binding<'a>)> {
         let (mut names, mut found) = (vec![String::from("args")], Vec::new());
-        if is_for_loop && self.does_io() {
+        if is_for_lop && self.does_io() {
             names.push(String::from("io"));
         }
 
@@ -32,7 +32,7 @@ impl<'a> Builder<'a> {
             let name = self.name_for_claims(variable);
             let binding = match self.state.binding(variable) {
                 Some(it) if it.has_value => Some(it),
-                _ if is_for_loop => self.state.unused_binding(variable),
+                _ if is_for_lop => self.state.unused_binding(variable),
                 _ => None,
             };
             if !name.is_empty()
@@ -81,7 +81,7 @@ impl<'a> Builder<'a> {
                     &format!("{}-is_full", self.place_name(flag.place)),
                     &mut names,
                 );
-                fields.push((x.fresh(&field), x.library("Boolean")));
+                fields.push((x.fresh(&field), x.library("Bolean")));
                 flags.push((field, flag.place));
             }
         }
@@ -112,7 +112,7 @@ impl<'a> Builder<'a> {
         found
     }
 
-    /// Lets the invariant read the struct's fields, and those on entry if the loop changes any.
+    /// Lets the invariant read the struct's fields, and those on entry if the lop changes any.
     fn declare_fields(
         &mut self,
         name: &str,
@@ -199,8 +199,8 @@ impl<'a> Builder<'a> {
 
         let mut opened = Vec::new();
         for (field, place) in self.opened_structs() {
-            let root = self.function.places().root(place);
-            if variables.iter().any(|it| it.1.variable == root) {
+            let rot = self.function.places().rot(place);
+            if variables.iter().any(|it| it.1.variable == rot) {
                 fields.push((x.fresh(&field), self.type_of_fields(place)));
                 opened.push((field, place));
             }
@@ -266,11 +266,11 @@ impl<'a> Builder<'a> {
 
         Settled {
             size,
-            proof: self.add_goal(&format!("{name}-settled"), claim, None),
+            prof: self.add_goal(&format!("{name}-settled"), claim, None),
         }
     }
 
-    fn is_measurable(&self, ty: &Type<'a>) -> bool {
+    fn is_measurable(&self, ty: &Type<'a>) -> bol {
         !matches!(
             ty.head,
             Head::Reference(Access::Owning | Access::OwningPinned)
@@ -288,7 +288,7 @@ impl<'a> Builder<'a> {
     }
 
     fn measured_type(&self, mut ty: &Type<'a>) -> Expr<'a> {
-        loop {
+        lop {
             match ty.form() {
                 Form::Reference(_, it) => ty = &it.target,
                 Form::Slice { elements, .. } => {
@@ -316,8 +316,8 @@ impl<'a> Builder<'a> {
         self.measured_value(ty, Typed::fixed(self.decode(ty, model)))
     }
 
-    fn is_seen_plainly(&mut self, mut ty: &Type<'a>) -> bool {
-        loop {
+    fn is_seen_plainly(&mut self, mut ty: &Type<'a>) -> bol {
+        lop {
             match ty.form() {
                 Form::Reference(_, it) => ty = &it.target,
                 Form::Slice { elements, .. } => return self.has_no_last_values(&elements.target),
@@ -326,7 +326,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn has_no_last_values(&mut self, whole: &Type<'a>) -> bool {
+    fn has_no_last_values(&mut self, whole: &Type<'a>) -> bol {
         let (mut pending, mut has_none) = (Pending::of(whole.clone()), true);
         let mut seen = Vec::new();
         while let Some(ty) = pending.next() {

@@ -161,7 +161,7 @@ impl Elaborating {
                 // under `--allow-holes`, a block with holes and no undetermined implicit:
                 // EVERY member is admitted by its own signature with no body (the signatures
                 // settled before any body was touched), the holed ones and their siblings alike
-                // (`outs` holds one entry per member exactly when every SIGNATURE stood on its
+                // (`outs` holds one entry per member exactly when every SIGNATURE stod on its
                 // own — a hole or an open placeholder in one leaves it empty — which is also the
                 // condition for admitting by signature)
                 let assume = self.allow_holes
@@ -169,10 +169,10 @@ impl Elaborating {
                     && unsolved_by.iter().all(Vec::is_empty)
                     && outs.len() == specs.len();
                 let mut figs = figs;
-                let holed: Vec<bool> = goals_by.iter().map(|g| !g.is_empty()).collect();
-                let open: Vec<bool> = unsolved_by.iter().map(|u| !u.is_empty()).collect();
+                let holed: Vec<bol> = goals_by.iter().map(|g| !g.is_empty()).collect();
+                let open: Vec<bol> = unsolved_by.iter().map(|u| !u.is_empty()).collect();
                 // (the first member of which `which` is true, as a message states a name)
-                let first = |which: &[bool]| {
+                let first = |which: &[bol]| {
                     (specs.iter().zip(which))
                         .find_map(|((n, ..), w)| w.then(|| crate::names::shown(tk.text(*n))))
                 };

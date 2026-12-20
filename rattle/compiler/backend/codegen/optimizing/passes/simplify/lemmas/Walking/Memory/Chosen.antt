@@ -57,13 +57,13 @@ from Rattle.walk_theory.specs.Lemmas.Walks use All-split
 from Rattle.walk_theory.specs.Walked use NotIn
 from Rattle.wide_run.specs.Run use Mem, load
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, Option as Std-Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -81,7 +81,7 @@ slot_sum area ρ a = slot_sum_in area ρ a.index a.base _
 
 -- ---- the two places
 -- what the select's lines may take from the lines before them
-pub record Places (fs : List Fact) (sc : ℕ → Bool) (n : ℕ) (t : Test) (at one other : Addr)
+pub record Places (fs : List Fact) (sc : ℕ → Bol) (n : ℕ) (t : Test) (at one other : Addr)
     : Type 0 where
   pub has : AddrHas sc at
   pub tested : TestHas sc t
@@ -94,12 +94,12 @@ pub record Places (fs : List Fact) (sc : ℕ → Bool) (n : ℕ) (t : Test) (at 
       → test ρ' t ≡ false
       → Near (sum_of area ρ' other) (sum_of area ρ' at)
 
-wider_at : (sc sc' : ℕ → Bool) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (a : Addr)
+wider_at : (sc sc' : ℕ → Bol) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (a : Addr)
     → AddrHas sc a
     → AddrHas sc' a
 wider_at sc sc' i a h = has_wider sc sc' i a h
 
-wider_test : (sc sc' : ℕ → Bool) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (t : Test)
+wider_test : (sc sc' : ℕ → Bol) (i : (x : ℕ) → Passes (sc x) → Passes (sc' x)) (t : Test)
     → TestHas sc t
     → TestHas sc' t
 wider_test sc sc' i t h = (Has-more sc sc' i (lhs t) h.0, (Has-more sc sc' i (rhs t) h.1.0, tt))
@@ -109,7 +109,7 @@ unfoldable both_held :
     (w w₁ w₂ : Walk) (at one other : Addr) (c : Choice)
     (C : PicksPlace (out_of w) (values_of w) at (Std-Option.some c))
     (P : PlaceWith w w₁ at c.yes one) (Q : PlaceWith w₁ w₂ at c.no other)
-    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
     (pre : AddrHas sc at)
     → Held fs sc w w₂
 both_held w w₁ w₂ at one other c C P Q whole fs sc told pre =
@@ -148,7 +148,7 @@ Places-both :
     (w w₁ w₂ : Walk) (at one other : Addr) (c : Choice)
     (C : PicksPlace (out_of w) (values_of w) at (Std-Option.some c))
     (P : PlaceWith w w₁ at c.yes one) (Q : PlaceWith w₁ w₂ at c.no other)
-    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+    (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
     (pre : AddrHas sc at)
     → Places
         ((both_held w w₁ w₂ at one other c C P Q whole fs sc told pre).facts ++ fs)
@@ -186,7 +186,7 @@ Places-both w w₁ w₂ at one other c C P Q whole fs sc told pre =
     }
 
 by_test :
-    (P : ℕ → Type 0) (b : Bool) (x y : ℕ) → (b ≡ true → P x) → (b ≡ false → P y) → P (cond b x y)
+    (P : ℕ → Type 0) (b : Bol) (x y : ℕ) → (b ≡ true → P x) → (b ≡ false → P y) → P (cond b x y)
 by_test P true x y h k = h refl
 by_test P false x y h k = k refl
 
@@ -215,7 +215,7 @@ load_same : (area : ℕ) (τ ρ : Regs) (m : Mem) (width₁ : Width) (a : Addr)
 unfolding effect
 load_same area τ ρ m width₁ a e = rw e refl
 
-load_agrees : (sc : ℕ → Bool) (area : ℕ) (τ ρ : Regs) (m : Mem) (width₁ : Width) (a : Addr)
+load_agrees : (sc : ℕ → Bol) (area : ℕ) (τ ρ : Regs) (m : Mem) (width₁ : Width) (a : Addr)
     → AddrHas sc a
     → Agrees sc ρ τ
     → inst_word (Inst.Load width₁ no_reg a) area τ m
@@ -443,7 +443,7 @@ Chosen-none w width₁ at ok live =
 pub PlaceWith-of : (w w₁ w₂ : Walk) (at place b : Addr) (side : Operand) (h : Reg)
     → HeldIn w w₁ Dest.Fresh side (Operand.Reg h)
     → Folded w₁ w₂ place b
-    → ((sc : ℕ → Bool) → AddrHas sc at → Passes (sc h.id) → AddrHas sc place)
+    → ((sc : ℕ → Bol) → AddrHas sc at → Passes (sc h.id) → AddrHas sc place)
     → ((area : ℕ) (ρ : Regs) → sum_of area ρ place ≡ sum_with area ρ at (ρ h.id))
     → PlaceWith w w₂ at side b
 unfolding held_of held_then Gave-then
@@ -480,7 +480,7 @@ pub Picks-select : (out : Func) (v : Values) (at : Addr) (x d : Reg) (t : Test) 
     → Live out (Operand.Reg x)
     → DefIs (Inst.Select t d y n) out v (Operand.Reg x)
     → ((area : ℕ) (ρ : Regs) → slot_of area ρ at ≡ ρ x.id)
-    → ((sc : ℕ → Bool) → AddrHas sc at → Passes (sc x.id))
+    → ((sc : ℕ → Bol) → AddrHas sc at → Passes (sc x.id))
     → PicksPlace out v at (Std-Option.some record { test = t; yes = y; no = n })
 Picks-select out v at x d t y n ok live e slot has =
     let i = Inst.Select t d y n in

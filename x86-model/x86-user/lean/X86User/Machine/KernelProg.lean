@@ -16,7 +16,7 @@ variable {I : Interface} {κ α β : Type}
 structure ForkChild (I : Interface) (κ : Type) where
   regs : UserRegs
   /-- It runs in the model. Otherwise it is part of the world. -/
-  inModel : Bool
+  inModel : Bol
   /-- Frames below this are copied, each to the frame that is this far above it. -/
   copied : κ → Nat
   /-- The state with the child, given its thread and that distance. -/
@@ -29,19 +29,19 @@ abbrev ForkChild.join (child : ForkChild I κ) (thread : Nat) (x : κ) : Option 
 
 /-- The requests of a kernel with state `κ`. -/
 inductive KernelReq (I : Interface) (κ : Type)
-  | choose (c : I.Choice)
+  | chose (c : I.Choice)
   /-- The answer is the old state. -/
   | getModify (f : κ → κ)
   /-- Change the state by the frames in which the thread sees more than zeros. -/
-  | scanNonzero (f : (used : Nat → Bool) → κ → κ)
+  | scanNonzero (f : (used : Nat → Bol) → κ → κ)
   /-- Read a buffer. It is pinned until it is unpinned or the thread leaves the kernel. -/
   | pinRead (buffer : Buffer)
   /-- Pin a buffer without reading it. -/
   | pin (buffer : Buffer)
   /-- Pin data that others may write meanwhile, and read it if it is input. -/
-  | pinLoose (buffer : Buffer)
+  | pinLose (buffer : Buffer)
   /-- Unpin what is not kept. -/
-  | unpin (kept : Buffer → Bool)
+  | unpin (kept : Buffer → Bol)
   /-- Read a few bytes at once, with no pin, if they are within reach and no call may be filling
   them. The state comes with the answer. -/
   | peek (buffer : Buffer)
@@ -57,13 +57,13 @@ inductive KernelReq (I : Interface) (κ : Type)
   after interrupting it. -/
   | drainOther (thread : Nat)
   /-- Drain, then have these threads drop the code they fetched early from these frames. -/
-  | flushCode (drops : κ → (thread frame : Nat) → Bool)
+  | flushCode (drops : κ → (thread frame : Nat) → Bol)
   /-- Wait until the state is `ready`. -/
-  | block (ready : κ → Bool)
+  | block (ready : κ → Bol)
   /-- Start a thread, asleep until `hold` is true if there is one, and tell the world. The answer is
   false if it is not admitted. -/
   | spawn (notice : (thread : Nat) → I.Notice) (admit : (thread : Nat) → κ → Option κ)
-      (child : UserRegs) (hold : Option (κ → Bool))
+      (child : UserRegs) (hold : Option (κ → Bol))
   /-- Make a child. The answer is as for `spawn`. -/
   | fork (child : ForkChild I κ)
   /-- Load another program and tell the world. The answer is the registers it starts with. -/
@@ -73,16 +73,16 @@ inductive KernelReq (I : Interface) (κ : Type)
   | send (q : I.Request) (f : κ → κ)
   /-- Wait for a reply that is admitted, which may change the state. Once the state is `ready` the
   wait is sure to end, perhaps without one. -/
-  | receive (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bool)
+  | receive (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bol)
 
 abbrev KernelReq.Ans : KernelReq I κ → Type
-  | .choose c => I.Answer c
+  | .chose c => I.Answer c
   | .getModify _ => κ
-  | .pinRead _ | .pinLoose _ => List Byte
+  | .pinRead _ | .pinLose _ => List Byte
   | .peek _ => Option (List Byte) × κ
   | .load _ _ => Bits 32
   | .rmw _ _ => Bits 32 × κ
-  | .spawn _ _ _ _ | .fork _ => Bool
+  | .spawn _ _ _ _ | .fork _ => Bol
   | .exec _ _ => UserRegs
   | .receive q _ _ => Option (I.Reply q)
   | .pin _ | .unpin _ | .store _ _ | .drain | .drainOther _ | .flushCode _ | .block _ => Unit
@@ -90,7 +90,7 @@ abbrev KernelReq.Ans : KernelReq I κ → Type
 
 /-- The bytes that a request uses. -/
 def KernelReq.ranges : KernelReq I κ → List Buffer
-  | .pinRead buffer | .pin buffer | .pinLoose buffer => [buffer]
+  | .pinRead buffer | .pin buffer | .pinLose buffer => [buffer]
   | .load a _ => [.word32 a .read]
   | .store a bytes => [.forStore a bytes]
   | .rmw a _ => [.word32 a .write]

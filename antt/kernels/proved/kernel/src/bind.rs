@@ -8,7 +8,7 @@ use crate::{check, cof, data, globals, laws, level, native};
 /// The item that is to be bound, as a constant, and the sorts that it leads to; `n` stands in for one that it does not.
 pub struct Site {
     pub cx: T,
-    pub root: T,
+    pub rot: T,
     pub op: u64,
     pub n: T,
     pub o: T,
@@ -36,9 +36,9 @@ fn next_to(m: &mut M, g: &G, cx: T, t: T, k: usize) -> T {
 }
 
 /// Texts that the item leads to. Whatever table has the item has all that they name.
-fn explore(m: &mut M, g: &G, cx: T, root: T) -> Vec<T> {
+fn explore(m: &mut M, g: &G, cx: T, rot: T) -> Vec<T> {
     let mut near = Vec::new();
-    near.push(root);
+    near.push(rot);
     while advice::native::explores(&mut m.adv, g, &near) {
         let t = next_to(
             m,
@@ -140,10 +140,10 @@ fn equal(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) {
 }
 
 fn itself(m: &mut M, g: &G, s: &Site, ty: T) -> T {
-    let own = knot::type_of(m, g, s.cx, s.root);
+    let own = knot::type_of(m, g, s.cx, s.rot);
     assert!(!is_none(own));
     want(knot::conv_ty(m, g, s.cx, own, ty), INVALID_SIGNATURE);
-    s.root
+    s.rot
 }
 
 /// What a letter stands for, which has the letter's type.
@@ -232,8 +232,8 @@ fn obeys(m: &mut M, g: &G, s: &Site, all: T, text: &Vec<u8>) {
 /// `(n : N) → P n → result`
 fn over_fields(m: &mut M, s: &Site, all: T, result: T) -> T {
     let n = mk0(m, BVAR, 0);
-    let proof = mk2(m, APP, 0, known(all, b'P'), n);
-    let rest = mk2(m, PI, 0, proof, result);
+    let prof = mk2(m, APP, 0, known(all, b'P'), n);
+    let rest = mk2(m, PI, 0, prof, result);
     mk2(m, PI, 0, s.n, rest)
 }
 
@@ -274,10 +274,10 @@ fn is_sort(g: &G, x: u64, ext: u64, own: u64, found: T) {
 }
 
 /// Checks the laws. The answer is the id of the type of orderings.
-fn lawful(m: &mut M, g: &G, ext: u64, own: u64, op: u8, root: T) -> u64 {
-    advice::native::begin_binding(&mut m.adv, g, ext, own, op, root);
+fn lawful(m: &mut M, g: &G, ext: u64, own: u64, op: u8, rot: T) -> u64 {
+    advice::native::begin_binding(&mut m.adv, g, ext, own, op, rot);
     let cx = cof::unsealed(m);
-    let near = explore(m, g, cx, root);
+    let near = explore(m, g, cx, rot);
     let n = pick_sort(m, g, &near, b'N');
     let o = pick_sort(m, g, &near, b'O');
     let c = pick_sort(m, g, &near, b'C');
@@ -287,7 +287,7 @@ fn lawful(m: &mut M, g: &G, ext: u64, own: u64, op: u8, root: T) -> u64 {
     is_sort(g, EXT_STRING, ext, own, t);
     let s = Site {
         cx,
-        root,
+        rot,
         op: op as u64,
         n,
         o,
@@ -306,10 +306,10 @@ fn lawful(m: &mut M, g: &G, ext: u64, own: u64, op: u8, root: T) -> u64 {
 /// Part 6, as a task. After it a NAT of aux `id` may stand under (NAT, ext).
 pub fn sort(m: &mut M, g: &G, ext: u64, id: u64) -> u64 {
     let levels = mk0(m, LIST, 0);
-    let root = mk1(m, DATA, id * PAIR, levels);
+    let rot = mk1(m, DATA, id * PAIR, levels);
     let cx = cof::unsealed(m);
-    check::is_type(m, g, cx, root);
-    lawful(m, g, ext, id * PAIR, 0, root);
+    check::is_type(m, g, cx, rot);
+    lawful(m, g, ext, id * PAIR, 0, rot);
     id
 }
 
@@ -318,6 +318,6 @@ pub fn op(m: &mut M, g: &G, ext: u64, k: u64, id: u64) -> u64 {
     let op = advice::native::operation(g, ext, k);
     assert!(0 < op && op < 24 && ext == crate::numeral::order(op as u64, 16));
     let levels = mk0(m, LIST, 0);
-    let root = mk1(m, DEF, id, levels);
-    lawful(m, g, ext, native::first(g, ext), op, root) * 32 + op as u64
+    let rot = mk1(m, DEF, id, levels);
+    lawful(m, g, ext, native::first(g, ext), op, rot) * 32 + op as u64
 }

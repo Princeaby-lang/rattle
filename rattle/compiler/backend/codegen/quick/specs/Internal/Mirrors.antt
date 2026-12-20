@@ -9,11 +9,11 @@ from Rattle.flat.specs.Internal.Flow use
 from Rattle.flat.specs.Internal.Shape use has_label
 from Rattle.flat.specs.Open use unaimed
 from Rattle.flat.types use builder-Builder as Builder
-from Rattle.flat_ir.specs.Program use Binds, IsLoop, Program, is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Binds, IsLop, Program, is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from RattleTables.Table use IsIn
 from native.List use get_or
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -29,7 +29,7 @@ IsAimed b label = ¬ ((get_or b.targets label unaimed).first ≡ 2 ^ 32 - 1)
 
 mod _ (old : Program) where
   abbrev pub StartsAt : (label start : ℕ) → Type 0
-  StartsAt label start = is_loop label (op_at old start) ≡ true
+  StartsAt label start = is_lop label (op_at old start) ≡ true
 
   abbrev pub AreAfter : (label start : ℕ) → Type 0
   AreAfter label start = (from : ℕ) → is_jump_to label (op_at old from) ≡ true → start < from
@@ -40,7 +40,7 @@ mod _ (old : Program) where
 
   abbrev pub IsAround : (position label start : ℕ) → Type 0
   IsAround position label start =
-      (end : ℕ) × IsLoop old label start end × ((start < position) × (position ≤ end))
+      (end : ℕ) × IsLop old label start end × ((start < position) × (position ≤ end))
 
   abbrev pub AreInOrder : List Running → Type 0
   AreInOrder [] = Unit
@@ -53,9 +53,9 @@ mod _ (old : Program) where
 
   mod _ (b : Builder) (flow : Flow) where
     abbrev pub IsRunning : (label : ℕ) → Type 0
-    IsRunning label = (it : Running) × IsIn it flow.loops × (it.label ≡ label)
+    IsRunning label = (it : Running) × IsIn it flow.lops × (it.label ≡ label)
 
-    -- Nothing reaches the loop, nor any code in it.
+    -- Nothing reaches the lop, nor any code in it.
     pub record IsSkipped (label start : ℕ) : Type 0 where
       pub is_open : flow.is_open label ≡ true
       pub is_dead : b.is_reached ≡ false
@@ -78,12 +78,12 @@ mod _ (old : Program) where
           → flow.is_open label ≡ true
           → IsQuiet b label
       pub are_later : (label start : ℕ) (it : Running)
-          → IsIn it flow.loops × StartsAt it.label start
+          → IsIn it flow.lops × StartsAt it.label start
           → (flow.is_open label ≡ true) × AreAfter label start
           → it.start < flow.since label
       pub running :
-          (it : Running) → IsIn it flow.loops → (start : ℕ) × IsAround position it.label start
-      pub in_order : AreInOrder flow.loops
+          (it : Running) → IsIn it flow.lops → (start : ℕ) × IsAround position it.label start
+      pub in_order : AreInOrder flow.lops
       pub around : (label start : ℕ)
           → IsAround position label start
           → IsRunning label ⊎ IsSkipped label start
@@ -102,7 +102,7 @@ mod _ (old new : Builder) (op : Op) where
   -- What building an operation again does to the jumps.
   abbrev pub Redirects : Type 0
   Redirects = elim op.kind [
-    | Kind.Loop ↦ Enters old new op.c
+    | Kind.Lop ↦ Enters old new op.c
     | Kind.Jump ↦ JumpsTo old new op.c
     | Kind.Branch ↦ JumpsTo old new op.c
     | _ ↦ KeepsFlow old new
@@ -111,18 +111,18 @@ mod _ (old new : Builder) (op : Op) where
   pub data Steers : Type 0 where
     drops : has_label op.kind ≡ false → new ≡ old → Steers
     passes :
-        ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLoop)
+        ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLop)
         → (old.is_reached ≡ false) × (new ≡ old)
         → Steers
     redoes :
-        ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLoop)
+        ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.EndLop)
         → old.is_reached ≡ true
         → Redirects
         → Steers
     binds : op.kind ≡ Kind.Label → Closes old new op.c × Ignores old new op.c → Steers
     ends :
-        op.kind ≡ Kind.EndLoop
+        op.kind ≡ Kind.EndLop
         → IsAimed old op.c
         → Leaves old new op.c × (new.is_reached ≡ old.is_reached)
         → Steers
-    has_no_loop : op.kind ≡ Kind.EndLoop → ¬ IsAimed old op.c → new ≡ old → Steers
+    has_no_lop : op.kind ≡ Kind.EndLop → ¬ IsAimed old op.c → new ≡ old → Steers

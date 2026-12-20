@@ -10,7 +10,7 @@ The theorem only applies to programs whose MIR can't fault, which is what verify
 
 ## Limits
 
-- **Overflows**: The executable may abort for lack of stack at any call, or for lack of room for generic code's tables. An executable that overflows immediately therefore satisfies the theorem, and only running it shows that it doesn't.
+- **Overflows**: The executable may abort for lack of stack at any call, or for lack of rom for generic code's tables. An executable that overflows immediately therefore satisfies the theorem, and only running it shows that it doesn't.
 - **Memory and threads**: Linux may refuse a request for either one. The theorem bounds how much the executable asks for, but only as totals over the whole run.
 - **Signals**: The process may be killed at any time, and `main`'s `ensures` says nothing about that. Its safety properties hold until it dies for signals like `SIGKILL` and `SIGTERM`, but only until the signal is sent for some others, such as `SIGQUIT` in a program with threads.
 - **System calls**: The theorem describes the calls that a program makes and not their effect on the world, such as what a file ends up containing. A call may also hang, unless the claim assumes that it returns.
@@ -23,15 +23,15 @@ We trust the model of x86-64 and Linux, whose Lean version is tested and assumed
 - The processor is x86-64-v3, with AVX-512 if the build asks for it, the kernel behaves as Linux 6.18 intends, and neither one has bugs.
 - No thread is starved. Real-time and deadline scheduling policies are allowed, but they can starve a thread.
 - The executable doesn't change while it runs, and no uprobe is attached to it.
-- The program doesn't open its own memory through `/proc/self/mem`, open special files such as most devices, or change anything in `/proc` or `/sys`. No proof checks this, and any path could be a symlink to such a file.
+- The program doesn't open its own memory through `/proc/self/mem`, open special files such as most devices, or change anything in `/proc` or `/sys`. No prof checks this, and any path could be a symlink to such a file.
 - File descriptors 0, 1 and 2 are open at startup.
 - No seccomp filter blocks a system call that the program can reach, including the runtime's own for startup, memory, threads, and panics. A filter may block all others, and [DETAILS.md](DETAILS.md#what-is-assumed) has the exact rule.
 - The only signals that arrive are `SIGPIPE`, ones that the program has subscribed to, and ordinary fatal ones such as `SIGTERM` and `SIGKILL`.
 - The kernel's vDSO `clock_gettime`, which runs on our stack, acts like the system call and uses at most 4,088 bytes of stack.
 - If Linux restarts a system call after freezing the process, the call's inputs haven't changed, apart from a time limit. We haven't proven this.
-- The program meets the model's condition on newly mapped memory. We prove that threads only use new memory after the call that maps it has returned, with [a few exceptions](DETAILS.md#what-is-assumed), but the argument from our proofs to the model's exact condition isn't machine-checked.
+- The program meets the model's condition on newly mapped memory. We prove that threads only use new memory after the call that maps it has returned, with [a few exceptions](DETAILS.md#what-is-assumed), but the argument from our profs to the model's exact condition isn't machine-checked.
 
-[DETAILS.md](DETAILS.md) has the full lists of assumptions and limits, along with an outline of the proof.
+[DETAILS.md](DETAILS.md) has the full lists of assumptions and limits, along with an outline of the prof.
 
 ## Reading order
 

@@ -22,19 +22,19 @@ from RattleOwnership.Stored.Setting {𝓁} use
     Phase, Setting, Site, closed, in_phase, lent_on, listed_as, loan, open_by, parked_on, quoted,
     the_lifetimes, the_machine, the_notes
 from RattleTriples.State.Ledger {𝓁} use ledger
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 
 -- A loan of `P ⋆ Q` has two sides, which can be taken back separately.
-abbrev pub side : (is_left : Bool) → Formula → Formula
+abbrev pub side : (is_left : Bol) → Formula → Formula
 side true (fboth P _) = P
 side false (fboth _ Q) = Q
 side true P = P
 side false _ = ftrue
 
 -- Each side has its own cells of the lender's right.
-abbrev pub side_cells : (is_left : Bool) → ℕ → ℕ → Piece Phase
+abbrev pub side_cells : (is_left : Bol) → ℕ → ℕ → Piece Phase
 side_cells true _ zero = some (whole, closed no_accesses)
 side_cells false _ (suc _) = some (whole, closed no_accesses)
 side_cells _ _ _ = none
@@ -42,7 +42,7 @@ side_cells _ _ _ = none
 -- Some sides of other loans.
 pub data Bundle : Type (𝓁 + 1) where
   no_loans : Bundle
-  one_side : (is_left : Bool) → Formula → Bundle
+  one_side : (is_left : Bol) → Formula → Bundle
   two_bundles : Bundle → Bundle → Bundle
 
 -- The loans that one of this age and index may wait for.
@@ -58,10 +58,10 @@ view_of (parked_on _ _ V) = V
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- Loans
 
-  abbrev pub side_key : Site → Bool → Assertion
+  abbrev pub side_key : Site → Bol → Assertion
   side_key z b = named S.phases z.right (side_cells b)
 
-  abbrev pub right_to_side : Lifetime → Formula → Site → Bool → Assertion
+  abbrev pub right_to_side : Lifetime → Formula → Site → Bol → Assertion
   right_to_side κ P z b = listed_as κ P z ∗ side_key z b ∗ seen z.start
 
   -- The right to take each of them back.
@@ -97,7 +97,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   deposit κ P z x = contents κ P z x at view_of x ∗ foreseen κ z (view_of x)
 
   -- A side of a loan that has come back has been taken, or is waiting.
-  abbrev pub left_over : Lifetime → Formula → Site → Bool → Assertion
+  abbrev pub left_over : Lifetime → Formula → Site → Bol → Assertion
   left_over κ P z b = side_key z b or exists λ V. mean (side b P) at V ∗ foreseen κ z V
 
   abbrev pub recovered : Lifetime → Formula → Site → Assertion

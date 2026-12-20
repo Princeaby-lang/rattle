@@ -126,7 +126,7 @@ def overhang (a : Address) (bytes : Nat) : Sem Nat := do
 /-- Part of an operand that processors access in pieces, each with its own address. A part wholly
 past the end of the address range starts again at offset zero if it `wraps`. Under `wrapFree` any
 number of the last bytes past the end may wrap. -/
-def locateWrapping (wraps : Bool) (a : Address) (offset bytes : Nat) (kind : AccessKind) :
+def locateWrapping (wraps : Bol) (a : Address) (offset bytes : Nat) (kind : AccessKind) :
     Sem Loc := do
   let beyond := min bytes (← overhang a (offset + bytes))
   let wrapped ← if ← usuallyIf .wrapFree wraps (beyond == bytes) then pure bytes
@@ -145,7 +145,7 @@ def locateBoth {α β : Type} (x : Sem α) (y : Sem β) : Sem (α × β) :=
 
 /-- One operand stored as two accesses, neither promised to be atomic. If `careful`, both are
 checked first. -/
-def storeInTwo {m n : Nat} (careful : Bool) (a : Address) (low : Bits m) (high : Bits n) :
+def storeInTwo {m n : Nat} (careful : Bol) (a : Address) (low : Bits m) (high : Bits n) :
     Sem Unit := do
   let first := locateMem a (m / 8) .write
   let second := locateMem (a.plus (m / 8)) (n / 8) .write

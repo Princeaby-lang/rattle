@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Mir use Fits, IsFor, Lists, Reads, ReadsValue
 from Rattle.flat.specs.Internal.Mir.Roads use
     AreOperands, FitsTask, IsDescribed, IsMadeAt, ReadsTask, first_of, listed, sources_in,
     vector_sources
-from Rattle.flat.specs.Internal.Mir.Vectors use Looks
+from Rattle.flat.specs.Internal.Mir.Vectors use Loks
 from Rattle.flat.specs.Internal.Operating.Sides use Describes, FindsSide, is_number
 from Rattle.flat.specs.Internal.Operating.Slow use
     Deed, HasTask, IsRecipe, IsTask, WorksSlowly, operand_count
@@ -23,7 +23,7 @@ from Rattle.flat.specs.Lemmas.Readers.Mir.Places use type_of_shape
 from Rattle.flat.specs.Lemmas.Readers.Mir.Straight use
     fit_after, reads_then, runs_after, runs_straight, same_reader
 from Rattle.flat.specs.Lemmas.Readers.Mir.Vectors use
-    OfEach, OfRead, after_looking, of_one, of_three, of_two
+    OfEach, OfRead, after_loking, of_one, of_three, of_two
 from Rattle.flat.types use
     data-Datum as Datum, data-Lowerer as Lowerer, data-Type as Written-Type, from_mir-Home as Home,
     from_mir-Reader as Reader, from_mir-roads-Operands as Operands, lanes-sides-Side as Side,
@@ -41,14 +41,14 @@ from RattleDenotation.Context use Context, concrete, has_type, type_layout
 from RattleDenotation.Expressions use Locals
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, scalar, simd_of
 from RattleLanguage.Value use Value
 from RattleLists.Cases use is_there
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -56,17 +56,17 @@ from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## Sides
 
-pub looks_less : {old new : Reader} {Did Claim : Type 1}
-    → Looks old new Did
+pub loks_less : {old new : Reader} {Did Claim : Type 1}
+    → Loks old new Did
     → (Did → Claim)
-    → Looks old new Claim
-looks_less looks implies = record {
-  keeps = looks.keeps;
-  was_supported = looks.was_supported;
-  claim = λ is. implies (looks.claim is);
+    → Loks old new Claim
+loks_less loks implies = record {
+  keeps = loks.keeps;
+  was_supported = loks.was_supported;
+  claim = λ is. implies (loks.claim is);
 }
 
-is_no_pointer : (ty : Ty) (count : ℕ) (test : Bool)
+is_no_pointer : (ty : Ty) (count : ℕ) (test : Bol)
     → is_number ty ≡ true
     → ¬ (scalar Mir.non_null ≡ cond test (scalar (ty_of ty)) (simd_of (scalar (ty_of ty)) count))
 is_no_pointer _ _ false _ never = cc only never
@@ -96,13 +96,13 @@ described_of_typed context value ty own side is_own typed describes =
 
 mod _ (r : Reader) (l : Lowerer) (ty : Ty) (side : Side)
     (finds : FindsSide r.layouts.now r.l l ((answers_of r.layouts.now).shape ty) side) where
-  looks_up : {Claim : Type 1}
+  loks_up : {Claim : Type 1}
       → (((it : Run)
             → Fits it r
             → (own : Concrete) × (concrete it.context (ty_of ty) ≡ some own) × Describes side own)
           → Claim)
-      → Looks r (with_lowerer r l) Claim
-  looks_up implies = record {
+      → Loks r (with_lowerer r l) Claim
+  loks_up implies = record {
     keeps = rw finds.1.keeps;
     was_supported = finds.1.was_supported;
     claim = λ is.
@@ -113,8 +113,8 @@ mod _ (r : Reader) (l : Lowerer) (ty : Ty) (side : Side)
   }
 
   pub constant_is_described :
-      (bits : ℕ) → Looks r (with_lowerer r l) (IsDescribed r (Mir.constant (ty_of ty) bits) side)
-  constant_is_described bits = looks_up λ typed it _ _ _ value fits _ found.
+      (bits : ℕ) → Loks r (with_lowerer r l) (IsDescribed r (Mir.constant (ty_of ty) bits) side)
+  constant_is_described bits = loks_up λ typed it _ _ _ value fits _ found.
       let (own, is_own, describes) = typed it fits in
       described_of_typed it.context value (ty_of ty) own side is_own
         (constant_cases it.context (ty_of ty) bits value found).0 describes
@@ -128,16 +128,16 @@ mod _ (r : Reader) (l : Lowerer) (ty : Ty) (side : Side)
     same_type _ other fits has =
         some-injective other _ (sym has ∙ (fits.has_homes local home found).1) ∙ ap ty_of declared
 
-    pub local_is_described : Looks r (with_lowerer r l) (IsDescribed r (Mir.copy local) side)
-    local_is_described = looks_up λ typed it _ _ _ value fits settled is_read.
+    pub local_is_described : Loks r (with_lowerer r l) (IsDescribed r (Mir.copy local) side)
+    local_is_described = loks_up λ typed it _ _ _ value fits settled is_read.
         let (own, is_own, describes) = typed it fits in
         let has = settled.steady.values local value is_read in
         described_of_typed it.context value (ty_of ty) own side is_own
           (rw (← same_type it has.ty fits has.exists) has.is_typed) describes
 
-    pub local_is_made : Looks r (with_lowerer r l) (IsMadeAt r local side)
+    pub local_is_made : Loks r (with_lowerer r l) (IsMadeAt r local side)
     local_is_made =
-        looks_up λ typed it other fits has. rw (same_type it other fits has) (typed it fits)
+        loks_up λ typed it other fits has. rw (same_type it other fits has) (typed it fits)
 
 -- ## Operands
 
@@ -145,7 +145,7 @@ recipe_sources : {value : Mir.Rvalue} {recipe : Recipe} {sources : List Mir.Oper
     → IsRecipe value recipe sources
     → sources ≡ sources_in value
 recipe_sources (IsRecipe.copies _) = refl
-recipe_sources (IsRecipe.chooses _ _) = refl
+recipe_sources (IsRecipe.choses _ _) = refl
 recipe_sources (IsRecipe.on_one _ _ _) = refl
 recipe_sources (IsRecipe.on_two _ _ _ _) = refl
 recipe_sources (IsRecipe.casts _ _ _) = refl
@@ -304,10 +304,10 @@ pub reads_slowly :
     (old typed new : Reader) (local : ℕ) (operation : Mir.VectorOp) (task : Task)
     (operands : Operands) (sides : Sides) (result : Datum)
     → HasTask operation task × AreOperands operands (vector_sources operation)
-    → Looks old typed (FitsTask old local operands sides)
+    → Loks old typed (FitsTask old local operands sides)
     → ReadsTask typed new local task operands sides result
     → ReadsValue old new local (Mir.vector local operation) result
-reads_slowly old typed new local operation _ _ _ result asks looks reads =
-    after_looking old typed new local (Mir.vector local operation) result looks (
+reads_slowly old typed new local operation _ _ _ result asks loks reads =
+    after_loking old typed new local (Mir.vector local operation) result loks (
       reads operation asks λ was.
-        rw (same_reader old typed looks.keeps (was, looks.was_supported was)) (looks.claim was))
+        rw (same_reader old typed loks.keeps (was, loks.was_supported was)) (loks.claim was))

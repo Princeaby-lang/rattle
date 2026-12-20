@@ -19,14 +19,14 @@ from Rattle.routine.specs.Rows use meets_rows
 use Rattle.routine.specs.Vectors as V
 from Rattle.routine.specs.Vectors use packed
 from RattleAssembly.Calls use Computes, registers_at
-from RattleAssembly.Proofs.Lanes use lane-first
-from RattleAssembly.Proofs.Running use Block, Contents, From, begin, run, stored, within
+from RattleAssembly.Profs.Lanes use lane-first
+from RattleAssembly.Profs.Running use Block, Contents, From, begin, run, stored, within
 from RattleAssembly.State use
     Register, Registers, joined, lane, r11, r12, r13, r14, r15, r9, rbp, rbx, size64
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
 from native.Nat use mod-eq_of_lt
-from std.Bool use true, ◌&&◌
+from std.Bol use true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -70,9 +70,9 @@ mod _ {it : Turn} {w : Words}
                         pops (if_so goes_on other (grind_qf only (h, k, is, depth)))
                           (fixed, points, shows) (omega only (known, depth)) end))))
 
-  chooses : {s : Registers} {c : Contents} → During it w s c → IsLoaded it w s → At it Code.KIND s c
+  choses : {s : Registers} {c : Contents} → During it w s c → IsLoaded it w s → At it Code.KIND s c
   unfolding step
-  chooses {s} now loaded =
+  choses {s} now loaded =
       let is : bit_and (s.general r11 % 256) 7 ≡ w LINK % 8 = low_bits _ ∙ omega only loaded.0 in
       let is_inside = ltb (w LINK) (8 * length it.run.call.tables.links) in
       run (λ h. drops_out now (if_not (ltb (w DEPTH) 16) goal (grind_qf only (h, loaded.1))),
@@ -100,7 +100,7 @@ mod _ {it : Turn} {w : Words}
         field points LINK refl (
           field points DEPTH refl (
             field points END refl (
-              chooses (fixed, points, shows)
+              choses (fixed, points, shows)
                 (link.0, (shows.own DEPTH omega).0, link.1, spreads shows END refl)))))
 
 counts_by_two : {n : ℕ} → eqb n (packed λ k. 2 * k) ≡ true → V.Has n λ k. 2 * k
@@ -130,8 +130,8 @@ mod _ (it : Run) where
               opened walkers r (omega only is))))
 
   -- A prefetch does nothing that the machine can see.
-  looks_ahead : (n : ℕ) → n < it.call.turns → After n Code.TURN → After n Code.AHEAD
-  looks_ahead n early turn _ c now =
+  loks_ahead : (n : ℕ) → n < it.call.turns → After n Code.TURN → After n Code.AHEAD
+  loks_ahead n early turn _ c now =
       let is = now.0.order (n + Code.LEAD) (omega only (early, now.0.at_order)) in
       run (
         within 0 (n + Code.LEAD) (omega only (early, now.1, now.0.at_order)) (
@@ -160,12 +160,12 @@ mod _ (it : Run) where
                         it.valid.queues.1.at (i / 256) (i % 256) (omega only h)),
                       tt)))))))))
 
-  loops : (left n : ℕ) → left + n ≡ it.call.turns → After n Code.NEXT
-  loops zero n total =
+  lops : (left n : ℕ) → left + n ≡ it.call.turns → After n Code.NEXT
+  lops zero n total =
       let last : it.call.turns ≡ n = omega only total in subst (λ k. After k Code.NEXT) last returns
-  loops (suc left) n total = λ _ c now.
+  lops (suc left) n total = λ _ c now.
       let early : n < it.call.turns = omega only total in
-      run (λ _. looks_ahead n early (turns n early (loops left (suc n) (omega only total))) _ c now,
+      run (λ _. loks_ahead n early (turns n early (lops left (suc n) (omega only total))) _ c now,
         λ h. absurd (grind_qf only (h, early, now.1, now.0.at_order)))
 
   starts : Block (this it) Code.body.code (registers_at it.entry) (found it)
@@ -181,7 +181,7 @@ mod _ (it : Run) where
               within 6 123 (omega only passes) (
                 within 6 122 (omega only passes) (
                   within 7 0 (omega only passes) (
-                    loops it.call.turns 0 omega _ _
+                    lops it.call.turns 0 omega _ _
                       (record {
                         on_stack = omega only passes;
                         at_order = omega only (passes, it.valid.sizes);

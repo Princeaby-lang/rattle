@@ -28,8 +28,8 @@ from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact, Names, current
 from Rattle.walk_theory.specs.Leaves use TestsAs, Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool
-from std.Bool use Bool, cond, false, true
+from RattleLemmas.Widths use of_bol
+from std.Bol use Bol, cond, false, true
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -40,18 +40,18 @@ bit_cases zero l = inl refl
 bit_cases (suc zero) l = inr refl
 bit_cases (suc (suc n)) l = absurd omega
 
-or_flag : (x : Bool) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.Or (of_bool x) y ≡ cond x (of_bool x) y
+or_flag : (x : Bol) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.Or (of_bol x) y ≡ cond x (of_bol x) y
 unfolding bin
 or_flag true y l = elim (bit_cases y l) [ inl e ↦ rw e refl | inr e ↦ rw e refl ]
 or_flag false y l = elim (bit_cases y l) [ inl e ↦ rw e refl | inr e ↦ rw e refl ]
 
-and_flag : (x : Bool) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.And y (of_bool x) ≡ cond x y (of_bool x)
+and_flag : (x : Bol) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.And y (of_bol x) ≡ cond x y (of_bol x)
 unfolding bin
 and_flag true y l = elim (bit_cases y l) [ inl e ↦ rw e refl | inr e ↦ rw e refl ]
 and_flag false y l = elim (bit_cases y l) [ inl e ↦ rw e refl | inr e ↦ rw e refl ]
 
 -- what an operand that is known to be a bit reads
-bit_reads : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand)
+bit_reads : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand)
     → Knows fs sc out v
     → Has sc o
     → IsBit v o
@@ -98,7 +98,7 @@ Valued-Select_join w w' dst t t' yt nt a b r op chosen joined V =
               (Makes-Select t dst yt nt) e in
           ap some (joined fs sc told.knows q.0 area ρ ρ' ε m u₀ ∙ sym (q.1 area ρ ρ' ε m u₀) ∙ was))
 
-or_one : (x : Bool) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.Or (of_bool x) y ≡ cond x 1 y
+or_one : (x : Bol) (y : ℕ) → y ≤ 1 → at Size.S64 BinOp.Or (of_bol x) y ≡ cond x 1 y
 or_one true y l = or_flag true y l
 or_one false y l = or_flag false y l
 
@@ -118,7 +118,7 @@ Valued-Select_either w w₁ w₂ dst t t' yt nt b flag r chosen bit hs hp =
         let hb = q.0.2 in
         (q.0.0,
           λ g. ((g.result, Has-more sc (widen sc g.lines) (widen-Inside sc g.lines) b hb),
-            λ area ρ ρ' ε m under v e. (of_bool (test ρ' t'),
+            λ area ρ ρ' ε m under v e. (of_bol (test ρ' t'),
               rw (Makes-set t' no_reg area ρ' m) refl,
               λ τ agrees word₀ facts.
                 let u₀ : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
@@ -131,7 +131,7 @@ Valued-Select_either w w₁ w₂ dst t t' yt nt b flag r chosen bit hs hp =
                   bit_reads fs sc (out_of w) (values_of w) b told.knows hb bit area ρ ρ' ε m u₀ in
                 ap some (rw (same, word₀) (or_one (test ρ' t') (operand ρ' b) small) ∙ picked))))
 
-own_bit : (u : Width) (y : ℕ) → y ≤ 1 → y ≡ of_bool (tests Cond.Ne u y 0)
+own_bit : (u : Width) (y : ℕ) → y ≤ 1 → y ≡ of_bol (tests Cond.Ne u y 0)
 own_bit u y l = elim (bit_cases y l) [
   | inl e ↦ rw (flag_test u y false e) e
   | inr e ↦ rw (flag_test u y true e) e
@@ -142,7 +142,7 @@ pub Valued-own_flag : (w : Walk) (dest : Dest) (t kept : Test) (a : Operand)
     → WalkOk w
     → LiveTest (out_of w) kept
     → OwnFlag (values_of w) kept (Option.some a)
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → TestHas sc kept × TestsAs fs t kept false)
@@ -156,11 +156,11 @@ Valued-own_flag w dest t kept a ok live own same =
           Gets-none (current w.version.nth ∷ fs) (inst_word (Inst.Set t no_reg)) a
             λ area ρ ρ' ε m under v e.
               let u : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
-              let is_flag : operand ρ' a ≡ of_bool (test ρ' kept) = rw own.1 (
+              let is_flag : operand ρ' a ≡ of_bol (test ρ' kept) = rw own.1 (
                 own_bit own.0 _ (
                   bit_reads fs sc (out_of w) (values_of w) a told.knows has own.2 area ρ ρ' ε m
                     u)) in
               is_flag
               ∙ sym (set_same fs t kept q.1 area ρ ρ' ε m u)
-              ∙ Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bool (test ρ₀ t)) area ρ' m v
+              ∙ Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bol (test ρ₀ t)) area ρ' m v
                   (Makes-set t no_reg) e)

@@ -33,18 +33,18 @@ enum Holds<'a> {
 
 /// A family at some arguments.
 #[derive(Drop)]
-struct Root<'a> {
+struct Rot<'a> {
     family_index: u32,
     witness: Type<'a>,
     /// The witness that has the family.
     outer: Type<'a>,
     given: Vec<(Need<'a>, Span<'a>)>,
-    /// Those of its type arguments, which a method is given too.
+    /// Those of its type arguments, which a method is given to.
     tokens: Vec<Need<'a>>,
     holds: Vec<Holds<'a>>,
 }
 
-impl<'a> Root<'a> {
+impl<'a> Rot<'a> {
     fn given_to_method(&self, span: Span<'a>) -> Vec<(Need<'a>, Span<'a>)> {
         let mut all = Vec::new();
         for (need, _) in &self.given {
@@ -57,19 +57,19 @@ impl<'a> Root<'a> {
     }
 }
 
-/// A part of a witness that comes from a root, which waits for the parts that the root is given.
+/// A part of a witness that comes from a rot, which waits for the parts that the rot is given.
 #[derive(Drop)]
-pub(crate) struct PartOfRoot<'a> {
-    root: Root<'a>,
+pub(crate) struct PartOfRot<'a> {
+    rot: Rot<'a>,
     witness: Type<'a>,
     index: u32,
     in_mir: Expr<'a>,
 }
 
-/// A method of a witness that comes from a root.
+/// A method of a witness that comes from a rot.
 #[derive(Clone, Copy)]
-pub(crate) struct MethodOfRoot<'a> {
-    /// It takes the proof of the goal that comes with it.
+pub(crate) struct MethodOfRot<'a> {
+    /// It takes the prof of the goal that comes with it.
     pub(crate) rule: Expr<'a>,
     /// The logic's `IsGiven`.
     pub(crate) law: Expr<'a>,
@@ -78,7 +78,7 @@ pub(crate) struct MethodOfRoot<'a> {
 
 impl<'a> Builder<'a> {
     /// The `Head::Apply` with types that this is or comes from.
-    pub(crate) fn root_of(&self, mut ty: &Type<'a>) -> Option<Type<'a>> {
+    pub(crate) fn rot_of(&self, mut ty: &Type<'a>) -> Option<Type<'a>> {
         while let Form::Part(_, whole) = ty.form() {
             ty = whole;
         }
@@ -89,13 +89,13 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn root(&mut self, witness: &Type<'a>) -> Option<Root<'a>> {
+    fn rot(&mut self, witness: &Type<'a>) -> Option<Rot<'a>> {
         let (own, Form::Apply(_, outer_type)) = (self.itself(), witness.form()) else {
             return None;
         };
         let (mut terms, value, variables) = self.in_own_scope(witness).ok()?;
-        let (family, outer, mut types) = self.tried(terms.scope.arguments_of_root(&value))?;
-        let mut root = Root {
+        let (family, outer, mut types) = self.tried(terms.scope.arguments_of_rot(&value))?;
+        let mut rot = Rot {
             family_index: family.index(),
             witness: witness.clone(),
             outer: outer_type.clone(),
@@ -132,12 +132,12 @@ impl<'a> Builder<'a> {
                     ),
                     _ => return None,
                 };
-                root.given.push((need, Span::TheCall));
+                rot.given.push((need, Span::TheCall));
             }
         }
 
         for argument in &types {
-            root.tokens.push(Need::TypeLives(self.translate(
+            rot.tokens.push(Need::TypeLives(self.translate(
                 &mut terms, argument, &own, &variables,
             )));
         }
@@ -147,10 +147,10 @@ impl<'a> Builder<'a> {
         let of_type = terms
             .scope
             .type_family(&outer, self.found(index, Flaw::NoSlot).ok()?)?;
-        let with_type = self.tried(terms.scope.root(&of_type, &types))?;
+        let with_type = self.tried(terms.scope.rot(&of_type, &types))?;
         let ty = self.tried(terms.scope.part(&with_type, FAMILY_TYPE))?;
         for holds in self.tried(terms.of_family(&value))? {
-            root.holds.push(match holds {
+            rot.holds.push(match holds {
                 OfFamily::TakesArguments => Holds::TakesArguments,
                 OfFamily::Lasts => Holds::Lasts,
                 OfFamily::LivesWithArguments => Holds::LivesWithArguments,
@@ -163,13 +163,13 @@ impl<'a> Builder<'a> {
                 ),
             });
         }
-        Some(root)
+        Some(rot)
     }
 
-    /// The root that this is or comes from.
-    fn root_under(&mut self, witness: &Type<'a>) -> Option<Root<'a>> {
-        let applied = self.root_of(witness)?;
-        self.root(&applied)
+    /// The rot that this is or comes from.
+    fn rot_under(&mut self, witness: &Type<'a>) -> Option<Rot<'a>> {
+        let applied = self.rot_of(witness)?;
+        self.rot(&applied)
     }
 
     /// The trait solver's witnesses have no lifetimes. This gives one those of `ty`, if that is its `Self`.
@@ -194,42 +194,42 @@ impl<'a> Builder<'a> {
 
     // Using one
 
-    /// The function's own constraint that says this of a root, with its position.
+    /// The function's own constraint that says this of a rot, with its position.
     fn constraint_in_family(
         &mut self,
-        root: &Root<'a>,
+        rot: &Rot<'a>,
         wanted: &Holds<'a>,
     ) -> Option<(Expr<'a>, Constraint<'a>)> {
-        let position = count(self.position_in_family(root, wanted)?);
+        let position = count(self.position_in_family(rot, wanted)?);
 
-        let (outer, index) = (&root.outer, root.family_index);
+        let (outer, index) = (&rot.outer, rot.family_index);
         self.own_constraint(&match wanted {
             Holds::Method(..) | Holds::Lasts => Need::FamilyMethod(outer.clone(), index, position),
             _ => Need::FamilyFact(outer.clone(), index, position),
         })
     }
 
-    /// For a type that comes from a root: the logic's `LivesWithArguments`, and the tokens that it takes.
+    /// For a type that comes from a rot: the logic's `LivesWithArguments`, and the tokens that it takes.
     pub(crate) fn tokens_of_family(&mut self, ty: &Type<'a>) -> Option<(Expr<'a>, Vec<Need<'a>>)> {
-        let (x, root) = (self.exprs, self.root_under(ty)?);
-        let (fact, _) = self.constraint_in_family(&root, &Holds::LivesWithArguments)?;
-        let position = count(self.position_in_family(&root, &Holds::Lasts)?);
+        let (x, rot) = (self.exprs, self.rot_under(ty)?);
+        let (fact, _) = self.constraint_in_family(&rot, &Holds::LivesWithArguments)?;
+        let position = count(self.position_in_family(&rot, &Holds::Lasts)?);
 
         let mut needs = vec![Need::FamilyMethod(
-            root.outer.clone(),
-            root.family_index,
+            rot.outer.clone(),
+            rot.family_index,
             position
         )];
         let taken = self.in_own_scope(ty).ok()?.1.others().len();
-        for argument in root.witness.after_first_part().iter().take(taken) {
+        for argument in rot.witness.after_first_part().iter().take(taken) {
             needs.push(Need::TypeLives(argument.clone()));
         }
         let premises = x.field(x.the("entry"), "premises");
         Some((x.lowered(x.call("own_fact", &[premises, fact])), needs))
     }
 
-    fn position_in_family(&self, root: &Root<'a>, wanted: &Holds<'a>) -> Option<usize> {
-        for (position, holds) in root.holds.iter().enumerate() {
+    fn position_in_family(&self, rot: &Rot<'a>, wanted: &Holds<'a>) -> Option<usize> {
+        for (position, holds) in rot.holds.iter().enumerate() {
             let is_same = match (holds, wanted) {
                 (Holds::TakesArguments, Holds::TakesArguments)
                 | (Holds::Lasts, Holds::Lasts)
@@ -247,14 +247,14 @@ impl<'a> Builder<'a> {
         None
     }
 
-    /// The logic's `Picked` for a root, and the `IsGiven` of a method if one is named.
+    /// The logic's `Picked` for a rot, and the `IsGiven` of a method if one is named.
     fn picked_for(
         &self,
-        root: &Type<'a>,
+        rot: &Type<'a>,
         method: Option<(Type<'a>, u32)>,
     ) -> Option<(Expr<'a>, Option<Expr<'a>>)> {
-        let (mut terms, value, mut variables) = self.in_own_scope(root).ok()?;
-        let picked = self.import(&self.tried(terms.picking_root(&value))?, &variables);
+        let (mut terms, value, mut variables) = self.in_own_scope(rot).ok()?;
+        let picked = self.import(&self.tried(terms.picking_rot(&value))?, &variables);
 
         let Some((witness, index)) = method else {
             return Some((picked, None));
@@ -266,7 +266,7 @@ impl<'a> Builder<'a> {
         ))
     }
 
-    /// Adds the MIR terms that a root or one of its parts has, each with its value and the proof of that from `premises`.
+    /// Adds the MIR terms that a rot or one of its parts has, each with its value and the prof of that from `premises`.
     pub(crate) fn add_family_terms(
         &mut self,
         in_table: Ty<'a>,
@@ -277,7 +277,7 @@ impl<'a> Builder<'a> {
             return None;
         }
         let (term, premises) = (self.term_of(in_table).ok()?, self.exprs.the("premises"));
-        let proof = match ty.form() {
+        let prof = match ty.form() {
             Form::Part(index, whole) => self.show_part(whole, *index, premises).ok()?,
             Form::Apply(index, whole) => {
                 let table = self.part_of_witness(whole, *index);
@@ -290,12 +290,12 @@ impl<'a> Builder<'a> {
             }
             _ => return None,
         };
-        Some(found.push((term, self.concrete(ty), proof)))
+        Some(found.push((term, self.concrete(ty), prof)))
     }
 
     fn takes_arguments(&mut self, witness: &Type<'a>, premises: Expr<'a>) -> Option<Expr<'a>> {
-        let root = self.root(witness)?;
-        let (position, _) = self.constraint_in_family(&root, &Holds::TakesArguments)?;
+        let rot = self.rot(witness)?;
+        let (position, _) = self.constraint_in_family(&rot, &Holds::TakesArguments)?;
 
         let (mut terms, mut variables) = (self.terms(), self.first_variables());
         let own = self
@@ -317,20 +317,20 @@ impl<'a> Builder<'a> {
     }
 
     /// With the parts that it waits for.
-    pub(crate) fn part_of_root(
+    pub(crate) fn part_of_rot(
         &mut self,
         witness: &Type<'a>,
         index: u32,
         in_mir: Expr<'a>,
-    ) -> Option<(PartOfRoot<'a>, Vec<(Type<'a>, u32)>)> {
-        let (root, mut given) = (self.root_under(witness)?, Vec::new());
-        for (need, _) in &root.given {
+    ) -> Option<(PartOfRot<'a>, Vec<(Type<'a>, u32)>)> {
+        let (rot, mut given) = (self.rot_under(witness)?, Vec::new());
+        for (need, _) in &rot.given {
             if let Need::Part(inner, part) = need {
                 given.push((inner.clone(), *part));
             }
         }
-        let part = PartOfRoot {
-            root,
+        let part = PartOfRot {
+            rot,
             witness: witness.clone(),
             index,
             in_mir,
@@ -338,16 +338,16 @@ impl<'a> Builder<'a> {
         Some((part, given))
     }
 
-    /// The logic's `PartIs`, from the proofs of those.
-    pub(crate) fn show_part_of_root(
+    /// The logic's `PartIs`, from the profs of those.
+    pub(crate) fn show_part_of_rot(
         &mut self,
-        of: &PartOfRoot<'a>,
+        of: &PartOfRot<'a>,
         given: &[Expr<'a>],
         premises: Expr<'a>,
     ) -> Option<Expr<'a>> {
-        let (x, witness, index, applied) = (self.exprs, &of.witness, of.index, &of.root.witness);
+        let (x, witness, index, applied) = (self.exprs, &of.witness, of.index, &of.rot.witness);
         let (position, picked) = (
-            self.constraint_in_family(&of.root, &Holds::Parts(witness.clone()))?
+            self.constraint_in_family(&of.rot, &Holds::Parts(witness.clone()))?
                 .0,
             self.picked_for(applied, None)?.0,
         );
@@ -355,7 +355,7 @@ impl<'a> Builder<'a> {
             x.lowered(x.call("own_fact", &[premises, position])),
             &[x.call("in_mir", &[picked]), x.nested(given, x.unit())],
         );
-        let proof = self.nth_part(
+        let prof = self.nth_part(
             all,
             self.stated_parts(witness)?
                 .iter()
@@ -374,10 +374,10 @@ impl<'a> Builder<'a> {
                     self.concrete(witness),
                     of.in_mir,
                     self.import(path, &variables),
-                    proof,
+                    prof,
                 ],
             ),
-            None => proof,
+            None => prof,
         })
     }
 
@@ -399,7 +399,7 @@ impl<'a> Builder<'a> {
         witness: &Type<'a>,
         member: Member<'a>,
         span: Span<'a>,
-    ) -> Result<(Goal<'a>, MethodOfRoot<'a>), Unsupported> {
+    ) -> Result<(Goal<'a>, MethodOfRot<'a>), Unsupported> {
         if self.is_total() {
             return self.unsupported(
                 "a method of a generic associated type's bound, in a function that has to end",
@@ -407,17 +407,17 @@ impl<'a> Builder<'a> {
         }
         self.rule_out_debts();
         let x = self.exprs;
-        let Some(root) = self.root_under(witness) else {
+        let Some(rot) = self.rot_under(witness) else {
             return self.unsupported("these arguments of a generic associated type");
         };
         let (Some((position, constraint)), Some((picked, Some(law)))) = (
-            self.constraint_in_family(&root, &Holds::Method(witness.clone(), member)),
-            self.picked_for(&root.witness, Some((witness.clone(), member.index))),
+            self.constraint_in_family(&rot, &Holds::Method(witness.clone(), member)),
+            self.picked_for(&rot.witness, Some((witness.clone(), member.index))),
         ) else {
             return self.unsupported("this method of a generic associated type's bound");
         };
 
-        self.check_erased(&root.witness.parts)?;
+        self.check_erased(&rot.witness.parts)?;
 
         let rule = self.family_rule(&[law, picked, self.never_total(), x.refl()], span)?;
         let own = self.show_own(position, &constraint, span)?;
@@ -426,11 +426,11 @@ impl<'a> Builder<'a> {
             Goal::WithGiven(
                 own,
                 GivenTo::Family,
-                root.given_to_method(span),
+                rot.given_to_method(span),
                 Vec::new(),
                 Vec::new(),
             ),
-            MethodOfRoot { rule, law, picked },
+            MethodOfRot { rule, law, picked },
         ))
     }
 
@@ -499,19 +499,19 @@ impl<'a> Builder<'a> {
 
         let (variable, own) = self.begin_picking(of.family.item(), outer);
         let applied = Instance::applied(outer, index, &[], &own);
-        let Some(root) = self.root(&applied) else {
+        let Some(rot) = self.rot(&applied) else {
             return self.unsupported("this generic associated type");
         };
 
         let holds = self.found(
-            root.holds.get(position as usize).cloned(),
+            rot.holds.get(position as usize).cloned(),
             Flaw::NoConstraint,
         )?;
-        let proof = match &holds {
+        let prof = match &holds {
             Holds::TakesArguments => x.call("has_that_fact", &[x.constantly(x.refl())]),
             Holds::Lasts | Holds::LivesWithArguments => {
                 let ty = self.normalized(&self.part_of_witness(&applied, FAMILY_TYPE));
-                if self.mentions_root(&ty) {
+                if self.mentions_rot(&ty) {
                     return self.unsupported(WRAPS_A_BOUNDS);
                 }
                 let (marked, picked) = (self.with_marks(&ty, &own)?, x.text(variable.name));
@@ -526,7 +526,7 @@ impl<'a> Builder<'a> {
                 });
             }
             Holds::Parts(witness) => {
-                let each = self.parts_of_impl(&root, witness)?;
+                let each = self.parts_of_impl(&rot, witness)?;
                 let at_stand_ins = x.given(
                     &x.text(variable.name),
                     x.call("stand_ins", &[x.the("mir")]),
@@ -537,7 +537,7 @@ impl<'a> Builder<'a> {
                     &[x.function(&["mir", "given"], at_stand_ins)],
                 )
             }
-            Holds::Method(witness, method) if self.is_given(&root, witness, *method) => x.call(
+            Holds::Method(witness, method) if self.is_given(&rot, witness, *method) => x.call(
                 "method_is_given",
                 &[x.unit(), x.refl()],
             ),
@@ -555,7 +555,7 @@ impl<'a> Builder<'a> {
                 return self.by_impl_method(
                     &found,
                     (variable, self.exprs.library("none")),
-                    root.given_to_method(Span::TheCall),
+                    rot.given_to_method(Span::TheCall),
                     span,
                     how,
                     None,
@@ -563,12 +563,12 @@ impl<'a> Builder<'a> {
             }
         };
         self.calling.picking.pop();
-        Ok(Next::Shown(proof))
+        Ok(Next::Shown(prof))
     }
 
-    fn is_given(&self, root: &Root<'a>, witness: &Type<'a>, method: Member<'a>) -> bool {
+    fn is_given(&self, rot: &Rot<'a>, witness: &Type<'a>, method: Member<'a>) -> bol {
         let need = Need::Method(witness.clone(), method);
-        for (given, _) in &root.given {
+        for (given, _) in &rot.given {
             if self.is_same_need(given, &need) {
                 return true;
             }
@@ -576,7 +576,7 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn has_own_lifetime(&self, witness: &Type<'a>) -> bool {
+    fn has_own_lifetime(&self, witness: &Type<'a>) -> bol {
         let Ok((mut terms, value, _)) = self.in_own_scope(witness) else {
             return false;
         };
@@ -587,11 +587,11 @@ impl<'a> Builder<'a> {
     /// From `given`.
     fn parts_of_impl(
         &mut self,
-        root: &Root<'a>,
+        rot: &Rot<'a>,
         witness: &Type<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let (x, mut given, mut each) = (self.exprs, Vec::new(), Vec::new());
-        for (need, _) in &root.given {
+        for (need, _) in &rot.given {
             if let Need::Part(..) = need {
                 given.push((need.clone(), self.nth_part(x.the("given"), given.len())));
             }
@@ -599,7 +599,7 @@ impl<'a> Builder<'a> {
 
         for index in self.stated_parts(witness).unwrap_or(Vec::new()) {
             let part = self.resolved_part(witness, index);
-            if self.mentions_root(&part) || self.holds_family_at_lifetimes(&part) {
+            if self.mentions_rot(&part) || self.holds_family_at_lifetimes(&part) {
                 return self.unsupported(WRAPS_A_BOUNDS);
             }
             each.push(self.show_part_given(witness, index, self.premises(), &given)?);
@@ -608,7 +608,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether its MIR form has a bound's type at a lifetime, where an impl has it at `'static`.
-    fn holds_family_at_lifetimes(&self, ty: &Type<'a>) -> bool {
+    fn holds_family_at_lifetimes(&self, ty: &Type<'a>) -> bol {
         let mut walk = Preorder::of(ty);
         while let Some(it) = walk.next() {
             if self.is_assumed(it) && self.varies_in_mir(it) {
@@ -626,10 +626,10 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn mentions_root(&self, ty: &Type<'a>) -> bool {
+    fn mentions_rot(&self, ty: &Type<'a>) -> bol {
         let mut walk = Preorder::of(ty);
         while let Some(it) = walk.next() {
-            if self.root_of(it).is_some() {
+            if self.rot_of(it).is_some() {
                 return true;
             }
             walk.enter(&it.parts);

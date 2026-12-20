@@ -12,31 +12,31 @@ from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed
 from Rattle.mir_optimizer.types use passes-split-plan-Opening as Opening
 from RattleDenotation.Context use Context
 from RattleGenerated.Prelude use ⊤
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Local, Operand, Rvalue, Statement, Ty, assign, call, construct, copy, extract, intrinsic,
     operand, return, store, variant_of
-from RattleMirOptimizer.Operands use have_layouts, root_type
+from RattleMirOptimizer.Operands use have_layouts, rot_type
 from RattleMirOptimizer.Promote.Reads use callee_operands, operands_of, place_operands
 from RattleMirOptimizer.Split use is_method
 from RattlePlans.Checks use mentioned
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some as Some
 from std.Path use ◌≡◌
 
 -- Its operands can be gathered just before it runs.
-abbrev pub waits : Rvalue → Bool
+abbrev pub waits : Rvalue → Bol
 waits (operand _) = true
 waits (construct _ _ _) = true
 waits (intrinsic _ _) = true
 waits _ = false
 
 -- It takes a part of another local than the one that it is assigned to.
-abbrev pub opens : (target : Local) → Rvalue → Bool
+abbrev pub opens : (target : Local) → Rvalue → Bol
 opens target (extract value _ _) = not (reads target value)
 opens target (variant_of value) = not (reads target value)
 opens _ _ = false
@@ -72,10 +72,10 @@ OpensOnly P (assign _ (extract (copy x) variant index)) =
     P (record { local = x; variant = variant; index = index })
 OpensOnly _ _ = ⊤
 
-abbrev pub IsPassedOver : (wanted : List Bool) → Local → Type 0
+abbrev pub IsPassedOver : (wanted : List Bol) → Local → Type 0
 IsPassedOver wanted x = get_elem? wanted x ≡ Some false
 
-abbrev pub StillPasses : (old new : List Bool) → Type 0
+abbrev pub StillPasses : (old new : List Bol) → Type 0
 StillPasses old new = (x : Local) → IsPassedOver old x → IsPassedOver new x
 
 abbrev pub IsListed : List Opening → Opening → Type 0
@@ -83,7 +83,7 @@ IsListed opened it = IsIn it opened
 
 -- This holds of a local that is stored, and the type of the place.
 abbrev pub StoresOnly : (Local → Ty → Type 0) → Statement → Type 0
-StoresOnly P (store place (copy x)) = P x (root_type place)
+StoresOnly P (store place (copy x)) = P x (rot_type place)
 StoresOnly _ _ = ⊤
 
 abbrev pub IsStored : List (Local × Written) → Local → Ty → Type 0
@@ -96,17 +96,17 @@ abbrev pub StoreIn : (count : ℕ) → List (Local × Written) → Type 0
 StoreIn count = All λ (it : Local × Written). IsTypeBelow count it.1
 
 -- A store aborts before it reads its value if the place has no layout.
-abbrev pub CanWait : Context → (wanted : List Bool) → Local → Ty → Type 0
+abbrev pub CanWait : Context → (wanted : List Bol) → Local → Ty → Type 0
 CanWait c wanted x ty = IsPassedOver wanted x ⊎ (have_layouts c [ ty ] ≡ true)
 
-abbrev pub AllWait : Context → (wanted : List Bool) → List (Local × Written) → Type 0
+abbrev pub AllWait : Context → (wanted : List Bol) → List (Local × Written) → Type 0
 AllWait c wanted = All λ (it : Local × Written). CanWait c wanted it.0 (ty_of it.1)
 
 -- What the survey ends with.
 abbrev pub Findings : Type 0
-Findings = List Bool × List Opening
+Findings = List Bol × List Opening
 
-pub record EndsAs (wanted : List Bool) (opened : List Opening) (last : Findings) : Type 0 where
+pub record EndsAs (wanted : List Bol) (opened : List Opening) (last : Findings) : Type 0 where
   pub count : length last.0 ≡ length wanted
   pub passes : StillPasses wanted last.0
   pub lists : (it : Opening) → IsListed opened it → IsListed last.1 it

@@ -5,18 +5,18 @@
 
 use super::Duration;
 use super::seconds::nearest;
-use crate::intrinsics::{choose_bits, rounding_cast};
+use crate::intrinsics::{chose_bits, rounding_cast};
 use crate::num::MaybeNan;
 
 /// No `Duration` has that many seconds.
 #[derive(Clone, Drop, PartialEq, Eq)]
 pub struct TryFromFloatSecsError {
-    is_negative: bool,
+    is_negative: bol,
 }
 
 impl TryFromFloatSecsError {
-    /// If not, the number was too large or a NaN.
-    pub fn is_negative(&self) -> bool
+    /// If not, the number was to large or a NaN.
+    pub fn is_negative(&self) -> bol
         ensures { result ≡ self.now.is_negative }
     {
         self.is_negative
@@ -27,7 +27,7 @@ impl TryFromFloatSecsError {
 fn widen(x: f32) -> f64
     ensures { specs.f64.forget_nan_bits result ≡ specs.f64.forget_nan_bits x }
 {
-    choose_bits(rounding_cast::<f32, MaybeNan<f64>>(x))
+    chose_bits(rounding_cast::<f32, MaybeNan<f64>>(x))
 }
 
 impl Duration {
@@ -56,13 +56,13 @@ impl Duration {
         ensures { specs.duration.IsOfSeconds secs result }
         panics_only_if { specs.duration.has_seconds secs ≡ false }
     {
-        Duration::try_from_secs_f64(secs).expect("the seconds are negative, too many or NaN")
+        Duration::try_from_secs_f64(secs).expect("the seconds are negative, to many or NaN")
     }
 
     pub fn as_secs_f64(&self) -> f64
         ensures { specs.f64.forget_nan_bits result ≡ specs.duration.in_seconds specs.floats.binary64 self.now }
     {
-        choose_bits(self.seconds_f64())
+        chose_bits(self.seconds_f64())
     }
 
     #[inline]
@@ -84,20 +84,20 @@ impl Duration {
         ensures { specs.duration.IsOfSeconds (specs.duration.times self factor) result }
         panics_only_if { specs.duration.has_seconds (specs.duration.times self factor) ≡ false }
     {
-        Duration::from_secs_f64(choose_bits(self.seconds_f64() * MaybeNan::new(factor)))
+        Duration::from_secs_f64(chose_bits(self.seconds_f64() * MaybeNan::new(factor)))
     }
 
     pub fn div_f64(self, divisor: f64) -> Duration
         ensures { specs.duration.IsOfSeconds (specs.duration.over self divisor) result }
         panics_only_if { specs.duration.has_seconds (specs.duration.over self divisor) ≡ false }
     {
-        Duration::from_secs_f64(choose_bits(self.seconds_f64() / MaybeNan::new(divisor)))
+        Duration::from_secs_f64(chose_bits(self.seconds_f64() / MaybeNan::new(divisor)))
     }
 
     pub fn div_duration_f64(self, other: Duration) -> f64
         ensures { specs.f64.forget_nan_bits result ≡ specs.duration.ratio specs.floats.binary64 self other }
     {
-        choose_bits(self.nanos_f64() / other.nanos_f64())
+        chose_bits(self.nanos_f64() / other.nanos_f64())
     }
 
     #[inline]
@@ -105,13 +105,13 @@ impl Duration {
         ensures { specs.duration.IsOfSeconds secs result }
         panics_only_if { specs.duration.has_seconds secs ≡ false }
     {
-        Duration::try_from_secs_f32(secs).expect("the seconds are negative, too many or NaN")
+        Duration::try_from_secs_f32(secs).expect("the seconds are negative, to many or NaN")
     }
 
     pub fn as_secs_f32(&self) -> f32
         ensures { specs.f64.forget_nan_bits result ≡ specs.duration.in_seconds specs.floats.binary32 self.now }
     {
-        choose_bits(self.seconds_f32())
+        chose_bits(self.seconds_f32())
     }
 
     #[inline]
@@ -146,6 +146,6 @@ impl Duration {
     pub fn div_duration_f32(self, other: Duration) -> f32
         ensures { specs.f64.forget_nan_bits result ≡ specs.duration.ratio specs.floats.binary32 self other }
     {
-        choose_bits(self.nanos_f32() / other.nanos_f32())
+        chose_bits(self.nanos_f32() / other.nanos_f32())
     }
 }

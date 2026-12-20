@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ
 from Rattle.flat.specs.Internal.Operating.Halves use one_word
 from Rattle.flat.specs.Internal.Operating.Halves.Checked use
-    carried_sum, chooses, clamped, differs_from_both, extreme, high_product, is_below, is_turned,
+    carried_sum, choses, clamped, differs_from_both, extreme, high_product, is_below, is_turned,
     low_product, other_if_less, parts_of_sum, unless_set
 from Rattle.flat.specs.Internal.Operating.Halves.Division use pair_at
 from Rattle.flat.specs.Internal.Operating.Halves.Programs use difference, numbers, sum
@@ -29,9 +29,9 @@ from RattleIntegers.Integer use ℤ
 from RattleLanguage.Operators use is_shift
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, int, no_provenance
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap₂, refl, ◌∙◌, ◌≡◌
@@ -42,7 +42,7 @@ at words place = get_or words place 0
 -- ## Flags
 
 abbrev IsFlag : ℕ → Type 0
-IsFlag n = (holds : Bool) × (n ≡ of_bool holds)
+IsFlag n = (holds : Bol) × (n ≡ of_bol holds)
 
 either : {m n : ℕ} → IsFlag m → IsFlag n → IsFlag (whole BinOp.Or m n)
 unfolding bin
@@ -51,7 +51,7 @@ either (true, one) (false, other) = (true, rw (one, other))
 either (false, one) (true, other) = (true, rw (one, other))
 either (false, one) (false, other) = (false, rw (one, other))
 
-and_bytes : (p q : Bool) → whole BinOp.And (of_bool p) (of_bool q) ≡ of_bool (p && q)
+and_bytes : (p q : Bol) → whole BinOp.And (of_bol p) (of_bol q) ≡ of_bol (p && q)
 unfolding bin
 and_bytes true true = refl
 and_bytes true false = refl
@@ -61,7 +61,7 @@ and_bytes false false = refl
 both : {m n : ℕ} → IsFlag m → IsFlag n → IsFlag (whole BinOp.And m n)
 both (p, one) (q, other) = (p && q, ap₂ (whole BinOp.And) one other ∙ and_bytes p q)
 
-chosen : (level low high : Bool) → IsFlag (cond level (of_bool low) (of_bool high))
+chosen : (level low high : Bol) → IsFlag (cond level (of_bol low) (of_bol high))
 chosen true low _ = (low, refl)
 chosen false _ high = (high, refl)
 
@@ -78,7 +78,7 @@ unfolding Long.natural_product Long.spills
 natural_flag _ _ = either (either (both (_, refl) (_, refl)) (either (_, refl) (_, refl))) (_, refl)
 
 flags :
-    (operator : BinOp) (signed : Bool) (x y : Halves) → IsFlag (Long.checked operator signed x y).1
+    (operator : BinOp) (signed : Bol) (x y : Halves) → IsFlag (Long.checked operator signed x y).1
 unfolding Long.natural_sum Long.signed_sum Long.natural_difference Long.signed_difference
     Long.signed_product
 flags BinOp.Add false _ _ = either (_, refl) (_, refl)
@@ -91,7 +91,7 @@ flags _ true x y =
     either (natural_flag (Long.magnitude x) (Long.magnitude y))
       (both (_, refl) (compares Cond.Ne Cond.Ne size.0 (halves 0 0)))
 
-pub clamps : (operator : BinOp) (signed : Bool) (x y : Halves)
+pub clamps : (operator : BinOp) (signed : Bol) (x y : Halves)
     → let it = Long.checked operator signed x y in
       unless_set it.1 it.0 (Long.bound operator signed x y) ≡ Long.saturating operator signed x y
 unfolding Long.saturating
@@ -150,7 +150,7 @@ mod _ {old new : Builder} {low last : ℕ} where
           [ a, b, p ]
           low last
           (λ _. 0)
-          λ it. of_bool (Words.differs_from_both (at it 0) (at it 1) (at it 2))
+          λ it. of_bol (Words.differs_from_both (at it 0) (at it 1) (at it 2))
   differs_from_both_runs ran = runs ran λ _. (refl, refl)
 
   pub is_below_runs : {a b p q : ℕ}
@@ -192,7 +192,7 @@ mod _ {old new : Builder} {low last : ℕ} where
           (λ it. at it 0)
           λ it. whole BinOp.Or (at it 2) (
             whole BinOp.And
-              (of_bool (test Cond.Slt Width.W64 (whole BinOp.Xor (at it 4) (at it 3)) 0))
+              (of_bol (test Cond.Slt Width.W64 (whole BinOp.Xor (at it 4) (at it 3)) 0))
               (Long.compare Cond.Ne Cond.Ne (pair_at it 0) (halves 0 0)))
   unfolding compare
   is_turned_runs ran = runs ran λ _. (refl, refl)
@@ -222,11 +222,11 @@ mod _ {old new : Builder} {low last : ℕ} where
       → Works old new [ s ] low last (λ _. word) λ _. word
   numbers_run ran = runs ran λ _. (refl, refl)
 
-  abbrev picked : (signed : Bool) → List ℕ → Halves
+  abbrev picked : (signed : Bol) → List ℕ → Halves
   picked signed it =
       Long.other_if_less signed (pair_at it 0) (pair_at it 2) (pair_at it 4) (pair_at it 6)
 
-  pub other_if_less_runs : {a b c d e f g h : ℕ} (signed : Bool)
+  pub other_if_less_runs : {a b c d e f g h : ℕ} (signed : Bol)
       → HasRun old new one_word (other_if_less signed) [ a, b, c, d, e, f, g, h ] low last
       → Works old new
           [ a, b, c, d, e, f, g, h ]
@@ -248,8 +248,8 @@ is_plain : (ty : Mir.IntTy) (n : ℤ) (value : Value)
     → provenance_of value ≡ no_provenance
 is_plain _ _ value found = rw (← some-injective _ value found)
 
-pub is_choice : (operator : BinaryOp) (signed : Bool)
-    → chooses operator ≡ true
+pub is_choice : (operator : BinaryOp) (signed : Bol)
+    → choses operator ≡ true
     → (is_shift (binary_op_of operator) ≡ false)
       × GivesValue operator signed (Long.binary operator signed)
 is_choice (BinaryOp.Add Mode.Saturating) true _ = (refl,

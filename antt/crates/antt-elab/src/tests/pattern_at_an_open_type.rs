@@ -314,7 +314,7 @@ of-a-binder-of-conversions-confused = compared _ swapped (mk zero (suc zero))
 /// does: two fields that the right-hand side swaps, as in the test above; a record of one field; a field whose type depends on the field before
 /// it. Each `-confused` twin is refused because its last argument is checked at that solution, at other indices.
 #[test]
-fn a_field_with_a_name_goes_to_its_own_binder_too() {
+fn a_field_with_a_name_goes_to_its_own_binder_to() {
     let src = "\
 data R : ℕ → ℕ → Type 0 where
   mk : (a b : ℕ) → R a b

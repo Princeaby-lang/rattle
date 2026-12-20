@@ -24,9 +24,9 @@ pub struct Equation {
     pub text: TmId,
     pub at: Place,
     /// it has the mark `←`
-    pub back: bool,
+    pub back: bol,
     pub entry: Opened,
-    /// its place among the givens, if it is one too
+    /// its place among the givens, if it is one to
     pub given: Option<usize>,
     /// the definition of which it is the bare name, if no ruleset has brought it
     pub named: Option<DefId>,
@@ -37,8 +37,8 @@ pub struct Given {
     pub entry: Opened,
     pub val: Val,
     /// it has filled one
-    pub filled: bool,
-    /// its place among the equations, if it is one too
+    pub filled: bol,
+    /// its place among the equations, if it is one to
     pub equation: Option<usize>,
 }
 
@@ -47,7 +47,7 @@ struct Spare {
     text: TmId,
     at: Place,
     /// by the call's author, and not by a ruleset
-    written: bool,
+    written: bol,
     /// what it names, so that an entry listed twice is told once
     thing: Result<DefId, Tm>,
     given: Option<usize>,
@@ -55,7 +55,7 @@ struct Spare {
     /// what it is if it does not end in `↔`
     is: Idle,
     /// whether it does, once that has been asked
-    an_iff: OnceCell<bool>,
+    an_iff: OnceCell<bol>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -109,7 +109,7 @@ impl List {
     }
 
     /// A definition's bare name. `forced`: it is an equation whatever its type.
-    fn name(&mut self, tc: &mut Tc, it: &Entry, head: Option<&Head>, forced: bool) -> Res {
+    fn name(&mut self, tc: &mut Tc, it: &Entry, head: Option<&Head>, forced: bol) -> Res {
         let known = head.and_then(|head| Some((head, tc.definition(head)?)));
         let Some((head, (d, sealed))) = known else {
             let (kind, class) = (Kind::DependsOnUnadmitted, Class::EntryUnusable);
@@ -160,7 +160,7 @@ impl List {
         tc: &mut Tc,
         it: &Entry,
         (whole, term): (&Read, Option<&Read>),
-        forced: bool,
+        forced: bol,
     ) -> Res {
         let f = (!forced).then(|| tc.function(whole));
         let Some(f) = f.filter(|f| !ends_in_a_path(tc, f.ty)) else {
@@ -180,7 +180,7 @@ impl List {
         Ok(())
     }
 
-    fn term(&mut self, tc: &mut Tc, it: &Entry, term: &Read, forced: bool) -> Res {
+    fn term(&mut self, tc: &mut Tc, it: &Entry, term: &Read, forced: bol) -> Res {
         let entry = tc.opened(term);
         if forced || ends_in_a_path(tc, entry.ty) {
             self.equation(tc, it, entry, None);
@@ -255,17 +255,17 @@ impl List {
     }
 
     /// Equation `k` has filled an argument, so it is not applied.
-    pub fn has_filled(&self, k: usize) -> bool {
+    pub fn has_filled(&self, k: usize) -> bol {
         (self.equations[k].given).is_some_and(|g| self.givens[g].filled)
     }
 
     /// No equation after `k` is still to be applied.
-    pub fn is_the_last(&self, k: usize) -> bool {
+    pub fn is_the_last(&self, k: usize) -> bol {
         (k + 1..self.equations.len()).all(|j| self.has_filled(j))
     }
 
     /// A hole from outside the call, or in an equation.
-    pub fn is_a_hole(&self, tc: &Tc, b: BlankId) -> bool {
+    pub fn is_a_hole(&self, tc: &Tc, b: BlankId) -> bol {
         let mut own = self.equations.iter().flat_map(|it| &it.entry.blanks);
         let outside = tc.open.get(b.0 as usize).map(|it| it.stands);
         (outside.or_else(|| Some(own.find(|it| it.0 == b)?.1))).is_some_and(For::is_a_hole)
@@ -347,18 +347,18 @@ impl Spare {
     }
 }
 
-fn has_a_check(tc: &Tc, entry: &Opened) -> bool {
+fn has_a_check(tc: &Tc, entry: &Opened) -> bol {
     !marked(tc, entry, For::Check).is_empty()
 }
 
-fn ends_in_a_path(tc: &mut Tc, ty: Val) -> bool {
+fn ends_in_a_path(tc: &mut Tc, ty: Val) -> bol {
     let end = tc.under_its_arguments(tc.cx, ty, &[]).1;
     let end = tc.m.force(end);
     matches!(tc.m.view(end), View::Ext(1, ..))
 }
 
-/// Whether it is a function type, of a term, a dimension, a cofibration or a proof.
-fn is_a_function(tc: &mut Tc, ty: Val) -> bool {
+/// Whether it is a function type, of a term, a dimension, a cofibration or a prof.
+fn is_a_function(tc: &mut Tc, ty: Val) -> bol {
     let ty = tc.m.force(ty);
     matches!(tc.m.view(ty), View::Pi(..))
 }

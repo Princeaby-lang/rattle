@@ -11,20 +11,20 @@ use std::time::Duration;
 const WORKERS: u32 = 16;
 const JOBS: u32 = 20;
 
-struct Pool {
-    has_job: bool,
-    is_closed: bool,
+struct Pol {
+    has_job: bol,
+    is_closed: bol,
     idle: u32,
     wakes: u32,
 }
 
 fn main() {
-    let pool = Mutex::new(Pool { has_job: false, is_closed: false, idle: 0, wakes: 0 });
+    let pol = Mutex::new(Pol { has_job: false, is_closed: false, idle: 0, wakes: 0 });
     let (offered, rested) = (Condvar::new(), Condvar::new());
     thread::scope(|scope| {
         for _ in 0..WORKERS {
             scope.spawn(|| {
-                let mut state = pool.lock().unwrap();
+                let mut state = pol.lock().unwrap();
                 while !state.is_closed {
                     state.has_job = false;
                     state.idle += 1;
@@ -37,7 +37,7 @@ fn main() {
         }
 
         for _ in 0..JOBS {
-            let mut state = pool.lock().unwrap();
+            let mut state = pol.lock().unwrap();
             while state.has_job || state.idle < WORKERS {
                 state = rested.wait(state).unwrap();
             }
@@ -49,8 +49,8 @@ fn main() {
             thread::sleep(Duration::from_millis(5));
         }
 
-        // A wait may end early, so this leaves room for more than one each.
-        let mut state = pool.lock().unwrap();
+        // A wait may end early, so this leaves rom for more than one each.
+        let mut state = pol.lock().unwrap();
         assert!(state.wakes <= 4 * JOBS);
         state.is_closed = true;
         offered.notify_all();

@@ -5,8 +5,8 @@
 -- It takes no determinant, since each such point lets one column's degree be lowered.
 
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌+◌ as ◌+ℕ◌, ◌<◌ as ◌<ℕ◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Differences use cancel, either
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Rounds use upto
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Differences use cancel, either
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Rounds use upto
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌
 from native.Decide use dec_le, ℕ_discrete
 from native.Nat use add-le-add
@@ -60,15 +60,15 @@ poly-shift (suc d) by c f p = λ a.
       λ z. lin (same (z + by)) (reify atom) unfold follows in tt)
 
 pub poly-times :
-    (d : ℕ) (root c : ℚ) (f : ℚ → ℚ) → Poly d c f → Poly (suc d) c λ z. (z - root) * f z
-poly-times zero root c f p a =
-    (f, p, λ z. lin (multiple (a - root) (p z ∙ sym (p a))) (reify atom) unfold follows in tt)
-poly-times (suc d) root c f p a =
+    (d : ℕ) (rot c : ℚ) (f : ℚ → ℚ) → Poly d c f → Poly (suc d) c λ z. (z - rot) * f z
+poly-times zero rot c f p a =
+    (f, p, λ z. lin (multiple (a - rot) (p z ∙ sym (p a))) (reify atom) unfold follows in tt)
+poly-times (suc d) rot c f p a =
     let (g, q, same) = p a in
-    (λ z. f z + (a - root) * g z,
-      poly-sum (suc d) (a - root) c 𝟘 c f g _ p (poly-raise d (suc d) c g omega q)
+    (λ z. f z + (a - rot) * g z,
+      poly-sum (suc d) (a - rot) c 𝟘 c f g _ p (poly-raise d (suc d) c g omega q)
         (ring (reify atom) unfold alike in tt) λ _. refl,
-      λ z. lin (multiple (a - root) (same z)) (reify atom) unfold follows in tt)
+      λ z. lin (multiple (a - rot) (same z)) (reify atom) unfold follows in tt)
 
 -- ---- Sums
 
@@ -276,10 +276,10 @@ mod _ (n : ℕ) where
       → ¬ (u k ≡ 𝟘)
       → ((l : ℕ) → l <ℕ n → (C k).degree <ℕ (C l).degree → u l ≡ 𝟘)
       → Lowered C a
-  lower C a u k regular root inside used top =
+  lower C a u k regular rot inside used top =
       let (new, less, lead, quotient) =
         divide d (blend n w leads) (λ j z. blend n u (values z) j) a (λ j. blended j n omega)
-          λ same. kept (regular w (λ j row. sym (same j) ∙ root j row) k inside) in
+          λ same. kept (regular w (λ j row. sym (same j) ∙ rot j row) k inside) in
       let D = λ (l : ℕ). pick l k new (C l) in
       let degree = λ (it : Column). it.degree in
       (λ l. (D l).0,
@@ -301,7 +301,7 @@ mod _ (n : ℕ) where
             (λ l j e. ap (λ (it : Column). it.at j z) ((D l).2 e)) used apart
             λ j row.
               lin
-                (root j row
+                (rot j row
                   & quotient j z
                   & multiple (z - a) (ap (λ (it : Column). it.at j z) ((D k).1 refl)))
                 (reify atom) unfold follows in tt).1)
@@ -355,12 +355,12 @@ mod _ (n : ℕ) where
       → LeadsRegular C
       → ¬ ((i : ℕ) → i <ℕ m → ¬ RegularAt C (point i))
   few_singular point zero C _ none _ _ = omega only none
-  few_singular point (suc m) C distinct few regular singular = singular m omega λ u root l below.
+  few_singular point (suc m) C distinct few regular singular = singular m omega λ u rot l below.
       either (ℚ_discrete (u l) 𝟘) (λ e. e)
         λ e.
           let (k, inside, used, top) = highest u (λ l. (C l).degree) l e n in
           let (D, fewer, still, back) =
-            lower C (point m) u k regular root (omega only (inside, below)) used top in
+            lower C (point m) u k regular rot (omega only (inside, below)) used top in
           absurd (
             few_singular point m D (λ i j less below. distinct i j less (omega only below))
               (omega only (few, fewer)) still

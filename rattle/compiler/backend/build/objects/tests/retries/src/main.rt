@@ -16,7 +16,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Source};
 use objects::{Compiled, DEFAULT_FUEL, Policy};
-use pool::Pool;
+use pol::Pol;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
@@ -45,7 +45,7 @@ enum Step {
 use Step::{Absent, Call, Later, Point};
 
 /// A name, whether exposed copies are bought at first, and the bodies of `main` and `later`.
-const CASES: [(&str, bool, &[Step], &[Step]); 7] = [
+const CASES: [(&str, bol, &[Step], &[Step]); 7] = [
     ("no_clash", true, &[Call(WIDE), Point(OTHER)], &[]),
     ("calls", true, &[Call(NARROW), Call(WIDE)], &[]),
     ("pointers", true, &[Point(NARROW), Point(WIDE)], &[]),
@@ -71,7 +71,7 @@ const CASES: [(&str, bool, &[Step], &[Step]); 7] = [
 ];
 
 fn id(name: &str) -> ItemId {
-    ItemId::root("app").child(name)
+    ItemId::rot("app").child(name)
 }
 
 fn defined(name: &str, generics: Generics<'_>, parameters: &[Ty], body: &BodyBuf) -> Defined {
@@ -197,7 +197,7 @@ fn main() {
     let Some(folder) = std::env::args().nth(1) else {
         return;
     };
-    let (alone, pools) = (Pool::new(1), [Pool::new(2), Pool::new(5)]);
+    let (alone, pols) = (Pol::new(1), [Pol::new(2), Pol::new(5)]);
     let limits = CompilationConfig::default();
     for (name, buys_exposed, first, later) in CASES {
         let functions = vec![adding("main", first), adding("later", later), apply(), size()];
@@ -206,17 +206,17 @@ fn main() {
             buys_exposed,
             ..Policy::new(DEFAULT_FUEL)
         };
-        let compile = |pool: &Pool| objects::specialize_program(
+        let compile = |pol: &Pol| objects::specialize_program(
             "app",
             &own,
             &[],
             policy,
             limits,
-            pool,
+            pol,
         );
 
         let outcome = compile(&alone);
-        let is_same = pools
+        let is_same = pols
             .iter()
             .all(|it| report(&compile(it)) == report(&outcome));
         println!("{name}: {}; the same on several threads {is_same}", report(&outcome));

@@ -12,12 +12,12 @@ from RattleDenotation.Sha256 use next
 from RattleFunction.Agreement use is_own
 from RattleFunction.Operations use is_readable, is_writable
 from RattleFunction.Processor use Processor, Rights, atomic, plain, updates
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleFunction.Simulation use State
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use is_some
-from RattleMachine.Proofs.Progress use by_option
+from RattleMachine.Profs.Progress use by_option
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
     Holds, Log, lets_read, lets_write, locks, patched, replayed, seen_by, through
@@ -28,30 +28,30 @@ from RattleThreads.Kernel use
 from RattleThreads.Machine use
     Phase, Process, Task, abandoned, absent, answered, asking, asleep, copying, entered, executing,
     in_kernel, is_new, withdrawn, working
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Lending use still_returns
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Lending use still_returns
+from RattleThreads.Profs.Protocol use
     MayTransfer, Sequel, Serves, Spare, for_abort, for_discard, for_end, for_release, for_remap,
     for_transfer, for_unmap, for_unreserve, for_wait, same_sent, transfer_in
-from RattleThreads.Proofs.SharingLaws use HasGot, Local, NoOtherGot, PlainLaws, ReadsAlone
-from RattleThreads.Proofs.Steps.Accounts use region_of
-from RattleThreads.Proofs.Steps.Alone use own_rights, permits_writing, replays_last, runs_alone
-from RattleThreads.Proofs.Steps.Calling use could_get_reply, makes_request
-from RattleThreads.Proofs.Steps.Invariant use
-    Awaits, Behaves, Books, Core, Delay, Ghost, IsExecuting, IsIn, IsLeaving, IsLiving, IsSetUp,
+from RattleThreads.Profs.SharingLaws use HasGot, Local, NoOtherGot, PlainLaws, ReadsAlone
+from RattleThreads.Profs.Steps.Accounts use region_of
+from RattleThreads.Profs.Steps.Alone use own_rights, permits_writing, replays_last, runs_alone
+from RattleThreads.Profs.Steps.Calling use could_get_reply, makes_request
+from RattleThreads.Profs.Steps.Invariant use
+    Awaits, Behaves, Boks, Core, Delay, Ghost, IsExecuting, IsIn, IsLeaving, IsLiving, IsSetUp,
     Premises, Scene, Slice, advising, leaving, leaving_rights, living, local_of, mapping, scene_of,
     sequel_of, slice_of, unborn, whole_of, with_bytes
-from RattleThreads.Proofs.Steps.Moves use Inside, IsAwake, defined_of, inside_of, plain_of, sync_of
-from RattleThreads.Proofs.Steps.Outcomes use
+from RattleThreads.Profs.Steps.Moves use Inside, IsAwake, defined_of, inside_of, plain_of, sync_of
+from RattleThreads.Profs.Steps.Outcomes use
     NoOtherReads, NoOtherWrites, is_also_readable, no_other_reads, or_left
-from RattleThreads.Proofs.Steps.Owing use owed_by
-from RattleThreads.Proofs.Steps.Serving use gives_no_pages, has_entered, is_living
-from RattleThreads.Proofs.Steps.Transfers use is_holding
-from RattleThreads.Proofs.Steps.User use bare_image, leaves_alone, may_be_alone, sees_image
+from RattleThreads.Profs.Steps.Owing use owed_by
+from RattleThreads.Profs.Steps.Serving use gives_no_pages, has_entered, is_living
+from RattleThreads.Profs.Steps.Transfers use is_holding
+from RattleThreads.Profs.Steps.User use bare_image, leaves_alone, may_be_alone, sees_image
 from RattleThreads.Runs use
     IsDelivered, IsSound, MayRead, MayRemap, MayWrite, is_being_filled, is_leaving, is_pinned,
     is_unmapping, is_update, is_waiting_on, service_of
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -69,7 +69,7 @@ mod _ {processor : Processor} (given : Premises processor) (scene : Scene) where
   record Variant : Type 0 where
     trace : List Event
     ghost : Ghost processor
-    books : Books given scene.count trace scene.ledger ghost
+    boks : Boks given scene.count trace scene.ledger ghost
     shared : given.Shared (whole_of scene ghost)
 
   record Holding (before : Variant) (id : ThreadId) (service : Service) : Type 0 where
@@ -90,7 +90,7 @@ mod _ {processor : Processor} (given : Premises processor) (scene : Scene) where
       (it : Variant) (id : ThreadId) {region : Region} {spare : Spare} {now : State processor}
       → IsIn (slice_of it.ghost id) region spare now
       → Inside given id (record scene { trace = it.trace }) it.ghost region spare now
-  inside_variant it _ is_in = record { books = it.books; shared = it.shared; is_in = is_in }
+  inside_variant it _ is_in = record { boks = it.boks; shared = it.shared; is_in = is_in }
 
   abbrev variant_of :
       (id : ThreadId) {trace : List Event} {ghost : Ghost processor} {region : Region}
@@ -100,7 +100,7 @@ mod _ {processor : Processor} (given : Premises processor) (scene : Scene) where
   variant_of _ {trace} {ghost} inside = record {
     trace = trace;
     ghost = ghost;
-    books = inside.books;
+    boks = inside.boks;
     shared = inside.shared;
   }
 
@@ -173,7 +173,7 @@ mod _ {processor : Processor} (given : Premises processor) (scene : Scene) where
       may_fill = λ _ never. absurd (false≢true never);
     }
 
-    mod _ (delay : Delay given.protocol.Rank) (stable : ℕ → Bool) (address : ℕ) where
+    mod _ (delay : Delay given.protocol.Rank) (stable : ℕ → Bol) (address : ℕ) where
       living_holds : (task : Task processor)
           → IsLiving given id delay (slice_of before.ghost id) stable task
           → is_pinned task address ≡ true
@@ -243,7 +243,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
   the_scene = scene_of now tags
 
   abbrev actual : Variant given the_scene
-  actual = record { trace = now.trace; ghost = ghost; books = core.books; shared = core.shared }
+  actual = record { trace = now.trace; ghost = ghost; boks = core.boks; shared = core.shared }
 
   -- Something holds in each variant that leaves this thread as it is.
   abbrev Always : (Variant given the_scene → Type 0) → Type 0
@@ -481,7 +481,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
           let inside : Inside given id (record the_scene { trace = variant.trace }) variant.ghost
               region spare state =
             record {
-              books = variant.books;
+              boks = variant.boks;
               shared = variant.shared;
               is_in = subst (λ it. IsIn it region spare state) (sym same) is_in;
             } in
@@ -637,10 +637,10 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
     claims_once = λ _ _ is_task. elim ((has_entered given id core is_task tt).serves) [ ];
     instruction = λ start log is_task. elim (runs_or_leaves start log is_task) [
       | inl it ↦
-          let alone = runs_alone given id it the_scene ghost core.books core.shared refl in
+          let alone = runs_alone given id it the_scene ghost core.boks core.shared refl in
           let elsewhere = λ (variant : Variant given the_scene).
             runs_alone given id it (record the_scene { trace = variant.trace }) variant.ghost
-              variant.books variant.shared in
+              variant.boks variant.shared in
           (own_rights given id it, alone.bytes,
             may_be_alone given id alone (now.stable id) it.is_stable,
             λ address may. record {
@@ -683,7 +683,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
                   let rights = own_rights given id it in
                   let alone =
                     runs_alone given id it (record the_scene { trace = variant.trace })
-                      variant.ghost variant.books variant.shared same in
+                      variant.ghost variant.boks variant.shared same in
                   let (permits, went) =
                     may_retire rights alone.bytes
                       (may_be_alone given id alone (now.stable id) it.is_stable) in

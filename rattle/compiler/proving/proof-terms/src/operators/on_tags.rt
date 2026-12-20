@@ -18,18 +18,18 @@ impl<'a> Builder<'a> {
         operator: Operator<'a>,
         to: Scalar,
     ) -> Option<Expr<'a>> {
-        let (x, value, mut proofs) = (self.exprs, first.value.term, Vec::new());
+        let (x, value, mut profs) = (self.exprs, first.value.term, Vec::new());
         let tag = self
             .argument_of(value, "integer_of_natural")
             .unwrap_or(value);
         let (limit, is_below) = self.range_of_tag(tag)?;
         for number in &every_tag(x, limit) {
-            proofs.push(self.by_computing(self.fits_at(*number, operator, to))?);
+            profs.push(self.by_computing(self.fits_at(*number, operator, to))?);
         }
 
         let any = x.fresh("tag");
         let claim = x.lambda(any, self.fits_at(x.bound(any), operator, to));
-        Some(x.apply(for_each_tag(x, claim, &proofs), &[tag, is_below]))
+        Some(x.apply(for_each_tag(x, claim, &profs), &[tag, is_below]))
     }
 
     /// A tag that was read as a narrower integer says that it fits 32 bits.

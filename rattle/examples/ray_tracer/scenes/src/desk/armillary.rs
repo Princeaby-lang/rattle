@@ -6,13 +6,13 @@
 use crate::desk::numerals::{hours, ticks};
 use crate::desk::set::{BRASS, GOLD, INK, Set, paint};
 use crate::desk::texture::cloud;
-use crate::tools::curves::spline;
-use crate::tools::random::Random;
-use crate::tools::vector::{Frame, UP, V, circle, v};
+use crate::tols::curves::spline;
+use crate::tols::random::Random;
+use crate::tols::vector::{Frame, UP, V, circle, v};
 
 const GLOBE: f64 = 33.0;
 
-/// The outline of the turned foot, from the top.
+/// The outline of the turned fot, from the top.
 const FOOT: [V; 15] = [
     v(3.0, 39.0, 0.0),
     v(6.5, 37.0, 0.0),
@@ -49,8 +49,8 @@ pub fn build(set: &mut Set, stand: Frame) {
     let zodiac = Frame::new(center, facing * -0.3 - sky.y, 0.0);
     band(set, zodiac, 45.0, v(0.0, -4.0, 0.0));
     for turns in [0.1, 0.35] {
-        let hoop = Frame::new(center, sky.at(circle(turns)) - center, 0.0);
-        set.ring(hoop, 43.0, 0.9, BRASS);
+        let hop = Frame::new(center, sky.at(circle(turns)) - center, 0.0);
+        set.ring(hop, 43.0, 0.9, BRASS);
     }
     for height in [-38.0, 38.0] {
         set.ring(sky.raised(height), 20.1, 0.8, BRASS);
@@ -61,7 +61,7 @@ pub fn build(set: &mut Set, stand: Frame) {
     globe(set, sky);
 }
 
-/// An engraved hoop. `half` leads from its middle to an edge, outward and up.
+/// An engraved hop. `half` leads from its middle to an edge, outward and up.
 fn band(set: &mut Set, frame: Frame, reach: f64, half: V) {
     let normal = v(-half.y, half.x, 0.0).unit();
     set.skin(0.22, 0.8, |a, b| {

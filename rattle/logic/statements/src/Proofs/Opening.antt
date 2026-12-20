@@ -8,13 +8,13 @@ from Prim.Native.Nat use suc, ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Resources, exists₁, truth₁, ◌∗◌
 from RattleContracts.Bounds {𝓁} use all_found
 from RattleContracts.Forms.Facts use by_fact
-from RattleContracts.Proofs.Dyn {𝓁} use IsDynPointer, from_the_dyn, open_object, table_of
+from RattleContracts.Profs.Dyn {𝓁} use IsDynPointer, from_the_dyn, open_object, table_of
 from RattleDenotation.Denotation use of_trait
 from RattleDenotation.Expressions use as_witness
 from RattleDenotation.Operations use abort
 from RattleDescriptions.Callable {𝓁} use Callable, call_at, row_at
 from RattleDescriptions.Calls use
-    Calling, EndsBelow, Floor, Wanted, alive_for, as_a_value, depth_for, partial_calls, promise_for
+    Calling, EndsBelow, Flor, Wanted, alive_for, as_a_value, depth_for, partial_calls, promise_for
 from RattleDescriptions.Function {𝓁} use
     Constraint, for_lifetimes, lasts_the_call, method_is, other_bound, part_is
 from RattleDescriptions.Generics.Ending {𝓁} use promise_when_opened, state_in, unless_promised
@@ -42,7 +42,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, left_of, nil, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, args, concrete_of, item, nothing
 from RattleOwnership.Needs use Mark
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -54,23 +54,23 @@ from RattleSpecs.Bounds {𝓁} use Satisfied, generic_method
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Objects {𝓁} use DynPointer, Pointing, Words, dyn_rule, dyn_type
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, choosing₁, for_each₁, give₁, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, chosing₁, for_each₁, give₁, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, finish, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use PartIs
 from RattleSpecs.Weakening {𝓁} use MayWeaken
 from RattleStatements.Goal {𝓁} use AreMet, IsMet
-from RattleStatements.Proofs.Ending {𝓁} use same_picks
-from RattleStatements.Proofs.Floors {𝓁} use alive_above, alive_for_less
-from RattleStatements.Proofs.Pointers {𝓁} use
+from RattleStatements.Profs.Ending {𝓁} use same_picks
+from RattleStatements.Profs.Flors {𝓁} use alive_above, alive_for_less
+from RattleStatements.Profs.Pointers {𝓁} use
     EndsAs, HasMethods, IsAsListed, KeepsAll, KeepsAs, above_partial_calls, hiding_table_out,
     other_above, promised_method
-from RattleStatements.Proofs.Refinement {𝓁} use finds_above, refined_as_asked
+from RattleStatements.Profs.Refinement {𝓁} use finds_above, refined_as_asked
 from RattleTriples.Measure use IsShallower
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Stage use at_most_trans, within_trans
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift, inl
 from std.Option use some
@@ -94,7 +94,7 @@ mod _ (witnesses : ℕ → Concrete) where
       part_is (promiser witnesses it) (number_in (name_at it 2)) (promised_part witnesses it)
   other_promised about_a_life it = lasts_the_call (promised_life it)
 
-  abbrev pub promised_as : (tag : Model) (is_a_method : Bool) → Name → Constraint
+  abbrev pub promised_as : (tag : Model) (is_a_method : Bol) → Name → Constraint
   promised_as tag true it =
       method_is (promiser witnesses it) (number_in (name_at it 3)) (number_in (name_at it 2))
         (method_promised it tag)
@@ -135,14 +135,14 @@ only_if_unpromised : {promise state : Model} {allows : Effects}
 only_if_unpromised is_promised (abort user_abort) = λ _ does. absurd (does.0 is_promised)
 only_if_unpromised _ _ = λ _ does. does
 
-ends_above : {tag : Model} {is_total : Bool} {floor : Floor} {wanted : Wanted} {π : Ends}
+ends_above : {tag : Model} {is_total : Bol} {flor : Flor} {wanted : Wanted} {π : Ends}
     → EndsBelow
         (promise_for as_a_value tag)
         nil
-        (call_at (record wanted { is_total = is_total }) floor π)
-    → (i : Asked (record { is_total = is_total; floor = floor })) (state : Model) (later : Ends)
+        (call_at (record wanted { is_total = is_total }) flor π)
+    → (i : Asked (record { is_total = is_total; flor = flor })) (state : Model) (later : Ends)
     → EndsBelow (promise_when_opened tag) state (call_at i.0 i.1 later)
-ends_above {tag} {is_total} {floor} ends (asked, own, below, weaker) _ _ =
+ends_above {tag} {is_total} {flor} ends (asked, own, below, weaker) _ _ =
     let depth = depth_of (promise_for as_a_value tag) in
     record {
       is_promised = record { is_one = refl; applies = inl refl };
@@ -151,14 +151,14 @@ ends_above {tag} {is_total} {floor} ends (asked, own, below, weaker) _ _ =
               as (λ b. (b ≡ true → is_total ≡ true) → IsShallower depth (depth_for b own)) [
                 | true ↦ λ h.
                     below.depth.keeps depth
-                      (subst (λ b. IsShallower depth (depth_for b floor)) (h refl) ends.depth)
+                      (subst (λ b. IsShallower depth (depth_for b flor)) (h refl) ends.depth)
                 | false ↦ λ _. tt
               ])
             weaker;
       locks = let it : 0 < suc own.level = omega in it;
       alive = at_most_trans _ _ _ ends.alive (
-          within_trans (alive_for is_total floor) (alive_for is_total own)
-            (alive_for asked.is_total own) (alive_above is_total floor own below.alive)
+          within_trans (alive_for is_total flor) (alive_for is_total own)
+            (alive_for asked.is_total own) (alive_above is_total flor own below.alive)
             (alive_for_less is_total asked.is_total own weaker));
     }
 
@@ -177,14 +177,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub bundles : Bundles witnesses (number_in (name_at (hiding_in hiding) 1))
     pub keeps : KeepsAll witnesses tag it (promises_for (hiding_in hiding) name open_types)
 
-  mod _ (G : Basics) (witnesses : ℕ → Concrete) (tag : Model) (it : Calling) (floor : Floor)
-      (below : IsBelow it.floor floor) where
+  mod _ (G : Basics) (witnesses : ℕ → Concrete) (tag : Model) (it : Calling) (flor : Flor)
+      (below : IsBelow it.flor flor) where
     other_met : (b : Topic) (promise : Name)
         → Satisfied (other_promise b witnesses it promise)
-        → IsMet G false floor (other_promised witnesses b promise)
+        → IsMet G false flor (other_promised witnesses b promise)
     unfolding generic_method
     other_met about_a_future promise has =
-        let asked : Calling = record { is_total = false; floor = floor } in
+        let asked : Calling = record { is_total = false; flor = flor } in
         record {
           satisfied =
               other_above {witnesses = witnesses} about_a_future it asked promise below
@@ -194,12 +194,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     other_met about_a_life _ has =
         record { satisfied = by_fact (⊑_trans below.during has.fact.lower) }
 
-    one_met : (b : Bool) (promise : Name)
+    one_met : (b : Bol) (promise : Name)
         → KeepsAs witnesses tag b it promise
-        → IsMet G false floor (promised_as witnesses tag b promise)
+        → IsMet G false flor (promised_as witnesses tag b promise)
     unfolding generic_method
     one_met true promise finds =
-        let asked : Calling = record { is_total = false; floor = floor } in
+        let asked : Calling = record { is_total = false; flor = flor } in
         record {
           satisfied =
               all_found (Asked asked) (λ _. promised_method witnesses tag promise)
@@ -210,36 +210,36 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     all_met : (promises : Name)
         → KeepsAll witnesses tag it promises
-        → AreMet G false floor (all_promised witnesses tag promises)
+        → AreMet G false flor (all_promised witnesses tag promises)
     all_met (args first rest) kept = (one_met (is_method first) first kept.0.0, all_met rest kept.1)
     all_met _ _ = tt
 
   mod _ (may : MayWeaken consequence) (G : Basics) (witnesses : ℕ → Concrete) (tag : Model)
-      (wanted : Wanted) (floor : Floor) (π : Ends)
-      (ends : EndsBelow (promise_for as_a_value tag) nil (call_at wanted floor π)) where
+      (wanted : Wanted) (flor : Flor) (π : Ends)
+      (ends : EndsBelow (promise_for as_a_value tag) nil (call_at wanted flor π)) where
     other_returns : (b : Topic) (promise : Name)
-        → Satisfied (other_promise b witnesses (partial_calls floor.during) promise)
-        → IsMet G wanted.is_total floor (relied_on (other_promised witnesses b promise))
+        → Satisfied (other_promise b witnesses (partial_calls flor.during) promise)
+        → IsMet G wanted.is_total flor (relied_on (other_promised witnesses b promise))
     other_returns about_a_future _ _ = record { satisfied = by_fact tt }
     other_returns about_a_part _ has = record { satisfied = has }
     other_returns about_a_life _ has = record { satisfied = has }
 
-    one_returns : (b : Bool) (promise : Name)
-        → KeepsAs witnesses tag b (partial_calls floor.during) promise
-          × EndsAs witnesses tag b floor.during promise
-        → IsMet G wanted.is_total floor (relied_on (promised_as witnesses tag b promise))
+    one_returns : (b : Bol) (promise : Name)
+        → KeepsAs witnesses tag b (partial_calls flor.during) promise
+          × EndsAs witnesses tag b flor.during promise
+        → IsMet G wanted.is_total flor (relied_on (promised_as witnesses tag b promise))
     unfolding generic_method
     one_returns true promise (_, finds) =
-        let asked : Calling = record { is_total = wanted.is_total; floor = floor } in
+        let asked : Calling = record { is_total = wanted.is_total; flor = flor } in
         let c = always_returning (method_promised promise tag) in
         let returning =
           refined_as_asked may
             (finds_above (finds (refl, ends.is_promised)) asked
-              (above_partial_calls floor.during floor ⊑_refl) λ _. refl)
+              (above_partial_calls flor.during flor ⊑_refl) λ _. refl)
             c (λ g. g) (λ i. record c { starred = same_picks c.starred i })
             λ i g later m pre.
               let it =
-                ends_above {tag = tag} {is_total = wanted.is_total} {floor = floor}
+                ends_above {tag = tag} {is_total = wanted.is_total} {flor = flor}
                   {wanted = wanted} {π = π} ends i (state_in c.receiver m) later in
               record {
                 requires = pre;
@@ -259,19 +259,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     one_returns false promise (has, _) = other_returns (topic_of promise) promise has
 
     pub all_return : (promises : Name)
-        → KeepsAll witnesses tag (partial_calls floor.during) promises
-        → AreMet G wanted.is_total floor (map relied_on (all_promised witnesses tag promises))
+        → KeepsAll witnesses tag (partial_calls flor.during) promises
+        → AreMet G wanted.is_total flor (map relied_on (all_promised witnesses tag promises))
     all_return (args first rest) kept =
         (one_returns (is_method first) first kept.0, all_return rest kept.1)
     all_return _ _ = tt
 
   pub hidden_meets :
       {hiding : Name} {it : Calling} {tag : Model} {table : Value} (G : Basics)
-      (h : Hidden hiding it tag table) (floor : Floor)
-      → IsBelow it.floor floor
-      → AreMet G false floor (hidden_constraints hiding h.name h.open_types h.witnesses tag)
-  hidden_meets {hiding} {it} {tag} G h floor below =
-      all_met G h.witnesses tag it floor below (promises_for (hiding_in hiding) h.name h.open_types)
+      (h : Hidden hiding it tag table) (flor : Flor)
+      → IsBelow it.flor flor
+      → AreMet G false flor (hidden_constraints hiding h.name h.open_types h.witnesses tag)
+  hidden_meets {hiding} {it} {tag} G h flor below =
+      all_met G h.witnesses tag it flor below (promises_for (hiding_in hiding) h.name h.open_types)
         h.keeps
 
   after_methods :
@@ -340,11 +340,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         hidden = found.0;
         is_listed =
             subst (IsAsListed listed) found.1
-              (from_the_dyn listed it.floor.during _ T follows as_listed);
+              (from_the_dyn listed it.flor.during _ T follows as_listed);
       }
       have [ "thin" ] [ "thin" ] (
           along mean (λ i. kind.owned κ (found.1 i) (right_of (z.is i)) words.address)
-          ⨾ choosing₁
+          ⨾ chosing₁
               (λ (o : Opened c m v). mean (kind.owned κ o.hidden.name (right_of m) o.words.address))
               opened itself)
       finish [ "thin", "alive" ] itself

@@ -5,15 +5,15 @@
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.wide_run.specs.Run use Mem, load, perm_of, refill, store
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use allowed_at, allowed_of_each
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use allowed_at, allowed_of_each
+from RattleLemmas.Profs.Tests use
     both_pass, both_pass as and_r, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use
     add-mul-div_left, add-mul-mod_self_left, mod-add-div, mul_assoc, mul_comm, one-le-pow, pow-add,
     pow-suc
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -46,7 +46,7 @@ pub same_low : (m : ℕ → ℕ) (n a v v' : ℕ)
 unfolding store_bytes
 same_low m n a v v' e = fun_ext λ x. by x (leb a x && ltb x (a + n)) refl
   where
-    by : (x : ℕ) (t : Bool)
+    by : (x : ℕ) (t : Bol)
         → (leb a x && ltb x (a + n)) ≡ t
         → cond t (v / 256 ^ (x - a) % 256) (m x) ≡ cond t (v' / 256 ^ (x - a) % 256) (m x)
     by x true p =
@@ -66,7 +66,7 @@ pub stored : (m m' : Mem) (n a v : ℕ) → store m n a v ≡ some m' → Stored
 unfolding store
 stored m m' n a v e = by (allowed can_write (perm_of m) n a) refl
   where
-    by : (t : Bool) → allowed can_write (perm_of m) n a ≡ t → Stored m n a v m'
+    by : (t : Bol) → allowed can_write (perm_of m) n a ≡ t → Stored m n a v m'
     by false p = absurd (none-ne-some m' (rw p at e))
     by true p = record {
       can = λ k l. allowed_at can_write (perm_of m) n a (rw p tt) k l;
@@ -79,7 +79,7 @@ pub loaded_bytes : (m : Mem) (n a u : ℕ)
 unfolding load
 loaded_bytes m n a u e = by (allowed can_read (perm_of m) n a) refl
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → allowed can_read (perm_of m) n a ≡ t
         → ((k : ℕ) → k < n → Passes (can_read (perm_of m (a + k)))) × (load_bytes m.at n a ≡ u)
     by false p = absurd (none-ne-some u (rw p at e))

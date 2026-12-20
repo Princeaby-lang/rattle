@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsGeneral
+public import X86.Profs.Encode.PutsGeneral
 
 /-! Readers of vector operands, built from the rules. -/
 

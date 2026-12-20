@@ -15,10 +15,10 @@ from Rattle.o3_words.specs.Lemmas.Integers use
     Kind, as_i32, as_i64, as_u32, as_u64, as_u8, bits_for, int_for, type_for
 use Rattle.o3_words.specs.Words
 from RattleIntegers.Integer use modulo, neg_ℤ, pos, ℤ
-from RattleIntegers.Proofs.Modulo use modulo-neg
+from RattleIntegers.Profs.Modulo use modulo-neg
 from RattleLanguage.Bits use bit_at, from_places, rotated_right
 from RattleLanguage.Operators use int_binary
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use from_bits, to_bits, width
 from RattleLemmas.Widths use sign_place, w32, w64
@@ -26,16 +26,16 @@ from RattleLemmas.Words use low_part as low, truncate
 from native.Bits use
     bit_and-two-pow-sub-one, test_bit, test_bit-div-two-pow, test_bit-mul-two-pow-add_of_le,
     test_bit-mul-two-pow-add_of_lt, test_bit_def, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use div-add-mod, div-div-eq-div-mul, mul-add-div_right, mul_assoc, pow-add, pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 next_bit : (n unit : ℕ) → 0 < unit → cond (eqb (n / unit % 2) 1) unit 0 + n % unit ≡ n % (unit * 2)
 next_bit n unit is_positive = grind_qf (div-div-eq-div-mul n unit 2,
     ap (λ it. unit * it) (div-add-mod (n / unit) 2), div-add-mod n unit, div-add-mod n (unit * 2))
 
-pub from_own_bits : (count n : ℕ) (is_set : ℕ → Bool)
+pub from_own_bits : (count n : ℕ) (is_set : ℕ → Bol)
     → ((place : ℕ) → place < count → is_set place ≡ bit_at n place)
     → from_places count is_set ≡ n % 2 ^ count
 from_own_bits zero n _ _ = omega
@@ -46,7 +46,7 @@ from_own_bits (suc count) n is_set same =
     ∙ next_bit n (2 ^ count) (two-pow-pos count)
     ∙ ap (λ unit. n % unit) (sym (pow-suc 2 count))
 
-doubled_bit : (count x place : ℕ) (is_low : Bool)
+doubled_bit : (count x place : ℕ) (is_low : Bol)
     → ltb place count ≡ is_low
     → x < 2 ^ count
     → test_bit (x * 2 ^ count + x) place ≡ test_bit x (cond is_low place (place - count))

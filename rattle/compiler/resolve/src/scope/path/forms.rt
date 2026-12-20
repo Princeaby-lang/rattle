@@ -189,7 +189,7 @@ impl<'a> Scope<'a> {
 
     /// Whether the module names this trait, or the origin that it shares this member with.
     #[inline]
-    pub(crate) fn is_named_here(&self, trait_id: ItemId, member: &str) -> bool {
+    pub(crate) fn is_named_here(&self, trait_id: ItemId, member: &str) -> bol {
         let (definitions, module) = (self.definitions(), self.module());
         definitions.is_trait_in_scope(module, trait_id)
             || matches!(self.origin_with(trait_id, member), Some(origin) if definitions.is_trait_in_scope(module, origin))
@@ -197,7 +197,7 @@ impl<'a> Scope<'a> {
     }
 
     /// An impl's trait is in scope in the items that are nested in its members.
-    fn is_brought_from_around(&self, trait_id: ItemId, member: &str) -> bool {
+    fn is_brought_from_around(&self, trait_id: ItemId, member: &str) -> bol {
         let Some(id) = self.outer_impl else {
             return false;
         };
@@ -206,7 +206,7 @@ impl<'a> Scope<'a> {
 
     /// Whether an impl of `own` brings this trait's member into scope.
     #[inline]
-    pub(crate) fn brings(&self, own: ItemId, trait_id: ItemId, member: &str) -> bool {
+    pub(crate) fn brings(&self, own: ItemId, trait_id: ItemId, member: &str) -> bol {
         own == trait_id
             || matches!(self.origin_with(trait_id, member), Some(origin) if origin == self.definitions().forms.origin_of(own))
     }
@@ -221,7 +221,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether the item assumes this trait or a form of it, of something that may be in the type.
-    pub(crate) fn assumes_within(&self, types: &Inference, origin: ItemId, ty: Ty) -> bool
+    pub(crate) fn assumes_within(&self, types: &Inference, origin: ItemId, ty: Ty) -> bol
         requires ready { IsReady self.now types.now }
         requires has { Has types.now.table ty }
     {
@@ -236,7 +236,7 @@ impl<'a> Scope<'a> {
         false
     }
 
-    fn implies_form(&self, trait_id: ItemId, origin: ItemId) -> bool
+    fn implies_form(&self, trait_id: ItemId, origin: ItemId) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         let definitions = self.definitions();
@@ -320,13 +320,13 @@ pub(crate) fn push_tail(types: &Inference, tailed: Ty, arguments: &mut Arguments
 }
 
 /// Whether an alias's type is a `dyn`.
-pub(crate) fn is_dyn(alias: &Item, ty: Ty) -> bool
+pub(crate) fn is_dyn(alias: &Item, ty: Ty) -> bol
     requires { alias.now.kind ≡ ItemKind.Alias ty }
 {
     alias.own_table().head_at(ty) == Head::Dyn
 }
 
-fn takes(item: &Item, lifetimes: usize, count: usize) -> bool
+fn takes(item: &Item, lifetimes: usize, count: usize) -> bol
     ensures {
         IsTrue result
         → (sort_of item.now.kind ≡ Sort.Data) × (length item.now.generics.parameters ≡ count)

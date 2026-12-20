@@ -68,12 +68,12 @@ It may stand beside ghost parameters and starred clauses, and on an impl's metho
 - Panics, system calls, spawns, waits, wakes, mapping, remapping and unmapping pages, and the heap's abort can be banned. `logic/generated/src/Prelude/Allowed.antt` has the words. `panics_only_if K` allows everything else, unlike `only_if K panics`. A panic prints its text even under a ban on system calls. No limit bans a write to memory, or an atomic.
 - In such a function, each call has the goal `-allowed`, that the callee does no more, unless that is `limited_to` no effects. Plain clauses and marks limit only panics.
 - A bound's method does what its member `m-allows` says, so generic code can promise to do no more than its bounds. An impl's method gives that member by a spec of one triple, whose other two conditions have to compute to its trait's. It can't if the method is generic or its trait gives it a spec, and with starred clauses it needs `limited_to`.
-- A foreign function's limit is assumed, for what it calls back too. It can't have `spec rows`.
+- A foreign function's limit is assumed, for what it calls back to. It can't have `spec rows`.
 - It is part of the crate's theorem. Only `main`'s is also in the program's, for system calls, panics and the heap's abort (`tests/programs/allowing/logs`). For any other function, nothing is proved of a thread that was already running, or of a new one after the call returns.
 
 ## A module's limit
 
-A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `proofs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. This form is provisional.
+A crate's `specs/Allows.antt` limits many functions at once. No other file or folder of `specs/` or `profs/` may be named `Allows`. `specs/Lib.antt` needs `pub mod Allows`. This form is provisional.
 
 ```
 from Prim.Native.String use String
@@ -104,7 +104,7 @@ A function then does only what its bounds' methods do, at any arguments, and wha
 - A trait's generic method does what its impl's allowance and its own bounds do. Through a bound, it may do anything if no mark counts it.
 - A closure has its function's or its constant's allowance, unless it has a spec or is a function's path. An inherited default has the least that includes the default's and those that it rests on, with all their calls. Its impl's entry doesn't count.
 - The table passes over `main`, and any function that is foreign or `async`, or has an IO contract (even beside plain clauses), only rows, or a whole `spec` of its own or its trait's. It also passes over a generic default body with no mark, a closure in a static, the methods of a `dyn`, and an `async` block. So a limited function may return a block, but can't poll or drop it.
-- Each path with a limit needs a function in it, and a type's own path can't have a limit, unless a function has that path too.
+- Each path with a limit needs a function in it, and a type's own path can't have a limit, unless a function has that path to.
 - Impls with one name differ by a count, as `impl-Name` and `impl-Name-2` do. If a line limits one of them, another that may do more needs a line of its own.
 - A default body with an allowance can use only its trait's required methods and earlier defaults, as a total one can.
 - A guard's `drop` has its allowance where it pays no debt. A leveled lock's triples state their own limits.
@@ -142,7 +142,7 @@ A crate's `#![total]` or `#![never_panics]` is only a default. `#![total(derives
 
 Those two clauses can name what they replace. In a `total_if`, `bounds-end` says that every method of the function's bounds ends. In a `panics_only_if`, `bounds-panic` says that one may panic, as in `panics_only_if { (n ≡ 0) ⊎ bounds-panic }`. An `async fn` and a closure have neither word, and a `spec` has them only if it names the other clauses.
 
-A derived drop or clone is `#[total]` in any crate, if each function that it calls is, and its type isn't recursive, has no `dyn` and isn't marked `#[partial]`. A derived `Debug` is too, whatever its type's mark, which only cancels the crate's, if every method of the impls that it passes on is total, their supertraits' and associated types' included. So a private field can change what a public type's drop promises. A recursive type's derived drop can still be total: mark the type or its crate, and give its size as `NAME-impl-Drop-drop-size` in `Invariants.antt`, as `tests/programs/separate/c` does.
+A derived drop or clone is `#[total]` in any crate, if each function that it calls is, and its type isn't recursive, has no `dyn` and isn't marked `#[partial]`. A derived `Debug` is to, whatever its type's mark, which only cancels the crate's, if every method of the impls that it passes on is total, their supertraits' and associated types' included. So a private field can change what a public type's drop promises. A recursive type's derived drop can still be total: mark the type or its crate, and give its size as `NAME-impl-Drop-drop-size` in `Invariants.antt`, as `tests/programs/separate/c` does.
 
 A starred clause doesn't know any `&mut`'s last value. So it has only `x-model` and `x-mir` for a value whose type has a lifetime, other than that of a `&T` or a `&[T]`. Any other `new` that it reaches, as through a ghost member, is an unknown constant and not the last value.
 
@@ -158,7 +158,7 @@ A path like `x.new` from a parameter is refused in a starred clause other than `
 | `acquiring A debt T run Q` | It returns owing `debt result`, and is total if `T`. |
 | `releasing A debt run` | It pays `debt _ x ..` if its thread owes that, and is total. |
 
-The last two are defined by the first two, in `Acquiring.antt` and `Locks.antt` of `logic/generated/src/Prelude`. They take no precondition of their own. `../proof-terms/README.md` says which changes a generated proof follows.
+The last two are defined by the first two, in `Acquiring.antt` and `Locks.antt` of `logic/generated/src/Prelude`. They take no precondition of their own. `../prof-terms/README.md` says which changes a generated prof follows.
 
 A `Drop` impl's `drop` may be `releasing`. A bound can't hold that triple, so it also keeps the plain contract that its marks give it, which pays no debt. The spec's goal is then `f-releasing`, which is proved by hand.
 
@@ -170,7 +170,7 @@ Another derived drop goes by its fields (`src/data/drops.rt`), unless its type i
 
 - **If a field's drop has conditions that name `self`,** they become the owner's, in place of the crate's mark. A mark on the type itself still has to hold.
 - **If a field is generic,** the drop ends if either its mark or its fields say so, and may panic only if both do.
-- **Its `dropped`** is the product of its generic fields' and its `&mut` fields'. It leaves out a `&'static mut` and a `&mut` inside a field that isn't generic, and says nothing if the impl has a `Copy` bound. If a generic field's drop leads back to this one, as through an `Id<Node<T>>`, it leaves out that field, and may leave out the others too.
+- **Its `dropped`** is the product of its generic fields' and its `&mut` fields'. It leaves out a `&'static mut` and a `&mut` inside a field that isn't generic, and says nothing if the impl has a `Copy` bound. If a generic field's drop leads back to this one, as through an `Id<Node<T>>`, it leaves out that field, and may leave out the others to.
 - **If the type has an invariant,** which may make up for its fields' conditions, the drop ends and panics by its marks alone. It still has that `dropped`, unless it has a type parameter or a `pin` field, where proving that could ask something of the author.
 
 A clause that cites one of these trusts `src/data/drops/claims.rt`, and a private field can change them.
@@ -202,13 +202,13 @@ A method's clauses are its trait's, and an impl adds only when it ends and what 
 - **A default body may be `#[total]` or `#[never_panics]`.** It then assumes only the trait's required methods and the defaults before it, so it can't call a later one, or pass its bound on `Self` to another function. An impl that inherits it gets the marks that those methods, and its supertraits' methods, all have. If a total one has a `panics_only_if`, it still ends, but may panic. Those methods can't then call it in total code; write it in the impl for that.
 - **IO clauses and triples that bind the account** are refused. A type that owns the log does IO through plain clauses.
 
-A library trait that is marked `#[default_in_dyn]` has its default members in every `dyn` and in a generic member's own bounds, as `Drop`, `Deref`, `DerefMut` and `RangeBounds` do. So a `dyn Deref` says nothing of what it gives. That attribute is provisional. A `dyn Future` has the default members too, and so a proof can't call its `finish`. So has a `dyn fmt::Write`, but whoever calls a generic member still picks those of its own bound on that trait. If that `dyn` lists nothing else but `Drop`, `Send` and `Sync`, `write_fmt` runs on the pointer, so it counts as one that can't be opened. Only then can it hide a writer that borrows. No proof covers an upcast to it that sheds another marker, as from `dyn Write + Unpin`, or outside the dialect one from it to only markers.
+A library trait that is marked `#[default_in_dyn]` has its default members in every `dyn` and in a generic member's own bounds, as `Drop`, `Deref`, `DerefMut` and `RangeBounds` do. So a `dyn Deref` says nothing of what it gives. That attribute is provisional. A `dyn Future` has the default members to, and so a prof can't call its `finish`. So has a `dyn fmt::Write`, but whoever calls a generic member still picks those of its own bound on that trait. If that `dyn` lists nothing else but `Drop`, `Send` and `Sync`, `write_fmt` runs on the pointer, so it counts as one that can't be opened. Only then can it hide a writer that borrows. No prof covers an upcast to it that sheds another marker, as from `dyn Write + Unpin`, or outside the dialect one from it to only markers.
 
 The default members of `Future` say nothing of its output, so a call through a `dyn Future` has clauses that see only that type's name. What such a `dyn` promises once it is opened still sees the values.
 
-Any `dyn` has the default members of its supertraits, and of the bounds on an associated type that it leaves open. One in a field or a trait's method has its own trait's too. So it stands only for impls that keep those defaults.
+Any `dyn` has the default members of its supertraits, and of the bounds on an associated type that it leaves open. One in a field or a trait's method has its own trait's to. So it stands only for impls that keep those defaults.
 
-A `dyn`'s contract is part of its type's name, which can hold only a formula that binds no name (`logic/ownership/src/Formula/Carrying.antt`). So through a `dyn`, a starred clause `F` loses any part that binds one, such as `core`'s `value_in`. That part is false in a `requires*`, so the method can't be called, and gives nothing in an `ensures*`. A coercion has the goal `IsCarried F`, that nothing is lost. A caller needs that too, to pass on a ghost member's formula. In such a clause, `Self-name` is a placeholder that has no lifetime and that nobody can own. So a `dyn` of `core`'s `Allocator` needs a `'static` heap, which an arena lacks.
+A `dyn`'s contract is part of its type's name, which can hold only a formula that binds no name (`logic/ownership/src/Formula/Carrying.antt`). So through a `dyn`, a starred clause `F` loses any part that binds one, such as `core`'s `value_in`. That part is false in a `requires*`, so the method can't be called, and gives nothing in an `ensures*`. A coercion has the goal `IsCarried F`, that nothing is lost. A caller needs that to, to pass on a ghost member's formula. In such a clause, `Self-name` is a placeholder that has no lifetime and that nobody can own. So a `dyn` of `core`'s `Allocator` needs a `'static` heap, which an arena lacks.
 
 A method with ghost parameters or several triples keeps them, but such a `dyn` is made and called only by hand. It can't be called under a `for<'a>`, or through an opened `dyn`.
 
@@ -223,14 +223,14 @@ It may pass `T-Shape` whole to a spec, whose parameter has the type `Shape-Membe
 Where two bounds lead to one trait that has ghost members or clauses, as both of `T: Hash + Eq` lead to `PartialEq`, they have one record of its members, under the first's name. A caller shows that both witnesses' methods meet it. These keep a record each:
 
 - `Drop` and `Clone`, since a `Copy` type has two impls of them, unless they are below a trait that is shared.
-- A bound on a parameter of a trait that has neither ghost members nor clauses, unless its bounds lead to a trait that has those and needs that bound too.
+- A bound on a parameter of a trait that has neither ghost members nor clauses, unless its bounds lead to a trait that has those and needs that bound to.
 - A method's own bound, and one of its trait or of that trait's impl.
 - A bound that a generic associated type declares, if that takes types, and one in a `where`.
 - Routes whose associated types aren't known to be the same.
 
-So a call has no proof if it meets two shared bounds with one of each. The failure is reported as a compiler bug if both routes reach one impl, at two witnesses of a trait that isn't shared. AnTT also refuses a bound whose written arguments make two bounds of the trait's generic method the same, but not an impl at those arguments. Don't rely on that refusal: it can miss such a bound, for example in a returned closure's theorem, or if the bounds name a type with a level, or one that keeps a bound's witness, such as `Box` or a type with `#[keyed_by]`.
+So a call has no prof if it meets two shared bounds with one of each. The failure is reported as a compiler bug if both routes reach one impl, at two witnesses of a trait that isn't shared. AnTT also refuses a bound whose written arguments make two bounds of the trait's generic method the same, but not an impl at those arguments. Don't rely on that refusal: it can miss such a bound, for example in a returned closure's theorem, or if the bounds name a type with a level, or one that keeps a bound's witness, such as `Box` or a type with `#[keyed_by]`.
 
-An impl can be the first route. Under `trait Finds<K: Ord>`, the `u8: Ord` that `Q: Finds<u8>` assumes has the members of `u8`'s unnamed impl, and no name in a clause. So a call at a named impl has no proof. An earlier route, such as a `where u8: Ord` before that bound, keeps its record as `type-Ord`, since only a parameter, an associated type, a struct or an enum gives a bound its name.
+An impl can be the first route. Under `trait Finds<K: Ord>`, the `u8: Ord` that `Q: Finds<u8>` assumes has the members of `u8`'s unnamed impl, and no name in a clause. So a call at a named impl has no prof. An earlier route, such as a `where u8: Ord` before that bound, keeps its record as `type-Ord`, since only a parameter, an associated type, a struct or an enum gives a bound its name.
 
 That applies where the impl has no generics, and its types have no function pointer, `dyn` or ghost parameter. It doesn't apply inside a trait, or to the own bounds of a trait impl's method. Otherwise the bound keeps its record, and calling an `f<K: Ord, Q: Finds<K>>` needs a `where`, such as `where Vec<u8>: Ord`.
 
@@ -238,7 +238,7 @@ An associated type that a `for<'a>` bound leaves open is a function of `'a`, as 
 
 In `trait Part<K: Kit>`, if `Kit`'s own bounds lead back to `Part`, contracts assume nothing of that `K: Kit`. So `Part`'s methods can't name `K`'s associated types or call its methods, though any item with its own `K: Kit` can. Any other cycle, such as `trait List { type Rest: List; }`, is refused. So is an impl of `Kit` whose `Part` comes from an impl for every `K: Kit`. If an impl's `Rest` keeps growing, the theorem step may run on with no message instead.
 
-A crate gets no theorem if a supertrait has a concrete argument whose bound has an associated type, as in `trait Sub: Parser<It>` under `trait Parser<I: Iterator>`. Give `Sub` that parameter too.
+A crate gets no theorem if a supertrait has a concrete argument whose bound has an associated type, as in `trait Sub: Parser<It>` under `trait Parser<I: Iterator>`. Give `Sub` that parameter to.
 
 A contract doesn't assume a `Copy`, `Sync` or `Unpin` bound that is for all lifetimes, such as `for<'a> Pair<'a, T>: Copy`, unless it is on an associated type that takes only that lifetime, as `for<'a> T::Item<'a>: Copy` is. So a caller shows nothing for it, and the body can't rely on it.
 
@@ -260,7 +260,7 @@ With a `where Self: 'a`, or the same for another of the trait's parameters, they
 
 A method that returns a borrow of a `G::Guard<'a>`, through that type's bound, assumes that `'a` outlives the borrow.
 
-A bound of a `type Part<'a>` can't fix another such type for all lifetimes if it names `'a` there, as `dyn for<'b> Lend<Item<'b> = (&'a u8, &'b u8)>` does. What relies on that bound has no proof.
+A bound of a `type Part<'a>` can't fix another such type for all lifetimes if it names `'a` there, as `dyn for<'b> Lend<Item<'b> = (&'a u8, &'b u8)>` does. What relies on that bound has no prof.
 
 A bound has a method that says `where Self: 'static` only if the header gives that of its type, and a `dyn` never has it. For a method's own bound, its trait has to write that. A caller's mark still counts the method. The exception is one that a `dyn` calls without being opened, which every bound has, so only a `'static` type can meet its trait. If the trait has a lifetime parameter, and such a method names that or an associated type, an impl can't inherit its default, so write the method in the impl.
 
@@ -274,29 +274,29 @@ A function's own pointers of one type are total if it may be total itself, its `
 
 ## Total calls through a `dyn`
 
-A `dyn`'s value says whether its code ends, so it may be stored or returned. A total call needs `CallsEnd this-call x`, and one that mustn't panic needs `CallsNeverPanic x`, which that implies. If the method's spec limits panics, that serves too, as in `tests/programs/triples/reports`. A box's drop has `DropEnds` and `DropNeverPanics`. `tests/programs/steps/gauges` is an example.
+A `dyn`'s value says whether its code ends, so it may be stored or returned. A total call needs `CallsEnd this-call x`, and one that mustn't panic needs `CallsNeverPanic x`, which that implies. If the method's spec limits panics, that serves to, as in `tests/programs/triples/reports`. A box's drop has `DropEnds` and `DropNeverPanics`. `tests/programs/steps/gauges` is an example.
 
 A total function's coercion gives them, if the traits have no clauses and the hidden type's methods always end and never panic. Those methods' bounds have to be met by impls, and not by the function's own bounds, and can't have generic methods. So the drop of a type that holds a `dyn` isn't promised. Nothing is promised in an `async fn` or under a lock. A call needs alive every thread local that was at the coercion, so a thread local's destructor can call only a `dyn` that it made. `CallsEnd` and `CallsNeverPanic` each cover, all at once, the methods that borrow `self` and aren't generic. They don't cover a method that takes `self` by value. Nothing is known of the value after a call that takes `&mut self`.
 
 ## A trait's generic members
 
 - A generic method's clauses may name its own bounds' ghost members, as in `H-Hasher.write`. Those have to be data or laws, since a bound can't quantify over a predicate. So `Future` can't be such a bound yet, unless the method is a `final fn`, which is stated as a plain function is. `Drop` and the closure traits keep their defaults there, so a closure that it calls has to be `Unconditional`.
-- An impl may mark it `#[total]` or `#[never_panics]`, unless the trait is unsafe. That means what it does on any function. A mark on a caller counts it among the bound's methods. It can't have a clause about either. Its default body may have a mark too; if it has none, a call through a bound may run forever or panic, and a caller's mark doesn't count the method.
-- An own bound's trait may have generic methods too. It lacks any that lead back to this one, as `or` does in `fn or<P: Parser>`, so the body can't call those or pass that bound to a plain function. It gets the others with only their limits, so a call through a bound then may run forever or panic. If that trait keeps its default members, such a method's `ensures` has to be empty at those, or else a law `METHOD_weakens` takes the clause there, for one tuple of the values that it names.
+- An impl may mark it `#[total]` or `#[never_panics]`, unless the trait is unsafe. That means what it does on any function. A mark on a caller counts it among the bound's methods. It can't have a clause about either. Its default body may have a mark to; if it has none, a call through a bound may run forever or panic, and a caller's mark doesn't count the method.
+- An own bound's trait may have generic methods to. It lacks any that lead back to this one, as `or` does in `fn or<P: Parser>`, so the body can't call those or pass that bound to a plain function. It gets the others with only their limits, so a call through a bound then may run forever or panic. If that trait keeps its default members, such a method's `ensures` has to be empty at those, or else a law `METHOD_weakens` takes the clause there, for one tuple of the values that it names.
 - A bound like `for<'a> Sum<&'a T>` is asked at each `'a` if one of a generic method's own bounds names the trait's arguments or associated types, as it is if it leaves a type open. It can't be the own bound of a trait's method.
 - A `for<'a>` bound's trait can't have a `for<'b>` bound of its own on those arguments. An example is `for<'a> Test<&'a str>`, with `trait Test<T>: Fn(&T)`. Write `Fn(&&str)`.
-- A `dyn` promises nothing of a generic method, so no proof covers a call of one through it.
+- A `dyn` promises nothing of a generic method, so no prof covers a call of one through it.
 - The members of a bound on `type Of<T>` depend only on the AnTT type of `T`'s values, and on how they are read. That can't tell `u8` from `u16`. So a generic function's theorem covers only the impls whose members agree at such types, which is less than its source says. No other impl can be passed to it.
 - A type that keeps a bound's witness may be an argument of `Of`. A path to its form at `'static` uses the same witness, and AnTT checks that. If the witness comes from a bound on another `Of<T>`, and has lifetimes, the function is refused.
 - A `dyn` gives a bound on its trait's parameter or associated type, such as `type Item<'a>`, its default members, whatever the type. So a header can't have one if the trait's methods have clauses, or if the trait has a ghost member that lacks a default like `λ _. ⊤` or `λ _. None`, or whose type has the name of a bound, a supertrait or such a bound's associated type, after a dash. A `final` method's don't count, and then only a type with the default members can be in such a `dyn`.
 
 ## A returned `impl Trait`
 
-The function is stated as if its header wrote the real type. So a clause or a caller's proof can depend on that type, and changing it changes the crate's contracts.
+The function is stated as if its header wrote the real type. So a clause or a caller's prof can depend on that type, and changing it changes the crate's contracts.
 
 - **`result-Trait`** in an `ensures` is the members of the real impl, for each trait of the first `impl Trait`. It is refused if several have that name, supertraits included.
 - **A closure in the real type** is stated with the headers, and has only its written clauses. Those can't name its function's ghost parameters, and its function pointers have the default contract.
-- **No proof:** a trait's method that returns a generic `async fn`'s future at a type that borrows for the call; and a real type that takes another's associated type, if its lifetime comes only through a binding on an adapter or a closure, as `Map`'s `Item` does.
+- **No prof:** a trait's method that returns a generic `async fn`'s future at a type that borrows for the call; and a real type that takes another's associated type, if its lifetime comes only through a binding on an adapter or a closure, as `Map`'s `Item` does.
 - **AnTT refuses two forms of `impl Future`.** One is a generic `async fn`'s future, if that has a dialect `Fn` bound or a bound whose trait has an `async` method. The other is an `async` block that captures the future of an `async fn` or of another block. For both, make that future inside a block, as in `async move { inner(f).await }`.
 
 ## A method that returns `impl Trait` or is `async`
@@ -309,17 +309,17 @@ The function is stated as if its header wrote the real type. So a clause or a ca
 
 ## Levels
 
-The logic has one universe level. An item names it by binding a level parameter, as in `fn f<level l>() where l >= 1, logic l`. Only AnTT text inside that item, or inside a method of that block, can write `l`. Nothing passes the level to a spec unwritten, so a use that AnTT can't infer writes it, as in `specs.heap.taken {l} specs.bytes_at size align` or `ensures { Unit {0} }`. In a crate's own files, outside the logic and the library, each declaration that uses the level binds it, as `𝓁`. A spec that doesn't use the level doesn't take it, so a clause that cites it writes no level. An import is the same whether or not the module starts with `mod NAME {𝓁} where`. The exception is a proof by hand that imports the instance `the_declarations` or the ruleset `by_shape`, since nothing shows their level where they are used. Its file still starts with that line, and imports as in `from RattleOwnership.Setting {𝓁} use the_declarations`.
+The logic has one universe level. An item names it by binding a level parameter, as in `fn f<level l>() where l >= 1, logic l`. Only AnTT text inside that item, or inside a method of that block, can write `l`. Nothing passes the level to a spec unwritten, so a use that AnTT can't infer writes it, as in `specs.heap.taken {l} specs.bytes_at size align` or `ensures { Unit {0} }`. In a crate's own files, outside the logic and the library, each declaration that uses the level binds it, as `𝓁`. A spec that doesn't use the level doesn't take it, so a clause that cites it writes no level. An import is the same whether or not the module starts with `mod NAME {𝓁} where`. The exception is a prof by hand that imports the instance `the_declarations` or the ruleset `by_shape`, since nothing shows their level where they are used. Its file still starts with that line, and imports as in `from RattleOwnership.Setting {𝓁} use the_declarations`.
 
-A plain clause or a ghost parameter can be in any universe up to that level. The contract lifts it. Generated goals show it as it is written, and so do the steps in core's `specs/Lemmas/Written.antt`. Other proofs by hand reach it with `.lower`. `main`'s claim has each of its clauses at its own level. A triple in a spec lifts its conditions too, and several triples have to agree on the level of each. A triple's limit, an impl's ghost members and the triple of an impl's method aren't lifted, so they use `Lift {0, l}` and `Unit {l}`.
+A plain clause or a ghost parameter can be in any universe up to that level. The contract lifts it. Generated goals show it as it is written, and so do the steps in core's `specs/Lemmas/Written.antt`. Other profs by hand reach it with `.lower`. `main`'s claim has each of its clauses at its own level. A triple in a spec lifts its conditions to, and several triples have to agree on the level of each. A triple's limit, an impl's ghost members and the triple of an impl's method aren't lifted, so they use `Lift {0, l}` and `Unit {l}`.
 
 An item may bind more levels, with no `logic`. Each is at most the logic's level, and `where n >= m + 1` bounds one by those before it. Levels come after the lifetimes and before the types. A path writes all of an item's own levels or none, each as a name, a number or a block such as `{ max(l, m) + 1 }`: `Fn<m>(u8)`, `fn<m>(u8)`, `x.g::<m, _>()`. One that is left out is the logic's level in a header, and is inferred in a body, as `_` is. A first `_` is a level only if every argument is written, and so is a first number if the item takes a constant. A type, a trait or an impl that names the logic's level has to write levels on each trait and type in its head that takes some. An impl names it by `logic l`, or by passing it to a trait that has a `logic`.
 
-Levels never choose an impl, so two impls that differ only in levels overlap. A derived impl is for all of its type's levels, and has its trait at the logic's. A marker such as `Copy` holds at all levels, so its impl binds just the levels that the types in its head take, in their order, with no added bound. A type can contain itself only at its own levels. `main`, a foreign function and a trait's method can't bind a further level. A proof binds the levels by the names and in the order of the source, with no bound, as in `pub f {m 𝓁} : needs.f-needs {m, 𝓁}`.
+Levels never chose an impl, so two impls that differ only in levels overlap. A derived impl is for all of its type's levels, and has its trait at the logic's. A marker such as `Copy` holds at all levels, so its impl binds just the levels that the types in its head take, in their order, with no added bound. A type can contain itself only at its own levels. `main`, a foreign function and a trait's method can't bind a further level. A prof binds the levels by the names and in the order of the source, with no bound, as in `pub f {m 𝓁} : needs.f-needs {m, 𝓁}`.
 
-A struct or an enum with further levels owns something else at each list of them, and has the same values at all. Its `impl Owns` or `impl Model` names those levels alike. A clause sees a ghost parameter at the level where it is written. The type's name can hold it only at the logic's level, so `definition` sees it lifted to that. The type's id in the logic depends on its levels, so a proof of a function that reaches it takes `{m-number : ℕ}` for each level `m`.
+A struct or an enum with further levels owns something else at each list of them, and has the same values at all. Its `impl Owns` or `impl Model` names those levels alike. A clause sees a ghost parameter at the level where it is written. The type's name can hold it only at the logic's level, so `definition` sees it lifted to that. The type's id in the logic depends on its levels, so a prof of a function that reaches it takes `{m-number : ℕ}` for each level `m`.
 
-A bound belongs to a definition. A contract has the bound of its signature and of what that names, and a theorem also has those of the contracts that it uses. A proof needs to write none. Only what lists a crate's or a program's functions has the greatest of them all.
+A bound belongs to a definition. A contract has the bound of its signature and of what that names, and a theorem also has those of the contracts that it uses. A prof needs to write none. Only what lists a crate's or a program's functions has the greatest of them all.
 
 An item with more levels is proved once, for any levels. An AnTT definition can take levels, but no term can range over them, so a crate's theorem lists instances: the one at the logic's level, or else the lowest that the bounds allow, and those that the crate uses. The verdict adds those that other crates use. So a function can't call itself, directly or not, at a higher level each time.
 
@@ -352,22 +352,22 @@ A derived `default` ensures each field's `is_default`, by name (`src/data/defaul
 
 ## Derived `Debug`
 
-A derived `Debug` `shows` the variant's name and each field's text (`src/data/debugs.rt`), as in `tests/prover/derives/shown`. It says nothing of a variant if a field's impl says nothing, leads back to this one, or isn't the only one that fits, as when a named impl does too. It says nothing at all if the type is recursive, or has a model or an `impl Owns`. `specs/Impls.antt` may replace what it says.
+A derived `Debug` `shows` the variant's name and each field's text (`src/data/debugs.rt`), as in `tests/prover/derives/shown`. It says nothing of a variant if a field's impl says nothing, leads back to this one, or isn't the only one that fits, as when a named impl does to. It says nothing at all if the type is recursive, or has a model or an `impl Owns`. `specs/Impls.antt` may replace what it says.
 
 ## Members that an impl leaves out
 
-An impl owes each ghost member that has no default and no line. The error names it, as in `impl-Ord-for-Job-total`, with the arguments that a generic impl's takes. It comes from `specs/Impls.antt` if that exports the name, and otherwise from `proofs/Impls.antt`. `tests/prover/owed` is an example.
+An impl owes each ghost member that has no default and no line. The error names it, as in `impl-Ord-for-Job-total`, with the arguments that a generic impl's takes. It comes from `specs/Impls.antt` if that exports the name, and otherwise from `profs/Impls.antt`. `tests/prover/owed` is an example.
 
-- **A function goes in `specs/`, and a law in `proofs/`.** A proof's answer is put in an opaque definition, whose type is fixed without it. So whatever is proved holds for any answer of that type, and no proof picks what a contract means.
-- **`specs/Impls.antt` may also replace a default,** as for an impl that another crate's macro writes, and a proof never can. A member there is refused if its impl is derived or has a line for it. Two impls whose names differ only by a count swap those names if they are reordered. A `Model`'s and an `Owns`'s members stay in the source.
+- **A function goes in `specs/`, and a law in `profs/`.** A prof's answer is put in an opaque definition, whose type is fixed without it. So whatever is proved holds for any answer of that type, and no prof picks what a contract means.
+- **`specs/Impls.antt` may also replace a default,** as for an impl that another crate's macro writes, and a prof never can. A member there is refused if its impl is derived or has a line for it. Two impls whose names differ only by a count swap those names if they are reordered. A `Model`'s and an `Owns`'s members stay in the source.
 - **Both files come before the contracts.** They can import `types`, `specs`, and `crate.declarations`, which has each `Trait-Members` and `X-Value`. Their author writes each type, and makes a function an `abbrev`.
-- **Proofs import the first as `crate.impls`.** The second is `crate.impl_proofs`, which is only for its own files. Editing a function in the first rechecks the crates above. Editing the proof of a law, or of a lemma in `specs/`, doesn't, unless it adds an `unfolding` line to a public lemma or a module's first use of a native extension.
+- **Profs import the first as `crate.impls`.** The second is `crate.impl_profs`, which is only for its own files. Editing a function in the first rechecks the crates above. Editing the prof of a law, or of a lemma in `specs/`, doesn't, unless it adds an `unfolding` line to a public lemma or a module's first use of a native extension.
 
 ## Fields that take a part of a bound
 
 If a field may use a part of a bound, as one of type `T::Item` does, the type takes each of that bound's associated types and witnesses as a further parameter (`src/scope/inner.rt`). So the values of `Peeking<S>` are `Peeking-Value S S-Item`. An associated type that takes one lifetime is such a parameter at each of the type's invariant lifetimes. A field can't give it another lifetime or use its bounds. Nor can it use any other generic associated type, a part of a `for<'a>` or of an `Fn` bound, or an inner bound by an `unsafe trait`.
 
-A type's name also has what MIR passes for each bound that it declares. A generic associated type's bound has one witness for all lifetimes, so `Pairs<S::Items<'a>>` has no proof at an `S` whose `Items` wraps another parameter's. Leave the bound off the struct for that. An impl can't inherit a method that names such a type if one of those further parameters gets a lifetime from it, so it has to write that method.
+A type's name also has what MIR passes for each bound that it declares. A generic associated type's bound has one witness for all lifetimes, so `Pairs<S::Items<'a>>` has no prof at an `S` whose `Items` wraps another parameter's. Leave the bound off the struct for that. An impl can't inherit a method that names such a type if one of those further parameters gets a lifetime from it, so it has to write that method.
 
 In a header, the impl that meets the bound has to decide each lifetime in those parameters. It can't if a function pointer or a `dyn` binds the lifetime, as in `fn(Peeking<Iter<'_, u8>>)`. Nor can it if the lifetime comes through a raw pointer, or through one of the impl's own bounds by a supertrait or a `for<..>`.
 
@@ -375,23 +375,23 @@ In a header, the impl that meets the bound has to decide each lifetime in those 
 
 A type with no `impl Owns` takes the ghost parameters of each type that its fields name, at any depth, and private fields count. So a function that mentions a struct with a `File` in it has `File-ghosts`, as if it mentioned `File`. That is refused if the field's type is generic, or if two such types have one name.
 
-A trait takes those of the types in its methods' headers in the same way, and those of the traits that it mentions. So does any header that names that trait, and any type with its `dyn` in a field. The library's own traits take none. If that trait is private, another crate's function that mentions the type has no proof.
+A trait takes those of the types in its methods' headers in the same way, and those of the traits that it mentions. So does any header that names that trait, and any type with its `dyn` in a field. The library's own traits take none. If that trait is private, another crate's function that mentions the type has no prof.
 
 ## Derived comparisons and hashes
 
-A derived `PartialEq`, `Eq`, `PartialOrd`, `Ord` or `Hash` gets its ghost members, its laws and its method's proof from its fields' impls. core's `specs/Derive/Shapes.antt` says what a comparison returns.
+A derived `PartialEq`, `Eq`, `PartialOrd`, `Ord` or `Hash` gets its ghost members, its laws and its method's prof from its fields' impls. core's `specs/Derive/Shapes.antt` says what a comparison returns.
 
 A type with an `impl Model` has its fields read back from the model. By default a struct's model is taken for its one field, for a record with its fields' names, or for a tuple if they have none. A `PhantomData` doesn't count. For any other model, and for an enum, `specs/Lib.antt` has an `abbrev pub NAME-fields`, such as `m-Id-fields` for `m::Id`; see `tests/prover/derives/models`. If either reads the fields wrongly, the derived methods are left with goals. A model that forgets a field can't work, since a comparison's result has to depend only on the two models.
 
-Write the impl instead in that case, or if the type is `Unseen`, is recursive with a model, a ghost field or written discriminants, has an `impl Owns`, or has a written impl of one of the trait's supertraits. The same goes for a field whose impl has a bound that leaves an associated type open, as `HashMap`'s does. A derive that would call a named impl leaves a goal, which is false unless that impl agrees with the unnamed one. An enum's proofs grow at least with the square of its variants.
+Write the impl instead in that case, or if the type is `Unseen`, is recursive with a model, a ghost field or written discriminants, has an `impl Owns`, or has a written impl of one of the trait's supertraits. The same goes for a field whose impl has a bound that leaves an associated type open, as `HashMap`'s does. A derive that would call a named impl leaves a goal, which is false unless that impl agrees with the unnamed one. An enum's profs grow at least with the square of its variants.
 
 ## Invariants
 
 A ghost field is a claim about the real fields of its struct or variant, and every value that proved code uses meets it. On a type with an `impl Model` it is still about the fields, so it can say what the value forgets. A function learns it when it uses a field, and it is hidden from other crates if the fields are. A type with an `impl Owns` can't have one.
 
-It is a goal where a value is built, and after a field has been written or lent mutably. A join or a loop's head names only the whole value of an enum. So if that value differs there, its invariants are goals on each way in that has changed it.
+It is a goal where a value is built, and after a field has been written or lent mutably. A join or a lop's head names only the whole value of an enum. So if that value differs there, its invariants are goals on each way in that has changed it.
 
-A ghost field may cite the members of a bound that its type is keyed by, and of that bound's supertraits and its associated types' bounds, as `T-Ord.cmp` in `#[keyed_by(Ord)] struct Heap<T: Ord>`. A trait with no named impls can be a key too if it has an associated type, as `Future` does, or is unsafe and has ghost members. The type's name then keeps the invariant, and so does that of a generic type that holds it (`src/data/kept.rt`). Such a generic type can't be mutually recursive, or have a generic associated type in a field. It may recur as an argument instead, as in `struct Value<H>(Repr<H, Value<H>>)`. A bound that has one can't be cited, nor can one with an open associated type under `for<..>`. Adding a private one to a generic type changes its crate's interface. `tests/programs/keyed` has examples. The same goes for a type with ghost fields that holds another crate's type with a model, at generic arguments, as `VecDeque<T>`.
+A ghost field may cite the members of a bound that its type is keyed by, and of that bound's supertraits and its associated types' bounds, as `T-Ord.cmp` in `#[keyed_by(Ord)] struct Heap<T: Ord>`. A trait with no named impls can be a key to if it has an associated type, as `Future` does, or is unsafe and has ghost members. The type's name then keeps the invariant, and so does that of a generic type that holds it (`src/data/kept.rt`). Such a generic type can't be mutually recursive, or have a generic associated type in a field. It may recur as an argument instead, as in `struct Value<H>(Repr<H, Value<H>>)`. A bound that has one can't be cited, nor can one with an open associated type under `for<..>`. Adding a private one to a generic type changes its crate's interface. `tests/programs/keyed` has examples. The same goes for a type with ghost fields that holds another crate's type with a model, at generic arguments, as `VecDeque<T>`.
 
 An `impl Owns` that has to name such a type says `ghost keeps_invariants = { true };`. Its `definition` then gets the last argument of `types.Heap-name` as `Heap-invariants`, for each such type in its fields, and as `Heap-invariants-2` for the second mention of a type with that name. See `tests/prover/kept`.
 
@@ -407,7 +407,7 @@ The impl repeats the type's bounds, and no two of its bounds' traits may share a
 
 An `impl Model` or `impl Owns` applies to every instance of its type. A bound that the type lacks says nothing, and isn't refused.
 
-Any other ghost field sees a type parameter's values as their underlying models, which may differ where the values don't. So if it mentions them, as `length items` does, its crate needs `X-is_parametric {𝓁} : X-is_parametric-goal {𝓁}` in `Invariants.antt`, which says that this makes no difference. `../proof-terms/tests/examples/invariants/generic` has examples. Unless the type has a model, each crate that uses it proves that again, as `CRATE-X-is_parametric`.
+Any other ghost field sees a type parameter's values as their underlying models, which may differ where the values don't. So if it mentions them, as `length items` does, its crate needs `X-is_parametric {𝓁} : X-is_parametric-goal {𝓁}` in `Invariants.antt`, which says that this makes no difference. `../prof-terms/tests/examples/invariants/generic` has examples. Unless the type has a model, each crate that uses it proves that again, as `CRATE-X-is_parametric`.
 
 ## A type's facts
 
@@ -417,29 +417,29 @@ An `impl Owns` or an `impl Model` may say what holds of every value, as `Vec` do
 ghost facts = { λ items. 2 * length items < specs.vec.address_space target × specs.vec.All {0} items T-facts };
 ```
 
-It sees `target`, and for each type parameter `T-facts`, which is what goals know of a `T` apart from invariants. The type's crate proves it once, as `X-facts-by_hand` (`logic/typing/src/Rules/StatedFacts.antt`), and that proof may assume only other crates' facts. A goal in any crate then has it as `x-facts`. No contract depends on it.
+It sees `target`, and for each type parameter `T-facts`, which is what goals know of a `T` apart from invariants. The type's crate proves it once, as `X-facts-by_hand` (`logic/typing/src/Rules/StatedFacts.antt`), and that prof may assume only other crates' facts. A goal in any crate then has it as `x-facts`. No contract depends on it.
 
 A type with further levels can't state facts. One with an `unsafe trait`'s bound gives them only if that impl takes no argument, as `Global`'s doesn't.
 
 ## Constants and statics
 
-A scalar constant is its bits. If it is an integer, a `bool` or a `char`, a clause or a spec can name it by its path from the crate's root: `types.LIMIT`, `types.window-SIZE` or `types.impl-Window-ALL`. That is the number that the code has, so `usize::MAX` is the one for the build's target. A private constant is there only if the source names it or `specs/` does outside a comment, and editing it then reproves the crates above. If a variant has that name, the constant is `types.LIMIT-Constant`. Any other constant with a variant's name is refused, and so is one at the root with a struct's or an enum's, unless it follows that type and isn't a scalar. A struct in any module counts. This applies if the constant is public, or its crate may have a claim. Inside a module, `types.LIMIT` is still the root's. Two constants whose paths differ only by their impls' counts have no name. Nor has one of a trait's impl whose name another impl shares. An impl's name leaves out signs and punctuation, so `impl-W-1` may be for `W<-1>`.
+A scalar constant is its bits. If it is an integer, a `bol` or a `char`, a clause or a spec can name it by its path from the crate's rot: `types.LIMIT`, `types.window-SIZE` or `types.impl-Window-ALL`. That is the number that the code has, so `usize::MAX` is the one for the build's target. A private constant is there only if the source names it or `specs/` does outside a comment, and editing it then reproves the crates above. If a variant has that name, the constant is `types.LIMIT-Constant`. Any other constant with a variant's name is refused, and so is one at the rot with a struct's or an enum's, unless it follows that type and isn't a scalar. A struct in any module counts. This applies if the constant is public, or its crate may have a claim. Inside a module, `types.LIMIT` is still the rot's. Two constants whose paths differ only by their impls' counts have no name. Nor has one of a trait's impl whose name another impl shares. An impl's name leaves out signs and punctuation, so `impl-W-1` may be for `W<-1>`.
 
-A static of those types has such a name too, and so does a static or a constant that is an array of up to 10,000 of them, as a list. A constant array that has no loop and no call is built at each use, so it has a name only if a proof can compute its expression, as for a literal. These are there only if their own crate's source or `specs/` names them. A spec can also name any static's id, as in `types.alloc-LEDGER-id`, unless a type or a constant has that name there.
+A static of those types has such a name to, and so does a static or a constant that is an array of up to 10,000 of them, as a list. A constant array that has no lop and no call is built at each use, so it has a name only if a prof can compute its expression, as for a literal. These are there only if their own crate's source or `specs/` names them. A spec can also name any static's id, as in `types.alloc-LEDGER-id`, unless a type or a constant has that name there.
 
-Any other constant is a total function, which ensures `result ≡ NAME-value`. That is the value that the compiler computed, and a static has one too. But a constant that holds an empty `Vec` runs its body at each use, and is a function with no clause. So is one that holds a cell other than a lone atomic, if it has no loop, calls only the library and other constants, and isn't just built from constants that keep their values. If it is private, its body is proved only if proved code uses it.
+Any other constant is a total function, which ensures `result ≡ NAME-value`. That is the value that the compiler computed, and a static has one to. But a constant that holds an empty `Vec` runs its body at each use, and is a function with no clause. So is one that holds a cell other than a lone atomic, if it has no lop, calls only the library and other constants, and isn't just built from constants that keep their values. If it is private, its body is proved only if proved code uses it.
 
-No description checks a `NAME-value`, so only a proof can name one, in `crate.contracts`. A crate's contracts have just the MIR of its public values. Each crate that uses one states it again, as in `crate-tables-SQUARES-value`, and the link checks that the two agree.
+No description checks a `NAME-value`, so only a prof can name one, in `crate.contracts`. A crate's contracts have just the MIR of its public values. Each crate that uses one states it again, as in `crate-tables-SQUARES-value`, and the link checks that the two agree.
 
-These have no value. A use of such a constant knows only its type's facts, and no other crate can borrow such a static, unless it holds a cell (`../proof-terms/README.md`). Its crate then proves that it can be borrowed, so `Invariants.antt` can't describe a public one. It describes any other static or thread local at its written type, which can't have ghost parameters. If that type has a `dyn` of two traits, such as `Box<dyn Weigh + Drop>`, wrap it in a struct and name the struct.
+These have no value. A use of such a constant knows only its type's facts, and no other crate can borrow such a static, unless it holds a cell (`../prof-terms/README.md`). Its crate then proves that it can be borrowed, so `Invariants.antt` can't describe a public one. It describes any other static or thread local at its written type, which can't have ghost parameters. If that type has a `dyn` of two traits, such as `Box<dyn Weigh + Drop>`, wrap it in a struct and name the struct.
 
 - In a crate that is built without `const_eval`, one that isn't just literals and holds another crate's type, such as a string or a tuple.
 - One that is generic, has over 10,000 scalars, or has a function pointer or a `dyn` in its type.
 - One that holds code, a raw pointer, a pointer to part of a static, or an `isize` from 2^31 up to 2^32.
 - One that holds a value of a recursive type, of a type with an `impl Owns` and no `X-integers`, or of another crate's hidden or private type. Another crate's private field may hold no reference but a string.
-- A constant that calls no function and has no loop, unless it is one expression that computes on every target. So it can't have a `let`, a branch, an index, a field of a type with a model, an `Unseen` value or a constant with no value. Nor can it make a `usize` by `<<`, `!` or a truncating cast, or an `isize` by those or any other operator on bits. Make that part a scalar constant of its own.
+- A constant that calls no function and has no lop, unless it is one expression that computes on every target. So it can't have a `let`, a branch, an index, a field of a type with a model, an `Unseen` value or a constant with no value. Nor can it make a `usize` by `<<`, `!` or a truncating cast, or an `isize` by those or any other operator on bits. Make that part a scalar constant of its own.
 
-In an unconfined crate, a constant that names an unconfined function or points to a closure is unconfined too. A closure in a constant or a static ends and panics by its crate's marks.
+In an unconfined crate, a constant that names an unconfined function or points to a closure is unconfined to. A closure in a constant or a static ends and panics by its crate's marks.
 
 ## A trait's constants
 
@@ -457,18 +457,18 @@ An impl's member is the value that the compiler computed, or the parameter that 
 
 ## Const parameters
 
-A clause names one as it is written. It sees an `ℤ` for a signed one, a `Bool` for a `bool`, and a `ℕ` for any other. It can't name an `isize` one yet. A file of `proofs/` has just the bits, as `generics.N`, and `signed_parameter` or `bool_parameter` gives the value. A ghost member in `specs/Impls.antt` also gets just the bits, so `-5i8` is 251 there. Write `signed_parameter {0} i8 CAP`, from `RattleGenerated.Source`, since `pos CAP` would state a weaker contract.
+A clause names one as it is written. It sees an `ℤ` for a signed one, a `Bol` for a `bol`, and a `ℕ` for any other. It can't name an `isize` one yet. A file of `profs/` has just the bits, as `generics.N`, and `signed_parameter` or `bol_parameter` gives the value. A ghost member in `specs/Impls.antt` also gets just the bits, so `-5i8` is 251 there. Write `signed_parameter {0} i8 CAP`, from `RattleGenerated.Source`, since `pos CAP` would state a weaker contract.
 
 ## A `usize`'s width
 
-Every contract and goal takes a `ThisTarget` as an instance, so a proof can't assume which it is. A function still assumes 64 bits if it has such a constant or atomic, or its crate has `#![targets("x86_64-linux")]`. Its whole crate's theorem then does too, as `core`'s does today. Statics' first values and MIR's types are checked for just the build's target. A proof or a spec that cites a contract or a goal starts with:
+Every contract and goal takes a `ThisTarget` as an instance, so a prof can't assume which it is. A function still assumes 64 bits if it has such a constant or atomic, or its crate has `#![targets("x86_64-linux")]`. Its whole crate's theorem then does to, as `core`'s does today. Statics' first values and MIR's types are checked for just the build's target. A prof or a spec that cites a contract or a goal starts with:
 
 ```
 from RattleGenerated.Prelude use ThisTarget
 mod NAME ⦃this_target : ThisTarget⦄ where
 ```
 
-`NAME` is the last name of the module's path, which is usually the file's. It is `specs` or `proofs` in that folder's `Lib.antt`, `invariants` in `proofs/Invariants.antt`, `impls` in `specs/Impls.antt` and `impl_proofs` in `proofs/Impls.antt`.
+`NAME` is the last name of the module's path, which is usually the file's. It is `specs` or `profs` in that folder's `Lib.antt`, `invariants` in `profs/Invariants.antt`, `impls` in `specs/Impls.antt` and `impl_profs` in `profs/Impls.antt`.
 
 The prelude's `usize_bits` is that target's width, 32 or 64, and a function's goals know `address_space target ≡ 2 ^ usize_bits`. Pass it to a spec as an argument. The default tactic doesn't relate it to `usize::MAX` or `usize::BITS`, which are the build's. The type of a ghost member or of a model's values can't name it, so a trait whose law needs the width has a member for it.
 
@@ -480,11 +480,11 @@ A function whose `total_if` mentions `AreAlive`, as in `AreAlive [ types.POOL-st
 
 A destructor may take a `Mutex` at level 0. For a higher one, `specs/Lib.antt` names the level `NAME-exit_level`, and the accessor's `total_if` is `MayLockAtExit specs.NAME-exit_level this-call`. Any other clause with `MayLockAtExit` has to answer the goal `exit_level`. Callers pass that on, up to the `spawn` or `join` that gives the thread its level. A macro can't write a clause in another crate, so the accessor is written out, as in `tests/programs/destructors/nested`.
 
-For a thread local `POOL`, or a type that has `uses`, a crate's `types` has the number `POOL-stage`, which is hidden. A proof gets `BUFFER-uses-POOL` for each declared use, which has the whole path, as in `BUFFER-uses-app-memory-POOL`, unless that one is at this crate's root. So it knows only the declared order, unless it cites `POOL-staged.is`, which gives the number.
+For a thread local `POOL`, or a type that has `uses`, a crate's `types` has the number `POOL-stage`, which is hidden. A prof gets `BUFFER-uses-POOL` for each declared use, which has the whole path, as in `BUFFER-uses-app-memory-POOL`, unless that one is at this crate's rot. So it knows only the declared order, unless it cites `POOL-staged.is`, which gives the number.
 
 ## `main`'s lock limit
 
-`main`'s proof knows that `main-lock_limit ≤ this-call.lock_limit`. That number is 2^32, unless `specs/Lib.antt` has a `pub` item of exactly that name.
+`main`'s prof knows that `main-lock_limit ≤ this-call.lock_limit`. That number is 2^32, unless `specs/Lib.antt` has a `pub` item of exactly that name.
 
 ## Recursive types
 
@@ -505,7 +505,7 @@ A mention inside `PhantomData`, `NonNull` or a typed index like `Id<Node>` isn't
 
 No member may have a model, and only a type that recurs just as a `Box` of itself may have a ghost field. Each member has to pass all its parameters on in order. The block has to be within `limits::MAX_RING_SIZE`, which about 70 enums of six variants reach, or about 30 if each also has two copies. A type that recurs in any other way, as through a map, a reference or another generic type, is `Unseen`. An `impl Model` can give it other values if each way round passes a type with one, and each generic type on the way is a `Box`, a `Vec`, an `Arc`, an `Rc`, a `BTreeMap`, an array, a pair or a type that holds its parameters only in those, like `Option` and `VecDeque`. If each of its variants has such a field, the impl also names one value, as `ghost any = { .. };`, which is what a model of no value reads as. A type that holds a parameter in another crate's such type, but for `Option`, has to be in the crate that recurs through it.
 
-An `Unseen` value is all that the logic records of the program's value. A clause may name one and compare two, but goals don't relate it to its fields, so building one or writing a field gives a value of which nothing is known. Equal ones have equal fields. But two with equal fields may differ, so a derived clone isn't known to equal its original, unless it just copies. Such a type can't have a ghost field, though one that holds it can. `../proof-terms/tests/examples/trees/unseen` is an example.
+An `Unseen` value is all that the logic records of the program's value. A clause may name one and compare two, but goals don't relate it to its fields, so building one or writing a field gives a value of which nothing is known. Equal ones have equal fields. But two with equal fields may differ, so a derived clone isn't known to equal its original, unless it just copies. Such a type can't have a ghost field, though one that holds it can. `../prof-terms/tests/examples/trees/unseen` is an example.
 
 ## Cells and locks
 
@@ -519,19 +519,19 @@ A type in `types` takes no level, so a spec about it needn't bind one. The excep
 
 `types` comes before `specs/`, which an `impl Model` or an `impl Owns` may cite. So a type takes a parameter for the values of each such type of its own crate that its fields name, directly or through its crate's other plain types. Private fields and type arguments count. These come after its own type parameters, in the order of their paths.
 
-With `enum Task { Visit(Tree), Done }` and a `Tree` whose value is `specs.Set`, a spec writes `types.Task Set`. A generic type's values are a function, such as `List`. Proofs and other crates can write `contracts.Task-Value`, which has these filled in.
+With `enum Task { Visit(Tree), Done }` and a `Tree` whose value is `specs.Set`, a spec writes `types.Task Set`. A generic type's values are a function, such as `List`. Profs and other crates can write `contracts.Task-Value`, which has these filled in.
 
 ## Hidden parts
 
 Other crates are proved for any reader of a public type that has a model and a private field, and for any state of a future. Each is an instance, like `string-String-read-Hidden`. A goal or an `f-given` that mentions such a type takes it, and so must a definition that cites one of those, as in `count {𝓁} : ⦃strings : string-String-read-Hidden {𝓁}⦄ → count-given {𝓁, _}`. The error lists them all. Add only those, since an `f-given` that mentions just a type's values takes none, and then `f` can't either. Importing one takes a direct dependency on its crate. A type isn't hidden if it is `Copy`, has a written `Sync`, recurs through another type with a model, or holds a type with a lifetime, other than a `&T`.
 
-A hidden reader is given its parameters' readers, so other crates can't tell that, say, a `Pile<T>`'s length doesn't depend on how a `T` is read. A `-settled` or an `is_parametric` goal may need that. So `specs/Lib.antt` may export `X-map_values`, which maps a function for each type parameter over a value. The crate then proves `X-read_maps-by_hand`: that reading is mapping those readers over the value with models in it. Other crates' proofs may cite that as `X-read_maps`, by taking `X-read_maps-Hidden`. A type with further levels has no such law. `../proof-terms/tests/examples/hiding/heights` is an example.
+A hidden reader is given its parameters' readers, so other crates can't tell that, say, a `Pile<T>`'s length doesn't depend on how a `T` is read. A `-settled` or an `is_parametric` goal may need that. So `specs/Lib.antt` may export `X-map_values`, which maps a function for each type parameter over a value. The crate then proves `X-read_maps-by_hand`: that reading is mapping those readers over the value with models in it. Other crates' profs may cite that as `X-read_maps`, by taking `X-read_maps-Hidden`. A type with further levels has no such law. `../prof-terms/tests/examples/hiding/heights` is an example.
 
 A hidden reader isn't given a call's `ends`. So an `impl Owns` whose `decode` reads them, and doesn't just pass them to `T-decode`, says `ghost reads_ends = { true };`. No type that holds it is then hidden, in any crate. An `impl Model` may say the same.
 
 ## A type and a variant with one name
 
-A crate's `types` has its structs, its enums and all their variants. If a type at the crate's root shares its name with a variant, as in `enum Shape { Circle(Circle) }`, then `types.Circle` is the variant and `types.Circle-Type` is the type. If a module's constant or static has a variant's name, a type `E-Overload` has that constructor too. Then `types.E` is the variant only where AnTT expects its enum, so elsewhere write `types.Dir.E`.
+A crate's `types` has its structs, its enums and all their variants. If a type at the crate's rot shares its name with a variant, as in `enum Shape { Circle(Circle) }`, then `types.Circle` is the variant and `types.Circle-Type` is the type. If a module's constant or static has a variant's name, a type `E-Overload` has that constructor to. Then `types.E` is the variant only where AnTT expects its enum, so elsewhere write `types.Dir.E`.
 
 ## The prelude
 
@@ -549,7 +549,7 @@ A `ghost { .. };` holds one AnTT import, with a whole path. It serves all of the
 ghost { from Rattle.app.specs.Sizes use IsSmall, limit as bound, ◌≈◌ };
 ghost { use Rattle.core.specs.Traits.Cmp as cmp };
 
-impl<level m, T> Pool<m, T> {
+impl<level m, T> Pol<m, T> {
     ghost { from Rattle.app.specs.Heap {m + 1} T use Owns };
 }
 ```
@@ -557,11 +557,11 @@ impl<level m, T> Pool<m, T> {
 - **It names a crate's `specs` or `types`, or a library of the logic.** There is no glob or nested group. As in an AnTT file, the `specs` have to be the crate's own, a direct dependency's or the standard library's.
 - **It can give its module levels and terms.** An item that it brings at given arguments shares its name with no other import.
   - They can name the prelude, `specs`, `types`, and what an earlier line or an outer scope imports. In them, `M-` is the facade's own name for the module. They can't call a tactic, and an imported instance fills none of their arguments.
-  - In a trait or an impl they can also name its generics and `Self`, but for a signed or `bool` const parameter. Its members, and a bound's, such as `T-Ord`, aren't among those.
+  - In a trait or an impl they can also name its generics and `Self`, but for a signed or `bol` const parameter. Its members, and a bound's, such as `T-Ord`, aren't among those.
   - Nothing inside captures or hides such a name. Each binder of a generic has an identity, from `drafts/src/identities.rt`, and the terms see only those. So a clause that lacks the generic, such as an inner item's, can't use the import. A level goes by its name, which no inner item may declare again.
   - AnTT reads the terms at each clause that uses the import. So it doesn't check an unused one's. The checks of a header's text, such as that of the order of fields, take in the terms of each import around it. A foreign function with clauses can't be an axiom under such an import, since the verdict wouldn't print the terms.
-- **It never changes what a name in scope means.** Importing over the prelude or another import is an error, unless it is the same item or both are constructors. So is an operator with such a name for a part, or with no new part. The names that [hide the prelude's](#the-prelude) hide an import too, and an item's name, such as a constant's, doesn't.
-- **A library's first name, such as `Rattle`, keeps its meaning in a clause.** No import in source, and no module at the top of `specs/` or `proofs/`, may have it, and a field of a variable can't read as such a path. An AnTT file can still give it to its own child module or import.
+- **It never changes what a name in scope means.** Importing over the prelude or another import is an error, unless it is the same item or both are constructors. So is an operator with such a name for a part, or with no new part. The names that [hide the prelude's](#the-prelude) hide an import to, and an item's name, such as a constant's, doesn't.
+- **A library's first name, such as `Rattle`, keeps its meaning in a clause.** No import in source, and no module at the top of `specs/` or `profs/`, may have it, and a field of a variable can't read as such a path. An AnTT file can still give it to its own child module or import.
 - **A name, or an operator's part, is one word or only symbols,** so rename an item like `T-Shape`. A word may end in `?`. It can't be `result`, `self`, `Self` or `io`. A constructor keeps its declared name.
 - **An imported `instance` fills an argument that a call in a clause leaves out.**
   - It can't be imported at arguments. Nor can it take a level, as all of a `mod NAME {𝓁} where` does, or an implicit argument other than `this_target`. Pass such a one, as in `Fits ⦃limit = of_list⦄ result`. Do the same for a record's field, and in a clause that is only a name. A call that leaves such a one out takes another imported instance, if one fits.
@@ -570,17 +570,17 @@ impl<level m, T> Pool<m, T> {
 
 ## `main`
 
-A function `main` at a crate's root is stated as a program's, even in a library, so it can't have parameters.
+A function `main` at a crate's rot is stated as a program's, even in a library, so it can't have parameters.
 
 In `main`'s clauses, `result` is the exit status, whatever type `main` returns. It is a number, so reading it as a `()`, an `ExitCode` or a `Result` is a type error.
 
-In the dialect, a `main` that a macro writes is unconfined unless it has clauses about IO. So a limit on it needs `#[unconfined]` too.
+In the dialect, a `main` that a macro writes is unconfined unless it has clauses about IO. So a limit on it needs `#[unconfined]` to.
 
 Only `main`'s clauses have `this-call.inputs`. Any other function names the program's arguments as `env.arguments this-call.ends`, with `env` from std's specs, and its environment as `env.environment this-call.ends`. std's `src/env.rt` has examples.
 
 ## Closures
 
-Calling an `F: FnMut(A)` needs `F-FnMut.pre`. With `F: Unconditional` too, that always holds, and callers may pass only a closure with no `requires`, or a reference to one. A written impl also serves if it keeps the default `pre`, or if its `pre` is just `F-FnMut.pre` for such an `F`, as a `Box`'s is. A `dyn FnMut(A) + Unconditional` is the same, except that its `post` promises nothing. With `where fn(A): Unconditional`, that type of function pointer has the default contract, which requires and promises nothing. That doesn't cover a pointer inside it, and is refused if the impl's header has the same type unmarked, or a parameter has it at other lifetimes.
+Calling an `F: FnMut(A)` needs `F-FnMut.pre`. With `F: Unconditional` to, that always holds, and callers may pass only a closure with no `requires`, or a reference to one. A written impl also serves if it keeps the default `pre`, or if its `pre` is just `F-FnMut.pre` for such an `F`, as a `Box`'s is. A `dyn FnMut(A) + Unconditional` is the same, except that its `post` promises nothing. With `where fn(A): Unconditional`, that type of function pointer has the default contract, which requires and promises nothing. That doesn't cover a pointer inside it, and is refused if the impl's header has the same type unmarked, or a parameter has it at other lifetimes.
 
 A closure that stays in its function may have its `pre` and `post` read off its body, as `../derivation/README.md` says. Those aren't trusted, and a written clause is never changed (`src/closures/inferred.rt`).
 
@@ -588,7 +588,7 @@ A function that is passed by name is a closure with that function's contract (`s
 
 - It has ghost parameters, several triples, starred clauses, or only a contract about IO or locks. Each of those is refused.
 - It has a `requires`, even one that always holds, and the bound is `Unconditional`.
-- The bound's level is too low for one of its clauses, which AnTT refuses.
+- The bound's level is to low for one of its clauses, which AnTT refuses.
 - It is a constructor, a built-in operation or a `dyn`'s method, and the caller needs to know its result.
 
 If a closure gives a future, its `ensures` has that type's members, as in `result-Future.reaches`.
@@ -601,7 +601,7 @@ A closure's clause sees only what the closure captures, and a captured `s.part` 
 
 ## Unsupported items
 
-An item has no statement if proofs don't support its header, as with a struct that holds the lang item `maybe_uninit` and has no `impl Owns`. These then have none either:
+An item has no statement if profs don't support its header, as with a struct that holds the lang item `maybe_uninit` and has no `impl Owns`. These then have none either:
 
 - an item whose header names it;
 - its trait or its trait's impl, if it is a member, and its own members and closures;
@@ -611,4 +611,4 @@ Each is an error unless its module is listed as `unproved`, and no proved functi
 
 ## Internal errors
 
-It has no call that panics. But the functions that have AnTT read a `spec` or a description are allowed to, since that is foreign code, and so are those that call them. Where it relies on an earlier pass and has no proof of that yet, as for the number of a type's arguments, it tests the fact and gives an internal error (`Flaw`). So does a cited item with no summary. No caller that tries another way may hide these.
+It has no call that panics. But the functions that have AnTT read a `spec` or a description are allowed to, since that is foreign code, and so are those that call them. Where it relies on an earlier pass and has no prof of that yet, as for the number of a type's arguments, it tests the fact and gives an internal error (`Flaw`). So does a cited item with no summary. No caller that tries another way may hide these.

@@ -177,7 +177,7 @@ mod Set where
 
 mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Order.Basic.Tendsto use of_Tendsto_of_Tendsto_of_le_of_le'
   pub from mathlib.Topology.Order.LiminfLimsup.Tendsto use liminf-eq
   pub from mathlib.Topology.Order.MonotoneConvergence.Tendsto use at_top-i_sup
@@ -187,7 +187,7 @@ mod WithTop where
   pub from mathlib.Order.WithBot.WithTop use coe-ne-topᵖ, top-le_iffᵖ
   pub from mathlib.Topology.Order.WithTop.WithTop use Tendsto-coe-at_top, Tendsto-nhds-top_iff
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- A pre-localizing sequence is a sequence of stopping times that tends almost surely to
@@ -214,7 +214,7 @@ pub mod IsPreLocalizingSequence where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsPreLocalizingSequence 𝓕 τ P)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (is_stopping_time : (n : ℕ) → IsStoppingTime 𝓕 (τ n))
@@ -265,7 +265,7 @@ pub mod IsLocalizingSequence where
         {mΩ : MeasurableSpace Ω₀} ⦃oι : Preorder ι⦄ ⦃tι : TopologicalSpace ι⦄
         ⦃otι : OrderTopology ι⦄ {𝓕 : Filtration ι mΩ} {τ : ℕ → Ω₀ → WithTop ι} {P : Measure⟬ mΩ ⟭}
         → Mere (IsLocalizingSequence 𝓕 τ P)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     mod _ ⦃mΩ : MeasurableSpace Ω₀⦄ ⦃oι : Preorder ι⦄ ⦃tι : TopologicalSpace ι⦄
         ⦃otι : OrderTopology ι⦄ {𝓕 : Filtration ι mΩ} {τ : ℕ → Ω₀ → WithTop ι} {P : Measure Ω₀}
@@ -363,14 +363,14 @@ pub mod Locally {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {Ω₀ : Type �
       → Ω₀
       → WithTop ι
   unfolding Locallyᵖ
-  local_seq hX n a = Exists.choose hX n a
+  local_seq hX n a = Exists.chose hX n a
 
   mod _ ⦃cE : Coded E⦄ ⦃mΩ : MeasurableSpace Ω₀⦄ ⦃oι : LinearOrder ι⦄ ⦃oι' : OrderBot ι⦄
       ⦃tι : TopologicalSpace ι⦄ ⦃otι : OrderTopology ι⦄ ⦃zeroE : Zero E⦄ {P : Measure Ω₀}
       {𝓕 : Filtration ι mΩ} {X : ι → Ω₀ → E} {p : (ι → Ω₀ → E) → Ω} (hX : Locally p 𝓕 X P) where
     pub IsLocalizingSequence-local_seq : IsLocalizingSequence 𝓕 (local_seq hX) P
     unfolding local_seq Locallyᵖ
-    IsLocalizingSequence-local_seq = dec (Exists.choose_spec hX ⬝₀)
+    IsLocalizingSequence-local_seq = dec (Exists.chose_spec hX ⬝₀)
 
     pub stopped_process-local_seq : (n : ℕ)
         → El (p (
@@ -378,7 +378,7 @@ pub mod Locally {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {Ω₀ : Type �
               (λ i. Set.indicator (set_of λ ω. ⊥ₒ <ᵖ local_seq hX n ω) (X i))
               (local_seq hX n)))
     unfolding local_seq Locallyᵖ
-    stopped_process-local_seq n = Exists.choose_spec hX ⬝₁ ⬝ n
+    stopped_process-local_seq n = Exists.chose_spec hX ⬝₁ ⬝ n
 
   pub fold :
       ⦃cE : Coded E⦄ {mΩ : MeasurableSpace Ω₀} ⦃oι : LinearOrder ι⦄ ⦃oι' : OrderBot ι⦄
@@ -721,9 +721,9 @@ pub mod IsPreLocalizingSequence where
   unfolding EventuallyLeᵖ Eventuallyᵖ Filter.EventuallySubsetᵖ Monotoneᵖ Set Set.Unwrapᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
   of_IsLocalizingSequence_aux {ι} {Ω₀} {P} {τ} {σ} hτ hσ =
       obtain (of_IsLocalizingSequence_aux' hτ hσ) λ T (hT, h').
-        let c : ℕ → ℕ = λ n. Classical.choose (enc (h' n)) in
+        let c : ℕ → ℕ = λ n. Classical.chose (enc (h' n)) in
         let hnk : (n : ℕ) → ⟦ P ⟧ (set_of λ ω. σ n (c n) ω <ᵖ τ n ω ⊓ ↑⊤ (T n)) ≤ (𝟙 / # 2) ^ n =
-          λ n. dec (Classical.choose_spec (enc (h' n))) in
+          λ n. dec (Classical.chose_spec (enc (h' n))) in
         witness₂ (mk_strict_mono_aux c) T (mk_strict_mono_aux-StrictMono c, (hT,
           λ n.
             le_trans {α = EnnReal}
@@ -823,14 +823,14 @@ pub mod IsStable where
             λ n.
               ∥∥₁_map (Locally.unfold (Locally.stopped_process-local_seq L n))
                 λ (s, h). (s, enc h) in
-          let σ = λ (n : ℕ). Classical.choose (in_exists (c n)) in
+          let σ = λ (n : ℕ). Classical.chose (in_exists (c n)) in
           let S : (n : ℕ)
               → IsLocalizingSequence 𝓕 (σ n) P
                 × ((m : ℕ)
                     → El (p (
                         stopped_process (λ i. Set.indicator (set_of λ ω. ⊥ₒ <ᵖ σ n m ω) (Y n i))
                           (σ n m)))) =
-            λ n. dec (Classical.choose_spec (in_exists (c n))) in
+            λ n. dec (Classical.chose_spec (in_exists (c n))) in
           obtain
             (IsLocalizingSequence.IsPreLocalizingSequence-inf_extraction
               (Locally.IsLocalizingSequence-local_seq L) λ n. (S n).0)

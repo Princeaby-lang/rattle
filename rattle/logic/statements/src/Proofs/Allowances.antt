@@ -15,8 +15,8 @@ from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use heap_overflow, user_abort
 from RattleLanguage.Value use Value
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌≡◌
@@ -58,7 +58,7 @@ abbrev pub calls_in : Allowance → List String
 calls_in (calling names) = names
 calls_in _ = []
 
--- These take each name from `listed`, so no proof rests on how names are compared.
+-- These take each name from `listed`, so no prof rests on how names are compared.
 abbrev pub with_found : (listed : List String) (wanted : String) → List String → List String
 with_found [] _ later = later
 with_found (first ∷ rest) wanted later =
@@ -72,18 +72,18 @@ abbrev pub kept_by : Allowance → (wanted : List String) → List String
 kept_by unrestricted wanted = wanted
 kept_by allowance wanted = found_in (calls_in allowance) wanted
 
-abbrev pub has_no_abort : Allowance → Bool
+abbrev pub has_no_abort : Allowance → Bol
 has_no_abort no_more = true
 has_no_abort fallible_allocations = true
 has_no_abort _ = false
 
-abbrev pub is_no_wider : (smaller larger : Allowance) → Bool
+abbrev pub is_no_wider : (smaller larger : Allowance) → Bol
 is_no_wider smaller fallible_allocations = has_no_abort smaller
 is_no_wider smaller larger = leb (extent_of smaller) (extent_of larger)
 
 abbrev pub Fits : (smaller larger : Allowance) → Type 0
 Fits smaller larger =
-    ◌≡◌ {A = Bool × List String}
+    ◌≡◌ {A = Bol × List String}
       (is_no_wider smaller larger, kept_by larger (calls_in smaller))
       (true, calls_in smaller)
 
@@ -202,11 +202,11 @@ is_among_one : (name : String) (it : Builtin) → IsCallNamed name it → IsCall
 is_among_one _ (system_call _ _) same = inl same
 is_among_one _ _ never = never
 
-is_named_too : (name : String) (number : ℕ) (it : Builtin)
+is_named_to : (name : String) (number : ℕ) (it : Builtin)
     → IsCallOn name number it
     → IsCallNamed name it
-is_named_too _ _ (system_call _ (Value.int _ (pos _) ∷ _)) both = both.0
-is_named_too _ _ _ never = absurd never
+is_named_to _ _ (system_call _ (Value.int _ (pos _) ∷ _)) both = both.0
+is_named_to _ _ _ never = absurd never
 
 -- The last argument of each is `refl`.
 pub by_call_named : {name : String} {caller : Allowance} {Others : Type 𝓁} {operation : Builtin}
@@ -225,4 +225,4 @@ pub by_call_on :
     → IsWithin caller operation ⊎ Others
 by_call_on {name} {number} {caller} {Others} {operation} does =
     by_call_named {name = name} {caller = caller} {operation = operation}
-      (record { lower = is_named_too name number operation does.lower })
+      (record { lower = is_named_to name number operation does.lower })

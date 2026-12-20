@@ -6,20 +6,20 @@
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.specializer_rules.specs.Writable use CanWrite, CanWriteAll
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Generics, Term, Ty, apply_term, array, array_term, const_term, generic, impl_term, isize,
     maybe_uninit, named, named_term, part_term, simd, simd_term, type_term, usize
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, GenericArgs, add_terms, apply_witness, as_const,
-    concrete_term, concrete_type, environment_by, fits_usize, from_args, lookup, next_arg, no_args,
+    concrete_term, concrete_type, environment_by, fits_usize, from_args, lokup, next_arg, no_args,
     part_of, to_args, witness_of
 from RattleLists.Cases use same_some
 from RattleLists.Elements use front_or_end, mapped_from
 from RattleLists.Members use in_at, in_parts
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -67,28 +67,28 @@ mod _ (target : Target) where
   applied_writes _ _ it _ _ never = absurd (none-ne-some it never)
 
   mod _ (environment : Environment) (has : HasWritable environment) where
-    looked_up :
-        (index : ℕ) (it : Concrete) → lookup environment index ≡ some it → CanWrite target it
-    looked_up index it found =
+    loked_up :
+        (index : ℕ) (it : Concrete) → lokup environment index ≡ some it → CanWrite target it
+    loked_up index it found =
         let (entry, there, is) = bind_found (get_elem? environment index) (λ own. own) found in
         has index it (rw (← is) there)
 
-    all_looked_up : (indices : List ℕ) (values : List Concrete)
-        → traverse (lookup environment) indices ≡ some values
+    all_loked_up : (indices : List ℕ) (values : List Concrete)
+        → traverse (lokup environment) indices ≡ some values
         → AreWritable values
-    all_looked_up [] _ is = rw (← same_some is) λ _ never. absurd never
-    all_looked_up (index ∷ rest) _ found =
-        let (first, has_first, more) = bind_found (lookup environment index) _ found in
-        let (others, has_others, is) = bind_found (traverse (lookup environment) rest) _ more in
+    all_loked_up [] _ is = rw (← same_some is) λ _ never. absurd never
+    all_loked_up (index ∷ rest) _ found =
+        let (first, has_first, more) = bind_found (lokup environment index) _ found in
+        let (others, has_others, is) = bind_found (traverse (lokup environment) rest) _ more in
         rw (← same_some is) λ it. elim [
-          | inl same ↦ rw same (looked_up index first has_first)
-          | inr later ↦ all_looked_up rest others has_others it later
+          | inl same ↦ rw same (loked_up index first has_first)
+          | inr later ↦ all_loked_up rest others has_others it later
         ]
 
     type_writes : (ty : Ty) (it : Concrete)
         → concrete_type target environment ty ≡ some it
         → CanWrite target it
-    type_writes (generic index) it found = looked_up index it found
+    type_writes (generic index) it found = loked_up index it found
     type_writes (array ty _) _ found =
         let (inner, has_inner, is) = bind_found (concrete_type target environment ty) _ found in
         rw (← same_some is) (type_writes ty inner has_inner)
@@ -114,29 +114,29 @@ mod _ (target : Target) where
         → CanWrite target it
     term_writes environment (type_term ty) it has found = type_writes environment has ty it found
     term_writes environment (named_term _ indices) _ has found =
-        let (values, are, is) = bind_found (traverse (lookup environment) indices) _ found in
-        rw (← same_some is) (as_arguments values (all_looked_up environment has indices values are))
+        let (values, are, is) = bind_found (traverse (lokup environment) indices) _ found in
+        rw (← same_some is) (as_arguments values (all_loked_up environment has indices values are))
     term_writes _ (const_term n) _ _ found =
         let (fits, is) = only_if_found (fits_usize target n) _ found in rw (← is) fits
     term_writes environment (array_term element count) _ has found =
-        let (ty, has_type, more) = bind_found (lookup environment element) _ found in
-        let (_, _, is) = bind_found (bind (lookup environment count) as_const) _ more in
-        rw (← same_some is) (looked_up environment has element ty has_type)
+        let (ty, has_type, more) = bind_found (lokup environment element) _ found in
+        let (_, _, is) = bind_found (bind (lokup environment count) as_const) _ more in
+        rw (← same_some is) (loked_up environment has element ty has_type)
     term_writes environment (simd_term lane count) _ has found =
-        let (ty, has_type, more) = bind_found (lookup environment lane) _ found in
-        let (_, _, is) = bind_found (bind (lookup environment count) as_const) _ more in
-        rw (← same_some is) (looked_up environment has lane ty has_type)
+        let (ty, has_type, more) = bind_found (lokup environment lane) _ found in
+        let (_, _, is) = bind_found (bind (lokup environment count) as_const) _ more in
+        rw (← same_some is) (loked_up environment has lane ty has_type)
     term_writes environment (impl_term _ indices) _ has found =
-        let (values, are, is) = bind_found (traverse (lookup environment) indices) _ found in
-        rw (← same_some is) (as_arguments values (all_looked_up environment has indices values are))
+        let (values, are, is) = bind_found (traverse (lokup environment) indices) _ found in
+        rw (← same_some is) (as_arguments values (all_loked_up environment has indices values are))
     term_writes environment (apply_term witness indices) it has found =
-        let (values, are, more) = bind_found (traverse (lookup environment) indices) _ found in
-        let (own, has_own, is) = bind_found (lookup environment witness) _ more in
-        applied_writes values own it (all_looked_up environment has indices values are)
-          (looked_up environment has witness own has_own) is
+        let (values, are, more) = bind_found (traverse (lokup environment) indices) _ found in
+        let (own, has_own, is) = bind_found (lokup environment witness) _ more in
+        applied_writes values own it (all_loked_up environment has indices values are)
+          (loked_up environment has witness own has_own) is
     term_writes environment (part_term witness index) it has found =
-        let (own, has_own, is) = bind_found (lookup environment witness) _ found in
-        parts own index it (looked_up environment has witness own has_own) is
+        let (own, has_own, is) = bind_found (lokup environment witness) _ found in
+        parts own index it (loked_up environment has witness own has_own) is
 
     terms_write : (terms : List Term) (earlier : Environment)
         → HasWritable earlier
@@ -173,7 +173,7 @@ mod _ (declarations : Declarations) where
             (from_args arguments))
           _ more in
       let (position, _, is) = bind_found (get_elem? impl.parts index) _ last in
-      looked_up declarations.target environment
+      loked_up declarations.target environment
         (environment_writes declarations.target _ (part_writes depth) impl.generics _ environment
           (as_list declarations.target arguments can) has)
         position it is
@@ -186,10 +186,10 @@ mod _ (declarations : Declarations) where
       → AreWritable declarations.target arguments
       → environment_by declarations.target (part_of declarations depth) generics arguments
         ≡ some environment
-      → traverse (lookup environment) indices ≡ some values
+      → traverse (lokup environment) indices ≡ some values
       → AreWritable declarations.target values
   listed_write depth generics arguments values environment indices each has =
-      all_looked_up declarations.target environment
+      all_loked_up declarations.target environment
         (environment_writes declarations.target _ (part_writes depth) generics arguments environment
           each has)
         indices values

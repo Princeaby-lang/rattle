@@ -10,7 +10,7 @@ use base::checked::to_u32;
 
 impl<'a> BoundRef<'a> {
     /// Whether it has such a type: in its arguments, in its trait, or in a bound that its trait has.
-    pub fn has_types_by_lifetimes(self) -> bool {
+    pub fn has_types_by_lifetimes(self) -> bol {
         if self.binds == 0 {
             return false;
         }
@@ -53,7 +53,7 @@ impl<'a> BoundRef<'a> {
     }
 
     /// Like `for<'a> <&'a T as IntoIterator>::Item: Drop`, or `F: for<'a> Runs<<A as Arg<'a>>::Out>`.
-    fn names_an_open_type(self) -> bool {
+    fn names_an_open_type(self) -> bol {
         let mut walk = self.ty.parts();
         while let Some(part) = walk.next() {
             if is_taken_in_order(part, self.binds) {
@@ -65,7 +65,7 @@ impl<'a> BoundRef<'a> {
 }
 
 /// Whether it is a part of a witness, at each lifetime of the nearest `for<..>` in turn.
-fn is_taken_in_order(ty: TypeRef<'_>, binds: u32) -> bool {
+fn is_taken_in_order(ty: TypeRef<'_>, binds: u32) -> bol {
     let lifetimes = ty.lifetimes();
     if !matches!(ty.head(), Head::Part(_)) || lifetimes.len() != binds as usize {
         return false;
@@ -82,7 +82,7 @@ fn is_taken_in_order(ty: TypeRef<'_>, binds: u32) -> bool {
 impl FunctionRef<'_> {
     /// Whether one of a method's own bounds names an associated type of its trait, or an argument
     /// other than `Self`. An example is the `A` of `Sum<A>`, in `fn sum<I: Iterator<Item = A>>`.
-    pub fn has_bound_on_arguments(self, of: TraitRef<'_>) -> bool {
+    pub fn has_bound_on_arguments(self, of: TraitRef<'_>) -> bol {
         let generics = of.item().generics();
         let (lifetimes, parameters) = (generics.lifetimes().len(), generics.parameters().len());
         for parameter in self.item().parameters().into_iter().skip(parameters) {
@@ -127,10 +127,10 @@ impl<'a> TypeRef<'a> {
 /// Whether each of a trait's arguments mentions a lifetime of the outermost bound's `for<..>`.
 #[derive(Drop)]
 struct Varying {
-    lifetimes: Vec<bool>,
-    types: Vec<bool>,
+    lifetimes: Vec<bol>,
+    types: Vec<bol>,
     /// If not, `types` may count an associated type that is fixed to something constant.
-    is_exact: bool,
+    is_exact: bol,
 }
 
 impl Varying {
@@ -153,18 +153,18 @@ impl Varying {
         }
     }
 
-    /// Whether a generic method's own bound may vary too.
-    fn is_in_a_methods_bound(&self, of: TraitRef<'_>) -> bool {
+    /// Whether a generic method's own bound may vary to.
+    fn is_in_a_methods_bound(&self, of: TraitRef<'_>) -> bol {
         (self.is_exact || self.lifetimes.contains(&true))
             && of.methods().iter().any(|it| it.has_bound_on_arguments(of))
     }
 
-    fn has_any(&self) -> bool {
+    fn has_any(&self) -> bol {
         self.types.contains(&true) || self.lifetimes.contains(&true)
     }
 }
 
-fn lifetime_varies(lifetime: Lifetime, outer: Option<&Varying>) -> bool {
+fn lifetime_varies(lifetime: Lifetime, outer: Option<&Varying>) -> bol {
     match (lifetime, outer) {
         (Lifetime::HigherRanked { .. }, None) => true,
         (Lifetime::Declared(index), Some(it)) => {
@@ -175,7 +175,7 @@ fn lifetime_varies(lifetime: Lifetime, outer: Option<&Varying>) -> bool {
 }
 
 /// A trait's last parameter is its own witness, whose parts vary.
-fn type_varies(ty: TypeRef<'_>, outer: Option<&Varying>) -> bool {
+fn type_varies(ty: TypeRef<'_>, outer: Option<&Varying>) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if let (Head::Parameter(index), Some(it)) = (part.head(), outer)
@@ -192,7 +192,7 @@ fn type_varies(ty: TypeRef<'_>, outer: Option<&Varying>) -> bool {
     false
 }
 
-fn has_a_part(ty: TypeRef<'_>) -> bool {
+fn has_a_part(ty: TypeRef<'_>) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if matches!(part.head(), Head::Part(_)) {

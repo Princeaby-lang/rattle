@@ -9,12 +9,12 @@ from Rattle.assembler.specs.Machine use Core
 from RattleDenotation.Context use Context, concrete
 use RattleDenotation.Expressions as Mir
 from RattleDenotation.Expressions use Locals
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleIeee.Float use Format
 from RattleIntegers.Integer use modulo, ℤ
 from RattleLanguage.Options use any, bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Local, Operand, Ty, constant, copy
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations
@@ -28,27 +28,27 @@ from RattleMini.Operands use
     Reader, is_local, item_address, local, read, read_word, reader, source, type_of, unless_among,
     write
 from RattleMini.Words use Command, Word, address_of, skip
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Assigning use
     Poised, View, can_write_home, home_is, object_of, scene_at, scene_in, view_of, without
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Changes use
     home_address, home_facts, homes_are_apart, is_ordered, scene_of, still_has_value, value_is_of
-from RattleMiniProof.Host use IsAt
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Host use IsAt
+from RattleMiniProf.Invariant use
     Activation, Described, HasValue, Heap, PublicIn, Scope, encoding_in, rights_in, the_frame
-from RattleMiniProof.Machine.Meaning use
+from RattleMiniProf.Machine.Meaning use
     AllIn, CanCompute, CanRun, address_for, after, value as value_of
-from RattleMiniProof.Machine.Scene use Denotes, Is, Scene
-from RattleMiniProof.Objects.Building use move_writes
-from RattleMiniProof.Objects.Claims use Always, CanWrite, Changes, IsOf, Writes
-from RattleMiniProof.Objects.Scalars use
+from RattleMiniProf.Machine.Scene use Denotes, Is, Scene
+from RattleMiniProf.Objects.Building use move_writes
+from RattleMiniProf.Objects.Claims use Always, CanWrite, Changes, IsOf, Writes
+from RattleMiniProf.Objects.Scalars use
     HasPublicProvenance, IsUsable, get_denotes, gives_of_denotes, held_is_usable, low_is, number_of,
     scalar_has_size, set_writes
-from RattleMiniProof.Objects.Typing use size_of_value
-from RattleMiniProof.Operands.Constants use
+from RattleMiniProf.Objects.Typing use size_of_value
+from RattleMiniProf.Operands.Constants use
     constant_is_blank, constant_is_of, constant_is_read, is_numeric
-from RattleMiniProof.Scalars use scalar_size
-from native.Bool use eqb
-from std.Bool use cond, false, not
+from RattleMiniProf.Scalars use scalar_size
+from native.Bol use eqb
+from std.Bol use cond, false, not
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -116,13 +116,13 @@ mod _ {linked : Linked} {this : Activation linked} where
         }))
 
   -- The place is the operand's home, or is apart from it.
-  abbrev pub IsBeside : Operand → (address room : ℕ) → Type 0
-  IsBeside operand address room =
+  abbrev pub IsBeside : Operand → (address rom : ℕ) → Type 0
+  IsBeside operand address rom =
       (index : Local) (home : Home)
       → operand ≡ copy index
       → this.plan.home index ≡ some home
       → (address ≡ home_address this home)
-        ⊎ (address + room ≤ home_address this home)
+        ⊎ (address + rom ≤ home_address this home)
         ⊎ (home_address this home + home.size ≤ address)
 
   pub home_is_beside : (operand : Operand) (target : Local) (home : Home)
@@ -252,12 +252,12 @@ mod _ {linked : Linked} {this : Activation linked} where
     is_public (ptr _) usable = usable.0
     is_public _ _ = tt
 
-    skips : (address room : ℕ) → Changes (scene_in view) skip address room
+    skips : (address rom : ℕ) → Changes (scene_in view) skip address rom
     unfolding CanRun after
     skips _ _ = record { can_run = tt; only = λ _ _. refl; are_bytes = view.are_bytes }
 
     writes_constant :
-        (ty : Ty) (bits : ℕ) (to : Object) (command : Command) (address room : ℕ) (value : Value)
+        (ty : Ty) (bits : ℕ) (to : Object) (command : Command) (address rom : ℕ) (value : Value)
         (kind : Option IntTy)
         → as_integer to.type ≡ kind
         → (elim kind as (λ _. Option Command) [
@@ -267,27 +267,27 @@ mod _ {linked : Linked} {this : Activation linked} where
           ≡ some command
         → Mir.read this.context view.locals (constant ty bits) ≡ some value
         → IsOf this.context.declarations value to.type
-        → size this.context.declarations to.type ≡ some room
+        → size this.context.declarations to.type ≡ some rom
         → Is (scene_in view) to.address address
-        → AllIn (rights_in this view.h).may_write address room
+        → AllIn (rights_in this view.h).may_write address rom
         → Writes this.context.declarations
             (encoding_in this view.h.memory)
             (scene_in view)
-            command address room value
+            command address rom value
     unfolding read
-    writes_constant ty bits to command address room value none missing found is_set is_of _ _ _ =
+    writes_constant ty bits to command address rom value none missing found is_set is_of _ _ _ =
         subst
           (λ it.
             Writes this.context.declarations (encoding_in this view.h.memory) (scene_in view) it
-              address room value)
+              address rom value)
           (some-injective _ _ found)
           (record {
-            changes = skips address room;
+            changes = skips address rom;
             holds =
                 constant_is_blank this.context is_for_x86 (Described this) view.h.memory ty bits
                   value is_set to.type _ is_of missing;
           })
-    writes_constant ty bits to command address room value (some _) _ found is_set is_of has_room
+    writes_constant ty bits to command address rom value (some _) _ found is_set is_of has_rom
           is_at may_write =
         let (it, is_it, sets) =
           bind_found (read this.context this.plan this.host.places (constant ty bits)) (set to)
@@ -297,8 +297,8 @@ mod _ {linked : Linked} {this : Activation linked} where
           constant_is_read this.context is_for_x86 (Described this) view.h.memory ty bits value
             is_set (scene_in view) own it is_own has in
         let declarations = this.context.declarations in
-        let sized : room ≡ scalar_size value = some-injective _ _ (
-          sym has_room
+        let sized : rom ≡ scalar_size value = some-injective _ _ (
+          sym has_rom
           ∙ scalar_has_size declarations is_for_x86 (Described this) view.h.memory value to.type n
               is_n is_of) in
         subst⁻¹
@@ -312,20 +312,20 @@ mod _ {linked : Linked} {this : Activation linked} where
             (gives_of_denotes (scene_in view) it value n is_n denotes))
 
     pub write_writes :
-        (operand : Operand) (to : Object) (command : Command) (address room : ℕ) (value : Value)
+        (operand : Operand) (to : Object) (command : Command) (address rom : ℕ) (value : Value)
         → write this.context this.plan this.host.places operand to ≡ some command
         → Mir.read this.context view.locals operand ≡ some value
         → IsOf this.context.declarations value to.type
-        → size this.context.declarations to.type ≡ some room
+        → size this.context.declarations to.type ≡ some rom
         → Is (scene_in view) to.address address
-        → AllIn (rights_in this view.h).may_write address room
-        → IsBeside operand address room
+        → AllIn (rights_in this view.h).may_write address rom
+        → IsBeside operand address rom
         → Writes this.context.declarations
             (encoding_in this view.h.memory)
             (scene_in view)
-            command address room value
+            command address rom value
     unfolding write
-    write_writes (copy index) to command address room value found is_set is_of has_room is_at
+    write_writes (copy index) to command address rom value found is_set is_of has_rom is_at
           may_write beside =
         let declarations = this.context.declarations in
         let (it, is_it, moves) =
@@ -333,22 +333,22 @@ mod _ {linked : Linked} {this : Activation linked} where
             found in
         let (has, is_object) = has_local index it value is_it is_set in
         let facts = home_facts this index has.home has.is_home in
-        let sized : has.home.size ≡ room =
+        let sized : has.home.size ≡ rom =
           sym (
             size_of_value declarations value has.home.type has.home.size (value_is_of this has)
               facts.has_size)
-          ∙ size_of_value declarations value to.type room is_of has_room in
+          ∙ size_of_value declarations value to.type rom is_of has_rom in
         move_writes declarations (encoding_in this view.h.memory) (scene_in view) to
-          (object_of has.home) command address (home_address this has.home) room value
-          (ap (move declarations to) (sym is_object) ∙ moves) has_room is_of is_at
+          (object_of has.home) command address (home_address this has.home) rom value
+          (ap (move declarations to) (sym is_object) ∙ moves) has_rom is_of is_at
           (home_is this view.h view.bytes view.are_bytes has.home facts) may_write
           (subst (AllIn (rights_in this view.h).may_read (home_address this has.home)) sized
             (view.can_read has.home facts))
           (omega only (beside index has.home refl has.is_home, sized)) has.holds
-    write_writes (constant ty bits) to command address room value found is_set is_of has_room is_at
+    write_writes (constant ty bits) to command address rom value found is_set is_of has_rom is_at
           may_write _ =
-        writes_constant ty bits to command address room value (as_integer to.type) refl found is_set
-          is_of has_room is_at may_write
+        writes_constant ty bits to command address rom value (as_integer to.type) refl found is_set
+          is_of has_rom is_at may_write
 
   mod _ {scope : Scope this} {locals : Locals} {h : Heap} {s : Core}
       (now : Poised this scope locals h s) (target : Local) (home : Home)
@@ -397,21 +397,21 @@ mod _ {linked : Linked} {this : Activation linked} where
             home.size
             (write this.context this.plan this.host.places operand)
             value
-    can_write operand value is_other is_set bytes are_bytes same to address room command found is_of
-          has_room is_at inside =
+    can_write operand value is_other is_set bytes are_bytes same to address rom command found is_of
+          has_rom is_at inside =
         let (view, same_heap, same_locals, same_scene) = sees_others bytes are_bytes same in
         let facts = home_facts this target home is_home in
         let Goal = λ (memory : Memory) (scene : Scene).
-          Writes this.context.declarations (encoding_in this memory) scene command address room
+          Writes this.context.declarations (encoding_in this memory) scene command address rom
             value in
         subst (λ (it : Heap). Goal it.memory (scene_of this h bytes are_bytes)) same_heap
           (subst (Goal view.h.memory) same_scene (
-            write_writes view operand to command address room value found
+            write_writes view operand to command address rom value found
               (ap (λ it. Mir.read this.context it operand) same_locals
                 ∙ reads_without this.context locals target operand is_other
                 ∙ is_set)
-              is_of has_room (subst⁻¹ (λ scene. Is scene to.address address) same_scene is_at)
-              (subst⁻¹ (λ (it : Heap). AllIn (rights_in this it).may_write address room) same_heap
+              is_of has_rom (subst⁻¹ (λ scene. Is scene to.address address) same_scene is_at)
+              (subst⁻¹ (λ (it : Heap). AllIn (rights_in this it).may_write address rom) same_heap
                 λ a low high.
                   can_write_home now home facts a (omega only (low, inside))
                     (omega only (high, inside)))

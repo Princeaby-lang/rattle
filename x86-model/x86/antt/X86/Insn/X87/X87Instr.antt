@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
--- x87 instructions: what each does, then the bookkeeping they share.
+-- x87 instructions: what each does, then the bokkeeping they share.
 use X86.Arith.Extended
 use X86.Arith.Extended.{X87Value, X87Value-isInfinite, X87Value-isZero, indefinite}
 use X86.Arith.Ieee
@@ -20,7 +20,7 @@ use X86.Config.Config.{CpuModel-has}
 use X86.Config.Feature
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Option, [], false, id, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌||◌, ◌∷◌,
+  Bol, List, Option, [], false, id, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{effectiveAddress, locateMem, readMem, writeGpr}
 use X86.Insn.X87.Arithmetic.{
@@ -137,8 +137,8 @@ X87Numeric-exec fscale = adjustTop X87Value-isZero λ x y. pure (Extended.scale 
 X87Numeric-exec fabs = changeSign λ _. false
 X87Numeric-exec fchs = changeSign λ s. ! s
 X87Numeric-exec fsqrt = do
-  let root : FloatValue → FloatValue → Sem ExactResult = λ x _. pure (Ieee.sqrt Extended.format x)
-  computeInto st0 (← chosenPrecision) root (← valueSt st0)
+  let rot : FloatValue → FloatValue → Sem ExactResult = λ x _. pure (Ieee.sqrt Extended.format x)
+  computeInto st0 (← chosenPrecision) rot (← valueSt st0)
 X87Numeric-exec frndint = do
   computeInto st0 (← fullPrecision) (λ x _. roundToWhole x) (← valueSt st0)
 X87Numeric-exec fxtract = do
@@ -256,7 +256,7 @@ recordInstruction opcode «data» = do
       (setX87 λ f. record f { lastOpcode = opcode })
   when (pending || ! CpuModel-has (← cpu) Feature.x87DataOnException) (recordData «data»)
 
-unfoldable pub waits : X87Instr → Bool
+unfoldable pub waits : X87Instr → Bol
 waits (numeric _ _) = true
 waits (fldcw _) = true
 waits (fldenv _ _) = true

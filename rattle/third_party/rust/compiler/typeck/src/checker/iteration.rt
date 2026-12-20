@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Ranges and `for` loops.
+//! Ranges and `for` lops.
 
 ghost { from Rattle.typeck.specs.Forms use Continues, HasHeld, HasOpenRange, HasState };
 ghost {
@@ -24,15 +24,15 @@ use types::{Access, Head, LangItem, Scalar, Ty, UnknownKind};
 
 type Source<'src> = syntax::Expr<'src>;
 
-/// What a `for` loop keeps between its steps.
+/// What a `for` lop keeps between its steps.
 #[derive(Clone, Copy)]
 pub(super) enum State {
     Iterator(Held),
-    /// A range of integers needs no iterator. So it makes no call, and a proof sees that its end stays.
+    /// A range of integers needs no iterator. So it makes no call, and a prof sees that its end stays.
     Counter { counter: Held, end: Held },
 }
 
-/// A variable that the loop keeps between its steps.
+/// A variable that the lop keeps between its steps.
 #[derive(Clone, Copy)]
 pub(super) struct Held {
     binding: Pattern,
@@ -46,7 +46,7 @@ pub(super) struct OpenRange {
     span: Span,
     id: ItemId,
     bound: Ty,
-    is_inclusive: bool,
+    is_inclusive: bol,
 }
 
 impl<'src> Checker<'src> {
@@ -55,7 +55,7 @@ impl<'src> Checker<'src> {
         span: Span,
         start: Option<Source<'src>>,
         end: Option<Source<'src>>,
-        is_inclusive: bool,
+        is_inclusive: bol,
         expected: Option<Ty>,
     ) -> Step
         requires { HasAnyTy self.old.cx expected }
@@ -153,8 +153,8 @@ impl<'src> Checker<'src> {
         self.cx.add(ExprKind::Call(callee, operands), ty, span)
     }
 
-    /// `{ match items.into_iter() { mut iterator => loop { step } }; }`
-    pub(super) fn for_loop(
+    /// `{ match items.into_iter() { mut iterator => lop { step } }; }`
+    pub(super) fn for_lop(
         &mut self,
         span: Span,
         written: Option<Ident<'src>>,
@@ -186,7 +186,7 @@ impl<'src> Checker<'src> {
         self.leave(entered);
 
         let (span, unit) = (entered.span, self.cx.unit());
-        let steps = self.cx.add(ExprKind::Loop(Origin::For, entered.label, step), unit, span);
+        let steps = self.cx.add(ExprKind::Lop(Origin::For, entered.label, step), unit, span);
         let whole = match state {
             State::Iterator(iterator) => self.holding(span, iterator, steps),
             State::Counter { counter, end } => {
@@ -277,7 +277,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    /// The code can't name it, but the loop's invariant does, by the pattern's variable.
+    /// The code can't name it, but the lop's invariant does, by the pattern's variable.
     fn counter(&mut self, pattern: syntax::Pattern<'src>, span: Span, ty: Ty) -> (Pattern, Expr)
         requires { HasTy self.old.cx ty }
         ensures {
@@ -358,7 +358,7 @@ impl<'src> Checker<'src> {
         let (ty, span) = (self.cx.ty(counter.variable), self.cx.span(counter.variable));
         let test = self.cx.add(
             ExprKind::Binary(BinaryOp::Lt, counter.variable, end.variable),
-            self.cx.boolean(),
+            self.cx.bolean(),
             span,
         );
 

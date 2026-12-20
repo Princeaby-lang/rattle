@@ -6,92 +6,92 @@ mod Nest {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Internal.Writing.Objects use
-    AreNested, AreTidy, is_hidden_in, offset_in, room_at
+    AreNested, AreTidy, is_hidden_in, offset_in, rom_at
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Objects.Aligning use divisor_is_few
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Objects.Nesting use
     IsBase, after_scope, at_first, base_is_small, end_is_small, in_other_area, is_area, is_in_area,
     is_left, leaves_none, nests_nothing, nests_one
 from Rattle.flat_ir.specs.Program use lasting, shared
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from RattleLists.Elements use is_below, or_is
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-mod _ (objects : List Room) (marks : List ℕ) {aside : Bool} {first size count : ℕ}
+mod _ (objects : List Rom) (marks : List ℕ) {aside : Bol} {first size count : ℕ}
     {offsets ends : List ℕ} (are : AreNested objects marks aside first size offsets ends count)
-    (tidy : AreTidy objects) {room : Room} (found : get_elem? objects count ≡ some room) where
-  is_room : room_at objects count ≡ room
-  is_room = or_is objects count _ found
+    (tidy : AreTidy objects) {rom : Rom} (found : get_elem? objects count ≡ some rom) where
+  is_rom : rom_at objects count ≡ rom
+  is_rom = or_is objects count _ found
 
   inside : count < length objects
   inside = is_below objects count found
 
   -- An object in a scope may start where the scope's own object ends.
   pub base_inside : {word base : ℕ}
-      → room.outer < shared
-      → get_elem? ends room.outer ≡ some word
+      → rom.outer < shared
+      → get_elem? ends rom.outer ≡ some word
       → base ≡ word % 2 ^ 32
       → IsBase objects marks are base
   base_inside {word} {base} scoped has_end is =
-      let read = or_is ends room.outer 0 has_end in
-      let earlier : room.outer < count = elim (rw is_room at (tidy.1 count inside).scope) [
+      let read = or_is ends rom.outer 0 has_end in
+      let earlier : rom.outer < count = elim (rw is_rom at (tidy.1 count inside).scope) [
         | inl before ↦ before
-        | inr root ↦ omega only (root, scoped)
+        | inr rot ↦ omega only (rot, scoped)
       ] in
       let whole : base ≡ word =
-        omega only (is, read, end_is_small objects marks are room.outer earlier) in
-      rw (whole, ← read, ← is_room) (after_scope objects marks are (rw is_room earlier))
+        omega only (is, read, end_is_small objects marks are rom.outer earlier) in
+      rw (whole, ← read, ← is_rom) (after_scope objects marks are (rw is_rom earlier))
 
   -- Any other starts the area, or is for the other one.
   pub base_outside : {base : ℕ}
-      → shared ≤ room.outer
-      → ((base ≡ first) × (eqb room.outer shared ≡ aside))
-        ⊎ ((base ≡ 0xffffffff) × ¬ (eqb room.outer shared ≡ aside))
+      → shared ≤ rom.outer
+      → ((base ≡ first) × (eqb rom.outer shared ≡ aside))
+        ⊎ ((base ≡ 0xffffffff) × ¬ (eqb rom.outer shared ≡ aside))
       → IsBase objects marks are base
-  base_outside root which =
-      let later : count ≤ (room_at objects count).outer =
-        rw is_room (omega only (root, inside, tidy.0)) in
+  base_outside rot which =
+      let later : count ≤ (rom_at objects count).outer =
+        rw is_rom (omega only (rot, inside, tidy.0)) in
       elim which [
-        | inl (is, side) ↦ rw is (at_first objects marks are later (rw is_room side))
-        | inr (is, side) ↦ rw is (in_other_area objects marks are later (rw is_room side))
+        | inl (is, side) ↦ rw is (at_first objects marks are later (rw is_rom side))
+        | inr (is, side) ↦ rw is (in_other_area objects marks are later (rw is_rom side))
       ]
 
 pub allocate-objects-nest-item-requires : goal.allocate-objects-nest-item-requires-goal
 allocate-objects-nest-item-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index = known.loop-index.index in
-    let inside = is_below known.args.objects.now index known.item-room.ensures.value in
-    let room : room_at known.args.objects.now index ≡ known.item-room.result =
-      or_is known.args.objects.now index _ known.item-room.ensures.value in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index = known.lop-index.index in
+    let inside = is_below known.args.objects.now index known.item-rom.ensures.value in
+    let rom : rom_at known.args.objects.now index ≡ known.item-rom.result =
+      or_is known.args.objects.now index _ known.item-rom.ensures.value in
     bridge.but known.len.result (
       simp known.len.ensures.value
-        (elim (rw room at (known.requires.objects.1.1 index inside).scope) [
+        (elim (rw rom at (known.requires.objects.1.1 index inside).scope) [
           | inl before ↦ omega only (before,
               ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0).1)
-          | inr root ↦ omega only (root, known.if-outer-lt4294967293.is)
+          | inr rot ↦ omega only (rot, known.if-outer-lt4294967293.is)
         ],
           refl))
 
 pub allocate-objects-nest-round_up-offset-requires :
     goal.allocate-objects-nest-round_up-offset-requires-goal
 allocate-objects-nest-round_up-offset-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let objects = known.args.objects.now in
     let marks = known.args.a.old.offsets in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let tidy = known.requires.objects.1 in
-    let found = known.item-room.ensures.value in
+    let found = known.item-rom.ensures.value in
     let are = index-holds.2.0 in
-    let room : room_at objects index ≡ known.item-room.result = or_is objects index _ found in
+    let rom : rom_at objects index ≡ known.item-rom.result = or_is objects index _ found in
     let is_base : IsBase objects marks are known.if-outer-lt4294967293.end =
       elim known.if-outer-lt4294967293.branch [
         | inl w ↦
@@ -104,21 +104,21 @@ allocate-objects-nest-round_up-offset-requires known =
                 | inr v ↦ inr (w.end-is ∙ v.end-is, grind_qf only v.if-outer-aside.is)
               ])
       ] in
-    let (positive, divides) = rw room at (tidy.1 index (is_below objects index found)).align in
+    let (positive, divides) = rw rom at (tidy.1 index (is_below objects index found)).align in
     (positive, divides,
       omega only (base_is_small objects marks are is_base known.if-end-eq4294967295.is))
 
 pub allocate-objects-nest-overflow_add-end : goal.allocate-objects-nest-overflow_add-end-goal
 allocate-objects-nest-overflow_add-end known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let objects = known.args.objects.now in
     let marks = known.args.a.old.offsets in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let tidy = known.requires.objects.1 in
-    let found = known.item-room.ensures.value in
+    let found = known.item-rom.ensures.value in
     let are = index-holds.2.0 in
-    let room : room_at objects index ≡ known.item-room.result = or_is objects index _ found in
+    let rom : rom_at objects index ≡ known.item-rom.result = or_is objects index _ found in
     let is_base : IsBase objects marks are known.if-outer-lt4294967293.end =
       elim known.if-outer-lt4294967293.branch [
         | inl w ↦
@@ -132,27 +132,27 @@ allocate-objects-nest-overflow_add-end known =
               ])
       ] in
     let is_tidy = tidy.1 index (is_below objects index found) in
-    let size : known.max.result ≡ max known.item-room.result.size 1 = known.max.ensures.value in
-    omega only (size, known.round_up-offset.ensures.value.1, rw room at is_tidy.size,
-      divisor_is_few _ (rw room at is_tidy.align).1,
+    let size : known.max.result ≡ max known.item-rom.result.size 1 = known.max.ensures.value in
+    omega only (size, known.round_up-offset.ensures.value.1, rw rom at is_tidy.size,
+      divisor_is_few _ (rw rom at is_tidy.align).1,
       base_is_small objects marks are is_base known.if-end-eq4294967295.is)
 
-pub allocate-objects-nest-loop-index-preserved :
-    goal.allocate-objects-nest-loop-index-preserved-goal
-allocate-objects-nest-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub allocate-objects-nest-lop-index-preserved :
+    goal.allocate-objects-nest-lop-index-preserved-goal
+allocate-objects-nest-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let objects = known.args.objects.now in
           let marks = known.args.a.old.offsets in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let tidy = known.requires.objects.1 in
-          let found = known.item-room.ensures.value in
+          let found = known.item-rom.ensures.value in
           let (are, grew, leaves) = index-holds.2 in
-          let room : room_at objects index ≡ known.item-room.result = or_is objects index _ found in
+          let rom : rom_at objects index ≡ known.item-rom.result = or_is objects index _ found in
           let is_base : IsBase objects marks are known.if-outer-lt4294967293.end =
             elim known.if-outer-lt4294967293.branch [
               | inl w ↦
@@ -167,7 +167,7 @@ allocate-objects-nest-loop-index-preserved known =
             ] in
           let mark : offset_in marks index ≡ known.item-2.result =
             sym (are.others index (inl (omega only)))
-            ∙ or_is known.loop-index.a-offsets index _ known.item-2.ensures.value in
+            ∙ or_is known.lop-index.a-offsets index _ known.item-2.ensures.value in
           rw known.push.ensures.items (elim known.after-if-item-ne4294967295.branch [
             | inl w ↦
                 rw (w.a-frame_size-is, w.a-offsets-is, w.end-is, w.left-is)
@@ -181,20 +181,20 @@ allocate-objects-nest-loop-index-preserved known =
                     | inr v ↦
                         let side = is_in_area objects marks are is_base v.if-end-eq4294967295.is in
                         let (above, _, even) = v.round_up-offset.ensures.value in
-                        let size : v.max.result ≡ max known.item-room.result.size 1 =
+                        let size : v.max.result ≡ max known.item-rom.result.size 1 =
                           v.max.ensures.value in
-                        let larger : v.max-frame_size.result ≡ max known.loop-index.a-frame_size
+                        let larger : v.max-frame_size.result ≡ max known.lop-index.a-frame_size
                               v.end.result =
                           v.max-frame_size.ensures.value in
                         let next =
                           nests_one objects marks are is_base v.round_up-offset.result v.end.result
                             (record {
                               is_shown = grind_qf only (mark, w.if-item-ne4294967295.is);
-                              is_inside = rw room w.if-outer-ne4294967294.is;
+                              is_inside = rw rom w.if-outer-ne4294967294.is;
                               side = side;
                             })
-                            v.put.ensures.in_range (above, rw room even)
-                            (rw room (omega only (size, v.end.is)),
+                            v.put.ensures.in_range (above, rw rom even)
+                            (rw rom (omega only (size, v.end.is)),
                               omega only v.if-end-gt2147483647.is) in
                         rw (v.a-frame_size-is, v.a-offsets-is, v.end-is, v.left-is, larger,
                             v.put.ensures.items)
@@ -204,10 +204,10 @@ allocate-objects-nest-loop-index-preserved known =
             | inr w ↦
                 let other =
                   λ (shown : is_hidden_in marks index ≡ false)
-                      (nests : ¬ ((room_at objects index).outer ≡ lasting)).
+                      (nests : ¬ ((rom_at objects index).outer ≡ lasting)).
                     elim w.not-then-item-ne4294967295.branch as (λ _. ⊥) [
                       | inl v ↦ grind_qf only (shown, mark, v.if-item-ne4294967295.is)
-                      | inr v ↦ nests (rw room v.if-outer-ne4294967294.is)
+                      | inr v ↦ nests (rw rom v.if-outer-ne4294967294.is)
                     ] in
                 let next =
                   nests_nothing objects marks are is_base λ is. other is.is_shown is.is_inside in
@@ -222,13 +222,13 @@ allocate-objects-nest-loop-index-preserved known =
 pub allocate-objects-nest-returns-clause-nests :
     goal.allocate-objects-nest-returns-clause-nests-goal
 allocate-objects-nest-returns-clause-nests known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (are, grew, none) =
       ((simp (known.len.ensures.value, known.end-a) at
         (bridge.beside known.len.result index-holds)).0
       ).2 in
-    let all : known.loop-index.index ≡ length known.args.objects.now = omega in
+    let all : known.lop-index.index ≡ length known.args.objects.now = omega in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-a)
         ((is_area _ _ known.requires.objects.1 (rw all at are) _ grew, rw all at none), refl))

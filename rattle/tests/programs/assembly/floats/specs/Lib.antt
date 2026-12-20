@@ -14,7 +14,7 @@ from RattleAssembly.Operands use Width, width32, width64
 from RattleAssembly.WideNotation use kmovq_out, vcmp, wide
 from RattleIeee.Arithmetic use ties_even, toward_negative, toward_positive, toward_zero
 from native.List use get_or
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 
 abbrev pub each : {A : Type 0} → List A → (A → List Instruction) → List Instruction
@@ -61,12 +61,12 @@ arithmetic w =
         F.fused false false F.roles132, F.fused false true F.roles213,
         F.fused true false F.roles231, F.fused true true F.roles231 ]
       (λ o. [ on_floats o w 3 0 (vreg 1) ])
-    ++ each [ F.root, F.from_integer, F.to_integer, F.to_other_width, F.whole ties_even,
+    ++ each [ F.rot, F.from_integer, F.to_integer, F.to_other_width, F.whole ties_even,
           F.whole toward_negative, F.whole toward_positive, F.whole toward_zero ]
         λ o. [ of_floats o w 3 (vreg 1) ]
 
-abbrev pub choosing : Width → List Instruction
-choosing w =
+abbrev pub chosing : Width → List Instruction
+chosing w =
     vblendv w 3 0 (vreg 2) 1
     ∷ vpermd 3 0 (vreg 1)
     ∷ each tests λ t. [ on_floats (F.test t) w 3 0 (vreg 1) ]
@@ -85,7 +85,7 @@ body code = record { code = mov rax (imm 1) ∷ code ++ [ vzeroupper, ret ]; Cla
 abbrev pub in_avx2 : Width → Body
 in_avx2 w = body (
     each [ 0, 4 ] λ first.
-      set_operands w first ++ tried (λ it. it) (arithmetic w ++ choosing w) ++ mix_vector 4)
+      set_operands w first ++ tried (λ it. it) (arithmetic w ++ chosing w) ++ mix_vector 4)
 
 abbrev pub in_avx512 : Width → Body
 in_avx512 w = body (

@@ -9,7 +9,7 @@ from RattleDenotation.Expressions use Locals, evaluate
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Information use AreBytes
+from RattleLanguage.Profs.Information use AreBytes
 from RattleLanguage.Syntax use Local, u32
 from RattleLanguage.Types use Concrete, Declarations, array_of
 from RattleLanguage.Value use Value, Values, aggregate, fits, int, uninit
@@ -17,12 +17,12 @@ from RattleMirOptimizer.Promote use Steps, is_prefix
 from RattleMirOptimizer.Promote.Parts use
     Fits, HasNoPlace, NewLocals, Part, TagFits, Uses, can_split, field_type, is_enum, no_part,
     split, stays, variant_count, variant_in, whole
-from RattleMirOptimizer.Proofs.Promote.Assignments use compared
-from RattleMirOptimizer.Proofs.Promote.Fields use
+from RattleMirOptimizer.Profs.Promote.Assignments use compared
+from RattleMirOptimizer.Profs.Promote.Fields use
     IsLaid, Named, Within, enum_facts, enum_is_named, field_facts, is_typed, offset_in, one_field,
     some_found, split_is_named, still_valid, tag_at, tag_is_local, taken_apart, value_at,
     value_is_local
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -88,9 +88,9 @@ last_steps (x ∷ steps) (y ∷ other) a b same =
 pub record Moment : Type 0 where
   pub contents : Bytes
   pub locals : Locals
-  pub facts : Steps → (variant : ℕ) → Bool
+  pub facts : Steps → (variant : ℕ) → Bol
 
-abbrev pub moment : Bytes → Locals → (Steps → ℕ → Bool) → Moment
+abbrev pub moment : Bytes → Locals → (Steps → ℕ → Bol) → Moment
 moment contents locals facts = record { contents = contents; locals = locals; facts = facts }
 
 -- Where a part is.
@@ -306,7 +306,7 @@ mod _ (frame : NewLocals) where
 
   -- A test has found this variant, in a part that is kept whole.
   pub tested_inside :
-      (x : Local) (at site : Site) (now : Moment) (facts : Steps → ℕ → Bool) (found : ℕ)
+      (x : Local) (at site : Site) (now : Moment) (facts : Steps → ℕ → Bol) (found : ℕ)
       → IsLaid declarations at.type
       → Inside at site
       → tag_in site now.contents ≡ some found
@@ -327,7 +327,7 @@ mod _ (frame : NewLocals) where
       ])
 
   -- A test has found this variant.
-  pub holds_tested : (part : Part) (at : Site) (now : Moment) (facts : Steps → ℕ → Bool) (found : ℕ)
+  pub holds_tested : (part : Part) (at : Site) (now : Moment) (facts : Steps → ℕ → Bol) (found : ℕ)
       → Fits frame part at.type
       → IsLaid declarations at.type
       → tag_in at now.contents ≡ some found

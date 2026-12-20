@@ -21,12 +21,12 @@ pub struct Tables {
     pub passes: o3_passes::Tables,
     pub emitter: &'static mut o3_emit::Tables,
     /// Lowering refused the plan for the latest function's large locals.
-    pub refused_plan: bool,
+    pub refused_plan: bol,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub enum Declined {
-    /// A pass ran out of room, or its checker rejected what its search found.
+    /// A pass ran out of rom, or its checker rejected what its search found.
     Pass(Pass),
     Emit(o3_emit::Declined),
 }
@@ -40,7 +40,7 @@ pub fn take_counts(tables: &mut Tables, shape: u32, counts: &[u8], marks: &[u16]
 }
 
 /// Whether lowering refused the plan for the next function's large locals.
-pub fn note_plan(tables: &mut Tables, was_refused: bool)
+pub fn note_plan(tables: &mut Tables, was_refused: bol)
     requires { Ready_ tables.old }
     ensures { Ready_ tables.new }
 {
@@ -64,8 +64,8 @@ where
     let outcome = o3_passes::run(graph, options, &mut tables.passes);
     let counts = of_allocated(&tables.passes.back);
     tables.passes.back.trained = Trained::none();
-    let pool = match outcome {
-        Ok(pool) => pool,
+    let pol = match outcome {
+        Ok(pol) => pol,
         Err(pass) => return Err(Declined::Pass(pass)),
     };
     tables.emitter.layout.take_counts(&counts);
@@ -73,7 +73,7 @@ where
         graph,
         tables.passes.back.allocated,
         tables.passes.signatures,
-        &pool,
+        &pol,
         tables.emitter,
     );
 

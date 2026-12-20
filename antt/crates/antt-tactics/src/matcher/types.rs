@@ -50,7 +50,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Whether a rigid variable stands in the value, with nothing computed.
-    pub fn names_a_rigid(&mut self, v: Val) -> bool {
+    pub fn names_a_rigid(&mut self, v: Val) -> bol {
         let began = self.m.meter.spent();
         let reach = self.m.reach(v, &mut self.matcher.types.reach);
         // (each value that is new to the table has cost a unit)
@@ -159,7 +159,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Whether the value has the type.
-    pub fn is_of(&mut self, cx: Cx, v: Val, ty: Val) -> bool {
+    pub fn is_of(&mut self, cx: Cx, v: Val, ty: Val) -> bol {
         let v = self.fold(v);
         if let Some(own) = self.own_type(v) {
             return self.m.conv_ty(cx.depth as usize, own, ty);
@@ -172,13 +172,13 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// The same, made cheap for constructors and records, and true of what is headed by a variable that was bound without a type.
-    pub fn held(&mut self, cx: Cx, v: Val, ty: Val) -> bool {
+    pub fn held(&mut self, cx: Cx, v: Val, ty: Val) -> bol {
         self.held_at_sight(cx, v, ty)
             .unwrap_or_else(|| self.is_of(cx, v, ty))
     }
 
     /// The answer of [`Tc::held`], if the value need not be checked whole.
-    fn held_at_sight(&mut self, cx: Cx, v: Val, ty: Val) -> Option<bool> {
+    fn held_at_sight(&mut self, cx: Cx, v: Val, ty: Val) -> Option<bol> {
         let v = self.fold(v);
         if self.is_untyped(v) {
             return Some(true);
@@ -187,7 +187,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Whether it is stuck on a variable that was bound without a type.
-    fn is_untyped(&mut self, v: Val) -> bool {
+    fn is_untyped(&mut self, v: Val) -> bol {
         v.stuck() && self.m.type_of(v) == Val::NONE && {
             let head = self.head_of(v);
             head.tag() == Tag::Var && self.m.type_of(head) == Val::NONE
@@ -196,7 +196,7 @@ impl<'h> Tc<'_, 'h> {
 
     /// Of what is built by record values and constructors with no index from literals and neutral values. `left`: how many more of
     /// the former may be gone into.
-    fn held_by_fields(&mut self, cx: Cx, (v, ty): (Val, Val), left: &mut u32) -> Option<bool> {
+    fn held_by_fields(&mut self, cx: Cx, (v, ty): (Val, Val), left: &mut u32) -> Option<bol> {
         self.m.deeper();
         *left = left.checked_sub(1)?;
         let (ty, which, all) = self.fields_at(v, ty)?;
@@ -246,8 +246,8 @@ impl<'h> Tc<'_, 'h> {
         cx: Cx,
         (v, ty): (Val, Val),
         known: &mut Map<Val, Val>,
-        notes: bool,
-    ) -> bool {
+        notes: bol,
+    ) -> bol {
         let v = self.fold(v);
         let had = known.get(&v).copied();
         if !had.is_some_and(|had| self.m.conv_ty(cx.depth as usize, had, ty)) {
@@ -268,7 +268,7 @@ impl<'h> Tc<'_, 'h> {
     }
 
     /// Of a stuck head form: its type is a data type, or is headed by a variable.
-    pub fn has_no_eta(&mut self, v: Val) -> bool {
+    pub fn has_no_eta(&mut self, v: Val) -> bol {
         let Some(ty) = self.own_type(v) else {
             return false;
         };

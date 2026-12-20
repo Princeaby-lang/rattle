@@ -12,13 +12,13 @@ use solver.Poly
 from solver.Poly use Exp, Poly, cast, nil, term
 use solver.Value
 from solver.Value use value
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use subst⁻¹, ◌∙◌
 
 -- `(true, p)` says 0 < p, and `(false, p)` says 0 ≤ p. An equation is two facts.
 abbrev pub Fact : Type 0 → Type 0
-Fact C = Bool × Poly C
+Fact C = Bol × Poly C
 
 -- a fact by its number, a power of the cast of a natural number, or a square
 pub data Factor (C : Type 0) : Type 0 where
@@ -50,15 +50,15 @@ mod _ {C : Type 0} (K : Numbers C) where
   total fs [] = (false, nil)
   total fs (c ∷ cs) = plus (product fs c.0 c.1) (total fs cs)
 
-  abbrev pub is_false : Bool → Poly C → Bool
+  abbrev pub is_false : Bol → Poly C → Bol
   is_false k nil = k
   is_false k (term c m p) = false
 
-  abbrev pub refutes : List (Fact C) → Certificate C → Bool
+  abbrev pub refutes : List (Fact C) → Certificate C → Bol
   refutes fs c = let f = total fs c in is_false f.0 f.1
 
   -- a certificate for each list of facts
-  abbrev pub refute_all : List (List (Fact C)) → List (Certificate C) → Bool
+  abbrev pub refute_all : List (List (Fact C)) → List (Certificate C) → Bol
   refute_all [] cs = true
   refute_all (fs ∷ more) [] = false
   refute_all (fs ∷ more) (c ∷ cs) = refutes fs c && refute_all more cs
@@ -110,12 +110,12 @@ mod _ {ℓ κ} {R : Type ℓ} {C : Type 0} {A : Ring R} {K : Numbers C} (O : Ord
       True-plus (product K fs c.0 c.1) (total K fs cs) (True-product fs c.0 c.1 h)
         (True-total fs cs h)
 
-  not-True : (k : Bool) (p : Poly C) → Holds (is_false K k p) → ¬ True (k, p)
+  not-True : (k : Bol) (p : Poly C) → Holds (is_false K k p) → ¬ True (k, p)
   not-True true nil t = lt_irrefl O _
   not-True false nil t = absurd t
   not-True k (term c m p) t = absurd t
 
-  halves : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+  halves : (a b : Bol) → Holds (a && b) → Holds a × Holds b
   halves true b t = (tt, t)
   halves false b t = absurd t
 

@@ -3,7 +3,7 @@
 module
 
 public import X86.Machine.Label
-public import X86.Machine.Shootdown
+public import X86.Machine.Shotdown
 public import X86.Machine.Timers
 
 /-! Every step the machine can take. A processor starts an instruction, answers its requests one at
@@ -19,12 +19,12 @@ namespace X86
 /-! ## How each request is answered -/
 
 namespace Processor
-variable (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool)
+variable (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol)
 
 /-- Processor `c` answers a request, with the event it shows and its state after. -/
 inductive Answer (c : Processor) : (q : Req) → q.Ans → ProcessorEvent → Processor → Prop
   | any {bound v : Nat} (within : v ≤ bound) : Answer c (.any bound) v .tau c
-  | choice {d : Choice} {b : Bool} (ok : (p d).admits b) :
+  | choice {d : Choice} {b : Bol} (ok : (p d).admits b) :
       Answer c (.choice d) b .tau c
   | translate {la : Bits 64} {acc : Access} {e : Option MemEvent} {a : Translation} {m : Mmu}
       (answer : c.mmu.Translate p cpu isRam c.regs.paging (.linear la acc) e a m) :
@@ -74,7 +74,7 @@ inductive Step (c : Processor) : ProcessorEvent → Processor → Prop
   | resume {entry : EntryPoint} (resuming : c.status = .running entry (.exit .resume)) :
       Step c (.commit entry c.regs) { c with status := .ready, readAhead := none }
   /-- A wait may end at any time. -/
-  | wake {masked : Bool} (waiting : c.status = .stopped (.waiting masked)) :
+  | wake {masked : Bol} (waiting : c.status = .stopped (.waiting masked)) :
       Step c .tau { c with status := .ready }
   -- ## Exceptions and interrupts
   /-- Give up the computation and begin to deliver its exception. -/
@@ -99,9 +99,9 @@ inductive Step (c : Processor) : ProcessorEvent → Processor → Prop
       Step c (.speculative e) { c with mmu := m }
   /-- Mark a page dirty for a write that still waits for its translation. Early reads survive a mark
   in the second table of a guest. -/
-  | setDirty {entry : EntryPoint} {q : Req} {k : q.Ans → Prog Regs} {x : Lookup} {e : MemEvent}
-      {nested : Bool} {m : Mmu} (asking : c.status = .running entry (.ask q k))
-      (marked : c.mmu.SetDirty p cpu c.regs.paging x nested e m) (lookup : q.lookup = some x) :
+  | setDirty {entry : EntryPoint} {q : Req} {k : q.Ans → Prog Regs} {x : Lokup} {e : MemEvent}
+      {nested : Bol} {m : Mmu} (asking : c.status = .running entry (.ask q k))
+      (marked : c.mmu.SetDirty p cpu c.regs.paging x nested e m) (lokup : q.lokup = some x) :
       Step c (.speculative e) { c with mmu := m, readAhead := if nested then c.readAhead else none }
   /-- Read ahead while a translation is awaited. -/
   | readAhead {entry : EntryPoint} {la : Bits 64} {acc : Access} {k : Translation → Prog Regs}
@@ -127,8 +127,8 @@ namespace Platform
 variable {n : Nat} (cfg : Config n) (s : Platform n)
 
 inductive Serve (i : Fin n) : (q : PlatformReq) → q.Ans → Platform n → Prop
-  | invlpgb {f : TlbFlush} : Serve i (.invlpgb f) () (s.startShootdown i f)
-  | tlbsync : Serve i .tlbsync (s.shootdownPending i) s
+  | invlpgb {f : TlbFlush} : Serve i (.invlpgb f) () (s.startShotdown i f)
+  | tlbsync : Serve i .tlbsync (s.shotdownPending i) s
   | readMsr {index : Bits 32} : Serve i (.readMsr index) (getMsr cfg s i index) s
   | writeMsr {index : Bits 32} {v : Bits 64} :
       Serve i (.writeMsr index v) () (setMsr cfg s i index v)
@@ -180,25 +180,25 @@ inductive Step (s : Machine n Mem) : Label n → Machine n Mem → Prop
   /-- A timer of processor `i` counts down or fires. -/
   | timer {i : Fin n} {which : TimerKind} : Step s (.timer i which) (s.timerStep i which)
   /-- A processor carries out a broadcast invalidation, while no request is open. -/
-  | shootdown (before after : List (PendingShootdown n)) {x : PendingShootdown n} {m : Mem}
-      (sent : s.platform.shootdowns = before ++ x :: after)
+  | shotdown (before after : List (PendingShotdown n)) {x : PendingShotdown n} {m : Mem}
+      (sent : s.platform.shotdowns = before ++ x :: after)
       (between : (s.processors.get x.target).status.asking = false)
-      (issuer : ShootdownOrdered cfg M s x x.issuer) (target : ShootdownOrdered cfg M s x x.target)
-      (code : ShootdownPrefetch cfg M s.mem x.target m) :
-      Step s (.shootdown x) ({ s with mem := m }.shootdown x (before ++ after))
-  /-- A processor that the shootdown does not concern goes on undisturbed. -/
-  | skipShootdown (before after : List (PendingShootdown n)) {x : PendingShootdown n}
-      (sent : s.platform.shootdowns = before ++ x :: after)
+      (issuer : ShotdownOrdered cfg M s x x.issuer) (target : ShotdownOrdered cfg M s x x.target)
+      (code : ShotdownPrefetch cfg M s.mem x.target m) :
+      Step s (.shotdown x) ({ s with mem := m }.shotdown x (before ++ after))
+  /-- A processor that the shotdown does not concern goes on undisturbed. -/
+  | skipShotdown (before after : List (PendingShotdown n)) {x : PendingShotdown n}
+      (sent : s.platform.shotdowns = before ++ x :: after)
       (allowed : cfg.profile.allows ((s.processors.get x.target).skippedUnder x.request))
       (bystander : (s.processors.get x.target).bystander x)
-      (issuer : ShootdownOrdered cfg M s x x.issuer) :
-      Step s (.shootdown x) { s with platform.shootdowns := before ++ after }
+      (issuer : ShotdownOrdered cfg M s x x.issuer) :
+      Step s (.shotdown x) { s with platform.shotdowns := before ++ after }
   /-- The translations expire first, and the rest follows in a second step. -/
-  | splitShootdown (before after : List (PendingShootdown n)) {x : PendingShootdown n}
-      (sent : s.platform.shootdowns = before ++ x :: after)
+  | splitShotdown (before after : List (PendingShotdown n)) {x : PendingShotdown n}
+      (sent : s.platform.shotdowns = before ++ x :: after)
       (allowed : cfg.profile.allows .invlpgbSplits) (first : x.expired = false)
-      (issuer : ShootdownOrdered cfg M s x x.issuer) :
-      Step s (.shootdown x) (s.splitShootdown x (before ++ after))
+      (issuer : ShotdownOrdered cfg M s x x.issuer) :
+      Step s (.shotdown x) (s.splitShotdown x (before ++ after))
 
 end Machine
 

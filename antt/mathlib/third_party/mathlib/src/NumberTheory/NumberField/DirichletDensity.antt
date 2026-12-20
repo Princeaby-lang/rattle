@@ -42,7 +42,7 @@ use mathlib.Order.Filter.Basic.Eventually
 from mathlib.Prelude.Algebra use
     AddMonoid-Fg-to_module_finite_int, CommRing-to_comm_semiring, CommRing-to_ring, Field,
     MonoidWithZero-to_mul_zero_one_class, MulZeroClass-to_mul, MulZeroOneClass-to_mul_zero_class,
-    Real-floor_ring, Ring-to_add_comm_group, Semiring-to_add_comm_monoid, Semiring-to_module,
+    Real-flor_ring, Ring-to_add_comm_group, Semiring-to_add_comm_monoid, Semiring-to_module,
     div-le-one_of_le₀, div-zero, div_nonneg, mul-one, nsmul-eq-mul, zero-div, zero-le-one, ℕ↑
 from mathlib.Prelude.Analysis use
     Real-add_group, Real-div_inv_monoid, Real-field, Real-has_le, Real-has_nat_cast, Real-has_neg,
@@ -93,7 +93,7 @@ mod Tendsto where
   pub from mathlib.Topology.Separation.Basic.Tendsto use const-nhds_iff
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Set
 
   pub mod Set where
@@ -105,16 +105,16 @@ pub mod NumberField where
   pub mod Set where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄ where
       -- The partial Dirichlet series ∑_{𝔭 ∈ S} N 𝔭⁻ˢ.
-      unfoldable pub prime_ideal_zeta_sum : (S : Root.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ) → ℝ
+      unfoldable pub prime_ideal_zeta_sum : (S : Rot.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ) → ℝ
       prime_ideal_zeta_sum S s = ∑' λ (𝔭 : ↥ S). ℕ↑ (Ideal.abs_norm· 𝔭.0.as_ideal) ^ (- s)
 
-      pub prime_ideal_zeta_sum_def : (S : Root.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ)
+      pub prime_ideal_zeta_sum_def : (S : Rot.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ)
           → prime_ideal_zeta_sum S s ≡ ∑' λ (𝔭 : ↥ S). ℕ↑ (Ideal.abs_norm· 𝔭.0.as_ideal) ^ (- s)
       unfolding prime_ideal_zeta_sum
       prime_ideal_zeta_sum_def S s = refl
 
       pub prime_ideal_zeta_sum_nonneg :
-          (S : Root.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ) → 𝟘 ≤ prime_ideal_zeta_sum S s
+          (S : Rot.Set (HeightOneSpectrum (𝓞 K))) (s : ℝ) → 𝟘 ≤ prime_ideal_zeta_sum S s
       prime_ideal_zeta_sum_nonneg S s =
           rw (prime_ideal_zeta_sum_def S s)
             (tsum_nonneg λ _. Real.rpow_nonneg (Nat.cast_nonneg' _) _)
@@ -123,8 +123,8 @@ pub mod NumberField where
       -- ∑_{𝔭 ∈ S} N 𝔭⁻ˢ is bounded above by the number of
       -- elements of `S`.
       pub prime_ideal_zeta_sum-le-card_of_Finite :
-          {S : Root.Set (HeightOneSpectrum (𝓞 K))} (hS : Root.Set.Finite S) {s : ℝ} (hs : 𝟘 ≤ s)
-          → prime_ideal_zeta_sum S s ≤ ℕ↑ (Root.Set.ncard S)
+          {S : Rot.Set (HeightOneSpectrum (𝓞 K))} (hS : Rot.Set.Finite S) {s : ℝ} (hs : 𝟘 ≤ s)
+          → prime_ideal_zeta_sum S s ≤ ℕ↑ (Rot.Set.ncard S)
       unfolding Cardinal.to_nat DFunLike.coe ENat.card ENat.to_nat_hom MonoidWithZeroHom.comp
           Nat.card RingHomClass.to_ring_hom mathlib.Data.Set.Card.Set.encard
           mathlib.Data.Set.Card.Set.ncard
@@ -146,42 +146,42 @@ pub mod NumberField where
                   mul-one (ℕ↑ {R = ℝ} (mathlib.Data.Set.Card.Set.ncard S)))
                 (Std.le_refl (ℕ↑ (mathlib.Data.Set.Card.Set.ncard S)))))
 
-      unfoldable pub HasDirichletDensityᵖ : (S : Root.Set (HeightOneSpectrum (𝓞 K))) (δ : ℝ) → Ω
+      unfoldable pub HasDirichletDensityᵖ : (S : Rot.Set (HeightOneSpectrum (𝓞 K))) (δ : ℝ) → Ω
       HasDirichletDensityᵖ S δ =
-          Tendstoᵖ (λ (s : ℝ). prime_ideal_zeta_sum S s / prime_ideal_zeta_sum Root.Set.univ s)
+          Tendstoᵖ (λ (s : ℝ). prime_ideal_zeta_sum S s / prime_ideal_zeta_sum Rot.Set.univ s)
             (𝓝> 𝟙) (𝓝 δ)
 
       -- `S` has Dirichlet density `δ` when the ratio of the partial sum over `S` to the sum over
       -- all nonzero prime ideals,
       -- (∑_{𝔭 ∈ S} N 𝔭⁻ˢ) / (∑_𝔭 N 𝔭⁻ˢ),
       -- tends to `δ` as s → 1⁺.
-      abbrev pub HasDirichletDensity : (S : Root.Set (HeightOneSpectrum (𝓞 K))) (δ : ℝ) → Type 0
+      abbrev pub HasDirichletDensity : (S : Rot.Set (HeightOneSpectrum (𝓞 K))) (δ : ℝ) → Type 0
       HasDirichletDensity S δ = El (HasDirichletDensityᵖ S δ)
 
       -- The Dirichlet density of `S` as a real number, taking the junk value `𝟘` when `S` has no
       -- density. As with `tsum`, this value only has content when `S` has a density; the genuine
       -- statement that `S` has density `𝟘` is `HasDirichletDensity S 𝟘`.
-      unfoldable pub dirichlet_density : (S : Root.Set (HeightOneSpectrum (𝓞 K))) → ℝ
+      unfoldable pub dirichlet_density : (S : Rot.Set (HeightOneSpectrum (𝓞 K))) → ℝ
       dirichlet_density S =
           diteᶜ (∃ᵖ λ (δ : ℝ). HasDirichletDensityᵖ S δ)
-            (Exists.choose {p = HasDirichletDensityᵖ S}) λ _. 𝟘
+            (Exists.chose {p = HasDirichletDensityᵖ S}) λ _. 𝟘
 
       -- If `S` has no Dirichlet density, then `dirichlet_density S ≡ 𝟘`.
       pub dirichlet_density-eq-zero_of_not-HasDirichletDensity :
-          {S : Root.Set (HeightOneSpectrum (𝓞 K))} (h : (δ : ℝ) → ¬ HasDirichletDensity S δ)
+          {S : Rot.Set (HeightOneSpectrum (𝓞 K))} (h : (δ : ℝ) → ¬ HasDirichletDensity S δ)
           → dirichlet_density S ≡ 𝟘
       unfolding dirichlet_density
       dirichlet_density-eq-zero_of_not-HasDirichletDensity {S} h =
           dite-eq_right (λ e. obtain (dec {P = ∃ λ (d : ℝ). HasDirichletDensity S d} e) h)
-            {t = Exists.choose} {e = λ _. 𝟘}
+            {t = Exists.chose} {e = λ _. 𝟘}
 
     pub mod HasDirichletDensity where
       mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄
-          {S : Root.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} where
+          {S : Rot.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} where
         pub fold :
             (h : Tendsto
               (λ (s : ℝ).
-                prime_ideal_zeta_sum {K = K} S s / prime_ideal_zeta_sum {K = K} Root.Set.univ s)
+                prime_ideal_zeta_sum {K = K} S s / prime_ideal_zeta_sum {K = K} Rot.Set.univ s)
               (𝓝> 𝟙)
               (𝓝 δ))
             → HasDirichletDensity S δ
@@ -191,7 +191,7 @@ pub mod NumberField where
         pub «unfold» : (h : HasDirichletDensity S δ)
             → Tendsto
                 (λ (s : ℝ).
-                  prime_ideal_zeta_sum {K = K} S s / prime_ideal_zeta_sum {K = K} Root.Set.univ s)
+                  prime_ideal_zeta_sum {K = K} S s / prime_ideal_zeta_sum {K = K} Rot.Set.univ s)
                 (𝓝> 𝟙)
                 (𝓝 δ)
         unfolding HasDirichletDensityᵖ
@@ -200,13 +200,13 @@ pub mod NumberField where
       mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄ where
         -- If `S` has Dirichlet density `δ`, then `dirichlet_density S ≡ δ`.
         pub dirichlet_density-eq :
-            {S : Root.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
+            {S : Rot.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
             → dirichlet_density S ≡ δ
         unfolding HasDirichletDensityᵖ dirichlet_density
         dirichlet_density-eq {S} {δ} h =
-            dite-eq_left (in_exists (∣ (δ, h) ∣₁)) {t = Exists.choose} {e = λ _. 𝟘}
+            dite-eq_left (in_exists (∣ (δ, h) ∣₁)) {t = Exists.chose} {e = λ _. 𝟘}
             ∙ Tendsto.nhds_unique
-                (Exists.choose_spec {p = HasDirichletDensityᵖ S} (in_exists (∣ (δ, h) ∣₁))) h
+                (Exists.chose_spec {p = HasDirichletDensityᵖ S} (in_exists (∣ (δ, h) ∣₁))) h
 
         -- The empty set has Dirichlet density `𝟘`.
         pub empty : HasDirichletDensity {K = K} ∅ 𝟘
@@ -224,7 +224,7 @@ pub mod NumberField where
       -- The Dirichlet density is nonnegative.
       pub nonneg {ℓ} :
           {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄
-          {S : Root.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
+          {S : Rot.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
           → 𝟘 ≤ δ
       unfolding HasDirichletDensityᵖ
       nonneg {S} h = ge_of_Tendsto h (
@@ -234,21 +234,21 @@ pub mod NumberField where
     -- The Dirichlet density of `S` is nonnegative.
     pub dirichlet_density_nonneg {ℓ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄
-        (S : Root.Set (HeightOneSpectrum (𝓞 K)))
+        (S : Rot.Set (HeightOneSpectrum (𝓞 K)))
         → 𝟘 ≤ dirichlet_density S
     unfolding dirichlet_density
     dirichlet_density_nonneg S =
         by_em (∃ λ (δ : ℝ). HasDirichletDensity S δ)
           (λ e.
             rw (dite-eq_left (in_exists e))
-              (HasDirichletDensity.nonneg (Exists.choose_spec (in_exists e))))
+              (HasDirichletDensity.nonneg (Exists.chose_spec (in_exists e))))
           λ n. rw (dite-eq_right λ e. n (dec e)) le_rfl
 
     pub mod HasDirichletDensity where
       -- The Dirichlet density is at most `𝟙`.
       pub le-one {ℓ} :
           {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄
-          {S : Root.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
+          {S : Rot.Set (HeightOneSpectrum (𝓞 K))} {δ : ℝ} (h : HasDirichletDensity S δ)
           → δ ≤ 𝟙
       unfolding HasDirichletDensityᵖ
       le-one {K} {S} h = le_of_Tendsto h (
@@ -265,14 +265,14 @@ pub mod NumberField where
     -- The Dirichlet density of `S` is at most `𝟙`.
     pub dirichlet_density-le-one {ℓ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃nfK : NumberField K⦄
-        (S : Root.Set (HeightOneSpectrum (𝓞 K)))
+        (S : Rot.Set (HeightOneSpectrum (𝓞 K)))
         → dirichlet_density S ≤ 𝟙
     unfolding dirichlet_density
     dirichlet_density-le-one S =
         by_em (∃ λ (δ : ℝ). HasDirichletDensity S δ)
           (λ e.
             rw (dite-eq_left (in_exists e))
-              (HasDirichletDensity.le-one (Exists.choose_spec (in_exists e))))
+              (HasDirichletDensity.le-one (Exists.chose_spec (in_exists e))))
           λ n. rw (dite-eq_right λ e. n (dec e)) zero-le-one
 
 -- ── rulesets

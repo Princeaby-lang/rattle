@@ -14,14 +14,14 @@ from Rattle.wide_run.specs.Run use Floats
 from RattleDenotation.Vectors use bitmask
 from RattleLanguage.Options use pair_up
 from RattleLemmas.Lanes use join_lanes, lanes, pair_sums, sign_mask
-from RattleLemmas.Proofs.Lanes.Joining use length-lanes
-from RattleLemmas.Proofs.Lists.Pairs use length-pair_up_of_eq
-from RattleLemmas.Proofs.Widths use to_ℤ-pos
-from RattleLemmas.Widths use bytes, of_bool, of_ℤ, w16, w32, w64, w8
+from RattleLemmas.Profs.Lanes.Joining use length-lanes
+from RattleLemmas.Profs.Lists.Pairs use length-pair_up_of_eq
+from RattleLemmas.Profs.Widths use to_ℤ-pos
+from RattleLemmas.Widths use bytes, of_bol, of_ℤ, w16, w32, w64, w8
 from RattleLemmas.Words use sign_bit, sign_extend, truncate
 from native.List use get_or, length, length-map
 from native.Nat use le_of_suc-le-suc, mod-eq_of_lt, mul-le-mul, mul_assoc, mul_comm, pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -158,9 +158,9 @@ sum_abs_zero φ w a =
 
 -- bit i is the top bit of lane i
 abbrev pub top_bits : Width → ℕ → ℕ
-top_bits w a = total (per w) λ i. 2 ^ i * of_bool (sign_bit (width w) (lane w a i))
+top_bits w a = total (per w) λ i. 2 ^ i * of_bol (sign_bit (width w) (lane w a i))
 
-first_bit : (t : Bool) → cond t 1 zero ≡ 2 ^ 0 * of_bool t
+first_bit : (t : Bol) → cond t 1 zero ≡ 2 ^ 0 * of_bol t
 first_bit true = refl
 first_bit false = refl
 
@@ -173,9 +173,9 @@ total_twice : (n : ℕ) (f : ℕ → ℕ) → 2 * total n f ≡ total n λ i. 2 
 total_twice zero f = refl
 total_twice (suc n) f = omega (total_twice n f)
 
-mask_total : (bs : List Bool) (g : ℕ → Bool)
+mask_total : (bs : List Bol) (g : ℕ → Bol)
     → ((i : ℕ) → i < length bs → get_or bs i false ≡ g i)
-    → bitmask bs ≡ total (length bs) λ i. 2 ^ i * of_bool (g i)
+    → bitmask bs ≡ total (length bs) λ i. 2 ^ i * of_bol (g i)
 mask_total [] g same = refl
 mask_total (b ∷ bs) g same =
     let n = length bs in
@@ -183,23 +183,23 @@ mask_total (b ∷ bs) g same =
     let first : b ≡ g 0 = same 0 omega in
     let double : (i : ℕ)
         → i < n
-        → 2 * (2 ^ i * of_bool (g (suc i))) ≡ 2 ^ suc i * of_bool (g (suc i)) =
+        → 2 * (2 ^ i * of_bol (g (suc i))) ≡ 2 ^ suc i * of_bol (g (suc i)) =
       λ i l.
-        sym (mul_assoc 2 (2 ^ i) (of_bool (g (suc i))))
-        ∙ ap (λ (k : ℕ). k * of_bool (g (suc i))) (mul_comm 2 (2 ^ i) ∙ sym (pow-suc 2 i)) in
-    let tail : 2 * bitmask bs ≡ total n (λ i. 2 ^ suc i * of_bool (g (suc i))) =
+        sym (mul_assoc 2 (2 ^ i) (of_bol (g (suc i))))
+        ∙ ap (λ (k : ℕ). k * of_bol (g (suc i))) (mul_comm 2 (2 ^ i) ∙ sym (pow-suc 2 i)) in
+    let tail : 2 * bitmask bs ≡ total n (λ i. 2 ^ suc i * of_bol (g (suc i))) =
       ap (λ (k : ℕ). 2 * k) rest
-      ∙ total_twice n (λ i. 2 ^ i * of_bool (g (suc i)))
+      ∙ total_twice n (λ i. 2 ^ i * of_bol (g (suc i)))
       ∙ total_ext n _ _ double in
-    ap₂ (λ (p q : ℕ). p + q) (ap (λ (t : Bool). cond t 1 zero) first ∙ first_bit (g 0)) tail
-    ∙ sym (total_first n λ i. 2 ^ i * of_bool (g i))
+    ap₂ (λ (p q : ℕ). p + q) (ap (λ (t : Bol). cond t 1 zero) first ∙ first_bit (g 0)) tail
+    ∙ sym (total_first n λ i. 2 ^ i * of_bol (g i))
 
-mask_below : (bs : List Bool) → bitmask bs < 2 ^ length bs
+mask_below : (bs : List Bol) → bitmask bs < 2 ^ length bs
 mask_below [] = omega
 mask_below (true ∷ bs) = omega (mask_below bs, pow-suc 2 (length bs))
 mask_below (false ∷ bs) = omega (mask_below bs, pow-suc 2 (length bs))
 
-get_tests : (f : ℕ → Bool) (xs : List ℕ) (i : ℕ)
+get_tests : (f : ℕ → Bol) (xs : List ℕ) (i : ℕ)
     → i < length xs
     → get_or (map f xs) i false ≡ f (get_or xs i 0)
 get_tests f [] i l = absurd omega
@@ -212,14 +212,14 @@ tops_fit Width.W16 x y small small' = omega
 tops_fit Width.W32 x y small small' = omega
 tops_fit Width.W64 x y small small' = omega
 
-tops_room : (w : Width) (x y : ℕ)
+tops_rom : (w : Width) (x y : ℕ)
     → x < 2 ^ per w
     → y < 2 ^ per w
     → x + 2 ^ per w * y < 2 ^ (16 / bytes (width w))
-tops_room Width.W8 x y small small' = omega
-tops_room Width.W16 x y small small' = omega
-tops_room Width.W32 x y small small' = omega
-tops_room Width.W64 x y small small' = omega
+tops_rom Width.W8 x y small small' = omega
+tops_rom Width.W16 x y small small' = omega
+tops_rom Width.W32 x y small small' = omega
+tops_rom Width.W64 x y small small' = omega
 
 signs_lanes : (w : Width) (c : ℕ)
     → (sign_mask 8 (width w) (truncate w64 c) ≡ top_bits w c)
@@ -233,7 +233,7 @@ signs_lanes w c =
       let below : i < per w = rw count at l in
       get_tests f xs i (rw many below) ∙ ap f (word_lane w c i below) in
     (mask_total (map f xs) (λ i. f (lane w c i)) same
-        ∙ ap (λ (n : ℕ). total n λ i. 2 ^ i * of_bool (f (lane w c i))) count,
+        ∙ ap (λ (n : ℕ). total n λ i. 2 ^ i * of_bol (f (lane w c i))) count,
       subst (λ (n : ℕ). bitmask (map f xs) < 2 ^ n) count (mask_below (map f xs)))
 
 pub tops : (φ : Floats) (w : Width) (a b : ℕ)
@@ -249,4 +249,4 @@ pub tops_lt : (φ : Floats) (w : Width) (a b : ℕ)
 tops_lt φ w a b =
     let (left, small) = signs_lanes w a in
     let (right, small') = signs_lanes w b in
-    rw (tops φ w a b) (tops_room w _ _ (rw left at small) (rw right at small'))
+    rw (tops φ w a b) (tops_rom w _ _ (rw left at small) (rw right at small'))

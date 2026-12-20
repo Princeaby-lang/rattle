@@ -8,7 +8,7 @@
 //! language server do): the same declarations, the same verdicts, the same messages word for
 //! word. The one-session path exists to spare the gates re-elaborating shared imports per file;
 //! this test is what makes "the verdicts are the per-file ones" a checked statement rather than
-//! a design claim, over lib/, every port tree under port/ and the fixture library `axioms` (docs/tooling.md "Checking a
+//! a design claim, over lib/, every port tree under port/ and the fixture library `axioms` (docs/toling.md "Checking a
 //! library"; the in-memory cases — diamonds, a stopped module, a cycle, same-named siblings — are
 //! antt-elab's tests::modules).
 //!
@@ -67,15 +67,15 @@ fn verdicts(
 /// per-file half's memory as well as its threads.
 const ALONE_AT_A_TIME: usize = 8;
 
-/// The libraries of the project at `root` whose sources lie under `root` (a library the file lists
+/// The libraries of the project at `rot` whose sources lie under `rot` (a library the file lists
 /// from another tree — a dependency, by relative path — is compared under its own tree), each
 /// with its `.antt` files.
-fn own_libraries(root: &Path, project: &antt_elab::project::Project) -> Vec<(usize, Vec<PathBuf>)> {
+fn own_libraries(rot: &Path, project: &antt_elab::project::Project) -> Vec<(usize, Vec<PathBuf>)> {
     let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     (0..project.libraries.len())
         .filter(|&lib| {
             canon(project.libraries[lib].src().expect("a library of files"))
-                .starts_with(canon(root))
+                .starts_with(canon(rot))
         })
         .map(|lib| {
             let mut files = Vec::new();
@@ -104,7 +104,7 @@ fn each_alone(files: Vec<PathBuf>) -> antt_text::hashed::TextMap<PathBuf, Vec<St
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
                     let mut done = Vec::new();
-                    loop {
+                    lop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                         let Some(p) = files.get(i) else {
                             return done;
@@ -135,15 +135,15 @@ type InSession = Vec<(PathBuf, Option<Vec<String>>)>;
 /// The failures are a project file that cannot be read, a library that could not be checked, and
 /// a module of the library's own in its session that is no file of it (a dependency's modules
 /// are there by import: docs/packaging.md §2.2).
-fn one_session(root: &Path, stack: antt_terms::StackBudget) -> (InSession, Vec<String>) {
+fn one_session(rot: &Path, stack: antt_terms::StackBudget) -> (InSession, Vec<String>) {
     let project =
-        match antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE)) {
+        match antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE)) {
             Ok(p) => p,
             Err(e) => return (Vec::new(), vec![e]),
         };
     let mut failures = Vec::new();
     let mut in_session = Vec::new();
-    for (lib, files) in own_libraries(root, &project) {
+    for (lib, files) in own_libraries(rot, &project) {
         let tree = match antt_elab::session::check_library(&project, lib, options(stack)) {
             Ok(t) => t,
             Err(e) => {
@@ -168,7 +168,7 @@ fn one_session(root: &Path, stack: antt_terms::StackBudget) -> (InSession, Vec<S
             {
                 failures.push(format!(
                     "{}: module `{}` in the session is no file of the library",
-                    root.display(),
+                    rot.display(),
                     m.name
                 ));
             }
@@ -181,7 +181,7 @@ fn one_session(root: &Path, stack: antt_terms::StackBudget) -> (InSession, Vec<S
 #[test]
 fn library_session_oracle() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut roots = vec![
+    let mut rots = vec![
         here.join("../../lib"),
         here.join("../../fixtures/surface/libraries/axioms"),
     ];
@@ -192,15 +192,15 @@ fn library_session_oracle() {
             .filter(|p| p.join(antt_elab::project::PROJECT_FILE).exists())
             .collect();
         trees.sort();
-        roots.extend(trees);
+        rots.extend(trees);
     }
     // every file the one-session half will report on (an unreadable project file is its failure)
     let mut files = Vec::new();
-    for root in &roots {
+    for rot in &rots {
         if let Ok(project) =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
         {
-            for (_, of_library) in own_libraries(root, &project) {
+            for (_, of_library) in own_libraries(rot, &project) {
                 files.extend(
                     of_library
                         .into_iter()
@@ -209,13 +209,13 @@ fn library_session_oracle() {
             }
         }
     }
-    let sessions: Vec<_> = roots
+    let sessions: Vec<_> = rots
         .into_iter()
-        .map(|root| {
+        .map(|rot| {
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
-                    let (in_session, failures) = one_session(&root, stack);
-                    (root, in_session, failures)
+                    let (in_session, failures) = one_session(&rot, stack);
+                    (rot, in_session, failures)
                 })
             })
         })
@@ -224,13 +224,13 @@ fn library_session_oracle() {
     let mut failures = Vec::new();
     let mut compared = 0;
     for s in sessions {
-        let (root, in_session, f) = s
+        let (rot, in_session, f) = s
             .join()
             .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
         failures.extend(f);
         let mut n = 0;
         for (p, a) in in_session {
-            let shown = p.strip_prefix(&root).unwrap_or(&p).display().to_string();
+            let shown = p.strip_prefix(&rot).unwrap_or(&p).display().to_string();
             let Some(a) = a else {
                 failures.push(format!("{shown}: not in the one-session check"));
                 continue;
@@ -250,7 +250,7 @@ fn library_session_oracle() {
         }
         eprintln!(
             "LIBRARY-SESSION-ORACLE: {n} module(s) compared under {}",
-            root.display()
+            rot.display()
         );
         compared += n;
     }

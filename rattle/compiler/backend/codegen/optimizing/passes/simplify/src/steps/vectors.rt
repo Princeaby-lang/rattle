@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The steps that the crate `vector` does. Each writes a function with a new loop before an old
+//! The steps that the crate `vector` does. Each writes a function with a new lop before an old
 //! one. The rounds that `hold` needs change code on their own, so a function in which no copy is
 //! made goes back to what it was before them.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
-ghost { from Rattle.simplify.specs.Kept use Copied, Good };
+ghost { from Rattle.simplify.specs.Kept use Copied, God };
 ghost {
   from Rattle.simplify.specs.Bounds.Lent use Ready as Ready_, SavedSized, ScratchSized, Stepped
 };
@@ -15,10 +15,10 @@ ghost { from Rattle.simplify.specs.View use Analyzed };
 use crate::cleanup::{blank, classes, stores};
 use crate::sink::packs;
 use crate::ssa::roles::Roles;
-use crate::steps::keep::{is_whole, keep_if_packed, keep_if_sunk, note_room};
+use crate::steps::keep::{is_whole, keep_if_packed, keep_if_sunk, note_rom};
 use crate::steps::numbering::number_values;
 use crate::steps::reshaping::part_copies;
-use crate::steps::skipped::Room;
+use crate::steps::skipped::Rom;
 use crate::steps::tidying::{drop_overwritten, merge_stores, sweep_dead, tidy_graph};
 use crate::walk::state::Stage;
 use crate::{Scratch, edit, mates, sink};
@@ -33,7 +33,7 @@ use refusal::{Outcome, Refusal};
 #[derive(Clone, Copy)]
 pub struct Progress {
     pub grown: u32,
-    pub widened: bool,
+    pub widened: bol,
 }
 
 /// What a function goes back to where no copy is made, or a stage is undone.
@@ -41,7 +41,7 @@ pub struct Progress {
 pub struct Saved {
     pub func: Func,
     pub roles: Roles,
-    /// The tables of `pair_words`. `Scratch` has no room for them.
+    /// The tables of `pair_words`. `Scratch` has no rom for them.
     pub mates: mates::Tables,
     pub unrolled: Progress,
 }
@@ -63,7 +63,7 @@ impl Saved {
     /// Makes `f` what was kept. The last walk then takes its phis as new, since what the rounds
     /// walked is gone. A refusal by a check of the rounds stays: it tells of a fault in the search.
     pub fn go_back(&self, f: &mut Func, s: &mut Scratch, outcome: Outcome)
-        requires { Good self.now.func × SavedSized self.now × Sized f.old × ScratchSized s.old }
+        requires { God self.now.func × SavedSized self.now × Sized f.old × ScratchSized s.old }
         ensures { Copied self.now.func f.new × ScratchSized s.new × Analyzed s.new.analyses f.new }
     {
         edit::replace_with(f, &self.func);
@@ -77,12 +77,12 @@ impl Saved {
     }
 }
 
-/// Merges stores ahead of `vectorize`, where a loop may store a word byte by byte.
+/// Merges stores ahead of `vectorize`, where a lop may store a word byte by byte.
 pub fn join_bytes(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    if !stores::parts_words_in_loop(f) {
+    if !stores::parts_words_in_lop(f) {
         return;
     }
     merge_stores(f, s);
@@ -104,7 +104,7 @@ fn with_products(set: &LaneSet) -> LaneSet {
 }
 
 /// Spells what `vectorize` wrote and the machine lacks. Where that fails, the pass stops, and the
-/// stage goes back to the function without its wide loops.
+/// stage goes back to the function without its wide lops.
 pub fn spell_products(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
@@ -113,7 +113,7 @@ pub fn spell_products(f: &mut Func, spare: &mut Func, s: &mut Scratch)
         return;
     }
     let fits = composed::compose(f, spare, &s.walk.lanes);
-    if !note_room(s, fits, Room::Function) {
+    if !note_rom(s, fits, Rom::Function) {
         return;
     }
     if !is_whole(spare, s) {
@@ -122,13 +122,13 @@ pub fn spell_products(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     edit::replace_with(f, spare);
 }
 
-fn takes_nothing(f: &Func, set: &LaneSet, laps: bool) -> bool {
+fn takes_nothing(f: &Func, set: &LaneSet, laps: bol) -> bol {
     lanes::is_empty(set) || (laps && !vector::may_lap(f))
 }
 
-/// Returns whether some loop gained a vector loop before it. The function is then no longer in SSA
+/// Returns whether some lop gained a vector lop before it. The function is then no longer in SSA
 /// form.
-pub fn vectorize(f: &mut Func, spare: &mut Func, s: &mut Scratch, laps: bool) -> bool
+pub fn vectorize(f: &mut Func, spare: &mut Func, s: &mut Scratch, laps: bol) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -150,9 +150,9 @@ pub fn vectorize(f: &mut Func, spare: &mut Func, s: &mut Scratch, laps: bool) ->
     true
 }
 
-/// Returns whether some loop gained a copy that holds cells in registers. The function is then no
+/// Returns whether some lop gained a copy that holds cells in registers. The function is then no
 /// longer in SSA form.
-pub fn hold_cells(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn hold_cells(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -181,8 +181,8 @@ pub fn outcome_after(now: Outcome, before: Outcome) -> Outcome {
     }
 }
 
-/// Makes loads and stores of the short copies in loops.
-pub fn part_in_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch)
+/// Makes loads and stores of the short copies in lops.
+pub fn part_in_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -194,7 +194,7 @@ pub fn part_in_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-/// A copy may be all that keeps a store of a word that may hold anything, and no loop with such a
+/// A copy may be all that keeps a store of a word that may hold anything, and no lop with such a
 /// store is fused.
 pub fn part_for_blanks(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
@@ -230,7 +230,7 @@ pub fn keep_in_lanes(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    if classes::keep_in_lanes(f, &s.analyses.loops, &mut s.classes) {
+    if classes::keep_in_lanes(f, &s.analyses.lops, &mut s.classes) {
         number_values(f, spare, s, Stage::Last);
     }
 }

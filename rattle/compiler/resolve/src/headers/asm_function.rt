@@ -47,14 +47,14 @@ pub(super) fn check<'s>(
     }
 }
 
-fn is_plain(entry: &Declared<'_>, written: Function<'_>) -> bool {
+fn is_plain(entry: &Declared<'_>, written: Function<'_>) -> bol {
     entry.home.owner.is_none()
         && !entry.item.is_async()
         && !entry.item.is_const()
         && written.body().is_some()
 }
 
-fn is_generic(written: Function<'_>) -> bool {
+fn is_generic(written: Function<'_>) -> bol {
     for index in 0..written.generics().len() {
         let kind = written.generics().element(index).kind();
         if !matches!(kind, GenericKind::Level)
@@ -71,7 +71,7 @@ fn is_generic(written: Function<'_>) -> bool {
     false
 }
 
-fn check_clauses(is_asm: bool, written: Function<'_>) -> Outcome<()> {
+fn check_clauses(is_asm: bol, written: Function<'_>) -> Outcome<()> {
     let mut needs_code = is_asm;
     for index in 0..written.clauses().len() {
         let clause = written.clauses().element(index);
@@ -102,7 +102,7 @@ fn check_clauses(is_asm: bool, written: Function<'_>) -> Outcome<()> {
     Ok(())
 }
 
-fn is_plain_clause(clause: Clause<'_>) -> bool {
+fn is_plain_clause(clause: Clause<'_>) -> bol {
     matches!(clause.keyword().as_str(), "requires" | "ensures")
         && !clause.has_star()
         && name_of(clause) != "io"
@@ -137,25 +137,25 @@ fn wrong_type(items: &Items, item: &Item, ty: Ty, written: Function<'_>) -> Opti
     }
 }
 
-fn can_take(items: &Items, item: &Item, ty: Ty) -> bool {
+fn can_take(items: &Items, item: &Item, ty: Ty) -> bol {
     let head = head_of(item, ty);
     is_scalar(head)
         || (is_borrow(items, head) && !is_static(item, ty) && can_borrow(items, item, ty))
 }
 
-fn can_return(head: Head) -> bool {
+fn can_return(head: Head) -> bol {
     is_scalar(head) || matches!(head, Head::Scalar(Scalar::Unit))
 }
 
-fn is_scalar(head: Head) -> bool {
+fn is_scalar(head: Head) -> bol {
     match head {
         Head::Scalar(Scalar::Int(int)) => !matches!(int, IntTy::U128 | IntTy::I128),
-        Head::Scalar(Scalar::Bool | Scalar::Float(_)) => true,
+        Head::Scalar(Scalar::Bol | Scalar::Float(_)) => true,
         _ => false,
     }
 }
 
-fn is_borrow(items: &Items, head: Head) -> bool {
+fn is_borrow(items: &Items, head: Head) -> bol {
     match head {
         Head::Reference(Access::Shared | Access::Unique) => true,
         Head::Named(id) => match items.find(id) {
@@ -166,13 +166,13 @@ fn is_borrow(items: &Items, head: Head) -> bool {
     }
 }
 
-fn is_static(item: &Item, ty: Ty) -> bool {
+fn is_static(item: &Item, ty: Ty) -> bol {
     let table = item.table();
     table.has(ty) && matches!(table.lifetimes_at(ty), [Lifetime::Static])
 }
 
 /// Whether a borrow leads to a scalar or a struct, through any number of arrays and vectors.
-fn can_borrow(items: &Items, item: &Item, borrow: Ty) -> bool {
+fn can_borrow(items: &Items, item: &Item, borrow: Ty) -> bol {
     let mut outer = borrow;
     while let Some(inner) = part(item, outer, 0) {
         match head_of(item, inner) {
@@ -188,8 +188,8 @@ fn can_borrow(items: &Items, item: &Item, borrow: Ty) -> bool {
     false
 }
 
-/// The prover looks at its fields, since only a proved build runs the machine code.
-fn is_plain_struct(item: &Item) -> bool {
+/// The prover loks at its fields, since only a proved build runs the machine code.
+fn is_plain_struct(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Type(it) if !it.is_enum())
         && item.generics().parameters().is_empty()
         && item.generics().lifetimes().is_empty()

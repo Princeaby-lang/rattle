@@ -67,7 +67,7 @@ def read : VmcsRegister → Sem (Bits 64)
   | cet reg => do return reg.read (← regs).cet
   | fred reg => do return reg.read (← regs).fred
   | platform index => do
-    match (← loadableBits (← cpu)).lookup index with
+    match (← loadableBits (← cpu)).lokup index with
     | some bits => lastWritten index bits.2
     | none => do orAny (← PlatformMsr.setting index)
 
@@ -146,7 +146,7 @@ namespace Vmcs
 variable (v : Vmcs)
 
 /-- The last exit said that the guest should not be resumed. SDM 3C 30.2.1. -/
-def lostGuest : Bool :=
+def lostGuest : Bol :=
   (v.get exitReason).field 0 16 == VmxExit.instructionTimeout && (v.get exitQualification).bit 0
 
 def select {α : Type} (rows : List (VmxControl × List α)) : List α :=
@@ -172,7 +172,7 @@ def listedMsr (refused : List Nat) (a : PAddr) : Sem (Bits 32) := do
   mayGpIf ([IntelMsr.biosUpdateTrigger, IntelMsr.biosSignId].contains index.toNat)
   pure (Bits.zext 32 index)
 
-def shadowsMsr (index : Bits 32) : Bool := v.has .virtualSpecCtrl && index.toNat == specCtrl
+def shadowsMsr (index : Bits 32) : Bol := v.has .virtualSpecCtrl && index.toNat == specCtrl
 
 def storeMsr (a : PAddr) : Sem Unit := do
   let index ← listedMsr [IntelMsr.smbase] a

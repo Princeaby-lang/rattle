@@ -3,7 +3,7 @@
 
 //! Making a `dyn`'s table.
 //!
-//! The function may choose the `dyn`'s ghost members, as `dyn-Trait`. Its goal `as_dyn-METHOD` is that the
+//! The function may chose the `dyn`'s ghost members, as `dyn-Trait`. Its goal `as_dyn-METHOD` is that the
 //! hidden type's method keeps the contract that they give.
 
 mod futures;
@@ -141,7 +141,7 @@ impl<'a> Builder<'a> {
         Ok(claims)
     }
 
-    /// The proof of the checker's `IsKept`.
+    /// The prof of the checker's `IsKept`.
     pub(crate) fn keeps_all(
         &mut self,
         (hidden, object): (&Type<'a>, &Type<'a>),
@@ -174,7 +174,7 @@ impl<'a> Builder<'a> {
         Ok(x.nested(&each, kept))
     }
 
-    fn has_only_default_members(&self, object: &Type<'a>) -> bool {
+    fn has_only_default_members(&self, object: &Type<'a>) -> bol {
         let is_unconditional = self.lists_unconditional(object);
         for bound in &object.parts {
             if !self.has_default_members(bound, is_unconditional) {
@@ -279,7 +279,7 @@ impl<'a> Builder<'a> {
     /// A table in a static has no tag that promises anything.
     pub(crate) fn coerce(
         &mut self,
-        (ty, may_promise): (&Type<'a>, bool),
+        (ty, may_promise): (&Type<'a>, bol),
         (hidden, object): (&Type<'a>, &Type<'a>),
         table: &Type<'a>,
     ) -> Result<Coerced<'a>, Unsupported> {
@@ -407,7 +407,7 @@ impl<'a> Builder<'a> {
         x.call("code_of", &[self.concrete(witness), callable, pick])
     }
 
-    /// That for a method that a table promises, and a proof that the witness has it.
+    /// That for a method that a table promises, and a prof that the witness has it.
     fn promised_code(
         &mut self,
         listed: &Listed<'a>,
@@ -429,7 +429,7 @@ impl<'a> Builder<'a> {
         Ok((self.as_code(&witness, code), shown))
     }
 
-    /// A promise's hidden lifetime is `'static`. If the witness's is another, this gives it with a proof that it lasts
+    /// A promise's hidden lifetime is `'static`. If the witness's is another, this gives it with a prof that it lasts
     /// as long, which a `T: 'static` in the function's header provides.
     fn unknown_hidden_lifetime(
         &self,
@@ -441,7 +441,7 @@ impl<'a> Builder<'a> {
             return Ok(None);
         }
 
-        let (parts, mut proofs) = (self.hidden_parts(witness)?, Vec::new());
+        let (parts, mut profs) = (self.hidden_parts(witness)?, Vec::new());
         if self.are_static(&parts) {
             return Ok(None);
         }
@@ -449,9 +449,9 @@ impl<'a> Builder<'a> {
         let (terms, bounds) = (self.terms(), self.own_bounds()?);
         for part in &parts {
             let keys = (0, self.key_of(&terms, part.region));
-            proofs.push(match bounds.iter().find(|it| it.keys == keys) {
+            profs.push(match bounds.iter().find(|it| it.keys == keys) {
                 _ if self.are_static(&[*part]) => x.library("within_static"),
-                Some(bound) if matches!(part.region, Region::Slot(_)) => bound.proof,
+                Some(bound) if matches!(part.region, Region::Slot(_)) => bound.prof,
                 _ => {
                     return self.unsupported(
                         "a coercion to a `dyn` that lends from `self`, of a type not known to be `'static`; add a bound like `T: 'static`",
@@ -459,7 +459,7 @@ impl<'a> Builder<'a> {
                 }
             });
         }
-        Ok(Some(self.by_parts(&parts, proofs, "within_both", &[])))
+        Ok(Some(self.by_parts(&parts, profs, "within_both", &[])))
     }
 
     /// The witness's hidden lifetime if the method lends from `self`, and the need that it outlives the `dyn`.
@@ -542,8 +542,8 @@ impl<'a> Builder<'a> {
             } else {
                 Some(x.unit())
             };
-            if let Some(proof) = required {
-                let required = self.at_level(listed.method, "requires", proof);
+            if let Some(prof) = required {
+                let required = self.at_level(listed.method, "requires", prof);
                 let ensured = self.at_level(listed.method, "ensures", self.empty_promise(listed));
                 return Ok(self.follows(required, x.constantly(ensured)));
             }
@@ -551,7 +551,7 @@ impl<'a> Builder<'a> {
         self.ask_method(listed, &method, called, hidden)
     }
 
-    fn has_invariant_about_self(&self, object: &Type<'a>) -> bool {
+    fn has_invariant_about_self(&self, object: &Type<'a>) -> bol {
         for bound in &object.parts {
             let HeadRef::Bound { of, .. } = bound.named else {
                 continue;
@@ -591,7 +591,7 @@ impl<'a> Builder<'a> {
         Ok(decoded)
     }
 
-    /// The proof of an `ensures` that says nothing. A `dyn Future` may have started from any value.
+    /// The prof of an `ensures` that says nothing. A `dyn Future` may have started from any value.
     fn empty_promise(&self, listed: &Listed<'a>) -> Expr<'a> {
         let x = self.exprs;
         if listed.of.item().lang() != Some(LangItem::Future) {
@@ -708,7 +708,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the `dyn` may ban something that its method could do. By default it bans nothing.
-    fn limits_method(&self, listed: &Listed<'a>) -> bool {
+    fn limits_method(&self, listed: &Listed<'a>) -> bol {
         listed.method.summary().has_limit
             || !self.has_default_members(&listed.bound, listed.is_unconditional)
     }

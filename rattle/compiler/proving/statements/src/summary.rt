@@ -19,11 +19,11 @@ use types::FullName;
 /// What a function inherits from its crate, or a closure from its function.
 #[derive(Clone, Copy)]
 pub struct Marks {
-    pub is_total: bool,
+    pub is_total: bol,
     /// The same, for all but the functions whose bodies are written.
-    pub derives_are_total: bool,
-    pub never_panics: bool,
-    pub is_unconfined: bool,
+    pub derives_are_total: bol,
+    pub never_panics: bol,
+    pub is_unconfined: bol,
 }
 
 impl Marks {
@@ -38,7 +38,7 @@ impl Marks {
     /// Those that apply to an item. A method that an impl inherits promises no more than the default does,
     /// and one that calls through a `dyn` promises nothing. A macro writes a derived `Debug`, so its
     /// syntax lacks its type's `#[partial]`.
-    pub fn of(self, located: &Located<'_>, derived_debugs: &BTreeMap<ItemId, bool>) -> Marks {
+    pub fn of(self, located: &Located<'_>, derived_debugs: &BTreeMap<ItemId, bol>) -> Marks {
         let item = located.item;
         let (items, id) = (item.items().get(), item.id());
         let is_own = items.inherited_default(id).is_none() && items.forwarded_method(id).is_none();
@@ -79,38 +79,38 @@ impl Marks {
 #[derive(Clone, Drop)]
 pub struct Summary {
     /// Whether other crates can reach it.
-    pub is_exported: bool,
+    pub is_exported: bol,
     /// Whether it claims to end at any arguments.
-    pub may_be_total: bool,
+    pub may_be_total: bol,
     /// Whether it or its crate is marked `total`, which gives both guarantees their defaults.
-    pub is_marked_total: bool,
+    pub is_marked_total: bol,
     /// Whether either is marked `total` or `never_panics`, which gives `panics_only_if` its default.
-    pub never_panics: bool,
-    pub has_requires: bool,
-    pub has_ensures: bool,
+    pub never_panics: bol,
+    pub has_requires: bol,
+    pub has_ensures: bol,
     /// Whether it is an `async fn`, or a method of its future, and has a written `ensures` or `canceled`.
-    pub has_promise: bool,
-    pub has_canceled: bool,
+    pub has_promise: bol,
+    pub has_canceled: bol,
     /// Whether `total_if` or `panics_only_if` is written.
-    pub has_guarantees: bool,
+    pub has_guarantees: bol,
     /// Whether `f-defaults` exists.
-    pub keeps_defaults: bool,
-    pub has_starred: bool,
+    pub keeps_defaults: bol,
+    pub has_starred: bol,
     /// No statement depends on this.
-    pub has_starred_requires: bool,
+    pub has_starred_requires: bol,
     /// These three say whether `f-rows`, `f-locking` and `f-io-contract` exist.
-    pub has_rows: bool,
-    pub is_locking: bool,
-    pub has_io: bool,
+    pub has_rows: bol,
+    pub is_locking: bol,
+    pub has_io: bol,
     /// Whether its spec is `acquiring`, so that `f-debt` is of its result and not of its parameters.
-    pub acquires: bool,
+    pub acquires: bol,
     /// Whether `f-contract` is claimed as it stands. It isn't for a locking function, or for an unsafe
     /// one that has only rows.
-    pub is_plain: bool,
+    pub is_plain: bol,
     /// Whether it is marked `unconfined`, or its crate is and it has no clause about IO.
-    pub is_unconfined: bool,
+    pub is_unconfined: bol,
     /// Whether a triple of its spec, or of its trait's, gives `f-allows`. Otherwise only panics are limited.
-    pub has_limit: bool,
+    pub has_limit: bol,
     /// The fields of `f-requires` and `f-ensures`, if they are records. Each has a definition, like `f-ensures-sorted`.
     pub requires_fields: Vec<Name>,
     pub ensures_fields: Vec<Name>,
@@ -142,7 +142,7 @@ pub(crate) fn bounds_word(keyword: &str) -> &'static str {
 pub struct Wording {
     pub part: Name,
     pub text: Name,
-    /// Its parse, if it is one term. A proof reads this, so that no goal depends on spelling.
+    /// Its parse, if it is one term. A prof reads this, so that no goal depends on spelling.
     pub nodes: IdVec<(), antt::Node>,
 }
 
@@ -173,7 +173,7 @@ impl Wording {
 #[derive(Clone, Drop)]
 pub struct Ghost {
     pub name: Name,
-    pub has_default: bool,
+    pub has_default: bol,
 }
 
 impl Model for Summary {
@@ -213,7 +213,7 @@ impl Model for Summary {
 
 impl Summary {
     /// Whether a function has marks at most.
-    pub(crate) fn has_no_clause(&self) -> bool {
+    pub(crate) fn has_no_clause(&self) -> bol {
         self.wordings.is_empty()
             && self.written.is_empty()
             && self.ghosts.is_empty()
@@ -222,12 +222,12 @@ impl Summary {
     }
 
     /// Whether its spec is `acquiring` or `releasing`, which have no precondition.
-    pub fn has_guard(&self) -> bool {
+    pub fn has_guard(&self) -> bol {
         self.is_locking && !self.has_requires
     }
 
     /// Whether it has just one plain `ensures`, with no name.
-    pub fn has_lone_ensures(&self) -> bool {
+    pub fn has_lone_ensures(&self) -> bol {
         let has = |start: &str| {
             self.wordings
                 .iter()
@@ -237,7 +237,7 @@ impl Summary {
     }
 
     /// Whether it has a `total_if` beside `#[never_panics]`, so that the mark still says when it may panic.
-    pub fn says_only_when_it_ends(&self) -> bool {
+    pub fn says_only_when_it_ends(&self) -> bol {
         let mut has_total_if = false;
         for wording in &self.wordings {
             let part = wording.part.as_str();
@@ -255,7 +255,7 @@ impl Summary {
     }
 
     /// Whether it has a `panics_only_if` beside `#[total]`, so that the mark still says when it ends.
-    pub fn says_only_when_it_panics(&self) -> bool {
+    pub fn says_only_when_it_panics(&self) -> bol {
         let mut has_panics_only_if = false;
         for wording in &self.wordings {
             let part = wording.part.as_str();
@@ -271,26 +271,26 @@ impl Summary {
     }
 
     /// Whether its `total_if` or its `panics_only_if` names what a mark would say.
-    pub fn names_bounds(&self, keyword: &str) -> bool {
+    pub fn names_bounds(&self, keyword: &str) -> bol {
         self.written.contains(&Name::new(bounds_word(keyword)))
     }
 
     /// Whether a clause names the `is_total` of a pointer in its header.
-    pub fn names_a_pointers_flag(&self) -> bool {
+    pub fn names_a_pointers_flag(&self) -> bol {
         self.written.contains(&Name::new(POINTER_FLAG))
     }
 
-    pub fn releases(&self) -> bool {
+    pub fn releases(&self) -> bol {
         self.has_guard() && !self.acquires
     }
 
     /// Whether it is a `drop` that is `releasing`. It keeps its plain contract, which a bound needs.
-    pub fn is_releasing_drop(&self) -> bool {
+    pub fn is_releasing_drop(&self) -> bol {
         self.is_locking && self.is_plain
     }
 
     /// Whether its spec has `partial_triple` or `total_triple`.
-    pub fn binds_account(&self) -> bool {
+    pub fn binds_account(&self) -> bol {
         self.is_locking && self.has_requires
     }
 
@@ -326,25 +326,25 @@ impl Summary {
     }
 
     /// Whether a destructor may be able to call it.
-    pub(crate) fn has_total_calls(&self) -> bool {
+    pub(crate) fn has_total_calls(&self) -> bol {
         self.may_be_total || self.has_rows || self.is_locking
     }
 
     /// Whether its `total_if` says which thread locals have to be alive.
-    pub fn states_alive(&self) -> bool {
+    pub fn states_alive(&self) -> bol {
         self.ends_if("AreAlive")
     }
 
     /// Whether its `total_if` asks for a level at which destructors may take a lock.
-    pub fn locks_at_exit(&self) -> bool {
+    pub fn locks_at_exit(&self) -> bol {
         self.ends_if("MayLockAtExit")
     }
 
-    pub fn reads_alive(&self) -> bool {
+    pub fn reads_alive(&self) -> bol {
         self.states_alive() || self.locks_at_exit()
     }
 
-    pub(crate) fn ends_if(&self, word: &str) -> bool {
+    pub(crate) fn ends_if(&self, word: &str) -> bol {
         self.wordings.iter().any(|it| {
             it.part.as_str() == "total_if"
                 && syntax::antt_mentions(it.text.as_str().as_bytes(), word.as_bytes())
@@ -360,13 +360,13 @@ impl Summary {
     }
 }
 
-/// The flags are one value, so that a proof has few steps to follow.
+/// The flags are one value, so that a prof has few steps to follow.
 type Flags = (
     ((FourFlags, FourFlags), (FourFlags, FourFlags)),
-    ((bool, bool), bool),
+    ((bol, bol), bol),
 );
 
-type FourFlags = ((bool, bool), (bool, bool));
+type FourFlags = ((bol, bol), (bol, bol));
 
 impl Encode for Summary {
     ghost { from Rattle.encoding.specs.Format use ◌>>=◌ };
@@ -461,7 +461,7 @@ impl Encode for Ghost {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         Ok(Ghost {
             name: Name::decode(input)?,
-            has_default: bool::decode(input)?,
+            has_default: bol::decode(input)?,
         })
     }
 }

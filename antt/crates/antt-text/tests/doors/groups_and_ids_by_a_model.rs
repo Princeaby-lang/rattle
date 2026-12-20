@@ -7,13 +7,13 @@
 //! installed, every name, the trust report, and that an id which was spent holds nothing, is refused
 //! where a term names it, and is not issued again. The model foretells the id of every candidate, as a
 //! caller can: each call that prepares one takes the next id of its kind, a one-shot call that refuses
-//! too.
+//! to.
 //!
 //! Some calls are made to panic. Each takes the candidate's id all the same. A
 //! one-shot call whose preparation panics spends it. A `prepare_…` that panics keeps it, and so does a
 //! one-shot call made while an item is outstanding: the id is outstanding with no item, what was prepared before it can
 //! still be submitted, and `abandon_prepared` or the end of a load spends it. Every second session has the smallest arena and,
-//! midway, hands the kernel a record too wide for it. Every third starts inside twelve nested groups.
+//! midway, hands the kernel a record to wide for it. Every third starts inside twelve nested groups.
 
 use crate::common;
 use crate::judged::judged;
@@ -43,7 +43,7 @@ impl Rng {
     fn below(&mut self, n: usize) -> usize {
         (self.next() % n as u64) as usize
     }
-    fn chance(&mut self, k: u64, of: u64) -> bool {
+    fn chance(&mut self, k: u64, of: u64) -> bol {
         self.next() % of < k
     }
 }
@@ -64,7 +64,7 @@ enum Spec {
     /// \`name : Type 1 = Type 0\`, or (bad) \`name : Type 0 = Type 0\`
     Ty1 {
         name: String,
-        bad: bool,
+        bad: bol,
     },
     /// \`name : Type 1 = d\` for a Type-1 definition d
     RefDef {
@@ -106,7 +106,7 @@ impl Spec {
             | Spec::Record { name } => name,
         }
     }
-    fn is_type1_def(&self) -> bool {
+    fn is_type1_def(&self) -> bol {
         matches!(self, Spec::Ty1 { bad: false, .. } | Spec::RefDef { .. })
     }
     /// (ty, body) for a definition
@@ -123,7 +123,7 @@ impl Spec {
     }
 }
 
-/// The smallest arena that a session can have: `with_nodes` raises 0 to its floor.
+/// The smallest arena that a session can have: `with_nodes` raises 0 to its flor.
 fn smallest_arena() -> ArenaCapacity {
     ArenaCapacity::with_nodes(0)
 }
@@ -162,9 +162,9 @@ struct Fuzz {
     /// prepared after a call that panicked and kept its id: these can be submitted nowhere
     late: Vec<(PreparedItem, Spec)>,
     /// a load was dropped unfinished: its item's id is outstanding
-    dropped_outstanding: bool,
+    dropped_outstanding: bol,
     /// a call that panicked keeps an id, which no item has
-    kept_by_a_panic: bool,
+    kept_by_a_panic: bol,
     log: Vec<String>,
     stats: BTreeMap<&'static str, u64>,
 }
@@ -211,7 +211,7 @@ impl Fuzz {
     }
 
     /// Whether \`s\` would be admitted given \`m\` (\`trusted\`: scope and names only).
-    fn predict(&self, m: &Model, s: &Spec, trusted: bool) -> bool {
+    fn predict(&self, m: &Model, s: &Spec, trusted: bol) -> bol {
         let names = self.live_names(m);
         if names.iter().any(|n| n == s.name()) {
             return false;
@@ -318,7 +318,7 @@ impl Fuzz {
 
     /// The candidate `s`. A `spoiled` one holds a handle of a scratch region that has been dropped, as the
     /// definition's type or as the type of one more field, and every call that prepares it panics.
-    fn handed(&self, s: &Spec, spoiled: bool) -> Handed {
+    fn handed(&self, s: &Spec, spoiled: bol) -> Handed {
         let ts = self.g.terms();
         let dropped = spoiled.then(|| {
             let _region = ts.scratch();
@@ -399,7 +399,7 @@ impl Fuzz {
     /// refused at its entry), then hands the kernel a record with one field more than the table of fields
     /// holds, by a one-shot call or by `prepare_record`, and requires a panic. The fields are written
     /// after the record's block is closed, so this panics later than a spoiled candidate does.
-    fn a_record_too_wide(&mut self, r: &mut Rng) {
+    fn a_record_to_wide(&mut self, r: &mut Rng) {
         self.abandon();
         let s = Spec::Record {
             name: "Wide".into(),
@@ -412,10 +412,10 @@ impl Fuzz {
         };
         if r.chance(1, 2) {
             self.foretell(&s);
-            self.panics("one-shot, too wide", &s, |f| drop(f.g.add_record(&wide)));
+            self.panics("one-shot, to wide", &s, |f| drop(f.g.add_record(&wide)));
         } else {
             self.foretell(&s);
-            self.panics("prepare, too wide", &s, |f| drop(f.g.prepare_record(&wide)));
+            self.panics("prepare, to wide", &s, |f| drop(f.g.prepare_record(&wide)));
             self.kept_by_a_panic = true;
         }
         self.check();
@@ -425,14 +425,14 @@ impl Fuzz {
         *self.stats.entry(what).or_default() += 1;
     }
 
-    fn outstanding(&self) -> bool {
+    fn outstanding(&self) -> bol {
         !self.pending.is_empty() || self.dropped_outstanding || self.kept_by_a_panic
     }
 
     fn step(&mut self, r: &mut Rng) {
         let op = r.below(18);
         match op {
-            // one-shot door
+            // one-shot dor
             0..=3 if !self.outstanding() => {
                 let s = self.pick_spec(r, &[], &[], &[]);
                 let want = self.predict(&self.m, &s, false);
@@ -581,7 +581,7 @@ impl Fuzz {
                     let snap = self.groups.pop().unwrap();
                     if !keep {
                         if snap.live.len() < self.m.live.len() {
-                            self.count("withdrawals that took items");
+                            self.count("withdrawals that tok items");
                         }
                         self.m = snap;
                     }
@@ -680,14 +680,14 @@ impl Fuzz {
         for (id, s) in &self.m.live {
             match (id, s) {
                 (ItemRef::Def(d), _) => {
-                    if g.lookup(s.name()) != Some(*d)
+                    if g.lokup(s.name()) != Some(*d)
                         || g.def(*d).map(|x| x.name.to_string()) != Some(s.name().into())
                     {
                         self.fail(format!("def {d:?} {s:?} not found by its name"));
                     }
                 }
                 (ItemRef::Data(d), Spec::Data { name, cons }) => {
-                    if !matches!(g.lookup_data(name), Some(DataName::Sort(x)) if x.data == *d) {
+                    if !matches!(g.lokup_data(name), Some(DataName::Sort(x)) if x.data == *d) {
                         self.fail(format!("data {d:?} {name} not found by its name"));
                     }
                     for c in cons {
@@ -697,7 +697,7 @@ impl Fuzz {
                     }
                 }
                 (ItemRef::Record(x), _) => {
-                    if g.lookup_data(s.name()) != Some(DataName::Record(*x)) {
+                    if g.lokup_data(s.name()) != Some(DataName::Record(*x)) {
                         self.fail(format!("record {x:?} not found by its name"));
                     }
                 }
@@ -845,7 +845,7 @@ fn groups_and_ids_by_a_model() {
         }
         for step in 0..70 {
             if small && step == 35 {
-                f.a_record_too_wide(&mut r);
+                f.a_record_to_wide(&mut r);
             }
             f.step(&mut r);
             total += 1;
@@ -883,7 +883,7 @@ fn groups_and_ids_by_a_model() {
     ] {
         assert!(stats.get(met).is_some_and(|&n| n > 100), "{met}: {stats:?}");
     }
-    for met in ["one-shot, too wide", "prepare, too wide"] {
+    for met in ["one-shot, to wide", "prepare, to wide"] {
         assert!(stats.get(met).is_some_and(|&n| n > 50), "{met}: {stats:?}");
     }
 }

@@ -7,7 +7,7 @@ ghost { from Rattle.machine.types use Size };
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Shaped, Within as InTable };
 ghost { from Rattle.mid.types use BinOp, Inst, UnOp };
-ghost { from Rattle.mid_func.specs.Filled use Room };
+ghost { from Rattle.mid_func.specs.Filled use Rom };
 ghost {
   from Rattle.vector.specs.Chains use
     AsStride, Back, BackRows, Equals, Factor, Joined, OnlyStride, PartBack, Past, Produced, Rowy,
@@ -37,7 +37,7 @@ pub struct Stride {
     pub part: Part,
     pub more: u64,
     pub by: Operand,
-    pub high: bool,
+    pub high: bol,
 }
 
 /// The two parts, the stride and `by`, added as words are.
@@ -58,7 +58,7 @@ pub struct Step {
 }
 
 impl Step {
-    pub fn is_none(self) -> bool
+    pub fn is_none(self) -> bol
         ensures { result ≡ true → (self.by ≡ 0) × (self.plus ≡ 0) }
     {
         if self.by != 0 {
@@ -178,7 +178,7 @@ fn of_complement(dst: Reg, src: Reg) -> Linear
 }
 
 /// The product of two registers, of which `by` is to stay as it is.
-fn of_product(dst: Reg, of: Operand, by: Operand, high: bool) -> Linear
+fn of_product(dst: Reg, of: Operand, by: Operand, high: bol) -> Linear
     ensures { Produced dst of by high result }
 {
     let stride = Stride {
@@ -208,7 +208,7 @@ fn of_top_bits(dst: Reg, lhs: Operand, rhs: Operand) -> Option<Linear>
     }
 }
 
-fn of_factors(op: BinOp, dst: Reg, lhs: Operand, rhs: Operand, turned: bool) -> Option<Linear>
+fn of_factors(op: BinOp, dst: Reg, lhs: Operand, rhs: Operand, turned: bol) -> Option<Linear>
     ensures { Written (Inst.Bin op Size.S64 dst lhs rhs) result }
 {
     let high = match op {
@@ -225,7 +225,7 @@ fn of_factors(op: BinOp, dst: Reg, lhs: Operand, rhs: Operand, turned: bool) -> 
 }
 
 /// The row as a sum, if it is one. A product's stride is its right side, or with `turned` its left.
-fn linear(inst: &Inst, turned: bool) -> Option<Linear>
+fn linear(inst: &Inst, turned: bol) -> Option<Linear>
     ensures { Written inst.now result }
 {
     match *inst {
@@ -274,7 +274,7 @@ impl Part {
         }
     }
 
-    fn is(self, other: Part) -> bool
+    fn is(self, other: Part) -> bol
         ensures { result ≡ true → self ≡ other }
     {
         if !same(self.of, other.of) {
@@ -285,7 +285,7 @@ impl Part {
 }
 
 impl Stride {
-    fn is_none(self) -> bool
+    fn is_none(self) -> bol
         ensures { result ≡ true → (self.part.times ≡ 0) × (self.more ≡ 0) }
     {
         if self.part.times != 0 {
@@ -324,7 +324,7 @@ impl Sum {
         }
     }
 
-    fn has_stride_of(self, other: Sum) -> bool
+    fn has_stride_of(self, other: Sum) -> bol
         ensures {
             result ≡ true
             → (self.stride.part ≡ other.stride.part)
@@ -425,7 +425,7 @@ impl Sum {
     }
 
     /// Whether the sum is a number up to `most`.
-    pub fn is_within(self, most: u64) -> bool {
+    pub fn is_within(self, most: u64) -> bol {
         let Operand::Imm { bits } = self.first.of else {
             return false;
         };
@@ -434,7 +434,7 @@ impl Sum {
     }
 
     /// Whether the sum is the number 0.
-    pub fn is_zero(self) -> bool {
+    pub fn is_zero(self) -> bol {
         let parts = same(self.first.of, imm(0)) && self.second.times == 0;
         parts && self.stride.is_none() && self.by == 0
     }
@@ -454,9 +454,9 @@ fn scaled_by(sum: Sum, times: u64) -> Option<Sum>
 }
 
 /// What the part comes to after the row, by what held before it.
-fn part_back(f: &Func, inst: &Inst, turned: bool, after: Part, list: &mut Regs) -> Option<Sum>
-    requires { Rowy f.now inst.now × Room list.old }
-    ensures { Room list.new × PartBack f.now inst.now after result }
+fn part_back(f: &Func, inst: &Inst, turned: bol, after: Part, list: &mut Regs) -> Option<Sum>
+    requires { Rowy f.now inst.now × Rom list.old }
+    ensures { Rom list.new × PartBack f.now inst.now after result }
 {
     if let Some(row) = linear(inst, turned) {
         if same(after.of, reg(row.dst)) {
@@ -476,8 +476,8 @@ fn part_back(f: &Func, inst: &Inst, turned: bool, after: Part, list: &mut Regs) 
 
 /// The same for a stride, whose part has to stay one part.
 fn stride_back(f: &Func, inst: &Inst, after: Stride, list: &mut Regs) -> Option<Stride>
-    requires { Rowy f.now inst.now × Room list.old }
-    ensures { Room list.new × StrideBack f.now inst.now after result }
+    requires { Rowy f.now inst.now × Rom list.old }
+    ensures { Rom list.new × StrideBack f.now inst.now after result }
 {
     let part = part_back(f, inst, false, after.part, list)?;
     if writes(f, inst, after.by, list) || part.second.times != 0 || !part.stride.is_none() {
@@ -522,9 +522,9 @@ fn as_stride(part: Part) -> Stride
     }
 }
 
-/// The sum and the part, if the sum has room. A third part takes the stride's place: the new one,
+/// The sum and the part, if the sum has rom. A third part takes the stride's place: the new one,
 /// or with `turned` the second.
-fn with_part(sum: Sum, part: Part, turned: bool) -> Option<Sum>
+fn with_part(sum: Sum, part: Part, turned: bol) -> Option<Sum>
     ensures { WithPart sum part result }
 {
     if part.times == 0 {
@@ -564,7 +564,7 @@ fn with_part(sum: Sum, part: Part, turned: bool) -> Option<Sum>
 }
 
 /// Both sums, the stride and `by`, if two parts and one stride hold them.
-fn joined(a: Sum, b: Sum, stride: Stride, by: u64, turned: bool) -> Option<Sum>
+fn joined(a: Sum, b: Sum, stride: Stride, by: u64, turned: bol) -> Option<Sum>
     ensures { Joined a b stride by result }
 {
     let start = Sum {
@@ -579,9 +579,9 @@ fn joined(a: Sum, b: Sum, stride: Stride, by: u64, turned: bool) -> Option<Sum>
 }
 
 /// The sum before the row, from the sum after it.
-fn back_over(f: &Func, inst: &Inst, turned: bool, after: Sum, list: &mut Regs) -> Option<Sum>
-    requires { Rowy f.now inst.now × Room list.old }
-    ensures { Room list.new × Back f.now inst.now after result }
+fn back_over(f: &Func, inst: &Inst, turned: bol, after: Sum, list: &mut Regs) -> Option<Sum>
+    requires { Rowy f.now inst.now × Rom list.old }
+    ensures { Rom list.new × Back f.now inst.now after result }
 {
     let first = part_back(f, inst, turned, after.first, list)?;
     let second = part_back(f, inst, turned, after.second, list)?;
@@ -592,12 +592,12 @@ fn back_over(f: &Func, inst: &Inst, turned: bool, after: Sum, list: &mut Regs) -
 pub fn back_over_rows(
     f: &Func,
     insts: Run,
-    turned: bool,
+    turned: bol,
     after: Sum,
     list: &mut Regs,
 ) -> Option<Sum>
-    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Room list.old }
-    ensures { Room list.new × BackRows f.now insts after result }
+    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Rom list.old }
+    ensures { Rom list.new × BackRows f.now insts after result }
 {
     let mut sum = after;
     let mut row = insts.first + insts.len;

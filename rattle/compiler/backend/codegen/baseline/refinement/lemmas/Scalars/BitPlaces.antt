@@ -6,26 +6,26 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Counts use few_places
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Shifts use from_own_bits
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bits use bit_at, count_places, extracted, from_places
 from native.Bits use
     test_bit, test_bit-mod-two-pow, test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt,
     test_bit-zero, test_bit_def, two-pow-le-two-pow
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, pow-suc
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-pub from_places-lt : (count : ℕ) (is_set : ℕ → Bool) → from_places count is_set < 2 ^ count
+pub from_places-lt : (count : ℕ) (is_set : ℕ → Bol) → from_places count is_set < 2 ^ count
 from_places-lt zero _ = omega
 from_places-lt (suc count) is_set = grind_qf only (from_places-lt count is_set, pow-suc 2 count)
 
 top_place :
-    (b : Bool) (unit : ℕ) → (cond b unit 0 ≡ cond b 1 0 * unit) × (test_bit (cond b 1 0) 0 ≡ b)
+    (b : Bol) (unit : ℕ) → (cond b unit 0 ≡ cond b 1 0 * unit) × (test_bit (cond b 1 0) 0 ≡ b)
 top_place true _ = (omega, test_bit-zero 1)
 top_place false _ = (omega, test_bit-zero 0)
 
-pub bit_from_places : (count : ℕ) (is_set : ℕ → Bool) (place : ℕ)
+pub bit_from_places : (count : ℕ) (is_set : ℕ → Bol) (place : ℕ)
     → place < count
     → test_bit (from_places count is_set) place ≡ is_set place
 bit_from_places zero _ _ never = absurd (omega only never)
@@ -45,21 +45,21 @@ bit_from_places (suc count) is_set place is_inside =
           ∙ ap is_set (omega only (is_high, is_inside))
     ]
 
-pub low_places : (count n : ℕ) (is_set : ℕ → Bool)
+pub low_places : (count n : ℕ) (is_set : ℕ → Bol)
     → ((place : ℕ) → place < count → test_bit n place ≡ is_set place)
     → n % 2 ^ count ≡ from_places count is_set
 low_places count n is_set same = sym (
     from_own_bits count n is_set
       λ place is_inside. sym (same place is_inside) ∙ test_bit_def n place)
 
-pub is_from_places : (count n : ℕ) (is_set : ℕ → Bool)
+pub is_from_places : (count n : ℕ) (is_set : ℕ → Bol)
     → n < 2 ^ count
     → ((place : ℕ) → place < count → test_bit n place ≡ is_set place)
     → n ≡ from_places count is_set
 is_from_places count n is_set is_below same =
     sym (mod-eq_of_lt is_below) ∙ low_places count n is_set same
 
-pub fewer_places : (count total : ℕ) (narrow wide : ℕ → Bool)
+pub fewer_places : (count total : ℕ) (narrow wide : ℕ → Bol)
     → count ≤ total
     → ((place : ℕ) → place < count → wide place ≡ narrow place)
     → from_places total wide % 2 ^ count ≡ from_places count narrow
@@ -67,7 +67,7 @@ fewer_places count total narrow wide is_within same =
     low_places count (from_places total wide) narrow λ place is_inside.
       bit_from_places total wide place (omega only (is_inside, is_within)) ∙ same place is_inside
 
-pub same_count : (total : ℕ) (first second : ℕ → Bool)
+pub same_count : (total : ℕ) (first second : ℕ → Bol)
     → ((place : ℕ) → place < total → first place ≡ second place)
     → count_places total first ≡ count_places total second
 same_count zero _ _ _ = refl

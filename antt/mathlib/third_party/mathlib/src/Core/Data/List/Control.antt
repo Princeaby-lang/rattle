@@ -7,7 +7,7 @@
 --
 -- We rarely use `List.map_m` with something that is not a `Monad`.
 
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Control.Basic use Alternative, Alternative-failure, or_else_of_alternative
 from mathlib.Core.Core use ForIn', ForInStep, ForInStep-coded
 from mathlib.Core.Data.List.Basic use List-has_append, List-has_membership
@@ -16,7 +16,7 @@ from mathlib.Core.Prelude use
 use mathlib.Core.Prelude.Lean
 use mathlib.Core.Prelude.PUnit
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-mere, List, PUnit, U, false, in_ex, in_refl, obtain, out_eq, out_ex, refl,
+    Bol, Coded, El, El-mere, List, PUnit, U, false, in_ex, in_refl, obtain, out_eq, out_ex, refl,
     true, ∃ᵖ, ◌++◌, ◌∈ᵖ◌, ◌∈◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ⟨◌⟩
 from std.List use [], ◌∷◌
 
@@ -30,12 +30,12 @@ pub mod List where
 
 pub mod List where
   mod _ {ℓ κ} {m : U {ℓ} → Type κ} ⦃monadm : Monad m⦄ where
-    unfoldable pub map_m-loop {μ} :
+    unfoldable pub map_m-lop {μ} :
         {α : Type μ} {β : Type ℓ} ⦃cβ : Coded β⦄ (f : α → m ⟨ β ⟩) (x : List α) (y : List β)
         → m ⟨ List β ⟩
-    map_m-loop f [] bs = pure⟨ monadm.to_pure ⟩ (reverse bs)
-    map_m-loop {β} f (a ∷ as') bs =
-        ◌>>=⟨◌⟩◌ {β = List β} (f a) monadm.to_bind λ (x : β). map_m-loop f as' (x ∷ bs)
+    map_m-lop f [] bs = pure⟨ monadm.to_pure ⟩ (reverse bs)
+    map_m-lop {β} f (a ∷ as') bs =
+        ◌>>=⟨◌⟩◌ {β = List β} (f a) monadm.to_bind λ (x : β). map_m-lop f as' (x ∷ bs)
 
     -- Applies the monadic action `f` to every element in the list, left-to-right, and returns the
     -- list of results.
@@ -44,7 +44,7 @@ pub mod List where
     -- variant that discards the results.
     unfoldable pub map_m {μ} :
         {α : Type μ} {β : Type ℓ} ⦃cβ : Coded β⦄ (f : α → m ⟨ β ⟩) (as' : List α) → m ⟨ List β ⟩
-    map_m f as' = map_m-loop f as' []
+    map_m f as' = map_m-lop f as' []
 
     -- Applies the monadic action `f` to every element in the list, in order.
     --
@@ -95,28 +95,28 @@ pub mod List where
       let instance icβ = or_else_of_alternative m β in
       HOrElse-hor_else (f a) λ _. first_m {m = m} {β = β} f as'
 
-  mod _ {ℓ κ} {m : U {0} → Type ℓ} ⦃monadm : Monad m⦄ {α : Type κ} (p : α → m ⟨ Bool ⟩) where
+  mod _ {ℓ κ} {m : U {0} → Type ℓ} ⦃monadm : Monad m⦄ {α : Type κ} (p : α → m ⟨ Bol ⟩) where
     -- Returns true if the monadic predicate `p` returns `true` for any element of `l`.
     --
     -- Short-circuits upon encountering the first `true`. The elements in `l` are examined in order
     -- from left to right.
-    unfoldable pub any_m : (l : List α) → m ⟨ Bool ⟩
-    any_m [] = pure⟨◌⟩ {α = Bool} monadm.to_pure false
-    any_m (a ∷ as') = ◌>>=⟨◌⟩◌ {β = Bool} (p a) monadm.to_bind λ (x : Bool).
-        elim x as (λ _. m ⟨ Bool ⟩) [
+    unfoldable pub any_m : (l : List α) → m ⟨ Bol ⟩
+    any_m [] = pure⟨◌⟩ {α = Bol} monadm.to_pure false
+    any_m (a ∷ as') = ◌>>=⟨◌⟩◌ {β = Bol} (p a) monadm.to_bind λ (x : Bol).
+        elim x as (λ _. m ⟨ Bol ⟩) [
           | false ↦ any_m as'
-          | true ↦ pure⟨◌⟩ {α = Bool} monadm.to_pure true
+          | true ↦ pure⟨◌⟩ {α = Bol} monadm.to_pure true
         ]
 
     -- Returns true if the monadic predicate `p` returns `true` for every element of `l`.
     --
     -- Short-circuits upon encountering the first `false`. The elements in `l` are examined in order
     -- from left to right.
-    unfoldable pub all_m : (l : List α) → m ⟨ Bool ⟩
-    all_m [] = pure⟨◌⟩ {α = Bool} monadm.to_pure true
-    all_m (a ∷ as') = ◌>>=⟨◌⟩◌ {β = Bool} (p a) monadm.to_bind λ (x : Bool).
-        elim x as (λ _. m ⟨ Bool ⟩) [
-          | false ↦ pure⟨◌⟩ {α = Bool} monadm.to_pure false
+    unfoldable pub all_m : (l : List α) → m ⟨ Bol ⟩
+    all_m [] = pure⟨◌⟩ {α = Bol} monadm.to_pure true
+    all_m (a ∷ as') = ◌>>=⟨◌⟩◌ {β = Bol} (p a) monadm.to_bind λ (x : Bol).
+        elim x as (λ _. m ⟨ Bol ⟩) [
+          | false ↦ pure⟨◌⟩ {α = Bol} monadm.to_pure false
           | true ↦ all_m as'
         ]
 
@@ -132,22 +132,22 @@ pub mod List where
 
   mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {m : U {κ} → Type μ}
       ⦃monadm : Monad m⦄ (as' : List α) where
-    unfoldable pub for_in'-loop :
+    unfoldable pub for_in'-lop :
         (f : (a : α) → a ∈ as' → β → m ⟨ ForInStep β ⟩) (as'' : List α) (b : β)
         → El (∃ᵖ λ (bs : List α). bs ++ as'' ≡ᵖ as')
         → m ⟨ β ⟩
-    for_in'-loop f [] b' _ = pure⟨ monadm.to_pure ⟩ b'
-    for_in'-loop f (a ∷ as''') b' h' =
+    for_in'-lop f [] b' _ = pure⟨ monadm.to_pure ⟩ b'
+    for_in'-lop f (a ∷ as''') b' h' =
         ◌>>=⟨◌⟩◌ {β = β} (f a (for_in'-mem as' a as''' h') b') monadm.to_bind λ (x : ForInStep β).
           elim x as (λ _. m ⟨ β ⟩) [
             | ForInStep.done b ↦ pure⟨ monadm.to_pure ⟩ b
-            | ForInStep.yield b ↦ for_in'-loop f as''' b (
+            | ForInStep.yield b ↦ for_in'-lop f as''' b (
                 obtain (out_ex h')
                   λ bs h. in_ex (bs ++ a ∷ []) (for_in'-append-singleton as' a as''' bs h))
           ]
 
     unfoldable pub for_in' : (init : β) (f : (a : α) → a ∈ as' → β → m ⟨ ForInStep β ⟩) → m ⟨ β ⟩
-    for_in' init f = for_in'-loop f as' init (in_ex [] in_refl)
+    for_in' init f = for_in'-lop f as' init (in_ex [] in_refl)
 
   instance abbrev pub has_for_in' {ℓ κ μ} :
       {m : U {ℓ} → Type κ} {α : Type μ} ⦃cα : Coded α⦄ ⦃monadm : Monad m⦄

@@ -11,7 +11,7 @@ use base::ItemId;
 use codegen::{BuildError, Unit};
 use mir::Ty;
 use object::Symbol;
-use pool::Pool;
+use pol::Pol;
 
 const FUNCTIONS: [(&str, Ty); 7] = [
     ("called", FLOAT),
@@ -35,14 +35,14 @@ const USES: [Use; 5] = [
 
 const NEEDED: [&str; 6] = ["pointed", "ignored", "in_static", "method", "Impl", "Type"];
 
-pub fn check(pool: &Pool) {
+pub fn check(pol: &Pol) {
     let mut backend = O3(program_corpus::worker());
     for (name, level) in LEVELS {
-        show_symbols(name, level, &mut backend, pool);
+        show_symbols(name, level, &mut backend, pol);
         for needed in NEEDED {
-            show_without(name, needed, level, &mut backend, pool);
+            show_without(name, needed, level, &mut backend, pol);
         }
-        show_wide(name, level, &mut backend, pool);
+        show_wide(name, level, &mut backend, pol);
     }
 }
 
@@ -75,9 +75,9 @@ fn sample(unused: &str) -> Unit {
     program(&uses, &FUNCTIONS, declarations)
 }
 
-fn show_symbols(name: &str, level: Level, backend: &mut O3, pool: &Pool) {
+fn show_symbols(name: &str, level: Level, backend: &mut O3, pol: &Pol) {
     let whole = sample("");
-    let Ok(code) = pieces(&whole, &whole, level, backend, pool) else {
+    let Ok(code) = pieces(&whole, &whole, level, backend, pol) else {
         return;
     };
     for (function, _) in FUNCTIONS {
@@ -92,21 +92,21 @@ fn show_symbols(name: &str, level: Level, backend: &mut O3, pool: &Pool) {
         let recipe = defines(&code, Symbol::Recipe(id(item)));
         println!("{} {}: recipe {}", name, item, recipe);
     }
-    println!("{} sample: {}", name, outcome(finish(whole, code, pool)));
+    println!("{} sample: {}", name, outcome(finish(whole, code, pol)));
 }
 
 /// Builds with the extras of a program that doesn't need `needed`'s.
-fn show_without(name: &str, needed: &str, level: Level, backend: &mut O3, pool: &Pool) {
+fn show_without(name: &str, needed: &str, level: Level, backend: &mut O3, pol: &Pol) {
     let whole = sample("");
-    let Ok(code) = pieces(&whole, &sample(needed), level, backend, pool) else {
+    let Ok(code) = pieces(&whole, &sample(needed), level, backend, pol) else {
         return;
     };
-    let found = outcome(finish(whole, code, pool));
+    let found = outcome(finish(whole, code, pol));
     println!("{} without {}: {}", name, needed, found);
 }
 
 /// A parameter of 128 bits has a thunk like any other.
-fn show_wide(name: &str, level: Level, backend: &mut O3, pool: &Pool) {
+fn show_wide(name: &str, level: Level, backend: &mut O3, pol: &Pol) {
     let (call, functions) = (Call("wide", WIDE), [("wide", WIDE)]);
     let cases = [
         ("called", program(&[call], &functions, Vec::new())),
@@ -120,12 +120,12 @@ fn show_wide(name: &str, level: Level, backend: &mut O3, pool: &Pool) {
         ),
     ];
     for (case, whole) in cases {
-        let Ok(code) = pieces(&whole, &whole, level, backend, pool) else {
+        let Ok(code) = pieces(&whole, &whole, level, backend, pol) else {
             return;
         };
         let thunk = defines(&code, Symbol::Thunk(id("wide")));
         let descriptor = defines(&code, Symbol::Descriptors(id("wide")));
-        let found = outcome(finish(whole, code, pool));
+        let found = outcome(finish(whole, code, pol));
         println!(
             "{} wide {}: thunk {}, descriptor {}, {}",
             name, case, thunk, descriptor, found

@@ -26,7 +26,7 @@ fn steps_of_t(src: String, what: String) -> (u64, u64) {
         assert_eq!(
             d.status,
             Status::Admitted,
-            "{what}: `t` is a right proof. `grw` probably writes something out as a tree again. {:?}",
+            "{what}: `t` is a right prof. `grw` probably writes something out as a tree again. {:?}",
             d.errors.first().map(|e| e.message.finding())
         );
         (d.steps.elaboration, d.steps.kernel)
@@ -140,7 +140,7 @@ fn constructors_under_a_binder(n: usize) -> (u64, u64) {
     a_tree_of_constructors(n, ["Pr", "Pr", "Pr"], |tree| format!("ex ℕ (λ x. {tree})"))
 }
 
-/// The number in a cell after `n` statements is bounded, given a bound on what stood there at first. A state is a list of cells, and each
+/// The number in a cell after `n` statements is bounded, given a bound on what stod there at first. A state is a list of cells, and each
 /// statement names the state before it six times where it writes the next. What a statement adds is `added`, a number made of the state `u`, and
 /// `mono` is the congruence that goes past it.
 fn a_cell_after(n: usize, added: &str, mono: &str) -> (u64, u64) {
@@ -217,8 +217,8 @@ fn a_function_of_a_pair_is_added(n: usize) -> (u64, u64) {
 
 #[test]
 fn what_grw_builds_is_as_shared_as_what_it_walked() {
-    // Before: a tree 16 deep took 7,277,178 + 5,116,557 steps, twice for each level more, and one 24 deep was refused. Six statements took
-    // 8,035,405 + 5,321,044, sixfold for each one more, and seven were refused; with the pair, five took 4,486,392 + 2,792,334, and six were refused. Under a binder the
+    // Before: a tree 16 deep tok 7,277,178 + 5,116,557 steps, twice for each level more, and one 24 deep was refused. Six statements tok
+    // 8,035,405 + 5,321,044, sixfold for each one more, and seven were refused; with the pair, five tok 4,486,392 + 2,792,334, and six were refused. Under a binder the
     // tree was refused from 16 deep on. Both trees of constructors were refused at 24 deep; under a binder, from 18 on.
     // measured: 315,206 + 48,405; 354,375 + 50,637; 203,278 + 50,169; 232,313 + 58,933; the constructors: 563,951 + 85,304; 451,633 + 66,109
     type Family = fn(usize) -> (u64, u64);

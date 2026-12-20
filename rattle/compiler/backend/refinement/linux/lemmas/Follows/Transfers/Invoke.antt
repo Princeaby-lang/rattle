@@ -17,7 +17,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Effects use
     does_suit, has_places, if_fills, removed_at, returns_replaced, verbs_for, verbs_of
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
     AreWithin, HasForms, WereRead, as_input, as_narrow, as_output, as_path, as_polled, as_updated,
-    as_wide, contents_of, gathered, has_room, is_known, is_polled, kind_for, names_fit,
+    as_wide, contents_of, gathered, has_rom, is_known, is_polled, kind_for, names_fit,
     next_operand, no_operands, none_is_null, paired_from, sizes_for, sizes_in, split_within
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use pinned_is_low, raises_harmlessly
@@ -35,7 +35,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use is_allowed, length_of_bytes_in, truncated
 from Rattle.linux.specs.Lemmas.Operands use
     Operand, a_path, arguments_of, filling, is_lendable, kind_in, narrow, operands_from, resolved,
-    rooms_of, sending, sent_by, span, transfer_with, updating, wide
+    roms_of, sending, sent_by, span, transfer_with, updating, wide
 from Rattle.linux.specs.Observe use
     arguments_in, as_number, is_ordinary_arg, numbers, received_in, request_named,
     request_with_list, sent_in, sizes_stack, takes_list
@@ -44,8 +44,8 @@ use RattleCallTable.Linux.External.Signature as Listed
 from RattleDenotation.Platform use Exchange, SystemCall, SystemRequest
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use all, any, is_some
-from RattleLemmas.Proofs.Tests use and_of_both
-from RattleLinux.Proofs use Row, call_of, kinds_of, room_in
+from RattleLemmas.Profs.Tests use and_of_both
+from RattleLinux.Profs use Row, call_of, kinds_of, rom_in
 from RattleLinux.SystemCalls use call_name, kinds_named, linux_calls
 from RattleLinux.Translation use
     Kind, allows_counts, allows_success, has_forms, is_unbounded, limit_of, may_be_null, size_of
@@ -55,7 +55,7 @@ from RattleThreads.Buffers use Holds
 from RattleThreads.Kernel use Transfer, bytes_in, request_for, sent_from, transfers
 from RattleThreads.Machine use entered
 from X86.Base.Bits use Byte, toNat
-from X86.Proofs.Basics use by_option
+from X86.Profs.Basics use by_option
 use X86.Std.List
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
@@ -70,11 +70,11 @@ from X86User.Linux.Monad use isErrno, mapM, unpinReads
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 use native.List as Lists
 from native.List use get_or, length
 from native.Nat use mul-le-mul_left, mul-le-mul_right
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], drop, map, take, ◌++◌, ◌∷◌
 use std.Option
 from std.Option use Option, none, some
@@ -96,18 +96,18 @@ counted_inputs (_ ∷ rest) = counted_inputs rest
 abbrev pub first_inputs : List (Operand U64) → List ℕ
 first_inputs operands = map (λ _. first_size (sent_by toNat operands)) (counted_inputs operands)
 
-abbrev pub is_bounded : Listed.Result → (limits : List ℕ) → Bool
+abbrev pub is_bounded : Listed.Result → (limits : List ℕ) → Bol
 is_bounded kind limits = is_some (limit_of kind) || not (List.isEmpty limits)
 
-abbrev pub is_string : Kind → Bool
+abbrev pub is_string : Kind → Bol
 is_string Kind.path = true
 is_string _ = false
 
-abbrev pub is_a_path : Operand U64 → Bool
+abbrev pub is_a_path : Operand U64 → Bol
 is_a_path (a_path _ _) = true
 is_a_path _ = false
 
-abbrev pub is_polling : Operand U64 → Bool
+abbrev pub is_polling : Operand U64 → Bol
 is_polling (updating _ _ form _) = is_polled form
 is_polling _ = false
 
@@ -116,11 +116,11 @@ received_by old operands =
     cond (any is_polling (take 1 operands)) (answering (get_or (contents_of old operands) 0 []))
       λ outputs. outputs
 
-abbrev first_flag : List Bool → Bool
+abbrev first_flag : List Bol → Bol
 first_flag flags = get_or flags 0 false
 
 shows_input :
-    (bytes : List Byte) (args : List Arg) (param : Kind) (params : List Kind) (is_path : Bool)
+    (bytes : List Byte) (args : List Arg) (param : Kind) (params : List Kind) (is_path : Bol)
     → is_string param ≡ is_path
     → sent_in (Arg.input bytes ∷ args) (param ∷ params)
       ≡ cond is_path (numbers bytes ++ [ 0 ]) (numbers bytes) ∷ sent_in args params
@@ -191,7 +191,7 @@ mod _ {old : ℕ → ℕ} where
   has_targets : {operands : List (Operand U64)} {args : List Marshalled}
       → WereRead old operands args
       → any is_polling operands ≡ false
-      → HasTargets args (rooms_of toNat operands)
+      → HasTargets args (roms_of toNat operands)
   has_targets no_operands _ = (tt, refl)
   has_targets (next_operand (as_output _ _ _ _ rules) rest) plain =
       let later = has_targets rest plain in ((rules, later.0), rw later.1)
@@ -200,7 +200,7 @@ mod _ {old : ℕ → ℕ} where
   has_targets (next_operand (as_polled _ _ _ _ _) _) never = absurd (false≢true (sym never))
   has_targets (next_operand _ rest) plain = has_targets rest plain
 
-  has_limits : {operands : List (Operand U64)} {args : List Marshalled} (test : ℕ → Bool)
+  has_limits : {operands : List (Operand U64)} {args : List Marshalled} (test : ℕ → Bol)
       → WereRead old operands args
       → List.all (limits_in args) test ≡ true
       → List.all (limits_of operands) test ≡ true
@@ -213,33 +213,33 @@ mod _ {old : ℕ → ℕ} where
       grind_qf only (holds, has_limits test rest)
   has_limits test (next_operand _ rest) holds = grind_qf only (holds, has_limits test rest)
 
-rooms_have_bytes : (operands : List (Operand U64))
+roms_have_bytes : (operands : List (Operand U64))
     → all (is_lendable toNat) operands ≡ true
-    → all may_be_filled (rooms_of toNat operands) ≡ true
-rooms_have_bytes [] _ = refl
-rooms_have_bytes (wide _ ∷ rest) holds = rooms_have_bytes rest holds
-rooms_have_bytes (_ ∷ rest) holds = grind_qf only (holds, rooms_have_bytes rest)
+    → all may_be_filled (roms_of toNat operands) ≡ true
+roms_have_bytes [] _ = refl
+roms_have_bytes (wide _ ∷ rest) holds = roms_have_bytes rest holds
+roms_have_bytes (_ ∷ rest) holds = grind_qf only (holds, roms_have_bytes rest)
 
 mod _ (filled : List Range) (old : ℕ → ℕ) (is_low : AreLow filled) where
-  abbrev AreRooms : List (Operand U64) → Type 0
-  AreRooms operands =
-      AreWithin (map (span toNat) (rooms_of toNat operands)) filled
+  abbrev AreRoms : List (Operand U64) → Type 0
+  AreRoms operands =
+      AreWithin (map (span toNat) (roms_of toNat operands)) filled
       × (all (is_lendable toNat) operands ≡ true)
 
   abbrev Targets : (List (List ℕ) → List (List ℕ)) → List (Operand U64) → List Marshalled → Type 0
   Targets shown operands args =
-      StandFor filled (λ now. Holds now (part_of filled old)) shown (rooms_of toNat operands)
+      StandFor filled (λ now. Holds now (part_of filled old)) shown (roms_of toNat operands)
         (targets_in args)
 
   mod _ {operands : List (Operand U64)} {args : List Marshalled}
       (were_read : WereRead old operands args) (plain : any is_polling operands ≡ false)
-      (are_rooms : AreRooms operands) where
-    are_plain : ArePlain filled (rooms_of toNat operands) (targets_in args)
+      (are_roms : AreRoms operands) where
+    are_plain : ArePlain filled (roms_of toNat operands) (targets_in args)
     are_plain =
         let targets = has_targets were_read plain in
-        subst (ArePlain filled (rooms_of toNat operands)) (sym targets.1) (
-          plain_targets filled _ targets.0 is_low are_rooms.0
-            (rooms_have_bytes operands are_rooms.1))
+        subst (ArePlain filled (roms_of toNat operands)) (sym targets.1) (
+          plain_targets filled _ targets.0 is_low are_roms.0
+            (roms_have_bytes operands are_roms.1))
 
     as_they_are : Targets (λ outputs. outputs) operands args
     as_they_are = record {
@@ -256,21 +256,21 @@ mod _ (filled : List Range) (old : ℕ → ℕ) (is_low : AreLow filled) where
   all_targets : {operands : List (Operand U64)} {args : List Marshalled}
       → WereRead old operands args
       → any is_polling (drop 1 operands) ≡ false
-      → AreRooms operands
+      → AreRoms operands
       → Targets (received_by old operands) operands args
   all_targets (next_operand {rest = later} (as_polled start _ count bytes same) rest) plain
-        are_rooms =
+        are_roms =
       let parts =
-        split_within (range (toNat start) (count * 8)) (map (span toNat) (rooms_of toNat later))
-          filled are_rooms.0 in
-      with_entries start count filled is_low parts.0 old bytes (grind_qf only are_rooms.1) same
-        (are_plain rest plain (parts.1, grind_qf only are_rooms.1))
+        split_within (range (toNat start) (count * 8)) (map (span toNat) (roms_of toNat later))
+          filled are_roms.0 in
+      with_entries start count filled is_low parts.0 old bytes (grind_qf only are_roms.1) same
+        (are_plain rest plain (parts.1, grind_qf only are_roms.1))
   all_targets (next_operand (as_updated start size form bytes rules limit is_plain same) rest) plain
-        are_rooms =
+        are_roms =
       rw is_plain (
         as_they_are (next_operand (as_updated start size form bytes rules limit is_plain same) rest)
-          (grind_qf only (is_plain, plain)) are_rooms)
-  all_targets were_read plain are_rooms = as_they_are were_read plain are_rooms
+          (grind_qf only (is_plain, plain)) are_roms)
+  all_targets were_read plain are_roms = as_they_are were_read plain are_roms
 
 first_is_small :
     (part : Range) (rest : List Range) → AreLow (part ∷ rest) → part.size < 2 ^ 63 × AreLow rest
@@ -285,7 +285,7 @@ few_items count (suc size) _ = omega only (mul-le-mul_left {m = 1} {n = suc size
 limits_are_small : (result : ℕ) (operands : List (Operand U64))
     → all (is_lendable toNat) operands ≡ true
     → AreLow (sent_by toNat operands)
-    → AreLow (map (span toNat) (rooms_of toNat operands))
+    → AreLow (map (span toNat) (roms_of toNat operands))
     → List.all (limits_of operands) (λ most. leb result most) ≡ true
     → List.isEmpty (limits_of operands) ≡ false
     → result < 2 ^ 63
@@ -300,7 +300,7 @@ limits_are_small _ (sending start (Listed.Extent.items _ size) true count ∷ re
 limits_are_small _ (filling start (Listed.Extent.items _ size) true count ∷ rest) have_bytes _
       filled holds _ =
     grind_qf only (holds, have_bytes, few_items count size,
-      (first_is_small (range (toNat start) (count * size)) (map (span toNat) (rooms_of toNat rest))
+      (first_is_small (range (toNat start) (count * size)) (map (span toNat) (roms_of toNat rest))
         filled).0)
 limits_are_small result (sending start extent _ count ∷ rest) have_bytes sent filled holds has_one =
     limits_are_small result rest (grind_qf only have_bytes)
@@ -309,14 +309,14 @@ limits_are_small result (sending start extent _ count ∷ rest) have_bytes sent 
 limits_are_small result (filling start extent _ count ∷ rest) have_bytes sent filled holds has_one =
     limits_are_small result rest (grind_qf only have_bytes) sent
       (first_is_small (range (toNat start) (size_of extent count))
-        (map (span toNat) (rooms_of toNat rest)) filled).1
+        (map (span toNat) (roms_of toNat rest)) filled).1
       holds has_one
 limits_are_small result (updating start extent _ count ∷ rest) have_bytes sent filled holds
       has_one =
     let own = range (toNat start) (size_of extent count) in
     limits_are_small result rest (grind_qf only have_bytes)
       (first_is_small own (sent_by toNat rest) sent).1
-      (first_is_small own (map (span toNat) (rooms_of toNat rest)) filled).1 holds has_one
+      (first_is_small own (map (span toNat) (roms_of toNat rest)) filled).1 holds has_one
 limits_are_small result (_ ∷ rest) have_bytes sent filled holds has_one =
     limits_are_small result rest have_bytes sent filled holds has_one
 
@@ -334,7 +334,7 @@ all_fit size most (_ ∷ rest) same = grind_qf only (same, all_fit size most res
 
 counts_are_allowed : (call : Exchange) (result : ℕ) (operands : List (Operand U64))
     → (all (λ it. leb it (length (get_or call.request.sent 0 []))) (counted_inputs operands) ≡ true)
-      × (are_filled result (rooms_of toNat operands) call.received ≡ true)
+      × (are_filled result (roms_of toNat operands) call.received ≡ true)
       × (List.all (limits_of operands) (λ most. leb result most) ≡ true)
     → allows_counts call result (map kind_in operands) ≡ true
 counts_are_allowed _ _ [] _ = refl
@@ -348,7 +348,7 @@ counts_are_allowed call result (_ ∷ rest) holds = grind_qf only (holds,
     counts_are_allowed call result rest,
     counts_are_allowed (record call { received = drop 1 call.received }) result rest)
 
-abbrev pub is_above : (most : ℕ) (limit : Option ℕ) → Bool
+abbrev pub is_above : (most : ℕ) (limit : Option ℕ) → Bol
 is_above most (some limit) = ltb most limit && leb limit (2 ^ 63)
 is_above _ none = true
 
@@ -361,14 +361,14 @@ success_is_allowed kind _ _ _ few above is_small =
     by_option (limit_of kind) (λ free. rw free (λ bounded. grind_qf only (bounded, is_small), refl))
       λ _ limited. rw limited (grind_qf only (few, rw limited at above))
 
-abbrev pub tests_by : List Kind → (List (List ℕ) → Bool) × (Exchange → ℕ → Bool)
+abbrev pub tests_by : List Kind → (List (List ℕ) → Bol) × (Exchange → ℕ → Bol)
 tests_by kinds = (has_forms kinds, λ call count. allows_counts call count kinds)
 
 abbrev pub bare_request : Row → List (Operand U64) → SystemRequest
 bare_request row operands = request_for (transfer_with toNat row.name operands) []
 
 abbrev loading_as : SystemCall → Row → SystemCall
-loading_as call row = record (call_of row) { header = call.header; footprint = call.footprint }
+loading_as call row = record (call_of row) { header = call.header; fotprint = call.fotprint }
 
 -- What has to be checked of each row. All of it holds by computation.
 pub record IsRow (row : Row) (found : Signature) (word : ℕ → U64) (given : List U64) (old : ℕ → ℕ)
@@ -382,16 +382,16 @@ pub record IsRow (row : Row) (found : Signature) (word : ℕ → U64) (given : L
   pub has_operands :
       operands ≡ map
         (resolved toNat)
-        (operands_from toNat word old (argNat given) 0 (map (kind_for (room_in row)) found.params))
+        (operands_from toNat word old (argNat given) 0 (map (kind_for (rom_in row)) found.params))
   pub are_known : all is_known found.params ≡ true
-  pub have_room : all (has_room given) found.params ≡ true
+  pub have_rom : all (has_rom given) found.params ≡ true
   pub has_no_list : takes_list row.name ≡ false
   pub in_model : kinds_named row.name ≡ kinds_of row
   pub are_shown : shown_by operands (kinds_of row) ≡ arguments_of toNat operands
   pub same_paths : map is_string (kinds_of row) ≡ map is_a_path operands
   pub is_paired : List.zip found.params given ≡ paired_from word 0 found.params
   pub finds_sizes :
-      Lists.take (length (sizes_for given found.params)) (sizes_in (room_in row) operands)
+      Lists.take (length (sizes_for given found.params)) (sizes_in (rom_in row) operands)
       ≡ sizes_for given found.params
   pub polls_first : any is_polling (drop 1 operands) ≡ false
   pub is_received : received_by old operands ≡ received_in (kinds_of row) (contents_of old operands)
@@ -450,10 +450,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) {row 
   abbrev asker_with : List Buffer → Caller
   asker_with pins = record (caller_with pins) { duty = unchecked }
 
-  abbrev may_return : U64 → Bool
+  abbrev may_return : U64 → Bol
   may_return result = Result-allows given result found.result
 
-  abbrev fits : (refusals : List ℕ) → List Marshalled → U64 → Bool
+  abbrev fits : (refusals : List ℕ) → List Marshalled → U64 → Bol
   fits refusals args result =
       Signature-admits found given args may_return result
       || (Result-refusable found.result && isRefusal refusals result)
@@ -514,7 +514,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) {row 
       let by_name : request_named row.name (sent_args args)
           ≡ request_for wanted (sent_from old wanted) =
         λ i. record { name = row.name; arguments = arguments i; sent = sent i } in
-      let named = λ (has_list : Bool) (name : String).
+      let named = λ (has_list : Bol) (name : String).
         cond has_list (request_with_list name (sent_args args))
           (request_named name (sent_args args)) in
       let is_name = ap (λ found. Option.get_or found "") has_name in
@@ -559,8 +559,8 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) {row 
                                     ∙ first_length old (sent_by toNat operands)),
                             enough.is_enough succeeds, within))),
               enough.fits);
-        on_reply = λ otherwise mood is_drained before reply known is_usual holds is_silent.
-            stores_all setup (asker_with pins) args reply otherwise mood is_drained before _
+        on_reply = λ otherwise mod is_drained before reply known is_usual holds is_silent.
+            stores_all setup (asker_with pins) args reply otherwise mod is_drained before _
               is_usual is_silent inside ((fills reply holds).is_stored before known);
         on_kill = λ is_drained. is_killed setup (asker_with pins) filled_low args is_drained inside;
       }
@@ -580,12 +580,12 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) {row 
       let is_low = pinned_is_low sees refl in
       wp_bind _ _ (
         wp_same _ (ap (mapM (marshalArg given)) it.is_paired) (
-          reads_operands setup (caller_with []) old word given (room_in row) 0 found.params earlier
-            it.are_known it.have_room
-            (subst (AreSizes setup (caller_with []) old (room_in row)) it.finds_sizes (
-              first_sizes setup (caller_with []) old (room_in row)
-                (length (sizes_for given found.params)) (sizes_in (room_in row) operands)
-                (has_sizes setup (caller_with []) old (room_in row) operands is_within are_valid)))
+          reads_operands setup (caller_with []) old word given (rom_in row) 0 found.params earlier
+            it.are_known it.have_rom
+            (subst (AreSizes setup (caller_with []) old (rom_in row)) it.finds_sizes (
+              first_sizes setup (caller_with []) old (rom_in row)
+                (length (sizes_for given found.params)) (sizes_in (rom_in row) operands)
+                (has_sizes setup (caller_with []) old (rom_in row) operands is_within are_valid)))
             names
             (subst (AreReady setup (caller_with []) old _) it.has_operands (record {
               not_null =

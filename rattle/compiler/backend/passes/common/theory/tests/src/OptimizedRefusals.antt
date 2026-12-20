@@ -20,14 +20,14 @@ from RattleMachineTests.Run use by_running, ending_from, first_memory, placement
 from RattleMachineTests.Script use ForeignScripts, fault_script, no_scripts
 from RattleMirOptimizer.Inlined use with_functions
 from RattleMirOptimizer.Optimized use AreDerived, OptimizingComposes
-from RattleMirOptimizer.Proofs.BlockIds.Linux use linux_ignores_ids
-from RattleMirOptimizer.Proofs.Programs.Theorem use source_of
+from RattleMirOptimizer.Profs.BlockIds.Linux use linux_ignores_ids
+from RattleMirOptimizer.Profs.Programs.Theorem use source_of
 from RattleMirOptimizerTests.Chain use is_optimized, optimized, original
 from RattleMirOptimizerTests.Examples use
     byte_type, function_of, just_seven, small_source, with_helper
 use RattleMirOptimizerTests.Promoting
 from RattleMirOptimizerTests.Refusals use
-    alone, by_its_script, by_main, calling_main, entered, looping, panicking, reserving_frame,
+    alone, by_its_script, by_main, calling_main, entered, loping, panicking, reserving_frame,
     spinning, spins, target_panics, target_spins, usual
 from RattleMirOptimizerTests.Returning use
     ReturnsSeven, never_panics, never_spins, nothing_hangs, on_linux, seven_is_safe, showing,
@@ -35,10 +35,10 @@ from RattleMirOptimizerTests.Returning use
 from RattleMirOptimizerTests.Settling use
     IsSeven, Settles, byte, exits_no_other_way, settled_is_safe, settles_by_script
 from RattleMirOptimizerTests.Storing use in_storage, storing, storing_settles
-from RattleTrees.Node use choose, fin, ret
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from std.Bool use false≢true, true
+from RattleTrees.Node use chose, fin, ret
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from std.Bol use false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use ∥∥₁_elim
@@ -108,7 +108,7 @@ may_exit code status is = ∣ record {
     step_at (suc (suc zero)) = by_main code (
         moves (
           subst (λ m. ThreadStep (on_linux code) (at_node (ret result) [ pure ]) (at_node m []))
-            (root-node (ret result)) (returns result pure [])))
+            (rot-node (ret result)) (returns result pure [])))
     step_at (suc (suc (suc zero))) =
         by_main code (halts (at_node (ret result) []) (returned result) refl)
     step_at _ = pauses _
@@ -190,8 +190,8 @@ wrong_instance = [ (0, calls_id 3), (1, giving 7), (2, giving 8), (3, giving 8) 
 abbrev no_instance : Code
 no_instance = [ (0, calls_id 3), (1, giving 7), (2, giving 8) ]
 
-abbrev past_the_loop : Code
-past_the_loop = with_helper byte_type (function_of [] [] just_seven)
+abbrev past_the_lop : Code
+past_the_lop = with_helper byte_type (function_of [] [] just_seven)
 
 abbrev only_the_load : Code
 only_the_load =
@@ -203,12 +203,12 @@ only_the_store =
     Promoting.rewritten
       (assign 2 (operand (number 7)) ⨾ assign 0 (load (deref (copy 1) byte_type)) ⨾ skip)
 
-looping_settles : Settles (on_linux looping) (λ _. ⊥) 3 (new_thread (main_call 0)) untouched
-looping_settles =
-    let Spinning = λ (n : ℕ) (at : RattleMirOptimizer.Proofs.Refinement.Relation.Root Value).
-      Settles (on_linux looping) (λ _. ⊥) n (at_node at [ pure ]) untouched in
-    let round : root spinning ≡ choose (fin 0) λ _. spinning = ap root spins.out ∙ root-node _ in
-    subst (Spinning 2) (sym (root-node _)) (subst (Spinning 1) (sym round) λ _. round)
+loping_settles : Settles (on_linux loping) (λ _. ⊥) 3 (new_thread (main_call 0)) untouched
+loping_settles =
+    let Spinning = λ (n : ℕ) (at : RattleMirOptimizer.Profs.Refinement.Relation.Rot Value).
+      Settles (on_linux loping) (λ _. ⊥) n (at_node at [ pure ]) untouched in
+    let round : rot spinning ≡ chose (fin 0) λ _. spinning = ap rot spins.out ∙ rot-node _ in
+    subst (Spinning 2) (sym (rot-node _)) (subst (Spinning 1) (sym round) λ _. round)
 
 mod _ (composes : OptimizingComposes) (old new : Code) (safe : IsSafe (usual old)) where
   abbrev kept :
@@ -231,9 +231,9 @@ mod _ (composes : OptimizingComposes) (old new : Code) (safe : IsSafe (usual old
   adds_a_fault may it = is_unsafe new may (kept it).0
 
 mod _ (composes : OptimizingComposes) where
-  pub adds_no_loop : ¬ (IsAllowed small_source looping)
-  adds_no_loop =
-      shows_more composes small_source looping (returns_safely small_source refl) Status.running
+  pub adds_no_lop : ¬ (IsAllowed small_source loping)
+  adds_no_lop =
+      shows_more composes small_source loping (returns_safely small_source refl) Status.running
         (never_spins small_source (usual small_source).config refl) target_spins
 
   pub adds_no_panic : ¬ (IsAllowed small_source panicking)
@@ -241,19 +241,19 @@ mod _ (composes : OptimizingComposes) where
       shows_more composes small_source panicking (returns_safely small_source refl) Status.panicked
         (never_panics small_source (usual small_source).config refl) target_panics
 
-  pub deletes_no_loop : ¬ (IsAllowed looping past_the_loop)
-  deletes_no_loop =
+  pub deletes_no_lop : ¬ (IsAllowed loping past_the_lop)
+  deletes_no_lop =
       let starts =
         λ (state : State)
-            (it : RattleMachine.Machine.Starts (on_linux looping) (main_call 0) state).
+            (it : RattleMachine.Machine.Starts (on_linux loping) (main_call 0) state).
           some-injective _ state it.1 in
-      shows_more composes looping past_the_loop
-        (settled_is_safe (on_linux looping) (λ _. ⊥) (usual looping).config starts 3
-          looping_settles)
+      shows_more composes loping past_the_lop
+        (settled_is_safe (on_linux loping) (λ _. ⊥) (usual loping).config starts 3
+          loping_settles)
         (Status.exited 7)
-        (exits_no_other_way (on_linux looping) (λ _. ⊥) (usual looping).config starts 3
-          looping_settles 7 λ it. it)
-        (may_exit past_the_loop 7 (by_its_script past_the_loop))
+        (exits_no_other_way (on_linux loping) (λ _. ⊥) (usual loping).config starts 3
+          loping_settles 7 λ it. it)
+        (may_exit past_the_lop 7 (by_its_script past_the_lop))
 
   pub swaps_no_arguments : ¬ (IsAllowed (calls_first 7 8) (calls_first 8 7))
   swaps_no_arguments =

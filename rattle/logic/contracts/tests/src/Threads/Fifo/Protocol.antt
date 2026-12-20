@@ -33,23 +33,23 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger {𝓁} use make_promise, promise_unheard, withdraw_promise
 from RattleSep.Script {𝓁} use in_left, refute, ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use heard
 from RattleTriples.Obligations use Futex, News, Obligation, Tells, is_kept
-from RattleTriples.State.Book use obligation
+from RattleTriples.State.Bok use obligation
 from RattleTriples.State.Ledger {𝓁} use ledger, promise
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.Rules.Words {𝓁} use Handles, step_world
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -65,7 +65,7 @@ queue_length two_in_line = 2
 abbrev pub u32_of : ℕ → Value
 u32_of n = int u32 (pos n)
 
-abbrev pub word_of : (turn : Bool) → Queue → Value
+abbrev pub word_of : (turn : Bol) → Queue → Value
 word_of turn q = u32_of (cond turn 2147483648 0 + queue_length q)
 
 abbrev pub plus : ℕ → Value → Value
@@ -76,7 +76,7 @@ pub record Lock : Type 0 where
   pub level : ℕ
   -- Ghost names. Each of the two users has half of the first.
   pub seats : ℕ
-  pub slot : (turn : Bool) → ℕ
+  pub slot : (turn : Bol) → ℕ
 
 pub record Ticket : Type 0 where
   pub name : ℕ
@@ -137,12 +137,12 @@ mod _ (l : Lock) (guarded : Formula) where
   fqueue now next two_in_line =
       fsome (Ticket × ℕ) λ z. fhead now z.0 ⋆ fqueued next (behind z.0 z.1)
 
-  abbrev pub fstate : (turn : Bool) → Queue → Formula
+  abbrev pub fstate : (turn : Bol) → Queue → Formula
   fstate turn = fqueue (l.slot turn) (l.slot (not turn))
 
   abbrev pub ticket_cargo : Cargo
   ticket_cargo = record {
-    passed = λ v. fsome ((turn : Bool) × (q : Queue) × (word_of turn q ≡ v)) λ z. fstate z.0 z.1;
+    passed = λ v. fsome ((turn : Bol) × (q : Queue) × (word_of turn q ≡ v)) λ z. fstate z.0 z.1;
     kept = λ _. ftrue;
   }
 
@@ -163,7 +163,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     abbrev pub Adds : (amount : ℕ) → Assertion → (Value → Assertion) → Type (𝓁 + 1)
     Adds amount P Q =
-        (turn : Bool) (q : Queue)
+        (turn : Bol) (q : Queue)
         → Update step_world (mean (fstate l guarded turn q) ∗ P)
             (carried (plus amount (word_of turn q)) ∗ Q (word_of turn q))
 
@@ -200,17 +200,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "slot" ] [ "slot" ] (basic (change _ _ _ (encoded (record e { name = i }))))
       have [ "slot" ] [ "theirs", "mine" ] (halve _ _ _ _)
       have [ "theirs", "seat", "promise" ] [ "queued" ] itself
-      finish [ "queued", "mine", "owes" ] (choosing _ i itself)
+      finish [ "queued", "mine", "owes" ] (chosing _ i itself)
 
     abbrev pub after_joining : (me : ℕ) → List Obligation → Value → Assertion
     after_joining me O v =
-        (exists λ (z : (turn : Bool) × Ticket × (v ≡ word_of turn nobody)).
+        (exists λ (z : (turn : Bol) × Ticket × (v ≡ word_of turn nobody)).
           mean (fticket (l.slot z.0) (served z.1)) ∗ obligations me (duty l z.1 ∷ O) ∗ mean guarded)
-        or exists λ (z : (turn : Bool) × Ticket × ℕ × (v ≡ word_of turn one_in_line)).
+        or exists λ (z : (turn : Bol) × Ticket × ℕ × (v ≡ word_of turn one_in_line)).
           mean (fticket (l.slot (not z.0)) (behind z.1 z.2))
           ∗ obligations me (duty l (behind z.1 z.2) ∷ O)
 
-    one_more : (turn : Bool)
+    one_more : (turn : Bol)
         → (word_of turn one_in_line ≡ plus 1 (word_of turn nobody))
           × (word_of turn two_in_line ≡ plus 1 (word_of turn one_in_line))
     one_more true = (refl, refl)
@@ -227,10 +227,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let e = record opening { name = i }
       have [ "all" ] [ "queued", "ticket", "owes" ] itself
       have [ "queued", "next" ] [ "state" ]
-          (choosing _ e (mono alone itself) ⨾ same (mean (fstate l guarded turn one_in_line)))
+          (chosing _ e (mono alone itself) ⨾ same (mean (fstate l guarded turn one_in_line)))
       finish [ "state", "ticket", "owes", "guarded" ] (
-          mono (choosing _ (turn, one_in_line, (one_more turn).0) itself)
-            (choosing _ (turn, e, refl) itself ⨾ on_left _))
+          mono (chosing _ (turn, one_in_line, (one_more turn).0) itself)
+            (chosing _ (turn, e, refl) itself ⨾ on_left _))
     joins me O turn one_in_line = by do
       begin [ "state", "mine" ]
       e ← obtain "state" itself
@@ -239,10 +239,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       i ← obtain "all" itself
       have [ "all" ] [ "queued", "mine" ] itself
       have [ "head", "queued" ] [ "state" ]
-          (choosing _ (e, i) itself ⨾ same (mean (fstate l guarded turn two_in_line)))
+          (chosing _ (e, i) itself ⨾ same (mean (fstate l guarded turn two_in_line)))
       finish [ "state", "mine" ] (
-          mono (choosing _ (turn, two_in_line, (one_more turn).1) itself)
-            (choosing _ (turn, e, i, refl) itself ⨾ on_right _))
+          mono (chosing _ (turn, two_in_line, (one_more turn).1) itself)
+            (chosing _ (turn, e, i, refl) itself ⨾ on_right _))
     joins me O turn two_in_line = by do
       begin [ "state", "seat", "_" ]
       _ ← obtain "state" itself
@@ -277,7 +277,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "ticket", "seat", "promise" ] [ "head" ] itself
       have [ "head", "guarded", "tail" ] [ "state" ] (assoc' _ _ _)
       finish [ "state", "mine" ] (
-          mono (choosing _ z itself)
+          mono (chosing _ z itself)
             (give (subst (λ x. ¬ (Tells news (is_kept (duty_ahead x)))) is unheard)))
 
     serve : (slot : ℕ) (head mine : Ticket)
@@ -311,16 +311,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "state" ] [ "head", "rest" ] itself
       update [ "head", "mine" ] [ "head", "mine" ] (serve now head (behind e i) refl)
       finish [ "head", "rest", "mine" ]
-          (assoc' _ _ _ ⨾ mono (choosing _ (served head) itself) itself)
+          (assoc' _ _ _ ⨾ mono (chosing _ (served head) itself) itself)
     at_the_head now next news e i two_in_line = by do
       begin [ "state", "_", "mine" ]
       z ← obtain "state" itself
       have [ "state" ] [ "head", "rest" ] itself
       update [ "head", "mine" ] [ "head", "mine" ] (serve now z.0 (behind e i) refl)
       finish [ "head", "rest", "mine" ]
-          (assoc' _ _ _ ⨾ mono (choosing _ (served z.0, z.1) itself) itself)
+          (assoc' _ _ _ ⨾ mono (chosing _ (served z.0, z.1) itself) itself)
 
-    abbrev pub after_polling : (turn : Bool) → News → Ticket → ℕ → Value → Assertion
+    abbrev pub after_polling : (turn : Bol) → News → Ticket → ℕ → Value → Assertion
     after_polling turn news e i v =
         (exists λ (z : (q : Queue) × (v ≡ word_of turn q)).
           given (¬ (Tells news (is_kept (duty l e))))
@@ -328,30 +328,30 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         or exists λ (z : (q : Queue) × (v ≡ word_of (not turn) q)).
           mean (fticket (l.slot (not turn)) (served (behind e i))) ∗ mean guarded
 
-    no_more : (turn : Bool) (q : Queue) → word_of turn q ≡ plus 0 (word_of turn q)
+    no_more : (turn : Bol) (q : Queue) → word_of turn q ≡ plus 0 (word_of turn q)
     no_more true nobody = refl
     no_more false nobody = refl
     no_more _ _ = refl
 
-    pub polls : (turn : Bool) (news : News) (e : Ticket) (i : ℕ)
+    pub polls : (turn : Bol) (news : News) (e : Ticket) (i : ℕ)
         → Adds 0
             (heard news ∗ mean (fticket (l.slot (not turn)) (behind e i)))
             (after_polling turn news e i)
     polls true news e i true q =
         still_behind (l.slot true) (l.slot false) news e i q
         ▸ entailed (
-            mono (choosing _ (true, q, no_more true q) itself)
-              (choosing _ (q, refl) itself ⨾ on_left _))
+            mono (chosing _ (true, q, no_more true q) itself)
+              (chosing _ (q, refl) itself ⨾ on_left _))
     polls false news e i false q =
         still_behind (l.slot false) (l.slot true) news e i q
         ▸ entailed (
-            mono (choosing _ (false, q, no_more false q) itself)
-              (choosing _ (q, refl) itself ⨾ on_left _))
+            mono (chosing _ (false, q, no_more false q) itself)
+              (chosing _ (q, refl) itself ⨾ on_left _))
     polls turn news e i now q =
         at_the_head (l.slot now) (l.slot turn) news e i q
         ▸ entailed (
-            mono (choosing _ (now, q, no_more now q) itself)
-              (choosing _ (q, refl) itself ⨾ on_right _))
+            mono (chosing _ (now, q, no_more now q) itself)
+              (chosing _ (q, refl) itself ⨾ on_right _))
 
     -- ---- Leaving
 
@@ -373,7 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "owes", "promise" ] [ "owes" ] (by_ledger (withdraw_promise _ _ _))
       have [ "theirs", "mine" ] [ "slot" ]
           (mono (along (λ x. mean (fticket slot x)) is) itself ⨾ rejoin _ _ _ _)
-      finish [ "slot", "seat", "owes" ] (mono (choosing _ (encoded (served e)) itself) itself)
+      finish [ "slot", "seat", "owes" ] (mono (chosing _ (encoded (served e)) itself) itself)
 
     not_my_turn : (me now next : ℕ) (O : List Obligation) (e : Ticket) (q : Queue)
         → mean (fqueue l guarded now next q) ∗ before_leaving me next O e ⊢ never
@@ -387,14 +387,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ for_each
             λ is. let clash : ◌≡◌ {A = ℕ} 0 1 = ap (λ (x : Ticket). x.is_served) is in absurd omega
 
-    next_turn : (turn : Bool)
+    next_turn : (turn : Bol)
         → (word_of (not turn) nobody ≡ plus 2147483647 (word_of turn one_in_line))
           × (word_of (not turn) one_in_line ≡ plus 2147483647 (word_of turn two_in_line))
           × (turn ≡ not (not turn))
     next_turn true = (refl, refl, refl)
     next_turn false = (refl, refl, refl)
 
-    my_turn : (me : ℕ) (O : List Obligation) (e : Ticket) (turn : Bool) (q : Queue)
+    my_turn : (me : ℕ) (O : List Obligation) (e : Ticket) (turn : Bol) (q : Queue)
         → Update step_world
             (mean (fstate l guarded turn q) ∗ before_leaving me (l.slot turn) O e)
             (carried (plus 2147483647 (word_of turn q)) ∗ mean (fseat l) ∗ obligations me O)
@@ -408,7 +408,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "next", "slot", "guarded" ] [ "state" ]
           (mono itself (mono (along (λ s. mean (ffree (l.slot s))) (next_turn turn).2) itself))
       finish [ "state", "mine" ]
-          (mono (choosing _ (not turn, nobody, (next_turn turn).0) itself) itself)
+          (mono (chosing _ (not turn, nobody, (next_turn turn).0) itself) itself)
     my_turn me O e turn two_in_line = by do
       begin [ "state", "mine", "guarded" ]
       z ← obtain "state" itself
@@ -418,11 +418,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (assoc' _ _ _ ⨾ mono itself (along (λ s. mean (ffree (l.slot s))) (next_turn turn).2))
       finish [ "state", "mine" ] (
           mono
-            (choosing _ (not turn, one_in_line, (next_turn turn).1)
-              (choosing _ (behind z.0 z.1) itself))
+            (chosing _ (not turn, one_in_line, (next_turn turn).1)
+              (chosing _ (behind z.0 z.1) itself))
             itself)
 
-    pub leaves : (me : ℕ) (O : List Obligation) (e : Ticket) (turn : Bool)
+    pub leaves : (me : ℕ) (O : List Obligation) (e : Ticket) (turn : Bol)
         → Adds 2147483647
             (before_leaving me (l.slot turn) O e)
             λ _. mean (fseat l) ∗ obligations me O

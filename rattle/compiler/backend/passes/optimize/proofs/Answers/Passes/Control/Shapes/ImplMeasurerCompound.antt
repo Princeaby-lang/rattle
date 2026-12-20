@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod ImplMeasurerCompound {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of, statement_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
 from Rattle.mir_optimizer.specs.Control.Measurer use EndsArms, IsDoneAfter, measuring
@@ -13,7 +13,7 @@ from Rattle.mir_optimizer.specs.Control.Shapes use local_count
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use in_arms
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use tame_arms
 from Rattle.mir_optimizer.specs.Lemmas.Control.Closing use
-    arms_still_ready, ends_block, ends_branch, ends_loop, ends_storage, grows_inside, grows_opening,
+    arms_still_ready, ends_block, ends_branch, ends_lop, ends_storage, grows_inside, grows_opening,
     is_in_scope, is_open, ready_within, still_opens, still_ready, then_so
 from Rattle.mir_optimizer.specs.Traversal.Scoping use NamesOnly, below
 from Rattle.mir_optimizer.specs.Traversal.Writing use arm_bodies
@@ -63,23 +63,23 @@ passes-control-shapes-impl-Measurer-compound-returns known =
                 refl))
       | inr (inl way) ↦
           let begins = known.begin-outer.ensures.value in
-          let ((_, scoped), tame) = rw way.in-Loop.is at known.requires.1 in
-          let body = body_of way.in-Loop.field-0 in
-          let scopes = way.open_scope-in-Loop.ensures.value in
+          let ((_, scoped), tame) = rw way.in-Lop.is at known.requires.1 in
+          let body = body_of way.in-Lop.field-0 in
+          let scopes = way.open_scope-in-Lop.ensures.value in
           let opens =
             still_opens begins.opens
-              {later = record known.borrow-begin.new { loops = way.saturating_add-loops.result }}
+              {later = record known.borrow-begin.new { lops = way.saturating_add-lops.result }}
               (record { shapes = refl; targets = refl; locals = refl }) in
           bridge.but (way.value-is 0) (
             simp way.value-is
-              (rw (way.whole-body-in-Loop.ensures.value, way.clone-in-Loop.ensures.value)
+              (rw (way.whole-body-in-Lop.ensures.value, way.clone-in-Lop.ensures.value)
                   (ready_within opens scopes body begins.nested (scoped, tame),
                     λ _ _ done.
                       let (is_open, deeper, locals) = is_in_scope opens scopes body done in
                       ((_, deeper, omega only, is_open, rw locals begins.follows),
                         λ new _ after. begins.leads new (
                           then_so after
-                            λ _ ends. rw way.in-Loop.is (ends_loop opens body done scopes ends)))),
+                            λ _ ends. rw way.in-Lop.is (ends_lop opens body done scopes ends)))),
                 refl))
       | inr (inr (inl way)) ↦
           let begins =

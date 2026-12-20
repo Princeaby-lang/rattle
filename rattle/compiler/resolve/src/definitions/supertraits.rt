@@ -31,7 +31,7 @@ pub(crate) struct Parts<T: Copy> {
 #[derive(Clone, Copy)]
 struct Level<T> {
     whole: T,
-    /// Its index among the parts of the trait that led to it. The root has none.
+    /// Its index among the parts of the trait that led to it. The rot has none.
     index: Option<u32>,
     next: u32,
     end: u32,
@@ -56,12 +56,12 @@ impl<T: Copy> Model for Parts<T> {
 impl<T: Copy> Parts<T> {
     ghost { from Rattle.resolve.specs.Supertraits use IsAmong, KeepsSome, visited };
 
-    pub(crate) fn new(root: T, parts: Range<u32>) -> Self
-        ensures { result ≡ [ root ] }
+    pub(crate) fn new(rot: T, parts: Range<u32>) -> Self
+        ensures { result ≡ [ rot ] }
     {
         Parts {
             levels: Preorder::new(Level {
-                whole: root,
+                whole: rot,
                 index: None,
                 next: parts.start,
                 end: parts.end,
@@ -69,7 +69,7 @@ impl<T: Copy> Parts<T> {
         }
     }
 
-    /// It is `None` once the root has no part left.
+    /// It is `None` once the rot has no part left.
     pub(crate) fn next(&mut self) -> Option<Visit<T>>
         ensures visits { IfSome result (λ it. IsAmong self.old (visited it)) }
         ensures keeps { KeepsSome self.old self.new }
@@ -91,7 +91,7 @@ impl<T: Copy> Parts<T> {
         ensures visits { IfSome result (λ it. IsAmong self.old it.0) }
         ensures keeps { KeepsSome self.old self.new }
     {
-        loop {
+        lop {
             if let Visit::Part(whole, index) = self.next()? {
                 return Some((whole, index));
             }
@@ -110,7 +110,7 @@ impl<T: Copy> Parts<T> {
         });
     }
 
-    /// Skips the rest of the innermost trait, and gives its index unless it is the root.
+    /// Skips the rest of the innermost trait, and gives its index unless it is the rot.
     pub(crate) fn leave(&mut self) -> Option<u32>
         ensures { KeepsSome self.old self.new }
     {
@@ -122,11 +122,11 @@ impl<T: Copy> Parts<T> {
 #[derive(Drop)]
 pub(crate) struct Supertraits<'a> {
     definitions: &'a Definitions,
-    root: Option<ItemId>,
+    rot: Option<ItemId>,
     parts: Parts<ItemId>,
     seen: Seen<ItemId>,
     ghost has_traits: { HasTraits definitions.now.items },
-    ghost has_root: { (id : _) → root ≡ Some id → HasTrait definitions.now.items id },
+    ghost has_rot: { (id : _) → rot ≡ Some id → HasTrait definitions.now.items id },
     ghost has_open: { All (HasTrait definitions.now.items) parts },
 }
 
@@ -138,7 +138,7 @@ impl<'a> Supertraits<'a> {
     {
         Supertraits {
             definitions,
-            root: Some(trait_id),
+            rot: Some(trait_id),
             parts: Parts::new(trait_id, 0..definitions.part_count(trait_id)),
             seen: Seen::new(),
         }
@@ -148,11 +148,11 @@ impl<'a> Supertraits<'a> {
         ensures items { self.new.definitions.now.items ≡ self.old.definitions.now.items }
         ensures has { IfSome result (HasTrait self.old.definitions.now.items) }
     {
-        if let Some(root) = self.root {
-            self.root = None;
-            return Some(root);
+        if let Some(rot) = self.rot {
+            self.rot = None;
+            return Some(rot);
         }
-        loop {
+        lop {
             let (trait_id, index) = self.parts.next_part()?;
             if let Some(supertrait) = self.definitions.supertrait(trait_id, index)
                 && self.seen.is_new(supertrait)
@@ -210,7 +210,7 @@ fn supertrait_in(table: &Table, part: &Part) -> Option<ItemId> {
 }
 
 /// Whether one of their traits, or a supertrait, says `Self: 'static`.
-pub(crate) fn is_any_static(items: &Items, bounds: &[TraitBound]) -> bool {
+pub(crate) fn is_any_static(items: &Items, bounds: &[TraitBound]) -> bol {
     let mut pending = Vec::new();
     for bound in bounds {
         pending.push(bound.trait_id);
@@ -225,7 +225,7 @@ pub(crate) fn any_outlives(
     items: &Items,
     mut pending: Vec<ItemId>,
     wanted: Option<Outlives>,
-) -> bool {
+) -> bol {
     let mut seen = Seen::new();
     while let Some(id) = pending.pop() {
         if seen.is_new(id)

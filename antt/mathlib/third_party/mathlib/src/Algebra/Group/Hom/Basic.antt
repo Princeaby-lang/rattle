@@ -79,7 +79,7 @@ pub mod OneHom where
   pub from mathlib.Algebra.Group.Hom.Defs.OneHom use comp
 pub mod ZeroHom where
   pub from mathlib.Algebra.Group.Hom.Defs.ZeroHom use comp
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-mul
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -478,7 +478,7 @@ pub mod AddHom where
       (f₁ f₂ : M →ₙ+ N)
       → comp g (f₁ + f₂) ≡ comp g f₁ + comp g f₂
   unfolding DFunLike.coe
-  comp-add g f₁ f₂ = ext λ x. Root.map-add g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
+  comp-add g f₁ f₂ = ext λ x. Rot.map-add g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
 
 pub mod MulHom where
   pub comp-mul {ℓ κ μ} :
@@ -488,7 +488,7 @@ pub mod MulHom where
   unfolding DFunLike.coe
   comp-mul g f₁ f₂ = ext λ x.
       ap (λ y. ⟦ g ⟧ y) (mul_apply f₁ f₂ x)
-      ∙ Root.map-mul g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
+      ∙ Rot.map-mul g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
       ∙ sym (mul_apply (comp g f₁) (comp g f₂) x)
 
 pub mod Injective where
@@ -542,7 +542,7 @@ pub mod Injective where
         Iff.trans (iff_map-eq-zero f) (λ h a. (h a, λ e. rw e (map-zero f)), λ h a. (h a).0)
 
 pub mod MonoidHom where
-  -- Makes a group homomorphism from a proof that the map preserves right division
+  -- Makes a group homomorphism from a prof that the map preserves right division
   -- `λ x y. x * y ⁻¹`. See also `MonoidHom.of_map_div` for a version using `λ x y. x / y`.
   unfoldable pub of_map_mul_inv {ℓ κ} :
       {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ {H : Type κ} ⦃cH : Coded H⦄ ⦃gH : Group H⦄
@@ -574,7 +574,7 @@ pub mod AddMonoidHom where
       in_eq
         (rw (out_eq (map_sub (𝟘 + - 𝟘) y), out_eq (map_sub 𝟘 𝟘), add-neg_cancel, zero-add, neg-neg))
 
-  -- Makes an additive group homomorphism from a proof that the map preserves
+  -- Makes an additive group homomorphism from a prof that the map preserves
   -- the operation `λ a b. a + - b`. See also `AddMonoidHom.of_map_sub` for a version using
   -- `λ a b. a - b`.
   unfoldable pub of_map_add_neg {ℓ κ} :
@@ -727,7 +727,7 @@ pub mod AddMonoidHom where
   unfolding DFunLike.coe
   comp-add g f₁ f₂ = ext λ x.
       rw (add_apply (comp g f₁) (comp g f₂) x, add_apply f₁ f₂ x)
-        (Root.map-add g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x))
+        (Rot.map-add g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x))
 
 pub mod MonoidHom where
   pub comp-mul {ℓ κ μ} :
@@ -735,7 +735,7 @@ pub mod MonoidHom where
       ⦃moM : MulOneClass M⦄ ⦃mN : CommMonoid N⦄ ⦃mP : CommMonoid P⦄ (g : N →* P) (f₁ f₂ : M →* N)
       → comp g (f₁ * f₂) ≡ comp g f₁ * comp g f₂
   unfolding DFunLike.coe
-  comp-mul g f₁ f₂ = ext λ x. Root.map-mul g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
+  comp-mul g f₁ f₂ = ext λ x. Rot.map-mul g (⟦ f₁ ⟧ x) (⟦ f₂ ⟧ x)
 
   mod _ {ℓ κ} {M : Type ℓ} ⦃cM : Coded M⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃moM : MulOneClass M⦄
       ⦃gG : CommGroup G⦄ where
@@ -810,7 +810,7 @@ pub mod MonoidHom where
     pub has_div-map-mul : ⦃moM : MulOneClass M⦄ ⦃gG : CommGroup G⦄ (f g : M →* G) (a b : M)
         → ⟦ f ⟧ (a * b) / ⟦ g ⟧ (a * b) ≐ ⟦ f ⟧ a / ⟦ g ⟧ a * (⟦ f ⟧ b / ⟦ g ⟧ b)
     has_div-map-mul f g _ _ = in_eq (
-        simp (Root.map-mul, div-eq-mul-inv {G = G}, mul-inv_rev {G = G} _, mul_comm {G = G} _,
+        simp (Rot.map-mul, div-eq-mul-inv {G = G}, mul-inv_rev {G = G} _, mul_comm {G = G} _,
           mul_assoc {G = G} _, mul_left_comm {G = G} _))
 
     -- If `f` and `g` are monoid homomorphisms to a commutative group, then `f / g` is the
@@ -826,7 +826,7 @@ pub mod AddMonoidHom where
     pub has_sub-map-add : (f g : M →+ G) (a b : M)
         → ⟦ f ⟧ (a + b) - ⟦ g ⟧ (a + b) ≐ ⟦ f ⟧ a - ⟦ g ⟧ a + (⟦ f ⟧ b - ⟦ g ⟧ b)
     has_sub-map-add f g _ _ = in_eq (
-        simp (Root.map-add, sub-eq-add-neg {G = G}, neg-add_rev {G = G} _, add_comm {G = G} _,
+        simp (Rot.map-add, sub-eq-add-neg {G = G}, neg-add_rev {G = G} _, add_comm {G = G} _,
           add_assoc {G = G} _, add_left_comm {G = G} _))
 
     -- If `f` and `g` are monoid homomorphisms to an additive commutative group,
@@ -895,7 +895,7 @@ pub mod MonoidHom where
           unfold law in
           λ a b. in_eq (
             Injective.unfold hf (a * b) (b * a)
-              (Root.map-mul f a b ∙ mul_comm _ _ ∙ sym (Root.map-mul f b a)));
+              (Rot.map-mul f a b ∙ mul_comm _ _ ∙ sym (Rot.map-mul f b a)));
     }
 
     -- If `G` is commutative and `G →* H` is surjective, then `H` is commutative.
@@ -908,9 +908,9 @@ pub mod MonoidHom where
           λ a b. obtain (Surjective.unfold hf a) λ x hx. obtain (Surjective.unfold hf b) λ y hy.
             in_eq (
               sym (ap₂ ◌*◌ hx hy)
-              ∙ sym (Root.map-mul f x y)
+              ∙ sym (Rot.map-mul f x y)
               ∙ ap (λ z. ⟦ f ⟧ z) (mul_comm x y)
-              ∙ Root.map-mul f y x
+              ∙ Rot.map-mul f y x
               ∙ ap₂ ◌*◌ hy hx);
     }
 

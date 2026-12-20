@@ -19,9 +19,9 @@ from Rattle.x64.types use
     Coding, Inst, Mem-Type as Mem, Op-Type as Op, Rel, Rm, SyncOp, Xm, vector-Lane as Lane,
     vector-Long as Long, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use changes_size, is_f64, to_doubles
-from RattleLemmas.Widths use FitsSigned, of_bool, of_ℤ, w32, w8
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true
+from RattleLemmas.Widths use FitsSigned, of_bol, of_ℤ, w32, w8
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true
 
 abbrev pub op_parts : Op → Parts
 op_parts (Op.Mov s d p) = sized 0x8b s d.n p Trailer.None
@@ -78,10 +78,10 @@ op_parts (Op.Long op) = missing
 abbrev pub doubled : Op → Parts
 doubled o = vex_parts o true (op_parts o)
 
-abbrev pub across : ℕ → Bool → Vreg → ℕ → Rm → Trailer → Parts
+abbrev pub across : ℕ → Bol → Vreg → ℕ → Rm → Trailer → Parts
 across o w d s q t = parts Prefix.P66 false w o (Operands.Vex d.n s true q) t
 
-abbrev pub widen_opcode : Bool → ℕ
+abbrev pub widen_opcode : Bol → ℕ
 widen_opcode true = 0xc220
 widen_opcode false = 0xc230
 
@@ -117,7 +117,7 @@ long_parts (Long.Move d x) = doubled (Op.Movaps d x)
 long_parts (Long.Shift o w d x n) = doubled (Op.ShiftLanes o w d x n)
 long_parts (Long.Pshufd d x n) = doubled (Op.Pshufd d x n)
 long_parts (Long.Insert d f x up) =
-    across 0xc338 false d f.n (vector (Xm.Xmm x)) (Trailer.One (of_bool up))
+    across 0xc338 false d f.n (vector (Xm.Xmm x)) (Trailer.One (of_bol up))
 long_parts (Long.Extract d x) = across 0xc339 false x 0 (vector (Xm.Xmm d)) (Trailer.One 1)
 long_parts (Long.Signs w d x) = doubled (Op.Signs w d x)
 long_parts (Long.Vpermq d x n) = across 0xc300 true d 0 (vector (Xm.Xmm x)) (Trailer.One n)

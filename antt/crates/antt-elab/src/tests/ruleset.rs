@@ -132,15 +132,15 @@ data Bad : Type 0 where
 
 ruleset OnBadCon = (bad)
 
-ruleset Good = (+-zero, +-suc)
+ruleset God = (+-zero, +-suc)
 
-ruleset BackSet = (← Good)
+ruleset BackSet = (← God)
 
 abbrev term : ℕ
-term = Good
+term = God
 
 abbrev backuse : (f : ℕ → ℕ) (k : ℕ) → f (k + zero) ≡ f k
-backuse f k = simp (← Good) refl
+backuse f k = simp (← God) refl
 
 ruleset OnBad = (Applied, +-suc)
 "
@@ -271,7 +271,7 @@ filling k = simp (if-one, Fills)
         );
         // (`+-suc` came in with `A`, so `Idle` brings nothing)
         assert!(notes("twice").is_empty(), "{:?}", notes("twice"));
-        // (`+-zero` was applied, and `A` has it too)
+        // (`+-zero` was applied, and `A` has it to)
         assert!(notes("shared").is_empty(), "{:?}", notes("shared"));
         // (a set has done something if it holds a definition to open, or a lemma that has proved a side condition or filled an argument)
         for busy in ["opening", "proving", "filling"] {
@@ -611,7 +611,7 @@ dbl-at {n} _ = ap dbl (+-zero n)
             "(k : ℕ) → k + zero ≡ k",
             "t k = search (S)",
         ),
-        // constructors: alone, beside a lemma and through a set; of two data types that share their names; too few for the goal; to `grw`,
+        // constructors: alone, beside a lemma and through a set; of two data types that share their names; to few for the goal; to `grw`,
         // which reads one by synthesis; marked
         (
             &[("S", "z≤, s≤")],
@@ -678,7 +678,7 @@ dbl-at {n} _ = ap dbl (+-zero n)
     }
 }
 
-/// A member is `pub` too if it comes through a module that another passes on, which no line of the file names, or behind a data type that is passed on.
+/// A member is `pub` to if it comes through a module that another passes on, which no line of the file names, or behind a data type that is passed on.
 #[test]
 fn a_pub_set_may_list_what_comes_through_a_module_that_is_passed_on() {
     let texts = [
@@ -697,7 +697,7 @@ fn a_pub_set_may_list_what_comes_through_a_module_that_is_passed_on() {
     assert!(c.module("Top").expect("reported").verdict().builds());
 }
 
-/// A `pub` set has only `pub` members, sets and constructors among them too. A set that is not `pub` lists what it likes.
+/// A `pub` set has only `pub` members, sets and constructors among them to. A set that is not `pub` lists what it likes.
 #[test]
 fn a_pub_set_has_only_pub_members() {
     let lemmas = "
@@ -917,7 +917,7 @@ after f m e = simp {list} refl
 
 /// A set that stands for more entries than antt writes out is a limit: nothing is said against the text.
 #[test]
-fn a_set_of_too_many_entries_is_a_limit() {
+fn a_set_of_to_many_entries_is_a_limit() {
     let sets = (1..=17).map(|k| format!("ruleset S{k} = (S{0}, S{0})\n", k - 1));
     let sets = String::from_iter(sets);
     let src = format!("{PRE}\nruleset S0 = refl\n{sets}\nt : zero ≡ zero\nt = search only S17\n");

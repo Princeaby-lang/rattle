@@ -9,19 +9,19 @@ from RattleInstances.Program use Instances
 from RattleLanguage.Syntax use FunctionId, Static, TermIndex
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use BlockId
-from RattleMirOptimizer.Proofs.Lists use in_left, in_right
-from RattlePruning.Declared use IsReached, instance_is_root, main_is_root
+from RattleMirOptimizer.Profs.Lists use in_left, in_right
+from RattlePruning.Declared use IsReached, instance_is_rot, main_is_rot
 from RattlePruning.Hollowed use Covers
 from RattlePruning.Names use Name
-from RattlePruning.Proofs.Fields use field_is_named
+from RattlePruning.Profs.Fields use field_is_named
 from RattlePruning.Reaching use
     Reaches, from_function, from_impl, from_static, from_thread_local, from_type, is_main
 from RattlePruning.Selections use Selection
 from RattlePruning.Vacated use IsVacated, Shows, Vacates, is_hidden, keeps, none_left
 from RattleTables.Table use IsIn
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, not, true
+from std.Bol use Bol, false, false≢true, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -39,21 +39,21 @@ is_named (_ ∷ rest) (suc index) method found = inr (is_named rest index method
 
 mod _ (program : Program) (instance : Instances) (main : FunctionId) where
   further : {id name : Name} (from : IsReached program instance main id)
-      → Reaches program from.root name
+      → Reaches program from.rot name
       → IsReached program instance main name
-  further from reaches = record { root = from.root; is_root = from.is_root; reaches = reaches }
+  further from reaches = record { rot = from.rot; is_rot = from.is_rot; reaches = reaches }
 
   pub reached_covers : Covers program instance main (IsReached program instance main) λ _. Unit
   reached_covers = record {
-    has_main = record { root = main; is_root = main_is_root; reaches = is_main };
+    has_main = record { rot = main; is_rot = main_is_rot; reaches = is_main };
     of_instance = λ callee id live declared. record {
-      root = id;
-      is_root = instance_is_root callee live.is_root live.reaches declared;
+      rot = id;
+      is_rot = instance_is_rot callee live.is_rot live.reaches declared;
       reaches = is_main;
     };
     of_static = λ it _ listed named. record {
-      root = main;
-      is_root = main_is_root;
+      rot = main;
+      is_rot = main_is_rot;
       reaches = from_static it listed named;
     };
     of_function =
@@ -102,7 +102,7 @@ pub other_than :
     → (other : BlockId) × ¬ (other ≡ id) × (is_hidden source.statics it.used other ≡ true)
 other_than {source} it id = by_test (eqb it.first id) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb it.first id ≡ test
         → (other : BlockId) × ¬ (other ≡ id) × (is_hidden source.statics it.used other ≡ true)
     by_test true is = (it.second,
@@ -113,7 +113,7 @@ pub shows_each : (statics : List Static) (id : BlockId) → is_hidden statics (�
 shows_each statics id = by_static (get_elem? statics id)
   where
     by_static : (found : Option Static)
-        → elim found as (λ _. Bool) [ some _ ↦ not true | none ↦ false ] ≡ false
+        → elim found as (λ _. Bol) [ some _ ↦ not true | none ↦ false ] ≡ false
     by_static (some _) = refl
     by_static none = refl
 

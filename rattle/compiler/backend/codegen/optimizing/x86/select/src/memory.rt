@@ -8,7 +8,7 @@ ghost { from Rattle.mid.types use Inst as MidInst };
 ghost { from Rattle.select_base.specs.Made use Nothing };
 ghost {
   from Rattle.select_base.specs.Views use
-    AddrOk, Emitted, Fine, OperandIn, OperandOk, OperandStood, ReadOk, RegOk, SameFrame, out
+    AddrOk, Emitted, Fine, OperandIn, OperandOk, OperandStod, ReadOk, RegOk, SameFrame, out
 };
 ghost { from Rattle.select_base.specs.Words use LoadsBoth, StoresBoth };
 ghost { from Rattle.wide_x64_low.specs.Low use LowInst as X64Inst };
@@ -57,7 +57,7 @@ pub fn prefetch(cx: &mut Cx, addr: Addr)
 }
 
 /// Whether a vector register moves `w` bits by itself.
-fn has_format(w: Width) -> bool {
+fn has_format(w: Width) -> bol {
     w == Width::W32 || w == Width::W64
 }
 
@@ -149,7 +149,7 @@ fn store_half(cx: &mut Cx, w: Width, addr: Addr, from: Operand)
 }
 
 /// Whether the operand, as read at `point`, has the `w` bits that are at `addr` now.
-fn is_held_at(cx: &mut Cx, w: Width, addr: Addr, operand: Operand, point: u32) -> bool
+fn is_held_at(cx: &mut Cx, w: Width, addr: Addr, operand: Operand, point: u32) -> bol
     requires { Ready_ cx.old × AddrOk cx.old addr × OperandIn cx.old operand × (point ≤ cx.old.at) }
     ensures {
         Did cx.old cx.new [] × (T result → InMemory cx.old w operand point (Option.some addr))
@@ -192,7 +192,7 @@ fn update_by(
     held: Operand,
     by: Operand,
     point: u32,
-) -> bool
+) -> bol
     requires {
         Ready_ cx.old
         × AddrOk cx.old addr
@@ -211,7 +211,7 @@ fn update_by(
                     × (code : List X64Inst) × Emitted cx.old cx.new code
                     × Applied cx.old cx.new code op w (Rm.Mem (spell (out cx.old).outgoing addr)) by
                     × InMemory cx.old w held point (Option.some addr)
-                    × OperandStood cx.old by point
+                    × OperandStod cx.old by point
                     × Spelled cx.old cx.new addr 0 (move_on (spell (out cx.old).outgoing addr) 0)))
     }
 {
@@ -225,7 +225,7 @@ fn update_by(
 
 /// Emits the store as a read-modify-write instruction, if its value was computed from a load of
 /// the same address. Returns whether it did.
-fn update(cx: &mut Cx, w: Width, addr: Addr, from: Operand) -> bool
+fn update(cx: &mut Cx, w: Width, addr: Addr, from: Operand) -> bol
     requires { Ready_ cx.old × AddrOk cx.old addr × OperandOk cx.old from }
     ensures {
         (T (not result) → Did cx.old cx.new [])
@@ -338,8 +338,8 @@ fn batch_end(stored: u32, len: u32) -> u32
 }
 
 /// The pieces do not overlap, so that a later load of a piece is served by one store. Unless the
-/// ranges are apart, every piece is loaded before any is stored, and too many pieces are refused.
-pub fn copy(cx: &mut Cx, dst: Addr, src: Addr, len: u32, apart: bool)
+/// ranges are apart, every piece is loaded before any is stored, and to many pieces are refused.
+pub fn copy(cx: &mut Cx, dst: Addr, src: Addr, len: u32, apart: bol)
     requires { Ready_ cx.old × AddrOk cx.old dst × AddrOk cx.old src }
     ensures { LineSelected cx.old cx.new (MidInst.Copy dst src len apart) }
 {

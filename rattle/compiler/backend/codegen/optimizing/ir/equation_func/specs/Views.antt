@@ -13,9 +13,9 @@ from Rattle.equation_func.types use
 from Rattle.ids.types use Label, Run
 from Rattle.wide_low.specs.TheConstants use BLOCKS
 from Rattle.wide_low.types use Loc
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -76,7 +76,7 @@ abbrev pub row_at : Values → ℕ → Row
 row_at v s = get_or v.rows (get_or v.index s 0) no_row
 
 -- the slot's row is in use and names the slot
-abbrev pub has_row : Values → ℕ → Bool
+abbrev pub has_row : Values → ℕ → Bol
 has_row v s = ltb (get_or v.index s 0) v.len && eqb (row_at v s).slot s
 
 -- what a location holds: a location with no row holds what it held at the start
@@ -117,10 +117,10 @@ pub record Appended (v w : Values) (s : ℕ) (val : Val) : Type 0 where
   pub slot : row_slot w v.len ≡ s
   pub holds : (get_or w.rows v.len no_row).val ≡ val
 
-abbrev pub same_loc : Bool → Loc → Loc → Type 0
+abbrev pub same_loc : Bol → Loc → Loc → Type 0
 same_loc r a b = r ≡ true → a ≡ b
 
-abbrev pub same_equation : Bool → Equation → Equation → Type 0
+abbrev pub same_equation : Bol → Equation → Equation → Type 0
 same_equation r a b = r ≡ true → a ≡ b
 
 -- ---- a set of equations
@@ -141,7 +141,7 @@ pub record SetSized (s : Set) : Type 0 where
 abbrev pub Member : Set → Equation → Type 0
 Member s e = (i : ℕ) × (i < s.len) × (get_or s.rows i nothing ≡ e)
 
-abbrev pub in_set : Bool → Set → Equation → Type 0
+abbrev pub in_set : Bol → Set → Equation → Type 0
 in_set r s e = r ≡ true → Member s e
 
 abbrev pub gpr : ℕ → Loc
@@ -167,7 +167,7 @@ pub record Pushed (s s' : Set) (e : Equation) : Type 0 where
   pub lasts : length s'.last ≡ length s.last
   pub chain : length s'.earlier ≡ length s.earlier
   pub len : s'.len ≡ s.len + 1
-  pub room : s.len < members
+  pub rom : s.len < members
   pub full : s'.full ≡ s.full
   pub kept : (i : ℕ) → ¬ (i ≡ s.len) → get_or s'.rows i nothing ≡ get_or s.rows i nothing
   pub row : get_or s'.rows s.len nothing ≡ e
@@ -184,19 +184,19 @@ Within m (Loc.Out k) = k < m.outs
 abbrev pub LimitsFit : Limits → Type 0
 LimitsFit m = (m.gprs ≤ regs) × (m.xmms ≤ regs) × (m.ins ≤ words) × (m.outs ≤ words)
 
-abbrev pub is_virtual : ℕ → Loc → Bool
+abbrev pub is_virtual : ℕ → Loc → Bol
 is_virtual first (Loc.Gpr r) = leb first r.n
 is_virtual first (Loc.Xmm x) = leb first x.n
 is_virtual first (Loc.In k) = false
 is_virtual first (Loc.Out k) = false
 
-abbrev pub is_vector : Loc → Bool
+abbrev pub is_vector : Loc → Bol
 is_vector (Loc.Gpr r) = false
 is_vector (Loc.Xmm x) = true
 is_vector (Loc.In k) = false
 is_vector (Loc.Out k) = false
 
-abbrev pub within_is : Bool → Limits → Loc → Type 0
+abbrev pub within_is : Bol → Limits → Loc → Type 0
 within_is r m x = r ≡ true → Within m x
 
 -- ---- one function's side of a walk
@@ -394,7 +394,7 @@ pub record EdgedAlso (st st' : State) (t : Entries) (to : Label) : Type 0 where
       → st'.needs.len ≡ st.needs.len
       → Asks_run st t (get_or t.also to.id no_run) (get_or t.also to.id no_run).len
 
--- the loop of edge
+-- the lop of edge
 pub record Demanding (st₀ : State) (t : Entries) (r : Run) (st : State) (k : ℕ) : Type 0 where
   pub bound : k ≤ r.len
   pub fit : r.first + r.len ≤ entry_rows
@@ -420,7 +420,7 @@ pub record Started (st st' : State) : Type 0 where
   pub limits-before : st'.before.limits ≡ st.before.limits
   pub limits-after : st'.after.limits ≡ st.after.limits
 
-abbrev pub sound_is : Bool → State → Type 0
+abbrev pub sound_is : Bol → State → Type 0
 sound_is r st = r ≡ true → Sound st
 
 -- the first rows of s' are those of s

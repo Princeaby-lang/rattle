@@ -4,7 +4,7 @@
 -- The operations on groups at a named width and count, and how the body's steps of arithmetic join.
 from Prim.Native.Nat use bit_and, min, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.lanes_theory.specs.Lane use Floating, lane, result
-from Rattle.lanes_theory.specs.Lemmas.Choosing use lane-Choose
+from Rattle.lanes_theory.specs.Lemmas.Chosing use lane-Chose
 from Rattle.lanes_theory.specs.Lemmas.Each use lane_int_to_float
 from Rattle.lanes_theory.specs.Lemmas.Signed.Wraps use near_difference, near_sum
 from Rattle.lanes_theory.specs.Lemmas.Singles use low_Float, low_each
@@ -39,7 +39,7 @@ from RattleLemmas.Floats use from_int
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use Width as W, bits, w32
 from RattleLemmas.Words use shift_left, shift_right, shift_right_signed, sign_bit, truncate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use []
 from std.Logic use ⊎_elim
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -194,7 +194,7 @@ mod _ (k k' : ℕ) (count : k' ≡ k) (φ : Floats) (ρ ρ' : Regs) (w : Width) 
           (got (LaneOp.Vector VectorOp.AndNot) h) (to_named k ρ a w is_a f x)
           (to_named k ρ b w is_b g y))
 
-  pub near_at : (adds : Bool)
+  pub near_at : (adds : Bol)
       → Gives
           (cond adds
             (LaneOp.Vector VectorOp.AddClampedSigned)
@@ -209,14 +209,14 @@ mod _ (k k' : ℕ) (count : k' ≡ k) (φ : Floats) (ρ ρ' : Regs) (w : Width) 
         (got (LaneOp.Vector VectorOp.SubClampedSigned) h) (to_named k ρ a w is_a f x)
         (to_named k ρ b w is_b g y))
 
-  pub choose_at : (c : Cond) → Gives (LaneOp.Choose c) λ x y. cond (compare c (width w) x y) x y
-  choose_at c h x y =
+  pub chose_at : (c : Cond) → Gives (LaneOp.Chose c) λ x y. cond (compare c (width w) x y) x y
+  chose_at c h x y =
       back (λ p q. cond (compare c (width w) p q) p q)
         λ q i small l.
           let at_a = to_named k ρ a w is_a f x q i small l in
           let at_b = to_named k ρ b w is_b g y q i small l in
-          rw (got (LaneOp.Choose c) h q omega) (
-            lane-Choose φ c w (ρ (word_of (named a w) q)) (ρ (word_of (named b w) q)) i small
+          rw (got (LaneOp.Chose c) h q omega) (
+            lane-Chose φ c w (ρ (word_of (named a w) q)) (ρ (word_of (named b w) q)) i small
             ∙ rw (at_a, at_b) (sym (cut_small w _ (cond_lt _ _ _ _ (cut_lt w _) (cut_lt w _)))))
 
   pub add_clamped_at :

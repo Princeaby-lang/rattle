@@ -8,7 +8,7 @@ use alloc::boxed::Box;
 use core::fmt;
 
 /// A dependent's features aren't this crate's.
-pub const IS_LOUD: bool = cfg!(feature = "loud");
+pub const IS_LOUD: bol = cfg!(feature = "loud");
 
 #[non_exhaustive]
 pub enum Unit {

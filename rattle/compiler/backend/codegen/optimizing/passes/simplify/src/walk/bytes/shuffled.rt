@@ -7,7 +7,7 @@
 mod traced;
 
 ghost { from Rattle.simplify.specs.Rules.Flagging use Proposes };
-ghost { from Rattle.simplify.specs.Walk.Lookup use Emits };
+ghost { from Rattle.simplify.specs.Walk.Lokup use Emits };
 ghost { from Rattle.mid.types use Operand };
 ghost { from Rattle.simplify.specs.Walk.Told use HeldIn, Live, WalkOk, out_of };
 ghost { from Rattle.simplify.types use walk-state-Dest as Dest };
@@ -35,12 +35,12 @@ const NOWHERE: u64 = 0x80;
 
 const OR: LaneOp = LaneOp::Each { op: BinOp::Or };
 
-const LOW: LaneOp = LaneOp::Lookup { high: false };
+const LOW: LaneOp = LaneOp::Lokup { high: false };
 
 /// The word that gave byte `nth` to the word in hand, or to its mate.
 #[derive(Clone, Copy)]
 struct Spot {
-    in_mate: bool,
+    in_mate: bol,
     nth: u32,
 }
 
@@ -76,12 +76,12 @@ impl Words {
     }
 
     /// A guess.
-    fn share_register(&self) -> bool {
+    fn share_register(&self) -> bol {
         self.len == 2 && self.regs[0].id.wrapping_add(1) == self.regs[1].id
     }
 
-    /// Returns whether there was room.
-    fn add(&mut self, word: Reg, spot: Spot) -> bool {
+    /// Returns whether there was rom.
+    fn add(&mut self, word: Reg, spot: Spot) -> bol {
         if self.place(reg(word)).is_some() {
             return true;
         }
@@ -100,7 +100,7 @@ impl Words {
     }
 
     /// Notes the words of which `word` is made. Returns whether vector registers have them all.
-    fn note(&mut self, w: &Walk, word: Operand, in_mate: bool) -> bool
+    fn note(&mut self, w: &Walk, word: Operand, in_mate: bol) -> bol
         requires { WalkOk w.now × Live (out_of w.now) word }
     {
         for nth in 0..8 {
@@ -137,14 +137,14 @@ impl Words {
 }
 
 /// `lanes::moved` joins two such floats, and the lines that gave them.
-fn is_one_float(w: &Walk, from: Reg) -> bool
+fn is_one_float(w: &Walk, from: Reg) -> bol
     requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg from) }
 {
     matches!(def(w.out, &w.t.values, reg(from)), Inst::FloatBin { .. })
 }
 
 /// Whether a vector register has the word.
-fn is_whole(w: &Walk, from: Reg) -> bool
+fn is_whole(w: &Walk, from: Reg) -> bol
     requires { WalkOk w.now × Live (out_of w.now) (Operand.Reg from) }
 {
     let key = Key::Moved {
@@ -156,7 +156,7 @@ fn is_whole(w: &Walk, from: Reg) -> bool
 
 impl Map {
     /// Whether the operation on these two words gives the bytes.
-    fn is_by(&self, op: LaneOp, width: Width, first: u64, second: u64) -> bool {
+    fn is_by(&self, op: LaneOp, width: Width, first: u64, second: u64) -> bol {
         for nth in 0..8 {
             let Some(it) = taken(op, width, nth) else {
                 return false;
@@ -225,7 +225,7 @@ impl Map {
 }
 
 /// What the move beside that to `dst` takes to a vector register, and whether it comes later.
-fn beside(w: &Walk, dst: Reg) -> Option<(Operand, bool)>
+fn beside(w: &Walk, dst: Reg) -> Option<(Operand, bol)>
     requires { WalkOk w.now }
 {
     let own = row_of(w, dst)? as u64;
@@ -235,8 +235,8 @@ fn beside(w: &Walk, dst: Reg) -> Option<(Operand, bool)>
     Some((brings(w, own + 1)?, true))
 }
 
-/// Whether the row so many above, in the same block, is such a move too.
-fn follows(w: &Walk, own: u64, back: u64) -> bool
+/// Whether the row so many above, in the same block, is such a move to.
+fn follows(w: &Walk, own: u64, back: u64) -> bol
     requires { WalkOk w.now }
 {
     let first = w.f.blocks[w.block.id as usize % BLOCKS].insts.first as u64;
@@ -270,7 +270,7 @@ fn fetch(w: &mut Walk, word: Operand, mate: Operand, spot: Spot) -> Operand
     in_vector(w, from)
 }
 
-fn is_in_vector(w: &Walk, a: Operand) -> bool
+fn is_in_vector(w: &Walk, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
 {
     matches!(a, Operand::Reg { reg } if class(w.out, reg) == Class::Float)
@@ -314,8 +314,8 @@ fn either(w: &mut Walk, a: Sides, b: Sides) -> Sides
     Sides { own, mate }
 }
 
-/// Two look-ups, in opposite halves of a table.
-fn crossed(w: &mut Walk, high: bool, table: Sides, at: Sides) -> Sides
+/// Two lok-ups, in opposite halves of a table.
+fn crossed(w: &mut Walk, high: bol, table: Sides, at: Sides) -> Sides
     requires {
         WalkOk w.old
         × Live (out_of w.old) table.own
@@ -327,8 +327,8 @@ fn crossed(w: &mut Walk, high: bool, table: Sides, at: Sides) -> Sides
         Emits w.old w.new [ table.own, table.mate, at.own, at.mate ] [ result.own, result.mate ]
     }
 {
-    let own = emit(w, LaneOp::Lookup { high }, Width::W8, table.own, at.own);
-    let other = LaneOp::Lookup { high: !high };
+    let own = emit(w, LaneOp::Lokup { high }, Width::W8, table.own, at.own);
+    let other = LaneOp::Lokup { high: !high };
     let mate = emit(w, other, Width::W8, table.mate, at.mate);
     Sides { own, mate }
 }
@@ -343,7 +343,7 @@ fn numbers(w: &mut Walk, first: u64, second: u64) -> Sides
 }
 
 /// The bytes of the table at both words of places, in the lines that selection joins.
-fn looked_up(w: &mut Walk, table: Sides, first: u64, second: u64) -> Sides
+fn loked_up(w: &mut Walk, table: Sides, first: u64, second: u64) -> Sides
     requires { WalkOk w.old × Live (out_of w.old) table.own × Live (out_of w.old) table.mate }
     ensures { Emits w.old w.new [ table.own, table.mate ] [ result.own, result.mate ] }
 {
@@ -380,7 +380,7 @@ impl Plan {
         ensures { Emits w.old w.new [ word ] [ result.own, result.mate ] }
     {
         let words = self.two(w, word, 2 * table, 2 * table + 1);
-        looked_up(
+        loked_up(
             w,
             words,
             self.first.places(table),
@@ -450,7 +450,7 @@ fn by_tables(w: &mut Walk, dst: Reg, word: Operand, own: Words) -> Option<Operan
 }
 
 /// Two halves are left to the rule that packs the lines which computed them.
-fn is_joined(w: &Walk, word: Operand) -> bool
+fn is_joined(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     if has_halves_of_lanes(w, word) {

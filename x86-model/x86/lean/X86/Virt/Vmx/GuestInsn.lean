@@ -13,7 +13,7 @@ port map of the task go before most exits. SDM 3C 28.1, 28.3 and 33.3. -/
 namespace X86
 open Insn Sem Virt Vmcs Insn.SystemAccess
 
-def Instr.jumps (i : Instr) : Bool :=
+def Instr.jumps (i : Instr) : Bol :=
   match i.control with
   | .near _ | .farTransfer | .int | .syscall | .sysenter | .int1 | .uiret | .xbegin => true
   | _ => false
@@ -76,7 +76,7 @@ def runPrivileged (i : Privileged) : Sem Unit :=
   | .wbinvd => unlessOn .wbinvdExiting VmxExit.wbinvd (pure .nothing)
   | .wbnoinvd => unlessOn .wbinvdExiting VmxExit.wbinvd (pure (.value 1#64))
   | .repneWbinvd => unlessOn .wbinvdExiting VmxExit.wbinvd do
-    return .value (Bits.ofBool 64 (← shows .wbinvdHeedsRepne))
+    return .value (Bits.ofBol 64 (← shows .wbinvdHeedsRepne))
   | .sysret _ | .sysexit _ => do
     run
     g.mayDropNoted
@@ -150,12 +150,12 @@ def runVmx (op : VmxOp) : Sem Unit :=
     op.requireDefined
     g.shadowed vmreadBitmap field
       (do exitWith VmxExit.vmread (← ExitReport.second field (ExitReport.operand dst)))
-      fun a v => VmxRoot.readField (g.vmFailValid a v) v size dst field
+      fun a v => VmxRot.readField (g.vmFailValid a v) v size dst field
   | .vmwrite size field src => do
     op.requireDefined
     g.shadowed vmwriteBitmap field
       (do exitWith VmxExit.vmwrite (← ExitReport.second field (ExitReport.operand src)))
-      fun a v => VmxRoot.writeField (g.vmFailValid a v) (g.setShadowVmcs a) v size field src
+      fun a v => VmxRot.writeField (g.vmFailValid a v) (g.setShadowVmcs a) v size field src
   | .invept kind a => exit VmxExit.invept (ExitReport.second kind (ExitReport.memory a))
   | .invvpid kind a => exit VmxExit.invvpid (ExitReport.second kind (ExitReport.memory a))
   | .vmxoff => exit VmxExit.vmxoff (pure .nothing)

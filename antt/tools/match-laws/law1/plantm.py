@@ -22,12 +22,12 @@ except ImportError:  # run by its path
     from mkconv import read_defs, word
     from sets import SETS
 
-root, label, out, n = sys.argv[1:5]
+rot, label, out, n = sys.argv[1:5]
 n = int(n)
 rnd = random.Random(1111)
 cand = []
 for s in SETS:
-    f = os.path.join(root, "pairs-%s-%s.tsv" % (s, label))
+    f = os.path.join(rot, "pairs-%s-%s.tsv" % (s, label))
     if not os.path.exists(f):
         continue
     for l in open(f, encoding="utf8"):
@@ -51,7 +51,7 @@ for s, g, first, k in pick:
 tried = 0
 with open(os.path.join(out, "plantm-list.tsv"), "w") as o:
     for (s, d), L in sorted(fold.items()):
-        src = os.path.join(root, s, d)
+        src = os.path.join(rot, s, d)
         text = open(os.path.join(src, "Lib.antt"), encoding="utf8").read()
         lines, defs = read_defs(text)
         edits = 0

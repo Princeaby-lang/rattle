@@ -14,7 +14,7 @@ pub use read::{FIRST_BLANK, open_nodes, task_nodes};
 pub use write::{as_held, data_part, nodes_of};
 
 use crate::hashed::Map;
-pub use antt_bytes::wire::{Bytes, Door, Kernel, part, put};
+pub use antt_bytes::wire::{Bytes, Dor, Kernel, part, put};
 use antt_terms::globals::ItemRef;
 use antt_terms::native::NativeSet;
 use antt_terms::store::{Limits, Resource};

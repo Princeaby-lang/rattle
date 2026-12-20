@@ -9,9 +9,9 @@ pub mod IsDecided
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Rattle.base_slices.specs.Lemmas.Items use or_got
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Nested.Resuming {𝓁} use
     CopiesControl, HasChosen, Resumed, spot, start
 from Rattle.specializer.specs.Internal.Nested.Threading use Shut
@@ -25,7 +25,7 @@ from Rattle.specializer.specs.Lemmas.Walk.Control.Resuming {𝓁} use
 from Rattle.specializer.specs.Lemmas.Walk.Control.Statements use copies_by_op
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Basics use steady_with_binding
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Calls {𝓁} use
-    arguments_are_bound, arguments_have_slots, can_aim, can_choose, can_close_result,
+    arguments_are_bound, arguments_have_slots, can_aim, can_chose, can_close_result,
     can_get_result, can_inline_joined, can_inline_last, can_thread, finished_is_stored, has_rows,
     result_is_a_term, rows_are_there, steady_after_calling, steady_after_joining, steady_at_join
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Inlining {𝓁} use
@@ -192,9 +192,9 @@ walk-calls-after_last_callee-returns known =
           rw known.leave_callee.ensures.caller
             (goes_on how.at copies steady _ known.rest_of_body.ensures.value)
 
-pub walk-calls-copy_call-comes_again-is_in_loop-requires :
-    goal.walk-calls-copy_call-comes_again-is_in_loop-requires-goal
-walk-calls-copy_call-comes_again-is_in_loop-requires known =
+pub walk-calls-copy_call-comes_again-is_in_lop-requires :
+    goal.walk-calls-copy_call-comes_again-is_in_lop-requires-goal
+walk-calls-copy_call-comes_again-is_in_lop-requires known =
     has_rows (at_call known.requires.at known.requires.is) known.requires.at.found
 
 pub walk-calls-copy_call-target-c-requires : goal.walk-calls-copy_call-target-c-requires-goal
@@ -210,7 +210,7 @@ walk-calls-copy_call-is_decided-is_decided-requires-clause-arguments known =
 pub walk-calls-copy_call-is_decided-is_decided-requires-clause-callee :
     goal.walk-calls-copy_call-is_decided-is_decided-requires-clause-callee-goal
 walk-calls-copy_call-is_decided-is_decided-requires-clause-callee known =
-    can_choose (at_call known.requires.at known.requires.is) known.requires.at.found
+    can_chose (at_call known.requires.at known.requires.is) known.requires.at.found
       known.target-c.ensures.value
 
 pub walk-calls-copy_call-is_decided-is_decided-requires-clause-stored :
@@ -219,22 +219,22 @@ walk-calls-copy_call-is_decided-is_decided-requires-clause-stored known =
     finished_is_stored (at_call known.requires.at known.requires.is) known.requires.at.found
       known.target-c.ensures.value
 
-pub walk-calls-copy_call-choose-callee-requires :
-    goal.walk-calls-copy_call-choose-callee-requires-goal
-walk-calls-copy_call-choose-callee-requires known =
-    can_choose (at_call known.requires.at known.requires.is) known.requires.at.found
+pub walk-calls-copy_call-chose-callee-requires :
+    goal.walk-calls-copy_call-chose-callee-requires-goal
+walk-calls-copy_call-chose-callee-requires known =
+    can_chose (at_call known.requires.at known.requires.is) known.requires.at.found
       known.target-c.ensures.value
 
 pub walk-calls-copy_call-copy_list-a-requires : goal.walk-calls-copy_call-copy_list-a-requires-goal
 walk-calls-copy_call-copy_list-a-requires known =
     rw (known.list.ensures.value.0, known.list.ensures.value.1)
       (arguments_have_slots (at_call known.requires.at known.requires.is) known.requires.at.found
-        known.target-c.ensures.value known.choose-callee.ensures.value)
+        known.target-c.ensures.value known.chose-callee.ensures.value)
 
 pub walk-calls-copy_call-closed-ty-requires : goal.walk-calls-copy_call-closed-ty-requires-goal
 walk-calls-copy_call-closed-ty-requires known = λ _.
     can_close_result (at_call known.requires.at known.requires.is) known.requires.at.found
-      known.target-c.ensures.value known.choose-callee.ensures.value
+      known.target-c.ensures.value known.chose-callee.ensures.value
       (rw (known.list.ensures.value.0, known.list.ensures.value.1) at
         known.copy_list-a.ensures.value)
 
@@ -246,9 +246,9 @@ walk-calls-copy_call-rest_of_body-requires known =
         known.borrow-perform.new known.args.w.new known.args.position =
       copies_by_op _ _ _ _ _ _ _ known.requires.at.found Kind.Call known.requires.is (
         calls known.args.g.now known.args.frame.old known.args.b.old known.borrow-target.new
-          known.args.w.old known.borrow-choose.new known.args.position known.args.frame.old.len
+          known.args.w.old known.borrow-chose.new known.args.position known.args.frame.old.len
           known.target-c.result known.args.it known.requires.at.found known.target-c.ensures.value
-          known.choose-callee.result known.choose-callee.ensures.value _ _ _ _ _ _ _ _
+          known.chose-callee.result known.chose-callee.ensures.value _ _ _ _ _ _ _ _
           (rw (← known.list.ensures.value.0, ← known.list.ensures.value.1)
             known.copy_list-a.ensures.value)
           known.closed-ty.ensures.value
@@ -260,16 +260,16 @@ walk-calls-copy_call-rest_of_body-requires known =
             known.bind.ensures.value)) in
     rows_remain known.requires.at called
 
-pub walk-calls-copy_call-returns-else-choose : goal.walk-calls-copy_call-returns-else-choose-goal
-walk-calls-copy_call-returns-else-choose known =
+pub walk-calls-copy_call-returns-else-chose : goal.walk-calls-copy_call-returns-else-chose-goal
+walk-calls-copy_call-returns-else-chose known =
     let called : CopiesControl known.args.g.now known.args.frame.old
         (start known.args.b.old known.args.w.old known.args.position known.args.it)
         known.borrow-perform.new known.args.w.new known.args.position =
       copies_by_op _ _ _ _ _ _ _ known.requires.at.found Kind.Call known.requires.is (
         calls known.args.g.now known.args.frame.old known.args.b.old known.borrow-target.new
-          known.args.w.old known.borrow-choose.new known.args.position known.args.frame.old.len
+          known.args.w.old known.borrow-chose.new known.args.position known.args.frame.old.len
           known.target-c.result known.args.it known.requires.at.found known.target-c.ensures.value
-          known.choose-callee.result known.choose-callee.ensures.value _ _ _ _ _ _ _ _
+          known.chose-callee.result known.chose-callee.ensures.value _ _ _ _ _ _ _ _
           (rw (← known.list.ensures.value.0, ← known.list.ensures.value.1)
             known.copy_list-a.ensures.value)
           known.closed-ty.ensures.value
@@ -283,7 +283,7 @@ walk-calls-copy_call-returns-else-choose known =
       (goes_on known.requires.at called
         (rw known.bind.ensures.value (
           steady_after_calling (at_call known.requires.at known.requires.is) known.requires.at.found
-            known.target-c.ensures.value known.choose-callee.ensures.value
+            known.target-c.ensures.value known.chose-callee.ensures.value
             (rw (known.list.ensures.value.0, known.list.ensures.value.1) at
               known.copy_list-a.ensures.value)
             known.closed-ty.ensures.value
@@ -299,7 +299,7 @@ pub walk-calls-copy_call-inline-caller-requires :
 walk-calls-copy_call-inline-caller-requires known =
     let can =
       can_inline_last (at_call known.requires.at known.requires.is) known.requires.at.found
-        known.target-c.ensures.value known.choose-callee.ensures.value known.in-Some.is
+        known.target-c.ensures.value known.chose-callee.ensures.value known.in-Some.is
         (grind_qf only known.if-not-returns_early.is) in
     (known.args.position, known.args.frame.old.len, can)
 
@@ -310,13 +310,13 @@ walk-calls-copy_call-returns-then-not-returns_early known =
         (start known.args.b.old known.args.w.old known.args.position known.args.it) =
       record {
         aimed = known.borrow-target.new;
-        w = known.borrow-choose.new;
+        w = known.borrow-chose.new;
         target = known.target-c.result;
-        result = known.choose-callee.result;
+        result = known.chose-callee.result;
         code = known.in-Some.field-0;
         is = known.requires.is;
         finds = known.target-c.ensures.value;
-        chooses = known.choose-callee.ensures.value;
+        choses = known.chose-callee.ensures.value;
         is_some = known.in-Some.is;
       } in
     rw known.inline-caller.ensures.caller (
@@ -332,19 +332,19 @@ pub walk-calls-copy_call-switch_after-switch-requires-clause-stored :
     goal.walk-calls-copy_call-switch_after-switch-requires-clause-stored-goal
 walk-calls-copy_call-switch_after-switch-requires-clause-stored known =
     rows_are_there (at_call known.requires.at known.requires.is) known.requires.at.found
-      known.target-c.ensures.value known.choose-callee.ensures.value known.in-Some.is
+      known.target-c.ensures.value known.chose-callee.ensures.value known.in-Some.is
 
 pub walk-calls-copy_call-switch_after-switch-requires-clause-term :
     goal.walk-calls-copy_call-switch_after-switch-requires-clause-term-goal
 walk-calls-copy_call-switch_after-switch-requires-clause-term known =
     result_is_a_term (at_call known.requires.at known.requires.is) known.requires.at.found
-      known.target-c.ensures.value known.choose-callee.ensures.value known.in-Some.is
+      known.target-c.ensures.value known.chose-callee.ensures.value known.in-Some.is
 
 pub walk-calls-copy_call-thread-requires : goal.walk-calls-copy_call-thread-requires-goal
 walk-calls-copy_call-thread-requires known = record {
   is =
       can_thread (at_call known.requires.at known.requires.is) known.requires.at.found
-        known.target-c.ensures.value known.choose-callee.ensures.value known.in-Some.is _
+        known.target-c.ensures.value known.chose-callee.ensures.value known.in-Some.is _
         known.switch_after-switch.ensures.finds known.switch_after-switch.ensures.leaves
         known.in-Some-switch.is;
 }
@@ -354,12 +354,12 @@ walk-calls-copy_call-returns-in-Some known = known.thread.ensures.value _ (recor
   at = known.requires.at;
   copies = λ _ _ _ threaded.
       copies_by_op _ _ _ _ _ _ _ known.requires.at.found Kind.Call known.requires.is
-        let looked = known.switch_after-switch.ensures in
+        let loked = known.switch_after-switch.ensures in
           threads known.args.g.now known.args.frame.old known.args.b.old known.borrow-target.new
-            known.args.w.old known.borrow-choose.new known.args.position known.args.frame.old.len
+            known.args.w.old known.borrow-chose.new known.args.position known.args.frame.old.len
             known.target-c.result known.args.it known.requires.at.found known.target-c.ensures.value
-            known.choose-callee.result known.choose-callee.ensures.value known.in-Some.field-0
-            known.in-Some.is _ _ looked.finds looked.leaves _ _ _ _ known.in-Some-switch.is
+            known.chose-callee.result known.chose-callee.ensures.value known.in-Some.field-0
+            known.in-Some.is _ _ loked.finds loked.leaves _ _ _ _ known.in-Some-switch.is
             threaded;
 })
 
@@ -370,7 +370,7 @@ walk-calls-copy_call-inline-caller-2-requires known =
     let opens = known.open_block.ensures in
     let can =
       can_inline_joined (at_call known.requires.at known.requires.is) known.requires.at.found
-        known.target-c.ensures.value known.choose-callee.ensures.value known.in-Some.is _
+        known.target-c.ensures.value known.chose-callee.ensures.value known.in-Some.is _
         known.switch_after-switch.ensures.finds known.switch_after-switch.ensures.leaves
         (added.number, added.fits, added.added) (opens.position, opens.is) in
     (known.args.position, known.args.frame.old.len, can)
@@ -381,13 +381,13 @@ walk-calls-copy_call-returns known =
         (start known.args.b.old known.args.w.old known.args.position known.args.it) =
       record {
         aimed = known.borrow-target.new;
-        w = known.borrow-choose.new;
+        w = known.borrow-chose.new;
         target = known.target-c.result;
-        result = known.choose-callee.result;
+        result = known.chose-callee.result;
         code = known.in-Some.field-0;
         is = known.requires.is;
         finds = known.target-c.ensures.value;
-        chooses = known.choose-callee.ensures.value;
+        choses = known.chose-callee.ensures.value;
         is_some = known.in-Some.is;
       } in
     rw known.inline-caller-2.ensures.caller (
@@ -399,7 +399,7 @@ walk-calls-copy_call-returns known =
           switch = _;
           varied = _;
           b = _;
-          looks = known.switch_after-switch.ensures.finds;
+          loks = known.switch_after-switch.ensures.finds;
           leaves = known.switch_after-switch.ensures.leaves;
           added = (known.variable.ensures.number, known.variable.ensures.fits,
               known.variable.ensures.added);
@@ -411,8 +411,8 @@ pub walk-calls-inline-new_frame-requires : goal.walk-calls-inline-new_frame-requ
 walk-calls-inline-new_frame-requires known =
     (can_open known.args.call known.requires.2, known.requires.2.steady.intact)
 
-pub walk-calls-inline-loop-index-init : goal.walk-calls-inline-loop-index-init-goal
-walk-calls-inline-loop-index-init known = record {
+pub walk-calls-inline-lop-index-init : goal.walk-calls-inline-lop-index-init-goal
+walk-calls-inline-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -424,60 +424,60 @@ walk-calls-inline-loop-index-init known = record {
 
 pub walk-calls-inline-later-requires : goal.walk-calls-inline-later-requires-goal
 walk-calls-inline-later-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     rw known.list.ensures.value.0
-      (argument_is_listed known.args.call known.requires.2 index-holds.0 known.loop-index-test.is)
+      (argument_is_listed known.args.call known.requires.2 index-holds.0 known.lop-index-test.is)
 
 pub walk-calls-inline-value_in-argument-requires :
     goal.walk-calls-inline-value_in-argument-requires-goal
 walk-calls-inline-value_in-argument-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    argument_has_slot known.args.call known.requires.2 index-holds.0 known.loop-index-test.is
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    argument_has_slot known.args.call known.requires.2 index-holds.0 known.lop-index-test.is
       known.later.result
       (rw (← known.list.ensures.value.0)
         (sym (or_got known.borrow-new_frame.new.store.lists _ 0 known.later.ensures.value)))
 
 pub walk-calls-inline-bind-requires : goal.walk-calls-inline-bind-requires-goal
 walk-calls-inline-bind-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    parameter_has_slot known.args.call known.requires.2 index-holds.0 known.loop-index-test.is
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    parameter_has_slot known.args.call known.requires.2 index-holds.0 known.lop-index-test.is
 
-pub walk-calls-inline-loop-index-preserved : goal.walk-calls-inline-loop-index-preserved-goal
-walk-calls-inline-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub walk-calls-inline-lop-index-preserved : goal.walk-calls-inline-lop-index-preserved-goal
+walk-calls-inline-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (so_far, steady) = index-holds in
           let listed : known.later.result ≡ get_or known.borrow-new_frame.new.store.lists
-                (known.args.call.a + known.loop-index.index) 0 =
+                (known.args.call.a + known.lop-index.index) 0 =
             rw (← known.list.ensures.value.0)
               (sym (or_got known.borrow-new_frame.new.store.lists _ 0 known.later.ensures.value)) in
-          (binds_one so_far known.later.result _ known.loop-index-test.is listed
+          (binds_one so_far known.later.result _ known.lop-index-test.is listed
               (rw (← known.value_in-argument.ensures.value) known.bind.ensures.value),
             rw (known.bind.ensures.value, known.value_in-argument.ensures.value)
-              (steady_with_argument known.args.call known.requires.2 so_far known.loop-index-test.is
+              (steady_with_argument known.args.call known.requires.2 so_far known.lop-index-test.is
                 _ listed known.new_frame.ensures.intact steady));
     })
 
 pub walk-calls-inline-returns-clause-enters : goal.walk-calls-inline-returns-clause-enters-goal
 walk-calls-inline-returns-clause-enters known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     let (so_far, steady) =
       (simp (known.end-frame, known.end-w, known.end-b) at
         (bridge.beside known.args.frame.new index-holds)).0 in
     let len =
       (simp (known.end-frame, known.end-w, known.end-b) at
         (bridge.beside known.args.frame.new known.new_frame.ensures.len)).0 in
-    let all : known.loop-index.index ≡ known.args.callee.now.parameter_count =
-      omega only (known.loop-index-test.is, index-stays) in
+    let all : known.lop-index.index ≡ known.args.callee.now.parameter_count =
+      omega only (known.lop-index-test.is, index-stays) in
     bridge.but known.args.frame.new (
       simp (known.end-frame, known.end-w, known.end-b)
         (record {

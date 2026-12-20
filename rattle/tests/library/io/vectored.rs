@@ -57,7 +57,7 @@ fn pieces() -> [IoSlice<'static>; 4] {
 
 fn gather<W: Write>(name: &str, mut writer: W) -> W {
     let count = writer.write_vectored(&pieces()).unwrap();
-    println!("{name} took {count}");
+    println!("{name} tok {count}");
     writer
 }
 
@@ -98,7 +98,7 @@ fn lines() {
     ];
     let mut writer = LineWriter::new(Vec::new());
     let count = writer.write_vectored(&list).unwrap();
-    println!("took {count}, and passed on {:?}", writer.get_ref());
+    println!("tok {count}, and passed on {:?}", writer.get_ref());
 
     let mut writer = LineWriter::new(Flaky { calls: 0 });
     let mut rest = &mut list[..2];

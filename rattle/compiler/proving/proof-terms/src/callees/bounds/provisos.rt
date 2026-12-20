@@ -17,7 +17,7 @@ pub(crate) struct Supposed<'a> {
     pub(crate) shorter: Expr<'a>,
     /// It may be a meet.
     pub(crate) longer: Expr<'a>,
-    pub(crate) proof: Expr<'a>,
+    pub(crate) prof: Expr<'a>,
 }
 
 /// A list of pairs, in which the second outlives the first.
@@ -63,13 +63,13 @@ impl<'a> Builder<'a> {
 
     /// The logic's `AllOutlive` of those.
     pub(crate) fn show_provisos(&mut self, need: &Need<'a>) -> Result<Expr<'a>, Unsupported> {
-        let (x, provisos, mut proofs) = (self.exprs, self.own_provisos(need)?, Vec::new());
+        let (x, provisos, mut profs) = (self.exprs, self.own_provisos(need)?, Vec::new());
         for pair in &self.keys_in(provisos) {
             if let Node::Pair(shorter, longer) = x.node(*pair) {
-                proofs.push(self.show_outlived(shorter, longer)?);
+                profs.push(self.show_outlived(shorter, longer)?);
             }
         }
-        Ok(x.nested(&proofs, x.unit()))
+        Ok(x.nested(&profs, x.unit()))
     }
 
     /// The variable that has the provisos on the lifetimes that are taken next.
@@ -81,21 +81,21 @@ impl<'a> Builder<'a> {
         let (x, mut rest) = (self.exprs, self.exprs.the(&self.name_of_supposed()));
         for pair in &self.keys_in(provisos) {
             if let Node::Pair(shorter, longer) = x.node(*pair) {
-                let proof = x.field(rest, "0");
+                let prof = x.field(rest, "0");
                 self.calling.described.supposed.push(Supposed {
                     shorter,
                     longer,
-                    proof,
+                    prof,
                 });
             }
             rest = x.field(rest, "1");
         }
     }
 
-    /// A lifetime that these allow, and the proof of that.
+    /// A lifetime that these allow, and the prof of that.
     pub(crate) fn one_allowed(&mut self, provisos: Expr<'a>) -> Result<[Expr<'a>; 2], Unsupported> {
         let (x, mut lives) = (self.exprs, Vec::new());
-        let (mut one, mut proofs) = (x.list(&[]), Vec::new());
+        let (mut one, mut profs) = (x.list(&[]), Vec::new());
         for pair in &self.keys_in(provisos) {
             if let Node::Pair(_, longer) = x.node(*pair) {
                 one = x.call("meet_of", &[longer, one]);
@@ -103,8 +103,8 @@ impl<'a> Builder<'a> {
             }
         }
         for longer in lives {
-            proofs.push(self.show_outlived(one, longer)?);
+            profs.push(self.show_outlived(one, longer)?);
         }
-        Ok([one, x.nested(&proofs, x.unit())])
+        Ok([one, x.nested(&profs, x.unit())])
     }
 }

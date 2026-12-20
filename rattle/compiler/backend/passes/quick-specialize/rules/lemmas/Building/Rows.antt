@@ -35,24 +35,24 @@ from RattleDenotation.Denotation use Flow, exiting, normally, returning
 from RattleDenotation.Expressions use Locals, evaluate, read, update
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
-    Local, Operand, Place, Rvalue, Statement, Ty, assign, block, call, loop, skip, ◌⨾◌
+    Local, Operand, Place, Rvalue, Statement, Ty, assign, block, call, lop, skip, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleLists.Ends use length_next
-from RattleMirOptimizer.Proofs.Bodies use append-skip
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_bind
-from RattleMirOptimizer.Proofs.Hiding.Relation use Carries, Hides, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, Gives, GivesAtMost, finish_with-fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_bind
+from RattleMirOptimizer.Profs.Hiding.Relation use Carries, Hides, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, Gives, GivesAtMost, finish_with-fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op, is_address
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     Acts, Computes, Frame, HasType, IsOperand, Leaves, Reaches, Ready, Steps, also, at, local_of
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -60,7 +60,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 address_lasts : (op : Op)
     → is_address op ≡ true
-    → (is_lasting op ≡ true) × ¬ (op ≡ Op.loop) × (can_be_read op ≡ true)
+    → (is_lasting op ≡ true) × ¬ (op ≡ Op.lop) × (can_be_read op ≡ true)
 address_lasts Op.field _ = (refl, λ p. cc only p, refl)
 address_lasts Op.element _ = (refl, λ p. cc only p, refl)
 address_lasts Op.further _ = (refl, λ p. cc only p, refl)
@@ -128,7 +128,7 @@ given {target} {types} {P} context a l m own old alike then = by_result _ refl
 performed_row : (op : Op)
     → (op ≡ Op.call) ⊎ (op ≡ Op.other)
     → (is_lasting op ≡ true)
-      × ¬ (op ≡ Op.loop)
+      × ¬ (op ≡ Op.lop)
       × (can_be_read op ≡ true)
       × ¬ (is_defined op ≡ true)
       × ¬ (op ≡ Op.field)
@@ -219,7 +219,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
     pub known : (number : ℕ) (entry : Variable)
         → get_elem? new.variables number ≡ some entry
         → (entry.value ≡ no_index) ⊎ (get_elem? old.variables number ≡ some entry)
-    pub same : (new.trail ≡ old.trail) × (new.floor ≡ old.floor) × (new.held ≡ old.held)
+    pub same : (new.trail ≡ old.trail) × (new.flor ≡ old.flor) × (new.held ≡ old.held)
     pub is_reachable : new.is_reachable ≡ old.is_reachable
 
   pub stays_quiet : (old new : State) → IsQuiet old new → Stays scene old new
@@ -312,7 +312,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
 
     mod _ (ready : Ready) (Here Then : Condition scene.Index)
         (way : IsUnderWay scene old ready Here) (alive : old.is_reachable ≡ true)
-        (lasts : (is_lasting new.op ≡ true) × ¬ (new.op ≡ Op.loop)) where
+        (lasts : (is_lasting new.op ≡ true) × ¬ (new.op ≡ Op.lop)) where
       plain_row : (s : Statement)
           → Acts it here s × (new.folds ≡ false) × AreReadyFor it ready new
           → ((i : scene.Index)
@@ -480,13 +480,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
     pub row_computed :
         new.folds ≡ false → Computed scene old (with_row old new) new (length old.out)
     row_computed kept ready Here e (way, alive, _) (computes, all, laid) gives =
-        let (_, lasts, no_loop, can, no_address) = computed_is_plain it new new.op e computes in
-        let (stands, inside) = stands_at old new expects lasts no_loop in
+        let (_, lasts, no_lop, can, no_address) = computed_is_plain it new new.op e computes in
+        let (stands, inside) = stands_at old new expects lasts no_lop in
         let has_type : HasType it (local_of it (length old.out)) new.ty =
           rw stands at ((is_world.values _ inside).1 (rw stands no_address) (rw stands laid)) in
-        let value = new_value is_world way new expects (lasts, no_loop) ready (kept, can) in
+        let value = new_value is_world way new expects (lasts, no_lop) ready (kept, can) in
         names_value ready _ value (
-          plain_row ready Here _ way alive (lasts, no_loop) _
+          plain_row ready Here _ way alive (lasts, no_lop) _
             (Meaning.computes (rw stands computes) (rw stands has_type), kept, all)
             (alone ready Here e way alive (value, is_small lasts)
               λ i now l left h.
@@ -500,14 +500,14 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
     pub row_assigned :
         new.folds ≡ false → Assigned scene old (with_row old new) new (length old.out)
     row_assigned kept ready next target own e (way, alive, _) (computes, all, laid) like =
-        let (sparing, lasts, no_loop, can, no_address) =
+        let (sparing, lasts, no_lop, can, no_address) =
           computed_is_plain it new new.op e computes in
-        let (stands, inside) = stands_at old new expects lasts no_loop in
+        let (stands, inside) = stands_at old new expects lasts no_lop in
         let has_type : HasType it (local_of it (length old.out)) new.ty =
           rw stands at ((is_world.values _ inside).1 (rw stands no_address) (rw stands laid)) in
-        let value = new_value is_world way new expects (lasts, no_loop) ready (kept, can) in
+        let value = new_value is_world way new expects (lasts, no_lop) ready (kept, can) in
         names_value ready _ value (
-          plain_row ready _ _ way alive (lasts, no_loop) _
+          plain_row ready _ _ way alive (lasts, no_lop) _
             (Meaning.computes (rw stands computes) (rw stands has_type), kept, all)
             (paired ready next target own e way alive (value, is_small lasts) sparing
               (record { spares = like.spares; each = like.each })
@@ -526,8 +526,8 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
             (length old.out)
           × (length old.out < 2 ^ 31)
     address_folded ready Here (way, alive, _) (is_address_row, folds, all, constants) =
-        let (lasts, no_loop, can) = address_lasts new.op is_address_row in
-        let (stands, inside) = stands_at old new expects lasts no_loop in
+        let (lasts, no_lop, can) = address_lasts new.op is_address_row in
+        let (stands, inside) = stands_at old new expects lasts no_lop in
         let longer = length_next old.out new in
         let reads : AreReadyFor it ready (at it here) = rw stands all in
         let closed = is_closed_with it ready here way.are_ready.closed reads in
@@ -591,12 +591,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
     address_assigned ready next target own place (way, alive, _) (step, reaches, is_kept, all)
           same_program like =
         let is_address_row = steps_by_address step in
-        let (lasts, no_loop, can) = address_lasts new.op is_address_row in
-        let (stands, inside) = stands_at old new expects lasts no_loop in
+        let (lasts, no_lop, can) = address_lasts new.op is_address_row in
+        let (stands, inside) = stands_at old new expects lasts no_lop in
         let is_pointer = (is_world.values _ inside).0 (rw stands is_address_row) in
-        let value = new_value is_world way new expects (lasts, no_loop) ready (is_kept, can) in
+        let value = new_value is_world way new expects (lasts, no_lop) ready (is_kept, can) in
         names_value ready _ value (
-          plain_row ready _ _ way alive (lasts, no_loop) _
+          plain_row ready _ _ way alive (lasts, no_lop) _
             (Meaning.steps (rw stands step) (rw stands reaches) is_pointer, is_kept, all)
             (paired ready next target own (Rvalue.address_of place) way alive
               (value, is_small lasts) refl like
@@ -631,12 +631,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
               × Has scene.world l (length old.out) x)
             (length old.out)
     address_computed ready Here place (way, alive, _) (step, reaches, is_kept, all) gives =
-        let (lasts, no_loop, can) = address_lasts new.op (steps_by_address step) in
-        let (stands, inside) = stands_at old new expects lasts no_loop in
+        let (lasts, no_lop, can) = address_lasts new.op (steps_by_address step) in
+        let (stands, inside) = stands_at old new expects lasts no_lop in
         let is_pointer = (is_world.values _ inside).0 (rw stands (steps_by_address step)) in
-        let value = new_value is_world way new expects (lasts, no_loop) ready (is_kept, can) in
+        let value = new_value is_world way new expects (lasts, no_lop) ready (is_kept, can) in
         names_value ready _ value (
-          plain_row ready Here _ way alive (lasts, no_loop) _
+          plain_row ready Here _ way alive (lasts, no_lop) _
             (Meaning.steps (rw stands step) (rw stands reaches) is_pointer, is_kept, all)
             (alone ready Here (Rvalue.address_of place) way alive (value, is_small lasts)
               λ i now l left h.
@@ -651,13 +651,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
         (new.op ≡ Op.call) ⊎ (new.op ≡ Op.other)
         → Performed scene old (record (with_row old new) { held = unknown }) (length old.out)
     row_performed kind ready Here Then s (way, alive, _) (act, is_kept, all) brings =
-        let (lasts, no_loop, can, undefined, no_field) = performed_row new.op kind in
-        let (stands, _) = stands_at old new expects lasts no_loop in
+        let (lasts, no_lop, can, undefined, no_field) = performed_row new.op kind in
+        let (stands, _) = stands_at old new expects lasts no_lop in
         let later = record (with_row old new) { held = unknown } in
         let value =
-          new_value is_world way new expects (lasts, no_loop) ready (rw stands at is_kept, can) in
+          new_value is_world way new expects (lasts, no_lop) ready (rw stands at is_kept, can) in
         names_value ready Then value (
-          acting_row is_world way new expects (lasts, no_loop) later Then s
+          acting_row is_world way new expects (lasts, no_lop) later Then s
             (refl, alive, way.marked) (act, rw stands at is_kept, rw stands at all)
             (record {
               known = (hands_grow _ (among_also here ready) (way.are_ready.at_hand alive)).known;

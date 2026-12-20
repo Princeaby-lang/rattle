@@ -29,9 +29,9 @@ from mathlib.Prelude.Base use
     recode, refl, suc, sym, witness₂, zero, Π_encodes, ℕ, ℤ, ∃₂, ≡_encodes, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌,
     ◌/◌, ◌<ᵖ◌, ◌<◌, ◌∙◌, ◌≡◌, ◌≤ᵖ◌
 from mathlib.Solve.Omega use nat_arith
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Prelude.Bool use Reflects, Reflectsᵖ
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Prelude.Bol use Reflects, Reflectsᵖ
 mod Fin where
   pub from mathlib.Algebra.Arithmetic.Fin use has_add, has_mul, has_of_nat, has_sub, neg
   pub from mathlib.Algebra.Arithmetic.FinLemmas.IntCast use has_int_cast as IntCast-has_int_cast
@@ -66,7 +66,7 @@ mod Omega where
   pub mod Int where
     pub from mathlib.Core.Omega.Int.Omega.Int use lt_of_not-le
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Fin
 
   pub mod Fin where
@@ -78,16 +78,16 @@ mod Root where
 
 pub mod Grind where
   pub mod Fin where
-    pub mul_comm : {n : ℕ} (a b : Root.Fin n) → a * b ≡ b * a
-    mul_comm a b = Root.Fin.ext (rw (Nat.mul_comm a.val) refl)
+    pub mul_comm : {n : ℕ} (a b : Rot.Fin n) → a * b ≡ b * a
+    mul_comm a b = Rot.Fin.ext (rw (Nat.mul_comm a.val) refl)
 
-    pub mul-one : {n : ℕ} ⦃nzn : NeZero n⦄ (a : Root.Fin n) → a * #' 1 ≡ a
+    pub mul-one : {n : ℕ} ⦃nzn : NeZero n⦄ (a : Rot.Fin n) → a * #' 1 ≡ a
     mul-one a =
-        Root.Fin.ext (rw (Nat.mul-mod-mod, Nat.mul-one, Nat.mod-eq_of_lt (Root.Fin.law a)) refl)
+        Rot.Fin.ext (rw (Nat.mul-mod-mod, Nat.mul-one, Nat.mod-eq_of_lt (Rot.Fin.law a)) refl)
 
-    neg-neg : {n : ℕ} ⦃nzn : NeZero n⦄ (a : Root.Fin n) → - - a ≡ a
+    neg-neg : {n : ℕ} ⦃nzn : NeZero n⦄ (a : Rot.Fin n) → - - a ≡ a
     unfolding Nat.sub
-    neg-neg {n} a = Root.Fin.ext (h a.val (Root.Fin.law a))
+    neg-neg {n} a = Rot.Fin.ext (h a.val (Rot.Fin.law a))
       where
         h : (k : ℕ) → k < n → (n - (n - k) % n) % n ≡ k
         h zero _ = simp Nat.mod_self
@@ -95,11 +95,11 @@ pub mod Grind where
             Nat.self_sub-mod _ _ ⦃nzk = NeZero.mk λ e. omega (nat_arith, lt, e)⦄,
             Nat.sub-sub-eq-min, Nat.min-eq_right (Nat.le_of_lt lt))
 
-    pub neg-mul : {n : ℕ} ⦃nzn : NeZero n⦄ (a b : Root.Fin n) → - a * b ≡ - (a * b)
+    pub neg-mul : {n : ℕ} ⦃nzn : NeZero n⦄ (a b : Rot.Fin n) → - a * b ≡ - (a * b)
     unfolding Nat.pow Nat.pred ◌<ᵖ◌ ◌≤ᵖ◌
-    neg-mul {n} a b = Root.Fin.ext (
+    neg-mul {n} a b = Rot.Fin.ext (
         rw (Nat.mod-mul-mod, Nat.sub-mul)
-          ((Nat.mod-eq-mod_iff {z = n}).1 (h b.val (Root.Fin.law b))))
+          ((Nat.mod-eq-mod_iff {z = n}).1 (h b.val (Rot.Fin.law b))))
       where
         h : (x : ℕ) → x < n → ∃₂ λ k₁ k₂. n * x - a.val * x + k₁ * n ≡ n - a.val * x % n + k₂ * n
         h zero _ = witness₂ 1 0 (
@@ -109,27 +109,27 @@ pub mod Grind where
             rw (Nat.mod_def, Nat.mul_comm (a.val * (x + 1) / n) n, Nat.mul_comm x n)
               (omega (nat_arith, Nat.mul-div-le (a.val * (x + 1)) n,
                 Nat.lt-mul-div-succ {b = n} (a.val * (x + 1)) (omega (nat_arith, lt)),
-                Root.Fin.law a,
+                Rot.Fin.law a,
                 rw Nat.succ-mul at
-                  (Nat.mul-le-mul_right {n = suc a.val} {m = n} x (dec (Root.Fin.law a))))))
+                  (Nat.mul-le-mul_right {n = suc a.val} {m = n} x (dec (Rot.Fin.law a))))))
 
-    pub int_cast-neg : {n : ℕ} ⦃nzn : NeZero n⦄ (i : ℤ) → ℤ↑ {R = Root.Fin n} (- i) ≡ - ℤ↑ i
+    pub int_cast-neg : {n : ℕ} ⦃nzn : NeZero n⦄ (i : ℤ) → ℤ↑ {R = Rot.Fin n} (- i) ≡ - ℤ↑ i
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.int_cast Int.computes Nat.sub
     int_cast-neg {n} i =
         let g : (if # 0 ≤ᵖ - i
-              then Root.Fin.of_nat n (Int.nat_abs (- i))
-              else - Root.Fin.of_nat n (Int.nat_abs (- i)))
+              then Rot.Fin.of_nat n (Int.nat_abs (- i))
+              else - Rot.Fin.of_nat n (Int.nat_abs (- i)))
             ≡ - (
                 if # 0 ≤ᵖ i
-                then Root.Fin.of_nat n (Int.nat_abs i)
-                else - Root.Fin.of_nat n (Int.nat_abs i)) =
+                then Rot.Fin.of_nat n (Int.nat_abs i)
+                else - Rot.Fin.of_nat n (Int.nat_abs i)) =
           rw (Int.nat_abs-neg i) (
             dite (# 0 ≤ᵖ - i)
               (λ q.
                 dite (# 0 ≤ᵖ i)
                   (λ p.
                     rw (ite-eq_left q, ite-eq_left p, Int.le_antisymm (Int.zero-le-neg_iff.0 q) p)
-                      (Root.Fin.ext (sym (Nat.mod_self n))))
+                      (Rot.Fin.ext (sym (Nat.mod_self n))))
                   λ p. rw (ite-eq_left q, ite-eq_right (out_not p), neg-neg))
               λ q.
                 dite (# 0 ≤ᵖ i) (λ p. rw (ite-eq_right (out_not q), ite-eq_left p))
@@ -139,35 +139,35 @@ pub mod Grind where
                         (Omega.Int.lt_of_not-le λ x. out_not p x))))) in
         g
 
-    -- int_cast decides 0 ≤ k by a Bool that only a lemma makes `true`;
-    -- the Reflects proof rides along that path
+    -- int_cast decides 0 ≤ k by a Bol that only a lemma makes `true`;
+    -- the Reflects prof rides along that path
     pub comm_ring-int_cast-of_nat :
-        (n : ℕ) ⦃nzn : NeZero n⦄ (k : ℕ) → ℤ↑ {R = Root.Fin n} (ℕ↑ k) ≡ ℕ↑ k
+        (n : ℕ) ⦃nzn : NeZero n⦄ (k : ℕ) → ℤ↑ {R = Rot.Fin n} (ℕ↑ k) ≡ ℕ↑ k
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.int_cast Int.computes
-    comm_ring-int_cast-of_nat n k = P-line (Root.Fin n) λ i.
-        Bool.rec {motive = λ b. Bool.Reflects b (ℤ# 0 ≤ᵖ ℕ↑ k) → Root.Fin n}
-          (λ _. - Root.Fin.of_nat n (Int.nat_abs (ℕ↑ k)))
-          (λ _. Root.Fin.of_nat n (Int.nat_abs (ℕ↑ k))) (Int.ble'-of_nat-of_nat 0 k i)
-          (L-over (λ j. Bool.Reflectsᵖ (Int.ble'-of_nat-of_nat 0 k j) (ℤ# 0 ≤ᵖ ℕ↑ k))
+    comm_ring-int_cast-of_nat n k = P-line (Rot.Fin n) λ i.
+        Bol.rec {motive = λ b. Bol.Reflects b (ℤ# 0 ≤ᵖ ℕ↑ k) → Rot.Fin n}
+          (λ _. - Rot.Fin.of_nat n (Int.nat_abs (ℕ↑ k)))
+          (λ _. Rot.Fin.of_nat n (Int.nat_abs (ℕ↑ k))) (Int.ble'-of_nat-of_nat 0 k i)
+          (L-over (λ j. Bol.Reflectsᵖ (Int.ble'-of_nat-of_nat 0 k j) (ℤ# 0 ≤ᵖ ℕ↑ k))
             (Int.dec_le (# 0) (ℕ↑ k)).reflects_decide' i)
 
-    instance abbrev pub comm_ring : (n : ℕ) ⦃nzn : NeZero n⦄ → CommRing (Root.Fin n)
+    instance abbrev pub comm_ring : (n : ℕ) ⦃nzn : NeZero n⦄ → CommRing (Rot.Fin n)
     comm_ring n ⦃nzn⦄ = record {
       to_ring = record {
         to_semiring = record {
-          to_add = Root.Fin.has_add;
-          to_mul = Root.Fin.has_mul;
-          nat_cast = Root.Fin.NatCast-has_nat_cast n;
-          of_nat = λ _. Root.Fin.has_of_nat;
+          to_add = Rot.Fin.has_add;
+          to_mul = Rot.Fin.has_mul;
+          nat_cast = Rot.Fin.NatCast-has_nat_cast n;
+          of_nat = λ _. Rot.Fin.has_of_nat;
           nsmul = record { smul = λ k i. ℕ↑ k * i };
           npow = has_hpow;
           add_zero' = λ a.
-              in_eq (Root.Fin.ext (rw (Nat.add-mod-mod, Nat.mod-eq_of_lt (Root.Fin.law a)) refl));
-          add_comm' = λ a b. in_eq (Root.Fin.ext (rw (Nat.add_comm a.val) refl));
+              in_eq (Rot.Fin.ext (rw (Nat.add-mod-mod, Nat.mod-eq_of_lt (Rot.Fin.law a)) refl));
+          add_comm' = λ a b. in_eq (Rot.Fin.ext (rw (Nat.add_comm a.val) refl));
           add_assoc' = λ a b c.
-              in_eq (Root.Fin.ext (rw (Nat.mod-add-mod, Nat.add-mod-mod, Nat.add_assoc) refl));
+              in_eq (Rot.Fin.ext (rw (Nat.mod-add-mod, Nat.add-mod-mod, Nat.add_assoc) refl));
           mul_assoc' = λ a b c.
-              in_eq (Root.Fin.ext (rw (Nat.mod-mul-mod, Nat.mul-mod-mod, Nat.mul_assoc) refl));
+              in_eq (Rot.Fin.ext (rw (Nat.mod-mul-mod, Nat.mul-mod-mod, Nat.mul_assoc) refl));
           mul_one' = λ a. in_eq (mul-one a);
           one_mul' = λ a. in_eq (mul_comm _ a ∙ mul-one a);
           left_distrib' = λ a b c. in_eq (distrib a b c);
@@ -177,22 +177,22 @@ pub mod Grind where
               ∙ ap₂ (λ x y. x + y) (mul_comm c a) (mul_comm c b));
           zero_mul' = λ a. in_eq (zero_mul a);
           mul_zero' = λ a. in_eq (mul_comm a _ ∙ zero_mul a);
-          pow_zero' = recode (Root.Fin.pow-zero {n = n});
-          pow_succ' = recode (Root.Fin.pow-succ {n = n});
+          pow_zero' = recode (Rot.Fin.pow-zero {n = n});
+          pow_succ' = recode (Rot.Fin.pow-succ {n = n});
           of_nat_succ' =
-              λ a. in_eq (Root.Fin.ext (sym (Nat.add-mod-mod (a % n) 1 n ∙ Nat.mod-add-mod a n 1)));
+              λ a. in_eq (Rot.Fin.ext (sym (Nat.add-mod-mod (a % n) 1 n ∙ Nat.mod-add-mod a n 1)));
           of_nat_eq_nat_cast' = λ _. in_refl;
           nsmul_eq_nat_cast_mul' = λ _ _. in_refl;
         };
-        to_neg = Root.Fin.neg n;
-        to_sub = Root.Fin.has_sub;
-        int_cast = Root.Fin.IntCast-has_int_cast n;
+        to_neg = Rot.Fin.neg n;
+        to_sub = Rot.Fin.has_sub;
+        int_cast = Rot.Fin.IntCast-has_int_cast n;
         zsmul = record { smul = λ k i. ℤ↑ k * i };
-        neg_add_cancel' = λ a. in_eq (Root.Fin.ext (
-              rw (Nat.mod-add-mod, Nat.sub-add_cancel (Nat.le_of_lt (Root.Fin.law a)), Nat.mod_self)
+        neg_add_cancel' = λ a. in_eq (Rot.Fin.ext (
+              rw (Nat.mod-add-mod, Nat.sub-add_cancel (Nat.le_of_lt (Rot.Fin.law a)), Nat.mod_self)
                 refl));
         sub_eq_add_neg' =
-            λ a b. in_eq (Root.Fin.ext (rw (Nat.add-mod-mod, Nat.add_comm a.val (n - b.val))));
+            λ a b. in_eq (Rot.Fin.ext (rw (Nat.add-mod-mod, Nat.add_comm a.val (n - b.val))));
         neg_zsmul' = λ _ _. in_eq (rw (int_cast-neg, neg-mul));
         zsmul_nat_cast_eq_nsmul' = λ k a. in_eq (ap (λ c. c * a) (comm_ring-int_cast-of_nat n k));
         int_cast_of_nat' = λ k. in_eq (comm_ring-int_cast-of_nat n k);
@@ -201,16 +201,16 @@ pub mod Grind where
       mul_comm' = λ a b. in_eq (mul_comm a b);
     }
       where
-        distrib : (a b c : Root.Fin n) → a * (b + c) ≡ a * b + a * c
-        distrib a b c = Root.Fin.ext (
+        distrib : (a b c : Rot.Fin n) → a * (b + c) ≡ a * b + a * c
+        distrib a b c = Rot.Fin.ext (
             rw (Nat.mul-mod-mod a.val (b.val + c.val) n, Nat.left_distrib, Nat.add-mod-mod,
               Nat.mod-add-mod))
 
-        zero_mul : (a : Root.Fin n) → #' 0 * a ≡ #' 0
-        zero_mul a = Root.Fin.ext (rw (Nat.mod-mul-mod, Nat.zero-mul) refl)
+        zero_mul : (a : Rot.Fin n) → #' 0 * a ≡ #' 0
+        zero_mul a = Rot.Fin.ext (rw (Nat.mod-mul-mod, Nat.zero-mul) refl)
 
-    instance pub is_char_p : (n : ℕ) ⦃nzn : NeZero n⦄ → IsCharP (Root.Fin n) n
-    is_char_p n = IsCharP.mk' n (Root.Fin n) λ x. (ap λ f. f.val, Root.Fin.ext)
+    instance pub is_char_p : (n : ℕ) ⦃nzn : NeZero n⦄ → IsCharP (Rot.Fin n) n
+    is_char_p n = IsCharP.mk' n (Rot.Fin n) λ x. (ap λ f. f.val, Rot.Fin.ext)
 
   from Fin use comm_ring as Fin-comm_ring, is_char_p as Fin-is_char_p
 

@@ -10,7 +10,7 @@ from Rattle.mid.types use Inst, Operand
 from Rattle.mid_flow.specs.Flow use len_at
 from Rattle.simplify.specs.Checks.Forming use Listed, edges_into, idom, place
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Blocks use
-    Listed-has, Strict-in, Strict-place, above_in, lines_at, not_root, parent_place
+    Listed-has, Strict-in, Strict-place, above_in, lines_at, not_rot, parent_place
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Dues use All-map, Arrives-in, no_memory
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Entered use
     Listed-b, Strict-p, Tied-entered, has_p, here_place, parent_st, raw_b, settled_p, up_above,
@@ -34,7 +34,7 @@ from Rattle.walk_theory.specs.Defined use Before, block_lines, has, sames, sourc
 from Rattle.walk_theory.specs.Facts use Fact, Stable, current, never, same
 from Rattle.walk_theory.specs.Formed use WrittenAt, line, param, skeleton
 from Rattle.walk_theory.specs.Leaves use Arrives
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases, all_of
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases, all_of
 from Rattle.walk_theory.specs.Lemmas.Lines use
     All-sames, Option-is_none, in_either, in_left, in_right, in_sames, opens_row
 from Rattle.walk_theory.specs.Lemmas.Rows use row_in
@@ -43,12 +43,12 @@ from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join, member
 from Rattle.walk_theory.specs.Lemmas.Whole use lines_Code
 from Rattle.walk_theory.specs.Running use Due, Grows, Log, enters
 from Rattle.walk_theory.specs.Walked use Above, NameFree, Strict, Tree, Walk, here, up, ◌∈◌
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -68,7 +68,7 @@ pub opens_small : (S : Setting) (ready : Ready S) (b r : ℕ) → r ∈ opens_at
 opens_small S ready b r k =
     let o = opens_row (source_of S) (join_of S) b r (block_lines (source_of S) b) k in
     let code = lines_Code (source_of S) b o.0 o.1 o.2 in
-    let each = Each-read S.f.nregs code.0.0 o.0 o.1 code.2 (ready.good.1.lines b code.0 code.1) in
+    let each = Each-read S.f.nregs code.0.0 o.0 o.1 code.2 (ready.god.1.lines b code.0 code.1) in
     let st = o.3 in
     let reads : Below S.f.nregs (line_reads (plain (Inst.Move st.0 (Operand.Reg st.1)))) =
       subst (λ (l : Line). Below S.f.nregs (line_reads l)) st.2 each in
@@ -79,10 +79,10 @@ pub written_small : (S : Setting) (ready : Ready S) (r a : ℕ) (j : Option ℕ)
     → WrittenAt (source_of S) (join_of S) (order_in S) r a j
     → r < S.f.nregs
 written_small S ready r a j (param m) =
-    below_in S.f.nregs (source_of S).params r ready.good.1.params m
+    below_in S.f.nregs (source_of S).params r ready.god.1.params m
 written_small S ready r a j (line {b} {i} {x} m row wr) =
     let at = row.2 in
-    let each = each_write S.f.nregs row.0.0 i x at (ready.good.1.lines b row.0 row.1) in
+    let each = each_write S.f.nregs row.0.0 i x at (ready.god.1.lines b row.0 row.1) in
     below_in S.f.nregs (line_writes x) r each (rw (← writes_are x) wr)
 
 pub written_row :
@@ -128,7 +128,7 @@ abbrev pub entry_of : Setting → ℕ → List Fact → List Fact → List Fact 
 entry_of S b said mem gs = sames (opens_at S b) ++ (said ++ (mem ++ gs))
 
 -- a fact that stands at a block's start beside what the tables speak of
-abbrev pub StartOk : Setting → ℕ → ℕ → (ℕ → Bool) → Fact → Type 0
+abbrev pub StartOk : Setting → ℕ → ℕ → (ℕ → Bol) → Fact → Type 0
 StartOk S b n ever f = NamesBelow n f × SourceOk S b 0 f × TargetOk S ever f × ¬ (f ≡ never)
 
 -- the point at the start of a block with kept edges
@@ -230,7 +230,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   place₀ = here_place S ready i w R pos small
 
   near₀ : b < S.f.nblocks
-  near₀ = ready.ssa.1.tree.rooted.inside i small
+  near₀ = ready.ssa.1.tree.roted.inside i small
 
   settled_before : (x : ℕ) → has (order_in S) x ≡ true → Passes (L.settled x) → place S.a.dom x < i
   settled_before x h t = elim (R.ledger.settled_only x t) [
@@ -264,7 +264,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   owed_All : All (λ (d : Due). (d.to ≡ b) → Arrives d.facts d.end b fs) L.due
   owed_All = all_of _ L.due λ d m e.
       let on = member _ L.due d m owed e in
-      let have₀ = member _ L.due d m R.tied.books.sames in
+      let have₀ = member _ L.due d m R.tied.boks.sames in
       let have =
         subst
           (λ (y : ℕ). All (λ r. same r (Operand.Reg record { id = r }) ∈ d.facts) (opens_at S y)) e
@@ -297,13 +297,13 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   pub join_Ledger : Ledger S i L₁ E
   join_Ledger =
       Ledger-enters S i L E R.ledger b fs fresh₀ inside₀ owed_All
-        (λ z. absurd (not_root S ready i pos small z)) pay
+        (λ z. absurd (not_rot S ready i pos small z)) pay
         (λ x n u. elim (ℕ_discrete x b) [
           | yes q ↦ rw (q, self_eq b) at n
           | no q ↦
               let n₁ : never ∈ L.entry x = rw (other_eq x b q) at n in
               let lx = Above-Listed S ready listed₀ u in
-              let d = R.tied.books.kept-due b near₀ some_kept in
+              let d = R.tied.boks.kept-due b near₀ some_kept in
               absurd
                 (member _ L.due d.0 d.1 (R.ledger.cut_dues x (Listed-has S ready lx) n₁) (rw d.2 u))
         ])
@@ -321,17 +321,17 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
       → r < S.f.nregs
   Before-small₀ a r q = written_small S ready r _ _ q.1.2
 
-  abbrev sc₀ : ℕ → Bool
+  abbrev sc₀ : ℕ → Bol
   sc₀ = (E p₀).sc
 
-  abbrev ever₀ : ℕ → Bool
+  abbrev ever₀ : ℕ → Bol
   ever₀ = widen R.ever []
 
   in_ever₀ : (x : ℕ) → Passes (sc₀ x) → Passes (ever₀ x)
   in_ever₀ x s = widen_in R.ever [] x (up_in_ever S ready i w R pos small x s)
 
   old_ever : (x : ℕ) → Passes (ever₀ x) → Passes (R.ever x)
-  old_ever x t = elim (Bool-cases (R.ever x)) [ inl e ↦ rw e tt | inr e ↦ absurd (rw e at t) ]
+  old_ever x t = elim (Bol-cases (R.ever x)) [ inl e ↦ rw e tt | inr e ↦ absurd (rw e at t) ]
 
   entry_here : L₁.entry b ≡ fs
   entry_here = rw (self_eq b) refl
@@ -375,7 +375,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
 
   pub join_Stands : Stands S b 0 g
   join_Stands = record {
-    stood = λ Tr p H N e' e xs ls rest.
+    stod = λ Tr p H N e' e xs ls rest.
         let is_entry : Tr.entry b ≡ fs = H.entry b entered_here ∙ entry_here in
         rw is_entry (start Tr p H N e' e xs ls rest);
     tells = all_of _ gs λ f m. in_entry f (gs_in f m);
@@ -467,12 +467,12 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   St = M
 
   home_same : (x : ℕ) → Passes (R.ever x) → home_at (values_of w₂) x ≡ home_at (values_of w₁) x
-  home_same x t = elim (Bool-cases (sc₀ x)) [
+  home_same x t = elim (Bol-cases (sc₀ x)) [
     | inl e ↦ (M.stays x (rw e tt)).1
     | inr e ↦ (M.clean x λ u. rw e at u).2
   ]
 
-  -- what stood before the block stood at the end of its parent
+  -- what stod before the block stod at the end of its parent
   Before-parent : (r : ℕ)
       → Before (source_of S) (join_of S) (order_in S) (parent_raw S) b 0 r
       → Before
@@ -493,7 +493,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
               go w₀.0 p₀ w₀.1 w₀.2 (rw (← same_p) s.above)
           | inr q ↦ elim (Option-is_none w₀.1) [
             | inl is_none ↦ absurd (
-                not_root S ready i pos small (
+                not_rot S ready i pos small (
                   sym q.0
                   ∙ (param_of (source_of S) (join_of S) (order_in S) r w₀.0 w₀.1 is_none w₀.2).0))
             | inr some_i ↦ absurd (omega (q.1 some_i.0 some_i.1))
@@ -516,7 +516,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   no_cut₀ x h n u = elim (ℕ_discrete x b) [
     | yes q ↦ fs_real (rw (q, self_eq b) at n)
     | no q ↦
-        let d = R.tied.books.kept-due b near₀ some_kept in
+        let d = R.tied.boks.kept-due b near₀ some_kept in
         member _ L.due d.0 d.1 (R.ledger.cut_dues x h (rw (other_eq x b q) at n)) (rw d.2 u)
   ]
 
@@ -618,6 +618,6 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
     ];
     no_cut = λ nv. no_cut₀;
     up_is = up_is_p S ready i w R pos small;
-    up_root = λ z. absurd (not_root S ready i pos small z);
+    up_rot = λ z. absurd (not_rot S ready i pos small z);
     walked_here = rw St.fixed.edges (rw R.block at fl.walked_here);
   }

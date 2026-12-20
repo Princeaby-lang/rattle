@@ -176,7 +176,7 @@ mod Quotient where
   unfoldable pub from mathlib.Data.Quot.Quotient use lift_on', lift_on₂', map', map₂
 pub mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use eventually
-mod Root where
+mod Rot where
   pub from mathlib.Order.Filter.Defs use Tendstoᵖ, Tendsto
 
 pub mod Filter where
@@ -439,7 +439,7 @@ pub mod Filter where
       mod _ {l : Filter α} where
         unfoldable pub Tendstoᵖ : (f : Germ l β) (lb : Filter β) → Ω
         Tendstoᵖ f lb =
-            lift_on f (λ f. Root.Tendstoᵖ f l lb)
+            lift_on f (λ f. Rot.Tendstoᵖ f l lb)
               (Relator.LiftFun.fold λ _ _ H. in_eq (tendsto_congr'ᵖ H))
 
         -- A germ at `l` of maps from `α` to `β` tends to `lb : Filter β` if it is represented by a
@@ -447,7 +447,7 @@ pub mod Filter where
         abbrev pub Tendsto : (f : Germ l β) (lb : Filter β) → Type 0
         Tendsto f lb = El (Tendstoᵖ f lb)
 
-        pub coe-Tendsto : {f : α → β} {lb : Filter β} → Tendsto (of_fun f) lb ↔ Root.Tendsto f l lb
+        pub coe-Tendsto : {f : α → β} {lb : Filter β} → Tendsto (of_fun f) lb ↔ Rot.Tendsto f l lb
         unfolding mathlib.Order.Filter.Defs.Tendstoᵖ Tendstoᵖ lift_on of_fun Quotient.lift_on'
             Quotient.mk ∀ᵖ ◌≤ᵖ◌
         coe-Tendsto = Iff.rfl
@@ -498,13 +498,13 @@ pub mod Filter where
     -- to `l` along `lc : Filter γ`, then the composition `f ∘ g` is well-defined as a germ at `lc`.
     unfoldable pub comp_tendsto {ℓ κ μ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
-        {l : Filter α} (f : Germ l β) {lc : Filter γ} (g : γ → α) (hg : Root.Tendsto g lc l)
+        {l : Filter α} (f : Germ l β) {lc : Filter γ} (g : γ → α) (hg : Rot.Tendsto g lc l)
         → Germ lc β
     comp_tendsto f g hg = comp_tendsto' f (of_fun g) (Up.Basic.Tendsto.germ-Tendsto hg)
 
     pub coe-comp_tendsto {ℓ κ μ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
-        {l : Filter α} (f : α → β) {lc : Filter γ} {g : γ → α} (hg : Root.Tendsto g lc l)
+        {l : Filter α} (f : α → β) {lc : Filter γ} {g : γ → α} (hg : Rot.Tendsto g lc l)
         → comp_tendsto (of_fun f) g hg ≡ of_fun (f ∘ g)
     unfolding comp_tendsto comp_tendsto' lift_on map map' of_fun Quot.map Quotient.lift_on'
         Quotient.map' Quotient.mk
@@ -512,7 +512,7 @@ pub mod Filter where
 
     pub comp_tendsto'-coe {ℓ κ μ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
-        {l : Filter α} (f : Germ l β) {lc : Filter γ} {g : γ → α} (hg : Root.Tendsto g lc l)
+        {l : Filter α} (f : Germ l β) {lc : Filter γ} {g : γ → α} (hg : Rot.Tendsto g lc l)
         → comp_tendsto' f (of_fun g) (Up.Basic.Tendsto.germ-Tendsto hg) ≡ comp_tendsto f g hg
     unfolding comp_tendsto comp_tendsto'
     comp_tendsto'-coe f hg = refl
@@ -531,7 +531,7 @@ pub mod Filter where
       pub comp-Tendsto {ℓ κ μ} :
           {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
           {l : Filter α} {f : α → β} {lc : Filter γ} {g : γ → α}
-          (hf : IsConstant (of_fun {l = l} f)) (hg : Root.Tendsto g lc l)
+          (hf : IsConstant (of_fun {l = l} f)) (hg : Rot.Tendsto g lc l)
           → IsConstant (of_fun {l = lc} (f ∘ g))
       unfolding IsConstantᵖ of_fun Quotient.mk ∃ᵖ
       comp-Tendsto hf hg = obtain (out_ex hf) λ b hb. in_ex b (EventuallyEq.comp-Tendsto hb hg)
@@ -542,7 +542,7 @@ pub mod Filter where
       pub comp_tendsto {ℓ κ μ} :
           {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
           {l : Filter α} {f : Germ l β} {lc : Filter γ} {g : γ → α} (hf : IsConstant f)
-          (hg : Root.Tendsto g lc l)
+          (hg : Rot.Tendsto g lc l)
           → IsConstant (Filter.Germ.comp_tendsto f g hg)
       unfolding Filter.Germ.comp_tendsto comp_tendsto' lift_on map map' of_fun Quot.map
           Quotient.lift_on' Quotient.map' Quotient.mk
@@ -571,7 +571,7 @@ pub mod Filter where
 
     pub const-comp_tendsto {ℓ κ μ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
-        {l : Filter α} (b : β) {lc : Filter γ} {g : γ → α} (hg : Root.Tendsto g lc l)
+        {l : Filter α} (b : β) {lc : Filter γ} {g : γ → α} (hg : Rot.Tendsto g lc l)
         → comp_tendsto (const b) g hg ≡ const b
     unfolding comp_tendsto comp_tendsto' const lift_on map map' of_fun Quot.map Quotient.lift_on'
         Quotient.map' Quotient.mk
@@ -1886,14 +1886,14 @@ pub mod Filter where
             let hc : (x : α) (hx : f x ≤ g x)
                 → g x
                   ≡ f x
-                    * Classical.choose (enc
+                    * Classical.chose (enc
                         (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_mul_of_le hx)) =
-              λ _ hx. dec (Classical.choose_spec (enc
+              λ _ hx. dec (Classical.chose_spec (enc
                   (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_mul_of_le hx))) in
             in_ex
               (of_fun λ x.
                 diteᶜ (f x ≤ᵖ g x)
-                  (λ hx. Classical.choose (enc
+                  (λ hx. Classical.chose (enc
                       (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_mul_of_le hx)))
                   λ _. f x)
               (in_eq (coe-eq.1 (
@@ -1910,14 +1910,14 @@ pub mod Filter where
             let hc : (x : α) (hx : f x ≤ g x)
                 → g x
                   ≡ f x
-                    + Classical.choose (enc
+                    + Classical.chose (enc
                         (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_add_of_le hx)) =
-              λ _ hx. dec (Classical.choose_spec (enc
+              λ _ hx. dec (Classical.chose_spec (enc
                   (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_add_of_le hx))) in
             in_ex
               (of_fun λ x.
                 diteᶜ (f x ≤ᵖ g x)
-                  (λ hx. Classical.choose (enc
+                  (λ hx. Classical.chose (enc
                       (mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe.exists_add_of_le hx)))
                   λ _. f x)
               (in_eq (coe-eq.1 (

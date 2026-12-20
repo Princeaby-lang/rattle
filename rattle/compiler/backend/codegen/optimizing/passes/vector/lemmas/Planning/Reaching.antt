@@ -12,7 +12,7 @@ from Rattle.mid.types use Addr, Func
 from Rattle.vector.specs.Lemmas.Gathering.Taking use holds, holds_not
 from Rattle.vector.specs.Lemmas.Planning.Holding use Setting-kept, Setting-up
 from Rattle.vector.specs.Sizes use RangesSized
-from Rattle.vector.specs.Turns.Ranged use Aimed, RangesGood, RangesOk, RowOk, Starting, Takes, Way
+from Rattle.vector.specs.Turns.Ranged use Aimed, RangesGod, RangesOk, RowOk, Starting, Takes, Way
 from Rattle.vector.specs.Turns.Roles use Setting, Stepping
 from Rattle.vector.specs.View use len_of, row_of
 from Rattle.vector.types use ranges-Ranges as Ranges, roles-Roles as Roles, turn-Turn as Turn
@@ -23,7 +23,7 @@ from Rattle.vector_theory.specs.Stepping use Stepper
 from Rattle.vector_theory.specs.Turns use IsStore, Row, access, carries, gives, loads, skips, stores
 from RattleLemmas.Widths use bytes
 from native.List use get_or
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, ◌≡◌
@@ -43,7 +43,7 @@ pub record FillAt (f : Func) (t : Turn) (r : Roles) (way end : ℕ) (o₀ : Func
   pub sized : Sized o
   pub ranges : RangesSized rs
   pub rows : (u : ℕ) → u < n → RowOk f t rs u
-  pub good : Whole o → RangesGood f t rs o.nregs
+  pub god : Whole o → RangesGod f t rs o.nregs
   pub gives : Gives o₀ o (Reached f t r o₀.nregs way rs n)
 
 -- a setting for all the rows is one for those before n
@@ -75,7 +75,7 @@ fill_start f t r way end o rs last sized ranges none = record {
   sized = sized;
   ranges = ranges;
   rows = λ u l. absurd omega;
-  good = λ whole k l. absurd omega;
+  god = λ whole k l. absurd omega;
   gives =
       Gives-none o.nregs o o _ (lines_none o)
         λ whole area ρ going g H N ρ₀ setting. (λ u m a l. absurd omega, λ k l. absurd omega);
@@ -99,7 +99,7 @@ fill_step f t r way end n o₀ o o' rs rs' at inside sized ranges takes =
         | inl here ↦ rw here next.2
         | inr other ↦ next.1 u (omega other) (at.rows u (omega other))
       ];
-      good = λ whole. next.0 whole (at.good (gives_Whole o.nregs o o' _ takes.0 whole).0);
+      god = λ whole. next.0 whole (at.god (gives_Whole o.nregs o o' _ takes.0 whole).0);
       gives =
           gives_then o₀.nregs o₀.nregs o.nregs o₀ o o' _ _ _ at.gives takes.0
             (λ whole. (omega,
@@ -114,7 +114,7 @@ fill_step f t r way end n o₀ o o' rs rs' at inside sized ranges takes =
                   setting in
               let kept = Setting-kept f t S N area ρ₀ r n o₀.nregs ρ ρ₁ b₁ fewer in
               let there = Setting-up f t S N area ρ₀ r n o₀.nregs o.nregs ρ₁ up kept in
-              q refl going g H N ρ₀ there (at.good w₁) at.rows (p going g H N ρ₀ setting);
+              q refl going g H N ρ₀ there (at.god w₁) at.rows (p going g H N ρ₀ setting);
     }
 
 -- a store has an address
@@ -129,23 +129,23 @@ IsStore-access (stores w a v) _ = (a, bytes (width w), refl)
 pub filled_ok : (f : Func) (t : Turn) (rs : Ranges) (m : ℕ)
     → RangesSized rs
     → ((u : ℕ) → u < len_of f t → RowOk f t rs u)
-    → RangesGood f t rs m
+    → RangesGod f t rs m
     → RangesOk f t rs m
-filled_ok f t rs m ranges rows good = record {
+filled_ok f t rs m ranges rows god = record {
   tabled = ranges.3;
   few = ranges.2;
   covers = λ u n a l at. ((rows u l n a at).0, (rows u l n a at).1);
   stored =
       λ u l store. let x = IsStore-access (row_of f t u) store in (rows u l x.1 x.0 x.2).3 store;
   near = λ u n a l at. (rows u l n a at).2;
-  short = λ u n a l at. (good (get_or rs.of u 0) (rows u l n a at).1).0;
-  under = λ u n a l at. (good (get_or rs.of u 0) (rows u l n a at).1).2;
-  stand = λ u n a l at. (good (get_or rs.of u 0) (rows u l n a at).1).1;
+  short = λ u n a l at. (god (get_or rs.of u 0) (rows u l n a at).1).0;
+  under = λ u n a l at. (god (get_or rs.of u 0) (rows u l n a at).1).2;
+  stand = λ u n a l at. (god (get_or rs.of u 0) (rows u l n a at).1).1;
   against = λ u n a l at. (rows u l n a at).4;
 }
 
 -- the lines of all the rows
-pub fill_Gives : (f : Func) (t : Turn) (r : Roles) (way : ℕ) (o₀ o : Func) (rs : Ranges) (b : Bool)
+pub fill_Gives : (f : Func) (t : Turn) (r : Roles) (way : ℕ) (o₀ o : Func) (rs : Ranges) (b : Bol)
     → Gives o₀ o (Reached f t r o₀.nregs way rs (len_of f t))
     → Gives o₀ o λ area ρ ρ'. b ≡ true → Starting f t r o₀.nregs rs way area ρ ρ'
 fill_Gives f t r way o₀ o rs b x =

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Values, variables, labels, objects and symbols that exist. This holds after a decline too.
+-- Values, variables, labels, objects and symbols that exist. This holds after a decline to.
 
 from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Choices use AreLinked
@@ -9,10 +9,10 @@ from Rattle.flat.types use
     builder-Builder as Builder, builder-Change as Change, builder-Knowledge as Knowledge,
     builder-Target as Target, fold-Address as Address
 from Rattle.flat_ir.specs.Program use shared
-from Rattle.flat_ir.types use Kind, Op, Room
-from native.Bool use eqb, ltb
+from Rattle.flat_ir.types use Kind, Op, Rom
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use cond, ◌||◌
+from std.Bol use cond, ◌||◌
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -68,8 +68,8 @@ choices_for counts op = elim op.kind [
   | Kind.Store ↦ counts.values
   | Kind.Atomic ↦ counts.values
   | Kind.Label ↦ counts.labels
-  | Kind.Loop ↦ counts.labels
-  | Kind.EndLoop ↦ counts.labels
+  | Kind.Lop ↦ counts.labels
+  | Kind.EndLop ↦ counts.labels
   | Kind.Jump ↦ counts.labels
   | Kind.Branch ↦ counts.labels
   | _ ↦ suc op.c
@@ -92,14 +92,14 @@ reads_needed_by variables op = elim op.kind [ Kind.Get ↦ suc (number_in variab
 abbrev pub needed_by_scope : (scope : ℕ) → ℕ
 needed_by_scope scope = cond (ltb scope shared) (suc scope) 0
 
-abbrev pub RoomsAreNested : List Room → Type 0
-RoomsAreNested objects =
-    (object : ℕ) (it : Room)
+abbrev pub RomsAreNested : List Rom → Type 0
+RomsAreNested objects =
+    (object : ℕ) (it : Rom)
     → get_elem? objects object ≡ some it
     → needed_by_scope it.outer ≤ object
 
 pub record AreIndexed (ops : List Op) (variables : List Knowledge) (changes : List Change)
-    (objects : List Room) (targets : List Target) (symbols reads : ℕ) : Type 0 where
+    (objects : List Rom) (targets : List Target) (symbols reads : ℕ) : Type 0 where
   pub has_any : 0 < length ops
   -- Operands are earlier, except that the first operation names itself.
   pub operands : (position : ℕ) (op : Op)
@@ -120,7 +120,7 @@ pub record AreIndexed (ops : List Op) (variables : List Knowledge) (changes : Li
   pub logged : (index : ℕ) (it : Change)
       → get_elem? changes index ≡ some it
       → (it.variable < length variables) × (it.value < length ops)
-  pub rooms : RoomsAreNested objects
+  pub roms : RomsAreNested objects
   pub reads_are_few : reads < length ops
   pub jumps_are_few :
       (label : ℕ) (it : Target) → get_elem? targets label ≡ some it → it.jumps < length ops

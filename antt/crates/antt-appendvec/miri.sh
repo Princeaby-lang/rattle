@@ -10,10 +10,10 @@
 #
 #   crates/antt-appendvec/miri.sh       # run; when green, record what was checked in
 #                                       # crates/antt-appendvec/miri-checked (commit it)
-#   crates/antt-appendvec/miri.sh key   # print the key of the crate as it stands (devloop.sh
+#   crates/antt-appendvec/miri.sh key   # print the key of the crate as it stands (devlop.sh
 #                                       # compares it with the recorded one; needs no Miri)
 #
-# WHERE: a Linux workstation or VM (it needs sha256sum, as devloop.sh does), after
+# WHERE: a Linux workstation or VM (it needs sha256sum, as devlop.sh does), after
 # `rustup component add miri rust-src`. On a machine that times antt use a separate RUSTUP_HOME:
 # with rust-src present rustc embeds other source paths in every crate it builds, which moves
 # the layout of the binaries. Four minutes to half an hour, by the machine's load.
@@ -21,15 +21,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 RECORD=crates/antt-appendvec/miri-checked
 MANIFEST=Cargo.toml LOCK=Cargo.lock
-[[ ! -f tools/workspace/workspace.toml ]] || MANIFEST=tools/workspace/workspace.toml LOCK=tools/workspace/workspace.lock
+[[ ! -f tols/workspace/workspace.toml ]] || MANIFEST=tols/workspace/workspace.toml LOCK=tols/workspace/workspace.lock
 
 # What a Miri verdict is a verdict ON: every file of the crate but the record, what Bazel alone reads and the manifest's comments (this script
 # counts, and so does a stray file, which errs the safe way); what the crate takes from the
 # workspace manifest — the [workspace.package] table (its edition), the [profile.*] tables (debug
 # assertions, overflow checks) and the libc entry (its features), comments apart, so that another
 # crate's new dependency there costs nobody a Miri run —; libc's locked version (the crate's one
-# dependency; a second would want its stanza here too); and the compiler's version, which is
-# Miri's and the standard library's too. (Not cargo configuration
+# dependency; a second would want its stanza here to); and the compiler's version, which is
+# Miri's and the standard library's to. (Not cargo configuration
 # outside the workspace manifest — a .cargo/config.toml above it, RUSTFLAGS or CARGO_PROFILE_*
 # in the environment — which whoever runs this answers for.)
 key() {
@@ -61,7 +61,7 @@ fi
 # under CI does so unasked)
 if ! cargo miri --version >/dev/null 2>&1 \
   || { command -v rustup >/dev/null && ! rustup component list --installed | grep '^rust-src' >/dev/null; }; then
-  echo "miri.sh: this toolchain lacks the miri or the rust-src component. Run: rustup component add miri rust-src. On a machine that times antt, do so under a separate RUSTUP_HOME." >&2
+  echo "miri.sh: this tolchain lacks the miri or the rust-src component. Run: rustup component add miri rust-src. On a machine that times antt, do so under a separate RUSTUP_HOME." >&2
   exit 2
 fi
 # Miri builds its own standard library and finds the result by cargo's classic target layout:
@@ -77,7 +77,7 @@ unset CARGO_UNSTABLE_FINE_GRAIN_LOCKING CARGO_BUILD_BUILD_DIR
 CARGO_TARGET_DIR=$(mktemp -d "${TMPDIR:-/tmp}/antt-appendvec-miri.XXXXXX")
 export CARGO_TARGET_DIR
 # shellcheck source=/dev/null
-source tools/workspace/own-workspace.sh
+source tols/workspace/own-workspace.sh
 trap 'rm -rf -- "$CARGO_TARGET_DIR"; leave_own_workspace' EXIT
 own_workspace
 

@@ -15,7 +15,7 @@ from RattleOwnership.Stage use Alive, AtMost, IsAlive, below, everything, up_to
 from RattleTriples.Fold use allowing, partial_fold
 from RattleTriples.Measure use
     Cost, Depth, IsShallower, Measure, at_depth, bounded, no_calls, unbounded
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 
@@ -27,7 +27,7 @@ pub no_rank : (depth : Depth) → IsDeepEnough 0 depth
 no_rank _ _ never = absurd (omega only never)
 
 -- The least that a caller must have.
-pub record Floor : Type 0 where
+pub record Flor : Type 0 where
   pub measure : Measure
   -- The measure that a generic method needs, given that of its own bounds' methods.
   pub generic : Cost
@@ -45,39 +45,39 @@ pub record Floor : Type 0 where
 
 -- Which triple the caller wants. A function's clauses say for which arguments it has each.
 pub record Wanted : Type 0 where
-  pub is_total : Bool
+  pub is_total : Bol
   -- The operations that the caller lets it do. `Fold.Allows` says which can be banned.
-  pub may : Builtin → Bool
+  pub may : Builtin → Bol
 
 -- Only total code runs in a thread local's destructor.
-abbrev pub alive_for : (is_total : Bool) → Floor → Alive
-alive_for is_total floor = cond is_total floor.alive everything
+abbrev pub alive_for : (is_total : Bol) → Flor → Alive
+alive_for is_total flor = cond is_total flor.alive everything
 
-abbrev pub depth_for : (is_total : Bool) → Floor → Depth
-depth_for is_total floor = cond is_total floor.depth unbounded
+abbrev pub depth_for : (is_total : Bol) → Flor → Depth
+depth_for is_total flor = cond is_total flor.depth unbounded
 
--- What a clause sees of a floor, which depends on whether the call is total.
+-- What a clause sees of a flor, which depends on whether the call is total.
 pub record Ambient : Type 0 where
   pub alive : Alive
   pub depth : Depth
 
-abbrev pub ambient_for : (is_total : Bool) → Floor → Ambient
-ambient_for is_total floor = record {
-  alive = alive_for is_total floor;
-  depth = depth_for is_total floor;
+abbrev pub ambient_for : (is_total : Bol) → Flor → Ambient
+ambient_for is_total flor = record {
+  alive = alive_for is_total flor;
+  depth = depth_for is_total flor;
 }
 
-abbrev pub full_measure : Floor → Measure
-full_measure floor = at_depth floor.depth floor.measure
+abbrev pub full_measure : Flor → Measure
+full_measure flor = at_depth flor.depth flor.measure
 
 -- Total code may allocate, and the heap's lock has level 0.
-abbrev pub needs_for : Wanted → Floor → Needs
-needs_for wanted floor = record {
+abbrev pub needs_for : Wanted → Flor → Needs
+needs_for wanted flor = record {
   fold =
       allowing wanted.may
-        (record partial_fold { measure = cond wanted.is_total (some (full_measure floor)) none });
-  waits_below = cond wanted.is_total (suc floor.level) 0;
-  alive = alive_for wanted.is_total floor;
+        (record partial_fold { measure = cond wanted.is_total (some (full_measure flor)) none });
+  waits_below = cond wanted.is_total (suc flor.level) 0;
+  alive = alive_for wanted.is_total flor;
 }
 
 abbrev pub panic : Builtin
@@ -95,23 +95,23 @@ pub record Asked : Type 0 where
   pub lock_limit : ℕ
   pub ambient : Ambient
 
-abbrev pub asked_at : Wanted → Floor → Asked
-asked_at wanted floor = record {
+abbrev pub asked_at : Wanted → Flor → Asked
+asked_at wanted flor = record {
   wanted = wanted;
-  needs = needs_for wanted floor;
-  during = floor.during;
-  lock_limit = suc floor.level;
-  ambient = ambient_for wanted.is_total floor;
+  needs = needs_for wanted flor;
+  during = flor.during;
+  lock_limit = suc flor.level;
+  ambient = ambient_for wanted.is_total flor;
 }
 
 -- What it takes to call the code behind a pointer, and whether that code has total triples.
 pub record Calling : Type 0 where
-  pub is_total : Bool
-  pub floor : Floor
+  pub is_total : Bol
+  pub flor : Flor
 
 -- It asks only that these thread locals are alive.
-abbrev pub alive_floor : Alive → Floor
-alive_floor alive = record {
+abbrev pub alive_flor : Alive → Flor
+alive_flor alive = record {
   measure = no_calls;
   generic = no_cost;
   during = [];
@@ -126,7 +126,7 @@ alive_floor alive = record {
 abbrev pub partial_calls : (during : Lifetime) → Calling
 partial_calls during = record {
   is_total = false;
-  floor = record (alive_floor (below 0)) { during = during };
+  flor = record (alive_flor (below 0)) { during = during };
 }
 
 -- What a clause can name besides the arguments.
@@ -153,7 +153,7 @@ MayLockAtExit level this = AtMost (up_to level) this.alive.exit_level
 pub data Receiver : Type 0 where
   as_a_value : Receiver
   -- In a place, which the callee leaves empty. A drop's may be pinned.
-  in_place : (may_be_pinned : Bool) → Receiver
+  in_place : (may_be_pinned : Bol) → Receiver
 
 abbrev pub part_for : Receiver → (mark : Model) → Model
 part_for as_a_value mark = left_of mark
@@ -179,5 +179,5 @@ DropEnds this object =
     EndsBelow (promise_for (in_place true) (left_of object.1)) (right_of object.1) this
 
 -- The markers that a `dyn` lists. Its hidden type has them.
-abbrev pub listing : (is_send is_sync : Bool) → Mark
+abbrev pub listing : (is_send is_sync : Bol) → Mark
 listing is_send is_sync = record { is_send = is_send; is_sync = is_sync }

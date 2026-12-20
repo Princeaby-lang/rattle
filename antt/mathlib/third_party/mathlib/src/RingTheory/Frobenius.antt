@@ -22,7 +22,7 @@
 --   if φ x ≡ x ^ q (mod Q) for all `x : S`.
 -- - `AlgHom.IsArithFrobAt.apply_of_pow-eq-one`:
 --   Suppose `S` is a domain and `φ` is a Frobenius at `Q`,
---   then `φ ζ ≡ ζ ^ q` for any `m`-th root of unity `ζ` with q ∤ m.
+--   then `φ ζ ≡ ζ ^ q` for any `m`-th rot of unity `ζ` with q ∤ m.
 -- - `AlgHom.IsArithFrobAt.eq_of_IsUnramifiedAt`:
 --   Suppose `S` is Noetherian, `Q` contains all zero-divisors, and the extension is unramified at
 --   `Q`. Then the Frobenius is unique (if exists).
@@ -129,8 +129,8 @@ use mathlib.RingTheory.Localization.AtPrime.Basic.Localization
 from mathlib.RingTheory.Localization.Submodule use IsLocalization-is_noetherian_ring_localization
 from mathlib.RingTheory.Noetherian.Defs use IsNoetherianRing
 from mathlib.RingTheory.OreLocalization.Ring use OreLocalization-comm_ring
-from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots use IsPrimitiveRoot
-use mathlib.RingTheory.RootsOfUnity.PrimitiveRoots.IsPrimitiveRoot
+from mathlib.RingTheory.RotsOfUnity.PrimitiveRots use IsPrimitiveRot
+use mathlib.RingTheory.RotsOfUnity.PrimitiveRots.IsPrimitiveRot
 pub mod AlgHom where
   pub from mathlib.Algebra.Algebra.Hom.AlgHom use commutes, comp-algebra_map, ext
 
@@ -345,14 +345,14 @@ pub mod AlgHom where
             le-comap
 
       -- Suppose `S` is a domain, and `φ : S →ₐ⟨ R ⟩ S` is a Frobenius at `Q : Ideal S`.
-      -- Let `ζ` be a `m`-th root of unity with Q ∤ m, then `φ` sends `ζ` to `ζ ^ q`.
+      -- Let `ζ` be a `m`-th rot of unity with Q ∤ m, then `φ` sends `ζ` to `ζ ^ q`.
       pub apply_of_pow-eq-one :
           ⦃domS : IsDomain S⦄ {ζ : S} {m : ℕ} (hζ : ζ ^ m ≡ 𝟙) (hk' : ℕ↑ {R = S} m ∉ Q)
           → ⟦ φ ⟧ ζ ≡ ζ ^ Nat.card (R ⧸ Ideal.under R Q)
-      apply_of_pow-eq-one {ζ} {m} hζ hk' = obtain (IsPrimitiveRoot.exists_pos hζ hm) λ k hp.
+      apply_of_pow-eq-one {ζ} {m} hζ hk' = obtain (IsPrimitiveRot.exists_pos hζ hm) λ k hp.
           obtain
-            (IsPrimitiveRoot.eq-pow_of_pow-eq-one ⦃nzk = NeZero.mk (ne_of_gt hp.0)⦄ hp.1
-              (rw (← map-pow φ ζ k, IsPrimitiveRoot.pow-eq-one hp.1, map-one φ) refl))
+            (IsPrimitiveRot.eq-pow_of_pow-eq-one ⦃nzk = NeZero.mk (ne_of_gt hp.0)⦄ hp.1
+              (rw (← map-pow φ ζ k, IsPrimitiveRot.pow-eq-one hp.1, map-one φ) refl))
             λ i hie. step k i (Nat.card (R ⧸ Ideal.under R Q)) hp.0 hp.1 hie.0 hie.1 («unfold» H)
         where
           hm : m ≢ 0
@@ -360,7 +360,7 @@ pub mod AlgHom where
 
           close : (k i q : ℕ)
               → k > 0
-              → IsPrimitiveRoot ζ k
+              → IsPrimitiveRot ζ k
               → ζ ^ i ≡ ⟦ φ ⟧ ζ
               → ((x : S) → ⟦ φ ⟧ x - x ^ q ∈ Q)
               → (z : S) → z ^ k ≡ 𝟙
@@ -368,11 +368,11 @@ pub mod AlgHom where
               → ⟦ φ ⟧ ζ ≡ ζ ^ q
           close k i q hk hp e Hq z hz hzi =
               let hkq : ℕ↑ k ∉ Q = λ h. hk' (
-                Ideal.mem_of_dvd Q (Nat.cast-dvd-cast (IsPrimitiveRoot.dvd_of_pow-eq-one hp m hζ))
+                Ideal.mem_of_dvd Q (Nat.cast-dvd-cast (IsPrimitiveRot.dvd_of_pow-eq-one hp m hζ))
                   h) in
               let hsum : ∑∈ (Finset.range k) (λ j. 𝟙 - z ^ j) ∈ Q = sum-mem λ j _.
                 (Ideal.mul-IsUnit-mem_iff_mem Q
-                    (IsUnit.pow j (IsUnit.pow i (IsPrimitiveRoot.is_unit hp (ne_of_gt hk))))).0
+                    (IsUnit.pow j (IsUnit.pow i (IsPrimitiveRot.is_unit hp (ne_of_gt hk))))).0
                   (rw (sub-mul {α = S}, one-mul {M = S}, ← mul-pow {M = S} z (ζ ^ i) j, hzi, e,
                       ← map-pow {G = S} {H = S} {F = S →ₐ⟨ R ⟩ S} φ ζ j,
                       pow_right_comm {M = S} ζ q j)
@@ -387,19 +387,19 @@ pub mod AlgHom where
 
           step : (k i q : ℕ)
               → k > 0
-              → IsPrimitiveRoot ζ k
+              → IsPrimitiveRot ζ k
               → i < k
               → ζ ^ i ≡ ⟦ φ ⟧ ζ
               → ((x : S) → ⟦ φ ⟧ x - x ^ q ∈ Q)
               → ⟦ φ ⟧ ζ ≡ ζ ^ q
           step k i q hk hp hi e Hq =
               close k i q hk hp e Hq (ζ ^ (q + k - i))
-                (rw (pow_right_comm ζ (q + k - i) k, IsPrimitiveRoot.pow-eq-one hp,
+                (rw (pow_right_comm ζ (q + k - i) k, IsPrimitiveRot.pow-eq-one hp,
                     one-pow (q + k - i))
                   refl)
                 let le : i ≤ q + k = le_trans (le_of_lt hi) (Nat.le-add_left k q) in
                   rw (← pow-add ζ (q + k - i) i, tsub-add_cancel_of_le le, pow-add ζ q k,
-                      IsPrimitiveRoot.pow-eq-one hp, mul-one (ζ ^ q))
+                      IsPrimitiveRot.pow-eq-one hp, mul-one (ζ ^ q))
                     refl
 
       pub localize-eq-comap :
@@ -628,9 +628,9 @@ pub mod IsArithFrobAt where
           ⦃hQ = Ideal.primes_over-is_prime P Q'⦄
           (sym {a = P} (Ideal.LiesOver.over ⦃i = dec (p ⬝₁)⦄)
             ∙ Ideal.LiesOver.over ⦃i = dec (Q'.1 ⬝₁)⦄) in
-      let c = λ (Q' : ↥ (Ideal.primes_over P S)). Classical.choose (enc (this Q')) in
+      let c = λ (Q' : ↥ (Ideal.primes_over P S)). Classical.chose (enc (this Q')) in
       let hτ : (Q' : ↥ (Ideal.primes_over P S)) → Q'.0 ≡ c Q' • Q =
-        λ Q'. dec (Classical.choose_spec (enc (this Q'))) in
+        λ Q'. dec (Classical.chose_spec (enc (this Q'))) in
       obtain (exists_of_IsInvariant R G Q ⦃primeQ = dec (p ⬝₀)⦄ ⦃finSQ = hQ₃⦄) λ σ hσ.
         ∣ (λ Q'. c Q' * σ * c Q' ⁻¹,
           (λ Q'. subst⁻¹ (IsArithFrobAt R (c Q' * σ * c Q' ⁻¹)) (hτ Q') (conj hσ (c Q')),
@@ -648,7 +648,7 @@ mod _ {ℓ κ μ} (R : Type ℓ) ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded 
   unfoldable pub arith_frob_at : G
   unfolding Ideal.primes_over Set ◌∈ᵖ◌
   arith_frob_at =
-      Exists.choose
+      Exists.chose
         (enc (
           IsArithFrobAt.exists_primes_over-IsConj S G (Ideal.under R Q) (
             ∣ ((Q, in_and (enc primeQ) (enc (Ideal.LiesOver.mk (in_refl {a = Ideal.under R Q})))),
@@ -667,7 +667,7 @@ pub mod IsArithFrobAt where
           in_and (enc primeQ)
             (enc {P = Ideal.LiesOver Q (Ideal.under R Q)} (Ideal.LiesOver.intro refl)) in
         dec (
-          Exists.choose_spec
+          Exists.chose_spec
             (enc (
               IsArithFrobAt.exists_primes_over-IsConj S G (Ideal.under R Q)
                 (∣ ((Q, s), finSQ) ∣₁))) ⬝₀
@@ -697,12 +697,12 @@ pub mod IsConj where
           (enc {P = Ideal.LiesOver Q (Ideal.under R Q)} (Ideal.LiesOver.intro refl)) in
       let F = λ (P : Ideal R) (e : P ≡ Ideal.under R Q').
         let t = in_and (enc primeQ') (enc (Ideal.LiesOver.intro e)) in
-        Exists.choose (enc (IsArithFrobAt.exists_primes_over-IsConj S G P (∣ ((Q', t), finSQ') ∣₁)))
+        Exists.chose (enc (IsArithFrobAt.exists_primes_over-IsConj S G P (∣ ((Q', t), finSQ') ∣₁)))
           (Q', t) in
       subst (IsConj (Up.Frobenius.arith_frob_at R G Q))
         (subst (λ P. (e : P ≡ Ideal.under R Q') → F P e ≡ F (Ideal.under R Q') refl) (sym H)
           (λ _. refl) H)
-        (Exists.choose_spec
+        (Exists.chose_spec
             (enc (
               IsArithFrobAt.exists_primes_over-IsConj S G (Ideal.under R Q)
                 (∣ ((Q, s), finSQ) ∣₁))) ⬝₁

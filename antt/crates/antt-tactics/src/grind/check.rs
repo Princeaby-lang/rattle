@@ -8,7 +8,7 @@
 
 use super::closed::{End, is_closed};
 use super::courses::How;
-use super::proof::V;
+use super::prof::V;
 use super::read::quoted;
 use super::says::Says;
 use super::search::Goal;
@@ -28,7 +28,7 @@ const SHARE: [u64; 3] = [30_000, 300_000, 500_000];
 const OTHERS: [u64; 3] = [120_000, 420_000, 840_000];
 /// The steps of all checks ahead of the late means, beside an eighth of those that the search has taken.
 const EARLY: u64 = 2_000;
-/// The steps of a search for a closed proof; once failed ones have taken `IN_VAIN`, a trial makes no more.
+/// The steps of a search for a closed prof; once failed ones have taken `IN_VAIN`, a trial makes no more.
 const A_PROOF: u64 = 10_000;
 const IN_VAIN: u64 = 1_000;
 /// The steps that the trials at one state of the case have for seeking lists.
@@ -61,7 +61,7 @@ pub enum Hint {
     Nth(u32),
 }
 
-// A trial's *style*, a set of these, says how it chooses what the case does not tell.
+// A trial's *style*, a set of these, says how it choses what the case does not tell.
 /// Numbers and data are the least that serve, not all different.
 const LEAST: u32 = 1;
 /// Data starts from its second value, and so do records.
@@ -101,8 +101,8 @@ pub struct Trial<'t, 'c, 'a, 'h> {
     /// values all of whose variables have been given
     walked: Set<Val>,
     /// a power or a shift is in sight
-    powers: bool,
-    /// for each proof that was split on: which case this is, and what it binds
+    powers: bol,
+    /// for each prof that was split on: which case this is, and what it binds
     taken: Map<N, (usize, Vec<N>)>,
     /// pairs that have to differ
     apart: Vec<(N, N)>,
@@ -113,9 +113,9 @@ pub struct Trial<'t, 'c, 'a, 'h> {
     next_of: Map<DataId, u32>,
     guessed: u32,
     /// a stuck type has got no term, which other values will not mend
-    stuck: bool,
+    stuck: bol,
     /// a record of which the case tells nothing has got no term
-    unopened: bool,
+    unopened: bol,
     /// the steps of searches that failed
     in_vain: u64,
 }
@@ -123,7 +123,7 @@ pub struct Trial<'t, 'c, 'a, 'h> {
 impl Search<'_, '_, '_> {
     /// Each variable of the context is a term in which nothing is open or still to come, and the part of the goal names no sealed
     /// constant or axiom.
-    fn may_be_checked(&mut self, goal: Goal) -> bool {
+    fn may_be_checked(&mut self, goal: Goal) -> bol {
         let tops = self.terms_of(goal.part);
         let all = self.all_within(&tops);
         if all.iter().any(|&n| matches!(self.head(n), Head::Const(..))) || self.types_are_equated()
@@ -141,7 +141,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A fact is a path between types or families. Terms are then met at other types than their own.
-    fn types_are_equated(&mut self) -> bool {
+    fn types_are_equated(&mut self) -> bol {
         Vec::from(&*self.facts.all).into_iter().any(|it| {
             let Says::Eq(a, _) = self.says(it.says) else {
                 return false;
@@ -180,7 +180,7 @@ impl Search<'_, '_, '_> {
         let began = self.steps();
         let steps = (TIMES * self.searched()).clamp(SHARE[0], SHARE[1]);
         let plain = self.cut_off(SHARE[2], |s| s.trials(goal, began + steps, TRIALS));
-        let cheap = self.steps() - began < SHARE[0] && self.tc.room() >= OTHERS[2];
+        let cheap = self.steps() - began < SHARE[0] && self.tc.rom() >= OTHERS[2];
         match plain {
             None => Err(Unchecked::RanOn),
             Some(Ok(it)) => Ok(self.for_here(it)),
@@ -193,13 +193,13 @@ impl Search<'_, '_, '_> {
         }
     }
 
-    /// What `work` gives, unless it runs on or nests too deep. The case is put back.
+    /// What `work` gives, unless it runs on or nests to deep. The case is put back.
     fn cut_off<T>(&mut self, steps: u64, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let (mark, until, tries, used) = (self.mark(), self.until, self.tries, self.used);
         let steps = self.tc.for_a_step(steps);
         (self.until, self.tries) = (self.steps() + steps, tries + 1);
         let within = |s: &mut Self| crate::tc::within(s, |s| s.tc, steps, work);
-        let done = crate::tc::not_too_deep(self, |s| s.tc, within);
+        let done = crate::tc::not_to_deep(self, |s| s.tc, within);
         (self.until, self.tries, self.used) = (until, tries, used);
         self.back(&mark);
         done?
@@ -211,8 +211,8 @@ impl Search<'_, '_, '_> {
         it
     }
 
-    /// Runs trials one after the other, each new style differing where a trial has had to choose. `Err`: whether other values may serve.
-    fn trials(&mut self, goal: Goal, until: u64, most: usize) -> Result<Checked, bool> {
+    /// Runs trials one after the other, each new style differing where a trial has had to chose. `Err`: whether other values may serve.
+    fn trials(&mut self, goal: Goal, until: u64, most: usize) -> Result<Checked, bol> {
         self.is_cheap_to_run().then_some(()).ok_or(true)?;
         let (mut styles, mut k) = (vec![0], 0);
         let mut for_lists = LISTS.min(until.saturating_sub(self.steps()) / 4);
@@ -251,8 +251,8 @@ impl Search<'_, '_, '_> {
         Err(true)
     }
 
-    /// No recursion waits on a large number, and no power is too long to write.
-    fn is_cheap_to_run(&mut self) -> bool {
+    /// No recursion waits on a large number, and no power is to long to write.
+    fn is_cheap_to_run(&mut self) -> bol {
         (0..self.equal.seen.len()).all(|k| {
             let n = self.equal.seen[k];
             self.toil(1);
@@ -262,7 +262,7 @@ impl Search<'_, '_, '_> {
             }
             !self.may_be_long(n) || {
                 let [base, by] = [0, 1].map(|k| told(self, self.kid(n, k)).unwrap_or(Int::ONE));
-                !self.costs_too_much(self.operation(n) == Some(K::Pow), &base, &by)
+                !self.costs_to_much(self.operation(n) == Some(K::Pow), &base, &by)
             }
         })
     }
@@ -274,7 +274,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A power or a left shift.
-    pub fn may_be_long(&self, n: N) -> bool {
+    pub fn may_be_long(&self, n: N) -> bol {
         let Head::Op(d) = self.head(n) else {
             return false;
         };
@@ -289,14 +289,14 @@ impl Search<'_, '_, '_> {
             long |= self.may_be_long(n);
             let unknown = |s: &Self, it: &N| s.form(*it).is_none();
             if let Some(on) = self.recurs_on_a_number(n) {
-                subjects.push(self.root(on));
+                subjects.push(self.rot(on));
             } else if matches!(self.head(n), Head::Elim(_)) && unknown(self, &self.kid(n, 0)) {
-                lists.push(self.root(self.kid(n, 0)));
+                lists.push(self.rot(self.kid(n, 0)));
             } else if self.operation(n) == Some(K::Mul)
                 && self.kids(n).iter().all(|&it| self.numeral(it).is_none())
             {
                 factors.extend(
-                    (self.kids(n).iter().filter(|it| unknown(self, it))).map(|&it| self.root(it)),
+                    (self.kids(n).iter().filter(|it| unknown(self, it))).map(|&it| self.rot(it)),
                 );
             }
         }
@@ -318,12 +318,12 @@ impl Search<'_, '_, '_> {
             })
     }
 
-    /// `size`: the length of the lists, and what the numbers exceed; with none, the numbers are at their greatest. The proofs of what
+    /// `size`: the length of the lists, and what the numbers exceed; with none, the numbers are at their greatest. The profs of what
     /// is assumed are made up, and no term is written from them. Only factors may be large.
     fn assume_values(
         &mut self,
         lists: &[N],
-        (numbers, factors): (&[N], bool),
+        (numbers, factors): (&[N], bol),
         size: Option<u32>,
     ) -> Option<()> {
         for &n in numbers {
@@ -410,7 +410,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A variable, under applications and projections alone.
-    fn is_a_leaf(&self, mut n: N) -> bool {
+    fn is_a_leaf(&self, mut n: N) -> bol {
         while matches!(self.head(n), Head::App | Head::Proj(_)) {
             n = self.kid(n, 0);
         }
@@ -435,7 +435,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
                 && let Some(whole) = s.value_at_hand(by)
             {
                 let (whole, vars) = (s.read(whole, s.ty(says)), step.vars.iter());
-                let vars = vars.map(|&x| (s.proofs.var(x).val, s.proofs.var(x).ty));
+                let vars = vars.map(|&x| (s.profs.var(x).val, s.profs.var(x).ty));
                 let vars = Vec::from_iter(vars)
                     .into_iter()
                     .map(|(x, ty)| s.read(x, ty));
@@ -457,7 +457,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         }
     }
 
-    fn is(&self, style: u32) -> bool {
+    fn is(&self, style: u32) -> bol {
         self.style & style != 0
     }
 
@@ -482,7 +482,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         }
         let given = |it: &Self, l: &u32| matches!(it.levels[*l as usize], Given::Is(..));
         let before = Vec::from_iter((0..call.cx.depth).filter(|l| given(self, l)));
-        // (the part that is open tells soonest whether the values serve)
+        // (the part that is open tells sonest whether the values serve)
         let part = self.s.ty(goal.part);
         if !self.is(BLIND) {
             self.refuted(part, &[])?;
@@ -506,7 +506,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
             .map(|()| Checked { values, unnamed })
     }
 
-    /// A proof of ⊥, under a variable of the type at the values.
+    /// A prof of ⊥, under a variable of the type at the values.
     fn refuted(&mut self, ty: Val, binders: &[V]) -> Option<(Cx, Tm)> {
         let ty = self.closed(ty)?;
         let cx = self.s.tc.m.assume_so(self.empty, ty, false).0;
@@ -520,7 +520,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
     }
 
     /// The same; if not `whole`, a variable that has no value stays.
-    fn at_the_values(&mut self, v: Val, whole: bool) -> Option<Val> {
+    fn at_the_values(&mut self, v: Val, whole: bol) -> Option<Val> {
         let (mut work, mut met, mut all) = (vec![v], Set::default(), Vec::new());
         while let Some(v) = work.pop() {
             if is_closed(v) || self.walked.contains(&v) || !met.insert(v) {
@@ -567,7 +567,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
 
     /// The term for a binder of the goal, if it has this type.
     pub fn of_a_binder(&mut self, x: V, ty: Val) -> Option<Tm> {
-        let (t, its) = self.level(self.s.proofs.var(x).level)?;
+        let (t, its) = self.level(self.s.profs.var(x).level)?;
         self.s.tc.m.conv_ty(0, its, ty).then_some(t)
     }
 
@@ -583,23 +583,23 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
             Hint::Term(n) if self.s.is_added(n) => n,
             _ => return self.made(ty, Some(hint)),
         };
-        let root = self.s.root(n);
-        match self.classes.get(&root).copied() {
+        let rot = self.s.rot(n);
+        match self.classes.get(&rot).copied() {
             Some(Given::Is(t, its)) if its == ty || self.s.tc.m.conv_ty(0, its, ty) => {
                 return Some(t);
             }
             Some(Given::InHand) if self.is_a_number(ty) => return self.made(ty, Some(hint)),
             Some(Given::InHand) => return None,
             Some(Given::Is(..)) => return self.made(ty, None),
-            _ => self.classes.insert(root, Given::InHand),
+            _ => self.classes.insert(rot, Given::InHand),
         };
         let it = self.computed(ty, n).or_else(|| self.made(ty, Some(hint)));
-        (self.classes).insert(root, it.map_or(Given::Not, |t| Given::Is(t, ty)));
+        (self.classes).insert(rot, it.map_or(Given::Not, |t| Given::Is(t, ty)));
         it
     }
 
     /// Where types are equal by other means than a fact, a term of data may still be met at another type than its own.
-    fn is_of_another_type(&mut self, n: N, ty: Val) -> bool {
+    fn is_of_another_type(&mut self, n: N, ty: Val) -> bol {
         let its = self.s.type_head(n);
         let [View::Data(d, ..), View::Data(e, ..)] = [its, ty].map(|it| self.s.view(it)) else {
             return (its.tag() == Tag::Data) != (ty.tag() == Tag::Data) && !its.neutral();
@@ -607,7 +607,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         d != e || its != ty && (self.closed(its)).is_none_or(|its| !self.s.tc.m.conv_ty(0, its, ty))
     }
 
-    fn is_a_number(&self, ty: Val) -> bool {
+    fn is_a_number(&self, ty: Val) -> bol {
         matches!(self.s.view(ty), View::Data(d, ..) if d == self.s.kit.nat.0)
     }
 
@@ -742,12 +742,12 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         self.s.tc.numeral(&n)
     }
 
-    fn is_recurred_on(&mut self, n: N) -> bool {
+    fn is_recurred_on(&mut self, n: N) -> bol {
         let (all, s) = (self.s.users(n), &mut *self.s);
         (all.into_iter()).any(|it| s.recurs_on_a_number(it).is_some_and(|on| s.same(on, n)))
     }
 
-    fn is_compared(&self, n: N) -> bool {
+    fn is_compared(&self, n: N) -> bol {
         let compares = |&it: &N| matches!(self.s.operation(it), Some(K::Sub | K::Min | K::Max));
         self.s.users(n).iter().any(compares)
     }
@@ -832,7 +832,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         let mut others = Vec::new();
         for (a, b) in self.apart.clone() {
             let other = [(a, b), (b, a)].into_iter().find(|it| self.s.same(it.0, n));
-            let given = |it: &N| match self.classes.get(&self.s.root(*it)) {
+            let given = |it: &N| match self.classes.get(&self.s.rot(*it)) {
                 Some(Given::Is(..)) => true,
                 Some(Given::InHand) => false,
                 _ => self.s.form(*it).is_some(),
@@ -1037,7 +1037,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
             let mut met = Set::default();
             calls = (calls
                 .iter()
-                .filter(|&&f| met.insert(s.root(f)))
+                .filter(|&&f| met.insert(s.rot(f)))
                 .flat_map(above))
             .collect();
         }
@@ -1075,12 +1075,12 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
                 ty,
                 level,
                 otherwise,
-                loose: false,
+                lose: false,
             },
         )
     }
 
-    /// A proof by a search of its own, which has the closed lemmas of the list.
+    /// A prof by a search of its own, which has the closed lemmas of the list.
     pub fn proved(&mut self, ty: Val) -> Option<Tm> {
         self.proved_within(A_PROOF, ty)
     }
@@ -1090,7 +1090,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         let steps = steps.min(self.until.saturating_sub(self.s.steps()));
         let began = (self.in_vain < IN_VAIN).then_some(self.s.steps())?;
         let closed = |it: &&super::list::Listed| {
-            it.is_a_lemma && self.s.tc.m.terms.loose(it.function.term) == 0
+            it.is_a_lemma && self.s.tc.m.terms.lose(it.function.term) == 0
         };
         let list = of.list.iter().filter(closed).cloned().collect();
         let call = Call {
@@ -1116,7 +1116,7 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
         let mut search = Search::new(self.s.tc, &call, how);
         let found = search.a_try(steps, |s| {
             let goal = s.stated(ty);
-            // (the late means, where a value is to be chosen or a proof in a family to be taken apart)
+            // (the late means, where a value is to be chosen or a prof in a family to be taken apart)
             let late = match s.says(goal) {
                 Says::Implies(it, _) if s.former(it).tag() == Tag::Data => {
                     let it = s.former(it);
@@ -1128,11 +1128,11 @@ impl<'t, 'c, 'a, 'h> Trial<'t, 'c, 'a, 'h> {
             if late {
                 s.stages = s.tries;
             }
-            let proof = s.prove(goal)?;
+            let prof = s.prove(goal)?;
             s.cx = call.cx;
-            s.written(proof)
+            s.written(prof)
         });
-        let t = found.ok().filter(|&t| self.s.tc.m.terms.loose(t) == 0);
+        let t = found.ok().filter(|&t| self.s.tc.m.terms.lose(t) == 0);
         let t = t.filter(|&t| self.s.tc.check(self.empty, t, ty).is_ok());
         self.in_vain += u64::from(t.is_none()) * (self.s.steps() - began);
         t

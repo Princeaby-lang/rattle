@@ -6,7 +6,7 @@ mod Address {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.specs.Tests use passes
 from Rattle.machine.specs.Sizes use factor
 from Rattle.machine.specs.Tags.Scale use the_tag
@@ -30,19 +30,19 @@ from Rattle.simplify.specs.Walk.Told use Live, out_of, values_of
 from Rattle.simplify.specs.Walk.Values use DefIs
 from Rattle.simplify.types use walk-memory-address-Step as Step, walk-memory-address-Sum as Sum
 from RattleIntegers.Integer use ℤ
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
-from RattleLemmas.Proofs.Widths use signed_integers, to_ℤ-of_ℤ
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Widths use signed_integers, to_ℤ-of_ℤ
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, of_ℤ, to_ℤ, w32, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use pow-add
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-off : (b : Bool) → not b ≡ true → b ≡ false
+off : (b : Bol) → not b ≡ true → b ≡ false
 off true e = absurd (true≢false (sym e))
 off false e = refl
 
@@ -75,9 +75,9 @@ walk-memory-address-computed-returns known = elim known.after-match-base.branch 
   ]
 ]
 
-pub walk-memory-address-fold-loop-counter-init :
-    goal.walk-memory-address-fold-loop-counter-init-goal
-walk-memory-address-fold-loop-counter-init generics known = record {
+pub walk-memory-address-fold-lop-counter-init :
+    goal.walk-memory-address-fold-lop-counter-init-goal
+walk-memory-address-fold-lop-counter-init generics known = record {
   starts = omega;
   stays = grind_qf;
   holds = (Folded-self known.args.w.old known.args.addr known.requires.0 known.requires.1, omega);
@@ -86,26 +86,26 @@ walk-memory-address-fold-loop-counter-init generics known = record {
 pub walk-memory-address-fold-fold_once-next-in-To-requires :
     goal.walk-memory-address-fold-fold_once-next-in-To-requires-goal
 walk-memory-address-fold-fold_once-next-in-To-requires generics known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
     let F₁ = rw known.in-Done.is at known.fold_once-next.ensures.value in
     let sw = rw known.in-To-swapped.is at known.swapped.ensures.value in
     (F₁.ok, sw.0.2 (out_of known.borrow-fold_once.new) F₁.indexes)
 
-pub walk-memory-address-fold-loop-counter-preserved :
-    goal.walk-memory-address-fold-loop-counter-preserved-goal
-walk-memory-address-fold-loop-counter-preserved generics known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
-    loops.ranged_at (known.loop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
+pub walk-memory-address-fold-lop-counter-preserved :
+    goal.walk-memory-address-fold-lop-counter-preserved-goal
+walk-memory-address-fold-lop-counter-preserved generics known =
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
+    lops.ranged_at (known.lop-counter.counter + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let lp = known.loop-counter in
+          let lp = known.lop-counter in
           let turn : Folded lp.w known.after-match-next.w lp.at
               (step_of known.after-match-next.next lp.at) =
             elim known.after-match-next.branch [
@@ -124,18 +124,18 @@ walk-memory-address-fold-loop-counter-preserved generics known =
             ] in
           (Folded-then _ lp.w known.after-match-next.w _ lp.at known.in-To-next.addr counter-holds.0
               (rw known.in-To-next.is at turn),
-            omega known.loop-counter-test.is);
+            omega known.lop-counter-test.is);
     })
 
 pub walk-memory-address-fold-returns : goal.walk-memory-address-fold-returns-goal
 walk-memory-address-fold-returns generics known =
-    let counter-loop = known.loop-counter.invariant in
-    let counter-holds = counter-loop.holds in
-    let counter-starts = counter-loop.starts in
-    let counter-stays = counter-loop.stays in
-    let lp = known.loop-counter in
-    let left : Folded known.args.w.old known.after-loop-counter.w known.args.addr lp.at =
-      elim known.after-loop-counter.branch [
+    let counter-lop = known.lop-counter.invariant in
+    let counter-holds = counter-lop.holds in
+    let counter-starts = counter-lop.starts in
+    let counter-stays = counter-lop.stays in
+    let lp = known.lop-counter in
+    let left : Folded known.args.w.old known.after-lop-counter.w known.args.addr lp.at =
+      elim known.after-lop-counter.branch [
         | inl z ↦
             let turn : Folded lp.w z.after-match-next.w lp.at
                 (step_of z.after-match-next.next lp.at) =
@@ -337,8 +337,8 @@ walk-memory-address-reach_of-returns known =
         (no_index at.index (sym (rw known.if-has_index.is at known.has_index.ensures.value))) refl
         (omega (signed_integers, fits, known.if-disp-lt0.is)) known.range.ensures.value.0)
 
-Bool-clash : {b : Bool} → b ≡ false → b ≡ true → ⊥
-Bool-clash f t = true≢false (sym t ∙ f)
+Bol-clash : {b : Bol} → b ≡ false → b ≡ true → ⊥
+Bol-clash f t = true≢false (sym t ∙ f)
 
 pub walk-memory-address-regroup-returns-else-index :
     goal.walk-memory-address-regroup-returns-else-index-goal
@@ -369,12 +369,12 @@ walk-memory-address-regroup-returns-then-base_is_invariant known =
               rw (known.scaled, v.moving-is)
                 (let said = pair_is w₀ _ _ _ sr in first_of (grind_qf, grind usual), sr.0.1)
           | inr v ↦ absurd (
-              Bool-clash known.if-a_is_fixed-b_is_fixed.is
+              Bol-clash known.if-a_is_fixed-b_is_fixed.is
                 let said = u.if-a_is_fixed.is in first_of (grind_qf, grind usual))
         ]
         | inr u ↦ elim known.if-a_is_fixed-then-base_is_invariant.branch [
           | inl v ↦ absurd (
-              Bool-clash u.if-a_is_fixed.is
+              Bol-clash u.if-a_is_fixed.is
                 let said = known.if-a_is_fixed-b_is_fixed.is in first_of (grind_qf, grind usual))
           | inr v ↦
               rw (known.scaled, v.moving-is)

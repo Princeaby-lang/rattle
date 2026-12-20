@@ -26,27 +26,27 @@ from X86User.Linux.Mm.Pages use
 from X86User.Linux.State use
     MmState, PageRange, PageState, UserPage, UserPage-promised, VdsoMap, eqPageState
 from X86User.Machine.AddressSpace use Mapping-allows
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-all_in_range : (test : ℕ → Bool) (count first : ℕ)
+all_in_range : (test : ℕ → Bol) (count first : ℕ)
     → ((page : ℕ) → first ≤ page × page < first + count → test page ≡ true)
     → List.all (List.range' first count) test ≡ true
 all_in_range _ zero _ _ = refl
 all_in_range test (suc count) first holds =
     rw (holds first omega, all_in_range test count (suc first) λ page inside. holds page omega)
 
-none_in_range : (test : ℕ → Bool) (count first : ℕ)
+none_in_range : (test : ℕ → Bol) (count first : ℕ)
     → ((index : ℕ) → index < first + count → test index ≡ false)
     → List.filter test (List.range' first count) ≡ []
 none_in_range _ zero _ _ = refl
 none_in_range test (suc count) first fails =
     rw (fails first omega) (none_in_range test count (suc first) λ index below. fails index omega)
 
-fails_at_first : (test : ℕ → Bool) (count first : ℕ)
+fails_at_first : (test : ℕ → Bol) (count first : ℕ)
     → 0 < count
     → test first ≡ false
     → List.all (List.range' first count) test ≡ false
@@ -99,7 +99,7 @@ mod _ (vdso : VdsoMap) (part : PageRange) (mm : MmState)
         (page : ℕ) → PageRange.contains part page ≡ true → MmState-anonymousAt mm page ≡ true
     unfolding MmState-anonymousAt MmState-isImmovable Table.get Table.const
     is_anonymous page inside =
-        let it = plain page inside in rw (it.is_there, unshared, it.is_loose.0)
+        let it = plain page inside in rw (it.is_there, unshared, it.is_lose.0)
 
     pub may_discard : MmState-discardable mm part ≡ true
     unfolding MmState-discardable
@@ -133,7 +133,7 @@ mod _ (vdso : VdsoMap) (part : PageRange) (mm : MmState)
               is_there = rw (pages page, inside, it.is_there);
               is_writable = it.is_writable;
               has_no_guard = no_guard page it.entry it.has_no_guard;
-              is_loose = unfold page_updates in it.is_loose;
+              is_lose = unfold page_updates in it.is_lose;
             };
         same_fixed = unfold page_updates in (refl, refl);
         no_fewer = unfold page_updates in omega;
@@ -155,7 +155,7 @@ mod _ (vdso : VdsoMap) (part : PageRange) (mm : MmState)
     is_no_stack =
         fails_at_first _ part.count part.first some_page
           let it = plain part.first (grind_qf only (contains_is part part.first, some_page)) in
-            rw it.is_there (grind_qf only (it.is_loose.0, stack_is_fixed it.entry.frame))
+            rw it.is_there (grind_qf only (it.is_lose.0, stack_is_fixed it.entry.frame))
 
     abbrev fresh : (page : ℕ) → Option UserPage
     fresh page =
@@ -207,14 +207,14 @@ mod _ (vdso : VdsoMap) (part : PageRange) (mm : MmState)
                   is_there = rw (zeroed_page page, inside, it.is_there, loaded);
                   is_writable = it.is_writable;
                   has_no_guard = it.has_no_guard;
-                  is_loose = rw (fixes_no_more.0, next) (it.is_loose.0, omega only it.is_loose.1);
+                  is_lose = rw (fixes_no_more.0, next) (it.is_lose.0, omega only it.is_lose.1);
                 })
                 λ other. record {
                   entry = record it.entry { frame = frame };
                   is_there = rw (zeroed_page page, inside, it.is_there, other);
                   is_writable = it.is_writable;
                   has_no_guard = it.has_no_guard;
-                  is_loose =
+                  is_lose =
                       rw (fixes_no_more.0, next)
                         (grind_qf only (are_early frame, bounds), omega only bounds);
                 };

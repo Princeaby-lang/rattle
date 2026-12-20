@@ -10,7 +10,7 @@
 -- containing `x`. This file establishes Assouad's 1983 dual VC bound: if `Finset.vc_dim 𝒜 ≤ d`,
 -- then `Finset.vc_dim (Finset.dual_family 𝒜 X) ≤ 2 ^ (d + 1) - 1`.
 --
--- The proof is Assouad's original bitstring-coding argument. This bound works well
+-- The prof is Assouad's original bitstring-coding argument. This bound works well
 -- for small `d`.
 --
 -- ## Main definitions
@@ -46,11 +46,11 @@ from mathlib.Instances.Parts.Data use basics, fins, finsets, orders
 use mathlib.Logic.Embedding.Basic.Embedding
 from mathlib.Order.Nat use Nat-order_bot
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, dec, enc, in_all, in_eq, in_exists, in_refl, obtain, out_eq, refl,
+    Bol, Coded, El, Fin, dec, enc, in_all, in_eq, in_exists, in_refl, obtain, out_eq, refl,
     suppose_not, sym, true, ℕ, ∀ᵖ, ∃, ↥◌, ◌+◌, ◌-◌, ◌^◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≤ᵖ◌, ◌≤◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Bool-fintype, DecidableEq, Embedding-fun_like-coe, Finset,
+    Bol-decidable_eq, Bol-fintype, DecidableEq, Embedding-fun_like-coe, Finset,
     Finset-decidable_eq, Nat-linear_order, Nat-nat_pow, decide, decide-eq-true, has_pow_nat,
     le_trans, of_decide-eq-true, ◌↪◌, ◌⊆◌, ♯◌
 from mathlib.Solve.Omega use nat_arith
@@ -77,7 +77,7 @@ pub mod Finset where
 
 mod Fintype where
   pub from mathlib.Data.Fintype.BigOperators.Fintype use card-pi-const
-  pub from mathlib.Data.Fintype.Card.Fintype use card-Bool, card-Fin
+  pub from mathlib.Data.Fintype.Card.Fintype use card-Bol, card-Fin
   pub from mathlib.Data.Fintype.EquivFin.Fintype use equiv_of_card_eq
   unfoldable pub from mathlib.Data.Fintype.Card.Fintype use card
 
@@ -111,23 +111,23 @@ pub mod Finset where
           obtain (mem-dual_family.0 p.0)
             λ x q. let h : u' ⊆ 𝒜 = rw (← q.1) (filter-subset _ 𝒜) in le_trans p.1 h
 
-    -- Embedding `(Fin n → Bool) ↪ ↥ S` when `2 ^ n ≤ ♯ S`,
-    -- via `(Fin n → Bool) ≃ Fin (2 ^ n) ↪ Fin (♯ S) ≃ ↥ S`.
+    -- Embedding `(Fin n → Bol) ↪ ↥ S` when `2 ^ n ≤ ♯ S`,
+    -- via `(Fin n → Bol) ≃ Fin (2 ^ n) ↪ Fin (♯ S) ≃ ↥ S`.
     unfoldable pub cube_embedding :
-        {n : ℕ} (S : Finset (Finset α)) (hcard : 2 ^ n ≤ ♯ S) → (Fin n → Bool) ↪ ↥ S
+        {n : ℕ} (S : Finset (Finset α)) (hcard : 2 ^ n ≤ ♯ S) → (Fin n → Bol) ↪ ↥ S
     cube_embedding {n} S hcard =
         Embedding.trans
           (Embedding.trans
             (Equiv.to_embedding (Fintype.equiv_of_card_eq
-                (rw (Fintype.card-pi-const Bool n, Fintype.card-Bool, Fintype.card-Fin) in_refl)))
+                (rw (Fintype.card-pi-const Bol n, Fintype.card-Bol, Fintype.card-Fin) in_refl)))
             (Fin.cast_le_emb hcard))
           (Equiv.to_embedding (Equiv.symm (equiv_fin S)))
 
-    mod _ ⦃dα : DecidableEq α⦄ {n : ℕ} {S : Finset (Finset α)} (cube : (Fin n → Bool) ↪ ↥ S) where
-      -- The image of `set_of λ (b : Fin n → Bool). b k ≡ᵖ true` under a cube embedding.
+    mod _ ⦃dα : DecidableEq α⦄ {n : ℕ} {S : Finset (Finset α)} (cube : (Fin n → Bol) ↪ ↥ S) where
+      -- The image of `set_of λ (b : Fin n → Bol). b k ≡ᵖ true` under a cube embedding.
       unfoldable pub cube_bit_slice : (k : Fin n) → Finset (Finset α)
       cube_bit_slice k =
-          image (λ (b : Fin n → Bool). (⟦ cube ⟧ b).0) (filter (λ b. b k ≡ᵖ true) univ)
+          image (λ (b : Fin n → Bol). (⟦ cube ⟧ b).0) (filter (λ b. b k ≡ᵖ true) univ)
 
       cube_bit_slice-subset : (k : Fin n) → cube_bit_slice k ⊆ S
       unfolding cube_bit_slice ◌≤ᵖ◌
@@ -137,7 +137,7 @@ pub mod Finset where
 
       -- Codeword `(⟦ cube ⟧ b).0` is in `cube_bit_slice k` iff `b k ≡ true`.
       mem-cube_bit_slice_iff :
-          (b : Fin n → Bool) (k : Fin n) → (⟦ cube ⟧ b).0 ∈ cube_bit_slice k ↔ b k ≡ true
+          (b : Fin n → Bol) (k : Fin n) → (⟦ cube ⟧ b).0 ∈ cube_bit_slice k ↔ b k ≡ true
       unfolding cube_bit_slice
       mem-cube_bit_slice_iff b k =
           (λ h. obtain (mem-image.0 h) λ b' p.
@@ -151,18 +151,18 @@ pub mod Finset where
     -- subfamily `S` of size at least `2 ^ n`, then `𝒜` shatters some `n`-element subset of `X`.
     --
     -- This is the combinatorial side of the dual VC bound: embed the `2 ^ n` bit-patterns of length
-    -- `n` into `S`; for each coordinate, shattering provides a ground-set element distinguishing
+    -- `n` into `S`; for each cordinate, shattering provides a ground-set element distinguishing
     -- the patterns with that bit set; these `n` elements are then shattered by `𝒜`.
     pub exists_Shatters_of_dual_family-Shatters :
         {S : Finset (Finset α)} (hS : Shatters (dual_family 𝒜 X) S) {n : ℕ} (hcard : 2 ^ n ≤ ♯ S)
         → ∃ λ (T : Finset α). T ⊆ X × (♯ T ≡ n × Shatters 𝒜 T)
     unfolding DFunLike.coe Fintype.card ◌≤ᵖ◌
     exists_Shatters_of_dual_family-Shatters {S} hS {n} hcard =
-        let χ = λ (k : Fin n). Classical.choose (in_exists (cols k)) in
+        let χ = λ (k : Fin n). Classical.chose (in_exists (cols k)) in
         let sp : (k : Fin n)
             → χ k ∈ X × ((A : Finset α) → A ∈ S → χ k ∈ A ↔ A ∈ cube_bit_slice cb k) =
-          λ k. dec (Classical.choose_spec (in_exists (cols k))) in
-        let H : (b : Fin n → Bool) (k : Fin n) → χ k ∈ (⟦ cb ⟧ b).0 ↔ b k ≡ true = λ b k.
+          λ k. dec (Classical.chose_spec (in_exists (cols k))) in
+        let H : (b : Fin n → Bol) (k : Fin n) → χ k ∈ (⟦ cb ⟧ b).0 ↔ b k ≡ true = λ b k.
           Iff.trans ((sp k).1 (⟦ cb ⟧ b).0 (dec (⟦ cb ⟧ b).1)) (mem-cube_bit_slice_iff cb b k) in
         let m : Fin n ↪ α = record {
           to_fun = χ;
@@ -194,7 +194,7 @@ pub mod Finset where
         mem : {A : Finset α} → A ∈ S → A ∈ 𝒜
         mem h = dec {P = (B : Finset α) → B ∈ S → B ∈ 𝒜} (subset_of_dual_family-Shatters hS) _ h
 
-        cb : (Fin n → Bool) ↪ ↥ S
+        cb : (Fin n → Bol) ↪ ↥ S
         cb = cube_embedding S hcard
 
         cols : (k : Fin n)

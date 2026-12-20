@@ -10,38 +10,38 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Lemmas.Numbers use by_width
 from Rattle.flat_ir.specs.Operators use floats_test, is_width, or_negated, width_of, words_test
 from Rattle.mid.specs.Ops use compare
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use nan_bits, of_bits
 from RattleIeee.Compare use below, eq, level, lt
 from RattleIeee.Float use Float, Format, down, fin, inf, is_nan, nan, up
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
 from RattleLemmas.Widths use Width, to_ℤ
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
-from native.Bool use eqb, leb, ltb
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub order_by : (is_less is_same : Bool) → Order
+abbrev pub order_by : (is_less is_same : Bol) → Order
 order_by is_less is_same = cond is_same Order.Equal (cond is_less Order.Less Order.Greater)
 
 -- ## Words
 
-abbrev word_tests : (over less same at_most signed_less signed_at_most : Bool) → List (Option Bool)
+abbrev word_tests : (over less same at_most signed_less signed_at_most : Bol) → List (Option Bol)
 word_tests over less same at_most signed_less signed_at_most = [ some over, some less, some same,
     some at_most, none, none, some signed_less, some signed_at_most ]
 
-negated_alike : (condition : ℕ) (found other : Option Bool) (it : Bool)
-    → ((plain : Bool) → found ≡ some plain → other ≡ some plain)
+negated_alike : (condition : ℕ) (found other : Option Bol) (it : Bol)
+    → ((plain : Bol) → found ≡ some plain → other ≡ some plain)
     → or_negated condition found ≡ some it
     → or_negated condition other ≡ some it
 negated_alike _ none _ _ _ never = absurd (cc only never)
 negated_alike _ (some plain) _ _ same found = rw (same plain refl) found
 
-unsigned_among : (over less same a b : Bool) (half : ℕ) (it : Bool)
+unsigned_among : (over less same a b : Bol) (half : ℕ) (it : Bol)
     → get_or (answers Family.Unsigned less same) half none ≡ some it
     → get_or (word_tests over less same (less || same) a b) half none ≡ some it
 unsigned_among _ _ _ _ _ zero _ never = absurd (cc only never)
@@ -50,7 +50,7 @@ unsigned_among _ _ _ _ _ (suc (suc zero)) _ found = found
 unsigned_among _ _ _ _ _ (suc (suc (suc zero))) _ found = found
 unsigned_among _ _ _ _ _ (suc (suc (suc (suc _)))) _ never = absurd (cc only never)
 
-signed_among : (over less same a b : Bool) (half : ℕ) (it : Bool)
+signed_among : (over less same a b : Bol) (half : ℕ) (it : Bol)
     → get_or (answers Family.Signed less same) half none ≡ some it
     → get_or (word_tests over a same b less (less || same)) half none ≡ some it
 signed_among _ _ _ _ _ zero _ never = absurd (cc only never)
@@ -63,7 +63,7 @@ signed_among _ _ _ _ _ (suc (suc (suc (suc (suc (suc zero)))))) _ found = found
 signed_among _ _ _ _ _ (suc (suc (suc (suc (suc (suc (suc zero))))))) _ found = found
 signed_among _ _ _ _ _ (suc (suc (suc (suc (suc (suc (suc (suc _)))))))) _ found = found
 
-pub unsigned_answer : (order : Order) (condition : ℕ) (width : Width) (left right : ℕ) (it : Bool)
+pub unsigned_answer : (order : Order) (condition : ℕ) (width : Width) (left right : ℕ) (it : Bol)
     → (is_below order ≡ ltb left right) × (is_equal order ≡ eqb left right)
     → answer Family.Unsigned order condition ≡ some it
     → words_test condition width left right ≡ some it
@@ -88,11 +88,11 @@ signed_at_most width left right is_it =
       (λ small. grind_qf only small) (λ small. grind_qf only small) (λ small. grind_qf only small)
       (λ small. grind_qf only small) width is_it
 
-abbrev signed_less : (width left right : ℕ) → Bool
+abbrev signed_less : (width left right : ℕ) → Bol
 signed_less width left right =
     ltb_by_signs (to_ℤ (width_of width) left) (to_ℤ (width_of width) right)
 
-signed_answer : (order : Order) (condition width left right : ℕ) (it : Bool)
+signed_answer : (order : Order) (condition width left right : ℕ) (it : Bol)
     → is_width width ≡ true
     → (left < 256 ^ width) × (right < 256 ^ width)
     → (is_below order ≡ signed_less width left right) × (is_equal order ≡ eqb left right)
@@ -105,7 +105,7 @@ signed_answer order condition width left right it is_it small (less, same) found
         (rw (less, same) at found))
 
 -- The flags of an order that two tests pick, and of the same values swapped.
-flags_by : (less same more other : Bool)
+flags_by : (less same more other : Bol)
     → (less ≡ true → same ≡ false) × (more ≡ not (less || same)) × (other ≡ same)
     → ((is_below (order_by less same) ≡ less) × (is_equal (order_by less same) ≡ same))
       × ((is_below (swapped (order_by less same)) ≡ more)
@@ -115,20 +115,20 @@ flags_by true false _ _ (_, more, other) = ((refl, refl), (sym more, sym other))
 flags_by false true _ _ (_, more, other) = ((refl, refl), (sym more, sym other))
 flags_by false false _ _ (_, more, other) = ((refl, refl), (sym more, sym other))
 
-is_ordered : (less same : Bool) → ¬ (order_by less same ≡ Order.Unordered)
+is_ordered : (less same : Bol) → ¬ (order_by less same ≡ Order.Unordered)
 is_ordered true true never = cc only never
 is_ordered true false never = cc only never
 is_ordered false true never = cc only never
 is_ordered false false never = cc only never
 
 -- The order says what each test of the family finds, either way around.
-pub record IsOrderOf (family : Family) (tests others : (condition : ℕ) → Option Bool) : Type 0 where
+pub record IsOrderOf (family : Family) (tests others : (condition : ℕ) → Option Bol) : Type 0 where
   pub order : Order
   pub is_possible : ¬ (order ≡ Order.Unordered) ⊎ (is_floats family ≡ true)
-  pub straight : (condition : ℕ) (it : Bool)
+  pub straight : (condition : ℕ) (it : Bol)
       → answer family order condition ≡ some it
       → tests condition ≡ some it
-  pub turned : (condition : ℕ) (it : Bool)
+  pub turned : (condition : ℕ) (it : Bol)
       → answer family (swapped order) condition ≡ some it
       → others condition ≡ some it
 
@@ -180,11 +180,11 @@ words_have_order Family.Signed width left right _ is_it small =
 
 -- ## Floats
 
-abbrev OneWay : (less same more other : Bool) → Type 0
+abbrev OneWay : (less same more other : Bol) → Type 0
 OneWay less same more other =
     (less ≡ true → same ≡ false) × (more ≡ not (less || same)) × (other ≡ same)
 
-magnitudes : (s : Bool) (a : ℕ) (t : Bool) (b : ℕ)
+magnitudes : (s : Bol) (a : ℕ) (t : Bol) (b : ℕ)
     → OneWay (below s a t b) (level s a t b) (below t b s a) (level t b s a)
 magnitudes true _ true _ = grind_qf only
 magnitudes true _ false _ = grind_qf only
@@ -207,7 +207,7 @@ one_way (fin _ _ _) (inf true) _ = grind_qf only
 one_way (fin _ _ _) (inf false) _ = grind_qf only
 one_way (fin s m e) (fin t n d) _ = magnitudes s (m * up e * down d) t (n * up d * down e)
 
-float_answer : (order : Order) (condition : ℕ) (f : Format) (left right : ℕ) (it : Bool)
+float_answer : (order : Order) (condition : ℕ) (f : Format) (left right : ℕ) (it : Bol)
     → let unordered = nan_bits f left || nan_bits f right in
       (is_below order ≡ (unordered || lt (of_bits f left) (of_bits f right)))
         × (is_equal order ≡ (unordered || eq (of_bits f left) (of_bits f right)))

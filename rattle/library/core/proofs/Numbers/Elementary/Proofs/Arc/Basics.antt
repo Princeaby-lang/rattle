@@ -6,11 +6,11 @@ from Prim.Native.Nat use ℕ, ◌^◌
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
-from RattleFloats.Proofs.ErrorFree use Good, Good-neg, canonicalize_finite
-from RattleFloats.Proofs.FloatOps use le_iff, lt_iff
-from RattleFloats.Proofs.Held use Held, Held-of_abs, Held-power
-from RattleFloats.Proofs.Real use rat_mono, ℝ_algebra
-from RattleFloats.Proofs.Rounding use fl_error, fl_error_in_binade, reach
+from RattleFloats.Profs.ErrorFree use God, God-neg, canonicalize_finite
+from RattleFloats.Profs.FloatOps use le_iff, lt_iff
+from RattleFloats.Profs.Held use Held, Held-of_abs, Held-power
+from RattleFloats.Profs.Real use rat_mono, ℝ_algebra
+from RattleFloats.Profs.Rounding use fl_error, fl_error_in_binade, reach
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Tracking use tests
@@ -28,7 +28,7 @@ use reals.Rational.RatLaws as Laws
 from reals.Rational.RatLaws use stable, ℚ_algebra, ≤_antisymm, ≤_dec
 from reals.Solver.Order use abs-≤, neg-≤-abs, ≤-abs
 from reals.Solver.Ring use rat-neg
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
@@ -42,7 +42,7 @@ pub of_abs : (x b : ℚ) → abs x ≤ b → In x b
 of_abs x b h = (lin (h & neg-≤-abs ℚ_algebra x) (reify atom) unfold follows in tt,
     lin (h & ≤-abs ℚ_algebra x) (reify atom) unfold follows in tt)
 
--- The error of rounding a number of size at most b, with room for an underflow.
+-- The error of rounding a number of size at most b, with rom for an underflow.
 pub error : (x b : ℚ) → In x b → In (fl binary64 x - x) (1 // (2 ^ 53) * b + 1 // (2 ^ 1000))
 error x b h =
     let e = fl_error binary64 x in
@@ -61,17 +61,17 @@ error_up_to j x size = elim (≤_dec (reach binary64 j) (abs x)) [
 ]
 
 pub literals :
-    Good (lit 0x3ff0000000000000)
+    God (lit 0x3ff0000000000000)
     × (val (lit 0x3ff0000000000000) ≡ 𝟙)
-    × Good D.zero
+    × God D.zero
     × (val D.zero ≡ 𝟘)
 unfolding tests
 literals = ((tt, tt), ≤_antisymm _ _ tt tt, (tt, tt), ≤_antisymm _ _ tt tt)
 
-pub negated : (x : Float) → Good x → Good (Ops.neg x) × (val (Ops.neg x) ≡ neg (val x))
+pub negated : (x : Float) → God x → God (Ops.neg x) × (val (Ops.neg x) ≡ neg (val x))
 negated x G =
-    let it = Good-neg x G in
-    subst (λ z. Good z × (val z ≡ neg (val x))) (sym (canonicalize_finite _ it.0.0)) it
+    let it = God-neg x G in
+    subst (λ z. God z × (val z ≡ neg (val x))) (sym (canonicalize_finite _ it.0.0)) it
 
 pub quotient_above : (lo y x : ℚ) → 𝟘 < x → lo * x ≤ y → lo ≤ y / x
 quotient_above lo y x P h =
@@ -86,7 +86,7 @@ quotient_below hi y x P h =
 pub quotient_back : (y x : ℚ) → 𝟘 < x → y / x * x ≡ y
 quotient_back y x P = lin (multiple y (mul-inv_of_pos x P)) (reify atom) unfold follows in tt
 
-pub by_test {ℓ} : (b : Bool) (P : Bool → Type ℓ) → (T b → P true) → (¬ T b → P false) → P b
+pub by_test {ℓ} : (b : Bol) (P : Bol → Type ℓ) → (T b → P true) → (¬ T b → P false) → P b
 by_test true P holds _ = holds tt
 by_test false P _ fails = fails λ it. it
 
@@ -102,19 +102,19 @@ pub sized : (q b : ℚ) → abs q ≤ b → rat {R = ℝ} q ≤± rat b
 sized q b h = rat_in q b (of_abs q b h)
 
 abbrev pub Is : Float → ℚ → Type 0
-Is x q = Good x × (val x ≡ q)
+Is x q = God x × (val x ≡ q)
 
 pub exactly :
-    (r : Float) (q v : ℚ) → Good r × (val r ≡ fl binary64 q) → q ≡ v → Held binary64 v → Is r v
+    (r : Float) (q v : ℚ) → God r × (val r ≡ fl binary64 q) → q ≡ v → Held binary64 v → Is r v
 exactly r q v it e held = (it.0, it.1 ∙ ap (fl binary64) e ∙ held)
 
-pub has_room : (q : ℚ) → In q (nat (2 ^ 1000)) → abs q ≤ nat (2 ^ 1020)
-has_room q h = to_abs _ _ (lin h (reify atom) unfold follows in tt)
+pub has_rom : (q : ℚ) → In q (nat (2 ^ 1000)) → abs q ≤ nat (2 ^ 1020)
+has_rom q h = to_abs _ _ (lin h (reify atom) unfold follows in tt)
 
-abbrev pub unit : (negative : Bool) → ℚ
+abbrev pub unit : (negative : Bol) → ℚ
 unit s = cond s (neg 𝟙) 𝟙
 
-abbrev pub unit_float : (negative : Bool) → Float
+abbrev pub unit_float : (negative : Bol) → Float
 unit_float s = cond s (lit 0xbff0000000000000) (lit 0x3ff0000000000000)
 
 pub by_limit : {A : Type 0} (P : A → Type 0) (x : Float) (limit : ℕ) {below above : A}

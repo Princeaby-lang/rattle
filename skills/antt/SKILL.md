@@ -1,30 +1,30 @@
 ---
 name: antt
-description: Write, check and fix definitions and proofs in AnTT, a cubical type theory with Agda-like syntax. Use for .antt files, antt-project.json, and AnTT errors or goals.
+description: Write, check and fix definitions and profs in AnTT, a cubical type theory with Agda-like syntax. Use for .antt files, antt-project.json, and AnTT errors or goals.
 license: Apache-2.0
 ---
 
 # AnTT
 
-AnTT is a proof checker: dependent types, Agda-like syntax, a cubical core. A proof is a term. There are no tactic scripts: `rw`, `simp`, `omega` and `grind` are terms that stand where a proof is expected. Lean and Agda habits give wrong text often, so read the tables below before writing. Paths here are relative to the AnTT folder, written `ANTT`. Build the checker there with `cargo build --release -p antt`.
+AnTT is a prof checker: dependent types, Agda-like syntax, a cubical core. A prof is a term. There are no tactic scripts: `rw`, `simp`, `omega` and `grind` are terms that stand where a prof is expected. Lean and Agda habits give wrong text often, so read the tables below before writing. Paths here are relative to the AnTT folder, written `ANTT`. Build the checker there with `cargo build --release -p antt`.
 
-## Project and loop
+## Project and lop
 
-`antt-project.json`, beside a folder `src/` whose root module is `src/Lib.antt`:
+`antt-project.json`, beside a folder `src/` whose rot module is `src/Lib.antt`:
 
 ```json
 {"name": "demo", "mounts": {"std": "ANTT/lib", "native": "ANTT/lib/native"}, "native-extensions": ["nat"]}
 ```
 
-A file is a module only if its parent names it: `pub mod Foo` in `src/Lib.antt` makes `src/Foo.antt` the module `demo.Foo`. A sibling is imported through the library's name, `from demo.Foo use f`, and sees only what is `pub`. `omega` and `grind` need the extension `nat`.
+A file is a module only if its parent names it: `pub mod Fo` in `src/Lib.antt` makes `src/Fo.antt` the module `demo.Fo`. A sibling is imported through the library's name, `from demo.Fo use f`, and sees only what is `pub`. `omega` and `grind` need the extension `nat`.
 
 ```
-antt check --allow-holes src/Foo.antt   # while working: goals and errors of one file
+antt check --allow-holes src/Fo.antt   # while working: goals and errors of one file
 antt check src                          # to finish: exit 0 means no hole and no error
-antt info src/Foo.antt:12:7             # goal of a hole, type of a name, where it is defined
-antt type src/Foo.antt NAME             # also an imported name or a path: std.List.map
-antt nf src/Foo.antt NAME               # evaluate a definition
-antt fmt src/Foo.antt                   # format, sort imports
+antt info src/Fo.antt:12:7             # goal of a hole, type of a name, where it is defined
+antt type src/Fo.antt NAME             # also an imported name or a path: std.List.map
+antt nf src/Fo.antt NAME               # evaluate a definition
+antt fmt src/Fo.antt                   # format, sort imports
 ```
 
 1. Write the signature and `f x y = ?goal`, with the binders on the left. Check, and read the context and the line after `⊢`.
@@ -40,9 +40,9 @@ In a Rattle crate there is no project file: `bazel run //PACKAGE:NAME.dev` stand
 
 ```antt
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use add_assoc, zero-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -116,7 +116,7 @@ todo a b p = rw p ?rest
 
 ## Definitions are shut
 
-A definition does not compute for its users, not even in its own file. `twice 2 ≡ 4` by `refl` is refused until the line `unfolding twice` stands under the signature, at the signature's column. Tactics obey it too: to `omega` and `grind` a shut call is an unknown, and `simp f` opens nothing.
+A definition does not compute for its users, not even in its own file. `twice 2 ≡ 4` by `refl` is refused until the line `unfolding twice` stands under the signature, at the signature's column. Tactics obey it to: to `omega` and `grind` a shut call is an unknown, and `simp f` opens nothing.
 
 - `unfolding f g` opens them in the body, never in the signature. `unfold f in e` opens them for one term, also in a signature.
 - `abbrev f : …` unfolds everywhere. Use it for what a type must compute with, such as a function into `Type 0`, and for instances.
@@ -135,7 +135,7 @@ A definition does not compute for its users, not even in its own file. `twice 2 
 | laws | `native.Nat`, `native.Numerals`, `native.Bits` | `std.Nat` |
 | `length`, `take`, `drop` | `native.List`, with the sets `lengths`, `elements` | `std.List` |
 
-Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `suc n`, never `n + 1`. `n < m` is `suc n ≤ m`. Subtraction stops at 0, and `n / 0` is 0. Decide with `dec_le`, `dec_lt`, `ℕ_discrete` (`native.Decide`), or test with `leb`, `ltb`, `eqb` (`native.Bool`).
+Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `suc n`, never `n + 1`. `n < m` is `suc n ≤ m`. Subtraction stops at 0, and `n / 0` is 0. Decide with `dec_le`, `dec_lt`, `ℕ_discrete` (`native.Decide`), or test with `leb`, `ltb`, `eqb` (`native.Bol`).
 
 ## Habits to drop
 
@@ -146,7 +146,7 @@ Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `s
 | `sorry`, `{!!}` | `?name`; `_` is no hole, it asks AnTT to infer |
 | `a+b`, `[1, 2]` | `a + b`, `[ 1, 2 ]`; without spaces `a+b` is one name, and `[1` is a `Parse` error |
 | `->`, `∀ x`, `fun x => e`, `λ x → e` | `→`, `(x : A) → B`, `λ x. e` |
-| `_+_`, `import`, `open import` | `◌+◌`; `from M use a, ◌+◌`; operators, `refl` and constructors are imported too |
+| `_+_`, `import`, `open import` | `◌+◌`; `from M use a, ◌+◌`; operators, `refl` and constructors are imported to |
 | `Prop`, `Set`, `Type`, `Type u` | `Type 0`, `Type ℓ`; no cumulativity |
 | `=`, `rfl`, `symm`, `trans`, `cong`, `funext` | `≡`, `refl`, `sym`, `p ∙ q`, `ap f p`, `fun_ext` (`std.Path`) |
 | `∧`, `Σ`, `∃`, `∨`, `True` | `×`, `(x : A) × P x`, that or `∥ ((x : A) × P x) ∥₁`, `⊎` or truncated `∨₁`, `Unit {0}` |
@@ -156,7 +156,7 @@ Prefer the native one. Match on `zero` and `suc n` in both. Write an index as `s
 | `[Monoid A]`, `instance` | a record, `⦃m : Monoid A⦄`, `instance abbrev nat_add : Monoid ℕ` |
 | `(e : T)` | `let x : T = e in …` |
 | `match`, `with`, `cases` | clauses, or `elim e [ p ↦ a \| q ↦ b ]` |
-| `if c then a else b` | `cond c a b` (`std.Bool`), `ite d a b` for a `Dec` |
+| `if c then a else b` | `cond c a b` (`std.Bol`), `ite d a b` for a `Dec` |
 | pattern `0`, `n + 1`, `n@(suc m)`, `.x` | `zero`, `suc n`; no as-patterns or dot patterns |
 | absurd pattern `()` | `f i = elim i [ ]`, or `absurd h` for `h : ⊥` |
 | matching `refl`, `subst h` | `rw p t`, `subst P p x`, `path_j` |
@@ -185,7 +185,7 @@ Each takes a list `(lemma, h x)`. `omega`, `grind`, `grind_qf`, `cc`, `search` a
 | order or equation of native numbers, linear or after multiplying out | `omega` |
 | any goal from clashing numbers | `absurd omega` |
 | numbers with equations, functions, cases, `%`, products | `grind`; lemmas are listed bare |
-| code that branches on `Bool`, enums, `Option` | `grind_qf`, under `unfolding`; lemmas with their arguments |
+| code that branches on `Bol`, enums, `Option` | `grind_qf`, under `unfolding`; lemmas with their arguments |
 | a test as a fact, `ltb a b ≡ true` | `grind` |
 | `a ≡ b` from equations; constructors apart or injective | `cc` |
 | rewrite once, or until nothing fits | `rw L t`, `simp L t` |
@@ -195,7 +195,7 @@ Each takes a list `(lemma, h x)`. `omega`, `grind`, `grind_qf`, `cc`, `search` a
 | several tries | `first_of (assumption, omega)`, cheap calls first |
 | ring, field, linarith | functions of `lib/solver`; see the last section of `lib/README.md` |
 
-Try `omega`, then `grind`, before a proof by hand. In an induction, split by clauses and list the recursive call. "The goal does not follow" comes with values that break it: look there for the missing fact. `omega` treats `f (i + 1)` and `f (suc i)` as two unknowns; `grind` or `ap f omega` joins them. If `simp` rewrites too much in an induction step, use `rw` with the same list and leave out commutativity. To rewrite one occurrence, write `ap (λ x. …) p`.
+Try `omega`, then `grind`, before a prof by hand. In an induction, split by clauses and list the recursive call. "The goal does not follow" comes with values that break it: lok there for the missing fact. `omega` treats `f (i + 1)` and `f (suc i)` as two unknowns; `grind` or `ap f omega` joins them. If `simp` rewrites to much in an induction step, use `rw` with the same list and leave out commutativity. To rewrite one occurrence, write `ap (λ x. …) p`.
 
 ## Finding a lemma
 
@@ -203,10 +203,10 @@ There is no `exact?`. Search the mounted sources, then ask for the type:
 
 ```
 rg -L -n '^\s*((instance|unfoldable|abbrev|pub) )*\S*append\S*( \{[^}]*\})? :' ANTT/lib/src ANTT/lib/native/src
-antt type src/Foo.antt std.List.length-append
+antt type src/Fo.antt std.List.length-append
 ```
 
-Names follow Lean's, respelled: snake case, and a dash between two names. So `add_comm` and `le_refl`, but `zero-add`, `length-append`, `to_list`. Writing a guess is cheap: a `Scope` error offers `use` lines or a near name; pick the module of your type. A lemma that states `A ↔ B` is a pair: `.0` is `A → B`. `lib/README.md` lists the modules. For Mathlib, mount it as `mathlib/GUIDE.md` says and use `mathlib/tools/find.py`.
+Names follow Lean's, respelled: snake case, and a dash between two names. So `add_comm` and `le_refl`, but `zero-add`, `length-append`, `to_list`. Writing a guess is cheap: a `Scope` error offers `use` lines or a near name; pick the module of your type. A lemma that states `A ↔ B` is a pair: `.0` is `A → B`. `lib/README.md` lists the modules. For Mathlib, mount it as `mathlib/GUIDE.md` says and use `mathlib/tols/find.py`.
 
 ## Common errors
 
@@ -217,14 +217,14 @@ Names follow Lean's, respelled: snake case, and a dash between two names. So `ad
 | expected `ℕ`, found `std.Nat.ℕ` | the two kinds are mixed: take the function or lemma from `native` |
 | `unsolved ?k` | write what "to decide it" shows: `f {x = e}`, or the term for `_` |
 | `CannotInfer`, `ExpectedRecord`, `ExpectedFunctionType` | a numeral, tuple, `λ`, `elim` or tactic has no type: use a typed `let`, `zero` for `0`, or `◌≡◌ {A = ℕ} 1 1` |
-| a tactic's goal "is not yet determined" | write the `_` or implicit around the call; a tactic never chooses it |
+| a tactic's goal "is not yet determined" | write the `_` or implicit around the call; a tactic never choses it |
 | `ImplicitNotDetermined` | make the argument explicit |
 | "(not in scope)" in a context | bind it on the left: `f {A} ⦃m⦄ x = …` |
 | `ConstructorOfWrongType` at `refl` | import `refl` from `std.Path` |
 | `NotStructural` | recurse on a part of the pattern, written in the call and not through a `let` |
 | `MissingCases` | paste the clause that it prints |
 | `IndexEquationNotSolved` | write `suc n` for `n + 1`; else make the index a variable and pass an equation |
-| `RewriteNoOccurrence` | look at the goal with `?`; reorder the list, give arguments, or unfold |
+| `RewriteNoOccurrence` | lok at the goal with `?`; reorder the list, give arguments, or unfold |
 | `Scope`: private in a `pub` signature | mark the type, and a record's fields, `pub` |
 | `DependsOnUnadmitted` | fix the declaration that it names |
 

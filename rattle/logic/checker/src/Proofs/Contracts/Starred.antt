@@ -13,11 +13,11 @@ from RattleChecker.Goals {𝓁} use CallClauses
 from RattleChecker.Meaning {𝓁} use
     GhostLawBy, GhostLaws, HasScratch, Scene, context_at, meaning_of, typed_operands,
     with_ghost_calls, with_hands, with_lifetimes, with_resource, with_scratch
-from RattleChecker.Proofs.Contracts {𝓁} use
+from RattleChecker.Profs.Contracts {𝓁} use
     all_lasting, as_described, call_goals, is_under, not_in_place, operands_types, operands_values
-from RattleChecker.Proofs.Function {𝓁} use by_checker_keeping
+from RattleChecker.Profs.Function {𝓁} use by_checker_keeping
 from RattleChecker.Starred {𝓁} use
-    DescribesStarred, StarredCall, StarredCertificate, StarredGoal, StarredProofs,
+    DescribesStarred, StarredCall, StarredCertificate, StarredGoal, StarredProfs,
     all_starred_clauses, starred_clauses
 from RattleChecker.Tables {𝓁} use
     PointerUse, call_rest, call_statement, callee, is_in_place, is_well_formed, returned_ghost
@@ -35,9 +35,9 @@ from RattleOwnership.Setting {𝓁} use
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Control {𝓁} use before_body
 from RattleSep.Statements.Symbolic use Assigned, types_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use entailed, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Observing use observed_from_both, observed_mono, observed_twice
 from RattleTyping.Context {𝓁} use
@@ -48,7 +48,7 @@ from RattleTyping.Givens {𝓁} use Givens
 from RattleTyping.Rules.Calls {𝓁} use operand_models, operand_types, operand_values
 from RattleTyping.Rules.Calls.Callees {𝓁} use CallGoals, by_invoke*, requirement
 from RattleTyping.Rules.Objects {𝓁} use AroundCall, after_call
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
                       λ π facts. (is_known z.1 π facts.0 facts.1.1,
                         subst (λ m. Ensures m π) facts.1.1 facts.1.0)))
             have [ "others" ] [ "rest", "others" ] itself
-            have [ "tools" ] [ "alive", "dead" ] itself
+            have [ "tols" ] [ "alive", "dead" ] itself
             update [ "alive", "known", "rest" ] [ "alive", "rest" ]
                 ((exchange z.1 values).takes result value (with_atoms Γ.live Γ.token) ⊑_refl)
             new ← obtain "rest" itself
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
                   Facts (λ π. it.Learned π old z.1 new result)
                   λ π facts learned. (facts.0, (facts.1.0,
                     subst (λ m. it.Learned π old m new result) (sym facts.1.1) learned)))
-            have [ "alive", "dead" ] [ "tools" ] itself
+            have [ "alive", "dead" ] [ "tols" ] itself
             have [ "rest", "others" ] [ "others" ] itself
             going_on (onward new z.0) ended itself;
         } in
@@ -195,12 +195,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         (ap (λ b. cond b none listed.pointer_use) (sym is_by_value) ∙ λ i. (d i).5) fits go_on
 
   pub starred_laws : (calls : List (StarredCall G)) (others : List (ℕ × CallClauses))
-      → StarredProofs Z calls
+      → StarredProfs Z calls
       → GhostLaws Z others
       → GhostLaws Z (all_starred_clauses calls ++ others)
   starred_laws [] _ _ later = later
-  starred_laws (it ∷ rest) others (proof, proofs) later =
-      (starred_law it proof.0 proof.1, starred_laws rest others proofs later)
+  starred_laws (it ∷ rest) others (prof, profs) later =
+      (starred_law it prof.0 prof.1, starred_laws rest others profs later)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Subject} (e : Entry subject)
     {keep : List Exit → List Exit} (all : List (StarredCall (givens e)))
@@ -212,17 +212,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
   its_scene = with_hands (with_ghost_calls plain_scene (all_starred_clauses all)) plain.hands
 
   its_laws : (calls : List (StarredCall (givens e)))
-      → StarredProofs plain_scene calls
+      → StarredProfs plain_scene calls
       → GhostLaws its_scene (all_starred_clauses calls)
   its_laws [] _ = tt
-  its_laws (it ∷ rest) (proof, others) =
-      (starred_law (givens e) its_scene refl it proof.0 proof.1, its_laws rest others)
+  its_laws (it ∷ rest) (prof, others) =
+      (starred_law (givens e) its_scene refl it prof.0 prof.1, its_laws rest others)
 
   pub by_starred_keeping :
-      StarredProofs plain_scene all → MayKeep its_scene plain.cuts plain.steps keep → Starts e
-  by_starred_keeping proofs =
-      by_checker_keeping e (all_starred_clauses all) plain (its_laws all proofs)
+      StarredProfs plain_scene all → MayKeep its_scene plain.cuts plain.steps keep → Starts e
+  by_starred_keeping profs =
+      by_checker_keeping e (all_starred_clauses all) plain (its_laws all profs)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub by_starred_checker : {subject : Subject} (e : Entry subject) → StarredCertificate e → Starts e
-  by_starred_checker e it = by_starred_keeping e it.calls it.plain it.proofs λ _ _ _ safe. safe
+  by_starred_checker e it = by_starred_keeping e it.calls it.plain it.profs λ _ _ _ safe. safe

@@ -5,13 +5,13 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, eqBits, eqList, eqNat, none, some, !◌, if◌then◌else◌,
+  Bol, Nat, Option, [], addBits, addNat, eqBits, eqList, eqNat, none, some, !◌, if◌then◌else◌,
   ◌!=◌, ◌#◌, ◌&&◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
 use X86User.Abi.Errno.{EBUSY, EINVAL, EPERM, Errno}
 use X86User.Abi.Flags.{RSEQ_CPU_ID_UNINITIALIZED, RSEQ_FLAG_UNREGISTER, has}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{Chance}
 use X86User.Linux.Interface.KernelChoice.{cpu, upTo}
 use X86User.Linux.Mm.Pages.{State-userEnd}
@@ -35,7 +35,7 @@ writeRseqArea area first second node own =
       [ (0 # 64, first), (4 # 64, second), (20 # 64, node), (24 # 64, own) ]
 
 -- In an area over 32 bytes, later Linux checks the numbers and may clear bytes 28 to 31.
-unfoldable pub isLongRseq : (len : Bits 32) → Bool
+unfoldable pub isLongRseq : (len : Bits 32) → Bol
 isLongRseq len = rseqAreaBytes <ᵇ Bits.toNat len
 
 unfoldable pub noteLongRseq : (i : Nat) (area : U64) (len : Bits 32) → M Unit
@@ -46,9 +46,9 @@ noteLongRseq i area len = when (isLongRseq len) do
 -- Linux first clears `rseq_cs` (bytes 8 to 15). It has at most 1024 nodes (`NODES_SHIFT`).
 unfoldable pub updateRseqCpu : (i : Nat) (x : State) (area : U64) (len : Bits 32) → M Unit
 updateRseqCpu i x area len = do
-  number ← choose (cpu x.boot.maxCpu)
-  node ← choose (upTo 1023)
-  own ← choose (cpu x.boot.maxCpu)
+  number ← chose (cpu x.bot.maxCpu)
+  node ← chose (upTo 1023)
+  own ← chose (cpu x.bot.maxCpu)
   store (area + 8 # 64) (Bits.toBytes (0 # 64))
   writeRseqArea area number number node own
   noteLongRseq i area len

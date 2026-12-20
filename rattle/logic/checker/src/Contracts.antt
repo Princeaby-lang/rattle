@@ -12,7 +12,7 @@ from RattleChecker.Meaning {𝓁} use
     fixing, lifetime_for, meaning_of, resource_meaning, scheme_name, typed_operands, with_scratch,
     without_dangling
 from RattleChecker.Places {𝓁} use is_free
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Steps {𝓁} use Resident
 from RattleChecker.Tables {𝓁} use
     CalleeInfo, PointerUse, Starring, Tables, call_rest, call_statement, info, is_in_place,
@@ -34,7 +34,7 @@ from RattleLanguage.Syntax use heap_overflow, user_abort
 from RattleLanguage.Target use address_space, bits64
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, concretes, field_names
 from RattleOwnership.Ends use Ends
 from RattleOwnership.Formula {𝓁} use Formula, fatom
@@ -66,7 +66,7 @@ from RattleTyping.Ranges {𝓁} use any_owned
 from RattleTyping.Rules.Calls {𝓁} use operand_models, operand_types
 from RattleTyping.Rules.Calls.Callees {𝓁} use
     CallGoals, IsUnder, Requirement, no_requirement, requirement, with_result
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -417,7 +417,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   mod _ {subject : Subject} (e : Entry subject) where
     -- A callee that isn't confined needs a caller that isn't. The equation is `refl`.
-    pub callee_roams : (is_confined : Bool)
+    pub callee_roams : (is_confined : Bol)
         → (is_confined || not subject.contract.is_confined) ≡ true
         → AreGranted (permissions_if is_confined)
     callee_roams true _ = tt
@@ -466,7 +466,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     FitsStarred tables types (some it) =
         let starred = (own_instance e).callable.starred in
         let resource = λ (type : ℕ). (meaning_of types type).resource λ _. [] in
-        ◌≡◌ {A = Bool × Formula × (Model → Value → Formula)} ((info tables it.on_entry).has_mir,
+        ◌≡◌ {A = Bol × Formula × (Model → Value → Formula)} ((info tables it.on_entry).has_mir,
             resource it.on_entry nil, λ m _. resource it.on_return m)
           (false, frequires* e.arguments starred, fensures* e.arguments starred)
 
@@ -478,7 +478,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     receiver_left _ as_a_value = none
     receiver_left residents (in_place _) = elim residents [
       | [] ↦
-          some (fatom (has_room (concrete_of (arg_0 (own_clauses e).parameters)) receiver_address))
+          some (fatom (has_rom (concrete_of (arg_0 (own_clauses e).parameters)) receiver_address))
       | _ ∷ _ ↦ none
     ]
 
@@ -558,7 +558,7 @@ BansAtMostPanics it =
     × ((word count : _) → it (ops.on_world (ops.wake word count)))
     × ((start size new_size : _) → it (ops.on_world (ops.remap_pages start size new_size)))
 
--- Its type computes to that for each `panics_only_if` too.
+-- Its type computes to that for each `panics_only_if` to.
 pub bans_at_most_panics : BansAtMostPanics any_effects
 bans_at_most_panics =
     (tt, λ _ _. tt, λ _ _. tt, λ _. tt, λ _ _. tt, λ _ _ _. tt, λ _ _. tt, λ _ _ _. tt)
@@ -585,7 +585,7 @@ from_panics _ _ _ _ _ bannable _ = absurd (bannable tt)
 pub beside_limit : {Limited Cause Allowed : Type 𝓁} → (Cause → Allowed) → Limited × Cause → Allowed
 beside_limit passes both = passes both.1
 
--- The equation is `refl`. It lets antt find both limits, so that no call's proof spells them out.
+-- The equation is `refl`. It lets antt find both limits, so that no call's prof spells them out.
 pub by_panics : {Goal : Type 𝓁} {callee caller : Effects}
     → DoesNoMore callee caller ≡ Goal
     → (callee panic → caller panic)
@@ -594,5 +594,5 @@ pub by_panics : {Goal : Type 𝓁} {callee caller : Effects}
 by_panics {callee} {caller} is_goal panics others =
     subst (λ (It : Type 𝓁). It) is_goal (from_panics callee caller panics others)
 
-pub panics_too : {callee caller : Effects} → DoesNoMore callee caller → callee panic → caller panic
-panics_too within = within panic false≢true
+pub panics_to : {callee caller : Effects} → DoesNoMore callee caller → callee panic → caller panic
+panics_to within = within panic false≢true

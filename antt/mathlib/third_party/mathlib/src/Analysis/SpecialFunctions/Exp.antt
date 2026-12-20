@@ -139,7 +139,7 @@ pub mod Continuous where
   pub from mathlib.Topology.ContinuousOn.Continuous use continuous_on
   pub from mathlib.Topology.Order.IntermediateValue.Continuous use
       image-Icc_of_StrictMono, image-Ico_of_StrictMono, image-Ioc_of_StrictMono,
-      image-Ioo_of_StrictMono, surjective
+      image-Io_of_StrictMono, surjective
 pub mod ContinuousAt where
   pub from mathlib.Analysis.Normed.Group.Continuity.ContinuousAt use norm
   pub from mathlib.Topology.Algebra.MetricSpace.Lipschitz.ContinuousAt use of_LocallyLipschitz
@@ -200,8 +200,8 @@ mod Multiset where
 
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatPrelude use lt-succ_self
-  pub from mathlib.Algebra.Order.Floor.Defs.Nat use lt-ceil
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use ceil-lt-add-one, le-ceil
+  pub from mathlib.Algebra.Order.Flor.Defs.Nat use lt-ceil
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use ceil-lt-add-one, le-ceil
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast_nonneg
 
 mod NeZero where
@@ -234,7 +234,7 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use image-comp, image-univ, range-comp
   pub from mathlib.Data.Set.Operations.Set use range
   pub from mathlib.Order.Interval.Set.Defs.Set use
-      Icc, Ici, Ico, Iic, Iio, Ioc, Ioo, mem-Ici, mem-Ioi
+      Icc, Ici, Ico, Iic, Iio, Ioc, Io, mem-Ici, mem-Ioi
   pub from mathlib.Order.Interval.Set.Image.Set use
       image-Subtype-val-Ioi-Iic, image-Subtype-val-Ioi-Iio
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, singleton
@@ -266,12 +266,12 @@ pub mod Tendsto where
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use neg
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use
       div-at_top, inv-Tendsto-at_top, inv-at_top-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Order.AtTopBotIxx.Tendsto use Ioi-at_bot
   pub from mathlib.Topology.Order.LeftRightNhds.Tendsto use at_top-add
   pub from mathlib.Topology.Order.LiminfLimsup.Tendsto use IsBoundedUnder-le
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous, ContinuousOn
 
   pub mod Continuous where
@@ -279,7 +279,7 @@ mod Root where
     pub from mathlib.Topology.ContinuousOn.Continuous use continuous_on
     pub from mathlib.Topology.Order.IntermediateValue.Continuous use
         surjective, image-Icc_of_StrictMono, image-Ico_of_StrictMono, image-Ioc_of_StrictMono,
-        image-Ioo_of_StrictMono
+        image-Io_of_StrictMono
     pub from mathlib.Topology.Constructions.Continuous use Subtype-mk
 
   pub mod ContinuousOn where
@@ -333,7 +333,7 @@ pub mod Complex where
 
   pub exp-sub-sum-range-IsBigO-pow :
       (n : ℕ) → (λ (x : ℂ). exp x - ∑∈ (Finset.range n) λ i. x ^ i / ℕ↑ (i !)) =O⟨ 𝓝 𝟘 ⟩ (◌^ n)
-  unfolding ContinuousAtᵖ Finset.range Finset.sum List.foldr List.range List.range-loop
+  unfolding ContinuousAtᵖ Finset.range Finset.sum List.foldr List.range List.range-lop
       Multiset.foldr Multiset.map Multiset.range Multiset.sum
   exp-sub-sum-range-IsBigO-pow zero =
       let e : (λ (x : ℂ). exp x - ∑∈ (Finset.range 0) λ i. x ^ i / ℕ↑ (i !)) ≡ exp =
@@ -423,22 +423,22 @@ pub mod UniformContinuousOn where
 
 pub mod Real where
   pub mod Continuous where
-    pub exp : Root.Continuous Real.exp
+    pub exp : Rot.Continuous Real.exp
     unfolding Real.exp
     exp =
-        Root.Continuous.comp' Complex.Continuous-re
+        Rot.Continuous.comp' Complex.Continuous-re
           (Up.Exp.Continuous.cexp Complex.Continuous-of_real)
 
   pub mod ContinuousOn where
-    pub exp : {s : Set ℝ} → Root.ContinuousOn Real.exp s
-    exp = search (Real.Continuous.exp, Root.Continuous.continuous_on)
+    pub exp : {s : Set ℝ} → Rot.ContinuousOn Real.exp s
+    exp = search (Real.Continuous.exp, Rot.Continuous.continuous_on)
 
   pub exp-sub-sum-range-IsBigO-pow :
       (n : ℕ) → (λ (x : ℝ). exp x - ∑∈ (Finset.range n) λ i. x ^ i / ℕ↑ (i !)) =O⟨ 𝓝 𝟘 ⟩ (◌^ n)
   exp-sub-sum-range-IsBigO-pow n =
       let this =
         IsBigO.comp-Tendsto (Complex.exp-sub-sum-range-IsBigO-pow n)
-          (Root.Continuous.tendsto' Complex.Continuous-of_real 𝟘 𝟘 refl) in
+          (Rot.Continuous.tendsto' Complex.Continuous-of_real 𝟘 𝟘 refl) in
       simp (← Complex.of_real-exp, ← Complex.of_real-pow, ← Complex.of_real-div,
           ← Complex.of_real-sum, ← Complex.of_real-sub, Complex.IsBigO-of_real_right,
           Complex.IsBigO-of_real_left)
@@ -516,7 +516,7 @@ pub mod Real where
   -- The real exponential function tends to `𝟙` at `𝟘`.
   pub Tendsto-exp-nhds-zero-nhds-one : Tendsto exp (𝓝 𝟘) (𝓝 𝟙)
   Tendsto-exp-nhds-zero-nhds-one =
-      let t : Tendsto exp (𝓝 𝟘) (𝓝 (exp 𝟘)) = Root.Continuous.tendsto Real.Continuous.exp _ in
+      let t : Tendsto exp (𝓝 𝟘) (𝓝 (exp 𝟘)) = Rot.Continuous.tendsto Real.Continuous.exp _ in
       rw exp-zero at t
 
   pub Tendsto-exp-at_bot : Tendsto exp at_bot (𝓝 𝟘)
@@ -625,8 +625,8 @@ pub mod Real where
       StrictMono.order_iso_of_surjective
         (Set.cod_restrict exp (Set.Ioi 𝟘) λ x. ↔_mpr Set.mem-Ioi (exp-pos x))
         (StrictMono.cod_restrict exp-StrictMono λ x. ↔_mpr Set.mem-Ioi (exp-pos x))
-        (Root.Continuous.surjective
-          (Root.Continuous.Subtype-mk Real.Continuous.exp λ x. ↔_mpr Set.mem-Ioi (exp-pos x))
+        (Rot.Continuous.surjective
+          (Rot.Continuous.Subtype-mk Real.Continuous.exp λ x. ↔_mpr Set.mem-Ioi (exp-pos x))
           (↔_mpr Tendsto.Ioi-at_top Tendsto-exp-at_top)
           (simp (Tendsto.Ioi-at_bot {α = ℝ} (Order.IsPredPrelimit.of_dense 𝟘ℝ))
             Tendsto-exp-at_bot-nhds_gt))
@@ -651,35 +651,35 @@ pub mod Real where
 
   pub image-exp-Ioi : (a : ℝ) → exp '' Set.Ioi a ≡ Set.Ioi (exp a)
   image-exp-Ioi a =
-      Root.ContinuousOn.image-Ioi_of_StrictMonoOn
-        (Root.Continuous.continuous_on Real.Continuous.exp)
+      Rot.ContinuousOn.image-Ioi_of_StrictMonoOn
+        (Rot.Continuous.continuous_on Real.Continuous.exp)
         (StrictMono.strict_mono_on exp-StrictMono _) Tendsto-exp-at_top
 
   pub image-exp-Ici : (a : ℝ) → exp '' Set.Ici a ≡ Set.Ici (exp a)
   image-exp-Ici a =
-      Root.ContinuousOn.image-Ici_of_MonotoneOn (Root.Continuous.continuous_on Real.Continuous.exp)
+      Rot.ContinuousOn.image-Ici_of_MonotoneOn (Rot.Continuous.continuous_on Real.Continuous.exp)
         (Monotone.monotone_on (StrictMono.monotone exp-StrictMono) _) Tendsto-exp-at_top
 
   mod _ (a b : ℝ) where
     pub image-exp-Icc : exp '' Set.Icc a b ≡ Set.Icc (exp a) (exp b)
-    image-exp-Icc = Root.Continuous.image-Icc_of_StrictMono Real.Continuous.exp exp-StrictMono
+    image-exp-Icc = Rot.Continuous.image-Icc_of_StrictMono Real.Continuous.exp exp-StrictMono
 
     pub image-exp-Ico : exp '' Set.Ico a b ≡ Set.Ico (exp a) (exp b)
-    image-exp-Ico = Root.Continuous.image-Ico_of_StrictMono Real.Continuous.exp exp-StrictMono
+    image-exp-Ico = Rot.Continuous.image-Ico_of_StrictMono Real.Continuous.exp exp-StrictMono
 
     pub image-exp-Ioc : exp '' Set.Ioc a b ≡ Set.Ioc (exp a) (exp b)
-    image-exp-Ioc = Root.Continuous.image-Ioc_of_StrictMono Real.Continuous.exp exp-StrictMono
+    image-exp-Ioc = Rot.Continuous.image-Ioc_of_StrictMono Real.Continuous.exp exp-StrictMono
 
-    pub image-exp-Ioo : exp '' Set.Ioo a b ≡ Set.Ioo (exp a) (exp b)
-    image-exp-Ioo = Root.Continuous.image-Ioo_of_StrictMono Real.Continuous.exp exp-StrictMono
+    pub image-exp-Io : exp '' Set.Io a b ≡ Set.Io (exp a) (exp b)
+    image-exp-Io = Rot.Continuous.image-Io_of_StrictMono Real.Continuous.exp exp-StrictMono
 
     pub image-exp-u_icc : exp '' ⟦⟦ a ， b ⟧⟧ ≡ ⟦⟦ exp a ， exp b ⟧⟧
     image-exp-u_icc =
-        Root.ContinuousOn.image-u_icc_of_MonotoneOn
-          (Root.Continuous.continuous_on Real.Continuous.exp)
+        Rot.ContinuousOn.image-u_icc_of_MonotoneOn
+          (Rot.Continuous.continuous_on Real.Continuous.exp)
           (Monotone.monotone_on (StrictMono.monotone exp-StrictMono) _)
 
-  pub image-exp-Iio : (a : ℝ) → exp '' Set.Iio a ≡ Set.Ioo 𝟘 (exp a)
+  pub image-exp-Iio : (a : ℝ) → exp '' Set.Iio a ≡ Set.Io 𝟘 (exp a)
   image-exp-Iio a = rw (← coe-comp-exp_order_iso, Set.image-comp,
       OrderIso.image-Iio exp_order_iso a, Set.image-Subtype-val-Ioi-Iio)
 
@@ -914,4 +914,4 @@ pub ruleset simps = (Real.coe-comp-exp_order_iso, Real.range-exp, Real.map-exp-a
     Real.IsBigO-one-exp-comp, Real.coe-exp_order_iso_apply, Real.image-exp-Icc, Real.map-exp-nhds,
     Real.IsTheta-exp-comp-one, Real.image-exp-Iic, Real.comap-exp-nhds-exp, Real.comap-exp-at_top,
     Complex.comap-exp-cobounded, Real.image-exp-Ioi, Real.Tendsto-exp-comp-at_top,
-    Real.image-exp-Iio, Real.image-exp-Ioc, Real.image-exp-Ici, Real.image-exp-Ioo)
+    Real.image-exp-Iio, Real.image-exp-Ioc, Real.image-exp-Ici, Real.image-exp-Io)

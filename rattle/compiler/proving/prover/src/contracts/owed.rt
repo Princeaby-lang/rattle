@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `specs/Impls.antt` and `proofs/Impls.antt`, which give the ghost members that impls leave out.
+//! `specs/Impls.antt` and `profs/Impls.antt`, which give the ghost members that impls leave out.
 //!
 //! The contracts cite both, so their step checks both. The second is untrusted. So it comes after every spec,
 //! isn't exported, and is cited only in opaque bodies. Whatever is proved then holds for any answer of the
@@ -17,13 +17,13 @@ use crate::{Contracts, Error};
 use antt::{Definition, File, Location, Module, Project, Subterms, Term};
 use base::{IdVec, ItemPath, Name, Span};
 use goals::linking;
-use pool::Pool;
+use pol::Pol;
 use quote::{cite, quote_index};
 use statements::{Library, Located, Owed, list};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The contracts step is given the second by its path from `specs/`.
-const FROM_SPECS: &str = "../proofs/";
+const FROM_SPECS: &str = "../profs/";
 
 /// The limits of a crate's functions.
 pub const TABLE: &str = "Allows.antt";
@@ -38,7 +38,7 @@ const IN_IMPLS: &str = "impls.";
 const IN_SPECS: &str = "specs.";
 
 const RENAMING: &str =
-    ". If a method's proof needs a contract on a helper or a closure, rename a .rs file to .rt";
+    ". If a method's prof needs a contract on a helper or a closure, rename a .rs file to .rt";
 
 /// A file's path in the library, if it is `Impls.antt` or below it.
 #[never_panics]
@@ -50,9 +50,9 @@ pub fn path_in_impls(path: &str) -> Option<&str> {
     }
 }
 
-/// Whether a file that came with the specs is from `proofs/`.
+/// Whether a file that came with the specs is from `profs/`.
 #[never_panics]
-pub fn is_of_proofs(file: &File) -> bool {
+pub fn is_of_profs(file: &File) -> bol {
     file.path().starts_with(FROM_SPECS)
 }
 
@@ -65,7 +65,7 @@ pub fn check_spec_paths(files: &[File]) -> Result<(), Vec<Error>> {
             check_is_no_table(file)?;
         }
         let is_clear = match path.strip_prefix(FROM_SPECS) {
-            Some(in_proofs) => is_plain(in_proofs) && path_in_impls(in_proofs).is_some(),
+            Some(in_profs) => is_plain(in_profs) && path_in_impls(in_profs).is_some(),
             None => is_plain(path),
         };
         if !is_clear {
@@ -76,7 +76,7 @@ pub fn check_spec_paths(files: &[File]) -> Result<(), Vec<Error>> {
 }
 
 #[never_panics]
-pub fn check_proof_paths(files: &[File]) -> Result<(), Vec<Error>> {
+pub fn check_prof_paths(files: &[File]) -> Result<(), Vec<Error>> {
     for file in files {
         check_is_no_table(file)?;
         if !is_plain(file.path()) {
@@ -112,7 +112,7 @@ pub fn check_listed_paths(specs: &[File], own: &[Located<'_>]) -> Result<(), Vec
 
 /// antt reads a `.` as it reads a `/`.
 #[never_panics]
-fn is_plain(path: &str) -> bool {
+fn is_plain(path: &str) -> bol {
     let Some(module) = path.strip_suffix(".antt") else {
         return false;
     };
@@ -173,13 +173,13 @@ pub fn list_functions(specs: &[File]) -> Vec<Name>
 {
     let (mut listed, aliases) = (Vec::new(), module_aliases(specs));
     for file in specs {
-        let is_root = file.path() == "Lib.antt";
+        let is_rot = file.path() == "Lib.antt";
         let module = file.path().trim_end_matches(".antt").replace("/", ".");
-        if !is_root && !aliases.iter().any(|it| it.1 == module) {
+        if !is_rot && !aliases.iter().any(|it| it.1 == module) {
             continue;
         }
         for name in &file.public_functions() {
-            if is_root {
+            if is_rot {
                 listed.push(Name::new(&format!("{IN_SPECS}{name}")));
             } else if name == "make" || name.starts_with(|it: char| it.is_uppercase()) {
                 add_paths(&module, name, &aliases, &mut listed);
@@ -235,7 +235,7 @@ pub fn list_members(specs: &[File]) -> Vec<Name> {
 }
 
 #[never_panics]
-fn is_member(word: &str) -> bool {
+fn is_member(word: &str) -> bol {
     word.starts_with("impl-") || word.contains("-impl-")
 }
 
@@ -256,8 +256,8 @@ impl Written {
         let (mut specs, mut members, mut answers) = (Vec::new(), Vec::new(), Vec::new());
         for file in files {
             let path = String::from(file.path());
-            if let Some(in_proofs) = path.strip_prefix(FROM_SPECS)
-                && let Some(inside) = path_in_impls(in_proofs)
+            if let Some(in_profs) = path.strip_prefix(FROM_SPECS)
+                && let Some(inside) = path_in_impls(in_profs)
             {
                 answers.push(file.at(inside));
             } else if let Some(inside) = path_in_impls(&path) {
@@ -273,7 +273,7 @@ impl Written {
         }
     }
 
-    /// It leaves out `proofs/Impls.antt`, which no later step may cite.
+    /// It leaves out `profs/Impls.antt`, which no later step may cite.
     pub fn for_tests(&self, krate: &str) -> Vec<ForTests>
         panics_only_if { AnttMayPanic }
     {
@@ -295,7 +295,7 @@ impl Written {
 
     /// Adds them and then the contracts. Members need some of the contracts' names, so each trait's
     /// `Members` and each type's `Value` move to `crate.declarations`, and the contracts pass those on.
-    pub fn add_to(self, project: &mut Project, krate: &str, mut contracts: Module, pool: &Pool)
+    pub fn add_to(self, project: &mut Project, krate: &str, mut contracts: Module, pol: &Pol)
         panics_only_if { AnttMayPanic }
     {
         let Written {
@@ -306,27 +306,27 @@ impl Written {
         let reading = check_of_table(krate, &specs);
         project.add_files(Library::Specs.path(krate), specs);
         if let Some(check) = reading {
-            let library = ItemPath::root("Rattle").child(krate).child("crate");
+            let library = ItemPath::rot("Rattle").child(krate).child("crate");
             project.add_module(library.child("allowances"), check);
         }
 
-        let (impls, proofs) = (Library::Impls.path(krate), Library::ImplProofs.path(krate));
-        seal(krate, &mut contracts, pool);
+        let (impls, profs) = (Library::Impls.path(krate), Library::ImplProfs.path(krate));
+        seal(krate, &mut contracts, pol);
         let declarations = leave_out_target(krate, &mut contracts);
         if !members.is_empty() || !answers.is_empty() {
-            let early = ItemPath::root("Rattle")
+            let early = ItemPath::rot("Rattle")
                 .child(krate)
                 .child("crate")
                 .child("declarations");
             project.add_module(
                 early.clone(),
-                take_declarations(krate, &mut contracts, &early, &declarations, pool),
+                take_declarations(krate, &mut contracts, &early, &declarations, pol),
             );
             project.export(&early);
             project.export(&impls);
         }
         project.add_files(impls, members);
-        project.add_files(proofs, answers);
+        project.add_files(profs, answers);
         project.add_module(Library::Contracts.path(krate), contracts);
     }
 }
@@ -365,20 +365,20 @@ fn whole_of(file: &File) -> Location {
     Location::new(file.location().file(), Span::new(0, u32::MAX))
 }
 
-/// Makes opaque each definition that cites `proofs/Impls.antt`, or that a description takes for an answer. One
+/// Makes opaque each definition that cites `profs/Impls.antt`, or that a description takes for an answer. One
 /// whose type cites it is left out, which fails whatever uses it.
 #[never_panics]
-pub fn seal(krate: &str, contracts: &mut Module, pool: &Pool) {
+pub fn seal(krate: &str, contracts: &mut Module, pol: &Pol) {
     let (library, definitions) = (
-        &Library::ImplProofs.path(krate),
+        &Library::ImplProfs.path(krate),
         contracts.take_definitions(),
     );
-    let citing = pool.map(&definitions, |it| {
+    let citing = pol.map(&definitions, |it| {
         (cites(&it.ty, library), cites(&it.body, library))
     });
 
     for (mut definition, (in_type, in_body)) in definitions.into_iter().zip(citing) {
-        if in_body || definition.name.as_str().ends_with("-in-proofs") {
+        if in_body || definition.name.as_str().ends_with("-in-profs") {
             definition.is_opaque = true;
         }
         if !in_type {
@@ -388,7 +388,7 @@ pub fn seal(krate: &str, contracts: &mut Module, pool: &Pool) {
 }
 
 #[never_panics]
-fn cites(term: &Term, library: &ItemPath) -> bool {
+fn cites(term: &Term, library: &ItemPath) -> bol {
     let mut names = Vec::new();
     add_cited(term, library, &mut names);
     !names.is_empty()
@@ -415,9 +415,9 @@ fn take_declarations(
     contracts: &mut Module,
     early: &ItemPath,
     moved: &BTreeSet<Name>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Module {
-    contracts.follow_moves(&Library::Contracts.path(krate), early, moved, pool);
+    contracts.follow_moves(&Library::Contracts.path(krate), early, moved, pol);
 
     let mut declarations = statements::module_for_clauses(krate);
     for definition in contracts.take_definitions() {
@@ -433,7 +433,7 @@ fn take_declarations(
     declarations
 }
 
-/// After these words comes the name of a variant, a member or a type, which may be `Value` too.
+/// After these words comes the name of a variant, a member or a type, which may be `Value` to.
 const BEFORE_A_NAME: [&str; 9] = [
     "make",
     "invariant",
@@ -447,7 +447,7 @@ const BEFORE_A_NAME: [&str; 9] = [
 ];
 
 #[never_panics]
-pub(crate) fn is_declaration(name: &Name) -> bool {
+pub(crate) fn is_declaration(name: &Name) -> bol {
     let Some((owner, part)) = name.as_str().rsplit_once("-") else {
         return false;
     };
@@ -455,9 +455,9 @@ pub(crate) fn is_declaration(name: &Name) -> bool {
     (part == "Members" || part == "Value") && !BEFORE_A_NAME.contains(&last)
 }
 
-/// An impl for a type such as `Box<Value>` has a declaration's name too.
+/// An impl for a type such as `Box<Value>` has a declaration's name to.
 #[never_panics]
-fn gives_a_type(mut ty: &Term) -> bool {
+fn gives_a_type(mut ty: &Term) -> bol {
     while let Term::Pi(_, _, result) | Term::InstancePi(_, _, result) = ty {
         ty = result;
     }
@@ -539,13 +539,13 @@ impl Debts {
         Ok(Debts { all, given, table })
     }
 
-    /// antt stops at an impl's first missing member, so this lists the others too.
+    /// antt stops at an impl's first missing member, so this lists the others to.
     #[never_panics]
     pub fn explain(&self, errors: Vec<Error>) -> Vec<Error> {
         let mut errors = self.explain_table(errors);
         let (mut missing, mut has_failed) = (Vec::new(), false);
         for owed in &self.all {
-            let is_missing = remove_missing(&mut errors, "impl_proofs", owed.answer.as_str());
+            let is_missing = remove_missing(&mut errors, "impl_profs", owed.answer.as_str());
             has_failed = is_missing || has_failed;
 
             if is_missing || !self.given.contains(&owed.answer) {
@@ -610,7 +610,7 @@ fn refuse_repeats(members: &[File]) -> Result<(), Vec<Error>>
     for file in members {
         for name in &file.public_functions() {
             if is_member(name) && !seen.insert(Name::new(name)) {
-                let text = format!("another file of specs/Impls defines `{name}` too");
+                let text = format!("another file of specs/Impls defines `{name}` to");
                 return Err(vec![Error::NoRule(file.location(), text)]);
             }
         }
@@ -653,7 +653,7 @@ fn public_imports(file: &File) -> Vec<String> {
 }
 
 #[never_panics]
-fn is_public_import(text: &str) -> bool {
+fn is_public_import(text: &str) -> bol {
     let mut words = text
         .split(|it: char| ends_a_name(it))
         .filter(|it| !it.is_empty())
@@ -681,7 +681,7 @@ fn refuse_abbreviations(all: &[Owed], answers: &[File]) -> Result<(), Vec<Error>
             let name = owed.answer.as_str();
             if written.contains(format!("abbrev pub {name} ").as_str()) {
                 let text = format!(
-                    "nothing can unfold `{name}` in proofs/Impls.antt; move it to specs/Impls.antt"
+                    "nothing can unfold `{name}` in profs/Impls.antt; move it to specs/Impls.antt"
                 );
                 return Err(vec![Error::NoRule(file.location(), text)]);
             }
@@ -710,7 +710,7 @@ fn describe(owed: &Owed) -> String {
         answer.push_str(parameter);
     }
     format!(
-        "this impl owes `{}`'s `{}: {ty}`; export `{answer}` from specs/Impls.antt, or from proofs/Impls.antt if it is only a proof",
+        "this impl owes `{}`'s `{}: {ty}`; export `{answer}` from specs/Impls.antt, or from profs/Impls.antt if it is only a prof",
         owed.of.as_str(),
         owed.member.as_str()
     )

@@ -6,18 +6,18 @@ mod Laws {𝓁} where
 from Prim.Native.String use String
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Unsafe.Zeroed {𝓁} use zeros_at
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use
     all_there, at_most, bytes_overlap, cond_in, each_join, each_learn, points_excludes, token_ends
-from Rattle.heap.crate.proofs.Laws.Fields {𝓁} use word_bounds
-from Rattle.heap.crate.proofs.Laws.Shapes {𝓁} use segment_variants
-from Rattle.heap.crate.proofs.Laws.Shares {𝓁} use page_halves
-from Rattle.heap.crate.proofs.Laws.Spans {𝓁} use block_span, page_within
-from Rattle.heap.crate.proofs.Laws.Unused {𝓁} use unused_raw, unused_split
+from Rattle.heap.crate.profs.Laws.Fields {𝓁} use word_bounds
+from Rattle.heap.crate.profs.Laws.Shapes {𝓁} use segment_variants
+from Rattle.heap.crate.profs.Laws.Shares {𝓁} use page_halves
+from Rattle.heap.crate.profs.Laws.Spans {𝓁} use block_span, page_within
+from Rattle.heap.crate.profs.Laws.Unused {𝓁} use unused_raw, unused_split
 from Rattle.heap.specs.Basics use
     below, each, has_flag, has_pointer, has_size, share, token, unused_bytes, word, word_lent
 from Rattle.heap.specs.Layout use
     IsBlock, IsPage, IsSegment, Page, Segment, block_at, block_offset, field, inside, page_end,
-    page_field, page_start, room_in, segment_field
+    page_field, page_start, rom_in, segment_field
 from Rattle.heap.specs.Pages use
     name_of, Counts, Lists, blank, blocks, cut, empty_page, ended, free_list, frees, housed, lists,
     living, owner, page_share, permit, popped, reserved, segment_share, some_blocks, whole_block
@@ -33,34 +33,34 @@ from RattleMemory.Memory use pointer_into
 from RattleOwnership.Formula {𝓁} use flender, ◌⋆◌
 from RattleOwnership.Formula.Binders use fsome
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use
-    HasLayout, IsPlace, bool_type, field_pointer, layout_for, layout_if_any, raw_pointer_type,
+    HasLayout, IsPlace, bol_type, field_pointer, layout_for, layout_if_any, raw_pointer_type,
     type_size
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_join, points_room, raw_join, raw_room, raw_split, room_raw
+from RattleSep.Places.Laws {𝓁} use points_join, points_rom, raw_join, raw_rom, raw_split, rom_raw
 from RattleSep.Places.Offsets {𝓁} use first_field
 from RattleSep.Places.Typing use
     aligned_enough, declared_variants, field_has_layout, raw_pointer_typed, the_variant, word_facts
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Scalars use of_size, usize_type
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', assuming, comm, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Rules.Borrows {𝓁} use take_back
 from RattleTypes.Rules.Words {𝓁} use word_back
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use length, length-append
 from native.Nat use
     add-mul, le-div_iff_mul-le, le-mul_of_pos_right, mul-le-mul_right, suc-mul, zero-mul
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌≡◌
@@ -92,18 +92,18 @@ mod _ ⦃D : Declarations⦄ where
 
   pub reserved_fits : (P : Page) (n : ℕ)
       → IsPage P
-      → n ≤ room_in P.segment P.index / P.block_size
+      → n ≤ rom_in P.segment P.index / P.block_size
       → block_offset P n ≤ page_end P.segment P.index
   reserved_fits P n it within =
       let size = it.block_size.0 in
-      let scaled : n * P.block_size ≤ room_in P.segment P.index =
+      let scaled : n * P.block_size ≤ rom_in P.segment P.index =
         (le-div_iff_mul-le omega).0 within in
       omega it.has_a_block
 
   pub within_reserved : (P : Page) (n : ℕ)
       → IsPage P
       → block_offset P n ≤ page_end P.segment P.index
-      → n ≤ room_in P.segment P.index / P.block_size
+      → n ≤ rom_in P.segment P.index / P.block_size
   within_reserved P n it fits =
       let size = it.block_size.0 in (le-div_iff_mul-le omega).1 (omega only fits)
 
@@ -122,7 +122,7 @@ mod _ ⦃D : Declarations⦄ where
   pub at_next : {A : Type 0} {s : Segment}
       → IsSegment s
       → (a : A) (p : Pointer)
-      → ◌≡◌ {A = A × Option ((Concrete × Pointer) × Bool)}
+      → ◌≡◌ {A = A × Option ((Concrete × Pointer) × Bol)}
           (a, some ((raw_pointer_type, field_pointer Block 0 0 p), true))
           (a, some ((raw_pointer_type, p), true))
   at_next it a p =
@@ -183,25 +183,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub block_out : (i : ℕ)
         → mean (whole_block P i)
-          ⊢ mean (permit P i) ∗ room raw_pointer_type (block_at P i) ∗ past_link i
+          ⊢ mean (permit P i) ∗ rom raw_pointer_type (block_at P i) ∗ past_link i
     block_out i = for_each_beside _ _ λ it.
         let e : P.block_size ≡ word + (P.block_size - word) =
           omega (word_bounds.1, it.0.block_size.0) in
         mono (give it)
-          (along (raw_bytes _) e ⨾ raw_split _ _ _ ⨾ mono (raw_room (link_place P i it)) itself)
+          (along (raw_bytes _) e ⨾ raw_split _ _ _ ⨾ mono (raw_rom (link_place P i it)) itself)
 
     block_in : (i : ℕ)
-        → mean (permit P i) ∗ room raw_pointer_type (block_at P i) ∗ past_link i
+        → mean (permit P i) ∗ rom raw_pointer_type (block_at P i) ∗ past_link i
           ⊢ mean (whole_block P i)
     block_in i = for_each_beside _ _ λ it.
         let e : word + (P.block_size - word) ≡ P.block_size =
           omega (word_bounds.1, it.0.block_size.0) in
-        mono (give it) (mono (room_raw _ _) itself ⨾ raw_join _ _ _ ⨾ along (raw_bytes _) e)
+        mono (give it) (mono (rom_raw _ _) itself ⨾ raw_join _ _ _ ⨾ along (raw_bytes _) e)
 
     pub unlink : (i : ℕ) (next : Pointer)
         → mean (permit P i) ∗ mean (has_pointer whole (block_at P i) next) ∗ past_link i
           ⊢ mean (whole_block P i)
-    unlink i _ = mono itself (mono (points_room _ _ _) itself) ⨾ block_in i
+    unlink i _ = mono itself (mono (points_rom _ _ _) itself) ⨾ block_in i
 
     block_once : (i : ℕ) → mean (whole_block P i) ∗ mean (whole_block P i) ⊢ never
     block_once i = by do
@@ -223,12 +223,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub list_push : (i : ℕ) (next : Pointer) (rest : List ℕ)
         → linked i next rest ⊢ mean (free_list P (i ∷ rest) (block_at P i))
-    list_push i next rest = choosing _ (refl, next) itself
+    list_push i next rest = chosing _ (refl, next) itself
 
     list_head : (i : ℕ) (rest : List ℕ) (p : Pointer)
         → mean (free_list P (i ∷ rest) p)
           ⊢ exists λ (z : (p ≡ block_at P i) × Pointer). linked i z.1 rest
-    list_head i rest p = for_each λ z. choosing _ z (
+    list_head i rest p = for_each λ z. chosing _ z (
         along
           (λ q.
             mean (permit P i)
@@ -247,7 +247,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 linked z.0 z.1 z.2
     list_pop [] p not_null = for_each λ e. absurd (not_null e)
     list_pop (i ∷ rest) p _ =
-        list_head i rest p ⨾ for_each λ z. choosing _ (i, z.1, rest, z.0, omega) itself
+        list_head i rest p ⨾ for_each λ z. chosing _ (i, z.1, rest, z.0, omega) itself
 
     pub list_empty :
         (l : List ℕ) (p : Pointer) → p.address ≡ 0 → mean (free_list P l p) ⊢ truth (length l ≡ 0)
@@ -269,15 +269,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     -- ---- The end that has not been cut into blocks
 
-    abbrev pub uncut : (is_new : Bool) (capacity : ℕ) → Assertion
+    abbrev pub uncut : (is_new : Bol) (capacity : ℕ) → Assertion
     uncut b n =
         mean (unused_bytes b (block_at P n) (page_end P.segment P.index - block_offset P n))
         ∗ mean (page_share P n)
 
-    as_used : (b : Bool) (n : ℕ) → uncut b n ⊢ uncut false n
+    as_used : (b : Bol) (n : ℕ) → uncut b n ⊢ uncut false n
     as_used b n = mono (unused_raw b _ _) itself
 
-    next_block : (b : Bool) (n size : ℕ)
+    next_block : (b : Bol) (n size : ℕ)
         → mean (unused_bytes b (offset_by (block_at P n) P.block_size) size)
           ≡ mean (unused_bytes b (block_at P (suc n)) size)
     next_block b n size =
@@ -290,7 +290,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ≡ P.block_size + (page_end P.segment P.index - block_offset P (suc n))
     one_less n it = omega (it.1, next_offset P n, suc-mul n P.block_size)
 
-    pub cut_unused : (b : Bool) (n : ℕ)
+    pub cut_unused : (b : Bol) (n : ℕ)
         → IsBlock P n
         → uncut b n
           ⊢ mean (permit P n ⋆ unused_bytes b (block_at P n) P.block_size) ∗ uncut b (n + 1)
@@ -305,7 +305,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       exact [ "permit", "block", "bytes", "share" ]
           (assoc' _ _ _ ⨾ mono (mono (give it) itself) (along (uncut b) e))
 
-    cut_block : (b : Bool) (n : ℕ)
+    cut_block : (b : Bol) (n : ℕ)
         → IsBlock P n
         → uncut b n ⊢ mean (whole_block P n) ∗ uncut b (n + 1)
     cut_block b n it = cut_unused b n it ⨾ mono (mono itself (unused_raw b _ _)) itself
@@ -315,7 +315,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     run_of _ zero = emp
     run_of first (suc k) = mean (whole_block P (first + k)) ∗ run_of first k
 
-    pub cut_run : (b : Bool) (first count : ℕ)
+    pub cut_run : (b : Bol) (first count : ℕ)
         → IsPage P
         → block_offset P (first + count) ≤ page_end P.segment P.index
         → uncut b first ⊢ run_of first count ∗ uncut b (first + count)
@@ -385,7 +385,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub lists_in : (used : ℕ) (l : Lists) → Counts P used l → lists_as l ⊢ mean (lists P used)
     unfolding lists
-    lists_in used l counts = choosing _ (l, counts) itself
+    lists_in used l counts = chosing _ (l, counts) itself
 
     pub popped_none :
         (used : ℕ) (p : Pointer) → p.address ≡ 0 → mean (blocks P used) ⊢ mean (popped P used p)
@@ -398,7 +398,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       from [ "blocks", "block" ]
       it ← learn [ "block" ] (first _ ⨾ permit_block i)
       exact [ "blocks", "block" ] (
-          mono itself (choosing _ (i, refl) itself ⨾ same (mean one))
+          mono itself (chosing _ (i, refl) itself ⨾ same (mean one))
           ⨾ cond_in {b = eqb (block_at P i).address 0} false _ (blocks P (used + 1) ⋆ one)
               (grind (block_span P i it).not_null))
 
@@ -414,7 +414,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let one =
           fsome ((j : ℕ) × (block_at P i ≡ block_at P j))
             λ z. permit P z.0 ⋆ zeros_at (block_at P i) P.block_size in
-        mono itself (choosing _ (i, refl) itself ⨾ same (mean one))
+        mono itself (chosing _ (i, refl) itself ⨾ same (mean one))
         ⨾ cond_in {b = eqb (block_at P i).address 0} false _ (blocks P (used + 1) ⋆ one)
             (grind (block_span P i it).not_null)
 
@@ -452,7 +452,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let parts = [ "used", "1", "2", "3", "4", "5", "6", "7", "8" ]
       have [ "lists" ] [ "1", "2", "3", "4", "5", "6", "7", "8", "share" ] itself
       exact ("share" ∷ parts) (
-          choosing _ z.0.capacity (
+          chosing _ z.0.capacity (
             mono itself (
               assuming _ _ _ (
                 by do
@@ -465,11 +465,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub all_returned : (used : ℕ) (more : List ℕ)
         → length more % 8192 ≡ used % 8192
         → mean (each more (whole_block P)) ∗ mean (lists P used)
-          ⊢ room raw_pointer_type (field P 1)
-            ∗ room raw_pointer_type (field P 3)
-            ∗ room usize_type (field P 4)
+          ⊢ rom raw_pointer_type (field P 1)
+            ∗ rom raw_pointer_type (field P 3)
+            ∗ rom usize_type (field P 4)
             ∗ mean (has_size (share 1) (field P 11) (reserved P))
-            ∗ room bool_type (field P 15)
+            ∗ rom bol_type (field P 15)
             ∗ uncut false 0
     all_returned used more as_many = by do
       from [ "more", "lists" ]
@@ -482,7 +482,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let both = length-append more own
       let lists = length-append l.free_blocks l.local_blocks
       have [ "lists" ] [ "1", "free", "3", "local", "7", "8", "12", "uncut" ] itself
-      have [ "12", "uncut" ] [ "12", "uncut" ] (mono (points_room _ _ _) (as_used l.is_new l.capacity))
+      have [ "12", "uncut" ] [ "12", "uncut" ] (mono (points_rom _ _ _) (as_used l.is_new l.capacity))
       have [ "more", "free", "local" ] [ "all" ] (mono itself (both_lists l) ⨾ each_join more own _)
       were_cut ← learn [ "all", "uncut" ] (each_learn all (whole_block P) _ _ (was_cut l.capacity))
       most ← learn [ "all" ] (at_most (whole_block P) block_once l.capacity all were_cut)
@@ -490,36 +490,36 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           mono (all_there (whole_block P) block_once l.capacity all were_cut omega) itself
           ⨾ mend_blocks l.capacity)
       exact [ "1", "3", "7", "8", "12", "uncut" ]
-          (mono (points_room _ _ _) (mono (points_room _ _ _) (mono (points_room _ _ _) itself)))
+          (mono (points_rom _ _ _) (mono (points_rom _ _ _) (mono (points_rom _ _ _) itself)))
 
     -- ---- A blank page
 
     abbrev pub blank_fields : Assertion → Assertion
     blank_fields Q =
-        room raw_pointer_type (field P 1)
-        ∗ room usize_type (field P 2)
-        ∗ room raw_pointer_type (field P 3)
-        ∗ room usize_type (field P 4)
-        ∗ room usize_type (field P 7)
-        ∗ room usize_type (field P 8)
-        ∗ room usize_type (field P 10)
-        ∗ room usize_type (field P 11)
-        ∗ room usize_type (field P 12)
-        ∗ room bool_type (field P 13)
-        ∗ room bool_type (field P 16)
+        rom raw_pointer_type (field P 1)
+        ∗ rom usize_type (field P 2)
+        ∗ rom raw_pointer_type (field P 3)
+        ∗ rom usize_type (field P 4)
+        ∗ rom usize_type (field P 7)
+        ∗ rom usize_type (field P 8)
+        ∗ rom usize_type (field P 10)
+        ∗ rom usize_type (field P 11)
+        ∗ rom usize_type (field P 12)
+        ∗ rom bol_type (field P 13)
+        ∗ rom bol_type (field P 16)
         ∗ Q
 
-    abbrev pub blank_rest : (is_new : Bool) → Assertion
+    abbrev pub blank_rest : (is_new : Bol) → Assertion
     blank_rest b =
         mean (has_flag (field P 15) b)
         ∗ mean (unused_bytes b (block_at P 0) (page_end P.segment P.index - block_offset P 0))
         ∗ mean (has_pointer whole (field P 9) (block_at P 0))
         ∗ mean (segment_share P.segment (0 + (1 + P.index)))
-        ∗ room bool_type (field P 18)
-        ∗ room raw_pointer_type (field P 5)
-        ∗ room raw_pointer_type (field P 6)
+        ∗ rom bol_type (field P 18)
+        ∗ rom raw_pointer_type (field P 5)
+        ∗ rom raw_pointer_type (field P 6)
 
-    abbrev from_offset : (is_new : Bool) → ℕ → Assertion
+    abbrev from_offset : (is_new : Bol) → ℕ → Assertion
     from_offset b n = mean (unused_bytes b (inside P.segment n) (page_end P.segment P.index - n))
 
     abbrev starts_at : ℕ → Assertion
@@ -540,7 +540,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "bytes" ] [ "15", "bytes" ] (mono itself (along (from_offset b) (sym (first_offset P))))
       have [ "9" ] [ "9" ] (along starts_at (sym (first_offset P)))
       have [ "share" ] [ "share" ] (share_as P.segment (suc P.index) (0 + (1 + P.index)) omega)
-      exact in_order (choosing _ b itself)
+      exact in_order (chosing _ b itself)
 
     blank_in : blank_fields (blank_rest false) ⊢ mean (blank P.segment P.index)
     unfolding blank
@@ -566,11 +566,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub living_out : mean (living P) ⊢ exists λ b. mean (has_flag (field P 16) b) ∗ lenders
     unfolding living
-    living_out = for_each_beside _ _ λ b. choosing _ b itself
+    living_out = for_each_beside _ _ λ b. chosing _ b itself
 
-    pub living_in : (b : Bool) → mean (has_flag (field P 16) b) ∗ lenders ⊢ mean (living P)
+    pub living_in : (b : Bol) → mean (has_flag (field P 16) b) ∗ lenders ⊢ mean (living P)
     unfolding living
-    living_in b = mono (choosing _ b itself) itself
+    living_in b = mono (chosing _ b itself) itself
 
     -- With every block back, the end that isn't cut is the whole page.
     pub all_back : (l : Lists)
@@ -593,13 +593,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⨾ mend_blocks l.capacity)
 
     abbrev pub two_flags : Assertion
-    two_flags = mean (has_flag (field P 15) false) ∗ room bool_type (field P 16)
+    two_flags = mean (has_flag (field P 15) false) ∗ rom bol_type (field P 16)
 
     -- Its life ends.
     pub empty_blank : (bin : ℕ)
         → mean (empty_page P bin)
           ⇛ exists λ b.
-            room bool_type (field P 15)
+            rom bol_type (field P 15)
             ∗ mean (has_flag (field P 16) b)
             ∗ mean (ended P)
             ∗ (two_flags -∗ mean (blank P.segment P.index))
@@ -617,8 +617,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "free", "local", "uncut" ] [ "bytes", "9", "10", "life", "share" ]
           (all_back l (omega z.1.1))
       have [ "life" ] [ "token", "more 11", "more 12" ] itself
-      have [ "11", "more 11" ] [ "11" ] (points_join _ whole _ _ _ ⨾ points_room _ _ _)
-      have [ "12", "more 12" ] [ "12" ] (points_join _ whole _ _ _ ⨾ points_room _ _ _)
+      have [ "11", "more 11" ] [ "11" ] (points_join _ whole _ _ _ ⨾ points_rom _ _ _)
+      have [ "12", "more 12" ] [ "12" ] (points_join _ whole _ _ _ ⨾ points_rom _ _ _)
       update [ "token" ] [ "dead" ] (token_ends P.life)
       update [ "7", "dead" ] [ "7", "dead" ]
           (word_back emp [ P.life ] usize_type (field P 7) (owner (housed P)))
@@ -627,17 +627,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "18", "dead" ] [ "18", "dead" ] (take_back emp 0 [ P.life ] (name_of P))
       have [ "18" ] [ "18" ] (first _)
       have [ "7", "8" ] [ "7", "8" ]
-          (mono (for_each (points_room _ _)) (for_each (points_room _ _)))
+          (mono (for_each (points_rom _ _)) (for_each (points_rom _ _)))
       have [ "1", "2", "3" ] [ "1", "2", "3" ]
-          (mono (points_room _ _ _) (mono (points_room _ _ _) (points_room _ _ _)))
+          (mono (points_rom _ _ _) (mono (points_rom _ _ _) (points_rom _ _ _)))
       have [ "4", "10", "13", "15" ] [ "4", "10", "13", "15" ] (
-          mono (points_room _ _ _)
-            (mono (points_room _ _ _) (mono (points_room _ _ _) (points_room _ _ _))))
+          mono (points_rom _ _ _)
+            (mono (points_rom _ _ _) (mono (points_rom _ _ _) (points_rom _ _ _))))
       let others =
           [ "1", "2", "3", "4", "7", "8", "10", "11", "12", "13", "bytes", "9", "share", "18", "5",
             "6" ]
       finish ("15" ∷ "16" ∷ "dead" ∷ others) (
-          choosing _ b (
+          chosing _ b (
             mono itself (
               mono itself (
                 mono itself (

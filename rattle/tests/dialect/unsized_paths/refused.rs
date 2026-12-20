@@ -7,22 +7,22 @@ use std::fmt;
 struct Mine;
 
 impl PartialEq<Mine> for &str {
-    fn eq(&self, _: &Mine) -> bool {
+    fn eq(&self, _: &Mine) -> bol {
         true
     }
 }
 
 impl PartialEq<&str> for Mine {
-    fn eq(&self, _: &&str) -> bool {
+    fn eq(&self, _: &&str) -> bol {
         true
     }
 }
 
-fn for_reference() -> bool {
+fn for_reference() -> bol {
     PartialEq::eq("a", &Mine)
 }
 
-fn at_reference() -> bool {
+fn at_reference() -> bol {
     PartialEq::eq(&Mine, "a")
 }
 

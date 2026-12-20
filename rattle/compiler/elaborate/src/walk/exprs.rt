@@ -76,7 +76,7 @@ impl<'a> Walk<'a> {
         ensures typed { HasExpr self.now result }
     {
         let mut current = expr;
-        loop {
+        lop {
             let written = self.tree.written(current);
             current = match self.tree.kind(written) {
                 ExprKind::Called(inner) => inner,
@@ -195,14 +195,14 @@ impl<'a> Walk<'a> {
             ExprKind::Match(origin, scrutinee, arms) => {
                 self.match_arms(todo, destination, span, origin, scrutinee, arms)
             }
-            ExprKind::Loop(origin, label, inner) => {
+            ExprKind::Lop(origin, label, inner) => {
                 self.repeat(todo, destination, span, origin, label, inner)
             }
             ExprKind::Finally(inner, cleanup) => {
                 self.with_finally(todo, destination, span, inner, cleanup)
             }
             ExprKind::Break(label, value) => self.break_out(todo, span, label, value),
-            ExprKind::Continue(label) => self.continue_loop(todo, span, label),
+            ExprKind::Continue(label) => self.continue_lop(todo, span, label),
             ExprKind::Return(value) => self.return_value(todo, span, value),
             ExprKind::Unreachable => self.push(span, Op::Unreachable),
             ExprKind::Prove(clause) => {
@@ -228,7 +228,7 @@ impl<'a> Walk<'a> {
         self.discard_unless_wanted(to.destination, place);
     }
 
-    fn leaves_no_temporary(&self, destination: Destination, expr: Expr) -> bool
+    fn leaves_no_temporary(&self, destination: Destination, expr: Expr) -> bol
         requires destination { HasAny self.now destination }
         requires known { HasExpr self.now expr }
     {
@@ -263,11 +263,11 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn is_in_temporary(&self, place: Expr) -> bool
+    fn is_in_temporary(&self, place: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now place }
     {
         let mut current = place;
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::Field(base, _) => base,
                 ExprKind::Index(base, _) if self.cx.types.head(self.tree.ty(base)) == Head::Array =>
@@ -430,7 +430,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether this is `&mut []`, or `&[]` in a generic function. No static can stand for those, so a call does.
-    fn is_lasting_and_empty(&self, reference: Expr) -> bool
+    fn is_lasting_and_empty(&self, reference: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now reference }
     {
         let mut value = reference;
@@ -537,7 +537,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    pub(crate) fn store(&mut self, span: Span, is_trivial: bool, place: Place, value: Value)
+    pub(crate) fn store(&mut self, span: Span, is_trivial: bol, place: Place, value: Value)
         requires place { Has self.old place }
         requires value { HasValue self.old value }
         requires known { IsReady self.old }
@@ -651,7 +651,7 @@ impl<'a> Walk<'a> {
         requires known { IsReady self.now × HasExpr self.now place }
     {
         let mut current = place;
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::Variable(variable) => {
                     return Name::Written(self.tree.variable(variable).name());

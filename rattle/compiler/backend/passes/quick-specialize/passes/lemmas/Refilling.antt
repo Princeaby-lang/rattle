@@ -16,7 +16,7 @@ from RattleMirOptimizer.Sleeping use
 from RattleSpecializer.Leaves use
     Mention, Parts, argument_parts, arguments_parts, callee_parts, inside, intrinsic_parts,
     lane_parts, leaf_parts, of_term, of_type, parts, rvalue_parts, target_of, vector_parts
-from std.Bool use Bool, not, true, ◌&&◌
+from std.Bol use Bol, not, true, ◌&&◌
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -67,7 +67,7 @@ mod _ (it : Filling) where
   rvalue (Mir.bit_cast from to a) = Mir.bit_cast (it.type from) (it.type to) (it.operand a)
   rvalue (Mir.rounding_cast mode from to a) =
       Mir.rounding_cast mode (it.type from) (it.type to) (it.operand a)
-  rvalue (Mir.choose_bits format a) = Mir.choose_bits format (it.operand a)
+  rvalue (Mir.chose_bits format a) = Mir.chose_bits format (it.operand a)
   rvalue (Mir.size_from a) = Mir.size_from (argument a)
   rvalue (Mir.align_from a) = Mir.align_from (argument a)
   rvalue (Mir.is_same a b) = Mir.is_same (argument a) (argument b)
@@ -103,7 +103,7 @@ mod _ (it : Filling) where
   on_lanes (Mir.shuffle a b indices) = Mir.shuffle (it.operand a) (it.operand b) indices
   on_lanes (Mir.shuffle_by a b c) = Mir.shuffle_by (it.operand a) (it.operand b) (it.operand c)
   on_lanes (Mir.swizzle block a b) = Mir.swizzle block (it.operand a) (it.operand b)
-  on_lanes (Mir.to_bools test) = Mir.to_bools (mask test)
+  on_lanes (Mir.to_bols test) = Mir.to_bols (mask test)
   on_lanes (Mir.to_bitmask a) = Mir.to_bitmask (it.operand a)
   on_lanes (Mir.from_array a) = Mir.from_array (it.operand a)
   on_lanes (Mir.to_array a) = Mir.to_array (it.operand a)
@@ -216,8 +216,8 @@ mod _ (it : Filling) where
       ap (inside Mir.all_ones_if) (of_lane e) ∙ of_inside Mir.all_ones_if (lane_parts e)
   of_vector (VectorOp.select (Mir.true_lanes _) _ _) = refl
   of_vector (VectorOp.select _ _ _) = refl
-  of_vector (Mir.to_bools (Mir.true_lanes _)) = refl
-  of_vector (Mir.to_bools _) = refl
+  of_vector (Mir.to_bols (Mir.true_lanes _)) = refl
+  of_vector (Mir.to_bols _) = refl
   of_vector _ = refl
 
   of_leaf : (x : Local) (s : Statement) → leaf_parts (refilled x s) ≡ if_some (leaf_parts s)
@@ -246,18 +246,18 @@ mod _ (it : Filling) where
       targets (Mir.vector _ _) _ = refl
       targets _ never = absurd (none-ne-some old never)
 
-  keeps_as_named : (may : Bool) (named : Intrinsic)
+  keeps_as_named : (may : Bol) (named : Intrinsic)
       → intrinsic_keeps_to may (intrinsic named) ≡ intrinsic_keeps_to may named
   keeps_as_named _ Mir.fence = refl
   keeps_as_named _ _ = refl
 
-  keeps_in_lane : (may : Bool) (e : Rvalue) → rvalue_keeps_to may (lane e) ≡ rvalue_keeps_to may e
+  keeps_in_lane : (may : Bol) (e : Rvalue) → rvalue_keeps_to may (lane e) ≡ rvalue_keeps_to may e
   keeps_in_lane may (Mir.intrinsic named _) = keeps_as_named may named
   keeps_in_lane _ (Mir.load (Mir.unaligned (Mir.deref _ _))) = refl
   keeps_in_lane _ _ = refl
 
   keeps_on_lanes :
-      (may : Bool) (op : VectorOp) → vector_keeps_to may (on_lanes op) ≡ vector_keeps_to may op
+      (may : Bol) (op : VectorOp) → vector_keeps_to may (on_lanes op) ≡ vector_keeps_to may op
   keeps_on_lanes may (Mir.each_lane e) = keeps_in_lane may e
   keeps_on_lanes may (Mir.all_ones_if e) = keeps_in_lane may e
   keeps_on_lanes _ _ = refl
@@ -268,7 +268,7 @@ mod _ (it : Filling) where
   as_late (Mir.method _ _ _ (_ ∷ _)) = refl
   as_late _ = refl
 
-  pub refilled_keeps_to : (may : Bool) (x : Local) (s : Statement)
+  pub refilled_keeps_to : (may : Bol) (x : Local) (s : Statement)
       → body_keeps_to may (refilled x s ⨾ skip) ≡ body_keeps_to may (s ⨾ skip)
   refilled_keeps_to may _ (Mir.assign _ (Mir.intrinsic named _)) =
       λ i. keeps_as_named may named i && true

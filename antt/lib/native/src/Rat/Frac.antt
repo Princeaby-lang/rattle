@@ -12,7 +12,7 @@ from native.Nat use
     le-div_iff_mul-le, le_antisymm, le_of_eq, le_of_mul-le-mul_right, le_trans, mul-le-mul_right,
     mul-pos, mul-sub, mul_right_comm, zero-lt-suc, ℕ_set
 from native.Rat.Dec use T, eqb, eqb_refl, eqb→eq, leb, leb→le, le→leb
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.HLevel use is_prop→PathP, ×_prop
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -64,21 +64,21 @@ over d zero zero = frac 0 0 0
 abbrev pub inv : Frac → Frac
 inv a = over a.den (a.plus - a.minus) (a.minus - a.plus)
 
-abbrev pub below : Frac → Frac → Bool
+abbrev pub below : Frac → Frac → Bol
 below a b = leb (cross a b) (cross b a)
 
 -- the whole part, and 0 for a negative fraction
 abbrev pub whole_part : Frac → ℕ
 whole_part a = (a.plus - a.minus) / a.den
 
-abbrev pub nonpos : Frac → Bool
+abbrev pub nonpos : Frac → Bol
 nonpos a = leb a.plus a.minus
 
-abbrev pub is_zero : Frac → Bool
+abbrev pub is_zero : Frac → Bol
 is_zero a = eqb a.plus a.minus
 
 mod _ {ℓ} {B : Type ℓ} where
-  -- k n, where n is computed once however often k looks at it
+  -- k n, where n is computed once however often k loks at it
   abbrev pub known : ℕ → (ℕ → B) → B
   known zero k = k zero
   known (suc n) k = k (suc n)
@@ -167,20 +167,20 @@ whole_part-Same a b h =
     div-eq-div (a.plus - a.minus) a.den (b.plus - b.minus) b.den a.den-pos b.den-pos
       (omega (plus-Same a b h))
 
-Bool-ext : (a b : Bool) → (T a → T b) → (T b → T a) → a ≡ b
-Bool-ext true true f g = refl
-Bool-ext true false f g = absurd (f tt)
-Bool-ext false true f g = absurd (g tt)
-Bool-ext false false f g = refl
+Bol-ext : (a b : Bol) → (T a → T b) → (T b → T a) → a ≡ b
+Bol-ext true true f g = refl
+Bol-ext true false f g = absurd (f tt)
+Bol-ext false true f g = absurd (g tt)
+Bol-ext false false f g = refl
 
 pub below-Same_left : (a a' b : Frac) → Same a a' → below a b ≡ below a' b
 below-Same_left a a' b h =
-    Bool-ext _ _ (λ t. le→leb (cross a' b) (cross b a') (Below-trans a' a b omega (leb→le _ _ t)))
+    Bol-ext _ _ (λ t. le→leb (cross a' b) (cross b a') (Below-trans a' a b omega (leb→le _ _ t)))
       λ t. le→leb (cross a b) (cross b a) (Below-trans a a' b omega (leb→le _ _ t))
 
 pub below-Same_right : (a b b' : Frac) → Same b b' → below a b ≡ below a b'
 below-Same_right a b b' h =
-    Bool-ext _ _ (λ t. le→leb (cross a b') (cross b' a) (Below-trans a b b' (leb→le _ _ t) omega))
+    Bol-ext _ _ (λ t. le→leb (cross a b') (cross b' a) (Below-trans a b b' (leb→le _ _ t) omega))
       λ t. le→leb (cross a b) (cross b a) (Below-trans a b' b (leb→le _ _ t) omega)
 
 pub nonpos-below : (a : Frac) → nonpos a ≡ below a (frac 0 0 0)
@@ -190,7 +190,7 @@ pub nonpos-Same : (a b : Frac) → Same a b → nonpos a ≡ nonpos b
 nonpos-Same a b h = nonpos-below a ∙ below-Same_left a b (frac 0 0 0) h ∙ sym (nonpos-below b)
 
 pub is_zero-Same : (a b : Frac) → Same a b → is_zero a ≡ is_zero b
-is_zero-Same a b h = Bool-ext _ _ (go a b h) (go b a (sym h))
+is_zero-Same a b h = Bol-ext _ _ (go a b h) (go b a (sym h))
   where
     go : (a b : Frac) → Same a b → T (is_zero a) → T (is_zero b)
     go a b h t =

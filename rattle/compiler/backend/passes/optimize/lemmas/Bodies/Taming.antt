@@ -16,11 +16,11 @@ from Rattle.mir_optimizer.specs.Traversal.Writing use
 from Rattle.mir_optimizer.types use walk-Branch as Branch
 from RattleDenotation.Coroutine use append
 from RattleGenerated.Prelude use ⊤
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
-    Arms, Body, Operand, Statement, arm, block, exit, loop, otherwise, skip, switch, with_storage,
+    Arms, Body, Operand, Statement, arm, block, exit, lop, otherwise, skip, switch, with_storage,
     ◌⨾◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none as None, some as Some
 from std.Path use refl, ◌≡◌
@@ -31,7 +31,7 @@ leaf_deeper _ _ h = h
 
 pub leaf_is_tame : (it : Statement) (depth : ℕ) → IsLeaf depth it → IsTameStatement depth it
 leaf_is_tame (block _) _ never = absurd never
-leaf_is_tame (loop _) _ never = absurd never
+leaf_is_tame (lop _) _ never = absurd never
 leaf_is_tame (with_storage _ _ _) _ never = absurd never
 leaf_is_tame (Statement.cond _ _ _) _ never = absurd never
 leaf_is_tame (switch _ _) _ never = absurd never
@@ -47,7 +47,7 @@ mutual
       (it : Statement) (old new : ℕ) → old ≤ new → IsTameStatement old it → IsTameStatement new it
   statement_deeper (block body) old new deeper h =
       tame_deeper body (suc old) (suc new) (omega only deeper) h
-  statement_deeper (loop body) old new deeper h =
+  statement_deeper (lop body) old new deeper h =
       tame_deeper body (suc old) (suc new) (omega only deeper) h
   statement_deeper (with_storage _ _ body) old new deeper h = tame_deeper body old new deeper h
   statement_deeper (Statement.cond _ on_true on_false) old new deeper h =
@@ -113,7 +113,7 @@ mod _ (depth : ℕ) where
       (first_is_tame arms h, keyed_are_tame rest (other_bodies arms) (others_are_tame arms h))
 
   unless_dropped :
-      (is_dropped : Bool) (it : Body) → IsTame depth it → IsTame depth (cond is_dropped skip it)
+      (is_dropped : Bol) (it : Body) → IsTame depth it → IsTame depth (cond is_dropped skip it)
   unless_dropped true _ _ = tt
   unless_dropped false _ h = h
 

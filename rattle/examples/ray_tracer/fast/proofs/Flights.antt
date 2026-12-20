@@ -7,18 +7,18 @@ from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.fast.specs.Beams use AllLive, IsTracked
 from Rattle.fast.specs.Casts use Casts, IsCastIn, no_rays, packet
 from Rattle.fast.specs.Paths use
-    AreFlying, AreSunward, HaveFlown, HaveLanded, HaveLooked, Packet, sun_of
+    AreFlying, AreSunward, HaveFlown, HaveLanded, HaveLoked, Packet, sun_of
 from Rattle.fast.specs.Pixels use
     AllFly, AllLinger, Basks, IsLive, IsOver, IsReady, Lingers, Seeks, Slot, holding, nth, slot
 from Rattle.fast.specs.Refines use AimsAt, Course, Rays, Triple, course
 from Rattle.fast.types use
     Any, First, pixel-Pixel as Pixel, pixel-Tracer as Tracer, rays-Wanted as Wanted
 from Rattle.lanes.specs.Lanes use nought
-from Rattle.lanes.specs.Loops use rewritten
+from Rattle.lanes.specs.Lops use rewritten
 from Rattle.lanes.specs.Sets use Set
 from Rattle.lemmas.specs.Outcomes.Merely use ◌>>=◌
 from RattleIeee.Compare use lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst⁻¹, ◌≡◌
@@ -32,7 +32,7 @@ AreTracked rays = (i : ℕ) → i < 8 → lt nought (rays.t i) ≡ true → IsTr
 -- ---- One packet
 
 mod _ (b : ℕ) (it : Packet) (s : Slot) where
-  unfolding AreFlying HaveFlown HaveLanded HaveLooked AreSunward
+  unfolding AreFlying HaveFlown HaveLanded HaveLoked AreSunward
 
   flying_tracked : IsLive AreFlying b it s → AreTracked s.rays
   flying_tracked live i lane moving = live.2 i lane >>= λ path. elim path.2 [
@@ -63,11 +63,11 @@ mod _ (b : ℕ) (it : Packet) (s : Slot) where
     let (d, heads, _) = live.1 i lane
     ∣ (record { from = p; toward = d }, record { from = on.0; heads = heads }) ∣₁
 
-  looked : {sun : Rays}
+  loked : {sun : Rays}
       → IsLive HaveLanded b it s × Seeks true s
       → IsCastFrom it Any s.sun sun
       → Basks b it (holding s.paths s.rays sun)
-  looked {sun} (live, (started, _)) cast =
+  loked {sun} (live, (started, _)) cast =
       let sunward : AreSunward it sun.toward sun.inverse = λ i lane.
         subst⁻¹ (λ (c : Course). AimsAt c.toward c.inverse (sun_of it i)) (cast i lane).same
           (live.1 i lane) in
@@ -83,13 +83,13 @@ mod _ (b : ℕ) (it : Packet) (s : Slot) where
                 heads = rw (← ap (λ (c : Course). c.inverse) step.same) heads;
               })))
 
-  basks : (landed asked : Bool) {sun : Rays}
+  basks : (landed asked : Bol) {sun : Rays}
       → Lingers b landed asked it s
       → (asked ≡ true → IsCastFrom it Any s.sun sun)
       → (asked ≡ false → sun ≡ s.sun)
       → cond landed (Basks b it (holding s.paths s.rays sun)) (IsOver it s)
   basks false _ over _ _ = over.0
-  basks true true live cast _ = looked live (cast refl)
+  basks true true live cast _ = loked live (cast refl)
   basks true false (live, (started, idle)) _ kept =
       rw (kept refl)
         (live, (live.1, λ i _. (λ dark. rw started (rw dark), λ lit. absurd (cc (idle refl i)))))
@@ -115,13 +115,13 @@ mod _ (tracer : Tracer) (it : Pixel) {b : ℕ} {new : List Rays} (ready : IsRead
         cast (all_tracked λ j is. flying_tracked b (nth tracer j) (slot it j) (grind_qf (all j))) in
       grind (all k, step.changed k, flown b (nth tracer k) (slot it k) {rays = packet new k})
 
-  pub all_looked : {landed asked : Set}
+  pub all_loked : {landed asked : Set}
       → AllLinger tracer b landed asked it
       → IsCastIn tracer.scene.now.things Any asked it.suns new
       → (k : ℕ)
       → let s = holding (slot it k).paths (packet it.rays k) (packet new k) in
         cond (landed k) (Basks b (nth tracer k) s) (IsOver (nth tracer k) s)
-  all_looked {landed} {asked} all cast k =
+  all_loked {landed} {asked} all cast k =
       let step =
         cast (all_tracked λ j is. seeking_tracked b (nth tracer j) (slot it j) (grind (all j))) in
       basks b (nth tracer k) (slot it k) (landed k) (asked k) (all k) (step.changed k) (step.kept k)

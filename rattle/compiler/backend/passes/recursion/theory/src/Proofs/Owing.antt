@@ -4,47 +4,47 @@
 -- What `ending` finds is what the code after a call returns.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from RattleDenotation.Context use Action, Context, as_bool, gives, has_type
+from RattleDenotation.Context use Action, Context, as_bol, gives, has_type
 from RattleDenotation.Denotation use
     Flow, after_block, after_iteration, and_then, exiting, finish_with, normally, or_fault,
     returned_value, returning, run_action, run_body
 from RattleDenotation.Expressions use Locals, evaluate, gives_in, read, read_as, update
 from RattleLanguage.Operators use binary_mode, binary_value
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     BinaryOp, Body, Local, Operand, Rvalue, Statement, Ty, add, assign, binary, bit_xor, block,
     constant, copy, exit, label, mul, operand, return, skip, strict, unreachable, wrapping, ◌⨾◌
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Copying.Agreement use accepts, finish_with-accepts
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
-from RattleMirOptimizer.Proofs.Renaming use Kept, kept_found, unchanged
+from RattleMirOptimizer.Profs.Copying.Agreement use accepts, finish_with-accepts
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Renaming use Kept, kept_found, unchanged
 from RattleRecursion.Owed use
     Ending, Held, Holds, Join, Operation, Owed, after_call, earlier, elsewhere, ending,
     exclusive_or, held_by, holding, in_both, is_first_test, is_form_of, is_same_type, is_truth,
     join_of, joined, joins, just_result, product, push, result, returned, sum, type_of
-from RattleRecursion.Proofs.Gatherer use is_plain, run_plain
-from RattleRecursion.Proofs.Joins use form_swaps, form_wraps
-from RattleRecursion.Proofs.Locals use both_hold, same_type_lem
-from RattleRecursion.Proofs.Setup use
+from RattleRecursion.Profs.Gatherer use is_plain, run_plain
+from RattleRecursion.Profs.Joins use form_swaps, form_wraps
+from RattleRecursion.Profs.Locals use both_hold, same_type_lem
+from RattleRecursion.Profs.Setup use
     Case, Comes, Describes, IsResult, LeadsTo, amount, total, types, value_of
 from RattleTrees.Node use fault, ret
-from RattleTrees.Proofs.Tree use again, fault-bind, node-root, pure-bind, root-node
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, cond, false, false≢true, not, true
+from RattleTrees.Profs.Tree use again, fault-bind, node-rot, pure-bind, rot-node
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 faults_on : {A B : Type 0} (code : Code A) (next : A → Code B)
-    → root code ≡ fault
-    → root (code >>= next) ≡ fault
+    → rot code ≡ fault
+    → rot (code >>= next) ≡ fault
 faults_on code next p =
-    ap root ((λ i. (sym (node-root code) ∙ ap node p) i >>= next) ∙ fault-bind next)
-    ∙ root-node fault
+    ap rot ((λ i. (sym (node-rot code) ∙ ap node p) i >>= next) ∙ fault-bind next)
+    ∙ rot-node fault
 
-if_found : {A : Type 0} (test : Bool) (it : Option A) (a : A)
+if_found : {A : Type 0} (test : Bol) (it : Option A) (a : A)
     → cond test it none ≡ some a
     → (test ≡ true) × (it ≡ some a)
 if_found true _ _ p = (refl, p)
@@ -65,18 +65,18 @@ only_unit :
 only_unit _ Value.unit _ = refl
 only_unit _ _ never = absurd (false≢true never)
 
-is_bool : (value : Value) (b : Bool) → as_bool value ≡ some b → value ≡ Value.bool b
-is_bool (Value.bool own) b p = ap Value.bool (some-injective own b p)
-is_bool _ b never = absurd (none-ne-some b never)
+is_bol : (value : Value) (b : Bol) → as_bol value ≡ some b → value ≡ Value.bol b
+is_bol (Value.bol own) b p = ap Value.bol (some-injective own b p)
+is_bol _ b never = absurd (none-ne-some b never)
 
-reads_truth : (context : Context) (locals : Locals) (tested : Option Bool) (ty : Ty) (bits : ℕ)
+reads_truth : (context : Context) (locals : Locals) (tested : Option Bol) (ty : Ty) (bits : ℕ)
     → is_truth tested ty bits ≡ true
-    → (b : Bool) × (tested ≡ some b)
-      × (read context locals (constant ty bits) ≡ some (Value.bool b))
-reads_truth context locals (some true) Ty.bool bits p =
-    (true, refl, λ i. read context locals (constant Ty.bool ((eqb-eq-true_iff bits 1).0 p i)))
-reads_truth context locals (some false) Ty.bool bits p =
-    (false, refl, λ i. read context locals (constant Ty.bool ((eqb-eq-true_iff bits 0).0 p i)))
+    → (b : Bol) × (tested ≡ some b)
+      × (read context locals (constant ty bits) ≡ some (Value.bol b))
+reads_truth context locals (some true) Ty.bol bits p =
+    (true, refl, λ i. read context locals (constant Ty.bol ((eqb-eq-true_iff bits 1).0 p i)))
+reads_truth context locals (some false) Ty.bol bits p =
+    (false, refl, λ i. read context locals (constant Ty.bol ((eqb-eq-true_iff bits 0).0 p i)))
 reads_truth _ _ _ _ _ never = absurd (false≢true never)
 
 both_just :
@@ -84,8 +84,8 @@ both_just :
 both_just (some just_result) (some just_result) _ p = (p, p)
 both_just _ _ owed never = absurd (none-ne-some owed never)
 
-tests_result : (it : Held) (first : Bool)
-    → elim it as (λ _. Bool) [ result ↦ first | _ ↦ false ] ≡ true
+tests_result : (it : Held) (first : Bol)
+    → elim it as (λ _. Bol) [ result ↦ first | _ ↦ false ] ≡ true
     → it ≡ result
 tests_result result _ _ = refl
 tests_result _ _ never = absurd (false≢true never)
@@ -98,7 +98,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) where
   describes_operand _ _ h (copy x) = h.0 x
   describes_operand holds locals h (constant ty bits) = by_test (is_truth holds.tested ty bits) refl
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → is_truth holds.tested ty bits ≡ b
           → Kept
               (read c.context locals (constant ty bits))
@@ -114,7 +114,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) where
       → Describes c before answer (holding holds x it) (update locals x value)
   describes_update holds locals x it value p h = (λ y. by_test y (eqb y x), h.1)
     where
-      by_test : (y : Local) (b : Bool)
+      by_test : (y : Local) (b : Bol)
           → Kept
               (cond b (some value) (locals y))
               (value_of c before answer (cond b it (holds.at y)))
@@ -201,7 +201,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
     arrives_at p = subst (Arrives next exits) (sym p)
 
     faulting : {code : Code Flow} → code ≡ node fault → Arrives next exits code
-    faulting p = inl (ap root p ∙ root-node fault)
+    faulting p = inl (ap rot p ∙ rot-node fault)
 
     -- What follows a flow arrives, if the flow leads there.
     arrives_after :
@@ -243,7 +243,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
           (λ i. finish_with-accepts c.context (types c) locals x value i >>= and_then (run rest))
           (by_test (accepts c.context (types c) x value))
       where
-        by_test : (b : Bool)
+        by_test : (b : Bol)
             → Arrives next exits (
                 cond b (pure (normally (update locals x value))) (node fault)
                 >>= and_then (run rest))
@@ -289,11 +289,11 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
             | returning value ↦ λ it. inr (returning value, refl, it)
           ])
 
-    pub comes_out_of_loop : (round : Locals → Code (Locals ⊎ Flow)) (code : Code Flow)
+    pub comes_out_of_lop : (round : Locals → Code (Locals ⊎ Flow)) (code : Code Flow)
         → Comes c before answer owed elsewhere (push elsewhere exits) code
         → Comes c before answer owed next exits
             (code >>= λ flow. again round (after_iteration flow))
-    comes_out_of_loop round code =
+    comes_out_of_lop round code =
         arrives_after elsewhere (push elsewhere exits) code
           (λ flow. again round (after_iteration flow))
           (elim [
@@ -306,30 +306,30 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
     branches : (test : Operand) (on_true on_false : Body) (holds : Holds) (locals : Locals)
         → is_first_test holds test ≡ true
         → Describes c before answer holds locals
-        → ((b : Bool)
+        → ((b : Bol)
             → Describes c before answer (record holds { tested = some b }) locals
             → Arrives next exits (cond b (run on_true locals) (run on_false locals)))
         → Arrives next exits (
-            or_fault (bind (read c.context locals test) as_bool) >>= λ b.
+            or_fault (bind (read c.context locals test) as_bol) >>= λ b.
             cond b (run on_true locals) (run on_false locals))
     branches test on_true on_false holds locals first h arms = by_test _ refl
       where
-        taking : Bool → Code Flow
+        taking : Bol → Code Flow
         taking b = cond b (run on_true locals) (run on_false locals)
 
-        by_test : (found : Option Bool)
-            → bind (read c.context locals test) as_bool ≡ found
+        by_test : (found : Option Bol)
+            → bind (read c.context locals test) as_bol ≡ found
             → Arrives next exits (or_fault found >>= taking)
         by_test none _ = faulting (fault-bind taking)
         by_test (some b) p =
-            let (value, is_read, is) = bind_found (read c.context locals test) as_bool p in
+            let (value, is_read, is) = bind_found (read c.context locals test) as_bol p in
             let held = tests_result (held_by holds test) (not (is_some holds.tested)) first in
             let same = some-injective answer value (
               sym (ap (value_of c before answer) held)
               ∙ kept_found (describes_operand c before answer holds locals h test) is_read) in
             arrives_at (pure-bind b taking) (
               arms b
-                (h.0, λ it q. same ∙ is_bool value b is ∙ ap Value.bool (some-injective b it q)))
+                (h.0, λ it q. same ∙ is_bol value b is ∙ ap Value.bol (some-injective b it q)))
 
     returns_held : (source : Operand) (rest : Body) (holds : Holds) (locals : Locals)
         → returned c.f.result (held_by holds source) ≡ some owed
@@ -423,7 +423,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
   pub comes_to_return : (code : Code Flow)
       → Comes c before answer owed elsewhere (λ _. elsewhere) code
       → let whole = code >>= λ flow. or_fault (returned_value c.context c.f.result flow) in
-        (root whole ≡ fault)
+        (rot whole ≡ fault)
         ⊎ ((value : Value) × (whole ≡ pure value)
             × IsResult c value
             × (amount c before answer owed ≡ some value))
@@ -436,9 +436,9 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
       finish : Flow → Code Value
       finish flow = or_fault (returned_value c.context c.f.result flow)
 
-      by_type : (b : Bool)
+      by_type : (b : Bol)
           → has_type c.context value c.f.result ≡ b
-          → (root (code >>= finish) ≡ fault)
+          → (rot (code >>= finish) ≡ fault)
             ⊎ ((last : Value) × ((code >>= finish) ≡ pure last)
                 × IsResult c last
                 × (amount c before answer owed ≡ some last))
@@ -447,7 +447,7 @@ mod _ (c : Case) (before : Locals) (answer : Value) (is_result : IsResult c answ
             or_fault (only_if (q i) value),
           q, leads q)
       by_type false q = inl (
-          ap root (
+          ap rot (
             (λ i. p i >>= finish) ∙ pure-bind (returning value) finish ∙ λ i.
             or_fault (only_if (q i) value))
-          ∙ root-node fault)
+          ∙ rot-node fault)

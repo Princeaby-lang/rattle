@@ -28,10 +28,10 @@ from RattleLanguage.Operators use cast_value, rounded_value, saturated_value, tr
 from RattleLanguage.Syntax use Mode, Ty
 from RattleLanguage.Value use Value
 from RattleLemmas.Floats use convert, from_int, negated, other_format as Machine-other
-from RattleLemmas.Widths use bits, of_bool, sign_place, w32, w64, width_of
+from RattleLemmas.Widths use bits, of_bol, sign_place, w32, w64, width_of
 from RattleLemmas.Words use truncate as cut
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
@@ -60,15 +60,15 @@ digits Float.F64 = 53
 
 -- ## Integers
 
-abbrev pub is_negative : ℕ → Bool
+abbrev pub is_negative : ℕ → Bol
 is_negative x = Operations.test Cond.Slt Width.W64 x 0
 
-abbrev pub is_u64 : Width → (signed : Bool) → Bool
+abbrev pub is_u64 : Width → (signed : Bol) → Bol
 is_u64 Width.W64 signed = not signed
 is_u64 _ _ = false
 
 -- Mid converts only signed integers, so an unsigned one takes a size with a bit to spare.
-abbrev pub conversion_size : Width → (signed : Bool) → Size
+abbrev pub conversion_size : Width → (signed : Bol) → Size
 conversion_size Width.W8 _ = Size.S32
 conversion_size Width.W16 _ = Size.S32
 conversion_size Width.W32 signed = cond signed Size.S32 Size.S64
@@ -121,10 +121,10 @@ copy_sign f x sign_format sign =
 
 mod _ (f : Float) where
   -- An arithmetic instruction needs this of its first operand.
-  abbrev pub is_clean : ℕ → Bool
+  abbrev pub is_clean : ℕ → Bol
   is_clean x = ltb x (2 ^ bits (width_of (format f)))
 
-  abbrev pub test : FloatCond → ℕ → ℕ → Bool
+  abbrev pub test : FloatCond → ℕ → ℕ → Bol
   test condition x y =
       compare_floats condition (format f) (cut (width_of (format f)) x)
         (cut (width_of (format f)) y)
@@ -132,7 +132,7 @@ mod _ (f : Float) where
   abbrev pub unless_nan : (tested usual on_nan : ℕ) → ℕ
   unless_nan tested usual on_nan = cond (test FloatCond.Le tested tested) usual on_nan
 
-  abbrev pub pick : (takes_right : Bool) (left right : ℕ) → ℕ
+  abbrev pub pick : (takes_right : Bol) (left right : ℕ) → ℕ
   pick takes_right left right = unless_nan left (cond takes_right right left) right
 
   abbrev pub signed_to_float : Size → ℕ → ℕ
@@ -147,7 +147,7 @@ float_to_float Float.F64 Float.F64 x = x
 float_to_float _ to x = other_format to x
 
 -- The code declines the others.
-abbrev pub covers_binary : BinaryOp → Bool
+abbrev pub covers_binary : BinaryOp → Bol
 covers_binary (BinaryOp.Add _) = true
 covers_binary (BinaryOp.Sub _) = true
 covers_binary (BinaryOp.Mul _) = true
@@ -163,7 +163,7 @@ covers_binary BinaryOp.Ge = true
 covers_binary _ = false
 
 -- The operators whose operands may change places.
-abbrev pub commutes : BinaryOp → Bool
+abbrev pub commutes : BinaryOp → Bol
 commutes (BinaryOp.Add _) = true
 commutes (BinaryOp.Mul _) = true
 commutes _ = false
@@ -171,25 +171,25 @@ commutes _ = false
 abbrev pub fitting : ℕ → ℕ
 fitting x = cond (is_negative x) (whole BinOp.Or (whole BinOp.Shr x 1) (whole BinOp.And x 1)) x
 
-mod _ (f : Float) (w : Width) (signed : Bool) where
+mod _ (f : Float) (w : Width) (signed : Bol) where
   -- The first number above the type's range, and the first of the range.
   abbrev pub range_end : ℕ
-  range_end = power_of_two f (sign_place (width w) + of_bool (not signed))
+  range_end = power_of_two f (sign_place (width w) + of_bol (not signed))
 
   abbrev pub range_start : ℕ
   range_start = cond signed (bit_or (sign_bit f) range_end) 0
 
   -- Whether the format has the last number of the range, and that number.
-  abbrev pub has_top : Bool
-  has_top = leb (sign_place (width w) + of_bool (not signed)) (digits f)
+  abbrev pub has_top : Bol
+  has_top = leb (sign_place (width w) + of_bol (not signed)) (digits f)
 
   abbrev pub range_top : ℕ
-  range_top = range_end - 2 ^ (digits f - (sign_place (width w) + of_bool (not signed)))
+  range_top = range_end - 2 ^ (digits f - (sign_place (width w) + of_bol (not signed)))
 
   abbrev pub raised : ℕ → ℕ
   raised x = cond (test f FloatCond.Lt range_start x) x range_start
 
-  abbrev pub can_convert_float : ℕ → Bool
+  abbrev pub can_convert_float : ℕ → Bol
   can_convert_float x = cond (is_u64 w signed) (is_clean f x) true
 
 -- ## What depends on the processor's choices
@@ -206,25 +206,25 @@ mod _ (floats : Floats) (f : Float) where
 
   abbrev pub round : Rounding → ℕ → ℕ
   round Rounding.TowardZero x = function FloatUn.Trunc x
-  round Rounding.TowardNegative x = function FloatUn.Floor x
+  round Rounding.TowardNegative x = function FloatUn.Flor x
   round Rounding.TowardPositive x = function FloatUn.Ceil x
   round Rounding.TiesEven x = function FloatUn.RoundEven x
   round Rounding.TiesAway x = function FloatUn.Trunc (nearly_half_further x)
 
-  abbrev pub can_round : Rounding → ℕ → Bool
+  abbrev pub can_round : Rounding → ℕ → Bol
   can_round Rounding.TiesAway x = is_clean f x && is_clean f (nearly_half_further x)
   can_round _ x = is_clean f x
 
   abbrev pub apply : UnaryOp → ℕ → ℕ
   apply UnaryOp.Neg x = negated (format f) x
   apply (UnaryOp.Abs _) x = magnitude f x
-  apply UnaryOp.IsNan x = of_bool (test f FloatCond.Ne x x)
+  apply UnaryOp.IsNan x = of_bol (test f FloatCond.Ne x x)
   apply UnaryOp.Canonical x = unless_nan f x x (canonical_nan f)
   apply (UnaryOp.Sqrt _) x = function FloatUn.Sqrt x
   apply (UnaryOp.ToWhole _ rounding) x = round rounding x
   apply _ _ = 0
 
-  abbrev pub can_apply : UnaryOp → ℕ → Bool
+  abbrev pub can_apply : UnaryOp → ℕ → Bol
   can_apply UnaryOp.Neg x = is_clean f x
   can_apply (UnaryOp.Sqrt _) x = is_clean f x
   can_apply (UnaryOp.ToWhole _ rounding) x = can_round rounding x
@@ -237,15 +237,15 @@ mod _ (floats : Floats) (f : Float) where
   operate (BinaryOp.Div _) x y = arithmetic FloatOp.Div x y
   operate (BinaryOp.Min _) x y = pick f (test f FloatCond.Lt y x) x y
   operate (BinaryOp.Max _) x y = pick f (test f FloatCond.Lt x y) x y
-  operate BinaryOp.Eq x y = of_bool (test f FloatCond.Eq x y)
-  operate BinaryOp.Ne x y = of_bool (test f FloatCond.Ne x y)
-  operate BinaryOp.Lt x y = of_bool (test f FloatCond.Lt x y)
-  operate BinaryOp.Le x y = of_bool (test f FloatCond.Le x y)
-  operate BinaryOp.Gt x y = of_bool (test f FloatCond.Lt y x)
-  operate BinaryOp.Ge x y = of_bool (test f FloatCond.Le y x)
+  operate BinaryOp.Eq x y = of_bol (test f FloatCond.Eq x y)
+  operate BinaryOp.Ne x y = of_bol (test f FloatCond.Ne x y)
+  operate BinaryOp.Lt x y = of_bol (test f FloatCond.Lt x y)
+  operate BinaryOp.Le x y = of_bol (test f FloatCond.Le x y)
+  operate BinaryOp.Gt x y = of_bol (test f FloatCond.Lt y x)
+  operate BinaryOp.Ge x y = of_bol (test f FloatCond.Le y x)
   operate _ _ _ = 0
 
-  abbrev pub can_operate : BinaryOp → ℕ → Bool
+  abbrev pub can_operate : BinaryOp → ℕ → Bol
   can_operate (BinaryOp.Add _) x = is_clean f x
   can_operate (BinaryOp.Sub _) x = is_clean f x
   can_operate (BinaryOp.Mul _) x = is_clean f x
@@ -272,7 +272,7 @@ mod _ (floats : Floats) (f : Float) where
       cond (test f FloatCond.Lt x limit) (float_to_signed Size.S64 x)
         (whole BinOp.Xor rest (smallest Width.W64 true))
 
-  mod _ (w : Width) (signed : Bool) where
+  mod _ (w : Width) (signed : Bol) where
     abbrev pub float_to_int : ℕ → ℕ
     float_to_int x =
         cond (is_u64 w signed) (float_to_u64 x)
@@ -311,22 +311,22 @@ mod _ (floats : Floats) where
       arithmetic floats Float.F64 FloatOp.Add (low_part x)
         (arithmetic floats Float.F64 FloatOp.Sub (high_part x) 0x4530_0000_0010_0000)
 
-  abbrev pub can_join_parts : ℕ → Bool
+  abbrev pub can_join_parts : ℕ → Bol
   can_join_parts x = is_clean Float.F64 (high_part x) && is_clean Float.F64 (low_part x)
 
   abbrev pub u64_to_float : Float → ℕ → ℕ
   u64_to_float Float.F32 x = by_half floats Float.F32 x
   u64_to_float Float.F64 x = by_parts x
 
-  abbrev pub can_convert_u64 : Float → ℕ → Bool
+  abbrev pub can_convert_u64 : Float → ℕ → Bol
   can_convert_u64 Float.F32 x = is_clean Float.F32 (signed_to_float Float.F32 Size.S64 (fitting x))
   can_convert_u64 Float.F64 x = can_join_parts x
 
-  mod _ (f : Float) (w : Width) (signed : Bool) where
+  mod _ (f : Float) (w : Width) (signed : Bol) where
     abbrev pub int_to_float : ℕ → ℕ
     int_to_float x =
         cond (is_u64 w signed) (u64_to_float f x)
           (signed_to_float f (conversion_size w signed) (extend w signed (size_for w) x))
 
-    abbrev pub can_convert_int : ℕ → Bool
+    abbrev pub can_convert_int : ℕ → Bol
     can_convert_int x = cond (is_u64 w signed) (can_convert_u64 f x) true

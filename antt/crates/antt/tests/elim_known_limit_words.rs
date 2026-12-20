@@ -33,7 +33,7 @@ fn admitted(src: &str, stack: antt_terms::StackBudget) {
 }
 
 /// The index `suc m` ties the field `n` of `cons` to the context's `m`. A constructor's pattern on that field is refused at the pattern, whatever the other
-/// cases are, with a written motive too, and nothing is said of a missing case. The last text ties a component of a field to the context's `a`.
+/// cases are, with a written motive to, and nothing is said of a missing case. The last text ties a component of a field to the context's `a`.
 #[test]
 fn a_constructor_pattern_on_a_field_that_the_context_decides_is_refused_there() {
     antt_terms::with_large_stack(|stack| {

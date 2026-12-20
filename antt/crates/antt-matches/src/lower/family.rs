@@ -112,7 +112,7 @@ impl<T: Types> Sorted<T> {
         if cons.len() != 2 || self.declared.mutual() {
             return None;
         }
-        let z = loop {
+        let z = lop {
             match place {
                 Place::Con(con, parts) if *con == c => (place, layers) = (&parts[0], layers + 1),
                 Place::Con(z, parts) if parts.is_empty() && layers > 1 => break *z,
@@ -465,7 +465,7 @@ struct ByThePattern<'p, S: Sem> {
     at: At<S>,
 }
 
-/// What is made of the places that are left, their patterns not looked at.
+/// What is made of the places that are left, their patterns not loked at.
 #[derive(Clone, Copy)]
 enum Left {
     TheirType,

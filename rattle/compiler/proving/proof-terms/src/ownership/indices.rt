@@ -55,7 +55,7 @@ impl<'a> Indices<'a> {
                 Statement::Assign(variable, _) | Statement::Call(variable, ..) => {
                     indices.note(variable, Holds::Anything)
                 }
-                Statement::Write(place, _) => indices.note(places.root(place), Holds::Anything),
+                Statement::Write(place, _) => indices.note(places.rot(place), Holds::Anything),
                 Statement::Await(it, _) => indices.note(it.destination, Holds::Anything),
                 _ => {}
             }
@@ -81,7 +81,7 @@ impl<'a> Indices<'a> {
         }
     }
 
-    fn is_length(&self, operand: Operand<'a>) -> bool {
+    fn is_length(&self, operand: Operand<'a>) -> bol {
         let (Operand::Copy(it) | Operand::Move(it)) = operand else {
             return false;
         };
@@ -94,7 +94,7 @@ impl<'a> Indices<'a> {
         matches!(holds, Holds::Literal(_) | Holds::LengthLess(_)).then_some(holds)
     }
 
-    fn is_same_step(&self, one: Step<'a>, other: Step<'a>) -> bool {
+    fn is_same_step(&self, one: Step<'a>, other: Step<'a>) -> bol {
         if let (Step::Element(first), Step::Element(second)) = (one, other)
             && let (Some(left), Some(right)) = (self.fixed(first), self.fixed(second))
         {
@@ -103,7 +103,7 @@ impl<'a> Indices<'a> {
         one == other
     }
 
-    pub(crate) fn is_same(&self, mut one: Place<'a>, mut other: Place<'a>) -> bool {
+    pub(crate) fn is_same(&self, mut one: Place<'a>, mut other: Place<'a>) -> bol {
         while one != other {
             let (Some(own), Some(theirs)) = (self.places.split(one), self.places.split(other))
             else {
@@ -117,7 +117,7 @@ impl<'a> Indices<'a> {
         true
     }
 
-    pub(crate) fn contains(&self, outer: Place<'a>, mut inner: Place<'a>) -> bool {
+    pub(crate) fn contains(&self, outer: Place<'a>, mut inner: Place<'a>) -> bol {
         while !self.is_same(outer, inner) {
             let Some((parent, _)) = self.places.split(inner) else {
                 return false;
@@ -127,7 +127,7 @@ impl<'a> Indices<'a> {
         true
     }
 
-    pub(crate) fn is_in_one_of(&self, wholes: &[Place<'a>], place: Place<'a>) -> bool {
+    pub(crate) fn is_in_one_of(&self, wholes: &[Place<'a>], place: Place<'a>) -> bol {
         for whole in wholes {
             if self.contains(*whole, place) {
                 return true;
@@ -137,7 +137,7 @@ impl<'a> Indices<'a> {
     }
 
     /// Whether a change to `changed` can make this another element's place.
-    pub(crate) fn depends_on(&self, mut place: Place<'a>, changed: Place<'a>) -> bool {
+    pub(crate) fn depends_on(&self, mut place: Place<'a>, changed: Place<'a>) -> bol {
         while let Some((parent, step)) = self.places.split(place) {
             if let Step::Element(index) = step
                 && self.places.of(index) == changed

@@ -29,7 +29,7 @@ from Rattle.to_mid.specs.Internal.Words use whole
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use always, always_in, then_when, when_of_in
 from Rattle.to_mid.specs.Lemmas.Building.Writing use no_code
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Counters use sets
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use moves_own
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use moves_own
 from Rattle.to_mid.specs.Lemmas.Moving.Reading use may_load
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     computes_then, computing_advances, kept_word, moves_less, moves_nothing, moves_then
@@ -40,16 +40,16 @@ from Rattle.to_mid.specs.Lemmas.Moving.Values use allows_part, kept_address
 from Rattle.to_mid.types use builder-Builder as Builder
 from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Convention use type_size, word_bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Types use Concrete
 from RattleLemmas.Memory use can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use store_bytes_outside
-from RattleLemmas.Widths use of_bool
-from native.Bool use ltb
+from RattleLemmas.Profs.Memory use store_bytes_outside
+from RattleLemmas.Widths use of_bol
+from native.Bol use ltb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use some
@@ -66,8 +66,8 @@ tests_flag : (regs : Regs) (flag : Word)
 unfolding compare
 tests_flag _ _ small = grind_qf only small
 
-pub flag_says : (regs : Regs) (flag : Word) (is : Bool)
-    → operand regs flag ≡ of_bool is
+pub flag_says : (regs : Regs) (flag : Word) (is : Bol)
+    → operand regs flag ≡ of_bol is
     → operand regs flag < 2 × (is_set regs flag ≡ is)
 flag_says _ _ true same = rw same (omega, refl)
 flag_says _ _ false same = rw same (omega, refl)
@@ -77,10 +77,10 @@ flag_says _ _ false same = rw same (omega, refl)
 pub tells_scalar : {a b c d e f g h : Builder} (table flags bit has_flag size last fits both : Word)
     → LoadsBits a b Width.W8 table (negsuc 12) flags
     → Gives b c bit (λ regs. whole BinOp.And (operand regs flags) 2)
-    → Gives c d has_flag (λ regs. of_bool (test regs (Test.Int Cond.Ne Width.W64 bit (Word.Imm 0))))
+    → Gives c d has_flag (λ regs. of_bol (test regs (Test.Int Cond.Ne Width.W64 bit (Word.Imm 0))))
     → LoadsWord d e table (negsuc 7) size
     → Gives e f last (λ regs. whole BinOp.Sub (operand regs size) 1)
-    → Gives f g fits (λ regs. of_bool (test regs (Test.Int Cond.Ult Width.W64 last (Word.Imm 8))))
+    → Gives f g fits (λ regs. of_bol (test regs (Test.Int Cond.Ult Width.W64 last (Word.Imm 8))))
     → Gives g h both (λ regs. whole BinOp.And (operand regs has_flag) (operand regs fits))
     → TellsScalar a h table both
 tells_scalar {a} table flags bit has_flag size last fits both loads_flags masks compares loads_size
@@ -88,9 +88,9 @@ tells_scalar {a} table flags bit has_flag size last fits both loads_flags masks 
     let size_of = λ (it : Cache × Concrete). type_size (declared it.0) it.1 in
     let Tells = λ (it : Cache × Concrete) (has : ℕ).
       whole BinOp.And has
-        (of_bool (Words.test Cond.Ult Width.W64 (whole BinOp.Sub (size_of it) 1) 8))
-      ≡ of_bool (takes_word (declared it.0) it.1) in
-    let flag_in = λ (masked : ℕ). of_bool (Words.test Cond.Ne Width.W64 masked 0) in
+        (of_bol (Words.test Cond.Ult Width.W64 (whole BinOp.Sub (size_of it) 1) 8))
+      ≡ of_bol (takes_word (declared it.0) it.1) in
+    let flag_in = λ (masked : ℕ). of_bol (Words.test Cond.Ne Width.W64 masked 0) in
     let one =
       then_loads_bits _ (λ it _ regs. Tells it (flag_in (whole BinOp.And (operand regs flags) 2)))
         (nothing_yet _ a) Width.W8 table (negsuc 12) flags loads_flags
@@ -120,7 +120,7 @@ tells_scalar {a} table flags bit has_flag size last fits both loads_flags masks 
       then_gives _
         (λ it _ regs.
           whole BinOp.And (operand regs has_flag) (operand regs fits)
-          ≡ of_bool (takes_word (declared it.0) it.1))
+          ≡ of_bol (takes_word (declared it.0) it.1))
         five _ bounds λ _ _ _ _ (tells, is_last) same. rw (same, is_last) tells in
     then_gives _ _ six _ joins λ _ _ _ _ tells same. same ∙ tells
 
@@ -149,11 +149,11 @@ tells_small {a} table size result loads picks =
 
 -- ## What it decides
 
-pub stores_if_set : {a b c d : Builder} (flag : Word) (room : Addr) (value : Word) (done : Label)
+pub stores_if_set : {a b c d : Builder} (flag : Word) (rom : Addr) (value : Word) (done : Label)
     → Writes a b (SkipsUnless (is_nonzero flag) done)
-    → StoresWord b c Width.W64 room value
+    → StoresWord b c Width.W64 rom value
     → Writes c d (Binds done)
-    → StoresIfSet a d flag room value
+    → StoresIfSet a d flag rom value
 stores_if_set flag _ _ _ skips stores binds = (binds.keeps.1 ∙ stores.0 ∙ skips.keeps.1,
     moves_unless _ _ _ skips stores.1 binds λ _ regs (small, may_write).
       let tested = tests_flag regs flag small in
@@ -166,8 +166,8 @@ stores_if_set flag _ _ _ skips stores binds = (binds.keeps.1 ∙ stores.0 ∙ sk
           },
         λ fails. rw (sym tested ∙ fails)))
 
-pub stores_none : (it : Builder) (size : Word) (room : Addr) (words : List Word)
-    → StoresWords it it size room words 0
+pub stores_none : (it : Builder) (size : Word) (rom : Addr) (words : List Word)
+    → StoresWords it it size rom words 0
 stores_none it _ _ _ = (refl,
     moves_less nothing _ _ _ (moves_nothing nothing Nowhere (λ _ _. Unit) (no_code it)) λ _ _ _ _.
       (tt, λ _ same. same, λ _ never. absurd never,
@@ -194,41 +194,41 @@ word_of_many words regs done i word found at =
     at_index (_ ∷ rest) (suc k) is = at_index rest k is
 
 pub stores_more :
-    {a b c d e : Builder} (size : Word) (room place : Addr) (words : List Word) (done : ℕ)
+    {a b c d e : Builder} (size : Word) (rom place : Addr) (words : List Word) (done : ℕ)
     (flag word : Word)
     → (is_earlier (count a) size ≡ true)
-      × (is_earlier_address (count a) room ≡ true)
+      × (is_earlier_address (count a) rom ≡ true)
       × (is_earlier (count a) word ≡ true)
     → done < 7
     → get_elem? words done ≡ some word
-    → StoresWords a b size room words done
+    → StoresWords a b size rom words done
     → Gives b c flag
-        (λ regs. of_bool (test regs (Test.Int Cond.Ugt Width.W64 size (Word.Imm (8 * done)))))
-    → AddressesIn c d place (λ world regs. address_at world regs room + 8 * done)
+        (λ regs. of_bol (test regs (Test.Int Cond.Ugt Width.W64 size (Word.Imm (8 * done)))))
+    → AddressesIn c d place (λ world regs. address_at world regs rom + 8 * done)
     → StoresIfSet d e flag place word
-    → StoresWords a e size room words (done + 1)
-stores_more {a} {b} {d} size room place words done flag word early few found earlier tests advances
+    → StoresWords a e size rom words (done + 1)
+stores_more {a} {b} {d} size rom place words done flag word early few found earlier tests advances
       stores =
     let told =
       then_when (λ _ _. Unit)
         (λ world regs.
           (operand regs flag
-            ≡ of_bool (Words.test Cond.Ugt Width.W64 (operand regs size) (8 * done)))
-          × (address_at world regs place ≡ (address_at world regs room + 8 * done) % 2 ^ 64))
+            ≡ of_bol (Words.test Cond.Ugt Width.W64 (operand regs size) (8 * done)))
+          × (address_at world regs place ≡ (address_at world regs rom + 8 * done) % 2 ^ 64))
         (always _ tests) (always_in _ advances) (λ _ _ _. (tt, λ _. tt))
         λ _ _ first second. (first, second) in
     let grows = earlier.1.advances.registers in
     let step =
       computes_then
         (λ world regs it.
-          in_range (range (address_at world regs room) (padded (operand regs size))) it ≡ true)
+          in_range (range (address_at world regs rom) (padded (operand regs size))) it ≡ true)
         (λ world regs.
           (operand regs size ≤ 56)
           × (0 < operand regs size
-              → CanWrite world (address_at world regs room) (padded (operand regs size))))
+              → CanWrite world (address_at world regs rom) (padded (operand regs size))))
         (λ world regs _ new.
           new ≡ cond (ltb (8 * done) (operand regs size))
-            (store_bytes world.memory.at 8 (address_at world regs room + 8 * done)
+            (store_bytes world.memory.at 8 (address_at world regs rom + 8 * done)
               (operand regs word))
             world.memory.at)
         told stores.1 (λ _ _ _ _ _ _. tt)
@@ -236,17 +236,17 @@ stores_more {a} {b} {d} size room place words done flag word early few found ear
           let kept = λ (register : ℕ) (is : register < count a).
             keeps register (inl (omega only (is, grows))) in
           let same_size = kept_word (count a) regs last size early.0 kept in
-          let same_room = kept_address (count a) world.area regs last room early.1 kept in
+          let same_rom = kept_address (count a) world.area regs last rom early.1 kept in
           let past = ltb (8 * done) (operand regs size) in
-          let flagged : operand last flag ≡ of_bool past =
+          let flagged : operand last flag ≡ of_bol past =
             is_flag
             ∙ rw (same_size, tests_past (operand regs size) (8 * done) (small, omega only few)) in
           let says = flag_says last flag past flagged in
           let there : past ≡ true
-              → address_at world last place ≡ address_at world regs room + 8 * done =
+              → address_at world last place ≡ address_at world regs rom + 8 * done =
             λ is.
               let inside : 8 * done < operand regs size = grind_qf only is in
-              omega only (is_place, same_room, inside, small, (may (omega only inside)).0) in
+              omega only (is_place, same_rom, inside, small, (may (omega only inside)).0) in
           record {
             needs = (says.0,
                 λ is_on.
@@ -270,14 +270,14 @@ stores_more {a} {b} {d} size room place words done flag word early few found ear
         let kept =
           λ (register : ℕ) (is : register < count a). spares.registers register (inl is) refl in
         let same_size = kept_word (count a) regs later size early.0 kept in
-        let same_room = kept_address (count a) world.area regs later room early.1 kept in
+        let same_rom = kept_address (count a) world.area regs later rom early.1 kept in
         let same_word = kept_word (count a) regs later word early.2 kept in
-        let start = address_at world regs room in
+        let start = address_at world regs rom in
         record {
-          needs = rw (same_size, same_room) needs;
-          may = λ _ within. rw (same_size, same_room) at within;
+          needs = rw (same_size, same_rom) needs;
+          may = λ _ within. rw (same_size, same_rom) at within;
           gives = λ _ new _ stored.
-              let now = rw (same_size, same_room, same_word) at stored in
+              let now = rw (same_size, same_rom, same_word) at stored in
               (λ empty.
                   let short : ltb (8 * done) (operand regs size) ≡ false = grind_qf only empty in
                   rw short at now ∙ unless_empty empty,

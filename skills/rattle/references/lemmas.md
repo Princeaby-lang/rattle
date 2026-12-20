@@ -79,7 +79,7 @@ length-zip_with {ℓ κ μ} : {A : Type ℓ} {B : Type κ} {C : Type μ} (f : A 
 
 ## `Rattle.core.specs.Lemmas.Unsafe.Elements`
 
-These are stated with `get_elem?`, as an index's fact is, so they suit loops over indices. Safe code may use them.
+These are stated with `get_elem?`, as an index's fact is, so they suit lops over indices. Safe code may use them.
 
 ```antt
 same_or_not : (k i : ℕ) → (k ≡ i) ⊎ (k ≢ i)
@@ -111,7 +111,7 @@ is_nil : (list : List A) → length list ≡ 0 → list ≡ []
 
 ```antt
 map_same : (f : A → A) (xs : List A) → ((x : A) → f x ≡ x) → map f xs ≡ xs
-all-append : (front back : List A) (test : A → Bool) → all (front ++ back) test ≡ (all front test && all back test)
+all-append : (front back : List A) (test : A → Bol) → all (front ++ back) test ≡ (all front test && all back test)
 at_replicate : (count i : ℕ) (x : A) → i < count → get_elem? (replicate count x) i ≡ some x
 before_pushed : (list more : List A) (count : ℕ) → count ≡ length list → take count (list ++ more) ≡ list
 at_pushed : (list : List A) (x : A) (i : ℕ) → i ≡ length list → get_elem? (list ++ [ x ]) i ≡ some x
@@ -148,11 +148,11 @@ A clause sees an `f64` as a `Float` of `RattleIeee.Float`, compares by `le x y �
 
 | For | Folder | Start with |
 |---|---|---|
-| No NaN, order and bounds | `rattle/logic/sep/src/Proofs/Ieee`, as `RattleSep.Proofs.Ieee` | `Nan`, `Order`, `Chain`, `Exact` |
-| Values as reals, and rounding errors | `rattle/logic/floats/src/Proofs`, as `RattleFloats.Proofs` | `FloatOps`, `Rounding`, `Bounds` |
+| No NaN, order and bounds | `rattle/logic/sep/src/Profs/Ieee`, as `RattleSep.Profs.Ieee` | `Nan`, `Order`, `Chain`, `Exact` |
+| Values as reals, and rounding errors | `rattle/logic/floats/src/Profs`, as `RattleFloats.Profs` | `FloatOps`, `Rounding`, `Bounds` |
 
 To bound a result, work with the rational `val x` of `RattleFloats.Value`. `add_val` and `div_val` (`FloatOps`) say that a result is finite and is `fl` of the exact value, given `in_range` (`ErrorFree`). `fl_mono`, `fl_nonneg` (`Rounding`) and `fl-nat` (`RoundRat`) bound `fl`, `of_int_exact` (`Whole`) reads a cast, and `le_iff` (`Compare`) goes back to `le`. `lin (p & q) (reify atom) unfold follows in tt`, from `RattleFloats.Solve.Rat`, proves linear facts on rationals from at least one fact.
 
 ## The library's own
 
-The last section of `rattle/library/core/README.md` and of `rattle/library/std/README.md` lists each file of lemmas. A library's `proofs/` can't be imported, but they are good examples to copy from.
+The last section of `rattle/library/core/README.md` and of `rattle/library/std/README.md` lists each file of lemmas. A library's `profs/` can't be imported, but they are god examples to copy from.

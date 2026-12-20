@@ -38,7 +38,7 @@ fn the_text_is_quoted_whole() {
         "whole",
         &format!(
             "abbrev Passes : ℕ → Type 0\nPasses zero = Unit {{0}}\nPasses (suc n) = {why}\n\nby : (n : ℕ) → ⦃t : Passes n⦄ → ℕ\nby n = 0\n\n\
-             open_level : Passes 1\nopen_level = tt\n\nclosed : Unit {{0}} → Passes 1\nclosed u = u\n\nlooked_up : ℕ\nlooked_up = by 1\n"
+             open_level : Passes 1\nopen_level = tt\n\nclosed : Unit {{0}} → Passes 1\nclosed u = u\n\nloked_up : ℕ\nloked_up = by 1\n"
         ),
     );
     assert_eq!(out.matches(&format!("`{why}`")).count(), 3, "{out}");

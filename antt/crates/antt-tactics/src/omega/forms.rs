@@ -6,7 +6,7 @@
 use super::Call;
 use super::atoms::{Atom, Is};
 use super::kit::{K, Numerals};
-use super::proof::{Node as P, Pf};
+use super::prof::{Node as P, Pf};
 use super::read::{Shape, words};
 use super::solve::How;
 use super::write::{Ex, Node, Says};
@@ -314,7 +314,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// How many successors stand on the number, up to `most`, as it is written or as it computes.
-    fn successors(&mut self, mut v: Val, most: u32, computed: bool) -> u32 {
+    fn successors(&mut self, mut v: Val, most: u32, computed: bol) -> u32 {
         for n in 0..most {
             let top = match computed {
                 true => self.top(v).head,
@@ -353,7 +353,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// The first of the wider readings that has something to say of the atom.
-    pub fn wants_a_reading(&mut self, cx: Cx, x: Atom) -> [bool; 4] {
+    pub fn wants_a_reading(&mut self, cx: Cx, x: Atom) -> [bol; 4] {
         let mut from = [false; 4];
         match self.class(x).is {
             Is::Plain => from[1] = self.computes_to_a_predecessor(cx, x).is_some(),
@@ -442,7 +442,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// Whether the numeral's power at this exponent is short enough to be worked out, or is not worked out.
-    fn is_narrow(&mut self, base: &Option<Int>, e: Val) -> bool {
+    fn is_narrow(&mut self, base: &Option<Int>, e: Val) -> bol {
         let (Some(base), Shape::Numeral(n)) = (base, self.top(e).shape) else {
             return true;
         };
@@ -456,12 +456,12 @@ impl Call<'_, '_, '_> {
             let is_a_power = matches!(self.class(x).is, Is::Op(K::Pow, ..));
             let brings = is_a_power.then(|| self.brought_by(cx, x, how));
             let first = brings.and_then(|it| it.facts.first().copied());
-            if let Some((says, proof)) = first.filter(|it| it.0.eq) {
+            if let Some((says, prof)) = first.filter(|it| it.0.eq) {
                 let rest = self.product_of(&[&all[..k], &all[k + 1..]].concat());
                 let [a, b] = [says.a, says.b].map(|e| self.ex(Node::Mul(e, rest)));
                 if self.multiplies_out(b) {
                     let rest = self.pf(P::Ex(rest));
-                    it.facts.push((eq(a, b), self.pf(P::Times(proof, rest))));
+                    it.facts.push((eq(a, b), self.pf(P::Times(prof, rest))));
                 }
                 return;
             }

@@ -5,21 +5,21 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Numbers.Elementary use signed
-from Rattle.rounding.crate.proofs.Balls use
+from Rattle.rounding.crate.profs.Balls use
     counts, embedding, lifted, lowered, rat-neg, real-mul, unit
-from Rattle.rounding.crate.proofs.Lines use order
-from Rattle.rounding.crate.proofs.Search use IsNear, IsShort
+from Rattle.rounding.crate.profs.Lines use order
+from Rattle.rounding.crate.profs.Search use IsNear, IsShort
 use RattleFloats.Ieee as F
-from RattleFloats.Proofs.Exact use Multiple, fl-val
-from RattleFloats.Proofs.Held use
+from RattleFloats.Profs.Exact use Multiple, fl-val
+from RattleFloats.Profs.Held use
     Held, Held-of_Multiple, Multiple-nat, Multiple-zero_step, Multiple_above, Multiple_of_larger,
     abs_cases, binade, fl_nearest
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat_mono, rat_pos, rat_reflects, total
-from RattleFloats.Proofs.Results use round_rat_of_fl
-from RattleFloats.Proofs.RoundRat use
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat_mono, rat_pos, rat_reflects, total
+from RattleFloats.Profs.Results use round_rat_of_fl
+from RattleFloats.Profs.RoundRat use
     round_rat-//, round_rat-neg, round_rat-val, round_rat_between, round_rat_over
-from RattleFloats.Proofs.Rounding use fewer_steps, fl-fl, fl_mono, fl_nonneg, step_pos
-from RattleFloats.Proofs.Rounds use bounds_of_Within
+from RattleFloats.Profs.Rounding use fewer_steps, fl-fl, fl_mono, fl_nonneg, step_pos
+from RattleFloats.Profs.Rounds use bounds_of_Within
 from RattleFloats.Rounds use Rounds, RoundsWithin, bit, round_rat
 use RattleFloats.Solve.Rat as S
 from RattleFloats.Solve.Real use alike, atom, follows, lin, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
@@ -41,7 +41,7 @@ from reals.Rational.Rat use
 from reals.Rational.RatFacts use nat-suc
 from reals.Rational.RatLaws use //-mul, //_nonneg, nat-add, nat_mono, ℚ_algebra, ≤_dec
 use reals.Solver.Order as Order
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.HLevel use Stable
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -246,7 +246,7 @@ tie_between lo hi (positive, ordered) differ =
         ]
 
 pub record Doubt (v : ℝ) (r : Float) : Type 0 where
-  pub is_negative : Bool
+  pub is_negative : Bol
   pub tie : ℕ
   pub is_tie : IsTie tie
   pub is_moderate : tie ≤ 2 ^ 385
@@ -304,14 +304,14 @@ alike_or_tie a positive differ =
             between)
     ]
 
-pub signed_rat : (s : Bool) (q : ℚ) → signed s (rat (V.signed s q)) ≡ rat q
+pub signed_rat : (s : Bol) (q : ℚ) → signed s (rat (V.signed s q)) ≡ rat q
 signed_rat false _ = refl
 signed_rat true q =
     let it : neg (rat {R = ℝ} (Q.neg q)) ≡ rat q =
       to_≡ (lin (of_≡ (rat-neg q)) (reify atom) unfold follows in tt) in
     it
 
-of_size : (s : Bool) (a : ℚ) (v : ℝ)
+of_size : (s : Bol) (a : ℚ) (v : ℝ)
     → Q.𝟘 <ℚ a
     → signed s v -ℝ rat a ≤± rat (3 // (2 ^ 53)) *ℝ rat a
     → ¬ Rounds binary32 v (round_rat binary32 (V.signed s a))
@@ -348,7 +348,7 @@ of_size s a v positive close misses =
         ∙ ap F.neg e
         ∙ sym (round_rat-neg binary32 a λ it. positive (S.lin it (reify atom) unfold follows in tt))
 
-    by_sign : (s : Bool)
+    by_sign : (s : Bol)
         → round_rat binary32 (below a) ≡ round_rat binary32 a
         → round_rat binary32 (above a) ≡ round_rat binary32 a
         → In (rat (below a)) (rat (above a)) (signed s v)
@@ -371,7 +371,7 @@ rounds_but_for_doubt v r h settled = rounds_stable v r λ misses. h λ (q, withi
     let size = λ (c : ℝ) (it : rat q ≤± c).
       abs-≤ v (c +ℝ rat (bit 52) *ℝ abs v) (lin (close & it) (reify atom) unfold follows in tt) in
     let doubt =
-      λ (s : Bool) (a : ℚ) (is : V.signed s a ≡ q) (positive : Q.𝟘 <ℚ a)
+      λ (s : Bol) (a : ℚ) (is : V.signed s a ≡ q) (positive : Q.𝟘 <ℚ a)
           (near : signed s v -ℝ rat a ≤± rat (3 // (2 ^ 53)) *ℝ rat a).
         let is = ap (round_rat binary32) is ∙ e in
         misses (settled (
@@ -400,7 +400,7 @@ rounds_but_for_doubt v r h settled = rounds_stable v r λ misses. h λ (q, withi
 
 -- ---- A float's size
 
-pub record HasSize (x : Float) (is_negative : Bool) (n : ℕ) : Type 0 where
+pub record HasSize (x : Float) (is_negative : Bol) (n : ℕ) : Type 0 where
   pub is : val x ≡ V.signed is_negative (place n)
   pub is_float : IsFloat n
   pub is_held : Held binary32 (place n)
@@ -408,7 +408,7 @@ pub record HasSize (x : Float) (is_negative : Bool) (n : ℕ) : Type 0 where
   pub is_rounded : 0 < n → round_rat binary32 (V.signed is_negative (place n)) ≡ x
 
 pub size_of :
-    (s : Bool) (m : ℕ) (e : ℤ) → T (F.fits binary32 (fin s m e)) → (n : ℕ) × HasSize (fin s m e) s n
+    (s : Bol) (m : ℕ) (e : ℤ) → T (F.fits binary32 (fin s m e)) → (n : ℕ) × HasSize (fin s m e) s n
 size_of s m e own =
     let x = fin false m e in
     let fit : T (F.fits binary32 x) = unfold F.fits in own in
@@ -453,7 +453,7 @@ size_of s m e own =
               (ap (round_rat binary32) (sym is) ∙ rounds positive);
       })
   where
-    by_sign : (s : Bool) (q : ℚ)
+    by_sign : (s : Bol) (q : ℚ)
         → ¬ (q ≡ Q.𝟘)
         → round_rat binary32 q ≡ fin false m e
         → round_rat binary32 (V.signed s q) ≡ fin s m e

@@ -30,8 +30,8 @@ from RattleLemmas.Tests use OneOf
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use bit_and-zero
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ⊎_elim
 from std.Option use Option, none, some, some-injective
@@ -50,7 +50,7 @@ bind_word : (o : Option ℕ) (d d' : Reg) (v : ℕ)
 bind_word none d d' v e = e
 bind_word (some x) d d' v e = e
 
-given_word : (b : Bool) (d d' x v : ℕ)
+given_word : (b : Bol) (d d' x v : ℕ)
     → (only_if b (set_to d x) >>= pick) ≡ some v
     → (only_if b (set_to d' x) >>= pick) ≡ some v
 given_word true d d' x v e = e
@@ -116,10 +116,10 @@ same_Load fs wd d e₀ a area ρ ρ' ε m under v e =
 
 -- an arm of computed: what its callee asks of the scope, and the word that it gives
 arm :
-    {w w' : Walk} {dst : Reg} {P : List Fact → (ℕ → Bool) → Type 0} {p : Word} {r : Operand}
+    {w w' : Walk} {dst : Reg} {P : List Fact → (ℕ → Bol) → Type 0} {p : Word} {r : Operand}
     (x : Inst)
     → Valued w w' (Dest.Reg dst) P p r
-    → ((fs : List Fact) (sc : ℕ → Bool) → InScope x fs sc → P fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol) → InScope x fs sc → P fs sc)
     → ((fs : List Fact) → Implies fs (inst_word x) p)
     → Computed w w' dst x r
 arm {w} {w'} {dst} {P} {p} {r} x h pre same =
@@ -186,7 +186,7 @@ arm_Load {dst = dst} wd d a h =
 
 -- a word that an Address gives meets nothing
 Address-Worded :
-    (at : ℕ) (fs : List Fact) (sc : ℕ → Bool) → Worded (Expr.Address at) any_known fs sc
+    (at : ℕ) (fs : List Fact) (sc : ℕ → Bol) → Worded (Expr.Address at) any_known fs sc
 unfolding effect
 Address-Worded at fs sc = (tt,
     λ area ρ ρ' ε m under v e.

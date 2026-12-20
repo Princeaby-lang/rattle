@@ -19,7 +19,7 @@ use ids::{Label, Run};
 use support::run::within;
 use wide_low::{BLOCKS, Loc};
 
-fn equal(a: Equation, b: Equation) -> bool
+fn equal(a: Equation, b: Equation) -> bol
     ensures { same_equation result a b }
 {
     match a {
@@ -71,12 +71,12 @@ pub struct Set {
     pub len: usize,
     pub last: [u32; SLOTS],
     pub earlier: [u32; MEMBERS],
-    pub full: bool,
+    pub full: bol,
 }
 
 impl Set {
     #[inline(always)]
-    fn has(&self, e: Equation) -> bool
+    fn has(&self, e: Equation) -> bol
         requires { SetSized self.now }
         ensures { in_set result self.now e }
     {
@@ -111,7 +111,7 @@ impl Set {
 
     /// Whether the row is in use and says that these two general registers hold the same.
     #[inline(always)]
-    pub fn has_pair(&self, row: usize, x: u32, l: u32) -> bool
+    pub fn has_pair(&self, row: usize, x: u32, l: u32) -> bol
         requires { SetSized self.now }
         ensures { T result → PairIn self.now row x l }
     {
@@ -248,7 +248,7 @@ pub struct Entries {
 
 impl Entries {
     /// Whether `append` may have dropped an equation.
-    pub fn is_full(&self) -> bool {
+    pub fn is_full(&self) -> bol {
         self.len >= ROWS
     }
 
@@ -265,7 +265,7 @@ impl Entries {
     }
 
     /// Whether the equations of each of the first blocks are rows of the table.
-    pub fn fit(&self, nblocks: usize) -> bool
+    pub fn fit(&self, nblocks: usize) -> bol
         requires { nblocks ≤ BLOCKS }
         ensures { result ≡ true → EntriesOk self.now nblocks }
     {
@@ -289,7 +289,7 @@ impl Entries {
         };
     }
 
-    /// Gives the block, which was opened last, one more equation. Where there is no room it is left
+    /// Gives the block, which was opened last, one more equation. Where there is no rom it is left
     /// out, and a check that needs it refuses.
     pub fn append(&mut self, block: Label, e: Equation)
         requires { (block.id < BLOCKS) × Opened self.old block.id }
@@ -318,15 +318,15 @@ impl Entries {
         self.of[block.id as usize].first = to;
     }
 
-    pub fn has_room(&self, set: &Set) -> bool
+    pub fn has_rom(&self, set: &Set) -> bol
         requires { self.now.len ≤ entry_rows }
         ensures { result ≡ true → self.now.len + set.now.len ≤ entry_rows }
     {
         set.len <= ROWS - self.len
     }
 
-    /// Makes the block's equations the set's members, and returns whether there was room.
-    pub fn store(&mut self, block: Label, set: &Set) -> bool
+    /// Makes the block's equations the set's members, and returns whether there was rom.
+    pub fn store(&mut self, block: Label, set: &Set) -> bol
         requires {
             (block.id < BLOCKS)
             × RunFits self.old block.id
@@ -335,7 +335,7 @@ impl Entries {
         }
         ensures { Rerun self.old self.new block.id × (self.new.len ≤ entry_rows) }
     {
-        if !self.has_room(set) {
+        if !self.has_rom(set) {
             return false;
         }
         self.of[block.id as usize] = Run {

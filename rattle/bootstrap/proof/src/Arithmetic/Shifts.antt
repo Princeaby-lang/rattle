@@ -6,10 +6,10 @@
 pub mod Windows
 pub mod Long
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from RattleIntegers.Integer use floor_div, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-mul
+from RattleIntegers.Integer use flor_div, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌
+from RattleIntegers.Profs.Modulo use modulo-lt, modulo-mul
 from RattleLanguage.Operators use bitwise, funnel_value, rotated as rotated_value, shift, wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use
     IntTy, Mode, any_nan, i128, i16, i32, i64, i8, saturating, strict, u128, u16, u32, u64, u8,
     wrapping
@@ -21,24 +21,24 @@ from RattleMini.Arithmetic use
 from RattleMini.Arithmetic.Terms use both, differ, each, either, minus
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Words use Word, number, shift_left, shift_right, shift_right_signed
-from RattleMiniProof.Arithmetic.Operands use
+from RattleMiniProf.Arithmetic.Operands use
     AreOperands, GivesValue, Means, gives_int, low_bits, to_bits-wrap, unsigned_is
-from RattleMiniProof.Arithmetic.Shifts.Long use
+from RattleMiniProf.Arithmetic.Shifts.Long use
     shifted_left_is, shifted_right_is, shifted_signed_means
-from RattleMiniProof.Arithmetic.Shifts.Windows use
+from RattleMiniProf.Arithmetic.Shifts.Windows use
     IsSignedWord, funnel_left, funnel_right, narrower_left, narrower_word, rotated_by_shifts,
-    signed_shr-floor
-from RattleMiniProof.Arithmetic.Terms use
+    signed_shr-flor
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, binary_is, both_is, differ_is, either_is, is_also, long_also, long_of_denotes, minus_is,
     number_is, pair_is, word_is_long
-from RattleMiniProof.Machine.Scene use Is, Scene
+from RattleMiniProf.Machine.Scene use Is, Scene
 from native.Bits use
     bit_and-div-two-pow, bit_and-mod-two-pow, bit_and-two-pow-sub-one, bit_not, bit_or-div-two-pow,
     bit_or-mod-two-pow, bit_xor-div-two-pow, bit_xor-mod-two-pow, bit_xor-two-pow-sub-one,
     two-pow-le-two-pow, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-lt, mod-mod, mod-mul-mod, mul-mod-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some, some-injective
@@ -99,7 +99,7 @@ shifts_by : (mode : Mode) (ty : IntTy) (y : ℤ) (f : ℕ → ℤ) {v : Value}
 shifts_by wrapping _ _ _ same = some-injective _ _ same
 shifts_by strict ty (pos n) f {v} same = by_test (ltb n (width ty)) refl
   where
-    by_test : (test : Bool) → ltb n (width ty) ≡ test → int ty (f (n % width ty)) ≡ v
+    by_test : (test : Bol) → ltb n (width ty) ≡ test → int ty (f (n % width ty)) ≡ v
     by_test true holds =
         let small : n < width ty = grind_qf only holds in
         let kept : n % width ty ≡ n = native.Nat.mod-eq_of_lt small in
@@ -236,10 +236,10 @@ mod _ {scene : Scene} where
         → k < width ty
         → fits ty x ≡ true
         → Means scene a x
-        → GivesValue scene (moved_right ty false a amount) (int ty (floor_div x (2 ^ k)))
+        → GivesValue scene (moved_right ty false a amount) (int ty (flor_div x (2 ^ k)))
     unsigned_right ty (pos n) unsigned small fit it =
         let below : (n < 2 ^ width ty) × (n % 2 ^ 128 ≡ n) = bound ty unsigned fit in
-        gives_int ty (floor_div (pos n) (2 ^ k))
+        gives_int ty (flor_div (pos n) (2 ^ k))
           (moved_right_is ty small below.0 (long_also below.1 it)) refl
       where
         bound : (own : IntTy)
@@ -260,10 +260,10 @@ mod _ {scene : Scene} where
         → Means scene a x
         → IsLong scene
             (of_word (RattleMini.Words.binary shift_right_signed a.low amount))
-            (modulo (floor_div x (2 ^ k)) (2 ^ 64))
+            (modulo (flor_div x (2 ^ k)) (2 ^ 64))
     signed_short x small is_word it =
         let same : k % 64 ≡ k = omega only small in
-        long_also (rw same (signed_shr-floor x k is_word)) (
+        long_also (rw same (signed_shr-flor x k is_word)) (
           word_is_long
             (binary_is shift_right_signed tt (is_also (low_bits u64 x) it.low) is_amount))
 
@@ -271,7 +271,7 @@ mod _ {scene : Scene} where
         → k < width ty
         → fits ty x ≡ true
         → Means scene a x
-        → GivesValue scene (moved_right ty (is_signed ty) a amount) (int ty (floor_div x (2 ^ k)))
+        → GivesValue scene (moved_right ty (is_signed ty) a amount) (int ty (flor_div x (2 ^ k)))
     unfolding moved_right
     moved_right_gives i128 x small fit it =
         gives_int i128 _ (shifted_signed_means is_amount small x fit it) (low_bits i128 _)
@@ -329,7 +329,7 @@ mod _ {scene : Scene} where
 
     pub shr_gives : (mode : Mode) {v : Value}
         → fits ty x ≡ true
-        → shift mode ty y (λ amount. floor_div x (2 ^ amount)) ≡ some v
+        → shift mode ty y (λ amount. flor_div x (2 ^ amount)) ≡ some v
         → GivesValue scene (moved_right ty (is_signed ty) a (amount_of ty b)) v
     shr_gives mode fit found =
         subst (GivesValue scene (moved_right ty (is_signed ty) a (amount_of ty b)))
@@ -391,7 +391,7 @@ mod _ {scene : Scene} where
     high_bits : modulo x (2 ^ 128) % 2 ^ 64 % 2 ^ width ty ≡ to_bits ty x
     high_bits = narrower_word (width ty) 64 _ short ∙ low_bits ty x
 
-    funnels : (left : Bool)
+    funnels : (left : Bol)
         → GivesValue scene (of_word (funneled ty left high low amount)) (
             int ty (
               wrap ty (
@@ -417,7 +417,7 @@ mod _ {scene : Scene} where
           (rw (same, other, to_bits-wrap ty _, ← high_bits)
             (funnel_right (width ty) 64 _ _ n short small (to_bits-lt ty y)))
 
-  is_short : (ty : IntTy) (left : Bool) (high low amount : Number) {result : Number}
+  is_short : (ty : IntTy) (left : Bol) (high low amount : Number) {result : Number}
       → funnel ty left high low amount ≡ some result
       → (width ty ≤ 64) × (of_word (funneled ty left high low amount) ≡ result)
   is_short u128 _ _ _ _ never = absurd (cc only never)
@@ -425,7 +425,7 @@ mod _ {scene : Scene} where
   is_short _ _ _ _ _ same = (omega, some-injective _ _ same)
 
   pub funnel_gives :
-      (ty : IntTy) (to_the_left : Bool) {high low amount result : Number} (x : ℤ)
+      (ty : IntTy) (to_the_left : Bol) {high low amount result : Number} (x : ℤ)
       (second third : Value) {v : Value}
       → AreOperands scene [ high, low, amount ] [ int ty x, second, third ]
       → funnel_value to_the_left [ int ty x, second, third ] ≡ some v

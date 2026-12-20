@@ -19,14 +19,14 @@ from RattleContracts.Safe.Places {𝓁} use fstorage, moving_in, storage_dead, s
 from RattleContracts.Safe.TypingContext {𝓁} use a_scalar, no_rows, other_parts, row, showing, ◌plus◌
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, executable, passes, plain_main, plain_proof
+    HasARun, executable, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Targets use Chip, little64
 from RattleContractsTests.Support.Twins use faults
 from RattleContractsTests.Types.SafeCode.App {𝓁} use
     byte_value, depth, one_deeper, quiet, returns_byte
 from RattleContractsTests.Types.SafeCode.Library {𝓁} use
     Byte, Maybe, callee, get_declared, library_exports, maybe
-from RattleContractsTests.Types.SafeCode.LibraryProof {𝓁} use
+from RattleContractsTests.Types.SafeCode.LibraryProf {𝓁} use
     library_cost, library_crate, library_proved, public_library
 from RattleContractsTests.Types.SafeCode.Whole {𝓁} use IsTwo
 from RattleLanguage.Syntax use
@@ -39,23 +39,23 @@ from RattleOwnership.Formula {𝓁} use Row, ◌⋆◌
 from RattleOwnership.Formula.Forms {𝓁} use fplace
 from RattleOwnership.Model use number
 from RattleOwnership.Name {𝓁} use concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use first_below
 from RattleTypes.Lifetime use ⊑_child
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl
 
-abbrev main : (checking : Bool) (n : ℕ) → Function
+abbrev main : (checking : Bol) (n : ℕ) → Function
 main checking n =
     generic_fn (over 0 [ type_term (Ty.int u8), named_term 300 [ 0 ] ]) [] (Ty.int u8)
       [ non_null, generic 1, Ty.int u8 ]
@@ -74,18 +74,18 @@ main checking n =
 pub data MainDeclares : Callee → Row → Type (𝓁 + 1) where
   main_declared : MainDeclares (callee 0 []) (row_of (returns_byte (quiet (depth 3)) 2))
 
-abbrev main_crate : (checking : Bool) (n : ℕ) → Crate
+abbrev main_crate : (checking : Bol) (n : ℕ) → Crate
 main_crate checking n =
     crate (record no_exports { specs = one_triple_each MainDeclares }) [ (0, main checking n) ]
 
-abbrev asserting : Chip → (checking : Bool) (n : ℕ) → Executable
+abbrev asserting : Chip → (checking : Bol) (n : ℕ) → Executable
 asserting chip checking n =
     executable chip [ library_crate, main_crate checking n ] 0 (concrete_of Byte)
       (quiet (depth 3)).fold IsTwo
 
 main_proved : ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄
     → Sees (library_exports library_cost)
-    → (checking : Bool) → Proved (main_crate checking 2)
+    → (checking : Bol) → Proved (main_crate checking 2)
 main_proved library checking _ _ main_declared =
     by_typing (main checking 2) [] (returns_byte (quiet (depth 3)) 2) (known_from library) refl refl
       []
@@ -117,11 +117,11 @@ main_proved library checking _ _ main_declared =
         giving_back refl
         concluding refl (showing refl no_rows)
 
-pub asserts_two : (chip : Chip) (checking : Bool) → IsAdequate (asserting chip checking 2)
+pub asserts_two : (chip : Chip) (checking : Bol) → IsAdequate (asserting chip checking 2)
 asserts_two chip checking = passes (asserting chip checking 2) (record {
   checks = refl;
-  proof = λ inside.
-      plain_proof inside refl
+  prof = λ inside.
+      plain_prof inside refl
         (apart (inside.sees.0 & no_more)
             λ R S runtime exports. library_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ exports,
           (apart (public_library inside.sees.0 & no_more) λ R S runtime exports.

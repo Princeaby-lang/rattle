@@ -55,7 +55,7 @@ use mathlib.Order.Disjoint.Disjoint
 from mathlib.Prelude.Algebra use
     AddCommMagma-to_add, AddCommMonoid, AddCommMonoid-to_add_monoid, AddZero-to_zero, ∑∈
 from mathlib.Prelude.Base use
-    Coded, El, ap, ap_proof, by_em, dec, enc, eqv, fun_ext, iff_by, in_all₃, in_all₅, in_and, in_eq,
+    Coded, El, ap, ap_prof, by_em, dec, enc, eqv, fun_ext, iff_by, in_all₃, in_all₅, in_and, in_eq,
     in_ex, in_exists, in_left, in_not, in_right, in_true, insert, is_false, logic, logicᵖ, max, min,
     nonempty_elim, obtain, obtain₂, of_true, or_elim, or_inl, or_inr, out_and, out_eq, propext,
     refl, subst, subst⁻¹, sym, via_iff, ⇓, ∀ᵖ, ∀₂ᵖ, ∃, ∃ᵖ, ∅, ∥∥₁_map, ∨_congr, 𝟘, ¬ᵖ◌, ◌+◌, ◌<ᵖ◌,
@@ -133,10 +133,10 @@ mod Set where
       i_union-i_union-eq-or_left, i_union-i_union-eq_left, mem-i_union₂
   pub from mathlib.Data.Set.Operations.Set use mem-univ-piᵖ
   pub from mathlib.Data.Set.Pairwise.Basic.Set use pairwise_insert_of_symm
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use sdiff-inter_self_eq-sdiff, sdiff_self
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Iocᵖ, mem-Ioo
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use sdiff-inter_self_eq-sdiff, sdiff_self
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Iocᵖ, mem-Io
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, inter, union, univ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioc, Io
 
   pub mod Disjoint where
     pub from mathlib.Data.Set.Disjoint.Set.Disjoint use left
@@ -202,10 +202,10 @@ pub mod Box where
     split_lower-eq_self = simp (mk'-eq-coe, Function.update-eq_self_iff, inf-eq_right, logic) tt
 
     pub split_lower_def :
-        ⦃dι : DecidableEq ι⦄ {I : Box ι} {i : ι} {x : ℝ} (h : x ∈ Set.Ioo (I.lower i) (I.upper i))
+        ⦃dι : DecidableEq ι⦄ {I : Box ι} {i : ι} {x : ℝ} (h : x ∈ Set.Io (I.lower i) (I.upper i))
         (h' : (j : ι) → I.lower j < Function.update I.upper i x j)
         → split_lower I i x ≡ ↑⊥ (Box.mk I.lower (Function.update I.upper i x) h')
-    unfolding split_lower Function.update Set Set.Ioo ◌∈ᵖ◌
+    unfolding split_lower Function.update Set Set.Io ◌∈ᵖ◌
     split_lower_def ⦃dι⦄ {I} {i} {x} h h' = of_true (
         simp
           (λ (a : ι).
@@ -214,7 +214,7 @@ pub mod Box where
                 {u = λ h. Eq.rec {motive = λ _ _. ℝ} x (in_eq (sym (out_eq (Eq.mpr_prop refl h))))}
                 {y = λ _. I.upper a} {v = λ _. I.upper a} (refl {a = a ≡ᵖ i})
                 (λ _. simp (min-eq_left (le_of_lt (h ⬝₁)))) λ _. refl,
-            ap_proof (mk I.lower)
+            ap_prof (mk I.lower)
               (fun_ext
                 λ a. dite_congr {db = dι a i} {v = λ _. I.upper a} refl (λ _. refl) λ _. refl)
               h',
@@ -264,10 +264,10 @@ pub mod Box where
     split_upper-eq_self = simp (mk'-eq-coe, Function.update-eq_self_iff, sup-eq_right, logic) tt
 
     pub split_upper_def :
-        ⦃dι : DecidableEq ι⦄ {I : Box ι} {i : ι} {x : ℝ} (h : x ∈ Set.Ioo (I.lower i) (I.upper i))
+        ⦃dι : DecidableEq ι⦄ {I : Box ι} {i : ι} {x : ℝ} (h : x ∈ Set.Io (I.lower i) (I.upper i))
         (h' : (j : ι) → Function.update I.lower i x j < I.upper j)
         → split_upper I i x ≡ ↑⊥ (Box.mk (Function.update I.lower i x) I.upper h')
-    unfolding split_upper Function.update Set Set.Ioo ◌∈ᵖ◌
+    unfolding split_upper Function.update Set Set.Io ◌∈ᵖ◌
     split_upper_def {I} {i} {x} h h' =
         let e : Function.update ⦃dα = classical_eq⦄ I.lower i (max x (I.lower i))
             ≡ Function.update I.lower i x =
@@ -368,11 +368,11 @@ pub mod Prepartition where
     sum-split-boxes I i x f =
         rw (sum-of_with_bot, Finset.sum-pair ⦃dι = _⦄ (Box.split_lower-ne-split_upper I i x))
 
-    -- If `x ∉ Set.Ioo (I.lower i) (I.upper i)`, then the hyperplane `set_of λ y. y i ≡ᵖ x` does not
+    -- If `x ∉ Set.Io (I.lower i) (I.upper i)`, then the hyperplane `set_of λ y. y i ≡ᵖ x` does not
     -- split `I`.
-    pub split_of_not_mem-Ioo :
-        {I : Box ι} {i : ι} {x : ℝ} (h : x ∉ Set.Ioo (I.lower i) (I.upper i)) → split I i x ≡ ⊤
-    split_of_not_mem-Ioo {I} {i} {x} h = sym (
+    pub split_of_not_mem-Io :
+        {I : Box ι} {i : ι} {x : ℝ} (h : x ∉ Set.Io (I.lower i) (I.upper i)) → split I i x ≡ ⊤
+    split_of_not_mem-Io {I} {i} {x} h = sym (
         IsPartition.eq_of_boxes-subset (is_partition_top I) (
           Finset.subset_iff.1
             λ J hJ. subst (λ K. K ∈ (split I i x).boxes) (sym (mem-top.0 ((mem-boxes _).0 hJ))) g))
@@ -382,7 +382,7 @@ pub mod Prepartition where
             mem-split_iff.1 (
               by_em (I.lower i < x)
                 (λ a.
-                  or_inl (sym (Box.split_lower-eq_self.1 (not-lt.0 λ l. h (Set.mem-Ioo.1 (a, l))))))
+                  or_inl (sym (Box.split_lower-eq_self.1 (not-lt.0 λ l. h (Set.mem-Io.1 (a, l))))))
                 λ n. or_inr (sym (Box.split_upper-eq_self.1 (not-lt.0 n)))))
 
     pub coe-eq_of_mem-split_of_mem-le :
@@ -656,14 +656,14 @@ pub mod Prepartition where
     -- If `π` is a prepartition of `I`, then `compl π` is a prepartition of `I` such that
     -- `Prepartition.i_union (compl π) ≡ Box.to_set I ∖ i_union π`.
     unfoldable pub compl : (π : Prepartition I) → Prepartition I
-    compl π = Exists.choose (enc (exists_i_union-eq-sdiff π))
+    compl π = Exists.chose (enc (exists_i_union-eq-sdiff π))
 
     pub i_union-compl : (π : Prepartition I) → i_union (compl π) ≡ Box.to_set I ∖ i_union π
     unfolding compl
-    i_union-compl π = out_eq (Exists.choose_spec (in_exists
+    i_union-compl π = out_eq (Exists.chose_spec (in_exists
           (∥∥₁_map (exists_i_union-eq-sdiff π) λ (x, e). (x, in_eq e))))
 
-    -- Since the definition of `compl` uses `Exists.choose`,
+    -- Since the definition of `compl` uses `Exists.chose`,
     -- the result depends only on `Prepartition.i_union π`.
     pub compl_congr : {π₁ π₂ : Prepartition I} (h : i_union π₁ ≡ i_union π₂) → compl π₁ ≡ compl π₂
     unfolding compl
@@ -671,7 +671,7 @@ pub mod Prepartition where
         subst
           (λ S.
             (e : El (∃ᵖ λ (π' : Prepartition I). i_union π' ≡ᵖ Box.to_set I ∖ S))
-            → Exists.choose (enc (exists_i_union-eq-sdiff π₁)) ≡ Exists.choose e)
+            → Exists.chose (enc (exists_i_union-eq-sdiff π₁)) ≡ Exists.chose e)
           h (λ e. refl) (enc (exists_i_union-eq-sdiff π₂))
 
   pub mod IsPartition where

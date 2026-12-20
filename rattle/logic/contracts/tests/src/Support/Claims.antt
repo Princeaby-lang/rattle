@@ -22,10 +22,10 @@ from RattleMachineTests.Linux use linux
 from RattleOwnership.Values use int_type
 from RattleSep.Memory {𝓁} use no_permissions
 from RattleSep.Outside use Exchange, calls_of, only_calls
-from RattleSep.Proofs.Claim use Covers, Implies, IsAllowed, keeps_claim
+from RattleSep.Profs.Claim use Covers, Implies, IsAllowed, keeps_claim
 from RattleSep.State.Trace {𝓁} use picks_alike, same_calls
 from RattleTriples.Fold use may_deadlock
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -33,16 +33,16 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- The toy Linux
 
-abbrev pub is_retry : Exchange → Bool
+abbrev pub is_retry : Exchange → Bol
 is_retry call = needs_retry (event_of call)
 
-only_retries : (reads writes : Bool) (size : ℕ) (call : Exchange) (result : ℤ)
+only_retries : (reads writes : Bol) (size : ℕ) (call : Exchange) (result : ℤ)
     → let own = file_used call.request in
       let it = record call { result = result } in
       cond reads (read_sets_back_at false result) (
           cond writes
             (write_sets_back_at size result)
-            (elim result as (λ _. Bool) [ pos _ ↦ false | negsuc n ↦ is_interrupted (suc n) ]))
+            (elim result as (λ _. Bol) [ pos _ ↦ false | negsuc n ↦ is_interrupted (suc n) ]))
         ≡ true
       → needs_retry (
           cond reads
@@ -107,7 +107,7 @@ follows_protocol e trace allowed =
 -- ---- One with no IO
 
 abbrev pub silently :
-    (ensures : (status : ℕ) → Type 0) (may_panic : Bool) (total : Option Assumptions) → Claim {0, 0}
+    (ensures : (status : ℕ) → Type 0) (may_panic : Bol) (total : Option Assumptions) → Claim {0, 0}
 silently ensures may_panic total = record {
   always = NoIo;
   ensures = λ status _. ensures status;
@@ -148,7 +148,7 @@ is_silent _ (replied _ _ ∷ _) allowed =
     let clash : false ≡ true = allowed.0 in absurd (cc only clash)
 is_silent e (_ ∷ rest) allowed = is_silent e rest allowed
 
-when_total : (deadlocks : Bool) (it : Assumptions)
+when_total : (deadlocks : Bol) (it : Assumptions)
     → cond deadlocks none terminating ≡ some it
     → (deadlocks ≡ false) × Covers all_prompt it
 when_total false it claimed =
@@ -173,7 +173,7 @@ ensures_silently e ensures has_status adequate = concludes (silenced e) adequate
 
 -- It does no IO, and this is its only status.
 abbrev pub Gives :
-    Executable → (status : ℕ) (may_panic : Bool) (total : Option Assumptions) → Type 0
+    Executable → (status : ℕ) (may_panic : Bol) (total : Option Assumptions) → Type 0
 Gives e status may_panic total =
     IsCorrect (program_for e) e.main (as_allowed e (silently (λ it. it ≡ status) may_panic total))
 

@@ -8,63 +8,63 @@ from RattleDenotation.Operations use Call, Invocation, Op
 from RattleDenotation.Program use Program, enter
 from RattleLanguage.Value use Value
 from RattleSep.Triple.Predicates use solution
-from RattleSpecs.Termination use interp_calls, interp_root
-from RattleTrees.Proofs.Tree use
-    bind-pure, bind_assoc, follows_unique, root-bind, root-generate, root-node, root_injective,
+from RattleSpecs.Termination use interp_calls, interp_rot
+from RattleTrees.Profs.Tree use
+    bind-pure, bind_assoc, follows_unique, rot-bind, rot-generate, rot-node, rot_injective,
     trigger-bind
 from RattleTrees.Tree use
-    Node, Tree, choose, fault, fin, graft, map_children, node, op, ret, root, step, trigger, ◌>>=◌,
+    Node, Tree, chose, fault, fin, graft, map_children, node, op, ret, rot, step, trigger, ◌>>=◌,
     ◌⊕◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (program : Program) where
-  pub root-interp_calls : {A : Type 0} (t : Tree (Op ⊕ Call) A)
-      → root (interp_calls program t)
-        ≡ map_children (interp_calls program) (interp_root program (root t))
+  pub rot-interp_calls : {A : Type 0} (t : Tree (Op ⊕ Call) A)
+      → rot (interp_calls program t)
+        ≡ map_children (interp_calls program) (interp_rot program (rot t))
   unfolding interp_calls
-  root-interp_calls t = root-generate (λ u. interp_root program (root u)) t
+  rot-interp_calls t = rot-generate (λ u. interp_rot program (rot u)) t
 
   pub interp_calls-node : {A : Type 0} (n : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A))
       → interp_calls program (node n)
-        ≡ node (map_children (interp_calls program) (interp_root program n))
-  interp_calls-node n = root_injective (simp (root-interp_calls, root-node))
+        ≡ node (map_children (interp_calls program) (interp_rot program n))
+  interp_calls-node n = rot_injective (simp (rot-interp_calls, rot-node))
 
   pub interp_calls-bind : {A B : Type 0} (t : Tree (Op ⊕ Call) A) (next : A → Tree (Op ⊕ Call) B)
       → interp_calls program (t >>= next)
         ≡ (interp_calls program t >>= λ a. interp_calls program (next a))
   interp_calls-bind {A} {B} t next =
-      follows_unique (λ u. interp_root program (root u)) (λ a. interp_calls program (next a))
+      follows_unique (λ u. interp_rot program (rot u)) (λ a. interp_calls program (next a))
         (λ u. interp_calls program (u >>= next))
         (λ u. interp_calls program u >>= λ a. interp_calls program (next a))
-        (λ u. rw (root-interp_calls, root-bind) (bind_first (root u)))
-        (λ u. rw (root-bind, root-interp_calls u) (interp_first (root u))) t
+        (λ u. rw (rot-interp_calls, rot-bind) (bind_first (rot u)))
+        (λ u. rw (rot-bind, rot-interp_calls u) (interp_first (rot u))) t
     where
       bind_first : (n : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A))
           → map_children
               (interp_calls program)
-              (interp_root program (graft (λ a. root (next a)) (λ u. u >>= next) n))
+              (interp_rot program (graft (λ a. rot (next a)) (λ u. u >>= next) n))
             ≡ graft
-                (λ a. root (interp_calls program (next a)))
+                (λ a. rot (interp_calls program (next a)))
                 (λ u. interp_calls program (u >>= next))
-                (interp_root program n)
-      bind_first (ret a) = sym (root-interp_calls (next a))
+                (interp_rot program n)
+      bind_first (ret a) = sym (rot-interp_calls (next a))
       bind_first fault = refl
-      bind_first (choose _ _) = refl
+      bind_first (chose _ _) = refl
       bind_first (op (inl _) _) = refl
       bind_first (op (inr invocation) caller) = λ i.
-          choose (fin 0)
+          chose (fin 0)
             λ _. interp_calls program (sym (bind_assoc (enter program invocation) caller next) i)
 
       interp_first : (n : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A))
           → graft
-              (λ a. root (interp_calls program (next a)))
+              (λ a. rot (interp_calls program (next a)))
               (λ u. u >>= λ a. interp_calls program (next a))
-              (map_children (interp_calls program) (interp_root program n))
+              (map_children (interp_calls program) (interp_rot program n))
             ≡ graft
-                (λ a. root (interp_calls program (next a)))
+                (λ a. rot (interp_calls program (next a)))
                 (λ u. interp_calls program u >>= λ a. interp_calls program (next a))
-                (interp_root program n)
+                (interp_rot program n)
       interp_first (op (inl _) _) = refl
       interp_first _ = refl
 

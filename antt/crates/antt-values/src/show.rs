@@ -8,10 +8,10 @@ use crate::term::{Level, Node, Tm};
 use std::fmt::Write;
 
 impl Machine<'_> {
-    /// No more than about `room` bytes. Items go by their ids on the wire, variables by index.
-    pub fn show(&self, t: Tm, room: usize) -> String {
+    /// No more than about `rom` bytes. Items go by their ids on the wire, variables by index.
+    pub fn show(&self, t: Tm, rom: usize) -> String {
         let mut out = String::new();
-        self.show_in(t, room, &mut out);
+        self.show_in(t, rom, &mut out);
         out
     }
 
@@ -24,9 +24,9 @@ impl Machine<'_> {
         )
     }
 
-    fn show_in(&self, t: Tm, room: usize, out: &mut String) {
+    fn show_in(&self, t: Tm, rom: usize, out: &mut String) {
         self.meter.probe();
-        if out.len() > room {
+        if out.len() > rom {
             return out.push('…');
         }
         let (node, kids) = (self.node(t), self.terms.children(t));
@@ -55,7 +55,7 @@ impl Machine<'_> {
             Node::Moved(inner, _) => write!(
                 out,
                 "moved {}",
-                self.show(inner, room.saturating_sub(out.len()))
+                self.show(inner, rom.saturating_sub(out.len()))
             ),
             _ => write!(
                 out,
@@ -72,7 +72,7 @@ impl Machine<'_> {
         }
         for &kid in kids {
             out.push(' ');
-            self.show_in(kid, room, out);
+            self.show_in(kid, rom, out);
         }
         out.extend((!kids.is_empty()).then_some(')'));
     }

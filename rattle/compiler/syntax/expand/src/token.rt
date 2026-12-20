@@ -14,7 +14,7 @@ use crate::Error;
 use crate::trace::Stamp;
 use syntax::{Fragment, Input, Kind, Origin, Token, TokenBuf, TokenKind, Trace};
 
-/// A token of a list, or the rest of one that a fragment took a part of.
+/// A token of a list, or the rest of one that a fragment tok a part of.
 #[derive(Clone, Copy)]
 pub(crate) struct Cursor {
     pub(crate) kind: Kind,
@@ -42,7 +42,7 @@ impl Cursor {
         }
     {
         if index >= limits::MAX_IDS as usize {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
         Ok(Cursor {
             kind,
@@ -66,7 +66,7 @@ impl Cursor {
     }
 
     #[inline]
-    pub(crate) fn starts_pair(self) -> bool {
+    pub(crate) fn starts_pair(self) -> bol {
         matches!(self.kind, Kind::Plain(TokenKind::Lt | TokenKind::DotDot))
             && self.after - self.index > 1
     }
@@ -92,7 +92,7 @@ fn advance(position: usize, len: usize) -> Result<usize, Error>
 {
     match position.checked_add(len) {
         Some(end) if end <= limits::MAX_FILE_BYTES as usize => Ok(end),
-        _ => Err(Error::TooLarge),
+        _ => Err(Error::ToLarge),
     }
 }
 
@@ -106,7 +106,7 @@ pub(crate) struct Group {
 
 impl Group {
     #[inline]
-    pub(crate) fn holds(self, index: usize) -> bool {
+    pub(crate) fn holds(self, index: usize) -> bol {
         self.open < index && index < self.close
     }
 }
@@ -201,22 +201,22 @@ impl Tokens {
     }
 
     #[inline]
-    pub(crate) fn is(&self, index: usize, kind: TokenKind) -> bool {
+    pub(crate) fn is(&self, index: usize, kind: TokenKind) -> bol {
         self.at(index).kind == Kind::Plain(kind)
     }
 
     #[inline]
-    pub(crate) fn is_dollar(&self, index: usize) -> bool {
+    pub(crate) fn is_dollar(&self, index: usize) -> bol {
         self.is(index, TokenKind::Unknown) && self.spelling(index) == "$"
     }
 
     /// Whether it is the first of two tokens that count as one.
     #[inline]
-    pub(crate) fn starts_pair(&self, index: usize) -> bool {
+    pub(crate) fn starts_pair(&self, index: usize) -> bol {
         self.at(index).starts_pair()
     }
 
-    pub(crate) fn ends_pair(&self, index: usize) -> bool {
+    pub(crate) fn ends_pair(&self, index: usize) -> bol {
         index > 0 && self.starts_pair(index - 1)
     }
 
@@ -347,14 +347,14 @@ impl Tokens {
 
 /// The lexer lacks `<-` and `...`, so each is a tree of two tokens. Saved tokens all start at 0.
 #[inline]
-fn are_pair(first: &Placed, second: &Placed) -> bool {
+fn are_pair(first: &Placed, second: &Placed) -> bol {
     may_pair(first.1.kind(), second.1.kind())
         && first.1.is_joint()
         && second.0.saturating_sub(first.0) <= first.1.spelling().len()
 }
 
 /// For a copy of the list, which loses the spaces that keep tokens from making a pair.
-pub(crate) fn stays_joint(token: &Placed, next: Option<&Placed>) -> bool {
+pub(crate) fn stays_joint(token: &Placed, next: Option<&Placed>) -> bol {
     match next {
         Some(next) if may_pair(token.1.kind(), next.1.kind()) => are_pair(token, next),
         _ => token.1.is_joint(),
@@ -362,7 +362,7 @@ pub(crate) fn stays_joint(token: &Placed, next: Option<&Placed>) -> bool {
 }
 
 #[inline]
-fn may_pair(first: Kind, second: Kind) -> bool {
+fn may_pair(first: Kind, second: Kind) -> bol {
     use TokenKind::{Dot, DotDot, Lt, Minus};
 
     matches!(
@@ -383,7 +383,7 @@ pub(crate) fn closer_of(kind: Kind) -> Option<Kind> {
     }
 }
 
-pub(crate) fn is_closer(kind: Kind) -> bool {
+pub(crate) fn is_closer(kind: Kind) -> bol {
     use TokenKind::{CloseBrace, CloseBracket, CloseParen, End};
 
     matches!(
@@ -416,7 +416,7 @@ pub(crate) fn read(input: Input<'_>) -> Result<Vec<Placed>, Error>
 }
 
 /// The lexer lacks tokens such as `k"a"`, and would split `....` and `<->` in the wrong place.
-fn is_part_of_longer_token(kind: Kind, rest: &[u8]) -> bool {
+fn is_part_of_longer_token(kind: Kind, rest: &[u8]) -> bol {
     let (next, second) = (
         rest.first().copied().unwrap_or(0),
         rest.get(1).copied().unwrap_or(0),
@@ -441,7 +441,7 @@ pub(crate) fn push_one(spelling: &str, origin: Origin, out: &mut TokenBuf) -> Re
     Ok(())
 }
 
-pub(crate) fn starts_word(byte: u8) -> bool {
+pub(crate) fn starts_word(byte: u8) -> bol {
     byte.is_ascii_alphabetic() || byte == b'_'
 }
 

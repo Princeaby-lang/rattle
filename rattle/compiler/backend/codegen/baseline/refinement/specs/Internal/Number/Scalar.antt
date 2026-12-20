@@ -14,7 +14,7 @@ from Rattle.x64_refinement.specs.Internal.Codegen use
     Extend, IsScalar, LoadScalar, Never, PrepareSource, as_scalar, has_sign, is_scalar,
     operand_repr, operand_source, small
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Plan, Scalar, a_bool, a_float, an_int, is_long, repr_of
+    Plan, Scalar, a_bol, a_float, an_int, is_long, repr_of
 from Rattle.x64_refinement.specs.Internal.Number.Float use
     ChangeFormat, ConvertToFloat, ConvertToInt, FloatBinary, FloatUnary, FusedMulAdd, SetBit
 from Rattle.x64_refinement.specs.Internal.Number.Integer use
@@ -23,17 +23,17 @@ from RattleLanguage.Syntax use
     BinaryOp, Operand, Ty, UnaryOp, add, bit_and, bit_deposit, bit_extract, bit_or, bit_xor,
     carryless_mul, div, eq, ge, gt, le, lt, mul, ne, neg, rem, rotate_left, rotate_right,
     saturating, shl, shr, strict, sub, three_way, wrapping
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Path use ◌≡◌
 
 abbrev pub Unary : UnaryOp → Scalar → Fragment
 Unary operator (a_float format) = FloatUnary format operator
 Unary neg (an_int _) = Is (Imul Rax all_ones)
-Unary UnaryOp.not a_bool = Is (Alu Xor Rax (small 1))
+Unary UnaryOp.not a_bol = Is (Alu Xor Rax (small 1))
 Unary UnaryOp.not (an_int ty) = Is (Alu Xor Rax all_ones) ▹ Extend (an_int ty)
 Unary operator kind = IntegerUnary operator kind
 
-abbrev pub Divide : (signed : Bool) (right : Source) → Fragment
+abbrev pub Divide : (signed : Bol) (right : Source) → Fragment
 Divide true right = Is (Mov Rcx right) ▹ Is Cqo ▹ Is (Idiv Rcx)
 Divide false right = Is (Mov Rcx right) ▹ Is (Mov Rdx (small 0)) ▹ Is (Div Rcx)
 
@@ -67,7 +67,7 @@ IsCompiled carryless_mul = ⊥
 IsCompiled three_way = ⊥
 IsCompiled _ = Unit
 
-abbrev pub is_common : BinaryOp → Bool
+abbrev pub is_common : BinaryOp → Bol
 is_common (add saturating) = false
 is_common (sub saturating) = false
 is_common (mul saturating) = false
@@ -96,7 +96,7 @@ ReplaceMinusOne =
     ▹ Is (Cmov Equal Rcx Rsi)
     ▹ Is (Cmov Equal Rsi Rdi)
 
-abbrev pub DivideWithoutOverflow : (signed : Bool) → Fragment
+abbrev pub DivideWithoutOverflow : (signed : Bol) → Fragment
 DivideWithoutOverflow signed =
     Is (Mov Rsi (small 1))
     ▹ When signed ReplaceMinusOne
@@ -124,7 +124,7 @@ IntegerOperator BinaryOp.bit_nand kind = Is (Alu And Rax (Reg Rcx)) ▹ Unary Un
 IntegerOperator operator kind = MoveBits operator kind ▹ Extend kind
 
 -- The `match` in `binary`.
-abbrev pub WordOperator : (signed : Bool) (right : Source) → BinaryOp → Fragment
+abbrev pub WordOperator : (signed : Bol) (right : Source) → BinaryOp → Fragment
 WordOperator _ right (add _) = Is (Alu Add Rax right)
 WordOperator _ right (sub _) = Is (Alu Sub Rax right)
 WordOperator _ right (mul _) = Is (Imul Rax right)
@@ -143,7 +143,7 @@ WordOperator signed right gt = CompareWith (cond signed Greater Above) right
 WordOperator signed right ge = CompareWith (cond signed GreaterOrEqual AboveOrEqual) right
 WordOperator _ _ _ = Never
 
-abbrev pub may_wrap : BinaryOp → Bool
+abbrev pub may_wrap : BinaryOp → Bol
 may_wrap (add wrapping) = true
 may_wrap (sub wrapping) = true
 may_wrap (mul wrapping) = true

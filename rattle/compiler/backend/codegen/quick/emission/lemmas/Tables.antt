@@ -43,21 +43,21 @@ from Rattle.x64.types use AluOp, Inst
 from Rattle.x64_theory.specs.Lemmas.Alu use add_is
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLemmas.Instructions use perform as performed
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use IsWellFormed, at, set_flags, set_gpr, set_high
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use displace
 from RattleLists.Members use in_back, in_map
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -112,7 +112,7 @@ mod _ (it : Call) where
     still_entered _ _ _ later among entered to own listed aimed =
         entered to own (among own listed) (elim aimed [
           | inl (ahead, is_it) ↦ inl (omega only (ahead, later), is_it)
-          | inr loop ↦ inr loop
+          | inr lop ↦ inr lop
         ])
 
   at_start : (line : ℕ) → it.behaves.address (line + 0) ≡ it.behaves.address line + 5 * 0
@@ -171,7 +171,7 @@ mod _ (it : Call) (now : State) where
           is_key)
         (is_equal width n key)
 
-  mod _ (rank : ℕ) (bytes : Bytes) (readable writable : ℕ → Bool) (core : Core) (line : ℕ)
+  mod _ (rank : ℕ) (bytes : Bytes) (readable writable : ℕ → Bol) (core : Core) (line : ℕ)
       (ranked : (now.position < length it.setup.program.ops)
         × (2 * (length it.setup.program.ops - now.position) + 40 ≤ rank))
       (unsent : (now.sent ≡ none) × (now.outgoing ≡ []))
@@ -417,7 +417,7 @@ mod _ (it : Call) (now : State) where
       registers = λ _ other. grind_qf only other;
     }
 
-    enters : {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} (rest : List Line)
+    enters : {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} (rest : List Line)
         → AreAt it line (entering ++ rest)
         → core.gpr 0 + base ≡ it.behaves.address index
         → Leads (processor it) readable writable Goal 3 (it.behaves.address index) added
@@ -449,7 +449,7 @@ mod _ (it : Call) (now : State) where
             (leads_by_line it _ (it.behaves.address index) added refl third is_entered.fits
               (rw is_low refl) rest_leads))
 
-  tested_number : {value width key : ℕ} (answer : Bool)
+  tested_number : {value width key : ℕ} (answer : Bol)
       → IsKeyTest it.setup value width now.position key
       → test it.setup.program it.setup.placement now op ≡ some answer
       → (n : ℕ) × (number it.setup.program it.setup.placement now width value ≡ some n)

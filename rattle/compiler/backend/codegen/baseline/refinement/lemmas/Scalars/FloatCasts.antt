@@ -35,14 +35,14 @@ from RattleIeee.Round use round
 from RattleIntegers.Integer use modulo, neg_ℤ, negative_part, negsuc, pos, positive_part, ℤ
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Layout.Shapes use is_number
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use IntTy, i128, i64, u128, u64
 use RattleLanguage.Value as Mir
 from RattleLanguage.Value use fits, from_bits, max_value, min_value, width
 from RattleMachine.Thread use Computation
 from native.Bits use bit_and-two-pow-sub-one, bit_or-div-two-pow, bit_or-mod-two-pow, bit_or-zero
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 either_bit : (a b : ℕ) → (a < 2) × (b < 2) → bit_or a b ≡ max a b
@@ -96,13 +96,13 @@ whole_part_of_whole format (fin sign m e) is_whole = record {
   is = same_part sign (m * up e / down e) (is_small format _ (m * up e / down e) _ is_whole);
 }
   where
-    is_small : (f : Format) (a : Bool) (k : ℕ) (b : Bool)
+    is_small : (f : Format) (a : Bol) (k : ℕ) (b : Bol)
         → a && leb k (2 ^ prec f) && b ≡ true
         → k ≤ 2 ^ 53
     is_small binary32 a k b holds = grind_qf only holds
     is_small binary64 a k b holds = grind_qf only holds
 
-    same_part : (b : Bool) (k : ℕ)
+    same_part : (b : Bol) (k : ℕ)
         → k ≤ 2 ^ 53
         → cond b (neg_ℤ (pos (min k (2 ^ 65)))) (pos (min k (2 ^ 65 - 1)))
           ≡ cond b (neg_ℤ (pos (min k (2 ^ 64)))) (pos (min k (2 ^ 64 - 1)))
@@ -113,7 +113,7 @@ whole_part_of_whole format (fin sign m e) is_whole = record {
         let same : min k (2 ^ 65 - 1) ≡ min k (2 ^ 64 - 1) = omega only bound in ap pos same
 whole_part_of_whole _ _ is_whole = absurd (cc only is_whole)
 
-abbrev saturated : (bits : ℕ) (sign : Bool) (k : ℕ) → ℤ
+abbrev saturated : (bits : ℕ) (sign : Bol) (k : ℕ) → ℤ
 saturated bits sign k = cond sign (neg_ℤ (pos (min k (2 ^ bits)))) (pos (min k (2 ^ bits - 1)))
 
 negated_fits :
@@ -130,7 +130,7 @@ limits_are_inside u128 never = absurd never
 limits_are_inside i128 never = absurd never
 limits_are_inside _ _ = omega
 
-not_saturated : (ty : IntTy) (sign : Bool) (k : ℕ)
+not_saturated : (ty : IntTy) (sign : Bol) (k : ℕ)
     → IsWordSized ty
     → fits ty (saturated (width ty + 1) sign k) ≡ true
     → saturated 65 sign k ≡ saturated (width ty + 1) sign k

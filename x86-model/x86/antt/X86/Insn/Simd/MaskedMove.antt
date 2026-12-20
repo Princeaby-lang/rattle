@@ -21,7 +21,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.Quirk.{maskedLoadWatchedWhole, maskmovInHalves, maskmovWatchedWhole}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqList, eqNat, false, inl, inr, max, modNat,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqList, eqNat, false, inl, inr, max, modNat,
   mulNat, none, some, subNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌,
   ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌||◌, ◌∷◌, ◌⊎◌,
 }
@@ -45,7 +45,7 @@ use X86.Sem.Physical.{Atomicity, Piece}
 use X86.Sem.Progress.{commitProgress, restart, setResumeFlag, suspendInstruction}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, anyBoolIf, anyUpTo, attempt, cpu, detach, lift, parAll, pure, quirk, quirkIf,
+  Sem, anyBol, anyBolIf, anyUpTo, attempt, cpu, detach, lift, parAll, pure, quirk, quirkIf,
   raiseIf, regs, shows, showsIf, startRegs, unlessShown, usually, void, when, whenShown,
   whenShownIf, ◌>>=◌, ◌>>◌,
 }
@@ -88,7 +88,7 @@ unfoldable pub probeLane : (lane : Size) (a : Address) (kind : AccessKind) (i : 
 probeLane lane a kind i = do
   whenShown unselectedLaneTranslated do
     let firstByte = lanePiece b8 a kind (i * Size-bytes lane)
-    elim (← attempt (if (← anyBool) then firstByte else lanePiece lane a kind i)) [
+    elim (← attempt (if (← anyBol) then firstByte else lanePiece lane a kind i)) [
       | inl e ↦ do raiseIf (← shows maskedLaneFault) e
       | inr _ ↦ pure tt
     ]
@@ -122,11 +122,11 @@ storeSignMasked {n} lane a lanes x = do
   tried ← showsIf maskedStoreRestarts (n == 128 && List.contains lanes 0)
   early ← if tried then succeeds (lanePieces lane a write lanes) else pure false
   when early (storeChecked plain lane a x [ 0 ])
-  if (← anyBoolIf (early && ! (← startRegs).systemFlags.rf))
+  if (← anyBolIf (early && ! (← startRegs).systemFlags.rf))
       then do setResumeFlag; restart
       else storeLanes lane a lanes x
 
--- A store of some lanes that checks the others too: always (`id`) or `whenShown`.
+-- A store of some lanes that checks the others to: always (`id`) or `whenShown`.
 unfoldable pub storeCheckingAll :
     {n : Nat} (howOften : Sem Unit → Sem Unit) (kind : StoreKind) (lane : Size) (a : Address)
     (lanes : List Nat) (x : Bits n)
@@ -230,7 +230,7 @@ attemptLoads find f lanes = do
 
 -- Lanes below the first fault complete; lanes above it may.
 unfoldable pub completed :
-    {α : Type 0} (faulted : Bool) → List (Nat × (Exception ⊎ α)) → Sem (List (Nat × α))
+    {α : Type 0} (faulted : Bol) → List (Nat × (Exception ⊎ α)) → Sem (List (Nat × α))
 completed _ [] = pure []
 completed _ ((_, inl _) ∷ rest) = completed true rest
 completed faulted ((i, inr a) ∷ rest) = do
@@ -262,13 +262,13 @@ finishLanes shape mask lanes finished (some e) = do
 
 -- How many low bits of a gather's destination or vector mask are not cleared.
 unfoldable pub keptBits :
-    (shape : Shape) (indexSize : Size) (faulted : Bool) (cuts : Choice) → Sem Nat
+    (shape : Shape) (indexSize : Size) (faulted : Bol) (cuts : Choice) → Sem Nat
 keptBits shape indexSize faulted cuts = do
   if ! faulted || (← showsIf gatherClearsUnused faulted)
       then pure (elementCount shape indexSize * Size-bits shape.lane)
       else do pure (if (← shows cuts) then Shape-bits shape else 512)
 
-unfoldable pub LaneMask-cutsResult : (progress : Bool) → LaneMask → Choice
+unfoldable pub LaneMask-cutsResult : (progress : Bol) → LaneMask → Choice
 LaneMask-cutsResult progress (signBits _) =
     if progress then vexGatherCutsResult else idleGatherCutsResult
 LaneMask-cutsResult progress (opmask _) =
@@ -337,7 +337,7 @@ storeScattered x lanes = do
   lift (Physical.storePieces plain x (List.map (λ y. y.piece) ordered))
 
 -- Whether no two lanes, starting at these offsets, overlap.
-unfoldable pub apart : (lane : Size) → List (Bits 64) → Bool
+unfoldable pub apart : (lane : Size) → List (Bits 64) → Bol
 apart lane [] = true
 apart lane (a ∷ rest) =
     let covered : Bits 64 → List Nat = λ b. List.range' (Bits.toNat b) (Size-bytes lane) in

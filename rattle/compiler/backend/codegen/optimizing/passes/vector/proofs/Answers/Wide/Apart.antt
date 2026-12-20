@@ -6,10 +6,10 @@ mod Apart {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.lower_build.specs.Emits use Whole
 use Rattle.vector.crate.needs {𝓁} as goal
-use Rattle.vector.crate.proofs.Ints as zs
+use Rattle.vector.crate.profs.Ints as zs
 from Rattle.vector.specs.Lemmas.Planning.Keeping use
     R as Read, both_behind, both_word, kept_Gives, more, near_lead-down, near_lead-up, near_parts,
     reach_few, reach_split, read_back, read_count, shift_behind, shift_word, stride_few, t₅_fits
@@ -23,15 +23,15 @@ from Rattle.vector_theory.specs.Lemmas.Guards use
 from RattleIntegers.Integer use
     negative, negative_part, negsuc, pos, positive_part, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
 from RattleLemmas.Integers use IsWithin
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules, common_steps, elements
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes
+from RattleLemmas.Profs.Rules use bounds, bounds as rules, common_steps, elements
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_or
 from native.Nat use le_refl, le_trans
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -204,7 +204,7 @@ wide-apart-keep_behind-returns known =
                 rw total at low),
           refl))
 
-not-true : (x : Bool) → not x ≡ true → x ≡ false
+not-true : (x : Bol) → not x ≡ true → x ≡ false
 not-true true e = absurd (true≢false (sym e))
 not-true false e = refl
 
@@ -257,11 +257,11 @@ pub wide-apart-require_apart-require_pair-here-requires :
     goal.wide-apart-require_apart-require_pair-here-requires-goal
 wide-apart-require_apart-require_pair-here-requires known = grind (usual, elements)
 
-pub wide-apart-require_apart-loop-n-preserved : goal.wide-apart-require_apart-loop-n-preserved-goal
-wide-apart-require_apart-loop-n-preserved known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    loops.ranged_at (known.loop-n.n + 1) grind_qf (record {
+pub wide-apart-require_apart-lop-n-preserved : goal.wide-apart-require_apart-lop-n-preserved-goal
+wide-apart-require_apart-lop-n-preserved known =
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    lops.ranged_at (known.lop-n.n + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -270,13 +270,13 @@ wide-apart-require_apart-loop-n-preserved known =
           let trip = known.args.trip in
           let sized = known.requires.4 in
           let few = sized.2 in
-          let k = known.loop-k.k in
-          let l = known.loop-k-test.is in
-          let outer = known.loop-k.invariant in
-          let first : Whole known.loop-k.out → trip.all.id < known.loop-k.out.nregs = λ w.
+          let k = known.lop-k.k in
+          let l = known.lop-k-test.is in
+          let outer = known.lop-k.invariant in
+          let first : Whole known.lop-k.out → trip.all.id < known.lop-k.out.nregs = λ w.
             let (back, more) = guards_Whole _ _ _ _ _ _ _ outer.3 w in
             omega (known.requires.7 back) in
-          let n = known.loop-n.n in
+          let n = known.lop-n.n in
           let inner = n-holds in
           let h =
             rw
@@ -302,17 +302,17 @@ wide-apart-require_apart-loop-n-preserved known =
                 whole);
     })
 
-pub wide-apart-require_apart-loop-k-preserved : goal.wide-apart-require_apart-loop-k-preserved-goal
-wide-apart-require_apart-loop-k-preserved known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
+pub wide-apart-require_apart-lop-k-preserved : goal.wide-apart-require_apart-lop-k-preserved-goal
+wide-apart-require_apart-lop-k-preserved known =
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
     let r = known.args.r.now in
     let trip = known.args.trip in
-    let k = known.loop-k.k in
-    let outer = known.loop-k.invariant in
+    let k = known.lop-k.k in
+    let outer = known.lop-k.invariant in
     bridge.but known.k.result (
       simp known.k.is
-        (let first : Whole known.loop-k.out → trip.all.id < known.loop-k.out.nregs = λ w.
+        (let first : Whole known.lop-k.out → trip.all.id < known.lop-k.out.nregs = λ w.
               let (back, more) = guards_Whole _ _ _ _ _ _ _ outer.3 w in
               omega (known.requires.7 back) in
             let inner = (simp known.k.is at (bridge.beside known.k.result n-holds)).0 in
@@ -335,7 +335,7 @@ wide-apart-require_apart-loop-k-preserved known =
 
 pub wide-apart-require_apart-returns : goal.wide-apart-require_apart-returns-goal
 wide-apart-require_apart-returns known =
-    let inv = (simp known.end-out at (bridge.beside known.args.out.new known.loop-k.invariant)).0 in
+    let inv = (simp known.end-out at (bridge.beside known.args.out.new known.lop-k.invariant)).0 in
     bridge.but known.args.out.new (
       simp known.end-out ((inv.0, inv.1, inv.2,
           guards_so _ _ _ _ _ _ _ _ inv.3 λ w area ρ ρ' below p.
@@ -343,7 +343,7 @@ wide-apart-require_apart-returns known =
               known.requires.5 known.requires.6 λ x y u how. p x y u (inl omega)),
         refl))
 
-neither : (x y : Bool) → not x ≡ true → not y ≡ true → (x ≡ true) ⊎ (y ≡ true) → ⊥
+neither : (x y : Bol) → not x ≡ true → not y ≡ true → (x ≡ true) ⊎ (y ≡ true) → ⊥
 neither x y p q (inl e) = true≢false (sym p ∙ ap not e)
 neither x y p q (inr e) = true≢false (sym q ∙ ap not e)
 

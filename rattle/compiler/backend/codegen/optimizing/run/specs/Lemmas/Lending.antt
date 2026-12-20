@@ -9,24 +9,24 @@ from RattleLemmas.Memory use
     Permission, can_read, can_write, executable, readable, shared, unmapped, writable
 from RattleLemmas.Processor use Architecture, Core
 from RattleLemmas.Tests use Passes
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub or_left : (a b : Bool) → Passes (a || b) → Passes a ⊎ Passes b
+pub or_left : (a b : Bol) → Passes (a || b) → Passes a ⊎ Passes b
 or_left true b t = inl tt
 or_left false b t = inr t
 
-pub in_left : (a b : Bool) → Passes a → Passes (a || b)
+pub in_left : (a b : Bol) → Passes a → Passes (a || b)
 in_left true b t = tt
 in_left false b t = absurd t
 
-pub in_right : (a b : Bool) → Passes b → Passes (a || b)
+pub in_right : (a b : Bol) → Passes b → Passes (a || b)
 in_right true b t = tt
 in_right false b t = t
 
 -- ---- what may be read or written is `ok`, and held so far or read-only
-abbrev grade : Bool → Bool → Permission → Permission
+abbrev grade : Bol → Bol → Permission → Permission
 grade o r p = cond o (cond r readable p) unmapped
 
 pub writes : (p : Permission) → Passes (can_write p) → p ≡ writable
@@ -42,7 +42,7 @@ writes_reads p t = subst (λ q. Passes (can_read q)) (sym (writes p t)) tt
 pub reads_ok : (m : Mem) (x : ℕ) → Passes (can_read (perm_of m x)) → Passes (ok m x)
 reads_ok m x = by (ok m x) (m.space.rom x)
   where
-    by : (o r : Bool) → Passes (can_read (grade o r (m.world.held x))) → Passes o
+    by : (o r : Bol) → Passes (can_read (grade o r (m.world.held x))) → Passes o
     by true r t = tt
     by false r t = t
 
@@ -51,7 +51,7 @@ pub reads_held : (m : Mem) (x : ℕ)
     → Passes (m.space.rom x || can_read (m.world.held x))
 reads_held m x = by (ok m x) (m.space.rom x)
   where
-    by : (o r : Bool)
+    by : (o r : Bol)
         → Passes (can_read (grade o r (m.world.held x)))
         → Passes (r || can_read (m.world.held x))
     by true true t = tt
@@ -63,7 +63,7 @@ pub writes_ok : (m : Mem) (x : ℕ)
     → Passes (ok m x) × (m.space.rom x ≡ false) × (m.world.held x ≡ writable)
 writes_ok m x = by (ok m x) (m.space.rom x)
   where
-    by : (o r : Bool)
+    by : (o r : Bol)
         → Passes (can_write (grade o r (m.world.held x)))
         → Passes o × (r ≡ false) × (m.world.held x ≡ writable)
     by true true t = absurd t
@@ -71,7 +71,7 @@ writes_ok m x = by (ok m x) (m.space.rom x)
     by false r t = absurd t
 
 -- ---- read-only bytes
-abbrev pub fixed_perm : Permission → Bool
+abbrev pub fixed_perm : Permission → Bol
 fixed_perm p = elim p [
   | unmapped ↦ false
   | shared ↦ false
@@ -96,7 +96,7 @@ mod _ {I : Architecture} (m : Mem) (c : Core I) (held : m.world.held ≡ c.perm)
   pub perm_reads :
       m.space.rom ≡ read_only c → Passes (can_read (perm_of m x)) → Passes (can_read (c.perm x))
   perm_reads rom t = elim (or_left (m.space.rom x) _ (reads_held m x t)) [
-    | inl r ↦ fixed-Reads c x (subst (λ (f : ℕ → Bool). Passes (f x)) rom r)
+    | inl r ↦ fixed-Reads c x (subst (λ (f : ℕ → Bol). Passes (f x)) rom r)
     | inr h ↦ subst (λ (f : ℕ → Permission). Passes (can_read (f x))) held h
   ]
 

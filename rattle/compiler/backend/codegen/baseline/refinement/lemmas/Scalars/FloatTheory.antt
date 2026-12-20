@@ -21,17 +21,17 @@ from RattleIeee.Float use
 from RattleIeee.Round use odd, round, size
 from RattleIntegers.Integer use negsuc, negsuc as IntN-negsuc, pos, ℤ
 from RattleLemmas.Tests use Passes
-from RattleSep.Proofs.Ieee.Bits use
+from RattleSep.Profs.Ieee.Bits use
     nan_bits_is, of_bits-fits, of_bits-to_bits, to_bits-lt, to_bits-of_bits as XBits-to_bits-of_bits
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Fits use
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Fits use
     add-fits, div-fits, down_pos, mul-fits, mul_add-fits, round-fits, rounded-fits, sqrt-fits,
     sub-fits, to_whole-fits
-from RattleSep.Proofs.Ieee.Nearest use div_same
-from RattleSep.Proofs.Ieee.Signs use with_sign-round as XSigns-with_sign-round
-from native.Bool use eqb, leb
+from RattleSep.Profs.Ieee.Nearest use div_same
+from RattleSep.Profs.Ieee.Signs use with_sign-round as XSigns-with_sign-round
+from native.Bol use eqb, leb
 from native.Nat use mul_right_comm
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 abbrev pub IsPattern : Format → (word : ℕ) → Type 0
@@ -77,7 +77,7 @@ pub mul_add_fits :
 mul_add_fits f x y z = fits_format f (mul_add f x y z) (mul_add-fits f x y z)
 
 pub round_fits :
-    (sign : Bool) (num den : ℕ) (format : Format) → FitsFormat format (round format sign num den)
+    (sign : Bol) (num den : ℕ) (format : Format) → FitsFormat format (round format sign num den)
 round_fits sign num den f = fits_format f (round f sign num den) (round-fits f sign num den)
 
 pub of_int_fits : (format : Format) (n : ℤ) → FitsFormat format (of_int format n)
@@ -99,15 +99,15 @@ rounded-of_bits word f = rounded_keeps f (of_bits f word) (of_bits-fits f word)
 -- ## Signs
 
 -- The floats differ only in their sign, which is the argument.
-abbrev IsSigned : (Bool → Float) → Type 0
-IsSigned x = (s t : Bool) → with_sign t (x s) ≡ x t
+abbrev IsSigned : (Bol → Float) → Type 0
+IsSigned x = (s t : Bol) → with_sign t (x s) ≡ x t
 
 odd_is_signed : (d q k l : ℕ) → IsSigned λ s. odd d s q k l
 odd_is_signed d zero k l _ _ = refl
 odd_is_signed d (suc q) k l _ _ = refl
 
 cond_is_signed :
-    (b : Bool) (x y : Bool → Float) → IsSigned x → IsSigned y → IsSigned λ s. cond b (x s) (y s)
+    (b : Bol) (x y : Bol → Float) → IsSigned x → IsSigned y → IsSigned λ s. cond b (x s) (y s)
 cond_is_signed true _ _ first _ = first
 cond_is_signed false _ _ _ second = second
 
@@ -121,17 +121,17 @@ fields_are_signed format (suc exponent) fraction =
         λ _ _. refl)
       (odd_is_signed (prec format) (hid format + fraction) exponent (low format))
 
-pub sign-with_sign : (t : Bool) (x : Float) → is_sign_negative (with_sign t x) ≡ t
+pub sign-with_sign : (t : Bol) (x : Float) → is_sign_negative (with_sign t x) ≡ t
 sign-with_sign t (inf _) = refl
 sign-with_sign t _ = refl
 
-sign_of_signed : (x : Bool → Float) → IsSigned x → (s : Bool) → is_sign_negative (x s) ≡ s
+sign_of_signed : (x : Bol → Float) → IsSigned x → (s : Bol) → is_sign_negative (x s) ≡ s
 sign_of_signed x is s = ap is_sign_negative (sym (is s s)) ∙ sign-with_sign s (x s)
 
-abbrev pub signed_pattern : Format → (sign : Bool) (word : ℕ) → ℕ
+abbrev pub signed_pattern : Format → (sign : Bol) (word : ℕ) → ℕ
 signed_pattern format sign word = bit sign * sign_pattern format + word % sign_pattern format
 
-signed_fields : (format : Format) (sign : Bool) (word : ℕ)
+signed_fields : (format : Format) (sign : Bol) (word : ℕ)
     → (leb (top format) (signed_pattern format sign word) ≡ sign)
       × (signed_pattern format sign word % top format ≡ word % top format)
       × (signed_pattern format sign word % hid format ≡ word % hid format)
@@ -140,7 +140,7 @@ signed_fields binary32 true word = (grind_qf, omega, omega, omega)
 signed_fields binary64 true word = (grind_qf, omega, omega, omega)
 signed_fields _ _ word = (grind_qf, omega, omega, omega)
 
-pub of_bits-signed_pattern : (format : Format) (sign : Bool) (word : ℕ)
+pub of_bits-signed_pattern : (format : Format) (sign : Bol) (word : ℕ)
     → IsPattern format (signed_pattern format sign word)
       × (of_bits format (signed_pattern format sign word) ≡ with_sign sign (of_bits format word))
 of_bits-signed_pattern format sign word =
@@ -164,7 +164,7 @@ sign-of_bits format word =
       | binary64 ↦ refl
     ])
 
-pub with_sign-round : (num den : ℕ) (format : Format) (s t : Bool)
+pub with_sign-round : (num den : ℕ) (format : Format) (s t : Bol)
     → with_sign t (round format s num den) ≡ round format t num den
 with_sign-round num den f s t = XSigns-with_sign-round t f s num den
 
@@ -174,7 +174,7 @@ pub down_is_positive : (e : ℤ) → 0 < down e
 down_is_positive (pos _) = omega
 down_is_positive (negsuc k) = down_pos (IntN-negsuc k)
 
-same_bits : (format : Format) (y : Float) (sign : Bool) (m : ℕ) (e : ℤ)
+same_bits : (format : Format) (y : Float) (sign : Bol) (m : ℕ) (e : ℤ)
     → is_sign_negative y ≡ sign
     → Compare.eq y (fin sign m e) ≡ true
     → (is_nan y ≡ false) × (to_bits format y ≡ to_bits format (fin sign m e))
@@ -195,7 +195,7 @@ same_bits format (fin own n d) sign m e same_sign equal =
               + k / 2 ^ (size k - prec format))
             scaled)
   where
-    level_words : (a b : ℕ) (rest : Bool) → eqb a b && rest ≡ true → a ≡ b
+    level_words : (a b : ℕ) (rest : Bol) → eqb a b && rest ≡ true → a ≡ b
     level_words a b rest both = grind_qf only both
 same_bits format _ sign m e _ equal = absurd (cc only equal)
 

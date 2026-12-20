@@ -7,34 +7,34 @@ from RattleDenotation.Context use Context, concrete
 from RattleDenotation.Denotation use
     Flow, aborting, exiting, normally, or_fault, reserving, returning, run_action, run_statement
 from RattleDenotation.Expressions use Locals, begin_storage, read, update
-from RattleDenotation.Operations use Call, Op, Room, abort, on_memory, reserve
+from RattleDenotation.Operations use Call, Op, Rom, abort, on_memory, reserve
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.MemoryOp use allocate_stack
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     AbortKind, Local, Operand, Statement, Ty, constant, copy, return, type_overflow
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, ptr
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use reply
-from RattleMirOptimizer.Proofs.Hiding.Confined use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use reply
+from RattleMirOptimizer.Profs.Hiding.Confined use
     Confined, KnowsFlow, KnowsLocals, StaysIn, confined_bind, statement_is_confined
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Relation use
     IsWithin, Known, KnowsOperation, KnowsReply, KnowsValue
-from RattleMirOptimizer.Proofs.Promote.Assignments use accepts, finish_with-accepts, update-same
-from RattleMirOptimizer.Proofs.Promote.Leaves use
+from RattleMirOptimizer.Profs.Promote.Assignments use accepts, finish_with-accepts, update-same
+from RattleMirOptimizer.Profs.Promote.Leaves use
     assigned, ending, is_leaf, leaf_runs, reads_of, value_alike, value_of
-from RattleMirOptimizer.Proofs.Promote.Reads use ReadAlike
-from RattleMirOptimizer.Proofs.Promote.Sparing use Spares
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
-from RattleTrees.Node use choose, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind, root-node
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use eqb
+from RattleMirOptimizer.Profs.Promote.Reads use ReadAlike
+from RattleMirOptimizer.Profs.Promote.Sparing use Spares
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
+from RattleTrees.Node use chose, fault, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind, rot-node
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -44,11 +44,11 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 stays_weaken : {A : Type 0} (P : Known → A → Type 0) (G H : Known → Code A → Type 0)
     → ((now : Known) (u : Code A) → G now u → H now u)
-    → (now : Known) (n : Root A) → StaysIn P G now n
+    → (now : Known) (n : Rot A) → StaysIn P G now n
     → StaysIn P H now n
 stays_weaken _ _ _ _ _ (ret _) h = h
 stays_weaken _ _ _ _ _ fault h = h
-stays_weaken _ _ _ f now (choose _ _) h = λ c. f now _ (h c)
+stays_weaken _ _ _ f now (chose _ _) h = λ c. f now _ (h c)
 stays_weaken _ _ _ f _ (op _ _) h = (h.0, λ more x p q. f more _ (h.1 more x p q))
 
 mod _ {A : Type 0} {P : Known → A → Type 0} {known : Known} where
@@ -57,16 +57,16 @@ mod _ {A : Type 0} {P : Known → A → Type 0} {known : Known} where
 
   confined_fault : Confined P known (node fault)
   confined_fault = record {
-    Holds = λ _ t. root t ≡ fault;
-    start = root-node _;
-    stays = λ now _ p. subst (StaysIn P (λ _ t. root t ≡ fault) now) (sym p) tt;
+    Holds = λ _ t. rot t ≡ fault;
+    start = rot-node _;
+    stays = λ now _ p. subst (StaysIn P (λ _ t. rot t ≡ fault) now) (sym p) tt;
   }
 
   confined_pure : (a : A) → P known a → Confined P known (pure a)
   confined_pure a p = record {
-    Holds = λ now t. (root t ≡ ret a) × P now a;
-    start = (root-node _, p);
-    stays = λ now _ h. subst (StaysIn P (λ it t. (root t ≡ ret a) × P it a) now) (sym h.0) h.1;
+    Holds = λ now t. (rot t ≡ ret a) × P now a;
+    start = (rot-node _, p);
+    stays = λ now _ h. subst (StaysIn P (λ it t. (rot t ≡ ret a) × P it a) now) (sym h.0) h.1;
   }
 
   confined_op : (o : (Op ⊕ Call).Operation) (next : (Op ⊕ Call).Answer o → Code A)
@@ -78,32 +78,32 @@ mod _ {A : Type 0} {P : Known → A → Type 0} {known : Known} where
       → Confined P known (node (op o next))
   confined_op o next knows later = record {
     Holds = H;
-    start = inl (refl, root-node _);
+    start = inl (refl, rot-node _);
     stays = stays;
   }
     where
       H : Known → Code A → Type 0
       H now t =
-          ((known ≡ now) × (root t ≡ op o next))
+          ((known ≡ now) × (rot t ≡ op o next))
           ⊎ ((more : Known) × (answer : (Op ⊕ Call).Answer o) × (p : IsWithin known more)
               × (q : KnowsReply more (reply o answer)) × (later more answer p q).Holds now t)
 
-      stays : (now : Known) (t : Code A) → H now t → StaysIn P H now (root t)
+      stays : (now : Known) (t : Code A) → H now t → StaysIn P H now (rot t)
       stays _ _ (inl (same, is)) =
           coe 0 1 (i. StaysIn P H (same i) (sym is i))
             (knows, λ more answer p q. inr (more, answer, p, q, (later more answer p q).start))
       stays now t (inr (more, answer, p, q, h)) =
           stays_weaken P (later more answer p q).Holds H (λ _ _ it. inr (more, answer, p, q, it))
-            now (root t) ((later more answer p q).stays now t h)
+            now (rot t) ((later more answer p q).stays now t h)
 
   pub confined_abort : (kind : AbortKind) → Confined P known (aborting kind)
   confined_abort kind = confined_op (inl (abort kind)) absurd tt λ _ never. absurd never
 
-  pub confined_reserve : (needed : Bool) (room : Room) (t : Code A)
+  pub confined_reserve : (needed : Bol) (rom : Rom) (t : Code A)
       → ((more : Known) → IsWithin known more → Confined P more t)
-      → Confined P known (reserving needed room t)
-  confined_reserve true room t h =
-      confined_op (inl (reserve room)) (λ _. t) tt λ more _ p _. h more p
+      → Confined P known (reserving needed rom t)
+  confined_reserve true rom t h =
+      confined_op (inl (reserve rom)) (λ _. t) tt λ more _ p _. h more p
   confined_reserve false _ _ h = h known λ _ p. p
 
   confined_found : {B : Type 0} (found : Option B) (next : B → Code A)
@@ -114,7 +114,7 @@ mod _ {A : Type 0} {P : Known → A → Type 0} {known : Known} where
 
 -- ## Statements
 
-mod _ (is_free : Local → Bool) where
+mod _ (is_free : Local → Bol) where
   pub record KnowsOthers (known : Known) (locals : Locals) : Type 0 where
     pub each : (x : Local) (value : Value)
         → is_free x ≡ false
@@ -142,7 +142,7 @@ mod _ (is_free : Local → Bool) where
     where
       by_test : (y : Local) (it : Value)
           → is_free y ≡ false
-          → (test : Bool) → cond test (some value) (locals y) ≡ some it
+          → (test : Bol) → cond test (some value) (locals y) ≡ some it
           → KnowsValue known it
       by_test _ it _ true found = subst (KnowsValue known) (some-injective value it found) p
       by_test y it q false found = h.each y it q found
@@ -155,7 +155,7 @@ mod _ (is_free : Local → Bool) where
       → KnowsLocals known (masked locals)
   masked_is_known known locals h x value = by_test (is_free x) refl
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → is_free x ≡ test
           → cond test none (locals x) ≡ some value
           → KnowsValue known value
@@ -187,7 +187,7 @@ mod _ (is_free : Local → Bool) where
         ∙ ap (λ (t : Code Flow). t >>= restored (some x) locals)
             (sym (finish_with-accepts context types (masked locals) x value))
       where
-        by_test : (b : Bool)
+        by_test : (b : Bol)
             → cond b (pure (normally (update locals x value))) (node fault) ≡ (
                 cond b (pure (normally (update (masked locals) x value))) (node fault)
                 >>= restored (some x) locals)
@@ -242,8 +242,8 @@ mod _ (is_free : Local → Bool) where
     read_is_known _ _ (copy x) value spares h found = h.each x value spares found
     read_is_known locals known (constant ty bits) value _ _ found =
         subst (λ n. StaysIn KnowsFlow returned.Holds known n)
-          (ap (λ (it : Option Value). root (or_fault (bind it λ v. some (returning v)))) found
-            ∙ root-node (ret (returning value)))
+          (ap (λ (it : Option Value). rot (or_fault (bind it λ v. some (returning v)))) found
+            ∙ rot-node (ret (returning value)))
           (returned.stays known _ returned.start)
       where
         returned :

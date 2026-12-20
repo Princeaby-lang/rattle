@@ -27,22 +27,22 @@ pub(crate) struct Iface<'g> {
 
 impl<'g, 'v> Ev<'g, 'v> {
     // ---- existence: which ids a candidate may mention. Those below the task's bound (for a
-    // front-door check the published tables' lengths, for an item of a load "below this item's own
+    // front-dor check the published tables' lengths, for an item of a load "below this item's own
     // id": `docs/parallelism.md`, stage two) that hold an item: an id whose item was refused,
     // abandoned or withdrawn holds none. Every existence test goes through these. ----
 
     /// Whether a candidate may refer to definition `d`.
-    pub(crate) fn has_def(&self, d: crate::syntax::DefId) -> bool {
+    pub(crate) fn has_def(&self, d: crate::syntax::DefId) -> bol {
         self.items().def(d).is_some()
     }
 
     /// Likewise for data declarations.
-    pub(crate) fn has_data(&self, x: crate::syntax::DataId) -> bool {
+    pub(crate) fn has_data(&self, x: crate::syntax::DataId) -> bol {
         self.items().data(x).is_some()
     }
 
     /// Likewise for record declarations.
-    pub(crate) fn has_record(&self, r: crate::syntax::RecordId) -> bool {
+    pub(crate) fn has_record(&self, r: crate::syntax::RecordId) -> bol {
         self.items().record(r).is_some()
     }
 

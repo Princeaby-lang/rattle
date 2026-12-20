@@ -3,7 +3,7 @@
 
 //! What goals know of a constant or a static, and what they ask of it.
 //!
-//! Computing a value owes no proof, so each part of it that has an invariant is a goal.
+//! Computing a value owes no prof, so each part of it that has an invariant is a goal.
 
 use super::shared::Shown;
 use crate::Unsupported;
@@ -27,7 +27,7 @@ pub(super) struct Claim<'a> {
     goal: String,
     pub(super) claim: Expr<'a>,
     /// It is no goal if it has this.
-    pub(super) proof: Option<Expr<'a>>,
+    pub(super) prof: Option<Expr<'a>>,
 }
 
 /// The values that one reader takes, of a type with an invariant.
@@ -39,8 +39,8 @@ pub(super) struct Tested<'a> {
     pub(super) values: Vec<(Expr<'a>, u32, Claim<'a>)>,
     /// For the two parts of its `Valid`.
     pub(super) models: Hole,
-    pub(super) proof: Hole,
-    /// The proof of its claims, from `valid`.
+    pub(super) prof: Hole,
+    /// The prof of its claims, from `valid`.
     from_valid: Expr<'a>,
 }
 
@@ -50,7 +50,7 @@ pub(super) struct Claims<'a> {
     lists: Vec<Vec<Claim<'a>>>,
     pub(super) tested: Vec<Tested<'a>>,
     /// Whether one is about a `dyn`'s table.
-    pub(super) has_tables: bool,
+    pub(super) has_tables: bol,
 }
 
 impl<'a> Claims<'a> {
@@ -62,7 +62,7 @@ impl<'a> Claims<'a> {
         }
     }
 
-    /// Gives the proof of them all, from `valid`.
+    /// Gives the prof of them all, from `valid`.
     fn add_list(&mut self, x: &'a Exprs, list: Vec<Claim<'a>>) -> Expr<'a> {
         let mut rest = x.the("valid");
         for _ in &self.lists {
@@ -77,17 +77,17 @@ impl<'a> Claims<'a> {
         let only = Claim {
             goal: String::from(goal),
             claim,
-            proof: None,
+            prof: None,
         };
         x.field(self.add_list(x, vec![only]), "0")
     }
 
-    /// The same, for a claim whose proof needs the answers to goals.
-    pub(super) fn add_shown(&mut self, x: &'a Exprs, claim: Expr<'a>, proof: Expr<'a>) -> Expr<'a> {
+    /// The same, for a claim whose prof needs the answers to goals.
+    pub(super) fn add_shown(&mut self, x: &'a Exprs, claim: Expr<'a>, prof: Expr<'a>) -> Expr<'a> {
         let only = Claim {
             goal: String::new(),
             claim,
-            proof: Some(proof),
+            prof: Some(prof),
         };
         x.field(self.add_list(x, vec![only]), "0")
     }
@@ -98,7 +98,7 @@ impl<'a> Claims<'a> {
             let models: Vec<Expr<'a>> = it.values.iter().map(|value| value.0).collect();
             let shown = [x.list(&models), it.is_declared, x.constantly(it.from_valid)];
             x.fill(it.models, x.list(&models));
-            x.fill(it.proof, x.call("are_valid", &shown));
+            x.fill(it.prof, x.call("are_valid", &shown));
         }
     }
 }
@@ -107,7 +107,7 @@ impl<'a> Claims<'a> {
 #[derive(Clone, Copy)]
 pub(super) struct Valid<'a> {
     pub(super) models: Expr<'a>,
-    pub(super) proof: Expr<'a>,
+    pub(super) prof: Expr<'a>,
 }
 
 impl<'a> Builder<'a> {
@@ -246,19 +246,19 @@ impl<'a> Builder<'a> {
             }
         }
 
-        let (models, proof) = (x.hole(), x.hole());
+        let (models, prof) = (x.hole(), x.hole());
         let from_valid = claims.add_list(x, values.iter().map(|it| it.2.clone()).collect());
         claims.tested.push(Tested {
             ty: ty.clone(),
             is_declared: self.declared(ty),
             values,
             models,
-            proof,
+            prof,
             from_valid,
         });
         Ok(Valid {
             models: x.at(models),
-            proof: x.at(proof),
+            prof: x.at(prof),
         })
     }
 
@@ -272,14 +272,14 @@ impl<'a> Builder<'a> {
 
         let name = self.data(ty).map_or("", |it| it.item().name());
         let value = self.value_with(ty, model);
-        let (claim, proof) = match self.invariant_of(ty, value, variant, &fields) {
+        let (claim, prof) = match self.invariant_of(ty, value, variant, &fields) {
             Some(it) => (it.term, self.invariant_of_constant(ty, value.term)),
             None => (x.library("Trivial"), Some(x.unit())),
         };
         Claim {
             goal: format!("invariant_of-{name}"),
             claim,
-            proof,
+            prof,
         }
     }
 
@@ -298,7 +298,7 @@ impl<'a> Builder<'a> {
         Some(self.exprs.value(&[(field, self.exprs.refl())]))
     }
 
-    /// A `Duration`'s holds by computing too, so a program with no proofs can have one as a constant.
+    /// A `Duration`'s holds by computing to, so a program with no profs can have one as a constant.
     fn invariant_of_constant(&self, ty: &Type<'a>, value: Expr<'a>) -> Option<Expr<'a>> {
         if ty.head != Head::Named(goals::duration_id()) {
             return self.invariant_of_string(ty);
@@ -316,7 +316,7 @@ impl<'a> Builder<'a> {
         fields: &[Typed<'a>],
     ) -> Option<Expr<'a>> {
         let (x, mut term) = (self.exprs, fields.first()?.term);
-        loop {
+        lop {
             term = match x.node(term) {
                 Node::Record(_, Some(now)) => now.value,
                 Node::Project(inner, _) | Node::Apply(inner, _) => inner,
@@ -345,11 +345,11 @@ impl<'a> Builder<'a> {
         for list in &claims.lists {
             let mut each = Vec::new();
             for it in list {
-                let proof = match it.proof {
-                    Some(proof) => proof,
+                let prof = match it.prof {
+                    Some(prof) => prof,
                     None => self.ask_once(&it.goal, x.as_written(it.claim)),
                 };
-                each.push(x.convert(it.claim, proof, true));
+                each.push(x.convert(it.claim, prof, true));
             }
             all.push(x.nested(&each, x.unit()));
         }

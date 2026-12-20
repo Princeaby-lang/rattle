@@ -89,7 +89,7 @@ matched (suc k) v = pick ?a ?b
     });
 }
 
-/// What such a goal shows is read back at its hole: the printed type is written as the type of a `let` around the term that stood there.
+/// What such a goal shows is read back at its hole: the printed type is written as the type of a `let` around the term that stod there.
 #[test]
 fn what_the_goal_shows_is_read_back() {
     let src = "\

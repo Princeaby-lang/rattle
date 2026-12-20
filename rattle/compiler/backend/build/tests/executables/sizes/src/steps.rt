@@ -14,7 +14,7 @@ use limits::CompilationConfig;
 use mir::Function;
 use o3_worker::Worker;
 use object::Symbol;
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 use x64_backend::{Compiled, Signatures};
 
@@ -62,11 +62,11 @@ pub fn pieces(
     other: &Unit,
     level: Level,
     backend: &mut O3,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Piece>, BuildError> {
-    let wanted = reached(&drafts(other, level, backend, pool)?);
+    let wanted = reached(&drafts(other, level, backend, pol)?);
     let mut pieces = Vec::new();
-    for draft in drafts(program, level, backend, pool)? {
+    for draft in drafts(program, level, backend, pol)? {
         pieces.push(draft.finish(&wanted));
     }
     Ok(pieces)
@@ -77,7 +77,7 @@ fn drafts(
     program: &Unit,
     level: Level,
     backend: &mut O3,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Draft>, BuildError> {
     let (mut parts, mut declared) = (Vec::new(), Vec::new());
     for it in program.functions() {
@@ -88,7 +88,7 @@ fn drafts(
         declared.push(it);
     }
 
-    let neighbors = NoHeaders(Declarations::new(&declared, CompilationConfig::default(), pool));
+    let neighbors = NoHeaders(Declarations::new(&declared, CompilationConfig::default(), pol));
     let (mut drafts, mut scratch) = (Vec::new(), Scratch::new());
     for part in parts {
         let unit = Arc::new(part);
@@ -108,13 +108,13 @@ fn reached(drafts: &[Draft]) -> Wanted {
     Wanted::reached(&all)
 }
 
-pub fn finish(program: Unit, pieces: Vec<Piece>, pool: &Pool) -> Result<(), BuildError> {
+pub fn finish(program: Unit, pieces: Vec<Piece>, pol: &Pol) -> Result<(), BuildError> {
     let linked = link_pieces(
         pieces,
         id("main"),
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )?;
     executable_for(
         &[program],
@@ -125,7 +125,7 @@ pub fn finish(program: Unit, pieces: Vec<Piece>, pool: &Pool) -> Result<(), Buil
     Ok(())
 }
 
-pub fn defines(pieces: &[Piece], symbol: Symbol) -> bool {
+pub fn defines(pieces: &[Piece], symbol: Symbol) -> bol {
     for piece in pieces {
         for definition in piece.definitions() {
             if definition.symbol() == symbol {

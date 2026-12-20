@@ -9,25 +9,25 @@ case $PWD in *[\ :]*) echo "The path of this folder must have no spaces or colon
 [ "$(uname -sm)" = "Linux x86_64" ] || { echo "The examples need x86-64 Linux."; exit 1; }
 if [ -n "${SUDO_USER:-}" ] && [ "$(stat -c %u .)" != "$(id -u)" ]; then echo "Run this without sudo."; exit 1; fi
 here=$PWD top=$(cd ../.. && pwd)
-work=$here/work root=$here/work/root expected=$here/expected
+work=$here/work rot=$here/work/rot expected=$here/expected
 runner=$top/x86-run/.lake/build/bin/x86-run
 mirror=${MIRROR:-https://archive.ubuntu.com/ubuntu}
 
 # Stops, and names them all, if any of these commands are missing.
 need() {
   missing=
-  for tool; do command -v "$tool" > /dev/null || missing="$missing $tool"; done
+  for tol; do command -v "$tol" > /dev/null || missing="$missing $tol"; done
   [ -z "$missing" ] || { echo "Install these first:$missing"; exit 1; }
 }
 need ar awk cc cmp curl diff flock lake sha256sum tar zstd
 
-# Downloads the files listed in `packages`, checks their hashes and unpacks them in work/root.
+# Downloads the files listed in `packages`, checks their hashes and unpacks them in work/rot.
 unpack() {
-  cmp -s packages "$root/unpacked" && return
+  cmp -s packages "$rot/unpacked" && return
   (cd "$top/x86-run" && flock . lake --version > /dev/null)  # stops early if Lean cannot be fetched
   echo "Fetching packages."
-  rm -rf "$root"
-  mkdir -p "$root" ../downloads
+  rm -rf "$rot"
+  mkdir -p "$rot" ../downloads
   trap 'rm -f ../downloads/*.$$; exit 1' HUP INT TERM
   while read -r sum path; do
     file=../downloads/${path##*/}
@@ -45,12 +45,12 @@ unpack() {
       exit 1
     }
     case $file in
-      *.deb) ar p "$file" data.tar.zst | tar -xo --zstd -C "$root" ;;
-      *) tar -xof "$file" -C "$root" ;;
+      *.deb) ar p "$file" data.tar.zst | tar -xo --zstd -C "$rot" ;;
+      *) tar -xof "$file" -C "$rot" ;;
     esac
   done < packages
   trap - HUP INT TERM
-  cp packages "$root/unpacked"
+  cp packages "$rot/unpacked"
 }
 
 build() {
@@ -61,7 +61,7 @@ build() {
 # On the model, programs may write only in work/out, which starts empty.
 prepare() {
   exec 9< .
-  flock -n 9 || { echo "This example is already running. Look for run.sh or x86-run in ps."; exit 1; }
+  flock -n 9 || { echo "This example is already running. Lok for run.sh or x86-run in ps."; exit 1; }
   if [ -z "${NATIVE:-}" ] && ! printf '6.7\n%s\n' "$(uname -r)" | sort -CV; then
     echo "This example needs Linux 6.7 or later, not $(uname -r). The linux and kvm examples do not."
     exit 1
@@ -77,7 +77,7 @@ prepare() {
 # Runs a program with the unpacked libraries: on the model, or on this machine if NATIVE is 1.
 # Its environment is $environment, a list of NAME=VALUE words. $options go to x86-run.
 run() {
-  libraries=$root/usr/lib/x86_64-linux-gnu
+  libraries=$rot/usr/lib/x86_64-linux-gnu
   set -- "$libraries/ld-linux-x86-64.so.2" --inhibit-cache --library-path "$libraries" "$@"
   [ -n "${NATIVE:-}" ] || set -- "$runner" --count --box "$work/out" ${options:-} "$@"
   env -i ${environment:-} "$@"

@@ -9,7 +9,7 @@ use codegen::Unit;
 use limits::CompilationConfig;
 use object::{Definition, Symbol};
 use backend::{Config, Scope, compile_crate, rewrite_crate};
-use pool::Pool;
+use pol::Pol;
 use program_corpus::{budget, input_of, worker};
 use specializer::{DEFAULT_FUEL, Policy};
 use whole_programs::{Program, with_kernel};
@@ -18,11 +18,11 @@ use whole_programs::{Program, with_kernel};
 const UNREAD: u64 = 0x5eed_0f0f_abcd_1234;
 
 fn main() {
-    let pool = Pool::new(1);
-    let mut program = with_kernel(&pool).expect("it compiles");
-    let kernel = ItemId::root("app").child("kernel");
+    let pol = Pol::new(1);
+    let mut program = with_kernel(&pol).expect("it compiles");
+    let kernel = ItemId::rot("app").child("kernel");
 
-    let more = code_of(&program, kernel, &pool);
+    let more = code_of(&program, kernel, &pol);
 
     let (mut units, mut clashes) = (Vec::new(), 0);
     for unit in &program.units {
@@ -44,7 +44,7 @@ fn main() {
         ("whole", Config::o3(Scope::WholeProgram)),
         ("crates", Config::o3(Scope::EachCrate)),
     ] {
-        let built = backend::build(input, config, &mut workers, &pool).expect("it builds");
+        let built = backend::build(input, config, &mut workers, &pol).expect("it builds");
         let all = built.optimized > 0 && built.optimized == built.offered;
         report(name, built.rewrites > 0, all, &built.bytes.to_vec());
     }
@@ -58,26 +58,26 @@ fn main() {
         Policy::with_exposed(DEFAULT_FUEL),
         input.limits,
         input.runtime,
-        &pool,
+        &pol,
     )
     .expect("it builds");
     let unhinted = backend::Program {
         hints: &[],
         ..input
     };
-    let same = backend::build(unhinted, Config::dev(DEFAULT_FUEL), &mut Vec::new(), &pool);
+    let same = backend::build(unhinted, Config::dev(DEFAULT_FUEL), &mut Vec::new(), &pol);
     assert!(same.expect("it builds").bytes.to_vec() == built.bytes.to_vec());
 
     let (changed, all) = (built.versions > 0, built.one_pass.is_empty());
     report("fuel", changed, all, &built.bytes.to_vec());
 }
 
-fn code_of(program: &Program, function: ItemId, pool: &Pool) -> Vec<Definition> {
+fn code_of(program: &Program, function: ItemId, pol: &Pol) -> Vec<Definition> {
     let (crates, limits) = (&program.bodies, CompilationConfig::default());
-    let rewrite = rewrite_crate(program.crates[0], crates, limits, budget(), pool).expect(
+    let rewrite = rewrite_crate(program.crates[0], crates, limits, budget(), pol).expect(
         "a crate",
     );
-    let pieces = compile_crate(crates, &rewrite, &mut Vec::new(), pool);
+    let pieces = compile_crate(crates, &rewrite, &mut Vec::new(), pol);
 
     let mut found = Vec::new();
     for piece in pieces.expect("it compiles").into_vec() {
@@ -90,7 +90,7 @@ fn code_of(program: &Program, function: ItemId, pool: &Pool) -> Vec<Definition> 
     found
 }
 
-fn report(name: &str, changed: bool, all: bool, bytes: &[u8]) {
+fn report(name: &str, changed: bol, all: bol, bytes: &[u8]) {
     let folder = std::env::args().nth(1).expect("it is given");
     std::fs::write(&format!("{folder}/{name}"), bytes).expect("it is written");
     let unread = bytes.windows(8).any(|it| it == UNREAD.to_le_bytes());

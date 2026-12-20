@@ -4,10 +4,10 @@
 -- Past an operation that has code.
 
 from Prim.Native.Nat use max, suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, lop_fields
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use
-    IsLoop, Program, gives_value, has_third, is_static, op_at, third
+    IsLop, Program, gives_value, has_third, is_static, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use is_incoming, is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use returns_here
@@ -18,7 +18,7 @@ from Rattle.flat_sweeping.specs.Lemmas.Facing use
     Facing, going, here, is_midway, is_read_later, is_unshared, later_needs, later_way
 from Rattle.flat_sweeping.specs.Lemmas.Keeping use IsValueKind, same_slide, value_is_fixed
 from Rattle.flat_sweeping.specs.Lemmas.Marking use ends_here, later_rise
-from Rattle.flat_sweeping.specs.Lemmas.Rising use Rises, read_is_good, rises_to, still_end
+from Rattle.flat_sweeping.specs.Lemmas.Rising use Rises, read_is_god, rises_to, still_end
 from Rattle.flat_sweeping.specs.Lemmas.Steering use
     Leaves, at_changed, not_changed, same_left, tidy_from, unchanged
 from Rattle.flat_sweeping.specs.Lemmas.Tidy use stays_tidy
@@ -29,10 +29,10 @@ from Rattle.flat_sweeping.specs.Midway use Flows, IsMidway, is_large
 from Rattle.flat_sweeping.specs.Steps use
     Ends, Extent, Fixed, Row, View, absent, goes_straight, is_arrival, is_set, kept, needed_until,
     nowhere, reaching_if
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -44,7 +44,7 @@ for_other _ _ (at_firm later firm) = at_firm later firm
 for_other _ longer (at_itself (_, own) _) = absurd (omega only (longer, own))
 for_other _ _ (past_barrier barrier inside is_it quiet) = past_barrier barrier inside is_it quiet
 
-never_shorter : (test : Bool) (ends : Ends) (life end other : ℕ)
+never_shorter : (test : Bol) (ends : Ends) (life end other : ℕ)
     → ends other ≤ reaching_if test ends life end other
 never_shorter false _ _ _ _ = omega only
 never_shorter true ends life _ other =
@@ -52,13 +52,13 @@ never_shorter true ends life _ other =
       (λ own. let same : other ≡ life = grind_qf only own in rw (own, same) (omega only))
       λ apart. rw apart (omega only)
 
-gets_there : (test : Bool) (ends : Ends) (life end : ℕ)
+gets_there : (test : Bol) (ends : Ends) (life end : ℕ)
     → test ≡ true
     → end ≤ reaching_if test ends life end life
 gets_there _ ends life end holds =
     rw (holds, at_changed ends life (max (ends life) end)) (omega only)
 
-elsewhere : (test : Bool) (ends : Ends) (life end other : ℕ)
+elsewhere : (test : Bol) (ends : Ends) (life end other : ℕ)
     → ¬ (other ≡ life)
     → reaching_if test ends life end other ≡ ends other
 elsewhere false _ _ _ _ _ = refl
@@ -73,7 +73,7 @@ is_left_when_used _ _ _ record { kind = Kind.Constant; .. } _ _ = cc only
 is_left_when_used _ _ _ record { kind = Kind.Frame; .. } _ used = grind_qf only used
 is_left_when_used _ _ _ record { kind = Kind.Nothing; .. } never _ = absurd (grind_qf only never)
 is_left_when_used _ _ _ record { kind = Kind.Set; .. } _ _ = cc only
-is_left_when_used _ _ _ record { kind = Kind.EndLoop; .. } _ _ = cc only
+is_left_when_used _ _ _ record { kind = Kind.EndLop; .. } _ _ = cc only
 is_left_when_used _ _ _ record { kind = Kind.Unreachable; .. } _ _ = cc only
 is_left_when_used _ _ end _ _ used =
     let some_end : eqb end 0 ≡ false = grind_qf only used in rw some_end (cc only)
@@ -123,7 +123,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     pub operands : ((u.ops position).a ≡ (here at).a) × (third final ≡ third (here at))
     pub is_firm :
         ¬ ((here at).a ≡ 0) ⊎ ¬ ((here at).b ≡ 0) ⊎ (has_third (here at).kind ≡ true)
-        → (is_firm final ≡ true) × (u.loops ≡ v.loops)
+        → (is_firm final ≡ true) × (u.lops ≡ v.lops)
     pub is_solid : v.end position ≡ 0 → is_solid final ≡ true
     pub has_code :
         (is_static (here at).kind ≡ false)
@@ -149,7 +149,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     abbrev pub next : Trace
     next = going at.trace position absent needs
 
-    abbrev straight : Bool
+    abbrev straight : Bol
     straight = goes_straight fixed position op u (v.end position) ready.life
 
     abbrev tried : ℕ
@@ -168,11 +168,11 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     own_ends = changed shared_ends position (max (v.end position) position)
 
     abbrev first_ends : Ends
-    first_ends = reaching_if (not (eqb op.a 0)) own_ends op.a (needed_until u.loops op.a position)
+    first_ends = reaching_if (not (eqb op.a 0)) own_ends op.a (needed_until u.lops op.a position)
 
     abbrev second_ends : Ends
     second_ends =
-        reaching_if (not (eqb op.b 0)) first_ends op.b (needed_until u.loops op.b position)
+        reaching_if (not (eqb op.b 0)) first_ends op.b (needed_until u.lops op.b position)
 
     are_earlier : (op.a < position) × (op.b < position) × (third op < position)
     are_earlier =
@@ -182,10 +182,10 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     keeps_longer : (life : ℕ) → own_ends life ≤ w.end life
     keeps_longer life =
         omega only
-          (never_shorter (not (eqb op.a 0)) own_ends op.a (needed_until u.loops op.a position) life,
-            never_shorter (not (eqb op.b 0)) first_ends op.b (needed_until u.loops op.b position)
+          (never_shorter (not (eqb op.a 0)) own_ends op.a (needed_until u.lops op.a position) life,
+            never_shorter (not (eqb op.b 0)) first_ends op.b (needed_until u.lops op.b position)
               life,
-            never_shorter (has_third op.kind) second_ends op.c (needed_until u.loops op.c position)
+            never_shorter (has_third op.kind) second_ends op.c (needed_until u.lops op.c position)
               life)
 
     pub own_end : w.end position ≡ max (v.end position) position
@@ -253,26 +253,26 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     reads_rise : (new : Ops)
         → new position ≡ final
         → ((other : ℕ) → suc position ≤ other → new other ≡ left fixed v other)
-        → (test : Bool) (ends : Ends) (value : ℕ)
+        → (test : Bol) (ends : Ends) (value : ℕ)
         → (test ≡ true
             → (value < position)
               × IsValueKind (op_at old value).kind
               × (is_firm final ≡ true)
-              × (u.loops ≡ v.loops))
+              × (u.lops ≡ v.lops))
         → Rises old fixed.count position new v.end ends
         → Rises old fixed.count position new v.end
-            (reaching_if test ends value (needed_until u.loops value position))
+            (reaching_if test ends value (needed_until u.lops value position))
     reads_rise _ _ _ false _ _ _ rises = rises
     reads_rise new is_final later true _ value facts rises =
-        let (earlier, kind, firm, loops) = facts refl in
+        let (earlier, kind, firm, lops) = facts refl in
         rises_to old fixed.count position new value _
-          (rw loops (
-            read_is_good old fixed.count position new at.given.is_shaped v.loops at.lists.ascend
-              (λ loop is_in.
-                let (label, is_it, begun, inside) = at.lists.are_open loop is_in in
+          (rw lops (
+            read_is_god old fixed.count position new at.given.is_shaped v.lops at.lists.ascend
+              (λ lop is_in.
+                let (label, is_it, begun, inside) = at.lists.are_open lop is_in in
                 (label, is_it, omega only begun, inside))
-              (λ label start end loop inside.
-                at.lists.has_open label start end loop (omega only inside))
+              (λ label start end lop inside.
+                at.lists.has_open label start end lop (omega only inside))
               (λ _ end after is_end.
                 rw (later end after,
                     stays_tidy end (tidy_from at.given at.course end after) (rw is_end refl),
@@ -302,8 +302,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
                           still_end position later (λ turns. rw is_final (ready.turns turns))
                             is_end)
                     ];
-                    spans = λ label start _ loop inside.
-                        let kind = (loop_fields label (op_at old start) loop.starts).0 in
+                    spans = λ label start _ lop inside.
+                        let kind = (lop_fields label (op_at old start) lop.starts).0 in
                         absurd (
                           omega only (inside.0, life, at.given.has_count,
                             is_inside old start λ never. cc only (never, kind)));
@@ -381,7 +381,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
     pub reads_last : (value : ℕ) → Reads op value → position ≤ w.end value
     reads_last value (some_value, which) =
         let named : not (eqb value 0) ≡ true = grind_qf only some_value in
-        let until = λ (index : ℕ). needed_until u.loops index position in
+        let until = λ (index : ℕ). needed_until u.lops index position in
         elim which [
           | inl is_a ↦ omega only (is_a,
               gets_there (not (eqb op.a 0)) own_ends op.a (until op.a) (rw is_a named),
@@ -421,8 +421,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
         let (a, b, c) = at.given.is_shaped.operands_come_first position at.place.0 in
         (is_in _ (inl refl) a, is_in _ (inr (inl refl)) b, is_in _ (inr (inr refl)) c)
 
-    pub sooner : (number : ℕ) → u.start number ≤ position → w.start number ≤ position
-    sooner number begun = grind_qf only begun
+    pub soner : (number : ℕ) → u.start number ≤ position → w.start number ≤ position
+    soner number begun = grind_qf only begun
 
     shares_straight :
         (it : Straight) → straight ≡ true → Shares old fixed position w next position tried
@@ -517,8 +517,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
           → u.live number ≡ true
           → (position < u.end (fixed.count + number))
             ⊎ ((position ≤ u.end (fixed.count + number)) × (is_firm final ≡ true))
-      pub loop_starts :
-          (number : ℕ) → op.kind ≡ Kind.Loop → needs number ≡ true → u.start number ≤ position
+      pub lop_starts :
+          (number : ℕ) → op.kind ≡ Kind.Lop → needs number ≡ true → u.start number ≤ position
       pub has_started :
           (number : ℕ) → sets number final || gets number final ≡ true → u.start number ≤ position
       pub set_lasts : (number : ℕ)
@@ -534,16 +534,16 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
           (v.stack_slots ≤ u.stack_slots)
           × (u.stack_slots ≤ 2 ^ 28)
           × (is_outgoing final && eqb final.x 32 ≡ true → final.d < u.stack_slots)
-      pub ascend : Ascend u.loops
-      pub are_open : (loop : Extent)
-          → IsIn loop u.loops
-          → (label : ℕ) × IsLoop old label loop.start loop.end
-            × (loop.start < position)
-            × (position ≤ loop.end)
+      pub ascend : Ascend u.lops
+      pub are_open : (lop : Extent)
+          → IsIn lop u.lops
+          → (label : ℕ) × IsLop old label lop.start lop.end
+            × (lop.start < position)
+            × (position ≤ lop.end)
       pub has_open : (label start end : ℕ)
-          → IsLoop old label start end
+          → IsLop old label start end
           → (start < position) × (position ≤ end)
-          → IsIn (record { start = start; end = end }) u.loops
+          → IsIn (record { start = start; end = end }) u.lops
 
     pub holds : Local → IsMidway old fixed position w
     holds local =
@@ -587,10 +587,10 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
             ]);
             is_live = rw own_needs local.is_within.0;
             saves_live = λ label is_it. absurd (ready.has_code.1 (label_fields label op is_it).0);
-            loop_starts = λ number kind needed.
-                sooner number (local.loop_starts number kind (rw own_needs at needed));
+            lop_starts = λ number kind needed.
+                soner number (local.lop_starts number kind (rw own_needs at needed));
             has_started =
-                λ number named. sooner number (local.has_started number (rw is_left at named));
+                λ number named. soner number (local.has_started number (rw is_left at named));
             set_lasts = λ number is_it.
                 let (lasts, late) = local.set_lasts number (rw is_left at is_it) in
                 (omega only (lasts, variable number), grind_qf only late);

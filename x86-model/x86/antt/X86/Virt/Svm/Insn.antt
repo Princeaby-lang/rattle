@@ -16,7 +16,7 @@ use X86.Config.Choice.Choice.{
 use X86.Config.Config.{CpuModel-has}
 use X86.Config.Feature.{hypervisor, vmcbClean}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqBool, eqList, eqNat, eqOption, false, none, some, subNat,
+  Bol, List, Nat, [], addNat, eqBits, eqBol, eqList, eqNat, eqOption, false, none, some, subNat,
   true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.System.Privileged.{implicitAddress}
@@ -34,7 +34,7 @@ use X86.Sem.Fault.{gpIf, mayGpIf, orStuck, stuckIf, stuckUnless}
 use X86.Sem.Registers.{setGpr, usuallyKeepUpperHalves, writeApic}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBoolIf, anyOf, ask, attempt, cpu, maybe, modifyRegs, pure, regs, shows, showsIf,
+  Sem, anyBolIf, anyOf, ask, attempt, cpu, maybe, modifyRegs, pure, regs, shows, showsIf,
   startRegs, stuck, when, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{checkTarget}
@@ -58,7 +58,7 @@ use X86.Virt.ControlMemory.{
   Virt-checkLeases, Virt-lease, Virt-loadPhysical, Virt-misusedIf, Virt-occupy, Virt-renew,
 }
 use X86.Virt.Space.{Virt-enterSpace, Virt-flush, Virt-leaveLongModeUnless, Virt-openLog}
-use X86.Virt.Svm.Avic.{SvmGuest-answerDoorbell, SvmGuest-refreshPpr}
+use X86.Virt.Svm.Avic.{SvmGuest-answerDorbell, SvmGuest-refreshPpr}
 use X86.Virt.Svm.Check.{
   Vmcb-contradicts, Vmcb-inForce, Vmcb-knownFlushes, Vmcb-matchesCache, Vmcb-refusedForEvent,
   Vmcb-refuses, Vmcb-runnable, Vmcb-spareClean,
@@ -133,7 +133,7 @@ Vmcb-checkFlushed v cached = do
   let ran = Option.filter (λ x. Bits.toNat (Vmcb.word x.1 Vmcb.exitCode) != SvmExit.invalid) last
   let needs : Choice → Sem Unit =
       λ d. do Virt-misusedIf (← showsIf d (← ask (Req.virt (VirtReq.caches (Vmcb.guestAsid v)))))
-  let wp : Vmcb → Bool = λ x. (Cr0-ofBits (Vmcb.word x Vmcb.Save-cr0)).wp
+  let wp : Vmcb → Bol = λ x. (Cr0-ofBits (Vmcb.word x Vmcb.Save-cr0)).wp
   when (! Option.any (λ x. Vmcb-samePaging v x.1) ran) (needs controlsNeedFlush)
   when (Option.any (λ x. wp v != wp x.1) ran) (needs writeProtectNeedsFlush)
 
@@ -143,7 +143,7 @@ unfoldable pub Vmcb-checkSiblings : (v : Vmcb) → Sem Unit
 Vmcb-checkSiblings v = do
   let own : AvicPages = record {
     table = Vmcb.frame v Vmcb.physicalTable;
-    root = Vmcb.frame v Vmcb.nestedCr3;
+    rot = Vmcb.frame v Vmcb.nestedCr3;
     backing = Bits.toNat (Vmcb.word v Vmcb.backingPage);
   }
   let others =
@@ -221,9 +221,9 @@ Vmcb-execVmrun a = do
   stuckUnless (! host.virt.pastUnknown || Vmcb-flushes v == some [ TlbFlush.allAsids ])
   spare ← showsIf spareCleanBitsCount (Vmcb-spareClean v)
   Virt-misusedIf
-      (CpuModel-has c vmcbClean && ! Vmcb-matchesCache v spare (List.lookup a host.virt.vmcbCache))
+      (CpuModel-has c vmcbClean && ! Vmcb-matchesCache v spare (List.lokup a host.virt.vmcbCache))
   early ←
-      anyBoolIf
+      anyBolIf
         (CpuModel-has c hypervisor && List.any [ SvmExit.intr, SvmExit.nmi ] (Vmcb.intercepts v))
   let g : SvmGuest = record {
     address = a;
@@ -253,7 +253,7 @@ Vmcb-execVmrun a = do
   Vmcb-trimCr0
   loaded ← Vmcb-exchanged v
   let bad = Sum.isLeft (← attempt (checkTarget guest.rip))
-  let owes = g.owesEvent || (bad && ! (← anyBoolIf (bad && Regs-in64BitMode guest)))
+  let owes = g.owesEvent || (bad && ! (← anyBolIf (bad && Regs-in64BitMode guest)))
   if owes then Vmcb-leakInterruptShadow else Vmcb-startGuest
   SvmGuest-setGuest (record g { owesEvent = owes; adjusted = Vmcb-adjustments raw loaded })
   Sem.forM Virt-flush (Option.getD (Vmcb-knownFlushes v c) [])
@@ -266,7 +266,7 @@ Vmcb-execVmrun a = do
   when (Vmcb.logs v) (Virt-openLog (Vmcb.word v Vmcb.pmlBase) (Vmcb.logIndex v))
   fence (Fence.buffered BufferedFence.sfence)
   Virt-enterSpace (Vmcb-space v host)
-  when (Vmcb.flag v Vmcb.avicEnable) (SvmGuest-answerDoorbell g true)
+  when (Vmcb.flag v Vmcb.avicEnable) (SvmGuest-answerDorbell g true)
   Virt-resume ActivityState.active
 
 -- `place` gives the real address of the block.

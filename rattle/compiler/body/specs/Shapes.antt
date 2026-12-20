@@ -15,18 +15,18 @@ from Rattle.types.specs.Unify use without_binder
 from Rattle.types.types use
     head-Head as Head, head-Scalar as Scalar, head-Written as Written, table-Ty as Ty
 from RattleLanguage.Options use all
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, map, none as None, some as Some
 
-abbrev pub bit : Bool → ℕ
+abbrev pub bit : Bol → ℕ
 bit it = cond it 1 0
 
 abbrev pub scalar : Scalar → List ℕ
 scalar Scalar.Unit = [ 0 ]
-scalar Scalar.Bool = [ 1 ]
+scalar Scalar.Bol = [ 1 ]
 scalar (Scalar.Int it) = [ 2, int it ]
 scalar (Scalar.Float it) = [ 3, float it ]
 scalar (Scalar.MaybeNan it) = [ 4, float it ]
@@ -67,22 +67,22 @@ code_of (Head.Uncomputed a b c d) = 22 ∷ ([ written b, c, d ] ++ scalar a)
 code_of (Head.ImplName a) = [ 23, a ]
 code_of Head.Error = [ 24 ]
 
-unfoldable pub is_same_head : Head → Head → Bool
+unfoldable pub is_same_head : Head → Head → Bol
 is_same_head one other =
     list_eq eqb (code_of (without_binder one)) (code_of (without_binder other))
 
 -- An associated type may be any type.
-abbrev pub is_rigid : Head → Bool
+abbrev pub is_rigid : Head → Bol
 is_rigid (Head.Part _) = false
 is_rigid _ = true
 
 -- The first type is of the body's own table if this says so, or else of an item's. The second is of
 -- the body's.
 abbrev pub Pair : Type 0
-Pair = Bool × Ty × Ty
+Pair = Bol × Ty × Ty
 
 -- As many as the shorter list has.
-abbrev pub pairs : (is_own : Bool) (given wanted : List Ty) → List Pair
+abbrev pub pairs : (is_own : Bol) (given wanted : List Ty) → List Pair
 pairs is_own (given ∷ others) (wanted ∷ rest) = (is_own, given, wanted) ∷ pairs is_own others rest
 pairs _ _ _ = []
 
@@ -111,7 +111,7 @@ mod _ (own item : Table) (arguments : List Ty) where
   abbrev pub parts : Pair → Option (List Pair)
   parts it = elim (substituted it) [ Some its ↦ inside its | None ↦ Some [] ]
 
-  abbrev pub agrees_within : (fuel : ℕ) → Pair → Bool
+  abbrev pub agrees_within : (fuel : ℕ) → Pair → Bol
   agrees_within zero _ = true
   agrees_within (suc fuel) it = elim (parts it) [
     | Some more ↦ all (λ part. agrees_within fuel part) more
@@ -119,5 +119,5 @@ mod _ (own item : Table) (arguments : List Ty) where
   ]
 
   -- Children come first, so this is enough fuel.
-  unfoldable pub agrees : Pair → Bool
+  unfoldable pub agrees : Pair → Bol
   agrees it = agrees_within (suc it.2.index) it

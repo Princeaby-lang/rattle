@@ -17,7 +17,7 @@ ghost { from RattleTables.Table use IsIn };
 use crate::{BuildError, Refusal};
 use base::{ItemId, Name};
 use object::{Batch, Declaration, Definition, Object, Pointer, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::{Fills, Hole};
 use std::collections::HashSet;
 
@@ -89,7 +89,7 @@ pub(crate) fn check_none(objects: &[Object]) -> Result<(), BuildError>
 }
 
 #[never_panics]
-pub(crate) fn has_none(id: ItemId, name: &Name, pointers: &[Pointer]) -> bool
+pub(crate) fn has_none(id: ItemId, name: &Name, pointers: &[Pointer]) -> bol
     ensures { IsTrue result → holes_among id pointers.now ≡ [] }
 {
     let mut holes = Vec::new();
@@ -232,7 +232,7 @@ fn add_unless_last(id: ItemId, ids: &mut Vec<ItemId>)
 }
 
 #[never_panics]
-fn is_last(id: ItemId, ids: &[ItemId]) -> bool
+fn is_last(id: ItemId, ids: &[ItemId]) -> bol
     ensures { IsTrue result → IsIn id ids.now }
 {
     if ids.len() == 0 {
@@ -268,9 +268,9 @@ fn add_ids(all: &[ItemId], out: &mut Vec<ItemId>)
 /// The batches in which [`unproved`] may find something. An item's definitions share a batch. If
 /// they didn't, the runtime would lack an import, and the link would fail.
 #[never_panics]
-pub(crate) fn holders(objects: &[Object], pool: &Pool) -> Object {
+pub(crate) fn holders(objects: &[Object], pol: &Pol) -> Object {
     let mut batches = Vec::new();
-    for mut found in pool.map(objects, |object| holders_in(object)) {
+    for mut found in pol.map(objects, |object| holders_in(object)) {
         batches.append(&mut found);
     }
     Object::from_batches(batches, Vec::new())
@@ -289,7 +289,7 @@ pub(crate) fn holders_in(object: &Object) -> Vec<Batch> {
 
 /// If not, [`unproved`] finds nothing in it.
 #[never_panics]
-pub(crate) fn may_be_in(batch: &Batch) -> bool {
+pub(crate) fn may_be_in(batch: &Batch) -> bol {
     for it in batch.definitions() {
         if let Symbol::Static(id) = it.symbol()
             && (is_marker(it, id) || points_to_slots(it))
@@ -301,7 +301,7 @@ pub(crate) fn may_be_in(batch: &Batch) -> bool {
 }
 
 #[never_panics]
-fn points_to_slots(it: &Definition) -> bool {
+fn points_to_slots(it: &Definition) -> bol {
     for pointer in it.contents().pointers() {
         if let Symbol::Shortcut(_) = pointer.target() {
             return true;
@@ -328,7 +328,7 @@ fn marked_copies(objects: &[Object]) -> Vec<ItemId> {
 }
 
 #[never_panics]
-fn is_marker(it: &Definition, id: ItemId) -> bool {
+fn is_marker(it: &Definition, id: ItemId) -> bol {
     match it.contents().pointers().first() {
         Some(pointer) => pointer.target() == Symbol::Recipe(id),
         None => false,
@@ -358,7 +358,7 @@ fn imports_for(ids: &[ItemId], objects: &[Object]) -> Vec<Declaration> {
 }
 
 #[never_panics]
-fn is_wanted(symbol: Symbol, wanted: &HashSet<u64>) -> bool {
+fn is_wanted(symbol: Symbol, wanted: &HashSet<u64>) -> bol {
     match symbol {
         Symbol::Static(id) | Symbol::Recipe(id) | Symbol::Shortcut(id) => {
             wanted.contains(&id.to_bits())

@@ -28,7 +28,7 @@ modules! {
     implicits "Implicits"
     left "Left"
     levels "Levels"
-    lookup "Lookup"
+    lokup "Lokup"
     native "Native"
     over_instances "OverInstances"
     pattern "Pattern"
@@ -161,8 +161,8 @@ fn solutions_are_spelled_as_listed() {
             let whole = format!("unify.Main.{name}");
             let held = c
                 .globals
-                .lookup(&format!("{whole}.@unfolding"))
-                .or(c.globals.lookup(&whole));
+                .lokup(&format!("{whole}.@unfolding"))
+                .or(c.globals.lokup(&whole));
             let body = held.and_then(|d| c.globals.def(d)?.body.term());
             let got = body.map_or("nothing".into(), |it| printer.term(&[], it));
             let got = (["unify.Main.", "unify.Base.", "Prim.Core.", "Prim."].iter())
@@ -188,7 +188,7 @@ fn answers(text: String) -> Vec<(String, String)> {
                 printer.term(
                     &[],
                     c.globals
-                        .def(c.globals.lookup(&c.kernel_name(&d.name))?)?
+                        .def(c.globals.lokup(&c.kernel_name(&d.name))?)?
                         .body
                         .term()?,
                 ),

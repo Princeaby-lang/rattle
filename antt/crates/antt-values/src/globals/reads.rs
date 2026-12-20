@@ -6,7 +6,7 @@
 //! - `def_id`, `outer_id`, `con_place`, `greatest`, `is_loaded`: ids, and where they lie; no fact about an item.
 //! - that a definition has a body or is to get one (`is_an_axiom`, which notes the interface): a call stays folded whether a
 //!   body is there or not. To be told that there is none is a read of the body.
-//! - `reference`: the node is built, not looked into; whoever is given the term reads what it names.
+//! - `reference`: the node is built, not loked into; whoever is given the term reads what it names.
 //! - `DefRow::op`, `literal_sort`, `first_con`: bindings are fixed before what uses them is read, and what is kept goes when they move.
 //!   (A literal in a text that is read, and an operation that answers, are noted.)
 //! - `includes`, `symbol_holds`: a set that holds was made by `held_of`, which read the bounds below it.
@@ -50,7 +50,7 @@ pub enum Read {
     Body,
     Native,
     Rank,
-    /// a definition's type was looked at
+    /// a definition's type was loked at
     Type,
     /// a symbol was assumed; on the wire, its body was read
     Bound,
@@ -269,7 +269,7 @@ impl<'h> Machine<'h> {
         self.def(d).levels
     }
 
-    pub fn is_sealed(&mut self, d: DefId) -> bool {
+    pub fn is_sealed(&mut self, d: DefId) -> bol {
         self.reads.note(Read::Interface, d.0);
         self.def(d).body == Body::Sealed
     }
@@ -280,7 +280,7 @@ impl<'h> Machine<'h> {
         self.def(d).face
     }
 
-    pub fn is_an_axiom(&mut self, d: DefId) -> bool {
+    pub fn is_an_axiom(&mut self, d: DefId) -> bol {
         self.reads.note(Read::Interface, d.0);
         let is = self.def(d).body == Body::Axiom;
         if is {
@@ -299,7 +299,7 @@ impl<'h> Machine<'h> {
         self.reads.note(Read::Body, d.0);
     }
 
-    pub fn is_loaded(&self, d: DefId) -> bool {
+    pub fn is_loaded(&self, d: DefId) -> bol {
         self.g.loaded(d.0).is_some()
     }
 
@@ -321,7 +321,7 @@ impl<'h> Machine<'h> {
     }
 
     /// A value that it heads may be read back as a literal.
-    pub fn may_be_a_literal(&self, c: ConId) -> bool {
+    pub fn may_be_a_literal(&self, c: ConId) -> bol {
         let all = [Extension::Nat, Extension::Char, Extension::String];
         (all.into_iter().filter_map(|x| self.g.sort_of(x))).any(|d| d == self.g.con(c).data)
     }
@@ -330,7 +330,7 @@ impl<'h> Machine<'h> {
         self.g.greatest(held)
     }
 
-    pub(crate) fn symbol_entails(&self, p: SymId, q: SymId) -> bool {
+    pub(crate) fn symbol_entails(&self, p: SymId, q: SymId) -> bol {
         self.reads.note(Read::Bound, p.0);
         self.g.entails(p, q)
     }

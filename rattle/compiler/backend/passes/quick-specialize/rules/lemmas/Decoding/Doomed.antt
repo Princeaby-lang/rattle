@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌
 use Rattle.specializer_rules.specs.Building
 from Rattle.specializer_rules.specs.Decoding use
-    IsLaidOut, are_read, is_late, place_reads, reads_of, root_of
+    IsLaidOut, are_read, is_late, place_reads, reads_of, rot_of
 from Rattle.specializer_rules.specs.Following use Side, run
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Faults use
     argument_unread, arguments_unread, callee_unread, list_unread, place_unread, rvalue_unread
@@ -16,9 +16,9 @@ from Rattle.specializer_rules.specs.Lemmas.Values.Fizzling use
     fizzles_at, fizzles_hides, fizzles_then, reads_of_vector, without_operand
 from RattleDenotation.Context use Context
 from RattleDenotation.Denotation use
-    Flow, choose_nans, finish_with, normally, run_action, run_rvalue, run_statement
+    Flow, chose_nans, finish_with, normally, run_action, run_rvalue, run_statement
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, evaluate, holds_of, read, read_callee, store_action
+    Locals, callee_to_deep, evaluate, holds_of, read, read_callee, store_action
 from RattleDenotation.Operations use for_tables
 from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use is_some, traverse
@@ -28,16 +28,16 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use Target
 use RattleLanguage.Value
 from RattleLanguage.Value use Callee, has_nan
-from RattleMirOptimizer.Proofs.Copying.Guarded use reserving-bind
-from RattleMirOptimizer.Proofs.Hiding.Laws use drop_choice, hides_at, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Copying.Guarded use reserving-bind
+from RattleMirOptimizer.Profs.Hiding.Laws use drop_choice, hides_at, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Leaves use argument_parts, callee_parts
-from RattleTrees.Node use choose, fault, ω
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Node use chose, fault, ω
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -45,8 +45,8 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- It may abort only after it has read these.
 abbrev pub ReadsFirst : Context → Locals → Statement → Type 0
-ReadsFirst context m (call _ name _) = callee_too_deep context m name ≡ false
-ReadsFirst context _ (store place _) = IsLaidOut context (root_of place)
+ReadsFirst context m (call _ name _) = callee_to_deep context m name ≡ false
+ReadsFirst context _ (store place _) = IsLaidOut context (rot_of place)
 ReadsFirst _ _ s = is_late s ≡ false
 
 no_action : (target : Target) (e : Rvalue) → run_rvalue target e none ≡ node fault
@@ -102,14 +102,14 @@ mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} {t : Code Flo
       ∙ fault-bind _)
 
   pub without_callee : (x : Local) (name : FunctionRef) (arguments : List Operand)
-      → callee_too_deep old.context m name ≡ false
+      → callee_to_deep old.context m name ≡ false
       → read_callee old.context m name ≡ none
       → Hides setting Q now t (run old (call x name arguments ⨾ skip) m >>= rest)
   without_callee x name arguments shallow p =
       asking (call x name arguments) (rw (shallow, p) (fault-bind _))
 
   without_arguments : (x : Local) (name : FunctionRef) (arguments : List Operand)
-      → callee_too_deep old.context m name ≡ false
+      → callee_to_deep old.context m name ≡ false
       → traverse (read old.context m) arguments ≡ none
       → (found : Option Callee) → read_callee old.context m name ≡ found
       → Hides setting Q now t (run old (call x name arguments ⨾ skip) m >>= rest)
@@ -124,9 +124,9 @@ mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} {t : Code Flo
       hides_at refl
         (ap (λ it. it >>= rest)
             (run_single old.context old.types (store place a) m ∙ λ i.
-              choose_nans (read old.context m a) >>= λ nans. faults nans i)
+              chose_nans (read old.context m a) >>= λ nans. faults nans i)
           ∙ bind_assoc _ _ rest
-          ∙ λ i. choose_nans (read old.context m a) >>= λ _. fault-bind rest i)
+          ∙ λ i. chose_nans (read old.context m a) >>= λ _. fault-bind rest i)
         (by_test (holds_of (read old.context m a) has_nan))
     where
       faults : (nans : ℕ)
@@ -134,9 +134,9 @@ mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} {t : Code Flo
             ≡ node fault
       faults nans = rw (p nans) (fault-bind _)
 
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → Hides setting Q now t
-              (cond test (node (choose ω pure)) (pure 0) >>= λ (_ : ℕ). node {A = Flow} fault)
+              (cond test (node (chose ω pure)) (pure 0) >>= λ (_ : ℕ). node {A = Flow} fault)
       by_test false = hides_at refl (pure-bind 0 _) hides_fault
       by_test true =
           hides_at refl (node-bind _ _)

@@ -13,7 +13,7 @@ from Rattle.x64_refinement.specs.Instructions use R11, R12, R13, R14, R15, Rbp, 
 from Rattle.x64_refinement.specs.Internal.Codegen use IsScalar, scalar_width
 from Rattle.x64_refinement.specs.Internal.Frame use
     IsHoused, IsMate, Plan, Repr, Scalar, SparesAreClosed, all_types, depth_after, fixed_repr,
-    has_home, home_size, homes_depth, is_kept, is_lent, is_placed, is_pooled,
+    has_home, home_size, homes_depth, is_kept, is_lent, is_placed, is_poled,
     is_scalar as is_scalar_repr, local_repr, local_ty, locals_depth, may_lend, no_repr, open_repr,
     own_signature, rank, repr_of, scalar_repr, type_repr, unit_repr
 from Rattle.x64_refinement.specs.Internal.Instance use IsInstance
@@ -37,20 +37,20 @@ from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use is_private
 from RattleFunction.Cache use Updates
 from RattleFunction.Function use routine_of
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use InFrame, Slots, Start
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use InFrame, Slots, Start
 from RattleFunction.Simulation use the_cache
 from RattleLanguage.Bytes use Range, end_of, in_range, range
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Local, TermIndex, Ty, local_types
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleLanguage.Value use BlockId, Value
 from RattleLists.Elements use still_at
 from RattleMemory.Memory use Block
 from RattleTables.View use Extends, View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -79,16 +79,16 @@ mod _ {linked : Linked} (this : Activation linked) where
   -- An open local's buffer is padded to whole words, and has at least one.
   unfoldable pub buffer_size : Local → ℕ
   buffer_size local = elim (local_repr this.plan local) [
-    | open_repr term ↦ elim (lookup this.environment term) [
+    | open_repr term ↦ elim (lokup this.environment term) [
       | some ty ↦ padded (type_size (the_declarations this) ty + 1)
       | none ↦ 0
     ]
     | _ ↦ 0
   ]
 
-  -- An open vector has as much room again below its buffer.
-  unfoldable pub room_size : Local → ℕ
-  room_size local = cond (has_lane_spare this.plan local) (buffer_size local) 0
+  -- An open vector has as much rom again below its buffer.
+  unfoldable pub rom_size : Local → ℕ
+  rom_size local = cond (has_lane_spare this.plan local) (buffer_size local) 0
 
   pub record CanHold (local : Local) (value : Value) : Type 0 where
     pub exists : local < length (all_types this.plan)
@@ -101,7 +101,7 @@ mod _ {linked : Linked} (this : Activation linked) where
     pub bottom : ℕ
     pub buffer : Local → ℕ
     pub word : Local → ℕ  -- in the home of an open local
-    pub is_between : (address : ℕ) → Bool  -- for what was taken before a scope added its buffers
+    pub is_between : (address : ℕ) → Bol  -- for what was taken before a scope added its buffers
     pub own_table : ℕ
     pub seen : View
     pub has_started : can_start (the_context this) this.plan.f ≡ true
@@ -117,31 +117,31 @@ mod _ {linked : Linked} (this : Activation linked) where
         (locals_depth this.plan ≤ this.plan.greatest_depth) × (this.plan.greatest_depth ≤ 2 ^ 31)
     pub has_buffer : (local : Local)
         → local < length (local_types this.plan.f)
-        → (bottom + room_size local ≤ buffer local)
+        → (bottom + rom_size local ≤ buffer local)
           × (buffer local + buffer_size local + this.plan.greatest_depth ≤ frame_base this)
     pub are_disjoint : (a b : Local)
         → a < b
         → b < length (local_types this.plan.f)
-        → (buffer b + buffer_size b + room_size a ≤ buffer a)
-          ⊎ (buffer a + buffer_size a + room_size b ≤ buffer b)
+        → (buffer b + buffer_size b + rom_size a ≤ buffer a)
+          ⊎ (buffer a + buffer_size a + rom_size b ≤ buffer b)
     pub finds_alone : (local : Local) (term : TermIndex)
         → local_repr this.plan local ≡ open_repr term
-        → is_pooled this.plan local ≡ false
+        → is_poled this.plan local ≡ false
         → word local ≡ buffer local
-    pub finds_pooled : (local first second : Local)
-        → is_pooled this.plan local ≡ true
+    pub finds_poled : (local first second : Local)
+        → is_poled this.plan local ≡ true
         → IsMate this.plan local first 0 × IsMate this.plan local second 1
         → word second + rank this.plan local * word first ≡ buffer local
     pub are_whole : (local : Local) (address : ℕ)
         → local < length (local_types this.plan.f)
-        → (buffer local ≤ address + room_size local) × (address < buffer local + buffer_size local)
+        → (buffer local ≤ address + rom_size local) × (address < buffer local + buffer_size local)
         → is_between address ≡ false
 
-  pub record IsInRoom (places : Places) (address : ℕ) : Type 0 where
+  pub record IsInRom (places : Places) (address : ℕ) : Type 0 where
     pub owner : Local
     pub exists : owner < length (local_types this.plan.f)
     pub is_inside :
-        (places.buffer owner ≤ address + room_size owner) × (address < places.buffer owner)
+        (places.buffer owner ≤ address + rom_size owner) × (address < places.buffer owner)
 
 -- What the enclosing statements have taken: the fixed part down to `depth`, and the stack down to
 -- `bottom`. They hold MIR's blocks there, and bytes of their own that mustn't change.
@@ -194,7 +194,7 @@ pub record Scope {linked : Linked} (this : Activation linked) : Type 0 where
   pub blocks : Slots
   pub pinned : (address : ℕ) → Option ℕ
   pub since : Option Shared  -- what pinned bytes may have been read against
-  pub rooms : Option (ℕ → ℕ)  -- the bytes that a statement on vectors keeps in the rooms
+  pub roms : Option (ℕ → ℕ)  -- the bytes that a statement on vectors keeps in the roms
   pub outcome : Option Local  -- the local whose value is in the caller's place for the result
 
 mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) where
@@ -312,10 +312,10 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) where
         → load 8 (home_address this local) bytes ≡ scope.places.word local
     pub has_pinned : (address n : ℕ) → scope.pinned address ≡ some n → bytes address ≡ n
     pub has_advanced : (old : Shared) → scope.since ≡ some old → Advances this old shared
-    pub keeps_rooms :
+    pub keeps_roms :
         this.lends ≡ true
-        → (old : ℕ → ℕ) → scope.rooms ≡ some old
-        → (address : ℕ) → IsInRoom this scope.places address
+        → (old : ℕ → ℕ) → scope.roms ≡ some old
+        → (address : ℕ) → IsInRom this scope.places address
         → bytes address ≡ old address
     pub has_values : (local : Local) (value : Value)
         → locals local ≡ some value
@@ -446,7 +446,7 @@ mod _ (plan : Plan) where
       by_test (ltb a b) (λ is_less. inl (depth_grows (suc a) b (grind_qf only is_less)))
         λ is_not. inr (depth_grows (suc b) a (grind_qf only (is_not, differ)))
 
-abbrev pub is_open : Repr → Bool
+abbrev pub is_open : Repr → Bol
 is_open (open_repr _) = true
 is_open _ = false
 
@@ -629,37 +629,37 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) where
     ]
   ]
 
-  pub room_is_low : (address : ℕ)
-      → IsInRoom this scope.places address
+  pub rom_is_low : (address : ℕ)
+      → IsInRom this scope.places address
       → (scope.places.bottom ≤ address) × (address + this.plan.greatest_depth < frame_base this)
-  room_is_low _ it = omega only (it.is_inside, scope.places.has_buffer it.owner it.exists)
+  rom_is_low _ it = omega only (it.is_inside, scope.places.has_buffer it.owner it.exists)
 
-  pub room_is_among :
-      (address : ℕ) → IsInRoom this scope.places address → IsAmongBuffers scope address
-  room_is_among address it =
-      let (is_above, is_below) = room_is_low address it in
+  pub rom_is_among :
+      (address : ℕ) → IsInRom this scope.places address → IsAmongBuffers scope address
+  rom_is_among address it =
+      let (is_above, is_below) = rom_is_low address it in
       (is_above, is_below,
         scope.places.are_whole it.owner address it.exists
           (it.is_inside.0, omega only it.is_inside.1))
 
-  pub room_is_apart : (local : Local) (address : ℕ)
-      → IsInRoom this scope.places address
+  pub rom_is_apart : (local : Local) (address : ℕ)
+      → IsInRom this scope.places address
       → ¬ (in_range (local_place scope local) address ≡ true)
-  room_is_apart local address it inside =
+  rom_is_apart local address it inside =
       let owner = it.owner in
-      let in_room = it.is_inside in
+      let in_rom = it.is_inside in
       elim (which_place local address inside) [
         | inl (_, in_home) ↦
-            omega only (in_home, room_is_low address it, home_bounds this.plan local,
+            omega only (in_home, rom_is_low address it, home_bounds this.plan local,
               scope.places.has_locals)
         | inr (is_buffer, in_buffer) ↦
             by_test (ltb local owner)
-              (λ is_less. omega only (in_room, in_buffer,
+              (λ is_less. omega only (in_rom, in_buffer,
                 scope.places.are_disjoint local owner (grind_qf only is_less) it.exists))
               λ is_not.
                 by_equality owner local
-                  (λ same. omega only (in_room, in_buffer, ap scope.places.buffer same))
-                  λ differ. omega only (in_room, in_buffer,
+                  (λ same. omega only (in_rom, in_buffer, ap scope.places.buffer same))
+                  λ differ. omega only (in_rom, in_buffer,
                     scope.places.are_disjoint owner local (grind_qf only (is_not, differ))
                       (open_exists local is_buffer))
       ]
@@ -682,7 +682,7 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) where
 
   buffer_size-open : (local : Local) (term : TermIndex) (ty : Concrete)
       → local_repr this.plan local ≡ open_repr term
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → buffer_size this local ≡ padded (type_size (the_declarations this) ty + 1)
   unfolding buffer_size
   buffer_size-open _ _ _ is_buffer is_term = rw (is_buffer, is_term)

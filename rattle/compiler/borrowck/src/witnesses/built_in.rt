@@ -12,7 +12,7 @@ ghost { from Rattle.borrowck.specs.Internal.Terms.Machine use Leads };
 ghost { from Rattle.borrowck.specs.Internal.Terms.Outcomes use evidence_of };
 ghost {
   from Rattle.borrowck.specs.Internal.Terms.Rules use
-    AreConditions, IsLooking, IsMarker, IsOnParts, IsPartsRule, IsPointer, IsRuleUse
+    AreConditions, IsLoking, IsMarker, IsOnParts, IsPartsRule, IsPointer, IsRuleUse
 };
 ghost { from Rattle.borrowck.specs.Internal.Terms.Types use Reads };
 ghost { from Rattle.known.specs.Scopes use CanRead, reach, seen };
@@ -234,7 +234,7 @@ impl<'a> OnParts<'a> {
         )
     }
 
-    /// The parts come last in a type's regions, unless conditions choose them.
+    /// The parts come last in a type's regions, unless conditions chose them.
     fn match_parts(self, relations: &mut Relations, scope: &Scope<'a>) -> Next<'a>
         requires { IsOnParts scope.now relations.old.tables self }
         ensures {
@@ -261,7 +261,7 @@ impl<'a> OnParts<'a> {
             chosen: IdRange::empty(),
             parts,
         };
-        conditions.choose(relations, scope)
+        conditions.chose(relations, scope)
     }
 
     pub fn after_part(
@@ -314,7 +314,7 @@ fn show_marker<'a>(
 #[derive(Clone, Copy)]
 pub struct Conditions<'a> {
     trait_id: ItemId,
-    /// The conditions still to check. The first one's argument is being looked for.
+    /// The conditions still to check. The first one's argument is being loked for.
     left: &'a [(u32, ItemId)],
     home: Home<'a>,
     instance: Instance,
@@ -329,7 +329,7 @@ pub struct Conditions<'a> {
 }
 
 impl<'a> Conditions<'a> {
-    fn choose(self, relations: &mut Relations, scope: &Scope<'a>) -> Next<'a>
+    fn chose(self, relations: &mut Relations, scope: &Scope<'a>) -> Next<'a>
         requires { AreConditions scope.now relations.old.tables self }
         ensures {
             Leads scope.now
@@ -349,7 +349,7 @@ impl<'a> Conditions<'a> {
 
     fn read_argument(self, relations: &Relations, scope: &Scope<'a>) -> Next<'a>
         requires state { AreConditions scope.now relations.now.tables self }
-        requires next { IsLooking self }
+        requires next { IsLoking self }
         ensures {
             Leads scope.now
               (evidence_of relations.now.tables (Some self.trait_id))
@@ -374,7 +374,7 @@ impl<'a> Conditions<'a> {
         read: Regions,
     ) -> Next<'a>
         requires state { AreConditions scope.now relations.old.tables self }
-        requires next { IsLooking self }
+        requires next { IsLoking self }
         ensures {
             Leads scope.now
               (evidence_of relations.old.tables (Some self.trait_id))
@@ -393,7 +393,7 @@ impl<'a> Conditions<'a> {
             left,
             ..self
         }
-        .choose(relations, scope)
+        .chose(relations, scope)
     }
 }
 
@@ -484,7 +484,7 @@ impl<'a> Pointer<'a> {
     }
 }
 
-fn is_argument_list(table: &Table, ty: Ty) -> bool
+fn is_argument_list(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
     ensures { result ≡ is_argument_list (node_at table.now ty).head }
 {

@@ -9,7 +9,7 @@ from Rattle.mir.specs.Meaning use operand_of
 from Rattle.mir.specs.Types.BodyArm use Arm
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use after_statement
 from Rattle.mir_optimizer.specs.Lemmas.Locals.Branches use with_arm
-from Rattle.mir_optimizer.specs.Propagating.Knowledge use room
+from Rattle.mir_optimizer.specs.Propagating.Knowledge use rom
 from Rattle.mir_optimizer.specs.Propagating.Propagation use
     KeepsScope, StaysReady, arms_left, taken_by, taken_from
 from Rattle.mir_optimizer.specs.Traversal.Scoping use
@@ -21,13 +21,13 @@ from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateJoin use Join
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagatePropagator use Propagator
 from Rattle.mir_optimizer.types use walk-Branch as Branch, writer-Writer as Writer
 from RattleLanguage.Options use any, find, is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Body, Local, Statement, skip
 from RattleLists.Cases use by_test
 from RattleLists.Tests use any-append
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none as None, some as Some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -63,7 +63,7 @@ mod _ (P : Local → Type 0) where
         (λ x found. let same : first ≡ x = grind_qf only found in subst P same holds)
         (lists_taken count rest later)
 
-  pub joined_if : (is_reached : Bool) (join : Join) (value : _) (more : List Local)
+  pub joined_if : (is_reached : Bol) (join : Join) (value : _) (more : List Local)
       → Lists P join.assigned
       → Lists P more
       → Lists P (with_arm is_reached join value more).assigned
@@ -81,7 +81,7 @@ mod _ (P : Body → Type 0) where
   abbrev InEach : List Arm → Type 0
   InEach = All λ (it : Arm). P (body_of it.body)
 
-  either : (test : Bool) (first second : Body) → P first → P second → P (cond test first second)
+  either : (test : Bol) (first second : Body) → P first → P second → P (cond test first second)
   either true _ _ holds _ = holds
   either false _ _ _ holds = holds
 
@@ -118,7 +118,7 @@ mod _ (P : Body → Type 0) where
 pub ready_later : {a b c : Propagator} → StaysReady a b → StaysReady b c → StaysReady a c
 ready_later first second = record {
   is_ready = second.is_ready;
-  same_room = second.same_room ∙ first.same_room;
+  same_rom = second.same_rom ∙ first.same_rom;
 }
 
 pub keeps_later : {a b c : Propagator} (start middle end : Writer)
@@ -126,7 +126,7 @@ pub keeps_later : {a b c : Propagator} (start middle end : Writer)
     → KeepsScope b c middle end
     → KeepsScope a c start end
 keeps_later _ middle end first second = (ready_later first.0 second.0,
-    λ it. subst (StaysScoped middle end) first.0.same_room second.1 (first.1 it))
+    λ it. subst (StaysScoped middle end) first.0.same_rom second.1 (first.1 it))
 
 -- What was written between opening a body and closing it.
 pub scoped_around :

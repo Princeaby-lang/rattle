@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Blocks, loops and storage.
+-- Blocks, lops and storage.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌
 from Rattle.specializer_rules.specs.Building use
@@ -13,7 +13,7 @@ from Rattle.specializer_rules.specs.Decoding use
 from Rattle.specializer_rules.specs.Following use Side, run
 from Rattle.specializer_rules.specs.Lemmas.Building.Lasting use like_then
 from Rattle.specializer_rules.specs.Lemmas.Building.Nesting use
-    CanStore, block_opens, loop_closes, loop_opens, storage_closes, storage_opens
+    CanStore, block_opens, lop_closes, lop_opens, storage_closes, storage_opens
 from Rattle.specializer_rules.specs.Lemmas.Building.Reading use typed
 from Rattle.specializer_rules.specs.Lemmas.Building.Rows use here_weakens
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Giving use fitting_has_type
@@ -25,12 +25,12 @@ from Rattle.specializer_rules.specs.Lemmas.Open.Opening use open_in_order
 from Rattle.specializer_rules.specs.Lemmas.Open.Running use run-block
 from Rattle.specializer_rules.specs.Lemmas.Open.Shifting use mapped-bind
 from Rattle.specializer_rules.specs.Moves use
-    Awaits, Begins, Closed, ClosesLoop, Never, Next, OpensLoop, Sets, StaysKnown, freeing, in_block,
-    in_loop, in_storage, marker, opener, round, with_row
+    Awaits, Begins, Closed, ClosesLop, Never, Next, OpensLop, Sets, StaysKnown, freeing, in_block,
+    in_lop, in_storage, marker, opener, round, with_row
 from Rattle.specializer_rules.specs.Open use AreLike, IsLike, goes_on, row
 from RattleDenotation.Denotation use after_block, and_then
 from RattleLanguage.Options use all
-from RattleLanguage.Syntax use Body, Local, Ty, block, copy, loop, operand, skip, with_storage, ◌⨾◌
+from RattleLanguage.Syntax use Body, Local, Ty, block, copy, lop, operand, skip, with_storage, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use ptr
 from RattleLists.Elements use at_below, at_end, at_front, is_below, mapped_from, or_is
@@ -39,9 +39,9 @@ use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, Frame, IsType, Ready, Target, also, at, local_of, of_position
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -114,7 +114,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
     pub read_block : (new : State)
         → Begins scene start new ready (Ahead scene visit before (block body ⨾ skip))
         → Assigns visit.watched (after ∷ visit.around) before body after
-        → (last.floor ≡ start.floor)
+        → (last.flor ≡ start.flor)
           × ((row last.out (length start.out)).a ≡ length start.trail)
           × Lasts start last
         → Foresees scene start × Foresees block_scene opened_block
@@ -123,7 +123,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
             opened_block last body
         → Closed scene last new (length start.out)
         → GoesOn scene start new ready (Behind scene visit after)
-    read_block _ (way, alive, _) assigns (floor, mark, lasts) foreseen reads closes =
+    read_block _ (way, alive, _) assigns (flor, mark, lasts) foreseen reads closes =
         let inner =
           reads block_visit ready before after (refl, refl, accepts_inside) assigns
             (here_weakens block_scene is_world
@@ -132,10 +132,10 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
                     ∙ ap (λ code. code >>= visit.rest i)
                         (run-block source.context source.types body m)
                     ∙ mapped-bind after_block _ (visit.rest i)))
-                (block_opens scene is_world start last ready ready _ _ (way, alive, tt) floor
+                (block_opens scene is_world start last ready ready _ _ (way, alive, tt) flor
                   foreseen),
               alive, tt) in
-        (closes start ready ready inner.more _ _ _ (way, alive, tt) (refl, mark, floor, lasts,
+        (closes start ready ready inner.more _ _ _ (way, alive, tt) (refl, mark, flor, lasts,
             like_around way opened_block last (row_is_like start _) inner.earlier)
           (λ _ p. p, way.are_ready.closed,
             λ _ value p. inner.under_way.are_ready.written value (inner.among value p))
@@ -160,7 +160,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
           returns = accepts.returns;
         }
 
-  -- ## Loops
+  -- ## Lops
 
   mod _ (start opened last : State) (ready : Ready) (before head : Assigned) (body : Body) where
     abbrev turns : Next scene.Index
@@ -172,42 +172,42 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
       used = λ m. m;
     }
 
-    abbrev pub loop_scene : Scene
-    loop_scene = in_loop scene turns body start opened last ready
+    abbrev pub lop_scene : Scene
+    lop_scene = in_lop scene turns body start opened last ready
 
-    abbrev loop_visit : Visit loop_scene.Index
-    loop_visit = record {
+    abbrev lop_visit : Visit lop_scene.Index
+    lop_visit = record {
       old = source;
       watched = visit.watched;
       around = head ∷ visit.around;
       rest = λ at. round (visit.rest at.0);
     }
 
-    pub read_loop : (new : State)
-        → Begins scene start new ready (Ahead scene visit before (loop body ⨾ skip))
+    pub read_lop : (new : State)
+        → Begins scene start new ready (Ahead scene visit before (lop body ⨾ skip))
         → Assigns visit.watched (head ∷ visit.around) head body head × AreAmong head before
-        → OpensLoop start opened × ClosesLoop last new (length start.out)
-        → (last.floor ≡ opened.floor) × StaysKnown opened last × Lasts opened last
-        → (Foresees scene start × Foresees loop_scene opened)
+        → OpensLop start opened × ClosesLop last new (length start.out)
+        → (last.flor ≡ opened.flor) × StaysKnown opened last × Lasts opened last
+        → (Foresees scene start × Foresees lop_scene opened)
           × (Foresees scene last × Expects world new)
-        → ReadsBody loop_scene source visit.watched (length start.out ∷ labels) opened last body
+        → ReadsBody lop_scene source visit.watched (length start.out ∷ labels) opened last body
         → GoesOn scene start new ready Never
-    read_loop new (way, alive, _) (assigns, among) (opens, closes) (floor, known, lasts)
+    read_lop new (way, alive, _) (assigns, among) (opens, closes) (flor, known, lasts)
           (ahead, foreseen) reads =
-        let begins : Begins scene start opened ready (Awaits turns (loop body)) =
+        let begins : Begins scene start opened ready (Awaits turns (lop body)) =
           (here_weakens scene is_world
               (λ _ _ _ _ (_, _, (m, (agree, has, facts), is)).
                 (tt, m, (agree, λ x p. has x (among x p), facts), is))
               way,
             alive, tt) in
         let inner =
-          reads loop_visit ready head head (refl, refl, accepts_inside) assigns
-            (here_weakens loop_scene is_world (λ _ _ _ _ (_, _, here). here)
-                (loop_opens scene is_world turns body start opened last ready begins opens
-                  (ahead.0, ahead.1, floor)),
+          reads lop_visit ready head head (refl, refl, accepts_inside) assigns
+            (here_weakens lop_scene is_world (λ _ _ _ _ (_, _, here). here)
+                (lop_opens scene is_world turns body start opened last ready begins opens
+                  (ahead.0, ahead.1, flor)),
               opens.is_reachable, tt) in
-        loop_closes scene is_world turns body start opened last ready new inner.more _ begins
-          (opens, closes) (floor, known) (lasts,
+        lop_closes scene is_world turns body start opened last ready new inner.more _ begins
+          (opens, closes) (flor, known) (lasts,
             like_around way opened last
               (subst (λ out. AreLike (λ target. target) start.out out 0 (length start.out))
                 (sym opens.out) (row_is_like start _))
@@ -215,7 +215,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
           (ahead.0, foreseen.0, foreseen.1) inner.under_way
           λ _ _ _ _ (_, _, (m, midway, is)). (m, is, midway)
       where
-        accepts_inside : Accepts loop_scene loop_visit (length start.out ∷ labels)
+        accepts_inside : Accepts lop_scene lop_visit (length start.out ∷ labels)
         accepts_inside = record {
           is_source = accepts.is_source;
           are_targets = ap (λ all. length start.out ∷ all) accepts.are_targets;

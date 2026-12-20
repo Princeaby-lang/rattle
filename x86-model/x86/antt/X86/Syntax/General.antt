@@ -8,7 +8,7 @@ use X86.Base.Size.{
   Size32Up-size, bits as Size-bits,
 }
 use X86.Base.Size.Size.{b16, b8}
-use X86.Init.{Bool, DecidableEq, Option, ofDiscrete}
+use X86.Init.{Bol, DecidableEq, Option, ofDiscrete}
 use X86.State.Regs.{Gpr, Seg}
 use X86.Syntax.Operand.{
   Address, Cond, Half, LoadableSeg, Lock, Ndd, Reg, RegImm, RegMem, RegMemImm, Rep, RmwDest,
@@ -48,7 +48,7 @@ pub data Move : Type 0 where
       → Move
   -- CWD, CDQ and CQO fill RDX with the sign of RAX.
   cwd : (size : Size16Up) → Move
-  -- A load with a hint that other processors will read the line too. It only steers caches.
+  -- A load with a hint that other processors will read the line to. It only steers caches.
   movrs : (size : Size) (dst : Reg size) (src : Address) → Move
   -- MOVBE reverses the bytes.
   movbeLoad : (size : Size16Up) (dst : Gpr) (src : RegMem (Size16Up-size size)) → Move
@@ -123,10 +123,10 @@ pub data SourceCond : Type 0 where
 -- If the condition fails, a comparison sets these flags instead, with PF as CF and AF clear.
 pub record Guard : Type 0 where
   pub cond : SourceCond
-  pub of : Bool
-  pub sf : Bool
-  pub zf : Bool
-  pub cf : Bool
+  pub of : Bol
+  pub sf : Bol
+  pub zf : Bol
+  pub cf : Bol
 
 -- The binary result that is corrected to decimal.
 pub data Adjusted : Type 0 where
@@ -250,8 +250,8 @@ pub data BitOps : Type 0 where
 
 -- ## Near jumps, calls and returns
 
-pub data LoopOp : Type 0 where
-  loop loope loopne : LoopOp
+pub data LopOp : Type 0 where
+  lop lope lopne : LopOp
 
 -- The NOTRACK prefix lets an indirect branch land on something other than ENDBR.
 pub data Tracking : Type 0 where
@@ -266,7 +266,7 @@ pub data Branch : Type 0 where
   jcc : (cond : Cond) (size : Size16Up) (offset : Bits 64) → Branch
   -- JCXZ, JECXZ and JRCXZ; `counter` is the width of RCX.
   jrcxz : (counter size : Size16Up) (offset : Bits 64) → Branch
-  loop : (op : LoopOp) (counter size : Size16Up) (offset : Bits 64) → Branch
+  lop : (op : LopOp) (counter size : Size16Up) (offset : Bits 64) → Branch
   jmp : (size : Size16Up) (offset : Bits 64) → Branch
   jmpabs : (target : Bits 64) → Branch
   jmpIndirect :
@@ -303,8 +303,8 @@ pub data StringOp : Type 0 where
   movs : (seg : Seg) (times : Times) → StringOp
   stos : (times : Times) → StringOp
   lods : (seg : Seg) (times : Times) → StringOp
-  cmps : (seg : Seg) (loop : Rep) → StringOp
-  scas : (loop : Rep) → StringOp
+  cmps : (seg : Seg) (lop : Rep) → StringOp
+  scas : (lop : Rep) → StringOp
 
 pub record StringInstr : Type 0 where
   pub op : StringOp

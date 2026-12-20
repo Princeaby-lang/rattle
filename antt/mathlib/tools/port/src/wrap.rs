@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A theorem that one proof calls often at the same types and instances is bound once, as a function of its other implicit arguments.
+//! A theorem that one prof calls often at the same types and instances is bound once, as a function of its other implicit arguments.
 use crate::env::*;
 use crate::out::*;
 use crate::sig::*;
@@ -44,7 +44,7 @@ impl Tr {
         for p in &sig.params[k..k + n] {
             let Pi(d, b) = self.cx.n(t) else { unreachable!() };
             let d = self.cx.inst(d, &xs);
-            let x = self.fresh(t, d, if let PK::Proof(s) = p.kind { proof_tag(s) } else { DATA }, &xs);
+            let x = self.fresh(t, d, if let PK::Prof(s) = p.kind { prof_tag(s) } else { DATA }, &xs);
             let (v, xv) = (self.v(x, false), self.var(x, false));
             bs.push((v, attempt(|| self.local_ty(x, false)).ok()));
             f = self.l.o.named(f, p.mode, &p.name, xv);
@@ -53,16 +53,16 @@ impl Tr {
         }
         let mut known = self.l.o.variables(&[f]);
         let tys: Option<Vec<A>> = bs.iter().map(|b| b.1).collect();
-        let good = tys.is_some_and(|tys| {
+        let god = tys.is_some_and(|tys| {
             let mut todo = tys.clone();
             let mut seen = Set::default();
             while let Some(a) = todo.pop() { if a != NONE && seen.insert(a) { let n = self.l.o.n(a); if let (Some(v), false) = (self.l.o.parts(n, |x| todo.push(x)), matches!(n, AN::Var(_))) { known.insert(v); } } }
             self.l.o.variables(&tys).is_subset(&known)
         });
-        if !good { self.cx.drop_to(m); return None }
+        if !god { self.cx.drop_to(m); return None }
         Some(bs.iter().rev().fold(f, |r, b| self.l.o.mk(AN::TLam(b.0, b.1.unwrap(), r))))
     }
-    /// The proof r, with its frequent calls through functions.
+    /// The prof r, with its frequent calls through functions.
     pub fn wrap(&mut self, r: A) -> A {
         if self.l.calls.0.is_empty() || self.l.dec.on { return r }
         let (mut count, mut order, mut seen, mut todo): (Map<A, u32>, _, _, _) = (Map::default(), vec![], Set::default(), vec![r]);
@@ -71,9 +71,9 @@ impl Tr {
             if let Some((h, _)) = self.call_at(a) { let n = count.entry(h).or_default(); *n += 1; if *n == 3 { order.push(h) } }
             self.l.o.parts(self.l.o.n(a), |x| todo.push(x));
         }
-        let was = std::mem::replace(&mut self.l.in_proof, true);
+        let was = std::mem::replace(&mut self.l.in_prof, true);
         let ws: Map<A, A> = order.into_iter().filter_map(|h| Some((h, self.wrapper(h)?))).collect();
-        self.l.in_proof = was;
+        self.l.in_prof = was;
         if ws.is_empty() { return r }
         let calls: Map<A, (A, Vec<A>)> = seen.iter().filter_map(|&a| { let (h, xs) = self.call_at(a)?; Some((a, (*ws.get(&h)?, xs))) }).collect();
         fn go(o: &mut Out, a: A, calls: &Map<A, (A, Vec<A>)>, done: &mut Map<A, A>) -> A {

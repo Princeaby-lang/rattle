@@ -3,8 +3,8 @@
 
 //! What the clause compiler notes for sibling uniformity beneath higher inductive matches (`antt_elab`'s `clauses::split`, `SibNote`;
 //! matches §11.5) grows with the context and the depth of the match, and is written out by position only where the
-//! verdict reads it: where some split took a sibling and, for a leaf, above such a place.
-//! Written out at every split and leaf it took the fourth power of the depth in memory, and the verdict over it the fifth in time, and
+//! verdict reads it: where some split tok a sibling and, for a leaf, above such a place.
+//! Written out at every split and leaf it tok the fourth power of the depth in memory, and the verdict over it the fifth in time, and
 //! no step counts either, so that no limit saw them.
 //! So this test reads the process's own peak memory.
 //!
@@ -59,6 +59,6 @@ fn patterns_nested_deep_over_a_higher_inductive_type_take_little_memory() {
     );
     assert!(
         peak < 400 << 20,
-        "patterns {DEPTH} deep over a higher inductive type took the process to {peak} bytes, over the ceiling of 400 MiB: are records of sibling uniformity written out that the verdict does not read?"
+        "patterns {DEPTH} deep over a higher inductive type tok the process to {peak} bytes, over the ceiling of 400 MiB: are records of sibling uniformity written out that the verdict does not read?"
     );
 }

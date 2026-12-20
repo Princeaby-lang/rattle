@@ -134,8 +134,8 @@ mod Nat where
   pub from mathlib.Data.Int.Cast.Basic.Nat use cast-sub
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      asc_factorial-eq-factorial-mul-choose, choose, choose-eq-zero_of_lt
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      asc_factorial-eq-factorial-mul-chose, chose, chose-eq-zero_of_lt
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial-ne-zero
   unfoldable pub from mathlib.Base.Nat.Nat use sub
 
@@ -154,19 +154,19 @@ pub mod Polynomial where
       coeff-eq-zero_of_nat_degree-lt, le-nat_degree_of_ne-zero, leading_coeff-X-sub-C,
       nat_degree-X-sub-C, nat_degree-add-C, nat_degree-eq_of_le_of_coeff-ne-zero, nat_degree-smul-le
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
-      dvd_iff_IsRoot, exists_eq-pow-root_multiplicity-mul-and-not-dvd, root_multiplicity
+      dvd_iff_IsRot, exists_eq-pow-rot_multiplicity-mul-and-not-dvd, rot_multiplicity
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       comp, eval, eval-C, eval-X, eval-add, eval-comp, eval-eq-sum, eval-finset_sum, eval-mul,
       eval-neg, eval-one, eval-pow, eval-sub, eval-zero
   pub from mathlib.Algebra.Polynomial.Eval.SMul.Polynomial use eval-smul
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use eq_of_Infinite-eval-eq
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use eq_of_Infinite-eval-eq
   pub from mathlib.RingTheory.PowerSeries.Basic.Polynomial use
       coe-X, coe-mul, coe-one, coe-sub, coeff-coe, to_power_series
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use coeff, sum
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use leading_coeff
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use «unfold»
@@ -174,7 +174,7 @@ pub mod Polynomial where
 mod PowerSeries where
   pub from mathlib.RingTheory.PowerSeries.Basic.PowerSeries use X, coeff-mk, coeff-mul, coeff·
   pub from mathlib.RingTheory.PowerSeries.WellKnown.PowerSeries use
-      inv_one_sub_pow, inv_one_sub_pow-val-eq-mk-sub-one-add-choose_of_pos, inv_one_sub_pow-zero,
+      inv_one_sub_pow, inv_one_sub_pow-val-eq-mk-sub-one-add-chose_of_pos, inv_one_sub_pow-zero,
       one-sub-pow-mul-inv_one_sub_pow-val-add-eq-inv_one_sub_pow-val
 
 mod Set where
@@ -197,7 +197,7 @@ pub mod Polynomial where
     -- itself. In fact, `pre_hilbert_poly F d k` is the same as
     -- `Polynomial.hilbert_poly (𝐗 ^ₙ k) (d + 1)` for any field `F` and `d k : ℕ` (see the lemma
     -- `Polynomial.hilbert_poly-X-pow-succ`). See also the lemma
-    -- `Polynomial.pre_hilbert_poly-eq-choose-add-sub`, which states that if `CharZero F`, then for
+    -- `Polynomial.pre_hilbert_poly-eq-chose-add-sub`, which states that if `CharZero F`, then for
     -- any `d k n : ℕ` with `k ≤ n + d`, `Polynomial.eval (ℕ↑ n) (pre_hilbert_poly F d k)`
     -- equals the binomial coefficient C(n + d - k, d).
     unfoldable pub pre_hilbert_poly : (d k : ℕ) → F [X]
@@ -250,10 +250,10 @@ pub mod Polynomial where
           Up.HilbertPoly.Polynomial.nat_degree-pre_hilbert_poly,
           Up.HilbertPoly.Polynomial.coeff-pre_hilbert_poly_self)
 
-      pub pre_hilbert_poly-eq-choose-add-sub : {k n : ℕ} (hkn : k ≤ n + d)
-          → eval (ℕ↑ n) (pre_hilbert_poly d k) ≡ ℕ↑ (Nat.choose (n + d - k) d)
+      pub pre_hilbert_poly-eq-chose-add-sub : {k n : ℕ} (hkn : k ≤ n + d)
+          → eval (ℕ↑ n) (pre_hilbert_poly d k) ≡ ℕ↑ (Nat.chose (n + d - k) d)
       unfolding pre_hilbert_poly
-      pre_hilbert_poly-eq-choose-add-sub {k} {n} hkn =
+      pre_hilbert_poly-eq-chose-add-sub {k} {n} hkn =
           let hne : ℕ↑ {R = F} (d !) ≢ 𝟘 = λ e. Nat.factorial-ne-zero d (Nat.cast-eq-zero.0 e) in
           let c : F = ℕ↑ {R = F} (d !) ⁻¹ in
           let Y : F = eval (ℕ↑ {R = F} n) (𝐗 - 𝐂 (ℕ↑ {R = F} k) + 𝟙) in
@@ -276,12 +276,12 @@ pub mod Polynomial where
               ∙ ap (λ z. c * eval z (asc_pochhammer F d)) (sym a)
               ∙ ap (λ x. c * x)
                   (asc_pochhammer-Nat-eq-nat_cast-asc_factorial F (n - k + 1) d
-                    ∙ ap (ℕ↑ {R = F}) (Nat.asc_factorial-eq-factorial-mul-choose (n - k) d)
-                    ∙ Nat.cast-mul (d !) (Nat.choose (n - k + d) d))
-              ∙ sym (mul_assoc c (ℕ↑ {R = F} (d !)) (ℕ↑ {R = F} (Nat.choose (n - k + d) d)))
-              ∙ ap (λ x. x * ℕ↑ {R = F} (Nat.choose (n - k + d) d)) (inv-mul_cancel₀ hne)
-              ∙ one-mul (ℕ↑ {R = F} (Nat.choose (n - k + d) d))
-              ∙ ap (λ m. ℕ↑ {R = F} (Nat.choose m d)) (sym (Nat.sub-add_comm h)))
+                    ∙ ap (ℕ↑ {R = F}) (Nat.asc_factorial-eq-factorial-mul-chose (n - k) d)
+                    ∙ Nat.cast-mul (d !) (Nat.chose (n - k + d) d))
+              ∙ sym (mul_assoc c (ℕ↑ {R = F} (d !)) (ℕ↑ {R = F} (Nat.chose (n - k + d) d)))
+              ∙ ap (λ x. x * ℕ↑ {R = F} (Nat.chose (n - k + d) d)) (inv-mul_cancel₀ hne)
+              ∙ one-mul (ℕ↑ {R = F} (Nat.chose (n - k + d) d))
+              ∙ ap (λ m. ℕ↑ {R = F} (Nat.chose m d)) (sym (Nat.sub-add_comm h)))
             λ h.
               let h2 : n + 1 ≤ k = Nat.add-one-le_of_lt h in
               let lt1 : k - n - 1 < d = omega nat_arith in
@@ -296,7 +296,7 @@ pub mod Polynomial where
               E
               ∙ ap (λ x. c * x) z
               ∙ mul-zero c
-              ∙ sym (ap (ℕ↑ {R = F}) (Nat.choose-eq-zero_of_lt lt2) ∙ Nat.cast-zero)
+              ∙ sym (ap (ℕ↑ {R = F}) (Nat.chose-eq-zero_of_lt lt2) ∙ Nat.cast-zero)
 
   mod _ {ℓ} {F : Type ℓ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ where
     -- `hilbert_poly p 0 ≡ 𝟘`; for any `d : ℕ`, `hilbert_poly p (d + 1)` is
@@ -386,13 +386,13 @@ pub mod Polynomial where
             let a : (i : ↥ support p) → i.0 ≤ n = λ i.
                 le_trans {α = ℕ} (le-nat_degree_of_ne-zero (mem-support_iff.0 i.1)) (le_of_lt hn) in
               let b = λ (i : ↥ support p).
-                pre_hilbert_poly-eq-choose-add-sub F d {n = n} (Nat.le-add_right_of_le (a i)) in
+                pre_hilbert_poly-eq-chose-add-sub F d {n = n} (Nat.le-add_right_of_le (a i)) in
               simp b (
                 rw
                   (Finset.sum-coe-sort (support p)
-                      λ i. ⟦ coeff p ⟧ i * ℕ↑ (Nat.choose (n + d - i) d),
+                      λ i. ⟦ coeff p ⟧ i * ℕ↑ (Nat.chose (n + d - i) d),
                     PowerSeries.coeff-mul, Finset.Nat.sum-antidiagonal-eq-sum-range-succ-mk,
-                    PowerSeries.inv_one_sub_pow-val-eq-mk-sub-one-add-choose_of_pos _ _
+                    PowerSeries.inv_one_sub_pow-val-eq-mk-sub-one-add-chose_of_pos _ _
                       (Nat.zero-lt-succ d))
                   (simp (coeff-coe, PowerSeries.coeff-mk)
                     (sym (
@@ -466,13 +466,13 @@ pub mod Polynomial where
         (hilbert_poly-mul-one-sub-pow-add p d e)
 
   mod _ {ℓ} {F : Type ℓ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃czF : CharZero F⦄ {p : F [X]} {d : ℕ} where
-    pub hilbert_poly-eq-zero_of_le-root_multiplicity-one :
-        (hdp : d ≤ root_multiplicity 𝟙 p) → hilbert_poly p d ≡ 𝟘
+    pub hilbert_poly-eq-zero_of_le-rot_multiplicity-one :
+        (hdp : d ≤ rot_multiplicity 𝟙 p) → hilbert_poly p d ≡ 𝟘
     unfolding hilbert_poly
-    hilbert_poly-eq-zero_of_le-root_multiplicity-one hdp =
+    hilbert_poly-eq-zero_of_le-rot_multiplicity-one hdp =
         by_em (p ≡ 𝟘) (λ hp. rw (hp, hilbert_poly-zero_left))
-          λ hp. obtain (exists_eq-pow-root_multiplicity-mul-and-not-dvd p hp 𝟙) λ q hq.
-            let m = root_multiplicity 𝟙 p in
+          λ hp. obtain (exists_eq-pow-rot_multiplicity-mul-and-not-dvd p hp 𝟙) λ q hq.
+            let m = rot_multiplicity 𝟙 p in
             let w =
               ap (λ z. 𝐗 - z) C_1
               ∙ sym (neg-sub 𝟙 𝐗)
@@ -494,13 +494,13 @@ pub mod Polynomial where
                 (sym (zero-add d)) in
             e ∙ hilbert_poly-mul-one-sub-pow-add (a * (𝟙 - 𝐗) ^ (m - d)) 0 d
 
-    pub nat_degree-hilbert_poly_of_ne-zero_of_root_multiplicity-lt :
-        (hp : p ≢ 𝟘) (hpd : root_multiplicity 𝟙 p < d)
-        → nat_degree (hilbert_poly p d) ≡ d - root_multiplicity 𝟙 p - 1
+    pub nat_degree-hilbert_poly_of_ne-zero_of_rot_multiplicity-lt :
+        (hp : p ≢ 𝟘) (hpd : rot_multiplicity 𝟙 p < d)
+        → nat_degree (hilbert_poly p d) ≡ d - rot_multiplicity 𝟙 p - 1
     unfolding hilbert_poly
-    nat_degree-hilbert_poly_of_ne-zero_of_root_multiplicity-lt hp hpd =
-        obtain (exists_eq-pow-root_multiplicity-mul-and-not-dvd p hp 𝟙) λ q hq.
-          let m = root_multiplicity 𝟙 p in
+    nat_degree-hilbert_poly_of_ne-zero_of_rot_multiplicity-lt hp hpd =
+        obtain (exists_eq-pow-rot_multiplicity-mul-and-not-dvd p hp 𝟙) λ q hq.
+          let m = rot_multiplicity 𝟙 p in
           let r : F [X] = q * (- 𝟙) ^ m in
           let D = d - m - 1 in
           let c = ℕ↑ (D !) ⁻¹ in
@@ -547,16 +547,16 @@ pub mod Polynomial where
               λ h.
                 or_elim (mul-eq-zero.0 (sym cf ∙ h))
                   (λ h1.
-                    or_elim (mul-eq-zero.0 h1) (λ h. hq.1 (dvd_iff_IsRoot.1 (IsRoot.fold h)))
+                    or_elim (mul-eq-zero.0 h1) (λ h. hq.1 (dvd_iff_IsRot.1 (IsRot.fold h)))
                       λ h.
                         one-ne-zero ⦃h = NeZero.char_zero_one⦄
                           (neg-eq-zero.0 (pow-eq-zero_iff'.0 h).0))
                   λ h. Nat.factorial-ne-zero D (Nat.cast-eq-zero.0 (inv-eq-zero.0 h))
 
     pub nat_degree-hilbert_poly_of_ne-zero :
-        (hh : hilbert_poly p d ≢ 𝟘) → nat_degree (hilbert_poly p d) ≡ d - root_multiplicity 𝟙 p - 1
+        (hh : hilbert_poly p d ≢ 𝟘) → nat_degree (hilbert_poly p d) ≡ d - rot_multiplicity 𝟙 p - 1
     nat_degree-hilbert_poly_of_ne-zero hh =
         let hp : p ≢ 𝟘 = λ h. (rw h at hh) (hilbert_poly-zero_left d) in
-        let hpd : root_multiplicity 𝟙 p < d =
-          suppose_not λ h. hh (hilbert_poly-eq-zero_of_le-root_multiplicity-one (not-lt.0 h)) in
-        nat_degree-hilbert_poly_of_ne-zero_of_root_multiplicity-lt hp hpd
+        let hpd : rot_multiplicity 𝟙 p < d =
+          suppose_not λ h. hh (hilbert_poly-eq-zero_of_le-rot_multiplicity-one (not-lt.0 h)) in
+        nat_degree-hilbert_poly_of_ne-zero_of_rot_multiplicity-lt hp hpd

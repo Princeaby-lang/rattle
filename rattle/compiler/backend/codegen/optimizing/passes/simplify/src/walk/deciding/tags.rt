@@ -13,7 +13,7 @@ ghost {
     Counts, From as From_, GrewCases, LowOf, OfIndex, Rekeyed, SideOf, SidedBy, Targets
 };
 ghost { from Rattle.simplify.specs.Walk.Ends use Switched };
-ghost { from Rattle.simplify.specs.Walk.Lookup use Emits };
+ghost { from Rattle.simplify.specs.Walk.Lokup use Emits };
 ghost { from Rattle.simplify.specs.Walk.Reading use SpanOk, Unmoved };
 ghost {
   from Rattle.simplify.specs.Walk.Told use Live, Readable as Readable_, TermRead, WalkOk, out_of
@@ -35,7 +35,7 @@ use mid_func::build;
 use mid_func::operand::{imm, reg, same};
 use support::word;
 
-/// `index` where it is below `count`, and else `rest`, which is below it too.
+/// `index` where it is below `count`, and else `rest`, which is below it to.
 #[derive(Clone, Copy)]
 pub struct Counted {
     index: Reg,
@@ -103,7 +103,7 @@ fn low_part(out: &Func, v: &Values, whole: Reg) -> Low
 #[derive(Clone, Copy)]
 pub struct Sided {
     span: Span,
-    outside: bool,
+    outside: bol,
 }
 
 fn sided(test: Test) -> Option<Sided>
@@ -145,7 +145,7 @@ fn plain_side(out: &Func, v: &Values, test: Test) -> Option<Sided>
     })
 }
 
-fn index_side(c: Counted, lo: u64, hi: u64, outside: bool) -> Sided
+fn index_side(c: Counted, lo: u64, hi: u64, outside: bol) -> Sided
     ensures {
         (result.span.of ≡ Operand.Reg c.index)
         × (result.span.w ≡ Width.W64)
@@ -254,7 +254,7 @@ fn propose(w: &mut Walk, s: Sided) -> Test
     int(cond, width, from_zero, hi - lo)
 }
 
-fn same_side(a: Sided, b: Sided) -> bool
+fn same_side(a: Sided, b: Sided) -> bol
     ensures { T result → a ≡ b }
 {
     if a.span.w != b.span.w || a.outside != b.outside {
@@ -264,7 +264,7 @@ fn same_side(a: Sided, b: Sided) -> bool
 }
 
 /// The check: whether the test asks just that.
-fn is_side(out: &Func, v: &Values, test: Test, s: Sided) -> bool
+fn is_side(out: &Func, v: &Values, test: Test, s: Sided) -> bol
     requires { Readable_ out.now v.now × LiveTest out.now test }
     ensures { T result → SideOf out.now v.now test s }
 {
@@ -361,7 +361,7 @@ fn rekey(
 const MAX_COUNT: u64 = 256;
 
 /// Whether the default would take several rows. The ways into a block may not grow in a walk.
-fn spreads(out: &Func, cases: Run, otherwise: Otherwise, rest: Label, count: u64) -> bool
+fn spreads(out: &Func, cases: Run, otherwise: Otherwise, rest: Label, count: u64) -> bol
     requires { Sized out.now × (cases.first + cases.len ≤ out.now.ncases) }
 {
     let Otherwise::Goto { to } = otherwise else {
@@ -382,8 +382,8 @@ fn spreads(out: &Func, cases: Run, otherwise: Otherwise, rest: Label, count: u64
     false
 }
 
-/// Whether the table has room for the new rows, and for those that the walk may still copy.
-fn has_room(out: &Func, to_copy: usize, count: u64) -> bool {
+/// Whether the table has rom for the new rows, and for those that the walk may still copy.
+fn has_rom(out: &Func, to_copy: usize, count: u64) -> bol {
     count <= MAX_COUNT && out.ncases.saturating_add(to_copy) <= LISTS - MAX_COUNT as usize
 }
 
@@ -408,7 +408,7 @@ pub fn switch(
     let Otherwise::Goto { to: rest } = target(out, cases, otherwise, c.rest) else {
         return None;
     };
-    if !has_room(out, to_copy, c.count) || spreads(out, cases, otherwise, rest, c.count) {
+    if !has_rom(out, to_copy, c.count) || spreads(out, cases, otherwise, rest, c.count) {
         return None;
     }
     let from = source(out, v, c);

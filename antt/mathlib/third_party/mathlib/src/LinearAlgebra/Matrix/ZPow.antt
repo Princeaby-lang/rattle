@@ -143,7 +143,7 @@ mod SemiconjBy where
   pub from mathlib.Algebra.Group.Semiconj.Defs.SemiconjBy use pow_right, pow_rightᵖ
   pub from mathlib.Algebra.Group.Semigroup.SemiconjBy use eq, fold
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
   pub from mathlib.Algebra.Group.Monoid use mul-one, one-mul
   pub from mathlib.Algebra.Group.Semigroup use mul_assoc, Commute
@@ -185,11 +185,11 @@ pub mod Matrix where
 
   pub pow-sub' {ℓ κ} :
       {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
-      ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (A : Matrix n' n' R) {m n : ℕ} (ha : Root.IsUnit (det A))
+      ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (A : Matrix n' n' R) {m n : ℕ} (ha : Rot.IsUnit (det A))
       (h : n ≤ m)
       → A ^ (m - n) ≡ A ^ m *ₘ (A ^ n) ⁻¹
   pow-sub' A {m} {n} ha h =
-      let hd : Root.IsUnit (det (A ^ n)) = rw (det-pow A n) (Root.IsUnit.pow n ha) in
+      let hd : Rot.IsUnit (det (A ^ n)) = rw (det-pow A n) (Rot.IsUnit.pow n ha) in
       let e1 : m - n + n ≡ m = tsub-add_cancel_of_le h in
       let e : A ^ m ≡ A ^ (m - n) * A ^ n =
         subst (λ x. A ^ x ≡ A ^ (m - n) * A ^ n) e1 (pow-add A (m - n) n) in
@@ -203,9 +203,9 @@ pub mod Matrix where
       {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (A : Matrix n' n' R) (m n : ℕ)
       → A ⁻¹ ^ m *ₘ A ^ n ≡ A ^ n *ₘ A ⁻¹ ^ m
-  pow-inv_comm' A m zero = rw (pow-zero A, Root.mul-one (A ⁻¹ ^ m), Root.one-mul (A ⁻¹ ^ m))
+  pow-inv_comm' A m zero = rw (pow-zero A, Rot.mul-one (A ⁻¹ ^ m), Rot.one-mul (A ⁻¹ ^ m))
   pow-inv_comm' A zero (suc n) =
-      rw (pow-zero (A ⁻¹), Root.one-mul (A ^ suc n), Root.mul-one (A ^ suc n))
+      rw (pow-zero (A ⁻¹), Rot.one-mul (A ^ suc n), Rot.mul-one (A ^ suc n))
   pow-inv_comm' {n'} {R} A (suc m) (suc n) =
       or_elim (nonsing_inv_cancel_or-zero A) (λ p. l p ∙ pow-inv_comm' A m n ∙ sym (r p))
         λ z. rw (z, zero-pow {M₀ = Matrix n' n' R} (Nat.succ-ne-zero m), zero-mul (A ^ suc n),
@@ -213,11 +213,11 @@ pub mod Matrix where
     where
       l : A ⁻¹ *ₘ A ≡ 𝟙 × A *ₘ A ⁻¹ ≡ 𝟙 → A ⁻¹ ^ (suc m) *ₘ A ^ (suc n) ≡ A ⁻¹ ^ m *ₘ A ^ n
       l p = rw (pow-succ (A ⁻¹) m, pow-succ' A n, mul_assoc (A ⁻¹ ^ m) (A ⁻¹) (A *ₘ A ^ n),
-          ← mul_assoc (A ⁻¹) A (A ^ n), p.0, Root.one-mul (A ^ n))
+          ← mul_assoc (A ⁻¹) A (A ^ n), p.0, Rot.one-mul (A ^ n))
 
       r : A ⁻¹ *ₘ A ≡ 𝟙 × A *ₘ A ⁻¹ ≡ 𝟙 → A ^ (suc n) *ₘ A ⁻¹ ^ (suc m) ≡ A ^ n *ₘ A ⁻¹ ^ m
       r p = rw (pow-succ A n, pow-succ' (A ⁻¹) m, mul_assoc (A ^ n) A (A ⁻¹ *ₘ A ⁻¹ ^ m),
-          ← mul_assoc A (A ⁻¹) (A ⁻¹ ^ m), p.1, Root.one-mul (A ⁻¹ ^ m))
+          ← mul_assoc A (A ⁻¹) (A ⁻¹ ^ m), p.1, Rot.one-mul (A ⁻¹ ^ m))
 
   mod _ {ℓ κ} {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
@@ -280,37 +280,37 @@ pub mod Matrix where
     pub det-zpow_iff {ℓ κ} :
         {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
         ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {A : Matrix n' n' R} {z : ℤ}
-        → Root.IsUnit (det (A ^ z)) ↔ Root.IsUnit (det A) ∨₁ z ≡ 𝟘
+        → Rot.IsUnit (det (A ^ z)) ↔ Rot.IsUnit (det A) ∨₁ z ≡ 𝟘
     det-zpow_iff {A} {z} = dec_iff (
         Int.induction_on {motive = λ z. El (IsUnitᵖ (det (A ^ z)) ↔ᵖ IsUnitᵖ (det A) ∨ᵖ z ≡ᵖ # 0)} z
-          (simp (zpow-of_nat A, pow-zero A, det-one, Root.IsUnit.oneᵖ, eq_self, or-true)
+          (simp (zpow-of_nat A, pow-zero A, det-one, Rot.IsUnit.oneᵖ, eq_self, or-true)
             (in_iff (λ x. x) λ x. x))
           (λ z _.
-            rw (← Int.nat_cast-succ, zpow-nat_cast A (suc z), det-pow, Root.IsUnit.pow-succ_iffᵖ,
+            rw (← Int.nat_cast-succ, zpow-nat_cast A (suc z), det-pow, Rot.IsUnit.pow-succ_iffᵖ,
                 Int.of_nat_injᵖ)
               (simp (Nat.add-eq-zero_iffᵖ {m = 1}, the one-ne-zeroᵖ, and-false, or-false)
                 (in_iff (λ x. x) λ x. x)))
           λ z _.
             rw (← neg-add' (ℕ↑ z) (ℤ# 1), ← Int.nat_cast-succ, zpow-neg-nat_cast,
-                nonsing_inv-det_iffᵖ, det-pow, Root.IsUnit.pow-succ_iffᵖ, neg-eq-zeroᵖ,
+                nonsing_inv-det_iffᵖ, det-pow, Rot.IsUnit.pow-succ_iffᵖ, neg-eq-zeroᵖ,
                 Int.of_nat_injᵖ)
               (simp (Nat.add-eq-zero_iffᵖ {m = 1}, the one-ne-zeroᵖ, and-false, or-false)
                 (in_iff (λ x. x) λ x. x)))
 
   mod _ {ℓ κ} {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {A : Matrix n' n' R} where
-    pub zpow-neg : (h : Root.IsUnit (det A)) (n : ℤ) → A ^ (- n) ≡ (A ^ n) ⁻¹
+    pub zpow-neg : (h : Rot.IsUnit (det A)) (n : ℤ) → A ^ (- n) ≡ (A ^ n) ⁻¹
     zpow-neg h n =
         Int.cases_on {motive = λ n. A ^ (- n) ≡ (A ^ n) ⁻¹} n
           (λ k. rw (zpow-nat_cast A k) (zpow-neg-nat_cast A k))
           λ k. rw (zpow-neg_succ A k, Int.neg-neg_succ k, zpow-nat_cast A (k + 1),
             nonsing_inv-nonsing_inv (A ^ (k + 1))
-              (rw (det-pow A (k + 1)) (Root.IsUnit.pow (k + 1) h)))
+              (rw (det-pow A (k + 1)) (Rot.IsUnit.pow (k + 1) h)))
 
-    pub inv-zpow' : (h : Root.IsUnit (det A)) (n : ℤ) → A ⁻¹ ^ n ≡ A ^ (- n)
+    pub inv-zpow' : (h : Rot.IsUnit (det A)) (n : ℤ) → A ⁻¹ ^ n ≡ A ^ (- n)
     inv-zpow' h n = rw (zpow-neg h, inv-zpow)
 
-    pub zpow-add-one : (h : Root.IsUnit (det A)) (n : ℤ) → A ^ (n + 𝟙) ≡ A ^ n *ₘ A
+    pub zpow-add-one : (h : Rot.IsUnit (det A)) (n : ℤ) → A ^ (n + 𝟙) ≡ A ^ n *ₘ A
     zpow-add-one h n =
         Int.cases_on {motive = λ x. A ^ (x + # 1) ≡ A ^ x *ₘ A} n
           (λ _. simp (← Nat.cast-succ {R = ℤ} _, zpow-nat_cast {G = Matrix n' n' R} _,
@@ -320,25 +320,25 @@ pub mod Matrix where
                 nonsing_inv-mul _ h, mul-one ((A ^ k) ⁻¹), ← zpow-nat_cast A k, ← zpow-neg h (ℕ↑ k))
               (ap (λ (x : ℤ). A ^ x) (omega (nat_arith, int_arith)))
 
-    pub zpow-sub-one : (h : Root.IsUnit (det A)) (n : ℤ) → A ^ (n - 𝟙) ≡ A ^ n *ₘ A ⁻¹
+    pub zpow-sub-one : (h : Rot.IsUnit (det A)) (n : ℤ) → A ^ (n - 𝟙) ≡ A ^ n *ₘ A ⁻¹
     zpow-sub-one h n =
         _
-        ≡⟨ rw (Root.mul_assoc {G = Matrix n' n' R} _, mul-nonsing_inv _ h,
-            Root.mul-one (A ^ (n - # 1))) ⟩
+        ≡⟨ rw (Rot.mul_assoc {G = Matrix n' n' R} _, mul-nonsing_inv _ h,
+            Rot.mul-one (A ^ (n - # 1))) ⟩
           A ^ (n - # 1) *ₘ A *ₘ A ⁻¹
         ≡⟨ rw (← zpow-add-one h, sub-add_cancel n (# 1)) ⟩ A ^ n *ₘ A ⁻¹ ∎
 
-    pub zpow-add : (ha : Root.IsUnit (det A)) (m n : ℤ) → A ^ (m + n) ≡ A ^ m *ₘ A ^ n
+    pub zpow-add : (ha : Rot.IsUnit (det A)) (m n : ℤ) → A ^ (m + n) ≡ A ^ m *ₘ A ^ n
     zpow-add ha m n = dec (
         Int.induction_on {motive = λ k. El (A ^ (m + k) ≡ᵖ A ^ m *ₘ A ^ k)} n
-          (in_eq (rw (add-zero m, zpow-nat_cast A 0, pow-zero A, Root.mul-one (A ^ m)) refl))
+          (in_eq (rw (add-zero m, zpow-nat_cast A 0, pow-zero A, Rot.mul-one (A ^ m)) refl))
           (λ i ih. in_eq (
             rw (← add_assoc m, zpow-add-one ha (m + ℕ↑ i), out_eq ih, zpow-add-one ha (ℕ↑ i),
-                Root.mul_assoc (A ^ m))
+                Rot.mul_assoc (A ^ m))
               refl))
           λ i ih. in_eq (
             rw (← add-sub_assoc m, zpow-sub-one ha (m + - ℕ↑ i), out_eq ih,
-                zpow-sub-one ha (- ℕ↑ i), Root.mul_assoc (A ^ m))
+                zpow-sub-one ha (- ℕ↑ i), Rot.mul_assoc (A ^ m))
               refl))
 
     pub zpow-add_of_nonpos : {m n : ℤ} (hm : m ≤ 𝟘) (hn : n ≤ 𝟘) → A ^ (m + n) ≡ A ^ m *ₘ A ^ n
@@ -359,11 +359,11 @@ pub mod Matrix where
               zpow-nat_cast {G = Matrix n' n' R}, zpow-nat_cast {G = Matrix n' n' R})
             (pow-add A k l)
 
-    pub zpow-one-add : (h : Root.IsUnit (det A)) (i : ℤ) → A ^ (𝟙 + i) ≡ A *ₘ A ^ i
+    pub zpow-one-add : (h : Rot.IsUnit (det A)) (i : ℤ) → A ^ (𝟙 + i) ≡ A *ₘ A ^ i
     zpow-one-add h i = rw (zpow-add h, zpow-one A)
 
     pub SemiconjBy-zpow_right :
-        {X Y : Matrix n' n' R} (hx : Root.IsUnit (det X)) (hy : Root.IsUnit (det Y))
+        {X Y : Matrix n' n' R} (hx : Rot.IsUnit (det X)) (hy : Rot.IsUnit (det Y))
         (h : SemiconjBy A X Y) (m : ℤ)
         → SemiconjBy A (X ^ m) (Y ^ m)
     SemiconjBy-zpow_right {X} {Y} hx hy h m =
@@ -372,29 +372,29 @@ pub mod Matrix where
           λ n.
             let X' = X ^ suc n in
             let Y' = Y ^ suc n in
-            let hx' : Root.IsUnit (det X') = rw det-pow (Root.IsUnit.pow _ hx) in
-            let hy' : Root.IsUnit (det Y') = rw det-pow (Root.IsUnit.pow _ hy) in
-            let a = (Root.IsUnit.unit hx' ⁻¹).val in
-            let b = (Root.IsUnit.unit hy' ⁻¹).val in
+            let hx' : Rot.IsUnit (det X') = rw det-pow (Rot.IsUnit.pow _ hx) in
+            let hy' : Rot.IsUnit (det Y') = rw det-pow (Rot.IsUnit.pow _ hy) in
+            let a = (Rot.IsUnit.unit hx' ⁻¹).val in
+            let b = (Rot.IsUnit.unit hy' ⁻¹).val in
             let s = a • adjugate X' in
             let I = 𝟙 {α = Matrix n' n' R} in
             rw (zpow-neg_succ X, zpow-neg_succ Y, nonsing_inv_apply _ hx', nonsing_inv_apply _ hy')
               (SemiconjBy.fold (
                 Injective.unfold
                   (IsRegular.left (IsRegular-of_IsLeftRegular-det (IsRegular.left
-                      (Root.IsUnit.is_regular hy'))))
+                      (Rot.IsUnit.is_regular hy'))))
                   (A * s) (b • adjugate Y' * A)
-                  (rw (← Root.mul_assoc Y' A s, ← SemiconjBy.eq (SemiconjBy.pow_right h (suc n)),
-                    Root.mul_assoc A X' s, mul-smul X' a _, mul-adjugate X', ← mul_assoc Y' _ A,
+                  (rw (← Rot.mul_assoc Y' A s, ← SemiconjBy.eq (SemiconjBy.pow_right h (suc n)),
+                    Rot.mul_assoc A X' s, mul-smul X' a _, mul-adjugate X', ← mul_assoc Y' _ A,
                     mul-smul Y' b _, mul-adjugate Y', smul-smul a _ I, smul-smul b _ I,
-                    Root.IsUnit.val-inv-mul hx', Root.IsUnit.val-inv-mul hy', one-smul R I,
+                    Rot.IsUnit.val-inv-mul hx', Rot.IsUnit.val-inv-mul hy', one-smul R I,
                     mul-one A, one-mul A))))
 
   pub mod Commute where
     mod _ {ℓ κ} {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
       pub zpow_right :
-          {A B : Matrix n' n' R} (h : Root.Commute A B) (m : ℤ) → Root.Commute A (B ^ m)
+          {A B : Matrix n' n' R} (h : Rot.Commute A B) (m : ℤ) → Rot.Commute A (B ^ m)
       unfolding Commuteᵖ
       zpow_right {A} {B} h m =
           or_elim (nonsing_inv_cancel_or-zero B)
@@ -408,21 +408,21 @@ pub mod Matrix where
                       zero-pow λ e. one-ne-zero (Nat.add-eq-zero_iff.0 e).1)
                     (mathlib.Algebra.GroupWithZero.Commute.Commute.zero_right A)
 
-      pub zpow_left : {A B : Matrix n' n' R} (h : Root.Commute A B) (m : ℤ) → Root.Commute (A ^ m) B
-      zpow_left h m = search (zpow_right, Root.Commute.symm)
+      pub zpow_left : {A B : Matrix n' n' R} (h : Rot.Commute A B) (m : ℤ) → Rot.Commute (A ^ m) B
+      zpow_left h m = search (zpow_right, Rot.Commute.symm)
 
       pub zpow-zpow :
-          {A B : Matrix n' n' R} (h : Root.Commute A B) (m n : ℤ) → Root.Commute (A ^ m) (B ^ n)
+          {A B : Matrix n' n' R} (h : Rot.Commute A B) (m n : ℤ) → Rot.Commute (A ^ m) (B ^ n)
       zpow-zpow h m n = search (zpow_right, zpow_left)
 
-      pub zpow_self : (A : Matrix n' n' R) (n : ℤ) → Root.Commute (A ^ n) A
-      zpow_self A n = search (zpow_left, Root.Commute.refl)
+      pub zpow_self : (A : Matrix n' n' R) (n : ℤ) → Rot.Commute (A ^ n) A
+      zpow_self A n = search (zpow_left, Rot.Commute.refl)
 
-      pub self_zpow : (A : Matrix n' n' R) (n : ℤ) → Root.Commute A (A ^ n)
-      self_zpow A n = search (zpow_right, Root.Commute.refl)
+      pub self_zpow : (A : Matrix n' n' R) (n : ℤ) → Rot.Commute A (A ^ n)
+      self_zpow A n = search (zpow_right, Rot.Commute.refl)
 
-      pub zpow-zpow_self : (A : Matrix n' n' R) (m n : ℤ) → Root.Commute (A ^ m) (A ^ n)
-      zpow-zpow_self A m n = search (zpow-zpow, Root.Commute.refl)
+      pub zpow-zpow_self : (A : Matrix n' n' R) (m n : ℤ) → Rot.Commute (A ^ m) (A ^ n)
+      zpow-zpow_self A m n = search (zpow-zpow, Rot.Commute.refl)
 
   pub zpow-add-one_of_ne-neg-one {ℓ κ} :
       {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
@@ -462,7 +462,7 @@ pub mod Matrix where
   mod _ {ℓ κ} {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
     pub zpow-mul :
-        (A : Matrix n' n' R) (h : Root.IsUnit (det A)) (m n : ℤ) → A ^ (m * n) ≡ (A ^ m) ^ n
+        (A : Matrix n' n' R) (h : Rot.IsUnit (det A)) (m n : ℤ) → A ^ (m * n) ≡ (A ^ m) ^ n
     zpow-mul A h m n =
         Int.cases_on {motive = λ x. A ^ (x * n) ≡ (A ^ x) ^ n} m
           (λ m.
@@ -481,10 +481,10 @@ pub mod Matrix where
               λ n. rw (zpow-neg_succ (A ^ -⟨ m +1⟩) n, zpow-neg_succ A m, Int.neg_succ-mul-neg_succ,
                 ← Int.nat_cast-mul, zpow-nat_cast A, inv-pow' {n' = n'} {R = R},
                 ← pow-mul {M = Matrix n' n' R},
-                nonsing_inv-nonsing_inv {n = n'} {α = R} _ (rw det-pow (Root.IsUnit.pow _ h)))
+                nonsing_inv-nonsing_inv {n = n'} {α = R} _ (rw det-pow (Rot.IsUnit.pow _ h)))
 
     pub zpow-mul' :
-        (A : Matrix n' n' R) (h : Root.IsUnit (det A)) (m n : ℤ) → A ^ (m * n) ≡ (A ^ n) ^ m
+        (A : Matrix n' n' R) (h : Rot.IsUnit (det A)) (m n : ℤ) → A ^ (m * n) ≡ (A ^ n) ^ m
     zpow-mul' A h m n = rw (mul_comm m n) (zpow-mul A h n m)
 
     pub coe-Units-zpow : (u : (Matrix n' n' R) ˣ) (n : ℤ) → (u ^ n).val ≡ u.val ^ n
@@ -494,13 +494,13 @@ pub mod Matrix where
           λ k. rw (zpow-neg_succ, zpow-neg_succ, ← inv-pow' u.val, coe-Units-inv u)
 
     pub zpow-ne-zero_of_IsUnit-det :
-        ⦃nen' : Nonempty n'⦄ ⦃ntR : Nontrivial R⦄ {A : Matrix n' n' R} (ha : Root.IsUnit (det A))
+        ⦃nen' : Nonempty n'⦄ ⦃ntR : Nontrivial R⦄ {A : Matrix n' n' R} (ha : Rot.IsUnit (det A))
         (z : ℤ)
         → A ^ z ≢ 𝟘
     zpow-ne-zero_of_IsUnit-det ha z e =
         not-IsUnit-zero (rw (e, det-zero) at (Up.ZPow.IsUnit.det-zpow ha z))
 
-    pub zpow-sub : {A : Matrix n' n' R} (ha : Root.IsUnit (det A)) (z1 z2 : ℤ)
+    pub zpow-sub : {A : Matrix n' n' R} (ha : Rot.IsUnit (det A)) (z1 z2 : ℤ)
         → A ^ (z1 - z2) ≡ A ^ z1 / A ^ z2
     zpow-sub ha z1 z2 = rw (sub-eq-add-neg {G = ℤ} z1 z2, zpow-add ha, zpow-neg ha,
         div-eq-mul-inv {G = Matrix n' n' R})
@@ -508,21 +508,21 @@ pub mod Matrix where
   pub mod Commute where
     pub mul-zpow {ℓ κ} :
         {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
-        ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {A B : Matrix n' n' R} (h : Root.Commute A B) (i : ℤ)
+        ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {A B : Matrix n' n' R} (h : Rot.Commute A B) (i : ℤ)
         → (A *ₘ B) ^ i ≡ A ^ i *ₘ B ^ i
     mul-zpow {n'} {R} {A} {B} h i =
         Int.cases_on {motive = λ x. (A *ₘ B) ^ x ≡ A ^ x *ₘ B ^ x} i
-          (λ _. simp (zpow-nat_cast {G = Matrix n' n' R}, Root.Commute.mul-pow h))
+          (λ _. simp (zpow-nat_cast {G = Matrix n' n' R}, Rot.Commute.mul-pow h))
           λ n. rw (zpow-neg_succ {G = Matrix n' n' R}, zpow-neg_succ {G = Matrix n' n' R},
             zpow-neg_succ {G = Matrix n' n' R},
             ← mul-inv_rev {n = n'} {α = R} (B ^ suc n) (A ^ suc n),
-            Root.Commute.mul-pow {M = Matrix n' n' R} h (suc n),
-            Root.Commute.eq {M = Matrix n' n' R} (Root.Commute.pow-pow h (suc n) (suc n)))
+            Rot.Commute.mul-pow {M = Matrix n' n' R} h (suc n),
+            Rot.Commute.eq {M = Matrix n' n' R} (Rot.Commute.pow-pow h (suc n) (suc n)))
 
   mod _ {ℓ κ} {n' : Type ℓ} ⦃cn' : Coded n'⦄ ⦃dn' : DecidableEq n'⦄ ⦃ftn' : Fintype n'⦄ {R : Type κ}
       ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
     pub zpow-neg-mul-zpow_self :
-        (n : ℤ) {A : Matrix n' n' R} (h : Root.IsUnit (det A)) → A ^ (- n) *ₘ A ^ n ≡ 𝟙
+        (n : ℤ) {A : Matrix n' n' R} (h : Rot.IsUnit (det A)) → A ^ (- n) *ₘ A ^ n ≡ 𝟙
     zpow-neg-mul-zpow_self n h = rw (zpow-neg h n) (nonsing_inv-mul _ (Up.ZPow.IsUnit.det-zpow h n))
 
     pub one-div-pow : {A : Matrix n' n' R} (n : ℕ) → (𝟙 / A) ^ n ≡ 𝟙 / A ^ n

@@ -16,11 +16,11 @@ from Rattle.x64_backend.specs.Places use Allows, form_at
 from Rattle.x64_refinement.specs.Instructions use Add, Alu, Mem, R8
 from Rattle.x64_refinement.specs.Internal.Forms use form_of
 from RattleLanguage.Options use bind
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleLemmas.Profs.Rules use bounds as rules
 from RattleTables.Requests use offset_request
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -77,9 +77,9 @@ place-open-step-returns-clause-emits known = elim known.match-projection.branch 
   | inr (inr (inr way)) ↦ grind_qf
 ]
 
-pub place-open-walk-loop-projection-preserved : goal.place-open-walk-loop-projection-preserved-goal
-place-open-walk-loop-projection-preserved known =
-    let so_far = known.loop-projection.invariant in
+pub place-open-walk-lop-projection-preserved : goal.place-open-walk-lop-projection-preserved-goal
+place-open-walk-lop-projection-preserved known =
+    let so_far = known.lop-projection.invariant in
     let step = rw known.in_ok-has_field.is at known.step-has_field.ensures in
     record {
       path =
@@ -91,7 +91,7 @@ place-open-walk-loop-projection-preserved known =
           λ plan agrees.
             let first = step.emits.1 plan agrees in
             let rest = later.1 plan (
-              still_agrees plan known.loop-projection.pass known.borrow-step-2.new first.0
+              still_agrees plan known.lop-projection.pass known.borrow-step-2.new first.0
                 agrees) in
             rw (rw known.in-Some.is at known.next.ensures.value.lower, ← step.path)
               (in_turn plan _ known.borrow-step-2.new _ first rest));
@@ -100,6 +100,6 @@ place-open-walk-loop-projection-preserved known =
 pub place-open-walk-returns-clause-emits : goal.place-open-walk-returns-clause-emits-goal
 place-open-walk-returns-clause-emits known =
     simp (known.end-path, known.end-pass)
-      (known.loop-projection.invariant.emits _ (
+      (known.lop-projection.invariant.emits _ (
         rw (rw known.in-None.is at known.next.ensures.value.lower).0
-          (emits_nothing known.loop-projection.pass)))
+          (emits_nothing known.lop-projection.pass)))

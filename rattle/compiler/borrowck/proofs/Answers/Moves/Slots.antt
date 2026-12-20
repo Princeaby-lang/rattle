@@ -11,8 +11,8 @@ from Rattle.borrowck.specs.Lemmas.OnMoves.Slots use
 use Rattle.borrowck.types as borrowck-types
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use common_steps, elements
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use common_steps, elements
 from native.List use get_or, get_or-eq_default, length, set
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
@@ -118,9 +118,9 @@ moves-slots-impl-Layout-track-invariant_of-self known = record {
           (inl known.none-deref_mut.ensures.value.1));
 }
 
-pub moves-slots-impl-Layout-truncate-loop-slot-init :
-    goal.moves-slots-impl-Layout-truncate-loop-slot-init-goal
-moves-slots-impl-Layout-truncate-loop-slot-init known = record {
+pub moves-slots-impl-Layout-truncate-lop-slot-init :
+    goal.moves-slots-impl-Layout-truncate-lop-slot-init-goal
+moves-slots-impl-Layout-truncate-lop-slot-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
@@ -134,27 +134,27 @@ moves-slots-impl-Layout-truncate-loop-slot-init known = record {
 pub moves-slots-impl-Layout-truncate-in_bounds-value-2 :
     goal.moves-slots-impl-Layout-truncate-in_bounds-value-2-goal
 moves-slots-impl-Layout-truncate-in_bounds-value-2 known =
-    let slot-loop = known.loop-slot.invariant in
-    let slot-holds = slot-loop.holds in
+    let slot-lop = known.lop-slot.invariant in
+    let slot-holds = slot-lop.holds in
     let owners = known.fields_of-self.owners in
-    let inside : known.loop-slot.slot < length owners = omega in
-    grind (usual, owner_exists _ _ known.loop-slot.slot slot-holds.laid inside)
+    let inside : known.lop-slot.slot < length owners = omega in
+    grind (usual, owner_exists _ _ known.lop-slot.slot slot-holds.laid inside)
 
-pub moves-slots-impl-Layout-truncate-loop-slot-preserved :
-    goal.moves-slots-impl-Layout-truncate-loop-slot-preserved-goal
-moves-slots-impl-Layout-truncate-loop-slot-preserved known =
-    let slot-loop = known.loop-slot.invariant in
-    let slot-holds = slot-loop.holds in
-    loops.ranged_at (known.loop-slot.slot + 1) grind_qf (record {
+pub moves-slots-impl-Layout-truncate-lop-slot-preserved :
+    goal.moves-slots-impl-Layout-truncate-lop-slot-preserved-goal
+moves-slots-impl-Layout-truncate-lop-slot-preserved known =
+    let slot-lop = known.lop-slot.invariant in
+    let slot-holds = slot-lop.holds in
+    lops.ranged_at (known.lop-slot.slot + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let owners = known.fields_of-self.owners in
-          let slot = known.loop-slot.slot in
+          let slot = known.lop-slot.slot in
           let none = known.none-deref_mut in
           let inside : slot < length owners = omega in
           let owner : known.place.result ≡ get_or owners slot 0 = grind usual in
-          let written : known.borrow-deref_mut.new ≡ set known.loop-slot.self-by_place
+          let written : known.borrow-deref_mut.new ≡ set known.lop-slot.self-by_place
                 (get_or owners slot 0) none.result =
             grind_qf only (owner, known.end-value, known.deref_mut.ensures.before,
               known.deref_mut.ensures.after) in
@@ -173,12 +173,12 @@ moves-slots-impl-Layout-truncate-loop-slot-preserved known =
 pub moves-slots-impl-Layout-truncate-invariant_of-self :
     goal.moves-slots-impl-Layout-truncate-invariant_of-self-goal
 moves-slots-impl-Layout-truncate-invariant_of-self known =
-    let slot-loop = known.loop-slot.invariant in
-    let slot-holds = slot-loop.holds in
-    let slot-stays = slot-loop.stays in
+    let slot-lop = known.lop-slot.invariant in
+    let slot-holds = slot-lop.holds in
+    let slot-stays = slot-lop.stays in
     let count = length known.fields_of-self.owners in
     let within = (rw known.fields_of-self.is at known.requires).0 in
-    let done : known.loop-slot.slot ≡ count = omega (within, slot-stays) in
+    let done : known.lop-slot.slot ≡ count = omega (within, slot-stays) in
     record {
       invariant =
           rw known.truncate.ensures.keeps
@@ -187,8 +187,8 @@ moves-slots-impl-Layout-truncate-invariant_of-self known =
 
 pub moves-slots-impl-Layout-truncate-returns : goal.moves-slots-impl-Layout-truncate-returns-goal
 moves-slots-impl-Layout-truncate-returns known =
-    let slot-loop = known.loop-slot.invariant in
-    let slot-holds = slot-loop.holds in
+    let slot-lop = known.lop-slot.invariant in
+    let slot-holds = slot-lop.holds in
     let within = (rw known.fields_of-self.is at known.requires).0 in
     rw (known.end-self, known.fields_of-self.is, known.truncate.ensures.keeps)
       (record {

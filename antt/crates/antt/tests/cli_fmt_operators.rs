@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt fmt` breaks a long line at its loosest operator, and reads the fixities off the modules that the file's `use` lines name.
+//! `antt fmt` breaks a long line at its losest operator, and reads the fixities off the modules that the file's `use` lines name.
 
 mod common;
 
@@ -177,10 +177,10 @@ fn fixities_are_read_off_the_modules_that_the_header_names() {
         ("src/New.antt", both, "*", "+", "+"),
         ("beside/Part.antt", both, "*", "+", "+"),
     ] {
-        let lib = std::fs::read(dir.join("src/Lib.antt")).expect("the root");
+        let lib = std::fs::read(dir.join("src/Lib.antt")).expect("the rot");
         let found = leading(&dir, file, header, first, second);
         assert_eq!(found.as_deref(), Ok(lead), "{file}: {header}");
-        std::fs::write(dir.join("src/Lib.antt"), lib).expect("the root");
+        std::fs::write(dir.join("src/Lib.antt"), lib).expect("the rot");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -427,8 +427,8 @@ fn an_operator_behind_its_module_is_known_by_its_first_part() {
 
 /// Below the section the name is the library's again.
 #[test]
-fn a_name_that_a_section_brings_may_be_a_librarys_too() {
-    let root = "pub mod A\npub mod M\n\ninfixr 2 neg◌\npub neg◌ : A\n";
+fn a_name_that_a_section_brings_may_be_a_librarys_to() {
+    let rot = "pub mod A\npub mod M\n\ninfixr 2 neg◌\npub neg◌ : A\n";
     let list = "data L : Type 0 where\n  infixr 5 ◌∷◌\n  [] : L\n  ◌∷◌ : A\n\n";
     for (name, laid) in [("l", "l.neg [] ∷ []"), ("q", "[ q.neg [] ]")] {
         let text = format!(
@@ -436,7 +436,7 @@ fn a_name_that_a_section_brings_may_be_a_librarys_too() {
         );
         let files = [
             ("antt-project.json", r#"{"name": "l"}"#),
-            ("src/Lib.antt", root),
+            ("src/Lib.antt", rot),
             ("src/A.antt", "mod A (u : A) where\n\npub v : A\n"),
             ("src/M.antt", &text),
         ];
@@ -551,7 +551,7 @@ fn the_editor_formats_a_text_by_its_own_lines_and_not_by_those_on_disk() {
 }
 
 #[test]
-fn a_child_of_a_native_extensions_module_declares_operators_too() {
+fn a_child_of_a_native_extensions_module_declares_operators_to() {
     #[derive(Debug)]
     struct Ships;
     impl NativeExtension for Ships {
@@ -586,7 +586,7 @@ fn a_child_of_a_native_extensions_module_declares_operators_too() {
 }
 
 #[test]
-fn a_hosts_use_trees_bring_operators_too() {
+fn a_hosts_use_trees_bring_operators_to() {
     let dir = project(
         "leaves",
         &[
@@ -599,10 +599,10 @@ fn a_hosts_use_trees_bring_operators_too() {
     let src = "ghost use l.Ops.{◌+◌ as ◌⊕◌, R.◌∗◌, L};";
     let at = antt_elab::span::Span::new(10, src.len() - 1);
     let leaves = antt_elab::plugin::use_tree_at(src, at, stack).expect("a tree");
-    let (root, mut resolve) =
+    let (rot, mut resolve) =
         antt_elab::session::resolver_for(&dir.join("src/Lib.antt"), stack).expect("a module");
     let brought = antt_elab::session::operators::brought_by_leaves(
-        &root,
+        &rot,
         &leaves,
         &mut *resolve,
         Default::default(),
@@ -683,10 +683,10 @@ fn a_chain_is_a_list_only_if_its_operator_is_sure_to_associate_to_the_right() {
     let renamed = ["infixr 5 ◌∷◌ ◌++◌\n", "infixr 5 ◌∷◌\ninfixl 5 ◌++◌\n"];
     let section = "mod _ (◌∷◌ : A) where\n  infixr 5 ◌∷◌\n  y : A\n";
     let layout = |header: &str, mid: &str, lines: &str| {
-        let root = format!("mod Mid\npub mod Tree\n{header}x = [] ∷ [] ∷ []\n");
+        let rot = format!("mod Mid\npub mod Tree\n{header}x = [] ∷ [] ∷ []\n");
         let files = [
             ("antt-project.json", r#"{"name": "l"}"#),
-            ("src/Lib.antt", &root),
+            ("src/Lib.antt", &rot),
             ("src/Mid.antt", mid),
             ("src/Mid/Hidden.antt", &format!("{}{DATA}", plain[0])),
             ("src/Mid/Kid.antt", passes),

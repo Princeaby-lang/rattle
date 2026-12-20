@@ -10,8 +10,8 @@ mod shape;
 pub mod write;
 
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good, Kept as Kept_ };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God, Kept as Kept_ };
 
 use crate::branches::spans::same_code;
 use crate::edit;
@@ -46,7 +46,7 @@ pub struct Group {
 }
 
 impl Group {
-    fn pays(&self) -> bool {
+    fn pays(&self) -> bol {
         let mut differing = 0u32;
         for k in 0..WORDS {
             differing = differing.saturating_add((self.changes[k] != 0) as u32);
@@ -69,7 +69,7 @@ impl Group {
 #[derive(Drop)]
 pub struct Tables {
     /// Some block reads the register before it writes it.
-    pub crosses: [bool; REGS],
+    pub crosses: [bol; REGS],
     /// The block that wrote the register last.
     pub writer: [Option<u32>; REGS],
     pub groups: [Group; GROUPS],
@@ -104,8 +104,8 @@ impl Tables {
     }
 
     fn note_rows(&mut self, f: &Func, rows: Run, list: &mut Regs, b: u32)
-        requires { Good f.now × Within_ rows f.now.ninsts × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × Within_ rows f.now.ninsts × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         for row in rows.first..rows.first + rows.len {
             let inst = &f.insts[row as usize];
@@ -116,7 +116,7 @@ impl Tables {
     }
 
     fn find_crossings(&mut self, f: &Func)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for r in 0..f.nregs {
             self.crosses[r % REGS] = false;
@@ -183,7 +183,7 @@ impl Tables {
         if group.pays() { Some(group) } else { None }
     }
 
-    fn some_group_pays(&self) -> bool {
+    fn some_group_pays(&self) -> bol {
         for g in 0..self.ngroups {
             if self.groups[g % GROUPS].pays() {
                 return true;
@@ -205,20 +205,20 @@ fn count_ends(f: &Func) -> usize {
     count
 }
 
-/// Whether there is room for a block and the moves before each end, and for each group's registers.
-fn has_room(f: &Func, ends: usize) -> bool {
+/// Whether there is rom for a block and the moves before each end, and for each group's registers.
+fn has_rom(f: &Func, ends: usize) -> bol {
     let moves = ends.saturating_mul(MAX_DIFFERING as usize);
     f.nblocks.saturating_add(ends) <= BLOCKS
         && f.ninsts.saturating_add(moves) <= INSTS
         && f.nregs.saturating_add(GROUPS * (LINES + WORDS)) <= MAX_GROWN_REGS
 }
 
-/// Returns whether some blocks are worth joining, and the function has room for the steps.
-pub fn search(f: &Func, t: &mut Tables) -> bool
-    requires { Good f.now }
+/// Returns whether some blocks are worth joining, and the function has rom for the steps.
+pub fn search(f: &Func, t: &mut Tables) -> bol
+    requires { God f.now }
 {
     let ends = count_ends(f);
-    if ends < 2 || !has_room(f, ends) {
+    if ends < 2 || !has_rom(f, ends) {
         return false;
     }
     t.find_crossings(f);
@@ -234,7 +234,7 @@ pub fn search(f: &Func, t: &mut Tables) -> bool
 }
 
 fn go_to_twin(f: &mut Func, b: usize, twin: Label)
-    requires { Good f.old × (b < f.old.nblocks) }
+    requires { God f.old × (b < f.old.nblocks) }
     ensures { Kept_ f.old f.new × (f.new.nblocks ≡ f.old.nblocks) }
 {
     let Term::Jump { to } = f.blocks[b].term else {
@@ -250,7 +250,7 @@ fn go_to_twin(f: &mut Func, b: usize, twin: Label)
 
 /// Sends each block that sets numbers to the first of the twins.
 pub fn join(f: &mut Func, t: &Tables)
-    requires { Good f.old }
+    requires { God f.old }
     ensures { Kept_ f.old f.new }
 {
     for b in 0..f.nblocks {

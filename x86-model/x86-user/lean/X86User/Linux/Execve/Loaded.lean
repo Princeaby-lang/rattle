@@ -30,21 +30,21 @@ structure Launch where
   /-- The interpreter that Linux loads. Not used if the program names none. -/
   interpreter : File
   /-- No ASLR and not the legacy layout, so that `ProcessImage.Fixed` holds. False says nothing. -/
-  fixedLayout : Bool
+  fixedLayout : Bol
   /-- The descriptors that are open. -/
   descriptors : List Nat
   /-- New ones are the lowest, free numbers are known, and `openFiles` are followed. False says
   nothing. -/
-  lowestFds : Bool
+  lowestFds : Bol
   /-- The soft limit on new ones (`RLIMIT_NOFILE`), if it is to be followed. -/
   fdLimit : Option U64
   /-- Errors that a call with a row may get, as from a filter or a kernel built without it. -/
   refusals : List Errno
   /-- Users and groups are followed (`Linux/Attr`). False says nothing. -/
-  keepsIds : Bool
+  keepsIds : Bol
 
 /-- No optional promise about replies is asked, and EPERM may refuse a call. -/
-def Launch.loose (l : Launch) : Bool :=
+def Launch.lose (l : Launch) : Bol :=
   !l.lowestFds && l.fdLimit.isNone && l.refusals.contains EPERM && !l.keepsIds
 
 /-- The bytes of the arguments, the environment and the path. -/
@@ -58,16 +58,16 @@ def Launch.aboveRsp (l : Launch) : Nat :=
 
 /-- The stack that `AT_MINSIGSTKSZ` asks for holds a signal frame with this XSAVE area. The rest of
 the frame has 440 bytes, and alignment takes up to 78. -/
-def Launch.minSigstackFits (l : Launch) (xsaveSize : Nat) : Bool :=
+def Launch.minSigstackFits (l : Launch) (xsaveSize : Nat) : Bol :=
   l.auxv.all fun y => y.1 != AT_MINSIGSTKSZ || xsaveSize + 518 ≤ᵇ y.2.toNat
 
 /-- The entries as the process finds them. Bit 1 of `AT_HWCAP2` says whether FSGSBASE is on. -/
-def Launch.auxvOn (l : Launch) (fsgsbase : Bool) : Auxv :=
+def Launch.auxvOn (l : Launch) (fsgsbase : Bol) : Auxv :=
   l.auxv.map fun y => (y.1, if y.1 == AT_HWCAP2 then y.2.setBit 1 fsgsbase else y.2)
 
-/-- The pages to which the stack can grow, counted from its top, while nothing takes the room. -/
+/-- The pages to which the stack can grow, counted from its top, while nothing takes the rom. -/
 def Launch.stackPages (l : Launch) (c : Settings) : Nat :=
-  min l.stackLimit.toNat c.stackRoom / pageBytes
+  min l.stackLimit.toNat c.stackRom / pageBytes
 
 /-- The pages of stack that `execve` is sure to map. -/
 def Launch.mappedPages (l : Launch) : Nat :=
@@ -80,31 +80,31 @@ def Launch.stackBytes (l : Launch) : Nat := l.mappedPages * pageBytes - l.aboveR
 /-- The bytes below the first stack pointer to which the stack can grow. -/
 def Launch.stackDepth (l : Launch) (c : Settings) : Nat := l.stackPages c * pageBytes - l.aboveRsp
 
-/-- The room for strings and pointers (`bprm_stack_limits`). In secure mode the limit may have been
+/-- The rom for strings and pointers (`bprm_stack_limits`). In secure mode the limit may have been
 capped since. -/
-def Launch.argRoom (l : Launch) : Nat :=
+def Launch.argRom (l : Launch) : Nat :=
   let most := STK_LIM.toNat / 4 * 3
   if l.auxv.contains (AT_SECURE, 1#64) && l.stackLimit == STK_LIM then most
   else max (min most (l.stackLimit.toNat / 4)) ARG_MAX
 
 /-- Linux counts pointers before it adds up to `addedArgs` arguments. -/
-def Launch.argsFit (l : Launch) : Bool :=
-  l.strings + 8 * ((l.args ++ l.env).length - addedArgs) ≤ᵇ l.argRoom
+def Launch.argsFit (l : Launch) : Bol :=
+  l.strings + 8 * ((l.args ++ l.env).length - addedArgs) ≤ᵇ l.argRom
     && l.auxv.length <ᵇ auxvEntries
 
-/-- The launches that the model covers: the limit leaves room below the first stack pointer. Linux
+/-- The launches that the model covers: the limit leaves rom below the first stack pointer. Linux
 meets the other conditions. -/
-def Launch.valid (l : Launch) : Bool :=
+def Launch.valid (l : Launch) : Bol :=
   l.aboveRsp <ᵇ l.stackLimit.toNat / pageBytes * pageBytes
     && l.argsFit && l.minSigstackFits 512 && !l.path.contains 0#8
     && !l.args.isEmpty && !(l.args ++ l.env).any (·.contains 0#8)
     && l.auxv.all (!loaderAuxKeys.contains ·.1)
 
-/-- The page of `mmap_base` before ASLR lowers it. Linux keeps room for the limit, the gap and
+/-- The page of `mmap_base` before ASLR lowers it. Linux keeps rom for the limit, the gap and
 `shift`, from 128 MiB to five sixths of the space. -/
 def Launch.baseBelow (l : Launch) (c : Settings) (shift : Nat) : Nat :=
-  let room := l.stackLimit.toNat + c.guard * pageBytes + shift
-  pagesFor (taskSize - min (max room minStackRoom) (taskSize / 6 * 5))
+  let rom := l.stackLimit.toNat + c.guard * pageBytes + shift
+  pagesFor (taskSize - min (max rom minStackRom) (taskSize / 6 * 5))
 
 abbrev Launch.fixedBase (l : Launch) (c : Settings) : Nat := l.baseBelow c 0
 
@@ -121,11 +121,11 @@ def Launch.task (l : Launch) (c : Settings) (id : U64) (flags : Bits 32) : Kerne
     attrs := if l.keepsIds then .atStart c l.auxv else [] }
 
 /-- The file parses, as does its interpreter if it names one, they fit, and the launch is valid. -/
-def loadable (f : File) (launch : Launch) : Bool :=
+def loadable (f : File) (launch : Launch) : Bol :=
   (Elf.parse f).any (fun e => e.interpreter.isNone
       || (Elf.parseInterpreter launch.interpreter).any fun i =>
         if i.kind == .exec then e.sparedBy f i launch.interpreter
-        else e.fitsWith i.needs && e.leavesRoom i)
+        else e.fitsWith i.needs && e.leavesRom i)
     && launch.valid
 
 /-- The interpreter that is loaded for `e`. -/
@@ -154,7 +154,7 @@ def minBrk (program : Image) : Nat :=
 /-- The pages from the first segment to the last. -/
 def imageSpan (i : Image) : PageRange := .between i.start i.stop
 
-/-- The pages that Linux may leave unused when it finds room for a file. It counts empty segments,
+/-- The pages that Linux may leave unused when it finds rom for a file. It counts empty segments,
 and may align a large file. -/
 def spareFor (i : Image) : Nat :=
   i.elf.totalSize / pageBytes - (imageSpan i).count
@@ -162,11 +162,11 @@ def spareFor (i : Image) : Nat :=
 
 /-- `count` pages in a row from `low` up to `high` are outside `taken`. It is enough to try the
 places that end at `high` or where a range starts. -/
-def roomAmong (taken : List PageRange) (low high count : Nat) : Bool :=
+def romAmong (taken : List PageRange) (low high count : Nat) : Bol :=
   (high :: taken.map (·.first)).any fun stop =>
     low + count ≤ᵇ stop && stop ≤ᵇ high && taken.all (·.disjoint ⟨stop - count, count⟩)
 
-/-- What Linux chooses when it loads a program. -/
+/-- What Linux choses when it loads a program. -/
 structure ProcessImage where
   program : Image
   interpreter : Option Image
@@ -181,7 +181,7 @@ structure ProcessImage where
   /-- The lowest page of the stack. -/
   stackLow : Nat
   brk : Nat
-  /-- The pages from which Linux searches for room, first down and then up. The first is zero if it
+  /-- The pages from which Linux searches for rom, first down and then up. The first is zero if it
   only searches up. -/
   (mmapBase legacyBase : Nat)
   vdso : PageRange
@@ -192,11 +192,11 @@ structure ProcessImage where
   xsaveSize : Nat
 
 namespace ProcessImage
-variable (x : ProcessImage) (boot : Boot) (f : File) (launch : Launch)
+variable (x : ProcessImage) (bot : Bot) (f : File) (launch : Launch)
 
 /-! ## The process that starts -/
 
-def imagePages : Table Nat Bool := .ofFn fun page =>
+def imagePages : Table Nat Bol := .ofFn fun page =>
   x.program.contains (page * pageBytes) || x.interpreter.any (·.contains (page * pageBytes))
 
 /-- The pages of segments that show nothing of the file. -/
@@ -224,14 +224,14 @@ def state : State where
           mmapBase := x.mmapBase, legacyBase := x.legacyBase, limit := launch.stackLimit }
       savedAuxv := x.auxv, futexQueue := [], piLocks := [], barriers := []
       waitingOnMany := [], touched := .const false, mapped := 0, resident := 0
-      allocHistory := [], boot := boot }
+      allocHistory := [], bot := bot }
   signals :=
     { actions := launch.actions, pending := [], timers := .const .once, spuriouslyWoken := []
       picked := none, wokenFor := [], halting := [], stopped := false
       unkillable := x.pid == 1#64, xsaveSize := x.xsaveSize, savedXsave := [] }
   group :=
-    { pid := x.pid, isRoot := true, threads := [0]
-      tasks := [launch.task boot.settings x.pid x.altStackFlags]
+    { pid := x.pid, isRot := true, threads := [0]
+      tasks := [launch.task bot.settings x.pid x.altStackFlags]
       unborn := [], lastMasks := [], lastStacks := [], groupExit := none
       addingFilter := [], tileGrant := none, inVfork := false, madeBy := 0#64, unshared := 0#64
       firstThread := 0, parent := none, ending := [], wakeFirst := [], endsLate := false
@@ -243,12 +243,12 @@ def state : State where
   vdsoMap := { vdso := x.vdso, vdsoEntries := x.vdsoEntries, interruptedVdso := [], seeds := [] }
   sharers := []
   otherSpaces := []
-  rootStatus := none
+  rotStatus := none
   family := .empty
 
 def machine : UserMachine interface State where
   threads := [.ready x.regs]
-  kernel := x.state boot launch
+  kernel := x.state bot launch
   mem := .initial x.contents
   status := none
 
@@ -256,9 +256,9 @@ def machine : UserMachine interface State where
 
 def rsp : Nat := (x.regs.gpr.get .rsp).toNat
 
-def byteAt (la : Nat) : Option Byte := (x.pages.space.lookup .read la).map x.contents.get
+def byteAt (la : Nat) : Option Byte := (x.pages.space.lokup .read la).map x.contents.get
 
-def MappedAs (la : Nat) (writable executable : Bool) : Prop :=
+def MappedAs (la : Nat) (writable executable : Bol) : Prop :=
   ∃ frame, x.pages.get (la / pageBytes) =
     some { frame, readable := true, writable, executable, state := .normal }
 
@@ -266,18 +266,18 @@ abbrev NoRights (page : Nat) : Prop :=
   ∃ frame, x.pages.get page =
     some { frame, readable := false, writable := false, executable := false, state := .normal }
 
-/-- The stack can reach its limit above `mmap_base`, unless the room for it is capped. -/
+/-- The stack can reach its limit above `mmap_base`, unless the rom for it is capped. -/
 def highestBase : Nat :=
-  max (x.stackTop / pageBytes - launch.stackLimit.toNat / pageBytes - boot.guard)
+  max (x.stackTop / pageBytes - launch.stackLimit.toNat / pageBytes - bot.guard)
     (pagesFor (taskSize - taskSize / 6 * 5))
 
-/-- Linux takes the highest room below `mmapBase`, or else the lowest from `legacyBase` up. It may
-look for `spare` pages more than it uses. -/
-def foundAt (taken : List Image) (p : PageRange) (spare : Nat) : Bool :=
-  let room := fun low high => roomAmong (taken.map imageSpan) low high (p.count + spare)
-  (p.stop ≤ᵇ x.mmapBase && !room (p.first + 1) x.mmapBase)
-    || (x.legacyBase ≤ᵇ p.first + spare && !room boot.lowestPage x.mmapBase
-      && !room x.legacyBase (p.stop - 1))
+/-- Linux takes the highest rom below `mmapBase`, or else the lowest from `legacyBase` up. It may
+lok for `spare` pages more than it uses. -/
+def foundAt (taken : List Image) (p : PageRange) (spare : Nat) : Bol :=
+  let rom := fun low high => romAmong (taken.map imageSpan) low high (p.count + spare)
+  (p.stop ≤ᵇ x.mmapBase && !rom (p.first + 1) x.mmapBase)
+    || (x.legacyBase ≤ᵇ p.first + spare && !rom bot.lowestPage x.mmapBase
+      && !rom x.legacyBase (p.stop - 1))
 
 /-- The segments are in place, below the stack. -/
 def SegmentsMapped (i : Image) : Prop :=
@@ -289,15 +289,15 @@ def SegmentsMapped (i : Image) : Prop :=
 
 /-- Under a fixed program, Linux takes the start of a movable interpreter as a hint, and raises a
 low one. -/
-def atHint (i : Image) : Bool :=
+def atHint (i : Image) : Bol :=
   x.program.elf.kind == .exec && i.elf.start != 0
-    && (i.base == 0 || i.start ≤ᵇ boot.lowestPage * pageBytes)
+    && (i.base == 0 || i.start ≤ᵇ bot.lowestPage * pageBytes)
 
 structure InterpreterAt (i : Image) : Prop where
   placed : i.base % pageBytes = 0 ∧ (i.elf.kind = .exec → i.base = 0)
   /-- At its hint or placed like the vDSO, even between segments of the program. -/
   found : i.elf.kind = .dyn →
-    x.atHint boot i ∨ x.foundAt boot [x.program] (imageSpan i) (spareFor i)
+    x.atHint bot i ∨ x.foundAt bot [x.program] (imageSpan i) (spareFor i)
   segments : x.SegmentsMapped i
   apart : ∀ a, i.start ≤ a → a < i.stop → x.program.contains a = false
   /-- A movable program is then moved up from `ELF_ET_DYN_BASE` at random, and down to its
@@ -314,14 +314,14 @@ structure VdsoAt (v : Vdso) (page : Nat) : Prop where
     x.byteAt (page * pageBytes + i) = some (v.image.byte i)
   pages : x.vdso.first ≤ page ∧ x.vdso.stop = page + pagesFor v.image.size
   /-- The data comes first, and all is apart from the stack. -/
-  placed : page ≤ x.vdso.first + boot.vvar ∧ (x.vdso.stop ≤ x.stackLow ∨
+  placed : page ≤ x.vdso.first + bot.vvar ∧ (x.vdso.stop ≤ x.stackLow ∨
     v.aboveStack ∧ x.stackTop ≤ x.vdso.first * pageBytes)
   data : ∀ p, x.vdso.first ≤ p → p < page → x.NoRights p
   entries : x.vdsoEntries = v.entriesAt (page * pageBytes)
 
 def HasVdso : Option Vdso → Prop
   | none => (∀ y, y ∈ x.auxv → y.1 ≠ AT_SYSINFO_EHDR) ∧ x.vdso = nowhere ∧ x.vdsoEntries = []
-  | some v => ∃ page, x.VdsoAt boot v page
+  | some v => ∃ page, x.VdsoAt bot v page
 
 /-- The places without ASLR. -/
 structure Fixed : Prop where
@@ -332,23 +332,23 @@ structure Fixed : Prop where
   program : x.program.elf.kind = .dyn → x.interpreter.isSome →
     x.program.place = ELF_ET_DYN_BASE / x.program.elf.maxAlignment * x.program.elf.maxAlignment
   heap : x.brk = minBrk x.program
-  bases : x.mmapBase = launch.fixedBase boot.settings ∧
+  bases : x.mmapBase = launch.fixedBase bot.settings ∧
     x.legacyBase = TASK_UNMAPPED_BASE / pageBytes
 
 /-- What is not bounded here may be anything. -/
 structure Valid : Prop where
   loads : loadable f launch
-  settings : boot.settings.valid
+  settings : bot.settings.valid
   parsed : x.program.file = f ∧ Elf.parse f = some x.program.elf
   interpreter : launch.InterpreterFor x.program.elf x.interpreter
   placed : x.program.base % pageBytes = 0 ∧ (x.program.elf.kind = .exec → x.program.base = 0)
-  /-- Linux finds room for a movable file with no interpreter, then lowers it to its alignment. -/
+  /-- Linux finds rom for a movable file with no interpreter, then lowers it to its alignment. -/
   found : x.program.elf.kind = .dyn → x.interpreter = none →
-    x.foundAt boot [] (imageSpan x.program)
+    x.foundAt bot [] (imageSpan x.program)
       (spareFor x.program + (x.program.elf.maxAlignment + x.program.elf.skew f) / pageBytes - 1)
   aligned : x.program.elf.kind = .dyn → x.program.place % x.program.elf.maxAlignment = 0
   segments : x.SegmentsMapped x.program
-  linked : ∀ i, x.interpreter = some i → x.InterpreterAt boot i
+  linked : ∀ i, x.interpreter = some i → x.InterpreterAt bot i
   stack : ∀ a, x.stackLow * pageBytes ≤ a → a < x.stackTop →
     x.MappedAs a (writable := true) x.program.elf.executableStack
   only : ∀ p, (x.pages.get p).isSome → x.imagePages.get p ∨ x.vdso.contains p ∨
@@ -361,20 +361,20 @@ structure Valid : Prop where
   /-- `execve` may have mapped more, as for the vectors. -/
   stackSize : x.stackTop % pageBytes = 0 ∧ x.stackLow ≤ x.rsp / pageBytes ∧
     x.stackLow + launch.mappedPages ≤ x.stackTop / pageBytes ∧
-    x.stackTop / pageBytes ≤ x.stackLow + launch.stackPages boot.settings ∧
+    x.stackTop / pageBytes ≤ x.stackLow + launch.stackPages bot.settings ∧
     (x.stackLow = x.rsp / pageBytes ∨
-      x.stackTop / pageBytes ≤ x.stackLow + launch.mappedPages + boot.extraStack)
+      x.stackTop / pageBytes ≤ x.stackLow + launch.mappedPages + bot.extraStack)
   /-- Nothing else is mapped in `stackPages` or the gap below them. -/
-  stackRoom : ∀ p, (x.pages.get p).isSome → p < x.stackLow →
-    p + boot.guard + launch.stackPages boot.settings < x.stackTop / pageBytes
+  stackRom : ∀ p, (x.pages.get p).isSome → p < x.stackLow →
+    p + bot.guard + launch.stackPages bot.settings < x.stackTop / pageBytes
   argBlock : Stack.Initial (fun a => if a.toNat <ᵇ x.stackTop then x.byteAt a.toNat else none)
     (x.regs.gpr.get .rsp) launch.path launch.args launch.env x.auxv
   describes : x.auxv.Describes x.program x.interpreter
-  givenAuxv : x.auxv.filter (!loaderAuxKeys.contains ·.1) = launch.auxvOn boot.fsgsbase
-  vdso : x.HasVdso boot boot.vdsoFile
+  givenAuxv : x.auxv.filter (!loaderAuxKeys.contains ·.1) = launch.auxvOn bot.fsgsbase
+  vdso : x.HasVdso bot bot.vdsoFile
   vdsoApart : ∀ p, x.vdso.contains p → x.imagePages.get p = false
   vdsoFound : ∀ p, x.vdso.contains p → p < x.stackLow →
-    x.foundAt boot (x.program :: x.interpreter.toList) x.vdso 0
+    x.foundAt bot (x.program :: x.interpreter.toList) x.vdso 0
   regs : EntryRegs (x.interpreter.getD x.program).entry x.regs
   pid : isTaskId x.pid
   /-- A new program has no tile data. A marker of four bytes may follow the area. -/
@@ -383,12 +383,12 @@ structure Valid : Prop where
   heap : x.brk % pageBytes = 0 ∧ minBrk x.program ≤ x.brk ∧
     x.brk ≤ minBrk x.program + brkShift
   /-- ASLR moves both bases by the same distance. -/
-  mmapBase : x.mmapBase = 0 ∨ x.mmapBase ≤ x.highestBase boot launch ∧
-    (x.mmapBase = launch.fixedBase boot.settings ∨ x.mmapBase + x.legacyBase =
-      launch.baseBelow boot.settings stackShift + TASK_UNMAPPED_BASE / pageBytes)
+  mmapBase : x.mmapBase = 0 ∨ x.mmapBase ≤ x.highestBase bot launch ∧
+    (x.mmapBase = launch.fixedBase bot.settings ∨ x.mmapBase + x.legacyBase =
+      launch.baseBelow bot.settings stackShift + TASK_UNMAPPED_BASE / pageBytes)
   legacyBase : TASK_UNMAPPED_BASE ≤ x.legacyBase * pageBytes ∧
     x.legacyBase * pageBytes < TASK_UNMAPPED_BASE + maxShift
-  fixed : launch.fixedLayout → x.Fixed boot launch
+  fixed : launch.fixedLayout → x.Fixed bot launch
   /-- The other frames, with those for the stack to gain, are unused and hold zeros. -/
   unused : (∀ p m, x.pages.get p = some m → m.frame < x.frames) ∧
     ∀ a, x.frames * pageBytes ≤ a → x.contents.get a = 0#8
@@ -409,7 +409,7 @@ structure WellFormed : Prop where
     s.mem.contents.get a = 0#8 ∧ ∀ i : Nat, s.mem.avoids (.thread i) [a]
 
 /-- The process is one that `execve` of `f` may produce. -/
-def Loaded (boot : Boot) (f : File) (launch : Launch) : Prop :=
-  ∃ x : ProcessImage, x.Valid boot f launch ∧ s = x.machine boot launch ∧ WellFormed s
+def Loaded (bot : Bot) (f : File) (launch : Launch) : Prop :=
+  ∃ x : ProcessImage, x.Valid bot f launch ∧ s = x.machine bot launch ∧ WellFormed s
 
 end X86.User.Linux

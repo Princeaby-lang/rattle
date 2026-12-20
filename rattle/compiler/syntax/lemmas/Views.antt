@@ -18,22 +18,22 @@ from Rattle.syntax.specs.Internal.Roles use
     part_fits
 from Rattle.syntax.specs.Internal.Subtree use
     IsPacked, Plays, all_trees, can_play, children_of, entries_of, is_packed, leaf_input, leaf_text,
-    node_at, offset_of, root_of, sibling, subtrees, text_of, tree_at, tree_input
+    node_at, offset_of, rot_of, sibling, subtrees, text_of, tree_at, tree_input
 from Rattle.syntax.specs.Internal.Tree use Role, Shape, Tree, form_in, is_of
 from Rattle.syntax.specs.Lemmas.Edges use ends_are_edges, opened_edge
 from Rattle.syntax.specs.Lemmas.Entries use joined-lay
 from Rattle.syntax.specs.Lemmas.Nodes use length-++, length-trees_after
 from Rattle.syntax.specs.Lemmas.Pieces use joined-drop, joined-take
-from Rattle.syntax.specs.Lookahead use same_kind
+from Rattle.syntax.specs.Lokahead use same_kind
 from Rattle.syntax.specs.Views use IsElement
 from Rattle.syntax.types use
     Lifetime, form-Form as Form, token-TokenKind as TokenKind, tree-Node as Node,
     view-Subtree as SubtreeView, view-tree-Tree as TreeView
 from RattleLemmas.Tests use if◌then◌else◌
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, get_or, length, take
 from native.Numerals use add-one
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -95,7 +95,7 @@ tree_at-index it within =
     ∙ leaf_or_parent (node_at it).is_leaf _ _ _
         (part_is_joined it.tree.now (node_at it).start (node_at it).len)
   where
-    leaf_or_parent : (is_leaf : Bool) (text : Text) (input : Input) (children : List Tree)
+    leaf_or_parent : (is_leaf : Bol) (text : Text) (input : Input) (children : List Tree)
         → joined input ≡ text
         → let make = any_tree (node_at it).form (node_at it).token in
           (if is_leaf then make (joined input) input [] else make [] [] children)
@@ -107,10 +107,10 @@ tree_at-index it within =
         λ i. any_tree (node_at it).form (node_at it).token (same i) input []
     leaf_or_parent false text input children same = refl
 
-pub root_is_last :
-    (it : SubtreeView) → it.index + 1 ≡ length it.tree.now.nodes → tree_at it ≡ root_of it.tree.now
+pub rot_is_last :
+    (it : SubtreeView) → it.index + 1 ≡ length it.tree.now.nodes → tree_at it ≡ rot_of it.tree.now
 unfolding last_tree
-root_is_last it is_last =
+rot_is_last it is_last =
     sym (tree_at-index it omega)
     ∙ ap (child (all_trees it))
         (omega (length-trees_after (tree_input it.tree.now) [] it.tree.now.nodes))
@@ -260,12 +260,12 @@ pub its_part : (it : SubtreeView) (index : ℕ) (role : Role)
 unfolding part_fits
 its_part it index role = refl
 
-all_three : (first last : Bool) (low high : ℕ)
+all_three : (first last : Bol) (low high : ℕ)
     → first && leb low high && last ≡ true
     → ((first ≡ true) × (low ≤ high)) × (last ≡ true)
 all_three first last low high all = grind_qf
 
-from_three : (first last : Bool) (low high : ℕ)
+from_three : (first last : Bol) (low high : ℕ)
     → ((first ≡ true) × (low ≤ high)) × (last ≡ true)
     → first && leb low high && last ≡ true
 from_three first last low high all = grind_qf
@@ -298,7 +298,7 @@ pub has_segments : (it : Form) (kind : TokenKind) (text : Text) (all : List Tree
 has_segments Form.Path kind text all sound is_path unqualified = grind_qf
 has_segments _ kind text all sound is_path unqualified = absurd (cc is_path)
 
-second_of : (first later : Bool) → first && later ≡ true → later ≡ true
+second_of : (first later : Bol) → first && later ≡ true → later ≡ true
 second_of first later both = grind_qf
 
 pub other_generic : (it : Form) (kind : TokenKind) (text : Text) (all : List Tree)

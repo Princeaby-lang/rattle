@@ -118,16 +118,16 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use image-univ, image_congr, range-comp
   pub from mathlib.Data.Set.Operations.Set use range
   pub from mathlib.Order.Interval.Set.Basic.Set use
-      left_mem-Icc, left_mem-Ico, mem-Icc_of_Ico, mem-Ico_of_Ioo, mem-Ioc_of_Ioo, right_mem-Icc,
+      left_mem-Icc, left_mem-Ico, mem-Icc_of_Ico, mem-Ico_of_Io, mem-Ioc_of_Io, right_mem-Icc,
       right_mem-Ioc
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Icc, mem-Ici, mem-Iic, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Icc, mem-Ici, mem-Iic, mem-Io
   pub from mathlib.Order.Interval.Set.ProjIcc.Set use
       icc_extend-range, icc_extend-val, icc_extend_of_mem, proj_icc, proj_icc_of_le_left,
       proj_icc_of_right_le
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
   unfoldable pub from mathlib.Logic.Equiv.Set.Set use equiv_of_eq
   unfoldable pub from mathlib.Order.Hom.Set.Set use order_iso_of_eq
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioc, Io
   unfoldable pub from mathlib.Order.Interval.Set.ProjIcc.Set use icc_extend
 
 mod StrictAntiOn where
@@ -153,7 +153,7 @@ mod Subtype where
 pub mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp, inf
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous
 
   pub mod Continuous where
@@ -261,14 +261,14 @@ pub mod Real where
   arcsin_inj hx₁ hx₂ hy₁ hy₂ = InjOn.eq_iff InjOn-arcsin (in_and hx₁ hx₂) (in_and hy₁ hy₂)
 
   pub mod Continuous where
-    pub arcsin : Root.Continuous Real.arcsin
+    pub arcsin : Rot.Continuous Real.arcsin
     unfolding Real.arcsin
     arcsin =
-        Root.Continuous.comp continuous-Subtype-val
-          (Root.Continuous.Icc-extend' (OrderIso.continuous (OrderIso.symm sin_order_iso)))
+        Rot.Continuous.comp continuous-Subtype-val
+          (Rot.Continuous.Icc-extend' (OrderIso.continuous (OrderIso.symm sin_order_iso)))
 
   pub ContinuousAt-arcsin : {x : ℝ} → ContinuousAt arcsin x
-  ContinuousAt-arcsin = search (Real.Continuous.arcsin, Root.Continuous.continuous_at)
+  ContinuousAt-arcsin = search (Real.Continuous.arcsin, Rot.Continuous.continuous_at)
 
   pub arcsin-eq_of_sin-eq :
       {x y : ℝ} (h₁ : sin x ≡ y) (h₂ : x ∈ Set.Icc (- (π / # 2)) (π / # 2)) → arcsin y ≡ x
@@ -389,11 +389,11 @@ pub mod Real where
     lt-arcsin_iff_sin-lt' hx =
         Iff.trans (Iff.symm not-le) (Iff.trans (Iff.not (arcsin-le_iff_le-sin' hx)) not-le)
 
-    pub arcsin-eq_iff_eq-sin : (hy : y ∈ Set.Ioo (- (π / # 2)) (π / # 2)) → arcsin x ≡ y ↔ x ≡ sin y
+    pub arcsin-eq_iff_eq-sin : (hy : y ∈ Set.Io (- (π / # 2)) (π / # 2)) → arcsin x ≡ y ↔ x ≡ sin y
     arcsin-eq_iff_eq-sin hy = Iff.trans le_antisymm_iff (
         Iff.trans
-          (Iff.and (arcsin-le_iff_le-sin' (Set.mem-Ico_of_Ioo hy))
-            (le-arcsin_iff_sin-le' (Set.mem-Ioc_of_Ioo hy)))
+          (Iff.and (arcsin-le_iff_le-sin' (Set.mem-Ico_of_Io hy))
+            (le-arcsin_iff_sin-le' (Set.mem-Ioc_of_Io hy)))
           (Iff.symm le_antisymm_iff))
 
   pub arcsin_nonneg : {x : ℝ} → 𝟘 ≤ arcsin x ↔ 𝟘 ≤ x
@@ -651,11 +651,11 @@ pub mod Real where
         λ a. linarith (over_field ℝ ⨾ a) (reify terms) found tt)
 
   pub mod Continuous where
-    pub arccos : Root.Continuous Real.arccos
+    pub arccos : Rot.Continuous Real.arccos
     unfolding Real.arccos
     arccos =
-        let h = Root.Continuous.sub Root.Continuous.const arcsin in
-        subst Root.Continuous (fun_ext λ x. refl) h
+        let h = Rot.Continuous.sub Rot.Continuous.const arcsin in
+        subst Rot.Continuous (fun_ext λ x. refl) h
 
   pub tan-arccos : (x : ℝ) → tan (arccos x) ≡ √ (𝟙 - x ^ₙ 2) / x
   unfolding arccos
@@ -683,29 +683,29 @@ pub mod Real where
       to_partial_equiv = record {
         to_fun = sin;
         inv_fun = arcsin;
-        source = Set.Ioo (- (π / # 2)) (π / # 2);
-        target = Set.Ioo (- 𝟙) 𝟙;
+        source = Set.Io (- (π / # 2)) (π / # 2);
+        target = Set.Io (- 𝟙) 𝟙;
         map_source'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ x hx.
               let e = arcsin-sin (le_of_lt (hx ⬝₀)) (le_of_lt (hx ⬝₁)) in
               in_and (neg-pi-div-two-lt-arcsin.0 (rw e (hx ⬝₀)))
                 (arcsin-lt-pi-div-two.0 (rw e (hx ⬝₁)));
         map_target'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hy. in_and (neg-pi-div-two-lt-arcsin.1 (hy ⬝₀)) (arcsin-lt-pi-div-two.1 (hy ⬝₁));
         left_inv'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hx. in_eq (arcsin-sin (le_of_lt (hx ⬝₀)) (le_of_lt (hx ⬝₁)));
         right_inv'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hy. in_eq (sin-arcsin (le_of_lt (hy ⬝₀)) (le_of_lt (hy ⬝₁)));
       };
-      continuous_on_to_fun' = Root.Continuous.continuous_on Real.Continuous.sin;
-      continuous_on_inv_fun' = Root.Continuous.continuous_on Real.Continuous.arcsin;
+      continuous_on_to_fun' = Rot.Continuous.continuous_on Real.Continuous.sin;
+      continuous_on_inv_fun' = Rot.Continuous.continuous_on Real.Continuous.arcsin;
     };
-    open_source' = IsOpen.ioo;
-    open_target' = IsOpen.ioo;
+    open_source' = IsOpen.io;
+    open_target' = IsOpen.io;
   }
 
   -- `Real.sin` and `arcsin` as a (partial) equivalence from [-(π / 2), (π / 2)] to
@@ -722,9 +722,9 @@ pub mod Real where
     right_inv'' = λ _ hx. in_eq (sin-arcsin (simp Set.mem-Icc at hx).0 (simp Set.mem-Icc at hx).1);
   }
 
-  pub MapsTo-sin-Ioo : MapsTo sin (Set.Ioo (- (π / # 2)) (π / # 2)) (Set.Ioo (- 𝟙) 𝟙)
+  pub MapsTo-sin-Io : MapsTo sin (Set.Io (- (π / # 2)) (π / # 2)) (Set.Io (- 𝟙) 𝟙)
   unfolding sin_partial_homeomorph
-  MapsTo-sin-Ioo =
+  MapsTo-sin-Io =
       MapsTo.fold
         λ x. PartialEquiv.map-source' sin_partial_homeomorph.to_partial_homeomorph.to_partial_equiv
 
@@ -739,27 +739,27 @@ pub mod Real where
       to_partial_equiv = record {
         to_fun = cos;
         inv_fun = arccos;
-        source = Set.Ioo 𝟘 π;
-        target = Set.Ioo (- 𝟙) 𝟙;
+        source = Set.Io 𝟘 π;
+        target = Set.Io (- 𝟙) 𝟙;
         map_source'' = λ x h.
-            let (a, b) = Set.mem-Ioo.0 h in
+            let (a, b) = Set.mem-Io.0 h in
             let e = arccos-cos (le_of_lt a) (le_of_lt b) in
-            Set.mem-Ioo.1 (arccos-lt-pi.0 (rw e b), arccos-pos.0 (rw e a));
+            Set.mem-Io.1 (arccos-lt-pi.0 (rw e b), arccos-pos.0 (rw e a));
         map_target'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hy. in_and (arccos-pos.1 (hy ⬝₁)) (arccos-lt-pi.1 (hy ⬝₀));
         left_inv'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hx. in_eq (arccos-cos (le_of_lt (hx ⬝₀)) (le_of_lt (hx ⬝₁)));
         right_inv'' =
-            unfold Set Set.Ioo ◌∈ᵖ◌ in
+            unfold Set Set.Io ◌∈ᵖ◌ in
             λ _ hy. in_eq (cos-arccos (le_of_lt (hy ⬝₀)) (le_of_lt (hy ⬝₁)));
       };
-      continuous_on_to_fun' = Root.Continuous.continuous_on Real.Continuous.cos;
-      continuous_on_inv_fun' = Root.Continuous.continuous_on Real.Continuous.arccos;
+      continuous_on_to_fun' = Rot.Continuous.continuous_on Real.Continuous.cos;
+      continuous_on_inv_fun' = Rot.Continuous.continuous_on Real.Continuous.arccos;
     };
-    open_source' = IsOpen.ioo;
-    open_target' = IsOpen.ioo;
+    open_source' = IsOpen.io;
+    open_target' = IsOpen.io;
   }
 
   -- `Real.cos` and `arccos` as a (partial) equivalence from [0, π] to [-1, 1]
@@ -792,9 +792,9 @@ pub mod Real where
   unfolding cos_partial_equiv Set.Icc
   cos_partial_equiv-target = refl
 
-  pub MapsTo-cos-Ioo : MapsTo cos (Set.Ioo 𝟘 π) (Set.Ioo (- 𝟙) 𝟙)
+  pub MapsTo-cos-Io : MapsTo cos (Set.Io 𝟘 π) (Set.Io (- 𝟙) 𝟙)
   unfolding cos_partial_homeomorph
-  MapsTo-cos-Ioo =
+  MapsTo-cos-Io =
       MapsTo.fold
         λ x. PartialEquiv.map-source' cos_partial_homeomorph.to_partial_homeomorph.to_partial_equiv
 

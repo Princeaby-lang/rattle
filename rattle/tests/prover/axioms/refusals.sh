@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# A proof uses only the axioms that its step names, every step above has to name them, and the verdict lists them.
+# A prof uses only the axioms that its step names, every step above has to name them, and the verdict lists them.
 source "$(dirname "$0")/../steps.sh"
 logic=(--logic-hashes "$work/hashes" "${libraries[@]}")
 
@@ -33,20 +33,20 @@ refused() {
   fi
 }
 
-# Gives the library's lemma, its law and a lemma in its proofs, each as a proof of 1 ≤ 9.
+# Gives the library's lemma, its law and a lemma in its profs, each as a prof of 1 ≤ 9.
 write() {
   local form=$'use Added\nfrom Prim.Native.Nat use ◌≤◌\npub %s : 1 ≤ 9\n%s = %s\n'
   printf "$form" lemma{,} "$1" > "$work/specs.antt"
   printf "$form" impl-Small-for-u8-is_small{,} "$2" > "$work/laws.antt"
-  printf "$form" helper{,} "$3" > "$work/proofs.antt"
+  printf "$form" helper{,} "$3" > "$work/profs.antt"
 }
 
 contracts() {
-  proving_step contracts lib "$work/lib.rt" --antt "Lib.antt=$work/specs.antt" --antt "../proofs/Impls.antt=$work/laws.antt" "$@"
+  proving_step contracts lib "$work/lib.rt" --antt "Lib.antt=$work/specs.antt" --antt "../profs/Impls.antt=$work/laws.antt" "$@"
 }
 
 theorem() {
-  proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --antt "Lib.antt=$work/proofs.antt" "$@"
+  proving_step theorem lib "$work/lib.rt" --contracts "$work/lib.contracts" --antt "Lib.antt=$work/profs.antt" "$@"
 }
 
 program() {
@@ -69,10 +69,10 @@ step logic lib "${logic[@]}" "${lem[@]}" "${postulate[@]}"
 
 # check AXIOM PROOF STATEMENT. Each step keeps its cache, so the refusals also follow runs that had the axiom.
 check() {
-  local used="rests on the axiom \`$1\`" below="was made with the axiom \`$1\`" proofs
+  local used="rests on the axiom \`$1\`" below="was made with the axiom \`$1\`" profs
 
-  for proofs in "$2 omega" "omega $2"; do
-    write $proofs omega
+  for profs in "$2 omega" "omega $2"; do
+    write $profs omega
     contracts --axiom "$1"
     refused "$below" theorem
     refused "$below" program
@@ -101,9 +101,9 @@ check Added.postulate Added.postulate 'axiom "Added.postulate" : "Prim.Native.Na
 
 # A crate can't declare one, and a step can name only the logic's.
 write omega omega omega
-echo 'axiom pub lem : ⊥' >> "$work/proofs.antt"
+echo 'axiom pub lem : ⊥' >> "$work/profs.antt"
 refused 'rests on the axiom' theorem "${lem[@]}"
-for name in Rattle.lib.crate.proofs.lem Rattle-lib-crate-proofs.lem Missing.lem; do
+for name in Rattle.lib.crate.profs.lem Rattle-lib-crate-profs.lem Missing.lem; do
   refused "the logic declares no axiom" theorem --axiom $name
 done
 

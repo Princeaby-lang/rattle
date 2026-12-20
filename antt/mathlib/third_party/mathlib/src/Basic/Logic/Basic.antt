@@ -35,7 +35,7 @@ from mathlib.Core.SimpLemmas use
     ite-eq_right_of_eq-false, ite_congr, or-false
 from mathlib.Instances.Parts.Base use basics, decidables, readings
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, Membership, Mere, Nonempty, Subtype, U, U-coded, ap, by_em, by_prf,
+    Bol, Coded, El, Enc, Membership, Mere, Nonempty, Subtype, U, U-coded, ap, by_em, by_prf,
     code_of, congr_fun, dec, enc, enc_iff, eq-false, eq-true, eq_comm, eq_of_heq, eqv, false,
     forall_congr', fun_ext, iff_by, in_all, in_and, in_eq, in_ex, in_exists, in_iff, in_left,
     in_not, in_refl, in_right, in_true, is_true, logicᵖ, mere, nonempty_elim, obtain, obtain₂,
@@ -45,16 +45,16 @@ from mathlib.Prelude.Base use
     ∃₄, ∥∥₁_map, ∨_congr, ∨_em, ∨_imp, ≡ᵖ_intro, ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌→ᵖ◌, ◌↔ᵖ◌, ◌↔◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌,
     ◌∨ᵖ◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌⬝◌, ⟨◌⟩, ⟪◌⟫
 from mathlib.SolverAdapter.Logic use prop, tauto
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.Logic use ◌≢◌
 use std.Logic.Or as LogicOr
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use beq-eq-decide-eq, eq_iff_iff
-  pub from mathlib.Core.Prelude.Bool use Reflectsᵖ
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use beq-eq-decide-eq, eq_iff_iff
+  pub from mathlib.Core.Prelude.Bol use Reflectsᵖ
 pub mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
   pub from mathlib.Core.Classical.Classical use
-      axiom_of_choice', by_contradiction, choose, choose_spec, prop_complete
+      axiom_of_choice', by_contradiction, chose, chose_spec, prop_complete
 pub mod Decidable where
   pub from mathlib.Core.Core.Decidable use em
   pub from mathlib.Core.Prelude.Decidable use is_true
@@ -64,7 +64,7 @@ mod Eq where
 pub mod Exists where
   pub from mathlib.Base.Exact.Aliases.Exists use imp
   pub from mathlib.Base.Primitives.Exists use intro
-  pub from mathlib.Core.Classical.Exists use choose
+  pub from mathlib.Core.Classical.Exists use chose
 mod Grind where
   pub from mathlib.Core.Grind.Lemmas.Grind use and-eq_of_eq-true_left, and-eq_of_eq-true_right
   pub from mathlib.Core.Grind.Norm.Grind use not-false, not-true
@@ -86,7 +86,7 @@ pub mod Subsingleton where
 pub mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Core.Core use mt
   pub from mathlib.Core.PropLemmas use dite-eq_left_iff, dite-eq_right_iff
@@ -102,7 +102,7 @@ pub eq_comm_eq {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (a b : α) → a ≡
 eq_comm_eq a b = propext (λ h. in_eq (sym (out_eq h)), λ h. in_eq (sym (out_eq h)))
 
 pub iff_comm_eq : (a b : Ω) → a ↔ᵖ b ≡ b ↔ᵖ a
-iff_comm_eq a b = of_true (simp (Root.Iff.commᵖ, logicᵖ))
+iff_comm_eq a b = of_true (simp (Rot.Iff.commᵖ, logicᵖ))
 
 abbrev pub decidable_eq_of_subsingleton {ℓ} :
     {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ssα : Subsingleton α⦄ → DecidableEq α
@@ -201,7 +201,7 @@ pub mod Fact where
   encodes = by_prf λ x _ _. x
 
   instance pub mere : {p : Ω} → Mere (Fact p)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub mk : {p : Ω} (out' : El p) → Fact p
   mk out' = record { out' = out' }
@@ -240,7 +240,7 @@ pub mod Iff where
 pub mod Function where
   -- Modus tollens (`mt`) for implications.
   pub mt {ℓ κ} : {a : Type ℓ} {b : Type κ} → (a → b) → ¬ b → ¬ a
-  mt h₁ h₂ = search Root.mt
+  mt h₁ h₂ = search Rot.mt
 
 -- ### Declarations about `not`
 
@@ -248,7 +248,7 @@ pub dec-em : (p : Ω) ⦃dp : Decidable p⦄ → El p ∨₁ ¬ El p
 dec-em p = Decidable.em _
 
 pub dec-em' : (p : Ω) ⦃dp : Decidable p⦄ → ¬ El p ∨₁ El p
-dec-em' p = grind (dec-em, Root.Or.symm)
+dec-em' p = grind (dec-em, Rot.Or.symm)
 
 pub Mathlib-em {ℓ} : (p : Type ℓ) ⦃mp : Mere p⦄ → p ∨₁ ¬ p
 Mathlib-em p = ∨_em p
@@ -257,7 +257,7 @@ pub Mathlib-emᵖ : (p : Ω) → p ∨ᵖ ¬ᵖ p ≡ ⊤ᵖ
 Mathlib-emᵖ p = is_true (Mathlib-em (El p))
 
 pub em' {ℓ} : (p : Type ℓ) ⦃mp : Mere p⦄ → ¬ p ∨₁ p
-em' p = grind (Mathlib-em, Root.Or.symm)
+em' p = grind (Mathlib-em, Rot.Or.symm)
 
 pub em'ᵖ : (p : Ω) → ¬ᵖ p ∨ᵖ p ≡ ⊤ᵖ
 em'ᵖ p = is_true (em' (El p))
@@ -373,7 +373,7 @@ pub mod Xor where
   decidable {a} {b} = record {
     decide = decide (a ∧ᵖ ¬ᵖ b) || decide (b ∧ᵖ ¬ᵖ a);
     reflects_decide' =
-        unfold Xorᵖ in Root.Or.decidable-reflects_decide {p = a ∧ᵖ ¬ᵖ b} {q = b ∧ᵖ ¬ᵖ a};
+        unfold Xorᵖ in Rot.Or.decidable-reflects_decide {p = a ∧ᵖ ¬ᵖ b} {q = b ∧ᵖ ¬ᵖ a};
   }
 
 pub from Xor use decidable as Xor-decidable
@@ -484,7 +484,7 @@ pub mod Or where
   rotate h = grind or-rotate
 
   instance pub has_symm : Std.Symm λ (a a' : Ω). a ∨ᵖ a'
-  has_symm = Std.Symm.mk λ a b h. let h' : El a ∨₁ El b = dec h in enc (Root.Or.symm h')
+  has_symm = Std.Symm.mk λ a b h. let h' : El a ∨₁ El b = dec h in enc (Rot.Or.symm h')
 
   pub elim3 {ℓ κ μ ν} :
       {a : Type ℓ} {b : Type κ} {c : Type μ} {d : Type ν} ⦃md : Mere d⦄ (h : a ∨₁ b ∨₁ c)
@@ -1141,23 +1141,23 @@ pub mod Classical where
     -- satisfying the predicate.
     unfoldable pub exists_cases {κ} :
         {C : Type κ} {p : α → Ω} (H0 : C) (H : (a : α) → El (p a) → C) → C
-    exists_cases {p} H0 H = diteᶜ (∃ᵖ λ (a : α). p a) (λ h. H (choose h) (choose_spec h)) λ _. H0
+    exists_cases {p} H0 H = diteᶜ (∃ᵖ λ (a : α). p a) (λ h. H (chose h) (chose_spec h)) λ _. H0
 
     pub some_spec₂ {κ} :
         {p : α → Ω} {h : ∃ λ (a : α). El (p a)} (q : α → Type κ) (hpq : (a : α) → El (p a) → q a)
-        → q (choose (in_exists h))
-    some_spec₂ q hpq = grind choose_spec
+        → q (chose (in_exists h))
+    some_spec₂ q hpq = grind chose_spec
 
     -- A version of `Classical.by_contradiction` that uses types instead of propositions.
     unfoldable pub by_contradiction' : (H : ¬ (α → ⊥)) → α
     by_contradiction' H = choice (peirce (Nonempty α) ⊥ λ h. absurd (H λ a. h (Nonempty.intro a)))
 
-    pub choose-eq : (a : α) → Exists.choose (in_ex {p = ◌≡ᵖ a} a in_refl) ≡ a
-    choose-eq a = out_eq (choose_spec {p = λ x. x ≡ᵖ a} (in_exists (∣ (a, in_refl) ∣₁)))
+    pub chose-eq : (a : α) → Exists.chose (in_ex {p = ◌≡ᵖ a} a in_refl) ≡ a
+    chose-eq a = out_eq (chose_spec {p = λ x. x ≡ᵖ a} (in_exists (∣ (a, in_refl) ∣₁)))
 
-    pub choose-eq' : (a : α) → Exists.choose (in_ex {p = a ≡ᵖ◌} a in_refl) ≡ a
-    choose-eq' a = sym (out_eq
-          (choose_spec {p = λ x. a ≡ᵖ x} (in_exists (Exists.intro a (≡ᵖ_intro α a a refl)))))
+    pub chose-eq' : (a : α) → Exists.chose (in_ex {p = a ≡ᵖ◌} a in_refl) ≡ a
+    chose-eq' a = sym (out_eq
+          (chose_spec {p = λ x. a ≡ᵖ x} (in_exists (Exists.intro a (≡ᵖ_intro α a a refl)))))
 
     pub axiom_of_choice {κ μ} :
         {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ {r : (x : α) → β x → Type μ}
@@ -1181,7 +1181,7 @@ pub mod Exists where
       {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Ω} (h : El (∃ᵖ λ (a : α). p a)) {C : Type κ}
       (H : (a : α) → El (p a) → C)
       → C
-  classical_rec_on h H = H (Classical.choose h) (Classical.choose_spec h)
+  classical_rec_on h H = H (Classical.chose h) (Classical.chose_spec h)
 
 -- ### Declarations about bounded quantifiers
 
@@ -1370,13 +1370,13 @@ pub mod Ne where
     pub dite-eq_left_iff : {a : α} {B : El (¬ᵖ P) → α} (h : (h : ¬ El P) → a ≢ B (in_not h))
         → dite P (λ _. a) B ≡ a ↔ El P
     dite-eq_left_iff h =
-        Iff.trans Root.dite-eq_left_iff
+        Iff.trans Rot.dite-eq_left_iff
           (λ H. of_not-not λ h'. h h' (sym (H h')), λ hp H. absurd (H hp))
 
     pub dite-eq_right_iff :
         {b : α} {A : El P → α} (h : (h : El P) → A h ≢ b) → dite P A (λ _. b) ≡ b ↔ ¬ El P
     dite-eq_right_iff h =
-        Iff.trans Root.dite-eq_right_iff (λ H h'. h h' (H h'), λ h' H. absurd (h' H))
+        Iff.trans Rot.dite-eq_right_iff (λ H h'. h h' (H h'), λ h' H. absurd (h' H))
 
     pub ite-eq_left_iff : {a b : α} (h : a ≢ b) → (if P then a else b) ≡ a ↔ El P
     ite-eq_left_iff h = dite-eq_left_iff λ _. h
@@ -1439,9 +1439,9 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       → dite P f g a ≡ dite P (λ h. f h a) λ h. g h a
   dite_apply {σ} P ⦃dP⦄ f g a = go (decide P) dP.reflects_decide'
     where
-      go : (b : Bool) (r : El (Bool.Reflectsᵖ b P))
-          → (elim b as (λ x. El (Bool.Reflectsᵖ x P) → (a : α) → σ a) [ false ↦ g | true ↦ f ]) r a
-            ≡ (elim b as (λ x. El (Bool.Reflectsᵖ x P) → σ a) [
+      go : (b : Bol) (r : El (Bol.Reflectsᵖ b P))
+          → (elim b as (λ x. El (Bol.Reflectsᵖ x P) → (a : α) → σ a) [ false ↦ g | true ↦ f ]) r a
+            ≡ (elim b as (λ x. El (Bol.Reflectsᵖ x P) → σ a) [
               | false ↦ λ h. g h a
               | true ↦ λ h. f h a
             ])
@@ -1651,13 +1651,13 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
 
   pub beq-eq-decide :
       ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ ⦃dα : DecidableEq α⦄ (a b : α) → a == b ≡ decide (a ≡ᵖ b)
-  beq-eq-decide a b = simp Bool.beq-eq-decide-eq
+  beq-eq-decide a b = simp Bol.beq-eq-decide-eq
 
   pub beq-eq-beq {κ} :
       {β : Type κ} ⦃cβ : Coded β⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ ⦃beβ : BEq β⦄
       ⦃lbeβ : LawfulBEq β⦄ {a₁ a₂ : α} {b₁ b₂ : β}
       → a₁ == a₂ ≡ b₁ == b₂ ↔ (a₁ ≡ a₂ ↔ b₁ ≡ b₂)
-  beq-eq-beq = grind (Bool.eq_iff_iff, beq_iff_eq)
+  beq-eq-beq = grind (Bol.eq_iff_iff, beq_iff_eq)
 
   pub beq_ext : (a b : BEq α) (h : (x y : α) → ◌==◌ ⦃beα = a⦄ x y ≡ ◌==◌ ⦃beα = b⦄ x y) → a ≡ b
   beq_ext a b h i = record { beq = fun_ext (λ x. fun_ext (h x)) i }
@@ -1677,8 +1677,8 @@ pub ruleset simps = (xor-not_left, exists_exists_and_exists_and-eq-and, forall_t
     exists_exists_eq-and, exists_exists_eq-andᵖ, cast-heq_iff_heq, not-xor, exists_apply_eq_apply3',
     Subsingleton.forall₂_iff, exists_apply_eq_apply2, not_imp_self, eq_iff_eq_cancel_left,
     exists_apply_eq_apply3, exists_exists_exists_and-eq, eq_iff_eq_cancel_right,
-    Classical.choose-eq, heq-cast_iff_heq, exists_apply_eq_apply2', xor-false, xor_self,
-    Classical.choose-eq', xor-true)
+    Classical.chose-eq, heq-cast_iff_heq, exists_apply_eq_apply2', xor-false, xor_self,
+    Classical.chose-eq', xor-true)
 
 pub ruleset mfld_simps = (forall_true_iff, forall_true_iffᵖ)
 

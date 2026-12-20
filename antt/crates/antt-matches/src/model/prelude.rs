@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The model's table: Id, ℕ, Bool, ⊥, ⊤, ×, Both, Vec, Fin and Le. A test adds what else it needs by
+//! The model's table: Id, ℕ, Bol, ⊥, ⊤, ×, Both, Vec, Fin and Le. A test adds what else it needs by
 //! [`Model::declare_data`], [`Model::declare_con`] and [`Model::declare_record`].
 
 use super::{ConId, Model, NO_DECLARATION, RecId, SortId, Val};
@@ -36,10 +36,10 @@ pub struct Prelude {
     pub zero: ConId,
     /// `suc : ℕ → ℕ`.
     pub suc: ConId,
-    /// Bool, the declaration.
-    pub bool_sort: SortId,
-    /// Bool, the type.
-    pub bool_ty: Val,
+    /// Bol, the declaration.
+    pub bol_sort: SortId,
+    /// Bol, the type.
+    pub bol_ty: Val,
     /// `true`.
     pub tt: ConId,
     /// `false`.
@@ -88,10 +88,10 @@ impl Prelude {
         let (n, _) = m.generic("n", nat);
         let suc = m.declare_con(nat_sort, "suc", vec![(n, false)], vec![]);
 
-        let bool_sort = m.declare_data("Bool", 0, vec![], vec![]);
-        let bool_ty = m.data_value(bool_sort, vec![], vec![]);
-        let tt = m.declare_con(bool_sort, "true", vec![], vec![]);
-        let ff = m.declare_con(bool_sort, "false", vec![], vec![]);
+        let bol_sort = m.declare_data("Bol", 0, vec![], vec![]);
+        let bol_ty = m.data_value(bol_sort, vec![], vec![]);
+        let tt = m.declare_con(bol_sort, "true", vec![], vec![]);
+        let ff = m.declare_con(bol_sort, "false", vec![], vec![]);
 
         let bottom_sort = m.declare_data("⊥", 0, vec![], vec![]);
         let bottom = m.data_value(bottom_sort, vec![], vec![]);
@@ -162,8 +162,8 @@ impl Prelude {
             nat,
             zero,
             suc,
-            bool_sort,
-            bool_ty,
+            bol_sort,
+            bol_ty,
             tt,
             ff,
             bottom,

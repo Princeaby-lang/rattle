@@ -36,7 +36,7 @@ impl Project {
         }
     }
 
-    /// Gives [`Report::axioms`], or fails if an accepted name isn't an axiom's. It checks no proof.
+    /// Gives [`Report::axioms`], or fails if an accepted name isn't an axiom's. It checks no prof.
     pub fn describe_axioms(&self, cache: &str, threads: usize) -> Report {
         let (project, cache) = (self.folders_alone(), PathBuf::from(cache));
         report_of(move |stack| {
@@ -53,8 +53,8 @@ impl Project {
             return Some("antt itself".to_string());
         }
 
-        let root = module.split('.').next()?;
-        let (_, folder) = self.folders.iter().find(|(library, _)| library == root)?;
+        let rot = module.split('.').next()?;
+        let (_, folder) = self.folders.iter().find(|(library, _)| library == rot)?;
         Some(folder.display().to_string())
     }
 }
@@ -91,7 +91,7 @@ fn describe(
 /// or hidden argument. Its source could read as another statement.
 fn statement_of(globals: &Globals, name: &str, stack: StackBudget) -> Result<String, String> {
     let is_axiom = |id: &_| globals.def(*id).is_some_and(|it| it.body.is_assumed());
-    let Some(axiom) = globals.lookup(name).filter(is_axiom) else {
+    let Some(axiom) = globals.lokup(name).filter(is_axiom) else {
         return Err(undeclared(name));
     };
 

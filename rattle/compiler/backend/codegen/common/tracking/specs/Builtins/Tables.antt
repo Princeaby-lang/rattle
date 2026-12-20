@@ -28,7 +28,7 @@ from RattleMachine.Thread use Computation
 from RattleTables.Requests use Home, Request
 from RattleTables.View use View
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -76,7 +76,7 @@ ReadsPointer it = Reading.ReadsPointer (reader_of it)
 abbrev pub IsDescribed : Run → View → Provenance → Type 0
 IsDescribed it = Reading.IsDescribed (reader_of it)
 
--- MIR aborts if the argument is too deep, and otherwise finds it.
+-- MIR aborts if the argument is to deep, and otherwise finds it.
 abbrev pub IsFoundOrStops :
     (it : Run) (tree : Computation) (locals : Known) (argument : GenericArg) → Type 0
 IsFoundOrStops it = Reading.IsFoundOrStops (reader_of it)
@@ -135,7 +135,7 @@ MeasuresFrom it = Reading.MeasuresFrom (reader_of it)
 
 -- ## Functions
 
--- MIR aborts if the function is too deep, and otherwise finds it. It may wait to build it.
+-- MIR aborts if the function is to deep, and otherwise finds it. It may wait to build it.
 abbrev pub AsksForCallee :
     (it : Run) (tree : Computation) (locals : Known) (name : FunctionRef) → Type 0
 AsksForCallee it = Reading.AsksForCallee (reader_of it)
@@ -175,16 +175,16 @@ abbrev pub FindsMethod :
     → Type 1
 FindsMethod it = Reading.FindsMethod (reader_of it)
 
-abbrev pub above : (floor : ℕ) → Taken → Taken
-above floor taken = record taken { depth = floor }
+abbrev pub above : (flor : ℕ) → Taken → Taken
+above flor taken = record taken { depth = flor }
 
 -- The code writes a word this far into the area, which needn't be above what is taken.
 pub record StoresWord (it : Run) (taken : Taken) (from to : Code) (offset : ℕ) (source : Operand)
     : Type 1 where
-  pub stores : (known : Known) (now : MirState) (tree : Computation) (floor word : ℕ)
-      → floor ≤ offset
+  pub stores : (known : Known) (now : MirState) (tree : Computation) (flor word : ℕ)
+      → flor ≤ offset
       → Finds it
-          (above floor taken)
+          (above flor taken)
           from to known now tree
           (λ regs _. (operand regs source ≡ word) × word < 2 ^ 64)
           (λ (_ : Unit {0}). tree)
@@ -196,11 +196,11 @@ pub record StoresTables (it : Run) (taken : Taken) (from to : Code) (offset : �
   pub have_values :
       (locals : Known) → is_some (traverse (read_known it.context locals.locals) arguments) ≡ true
   pub stores :
-      (locals : Known) (now : MirState) (tree : Computation) (values : List Concrete) (floor : ℕ)
-      → floor ≤ offset
+      (locals : Known) (now : MirState) (tree : Computation) (values : List Concrete) (flor : ℕ)
+      → flor ≤ offset
       → traverse (read_known it.context locals.locals) arguments ≡ some values
       → Finds it
-          (above floor taken)
+          (above flor taken)
           from to locals now tree
           (λ _ _. Unit)
           (λ (_ : Unit {0}). tree)

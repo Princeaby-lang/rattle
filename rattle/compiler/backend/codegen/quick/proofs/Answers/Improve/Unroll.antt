@@ -16,10 +16,10 @@ from Rattle.flat.specs.Passes.Peeling use moved
 from Rattle.flat.specs.Unrolling use after_next, before_turns, in_turn, moved_again, not_moved
 from Rattle.flat.specs.View use program_of
 from Rattle.flat_ir.specs.Program use op_at
-use Rattle.goal_lemmas.specs.Loops as loops
-from native.Bool use ltb
+use Rattle.goal_lemmas.specs.Lops as lops
+from native.Bol use ltb
 from native.List use length, length-append
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
 
@@ -28,9 +28,9 @@ pub improve-unroll-impl-Unroller-repeat-returns-else-end_of :
 improve-unroll-impl-Unroller-repeat-returns-else-end_of known =
     rw known.end-b (stays_whole known.args.b.old known.requires.0)
 
-pub improve-unroll-impl-Unroller-repeat-returns-then-not-has_room :
-    goal.improve-unroll-impl-Unroller-repeat-returns-then-not-has_room-goal
-improve-unroll-impl-Unroller-repeat-returns-then-not-has_room known =
+pub improve-unroll-impl-Unroller-repeat-returns-then-not-has_rom :
+    goal.improve-unroll-impl-Unroller-repeat-returns-then-not-has_rom-goal
+improve-unroll-impl-Unroller-repeat-returns-then-not-has_rom known =
     rw known.end-b (stays_whole known.args.b.old known.requires.0)
 
 pub improve-unroll-impl-Unroller-repeat-returns-then-not-is_private :
@@ -60,44 +60,44 @@ improve-unroll-impl-Unroller-repeat-returns known =
         (omega only known.if-added-eq0.is) (long, rest)
         (rw size at known.move_by_turns.ensures.value))
 
-pub improve-unroll-impl-Unroller-write-loop-position-preserved :
-    goal.improve-unroll-impl-Unroller-write-loop-position-preserved-goal
-improve-unroll-impl-Unroller-write-loop-position-preserved known =
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-unroll-impl-Unroller-write-lop-position-preserved :
+    goal.improve-unroll-impl-Unroller-write-lop-position-preserved-goal
+improve-unroll-impl-Unroller-write-lop-position-preserved known =
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let (names, size, begins) = known.loop-position.invariant.holds in
-          let ops = known.loop-position.self-ops in
+          let (names, size, begins) = known.lop-position.invariant.holds in
+          let ops = known.lop-position.self-ops in
           rw (known.push.ensures.items, ← size) (names, length-append ops _,
               begins_more ops _ known.args.b.now (rw size begins) (rw size known.op.ensures.value));
     })
 
-pub improve-unroll-impl-Unroller-write-loop-_turn-init :
-    goal.improve-unroll-impl-Unroller-write-loop-_turn-init-goal
-improve-unroll-impl-Unroller-write-loop-_turn-init known = record {
+pub improve-unroll-impl-Unroller-write-lop-_turn-init :
+    goal.improve-unroll-impl-Unroller-write-lop-_turn-init-goal
+improve-unroll-impl-Unroller-write-lop-_turn-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
-      let here = known.loop-position in
+      let here = known.lop-position in
       let (_, size, begins) = here.invariant.holds in
       let all : here.position ≡ known.args.start =
-        omega only (here.is-between, known.loop-position-test.is) in
+        omega only (here.is-between, known.lop-position-test.is) in
       (refl, omega only (size, all),
         no_turns known.args.b.now _ known.args.start known.args.end 0 here.self-ops
           (omega only known.requires.1) (rw all at begins));
 }
 
-pub improve-unroll-impl-Unroller-write-loop-later-preserved :
-    goal.improve-unroll-impl-Unroller-write-loop-later-preserved-goal
-improve-unroll-impl-Unroller-write-loop-later-preserved known =
-    loops.ranged_at (known.loop-later.later + 1) grind_qf (record {
+pub improve-unroll-impl-Unroller-write-lop-later-preserved :
+    goal.improve-unroll-impl-Unroller-write-lop-later-preserved-goal
+improve-unroll-impl-Unroller-write-lop-later-preserved known =
+    lops.ranged_at (known.lop-later.later + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let here = known.loop-later in
+          let here = known.lop-later in
           let (names, size, turns, rest) = here.invariant.holds in
-          let added = known.loop-_turn.added in
+          let added = known.lop-_turn.added in
           let wanted = λ (position : ℕ).
             moved known.args.start added (op_at (program_of known.args.b.now) position) in
           rw known.push-2.ensures.items (names, omega only (size, length-append here.self-ops _),
@@ -107,14 +107,14 @@ improve-unroll-impl-Unroller-write-loop-later-preserved known =
               (size, known.moved.ensures.value ∙ rw known.at.ensures.op) rest);
     })
 
-pub improve-unroll-impl-Unroller-write_turn-loop-position-preserved :
-    goal.improve-unroll-impl-Unroller-write_turn-loop-position-preserved-goal
-improve-unroll-impl-Unroller-write_turn-loop-position-preserved known =
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-unroll-impl-Unroller-write_turn-lop-position-preserved :
+    goal.improve-unroll-impl-Unroller-write_turn-lop-position-preserved-goal
+improve-unroll-impl-Unroller-write_turn-lop-position-preserved known =
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let here = known.loop-position in
+          let here = known.lop-position in
           let it = known.args in
           let (names, size, turns, turn) = here.invariant.holds in
           rw known.push.ensures.items (names, omega only (size, length-append here.self-ops _),
@@ -127,19 +127,19 @@ improve-unroll-impl-Unroller-write_turn-loop-position-preserved known =
 pub improve-unroll-impl-Unroller-write_turn-returns-clause-ops :
     goal.improve-unroll-impl-Unroller-write_turn-returns-clause-ops-goal
 improve-unroll-impl-Unroller-write_turn-returns-clause-ops known =
-    let here = known.loop-position in
+    let here = known.lop-position in
     let it = known.args in
     let (_, size, turns, turn) = here.invariant.holds in
     let all : here.position ≡ it.end + 1 =
-      omega only (here.invariant.stays, known.loop-position-test.is, known.requires.0.1) in
+      omega only (here.invariant.stays, known.lop-position-test.is, known.requires.0.1) in
     rw known.end-self
       (ends_turn it.b.now _ it.start it.end it.added here.self-ops (omega only known.requires.0.1)
           turns (rw all at turn),
         omega only (size, all))
 
-pub improve-unroll-impl-Unroller-name_labels-loop-position-init :
-    goal.improve-unroll-impl-Unroller-name_labels-loop-position-init-goal
-improve-unroll-impl-Unroller-name_labels-loop-position-init known = record {
+pub improve-unroll-impl-Unroller-name_labels-lop-position-init :
+    goal.improve-unroll-impl-Unroller-name_labels-lop-position-init-goal
+improve-unroll-impl-Unroller-name_labels-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -147,14 +147,14 @@ improve-unroll-impl-Unroller-name_labels-loop-position-init known = record {
         (names_none known.args.b.now known.args.start);
 }
 
-pub improve-unroll-impl-Unroller-name_labels-loop-position-preserved :
-    goal.improve-unroll-impl-Unroller-name_labels-loop-position-preserved-goal
-improve-unroll-impl-Unroller-name_labels-loop-position-preserved known =
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-unroll-impl-Unroller-name_labels-lop-position-preserved :
+    goal.improve-unroll-impl-Unroller-name_labels-lop-position-preserved-goal
+improve-unroll-impl-Unroller-name_labels-lop-position-preserved known =
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let here = known.loop-position in
+          let here = known.lop-position in
           let is = known.at-op.ensures.op in
           elim known.if-binds.branch [
             | inl way ↦
@@ -170,28 +170,28 @@ improve-unroll-impl-Unroller-name_labels-loop-position-preserved known =
           ];
     })
 
-pub improve-unroll-move_by_turns-loop-done-init :
-    goal.improve-unroll-move_by_turns-loop-done-init-goal
-improve-unroll-move_by_turns-loop-done-init known =
+pub improve-unroll-move_by_turns-lop-done-init :
+    goal.improve-unroll-move_by_turns-lop-done-init-goal
+improve-unroll-move_by_turns-lop-done-init known =
     ((before_turns, omega only), omega only, not_moved)
 
-pub improve-unroll-move_by_turns-loop-done-preserved :
-    goal.improve-unroll-move_by_turns-loop-done-preserved-goal
-improve-unroll-move_by_turns-loop-done-preserved known =
-    let ((is_after, _), size, moves) = known.loop-done.invariant in
+pub improve-unroll-move_by_turns-lop-done-preserved :
+    goal.improve-unroll-move_by_turns-lop-done-preserved-goal
+improve-unroll-move_by_turns-lop-done-preserved known =
+    let ((is_after, _), size, moves) = known.lop-done.invariant in
     let moved_now = known.move_targets.ensures.value in
     rw known.done.is ((after_next is_after,
-        next_turn is_after known.requires.0.0 known.loop-done-test.is),
+        next_turn is_after known.requires.0.0 known.lop-done-test.is),
       omega only (size, moved_now.0), moved_again moves moved_now)
 
-pub improve-unroll-move_targets-loop-label-preserved :
-    goal.improve-unroll-move_targets-loop-label-preserved-goal
-improve-unroll-move_targets-loop-label-preserved known =
-    loops.ranged_at (known.loop-label.label + 1) grind_qf (record {
+pub improve-unroll-move_targets-lop-label-preserved :
+    goal.improve-unroll-move_targets-lop-label-preserved-goal
+improve-unroll-move_targets-lop-label-preserved known =
+    lops.ranged_at (known.lop-label.label + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let here = known.loop-label in
+          let here = known.lop-label in
           let is = item_is here.targets here.label _ unaimed known.item-it.ensures.value in
           elim known.if-first-size.branch [
             | inl way ↦
@@ -211,10 +211,10 @@ improve-unroll-move_targets-loop-label-preserved known =
 
 pub improve-unroll-move_targets-returns : goal.improve-unroll-move_targets-returns-goal
 improve-unroll-move_targets-returns known =
-    let here = known.loop-label in
+    let here = known.lop-label in
     let count = known.len-count.ensures.value in
     let all : here.label ≡ length known.args.targets.old =
-      omega only (count, here.invariant.stays, known.loop-label-test.is) in
+      omega only (count, here.invariant.stays, known.lop-label-test.is) in
     let more : known.len-count.result + known.args.len - length here.targets ≡ known.args.len =
       omega only (count, here.invariant.holds.0) in
     rw (known.grow.ensures.value, more)

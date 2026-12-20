@@ -145,7 +145,7 @@ mod Set where
   pub from mathlib.Data.Set.Operations.Set use mem-range, range
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Ring.Defs use two-mul
   pub from mathlib.Algebra.Group.Even use Even
 
@@ -391,7 +391,7 @@ pub mod Even where
   of_IsUnit-two h a = obtain (IsUnit.unfold h) λ u' hu.
       fold (
         ∣ ((u' ⁻¹).val * a,
-          rw (← mul-add, ← Root.two-mul, ← hu, Units.inv-mul_cancel_left) refl) ∣₁)
+          rw (← mul-add, ← Rot.two-mul, ← hu, Units.inv-mul_cancel_left) refl) ∣₁)
 
 pub mod IsUnit where
   pub two_iff_forall_Even {ℓ} :
@@ -506,12 +506,12 @@ pub mod Nat where
   not-Odd_iff {n} =
       dec_iff (by_cases_on (enc_iff (Nat.Odd.iff {n = n})) (reify atomₛ) (omega only nat_arith))
 
-  pub not-Odd_iff_Even : {n : ℕ} → ¬ Up.Parity.Odd n ↔ Root.Even n
+  pub not-Odd_iff_Even : {n : ℕ} → ¬ Up.Parity.Odd n ↔ Rot.Even n
   not-Odd_iff_Even {n} = dec_iff (
       by_cases_on (enc_iff (Nat.Even.iff {n = n}) & enc_iff (Nat.Odd.iff {n = n})) (reify atomₛ)
         (omega only nat_arith))
 
-  pub not-Even_iff_Odd : {n : ℕ} → ¬ Root.Even n ↔ Up.Parity.Odd n
+  pub not-Even_iff_Odd : {n : ℕ} → ¬ Rot.Even n ↔ Up.Parity.Odd n
   not-Even_iff_Odd {n} = dec_iff (tauto (enc_iff (not-Odd_iff_Even {n = n})) (reify prop) tt)
 
   pub not-Odd-zero : ¬ Up.Parity.Odd (ℕ# 0)
@@ -535,7 +535,7 @@ pub mod Nat where
               (in_not λ e. obtain (out_ex e) λ r hr. obtain (out_ex o) λ k hk. omega nat_arith)))
           λ no. let e = not-Odd_iff_Even.0 no in in_left (in_and e (in_not no))
 
-    pub or-Odd : (n : ℕ) → Root.Even n ∨₁ Up.Parity.Odd n
+    pub or-Odd : (n : ℕ) → Rot.Even n ∨₁ Up.Parity.Odd n
     or-Odd n = Or.imp (λ h. h) (λ h. h) (Xor.or (xor-Odd n))
 
   pub even_or_odd' : (n : ℕ) → ∃ λ (k : ℕ). n ≡ 2 * k ∨₁ n ≡ 2 * k + 1
@@ -548,7 +548,7 @@ pub mod Nat where
   pub even_xor_odd' : (n : ℕ) → ∃ λ (k : ℕ). Xor (n ≡ᵖ 2 * k) (n ≡ᵖ 2 * k + 1)
   even_xor_odd' n =
       or_elim (Nat.Even.or-Odd n)
-        (λ e. obtain (Root.Even.unfold e) λ r hr. ∣ (r,
+        (λ e. obtain (Rot.Even.unfold e) λ r hr. ∣ (r,
           Xor.fold (
             or_inl (in_eq (rw hr (omega nat_arith)),
               λ h. let h' : n ≡ 2 * r + 1 = out_eq h in omega nat_arith))) ∣₁)
@@ -573,7 +573,7 @@ pub mod Nat where
   succ-mod-two-add-mod-two m = omega nat_arith
 
   pub mod Even where
-    pub add' : {m n : ℕ} → Root.Even (m + n) ↔ (Up.Parity.Odd m ↔ Up.Parity.Odd n)
+    pub add' : {m n : ℕ} → Rot.Even (m + n) ↔ (Up.Parity.Odd m ↔ Up.Parity.Odd n)
     add' {n} = Iff.trans (add {n = n}) (simp (← not-Odd_iff_Even) not_iff_not)
 
 pub mod Even where
@@ -584,14 +584,14 @@ pub mod Even where
   mul_rightᵖ ha b = eq-true (mul_right ha b)
 
 pub mod Nat where
-  pub not-Even-bit1 : (n : ℕ) → ¬ Root.Even (2 * n + 1)
+  pub not-Even-bit1 : (n : ℕ) → ¬ Rot.Even (2 * n + 1)
   not-Even-bit1 n h = Nat.Even.add-one.0 h (Up.Parity.Even.mul_right Up.Parity.Even.two n)
 
-  pub not-Even-two-mul-add-one : (n : ℕ) → ¬ Root.Even (2 * n + 1)
+  pub not-Even-two-mul-add-one : (n : ℕ) → ¬ Rot.Even (2 * n + 1)
   not-Even-two-mul-add-one n h = let e : (2 * n + 1) % 2 ≡ 0 = Nat.Even.iff.0 h in omega nat_arith
 
   pub mod Even where
-    pub sub' : {m n : ℕ} (h : n ≤ m) → Root.Even (m - n) ↔ (Up.Parity.Odd m ↔ Up.Parity.Odd n)
+    pub sub' : {m n : ℕ} (h : n ≤ m) → Rot.Even (m - n) ↔ (Up.Parity.Odd m ↔ Up.Parity.Odd n)
     sub' {m} {n} h =
         simp (Nat.Odd.iff, iff)
           (λ a. (λ b. omega (nat_arith, h, a, b), λ c. omega (nat_arith, h, a, c)),
@@ -600,7 +600,7 @@ pub mod Nat where
                 λ nb. let nc : n % 2 ≢ 1 = λ c. nb (e.1 c) in omega (nat_arith, h, nb, nc))
 
   pub mod Odd where
-    pub sub-Odd : {m n : ℕ} (hm : Up.Parity.Odd m) (hn : Up.Parity.Odd n) → Root.Even (m - n)
+    pub sub-Odd : {m n : ℕ} (hm : Up.Parity.Odd m) (hn : Up.Parity.Odd n) → Rot.Even (m - n)
     sub-Odd hm hn = grind (nat_arith, iff, Nat.Even.iff)
 
 pub mod Odd where
@@ -633,26 +633,26 @@ pub mod Nat where
               λ no. not-Odd_iff_Even.1 (Even.pow.0 (not-Odd_iff_Even.0 no)).0 o)
 
   pub mod Even where
-    pub div : {m n : ℕ} → Root.Even (m / n) ↔ m % (2 * n) / n ≡ 0
+    pub div : {m n : ℕ} → Rot.Even (m / n) ↔ m % (2 * n) / n ≡ 0
     div {m} {n} =
         rw (mul_comm 2 n, mod-mul_right_div_self m n 2)
           (Iff.trans (Up.Parity.Even.iff_two-dvd {a = m / n}) dvd_iff_mod-eq-zero)
 
   pub mod Odd where
-    pub add : {m n : ℕ} → Up.Parity.Odd (m + n) ↔ (Up.Parity.Odd m ↔ Root.Even n)
+    pub add : {m n : ℕ} → Up.Parity.Odd (m + n) ↔ (Up.Parity.Odd m ↔ Rot.Even n)
     add {m} {n} =
         let a = not-Odd_iff_Even in
         let b = Nat.Even.add in
         let c = not-Odd_iff_Even in
         (λ h.
-            let z : ¬ Root.Even (m + n) = λ e. a.1 e h in
+            let z : ¬ Rot.Even (m + n) = λ e. a.1 e h in
             (λ o. suppose_not λ x. z (b.1 (λ f. absurd (c.1 f o), λ e. absurd (x e))),
               λ e. suppose_not λ x. z (b.1 (λ _. e, λ _. c.0 x))),
           λ g. suppose_not λ x.
             let k = b.0 (a.0 x) in
             by_em (Up.Parity.Odd m) (λ o. c.1 (k.1 (g.0 o)) o) λ y. y (g.1 (k.0 (c.0 y))))
 
-    pub add' : {m n : ℕ} → Up.Parity.Odd (m + n) ↔ (Up.Parity.Odd n ↔ Root.Even m)
+    pub add' : {m n : ℕ} → Up.Parity.Odd (m + n) ↔ (Up.Parity.Odd n ↔ Rot.Even m)
     add' {m} {n} =
         simp (iff, Nat.Even.iff) (omega nat_arith,
             λ (p, q).
@@ -664,19 +664,19 @@ pub mod Nat where
 
   pub mod Odd where
     mod _ {m n : ℕ} (h : n ≤ m) where
-      pub sub : Up.Parity.Odd (m - n) ↔ (Up.Parity.Odd m ↔ Root.Even n)
+      pub sub : Up.Parity.Odd (m - n) ↔ (Up.Parity.Odd m ↔ Rot.Even n)
       sub =
           simp (iff, Nat.Even.iff) (omega (nat_arith, h),
               λ (p, q).
                 by_em (◌%◌ m 2 ≡ 1) (λ a. omega (nat_arith, h, p a))
                   λ na. let k : ◌%◌ n 2 ≢ 0 = λ b. na (q b) in omega (nat_arith, h, k))
 
-      pub sub-Even : (hm : Up.Parity.Odd m) (hn : Root.Even n) → Up.Parity.Odd (m - n)
+      pub sub-Even : (hm : Up.Parity.Odd m) (hn : Rot.Even n) → Up.Parity.Odd (m - n)
       sub-Even hm hn =
           let a : m % 2 ≡ 1 = iff.0 hm in
           let b : n % 2 ≡ 0 = Nat.Even.iff.0 hn in iff.1 (omega nat_arith)
 
-      pub sub' : Up.Parity.Odd (m - n) ↔ (Up.Parity.Odd n ↔ Root.Even m)
+      pub sub' : Up.Parity.Odd (m - n) ↔ (Up.Parity.Odd n ↔ Rot.Even m)
       sub' =
           simp (iff, Nat.Even.iff) (omega (nat_arith, h),
               λ (p, q).
@@ -685,7 +685,7 @@ pub mod Nat where
 
   pub mod Even where
     pub sub-Odd :
-        {m n : ℕ} (h : n ≤ m) (hm : Root.Even m) (hn : Up.Parity.Odd n) → Up.Parity.Odd (m - n)
+        {m n : ℕ} (h : n ≤ m) (hm : Rot.Even m) (hn : Up.Parity.Odd n) → Up.Parity.Odd (m - n)
     sub-Odd h hm hn = grind (nat_arith, Nat.Odd.iff, iff)
 
   mod _ {n : ℕ} (h : Up.Parity.Odd n) where

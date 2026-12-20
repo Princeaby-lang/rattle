@@ -41,21 +41,21 @@ from RattleDenotation.Expressions use read
 from RattleIntegers.Integer use ℤ
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Options use all, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax
 from RattleLanguage.Target use Target, x86_64
 from RattleLanguage.Types use concrete_type, scalar
 from RattleLanguage.Value use Value, eqb_IntTy, fits, has_nan, width
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use pow-le-pow_right
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use some, some as Some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub IsWordValue : Value → Type 0
-IsWordValue (Value.bool _) = Unit
+IsWordValue (Value.bol _) = Unit
 IsWordValue (Value.int ty _) = leb (width ty) 64 ≡ true
 IsWordValue (Value.ptr _) = Unit
 IsWordValue _ = ⊥
@@ -74,12 +74,12 @@ mod _ (context : Context) (is_x86 : context.declarations.target ≡ x86_64) wher
       → covers_word own ≡ true
       → has_type context value ty ≡ true
       → IsWordValue value
-  is_word_value _ _ (Value.bool _) _ _ _ = tt
+  is_word_value _ _ (Value.bol _) _ _ _ = tt
   is_word_value _ _ (Value.ptr _) _ _ _ = tt
   is_word_value _ (Syntax.int own) (Value.int ty n) is_own covered typed =
       let checks : eqb_IntTy ty own && fits ty n ≡ true = grind_qf only (rw is_own at typed) in
       rw (eq_of_eqb_IntTy ty own (grind_qf only checks)) (grind_qf only covered)
-  is_word_value _ Syntax.bool _ is_own _ typed = cc only (rw is_own at typed)
+  is_word_value _ Syntax.bol _ is_own _ typed = cc only (rw is_own at typed)
   is_word_value _ Syntax.raw_pointer _ is_own _ typed = cc only (rw is_own at typed)
   is_word_value _ Syntax.non_null _ is_own _ typed = cc only (rw is_own at typed)
   is_word_value _ Syntax.usize _ is_own _ typed = absurd (cc only (rw is_own at typed))
@@ -96,7 +96,7 @@ mod _ (context : Context) (is_x86 : context.declarations.target ≡ x86_64) wher
       let checks : eqb_IntTy found own && fits found n ≡ true =
         grind_qf only (rw is_own at typed) in
       eq_of_eqb_IntTy found own (grind_qf only checks) ∙ type_of_kind own int is_kind
-  integer_type _ Syntax.bool _ _ _ _ never _ = absurd (cc only never)
+  integer_type _ Syntax.bol _ _ _ _ never _ = absurd (cc only never)
   integer_type _ Syntax.raw_pointer _ _ _ is_own _ typed = absurd (cc only (rw is_own at typed))
   integer_type _ Syntax.non_null _ _ _ is_own _ typed = absurd (cc only (rw is_own at typed))
   integer_type _ Syntax.usize _ _ _ is_own _ typed = absurd (cc only (rw is_own at typed))
@@ -106,7 +106,7 @@ mod _ (context : Context) (is_x86 : context.declarations.target ≡ x86_64) wher
   word_size : (value : Value)
       → IsWordValue value
       → (0 < value_size context.declarations value) × (value_size context.declarations value ≤ 8)
-  word_size (Value.bool _) _ = omega only
+  word_size (Value.bol _) _ = omega only
   word_size (Value.ptr _) _ = rw is_x86 (omega only)
   word_size (Value.int Syntax.u128 _) never = absurd (cc only never)
   word_size (Value.int Syntax.i128 _) never = absurd (cc only never)
@@ -120,7 +120,7 @@ pub record IsPlainWord (value : Value) : Type 0 where
   pub is_passed : word_passing (type_of value) ≡ in_word
 
 pub word_facts : (value : Value) → IsWordValue value → IsPlainWord value
-word_facts (Value.bool _) _ = record {
+word_facts (Value.bol _) _ = record {
   is_scalar = tt;
   has_word = refl;
   has_no_nan = refl;

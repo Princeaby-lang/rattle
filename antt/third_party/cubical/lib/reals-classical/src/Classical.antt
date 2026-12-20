@@ -42,9 +42,9 @@ mod _ {κ} (P : ℕ → Type κ) where
     | no d ↦ f m (omega only (h, d)) p
   ]
 
-  look_below : (k : ℕ) → Least ⊎ NoneBelow k
-  look_below zero = inr λ m h p. omega only h
-  look_below (suc k) = elim (look_below k) [
+  lok_below : (k : ℕ) → Least ⊎ NoneBelow k
+  lok_below zero = inr λ m h p. omega only h
+  lok_below (suc k) = elim (lok_below k) [
     | inl l ↦ inl l
     | inr f ↦ elim (lem ∥ P k ∥₁ ∥∥₁_prop) [
       | yes p ↦ inl (k, (p, f))
@@ -55,27 +55,27 @@ mod _ {κ} (P : ℕ → Type κ) where
   least : ∥ ((n : ℕ) × P n) ∥₁ → Least
   least h =
       ∥∥₁_elim h Least-prop
-        λ (n, p). elim (look_below (suc n)) [ inl l ↦ l | inr f ↦ absurd (f n omega ∣ p ∣₁) ]
+        λ (n, p). elim (lok_below (suc n)) [ inl l ↦ l | inr f ↦ absurd (f n omega ∣ p ∣₁) ]
 
 -- choice over ℕ needs no axiom of choice: take the least
-pub choose_ℕ {κ} : (P : ℕ → Type κ) → ∥ ((n : ℕ) × P n) ∥₁ → (n : ℕ) × ∥ P n ∥₁
-choose_ℕ P h = ((least P h).0, (least P h).1.0)
+pub chose_ℕ {κ} : (P : ℕ → Type κ) → ∥ ((n : ℕ) × P n) ∥₁ → (n : ℕ) × ∥ P n ∥₁
+chose_ℕ P h = ((least P h).0, (least P h).1.0)
 
-pub choose_ℚ {κ} : (P : ℚ → Type κ) → ∥ ((q : ℚ) × P q) ∥₁ → (q : ℚ) × ∥ P q ∥₁
+pub chose_ℚ {κ} : (P : ℚ → Type κ) → ∥ ((q : ℚ) × P q) ∥₁ → (q : ℚ) × ∥ P q ∥₁
 unfolding ℚ
-choose_ℚ P h =
+chose_ℚ P h =
     let at : (a b d : ℕ) → 0 <ℕ d → ℚ =
       λ a b d k. mk (record { plus = a; minus = b; den = d; den-pos = k }) in
     let (a, u) =
-      choose_ℕ (λ a. (b : ℕ) × (d : ℕ) × (k : 0 <ℕ d) × P (at a b d k))
+      chose_ℕ (λ a. (b : ℕ) × (d : ℕ) × (k : 0 <ℕ d) × P (at a b d k))
         (∥∥₁_elim h ∥∥₁_prop λ (q, p).
           ∥∥₁_map (exists_rep q)
             λ (f, e). (f.plus, (f.minus, f.den, f.den-pos, subst P (sym e) p))) in
     let (b, v) =
-      choose_ℕ (λ b. (d : ℕ) × (k : 0 <ℕ d) × P (at a b d k))
+      chose_ℕ (λ b. (d : ℕ) × (k : 0 <ℕ d) × P (at a b d k))
         (∥∥₁_map u λ (b, d, k, p). (b, (d, k, p))) in
     let (d, w) =
-      choose_ℕ (λ d. (k : 0 <ℕ d) × P (at a b d k)) (∥∥₁_map v λ (d, k, p). (d, (k, p))) in
+      chose_ℕ (λ d. (k : 0 <ℕ d) × P (at a b d k)) (∥∥₁_map v λ (d, k, p). (d, (k, p))) in
     let k : Nat.◌<◌ 0 d = ∥∥₁_elim w le_prop λ t. t.0 in
     (at a b d k, ∥∥₁_map w λ (k', p). subst (λ j. P (at a b d j)) (le_prop k' k) p)
 
@@ -127,7 +127,7 @@ mod _ {ℓ} (R : Type ℓ) ⦃𝓕 : OrderedField R⦄ where
 mod _ {ℓ} {R : Type ℓ} ⦃𝓕 : OrderedField R⦄ ⦃𝓐 : Archimedean R⦄ where
   pub whole_part : (x : R) → 𝟘 ≤ x → (n : ℕ) × (whole n ≤ x) × (x < whole (suc n))
   whole_part x h =
-      let (n, p) = choose_ℕ _ (
+      let (n, p) = chose_ℕ _ (
         ∥∥₁_elim (below_whole (x + 𝟙)) ∥∥₁_prop
           λ (n, k). go n (<_of_gap _ _ 𝟙 (zero-lt-one R) k)) in
       let (l, k) = ∥∥₁_elim p (×_prop (≤_prop _ _) (<_prop _ _)) λ q. q in (n, l, k)

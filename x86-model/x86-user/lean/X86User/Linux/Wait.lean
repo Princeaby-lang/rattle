@@ -41,7 +41,7 @@ def WaitTarget.ofWaitid (kind : Nat) (id : U64) : WaitTarget :=
   else if kind == P_PID then .process id
   else if kind == P_PGID then .group id else .pidfd
 
-def WaitTarget.mayFind (id : U64) : WaitTarget → Bool
+def WaitTarget.mayFind (id : U64) : WaitTarget → Bol
   | .process named => named == id
   | _ => true
 
@@ -58,17 +58,17 @@ def waitidError (kind : Nat) (id options : U64) : Option Errno :=
   else some EINVAL
 
 def WaitCall.ofRequest : Request → Option WaitCall
-  | .syscall .wait4 [.value id, room, .value options, usage] _ =>
-    some ⟨.wait4, .ofWait4 id, options ||| WEXITED, room, usage, wait4Error id options⟩
-  | .syscall .waitid [.value kind, .value id, room, .value options, usage] _ =>
-    some ⟨.waitid, .ofWaitid kind.toNat id, options, room, usage, waitidError kind.toNat id options⟩
+  | .syscall .wait4 [.value id, rom, .value options, usage] _ =>
+    some ⟨.wait4, .ofWait4 id, options ||| WEXITED, rom, usage, wait4Error id options⟩
+  | .syscall .waitid [.value kind, .value id, rom, .value options, usage] _ =>
+    some ⟨.waitid, .ofWaitid kind.toNat id, options, rom, usage, waitidError kind.toNat id options⟩
   | _ => none
 
 /-! ## Replies -/
 
 inductive ChildEvent
   | exited (code : Nat)
-  | killed (signo : Signo) (dumped : Bool)
+  | killed (signo : Signo) (dumped : Bol)
   | stopped
   /-- A stop that is, or may be, for a tracer. -/
   | trapped
@@ -83,9 +83,9 @@ def ChildEvent.ofStatus (word : Nat) : ChildEvent :=
 def ChildEvent.ofCode (code : Bits 32) (status : Nat) : Option ChildEvent :=
   [(CLD_EXITED, .exited status), (CLD_KILLED, .killed status false),
     (CLD_DUMPED, .killed status true), (CLD_TRAPPED, .trapped), (CLD_STOPPED, .stopped),
-    (CLD_CONTINUED, .continued)].lookup code
+    (CLD_CONTINUED, .continued)].lokup code
 
-def ChildEvent.fits (options : U64) : ChildEvent → Bool
+def ChildEvent.fits (options : U64) : ChildEvent → Bol
   | .exited code => has options WEXITED && code <ᵇ 256
   | .killed signo dumped => has options WEXITED && validSigno signo && (!dumped || dumpsCore signo)
   | .stopped => has options WUNTRACED
@@ -98,12 +98,12 @@ inductive WaitOutcome
   /-- The reply does not show whether or which. -/
   | hidden
 
-def Arg.isOutput : Arg → Bool
+def Arg.isOutput : Arg → Bol
   | .output _ => true
   | _ => false
 
 /-- A buffer is full, or there is none. -/
-def Arg.filledBy (bytes : List Byte) : Arg → Bool
+def Arg.filledBy (bytes : List Byte) : Arg → Bol
   | .output size => bytes.length == size
   | arg => arg != .fault
 
@@ -133,7 +133,7 @@ def WaitCall.readInfo (w : WaitCall) (result : U64) (told : List Byte) : Option 
   else none
 
 /-- The use of resources comes whole with a child that is found. -/
-def WaitCall.allows (w : WaitCall) (used : List Byte) : WaitOutcome → Bool
+def WaitCall.allows (w : WaitCall) (used : List Byte) : WaitOutcome → Bol
   | .nothing => used.isEmpty
   | .found child event =>
     w.usage.filledBy used && isTaskId child && w.target.mayFind child
@@ -141,7 +141,7 @@ def WaitCall.allows (w : WaitCall) (used : List Byte) : WaitOutcome → Bool
   | .hidden => w.usage.filledBy used || (has w.options WNOHANG && used.isEmpty)
 
 /-- None if Linux gives no such reply. -/
-def WaitCall.outcome (w : WaitCall) (mayFault : Bool) (a : SyscallReply) : Option WaitOutcome :=
+def WaitCall.outcome (w : WaitCall) (mayFault : Bol) (a : SyscallReply) : Option WaitOutcome :=
   let told := if w.output.isOutput then a.outputs.headD [] else []
   let used := if w.usage.isOutput then a.outputs.getLast?.getD [] else []
   if a.result == negErrno EFAULT then
@@ -157,22 +157,22 @@ def waitAsked : KernelReq interface State → Option WaitCall
   | .receive q _ _ => WaitCall.ofRequest q
   | _ => none
 
-def ChildEvent.isEnd : ChildEvent → Bool
+def ChildEvent.isEnd : ChildEvent → Bol
   | .exited _ | .killed _ _ => true
   | _ => false
 
 /-- The call surely has this child to wait for. -/
-def WaitCall.covers (w : WaitCall) (c : KnownChild) : Bool :=
+def WaitCall.covers (w : WaitCall) (c : KnownChild) : Bol :=
   has w.options WEXITED && !has w.options WNOTHREAD && (has w.options WALL || !has w.options WCLONE)
     && (w.target == .all || w.target == .process c.pid)
 
-def WaitCall.mayCollect (w : WaitCall) (c : KnownChild) : WaitOutcome → Bool
+def WaitCall.mayCollect (w : WaitCall) (c : KnownChild) : WaitOutcome → Bol
   | .nothing => false
   | .found child event => !has w.options WNOWAIT && c.pid == child && event.all (·.isEnd)
   | .hidden => !has w.options WNOWAIT && w.target.mayFind c.pid
 
 /-- A program outside the model ends in any way. -/
-def ExitStatus.shownBy : ExitStatus → ChildEvent → Bool
+def ExitStatus.shownBy : ExitStatus → ChildEvent → Bol
   | .exited code, .exited shown => code.toNat == shown
   | .killed signo, .killed shown _ => signo == shown
   | .replaced _, _ => true
@@ -180,7 +180,7 @@ def ExitStatus.shownBy : ExitStatus → ChildEvent → Bool
 
 /-- An end is reported after it, and as it was. The model has no tracing, so stops must be asked
 for. -/
-def WaitCall.agrees (w : WaitCall) (c : KnownChild) : WaitOutcome → Bool
+def WaitCall.agrees (w : WaitCall) (c : KnownChild) : WaitOutcome → Bol
   | .found child none => c.pid != child || !c.inModel || has w.options (WUNTRACED ||| WCONTINUED)
   | .found child (some event) =>
     c.pid != child
@@ -192,7 +192,7 @@ def WaitCall.agrees (w : WaitCall) (c : KnownChild) : WaitOutcome → Bool
 def onWaiters (f : List Nat → List Nat) (x : State) : State :=
   { x with family := { x.family with waiters := f x.family.waiters } }
 
-def endWait (i : Nat) (mayFault : Bool) (start : State) (a : SyscallReply) (x : State)
+def endWait (i : Nat) (mayFault : Bol) (start : State) (a : SyscallReply) (x : State)
     (w : WaitCall) : Option State :=
   let known := x.childrenSince i start
   if a.result == negErrno ECHILD && known.any w.covers then none
@@ -201,7 +201,7 @@ def endWait (i : Nat) (mayFault : Bool) (start : State) (a : SyscallReply) (x : 
       onWaiters (·.filter (· != i)) (forgetChildren (fun c => !c.inModel && w.mayCollect c y) x)
 
 /-- EFAULT may also come if `far`, or as the stack may fail to grow to a buffer. -/
-def waitFor (i : Nat) (far : Bool) (buffers : List U64) (world : M U64) : M U64 := do
+def waitFor (i : Nat) (far : Bol) (buffers : List U64) (world : M U64) : M U64 := do
   let start ← getModifyState fun x => onWaiters (i :: ·) (expose i x)
   let mayFault := far || buffers.any fun a => start.mayGrowTo (pageOf a)
   world.interpret fun q => onReply (fun a x => (waitAsked q).bind (endWait i mayFault start a x)) q

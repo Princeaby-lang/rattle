@@ -7,41 +7,41 @@ from Prim.Native.Nat use ℕ
 from RattleDenotation.Constants use constant_of
 from RattleDenotation.Context use Context, concrete, performs, with_layout
 from RattleDenotation.Denotation use
-    aborting, choose_nans, finish_with, normally, or_fault, returning, run_action, run_body,
+    aborting, chose_nans, finish_with, normally, or_fault, returning, run_action, run_body,
     run_rvalue, run_statement
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, end_storage, holds_of, needed_align, read, read_callee, store_action,
+    Locals, callee_to_deep, end_storage, holds_of, needed_align, read, read_callee, store_action,
     update, with_place
 from RattleDenotation.Operations use on_memory
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
-    Arms, Body, IntTy, Local, Operand, Place, Statement, Ty, bool, int, return, skip, store, switch,
+    Arms, Body, IntTy, Local, Operand, Place, Statement, Ty, bol, int, return, skip, store, switch,
     type_overflow, unit, with_storage, ◌⨾◌
-from RattleLanguage.Value use Value, bool, has_nan, int, to_bits, unit
+from RattleLanguage.Value use Value, bol, has_nan, int, to_bits, unit
 from RattleMirOptimizer.Operands use
     DefinitionBy, IsCond, IsSwitch, arm_for, empty_cond, empty_switch, in_assign, in_bulk, in_call,
     in_read_constant, in_vector, written_cond, written_switch
-from RattleMirOptimizer.Proofs.Locals.Operands use
+from RattleMirOptimizer.Profs.Locals.Operands use
     Next, argument_at_most, callee_at_most, layout_at_most, rvalue_at_most
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_cases, at_most_each, at_most_equal, at_most_first, at_most_trans
-from RattleMirOptimizer.Proofs.Locals.Places use next_at_most
-from RattleMirOptimizer.Proofs.Locals.Running use definition_asks, run_rvalue-none, same_runner
-from RattleMirOptimizer.Proofs.Locals.Simulation use
+from RattleMirOptimizer.Profs.Locals.Places use next_at_most
+from RattleMirOptimizer.Profs.Locals.Running use definition_asks, run_rvalue-none, same_runner
+from RattleMirOptimizer.Profs.Locals.Simulation use
     Fits, Flows, Reads, Relation, Sides, Simulates, by_asking, by_new_cond, by_new_switch,
     by_old_cond, by_old_switch, by_same_body, by_statement, by_weakening, finish_with-fits,
     refines_action, refines_at, refines_step, refines_write, write-fits
-from RattleMirOptimizer.Proofs.Locals.Vectors use vectors_alike
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Locals.Vectors use vectors_alike
+from RattleMirOptimizer.Profs.Refinement use
     refines_after, refines_bind, refines_fault, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
-from RattleMirOptimizer.Proofs.Vectors use vectors_refine
-from RattleTrees.Node use choose, fault, ω
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleMirOptimizer.Profs.Vectors use vectors_refine
+from RattleTrees.Node use chose, fault, ω
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, trigger, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inr
 from std.Option use Option, none, some
@@ -52,7 +52,7 @@ callee_tree (some (some callee)) = pure callee
 callee_tree (some none) = aborting type_overflow
 callee_tree none = node fault
 
-same_or_abort : {setting : Setting} {A : Type 0} (deep deep' : Bool) (found found' : Option A)
+same_or_abort : {setting : Setting} {A : Type 0} (deep deep' : Bol) (found found' : Option A)
     → AtMost
         (cond deep (some none) (bind found λ it. some (some it)))
         (cond deep' (some none) (bind found' λ it. some (some it)))
@@ -64,7 +64,7 @@ same_or_abort {setting} {A} deep deep' found found' h =
       at_most_cases h (λ a b. Refines setting Same (callee_tree b) (callee_tree a))
         (λ _. refines_fault) λ _. refines_refl _)
   where
-    as_tree : (d : Bool) (f : Option A)
+    as_tree : (d : Bol) (f : Option A)
         → cond d (aborting type_overflow) (or_fault f)
           ≡ callee_tree (cond d (some none) (bind f λ it. some (some it)))
     as_tree true _ = refl
@@ -78,7 +78,7 @@ pub record ReadAlike (context : Context) (before : Relation) (R : Operand → Op
       → before l m
       → (a b : Operand) → R a b
       → AtMost (read context m a) (read context l b)
-  -- A store chooses its NaNs' bits before anything can fault.
+  -- A store choses its NaNs' bits before anything can fault.
   pub same_nans : (l m : Locals)
       → before l m
       → (a b : Operand) → R a b
@@ -163,12 +163,12 @@ mod _ {sides : Sides} {exits : ℕ → Relation} {before after : Relation} where
         refines_at
           (sym (
             ap₂
-              (λ (align : ℕ → ℕ) (chooses : Bool).
-                cond {A = Code ℕ} chooses (node (choose ω pure)) (pure 0) >>= λ nans.
+              (λ (align : ℕ → ℕ) (choses : Bol).
+                cond {A = Code ℕ} choses (node (chose ω pure)) (pure 0) >>= λ nans.
                 run_action (storing align (read context l b) nans) >>= λ _. pure (normally l))
               (each l m h).0.align (reads.same_nans l m h a b r)))
           refl
-          (refines_after (choose_nans (read context m a)) λ nans.
+          (refines_after (chose_nans (read context m a)) λ nans.
             refines_action {less = store_action context m p a nans}
               {more = storing (needed_align p) (read context l b) nans}
               (at_most_trans ((each l m h).0.leads _) (
@@ -181,20 +181,20 @@ mod _ {sides : Sides} {exits : ℕ → Relation} {before after : Relation} where
     pub by_cond : {a b : Operand} {on_true on_true' on_false on_false' new : Body}
         → R a b
         → IsCond b on_true' on_false' new
-        → ((is_true : Bool)
+        → ((is_true : Bol)
             → Simulates sides exits
-                (λ l m. before l m × Reads sides.context l b (bool is_true))
+                (λ l m. before l m × Reads sides.context l b (bol is_true))
                 (cond is_true on_true on_false)
                 (cond is_true on_true' on_false')
                 after)
         → Simulates sides exits before (Statement.cond a on_true on_false ⨾ skip) new after
     by_cond {a} {b} {on_true} {on_true'} {on_false} {on_false'} r written_cond each =
         by_old_cond a on_true on_false λ is_true.
-          by_weakening (also_reads reads r (bool is_true)) (λ _ _ it. it)
+          by_weakening (also_reads reads r (bol is_true)) (λ _ _ it. it)
             (by_new_cond b on_true' on_false' is_true (λ _ _ h. h.1) (each is_true))
     by_cond {a} {on_true} {on_true'} {on_false} {on_false'} r (empty_cond first second) each =
         by_old_cond a on_true on_false λ is_true.
-          by_weakening (also_reads reads r (bool is_true)) (λ _ _ it. it)
+          by_weakening (also_reads reads r (bol is_true)) (λ _ _ it. it)
             (by_same_body
               (elim is_true as (λ it. cond it on_true' on_false' ≡ skip) [
                 | true ↦ first
@@ -295,7 +295,7 @@ mod _ {sides : Sides} {exits : ℕ → Relation} {before after : Relation} where
               λ _ _. refines_after _ (finish l m h)
         by_cases l m h (in_call {f} {g} callee each) =
             refines_bind
-              (same_or_abort (callee_too_deep sides.context m f) (callee_too_deep sides.context l g)
+              (same_or_abort (callee_to_deep sides.context m f) (callee_to_deep sides.context l g)
                 (read_callee sides.context m f) (read_callee sides.context l g)
                 (callee_at_most sides.context m l (reads.at_most l m h) callee (some none)
                   λ it. some (some it)))

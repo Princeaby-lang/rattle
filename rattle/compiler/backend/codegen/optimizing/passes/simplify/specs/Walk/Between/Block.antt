@@ -11,7 +11,7 @@ from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from Rattle.mid_flow.specs.Flow use len_at
 from Rattle.simplify.specs.Checks.Forming use Opens as OpensLine, edges_into, line_at, nth, place
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.View use order_of, parent_of, phi_of
 from Rattle.simplify.specs.Walk.Known use k_of
 from Rattle.simplify.specs.Walk.Table use row
@@ -34,7 +34,7 @@ from Rattle.walk_theory.specs.Walked use
     NameFree, SourceClear, Strict, TargetClear, TargetFree, Tree, ◌∈◌
 from RattleLemmas.Tests use Passes as T
 from native.List use get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -66,7 +66,7 @@ abbrev pub block_at : Setting → ℕ → ℕ
 block_at S i = nth S.a.dom i
 
 pub record Ready (S : Setting) : Type 0 where
-  pub good : Good S.f
+  pub god : God S.f
   pub ssa : SsaBy S.f S.a S.roles
 
 -- the walk in hand works on this setting
@@ -101,10 +101,10 @@ source_end S b = end_of S.f (block_row S.f b).term
 abbrev pub done_of : Setting → ℕ → ℕ → List Line
 done_of S b k = take k (block_lines (source_of S) b)
 
--- Running's Standing, where the names that memory took so far in the block are not yet fixed by the
+-- Running's Standing, where the names that memory tok so far in the block are not yet fixed by the
 -- log
-abbrev pub Stood : Setting → Log → List ℕ → ℕ → List Line → List Line → List Fact → Type 0
-Stood S L given b done out local =
+abbrev pub Stod : Setting → Log → List ℕ → ℕ → List Line → List Line → List Fact → Type 0
+Stod S L given b done out local =
     (T : Tree)
     → T.parent ≡ parent_in S
     → Grows T L
@@ -129,7 +129,7 @@ StrictOk S b k f =
 abbrev pub NonJoin : Setting → ℕ → Type 0
 NonJoin S x = (S.f.nregs ≤ x) ⊎ (join_of S x ≡ none)
 
-abbrev pub TargetOk : Setting → (ℕ → Bool) → Fact → Type 0
+abbrev pub TargetOk : Setting → (ℕ → Bol) → Fact → Type 0
 TargetOk S ever f = (x : ℕ) → ¬ T (ever x) → NonJoin S x → TargetFree x f
 
 abbrev pub NamesBelow : ℕ → Fact → Type 0
@@ -147,20 +147,20 @@ Opens S b j = OpensLine S.f S.roles b (line_at S.f S.roles b j)
 pub record Point : Type 0 where
   pub log : Log
   pub out : List Line  -- the target's lines of the block so far
-  pub given : List ℕ  -- the names that memory took in this block
+  pub given : List ℕ  -- the names that memory tok in this block
   pub inputs : ℕ → Inputs  -- the phi inputs where the block was entered
   pub local : List Fact  -- what holds in the block: Walk's list
   pub tell : List Fact  -- the stable part of it that the tables speak of
   pub up : List Fact  -- what the blocks above list
-  pub sc : ℕ → Bool  -- the target's registers in scope here
-  pub ever : ℕ → Bool  -- those that have been in scope anywhere so far
+  pub sc : ℕ → Bol  -- the target's registers in scope here
+  pub ever : ℕ → Bol  -- those that have been in scope anywhere so far
 
 abbrev pub facts_of : Point → List Fact
 facts_of g = g.tell ++ g.up
 
 -- the part of a point that turns on no table
 pub record Stands (S : Setting) (b k : ℕ) (g : Point) : Type 0 where
-  pub stood : Stood S g.log g.given b (done_of S b k) g.out g.local
+  pub stod : Stod S g.log g.given b (done_of S b k) g.out g.local
   pub tells : All (λ f. f ∈ g.local) g.tell
   pub above : (f : Fact)
       → f ∈ g.up
@@ -175,10 +175,10 @@ pub record Stands (S : Setting) (b k : ℕ) (g : Point) : Type 0 where
   pub clear : All (λ f. SourceClear (done_of S b k) f × TargetClear g.out f) g.up
   pub unnamed : All (λ x. All (NameFree x) g.up) g.given
 
--- ---- what a block left: the tables as they stood at its end, which its children start from
+-- ---- what a block left: the tables as they stod at its end, which its children start from
 pub record Ended : Type 0 where
   pub facts : List Fact  -- what the tables spoke of
-  pub sc : ℕ → Bool
+  pub sc : ℕ → Bol
   pub out : Func
   pub values : Values
   pub table : Table
@@ -273,7 +273,7 @@ bound_at S l = said_all S (claimed_in S) (opens_at S l)
 
 -- What the tables of edges and phis say of what the log owes. Each due is what a kept edge owes the
 -- block that it goes to.
-pub record Books (S : Setting) (ps : PhiTables) (es : List Entered) (dues : List Due)
+pub record Boks (S : Setting) (ps : PhiTables) (es : List Entered) (dues : List Due)
     (E : ℕ → Ended) : Type 0 where
   pub kept-due :
       (l : ℕ) → l < S.f.nblocks → 0 < (entered_in es l).kept → (d : Due) × (d ∈ dues) × (d.to ≡ l)

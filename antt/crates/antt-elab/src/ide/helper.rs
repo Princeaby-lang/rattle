@@ -42,7 +42,7 @@ impl Surface {
         (path, text): (&str, &str),
         seen: &SurfaceAnalysis,
         offset: u32,
-        (implicits_shown, refused_all): (bool, &mut bool),
+        (implicits_shown, refused_all): (bol, &mut bol),
     ) -> Result<Helper, String> {
         let (hole, goals, inside) = seen.hole_to_fill(text, offset)?;
         let words = parts(&inside, " ");
@@ -116,11 +116,11 @@ impl Surface {
             }
             let mut made = Telescope::of(goal, &stays, (&lets, abstracts), instances)?;
             let mut mark = "";
-            loop {
+            lop {
                 let ty = made.written();
                 if !super::solve::is_whole(&ty) {
                     return Err(format!(
-                        "part of the type is undetermined or too long to write out: `{ty}`"
+                        "part of the type is undetermined or to long to write out: `{ty}`"
                     ));
                 }
                 let passed = made.binders.iter().filter_map(|it| it.passed.as_deref());
@@ -262,14 +262,14 @@ struct Binder {
     ty: String,
     /// what the call passes for it; `None`: it is implicit
     passed: Option<String>,
-    is_an_instance: bool,
+    is_an_instance: bol,
 }
 
 /// The type of the signature.
 struct Telescope<'g> {
     goal: &'g Goal,
-    /// whether a variable is in scope above the declaration too
-    stays: &'g dyn Fn(&str) -> bool,
+    /// whether a variable is in scope above the declaration to
+    stays: &'g dyn Fn(&str) -> bol,
     /// names that the signature does not bind, each with its value
     spelled_out: Vec<(&'g str, String)>,
     binders: Vec<Binder>,
@@ -280,8 +280,8 @@ impl<'g> Telescope<'g> {
     /// `lets`: the `let`'s name, the argument, and its kind as a variable or `Def`. `abstracts`: types show a term argument by its `let`'s name. `instances` are bound even if unused.
     fn of(
         goal: &'g Goal,
-        stays: &'g dyn Fn(&str) -> bool,
-        (lets, abstracts): (&[(String, &str, EntryKind)], bool),
+        stays: &'g dyn Fn(&str) -> bol,
+        (lets, abstracts): (&[(String, &str, EntryKind)], bol),
         instances: &[&str],
     ) -> Result<Telescope<'g>, String> {
         let mut made = Telescope {
@@ -320,7 +320,7 @@ impl<'g> Telescope<'g> {
         }
         for (new, arg, kind) in lets {
             let typed = if made.entry(new).is_some() { new } else { *arg };
-            let ty = (made.type_of(typed)).ok_or_else(|| too_long(arg))?;
+            let ty = (made.type_of(typed)).ok_or_else(|| to_long(arg))?;
             made.bind(names(&ty))?;
             let is_free = *kind != EntryKind::Def && !made.has(arg);
             made.binders.push(Binder {
@@ -344,7 +344,7 @@ impl<'g> Telescope<'g> {
         Ok(made)
     }
 
-    fn has(&self, name: &str) -> bool {
+    fn has(&self, name: &str) -> bol {
         (self.stays)(name) || self.binders.iter().any(|it| it.name == name)
     }
 
@@ -362,7 +362,7 @@ impl<'g> Telescope<'g> {
         let mut wanted = Vec::new();
         for it in self.goal.context.iter().rev() {
             if named.contains(&it.name) && it.value.is_none() && !self.has(&it.name) {
-                let ty = self.type_of(&it.name).ok_or_else(|| too_long(&it.name))?;
+                let ty = self.type_of(&it.name).ok_or_else(|| to_long(&it.name))?;
                 named.extend(names(&ty));
                 wanted.push(Binder {
                     name: it.name.clone(),
@@ -377,7 +377,7 @@ impl<'g> Telescope<'g> {
     }
 
     /// Makes the implicit arguments `open` explicit. Returns whether there was one.
-    fn passes(&mut self, open: &[String]) -> Result<bool, String> {
+    fn passes(&mut self, open: &[String]) -> Result<bol, String> {
         let mut any = false;
         for k in 0..self.binders.len() {
             let name = self.binders[k].name.clone();
@@ -425,8 +425,8 @@ impl<'g> Telescope<'g> {
     }
 }
 
-fn too_long(what: &str) -> String {
-    format!("the type of `{what}` is too long to write out")
+fn to_long(what: &str) -> String {
+    format!("the type of `{what}` is to long to write out")
 }
 
 /// The plain names of the printed `term` and the first names of its dotted ones, each with its place. Labels, as `x` in `{x = e}`, are left out.

@@ -73,7 +73,7 @@ mod TensorProduct where
   pub from mathlib.LinearAlgebra.TensorProduct.Basic.TensorProduct use sub-tmul, tmul-neg, tmul-sub
   pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct use add-tmul, induction_on
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.Derivation.Basic use Derivation
 
   pub mod Derivation where
@@ -85,13 +85,13 @@ pub mod Lie where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {A : Type κ} ⦃cA : Coded A⦄
         ⦃rA : CommRing A⦄ ⦃algRA : Algebra R A⦄ where
       mod _ {μ} (L : Type μ) ⦃cL : Coded L⦄ ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ where
-        pub of_derivation-map-add' : (d : Root.Derivation R A A) (x y : A ⊗⟨ R ⟩ L)
+        pub of_derivation-map-add' : (d : Rot.Derivation R A A) (x y : A ⊗⟨ R ⟩ L)
             → ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ (x + y)
               ≐ ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ x
                 + ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ y
         of_derivation-map-add' d _ _ = in_eq (simp (map-add {M = A ⊗⟨ R ⟩ L} {N = A ⊗⟨ R ⟩ L} _))
 
-        pub of_derivation-map-smul' : (d : Root.Derivation R A A) (m : R) (x : A ⊗⟨ R ⟩ L)
+        pub of_derivation-map-smul' : (d : Rot.Derivation R A A) (m : R) (x : A ⊗⟨ R ⟩ L)
             → ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ (m • x)
               ≐ ⟦ RingHom.id R ⟧ m • ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ x
         of_derivation-map-smul' d = simp RingHom.id_apply λ m x. in_eq (simp (
@@ -100,7 +100,7 @@ pub mod Lie where
                   SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id R}⦄
                 (LinearMap.r_tensor L d.to_linear_map) m x))
 
-        pub of_derivation-leibniz' : (d : Root.Derivation R A A) (x y : A ⊗⟨ R ⟩ L)
+        pub of_derivation-leibniz' : (d : Rot.Derivation R A A) (x y : A ⊗⟨ R ⟩ L)
             → ⟦ LinearMap.mk {σ = RingHom.id R}
                   (AddHom.mk ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ (of_derivation-map-add' d))
                   (enc (of_derivation-map-smul' d)) ⟧
@@ -140,7 +140,7 @@ pub mod Lie where
                 λ g kk x y.
                   let h : (a : A) (l : L) → ⟦ g ⟧ (a ⊗ₜ⟨ R ⟩ l) ≡ ⟦ d ⟧ a ⊗ₜ⟨ R ⟩ l = λ a l.
                     kk (a ⊗ₜ⟨ R ⟩ l)
-                    ∙ rw (LinearMap.r_tensor-tmul, Root.Derivation.coe_fn-coe) refl in
+                    ∙ rw (LinearMap.r_tensor-tmul, Rot.Derivation.coe_fn-coe) refl in
                   let M =
                     mathlib.Algebra.Group.Monoid.MulOne-to_mul {M = A}
                       ⦃i = MulOneClass.to_mul_one {M = A} ⦃i = Monoid.to_mul_one_class {M = A}⦄⦄ in
@@ -161,7 +161,7 @@ pub mod Lie where
                             ap (λ w'. ⟦ g ⟧ w') (br a b l l')
                             ∙ h _ ⁅ l ， l' ⁆
                             ∙ ap (λ w'. w' ⊗ₜ⟨ R ⟩ ⁅ l ， l' ⁆)
-                                (Root.Derivation.leibniz d a b
+                                (Rot.Derivation.leibniz d a b
                                   ∙ ap₂ ◌+◌ (smul-eq-mul ⦃mulα = M⦄ a (⟦◌⟧ ⦃d = D⦄ d b))
                                       (smul-eq-mul ⦃mulα = M⦄ b (⟦◌⟧ ⦃d = D⦄ d a)))
                             ∙ TensorProduct.add-tmul _ _ _
@@ -190,7 +190,7 @@ pub mod Lie where
                             ap₂ ◌-◌ (add-lie x₁ x₂ _)
                               (ap (λ w'. ⁅ y ， w' ⁆) (map-add g x₁ x₂) ∙ lie-add y _ _))))
 
-        pub of_derivation-map-lie' : (x x' : Root.Derivation R A A)
+        pub of_derivation-map-lie' : (x x' : Rot.Derivation R A A)
             → LieDerivation.mk
                 (record {
                   to_add_hom = record {
@@ -225,14 +225,14 @@ pub mod Lie where
           where
             C :
                 let instance irA = LieRing.of_associative_ring {A = A} in
-                (x x' : Root.Derivation R A A) (a : A)
+                (x x' : Rot.Derivation R A A) (a : A)
                 → ⟦ (⁅ x ， x' ⁆).to_linear_map ⟧ a
                   ≡ ⟦ x.to_linear_map ⟧ (⟦ x'.to_linear_map ⟧ a)
                     - ⟦ x'.to_linear_map ⟧ (⟦ x.to_linear_map ⟧ a)
             C =
                 let instance irA = LieRing.of_associative_ring {A = A} in
                 λ x x' a.
-                  unfold DFunLike.coe in Root.Derivation.commutator_apply {D1 = x} {D2 = x'} a
+                  unfold DFunLike.coe in Rot.Derivation.commutator_apply {D1 = x} {D2 = x'} a
 
             T : (f : A →ₗ⟨ R ⟩ A) (a : A) (l : L)
                 → ⟦ LinearMap.r_tensor L f ⟧ (a ⊗ₜ⟨ R ⟩ l) ≡ ⟦ f ⟧ a ⊗ₜ⟨ R ⟩ l
@@ -240,7 +240,7 @@ pub mod Lie where
 
             M :
                 let instance irA = LieRing.of_associative_ring {A = A} in
-                (x x' : Root.Derivation R A A) (a : A) (l : L)
+                (x x' : Rot.Derivation R A A) (a : A) (l : L)
                 → ⟦ LinearMap.r_tensor L (⁅ x ， x' ⁆).to_linear_map ⟧ (a ⊗ₜ⟨ R ⟩ l)
                   ≡ ⟦ LinearMap.r_tensor L x.to_linear_map ⟧
                       (⟦ LinearMap.r_tensor L x'.to_linear_map ⟧ (a ⊗ₜ⟨ R ⟩ l))
@@ -260,7 +260,7 @@ pub mod Lie where
 
             G :
                 let instance irA = LieRing.of_associative_ring {A = A} in
-                (x x' : Root.Derivation R A A) (D D₁ D₂ : LieDerivation R (A ⊗⟨ R ⟩ L) (A ⊗⟨ R ⟩ L))
+                (x x' : Rot.Derivation R A A) (D D₁ D₂ : LieDerivation R (A ⊗⟨ R ⟩ L) (A ⊗⟨ R ⟩ L))
                 → ((z : A ⊗⟨ R ⟩ L)
                     → ⟦ D ⟧ z ≡ ⟦ LinearMap.r_tensor L (⁅ x ， x' ⁆).to_linear_map ⟧ z)
                 → ((z : A ⊗⟨ R ⟩ L) → ⟦ D₁ ⟧ z ≡ ⟦ LinearMap.r_tensor L x.to_linear_map ⟧ z)
@@ -285,7 +285,7 @@ pub mod Lie where
         -- A derivation of an associative `R`-algebra `A`, induces a Lie derivation of `A ⊗⟨ R ⟩ L`
         -- for any Lie algebra `L` over `R`.
         unfoldable pub of_derivation :
-            Root.Derivation R A A →ₗ⁅⁆⟨ R ⟩ LieDerivation R (A ⊗⟨ R ⟩ L) (A ⊗⟨ R ⟩ L)
+            Rot.Derivation R A A →ₗ⁅⁆⟨ R ⟩ LieDerivation R (A ⊗⟨ R ⟩ L) (A ⊗⟨ R ⟩ L)
         unfolding DFunLike.coe
         of_derivation = record {
           to_linear_map = record {
@@ -323,7 +323,7 @@ pub mod Lie where
 
       pub of_derivation_apply {μ} :
           {L : Type μ} ⦃cL : Coded L⦄ ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄
-          (d : Root.Derivation R A A) (x : A ⊗⟨ R ⟩ L)
+          (d : Rot.Derivation R A A) (x : A ⊗⟨ R ⟩ L)
           → ⟦ ⟦ of_derivation L ⟧ d ⟧ x ≡ ⟦ LinearMap.r_tensor L d.to_linear_map ⟧ x
       unfolding DFunLike.coe of_derivation
       of_derivation_apply d x = refl

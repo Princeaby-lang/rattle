@@ -14,22 +14,22 @@ from Rattle.mid.types use UnOp
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use low_bits-to_word, to_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bits use bit_at, bits_reversed, bytes_swapped, from_places
 from RattleLanguage.Operators use wrap
 from RattleLanguage.Syntax use IntTy, i128, u128
 from RattleLanguage.Value use from_bits, to_bits, width
-from RattleLemmas.Proofs.Words use swap_bytes-lt
+from RattleLemmas.Profs.Words use swap_bytes-lt
 from RattleLemmas.Widths use bits as Widths-bits, w64
 from RattleLemmas.Words use swap_bytes
 from native.Bits use
     bit_or-lt-two-pow, digit_laws, test_bit, test_bit-div-two-pow, test_bit-mod-two-pow,
     test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt, test_bit_def
-from native.Bool use eqb, leb, ltb, of_all_below
+from native.Bol use eqb, leb, ltb, of_all_below
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, pow-add, pow-suc
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -40,7 +40,7 @@ abbrev partner : (bits mask place : ℕ) → ℕ
 partner bits mask place = cond (test_bit mask place) (bits + place) (place - bits)
 
 -- The place is in a low group, or just above one.
-abbrev alternates : (bits mask place : ℕ) → Bool
+abbrev alternates : (bits mask place : ℕ) → Bol
 alternates bits mask place =
     let follows = leb bits place && test_bit mask (place - bits) in
     ltb place 64 && cond (test_bit mask place) (not follows && ltb (bits + place) 64) follows
@@ -154,7 +154,7 @@ mod _ (bytes : ℕ) where
   abbrev before : (bits place : ℕ) → ℕ
   before bits place = cond (ltb bits (8 * bytes)) (partner bits (mask_for bits) place) place
 
-  abbrev is_moved : (bits place : ℕ) → Bool
+  abbrev is_moved : (bits place : ℕ) → Bol
   is_moved bits place =
       cond (ltb bits (8 * bytes)) (ltb bits 64 && alternates bits (mask_for bits) place)
         (ltb place 64)
@@ -202,7 +202,7 @@ mod _ (bytes : ℕ) where
       cond (is_wide bytes) (other_end (8 * bytes) (source rest place))
         (before 8 (source rest place))
 
-  abbrev are_moved : List Move → (place : ℕ) → Bool
+  abbrev are_moved : List Move → (place : ℕ) → Bol
   are_moved [] _ = true
   are_moved (pairs_of bits ∷ rest) place = are_moved rest place && is_moved bits (source rest place)
   are_moved (all_bytes ∷ rest) place =
@@ -220,7 +220,7 @@ mod _ (bytes : ℕ) where
       bit_through rest _ place (grind_qf only moved)
       ∙ reversed_bit (to_word n) (source rest place) (grind_qf only moved)
 
-abbrev comes_from : IntTy → List Move → (wanted : ℕ → ℕ) (place : ℕ) → Bool
+abbrev comes_from : IntTy → List Move → (wanted : ℕ → ℕ) (place : ℕ) → Bol
 comes_from own levels wanted place =
     let bytes = width own / 8 in
     are_moved bytes levels place

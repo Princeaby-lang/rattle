@@ -15,27 +15,27 @@ from Rattle.types.types use
     definition-Field as Field, definition-Variant as Variant, item-Generics as Generics,
     item-ItemKind as ItemKind, table-Ty as Ty
 from RattleLanguage.Options use all
-from native.Bool use leb, ltb
-from std.Bool use Bool, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, ◌&&◌
 from std.List use List
 from std.Option use Option
 
 mod _ (table : Table) where
-  abbrev pub has : Ty → Bool
+  abbrev pub has : Ty → Bol
   has ty = ltb ty.index (count table)
 
-  abbrev pub has_any : Option Ty → Bool
+  abbrev pub has_any : Option Ty → Bol
   has_any ty = leb (entries_needed ty) (count table)
 
-  abbrev pub has_indexed : List (ℕ × Ty) → Bool
+  abbrev pub has_indexed : List (ℕ × Ty) → Bol
   has_indexed = all λ (it : ℕ × Ty). has it.1
 
-  abbrev pub fits_generics : Generics → Bool
+  abbrev pub fits_generics : Generics → Bol
   fits_generics it =
       all (λ each. has_any (bound_of each)) it.parameters
       && (all (λ each. has_any (outliving each)) it.outlives && has_indexed it.defaults)
 
-  abbrev pub fits_kind : ItemKind → Bool
+  abbrev pub fits_kind : ItemKind → Bol
   fits_kind it =
       has_any (type_of it)
       && (has_any (header_of it)
@@ -47,5 +47,5 @@ mod _ (table : Table) where
                         (variants_of it)
                       && (all has (other_bounds_of it) && has_indexed (discriminants_of it))))))
 
-unfoldable pub fits : Header → Bool
+unfoldable pub fits : Header → Bol
 fits item = fits_generics item.table item.generics && fits_kind item.table item.kind

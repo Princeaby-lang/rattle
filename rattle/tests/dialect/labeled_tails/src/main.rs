@@ -9,7 +9,7 @@ fn measure<'a, T>(value: &'a T, size: &mut usize) -> &'a T {
     value
 }
 
-fn in_branch(leaves: bool, pointer: &&u8) -> usize {
+fn in_branch(leaves: bol, pointer: &&u8) -> usize {
     let mut size = 0;
     let _byte = if leaves {
         &1u8
@@ -24,7 +24,7 @@ fn in_branch(leaves: bool, pointer: &&u8) -> usize {
     size
 }
 
-fn in_let(leaves: bool, pointer: &&u8) -> usize {
+fn in_let(leaves: bol, pointer: &&u8) -> usize {
     let mut size = 0;
     let _byte = {
         'found: {

@@ -127,7 +127,7 @@ pub mod TensorProduct where
     pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.CompatibleSMul use
         is_scalar_tower
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod TensorProduct where
@@ -144,7 +144,7 @@ pub mod Algebra where
   -- A commutative `R`-algebra `A` is epi, if the multiplication map `A ⊗⟨ R ⟩ A → A` is injective.
   pub record IsEpi {ℓ κ} (R : Type ℓ) ⦃cR : Coded R⦄ (A : Type κ) ⦃cA : Coded A⦄
       ⦃sR : CommSemiring R⦄ ⦃sA : Semiring A⦄ ⦃algRA : Algebra R A⦄ : Type 0 where
-    pub injective_lift_mul' : Injective ⟦ Root.TensorProduct.lift (LinearMap.mul R A) ⟧
+    pub injective_lift_mul' : Injective ⟦ Rot.TensorProduct.lift (LinearMap.mul R A) ⟧
 
   abbrev pub IsEpiᵖ {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (A : Type κ) ⦃cA : Coded A⦄ ⦃sR : CommSemiring R⦄
@@ -159,14 +159,14 @@ pub mod Algebra where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsEpi R A)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
-      pub mk : (injective_lift_mul : Injective ⟦ Root.TensorProduct.lift (LinearMap.mul R A) ⟧)
+      pub mk : (injective_lift_mul : Injective ⟦ Rot.TensorProduct.lift (LinearMap.mul R A) ⟧)
           → IsEpi R A
       mk injective_lift_mul = record { injective_lift_mul' = injective_lift_mul }
 
       pub Injective-lift-mul :
-          ⦃i : IsEpi R A⦄ → Injective ⟦ Root.TensorProduct.lift (LinearMap.mul R A) ⟧
+          ⦃i : IsEpi R A⦄ → Injective ⟦ Rot.TensorProduct.lift (LinearMap.mul R A) ⟧
       Injective-lift-mul ⦃i⦄ = i.injective_lift_mul'
 
     mod _ {ℓ κ} (R : Type ℓ) ⦃cR : Coded R⦄ (A : Type κ) ⦃cA : Coded A⦄ ⦃sR : CommSemiring R⦄
@@ -175,12 +175,12 @@ pub mod Algebra where
       pub iff_forall_one-tmul-eq : IsEpi R A ↔ ((a : A) → 𝟙 ⊗ₜ⟨ R ⟩ a ≡ a ⊗ₜ⟨ R ⟩ 𝟙)
       iff_forall_one-tmul-eq =
           (λ h a. Injective.unfold (Injective-lift-mul ⦃i = h⦄) (𝟙 ⊗ₜ⟨ R ⟩ a) (a ⊗ₜ⟨ R ⟩ 𝟙) (
-              Root.TensorProduct.lift-tmul 𝟙 a
+              Rot.TensorProduct.lift-tmul 𝟙 a
               ∙ LinearMap.mul_apply_apply R A 𝟙 a
               ∙ one-mul a
               ∙ sym (mul-one a)
               ∙ sym (LinearMap.mul_apply_apply R A a 𝟙)
-              ∙ sym (Root.TensorProduct.lift-tmul a 𝟙)),
+              ∙ sym (Rot.TensorProduct.lift-tmul a 𝟙)),
             λ h. mk (
               Injective.fold λ x y e. obtain (out_ex (hp h x)) λ a ea.
                 obtain (out_ex (hp h y)) λ c ec.
@@ -188,12 +188,12 @@ pub mod Algebra where
                   ∙ ap (λ t. t ⊗ₜ⟨ R ⟩ 𝟙)
                       (sym (mul-one a)
                         ∙ sym (LinearMap.mul_apply_apply R A a 𝟙)
-                        ∙ sym (Root.TensorProduct.lift-tmul a 𝟙)
-                        ∙ ap (λ t. ⟦ Root.TensorProduct.lift (LinearMap.mul R A) ⟧ t)
+                        ∙ sym (Rot.TensorProduct.lift-tmul a 𝟙)
+                        ∙ ap (λ t. ⟦ Rot.TensorProduct.lift (LinearMap.mul R A) ⟧ t)
                             (sym (out_eq ea))
                         ∙ e
-                        ∙ ap (λ t. ⟦ Root.TensorProduct.lift (LinearMap.mul R A) ⟧ t) (out_eq ec)
-                        ∙ Root.TensorProduct.lift-tmul c 𝟙
+                        ∙ ap (λ t. ⟦ Rot.TensorProduct.lift (LinearMap.mul R A) ⟧ t) (out_eq ec)
+                        ∙ Rot.TensorProduct.lift-tmul c 𝟙
                         ∙ LinearMap.mul_apply_apply R A c 𝟙
                         ∙ mul-one c)
                   ∙ sym (out_eq ec)))
@@ -202,7 +202,7 @@ pub mod Algebra where
               ((a : A) → 𝟙 ⊗ₜ⟨ R ⟩ a ≡ a ⊗ₜ⟨ R ⟩ 𝟙)
               → (x : A ⊗⟨ R ⟩ A) → El (∃ᵖ λ (a : A). x ≡ᵖ a ⊗ₜ⟨ R ⟩ 𝟙)
           hp h x =
-              Root.TensorProduct.induction_on {motive = λ z. El (∃ᵖ λ (a : A). z ≡ᵖ a ⊗ₜ⟨ R ⟩ 𝟙)} x
+              Rot.TensorProduct.induction_on {motive = λ z. El (∃ᵖ λ (a : A). z ≡ᵖ a ⊗ₜ⟨ R ⟩ 𝟙)} x
                 (λ c d. in_ex (c * d) (
                   in_eq (
                     sym (
@@ -212,14 +212,14 @@ pub mod Algebra where
                     ∙ Algebra.TensorProduct.tmul-mul-tmul c d 𝟙 𝟙
                     ∙ ap (λ t. (c * d) ⊗ₜ⟨ R ⟩ t) (mul-one 𝟙))))
                 λ x y hx hy. obtain (out_ex hx) λ a ea. obtain (out_ex hy) λ c ec. in_ex (a + c) (
-                  in_eq (ap₂ ◌+◌ (out_eq ea) (out_eq ec) ∙ sym (Root.TensorProduct.add-tmul a c 𝟙)))
+                  in_eq (ap₂ ◌+◌ (out_eq ea) (out_eq ec) ∙ sym (Rot.TensorProduct.add-tmul a c 𝟙)))
 
       -- See also `Algebra.IsEpi.iff_Surjective-algebra_map_of_Finite`.
       pub of_Surjective-algebra_map : (h : Surjective ⟦ algebra_map R A ⟧) → IsEpi R A
       of_Surjective-algebra_map h = (iff_forall_one-tmul-eq).1 λ a.
           obtain (Surjective.unfold h a) λ r e. rw (← e, algebra_map-eq-smul-one r,
-            Root.TensorProduct.smul-tmul {R = R} {M = A} {N = A}
-              ⦃csmR = Root.TensorProduct.CompatibleSMul.is_scalar_tower ⦃smulR'R = smul_of_mul⦄⦄ r 𝟙
+            Rot.TensorProduct.smul-tmul {R = R} {M = A} {N = A}
+              ⦃csmR = Rot.TensorProduct.CompatibleSMul.is_scalar_tower ⦃smulR'R = smul_of_mul⦄⦄ r 𝟙
               𝟙)
 
   from IsEpi use encodes as IsEpi-encodes, mere as IsEpi-mere
@@ -239,7 +239,7 @@ pub mod Algebra where
         let s2 : 𝟙 ⊗ₜ⟨ R ⟩ (a • (𝟙 / ⟦ algebra_map R A ⟧ b))
             ≡ ⟦ algebra_map R A ⟧ a ⊗ₜ⟨ R ⟩ (𝟙 / ⟦ algebra_map R A ⟧ b) =
           rw (algebra_map-eq-smul-one a)
-            (sym (Root.TensorProduct.smul-tmul a 𝟙 (𝟙 / ⟦ algebra_map R A ⟧ b))) in
+            (sym (Rot.TensorProduct.smul-tmul a 𝟙 (𝟙 / ⟦ algebra_map R A ⟧ b))) in
         rw (← q.1) (
           s1
           ∙ s2
@@ -247,7 +247,7 @@ pub mod Algebra where
               (sym (
                 smul_def b (⟦ algebra_map R A ⟧ a / ⟦ algebra_map R A ⟧ b)
                 ∙ mul-div_cancel₀ (⟦ algebra_map R A ⟧ a) hb))
-          ∙ Root.TensorProduct.smul-tmul b (⟦ algebra_map R A ⟧ a / ⟦ algebra_map R A ⟧ b)
+          ∙ Rot.TensorProduct.smul-tmul b (⟦ algebra_map R A ⟧ a / ⟦ algebra_map R A ⟧ b)
               (𝟙 / ⟦ algebra_map R A ⟧ b)
           ∙ ap (λ z. (⟦ algebra_map R A ⟧ a / ⟦ algebra_map R A ⟧ b) ⊗ₜ⟨ R ⟩ z)
               (smul_def b (𝟙 / ⟦ algebra_map R A ⟧ b) ∙ mul-div_cancel₀ 𝟙 hb))
@@ -296,14 +296,14 @@ pub mod Algebra where
               unfold DFunLike.coe Submodule.mk_q in
               (Submodule.Quotient.mk-eq-zero P).1 (LinearMap.mem-range.1 (∣ (𝟙, e1) ∣₁)) in
             Subsingleton.of_forall_eq 𝟘 λ y.
-              Root.TensorProduct.induction_on {motive = λ z. z ≡ 𝟘} y
+              Rot.TensorProduct.induction_on {motive = λ z. z ≡ 𝟘} y
                 (λ u v. obtain (sq u) λ a ha. obtain (sq v) λ b hb.
                   ap₂ (λ (x y : A ⧸ P). x ⊗ₜ⟨ R ⟩ y) (sym ha) (sym hb)
-                  ∙ sym (Root.TensorProduct.map-tmul q q a b)
-                  ∙ ap (λ t. ⟦ Root.TensorProduct.map q q ⟧ t) (sym (hs h a b))
-                  ∙ Root.TensorProduct.map-tmul q q 𝟙 (a * b)
+                  ∙ sym (Rot.TensorProduct.map-tmul q q a b)
+                  ∙ ap (λ t. ⟦ Rot.TensorProduct.map q q ⟧ t) (sym (hs h a b))
+                  ∙ Rot.TensorProduct.map-tmul q q 𝟙 (a * b)
                   ∙ ap (λ (x : A ⧸ P). x ⊗ₜ⟨ R ⟩ ⟦ q ⟧ (a * b)) h1
-                  ∙ Root.TensorProduct.zero-tmul (A ⧸ P) _)
+                  ∙ Rot.TensorProduct.zero-tmul (A ⧸ P) _)
                 λ a b e₁ e₂. ap₂ ◌+◌ e₁ e₂ ∙ zero-add _
 
   mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ where
@@ -312,14 +312,14 @@ pub mod Algebra where
         ⦃algRA : Algebra R A⦄ ⦃epiRA : IsEpi R A⦄ (a b : A)
         → a ⊗ₜ⟨ R ⟩ b ≡ b ⊗ₜ⟨ R ⟩ a
     tmul_comm {A} ⦃epiRA⦄ a b =
-        hh a b ∙ smul_comm a b (Root.TensorProduct.tmul R 𝟙 𝟙) ∙ sym (hh b a)
+        hh a b ∙ smul_comm a b (Rot.TensorProduct.tmul R 𝟙 𝟙) ∙ sym (hh b a)
       where
-        hh : (c d : A) → Root.TensorProduct.tmul R c d ≡ c • (d • Root.TensorProduct.tmul R 𝟙 𝟙)
+        hh : (c d : A) → Rot.TensorProduct.tmul R c d ≡ c • (d • Rot.TensorProduct.tmul R 𝟙 𝟙)
         hh c d =
-            Root.TensorProduct.tmul-eq-smul-one-tmul c d
+            Rot.TensorProduct.tmul-eq-smul-one-tmul c d
             ∙ ap (c •◌) (
                 (IsEpi.iff_forall_one-tmul-eq R A).0 epiRA d
-                ∙ Root.TensorProduct.tmul-eq-smul-one-tmul d 𝟙)
+                ∙ Rot.TensorProduct.tmul-eq-smul-one-tmul d 𝟙)
 
     -- If an `R`-algebra `A` is epi, then the scalar multiplication `A ⊗⟨ R ⟩ M → M` is injective,
     -- for any `A`-module `M`.
@@ -328,7 +328,7 @@ pub mod Algebra where
         ⦃algRA : Algebra R A⦄ ⦃epiRA : IsEpi R A⦄ (M : Type μ) ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄
         ⦃modRM : Module R M⦄ ⦃modAM : Module A M⦄ ⦃stR : IsScalarTower R A M⦄
         → Injective
-            ⟦ Root.TensorProduct.lift (LinearMap.restrict_scalars₁₂ R R (LinearMap.lsmul A M)) ⟧
+            ⟦ Rot.TensorProduct.lift (LinearMap.restrict_scalars₁₂ R R (LinearMap.lsmul A M)) ⟧
     unfolding HasLeftInverseᵖ
     Injective-lift-lsmul A M =
         HasLeftInverse.injective (in_ex (λ m. 𝟙 ⊗ₜ⟨ R ⟩ m) (in_all λ x. in_eq (inv x)))
@@ -376,10 +376,10 @@ pub mod Algebra where
               λ y z hy hz.
                 ap (λ t. 𝟙 ⊗ₜ⟨ R ⟩ t)
                   (LinearMap.map-add
-                    (Root.TensorProduct.lift
+                    (Rot.TensorProduct.lift
                       (LinearMap.restrict_scalars₁₂ R R (LinearMap.lsmul A M)))
                     y z)
-                ∙ Root.TensorProduct.tmul-add 𝟙 _ _
+                ∙ Rot.TensorProduct.tmul-add 𝟙 _ _
                 ∙ ap₂ ◌+◌ hy hz
 
 pub from Algebra.IsEpi use encodes as Algebra-IsEpi-encodes, mere as Algebra-IsEpi-mere

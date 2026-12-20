@@ -6,12 +6,12 @@
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.specializer_passes.specs.Lemmas.Packing.Finding use
     StepsBack, is_current, is_frozen, later, steps_back
-from Rattle.specializer_passes.specs.Lemmas.Packing.Rows use level, loops_step
+from Rattle.specializer_passes.specs.Lemmas.Packing.Rows use level, lops_step
 from Rattle.specializer_passes.specs.Lemmas.Packing.State use first_is_read, second_is_read
 from Rattle.specializer_passes.specs.Lemmas.Selecting use by_cases
 use Rattle.specializer_passes.specs.Packing as New
 from Rattle.specializer_passes.specs.Packing use
-    AreNested, MayShare, Reads, as_other_type, as_second, as_value, is_access, is_level, loops_at
+    AreNested, MayShare, Reads, as_other_type, as_second, as_value, is_access, is_level, lops_at
 from Rattle.specializer_passes.specs.Scanning use
     Decides, IsFound, IsScanned, Notes, Offers, ReadsEarlier, Rises, Scan, first_start, needed_until
 use RattleLanguage.Syntax as Mir
@@ -19,9 +19,9 @@ from RattleSpecializer.Code use Instruction, Op, is_address, reads_a
 use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use Frame, at, operands_of, variable
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, length
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use List, [], reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -40,7 +40,7 @@ mod _ {old : Scan} {position : ℕ} where
     lends = λ _. refl;
     folds = λ _. refl;
     next_set = refl;
-    loops = refl;
+    lops = refl;
     innermost = refl;
   }
 
@@ -61,7 +61,7 @@ mod _ {old : Scan} {position : ℕ} where
     lends = it.lends;
     folds = it.folds;
     next_set = it.next_set;
-    loops = it.loops;
+    lops = it.lops;
     innermost = it.innermost;
   }
 
@@ -72,7 +72,7 @@ mod _ {old : Scan} {position : ℕ} where
   notes_both {middle} first second =
       let until : (value : ℕ)
           → needed_until middle position value ≡ needed_until old position value =
-        λ value. rw (first.loops, first.innermost) in
+        λ value. rw (first.lops, first.innermost) in
       record {
         rises = record {
           last = λ value. elim (second.rises.last value) [
@@ -97,7 +97,7 @@ mod _ {old : Scan} {position : ℕ} where
         lends = λ value. second.lends value ∙ first.lends value;
         folds = λ value. second.folds value ∙ first.folds value;
         next_set = second.next_set ∙ first.next_set;
-        loops = second.loops ∙ first.loops;
+        lops = second.lops ∙ first.lops;
         innermost = second.innermost ∙ first.innermost;
       }
 
@@ -156,16 +156,16 @@ mod _ (it : Frame) (nested : AreNested it.listing) (variables : List ℕ) (here 
             let is_here : other ≡ here = grind_qf only p in absurd (not_set (rw (← is_here) sets)))
           λ p. rw same (found.next_set other (grind_qf only (p, late)) sets)
 
-    same_loops : (new : Scan)
+    same_lops : (new : Scan)
         → is_level i.op ≡ true
-        → new.loops ≡ old.loops
-        → reverse new.loops ≡ loops_at it.listing here
-    same_loops _ plain same = ap reverse same ∙ found.loops ∙ sym (level it here plain)
+        → new.lops ≡ old.lops
+        → reverse new.lops ≡ lops_at it.listing here
+    same_lops _ plain same = ap reverse same ∙ found.lops ∙ sym (level it here plain)
 
     same_innermost : (new : Scan)
         → is_level i.op ≡ true
         → new.innermost ≡ old.innermost
-        → new.innermost ≡ first_start (loops_at it.listing here)
+        → new.innermost ≡ first_start (lops_at it.listing here)
     same_innermost _ plain same =
         same ∙ found.innermost ∙ sym (ap first_start (level it here plain))
 
@@ -202,7 +202,7 @@ mod _ (it : Frame) (nested : AreNested it.listing) (variables : List ℕ) (here 
             λ p. inl (offers.others value (grind_qf only p));
       lends = λ value j. offers.lends j value;
       next_set = no_set_here new (λ p. cc only (p, own)) offers.next_set;
-      loops = same_loops new (ap is_level own) offers.loops;
+      lops = same_lops new (ap is_level own) offers.lops;
       innermost = same_innermost new (ap is_level own) offers.innermost;
     })
 
@@ -277,17 +277,17 @@ mod _ (it : Frame) (nested : AreNested it.listing) (variables : List ℕ) (here 
                         absurd (differs (rw is_here)))
                       λ q. grind_qf only (q, late) in
                   rw (others _ differs) (found.next_set other (omega after) sets);
-          loops = same_loops new (ap is_level own) (offers.loops ∙ notes.loops);
+          lops = same_lops new (ap is_level own) (offers.lops ∙ notes.lops);
           innermost = same_innermost new (ap is_level own) (offers.innermost ∙ notes.innermost);
         })
 
-    after_turn : (loops : List (ℕ × ℕ)) (innermost : ℕ)
-        → (i.op ≡ Op.loop) ⊎ (i.op ≡ Op.end_loop)
-        → reverse loops ≡ loops_at it.listing here
-        → innermost ≡ first_start (reverse loops)
-        → IsScanned it variables here (record old { loops = loops; innermost = innermost })
-    after_turn loops innermost kind listed first =
-        let new : Scan = record old { loops = loops; innermost = innermost } in
+    after_turn : (lops : List (ℕ × ℕ)) (innermost : ℕ)
+        → (i.op ≡ Op.lop) ⊎ (i.op ≡ Op.end_lop)
+        → reverse lops ≡ lops_at it.listing here
+        → innermost ≡ first_start (reverse lops)
+        → IsScanned it variables here (record old { lops = lops; innermost = innermost })
+    after_turn lops innermost kind listed first =
+        let new : Scan = record old { lops = lops; innermost = innermost } in
         let plain : (is_address i.op ≡ false) × (operands_of it i ≡ []) × ¬ (i.op ≡ Op.set) =
           elim kind [
             | inl p ↦ rw p (refl, refl, λ q. cc only q)
@@ -301,27 +301,27 @@ mod _ (it : Frame) (nested : AreNested it.listing) (variables : List ℕ) (here 
           homes = λ _. inl refl;
           lends = λ _. refl;
           next_set = no_set_here new plain.2 refl;
-          loops = listed;
+          lops = listed;
           innermost = first ∙ ap first_start listed;
         })
 
     pub after_end :
-        i.op ≡ Op.end_loop
+        i.op ≡ Op.end_lop
         → IsScanned it variables here
-            (record old { loops = old.loops ++ [ (i.c, here) ]; innermost = i.c })
+            (record old { lops = old.lops ++ [ (i.c, here) ]; innermost = i.c })
     after_end own =
-        let turned = reverse-append old.loops [ (i.c, here) ] in
-        after_turn _ _ (inr own) (rw (turned, found.loops, loops_step it.listing here inside, own))
+        let turned = reverse-append old.lops [ (i.c, here) ] in
+        after_turn _ _ (inr own) (rw (turned, found.lops, lops_step it.listing here inside, own))
           (rw turned)
 
-    pub after_start : (loops : List (ℕ × ℕ)) (innermost : ℕ)
-        → i.op ≡ Op.loop
-        → reverse loops ≡ drop 1 (reverse old.loops)
-        → innermost ≡ first_start (reverse loops)
-        → IsScanned it variables here (record old { loops = loops; innermost = innermost })
-    after_start loops innermost own popped =
-        after_turn loops innermost (inl own)
-          (rw (popped, found.loops, loops_step it.listing here inside, own))
+    pub after_start : (lops : List (ℕ × ℕ)) (innermost : ℕ)
+        → i.op ≡ Op.lop
+        → reverse lops ≡ drop 1 (reverse old.lops)
+        → innermost ≡ first_start (reverse lops)
+        → IsScanned it variables here (record old { lops = lops; innermost = innermost })
+    after_start lops innermost own popped =
+        after_turn lops innermost (inl own)
+          (rw (popped, found.lops, lops_step it.listing here inside, own))
 
     pub after_other : (decided new : Scan) (position : ℕ)
         → (is_level i.op ≡ true) × ¬ (i.op ≡ Op.set)
@@ -350,6 +350,6 @@ mod _ (it : Frame) (nested : AreNested it.listing) (variables : List ℕ) (here 
           homes = λ value. inl (notes.home value);
           lends = notes.lends;
           next_set = no_set_here new not_set notes.next_set;
-          loops = same_loops new plain notes.loops;
+          lops = same_lops new plain notes.lops;
           innermost = same_innermost new plain notes.innermost;
         })

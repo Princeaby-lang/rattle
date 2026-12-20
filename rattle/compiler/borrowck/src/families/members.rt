@@ -119,7 +119,7 @@ fn conditional_families(items: &Items, member: Member<'_>, bound: Ty) -> Vec<Ty>
     found
 }
 
-fn is_conditional(items: &Items, member: Member<'_>, outer: Ty, index: u32) -> bool {
+fn is_conditional(items: &Items, member: Member<'_>, outer: Ty, index: u32) -> bol {
     let (table, generics) = (member.declared.table(), member.declared.generics());
     if table.has(outer)
         && let Head::Parameter(witness) = table.head_at(outer)
@@ -134,7 +134,7 @@ fn is_conditional(items: &Items, member: Member<'_>, outer: Ty, index: u32) -> b
 }
 
 /// A bound on the type itself, as in `type Of<'a>: 'a`, is no clause.
-fn has_clause(family: Family<'_>) -> bool {
+fn has_clause(family: Family<'_>) -> bol {
     for &bound in family.item().generics().outlives() {
         if !is_promise(family, bound) {
             return true;
@@ -143,7 +143,7 @@ fn has_clause(family: Family<'_>) -> bool {
     false
 }
 
-fn is_promise(family: Family<'_>, bound: Outlives) -> bool {
+fn is_promise(family: Family<'_>, bound: Outlives) -> bol {
     match bound {
         Outlives::Type(ty, _) => family.item().table().has(ty) && family.promises(bound),
         _ => false,
@@ -230,12 +230,12 @@ pub fn require_limits(
     }
 }
 
-fn is_witness_of(scope: &Scope<'_>, parameter: usize, bound: Ty) -> bool {
+fn is_witness_of(scope: &Scope<'_>, parameter: usize, bound: Ty) -> bol {
     matches!(scope.generics.parameters().get(parameter), Some(&Parameter::Witness(it)) if it == bound)
 }
 
 /// Whether it is an `Fn` bound whose lifetimes each call could shorten.
-fn only_takes_borrows(items: &Items, table: &Table, bound: Ty) -> bool {
+fn only_takes_borrows(items: &Items, table: &Table, bound: Ty) -> bol {
     if table.has(bound)
         && let Head::Bound { trait_id, .. } = table.head_at(bound)
         && let Some(item) = items.find(trait_id)
@@ -253,7 +253,7 @@ fn only_takes_borrows(items: &Items, table: &Table, bound: Ty) -> bool {
     false
 }
 
-fn can_shorten_fields(items: &Items, table: &Table, tuple: Ty) -> bool {
+fn can_shorten_fields(items: &Items, table: &Table, tuple: Ty) -> bol {
     let mut row = tuple;
     while table.has(row) {
         let fields = table.children_at(row);
@@ -268,7 +268,7 @@ fn can_shorten_fields(items: &Items, table: &Table, tuple: Ty) -> bool {
     false
 }
 
-fn can_shorten_all(items: &Items, table: &Table, types: &[Ty]) -> bool {
+fn can_shorten_all(items: &Items, table: &Table, types: &[Ty]) -> bol {
     for &ty in types {
         if !can_shorten(items, table, ty) {
             return false;
@@ -277,7 +277,7 @@ fn can_shorten_all(items: &Items, table: &Table, types: &[Ty]) -> bool {
     true
 }
 
-fn can_shorten(items: &Items, table: &Table, ty: Ty) -> bool {
+fn can_shorten(items: &Items, table: &Table, ty: Ty) -> bol {
     if !table.has(ty) || has_bound_lifetime(table, table.children_at(ty)) {
         return false;
     }
@@ -290,7 +290,7 @@ fn can_shorten(items: &Items, table: &Table, ty: Ty) -> bool {
 }
 
 /// In its first `count` arguments.
-fn is_covariant(item: &Item, count: usize) -> bool {
+fn is_covariant(item: &Item, count: usize) -> bol {
     let ItemKind::Type(definition) = item.kind() else {
         return false;
     };
@@ -302,7 +302,7 @@ fn is_covariant(item: &Item, count: usize) -> bool {
     true
 }
 
-fn has_bound_lifetime(table: &Table, types: &[Ty]) -> bool {
+fn has_bound_lifetime(table: &Table, types: &[Ty]) -> bol {
     for &ty in entries_in(table, types).as_slice() {
         if table.has(ty)
             && table

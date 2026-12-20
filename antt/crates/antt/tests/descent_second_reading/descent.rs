@@ -42,23 +42,23 @@ pub enum Slot {
 
 /// The places of a written telescope that what is written is sure to stand at.
 /// - An implicit place, unless another of its name stands with no explicit place between them. antt
-///   looks for the name forward from where it stands, as far as the next explicit place, so which of
+///   loks for the name forward from where it stands, as far as the next explicit place, so which of
 ///   two is meant hangs on what is written before it. Nothing is laid against either, nor against an
 ///   implicit that the written telescope does not show.
 /// - An explicit place, unless a `[φ]` stands just before it. ([`Walk::slots`] has what that is for.)
 fn told_apart(places: &[Written]) -> BTreeSet<Slot> {
-    let (mut explicit, mut after_a_proof, mut met) = (0, false, BTreeMap::new());
+    let (mut explicit, mut after_a_prof, mut met) = (0, false, BTreeMap::new());
     for place in places {
         match (place.takes, &place.spelled) {
             (Takes::Positional, _) => {
-                met.insert(Slot::Explicit(explicit), if after_a_proof { 2 } else { 1 });
-                (explicit, after_a_proof) = (explicit + 1, false);
+                met.insert(Slot::Explicit(explicit), if after_a_prof { 2 } else { 1 });
+                (explicit, after_a_prof) = (explicit + 1, false);
             }
             (Takes::ByName, Some(name)) => {
                 *met.entry(Slot::Named(explicit, name.clone())).or_insert(0) += 1;
             }
             (Takes::ByName, None) => {}
-            (Takes::Nothing, _) => after_a_proof = true,
+            (Takes::Nothing, _) => after_a_prof = true,
         }
     }
     let once = met.into_iter().filter(|(_, times)| *times == 1);
@@ -77,9 +77,9 @@ pub struct Fields {
     named: BTreeSet<Slot>,
     /// It takes a dimension, or its type ends in something other than its data type (a path type by
     /// a library's name): applied, it may compute to something else at an end of the dimension.
-    path: bool,
+    path: bol,
     /// its data type has indices (or, of several that share the name, one of them has)
-    indexed: bool,
+    indexed: bol,
 }
 
 /// The fields of the constructor that `named` stands for. One written name may stand for constructors
@@ -131,11 +131,11 @@ fn fields_of(prog: &Program, named: &[GlobalId]) -> Option<Rc<Fields>> {
 /// the implicit fields that are not.
 struct OneConstructor {
     recursive: BTreeSet<Slot>,
-    implicit: BTreeMap<Slot, bool>,
+    implicit: BTreeMap<Slot, bol>,
     doubtful: BTreeSet<Slot>,
     explicit: usize,
-    path: bool,
-    indexed: bool,
+    path: bol,
+    indexed: bol,
 }
 
 fn fields_of_one(prog: &Program, c: GlobalId) -> Option<OneConstructor> {
@@ -144,7 +144,7 @@ fn fields_of_one(prog: &Program, c: GlobalId) -> Option<OneConstructor> {
     let home = &sort.home;
     // Inside a data declaration the scope checker marks the data types being declared apart from
     // those admitted before: they are the "siblings".
-    let own_sort = |mut t: TmRef| loop {
+    let own_sort = |mut t: TmRef| lop {
         match home.ast.get(t) {
             Tm::App(f, _) => t = *f,
             Tm::Sub(inner, _) => t = *inner,
@@ -186,7 +186,7 @@ fn fields_of_one(prog: &Program, c: GlobalId) -> Option<OneConstructor> {
                 slot
             }
             (Takes::ByName, None) => continue,
-            // (a proof among the fields: it is not read as a constructor in a call, like one that computes)
+            // (a prof among the fields: it is not read as a constructor in a call, like one that computes)
             (Takes::Nothing, _) => {
                 one.path = true;
                 continue;
@@ -216,7 +216,7 @@ pub enum Why {
     ImplicitNotToldApart,
     FieldsLeftOut,
     IndicesNotRead,
-    TooManyGraphs,
+    ToManyGraphs,
 }
 
 impl Why {
@@ -247,12 +247,12 @@ impl Why {
                 "{x = …} is written where the signature, or the constructor's declaration, has two implicits of that name with no explicit argument between them, or shows none"
             }
             Why::FieldsLeftOut => {
-                "a record's pattern ends in .., and this reading does not look up the fields that it leaves out"
+                "a record's pattern ends in .., and this reading does not lok up the fields that it leaves out"
             }
             Why::IndicesNotRead => {
                 "a clause matches on an indexed data type, and this reading does not read all that the match makes equal (for instance a type or term that it would have to evaluate, a variable of the clause around a where block, a path constructor, a constructor's name that stands for several, or more than 128 values): antt may know more"
             }
-            Why::TooManyGraphs => "the closure gave up after 100,000 graphs",
+            Why::ToManyGraphs => "the closure gave up after 100,000 graphs",
         }
     }
 }
@@ -278,7 +278,7 @@ pub struct PlaceId(usize);
 #[derive(Clone)]
 pub struct Place {
     /// the place it stands directly beneath, and whether as a field that counts toward its size
-    parent: Option<(PlaceId, bool)>,
+    parent: Option<(PlaceId, bol)>,
     shape: Shape,
 }
 
@@ -323,12 +323,12 @@ pub struct Point {
     /// what the pattern variables stand for
     env: BTreeMap<BinderId, Sym>,
     /// the terms in which its calls stand: its body, and the motives of the `elim`s taken apart
-    roots: Vec<TmRef>,
+    rots: Vec<TmRef>,
     /// the calls it makes without writing them
     unwritten: Vec<Unwritten>,
     /// a pattern names a hypothesis that is not followed: in the clause's own patterns, or deeper in a
     /// case than the case's own fields
-    names_a_hypothesis: bool,
+    names_a_hypothesis: bol,
     /// why some of its patterns are not read: a constructor's fields are not known, or a name is not
     /// told apart
     not_read: Option<Why>,
@@ -358,7 +358,7 @@ impl Point {
     }
 
     /// A new place, of which nothing is asked yet.
-    fn new_place(&mut self, parent: Option<(PlaceId, bool)>) -> PlaceId {
+    fn new_place(&mut self, parent: Option<(PlaceId, bol)>) -> PlaceId {
         self.places.push(Place {
             parent,
             shape: Shape::Any,
@@ -373,7 +373,7 @@ impl Point {
         prog: &Program,
         home: &Home,
         pat: &Pat,
-        parent: Option<(PlaceId, bool)>,
+        parent: Option<(PlaceId, bol)>,
         hypotheses: &mut Vec<PlaceId>,
     ) -> PlaceId {
         let here = self.new_place(parent);
@@ -468,9 +468,9 @@ impl Point {
                 self.refined = refined;
                 self.equations.not_whole |= passed_over;
             }
-            // no value satisfies them, or there are too many values: nothing is made of them
+            // no value satisfies them, or there are to many values: nothing is made of them
             given_up => {
-                self.equations.not_whole |= matches!(given_up, indices::Solved::TooMany);
+                self.equations.not_whole |= matches!(given_up, indices::Solved::ToMany);
                 self.equations.equations.clear();
                 self.refined = indices::as_they_are(self);
             }
@@ -541,7 +541,7 @@ fn points(
     function: FunctionId,
     f: &Function,
     apart: &BTreeSet<Slot>,
-    refined: bool,
+    refined: bol,
     out: &mut Vec<Point>,
 ) {
     for (k, clause) in f.clauses.iter().enumerate() {
@@ -552,7 +552,7 @@ fn points(
             explicit: 0,
             places: Vec::new(),
             env: BTreeMap::new(),
-            roots: Vec::new(),
+            rots: Vec::new(),
             unwritten: Vec::new(),
             names_a_hypothesis: false,
             not_read: None,
@@ -634,11 +634,11 @@ fn unfold(
         cases,
     } = f.home.ast.get(body)
     else {
-        point.roots.push(body);
+        point.rots.push(body);
         out.push(point);
         return;
     };
-    point.roots.extend(motives);
+    point.rots.extend(motives);
     if cases.is_empty() {
         out.push(point);
         return;
@@ -729,7 +729,7 @@ pub struct Call {
     /// It is a call of a function of a `where` block, from the block's clause or from a later function
     /// of the block. Such a function sees neither the function that its block belongs to nor those
     /// declared with it, so this is no recursion; it is followed all the same.
-    pub of_a_helper: bool,
+    pub of_a_helper: bol,
 }
 
 /// The data type that the written type `t` of `home` is visibly an application of, with its explicit arguments. Nothing is unfolded.
@@ -1419,8 +1419,8 @@ impl Graph {
     }
 
     /// It goes round (from a point to the same point), going round twice says no more than going
-    /// round once, and no place is strictly smaller than itself: the sign of a possible loop.
-    fn is_a_loop_without_descent(&self) -> bool {
+    /// round once, and no place is strictly smaller than itself: the sign of a possible lop.
+    fn is_a_lop_without_descent(&self) -> bol {
         self.from == self.to
             && !(0..self.columns).any(|a| self.arcs[a * self.columns + a] == Arc::Below)
             && self.then(self) == *self
@@ -1434,7 +1434,7 @@ enum At<'s> {
     Term(&'s Sym),
     /// Some part of this term's value, which the text of the call does not show; `true` if it is
     /// reached through fields that count only, and so is strictly smaller than the whole.
-    Within(&'s Sym, bool),
+    Within(&'s Sym, bol),
 }
 
 /// The values of `caller`'s refined patterns that bound the size of `term`'s value, each with
@@ -1497,7 +1497,7 @@ fn bounds(caller: &Point, term: &Sym) -> BTreeMap<indices::Class, Arc> {
 
 /// Lay what stands at `place` of `callee` against the pattern there, entering the arcs. `false` if the
 /// two cannot match: a constructor stands against another.
-fn lay(caller: &Point, callee: &Point, at: At<'_>, place: PlaceId, graph: &mut Graph) -> bool {
+fn lay(caller: &Point, callee: &Point, at: At<'_>, place: PlaceId, graph: &mut Graph) -> bol {
     let bounded = match at {
         At::Term(term) => bounds(caller, term),
         At::Within(term, true) => (bounds(caller, term).into_keys())
@@ -1556,7 +1556,7 @@ fn lay(caller: &Point, callee: &Point, at: At<'_>, place: PlaceId, graph: &mut G
 /// Whether antt may decide the implicit argument of `f` at `slot`, which `call` leaves out, by typing the call: the written type of an
 /// argument that the call writes names it, or the type of the call itself does. That is the written result type, and before it the type of
 /// each explicit argument that the call does not write.
-fn typing_may_decide(f: &Function, slot: &Slot, call: &Call) -> bool {
+fn typing_may_decide(f: &Function, slot: &Slot, call: &Call) -> bol {
     let Slot::Named(before, spelled) = slot else {
         return false;
     };
@@ -1574,7 +1574,7 @@ fn typing_may_decide(f: &Function, slot: &Slot, call: &Call) -> bool {
         return false;
     };
     let its = binder(&f.home, its);
-    // (as [`overlooked`] looks: through the declaration's whole arena, for a node inside the type's text)
+    // (as [`overloked`] loks: through the declaration's whole arena, for a node inside the type's text)
     let ast = &f.home.ast;
     let names_it = |ty: TmRef| {
         let within = ast.span(ty);
@@ -1599,11 +1599,11 @@ fn typing_may_decide(f: &Function, slot: &Slot, call: &Call) -> bool {
 
 /// What came of closing a set of graphs under composition.
 enum Closed {
-    /// every loop in it has a place that gets strictly smaller
+    /// every lop in it has a place that gets strictly smaller
     Descends,
     /// this one has none: the graphs composed, as indices into the set
-    Loops(Vec<usize>),
-    TooMany,
+    Lops(Vec<usize>),
+    ToMany,
 }
 
 /// Lee, Jones and Ben-Amram's test on the closure of the graphs `given` under composition.
@@ -1621,8 +1621,8 @@ fn close(given: &[Graph]) -> Closed {
         }
     }
     while let Some(g) = work.pop() {
-        if g.is_a_loop_without_descent() {
-            return Closed::Loops(met.remove(&g).expect("entered when it was put to work"));
+        if g.is_a_lop_without_descent() {
+            return Closed::Lops(met.remove(&g).expect("entered when it was put to work"));
         }
         for &k in leaving.get(&g.to).into_iter().flatten() {
             let longer = g.then(&given[k]);
@@ -1634,7 +1634,7 @@ fn close(given: &[Graph]) -> Closed {
             }
         }
         if met.len() > 100_000 {
-            return Closed::TooMany;
+            return Closed::ToMany;
         }
     }
     Closed::Descends
@@ -1650,7 +1650,7 @@ pub enum Verdict {
     /// every way round through its clauses makes something strictly smaller
     Descends,
     /// This way round, in words, makes nothing smaller, and every call on it was read whole.
-    Loops(String),
+    Lops(String),
     Undecided(Why),
 }
 
@@ -1661,14 +1661,14 @@ pub struct Group {
     pub points: Vec<Point>,
     pub calls: Vec<Call>,
     /// A fault of this reading, if there is one: the functions in whose bodies a call stands that
-    /// the walk did not come by ([`overlooked`]).
-    pub overlooked: Vec<FunctionId>,
+    /// the walk did not come by ([`overloked`]).
+    pub overloked: Vec<FunctionId>,
 }
 
 /// Whether the walk over the bodies of `f`, which came by the calls headed at `heads`, passed one
-/// over. This looks from another side: not down from the bodies but through the whole arena of the
+/// over. This loks from another side: not down from the bodies but through the whole arena of the
 /// declaration, for any node inside a body's text that names a function of the text.
-fn overlooked(f: &Function, by_name: &BTreeMap<TokIx, FunctionId>, heads: &BTreeSet<u32>) -> bool {
+fn overloked(f: &Function, by_name: &BTreeMap<TokIx, FunctionId>, heads: &BTreeSet<u32>) -> bol {
     let ast = &f.home.ast;
     let in_a_body = |at: Span| {
         let bodies = f.clauses.iter().map(|c| ast.span(c.body));
@@ -1697,7 +1697,7 @@ pub fn groups_as_written(prog: &Program, functions: &[Function]) -> Vec<Group> {
     groups_read(prog, functions, false)
 }
 
-fn groups_read(prog: &Program, functions: &[Function], refined: bool) -> Vec<Group> {
+fn groups_read(prog: &Program, functions: &[Function], refined: bol) -> Vec<Group> {
     let by_name: BTreeMap<TokIx, FunctionId> = (functions.iter().enumerate())
         .map(|(k, f)| (f.name, FunctionId(k)))
         .collect();
@@ -1728,7 +1728,7 @@ fn groups_read(prog: &Program, functions: &[Function], refined: bool) -> Vec<Gro
             calls: Vec::new(),
             heads: BTreeSet::new(),
         };
-        point.roots.iter().for_each(|t| walk.visit(*t));
+        point.rots.iter().for_each(|t| walk.visit(*t));
         all_calls.extend(walk.calls);
         heads[point.function.0].extend(walk.heads);
         // (of the arguments after the one matched, an unwritten call says nothing)
@@ -1771,11 +1771,11 @@ fn groups_read(prog: &Program, functions: &[Function], refined: bool) -> Vec<Gro
             functions: Vec::new(),
             points: Vec::new(),
             calls: Vec::new(),
-            overlooked: Vec::new(),
+            overloked: Vec::new(),
         });
         group.functions.push(f);
-        if overlooked(f.of(functions), &by_name, &heads[f.0]) {
-            group.overlooked.push(f);
+        if overloked(f.of(functions), &by_name, &heads[f.0]) {
+            group.overloked.push(f);
         }
     }
     // where each point has gone: the group's leader, and the point's number there
@@ -1806,7 +1806,7 @@ fn components(nodes: usize, edges: &BTreeSet<(usize, usize)>) -> Vec<usize> {
         index: Vec<Option<usize>>,
         low: Vec<usize>,
         stack: Vec<usize>,
-        on_stack: Vec<bool>,
+        on_stack: Vec<bol>,
         component: Vec<usize>,
         next: usize,
         found: usize,
@@ -1895,7 +1895,7 @@ impl Group {
     }
 
     /// The verdict on each function of the group, were its calls `calls` ([`Group::calls`], or those
-    /// with one of them altered). `functions` is the text's list, for the words of a loop.
+    /// with one of them altered). `functions` is the text's list, for the words of a lop.
     pub fn decide(&self, functions: &[Function], calls: &[Call]) -> BTreeMap<FunctionId, Verdict> {
         // one graph per call and point that the call may enter
         let mut graphs: Vec<(&Call, Graph)> = Vec::new();
@@ -1939,19 +1939,19 @@ impl Group {
             };
             let verdict = match close(&pick(&members)) {
                 Closed::Descends => Verdict::Descends,
-                Closed::TooMany => Verdict::Undecided(Why::TooManyGraphs),
+                Closed::ToMany => Verdict::Undecided(Why::ToManyGraphs),
                 // Is it for want of reading? The same without the calls not read whole.
-                Closed::Loops(_) => {
+                Closed::Lops(_) => {
                     let read: Vec<&(&Call, Graph)> = (members.iter().copied())
                         .filter(|m| not_read(m).is_none())
                         .collect();
                     match close(&pick(&read)) {
-                        Closed::Loops(way) => {
+                        Closed::Lops(way) => {
                             let way: Vec<&(&Call, Graph)> =
                                 way.into_iter().map(|k| read[k]).collect();
-                            Verdict::Loops(self.in_words(functions, &way))
+                            Verdict::Lops(self.in_words(functions, &way))
                         }
-                        Closed::TooMany => Verdict::Undecided(Why::TooManyGraphs),
+                        Closed::ToMany => Verdict::Undecided(Why::ToManyGraphs),
                         Closed::Descends => {
                             let why = members.iter().filter_map(not_read).min();
                             Verdict::Undecided(why.expect("some graph was left out"))
@@ -1963,7 +1963,7 @@ impl Group {
         }
         // a function's verdict is the worst of its points'
         let rank = |v: &Verdict| match v {
-            Verdict::Loops(_) => 0,
+            Verdict::Lops(_) => 0,
             Verdict::Undecided(_) => 1,
             Verdict::Descends => 2,
             Verdict::NoCalls => 3,
@@ -2052,7 +2052,7 @@ impl MutantKind {
 impl Group {
     /// Whether `call`, of the calling function itself, makes something at or beneath argument `slot`
     /// strictly smaller than something at or beneath the caller's same argument.
-    fn gets_smaller_at(&self, call: &Call, slot: &Slot) -> bool {
+    fn gets_smaller_at(&self, call: &Call, slot: &Slot) -> bol {
         let top = |point: &Point, place: PlaceId| {
             std::iter::successors(Some(place), |p| point[*p].parent.map(|(above, _)| above)).last()
         };

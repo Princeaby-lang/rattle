@@ -8,17 +8,17 @@ from Prim.Native.Nat use suc, zero, ℕ
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary32, canonical_nan, canonicalize, fin, inf, is_nan, nan, rounded
-from RattleFloats.Proofs.Narrowing use rounded_tiny, rounded_twice
+from RattleFloats.Profs.Narrowing use rounded_tiny, rounded_twice
 from RattleFloats.Support.Numbers use T
-from RattleFloats.Proofs.RoundRat use round_rat_mono
-from RattleFloats.Proofs.Twice use RoundsTwice-weaker
+from RattleFloats.Profs.RoundRat use round_rat_mono
+from RattleFloats.Profs.Twice use RoundsTwice-weaker
 from RattleFloats.Rounds use RoundsWithin, bit
 from RattleIntegers.Integer use negsuc, pos
 from reals.Dedekind use ℝ
 from reals.Rational.Rat use computes, ltb, ℚ, 𝟙, ◌*◌, ◌+◌, ◌≤◌
 from reals.Rational.RatLaws use ℚ_algebra
 from reals.Solver.Linear use ≤_refl
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -75,9 +75,9 @@ any_bits (near y) result model _ is h =
       ])
       h
 
-room : bit 56 + bit 53 + bit 56 * bit 53 ≤ bit 52
+rom : bit 56 + bit 53 + bit 56 * bit 53 ≤ bit 52
 unfolding computes
-room = tt
+rom = tt
 
 nan_rounds : (x : Float) → is_nan x ≡ true → is_nan (rounded binary32 x) ≡ true
 nan_rounds (nan _ _ _) _ = refl
@@ -95,31 +95,31 @@ narrows (exactly x) wide result kept h is =
       (ap (rounded binary32) h ∙ kept.holds.0)
 narrows (near y) wide result _ (inl h) is =
     same_or_nan (RoundsWithin binary32 52 y) result _ is (never_nan _ _ _)
-      (rounded_twice 56 y wide room h)
+      (rounded_twice 56 y wide rom h)
 narrows (near y) wide result _ (inr h) is =
     same_or_nan (RoundsWithin binary32 52 y) result _ is (never_nan _ _ _)
       (rounded_tiny y wide h.0 (RoundsTwice-weaker y wide h.1))
 
 -- ---- What each outcome keeps
 
-kept_cond : (b : Bool) (p q : Outcome) → Kept p → Kept q → Kept (cond b p q)
+kept_cond : (b : Bol) (p q : Outcome) → Kept p → Kept q → Kept (cond b p q)
 kept_cond true p q h k = h
 kept_cond false p q h k = k
 
-kept_zero : (s : Bool) → Kept (it.zero_of s)
+kept_zero : (s : Bol) → Kept (it.zero_of s)
 kept_zero s = record { holds = (refl, refl) }
 
-kept_one : (s : Bool) → Kept (it.one_of s)
+kept_one : (s : Bol) → Kept (it.one_of s)
 kept_one s = record { holds = (refl, refl) }
 
-kept_inf : (s : Bool) → Kept (exactly (inf s))
+kept_inf : (s : Bol) → Kept (exactly (inf s))
 kept_inf s = record { holds = (refl, refl) }
 
-kept_extreme : (s l : Bool) → Kept (it.extreme s l)
+kept_extreme : (s l : Bol) → Kept (it.extreme s l)
 kept_extreme s true = kept_inf s
 kept_extreme s false = kept_zero s
 
-kept_up_to : (a b : ℚ) (s : Bool) (y : ℝ) → Kept (it.up_to a b (inf s) (near y))
+kept_up_to : (a b : ℚ) (s : Bol) (y : ℝ) → Kept (it.up_to a b (inf s) (near y))
 kept_up_to a b s y =
     kept_cond _ (near y) _ kept_near (kept_cond _ a_nan (exactly (inf s)) kept_nan (kept_inf s))
 
@@ -291,7 +291,7 @@ kept-atan2 (inf _) (inf false) = record { holds = tt }
 kept-atan2 (inf _) (inf true) = record { holds = tt }
 kept-atan2 _ _ = record { holds = tt }
 
-kept_to_infinity : (size : ℚ) (t : Bool) → Kept (it.to_infinity size t)
+kept_to_infinity : (size : ℚ) (t : Bol) → Kept (it.to_infinity size t)
 kept_to_infinity size t =
     kept_cond (ltb size 𝟙) _ _ (kept_extreme false t)
       (kept_cond (ltb 𝟙 size) _ _ (kept_extreme false (cond t false true)) (kept_one false))

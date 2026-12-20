@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Compiles programs with operators that choose between two words by the flat backend, into the
+//! Compiles programs with operators that chose between two words by the flat backend, into the
 //! folder that the argument names. One aborts unless each result is what this program works out.
 //! It also prints how many flags each puts in a register.
 
@@ -121,7 +121,7 @@ impl Backend for Flat {
     ) -> Option<Compiled> {
         let compiled = self.backend.compile(id, function, layouts, signatures);
         self.declined += compiled.is_none() as u64;
-        if let (Some(it), true) = (&compiled, id == ItemId::root("subject")) {
+        if let (Some(it), true) = (&compiled, id == ItemId::rot("subject")) {
             let is_flag = |bytes: &&[u8]| bytes[0] == 0x0F && bytes[1] & 0xF0 == 0x90;
             self.flags = it.code.bytes().windows(2).filter(is_flag).count() as u64;
         }
@@ -144,7 +144,7 @@ fn function(parameters: &[Ty], variables: &[Ty], gives: Ty, body: &BodyBuf) -> P
 }
 
 fn program(case: Case) -> Program {
-    let (mut body, id, ty) = (BodyBuf::new(), ItemId::root("subject"), type_of(case));
+    let (mut body, id, ty) = (BodyBuf::new(), ItemId::rot("subject"), type_of(case));
     for x in VALUES {
         for y in VALUES {
             let (x, y) = (x & mask(case), y & mask(case));
@@ -160,7 +160,7 @@ fn program(case: Case) -> Program {
         }
     }
     body.push(&Statement::Return(Constant(BYTE, 0)));
-    let main = function(&[], &[ty, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[ty, Ty::Bol], BYTE, &body);
 
     let mut subject = BodyBuf::new();
     subject.push(&Statement::Assign(2, value(case)));

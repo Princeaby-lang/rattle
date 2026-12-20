@@ -108,7 +108,7 @@ mod Finset where
 mod IsOpen where
   pub from mathlib.Analysis.Calculus.MeanValue.IsOpen use exists_is_const_of_deriv-eq-zero
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 mod Multiset where
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Multiset.Defs.Multiset use prod, sum
   unfoldable pub from mathlib.Data.Multiset.MapFold.Multiset use foldr, map
@@ -125,7 +125,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use mono_left
   pub from mathlib.Topology.Algebra.GroupWithZero.Tendsto use div
 
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.Calculus.Deriv.Basic use deriv
 
 mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {𝕜' : Type κ} ⦃c𝕜' : Coded 𝕜'⦄
@@ -150,13 +150,13 @@ mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {𝕜' : Type κ} ⦃c
   log_deriv-eq-zero_of_not-DifferentiableAt f x h =
       rw (deriv-zero_of_not-DifferentiableAt h, zero-div {G₀ = 𝕜'}) refl
 
-  -- If two functions agree in a neighborhood of `x`, then so do their logarithmic derivatives.
+  -- If two functions agree in a neighborhod of `x`, then so do their logarithmic derivatives.
   pub log_deriv_congr_nhds :
       {f g : 𝕜 → 𝕜'} {x : 𝕜} (h : f =ᶠ⟨ 𝓝 x ⟩ g) → log_deriv f =ᶠ⟨ 𝓝 x ⟩ log_deriv g
   unfolding log_deriv
   log_deriv_congr_nhds h = EventuallyEq.div (EventuallyEq.deriv h) h
 
-  -- If two functions agree in a punctured neighborhood of `x`, then so do their logarithmic
+  -- If two functions agree in a punctured neighborhod of `x`, then so do their logarithmic
   -- derivatives.
   pub log_deriv_congr_nhds_ne :
       {f g : 𝕜 → 𝕜'} {x : 𝕜} (h : f =ᶠ⟨ 𝓝≠ x ⟩ g) → log_deriv f =ᶠ⟨ 𝓝≠ x ⟩ log_deriv g
@@ -462,26 +462,26 @@ pub mod AnalyticAt where
   -- `(w - x) * log_deriv f w` tends to 1.
   pub Tendsto-mul-log_deriv_simple_zero {ℓ} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃cpl𝕜 : CompleteSpace 𝕜⦄
-      {f : 𝕜 → 𝕜} {x : 𝕜} (hf : AnalyticAt 𝕜 f x) (hfx : f x ≡ 𝟘) (hf' : Root.deriv f x ≢ 𝟘)
+      {f : 𝕜 → 𝕜} {x : 𝕜} (hf : AnalyticAt 𝕜 f x) (hfx : f x ≡ 𝟘) (hf' : Rot.deriv f x ≢ 𝟘)
       → Tendsto (λ w. (w - x) * log_deriv f w) (𝓝≠ x) (𝓝 𝟙)
   unfolding log_deriv slope
   Tendsto-mul-log_deriv_simple_zero {𝕜} {f} {x} hf hfx hf' =
-      let hs : Tendsto (slope f x) (𝓝≠ x) (𝓝 (Root.deriv f x)) =
+      let hs : Tendsto (slope f x) (𝓝≠ x) (𝓝 (Rot.deriv f x)) =
         HasDerivAt.iff_Tendsto-slope.0 (DifferentiableAt.has_deriv_at (differentiable_at hf)) in
-      let hd : Tendsto (Root.deriv f) (𝓝≠ x) (𝓝 (Root.deriv f x)) =
+      let hd : Tendsto (Rot.deriv f) (𝓝≠ x) (𝓝 (Rot.deriv f x)) =
         Tendsto.mono_left (ContinuousAt.tendsto (continuous_at (deriv hf))) nhds_within-le-nhds in
-      let t : Tendsto (Root.deriv f / slope f x) (𝓝≠ x) (𝓝 𝟙) =
+      let t : Tendsto (Rot.deriv f / slope f x) (𝓝≠ x) (𝓝 𝟙) =
         rw (div_self hf') at (Tendsto.div hd hs hf') in
       subst (λ g. Tendsto g (𝓝≠ x) (𝓝 𝟙)) (fun_ext e) t
     where
-      g : (w : 𝕜) → Root.deriv f w / ((w - x) ⁻¹ * (f w - f x)) ≡ (w - x) * (Root.deriv f w / f w)
+      g : (w : 𝕜) → Rot.deriv f w / ((w - x) ⁻¹ * (f w - f x)) ≡ (w - x) * (Rot.deriv f w / f w)
       g w = rw (hfx, sub-zero {G = 𝕜}) (by_field' (reify terms) tt)
 
-      e : (w : 𝕜) → (Root.deriv f / slope f x) w ≡ (w - x) * log_deriv f w
+      e : (w : 𝕜) → (Rot.deriv f / slope f x) w ≡ (w - x) * log_deriv f w
       e w =
-          Pi.div_apply (Root.deriv f) (slope f x) w
+          Pi.div_apply (Rot.deriv f) (slope f x) w
           ∙ g w
-          ∙ ap ((w - x) *◌) (sym (Pi.div_apply (Root.deriv f) f w))
+          ∙ ap ((w - x) *◌) (sym (Pi.div_apply (Rot.deriv f) f w))
 
 -- ── rulesets
 pub ruleset simps = (log_deriv-const, log_deriv-comp-neg, log_deriv-neg, log_deriv-id,

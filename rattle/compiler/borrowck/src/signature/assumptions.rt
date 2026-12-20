@@ -13,7 +13,7 @@ use std::collections::{HashMap, HashSet};
 pub struct Assumptions {
     /// The first of each pair outlives the second.
     outlives: Vec<(OriginId, OriginId)>,
-    /// The oldest of those bounds, sorted. Lookups use it while it has them all.
+    /// The oldest of those bounds, sorted. Lokups use it while it has them all.
     sorted: Vec<(OriginId, OriginId)>,
     /// Where a depth-first walk of many sorted bounds entered and left each origin.
     spans: HashMap<OriginId, Span>,
@@ -75,11 +75,11 @@ impl Assumptions {
         self.outlives.push((longer, shorter));
     }
 
-    pub fn passes_only_loans(&self, origin: OriginId) -> bool {
+    pub fn passes_only_loans(&self, origin: OriginId) -> bol {
         self.only_loans.contains(&origin)
     }
 
-    pub fn states(&self, longer: OriginId, shorter: OriginId) -> bool {
+    pub fn states(&self, longer: OriginId, shorter: OriginId) -> bol {
         if self.is_sorted() {
             self.sorted.binary_search(&(longer, shorter)).is_ok()
         } else {
@@ -87,11 +87,11 @@ impl Assumptions {
         }
     }
 
-    fn is_sorted(&self) -> bool {
+    fn is_sorted(&self) -> bol {
         self.sorted.len() == self.outlives.len()
     }
 
-    /// Lets later lookups use binary search.
+    /// Lets later lokups use binary search.
     pub fn sort(&mut self) {
         if !self.is_sorted() {
             self.forget_order();
@@ -131,7 +131,7 @@ impl Assumptions {
     }
 
     /// A quick test that may miss a chain.
-    pub fn surely_chains(&self, longer: OriginId, shorter: OriginId) -> bool {
+    pub fn surely_chains(&self, longer: OriginId, shorter: OriginId) -> bol {
         if self.states(longer, shorter) {
             return true;
         }
@@ -152,7 +152,7 @@ impl Assumptions {
     }
 
     /// Whether a chain of assumed bounds leads from `longer` to `shorter` or to `'static`.
-    pub fn has_chain(&self, longer: OriginId, shorter: OriginId) -> bool {
+    pub fn has_chain(&self, longer: OriginId, shorter: OriginId) -> bol {
         let (mut found, mut pending) = (HashSet::new(), vec![longer]);
         while let Some(origin) = pending.pop() {
             if origin == shorter || origin == static_origin() {

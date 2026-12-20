@@ -166,9 +166,9 @@ mod Nat where
   pub from mathlib.Core.Prelude.Nat use decidable_eq
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul, cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-one_right, choose_self, choose_symm_add
-  pub from mathlib.Data.Nat.Choose.Multinomial.Nat use
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-one_right, chose_self, chose_symm_add
+  pub from mathlib.Data.Nat.Chose.Multinomial.Nat use
       multinomial, multinomial-empty, multinomial-insert
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       factorial-succ, factorial-zero, mul-factorial-pred
@@ -193,7 +193,7 @@ pub record DividedPowers {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃sA : CommSem
       → dpow n (x + y) ≐ ∑∈ (antidiagonal n) λ k. dpow k.0 x * dpow k.1 y
   pub dpow_mul' : (n : ℕ) (a x : A) → x ∈ I → dpow n (a * x) ≐ a ^ n * dpow n x
   pub mul_dpow' :
-      (m n : ℕ) (x : A) → x ∈ I → dpow m x * dpow n x ≐ ℕ↑ (Nat.choose (m + n) m) * dpow (m + n) x
+      (m n : ℕ) (x : A) → x ∈ I → dpow m x * dpow n x ≐ ℕ↑ (Nat.chose (m + n) m) * dpow (m + n) x
   pub dpow_comp' : (m n : ℕ) (x : A)
       → n ≢ 0
       → x ∈ I
@@ -225,7 +225,7 @@ pub mod DividedPowers where
 
       pub mul-dpow : {m n : ℕ} {x : A}
           → x ∈ I
-          → p.dpow m x * p.dpow n x ≡ ℕ↑ (Nat.choose (m + n) m) * p.dpow (m + n) x
+          → p.dpow m x * p.dpow n x ≡ ℕ↑ (Nat.chose (m + n) m) * p.dpow (m + n) x
       mul-dpow {m} {n} {x} h = out_eq (p.mul_dpow' m n x h)
 
       pub dpow-comp : {m n : ℕ} {x : A}
@@ -294,7 +294,7 @@ mod _ {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃sA : CommSemiring A⦄ where
       → let instance ix = classical {p = x ≡ᵖ 𝟘} in
         x ∈ ⊥ₒ {α = Ideal A}
         → (if x ≡ᵖ 𝟘 ∧ᵖ m ≡ᵖ 0 then 𝟙 {α = A} else 𝟘) * (if x ≡ᵖ 𝟘 ∧ᵖ n ≡ᵖ 0 then 𝟙 else 𝟘)
-          ≐ ℕ↑ (Nat.choose (m + n) m) * (if x ≡ᵖ 𝟘 ∧ᵖ m + n ≡ᵖ 0 then 𝟙 else 𝟘)
+          ≐ ℕ↑ (Nat.chose (m + n) m) * (if x ≡ᵖ 𝟘 ∧ᵖ m + n ≡ᵖ 0 then 𝟙 else 𝟘)
   divided_powers_bot-mul-dpow m zero x hx =
       let instance ix = classical {p = x ≡ᵖ 𝟘} in
       let h' : x ≡ 𝟘 = Ideal.mem-bot.0 hx in
@@ -306,7 +306,7 @@ mod _ {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃sA : CommSemiring A⦄ where
         ∙ mul-one {M = A} _
         ∙ sym (
             ap (◌* (if x ≡ᵖ 𝟘 ∧ᵖ m ≡ᵖ 0 then 𝟙 {α = A} else 𝟘))
-              (ap (Nat.cast {R = A}) (Nat.choose_self m) ∙ Nat.cast-one {R = A})
+              (ap (Nat.cast {R = A}) (Nat.chose_self m) ∙ Nat.cast-one {R = A})
             ∙ one-mul {M = A} _))
   divided_powers_bot-mul-dpow m (suc n) x hx =
       let instance ix = classical {p = x ≡ᵖ 𝟘} in
@@ -316,7 +316,7 @@ mod _ {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃sA : CommSemiring A⦄ where
           (ite-eq_right (λ h. nz (out_eq (h ⬝₁))) {α = A} {t = 𝟙} {e = 𝟘})
         ∙ mul-zero {M₀ = A} _
         ∙ sym (
-            ap (Nat.cast {R = A} (Nat.choose (m + suc n) m) *◌) (
+            ap (Nat.cast {R = A} (Nat.chose (m + suc n) m) *◌) (
               ite-eq_right (λ h. let z : m + suc n ≡ 0 = out_eq (h ⬝₁) in omega nat_arith) {α = A}
                 {t = 𝟙} {e = 𝟘})
             ∙ mul-zero {M₀ = A} _))
@@ -479,7 +479,7 @@ pub mod DividedPowers where
             mul_assoc {G = A},
             sym {A = A} (
               ap (λ k. ℕ↑ k * hI.dpow (m + 1) a)
-                (Nat.choose_symm_add {a = m} {b = 1} ∙ Nat.choose-one_right (m + 1))),
+                (Nat.chose_symm_add {a = m} {b = 1} ∙ Nat.chose-one_right (m + 1))),
             ← mul-dpow {A = A} hI ha, ← mul_assoc {G = A}, go m, dpow-one {A = A} hI ha,
             pow-succ {M = A})
 

@@ -4,10 +4,10 @@
 -- How a heap's contents stay valid as pages and segments move.
 mod Valid {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from Rattle.heap.crate.proofs.Laws.Lists {𝓁} use
+from Rattle.heap.crate.profs.Laws.Lists {𝓁} use
     all_around, all_with, head_or_tail, in_around, in_middle, in_nothing, in_tail, length_middle,
     middle_or_around
-from Rattle.heap.crate.proofs.Segment.Statuses {𝓁} use status_elsewhere, status_here, used_at_most
+from Rattle.heap.crate.profs.Segment.Statuses {𝓁} use status_elsewhere, status_here, used_at_most
 from Rattle.heap.specs.Basics use IsIn
 from Rattle.heap.specs.Layout use Page
 from Rattle.heap.specs.Pages use Logged
@@ -16,10 +16,10 @@ from Rattle.heap.specs.Segments use
 from Rattle.heap.specs.Sizes use full
 from Rattle.heap.specs.State use
     All, Contents, IsEmptied, IsValid, Pages, Phase, draining, emptying, running, updated
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -107,7 +107,7 @@ same_use e j x same = same_used e.segment.page_count _ _ λ k. elim (ℕ_discret
 
 -- ---- The two queues of segments
 
-abbrev pub Fits : (filled : Bool) → Entry → Type 0
+abbrev pub Fits : (filled : Bol) → Entry → Type 0
 Fits true e = used_pages e ≡ e.segment.page_count
 Fits false e = 0 < used_pages e × used_pages e < e.segment.page_count
 
@@ -115,26 +115,26 @@ pub fits_by_count :
     (e : Entry) → 0 < used_pages e → Fits (eqb (used_pages e) e.segment.page_count) e
 fits_by_count e used = by_test _ refl
   where
-    by_test : (b : Bool) → eqb (used_pages e) e.segment.page_count ≡ b → Fits b e
+    by_test : (b : Bol) → eqb (used_pages e) e.segment.page_count ≡ b → Fits b e
     by_test true is = grind
     by_test false is = let most = used_at_most e.segment.page_count e.status in (used, grind)
 
 pub test_of_fits :
-    (filled : Bool) (e : Entry) → Fits filled e → eqb (used_pages e) e.segment.page_count ≡ filled
+    (filled : Bol) (e : Entry) → Fits filled e → eqb (used_pages e) e.segment.page_count ≡ filled
 test_of_fits true e fits = grind
 test_of_fits false e fits = let less = fits.1 in grind
 
-pub still_fits : (filled : Bool) (e : Entry) (j : ℕ) (x : Status)
+pub still_fits : (filled : Bol) (e : Entry) (j : ℕ) (x : Status)
     → is_used (e.status j) ≡ is_used x
     → Fits filled e
     → Fits filled (with_status e j x)
 still_fits true e j x same fits = sym (same_use e j x same) ∙ fits
 still_fits false e j x same fits = omega (same_use e j x same, fits.0, fits.1)
 
-abbrev pub listed : (filled : Bool) → Contents → List Entry
+abbrev pub listed : (filled : Bol) → Contents → List Entry
 listed filled c = cond filled c.filled c.unfilled
 
-abbrev pub relisted : (filled : Bool) → Contents → List Entry → Contents
+abbrev pub relisted : (filled : Bol) → Contents → List Entry → Contents
 relisted filled c l = record c {
   unfilled = cond filled c.unfilled l;
   filled = cond filled l c.filled;
@@ -144,7 +144,7 @@ abbrev pub entries_of : Contents → List Entry
 entries_of c = c.unfilled ++ c.filled
 
 mod _ (c : Contents) (front : List Entry) (e : Entry) (back : List Entry) where
-  around : (filled : Bool)
+  around : (filled : Bol)
       → (before after : List Entry) × (entries_of (relisted filled c (front ++ e ∷ back))
           ≡ before ++ e ∷ after)
         × (entries_of (relisted filled c (front ++ back)) ≡ before ++ after)
@@ -153,7 +153,7 @@ mod _ (c : Contents) (front : List Entry) (e : Entry) (back : List Entry) where
   around false = (front, back ++ c.filled, append_assoc front (e ∷ back) c.filled,
       append_assoc front back c.filled)
 
-  pub in_without : (filled : Bool) (x : Entry)
+  pub in_without : (filled : Bol) (x : Entry)
       → IsIn x (entries_of (relisted filled c (front ++ e ∷ back)))
       → IsIn x (e ∷ entries_of (relisted filled c (front ++ back)))
   in_without filled x h =
@@ -164,7 +164,7 @@ mod _ (c : Contents) (front : List Entry) (e : Entry) (back : List Entry) where
         | inr other ↦ in_tail e (subst (IsIn x) (sym is_without) other)
       ]
 
-  pub in_with : (filled : Bool) (x : Entry)
+  pub in_with : (filled : Bol) (x : Entry)
       → IsIn x (e ∷ entries_of (relisted filled c (front ++ back)))
       → IsIn x (entries_of (relisted filled c (front ++ e ∷ back)))
   in_with filled x h =
@@ -184,7 +184,7 @@ mod _ (c : Contents) (front : List Entry) (e : Entry) (back : List Entry) where
   ]
 
   mod _ (phase : Phase) where
-    pub taken_out : (filled : Bool)
+    pub taken_out : (filled : Bol)
         → IsValid phase (relisted filled c (front ++ e ∷ back))
         → IsValid phase (relisted filled c (front ++ back)) × Fits filled e
     taken_out true valid =
@@ -204,7 +204,7 @@ mod _ (c : Contents) (front : List Entry) (e : Entry) (back : List Entry) where
         },
           valid.unfilled e (in_middle front e back))
 
-    pub put_in : (filled : Bool)
+    pub put_in : (filled : Bol)
         → Fits filled e
         → IsValid phase (relisted filled c (front ++ back))
         → IsValid phase (relisted filled c (front ++ e ∷ back))

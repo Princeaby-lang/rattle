@@ -287,7 +287,7 @@ mod Subsingleton where
   pub from mathlib.Algebra.Notation.Defs.Subsingleton use eq-zero
   pub from mathlib.Core.Core.Subsingleton use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use one-mul, mul-one, mul-add, add-mul, mul_assoc, zero-mul
 
 -- Multivariate formal power series, where `σ` is the index set of the variables
@@ -647,13 +647,13 @@ pub mod MvPowerSeries where
 
     pub one-mul : (φ : MvPowerSeries σ R) → 𝟙 * φ ≡ φ
     one-mul φ = ext λ n.
-        rw (zero-add ⦃azM = AddMonoid.to_add_zero_class⦄ n, Root.one-mul {M = R}) at
+        rw (zero-add ⦃azM = AddMonoid.to_add_zero_class⦄ n, Rot.one-mul {M = R}) at
           (coeff-add-monomial-mul
             (𝟘 ⦃i = GroupMonoid.AddZeroClass-to_zero ⦃i = AddMonoid.to_add_zero_class⦄⦄) n φ 𝟙)
 
     pub mul-one : (φ : MvPowerSeries σ R) → φ * 𝟙 ≡ φ
     mul-one φ = ext λ n.
-        rw (add-zero ⦃azM = AddMonoid.to_add_zero_class⦄ n, Root.mul-one {M = R}) at
+        rw (add-zero ⦃azM = AddMonoid.to_add_zero_class⦄ n, Rot.mul-one {M = R}) at
           (coeff-add-mul-monomial n
             (𝟘 ⦃i = GroupMonoid.AddZeroClass-to_zero ⦃i = AddMonoid.to_add_zero_class⦄⦄) φ 𝟙)
 
@@ -664,7 +664,7 @@ pub mod MvPowerSeries where
               (coeff {R = R} n) (φ₁ * φ₂) (φ₁ * φ₃),
             coeff-mul n φ₁ φ₂ ⦃dσ = dd⦄, coeff-mul n φ₁ φ₃ ⦃dσ = dd⦄,
             ← Finset.sum-add_distrib {ι = (σ →₀ ℕ) × (σ →₀ ℕ)} {M = R})
-          (Finset.sum_congr refl λ x _. rw (map-add (coeff {R = R} x.1) φ₂ φ₃) (Root.mul-add _ _ _))
+          (Finset.sum_congr refl λ x _. rw (map-add (coeff {R = R} x.1) φ₂ φ₃) (Rot.mul-add _ _ _))
       where
         dd : DecidableEq σ
         dd = λ a b. Classical.prop_decidable (a ≡ᵖ b)
@@ -676,7 +676,7 @@ pub mod MvPowerSeries where
               (coeff {R = R} n) (φ₁ * φ₃) (φ₂ * φ₃),
             coeff-mul n φ₁ φ₃ ⦃dσ = dd⦄, coeff-mul n φ₂ φ₃ ⦃dσ = dd⦄,
             ← Finset.sum-add_distrib {ι = (σ →₀ ℕ) × (σ →₀ ℕ)} {M = R})
-          (Finset.sum_congr refl λ x _. rw (map-add (coeff {R = R} x.0) φ₁ φ₂) (Root.add-mul _ _ _))
+          (Finset.sum_congr refl λ x _. rw (map-add (coeff {R = R} x.0) φ₁ φ₂) (Rot.add-mul _ _ _))
       where
         dd : DecidableEq σ
         dd = λ a b. Classical.prop_decidable (a ≡ᵖ b)
@@ -709,7 +709,7 @@ pub mod MvPowerSeries where
             (λ b hb.
               ap (λ z. Sigma.mk (b.fst.0, z) b.snd)
                 (HasAntidiagonal.mem-antidiagonal.0 (Finset.mem-sigma.0 hb).1))
-            λ a _. Root.mul_assoc _ _ _)
+            λ a _. Rot.mul_assoc _ _ _)
 
     instance abbrev pub semiring : Semiring (MvPowerSeries σ R)
     semiring = record {
@@ -786,7 +786,7 @@ pub mod MvPowerSeries where
                         coeff-monomial (k - n) m a
                         ∙ ite-eq_right (λ e. h (sym (rw (out_eq e) at (tsub-add_cancel_of_le h₁))))
                             {t = a})
-                    ∙ Root.zero-mul b)
+                    ∙ Rot.zero-mul b)
                   λ h₁. ite-eq_right (λ e. h₁ (dec e)) {t = coeff· (k - n) (monomial· m a) * b})
                 ∙ sym (
                     coeff-monomial k (m + n) (a * b) ∙ ite-eq_right (λ e. h (out_eq e)) {t = a * b})
@@ -912,7 +912,7 @@ pub mod MvPowerSeries where
       pow-succ _ n
       ∙ ap (◌* X s) (X-pow-eq s n)
       ∙ monomial-mul-monomial _ _ 𝟙 𝟙
-      ∙ ap₂ monomial· (sym (Finsupp.single-add s n 1)) (Root.one-mul {M = R} 𝟙)
+      ∙ ap₂ monomial· (sym (Finsupp.single-add s n 1)) (Rot.one-mul {M = R} 𝟙)
 
   mod _ {ℓ κ} {σ : Type ℓ} ⦃cσ : Coded σ⦄ {R : Type κ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
     pub coeff-X-pow : ⦃dσ : DecidableEq σ⦄ (m : σ →₀ ℕ) (s : σ) (n : ℕ)
@@ -1182,7 +1182,7 @@ pub mod MvPowerSeries where
                                         (out_eq hi))) in
                           ap (λ x. x * coeff· b.1 ψ)
                             (coeff-X-pow b.0 s n ∙ ite-eq_right nh {t = One.to_of_nat1.of_nat})
-                          ∙ Root.zero-mul _ in
+                          ∙ Rot.zero-mul _ in
                       let h₁ : (Finsupp.single s n, m - Finsupp.single s n) ∉ antidiagonal m
                           → coeff· (Finsupp.single s n) (X s ^ n)
                               * coeff· (m - Finsupp.single s n) ψ
@@ -1196,7 +1196,7 @@ pub mod MvPowerSeries where
                           ∙ ap (λ x. x * coeff· (m - Finsupp.single s n) ψ)
                               (coeff-X-pow (Finsupp.single s n) s n
                                 ∙ ite-eq_left in_refl {e = Zero.to_of_nat0.of_nat})
-                          ∙ Root.one-mul _))))
+                          ∙ Rot.one-mul _))))
       where
         z : (c : MvPowerSeries σ R) (m : σ →₀ ℕ) → ⟦ m ⟧ s < n → coeff· m (X s ^ n * c) ≡ 𝟘
         z c m hm =
@@ -1211,7 +1211,7 @@ pub mod MvPowerSeries where
                 not-lt.1 le hm in
               ap (λ x. x * coeff· p.1 c)
                 (coeff-X-pow p.0 s n ∙ ite-eq_right nh {t = One.to_of_nat1.of_nat})
-              ∙ Root.zero-mul _
+              ∙ Rot.zero-mul _
 
     pub X-dvd_iff : ⦃sR : Semiring R⦄ {s : σ} {φ : MvPowerSeries σ R}
         → X s ∣ φ ↔ ((m : σ →₀ ℕ) → ⟦ m ⟧ s ≡ 0 → coeff· m φ ≡ 𝟘)
@@ -1243,7 +1243,7 @@ pub mod MvPowerSeries where
         emp e =
             let k : ∑∈ (Finset.finsupp_antidiag {ι = ι} ∅ e) (λ _. 𝟙)
                 ≡ ℕ↑ {R = R} (♯ (Finset.finsupp_antidiag {ι = ι} ∅ e)) =
-              Finset.sum-const 𝟙 ∙ nsmul-eq-mul _ 𝟙 ∙ Root.mul-one _ in
+              Finset.sum-const 𝟙 ∙ nsmul-eq-mul _ 𝟙 ∙ Rot.mul-one _ in
             let h0 : El
                 (ite {α = R} (e ≡ᵖ 𝟘) 𝟙 𝟘 ≡ᵖ ∑∈ (Finset.finsupp_antidiag {ι = ι} ∅ e) λ _. 𝟙) =
               by_em (El (e ≡ᵖ 𝟘))
@@ -1406,7 +1406,7 @@ pub mod MvPowerSeries where
             ((Finset.mem-sdiff {t = s}).0 hx).1 (
               (Finset.mem-filter).1 (((Finset.mem-sdiff {t = s}).0 hx).0,
                 in_eq ((Finsupp.degree-eq-zero_iff _).0 (Nat.lt-one_iff.0 l)))) in
-          let ht : ♯ t • 1 ≡ ♯ t = Root.mul-one (♯ t) in
+          let ht : ♯ t • 1 ≡ ♯ t = Rot.mul-one (♯ t) in
           let e3 : ♯ t ≤ ⟦ D ⟧ d =
             subst (λ x. x ≤ ⟦ D ⟧ d) ht
               (subst (λ y. ♯ t • 1 ≤ y) e2 (Finset.card-nsmul-le-sum t F 1 H)) in
@@ -1417,7 +1417,7 @@ pub mod MvPowerSeries where
             (Nat.add-le-add_iff_right).0
               (subst (λ x. m + ♯ t ≤ x) (sym (add_comm (♯ s) (♯ t) ∙ e1)) (le_trans g hn)) in
           let z : c ^ ♯ s ≡ 𝟘 = obtain (Nat.exists_eq-add_of_le this) λ j hm'.
-            ap (λ x. c ^ x) hm' ∙ pow-add c m j ∙ ap (λ x. x * c ^ j) hf ∙ Root.zero-mul _ in
+            ap (λ x. c ^ x) hm' ∙ pow-add c m j ∙ ap (λ x. x * c ^ j) hf ∙ Rot.zero-mul _ in
           sym (Finset.prod-sdiff hs)
           ∙ mul-eq-zero_of_right _ (Finset.prod_congr (refl) hs' ∙ Finset.prod-const c ∙ z)
 
@@ -1628,7 +1628,7 @@ pub mod MvPowerSeries where
         ∙ ap MvPolynomial.to_mv_power_series (
             MvPolynomial.monomial-eq
             ∙ ap (◌* Finsupp.prod e λ n x. MvPolynomial.X n ^ x) (map-one MvPolynomial.C)
-            ∙ Root.one-mul _)
+            ∙ Rot.one-mul _)
         ∙ c _
         ∙ map-finsupp_prod k e _
         ∙ ap (Finsupp.prod e)

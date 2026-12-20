@@ -3,7 +3,7 @@
 
 //! `report::obligations_text`: what `antt check` prints for the obligations of one declaration (an
 //! implicit argument, a level or a `_` that nothing determined), and what a program that hosts antt
-//! prints for them too. First on obligations made by hand, then on what real texts leave. With them, the
+//! prints for them to. First on obligations made by hand, then on what real texts leave. With them, the
 //! note on a member of a `mutual` block that is withheld for what another member leaves open.
 
 use std::cell::RefCell;
@@ -252,14 +252,14 @@ fn an_edit_that_asks_for_something_of_this_type_is_pointed_at() {
         hints,
         [
             Some(
-                "  try the edit for ?3, below, first: what it asks for has the type `?2`, so what is written there may decide this too"
+                "  try the edit for ?3, below, first: what it asks for has the type `?2`, so what is written there may decide this to"
             ),
             None,
             None,
             None,
             None,
             Some(
-                "  try the edit for ?2, above, first: what it asks for has the type `Type ?ℓ10`, so what is written there may decide this too"
+                "  try the edit for ?2, above, first: what it asks for has the type `Type ?ℓ10`, so what is written there may decide this to"
             ),
         ]
     );
@@ -322,7 +322,7 @@ length (a ∷ l) = suc (length l)
 
 ";
 
-fn check(text: &str, allow_holes: bool) -> (String, Checked) {
+fn check(text: &str, allow_holes: bol) -> (String, Checked) {
     let src = format!("{PRE}{text}");
     let checked = {
         let src = src.clone();
@@ -373,7 +373,7 @@ fn an_omitted_type_and_its_level() {
          to decide it, write: length {A = ▢} with ▢ : Type ?ℓ\n  \
          ⊢ ?0 : Type ?ℓ\n\
          F:15:9: unsolved ?ℓ in `spare`: the level argument {ℓ} of `length` was not determined\n  \
-         try the edit for ?0, above, first: what it asks for has the type `Type ?ℓ`, so what is written there may decide this too\n  \
+         try the edit for ?0, above, first: what it asks for has the type `Type ?ℓ`, so what is written there may decide this to\n  \
          to decide it, write: length { ▢ } with ▢ : Level\n  \
          note: level arguments are written all or none, in braces after `length`, in the order of its level parameters; `ℓ` is the one undetermined here\n  \
          ⊢ ?ℓ : Level\n"
@@ -381,7 +381,7 @@ fn an_omitted_type_and_its_level() {
     assert_eq!(decl(&c, "none").status, Status::Admitted);
 }
 
-/// The edit that antt offers for a level is read back whatever level is written into its slot, one named `-ℓ` or `!ℓ` too. The slot stands right
+/// The edit that antt offers for a level is read back whatever level is written into its slot, one named `-ℓ` or `!ℓ` to. The slot stands right
 /// after the brace, and `{-` opens a comment and `{!` a probe, so a space keeps the two apart. The edit is taken as it is
 /// offered, filled in, and put into the text at the place that it names. Then the level is decided and nothing is refused. The control: without
 /// the spaces the same text is not read so.
@@ -445,7 +445,7 @@ fn an_omitted_term_and_its_type() {
         lines[..3],
         [
             "F:24:16: unsolved ?0 in `l`: the implicit argument {A} of `rfl` was not determined",
-            "  try the edit for ?1, below, first: what it asks for has the type `?0`, so what is written there may decide this too",
+            "  try the edit for ?1, below, first: what it asks for has the type `?0`, so what is written there may decide this to",
             "  to decide it, write: (rfl {A = ▢}) with ▢ : Type 0",
         ],
         "{text}"
@@ -523,7 +523,7 @@ fn a_blanks_type_leaves_out_what_is_unfolded() {
 /// In a `mutual` block of data declarations the first member carries all that is said of the block. The
 /// others share its status, and a note at the name of each points at it.
 #[test]
-fn a_sort_withheld_or_refused_with_its_block_is_told_where_to_look() {
+fn a_sort_withheld_or_refused_with_its_block_is_told_where_to_lok() {
     let (_, c) = check(
         "mutual\n  data A : Type 0 where\n    a0 : A\n    a1 : List _ → A\n  data B : Type 0 where\n    b0 : A → B\n\n\
          mutual\n  data C : Type 0 where\n    c0 : C\n    c1 : ? → C\n  data E : Type 0 where\n    e0 : C → E\n\n\
@@ -601,7 +601,7 @@ fn a_goal_or_a_note_is_its_own_members() {
         block("a", "zero", noted)
     );
     let (_, c) = check(&text, true);
-    let with = |has: &dyn Fn(&DeclReport) -> bool| -> Vec<&str> {
+    let with = |has: &dyn Fn(&DeclReport) -> bol| -> Vec<&str> {
         (c.decls.iter().filter(|d| has(d)).map(|d| &*d.name)).collect()
     };
     assert_eq!(with(&|d| !d.errors.is_empty()), ["rF", "nF"]);
@@ -618,7 +618,7 @@ fn a_goal_or_a_note_is_its_own_members() {
 /// A member of a `mutual` block with nothing open of its own shares the block's status, and a note at
 /// its name says which member holds what is open: a hole, something undetermined, or both.
 #[test]
-fn a_member_withheld_with_its_block_is_told_where_to_look() {
+fn a_member_withheld_with_its_block_is_told_where_to_lok() {
     let text = format!(
         "{SORTS}{}{}{}",
         block("u", "length []", "zero"),

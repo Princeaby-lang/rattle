@@ -103,7 +103,7 @@ from mathlib.Prelude.Basic use
 from mathlib.Prelude.Measure use AeMeasurable, MeasurableSpace, Measure, ae_of_all, Measure⟬◌⟭
 from mathlib.Prelude.Topology use
     EMetricSpace-to_pseudo_emetric_space, interior, interior-subset, mem-interior_iff_mem-nhds,
-    mem-nhds_iff_exists_Ioo-subset
+    mem-nhds_iff_exists_Io-subset
 use mathlib.Probability.Moments as Up
 from mathlib.SolverAdapter.Clearing use field_simp
 from mathlib.SolverAdapter.FieldSimp use in_field
@@ -160,9 +160,9 @@ mod Real where
     pub from mathlib.Analysis.SpecialFunctions.Pow.Continuity.Real.Continuous use rpow-const
 
 mod Set where
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Io
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Io
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use «unfold»
@@ -649,25 +649,25 @@ pub mod Integrable where
         simp Real.rpow-nat_cast at
           (rpow_of_Integrable-exp-mul ht ht_int_pos ht_int_neg (Nat.cast_nonneg' n))
 
-mod _ {l u v : ℝ} (hv : v ∈ Set.Ioo l u) where
-  pub add-half-inf-sub-mem-Ioo : v + min (v - l) (u - v) / # 2 ∈ Set.Ioo l u
-  add-half-inf-sub-mem-Ioo =
-      let (a, b) = Set.mem-Ioo.0 hv in
+mod _ {l u v : ℝ} (hv : v ∈ Set.Io l u) where
+  pub add-half-inf-sub-mem-Io : v + min (v - l) (u - v) / # 2 ∈ Set.Io l u
+  add-half-inf-sub-mem-Io =
+      let (a, b) = Set.mem-Io.0 hv in
       let hm : 𝟘 < min (v - l) (u - v) =
         lt-min_iff.1 (linarith (over_field ℝ ⨾ a) (reify terms) found tt,
           linarith (over_field ℝ ⨾ b) (reify terms) found tt) in
       let hr : min (v - l) (u - v) ≤ u - v = min-le_right (v - l) (u - v) in
-      Set.mem-Ioo.1 (linarith (over_field ℝ ⨾ a ⨾ hm) (reify terms) found tt,
+      Set.mem-Io.1 (linarith (over_field ℝ ⨾ a ⨾ hm) (reify terms) found tt,
         linarith (over_field ℝ ⨾ hm ⨾ hr ⨾ b) (reify terms) found tt)
 
-  pub sub-half-inf-sub-mem-Ioo : v - min (v - l) (u - v) / # 2 ∈ Set.Ioo l u
-  sub-half-inf-sub-mem-Ioo =
-      let (a, b) = Set.mem-Ioo.0 hv in
+  pub sub-half-inf-sub-mem-Io : v - min (v - l) (u - v) / # 2 ∈ Set.Io l u
+  sub-half-inf-sub-mem-Io =
+      let (a, b) = Set.mem-Io.0 hv in
       let hm : 𝟘 < min (v - l) (u - v) =
         lt-min_iff.1 (linarith (over_field ℝ ⨾ a) (reify terms) found tt,
           linarith (over_field ℝ ⨾ b) (reify terms) found tt) in
       let hr : min (v - l) (u - v) ≤ v - l = min-le_left (v - l) (u - v) in
-      Set.mem-Ioo.1 (linarith (over_field ℝ ⨾ hm ⨾ hr ⨾ a) (reify terms) found tt,
+      Set.mem-Io.1 (linarith (over_field ℝ ⨾ hm ⨾ hr ⨾ a) (reify terms) found tt,
         linarith (over_field ℝ ⨾ b ⨾ hm) (reify terms) found tt)
 
 pub mod AeMeasurable where
@@ -677,9 +677,9 @@ pub mod AeMeasurable where
       {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ ⦃m : MeasurableSpace Ω₀⦄ {X : Ω₀ → ℝ} {μ : Measure Ω₀} {v : ℝ}
       (hv : v ∈ interior (integrable_exp_set X μ))
       → AeMeasurable X μ
-  unfolding Set Set.Ioo integrable_exp_set ◌∈ᵖ◌ ◌≤ᵖ◌
+  unfolding Set Set.Io integrable_exp_set ◌∈ᵖ◌ ◌≤ᵖ◌
   of_mem-interior-integrable_exp_set {Ω₀} {v} hv =
-      obtain₂ (simp mem-nhds_iff_exists_Ioo-subset at (simp mem-interior_iff_mem-nhds at hv))
+      obtain₂ (simp mem-nhds_iff_exists_Io-subset at (simp mem-interior_iff_mem-nhds at hv))
         λ l u' (hvlu, hs).
           let s = min (v - l) (u' - v) / # 2 in
           let ht : 𝟘 < s = half-pos (
@@ -688,8 +688,8 @@ pub mod AeMeasurable where
           of_Integrable-exp-mul
             (sub-ne-zero.0
               λ h. ne_of_gt ht (add_self_eq-zero.0 (rw (add-sub-sub_cancel {G = ℝ}) at h)))
-            (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Ioo hvlu))
-            (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Ioo hvlu))
+            (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Io hvlu))
+            (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Io hvlu))
 
 pub mod Integrable where
   mod _ {ℓ} {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ ⦃m : MeasurableSpace Ω₀⦄ {X : Ω₀ → ℝ}
@@ -701,15 +701,15 @@ pub mod Integrable where
           {p : ℝ} (hp : 𝟘 ≤ p) → Integrable (λ ω. ∣ X ω ∣ ^ p * Real.exp (v * X ω)) μ
       unfolding Set.Subsetᵖ Set.Unwrapᵖ integrable_exp_set ◌∈ᵖ◌ ◌≤ᵖ◌
       rpow-abs-mul-exp_of_mem-interior-integrable_exp_set hp =
-          obtain₂ (mem-nhds_iff_exists_Ioo-subset.0 (mem-interior_iff_mem-nhds.0 hv)) λ l u' h.
+          obtain₂ (mem-nhds_iff_exists_Io-subset.0 (mem-interior_iff_mem-nhds.0 hv)) λ l u' h.
             let (hvlu, hs) = h in
-            let (a, b) = Set.mem-Ioo.0 hvlu in
+            let (a, b) = Set.mem-Io.0 hvlu in
             let hm : 𝟘 < min (v - l) (u' - v) =
               lt-min_iff.1 (linarith (over_field ℝ ⨾ a) (reify terms) found tt,
                 linarith (over_field ℝ ⨾ b) (reify terms) found tt) in
             rpow-abs-mul-exp_of_Integrable-exp-mul (ne_of_gt (half-pos hm))
-              (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Ioo hvlu))
-              (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Ioo hvlu)) hp
+              (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Io hvlu))
+              (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Io hvlu)) hp
 
       -- If `v` belongs to the interior of the interval `integrable_exp_set X μ`,
       -- then `∣ X ∣ ^ n * exp (v * X)` is integrable for all `n : ℕ`.
@@ -725,15 +725,15 @@ pub mod Integrable where
           {p : ℝ} (hp : 𝟘 ≤ p) → Integrable (λ ω. X ω ^ p * Real.exp (v * X ω)) μ
       unfolding Set.Subsetᵖ Set.Unwrapᵖ integrable_exp_set ◌∈ᵖ◌ ◌≤ᵖ◌
       rpow-mul-exp_of_mem-interior-integrable_exp_set hp =
-          obtain₂ (mem-nhds_iff_exists_Ioo-subset.0 (mem-interior_iff_mem-nhds.0 hv)) λ l u' h.
+          obtain₂ (mem-nhds_iff_exists_Io-subset.0 (mem-interior_iff_mem-nhds.0 hv)) λ l u' h.
             let (hvlu, hs) = h in
-            let (a, b) = Set.mem-Ioo.0 hvlu in
+            let (a, b) = Set.mem-Io.0 hvlu in
             let hm : 𝟘 < min (v - l) (u' - v) =
               lt-min_iff.1 (linarith (over_field ℝ ⨾ a) (reify terms) found tt,
                 linarith (over_field ℝ ⨾ b) (reify terms) found tt) in
             rpow-mul-exp_of_Integrable-exp-mul (ne_of_gt (half-pos hm))
-              (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Ioo hvlu))
-              (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Ioo hvlu)) hp
+              (Set.Subset.unfold hs _ (add-half-inf-sub-mem-Io hvlu))
+              (Set.Subset.unfold hs _ (sub-half-inf-sub-mem-Io hvlu)) hp
 
       -- If `v` belongs to the interior of the interval `integrable_exp_set X μ`,
       -- then `X ^ n * exp (v * X)` is integrable for all `n : ℕ`.

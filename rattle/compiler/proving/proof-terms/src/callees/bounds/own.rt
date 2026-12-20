@@ -22,12 +22,12 @@ const RELAXED: &str = "RattleTyping.Relaxed";
 
 impl<'a> Builder<'a> {
     /// The logic's `Evidence` in place of such a rule.
-    pub(super) fn own_evidence(&self, proof: Expr<'a>) -> Option<Expr<'a>> {
+    pub(super) fn own_evidence(&self, prof: Expr<'a>) -> Option<Expr<'a>> {
         if !self.shows_from_own_givens() {
             return None;
         }
         let x = self.exprs;
-        let (rule, arguments) = x.spine(proof);
+        let (rule, arguments) = x.spine(prof);
         let always = x.library("within_static");
         if rule == x.library("lasts_always") || rule == x.library("lasts_forever") {
             let kept = x.global(&self.modules.needs, FOREVER);
@@ -69,17 +69,17 @@ impl<'a> Builder<'a> {
 
     pub(crate) fn by_own_evidence(&self, shown: &[Expr<'a>]) -> Vec<Expr<'a>> {
         let mut all = Vec::new();
-        for proof in shown {
-            all.push(match self.own_evidence(*proof) {
+        for prof in shown {
+            all.push(match self.own_evidence(*prof) {
                 Some(evidence) => self.by_evidence(evidence),
-                None => *proof,
+                None => *prof,
             });
         }
         all
     }
 
     /// Locks, futures, accessors and calls that assume what is alive have others.
-    fn shows_from_own_givens(&self) -> bool {
+    fn shows_from_own_givens(&self) -> bol {
         let x = self.exprs;
         !self.keeps_numbers
             && self.future.is_none()
@@ -127,15 +127,15 @@ impl<'a> Builder<'a> {
         self.declare_shared(TRIPLES, Role::Lemma, self.in_any_setting(ty), body);
     }
 
-    fn is_own_fact(&self, position: Expr<'a>) -> bool {
+    fn is_own_fact(&self, position: Expr<'a>) -> bol {
         self.reused.own_facts.contains(&position)
     }
 
     /// That a call ends while the function's bounds hold.
     fn in_call(&self) -> Option<Expr<'a>> {
         let sides = [self.exprs.the("during"), self.bounds_lifetime()];
-        let proof = self.logic("RattleTypes.Lifetime", "meet_right", &sides);
-        self.reused.is_for_a_call.then_some(proof)
+        let prof = self.logic("RattleTypes.Lifetime", "meet_right", &sides);
+        self.reused.is_for_a_call.then_some(prof)
     }
 
     pub(crate) fn declare_own_constraints(&mut self) {

@@ -49,7 +49,7 @@ pub struct StoredObject {
     /// A row's bits are its block's kinds, and its extra word is the sum.
     finder: Finder,
     /// The records of the blocks that belong to no item.
-    loose: List<u32>,
+    lose: List<u32>,
     /// The places of the blocks that the writer marked.
     marked: List<Words>,
     waiting: List<Waiting>,
@@ -81,18 +81,18 @@ pub struct Import {
 pub fn without_listing(file: &[u8]) -> Option<&[u8]>
     ensures { option_map (λ it. it.now) result ≡ spec.without_listing file.now }
 {
-    let (rest, footer) = split_last(file, FOOTER_BYTES);
-    let (_, whole) = StoredObject::lengths_in(footer)?;
+    let (rest, foter) = split_last(file, FOOTER_BYTES);
+    let (_, whole) = StoredObject::lengths_in(foter)?;
     let front = rest.len().checked_sub(whole as usize)?;
     Some(rest.split_at(front).0)
 }
 
 impl StoredObject {
     /// Those that the last `FOOTER_BYTES` of the file have.
-    pub fn lengths_in(footer: &[u8]) -> Option<(u32, u32)>
-        ensures { result ≡ spec.lengths_in footer.now }
+    pub fn lengths_in(foter: &[u8]) -> Option<(u32, u32)>
+        ensures { result ≡ spec.lengths_in foter.now }
     {
-        let (read, whole) = split_last(footer, FOOTER_BYTES / 2);
+        let (read, whole) = split_last(foter, FOOTER_BYTES / 2);
         Some((decode::<u32>(read)?, decode::<u32>(whole)?))
     }
 
@@ -102,10 +102,10 @@ impl StoredObject {
         }
     {
         let parts = encoding::from_shared_bytes::<Parts>(&Arc::new(bytes), 0).ok()?;
-        let (finder, ((loose, (marked, (waiting, imports))), (front, declared))) = parts;
+        let (finder, ((lose, (marked, (waiting, imports))), (front, declared))) = parts;
         Some(StoredObject {
             finder: Finder::new(finder)?,
-            loose,
+            lose,
             marked,
             waiting,
             imports,
@@ -134,10 +134,10 @@ impl StoredObject {
         &self.finder
     }
 
-    pub fn loose(&self) -> &[paged::Place]
-        ensures { result.now ≡ self.now.loose }
+    pub fn lose(&self) -> &[paged::Place]
+        ensures { result.now ≡ self.now.lose }
     {
-        self.loose.as_slice()
+        self.lose.as_slice()
     }
 
     pub fn marked(&self) -> Vec<Place>
@@ -297,7 +297,7 @@ impl Place {
     }
 }
 
-/// An object as a link sees it before choosing what to keep.
+/// An object as a link sees it before chosing what to keep.
 #[derive(Clone, Copy)]
 pub enum Linkable<'a> {
     Loaded(&'a Object),

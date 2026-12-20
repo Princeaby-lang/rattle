@@ -37,12 +37,12 @@ from Rattle.to_mid.types use
     builder-Builder as Builder, function-Lowering as Lowering, value-Source as Source,
     value-Value as Home
 from Rattle.x64_refinement.specs.Convention use by_address, padded
-from RattleFunction.Proofs.Blocks use any_found, by_test
+from RattleFunction.Profs.Blocks use any_found, by_test
 from RattleLanguage.Bytes use overlap, range
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-none, length, length-map
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use
     Option, Option as prelude-Option, none, none as None, some, some as Some, some-injective
@@ -88,7 +88,7 @@ mod _ (layouts : Layouts) (laid : Builder) (local total : ℕ) (shape : ShapeId)
       let is_it : covers_word (ty_of ty) ≡ true = grind_qf only covered in
       (grind_qf only (sorted.0 is_it), sorted.0 is_it ∙ sym is_it)
 
-  slot_of_home : (home : Home) (is_scalar : Bool)
+  slot_of_home : (home : Home) (is_scalar : Bol)
       → IsLocal layouts laid local (local + total) (2 * total) 0 shape home
       → let size = ((answers_of layouts).layout shape).size in
         (size ≤ 16) × (Locals.is_word layouts shape size ≡ is_scalar)
@@ -141,7 +141,7 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasLocals pass laid) where
   planned (some home) = laid_home laid home
   planned none = nowhere
 
-  abbrev pub is_result : prelude-Option Reg → (register : ℕ) → Bool
+  abbrev pub is_result : prelude-Option Reg → (register : ℕ) → Bol
   is_result (Some it) register = eqb register it.id
   is_result None _ = false
 
@@ -412,12 +412,12 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasLocals pass laid) where
         let (_, is_at, _) = near local home found start is_memory in
         grind_qf only (rw (found, is_memory, is_at) at is_own)
 
-  pub home_without_room : (later : Builder)
+  pub home_without_rom : (later : Builder)
       → Extends pass.out later
-      → (pass.zone.room ≡ 0) × (pass.zone.parameters ≡ 0)
+      → (pass.zone.rom ≡ 0) × (pass.zone.parameters ≡ 0)
       → (local : ℕ) (home : Home) → get_elem? pass.homes local ≡ some home
       → (laid_home laid home ≡ home_of later home) × IsInArea home
-  home_without_room later extends no_room local home found =
+  home_without_rom later extends no_rom local home found =
       still_home later extends local home found λ start is_memory.
         let (offset, is_at, has_bytes) = near local home found start is_memory in
         by_base start.base offset (is_memory ∙ ap Source.Memory is_at) has_bytes.0
@@ -429,9 +429,9 @@ mod _ {pass : Lowering} {laid : Builder} (has : HasLocals pass laid) where
       by_base Base.Area _ _ _ = refl
       by_base (Base.Reg register) offset is_at has_bytes =
           absurd (elim (has.locals.anchored local offset register home found is_at) [
-            | inl (_, (_, inside)) ↦ omega only (no_room.0, has_bytes, inside)
-            | inr (inl (_, _, _, _, (early, _, _))) ↦ omega only (no_room.1, early)
-            | inr (inr inside) ↦ omega only (no_room.1, inside.is_late)
+            | inl (_, (_, inside)) ↦ omega only (no_rom.0, has_bytes, inside)
+            | inr (inl (_, _, _, _, (early, _, _))) ↦ omega only (no_rom.1, early)
+            | inr (inr inside) ↦ omega only (no_rom.1, inside.is_late)
           ])
 
   mod _ {graph : Graph} {code : Code} (before : Before graph laid code) where

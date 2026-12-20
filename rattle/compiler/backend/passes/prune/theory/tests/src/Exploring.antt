@@ -20,20 +20,20 @@ from RattleMachine.Machine use
     Outcome, State, Step, StepBy, Steps, cleans_up, exhausts, first_step, halted, halts, is_asleep,
     moves, pauses, performs, returned, running, schedules, start, violates, wakes_up
 from RattleMachine.Statics use Placement, initial_memory
-from RattleMachine.Thread use Thread, at_node, calls, chooses, reserves, returns
+from RattleMachine.Thread use Thread, at_node, calls, choses, reserves, returns
 from RattleMachine.World use RequestChoice, World, perform
-from RattleMachineTests.Run use ScriptCaller, ScriptThread, at_root, callers_of, thread_of
-from RattleMachineTests.Script use Script, choose_script, op_script, ret_script, scripted_enter
+from RattleMachineTests.Run use ScriptCaller, ScriptThread, at_rot, callers_of, thread_of
+from RattleMachineTests.Script use Script, chose_script, op_script, ret_script, scripted_enter
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done, impossible, undefined
 from RattleMemory.ThreadLocals use cleanup
 from RattlePruningTests.Accepted use no_code
 from RattlePruningTests.Programs use linked, usual
-from RattleTrees.Node use Choice, choose, fault, op, ret
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use pure, root
+from RattleTrees.Node use Choice, chose, fault, op, ret
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use pure, rot
 from native.List use get_elem?
-from std.Bool use false≢true
+from std.Bol use false≢true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some, some-injective
@@ -73,17 +73,17 @@ mod _ (code : CrateCode) where
   abbrev EndsWell : (steps : ℕ) → Thread → World → Type 0
   EndsWell (suc n) (at_node (ret value) []) world = Exits value world
   EndsWell (suc n) (at_node (ret value) (caller ∷ callers)) world =
-      EndsWell n (at_node (root (caller value)) callers) world
-  EndsWell (suc n) (at_node (choose arity next) callers) world =
-      (choice : Choice arity) → EndsWell n (at_node (root (next choice)) callers) world
+      EndsWell n (at_node (rot (caller value)) callers) world
+  EndsWell (suc n) (at_node (chose arity next) callers) world =
+      (choice : Choice arity) → EndsWell n (at_node (rot (next choice)) callers) world
   EndsWell (suc n) (at_node (op (inr invocation) next) callers) world =
-      EndsWell n (at_node (root (enter (linked code) invocation)) (next ∷ callers)) world
+      EndsWell n (at_node (rot (enter (linked code) invocation)) (next ∷ callers)) world
   EndsWell (suc n) (at_node (op (inl (reserve _)) next) callers) world =
-      EndsWell n (at_node (root (next tt)) callers) world
+      EndsWell n (at_node (rot (next tt)) callers) world
   EndsWell (suc n) (at_node (op (inl (on_world request)) next) callers) world =
       (choice : RequestChoice request)
       → Then (perform x86_64 0 request choice world) λ (after : RequestAnswer request × World).
-        (after.1.sleepers ≡ []) × EndsWell n (at_node (root (next after.0)) callers) after.1
+        (after.1.sleepers ≡ []) × EndsWell n (at_node (rot (next after.0)) callers) after.1
   EndsWell _ _ _ = ⊥
 
   -- The same for a script, which computes where a tree doesn't.
@@ -91,7 +91,7 @@ mod _ (code : CrateCode) where
   Explored (suc n) (ret_script value) [] world = Exits value world
   Explored (suc n) (ret_script value) (caller ∷ callers) world =
       Explored n (caller value) callers world
-  Explored (suc n) (choose_script arity next) callers world =
+  Explored (suc n) (chose_script arity next) callers world =
       (choice : Choice arity) → Explored n (next choice) callers world
   Explored (suc n) (op_script (inr invocation) next) callers world =
       Explored n (scripted_enter (linked code) (no_code code) invocation).script (next ∷ callers)
@@ -110,7 +110,7 @@ mod _ (code : CrateCode) where
   more_steps (suc n) (ret_script _) [] _ it = it
   more_steps (suc n) (ret_script value) (caller ∷ callers) world it =
       more_steps n (caller value) callers world it
-  more_steps (suc n) (choose_script _ next) callers world it =
+  more_steps (suc n) (chose_script _ next) callers world it =
       λ choice. more_steps n (next choice) callers world (it choice)
   more_steps (suc n) (op_script (inr invocation) next) callers world it =
       more_steps n (scripted_enter (linked code) (no_code code) invocation).script (next ∷ callers)
@@ -163,7 +163,7 @@ mod _ (code : CrateCode) where
   -- What is left to show at a choice, a request or the end.
   abbrev pub Next : (steps : ℕ) → Script Value → List ScriptCaller → World → Type 0
   Next _ (ret_script value) [] world = Exits value world
-  Next n (choose_script arity next) callers world =
+  Next n (chose_script arity next) callers world =
       (choice : Choice arity) → Explores n (next choice, callers) world
   Next n (op_script (inl (on_world request)) next) callers world =
       (choice : RequestChoice request)
@@ -175,7 +175,7 @@ mod _ (code : CrateCode) where
       → Next n script callers world
       → Explored (suc n) script callers world
   one_next _ (ret_script _) [] _ it = it
-  one_next _ (choose_script _ _) _ _ it = λ choice. (it choice).holds
+  one_next _ (chose_script _ _) _ _ it = λ choice. (it choice).holds
   one_next _ (op_script (inl (on_world request)) _) _ world it = λ choice.
       then_weaken (perform x86_64 0 request choice world) (λ _ p. (p.0, p.1.holds))
         (it choice).holds
@@ -191,21 +191,21 @@ mod _ (code : CrateCode) where
   by_script : (steps : ℕ) (script : Script Value) (callers : List ScriptCaller) (world : World)
       → Explored steps script callers world
       → EndsWell steps (thread_of (script, callers)) world
-  by_script (suc n) (ret_script value) [] world it = at_root (λ t. EndsWell (suc n) t world) _ _ it
+  by_script (suc n) (ret_script value) [] world it = at_rot (λ t. EndsWell (suc n) t world) _ _ it
   by_script (suc n) (ret_script value) (caller ∷ callers) world it =
-      at_root (λ t. EndsWell (suc n) t world) _ _ (by_script n (caller value) callers world it)
-  by_script (suc n) (choose_script arity next) callers world it =
-      at_root (λ t. EndsWell (suc n) t world) _ _
+      at_rot (λ t. EndsWell (suc n) t world) _ _ (by_script n (caller value) callers world it)
+  by_script (suc n) (chose_script arity next) callers world it =
+      at_rot (λ t. EndsWell (suc n) t world) _ _
         λ choice. by_script n (next choice) callers world (it choice)
   by_script (suc n) (op_script (inr invocation) next) callers world it =
       let entered = scripted_enter (linked code) (no_code code) invocation in
-      at_root (λ t. EndsWell (suc n) t world) _ _
-        (subst (λ tree. EndsWell n (at_node (root tree) (callers_of (next ∷ callers))) world)
+      at_rot (λ t. EndsWell (suc n) t world) _ _
+        (subst (λ tree. EndsWell n (at_node (rot tree) (callers_of (next ∷ callers))) world)
           (entered.denotes tt) (by_script n entered.script (next ∷ callers) world it))
   by_script (suc n) (op_script (inl (reserve _)) next) callers world it =
-      at_root (λ t. EndsWell (suc n) t world) _ _ (by_script n (next tt) callers world it)
+      at_rot (λ t. EndsWell (suc n) t world) _ _ (by_script n (next tt) callers world it)
   by_script (suc n) (op_script (inl (on_world request)) next) callers world it =
-      at_root (λ t. EndsWell (suc n) t world) _ _
+      at_rot (λ t. EndsWell (suc n) t world) _ _
         λ choice.
           then_weaken (perform x86_64 0 request choice world)
             (λ after p. (p.0, by_script n (next after.0) callers after.1 p.1)) (it choice)
@@ -222,7 +222,7 @@ mod _ (code : CrateCode) where
       → world.sleepers ≡ []
       → EndsWell (suc n) thread world
       → Invariant after
-  after_own n _ _ (moves (chooses _ _ _ choice)) awake it = (awake, n, it choice)
+  after_own n _ _ (moves (choses _ _ _ choice)) awake it = (awake, n, it choice)
   after_own n _ _ (moves (calls _ _ _)) awake it = (awake, n, it)
   after_own n _ _ (moves (reserves _ _ _)) awake it = (awake, n, it)
   after_own n _ _ (moves (returns _ _ _)) awake it = (awake, n, it)
@@ -237,13 +237,13 @@ mod _ (code : CrateCode) where
       let later =
         subst
           (λ result. Then result λ (a : RequestAnswer request × World).
-            (a.1.sleepers ≡ []) × EndsWell n (at_node (root (next a.0)) callers) a.1)
+            (a.1.sleepers ≡ []) × EndsWell n (at_node (rot (next a.0)) callers) a.1)
           is_done (it choice) in
       (later.0, n, later.1)
   after_own n _ _ (violates request next callers choice is_undefined) _ it = absurd (
       subst
         (λ result. Then result λ (a : RequestAnswer request × World).
-          (a.1.sleepers ≡ []) × EndsWell n (at_node (root (next a.0)) callers) a.1)
+          (a.1.sleepers ≡ []) × EndsWell n (at_node (rot (next a.0)) callers) a.1)
         is_undefined (it choice))
   after_own _ _ _ (exhausts _ _) _ _ = (_, _, Shows.has_aborted)
   after_own _ _ _ (cleans_up _ id o p) _ it = absurd (none-ne-some o (sym (it.1 id) ∙ p))
@@ -277,7 +277,7 @@ mod _ (code : CrateCode) where
   at_first steps (done memory) state is it = subst Invariant (some-injective _ state is) (refl,
       steps,
       subst (λ n. EndsWell steps (at_node n []) (first_world memory))
-        (root-node (op (inr (main_call 0)) pure))
+        (rot-node (op (inr (main_call 0)) pure))
         (by_script steps (op_script (inr (main_call 0)) ret_script) [] (first_world memory)
           it.holds))
   at_first _ undefined _ _ never = absurd never

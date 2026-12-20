@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The plan of a whole part in passes, for processors with wide vectors: measure each place's link, choose among it
+//! The plan of a whole part in passes, for processors with wide vectors: measure each place's link, chose among it
 //! and the links of the next places, lengthen the long matches, and add up the costs from the end.
 
 use crate::links::{Links, PART};
@@ -129,7 +129,7 @@ fn class(back: u32) -> u32
 
 /// For each place the step with the longest match, and also its distance less 1 with the `LONG` bit above.
 /// `prices` has those of 32 classes and 16 lengths, and then what stands below a length's price.
-asm fn choose(
+asm fn chose(
     keys: &[u32; PART + 3],
     prices: &[u32; 64],
     pairs: &[u32; 32],
@@ -138,7 +138,7 @@ asm fn choose(
 )
     requires { pairs.now ≡ types.wide_plan-PAIRS }
     ensures {
-        (steps.new ≡ specs.choose_steps keys.now prices.now) × (backs.new ≡ specs.choose_backs keys.now prices.now)
+        (steps.new ≡ specs.chose_steps keys.now prices.now) × (backs.new ≡ specs.chose_backs keys.now prices.now)
     }
     for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
         machine_code [
@@ -273,7 +273,7 @@ fn cover_fours(first: usize, last: usize, end: usize, price: u64, table: &mut [u
         return cover(first, last, end, price, table);
     }
     let (rest, mut i) = (u64x4::splat(table[COSTS + end].wrapping_add(price)), first);
-    'fours: loop {
+    'fours: lop {
         let best = four(table, DOWN + LONGEST + i - end) + rest;
         *chunk_at_mut(table, COSTS + i) = (best & u64x4::splat(HIGH)).to_array();
         *chunk_at_mut(table, STEPS + i) = best.to_array();
@@ -310,11 +310,11 @@ fn settle(byte: u8, i: usize, rest: u64, prices: &[u64], costs: &mut [u64]) -> u
 
 /// Whether the step has the bit `COVERS`.
 #[inline(always)]
-fn covers(step: u64) -> bool {
+fn covers(step: u64) -> bol {
     step.cast_signed() < 0
 }
 
-/// Settles each place from the end. The inner loop is unrolled by hand.
+/// Settles each place from the end. The inner lop is unrolled by hand.
 #[inline(never)]
 fn add_up(window: &[u8], table: &mut [u64])
     requires { (types.planned-WINDOW ≤ length window.now) × (types.planned-TABLE ≤ length table.old) }
@@ -367,7 +367,7 @@ fn add_up(window: &[u8], table: &mut [u64])
     }
 }
 
-/// What `lay_out`, `measure` and `choose` leave for each place.
+/// What `lay_out`, `measure` and `chose` leave for each place.
 #[derive(Drop)]
 pub(crate) struct WidePlan {
     nears: [u16; PART],
@@ -387,7 +387,7 @@ impl WidePlan {
     /// Notes for each place `REACH` less the distance of its link. A link out of reach leads to the byte before.
     /// Says whether more than a few of a sample of links lead to a match.
     #[inline(never)]
-    pub(crate) fn lay_out(&mut self, window: &[u8], from: usize, links: &[u16]) -> bool
+    pub(crate) fn lay_out(&mut self, window: &[u8], from: usize, links: &[u16]) -> bol
         requires { (types.planned-WINDOW ≤ length window.now) × (types.links-PART ≤ length links.now) }
     {
         let (mut i, mut count) = (0, 0);
@@ -506,7 +506,7 @@ impl WidePlan {
             &PICKS,
             chunk_at_mut(&mut self.keys, 0),
         );
-        choose(
+        chose(
             &self.keys,
             &prices,
             &PAIRS,

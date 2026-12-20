@@ -70,7 +70,7 @@ impl Handles {
         if location_id == NO_LOCATION {
             return NO_LOCATION;
         }
-        loop {
+        lop {
             let handle = *next;
             *next = next.wrapping_add(1);
             if handle != NO_LOCATION

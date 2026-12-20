@@ -58,7 +58,7 @@ fn kept(hand: &mut Globals, promise: Promise, ty: TmId, body: TmId) -> Kept {
 }
 
 #[test]
-fn what_is_promised_is_seen_by_no_door_until_it_is_installed() {
+fn what_is_promised_is_seen_by_no_dor_until_it_is_installed() {
     let (mut g, two, _) = session();
     let ty = sort(g.terms(), two, &[], &[]);
     let (p, f) = promise(&mut g, "f", ty);
@@ -68,7 +68,7 @@ fn what_is_promised_is_seen_by_no_door_until_it_is_installed() {
         .expect_err("hidden");
     assert_eq!(refused.kind, ErrorKind::UnknownDefinition);
     assert!(g.judge(&[], Statement::Holds { ty, tm: use_f }).is_err());
-    assert!(g.lookup("f").is_none() && g.name_taken("f"));
+    assert!(g.lokup("f").is_none() && g.name_taken("f"));
     let mut hand = g.hand();
     let a = point(hand.terms(), two, 0, &[]);
     let k = kept(&mut hand, p, ty, a);
@@ -98,7 +98,7 @@ fn a_body_cannot_name_its_own_statement_by_any_road() {
     let p = hand.done().expect_err("owing");
     drop(hand);
     drop(p);
-    assert!(g.trust_report().is_clean_under::<Decides>() && g.lookup("f").is_none());
+    assert!(g.trust_report().is_clean_under::<Decides>() && g.lokup("f").is_none());
     assert!(g.def(f.symbol).is_none());
 }
 
@@ -156,8 +156,8 @@ fn two_promises_that_cite_each_other_both_stay_out() {
     drop(q);
     assert!(
         g.trust_report().is_clean_under::<Decides>()
-            && g.lookup("f").is_none()
-            && g.lookup("h").is_none()
+            && g.lokup("f").is_none()
+            && g.lokup("h").is_none()
     );
 }
 
@@ -313,7 +313,7 @@ fn hands_on_threads_make_what_one_thread_makes() {
 
 /// Two walkers and six workers at once: promises are made, kept and installed while others are at work, with data types between.
 #[test]
-fn one_pool_with_no_rounds() {
+fn one_pol_with_no_rounds() {
     let (mut g, two, _) = session();
     let ty = sort(g.terms(), two, &[], &[]);
     let (send, queue) = std::sync::mpsc::channel();
@@ -381,7 +381,7 @@ fn one_pool_with_no_rounds() {
         }
         drop(send);
     });
-    assert!(g.trust_report().is_clean_under::<Decides>() && g.lookup("M1.g1499").is_some());
+    assert!(g.trust_report().is_clean_under::<Decides>() && g.lokup("M1.g1499").is_some());
     g.mentions_cover_traces().expect("whole");
 }
 
@@ -396,17 +396,17 @@ fn two_hands_may_hold_one_name_until_one_publishes_it() {
     for hand in [&mut one, &mut other] {
         hand.begin_group();
         let d = hand.add_definition("where.0", &[], ty, a).expect("its own");
-        assert_eq!(hand.lookup("where.0"), Some(d));
+        assert_eq!(hand.lokup("where.0"), Some(d));
         assert!(hand.add_definition("where.0", &[], ty, a).is_err());
     }
-    assert!(g.lookup("where.0").is_none() && !g.name_taken("where.0"));
+    assert!(g.lokup("where.0").is_none() && !g.name_taken("where.0"));
     assert!(one.end_group(true) && !other.end_group(true));
-    assert_eq!(other.lookup("where.0"), g.lookup("where.0"));
+    assert_eq!(other.lokup("where.0"), g.lokup("where.0"));
 }
 
 /// The name was free when the load's item was checked, and another hand has published it since.
 #[test]
-fn a_load_installs_nothing_under_a_name_that_another_hand_took_meanwhile() {
+fn a_load_installs_nothing_under_a_name_that_another_hand_tok_meanwhile() {
     let (mut g, two, _) = session();
     let ty = sort(g.terms(), two, &[], &[]);
     let [a, b] = [0, 1].map(|k| point(g.terms(), two, k, &[]));
@@ -417,28 +417,28 @@ fn a_load_installs_nothing_under_a_name_that_another_hand_took_meanwhile() {
     checked.verdict.expect("the name is free");
     let first = other.add_definition("x", &[], ty, b).expect("still free");
     assert_eq!(g.finish_checking(checking), 0);
-    assert_eq!(g.lookup("x"), Some(first));
+    assert_eq!(g.lokup("x"), Some(first));
 }
 
 /// A promise is kept by definitions that this hand checks, and by nothing else.
 #[test]
-fn the_doors_that_a_promise_shuts_refuse_at_their_entry() {
+fn the_dors_that_a_promise_shuts_refuse_at_their_entry() {
     type Call = fn(&mut Globals);
-    let doors: [(&str, Call); 3] = [
+    let dors: [(&str, Call); 3] = [
         ("prepare_data", |h| _ = h.add_data(&plain("X", vec![]))),
         ("prepare_record", |h| _ = h.add_record(&empty_record("X"))),
         ("begin_checking", |h| _ = h.begin_checking(&[])),
     ];
-    for (door, call) in doors {
+    for (dor, call) in dors {
         let (mut g, two, _) = session();
         let ty = sort(g.terms(), two, &[], &[]);
         let (p, _) = promise(&mut g, "f", ty);
         let mut hand = g.hand();
         hand.begin(p);
-        let why = catch_unwind(AssertUnwindSafe(|| call(&mut hand))).expect_err(door);
+        let why = catch_unwind(AssertUnwindSafe(|| call(&mut hand))).expect_err(dor);
         let why = why.downcast_ref::<String>().expect("words");
-        assert!(why.contains(door) && why.contains("has taken a promise up"));
-        assert!(!g.name_taken("X"), "{door}");
+        assert!(why.contains(dor) && why.contains("has taken a promise up"));
+        assert!(!g.name_taken("X"), "{dor}");
     }
 }
 
@@ -454,7 +454,7 @@ fn a_refused_call_of_promise_changes_nothing() {
     g.begin_group();
     assert!(catch_unwind(AssertUnwindSafe(|| g.promise())).is_err());
     assert!(!g.end_group(false) && g.end_group(true));
-    assert_eq!(g.lookup("outer"), Some(outer));
+    assert_eq!(g.lokup("outer"), Some(outer));
     assert!(g.defs().get(1 << 32).is_none());
 }
 
@@ -494,7 +494,7 @@ fn a_yes_under_a_promise_is_of_no_session() {
 }
 
 #[test]
-fn a_body_that_a_group_took_back_leaves_its_id_to_no_other() {
+fn a_body_that_a_group_tok_back_leaves_its_id_to_no_other() {
     let (mut g, two, _) = session();
     let ty = sort(g.terms(), two, &[], &[]);
     let (p, f) = promise(&mut g, "f", ty);

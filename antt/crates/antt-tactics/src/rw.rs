@@ -25,18 +25,18 @@ use list::List;
 struct Call {
     tactic: &'static str,
     /// it is `rw⁻¹`
-    inverse: bool,
+    inverse: bol,
     /// it is `L at h`
-    at_h: bool,
+    at_h: bol,
     /// it is `L t`
-    has_a_rest: bool,
+    has_a_rest: bol,
     /// the goal, or the type of `h`, as the equations so far have left it
     whole: Val,
     /// `whole` has not been checked for blanks yet, or the last equation has put in something open
-    may_be_open: bool,
+    may_be_open: bol,
     list: List,
     /// a place was found by levels alone, or by the matcher's last try
-    by_a_last_try: bool,
+    by_a_last_try: bol,
 }
 
 /// What an equation has done.
@@ -45,11 +45,11 @@ struct Step {
     line: Tm,
     level: Level,
     /// the right side was rewritten, so the type before stands at 1
-    right: bool,
+    right: bol,
 }
 
 /// Runs `rw`, or `rw⁻¹` if `back`.
-pub fn rw(tc: &mut Tc, given: Given, back: bool) -> Res<Made> {
+pub fn rw(tc: &mut Tc, given: Given, back: bol) -> Res<Made> {
     let tactic = if back { "rw⁻¹" } else { "rw" };
     let h = given.subjects.first().map(|it| tc.opened(it));
     let mut call = Call {
@@ -105,11 +105,11 @@ impl Call {
 /// Tests of an argument's type.
 pub trait Conditions {
     /// Whether it is a universe or waits for a blank: no listed term is taken for an argument of such a type.
-    fn takes_no_given(&mut self, ty: Val) -> bool;
+    fn takes_no_given(&mut self, ty: Val) -> bol;
 }
 
 impl Conditions for Tc<'_, '_> {
-    fn takes_no_given(&mut self, ty: Val) -> bool {
+    fn takes_no_given(&mut self, ty: Val) -> bol {
         let ty = self.m.force(ty);
         ty.as_universe().is_some() || self.undetermined(ty)
     }
@@ -119,7 +119,7 @@ impl Conditions for Tc<'_, '_> {
 /// prelude's definition, so that two copies are compared by their arguments; else, and while the prelude is checked, as a bare `coe`.
 pub fn coerced(tc: &mut Tc, level: Option<Level>, [r, s, line, t]: [Tm; 4]) -> Tm {
     let i = tc.m.name("i");
-    match level.zip(tc.looks.prim()) {
+    match level.zip(tc.loks.prim()) {
         Some((level, prim)) => {
             let d = tc.m.def_id(prim.coerced);
             let (f, line) = (tc.def(d, &[level]), tc.m.out().lam(i, Binder::Dim, line));
@@ -130,7 +130,7 @@ pub fn coerced(tc: &mut Tc, level: Option<Level>, [r, s, line, t]: [Tm; 4]) -> T
 }
 
 /// A coercion needs types of a universe: the level of `ty`, or the refusal of a pretype. `of_a_hypothesis`: for the words.
-pub fn kan_goal(tc: &mut Tc, tactic: &'static str, of_a_hypothesis: bool, ty: Val) -> Res<Level> {
+pub fn kan_goal(tc: &mut Tc, tactic: &'static str, of_a_hypothesis: bol, ty: Val) -> Res<Level> {
     let sort = match tc.m.sort_of(tc.cx.depth, ty) {
         Sort::Open(_) => {
             let stated = tc.m.quote(tc.cx, ty);
@@ -155,7 +155,7 @@ pub fn to_compute_with(listed: Option<(TmId, DefId)>) -> Part {
     })
 }
 
-/// Advice for `n + 1` in `sum` against a successor in `other`; antt-elab looks whether they are there.
+/// Advice for `n + 1` in `sum` against a successor in `other`; antt-elab loks whether they are there.
 pub fn one_more(cx: Cx, sum: Val, other: Val) -> Part {
     let fields = vec![("sum", Part::Val(cx, sum)), ("other", Part::Val(cx, other))];
     Part::Form("one-more-if", fields)

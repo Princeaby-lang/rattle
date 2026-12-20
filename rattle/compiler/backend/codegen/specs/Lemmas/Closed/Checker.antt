@@ -9,11 +9,11 @@ from Rattle.codegen.specs.Lemmas.Closed.Lists use both, next_found, passes, was_
 from Rattle.tables.specs.Lemmas.Lists use all_of_both
 from Rattle.x64_refinement.specs.Internal.Uses use function_constants, in_constants
 from RattleLanguage.Options use all, bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Arms, Body, Constant, Constants, Function, FunctionId, FunctionRef, GenericArg, Generics, Impl,
     Operand, Statement, Static, Term, TermIndex, TypeDefinition, aggregate_constant, arm, assign,
-    block, call, function_constant, function_pointer, impl_term, local_types, loop, named_term,
+    block, call, function_constant, function_pointer, impl_term, local_types, lop, named_term,
     next_constant, no_constants, otherwise, repeat_constant, skip, static_constant, switch,
     with_storage, ◌⨾◌
 from RattleLanguage.Target use Target, max_type_size
@@ -35,15 +35,15 @@ from RattleTypeCheck.OpenTerms use
     part_of, same, term_at, terms_of, type_named, with_arguments
 from RattleTypeCheck.Rvalues use callee_of, fields_of, instance, operand_type, pointer
 from RattleTypeCheck.Scalars use goes_into, is_pointer
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌≡◌
 
-pub holds_found : {A : Type 0} (option : Option A) (test : A → Bool)
+pub holds_found : {A : Type 0} (option : Option A) (test : A → Bol)
     → holds_of option test ≡ true
     → (a : A) × (option ≡ some a) × (test a ≡ true)
 holds_found (some a) _ holds = (a, refl, holds)
@@ -54,18 +54,18 @@ IsDeclared declarations (named_term id _) = is_some (declarations.types id) ≡ 
 IsDeclared declarations (impl_term id _) = is_some (declarations.impls id) ≡ true
 IsDeclared _ _ = Unit
 
-abbrev pub is_known : Headers → FunctionRef → Bool
+abbrev pub is_known : Headers → FunctionRef → Bol
 is_known headers (FunctionRef.function id _) = is_some (headers.functions id)
 is_known _ _ = true
 
 abbrev mutual
-  pub offsets_fit : Target → Constant → Bool
+  pub offsets_fit : Target → Constant → Bol
   offsets_fit target (static_constant _ offset) = leb offset (max_type_size target)
   offsets_fit target (aggregate_constant _ _ fields) = all_offsets_fit target fields
   offsets_fit target (repeat_constant _ _ element) = offsets_fit target element
   offsets_fit target _ = true
 
-  pub all_offsets_fit : Target → Constants → Bool
+  pub all_offsets_fit : Target → Constants → Bol
   all_offsets_fit target no_constants = true
   all_offsets_fit target (next_constant first rest) =
       offsets_fit target first && all_offsets_fit target rest
@@ -109,31 +109,31 @@ mod _ (site : Site) where
   is_a_type _ (type_named _) _ = refl
   is_a_type _ _ never = grind_qf only never
 
-  abbrev is_good : Option Open → Bool
-  is_good term = holds_of term (is_meaningful site)
+  abbrev is_god : Option Open → Bol
+  is_god term = holds_of term (is_meaningful site)
 
   has_head : (earlier : Terms) (indices : List ℕ) (head : Open)
-      → is_good (with_arguments earlier indices head) ≡ true
+      → is_god (with_arguments earlier indices head) ≡ true
       → (it : Open) × (head_of it ≡ head_of head) × (is_meaningful site it ≡ true)
   has_head earlier indices head =
       elim (traverse (term_at earlier) indices)
         as (λ found.
-          is_good (bind found λ it. some (apply_all head it)) ≡ true
+          is_god (bind found λ it. some (apply_all head it)) ≡ true
           → (it : Open) × (head_of it ≡ head_of head) × (is_meaningful site it ≡ true)) [
-            | some found ↦ λ good. (apply_all head found, keeps_head found head, good)
+            | some found ↦ λ god. (apply_all head found, keeps_head found head, god)
             | none ↦ λ never. absurd (false≢true never)
           ]
 
-  good_is_declared : (earlier : Terms) (term : Term)
-      → is_good (open_term (part_of site) earlier term) ≡ true
+  god_is_declared : (earlier : Terms) (term : Term)
+      → is_god (open_term (part_of site) earlier term) ≡ true
       → IsDeclared site.declarations term
-  good_is_declared earlier (named_term id indices) good =
-      let (it, head, meaningful) = has_head earlier indices (type_named id) good in
+  god_is_declared earlier (named_term id indices) god =
+      let (it, head, meaningful) = has_head earlier indices (type_named id) god in
       type_is_declared site id it head (grind_qf only (head, meaningful, is_a_type id it head))
-  good_is_declared earlier (impl_term id indices) good =
-      let (_, head, meaningful) = has_head earlier indices (impl_named id) good in
+  god_is_declared earlier (impl_term id indices) god =
+      let (_, head, meaningful) = has_head earlier indices (impl_named id) god in
       grind_qf only (head, meaningful)
-  good_is_declared _ _ _ = tt
+  god_is_declared _ _ _ = tt
 
   stays_in : (it : Option Open) (terms : List Term) (earlier : Terms)
       → IsIn it earlier
@@ -142,16 +142,16 @@ mod _ (site : Site) where
   stays_in it (_ ∷ rest) earlier is_in = stays_in it rest _ (in_front earlier _ it is_in)
 
   added_is_declared : (term : Term) (terms : List Term) (earlier : Terms)
-      → all is_good (add_terms (part_of site) terms earlier) ≡ true
+      → all is_god (add_terms (part_of site) terms earlier) ≡ true
       → IsIn term terms
       → IsDeclared site.declarations term
   added_is_declared _ [] _ _ never = absurd never
-  added_is_declared term (_ ∷ rest) _ good (inr later) = added_is_declared term rest _ good later
-  added_is_declared _ (first ∷ rest) earlier good (inl is_first) =
+  added_is_declared term (_ ∷ rest) _ god (inr later) = added_is_declared term rest _ god later
+  added_is_declared _ (first ∷ rest) earlier god (inl is_first) =
       let it = open_term (part_of site) earlier first in
       subst (IsDeclared site.declarations) (sym is_first) (
-        good_is_declared earlier first
-          (passes it is_good _ good (stays_in it rest _ (in_back earlier [ it ] it (inl refl)))))
+        god_is_declared earlier first
+          (passes it is_god _ god (stays_in it rest _ (in_back earlier [ it ] it (inl refl)))))
 
   pub terms_are_declared : (generics : Generics) (arguments : List Open)
       → terms_ok site generics arguments ≡ true
@@ -225,7 +225,7 @@ mod _ (site : Site) where
             (body_is_known depth on_false (grind_qf only ok))
       statement_is_known depth (switch _ arms) ok = arms_are_known depth arms (grind_qf only ok)
       statement_is_known depth (block body) ok = body_is_known (suc depth) body ok
-      statement_is_known depth (loop body) ok = body_is_known (suc depth) body ok
+      statement_is_known depth (lop body) ok = body_is_known (suc depth) body ok
       statement_is_known _ _ _ = refl
 
   -- ---- Constants
@@ -297,14 +297,14 @@ mod _ (declarations : Declarations) (headers : Headers) where
     scope = record { generics = generics; kinds = kinds };
   }
 
-  abbrev scope_ok : Generics → List Kind → Bool
+  abbrev scope_ok : Generics → List Kind → Bol
   scope_ok generics kinds =
       let site = site_of generics kinds in
       terms_ok site generics (own_parameters site)
       && all (kind_ok site (terms_of site generics (own_parameters site))) kinds
       && are_arguments site generics kinds (own_parameters site)
 
-  inside_scope : (generics : Generics) (kinds : List Kind) (rest : Bool)
+  inside_scope : (generics : Generics) (kinds : List Kind) (rest : Bol)
       → scope_ok generics kinds && rest ≡ true
       → AreDeclared generics.terms × (rest ≡ true)
   inside_scope generics kinds rest ok =

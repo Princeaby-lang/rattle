@@ -22,12 +22,12 @@ use Rattle.to_mid.specs.Internal.Words.Long
 from Rattle.to_mid.specs.Internal.Words.Long use Halves
 from Rattle.to_mid.types use scalar-Scalar as Scalar
 from Rattle.wide_run.specs.Run use Floats
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub an_int : Width → (signed : Bool) → Scalar
+abbrev pub an_int : Width → (signed : Bol) → Scalar
 an_int width signed = Scalar.Int (record { width = width; signed = signed })
 
 abbrev pub integer_kind : IntTy → Scalar
@@ -49,7 +49,7 @@ float_kind Format.Binary64 = Float.F64
 abbrev pub kind_of : Ty → Option Scalar
 kind_of Ty.Unit = None
 kind_of (Ty.Term _) = None
-kind_of Ty.Bool = Some Scalar.Bool
+kind_of Ty.Bol = Some Scalar.Bol
 kind_of Ty.Isize = Some (an_int Width.W64 true)
 kind_of (Ty.Int ty) = Some (integer_kind ty)
 kind_of (Ty.Float format) = Some (Scalar.Float (float_kind format))
@@ -62,14 +62,14 @@ kind_of_shape layouts shape = elim ((answers_of layouts).kind shape) [
   | _ ↦ None
 ]
 
--- A term may stand for a scalar type too.
+-- A term may stand for a scalar type to.
 abbrev pub IsKindOf : Layouts → Ty → Scalar → Type 0
 IsKindOf layouts ty kind =
     (kind_of ty ≡ Some kind)
     ⊎ ((shape : ShapeId) × ((answers_of layouts).shape ty ≡ Some shape)
         × (kind_of_shape layouts shape ≡ Some kind))
 
-abbrev pub is_long : Scalar → Bool
+abbrev pub is_long : Scalar → Bol
 is_long (Scalar.Long _) = true
 is_long _ = false
 
@@ -77,19 +77,19 @@ abbrev pub low_bit : ℕ → ℕ
 low_bit x = Words.binary BinOp.And Size.S32 x 1
 
 abbrev pub as_number : Scalar → Scalar
-as_number Scalar.Bool = Scalar.Int Words.u8
+as_number Scalar.Bol = Scalar.Int Words.u8
 as_number other = other
 
-abbrev pub is_float : Scalar → Bool
+abbrev pub is_float : Scalar → Bol
 is_float (Scalar.Float _) = true
 is_float _ = false
 
-abbrev pub is_short_number : Scalar → Bool
+abbrev pub is_short_number : Scalar → Bol
 is_short_number (Scalar.Int _) = true
 is_short_number kind = is_float kind
 
 -- A cast to or from 128 bits.
-abbrev pub can_lengthen : Mode → (from to : Scalar) → Bool
+abbrev pub can_lengthen : Mode → (from to : Scalar) → Bol
 can_lengthen mode (Scalar.Float _) (Scalar.Long _) = Long.is_integral mode
 can_lengthen mode from _ = Long.wraps mode && not (is_float from)
 
@@ -99,7 +99,7 @@ lengthen (Scalar.Float f) (Scalar.Long signed) it = Long.from_float signed f it.
 lengthen (Scalar.Int int) _ it = Long.widen int it.low
 lengthen _ _ it = it
 
-abbrev pub is_for_floats : UnaryOp → Bool
+abbrev pub is_for_floats : UnaryOp → Bol
 is_for_floats UnaryOp.Neg = true
 is_for_floats (UnaryOp.Abs _) = true
 is_for_floats UnaryOp.IsNan = true
@@ -109,48 +109,48 @@ is_for_floats (UnaryOp.ToWhole _ _) = true
 is_for_floats _ = false
 
 -- The code declines the others.
-abbrev pub covers_unary : Scalar → UnaryOp → Bool
+abbrev pub covers_unary : Scalar → UnaryOp → Bol
 covers_unary (Scalar.Int _) operator = Kinds.covers_unary (unary_op_of operator)
 covers_unary (Scalar.Float _) operator = is_for_floats operator
 covers_unary _ _ = true
 
-abbrev pub covers_binary : Scalar → BinaryOp → Bool
+abbrev pub covers_binary : Scalar → BinaryOp → Bol
 covers_binary (Scalar.Float _) operator = OnFloats.covers_binary operator
 covers_binary _ operator = Kinds.covers_binary (binary_op_of operator)
 
 mod _ (floats : Floats) where
   abbrev pub apply : Scalar → UnaryOp → ℕ → ℕ
-  apply Scalar.Bool _ x = Words.bool_not x
+  apply Scalar.Bol _ x = Words.bol_not x
   apply (Scalar.Int int) operator x = Words.apply int operator x
   apply (Scalar.Float f) operator x = OnFloats.apply floats f operator x
   apply (Scalar.Long _) _ _ = 0
 
-  abbrev pub can_apply : Scalar → UnaryOp → ℕ → Bool
+  abbrev pub can_apply : Scalar → UnaryOp → ℕ → Bol
   can_apply (Scalar.Float f) operator x = OnFloats.can_apply floats f operator x
   can_apply _ _ _ = true
 
   abbrev pub operate : Scalar → BinaryOp → ℕ → ℕ → ℕ
-  operate Scalar.Bool operator x y = Words.on_bools operator x y
+  operate Scalar.Bol operator x y = Words.on_bols operator x y
   operate (Scalar.Int int) operator x y = Words.operate int operator x y
   operate (Scalar.Float f) operator x y = OnFloats.operate floats f operator x y
   operate (Scalar.Long _) _ _ _ = 0
 
-  abbrev pub can_operate : Scalar → BinaryOp → ℕ → ℕ → Bool
-  can_operate Scalar.Bool operator x y = Words.can_operate Words.u8 operator x y
+  abbrev pub can_operate : Scalar → BinaryOp → ℕ → ℕ → Bol
+  can_operate Scalar.Bol operator x y = Words.can_operate Words.u8 operator x y
   can_operate (Scalar.Int int) operator x y = Words.can_operate int operator x y
   can_operate (Scalar.Float f) operator x _ = OnFloats.can_operate floats f operator x
   can_operate (Scalar.Long _) _ _ _ = false
 
   abbrev pub to_int : Mode → (from : Scalar) (to : Int) → ℕ → ℕ
-  to_int mode Scalar.Bool to x = Words.cast Words.u8 to mode (low_bit x)
+  to_int mode Scalar.Bol to x = Words.cast Words.u8 to mode (low_bit x)
   to_int mode (Scalar.Int from) to x = Words.cast from to mode x
   to_int mode (Scalar.Float f) to x =
       cond (Words.saturates mode) (OnFloats.saturate floats f to.width to.signed x)
         (OnFloats.float_to_int floats f to.width to.signed x)
   to_int _ (Scalar.Long _) _ _ = 0
 
-  abbrev pub can_be_int : Mode → (from : Scalar) (to : Int) → ℕ → Bool
-  can_be_int mode Scalar.Bool to x = Words.can_cast Words.u8 to mode (low_bit x)
+  abbrev pub can_be_int : Mode → (from : Scalar) (to : Int) → ℕ → Bol
+  can_be_int mode Scalar.Bol to x = Words.can_cast Words.u8 to mode (low_bit x)
   can_be_int mode (Scalar.Int from) to x = Words.can_cast from to mode x
   can_be_int _ (Scalar.Float f) to x = OnFloats.can_convert_float f to.width to.signed x
   can_be_int _ (Scalar.Long _) _ _ = false
@@ -160,6 +160,6 @@ mod _ (floats : Floats) where
   to_float (Scalar.Float from) to x = OnFloats.float_to_float from to x
   to_float _ _ _ = 0
 
-  abbrev pub can_be_float : (from : Scalar) (to : Float) → ℕ → Bool
+  abbrev pub can_be_float : (from : Scalar) (to : Float) → ℕ → Bol
   can_be_float (Scalar.Int from) to x = OnFloats.can_convert_int floats to from.width from.signed x
   can_be_float _ _ _ = true

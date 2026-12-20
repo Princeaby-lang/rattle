@@ -11,12 +11,12 @@ from RattleLanguage.Syntax use
     type_term
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, GenericArgs, a_const, add_terms, array_of, concrete_term,
-    instance_of, instantiate, lookup, maybe_uninit_of, next_arg, no_args, part_of, scalar, simd_of,
+    instance_of, instantiate, lokup, maybe_uninit_of, next_arg, no_args, part_of, scalar, simd_of,
     to_args, witness_of
-from RattleMirOptimizer.Proofs.Locals.Framing use same_concrete
+from RattleMirOptimizer.Profs.Locals.Framing use same_concrete
 from RattleTables.Table use IsIn
 from native.List use length
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -24,7 +24,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev Keeps : (fewer more : Environment) → Type 0
 Keeps fewer more =
-    (index : TermIndex) (it : Concrete) → lookup fewer index ≡ some it → lookup more index ≡ some it
+    (index : TermIndex) (it : Concrete) → lokup fewer index ≡ some it → lokup more index ≡ some it
 
 keeps_before :
     (earlier : Environment) (last : Option Concrete) → Keeps earlier (earlier ++ [ last ])
@@ -33,7 +33,7 @@ keeps_before (_ ∷ _) _ zero _ p = p
 keeps_before (_ ∷ rest) last (suc index) it p = keeps_before rest last index it p
 
 finds_last : (earlier : Environment) (last : Option Concrete)
-    → lookup (earlier ++ [ last ]) (length earlier) ≡ last
+    → lokup (earlier ++ [ last ]) (length earlier) ≡ last
 finds_last [] _ = refl
 finds_last (_ ∷ rest) last = finds_last rest last
 
@@ -67,7 +67,7 @@ mod _ (declarations : Declarations) where
   abbrev Writes : Written → Concrete → Type 0
   Writes earlier it =
       (later : Written) × Keeps earlier.values later.values
-      × (index : TermIndex) × (lookup later.values index ≡ some it)
+      × (index : TermIndex) × (lokup later.values index ≡ some it)
 
   one_more : (earlier : Written) (term : Term) (it : Concrete)
       → value_of earlier.values term ≡ some it
@@ -95,7 +95,7 @@ mod _ (declarations : Declarations) where
   abbrev WritesAll : Written → GenericArgs → Type 0
   WritesAll earlier arguments =
       (later : Written) × Keeps earlier.values later.values
-      × (indices : List TermIndex) × (values : List Concrete) × (traverse (lookup later.values)
+      × (indices : List TermIndex) × (values : List Concrete) × (traverse (lokup later.values)
             indices
           ≡ some values)
       × (to_args values ≡ arguments)
@@ -106,7 +106,7 @@ mod _ (declarations : Declarations) where
       (arguments : GenericArgs)
       → ((values : Environment) (indices : List TermIndex)
           → value_of values (make indices)
-            ≡ bind (traverse (lookup values) indices) λ those. some (made (to_args those)))
+            ≡ bind (traverse (lokup values) indices) λ those. some (made (to_args those)))
       → WritesAll earlier arguments
       → Writes earlier (made arguments)
   applied make made earlier arguments means (later, keeps, indices, values, found, same) =
@@ -163,7 +163,7 @@ mod _ (declarations : Declarations) where
       → ((it : Concrete) → IsIn it wanted → CanWrite declarations.target it)
       → (all_of : Written) × ((it : Concrete)
           → IsIn it wanted
-          → (index : ℕ) × (lookup all_of.values index ≡ some it))
+          → (index : ℕ) × (lokup all_of.values index ≡ some it))
         × (wanted ≡ [] → all_of.terms ≡ [])
   write_each [] _ = (record { terms = []; values = []; are_values = refl; exist = refl },
       λ _ never. absurd never, λ _. refl)
@@ -184,7 +184,7 @@ pub has_terms_for : (declarations : Declarations) (wanted : List Concrete)
           []
         ≡ some environment)
       × (all is_some environment ≡ true)
-      × ((it : Concrete) → IsIn it wanted → (index : ℕ) × (lookup environment index ≡ some it))
+      × ((it : Concrete) → IsIn it wanted → (index : ℕ) × (lokup environment index ≡ some it))
       × (wanted ≡ [] → terms ≡ [])
 has_terms_for declarations wanted can =
     let (it, each, none_for_none) = write_each declarations wanted can in

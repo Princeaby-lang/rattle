@@ -12,8 +12,8 @@
 -- - `List.rdrop n`: drop `n : ℕ` elements from the tail
 -- - `List.rtake n`: take `n : ℕ` elements from the tail
 -- - `List.rdrop_while p`: remove all the elements from the tail of a list until it finds the first
---   element for which `p : α → Bool` returns false. This element and everything before is returned.
--- - `List.rtake_while p`: Returns the longest terminal segment of a list for which `p : α → Bool`
+--   element for which `p : α → Bol` returns false. This element and everything before is returned.
+-- - `List.rtake_while p`: Returns the longest terminal segment of a list for which `p : α → Bol`
 --   returns true.
 --
 -- ## Implementation detail
@@ -27,16 +27,16 @@ from mathlib.Base.Notation use ◌≢◌
 use mathlib.Data.List as Up
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, ap₂, by_em, dec, false, in_eq, out_eq, out_false, refl, subst, suc,
+    Bol, Coded, El, List, ap, ap₂, by_em, dec, false, in_eq, out_eq, out_false, refl, subst, suc,
     sym, true, zero, ℕ, -◌, ◌++◌, ◌+◌, ◌-◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Nat-dec_le, ite-eq_left, ite-eq_right, of_decide-eq-true, if◌then◌else◌,
+    Bol-decidable_eq, Nat-dec_le, ite-eq_left, ite-eq_right, of_decide-eq-true, if◌then◌else◌,
     ◌<+:◌, ◌<:+◌
 from std.List use [], ◌∷◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use
       append-nil, drop-nil, drop-succ-cons, length-append, nil-append, reverse-cons, take-nil
@@ -151,12 +151,12 @@ pub mod List where
     rtake-concat-succ l n x = rw (rtake-eq-reverse-take-reverse (l ++ x ∷ []) (n + 1),
         rtake-eq-reverse-take-reverse l n, reverse-append, reverse-singleton, reverse-cons)
 
-  -- Drop elements from the tail end of a list that satisfy `p : α → Bool`. Implemented via
+  -- Drop elements from the tail end of a list that satisfy `p : α → Bol`. Implemented via
   -- `List.reverse`
-  unfoldable pub rdrop_while {ℓ} : {α : Type ℓ} (p : α → Bool) (l : List α) → List α
+  unfoldable pub rdrop_while {ℓ} : {α : Type ℓ} (p : α → Bol) (l : List α) → List α
   rdrop_while p l = reverse (drop_while p (reverse l))
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) where
     pub rdrop_while-nil : rdrop_while p [] ≡ []
     unfolding rdrop_while drop_while reverse reverse_aux
     rdrop_while-nil = refl
@@ -169,7 +169,7 @@ pub mod List where
             ≡ (if p x ≡ᵖ true then rdrop_while p l else l ++ x ∷ []) =
           by_em (p x ≡ true) (λ h. rw (ite-eq_left (in_eq h), h) refl)
             λ h.
-              rw (ite-eq_right λ c. h (dec c), Bool.of_not-eq-true h)
+              rw (ite-eq_right λ c. h (dec c), Bol.of_not-eq-true h)
                 (reverse-cons {as' = reverse l} ∙ ap (◌++ [ x ]) (reverse-reverse l)) in
         ap (λ y. reverse (drop_while p y)) (reverse-append {as' = l}) ∙ g
 
@@ -191,13 +191,13 @@ pub mod List where
     unfolding rdrop_while
     rdrop_while-last-not l hl =
         rw (get_last-reverse hl, head-drop_while-not p)
-          λ e. out_false (subst El Bool.false-eq-true (in_eq e))
+          λ e. out_false (subst El Bol.false-eq-true (in_eq e))
 
     pub rdrop_while-prefix : (l : List α) → rdrop_while p l <+: l
     unfolding rdrop_while
     rdrop_while-prefix l = reverse-suffix.0 (rw reverse-reverse (drop_while-suffix p))
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α} where
     pub rdrop_while-eq-nil_iff : rdrop_while p l ≡ [] ↔ ((x : α) → x ∈ l → p x ≡ true)
     unfolding rdrop_while
     rdrop_while-eq-nil_iff = simp (reverse-eq-nil_iff, drop_while-eq-nil_iff, mem-reverse) Iff.rfl
@@ -227,7 +227,7 @@ pub mod List where
         e2 : (x : α) (r : List α) (hl : r ++ x ∷ [] ≢ []) → get_last (r ++ x ∷ []) hl ≡ x
         e2 x r hl = get_last-append_of_ne-nil hl (cons-ne_self x [])
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α) where
     pub drop_while_idempotent : drop_while p (drop_while p l) ≡ drop_while p l
     drop_while_idempotent = drop_while-eq_self_iff.1 (drop_while-get-zero-not p l)
 
@@ -238,17 +238,17 @@ pub mod List where
     unfolding rdrop_while
     rdrop_while-reverse = rw (reverse-reverse l)
 
-  -- Take elements from the tail end of a list that satisfy `p : α → Bool`. Implemented via
+  -- Take elements from the tail end of a list that satisfy `p : α → Bol`. Implemented via
   -- `List.reverse`
-  unfoldable pub rtake_while {ℓ} : {α : Type ℓ} (p : α → Bool) (l : List α) → List α
+  unfoldable pub rtake_while {ℓ} : {α : Type ℓ} (p : α → Bol) (l : List α) → List α
   rtake_while p l = reverse (take_while p (reverse l))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub rtake_while-nil : (p : α → Bool) → rtake_while p [] ≡ []
+    pub rtake_while-nil : (p : α → Bol) → rtake_while p [] ≡ []
     unfolding rtake_while reverse reverse_aux take_while
     rtake_while-nil p = refl
 
-    pub rtake_while-concat : (p : α → Bool) (l : List α) (x : α)
+    pub rtake_while-concat : (p : α → Bol) (l : List α) (x : α)
         → rtake_while p (l ++ x ∷ []) ≡ (if p x ≡ᵖ true then rtake_while p l ++ x ∷ [] else [])
     unfolding rtake_while take_while
     rtake_while-concat p l x =
@@ -256,30 +256,30 @@ pub mod List where
           (λ h. rw (ite-eq_left h, reverse-append, reverse-singleton, out_eq h, reverse-cons) refl)
           λ n.
             rw (ite-eq_right n, reverse-append, reverse-singleton,
-                Bool.of_not-eq-true λ e. n (in_eq e))
+                Bol.of_not-eq-true λ e. n (in_eq e))
               (reverse-eq-nil_iff.1 refl)
 
-    pub rtake_while-concat-pos : (p : α → Bool) (l : List α) (x : α) (h : p x ≡ true)
+    pub rtake_while-concat-pos : (p : α → Bol) (l : List α) (x : α) (h : p x ≡ true)
         → rtake_while p (l ++ x ∷ []) ≡ rtake_while p l ++ x ∷ []
     rtake_while-concat-pos p l x h = rw (rtake_while-concat p l x, ite-eq_left (in_eq h))
 
     pub rtake_while-concat-neg :
-        (p : α → Bool) (l : List α) (x : α) (h : p x ≢ true) → rtake_while p (l ++ x ∷ []) ≡ []
+        (p : α → Bol) (l : List α) (x : α) (h : p x ≢ true) → rtake_while p (l ++ x ∷ []) ≡ []
     rtake_while-concat-neg p l x h = rw (rtake_while-concat p l x, ite-eq_right λ e. h (out_eq e))
 
-    pub rtake_while-suffix : (p : α → Bool) (l : List α) → rtake_while p l <:+ l
+    pub rtake_while-suffix : (p : α → Bol) (l : List α) → rtake_while p l <:+ l
     unfolding rtake_while
     rtake_while-suffix p l =
         reverse-prefix.0 (rw (reverse-reverse (take_while p (reverse l))) (take_while-prefix p))
 
     pub rtake_while-eq_self_iff :
-        {p : α → Bool} {l : List α} → rtake_while p l ≡ l ↔ ((x : α) → x ∈ l → p x ≡ true)
+        {p : α → Bol} {l : List α} → rtake_while p l ≡ l ↔ ((x : α) → x ∈ l → p x ≡ true)
     unfolding rtake_while
     rtake_while-eq_self_iff = Iff.trans reverse-eq_iff (
         Iff.trans take_while-eq_self_iff
           (λ h x m. h x (mem-reverse.1 m), λ h x m. h x (mem-reverse.0 m)))
 
-    pub rtake_while-eq-nil_iff : {p : α → Bool} {l : List α}
+    pub rtake_while-eq-nil_iff : {p : α → Bol} {l : List α}
         → rtake_while p l ≡ [] ↔ ((hl : l ≢ []) → p (get_last l hl) ≢ true)
     unfolding rtake_while get_last reverse reverse_aux take_while
     rtake_while-eq-nil_iff {p} {l} =
@@ -303,7 +303,7 @@ pub mod List where
         e2 : (x : α) (r : List α) (hl : r ++ x ∷ [] ≢ []) → get_last (r ++ x ∷ []) hl ≡ x
         e2 x r hl = get_last-append_of_ne-nil hl (cons-ne_self x [])
 
-        IsB : Bool → Type 0
+        IsB : Bol → Type 0
         IsB false = Unit
         IsB true = ⊥
 
@@ -317,7 +317,7 @@ pub mod List where
         nc : {x : α} {t : List α} → x ∷ t ≢ []
         nc q = subst isc q tt
 
-        go : (x : α) (r : List α) (b : Bool)
+        go : (x : α) (r : List α) (b : Bol)
             → reverse (elim b [ false ↦ [] | true ↦ x ∷ take_while p (reverse r) ]) ≡ []
               ↔ (b ≢ true)
         go x r false = (λ _. bf, λ _. refl)
@@ -325,21 +325,21 @@ pub mod List where
             λ n. absurd (n refl))
 
     pub mem-rtake_while_imp :
-        {p : α → Bool} {l : List α} {x : α} (hx : x ∈ rtake_while p l) → p x ≡ true
+        {p : α → Bol} {l : List α} {x : α} (hx : x ∈ rtake_while p l) → p x ≡ true
     unfolding rtake_while
     mem-rtake_while_imp hx = mem-take_while_imp (mem-reverse.0 hx)
 
     pub rtake_while_idempotent :
-        (p : α → Bool) (l : List α) → rtake_while p (rtake_while p l) ≡ rtake_while p l
+        (p : α → Bol) (l : List α) → rtake_while p (rtake_while p l) ≡ rtake_while p l
     rtake_while_idempotent p l = rtake_while-eq_self_iff.1 λ _. mem-rtake_while_imp
 
     pub rtake_while-reverse :
-        {p : α → Bool} {l : List α} → rtake_while p (reverse l) ≡ reverse (take_while p l)
+        {p : α → Bol} {l : List α} → rtake_while p (reverse l) ≡ reverse (take_while p l)
     unfolding rtake_while
     rtake_while-reverse {l} = rw (reverse-reverse l)
 
     pub rdrop_while-append-rtake_while :
-        {p : α → Bool} {l : List α} → rdrop_while p l ++ rtake_while p l ≡ l
+        {p : α → Bol} {l : List α} → rdrop_while p l ++ rtake_while p l ≡ l
     unfolding rdrop_while rtake_while
     rdrop_while-append-rtake_while {l} =
         rw (← reverse-append, take_while-append-drop_while) (reverse-reverse l)

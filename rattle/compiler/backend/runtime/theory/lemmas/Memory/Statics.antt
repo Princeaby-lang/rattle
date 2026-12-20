@@ -29,9 +29,9 @@ from RattleLanguage.Value use BlockId, Provenance, uninit
 from RattleMachine.Statics use Placement, add_static, add_statics, value_of_constant
 from RattleMemory.Memory use Block, Memory, allocate, holds_static, is_clear_of, new_block, static
 from RattleMemory.Result use Result, done, required, ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -53,7 +53,7 @@ mod _ {X : Type 0} where
   each_with_last _ [] _ _ holds = (holds, tt)
   each_with_last P (_ ∷ rest) last each holds = (each.0, each_with_last P rest last each.1 holds)
 
-  pub each_passes : (P : X → Type 0) (test : X → Bool)
+  pub each_passes : (P : X → Type 0) (test : X → Bol)
       → ((x : X) → P x → test x ≡ true)
       → (xs : List X) → Each P xs
       → all test xs ≡ true
@@ -61,7 +61,7 @@ mod _ {X : Type 0} where
   each_passes P test implies (first ∷ rest) each =
       grind_qf only (implies first each.0, each_passes P test implies rest each.1)
 
-  pub each_fails : (P : X → Type 0) (test : X → Bool)
+  pub each_fails : (P : X → Type 0) (test : X → Bol)
       → ((x : X) → P x → test x ≡ false)
       → (xs : List X) → Each P xs
       → any test xs ≡ false
@@ -87,7 +87,7 @@ AreDistinct [] = Unit
 AreDistinct (first ∷ rest) =
     Each (λ (other : Static). ¬ (first.id ≡ other.id)) rest × AreDistinct rest
 
-abbrev pub MayHold : (is_writable : Bool) → Contents → Type 0
+abbrev pub MayHold : (is_writable : Bol) → Contents → Type 0
 MayHold _ (Kinds.Variable _) = Unit
 MayHold _ (Kinds.Zeroed _ _) = Unit
 MayHold is_writable (Kinds.Constant _) = is_writable ≡ false

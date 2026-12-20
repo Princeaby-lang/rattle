@@ -29,19 +29,19 @@ use X86.Encode.Operands.{
 }
 use X86.Encode.Prefixes
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqBool, eqNat, eqOption, false, inl,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqBol, eqNat, eqOption, false, inl,
   inr, modNat, none, ofDiscrete, refl, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌++◌,
   ◌+◌, ◌<◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, by_option, eq_of_beq, or_true}
-use X86.Proofs.Encode.Address
-use X86.Proofs.Encode.Address.{monad, run, run_bind, run_modrm}
-use X86.Proofs.Encode.Feed.{bits, length_append, none_ne, of_bind, some_inj}
-use X86.Proofs.Encode.Head.{long_of_apx}
-use X86.Proofs.Encode.Parsed.{Parsed, headLength}
-use X86.Proofs.Encode.Select.{lengthOf, linesAt, test}
-use X86.Proofs.Encode.Slots
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Basics.{and_left, and_right, by_option, eq_of_beq, or_true}
+use X86.Profs.Encode.Address
+use X86.Profs.Encode.Address.{monad, run, run_bind, run_modrm}
+use X86.Profs.Encode.Feed.{bits, length_append, none_ne, of_bind, some_inj}
+use X86.Profs.Encode.Head.{long_of_apx}
+use X86.Profs.Encode.Parsed.{Parsed, headLength}
+use X86.Profs.Encode.Select.{lengthOf, linesAt, test}
+use X86.Profs.Encode.Slots
+use X86.Profs.Encode.Slots.{
   Only, Only-blank, Only-merge, Only-widen, RmField-bare, Slot, Slots, align, all_has, blank_merge,
   eqSlot, follows, has_seq, merge_blank, seq, widens, widens_has,
 }
@@ -99,7 +99,7 @@ Spot-sawImm p n = record {
   spent = p.spent + n;
 }
 
-unfoldable pub Spot-hasModrm : (p : Spot) → Bool
+unfoldable pub Spot-hasModrm : (p : Spot) → Bol
 Spot-hasModrm p = p.stage == Stage.modrm || p.stage == Stage.address
 
 pub record At (d : Dialect) (h : Head) (m : Byte) (t : TupleType) (p : Spot) (s : DecodeState)
@@ -112,7 +112,7 @@ pub record At (d : Dialect) (h : Head) (m : Byte) (t : TupleType) (p : Spot) (s 
       s.head.modrm ≡ some m
       ⊎ s.head.modrm ≡ none
         × (Spot-hasModrm p ≡ false × (p.stage ≡ Stage.start → Option.getD (List.head? bs) m ≡ m))
-  pub room :
+  pub rom :
       headLength h + Prefixes.flag (Option.isSome s.head.modrm) + p.spent + List.length bs
       ≤ Head.maxLength
 
@@ -173,7 +173,7 @@ At-read {d} {h} {m} {t} {p} {s} {bs} {a} {s'} {bs'} x n e =
             tuple = x.tuple;
             fresh = f;
             modrm = inl k;
-            room = x.room;
+            rom = x.rom;
           })
       | inr k ↦
           by_option (List.head? bs) (λ c. none_ne (sym (rw c at (run_unread s bs k.0)) ∙ e))
@@ -186,7 +186,7 @@ At-read {d} {h} {m} {t} {p} {s} {bs} {a} {s'} {bs'} x n e =
                   tuple = x.tuple;
                   fresh = f;
                   modrm = inl (ap some q);
-                  room = grind_qf (x.room, k.0);
+                  rom = grind_qf (x.rom, k.0);
                 })
     ]
 
@@ -219,7 +219,7 @@ pub Yields-invalid :
 Yields-invalid = Yields-none Address.run_invalid
 
 pub Yields-ite :
-    {α : Type 0} {w : Seen} {p : Spot} {Q : α → Spot → Type 0} {b : Bool} {x y : DecodeM α}
+    {α : Type 0} {w : Seen} {p : Spot} {Q : α → Spot → Type 0} {b : Bol} {x y : DecodeM α}
     (yes' : b ≡ true → Yields w x p Q) (no' : b ≡ false → Yields w y p Q)
     → Yields w (if b then x else y) p Q
 Yields-ite {b = false} _ no' = no' refl
@@ -258,13 +258,13 @@ unfolding DecodeM.dialect
 Yields-dialect k = Yields-map _ (Yields-state λ _ _ _. k)
 
 pub Yields-long :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0} (k : Q (Head.Dialect-is64Bit w.d) p)
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0} (k : Q (Head.Dialect-is64Bit w.d) p)
     → Yields w DecodeM.in64BitMode p Q
 unfolding Head.Dialect-is64Bit DecodeM.in64BitMode
 Yields-long k = Yields-map Head.Dialect-is64Bit (Yields-dialect k)
 
 pub Yields-require :
-    {w : Seen} {p : Spot} {b : Bool} {Q : Unit → Spot → Type 0} (k : b ≡ true → Q tt p)
+    {w : Seen} {p : Spot} {b : Bol} {Q : Unit → Spot → Type 0} (k : b ≡ true → Q tt p)
     → Yields w (DecodeM.require b) p Q
 unfolding DecodeM.require
 Yields-require k = Yields-ite (λ e. Yields-pure tt (k e)) λ _. Yields-invalid
@@ -336,7 +336,7 @@ Yields-At-take n x e = record {
   tuple = x.tuple;
   fresh = λ c. x.fresh grind_qf;
   modrm = grind_qf x.modrm;
-  room = omega x.room;
+  rom = omega x.rom;
 }
 
 abbrev pub RegOk : (w : Seen) (r : RegField) → Type 0
@@ -352,7 +352,7 @@ VvvvOk w r =
                 × Operands-RegField-needsRex r ≡ false)))
 
 unfoldable pub rmBytes :
-    (long : Bool) (size : Size16Up) (how : Bool → Writing) (a : RmField) → Option RmBytes
+    (long : Bol) (size : Size16Up) (how : Bol → Writing) (a : RmField) → Option RmBytes
 rmBytes _ _ _ (RmField.inOpcode r) =
     some (record { modBits = 3; rm = Operands-RegField-number r % 8; rest = [] })
 rmBytes _ _ _ (RmField.reg r1) =
@@ -362,9 +362,9 @@ rmBytes long size how (RmField.mem origin disp sib) =
 rmBytes _ _ how (RmField.vsib base index scale disp1) =
     EncAddress.withSib (how true) scale index disp1 base
 
--- The operand fits in `n` bytes. Unless it is loose, it does so with the ModRM bits that were
--- read, too.
-pub record RmOk (w : Seen) (loose : Bool) (size : Size16Up) (x : RmField) (n : Nat) : Type 0 where
+-- The operand fits in `n` bytes. Unless it is lose, it does so with the ModRM bits that were
+-- read, to.
+pub record RmOk (w : Seen) (lose : Bol) (size : Size16Up) (x : RmField) (n : Nat) : Type 0 where
   pub fits : Operands-RegField-fits w.d w.h (Operands-RmField-register x) ≡ true
   pub base : Address.Within (Operands-RmField-baseNumber x) w.h.b
   pub index : Address.Within (Operands-RmField-indexNumber x) (w.h.x + w.h.x4)
@@ -378,11 +378,11 @@ pub record RmOk (w : Seen) (loose : Bool) (size : Size16Up) (x : RmField) (n : N
           ≡ some rb
         × List.length rb.rest ≤ n)
   pub kind :
-      loose ≡ false
+      lose ≡ false
       → RmField-bare x ≡ false
       → Bits.field w.m 6 2 == 3 ≡ Operands-RmField-isRegister x
   pub exact :
-      loose ≡ false
+      lose ≡ false
       → RmField-bare x ≡ false
       → (rb1 : RmBytes) × (rmBytes
               (Head.Dialect-is64Bit w.d)
@@ -398,7 +398,7 @@ pub record RmOk (w : Seen) (loose : Bool) (size : Size16Up) (x : RmField) (n : N
               × (rb1.modBits ≡ Bits.field w.m 6 2 × rb1.rm ≡ Bits.field w.m 0 3)))
 
 -- Conditions that stay true when prefixes are dropped.
-unfoldable pub lasting : (a : When) → Bool
+unfoldable pub lasting : (a : When) → Bol
 lasting (When.w WBit.size32) = true
 lasting (When.w _) = false
 lasting When.apx = true
@@ -444,7 +444,7 @@ pub record Ok (w : Seen) (T : Slots) (o : Operands) (n : Nat) : Type 0 where
         × ((x1 : RmField)
             → o.rm ≡ some x1
             → RmOk w
-                (List.contains T Slot.loose)
+                (List.contains T Slot.lose)
                 (Option.getD o.addressSize (Mode.codeSize w.d.mode))
                 x1 k))
   pub length : (l : Length) → o.length ≡ some l → Length-code l ≡ lengthOf w.h w.m
@@ -546,7 +546,7 @@ no_base : (o : Option RmField)
 unfolding Operands-RmField-isMemory Operands-RmField-base
 no_base r e = grind_qf
 
-resize : (l : Bool) (s s' : Size16Up) (h : Bool → Writing) (x : RmField)
+resize : (l : Bol) (s s' : Size16Up) (h : Bol → Writing) (x : RmField)
     → (Operands-RmField-isMemory x ≡ true → s ≡ s')
     → rmBytes l s' h x ≡ rmBytes l s h x
 unfolding Operands-RmField-isMemory rmBytes
@@ -554,7 +554,7 @@ resize l s s' h (RmField.mem _ _ _) e = rw (e refl)
 resize l s s' h _ e = refl
 
 RmOk-move :
-    {w : Seen} {l l' : Bool} {s s' : Size16Up} {x : RmField} {n n' : Nat} (r : RmOk w l s x n)
+    {w : Seen} {l l' : Bol} {s s' : Size16Up} {x : RmField} {n n' : Nat} (r : RmOk w l s x n)
     → (l' ≡ false → l ≡ false)
     → (Operands-RmField-isMemory x ≡ true → s ≡ s')
     → n ≤ n'
@@ -571,13 +571,13 @@ RmOk-move {s} {s'} {x} r f e k = record {
 }
 
 pub RmOk-mono :
-    {w : Seen} {n : Nat} {a b : Bool} {s : Size16Up} {x : RmField} (h : RmOk w a s x n)
+    {w : Seen} {n : Nat} {a b : Bol} {s : Size16Up} {x : RmField} (h : RmOk w a s x n)
     (l : b ≡ false → a ≡ false)
     → RmOk w b s x n
 RmOk-mono h l = RmOk-move h l (λ _. refl) omega
 
 pub RmOk-resize :
-    {w : Seen} {n : Nat} {a : Bool} {s t : Size16Up} {x : RmField} (h : RmOk w a s x n)
+    {w : Seen} {n : Nat} {a : Bol} {s t : Size16Up} {x : RmField} (h : RmOk w a s x n)
     (e : Operands-RmField-isMemory x ≡ false)
     → RmOk w a t x n
 RmOk-resize h e = RmOk-move h (λ c. c) (λ c. cc) omega
@@ -606,7 +606,7 @@ either : {α : Type 0} {P : α → Type 0} {a b : Option α}
 either {a = some _} f g = f
 either {a = none} f g = g
 
-pub both : {a b : Bool} {P : Type 0} → (a ≡ true → P) → (b ≡ true → P) → a || b ≡ true → P
+pub both : {a b : Bol} {P : Type 0} → (a ≡ true → P) → (b ≡ true → P) → a || b ≡ true → P
 both {a = true} f g = f
 both {a = false} f g = g
 
@@ -629,7 +629,7 @@ Ok-merge :
 unfolding Operands-merge align Slots.fieldSlots
 Ok-merge {w} {T} {U} {a} {b} {n} {k} x y l l' ok =
     let seg = not_both T U ok Slot.seg refl in
-    let loose = has_seq T U Slot.loose in
+    let lose = has_seq T U Slot.lose in
     let split = has_seq T U Slot.split in
     record {
       size = either x.size y.size;
@@ -655,13 +655,13 @@ Ok-merge {w} {T} {U} {a} {b} {n} {k} x y l l' ok =
       rm = (x.rm.0 + y.rm.0, (omega (x.rm.1.0, y.rm.1.0, length_append a.imm b.imm),
           either
             (λ r e.
-              RmOk-move (x.rm.1.1 r e) (grind_qf loose)
+              RmOk-move (x.rm.1.1 r e) (grind_qf lose)
                 (λ m.
                   grind_qf
                     ((memory_of x l (rw e m)).2, not_both T U ok Slot.addr refl, (kept l').1))
                 omega)
             λ r e.
-              RmOk-move (y.rm.1.1 r e) (grind_qf loose)
+              RmOk-move (y.rm.1.1 r e) (grind_qf lose)
                 (λ m.
                   grind_qf
                     ((memory_of y l' (rw e m)).2, not_both T U ok Slot.addr refl, (kept l).1))
@@ -777,7 +777,7 @@ Ok-widen {w} {T} {o} U e x l k c =
       reg = x.reg;
       vvvv = x.vvvv;
       rm = (x.rm.0, (x.rm.1.0,
-          λ r q. RmOk-move (x.rm.1.1 r q) (grind_qf (f Slot.loose)) (λ _. refl) omega));
+          λ r q. RmOk-move (x.rm.1.1 r q) (grind_qf (f Slot.lose)) (λ _. refl) omega));
       length = x.length;
       rounding = x.rounding;
       mask = x.mask;

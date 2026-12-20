@@ -66,7 +66,7 @@ fn cond_of(op: BinOp) -> Cond
     if op == BinOp::Or { Cond::Ne } else { Cond::Eq }
 }
 
-fn fit(v: &Values, w: Width, x: Sides) -> bool
+fn fit(v: &Values, w: Width, x: Sides) -> bol
     requires { InTable x.lhs × InTable x.rhs }
     ensures { T result → Fit v.now w x }
 {
@@ -113,7 +113,7 @@ fn twice(half: Width) -> Option<Width>
 }
 
 /// Whether one load or one number could stand for the two. Nothing rests on the answer.
-fn are_neighbors(w: &Walk, half: Width, whole: Width, low: Operand, high: Operand) -> bool
+fn are_neighbors(w: &Walk, half: Width, whole: Width, low: Operand, high: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) low × Live (out_of w.now) high }
 {
     if is_imm(low) && is_imm(high) {
@@ -280,7 +280,7 @@ fn chained(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option
 }
 
 /// Whether the test is of a word against 0. Narrower numbers are left to the rules for spans.
-fn tests_word(v: &Values, x: Sides) -> bool
+fn tests_word(v: &Values, x: Sides) -> bol
     requires { ValuesOk v.now × InTable x.lhs }
     ensures { T result → x.rhs ≡ Operand.Imm 0 }
 {
@@ -339,7 +339,7 @@ fn either(w: &mut Walk, x: Operand, y: Operand) -> Operand
 }
 
 /// Two pairs are equal where no bit of either differs. The flags are of this block. This waits for
-/// the last walk, so that the steps on loops and spans still see them.
+/// the last walk, so that the steps on lops and spans still see them.
 fn of_differences(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
         WalkOk w.old
@@ -369,7 +369,7 @@ fn of_differences(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) ->
     Some(arith::set(w, dest, test))
 }
 
-fn is_flag(v: &Values, x: Operand) -> bool
+fn is_flag(v: &Values, x: Operand) -> bol
     requires { InTable x }
     ensures { T result → IsFlag v.now x }
 {
@@ -398,7 +398,7 @@ fn flags_of(w: &Walk, op: BinOp, x: Operand) -> Option<Sides>
 }
 
 /// Whether a test of this block wrote the flag.
-fn is_set_here(w: &Walk, x: Operand) -> bool
+fn is_set_here(w: &Walk, x: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) x }
 {
     match def(w.out, &w.t.values, x) {
@@ -409,7 +409,7 @@ fn is_set_here(w: &Walk, x: Operand) -> bool
 
 /// A flag and a join of flags as one chain, `(a op x) op y`, which `cheaper` turns into one test
 /// where a branch reads it. Whether one does is not asked. This waits for the last walk, as
-/// `cheaper` does, so that the steps on loops and spans still see the flags.
+/// `cheaper` does, so that the steps on lops and spans still see the flags.
 fn chained_on(w: &mut Walk, dest: Dest, c: Chain, a: Operand, b: Operand) -> Option<Operand>
     requires {
         WalkOk w.old

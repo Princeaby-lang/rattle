@@ -19,21 +19,21 @@ use crate::outputs::{Errors, errors_of, ill_formed};
 use crate::query::Value;
 use crate::{Key, Session};
 use base::ItemId;
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 
 pub fn mir(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Checked>>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
     ensures inputs { session.new.engine.inputs ≡ session.old.engine.inputs }
     ensures each { IfOk result λ it. length it ≡ length batches.now }
 {
-    build(session, &keys_of(Layer::Text, batches), pool)?;
+    build(session, &keys_of(Layer::Text, batches), pol)?;
     let keys = keys_of(Layer::Mir, batches);
-    build(session, &keys, pool)?;
+    build(session, &keys, pol)?;
 
     let mut all = Vec::with_capacity(keys.len());
     for key in &keys {
@@ -46,13 +46,13 @@ pub fn mir(
 pub fn foreign_callees(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<ForeignHeaders, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    build(session, &keys_of(Layer::Text, batches), pool)?;
-    match session.try_build_callers(&keys_of(Layer::Mir, batches), pool) {
+    build(session, &keys_of(Layer::Text, batches), pol)?;
+    match session.try_build_callers(&keys_of(Layer::Mir, batches), pol) {
         Ok(foreign) => Ok(foreign),
         Err(cycle) => Err(infinite_type(session, cycle.keys())),
     }
@@ -61,13 +61,13 @@ pub fn foreign_callees(
 pub fn mentions(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<ItemId>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
     let keys = keys_of(Layer::Mentions, batches);
-    build(session, &keys, pool)?;
+    build(session, &keys, pol)?;
 
     let mut all = Vec::new();
     for key in &keys {
@@ -79,13 +79,13 @@ pub fn mentions(
 pub fn code(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Compiled>>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
     ensures { IfOk result λ it. length it ≡ length batches.now }
 {
     let keys = keys_of(Layer::Code, batches);
-    build(session, &keys, pool)?;
+    build(session, &keys, pol)?;
 
     let mut all = Vec::with_capacity(keys.len());
     for key in &keys {
@@ -99,53 +99,53 @@ pub fn code_of(
     session: &mut Session,
     batches: &[ItemId],
     checked: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Compiled>>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
 {
-    match series::code(session, checked, pool) {
+    match series::code(session, checked, pol) {
         Some(all) => Ok(all),
-        None => code(session, batches, pool),
+        None => code(session, batches, pol),
     }
 }
 
-pub fn made_up(session: &mut Session, pool: &Pool) -> Result<Arc<MadeUp>, Errors>
+pub fn made_up(session: &mut Session, pol: &Pol) -> Result<Arc<MadeUp>, Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    build_one(session, Key::MadeUp, pool)?;
+    build_one(session, Key::MadeUp, pol)?;
     Ok(session.get(Key::MadeUp).made_up().clone())
 }
 
 /// Only layouts read each other, so a cycle is a type that contains itself.
-pub fn build(session: &mut Session, keys: &[Key], pool: &Pool) -> Result<(), Errors>
+pub fn build(session: &mut Session, keys: &[Key], pol: &Pol) -> Result<(), Errors>
     requires { All (MayAsk session.old.engine.inputs) keys.now }
     ensures inputs { session.new.engine.inputs ≡ session.old.engine.inputs }
     ensures built { OnOk result (All (HasKey session.new.engine.results) keys.now) }
 {
-    let Err(cycle) = session.try_build(keys, pool) else {
+    let Err(cycle) = session.try_build(keys, pol) else {
         return Ok(());
     };
     Err(infinite_type(session, cycle.keys()))
 }
 
 /// Builds layouts.
-pub fn build_items(session: &mut Session, keys: &[Key], pool: &Pool) -> Result<(), Errors>
+pub fn build_items(session: &mut Session, keys: &[Key], pol: &Pol) -> Result<(), Errors>
     requires { All IsOfAnItem keys.now }
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    build(session, keys, pool)
+    build(session, keys, pol)
 }
 
 pub fn build_headers(
     session: &mut Session,
     foreign: &ForeignHeaders,
     keys: &[Key],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), Errors>
     requires { All IsOfAnItem keys.now }
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    if let Err(cycle) = session.try_build_with(foreign, keys, pool) {
+    if let Err(cycle) = session.try_build_with(foreign, keys, pol) {
         return Err(infinite_type(session, cycle.keys()));
     }
     check_headers(session, keys)
@@ -161,12 +161,12 @@ pub fn check_headers(session: &Session, keys: &[Key]) -> Result<(), Errors> {
     Ok(())
 }
 
-fn build_one(session: &mut Session, key: Key, pool: &Pool) -> Result<(), Errors>
+fn build_one(session: &mut Session, key: Key, pol: &Pol) -> Result<(), Errors>
     requires { MayAsk session.old.engine.inputs key }
     ensures inputs { session.new.engine.inputs ≡ session.old.engine.inputs }
     ensures built { OnOk result (HasKey session.new.engine.results key) }
 {
-    build(session, &[key], pool)?;
+    build(session, &[key], pol)?;
     Ok(())
 }
 

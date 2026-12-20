@@ -10,8 +10,8 @@ from RattleAssembly.Operands use
 from RattleAssembly.State use
     Flags, Register, Registers, Size, Step, bits, bytes, done, load, only_if, rax, rdx, set_flags,
     set_general, size64, store, unknown_flags
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Option use Option, none, some
 
 -- ## Conditions
@@ -30,15 +30,15 @@ pub data Condition : Type 0 where
   negative : Condition
   not_negative : Condition
 
-abbrev pub opposite : Option Bool → Option Bool
+abbrev pub opposite : Option Bol → Option Bol
 opposite (some it) = some (not it)
 opposite none = none
 
-abbrev pub either : Option Bool → Option Bool → Option Bool
+abbrev pub either : Option Bol → Option Bol → Option Bol
 either (some a) (some b) = some (a || b)
 either _ _ = none
 
-abbrev pub test : Condition → Flags → Option Bool
+abbrev pub test : Condition → Flags → Option Bol
 test equal f = f.zero
 test not_equal f = opposite f.zero
 test below f = f.carry
@@ -52,7 +52,7 @@ test greater_or_equal f = opposite f.less
 test negative f = f.sign
 test not_negative f = opposite f.sign
 
-abbrev pub if_known : Option Bool → Registers → (Bool → Step) → Step
+abbrev pub if_known : Option Bol → Registers → (Bol → Step) → Step
 if_known (some it) _ rest = rest it
 if_known none s _ = only_if false (done s)
 
@@ -68,7 +68,7 @@ pub data Binary : Type 0 where
   or_bits : Binary
   xor_bits : Binary
 
-abbrev pub flags_of : Size → (result : ℕ) (carry : Option Bool) → Flags
+abbrev pub flags_of : Size → (result : ℕ) (carry : Option Bol) → Flags
 flags_of size result carry = record unknown_flags {
   carry = carry;
   zero = some (eqb result 0);
@@ -76,7 +76,7 @@ flags_of size result carry = record unknown_flags {
 }
 
 mod _ (size : Size) (to : Register) (s : Registers) where
-  abbrev pub give : (result : ℕ) (carry : Option Bool) → Step
+  abbrev pub give : (result : ℕ) (carry : Option Bol) → Step
   give result carry = done (set_flags (flags_of size result carry) (set_general to result s))
 
   abbrev pub give_sum : ℕ → Step
@@ -163,7 +163,7 @@ pick size to s and_not n mask = give size to s (bit_and (invert size n) mask) (s
 pick size to s extract n mask = done (set_general to (extracted (bits size) n mask) s)
 pick size to s deposit n mask = done (set_general to (deposited (bits size) n mask) s)
 
-abbrev pub by_lowest_one : (keeps_it : Bool) → Size → ℕ → ℕ
+abbrev pub by_lowest_one : (keeps_it : Bol) → Size → ℕ → ℕ
 by_lowest_one true size n = bit_and n (wrap size (2 ^ bits size - n))
 by_lowest_one false _ n = bit_and n (n - 1)
 
@@ -195,9 +195,9 @@ pub data Scalar : Type 0 where
   keep_low_bits : Width → (to : Register) → Operand → (count : Register) → Scalar
   pick_bits : Pick → Width → (to from : Register) (mask : Operand) → Scalar
   -- It keeps only the lowest one, or all but it.
-  lowest_one : (keeps_it : Bool) → Width → (to : Register) → Operand → Scalar
+  lowest_one : (keeps_it : Bol) → Width → (to : Register) → Operand → Scalar
   -- The carry is the bit as it was.
-  test_bit : (sets_it : Bool) → Width → (r index : Register) → Scalar
+  test_bit : (sets_it : Bol) → Width → (r index : Register) → Scalar
   reverse_bytes : Width → Register → Scalar
   compare_part : Size → Register → Operand → Scalar
   test_constant : Size → Operand → ℕ → Scalar
@@ -229,7 +229,7 @@ write_back size _ s compare a b = combine size rax s compare a b
 write_back size to s o a b =
     store (effective to s) (bytes size) (updated o size a b) (spoil_flags s)
 
-abbrev pub with_bit : (sets_it : Bool) → Register → (n index : ℕ) → Registers → Registers
+abbrev pub with_bit : (sets_it : Bol) → Register → (n index : ℕ) → Registers → Registers
 with_bit true r n index s = set_general r (bit_or n (2 ^ index)) s
 with_bit false _ _ _ s = s
 

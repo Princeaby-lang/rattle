@@ -4,12 +4,12 @@
 //! The interface of kernels, and the bytes that cross it (`docs/kernel/wire.md`).
 
 pub trait Kernel: Send + Sync {
-    fn connect(&self) -> Box<dyn Door>;
+    fn connect(&self) -> Box<dyn Dor>;
 }
 
-pub trait Door: Send {
+pub trait Dor: Send {
     /// `false`: the bytes are no frame.
-    fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool;
+    fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol;
 }
 
 /// What a part is.
@@ -87,7 +87,7 @@ impl<'a> Bytes<'a> {
 pub fn skim(
     b: &mut Bytes<'_>,
     nodes: u32,
-    mut named: impl FnMut((u8, u32), bool),
+    mut named: impl FnMut((u8, u32), bol),
     mut bound: impl FnMut(Option<u32>),
 ) -> Option<()> {
     let skip = |b: &mut Bytes<'_>, n: u32| (0..n).try_for_each(|_| b.small().map(drop));

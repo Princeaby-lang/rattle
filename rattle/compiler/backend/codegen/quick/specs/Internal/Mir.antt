@@ -72,15 +72,15 @@ use RattleLanguage.Bytes
 from RattleLanguage.Options use any, is_some, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Concrete, Environment, a_const, lookup
+from RattleLanguage.Types use Concrete, Environment, a_const, lokup
 from RattleLanguage.Value use Pointer, Value, width
 from RattleLemmas.Options use IfSome
 use RattleTables.Requests
 from RattleTables.Requests use Needs, Request
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
@@ -156,7 +156,7 @@ HasConstants generics environment =
     (term n : ℕ) (value : Concrete)
     → (generics.parameter_count ≤ term)
       × (get_elem? generics.terms (term - generics.parameter_count) ≡ some (Mir.const_term n))
-    → lookup environment term ≡ some value
+    → lokup environment term ≡ some value
     → value ≡ a_const n
 
 -- This is a call of the function that the reader goes on to finish.
@@ -209,12 +209,12 @@ pub record IsReady (r : Reader) : Type 0 where
         × (home.is_final ≡ true → is_scalar home.variable.ty.form ≡ true)
   pub are_right : (local : ℕ) (home : Home) → get_elem? r.homes local ≡ some home → IsHome home
   pub word_lasts : Fine.IsLasting r.l.b r.l.result_address
-  pub rooms_last :
+  pub roms_last :
       (local : ℕ) (home : Home) → get_elem? r.homes local ≡ some home → IsLasting r.l home.variable
   pub are_in_order : AreInOrder r.homes
   pub has_targets : (label : ℕ) → IsIn label r.targets → label < length r.l.b.targets
   pub is_scoped : IsScoped r.l.b
-  pub loops_are_few : r.loops < count r.l.b
+  pub lops_are_few : r.lops < count r.l.b
 
 -- The local may get storage of this type.
 pub record MayOwn (r : Reader) (home : Home) (ty : Ty) (size align : ℕ) : Type 0 where
@@ -227,8 +227,8 @@ pub record MayOwn (r : Reader) (home : Home) (ty : Ty) (size align : ℕ) : Type
       × (home.variable.ty.size ≡ 8)
       × (is_float home.variable.ty.form ≡ false)
   pub is_free : home.storage ≡ None
-  pub may_set : (home.is_final ≡ false) ⊎ (r.loops ≡ 0)
-  pub has_room : length r.l.b.objects < lasting
+  pub may_set : (home.is_final ≡ false) ⊎ (r.lops ≡ 0)
+  pub has_rom : length r.l.b.objects < lasting
 
 -- The builder was promised this.
 abbrev pub KeepsFinal : Reader → Program → Type 0
@@ -269,7 +269,7 @@ pub record Keeps (old new : Reader) : Type 0 where
       → get_elem? new.homes local ≡ some later
       → home.is_final ≡ true
       → later.is_final ≡ true
-  pub nesting : (new.targets ≡ old.targets) × (new.loops ≡ old.loops)
+  pub nesting : (new.targets ≡ old.targets) × (new.lops ≡ old.lops)
   pub started : new.started ≡ old.started
   pub still_wants : old.wants_table ≡ true → new.wants_table ≡ true
   pub slots : Grows old.slots new.slots × (required new.slots ≡ required old.slots)
@@ -284,7 +284,7 @@ pub record AchievesFrom (fresh : ℕ) (old new : Reader)
       (whole : Program) → IsEnd new.l.b whole → KeepsFinal new whole → KeepsFinal old whole
   pub spares_final : (whole : Program) (local position : ℕ) (home : Home)
       → IsEnd new.l.b whole
-      → 0 < old.loops
+      → 0 < old.lops
       → get_elem? old.homes local ≡ some home
       → home.is_final ≡ true
       → (count old.l.b ≤ position) × (position < count new.l.b)
@@ -327,8 +327,8 @@ HasWord it now at n value regs bytes =
         → (mark : Option ℕ) × Data.Points it now at mark (pointer.address % 2 ^ 64) regs bytes
           × Follows it now regs mark pointer.provenance)
 
-abbrev pub IsRoomOf : Reader → (local result : ℕ) → Type 0
-IsRoomOf r local result =
+abbrev pub IsRomOf : Reader → (local result : ℕ) → Type 0
+IsRomOf r local result =
     (home : Home) × (get_elem? r.homes local ≡ some home)
     × (home.variable.ty.form ≡ Form.Memory → ¬ (IsPair home) → result ≡ home.variable.at)
     × (¬ (home.variable.ty.form ≡ Form.Memory) ⊎ IsPair home → result ≡ 0)
@@ -342,7 +342,7 @@ IsFor l it local value address image now regs bytes =
         → it.home local ≡ stored (Kept.memory pointer)
         → IsClear value address (start_of it (op_at it.program pointer).c) value.ty.size)
 
--- A value in memory is in its local's room.
+-- A value in memory is in its local's rom.
 abbrev pub IsAtHome : Run → Mir.Operand → Datum → (address : ℕ) → Type 0
 IsAtHome it source result address =
     result.ty.form ≡ Form.Memory

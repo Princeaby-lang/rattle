@@ -12,7 +12,7 @@ from RattleChecker.Async.Rules {𝓁} use await_rule, task_rule
 from RattleChecker.Checking {𝓁} use
     Exit, Fate, Outcome, Way, after_test, asks, at_exit, check, check_arms, ending_storage, exits,
     falls, going_past, left_from, may_begin_scope, may_leave_opening, may_leave_scope, opened,
-    opens, out_of_arm, out_of_block, out_of_loop, outcome, stopping, then_join, with_fate
+    opens, out_of_arm, out_of_block, out_of_lop, outcome, stopping, then_join, with_fate
 from RattleChecker.Function.Bodies use code_after, code_inside
 from RattleChecker.Goals {𝓁} use
     Answered, Cut, EveryArmCut, EveryCut, Goals, GoesOn, KeepsPolling, Models, outer_sizes
@@ -21,26 +21,26 @@ from RattleChecker.Lowering {𝓁} use code, statement_count, step_code
 from RattleChecker.Meaning {𝓁} use Laws, Scene
 from RattleChecker.Operators {𝓁} use are_keys_of
 from RattleChecker.Places {𝓁} use forgetting, setting
-from RattleChecker.Proofs.Function.Exits {𝓁} use
+from RattleChecker.Profs.Function.Exits {𝓁} use
     AreSafe, Outside, Passage, all_are_safe, before_code, each_list, has_storage, later_are_safe,
     through_arm, through_block
-from RattleChecker.Proofs.Soundness {𝓁} use checked, joining_up, split_answers, steps_are_sound
-from RattleChecker.Proofs.Soundness.Loops {𝓁} use
-    Follows, Turn, entering_loop, from_head, inside_loop, measured_in, through_loop, turn_cut,
+from RattleChecker.Profs.Soundness {𝓁} use checked, joining_up, split_answers, steps_are_sound
+from RattleChecker.Profs.Soundness.Lops {𝓁} use
+    Follows, Turn, entering_lop, from_head, inside_lop, measured_in, through_lop, turn_cut,
     turn_is_seated, turn_world
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Rules {𝓁} use argument_rule, scalar_rule
 from RattleChecker.Rules.Flags {𝓁} use flag_tested, may_test_flag
 from RattleChecker.Rules.Joins {𝓁} use joined
 from RattleChecker.Rules.StepRules {𝓁} use step_rule
 from RattleChecker.Steps {𝓁} use
     Arms, Await, Label, Opening, State, Steps, TaskStep, Variable, a_case, arm, await, binding,
-    block, branch, branch_on_flag, close, copy_of, cut, exit, in_task, keys_of, loop, next,
+    block, branch, branch_on_flag, close, copy_of, cut, exit, in_task, keys_of, lop, next,
     numbered, opening, otherwise, return, scope, switch, tables_inside
-from RattleChecker.Tables {𝓁} use bool_id, kind
+from RattleChecker.Tables {𝓁} use bol_id, kind
 from RattleChecker.Tests use Passes, Table, Test, for_every, is, ◌&◌
-from RattleCoroutines.Proofs.Resuming {𝓁} use
-    RunsPart, innermost_cut, out_of_loop as past_the_turn, out_to_cut, up_to_cut
+from RattleCoroutines.Profs.Resuming {𝓁} use
+    RunsPart, innermost_cut, out_of_lop as past_the_turn, out_to_cut, up_to_cut
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Pointer
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
@@ -49,12 +49,12 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Places.Runs {𝓁} use if_true
 from RattleSep.Statements.Control {𝓁} use
-    Stack, before_body, in_block, in_function, in_loop, settled, to_go_on
+    Stack, before_body, in_block, in_function, in_lop, settled, to_go_on
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleTyping.Context {𝓁} use activation
 from RattleTyping.Loans {𝓁} use moved_out
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use refl, subst, ◌≡◌
 
@@ -123,18 +123,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
   block_keeps_awaits (exits zero _) _ _ _ later = later
   block_keeps_awaits _ _ _ h later = (h, later)
 
-  loop_keeps_awaits : KeepsAwaits out_of_loop
-  loop_keeps_awaits (falls _) _ _ _ later = later
-  loop_keeps_awaits (exits zero _) _ _ _ later = later
-  loop_keeps_awaits (exits (suc depth) jump) s all _ later =
-      elim jump.loops
+  lop_keeps_awaits : KeepsAwaits out_of_lop
+  lop_keeps_awaits (falls _) _ _ _ later = later
+  lop_keeps_awaits (exits zero _) _ _ _ later = later
+  lop_keeps_awaits (exits (suc depth) jump) s all _ later =
+      elim jump.lops
         as (λ n.
           AllReenter
-            (with_fate s all (out_of_loop (exits (suc depth) (record jump { loops = n }))))) [
+            (with_fate s all (out_of_lop (exits (suc depth) (record jump { lops = n }))))) [
               | zero ↦ later
               | suc _ ↦ (tt, later)
             ]
-  loop_keeps_awaits _ _ _ h later = (h, later)
+  lop_keeps_awaits _ _ _ h later = (h, later)
 
   reenter_past : (fate : Way → Fate) (all later : List Exit)
       → KeepsAwaits fate
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       (sizes : List ℕ) : Type (𝓁 + 2) where
     pub stack : Stack
     pub no_storage : has_storage stack ≡ false
-    -- The same as `outward`, from the innermost loop.
+    -- The same as `outward`, from the innermost lop.
     pub further : Outward
     pub is_its : (part : Mir.Body) → further (up_to_cut stack part) ≡ outward part
     pub runs : (P : Assertion) (A : Assigned) (part : Mir.Body)
@@ -302,59 +302,59 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                   (steps_are_sound laws cuts rest answers.1) test it.safe;
           }
 
-  -- ---- Loops
+  -- ---- Lops
 
-  -- A poll that starts inside a loop runs the rest of that turn, and then the whole loop.
-  in_a_loop : (head : State) (label : Label) (body : Steps)
+  -- A poll that starts inside a lop runs the rest of that turn, and then the whole lop.
+  in_a_lop : (head : State) (label : Label) (body : Steps)
       → Answered Z.claims cuts label body
       → AreResumable body
-      → AreResumable (loop head label body)
-  in_a_loop head label body answers inside _ original outward
+      → AreResumable (lop head label body)
+  in_a_lop head label body answers inside _ original outward
         (_, ((_, has_them), (test, meet_there))) are_arms enclosed =
       let turn = checked laws cuts body head in
       let dead = code_after 1 original in
       let body_code = code Z.tables body (code_inside 0 original) in
-      let again = out_of_a_block (Mir.seq (Mir.loop body_code) dead) outward in
-      reenter_past out_of_loop turn.exits [] loop_keeps_awaits
+      let again = out_of_a_block (Mir.seq (Mir.lop body_code) dead) outward in
+      reenter_past out_of_lop turn.exits [] lop_keeps_awaits
         (inside head (code_inside 0 original) again test are_arms λ slots sizes.
           let it = enclosed slots (outer_sizes 1 sizes) in
           let outside = outside_at slots (outer_sizes 1 sizes) it.stack in
           let after = before_body dead it.stack in
           let ways =
             λ (inner : Outside)
-                (passage : Passage laws cuts inner outside out_of_loop true label head).
-              all_are_safe laws cuts inner outside out_of_loop true label head turn.exits [] passage
+                (passage : Passage laws cuts inner outside out_of_lop true label head).
+              all_are_safe laws cuts inner outside out_of_lop true label head turn.exits [] passage
                 meet_there it.safe in
-          let whole_loop = λ (start : Turn laws cuts outside head label).
-            entering_loop laws cuts outside head label has_them body_code dead start.size
+          let whole_lop = λ (start : Turn laws cuts outside head label).
+            entering_lop laws cuts outside head label has_them body_code dead start.size
               (λ old V at_head is_known.
-                let inner = inside_loop laws cuts outside head label dead old in
+                let inner = inside_lop laws cuts outside head label dead old in
                 steps_are_sound laws cuts body answers.1 head (code_inside 0 original) inner test
                   (ways inner
-                    (through_loop laws cuts outside head label has_them dead inner.sizes refl))
+                    (through_lop laws cuts outside head label has_them dead inner.sizes refl))
                   31 V at_head λ π facts. answers.0 inner.sizes π (V.models π) (is_known π facts))
               (turn_world laws cuts outside head label start)
               (turn_is_seated laws cuts outside head label start) λ _ h. h.0 in
           let its_cut =
             turn_cut laws cuts outside head label (Follows laws cuts outside head label sizes) in
           record {
-            stack = in_loop its_cut after;
+            stack = in_lop its_cut after;
             no_storage = it.no_storage;
             further = again;
             is_its = λ _. refl;
             runs = λ P A part h.
-                let both = Mir.seq (Mir.block part) (Mir.seq (Mir.loop body_code) Mir.skip) in
+                let both = Mir.seq (Mir.block part) (Mir.seq (Mir.lop body_code) Mir.skip) in
                 subst (λ all. Runs P A all in_function)
                   (it.is_its (out_past dead (λ all. all) both))
                   (it.runs P A (up_to_cut after both) (
                     out_to_cut after both (
                       past_the_turn its_cut body_code after part
                         (λ start.
-                          (from_head laws cuts outside head label start (whole_loop start)).it)
+                          (from_head laws cuts outside head label start (whole_lop start)).it)
                         h)));
             safe =
-                ways (outside_at slots sizes (in_loop its_cut after))
-                  (through_loop laws cuts outside head label has_them dead sizes refl);
+                ways (outside_at slots sizes (in_lop its_cut after))
+                  (through_lop laws cuts outside head label has_them dead sizes refl);
           })
         tt
 
@@ -433,13 +433,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
             (some_enclosed outward ((asks step s, s) ∷ all) all (λ _ h. h.1) enclosed))
     are_resumable (branch a on_true on_false label rest) (if_true, (if_false, after)) s original
           outward =
-        let it = argument_rule Z.tables a (kind bool_id []) s in
+        let it = argument_rule Z.tables a (kind bol_id []) s in
         in_a_branch it.test on_true on_false it.after it.after label rest original outward after
           (are_resumable on_true if_true) (are_resumable on_false if_false)
           (are_resumable rest after.1)
     are_resumable (branch_on_flag owner flag if_set if_clear label rest)
           (when_set, (when_clear, after)) s original outward =
-        let it = argument_rule Z.tables (copy_of flag) (kind bool_id []) s in
+        let it = argument_rule Z.tables (copy_of flag) (kind bol_id []) s in
         in_a_branch (it.test & may_test_flag Z.tables owner flag it.after) if_set if_clear
           (flag_tested owner flag true it.after) (flag_tested owner flag false it.after) label rest
           original outward after (are_resumable if_set when_set) (are_resumable if_clear when_clear)
@@ -473,8 +473,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
         past_a_join (outcome inside.test ((opens it body, s) ∷ left_from it inside.exits)) label
           rest (code_after 2 original) outward [] after (are_resumable rest after.1) out_of_arm
           arm_keeps_awaits λ test _ _. (tt, none_in_an_opening it inside.exits test.0.1.1)
-    are_resumable (loop head label body) answers s original outward =
-        in_a_loop head label body answers (are_resumable body answers.1) s original outward
+    are_resumable (lop head label body) answers s original outward =
+        in_a_lop head label body answers (are_resumable body answers.1) s original outward
     are_resumable (close _) _ _ _ _ = λ _ _ _. (tt, tt)
     are_resumable (exit _ _) _ _ _ _ = λ _ _ _. (tt, tt)
     are_resumable (return _) _ _ _ _ = λ _ _ _. (tt, tt)

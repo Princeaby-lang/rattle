@@ -60,7 +60,7 @@ impl<K: Ord> BTreeSet<K> {
         self.map.len()
     }
 
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length (specs.btree.entries self.now)) 0 }
         ensures valid { specs.btree.IsValid K-Ord.cmp self.now }
     {
@@ -125,7 +125,7 @@ impl<K: Ord> BTreeSet<K> {
 }
 
 impl<K: Ord> BTreeSet<K> {
-    pub fn contains<Q: OrdQuery>(&self, key: Q) -> bool
+    pub fn contains<Q: OrdQuery>(&self, key: Q) -> bol
     where
         K: OrdKey<Q>,
         ensures {
@@ -151,7 +151,7 @@ impl<K: Ord> BTreeSet<K> {
         Range { entries: self.map.range(range) }
     }
 
-    pub fn is_subset(&self, other: &BTreeSet<K>) -> bool
+    pub fn is_subset(&self, other: &BTreeSet<K>) -> bol
         ensures { (result ≡ true) ↔ specs.ordered_sets.IsSubset K-Ord.cmp self.now other.now }
     {
         if self.len() > other.len() {
@@ -161,13 +161,13 @@ impl<K: Ord> BTreeSet<K> {
         part.is_subset_by(whole, &|one: &K, other: &K| K::cmp(one, other))
     }
 
-    pub fn is_superset(&self, other: &BTreeSet<K>) -> bool
+    pub fn is_superset(&self, other: &BTreeSet<K>) -> bol
         ensures { (result ≡ true) ↔ specs.ordered_sets.IsSubset K-Ord.cmp other.now self.now }
     {
         other.is_subset(self)
     }
 
-    pub fn is_disjoint(&self, other: &BTreeSet<K>) -> bool
+    pub fn is_disjoint(&self, other: &BTreeSet<K>) -> bol
         ensures { (result ≡ true) ↔ specs.ordered_sets.AreDisjoint K-Ord.cmp self.now other.now }
     {
         self.intersection(other).next().is_none()
@@ -176,7 +176,7 @@ impl<K: Ord> BTreeSet<K> {
 
 impl<K: Ord + Drop> BTreeSet<K> {
     /// Returns whether the key is new. If it isn't, the stored key stays.
-    pub fn insert(&mut self, key: K) -> bool
+    pub fn insert(&mut self, key: K) -> bol
         ensures {
             (result ≡ not (specs.btree.has (K-Ord.cmp key) self.old))
             × specs.btree.Alters K-Ord.cmp self.old self.new
@@ -187,7 +187,7 @@ impl<K: Ord + Drop> BTreeSet<K> {
     }
 
     /// As `insert`, but if memory runs out it gives the key back, and the set stays as it was.
-    pub fn try_put(&mut self, key: K) -> Result<bool, K>
+    pub fn try_put(&mut self, key: K) -> Result<bol, K>
         ensures puts {
             (is_new : _) → result ≡ Ok is_new
             → (is_new ≡ not (specs.btree.has (K-Ord.cmp key) self.old))
@@ -203,7 +203,7 @@ impl<K: Ord + Drop> BTreeSet<K> {
     }
 
     /// Returns whether the key was there.
-    pub fn remove<Q: OrdQuery>(&mut self, key: Q) -> bool
+    pub fn remove<Q: OrdQuery>(&mut self, key: Q) -> bol
     where
         K: OrdKey<Q>,
         ensures removes {
@@ -218,14 +218,14 @@ impl<K: Ord + Drop> BTreeSet<K> {
 
     #[partial]
     #[never_panics]
-    pub fn retain<F: FnMut(&K) -> bool + Unconditional + Drop>(&mut self, mut keep: F)
+    pub fn retain<F: FnMut(&K) -> bol + Unconditional + Drop>(&mut self, mut keep: F)
         ensures value {
             specs.vec.Retains F-FnMut.post keep (specs.btree.keys (specs.btree.entries self.old))
                 (specs.btree.keys (specs.btree.entries self.new))
         }
         ensures valid { specs.btree.IsValid K-Ord.cmp self.new }
     {
-        self.map.retain(move |key: &K, _value: &mut ()| -> bool
+        self.map.retain(move |key: &K, _value: &mut ()| -> bol
             ensures { F-FnMut.post keep key result after.keep }
         {
             keep(key)
@@ -273,7 +273,7 @@ impl<K: Ord + Drop, const N: usize> From<[K; N]> for BTreeSet<K> {
     }
 }
 
-/// It is a function of its own so that a long array's frame has no room for these copies.
+/// It is a function of its own so that a long array's frame has no rom for these copies.
 #[inline(never)]
 #[partial]
 #[never_panics]
@@ -343,7 +343,7 @@ impl<K: Ord + Drop> FromIterator<K> for BTreeSet<K> {
 impl<K: Ord> PartialEq for BTreeSet<K> {
     ghost eq = { specs.btree.map_eq K-PartialEq.eq λ _ _. true };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.map == other.map
     }
 }

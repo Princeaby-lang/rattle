@@ -177,7 +177,7 @@ fn the_formatter_reads_a_long_line_once() {
         Vec::from_iter((0..30_000).map(|k| format!("{lead}f{k}"))).join(between)
     };
     let line = format!("from q.M z use {}\n", names("", ", "));
-    let took = |text: String| {
+    let tok = |text: String| {
         let watch = super::OnCpu::start();
         let (stack, resolve) = (
             antt_terms::StackBudget::UNLIMITED,
@@ -189,9 +189,9 @@ fn the_formatter_reads_a_long_line_once() {
         watch.elapsed()
     };
     let dotted = format!("y = {}\n", names("a.", " "));
-    let apart = took(format!("{line}x = z\n")) + took(dotted.clone());
+    let apart = tok(format!("{line}x = z\n")) + tok(dotted.clone());
     for text in [format!("x = z\n{line}"), format!("{line}{dotted}")] {
-        let time = took(text);
+        let time = tok(text);
         assert!(time < 4 * apart, "{time:?} against {apart:?}");
     }
 }

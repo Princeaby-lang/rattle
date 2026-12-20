@@ -4,8 +4,8 @@
 -- A message's header, as the bytes that a system call loads and may overwrite.
 mod Header {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.std.crate.proofs.System.Vectored.Layout use word
-from Rattle.std.crate.proofs.System.Vectored.Opening {𝓁} use later
+from Rattle.std.crate.profs.System.Vectored.Layout use word
+from Rattle.std.crate.profs.System.Vectored.Opening {𝓁} use later
 from Rattle.std.specs.System.Vectored use listed_start
 from RattleAssertions.Assertion {𝓁} use Resources, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, truth
@@ -21,7 +21,7 @@ from RattleLanguage.Target use Endianness, Target, big_endian, little_endian
 from RattleLanguage.Types use Concrete, array_of
 from RattleLanguage.Value use
     Byte, Pointer, Provenance, Value, Values, aggregate, next_value, no_values, ptr
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use
@@ -32,22 +32,22 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.BufferLists {𝓁} use list_held
 from RattleSep.Operations.Messages {𝓁} use AreOldOrPlain, IsOldOrPlain, refilled
 from RattleSep.Places.Fields {𝓁} use get_field, points_field, set_field
-from RattleSep.Places.Laws {𝓁} use points_place, raw_bytes_of, raw_room
+from RattleSep.Places.Laws {𝓁} use points_place, raw_bytes_of, raw_rom
 from RattleSep.Places.Offsets {𝓁} use array_is, element_found
 from RattleSep.Places.Restricted {𝓁} use read_small
 from RattleSep.Places.Typing use
     aggregate_typed, array_variants, layout_is, raw_pointer_typed, structure_of
 from RattleSep.Typing use field_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleSpecs.SystemCalls use HasAddress, IsHeader, Message, header_at, pointer_in, word_in
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 use std.Option
@@ -271,11 +271,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           are_bytes = are_bytes;
         }
 
-    pub header_back : list_held whole (header_at target h) bytes ⊢ room Header h
+    pub header_back : list_held whole (header_at target h) bytes ⊢ rom Header h
     header_back =
         along (λ n. bytes_at whole h n bytes) (header_size stored.place.has_layout)
         ⨾ raw_bytes_of h (type_size Header) bytes (λ i _. stored.are_bytes i)
-        ⨾ raw_room stored.place
+        ⨾ raw_rom stored.place
 
     pub header_in :
         refilled h bytes (7 * word)
@@ -299,8 +299,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               along (λ test. byte_at whole (offset_by h i) (cond test (new i) (bytes i)))
                 (sym inside))
           ⨾ along (λ n. bytes_at whole h n mended) (header_size stored.place.has_layout)
-          ⨾ choosing _ (words_in mended)
-              (choosing _ mended (give (still_represents mended is_mended)))
+          ⨾ chosing _ (words_in mended)
+              (chosing _ mended (give (still_represents mended is_mended)))
 
   pub header_out : (h : Pointer) (v : Value)
       → points Header whole h v
@@ -308,7 +308,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           list_held whole (header_at target h) z.0
   unfolding points
   header_out h _ = for_each λ bytes. for_each λ stored.
-      choosing _ (bytes, stored)
+      chosing _ (bytes, stored)
         (along (λ n. bytes_at whole h n bytes) (sym (header_size stored.place.has_layout)))
 
   pub is_header :

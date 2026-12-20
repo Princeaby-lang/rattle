@@ -26,9 +26,9 @@
 -- `Finsupp.multinomial (Multiset.to_finsupp m)`.
 --
 -- - `Multiset.multinomial-cons` proves that `Multiset.multinomial (x ::ₘ m)` equals the binomial
---   coefficient choose(x + ∑ m, x) times `Multiset.multinomial m`
+--   coefficient chose(x + ∑ m, x) times `Multiset.multinomial m`
 -- - `Multiset.multinomial-add` proves that `Multiset.multinomial (m + m')` equals the binomial
---   coefficient choose(∑ (m + m'), ∑ m) times `Multiset.multinomial m * Multiset.multinomial m'`
+--   coefficient chose(∑ (m + m'), ∑ m) times `Multiset.multinomial m * Multiset.multinomial m'`
 --
 -- ## Implementation note for `Multiset.multinomial`.
 --
@@ -52,7 +52,7 @@ from mathlib.Data.Fin.VecNotation use !⟨◌，◌⟩, !⟨◌，◌，◌⟩
 use mathlib.Data.Fin.VecNotation.Matrix
 from mathlib.Data.Finset.NatAntidiagonal use Finset-Nat-has_antidiagonal
 from mathlib.Data.Fintype.Sigma use Sigma-fintype
-use mathlib.Data.Nat.Choose as Up
+use mathlib.Data.Nat.Chose as Up
 from mathlib.Data.Nat.Factorial.Basic use ◌!
 from mathlib.Data.Sym.Basic use
     Sym, Sym-coded, Sym-has_empty_collection, Sym-has_membership, Sym-unique_zero, Sym-unwrap-cast
@@ -93,7 +93,7 @@ from std.List use [], ◌∷◌
 mod Commute where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Commute use sum_right
   pub from mathlib.Algebra.Group.Commute.Defs.Commute use all, pow-pow
-  pub from mathlib.Data.Nat.Choose.Sum.Commute use add-pow
+  pub from mathlib.Data.Nat.Chose.Sum.Commute use add-pow
 mod Fin where
   pub from mathlib.Algebra.BigOperators.Fin.Fin use
       prod-univ-three, prod-univ-two, sum-univ-three, sum-univ-two
@@ -164,7 +164,7 @@ pub mod List where
   pub from mathlib.Core.Data.List.Perm.List use is_setoid
   pub from mathlib.Data.List.ToFinsupp.List use
       to_finsupp-cons-eq-single-add-emb_domain, to_finsupp-nil
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use filter, foldr, range, range-loop, sum
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use filter, foldr, range, range-lop, sum
   unfoldable pub from mathlib.Core.Data.List.BasicAux.List use get_d
   unfoldable pub from mathlib.Data.List.ToFinsupp.List use to_finsupp
 
@@ -209,10 +209,10 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Commute.Nat use cast_comm
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      add-choose-mul-factorial-mul-factorial, add-one-mul-choose-eq,
-      choose-eq-factorial-div-factorial, choose-mul, choose-pos, choose-succ-succ,
-      choose-zero_right, choose_self, choose_symm, choose_symm_add
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      add-chose-mul-factorial-mul-factorial, add-one-mul-chose-eq,
+      chose-eq-factorial-div-factorial, chose-mul, chose-pos, chose-succ-succ,
+      chose-zero_right, chose_self, chose_symm, chose_symm_add
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       factorial-ne-zero, factorial-one, factorial-pos, factorial-two-mul-le
   pub from mathlib.Data.Nat.Factorial.BigOperators.Nat use
@@ -220,7 +220,7 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Factorial.DoubleFactorial.Nat use
       double_factorial-le-factorial, double_factorial-two-mul
   unfoldable pub from mathlib.Base.Nat.Nat use pow
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial
 
 mod Ne where
@@ -243,14 +243,14 @@ pub mod Sym where
       card-coe, coe-fill, coe-replicate, count-coe-fill_self_of_not_mem, fill
   unfoldable pub from mathlib.Data.Sym.Basic.Sym use filter_ne, to_multiset
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use sym
 
   pub mod Nat where
     pub from mathlib.Data.Nat.Cast.Commute.Nat use cast_comm
     pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
     pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
-    pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+    pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
     pub from mathlib.Algebra.Arithmetic.NatCast use cast
 
 pub mod Nat where
@@ -279,18 +279,18 @@ pub mod Nat where
     multinomial-empty f = refl
 
     pub multinomial-cons : {s : Finset α} {a : α} (ha : a ∉ s) (f : α → ℕ)
-        → multinomial (Finset.cons a s ha) f ≡ choose (f a + ∑∈ s f) (f a) * multinomial s f
+        → multinomial (Finset.cons a s ha) f ≡ chose (f a + ∑∈ s f) (f a) * multinomial s f
     unfolding multinomial
     multinomial-cons {s} {a} ha f =
         (div-eq_iff_eq-mul_left (Finset.prod-pos λ i _. factorial-pos (f i))
             (prod-factorial-dvd-factorial-sum _ _)).1
           (rw (Finset.prod-cons ha, mul_assoc {G = ℕ}, mul_left_comm {G = ℕ} _ (f a !),
               div-mul_cancel (prod-factorial-dvd-factorial-sum s f), ← mul_assoc {G = ℕ},
-              choose_symm_add, add-choose-mul-factorial-mul-factorial, Finset.sum-cons ha)
+              chose_symm_add, add-chose-mul-factorial-mul-factorial, Finset.sum-cons ha)
             refl)
 
     pub multinomial-insert : ⦃dα : DecidableEq α⦄ {s : Finset α} {a : α} (ha : a ∉ s) (f : α → ℕ)
-        → multinomial (insert a s) f ≡ choose (f a + ∑∈ s f) (f a) * multinomial s f
+        → multinomial (insert a s) f ≡ chose (f a + ∑∈ s f) (f a) * multinomial s f
     multinomial-insert {s} {a} ha f = rw (← Finset.cons-eq-insert a s ha, multinomial-cons ha f)
 
     pub multinomial-singleton : (a : α) (f : α → ℕ) → multinomial ｛ a ｝ᶠ f ≡ 1
@@ -298,7 +298,7 @@ pub mod Nat where
         Multiset.foldr Multiset.map Multiset.sum
     multinomial-singleton a f =
         rw (← Finset.cons-empty, multinomial-cons (Finset.not_mem-empty a))
-          (simp (choose_self, multinomial-empty))
+          (simp (chose_self, multinomial-empty))
 
     pub multinomial-insert-one :
         ⦃dα : DecidableEq α⦄ {s : Finset α} {f : α → ℕ} {a : α} (h : a ∉ s) (h₁ : f a ≡ 1)
@@ -379,10 +379,10 @@ pub mod Nat where
     unfolding multinomial
     binomial-eq h = rw (Finset.sum-pair h, Finset.prod-pair h)
 
-    pub binomial-eq-choose : ⦃dα : DecidableEq α⦄ {f : α → ℕ} {a b : α} (h : a ≢ b)
-        → multinomial ｛ a ， b ｝ᶠ f ≡ choose (f a + f b) (f a)
-    binomial-eq-choose {f} {a} {b} h = rw (binomial-eq h,
-        choose-eq-factorial-div-factorial (le-add_right (f a) (f b)),
+    pub binomial-eq-chose : ⦃dα : DecidableEq α⦄ {f : α → ℕ} {a b : α} (h : a ≢ b)
+        → multinomial ｛ a ， b ｝ᶠ f ≡ chose (f a + f b) (f a)
+    binomial-eq-chose {f} {a} {b} h = rw (binomial-eq h,
+        chose-eq-factorial-div-factorial (le-add_right (f a) (f b)),
         add-tsub_cancel_left (f a) (f b))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {f : α → ℕ} {a b : α} where
@@ -401,19 +401,19 @@ pub mod Nat where
           ≡ multinomial ｛ a ， b ｝ᶠ (Function.update f a (suc (f a)))
             + multinomial ｛ a ， b ｝ᶠ (Function.update f b (suc (f b)))
     binomial-succ-succ h =
-        rw (binomial-eq-choose h, binomial-eq-choose h, binomial-eq-choose h)
+        rw (binomial-eq-chose h, binomial-eq-chose h, binomial-eq-chose h)
           (simp (Function.update_of_ne h, Function.update_of_ne (Ne.symm h), Function.update_self)
             (simp (Function.update_of_ne h, Function.update_of_ne (Ne.symm h), Function.update_self)
-              (rw (add-succ, choose-succ-succ, succ-add-eq-add-succ) (omega nat_arith))))
+              (rw (add-succ, chose-succ-succ, succ-add-eq-add-succ) (omega nat_arith))))
 
     pub succ-mul-binomial : (h : a ≢ b)
         → suc (f a + f b) * multinomial ｛ a ， b ｝ᶠ f
           ≡ suc (f a) * multinomial ｛ a ， b ｝ᶠ (Function.update f a (suc (f a)))
-    succ-mul-binomial h = rw (binomial-eq-choose h, binomial-eq-choose h,
+    succ-mul-binomial h = rw (binomial-eq-chose h, binomial-eq-chose h,
         mul_comm (suc (f a)) (
-          choose (Function.update f a (suc (f a)) a + Function.update f a (suc (f a)) b)
+          chose (Function.update f a (suc (f a)) a + Function.update f a (suc (f a)) b)
             (Function.update f a (suc (f a)) a)),
-        Function.update_self, Function.update_of_ne (Ne.symm h), add-one-mul-choose-eq, succ-add)
+        Function.update_self, Function.update_of_ne (Ne.symm h), add-one-mul-chose-eq, succ-add)
 
   pub multinomial-univ-two :
       (a b : ℕ) → multinomial Finset.univ !⟨ a ， b ⟩ ≡ (a + b) ! / (a ! * b !)
@@ -445,7 +445,7 @@ pub mod Finsupp where
         prod_of_support-subset f h (λ _ n. n !) λ i _. refl)
 
     pub multinomial-update : (a : α) (f : α →₀ ℕ)
-        → multinomial f ≡ Nat.choose (sum f λ _. id) (⟦ f ⟧ a) * multinomial (update f a 0)
+        → multinomial f ≡ Nat.chose (sum f λ _. id) (⟦ f ⟧ a) * multinomial (update f a 0)
     unfolding DFunLike.coe multinomial prod sum update Nat.multinomial
     multinomial-update a f =
         by_em (a ∈ f.support)
@@ -454,7 +454,7 @@ pub mod Finsupp where
               (sym (Finset.insert-erase ⦃dα = classical_eq⦄ h))
             ∙ Nat.multinomial-insert ⦃dα = classical_eq⦄
                 (Finset.not_mem-erase ⦃dα = classical_eq⦄ a f.support) (λ x. ⟦ f ⟧ x)
-            ∙ ap₂ (λ x y. Nat.choose x (⟦ f ⟧ a) * y)
+            ∙ ap₂ (λ x y. Nat.chose x (⟦ f ⟧ a) * y)
                 (Finset.add-sum-erase ⦃dι = classical_eq⦄ f.support (λ x. ⟦ f ⟧ x) h)
                 (Nat.multinomial_congr (λ x hx. sym (
                     Function.update_of_ne ⦃dα = classical_eq⦄
@@ -465,7 +465,7 @@ pub mod Finsupp where
           λ n.
             let e : ⟦ f ⟧ a ≡ 0 = (not_mem-support_iff {f = f}).0 n in
             sym (
-              ap₂ (λ x y. x * y) (ap (Nat.choose (sum f λ _. id)) e ∙ Nat.choose-zero_right _)
+              ap₂ (λ x y. x * y) (ap (Nat.chose (sum f λ _. id)) e ∙ Nat.chose-zero_right _)
                 (ap (λ b. multinomial (update f a b)) (sym e) ∙ ap multinomial (update_self f a))
               ∙ one-mul _)
 
@@ -476,7 +476,7 @@ pub mod Multiset where
     count_perms m = Finsupp.multinomial (⟦ to_finsupp {α = α} ⟧ m)
 
     pub count_perms-filter-ne : (a : α) (m : Multiset α)
-        → count_perms m ≡ Nat.choose (card m) (count a m) * count_perms (filter (a ≢ᵖ◌) m)
+        → count_perms m ≡ Nat.chose (card m) (count a m) * count_perms (filter (a ≢ᵖ◌) m)
     unfolding count_perms
     count_perms-filter-ne a m =
         Finsupp.multinomial-update a _
@@ -532,13 +532,13 @@ pub mod Finset where
       where
         alg : {x P : R} {C M : ℕ} → x * (ℕ↑ M * P) * ℕ↑ C ≡ ℕ↑ (C * M) * (x * P)
         alg {x} {P} {C} {M} =
-            Root.sym (Root.Nat.cast_comm C (x * (ℕ↑ M * P)))
+            Rot.sym (Rot.Nat.cast_comm C (x * (ℕ↑ M * P)))
             ∙ ap (ℕ↑ C *◌) (
-                Root.sym (mul_assoc x (ℕ↑ M) P)
-                ∙ ap (◌* P) (Root.sym (Root.Nat.cast_comm M x))
+                Rot.sym (mul_assoc x (ℕ↑ M) P)
+                ∙ ap (◌* P) (Rot.sym (Rot.Nat.cast_comm M x))
                 ∙ mul_assoc (ℕ↑ M) x P)
-            ∙ Root.sym (mul_assoc (ℕ↑ C) (ℕ↑ M) (x * P))
-            ∙ ap (◌* (x * P)) (Root.sym (Root.Nat.cast-mul C M))
+            ∙ Rot.sym (mul_assoc (ℕ↑ C) (ℕ↑ M) (x * P))
+            ∙ ap (◌* (x * P)) (Rot.sym (Rot.Nat.cast-mul C M))
 
         e0 : (h : Set.Pairwise ⟦ ∅ {α = Finset α} ⟧ (Commuteᵖ on f)) (m : ℕ)
             → ∑∈ (∅ {α = Finset α}) f ^ m
@@ -547,11 +547,11 @@ pub mod Finset where
                 * noncomm_prod (∅ {α = Finset α}) (λ i. f i ^ k i) (Pairwise-Commute-pow h k)
         e0 h zero =
             pow-zero _
-            ∙ Root.sym (
+            ∙ Rot.sym (
                 sum_congr {g = λ _. 𝟙} (pi_antidiag-zero ∅) (λ x _.
-                  rw (Up.Multinomial.Nat.multinomial-empty x, Root.Nat.cast-one, noncomm_prod-empty)
+                  rw (Up.Multinomial.Nat.multinomial-empty x, Rot.Nat.cast-one, noncomm_prod-empty)
                     (mul-one 𝟙))
-                ∙ rw (sum-const, card-singleton, nsmul-eq-mul, Root.Nat.cast-one) (mul-one 𝟙))
+                ∙ rw (sum-const, card-singleton, nsmul-eq-mul, Rot.Nat.cast-one) (mul-one 𝟙))
         e0 h (suc m) =
             rw (sum-empty, pi_antidiag-empty_of_ne-zero {n = suc m} λ e. omega nat_arith, sum-empty)
               (zero-pow {n = suc m} λ e. omega nat_arith)
@@ -572,13 +572,13 @@ pub mod Finset where
             ap (◌^ m) (sum-cons {f = f} ha)
             ∙ Commute.add-pow hc0 m
             ∙ sum_congr refl (λ k _. st3 k)
-            ∙ Root.sym (
+            ∙ Rot.sym (
                 Finset.Nat.sum-antidiagonal-eq-sum-range-succ-mk
                   (λ p. ∑∈ (pi_antidiag t p.1) λ g.
-                    ℕ↑ (Root.Nat.choose m p.0 * Up.Multinomial.Nat.multinomial t g)
+                    ℕ↑ (Rot.Nat.chose m p.0 * Up.Multinomial.Nat.multinomial t g)
                     * (f a ^ p.0 * noncomm_prod t (λ i. f i ^ g i) (Pairwise-Commute-pow ht g)))
                   m)
-            ∙ sum_congr refl (λ p hp. Root.sym (
+            ∙ sum_congr refl (λ p hp. Rot.sym (
                 sum-map _ _ _
                 ∙ sum_congr refl λ g hg.
                   tm p hp g hg
@@ -589,7 +589,7 @@ pub mod Finset where
                       fun_ext⁻ (add_right_embedding_apply ⦃rcaG = _⦄ _ g) x
                       ∙ Pi.add_apply g
                           (λ x'. if◌then◌else◌ (x' ≡ᵖ a) ⦃dc = dα x' a⦄ p.0 (𝟘 {α = ℕ})) x))
-            ∙ Root.sym (sum_congr (pi_antidiag-cons ha m) (λ x _. refl) ∙ sum-disji_union _ _ _)
+            ∙ Rot.sym (sum_congr (pi_antidiag-cons ha m) (λ x _. refl) ∙ sum-disji_union _ _ _)
           where
             pc : (x y : α) → x ≡ a ∨₁ x ∈ t → y ≡ a ∨₁ y ∈ t → x ≢ y → Commute (f x) (f y)
             pc x y ox oy =
@@ -603,12 +603,12 @@ pub mod Finset where
 
             hc0 : Commute (f a) (∑∈ t f)
             hc0 = Commute.sum_right t f (f a) λ i hi.
-                pc a i (or_inl refl) (or_inr hi) λ e'. ha (subst (λ z. z ∈ t) (Root.sym e') hi)
+                pc a i (or_inl refl) (or_inr hi) λ e'. ha (subst (λ z. z ∈ t) (Rot.sym e') hi)
 
             st3 : (k : ℕ)
-                → f a ^ k * (∑∈ t f) ^ (m - k) * ℕ↑ (Root.Nat.choose m k)
+                → f a ^ k * (∑∈ t f) ^ (m - k) * ℕ↑ (Rot.Nat.chose m k)
                   ≡ ∑∈ (pi_antidiag t (m - k)) λ g.
-                    ℕ↑ (Root.Nat.choose m k * Up.Multinomial.Nat.multinomial t g)
+                    ℕ↑ (Rot.Nat.chose m k * Up.Multinomial.Nat.multinomial t g)
                     * (f a ^ k * noncomm_prod t (λ i. f i ^ g i) (Pairwise-Commute-pow ht g))
             st3 k = rw (ih ht (m - k), mul-sum, sum-mul) (sum_congr refl λ g _. alg)
 
@@ -617,7 +617,7 @@ pub mod Finset where
                 (k : α → ℕ) (kv : (x : α) → k x ≡ g x + (if x ≡ᵖ a then p.0 else 𝟘))
                 → ℕ↑ (Up.Multinomial.Nat.multinomial (cons a t ha) k)
                     * noncomm_prod (cons a t ha) (λ i. f i ^ k i) (Pairwise-Commute-pow h k)
-                  ≡ ℕ↑ (Root.Nat.choose m p.0 * Up.Multinomial.Nat.multinomial t g)
+                  ≡ ℕ↑ (Rot.Nat.chose m p.0 * Up.Multinomial.Nat.multinomial t g)
                     * (f a ^ p.0 * noncomm_prod t (λ i. f i ^ g i) (Pairwise-Commute-pow ht g))
             tm p hp g hg k kv =
                 let hg' = mem-pi_antidiag.0 hg in
@@ -633,10 +633,10 @@ pub mod Finset where
                         λ e'. ha (subst (λ z. z ∈ t) (out_eq e') hi))
                   ∙ add-zero (g i) in
                 ap₂ ◌*◌
-                  (ap Root.Nat.cast (
+                  (ap Rot.Nat.cast (
                     Up.Multinomial.Nat.multinomial-cons ha k
                     ∙ ap₂ ◌*◌
-                        (ap₂ Root.Nat.choose
+                        (ap₂ Rot.Nat.chose
                           (ap₂ ◌+◌ ka (sum_congr refl kt ∙ hg'.0)
                             ∙ HasAntidiagonal.mem-antidiagonal.0 hp)
                           ka)
@@ -695,9 +695,9 @@ pub mod Finset where
         e : P ∅
         e h zero =
             pow-zero _
-            ∙ Root.sym (
+            ∙ Rot.sym (
                 Fintype.sum-Subsingleton _ k0
-                ∙ rw (z, Multiset.count_perms-zero, Root.Nat.cast-one, one-mul)
+                ∙ rw (z, Multiset.count_perms-zero, Rot.Nat.cast-one, one-mul)
                     (sum-pow_of_Commute-noncomm_prod_congr q _ c
                       ∙ Multiset.noncomm_prod-coe [] c
                       ∙ List.prod-nil))
@@ -715,7 +715,7 @@ pub mod Finset where
             c = rw q at (sum-pow_of_Commute-comm x ∅ h 0 k0)
         e h (suc m) =
             rw (sum-empty, pow-succ _ m, mul-zero _)
-              (Root.sym (
+              (Rot.sym (
                 Fintype.sum-empty
                   ⦃empι = record { false' = λ k. not_mem-empty _ (rw (sym-empty m) at k.1) }⦄ _))
 
@@ -724,7 +724,7 @@ pub mod Finset where
             rw (sum-insert ha, Commute.add-pow cm m, sum-range)
               (simp (ih (Set.Pairwise.mono (coe-subset.1 (subset-insert a t)) h), mul-sum {R = R},
                   sum-mul {R = R}, sum-sigma', univ-sigma-univ)
-                (Root.sym (
+                (Rot.sym (
                   Fintype.sum-equiv (sym_insert_equiv ha) _ _ λ k.
                     unfold DFunLike.coe sym_insert_equiv Sym.filter_ne in
                     key (⇓ k.0).0 (out_eq (⇓ k.0).1) _ _)))
@@ -744,22 +744,22 @@ pub mod Finset where
                   ≡ x a ^ Multiset.count a M
                     * (ℕ↑ (Multiset.count_perms (Multiset.filter (a ≢ᵖ◌) M))
                         * Multiset.noncomm_prod (Multiset.map x (Multiset.filter (a ≢ᵖ◌) M)) cF)
-                    * ℕ↑ (Root.Nat.choose m (Multiset.count a M))
+                    * ℕ↑ (Rot.Nat.chose m (Multiset.count a M))
             key M hn c cF =
-                rw (Multiset.count_perms-filter-ne a M, hn, Root.Nat.cast-mul,
+                rw (Multiset.count_perms-filter-ne a M, hn, Rot.Nat.cast-mul,
                     sum-pow_of_Commute-noncomm_prod_congr e2 c (rw e2 at c),
                     Multiset.noncomm_prod-add _ _ _,
                     Multiset.noncomm_prod-eq-pow-card _ _ (x a)
                       λ (y : R). Multiset.eq_of_mem-replicate,
                     Multiset.card-replicate)
-                  (sum-pow_of_Commute-mul_shuffle (Root.Nat.cast_comm _) (Root.Nat.cast_comm _))
+                  (sum-pow_of_Commute-mul_shuffle (Rot.Nat.cast_comm _) (Rot.Nat.cast_comm _))
               where
                 e2 :
                     Multiset.map x M
                     ≡ Multiset.replicate (Multiset.count a M) (x a)
                       + Multiset.map x (Multiset.filter (a ≢ᵖ◌) M)
                 e2 =
-                    ap (Multiset.map x) (Root.sym (Multiset.filter-add-not (a ≡ᵖ◌) M))
+                    ap (Multiset.map x) (Rot.sym (Multiset.filter-add-not (a ≡ᵖ◌) M))
                     ∙ Multiset.map-add x _ _
                     ∙ ap (◌+ Multiset.map x (Multiset.filter (a ≢ᵖ◌) M)) (
                         ap (Multiset.map x) (Multiset.filter-eq M a) ∙ Multiset.map-replicate x _ a)
@@ -814,7 +814,7 @@ pub mod Sym where
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {n : ℕ} {m : Fin (n + 1)}
       {s : Sym α (n - m.val)} {x : α} (hx : x ∉ s)
       → Multiset.count_perms (to_multiset (fill x m s))
-        ≡ Nat.choose n m.val * Multiset.count_perms (to_multiset s)
+        ≡ Nat.chose n m.val * Multiset.count_perms (to_multiset s)
   unfolding to_multiset ◌∈ᵖ◌
   count_perms-coe-fill_of_not_mem {x} hx =
       Multiset.count_perms-filter-ne x _
@@ -854,7 +854,7 @@ pub mod List where
   multinomial l = Finsupp.multinomial (to_finsupp l)
 
   pub multinomial-cons :
-      (x : ℕ) (l : List ℕ) → multinomial (x ∷ l) ≡ Nat.choose (x + sum l) x * multinomial l
+      (x : ℕ) (l : List ℕ) → multinomial (x ∷ l) ≡ Nat.chose (x + sum l) x * multinomial l
   multinomial-cons x l = rw (Finsupp.multinomial-update 0 (to_finsupp (x ∷ l)), h₁, h₂, hu, hm) refl
     where
       h₁ : Finsupp.sum (to_finsupp (x ∷ l)) (λ _. id) ≡ x + sum l
@@ -909,12 +909,12 @@ pub mod Multiset where
           let e3 : x + List.sum l - x ≡ List.sum l = omega nat_arith in
           let e4 : y + List.sum l - y ≡ List.sum l = omega nat_arith in
           simp (List.multinomial-cons, ← mul_assoc {G = ℕ} _)
-            (rw (← Nat.choose_symm (Nat.le-add_right y (x + List.sum l)), e1,
-                add_left_comm y x (List.sum l), Nat.choose-mul (Nat.le-add_right x (List.sum l)),
+            (rw (← Nat.chose_symm (Nat.le-add_right y (x + List.sum l)), e1,
+                add_left_comm y x (List.sum l), Nat.chose-mul (Nat.le-add_right x (List.sum l)),
                 e2)
               (in_eq (
-                simp (← Nat.choose_symm (Nat.le-add_right x (y + List.sum l)), e2,
-                  ← Nat.choose_symm (Nat.le-add_right y (List.sum l)), e3, e4)))))
+                simp (← Nat.chose_symm (Nat.le-add_right x (y + List.sum l)), e2,
+                  ← Nat.chose_symm (Nat.le-add_right y (List.sum l)), e3, e4)))))
         (λ _ _ _ _ _ ih ih'. rw (out_eq ih) ih') {a = l} {b = l'} (dec h)
 
   -- The `multinomial` coefficients on `Multiset ℕ`.
@@ -923,7 +923,7 @@ pub mod Multiset where
   multinomial m = Quot.lift_on m List.multinomial multinomial-perm-wd
 
   pub multinomial-cons :
-      (x : ℕ) (m : Multiset ℕ) → multinomial (x ::ₘ m) ≡ Nat.choose (x + sum m) x * multinomial m
+      (x : ℕ) (m : Multiset ℕ) → multinomial (x ::ₘ m) ≡ Nat.chose (x + sum m) x * multinomial m
   unfolding List.sum multinomial cons foldr sum Quotient.mk
   multinomial-cons x m =
       obtain (Quotient.exists_rep {s = List.is_setoid ℕ} m)
@@ -932,32 +932,32 @@ pub mod Multiset where
   pub multinomial-zero : multinomial 𝟘 ≡ 1
   unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero Finset.filter Finset.prod Finset.range
       Finset.sum Finsupp.multinomial Finsupp.prod Finsupp.sum List.filter List.foldr List.range
-      List.range-loop List.to_finsupp multinomial filter foldr map of_list prod range sum
+      List.range-lop List.to_finsupp multinomial filter foldr map of_list prod range sum
       Nat.factorial
   multinomial-zero = refl
 
   pub multinomial-singleton : (n : ℕ) → multinomial ｛ n ｝ ≡ 1
-  unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero List.foldr foldr of_list sum Nat.choose
-  multinomial-singleton n = multinomial-cons n 𝟘 ∙ rw (multinomial-zero, Nat.choose_self n) refl
+  unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero List.foldr foldr of_list sum Nat.chose
+  multinomial-singleton n = multinomial-cons n 𝟘 ∙ rw (multinomial-zero, Nat.chose_self n) refl
 
   pub multinomial-add : (m m' : Multiset ℕ)
-      → multinomial (m + m') ≡ Nat.choose (sum (m + m')) (sum m) * multinomial m * multinomial m'
+      → multinomial (m + m') ≡ Nat.chose (sum (m + m')) (sum m) * multinomial m * multinomial m'
   unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero Finset.filter Finset.prod Finset.range
       Finset.sum Finsupp.multinomial Finsupp.prod Finsupp.sum List.filter List.foldr List.range
-      List.range-loop List.to_finsupp multinomial filter foldr map of_list prod range sum
+      List.range-lop List.to_finsupp multinomial filter foldr map of_list prod range sum
       Nat.factorial
   multinomial-add m m' = dec (
       induction_on
         {p = λ m. El (
           multinomial (m + m')
-          ≡ᵖ Nat.choose (sum (m + m')) (sum m) * multinomial m * multinomial m')}
-        m (in_eq (simp (zero-add, Nat.choose-zero_right, one-mul _)))
+          ≡ᵖ Nat.chose (sum (m + m')) (sum m) * multinomial m * multinomial m')}
+        m (in_eq (simp (zero-add, Nat.chose-zero_right, one-mul _)))
         λ x m h.
           let A = sum m in
           let B = sum m' in
-          let e : Nat.choose (x + (A + B)) (x + A) * Nat.choose (x + A) x
-              ≡ Nat.choose (x + (A + B)) x * Nat.choose (A + B) A =
-            rw (Nat.choose-mul (Nat.le-add_right x A),
+          let e : Nat.chose (x + (A + B)) (x + A) * Nat.chose (x + A) x
+              ≡ Nat.chose (x + (A + B)) x * Nat.chose (A + B) A =
+            rw (Nat.chose-mul (Nat.le-add_right x A),
                 let e₁ : x + (A + B) - x ≡ A + B = omega nat_arith in e₁,
                 let e₂ : x + A - x ≡ A = omega nat_arith in e₂)
               refl in
@@ -970,7 +970,7 @@ pub mod Multiset where
       → multinomial (k • m) ≡ Nat.multinomial (Finset.range k) (λ _. sum m) * multinomial m ^ k
   unfolding mathlib.Data.Multiset.ZeroCons.Multiset.zero Finset.filter Finset.prod Finset.range
       Finset.sum Finsupp.multinomial Finsupp.prod Finsupp.sum List.filter List.foldr List.range
-      List.range-loop List.to_finsupp multinomial filter foldr map of_list prod range sum
+      List.range-lop List.to_finsupp multinomial filter foldr map of_list prod range sum
       Nat.multinomial Nat.factorial Nat.pow
   multinomial-nsmul zero m = simp (zero-nsmul m)
   multinomial-nsmul (suc k) m =
@@ -980,10 +980,10 @@ pub mod Multiset where
             (simp (Finset.mem-range, lt_self_iff_false _, logic) tt) (λ (_ : ℕ). sum m)
         ∙ ap
             (λ t.
-              Nat.choose (sum m + t) (sum m) * Nat.multinomial (Finset.range k) λ (_ : ℕ). sum m)
+              Nat.chose (sum m + t) (sum m) * Nat.multinomial (Finset.range k) λ (_ : ℕ). sum m)
             (Finset.sum-const _ ∙ ap (λ n. n • sum m) (Finset.card-range k)) in
       rw (succ-nsmul' m k, multinomial-add, multinomial-nsmul k m, sum-add, sum-nsmul)
-        (mul-mul-mul_comm (Nat.choose (sum m + k • sum m) (sum m)) (multinomial m)
+        (mul-mul-mul_comm (Nat.chose (sum m + k • sum m) (sum m)) (multinomial m)
             (Nat.multinomial (Finset.range k) λ (_ : ℕ). sum m) (multinomial m ^ k)
           ∙ ap₂ ◌*◌ (sym r) (sym (pow-succ' (multinomial m) k)))
 
@@ -998,7 +998,7 @@ pub mod Multiset where
         (simp (multinomial-zero, Order.lt-one_iff {α = ℕ}))
         λ x m h.
           simp (multinomial-cons, mul-pos_iff_of_pos_right h)
-            (Nat.choose-pos (Nat.le-add_right x (sum m)))
+            (Nat.chose-pos (Nat.le-add_right x (sum m)))
 
 -- ── rulesets
 pub ruleset simps = (Multiset.multinomial-zero, Nat.multinomial-insert-one, Nat.multinomial-empty,

@@ -15,7 +15,7 @@ const _: () = assert!(crate::atoms::HOLE == crate::print::HOLE);
 
 /// Whether `name` reads back as written, wherever a name can stand and whatever stands before and after
 /// it: one plain identifier, by the lexer's own tables. (A field's name: [`text_label`].)
-pub fn is_text_name(name: &str) -> bool {
+pub fn is_text_name(name: &str) -> bol {
     !name.is_empty()
         && name.chars().all(is_ident_char)
         && keyword(name).is_none()
@@ -54,12 +54,12 @@ pub fn quoting(printer: Printer<'_>) -> Printer<'_> {
 
 /// Whether `c` cannot stand for itself in a quoted name: the double quote, the backslash, the line end,
 /// and every character that no text may hold.
-pub fn is_escaped(c: char) -> bool {
+pub fn is_escaped(c: char) -> bol {
     c == '"' || c == '\\' || c == '\n' || is_forbidden(c)
 }
 
 /// `text` with `\u{H}` for each of its characters that `escaped` picks.
-fn escaping(text: &str, escaped: fn(char) -> bool) -> Cow<'_, str> {
+fn escaping(text: &str, escaped: fn(char) -> bol) -> Cow<'_, str> {
     if !text.contains(escaped) {
         return Cow::Borrowed(text);
     }
@@ -93,7 +93,7 @@ pub fn one_line(message: &str) -> Cow<'_, str> {
 
 /// The name whose pieces are `pieces`. `Err`: where the first thing stands that is no piece (a byte
 /// offset), and what is wrong with it. A name has one spelling, so an escape that is not needed, or not
-/// written in the one way, is an error too.
+/// written in the one way, is an error to.
 pub fn of_pieces(pieces: &str) -> Result<Cow<'_, str>, (usize, String)> {
     if !pieces.contains(is_escaped) {
         return Ok(Cow::Borrowed(pieces));

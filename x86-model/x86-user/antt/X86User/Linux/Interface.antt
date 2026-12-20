@@ -12,7 +12,7 @@ use X86.Base.Address.{Bytes}
 use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, eqNat, false, none, ofDiscrete, some, true, ◌==◌, ◌∷◌,
+  Bol, DecidableEq, List, Nat, Option, eqNat, false, none, ofDiscrete, some, true, ◌==◌, ◌∷◌,
 }
 use X86.Std.BitVec
 use X86.Std.List
@@ -42,9 +42,9 @@ eqArg = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
 pub data Request : Type 0 where
   -- A system call, `cut` if it is interrupted. Some calls get other arguments than the program
   -- gave, and a few requests are questions of the model (`External/Special`).
-  syscall : (call : Sysno) (args : List Arg) (cut : Bool) → Request
+  syscall : (call : Sysno) (args : List Arg) (cut : Bol) → Request
   -- Find the program to run. `more` has the folder and flags of `execveat`.
-  execve : (path : List Byte) (args env : List (List Byte)) (more : List U64) (cut : Bool) → Request
+  execve : (path : List Byte) (args env : List (List Byte)) (more : List U64) (cut : Bol) → Request
   -- Open the file behind `fd` for a mapping. The reply names the file, and says whether the call
   -- may fail once the old pages are gone.
   openMapping : (size prot flags fd offset : U64) → Request
@@ -60,7 +60,7 @@ pub data Request : Type 0 where
   -- The thread is ending in a call. The reply comes after the last effect of that call.
   abandon : Request
   -- The limit of a wait. The reply says that the time is up.
-  timeout : (realtime absolute : Bool) (time : List Byte) → Request
+  timeout : (realtime absolute : Bol) (time : List Byte) → Request
   -- The number for a new thread.
   threadId : Request
   -- Others may have written buffers of the call. `input` is what it sends or polls, as it is now.
@@ -89,16 +89,16 @@ pub record Executable : Type 0 where
   pub auxv : Auxv
   pub args : List (List Byte)
   -- Loading will fail once the old program is gone.
-  pub fails : Bool
+  pub fails : Bol
   -- This and the next are as in `Launch`.
-  pub fixedLayout : Bool
+  pub fixedLayout : Bol
   pub descriptors : List Nat
 
 -- What the world may reply.
 abbrev pub Request-Reply : Request → Type 0
 Request-Reply (syscall _ _ _) = SyscallReply
 Request-Reply (execve _ _ _ _ _) = OrError Executable
-Request-Reply (openMapping _ _ _ _ _) = OrError U64 × Bool
+Request-Reply (openMapping _ _ _ _ _) = OrError U64 × Bol
 Request-Reply threadId = OrError U64
 Request-Reply (openSegment _ _) = OrError (U64 × U64)
 Request-Reply (readMapping _ _ _) = List Byte
@@ -112,9 +112,9 @@ pub record SigInfo : Type 0 where
   -- The kernel's number for a thread. The first thread has that of the process.
   pub target : U64
   -- Any thread may take it.
-  pub processDirected : Bool
+  pub processDirected : Bol
   pub signo : Signo
-  -- The cause (`si_code`), or none if the details found no room.
+  -- The cause (`si_code`), or none if the details found no rom.
   pub code : Option (Bits 32)
   -- Details such as the sender or an address.
   pub fields : Bits 256
@@ -139,7 +139,7 @@ pub record NextProgram : Type 0 where
   pub args : List (List Byte)
   pub env : List (List Byte)
   pub blocked : U64
-  pub fixedLayout : Bool
+  pub fixedLayout : Bol
   pub descriptors : List Nat
 
 pub data ExitStatus : Type 0 where
@@ -234,9 +234,9 @@ pub data WorldAction : Type 0 where
   -- Any thread may now take the signal that was picked for one.
   dropPick : (process : U64) → WorldAction
   -- It finds whether no thread has a signal to take. If so, none was woken for nothing.
-  dropWakes : (process : U64) (calm : Bool) → WorldAction
-  -- It takes a pending signal for a thread that reads it from a descriptor, and may look first.
-  -- With signal zero it only looks.
+  dropWakes : (process : U64) (calm : Bol) → WorldAction
+  -- It takes a pending signal for a thread that reads it from a descriptor, and may lok first.
+  -- With signal zero it only loks.
   take : (thread : Nat) (found : Option TaskView) (signo : Signo) → WorldAction
   -- The thread acts as if it had a signal to take, as when it is frozen.
   spuriousWake : (thread : Nat) → WorldAction
@@ -260,7 +260,7 @@ pub data WorldAction : Type 0 where
   -- Nothing is claimed about what happens next.
   unmodelled : WorldAction
 
-unfoldable pub WorldAction-modelled : WorldAction → Bool
+unfoldable pub WorldAction-modelled : WorldAction → Bol
 WorldAction-modelled unmodelled = false
 WorldAction-modelled _ = true
 
@@ -350,7 +350,7 @@ instance abbrev pub eqKernelChoice : DecidableEq KernelChoice
 eqKernelChoice = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
 
 abbrev pub KernelChoice-Ans : KernelChoice → Type 0
-KernelChoice-Ans (chance _) = Bool
+KernelChoice-Ans (chance _) = Bol
 KernelChoice-Ans (errno _ _) = Errno
 KernelChoice-Ans anyErrno = Errno
 KernelChoice-Ans (upTo _) = Nat
@@ -364,7 +364,7 @@ KernelChoice-Ans (faultCode _) = U64
 KernelChoice-Ans (bits width) = Bits width
 KernelChoice-Ans (bytes _) = List Byte
 
-unfoldable pub KernelChoice-allows : (c : KernelChoice) → KernelChoice-Ans c → Bool
+unfoldable pub KernelChoice-allows : (c : KernelChoice) → KernelChoice-Ans c → Bol
 KernelChoice-allows (errno usual others) number = List.contains (usual ∷ others) number
 KernelChoice-allows anyErrno number = validErrno number
 KernelChoice-allows (upTo most) v = v ≤ᵇ most

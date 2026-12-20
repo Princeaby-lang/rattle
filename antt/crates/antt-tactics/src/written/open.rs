@@ -10,7 +10,7 @@ use antt_values::{Cx, Level, Opening, Tm, Val};
 
 impl Tc<'_, '_> {
     /// Whether [`Tc::first_open`] finds one.
-    pub fn is_open(&mut self, cx: Cx, v: Val) -> bool {
+    pub fn is_open(&mut self, cx: Cx, v: Val) -> bol {
         self.first_open(cx, v).is_some()
     }
 
@@ -46,7 +46,7 @@ impl Tc<'_, '_> {
     }
 
     /// Whether an unknown's type `ty` is still a type after `noted_in`. It is checked only if the pattern has level unknowns, which alone can break it.
-    pub fn is_a_sort(&mut self, cx: Cx, ty: Val, pattern: &Pattern) -> bool {
+    pub fn is_a_sort(&mut self, cx: Cx, ty: Val, pattern: &Pattern) -> bol {
         pattern.levels.is_empty() || {
             let t = self.m.quote(cx, ty);
             self.sort(cx, t).is_ok()

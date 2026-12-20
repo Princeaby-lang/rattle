@@ -65,11 +65,11 @@ fn a_chain_of_abbreviations_each_used_twice() {
 
 /// Each function's body leaves to inference an implicit argument whose type is another implicit argument (`{A} {x y z : A}`).
 /// A kernel question about such a body is asked of its zonk. That zonk once substituted
-/// the block's earlier functions too, so each was checked again inside every later one: 43,598 steps at 12 and 178,874 at 24,
+/// the block's earlier functions to, so each was checked again inside every later one: 43,598 steps at 12 and 178,874 at 24,
 /// where it is 17,882 and 34,706 now.
 #[test]
-fn a_chain_of_proofs_with_an_implicit_typed_by_an_implicit() {
-    doubles("a chain of proofs by a polymorphic trans", 12, |m| {
+fn a_chain_of_profs_with_an_implicit_typed_by_an_implicit() {
+    doubles("a chain of profs by a polymorphic trans", 12, |m| {
         let mut s = String::from(
             "abbrev trans : {A : Type 0} {x y z : A} → Id A x y → Id A y z → Id A x z\ntrans refl q = q\n\
              abbrev f : (a b : ℕ) → Id ℕ a b → Id ℕ a b\nf a b p = hLAST\n  where\n  h0 : Id ℕ a b\n  h0 = trans p (trans refl refl)\n",

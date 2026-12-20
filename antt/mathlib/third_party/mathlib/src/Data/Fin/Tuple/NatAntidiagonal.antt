@@ -61,7 +61,7 @@ mod Fin where
   pub from mathlib.Algebra.BigOperators.Fin.Fin use sum-cons
   pub from mathlib.Data.Fin.Tuple.Basic.Fin use cons, cons_induction, cons_inj, cons_right_Injective
   pub from mathlib.Order.Fin.Tuple.Fin use pi-Lex-lt-cons-cons
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
 pub mod Finset where
   pub from mathlib.Data.Finset.Defs.Finset use eq_of_veq
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum
@@ -123,7 +123,7 @@ mod Sigma where
   pub from mathlib.Core.Core.Sigma use mk
   pub from mathlib.Data.Sigma.Basic.Sigma use Subtype-ext
 
-mod Root where
+mod Rot where
   pub mod Nat where
     pub from mathlib.Algebra.Arithmetic.Nat use succ_inj, sub_self, succ-lt-succ
     pub from mathlib.Algebra.Arithmetic.NatLemmas use exists_eq-add_of_lt
@@ -154,7 +154,7 @@ pub mod List where
     antidiagonal_tuple-zero-succ n = refl
 
     pub mem-antidiagonal_tuple : {n k : ℕ} {x : Fin k → ℕ} → x ∈ antidiagonal_tuple k n ↔ ∑ x ≡ n
-    unfolding Fin.foldr Fin.foldr-loop Finset.sum Finset.univ antidiagonal_tuple foldr of_fn
+    unfolding Fin.foldr Fin.foldr-lop Finset.sum Finset.univ antidiagonal_tuple foldr of_fn
         Multiset.foldr Multiset.map Multiset.sum
     mem-antidiagonal_tuple {n} {x} = dec_iff (
         Fin.cons_induction (in_all λ m. enc_iff (z0 m))
@@ -207,7 +207,7 @@ pub mod List where
                   obtain (mem-map.0 hx₂) λ z hz.
                     let c = Fin.cons_inj.0 (hy.1 ∙ sym hz.1) in
                     Disjoint.unfold h (Fin.cons a.0 y) (mem-map_of_mem hy.0) (
-                      rw (ap₂ Fin.cons (sym (Root.Nat.succ_inj.0 c.0)) (sym c.1)) at
+                      rw (ap₂ Fin.cons (sym (Rot.Nat.succ_inj.0 c.0)) (sym c.1)) at
                         (mem-map_of_mem {f = Fin.cons {α = λ _. ℕ} b.0} hz.0)))
                 (pw k m)))
 
@@ -227,14 +227,14 @@ pub mod List where
     pub antidiagonal_tuple-one : (n : ℕ) → antidiagonal_tuple 1 n ≡ !⟨ n ⟩ ∷ []
     unfolding antidiagonal_tuple Nat-antidiagonal Matrix.vec_cons
     antidiagonal_tuple-one n =
-        rw (flat_map-map, range-succ, flat_map-append, hnil, flat_map-singleton, Root.Nat.sub_self)
+        rw (flat_map-map, range-succ, flat_map-append, hnil, flat_map-singleton, Rot.Nat.sub_self)
           refl
       where
         hnil :
             flat_map (λ a. map (Fin.cons {α = λ _. ℕ} a) (antidiagonal_tuple 0 (n - a))) (range n)
             ≡ []
         hnil = flat_map-eq-nil_iff.1 λ x hx.
-            obtain (Root.Nat.exists_eq-add_of_lt (mem-range.0 hx))
+            obtain (Rot.Nat.exists_eq-add_of_lt (mem-range.0 hx))
               λ m e. let k : x + m + 1 - x ≡ m + 1 = omega nat_arith in rw (e, k) refl
 
     pub antidiagonal_tuple-two :
@@ -262,8 +262,8 @@ pub mod List where
         lt zero = rw antidiagonal-zero (Pairwise.singleton _ _)
         lt (suc m) = rw antidiagonal-succ (
             pairwise_cons.1
-              (λ a' h. obtain (mem-map.0 h) λ c hc. rw (← hc.1) (Root.Nat.zero-lt-succ c.0),
-                Pairwise.map (Prod.map suc id) (λ a b. Root.Nat.succ-lt-succ) (lt m)))
+              (λ a' h. obtain (mem-map.0 h) λ c hc. rw (← hc.1) (Rot.Nat.zero-lt-succ c.0),
+                Pairwise.map (Prod.map suc id) (λ a b. Rot.Nat.succ-lt-succ) (lt m)))
 
         key : (a b : ℕ × ℕ)
             → a.0 < b.0

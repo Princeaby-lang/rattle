@@ -25,16 +25,16 @@ from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line, walk-lanes-units-Bits as Bits,
     walk-lanes-units-Side as Side, walk-state-Dest as Dest, walk-state-Walk as Walk
 from Rattle.walk_theory.specs.Facts use Meets, current
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width as W, bits, sign_place
 from RattleLemmas.Words use shift_left, shift_right, shift_right_signed, truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use div-one, mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some-injective
@@ -55,7 +55,7 @@ Gives Side.Lhs v x y = v ≡ x
 Gives Side.Rhs v x y = v ≡ y
 Gives Side.Neither v x y = Unit {0}
 
-gives_if : (b : Bool) (s t : Side) (v x y : ℕ)
+gives_if : (b : Bol) (s t : Side) (v x y : ℕ)
     → (Passes b → Gives s v x y)
     → ((Passes b → ⊥) → Gives t v x y)
     → Gives (cond b s t) v x y
@@ -67,7 +67,7 @@ both_is a b m n t =
     let parts = both (eqb a m) (eqb b n) t in
     (eq_of_Passes-eqb a m parts.0, eq_of_Passes-eqb b n parts.1)
   where
-    both : (p q : Bool) → Passes (p && q) → Passes p × Passes q
+    both : (p q : Bol) → Passes (p && q) → Passes p × Passes q
     both true true t = (tt, tt)
     both true false t = absurd t
     both false q t = absurd t
@@ -80,7 +80,7 @@ same_down : (u : W) (a : ℕ) → shift_right u a 0 ≡ a
 same_down u a = div-one a
 
 same_signed : (u : W) (a : ℕ) → a < 2 ^ bits u → shift_right_signed u a 0 ≡ a
-same_signed u a l = elim (Bool-cases (ltb a (2 ^ sign_place u))) [
+same_signed u a l = elim (Bol-cases (ltb a (2 ^ sign_place u))) [
   | inl t ↦ rw t (div-one a)
   | inr f ↦ rw f let d : (2 ^ bits u - suc a) / 1 ≡ 2 ^ bits u - suc a = div-one _ in omega d
 ]
@@ -174,7 +174,7 @@ mod _ (φ : Floats) (w : Width) (x y : ℕ) (h : x < 2 ^ 64) (k : y < 2 ^ 64) wh
   right_side (LaneOp.Float o) a b p q = tt
   right_side (LaneOp.FloatTest c) a b p q = tt
   right_side (LaneOp.Slide n) a b p q = tt
-  right_side (LaneOp.FloatChoose g) a b p q = tt
+  right_side (LaneOp.FloatChose g) a b p q = tt
   right_side (LaneOp.Lowest o) a b p q = tt
   right_side (LaneOp.Vector VectorOp.AndNot) Bits.Zeros Bits.Zeros p q =
       rw p (not_zero_left φ w y k)
@@ -235,8 +235,8 @@ mod _ (φ : Floats) (w : Width) (x y : ℕ) (h : x < 2 ^ 64) (k : y < 2 ^ 64) wh
   right_side (LaneOp.Vector VectorOp.SpreadHigh) a b p q = tt
   right_side (LaneOp.Pick low high) a b p q = pick_gives low high
   right_side (LaneOp.ShiftAnd left n) a b p q = tt
-  right_side (LaneOp.Choose c) a b p q = tt
-  right_side (LaneOp.Lookup high) a b p q = tt
+  right_side (LaneOp.Chose c) a b p q = tt
+  right_side (LaneOp.Lokup high) a b p q = tt
 
 abbrev side_answer : Operand → Option Operand → Operand
 side_answer d Option.none = d

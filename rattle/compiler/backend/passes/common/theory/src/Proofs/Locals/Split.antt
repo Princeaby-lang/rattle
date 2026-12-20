@@ -10,7 +10,7 @@ from RattleDenotation.Denotation use run_function
 from RattleDenotation.Expressions use Locals, evaluate, holds_of, read, update
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds
 from RattleLanguage.Syntax use
     Body, Function, Local, Operand, Rvalue, Statement, Ty, assign, constant, construct, copy,
     extract, int, operand, skip, u32, unit, unreachable, variant_of, ◌⨾◌
@@ -18,37 +18,37 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
     Value, Values, aggregate, from_values, has_nan, int, to_bits, to_values, unit
 from RattleMirOptimizer.Operands use arm_for, with_body
-from RattleMirOptimizer.Proofs.Locals.Aggregates use each_backward, each_forward, each_of_traverse
-from RattleMirOptimizer.Proofs.Locals.Alike use
+from RattleMirOptimizer.Profs.Locals.Aggregates use each_backward, each_forward, each_of_traverse
+from RattleMirOptimizer.Profs.Locals.Alike use
     ReadAlike, by_cond, by_definition, by_return, by_storage, by_store, by_switch
-from RattleMirOptimizer.Proofs.Locals.Numbers use tag_constant
-from RattleMirOptimizer.Proofs.Locals.Operands use place_at_most, same_align
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost, at_most_equal, at_most_none, at_most_refl
-from RattleMirOptimizer.Proofs.Locals.Parts use
+from RattleMirOptimizer.Profs.Locals.Numbers use tag_constant
+from RattleMirOptimizer.Profs.Locals.Operands use place_at_most, same_align
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost, at_most_equal, at_most_none, at_most_refl
+from RattleMirOptimizer.Profs.Locals.Parts use
     ChangesOnly, Every, Fills, HasSlot, Runs, Suits, by_suiting, field_local, fills_all, fills_both,
     fills_fields, fills_tag, gathers, operand_gives, own_field, reads_variant, runs_assign,
     runs_both, runs_skip, runs_switch, runs_variant, scatter_fills, slot_cases, typed_as, value_in
-from RattleMirOptimizer.Proofs.Locals.ReadsFirst use reads_first_faults
-from RattleMirOptimizer.Proofs.Locals.Simplify use from_values-to_values, update_other, update_same
-from RattleMirOptimizer.Proofs.Locals.Simulation use
+from RattleMirOptimizer.Profs.Locals.ReadsFirst use reads_first_faults
+from RattleMirOptimizer.Profs.Locals.Simplify use from_values-to_values, update_other, update_same
+from RattleMirOptimizer.Profs.Locals.Simulation use
     Fits, Gives, GivesAtMost, Reads, Relation, Sides, Simulates, by_abort, by_append, by_block,
-    by_exit, by_exits, by_fault, by_label, by_loop, by_new_assign, by_new_switch, by_old_assign,
+    by_exit, by_exits, by_fault, by_label, by_lop, by_new_assign, by_new_switch, by_old_assign,
     by_same_body, by_skip, by_state, by_weakening
-from RattleMirOptimizer.Proofs.Locals.WithBody use
+from RattleMirOptimizer.Profs.Locals.WithBody use
     AreArguments, AreTyped, StartsWith, still_fits, typed_update, with_body_refines,
     with_body_starts
-from RattleMirOptimizer.Proofs.Refinement.Relation use Refines, Same, Setting
+from RattleMirOptimizer.Profs.Refinement.Relation use Refines, Same, Setting
 from RattleMirOptimizer.Split use
     Gathered, IsSplit, IsWellFormed, Part, ReadsFirst, Scatters, Sets, Slot, Split, SplitLeaf,
     Splitting, Starts, Whole, Wholes, by_construct, by_copy, by_field, by_tag, copy_each,
     field_slot, gathered, into_part, into_whole, local_in, no_label, no_parameters, none_gathered,
     not_split, one_more, same_abort, same_exit, same_unreachable, set_tag, sets_part, sets_whole,
-    split_block, split_both, split_cond, split_leaf, split_loop, split_parameter, split_skip,
+    split_block, split_both, split_cond, split_leaf, split_lop, split_parameter, split_skip,
     split_storage, split_switch, splitting, tag_slot, variant_in, whole_constant, whole_parameter,
     whole_return, whole_store
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -285,7 +285,7 @@ mod _ (setting : Setting) (s : Splitting) (well_formed : IsWellFormed s) where
       where
         by_cases : (y : Local) (other : Part) (own : Value)
             → s.parts y ≡ some other
-            → (is_x : Bool) → eqb y x ≡ is_x
+            → (is_x : Bol) → eqb y x ≡ is_x
             → cond is_x (some value) (m y) ≡ some own
             → (slot : Slot) → HasSlot other own fills.after slot
         by_cases y other own has_other true same has_own slot =
@@ -629,7 +629,7 @@ mod _ (setting : Setting) (s : Splitting) (well_formed : IsWellFormed s) where
     split_simulates (split_block inner) = by_block (
         by_exits {inner = λ _. Mirrored s} (elim [ zero ↦ λ _ _ h. h | suc _ ↦ λ _ _ h. h ])
           (split_simulates inner))
-    split_simulates (split_loop inner) = by_loop (
+    split_simulates (split_lop inner) = by_lop (
         by_exits {inner = λ _. Mirrored s} (elim [ zero ↦ λ _ _ h. h | suc _ ↦ λ _ _ h. h ])
           (split_simulates inner))
     split_simulates (split_storage x ty is_whole inner) =

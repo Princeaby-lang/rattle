@@ -14,11 +14,11 @@ from RattleContracts.Crate {𝓁} use Crate, Exports, no_exports, specs_of
 from RattleContracts.Forms.RunsMain {0, 𝓁} use GivesEnding, RunsMain, starting
 from RattleContracts.Link {𝓁} use Loads
 from RattleContracts.Main {𝓁} use
-    AreSound, Executable, ExecutableProof, InExecutable, IsAdequate, SuitsMain, Verified,
+    AreSound, Executable, ExecutableProf, InExecutable, IsAdequate, SuitsMain, Verified,
     guarantee_for, interface_for, main_call, marked_correct, no_protocol, one_above, program_for,
     runtime, verified_correct, with_started, without_started
 from RattleContracts.Program {𝓁} use has_no_clash, statics_in
-from RattleContracts.Proofs.Loading {𝓁} use statics_load
+from RattleContracts.Profs.Loading {𝓁} use statics_load
 from RattleContracts.Theorem {𝓁} use AllLinkable
 from RattleContractsTests.Support.Files use GoesByFile, hangs_at, idles_at, input_ends, sets_back_at
 from RattleContractsTests.Support.Impls {𝓁} use
@@ -53,17 +53,17 @@ from RattleSpecs.Accounts use main_thread
 from RattleSpecs.Ambient {𝓁} use Globals, ambient_type
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use forget, itself, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepAssertion {𝓁} use forget, itself, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
 from RattleSpecs.Thread {𝓁} use ambient_id
 from RattleTriples.Fold use Fold, MayCall
 from RattleTriples.Memory {𝓁} use Protocol
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Marking {𝓁} use FollowsEach
-from native.Bool use leb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {e : Executable} (inside : InExecuta
 
   pub call_as_on_linux : (name : String)
       → let idle = idles_at e.outside in
-        ◌≡◌ {A = Option SystemCall × (SystemRequest → Bool) × (Exchange → Bool)}
+        ◌≡◌ {A = Option SystemCall × (SystemRequest → Bol) × (Exchange → Bol)}
           (e.platform.system_calls name, e.outside.may_hang, e.outside.sets_back)
           (linux name, hangs_at idle, sets_back_at (input_ends e.outside))
         → AsOnLinux ⦃M = S.machine⦄ name
@@ -161,9 +161,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 × List Value
                 × Lifetime
                 × Fold
-                × (SystemRequest → Bool)
-                × Bool
-                × Bool
+                × (SystemRequest → Bol)
+                × Bol
+                × Bol
                 × (Value → Type 𝓁)}
               ((c.parameters, c.result), c.arguments (g home), [], e.fold, no_protocol.covers,
                 false, false, λ v. e.Returns v [])
@@ -193,8 +193,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (without_started e.started _
             ⨾ post home v typed
             ⨾ for_each λ ok.
-              choosing _ ([], transport⁻¹ (λ i. (shape home i).7 v) (record { lower = ok }))
-                (choosing
+              chosing _ ([], transport⁻¹ (λ i. (shape home i).7 v) (record { lower = ok }))
+                (chosing
                     (λ (_ : (no_protocol.covers ≡ e.protocol.covers)
                         × ◌≡◌ {A = List Exchange} [] []).
                       emp)
@@ -211,9 +211,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 × List Value
                 × Lifetime
                 × Fold
-                × (SystemRequest → Bool)
-                × Bool
-                × Bool
+                × (SystemRequest → Bol)
+                × Bol
+                × Bol
                 × (Value → Type 𝓁)}
               ((c.parameters, c.result), c.arguments (g home), [], e.fold, no_protocol.covers,
                 false, false, λ v. e.Returns v [])
@@ -240,15 +240,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       give (ap (λ m. as_status (number_of m)) (sym it.3) ∙ it.2)
 
   -- For a program with no statics, thread locals or foreign code. The equation is `refl`.
-  pub plain_proof : {e : Executable}
+  pub plain_prof : {e : Executable}
       → InExecutable e
       → ◌≡◌ {A = Globals × List RattleLanguage.Syntax.Static × Exports}
           (e.globals, statics_in e.crates, e.platform.assumed)
           (only_statics [], [], no_exports)
       → AllLinkable e.crates
       → RunsMain e
-      → ExecutableProof e
-  plain_proof {e} inside shape each main = record {
+      → ExecutableProf e
+  plain_prof {e} inside shape each main = record {
     each_crate = each;
     foreign = λ f s h.
         absurd
@@ -264,13 +264,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 -- No two crates share an id, and it has no statics or protocol. `refl` proves it.
 abbrev pub IsPlain : Executable → Type (𝓁 + 1)
 IsPlain e =
-    ◌≡◌ {A = Bool × List RattleLanguage.Syntax.Static × Protocol}
+    ◌≡◌ {A = Bol × List RattleLanguage.Syntax.Static × Protocol}
       (has_no_clash e.platform (runtime e.globals ∷ e.crates), statics_in e.crates, no_protocol)
       (true, [], e.protocol)
 
 pub record Test (e : Executable) : Type (𝓁 + 3) where
   pub checks : IsPlain e
-  pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable e → ExecutableProof e
+  pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable e → ExecutableProf e
 
 pub is_verified : (e : Executable) → Test e → Verified e
 is_verified e test = record {
@@ -279,7 +279,7 @@ is_verified e test = record {
   may_be_silent =
       subst (λ (P : Protocol). P.Allowed []) {x = no_protocol} {y = e.protocol}
         (λ i. (test.checks i).2) tt;
-  proof = test.proof;
+  prof = test.prof;
 }
 
 pub passes : (e : Executable) {sound : AreSound e e.rules} → Test e → IsAdequate e
@@ -292,9 +292,9 @@ pub passes_with_marks : (e : Executable) (rules : Rules)
     → ((R : Resources) (S : Setting ⦃R = R⦄)
         → InExecutable e ⦃R = R⦄ ⦃S = S⦄
         → mark_by (rule_for rules) ≡ S.mark
-        → ExecutableProof e ⦃R = R⦄ ⦃S = S⦄)
+        → ExecutableProf e ⦃R = R⦄ ⦃S = S⦄)
     → IsAdequate e
-passes_with_marks e rules listed checks marked proof =
+passes_with_marks e rules listed checks marked prof =
     marked_correct e {rules = rules} listed (record {
       marked = marked;
       no_clash = λ i. (checks i).0;
@@ -302,7 +302,7 @@ passes_with_marks e rules listed checks marked proof =
       may_be_silent =
           subst (λ (P : Protocol). P.Allowed []) {x = no_protocol} {y = e.protocol}
             (λ i. (checks i).2) tt;
-      proof = λ ⦃R⦄ ⦃S⦄. proof R S;
+      prof = λ ⦃R⦄ ⦃S⦄. prof R S;
     })
 
 pub passes_marked : (e : Executable) (impls : List Earned)
@@ -312,15 +312,15 @@ pub passes_marked : (e : Executable) (impls : List Earned)
     → ((R : Resources) (S : Setting ⦃R = R⦄)
         → InExecutable e ⦃R = R⦄ ⦃S = S⦄
         → FollowsEach S.mark (rules_with impls)
-        → ExecutableProof e ⦃R = R⦄ ⦃S = S⦄)
+        → ExecutableProf e ⦃R = R⦄ ⦃S = S⦄)
     → IsAdequate e
-passes_marked e impls listed checks has proof =
+passes_marked e impls listed checks has prof =
     passes_with_marks e (rules_with impls) listed checks (are_marked e impls has)
-      λ R S inside marks. proof R S inside (are_followed e impls has marks)
+      λ R S inside marks. prof R S inside (are_followed e impls has marks)
 
--- ---- A run. Every claim allows running out of room, so a test also shows that its program can finish.
+-- ---- A run. Every claim allows running out of rom, so a test also shows that its program can finish.
 
-abbrev pub runs_to_the_end : Executable → Bool
+abbrev pub runs_to_the_end : Executable → Bol
 runs_to_the_end e = can_finish (program_for e) (main_call e)
 
 -- On each target, some run returns or exits. `refl` proves it.

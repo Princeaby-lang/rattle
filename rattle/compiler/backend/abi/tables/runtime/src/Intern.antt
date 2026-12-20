@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, ℕ, ◌^◌
 from RattleTableRuntime.Language use
     Expression, Procedure, Statement, adopt, announce, cache_size, cache_start, entry, fetch,
-    finish, if_else, intern, key_word, masked, maximum, measure_key, mixed, no_room, operation,
+    finish, if_else, intern, key_word, masked, maximum, measure_key, mixed, no_rom, operation,
     past, pause, place_block, return, scratch, search, settle, skip, target, touch_ahead,
     words_above, words_below, ◌⨾◌
 from RattleTableRuntime.Notation use
@@ -15,18 +15,18 @@ from RattleTableRuntime.Notation use
 from RattleTableRuntime.Operands use address_in, constant_table, repeat, return_call, unit
 from RattleTableRuntime.Scratch use draft, drafted, first_run, key_words, second_run
 from RattleTables.Format use
-    argument_count_unit, bytes_per_root, code_slot, code_unit, const_head, depth_unit,
+    argument_count_unit, bytes_per_rot, code_slot, code_unit, const_head, depth_unit,
     first_address, first_argument, first_link, impl_kind, kind_unit, layout_slots, marked,
     max_nesting, maybe_uninit_head, method_count_unit, part_count_unit, plain_kind, scope_kind,
     simd_head, type_kind, vtable_flag, word_count_unit
 from std.List use List, [], ◌∷◌
 
-abbrev pub root_count : Expression
-root_count = cache_size / # bytes_per_root + # 1
+abbrev pub rot_count : Expression
+rot_count = cache_size / # bytes_per_rot + # 1
 
--- The counter and the roots.
+-- The counter and the rots.
 abbrev pub index_size : Expression
-index_size = # 64 + # 8 * root_count
+index_size = # 64 + # 8 * rot_count
 
 -- Sets the key to one run of arguments.
 abbrev pub set_key : (frame at count : Expression) → Statement
@@ -79,8 +79,8 @@ announce_procedure = procedure 3 2 λ link head used below above.
     ⨾ call above words_above [ head ]
     ⨾ above := used + below + # first_argument + above
     ⨾ link := (link - cache_start) / # 8
-    ⨾ when (cache_size < index_size + above * # 8) no_room
-    ⨾ when (# (2 ^ 32) ≤ operation maximum above link) no_room
+    ⨾ when (cache_size < index_size + above * # 8) no_rom
+    ⨾ when (# (2 ^ 32) ≤ operation maximum above link) no_rom
     ⨾ compare_exchange above (word cache_start (# 0)) used (link * # (2 ^ 32) + used)
     ⨾ return (# 0)
 
@@ -147,7 +147,7 @@ measure_key_procedure = procedure 2 4 λ head count hash depth i value.
         ⨾ when (head != # const_head) (
             when (value != # 1)
               (depth := operation maximum depth (word value (# 0) / # depth_unit + # 1))))
-    ⨾ when (# max_nesting < depth) no_room
+    ⨾ when (# max_nesting < depth) no_rom
     ⨾ when (# vtable_flag ≤ head) (depth := # 0)
     ⨾ return (depth * # (2 ^ 32) + hash / # (2 ^ 32))
 
@@ -163,10 +163,10 @@ adopt_procedure = procedure 2 3 λ table count i value seen.
           ⨾ when (word table (i + # first_argument) != value) (return (# 0))))
     ⨾ return (# 1)
 
--- The hash, as a fraction, picks a root. Then each of its bits picks one of two links.
+-- The hash, as a fraction, picks a rot. Then each of its bits picks one of two links.
 abbrev pub search_procedure : Procedure
 search_procedure = procedure 3 4 λ head count hash link turn table found.
-    link := cache_start + # 64 + # 8 * (hash * root_count / # (2 ^ 32))
+    link := cache_start + # 64 + # 8 * (hash * rot_count / # (2 ^ 32))
     ⨾ repeat turn (
         call table settle [ link, head ]
         ⨾ when (word table (# 0) == head)
@@ -180,7 +180,7 @@ intern_procedure = procedure 3 2 λ head count code n table.
     call n measure_key [ head, count ]
     ⨾ call table search
         [ n / # (2 ^ 32) * # depth_unit + head, count, operation masked n (# 0xFFFF_FFFF) ]
-    -- The proof names the table at one of these steps.
+    -- The prof names the table at one of these steps.
     ⨾ if_else (code == # 0) (read n (word table (# 0))) (
         read n (slot table (# code_slot))
         ⨾ when (n == # 0) (compare_exchange n (slot table (# code_slot)) (# 0) code))
@@ -193,11 +193,11 @@ apply_procedure = procedure 2 4 λ recipe code count given kind value.
     count := unit recipe argument_count_unit
     ⨾ given := run_count first_run + run_count second_run
     ⨾ kind := unit recipe kind_unit
-    ⨾ when (given != count) (when (count < given) no_room ⨾ when (kind != # impl_kind) no_room)
+    ⨾ when (given != count) (when (count < given) no_rom ⨾ when (kind != # impl_kind) no_rom)
     ⨾ when (kind == # type_kind) (when (count == # 0) (return (constant_table recipe)))
     ⨾ when (# scope_kind ≤ kind) (return_call value intern [ recipe, count, # 0 ])
     ⨾ value := target recipe (# code_unit)
-    ⨾ when (value == past recipe (# code_unit)) no_room
+    ⨾ when (value == past recipe (# code_unit)) no_rom
     ⨾ when (kind == # plain_kind) (return (value + # 8))
     ⨾ when (code == # 0) (code := value)
     ⨾ return_call value intern [ recipe, count, code ]

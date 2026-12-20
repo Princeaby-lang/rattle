@@ -6,7 +6,7 @@
 # With names: what these need and the library lacks. With none: drafts that compare the library with Lean, and their count in WORK/held.txt.
 set -euo pipefail
 top=$1; cd "$2"; [ -e .mathlib-antt ] || { echo "run.sh calls this, with its WORK" >&2; exit 2; }
-shift 2; here=$top/tools/port; tr=target-port/release/tr
+shift 2; here=$top/tols/port; tr=target-port/release/tr
 for v in ${!TR_@}; do [ $v = TR_THREADS ] || unset $v; done
 cargo build --release --offline --quiet --manifest-path "$here/Cargo.toml" --target-dir target-port
 echo "== tables"
@@ -21,12 +21,12 @@ if [ $# -eq 0 ]; then
   python3 "$here/link.py" held "$top" out > held.txt
 else
   echo "== dump"
-  lean/dump lean.dump -i Mathlib -i Batteries -i Final -f tables/roots.txt $(printf -- '-r %s ' "$@")
+  lean/dump lean.dump -i Mathlib -i Batteries -i Final -f tables/rots.txt $(printf -- '-r %s ' "$@")
   echo "== translate"
-  roots=$(IFS=,; echo "$*")
+  rots=$(IFS=,; echo "$*")
   # first which of the new definitions can unfold everywhere, then their casts
-  TR_OWN_OUT=own.open TR_SEAL=$casts run lean.dump -r "$roots"
+  TR_OWN_OUT=own.open TR_SEAL=$casts run lean.dump -r "$rots"
   bash "$here/seal.sh" $tr lean.dump tables/base seal $casts:own.open > seal.log 2>&1 || { echo "finding the casts failed; see $PWD/seal.log" >&2; exit 1; }
-  TR_SEAL=$(cat seal/list) run lean.dump -r "$roots"
+  TR_SEAL=$(cat seal/list) run lean.dump -r "$rots"
 fi
 python3 "$here/link.py" drafts "$top" out

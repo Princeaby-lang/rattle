@@ -30,7 +30,7 @@ pub(crate) struct Part<'a> {
     opens: usize,
 }
 
-/// A meet, with a proof that it ends with each of its parts. A part by itself needs none.
+/// A meet, with a prof that it ends with each of its parts. A part by itself needs none.
 #[derive(Drop)]
 struct Within<'a> {
     term: Expr<'a>,
@@ -73,38 +73,38 @@ impl<'a> Builder<'a> {
         parts
     }
 
-    pub(crate) fn are_static(&self, parts: &[Part<'a>]) -> bool {
+    pub(crate) fn are_static(&self, parts: &[Part<'a>]) -> bol {
         let x = self.exprs;
         parts.iter().all(|it| it.term == x.list(&[]))
     }
 
-    /// Gives the meet, and a proof about it from one about each part. The rule takes two lifetimes,
-    /// these other arguments and the two proofs.
+    /// Gives the meet, and a prof about it from one about each part. The rule takes two lifetimes,
+    /// these other arguments and the two profs.
     pub(crate) fn by_parts(
         &self,
         parts: &[Part<'a>],
-        mut proofs: Vec<Expr<'a>>,
+        mut profs: Vec<Expr<'a>>,
         rule: &'static str,
         others: &[Expr<'a>],
     ) -> (Expr<'a>, Expr<'a>) {
         let (x, mut later) = (self.exprs, Vec::new());
         for part in parts.iter().rev() {
-            let (mut term, mut proof) = (part.term, proofs.pop().unwrap_or(x.unit()));
+            let (mut term, mut prof) = (part.term, profs.pop().unwrap_or(x.unit()));
             for _ in 0..part.opens {
                 if let Some((next, of_next)) = later.pop() {
-                    proof = x.apply(
+                    prof = x.apply(
                         x.apply(x.call(rule, &[term, next]), others),
-                        &[proof, of_next],
+                        &[prof, of_next],
                     );
                     term = x.call("meet_of", &[term, next]);
                 }
             }
-            later.push((term, proof));
+            later.push((term, prof));
         }
         later.pop().unwrap_or((x.list(&[]), x.unit()))
     }
 
-    /// For each part, that the meet ends no later. The only part of one has no such proof.
+    /// For each part, that the meet ends no later. The only part of one has no such prof.
     pub(crate) fn within_each(&self, parts: &[Part<'a>]) -> Vec<Option<Expr<'a>>> {
         let mut later = Vec::new();
         for part in parts.iter().rev() {
@@ -411,8 +411,8 @@ impl<'a> Builder<'a> {
 
         let mut above = self.lifetimes_around(shorter);
         let known = above.len();
-        if let Some(proof) = self.bound_from(&above, longer)? {
-            return Ok(Some(proof));
+        if let Some(prof) = self.bound_from(&above, longer)? {
+            return Ok(Some(prof));
         }
         self.add_by_joints(&mut above)?;
         self.bound_from(above.get(known..).unwrap_or(&[]), longer)
@@ -424,16 +424,16 @@ impl<'a> Builder<'a> {
         longer: Expr<'a>,
     ) -> Result<Option<Expr<'a>>, Unsupported> {
         let x = self.exprs;
-        for (term, proof) in above {
+        for (term, prof) in above {
             if *term == longer {
-                return Ok(Some(proof.unwrap_or(x.call("within_itself", &[longer]))));
+                return Ok(Some(prof.unwrap_or(x.call("within_itself", &[longer]))));
             }
         }
-        for (term, proof) in above {
+        for (term, prof) in above {
             if self.ends_no_later(*term, longer)? {
                 let (first, second) = (self.placed(*term), self.placed(longer));
                 let tested = self.witness_bound(first, second);
-                return Ok(Some(match proof {
+                return Ok(Some(match prof {
                     Some(within) => x.call("within_in_turn", &[*within, tested]),
                     None => tested,
                 }));
@@ -442,16 +442,16 @@ impl<'a> Builder<'a> {
         Ok(None)
     }
 
-    /// A meet's parts, and those of what they are supposed to end within. Each has a proof that the meet ends no later.
+    /// A meet's parts, and those of what they are supposed to end within. Each has a prof that the meet ends no later.
     fn lifetimes_around(&self, meet: Expr<'a>) -> Vec<(Expr<'a>, Option<Expr<'a>>)> {
         let mut all = self.parts_around(meet, None);
         for it in self.calling.described.supposed.iter().rev() {
             if let Some(&(_, first)) = all.iter().find(|part| part.0 == it.shorter) {
-                let proof = match first {
-                    Some(within) => self.in_turn(within, Some(it.proof)),
-                    None => it.proof,
+                let prof = match first {
+                    Some(within) => self.in_turn(within, Some(it.prof)),
+                    None => it.prof,
                 };
-                all.append(&mut self.parts_around(it.longer, Some(proof)));
+                all.append(&mut self.parts_around(it.longer, Some(prof)));
             }
         }
         all
@@ -477,7 +477,7 @@ impl<'a> Builder<'a> {
         all
     }
 
-    fn ends_no_later(&self, shorter: Expr<'a>, longer: Expr<'a>) -> Result<bool, Unsupported> {
+    fn ends_no_later(&self, shorter: Expr<'a>, longer: Expr<'a>) -> Result<bol, Unsupported> {
         let (Some(first), Some(second)) = (
             self.region_of_part(shorter),
             self.region_of_part(longer),
@@ -498,10 +498,10 @@ impl<'a> Builder<'a> {
         shorter: Expr<'a>,
         longer: Expr<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
-        let (parts, mut proofs) = (self.parts_in(longer), Vec::new());
+        let (parts, mut profs) = (self.parts_in(longer), Vec::new());
         for part in &parts {
-            proofs.push(match self.known_bound(shorter, part.term)? {
-                Some(proof) => proof,
+            profs.push(match self.known_bound(shorter, part.term)? {
+                Some(prof) => prof,
                 None if self.is_of_the_call(shorter) && self.is_of_the_call(part.term) => {
                     self.doubt = self.doubt.or(Some(UNKNOWN_BOUND));
                     self.witness_bound(shorter, part.term)
@@ -516,10 +516,10 @@ impl<'a> Builder<'a> {
                 None => return self.unsupported(UNKNOWN_BOUND),
             });
         }
-        Ok(self.by_parts(&parts, proofs, "within_both", &[]).1)
+        Ok(self.by_parts(&parts, profs, "within_both", &[]).1)
     }
 
-    fn is_of_the_call(&self, lifetime: Expr<'a>) -> bool {
+    fn is_of_the_call(&self, lifetime: Expr<'a>) -> bol {
         self.exprs.split(lifetime, "meet_of").is_none() && self.as_own_lifetime(lifetime).is_none()
     }
 
@@ -546,9 +546,9 @@ impl<'a> Builder<'a> {
         parts: Vec<Part<'a>>,
         span: Span<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for part in &parts {
-            proofs.push(match (span, &self.own_constraint(&lasting(*part))) {
+            profs.push(match (span, &self.own_constraint(&lasting(*part))) {
                 (Span::TheCall, Some((position, constraint))) => self.show_own(
                     *position, constraint, span,
                 )?,
@@ -556,7 +556,7 @@ impl<'a> Builder<'a> {
             });
         }
         Ok(
-            self.by_parts(&parts, proofs, "both_last", &[self.exprs.refl()])
+            self.by_parts(&parts, profs, "both_last", &[self.exprs.refl()])
                 .1,
         )
     }

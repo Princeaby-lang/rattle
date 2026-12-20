@@ -28,16 +28,16 @@ from Rattle.flat_ir.specs.Program use
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use IsAvailable
 from Rattle.flat_rules.specs.Lemmas.Available use through
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLists.Elements use at_end
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length, length-append
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub makes_after : {first second third : Builder} {is_float : Bool} {result : ℕ}
+pub makes_after : {first second third : Builder} {is_float : Bol} {result : ℕ}
     → Refines first second
     → Makes second third is_float result
     → Makes first third is_float result
@@ -57,7 +57,7 @@ has_value b value (inside, kind, _) whole _ begins = (inside,
 -- ## What is there
 
 mod _ (b : Builder) (fine : AreFine b) where
-  pub any_side : (is_float : Bool) → IsSide b is_float 0
+  pub any_side : (is_float : Bol) → IsSide b is_float 0
   any_side _ = record {
     is_there = (index_in_bounds b.ops 0 _ fine.starts,
         inr (inl (rw (op_found (program_of b) 0 _ fine.starts))), any_is_live b);
@@ -94,14 +94,14 @@ mod _ (b : Builder) (fine : AreFine b) where
           λ whole ends. each _ whole ends (fine.may_read whole ends value).1,
           λ whole ends. each _ whole ends (fine.may_read whole ends value).2)
 
-    pub first_operand : (is_float : Bool)
+    pub first_operand : (is_float : Bol)
         → is_on b is_float (op_at (program_of b) value).a ≡ true
         → IsSide b is_float (op_at (program_of b) value).a
     first_operand _ side =
         let (earlier, kind) = is_fine.1.come_first.0 in
         record { is_there = (omega only (earlier, there.0), kind, are_live.0); side = side }
 
-    pub second_operand : (is_float : Bool)
+    pub second_operand : (is_float : Bol)
         → is_on b is_float (op_at (program_of b) value).b ≡ true
         → IsSide b is_float (op_at (program_of b) value).b
     second_operand _ side =
@@ -117,8 +117,8 @@ word_is_plain : (kind : Kind)
 word_is_plain Kind.Get other _ = absurd (other refl)
 word_is_plain Kind.Set _ never = absurd (grind_qf only never)
 word_is_plain Kind.Label _ never = absurd (grind_qf only never)
-word_is_plain Kind.Loop _ never = absurd (grind_qf only never)
-word_is_plain Kind.EndLoop _ never = absurd (grind_qf only never)
+word_is_plain Kind.Lop _ never = absurd (grind_qf only never)
+word_is_plain Kind.EndLop _ never = absurd (grind_qf only never)
 word_is_plain Kind.Jump _ never = absurd (grind_qf only never)
 word_is_plain Kind.Branch _ never = absurd (grind_qf only never)
 word_is_plain _ _ _ = refl
@@ -141,7 +141,7 @@ mod _ {old new : Builder} {op : Op} {result : ℕ} (pushed : Pushed old new op r
         (same_sides_known (follows_grows follows) (rw pushed.keeps (refl, refl)) fine.sides)
         (opens_in_passing old new op pushed.pushes (of_plain op plain) (rw pushed.keeps refl) false)
 
-  pub makes_by : (is_float : Bool)
+  pub makes_by : (is_float : Bol)
       → ¬ (op.kind ≡ Kind.Get)
       → (gives_value op.kind ≡ true) ⊎ (op.kind ≡ Kind.Constant) ⊎ (op.kind ≡ Kind.Frame)
       → eqb op.class 16 ≡ is_float
@@ -154,7 +154,7 @@ mod _ {old new : Builder} {op : Op} {result : ℕ} (pushed : Pushed old new op r
       }))
 
 -- These read words and give a word, if anything.
-abbrev pub is_on_words : Kind → Bool
+abbrev pub is_on_words : Kind → Bol
 is_on_words Kind.Nothing = true
 is_on_words Kind.Constant = true
 is_on_words Kind.Symbol = true
@@ -172,12 +172,12 @@ is_on_words Kind.Call = true
 is_on_words Kind.Return = true
 is_on_words Kind.Unreachable = true
 is_on_words Kind.Label = true
-is_on_words Kind.Loop = true
-is_on_words Kind.EndLoop = true
+is_on_words Kind.Lop = true
+is_on_words Kind.EndLop = true
 is_on_words Kind.Jump = true
 is_on_words _ = false
 
-abbrev pub is_plain : Kind → Bool
+abbrev pub is_plain : Kind → Bol
 is_plain Kind.Frame = false
 is_plain Kind.Get = false
 is_plain Kind.Set = false
@@ -248,8 +248,8 @@ words_may_follow b op fine (first, second) (valid, class) on_words =
     by_kind Kind.Return is_it _ = rw is_it (refl, refl, refl, refl)
     by_kind Kind.Unreachable is_it _ = rw is_it (refl, refl, refl, refl)
     by_kind Kind.Label is_it _ = rw is_it (refl, refl, refl, refl)
-    by_kind Kind.Loop is_it _ = rw is_it (refl, refl, refl, refl)
-    by_kind Kind.EndLoop is_it _ = rw is_it (refl, refl, refl, refl)
+    by_kind Kind.Lop is_it _ = rw is_it (refl, refl, refl, refl)
+    by_kind Kind.EndLop is_it _ = rw is_it (refl, refl, refl, refl)
     by_kind Kind.Jump is_it _ = rw is_it (refl, refl, refl, refl)
     by_kind _ _ never = absurd (cc only never)
 
@@ -266,7 +266,7 @@ mod _ {old new : Builder} {op : Op} {result : ℕ} (pushed : Pushed old new op r
         (λ get. cc only (rw get at on_words)) gives (grind_qf only fields.1)
 
   -- One operand, and a kind whose class or sides have their own tests.
-  pub makes_from : (is_float : Bool)
+  pub makes_from : (is_float : Bol)
       → IsThere old op.a × (op.b ≡ 0) × (third op ≡ 0)
       → (is_valid op ≡ true)
         × (has_right_sides (program_of old) op ≡ true)
@@ -278,7 +278,7 @@ mod _ {old new : Builder} {op : Op} {result : ℕ} (pushed : Pushed old new op r
       makes_by pushed fine (may_follow old op (there, rw none any, rw no_third any) tests plain)
         is_float (λ get. cc only (rw get at plain)) (inl gives) class
 
-  pub makes_of_three : (is_float : Bool)
+  pub makes_of_three : (is_float : Bol)
       → IsThere old op.a × IsThere old op.b × IsThere old (third op)
       → (is_valid op ≡ true)
         × (has_right_sides (program_of old) op ≡ true)
@@ -289,7 +289,7 @@ mod _ {old new : Builder} {op : Op} {result : ℕ} (pushed : Pushed old new op r
       makes_by pushed fine (may_follow old op there tests plain) is_float
         (λ get. cc only (rw get at plain)) (inl gives) class
 
-pub makes_nothing : (b : Builder) {is_float : Bool} {value : ℕ}
+pub makes_nothing : (b : Builder) {is_float : Bol} {value : ℕ}
     → AreFine b
     → IsSide b is_float value
     → Makes b b is_float value
@@ -304,12 +304,12 @@ mod _ (b : Builder) (fine : AreFine b) (value : ℕ) (there : IsThere b value) (
       has_right_sides (program_of b) (record (op_at (program_of b) value) { kind = kind }) ≡ true
   sides_of = rw (← is_it) (is_fine b fine value there (rw is_it other)).1.sides_are_right
 
-  pub first_of : (is_float : Bool)
+  pub first_of : (is_float : Bol)
       → is_on b is_float (op_at (program_of b) value).a ≡ true
       → IsSide b is_float (op_at (program_of b) value).a
   first_of = first_operand b fine value there (rw is_it other)
 
-  pub second_of : (is_float : Bool)
+  pub second_of : (is_float : Bol)
       → is_on b is_float (op_at (program_of b) value).b ≡ true
       → IsSide b is_float (op_at (program_of b) value).b
   second_of = second_operand b fine value there (rw is_it other)
@@ -347,7 +347,7 @@ moves_frame {old} base offset pushed fine there kind (near, inside) =
 
 mod _ {old new : Builder} {result : ℕ} (at : Address) (width class c : ℕ) (fine : AreFine old)
     (is_address : IsAddress old at) where
-  pub makes_load : (is_float : Bool)
+  pub makes_load : (is_float : Bol)
       → Pushed old new (access at Kind.Load width class c) result
       → IsWidth width × (c < 2 ^ 32)
       → cond is_float ((class ≡ 16) × IsWide width) (class ≤ 8)
@@ -363,7 +363,7 @@ mod _ {old new : Builder} {result : ℕ} (at : Address) (width class c : ℕ) (f
           refl)
         is_float (λ get. cc only get) (inl refl) (suits is_float side).1
     where
-      suits : (is_float : Bool)
+      suits : (is_float : Bol)
           → cond is_float ((class ≡ 16) × IsWide width) (class ≤ 8)
           → ((eqb class 16 && (eqb width 4 || eqb width 8 || eqb width 16)
                 || leb class 8 && not (eqb width 16))

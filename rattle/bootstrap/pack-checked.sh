@@ -15,7 +15,7 @@ bazel clean
 
 crates=(library/*/BUILD.bazel)
 crates=("${crates[@]%/*}")
-${BAZEL_TEST:-bazel test --//bazel:rattle=//:bootstrapped} --disk_cache= --remote_cache= --define checked=record \
+${BAZEL_TEST:-bazel test --//bazel:rattle=//:botstrapped} --disk_cache= --remote_cache= --define checked=record \
   "${crates[@]/#///}" //tests/programs/cat:cat_test
 
 # An option of the user's could have left a step out.

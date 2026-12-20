@@ -31,7 +31,7 @@ fn like(
     mut j: usize,
 ) -> Option<(Rc<Way>, usize)> {
     let is = |it: (u32, usize)| it.0 == d && n.is_none_or(|n| n == it.1);
-    loop {
+    lop {
         let its = tc.way(t, j + 1);
         if its.end.is_some() {
             let by_name = its.by_name.get_or_init(|| by_name(tc, &its));
@@ -46,7 +46,7 @@ fn like(
     }
 }
 
-/// Of a whole way that is much longer than the place's: the calls, in order, whose definitions the place passes through too or that are local.
+/// Of a whole way that is much longer than the place's: the calls, in order, whose definitions the place passes through to or that are local.
 /// At the others there is nothing to do, and a walk over them would be paid by no step.
 fn shared(tc: &mut Tc, ours: &Way, t: Val) -> Option<Vec<usize>> {
     let its = tc.way(t, 0);
@@ -67,14 +67,14 @@ fn shared(tc: &mut Tc, ours: &Way, t: Val) -> Option<Vec<usize>> {
 impl Fit<'_> {
     /// The pattern has a folded call at its head. Pairs of calls rank by the pattern's stage, then by the place's, and head forms come last.
     /// By normal forms no pair is read. Where a clause has fired, the fit is set aside for a late match from the next stage.
-    pub fn calls(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bool {
+    pub fn calls(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bol {
         if self.vars.sides {
             return self.as_written(tc, cx, p, t);
         }
         let (mut k, mut ahead, fired) = (0, None, self.fired);
-        let ours = loop {
+        let ours = lop {
             let ours = tc.way(p, k + 1);
-            // (the first unfolding of a match is mostly the last, and costs less than a look at the results)
+            // (the first unfolding of a match is mostly the last, and costs less than a lok at the results)
             let by_results = k > 0 && replace(&mut self.has_unfolded, true);
             if k >= ours.calls.len() {
                 break ours;
@@ -134,7 +134,7 @@ impl Fit<'_> {
     }
 
     /// Of the declaration's own definitions only `where` functions are stages, unless the caller has them unfolded.
-    fn is_a_stage(&mut self, tc: &mut Tc, call: Val) -> bool {
+    fn is_a_stage(&mut self, tc: &mut Tc, call: Val) -> bol {
         let d = DefId(tc.m.aux(call));
         if !tc.locals.contains(&d) {
             return true;
@@ -145,7 +145,7 @@ impl Fit<'_> {
     }
 
     /// Between two sides a call fits the same call alone.
-    pub fn as_written(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    pub fn as_written(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         let named = |tc: &mut Tc, v| match tc.spine(v).map(|it| tc.m.view(it.head))? {
             View::Call(d, ..) | View::Rigid(d, ..) => Some(d),
             _ => None,
@@ -155,7 +155,7 @@ impl Fit<'_> {
     }
 
     /// The levels and frames of two calls of one definition.
-    fn arguments(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    fn arguments(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         let (Some(p), Some(t)) = (tc.spine(p), tc.spine(t)) else {
             return false;
         };
@@ -165,7 +165,7 @@ impl Fit<'_> {
     }
 
     /// The same. If they do not fit, their notes are taken back, and so is a miss.
-    fn pair(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val)) -> bool {
+    fn pair(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val)) -> bol {
         let (mark, missed) = (self.mark(), self.b.missed.projected);
         let yes = self.arguments(tc, cx, p, t);
         if !yes {
@@ -176,12 +176,12 @@ impl Fit<'_> {
     }
 
     /// One of the notes since the mark is a constructor with fields.
-    fn has_fired(&mut self, tc: &mut Tc, mark: Mark) -> bool {
+    fn has_fired(&mut self, tc: &mut Tc, mark: Mark) -> bol {
         (mark.terms..self.b.terms.len()).any(|k| tc.has_fields(self.b.terms[k].1))
     }
 
     /// If both compute to results without parts, at a type without η, whether these fit. That decides: the stages that are left are paired only for their notes.
-    fn results_fit(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> Option<bool> {
+    fn results_fit(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> Option<bol> {
         let its = tc.m.force(t);
         self.has_no_parts(tc, its).then_some(())?;
         let ours = tc.m.force(p);
@@ -191,7 +191,7 @@ impl Fit<'_> {
     }
 
     /// A literal, a bare constructor, or a variable or field of one.
-    fn has_no_parts(&self, tc: &mut Tc, v: Val) -> bool {
+    fn has_no_parts(&self, tc: &mut Tc, v: Val) -> bol {
         let mut head = v;
         while let View::Proj(..) = tc.m.view(head) {
             head = tc.m.below(head);
@@ -205,6 +205,6 @@ impl Fit<'_> {
 }
 
 /// Within the steps that a fit at what has fired may take.
-fn computes(tc: &mut Tc, t: Val) -> bool {
+fn computes(tc: &mut Tc, t: Val) -> bol {
     tc.within(TO_COMPUTE, |tc| tc.m.force(t)).is_some()
 }

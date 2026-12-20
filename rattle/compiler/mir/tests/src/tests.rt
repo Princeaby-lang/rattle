@@ -116,7 +116,7 @@ fn copy_into(level: u32, inner: &BodyBuf) -> BodyBuf {
     let (x, body) = (Operand::Copy(0), inner.as_body());
     match level % 7 {
         0 => outer.push(&Statement::Block(body)),
-        1 => outer.push(&Statement::Loop(body)),
+        1 => outer.push(&Statement::Lop(body)),
         2 => outer.push(&Statement::WithStorage(level, U8, body)),
         3 => outer.push(&Statement::Cond(x, body, other.as_body())),
         4 => outer.push(&Statement::Switch(x, arms.as_list(), body)),
@@ -140,7 +140,7 @@ fn move_into(level: u32, inner: &mut BodyBuf) -> BodyBuf {
     let x = Operand::Copy(0);
     match level % 7 {
         0 => outer.push_block(inner),
-        1 => outer.push_loop(inner),
+        1 => outer.push_lop(inner),
         2 => outer.push_storage(level, U8, inner),
         3 => outer.push_cond(x, inner, &mut other),
         4 => outer.push_switch(x, &mut arms, inner),
@@ -258,7 +258,7 @@ fn lists_a_repeated_element_once() {
     assert!(numbers_in(&aggregate(1, &outer)) == [1, 2, 3, 4, 5]);
 }
 
-fn are_copies(numbers: &[u128]) -> bool {
+fn are_copies(numbers: &[u128]) -> bol {
     let mut all = ConstantBuf::new();
     for &number in numbers {
         all.push(&Constant::Scalar(U8, number));
@@ -475,7 +475,7 @@ fn walks_in_written_order_and_skips_what_is_not_entered() {
         });
     }
     let mut body = only(&Statement::Switch(Operand::Copy(0), arms.as_list(), two.as_body()));
-    body.push(&Statement::Loop(three.as_body()));
+    body.push(&Statement::Lop(three.as_body()));
     body.push(&Statement::Label(4));
 
     let mut seen = Vec::new();
@@ -483,7 +483,7 @@ fn walks_in_written_order_and_skips_what_is_not_entered() {
     for _ in 0..9 {
         match walk.next() {
             Some((Statement::Label(label), is_inside)) => seen.push((label, is_inside)),
-            Some((Statement::Loop(_), _)) | None => {}
+            Some((Statement::Lop(_), _)) | None => {}
             Some((other, _)) => walk.enter(&other, true),
         }
     }

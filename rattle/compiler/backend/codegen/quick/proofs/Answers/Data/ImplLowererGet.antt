@@ -13,12 +13,12 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     memory_by_tag, only_words, pointer_is_there, still_variable
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_nowhere, same_lists, still_fit
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Variables use
-    as_words, gets_scalar, gets_word, holds_room, stored_lasts
+    as_words, gets_scalar, gets_word, holds_rom, stored_lasts
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use moves_nothing
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from RattleLanguage.Bytes use Bytes
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleLemmas.Profs.Rules use bounds as rules
 from native.List use length
 from std.Path use refl, subst, sym, ◌∙◌
 
@@ -61,11 +61,11 @@ data-impl-Lowerer-get-returns-then-eq-clause-meaning known =
               record {
                 runs = runs_nowhere known.args.self.old λ it _ now _ asked.
                     moves_nothing it λ regs bytes _ (_, stores).
-                      holds_room known.args.self.old known.args.variable it now asked.0 asked.1 regs
+                      holds_rom known.args.self.old known.args.variable it now asked.0 asked.1 regs
                         bytes form stores;
                 is_there =
                     pointer_is_there known.args.self.old known.args.variable form
-                      (variable.room form).1.has;
+                      (variable.rom form).1.has;
               });
         },
           refl))
@@ -74,8 +74,8 @@ pub data-impl-Lowerer-get-returns-then-eq-clause-exists :
     goal.data-impl-Lowerer-get-returns-then-eq-clause-exists-goal
 data-impl-Lowerer-get-returns-then-eq-clause-exists known = grind_qf
 
-pub data-impl-Lowerer-get-loop-index-init : goal.data-impl-Lowerer-get-loop-index-init-goal
-data-impl-Lowerer-get-loop-index-init known = record {
+pub data-impl-Lowerer-get-lop-index-init : goal.data-impl-Lowerer-get-lop-index-init-goal
+data-impl-Lowerer-get-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -93,21 +93,21 @@ data-impl-Lowerer-get-loop-index-init known = record {
 
 pub data-impl-Lowerer-get-get-word-requires : goal.data-impl-Lowerer-get-get-word-requires-goal
 data-impl-Lowerer-get-get-word-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let form =
       only_words known.args.variable.ty.form
         (sym known.is_scalar.ensures.value ∙ known.if-is_scalar.is)
         λ same. grind_qf only (same, known.eq.ensures.value, known.if-eq.is) in
     grind_qf only (index-holds.exists.0.0, rw form at known.requires.1.1, known.after.ensures.value,
-      known.loop-index-test.is, known.div_ceil.ensures.value)
+      known.lop-index-test.is, known.div_ceil.ensures.value)
 
-pub data-impl-Lowerer-get-loop-index-preserved :
-    goal.data-impl-Lowerer-get-loop-index-preserved-goal
-data-impl-Lowerer-get-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub data-impl-Lowerer-get-lop-index-preserved :
+    goal.data-impl-Lowerer-get-lop-index-preserved-goal
+data-impl-Lowerer-get-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len.result (
@@ -125,14 +125,14 @@ data-impl-Lowerer-get-loop-index-preserved known =
                       ).meaning.claim
                         is_so fit (variable, form) in
                     let was = so_far.runs.writes in
-                    gathers_more _ _ _ _ _ known.loop-index.index known.get-word.result
+                    gathers_more _ _ _ _ _ known.lop-index.index known.get-word.result
                       known.borrow-push.new
                       (stored_lasts known.args.self.old known.args.variable variable form) fit
                       so_far
                       (gets_word
                         (record known.args.self.old {
-                          b = known.loop-index.self-b;
-                          words = known.loop-index.self-words;
+                          b = known.lop-index.self-b;
+                          words = known.lop-index.self-words;
                           arguments = known.args.self.old.arguments;
                           outgoing = known.args.self.old.outgoing;
                           result = known.args.self.old.result;
@@ -144,9 +144,9 @@ data-impl-Lowerer-get-loop-index-preserved known =
                         known.args.variable
                         (still_variable was.extends fit.1 was.builds.follows known.args.variable
                           variable)
-                        form known.borrow-get-2.new known.loop-index.index _ known.get-word.result
+                        form known.borrow-get-2.new known.lop-index.index _ known.get-word.result
                         (still_fit was fit).1
-                        (grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value),
+                        (grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value),
                           known.after.ensures.value)
                         known.get-word.ensures.meaning known.args.self.old)
                       (known.push.ensures.items,
@@ -166,15 +166,15 @@ data-impl-Lowerer-get-loop-index-preserved known =
 pub data-impl-Lowerer-get-returns-clause-meaning :
     goal.data-impl-Lowerer-get-returns-clause-meaning-goal
 data-impl-Lowerer-get-returns-clause-meaning known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let form =
       only_words known.args.variable.ty.form
         (sym known.is_scalar.ensures.value ∙ known.if-is_scalar.is)
         λ same. grind_qf only (same, known.eq.ensures.value, known.if-eq.is) in
     let last = record known.args.self.old {
-      b = known.loop-index.self-b;
-      words = known.loop-index.self-words;
+      b = known.lop-index.self-b;
+      words = known.lop-index.self-words;
     } in
     rw (known.end-self, known.at-2.ensures.value, known.len.ensures.value)
       (record {
@@ -189,15 +189,15 @@ data-impl-Lowerer-get-returns-clause-meaning known =
                     (λ it now asked. Stores it now known.args.variable asked.0 asked.1)
                     (λ asked. asked.0) λ asked. asked.1)
                 (as_words known.args.variable.ty form)
-                (finds_gathered _ _ _ _ _ known.loop-index.index (λ asked. asked.0)
-                  (grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value)) all));
+                (finds_gathered _ _ _ _ _ known.lop-index.index (λ asked. asked.0)
+                  (grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value)) all));
       })
 
 pub data-impl-Lowerer-get-returns-clause-exists :
     goal.data-impl-Lowerer-get-returns-clause-exists-goal
 data-impl-Lowerer-get-returns-clause-exists known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-self)
         (let form =
@@ -208,8 +208,8 @@ data-impl-Lowerer-get-returns-clause-exists known =
               ((simp (known.len.ensures.value, known.end-self) at
                 (bridge.beside known.len.result index-holds)).0
               ).exists in
-            let all : (known.args.variable.ty.size + 7) / 8 ≤ known.loop-index.index =
-              grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value) in
+            let all : (known.args.variable.ty.size + 7) / 8 ≤ known.lop-index.index =
+              grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value) in
             rw
               ((simp (known.len.ensures.value, known.end-self) at
                 (bridge.beside known.len.result known.at-2.ensures.value)).0)

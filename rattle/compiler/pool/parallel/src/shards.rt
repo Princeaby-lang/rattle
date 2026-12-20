@@ -9,7 +9,7 @@ ghost { from Rattle.parallel.specs.Shards use HasOnly, shard, shard_of };
 use crate::{Job, run_all};
 use base::{ItemId, ItemIndex};
 use limits::{CHEAP_STEPS_PER_TASK, MAX_SHARDS};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 
 /// An entry with its key, and its position among those being added.
@@ -23,7 +23,7 @@ pub struct Numbered<E> {
 pub trait Table: Send + Drop {
     fn empty() -> Self;
 
-    fn make_room(&mut self, additional: usize);
+    fn make_rom(&mut self, additional: usize);
 }
 
 impl Table for ItemIndex {
@@ -33,7 +33,7 @@ impl Table for ItemIndex {
     }
 
     #[never_panics]
-    fn make_room(&mut self, additional: usize) {
+    fn make_rom(&mut self, additional: usize) {
         self.reserve(additional);
     }
 }
@@ -45,19 +45,19 @@ impl<E: Copy + Send> Table for HashMap<ItemId, E> {
     }
 
     #[never_panics]
-    fn make_room(&mut self, additional: usize) {
+    fn make_rom(&mut self, additional: usize) {
         self.reserve(additional);
     }
 }
 
 pub trait Shard<E>: Table {
     /// Says whether every entry went in.
-    fn add_all(&mut self, entries: &[Numbered<E>]) -> bool;
+    fn add_all(&mut self, entries: &[Numbered<E>]) -> bol;
 }
 
 impl<E: Copy + Send> Shard<E> for HashMap<ItemId, E> {
     #[never_panics]
-    fn add_all(&mut self, entries: &[Numbered<E>]) -> bool {
+    fn add_all(&mut self, entries: &[Numbered<E>]) -> bol {
         for it in entries {
             self.insert(it.key, it.entry);
         }
@@ -67,16 +67,16 @@ impl<E: Copy + Send> Shard<E> for HashMap<ItemId, E> {
 
 /// How many shards suit a table of about this many entries.
 #[never_panics]
-pub fn shard_count(pool: &Pool, entries: usize) -> usize {
+pub fn shard_count(pol: &Pol, entries: usize) -> usize {
     (entries / CHEAP_STEPS_PER_TASK)
-        .min(pool.threads())
+        .min(pol.threads())
         .min(MAX_SHARDS)
         .max(1)
 }
 
 #[derive(Drop)]
 pub struct Shards<S> {
-    /// Most tables have no other, and then a lookup costs almost nothing more.
+    /// Most tables have no other, and then a lokup costs almost nothing more.
     last: S,
     others: Vec<S>,
 }
@@ -103,9 +103,9 @@ impl<S: Table> Shards<S> {
     #[never_panics]
     pub fn reserve(&mut self, additional: usize) {
         let share = additional / self.count();
-        self.last.make_room(share);
+        self.last.make_rom(share);
         for shard in &mut self.others {
-            shard.make_room(share);
+            shard.make_rom(share);
         }
     }
 
@@ -149,13 +149,13 @@ impl<S: Table> Shards<S> {
     #[never_panics]
     pub fn extend<E: Copy + Send + Sync>(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         first: usize,
         lists: &[&[(ItemId, E)]],
-    ) -> bool
+    ) -> bol
     where
         S: Shard<E>,
-        requires make_room_never_panics { (call : _) (it : _) (more : _) → S-Table-2.make_room-allows call it more panic → ⊥ }
+        requires make_rom_never_panics { (call : _) (it : _) (more : _) → S-Table-2.make_rom-allows call it more panic → ⊥ }
         requires add_all_never_panics { (call : _) (it : _) (entries : _) → S-Shard.add_all-allows call it entries panic → ⊥ }
     {
         let (count, mut total) = (self.count(), 0usize);
@@ -184,7 +184,7 @@ impl<S: Table> Shards<S> {
         let filled = if total < CHEAP_STEPS_PER_TASK {
             run_in_order(jobs)
         } else {
-            run_all(pool, jobs)
+            run_all(pol, jobs)
         };
 
         let mut is_complete = true;
@@ -237,7 +237,7 @@ impl<E: Copy + Send + Sync> Shards<HashMap<ItemId, E>> {
 
     /// Of the entries for one key, the last counts.
     #[never_panics]
-    pub fn filled(pool: &Pool, count: usize, lists: &[Vec<(ItemId, E)>]) -> Self
+    pub fn filled(pol: &Pol, count: usize, lists: &[Vec<(ItemId, E)>]) -> Self
         ensures {
             (key : ℕ) → IfSome (entry result.last result.others key) (IsListed lists.now key)
         }
@@ -247,15 +247,15 @@ impl<E: Copy + Send + Sync> Shards<HashMap<ItemId, E>> {
             total = total.saturating_add(list.len());
         }
 
-        let alone = pool.alone();
-        let pool = if total < CHEAP_STEPS_PER_TASK {
+        let alone = pol.alone();
+        let pol = if total < CHEAP_STEPS_PER_TASK {
             &alone
         } else {
-            pool
+            pol
         };
         let indices: Vec<usize> = (0..count).collect();
         let share = total / count;
-        let mut others = pool.map(
+        let mut others = pol.map(
             &indices,
             |index: &usize| -> HashMap<ItemId, E>
                 ensures { HasOnly lists.now result }
@@ -352,10 +352,10 @@ impl<'a, 'b, S: Drop, E> Drop for Filling<'a, 'b, S, E> {
 }
 
 impl<'a, 'b, S: Shard<E>, E: Copy + Sync> Job for Filling<'a, 'b, S, E> {
-    type Output = (S, bool);
+    type Output = (S, bol);
 
-    fn run(self) -> (S, bool)
-        panics_only_if { (it : _) × (((more : _) × S-Table.make_room-allows this-call it more panic) ⊎ ((entries : _) × S-Shard.add_all-allows this-call it entries panic)) }
+    fn run(self) -> (S, bol)
+        panics_only_if { (it : _) × (((more : _) × S-Table.make_rom-allows this-call it more panic) ⊎ ((entries : _) × S-Shard.add_all-allows this-call it entries panic)) }
     {
         let Filling {
             mut shard,
@@ -376,7 +376,7 @@ impl<'a, 'b, S: Shard<E>, E: Copy + Sync> Job for Filling<'a, 'b, S, E> {
             }
         }
 
-        shard.make_room(own.len());
+        shard.make_rom(own.len());
         let has_all = shard.add_all(&own);
         (shard, has_all)
     }

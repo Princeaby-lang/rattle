@@ -11,7 +11,7 @@ use crate::query::Key;
 use crate::scope::source;
 use crate::session::Session;
 use base::ItemId;
-use pool::Pool;
+use pol::Pol;
 use resolve::Changes;
 use std::sync::Arc;
 use syntax::ParsedFile;
@@ -28,7 +28,7 @@ pub(super) enum Update {
 }
 
 /// Stops at the first edit that it has to refuse.
-pub(super) fn update_in_place(session: &mut Session, pool: &Pool) -> Result<Update, Failure> {
+pub(super) fn update_in_place(session: &mut Session, pol: &Pol) -> Result<Update, Failure> {
     let Some(edited) = session.edited.take() else {
         return Ok(Update::Refused);
     };
@@ -40,7 +40,7 @@ pub(super) fn update_in_place(session: &mut Session, pool: &Pool) -> Result<Upda
     // An update from below changes none of the crate's own items.
     let mut keeps_items = true;
     for (module, file) in files_of(session, &edited) {
-        let Some((changes, members)) = update_file(session, module, &file, pool) else {
+        let Some((changes, members)) = update_file(session, module, &file, pol) else {
             return Ok(Update::Refused);
         };
         forget_affected(session, &changes);
@@ -60,7 +60,7 @@ pub(super) fn update_in_place(session: &mut Session, pool: &Pool) -> Result<Upda
     if !session.are_outputs_kept {
         session.passes.scope.definitions.index_members_again();
     }
-    Ok(match session.passes.scope.definitions.close(pool) {
+    Ok(match session.passes.scope.definitions.close(pol) {
         Ok(()) if keeps_items => Update::Bodies,
         Ok(()) => Update::Items,
         Err(_) => Update::Refused,
@@ -68,7 +68,7 @@ pub(super) fn update_in_place(session: &mut Session, pool: &Pool) -> Result<Upda
 }
 
 /// Gives `false` if the update isn't enough.
-fn absorb(session: &mut Session, mut changes: Changes) -> bool {
+fn absorb(session: &mut Session, mut changes: Changes) -> bol {
     let is_enough = keeps_constants(session, &changes) && !takes_private_id(session, &changes);
     // A value may have run what changed.
     if !changes.is_empty() {
@@ -90,7 +90,7 @@ fn files_of(session: &Session, modules: &[ItemId]) -> Vec<(ItemId, Arc<ParsedFil
 
 /// Takes in the dependencies' new interfaces of both kinds, and says whether no output used what has
 /// changed.
-fn update_below(session: &mut Session) -> Option<bool> {
+fn update_below(session: &mut Session) -> Option<bol> {
     let different = update_imported(session)?;
     let Some(mut changes) = update_dependencies(session) else {
         recompute_values(session);
@@ -140,19 +140,19 @@ fn forget_affected(session: &mut Session, changes: &Changes) {
 }
 
 /// Whether none of the crate's own items counts as changed.
-fn stays_below(session: &Session, changes: &Changes) -> bool {
+fn stays_below(session: &Session, changes: &Changes) -> bol {
     changes.is_listed() && !changes.reaches_own(&session.passes.scope.definitions)
 }
 
 /// Whether a future or a returned `impl Trait` may hold what has changed. It may then lose a marker that
 /// a body assumed, while all MIR stays the same.
-fn may_be_held(session: &Session, changes: &Changes) -> bool {
+fn may_be_held(session: &Session, changes: &Changes) -> bol {
     let readers = session.readers_of(changes);
     readers.iter().any(|it| it.kind == Kind::AsyncFunctions)
 }
 
 /// Whether no output of the crate has anything of these items of other crates.
-fn uses_none(session: &Session, ids: &[ItemId]) -> bool {
+fn uses_none(session: &Session, ids: &[ItemId]) -> bol {
     session.given.omits_unused_impls
         && session.exported.iter().all(|it| it.ignores(ids))
         && ids.iter().all(|&id| {
@@ -197,7 +197,7 @@ fn add_values(changes: &mut Changes) {
 }
 
 /// Whether a new item has the id of a dependency's private one.
-fn takes_private_id(session: &Session, changes: &Changes) -> bool {
+fn takes_private_id(session: &Session, changes: &Changes) -> bol {
     for &id in changes.keys().iter() {
         if session
             .imported
@@ -210,7 +210,7 @@ fn takes_private_id(session: &Session, changes: &Changes) -> bool {
 }
 
 /// Whether the changes reach no constant and no header's number.
-fn keeps_constants(session: &Session, changes: &Changes) -> bool {
+fn keeps_constants(session: &Session, changes: &Changes) -> bol {
     let reads = &session.passes.scope.computing.reads;
     reads.is_empty() || !changes.touches(reads)
 }
@@ -232,7 +232,7 @@ fn update_file(
     session: &mut Session,
     module: ItemId,
     new: &Arc<ParsedFile>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<(Changes, Vec<Member>)> {
     let old = session.batches.files.get(&module)?.file.clone();
 
@@ -246,7 +246,7 @@ fn update_file(
     let (before, after) = (source(module, &old), source(module, new));
     let mut updated = scope.definitions.update_functions(before, &located, after);
     if updated.is_none() {
-        updated = scope.definitions.add_items(before, &located, after, pool);
+        updated = scope.definitions.add_items(before, &located, after, pol);
     }
     let (changes, locations) = match updated {
         Some(updated) => updated,
@@ -254,7 +254,7 @@ fn update_file(
         None if scope.computing.files.contains(&module) => return None,
         None => scope
             .definitions
-            .update_file(before, &located, after, pool)?,
+            .update_file(before, &located, after, pol)?,
     };
 
     let members = macros::move_sites(&mut scope.expansions, &sites, &locations);
@@ -263,7 +263,7 @@ fn update_file(
 }
 
 /// Says whether anything had read what has changed.
-pub(super) fn note_changes(session: &mut Session, changes: &Changes) -> bool {
+pub(super) fn note_changes(session: &mut Session, changes: &Changes) -> bol {
     let was_read = mark_affected(session, changes);
     for item in changes.old_impls() {
         session.passes.scope.impls.remove(item);
@@ -272,7 +272,7 @@ pub(super) fn note_changes(session: &mut Session, changes: &Changes) -> bool {
     was_read
 }
 
-fn mark_affected(session: &mut Session, changes: &Changes) -> bool {
+fn mark_affected(session: &mut Session, changes: &Changes) -> bol {
     if matches!(&session.interface, Some(interface) if !session.interface_has_names || interface.may_show(changes))
     {
         session.is_interface_stale = true;

@@ -13,7 +13,7 @@ use crate::closures::shapes::{Shape, numbered, unbound};
 use crate::closures::{inferred, own_arguments};
 use crate::context::Context;
 use crate::context::questions::{Next, Waiting};
-use crate::writer::{Root, Writer, Writing};
+use crate::writer::{Rot, Writer, Writing};
 use base::{ItemId, Span};
 use stack::Step;
 use types::{FullName, Head, Items, LangItem, Ty};
@@ -27,7 +27,7 @@ pub(crate) struct DynCall {
     pub(crate) shape: Shape,
 }
 
-/// Proofs take it for a closure's impl, so it is numbered after those.
+/// Profs take it for a closure's impl, so it is numbered after those.
 pub(crate) fn path(cx: &Context<'_>, index: usize) -> FullName {
     let number = cx.types.closure_count() as u128 + index as u128 + 1;
     cx.header().path().child(&format!("closure-{number}"))
@@ -85,12 +85,12 @@ pub(crate) fn write_impl(
         shape,
     };
     let index = find_or_add(&mut cx.memory.dyn_calls, call);
-    let root = Root {
+    let rot = Rot {
         head: Head::Impl(path(cx, index).id()),
         lifetimes: inferred(shape.lifetime_count as usize),
         parts: own_arguments(cx),
     };
-    cx.write_root(writing, root)
+    cx.write_rot(writing, rot)
 }
 
 /// A type may hold the witness, so equal pointers have to share one impl.
@@ -133,8 +133,8 @@ fn listed_as(items: &Items, called: ItemId) -> Option<ItemId> {
 /// that the solver's `ranked_call` did: the first of the wanted trait.
 fn call_in(writer: &mut Writer, pointer: Ty, wanted: ItemId) -> Option<(Ty, Ty)> {
     let object = first_part(writer, pointer)?;
-    for &listed in writer.shape_root(object).parts.as_slice() {
-        let bound = writer.shape_root(listed);
+    for &listed in writer.shape_rot(object).parts.as_slice() {
+        let bound = writer.shape_rot(listed);
         if matches!(bound.head, Head::Bound { trait_id, .. } if trait_id == wanted)
             && let &[arguments, binding] = bound.parts.as_slice()
         {
@@ -145,10 +145,10 @@ fn call_in(writer: &mut Writer, pointer: Ty, wanted: ItemId) -> Option<(Ty, Ty)>
 }
 
 fn first_part(writer: &mut Writer, shape: Ty) -> Option<Ty> {
-    writer.shape_root(shape).parts.as_slice().first().copied()
+    writer.shape_rot(shape).parts.as_slice().first().copied()
 }
 
-fn is_call(items: &Items, trait_id: ItemId) -> bool {
+fn is_call(items: &Items, trait_id: ItemId) -> bol {
     use LangItem::{DynFnOnce, Fn, FnMut, FnOnce};
     let lang = items.find(trait_id).and_then(|it| it.lang());
     matches!(lang, Some(Fn | FnMut | FnOnce | DynFnOnce))

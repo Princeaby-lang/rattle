@@ -15,7 +15,7 @@ from RattleIeee.Float use Float, Format, canonical_nan, down, fin, inf, low, nan
 from RattleIeee.Round use size, units
 from RattleIntegers.Integer use ℤ
 from X86.Arith.Ieee use ExactResult, FloatValue, dividedByZero, infinite, invalid, ratio
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Path use ◌≡◌
 
 -- The number 1, in units.
@@ -32,20 +32,20 @@ pub record IsRepresentable (format : Format) (count : ℕ) : Type 0 where
 
 -- The model's operand is this float.
 pub data Denotes (format : Format) : FloatValue → Float → Type 0 where
-  nans : (signaling sign quiet : Bool) (payload : ℕ)
+  nans : (signaling sign quiet : Bol) (payload : ℕ)
       → Denotes format (FloatValue.nan signaling) (nan sign quiet payload)
-  infinities : (sign : Bool) → Denotes format (FloatValue.infinity sign) (inf sign)
-  finites : (sign : Bool) (count digits : ℕ) (exponent : ℤ)
+  infinities : (sign : Bol) → Denotes format (FloatValue.infinity sign) (inf sign)
+  finites : (sign : Bol) (count digits : ℕ) (exponent : ℤ)
       → digits * up exponent * one format ≡ count * down exponent
       → IsRepresentable format count
       → Denotes format (FloatValue.finite sign count) (fin sign digits exponent)
 
--- How many of the low digits of a count the format has no room for.
+-- How many of the low digits of a count the format has no rom for.
 abbrev pub dropped : Format → (count : ℕ) → ℕ
 dropped format count = size count - prec format
 
 -- The float nearest to `a / b` units.
-unfoldable pub round_units : Format → (sign : Bool) (a b : ℕ) → Float
+unfoldable pub round_units : Format → (sign : Bol) (a b : ℕ) → Float
 round_units format sign a b =
     let shift = dropped format (a / b) in units format sign (closest a (b * 2 ^ shift)) shift
 

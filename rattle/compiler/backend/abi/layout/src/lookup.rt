@@ -13,11 +13,11 @@ use crate::item::{Item, ItemMap, Items};
 use base::ItemId;
 use limits::CompilationConfig;
 
-pub(crate) trait Lookup<'a> {
+pub(crate) trait Lokup<'a> {
     ghost source: { Source Self };
 
     // Whether an item may have kept its layout.
-    ghost shares: { Bool };
+    ghost shares: { Bol };
 
     fn get(&mut self, id: ItemId) -> Option<&'a Item>
         ensures precedes { source.precedes self.old self.new }
@@ -26,18 +26,18 @@ pub(crate) trait Lookup<'a> {
               → source.is_in self.new program
               → (item.now.id ≡ id) × Has program item.now
         }
-        ensures unshared { shares ≡ false → IfSome result λ item. item.now.root ≡ None };
+        ensures unshared { shares ≡ false → IfSome result λ item. item.now.rot ≡ None };
 
     fn limits(&self) -> CompilationConfig
         ensures {
             (program : Declarations) → source.is_in self.now program → program.limits ≡ result
         };
 
-    /// How many parts one lookup may visit.
+    /// How many parts one lokup may visit.
     fn max_parts(&self) -> u32;
 }
 
-impl<'a, S: Items<'a>> Lookup<'a> for S {
+impl<'a, S: Items<'a>> Lokup<'a> for S {
     ghost source = { S-Items.source };
 
     ghost shares = { true };
@@ -60,10 +60,10 @@ impl<'a, S: Items<'a>> Lookup<'a> for S {
 }
 
 #[inline]
-pub(crate) fn max_type_depth<'a, S: Lookup<'a>>(items: &S) -> u32
+pub(crate) fn max_type_depth<'a, S: Lokup<'a>>(items: &S) -> u32
     ensures {
         (program : Declarations)
-        → S-Lookup.source.is_in items.now program
+        → S-Lokup.source.is_in items.now program
         → program.limits.max_type_depth ≡ result
     }
 {
@@ -76,7 +76,7 @@ pub(crate) struct Unshared<'a> {
     pub(crate) map: &'a ItemMap,
 }
 
-impl<'a> Lookup<'a> for Unshared<'a> {
+impl<'a> Lokup<'a> for Unshared<'a> {
     ghost source = { unshared_source };
 
     ghost shares = { false };

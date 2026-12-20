@@ -20,19 +20,19 @@ AtSeven claim = claim 7
 const PROOF: &str = "
 from Example.claims use claim
 
-proof : claim
-proof n = record { holds = omega }
+prof : claim
+prof n = record { holds = omega }
 ";
 
 fn place(file: u32, start: u32, len: u32) -> Location {
     Location::new(file, Span::new(start, len))
 }
 
-/// Checks a proof of `(n : ℕ) → AtSeven (λ k. record { holds : text })`. The text is at offset 100
-/// of file 0, and the proof is file 2.
+/// Checks a prof of `(n : ℕ) → AtSeven (λ k. record { holds : text })`. The text is at offset 100
+/// of file 0, and the prof is file 2.
 #[unconfined]
 fn check(cache: &str, text: &str) -> Result<Interface, Vec<Error>> {
-    let example = ItemPath::root("Example");
+    let example = ItemPath::rot("Example");
     let names = example.child("names");
 
     let clause = Term::Snippet(Snippet::new(text, 4, place(0, 100, 20)));
@@ -51,7 +51,7 @@ fn check(cache: &str, text: &str) -> Result<Interface, Vec<Error>> {
     project.add_files(names, vec![File::new("Lib.antt", NAMES, place(1, 0, 0))]);
     project.add_module(example.child("claims"), claims);
     project.add_files(
-        example.child("proofs"),
+        example.child("profs"),
         vec![File::new("Lib.antt", PROOF, place(2, 0, 0))],
     );
     project.check(cache, 2)
@@ -77,7 +77,7 @@ fn axioms_after(cache: &str, name: Option<&str>) -> Result<Vec<String>, Vec<Erro
     ensures one { IfSome name λ it. IfOk result λ axioms. axioms ≡ [ it.now ] }
 {
     let (mut project, file) = (Project::new(), File::new("Lib.antt", NAMES, place(0, 0, 0)));
-    project.add_files(ItemPath::root("Example"), vec![file]);
+    project.add_files(ItemPath::rot("Example"), vec![file]);
     if let Some(name) = name {
         project.accept_axiom(name);
     }
@@ -124,8 +124,8 @@ same_type = λ _. Bounded
 #[unconfined]
 #[test]
 fn binders_are_numbered_as_written() {
-    let natives = ItemPath::root("Prim").child("Native").child("Nat");
-    let names = ItemPath::root("Example").child("names");
+    let natives = ItemPath::rot("Prim").child("Native").child("Nat");
+    let names = ItemPath::rot("Example").child("names");
 
     // `λ a b. let c = a in (b, (c, 2 ^ 64))`
     let large = Term::OrElse(
@@ -160,9 +160,9 @@ fn binders_are_numbered_as_written() {
 
     let mut project = Project::new();
     project.add_files(names, Vec::new());
-    project.add_module(ItemPath::root("Example").child("forms"), forms);
+    project.add_module(ItemPath::rot("Example").child("forms"), forms);
     project.add_files(
-        ItemPath::root("Example").child("same"),
+        ItemPath::rot("Example").child("same"),
         vec![File::new("Lib.antt", SAME, place(1, 0, 0))],
     );
     assert!(project.check("binders", 1).is_ok());
@@ -177,8 +177,8 @@ Hidden = ℕ
 
 /// Checks `seven : Hidden = 7`.
 #[unconfined]
-fn check_hidden(cache: &str, unfolds: bool) -> Result<Interface, Vec<Error>> {
-    let example = ItemPath::root("Example");
+fn check_hidden(cache: &str, unfolds: bol) -> Result<Interface, Vec<Error>> {
+    let example = ItemPath::rot("Example");
     let names = example.child("names");
 
     let mut numbers = Module::new();

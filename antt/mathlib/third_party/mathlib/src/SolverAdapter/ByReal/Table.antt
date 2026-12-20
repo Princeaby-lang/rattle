@@ -24,7 +24,7 @@ from solver.Ordered use Ordered, char_zero
 from solver.Poly use Poly, exps_nat, nil, then
 use solver.RingLaws
 use solver.SemifieldLaws
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 mod Sat where
@@ -35,7 +35,7 @@ mod Sat where
 -- `if_lt d x y` is x if 0 < d, and else y; `if_eq d x y` is x if 0 ≡ d.
 -- `re_pow x y n` and `im_pow x y n` are the parts of (x + y i) ^ n.
 pub data Fn : Type 0 where
-  var nvar zvar qvar svar truth abs max if_lt if_eq sqrt exp log sin cos pi rpow zpow floor re_pow
+  var nvar zvar qvar svar truth abs max if_lt if_eq sqrt exp log sin cos pi rpow zpow flor re_pow
         im_pow arctan :
       Fn
 
@@ -58,14 +58,14 @@ number_of cos = 14
 number_of pi = 15
 number_of rpow = 16
 number_of zpow = 17
-number_of floor = 18
+number_of flor = 18
 number_of re_pow = 19
 number_of im_pow = 20
 number_of arctan = 21
 
 abbrev all : List Fn
 all = [ var, nvar, zvar, qvar, svar, truth, abs, max, if_lt, if_eq, sqrt, exp, log, sin, cos, pi,
-    rpow, zpow, floor, re_pow, im_pow, arctan ]
+    rpow, zpow, flor, re_pow, im_pow, arctan ]
 
 at-number_of : (f : Fn) → at var all (number_of f) ≡ f
 at-number_of var = refl
@@ -75,7 +75,7 @@ at-number_of f = refl
 abbrev pub Head : Type 0
 Head = Fn × ℕ
 
-abbrev pub same_head : Head → Head → Bool
+abbrev pub same_head : Head → Head → Bol
 same_head h k = is_eq (then (compare (number_of h.0) (number_of k.0)) (compare h.1 k.1))
 
 of_same_head : (h k : Head) → Holds (same_head h k) → h ≡ k
@@ -106,7 +106,7 @@ Table = List Entry
 
 -- whether the term or call was read, and its polynomial
 abbrev pub N : Type 0
-N = Bool × P
+N = Bol × P
 
 abbrev pub found : P → N
 found p = (true, p)
@@ -120,13 +120,13 @@ lift₂ f a b = (a.0 && b.0, f a.1 b.1)
 abbrev pub or_else : N → (Unit {0} → N) → N
 or_else n k = when n.0 (λ _. n) k
 
-abbrev pub same_key : Key → Key → Bool
+abbrev pub same_key : Key → Key → Bol
 same_key k l =
     when (same_head k.head l.head) (λ _. same k.x l.x && (same k.y l.y && same k.z l.z)) λ _. false
 
-abbrev pub look : Table → Key → N
-look [] k = (false, nil)
-look (e ∷ S) k = or_else (same_key e.0 k, e.1) λ _. look S k
+abbrev pub lok : Table → Key → N
+lok [] k = (false, nil)
+lok (e ∷ S) k = or_else (same_key e.0 k, e.1) λ _. lok S k
 
 -- `simplify` computes a call where it can, and `turn` writes it as a
 -- number times the call that the table has.
@@ -135,7 +135,7 @@ pub record Reading : Type 0 where
   pub turn : Key → Q × Key
 
 abbrev pub find : Reading → Table → Key → N
-find D S k = or_else (D.simplify k) λ _. let u = D.turn k in lift (scale u.0) (look S u.1)
+find D S k = or_else (D.simplify k) λ _. let u = D.turn k in lift (scale u.0) (lok S u.1)
 
 abbrev pub call : Reading → Table → Head → N → N → N → N
 call D S h (true, x) (true, y) (true, z) = find D S (key h x y z)
@@ -150,14 +150,14 @@ pub data E : Type 0 where
   pow : E → ℕ → E
   app : Head → E → E → E → E
 
-abbrev pub turned : Bool → N → N
+abbrev pub turned : Bol → N → N
 turned true n = n
 turned false n = lift invert n
 
 -- The term, or for `false` its inverse, which is taken factor by factor.
 -- If `o` is false, a term that holds a polynomial is not found.
-mod _ (D : Reading) (S : Table) (o : Bool) where
-  abbrev pub reads : E → Bool → N
+mod _ (D : Reading) (S : Table) (o : Bol) where
+  abbrev pub reads : E → Bol → N
   reads (poly p) up = turned up (o, p)
   reads (lit n) up = turned up (found (constant (Q.of_nat n)))
   reads naught up = found nil
@@ -206,19 +206,19 @@ pub data Claim : Type 0 where
   rule : List Lit → List Lit → Claim
   cases : Lit → List Lit → List Lit → Claim
 
-abbrev pub fact : Reading → Table → Bool → Lit → Bool × Fact
+abbrev pub fact : Reading → Table → Bol → Lit → Bol × Fact
 fact D S o l =
     let a = read D S o l.1 in let b = read D S o l.2 in (a.0 && b.0, (l.0, Cone.sub b.1 a.1))
 
 -- A fact that was not found asserts nothing.
-abbrev pub asserted : Bool × Fact → Nnf
+abbrev pub asserted : Bol × Fact → Nnf
 asserted (true, f) = literal f
 asserted (false, f) = top
 
-abbrev pub rejected : Bool × Fact → Nnf
+abbrev pub rejected : Bol × Fact → Nnf
 rejected f = asserted (f.0, denial f.1)
 
-abbrev pub or_fact : Fact → Bool × Fact → Fact
+abbrev pub or_fact : Fact → Bol × Fact → Fact
 or_fact d f = cond f.0 f.1 d
 
 mod _ (D : Reading) (S : Table) where
@@ -254,7 +254,7 @@ pub record Meaning {ℓ} (R : Type ℓ) : Type (ℓ ⊔ 1) where
   pub of_same : (x y : R) → Same x y → x ≡ y
   pub to_same : (x y : R) → x ≡ y → Same x y
 
-right : (a b : Bool) → Holds b → Holds (a || b)
+right : (a b : Bol) → Holds b → Holds (a || b)
 right true b t = tt
 right false b t = t
 
@@ -355,11 +355,11 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
               (Cone.of_same F O τ σ k.y l.y c.0 i) (Cone.of_same F O τ σ k.z l.z c.1 i))
         λ _. absurd
 
-  Reads-look : (S : Table) (k : Key) → Sound S → Reads (look S k) (applied k)
-  Reads-look [] k h = absurd
-  Reads-look (e ∷ S) k h =
-      Reads-or_else (same_key e.0 k, e.1) (λ _. look S k) (λ t. h.0 ∙ of_same_key e.0 k t)
-        (Reads-look S k h.1)
+  Reads-lok : (S : Table) (k : Key) → Sound S → Reads (lok S k) (applied k)
+  Reads-lok [] k h = absurd
+  Reads-lok (e ∷ S) k h =
+      Reads-or_else (same_key e.0 k, e.1) (λ _. lok S k) (λ t. h.0 ∙ of_same_key e.0 k t)
+        (Reads-lok S k h.1)
 
   of_sub : (x y : R) → y - x ≡ 𝟘 → x ≡ y
   of_sub x y e = sym (RingLaws.eq_of_sub-eq-zero F.ring e)
@@ -381,7 +381,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
   of_means any x y h = tt
 
   -- Where it was found, the fact says A.
-  abbrev pub Exact : Bool × Fact → Type 0 → Type 0
+  abbrev pub Exact : Bol × Fact → Type 0 → Type 0
   Exact f A = Holds f.0 → (A → True f.1) × (True f.1 → A)
 
   True-denial : (f : Fact) → ¬ True f → True (denial f)
@@ -393,45 +393,45 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
   True-denial (nonzero, p) n = Cone.of_denial F O τ σ (null, p) n
   True-denial (any, p) n = tt
 
-  abbrev flip : Bool → R → R
+  abbrev flip : Bol → R → R
   flip true x = x
   flip false x = recip x
 
-  Reads-turned : (up : Bool) (n : N) {x : R} → Reads n x → Reads (turned up n) (flip up x)
+  Reads-turned : (up : Bol) (n : N) {x : R} → Reads n x → Reads (turned up n) (flip up x)
   Reads-turned true n h = h
   Reads-turned false n h = Reads-lift invert recip n (Cone.v-invert F O τ σ) h
 
-  flip-zero : (up : Bool) → 𝟘 ≡ flip up 𝟘
+  flip-zero : (up : Bol) → 𝟘 ≡ flip up 𝟘
   flip-zero true = refl
   flip-zero false = sym F.recip-zero
 
-  flip-one : (up : Bool) → 𝟙 ≡ flip up 𝟙
+  flip-one : (up : Bol) → 𝟙 ≡ flip up 𝟙
   flip-one true = refl
   flip-one false = sym (SemifieldLaws.recip-one (semifield F))
 
-  flip-mul : (up : Bool) (x y : R) → flip up x * flip up y ≡ flip up (x * y)
+  flip-mul : (up : Bol) (x y : R) → flip up x * flip up y ≡ flip up (x * y)
   flip-mul true x y = refl
   flip-mul false x y = sym (F.recip-mul x y)
 
-  flip-inv : (up : Bool) (x : R) → flip (not up) x ≡ flip up (recip x)
+  flip-inv : (up : Bol) (x : R) → flip (not up) x ≡ flip up (recip x)
   flip-inv true x = refl
   flip-inv false x = sym (F.recip-recip x)
 
-  flip-neg : (up : Bool) (x : R) → opposite (flip up x) ≡ flip up (opposite x)
+  flip-neg : (up : Bol) (x : R) → opposite (flip up x) ≡ flip up (opposite x)
   flip-neg true x = refl
   flip-neg false x =
       sym (FieldLaws.recip-neg F (λ e. Ordered.lt_irrefl O 𝟘 (subst (𝟘 <◌) e O.zero_lt_one)) x)
 
-  flip-pow : (up : Bool) (x : R) (n : ℕ) → flip up x ^ n ≡ flip up (x ^ n)
+  flip-pow : (up : Bol) (x : R) (n : ℕ) → flip up x ^ n ≡ flip up (x ^ n)
   flip-pow true x n = refl
   flip-pow false x n = sym (SemifieldLaws.recip-pow (semifield F) x n)
 
   mod _ (ν : ℕ → Type 0) where
-    pub Sat-asserted : (f : Bool × Fact) {A : Type 0} → Exact f A → A → Sat F O τ σ ν (asserted f)
+    pub Sat-asserted : (f : Bol × Fact) {A : Type 0} → Exact f A → A → Sat F O τ σ ν (asserted f)
     Sat-asserted (true, f) e a = Sat.literal F O τ σ ν f ((e tt).0 a)
     Sat-asserted (false, f) e a = tt
 
-    pub Sat-rejected : (f : Bool × Fact) {A : Type 0} → Exact f A → ¬ A → Sat F O τ σ ν (rejected f)
+    pub Sat-rejected : (f : Bol × Fact) {A : Type 0} → Exact f A → ¬ A → Sat F O τ σ ν (rejected f)
     Sat-rejected (true, f) e n =
         Sat.literal F O τ σ ν (denial f) (True-denial f λ t. n ((e tt).1 t))
     Sat-rejected (false, f) e n = tt
@@ -440,10 +440,10 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
     Reads-find : (k : Key) → Reads (find D S k) (applied k)
     Reads-find k =
         let u = D.turn k in
-        Reads-or_else (D.simplify k) (λ _. lift (scale u.0) (look S u.1)) (law.simplify k)
+        Reads-or_else (D.simplify k) (λ _. lift (scale u.0) (lok S u.1)) (law.simplify k)
           λ t.
-            Cone.v-scale F O τ σ u.0 (look S u.1).1
-            ∙ ap (Q.cast F u.0 *◌) (Reads-look S u.1 sound t)
+            Cone.v-scale F O τ σ u.0 (lok S u.1).1
+            ∙ ap (Q.cast F u.0 *◌) (Reads-lok S u.1 sound t)
             ∙ law.turn k
 
     Reads-call : (h : Head) (a b c : N) {x y z : R}
@@ -480,11 +480,11 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
     Sound-entered h a b c r e f g k = sound
 
     -- A term means what it means at τ', which may differ from τ if polynomials are not read.
-    mod _ (o : Bool) (τ' : List R) (alike : Holds o → τ ≡ τ') where
+    mod _ (o : Bol) (τ' : List R) (alike : Holds o → τ ≡ τ') where
       abbrev means : E → R
       means = value F O M τ' σ
 
-      Reads-reads : (e : E) (up : Bool) → Reads (reads D S o e up) (flip up (means e))
+      Reads-reads : (e : E) (up : Bol) → Reads (reads D S o e up) (flip up (means e))
       Reads-reads (poly p) up = Reads-turned up (o, p) λ t i. Cone.v F O (alike t i) σ p
       Reads-reads (lit n) up =
           Reads-turned up (found (constant (Q.of_nat n)))
@@ -546,7 +546,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
     exact : (l : Lit) → Exact (fact D S true l) (Is F O M τ σ l)
     exact = Exact-fact true τ λ _. refl
 
-    of_premise : (f : Bool × Fact) {A : Type 0} → Exact f A → True (or_fact (pos, nil) f) → A
+    of_premise : (f : Bol × Fact) {A : Type 0} → Exact f A → True (or_fact (pos, nil) f) → A
     of_premise (true, f) e t = (e tt).1 t
     of_premise (false, f) e t = absurd (Ordered.lt_irrefl O 𝟘 t)
 
@@ -554,7 +554,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R) (O : Ordered {ℓ, 0} F.ring) (M : Mean
     of_premises [] h = tt
     of_premises (l ∷ ps) h = (of_premise (fact D S true l) (exact l) h.0, of_premises ps h.1)
 
-    concluded : (f : Bool × Fact) {A : Type 0} → Exact f A → A → True (or_fact (any, nil) f)
+    concluded : (f : Bol × Fact) {A : Type 0} → Exact f A → A → True (or_fact (any, nil) f)
     concluded (true, f) e a = (e tt).0 a
     concluded (false, f) e a = tt
 

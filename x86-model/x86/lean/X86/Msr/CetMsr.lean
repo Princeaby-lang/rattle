@@ -18,9 +18,9 @@ namespace CetMsr
 
 def ofIndex (index : Bits 32) : Option CetMsr :=
   if index &&& ~~~3#32 == 0x6A4#32 then some (plSsp (index.slice 0 2))
-  else [(0x6A0#32, uCet), (0x6A2#32, sCet), (0x6A8#32, isstAddr)].lookup index
+  else [(0x6A0#32, uCet), (0x6A2#32, sCet), (0x6A8#32, isstAddr)].lokup index
 
-def implemented (c : CpuModel) : CetMsr → Bool
+def implemented (c : CpuModel) : CetMsr → Bol
   | uCet | sCet => c.has .cetSs || c.has .cetIbt
   | isstAddr => c.has .cetSs
   | plSsp level => c.has .cetSs || (c.has .fred && level == ring0)
@@ -37,7 +37,7 @@ def assign (x : Cet) (v : Bits 64) : CetMsr → Cet
   | isstAddr => { x with isstAddr := v }
   | plSsp level => x.save level v
 
-def lacksBits (c : CpuModel) (v : Bits 64) : Bool :=
+def lacksBits (c : CpuModel) (v : Bits 64) : Bol :=
   (!c.has .cetSs && v.slice 0 2 != 0#2) || (!c.has .cetIbt && v >>> 2 != 0#64)
 
 /-- Reserved bits, and a tracker both waiting and suppressed, do not survive `ofBits`. -/

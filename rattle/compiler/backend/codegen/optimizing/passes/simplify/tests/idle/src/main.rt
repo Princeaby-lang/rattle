@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The whole pass drops a loop that does nothing and ends, and keeps one that may not end.
+//! The whole pass drops a lop that does nothing and ends, and keeps one that may not end.
 
 use machine::{Size, Width};
 use mid::{Cond, Func, Term};
 use refusal::Outcome;
-use simplify::{Effort, Scratch, drop_idle_loops, simplify};
+use simplify::{Effort, Scratch, drop_idle_lops, simplify};
 use write::{
     BOUND, Block, COPY, COUNTER, DOWN, FLAG, NEXT, add, block, branch, copy, imm, jump, on_flag,
     reg, step, write,
@@ -21,9 +21,9 @@ struct Passes {
 
 impl Passes {
     /// After each pass the function goes straight to its return, or after neither.
-    fn expect(&mut self, claim: &str, blocks: &[Block], is_dropped: bool) {
+    fn expect(&mut self, claim: &str, blocks: &[Block], is_dropped: bol) {
         write(self.function, blocks, FLAG);
-        let step = drop_idle_loops(self.function, self.spare, self.scratch);
+        let step = drop_idle_lops(self.function, self.spare, self.scratch);
         let after_step = only_returns(self.function);
 
         write(self.function, blocks, FLAG);
@@ -54,7 +54,7 @@ impl Passes {
 }
 
 /// Whether the entry comes to a return by jumps alone.
-fn only_returns(f: &Func) -> bool {
+fn only_returns(f: &Func) -> bol {
     let mut at = 0;
     for _ in 0..f.nblocks {
         match f.blocks[at].term {
@@ -97,7 +97,7 @@ fn main() {
     ];
     passes.expect("a counter spans blocks", &diamond, true);
 
-    passes.expect("`loop {}` stays", &[block(&[], jump(1))], false);
+    passes.expect("`lop {}` stays", &[block(&[], jump(1))], false);
     let by_two = [block(
         &[step(COUNTER, 2)],
         test(Cond::Ne, Width::W64, reg(BOUND), 1, 2),
@@ -108,5 +108,5 @@ fn main() {
 }
 
 fn zeroed<T: Drop + 'static>() -> &'static mut T {
-    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("room for a table")
+    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("rom for a table")
 }

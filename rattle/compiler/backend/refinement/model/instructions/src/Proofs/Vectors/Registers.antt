@@ -9,25 +9,25 @@
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use Architecture, Core, set_high, set_vec, set_whole
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use by_equality
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use by_equality
 from RattleX86Execution.Environment use Environment, Post, Wp
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Representation use
     Represents_is_user, Represents_of_eq, Represents_same_system
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-modifyRegs, Wp-pure, Wp-regs
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-modifyRegs, Wp-pure, Wp-regs
 from RattleX86Execution.Representation use Represents, View
 from RattleX86Execution.User use fixed_part
-from RattleX86Instructions.Proofs.Registers use update_unchanged
-from RattleX86Instructions.Proofs.Vectors.Shapes use
+from RattleX86Instructions.Profs.Registers use update_unchanged
+from RattleX86Instructions.Profs.Vectors.Shapes use
     contains_first_lane, max_bits_at_least, max_bits_writable, set_whole-eq-set_vec
 from RattleX86Instructions.Vectors use
     ContinuesFrom, IsVector, all_bits, as_encoded, clear_high, max_bits, register_bits,
     writable_bits
-from RattleX86Words.Proofs.Bits use toNat-splice_low
-from RattleX86Words.Proofs.Equality use get-set_of_ne
-from RattleX86Words.Proofs.Lanes use eq-ofLanes, setLanes_all
-from RattleX86Words.Proofs.Numbers use mod-two-pow-mod_of_le
-from RattleX86Words.Proofs.Words use toNat-zero, toNat-zext, toNat-zext_wider, zext_self
+from RattleX86Words.Profs.Bits use toNat-splice_low
+from RattleX86Words.Profs.Equality use get-set_of_ne
+from RattleX86Words.Profs.Lanes use eq-ofLanes, setLanes_all
+from RattleX86Words.Profs.Numbers use mod-two-pow-mod_of_le
+from RattleX86Words.Profs.Words use toNat-zero, toNat-zext, toNat-zext_wider, zext_self
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, lane, ofNat, splice, toNat, zext
 from X86.Base.Size use Size, bits as Size-bits
@@ -37,7 +37,7 @@ from X86.Insn.Simd.VecMemory use activeAmong, activeLanes
 from X86.Insn.Simd.VecOperand use
     inactiveLanes, keepLowBits, readVec, setVec, writeLanes, writeScalar, writeVec
 from X86.Insn.Xsave.StateInstr use vzero
-from X86.Proofs.Basics use get_set_same
+from X86.Profs.Basics use get_set_same
 use X86.Sem.Sem
 from X86.State.Mode use is64Bit, lowVectors
 from X86.State.Regs use Regs, VReg
@@ -45,19 +45,19 @@ from X86.Std.BitVec use toNat_lt, toNat_ofNat
 from X86.Std.List use range'
 from X86.Syntax.Operand use Encoding, Length
 from X86.Syntax.VecShape use Shape-whole
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use map
 from std.Logic use ◌≢◌
 from std.Path use ap, ap₂, fun_ext, refl, ◌∙◌, ◌≡◌
 
 -- The word agrees with the two parts on the bits that are turned on.
-abbrev HasParts : (has_512 : Bool) → Bits 512 → (low high : ℕ) → Type 0
+abbrev HasParts : (has_512 : Bol) → Bits 512 → (low high : ℕ) → Type 0
 HasParts has_512 word low high =
     let size = 2 ^ cond has_512 512 256 in
     (toNat word % size ≡ (low + 2 ^ 128 * high) % size) × low < 2 ^ 128
 
 -- `setVec` changes only those bits.
-HasParts-splice : (has_512 : Bool) (old new : Bits 512) (low high : ℕ)
+HasParts-splice : (has_512 : Bol) (old new : Bits 512) (low high : ℕ)
     → HasParts has_512 new low high
     → HasParts has_512 (splice old 0 (zext (cond has_512 512 256) new)) low high
 HasParts-splice true old new _ _ has_parts =
@@ -65,7 +65,7 @@ HasParts-splice true old new _ _ has_parts =
 HasParts-splice false old new _ _ has_parts =
     omega (toNat-splice_low old (zext 256 new) omega, toNat-zext 256 new)
 
-HasParts_with_low : (has_512 : Bool) (old : Bits 512) {bits : ℕ} (new : Bits bits) (low high : ℕ)
+HasParts_with_low : (has_512 : Bol) (old : Bits 512) {bits : ℕ} (new : Bits bits) (low high : ℕ)
     → bits ≡ 128
     → HasParts has_512 old low high
     → HasParts has_512 (splice old 0 new) (toNat new % 2 ^ 128) high

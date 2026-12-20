@@ -24,13 +24,13 @@ use X86.Delivery.Gate.{
 }
 use X86.Delivery.Startup.{Regs-afterInit}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, false, inl, inr, none, some, suc, true,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, false, inl, inr, none, some, suc, true,
   zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌+++◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.System.KernelEntry.{execInt, softwareInterrupt}
 use X86.Machine.Accept.{Regs-diverts}
 use X86.Machine.Guest.Arrival.{Arrival}
-use X86.Machine.Guest.Arrival.Arrival.{doorbell, init, nmi}
+use X86.Machine.Guest.Arrival.Arrival.{dorbell, init, nmi}
 use X86.Machine.Guest.GuestNotice.{TaskRequest, TaskSource, eqTaskSource}
 use X86.Machine.Guest.GuestNotice.GuestNotice.{delivering, exit, taskSwitch}
 use X86.Machine.Guest.GuestWalk.{Translation-isPageFault}
@@ -47,7 +47,7 @@ use X86.Sem.Physical
 use X86.Sem.Progress.{clearResumeFlag, setResumeFlag}
 use X86.Sem.Registers.{setRflags}
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyBoolIf, anyUpTo, ask, attempt, cpu, maybe, modifyRegs, notifyHost,
+  Sem, anyBits, anyBol, anyBolIf, anyUpTo, ask, attempt, cpu, maybe, modifyRegs, notifyHost,
   persist, pure, regs, shows, startRegs, stuck, unlessShown, unlessShownIf, when, whenShown,
   whenShownIf, ◌>>=◌, ◌>>◌,
 }
@@ -80,7 +80,7 @@ use X86.Virt.Common.{
   Virt-ExitContext, Virt-persistMode, Virt-resume, Virt-vmExit,
 }
 use X86.Virt.Space.{Virt-leaveSpace}
-use X86.Virt.Svm.Avic.{SvmGuest-acknowledge, SvmGuest-answerDoorbell}
+use X86.Virt.Svm.Avic.{SvmGuest-acknowledge, SvmGuest-answerDorbell}
 use X86.Virt.Svm.Branch.{Regs-beforeEvent}
 use X86.Virt.Svm.Exit.{
   SvmGuest-exit, SvmGuest-keepInterruptShadow, SvmGuest-leftShadow, SvmGuest-orZero,
@@ -95,26 +95,26 @@ unfoldable pub SvmGuest-startEvent : (g : SvmGuest) → Sem Unit
 SvmGuest-startEvent g = do Virt-persistMode (VirtMode.svmGuest g); persist Regs-beforeEvent
 
 -- Unless `strict`, the bytes are read as data, from pages of either level.
-unfoldable pub SvmGuest-translateCode : (strict : Bool) (offset : Bits 64) → Sem Translation
+unfoldable pub SvmGuest-translateCode : (strict : Bol) (offset : Bits 64) → Sem Translation
 SvmGuest-translateCode strict offset = do
   la ← linearAddress Seg.cs offset 1 execute
   fetch ← programAccess execute
-  let look : (acc : Access)
+  let lok : (acc : Access)
         → Sem (Req-Ans (translate (Size32Up-wrap (Access.width fetch) la) acc)) =
       λ acc. ask (translate (Size32Up-wrap fetch.width la) acc)
-  if strict then look fetch else do
-    a ← look (record {
+  if strict then lok fetch else do
+    a ← lok (record {
       kind = read;
-      privilege = Privilege.supervisor (! (← anyBool));
+      privilege = Privilege.supervisor (! (← anyBol));
       width = fetch.width;
     })
     if Translation-isPageFault a
-        then look (record { kind = read; privilege = Privilege.user; width = fetch.width })
+        then lok (record { kind = read; privilege = Privilege.user; width = fetch.width })
         else pure a
 
 -- Up to `left` bytes of code, ending at the first fault. Uncached memory gives any bytes.
 unfoldable pub SvmGuest-codeBytes :
-    (strict : Bool) (offset : Bits 64) (left : Nat) → Sem (List Byte)
+    (strict : Bol) (offset : Bits 64) (left : Nat) → Sem (List Byte)
 SvmGuest-codeBytes strict offset zero = pure []
 SvmGuest-codeBytes strict offset (suc left) = do
   elim (← attempt (SvmGuest-translateCode strict offset)) [
@@ -154,13 +154,13 @@ SvmGuest-pagingExit g during acc code error address = do
       during
 
 -- A fault that would have escalated is usually not marked as external, unless an earlier event
--- led to it. #TS and real mode usually report a code too.
+-- led to it. #TS and real mode usually report a code to.
 unfoldable pub SvmGuest-reportedError :
     (during : Virt-ExitContext) → Exception → Sem (Option (Bits 64))
 SvmGuest-reportedError during doubleFault = pure none
 SvmGuest-reportedError during e = do
   odd ← shows svmReportsFree
-  inherited ← anyBoolIf (Option.isSome (← startRegs).delivering)
+  inherited ← anyBolIf (Option.isSome (← startRegs).delivering)
   let marked = odd || inherited || Option.all (◌== benign) (← regs).delivering
   let real = Regs-inRealMode (← regs)
   let full =
@@ -416,8 +416,8 @@ unfoldable pub SvmGuest-arrive : (g : SvmGuest) (stopped : Option Stop) → Arri
 SvmGuest-arrive g stopped init = do
   when (Vmcb.intercepts g.vmcb SvmExit.init) (SvmGuest-exitFor SvmExit.init)
   SvmGuest-abandon g
-SvmGuest-arrive g stopped doorbell = do
-  SvmGuest-answerDoorbell g false
+SvmGuest-arrive g stopped dorbell = do
+  SvmGuest-answerDorbell g false
   Virt-resume (ActivityState-ofStop stopped)
 SvmGuest-arrive g stopped nmi = SvmGuest-exitFor SvmExit.nmi
 SvmGuest-arrive g stopped _ = SvmGuest-exitFor SvmExit.intr

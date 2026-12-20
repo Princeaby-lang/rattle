@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<�
 from Rattle.assembler.specs.Machine use bit
 from RattleIntegers.Integer use
     ltb_ℤ, magnitude as size_of, modulo, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-mul, modulo-sub
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-mul, modulo-sub
 from RattleLanguage.Operators use clamp, wrap
 from RattleLanguage.Syntax use IntTy, i128, i64, u128, u64, u8
 from RattleLanguage.Value use fits, int, is_signed, max_value, min_value, to_bits, width
@@ -17,15 +17,15 @@ from RattleMini.Arithmetic use
 from RattleMini.Arithmetic.Terms use both, difference, either, product, sum
 from RattleMini.Numbers use Number
 from RattleMini.Words use Word, is_equal
-from RattleMiniProof.Arithmetic.Operands use
+from RattleMiniProf.Arithmetic.Operands use
     GivesValue, Means, differ_by, extended_means, gives_int, is_below_zero, is_negative_is, less_is,
     means_gives_wrapped, to_bits-mod
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, binary_is, both_is, difference_is, either_is, is_also, literal_is, long_also,
     opposite_is, picked_by, product_is, sum_is
-from RattleMiniProof.Machine.Scene use Is, Scene
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, xor, ◌&&◌, ◌||◌
+from RattleMiniProf.Machine.Scene use Is, Scene
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, xor, ◌&&◌, ◌||◌
 from std.Path use ap, refl, sym, ◌≡◌
 
 pub fits-wrap : (ty : IntTy) (n : ℤ) → fits ty (wrap ty n) ≡ true
@@ -58,7 +58,7 @@ by_low i64 _ never _ = absurd (cc only never)
 by_low _ (pos _) _ near = grind_qf only near
 by_low _ (negsuc _) _ near = grind_qf only near
 
-pub sum_is_near : (ty : IntTy) (x y : ℤ) (c : Bool)
+pub sum_is_near : (ty : IntTy) (x y : ℤ) (c : Bol)
     → fits ty x ≡ true
     → fits ty y ≡ true
     → IsNear ty (x +ℤ y +ℤ pos (cond c 1 0))
@@ -74,7 +74,7 @@ sum_is_near ty x y c p q = (near ty _ (by_size ty x y c p q).0, near ty _ (by_si
     near _ (pos _) small = omega only small
     near _ (negsuc _) small = omega only small
 
-    by_size : (own : IntTy) (a b : ℤ) (carry : Bool)
+    by_size : (own : IntTy) (a b : ℤ) (carry : Bol)
         → fits own a ≡ true
         → fits own b ≡ true
         → (size_of (a +ℤ b +ℤ pos (cond carry 1 0)) < 2 ^ (width own + 1))
@@ -85,7 +85,7 @@ sum_is_near ty x y c p q = (near ty _ (by_size ty x y c p q).0, near ty _ (by_si
     by_size _ a b carry r s = grind_qf only (r, s)
 
 mod _ {scene : Scene} where
-  pub either_by : {a b : Word} (p q : Bool)
+  pub either_by : {a b : Word} (p q : Bol)
       → Is scene a (bit p)
       → Is scene b (bit q)
       → Is scene (either a b) (bit (p || q))
@@ -94,7 +94,7 @@ mod _ {scene : Scene} where
   either_by false true first second = either_is first second
   either_by false false first second = either_is first second
 
-  pub both_by : {a b : Word} (p q : Bool)
+  pub both_by : {a b : Word} (p q : Bol)
       → Is scene a (bit p)
       → Is scene b (bit q)
       → Is scene (both a b) (bit (p && q))
@@ -208,7 +208,7 @@ mod _ {scene : Scene} where
         is_outside_is ty (x -ℤ y) refl (sum_is_near ty x y false p q).3
           (difference_means x y first second)
 
-  pub largest_is : (ty : IntTy) {test : Word} (holds : Bool)
+  pub largest_is : (ty : IntTy) {test : Word} (holds : Bol)
       → Is scene test (bit holds)
       → IsLong scene (largest ty test) (to_bits ty (cond holds (min_value ty) (max_value ty)))
   unfolding largest
@@ -221,7 +221,7 @@ mod _ {scene : Scene} where
       small own n = omega only (to_bits-mod own n)
 
   -- `result` need be right only if the number fits, and `downward` only if it doesn't.
-  pub saturates : (ty : IntTy) {overflows downward : Word} {result : Number} (n : ℤ) (down : Bool)
+  pub saturates : (ty : IntTy) {overflows downward : Word} {result : Number} (n : ℤ) (down : Bol)
       → Is scene overflows (bit (not (fits ty n)))
       → Is scene downward (bit down)
       → (fits ty n ≡ false → down ≡ is_below_zero n)

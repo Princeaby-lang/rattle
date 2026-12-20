@@ -9,7 +9,7 @@ use X86.Decode.Head.{Dialect, Dialect-apx, Head}
 use X86.Decode.Line.{When}
 use X86.Encode.Address.{baseOf, indexOf}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, false, modNat, mulNat, none, some, true, !◌, ◌%◌,
+  Bol, List, Nat, Option, [], addNat, divNat, false, modNat, mulNat, none, some, true, !◌, ◌%◌,
   ◌*◌, ◌++◌, ◌+◌, ◌/◌, ◌==◌, ◌||◌,
 }
 use X86.State.Regs.{Gpr, Gpr-number, Seg}
@@ -29,7 +29,7 @@ pub data RegField : Type 0 where
 pub data RmField : Type 0 where
   inOpcode : (r : RegField) → RmField
   reg : (r : RegField) → RmField
-  mem : (origin : AddrOrigin) (disp : Bits 64) (sib : Bool) → RmField
+  mem : (origin : AddrOrigin) (disp : Bits 64) (sib : Bol) → RmField
   vsib : (base : Option Gpr) (index : Nat) (scale : Scale) (disp : Bits 64) → RmField
 
 -- What an operand asks of the rest of the instruction.
@@ -59,12 +59,12 @@ pub record Operands : Type 0 where
   pub length : Option Length
   pub rounding : Option Rounding
   pub mask : Option (Bits 3)
-  pub w : Bool
-  pub lock : Bool
-  pub noTrack : Bool
-  pub zeroing : Bool
-  pub broadcast : Bool
-  pub nd : Bool
+  pub w : Bol
+  pub lock : Bol
+  pub noTrack : Bol
+  pub zeroing : Bol
+  pub broadcast : Bol
+  pub nd : Bol
   -- The bits of opcode and ModRM that an x87 instruction records.
   pub recorded : Option (Bits 11)
   pub imm : List Byte
@@ -129,11 +129,11 @@ RegField-number (noRex n) = n
 RegField-number (vec n) = n
 RegField-number (plain n) = n
 
-unfoldable pub RegField-needsRex : RegField → Bool
+unfoldable pub RegField-needsRex : RegField → Bol
 RegField-needsRex (withRex _) = true
 RegField-needsRex _ = false
 
-unfoldable pub RegField-fits : (d : Dialect) (h : Head) → RegField → Bool
+unfoldable pub RegField-fits : (d : Dialect) (h : Head) → RegField → Bol
 RegField-fits d h (gpr n) = n <ᵇ 16 || Dialect-apx d
 RegField-fits d h (withRex _) = h.rex
 RegField-fits d h (noRex _) = ! h.rex
@@ -145,11 +145,11 @@ RmField-register (inOpcode r) = r
 RmField-register (reg r) = r
 RmField-register _ = plain 0
 
-unfoldable pub RmField-isRegister : RmField → Bool
+unfoldable pub RmField-isRegister : RmField → Bol
 RmField-isRegister (reg _) = true
 RmField-isRegister _ = false
 
-unfoldable pub RmField-isMemory : RmField → Bool
+unfoldable pub RmField-isMemory : RmField → Bol
 RmField-isMemory (mem _ _ _) = true
 RmField-isMemory (vsib _ _ _ _) = true
 RmField-isMemory _ = false

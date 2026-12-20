@@ -8,7 +8,7 @@ ghost {
   from Rattle.flat.specs.Internal.Code.Entries use GoesOn, GoesOnTo, GoesOnWith, HoldsExisting
 };
 ghost { from Rattle.flat.specs.Internal.Code.Lending use is_private };
-ghost { from Rattle.flat.specs.Internal.Code.Loans use FindsRoom, IsGivenFor };
+ghost { from Rattle.flat.specs.Internal.Code.Loans use FindsRom, IsGivenFor };
 ghost { from Rattle.flat.specs.Internal.Code.Others use CopiesAs };
 ghost { from Rattle.flat.specs.Internal.Code.Reading use both, owner_at };
 ghost {
@@ -29,7 +29,7 @@ ghost { use RattleSpecializer.Code };
 use crate::calls;
 use crate::calls::{Callee, passing};
 use crate::data::{Datum, EMPTY, Form, Type, WORD, parts};
-use crate::from_code::{Owner, Reader, listed, loans, name_callee, rooms, values};
+use crate::from_code::{Owner, Reader, listed, loans, name_callee, roms, values};
 use flat_ir::{ANY, NONE, Value, low};
 use specializer::Written;
 use specializer::code::{CONSTANT, Instruction};
@@ -41,7 +41,7 @@ pub fn construct<level l>(
     it: Instruction,
     ty: Type,
     position: u32,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -74,12 +74,12 @@ where
         parts::add_tag(&mut r.l, s.layouts().known_shape(shape), it.c);
     }
 
-    let room = if ty.form == Form::Memory {
+    let rom = if ty.form == Form::Memory {
         loans::destination(r, s, position, !is_lent, !is_lent)
     } else {
         ANY
     };
-    (parts::construct(&mut r.l, ty, room), room != ANY)
+    (parts::construct(&mut r.l, ty, rom), rom != ANY)
 }
 
 /// As many copies of the operand as the type holds.
@@ -89,7 +89,7 @@ pub fn repeat<level l>(
     it: Instruction,
     ty: Type,
     position: u32,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -115,17 +115,17 @@ where
     let source = listed(s, it.a);
     let element = values::value(r, s, source);
     let is_lent = may_change(r, source, element);
-    let room = if ty.form == Form::Memory {
+    let rom = if ty.form == Form::Memory {
         loans::destination(r, s, position, !is_lent, !is_lent)
     } else {
         ANY
     };
-    (parts::repeat(&mut r.l, ty, element, room), room != ANY)
+    (parts::repeat(&mut r.l, ty, element, rom), rom != ANY)
 }
 
 /// It is in memory that something else may write.
 #[inline(always)]
-fn may_change(r: &Reader, source: u32, value: Datum) -> bool
+fn may_change(r: &Reader, source: u32, value: Datum) -> bol
     requires { source < 2 ^ 31 → source < length r.now.own.owners }
     ensures {
         result ≡ false
@@ -148,7 +148,7 @@ pub fn call<level l>(
     it: Instruction,
     ty: Type,
     position: u32,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -169,30 +169,30 @@ where
     let (id, generic_args) = name_callee(r, s, it, position);
     r.l.is_supported &= generic_args.len == 0;
     arguments(r, s, it, position, 0);
-    let room = room_for_result(r, s, ty, position);
+    let rom = rom_for_result(r, s, ty, position);
     let (callee, doubles) = (Callee::Function(id, ANY), values::doubles(r, it.ty));
     let way = calls::returning(ty);
-    let given = room_or_ending(r, ty, way, room, position);
+    let given = rom_or_ending(r, ty, way, rom, position);
     let value = calls::call(&mut r.l, callee, ty, way, given, doubles);
-    (value, room != ANY)
+    (value, rom != ANY)
 }
 
 /// The result may take the place of an argument that nothing else needs.
 #[inline(always)]
-fn room_or_ending(r: &Reader, ty: Type, way: Passing, room: Value, position: u32) -> Value
-    requires { HoldsExisting r.now × IsType ty × ValueExists r.now.l.b room }
-    ensures meaning { IsGivenFor r.now position ty way room result }
+fn rom_or_ending(r: &Reader, ty: Type, way: Passing, rom: Value, position: u32) -> Value
+    requires { HoldsExisting r.now × IsType ty × ValueExists r.now.l.b rom }
+    ensures meaning { IsGivenFor r.now position ty way rom result }
     ensures exists { ValueExists r.now.l.b result }
 {
-    if room == ANY && ty.form == Form::Memory && way == Passing::Address {
-        rooms::ending(r, ty.size, position)
+    if rom == ANY && ty.form == Form::Memory && way == Passing::Address {
+        roms::ending(r, ty.size, position)
     } else {
-        room
+        rom
     }
 }
 
 #[inline(always)]
-pub fn room_for_result<level l>(
+pub fn rom_for_result<level l>(
     r: &mut Reader,
     s: &mut Written<'_, '_>,
     ty: Type,
@@ -203,7 +203,7 @@ where
     logic l
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.old × (position < row_total r.old) }
-    ensures finds { FindsRoom (both r.old s.old) (both r.new s.new) position true false result }
+    ensures finds { FindsRom (both r.old s.old) (both r.new s.new) position true false result }
     ensures is_large { ¬ (result ≡ 0) → ty.form ≡ Form.Memory }
     ensures exists { GoesOnWith r.old r.new result }
     ensures same { MayPass r.old s.old r.new s.new position (¬ (result ≡ 0)) }

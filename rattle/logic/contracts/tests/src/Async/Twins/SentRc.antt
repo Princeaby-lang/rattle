@@ -30,7 +30,7 @@ from RattleContractsTests.Support.Twins use EndsWith, faults
 from RattleCoroutines.Frames {𝓁} use point_at, pointing
 from RattleDenotation.Program use Program
 from RattleLanguage.Syntax use
-    Function, Generics, Statement, bool, call, constant, construct, copy, function,
+    Function, Generics, Statement, bol, call, constant, construct, copy, function,
     function_pointer, generic, int, intrinsic, known, maybe_uninit, named_term, non_null,
     raw_pointer, skip, spawn, store, type_term, u32, u64, u8, unit, with_storage, ◌⨾◌
 from RattleLanguage.Target use x86_64
@@ -39,7 +39,7 @@ from RattleMachine.Machine use returned
 from RattleMachineTests.Build use at, first_call, generic_fn, over, program, word, ◌≔◌
 from RattleOwnership.Meaning {𝓁} use place
 from RattleSep.Conclusion use Guarantee, Guarantees
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl
 
@@ -57,7 +57,7 @@ holds_code = record {
   frame = generic 2;
   poll = generic 4;
   state_count = 2;
-  variables = [ non_null, non_null, bool, generic 4, unit, generic 1 ];
+  variables = [ non_null, non_null, bol, generic 4, unit, generic 1 ];
 }
 
 abbrev clone : (rc place : ℕ) → Statement
@@ -67,7 +67,7 @@ abbrev holds_poll : Function
 holds_poll = async_poll holds_code [ pointing 5 0 ] λ b future made polled nothing rc.
     call made (function yield_now_id []) []
     ⨾ point_at (frame_code holds_code) future 1
-    ⨾ store (at future bool) (copy made)
+    ⨾ store (at future bol) (copy made)
     ⨾ await holds_code 1 [ pointing b 0, pointing future 1 ] (function yield_now_poll_id []) future
         polled nothing (clone rc b ⨾ complete holds_code (constant unit 0))
 
@@ -76,18 +76,18 @@ abbrev poll : (done future : ℕ) → Statement
 poll done future = call done (function 2 []) [ copy future, copy future ]
 
 -- The second poll is on the other thread if `sent`, and otherwise on this one.
-abbrev polls_on : (sent : Bool) → Program
+abbrev polls_on : (sent : Bol) → Program
 polls_on sent =
     let main =
       generic_fn terms [] unit
-        [ non_null, raw_pointer, generic 1, generic 2, non_null, bool, generic 4 ]
+        [ non_null, raw_pointer, generic 1, generic 2, non_null, bol, generic 4 ]
         λ a future rc made entry started done.
           with_storage a (generic 1) (
             call rc (function rc_new_id [ known 0 ]) [ constant (int u8) 1 ]
             ⨾ store (at a (generic 1)) (copy rc)
             ⨾ clone rc a
             ⨾ made ≔ construct (generic 2) 0
-                [ constant (int u32) 0, copy rc, constant (maybe_uninit bool) 0 ]
+                [ constant (int u32) 0, copy rc, constant (maybe_uninit bol) 0 ]
             ⨾ call future (function allocate_id []) [ word 24 ]
             ⨾ store (at future (generic 2)) (copy made)
             ⨾ poll done future
@@ -108,7 +108,7 @@ polls_on sent =
           (910, cell_definition),
           (913, refcell_definition),
           (914, pointer_definition),
-          (holds_type, frame_definition 1 [ generic 0, maybe_uninit bool ]),
+          (holds_type, frame_definition 1 [ generic 0, maybe_uninit bol ]),
           (poll_type, poll_definition),
         ];
       };

@@ -8,21 +8,21 @@ from RattleTableAssembly.Assembly use Code, Label, Register, rax, rcx, rdi, rdx,
 from RattleTableAssembly.Compile use compile, entrance, frame_bytes, max_variables, scratch_bytes
 from RattleTableAssembly.Machine use
     Activation, IsFrame, Registers, Rules, Spans, Stack, bottom, ceiling, changed, scratch_at, top
-from RattleTableAssembly.Proofs.Attempts use inner, inner_rules
-from RattleTableAssembly.Proofs.Frames use ComesBack, HasScratch, is_well_scoped
-from RattleTableAssembly.Proofs.Registers use Has, changed-other, changed-same
-from RattleTableAssembly.Proofs.Statements use CanAttempt, IsCallable, compiles, performs
+from RattleTableAssembly.Profs.Attempts use inner, inner_rules
+from RattleTableAssembly.Profs.Frames use ComesBack, HasScratch, is_well_scoped
+from RattleTableAssembly.Profs.Registers use Has, changed-other, changed-same
+from RattleTableAssembly.Profs.Statements use CanAttempt, IsCallable, compiles, performs
 from RattleTableRuntime.Language use Name, Procedure, fill
 from RattleTableRuntime.Meaning use Memory, Postcondition, Runs, Variables, value_of
 from RattleTableRuntime.Procedures use max_calls, procedure_named
 from RattleTableRuntime.Runtime use Calls, Enters, Nested, Tries, WithVariables, followed_by
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Stored use Tables
 from RattleTables.Table use word_at
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use dec_lt
 from native.List use length
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -75,7 +75,7 @@ mod _ (it : Activation) (rules : Rules it) where
 
   enters_body :
       (frame : ℕ) (Call : Name → List ℕ → Memory → Postcondition → Type 0)
-      (Try : Bool → Name → List ℕ → Memory → Postcondition → Type 0) (own : Procedure) (from : ℕ)
+      (Try : Bol → Name → List ℕ → Memory → Postcondition → Type 0) (own : Procedure) (from : ℕ)
       (arguments : List ℕ) (memory : Memory) (Return : Postcondition) (now : Registers)
       (stack : Stack)
       → bottom it + 2 * frame_bytes ≤ frame × IsFrame it frame
@@ -126,22 +126,22 @@ mod _ (it : Activation) (rules : Rules it) where
           keeps_callers = λ _ _. refl;
         })
 
-are_callable : (room : ℕ) (it : Activation) (rules : Rules it)
+are_callable : (rom : ℕ) (it : Activation) (rules : Rules it)
     → HasProcedures it rules
     → it.handler ≤ top it
-    → (frame : ℕ) → bottom it + frame_bytes * (room + 1) ≤ frame × IsFrame it frame
-    → IsCallable it frame (Calls it.caller room)
+    → (frame : ℕ) → bottom it + frame_bytes * (rom + 1) ≤ frame × IsFrame it frame
+    → IsCallable it frame (Calls it.caller rom)
 unfolding Nested
 are_callable zero _ _ _ _ _ _ = λ _ _ _ _ _ _ called. absurd called.runs
-are_callable (suc room) it rules loaded handler_fits frame bounds =
+are_callable (suc rom) it rules loaded handler_fits frame bounds =
     λ name arguments memory Return now stack called.
       let below = frame - frame_bytes in
-      enters_body it rules frame (Calls it.caller room) (Tries it.caller room)
+      enters_body it rules frame (Calls it.caller rom) (Tries it.caller rom)
         (procedure_named name) (it.address_of name) arguments memory Return now stack
         (omega only bounds) (all_fit name) (loaded name)
-        (are_callable room it rules loaded handler_fits below (omega only bounds))
+        (are_callable rom it rules loaded handler_fits below (omega only bounds))
         (λ callee values before Then registers base tried has passed has_scratch comes_back.
-          are_callable room (inner it tried.may_fail below base before.tables)
+          are_callable rom (inner it tried.may_fail below base before.tables)
             (inner_rules it tried.may_fail below base before.tables (omega only bounds) rules Then
               (λ fails after is_cache extends same.
                 tried.recovers fails after is_cache extends
@@ -164,10 +164,10 @@ mod _ (it : Activation) (rules : Rules it) where
   -- allows.
   pub entrance_is_safe :
       HasProcedures it rules
-      → (name : Name) (from room : ℕ) (arguments : List ℕ) (Return : Postcondition)
+      → (name : Name) (from rom : ℕ) (arguments : List ℕ) (Return : Postcondition)
         (now : Registers) (stack : Stack) (tables : Tables)
       → HasCode it rules (entrance name) from
-      → room ≤ max_calls
+      → rom ≤ max_calls
         × length arguments ≤ 4
         × (now rsp ≡ ceiling it)
         × ((top it + 8 ≡ scratch_at it) × 0 < bottom it)
@@ -177,7 +177,7 @@ mod _ (it : Activation) (rules : Rules it) where
           → number < length arguments
           → value_of number [ now rdi, now rsi, now rdx, now rcx ] ≡ value_of number arguments)
       → ((scratch_word : ℕ → ℕ)
-          → Calls it.caller room name arguments
+          → Calls it.caller rom name arguments
               (record { tables = tables; scratch_word = scratch_word })
               Return)
       → ((memory : Memory) (later : Registers) (after : Stack)
@@ -186,7 +186,7 @@ mod _ (it : Activation) (rules : Rules it) where
           → it.IsSafe (stack (ceiling it)) later after memory.tables)
       → it.IsSafe from now stack tables
   unfolding changed
-  entrance_is_safe loaded name from room arguments Return now stack tables code facts fits passed
+  entrance_is_safe loaded name from rom arguments Return now stack tables code facts fits passed
         called returns =
       performs it rules code.0 (entrance name) from code.1 (λ _ _ _. ⊥) code.2
         (λ _ _ _ never. absurd never) now stack tables (omega only facts, (top it - 8,
@@ -195,7 +195,7 @@ mod _ (it : Activation) (rules : Rules it) where
           omega only facts,
           λ back _ returning.
             let pushed = changed saved (top it) back in
-            are_callable room it rules loaded (omega only facts) (top it) (omega only facts) name
+            are_callable rom it rules loaded (omega only facts) (top it) (omega only facts) name
               arguments
               (record {
                 tables = tables;

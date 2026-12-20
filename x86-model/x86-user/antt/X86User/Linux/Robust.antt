@@ -4,7 +4,7 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, eqBits, eqNat, false, none, some, suc, true, zero, !◌,
+  Bol, List, Nat, Option, [], addBits, eqBits, eqNat, false, none, some, suc, true, zero, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.AccessKind.{read, write}
@@ -35,7 +35,7 @@ use X86User.Machine.KernelProg.{pure, ◌>>=◌, ◌>>◌}
 
 -- The bytes, if they can be read, and the state. Bytes that may or may not fault must be in a free
 -- page, unless `reused`.
-unfoldable pub probe : (a : U64) (size : Nat) (reused : Bool) → M (Option (List Byte) × State)
+unfoldable pub probe : (a : U64) (size : Nat) (reused : Bol) → M (Option (List Byte) × State)
 probe a size reused = do
   found ← peek (record { start = a; size = size; kind = read })
   when (Option.isNone found.0 && ! MmState-mustFault found.1.mm read a)
@@ -69,7 +69,7 @@ wakeOne key = do
   if State-isExternalFutex x key then askEvenIfDying q else void (toWord (wakeWaiters key 1))
 
 -- A lock that is `pending` was being taken or given up.
-unfoldable pub handleFutexDeath : (id a : U64) (pending inherits : Bool) → M Unit
+unfoldable pub handleFutexDeath : (id a : U64) (pending inherits : Bol) → M Unit
 handleFutexDeath id a pending inherits = do
   let key = FutexKey-shared a
   let wake = when (! inherits) (wakeOne key)
@@ -105,7 +105,7 @@ releaseRobustList id head = do
   first ← loadWord head
   offset ← loadWord (head + 8 # 64)
   pending ← loadWord (head + 16 # 64)
-  let release : U64 → Bool → M Unit =
+  let release : U64 → Bol → M Unit =
       λ entry taking. handleFutexDeath id (entryAddress entry + offset) taking (Bits.bit entry 0)
   let visit : U64 → M Unit =
       λ entry. when (entryAddress entry != entryAddress pending) (release entry false)

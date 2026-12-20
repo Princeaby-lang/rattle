@@ -21,8 +21,8 @@ from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use FitsSigned, of_ℤ, w32, w64
 from RattleX86Decoding.Fields use Immediate, IsEncodedBy
 use X86.Base.Size as Z
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Path use refl, ◌≡◌
 
 abbrev pub unsigned : Trailer → Immediate
@@ -64,7 +64,7 @@ constant_of (Inst.Call z) p = far z p.tail
 constant_of (Inst.LeaRip d z) p = far z p.tail
 constant_of i p = unsigned p.tail
 
-abbrev pub byte_reg : Inst → Bool
+abbrev pub byte_reg : Inst → Bol
 byte_reg (Inst.Op c (Op.Store Width.W8 m r)) = true
 byte_reg (Inst.Op c (Op.Alu k Width.W8 d q)) = true
 byte_reg (Inst.Op c (Op.AluTo k Width.W8 q r)) = true
@@ -73,7 +73,7 @@ byte_reg (Inst.Sync SyncOp.Load w m r) = false
 byte_reg (Inst.Sync k Width.W8 m r) = true
 byte_reg _ = false
 
-abbrev pub byte_rm : Inst → Bool
+abbrev pub byte_rm : Inst → Bol
 byte_rm (Inst.Op c (Op.Movzx Narrow.N8 d q)) = true
 byte_rm (Inst.Op c (Op.Movsx Narrow.N8 s d q)) = true
 byte_rm (Inst.Op c (Op.AluImm k q (Imm.I8 n))) = true
@@ -111,7 +111,7 @@ plain (Trailer.Two n) = u16 n
 plain (Trailer.Four n) = u32 n
 plain (Trailer.Eight n) = u64 n
 
-either : (P : Parts → Type 0) (b : Bool) (x y : Parts)
+either : (P : Parts → Type 0) (b : Bol) (x y : Parts)
     → (b ≡ true → P x)
     → (b ≡ false → P y)
     → P (cond b x y)
@@ -144,7 +144,7 @@ product s d q z h =
     either (λ p. IsEncodedBy (signed (Z.bits (ss s)) (of_ℤ w64 z) p.tail) (tail p.tail)) (fits8 z) _
       _ (λ e. z8 _ z grind_qf grind_qf) λ _. z32 _ z grind_qf h
 
-loaded : (d : Reg) (v : ℕ) (a b : Bool)
+loaded : (d : Reg) (v : ℕ) (a b : Bol)
     → leb 0xffff_ffff_8000_0000 v ≡ b
     → FitOp (Op.Const d v)
     → let p = constant_by a b d v in IsEncodedBy (moved v p.operands p.tail) (tail p.tail)

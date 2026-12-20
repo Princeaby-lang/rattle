@@ -6,12 +6,12 @@
 //!
 //! The kernel's walk refuses the annotation, as `IllSorted`, whatever is bound there
 //! (`docs/kernel/raw-terms.md`, section 3: the three stand as a Π's domain alone). One text for each
-//! sort is a fixture, which the reference checker reads too (`fixtures/reject/cubical/`:
-//! `DimensionLetBound`, `CofibrationLetBound`, `ProofVariableLetBound` and those beside them).
+//! sort is a fixture, which the reference checker reads to (`fixtures/reject/cubical/`:
+//! `DimensionLetBound`, `CofibrationLetBound`, `ProfVariableLetBound` and those beside them).
 
 /// What the kernel says of the definition `bad` with this body: "admitted", or the kind of the
 /// refusal and the definition in which it arose. In scope: `A : Type 0`, `a : A`, `i : 𝕀`, `α : 𝔽`,
-/// and a proof of `⊤`, which as a variable is written `"*"`.
+/// and a prof of `⊤`, which as a variable is written `"*"`.
 fn said_of(body: &str) -> String {
     let src = format!(
         "bad : (A : Type 0) (a : A) (i : 𝕀) (α : 𝔽) → [⊤] → A\n\
@@ -38,11 +38,11 @@ fn ways_in(sort: &str, written: &str) -> [String; 4] {
     ]
 }
 
-/// Every form that core text has for a dimension, a cofibration or a proof: each at each of the three
+/// Every form that core text has for a dimension, a cofibration or a prof: each at each of the three
 /// sorts, by each of the four ways in, under a `let` and under a `the`. All 264 combinations are
 /// tried, since no document says that one stands for the others.
 #[test]
-fn no_dimension_cofibration_or_proof_is_bound_or_ascribed() {
+fn no_dimension_cofibration_or_prof_is_bound_or_ascribed() {
     let all_written = [
         "i",
         "0",

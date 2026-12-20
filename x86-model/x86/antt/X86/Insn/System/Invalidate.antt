@@ -12,7 +12,7 @@ use X86.Config.Choice.{Choice}
 use X86.Config.Config.{CpuModel, CpuModel-addressLeaf, CpuModel-canonical, CpuModel-has}
 use X86.Config.Feature
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, false, modNat, mulNat, none, some, true, !◌,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, false, modNat, mulNat, none, some, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌, ◌>>>◌, ◌^◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{linearStart}
@@ -22,7 +22,7 @@ use X86.Machine.Request.{PlatformReq}
 use X86.Machine.Walk
 use X86.Sem.Access.{serialize}
 use X86.Sem.Fault.{checkHiddenSvm, gpIf, mayGpIf}
-use X86.Sem.PageRoot.{changeTlbAfter}
+use X86.Sem.PageRot.{changeTlbAfter}
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{Sem, askPlatform, cpu, regs, shows, showsIf, when, ◌>>=◌, ◌>>◌}
 use X86.State.Mode.{Regs-paging}
@@ -68,7 +68,7 @@ execInvpcid kind context la = do
   gpIf (! Bits.bit kind 1 && ! (← regs).cr4.pcide && pcid != 0 # 12)
   match pcid (Bits.bit kind 1) (Bits.bit kind 0)
   where
-    match : (pcid : Bits 12) → Bool → Bool → Sem Unit
+    match : (pcid : Bits 12) → Bol → Bol → Sem Unit
     match pcid false false = do gpIf (! CpuModel-canonical (← cpu) la); invalidatePageIn pcid la
     match pcid false true = invalidate (invpcidContext pcid)
     match pcid true false = invalidate dropAll
@@ -92,19 +92,19 @@ pub record Invlpgb : Type 0 where
   pub ecx : Bits 32
   pub edx : Bits 32
 
-unfoldable pub Invlpgb-validVa : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-validVa : (x : Invlpgb) → Bol
 Invlpgb-validVa x = Bits.bit x.rax 0
 
-unfoldable pub Invlpgb-validPcid : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-validPcid : (x : Invlpgb) → Bol
 Invlpgb-validPcid x = Bits.bit x.rax 1
 
-unfoldable pub Invlpgb-validAsid : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-validAsid : (x : Invlpgb) → Bol
 Invlpgb-validAsid x = Bits.bit x.rax 2
 
-unfoldable pub Invlpgb-includeGlobal : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-includeGlobal : (x : Invlpgb) → Bol
 Invlpgb-includeGlobal x = Bits.bit x.rax 3
 
-unfoldable pub Invlpgb-finalOnly : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-finalOnly : (x : Invlpgb) → Bol
 Invlpgb-finalOnly x = Bits.bit x.rax 4
 
 -- Nested translations, an option that needs EFER bit 24, then reserved bits.
@@ -114,7 +114,7 @@ Invlpgb-options x = Bits.slice x.rax 5 7
 unfoldable pub Invlpgb-extraPages : (x : Invlpgb) → Nat
 Invlpgb-extraPages x = Bits.field x.ecx 0 16
 
-unfoldable pub Invlpgb-largeStride : (x : Invlpgb) → Bool
+unfoldable pub Invlpgb-largeStride : (x : Invlpgb) → Bol
 Invlpgb-largeStride x = Bits.bit x.ecx 31
 
 unfoldable pub Invlpgb-asid : (x : Invlpgb) → Nat

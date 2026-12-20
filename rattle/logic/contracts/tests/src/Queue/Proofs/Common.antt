@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas that the queue program's proofs share.
+-- Lemmas that the queue program's profs share.
 mod Common {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
@@ -27,7 +27,7 @@ from RattleOwnership.Meaning {𝓁} use own, place, shared
 from RattleOwnership.Model use Model, number, number_of, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, args, concrete_of, nothing
 from RattleOwnership.Observations.Tracking {𝓁} use tracks
-from RattleOwnership.Place {𝓁} use has_tag, points, room
+from RattleOwnership.Place {𝓁} use has_tag, points, rom
 from RattleOwnership.References use mut, scalar_model, variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -37,7 +37,7 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasType, HasVariants, IsPlace, int_type, integer_of
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_tag
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Quantifiers use learned
 from RattleSep.Statements.Known use Known, known_part, known_parts
 from RattleSep.Statements.Scalars use typed_int
@@ -45,12 +45,12 @@ from RattleSpecs.Bounds {𝓁} use AllSatisfied, Satisfied, provided
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use Header, contract_at
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assuming, comm, drop_emp, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTriples.Fold use MayCall, partial_fold
 from RattleTriples.Measure use Cost
@@ -59,8 +59,8 @@ from RattleTypes.Builtin.Owned {𝓁} use data_facts, place_variant
 from RattleTypes.Builtin.Shared {𝓁} use lend_shared, shared_back
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime, within
 from RattleTypes.Setting {𝓁} use lender
-from native.Bool use ltb
-from std.Bool use Bool, true
+from native.Bol use ltb
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -80,7 +80,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   place_is m p T = for_each λ v. first _ ⨾ points_place _ _ _ _
 
   pub place_tag :
-      {c : Concrete} {hides : Bool} {types : List (List Concrete)} (variants : Name) (m : Model)
+      {c : Concrete} {hides : Bol} {types : List (List Concrete)} (variants : Name) (m : Model)
       (p : Pointer)
       → HasVariants c hides types
       → let tag = has_tag c (half whole) p (variant_number m) in
@@ -95,10 +95,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           assuming _ _ _ (
             assoc _ _ _
             ⨾ comm _ _
-            ⨾ choosing _ v (mono (applied _ ⨾ along (points c whole p) facts.value_is) itself))))
+            ⨾ chosing _ v (mono (applied _ ⨾ along (points c whole p) facts.value_is) itself))))
 
-  pub emptied : (m : Model) (p : Pointer) (T : Name) → place T m p ⊢ room (concrete_of T) p
-  emptied m p T = for_each λ v. first _ ⨾ points_room _ _ _
+  pub emptied : (m : Model) (p : Pointer) (T : Name) → place T m p ⊢ rom (concrete_of T) p
+  emptied m p T = for_each λ v. first _ ⨾ points_rom _ _ _
 
   pub with_variant : (c : Concrete) (variants : Name) (m : Model) (p : Pointer) (Q : Assertion)
       → ((k : ℕ)
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     a ← obtain "alive" itself
     update [ "place" ] [ "lent" ] (lend_mut _ m p (a ∷ τ.lifetime) T)
     γ ← obtain "lent" itself
-    finish [ "lent", "alive" ] (choosing _ (a, γ) (assoc _ _ _))
+    finish [ "lent", "alive" ] (chosing _ (a, γ) (assoc _ _ _))
 
   pub mut_returned : (T : Name) (m : Model) (p : Pointer) (τ : Token) (a γ : ℕ)
       → lender 0 (a ∷ τ.lifetime) (freferent T γ p) ∗ alive (within a τ) ∗ tracks γ m
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "alive" ] [ "alive" ] (begin_lifetime _ _)
     a ← obtain "alive" itself
     update [ "place" ] [ "lent" ] (lend_shared _ m p (a ∷ τ.lifetime) T)
-    finish [ "lent", "alive" ] (choosing _ a (assoc _ _ _))
+    finish [ "lent", "alive" ] (chosing _ a (assoc _ _ _))
 
   pub share_returned : (T : Name) (m : Model) (p : Pointer) (τ : Token) (a : ℕ)
       → lender 0 (a ∷ τ.lifetime) (flent_place T whole m p) ∗ alive (within a τ)
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- ---- Headers
 
   pub unit_out : (P : Assertion) → P ⊢ exists λ (_ : Unit {0}). emp ∗ P
-  unit_out P = choosing _ tt add_emp
+  unit_out P = chosing _ tt add_emp
 
   pub past_unit : (P : Assertion) → (exists λ (_ : Unit {0}). emp ∗ P) ⊢ P
   past_unit P = for_each λ _. drop_emp

@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the MIR local that holds each value.
+//! Choses the MIR local that holds each value.
 
 ghost { from Rattle.specializer.specs.Inside use IsSmall };
 ghost {
   from Rattle.specializer.specs.Internal.Homes use
-    AreAtHand, DecidesRow, HasFewLocals, HasRoomFor, HasRow, HasSmallLeaf, HaveRoom, IsFrameOf,
+    AreAtHand, DecidesRow, HasFewLocals, HasRomFor, HasRow, HasSmallLeaf, HaveRom, IsFrameOf,
     IsLegible, IsLegibleAt, IsListed, IsRowAt, IsScannedTo, IsStoredAt, MayMove, NotesList,
     NotesUse, OffersHome, Raises, ScansRow, folds_of, usage_at, with_parameters
 };
@@ -21,7 +21,7 @@ use crate::code::{
     ACCESS, CONSTANT, Code, FOLDS, Instruction, Op, Other, READS_A, READS_B, READS_LIST, Store,
     Value,
 };
-use crate::pack::loops::Loops;
+use crate::pack::lops::Lops;
 use crate::pack::spares::Spares;
 use crate::table::{NONE, Span, Table};
 use crate::terms::TermId;
@@ -35,7 +35,7 @@ pub struct Usage {
     /// The type of its own local, until a later value takes that over. Otherwise it is `NONE`.
     pub lends: TermId,
     /// An address that is spelled out in each place that starts from it.
-    pub is_folded: bool,
+    pub is_folded: bol,
 }
 
 const UNUSED: Usage = Usage {
@@ -51,7 +51,7 @@ pub struct Homes {
     pub values: Table<Usage>,
     /// Each variable's next `Set`.
     next_sets: Table<u32>,
-    loops: Loops,
+    lops: Lops,
     pub spares: Spares,
 }
 
@@ -61,7 +61,7 @@ impl Homes {
         Homes {
             values: Table::new(),
             next_sets: Table::new(),
-            loops: Loops::new(),
+            lops: Lops::new(),
             spares: Spares::new(),
         }
     }
@@ -138,8 +138,8 @@ impl Homes {
         requires { value < length self.old.values }
         ensures { Raises self.old self.new value position places }
     {
-        let last = if self.loops.start_after(value) {
-            self.loops.end_after(value).max(position)
+        let last = if self.lops.start_after(value) {
+            self.lops.end_after(value).max(position)
         } else {
             position
         };
@@ -167,7 +167,7 @@ pub(crate) fn find_homes(store: &Store<'_>, homes: &mut Homes, code: &Code)
 {
     homes.values.fill(code.instructions.len, UNUSED);
     homes.next_sets.fill(code.variables.len, NONE);
-    homes.loops.clear();
+    homes.lops.clear();
 
     for later in 0..code.instructions.len {
         let position = homes.values.from_end(later);
@@ -175,8 +175,8 @@ pub(crate) fn find_homes(store: &Store<'_>, homes: &mut Homes, code: &Code)
         match it.op {
             Op::Get => share(homes, position, it.c, code),
             Op::Set => note_set(store, homes, it, position, code),
-            Op::EndLoop => homes.loops.enter(it.c, position),
-            Op::Loop => homes.loops.leave(),
+            Op::EndLop => homes.lops.enter(it.c, position),
+            Op::Lop => homes.lops.leave(),
             _ => note_operands(store, homes, it, position, code),
         }
     }
@@ -203,7 +203,7 @@ pub(crate) fn instruction_at(store: &Store<'_>, code: &Code, position: u32) -> I
     store.instructions.item(code.instructions.at(position))
 }
 
-/// Only proofs need this: a table shows that its length fits when it is read.
+/// Only profs need this: a table shows that its length fits when it is read.
 #[inline(always)]
 #[never_panics]
 pub(crate) fn show_sizes(store: &Store<'_>)
@@ -238,9 +238,9 @@ fn share(homes: &mut Homes, value: Value, variable: u32, code: &Code)
 #[never_panics]
 fn note_set(store: &Store<'_>, homes: &mut Homes, it: Instruction, position: u32, code: &Code)
     requires row { IsLegibleAt store.now code.now position it × (op_of it.op ≡ Theory.set) }
-    requires room { HasRoomFor homes.old code.now }
+    requires rom { HasRomFor homes.old code.now }
     requires few { HasFewLocals code.now }
-    ensures room { HaveRoom homes.old homes.new }
+    ensures rom { HaveRom homes.old homes.new }
     ensures scans {
         ScansRow store.now code.now homes.old homes.new it position λ op. op ≡ Theory.set
     }
@@ -254,7 +254,7 @@ fn note_set(store: &Store<'_>, homes: &mut Homes, it: Instruction, position: u32
 
 #[inline(always)]
 #[never_panics]
-fn may_share(store: &Store<'_>, it: Instruction, code: &Code) -> bool
+fn may_share(store: &Store<'_>, it: Instruction, code: &Code) -> bol
     requires source { HasRow store.now code.now it.a }
     requires variable {
         IsListed store.now code.now.variables.start code.now.variables.len
@@ -274,8 +274,8 @@ fn may_share(store: &Store<'_>, it: Instruction, code: &Code) -> bool
 #[inline(always)]
 #[never_panics]
 fn note_operands(store: &Store<'_>, homes: &mut Homes, it: Instruction, position: u32, code: &Code)
-    requires { IsLegibleAt store.now code.now position it × HasRoomFor homes.old code.now }
-    ensures room { HaveRoom homes.old homes.new }
+    requires { IsLegibleAt store.now code.now position it × HasRomFor homes.old code.now }
+    ensures rom { HaveRom homes.old homes.new }
     ensures scans {
         ScansRow store.now code.now homes.old homes.new it position
           λ op. (is_level op ≡ true) × ¬ (op ≡ Theory.set)
@@ -303,8 +303,8 @@ fn decide(
     position: u32,
     code: &Code,
 ) -> (u32, u32)
-    requires { IsLegibleAt store.now code.now position it × HasRoomFor homes.old code.now }
-    ensures room { HaveRoom homes.old homes.new }
+    requires { IsLegibleAt store.now code.now position it × HasRomFor homes.old code.now }
+    ensures rom { HaveRom homes.old homes.new }
     ensures decides {
         (frame : Frame)
         → IsFrameOf store.now code.now frame
@@ -330,7 +330,7 @@ fn decide(
 
 #[inline(always)]
 #[never_panics]
-fn folds(it: Instruction, places: u32) -> bool
+fn folds(it: Instruction, places: u32) -> bol
     ensures must { names_place it ≡ true → has_flag it 128 ≡ true → result ≡ true }
     ensures may {
         result ≡ true → (names_place it ≡ true) × ((has_flag it 128 ≡ true) ⊎ ¬ (places ≡ no_home))
@@ -342,7 +342,7 @@ fn folds(it: Instruction, places: u32) -> bool
 
 #[inline(always)]
 #[never_panics]
-fn needs_pointer(store: &Store<'_>, it: Instruction, code: &Code) -> bool
+fn needs_pointer(store: &Store<'_>, it: Instruction, code: &Code) -> bol
     requires { it.a < 2 ^ 31 → HasRow store.now code.now it.a }
     ensures {
         result ≡ false
@@ -358,7 +358,7 @@ fn needs_pointer(store: &Store<'_>, it: Instruction, code: &Code) -> bool
 #[never_panics]
 fn note_list(store: &Store<'_>, homes: &mut Homes, list: Span, position: u32)
     requires { AreAtHand store.now (length homes.old.values) list.start list.len }
-    ensures room { HaveRoom homes.old homes.new }
+    ensures rom { HaveRom homes.old homes.new }
     ensures notes {
         list.start + list.len < 2 ^ 32
         → NotesList homes.old homes.new position (Theory.slice store.now.lists list.start list.len)

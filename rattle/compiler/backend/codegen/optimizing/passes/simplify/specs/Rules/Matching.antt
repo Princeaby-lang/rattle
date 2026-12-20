@@ -23,7 +23,7 @@ from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -72,7 +72,7 @@ said op x ρ = flag_of op (operand ρ x.lhs) (operand ρ x.rhs)
 abbrev pub LiveSides : Func → Sides → Type 0
 LiveSides out x = Live out x.lhs × Live out x.rhs
 
-abbrev pub SidesHas : (ℕ → Bool) → Sides → Type 0
+abbrev pub SidesHas : (ℕ → Bol) → Sides → Type 0
 SidesHas sc x = Has sc x.lhs × Has sc x.rhs
 
 abbrev pub Fit : Values → Width → Sides → Type 0
@@ -82,29 +82,29 @@ abbrev pub Says : Func → Values → Operand → BinOp → Option Sides → Typ
 Says out v a op Option.none = Unit {0}
 Says out v a op (Option.some x) =
     LiveSides out x
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → SidesHas sc x × Equal fs (λ ρ. operand ρ a) (said op x))
 
 -- a word of the size holds two numbers of the width
-abbrev pub Room : Width → Size → Type 0
-Room Width.W8 s = Unit {0}
-Room Width.W16 s = Unit {0}
-Room Width.W32 Size.S32 = ⊥
-Room Width.W32 Size.S64 = Unit {0}
-Room Width.W64 s = ⊥
+abbrev pub Rom : Width → Size → Type 0
+Rom Width.W8 s = Unit {0}
+Rom Width.W16 s = Unit {0}
+Rom Width.W32 Size.S32 = ⊥
+Rom Width.W32 Size.S64 = Unit {0}
+Rom Width.W64 s = ⊥
 
 abbrev pub Doubled : Width → Option Width → Type 0
 Doubled half Option.none = Unit {0}
-Doubled half (Option.some whole) = Room half (size_for whole)
+Doubled half (Option.some whole) = Rom half (size_for whole)
 
 abbrev pub Halves : Walk → Sides → Sides → Option Pair → Type 0
 Halves w low high Option.none = Unit {0}
 Halves w low high (Option.some p) =
     (p.low ≡ low)
     × (p.high ≡ high)
-    × Room p.half p.s
+    × Rom p.half p.s
     × Fit (values_of w) p.half low
     × Fit (values_of w) p.half high
 
@@ -128,14 +128,14 @@ wide op p ρ =
 abbrev pub LivePair : Func → Pair → Type 0
 LivePair out p = LiveSides out p.low × LiveSides out p.high
 
-abbrev pub PairHas : Pair → List Fact → (ℕ → Bool) → Type 0
+abbrev pub PairHas : Pair → List Fact → (ℕ → Bol) → Type 0
 PairHas p fs sc = SidesHas sc p.low × SidesHas sc p.high
 
 abbrev pub Paired : Walk → BinOp → Operand → Operand → Option Pair → Type 0
 Paired w op a b Option.none = Unit {0}
 Paired w op a b (Option.some p) =
     LivePair (out_of w) p
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc a
         → Has sc b
@@ -168,12 +168,12 @@ abbrev pub FlagsOf : Walk → BinOp → Operand → Option Sides → Type 0
 FlagsOf w op x Option.none = Unit {0}
 FlagsOf w op x (Option.some p) =
     LiveSides (out_of w) p
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc x
         → SidesHas sc p × ((s : Size) → Equal fs (λ ρ. operand ρ x) (On s op p.lhs p.rhs)))
 
-abbrev pub Three : Operand → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Three : Operand → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 Three a b c fs sc = Has sc a × Has sc b × Has sc c
 
 abbrev pub nested : Chain → Operand → Operand → Operand → Regs → ℕ

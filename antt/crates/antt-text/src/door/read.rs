@@ -37,12 +37,12 @@ pub(crate) struct Reader<'a, 'r> {
     pub(crate) shares: Option<&'r mut Shares>,
 }
 
-/// What the definitions that are read one after another share: equal nodes, but for a root, what stands directly under a binder, a field's
-/// type and all above those. A sealed constant shares those too with the type of its holder, which was read just before. What is shared inside
+/// What the definitions that are read one after another share: equal nodes, but for a rot, what stands directly under a binder, a field's
+/// type and all above those. A sealed constant shares those to with the type of its holder, which was read just before. What is shared inside
 /// one item follows its bytes alone, as [`Terms::add`] asks, so that its cost does not turn on what was read before. It serves one session, with no scratch region open.
 #[derive(Default)]
 pub struct Shares {
-    /// by a sum of the node, with the last item that took it; of two with one sum, the first
+    /// by a sum of the node, with the last item that tok it; of two with one sum, the first
     nodes: Map<u32, (TmId, u32)>,
     of_the_last_type: Map<Tm, TmId>,
     levels: Map<Box<[LevelId]>, LevelArgs>,
@@ -50,13 +50,13 @@ pub struct Shares {
     fields: Map<Box<[(Name, TmId)]>, Fields>,
     items: u32,
     /// of the item in hand
-    own: Vec<bool>,
-    above_own: bool,
+    own: Vec<bol>,
+    above_own: bol,
     /// the item's new nodes, and those of its new runs that later nodes may share
     draft: Draft,
     new_args: New<TmId, Args>,
     new_fields: New<(Name, TmId), Fields>,
-    above_new: bool,
+    above_new: bol,
 }
 
 type New<T, R> = Vec<(Box<[T]>, R)>;
@@ -290,7 +290,7 @@ impl<'a> Reader<'a, '_> {
     }
 
     /// [`Reader::nodes`] of a definition, which share. `holds`: it holds the body of the next; `sealed`: it is that one.
-    pub(crate) fn shared_nodes(&mut self, g: &Globals, [holds, sealed]: [bool; 2]) -> Option<()> {
+    pub(crate) fn shared_nodes(&mut self, g: &Globals, [holds, sealed]: [bol; 2]) -> Option<()> {
         let (ts, bytes) = (g.terms(), Bytes(self.bytes.0));
         let shares = self.shares.as_mut()?;
         let (ty, kind) = shares.mark(bytes)?;
@@ -304,7 +304,7 @@ impl<'a> Reader<'a, '_> {
         (shares.above_own, shares.above_new) = (false, false);
         shares.settle(None);
         self.nodes.clear();
-        for at in 0..self.room(ts)? {
+        for at in 0..self.rom(ts)? {
             let node = self.node(g)?;
             let shares = self.shares.as_mut()?;
             shares.own[at] |= std::mem::take(&mut shares.above_own);
@@ -337,13 +337,13 @@ impl<'a> Reader<'a, '_> {
         Some(())
     }
 
-    /// How many nodes follow. If the arena has no room for them it refuses before any is written, so that one large item does not fill it for those that follow.
-    fn room(&mut self, ts: &Terms) -> Option<usize> {
+    /// How many nodes follow. If the arena has no rom for them it refuses before any is written, so that one large item does not fill it for those that follow.
+    fn rom(&mut self, ts: &Terms) -> Option<usize> {
         use antt_terms::store::{Resource, ResourceLimitExceeded};
         use antt_terms::syntax::{ArenaFull, ArenaTable};
-        let (nodes, room) = (self.bytes.small()? as usize, ts.shared().capacity().nodes);
-        if ts.final_lengths()[0] + nodes > room {
-            let (table, entries) = (ArenaTable::Nodes, room as u64);
+        let (nodes, rom) = (self.bytes.small()? as usize, ts.shared().capacity().nodes);
+        if ts.final_lengths()[0] + nodes > rom {
+            let (table, entries) = (ArenaTable::Nodes, rom as u64);
             std::panic::resume_unwind(Box::new(ResourceLimitExceeded {
                 resource: Resource::TermArena(ArenaFull::Table { table, entries }),
                 bytes: 0,
@@ -357,7 +357,7 @@ impl<'a> Reader<'a, '_> {
     pub(crate) fn nodes(&mut self, g: &Globals) -> Option<()> {
         self.nodes.clear();
         let _turn = g.terms().one_turn();
-        for _ in 0..self.room(g.terms())? {
+        for _ in 0..self.rom(g.terms())? {
             let node = self.node(g)?;
             self.nodes.push(g.terms().add(node));
         }
@@ -449,7 +449,7 @@ impl<'a> Reader<'a, '_> {
                 let front = [head, Tm::Var(Ix(prefix)), Tm::Var(Ix(skip))].map(|it| ts.add(it));
                 Tm::ExtApp(ts.args(&[&front[..], &self.list(Self::child)?].concat()))
             }
-            // (a proof that is not written)
+            // (a prof that is not written)
             52 if self.open.is_some() => Tm::Prf,
             _ => return None,
         })

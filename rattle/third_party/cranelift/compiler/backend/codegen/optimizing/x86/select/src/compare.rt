@@ -142,7 +142,7 @@ pub fn compare(cx: &mut Cx, test: Test) -> Holds
 }
 
 /// `compare`, where it is known whether the test asks for an overflow.
-pub fn compare_known(cx: &mut Cx, test: Test, overflows: bool) -> Holds
+pub fn compare_known(cx: &mut Cx, test: Test, overflows: bol) -> Holds
     requires { Ready_ cx.old × TestOk cx.old test }
     ensures {
         Ready_ cx.new
@@ -225,11 +225,11 @@ fn of_one(cond: FloatCond) -> Holds
     }
 }
 
-/// How far back a sum or a difference is looked for whose flags could serve.
+/// How far back a sum or a difference is loked for whose flags could serve.
 const MAX_DISTANCE: u32 = 4;
 
 /// Whether the instruction's flags could serve a comparison of `a` with `b`.
-fn could_serve(inst: &Inst, a: Reg, b: Reg) -> bool {
+fn could_serve(inst: &Inst, a: Reg, b: Reg) -> bol {
     let Inst::Bin {
         op,
         dst,
@@ -249,7 +249,7 @@ fn could_serve(inst: &Inst, a: Reg, b: Reg) -> bool {
 
 /// Whether the nearest such instruction of the rows from `first` to `point` serves the operands in
 /// the other order.
-fn wants_swap(f: &Func, first: u32, point: u32, lhs: Operand, rhs: Operand) -> bool
+fn wants_swap(f: &Func, first: u32, point: u32, lhs: Operand, rhs: Operand) -> bol
     requires { Sized f.now × (point ≤ INSTS) }
 {
     let (Operand::Reg { reg: a }, Operand::Reg { reg: b }) = (lhs, rhs) else {
@@ -269,7 +269,7 @@ fn wants_swap(f: &Func, first: u32, point: u32, lhs: Operand, rhs: Operand) -> b
     false
 }
 
-fn asks_zero(cond: mid::Cond, rhs: Operand) -> bool
+fn asks_zero(cond: mid::Cond, rhs: Operand) -> bol
     ensures { T result → (rhs ≡ Operand.Imm 0) × IsEquality cond }
 {
     same(rhs, imm(0)) && (cond == mid::Cond::Eq || cond == mid::Cond::Ne)
@@ -362,7 +362,7 @@ fn against_made(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand) -> Cond
 /// A longer number after a 16-bit operation stalls the decoder.
 const MAX_SHORT: u64 = 0x7F;
 
-fn is_unsigned(cond: mid::Cond) -> bool
+fn is_unsigned(cond: mid::Cond) -> bol
     ensures { T result → IsUnsigned cond }
 {
     match cond {
@@ -371,7 +371,7 @@ fn is_unsigned(cond: mid::Cond) -> bool
     }
 }
 
-/// The width of the load that a comparison with a number reads, where that serves too.
+/// The width of the load that a comparison with a number reads, where that serves to.
 /// The load then folds into the comparison.
 fn narrowest(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Width
     requires { Ready_ cx.old × OperandOk cx.old lhs }
@@ -398,7 +398,7 @@ fn narrowest(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand)
     loaded.w
 }
 
-/// The extension that a comparison with a number reads, where its source serves too.
+/// The extension that a comparison with a number reads, where its source serves to.
 fn extension(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand) -> Option<Extended>
     requires { Ready_ cx.old × OperandOk cx.old lhs }
     ensures { Did cx.old cx.new [] × Unextends cx.old cond w lhs rhs result }
@@ -442,7 +442,7 @@ fn as_narrow(cx: &mut Cx, cond: mid::Cond, w: Width, lhs: Operand, rhs: Operand)
 }
 
 /// Whether the test holds of the numbers whose highest bit is set.
-fn asks_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> bool
+fn asks_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> bol
     ensures {
         T result
         → SameTest (Test.Int cond w _lhs rhs) (Test.Int MidCond.Slt w _lhs (Operand.Imm 0))
@@ -457,7 +457,7 @@ fn asks_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> bool
 }
 
 /// Whether the test holds of the numbers whose highest bit is clear.
-fn asks_not_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> bool
+fn asks_not_negative(cond: mid::Cond, w: Width, _lhs: Operand, rhs: Operand) -> bol
     ensures {
         T result
         → SameTest (Test.Int cond w _lhs rhs) (Test.Int MidCond.Sge w _lhs (Operand.Imm 0))

@@ -56,7 +56,7 @@ right-it : right t ≡ suc zero
 right-it = refl
 
 -- a 'with' whose branches call the parent on different fields
-isLeaf : Tree → Bool
+isLeaf : Tree → Bol
 isLeaf leaf       = true
 isLeaf (node _ _) = false
 

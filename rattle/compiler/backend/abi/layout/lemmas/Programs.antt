@@ -13,14 +13,14 @@ from Rattle.mir.specs.Types.Items.ItemDeclaration use Declaration
 from Rattle.mir.specs.Types.Items.ItemTypeDefinition use TypeDefinition
 from Rattle.mir.types use item-Declaration as Declaration-variants
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Usable.Lists use split_bool, split_option
+from RattleLanguage.Profs.Usable.Lists use split_bol, split_option
 use RattleLanguage.Syntax
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Declarations
-from RattleLemmas.Proofs.Tests use eq_of_eqb, eqb_of_eq
+from RattleLemmas.Profs.Tests use eq_of_eqb, eqb_of_eq
 from RattleUsable.Conditions use In
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 use std.Option as maybe
@@ -53,7 +53,7 @@ found_is_in : (items : List Item) (id : ℕ) (item : Item)
     → item_with items id ≡ some item
     → In item items × (item.id ≡ id)
 found_is_in [] _ _ never = absurd (cc only never)
-found_is_in (first ∷ rest) id item found = elim (split_bool (eqb first.id id)) [
+found_is_in (first ∷ rest) id item found = elim (split_bol (eqb first.id id)) [
   | inl is ↦ rw (← some-injective first item (rw is at found)) ((0, refl), eq_of_eqb _ _ is)
   | inr is_not ↦
       let ((at, is_in), same) = found_is_in rest id item (rw is_not at found) in
@@ -65,7 +65,7 @@ some_is_found :
 some_is_found [] _ (_, never) _ = absurd (cc only never)
 some_is_found (first ∷ _) item (zero, is) missing =
     cc only (rw (← some-injective first item is, eqb_of_eq first.id first.id refl) at missing)
-some_is_found (first ∷ rest) item (suc at, is) missing = elim (split_bool (eqb first.id item.id)) [
+some_is_found (first ∷ rest) item (suc at, is) missing = elim (split_bol (eqb first.id item.id)) [
   | inl same ↦ cc only (rw same at missing)
   | inr other ↦ some_is_found rest item (at, is) (rw other at missing)
 ]
@@ -120,7 +120,7 @@ own_program items unshared distinct = record {
         let found = is_found items.1 item distinct is_in in
         record {
           declares = declares (program_of items) item.id item.declaration (rw found) (rw found);
-          root = λ root is _. absurd (cc only (unshared.each item is_in, is));
+          rot = λ rot is _. absurd (cc only (unshared.each item is_in, is));
         });
   types = λ id definition has. elim (split_option (item_with items.1 id)) [
     | inl missing ↦ absurd (cc only (rw missing at has))

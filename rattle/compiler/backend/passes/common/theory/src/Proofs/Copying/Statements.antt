@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleDenotation.Bulk use bulk_transfer
 from RattleDenotation.Context use
-    Context, as_bits, as_bool, as_pointer, concrete, gives, type_layout
+    Context, as_bits, as_bol, as_pointer, concrete, gives, type_layout
 from RattleDenotation.Denotation use
     Flow, aborting, after_block, after_iteration, and_then, exiting, finish_with, normally,
     or_fault, returning, run_action, run_arms, run_body, run_rvalue, run_statement, run_transfer,
@@ -18,42 +18,42 @@ from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use bind, find, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, BulkOp, FunctionRef, Local, Operand, Place, Rvalue, Statement, Ty, abort,
-    arm, assign, block, bulk, call, copy, exit, generic, label, loop, operand, otherwise, return,
+    arm, assign, block, bulk, call, copy, exit, generic, label, lop, operand, otherwise, return,
     skip, store, switch, type_overflow, unreachable, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMirOptimizer.Copying use
     AreEarly, Guest, Host, IsPlaced, are_empty, by_exit, is_pure, local_type, names, to_caller
 from RattleMirOptimizer.Matching use Pairs, SameCallee, SamePlace, SameRvalue
-from RattleMirOptimizer.Proofs.Copying.Agreement use
+from RattleMirOptimizer.Profs.Copying.Agreement use
     Agree, Flows, Keeps, accepts, agree_drop, agree_update, assigning, bad_after_free, both_exit,
     both_store, by_accepting, finish_with-accepts, fits_result, go_on, guarded_unless, is_declared,
     kept_at, left_result, refines_unless, returned, run_body-finish, same_unless, source_finds,
     source_if, takes, unset_store, update-same, write-accepts
-from RattleMirOptimizer.Proofs.Copying.Guarded use
+from RattleMirOptimizer.Profs.Copying.Guarded use
     Guarded, guarded_at, guarded_bad, guarded_bind, guarded_fault, guarded_iterate, guarded_plain,
     guarded_pure, plain_then_guarded, source_is, target_is
-from RattleMirOptimizer.Proofs.Copying.Pure use pure_is_quiet, skip_quiet
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Copying.Pure use pure_is_quiet, skip_quiet
+from RattleMirOptimizer.Profs.Refinement use
     Either, refines_abort, refines_after, refines_bind, refines_fault, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleMirOptimizer.Profs.Renaming use
     Kept, callee_at, kept_callee, kept_found, kept_operand, kept_operands, kept_run, kept_store,
     kept_then, known_callee_at, mapped, unchanged, was_faulty, with_two
 from RattleMirOptimizer.Renaming use
     Renaming, SameOperand, SameType, known_callee, matching, new_context, old_context
 from RattleTrees.Node use fault, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, trigger, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use List
 from std.Logic use inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub callee_tree : Bool × Option Callee → Code Callee
+abbrev pub callee_tree : Bol × Option Callee → Code Callee
 callee_tree it = cond it.0 (aborting type_overflow) (or_fault it.1)
 
 mod _ (context : Context) (types : List Ty) (locals : Locals) (x : Local)
@@ -101,7 +101,7 @@ run_empty_arms context types (arm keys skip rest) p bits locals =
   where
     by_test : {t : Code Flow}
         → t ≡ pure (normally locals)
-        → (b : Bool) → cond b (pure (normally locals)) t ≡ pure (normally locals)
+        → (b : Bol) → cond b (pure (normally locals)) t ≡ pure (normally locals)
     by_test _ true = refl
     by_test q false = q
 run_empty_arms _ _ (otherwise skip) _ _ _ = refl
@@ -296,7 +296,7 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
           (run_statement (old_context r) g.types (Statement.cond a on_true on_false))
   empty_cond_sound a _ _ on_true on_false = record {
     at = λ outer l' l h.
-        source_finds (bind (read (old_context r) l a) as_bool) _
+        source_finds (bind (read (old_context r) l a) as_bol) _
           (elim [ true ↦ on_true.at outer l' l h | false ↦ on_false.at outer l' l h ]);
   }
 
@@ -341,7 +341,7 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
       → SoundStatement host setting g depth (Statement.cond a old old') (Statement.cond b new new')
   cond_sound _ _ _ _ _ _ test on_true on_false = record {
     at = λ outer l' l h.
-        guarded_unless (mapped or_fault (kept_then as_bool (kept_operand r l l' h.carries test)))
+        guarded_unless (mapped or_fault (kept_then as_bol (kept_operand r l l' h.carries test)))
           (elim [ true ↦ on_true.at outer l' l h | false ↦ on_false.at outer l' l h ]);
   }
 
@@ -355,7 +355,7 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
           λ bits. (arms bits).at outer l' l h;
   }
 
-  pub either_sound : (test : Bool) {f' f h' h : Locals → Code Flow}
+  pub either_sound : (test : Bol) {f' f h' h : Locals → Code Flow}
       → Sound host setting g depth f' f
       → Sound host setting g depth h' h
       → Sound host setting g depth (λ l. cond test (f' l) (h' l)) λ l. cond test (f l) (h l)
@@ -363,12 +363,12 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
   either_sound false _ second = second
 
   -- A bad result passes through anything that passes results on.
-  passes_on : {A B : Type 0} {Q : A → B → Type 0} {is_good : B → Bool} (next : Flow → Code B)
+  passes_on : {A B : Type 0} {Q : A → B → Type 0} {is_god : B → Bol} (next : Flow → Code B)
       → ((value : Value)
           → fits_result host g (returning value) ≡ false
-          → (t : Code A) → Guarded setting is_good Q t (next (returning value)))
+          → (t : Code A) → Guarded setting is_god Q t (next (returning value)))
       → (flow : Flow) → fits_result host g flow ≡ false
-      → (t : Code A) → Guarded setting is_good Q t (next flow)
+      → (t : Code A) → Guarded setting is_god Q t (next flow)
   passes_on _ h (returning value) p = h value p
   passes_on _ _ _ p = absurd (true≢false p)
 
@@ -400,10 +400,10 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
   end_iteration (returned value p) = returned value p
   end_iteration (left_result value y l' p keeps) = left_result value y l' p keeps
 
-  pub loop_sound : (old new : Body)
+  pub lop_sound : (old new : Body)
       → SoundBody host setting g (suc depth) old new
-      → SoundStatement host setting g depth (loop old) (loop new)
-  loop_sound _ _ body = record {
+      → SoundStatement host setting g depth (lop old) (lop new)
+  lop_sound _ _ body = record {
     at = λ outer. guarded_iterate {Again = Agree g outer} _ _ λ l' l h.
         guarded_bind (body.at outer l' l h)
           (λ new old flows.
@@ -483,9 +483,9 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
       → is_pure (old_context r) e ≡ true
       → (late_method (assign x e) ≡ none) × (run_rvalue r.declarations.target e ≡ run_action)
   pure_runs _ (Rvalue.function_pointer (FunctionRef.method _ _ _ _)) p =
-      absurd (std.Bool.false≢true p)
+      absurd (std.Bol.false≢true p)
   pure_runs _ (Rvalue.intrinsic (RattleLanguage.Syntax.fetch _ _ _) _) p =
-      absurd (std.Bool.false≢true p)
+      absurd (std.Bol.false≢true p)
   pure_runs _ _ _ = (refl, refl)
 
   pub drop_sound : (x : Local) (e : Rvalue) (old new : Body)
@@ -627,7 +627,7 @@ mod _ (host : Host) (setting : Setting) (g : Guest) (placed : IsPlaced host g) (
     where
       by_test : (outer l' : Locals)
           → Keeps g outer l'
-          → (value : Value) (test : Bool) → accepts (new_context r) host.types y value ≡ test
+          → (value : Value) (test : Bol) → accepts (new_context r) host.types y value ≡ test
           → Guarded setting
               (fits_result host g)
               (Flows g depth outer)

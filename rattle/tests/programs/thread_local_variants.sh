@@ -7,15 +7,15 @@
 add_local() {
     local null='Value.ptr (record { address = 0; provenance = no_provenance })'
     edit local/src/main.rt 'static VISITS: Visits;' "static VISITS: Visits; #[thread_local] static OTHER: $1;"
-    edit local/proofs/Invariants.antt 'aggregate, to_values' 'aggregate, no_provenance, to_values'
-    edit local/proofs/Invariants.antt 'abbrev pub VISITS' "abbrev pub OTHER {𝓁} : ThreadLocalItem {𝓁}
+    edit local/profs/Invariants.antt 'aggregate, to_values' 'aggregate, no_provenance, to_values'
+    edit local/profs/Invariants.antt 'abbrev pub VISITS' "abbrev pub OTHER {𝓁} : ThreadLocalItem {𝓁}
 OTHER = record { type = λ _. Scalar Ty.$2; model = nil; value = λ _. $null }
 
 abbrev pub VISITS"
 }
 
 check_local() {
-    local source=local/src/main.rt described=local/proofs/Invariants.antt
+    local source=local/src/main.rt described=local/profs/Invariants.antt
 
     edit $source 'fn note(visits: &' "fn note<'a>(visits: &'a "
     proves local "naming the borrow's lifetime"
@@ -23,10 +23,10 @@ check_local() {
     edit $source 'fn note(visits: &' "fn note(visits: &'static "
     fails local 'borrowing it for longer than its function' 'may not live long enough'
 
-    # A raw pointer gets past the borrow checker, so this one is left to the proof.
+    # A raw pointer gets past the borrow checker, so this one is left to the prof.
     edit $source 'fn note(visits: &' "fn note(visits: &'static "
     edit $source '&VISITS' '&*&raw const VISITS'
-    edit local/proofs/Visit.antt '(⊑_meet (⊑_child ⊑_static) ⊑_static)' '⊑_static'
+    edit local/profs/Visit.antt '(⊑_meet (⊑_child ⊑_static) ⊑_static)' '⊑_static'
     fails local 'lending it for longer than its thread' Visit.antt
 
     edit $source 'first_answer ≡ 0' '0 ≡ first_answer'
@@ -70,12 +70,12 @@ check_destructors() {
 
     local buffer=destructors/uses/buffer
 
-    edit $buffer/src/main.rt 'uses(POOL' 'uses(pool::POOL'
+    edit $buffer/src/main.rt 'uses(POOL' 'uses(pol::POOL'
     proves $buffer 'another path to the thread local that it uses'
 
     # The stages are then in order by chance.
     edit $buffer/src/main.rt 'uses(POOL, ' 'uses('
-    edit $buffer/proofs/Access.antt uses-pool-POOL uses-alloc-alloc-Global
+    edit $buffer/profs/Access.antt uses-pol-POOL uses-alloc-alloc-Global
     fails $buffer "a use that isn't declared" Access.antt omega
 
     local unused='struct Own(u8); impl Drop for Own { fn drop(&mut self); }

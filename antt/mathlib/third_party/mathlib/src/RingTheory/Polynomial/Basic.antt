@@ -374,10 +374,10 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le, cast-lt
   pub from mathlib.Data.Nat.Cast.WithTop.Nat use cast-WithBot
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose-eq-zero_of_lt
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose-eq-zero_of_lt
   pub from mathlib.Data.Nat.Find.Nat use find, find-min, find_spec
   pub from mathlib.Data.Nat.Init.Nat use strong_induction_on
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 
   pub mod WithBot where
     pub from mathlib.Data.Nat.WithBot.Nat.WithBot use lt-zero_iff
@@ -777,14 +777,14 @@ pub mod Polynomial where
 
     pub geom_sum-X-comp-X-add-one-eq-sum : (n : ℕ)
         → comp (∑∈ (Finset.range n) (𝐗 ^◌)) (𝐗 {R = R} + 𝟙)
-          ≡ ∑∈ (Finset.range n) λ i. ℕ↑ (Nat.choose n (i + 1)) * 𝐗 ^ i
-    unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr
-        Multiset.map Multiset.of_list Multiset.range Multiset.sum Nat.choose
+          ≡ ∑∈ (Finset.range n) λ i. ℕ↑ (Nat.chose n (i + 1)) * 𝐗 ^ i
+    unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr
+        Multiset.map Multiset.of_list Multiset.range Multiset.sum Nat.chose
     geom_sum-X-comp-X-add-one-eq-sum n = ext λ i. lhs n i ∙ sym (rhs i)
       where
         lhs : (m i : ℕ)
             → ⟦ coeff {R = R} (comp (∑∈ (Finset.range m) (𝐗 ^◌)) (𝐗 + 𝟙)) ⟧ i
-              ≡ ℕ↑ (Nat.choose m (i + 1))
+              ≡ ℕ↑ (Nat.chose m (i + 1))
         lhs zero i =
             let z : ∑∈ {M = R [X]} (Finset.range 0) (𝐗 ^◌) ≡ 𝟘 = refl in
             rw (z, zero-comp, coeff-zero) (sym Nat.cast-zero)
@@ -794,20 +794,20 @@ pub mod Polynomial where
                 (sym (Nat.cast-add _ _))
 
         rhs : (i : ℕ)
-            → ⟦ coeff {R = R} (∑∈ (Finset.range n) λ k. ℕ↑ (Nat.choose n (k + 1)) * 𝐗 ^ k) ⟧ i
-              ≡ ℕ↑ (Nat.choose n (i + 1))
+            → ⟦ coeff {R = R} (∑∈ (Finset.range n) λ k. ℕ↑ (Nat.chose n (k + 1)) * 𝐗 ^ k) ⟧ i
+              ≡ ℕ↑ (Nat.chose n (i + 1))
         rhs i =
             finset_sum-coeff (Finset.range n) _ i
             ∙ Finset.sum_congr {s₁ = Finset.range n} refl (λ k _.
               ap (λ (c : R [X]). ⟦ coeff (c * 𝐗 ^ k) ⟧ i)
-                (sym (C-eq-nat_cast (Nat.choose n (k + 1))))
+                (sym (C-eq-nat_cast (Nat.chose n (k + 1))))
               ∙ coeff-C-mul-X-pow _ k i)
             ∙ Finset.sum-eq-single i
                 (λ b _ ne.
-                  ite-eq_right (λ e. ne (sym (out_eq e))) {t = Nat.cast (Nat.choose n (b + 1))})
+                  ite-eq_right (λ e. ne (sym (out_eq e))) {t = Nat.cast (Nat.chose n (b + 1))})
                 (λ hi.
-                  let c : Nat.choose n (i + 1) ≡ 0 =
-                    Nat.choose-eq-zero_of_lt {n = n}
+                  let c : Nat.chose n (i + 1) ≡ 0 =
+                    Nat.chose-eq-zero_of_lt {n = n}
                       (Nat.lt-add-one_iff.1 (not-lt.0 λ l. hi (Finset.mem-range.1 l))) in
                   ite-eq_left in_refl {e = Zero.to_of_nat0.of_nat} ∙ ap Nat.cast c ∙ Nat.cast-zero)
             ∙ ite-eq_left in_refl {e = Zero.to_of_nat0.of_nat}

@@ -79,7 +79,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             },
         ),
         sample(
-            "the declared type is too short",
+            "the declared type is to short",
             Bears,
             expected_function_type::Finding::PatternAtNoFunctionType {
                 pattern: None,
@@ -91,7 +91,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             },
         ),
         sample(
-            "the declared type is too short, and what is left of it is only sealed",
+            "the declared type is to short, and what is left of it is only sealed",
             Bears,
             expected_function_type::Finding::PatternAtNoFunctionType {
                 pattern: None,
@@ -122,7 +122,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
         sample(
             "some of a square's dimensions",
             Bears,
-            expected_function_type::Finding::ClauseBindsTooFewDimensions {
+            expected_function_type::Finding::ClauseBindsToFewDimensions {
                 writes: 1,
                 arity: 2,
                 expected: s.t("ℕ → ℕ"),
@@ -297,7 +297,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 types: Box::new(constructor_of_wrong_type::TheTwoTypes {
                     matched_at: s.t("ℕ"),
                     quoted: false,
-                    belong_to: vec![declared("Bool")],
+                    belong_to: vec![declared("Bol")],
                     spelled_alike: false,
                     reason: Reason(Vec::new()),
                 }),
@@ -348,7 +348,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 types: Box::new(constructor_of_wrong_type::TheTwoTypes {
                     matched_at: s.t("T b"),
                     quoted: true,
-                    belong_to: vec![declared("Bool")],
+                    belong_to: vec![declared("Bol")],
                     spelled_alike: false,
                     reason: Reason(vec![reason::Clause::NotInScope {
                         variables: vec![reason::Unnamed::WrittenElsewhere {
@@ -371,7 +371,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 types: Box::new(constructor_of_wrong_type::TheTwoTypes {
                     matched_at: s.t("T b"),
                     quoted: true,
-                    belong_to: vec![declared("Bool")],
+                    belong_to: vec![declared("Bol")],
                     spelled_alike: false,
                     reason: Reason(vec![reason::Clause::NotInScope {
                         variables: vec![reason::Unnamed::WrittenElsewhere {
@@ -394,7 +394,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 types: Box::new(constructor_of_wrong_type::TheTwoTypes {
                     matched_at: s.t("ℕ"),
                     quoted: false,
-                    belong_to: vec![declared("Bool")],
+                    belong_to: vec![declared("Bol")],
                     spelled_alike: false,
                     reason: Reason(Vec::new()),
                 }),
@@ -486,25 +486,25 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             },
         ),
         sample(
-            "too late",
+            "to late",
             Bears,
             constructor_arity::Finding::MatchImplicitFieldNamedOutOfOrder {
                 of: of_f(),
                 constructor: Box::new(declared("cons")),
                 name: quoted("n"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooLate,
+                stands: constructor_arity::OutOfOrder::ToLate,
             },
         ),
         sample(
-            "too early",
+            "to early",
             Bears,
             constructor_arity::Finding::MatchImplicitFieldNamedOutOfOrder {
                 of: of_f(),
                 constructor: Box::new(declared("cons")),
                 name: quoted("n"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooEarly,
+                stands: constructor_arity::OutOfOrder::ToEarly,
             },
         ),
         sample(
@@ -515,7 +515,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 constructor: Box::new(declared("cons")),
                 name: quoted("-o"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::InstanceTooEarly,
+                stands: constructor_arity::OutOfOrder::InstanceToEarly,
             },
         ),
         sample(
@@ -526,7 +526,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 constructor: Box::new(declared("cons")),
                 name: quoted("-n"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooLate,
+                stands: constructor_arity::OutOfOrder::ToLate,
             },
         ),
         sample(
@@ -537,7 +537,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 constructor: Box::new(declared("cons")),
                 name: quoted("n-"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooLate,
+                stands: constructor_arity::OutOfOrder::ToLate,
             },
         ),
         sample(
@@ -548,7 +548,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 constructor: Box::new(declared("cons")),
                 name: quoted("!n"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooEarly,
+                stands: constructor_arity::OutOfOrder::ToEarly,
             },
         ),
         sample(
@@ -559,7 +559,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 constructor: Box::new(declared("cons")),
                 name: quoted("n!"),
                 name_at: place(),
-                stands: constructor_arity::OutOfOrder::TooEarly,
+                stands: constructor_arity::OutOfOrder::ToEarly,
             },
         ),
         sample(

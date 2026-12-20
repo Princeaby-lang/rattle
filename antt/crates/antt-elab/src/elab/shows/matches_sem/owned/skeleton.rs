@@ -28,7 +28,7 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
     ///
     /// `proposed`: the refusal proposes it as a clause to write, and shows no term beside it. Then a variable that nothing names is a blank, as an author would write it: `f zero j _`. Anywhere else it
     /// keeps the name that the message's terms show it by, so that a reader can tell where `x'` stands.
-    pub(super) fn skeleton(&mut self, label: &Label<K>, proposed: bool) -> m::Skeleton {
+    pub(super) fn skeleton(&mut self, label: &Label<K>, proposed: bol) -> m::Skeleton {
         (self.skeleton_naming(label, (proposed, proposed), None, None)).0
     }
 
@@ -46,7 +46,7 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
     pub(super) fn skeleton_naming(
         &mut self,
         label: &Label<K>,
-        (proposed, to_paste): (bool, bool),
+        (proposed, to_paste): (bol, bol),
         named: Option<MVar>,
         mut by_names: Option<(usize, &mut usize, Option<Slot>)>,
     ) -> (m::Skeleton, Vec<Option<Slot>>) {
@@ -80,9 +80,9 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
             false => Wholes::default(),
         };
         todo.truncate(todo.len() - whole.left_out);
-        let (mut wholes, mut labeled, mut stood) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut wholes, mut labeled, mut stod) = (Vec::new(), Vec::new(), Vec::new());
         while let Some((slot, binder)) = todo.pop() {
-            stood.push(slot);
+            stod.push(slot);
             let Some(mut slot) = slot else {
                 let (implicit, holds) = (None, m::SkeletonHolds::Variable { name: None });
                 places.push(m::SkeletonPlace { implicit, holds });
@@ -243,7 +243,7 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
             arguments: (label.columns.len() - whole.left_out) as u32,
             places,
         };
-        (skeleton, stood)
+        (skeleton, stod)
     }
 
     /// The match opens a record by itself where an index equation wants a component (4.7, 8.2). If no clause takes that record apart, and it takes no tuple pattern or the body names a projection of
@@ -337,7 +337,7 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
     }
 
     /// Whether what `slot` holds is of a record type at which no tuple pattern stands (8.1).
-    fn takes_no_tuple(&mut self, label: &Label<K>, slot: Slot) -> bool {
+    fn takes_no_tuple(&mut self, label: &Label<K>, slot: Slot) -> bol {
         (label.row(slot).held.as_held().1).is_some_and(|ty| {
             matches!(
                 view(self.judge.st, ty),
@@ -357,12 +357,12 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
     }
 
     /// Whether that part is a field that cannot be named here.
-    fn is_private(&mut self, label: &Label<K>, slot: Slot, k: usize) -> bool {
+    fn is_private(&mut self, label: &Label<K>, slot: Slot, k: usize) -> bol {
         self.may_write(label, slot, k) == MayWrite::Nothing
     }
 
     /// Whether `y` is such a field.
-    pub(super) fn is_a_private_field(&mut self, label: &Label<K>, y: MVar) -> bool {
+    pub(super) fn is_a_private_field(&mut self, label: &Label<K>, y: MVar) -> bol {
         label.in_order().into_iter().any(|slot| {
             let mut parts = label.row(slot).parts.steps();
             let k = parts.position(|(_, part)| label.row(part).own == Some(y));
@@ -435,14 +435,14 @@ impl<'v> Reads<'_, '_, '_, '_, 'v> {
         each.collect()
     }
 
-    fn is_named_in_the_text(&self, x: MVar) -> bool {
+    fn is_named_in_the_text(&self, x: MVar) -> bol {
         (self.stands.iter()).any(|(y, stands)| *y == x && stands.named_in_the_text)
     }
 
     /// Whether a proposal writes a blank for `x`. The name by which `x` is shown is nobody's: no clause of the text writes it, and it is the word that the judge falls back on where the signature or the declaration has no name either
-    /// (`Judge::name_for`, `Judge::fresh_dims`), with whatever the printer put after it to tell it apart. (A binder that its declaration does call `x` is taken for one too; then a proposal has a blank
+    /// (`Judge::name_for`, `Judge::fresh_dims`), with whatever the printer put after it to tell it apart. (A binder that its declaration does call `x` is taken for one to; then a proposal has a blank
     /// where it could have had that name.)
-    fn is_made_up(&self, x: MVar, name: &NamedItem, dimension: bool) -> bool {
+    fn is_made_up(&self, x: MVar, name: &NamedItem, dimension: bol) -> bol {
         let bare = (name.spelled())
             .trim_end_matches(|c: char| c == '\'' || c == '′' || c.is_ascii_digit());
         // (Nor does a proposal write a name that a pattern would not bind: a field that is declared under an operator's name, or spelled as a constructor is. The text's own names do bind.)

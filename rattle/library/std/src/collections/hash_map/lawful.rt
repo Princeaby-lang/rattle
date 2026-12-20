@@ -71,11 +71,11 @@ impl<K: Hash, V, S: BuildHasher> LawfulMap<K, V, S> {
 
     /// For one new key.
     #[inline]
-    pub(super) fn make_room(&mut self, hash: u64, key: &K)
+    pub(super) fn make_rom(&mut self, hash: u64, key: &K)
         requires {
             specs.raw.IsNew K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.old key.now hash
         }
-        ensures room { 0 < specs.raw.room self.new }
+        ensures rom { 0 < specs.raw.rom self.new }
         ensures is_new {
             specs.raw.IsNew K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.new key.now hash
         }
@@ -85,12 +85,12 @@ impl<K: Hash, V, S: BuildHasher> LawfulMap<K, V, S> {
             → specs.hashed.IsSameMap K-PartialEq.eq hashes (specs.raw.entries self.old) (specs.raw.entries self.new)
         }
     {
-        self.raw.make_room(1, &self.hasher);
+        self.raw.make_rom(1, &self.hasher);
     }
 
     #[inline]
     pub(super) fn put(&mut self, hash: u64, entry: (K, V)) -> usize
-        requires room { 0 < specs.raw.room self.old }
+        requires rom { 0 < specs.raw.rom self.old }
         requires is_new {
             specs.raw.IsNew K-PartialEq.eq (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.old entry.0 hash
         }
@@ -123,7 +123,7 @@ impl<K: Hash, S: BuildHasher> LawfulMap<K, (), S> {
         ensures {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             specs.hash.IsFunction hashes
-            → (result ≡ specs.hashed.lookup_key (specs.raw.entries self.old) (K-PartialEq.eq key))
+            → (result ≡ specs.hashed.lokup_key (specs.raw.entries self.old) (K-PartialEq.eq key))
               × specs.hashed.Renews K-PartialEq.eq hashes key (specs.raw.entries self.old) (specs.raw.entries self.new)
         }
     {
@@ -131,7 +131,7 @@ impl<K: Hash, S: BuildHasher> LawfulMap<K, (), S> {
         if let Some(slot) = self.raw.find::<_, S>(hash, &key) {
             return Some(self.raw.exchange(slot, (key, ())).0);
         }
-        self.make_room(hash, &key);
+        self.make_rom(hash, &key);
         self.put(hash, (key, ()));
         None
     }

@@ -16,7 +16,7 @@ open Decode Sem
 
 /-- A virtual interrupt is both pending and enabled. SDM 3A 2.3, 3B 23.3.2 and 23.4 and APM 2 8.10
 differ on when this faults, so the test is wide. -/
-def virtualInterruptDue (r : Regs) : Bool :=
+def virtualInterruptDue (r : Regs) : Bol :=
   r.systemFlags.vif && r.systemFlags.vip && r.inUserMode
     && (r.cr4.pvi || (r.cr4.vme && !r.in64BitMode))
 
@@ -51,7 +51,7 @@ def runFetched (start : Regs) : Option Instr → Sem Unit
 
 /-- The encodings a machine handles, given the starting registers, the bytes fetched and the
 instruction they encode, or `none` if they encode nothing. -/
-abbrev InstrSet := Regs → List Byte → Option Instr → Bool
+abbrev InstrSet := Regs → List Byte → Option Instr → Bol
 
 /-- One cycle, stuck on encodings outside `subset`. `run` executes what was fetched. -/
 def cycleWith (run : Regs → Option Instr → Sem Unit) (subset : InstrSet) : Sem Unit := do

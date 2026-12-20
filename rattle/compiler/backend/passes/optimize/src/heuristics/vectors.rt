@@ -10,7 +10,7 @@ use mir::{
 
 const MOST_LANES: u32 = 64;
 
-pub fn has_rare_vectors(function: &Function<'_>) -> bool {
+pub fn has_rare_vectors(function: &Function<'_>) -> bol {
     if !has_vector_type(function.generics.terms.clone()) {
         return false;
     }
@@ -29,7 +29,7 @@ pub fn has_rare_vectors(function: &Function<'_>) -> bool {
 
 /// Whether no caller can tell a shuffle's indices: they are no parameter, and come from no number
 /// that is one.
-fn stays_unknown(operation: &VectorOp<'_>, function: &Function<'_>) -> bool {
+fn stays_unknown(operation: &VectorOp<'_>, function: &Function<'_>) -> bol {
     let VectorOp::ShuffleBy(_, _, Operand::Copy(indices)) = operation else {
         return false;
     };
@@ -46,7 +46,7 @@ fn stays_unknown(operation: &VectorOp<'_>, function: &Function<'_>) -> bool {
 }
 
 /// Work on vectors reads or writes a local of such a type.
-fn has_vector_type<'a>(mut terms: List<'a, Term<'a>>) -> bool {
+fn has_vector_type<'a>(mut terms: List<'a, Term<'a>>) -> bol {
     while let Some(term) = terms.next() {
         if matches!(term, Term::FixedSimd(..) | Term::Simd(..)) {
             return true;
@@ -55,7 +55,7 @@ fn has_vector_type<'a>(mut terms: List<'a, Term<'a>>) -> bool {
     false
 }
 
-fn has_rare_type<'a>(mut terms: List<'a, Term<'a>>) -> bool {
+fn has_rare_type<'a>(mut terms: List<'a, Term<'a>>) -> bol {
     while let Some(term) = terms.next() {
         if let Term::FixedSimd(lane, count) = term
             && (count > MOST_LANES || is_rare_lane(lane))
@@ -66,15 +66,15 @@ fn has_rare_type<'a>(mut terms: List<'a, Term<'a>>) -> bool {
     false
 }
 
-fn is_rare_lane(lane: Ty) -> bool {
+fn is_rare_lane(lane: Ty) -> bol {
     matches!(
         lane,
-        Ty::Bool | Ty::RawPointer | Ty::NonNull | Ty::Int(IntTy::U128 | IntTy::I128)
+        Ty::Bol | Ty::RawPointer | Ty::NonNull | Ty::Int(IntTy::U128 | IntTy::I128)
     )
 }
 
 /// A copy works on any vector.
-fn is_rare(operation: &VectorOp<'_>, has_rare_type: bool) -> bool {
+fn is_rare(operation: &VectorOp<'_>, has_rare_type: bol) -> bol {
     match operation {
         VectorOp::FromArray(_) | VectorOp::ToArray(_) | VectorOp::Reinterpret(_) => false,
         VectorOp::EachLane(lane) | VectorOp::AllOnesIf(lane) => has_rare_type | is_rare_value(lane),
@@ -91,7 +91,7 @@ fn is_rare(operation: &VectorOp<'_>, has_rare_type: bool) -> bool {
     }
 }
 
-fn is_rare_value(lane: &Rvalue<'_>) -> bool {
+fn is_rare_value(lane: &Rvalue<'_>) -> bol {
     matches!(
         lane,
         Rvalue::Intrinsic(..)
@@ -105,7 +105,7 @@ fn is_rare_value(lane: &Rvalue<'_>) -> bool {
     )
 }
 
-fn reduces(op: BinaryOp) -> bool {
+fn reduces(op: BinaryOp) -> bol {
     matches!(
         op,
         BinaryOp::Add(_)

@@ -35,7 +35,7 @@ pub(super) fn tie_to_future(cx: &mut Context<'_>, closure: Ty, first: u32, parts
         return;
     }
 
-    let of_future = writer.shape_root(future);
+    let of_future = writer.shape_rot(future);
     let mut lifetimes = of_future.lifetimes.as_slice().to_vec();
     for (&field, &picked) in in_fields.as_slice().iter().zip(in_parameters.as_slice()) {
         if let (Lifetime::Declared(position), Lifetime::Declared(index)) = (field, picked)
@@ -65,7 +65,7 @@ fn block_made_by(cx: &Context<'_>, closure: Ty) -> Option<Arc<Captures>> {
 
 /// Only the arguments have no name, and they come in order.
 fn argument_fields(writer: &mut Writer, block: &Captures, captures: Ty) -> SmallVec<Ty> {
-    let (parts, mut found) = (writer.shape_root(captures).parts, SmallVec::new());
+    let (parts, mut found) = (writer.shape_rot(captures).parts, SmallVec::new());
     let inherited = parts.len().saturating_sub(block.fields.len());
     let own = &parts.as_slice()[inherited..];
     for (&field, variable) in own.iter().zip(block.variables.as_slice()) {
@@ -79,9 +79,9 @@ fn argument_fields(writer: &mut Writer, block: &Captures, captures: Ty) -> Small
 fn lifetimes_in(writer: &mut Writer, shapes: &[Ty]) -> SmallVec<Lifetime> {
     let (mut walk, mut found) = (Preorder::over(shapes), SmallVec::new());
     while let Some(shape) = walk.next() {
-        let root = writer.shape_root(shape);
-        found.extend_from_slice(root.lifetimes.as_slice());
-        walk.enter(root.parts.as_slice());
+        let rot = writer.shape_rot(shape);
+        found.extend_from_slice(rot.lifetimes.as_slice());
+        walk.enter(rot.parts.as_slice());
     }
     found
 }

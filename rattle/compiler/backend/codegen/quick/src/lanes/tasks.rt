@@ -113,7 +113,7 @@ fn recipe_of(value: Rvalue<'_>) -> Option<Recipe>
 {
     match value {
         Rvalue::Operand(_) => Some(Recipe::Copies),
-        Rvalue::ChooseBits(..) => Some(Recipe::Copies),
+        Rvalue::ChoseBits(..) => Some(Recipe::Copies),
         Rvalue::Unary(operator, _, _) => Some(Recipe::Unary(operator)),
         Rvalue::Binary(operator, _, _, _) => Some(Recipe::Binary(operator)),
         Rvalue::Cast(..) => Some(Recipe::Converts),
@@ -126,7 +126,7 @@ fn recipe_of(value: Rvalue<'_>) -> Option<Recipe>
 }
 
 /// Whether the processor can do it on all lanes at once. A missing operand repeats the last.
-pub fn is_quick(work: Work, sides: Sides, bytes: u32) -> bool {
+pub fn is_quick(work: Work, sides: Sides, bytes: u32) -> bol {
     let (made, a, b, c) = (sides.made, sides.a, sides.b, sides.c);
     let width = b.lane.size;
     let are_full = fills(a, bytes) && fills(b, bytes) && fills(c, bytes);
@@ -146,7 +146,7 @@ pub fn is_quick(work: Work, sides: Sides, bytes: u32) -> bool {
 
 /// Whether the lanes of the first operand, the others and the result suit the work.
 #[total]
-pub fn are_alike(work: Work, first: Type, lane: Type, made: Type) -> bool
+pub fn are_alike(work: Work, first: Type, lane: Type, made: Type) -> bol
     ensures { IsTrue result → AreAlike work first lane made }
 {
     match work {
@@ -173,12 +173,12 @@ pub fn bytes_of(sides: Sides) -> u32
     }
 }
 
-fn fills(side: Side, bytes: u32) -> bool {
+fn fills(side: Side, bytes: u32) -> bol {
     let size = side.count.wrapping_mul(side.lane.size);
     side.is_plain && (side.count == 0 || size == bytes)
 }
 
-pub fn computes(operator: BinaryOp, lane: Type) -> bool {
+pub fn computes(operator: BinaryOp, lane: Type) -> bol {
     let width = lane.size;
     match operator {
         BinaryOp::Add(Mode::Wrapping) | BinaryOp::Sub(Mode::Wrapping) => true,

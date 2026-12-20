@@ -14,7 +14,7 @@ data List (A : Set) : Set where
 
 -- a name for a function type
 Cmp : Set → Set
-Cmp A = A → A → Bool
+Cmp A = A → A → Bol
 
 eqℕ : Cmp ℕ
 eqℕ zero    zero    = true
@@ -39,7 +39,7 @@ double : ℕ → ℕ
 double zero    = zero
 double (suc n) = suc (suc (double n))
 
-isZero : ℕ → Bool
+isZero : ℕ → Bol
 isZero zero    = true
 isZero (suc _) = false
 
@@ -47,10 +47,10 @@ data U : ℕ → Set where
   leaf : (m : ℕ) → U (double m)
   node : {n : ℕ} → U n → U n
 
-BoolFn : Set
-BoolFn = Bool → ℕ
+BolFn : Set
+BolFn = Bol → ℕ
 
-pick : (n : ℕ) → U n → BoolFn
+pick : (n : ℕ) → U n → BolFn
 pick n (leaf m) true  = m
 pick n (leaf m) false = zero
 pick n (node h) true  with isZero n
@@ -63,15 +63,15 @@ pick-it = refl
 
 -- the result type has one binder more than the clauses bind: the signature is unfolded only as
 -- far as the clauses go, and the last argument is an ordinary application after the equalities
-BoolFn2 : Set
-BoolFn2 = Bool → Bool → ℕ
+BolFn2 : Set
+BolFn2 = Bol → Bol → ℕ
 
-pick2 : (n : ℕ) → U n → BoolFn2
+pick2 : (n : ℕ) → U n → BolFn2
 pick2 n (leaf m) true  = λ _ → m
 pick2 n (leaf m) false = λ _ → zero
 pick2 n (node h) true  = go (isZero n)
   where
-  go : Bool → Bool → ℕ
+  go : Bol → Bol → ℕ
   go true  = pick2 n h false
   go false = λ b → suc (pick2 n h true b)
 pick2 n (node h) false = λ _ → zero

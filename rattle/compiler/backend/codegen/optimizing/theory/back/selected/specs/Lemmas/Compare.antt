@@ -8,18 +8,18 @@ from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, either_passes, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use two-pow-bits
+from RattleLemmas.Profs.Widths use two-pow-bits
 from RattleLemmas.Tests use Passes, differ
 from RattleLemmas.Widths use Width as W, bits, sign_place, to_ℤ
 from RattleLemmas.Words use sign_bit, truncate
 from RattleLists.Cases use below_or_beyond
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use add-mod_left, mod-eq_of_lt
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -35,21 +35,21 @@ diff_over w a b f g l =
 pub diff_under : (w : W) (a b : ℕ) → b < 2 ^ bits w → a < b → diff w a b ≡ a + 2 ^ bits w - b
 diff_under w a b g l = mod-eq_of_lt omega
 
--- two bools that hold together
-pub Bool-same : (x y : Bool) → (Passes x → Passes y) → (Passes y → Passes x) → x ≡ y
-Bool-same true true f g = refl
-Bool-same true false f g = absurd (f tt)
-Bool-same false true f g = absurd (g tt)
-Bool-same false false f g = refl
+-- two bols that hold together
+pub Bol-same : (x y : Bol) → (Passes x → Passes y) → (Passes y → Passes x) → x ≡ y
+Bol-same true true f g = refl
+Bol-same true false f g = absurd (f tt)
+Bol-same false true f g = absurd (g tt)
+Bol-same false false f g = refl
 
 pub order : (a b : ℕ) → (a < b) ⊎ (b ≤ a)
 order = below_or_beyond
 
-pub or-true : (x : Bool) → (x || true) ≡ true
+pub or-true : (x : Bol) → (x || true) ≡ true
 or-true true = refl
 or-true false = refl
 
-pub or-false : (x : Bool) → (x || false) ≡ x
+pub or-false : (x : Bol) → (x || false) ≡ x
 or-false true = refl
 or-false false = refl
 
@@ -74,7 +74,7 @@ zero_same w a b f g = by (order a b) (order b a)
 -- the unsigned answers
 pub le_as :
     (w : W) (a b : ℕ) → a < 2 ^ bits w → b < 2 ^ bits w → (ltb a b || eqb (diff w a b) 0) ≡ leb a b
-le_as w a b f g = rw (zero_same w a b f g) (Bool-same _ _ there back)
+le_as w a b f g = rw (zero_same w a b f g) (Bol-same _ _ there back)
   where
     there : Passes (ltb a b || eqb a b) → Passes (leb a b)
     there t = by (either_passes (ltb a b) (eqb a b) t)
@@ -116,15 +116,15 @@ msb_no w x h =
 pub msb_yes : (w : W) (x : ℕ) → 2 ^ sign_place w ≤ x → sign_bit w x ≡ true
 msb_yes w x h = true_of_Passes (sign_bit w x) (Passes-leb _ _ h)
 
-pub differ-false : (x : Bool) → differ x false ≡ x
+pub differ-false : (x : Bol) → differ x false ≡ x
 differ-false true = refl
 differ-false false = refl
 
-pub mixed_up : (x : Bool) → differ x (differ false true && differ false x) ≡ false
+pub mixed_up : (x : Bol) → differ x (differ false true && differ false x) ≡ false
 mixed_up true = refl
 mixed_up false = refl
 
-pub mixed_down : (x : Bool) → differ x (differ true false && differ true x) ≡ true
+pub mixed_down : (x : Bol) → differ x (differ true false && differ true x) ≡ true
 mixed_down true = refl
 mixed_down false = refl
 
@@ -147,11 +147,11 @@ same_half w a b f g h k = by (order a b)
 
 pub flipped : (N a b : ℕ) → a < N → b < N → ltb (N - suc b) (N - suc a) ≡ ltb a b
 flipped N a b f g =
-    Bool-same _ _ (λ t. Passes-ltb a b (omega (lt_of_Passes-ltb (N - suc b) (N - suc a) t)))
+    Bol-same _ _ (λ t. Passes-ltb a b (omega (lt_of_Passes-ltb (N - suc b) (N - suc a) t)))
       λ t. Passes-ltb (N - suc b) (N - suc a) (omega (lt_of_Passes-ltb a b t))
 
 -- the overflow flag
-abbrev pub overflow : W → ℕ → ℕ → Bool
+abbrev pub overflow : W → ℕ → ℕ → Bol
 overflow w a b =
     differ (sign_bit w a) (sign_bit w b) && differ (sign_bit w a) (sign_bit w (diff w a b))
 
@@ -181,7 +181,7 @@ less_as w a b f g = by (to_z_cases w a) (to_z_cases w b)
           (same_half w a b f g (omega (x.0, y.0)) (omega (x.0, y.0)))
 
 pub eq-or_lt : (a b : ℕ) → (eqb a b || ltb a b) ≡ leb a b
-eq-or_lt a b = Bool-same _ _ there λ t. by (order a b) (le_of_Passes-leb a b t)
+eq-or_lt a b = Bol-same _ _ there λ t. by (order a b) (le_of_Passes-leb a b t)
   where
     there : Passes (eqb a b || ltb a b) → Passes (leb a b)
     there t = from (either_passes (eqb a b) (ltb a b) t)
@@ -196,7 +196,7 @@ eq-or_lt a b = Bool-same _ _ there λ t. by (order a b) (le_of_Passes-leb a b t)
 
 pub flipped_le : (N a b : ℕ) → a < N → b < N → leb a b ≡ leb (N - suc b) (N - suc a)
 flipped_le N a b f g =
-    Bool-same _ _ (λ t. Passes-leb (N - suc b) (N - suc a) (omega (le_of_Passes-leb a b t)))
+    Bol-same _ _ (λ t. Passes-leb (N - suc b) (N - suc a) (omega (le_of_Passes-leb a b t)))
       λ t. Passes-leb a b (omega (le_of_Passes-leb (N - suc b) (N - suc a) t))
 
 -- signed order, from the strict one

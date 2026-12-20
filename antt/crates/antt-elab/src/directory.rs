@@ -3,7 +3,7 @@
 
 //! The directory of the admitted data declarations that the compiler of matches reads, and the borrowed form of it
 //! that answers its questions. They stand in a file of their own so that the compiler
-//! cannot reach past the questions: [`TableData`] notes a look for each answer, and its fields, like
+//! cannot reach past the questions: [`TableData`] notes a lok for each answer, and its fields, like
 //! [`DataDir`]'s, are private to this file.
 
 use crate::ast::{GlobalId, ImplicitBinder};
@@ -48,17 +48,17 @@ pub struct ConInfo {
     /// (`dp y i [i = 0 ↦ ds y]`, `squash x y i [i = 0 ↦ x | …]`): read through the eliminator,
     /// such a face is the sibling case applied at that field's induction hypothesis — or, for a
     /// bare field, the hypothesis itself — so the case's cube type names hypotheses; false for a point
-    /// constructor and for faces over external fields or earlier constructors only (`loop`,
+    /// constructor and for faces over external fields or earlier constructors only (`lop`,
     /// `merid a i`, a quotient's `eq a b r i [i = 0 ↦ cls a | …]`)
-    pub faces_name_hyp: bool,
+    pub faces_name_hyp: bol,
     /// some face of the declared boundary IS one of the constructor's own recursive fields, bare
     /// (`dp x i [ i = 1 ↦ x ]`): beneath SOLVED index equations (matches §7.9) no case for it can be admitted
-    pub face_is_rec_field: bool,
+    pub face_is_rec_field: bol,
 }
 
 impl ConInfo {
     /// Whether its name alone is a pattern: it has no explicit field and no dimension.
-    pub(crate) fn is_bare(&self) -> bool {
+    pub(crate) fn is_bare(&self) -> bol {
         self.dims == 0 && self.fields.iter().all(|f| f.implicit.is_some())
     }
 }
@@ -138,7 +138,7 @@ impl DataDir {
                     self.names.insert(gid, g.name.clone());
                     self.by_sort.insert(s, gid);
                     self.cons.entry(gid).or_default();
-                    #[expect(clippy::disallowed_methods, reason = "the directory of every data type. It is filled on no one group's behalf; TableData notes a look for each answer, and the hash of a sort's or a constructor's row holds its declaration's hash (which covers the fields' names, as the names of bound variables)")]
+                    #[expect(clippy::disallowed_methods, reason = "the directory of every data type. It is filled on no one group's behalf; TableData notes a lok for each answer, and the hash of a sort's or a constructor's row holds its declaration's hash (which covers the fields' names, as the names of bound variables)")]
                     let d = globals
                         .data(s.data)
                         .expect("internal error in the compiler of matches: a table row names a data declaration the kernel does not hold; this is a bug in antt: please report this");
@@ -228,7 +228,7 @@ impl DataDir {
 
     /// Whether a row filled since the directory was last extended is an admitted sort or
     /// constructor — one the directory should hold and does not.
-    fn behind(&self, (first, rows, filled): (u32, &[crate::elab::RowCell], &[GlobalId])) -> bool {
+    fn behind(&self, (first, rows, filled): (u32, &[crate::elab::RowCell], &[GlobalId])) -> bol {
         (filled[self.covered..].iter())
             .filter_map(|g| rows[(g.0 - first) as usize].get())
             .any(|g| {
@@ -242,8 +242,8 @@ impl DataDir {
 }
 
 /// A borrowed view of the table's [`DataDir`] that answers [`DataInfo`] from it. Each question notes a
-/// look at the row that it asks about or finds ([`crate::incr::Recorder::looked_at`]), and
-/// `constructors` also at each constructor's. When the group ends, the session makes each look a read
+/// lok at the row that it asks about or finds ([`crate::incr::Recorder::loked_at`]), and
+/// `constructors` also at each constructor's. When the group ends, the session makes each lok a read
 /// in the group's record.
 pub struct TableData<'t> {
     table: &'t Table,
@@ -258,7 +258,7 @@ impl<'t> TableData<'t> {
     #[expect(
         clippy::disallowed_methods,
         clippy::disallowed_fields,
-        reason = "an assertion that the directory of data declarations is up to date, and the borrow of it: TableData notes a look for each answer"
+        reason = "an assertion that the directory of data declarations is up to date, and the borrow of it: TableData notes a lok for each answer"
     )]
     pub fn new(table: &'t Table, rec: &'t crate::incr::Recorder) -> TableData<'t> {
         assert!(
@@ -289,7 +289,7 @@ impl<'t> TableData<'t> {
         (self.table.about_data(s.data.0)).find_map(|part| part.data_dir.by_sort.get(&s))
     }
 
-    /// Notes a look at `found`. On a miss, at the first sort of declaration `data`: a miss tells the caller
+    /// Notes a lok at `found`. On a miss, at the first sort of declaration `data`: a miss tells the caller
     /// that the declaration has no sort or constructor of that number.
     fn by_kernel_id(
         &self,
@@ -300,7 +300,7 @@ impl<'t> TableData<'t> {
         let by_now = |row: Option<&GlobalId>| self.table.listed_by_now(*row?);
         let found = by_now(found);
         if let Some(row) = found.or_else(|| by_now(self.by_sort(first))) {
-            self.rec.looked_at(row);
+            self.rec.loked_at(row);
         }
         found
     }
@@ -310,7 +310,7 @@ impl<'t> TableData<'t> {
     }
 
     pub fn con_ref(&self, con: GlobalId) -> Option<antt_terms::syntax::ConRef> {
-        self.rec.looked_at(con);
+        self.rec.loked_at(con);
         self.dir(con).conref.get(&con).copied()
     }
 
@@ -326,10 +326,10 @@ impl<'t> TableData<'t> {
         self.by_kernel_id(found, c.data)
     }
 
-    /// The constructor of the sort `sort` that was declared under the bare name `name`. One look, at the sort's row, whose hash holds the name
-    /// of each of its declaration's constructors ([`crate::incr::row`]): so a "no" is looked at again if the type gains one.
+    /// The constructor of the sort `sort` that was declared under the bare name `name`. One lok, at the sort's row, whose hash holds the name
+    /// of each of its declaration's constructors ([`crate::incr::row`]): so a "no" is loked at again if the type gains one.
     pub fn constructor_named(&self, sort: GlobalId, name: &str) -> Option<GlobalId> {
-        self.rec.looked_at(sort);
+        self.rec.loked_at(sort);
         let con = self
             .dir(sort)
             .cons
@@ -346,10 +346,10 @@ impl<'t> TableData<'t> {
         sort: GlobalId,
         name: &str,
     ) -> Option<(String, GlobalId)> {
-        self.rec.looked_at(sort);
+        self.rec.loked_at(sort);
         // (one character: `B` beside `A` is a variable's ordinary name)
         name.chars().nth(1)?;
-        let mut bare = (self.each_looked_at(sort)?.iter())
+        let mut bare = (self.each_loked_at(sort)?.iter())
             .filter(|c| c.is_bare())
             .map(|c| (c.name.as_str(), c.global));
         if name.chars().nth(3).is_none() {
@@ -362,25 +362,25 @@ impl<'t> TableData<'t> {
     }
 
     /// Whether `sort` has a constructor with no explicit field, each of its constructors begins with a Latin capital, and `name` has more than one character.
-    pub(crate) fn all_capitals(&self, sort: GlobalId, name: &str) -> bool {
-        self.rec.looked_at(sort);
+    pub(crate) fn all_capitals(&self, sort: GlobalId, name: &str) -> bol {
+        self.rec.loked_at(sort);
         name.chars().nth(1).is_some()
-            && self.each_looked_at(sort).is_some_and(|all| {
+            && self.each_loked_at(sort).is_some_and(|all| {
                 all.iter().any(|c| c.is_bare())
                     && (all.iter()).all(|c| c.name.starts_with(|it: char| it.is_ascii_uppercase()))
             })
     }
 
     /// The constructors of `sort`, each listed as read: for an answer that turns on which fields are implicit, which only a constructor's own row holds.
-    fn each_looked_at(&self, sort: GlobalId) -> Option<&Vec<ConInfo>> {
+    fn each_loked_at(&self, sort: GlobalId) -> Option<&Vec<ConInfo>> {
         let all = self.dir(sort).cons.get(&sort)?;
-        all.iter().for_each(|c| self.rec.looked_at(c.global));
+        all.iter().for_each(|c| self.rec.loked_at(c.global));
         Some(all)
     }
 
     /// A constructor's description by its own global id.
     pub fn constructors_of_any(&self, con: GlobalId) -> Option<&ConInfo> {
-        self.rec.looked_at(con);
+        self.rec.loked_at(con);
         let sort = self.dir(con).con_sort.get(&con)?;
         self.dir(*sort)
             .cons
@@ -392,14 +392,14 @@ impl<'t> TableData<'t> {
 
 impl DataInfo for TableData<'_> {
     fn constructors(&self, sort: GlobalId) -> &[ConInfo] {
-        self.rec.looked_at(sort);
+        self.rec.loked_at(sort);
         let cons = self
             .dir(sort)
             .cons
             .get(&sort)
             .map_or(&[][..], Vec::as_slice);
         for c in cons {
-            self.rec.looked_at(c.global);
+            self.rec.loked_at(c.global);
         }
         cons
     }

@@ -62,7 +62,7 @@ pub fn hcom_pi(m: &mut M, g: &G, v: T, ty: T) -> T {
 // Records.
 
 /// The field `label` of `v`, along the line `l` as far as `s`.
-fn field(m: &mut M, g: &G, v: T, by_com: bool, label: u64, l: T, s: T) -> T {
+fn field(m: &mut M, g: &G, v: T, by_com: bol, label: u64, l: T, s: T) -> T {
     if tag(v) == COE {
         let t = mk1(m, PROJ, label, kid(v, 3));
         return mk4(m, COE, 0, kid(v, 0), s, l, t);
@@ -81,7 +81,7 @@ fn field(m: &mut M, g: &G, v: T, by_com: bool, label: u64, l: T, s: T) -> T {
 }
 
 #[inline(always)]
-fn marked(marks: T, k: usize) -> bool {
+fn marked(marks: T, k: usize) -> bol {
     k >= len(marks) || aux(kid(marks, k)) != 0
 }
 
@@ -224,7 +224,7 @@ pub fn hcom_ext(m: &mut M, v: T, ty: T) -> T {
 // V types and composites.
 
 /// Whether the dimension is `z`. If not, `z` does not occur in it.
-fn is_named(z: u64, r: T) -> bool {
+fn is_named(z: u64, r: T) -> bol {
     if tag(r) == FVAR && aux(r) == z {
         return true;
     }
@@ -350,7 +350,7 @@ fn bare_com(m: &mut M, r: T, s: T, l: T, t: T) -> T {
     mk6(m, HCOM, 0, r, s, ty, face, tube, cap)
 }
 
-fn never(m: &mut M, cx: T, phi: T) -> bool {
+fn never(m: &mut M, cx: T, phi: T) -> bol {
     len(cof::clauses(m, cx, phi)) == 0
 }
 

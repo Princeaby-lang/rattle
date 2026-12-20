@@ -14,7 +14,7 @@ use mid_func::{build, lanes};
 
 /// The low or high lane of a word, through a general register, as a float. A high lane may pass
 /// through a mask that keeps it.
-fn lane_of(f: &mut Func, word: Reg, high: bool, masked: bool) -> Reg {
+fn lane_of(f: &mut Func, word: Reg, high: bol, masked: bol) -> Reg {
     let (whole, part) = (local(f), local(f));
     let bits = build::fresh(f, Class::Float);
     set(f, whole, reg(word));
@@ -41,7 +41,7 @@ fn lane_of(f: &mut Func, word: Reg, high: bool, masked: bool) -> Reg {
 }
 
 /// The sum of a lane of two words, in a general register.
-pub fn lane_sum(f: &mut Func, x: Reg, y: Reg, high: bool, masked: bool) -> Reg {
+pub fn lane_sum(f: &mut Func, x: Reg, y: Reg, high: bol, masked: bol) -> Reg {
     let (lhs, rhs) = (lane_of(f, x, high, masked), lane_of(f, y, high, masked));
     let (dst, sum) = (build::fresh(f, Class::Float), local(f));
     let op = FloatOp::Add;
@@ -59,7 +59,7 @@ pub fn lane_sum(f: &mut Func, x: Reg, y: Reg, high: bool, masked: bool) -> Reg {
 
 /// Two words added a lane at a time, and the two sums joined in a word. With `third` the high
 /// lanes come from another pair of words.
-pub fn by_hand(f: &mut Func, masked: bool, third: bool) {
+pub fn by_hand(f: &mut Func, masked: bol, third: bol) {
     let entry = open(f, 1);
     let (x, y, z) = (loaded(f, 0), loaded(f, 8), loaded(f, 24));
     let low = lane_sum(f, x, y, false, false);
@@ -80,25 +80,25 @@ pub fn single(f: &mut Func, disp: i32) -> Reg {
     x
 }
 
-/// The root of a float of 32 bits, in a general register.
-fn root_of(f: &mut Func, x: Reg) -> Reg {
-    let (dst, root) = (build::fresh(f, Class::Float), local(f));
+/// The rot of a float of 32 bits, in a general register.
+fn rot_of(f: &mut Func, x: Reg) -> Reg {
+    let (dst, rot) = (build::fresh(f, Class::Float), local(f));
     let op = FloatOp::Of { op: FloatUn::Sqrt };
-    let rooted = Inst::FloatBin {
+    let roted = Inst::FloatBin {
         op,
         f: Float::F32,
         dst,
         lhs: x,
         rhs: x,
     };
-    build::push(f, rooted);
-    set(f, root, reg(dst));
-    root
+    build::push(f, roted);
+    set(f, rot, reg(dst));
+    rot
 }
 
-/// The roots of two floats, joined in a word that goes to memory by a vector register.
-fn store_roots(f: &mut Func, low: Reg, high: Reg) {
-    let (low, high) = (root_of(f, low), root_of(f, high));
+/// The rots of two floats, joined in a word that goes to memory by a vector register.
+fn store_rots(f: &mut Func, low: Reg, high: Reg) {
+    let (low, high) = (rot_of(f, low), rot_of(f, high));
     let (up, word) = (local(f), local(f));
     let dst = build::fresh(f, Class::Float);
     bin(f, BinOp::Shl, up, reg(high), imm(32));
@@ -107,18 +107,18 @@ fn store_roots(f: &mut Func, low: Reg, high: Reg) {
     store(f, Width::W64, at(PLACE, 16), reg(dst));
 }
 
-/// The roots of two floats that were loaded one by one, beside a load of the word that holds both.
-pub fn roots_of_loads(f: &mut Func) {
+/// The rots of two floats that were loaded one by one, beside a load of the word that holds both.
+pub fn rots_of_loads(f: &mut Func) {
     let entry = open(f, 1);
     let (low, high) = (single(f, 0), single(f, 4));
     let word = loaded(f, 0);
-    store_roots(f, low, high);
+    store_rots(f, low, high);
     store(f, Width::W64, at(PLACE, 24), reg(word));
     done(f, entry);
 }
 
-/// The roots of the two lanes of a word, which lines took from it.
-pub fn roots_of_lines(f: &mut Func) {
+/// The rots of the two lanes of a word, which lines tok from it.
+pub fn rots_of_lines(f: &mut Func) {
     let entry = open(f, 1);
     let word = reg(loaded(f, 0));
     let (low, high) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
@@ -146,7 +146,7 @@ pub fn roots_of_lines(f: &mut Func) {
             rhs: imm(32),
         },
     );
-    store_roots(f, low, high);
+    store_rots(f, low, high);
     done(f, entry);
 }
 
@@ -287,7 +287,7 @@ fn spread_lane(f: &mut Func) {
 }
 
 /// The product of a lane and a float from memory, the lane first or second.
-fn lane_product(f: &mut Func, first: bool) {
+fn lane_product(f: &mut Func, first: bol) {
     let entry = open(f, 1);
     let (x, y) = (cleared(f, 0), single(f, 8));
     let (lhs, rhs) = if first { (x, y) } else { (y, x) };
@@ -337,32 +337,32 @@ fn cleared_lanes(r: &mut Run) {
 }
 
 /// Lanes added one by one, and joined in a word, are one line, also past a mask. High lanes of
-/// another pair are one line on a pick. A rounding of a loaded word is a line, and its root stays.
-/// Roots of its lanes
+/// another pair are one line on a pick. A rounding of a loaded word is a line, and its rot stays.
+/// Rots of its lanes
 /// are a line, whether loads or lines brought them, and a lane that goes back to a vector register
 /// is a line on the word.
 pub fn lanes_by_hand(r: &mut Run) {
     let before = r.lanes;
-    let (floor, root) = (
-        FloatOp::Of { op: FloatUn::Floor },
+    let (flor, rot) = (
+        FloatOp::Of { op: FloatUn::Flor },
         FloatOp::Of { op: FloatUn::Sqrt },
     );
     lanes::add(&mut r.lanes, LaneOp::Pick { low: 0, high: 2 }, Width::W32);
     lanes::add(&mut r.lanes, LaneOp::Float { op: FloatOp::Add }, Width::W32);
-    lanes::add(&mut r.lanes, LaneOp::Float { op: floor }, Width::W64);
-    lanes::add(&mut r.lanes, LaneOp::Float { op: root }, Width::W64);
+    lanes::add(&mut r.lanes, LaneOp::Float { op: flor }, Width::W64);
+    lanes::add(&mut r.lanes, LaneOp::Float { op: rot }, Width::W64);
     by_hand(&mut r.f, false, false);
     assert!(float_lines(r.simplified(false)) == (1, 0));
     by_hand(&mut r.f, true, false);
     assert!(float_lines(r.simplified(false)) == (1, 0));
     by_hand(&mut r.f, false, true);
     assert!(float_lines(r.simplified(false)) == (1, 0));
-    of_loaded(&mut r.f, floor);
+    of_loaded(&mut r.f, flor);
     assert!(float_lines(r.simplified(false)) == (1, 0));
-    of_loaded(&mut r.f, root);
+    of_loaded(&mut r.f, rot);
     assert!(float_lines(r.simplified(false)) == (0, 1));
-    lanes::add(&mut r.lanes, LaneOp::Float { op: root }, Width::W32);
-    roots_of_loads(&mut r.f);
+    lanes::add(&mut r.lanes, LaneOp::Float { op: rot }, Width::W32);
+    rots_of_loads(&mut r.f);
     assert!(float_lines(r.simplified(false)) == (1, 0));
     let zip = LaneOp::Vector {
         op: VectorOp::ZipLow,
@@ -373,7 +373,7 @@ pub fn lanes_by_hand(r: &mut Run) {
         LaneOp::Vector { op: VectorOp::Shr },
         Width::W64,
     );
-    roots_of_lines(&mut r.f);
+    rots_of_lines(&mut r.f);
     assert!(float_lines(r.simplified(false)) == (1, 0));
     sum_of_lanes(&mut r.f);
     assert!(lines_on_lanes(r.simplified(false)) == 2);

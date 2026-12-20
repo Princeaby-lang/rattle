@@ -22,7 +22,7 @@ pub(crate) struct HeldFields<'a> {
     local: Expr<'a>,
     given: Expr<'a>,
     /// Whether it has a lifetime only by a bound, and no position for that.
-    lacks_a_position: bool,
+    lacks_a_position: bol,
 }
 
 impl<'a> Builder<'a> {
@@ -88,7 +88,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether its facts can be those of its fields.
-    pub(crate) fn knows_fields(&self, ty: &Type<'a>) -> bool {
+    pub(crate) fn knows_fields(&self, ty: &Type<'a>) -> bol {
         if self.with_open_fields(ty).is_some() {
             return matches!(self.held_fields(ty), Some(held) if !held.lacks_a_position);
         }
@@ -97,7 +97,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A closed type's fields compute only from the impls that the function's MIR needs.
-    fn uses_its_impls(&self, ty: &Type<'a>) -> bool {
+    fn uses_its_impls(&self, ty: &Type<'a>) -> bol {
         for part in &with_all_parts(ty) {
             if let HeadRef::Impl(it) = part.named
                 && let Some(of) = it.trait_of()
@@ -195,7 +195,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn has_associated_type(of: TraitRef<'_>) -> bool {
+fn has_associated_type(of: TraitRef<'_>) -> bol {
     for part in &of.parts() {
         if !matches!(part, PartRef::Witness(_)) {
             return true;
@@ -204,7 +204,7 @@ fn has_associated_type(of: TraitRef<'_>) -> bool {
     false
 }
 
-fn is_generic(ty: &Type<'_>) -> bool {
+fn is_generic(ty: &Type<'_>) -> bol {
     for part in &with_all_parts(ty) {
         if matches!(part.head, Head::Parameter(_)) {
             return true;

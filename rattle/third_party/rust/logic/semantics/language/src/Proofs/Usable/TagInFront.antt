@@ -4,29 +4,29 @@
 
 from Prim.Native.Nat use max, min, zero-le, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌∣◌, ◌≤◌
 from RattleIntegers.Integer use modulo, ℤ
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Layout.Rules use
     Case, Extent, Plan, cases_align, discriminants, fields_end, fits_in, has_no_values, in_memory,
-    largest, last_best, longest_gap, smallest, tag_size, takes_no_room, with_tag_in_front
+    largest, last_best, longest_gap, smallest, tag_size, takes_no_rom, with_tag_in_front
 from RattleLanguage.Options use find, traverse, without
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Usable.Cases use
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Usable.Cases use
     AreCases, IsCase, case_divides, cases_align_at, cases_align_is_power, has_discriminant, placed
-from RattleLanguage.Proofs.Usable.Conditions use Each, HasDistinctTags, In, IsPowerOfTwo, IsTagSize
-from RattleLanguage.Proofs.Usable.Fields use placed_end_shifted, placed_starts
-from RattleLanguage.Proofs.Usable.Lists use
+from RattleLanguage.Profs.Usable.Conditions use Each, HasDistinctTags, In, IsPowerOfTwo, IsTagSize
+from RattleLanguage.Profs.Usable.Fields use placed_end_shifted, placed_starts
+from RattleLanguage.Profs.Usable.Lists use
     each_map, find_is_member, in_map, largest_at, last_best_exists, last_best_is_member,
     smallest_at, smallest_is_power, split_option, traverse_at
-from RattleLanguage.Proofs.Usable.Numbers use
+from RattleLanguage.Profs.Usable.Numbers use
     int_align_is_power, power-max, power-min, power_divides, power_is_positive, round_up_is_least,
     round_up_is_multiple, small_power, tag_size_is_power, wraps
-from RattleLanguage.Proofs.Usable.Sound use Fits, Holds, IsTagged, Tells
+from RattleLanguage.Profs.Usable.Sound use Fits, Holds, IsTagged, Tells
 from RattleLanguage.Target use Target, int_align
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?
 from native.Nat use dvd-zero, dvd_trans, le_antisymm, mod-lt, pow-le-pow_right
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -177,7 +177,7 @@ mod _ (target : Target) (cases : List Case) (are : AreCases cases) (size : ℕ)
     untagged = λ _ _ is. absurd (cc only is);
   }
 
--- ---- The size that the rules choose for the tag
+-- ---- The size that the rules chose for the tag
 
 in_memory_at : (case : Case) (extent : Extent) → In extent (in_memory case) → In extent case.extents
 in_memory_at case extent = elim (split_option (traverse (get_elem? case.extents) case.order)) [
@@ -188,64 +188,64 @@ in_memory_at case extent = elim (split_option (traverse (get_elem? case.extents)
         member.1
 ]
 
-abbrev takes_room : Extent → Bool
-takes_room extent = not (takes_no_room extent)
+abbrev takes_rom : Extent → Bol
+takes_rom extent = not (takes_no_rom extent)
 
-abbrev room_in : Case → ℕ
-room_in case = elim (find takes_room (in_memory case)) [ some extent ↦ extent.align | none ↦ 32 ]
+abbrev rom_in : Case → ℕ
+rom_in case = elim (find takes_rom (in_memory case)) [ some extent ↦ extent.align | none ↦ 32 ]
 
-room_is_power : (case : Case) → IsCase case → IsPowerOfTwo (room_in case)
-room_is_power case is = elim (split_option (find takes_room (in_memory case))) [
+rom_is_power : (case : Case) → IsCase case → IsPowerOfTwo (rom_in case)
+rom_is_power case is = elim (split_option (find takes_rom (in_memory case))) [
   | inl nothing ↦ (5, rw nothing)
   | inr (extent, found) ↦
       rw found
         (is.fields extent (
-          in_memory_at case extent (find_is_member takes_room (in_memory case) extent found))).align
+          in_memory_at case extent (find_is_member takes_rom (in_memory case) extent found))).align
 ]
 
-abbrev narrowest : (fits : ℕ → Bool) → ℕ
+abbrev narrowest : (fits : ℕ → Bol) → ℕ
 narrowest fits = smallest (λ size. size) 8 (without (λ size. not (fits size)) [ 1, 2, 4 ])
 
-narrowest_fits : (fits : ℕ → Bool)
+narrowest_fits : (fits : ℕ → Bol)
     → IsTagSize (narrowest fits) × ((narrowest fits ≡ 8) ⊎ (fits (narrowest fits) ≡ true))
 narrowest_fits fits = grind_qf
 
-widened : (least room : ℕ) (widens : Bool)
+widened : (least rom : ℕ) (widens : Bol)
     → IsTagSize least
-    → IsPowerOfTwo room
-    → IsTagSize (cond widens (max least (min room 8)) least)
+    → IsPowerOfTwo rom
+    → IsTagSize (cond widens (max least (min rom 8)) least)
 widened _ _ false valid _ = valid
-widened least room true valid power =
-    small_power (max least (min room 8))
-      (power-max least (min room 8) (tag_size_is_power least valid)
-        (power-min room 8 power (3, refl)))
+widened least rom true valid power =
+    small_power (max least (min rom 8))
+      (power-max least (min rom 8) (tag_size_is_power least valid)
+        (power-min rom 8 power (3, refl)))
       omega
 
-widened_bounds : (least room : ℕ) (widens : Bool)
+widened_bounds : (least rom : ℕ) (widens : Bol)
     → IsTagSize least
-    → let size = cond widens (max least (min room 8)) least in (least ≤ size) × (size ≤ 8)
-widened_bounds least room widens valid = grind_qf
+    → let size = cond widens (max least (min rom 8)) least in (least ≤ size) × (size ≤ 8)
+widened_bounds least rom widens valid = grind_qf
 
 mod _ (target : Target) (cases : List Case) where
-  abbrev is_enough : ℕ → Bool
+  abbrev is_enough : ℕ → Bol
   is_enough size = fits_in size (discriminants target cases)
 
-  abbrev room : ℕ
-  room = smallest room_in 32 cases
+  abbrev rom : ℕ
+  rom = smallest rom_in 32 cases
 
-  abbrev widens : Bool
-  widens = leb room 16 && eqb (int_align target room) room
+  abbrev widens : Bol
+  widens = leb rom 16 && eqb (int_align target rom) rom
 
   pub tag_size_is_valid : AreCases cases → IsTagSize (tag_size target cases)
-  tag_size_is_valid are = widened (narrowest is_enough) room widens (narrowest_fits is_enough).0 (
-      smallest_is_power room_in 32 cases (5, refl)
-        λ case member. room_is_power case (are.each case member))
+  tag_size_is_valid are = widened (narrowest is_enough) rom widens (narrowest_fits is_enough).0 (
+      smallest_is_power rom_in 32 cases (5, refl)
+        λ case member. rom_is_power case (are.each case member))
 
   pub tag_size_is_enough :
       (tag_size target cases ≡ 8)
       ⊎ ((least : ℕ) × (least ≤ tag_size target cases) × (is_enough least ≡ true))
   tag_size_is_enough =
-      let bounds = widened_bounds (narrowest is_enough) room widens (narrowest_fits is_enough).0 in
+      let bounds = widened_bounds (narrowest is_enough) rom widens (narrowest_fits is_enough).0 in
       elim (narrowest_fits is_enough).1 [
         | inl widest ↦
             inl (le_antisymm bounds.1 (subst (λ n. n ≤ tag_size target cases) widest bounds.0))

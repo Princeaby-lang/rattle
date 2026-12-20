@@ -8,7 +8,7 @@ use antt_refiner::{Worker, group};
 use antt_tree::call::Tactics;
 use antt_tree::finding::{KernelKind, Limit, Said};
 use antt_tree::ids::{Ref, Sort, Table};
-use antt_tree::looks::{Around, Late, Looks, Mark, Prim};
+use antt_tree::loks::{Around, Late, Loks, Mark, Prim};
 use antt_tree::made::{Answer, Ask, Made, Mode, Part};
 use antt_tree::rows::{self, Derived, Kernel, Row};
 use antt_tree::syntax::{self as s, BinderKind, List, Tm, TmId};
@@ -163,7 +163,7 @@ impl Lower<'_> {
         s::ArgPat::Explicit(self.tree.add_pat(pat, Place::default()))
     }
 
-    fn declares(mut self, kind: s::DeclKind, opaque: bool) -> Tree {
+    fn declares(mut self, kind: s::DeclKind, opaque: bol) -> Tree {
         let name = self.label(self.own);
         self.tree.add_decl(s::Decl {
             name,
@@ -189,7 +189,7 @@ pub struct World {
     pub session: Session,
     pub mode: Mode,
     /// the next function is abstract
-    pub opaque: bool,
+    pub opaque: bol,
     judge: Judge,
     around: Around,
     rows: Vec<Row>,
@@ -216,7 +216,7 @@ impl World {
                 probe: None,
                 steps: 1 << 24,
                 bytes: 1 << 28,
-                floor: (&raw const here).addr() - (1 << 20),
+                flor: (&raw const here).addr() - (1 << 20),
             },
             opaque: false,
             judge: Judge::open(),
@@ -323,10 +323,10 @@ impl World {
     }
 }
 
-impl Looks for World {
+impl Loks for World {
     /// (It has no `Prim` with which to state clauses.)
-    fn for_a_test(&self, asked: antt_tree::looks::ForATest) -> Option<u64> {
-        use antt_tree::looks::ForATest::{KeepsOtherwise, NoClausesKept};
+    fn for_a_test(&self, asked: antt_tree::loks::ForATest) -> Option<u64> {
+        use antt_tree::loks::ForATest::{KeepsOtherwise, NoClausesKept};
         matches!(asked, NoClausesKept | KeepsOtherwise).then_some(1)
     }
 
@@ -357,17 +357,17 @@ impl Looks for World {
     fn derived(&self, _: Sort) -> Option<&Derived> {
         None
     }
-    fn at_home(&self, _: Item) -> bool {
+    fn at_home(&self, _: Item) -> bol {
         true
     }
     fn instances_are_read(&self, _: Option<u32>) {}
-    fn stands_by_its_signature(&self, _: u32) -> bool {
+    fn stands_by_its_signature(&self, _: u32) -> bol {
         false
     }
     fn name_of(&self, it: Ref) -> &str {
         self.names[it.1 as usize].get().expect("a name")
     }
-    fn name_taken(&self, whole: &str) -> bool {
+    fn name_taken(&self, whole: &str) -> bol {
         self.admitted.borrow().iter().any(|it| it == whole)
     }
     fn built_in(&self, _: &str) -> Option<u32> {
@@ -388,7 +388,7 @@ impl Looks for World {
     fn bindings(&self, _: usize) -> Vec<(Ref, Vec<u8>)> {
         Vec::new()
     }
-    fn has_read(&self, _: &[(u8, u32)]) -> bool {
+    fn has_read(&self, _: &[(u8, u32)]) -> bol {
         true
     }
     fn felt(&self, _: Limit) {}

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Two bodies for `receive`: a future written by hand, and an async function that awaits that one.
-mod ReceiveProof {𝓁} where
+mod ReceiveProf {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Quantifiers use given
@@ -39,9 +39,9 @@ from RattleCoroutines.Frames {𝓁} use
 from RattleCoroutines.Functions {𝓁} use
     BothImplemented, Calls, by_drop, coroutine_implements, dropped_from, opening_to_drop,
     opening_to_resume, resumed_from
-from RattleCoroutines.Proofs.Frames {𝓁} use making_frame
+from RattleCoroutines.Profs.Frames {𝓁} use making_frame
 from RattleCoroutines.Steps {𝓁} use
-    BodyProof, Stop, entering_slot, leaving_slot, no_states, stops, unstarted
+    BodyProf, Stop, entering_slot, leaving_slot, no_states, stops, unstarted
 from RattleCoroutines.Suspending {𝓁} use States, without_labels
 from RattleCoroutines.Types {𝓁} use IsCoroutine, coroutine_type, is_coroutine
 from RattleLanguage.Syntax use named_term
@@ -55,12 +55,12 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, left_of, nil, number, number_of
 from RattleOwnership.Name {𝓁} use
     Name, a_model, arg_0, arg_1, args, datum, fixed, region, region_of, unmarked
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use mut, reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use unit_type
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Known use Known, known_parts, nothing_known, to_depth
 from RattleSep.Statements.Steps {𝓁} use assigning, returning
@@ -68,17 +68,17 @@ from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, comm, first, forget, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Rules.Ownership {𝓁} use pack, shared_twice
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -98,11 +98,11 @@ with_ids type_id poll_id drop_id = record {
   members = record { needs = any_caller partial_fold; canceled = λ _. [] };
 }
 
-abbrev pub real_future : (is_async : Bool) → Hidden receive
+abbrev pub real_future : (is_async : Bol) → Hidden receive
 real_future false = with_ids recv_type recv_poll_id recv_drop_id
 real_future true = with_ids receive_type receive_poll_id receive_drop_id
 
-abbrev future_of : (is_async : Bool) → Lifetime × ℕ → Future
+abbrev future_of : (is_async : Bol) → Lifetime × ℕ → Future
 future_of is_async g =
     receive_future g (hidden_name (real_future is_async) g) (real_future is_async).members
 
@@ -150,7 +150,7 @@ mod _ ⦃D : Declarations⦄ (g : Lifetime × ℕ) where
   receive_states p = stops receive_of p _ at_first λ z.
       stops receive_of p _ (λ i. at_await (future_of false g).self (at_recv p z i)) λ _. no_states
 
-pub data ReceiveDeclares (is_async : Bool) : Callee → Row → Type (𝓁 + 1) where
+pub data ReceiveDeclares (is_async : Bol) : Callee → Row → Type (𝓁 + 1) where
   receive_declared : (g : Lifetime × ℕ)
       → ReceiveDeclares is_async
           (plain_callee receive_id)
@@ -176,7 +176,7 @@ pub data ReceiveDeclares (is_async : Bool) : Callee → Row → Type (𝓁 + 1) 
           (plain_callee receive_drop_id)
           (row_of (cancel_contract (future_of true g)))
 
-abbrev pub receive_crate : (is_async : Bool) → Crate
+abbrev pub receive_crate : (is_async : Bol) → Crate
 receive_crate is_async =
     crate
       (record no_exports {
@@ -202,7 +202,7 @@ receive_crate is_async =
       ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃library : Sees async_exports⦄
-    (channels : Sees channel_exports) (clause : Sees clause_exports) (is_async : Bool)
+    (channels : Sees channel_exports) (clause : Sees clause_exports) (is_async : Bol)
     (own_items : Sees (receive_crate is_async).exports) (g : Lifetime × ℕ) where
   abbrev all_known : Known
   all_known = known_from own_items and known_from library
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
         update [ "pre" ] [ "made" ] (
             is_recv.created (mean (farguments g z)) (unfinished (mut z.2 z.3) nil)
               (struct_value recv_of [ ptr z.0, z.1 ])
-              λ p. choosing _ z (comm _ _ ⨾ mono itself (give refl ⨾ on_right _)))
+              λ p. chosing _ z (comm _ _ ⨾ mono itself (give refl ⨾ on_right _)))
         leaving [ "made" ] refl itself
 
   recv_polls : Implements recv_poll [] (row_of (poll_contract Recv))
@@ -252,19 +252,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           cases "out" itself do
             pending ← obtain "out" itself
             leaving [ "self", "channel", "out" ] refl (
-                choosing _ (unfinished h.0.0 h.0.1) (
+                chosing _ (unfinished h.0.0 h.0.1) (
                   alone
-                  ⨾ mono (choosing _ z (mono itself (give is_now ⨾ on_right _)))
-                      (choosing _ h.0.1 (give (sym pending, refl)) ⨾ on_left _)))
+                  ⨾ mono (chosing _ z (mono itself (give is_now ⨾ on_right _)))
+                      (chosing _ h.0.1 (give (sym pending, refl)) ⨾ on_left _)))
           ready ← obtain "out" itself
           have [ "out" ] [ "ensures" ] (
               pack (mut z.2 z.3) Value.unit (clause.defines {id = 1117} refl) unit_type
                 (fixed (datum (a_model (number g.1))))
               ⨾ along (λ m. own (Received g.1) (left_of m) Value.unit) (sym is_now))
           leaving [ "self", "ensures" ] refl (
-              choosing _ finished (
-                mono (choosing _ z (alone ⨾ mono itself (give refl ⨾ on_left _)))
-                  (choosing _ (Value.unit, sym ready, refl) itself ⨾ on_right _))))
+              chosing _ finished (
+                mono (chosing _ z (alone ⨾ mono itself (give refl ⨾ on_left _)))
+                  (chosing _ (Value.unit, sym ready, refl) itself ⨾ on_right _))))
 
   recv_drops : Implements do_nothing [] (row_of (cancel_contract Recv))
   recv_drops =
@@ -275,7 +275,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           λ h τ t _ _. do
             returning refl
             leaving [ "pre" ] refl
-                (for_each λ _. mono (points_room _ _ _) (forget ⨾ no_borrows (is_unfinished h.0))))
+                (for_each λ _. mono (points_rom _ _ _) (forget ⨾ no_borrows (is_unfinished h.0))))
 
   -- ---- As an async function
 
@@ -288,7 +288,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
   is_receive =
       is_coroutine (own_items.defines {id = receive_type} refl) receive_of (captured_by g) _ refl
 
-  receive_starts : (b : Bool)
+  receive_starts : (b : Bol)
       → Implements
           (cond b receive_create recv)
           []
@@ -306,7 +306,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
                   is_receive.created _ (unfinished (mut z.2 z.3) nil) v λ p.
                     mono alone itself
                     ⨾ unstarted _ v (at_first g z) p is_new
-                    ⨾ choosing _ z (on_left _)
+                    ⨾ chosing _ z (on_left _)
                     ⨾ on_right _)
               leaving [ "made" ] refl itself
 
@@ -319,7 +319,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
       calls = calls;
     }
 
-    body : BodyProof (run_of this)
+    body : BodyProf (run_of this)
     body = do
       let future = slot_address receive_of calls.address 2
       let drop = declares own_items (recv_drop_declared g)
@@ -374,7 +374,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
       coroutine_implements _ all_known (λ _ _ _ _. refl) (some_calls receive_fn nil) is_receive body
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  pub receive_proved : ⦃builtins : HasBuiltins⦄ ⦃library : Sees async_exports⦄ (is_async : Bool)
+  pub receive_proved : ⦃builtins : HasBuiltins⦄ ⦃library : Sees async_exports⦄ (is_async : Bol)
       → Sees channel_exports
       → Sees clause_exports
       → Sees (receive_crate is_async).exports
@@ -393,7 +393,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (receive_meets channels clause b own_items g).drops
 
   -- What the link gives the client.
-  pub provides_receive : (is_async : Bool)
+  pub provides_receive : (is_async : Bol)
       → Sees (receive_crate is_async).exports
       → HasDepth 1 S.declarations
       → Provides receive (real_future is_async)

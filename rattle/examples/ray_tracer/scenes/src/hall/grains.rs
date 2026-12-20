@@ -6,9 +6,9 @@
 use crate::hall::building::{Kind, LENGTH, WIDTH, nearest, paving};
 use crate::hall::stone::weather;
 use crate::hall::texture::{cell, cloud, jitter, wobble};
-use crate::tools::curves::ramp;
-use crate::tools::props::{at, rgb};
-use crate::tools::vector::{UP, V, bytes, octant, point, v};
+use crate::tols::curves::ramp;
+use crate::tols::props::{at, rgb};
+use crate::tols::vector::{UP, V, bytes, octant, point, v};
 use optics::{Camera, Color, Point, Shape, Thing};
 
 const UNITS_PER_METER: f64 = 2200.0;
@@ -117,7 +117,7 @@ impl View {
     }
 
     /// Whether anything near p is in sight. Below the water is the hall's reflection.
-    pub fn sees(self, p: V) -> bool {
+    pub fn sees(self, p: V) -> bol {
         let ray = p - self.eye;
         let (depth, tall) = (ray.dot(self.ahead), 0.5625 * self.half);
         let wide_by = ray.dot(self.right()).abs() - depth * self.half;
@@ -125,8 +125,8 @@ impl View {
         let (mut clear, mut t) = (wide_by.max(high_by) < 0.15, 0.1);
         while clear && t < ray.length() {
             let q = p - ray.unit() * t;
-            let room = nearest(v(q.x, q.y.abs(), q.z)).away + 0.09;
-            (clear, t) = (room > 0.0, t + room.max(0.04));
+            let rom = nearest(v(q.x, q.y.abs(), q.z)).away + 0.09;
+            (clear, t) = (rom > 0.0, t + rom.max(0.04));
         }
         clear
     }

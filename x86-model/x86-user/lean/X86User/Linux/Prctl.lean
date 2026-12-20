@@ -12,7 +12,7 @@ public import X86User.Linux.Signal.Calls
 namespace X86.User.Linux
 
 /-- Options of `prctl` that Linux does not have on x86. -/
-def foreignOption (option : Nat) : Bool :=
+def foreignOption (option : Nat) : Bol :=
   foreignPrctls.contains option
     || (PR_FUTEX_HASH <ᵇ option && ![PR_GET_AUXV, PR_SET_VMA, PR_SET_PTRACER].contains option)
 
@@ -39,7 +39,7 @@ def getAuxv (a size : U64) (world : M U64) : M U64 := do
 def noteName (a size : U64) : M Unit :=
   modifyMm fun x =>
     let y := noteChange .prctl (.of a size) x
-    if (PageRange.of a size).stop ≤ᵇ x.stackFloor then y
+    if (PageRange.of a size).stop ≤ᵇ x.stackFlor then y
     else { y with stack.seam := min x.stack.seam (pageOf a) }
 
 def prctl (i option : Nat) (a b c : U64) (world : M U64) : M U64 := do
@@ -56,7 +56,7 @@ def prctl (i option : Nat) (a b c : U64) (world : M U64) : M U64 := do
 
 /-! ## `arch_prctl` -/
 
-def State.altStacksHold (x : State) (least : U64) (ended : Bool) : Bool :=
+def State.altStacksHold (x : State) (least : U64) (ended : Bol) : Bol :=
   (x.tasks.map (·.altStack.size) ++ if ended then x.lastStacks else []).all fun size =>
     size == 0#64 || least.ule size
 
@@ -66,8 +66,8 @@ that ends a frame and, if Linux is built for 32-bit programs, their header. A `f
 under way, as Linux copies the permission later than the pages. -/
 def requestTiles (feature : U64) : M Unit := do
   when (feature != XFEATURE_XTILE_DATA) (failAmong EOPNOTSUPP [EINVAL])
-  failIf (!has (← get).boot.xfeatures tileDataOnly) EOPNOTSUPP
-  let least ← orUnmodelled ((← get).savedAuxv.lookup AT_MINSIGSTKSZ)
+  failIf (!has (← get).bot.xfeatures tileDataOnly) EOPNOTSUPP
+  let least ← orUnmodelled ((← get).savedAuxv.lokup AT_MINSIGSTKSZ)
   let header := if ← chance .featureMissing then 0#64 else fregsBytes
   let later := least - FP_XSTATE_MAGIC2_SIZE - header
   let ended ← chance .zombieFound
@@ -90,7 +90,7 @@ def archPrctlGet (u : UserRegs) (code : Nat) (a : U64) : M Unit := do
     demand (code == ARCH_GET_XCOMP_SUPP || code == ARCH_GET_XCOMP_PERM)
     let x ← get
     let barred := flagIf (code == ARCH_GET_XCOMP_PERM && x.tileGrant.isNone) tileDataOnly
-    let all := x.boot.xfeatures
+    let all := x.bot.xfeatures
     let mask ← (if all == 0#64 then anyBits 64 else pure (all &&& ~~~barred))
     copyToUser a mask.toBytes
 

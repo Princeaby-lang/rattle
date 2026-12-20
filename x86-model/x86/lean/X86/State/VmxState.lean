@@ -10,7 +10,7 @@ public import X86.State.VmxExit
 @[expose] public section
 namespace X86
 
-structure VmxRoot where
+structure VmxRot where
   region : PAddr
   current : Option PAddr
   /-- The structures held on the chip until VMCLEAR. -/
@@ -18,8 +18,8 @@ structure VmxRoot where
   /-- Each of them as its last exit left it. VMRESUME may skip checks of fields unchanged since. -/
   left : List (PAddr × Vmcs)
 
-/-- When a loop of PAUSE instructions began, and when it last paused. -/
-structure PauseLoop where
+/-- When a lop of PAUSE instructions began, and when it last paused. -/
+structure PauseLop where
   (first last : Nat)
 
 /-- When a deep wait began, and when the preemption timer was then due. -/
@@ -35,31 +35,31 @@ def Timeout.retried (t : Timeout) : Timeout :=
   { t with chained := t.chained + 1, retries := t.retries + 1 }
 
 structure VmxGuest where
-  root : VmxRoot
+  rot : VmxRot
   address : PAddr
   vmcs : Vmcs
   /-- STI and MOV SS also delay the events that exit. -/
-  delaysExits : Bool
+  delaysExits : Bol
   /-- A hypervisor lets interrupts and NMIs pass open windows, and NMIs exit even if blocked. -/
-  exitsEarly : Bool
+  exitsEarly : Bol
   /-- The breakpoint and bus-lock bits that the entry loaded, for the next debug exception. -/
   noted : Bits 64
   /-- The event that the entry injects is still to come. -/
-  injecting : Bool
+  injecting : Bol
   /-- An exit that follows the last instruction. -/
   trapExit : Option VmxExit
   /-- Also owed: exits for a bus lock and for the monitor trap flag, and traps for a step and for
   a breakpoint. -/
-  (lockExit mtfExit stepTrap breakTrap : Bool)
+  (lockExit mtfExit stepTrap breakTrap : Bol)
   /-- A virtual interrupt is recognized. -/
-  recognized : Bool
+  recognized : Bol
   /-- The virtual PPR. The page need not show it before the exit. -/
   priority : Bits 8
   /-- The register of the virtual APIC that was written, until the write takes effect. -/
   apicWrite : Option Nat
   /-- A string instruction reached the APIC-access page, and does one element next. -/
-  oneElement : Bool
-  pauses : Option PauseLoop
+  oneElement : Bol
+  pauses : Option PauseLop
   deepWait : Option DeepWait
   timeout : Option Timeout
 

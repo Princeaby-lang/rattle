@@ -34,7 +34,7 @@ pub struct Loan {
     pub local: Local,
     pub source: Source,
     /// It is all of an argument or of a buffer, and so it is padded.
-    pub is_whole: bool,
+    pub is_whole: bol,
 }
 
 /// What a use of a value asks of where it is.
@@ -46,7 +46,7 @@ pub enum Need {
 }
 
 impl Source {
-    pub fn is_same(self, other: Source) -> bool
+    pub fn is_same(self, other: Source) -> bol
         ensures { IsTrue result ↔ (source_of self ≡ source_of other) }
     {
         match (self, other) {
@@ -71,7 +71,7 @@ impl Loan {
     }
 
     /// The other local gets this value, or a part of it.
-    pub fn passed_to(self, local: Local, is_whole: bool) -> Loan
+    pub fn passed_to(self, local: Local, is_whole: bol) -> Loan
         ensures { result ≡ record self { local = local; is_whole = self.is_whole && is_whole } }
     {
         Loan {
@@ -81,7 +81,7 @@ impl Loan {
         }
     }
 
-    pub fn meets(self, need: Need) -> bool
+    pub fn meets(self, need: Need) -> bol
         ensures { IsTrue result → Meets self need }
     {
         match need {
@@ -91,7 +91,7 @@ impl Loan {
     }
 
     /// A local's buffer changes whenever the local does.
-    fn ends_with(self, changed: Source) -> bool
+    fn ends_with(self, changed: Source) -> bol
         ensures { IsFalse result → Outlasts (loan_of self) (source_of changed) }
     {
         self.source.is_same(changed) || changed.is_same(Source::Buffer(self.local))
@@ -109,7 +109,7 @@ pub fn find(loans: &[Loan], local: Local) -> Option<Loan>
     None
 }
 
-pub fn lack(loans: &[Loan], local: Local) -> bool
+pub fn lack(loans: &[Loan], local: Local) -> bol
     ensures { IsTrue result → AreOfOthers (loans_of loans.now) local }
 {
     for &loan in loans {
@@ -120,7 +120,7 @@ pub fn lack(loans: &[Loan], local: Local) -> bool
     true
 }
 
-pub fn are_hidden(loans: &[Loan]) -> bool
+pub fn are_hidden(loans: &[Loan]) -> bol
     ensures { IsTrue result → AreHidden (loans_of loans.now) }
 {
     for &loan in loans {
@@ -169,7 +169,7 @@ pub fn lend(loans: &mut Vec<Loan>, loan: Loan)
     loans.push(loan);
 }
 
-pub fn covers(loans: &[Loan], wanted: &[Loan]) -> bool
+pub fn covers(loans: &[Loan], wanted: &[Loan]) -> bol
     ensures { IsTrue result → AreAmong (loans_of wanted.now) (loans_of loans.now) }
 {
     for &loan in wanted {
@@ -180,7 +180,7 @@ pub fn covers(loans: &[Loan], wanted: &[Loan]) -> bool
     true
 }
 
-fn has(loans: &[Loan], loan: Loan) -> bool
+fn has(loans: &[Loan], loan: Loan) -> bol
     ensures { IsTrue result → IsIn (loan_of loan) (loans_of loans.now) }
 {
     match find(loans, loan.local) {
@@ -198,8 +198,8 @@ pub fn copy(loans: &[Loan]) -> Vec<Loan>
 }
 
 /// Whether its code may change memory that MIR sees, or let another thread do so.
-pub fn is_looked_up(rvalue: &Rvalue<'_>) -> bool
-    ensures { result ≡ Admitting.is_looked_up (rvalue_of rvalue.now) }
+pub fn is_loked_up(rvalue: &Rvalue<'_>) -> bol
+    ensures { result ≡ Admitting.is_loked_up (rvalue_of rvalue.now) }
 {
     matches!(
         rvalue,
@@ -218,11 +218,11 @@ pub fn is_looked_up(rvalue: &Rvalue<'_>) -> bool
     )
 }
 
-pub fn is_loud(statement: &Statement<'_>) -> bool
+pub fn is_loud(statement: &Statement<'_>) -> bol
     ensures { result ≡ Admitting.is_loud (statement_of statement.now) }
 {
     match statement {
-        Statement::Assign(_, rvalue) => is_looked_up(rvalue),
+        Statement::Assign(_, rvalue) => is_loked_up(rvalue),
         Statement::Exit(_)
         | Statement::Return(_)
         | Statement::Label(_)

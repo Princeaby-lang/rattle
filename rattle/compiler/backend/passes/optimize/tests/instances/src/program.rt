@@ -12,7 +12,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::{Budget, rewrite};
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 #[derive(Drop)]
@@ -22,7 +22,7 @@ pub struct Program {
 }
 
 pub fn id(name: &str) -> ItemId {
-    ItemId::root("app").child(name)
+    ItemId::rot("app").child(name)
 }
 
 impl Program {
@@ -149,17 +149,17 @@ impl Program {
     pub fn exposed(self) -> usize {
         let crates = vec![Bodies::new(self.functions, self.declarations, Vec::new())];
         let library = Library::new(&crates, CompilationConfig::default());
-        let (crate_id, lent, pool) = (ItemId::root("app"), library.lend(), Pool::new(1));
-        let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pool);
+        let (crate_id, lent, pol) = (ItemId::rot("app"), library.lend(), Pol::new(1));
+        let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pol);
         rewritten.exposed().len()
     }
 
     /// Whether `main` still calls `large`.
-    pub fn calls_large(self) -> bool {
+    pub fn calls_large(self) -> bol {
         let crates = vec![Bodies::new(self.functions, self.declarations, Vec::new())];
         let library = Library::new(&crates, CompilationConfig::default());
-        let (crate_id, lent, pool) = (ItemId::root("app"), library.lend(), Pool::new(1));
-        let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pool);
+        let (crate_id, lent, pol) = (ItemId::rot("app"), library.lend(), Pol::new(1));
+        let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pol);
         let Some(main) = rewritten.changed().iter().find(|it| it.id() == id("main")) else {
             return true;
         };
@@ -173,8 +173,8 @@ impl Program {
         let count = self.functions.len();
         let crates = vec![Bodies::new(self.functions, self.declarations, Vec::new())];
         let library = Library::new(&crates, CompilationConfig::default());
-        let (crate_id, pool) = (ItemId::root("app"), Pool::new(1));
-        let optimized = optimize(crate_id, &crates[0], &library, Budget::large(), &pool);
+        let (crate_id, pol) = (ItemId::rot("app"), Pol::new(1));
+        let optimized = optimize(crate_id, &crates[0], &library, Budget::large(), &pol);
         optimized.functions().len().saturating_sub(count)
     }
 }

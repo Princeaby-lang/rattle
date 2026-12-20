@@ -8,7 +8,7 @@
 //! ("IS the live variable w of Δ", 2.3) and by positions (7.6). Once it is told, every premise's
 //! "no" is stuck: no other direction is tried (7.6).
 //!
-//! **Both are asked at any type, a record type too** (7.0): a variable at a record type is solved whole, by one J. There a
+//! **Both are asked at any type, a record type to** (7.0): a variable at a record type is solved whole, by one J. There a
 //! premise's "no" that holds at every instance is not stuck, and passes on to Record: [`Said::Apart`].
 
 use std::cmp::Ordering;
@@ -48,12 +48,12 @@ impl<T: Types> Spot<T> {
         st.position(spot.of).map(|_| spot)
     }
 
-    fn is(&self, other: &Spot<T>) -> bool {
+    fn is(&self, other: &Spot<T>) -> bol {
         self.of == other.of && self.path == other.path
     }
 
     /// Whether its variable is an unsolved field of the case in hand, or a component of one (3.7).
-    fn is_of_a_field(&self, st: &State<T>, q: &EquationAt<T>) -> bool {
+    fn is_of_a_field(&self, st: &State<T>, q: &EquationAt<T>) -> bol {
         case_of(st, q).is_some_and(|case| case.fields.iter().any(|f| f.holds(self.of)))
     }
 }
@@ -74,7 +74,7 @@ pub(super) fn is_a_field_of_the_case<T: Types>(
     st: &State<T>,
     q: &EquationAt<T>,
     head: &Head<T>,
-) -> bool {
+) -> bol {
     Spot::of_head(st, head).is_some_and(|spot| spot.is_of_a_field(st, q))
 }
 
@@ -476,7 +476,7 @@ fn at_a_no<S: Sem>(
 /// 8.2 has made by now stays.
 ///
 /// Stuck as at any type, and not asked here:
-/// - **the wall.** σ keeps it, but a face does not: in the case of `loop i` the cube stands between, and in its neighbor's,
+/// - **the wall.** σ keeps it, but a face does not: in the case of `lop i` the cube stands between, and in its neighbor's,
 ///   `base`, there is none; so the one would go by Record and the other by one J, and the face would not be met (14.4).
 /// - **what stays** (15.2): it stands at a pretype (3.4), where R stops. **"But for Σ°"** (6.3): R does not explain its no.
 /// - **T lives before w:** T converts with the type of w, which does.

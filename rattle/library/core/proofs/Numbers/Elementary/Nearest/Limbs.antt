@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loops over limbs, a step at a time.
+-- The lops over limbs, a step at a time.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Series use gain
-from Rattle.core.crate.proofs.Numbers.Floats.Limbs use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Series use gain
+from Rattle.core.crate.profs.Numbers.Floats.Limbs use
     limb_weight-suc, value_below-set, value_below-suc, value_below-zero, value_below_same,
     value_fits, weight_in_bits, zeros
 from Rattle.core.specs.Numbers.Elementary.Marks use digits, twos
@@ -17,7 +17,7 @@ from native.List use get_or, get_or-set-ne, get_or-set_same, length, length-set,
 from native.Nat use
     div-add-mod, le-mul_of_pos_right, mod-lt, mul-le-mul_left, mul-le-mul_right, ne_of_gt, pow-add,
     pow-le-pow_right
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -63,9 +63,9 @@ pub multiplies_on : (old now : List ℕ) (i carry factor wide : ℕ)
     → wide ≡ get_or now i 0 * factor + carry
     → IsMultiplying old now i carry factor
     → IsMultiplying old (set now i (wide % 2 ^ 64)) (i + 1) (wide / 2 ^ 64) factor
-multiplies_on old now i carry factor wide inside is (room, _, h) =
+multiplies_on old now i carry factor wide inside is (rom, _, h) =
     let limb = wide % 2 ^ 64 in
-    (replaced old now i limb inside room (omega only), omega only (inside, room.1),
+    (replaced old now i limb inside rom (omega only), omega only (inside, rom.1),
       rw (value_below-set now i limb inside, limb_weight-suc i)
         (omega only (h, ap (λ it. it * factor) (changed now i limb inside),
           ap (λ it. it * limb_weight i) (div-add-mod wide (2 ^ 64) ∙ is))))
@@ -83,12 +83,12 @@ pub divides_on : (old now : List ℕ) (i rest divisor limb left : ℕ)
     → divisor * limb + left ≡ rest * 2 ^ 64 + get_or now i 0
     → IsDividing old now (i + 1) rest divisor
     → IsDividing old (set now i (limb % 2 ^ 64)) i left divisor
-divides_on old now i rest divisor limb left inside below is (room, (_, small), h) =
+divides_on old now i rest divisor limb left inside below is (rom, (_, small), h) =
     let fits : ¬ (2 ^ 64 ≤ limb) =
-      λ k. omega only (is, small, room.0 i, mul-le-mul_left divisor k) in
+      λ k. omega only (is, small, rom.0 i, mul-le-mul_left divisor k) in
     let same : limb % 2 ^ 64 ≡ limb = omega only (fits) in
-    rw same (replaced old now i limb inside room (omega only (fits)),
-      (omega only (inside, room.1), below),
+    rw same (replaced old now i limb inside rom (omega only (fits)),
+      (omega only (inside, rom.1), below),
       rw (untouched now i limb inside) (
         omega only (h, value_below-suc now i, ap (λ it. it * divisor) (value_below-suc now i),
           ap (λ it. rest * it) (limb_weight-suc i),
@@ -117,7 +117,7 @@ pub divided : (old now : List ℕ) (rest divisor : ℕ)
     → AreLimbs old
     → IsDividing old now 0 rest divisor
     → Takes true old now (number old) divisor
-divided old now rest divisor fit (room, (_, small), h) =
+divided old now rest divisor fit (rom, (_, small), h) =
     let q = number old / divisor in
     let parts : divisor * number now + rest ≡ divisor * q + number old % divisor = omega only (h,
       value_below-zero now, ap (λ n. n * divisor) (value_below-zero now),
@@ -127,7 +127,7 @@ divided old now rest divisor fit (room, (_, small), h) =
     let above : ¬ (number now + 1 ≤ q) =
       λ k. omega only (parts, small, mul-le-mul_left divisor k) in
     record {
-      room = room;
+      rom = rom;
       taken = λ _. omega only (below, above);
       small = λ _. number_fits old old (fit, refl);
       refused = λ e. absurd (false≢true (sym e));
@@ -160,10 +160,10 @@ pub adds_on : (old now : List ℕ) (i carry gain wide : ℕ)
     → wide ≡ get_or now i 0 + carry
     → IsAdding old now i carry gain
     → IsAdding old (set now i (wide % 2 ^ 64)) (i + 1) (wide / 2 ^ 64) gain
-adds_on old now i carry gain wide inside is (room, _, small, h) =
+adds_on old now i carry gain wide inside is (rom, _, small, h) =
     let limb = wide % 2 ^ 64 in
-    (replaced old now i limb inside room (omega only), omega only (inside, room.1),
-      omega only (is, small, room.0 i),
+    (replaced old now i limb inside rom (omega only), omega only (inside, rom.1),
+      omega only (is, small, rom.0 i),
       rw (limb_weight-suc i) (
         omega only (h, changed now i limb inside,
           ap (λ it. it * limb_weight i) (div-add-mod wide (2 ^ 64) ∙ is))))
@@ -173,9 +173,9 @@ pub no_carry : (carry : ℕ) (old new : List ℕ) (gain : ℕ)
     → number old + gain < limb_weight (length old)
     → number new ≡ number old + gain
 no_carry zero old new gain h _ = omega only h.sum
-no_carry (suc n) old new gain h room =
+no_carry (suc n) old new gain h rom =
     let some : 1 ≤ suc n = omega only in
-    omega only (h.sum, room, mul-le-mul_right (limb_weight (length old)) some)
+    omega only (h.sum, rom, mul-le-mul_right (limb_weight (length old)) some)
 
 pub are_zeros : (n : ℕ) → AreZeros (replicate n 0)
 are_zeros n = (λ i. omega only (zeros n i), none_below _)
@@ -198,7 +198,7 @@ pub complements_on : (old now : List ℕ) (i limb : ℕ)
     → limb + get_or now i 0 + 1 ≡ 2 ^ 64
     → IsComplementing old now i
     → IsComplementing old (set now i limb) (i + 1)
-complements_on old now i limb inside is (room, _, h) =
-    (replaced old now i limb inside room (omega only is), omega only (inside, room.1),
+complements_on old now i limb inside is (rom, _, h) =
+    (replaced old now i limb inside rom (omega only is), omega only (inside, rom.1),
       omega only (h, changed now i limb inside, value_below-set now i limb inside,
         limb_weight-suc i, ap (λ it. it * limb_weight i) is))

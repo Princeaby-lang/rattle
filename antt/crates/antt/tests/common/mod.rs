@@ -28,7 +28,7 @@ pub fn antt_program() -> &'static str {
     &PROGRAM
 }
 
-/// The Python that runs antt's tools: the one that `PYTHON3` names, as under Bazel, or else the one on the path.
+/// The Python that runs antt's tols: the one that `PYTHON3` names, as under Bazel, or else the one on the path.
 pub fn python3() -> String {
     std::env::var("PYTHON3").map_or_else(|_| "python3".to_string(), |path| whole(&path))
 }

@@ -35,7 +35,7 @@ impl<'a> Scope<'a> {
         ensures keeps { Adds (items_of self.now) types.old types.new }
         ensures has { IsNext (items_of self.now) types.new.table result }
     {
-        if !types.is_too_large(wanted.bound.ty, self.items().limits()) {
+        if !types.is_to_large(wanted.bound.ty, self.items().limits()) {
             let mut walk = Preorder::new(wanted.bound.ty);
             while let Some(part) = walk.next() {
                 if let Some(next) = self.reduce_part(types, wanted, part) {
@@ -289,8 +289,8 @@ impl Scope<'_> {
         let mut ty = written;
         for _ in 0..self.items().limits().search_depth() {
             let next = self.normalize(types, ty);
-            if types.is_too_large(next, self.items().limits()) {
-                return Err(Error::TypeTooLarge);
+            if types.is_to_large(next, self.items().limits()) {
+                return Err(Error::TypeToLarge);
             } else if are_same(types, next, ty) {
                 return Ok(next);
             }
@@ -299,7 +299,7 @@ impl Scope<'_> {
         Err(Error::Reached(limits::Limit::SearchDepth))
     }
 
-    fn differ(&self, types: &mut Inference, a: Ty, b: Ty) -> Result<bool, Error>
+    fn differ(&self, types: &mut Inference, a: Ty, b: Ty) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires has { HasBoth types.old.table a b }
         ensures { Adds (items_of self.now) types.old types.new }
@@ -317,7 +317,7 @@ impl Scope<'_> {
     }
 
     /// Whether the trait solver would leave this head as it is.
-    fn is_settled(&self, types: &mut Inference, ty: Ty) -> Result<bool, Error>
+    fn is_settled(&self, types: &mut Inference, ty: Ty) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires has { Has types.old.table ty }
         ensures { Adds (items_of self.now) types.old types.new }
@@ -333,7 +333,7 @@ impl Scope<'_> {
     }
 
     /// Whether it is under no `for<..>`, and no other bound in scope could fix its types.
-    fn is_sole_assumption(&self, types: &mut Inference, witness: Ty) -> Result<bool, Error>
+    fn is_sole_assumption(&self, types: &mut Inference, witness: Ty) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires has { Has types.old.table witness }
         ensures { Adds (items_of self.now) types.old types.new }
@@ -350,7 +350,7 @@ impl Scope<'_> {
     }
 }
 
-fn has_rival(types: &Inference, facts: &[Fact], fact: Fact) -> bool
+fn has_rival(types: &Inference, facts: &[Fact], fact: Fact) -> bol
     requires { All (HasFact types.now.table) facts.now × HasFact types.now.table fact }
 {
     for &other in facts {
@@ -364,7 +364,7 @@ fn has_rival(types: &Inference, facts: &[Fact], fact: Fact) -> bool
 }
 
 /// Lifetimes don't count, and so nor does how many a head binds.
-fn have_same_shape(types: &Inference, a: Ty, b: Ty) -> bool
+fn have_same_shape(types: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth types.now.table a b }
 {
     types.children(a).len() == types.children(b).len()
@@ -410,7 +410,7 @@ fn replaced(types: &mut Inference, ty: Ty, projection: Ty, value: Ty) -> Ty
     ensures has { Has types.new.table result }
 {
     let mut walk = Postorder::new(ty);
-    loop {
+    lop {
         match walk.step() {
             Step::Enter(part) if part == projection => walk.finish(value),
             Step::Enter(part) if types.children(part).is_empty() => walk.finish(part),

@@ -14,7 +14,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -52,11 +52,11 @@ fn switches(function: Defined) -> u32 {
     count(function, |it| matches!(it, Statement::Switch(..)))
 }
 
-fn count(function: Defined, counts: impl Fn(&Statement<'_>) -> bool + Drop) -> u32 {
+fn count(function: Defined, counts: impl Fn(&Statement<'_>) -> bol + Drop) -> u32 {
     let crates = vec![Bodies::new(vec![function], vec![either()], Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
@@ -157,7 +157,7 @@ fn testing_early(count: u32) -> Defined {
 }
 
 /// Returns 7 for variant 0 of what its argument points to, and `second` for variant 1.
-fn returning(second: u64, is_reached: bool) -> Defined {
+fn returning(second: u64, is_reached: bol) -> Defined {
     let (pointer, tag) = (0, 1);
     let mut body = BodyBuf::new();
     body.push(&Statement::Assign(tag, Rvalue::VariantAt(at(pointer, &[]))));

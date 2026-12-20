@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The source's side of a loop that copies or fills: what it has done after each turn, and when it
+-- The source's side of a lop that copies or fills: what it has done after each turn, and when it
 -- leaves.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Ahead, halts, runs
@@ -10,7 +10,7 @@ from Rattle.expand_theory.specs.Lemmas.Copies.Long use leaves
 from Rattle.expand_theory.specs.Lemmas.Copies.Moved use load_digit
 from Rattle.expand_theory.specs.Lemmas.Effects use bound, given_holds
 from Rattle.expand_theory.specs.Turning use
-    Kept, KeptBase, KeptIndex, Loop, NotLoaded, Same, Sound, Source, Sourced, again, byte, counts,
+    Kept, KeptBase, KeptIndex, Lop, NotLoaded, Same, Sound, Source, Sourced, again, byte, counts,
     first, loaded, moves, repeats, size, turn
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -25,14 +25,14 @@ from Rattle.simplify_theory.specs.Uses use base, index
 from Rattle.wide_run.specs.Run use AreBytes, Mem, go, load, perm_of, refill, store, stuck as halt
 from RattleLanguage.Options use only_if
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Memory use load_bytes_alike, update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-ltb, false_unless_Passes, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Memory use load_bytes_alike, update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-ltb, false_unless_Passes, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_elem?
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -88,7 +88,7 @@ more_bytes Width.W16 j n l = omega
 more_bytes Width.W32 j n l = omega
 more_bytes Width.W64 j n l = omega
 
-mod _ (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
+mod _ (l : Lop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
   abbrev pub start : ℕ
   start = ρ₀ l.phi.id % 2 ^ 64
 
@@ -175,7 +175,7 @@ mod _ (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
   same_update ρ d v written h r kept =
       update_other ρ d v r (λ e. written (rw (← e) kept)) ∙ h r kept
 
-  mod _ (old : ℕ → Bool) (G G' : Graph) (t : State) (n₀ : Mem) (sound : Sound l)
+  mod _ (old : ℕ → Bol) (G G' : Graph) (t : State) (n₀ : Mem) (sound : Sound l)
       (apart : len < 2 ^ 64 → Unwritten l.source) where
     abbrev On : Code → Regs → Mem → Type 0
     On c ρ m = Ahead old G G' t n₀ (state c ρ area) m
@@ -451,7 +451,7 @@ mod _ (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
         where
           by : (o : Option Code) → get_elem? G.blocks l.exit ≡ o → On ([], (turn l).1) ρ m
           by none q = halts (
-              ap (λ (y : Bool). goto G ρ area m (some (cond y l.head l.exit))) stops
+              ap (λ (y : Bol). goto G ρ area m (some (cond y l.head l.exit))) stops
               ∙ ap
                   (λ (y : Option Code). elim y [
                     | none ↦ halt
@@ -501,7 +501,7 @@ mod _ (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
       Read-none (byte v) = tt
       Read-none (again from d) = λ u. absurd omega
 
-      -- The source runs through the loop. A single turn leaves in `at` what `phi` held, so that has
+      -- The source runs through the lop. A single turn leaves in `at` what `phi` held, so that has
       -- to be a word.
       pub through :
           start < stop

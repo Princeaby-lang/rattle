@@ -15,11 +15,11 @@ use crate::target::for_the_build;
 use antt::{Module, Term};
 use codegen::Named;
 use goals::linking;
-use quote::{cite, cons, nil, quote_bool, quote_id};
+use quote::{cite, cons, nil, quote_bol, quote_id};
 
 /// A verdict assumes AVX-512 only if some code needs it.
 #[never_panics]
-pub fn uses_avx512(all: &[Assembled], is_allowed: bool) -> bool
+pub fn uses_avx512(all: &[Assembled], is_allowed: bol) -> bol
     ensures allowed { is_allowed ≡ false → result ≡ false }
     ensures needed { length all.now ≡ 0 → result ≡ false }
 {
@@ -28,7 +28,7 @@ pub fn uses_avx512(all: &[Assembled], is_allowed: bool) -> bool
 
 /// Defines `routines`, unless there are none.
 #[never_panics]
-pub fn define<level l>(program: &mut Module, all: &[Assembled], has_avx512: bool)
+pub fn define<level l>(program: &mut Module, all: &[Assembled], has_avx512: bol)
     logic l
     ensures {
         0 < length all.now
@@ -44,7 +44,7 @@ pub fn define<level l>(program: &mut Module, all: &[Assembled], has_avx512: bool
 }
 
 #[never_panics]
-fn check_each<level l>(program: &mut Module, mut all: &[Assembled], has_avx512: bool) -> Term
+fn check_each<level l>(program: &mut Module, mut all: &[Assembled], has_avx512: bol) -> Term
     logic l
     ensures { (ListsRoutines {l}) has_avx512 (definitions_of program.new) (term_of result) all.now }
 {
@@ -72,13 +72,13 @@ fn routine<level l>(it: &Assembled) -> Term
 }
 
 #[never_panics]
-fn has_bytes<level l>(it: &Assembled, has_avx512: bool) -> Term
+fn has_bytes<level l>(it: &Assembled, has_avx512: bol) -> Term
     logic l
     ensures { term_of result ≡ (assembles {l}) has_avx512 ((routine_in {l}) it.now) it.now.code.item }
 {
     let code = Term::project(routine(it), "code");
     let bytes = quote_bytes(it.code.item().as_slice());
-    let assemble = cite("RattleAssembly", "Encoding", "assemble").apply(quote_bool(has_avx512));
+    let assemble = cite("RattleAssembly", "Encoding", "assemble").apply(quote_bol(has_avx512));
     let claim = cite("std", "Path", "◌≡◌")
         .apply(assemble.apply(code))
         .apply(cite("std", "Option", "some").apply(bytes));

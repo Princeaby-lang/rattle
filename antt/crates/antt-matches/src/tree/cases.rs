@@ -23,7 +23,7 @@ use crate::why::{FailedOf, HeadKind, Made, Why};
 /// dimensions (4.6): an explicit field's in the order written, "an implicit field by name, or a
 /// blank". "A pattern that writes another number of explicit arguments than c has explicit fields, or
 /// `{z = p}` for a name that no implicit field of c has, is refused." A name that is written twice
-/// is refused too (`FieldNamedAgain`). `nth` is c's number among the pattern's candidates.
+/// is refused to (`FieldNamedAgain`). `nth` is c's number among the pattern's candidates.
 ///
 /// **The names stand in the type's order:** the explicit patterns take c's explicit fields in order, and `{z = p}` is an
 /// implicit field that no pattern before it has reached, and that stands before c's next explicit field
@@ -95,15 +95,15 @@ pub fn spread<S: Sem>(
                 },
             );
         };
-        let too_late = k < cursor;
-        if too_late || decl.fields[cursor..k].iter().any(|field| !field.implicit) {
+        let to_late = k < cursor;
+        if to_late || decl.fields[cursor..k].iter().any(|field| !field.implicit) {
             return refuse(
                 s,
                 Why::NamedOutOfOrder {
                     constructor,
                     name: name.name_at,
                     place: at,
-                    too_late,
+                    to_late,
                 },
             );
         }
@@ -128,7 +128,7 @@ pub fn spread<S: Sem>(
 /// all of one constructor of X, and nothing else: it goes to exactly one case.
 ///
 /// `ty`: the variable's type, whose head form the caller has just taken. It goes into `WrongConstructor`
-/// for the refusal's words, and nothing here looks at it.
+/// for the refusal's words, and nothing here loks at it.
 pub(crate) fn held_to_the_declaration<S: Sem>(
     s: &mut S,
     f: &Function<S::T>,
@@ -205,7 +205,7 @@ pub(crate) fn held_to_the_declaration<S: Sem>(
 /// clauses of this case. `fields` is Δc and `dims` c's dimensions, as the case has bound them. What
 /// `slot` itself holds, `c Δc` at c's target, is the caller's to set (5.2).
 ///
-/// 4.5, or at a block's root 11.9.2, has held every pattern at the slot to the declaration before the
+/// 4.5, or at a block's rot 11.9.2, has held every pattern at the slot to the declaration before the
 /// split was made (`held_to_the_declaration`), so nothing is refused here that was not refused there, and a clause
 /// that names c at the slot has nothing else there.
 pub fn sort<S: Sem>(
@@ -264,7 +264,7 @@ pub fn sort<S: Sem>(
 }
 
 /// 11.3's S in a case of a split: "those of S that stand in clauses beneath that case". `alive` are
-/// the case's clauses. The pools go down as they are; a split at a type with a path constructor adds
+/// the case's clauses. The pols go down as they are; a split at a type with a path constructor adds
 /// its own, which is the caller's to do.
 pub fn calls_beneath<T: crate::sem::Types>(
     f: &Function<T>,
@@ -282,7 +282,7 @@ pub fn calls_beneath<T: crate::sem::Types>(
             .copied()
             .filter(stands_beneath)
             .collect(),
-        pools: unserved.pools.clone(),
+        pols: unserved.pols.clone(),
     }
 }
 
@@ -304,7 +304,7 @@ pub fn beneath<S: Sem>(
     label: &Label<S::T>,
     alive: Vec<Alive<S::T>>,
     unserved: Unserved,
-    absurd: bool,
+    absurd: bol,
 ) -> Made<S, (Vec<Step<S::T>>, Option<Tm<S>>)> {
     match (outcome, alive.iter().find(|a| !a.is_a_copy())) {
         (Outcome::Yes { state, .. }, _) if alive.is_empty() => {

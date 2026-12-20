@@ -9,15 +9,15 @@ from Rattle.linux.specs.Lemmas.Operands use find_transfer, is_clear, itself, may
 from RattleLanguage.Bytes use Range, end_of, range
 from RattleLanguage.Options use all, bind, only_if
 from RattleLemmas.Digits use of_digits
-from RattleLinux.Proofs use
+from RattleLinux.Profs use
     Indirect, Vectored, attribute_row, by_attribute, by_header, by_list, indirect_row,
     message_flags, message_row, vectored_row
 from RattleLinux.SystemCalls use has_report_form
 from RattleLinux.Vectored use at_cursor, at_offset, with_flags
 from RattleThreads.Kernel use Service, Transfer, bytes_in, finds_transfer
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -29,7 +29,7 @@ listed _ zero _ = []
 listed bytes (suc count) start =
     range (word_from bytes start) (word_from bytes (start + 8)) ∷ listed bytes count (start + 16)
 
-abbrev pub may_be_listed : (fills : Bool) (list it : Range) → Bool
+abbrev pub may_be_listed : (fills : Bol) (list it : Range) → Bol
 may_be_listed fills list it =
     (ltb 0 it.size || leb it.start 1)
     && (not fills || leb (end_of list) it.start || leb (end_of it) list.start)
@@ -48,7 +48,7 @@ loaded_by extras word =
     extras.header ++ cond (eqb (16 * word 2) 0) [] [ range (word 1) (16 * word 2) ]
 
 abbrev pub transfer_over :
-    (fills : Bool) → Extras → (word : ℕ → ℕ) (buffers : List Range) → Transfer
+    (fills : Bol) → Extras → (word : ℕ → ℕ) (buffers : List Range) → Transfer
 transfer_over fills extras word buffers = record {
   name = extras.name;
   arguments =
@@ -60,25 +60,25 @@ transfer_over fills extras word buffers = record {
   lent = none;
 }
 
-abbrev pub is_valid_list : (fills : Bool) (word bytes : ℕ → ℕ) → Bool
+abbrev pub is_valid_list : (fills : Bol) (word bytes : ℕ → ℕ) → Bol
 is_valid_list fills word bytes =
     leb (word 2) 1024
     && all (may_be_listed fills (range (word 1) (16 * word 2))) (listed bytes (word 2) (word 1))
 
-mod _ (fills : Bool) (extras : Extras) (word bytes : ℕ → ℕ) where
+mod _ (fills : Bol) (extras : Extras) (word bytes : ℕ → ℕ) where
   abbrev pub list_transfer : Transfer
   list_transfer = transfer_over fills extras word (listed bytes (word 2) (word 1))
 
   abbrev pub find_list : Option Transfer
   find_list = only_if (is_valid_list fills word bytes) list_transfer
 
-abbrev pub reports : Vectored → (word : ℕ → ℕ) → Bool
+abbrev pub reports : Vectored → (word : ℕ → ℕ) → Bol
 reports (false, with_flags) word =
     has_report_form [ word 0 % 2 ^ 32, word 2, word 3, 0, word 5 % 2 ^ 32 ]
 reports _ _ = false
 
 mod _ (call : Vectored) (word : ℕ → ℕ) where
-  abbrev pub extras_if : (is_report : Bool) → Extras
+  abbrev pub extras_if : (is_report : Bol) → Extras
   extras_if is_report = record {
     name = cond is_report "report" (vectored_row call).name;
     hidden = cond is_report 5 0;
@@ -117,8 +117,8 @@ fields_at bytes start = record {
   control = range (word_from bytes (start + 32)) (word_from bytes (start + 40));
 }
 
-mod _ (fills : Bool) (word : ℕ → ℕ) where
-  abbrev pub message_extras : (is_null : Bool) (address : Range) → Extras
+mod _ (fills : Bol) (word : ℕ → ℕ) where
+  abbrev pub message_extras : (is_null : Bol) (address : Range) → Extras
   message_extras is_null address =
       let size = range (word 1 + 8) 4 in
       record {
@@ -137,7 +137,7 @@ mod _ (fills : Bool) (word : ℕ → ℕ) where
   abbrev pub as_listed : Fields → (index : ℕ) → ℕ
   as_listed it index = get_or [ word 0, it.list ] index it.count
 
-  abbrev pub is_valid_header : Fields → (bytes : ℕ → ℕ) → Bool
+  abbrev pub is_valid_header : Fields → (bytes : ℕ → ℕ) → Bol
   is_valid_header it bytes =
       (eqb (end_of it.control) 0 && (eqb it.address.start 0 || ltb 0 it.address.size))
       && all (may_be_listed true (range (word 1) 56))
@@ -166,15 +166,15 @@ mod _ (word : ℕ → ℕ) where
   abbrev pub after_header : Transfer → Transfer
   after_header it = record it { sent = range (word 4) 16 ∷ it.sent; unshown = 1 }
 
-  abbrev pub if_asked : (passes : Bool) → Option Transfer → Option Transfer
+  abbrev pub if_asked : (passes : Bol) → Option Transfer → Option Transfer
   if_asked passes found = cond passes (bind found λ it. some (after_header it)) none
 
-  abbrev pub find_spread : (fills : Bool) (own bytes : ℕ → ℕ) → Option Transfer
+  abbrev pub find_spread : (fills : Bol) (own bytes : ℕ → ℕ) → Option Transfer
   find_spread fills own bytes =
       if_asked (may_ask (attribute_row fills) own)
         (find_transfer itself (attribute_row fills) own bytes)
 
-  abbrev pub find_attribute : (fills : Bool) (bytes : ℕ → ℕ) → Option Transfer
+  abbrev pub find_attribute : (fills : Bol) (bytes : ℕ → ℕ) → Option Transfer
   find_attribute fills bytes = find_spread fills (spread_words (attribute_at bytes (word 4))) bytes
 
 -- ## Any kind
@@ -188,7 +188,7 @@ abbrev pub indirect_name : Indirect → (word : ℕ → ℕ) → String
 indirect_name (by_list it) word = (extras_of it word).name
 indirect_name call _ = (indirect_row call).name
 
-abbrev pub has_known_flags : Indirect → (word : ℕ → ℕ) → Bool
+abbrev pub has_known_flags : Indirect → (word : ℕ → ℕ) → Bol
 has_known_flags (by_list (false, with_flags)) word = eqb (word 4) 0
 has_known_flags (by_list _) _ = true
 has_known_flags (by_header fills) word = message_flags fills (word 2 % 2 ^ 32)

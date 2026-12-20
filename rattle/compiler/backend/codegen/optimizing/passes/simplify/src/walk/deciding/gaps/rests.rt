@@ -7,7 +7,7 @@ ghost { from Rattle.machine.types use Width };
 ghost { from Rattle.mid.types use Cond, Operand, Test-Type as Test };
 ghost {
   from Rattle.simplify.specs.Rules.Gaps use
-    Asked, AtLeast, Compared, FailsIf, HasRoom, HoldsIf, SaysOf
+    Asked, AtLeast, Compared, FailsIf, HasRom, HoldsIf, SaysOf
 };
 ghost { from Rattle.simplify.specs.Walk.Conditions use LiveTest };
 ghost { from RattleLemmas.Options use IfSome };
@@ -27,13 +27,13 @@ use mid_func::operand::reg;
 /// The largest number that a gap is asked for.
 const MAX_REST: u64 = 0x1000_0000;
 
-fn holds_if(known: bool) -> Truth
+fn holds_if(known: bol) -> Truth
     ensures { HoldsIf known result }
 {
     if known { Truth::Holds } else { Truth::Unknown }
 }
 
-fn fails_if(known: bool) -> Truth
+fn fails_if(known: bol) -> Truth
     ensures { FailsIf known result }
 {
     if known { Truth::Fails } else { Truth::Unknown }
@@ -81,7 +81,7 @@ fn by_rest(out: &Func, t: &Tables, dom: &Dom, at: Label, test: Test) -> Truth
 }
 
 /// Whether `a` is `end - from` less a number, and the gap between the two leaves it `least`.
-fn leaves(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, least: u64) -> bool
+fn leaves(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, least: u64) -> bol
     requires { Asked out.now t.now dom.now at × (a.id < out.now.nregs) × (least ≤ 268435457) }
     ensures { T result → AtLeast out.now t.now dom.now at a least }
 {
@@ -216,20 +216,20 @@ pub fn limit_of(out: &Func, t: &Tables, dom: &Dom, at: Label, base: Reg) -> Opti
     }
 }
 
-/// Whether `a + room` is at most the limit of the base of `a`.
-fn has_room(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, room: u64) -> bool
-    requires { Asked out.now t.now dom.now at × (a.id < out.now.nregs) × (room ≤ 268435456) }
-    ensures { T result → HasRoom out.now t.now dom.now at a room }
+/// Whether `a + rom` is at most the limit of the base of `a`.
+fn has_rom(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, rom: u64) -> bol
+    requires { Asked out.now t.now dom.now at × (a.id < out.now.nregs) × (rom ≤ 268435456) }
+    ensures { T result → HasRom out.now t.now dom.now at a rom }
 {
     let base = sum_of(out, &t.values, a).base;
     let Some(above) = limit_of(out, t, dom, at, base) else {
         return false;
     };
-    is_below(out, t, dom, at, a, above, room as i64)
+    is_below(out, t, dom, at, a, above, rom as i64)
 }
 
 /// Decides a test of whether a sum would wrap, from the gap to a word above.
-fn by_room(out: &Func, t: &Tables, dom: &Dom, at: Label, cond: Cond, a: Reg, bits: u64) -> Truth
+fn by_rom(out: &Func, t: &Tables, dom: &Dom, at: Label, cond: Cond, a: Reg, bits: u64) -> Truth
     requires { Asked out.now t.now dom.now at × (a.id < out.now.nregs) }
     ensures {
         SaysOf out.now t.now dom.now at
@@ -237,15 +237,15 @@ fn by_room(out: &Func, t: &Tables, dom: &Dom, at: Label, cond: Cond, a: Reg, bit
           result
     }
 {
-    let room = u64::MAX - bits;
-    if room >= MAX_REST {
+    let rom = u64::MAX - bits;
+    if rom >= MAX_REST {
         return Truth::Unknown;
     }
     match cond {
-        Cond::Ule => holds_if(has_room(out, t, dom, at, a, room)),
-        Cond::Ugt => fails_if(has_room(out, t, dom, at, a, room)),
-        Cond::Ult => holds_if(has_room(out, t, dom, at, a, room + 1)),
-        Cond::Uge => fails_if(has_room(out, t, dom, at, a, room + 1)),
+        Cond::Ule => holds_if(has_rom(out, t, dom, at, a, rom)),
+        Cond::Ugt => fails_if(has_rom(out, t, dom, at, a, rom)),
+        Cond::Ult => holds_if(has_rom(out, t, dom, at, a, rom + 1)),
+        Cond::Uge => fails_if(has_rom(out, t, dom, at, a, rom + 1)),
         _ => Truth::Unknown,
     }
 }
@@ -261,9 +261,9 @@ pub fn decide(out: &Func, t: &Tables, dom: &Dom, at: Label, test: Test) -> Truth
         rhs: Operand::Imm { bits },
     } = test
     {
-        let roomy = by_room(out, t, dom, at, cond, a, bits);
-        if roomy != Truth::Unknown {
-            return roomy;
+        let romy = by_rom(out, t, dom, at, cond, a, bits);
+        if romy != Truth::Unknown {
+            return romy;
         }
         let tied = by_tie(out, t, dom, at, cond, a, bits);
         if tied != Truth::Unknown {

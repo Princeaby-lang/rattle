@@ -2,14 +2,14 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- How near `m * c` comes to a multiple of `d`, over all `m` below a bound. The two neighboring
--- fractions around `c / d` whose denominators are below the bound come the nearest. `far` looks for
--- them and tests what it found, so only the test needs a proof.
+-- fractions around `c / d` whose denominators are below the bound come the nearest. `far` loks for
+-- them and tests what it found, so only the test needs a prof.
 from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from native.Bool use all_below, of_all_below
+from native.Bol use all_below, of_all_below
 from native.Decide use dec_le
 from native.Nat use le_dest, mul-le-mul_left, mul-le-mul_right
 from reals.Rational.Dec use T, eqb, leb
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ◌≡◌
 
@@ -108,7 +108,7 @@ search c d n =
 
 -- ---- The test
 
-unfoldable encloses : (c d δ n : ℕ) → Side × Side → Bool
+unfoldable encloses : (c d δ n : ℕ) → Side × Side → Bol
 encloses c d δ n (low, high) =
     eqb (high.num * low.den) (low.num * high.den + 1)
     && leb (low.num * d + δ) (low.den * c)
@@ -126,7 +126,7 @@ encloses_lem c d δ n (low, high) passes _ _ positive small =
       (grind_qf only passes) (grind_qf only passes) positive (grind_qf only (passes, small))
 
 -- If this passes and `0 < m < n`, then `m * c` is at least `δ` from every multiple of `d`.
-unfoldable pub far : (c d δ n : ℕ) → Bool
+unfoldable pub far : (c d δ n : ℕ) → Bol
 unfolding approach narrow search encloses
 far c d δ n = encloses c d δ n (search c d n)
 
@@ -137,10 +137,10 @@ far_lem c d δ n = encloses_lem c d δ n (search c d n)
 -- ---- A test over a range
 
 -- `test` passes from `start` up to `start + count`.
-unfoldable pub all_from : (test : ℕ → Bool) (start count : ℕ) → Bool
+unfoldable pub all_from : (test : ℕ → Bol) (start count : ℕ) → Bol
 all_from test start count = all_below count λ offset. test (start + offset)
 
-pub all_from_lem : (test : ℕ → Bool) (lo n : ℕ)
+pub all_from_lem : (test : ℕ → Bol) (lo n : ℕ)
     → T (all_from test lo n)
     → (k : ℕ) → lo ≤ k
     → k < lo + n

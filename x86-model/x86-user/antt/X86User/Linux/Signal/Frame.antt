@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqList, eqNat, false, max, mulNat, none,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqList, eqNat, false, max, mulNat, none,
   some, subBits, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌-◌,
   ◌<<<◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -31,7 +31,7 @@ use X86User.Abi.Signal.{
   FP_XSTATE_MAGIC1, MINSIGSTKSZ, SA_NODEFER, SA_ONSTACK, SA_RESTORER, SA_SIGINFO, SS_AUTODISARM,
   SS_DISABLE, Signo,
 }
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{Chance, KernelChoice, SigInfo}
 use X86User.Linux.Mm.Pages.{MmState-bufferMustFault, State-isUserAddress}
 use X86User.Linux.Mm.Stack.{growToRefused}
@@ -49,17 +49,17 @@ use X86User.Machine.Interface.{U64}
 use X86User.Machine.KernelOps.{get, getModifyState, store}
 use X86User.Machine.KernelProg.{pure, ◌>>=◌, ◌>>◌}
 
-unfoldable pub AltStack-contains : (s : AltStack) (sp : U64) → Bool
+unfoldable pub AltStack-contains : (s : AltStack) (sp : U64) → Bol
 AltStack-contains s sp = Bits.ult s.base sp && Bits.ule (sp - s.base) s.size
 
 -- It is given up while a handler runs.
-unfoldable pub AltStack-autoDisarm : (s : AltStack) → Bool
+unfoldable pub AltStack-autoDisarm : (s : AltStack) → Bol
 AltStack-autoDisarm s = s.flags &&& SS_AUTODISARM != 0 # 32
 
 unfoldable pub AltStack-mode : (s : AltStack) → Bits 32
 AltStack-mode s = s.flags &&& ~~~ SS_AUTODISARM
 
-unfoldable pub AltStack-inUse : (s : AltStack) (sp : U64) → Bool
+unfoldable pub AltStack-inUse : (s : AltStack) (sp : U64) → Bol
 AltStack-inUse s sp = ! AltStack-autoDisarm s && AltStack-contains s sp
 
 unfoldable pub AltStack-read : (bytes : List Byte) → AltStack
@@ -215,7 +215,7 @@ abbrev pub redZone : U64
 redZone = 128 # 64
 
 -- The handler moves to the other stack.
-unfoldable pub usesAltStack : (t : KernelTask) (a : Sigaction) (sp : U64) → Bool
+unfoldable pub usesAltStack : (t : KernelTask) (a : Sigaction) (sp : U64) → Bol
 usesAltStack t a sp =
     has a.flags SA_ONSTACK
     && t.altStack.size != 0 # 64
@@ -252,8 +252,8 @@ KernelTask-enterHandler t a signo = record t {
   retries = [];
 }
 
-abbrev pub State-sigframeRoom : (x : State) (i : Nat) (a : Sigaction) (sp : U64) → Buffer
-State-sigframeRoom x i a sp = record {
+abbrev pub State-sigframeRom : (x : State) (i : Nat) (a : Sigaction) (sp : U64) → Buffer
+State-sigframeRom x i a sp = record {
   start = xsaveAddress (State.task x i) a sp x.xsaveSize - Bits.ofNat 64 sigframeBytes;
   size = sigframeBytes + x.xsaveSize;
   kind = AccessKind.write;
@@ -270,12 +270,12 @@ setupSigframe i a g trap old = do
   let keys = (← anyBits 32) <<< 2
   let sp = Table.get u.gpr rsp
   let xsave = xsaveAddress t a sp x.xsaveSize
-  let frame = State-sigframeRoom x i a sp
+  let frame = State-sigframeRom x i a sp
   demand (State-isUserAddress x a.handler)
   pin frame.start frame.size
   let context =
-      overlay (← choose (KernelChoice.bytes sigframeBytes)) (sigframeImage t a g u xsave trap)
-  let image = overlay (← choose (KernelChoice.bytes x.xsaveSize)) (xsaveImage x.xsaveSize u)
+      overlay (← chose (KernelChoice.bytes sigframeBytes)) (sigframeImage t a g u xsave trap)
+  let image = overlay (← chose (KernelChoice.bytes x.xsaveSize)) (xsaveImage x.xsaveSize u)
   store frame.start (context ++ image)
   modifyState λ y.
       let z = updateTask i (λ task. KernelTask-enterHandler task a g.signo) y in
@@ -286,12 +286,12 @@ setupSigframe i a g trap old = do
 
 -- False if there is no restorer, or the frame leaves the other stack or meets a page that refuses.
 -- The other pages may have been written by then, and that page must still refuse it.
-unfoldable pub findsRoom : (i : Nat) (a : Sigaction) (sp : U64) → M Bool
-findsRoom i a sp = do
+unfoldable pub findsRom : (i : Nat) (a : Sigaction) (sp : U64) → M Bol
+findsRom i a sp = do
   x ← get
   let t = State.task x i
-  let frame = (State-sigframeRoom x i a sp).start
-  let parts = splitByPage (State-sigframeRoom x i a sp)
+  let frame = (State-sigframeRom x i a sp).start
+  let parts = splitByPage (State-sigframeRom x i a sp)
   let written = List.filter (λ y. ! MmState-bufferMustFault x.mm y) parts
   let leaves =
       (usesAltStack t a sp || AltStack-inUse t.altStack sp) && ! AltStack-contains t.altStack frame

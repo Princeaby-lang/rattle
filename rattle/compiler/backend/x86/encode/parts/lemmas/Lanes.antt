@@ -14,14 +14,14 @@ from Rattle.parts.types use Operands, Parts, Prefix, Trailer
 from Rattle.x64.types use Rm, ShiftOp, Xm, vector-FloatLaneOp as FloatLaneOp, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use changes_size
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 
-pub both_right : (a b : Bool) → Passes (a && b) → Passes b
+pub both_right : (a b : Bol) → Passes (a && b) → Passes b
 both_right true b t = t
 both_right false b t = absurd t
 
-over_by : (b : Bool) (p : Parts) (d : Vreg) (q : Rm)
+over_by : (b : Bol) (p : Parts) (d : Vreg) (q : Rm)
     → (Real p.operands → (d.n < 16) × RealRm q)
     → Real (cond b missing p).operands
     → (d.n < 16) × RealRm q
@@ -54,7 +54,7 @@ pub rounding-Real : (s : ℕ) (u : FloatUn) (f : Float) (d : Vreg) (q : Rm)
     → (d.n < 16) × RealRm q
 rounding-Real s FloatUn.Sqrt f d q = λ h. absurd h
 rounding-Real s FloatUn.Trunc f d q = rounded-Real s 11 f d q
-rounding-Real s FloatUn.Floor f d q = rounded-Real s 9 f d q
+rounding-Real s FloatUn.Flor f d q = rounded-Real s 9 f d q
 rounding-Real s FloatUn.Ceil f d q = rounded-Real s 10 f d q
 rounding-Real s FloatUn.Round f d q = λ h. absurd h
 rounding-Real s FloatUn.RoundEven f d q = rounded-Real s 8 f d q
@@ -68,7 +68,7 @@ floats-Real FloatLaneOp.Sub f d q = over-Real (float_prefix f) 0x0f5c d q Traile
 floats-Real FloatLaneOp.Div f d q = over-Real (float_prefix f) 0x0f5e d q Trailer.None
 floats-Real (FloatLaneOp.Of FloatUn.Sqrt) f d q = over-Real (float_prefix f) 0x0f51 d q Trailer.None
 floats-Real (FloatLaneOp.Of FloatUn.Trunc) f d q = rounding-Real 0x3a08 FloatUn.Trunc f d q
-floats-Real (FloatLaneOp.Of FloatUn.Floor) f d q = rounding-Real 0x3a08 FloatUn.Floor f d q
+floats-Real (FloatLaneOp.Of FloatUn.Flor) f d q = rounding-Real 0x3a08 FloatUn.Flor f d q
 floats-Real (FloatLaneOp.Of FloatUn.Ceil) f d q = rounding-Real 0x3a08 FloatUn.Ceil f d q
 floats-Real (FloatLaneOp.Of FloatUn.Round) f d q = rounding-Real 0x3a08 FloatUn.Round f d q
 floats-Real (FloatLaneOp.Of FloatUn.RoundEven) f d q = rounding-Real 0x3a08 FloatUn.RoundEven f d q

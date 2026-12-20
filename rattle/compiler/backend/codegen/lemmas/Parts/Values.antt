@@ -17,10 +17,10 @@ from RattleLanguage.Options use all, is_some, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
-    Concrete, Environment, a_const, add_terms, concrete_term, concrete_type, fits_usize, lookup,
+    Concrete, Environment, a_const, add_terms, concrete_term, concrete_type, fits_usize, lokup,
     to_args
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -28,15 +28,15 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 abbrev Parts : Type 0
 Parts = Concrete → ℕ → Option Concrete
 
-looks_up : (earlier : Environment) (index : ℕ)
+loks_up : (earlier : Environment) (index : ℕ)
     → all is_some earlier ≡ true
     → index < length earlier
-    → (value : Concrete) × (lookup earlier index ≡ some value)
-looks_up [] _ _ never = absurd (omega only never)
-looks_up (none ∷ _) _ never _ = absurd (not_true never)
-looks_up (some value ∷ _) zero _ _ = (value, refl)
-looks_up (some _ ∷ rest) (suc index) are_some inside =
-    looks_up rest index are_some (omega only inside)
+    → (value : Concrete) × (lokup earlier index ≡ some value)
+loks_up [] _ _ never = absurd (omega only never)
+loks_up (none ∷ _) _ never _ = absurd (not_true never)
+loks_up (some value ∷ _) zero _ _ = (value, refl)
+loks_up (some _ ∷ rest) (suc index) are_some inside =
+    loks_up rest index are_some (omega only inside)
 
 with_last : (earlier : Environment) (value : Concrete)
     → all is_some earlier ≡ true
@@ -50,19 +50,19 @@ with_last (some _ ∷ rest) value are_some =
 mod _ (earlier : Environment) (are_some : all is_some earlier ≡ true) where
   of_indices : (indices : List ℕ)
       → AreBelow (length earlier) indices
-      → (values : List Concrete) × (traverse (lookup earlier) indices ≡ some values)
+      → (values : List Concrete) × (traverse (lokup earlier) indices ≡ some values)
   of_indices [] _ = ([], refl)
   of_indices (first ∷ rest) (inside, others) =
-      let (value, is_value) = looks_up earlier first are_some inside in
+      let (value, is_value) = loks_up earlier first are_some inside in
       let (values, are_values) = of_indices rest others in
       (value ∷ values, rw (is_value, are_values))
 
   of_type : (ty : Ty)
       → IsBelow (length earlier) ty
       → (value : Concrete) × (concrete_type x86_64 earlier (ty_of ty) ≡ some value)
-  of_type (Ty.Term index) inside = looks_up earlier index are_some inside
+  of_type (Ty.Term index) inside = loks_up earlier index are_some inside
   of_type Ty.Unit _ = (_, refl)
-  of_type Ty.Bool _ = (_, refl)
+  of_type Ty.Bol _ = (_, refl)
   of_type Ty.Usize _ = (_, refl)
   of_type Ty.Isize _ = (_, refl)
   of_type Ty.RawPointer _ = (_, refl)
@@ -127,7 +127,7 @@ pub have_arguments : (generics : Written) (indices : List ℕ)
     → AreEvident 0 generics.terms
     → AreBelow (length generics.terms) indices
     → (values : AlwaysEvaluate (generics_of generics)) × (arguments : List Concrete) × (traverse
-          (lookup values.environment)
+          (lokup values.environment)
           indices
         ≡ some arguments)
 have_arguments generics indices is_closed are_evident are_below =

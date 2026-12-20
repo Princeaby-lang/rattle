@@ -31,9 +31,9 @@ pub struct Numbers {
 #[derive(Clone, Copy)]
 struct Measures {
     free: u32,
-    has_loop: bool,
-    has_returned: bool,
-    returns_early: bool,
+    has_lop: bol,
+    has_returned: bol,
+    returns_early: bol,
 }
 
 #[never_panics]
@@ -58,7 +58,7 @@ pub fn compact(
     let start = store.instructions.len();
     let mut measures = Measures {
         free: 0,
-        has_loop: false,
+        has_lop: false,
         has_returned: false,
         returns_early: false,
     };
@@ -82,7 +82,7 @@ pub fn compact(
     Code {
         instructions: Span { start, len },
         size: count - measures.free,
-        has_loop: measures.has_loop,
+        has_lop: measures.has_lop,
         returns_early: measures.returns_early,
         ..NO_CODE
     }
@@ -132,7 +132,7 @@ fn copy_unmoved(
 
 #[inline(always)]
 #[never_panics]
-fn keeps_target(it: Instruction, leads: &Table<u32>, variables: &Table<u32>) -> bool
+fn keeps_target(it: Instruction, leads: &Table<u32>, variables: &Table<u32>) -> bol
     requires variable { names_variable (op_of it.op) ≡ true → it.c < length variables.now }
     requires target { it.op ≡ Kind.Exit → it.c < length leads.now }
     ensures variable {
@@ -151,7 +151,7 @@ fn keeps_target(it: Instruction, leads: &Table<u32>, variables: &Table<u32>) -> 
 /// Storage stays, an end goes as its start does, and so does a fault at the end of a switch.
 #[inline(always)]
 #[never_panics]
-fn is_kept(it: Instruction, source: &Table<Instruction>, is_used: &Table<bool>, here: u32) -> bool
+fn is_kept(it: Instruction, source: &Table<Instruction>, is_used: &Table<bol>, here: u32) -> bol
     requires row { here < length is_used.now }
     requires start { has_flag it 16 ≡ true → it.c < length is_used.now }
     requires next { (here < length source.now) × HasSwitch source.now is_used.now (here + 1) }
@@ -174,7 +174,7 @@ fn is_kept(it: Instruction, source: &Table<Instruction>, is_used: &Table<bool>, 
 
 /// The last row has none after it.
 #[never_panics]
-fn ends_dropped(source: &Table<Instruction>, is_used: &Table<bool>, position: u32) -> bool
+fn ends_dropped(source: &Table<Instruction>, is_used: &Table<bol>, position: u32) -> bol
     requires { HasSwitch source.now is_used.now position }
     ensures { result ≡ ends_unused source.now is_used.now position }
 {
@@ -190,7 +190,7 @@ fn ends_dropped(source: &Table<Instruction>, is_used: &Table<bool>, position: u3
 
 #[inline(always)]
 #[never_panics]
-fn measure(mut measures: Measures, it: Instruction, is_used: bool) -> Measures
+fn measure(mut measures: Measures, it: Instruction, is_used: bol) -> Measures
     requires { measures.free + 1 < 2 ^ 32 }
     ensures tracks { MeasuresRow measures it result }
     ensures free { result.free ≤ measures.free + 1 }
@@ -204,7 +204,7 @@ fn measure(mut measures: Measures, it: Instruction, is_used: bool) -> Measures
         Op::Get | Op::Set | Op::Field => measures.free += 1,
         Op::Storage => measures.free += !is_used as u32,
         Op::Return => measures.has_returned = true,
-        Op::Loop => measures.has_loop = true,
+        Op::Lop => measures.has_lop = true,
         _ => measures.free += it.has(CLOSES) as u32,
     }
     measures
@@ -245,7 +245,7 @@ fn moved_target(it: Instruction, leads: &Table<u32>, numbers: &Numbers) -> u32
 fn moved_operand(it: Instruction, flag: u8, value: Value, earlier: &Table<u32>) -> Value
     requires { has_flag it flag ≡ true → IsRanked earlier.now value }
     ensures {
-        (test : ℕ → Bool)
+        (test : ℕ → Bol)
         → AreRanks test earlier.now
         → result ≡ cond (has_flag it flag) (anew test value) value
     }
@@ -261,7 +261,7 @@ fn moved_operand(it: Instruction, flag: u8, value: Value, earlier: &Table<u32>) 
 #[never_panics]
 fn renumbered(value: Value, earlier: &Table<u32>) -> Value
     requires { IsRanked earlier.now value }
-    ensures { (test : ℕ → Bool) → AreRanks test earlier.now → result ≡ anew test value }
+    ensures { (test : ℕ → Bol) → AreRanks test earlier.now → result ≡ anew test value }
 {
     if value < CONSTANT {
         earlier.item(value)

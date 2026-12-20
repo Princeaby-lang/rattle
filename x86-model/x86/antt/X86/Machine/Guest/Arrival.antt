@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
 -- Events that arrive between instructions, and where they can go.
-use X86.Init.{Bool, DecidableEq, List, [], ofDiscrete, if◌then◌else◌, ◌∷◌}
+use X86.Init.{Bol, DecidableEq, List, [], ofDiscrete, if◌then◌else◌, ◌∷◌}
 
 pub data Arrival : Type 0 where
   init sipi nmi interrupt user : Arrival
@@ -13,14 +13,14 @@ pub data Arrival : Type 0 where
   owed : Arrival
   -- Intel's preemption timer has run out.
   preemption : Arrival
-  -- A virtual interrupt was posted: AMD's doorbell, or Intel's notification vector.
-  doorbell : Arrival
+  -- A virtual interrupt was posted: AMD's dorbell, or Intel's notification vector.
+  dorbell : Arrival
 
 instance abbrev pub eqArrival : DecidableEq Arrival
 eqArrival = ofDiscrete hlevel
 
 unfoldable pub all : List Arrival
-all = [ init, sipi, nmi, interrupt, user, virtualNmi, owed, preemption, doorbell ]
+all = [ init, sipi, nmi, interrupt, user, virtualNmi, owed, preemption, dorbell ]
 
 pub data Route : Type 0 where
   -- Treat it as a processor without virtual machines does.
@@ -33,8 +33,8 @@ pub data Route : Type 0 where
 instance abbrev pub eqRoute : DecidableEq Route
 eqRoute = ofDiscrete hlevel
 
-unfoldable pub Route-divertIf : (b : Bool) → Route
+unfoldable pub Route-divertIf : (b : Bol) → Route
 Route-divertIf b = if b then divert else deliver
 
-unfoldable pub Route-unless : (x : Route) (b : Bool) → Route
+unfoldable pub Route-unless : (x : Route) (b : Bol) → Route
 Route-unless x b = if b then block else x

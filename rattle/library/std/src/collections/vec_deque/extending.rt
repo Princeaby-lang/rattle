@@ -4,7 +4,7 @@
 //! Adding many elements at the back.
 
 use super::VecDeque;
-use super::capacity::make_room;
+use super::capacity::make_rom;
 use super::ring::{self, position};
 use crate::slot::Slot;
 use core::slot::{copy_from, fill};
@@ -27,7 +27,7 @@ impl<T> VecDeque<T> {
     #[inline]
     #[partial]
     #[never_panics]
-    fn push_some<I: Iterator<Item = T>>(&mut self, items: &mut I) -> bool
+    fn push_some<I: Iterator<Item = T>>(&mut self, items: &mut I) -> bol
         ensures {
             (added : List T)
             × (self.new ≡ self.old ++ added)
@@ -44,10 +44,10 @@ impl<T> VecDeque<T> {
             return true;
         }
         let end = position(capacity, self.head, len);
-        let room = ring::least(capacity - len, capacity - end);
-        let count = pour(ring::part(self.slots.as_mut_slice(), end, room), items);
+        let rom = ring::least(capacity - len, capacity - end);
+        let count = pour(ring::part(self.slots.as_mut_slice(), end, rom), items);
         self.len = len + count;
-        count == room
+        count == rom
     }
 
     /// Adds clones until they would wrap, and returns how many.
@@ -62,7 +62,7 @@ impl<T> VecDeque<T> {
               (specs.vec.replicate result value.now) self.new
         }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, most);
+        make_rom(&mut self.slots, &mut self.head, self.len, most);
         let capacity = self.slots.capacity();
         let end = position(capacity, self.head, self.len);
         let count = ring::least(most, capacity - end);
@@ -78,7 +78,7 @@ impl<T> VecDeque<T> {
         ensures { self.new ≡ self.old ++ items.now }
     {
         let count = items.len();
-        make_room(&mut self.slots, &mut self.head, self.len, count);
+        make_rom(&mut self.slots, &mut self.head, self.len, count);
         let capacity = self.slots.capacity();
         let end = position(capacity, self.head, self.len);
         let (ahead, wrapped) = items.split_at(ring::least(count, capacity - end));
@@ -88,7 +88,7 @@ impl<T> VecDeque<T> {
     }
 }
 
-/// Fills slots from the start, and returns how many. The loop never grows the queue, so it can be vectorized.
+/// Fills slots from the start, and returns how many. The lop never grows the queue, so it can be vectorized.
 #[inline]
 #[partial]
 #[never_panics]

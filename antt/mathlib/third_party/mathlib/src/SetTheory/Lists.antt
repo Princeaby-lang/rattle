@@ -42,7 +42,7 @@ use mathlib.Algebra.Order.Monoid.Unbundled.Defs.IsRightCancelAdd
 from mathlib.Base.Codes.Inductive use
     first_of, ind_field, ind_nil, ind_pair, ind_tag, leaf_inj, rest_of, same_refit, tags_apart,
     untag
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Base.Steps use in_all₂
 use mathlib.Core.Core.Quotient
@@ -51,7 +51,7 @@ use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.Or
 use mathlib.Core.Prelude.PULift
 use mathlib.Core.Prelude.PUnit
-from mathlib.Core.SizeOf use Bool-has_size_of, SizeOf, size_of, size_of_default
+from mathlib.Core.SizeOf use Bol-has_size_of, SizeOf, size_of, size_of_default
 from mathlib.Data.Sigma.Basic use Sigma-decidable_eq
 from mathlib.Instances.Parts.Data use
     add_monoids, basics, cancel_orders, decidables, lists, naturals, ordered_monoids, orders
@@ -61,7 +61,7 @@ from mathlib.Prelude.Algebra use
     add_right_reflect_le_of_add_left_reflect_le, is_left_cancel_add_of_add_left_reflect_le,
     is_right_cancel_add_of_add_right_reflect_le, lt-add_iff_pos_right, zero-lt-one
 from mathlib.Prelude.Base use
-    Bool, Coded, El, EmptyCollection, HasSubset, List, Membership, Mere, PUnit, Prf, U, Unwrap, V⁰,
+    Bol, Coded, El, EmptyCollection, HasSubset, List, Membership, Mere, PUnit, Prf, U, Unwrap, V⁰,
     Wrap, ap, ap_left, dec, enc, eq_of_heq, eqv, false, heq_of_eq, iff_by, in_all, in_all₄, in_and,
     in_eq, in_ex, in_false, in_refl, in_true, law, obtain, or_elim, or_inl, or_inr, out_eq, out_ex,
     out_false, prf, refl, subst, sym, true, Π_coded, Ω, ℕ, ℕ#, ⇑, ⇓, ∀ᵖ, ∀₂ᵖ, ∃, ∃ᵖ, ∅, ∥∥₁_congr,
@@ -76,10 +76,10 @@ from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.SizeOf.Bool use size_of-eq-one
-  unfoldable pub from mathlib.Core.Prelude.Bool use ctor_idx
-  pub from mathlib.Base.Codes.Bool use coded
+mod Bol where
+  pub from mathlib.Core.SizeOf.Bol use size_of-eq-one
+  unfoldable pub from mathlib.Core.Prelude.Bol use ctor_idx
+  pub from mathlib.Base.Codes.Bol use coded
 mod Eq where
   pub from mathlib.Base.Exact.Aliases.Eq use mpr⁰
   pub from mathlib.Base.Primitives.Eq use ndrec
@@ -136,57 +136,57 @@ mod WellFounded where
 -- from appending a ZFA prelist to a proper ZFA prelist. It is made so that you can't append
 -- anything to an atom while having only one appending function for appending both atoms and proper
 -- ZFA prelists to a proper ZFA prelist.
-pub data Lists' {ℓ} (α : Type ℓ) : Bool → Type ℓ where
+pub data Lists' {ℓ} (α : Type ℓ) : Bol → Type ℓ where
   atom : α → Lists' α false
   nil : Lists' α true
-  cons' : {b : Bool} → Lists' α b → Lists' α true → Lists' α true
+  cons' : {b : Bol} → Lists' α b → Lists' α true → Lists' α true
 
 pub mod Lists' where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    abbrev pub code : (a : Bool) → Lists' α a → V⁰ {ℓ}
+    abbrev pub code : (a : Bol) → Lists' α a → V⁰ {ℓ}
     code _ (Lists'.atom a) = ind_tag 0 (ind_field {ℓ, ℓ} α cα a)
     code _ Lists'.nil = ind_tag 1 ind_nil
     code _ (Lists'.cons' {b} a a') =
         ind_tag 2
-          (ind_pair (ind_field {0, ℓ} Bool Bool.coded b) (ind_pair (code b a) (code true a')))
+          (ind_pair (ind_field {0, ℓ} Bol Bol.coded b) (ind_pair (code b a) (code true a')))
 
-    abbrev pub code_inj : (a : Bool) (x : Lists' α a) (a' : Bool) (x' : Lists' α a')
+    abbrev pub code_inj : (a : Bol) (x : Lists' α a) (a' : Bol) (x' : Lists' α a')
         → Prf (code a x ≡ code a' x')
-        → Id {ℓ} ((w : Bool) × Lists' α w) (a, x) (a', x')
+        → Id {ℓ} ((w : Bol) × Lists' α w) (a, x) (a', x')
     code_inj _ (Lists'.atom a) _ (Lists'.atom a') p =
         J {ℓ, ℓ} α a
-          (λ w _. Id {ℓ} ((w : Bool) × Lists' α w) (false, Lists'.atom a) (false, Lists'.atom w))
+          (λ w _. Id {ℓ} ((w : Bol) × Lists' α w) (false, Lists'.atom a) (false, Lists'.atom w))
           Id.refl a' (leaf_inj (untag p))
     code_inj _ Lists'.nil _ Lists'.nil _ = Id.refl
     code_inj _ (Lists'.cons' {b} a a') _ (Lists'.cons' {b = b'} a'' a₃) p =
         let p' = untag p in
         let p'' = rest_of p' in
-        J {0, ℓ} Bool b
+        J {0, ℓ} Bol b
           (λ w _.
             (h : Lists' α w)
-            → Id {ℓ} ((w : Bool) × Lists' α w) (b, a) (w, h)
-            → Id {ℓ} ((w : Bool) × Lists' α w) (true, Lists'.cons' {b = b} a a')
+            → Id {ℓ} ((w : Bol) × Lists' α w) (b, a) (w, h)
+            → Id {ℓ} ((w : Bol) × Lists' α w) (true, Lists'.cons' {b = b} a a')
                 (true, Lists'.cons' {b = w} h a₃))
           (λ h e.
             J {ℓ, ℓ} (Lists' α b) a
               (λ u _.
-                Id {ℓ} ((w : Bool) × Lists' α w) (true, Lists'.cons' {b = b} a a')
+                Id {ℓ} ((w : Bol) × Lists' α w) (true, Lists'.cons' {b = b} a a')
                   (true, Lists'.cons' {b = b} u a₃))
               (J {ℓ, ℓ} (Lists' α true) a'
                 (λ u _.
-                  Id {ℓ} ((w : Bool) × Lists' α w) (true, Lists'.cons' {b = b} a a')
+                  Id {ℓ} ((w : Bol) × Lists' α w) (true, Lists'.cons' {b = b} a a')
                     (true, Lists'.cons' {b = b} a u))
                 Id.refl a₃
-                (same_refit Bool Bool.coded (λ w. Lists' α w) true a' a₃
+                (same_refit Bol Bol.coded (λ w. Lists' α w) true a' a₃
                   (code_inj true a' true a₃ (rest_of p''))))
-              h (same_refit Bool Bool.coded (λ w. Lists' α w) b a h e))
+              h (same_refit Bol Bol.coded (λ w. Lists' α w) b a h e))
           b' (leaf_inj (first_of p')) a'' (code_inj b a b' a'' (first_of p''))
     code_inj _ _ _ _ p = tags_apart p tt
 
-    instance abbrev pub coded : {a : Bool} → Coded (Lists' α a)
+    instance abbrev pub coded : {a : Bol} → Coded (Lists' α a)
     coded {a} = record {
       code = code a;
-      inj = λ x y p. same_refit Bool Bool.coded (λ w. Lists' α w) a x y (code_inj a x a y p);
+      inj = λ x y p. same_refit Bol Bol.coded (λ w. Lists' α w) a x y (code_inj a x a y p);
     }
 
   abbrev pub nil-at {ℓ} : {α : Type ℓ} → Lists' α true
@@ -194,9 +194,9 @@ pub mod Lists' where
 
 pub from Lists' use coded as Lists'-coded
 
-mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bool) → Lists' α a → Type κ} where
+mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bol) → Lists' α a → Type κ} where
   abbrev pub Lists'-Below :
-      ⦃c_motive : (a : Bool) (t : Lists' α a) → Coded (motive a t)⦄ {a : Bool} (t : Lists' α a)
+      ⦃c_motive : (a : Bol) (t : Lists' α a) → Coded (motive a t)⦄ {a : Bol} (t : Lists' α a)
       → Type (ℓ ⊔ κ)
   Lists'-Below t =
       (elim t as (λ _ _. U) [
@@ -208,14 +208,14 @@ mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bool) → Lists' α a → Type κ}
       ]).carrier
 
 pub mod Lists' where
-  mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bool) → Lists' α a → Type κ} where
+  mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bol) → Lists' α a → Type κ} where
     abbrev pub rec :
         (atom' : (a : α) → motive false (Lists'.atom a)) (nil' : motive true Lists'.nil)
-        (cons'' : (b : Bool) (a : Lists' α b) (a' : Lists' α true)
+        (cons'' : (b : Bol) (a : Lists' α b) (a' : Lists' α true)
           → motive b a
           → motive true a'
           → motive true (Lists'.cons' a a'))
-        {a : Bool} (t : Lists' α a)
+        {a : Bol} (t : Lists' α a)
         → motive a t
     rec atom' nil' cons'' t = elim t as motive [
       | Lists'.atom a ↦ atom' a
@@ -223,8 +223,8 @@ pub mod Lists' where
       | Lists'.cons' {b} (a → a_ih) (a'' → a_ih') ↦ cons'' b a a'' a_ih a_ih'
     ]
 
-  mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bool) → Lists' α a → Type κ}
-      ⦃c_motive : (a : Bool) (t : Lists' α a) → Coded (motive a t)⦄ {a : Bool} where
+  mod _ {ℓ κ} {α : Type ℓ} {motive : (a : Bol) → Lists' α a → Type κ}
+      ⦃c_motive : (a : Bol) (t : Lists' α a) → Coded (motive a t)⦄ {a : Bol} where
     abbrev pub Below-coded : {t : Lists' α a} → Coded (Lists'-Below {motive = motive} t)
     Below-coded {t} =
         (elim t as (λ _ _. U) [
@@ -237,7 +237,7 @@ pub mod Lists' where
 
     abbrev pub brec_on-go :
         (t : Lists' α a)
-        (F₁ : (a : Bool) (t : Lists' α a) → Lists'-Below {motive = motive} t → motive a t)
+        (F₁ : (a : Bol) (t : Lists' α a) → Lists'-Below {motive = motive} t → motive a t)
         → motive a t × Lists'-Below {motive = motive} t
     brec_on-go t F₁ = elim t as (λ a t. motive a t × Lists'-Below {motive = motive} t) [
       | Lists'.atom a ↦ (F₁ false (Lists'.atom a) (record {}), record {})
@@ -248,26 +248,26 @@ pub mod Lists' where
 
     abbrev pub brec_on :
         (t : Lists' α a)
-        (F₁ : (a : Bool) (t : Lists' α a) → Lists'-Below {motive = motive} t → motive a t)
+        (F₁ : (a : Bol) (t : Lists' α a) → Lists'-Below {motive = motive} t → motive a t)
         → motive a t
     brec_on t F₁ = (brec_on-go t F₁).0
 
-  abbrev pub ctor_idx {ℓ} : {α : Type ℓ} {a : Bool} (x : Lists' α a) → ℕ
+  abbrev pub ctor_idx {ℓ} : {α : Type ℓ} {a : Bol} (x : Lists' α a) → ℕ
   ctor_idx x = elim x as (λ _ _. ℕ) [ Lists'.atom _ ↦ 0 | Lists'.nil ↦ 1 | Lists'.cons' _ _ ↦ 2 ]
 
-  mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {motive : (a : Bool) → Lists' α a → Type κ}
-      ⦃c_motive : (a : Bool) (t : Lists' α a) → Coded (motive a t)⦄ where
+  mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {motive : (a : Bol) → Lists' α a → Type κ}
+      ⦃c_motive : (a : Bol) (t : Lists' α a) → Coded (motive a t)⦄ where
     abbrev pub CtorElimType : (ctor_idx : ℕ) → Type (ℓ ⊔ κ)
     CtorElimType ctor_idx =
         (cond (Nat.ble ctor_idx 0)
           ⟨ PULift {ℓ ⊔ κ, ℓ ⊔ κ} ((a : α) → motive false (Lists'.atom a)) ⟩
           (cond (Nat.ble ctor_idx 1) ⟨ PULift {κ, ℓ ⊔ κ} (motive true Lists'.nil) ⟩
             ⟨ PULift {ℓ ⊔ κ, ℓ ⊔ κ} (
-              (b : Bool) (a : Lists' α b) (a' : Lists' α true)
+              (b : Bol) (a : Lists' α b) (a' : Lists' α true)
               → motive true (Lists'.cons' a a')) ⟩)).carrier
 
     abbrev pub ctor_elim :
-        (ctor_idx : ℕ) {a : Bool} (t : Lists' α a) (h : ctor_idx ≐ Lists'.ctor_idx t)
+        (ctor_idx : ℕ) {a : Bol} (t : Lists' α a) (h : ctor_idx ≐ Lists'.ctor_idx t)
         (k : CtorElimType ctor_idx)
         → motive a t
     ctor_elim ctor_idx t h k =
@@ -279,26 +279,26 @@ pub mod Lists' where
           h
 
     abbrev pub atom-elim :
-        {a : Bool} (t : Lists' α a) (h : ctor_idx t ≐ 0)
+        {a : Bol} (t : Lists' α a) (h : ctor_idx t ≐ 0)
         (atom' : (a : α) → motive false (Lists'.atom a))
         → motive a t
     atom-elim t h atom' = ctor_elim 0 t (in_eq (sym (dec h))) (PULift.up atom')
 
     abbrev pub nil-elim :
-        {a : Bool} (t : Lists' α a) (h : ctor_idx t ≐ 1) (nil' : motive true Lists'.nil)
+        {a : Bol} (t : Lists' α a) (h : ctor_idx t ≐ 1) (nil' : motive true Lists'.nil)
         → motive a t
     nil-elim t h nil' = ctor_elim 1 t (in_eq (sym (dec h))) (PULift.up nil')
 
     abbrev pub cons'-elim :
-        {a : Bool} (t : Lists' α a) (h : ctor_idx t ≐ 2)
-        (cons'' : (b : Bool) (a : Lists' α b) (a'' : Lists' α true)
+        {a : Bol} (t : Lists' α a) (h : ctor_idx t ≐ 2)
+        (cons'' : (b : Bol) (a : Lists' α b) (a'' : Lists' α true)
           → motive true (Lists'.cons' a a''))
         → motive a t
     cons'-elim t h cons'' = ctor_elim 2 t (in_eq (sym (dec h))) (PULift.up cons'')
 
   abbrev pub NoConfusionType {ℓ κ} :
-      (P : Type ℓ) ⦃cP : Coded P⦄ {α : Type κ} ⦃cα : Coded α⦄ {a : Bool} (t : Lists' α a)
-      {α' : Type κ} ⦃cα' : Coded α'⦄ {a' : Bool} (t' : Lists' α' a')
+      (P : Type ℓ) ⦃cP : Coded P⦄ {α : Type κ} ⦃cα : Coded α⦄ {a : Bol} (t : Lists' α a)
+      {α' : Type κ} ⦃cα' : Coded α'⦄ {a' : Bol} (t' : Lists' α' a')
       → Type ℓ
   NoConfusionType P t t' =
       (elim t as (λ _ _. U) [
@@ -318,7 +318,7 @@ pub mod Lists' where
 
 abbrev pub Lists'-no_confusion {ℓ κ} :
     {P : Type ℓ} ⦃cP : Coded P⦄ {α : Type κ} ⦃cα : Coded α⦄ {α' : Type κ} ⦃cα' : Coded α'⦄
-    {a : Bool} {t : Lists' α a} {a' : Bool} {t' : Lists' α' a'} (eq₁ : ⟨ α ⟩ ≐ ⟨ α' ⟩)
+    {a : Bol} {t : Lists' α a} {a' : Bol} {t' : Lists' α' a'} (eq₁ : ⟨ α ⟩ ≐ ⟨ α' ⟩)
     (eq₂ : a ≐ a') (eq₃ : t ≍ t')
     → Lists'.NoConfusionType P t t'
 Lists'-no_confusion {P} {α} {a} {t} {a'} {t'} eq₁ eq₂ eq₃ =
@@ -340,7 +340,7 @@ Lists'-no_confusion {P} {α} {a} {t} {a'} {t'} eq₁ eq₂ eq₃ =
       eq₁ t' eq₃
 
 pub mod Lists' where
-  abbrev pub size_of_def {ℓ} : {α : Type ℓ} ⦃sizeα : SizeOf α⦄ {a : Bool} (t : Lists' α a) → ℕ
+  abbrev pub size_of_def {ℓ} : {α : Type ℓ} ⦃sizeα : SizeOf α⦄ {a : Bol} (t : Lists' α a) → ℕ
   size_of_def t = elim t as (λ _ _. ℕ) [
     | Lists'.atom a ↦ 1 + size_of a
     | Lists'.nil ↦ 1
@@ -348,26 +348,26 @@ pub mod Lists' where
   ]
 
   instance abbrev pub has_size_of {ℓ} :
-      (α : Type ℓ) (a : Bool) ⦃sizeα : SizeOf α⦄ → SizeOf (Lists' α a)
+      (α : Type ℓ) (a : Bol) ⦃sizeα : SizeOf α⦄ → SizeOf (Lists' α a)
   has_size_of α a = record { size_of = size_of_def }
 
   abbrev pub cons'-no_confusion {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {P : Type κ} ⦃cP : Coded P⦄ {b : Bool} {a₁ : Lists' α b}
-      {a₂ : Lists' α true} {b' : Bool} {a' : Lists' α b'} {a'' : Lists' α true}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {P : Type κ} ⦃cP : Coded P⦄ {b : Bol} {a₁ : Lists' α b}
+      {a₂ : Lists' α true} {b' : Bol} {a' : Lists' α b'} {a'' : Lists' α true}
       (eq₂ : Lists'.cons' a₁ a₂ ≐ Lists'.cons' a' a'') (k : b ≐ b' → a₁ ≍ a' → a₂ ≍ a'' → P)
       → P
   cons'-no_confusion eq₂ k = Lists'-no_confusion in_refl in_refl (heq_of_eq (out_eq eq₂)) k
 
   abbrev pub decidable_eq-dec_eq-cases_pair {ℓ κ} :
-      {α : Type ℓ} (motive : (a : Bool) → Lists' α a → Lists' α a → Type κ)
-      ⦃c_motive : (a : Bool) (x x' : Lists' α a) → Coded (motive a x x')⦄ (a : Bool)
+      {α : Type ℓ} (motive : (a : Bol) → Lists' α a → Lists' α a → Type κ)
+      ⦃c_motive : (a : Bol) (x x' : Lists' α a) → Coded (motive a x x')⦄ (a : Bol)
       (x y : Lists' α a) (h₁ : (a b : α) → motive false (Lists'.atom a) (Lists'.atom b))
       (h₂ : Unit {0} → motive true Lists'.nil Lists'.nil)
-      (h₃ : (b : Bool) (a : Lists' α b) (a'' : Lists' α true)
+      (h₃ : (b : Bol) (a : Lists' α b) (a'' : Lists' α true)
         → motive true Lists'.nil (Lists'.cons' a a''))
-      (h₄ : (b : Bool) (a : Lists' α b) (a'' : Lists' α true)
+      (h₄ : (b : Bol) (a : Lists' α b) (a'' : Lists' α true)
         → motive true (Lists'.cons' a a'') Lists'.nil)
-      (h₅ : (a : Bool) (a'' : Lists' α a) (a₃ : Lists' α true) (b : Bool) (b' : Lists' α b)
+      (h₅ : (a : Bol) (a'' : Lists' α a) (a₃ : Lists' α true) (b : Bol) (b' : Lists' α b)
           (b'' : Lists' α true)
         → motive true (Lists'.cons' a'' a₃) (Lists'.cons' b' b''))
       → motive a x y
@@ -416,7 +416,7 @@ pub mod Lists' where
       {α : Type ℓ} ⦃cα : Coded α⦄ (a b : α) (h : a ≢ b) → Lists'.atom a ≢ Lists'.atom b
   decidable_eq-dec_eq-atom-ne a b h n = let a_eq : a ≡ b = cc only n in h a_eq
 
-  mod _ {ℓ} {α : Type ℓ} (b : Bool) (a₁ : Lists' α b) (a₂ : Lists' α true) where
+  mod _ {ℓ} {α : Type ℓ} (b : Bol) (a₁ : Lists' α b) (a₂ : Lists' α true) where
     pub decidable_eq-dec_eq-nil-ne-cons' : Lists'.nil ≢ Lists'.cons' a₁ a₂
     decidable_eq-dec_eq-nil-ne-cons' h = cc only h
 
@@ -425,18 +425,18 @@ pub mod Lists' where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub decidable_eq-dec_eq-cons'-ne-tail :
-        (a₁ : Bool) (a₂ : Lists' α a₁) (a₃ b : Lists' α true) (h : a₃ ≢ b)
+        (a₁ : Bol) (a₂ : Lists' α a₁) (a₃ b : Lists' α true) (h : a₃ ≢ b)
         → Lists'.cons' a₂ a₃ ≢ Lists'.cons' a₂ b
     decidable_eq-dec_eq-cons'-ne-tail a₁ a₂ a₃ b h n = let a_eq : a₃ ≡ b = cc only n in h a_eq
 
     pub decidable_eq-dec_eq-cons'-ne-head :
-        (a : Bool) (b : Lists' α a) (c b₁ : Lists' α true) (b₂ : Lists' α a) (h : b ≢ b₂)
+        (a : Bol) (b : Lists' α a) (c b₁ : Lists' α true) (b₂ : Lists' α a) (h : b ≢ b₂)
         → Lists'.cons' b c ≢ Lists'.cons' b₂ b₁
     decidable_eq-dec_eq-cons'-ne-head a b c b₁ b₂ h n =
         out_false (cons'-no_confusion (in_eq n) λ _ a_eq _. in_false (h (eq_of_heq a_eq)))
 
     abbrev pub decidable_eq-dec_eq-f :
-        ⦃dα : DecidableEq α⦄ {a : Bool} (x : Lists' α a)
+        ⦃dα : DecidableEq α⦄ {a : Bol} (x : Lists' α a)
         (f : Lists'-Below {motive = λ a x. (x'' : Lists' α a) → Decidable (x ≡ᵖ x'')} x)
         (y : Lists' α a)
         → Decidable (x ≡ᵖ y)
@@ -482,10 +482,10 @@ pub mod Lists' where
           f
 
     unfoldable pub decidable_eq-dec_eq :
-        ⦃dα : DecidableEq α⦄ {a : Bool} (x y : Lists' α a) → Decidable (x ≡ᵖ y)
+        ⦃dα : DecidableEq α⦄ {a : Bol} (x y : Lists' α a) → Decidable (x ≡ᵖ y)
     decidable_eq-dec_eq x = brec_on x λ _. decidable_eq-dec_eq-f
 
-    instance abbrev pub decidable_eq : ⦃dα : DecidableEq α⦄ {a : Bool} → DecidableEq (Lists' α a)
+    instance abbrev pub decidable_eq : ⦃dα : DecidableEq α⦄ {a : Bol} → DecidableEq (Lists' α a)
     decidable_eq = decidable_eq-dec_eq
 
 pub from Lists' use has_size_of as Lists'-has_size_of, decidable_eq as Lists'-decidable_eq
@@ -494,7 +494,7 @@ pub from Lists' use has_size_of as Lists'-has_size_of, decidable_eq as Lists'-de
 -- corresponding to an element of `α`, or a "proper" ZFA list, inductively defined from the empty
 -- ZFA list and from appending a ZFA list to a proper ZFA list.
 unfoldable pub Lists {ℓ} : (α : Type ℓ) → Type ℓ
-Lists α = Sigma λ (b : Bool). Lists' α b
+Lists α = Sigma λ (b : Bol). Lists' α b
 
 pub mod Lists where
   instance unfoldable abbrev pub coded {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → Coded (Lists α)
@@ -505,7 +505,7 @@ unfoldable pub from Lists use coded as Lists-coded
 
 pub mod Lists' where
   instance abbrev pub inhabited {ℓ} :
-      {α : Type ℓ} ⦃inhα : Inhabited α⦄ (b : Bool) → Inhabited (Lists' α b)
+      {α : Type ℓ} ⦃inhα : Inhabited α⦄ (b : Bol) → Inhabited (Lists' α b)
   inhabited {α} b = elim b as (λ x. Inhabited (Lists' α x)) [
     | false ↦ record { default = Lists'.atom default }
     | true ↦ record { default = Lists'.nil }
@@ -514,19 +514,19 @@ pub mod Lists' where
 pub from Lists' use inhabited as Lists'-inhabited
 
 pub mod Lists where
-  unfoldable abbrev pub wrap {ℓ} : {α : Type ℓ} (x : Sigma λ (b : Bool). Lists' α b) → Lists α
+  unfoldable abbrev pub wrap {ℓ} : {α : Type ℓ} (x : Sigma λ (b : Bol). Lists' α b) → Lists α
   unfolding Lists
   wrap x = x
 
-  unfoldable abbrev pub unwrap {ℓ} : {α : Type ℓ} (x : Lists α) → Sigma λ (b : Bool). Lists' α b
+  unfoldable abbrev pub unwrap {ℓ} : {α : Type ℓ} (x : Lists α) → Sigma λ (b : Bol). Lists' α b
   unfolding Lists
   unwrap x = x
 
   instance abbrev pub wrap-cast {ℓ} : {α : Type ℓ} → Wrap (Lists α)
-  wrap-cast {α} = record { Inner = Sigma λ (b : Bool). Lists' α b; fn = wrap }
+  wrap-cast {α} = record { Inner = Sigma λ (b : Bol). Lists' α b; fn = wrap }
 
   instance abbrev pub unwrap-cast {ℓ} : {α : Type ℓ} → Unwrap (Lists α)
-  unwrap-cast {α} = record { Inner = Sigma λ (b : Bool). Lists' α b; fn = unwrap }
+  unwrap-cast {α} = record { Inner = Sigma λ (b : Bol). Lists' α b; fn = unwrap }
 
 pub from Lists use wrap-cast as Lists-wrap-cast, unwrap-cast as Lists-unwrap-cast
 
@@ -537,7 +537,7 @@ pub mod Lists' where
   cons a b = Lists'.cons' a.snd b
 
   -- Converts a ZFA prelist to a `List` of ZFA lists. Atoms are sent to `[]`.
-  unfoldable pub to_list {ℓ} : {α : Type ℓ} {b : Bool} → Lists' α b → List (Lists α)
+  unfoldable pub to_list {ℓ} : {α : Type ℓ} {b : Bol} → Lists' α b → List (Lists α)
   to_list (Lists'.atom _) = []
   to_list Lists'.nil = []
   to_list (Lists'.cons' {b = b'} a' l) = Lists.wrap (Sigma.mk b' a') ∷ to_list l
@@ -581,8 +581,8 @@ mutual
         → Lists'-Subsetᴰ {α = α} l₁ l₂
         → Lists'-Subsetᴰ {α = α} l₂ l₁
         → Lists-Equivᴰ {α = α}
-            (Lists.wrap {ℓ} {α = α} (Sigma.mk {0, ℓ} {α = Bool} {β = λ b. Lists' {ℓ} α b} true l₁))
-            (Lists.wrap {ℓ} {α = α} (Sigma.mk {0, ℓ} {α = Bool} {β = λ b. Lists' {ℓ} α b} true l₂))
+            (Lists.wrap {ℓ} {α = α} (Sigma.mk {0, ℓ} {α = Bol} {β = λ b. Lists' {ℓ} α b} true l₁))
+            (Lists.wrap {ℓ} {α = α} (Sigma.mk {0, ℓ} {α = Bol} {β = λ b. Lists' {ℓ} α b} true l₂))
 
   pub data Lists'-Subsetᴰ {ℓ} {α : Type ℓ} : Lists' {ℓ} α true → Lists' {ℓ} α true → Type ℓ where
     Lists'-Subset-nilᴰ :
@@ -753,13 +753,13 @@ pub mod Lists' where
   -- ZFA prelist membership. A ZFA list is in a ZFA prelist if some element of this ZFA prelist is
   -- equivalent as a ZFA list to this ZFA list.
   instance abbrev pub has_membership {ℓ} :
-      {α : Type ℓ} {b : Bool} → Membership (Lists α) (Lists' α b)
+      {α : Type ℓ} {b : Bol} → Membership (Lists α) (Lists' α b)
   has_membership {α} = record {
     mem = λ l a. ∃ᵖ λ (a' : Lists α). a' ∈ᵖ to_list l ∧ᵖ Lists.Equivᵖ a a';
   }
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub mem_def : {b : Bool} {a : Lists α} {l : Lists' α b}
+    pub mem_def : {b : Bol} {a : Lists α} {l : Lists' α b}
         → a ∈ l ↔ ∃ λ (a' : Lists α). a' ∈ to_list l × Lists.Equiv a a'
     unfolding ◌∈ᵖ◌
     mem_def = iff_by refl
@@ -820,7 +820,7 @@ pub mod Lists' where
               List.Mem.unfold a' [] (rw (to_of_list []) at hx.0) is_cons (λ _. in_true)
                 λ _ _ _. in_true))
 
-    pub cons'-size_of_spec : ⦃sizeα : SizeOf α⦄ {b : Bool} (a₁ : Lists' α b) (a₂ : Lists' α true)
+    pub cons'-size_of_spec : ⦃sizeα : SizeOf α⦄ {b : Bol} (a₁ : Lists' α b) (a₂ : Lists' α true)
         → size_of (Lists'.cons' a₁ a₂) ≡ 1 + size_of b + size_of a₁ + size_of a₂
     cons'-size_of_spec a₁ a₂ = refl
 
@@ -932,11 +932,11 @@ pub mod Lists where
   instance abbrev pub has_size_of {ℓ} : {α : Type ℓ} ⦃sizeα : SizeOf α⦄ → SizeOf (Lists α)
   has_size_of = record { size_of = λ a. size_of (unwrap a) }
 
-  abbrev pub induction_mut-cases_bool {ℓ κ} :
-      {α : Type ℓ} (motive : (b : Bool) → Lists' α b → Type κ) (b : Bool) (l : Lists' α b)
+  abbrev pub induction_mut-cases_bol {ℓ κ} :
+      {α : Type ℓ} (motive : (b : Bol) → Lists' α b → Type κ) (b : Bol) (l : Lists' α b)
       (h₁ : (l : Lists' α true) → motive true l) (h₂ : (x : Lists' α false) → motive false x)
       → motive b l
-  induction_mut-cases_bool {α} motive b l h₁ h₂ =
+  induction_mut-cases_bol {α} motive b l h₁ h₂ =
       (elim b as (λ x. (l : Lists' α x) → motive x l) [ false ↦ h₂ | true ↦ h₁ ]) l
 
   -- A recursion principle for pairs of ZFA lists and proper ZFA prelists.
@@ -948,7 +948,7 @@ pub mod Lists where
       → ((l : Lists α) → C l) × ((l : Lists' α true) → D l)
   unfolding Lists'.cons atom of'
   induction_mut {α} C D C0 C1 D0 D1 =
-      let this : (b : Bool) (l : Lists' α b)
+      let this : (b : Bol) (l : Lists' α b)
           → C (record { fst = b; snd = l })
             × ((elim b as (λ x. Lists' α x → U) [ false ↦ λ _. ⟨ PUnit ⟩ | true ↦ λ l. ⟨ D l ⟩ ])
                 l).carrier =
@@ -979,7 +979,7 @@ pub mod Lists where
               (Lists'.rec
                 {motive = λ b l.
                   El (C (Sigma.mk b l))
-                  × El (induction_mut-cases_bool (λ _ _. Ω) b l D λ _. PUnit⁰ᵖ)}
+                  × El (induction_mut-cases_bol (λ _ _. Ω) b l D λ _. PUnit⁰ᵖ)}
                 (λ a. (C0 a, enc {P = PUnit⁰} PUnit.unit⁰)) (C1 Lists'.nil D0, D0)
                 (λ b a l IH₁ IH. (C1 (Lists'.cons' a l) (D1 (Sigma.mk b a) l IH₁.0 IH.1),
                   D1 (Sigma.mk b a) l IH₁.0 IH.1))
@@ -988,35 +988,35 @@ pub mod Lists where
           in_all λ l.
             (Lists'.rec
               {motive = λ b l.
-                El (C (Sigma.mk b l)) × El (induction_mut-cases_bool (λ _ _. Ω) b l D λ _. PUnit⁰ᵖ)}
+                El (C (Sigma.mk b l)) × El (induction_mut-cases_bol (λ _ _. Ω) b l D λ _. PUnit⁰ᵖ)}
               (λ a. (C0 a, enc {P = PUnit⁰} PUnit.unit⁰)) (C1 Lists'.nil D0, D0)
               (λ b a l IH₁ IH. (C1 (Lists'.cons' a l) (D1 (Sigma.mk b a) l IH₁.0 IH.1),
                 D1 (Sigma.mk b a) l IH₁.0 IH.1))
               l).1)
 
   pub mod Mem where
-    pub cases_on_bool-has_not_bit_true {ℓ} : Nat.HasNotBit 1 (Bool.ctor_idx true)
-    unfolding Bool.ctor_idx Nat.HasNotBitᵖ Nat.bitwise Nat.bitwise-unary Nat.land Nat.shift_right
-    cases_on_bool-has_not_bit_true =
+    pub cases_on_bol-has_not_bit_true {ℓ} : Nat.HasNotBit 1 (Bol.ctor_idx true)
+    unfolding Bol.ctor_idx Nat.HasNotBitᵖ Nat.bitwise Nat.bitwise-unary Nat.land Nat.shift_right
+    cases_on_bol-has_not_bit_true =
         enc (Nat.ne_of_beq-eq-false {n = Nat.land 1 (Nat.shift_right 1 1)} {m = 1} refl)
 
-    abbrev pub cases_on_bool {ℓ} :
-        {motive : Bool → Type ℓ} (t : Bool) (false' : motive false)
-        (else' : Nat.HasNotBit 1 (Bool.ctor_idx t) → motive t)
+    abbrev pub cases_on_bol {ℓ} :
+        {motive : Bol → Type ℓ} (t : Bol) (false' : motive false)
+        (else' : Nat.HasNotBit 1 (Bol.ctor_idx t) → motive t)
         → motive t
-    cases_on_bool {motive} t false' =
-        elim t as (λ t. (Nat.HasNotBit 1 (Bool.ctor_idx t) → motive t) → motive t) [
+    cases_on_bol {motive} t false' =
+        elim t as (λ t. (Nat.HasNotBit 1 (Bol.ctor_idx t) → motive t) → motive t) [
           | false ↦ λ _. false'
-          | true ↦ λ else'. else' (cases_on_bool-has_not_bit_true {ℓ})
+          | true ↦ λ else'. else' (cases_on_bol-has_not_bit_true {ℓ})
         ]
 
     abbrev pub cases {ℓ κ} :
         {α : Type ℓ} (motive : Lists α → Type κ) (x : Lists α)
         (h₁ : (snd : Lists' α false) → motive (wrap (Sigma.mk false snd)))
-        (h₂ : (fst : Bool) (l : Lists' α fst) → motive (wrap (Sigma.mk fst l)))
+        (h₂ : (fst : Bol) (l : Lists' α fst) → motive (wrap (Sigma.mk fst l)))
         → motive x
     cases {α} motive x h₁ h₂ = induction_mutˢ⁰⁰-cast_motive_wrap {α₂ = motive} (
-        cases_on_bool {motive = λ x. (l : Lists' α x) → motive (wrap (Sigma.mk x l))} (unwrap x).fst
+        cases_on_bol {motive = λ x. (l : Lists' α x) → motive (wrap (Sigma.mk x l))} (unwrap x).fst
           h₁ (λ _. h₂ (unwrap x).fst) (unwrap x).snd)
 
   unfoldable pub Memᵖ {ℓ} : {α : Type ℓ} → Lists α → Lists α → Ω
@@ -1116,15 +1116,15 @@ pub mod Lists where
     }
 
     pub sizeof-pos :
-        {b : Bool} (l : Lists' α b) → let instance iα = size_of_default α in 0 < size_of l
+        {b : Bol} (l : Lists' α b) → let instance iα = size_of_default α in 0 < size_of l
     sizeof-pos l = go l
       where
-        go : {c : Bool} (m : Lists' α c) → let instance iα = size_of_default α in 0 < size_of m
+        go : {c : Bol} (m : Lists' α c) → let instance iα = size_of_default α in 0 < size_of m
         go (Lists'.atom a) = omega nat_arith
         go Lists'.nil = zero-lt-one
         go (Lists'.cons' a m) = omega nat_arith
 
-    pub lt-sizeof-cons' : {b : Bool} (a : Lists' α b) (l : Lists' α true)
+    pub lt-sizeof-cons' : {b : Bol} (a : Lists' α b) (l : Lists' α true)
         → let instance iα = size_of_default α in
           size_of (Sigma.mk {β = λ b. Lists' α b} b a) < size_of (Lists'.cons' a l)
     lt-sizeof-cons' a l = Nat.lt-add_of_pos_right (sizeof-pos l)
@@ -1282,7 +1282,7 @@ pub mod Lists where
         {α : Type ℓ} (motive : Lists' α true → Lists' α true → Type κ)
         ⦃c_motive : (x x' : Lists' α true) → Coded (motive x x')⦄ (x y : Lists' α true)
         (h₁ : (x : Lists' α true) → motive Lists'.nil x)
-        (h₂ : (b : Bool) (a : Lists' α b) (l₁ l₂ : Lists' α true) → motive (Lists'.cons' a l₁) l₂)
+        (h₂ : (b : Bol) (a : Lists' α b) (l₁ l₂ : Lists' α true) → motive (Lists'.cons' a l₁) l₂)
         → motive x y
     decidable-cases_nil_cons {α} motive x y h₁ h₂ =
         elim x
@@ -1298,14 +1298,14 @@ pub mod Lists where
               ]
 
     pub decidable-size_of_head-lt {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bool) (a : Lists' α b) (l₁ : Lists' α true)
+        {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bol) (a : Lists' α b) (l₁ : Lists' α true)
         → let instance iα = size_of_default α in
           size_of (Sigma.mk {β = λ b. Lists' α b} b a) < 1 + 1 + size_of a + size_of l₁
     decidable-size_of_head-lt b a l₁ =
-        simp (Bool.size_of-eq-one, lt-add_iff_pos_right _) (sizeof-pos l₁)
+        simp (Bol.size_of-eq-one, lt-add_iff_pos_right _) (sizeof-pos l₁)
 
   pub mod Equiv where
-    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bool) (a : Lists' α b) (l₁ l₂ : Lists' α true) where
+    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bol) (a : Lists' α b) (l₁ l₂ : Lists' α true) where
       pub decidable-mutual-decreasing_mem-head :
           (this : let instance iα = size_of_default α in
             size_of (Sigma.mk {β = λ b. Lists' α b} b a) < 1 + 1 + size_of a + size_of l₁)
@@ -1334,7 +1334,7 @@ pub mod Lists where
             (coe 1 0
               (i.
                 size_of {α = Lists α} (Sigma.mk b a) + size_of l₂
-                < 1 + Bool.size_of-eq-one b i + size_of a + size_of l₁ + size_of l₂)
+                < 1 + Bol.size_of-eq-one b i + size_of a + size_of l₁ + size_of l₂)
               ((add-lt-add_iff_right
                   ⦃arsmα = IsRightCancelAdd.add_right_strict_mono_of_add_right_mono ℕ
                     ⦃rcaN = is_right_cancel_add_of_add_right_reflect_le
@@ -1368,7 +1368,7 @@ pub mod Lists where
         {α : Type ℓ} (motive : Lists α → Lists' α true → Type κ)
         ⦃c_motive : (x : Lists α) (x' : Lists' α true) → Coded (motive x x')⦄ (x : Lists α)
         (y : Lists' α true) (h₁ : (a : Lists α) → motive a Lists'.nil)
-        (h₂ : (a : Lists α) (b : Bool) (b' : Lists' α b) (l₂ : Lists' α true)
+        (h₂ : (a : Lists α) (b : Bol) (b' : Lists' α b) (l₂ : Lists' α true)
           → motive a (Lists'.cons' b' l₂))
         → motive x y
     decidable-cases_nil_cons {α} motive x y h₁ h₂ =
@@ -1402,7 +1402,7 @@ pub mod Lists' where
 
 pub mod Lists where
   pub mod Equiv where
-    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (a : Lists α) (b₁ : Bool) (b₂ : Lists' α b₁)
+    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (a : Lists α) (b₁ : Bol) (b₂ : Lists' α b₁)
         (l₂ : Lists' α true) where
       pub decidable-mutual-mem-cons_iff :
           a ∈ Lists'.cons' b₂ l₂ ↔ El (Equivᵖ a (wrap (Sigma.mk b₁ b₂)) ∨ᵖ a ∈ᵖ l₂)
@@ -1436,7 +1436,7 @@ pub mod Lists where
               < size_of a + Lists'.cons'-size_of_spec b₂ l₂ i)
             (Eq.mpr⁰
               (ap (◌<ᵖ◌ _)
-                (ap (◌+◌ _) (ap_left ◌+◌ (ap_left ◌+◌ (ap (ℕ# 1 +◌) (Bool.size_of-eq-one b₁))))))
+                (ap (◌+◌ _) (ap_left ◌+◌ (ap_left ◌+◌ (ap (ℕ# 1 +◌) (Bol.size_of-eq-one b₁))))))
               ((add-lt-add_iff_left
                   ⦃alsmα = IsLeftCancelAdd.add_left_strict_mono_of_add_left_mono ℕ
                     ⦃lcaN = is_left_cancel_add_of_add_left_reflect_le
@@ -1473,7 +1473,7 @@ pub mod Lists where
     decidable-mutual-nil-subset x = Lists'.Subset.nil
 
     pub decidable-mutual-cons-subset_iff {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bool) (a : Lists' α b) (l₁ l₂ : Lists' α true)
+        {α : Type ℓ} ⦃cα : Coded α⦄ (b : Bol) (a : Lists' α b) (l₁ l₂ : Lists' α true)
         → Lists'.cons' a l₁ ⊆ₗ l₂ ↔ El (wrap (Sigma.mk b a) ∈ᵖ l₂ ∧ᵖ l₁ ⊆ₗᵖ l₂)
     unfolding Lists Lists'.cons
     decidable-mutual-cons-subset_iff b a l₁ l₂ =

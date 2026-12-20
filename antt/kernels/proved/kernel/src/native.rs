@@ -8,7 +8,7 @@ use crate::{chars, data, globals};
 
 /// NAT, BIG, CHAR or STR.
 #[inline(always)]
-pub fn is_literal(v: T) -> bool {
+pub fn is_literal(v: T) -> bol {
     tag(v) == NAT || tag(v) == BIG || tag(v) == CHAR || tag(v) == STR
 }
 
@@ -40,8 +40,8 @@ pub fn peel(m: &mut M, g: &G, v: T) -> T {
     }
     if tag(v) == CHAR {
         let n = mk0(m, NAT, aux(v));
-        let proof = unit(m);
-        return mk2(m, CON, first(g, EXT_CHAR), n, proof);
+        let prof = unit(m);
+        return mk2(m, CON, first(g, EXT_CHAR), n, prof);
     }
     assert!(tag(v) == STR);
     let list = kid(v, 0);
@@ -91,7 +91,7 @@ pub fn successor(m: &mut M, g: &G, con: u64, v: T) -> T {
     }
 }
 
-fn equal_from(a: T, mut i: usize, b: T, mut j: usize) -> bool {
+fn equal_from(a: T, mut i: usize, b: T, mut j: usize) -> bol {
     while i < len(a) {
         if j >= len(b) || aux(kid(a, i)) != aux(kid(b, j)) {
             return false;
@@ -103,7 +103,7 @@ fn equal_from(a: T, mut i: usize, b: T, mut j: usize) -> bool {
 }
 
 /// Two literals.
-pub fn equal(a: T, b: T) -> bool {
+pub fn equal(a: T, b: T) -> bol {
     if tag(a) != tag(b) {
         return false;
     }
@@ -158,7 +158,7 @@ fn recall(m: &mut M, g: &G, cx: T, v: T) -> T {
 /// Down a run of `suc`, which are pushed: the numeral at its end, or none.
 fn descend(m: &mut M, g: &G, cx: T, mut v: T, sucs: &mut Vec<T>) -> T {
     let zero = first(g, EXT_NAT);
-    loop {
+    lop {
         v = recall(m, g, cx, v);
         if is_numeral(v) {
             return v;
@@ -212,7 +212,7 @@ fn as_numeral(m: &mut M, g: &G, cx: T, v: T) -> T {
 }
 
 /// Its type is seen to be a record type with no field.
-fn has_no_field(m: &mut M, g: &G, cx: T, p: T) -> bool {
+fn has_no_field(m: &mut M, g: &G, cx: T, p: T) -> bol {
     let ty = knot::type_of(m, g, cx, p);
     if is_none(ty) {
         return false;
@@ -223,7 +223,7 @@ fn has_no_field(m: &mut M, g: &G, cx: T, p: T) -> bool {
 }
 
 /// It is the record with no field.
-fn is_unit(m: &mut M, g: &G, cx: T, p: T) -> bool {
+fn is_unit(m: &mut M, g: &G, cx: T, p: T) -> bol {
     let p = knot::whnf(m, g, cx, p);
     if tag(p) == REC {
         len(p) == 1 && len(kid(p, 0)) == 0
@@ -249,9 +249,9 @@ fn as_char(m: &mut M, g: &G, cx: T, v: T) -> T {
     }
 }
 
-fn gather(m: &mut M, g: &G, cx: T, mut v: T, s: &mut Vec<u64>) -> bool {
+fn gather(m: &mut M, g: &G, cx: T, mut v: T, s: &mut Vec<u64>) -> bol {
     let nil = first(g, EXT_STRING);
-    loop {
+    lop {
         v = knot::whnf(m, g, cx, v);
         if tag(v) == STR {
             push_numbers(s, kid(v, 0), aux(v) as usize);
@@ -273,7 +273,7 @@ fn gather(m: &mut M, g: &G, cx: T, mut v: T, s: &mut Vec<u64>) -> bool {
 }
 
 /// Whether a value computes to a text, and its scalar values.
-fn as_text(m: &mut M, g: &G, cx: T, v: T) -> (bool, Vec<u64>) {
+fn as_text(m: &mut M, g: &G, cx: T, v: T) -> (bol, Vec<u64>) {
     let mut s = Vec::new();
     let found = gather(m, g, cx, v, &mut s);
     chars::all_scalar(&s);
@@ -397,7 +397,7 @@ fn slice(m: &mut M, g: &G, cx: T, call: T, s: &Vec<u64>) -> T {
     string(m, &t)
 }
 
-fn all_ascii(list: T) -> bool {
+fn all_ascii(list: T) -> bol {
     let mut i = 0;
     while i < len(list) {
         if aux(kid(list, i)) >= 128 {
@@ -408,7 +408,7 @@ fn all_ascii(list: T) -> bool {
     true
 }
 
-fn is_ascii(m: &mut M, list: T) -> bool {
+fn is_ascii(m: &mut M, list: T) -> bol {
     if !is_none(store::get(
         &m.memo,
         MEMO_ASCII,

@@ -11,9 +11,9 @@ from Rattle.flat_machine.specs.Live use
     IsLiveness, Item, defines, is_float, is_last, may_jump, may_wait, returns_here, uses, value,
     variable
 from RattleLanguage.Options use any
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -21,30 +21,30 @@ from std.Path use ◌≡◌
 
 -- Items that share a life hold the same word whenever both are live.
 pub record Homes : Type 0 where
-  pub is_live : (position : ℕ) → Item → Bool
+  pub is_live : (position : ℕ) → Item → Bol
   pub life : Item → ℕ
   pub register : (life : ℕ) → Option ℕ
   pub slot : (life : ℕ) → Option ℕ  -- bytes above `rsp`
   pub source : (life : ℕ) → Option ℕ  -- its slot, or where it is saved before a call
-  pub is_reloaded : (call life : ℕ) → Bool
+  pub is_reloaded : (call life : ℕ) → Bol
 
 pub record Layout : Type 0 where
   pub saved : List ℕ  -- the registers that the prologue pushes, in order
-  pub is_framed : Bool
-  pub checks_late : Bool  -- the stack is tested before each call, and not at the start
+  pub is_framed : Bol
+  pub checks_late : Bol  -- the stack is tested before each call, and not at the start
   pub size : ℕ  -- below the saved registers
   pub stack_slots : ℕ
   pub first : ℕ  -- where the area starts
-  pub may_turn : Bool  -- tests at loops' heads are written again
+  pub may_turn : Bol  -- tests at lops' heads are written again
 
-abbrev pub is_kept : (register : ℕ) → Bool
+abbrev pub is_kept : (register : ℕ) → Bol
 is_kept = is_among [ 3, 5, 12, 13 ]
 
-abbrev pub may_hold : (is_float : Bool) (register : ℕ) → Bool
+abbrev pub may_hold : (is_float : Bol) (register : ℕ) → Bol
 may_hold true register = leb 16 register && ltb register 30
 may_hold false register = is_kept register || is_among [ 1, 2, 6, 7, 8, 9, 10 ] register
 
-abbrev pub overwrites_rdx : Op → Bool
+abbrev pub overwrites_rdx : Op → Bol
 overwrites_rdx op = elim op.kind [
   | Kind.Divide ↦ true
   | Kind.MultiplyHigh ↦ true
@@ -52,15 +52,15 @@ overwrites_rdx op = elim op.kind [
   | _ ↦ false
 ]
 
-abbrev pub is_incoming : Op → Bool
+abbrev pub is_incoming : Op → Bol
 is_incoming op = elim op.kind [ Kind.Incoming ↦ true | _ ↦ false ]
 
-abbrev pub is_outgoing : Op → Bool
+abbrev pub is_outgoing : Op → Bol
 is_outgoing op = elim op.kind [ Kind.Outgoing ↦ true | _ ↦ false ]
 
 mod _ (program : Program) (homes : Homes) where
   -- The operation copies a word between two items with one home, so it has nothing to do.
-  abbrev pub stays : (position : ℕ) → Bool
+  abbrev pub stays : (position : ℕ) → Bol
   stays position =
       let op = op_at program position in
       elim op.kind [

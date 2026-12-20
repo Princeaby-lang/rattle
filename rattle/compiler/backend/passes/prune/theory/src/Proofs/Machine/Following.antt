@@ -25,22 +25,22 @@ from RattleMachine.World use
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
-from RattlePruning.Proofs.Code.Encoding use overwrite_is_live
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Encoding use overwrite_is_live
+from RattlePruning.Profs.Live use
     Clear, ClearMemoryOp, Every, LiveBuffers, LiveBytes, LiveRequest, LiveValue, LiveWorld, Scene,
     back, is_clear, op_is_clear
-from RattlePruning.Proofs.Machine.Calls use footprint_is_live, header_is_live, list_is_live
-from RattlePruning.Proofs.Machine.Memory use load_is_live
-from RattlePruning.Proofs.Machine.Restoring use
+from RattlePruning.Profs.Machine.Calls use fotprint_is_live, header_is_live, list_is_live
+from RattlePruning.Profs.Machine.Memory use load_is_live
+from RattlePruning.Profs.Machine.Restoring use
     beside, memory_op_follows, own_copy_follows, restore, same_load, store_follows
-from RattlePruning.Proofs.Machine.Results use
+from RattlePruning.Profs.Machine.Results use
     Follows, anyway, follows_after, follows_any, follows_either, follows_with, if_required
-from RattlePruning.Proofs.Machine.Worlds use
+from RattlePruning.Profs.Machine.Worlds use
     Replied, assumed_is_live, numbers_are_live, plain_is_live
-from RattlePruning.Proofs.Options use every_head, every_tail
-from native.Bool use eqb, leb
+from RattlePruning.Profs.Options use every_head, every_tail
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -67,7 +67,7 @@ mod _ (scene : Scene) where
               ])
               _ _ λ _. refl
 
-    mod _ (pointer : Pointer) (size age : ℕ) (is_update : Bool) (current : Bytes) (as_read : Access)
+    mod _ (pointer : Pointer) (size age : ℕ) (is_update : Bol) (current : Bytes) (as_read : Access)
         (messages : List Message) (found : Message) (acquired : History) where
       abbrev finish : World → Option Bytes → Result (Bytes × World)
       finish world result = elim result [
@@ -229,15 +229,15 @@ mod _ (scene : Scene) where
                 after_plain there (load list.start list.size 1) tt header.1 _ held.1
                   (list_is_live scene name row operands is given header.0 held.0)
                   λ loaded still.
-                    let touched = row.footprint header.0 loaded.0 operands in
+                    let touched = row.fotprint header.0 loaded.0 operands in
                     follows_with there (λ it. touched ≡ some it) (required touched) _ _ _ refl
                       (if_required touched)
-                      λ footprint has.
+                      λ fotprint has.
                         follows_after there there (λ _. Unit)
-                          (send_buffers target me junk footprint.sent loaded.1) _ _ _
-                          (send_follows junk footprint.sent loaded.1 still.1
-                            (footprint_is_live scene name row operands is given header.0 held.0
-                              loaded.0 still.0 footprint has).0)
+                          (send_buffers target me junk fotprint.sent loaded.1) _ _ _
+                          (send_follows junk fotprint.sent loaded.1 still.1
+                            (fotprint_is_live scene name row operands is given header.0 held.0
+                              loaded.0 still.0 fotprint has).0)
                           (anyway _)
                           λ sent _. follows_any there (require (row.accepts sent.0)) _ _ λ _. refl
 

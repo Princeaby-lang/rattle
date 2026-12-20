@@ -37,12 +37,12 @@ from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
 from RattleSep.Conclusion use AreWithin, Guarantee, Guarantees
-from RattleSep.Proofs.Claim use IfDone, past
+from RattleSep.Profs.Claim use IfDone, past
 from RattleTrees.Node use op
 from RattleTriples.Fold use Allows, Fold, counts_as
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, set
-from std.Bool use cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, ∥∥₁_elim, ∥∥₁_map, ∥∥₁_prop
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -195,13 +195,13 @@ mod _ (table : String → Option SystemCall) (fold : Fold) where
           let loading = λ (it : Buffer). perform_plain target me (load it.start it.size 1) tt in
           past (loading (row.header operands) w) _ StillAsks λ header.
             past (loading (row.list header.0 operands) header.1) _ StillAsks λ loaded.
-              once_found (row.footprint header.0 loaded.0 operands) _ StillAsks
-                λ footprint has_footprint.
-                  past (send_buffers target me junk footprint.sent loaded.1) _ StillAsks λ sent.
+              once_found (row.fotprint header.0 loaded.0 operands) _ StillAsks
+                λ fotprint has_fotprint.
+                  past (send_buffers target me junk fotprint.sent loaded.1) _ StillAsks λ sent.
                     past (require (row.accepts sent.0)) _ StillAsks λ _.
                       with_last w.trace
                         (requested me
-                          (record { name = name; arguments = footprint.arguments; sent = sent.0 }))
+                          (record { name = name; arguments = fotprint.arguments; sent = sent.0 }))
                         old
                         (record {
                           operands = operands;
@@ -210,8 +210,8 @@ mod _ (table : String → Option SystemCall) (fold : Fold) where
                           listed = listed;
                           header = header.0;
                           list = loaded.0;
-                          footprint = footprint;
-                          has_footprint = has_footprint;
+                          fotprint = fotprint;
+                          has_fotprint = has_fotprint;
                           arguments = refl;
                         },
                           tt)
@@ -323,14 +323,14 @@ mod _ {κ} (g : Guarantee {κ}) (program : Program) where
             listed = asked.listed;
             header = asked.header;
             list = asked.list;
-            footprint = asked.footprint;
-            has_footprint = asked.has_footprint;
+            fotprint = asked.fotprint;
+            has_fotprint = asked.has_fotprint;
             arguments = asked.arguments;
           },
             each_request rest more)
       each_request (_ ∷ rest) more = each_request rest more
 
-  -- So a claim's `always` can state a limit on system calls too.
+  -- So a claim's `always` can state a limit on system calls to.
   pub keeps_limit {μ ν} : (main : FunctionId) (claim : Claim {μ, ν}) (always : List Event → Type μ)
       → Guarantees program (main_call main) g
       → ((calls : List Event)

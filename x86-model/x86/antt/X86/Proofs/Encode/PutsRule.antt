@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Rules for readers that choose between branches.
+-- Rules for readers that chose between branches.
 use X86.Base.Size.{Size16Up}
 use X86.Decode.DecodeM
 use X86.Decode.DecodeM.{DecodeM, PrefixField, eqPrefixField}
@@ -18,19 +18,19 @@ use X86.Encode.Operands.{
 }
 use X86.Encode.Prefixes.{headValid}
 use X86.Init.{
-  Bool, List, Option, [], eqOption, false, id, none, refl, some, true, !◌, if◌then◌else◌, ◌&&◌,
+  Bol, List, Option, [], eqOption, false, id, none, refl, some, true, !◌, if◌then◌else◌, ◌&&◌,
   ◌++◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, eq_of_beq}
-use X86.Proofs.Encode.Address.{addressSizeOf, monad}
-use X86.Proofs.Encode.Reads.{
+use X86.Profs.Basics.{and_left, and_right, eq_of_beq}
+use X86.Profs.Encode.Address.{addressSizeOf, monad}
+use X86.Profs.Encode.Reads.{
   Carries, Carries-at, Ctx, Ctx-h, Ctx-stateWith, Finds, Finds-need, Finds-widen, Phase, Pos,
   Pos-sawModrm, Pos-uses, Puts, Puts-bind, Puts-impossible, Puts-last, Puts-pure, Puts-skip,
   Puts-widen, Reads, Reads-bind, Reads-head, Reads-map, Reads-modrm, Reads-to, Reads-yes, Twin,
   Twin-bind, Twin-pure, Twin-same, eqPhase, granted, relax, setBy,
 }
-use X86.Proofs.Encode.Slots
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Encode.Slots
+use X86.Profs.Encode.Slots.{
   Only, Only-need, Only-widen, RmField-bare, Slot, Slots, any_append, apart, eqSlot, marked, seq,
   wellFormed, widens,
 }
@@ -45,18 +45,18 @@ use std.Path.{ap, ◌∙◌}
 unfoldable pub seqs : (Ts : List Slots) → Slots
 seqs Ts = List.foldr seq [] Ts
 
-unfoldable pub chain : (a : List Slots) → Bool
+unfoldable pub chain : (a : List Slots) → Bol
 chain [] = true
 chain (T ∷ Ts) = apart T (seqs Ts) && chain Ts
 
-unfoldable pub fit : (e : Option Encoding) (Ts : List Slots) (U : Slots) → Bool
+unfoldable pub fit : (e : Option Encoding) (Ts : List Slots) (U : Slots) → Bol
 fit e Ts U = chain Ts && widens e (seqs Ts) U
 
-unfoldable pub fitReg : (Ts : List Slots) (U : Slots) → Bool
+unfoldable pub fitReg : (Ts : List Slots) (U : Slots) → Bol
 fitReg Ts U =
     List.contains (seqs Ts) Slot.operand && ! List.contains (seqs Ts) Slot.memory && fit none Ts U
 
-unfoldable pub fitMem : (Ts : List Slots) (U : Slots) → Bool
+unfoldable pub fitMem : (Ts : List Slots) (U : Slots) → Bol
 fitMem Ts U = List.contains (seqs Ts) Slot.notReg && fit none Ts U
 
 -- What a chain of rules computes with.
@@ -84,7 +84,7 @@ unfolding monad DecField.isMmx Form.isMmx Ctx-stateWith X86.Decode.Head.mandator
 Reads-isMmx = record { out = refl }
 
 -- The operands set only these head fields and hold no constant.
-unfoldable pub setsOnly : (o : Operands) (gs : List PrefixField) → Bool
+unfoldable pub setsOnly : (o : Operands) (gs : List PrefixField) → Bol
 setsOnly o gs =
     List.isEmpty o.imm
     && List.all [ lock, vvvv, v4, aaa, PrefixField.z, evexB, nd ]
@@ -163,9 +163,9 @@ unfolding marked
 memory_at T o k = (grind_qf, grind_qf, grind_qf)
 
 pub Finds-test :
-    {α : Type 0} {T : Slots} {o : Operands} (k : Bool → DecodeM α) (P : α → Type 0) (l : Only T o)
+    {α : Type 0} {T : Slots} {o : Operands} (k : Bol → DecodeM α) (P : α → Type 0) (l : Only T o)
     (e : List.contains T Slot.modrm ≡ true)
-    (h : (b : Bool)
+    (h : (b : Bol)
       → marked T o ≡ true
       → (List.contains T Slot.operand ≡ true → b ≡ ! Option.any RmField-isMemory o.rm)
       → Finds T (k b) P o)
@@ -226,7 +226,7 @@ pub Steps-done : {α : Type 0} {a : α} → Steps [] (DecodeM.pure a) a Operands
 unfolding seqs
 Steps-done {a} = record { out = λ _. Puts-pure {a = a} refl }
 
-pub Steps-doneIf : {α : Type 0} {a b : α} {ok : Bool} (e : ok ≡ true → a ≡ b)
+pub Steps-doneIf : {α : Type 0} {a b : α} {ok : Bol} (e : ok ≡ true → a ≡ b)
     → Steps [] (DecodeM.pure a) b (Operands-merge (EncField.require ok) Operands-blank)
 unfolding rules EncField.require
 Steps-doneIf {ok = true} e = record { out = λ _. Puts-last (Puts-pure (e refl)) }
@@ -354,13 +354,13 @@ Puts-notMmx x h =
     Puts-bind _ test h refl
 
 pub Steps-peek :
-    {α : Type 0} {Ts : List Slots} {a : α} {o : Operands} (k : Bool → DecodeM α)
-    (h : (b : Bool) → Steps Ts (k b) a o)
+    {α : Type 0} {Ts : List Slots} {a : α} {o : Operands} (k : Bol → DecodeM α)
+    (h : (b : Bol) → Steps Ts (k b) a o)
     → Steps ([ Slot.modrm ] ∷ Ts) (DecodeM.◌>>=◌ DecodeM.isRegister k) a o
 unfolding rules monad
 Steps-peek k h = record {
   out = λ e.
-      let x = λ (b : Bool).
+      let x = λ (b : Bol).
         Puts-skip k (Puts-widen {U = [ Slot.modrm ]} (Puts-pure {a = b} refl) refl) ((h b).out e)
           refl in
       record {
@@ -523,7 +523,7 @@ Ctx-facts {f} c =
       rounding = t.8;
     }
   where
-    parts : (a b n d e g h i j k : Bool)
+    parts : (a b n d e g h i j k : Bol)
         → a && b && n && (d && (e && (g && true))) && h && i && j && k ≡ true
         → (a ≡ true)
           × (b ≡ true)
@@ -555,7 +555,7 @@ pub seg_is : {f : Form} (c : Ctx f) (s : Seg) (base : Option Gpr)
 unfolding Form.head Form.segOverride
 seg_is {f} c s base e k = rw (k, e) (go f.operands.noTrack _ _ (rw (k, e) at (Ctx-facts c).noTrack))
   where
-    go : (n a : Bool) (x : Seg)
+    go : (n a : Bol) (x : Seg)
         → let over = Option.filter (λ y. ! (y == x)) (some s) in
           let seg = if n && a then some Seg.ds else over in
           ! n || Option.all (◌== s) seg && Option.all (◌== Seg.ds) over ≡ true

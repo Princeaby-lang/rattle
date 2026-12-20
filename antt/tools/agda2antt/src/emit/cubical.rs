@@ -124,8 +124,8 @@ impl ITm {
     }
 
     /// The expression at v := 0 (one = false) or v := 1, simplified.
-    pub fn restrict(&self, v: &str, one: bool) -> ITm {
-        fn go(e: &ITm, v: &str, one: bool) -> ITm {
+    pub fn restrict(&self, v: &str, one: bol) -> ITm {
+        fn go(e: &ITm, v: &str, one: bol) -> ITm {
             match e {
                 ITm::Var(w) if w == v => {
                     if one {
@@ -145,8 +145,8 @@ impl ITm {
 
     /// One of the shapes the one-variable fillers render directly with every face strict: an
     /// atom, ~ x, and x ∧ y, x ∨ y over any two atoms (x ∧ x included: meet L x x is strict on
-    /// its faces too).
-    fn primitive(&self) -> bool {
+    /// its faces to).
+    fn primitive(&self) -> bol {
         match self {
             ITm::Zero | ITm::One | ITm::Var(_) => true,
             ITm::Neg(a) => a.atomic().is_some(),
@@ -219,7 +219,7 @@ fn named_square(e: &ITm) -> Option<(NamedSquare, String, String)> {
 
 impl Emitter<'_> {
     /// Does 'f' have face clauses (i0/i1 patterns)? Such functions are inlined, never emitted.
-    pub fn is_face_function(&self, f: &crate::syntax::QName) -> bool {
+    pub fn is_face_function(&self, f: &crate::syntax::QName) -> bol {
         let Some(crate::syntax::Defn::Function(clauses)) = self.entry(f).map(|e| &e.defn) else {
             return false;
         };
@@ -236,7 +236,7 @@ impl Emitter<'_> {
     /// Read a term of Agda type I as an interval expression.
     /// A function whose result type is the interval (φ i = i ∨ ~ i helpers): antt has no
     /// interval-valued functions, so its single all-variable clause is inlined at each use.
-    pub fn is_interval_function(&self, f: &crate::syntax::QName) -> bool {
+    pub fn is_interval_function(&self, f: &crate::syntax::QName) -> bol {
         let Some(e) = self.entry(f) else { return false };
         let mut ty: &Term = &e.ty;
         while let Term::Pi(_, _, b) = ty {
@@ -252,7 +252,7 @@ impl Emitter<'_> {
     /// naming an inferred level, or 'ℓ* = ℓ-maxList (…)'): antt has no Level-valued
     /// definitions, so it is read as a level expression where used (Emitter::level) and not
     /// emitted as a declaration.
-    pub fn is_level_function(&self, f: &crate::syntax::QName) -> bool {
+    pub fn is_level_function(&self, f: &crate::syntax::QName) -> bol {
         let Some(e) = self.entry(f) else { return false };
         let mut ty: &Term = &e.ty;
         while let Term::Pi(_, _, b) = ty {
@@ -285,8 +285,8 @@ impl Emitter<'_> {
                 let body = db::subst(cl.body.as_ref()?, 0, &sigma);
                 self.interval_raw(&body, cx)
             }
-            Term::Var(x, args) if args.is_empty() => match &cx.lookup(*x)?.kind {
-                LocalKind::Dim | LocalKind::Term(_) => Some(ITm::Var(cx.lookup(*x)?.name.clone())),
+            Term::Var(x, args) if args.is_empty() => match &cx.lokup(*x)?.kind {
+                LocalKind::Dim | LocalKind::Term(_) => Some(ITm::Var(cx.lokup(*x)?.name.clone())),
                 _ => None,
             },
             Term::Con(c, args) if args.is_empty() && c.is(I0) => Some(ITm::Zero),
@@ -529,7 +529,7 @@ impl Emitter<'_> {
     }
 
     /// As 'faces', each value with the Agda term it was translated from (the term stands in
-    /// the face's own context, which may bind a proof more than 'cx' does: look at its global
+    /// the face's own context, which may bind a prof more than 'cx' does: lok at its global
     /// names only). A face the emitter wrote itself, a hole, carries no term.
     pub fn sourced_faces(
         &self,
@@ -592,7 +592,7 @@ impl Emitter<'_> {
                 Some(one(default, t, cx))
             }
             // Agda's 'λ { _ → u }' / 'λ { (φ = i1) → u }': a pattern λ whose one clause binds
-            // just the proof — the same partial element as 'λ o → u'
+            // just the prof — the same partial element as 'λ o → u'
             Term::PatLam(clauses, pargs)
                 if pargs.is_empty()
                     && let [cl] = clauses.as_slice()
@@ -601,7 +601,7 @@ impl Emitter<'_> {
                     && cl.tel.len() <= 1 =>
             {
                 for b in &cl.tel {
-                    cx.push(b.name.clone(), LocalKind::Proof);
+                    cx.push(b.name.clone(), LocalKind::Prof);
                 }
                 let out = match self.split_on_system(body, cx) {
                     Some(parts) => Some(each(parts, cx)),
@@ -610,11 +610,11 @@ impl Emitter<'_> {
                 cx.pop(cl.tel.len());
                 out
             }
-            // λ o → e : a partial element that binds the proof (which antt never names). If e
-            // passes the proof to a system (λ o → Te o .snd, as Glue's arguments do), split e
+            // λ o → e : a partial element that binds the prof (which antt never names). If e
+            // passes the prof to a system (λ o → Te o .snd, as Glue's arguments do), split e
             // over that system's faces; otherwise one face on the ambient cofibration.
             Term::Lam(_, _, body) => {
-                cx.push("proof".into(), LocalKind::Proof);
+                cx.push("prof".into(), LocalKind::Prof);
                 let out = match self.split_on_system(body, cx) {
                     Some(parts) => Some(each(parts, cx)),
                     None => default.map(|d| one(d, body, cx)),
@@ -682,7 +682,7 @@ impl Emitter<'_> {
         let mut out = Vec::new();
         for cl in clauses {
             let Some(body) = &cl.body else { continue };
-            // trailing patterns beyond the given arguments (the IsOne proof, typically) must
+            // trailing patterns beyond the given arguments (the IsOne prof, typically) must
             // be variables or dots; they are bound to unknown
             if cl.pats[args.len().min(cl.pats.len())..]
                 .iter()
@@ -711,7 +711,7 @@ impl Emitter<'_> {
                     _ => return None,
                 }
             }
-            // σ indexed by de Bruijn: unbound slots (an IsOne proof not supplied) become unknown
+            // σ indexed by de Bruijn: unbound slots (an IsOne prof not supplied) become unknown
             let sigma: Vec<Rc<Term>> = sigma
                 .into_iter()
                 .map(|s| s.unwrap_or_else(|| Rc::new(Term::Unknown)))
@@ -797,7 +797,7 @@ impl Emitter<'_> {
         }
         // the filler idioms: every j sits inside 'i ∨ j' (φ = i) or 'i ∧ j' (φ = ~i)
         // φ = i: the connection is ∨ and the coercion runs i → 1; φ = ~i: ∧, 0 → i
-        let (ivar, op, forward): (String, &str, bool) = match &phi {
+        let (ivar, op, forward): (String, &str, bol) = match &phi {
             ITm::Var(i) => (i.clone(), IMAX, true),
             ITm::Neg(e) => match &**e {
                 ITm::Var(i) => (i.clone(), IMIN, false),
@@ -832,7 +832,7 @@ impl Emitter<'_> {
 impl Emitter<'_> {
     /// Agda's equivalence (f , isEquiv-record with the contraction center-to-point) reshaped
     /// to the kernel's Equiv Σ (contraction point-to-center), inline:
-    /// (e.0 , λ b. ((e.1.equiv-proof b).0 , λ x k. rev (λ k'. (e.1.equiv-proof b).1 x k') k))
+    /// (e.0 , λ b. ((e.1.equiv-prof b).0 , λ x k. rev (λ k'. (e.1.equiv-prof b).1 x k') k))
     ///
     /// The binders are written around 'e', which was translated before they existed, so each
     /// is kept off every name 'e' mentions (an import is printed bare unless a binder in scope
@@ -856,24 +856,24 @@ impl Emitter<'_> {
         let k2 = bind("k'", LocalKind::Dim);
         cx.pop(4);
         // isEquiv's one field, spelled as the record's declaration spells it (--qualified-labels)
-        let equiv_proof = self
+        let equiv_prof = self
             .fields
             .keys()
-            .find(|f| f.is("Agda.Builtin.Cubical.Equiv.isEquiv.equiv-proof"))
-            .map_or_else(|| "equiv-proof".to_string(), |f| self.field_local(f));
-        let proof = |e: &Ex| {
+            .find(|f| f.is("Agda.Builtin.Cubical.Equiv.isEquiv.equiv-prof"))
+            .map_or_else(|| "equiv-prof".to_string(), |f| self.field_local(f));
+        let prof = |e: &Ex| {
             Ex::app(
                 e.clone(),
                 vec![
                     EArg::Proj("1".into()),
-                    EArg::Proj(equiv_proof.clone()),
+                    EArg::Proj(equiv_prof.clone()),
                     EArg::Ex(Ex::name(b.clone())),
                 ],
             )
         };
-        let center = Ex::app(proof(&e), vec![EArg::Proj("0".into())]);
+        let center = Ex::app(prof(&e), vec![EArg::Proj("0".into())]);
         let contr = Ex::app(
-            proof(&e),
+            prof(&e),
             vec![
                 EArg::Proj("1".into()),
                 EArg::Ex(Ex::name(x.clone())),
@@ -922,11 +922,11 @@ impl Emitter<'_> {
     /// Agda term, so a definition that is merely called idEquiv, with another qualified name,
     /// is not taken for it however it is printed; nor is one with that very qualified name
     /// declared in a file of another name, such as Cubical.agda ('QName::is' asks the name's
-    /// file too; a file that REPLACES the library's Cubical/Foundations/Equiv/Base.agda is, for
+    /// file to; a file that REPLACES the library's Cubical/Foundations/Equiv/Base.agda is, for
     /// this test, the library's). 'Te o .snd'
     /// over a system of pairs reaches here as the second projection of a literal pair
     /// (split_on_system), which is that pair's second component.
-    fn is_id_equiv(&self, t: &Term) -> bool {
+    fn is_id_equiv(&self, t: &Term) -> bol {
         match t {
             Term::Def(f, _) if f.is(ID_EQUIV) => true,
             // (the projection applied to the pair and to nothing more: the pair is its last
@@ -966,7 +966,7 @@ impl Emitter<'_> {
         t1: Option<&Ex>,
         e1: Option<&Option<Rc<Term>>>,
         base: Option<&Ex>,
-    ) -> bool {
+    ) -> bol {
         let type_ok = match (t1, base) {
             (None, _) => true,
             (Some(t), Some(b)) => crate::antt::show(t) == crate::antt::show(b),
@@ -1112,7 +1112,7 @@ pub fn vis(t: Rc<Term>) -> crate::syntax::Arg<Rc<Term>> {
 
 /// Replace every 'op (Var i) (Var j)' (either order; j = Var depth, i = Var i_idx+depth; with
 /// 'neg_j', '~ (Var j)' in place of 'Var j') by 'Var j', failing if j occurs anywhere else.
-fn rewrite_connection(t: &Term, op: &str, i_idx: usize, depth: usize, neg_j: bool) -> Option<Term> {
+fn rewrite_connection(t: &Term, op: &str, i_idx: usize, depth: usize, neg_j: bol) -> Option<Term> {
     use crate::syntax::Arg;
     let j = depth;
     let i = i_idx + depth;
@@ -1204,7 +1204,7 @@ fn at_point(line: &Ex, d: Dim) -> Ex {
 
 /// A λ binder that is one name (not a tuple pattern '(q , α)' the printer packs into the
 /// binder text — 'mentions' cannot see through those, so such a λ is never read as a line).
-fn is_plain_binder(k: &str) -> bool {
+fn is_plain_binder(k: &str) -> bol {
     !k.is_empty() && !k.contains(|c: char| c.is_whitespace() || "(),".contains(c))
 }
 
@@ -1311,7 +1311,7 @@ mod tests {
 
     /// An applied λ — '(λ k. …) d' — can only stand first in a tube body, as the cap, or
     /// parenthesized as an argument; as a filler's ARGUMENT the λ is fine.
-    fn no_lambda_head(s: &str) -> bool {
+    fn no_lambda_head(s: &str) -> bol {
         !s.contains(". (λ") && !s.contains("((λ") && !s.starts_with("(λ")
     }
 

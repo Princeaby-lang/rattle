@@ -22,7 +22,7 @@ from Rattle.x64_refinement.specs.Internal.Codegen use
     has_sign, immediate, is_immediate, is_narrow, operand_repr, operand_source, scalar_width,
     word_source
 from Rattle.x64_refinement.specs.Internal.Frame use
-    IsHoused, Plan, Repr, Scalar, a_bool, a_float, above, an_int, below, depth_after, fixed_repr,
+    IsHoused, Plan, Repr, Scalar, a_bol, a_float, above, an_int, below, depth_after, fixed_repr,
     home, home_size, local_repr, locals_depth, no_repr, open_repr, repr_of, scalar_repr, unit_repr
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, CanRead, CanWrite, DescribedIn, Heap, HoldsIn, MayAccess, MayStop,
@@ -45,32 +45,32 @@ use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, scalar_value, update
 from RattleFunction.Agreement use IsWellFormed, is_private
 from RattleFunction.Processor use overflow
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use difference, modulo, negsuc, pos, pos as IntN-pos, positive_part
-from RattleIntegers.Proofs.Integer use negative_part-difference, positive_part-difference
-from RattleIntegers.Proofs.Modulo use modulo_of_congruent
+from RattleIntegers.Profs.Integer use negative_part-difference, positive_part-difference
+from RattleIntegers.Profs.Modulo use modulo_of_congruent
 from RattleLanguage.Bytes use Bytes, Range, end_of, in_range, overlap, range
 from RattleLanguage.Floats use forget_nan, is_pattern
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use pointer_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from RattleLanguage.Proofs.Value use fits-from_bits, fits_iff
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Value use fits-from_bits, fits_iff
 from RattleLanguage.Syntax use
     IntTy, Local, Operand, Ty, constant, copy, i128, local_types, raw_pointer, u128, u64
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar
 from RattleLanguage.Value use
-    Pointer, Value, any_bytes, bool, fits, float, from_bits, int, max_value, no_provenance, ptr,
+    Pointer, Value, any_bytes, bol, fits, float, from_bits, int, max_value, no_provenance, ptr,
     uninit, unit, width
 from RattleLists.Cases use of_cond
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.Lists use value_in
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTables.Profs.Lists use value_in
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, leb, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -172,24 +172,24 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) (local :
   place_is_inside =
       omega only (place_cases, home_is_inside, scope.places.is_ordered, scope.places.has_locals)
 
-  room_as : (repr : Repr) (value : Value)
+  rom_as : (repr : Repr) (value : Value)
       → local_repr this.plan local ≡ repr
       → HasRepr this repr value
       → ¬ (repr ≡ no_repr)
       → padded (value_size (the_declarations this) value) ≤ (place_as repr).size
   unfolding buffer_size
-  room_as unit_repr value _ is_unit _ = omega only (ap (value_size (the_declarations this)) is_unit)
-  room_as (scalar_repr kind) value _ has_kind _ =
+  rom_as unit_repr value _ is_unit _ = omega only (ap (value_size (the_declarations this)) is_unit)
+  rom_as (scalar_repr kind) value _ has_kind _ =
       omega only
         (scalar_size (the_declarations this) this.host.is_linked.is_for_x86 (λ _. Unit) [] value
             kind has_kind,
           byte_count-range (scalar_width kind))
-  room_as (fixed_repr _ _) _ _ is_fixed _ = omega only is_fixed.1
-  room_as (open_repr term) value has_repr (ty, is_term, same_size, _, _) _ =
+  rom_as (fixed_repr _ _) _ _ is_fixed _ = omega only is_fixed.1
+  rom_as (open_repr term) value has_repr (ty, is_term, same_size, _, _) _ =
       let has_size : buffer_size this local ≡ padded (type_size (the_declarations this) ty + 1) =
         rw (has_repr, is_term) in
       omega only (has_size, same_size)
-  room_as no_repr _ _ _ differs = absurd (differs refl)
+  rom_as no_repr _ _ _ differs = absurd (differs refl)
 
 mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals : Locals}
     {shared : Shared} {bytes : ℕ → ℕ} (frame : IsFrame scope locals shared bytes) where
@@ -201,22 +201,22 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
   repr_of_operand (constant ty bits) value is_value =
       repr_of_type this ty value (constant_cases (the_context this) ty bits value is_value).0
 
-  -- A local's place is the function's own, has room for its value, and is apart from any other's.
+  -- A local's place is the function's own, has rom for its value, and is apart from any other's.
   pub place_is_own : (local : Local) (address : ℕ)
       → in_range (local_place scope local) address ≡ true
       → IsOwn scope address
   place_is_own local address inside = (local_is_own scope local address inside).0
 
-  pub place_has_room : (local : Local) (value : Value)
+  pub place_has_rom : (local : Local) (value : Value)
       → CanHold this local value
       → IsHoused this.plan local
       → (padded (value_size (the_declarations this) value) ≤ (local_place scope local).size)
         × (scope.places.bottom ≤ (local_place scope local).start)
         × (end_of (local_place scope local) + 16 ≤ frame_base this)
-  place_has_room local value can_hold is_housed =
+  place_has_rom local value can_hold is_housed =
       let repr = local_repr this.plan local in
       omega only
-        (room_as scope local repr value refl (held_repr scope local value can_hold) is_housed,
+        (rom_as scope local repr value refl (held_repr scope local value can_hold) is_housed,
           ap (λ (it : Range). it.size) (local_place-as scope local repr refl),
           place_is_inside scope local)
 
@@ -259,9 +259,9 @@ extended_int ty bits is_sized is_small =
     of_cond (λ n. extended (an_int ty) bits ≡ modulo n (2 ^ 64)) (fits ty (pos bits)) (pos bits)
       (difference bits (2 ^ width ty))
       (λ does_fit. if_positive ty is_sized is_small ((fits_iff ty (pos bits)).0 does_fit).1)
-      λ too_large.
+      λ to_large.
         let is_high : positive_part (max_value ty) < bits =
-          grind_qf only (too_large, fits_iff ty (pos bits)) in
+          grind_qf only (to_large, fits_iff ty (pos bits)) in
         if_negative ty is_sized is_small is_high
         ∙ sym (
             modulo_of_congruent (2 ^ 64) omega (difference bits (2 ^ width ty))
@@ -300,7 +300,7 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (bits : ℕ
       → scalar_of value ≡ some kind
       → Represents (PublicIn this shared) (extended kind bits) value
 
-  constant_if : (b : Bool) (own value : Value) (kind : Scalar)
+  constant_if : (b : Bol) (own value : Value) (kind : Scalar)
       → only_if b own ≡ some value
       → scalar_of own ≡ some kind
       → (b ≡ true → Represents (PublicIn this shared) (extended kind bits) own)
@@ -334,8 +334,8 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (bits : ℕ
   scalar_constant Ty.unit value is_value _ =
       subst IsConstant (only_if_found (eqb bits 0) unit is_value).1
         λ _ has_kind. absurd (cc only has_kind)
-  scalar_constant Ty.bool value is_value _ =
-      constant_if (ltb bits 2) (bool (eqb bits 1)) value a_bool is_value refl
+  scalar_constant Ty.bol value is_value _ =
+      constant_if (ltb bits 2) (bol (eqb bits 1)) value a_bol is_value refl
         λ is_small. grind_qf only is_small
   scalar_constant (Ty.int ty) value is_value _ =
       let (holds, same) =
@@ -502,7 +502,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → At aim tree h from s
   run_prepare_word word scratch code is_word rest = by_size (is_immediate word) code rest
     where
-      by_size : (is_small : Bool)
+      by_size : (is_small : Bol)
           → When (not is_small) (Is (MovAbs scratch word)) at from to
           → ((junk : ℕ)
               → let source = cond is_small (immediate word) (Reg scratch) in
@@ -522,7 +522,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → At aim tree h from s
   run_extend kind = by_cases (has_sign kind) (is_narrow (scalar_width kind))
     where
-      by_cases : (signed narrow : Bool)
+      by_cases : (signed narrow : Bol)
           → cond signed
               (When (signed && narrow) (Is (SignExtend Rax (scalar_width kind))))
               (When narrow (Is (ZeroExtend Rax (scalar_width kind))))
@@ -566,13 +566,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     omega only
                       ((ltb-eq-true_iff left right).0 is_less, registers, limit_is_low))).stops
                   _ _ (this.host.is_linked.entry overflow)).from)
-              λ has_room.
+              λ has_rom.
                 let moves : At aim tree h code.rest.middle
                     (set_flags (compared (s.register r) (s.register R15)) s) =
                   go code.rest.rest tt tt refl (
                     rest _ (
                       omega only
-                        ((ltb-eq-false_iff left right).0 has_room, registers, limit_is_low))) in
+                        ((ltb-eq-false_iff left right).0 has_rom, registers, limit_is_low))) in
                 moves.from;
       })
 
@@ -599,11 +599,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                           is_less,
                         registers, limit_is_low))).stops
                   _ _ (this.host.is_linked.entry overflow)).from)
-              λ has_room.
+              λ has_rom.
                 (rest _ (
                   omega only
                     ((ltb-eq-false_iff (flip_sign (s.register Rsp)) (flip_sign (s.register R15))).0
-                        has_room,
+                        has_rom,
                       registers, limit_is_low))).from;
       })
 
@@ -682,7 +682,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (holds_moves _ in_word λ i is_inside.
                   word_bytes-stored 8 address (s.register Rax) i s.bytes (
                     omega only (is_inside,
-                      (place_has_room ready.frame target value can_hold
+                      (place_has_rom ready.frame target value can_hold
                         (scalar_is_housed code.fact)).0,
                       ap (λ (it : Range). it.size) has_place)));
           is_extended = λ _ _.

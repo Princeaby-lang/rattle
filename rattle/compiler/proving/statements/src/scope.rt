@@ -45,7 +45,7 @@ pub(crate) use by_lifetimes::then;
 use drafts::Naming;
 pub(crate) use evaluating::{At, Frame, Next, Task};
 use evaluating::{UseOfBound, start_bound};
-pub(crate) use families::split_root;
+pub(crate) use families::split_rot;
 pub use families::{Applied, TypeFamily};
 pub(crate) use inner::inner_type_positions;
 pub use inner::type_parameters;
@@ -80,7 +80,7 @@ pub enum Region {
     Local(usize),
     /// One that an associated type takes.
     Argument(u32),
-    /// In a proof, one of those that a variable lists.
+    /// In a prof, one of those that a variable lists.
     Listed(usize, u32),
 }
 
@@ -162,7 +162,7 @@ pub struct Scope<'a> {
     /// Each assumed witness's, as its trait numbers them. They are added after it is made, and may mention it.
     parts: BTreeMap<usize, Vec<Value<'a>>>,
     /// In a struct or an enum, a bound has no parts or members.
-    pub(crate) has_only_witnesses: bool,
+    pub(crate) has_only_witnesses: bol,
     pub(crate) slots: Slots<'a>,
     own: Arguments<'a>,
     bounds: Vec<Value<'a>>,
@@ -192,7 +192,7 @@ impl<'a> Scope<'a> {
         Scope::with_bounds(item, is_data(item))
     }
 
-    pub fn with_bounds(item: ItemRef<'a>, has_only_witnesses: bool) -> Result<Self, Error> {
+    pub fn with_bounds(item: ItemRef<'a>, has_only_witnesses: bol) -> Result<Self, Error> {
         let mut scope = Scope::with_parameters(item, has_only_witnesses, Naming::new())?;
         let mut left = scope.naming.most_readings();
         while let Some(naming) = scope.naming.end_header() {
@@ -228,7 +228,7 @@ impl<'a> Scope<'a> {
 
     fn with_parameters(
         item: ItemRef<'a>,
-        has_only_witnesses: bool,
+        has_only_witnesses: bol,
         naming: Naming,
     ) -> Result<Self, Error> {
         let mut scope = Scope {
@@ -282,7 +282,7 @@ impl<'a> Scope<'a> {
                     scope.add_slot(&format!("{name}-Drop"), Sort::DynDrop, &[index])?;
                     scope.add_variable(&format!("{name}-dyn"), Sort::AnyDyn, &[index])?
                 }
-                // A capture's type parameter has its field's name, which one of its function's may have too.
+                // A capture's type parameter has its field's name, which one of its function's may have to.
                 ParameterRef::Type(name) if is_of_closure(item.path()) => {
                     let suffix = if is_data(item) { "-type" } else { "" };
                     let name = scope.unused_name(format!("{name}{suffix}"));
@@ -390,7 +390,7 @@ impl<'a> Scope<'a> {
         let it = *it;
 
         if let Some(family) = self.type_family(&witness, index) {
-            return self.start_root(family, Vec::new());
+            return self.start_rot(family, Vec::new());
         }
         if let Some(family) = self.family_in(&witness, index)? {
             let regions = by_lifetimes::arguments(family.lifetime_count());
@@ -438,7 +438,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    pub(crate) fn is_left_out(&self, witness: &Value<'a>) -> bool {
+    pub(crate) fn is_left_out(&self, witness: &Value<'a>) -> bol {
         !self.left_out.is_empty() && witness.general().is_among(&self.left_out)
     }
 
@@ -561,7 +561,7 @@ impl<'a> Scope<'a> {
     }
 
     /// A bound that shares its members has a slot only for its witness.
-    fn is_taken(&self, name: &String) -> bool {
+    fn is_taken(&self, name: &String) -> bol {
         let witness = format!("{name}-witness");
         self.reserved.contains(name)
             || self.naming.sets_aside(name)
@@ -757,7 +757,7 @@ pub(crate) fn lifetime_name(item: ItemRef<'_>, index: usize) -> String {
     }
 }
 
-pub(crate) fn is_data(item: ItemRef<'_>) -> bool {
+pub(crate) fn is_data(item: ItemRef<'_>) -> bol {
     matches!(item.kind(), KindRef::Type(_)) && !is_opaque(item.items().get(), item.id())
 }
 

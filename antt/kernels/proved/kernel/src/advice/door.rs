@@ -87,7 +87,7 @@ pub struct State {
     /// the definition on the shelf at which the task stopped
     pub wanted: Option<u64>,
     /// the machine only loads, so its reads are not noted
-    pub loads: bool,
+    pub loads: bol,
 }
 
 impl State {
@@ -106,33 +106,33 @@ impl State {
 #[inline(always)]
 pub fn read(a: &mut Advice, kind: u8, id: u64) {
     match kind {
-        _ if a.door.loads => {}
-        DEF => a.door.note(0, id, INTERFACE),
-        DATA => a.door.note(1, id, INTERFACE),
-        RECORD => a.door.note(2, id, INTERFACE),
+        _ if a.dor.loads => {}
+        DEF => a.dor.note(0, id, INTERFACE),
+        DATA => a.dor.note(1, id, INTERFACE),
+        RECORD => a.dor.note(2, id, INTERFACE),
         APP => [BODY, NATIVE]
             .into_iter()
-            .for_each(|kind| a.door.note(0, id, kind)),
-        NAT => a.door.sorts[id as usize]
+            .for_each(|kind| a.dor.note(0, id, kind)),
+        NAT => a.dor.sorts[id as usize]
             .into_iter()
-            .for_each(|d| a.door.note(1, d, NATIVE)),
+            .for_each(|d| a.dor.note(1, d, NATIVE)),
         _ => {}
     }
 }
 
 /// Of the definition of this id: the greater unfolds first.
-pub fn rank(a: &mut Advice, id: u64) -> (bool, u128, u64) {
-    a.door.note(0, id, RANK);
-    let rank = a.door.ranks.get(id).map_or(0, |it| {
+pub fn rank(a: &mut Advice, id: u64) -> (bol, u128, u64) {
+    a.dor.note(0, id, RANK);
+    let rank = a.dor.ranks.get(id).map_or(0, |it| {
         it.iter()
             .fold(0, |n, half| n << 64 | u128::from(half.load(Relaxed)))
     });
-    (a.door.first.binary_search(&id).is_ok(), rank, id)
+    (a.dor.first.binary_search(&id).is_ok(), rank, id)
 }
 
 /// The entry of a definition whose body is still to come has STAR for its seal.
 #[inline(always)]
-pub fn is_late(entry: T) -> bool {
+pub fn is_late(entry: T) -> bol {
     tag(kid(entry, 2)) == STAR
 }
 
@@ -144,34 +144,34 @@ pub fn shelf_place(row: T) -> Option<usize> {
 
 /// The entry has a seal that does not hold.
 #[inline(always)]
-pub fn is_shut(a: &mut Advice, cx: T, entry: T) -> bool {
+pub fn is_shut(a: &mut Advice, cx: T, entry: T) -> bol {
     !is_none(kid(entry, 2)) && !is_late(entry) && !super::cof::opens(a, cx, kid(entry, 2))
 }
 
 /// Whether `globals::body_text` may give a body, with no read of it: false of a shut seal, and of an axiom once it was found one.
 #[inline(always)]
-pub fn may_unfold(a: &mut Advice, g: &G, cx: T, c: T) -> bool {
+pub fn may_unfold(a: &mut Advice, g: &G, cx: T, c: T) -> bol {
     let entry = crate::globals::find(g, DEF, aux(c));
-    a.door.note(0, aux(c), INTERFACE);
+    a.dor.note(0, aux(c), INTERFACE);
     let wanting =
-        is_none(kid(entry, 1)) && !is_late(entry) && *a.door.seen.at(aux(c) << 2) >> BODY & 1 == 1;
+        is_none(kid(entry, 1)) && !is_late(entry) && *a.dor.seen.at(aux(c) << 2) >> BODY & 1 == 1;
     !wanting && !is_shut(a, cx, entry)
 }
 
 #[inline(always)]
-pub fn opens(a: &mut Advice, cx: T, c: T, entry: T) -> bool {
+pub fn opens(a: &mut Advice, cx: T, c: T, entry: T) -> bol {
     if is_shut(a, cx, entry) {
         return false;
     }
     if shelf_place(entry).is_some() {
-        a.door.wanted = Some(aux(c));
+        a.dor.wanted = Some(aux(c));
         stop(Stop::Limit(4))
     }
     if is_late(entry) && a.code.bets > 0 {
         a.until = 0;
         return false;
     }
-    a.door.note(0, aux(c), BODY);
+    a.dor.note(0, aux(c), BODY);
     if is_late(entry) {
         stop(Stop::Limit(4))
     }

@@ -5,7 +5,7 @@
 //! sides of 0 are moved together, and keys with gaps are told from the gaps by a mask.
 
 ghost {
-  from Rattle.expand_theory.specs.Choosing use Chooses, Marks, Near, Rising, cases_of, key_at
+  from Rattle.expand_theory.specs.Chosing use Choses, Marks, Near, Rising, cases_of, key_at
 };
 ghost { from Rattle.expand_theory.specs.Guarding use Moved, has_key };
 ghost { from Rattle.expand_theory.specs.Running use Begun, Leaves };
@@ -36,7 +36,7 @@ pub enum Guard {
 }
 
 /// Ends the open block `block` with the switch, behind the guard where that fits the keys.
-pub fn choose(
+pub fn chose(
     f: &Func,
     out: &mut Func,
     block: Label,
@@ -80,7 +80,7 @@ fn guard_sorted(
         × Rising out.old cases
     }
     ensures {
-        Sized out.new × Chooses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
+        Sized out.new × Choses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
     }
 {
     if cases.len == 0 {
@@ -102,7 +102,7 @@ fn guard_sorted(
 fn plain(out: &mut Func, block: Label, on: Reg, cases: Run, otherwise: Otherwise)
     requires { Sized out.old × (block.id < BLOCKS) × Begun out.old block.id × Rising out.old cases }
     ensures {
-        Sized out.new × Chooses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
+        Sized out.new × Choses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
     }
 {
     let same = Term::Switch {
@@ -139,7 +139,7 @@ fn wrap(out: &mut Func, block: Label, on: Reg, cases: Run, otherwise: Otherwise,
         × (key_at out.old (cases.first + cases.len - 1) < 2 ^ bits (width w))
     }
     ensures {
-        Sized out.new × Chooses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
+        Sized out.new × Choses out.old out.new block.id on.id otherwise cases 0 (2 ^ 64 - 1)
     }
 {
     let rows = moved(out, cases, w, by);
@@ -159,7 +159,7 @@ fn wrap(out: &mut Func, block: Label, on: Reg, cases: Run, otherwise: Otherwise,
     build::end(out, inside, jump);
 }
 
-fn is_key(f: &Func, cases: Run, key: u64) -> bool
+fn is_key(f: &Func, cases: Run, key: u64) -> bol
     requires { Sized f.now × (cases.first + cases.len ≤ f.now.ncases) }
     ensures { result ≡ has_key (cases_of f.now cases) key }
 {
@@ -198,7 +198,7 @@ fn sift(out: &mut Func, block: Label, on: Reg, cases: Run, to: Label)
     }
     ensures {
         Sized out.new
-        × Chooses out.old out.new block.id on.id (Otherwise.Goto to) cases 0 (2 ^ 64 - 1)
+        × Choses out.old out.new block.id on.id (Otherwise.Goto to) cases 0 (2 ^ 64 - 1)
     }
 {
     let least = key(out, cases.first);

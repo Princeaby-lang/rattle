@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Rattle.layout.specs.Handles use Meaning, value_of
-from Rattle.layout.specs.Internal.Lookups use
+from Rattle.layout.specs.Internal.Lokups use
     elements_within, entry_for, handle_for, kind_in, layout_with, scalar_at, scalar_extent,
     shape_in, value_at
 from Rattle.layout.specs.Internal.Memos use HasAll, IsValid, Records, behind
@@ -13,7 +13,7 @@ from Rattle.layout.specs.Internal.Nodes use Explains
 from Rattle.layout.specs.Shape use as_extent, at_field, types_in
 from Rattle.layout.specs.Soundness use Answers
 from Rattle.layout.specs.Types.Item use Item
-from Rattle.layout.specs.Types.ItemRoot use Root
+from Rattle.layout.specs.Types.ItemRot use Rot
 from Rattle.layout.specs.Types.Layouts use Layouts
 from Rattle.layout.specs.Types.LayoutsShapeId use ShapeId
 from Rattle.layout.specs.Types.Memo use Memo
@@ -31,13 +31,13 @@ from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLanguage.Layout.Rules use Extent
 from RattleLanguage.Options use is_some
 use RattleLanguage.Types
-from RattleLanguage.Types use Declarations, instantiate, lookup
+from RattleLanguage.Types use Declarations, instantiate, lokup
 from RattleLemmas.Options use IfSome, and_then, or_else
 from RattleLemmas.Results use result_ok
 from RattleOwnership.References use RefValue as Bor
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, [], map
 from std.Option use Option, map as option_map, none, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -83,32 +83,32 @@ mod _ (layouts : Layouts) where
   unfoldable pub shape_at : Home → Option Shape
   shape_at home = and_then (λ (entry : Entry). shape_in entry.contents) (entry_at home)
 
-  unfoldable pub root_at : (id place : ℕ) → Option Home
-  root_at id place = elim (get_elem? layouts.table.kept.shared place) [
+  unfoldable pub rot_at : (id place : ℕ) → Option Home
+  rot_at id place = elim (get_elem? layouts.table.kept.shared place) [
     | Some item ↦
         cond (eqb item.now.id id)
-          (option_map {B = Home} (λ (root : Root). record { owner = Some place; ty = root.ty })
-            item.now.root)
+          (option_map {B = Home} (λ (rot : Rot). record { owner = Some place; ty = rot.ty })
+            item.now.rot)
           None
     | None ↦ None
   ]
 
-  abbrev pub root_in : (id : ℕ) → Contents → Option Home
-  root_in id (Contents-variants.Shared _ place) = root_at id place
-  root_in _ _ = None
+  abbrev pub rot_in : (id : ℕ) → Contents → Option Home
+  rot_in id (Contents-variants.Shared _ place) = rot_at id place
+  rot_in _ _ = None
 
-  unfoldable pub root_of_term : (id index : ℕ) → Option Home
-  root_of_term id index =
-      and_then (λ (entry : Entry). root_in id entry.contents)
+  unfoldable pub rot_of_term : (id index : ℕ) → Option Home
+  rot_of_term id index =
+      and_then (λ (entry : Entry). rot_in id entry.contents)
         (and_then (entry_for layouts.table.kept.memo)
           (result_ok (value_at layouts.environment index)))
 
-  abbrev pub root_for : (owner : Option ℕ) (id place : ℕ) → Option Home
-  root_for None id place = root_at id place
-  root_for (Some _) id _ = first_found (root_of_term id) (length layouts.environment)
+  abbrev pub rot_for : (owner : Option ℕ) (id place : ℕ) → Option Home
+  rot_for None id place = rot_at id place
+  rot_for (Some _) id _ = first_found (rot_of_term id) (length layouts.environment)
 
   abbrev pub home_in : Home → Contents → Option Home
-  home_in seen (Contents-variants.Shared item place) = root_for seen.owner item place
+  home_in seen (Contents-variants.Shared item place) = rot_for seen.owner item place
   home_in seen _ = Some seen
 
   -- Where the type's shape is kept, from where the type was seen.
@@ -198,5 +198,5 @@ pub record HasHandles (layouts : Layouts) (program : Declarations) (terms : List
       → instantiate program (record { parameter_count = 0; terms = map term_of terms }) []
         ≡ some environment
       → value_at layouts.environment index ≡ Ok handle
-      → lookup environment index ≡ some ty
+      → lokup environment index ≡ some ty
       → Denotes layouts program handle ty

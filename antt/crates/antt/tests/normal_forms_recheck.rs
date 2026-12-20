@@ -10,7 +10,7 @@
 //! is the corpus-wide form of "typing is preserved by reduction": a definition's normal form has
 //! the definition's type. (The fixture gate separately pins some normal forms byte for byte via
 //! `-- nf:` sidecars; this test does not read those.) A definition may opt out with a line
-//! `-- nf-recheck: skip NAME — reason` in its fixture when its normal form is too large or too deep
+//! `-- nf-recheck: skip NAME — reason` in its fixture when its normal form is to large or to deep
 //! to re-admit (`grep -r 'nf-recheck: skip' fixtures/accept` lists them).
 
 #[path = "common/core_text.rs"]
@@ -32,9 +32,9 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 fn printed_normal_forms_recheck_at_their_declared_types() {
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/accept");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/accept");
         let mut files = Vec::new();
-        walk(&root, &mut files);
+        walk(&rot, &mut files);
         files.sort();
         let (mut defs, mut rechecked) = (0usize, 0usize);
         let mut failures = String::new();
@@ -45,7 +45,7 @@ fn printed_normal_forms_recheck_at_their_declared_types() {
                 .filter_map(|l| l.strip_prefix("-- nf-recheck: skip "))
                 .filter_map(|l| l.split_whitespace().next())
                 .collect();
-            // (on this thread's budget: a normal form too deep to read back is then a failure that
+            // (on this thread's budget: a normal form to deep to read back is then a failure that
             // names its file, below, and not a stack overflow, which names nothing)
             let mut session = core_text::session(stack);
             if let Err(e) = session.load(&src) {

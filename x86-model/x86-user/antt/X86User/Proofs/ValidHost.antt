@@ -30,7 +30,7 @@ computed : (e : Evidence) (id : Nat)
     → (CpuModel-profile (plainCpu e id) e ≡ CpuModel-profile (plainCpu e 0) e)
       × (CpuModel-fits (plainCpu e id) e ≡ true)
       × (CpuModel-covered (plainCpu e id) ≡ true)
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
 computed (measured Chip.skylake) id = (refl, refl, refl)
 computed _ id = (refl, refl, refl)
 
@@ -46,7 +46,7 @@ unlisted e id leaf subleaf h =
 beyond : (e : Evidence) (id leaf : Nat)
     → CpuModel-lastLeaf (plainCpu e id) leaf < leaf
     → (0xD < leaf) × (leaf < 0x80000000) ⊎ (0x80000008 < leaf)
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
 beyond e id leaf h = grind_qf
 
 empty : (reg : CpuidReg) → CpuidResult-get (answer 0 0 0 0) reg ≡ 0 # 32
@@ -55,7 +55,7 @@ empty CpuidReg.eax = refl
 empty _ = refl
 
 config : (c : Nat) (e : Evidence) → c < 2 ^ 32 → UserConfig.Valid (plainHost c e).config e
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
     requiredFeatures featureLeaves UserConfig.unrestricted
 config c e few = record {
   config = record {
@@ -91,7 +91,7 @@ config c e few = record {
 }
 
 family : (e : Evidence) (id : Nat) → (AmdMsr.family (plainCpu e id) == 0x15) ≡ false
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu
 family (measured Chip.skylake) id = refl
 family _ id = refl
 
@@ -101,8 +101,8 @@ valid c e few = record {
   config = config c e few;
   settings =
       unfold X86User.Linux.Settings.valid X86User.Linux.Settings.usual
-        X86User.Linux.Settings.stackRoom X86User.Abi.Limits.gibPages X86User.Abi.Limits.taskSize
-        X86.Proofs.Unfold.all in
+        X86User.Linux.Settings.stackRom X86User.Abi.Limits.gibPages X86User.Abi.Limits.taskSize
+        X86.Profs.Unfold.all in
       refl;
   notFamily15h = λ j _ same. let other = family e j.val in grind_qf;
   vdso = refl;
@@ -111,19 +111,19 @@ valid c e few = record {
 
 vectors : (c : Nat) (e : Evidence)
     → UserConfig.Supports (plainHost c e).config [ avx, avx2, fma, f16c, bmi1, bmi2 ]
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
 vectors c (measured Chip.skylake) _ = refl
 vectors c _ _ = refl
 
 pub validHostExists : Theorems.ValidHostExists
-unfolding X86.Proofs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
+unfolding X86.Profs.Unfold.all plainVendor plainModel plainLeaves plainCpu plainHost
 validHostExists c e few =
     let v = valid c e few in
     (v.settings,
-      λ s good. (record (plainHost c e) { settings = s }, refl, refl,
+      λ s god. (record (plainHost c e) { settings = s }, refl, refl,
         record {
           config = v.config;
-          settings = good;
+          settings = god;
           notFamily15h = v.notFamily15h;
           vdso = v.vdso;
           clocks = v.clocks;

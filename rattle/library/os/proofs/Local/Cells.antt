@@ -52,12 +52,12 @@ from RattleSep.Statements.Scalars use typed_raw
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use HasGlobals, flocals
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assuming, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use flocals_last, fstanding
 from RattleTriples.Memory {𝓁} use obligations
@@ -66,9 +66,9 @@ from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use
     borrow_close, borrow_open, end_lending, lend_one, lend_part, opened, start_lending
 from RattleTypes.Rules.Inclusion {𝓁} use extend
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, unpack
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           [ [ node_type {𝓁}, int_type u32, concrete_of (stored T), raw_pointer_type ] ]
     pub defines : Defines types.thread_local-ThreadLocal-head.id local_meaning
 
-  unless_used : (P : Formula) (b : Bool) → mean P ⊢ mean (cond b P ftrue)
+  unless_used : (P : Formula) (b : Bol) → mean P ⊢ mean (cond b P ftrue)
   unless_used _ true = itself
   unless_used _ false = forget
 
@@ -182,16 +182,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "slot" ] [ "node", "state", "value", "address", "padding" ]
             (points_fields whole q variant (a, (state, (value, (lent, tt)))))
         have [ "value", "owned" ] [ "value" ]
-            (choosing _ x (choosing _ value itself) ⨾ same (mean (fvalue T q)))
+            (chosing _ x (chosing _ value itself) ⨾ same (mean (fvalue T q)))
         update [ "lending", "value" ] [ "lending", "value" ] (lend_part _ _ _ _ _ _ _ (fvalue T q))
         have [ "value" ] [ "kept" ] (on_left _ ⨾ same (mean (fkept T (number_of m) S.home β q state)))
         have [ "address", "if lent" ] [ "address" ]
-            (choosing _ lent itself ⨾ same (mean (faddress T S.home q)))
-        have [ "node" ] [ "node" ] (choosing _ a itself ⨾ same (mean node))
+            (chosing _ lent itself ⨾ same (mean (faddress T S.home q)))
+        have [ "node" ] [ "node" ] (chosing _ a itself ⨾ same (mean node))
         update [ "lending", "node" ] [ "lending", "node" ] (lend_part _ _ _ _ _ _ _ node)
         have [ "node" ] [ "node" ] (unless_used (fborrow β node) (is_unused state))
         have [ "why", "state", "kept", "address", "node" ] [ "slot" ]
-            (choosing _ state itself ⨾ same (mean (fslot T (number_of m) S.home β q)))
+            (chosing _ state itself ⨾ same (mean (fslot T (number_of m) S.home β q)))
         update [ "lending", "slot" ] [ "lending", "slot" ]
             (lend_part _ _ _ _ _ _ _ (fslot T (number_of m) S.home β q))
         update [ "lending", "padding", "back" ] [ "_", "alive" ] (
@@ -214,9 +214,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (mono (picking _ (slot b now held address)) itself ⨾ applied _)
                 let last = wrapped c (slot_type T) (slot b now held address)
                 exact [ "place", "owned", "why", "if lent" ] (
-                    choosing _ last (
+                    chosing _ last (
                       mono itself (
-                        choosing _ y itself
+                        chosing _ y itself
                         ⨾ pack m last it.defines c (local_arguments T))))))
         update [ "slot" ] [ "cell" ]
             (thread_cell_new G S.home 0 (fborrow β (fslot T (number_of m) S.home β q)))
@@ -225,13 +225,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       twice = some_twice λ _. thread_cell_twice S.home 0 (
           fborrow β
             (fslot T (number_of m) S.home β (field_pointer (concrete_of (local_name T)) 0 0 p)));
-      shortens = choosing _ β itself;
+      shortens = chosing _ β itself;
     }
 
-    pub look_local : (m : Model) (κ : Lifetime) (τ : Token) (p : Pointer)
+    pub lok_local : (m : Model) (κ : Lifetime) (τ : Token) (p : Pointer)
         → τ.lifetime ⊑ κ
         → shared (local_name T) κ m p ∗ alive τ ⇛ lent_longer its_definition κ m p ∗ alive τ
-    look_local m κ τ p lasts = look _ _ _ _ _ it.defines (local_arguments T) lasts λ b β.
+    lok_local m κ τ p lasts = lok _ _ _ _ _ it.defines (local_arguments T) lasts λ b β.
         at_its_own
           (λ a.
             Shares (item (concrete_of (local_name T)) types.thread_local-ThreadLocal-head.id a)
@@ -253,14 +253,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   nodes_defining : (home : Home) (count : ℕ) (p : Pointer)
       → mean (fnodes home count p) ⊢ defining (fnodes home count p)
   nodes_defining _ zero _ = itself
-  nodes_defining home (suc count) _ = for_each λ z. choosing _ z (
+  nodes_defining home (suc count) _ = for_each λ z. chosing _ z (
       mono itself (mono itself (mono itself (nodes_defining home count z.next))))
 
   mod _ (it : HasListType) where
     pub list_in : (m : Model) (p : Pointer)
         → mean (flist S.home p) ⊢ own list_name m (wrapped list_type raw_pointer_type (ptr p))
     list_in m p =
-        (for_each λ count. choosing _ count (nodes_defining S.home count p))
+        (for_each λ count. chosing _ count (nodes_defining S.home count p))
         ⨾ pack m (wrapped list_type raw_pointer_type (ptr p)) it.defines list_type
             (arguments_of list_name)
 
@@ -294,7 +294,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   mean ((list_meaning b).owned nil (around (ptr node))) ⊢ mean (flist S.home node))
                 itself))
         have [ "place" ] [ "head", "back" ] (the_content it.wraps r p (ptr node))
-        have [ "head", "list" ] [ "head" ] (choosing _ node itself ⨾ same (mean (fhead S.home q)))
+        have [ "head", "list" ] [ "head" ] (chosing _ node itself ⨾ same (mean (fhead S.home q)))
         update [ "opened", "head", "back" ] [ "head", "_", "alive" ] (
             lend_one G _ σ (flent_place list_name r nil p) (fhead S.home q) (⊑_refl {α = β}) (
               by do
@@ -303,21 +303,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "head" ] [ "head", "list" ] itself
                 have [ "back", "head" ] [ "place" ] (mono (picking _ (ptr last)) itself ⨾ applied _)
                 exact [ "place", "list" ]
-                    (choosing _ (around (ptr last)) (mono itself (list_in nil last)))))
+                    (chosing _ (around (ptr last)) (mono itself (list_in nil last)))))
         update [ "head" ] [ "cell" ] (thread_cell_new G S.home 0 (fborrow β (fhead S.home q)))
         finish [ "cell", "alive" ] (mono (give is_place.1) itself);
       begins_pinned = tt;
       twice =
           some_twice
             λ _. thread_cell_twice S.home 0 (fborrow β (fhead S.home (field_pointer list_type 0 0 p)));
-      shortens = choosing _ β itself;
+      shortens = chosing _ β itself;
     }
 
-    pub look_list : (κ : Lifetime) (τ : Token) (p : Pointer)
+    pub lok_list : (κ : Lifetime) (τ : Token) (p : Pointer)
         → τ.lifetime ⊑ κ
         → shared list_name κ nil p ∗ alive τ
           ⇛ lent_longer (list_definition list_type) κ nil p ∗ alive τ
-    look_list κ τ p lasts = look _ _ _ _ _ it.defines (arguments_of list_name) lasts λ b β.
+    lok_list κ τ p lasts = lok _ _ _ _ _ it.defines (arguments_of list_name) lasts λ b β.
         at_its_name
           (λ a.
             Shares (item list_type types.thread_local-Registered-head.id a) (list_meaning a)
@@ -355,7 +355,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals⦄ (t : Thread) (�
     have [ "alive" ] [ "alive", "back" ] itself
     update [ "borrow", "alive" ] [ "opened", "content" ] (borrow_open emp z.0 P z.1)
     have [ "opened", "back", "taken", "keys", "rest", "share", "debts" ] [ "open" ]
-        (choosing _ z.0 itself ⨾ same while_open)
+        (chosing _ z.0 itself ⨾ same while_open)
     finish [ "open", "content" ] itself
 
   pub close_cell : while_open ∗ mean P ⇛ alive τ ∗ on_thread t

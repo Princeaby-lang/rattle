@@ -13,14 +13,14 @@ public import X86User.Linux.Signal.Pending
 namespace X86.User.Linux
 open Insn
 
-def AltStack.contains (s : AltStack) (sp : U64) : Bool := s.base.ult sp && (sp - s.base).ule s.size
+def AltStack.contains (s : AltStack) (sp : U64) : Bol := s.base.ult sp && (sp - s.base).ule s.size
 
 /-- It is given up while a handler runs. -/
-def AltStack.autoDisarm (s : AltStack) : Bool := s.flags &&& SS_AUTODISARM != 0#32
+def AltStack.autoDisarm (s : AltStack) : Bol := s.flags &&& SS_AUTODISARM != 0#32
 
 def AltStack.mode (s : AltStack) : Bits 32 := s.flags &&& ~~~SS_AUTODISARM
 
-def AltStack.inUse (s : AltStack) (sp : U64) : Bool := !s.autoDisarm && s.contains sp
+def AltStack.inUse (s : AltStack) (sp : U64) : Bol := !s.autoDisarm && s.contains sp
 
 def AltStack.read (bytes : List Byte) : AltStack :=
   ⟨u64At bytes 0, (u64At bytes 8).slice 0 32, u64At bytes 16⟩
@@ -126,7 +126,7 @@ def sigframeImage (t : KernelTask) (a : Sigaction) (g : SigInfo) (u : UserRegs) 
 abbrev redZone : U64 := 128#64
 
 /-- The handler moves to the other stack. -/
-def usesAltStack (t : KernelTask) (a : Sigaction) (sp : U64) : Bool :=
+def usesAltStack (t : KernelTask) (a : Sigaction) (sp : U64) : Bol :=
   has a.flags SA_ONSTACK && t.altStack.size != 0#64 && !t.altStack.inUse (sp - redZone)
 
 def xsaveAddress (t : KernelTask) (a : Sigaction) (sp : U64) (size : Nat) : U64 :=
@@ -148,7 +148,7 @@ def KernelTask.enterHandler (t : KernelTask) (a : Sigaction) (signo : Signo) : K
     savedMask := none, altStack := if t.altStack.autoDisarm then .disabled else t.altStack
     retries := [] }
 
-abbrev State.sigframeRoom (x : State) (i : Nat) (a : Sigaction) (sp : U64) : Buffer :=
+abbrev State.sigframeRom (x : State) (i : Nat) (a : Sigaction) (sp : U64) : Buffer :=
   ⟨xsaveAddress (x.task i) a sp x.xsaveSize - Bits.ofNat 64 sigframeBytes,
     sigframeBytes + x.xsaveSize, .write⟩
 
@@ -162,11 +162,11 @@ def setupSigframe (i : Nat) (a : Sigaction) (g : SigInfo) (trap : Overlay) (old 
   let keys := (← anyBits 32) <<< 2
   let sp := u.gpr.get .rsp
   let xsave := xsaveAddress t a sp x.xsaveSize
-  let frame := x.sigframeRoom i a sp
+  let frame := x.sigframeRom i a sp
   demand (x.isUserAddress a.handler)
   pin frame.start frame.size
-  let context := overlay (← choose (.bytes sigframeBytes)) (sigframeImage t a g u xsave trap)
-  let image := overlay (← choose (.bytes x.xsaveSize)) (xsaveImage x.xsaveSize u)
+  let context := overlay (← chose (.bytes sigframeBytes)) (sigframeImage t a g u xsave trap)
+  let image := overlay (← chose (.bytes x.xsaveSize)) (xsaveImage x.xsaveSize u)
   store frame.start (context ++ image)
   modifyState fun y =>
     { updateTask i (·.enterHandler a g.signo) y with
@@ -175,11 +175,11 @@ def setupSigframe (i : Nat) (a : Sigaction) (g : SigInfo) (trap : Overlay) (old 
 
 /-- False if there is no restorer, or the frame leaves the other stack or meets a page that refuses.
 The other pages may have been written by then, and that page must still refuse it. -/
-def findsRoom (i : Nat) (a : Sigaction) (sp : U64) : M Bool := do
+def findsRom (i : Nat) (a : Sigaction) (sp : U64) : M Bol := do
   let x ← get
   let t := x.task i
-  let frame := (x.sigframeRoom i a sp).start
-  let parts := splitByPage (x.sigframeRoom i a sp)
+  let frame := (x.sigframeRom i a sp).start
+  let parts := splitByPage (x.sigframeRom i a sp)
   let written := parts.filter (!x.bufferMustFault ·)
   let leaves := (usesAltStack t a sp || t.altStack.inUse sp) && !t.altStack.contains frame
   if !has a.flags SA_RESTORER || leaves then pure false

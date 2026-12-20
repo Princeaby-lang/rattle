@@ -4,14 +4,14 @@
 -- One rule for each way in which the compiler uses an instruction.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-use Rattle.exprc.crate.proofs.Machine.Instructions as Sets
-from Rattle.exprc.crate.proofs.Machine.Memory use
+use Rattle.exprc.crate.profs.Machine.Instructions as Sets
+from Rattle.exprc.crate.profs.Machine.Memory use
     HasFile-pushed, HasStack-pushed, address, address-jump, address_after, address_is_low, is_code,
     pointer_above, slot_is_writable
-pub from Rattle.exprc.crate.proofs.Machine.Memory use EndsWith, later
-from Rattle.exprc.crate.proofs.Machine.Output use
-    accepts, asks, is_still, none_left, took_one, wrote_one
-from Rattle.exprc.crate.proofs.Machine.Stack use pops, pushes
+pub from Rattle.exprc.crate.profs.Machine.Memory use EndsWith, later
+from Rattle.exprc.crate.profs.Machine.Output use
+    accepts, asks, is_still, none_left, tok_one, wrote_one
+from Rattle.exprc.crate.profs.Machine.Stack use pops, pushes
 use Rattle.exprc.specs.Assembler as x86
 from Rattle.exprc.specs.Assembler use AluOp, Cond, Encodes, Gpr, Instr
 from Rattle.exprc.specs.Machine use
@@ -19,11 +19,11 @@ from Rattle.exprc.specs.Machine use
 from Rattle.exprc.specs.Process use ExitStatus, Trace, Wrote, exited, writes_succeed
 from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
 from RattleX86Thread.Instructions use Computes, Integers, IsCode, IsSent, Returns, integers, writing
-from RattleX86Thread.Proofs.Reaches use here, then
-from RattleX86Thread.Proofs.Rules use computes, exits, writes
+from RattleX86Thread.Profs.Reaches use here, then
+from RattleX86Thread.Profs.Rules use computes, exits, writes
 from RattleX86Thread.Setup use linux
 from RattleX86Thread.Thread use IsReady, Reaches
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 from X86.Arith.Scalar use AluOp-apply, Cond-holds
 use X86.Base.Bits
 from X86.Base.Table use get, set
@@ -74,14 +74,14 @@ mod _ (Pre : State → Type 0) (code : Code) (depth : ℕ)
 
   pub chain : Triple Pre code depth Post → Chains
   unfolding Runs
-  chain runs x Goal rest before pre room k _ _ start it _ =
-      then _ _ start (Done x rest before) Goal (runs x rest before start it pre room)
+  chain runs x Goal rest before pre rom k _ _ start it _ =
+      then _ _ start (Done x rest before) Goal (runs x rest before start it pre rom)
         λ end (after, there, post). k after post (there.earlier, there.ends_file) _ end there refl
 
   pub triple : Chains → Triple Pre code depth Post
   unfolding Runs
-  triple chains x rest before start it pre room =
-      chains x (Done x rest before) rest before pre room
+  triple chains x rest before start it pre rom =
+      chains x (Done x rest before) rest before pre rom
         (λ after post _ _ end there _. here _ _ end (Done x rest before) (after, there, post))
         (it.earlier, it.ends_file) _ start it refl
 
@@ -255,17 +255,17 @@ mod _ {x : Setting} {Goal : Process → Type 0} where
       → length stack < length x.file
       → Runs x Goal rest (set g Gpr.rsp (pointer (get g r ∷ stack))) f (get g r ∷ stack) out
       → Runs x Goal (bytes ++ rest) g f stack out
-  push {g} {stack} {out} r e rsp room k =
+  push {g} {stack} {out} r e rsp rom k =
       let top = get g r in
       compute e λ memory next held.
         pushes x.setup _ _ (Goes x Goal out) r (pointer (top ∷ stack))
-          (rsp ∙ pointer_above x top stack room)
-          (λ it above below. rw (slot_is_writable x top stack room it above below)) (_, _, next,
+          (rsp ∙ pointer_above x top stack rom)
+          (λ it above below. rw (slot_is_writable x top stack rom it above below)) (_, _, next,
             refl,
             record {
-              file = HasFile-pushed x top stack room memory held.file;
-              slots = HasStack-pushed x top stack room memory held.slots;
-              fits = room;
+              file = HasFile-pushed x top stack rom memory held.file;
+              slots = HasStack-pushed x top stack rom memory held.slots;
+              fits = rom;
             },
             k)
 
@@ -332,7 +332,7 @@ mod _ {x : Setting} {Goal : Process → Type 0} where
           (asks it rax rdi rsi rdx) (unfold Sysno.number Sysno.numbers in x.may_write)
           (unfold word_arithmetic in x.has_output) (rw count (accepts _)))
         λ _ (reply, after, is_ready, sent, replies, traced, rip, returns).
-          let one = took_one _ reply sent (rw count at replies) in
+          let one = tok_one _ reply sent (rw count at replies) in
           goes_on is_ready (rw (count, it.traced) at traced) (_, _, ends_with_rest bytes rest it,
             rip, holds it,
             k after.gpr after.flags _ (rw (← it.gpr) (returns.keeps Gpr.rsp refl))

@@ -24,33 +24,33 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     AbortKind, Arms, BinaryOp, Body, BulkOp, Function, Intrinsic, Ordering, Rvalue, Statement, Ty,
-    abort, arm, assign, block, bulk, call, local_types, loop, otherwise, read_constant, return,
+    abort, arm, assign, block, bulk, call, local_types, lop, otherwise, read_constant, return,
     skip, store, switch, type_overflow, u8, unreachable, vector, with_storage, with_witness, ◌⨾◌
 from RattleLanguage.Target use Target, big_endian
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Callee, Pointer, Provenance, Value, byte, no_provenance, ptr
 use RattleMirOptimizer.Foreign
 from RattleMirOptimizer.Foreign use IsTame, Script
-from RattleMirOptimizer.Proofs.Discipline.Actions use
+from RattleMirOptimizer.Profs.Discipline.Actions use
     AreFlat, Flat, LanesAreFlat, evaluate_is_flat, flat, flat_bind, plan_is_flat, store_is_flat,
     suits
-from RattleMirOptimizer.Proofs.Discipline.Modes use
-    arms_suit, body_suits, loosely, statement_suits, strictly
-from RattleMirOptimizer.Proofs.Discipline.Trees use
-    Effect, Neat, NeatRoot, depth_after, effect_of, neat_bind, neat_choose, neat_fault,
-    neat_iterate, neat_op, neat_pure, neat_root, permits, pops, pushes
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
-from RattleMirOptimizer.Proofs.Renaming use or_overflow
+from RattleMirOptimizer.Profs.Discipline.Modes use
+    arms_suit, body_suits, losely, statement_suits, strictly
+from RattleMirOptimizer.Profs.Discipline.Trees use
+    Effect, Neat, NeatRot, depth_after, effect_of, neat_bind, neat_chose, neat_fault,
+    neat_iterate, neat_op, neat_pure, neat_rot, permits, pops, pushes
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Renaming use or_overflow
 from RattleMirOptimizer.Sleeping use body_keeps_to, sleeps_apart
-from RattleTrees.Node use choose, op, ret, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
-from RattleTrees.Tree use node, pure, root, trigger, ◌>>=◌
-from native.Bool use ltb
+from RattleTrees.Node use chose, op, ret, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
+from RattleTrees.Tree use node, pure, rot, trigger, ◌>>=◌
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -60,86 +60,86 @@ is_positive : (n : ℕ) → ltb 0 (suc n) ≡ true
 is_positive n = grind_qf
 
 -- It ends as it began.
-abbrev Even : (loose mode : Bool) (depth : ℕ) {A : Type 0} → Code A → Type 1
-Even loose mode depth code = Neat loose depth mode depth mode code
+abbrev Even : (lose mode : Bol) (depth : ℕ) {A : Type 0} → Code A → Type 1
+Even lose mode depth code = Neat lose depth mode depth mode code
 
-record IsEven (loose mode : Bool) (depth : ℕ) (found : Option Transfer) : Type 1 where
-  out : (it : Transfer) → found ≡ some it → Even loose mode depth (run_transfer it)
+record IsEven (lose mode : Bol) (depth : ℕ) (found : Option Transfer) : Type 1 where
+  out : (it : Transfer) → found ≡ some it → Even lose mode depth (run_transfer it)
 
-mod _ {loose mode : Bool} {depth : ℕ} where
+mod _ {lose mode : Bol} {depth : ℕ} where
   even_bind : {A B : Type 0} {code : Code A} {k : A → Code B}
-      → Even loose mode depth code
-      → ((a : A) → Even loose mode depth (k a))
-      → Even loose mode depth (code >>= k)
+      → Even lose mode depth code
+      → ((a : A) → Even lose mode depth (k a))
+      → Even lose mode depth (code >>= k)
   even_bind first second = neat_bind first second
 
-  even_option : {A : Type 0} (it : Option A) → Even loose mode depth (or_fault it)
+  even_option : {A : Type 0} (it : Option A) → Even lose mode depth (or_fault it)
   even_option (some a) = neat_pure a
   even_option none = neat_fault
 
   even_if_found : {A B : Type 0} (it : Option A) {k : A → Code B}
-      → ((a : A) → it ≡ some a → Even loose mode depth (k a))
-      → Even loose mode depth (or_fault it >>= k)
-  even_if_found (some a) {k} h = subst (Even loose mode depth) (sym (pure-bind a k)) (h a refl)
-  even_if_found none {k} _ = subst (Even loose mode depth) (sym (fault-bind k)) neat_fault
+      → ((a : A) → it ≡ some a → Even lose mode depth (k a))
+      → Even lose mode depth (or_fault it >>= k)
+  even_if_found (some a) {k} h = subst (Even lose mode depth) (sym (pure-bind a k)) (h a refl)
+  even_if_found none {k} _ = subst (Even lose mode depth) (sym (fault-bind k)) neat_fault
 
-  even_cond : {A : Type 0} (test : Bool) {a b : Code A}
-      → Even loose mode depth a
-      → Even loose mode depth b
-      → Even loose mode depth (cond test a b)
+  even_cond : {A : Type 0} (test : Bol) {a b : Code A}
+      → Even lose mode depth a
+      → Even lose mode depth b
+      → Even lose mode depth (cond test a b)
   even_cond true h _ = h
   even_cond false _ h = h
 
   even_op : {A : Type 0} (o : (Op ⊕ Call).Operation) {next : (Op ⊕ Call).Answer o → Code A}
-      → suits loose mode (effect_of o) ≡ true
-      → ((answer : (Op ⊕ Call).Answer o) → Even loose mode depth (next answer))
-      → Even loose mode depth (node (op o next))
+      → suits lose mode (effect_of o) ≡ true
+      → ((answer : (Op ⊕ Call).Answer o) → Even lose mode depth (next answer))
+      → Even lose mode depth (node (op o next))
   even_op o {next} fits h =
       neat_op o mode (by_effect (effect_of o) fits).0 λ a.
-        subst (λ d. Neat loose depth mode d mode (next a)) (by_effect (effect_of o) fits).1 (h a)
+        subst (λ d. Neat lose depth mode d mode (next a)) (by_effect (effect_of o) fits).1 (h a)
     where
       by_effect : (e : Effect)
-          → suits loose mode e ≡ true
-          → (permits loose e depth mode mode ≡ true) × (depth ≡ depth_after e depth)
+          → suits lose mode e ≡ true
+          → (permits lose e depth mode mode ≡ true) × (depth ≡ depth_after e depth)
       by_effect pushes never = absurd (false≢true never)
       by_effect pops never = absurd (false≢true never)
       by_effect _ p = (p, refl)
 
-  even_abort : {A : Type 0} (kind : AbortKind) → Even loose mode depth (aborting {A = A} kind)
+  even_abort : {A : Type 0} (kind : AbortKind) → Even lose mode depth (aborting {A = A} kind)
   even_abort kind = even_op (inl (Builtin.abort kind)) refl λ never. absurd never
 
-  even_script : (from : ℕ → Provenance) (it : Script) → Even loose mode depth (Foreign.run from it)
+  even_script : (from : ℕ → Provenance) (it : Script) → Even lose mode depth (Foreign.run from it)
   even_script _ (Script.returns value) = even_cond _ (neat_pure value) neat_fault
   even_script _ Script.faults = neat_fault
   even_script _ (Script.aborts kind) = even_abort kind
-  even_script from (Script.chooses next) = neat_choose _ _ λ n. even_script from (next n)
+  even_script from (Script.choses next) = neat_chose _ _ λ n. even_script from (next n)
   even_script from (Script.loads _ _ _ next) = even_op _ refl λ _. even_script from (next _)
   even_script from (Script.stores _ _ _ _ next) = even_op _ refl λ _. even_script from next
   even_script from (Script.counts _ next) =
       even_bind (neat_iterate _ (λ _. neat_pure _) 0) λ n. even_script from (next n)
 
   even_action :
-      (action : Option Action) → Flat loose mode action → Even loose mode depth (run_action action)
+      (action : Option Action) → Flat lose mode action → Even lose mode depth (run_action action)
   even_action (some (ret value)) _ = neat_pure value
-  even_action (some (choose arity next)) _ = neat_choose arity _ λ c. even_option (next c)
+  even_action (some (chose arity next)) _ = neat_chose arity _ λ c. even_option (next c)
   even_action (some (op o next)) h = even_op o h.out λ a. even_option (next a)
   even_action _ _ = neat_fault
 
   even_actions : (actions : List (Option Action))
-      → AreFlat loose mode actions
-      → Even loose mode depth (run_actions actions)
+      → AreFlat lose mode actions
+      → Even lose mode depth (run_actions actions)
   even_actions [] _ = neat_pure _
   even_actions (first ∷ rest) h =
       even_bind (even_action first h.0) λ _. even_bind (even_actions rest h.1) λ _. neat_pure _
 
   even_atomic : (order : Ordering) (o : AtomicOp) (pointer : Pointer) (size : ℕ)
-      → Even loose mode depth
+      → Even lose mode depth
           (trigger {E = Op ⊕ Call} (inl (on_world (Request.atomic order o pointer size))))
   even_atomic order o pointer size =
       even_op (inl (on_world (Request.atomic order o pointer size))) refl neat_pure
 
   even_fetch : (target : Target) (how : BinaryOp) (action : Option Action)
-      → Even loose mode depth (run_fetch target how action)
+      → Even lose mode depth (run_fetch target how action)
   even_fetch target how
         (some (
           op
@@ -156,8 +156,8 @@ mod _ {loose mode : Bool} {depth : ℕ} where
   even_fetch _ _ _ = neat_fault
 
   even_rvalue : (target : Target) (rvalue : Rvalue) (action : Option Action)
-      → Flat loose mode action
-      → Even loose mode depth (run_rvalue target rvalue action)
+      → Flat lose mode action
+      → Even lose mode depth (run_rvalue target rvalue action)
   even_rvalue _ (Rvalue.intrinsic (Intrinsic.fetch (BinaryOp.add _) _ _) _) action h =
       even_action action h
   even_rvalue _ (Rvalue.intrinsic (Intrinsic.fetch (BinaryOp.sub _) _ _) _) action h =
@@ -167,38 +167,38 @@ mod _ {loose mode : Bool} {depth : ℕ} where
   even_rvalue _ _ action h = even_action action h
 
   even_loading : (pointer : Pointer) (size : ℕ) (next : Bytes → Transfer)
-      → ((bytes : Bytes) → Even loose mode depth (run_transfer (next bytes)))
-      → Even loose mode depth (run_transfer (loading pointer size next))
+      → ((bytes : Bytes) → Even lose mode depth (run_transfer (next bytes)))
+      → Even lose mode depth (run_transfer (loading pointer size next))
   even_loading pointer size _ h = even_op (inl (on_memory (MemoryOp.load pointer size 1))) refl h
 
   even_storing : (pointer : Pointer) (size : ℕ) (bytes : Bytes)
-      → Even loose mode depth (run_transfer (storing pointer size bytes))
+      → Even lose mode depth (run_transfer (storing pointer size bytes))
   even_storing pointer size bytes =
       even_op (inl (on_memory (MemoryOp.store pointer size 1 bytes))) refl λ _. neat_pure _
 
   transfer_bind : {A : Type 0} (first : Option A) (f : A → Option Transfer)
-      → ((a : A) → IsEven loose mode depth (f a))
-      → IsEven loose mode depth (bind first f)
+      → ((a : A) → IsEven lose mode depth (f a))
+      → IsEven lose mode depth (bind first f)
   transfer_bind (some a) _ h = h a
   transfer_bind none _ _ = record { out = λ it never. absurd (none-ne-some it never) }
 
   one_transfer :
-      {it : Transfer} → Even loose mode depth (run_transfer it) → IsEven loose mode depth (some it)
+      {it : Transfer} → Even lose mode depth (run_transfer it) → IsEven lose mode depth (some it)
   one_transfer {it} h = record {
-    out = λ own p. subst (λ t. Even loose mode depth (run_transfer t)) (some-injective it own p) h;
+    out = λ own p. subst (λ t. Even lose mode depth (run_transfer t)) (some-injective it own p) h;
   }
 
-  no_transfer : IsEven loose mode depth none
+  no_transfer : IsEven lose mode depth none
   no_transfer = record { out = λ it never. absurd (none-ne-some it never) }
 
-  transfer_if : (test : Bool) (it : Transfer)
-      → Even loose mode depth (run_transfer it)
-      → IsEven loose mode depth (only_if test it)
+  transfer_if : (test : Bol) (it : Transfer)
+      → Even lose mode depth (run_transfer it)
+      → IsEven lose mode depth (only_if test it)
   transfer_if true _ h = one_transfer h
   transfer_if false _ _ = no_transfer
 
   even_transfer : (how : BulkOp) (to : Pointer) (value : Value) (size : ℕ)
-      → IsEven loose mode depth (transfer_of how to value size)
+      → IsEven lose mode depth (transfer_of how to value size)
   even_transfer BulkOp.copy_bytes to (ptr from) size =
       one_transfer (even_loading from size (storing to size) (even_storing to size))
   even_transfer BulkOp.copy_nonoverlapping to (ptr from) size =
@@ -218,13 +218,13 @@ mod _ {loose mode : Bool} {depth : ℕ} where
   even_transfer _ _ _ _ = no_transfer
 
   even_bulk : (context : Context) (how : BulkOp) (values : List Value)
-      → IsEven loose mode depth (bulk_transfer context how values)
+      → IsEven lose mode depth (bulk_transfer context how values)
   even_bulk context how [ ptr first, second, size ] =
       transfer_bind (as_usize context size) _ (even_transfer how first second)
   even_bulk _ _ _ = no_transfer
 
   begins_storage : (context : Context) (found : Option Concrete)
-      → Neat loose (suc depth) mode depth mode (
+      → Neat lose (suc depth) mode depth mode (
           run_action (
             bind found λ own. with_layout context own λ it.
               RattleDenotation.Context.performs
@@ -234,7 +234,7 @@ mod _ {loose mode : Bool} {depth : ℕ} where
   begins_storage context (some own) = by_layout (layout_of context.declarations own)
     where
       by_layout : (found : Option Layout)
-          → Neat loose (suc depth) mode depth mode (
+          → Neat lose (suc depth) mode depth mode (
               run_action (
                 or_overflow found λ it.
                   RattleDenotation.Context.performs
@@ -246,7 +246,7 @@ mod _ {loose mode : Bool} {depth : ℕ} where
             λ _. neat_pure _
 
   ends_storage : (found : Option Layout) (where_at : Option Pointer)
-      → Neat loose depth mode (suc depth) mode (
+      → Neat lose depth mode (suc depth) mode (
           run_action (
             bind found λ it. bind where_at λ pointer.
               RattleDenotation.Context.performs
@@ -257,41 +257,41 @@ mod _ {loose mode : Bool} {depth : ℕ} where
         λ _. neat_pure _
   ends_storage _ _ = neat_fault
 
-  even_wanting : {A : Type 0} (needed : Bool) {code : Code A}
-      → (loose || not (needed && mode)) ≡ true
-      → Even loose mode depth code
-      → Even loose mode depth (reserving needed for_tables code)
+  even_wanting : {A : Type 0} (needed : Bol) {code : Code A}
+      → (lose || not (needed && mode)) ≡ true
+      → Even lose mode depth code
+      → Even lose mode depth (reserving needed for_tables code)
   even_wanting true p h = even_op (inl (reserve for_tables)) p λ _. h
   even_wanting false _ h = h
 
-pub both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true true _ p = (refl, p)
 both_true false _ never = absurd (false≢true never)
 
-mod _ (loose mode : Bool) where
+mod _ (lose mode : Bol) where
   mutual
     even_statement :
         (depth : ℕ) (context : Context) (types : List Ty) (s : Statement) (locals : Locals)
-        → statement_suits loose mode s ≡ true
-        → Neat loose depth mode depth mode (run_statement context types s locals)
+        → statement_suits lose mode s ≡ true
+        → Neat lose depth mode depth mode (run_statement context types s locals)
     even_statement _ context _ (assign _ rvalue) locals h =
         even_bind
           (even_rvalue context.declarations.target rvalue _
             (evaluate_is_flat context locals rvalue h))
           λ _. even_option _
     even_statement _ context _ (store place source) locals _ =
-        even_bind (even_cond _ (neat_choose ω pure neat_pure) (neat_pure 0)) λ nans.
+        even_bind (even_cond _ (neat_chose ω pure neat_pure) (neat_pure 0)) λ nans.
           even_bind (even_action _ (store_is_flat context locals place source nans))
             λ _. neat_pure _
     even_statement _ context types (vector target operation) locals h =
-        even_bind (even_cond _ (neat_choose ω pure neat_pure) (neat_pure 0)) λ nans.
+        even_bind (even_cond _ (neat_chose ω pure neat_pure) (neat_pure 0)) λ nans.
           even_if_found _ λ it found.
             let (ty, _, planned) =
               bind_found (get_elem? types target) (λ ty. plan_for context locals ty nans operation)
                 found in
             even_bind
               (even_actions it.lanes (
-                subst (LanesAreFlat loose mode) planned
+                subst (LanesAreFlat lose mode) planned
                   (plan_is_flat context locals ty nans operation h).out))
               λ _. even_option _
     even_statement depth context _ (bulk _ how sources) locals _ = even_if_found _ λ it found.
@@ -310,7 +310,7 @@ mod _ (loose mode : Bool) where
             λ held. even_bind (even_option _) λ ty. even_bind (by_held ty held) λ _. even_option _
       where
         by_held : (ty : Ty) (held : Held)
-            → Neat loose depth mode depth mode (load_constant context ty held)
+            → Neat lose depth mode depth mode (load_constant context ty held)
         by_held _ (Held.by_table _) = neat_pure _
         by_held ty (Held.by_static id) =
             even_bind (even_op (inl (on_memory (MemoryOp.find_static id))) refl neat_pure)
@@ -324,7 +324,7 @@ mod _ (loose mode : Bool) where
               neat_bind (ends_storage (type_layout context ty) (as_pointer pointer))
                 λ _. neat_pure flow
     even_statement depth _ _ (with_witness _ _ _ _ body) locals h =
-        let (awake, inside) = both_true (loose || not mode) (body_suits loose mode body) h in
+        let (awake, inside) = both_true (lose || not mode) (body_suits lose mode body) h in
         even_bind (even_option _) λ _. even_wanting true awake (
           even_cond _
             (neat_op (inl (reserve (for_scope _))) mode refl λ _.
@@ -332,7 +332,7 @@ mod _ (loose mode : Bool) where
                 λ _. neat_op (inl (reserve end_of_scope)) mode (is_positive depth) λ _. neat_pure _)
             (even_abort _))
     even_statement depth context types (Statement.cond _ a b) locals h =
-        let (first, second) = both_true (body_suits loose mode a) (body_suits loose mode b) h in
+        let (first, second) = both_true (body_suits lose mode a) (body_suits lose mode b) h in
         even_bind (even_option _) λ test.
           even_cond test (even_body depth context types a locals first)
             (even_body depth context types b locals second)
@@ -340,7 +340,7 @@ mod _ (loose mode : Bool) where
         even_bind (even_option _) λ bits. even_arms depth context types arms bits locals h
     even_statement depth context types (block body) locals h =
         even_bind (even_body depth context types body locals h) λ _. neat_pure _
-    even_statement depth context types (loop body) locals h =
+    even_statement depth context types (lop body) locals h =
         neat_iterate _
           (λ current. even_bind (even_body depth context types body current h) λ _. neat_pure _)
           locals
@@ -350,13 +350,13 @@ mod _ (loose mode : Bool) where
     even_statement _ _ _ _ _ _ = neat_pure _
 
     even_body : (depth : ℕ) (context : Context) (types : List Ty) (body : Body) (locals : Locals)
-        → body_suits loose mode body ≡ true
-        → Neat loose depth mode depth mode (run_body context types body locals)
+        → body_suits lose mode body ≡ true
+        → Neat lose depth mode depth mode (run_body context types body locals)
     even_body _ _ _ skip _ _ = neat_pure _
     even_body depth context types (first ⨾ rest) locals h =
-        let (early, others) = both_true (loose || not (is_some (late_method first) && mode)) _ h in
+        let (early, others) = both_true (lose || not (is_some (late_method first) && mode)) _ h in
         let (own, later) =
-          both_true (statement_suits loose mode first) (body_suits loose mode rest) others in
+          both_true (statement_suits lose mode first) (body_suits lose mode rest) others in
         even_bind
           (even_wanting (is_some (late_method first)) early
             (even_statement depth context types first locals own))
@@ -367,19 +367,19 @@ mod _ (loose mode : Bool) where
 
     even_arms :
         (depth : ℕ) (context : Context) (types : List Ty) (arms : Arms) (bits : ℕ) (locals : Locals)
-        → arms_suit loose mode arms ≡ true
-        → Neat loose depth mode depth mode (run_arms context types arms bits locals)
+        → arms_suit lose mode arms ≡ true
+        → Neat lose depth mode depth mode (run_arms context types arms bits locals)
     even_arms depth context types (arm _ body rest) bits locals h =
         let (first, second) =
-          both_true (body_suits loose mode body) (arms_suit loose mode rest) h in
+          both_true (body_suits lose mode body) (arms_suit lose mode rest) h in
         even_cond _ (even_body depth context types body locals first)
           (even_arms depth context types rest bits locals second)
     even_arms depth context types (otherwise body) _ locals h =
         even_body depth context types body locals h
 
-  neat_prologue : (needed : Bool) {code : Code Value}
-      → Neat loose 0 mode 0 mode code
-      → Neat loose 0 mode 0 false (reserving true for_frame (reserving needed for_tables code))
+  neat_prologue : (needed : Bol) {code : Code Value}
+      → Neat lose 0 mode 0 mode code
+      → Neat lose 0 mode 0 false (reserving true for_frame (reserving needed for_tables code))
   neat_prologue false h = neat_op (inl (reserve for_frame)) mode refl λ _. h
   neat_prologue true h =
       neat_op (inl (reserve for_frame)) false refl
@@ -388,10 +388,10 @@ mod _ (loose mode : Bool) where
   neat_function :
       (declarations : Declarations) (f : Function) (arguments : List Concrete) (values : List Value)
       (result : Concrete)
-      → body_suits loose mode f.body ≡ true
-      → NeatRoot loose 0 false (root (denotation declarations f arguments values result))
+      → body_suits lose mode f.body ≡ true
+      → NeatRot lose 0 false (rot (denotation declarations f arguments values result))
   neat_function declarations f arguments values result h =
-      neat_root {final = mode} {code = denotation declarations f arguments values result} (
+      neat_rot {final = mode} {code = denotation declarations f arguments values result} (
         neat_prologue (builds_tables f) (
           even_bind (even_option _) λ context.
             even_cond _
@@ -399,35 +399,35 @@ mod _ (loose mode : Bool) where
                 even_bind (even_body 0 context (local_types f) f.body locals h) λ _. even_option _)
               (even_abort _)))
 
-pub either_true : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub either_true : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either_true true _ _ = inl refl
 either_true false _ it = inr it
 
 mod _ (program : Program) (is_tame : IsTame program.foreign) where
-  neat_by : (loose : Bool) (callee : Callee) (values : List Value) (result : Concrete)
+  neat_by : (lose : Bol) (callee : Callee) (values : List Value) (result : Concrete)
       → ((f : Function)
           → program.functions callee.id ≡ some f
-          → (mode : Bool) × (body_suits loose mode f.body ≡ true))
+          → (mode : Bol) × (body_suits lose mode f.body ≡ true))
       → (found : Option Function) → program.functions callee.id ≡ found
-      → NeatRoot loose 0 false
-          (root (tree_for program found (Invocation.call callee values result)))
-  neat_by loose callee values result _ none _ = neat_root (
-      neat_prologue loose false false (
-        subst (Neat loose 0 false 0 false) (sym (is_tame.follows callee.id values result))
+      → NeatRot lose 0 false
+          (rot (tree_for program found (Invocation.call callee values result)))
+  neat_by lose callee values result _ none _ = neat_rot (
+      neat_prologue lose false false (
+        subst (Neat lose 0 false 0 false) (sym (is_tame.follows callee.id values result))
           (even_script _ _)))
-  neat_by loose callee values result suited (some f) p =
+  neat_by lose callee values result suited (some f) p =
       let (mode, h) = suited f p in
-      neat_function loose mode program.declarations f callee.generic_args values result h
+      neat_function lose mode program.declarations f callee.generic_args values result h
 
   -- Every function frees the storage that it allocates.
   pub balanced_entry :
-      (invocation : Invocation) → NeatRoot true 0 false (root (enter program invocation))
+      (invocation : Invocation) → NeatRot true 0 false (rot (enter program invocation))
   balanced_entry (Invocation.call callee values result) =
-      neat_by true callee values result (λ f _. (false, loosely false f.body)) _ refl
+      neat_by true callee values result (λ f _. (false, losely false f.body)) _ refl
 
   pub neat_entry : (callee : Callee) (values : List Value) (result : Concrete)
       → ((f : Function) → program.functions callee.id ≡ some f → sleeps_apart f ≡ true)
-      → NeatRoot false 0 false (root (enter program (Invocation.call callee values result)))
+      → NeatRot false 0 false (rot (enter program (Invocation.call callee values result)))
   neat_entry callee values result apart =
       neat_by false callee values result
         (λ f p.

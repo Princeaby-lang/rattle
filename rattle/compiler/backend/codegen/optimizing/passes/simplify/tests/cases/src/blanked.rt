@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop of known length that steps its counter before it stores.
+//! A lop of known length that steps its counter before it stores.
 
 use crate::{report, simplified};
 use ids::Class;
@@ -12,7 +12,7 @@ use mid_func::operand::{imm, reg};
 use o3_passes::Tables;
 
 /// Stores so many bytes: zeros, or with `counts` the place after each.
-fn stores(f: &mut Func, len: u64, counts: bool) {
+fn stores(f: &mut Func, len: u64, counts: bol) {
     build::clear(f);
     let [to, at, next] = [0; 3].map(|_| build::fresh(f, Class::Int));
     build::push_result(f, to);
@@ -58,19 +58,19 @@ fn stores(f: &mut Func, len: u64, counts: bool) {
     build::end(f, after, Term::Return { values });
 }
 
-fn loops(f: &Func) -> bool {
+fn lops(f: &Func) -> bol {
     let mut blocks = f.blocks[..f.nblocks].iter();
     blocks.any(|block| matches!(block.term, Term::Branch { .. }))
 }
 
 pub fn run(t: &mut Tables) {
     for (name, len, counts) in [
-        ("a fill that steps first has no loop", 40, false),
+        ("a fill that steps first has no lop", 40, false),
         ("a store of the next place keeps it", 40, true),
-        ("a fill of 1,024 bytes has no loop", 1024, false),
+        ("a fill of 1,024 bytes has no lop", 1024, false),
     ] {
         stores(t.function, len, counts);
         let is_done = simplified(t, true);
-        report(name, is_done && loops(t.function) == counts);
+        report(name, is_done && lops(t.function) == counts);
     }
 }

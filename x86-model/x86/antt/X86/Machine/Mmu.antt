@@ -10,7 +10,7 @@ use X86.Config.Config.{CpuModel}
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, List, Nat, Option, [], false, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌++◌, ◌<◌,
+  Bol, List, Nat, Option, [], false, none, some, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌++◌, ◌<◌,
   ◌||◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Guest.GuestPaging.{GuestTlb-Fill, GuestTlb-SetDirty, GuestTlb-Translate}
@@ -28,7 +28,7 @@ use X86.Machine.Walk.{Walk}
 use X86.State.GuestSpace.{GuestSpace}
 use X86.State.Paging
 use X86.State.Paging.{Paging}
-use X86.State.Translation.{Access, Asids-has, Lookup, Lookup-linear?, TlbFlush, TlbOp, Translation}
+use X86.State.Translation.{Access, Asids-has, Lokup, Lokup-linear?, TlbFlush, TlbOp, Translation}
 use X86.State.Translation.TlbOp.{flush}
 use X86.Std.List
 use X86.Std.Option
@@ -44,7 +44,7 @@ Tlb-changeHost t r v = match v (Paging.space r)
     match _ (some _) = t
     match _ none = Tlb.change t r v
 
-unfoldable pub TlbFlush-dropsHost : (f : TlbFlush) (r : Paging) (w : Walk) → Bool
+unfoldable pub TlbFlush-dropsHost : (f : TlbFlush) (r : Paging) (w : Walk) → Bol
 TlbFlush-dropsHost f r w = List.isEmpty (Tlb-changeHost [ w ] r (flush f))
 
 pub record Mmu : Type 0 where
@@ -58,7 +58,7 @@ unfoldable pub change : (r : Paging) (m : Mmu) (v : TlbOp) → Mmu
 change r m v = record { tlb = Tlb-changeHost m.tlb r v; guestTlb = GuestTlb.change m.guestTlb r v }
 
 -- Nothing that `f` names is held.
-unfoldable pub spared : (r : Paging) (m : Mmu) (f : TlbFlush) → Bool
+unfoldable pub spared : (r : Paging) (m : Mmu) (f : TlbFlush) → Bol
 spared r m f =
     ! List.any m.tlb (TlbFlush-dropsHost f r)
     && List.all m.guestTlb.linear (λ x. ! WalkOwner-drops x.0 x.1 r (flush f))
@@ -91,16 +91,16 @@ stale m = record {
   guestTlb = record GuestTlb.empty { linear = List.filter (λ x. x.1.stale) m.guestTlb.linear };
 }
 
-module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (m : Mmu) where
-  pub data Translate : Lookup → Option MemEvent → Translation → Mmu → Type 0 where
+module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (m : Mmu) where
+  pub data Translate : Lokup → Option MemEvent → Translation → Mmu → Type 0 where
     host :
         {la : Bits 64} {acc : Access} {e : Option MemEvent} {a : Translation} {t : Tlb}
         (answer : Tlb.Translate p cpu isRam r la acc m.tlb e a t) (outside : r.inGuest ≡ false)
-        → Translate (Lookup.linear la acc) e a (record m { tlb = t })
+        → Translate (Lokup.linear la acc) e a (record m { tlb = t })
     guest :
-        {q : Lookup} {e : Option MemEvent} {a : Translation} {g : GuestTlb}
+        {q : Lokup} {e : Option MemEvent} {a : Translation} {g : GuestTlb}
         (answer : GuestTlb-Translate p cpu isRam r m.guestTlb q e a g)
-        (inside : (r.inGuest || Option.isNone (Lookup-linear? q)) ≡ true)
+        (inside : (r.inGuest || Option.isNone (Lokup-linear? q)) ≡ true)
         → Translate q e a (record m { guestTlb = g })
 
 module _ (p : Profile) (cpu : CpuModel) (r : Paging) (m : Mmu) where
@@ -112,13 +112,13 @@ module _ (p : Profile) (cpu : CpuModel) (r : Paging) (m : Mmu) where
 
 -- Dirty flags set while a write waits for its translation, in the second table if `nested`.
 module _ (p : Profile) (cpu : CpuModel) (r : Paging) (m : Mmu) where
-  pub data SetDirty : Lookup → (nested : Bool) → MemEvent → Mmu → Type 0 where
+  pub data SetDirty : Lokup → (nested : Bol) → MemEvent → Mmu → Type 0 where
     host :
         {la : Bits 64} {acc : Access} {e : MemEvent} {t : Tlb}
         (marked : Tlb.SetDirty p cpu r la acc m.tlb e t) (outside : r.inGuest ≡ false)
-        → SetDirty (Lookup.linear la acc) false e (record m { tlb = t })
+        → SetDirty (Lokup.linear la acc) false e (record m { tlb = t })
     guest :
-        {q : Lookup} {nested : Bool} {e : MemEvent} {g : GuestTlb}
+        {q : Lokup} {nested : Bol} {e : MemEvent} {g : GuestTlb}
         (marked : GuestTlb-SetDirty p cpu r m.guestTlb q nested e g) (inside : r.inGuest ≡ true)
         → SetDirty q nested e (record m { guestTlb = g })
 
@@ -131,13 +131,13 @@ module _ (m : Mmu) where
     nested : (k : Nat) (held : k < List.length m.guestTlb.nested)
         → Evict (record m { guestTlb.nested = List.eraseIdx m.guestTlb.nested k })
 
-unfoldable pub executable : (isRam : PAddr → Bool) (r : Paging) (m : Mmu) (a : PAddr) → Bool
+unfoldable pub executable : (isRam : PAddr → Bol) (r : Paging) (m : Mmu) (a : PAddr) → Bol
 executable isRam r m a =
     if r.inGuest then GuestTlb.executable m.guestTlb isRam r a else Tlb.executable m.tlb isRam r a
 
 -- Under `patchUndefined` only serializing makes another's code safe to run. SDM 3A 11.1.3.
 unfoldable pub mayHoldCode :
-    (p : Profile) (isRam : PAddr → Bool) (r : Paging) (m : Mmu) (a : PAddr) → Bool
+    (p : Profile) (isRam : PAddr → Bol) (r : Paging) (m : Mmu) (a : PAddr) → Bol
 mayHoldCode p isRam r m a =
     (Profile.allows p Choice.patchUndefined && isRam a) || executable isRam r m a
 
@@ -147,7 +147,7 @@ entries cpu r m la acc =
     if r.inGuest then GuestTlb.entries m.guestTlb cpu r la acc else Tlb.entries m.tlb r la
 
 unfoldable pub targets :
-    (isRam : PAddr → Bool) (r : Paging) (m : Mmu) (la : Bits 64) → List (WalkPair × PAddr)
+    (isRam : PAddr → Bol) (r : Paging) (m : Mmu) (la : Bits 64) → List (WalkPair × PAddr)
 targets isRam r m la =
     let plain =
       List.map (λ x. (record { first = some x.0; second = none }, x.1)) (Tlb.targets m.tlb r la) in

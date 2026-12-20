@@ -8,46 +8,46 @@ from Rattle.x64_theory.specs.Lemmas.Product use overflows_unsigned
 from RattleIntegers.Integer use neg_ℤ, pos, ℤ, ◌%ℤ◌ as rem_z, ◌/ℤ◌ as quot_z
 from RattleLanguage.Options use only_if
 from RattleLemmas.Integers use extent
-from RattleLemmas.Proofs.Tests use eqb_self
-from RattleLemmas.Proofs.Widths use two-pow-bits
+from RattleLemmas.Profs.Tests use eqb_self
+from RattleLemmas.Profs.Widths use two-pow-bits
 from RattleLemmas.Widths use Width, bits, of_ℤ, sign_place
 from RattleLemmas.Words use divide, divide_signed, truncate, twice
 from RattleLists.Cases use by_test
 from RattleX86Words.Conversions use from_Int, to_Int
-from RattleX86Words.Proofs.Integers use from_Int-negOfNat, from_Int-to_Int, to_Int-neg_ℤ
-from RattleX86Words.Proofs.Signed use
+from RattleX86Words.Profs.Integers use from_Int-negOfNat, from_Int-to_Int, to_Int-neg_ℤ
+from RattleX86Words.Profs.Signed use
     natAbs-toInt, ofInt-negOfNat, ofInt-ofNat, sext-eq-ofInt, toInt-ofInt, toInt_of_msb,
     toInt_of_not-msb, toNat_magnitude, zext-ofInt
-from RattleX86Words.Proofs.Sizes use bits-sub-one, byte-le-bits
-from RattleX86Words.Proofs.Widths use toInt-eq-to_ℤ, toNat-ofInt_at_width
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Sizes use bits-sub-one, byte-le-bits
+from RattleX86Words.Profs.Widths use toInt-eq-to_ℤ, toNat-ofInt_at_width
+from RattleX86Words.Profs.Words use
     eq-ofNat, toNat-append, toNat-udiv, toNat-umod, toNat-zext, toNat-zext_wider
 from X86.Arith.Scalar use Sign-extend, Sign-magnitude, Sign-negative, Sign-overflows, negateIf
 from X86.Base.Bits use Bits, msb, ofInt, ofNat, sext, toInt, toNat, zext
-from X86.Init use eqBool, ◌!=◌
+from X86.Init use eqBol, ◌!=◌
 from X86.Std.BitVec use append, neg, toNat_lt, toNat_ofNat
 use X86.Std.Int as I
 from X86.Std.Int use Int
 from X86.Syntax.General use Sign
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 given_same :
-    {A : Type 0} (s t : Bool) (x y : A) → s ≡ t → (t ≡ true → x ≡ y) → only_if s x ≡ only_if t y
+    {A : Type 0} (s t : Bol) (x y : A) → s ≡ t → (t ≡ true → x ≡ y) → only_if s x ≡ only_if t y
 given_same s true x y e h = rw (e, h refl)
 given_same s false x y e h = rw e
 
-given_more : {A : Type 0} (s t : Bool) (x y z : A)
+given_more : {A : Type 0} (s t : Bol) (x y z : A)
     → only_if t y ≡ some z
     → (t ≡ true → (s ≡ true) × (x ≡ y))
     → only_if s x ≡ some z
 given_more s true x y z e h = rw ((h refl).0, (h refl).1) e
 given_more s false x y z e h = cc
 
-given_is : {A : Type 0} (t : Bool) (y z : A) → only_if t y ≡ some z → y ≡ z
+given_is : {A : Type 0} (t : Bol) (y z : A) → only_if t y ≡ some z → y ≡ z
 given_is true y z e = cc
 given_is false y z e = cc
 
@@ -105,7 +105,7 @@ divided_unsigned w hi lo d =
     unsigned_words (append (ofNat (bits w) hi) (ofNat (bits w) lo)) (ofNat (bits w) d)
     ∙ ap₂ (divide w) (joined (bits w) hi lo) (toNat_ofNat (bits w) d)
 
-abbrev below_zero : Int → Bool
+abbrev below_zero : Int → Bol
 below_zero (I.ofNat k) = false
 below_zero (I.negSucc k) = true
 
@@ -169,7 +169,7 @@ mod _ {n : ℕ} (a : Bits (n + n)) (b : Bits n) where
       ≡ ofInt (2 * n + 1) (to_Int (quot_z (from_Int (toInt a)) (from_Int (toInt b))))
   unfolding Sign-negative
   quotient_int =
-      ap₂ negateIf (ap₂ (λ (s t : Bool). s != t) (msb_sign a) (msb_sign b))
+      ap₂ negateIf (ap₂ (λ (s t : Bol). s != t) (msb_sign a) (msb_sign b))
         (eq-ofNat _ _ (toNat-udiv _ _ ∙ ap₂ ◌/◌ (magnitude _ a omega) (magnitude _ b omega)))
       ∙ signed_quot _ (toInt a) (toInt b)
 

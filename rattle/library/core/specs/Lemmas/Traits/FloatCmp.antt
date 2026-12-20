@@ -7,9 +7,9 @@ from Rattle.core.specs.Traits.Cmp use
     Equal, Greater, IsPartialOrder, Less, Ordering, float_cmp, float_eq, is_tie, partial_reversed
 from RattleIeee.Compare use below, eq, level, lt
 from RattleIeee.Float use Float, down, fin, inf, nan, up
-from RattleSep.Proofs.Ieee.Fits use down_pos
+from RattleSep.Profs.Ieee.Fits use down_pos
 from native.Nat use mul-le-mul_right, mul-lt-mul_of_pos_right, mul_right_comm
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -21,7 +21,7 @@ Alike a b x y = (a < b → x < y) × (b ≤ a → y ≤ x)
 alike : (a b k : ℕ) → 0 < k → Alike a b (a * k) (b * k)
 alike _ _ k positive = (λ less. mul-lt-mul_of_pos_right less positive, mul-le-mul_right k)
 
-same_below : (s t : Bool) (a b x y : ℕ)
+same_below : (s t : Bol) (a b x y : ℕ)
     → Alike a b x y
     → Alike b a y x
     → Alike 0 a 0 x
@@ -37,7 +37,7 @@ from_zero a k positive =
     let both = alike 0 a k positive in
     (λ less. omega only (both.0 less), λ zero. omega only (both.1 zero))
 
-scaled : (s t : Bool) (a b k : ℕ) {x y : ℕ}
+scaled : (s t : Bol) (a b k : ℕ) {x y : ℕ}
     → 0 < k
     → a * k ≡ x
     → b * k ≡ y
@@ -48,7 +48,7 @@ scaled s t a b k {x = x} positive is_x is_y =
     ∙ ap (λ it. below s it t (b * k)) is_x
     ∙ ap (below s x t) is_y
 
-signed_passes : (s t u : Bool) (a b c : ℕ)
+signed_passes : (s t u : Bol) (a b c : ℕ)
     → below s a t b ≡ false
     → below t b u c ≡ false
     → below s a u c ≡ false
@@ -62,7 +62,7 @@ signed_passes true true false _ _ _ p q = grind only (p, q)
 signed_passes true true true _ _ _ p q = grind only (p, q)
 
 -- Over a common denominator.
-fraction_passes : (s t u : Bool) (a b c p q r : ℕ)
+fraction_passes : (s t u : Bol) (a b c p q r : ℕ)
     → 0 < p
     → 0 < q
     → 0 < r
@@ -75,13 +75,13 @@ fraction_passes s t u a b c p q r has_p has_q has_r first second =
         (sym (scaled s t (a * q) (b * p) r has_r refl refl) ∙ first)
         (sym (scaled t u (b * r) (c * q) p has_p (mul_right_comm b r p) refl) ∙ second)
 
-signed_one_way : (s t : Bool) (a b : ℕ) → below s a t b ≡ true → below t b s a ≡ false
+signed_one_way : (s t : Bol) (a b : ℕ) → below s a t b ≡ true → below t b s a ≡ false
 signed_one_way false false _ _ p = grind only p
 signed_one_way false true _ _ p = grind only p
 signed_one_way true false _ _ p = grind only p
 signed_one_way true true _ _ p = grind only p
 
-signed_level : (s t : Bool) (a b : ℕ) → level s a t b ≡ (not (below s a t b) && not (below t b s a))
+signed_level : (s t : Bol) (a b : ℕ) → level s a t b ≡ (not (below s a t b) && not (below t b s a))
 signed_level false false _ _ = grind
 signed_level false true _ _ = grind
 signed_level true false _ _ = grind
@@ -89,7 +89,7 @@ signed_level true true _ _ = grind
 
 -- ---- Floats
 
-abbrev is_number : Float → Bool
+abbrev is_number : Float → Bol
 is_number (nan _ _ _) = false
 is_number (inf _) = true
 is_number (fin _ _ _) = true
@@ -137,12 +137,12 @@ passes (fin s m e) (fin t n d) (fin u k f) _ p q =
     fraction_passes s t u (m * up e) (n * up d) (k * up f) (down e) (down d) (down f) (down_pos e)
       (down_pos d) (down_pos f) p q
 
-abbrev from_tests : (less greater equal : Bool) → Option Ordering
+abbrev from_tests : (less greater equal : Bol) → Option Ordering
 from_tests less greater equal =
     cond less (some Less) (cond greater (some Greater) (cond equal (some Equal) none))
 
 -- The facts above are all that the laws need.
-mod _ {A : Type 0} (less equal : A → A → Bool) (number : A → Bool)
+mod _ {A : Type 0} (less equal : A → A → Bol) (number : A → Bol)
     (one : (x y : A) → less x y ≡ true → (less y x ≡ false) × (number x ≡ true) × (number y ≡ true))
     (neither : (x y : A)
       → equal x y ≡ (number x && (number y && (not (less x y) && not (less y x)))))

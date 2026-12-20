@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Callees use HasCallee, IsSigned, Names, entry_for
 from Rattle.flat.specs.Internal.Data use Holds, Points, datum_of, made_of, making
 from Rattle.flat.specs.Internal.Invoking use
-    Asked, Delivers, HoldEach, IsGiven, IsRoom, IsWhere, MayAllStay, action_for, pointer_of
+    Asked, Delivers, HoldEach, IsGiven, IsRom, IsWhere, MayAllStay, action_for, pointer_of
 from Rattle.flat.specs.Internal.Operating.Intrinsics use AreGiven
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     both_last, each_lasts, fact_lasts, goes_keeping, number_lasts
@@ -44,16 +44,16 @@ from RattleDenotation.Expressions use read
 from RattleDenotation.Operations use Call, Op, call
 from RattleDenotation.Tables use if_late
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use Tree, trigger, ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List
 from std.Logic use inr
 from std.Option use Option, none, some, some-injective
@@ -69,7 +69,7 @@ mod _ (it : Run) where
       → IsFormOf it.context.declarations own ty
 
   reaches_after :
-      {has_pointer : Bool} {pointer way : ℕ} {called : Callee} (now : MirState) (steps : ℕ)
+      {has_pointer : Bol} {pointer way : ℕ} {called : Callee} (now : MirState) (steps : ℕ)
       (action : Action)
       → Reaches (this it) now action has_pointer pointer called way
       → Reaches (this it) (after now steps) action has_pointer pointer called way
@@ -77,7 +77,7 @@ mod _ (it : Run) where
   reaches_after _ _ _ (Reaches.by_pointer how is_public) = Reaches.by_pointer how is_public
   reaches_after _ _ _ (Reaches.by_descriptor how is_public) = Reaches.by_descriptor how is_public
 
-  mod _ (old new : Lowerer) (callee : Written-Callee) (ty : Data-Type) (way : Passing) (room : ℕ)
+  mod _ (old new : Lowerer) (callee : Written-Callee) (ty : Data-Type) (way : Passing) (rom : ℕ)
       (result : Datum) (left : Loans) (lost : Mir.Local) (place : ℕ) where
     -- Once the callee is found, the code gets the arguments, and the place for the result.
     pub record Prepares (made : Made) (known : Known) (now : MirState) (values : List Value)
@@ -86,9 +86,9 @@ mod _ (it : Run) where
       pub are_these : given.values ≡ values
       pub may_stay : MayAllStay it now old given.address
       pub mark : Option ℕ
-      pub is_room :
-          IsGiven old new ty room
-          → IsRoom old new callee it ty way room result (with_loans known left) now lost mark place
+      pub is_rom :
+          IsGiven old new ty rom
+          → IsRom old new callee it ty way rom result (with_loans known left) now lost mark place
       pub bound : ℕ
       pub moves :
           Travels it made
@@ -99,7 +99,7 @@ mod _ (it : Run) where
             (Shows (reader_of it) known now)
             λ _ _ regs bytes.
               HoldEach it now old given.address given.image regs bytes
-              × (IsGiven old new ty room → Points it now room mark place regs bytes)
+              × (IsGiven old new ty rom → Points it now rom mark place regs bytes)
 
     pub yields_by_calling :
         (scope : Scope) (target : Mir.Local) (name : Mir.FunctionRef) (sources : List Mir.Operand)
@@ -114,13 +114,13 @@ mod _ (it : Run) where
             → IsSettled it scope known now × IsReady it made known now
             → traverse (read it.context known.locals) sources ≡ some values
             → Prepares made known now values)
-        → Delivers old new callee it ty way room result
+        → Delivers old new callee it ty way rom result
         → Secures it scope left target
             (λ known. waiting known left lost)
             from
             (some (count new.b))
             (run_reserved (reader_of it) (Mir.call target name sources))
-            (λ _ address _. IsWhere old new callee it ty way room result place address)
+            (λ _ address _. IsWhere old new callee it ty way rom result place address)
             λ address image now. Holds it now new result address image
     yields_by_calling scope target name sources _ _ made (is_free, among, hidden) fits
           (within, further) (is_kept, is_signed) names early prepares delivers =
@@ -163,7 +163,7 @@ mod _ (it : Run) where
                                   own.moves)
                                 λ steps _ last.
                                   let start = after found steps in
-                                  let asked : Asked old new callee it ty way room result start =
+                                  let asked : Asked old new callee it ty way rom result start =
                                     record {
                                       called = called;
                                       returned = returned;
@@ -191,7 +191,7 @@ mod _ (it : Run) where
                                       (still_within it made further within, last)
                                       (is_free, rw last.steady.has_loans among, hidden)
                                       (λ is.
-                                        let lent = own.is_room is in
+                                        let lent = own.is_rom is in
                                         record {
                                           is_lendable =
                                               lendable_after it found steps own.mark place ty.size

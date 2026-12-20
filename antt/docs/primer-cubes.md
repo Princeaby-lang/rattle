@@ -34,7 +34,7 @@ The reference is `docs/surface-syntax.md`; its §1.6 gives AnTT's forms for cubi
   An extension type's faces name only its own dimensions (`ExtBoundaryScope`).
   A path constructor's face is one equation, with no `∨` or `∧` (`InvalidSignature`).
   What stands on that face goes through no definition, such as `sym`: write the `hcom` out, as the refusal shows (`NotASignature`).
-  A face may also be a variable `φ : 𝔽` in `hcom`, `com`, `[ φ ] → A` and a subtype `A [ φ ↦ a ]`; a subtype may name outer dimensions too.
+  A face may also be a variable `φ : 𝔽` in `hcom`, `com`, `[ φ ] → A` and a subtype `A [ φ ↦ a ]`; a subtype may name outer dimensions to.
   In `i = 0 ↦ t`, `t` is checked with `i = 0` in force.
   A system may run over lines, each beginning with `|`.
   As a function's argument it stands in parentheses; after `hcom` or `com` it doesn't.
@@ -42,7 +42,7 @@ The reference is `docs/surface-syntax.md`; its §1.6 gives AnTT's forms for cubi
   The cap comes before the tubes, no type is written, and each tube binds the direction (`_.` if it does not use it).
   Each tube must start at the cap (at `k = r`), and tubes must agree where their faces overlap; the refusal is `BoundaryMismatch` and names the face.
   On `φ` the whole is the tube at `s`; at `s = r` it is the cap.
-  With no tube, `hcom 0 1 a [ ]` is not `a` at a variable, of `ℤ` or `Bool` too, nor at a constructor of a higher inductive type: the path is `λ k. hcom k 1 a [ ]`.
+  With no tube, `hcom 0 1 a [ ]` is not `a` at a variable, of `ℤ` or `Bol` to, nor at a constructor of a higher inductive type: the path is `λ k. hcom k 1 a [ ]`.
   A coercion along `p ∙ q` or `sym p` between types leaves such terms, so `refl` fails at a variable: use `subst-∙`, and write `subst⁻¹ P p` for `subst P (sym p)` (`std.Path`).
 - **Fillers.**
   `r` and `s` may be variables.
@@ -61,7 +61,7 @@ then_filler {a = a} p q = λ j i. hcom 0 j (p i) [ i = 0 ↦ _. a | i = 1 ↦ k.
   The family is a binder `(k. A)`, not a λ (`PathP` takes a function, `λ i. A`).
   `coe r r` is the identity by computation.
   `coe 0 1 (_. A) a` is `a` by computation at a data type such as `ℕ`, but at a variable `A` it is not `a`: the path is `λ k. coe k 1 (_. A) a`.
-  A variable `a` does not come back either at a data type with a parameter (a `mod _` one too) or an index (`List ℕ`, `Fin 3`), or with an indexed type in its `mutual` block.
+  A variable `a` does not come back either at a data type with a parameter (a `mod _` one to) or an index (`List ℕ`, `Fin 3`), or with an indexed type in its `mutual` block.
   The dependent path from `a` to where it is carried is `λ i. coe 0 i (k. A k) a`.
   At a data type `X` with indices, such as `Id`, `coe r s (k. X p e) t` computes to `fcoe r s (k. X p' e') (tcoe r s (k. X p) t)`.
   `tcoe` moves `t` along the parameters `p`. `fcoe` then moves it between indices, at the parameters `p'` that the line has at `s`, and stays as it is until something matches on it.
@@ -101,9 +101,9 @@ back (round i) = sym round i
   No later field's type may mention a field whose type ends in `T` in this way.
   The target is `T` or a path in it.
   So `trunc : IsSet T` is refused (`NotASignature`), and so is `trunc : (x y : T) (p q : x ≡ y) → p ≡ q` (`NotStrictlyPositive`).
-  `trunc : IsProp T` is refused too: write `trunc : (x y : T) → x ≡ y`.
+  `trunc : IsProp T` is refused to: write `trunc : (x y : T) → x ≡ y`.
   A type is made a set by a hub and spokes over the circle, `S¹`.
-  `std.Circle` has the circle, and `std.HubSpoke` the proof `hub_spoke→set`.
+  `std.Circle` has the circle, and `std.HubSpoke` the prof `hub_spoke→set`.
   `std.HubSpoke` also has the cases for `hub` and `spoke` that an eliminator needs.
   The case for `hub` is `set_hub`.
   The case for `spoke` is `set_spoke` for an eliminator into sets, or `prop_spoke` for an eliminator into propositions.
@@ -132,39 +132,39 @@ Flat-set = hub_spoke→set Flat hub λ s f i. spoke s f i
   Every clause binds as many (`NotExactSplit` if not).
   On the left each clause must itself meet the ends that the type states (`BoundaryMismatch` if not).
   A recursive call in such a clause writes its dimensions, `rests n i`, or leaves them all out and is the path, as in `(turns n ∙ round) i`.
-  With no constructor pattern the left is fine too: `flat p i j = p j`.
+  With no constructor pattern the left is fine to: `flat p i j = p j`.
 - A function with an argument `φ : 𝔽` may match by clauses.
   Beside a hypothesis `[ φ ] →` of its own signature, clauses that match are refused (`NotYetSupported`).
   There name the arguments and match in the body, `h φ b = elim b [ … ]`; the hypothesis takes no pattern.
 - In `… ≡ …` a λ takes its type from the other side: `(λ i. p i) ≡ p` is read, and `(λ i. …) ≡ (λ i. …)` is refused (`ExpectedFunctionType`).
   Write `◌≡◌ {A = a ≡ b} … …`.
   A path constructor that is short of its dimension states the path that it is, so `round ≡ round` is read.
-  Short of a field too, it is a function into such paths: with `mer : (n : ℕ) (i : 𝕀) → S [ … ]`, `ap mer p` and `map mer l` are read where the result's type is known.
+  Short of a field to, it is a function into such paths: with `mer : (n : ℕ) (i : 𝕀) → S [ … ]`, `ap mer p` and `map mer l` are read where the result's type is known.
   However, where nothing around tells the type, a path constructor of a data type that has a parameter is not read in this way (`CannotInfer`).
   Nor is one of a data type that has a level or an index, nor one that has more than one dimension. A `mod _` parameter counts.
-  There write the `{A = …}` for such a path constructor too.
+  There write the `{A = …}` for such a path constructor to.
   That is not needed where no type is expected and its arguments tell the parameter, as in `let p = squash x y`; `squash x y ≡ squash x y` wants it.
 - **Univalence:** `V r A B e`, `vin r a b`, `vproj r v e`.
   `ua e` is `λ i. V i A B e` (`std.Univalence`).
   The `e` is an equivalence as `std.Equiv` states it. Its `IsContr A` is `(c : A) × ((x : A) → x ≡ c)`, the reverse of the cubical library's.
-  A statement that must compute through a definition to be well typed can name it at its head: `unfold double in winding (ap double loop) ≡ pos 2`.
+  A statement that must compute through a definition to be well typed can name it at its head: `unfold double in winding (ap double lop) ≡ pos 2`.
 
 ## How to fill a square
 
 Put a hole under `λ i j.` and read its `boundary` line, which has every face.
-Choose a cap.
+Chose a cap.
 For each face write a line in `k` from the cap to what the boundary asks there: those are the tubes.
 
 ## Printed is not written
 
 Goals print kernel terms, mostly as you write them.
 A composition is printed as you write it, `hcom 0 1 cap [ i = 0 ↦ x. t | i = 1 ↦ j. u ]`.
-Where AnTT cannot leave a composition's type out, it prints the type too, in a `let`: `let x : A = hcom 0 1 cap [ … ] in x`.
+Where AnTT cannot leave a composition's type out, it prints the type to, in a `let`: `let x : A = hcom 0 1 cap [ … ] in x`.
 That is where a metavariable stands in the type, and where AnTT synthesizes a type, such as at the scrutinee of an `elim`.
 It is also wherever AnTT prints in full: the part in which a text is cut, and a refusal that the kernel words itself.
 What AnTT puts in for you is not printed either.
-This covers `in_s`, `out_s`, a face's proof, and the binder of a partial element.
-That holds where AnTT prints in full too: you cannot write any of `in_s a`, `out_s s`, `u *` and `λ [φ]. u`.
+This covers `in_s`, `out_s`, a face's prof, and the binder of a partial element.
+That holds where AnTT prints in full to: you cannot write any of `in_s a`, `out_s s`, `u *` and `λ [φ]. u`.
 A λ over a dimension, a path applied to one and a path constructor are mostly printed as you write them (`primer-goals.md`, "How terms are printed").
 In the core text format, which `antt print` writes, `⟨i⟩ t` is `λ i. t`.
 There `p @ i` is `p i`, and `push {ℓ} A B C f g a i` is `push a i`.
@@ -189,7 +189,7 @@ So are `V`, `vin` and `vproj`.
 - Under `λ i j.`, or after `name p i j =`: every face.
 - In a tube: `given φ`, and `boundary` with the cap at `k = r` and the EARLIER tubes that meet `φ`; not the later tubes, nor what the far end must meet.
   So leave the hole in the last tube.
-- In `λ i. (a, λ j. ?)`: the faces of `j` only, which looks complete and is not.
+- In `λ i. (a, λ j. ?)`: the faces of `j` only, which loks complete and is not.
   In `λ i. (?, b)`: none.
 - As the body of a path constructor's clause: `boundary` from the clauses for its ends.
   The boundary solves no `_`: in `h _ _ i` write the ends that the hole shows.

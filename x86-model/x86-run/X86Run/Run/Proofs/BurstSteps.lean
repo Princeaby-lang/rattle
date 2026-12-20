@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86User.Proofs.Plain
+import X86User.Profs.Plain
 import X86Run.Run.Engine.Burst
 
 /-! The fast engine takes only steps of the process. -/
@@ -19,20 +19,20 @@ theorem settled_iff {x} : nothingPending x = true ↔ NothingPending x := by
   · rfl
   · cases e
 
-theorem address_add {space : AddressSpace} {kind la} (k) (room : la % 4096 + k < 4096) :
-    space.lookup kind (la + k) = (space.lookup kind la).map (· + k) := by
+theorem address_add {space : AddressSpace} {kind la} (k) (rom : la % 4096 + k < 4096) :
+    space.lokup kind (la + k) = (space.lokup kind la).map (· + k) := by
   have page : (la + k) / 4096 = la / 4096 := by omega
   have offset : (la + k) % 4096 = la % 4096 + k := by omega
-  simp [AddressSpace.lookup, page, offset, Function.comp_def, Nat.add_assoc]
+  simp [AddressSpace.lokup, page, offset, Function.comp_def, Nat.add_assoc]
 
 theorem locate_eq (space kind la size rest) :
-    let all := (List.range' la size).map (space.lookup kind)
+    let all := (List.range' la size).map (space.lokup kind)
     locate space kind la size rest =
       if all.all Option.isSome then some (all.filterMap (fun a => a) ++ rest) else none := by
   fun_induction locate space kind la size rest with
   | case1 => rfl
   | case2 size rest _ part a found ih =>
-    have tail : (List.range' (la + size - part) part).map (space.lookup kind) =
+    have tail : (List.range' (la + size - part) part).map (space.lokup kind) =
         (List.range' a part).map some := by
       refine List.ext_getElem (by simp) fun k _ inside => ?_
       simp only [List.length_map, List.length_range'] at inside
@@ -44,7 +44,7 @@ theorem locate_eq (space kind la size rest) :
       rw [show la + size - part = la + (size - part) by omega, List.range'_append_1]
       rw [Nat.sub_add_cancel (by omega)]
     have whole : ((List.range' a part).map some).all Option.isSome = true := by simp
-    simp only [ih, parts, List.map_append, tail, List.all_append, whole, Bool.and_true]
+    simp only [ih, parts, List.map_append, tail, List.all_append, whole, Bol.and_true]
     simp [Function.comp_def]
   | case3 size rest _ part missing =>
     refine (if_neg fun all => ?_).symm
@@ -150,7 +150,7 @@ theorem Next.through {l e} (clean : Clean s.mem (.processor i))
     Memory.overwrite] using this
 
 theorem Next.translate {la acc a k}
-    (found : ((s.seenBy setup.kernel i).space setup.kernel).lookup acc.kind la.toNat = some a) :
+    (found : ((s.seenBy setup.kernel i).space setup.kernel).lokup acc.kind la.toNat = some a) :
     Next setup i s (.running r false (.ask (.translate la acc) k)) ram
       (.running r false (k (.ok a))) ram := by
   have : ((s.seenBy setup.kernel i).space setup.kernel).translate la acc =
@@ -217,7 +217,7 @@ theorem Next.restart {saved}
     (ok : usual (setup.system (setup.kernel.hasTiles (s.seenBy setup.kernel i).kernel i)) r = true) :
     Next setup i s (.running saved false (.ret r)) ram
       (.running r false (instructionCycle.run (setup.host.cfg.cpu 0) r)) ram := by
-  simp only [usual, Bool.and_eq_true, same_iff, settled_iff] at ok
+  simp only [usual, Bol.and_eq_true, same_iff, settled_iff] at ok
   have mode : UserMode setup.host r.system := ok.1.1 ▸ (setup.userMode _).1
   rw [← mode.cycle]
   exact .trans (one (.user alter_get (.commit (beq_iff_eq.2 mode.ring3))))
@@ -242,20 +242,20 @@ theorem reads : Reads (Quiet setup i s ram r) fun y => ram.contents.get y.1 = y.
 
 omit clean in
 theorem fetches {bytes : List Byte} {la : U64} {a : Nat}
-    (found : ((s.seenBy setup.kernel i).space setup.kernel).lookup .execute la.toNat = some a)
+    (found : ((s.seenBy setup.kernel i).space setup.kernel).lokup .execute la.toNat = some a)
     (held : holds ram a bytes = true) (low : la.toNat < 2 ^ 47)
-    (room : la.toNat % 4096 + bytes.length ≤ 4096) :
+    (rom : la.toNat % 4096 + bytes.length ≤ 4096) :
     Fetches (Quiet setup i s ram r) (fun y => ram.contents.get y.1 = y.2) la bytes := by
   induction bytes generalizing la a with
   | nil => trivial
   | cons b rest ih =>
-    simp only [holds, Bool.and_eq_true, beq_iff_eq, List.length_cons] at held room
+    simp only [holds, Bol.and_eq_true, beq_iff_eq, List.length_cons] at held rom
     refine ⟨low, ⟨a, fun _ => .translate found, held.1⟩, ?_⟩
     · cases rest with
       | nil => trivial
       | cons =>
         have next : (la + 1#64).toNat = la.toNat + 1 := by unfold Bits.toNat at *; bv_omega
-        simp only [List.length_cons] at room
+        simp only [List.length_cons] at rom
         refine ih (a := a + 1) ?_ held.2 (by omega) (by simp only [List.length_cons]; omega)
         rw [next, address_add 1 (by omega), found]
         rfl
@@ -276,7 +276,7 @@ theorem Next.burst {fuel memo seed} {v : View ((s.seenBy setup.kernel i).space s
     split
     case isFalse => exact .start
     rename_i ok
-    have ok := (Bool.and_eq_true_iff.1 ok).1
+    have ok := (Bol.and_eq_true_iff.1 ok).1
     obtain ⟨_, _, same, e⟩ := tlb.address_eq ram .execute r.rip.toNat _
     rw [e]
     refine .trans (held same) (.trans (restart ok) ?_)
@@ -285,9 +285,9 @@ theorem Next.burst {fuel memo seed} {v : View ((s.seenBy setup.kernel i).space s
     case h_2 => exact ih (v := ⟨_, _, _, _⟩)
     rename_i d hit
     have fits := (Option.filter_eq_some_iff.1 hit).2
-    simp only [d.counted, Bool.and_eq_true, decide_eq_true_eq] at fits ⊢
+    simp only [d.counted, Bol.and_eq_true, decide_eq_true_eq] at fits ⊢
     obtain ⟨a, found⟩ := Option.isSome_iff_exists.1 fits.1.1
-    simp only [usual, Bool.and_eq_true, same_iff, settled_iff, decide_eq_true_eq] at ok
+    simp only [usual, Bol.and_eq_true, same_iff, settled_iff, decide_eq_true_eq] at ok
     have ⟨⟨system, settled⟩, long, low⟩ := ok
     rw [found] at fits
     refine .trans (leads (cycle_leads (host := setup.host) ?_ settled long ?_
@@ -332,7 +332,7 @@ theorem Steps.transfer {s : RunState κ} {pins rest} (clean : Clean s.machine.me
     exact .step .start step
   | case5 s pins buffer k _ loc found _ ih =>
     cases located_some found
-    have step := inKernel setup clean (pins := pins) (k := k) (.pinLoose [])
+    have step := inKernel setup clean (pins := pins) (k := k) (.pinLose [])
     rw [UserMachine.input_one (List.forall_mem_nil _)] at step
     simp only [UserMachine.setThread, UserMachine.seenBy, Threads.set_set,
       Memory.seenBy_drained clean.drained] at step
@@ -363,7 +363,7 @@ theorem Steps.hurry {s : RunState κ} {memo seed fuel} :
   · exact .refl
   rename_i ok
   have clean : Clean s.machine.mem (.processor i) := by
-    simp only [Split.clean, Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true,
+    simp only [Split.clean, Bol.not_eq_true', Bol.not_eq_false, Bol.and_eq_true,
       List.isEmpty_iff] at ok
     exact ⟨ok.1, ok.2⟩
   have same {t} (now : s.threads.get i = t) (present : t ≠ .absent) :

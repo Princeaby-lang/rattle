@@ -14,7 +14,7 @@ core=$(dirname "$0")/../../library/core
 step logic core "${logic[@]}"
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
 cat > "$work/app.rt" << 'END'
 async fn same(n: u8) -> u8 ensures { result ≡ n } { n }

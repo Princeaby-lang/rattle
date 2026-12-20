@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The core text format as a language-server front end (`antt_ide::FrontEnd`; `docs/tooling.md`).
+//! The core text format as a language-server front end (`antt_ide::FrontEnd`; `docs/toling.md`).
 //! What it knows: every token the lexer sees, classified by how the scopes resolved the
 //! identifiers; for a top-level name — definition, sort, constructor (known by its sort, `X.c`:
 //! the spelling that is unique, `docs/kernel/signatures.md` "Names"), record — where it is
@@ -12,7 +12,7 @@
 
 use crate::hashed::{Map, TextMap};
 use crate::lexer::{Piece, Tok, blocks, lex_with_comments, piece};
-use crate::pool::{Pool, Schedule};
+use crate::pol::{Pol, Schedule};
 use crate::scope::RefKind;
 use crate::{FrontErrorKind, Session};
 use antt_ide::{Analysis, DefSite, Diagnostic, FrontEnd, Hover, Severity, Span, Token, TokenKind};
@@ -22,12 +22,12 @@ use std::collections::BTreeMap;
 /// fixtures included), the surface language owning plain `.antt` (`docs/elaborator` §7.4 names
 /// `antt explain`'s loadable output so). The extension alone decides; a fixture's `-- expect:`
 /// header pins its verdict and says nothing about the file type. The two front ends' claims are
-/// disjoint, so the order the binary asks in does not matter. Files are checked on `pool`: the
-/// language server is the one long-lived process, so its pool's threads serve every analysis of
+/// disjoint, so the order the binary asks in does not matter. Files are checked on `pol`: the
+/// language server is the one long-lived process, so its pol's threads serve every analysis of
 /// every document for the editor session's whole life.
 pub struct CoreText {
-    pool: Pool,
-    /// the stack budget of the thread analyses run on (the pool's helpers take their own)
+    pol: Pol,
+    /// the stack budget of the thread analyses run on (the pol's helpers take their own)
     stack: antt_terms::StackBudget,
     open: Box<Opens>,
 }
@@ -36,11 +36,11 @@ pub struct CoreText {
 pub type Opens = dyn Fn(antt_terms::Globals) -> Session;
 
 impl CoreText {
-    /// The front end, checking on `pool`'s threads as well as the caller's (`Pool::new(0)`: the
+    /// The front end, checking on `pol`'s threads as well as the caller's (`Pol::new(0)`: the
     /// caller's alone), the caller's checks probing `stack` — its thread's budget, which
     /// `antt_terms::with_large_stack` hands over (`StackBudget::UNLIMITED` to probe nothing).
-    pub fn on(pool: Pool, stack: antt_terms::StackBudget, open: Box<Opens>) -> CoreText {
-        CoreText { pool, stack, open }
+    pub fn on(pol: Pol, stack: antt_terms::StackBudget, open: Box<Opens>) -> CoreText {
+        CoreText { pol, stack, open }
     }
 }
 
@@ -48,12 +48,12 @@ impl FrontEnd for CoreText {
     fn name(&self) -> &str {
         "core"
     }
-    fn handles(&self, path: &str, text: &str) -> bool {
+    fn handles(&self, path: &str, text: &str) -> bol {
         let _ = text;
         path.ends_with(".core.antt")
     }
     fn analyze(&self, _path: &str, text: &str) -> Box<dyn Analysis> {
-        Box::new(analyze(text, &self.pool, self.stack, &self.open))
+        Box::new(analyze(text, &self.pol, self.stack, &self.open))
     }
 }
 
@@ -72,12 +72,12 @@ pub struct CoreAnalysis {
 
 pub fn analyze(
     text: &str,
-    pool: &Pool,
+    pol: &Pol,
     stack: antt_terms::StackBudget,
     open: &Opens,
 ) -> CoreAnalysis {
     let arena = antt_terms::syntax::ArenaCapacity::for_this_process();
-    analyze_in(text, pool, stack, arena, open)
+    analyze_in(text, pol, stack, arena, open)
 }
 
 impl CoreAnalysis {
@@ -104,15 +104,15 @@ impl CoreAnalysis {
 /// [`analyze`] on a session whose term arena has the capacity `arena`.
 pub fn analyze_in(
     text: &str,
-    pool: &Pool,
+    pol: &Pol,
     stack: antt_terms::StackBudget,
     arena: antt_terms::syntax::ArenaCapacity,
     open: &Opens,
 ) -> CoreAnalysis {
-    // Check the file on a fresh session, on `pool` and this thread. The kernel needs its large
+    // Check the file on a fresh session, on `pol` and this thread. The kernel needs its large
     // stack; the language server already runs us on it (antt's `lsp` subcommand), and so does
-    // every test through `with_large_stack`; the pool's threads have their own. `stack` is this
-    // thread's budget: a definition too deep for it is a diagnostic, not a dead server.
+    // every test through `with_large_stack`; the pol's threads have their own. `stack` is this
+    // thread's budget: a definition to deep for it is a diagnostic, not a dead server.
     let limits = antt_terms::store::Limits::on(stack).with_arena(arena);
     let mut session = match antt_terms::Globals::try_with_limits(limits) {
         Ok(globals) => open(globals),
@@ -122,7 +122,7 @@ pub fn analyze_in(
     // (the arena can fill outside any item's check, while the text is loaded: that unwinds past
     // the session, which is not read again, and the file's one answer is why)
     let loaded =
-        antt_terms::store::catch_resource_limit(|| session.load_on(text, pool, Schedule::Fifo));
+        antt_terms::store::catch_resource_limit(|| session.load_on(text, pol, Schedule::Fifo));
     let outcome = match loaded {
         Ok(outcome) => outcome,
         Err(limit) => return CoreAnalysis::only(text, crate::analysis_stopped(&limit, arena)),
@@ -162,7 +162,7 @@ pub fn analyze_in(
     let mut sites = TextMap::default();
     let mut types = TextMap::default();
     let mut site_kind: Map<(u32, u32), TokenKind> = Map::new();
-    // (one type too deep to print costs that name's hover its type, and the analysis nothing else)
+    // (one type to deep to print costs that name's hover its type, and the analysis nothing else)
     let type_of = |name: &str| match session.type_of_name(name, stack) {
         Ok(t) => Some(t),
         Err(e) if e.kind == antt_terms::ErrorKind::ResourceLimit => {

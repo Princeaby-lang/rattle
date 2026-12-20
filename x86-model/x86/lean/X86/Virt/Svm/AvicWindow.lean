@@ -18,13 +18,13 @@ def toWindow : Translation → Translation
   | a => a
 
 /-- The place is in the window, but no register starts there. APM 2 16.3.2. -/
-def offRegister : Translation → Bool
+def offRegister : Translation → Bol
   | .ok a => apicWindow ≤ᵇ a && (a % 16 != 0 || a % pageBytes == 0)
   | _ => false
 
 def fromWindow (page : VirtualApic) (loc : Loc) : Loc := loc.map (· % pageBytes + page)
 
-def windowUse (loc : Loc) (reads writes : Bool) (t : Prog α) : Option (ApicUse × Prog α) :=
+def windowUse (loc : Loc) (reads writes : Bol) (t : Prog α) : Option (ApicUse × Prog α) :=
   if loc.all (· <ᵇ apicWindow) then none else
     some (⟨loc.headD 0 % pageBytes, loc.length, reads, writes, reads && writes⟩,
       if loc.all (apicWindow ≤ᵇ ·) then t else .exit (.stuck .system))

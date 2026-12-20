@@ -84,7 +84,7 @@ mod Pi where
   pub from mathlib.Algebra.Notation.Pi.Basic.Pi use single_apply, single₁
   unfoldable pub from mathlib.Algebra.Ring.Pi.Pi use const_ring_hom
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Fin
 
   pub mod Fin where
@@ -115,9 +115,9 @@ pub mod Matrix where
 
   pub mod Fin where
     pub circulant-Injective {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ (n : ℕ) → Injective λ (v : Root.Fin n → α). circulant v
+        {α : Type ℓ} ⦃cα : Coded α⦄ (n : ℕ) → Injective λ (v : Rot.Fin n → α). circulant v
     unfolding Injectiveᵖ
-    circulant-Injective zero = simp (Root.Fin.forall_Fin-zero-piᵖ, eq_self, imp_selfᵖ, logic) tt
+    circulant-Injective zero = simp (Rot.Fin.forall_Fin-zero-piᵖ, eq_self, imp_selfᵖ, logic) tt
     circulant-Injective (suc n) = Matrix.circulant-Injective
 
   pub circulant_inj {ℓ κ} :
@@ -127,7 +127,7 @@ pub mod Matrix where
   circulant_inj = Injective.eq_iff circulant-Injective
 
   pub mod Fin where
-    pub circulant_inj {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v w : Root.Fin n → α}
+    pub circulant_inj {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v w : Rot.Fin n → α}
         → circulant v ≡ circulant w ↔ v ≡ w
     circulant_inj {n} = Injective.eq_iff (circulant-Injective n)
 
@@ -145,11 +145,11 @@ pub mod Matrix where
   pub mod Fin where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       pub transpose-circulant :
-          {n : ℕ} (v : Root.Fin n → α) → (circulant v) ᵀ ≡ circulant λ i. v (- i)
+          {n : ℕ} (v : Rot.Fin n → α) → (circulant v) ᵀ ≡ circulant λ i. v (- i)
       transpose-circulant {n = zero} _ = of_true (simp eq_iff_true_of_Subsingletonᵖ)
       transpose-circulant {n = suc n} v = Matrix.transpose-circulant v
 
-      pub conj_transpose-circulant : ⦃starα : Star α⦄ {n : ℕ} (v : Root.Fin n → α)
+      pub conj_transpose-circulant : ⦃starα : Star α⦄ {n : ℕ} (v : Rot.Fin n → α)
           → (circulant v) ᴴ ≡ circulant (star λ i. v (- i))
       conj_transpose-circulant {n = zero} _ = of_true (simp eq_iff_true_of_Subsingletonᵖ)
       conj_transpose-circulant {n = suc n} v = Matrix.conj_transpose-circulant v
@@ -197,7 +197,7 @@ pub mod Matrix where
   pub mod Fin where
     pub circulant-mul {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : NonUnitalNonAssocSemiring α⦄ {n : ℕ}
-        (v w : Root.Fin n → α)
+        (v w : Rot.Fin n → α)
         → circulant v *ₘ circulant w ≡ circulant (circulant v *ᵥ w)
     circulant-mul {n = zero} _ _ = of_true (simp eq_iff_true_of_Subsingletonᵖ)
     circulant-mul {n = suc n} v w = Matrix.circulant-mul v w
@@ -218,12 +218,12 @@ pub mod Matrix where
   pub mod Fin where
     pub circulant-mul_comm {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃cmα : CommMagma α⦄ ⦃mα : AddCommMonoid α⦄ {n : ℕ}
-        (v w : Root.Fin n → α)
+        (v w : Rot.Fin n → α)
         → circulant v *ₘ circulant w ≡ circulant w *ₘ circulant v
     circulant-mul_comm {α} {n = zero} v w =
         of_true
-          {P = (v w : Root.Fin zero → α) → circulant v *ₘ circulant w ≡ circulant w *ₘ circulant v}
-          (simp (Root.Fin.forall_Fin-zero-piᵖ, fin_zero_elim-eq-zero, zero-empty, eq_self)) v w
+          {P = (v w : Rot.Fin zero → α) → circulant v *ₘ circulant w ≡ circulant w *ₘ circulant v}
+          (simp (Rot.Fin.forall_Fin-zero-piᵖ, fin_zero_elim-eq-zero, zero-empty, eq_self)) v w
     circulant-mul_comm {n = suc n} v w = Matrix.circulant-mul_comm v w
 
   -- `k • circulant v` is another circulant matrix `circulant (k • v)`.
@@ -253,11 +253,11 @@ pub mod Matrix where
     -- Note we use `i.val ≡ 0` instead of `i ≡ 𝟘` as `Fin 0` has no zero. This means that we cannot
     -- state this with `Pi.single` as we did with `circulant-single`.
     pub circulant-ite {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ ⦃zeroα : Zero α⦄ ⦃oneα : One α⦄ (n : ℕ)
-        → circulant {α = α} (λ (i : Root.Fin n). if i.val ≡ᵖ 0 then 𝟙 else 𝟘) ≡ 𝟙
+        → circulant {α = α} (λ (i : Rot.Fin n). if i.val ≡ᵖ 0 then 𝟙 else 𝟘) ≡ 𝟙
     circulant-ite α zero = of_true (simp eq_iff_true_of_Subsingletonᵖ)
-    circulant-ite α (suc n) = rw (← circulant-single-one α (Root.Fin (n + 1))) (
+    circulant-ite α (suc n) = rw (← circulant-single-one α (Rot.Fin (n + 1))) (
         ap circulant
-          (fun_ext λ j. simp (ite-cond_congr Root.Fin.val-eq-zero_iffᵖ, Pi.single_apply)))
+          (fun_ext λ j. simp (ite-cond_congr Rot.Fin.val-eq-zero_iffᵖ, Pi.single_apply)))
 
   -- A circulant of `v` is symmetric iff `v` equals its reverse.
   pub circulant-IsSymm_iff {ℓ κ} :
@@ -268,8 +268,8 @@ pub mod Matrix where
         λ h. IsSymm.fold (transpose-circulant v ∙ ap circulant (fun_ext h)))
 
   pub mod Fin where
-    pub circulant-IsSymm_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v : Root.Fin n → α}
-        → IsSymm (circulant v) ↔ ((i : Root.Fin n) → v (- i) ≡ v i)
+    pub circulant-IsSymm_iff {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v : Rot.Fin n → α}
+        → IsSymm (circulant v) ↔ ((i : Rot.Fin n) → v (- i) ≡ v i)
     circulant-IsSymm_iff {n = zero} =
         iff_by (simp (IsSymm.ext_iffᵖ, IsEmpty.forall_iffᵖ, implies_true))
     circulant-IsSymm_iff {n = suc n} = Matrix.circulant-IsSymm_iff
@@ -283,8 +283,8 @@ pub mod Matrix where
 
   pub mod Fin where
     pub circulant-IsSymm_apply {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v : Root.Fin n → α} (h : IsSymm (circulant v))
-        (i : Root.Fin n)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} {v : Rot.Fin n → α} (h : IsSymm (circulant v))
+        (i : Rot.Fin n)
         → v (- i) ≡ v i
     circulant-IsSymm_apply h i = circulant-IsSymm_iff.0 h i
 

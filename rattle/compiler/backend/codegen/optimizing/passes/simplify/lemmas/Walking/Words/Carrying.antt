@@ -35,14 +35,14 @@ from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact, Meets, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb
-from RattleLemmas.Widths use Width as W, of_bool
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb
+from RattleLemmas.Widths use Width as W, of_bol
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-zero, zero-bit_and
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -51,7 +51,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev Flag : ℕ → ℕ → ℕ → Type 0
 Flag x y f = ((x < y) × (f ≡ 1)) ⊎ ((y ≤ x) × (f ≡ 0))
 
-flag_by : (x y : ℕ) (b : Bool) → ltb x y ≡ b → Flag x y (of_bool b)
+flag_by : (x y : ℕ) (b : Bol) → ltb x y ≡ b → Flag x y (of_bol b)
 flag_by x y true e = inl (lt_of_Passes-ltb x y (rw e tt), refl)
 flag_by x y false e = let not : ¬ (x < y) = λ l. rw e at (Passes-ltb x y l) in inr (omega, refl)
 
@@ -60,7 +60,7 @@ unfolding compare
 ult_is w x y = refl
 
 -- a flag that a row sets
-below_word : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (f l r : Operand) (d : Reg)
+below_word : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (f l r : Operand) (d : Reg)
     → Knows fs sc out v
     → Has sc f
     → DefIs (Inst.Set (Test.Int Cond.Ult Width.W64 l r) d) out v f
@@ -76,17 +76,17 @@ below_word fs sc out v (Operand.Reg q) l r d k has e =
     let sh = def_Shown fs sc out v q (Inst.Set t d) k has e tt in
     (sh.1.0, sh.1.1.0,
       λ area ρ ρ' ε m under.
-        let read : ρ' q.id ≡ of_bool (test ρ' t) =
+        let read : ρ' q.id ≡ of_bol (test ρ' t) =
           is_Makes area ρ ρ' ε m q.id d.id (Inst.Set t d) _ (Makes-set t d)
             (sh.0 area ρ ρ' ε m under) in
         let as_ltb : test ρ' t ≡ ltb (operand ρ' l % 2 ^ 64) (operand ρ' r % 2 ^ 64) =
           ult_is _ _ _ in
         subst (λ (z : ℕ). Flag (operand ρ' l % 2 ^ 64) (operand ρ' r % 2 ^ 64) z)
-          (sym (read ∙ ap of_bool as_ltb)) (flag_by _ _ _ refl))
+          (sym (read ∙ ap of_bol as_ltb)) (flag_by _ _ _ refl))
 
 -- a word that a row makes
 made_word :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (x : Operand) (op : BinOp)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (x : Operand) (op : BinOp)
     (l r : Operand) (d : Reg)
     → Knows fs sc out v
     → Has sc x
@@ -102,7 +102,7 @@ made_word fs sc out v (Operand.Reg q) op l r d k has e =
         is_Makes area ρ ρ' ε m q.id d.id i _ (Makes-Bin op Size.S64 d l r)
           (sh.0 area ρ ρ' ε m under))
 
-bit_word : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (a : Operand)
+bit_word : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (a : Operand)
     → Knows fs sc out v
     → Has sc a
     → IsBit v a
@@ -186,7 +186,7 @@ sub_word x y = refl
 
 -- the flag of a carry and the sum, as words
 carry_word :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (f u : Operand) (c : Carry out v f u)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (f u : Operand) (c : Carry out v f u)
     → Knows fs sc out v
     → Has sc f
     → Has sc u

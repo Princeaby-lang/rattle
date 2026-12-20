@@ -26,9 +26,9 @@ from Rattle.lower.types use
     emitter-frame-Frame as Frame, erasure-Erasure as Erasure
 from Rattle.types.types use table-Ty as Ty
 from RattleLemmas.Quantifiers use All, Contains
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -76,21 +76,21 @@ linked zero _ _ = []
 linked (suc _) _ None = []
 linked (suc fuel) next (Some flag) = flag ∷ linked fuel next (get_or next flag None)
 
-abbrev pub flags_rooted_at : Stored → (variable flag : ℕ) → List Place → List ℕ
-flags_rooted_at _ _ _ [] = []
-flags_rooted_at it variable flag (first ∷ rest) =
+abbrev pub flags_roted_at : Stored → (variable flag : ℕ) → List Place → List ℕ
+flags_roted_at _ _ _ [] = []
+flags_roted_at it variable flag (first ∷ rest) =
     let is_there : _ = elim (get_elem? it.places first.field-0) [
-      | Some entry ↦ eqb entry.root.field-0 variable
+      | Some entry ↦ eqb entry.rot.field-0 variable
       | None ↦ false
     ] in
-    cond is_there [ flag ] [] ++ flags_rooted_at it variable (flag + 1) rest
+    cond is_there [ flag ] [] ++ flags_roted_at it variable (flag + 1) rest
 
 -- The fuel is one more than the longest list, so each list ends.
 abbrev pub LinksFlags : Stored → Flags → Type 0
 LinksFlags it flags =
     (variable : ℕ)
     → linked (suc (length it.flagged)) flags.next (get_or flags.first variable None)
-      ≡ flags_rooted_at it variable 0 it.flagged
+      ≡ flags_roted_at it variable 0 it.flagged
 
 abbrev pub FlagsNoElement : (number : Ty → ℕ) → Stored → Type 0
 FlagsNoElement number it = All (λ at. is_indexed (body.place_of number it at) ≡ false) it.flagged

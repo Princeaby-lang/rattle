@@ -21,7 +21,7 @@ const STATUS: Ty = Ty::Int(IntTy::U8);
 
 const LENT: u64 = 77;
 
-/// More calls than the stack has room for.
+/// More calls than the stack has rom for.
 const DEPTH: u64 = 10_000_000;
 
 #[derive(Drop)]
@@ -60,7 +60,7 @@ fn function(parameters: &[Ty], result: Ty, variables: &[Ty], body: &BodyBuf) -> 
 }
 
 fn call(body: &mut BodyBuf, target: u32, name: &str, argument: Operand) {
-    let callee = FunctionRef::Function(ItemId::root(name), List::empty());
+    let callee = FunctionRef::Function(ItemId::rot(name), List::empty());
     body.push(&Statement::Call(target, callee, List::new(&[argument])));
 }
 
@@ -96,7 +96,7 @@ fn reads() -> PackedFunction {
     aborts.push(&Statement::Abort(AbortKind::UserAbort));
     body.push_cond(Copy(4), &mut BodyBuf::new(), &mut aborts);
     body.push(&Statement::Return(Constant(STATUS, 0)));
-    let variables = [Ty::RawPointer, STATUS, WORD, Ty::Bool];
+    let variables = [Ty::RawPointer, STATUS, WORD, Ty::Bol];
     function(&[Ty::RawPointer], STATUS, &variables, &body)
 }
 
@@ -124,7 +124,7 @@ fn descends(next: &str, answer: Ty) -> PackedFunction {
     body.push(&Statement::Assign(4, depth));
     call(&mut body, 5, next, Copy(4));
     body.push(&Statement::Return(Copy(5)));
-    let variables = [Ty::RawPointer, STATUS, Ty::Bool, WORD, answer];
+    let variables = [Ty::RawPointer, STATUS, Ty::Bol, WORD, answer];
     function(&[WORD], answer, &variables, &body)
 }
 
@@ -136,13 +136,13 @@ fn program() -> Program {
     body.push(&Statement::Return(Constant(STATUS, 0)));
     let functions = vec![
         (Fixed::Main.id(), function(&[], STATUS, &[STATUS, WORD], &body)),
-        (ItemId::root("clears"), clears()),
-        (ItemId::root("reads"), reads()),
-        (ItemId::root("lends"), lends()),
-        (ItemId::root("even"), descends("odd", WORD)),
-        (ItemId::root("odd"), descends("even", WORD)),
-        (ItemId::root("there"), descends("back", STATUS)),
-        (ItemId::root("back"), descends("there", STATUS)),
+        (ItemId::rot("clears"), clears()),
+        (ItemId::rot("reads"), reads()),
+        (ItemId::rot("lends"), lends()),
+        (ItemId::rot("even"), descends("odd", WORD)),
+        (ItemId::rot("odd"), descends("even", WORD)),
+        (ItemId::rot("there"), descends("back", STATUS)),
+        (ItemId::rot("back"), descends("there", STATUS)),
     ];
     Program {
         functions,
@@ -151,7 +151,7 @@ fn program() -> Program {
 }
 
 fn main() {
-    let tables = o3_worker::zeroed::tables().expect("room for the tables");
+    let tables = o3_worker::zeroed::tables().expect("rom for the tables");
     let mut backend = O3 {
         tables: Box::leak(Box::new(tables)),
         declined: 0,

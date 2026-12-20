@@ -8,16 +8,16 @@
 pub trait Wardrobe<'day> {
     type Outfit: 'day;
 
-    fn pick(&'day mut self, is_cold: bool) -> Self::Outfit;
+    fn pick(&'day mut self, is_cold: bol) -> Self::Outfit;
 }
 
 pub struct Garment {
-    pub is_clean: bool,
+    pub is_clean: bol,
 }
 
 pub type Luggage<'trip> = Box<dyn for<'day> Wardrobe<'day, Outfit = &'day Garment> + 'trip>;
 
-pub fn dress<'day>(luggage: &'day mut Luggage<'_>, is_cold: bool) -> &'day Garment {
+pub fn dress<'day>(luggage: &'day mut Luggage<'_>, is_cold: bol) -> &'day Garment {
     luggage.pick(is_cold)
 }
 
@@ -37,7 +37,7 @@ pub struct Suitcase<'trip> {
 impl<'day> Wardrobe<'day> for Suitcase<'_> {
     type Outfit = &'day Garment;
 
-    fn pick(&'day mut self, is_cold: bool) -> &'day Garment {
+    fn pick(&'day mut self, is_cold: bol) -> &'day Garment {
         let worn = if is_cold {
             &mut *self.coat
         } else {
@@ -50,13 +50,13 @@ impl<'day> Wardrobe<'day> for Suitcase<'_> {
 
 pub struct Strapped<W> {
     inside: W,
-    is_tight: bool,
+    is_tight: bol,
 }
 
 impl<'day, O: 'day, W: Wardrobe<'day, Outfit = O>> Wardrobe<'day> for Strapped<W> {
     type Outfit = O;
 
-    fn pick(&'day mut self, is_cold: bool) -> O {
+    fn pick(&'day mut self, is_cold: bol) -> O {
         self.is_tight = false;
         self.inside.pick(is_cold)
     }

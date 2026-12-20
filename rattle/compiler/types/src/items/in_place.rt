@@ -4,7 +4,7 @@
 //! The constants that code reads where they lie, instead of making a copy at each use, and the
 //! statics that nothing writes.
 
-use crate::{Access, Head, Item, ItemKind, Items, LangItem, ProofView, Ty};
+use crate::{Access, Head, Item, ItemKind, Items, LangItem, ProfView, Ty};
 use base::ItemId;
 use std::collections::HashMap;
 use walk::{Postorder, Step};
@@ -34,7 +34,7 @@ impl Part {
 impl Items {
     /// Whether it is a constant with a long array in it, and no cell, drop, raw pointer or code. Its
     /// own crate sees the most of its type, and so says yes if any other does.
-    pub fn is_read_in_place(&self, constant: &Item) -> bool {
+    pub fn is_read_in_place(&self, constant: &Item) -> bol {
         let (&ItemKind::Const(ty), Some((owner, _))) = (constant.kind(), constant.constant()) else {
             return false;
         };
@@ -54,7 +54,7 @@ impl Items {
 
     /// Whether it is a static of plain data. A type with an `impl Owns` doesn't count here, since it
     /// may use its bytes as a cell does.
-    pub fn is_read_only(&self, id: ItemId) -> bool {
+    pub fn is_read_only(&self, id: ItemId) -> bol {
         if let Some(item) = self.find(id)
             && let &ItemKind::Static(ty) = item.kind()
             && let Some(count) = self.most_repeated(Part::new(id, ty), false)
@@ -66,11 +66,11 @@ impl Items {
 
     /// How many times arrays repeat the most repeated part, which is at least 1. It is `None` unless
     /// the type is plain data that doesn't mention itself.
-    fn most_repeated(&self, whole: Part, allows_owns: bool) -> Option<u64> {
+    fn most_repeated(&self, whole: Part, allows_owns: bol) -> Option<u64> {
         // A part has no count while its own parts are visited.
         let mut counts: HashMap<(ItemId, Ty), Option<u64>> = HashMap::new();
         let mut walk = Postorder::new(whole);
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter(part) => match counts.get(&(part.item, part.ty)).copied() {
                     Some(count) => walk.finish(count?),
@@ -106,7 +106,7 @@ impl Items {
     }
 
     /// Gives how many times it holds each part that it adds, or `None` unless the rest is plain data.
-    fn add_parts(&self, part: Part, allows_owns: bool, inner: &mut Vec<Part>) -> Option<u64> {
+    fn add_parts(&self, part: Part, allows_owns: bol, inner: &mut Vec<Part>) -> Option<u64> {
         let table = self.find(part.item)?.own_table();
         if !table.has(part.ty) {
             return None;
@@ -139,14 +139,14 @@ impl Items {
         Some(repeats)
     }
 
-    fn add_fields(&self, item: ItemId, allows_owns: bool, inner: &mut Vec<Part>) -> Option<()> {
+    fn add_fields(&self, item: ItemId, allows_owns: bol, inner: &mut Vec<Part>) -> Option<()> {
         let found = self.find(item)?;
         let ItemKind::Type(definition) = found.kind() else {
             return None;
         };
         match found.lang() {
             Some(LangItem::RefSlice | LangItem::RefStr | LangItem::RefCStr) => return Some(()),
-            _ if !allows_owns && definition.proof_view() == ProofView::Custom => return None,
+            _ if !allows_owns && definition.prof_view() == ProfView::Custom => return None,
             None | Some(LangItem::Option | LangItem::Result) if !definition.has_written_drop() => {}
             _ => return None,
         }

@@ -22,7 +22,7 @@ use X86.Config.Quirk.Quirk.{
   faultNamesHeldHits, gdFaultNamesCode, heldHitsUnnamed, longBreakpointSplit, stiHoldsTrap,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, divNat, eqBits, eqNat, false, none, some, subBits, subNat,
+  Bol, List, Nat, Option, [], addBits, divNat, eqBits, eqNat, false, none, some, subBits, subNat,
   true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌>>>◌,
   ◌^^^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -36,7 +36,7 @@ use X86.Machine.Request.Req.{
 }
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, commit, cpu, detach, lift, modifyRegs, persist, pure, quirk, quirkIf,
+  Sem, anyBits, anyBol, commit, cpu, detach, lift, modifyRegs, persist, pure, quirk, quirkIf,
   raise, raiseIf, regs, shows, showsBare, showsIf, startRegs, stuck, when, whenQuirkIf, whenShown,
   whenShownIf, ◌>>=◌, ◌>>◌,
 }
@@ -61,11 +61,11 @@ pub record Breakpoint : Type 0 where
   -- Address bits left out of the comparison.
   pub ignored : Bits 64
 
-unfoldable pub covers : (b : Breakpoint) (la : Bits 64) → Bool
+unfoldable pub covers : (b : Breakpoint) (la : Bits 64) → Bol
 covers b la = (la ^^^ b.address) &&& ~~~ b.ignored == 0 # 64
 
--- On the page of a byte within 64 of `la`, as unselected lanes of a vector may match too.
-unfoldable pub near : (b : Breakpoint) (la : Bits 64) → Bool
+-- On the page of a byte within 64 of `la`, as unselected lanes of a vector may match to.
+unfoldable pub near : (b : Breakpoint) (la : Bits 64) → Bol
 near b la =
     List.any [ la - 64 # 64, la + 64 # 64 ]
       (covers (record b { ignored = b.ignored ||| 0xFFF # 64 }))
@@ -84,7 +84,7 @@ tagBits r w =
     then Bits.allOnes 64 <<< 57
     else 0 # 64
 
--- While any breakpoint is enabled, the others may be compared and reported too.
+-- While any breakpoint is enabled, the others may be compared and reported to.
 unfoldable pub comparedSlots : Sem Debug
 comparedSlots = do
   let d = (← regs).debug
@@ -135,7 +135,7 @@ activeBreakpoints = do
 pub record AccessLog : Type 0 where
   pub translated : List (Bits 64 × PAddr)
   pub hits : Bits 4
-  pub near : Bool
+  pub near : Bol
 
 -- Each byte is compared at every address that was translated to its page.
 unfoldable pub AccessLog-access : (w : AccessLog) (bs : List Breakpoint) (loc : Loc) → AccessLog
@@ -149,7 +149,7 @@ AccessLog-access w bs loc =
     record w { hits = w.hits ||| hitsAt bs linear }
 
 -- Two linear pages were translated to one physical page.
-unfoldable pub AccessLog-aliased : (w : AccessLog) → Bool
+unfoldable pub AccessLog-aliased : (w : AccessLog) → Bol
 AccessLog-aliased w =
     List.any w.translated
       λ x. List.any w.translated λ y. x.1 / pageBytes == y.1 / pageBytes && x.0 >>> 12 != y.0 >>> 12
@@ -187,13 +187,13 @@ AccessLog-after w x (virt _) _ = w
 
 -- The answer to `d` that puts the trap for finished parts before a later fault. A repeated
 -- instruction decides at its start. SDM 2 and APM 4 VPGATHERDD, SDM 3B 20.3.1.2.
-unfoldable pub AccessLog-trapFirst : (w : AccessLog) (d : Choice) → Option Bool
+unfoldable pub AccessLog-trapFirst : (w : AccessLog) (d : Choice) → Option Bol
 AccessLog-trapFirst w gatherDefersFault = if w.hits == 0 # 4 then none else some true
 AccessLog-trapFirst w repProbesTarget = if w.hits == 0 # 4 then none else some false
 AccessLog-trapFirst w repOutlivesCode = some false
 AccessLog-trapFirst w _ = none
 
-unfoldable pub AccessLog-shows : (w : AccessLog) (d : Choice) → Prog Bool
+unfoldable pub AccessLog-shows : (w : AccessLog) (d : Choice) → Prog Bol
 AccessLog-shows w d = elim (AccessLog-trapFirst w d) [
   | some b ↦ Prog.bind (Prog.shows debugTrapsInexact) λ free. if free then Prog.shows d else ret b
   | none ↦ Prog.shows d
@@ -212,7 +212,7 @@ unfoldable pub setDue : (due : PendingBreakpoint) (r : Regs) → Regs
 setDue due r = record r { breakpointDue = due }
 
 -- Clear the pending breakpoint and bus-lock traps. If `b`, a breakpoint trap may still follow.
-unfoldable pub resetDue : (b : Bool) (r : Regs) → Regs
+unfoldable pub resetDue : (b : Bol) (r : Regs) → Regs
 resetDue b r = record r {
   breakpointDue = if b then perhaps else PendingBreakpoint.no;
   busLockDue = false;
@@ -254,9 +254,9 @@ rangeHits la bytes kind = do
       hitsAt (if kind == AccessKind.write then all.stores else all.loads)
         (List.map (λ i. Size32Up-wrap width (start + Bits.ofNat 64 i)) (List.range bytes)))
 
--- Bytes that are not accessed match too, if they are `watched`.
+-- Bytes that are not accessed match to, if they are `watched`.
 unfoldable pub watchRange :
-    (watched : Sem Bool) (la : Bits 64) (bytes : Nat) (kind : AccessKind) → Sem Unit
+    (watched : Sem Bol) (la : Bits 64) (bytes : Nat) (kind : AccessKind) → Sem Unit
 watchRange watched la bytes kind = do
   hits ← rangeHits la bytes kind
   when (hits != 0 # 4) do when (← watched) (noteHits plainTrapsInexact hits)
@@ -335,7 +335,7 @@ DebugCause-keepsHits int1 = int1KeepsHits
 DebugCause-keepsHits _ = oldHitsKept
 
 -- Whether DR6 also names breakpoints on the instruction at RIP.
-unfoldable pub DebugCause-reportsCode : (r : Regs) → DebugCause → Sem Bool
+unfoldable pub DebugCause-reportsCode : (r : Regs) → DebugCause → Sem Bol
 DebugCause-reportsCode r registerAccess = quirk gdFaultNamesCode
 DebugCause-reportsCode r cause =
     showsIf nextBreakpointReported (DebugCause-isTrap cause && ! r.systemFlags.rf)
@@ -347,12 +347,12 @@ DebugCause-heldHits r cause = do
       then pure hits
       else do pure (if (← quirk faultNamesHeldHits) then hits else 0 # 4)
 
-unfoldable pub DebugCause-mayKeep : DebugCause → Sem Bool
+unfoldable pub DebugCause-mayKeep : DebugCause → Sem Bol
 DebugCause-mayKeep int1 = shows int1KeepsControls
 DebugCause-mayKeep _ = pure false
 
-unfoldable pub DebugCause-setsBusLockBit : DebugCause → Sem Bool
-DebugCause-setsBusLockBit taskSwitch = anyBool
+unfoldable pub DebugCause-setsBusLockBit : DebugCause → Sem Bol
+DebugCause-setsBusLockBit taskSwitch = anyBol
 DebugCause-setsBusLockBit _ = showsBare debugSetsBusLockBit
 
 unfoldable pub currentHits : (r : Regs) (cause : DebugCause) → Sem (Bits 4)

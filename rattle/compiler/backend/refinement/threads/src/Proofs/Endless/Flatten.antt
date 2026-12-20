@@ -6,16 +6,16 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from RattleIeee.Compare use below
 from RattleLanguage.Options use any
-from RattleMachine.Proofs.Progress use after
-from RattleThreads.Proofs.Forward use IsAccessible, accessible
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from RattleMachine.Profs.Progress use after
+from RattleThreads.Profs.Forward use IsAccessible, accessible
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub by_bool : {C : Type 0} (b : Bool) → (b ≡ true → C) → (b ≡ false → C) → C
-by_bool true if_true _ = if_true refl
-by_bool false _ if_false = if_false refl
+pub by_bol : {C : Type 0} (b : Bol) → (b ≡ true → C) → (b ≡ false → C) → C
+by_bol true if_true _ = if_true refl
+by_bol false _ if_false = if_false refl
 
 abbrev pub Eventually : (ℕ → Type 0) → (now : ℕ) → Type 0
 Eventually P now = (later : ℕ) × now ≤ later × P later
@@ -101,7 +101,7 @@ mod _ {Point Mark : Type 0} where
     pub clock_rises : (k : ℕ) → clock k ≤ clock (suc k)
     pub clock_is_late : (k : ℕ) → k ≤ clock k
     pub round_is_late : (k time : ℕ) → clock k ≤ time → k ≤ round time
-    pub has_marks : (test : Mark → Bool) (k : ℕ)
+    pub has_marks : (test : Mark → Bol) (k : ℕ)
         → any test (marks k) ≡ true
         → Eventually (λ time. test (mark time) ≡ true) k
 
@@ -146,14 +146,14 @@ mod _ {Point Mark : Type 0} (Edge : ℕ → Point → Mark → Point → Type 0)
       (found.0, omega found.1, found.2)
 
   passes :
-      (test : Mark → Bool) (k : ℕ) (here : Point) (left : List Mark)
+      (test : Mark → Bol) (k : ℕ) (here : Point) (left : List Mark)
       (route : Route (Edge k) here left (points (suc k))) (time : ℕ)
       → cursor time ≡ (k, here, left, route)
       → any test left ≡ true
       → Eventually (λ later. test (mark_of (cursor later)) ≡ true) time
   passes test k here [] route time same holds = absurd (false≢true holds)
   passes test k here (first ∷ rest) route time same holds =
-      by_bool (test first)
+      by_bol (test first)
         (λ now. (time, omega, ap (λ (at : Cursor). test (mark_of at)) same ∙ now))
         λ not_yet.
           let found =

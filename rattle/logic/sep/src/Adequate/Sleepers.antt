@@ -21,32 +21,32 @@ from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory,
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
 from RattleSep.State.Threads {0} use reply_keeps
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, length, take
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌≡◌
 
-abbrev pub one_if : Bool → ℕ
+abbrev pub one_if : Bol → ℕ
 one_if b = cond b 1 0
 
-abbrev pub tally : (Sleeper → Bool) → List Sleeper → ℕ
+abbrev pub tally : (Sleeper → Bol) → List Sleeper → ℕ
 tally test [] = 0
 tally test (s ∷ rest) = one_if (test s) + tally test rest
 
-abbrev pub is_of : ThreadId → Sleeper → Bool
+abbrev pub is_of : ThreadId → Sleeper → Bol
 is_of t s = eqb s.thread t
 
-pub any_tally : (test : Sleeper → Bool) (all : List Sleeper) → any test all ≡ ltb 0 (tally test all)
+pub any_tally : (test : Sleeper → Bol) (all : List Sleeper) → any test all ≡ ltb 0 (tally test all)
 any_tally test [] = refl
 any_tally test (s ∷ rest) = one (test s) (any test rest) (tally test rest) (any_tally test rest)
   where
-    one : (a b : Bool) (n : ℕ) → b ≡ ltb 0 n → (a || b) ≡ ltb 0 (one_if a + n)
+    one : (a b : Bol) (n : ℕ) → b ≡ ltb 0 n → (a || b) ≡ ltb 0 (one_if a + n)
     one true b n e = grind
     one false b n e = grind
 
-pub tally_split : (whole left right : Sleeper → Bool)
+pub tally_split : (whole left right : Sleeper → Bol)
     → ((s : Sleeper) → one_if (whole s) ≡ one_if (left s) + one_if (right s))
     → (all : List Sleeper) → tally whole all ≡ tally left all + tally right all
 tally_split whole left right each [] = refl
@@ -54,27 +54,27 @@ tally_split whole left right each (s ∷ rest) =
     let a = each s in let b = tally_split whole left right each rest in omega
 
 tally-append :
-    (test : Sleeper → Bool) (a b : List Sleeper) → tally test (a ++ b) ≡ tally test a + tally test b
+    (test : Sleeper → Bol) (a b : List Sleeper) → tally test (a ++ b) ≡ tally test a + tally test b
 tally-append test [] b = omega
 tally-append test (s ∷ a) b = let e = tally-append test a b in omega
 
-pub tally-without : (test gone : Sleeper → Bool) (all : List Sleeper)
+pub tally-without : (test gone : Sleeper → Bol) (all : List Sleeper)
     → tally test (without (λ s. not (gone s)) all) + tally test (without gone all) ≡ tally test all
 tally-without test gone [] = refl
 tally-without test gone (s ∷ rest) = one (gone s) _ _ (tally-without test gone rest)
   where
-    one : (b : Bool) (x y : List Sleeper)
+    one : (b : Bol) (x y : List Sleeper)
         → tally test x + tally test y ≡ tally test rest
         → tally test (cond (not b) x (s ∷ x)) + tally test (cond b y (s ∷ y))
           ≡ one_if (test s) + tally test rest
     one true x y e = omega
     one false x y e = omega
 
-pub none_are_left : (test : Sleeper → Bool) (all : List Sleeper) → tally test (without test all) ≡ 0
+pub none_are_left : (test : Sleeper → Bol) (all : List Sleeper) → tally test (without test all) ≡ 0
 none_are_left test [] = refl
 none_are_left test (s ∷ rest) = one (test s) refl _ (none_are_left test rest)
   where
-    one : (b : Bool)
+    one : (b : Bol)
         → test s ≡ b
         → (x : List Sleeper) → tally test x ≡ 0
         → tally test (cond b x (s ∷ x)) ≡ 0
@@ -82,25 +82,25 @@ none_are_left test (s ∷ rest) = one (test s) refl _ (none_are_left test rest)
     one false is x e = λ i. one_if (is i) + e i
 
 pub none_to_remove :
-    (test : Sleeper → Bool) (all : List Sleeper) → any test all ≡ false → without test all ≡ all
+    (test : Sleeper → Bol) (all : List Sleeper) → any test all ≡ false → without test all ≡ all
 none_to_remove test [] _ = refl
 none_to_remove test (s ∷ rest) h = one (none_to_remove test rest) (test s) h
   where
     one :
         (any test rest ≡ false → without test rest ≡ rest)
-        → (b : Bool) → (b || any test rest) ≡ false
+        → (b : Bol) → (b || any test rest) ≡ false
         → cond b (without test rest) (s ∷ without test rest) ≡ s ∷ rest
     one later true e = absurd cc
     one later false e = λ i. s ∷ later e i
 
-one_gone : (test : Sleeper → Bool) (index : ℕ) (first : Sleeper) (rest : List Sleeper)
+one_gone : (test : Sleeper → Bol) (index : ℕ) (first : Sleeper) (rest : List Sleeper)
     → tally test (take index (first ∷ rest) ++ drop index rest) ≤ tally test (first ∷ rest)
 one_gone test zero first rest = omega
 one_gone test (suc zero) first [] = omega
 one_gone test (suc (suc _)) first [] = omega
 one_gone test (suc index) first (second ∷ rest) = let e = one_gone test index second rest in omega
 
-some_gone : (test : Sleeper → Bool) (count : ℕ) (pick : ℕ → ℕ) (all : List Sleeper)
+some_gone : (test : Sleeper → Bol) (count : ℕ) (pick : ℕ → ℕ) (all : List Sleeper)
     → tally test (left_asleep count pick all) ≤ tally test all
 some_gone test (suc count) pick (first ∷ rest) =
     let index = min (pick count) (length rest) in
@@ -110,16 +110,16 @@ some_gone test _ pick _ = omega
 
 -- ---- What a request does to them
 
-abbrev pub joins : (Sleeper → Bool) → ThreadId → Request → ℕ
+abbrev pub joins : (Sleeper → Bol) → ThreadId → Request → ℕ
 joins test me (wait p _ has_timeout) =
     one_if (test (record { thread = me; address = p.address; has_timeout = has_timeout }))
 joins _ _ _ = 0
 
-abbrev pub IsWithin : {A : Type 0} (test : Sleeper → Bool) (bound : ℕ) → Result (A × World) → Type 0
+abbrev pub IsWithin : {A : Type 0} (test : Sleeper → Bol) (bound : ℕ) → Result (A × World) → Type 0
 IsWithin test bound (done it) = tally test it.1.sleepers ≤ bound
 IsWithin _ _ _ = Unit {0}
 
-mod _ (test : Sleeper → Bool) (bound : ℕ) where
+mod _ (test : Sleeper → Bol) (bound : ℕ) where
   past : {A B : Type 0} (next : A → Result (B × World)) (result : Result A)
       → ((a : A) → IsWithin test bound (next a))
       → IsWithin test bound (result >>= next)
@@ -178,7 +178,7 @@ mod _ (test : Sleeper → Bool) (bound : ℕ) where
           ])
           λ _. few
 
-    maybe_joined : (b : Bool) (s : Sleeper) (all : List Sleeper)
+    maybe_joined : (b : Bol) (s : Sleeper) (all : List Sleeper)
         → tally test all + one_if (test s) ≤ bound
         → tally test (cond b (s ∷ all) all) ≤ bound
     maybe_joined true s all few = omega

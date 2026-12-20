@@ -9,7 +9,7 @@ use X86.Base.Bits.{Byte}
 use X86.Base.Table
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqBits, eqList, eqNat, false, mulNat, none, refl, true,
+  Bol, DecidableEq, List, Nat, Option, [], eqBits, eqList, eqNat, false, mulNat, none, refl, true,
   !◌, if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌↔◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Memory
@@ -18,8 +18,8 @@ use X86.Machine.Memory.Agent.{processor}
 use X86.Machine.Memory.MemEvent.{load, rmw}
 use X86.Machine.Processor.{Isa}
 use X86.Machine.Request.{Req}
-use X86.Proofs.Basics.{and_right, beq_self, by_cases, eq_of_beq, filter_nil}
-use X86.Proofs.Bytes.{Contents-holds_place, Loc-oldBytes_change, Loc-place_loc}
+use X86.Profs.Basics.{and_right, beq_self, by_cases, eq_of_beq, filter_nil}
+use X86.Profs.Bytes.{Contents-holds_place, Loc-oldBytes_change, Loc-place_loc}
 use X86.State.Regs.{Regs}
 use X86.State.Translation.{AccessKind, eqAccessKind}
 use X86.Std.List
@@ -31,23 +31,23 @@ use X86User.Machine.Interface.{Event, Interface}
 use X86User.Machine.Kernel.{Kernel}
 use X86User.Machine.KernelProg.{KernelProg, KernelReq}
 use X86User.Machine.Pins.{
-  Buffer-pin, Pin-intact, Pin-isLooseInput, Thread-contest, Thread-contested, Thread-pinned,
+  Buffer-pin, Pin-intact, Pin-isLoseInput, Thread-contest, Thread-contested, Thread-pinned,
   Thread-pinnedForWrite, UserMachine-accepts, UserMachine-disturbed, UserMachine-input,
-  UserMachine-pinnedForWrite, dropLoc, underLoose,
+  UserMachine-pinnedForWrite, dropLoc, underLose,
 }
 use X86User.Machine.Step.{Activity, Step, UserAnswer, UserMachine-copyingTo}
 use X86User.Machine.UserConfig.{UserConfig}
 use X86User.Machine.UserMachine
 use X86User.Machine.UserMachine.{Pin, Thread, Thread-isRunning, Threads, Threads-get, UserMachine}
-use X86User.Proofs.Basics.{
+use X86User.Profs.Basics.{
   all_of_forall, all_of_mem, any_eq_false, any_of_mem, contains_of_mem, forall_mem_map,
   length_filterMap_of_all, length_map, length_range', mem_filter, mem_filter_of_mem, mem_flatMap,
   mem_flatMap_of_mem, mem_map_of_mem, mem_of_any, mem_of_contains, mem_right, not_contains,
 }
-use X86User.Proofs.Threads.{
+use X86User.Profs.Threads.{
   Threads-get_map, Threads-get_set_other, Threads-get_set_same, Threads-mem_flatMap,
 }
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.List.{append-nil}
 use std.Path.{ap, sym, ◌∙◌}
 
@@ -67,7 +67,7 @@ unfolding Contents-holds
 Contents-holds_iff t bytes = (λ h x m. eq_of_beq _ _ (all_of_mem (λ y. Table.get t y.0 == y.1) m h),
     λ h. all_of_forall _ bytes λ x m. rw (h x m) (beq_self x.1))
 
-abbrev forwards : List Bytes → Loc → Bool
+abbrev forwards : List Bytes → Loc → Bol
 forwards q loc =
     Option.all (λ x. List.all loc (List.contains (Bytes-loc x)))
       (List.find? (λ x. overlap loc (Bytes-loc x)) q)
@@ -208,7 +208,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (s : UserMachine I κ) (
 
 module _ {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (loc : Loc)
     (whole parts : Bytes) (fills : UserMachine-copyingTo s i loc whole parts ≡ true) where
-  abbrev test : PAddr → Bool
+  abbrev test : PAddr → Bol
   test a =
       let old = Table.get (Memory.view s.mem (processor i)) a in
       List.contains (Thread-pinnedForWrite (Threads-get s.threads i)) a
@@ -246,11 +246,11 @@ module _ {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (loc : L
 module _ {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) where
   pub UserMachine-input_one : (junk : Bytes) (x : Buffer) (loc : Loc)
       → ((a : PAddr) → ¬ (UserMachine-Pins (UserMachine.setThread s i Thread.absent) a))
-      → UserMachine-input s i junk [ record { buffer = x; loc = loc; loose = true } ] ≡ (
+      → UserMachine-input s i junk [ record { buffer = x; loc = loc; lose = true } ] ≡ (
           if x.kind == AccessKind.read
           then List.map (Table.get (UserMachine.memView s i)) loc
           else [])
-  unfolding UserMachine-input Pin-isLooseInput Contents-write
+  unfolding UserMachine-input Pin-isLoseInput Contents-write
   UserMachine-input_one junk x loc free =
       let held = UserMachine-pinnedForWrite (UserMachine.setThread s i Thread.absent) in
       let clean =
@@ -259,9 +259,9 @@ module _ {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) where
       by_cases (x.kind == AccessKind.read) (λ e. rw (clean, e, append-nil loc)) λ e. rw (clean, e)
 
   pub UserMachine-input_length : (junk : Bytes) (x : Buffer) (loc : Loc)
-      → List.length (UserMachine-input s i junk [ record { buffer = x; loc = loc; loose = true } ])
+      → List.length (UserMachine-input s i junk [ record { buffer = x; loc = loc; lose = true } ])
         ≡ (if x.kind == AccessKind.read then List.length loc else 0)
-  unfolding UserMachine-input Pin-isLooseInput
+  unfolding UserMachine-input Pin-isLoseInput
   UserMachine-input_length junk x loc =
       by_cases (x.kind == AccessKind.read) (λ e. rw (e, append-nil loc) (length_map _ loc))
         λ e. rw e
@@ -287,14 +287,14 @@ module _ {I : Interface} {κ : Type 0} where
       go (x ∷ _) some = (x, ◌∈◌.head)
 
   pub Thread-contest_nil : (t : Thread I κ) → Thread-contest [] t ≡ t
-  unfolding Thread-contest underLoose
+  unfolding Thread-contest underLose
   Thread-contest_nil (Thread.inKernel _ _) = refl
   Thread-contest_nil _ = refl
 
   pub Thread-contest_unpinned : (loc : Loc) (t : Thread I κ)
       → Thread-pinned t ≡ []
       → (Thread-contest loc t ≡ t) × (Thread-contested t ≡ [])
-  unfolding Thread-contest Thread-contested Thread-pinned underLoose
+  unfolding Thread-contest Thread-contested Thread-pinned underLose
   Thread-contest_unpinned loc (Thread.inKernel pins rest) empty =
       (ap (λ x. Thread.inKernel (record pins { contested = x ++ pins.contested }) rest)
           (filter_nil _ loc λ _ _. rw empty),

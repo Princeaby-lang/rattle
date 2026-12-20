@@ -266,7 +266,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use enc, mere
 
   pub mod AddEquiv where
@@ -426,7 +426,7 @@ pub mod Sequence where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsWeaklyRegular M rs)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk :
             (regular_mod_prev : (i : ℕ) (h : i < List.length rs)
@@ -492,7 +492,7 @@ pub mod Sequence where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsRegular M rs)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk :
             (to_is_weakly_regular : IsWeaklyRegular M rs)
@@ -731,7 +731,7 @@ pub mod Sequence where
         ⦃modRM : Module R M⦄ ⦃modSM : Module S M⦄ ⦃stR : IsScalarTower R S M⦄ (rs : List R)
         → IsWeaklyRegular M (List.map ⟦ algebra_map R S ⟧ rs) ↔ IsWeaklyRegular M rs
     unfolding mathlib.Algebra.Group.Equiv.Defs.AddEquiv.refl DFunLike.coe
-    map-algebra_map_iff S M rs = AddEquiv.IsWeaklyRegular-congr {e = Root.AddEquiv.refl M} (
+    map-algebra_map_iff S M rs = AddEquiv.IsWeaklyRegular-congr {e = Rot.AddEquiv.refl M} (
         List.forall₂_map_left_iff.1
           (List.forall₂_same.1 λ r _. in_all λ x. in_eq (algebra_map_smul S r x)))
 
@@ -861,7 +861,7 @@ pub mod Sequence where
             (i : AddCommGroup M.carrier)
             → let instance i' = i in
               (j : Module R M.carrier)
-              → let instance j' = j in motive M i j [] (Root.enc (nil R M.carrier)))
+              → let instance j' = j in motive M i j [] (Rot.enc (nil R M.carrier)))
         (cons' : (M : U {κ})
           → let instance cM = M.coded in
             (i : AddCommGroup M.carrier)
@@ -875,10 +875,10 @@ pub mod Sequence where
                     (Submodule.Quotient.add_comm_group (r • ⊤))
                     (Submodule.Quotient.has_module (r • ⊤))
                     rs h2
-                → motive M i j (r ∷ rs) (Root.enc (cons {rs = rs} h1 (dec h2))))
+                → motive M i j (r ∷ rs) (Rot.enc (cons {rs = rs} h1 (dec h2))))
         {M : Type κ} ⦃cM : Coded M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {rs : List R}
         (h : IsWeaklyRegular M rs)
-        → motive ⟨ M ⟩ gM modRM rs (Root.enc h)
+        → motive ⟨ M ⟩ gM modRM rs (Rot.enc h)
     rec_iter_mod_by_regular nil' cons' {M = M'} ⦃cM = cM'⦄ ⦃gM = gM'⦄ ⦃modRM = modRM'⦄ {rs = []} _ =
         nil' (⟨◌⟩ M') gM' modRM'
     rec_iter_mod_by_regular {R} ⦃cR⦄ ⦃rR⦄ {motive} nil' cons' {M = M'} ⦃cM = cM'⦄ ⦃gM = gM'⦄
@@ -888,7 +888,7 @@ pub mod Sequence where
         let add_comm_group₁ = Submodule.Quotient.add_comm_group r_top in
         let module₁ = Submodule.Quotient.has_module r_top in
         And.cases_on {a = IsSMulRegularᵖ M' r} {b = IsWeaklyRegularᵖ quot_s_mul_top₁ rs'}
-          {motive = λ _. motive (⟨◌⟩ M') gM' modRM' (r ∷ rs') (Root.enc h')}
+          {motive = λ _. motive (⟨◌⟩ M') gM' modRM' (r ∷ rs') (Rot.enc h')}
           (let h₃ = (cons_iff M' r rs').0 h' in (h₃.0, enc quot_s_mul_top₁ rs' h₃.1))
           λ left right. cons' (⟨◌⟩ M') gM' modRM' r rs' left right (
             rec_iter_mod_by_regular {ℓ, κ, μ} {R = R} ⦃cR = cR⦄ ⦃rR = rR⦄ {motive = motive} nil'
@@ -896,7 +896,7 @@ pub mod Sequence where
               (dec right))
 
     -- A simplified version of `rec_iter_mod_by_regular` where the
-    -- motive is not allowed to depend on the proof of `IsWeaklyRegular`.
+    -- motive is not allowed to depend on the prof of `IsWeaklyRegular`.
     unfoldable pub ndrec_iter_mod_by_regular {ℓ κ μ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄
         {motive : (M : U {κ}) (i : AddCommGroup M.carrier)
@@ -965,8 +965,8 @@ pub mod Sequence where
             (⟨ α ⧸ Ideal.span ｛ r ｝ˢ ⟩, (Ideal.Quotient.comm_ring (Ideal.span ｛ r ｝ˢ),
               (⟨ QuotSMulTop r M ⟩, (Submodule.Quotient.add_comm_group (r • ⊤),
               (Module.module_quotient_span_singleton_smul_top M r,
-              (List.map ⟦ Ideal.Quotient.mk (Ideal.span ｛ r ｝ˢ) ⟧ rs, Root.enc h2))))))
-            (⟨ α ⟩, (x, (⟨ M ⟩, (y, (z, (r ∷ rs, Root.enc h))))))
+              (List.map ⟦ Ideal.Quotient.mk (Ideal.span ｛ r ｝ˢ) ⟧ rs, Rot.enc h2))))))
+            (⟨ α ⟩, (x, (⟨ M ⟩, (y, (z, (r ∷ rs, Rot.enc h))))))
     rec_iter_mod_by_regular_with_ring-unary-decreasing α x M y z r rs h h2 =
         let instance i = is_left_cancel_add_of_add_left_reflect_le {α = ℕ} in
         simp
@@ -991,7 +991,7 @@ pub mod Sequence where
                 (j : AddCommGroup M.carrier)
                 → let instance j' = j in
                   (k : Module R.carrier M.carrier)
-                  → let instance k' = k in motive R i M j k [] (Root.enc (nil R.carrier M.carrier)))
+                  → let instance k' = k in motive R i M j k [] (Rot.enc (nil R.carrier M.carrier)))
         (cons' : (R : U {ℓ})
           → let instance cR = R.coded in
             (i : CommRing R.carrier)
@@ -1017,7 +1017,7 @@ pub mod Sequence where
                         h2
                     → motive R i M j k
                         (r ∷ rs)
-                        (Root.enc (Sequence.IsWeaklyRegular.cons' {rs = rs} h1 (dec h2)))) where
+                        (Rot.enc (Sequence.IsWeaklyRegular.cons' {rs = rs} h1 (dec h2)))) where
       abbrev pub rec_iter_mod_by_regular_with_ring-unary-step : (x : U {ℓ})
           → let instance cx = x.coded in
             (x' : CommRing x.carrier)
@@ -1048,7 +1048,7 @@ pub mod Sequence where
                         → motive y.0 y.1.0 y.1.1.0 y.1.1.1.0 y.1.1.1.1.0 y.1.1.1.1.1.0
                             y.1.1.1.1.1.1)
                     → motive x x' x₃ x₄ x₅ x₆ (
-                        Root.enc (
+                        Rot.enc (
                           rec_iter_mod_by_regular_with_ring-unary-IsWeaklyRegular-dec {ℓ, κ}
                             (x, (x', (x₃, (x₄, (x₅, (x₆, x₇))))))))
       rec_iter_mod_by_regular_with_ring-unary-step α i M j k [] _ _ = nil' α i M j k
@@ -1064,7 +1064,7 @@ pub mod Sequence where
           let instance ir = Ideal.is_two_sided ⦃rα = i⦄ (Ideal.span ｛ r ｝ˢ) in
           cons' α i M j k r rs
             ((cons_iff' M.carrier ⦃rR = i⦄ ⦃gM = j⦄ ⦃modRM = k⦄ r rs).0 (dec h)).0
-            (Root.enc ((cons_iff' M.carrier ⦃rR = i⦄ ⦃gM = j⦄ ⦃modRM = k⦄ r rs).0 (dec h)).1)
+            (Rot.enc ((cons_iff' M.carrier ⦃rR = i⦄ ⦃gM = j⦄ ⦃modRM = k⦄ r rs).0 (dec h)).1)
             (a (⟨ α.carrier ⧸ Ideal.span ｛ r ｝ˢ ⟩,
                 (Ideal.Quotient.comm_ring ⦃rR = i⦄ (Ideal.span ｛ r ｝ˢ),
                 (⟨ QuotSMulTop ⦃rR = i⦄ r M.carrier ⦃gM = j⦄ ⦃modRM = k⦄ ⟩,
@@ -1072,7 +1072,7 @@ pub mod Sequence where
                 (Module.module_quotient_span_singleton_smul_top M.carrier ⦃rR = i⦄ ⦃gM = j⦄
                   ⦃modRM = k⦄ r,
                 (List.map ⟦ Ideal.Quotient.mk (Ideal.span ｛ r ｝ˢ) ⟧ rs,
-                Root.enc
+                Rot.enc
                   ((cons_iff' M.carrier ⦃rR = i⦄ ⦃gM = j⦄ ⦃modRM = k⦄ r rs).0 (dec h)).1))))))
               (rec_iter_mod_by_regular_with_ring-unary-decreasing α.carrier i M.carrier j k r rs
                 (dec h) ((cons_iff' M.carrier ⦃rR = i⦄ ⦃gM = j⦄ ⦃modRM = k⦄ r rs).0 (dec h)).1))
@@ -1117,7 +1117,7 @@ pub mod Sequence where
                 (j : AddCommGroup M.carrier)
                 → let instance j' = j in
                   (k : Module R.carrier M.carrier)
-                  → let instance k' = k in motive R i M j k [] (Root.enc (nil R.carrier M.carrier)))
+                  → let instance k' = k in motive R i M j k [] (Rot.enc (nil R.carrier M.carrier)))
         (cons' : (R : U {ℓ})
           → let instance cR = R.coded in
             (i : CommRing R.carrier)
@@ -1143,16 +1143,16 @@ pub mod Sequence where
                         h2
                     → motive R i M j k
                         (r ∷ rs)
-                        (Root.enc (Sequence.IsWeaklyRegular.cons' {rs = rs} h1 (dec h2))))
+                        (Rot.enc (Sequence.IsWeaklyRegular.cons' {rs = rs} h1 (dec h2))))
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {rs : List R} (h : IsWeaklyRegular M rs)
-        → motive ⟨ R ⟩ rR ⟨ M ⟩ gM modRM rs (Root.enc h)
+        → motive ⟨ R ⟩ rR ⟨ M ⟩ gM modRM rs (Rot.enc h)
     rec_iter_mod_by_regular_with_ring {motive} n c h =
         rec_iter_mod_by_regular_with_ring-unary {motive = motive} n c
           (_, (_, (_, (_, (_, (_, _))))))
 
     -- A simplified version of `rec_iter_mod_by_regular_with_ring` where
-    -- the motive is not allowed to depend on the proof of `IsWeaklyRegular`.
+    -- the motive is not allowed to depend on the prof of `IsWeaklyRegular`.
     unfoldable pub ndrec_with_ring {ℓ κ μ} :
         {motive : (R : U {ℓ}) (i : CommRing R.carrier)
           → let instance i' = i in
@@ -1343,7 +1343,7 @@ pub mod Sequence where
             h.to_is_weakly_regular' (enc h.top_ne_smul')
 
       -- A simplified version of `rec_iter_mod_by_regular` where the motive is
-      -- not allowed to depend on the proof of `IsRegular`.
+      -- not allowed to depend on the prof of `IsRegular`.
       unfoldable pub ndrec_iter_mod_by_regular {κ μ} :
           ⦃rR : CommRing R⦄
           {motive : (M : U {κ}) (i : AddCommGroup M.carrier)
@@ -1480,7 +1480,7 @@ pub mod Sequence where
           h.to_is_weakly_regular' (enc h.top_ne_smul')
 
     -- A simplified version of `rec_iter_mod_by_regular_with_ring` where the
-    -- motive is not allowed to depend on the proof of `IsRegular`.
+    -- motive is not allowed to depend on the prof of `IsRegular`.
     unfoldable pub ndrec_iter_mod_by_regular_with_ring {ℓ κ μ} :
         {motive : (R : U {ℓ}) (i : CommRing R.carrier)
           → let instance i' = i in
@@ -1762,7 +1762,7 @@ pub mod Sequence where
             (λ a b t. in_all₄ λ z u _ h.
               let s = M ⧸ Ideal.of_list z • ⊤ {α = Submodule R M} in
               let p = (append_iff s (b ∷ a ∷ []) t).0 (dec h) in
-              Root.enc (
+              Rot.enc (
                 (append_iff s (a ∷ b ∷ []) t).1
                   (swap p.0 (
                       dec (
@@ -1789,7 +1789,7 @@ pub mod Sequence where
           ⬝ rs₀
           ⬝ H₁
           ⬝ H₃
-          ⬝ Root.enc h)
+          ⬝ Rot.enc h)
 
       pub prototype_perm :
           {rs : List R} (h : IsWeaklyRegular M rs) {rs' : List R} (h'' : rs ~ rs')

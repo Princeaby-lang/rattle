@@ -5,18 +5,18 @@
 //! list of cells, and each statement names the state before it six times where it writes the next. So the state after n statements is a small
 //! graph in memory and a tree of 6ⁿ nodes when it is written out.
 //!
-//! Each time an equation has fitted at a place, `simp` reads back what stood there, to ask whether the rewrite would leave it as it is
+//! Each time an equation has fitted at a place, `simp` reads back what stod there, to ask whether the rewrite would leave it as it is
 //! written, and keeps it to tell equations that go on for ever. It read it back as a tree: 412,805 steps at seven statements, 2,409,063 at
-//! eight, in the end sixfold for each one more; at nine the call met its own count of steps, so that a right proof
+//! eight, in the end sixfold for each one more; at nine the call met its own count of steps, so that a right prof
 //! was refused. Now it is read back as a graph.
 //!
 //! **What an equation is applied to**. Where the equation takes an argument, `h : (x : ℕ) → g x ≡ x` at `g (rd 2 u).0`, the
 //! argument was read back as a tree three times over: for the kernel to infer its type, which the matcher holds against the variable's; into the
-//! instance, so that the kernel checked the tree in the round's line and again in the proof; and the line's end, the next goal, was a tree of values.
+//! instance, so that the kernel checked the tree in the round's line and again in the prof; and the line's end, the next goal, was a tree of values.
 //! An equation that permutes its variables is applied only where that makes the term smaller, and the order counted a graph as a tree. Both grew
-//! four- to sixfold a statement, the first in the kernel's steps too, and were refused at seven and at eight statements.
+//! four- to sixfold a statement, the first in the kernel's steps to, and were refused at seven and at eight statements.
 //!
-//! **What stands beneath a binder**. Where the side that is looked for holds a λ, `h : (w : ℕ → ℕ) → g (λ y. w y) ≡ w 0`, the matcher's second
+//! **What stands beneath a binder**. Where the side that is loked for holds a λ, `h : (w : ℕ → ℕ) → g (λ y. w y) ≡ w 0`, the matcher's second
 //! reading finds what stands for `w` beneath the binder. It read that back as a tree, made a λ of the tree, and the kernel checked the λ as a tree: fivefold a
 //! statement, and refused at six.
 //!
@@ -96,12 +96,12 @@ const PLAIN: Family = Family {
     end: "n",
 };
 
-/// The elaboration and kernel steps of `t`, a proof by `simp` over a body of `n` statements, which must be admitted.
+/// The elaboration and kernel steps of `t`, a prof by `simp` over a body of `n` statements, which must be admitted.
 fn steps_of(family: &Family, n: usize) -> (u64, u64) {
     let body: Vec<String> = (0..n)
         .map(|i| format!("op {} {}", i % 5, 3 + i % 8))
         .collect();
-    let proof = (0..n).fold("refl".to_string(), |rest, _| format!("(refl , {rest})"));
+    let prof = (0..n).fold("refl".to_string(), |rest, _| format!("(refl , {rest})"));
     let Family {
         asks,
         given: (given, names),
@@ -119,7 +119,7 @@ fn steps_of(family: &Family, n: usize) -> (u64, u64) {
          wpS {g}(op k d ∷ ss) Ψ u = ({asks}) × wpS {g}ss Ψ (wr 2 (setV ((rd 2 u).0 + (rd 1 u).0) (rd 2 u)) (wr d (setV ((rd 2 u).0 + k) (rd d u)) u))\n\n\
          abbrev body : List Stmt\nbody = {} ∷ []\n\n\
          t : (f : ℕ → ℕ) (n m : ℕ) {binds}{given} → wpS {g}body (End ({end})) ((0, 0) ∷ (f n, 0) ∷ (m, 0) ∷ [])\n\
-         t f n m {g}{names} = simp {list} {proof}\n",
+         t f n m {g}{names} = simp {list} {prof}\n",
         body.join(" ∷ ")
     );
     antt_terms::with_large_stack(move |stack| {
@@ -138,7 +138,7 @@ fn steps_of(family: &Family, n: usize) -> (u64, u64) {
         assert_eq!(
             d.status,
             Status::Admitted,
-            "{n} statements: `t` is a right proof. `simp` probably writes something out as a tree again: what stood at a place, \
+            "{n} statements: `t` is a right prof. `simp` probably writes something out as a tree again: what stod at a place, \
              what an equation is applied to, or what stands beneath a binder. {:?}",
             d.errors.first().map(|e| e.message.finding())
         );
@@ -147,7 +147,7 @@ fn steps_of(family: &Family, n: usize) -> (u64, u64) {
 }
 
 #[test]
-fn what_stood_at_a_place_is_not_written_out_as_a_tree() {
+fn what_stod_at_a_place_is_not_written_out_as_a_tree() {
     // measured when set: 23,553 + 8,673; 29,419 + 10,124; 98,593 + 23,411
     let at = |n| steps_of(&PLAIN, n);
     let (eight, nine, sixteen) = (at(8), at(9), at(16));
@@ -159,7 +159,7 @@ fn what_stood_at_a_place_is_not_written_out_as_a_tree() {
     ] {
         assert!(
             steps <= bound,
-            "{n} statements took {steps} elaboration steps (bound {bound}; {when_set} when set)"
+            "{n} statements tok {steps} elaboration steps (bound {bound}; {when_set} when set)"
         );
     }
     // The shape, whatever the figures come to: one statement more cost sixfold. (1.25 when set.)
@@ -180,7 +180,7 @@ const ARGUMENT: Family = Family {
     end: "f n",
 };
 
-/// Its variable stands twice in the side that is looked for: the second place is held against the first.
+/// Its variable stands twice in the side that is loked for: the second place is held against the first.
 const TWICE: Family = Family {
     g: Some("ℕ → ℕ → ℕ"),
     asks: "g (rd 2 u).0 (rd 2 u).0 ≡ g (rd 2 u).0 (rd 2 u).0",
@@ -231,7 +231,7 @@ const PERMUTATION: Family = Family {
 #[test]
 fn what_an_equation_is_applied_to_is_not_written_out_as_a_tree() {
     // Otherwise each of these takes 4 to 11 million elaboration steps at six statements, and 2.7 to 7.5 million of the kernel's,
-    // sixfold for each statement more. From seven or eight on the call meets its own count of steps, so that a right proof is refused.
+    // sixfold for each statement more. From seven or eight on the call meets its own count of steps, so that a right prof is refused.
     for (name, family, bounds, when_set) in [
         ("an argument", ARGUMENT, (118_000, 56_000), (90_611, 43_048)),
         (
@@ -259,7 +259,7 @@ fn what_an_equation_is_applied_to_is_not_written_out_as_a_tree() {
         println!("{name}: 8 and 9 statements: {eight:?} {nine:?}");
         assert!(
             eight.0 <= bounds.0 && eight.1 <= bounds.1,
-            "{name}: 8 statements took {eight:?} steps, elaboration and kernel (bounds {bounds:?}; {when_set:?} when set)"
+            "{name}: 8 statements tok {eight:?} steps, elaboration and kernel (bounds {bounds:?}; {when_set:?} when set)"
         );
         // The shape, whatever the figures come to. (Under 1.24 when set.)
         assert!(
@@ -269,7 +269,7 @@ fn what_an_equation_is_applied_to_is_not_written_out_as_a_tree() {
     }
 }
 
-/// The side that is looked for holds a λ, and the equation's variable stands applied to the λ's variable. What stands for it is found beneath the binder, by the
+/// The side that is loked for holds a λ, and the equation's variable stands applied to the λ's variable. What stands for it is found beneath the binder, by the
 /// matcher's second reading, which makes a λ of what stands there.
 const APPLIED_UNDER_A_LAMBDA: Family = Family {
     g: Some("(ℕ → ℕ) → ℕ"),
@@ -278,7 +278,7 @@ const APPLIED_UNDER_A_LAMBDA: Family = Family {
     ..ARGUMENT
 };
 
-/// So too, and the λ's body is more than the variable's application, so that the λ is no η-expansion.
+/// So to, and the λ's body is more than the variable's application, so that the λ is no η-expansion.
 const APPLIED_IN_A_PAIR_UNDER_A_LAMBDA: Family = Family {
     g: Some("(ℕ → Cell) → ℕ"),
     asks: "g (λ y. ((rd 2 u).0 + y , y)) ≡ g (λ y. ((rd 2 u).0 + y , y))",
@@ -322,7 +322,7 @@ fn what_stands_beneath_a_binder_is_not_written_out_as_a_tree() {
         println!("{name}: 8 and 9 statements: {eight:?} {nine:?}");
         assert!(
             eight.0 <= bounds.0 && eight.1 <= bounds.1,
-            "{name}: 8 statements took {eight:?} steps, elaboration and kernel (bounds {bounds:?}; {when_set:?} when set)"
+            "{name}: 8 statements tok {eight:?} steps, elaboration and kernel (bounds {bounds:?}; {when_set:?} when set)"
         );
         // The shape, whatever the figures come to.
         assert!(
@@ -344,14 +344,14 @@ const STUCK_OUT_S: Family = Family {
 #[test]
 fn a_stuck_cubical_head_is_not_read_back_and_evaluated_again() {
     // Otherwise the walk reads such a head back as a tree at each place, whether or not it uses the term, and evaluates the tree
-    // for the head's value: 479,004 elaboration steps at five statements. This goal grows sixfold a statement when it is proved by hand too
+    // for the head's value: 479,004 elaboration steps at five statements. This goal grows sixfold a statement when it is proved by hand to
     // (177,429 at five), so there is no guard on the shape.
     let five = steps_of(&STUCK_OUT_S, 5);
     println!("5 statements: {five:?}");
     // measured when set: 313,490 + 372,760
     assert!(
         five.0 <= 407_000,
-        "5 statements took {} elaboration steps (bound 407,000; 313,490 when set)",
+        "5 statements tok {} elaboration steps (bound 407,000; 313,490 when set)",
         five.0
     );
 }
@@ -364,7 +364,7 @@ fn the_order_on_terms_goes_through_a_graph_once() {
     // measured when set: 364,234 + 97,127; 530,033 + 134,072
     assert!(
         eight.0 <= 474_000,
-        "8 statements took {} elaboration steps (bound 474,000; 364,234 when set)",
+        "8 statements tok {} elaboration steps (bound 474,000; 364,234 when set)",
         eight.0
     );
     // The shape: one statement more cost four- to sixfold. (1.46 when set.)
@@ -376,7 +376,7 @@ fn the_order_on_terms_goes_through_a_graph_once() {
     );
 }
 
-/// A term that is rewritten under each of many binders is looked up among what was found at its own depth.
+/// A term that is rewritten under each of many binders is loked up among what was found at its own depth.
 #[test]
 fn one_term_under_many_binders_takes_steps_by_their_number() {
     let arrows = |each: &str| vec![each; 8000].join(" → ");

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the lookup reads: the auxiliary vector, and the vDSO's first page.
+-- What the lokup reads: the auxiliary vector, and the vDSO's first page.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Follows use AllPass
@@ -18,7 +18,7 @@ from X86.Init use ◌∈◌
 use X86.Std.BitVec
 from X86.Std.List use foldr
 from X86User.Abi.Elf use File, File-bytes, File-get, File-uint, findSymbol
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
@@ -33,8 +33,8 @@ fits_word Bits16 address ram = omega only (load-lt 2 address ram)
 fits_word Bits32 address ram = omega only (load-lt 4 address ram)
 fits_word Bits64 address ram = omega only (load-lt 8 address ram)
 
--- `IsClock` is what the lookup has to ensure of its result.
-mod _ (fixed : ℕ → Bool) (ram : ℕ → ℕ) (IsClock : (address : ℕ) → Type 0) where
+-- `IsClock` is what the lokup has to ensure of its result.
+mod _ (fixed : ℕ → Bol) (ram : ℕ → ℕ) (IsClock : (address : ℕ) → Type 0) where
   pub record HasLibrary (base : ℕ) : Type 0 where
     pub file : File
     pub has_page : 4096 ≤ file.size
@@ -43,7 +43,7 @@ mod _ (fixed : ℕ → Bool) (ram : ℕ → ℕ) (IsClock : (address : ℕ) → 
     pub if_found :
         (offset : ℕ) → findSymbol file clock_name ≡ some offset → IsClock (wrap (base + offset))
 
-  pub record CanLookUp (rsp : ℕ) : Type 0 where
+  pub record CanLokUp (rsp : ℕ) : Type 0 where
     pub bounds : Bounds
     pub end : ℕ
     pub strings : HasStrings fixed ram rsp bounds end
@@ -53,7 +53,7 @@ mod _ (fixed : ℕ → Bool) (ram : ℕ → ℕ) (IsClock : (address : ℕ) → 
         (it : Bits 64 × Bits 64) → it ∈ pairs → toNat it.0 ≡ 33 → HasLibrary (toNat it.1)
     pub if_missing : IsClock 0
 
-mod _ {fixed : ℕ → Bool} {ram : ℕ → ℕ} {IsClock : ℕ → Type 0} {base : ℕ}
+mod _ {fixed : ℕ → Bol} {ram : ℕ → ℕ} {IsClock : ℕ → Type 0} {base : ℕ}
     (it : HasLibrary fixed ram IsClock base) where
   pub part_passes :
       (offset size : ℕ) → offset + size ≤ 4096 → AllPass fixed (range (base + offset) size)

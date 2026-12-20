@@ -8,7 +8,7 @@ from Rattle.specializer_rules.specs.Lemmas.Decoding.Faults use none_after, none_
 from Rattle.specializer_rules.specs.Lemmas.Values.Numbered use
     item, mentioned, numbered_rvalue, reads_all_copies
 from RattleDenotation.Context use Action, Context, concrete, type_layout
-from RattleDenotation.Denotation use choose_nans, or_fault, run_actions
+from RattleDenotation.Denotation use chose_nans, or_fault, run_actions
 from RattleDenotation.Expressions use Locals, evaluate, read, scalar_value
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleDenotation.Vectors use
@@ -18,26 +18,26 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, is_some, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Intrinsic, Local, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, binary, bit_cast, cast,
-    choose_bits, constant, copy, each_lane, first_lanes, fold, from_array, generic, get_lane,
+    chose_bits, constant, copy, each_lane, first_lanes, fold, from_array, generic, get_lane,
     intrinsic, lane_indices, masked_load, masked_store, mul_add, offset, operand, reinterpret,
     rounding_cast, saturating_cast, scatter, set_bits, set_lane, sha256_rounds, sha256_schedule,
-    shuffle, shuffle_by, simd, swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes,
+    shuffle, shuffle_by, simd, swizzle, to_array, to_bitmask, to_bols, top_bits, true_lanes,
     truncating_cast, unary, vector, works_on_lanes
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar, simd_of
 from RattleLanguage.Value use Value, Values, aggregate, any_bytes, from_values, uninit
-from RattleMirOptimizer.Proofs.PlainLanes use is_plain, plain_anywhere, written_is_plain
-from RattleMirOptimizer.Proofs.Promote.Leaves use value_of
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.PlainLanes use is_plain, plain_anywhere, written_is_plain
+from RattleMirOptimizer.Profs.Promote.Leaves use value_of
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Leaves use
     Mention, Parts, inside, intrinsic_parts, lane_parts, mask_left, tested_by, vector_parts
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -68,7 +68,7 @@ giving context ty mentions = record context {
 }
 
 -- These check a lane against the destination's lane type.
-abbrev pub checks_lanes : VectorOp → Bool
+abbrev pub checks_lanes : VectorOp → Bol
 checks_lanes (VectorOp.select _ _ _) = true
 checks_lanes (set_lane _ _ _) = true
 checks_lanes _ = false
@@ -193,7 +193,7 @@ mod _ (context : Context) (m : Locals) (ty : Ty) where
   lane_computes (saturating_cast _ _ _) = (refl, refl)
   lane_computes (bit_cast _ _ _) = (refl, refl)
   lane_computes (rounding_cast _ _ _ _) = (refl, refl)
-  lane_computes (choose_bits _ _) = (refl, refl)
+  lane_computes (chose_bits _ _) = (refl, refl)
   lane_computes _ = tt
 
 -- ## Plans
@@ -240,7 +240,7 @@ writes_alike context terms nans wanted
       (some (aggregate (simd_of (scalar lane) count) variant values)) =
     by_test (is_plain lane) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → is_plain lane ≡ test
         → let found = some (aggregate (simd_of (scalar lane) count) variant values) in
           written_with (record context { environment = terms }) nans wanted found
@@ -347,7 +347,7 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
       rw (
         plain_anywhere context.declarations.target (giving context ty []).environment
           context.environment own (plain refl own count is))
-  plans (to_bools mask) = λ _.
+  plans (to_bols mask) = λ _.
       builds_alike [] (values_of [ tested_by mask ]) _ _
         λ _ count lane _. rw (active_alike mask [] count lane)
   plans (reinterpret a) = λ _.
@@ -368,7 +368,7 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
 
 abbrev running : Option Value → (ℕ → Option Plan) → Code Value
 running bytes planned = do
-  nans ← choose_nans bytes
+  nans ← chose_nans bytes
   plan ← or_fault (planned nans)
   lanes ← run_actions plan.lanes
   pure (plan.result lanes)

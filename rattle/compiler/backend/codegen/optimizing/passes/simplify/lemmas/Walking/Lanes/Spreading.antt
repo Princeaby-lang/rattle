@@ -8,7 +8,7 @@ from Rattle.ids.types use Class
 from Rattle.lanes_theory.specs.Lane use Doubles, lane, per, result, units
 from Rattle.lanes_theory.specs.Lemmas.Bits use high_under_mask
 from Rattle.lanes_theory.specs.Lemmas.Each use lane-shr
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Picking use lane-Pick, of_four
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Picking use lane-Pick, of_four
 from Rattle.lanes_theory.specs.Lemmas.Masking use
     add_low_bit, add_swaps, and_swaps, kept_low, load_inside, masked_again, or_swaps, own_lane,
     picks_agree, xor_swaps
@@ -32,7 +32,7 @@ from Rattle.simplify.specs.Walk.Reading use Masks, Unextended
 from Rattle.simplify.specs.Walk.Storing use StoredAs
 from Rattle.simplify.specs.Walk.Table use Finds, Tells, fact_of
 from Rattle.simplify.specs.Walk.Told use
-    Has, Knows, Live, Readable, ToldAt, WalkOk, dom_of, looked, out_of, table_of, values_of
+    Has, Knows, Live, Readable, ToldAt, WalkOk, dom_of, loked, out_of, table_of, values_of
 from Rattle.simplify.specs.Walk.Told.Places use PickedFrom
 from Rattle.simplify.specs.Walk.Told.Singles use HighIn, LaneIn, TakesLane, cleared_line
 from Rattle.simplify.specs.Walk.Told.Units use
@@ -53,12 +53,12 @@ from Rattle.walk_theory.specs.Lemmas.Bytes use loaded_bytes
 from Rattle.wide_run.specs.Run use Floats, Mem, load
 from RattleLemmas.Lanes use join_lanes, lanes, ones_if
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Proofs.Tests use not_listed
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Tests use not_listed
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Tests use OneOf, Passes
 from RattleLemmas.Widths use bytes, of_ℤ, w32, w64
 from RattleLemmas.Words use shift_right, truncate
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -66,7 +66,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- the writer of an operand is a line on lanes: its inputs are in scope, and the word is the line's
 pub Lanes-def :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand) (op : LaneOp)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand) (op : LaneOp)
     (u : Width) (d : Reg) (a b : Operand)
     → Knows fs sc out v
     → Has sc o
@@ -77,7 +77,7 @@ pub Lanes-def :
           → Under fs area ρ ρ' ε m
           → operand ρ' o ≡ result m.space.floats op u (operand ρ' a) (operand ρ' b))
 Lanes-def fs sc out v (Operand.Imm n) op u d a b k has e =
-    absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+    absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 Lanes-def fs sc out v (Operand.Reg x) op u d a b k has e =
     let shown = def_Shown fs sc out v x (Inst.Lanes op u d a b) k has e tt in
     (shown.1.0, shown.1.1.0,
@@ -157,9 +157,9 @@ mask_lanes : (φ : Floats) (op : LaneOp) (u v : Width) (a b x : ℕ)
     → u ≡ v
     → x ≡ result φ op u a b
     → (i : ℕ) → i < per v
-    → (t : Bool) × (lane v x i ≡ ones_if (width v) t)
+    → (t : Bol) × (lane v x i ≡ ones_if (width v) t)
 mask_lanes φ op u v a b x masks same is =
-    subst (λ (z : Width). (i : ℕ) → i < per z → (t : Bool) × (lane z x i ≡ ones_if (width z) t))
+    subst (λ (z : Width). (i : ℕ) → i < per z → (t : Bol) × (lane z x i ≡ ones_if (width z) t))
       same λ i h. rw is (lane_mask φ op u a b i masks h)
 
 abbrev pub sub_line : Line → Operand → Line
@@ -201,7 +201,7 @@ counted_same w l masked test k live add dm is_and known exact ones dt same masks
 -- ---- picks
 -- a row on a load: what memory holds now
 row_loaded :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (u : Width) (a : Addr) (c : Class) (value : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (u : Width) (a : Addr) (c : Class) (value : Operand)
     → ToldAt fs sc w
     → Finds (dom_of w) (table_of w) (Key.Load u a c w.version.nth) w.block (Option.some value)
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -310,7 +310,7 @@ Moved-same w x live = (live, λ fs sc told q. q, λ fs sc told q area ρ ρ' ε 
 -- the low lane of x is lane k of the word
 abbrev pub Half : Walk → Reg → Operand → ℕ → Type 0
 Half w x word k =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc (Operand.Reg x)
     → Has sc word
@@ -428,7 +428,7 @@ lanes_below area ρ a b k few off fits =
       off.2 in
     omega
 
--- a line that wrote the float and took its low lane from its first operand
+-- a line that wrote the float and tok its low lane from its first operand
 pub Lane-line : (w : Walk) (x : Reg) (l : Line) (k : ℕ)
     → Defined w (Operand.Reg x) (Option.some l)
     → TakesLane l k
@@ -490,7 +490,7 @@ pub zext_line : (w : Walk) (o : Operand) (d src : Reg) (r : Operand)
           lhs = r;
           rhs = Operand.Imm 0;
         }))
-zext_line w (Operand.Imm n) d src r e f = absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+zext_line w (Operand.Imm n) d src r e f = absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 zext_line w (Operand.Reg x) d src r e (held, from, is, r_is, M) = rw r_is (x, refl, M.0, tt,
     λ fs sc told has.
       let i = Inst.Zext Width.W32 d src in
@@ -524,7 +524,7 @@ pub shr_line : (w : Walk) (o src kept : Operand) (d : Reg) (r : Operand)
           rhs = Operand.Imm 32;
         }))
 shr_line w (Operand.Imm n) src kept d r e high f =
-    absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+    absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 shr_line w (Operand.Reg x) src kept d r e high (held, from, is, r_is, M) = rw r_is (x, refl, M.0,
     tt,
     λ fs sc told has.
@@ -557,7 +557,7 @@ pub High-masked : (w : Walk) (a lhs rhs : Operand) (d : Reg) (k : Known)
     → k.lo / 2 ^ 32 ≡ 2 ^ 32 - 1
     → HighIn w a lhs
 High-masked w (Operand.Imm n) lhs rhs d k ok live e known exact kept =
-    absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+    absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 High-masked w (Operand.Reg r) lhs rhs d k ok live e known exact kept =
     let i = Inst.Bin BinOp.And Size.S64 d lhs rhs in
     ((def_Live (out_of w) (values_of w) i (Operand.Reg r) ok.readable live e).0,
@@ -577,7 +577,7 @@ High-masked w (Operand.Reg r) lhs rhs d k ok live e known exact kept =
             ∙ high_under_mask m.space.floats Width.W32 (operand ρ' lhs) (operand ρ' rhs)
                 (rw is_lo kept)))
 
--- a lane that a general register took from a half of a word: the word's register has it
+-- a lane that a general register tok from a half of a word: the word's register has it
 pub half_same : (w : Walk) (l : Line) (held x word from : Reg) (k : ℕ)
     → l.op ≡ LaneOp.Pick 0 0
     → l.lhs ≡ Operand.Reg held
@@ -686,7 +686,7 @@ spread_picked w l p k op from nth few = record {
 
 -- ---- a store of what a mask kept
 pub stored_masked :
-    (fs : List Fact) (sc : ℕ → Bool) (f : Func) (v : Values) (s u : Width) (d : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (f : Func) (v : Values) (s u : Width) (d : Reg)
     (x y src : Operand) (k : Known)
     → Knows fs sc f v
     → Has sc src

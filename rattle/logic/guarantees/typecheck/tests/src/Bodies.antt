@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌^◌
 from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Syntax use
     Statement, Term, Ty, abort, acquire_release, add, any_nan, apply_term, array, array_term,
-    assign, atomic_load, binary, bit_cast, block, bool, call, const_term, constant, construct, copy,
+    assign, atomic_load, binary, bit_cast, block, bol, call, const_term, constant, construct, copy,
     deref, each_lane, exit, extract, field_of, float, from_table, function, function_pointer,
     generic, impl_term, indirect_c, int, intrinsic, known, load, lt, maybe_nan, method, named,
     named_term, non_null, operand, part_term, raw_pointer, reinterpret, return, simd, skip, strict,
@@ -17,13 +17,13 @@ from RattleTypeCheck.Headers use a_constant, a_type, a_witness
 from RattleTypeCheck.Items use function_ok
 from RattleTypeCheckTests.Library use declarations, fixing, headers, over, signature, signatures
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
 -- A body of `fn f<I: Iterator, F: Family, const N: usize>()`, whose generic parameters are `I`, its
 -- witness, `F`'s witness and `N`. So its own terms start at 4.
-abbrev pub passes : List Term → (variables : List Ty) → Statement → Bool
+abbrev pub passes : List Term → (variables : List Ty) → Statement → Bol
 passes terms variables statement =
     let own =
       signature [ a_type, a_witness 1 [ fixing [ 0 ] 0 ], a_witness 2 [], a_constant ] [] [] unit in
@@ -36,8 +36,8 @@ passes terms variables statement =
         body = statement ⨾ skip;
       })
 
-abbrev pub OnlyFirst : {A : Type 0} → A → A → (A → Bool) → Type 0
-OnlyFirst good bad check = (check good ≡ true) × (check bad ≡ false)
+abbrev pub OnlyFirst : {A : Type 0} → A → A → (A → Bol) → Type 0
+OnlyFirst god bad check = (check god ≡ true) × (check bad ≡ false)
 
 abbrev pub byte : Ty
 byte = int u8
@@ -193,7 +193,7 @@ reinterpreting_keeps_the_size = (refl, refl)
 
 lanes_are_counted : OnlyFirst {A = ℕ} 4 8 λ n.
     passes []
-      [ simd byte 4, simd bool n ]
+      [ simd byte 4, simd bol n ]
       (vector 1 (each_lane (binary lt byte (copy 0) (constant byte 9))))
 lanes_are_counted = (refl, refl)
 

@@ -5,13 +5,13 @@
 
 from RattleDenotation.Context use Action, Context
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, evaluate, part_too_deep, read, read_callee, read_generic, read_known,
+    Locals, callee_to_deep, evaluate, part_to_deep, read, read_callee, read_generic, read_known,
     read_pointee, with_field, with_place
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Operand, Place, Rvalue, address_of, align_from, binary, bit_cast, cast,
-    choose_bits, construct, deref, element_of, extract, field_of, from_table, function,
+    chose_bits, construct, deref, element_of, extract, field_of, from_table, function,
     function_pointer, further, indirect_c, intrinsic, is_same, known, load, method, mul_add,
     operand, rounding_cast, saturating_cast, size_from, table_part, truncating_cast, unaligned,
     unary, variant_at, variant_of
@@ -54,7 +54,7 @@ mod _ (context : Context) (new old : Locals) where
   pub table_alike : (table : GenericArg)
       → ReadAlike (table_operands table)
       → (read_generic context new table ≡ read_generic context old table)
-        × (part_too_deep context new table ≡ part_too_deep context old table)
+        × (part_to_deep context new table ≡ part_to_deep context old table)
   table_alike (known _) _ = (refl, refl)
   table_alike (from_table _) same = (rw same.0, refl)
   table_alike (table_part _ _) same = (rw same.0, rw same.0)
@@ -65,7 +65,7 @@ mod _ (context : Context) (new old : Locals) where
   pub callee_alike : (callee : FunctionRef)
       → ReadAlike (callee_operands callee)
       → (read_callee context new callee ≡ read_callee context old callee)
-        × (callee_too_deep context new callee ≡ callee_too_deep context old callee)
+        × (callee_to_deep context new callee ≡ callee_to_deep context old callee)
   callee_alike (function _ _) _ = (rw known_alike, refl)
   callee_alike (method table _ _ _) same =
       let (reads, depth) = table_alike table same in (rw (known_alike, reads), rw (depth, reads))
@@ -89,7 +89,7 @@ mod _ (context : Context) (new old : Locals) where
   rvalue_alike (saturating_cast _ _ _) same = rw same.0
   rvalue_alike (bit_cast _ _ _) same = rw same.0
   rvalue_alike (rounding_cast _ _ _ _) same = rw same.0
-  rvalue_alike (choose_bits _ _) same = rw same.0
+  rvalue_alike (chose_bits _ _) same = rw same.0
   rvalue_alike (construct _ _ sources) same = rw (all_alike sources same)
   rvalue_alike (extract _ _ _) same = rw same.0
   rvalue_alike (variant_of _) same = rw same.0

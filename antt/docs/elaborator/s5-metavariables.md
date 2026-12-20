@@ -35,18 +35,18 @@ Code: `antt-refiner` (`wait`, `unify/`, `levels`, `open`) over `antt-values` (`b
   An omitted `⦃x⦄` is solved whole and never split (s4 §4.11a).
 - D1 **Split.**
   `?m[σ] ȳ .f` at a record type, `ȳ` plain arguments: `?m` becomes a record of new blanks, and the pair is compared again.
-  Not behind a path application or a proof; against the same field of another value, call or blank, not before a horizon, since later text may solve it whole, unless the type has one element (a call is looked into step by step, whether or not it has been computed before; an argument in it may have been); where `σ` or `ȳ` is no pattern, at the last stage alone; against a hole only if it is a blank of a tactic's entry, and the hole stands outside.
+  Not behind a path application or a prof; against the same field of another value, call or blank, not before a horizon, since later text may solve it whole, unless the type has one element (a call is loked into step by step, whether or not it has been computed before; an argument in it may have been); where `σ` or `ȳ` is no pattern, at the last stage alone; against a hole only if it is a blank of a tactic's entry, and the hole stands outside.
 - D2 `?m` against a record value is solved whole.
   If that shows `?m` in the value, or still waits at a horizon, it is compared field by field: `?r ≡ (zero, ?r.0)` is solved, `?r ≡ (zero, suc ?r.1)` is refused.
 - D3 **One element.**
-  A blank at a type with one element (a record all of whose fields have one, a function type into such over no proof) is that element: where a comparison meets it at such a type, before a tactic's call is made, and at a horizon.
+  A blank at a type with one element (a record all of whose fields have one, a function type into such over no prof) is that element: where a comparison meets it at such a type, before a tactic's call is made, and at a horizon.
   A pair that holds as it stands past such a blank, which has not got its element, waits to the last stage, so that the blank may take what stands against it.
 - D4 **The way back.**
   Once its last field is solved, a solution `record { fᵢ = t.fᵢ }`, `t` a variable or a field of one at the same type, is written `t`.
   At the end of a signature, a body or a clause that would be refused for it, a split blank whose open fields all have one element at most is `t`, if its first field that is read computes to that field of a stuck term `t`, and type and record convert with `t`'s.
-  Then a blank at such a type that is an argument of a call takes the argument of a call of the same definition which that call has met, if their types convert: `drop n _ ≡ drop n h` gives `h`, though `drop` does not read it. A type or argument that takes over 16,384 units to look at is passed over.
+  Then a blank at such a type that is an argument of a call takes the argument of a call of the same definition which that call has met, if their types convert: `drop n _ ≡ drop n h` gives `h`, though `drop` does not read it. A type or argument that takes over 16,384 units to lok at is passed over.
   That is no default (C12): any two elements are equal there, so it is forced up to conversion.
-  Not if a call or a check has had its last word in that text or something older is open, nor beside a hole, in an entry, in a look-up's try or where a print is read back.
+  Not if a call or a check has had its last word in that text or something older is open, nor beside a hole, in an entry, in a lok-up's try or where a print is read back.
 - D5 **Fields are read together.**
   The fields of a split blank meet projections of a closed call, which is read once.
 
@@ -61,13 +61,13 @@ Code: `antt-refiner` (`wait`, `unify/`, `levels`, `open`) over `antt-values` (`b
    An entry that is stuck on a blank waits for it.
 2. *Repeated variables* (C3).
    The places of a repeated term variable go, if the types allow it and `t` does not name it.
-   At the last stage of a horizon this holds for repeats among the arguments too, and a variable whose type rests on a place that goes, goes with it.
+   At the last stage of a horizon this holds for repeats among the arguments to, and a variable whose type rests on a place that goes, goes with it.
    A type rests on a variable if it does not convert with its copy at a new one.
    A repeated dimension or cofibration waits.
 3. *Scope and occurrence* (C5) are decided on normal forms, and only where conversion READS.
    An offending occurrence (a variable outside the pattern, or `?m`) is gone if unfolding drops it.
    It is *flexible*, and the pair waits, under anything that is stuck on another blank or a stand-in.
-   Else it goes by the types on its path from the root.
+   Else it goes by the types on its path from the rot.
    If each is a universe, a data type, a stuck type that no solution moves, or a record, function, extension type or subtype over such, the pair is refused.
    If one has a single element, that element is written for the part, at the last stage of a horizon (C5a); if one may come to have, or has one at most (an empty type stands in it, and no element is given), the pair waits.
    Beneath two terms of such a type only those blanks are solved whose own type is such, or that an entry of a tactic's list has made. These go by how the terms are written, so of two pairs that convert the first tells them.
@@ -92,20 +92,20 @@ Code: `antt-refiner` (`wait`, `unify/`, `levels`, `open`) over `antt-values` (`b
 - C11 *Two blanks*: the younger is solved by the older if it can be, else the other way; the pair is refused only if neither way waits.
   Before a horizon neither is solved by one that stands at repeated variables or at other terms.
 - C12 **Never**: inversion against a constructor or a former (`dbl ?n ≡ 6`), `?m a ≡ f a` by `f`, a line of a `coe` from its ends, a function or record type made up for an applied or projected term, a default.
-- C13 **Two loops end only at the step limit.**
+- C13 **Two lops end only at the step limit.**
   A field may split again and again if its type is computed from what an earlier field has solved (D1), and solutions may form a ring through the face of a blank's type that the check of condition 3 does not reach.
   With types that are computed by matching we have no measure for these, and the rules that we tried refuse right texts.
 
 **Under an eliminator.**
-(E1) A pair that would wait, `t·E·F ≡ R`, `t` a blank applied to a pattern of terms (or a native call stuck on one) under the eliminator `E` and frames `F`, forces `t` if (1) the data type has no index and no path constructor (in a `mutual` block with indices elsewhere: `F` holds no eliminator); (2) the pair is of types, or at a universe, a data type or a stuck type; (3) `R` is `s·E′·F′`, stuck for good on a variable or a name, which it applies, projects or eliminates, with frames of the same kinds; (4) for each constructor `c`, `c ā·E·F` at unknown `ā` differs from `R` whatever is solved, `c ā` standing for `t` where a case is stuck on it again.
+(E1) A pair that would wait, `t·E·F ≡ R`, `t` a blank applied to a pattern of terms (or a native call stuck on one) under the eliminator `E` and frames `F`, forces `t` if (1) the data type has no index and no path constructor (in a `mutual` block with indices elsewhere: `F` holds no eliminator); (2) the pair is of types, or at a universe, a data type or a stuck type; (3) `R` is `s·E′·F′`, stuck for god on a variable or a name, which it applies, projects or eliminates, with frames of the same kinds; (4) for each constructor `c`, `c ā·E·F` at unknown `ā` differs from `R` whatever is solved, `c ā` standing for `t` where a case is stuck on it again.
 Then `t ≡ s`, and the pair is compared again.
 Nothing is chosen: a constructor is refuted by (4), and otherwise `E` stays stuck.
 (E2) *Cases inside cases.*
 A case that waits on an unknown, or on another blank at a pattern, is split in turn by (1) and (4).
 This nests 16 deep; a case's head form may take 200,000 units of work (five make a step of the machine), and a question twice that; past these the pair waits.
-Beside D4's, it is meant to be the one count on which a solution turns, up to conversion. (A share of steps, or a look of 16 steps, can still pick a spelling, which an `unfold … in` or a match may read as text: a known fault.)
+Beside D4's, it is meant to be the one count on which a solution turns, up to conversion. (A share of steps, or a lok of 16 steps, can still pick a spelling, which an `unfold … in` or a match may read as text: a known fault.)
 At a horizon, once such questions have taken 1,600,000 units in vain in one comparison, E1 is asked, on 16,384 units in all, of the parts that are stuck on the same blank in the two types as they were first compared: through record and function types, past what names an earlier part, and never in terms; the part that tells it is compared at once.
-A trial asks it at a horizon alone, and a look-up's try never.
+A trial asks it at a horizon alone, and a lok-up's try never.
 So `length ?l ≡ length xs` and `?a && y ≡ x && y` are solved, `?a && ?b ≡ x && y` is not.
 
 **A comparison stops where it must wait** (B6).
@@ -115,7 +115,7 @@ Of a function type, a variable whose domains wait is passed if the right side's 
 The layers are the arguments of a rigid head, a constructor or an eliminator (motive and cases), the fields of records and record types, the domains and codomain of a function type.
 Beneath two calls that were unfolded for want of a blank, the first wait ends the walk, and the folded pair waits.
 Two stuck terms have parts only at a type that is read (condition 3).
-At the last stage of a horizon a place that was passed over, but for an eliminator's cases, is entered if both sides are stuck on one head, neither that nor the layer's head may come to compute, and the type of one side is read: `size {F ?c} (choose ?c) ≡ size {F 2} (choose 2)` solves `?c`. So a field may tell a blank that an earlier field hides, if its type is read; one with one element at most never does. A no there refuses; a yes counts when the place before has held.
+At the last stage of a horizon a place that was passed over, but for an eliminator's cases, is entered if both sides are stuck on one head, neither that nor the layer's head may come to compute, and the type of one side is read: `size {F ?c} (chose ?c) ≡ size {F 2} (chose 2)` solves `?c`. So a field may tell a blank that an earlier field hides, if its type is read; one with one element at most never does. A no there refuses; a yes counts when the place before has held.
 
 **A term waits for its type** (G1).
 Nothing is evaluated before its check has held.
@@ -124,9 +124,9 @@ If one still waits at its end, a *stand-in* of the expected type takes the term'
 A part that nothing evaluates has no stand-in: its comparisons are the enclosing check's.
 Level equations and universes guard no term.
 - G2 **A rule fits a term in hand** before it uses it at another type: that comparison is guarded by itself.
-  **A type's faces do not wait**: a type is in use as soon as it is written, so what still waits after its last face, with all means spent, refuses it.
+  **A type's faces do not wait**: a type is in use as son as it is written, so what still waits after its last face, with all means spent, refuses it.
 - G3 **On a face where it has its type**, a body that is a bare stand-in is compared as its term, iff the comparisons for which it waits hold as they stand on that face.
-- G4 From a horizon on, a stand-in ranges over what its term and type name (a solution or a `let` in them names its support, whatever its size), and over all dimensions and proofs.
+- G4 From a horizon on, a stand-in ranges over what its term and type name (a solution or a `let` in them names its support, whatever its size), and over all dimensions and profs.
   `?m ≡ … ?g …` waits if `?m` stands in the term behind `?g`, or `?g` waits for `?m`.
 
 **Blocked constraints** (G5).
@@ -179,8 +179,8 @@ No blank stands for either, and neither is solved: they are compared by the theo
   Their order is s4 R4.5.13's.
   Of a type that is stuck on a blank, and is none itself, a term says nothing.
   An entry of a tactic's list ends so when its call is made or dropped.
-  A case of an `elim` and a call's lists give the first three stages to what they have posted themselves, with no last word; a member's signature that another follows has them too, a look-up's try the first.
-- G8 **A trial** (a look-up's try, a term that has another in reserve (s4 R4.13.9), a run of the compiler of matches that may be dropped) freezes all older blanks and levels, and is kept or dropped whole.
+  A case of an `elim` and a call's lists give the first three stages to what they have posted themselves, with no last word; a member's signature that another follows has them to, a lok-up's try the first.
+- G8 **A trial** (a lok-up's try, a term that has another in reserve (s4 R4.13.9), a run of the compiler of matches that may be dropped) freezes all older blanks and levels, and is kept or dropped whole.
   The yes of a trial that is dropped counts only if nothing still waits in it, or if the same is asked again outside it or of the kernel.
   So does a tactic's choice (what its match takes for an entry's blanks), also in all that it wakes.
   Age goes on from a solved blank to what its solution names.
@@ -207,10 +207,10 @@ A file's verdict is read over its own declarations and those of every module tha
 
 **Skipped for another's sake.**
 A run that has asked for something that was not admitted cannot tell whether the text is at fault.
-It is skipped (`DependsOnUnadmitted`), also where a tactic, a look-up or the compiler of matches met the thing and refused in its own words.
+It is skipped (`DependsOnUnadmitted`), also where a tactic, a lok-up or the compiler of matches met the thing and refused in its own words.
 
 **The task boundary.**
-Two steps of the core's evaluation count as five against the step limit, so that a run to the limit ends in good time.
+Two steps of the core's evaluation count as five against the step limit, so that a run to the limit ends in god time.
 A limit or a broken invariant unwinds to the boundary of the group's task, whose values are dropped.
 The declaration is refused at the limit, or with `Internal`, and the file goes on.
 What is shown is computed after the run, on a meter of its own, and moves no verdict.
@@ -233,7 +233,7 @@ A problem holds values with all faces put in, so no face is ever current.
   A blank at a pattern may take such a value whole.
   Any other pair with such a side, or at an open type, holds as it stands or waits, but for B4, B5 and E1.
 - B4 `out (?m[σ] ā) ≡ t` is `?m[σ] ā ≡ in t`, once `t` meets the faces of the subtype; against an introduction that names `?m` it goes through η.
-- B5 A `coe` or `hcom` at a data type, a `tcoe` or a native call, stuck on a blank, against the same operation stuck for good, is taken apart.
+- B5 A `coe` or `hcom` at a data type, a `tcoe` or a native call, stuck on a blank, against the same operation stuck for god, is taken apart.
 - B7 An equation of levels that waits does not stop the walk (§5.5); B6 is in §5.3.
 - B8 A blank against a λ whose folded reading offends goes through η; else it is solved whole.
 - B9 Two function types first unify the levels at their ends, behind the binders that both write; two types that wait unify their universes.
@@ -250,13 +250,13 @@ A problem holds values with all faces put in, so no face is ever current.
   Where it would outgrow its parts, a large solution that a body applies at two places, or that is a link of a chain of types over variables, becomes, at the group's end, a definition `f.@k` over its support, so that conversion goes by its arguments; so does a large closed type that a very long body holds twice.
   Never in a statement, a declaration or a boundary, nor a solution that comes to a stuck eliminator at variables.
   The choice turns on the term, the solutions in it and how many blanks the task has solved.
-- F6 What the text leaves out (an implicit argument or field, a `_`) and took 1,000 steps or more to write gets a note `large solution:`, the nine largest by place, in a text with a `let`, if all took a hundredth of an elaboration of a million steps or more, or of one that a limit stopped.
+- F6 What the text leaves out (an implicit argument or field, a `_`) and tok 1,000 steps or more to write gets a note `large solution:`, the nine largest by place, in a text with a `let`, if all tok a hundredth of an elaboration of a million steps or more, or of one that a limit stopped.
   Nothing is decided by it.
 
 ### 5.10 Filling in
 
 The finished term has each solution in its blank's place, with the β, projection, path and `out` redexes that this makes reduced, nothing unfolded, and levels in normal form.
 What is written is *held* to what it was written from (a term to its value, the finished term to the one with blanks), so that no variable stands where another was found.
-Every build asks that of what typing does not force, of which the kernel would take another (what a look-up found, what a `use` line passes, what is closed over its context, the call that is put for a twin); builds that test AnTT (debug assertions, `tools/cfg/`) ask it of all.
+Every build asks that of what typing does not force, of which the kernel would take another (what a lok-up found, what a `use` line passes, what is closed over its context, the call that is put for a twin); builds that test AnTT (debug assertions, `tols/cfg/`) ask it of all.
 That has an allowance of its own, past which the rest is passed over; it counts for no limit, and a difference is `Internal`.
 A break inside the hold refuses nothing: that term counts as not held, and the report lists the break (s7 §7.1).

@@ -14,18 +14,18 @@ from Rattle.to_mid.specs.Internal.Moves use Moves, world_at
 from Rattle.to_mid.specs.Internal.Temporaries use World
 from Rattle.to_mid.specs.Lemmas.Building.Bridging use leads_on, writes_advance
 from Rattle.to_mid.specs.Lemmas.Building.Writing use start_of_start
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use Outcome
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use Outcome
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     Then, advances_then, spares_all, still_scratch, travels_leads
 from Rattle.to_mid.types use builder-Builder as Builder, value-Piece as Piece
-from RattleFunction.Proofs.Blocks use by_test
-from std.Bool use Bool, false, true
+from RattleFunction.Profs.Blocks use by_test
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
 pub moves_unless :
-    {a b c d : Builder} {condition : Test} {other : Label} {writes : List Piece → ℕ → Bool}
+    {a b c d : Builder} {condition : Test} {other : Label} {writes : List Piece → ℕ → Bol}
     {InnerMay : World → Regs → ℕ → Type 0} {InnerNeeds : World → Regs → Type 0} {Inner : Outcome}
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0) (Gives : Outcome)
     → Writes a b (SkipsUnless condition other)
@@ -42,10 +42,10 @@ pub moves_unless :
     → Moves a d writes May Needs Gives
 unfolding step finish
 moves_unless {a} {b} {c} {d} {condition} {writes} May _ _ skips inside binds holds =
-    let sooner = writes_advance skips in
+    let soner = writes_advance skips in
     let later = writes_advance binds in
     record {
-      advances = advances_then sooner (advances_then inside.advances later);
+      advances = advances_then soner (advances_then inside.advances later);
       back = λ graph to before.
           let (last, before_last, (is_jump, has_other)) = binds.back graph to before in
           let (first, before_first, travels) = inside.back graph last before_last in
@@ -69,11 +69,11 @@ moves_unless {a} {b} {c} {d} {condition} {writes} May _ _ skips inside binds hol
                                   (record {
                                     registers = λ register kept.
                                         spares.registers register
-                                          (omega only (kept, sooner.registers, later.registers));
+                                          (omega only (kept, soner.registers, later.registers));
                                     memory = λ address. elim (spares.memory address) [
                                       | inl same ↦ inl same
                                       | inr (inl scratch) ↦ inr (inl
-                                            (omega only (scratch, sooner.depth, later.depth)))
+                                            (omega only (scratch, soner.depth, later.depth)))
                                       | inr (inr may) ↦ inr (inr (it.may address may))
                                     ];
                                     are_bytes = spares.are_bytes;
@@ -82,7 +82,7 @@ moves_unless {a} {b} {c} {d} {condition} {writes} May _ _ skips inside binds hol
                           (travels_leads graph ground _
                             (travels ground pieces
                               (start_of_start c.pieces later.pieces.0 later.pieces.1 whole)
-                              (still_scratch b.depth sooner.depth scratch))
+                              (still_scratch b.depth soner.depth scratch))
                             regs bytes are_bytes it.needs))
                   λ fails.
                     rw (fails, has_other)

@@ -6,7 +6,7 @@
 -- Authors: Kim Morrison, Markus Himmel
 -- Copyright (c) 2017 Kim Morrison. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Stephen Morgan, Kim Morrison, Floris van Doorn
+-- Authors: Stephen Morgan, Kim Morrison, Floris van Dorn
 -- Copyright (c) 2021 Adam Topaz. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Adam Topaz, Joël Riou
@@ -35,11 +35,11 @@ def TrOv.CategoryTheory.biconeMk (J : Type v₁) [SmallCategory J] {C : Type u�
     · cases g
       apply F.map_comp
 
-theorem TrOv.CategoryTheory.biconeMk_map : type_of% @_root_.CategoryTheory.biconeMk_map.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.biconeMk_map : type_of% @_rot_.CategoryTheory.biconeMk_map.{v₁, u₁} := by
   intro J _ C _ F c₁ c₂ X Y f
   cases f <;> rfl
 
-theorem TrOv.CategoryTheory.biconeCategoryStruct_comp : type_of% @_root_.CategoryTheory.biconeCategoryStruct_comp.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.biconeCategoryStruct_comp : type_of% @_rot_.CategoryTheory.biconeCategoryStruct_comp.{v₁, u₁} := by
   intro J _ X Y Z f g
   cases f <;> cases g <;> rfl
 
@@ -68,7 +68,7 @@ def TrOv.CategoryTheory.Limits.Fork.ofι {C : Type u₁} {X Y : C} [Category.{v�
          naturality := fun _ _ k => k.casesOn (Category.id_comp _) ((Category.id_comp _).trans w)
            fun j => (Category.id_comp _).trans (by rw [show WalkingParallelPairHom.id j = 𝟙 j from rfl, (parallelPair f g).map_id, Category.comp_id]) }
 
-theorem TrOv.CategoryTheory.Limits.Fork.ofι_π_app : type_of% @_root_.CategoryTheory.Limits.Fork.ofι_π_app.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.Limits.Fork.ofι_π_app : type_of% @_rot_.CategoryTheory.Limits.Fork.ofι_π_app.{v₁, u₁} := by
   intro C X Y _ f g P ι w j
   cases j <;> rfl
 
@@ -80,27 +80,27 @@ def TrOv.CategoryTheory.Limits.Cofork.ofπ {C : Type u₁} {X Y : C} [Category.{
          naturality := fun _ _ k => k.casesOn (Category.comp_id _).symm (w.symm.trans (Category.comp_id _).symm)
            fun j => .trans (by rw [show WalkingParallelPairHom.id j = 𝟙 j from rfl, (parallelPair f g).map_id, Category.id_comp]) (Category.comp_id _).symm }
 
-theorem TrOv.CategoryTheory.Limits.Cofork.ofπ_ι_app : type_of% @_root_.CategoryTheory.Limits.Cofork.ofπ_ι_app.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.Limits.Cofork.ofπ_ι_app : type_of% @_rot_.CategoryTheory.Limits.Cofork.ofπ_ι_app.{v₁, u₁} := by
   intro C X Y _ f g P π w j
   cases j <;> rfl
 
-theorem TrOv.CategoryTheory.Limits.Fork.«ofι.eq_1» : type_of% @_root_.CategoryTheory.Limits.Fork.ofι.eq_1.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.Limits.Fork.«ofι.eq_1» : type_of% @_rot_.CategoryTheory.Limits.Fork.ofι.eq_1.{v₁, u₁} := by
   intro C X Y _ f g P ι w
-  exact congrArg (Cone.mk P) (NatTrans.ext (x := (_root_.CategoryTheory.Limits.Fork.ofι ι w).π) (funext fun j => Fork.ofι_π_app ι w j))
+  exact congrArg (Cone.mk P) (NatTrans.ext (x := (_rot_.CategoryTheory.Limits.Fork.ofι ι w).π) (funext fun j => Fork.ofι_π_app ι w j))
 
-theorem TrOv.CategoryTheory.Limits.Cofork.«ofπ.eq_1» : type_of% @_root_.CategoryTheory.Limits.Cofork.ofπ.eq_1.{v₁, u₁} := by
+theorem TrOv.CategoryTheory.Limits.Cofork.«ofπ.eq_1» : type_of% @_rot_.CategoryTheory.Limits.Cofork.ofπ.eq_1.{v₁, u₁} := by
   intro C X Y _ f g P π w
-  exact congrArg (Cocone.mk P) (NatTrans.ext (x := (_root_.CategoryTheory.Limits.Cofork.ofπ π w).ι) (funext fun j => Cofork.ofπ_ι_app π w j))
+  exact congrArg (Cocone.mk P) (NatTrans.ext (x := (_rot_.CategoryTheory.Limits.Cofork.ofπ π w).ι) (funext fun j => Cofork.ofπ_ι_app π w j))
 
 theorem TrOv.CategoryTheory.Limits.MulticospanIndex.multiforkEquivPiFork_functor_obj_π_app.{a, b, c, d} :
-    type_of% @_root_.CategoryTheory.Limits.MulticospanIndex.multiforkEquivPiFork_functor_obj_π_app.{a, b, c, d} := by
+    type_of% @_rot_.CategoryTheory.Limits.MulticospanIndex.multiforkEquivPiFork_functor_obj_π_app.{a, b, c, d} := by
   intro C _ J I _ _ K j
   cases j
   · rfl
   · exact (I.multiforkEquivPiFork.functor.obj K).condition
 
 theorem TrOv.CategoryTheory.Limits.MultispanIndex.multicoforkEquivSigmaCofork_functor_obj_ι_app.{a, b, c, d} :
-    type_of% @_root_.CategoryTheory.Limits.MultispanIndex.multicoforkEquivSigmaCofork_functor_obj_ι_app.{a, b, c, d} := by
+    type_of% @_rot_.CategoryTheory.Limits.MultispanIndex.multicoforkEquivSigmaCofork_functor_obj_ι_app.{a, b, c, d} := by
   intro C _ J I _ _ K j
   cases j
   · exact (I.multicoforkEquivSigmaCofork.functor.obj K).condition

@@ -16,18 +16,18 @@ def setGpr (g : Gpr) (v : Bits 64) : Sem Unit := modifyRegs fun r => { r with gp
 
 def setFlags (f : Flags → Flags) : Sem Unit := modifyRegs fun r => { r with flags := f r.flags }
 
-def setFlag (flag : Flag) (b : Bool) : Sem Unit := setFlags fun f => f.set b flag
+def setFlag (flag : Flag) (b : Bol) : Sem Unit := setFlags fun f => f.set b flag
 
 /-- Give `flags` any values, or the processor's own function of the old flags, the width and the
 operands. -/
 def undefine (u : ChipResult) {n : Nat} (operands : List (Bits n)) (flags : List Flag) :
     Sem Unit := do
-  if ← shows (.free u) then Sem.forM (fun flag => do setFlag flag (← anyBool)) flags else do
+  if ← shows (.free u) then Sem.forM (fun flag => do setFlag flag (← anyBol)) flags else do
     let inputs := (← startRegs).flags.toBits.toNat :: n :: operands.map Bits.toNat
     let own := Flags.ofBits ((← cpu).result u 64 inputs)
     Sem.forM (fun flag => setFlag flag (own.get flag)) flags
 
-def setOnlyFlag (flag : Flag) (b : Bool) : Sem Unit := setFlags (Flags.only flag b)
+def setOnlyFlag (flag : Flag) (b : Bol) : Sem Unit := setFlags (Flags.only flag b)
 
 def forgetUpperHalf (g : Gpr) : Sem Unit := do setGpr g ((← gpr g).splice 32 (← anyBits 32))
 

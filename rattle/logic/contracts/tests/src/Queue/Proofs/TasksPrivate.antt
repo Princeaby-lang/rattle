@@ -6,7 +6,7 @@ mod TasksPrivate {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from RattleContracts.Crate {𝓁} use Exports, no_exports
 from RattleContracts.Opaque {𝓁} use with_private
-from RattleContracts.Proofs.Spec {0, 𝓁} use with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use with_specs
 from RattleContracts.Witness {𝓁} use drop_contract, drops, plainly
 from RattleContractsTests.Memory.Heap.Interface {𝓁} use Box
 from RattleContractsTests.Queue.CoreInterface {𝓁} use absent, function_at, maybe_of, present
@@ -52,7 +52,7 @@ from RattleSpecs.Spec {𝓁} use partially
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Builtin {𝓁} use Data, alias_of
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -107,7 +107,7 @@ schedule_meaning a =
     } in
     record no_type { owned = λ list _. fschedule plan list }
 
-abbrev pub fon_shift : Plan → Bool → Formula
+abbrev pub fon_shift : Plan → Bol → Formula
 fon_shift plan worker = fatom (is_atom_alive (shift_of plan worker) entire)
 
 -- One run of a queue, which is shared for ν.
@@ -143,7 +143,7 @@ mod _ ⦃D : Declarations⦄ where
 
   abbrev pub fopen_queue : (κ β : Lifetime) → Pointer → Formula
   fopen_queue κ β p =
-      fsome ((plan : Plan) × Bool × plan.token.lifetime ⊑ κ)
+      fsome ((plan : Plan) × Bol × plan.token.lifetime ⊑ κ)
         λ z. fincluded β [ shift_of z.0 z.1 ] ⋆ fqueue_lock κ z.0 β p
 
   -- No other crate owns a queue, and a `&` to one lasts no longer than some worker's shift.
@@ -176,7 +176,7 @@ mod _ ⦃D : Declarations⦄ where
           entry = λ _. ftrue;
           exit = λ _ v result. ftruth (v ≡ result);
         })
-        [ a_triple (Bool × (σ : Token) × σ.lifetime ⊑ κ) (λ _ _. partially)
+        [ a_triple (Bol × (σ : Token) × σ.lifetime ⊑ κ) (λ _ _. partially)
             (λ s g. fqueue_lock κ s.plan s.shared_for s.queue ⋆ fon_shift s.plan g.0 ⋆ falive g.1)
             λ s g v. feither (fgiven (absent dyn_box ≡ v) (falive s.plan.token ⋆ falive g.1)) (
               fsome_name (Popped v) λ z.
@@ -185,7 +185,7 @@ mod _ ⦃D : Declarations⦄ where
                 ⋆ fowed z.1.age κ (fown (arg_1 z.0) nil unit) g.1
                 ⋆ fon_shift s.plan g.0) ]
 
-  abbrev pub worker_side : (κ : Lifetime) → Session κ → (work : Pointer) → Bool → Side
+  abbrev pub worker_side : (κ : Lifetime) → Session κ → (work : Pointer) → Bol → Side
   worker_side κ s work worker = record {
     closure = work_concrete;
     glue = witness_of drop_for_work_id no_args;
@@ -204,7 +204,7 @@ mod _ ⦃D : Declarations⦄ where
     pop_spec : (κ : Lifetime) → HelperSpecs (function_at queue_pop_id []) (pop_header κ)
 
   pub data TasksMethods : Callee → Row → Type (𝓁 + 1) where
-    work_declared : (κ : Lifetime) (s : Session κ) (work : Pointer) (worker : Bool)
+    work_declared : (κ : Lifetime) (s : Session κ) (work : Pointer) (worker : Bol)
         → TasksMethods
             (function_at work_call_id [])
             (row_of (side_contract s.shared_for partial_fold (worker_side κ s work worker)))

@@ -37,17 +37,17 @@ def seen (cr : ControlReg) (real : Bits 64) : Bits 64 :=
 def cr3TargetValues : List (Bits 64) :=
   (List.range (g.vmcs.get cr3TargetCount).toNat).map fun k => g.vmcs.get (cr3Targets + 2 * k)
 
-def writeExits (v : Bits 64) : ControlReg → Bool
+def writeExits (v : Bits 64) : ControlReg → Bol
   | .cr3 => g.vmcs.has .cr3LoadExiting && !g.cr3TargetValues.contains v
   | .cr8 => g.vmcs.has .cr8LoadExiting
   | cr => g.seen cr v != v
 
-def readExits : ControlReg → Bool
+def readExits : ControlReg → Bol
   | .cr3 => g.vmcs.has .cr3StoreExiting
   | .cr8 => g.vmcs.has .cr8StoreExiting
   | .cr0 | .cr2 | .cr4 => false
 
-def shadowsTpr (cr : ControlReg) : Bool := cr.number == 8 && g.vmcs.has .tprShadow
+def shadowsTpr (cr : ControlReg) : Bol := cr.number == 8 && g.vmcs.has .tprShadow
 
 def updateApic (m : Sem VmxGuest) : Sem Unit := do setGuest (← g.changingApic m)
 

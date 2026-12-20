@@ -1,25 +1,25 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use super::{LooseOrd, LoosePartialEq, LoosePartialOrd};
+use super::{LoseOrd, LosePartialEq, LosePartialOrd};
 use crate::cmp::Ordering;
 use crate::iter::Peeking;
 use crate::marker::Unconditional;
 
 /// `Iterator`'s methods that compare.
-pub trait LooseIterator: Iterator {
+pub trait LoseIterator: Iterator {
     #[partial]
-    final fn eq<I: IntoIterator>(mut self, other: I) -> bool
+    final fn eq<I: IntoIterator>(mut self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialEq<I::Item> + Drop,
+        Self::Item: LosePartialEq<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
         let mut others = other.into_iter();
         while let Some(left) = self.next() {
             let Some(right) = others.next() else { return false };
-            if !LoosePartialEq::eq(&left, &right) {
+            if !LosePartialEq::eq(&left, &right) {
                 return false;
             }
         }
@@ -27,27 +27,27 @@ pub trait LooseIterator: Iterator {
     }
 
     #[partial]
-    final fn ne<I: IntoIterator>(self, other: I) -> bool
+    final fn ne<I: IntoIterator>(self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialEq<I::Item> + Drop,
+        Self::Item: LosePartialEq<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
-        !LooseIterator::eq(self, other)
+        !LoseIterator::eq(self, other)
     }
 
     #[partial]
     final fn cmp<I: IntoIterator<Item = Self::Item>>(mut self, other: I) -> Ordering
     where
         Self: Drop,
-        Self::Item: LooseOrd + Drop,
+        Self::Item: LoseOrd + Drop,
         I::IntoIter: Drop,
     {
         let mut others = other.into_iter();
         while let Some(left) = self.next() {
             let Some(right) = others.next() else { return Ordering::Greater };
-            match LooseOrd::cmp(&left, &right) {
+            match LoseOrd::cmp(&left, &right) {
                 Ordering::Equal => {}
                 unequal => return unequal,
             }
@@ -59,14 +59,14 @@ pub trait LooseIterator: Iterator {
     final fn partial_cmp<I: IntoIterator>(mut self, other: I) -> Option<Ordering>
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd<I::Item> + Drop,
+        Self::Item: LosePartialOrd<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
         let mut others = other.into_iter();
         while let Some(left) = self.next() {
             let Some(right) = others.next() else { return Some(Ordering::Greater) };
-            match LoosePartialOrd::partial_cmp(&left, &right) {
+            match LosePartialOrd::partial_cmp(&left, &right) {
                 Some(Ordering::Equal) => {}
                 unequal => return unequal,
             }
@@ -75,58 +75,58 @@ pub trait LooseIterator: Iterator {
     }
 
     #[partial]
-    final fn lt<I: IntoIterator>(self, other: I) -> bool
+    final fn lt<I: IntoIterator>(self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd<I::Item> + Drop,
+        Self::Item: LosePartialOrd<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
-        matches!(LooseIterator::partial_cmp(self, other), Some(Ordering::Less))
+        matches!(LoseIterator::partial_cmp(self, other), Some(Ordering::Less))
     }
 
     #[partial]
-    final fn le<I: IntoIterator>(self, other: I) -> bool
+    final fn le<I: IntoIterator>(self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd<I::Item> + Drop,
+        Self::Item: LosePartialOrd<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
-        matches!(LooseIterator::partial_cmp(self, other), Some(Ordering::Less | Ordering::Equal))
+        matches!(LoseIterator::partial_cmp(self, other), Some(Ordering::Less | Ordering::Equal))
     }
 
     #[partial]
-    final fn gt<I: IntoIterator>(self, other: I) -> bool
+    final fn gt<I: IntoIterator>(self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd<I::Item> + Drop,
+        Self::Item: LosePartialOrd<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
-        matches!(LooseIterator::partial_cmp(self, other), Some(Ordering::Greater))
+        matches!(LoseIterator::partial_cmp(self, other), Some(Ordering::Greater))
     }
 
     #[partial]
-    final fn ge<I: IntoIterator>(self, other: I) -> bool
+    final fn ge<I: IntoIterator>(self, other: I) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd<I::Item> + Drop,
+        Self::Item: LosePartialOrd<I::Item> + Drop,
         I::Item: Drop,
         I::IntoIter: Drop,
     {
-        matches!(LooseIterator::partial_cmp(self, other), Some(Ordering::Greater | Ordering::Equal))
+        matches!(LoseIterator::partial_cmp(self, other), Some(Ordering::Greater | Ordering::Equal))
     }
 
     #[partial]
-    final fn is_sorted(mut self) -> bool
+    final fn is_sorted(mut self) -> bol
     where
         Self: Drop,
-        Self::Item: LoosePartialOrd + Drop,
+        Self::Item: LosePartialOrd + Drop,
     {
         let Some(mut last) = self.next() else { return true };
         while let Some(item) = self.next() {
-            if !LoosePartialOrd::le(&last, &item) {
+            if !LosePartialOrd::le(&last, &item) {
                 return false;
             }
             last = item;
@@ -135,17 +135,17 @@ pub trait LooseIterator: Iterator {
     }
 
     #[partial]
-    final fn is_sorted_by_key<K, F>(mut self, mut key_of: F) -> bool
+    final fn is_sorted_by_key<K, F>(mut self, mut key_of: F) -> bol
     where
         Self: Drop,
-        K: LoosePartialOrd + Drop,
+        K: LosePartialOrd + Drop,
         F: FnMut(Self::Item) -> K + Unconditional + Drop,
     {
         let Some(first) = self.next() else { return true };
         let mut last = key_of(first);
         while let Some(item) = self.next() {
             let key = key_of(item);
-            if !LoosePartialOrd::le(&last, &key) {
+            if !LosePartialOrd::le(&last, &key) {
                 return false;
             }
             last = key;
@@ -157,11 +157,11 @@ pub trait LooseIterator: Iterator {
     final fn min(mut self) -> Option<Self::Item>
     where
         Self: Drop,
-        Self::Item: LooseOrd + Drop,
+        Self::Item: LoseOrd + Drop,
     {
         let mut least = self.next()?;
         while let Some(item) = self.next() {
-            if let Ordering::Greater = LooseOrd::cmp(&least, &item) {
+            if let Ordering::Greater = LoseOrd::cmp(&least, &item) {
                 least = item;
             }
         }
@@ -172,11 +172,11 @@ pub trait LooseIterator: Iterator {
     final fn max(mut self) -> Option<Self::Item>
     where
         Self: Drop,
-        Self::Item: LooseOrd + Drop,
+        Self::Item: LoseOrd + Drop,
     {
         let mut greatest = self.next()?;
         while let Some(item) = self.next() {
-            if let Ordering::Less | Ordering::Equal = LooseOrd::cmp(&greatest, &item) {
+            if let Ordering::Less | Ordering::Equal = LoseOrd::cmp(&greatest, &item) {
                 greatest = item;
             }
         }
@@ -188,7 +188,7 @@ pub trait LooseIterator: Iterator {
     where
         Self: Drop,
         Self::Item: Drop,
-        K: LooseOrd + Drop,
+        K: LoseOrd + Drop,
         F: FnMut(&Self::Item) -> K + Unconditional + Drop,
     {
         let (_, least) = extreme_by_key(self, key_of, true)?;
@@ -200,7 +200,7 @@ pub trait LooseIterator: Iterator {
     where
         Self: Drop,
         Self::Item: Drop,
-        K: LooseOrd + Drop,
+        K: LoseOrd + Drop,
         F: FnMut(&Self::Item) -> K + Unconditional + Drop,
     {
         let (_, greatest) = extreme_by_key(self, key_of, false)?;
@@ -208,13 +208,13 @@ pub trait LooseIterator: Iterator {
     }
 }
 
-impl<I: Iterator> LooseIterator for I {}
+impl<I: Iterator> LoseIterator for I {}
 
 #[partial]
-fn extreme_by_key<T, K, I, F>(mut iter: I, mut key_of: F, wants_least: bool) -> Option<(K, T)>
+fn extreme_by_key<T, K, I, F>(mut iter: I, mut key_of: F, wants_least: bol) -> Option<(K, T)>
 where
     T: Drop,
-    K: LooseOrd + Drop,
+    K: LoseOrd + Drop,
     I: Iterator<Item = T> + Drop,
     F: FnMut(&T) -> K + Unconditional + Drop,
 {
@@ -232,7 +232,7 @@ where
 impl<T: Drop, I: Iterator<Item = T>> Peeking<I, T> {
     pub fn next_if_eq(&mut self, expected: &T) -> Option<T>
     where
-        T: LoosePartialEq,
+        T: LosePartialEq,
     {
         if T::eq(self.peek()?, expected) { Self::next(self) } else { None }
     }

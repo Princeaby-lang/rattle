@@ -2,7 +2,7 @@
 -- Authors: Lars König, Mario Carneiro, Alvin Tang. Apache-2.0.
 -- Modified by Anthropic, 2026-12-13
 
--- seplogic.ProofMode.Instances — the proof mode's class instances
+-- seplogic.ProfMode.Instances — the prof mode's class instances
 from seplogic.Bi.Class use
     BiBase, BiBase-EmpValid, BiClass, and_elim_l, and_elim_r, emp-sep, exists_intro, forall_elim,
     forall_intro, imp_elim, imp_intro, persistently_mono, pure_intro, sep_mono, wand_elim,
@@ -46,15 +46,15 @@ from seplogic.Bi.DerivedLaws3 use
     intuitionistically_iff_persistently, intuitionistically_of_intuitionistic,
     persistently_if-persistently, persistently_if_intutitionistically, persistently_if_mono,
     persistently_of_intuitionistically
-from seplogic.ProofMode.Classes use
+from seplogic.ProfMode.Classes use
     AsEmpValid, AsEmpValid-Direction, CombineSepAs, CombineSepGives, ElimModal, FromAffinely,
     FromAnd, FromAssumption, FromExists, FromForall, FromImp, FromModal, FromOr, FromPure, FromSep,
     FromWand, IntoAbsorbingly, IntoAnd, IntoExists, IntoForall, IntoOr, IntoPersistently, IntoPure,
     IntoSep, IntoWand
-from seplogic.ProofMode.Modalities use Modality-id
-from seplogic.ProofMode.ModalityInstances use
+from seplogic.ProfMode.Modalities use Modality-id
+from seplogic.ProfMode.ModalityInstances use
     modality_affinely, modality_intuitionistically, modality_persistently
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.HLevel use Unit-prop, ⊥_prop
 from std.Logic use Lift, Lift-prop, inl, inr, ◌∨₁◌, ◌⊎◌
 from std.Path use refl, subst, sym, ◌≡◌
@@ -115,13 +115,13 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   FromWand-wand P1 P2 = rfl'
 
   pub IntoWand-wand :
-      (p q : Bool) (P Q P' : PROP) → FromAssumption 𝔅 q P P' → IntoWand 𝔅 p q (P' -∗ Q) P Q
+      (p q : Bol) (P Q P' : PROP) → FromAssumption 𝔅 q P P' → IntoWand 𝔅 p q (P' -∗ Q) P Q
   IntoWand-wand p q P Q P' h =
       intuitionistically_if_mono 𝔅 p {P = P' -∗ Q} {Q = □? q P -∗ Q}
         (wand_mono_left 𝔅 {P = P'} {P' = □? q P} {Q = Q} h)
       ⨾ intuitionistically_if_elim 𝔅 p {P = □? q P -∗ Q}
 
-  pub IntoWand-imp_false : (b : Bool) (P Q P' : PROP)
+  pub IntoWand-imp_false : (b : Bol) (P Q P' : PROP)
       → Absorbing 𝔅 P'
       → Absorbing 𝔅 (P' ⇒ Q)
       → FromAssumption 𝔅 b P P'
@@ -131,7 +131,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ sep-and 𝔅 {P = P' ⇒ Q} {Q = P'} (inr hP') (inr hI)
       ⨾ imp_elim_left 𝔅 {P = P'} {Q = Q})
 
-  pub IntoWand-imp_true : (b : Bool) (P Q P' : PROP)
+  pub IntoWand-imp_true : (b : Bol) (P Q P' : PROP)
       → Affine 𝔅 P'
       → FromAssumption 𝔅 b P P'
       → IntoWand 𝔅 true b (P' ⇒ Q) P Q
@@ -142,27 +142,27 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ imp_elim 𝔅 {P = □ (P' ⇒ Q)} {Q = P'} {R = Q} (intuitionistically_elim 𝔅 {P = P' ⇒ Q}))
 
   pub IntoWand-and_l :
-      (p q : Bool) (R1 R2 P' Q' : PROP) → IntoWand 𝔅 p q R1 P' Q' → IntoWand 𝔅 p q (R1 ∧ᵇ R2) P' Q'
+      (p q : Bol) (R1 R2 P' Q' : PROP) → IntoWand 𝔅 p q R1 P' Q' → IntoWand 𝔅 p q (R1 ∧ᵇ R2) P' Q'
   IntoWand-and_l p q R1 R2 P' Q' h =
       intuitionistically_if_mono 𝔅 p {P = R1 ∧ᵇ R2} {Q = R1} (and_elim_l 𝔅 {P = R1} {Q = R2}) ⨾ h
 
   pub IntoWand-and_r :
-      (p q : Bool) (R1 R2 P' Q' : PROP) → IntoWand 𝔅 p q R2 P' Q' → IntoWand 𝔅 p q (R1 ∧ᵇ R2) P' Q'
+      (p q : Bol) (R1 R2 P' Q' : PROP) → IntoWand 𝔅 p q R2 P' Q' → IntoWand 𝔅 p q (R1 ∧ᵇ R2) P' Q'
   IntoWand-and_r p q R1 R2 P' Q' h =
       intuitionistically_if_mono 𝔅 p {P = R1 ∧ᵇ R2} {Q = R2} (and_elim_r 𝔅 {P = R1} {Q = R2}) ⨾ h
 
-  pub IntoWand-wand_iff : (p q : Bool) (R1 R2 P' Q' : PROP)
+  pub IntoWand-wand_iff : (p q : Bol) (R1 R2 P' Q' : PROP)
       → IntoWand 𝔅 p q ((R1 -∗ R2) ∧ᵇ (R2 -∗ R1)) P' Q'
       → IntoWand 𝔅 p q (R1 ∗-∗ R2) P' Q'
   IntoWand-wand_iff p q R1 R2 P' Q' h = h
 
-  pub IntoWand-forall : (p q : Bool) {α : Type ℓ} (Φ : α → PROP) (P Q : PROP) (x : α)
+  pub IntoWand-forall : (p q : Bol) {α : Type ℓ} (Φ : α → PROP) (P Q : PROP) (x : α)
       → IntoWand 𝔅 p q (Φ x) P Q
       → IntoWand 𝔅 p q (∀ᵇ Φ) P Q
   IntoWand-forall p q {α} Φ P Q x h =
       intuitionistically_if_mono 𝔅 p {P = ∀ᵇ Φ} {Q = Φ x} (forall_elim 𝔅 {α = α} {Φ = Φ} x) ⨾ h
 
-  pub IntoWand-affinely : (p q : Bool) (R P Q : PROP)
+  pub IntoWand-affinely : (p q : Bol) (R P Q : PROP)
       → IntoWand 𝔅 p q R P Q
       → IntoWand 𝔅 p q (⟨affine⟩ R) (⟨affine⟩ P) (⟨affine⟩ Q)
   IntoWand-affinely p q R P Q h =
@@ -174,16 +174,16 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
             (wand_elim 𝔅 {P = □? p R} {Q = □? q P} {R = Q} h))
 
   pub IntoWand-intuitionistically :
-      (p q : Bool) (R P Q : PROP) → IntoWand 𝔅 true q R P Q → IntoWand 𝔅 p q (□ R) P Q
+      (p q : Bol) (R P Q : PROP) → IntoWand 𝔅 true q R P Q → IntoWand 𝔅 p q (□ R) P Q
   IntoWand-intuitionistically p q R P Q h =
       intuitionistically_if_mono 𝔅 p {P = □ R} {Q = □? q P -∗ Q} h
       ⨾ intuitionistically_if_elim 𝔅 p {P = □? q P -∗ Q}
 
   pub IntoWand-persistently-true :
-      (q : Bool) (R P Q : PROP) → IntoWand 𝔅 true q R P Q → IntoWand 𝔅 true q (⟨pers⟩ R) P Q
+      (q : Bol) (R P Q : PROP) → IntoWand 𝔅 true q R P Q → IntoWand 𝔅 true q (⟨pers⟩ R) P Q
   IntoWand-persistently-true q R P Q h = (intuitionistically-persistently 𝔅 {P = R}).mp ⨾ h
 
-  pub IntoWand-persistently-false : (q : Bool) (R P Q : PROP)
+  pub IntoWand-persistently-false : (q : Bol) (R P Q : PROP)
       → Absorbing 𝔅 R
       → IntoWand 𝔅 false q R P Q
       → IntoWand 𝔅 false q (⟨pers⟩ R) P Q
@@ -283,7 +283,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   IntoForall-persistently pf∀ {α} P Φ h =
       persistently_mono 𝔅 {P = P} {Q = ∀ᵇ Φ} h ⨾ persistently_forall_mp 𝔅 {α = α} {Ψ = Φ}
 
-  pub IntoForall-wand-pure : (a : Bool) (P Q : PROP) (Φ : Type ℓ) (φp : IsProp Φ)
+  pub IntoForall-wand-pure : (a : Bol) (P Q : PROP) (Φ : Type ℓ) (φp : IsProp Φ)
       → FromPure 𝔅 a P Φ φp
       → IntoForall 𝔅 {α = Φ} (P -∗ Q) λ (h : Φ). Q
   IntoForall-wand-pure a P Q Φ φp h = forall_intro 𝔅 {α = Φ} {P = P -∗ Q} {Φ = λ (h : Φ). Q} λ hΦ.
@@ -453,15 +453,15 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ persistently-and-sep 𝔅 {P = Q1} {Q = Q2}
       ⨾ persistently_mono 𝔅 {P = Q1 ∗ Q2} {Q = P} h
 
-  pub IntoAnd-and : (p : Bool) (P Q : PROP) → IntoAnd 𝔅 p (P ∧ᵇ Q) P Q
+  pub IntoAnd-and : (p : Bol) (P Q : PROP) → IntoAnd 𝔅 p (P ∧ᵇ Q) P Q
   IntoAnd-and p P Q = rfl'
 
-  pub IntoAnd-wand_iff : (p : Bool) (P1 P2 P1' P2' : PROP)
+  pub IntoAnd-wand_iff : (p : Bol) (P1 P2 P1' P2' : PROP)
       → IntoAnd 𝔅 p ((P1 -∗ P2) ∧ᵇ (P2 -∗ P1)) P1' P2'
       → IntoAnd 𝔅 p (P1 ∗-∗ P2) P1' P2'
   IntoAnd-wand_iff p P1 P2 P1' P2' h = h
 
-  pub IntoAnd-iff : (p : Bool) (P1 P2 P1' P2' : PROP)
+  pub IntoAnd-iff : (p : Bol) (P1 P2 P1' P2' : PROP)
       → IntoAnd 𝔅 p ((P1 ⇒ P2) ∧ᵇ (P2 ⇒ P1)) P1' P2'
       → IntoAnd 𝔅 p (P1 ⇔ P2) P1' P2'
   IntoAnd-iff p P1 P2 P1' P2' h = h
@@ -490,7 +490,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ (and-sep-intuitionistically 𝔅 {P = P} {Q = Q}).mpr
       ⨾ (intuitionistically-and 𝔅 {P = P} {Q = Q}).mpr
 
-  pub IntoAnd-sep-Affine : (p : Bool) (P Q : PROP)
+  pub IntoAnd-sep-Affine : (p : Bol) (P Q : PROP)
       → Affine 𝔅 P ⊎ Absorbing 𝔅 Q
       → Affine 𝔅 Q ⊎ Absorbing 𝔅 P
       → IntoAnd 𝔅 p (P ∗ Q) P Q
@@ -498,13 +498,13 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       intuitionistically_if_mono 𝔅 p {P = P ∗ Q} {Q = P ∧ᵇ Q} (sep-and 𝔅 {P = P} {Q = Q} h₁ h₂)
 
   pub IntoAnd-pure :
-      (p : Bool) (φ ψ : Type ℓ) (φp : IsProp φ) (ψp : IsProp ψ) (φψp : IsProp (φ × ψ))
+      (p : Bol) (φ ψ : Type ℓ) (φp : IsProp φ) (ψp : IsProp ψ) (φψp : IsProp (φ × ψ))
       → IntoAnd 𝔅 p (pureᵇ (φ × ψ) φψp) (pureᵇ φ φp) (pureᵇ ψ ψp)
   IntoAnd-pure p φ ψ φp ψp φψp =
       intuitionistically_if_mono 𝔅 p {P = pureᵇ (φ × ψ) φψp} {Q = pureᵇ φ φp ∧ᵇ pureᵇ ψ ψp}
         (pure-and 𝔅 {φ1 = φ} {φ2 = ψ} {φp1 = φp} {φp2 = ψp} {φp12 = φψp}).mpr
 
-  pub IntoAnd-affinely : (p : Bool) (P Q1 Q2 : PROP)
+  pub IntoAnd-affinely : (p : Bol) (P Q1 Q2 : PROP)
       → IntoAnd 𝔅 p P Q1 Q2
       → IntoAnd 𝔅 p (⟨affine⟩ P) (⟨affine⟩ Q1) (⟨affine⟩ Q2)
   IntoAnd-affinely p P Q1 Q2 h =
@@ -515,7 +515,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
           (affinely-and 𝔅 {P = Q1} {Q = Q2}).mp
 
   pub IntoAnd-intuitionistically :
-      (p : Bool) (P Q1 Q2 : PROP) → IntoAnd 𝔅 p P Q1 Q2 → IntoAnd 𝔅 p (□ P) (□ Q1) (□ Q2)
+      (p : Bol) (P Q1 Q2 : PROP) → IntoAnd 𝔅 p P Q1 Q2 → IntoAnd 𝔅 p (□ P) (□ Q1) (□ Q2)
   IntoAnd-intuitionistically p P Q1 Q2 h =
       (intuitionistically_if_comm_iff 𝔅 p true P).mp
       ⨾ intuitionistically_mono 𝔅 {P = □? p P} {Q = □? p (Q1 ∧ᵇ Q2)} h
@@ -523,7 +523,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ intuitionistically_if_mono 𝔅 p {P = □ (Q1 ∧ᵇ Q2)} {Q = □ Q1 ∧ᵇ □ Q2}
           (intuitionistically-and 𝔅 {P = Q1} {Q = Q2}).mp
 
-  pub IntoAnd-persistently : (p : Bool) (P Q1 Q2 : PROP)
+  pub IntoAnd-persistently : (p : Bol) (P Q1 Q2 : PROP)
       → IntoAnd 𝔅 p P Q1 Q2
       → IntoAnd 𝔅 p (⟨pers⟩ P) (⟨pers⟩ Q1) (⟨pers⟩ Q2)
   IntoAnd-persistently p P Q1 Q2 h =
@@ -531,7 +531,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ intuitionistically_if_mono 𝔅 p {P = ⟨pers⟩ (Q1 ∧ᵇ Q2)} {Q = ⟨pers⟩ Q1 ∧ᵇ ⟨pers⟩ Q2}
           (persistently-and 𝔅 {P = Q1} {Q = Q2}).mp
     where
-      by_flag : (q : Bool) → IntoAnd 𝔅 q P Q1 Q2 → □? q (⟨pers⟩ P) ⊢ □? q (⟨pers⟩ (Q1 ∧ᵇ Q2))
+      by_flag : (q : Bol) → IntoAnd 𝔅 q P Q1 Q2 → □? q (⟨pers⟩ P) ⊢ □? q (⟨pers⟩ (Q1 ∧ᵇ Q2))
       by_flag false h' = persistently_mono 𝔅 {P = P} {Q = Q1 ∧ᵇ Q2} h'
       by_flag true h' =
           (intuitionistically-persistently 𝔅 {P = P}).mp
@@ -719,16 +719,16 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       persistently_mono 𝔅 {P = P} {Q = Q1 ∨ᵇ Q2} h ⨾ (persistently-or 𝔅 {P = Q1} {Q = Q2}).mp
 
   pub IntoPersistently-persistently :
-      (p : Bool) (P Q : PROP) → IntoPersistently 𝔅 true P Q → IntoPersistently 𝔅 p (⟨pers⟩ P) Q
+      (p : Bol) (P Q : PROP) → IntoPersistently 𝔅 true P Q → IntoPersistently 𝔅 p (⟨pers⟩ P) Q
   IntoPersistently-persistently p P Q h = (persistently_if-persistently 𝔅 p {P = P}).mp ⨾ h
 
   pub IntoPersistently-affinely :
-      (p : Bool) (P Q : PROP) → IntoPersistently 𝔅 p P Q → IntoPersistently 𝔅 p (⟨affine⟩ P) Q
+      (p : Bol) (P Q : PROP) → IntoPersistently 𝔅 p P Q → IntoPersistently 𝔅 p (⟨affine⟩ P) Q
   IntoPersistently-affinely p P Q h =
       persistently_if_mono 𝔅 p {P = ⟨affine⟩ P} {Q = P} (affinely_elim 𝔅 {P = P}) ⨾ h
 
   pub IntoPersistently-intuitionistically :
-      (p : Bool) (P Q : PROP) → IntoPersistently 𝔅 true P Q → IntoPersistently 𝔅 p (□ P) Q
+      (p : Bol) (P Q : PROP) → IntoPersistently 𝔅 true P Q → IntoPersistently 𝔅 p (□ P) Q
   IntoPersistently-intuitionistically p P Q h = persistently_if_intutitionistically 𝔅 p {P = P} ⨾ h
 
   pub IntoPersistently-self : (P : PROP) → IntoPersistently 𝔅 true P P
@@ -765,7 +765,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   unfolding IntoAbsorbingly
   IntoAbsorbingly-default P = rfl'
 
-  pub FromAssumption-exact : (p : Bool) (P : PROP) → FromAssumption 𝔅 p P P
+  pub FromAssumption-exact : (p : Bol) (P : PROP) → FromAssumption 𝔅 p P P
   FromAssumption-exact p P = intuitionistically_if_elim 𝔅 p {P = P}
 
   pub FromAssumption-persistently_r :
@@ -784,17 +784,17 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       (intuitionistically_idem 𝔅 {P = P}).mpr ⨾ intuitionistically_mono 𝔅 {P = □ P} {Q = Q} h
 
   pub FromAssumption-absorbingly_r :
-      (p : Bool) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p P (⟨absorb⟩ Q)
+      (p : Bol) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p P (⟨absorb⟩ Q)
   FromAssumption-absorbingly_r p P Q h =
       absorbingly_intro 𝔅 {P = □? p P} ⨾ absorbingly_mono 𝔅 {P = □? p P} {Q = Q} h
 
   pub FromAssumption-intuitionistically_l :
-      (p : Bool) (P Q : PROP) → FromAssumption 𝔅 true P Q → FromAssumption 𝔅 p (□ P) Q
+      (p : Bol) (P Q : PROP) → FromAssumption 𝔅 true P Q → FromAssumption 𝔅 p (□ P) Q
   FromAssumption-intuitionistically_l p P Q h =
       (intuitionistically_if_intutitionistically 𝔅 p {P = P}).mp ⨾ h
 
   pub FromAssumption-intuitionistically_l_true :
-      (p : Bool) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p (□ P) Q
+      (p : Bol) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p (□ P) Q
   FromAssumption-intuitionistically_l_true p P Q h =
       (intuitionistically_if_comm_iff 𝔅 p true P).mp ⨾ intuitionistically_elim 𝔅 {P = □? p P} ⨾ h
 
@@ -809,23 +809,23 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       (intuitionistically_iff_persistently 𝔅 aff {P = P}).mpr ⨾ h
 
   pub FromAssumption-affinely_l :
-      (p : Bool) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p (⟨affine⟩ P) Q
+      (p : Bol) (P Q : PROP) → FromAssumption 𝔅 p P Q → FromAssumption 𝔅 p (⟨affine⟩ P) Q
   FromAssumption-affinely_l p P Q h =
       intuitionistically_if_mono 𝔅 p {P = ⟨affine⟩ P} {Q = P} (affinely_elim 𝔅 {P = P}) ⨾ h
 
-  pub FromAssumption-forall : (p : Bool) {α : Type ℓ} (Φ : α → PROP) (x : α) (Q : PROP)
+  pub FromAssumption-forall : (p : Bol) {α : Type ℓ} (Φ : α → PROP) (x : α) (Q : PROP)
       → FromAssumption 𝔅 p (Φ x) Q
       → FromAssumption 𝔅 p (∀ᵇ Φ) Q
   FromAssumption-forall p {α} Φ x Q h =
       intuitionistically_if_mono 𝔅 p {P = ∀ᵇ Φ} {Q = Φ x} (forall_elim 𝔅 {α = α} {Φ = Φ} x) ⨾ h
 
   pub FromAssumption-and_l :
-      (p : Bool) (P1 P2 Q : PROP) → FromAssumption 𝔅 p P1 Q → FromAssumption 𝔅 p (P1 ∧ᵇ P2) Q
+      (p : Bol) (P1 P2 Q : PROP) → FromAssumption 𝔅 p P1 Q → FromAssumption 𝔅 p (P1 ∧ᵇ P2) Q
   FromAssumption-and_l p P1 P2 Q h =
       intuitionistically_if_mono 𝔅 p {P = P1 ∧ᵇ P2} {Q = P1} (and_elim_l 𝔅 {P = P1} {Q = P2}) ⨾ h
 
   pub FromAssumption-and_r :
-      (p : Bool) (P1 P2 Q : PROP) → FromAssumption 𝔅 p P2 Q → FromAssumption 𝔅 p (P1 ∧ᵇ P2) Q
+      (p : Bol) (P1 P2 Q : PROP) → FromAssumption 𝔅 p P2 Q → FromAssumption 𝔅 p (P1 ∧ᵇ P2) Q
   FromAssumption-and_r p P1 P2 Q h =
       intuitionistically_if_mono 𝔅 p {P = P1 ∧ᵇ P2} {Q = P2} (and_elim_r 𝔅 {P = P1} {Q = P2}) ⨾ h
 
@@ -851,7 +851,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ (pure-or 𝔅 {φ1 = φ1} {φ2 = φ2} {φp1 = φp1} {φp2 = φp2} {φp12 = φp12}).mp
 
   pub IntoPure-pure_imp :
-      (pf : BiPureForall 𝔅) (a : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) {φp2 : IsProp φ2}
+      (pf : BiPureForall 𝔅) (a : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) {φp2 : IsProp φ2}
       {φp→ : IsProp (φ1 → φ2)} (P1 P2 : PROP)
       → FromPure 𝔅 a P1 φ1 φp1
       → (a ≡ false) ⊎ BiAffine 𝔅
@@ -863,7 +863,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ (pure_imp 𝔅 pf {φ1 = φ1} {φ2 = φ2} {φp1 = φp1} {φp2 = φp2} {φp→ = φp→}).mpr
     where
       -- <affine>?a ⌜φ1⌝ ⇒ ⌜φ2⌝ ⊢ ⌜φ1⌝ ⇒ ⌜φ2⌝: nothing to do at a = false; at a = true the BI is affine and <affine> ⌜φ1⌝ ⊣⊢ ⌜φ1⌝
-      strip : (b : Bool)
+      strip : (b : Bol)
           → (b ≡ false) ⊎ BiAffine 𝔅
           → (⟨affine⟩? b (pureᵇ φ1 φp1) ⇒ pureᵇ φ2 φp2) ⊢ (pureᵇ φ1 φp1 ⇒ pureᵇ φ2 φp2)
       strip false x = rfl'
@@ -872,7 +872,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
             (Affine-affinely 𝔅 (pureᵇ φ1 φp1) (aff (pureᵇ φ1 φp1))).mpr
       strip true (inl e) =
           subst
-            (λ (b : Bool).
+            (λ (b : Bol).
               (⟨affine⟩? b (pureᵇ φ1 φp1) ⇒ pureᵇ φ2 φp2) ⊢ (pureᵇ φ1 φp1 ⇒ pureᵇ φ2 φp2))
             (sym e) rfl'
 
@@ -921,16 +921,16 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   pub FromPure-pure : (φ : Type ℓ) (φp : IsProp φ) → FromPure 𝔅 false (pureᵇ φ φp) φ φp
   FromPure-pure φ φp = rfl'
 
-  or-true_l : (a1 a2 : Bool) → a1 ≡ true → (a1 || a2) ≡ true
+  or-true_l : (a1 a2 : Bol) → a1 ≡ true → (a1 || a2) ≡ true
   or-true_l true a2 e = refl
   or-true_l false a2 e = absurd (false≢true e)
 
-  or-true_r : (a1 a2 : Bool) → a2 ≡ true → (a1 || a2) ≡ true
+  or-true_r : (a1 a2 : Bol) → a2 ≡ true → (a1 || a2) ≡ true
   or-true_r true a2 e = refl
   or-true_r false a2 e = e
 
   pub FromPure-pure-and :
-      (a1 a2 : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 × φ2))
+      (a1 a2 : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 × φ2))
       (P1 P2 : PROP)
       → FromPure 𝔅 a1 P1 φ1 φp1
       → FromPure 𝔅 a2 P2 φ2 φp2
@@ -945,7 +945,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
           (affinely_if_flag_mono 𝔅 (a1 || a2) a2 (pureᵇ φ2 φp2) (or-true_r a1 a2) ⨾ h2)
 
   pub FromPure-pure-or :
-      (a1 a2 : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 ∨₁ φ2))
+      (a1 a2 : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 ∨₁ φ2))
       (P1 P2 : PROP)
       → FromPure 𝔅 a1 P1 φ1 φp1
       → FromPure 𝔅 a2 P2 φ2 φp2
@@ -960,7 +960,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
           (affinely_if_flag_mono 𝔅 (a1 || a2) a2 (pureᵇ φ2 φp2) (or-true_r a1 a2) ⨾ h2)
 
   pub FromPure-pure_imp :
-      (a : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp→ : IsProp (φ1 → φ2))
+      (a : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp→ : IsProp (φ1 → φ2))
       (P1 P2 : PROP)
       → IntoPure 𝔅 P1 φ1 φp1
       → FromPure 𝔅 a P2 φ2 φp2
@@ -976,7 +976,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ imp_mono 𝔅 {P = pureᵇ φ1 φp1} {P' = ⟨affine⟩? a (pureᵇ φ2 φp2)} {Q = P1} {Q' = P2} h1 h2
 
   pub FromPure-exists :
-      (a : Bool) {α : Type ℓ} (Φ : α → PROP) (φ : α → Type ℓ) (φp : (x : α) → IsProp (φ x))
+      (a : Bol) {α : Type ℓ} (Φ : α → PROP) (φ : α → Type ℓ) (φp : (x : α) → IsProp (φ x))
       (φp∃ : IsProp ∥ ((x : α) × φ x) ∥₁)
       → ((x : α) → FromPure 𝔅 a (Φ x) (φ x) (φp x))
       → FromPure 𝔅 a (∃ᵇ Φ) ∥ ((x : α) × φ x) ∥₁ φp∃
@@ -988,7 +988,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ exists_mono 𝔅 {α = α} {Φ = λ (x : α). ⟨affine⟩? a (pureᵇ (φ x) (φp x))} {Ψ = Φ} λ x. h x
 
   pub FromPure-forall :
-      (a : Bool) {α : Type ℓ} (Φ : α → PROP) (φ : α → Type ℓ) (φp : (x : α) → IsProp (φ x))
+      (a : Bol) {α : Type ℓ} (Φ : α → PROP) (φ : α → Type ℓ) (φp : (x : α) → IsProp (φ x))
       (φpΠ : IsProp ((x : α) → φ x))
       → ((x : α) → FromPure 𝔅 a (Φ x) (φ x) (φp x))
       → FromPure 𝔅 a (∀ᵇ Φ) ((x : α) → φ x) φpΠ
@@ -999,7 +999,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ forall_mono 𝔅 {α = α} {Φ = λ (x : α). ⟨affine⟩? a (pureᵇ (φ x) (φp x))} {Ψ = Φ} λ x. h x
 
   pub FromPure-pure-sep-true :
-      (a1 a2 : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 × φ2))
+      (a1 a2 : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp12 : IsProp (φ1 × φ2))
       (P1 P2 : PROP)
       → FromPure 𝔅 a1 P1 φ1 φp1
       → FromPure 𝔅 a2 P2 φ2 φp2
@@ -1023,7 +1023,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       per_y : Persistent 𝔅 Y
       per_y = pure-Persistent 𝔅 φ2 {φp = φp2}
 
-      split : (b1 b2 : Bool) → ⟨affine⟩? (b1 && b2) (X ∧ᵇ Y) ⊢ ⟨affine⟩? b1 X ∗ ⟨affine⟩? b2 Y
+      split : (b1 b2 : Bol) → ⟨affine⟩? (b1 && b2) (X ∧ᵇ Y) ⊢ ⟨affine⟩? b1 X ∗ ⟨affine⟩? b2 Y
       split false false = Persistent-and-sep_mp 𝔅 {P = X} {Q = Y} (inl per_x)
       split false true =
           (Persistent-and-affinely-sep_right 𝔅 {P = X} {Q = Y} per_y
@@ -1037,7 +1037,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
               (inl (affinely-Persistent 𝔅 X per_x))
 
   pub FromPure-pure-wand :
-      (a : Bool) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp→ : IsProp (φ1 → φ2))
+      (a : Bol) (φ1 φ2 : Type ℓ) (φp1 : IsProp φ1) (φp2 : IsProp φ2) (φp→ : IsProp (φ1 → φ2))
       (P1 P2 : PROP)
       → IntoPure 𝔅 P1 φ1 φp1
       → FromPure 𝔅 a P2 φ2 φp2
@@ -1045,7 +1045,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       → FromPure 𝔅 a (P1 -∗ P2) (φ1 → φ2) φp→
   FromPure-pure-wand a φ1 φ2 φp1 φp2 φp→ P1 P2 h1 h2 or = go a h2 or
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → FromPure 𝔅 b P2 φ2 φp2
           → (b ≡ false) ⊎ Affine 𝔅 P1
           → ⟨affine⟩? b (pureᵇ (φ1 → φ2) φp→) ⊢ P1 -∗ P2
@@ -1067,7 +1067,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
           ⨾ wand_mono_right 𝔅 {P = P1} {Q = ⟨affine⟩ (pureᵇ φ2 φp2)} {Q' = P2} h2'
       go true h2' (inl e) = absurd (false≢true (sym e))
 
-  pub FromPure-persistently : (P : PROP) (a : Bool) (φ : Type ℓ) (φp : IsProp φ)
+  pub FromPure-persistently : (P : PROP) (a : Bol) (φ : Type ℓ) (φp : IsProp φ)
       → FromPure 𝔅 a P φ φp
       → FromPure 𝔅 false (⟨pers⟩ P) φ φp
   FromPure-persistently P a φ φp h =
@@ -1076,7 +1076,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ persistently_mono 𝔅 {P = ⟨affine⟩ (pureᵇ φ φp)} {Q = P}
           (affinely-affinely_if 𝔅 a {P = pureᵇ φ φp} ⨾ h)
 
-  pub FromPure-affinely-true : (a : Bool) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
+  pub FromPure-affinely-true : (a : Bol) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
       → FromPure 𝔅 a P φ φp
       → FromPure 𝔅 true (⟨affine⟩ P) φ φp
   FromPure-affinely-true a P φ φp h =
@@ -1084,7 +1084,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
       ⨾ affinely_mono 𝔅 {P = ⟨affine⟩ (pureᵇ φ φp)} {Q = P}
           (affinely-affinely_if 𝔅 a {P = pureᵇ φ φp} ⨾ h)
 
-  pub FromPure-intuitionistically-true : (a : Bool) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
+  pub FromPure-intuitionistically-true : (a : Bol) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
       → FromPure 𝔅 a P φ φp
       → FromPure 𝔅 true (□ P) φ φp
   FromPure-intuitionistically-true a P φ φp h =
@@ -1097,7 +1097,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
               (affinely-affinely_if 𝔅 a {P = pureᵇ φ φp} ⨾ h))
       ⨾ (intuitionistically-affinely 𝔅 {P = P}).mp
 
-  pub FromPure-absorbingly : (a : Bool) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
+  pub FromPure-absorbingly : (a : Bol) (P : PROP) (φ : Type ℓ) (φp : IsProp φ)
       → FromPure 𝔅 a P φ φp
       → FromPure 𝔅 false (⟨absorb⟩ P) φ φp
   FromPure-absorbingly a P φ φp h =
@@ -1131,7 +1131,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   unfolding Modality-id
   FromModal-absorbingly P = λ t. absorbingly_intro 𝔅 {P = P}
 
-  pub ElimModal-wand : (φ : Type ℓ) (p p' : Bool) (P P' Q Q' R : PROP)
+  pub ElimModal-wand : (φ : Type ℓ) (p p' : Bol) (P P' Q Q' R : PROP)
       → ElimModal 𝔅 φ p p' P P' Q Q'
       → ElimModal 𝔅 φ p p' P P' (R -∗ Q) (R -∗ Q')
   ElimModal-wand φ p p' P P' Q Q' R h = λ hφ. wand_intro 𝔅 {P = □? p P ∗ W} {Q = R} {R = Q} (
@@ -1150,7 +1150,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
               (wand_elim_left 𝔅 {P = □? p' P'} {Q = R -∗ Q'})
           ⨾ wand_elim_left 𝔅 {P = R} {Q = Q'})
 
-  pub ElimModal-forall : (φ : Type ℓ) (p p' : Bool) (P P' : PROP) {α : Type ℓ} (Φ Ψ : α → PROP)
+  pub ElimModal-forall : (φ : Type ℓ) (p p' : Bol) (P P' : PROP) {α : Type ℓ} (Φ Ψ : α → PROP)
       → ((x : α) → ElimModal 𝔅 φ p p' P P' (Φ x) (Ψ x))
       → ElimModal 𝔅 φ p p' P P' (∀ᵇ Φ) (∀ᵇ Ψ)
   ElimModal-forall φ p p' P P' {α} Φ Ψ h = λ hφ.
@@ -1160,7 +1160,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
         ⨾ h a hφ
 
   pub ElimModal-absorbingly_here :
-      (p : Bool) (P Q : PROP) → Absorbing 𝔅 Q → ElimModal 𝔅 Unit p false (⟨absorb⟩ P) P Q Q
+      (p : Bol) (P Q : PROP) → Absorbing 𝔅 Q → ElimModal 𝔅 Unit p false (⟨absorb⟩ P) P Q Q
   ElimModal-absorbingly_here p P Q hQ = λ t.
       sep_mono_left 𝔅 {P = □? p (⟨absorb⟩ P)} {P' = ⟨absorb⟩ P} {Q = P -∗ Q}
         (intuitionistically_if_elim 𝔅 p {P = ⟨absorb⟩ P})

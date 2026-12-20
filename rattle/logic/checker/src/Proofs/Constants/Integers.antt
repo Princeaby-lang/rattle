@@ -6,8 +6,8 @@ mod Integers {𝓁} where
 from Prim.Native.Nat use ℕ, ◌^◌
 from RattleAssertions.Assertion {𝓁} use Resources, emp
 from RattleChecker.Goals.Constants {𝓁} use integer_reader
-from RattleChecker.Proofs.Constants {𝓁} use ReadsAs
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleChecker.Profs.Constants {𝓁} use ReadsAs
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDescriptions.Linking.Constant {𝓁} use Witnesses, is_plain_scalar, scalar_with
 from RattleDescriptions.DataType {𝓁} use fixed_in
 from RattleDescriptions.Use {𝓁} use Use, ownership
@@ -28,29 +28,29 @@ from RattleOwnership.Values use integer_of
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.ReadOnly {𝓁} use IsValueIn
-from RattleTypes.Builtin.Frozen {𝓁} use readable_for_good
+from RattleTypes.Builtin.Frozen {𝓁} use readable_for_god
 from RattleTypes.Rules.Ownership {𝓁} use pack, pack_shared
 from RattleTyping.Givens {𝓁} use Givens, UsesAbout, by_use_about
 from RattleTyping.Items {𝓁} use arguments_of
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
 on_any_target : (target : Target) (ty : Ty) (bits : ℕ)
     → integer_of (scalar_with x86_64 ty bits) ≡ integer_of (scalar_with target ty bits)
 on_any_target target Ty.isize bits =
-    let read = λ (on : Target) (b : Bool).
+    let read = λ (on : Target) (b : Bol).
       integer_of
         (cond b (Value.int (signed_word on) (pos bits)) (Value.int i64 (from_bits i64 bits))) in
     elim (ltb bits (2 ^ 31)) as (λ b. read x86_64 b ≡ read target b) [ true ↦ refl | false ↦ refl ]
 on_any_target _ _ _ = refl
 
-abbrev pub integer_use : Name → (allows : ℤ → Bool) → Use
+abbrev pub integer_use : Name → (allows : ℤ → Bol) → Use
 integer_use T allows = ownership (id_of T) λ _ a. one_integer allows (fixed_in a).self
 
 -- It is `refl`.
@@ -58,7 +58,7 @@ abbrev pub IsItsItem : Name → Type (𝓁 + 1)
 IsItsItem T = item (fixed_in (arguments_of T)).self (id_of T) (arguments_of T) ≡ T
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses} where
-  is_integer : (allows : ℤ → Bool) (k : Constant) (v : Value)
+  is_integer : (allows : ℤ → Bol) (k : Constant) (v : Value)
       → (integer_reader allows).accepts k ≡ true
       → IsValueIn E k v
       → IsInteger allows ((integer_reader allows).read k) (integer_in v)
@@ -72,7 +72,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
         (both.1, refl)
   is_integer _ _ _ e _ = absurd (cc only e)
 
-  reads_item : (allows : ℤ → Bool) (id : ℕ) (a : Name)
+  reads_item : (allows : ℤ → Bol) (id : ℕ) (a : Name)
       → Defines id (λ b. one_integer allows (fixed_in b).self)
       → ReadsAs {E = E} (item (fixed_in a).self id a) (integer_reader allows)
   reads_item allows _ a it =
@@ -82,9 +82,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
         shares = λ k v _ q p e is_value. by do
           begin [ "thread", "place" ]
           is_place ← learn [ "place" ] (points_place c q p v)
-          update [ "place" ] [ "place" ] (readable_for_good (λ part. fpoints c part p v) q)
+          update [ "place" ] [ "place" ] (readable_for_god (λ part. fpoints c part p v) q)
           have [ "place" ] [ "lent" ] (
-              choosing _ v (alone ⨾ mono itself (give (is_integer allows k v e is_value)))
+              chosing _ v (alone ⨾ mono itself (give (is_integer allows k v e is_value)))
               ⨾ same (mean ((one_integer allows c).lent [] (r.read k) p)))
           update [ "lent" ] [ "shared" ] (pack_shared emp it c a [] (r.read k) p is_place)
           finish [ "thread", "shared" ] itself;
@@ -93,7 +93,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
             ⨾ mono itself (give (is_integer allows k v e is_value) ⨾ pack (r.read k) v it c a));
       }
 
-  pub reads_integer : (G : Givens) (T : Name) (allows : ℤ → Bool)
+  pub reads_integer : (G : Givens) (T : Name) (allows : ℤ → Bol)
       → UsesAbout G T (integer_use T allows)
       → IsItsItem T
       → ReadsAs {E = E} T (integer_reader allows)

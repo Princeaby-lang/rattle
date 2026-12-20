@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Blocks, loops and the exits from them follow rules of `Propagated`.
+-- Blocks, lops and the exits from them follow rules of `Propagated`.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Rattle.mir_optimizer.specs.Lemmas.Locals.Facts use
@@ -16,17 +16,17 @@ use Rattle.mir_optimizer.specs.Terms
 from Rattle.mir_optimizer.specs.Terms use Learns
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsEvent use Event
 from RattleLanguage.Options use only_if
-from RattleLanguage.Syntax use Body, Local, block, exit, loop, skip, ◌⨾◌
+from RattleLanguage.Syntax use Body, Local, block, exit, lop, skip, ◌⨾◌
 from RattleMirOptimizer.Propagate use
-    Covers, Ending, Facts, Implies, forgetting, of_block, of_exit, of_loop
-from native.Bool use eqb
+    Covers, Ending, Facts, Implies, forgetting, of_block, of_exit, of_lop
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length, length-append, set, take
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option as Maybe, none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-raised : (flags : List Bool) (level other : ℕ)
+raised : (flags : List Bol) (level other : ℕ)
     → (length (set flags level true) ≡ length flags)
       × (get_or flags other false ≡ true → get_or (set flags level true) other false ≡ true)
       × (level < length flags → get_or (set flags level true) level false ≡ true)
@@ -81,7 +81,7 @@ exiting_steps s depth level _ _ is_level is_fresh holds less =
           };
     }
 
-with_flag : (flags : List Bool) (last : Bool) (level : ℕ)
+with_flag : (flags : List Bol) (last : Bol) (level : ℕ)
     → get_or (flags ++ [ last ]) level false
       ≡ cond (eqb level (length flags)) last (get_or flags level false)
 with_flag [] _ zero = refl
@@ -90,13 +90,13 @@ with_flag (_ ∷ _) _ zero = grind_qf
 with_flag (_ ∷ rest) last (suc level) = grind_qf only (with_flag rest last level)
 
 flag_is_inside :
-    (flags : List Bool) (level : ℕ) → get_or flags level false ≡ true → level < length flags
-flag_is_inside [] _ h = absurd (std.Bool.false≢true h)
+    (flags : List Bol) (level : ℕ) → get_or flags level false ≡ true → level < length flags
+flag_is_inside [] _ h = absurd (std.Bol.false≢true h)
 flag_is_inside (_ ∷ _) zero _ = omega
 flag_is_inside (_ ∷ rest) (suc level) h = omega only (flag_is_inside rest level h)
 
 expects_inside :
-    (flags : List Bool) (is_exited : Bool) (exits : List Ending) (first : Ending) (facts : Facts)
+    (flags : List Bol) (is_exited : Bol) (exits : List Ending) (first : Ending) (facts : Facts)
     {kept : ℕ → Facts}
     → Expects exits flags kept facts
     → Covers (only_if is_exited (kept (length flags) ++ facts)) first
@@ -121,20 +121,20 @@ expects_inside flags is_exited exits first facts {kept} expects covers = record 
           (grind_qf only (p, q, length-append flags [ is_exited ], with_flag flags is_exited level))
           found
 
-lowered_before : (flags : List Bool) (last : Bool) (level : ℕ)
+lowered_before : (flags : List Bol) (last : Bol) (level : ℕ)
     → level < length flags
     → set flags level false ++ [ last ] ≡ set (flags ++ [ last ]) level false
 lowered_before [] _ _ h = absurd (omega only h)
 lowered_before (_ ∷ _) _ zero _ = refl
 lowered_before (first ∷ rest) last (suc level) h =
-    ap (λ (it : List Bool). first ∷ it) (lowered_before rest last level (omega only h))
+    ap (λ (it : List Bol). first ∷ it) (lowered_before rest last level (omega only h))
 
-lowered_last : (flags : List Bool) (last : Bool)
+lowered_last : (flags : List Bol) (last : Bol)
     → flags ++ [ false ] ≡ set (flags ++ [ last ]) (length flags) false
 lowered_last [] _ = refl
-lowered_last (first ∷ rest) last = ap (λ (it : List Bool). first ∷ it) (lowered_last rest last)
+lowered_last (first ∷ rest) last = ap (λ (it : List Bol). first ∷ it) (lowered_last rest last)
 
-pub inside_of_steps : (s t : State) (is_exited : Bool) {goes_on : Bool} {old new : Body}
+pub inside_of_steps : (s t : State) (is_exited : Bol) {goes_on : Bol} {old new : Body}
     → Steps
         (record s { exited = s.exited ++ [ false ] })
         (record t { exited = t.exited ++ [ is_exited ] })
@@ -179,7 +179,7 @@ inside_of_steps s t is_exited inner = record {
         omega only
           (it.depth, length-append s.exited [ false ], length-append t.exited [ is_exited ])
 
-mod _ {s t : State} {goes_on : Bool} {old new : Body} where
+mod _ {s t : State} {goes_on : Bol} {old new : Body} where
   pub plain_block :
       Steps
         (record s { exited = s.exited ++ [ false ] })
@@ -227,7 +227,7 @@ mod _ {s t : State} {goes_on : Bool} {old new : Body} where
       }
 
   -- What follows the block has the facts of its only exit.
-  pub left_block : (is_exited : Bool)
+  pub left_block : (is_exited : Bol)
       → Steps
           (record s { exited = s.exited ++ [ false ] })
           (record t { exited = t.exited ++ [ is_exited ] })
@@ -305,9 +305,9 @@ take_joined [] [] = refl
 take_joined [] (_ ∷ _) = refl
 take_joined {A} (item ∷ rest) second = ap (λ (it : List A). item ∷ it) (take_joined rest second)
 
-pub looping :
+pub loping :
     (s t : State) (events : List Event) (targets assigned : List Local) (terms : Terms.Known)
-    {goes_on is_exited : Bool} {old new : Body}
+    {goes_on is_exited : Bol} {old new : Body}
     → Forgets s.knowledge.facts events targets
     → Inside (with_events s events) t goes_on is_exited old new
     → Learns t.terms terms
@@ -316,9 +316,9 @@ pub looping :
     → Steps s
         (record (with_events t events) { assigned = assigned; fresh = None; terms = terms })
         false
-        (loop old ⨾ skip)
-        (loop new ⨾ skip)
-looping s t events targets _ _ {goes_on} {is_exited} forgets inner learns is_assigned =
+        (lop old ⨾ skip)
+        (lop new ⨾ skip)
+loping s t events targets _ _ {goes_on} {is_exited} forgets inner learns is_assigned =
     let it = inner.by.follows in
     record {
       by = record {
@@ -349,7 +349,7 @@ looping s t events targets _ _ {goes_on} {is_exited} forgets inner learns is_ass
                   h in
             forgetting {more = none}
               (subst (Implies (facts_at s)) (sym forgets.facts) (forgets_some targets (facts_at s)))
-              (of_loop (
+              (of_lop (
                 forgetting implies_itself
                   (inner.by.holds c types exits
                     (record { terms = fits; word = suits.word; locals = suits.locals })

@@ -78,13 +78,13 @@ mod Quiver where
   pub from mathlib.CategoryTheory.Opposites.Quiver use Hom-op-unop, Hom-unop-op
   pub from mathlib.Combinatorics.Quiver.Basic.Quiver use Hom-coded, Hom-unwrap, Hom-wrap
 
-mod Root where
+mod Rot where
   pub from mathlib.Logic.Small.Defs use Smallᵖ, Small
   pub from mathlib.Prelude.Base use mere
 
 pub mod FunctorToTypes where
   abbrev pub Smallᵖ {ℓ κ μ ν} : {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ (F : 𝒞 ⥤ ⌜ U {μ} ⌝) → Ω
-  Smallᵖ {C} F = code_of ((X : C) → El (Root.Smallᵖ {μ, ν} (F.obj X).carrier))
+  Smallᵖ {C} F = code_of ((X : C) → El (Rot.Smallᵖ {μ, ν} (F.obj X).carrier))
 
   -- A functor to types `F : 𝒞 ⥤ Type μ` is `ν`-small if for any `X : C`,
   -- the type `F.obj X` is `ν`-small.
@@ -93,10 +93,10 @@ pub mod FunctorToTypes where
 
   pub mod Small where
     mod _ {ℓ κ μ ν} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {F : 𝒞 ⥤ ⌜ U {μ} ⌝} where
-      pub fold : (h : (X : C) → Root.Small {μ, ν} (F.obj X).carrier) → Small {ℓ, κ, μ, ν} F
+      pub fold : (h : (X : C) → Rot.Small {μ, ν} (F.obj X).carrier) → Small {ℓ, κ, μ, ν} F
       fold h = record { out = enc h }
 
-      pub «unfold» : (h : Small {ℓ, κ, μ, ν} F) (X : C) → Root.Small {μ, ν} (F.obj X).carrier
+      pub «unfold» : (h : Small {ℓ, κ, μ, ν} F) (X : C) → Rot.Small {μ, ν} (F.obj X).carrier
       «unfold» h = dec h.out
 
     mod _ {ℓ κ} {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ where
@@ -104,7 +104,7 @@ pub mod FunctorToTypes where
       encodes {F} = record { code = Smallᵖ F; enc = λ h. h.out; dec = λ h. record { out = h } }
 
       instance pub mere {μ ν} : {F : 𝒞 ⥤ ⌜ U {μ} ⌝} → Mere (Small {ℓ, κ, μ, ν} F)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
   from Small use encodes as Small-encodes', mere as Small-mere
 
@@ -112,7 +112,7 @@ pub mod FunctorToTypes where
     mod _ {μ ν} (F : 𝒞 ⥤ ⌜ U {μ} ⌝) ⦃smallF : Small {ℓ, κ, μ, ν} F⦄ where
       pub shrink-map-id : (X : C)
           → let instance cX = (F.obj X).coded in
-            let instance iX = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
             ↾ (
               ⟦ equiv_shrink {μ, ν} (F.obj X).carrier ⟧
               ∘ ⟦ F $₁ 𝟙⟨ 𝒞 ⟩ X ⟧
@@ -138,13 +138,13 @@ pub mod FunctorToTypes where
 
       pub shrink-map-comp : (X : C)
           → let instance cX = (F.obj X).coded in
-            let instance iX = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
             (Y : C)
             → let instance cY = (F.obj Y).coded in
-              let instance iY = dec {P = Root.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
+              let instance iY = dec {P = Rot.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
               (Z : C)
               → let instance cZ = (F.obj Z).coded in
-                let instance iZ = dec {P = Root.Small {μ, ν} (F.obj Z).carrier} (smallF.out ⬝ Z) in
+                let instance iZ = dec {P = Rot.Small {μ, ν} (F.obj Z).carrier} (smallF.out ⬝ Z) in
                 (f : X ⟶⟨ 𝒞 ⟩ Y) (g : Y ⟶⟨ 𝒞 ⟩ Z)
                 → ↾ (
                     ⟦ equiv_shrink {μ, ν} (F.obj Z).carrier ⟧
@@ -182,14 +182,14 @@ pub mod FunctorToTypes where
       abbrev pub shrink : 𝒞 ⥤ ⌜ U {ν} ⌝
       shrink = record {
         obj = λ X.
-            let instance iX = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
             ⟨ Shrink {μ, ν} (F.obj X).carrier ⟩;
         map = λ X.
             let instance cX = (F.obj X).coded in
-            let instance iX = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
             λ Y.
               let instance cY = (F.obj Y).coded in
-              let instance iY = dec {P = Root.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
+              let instance iY = dec {P = Rot.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
               λ f. ↾ (
                 ⟦ equiv_shrink {μ, ν} (F.obj Y).carrier ⟧
                 ∘ ⟦ F $₁ f ⟧
@@ -203,8 +203,8 @@ pub mod FunctorToTypes where
       pub shrink-map : {X Y : C} (f : X ⟶⟨ 𝒞 ⟩ Y)
           → let instance cY = (F.obj Y).coded in
             let instance cX = (F.obj X).coded in
-            let instance iX = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
-            let instance iY = dec {P = Root.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iY = dec {P = Rot.Small {μ, ν} (F.obj Y).carrier} (smallF.out ⬝ Y) in
             shrink F $₁ f
             ≡ ↾ (
                 ⟦ equiv_shrink {μ, ν} (F.obj Y).carrier ⟧
@@ -256,8 +256,8 @@ pub mod FunctorToTypes where
       pub shrink_map-app : (X : C)
           → let instance cX = (G.obj X).coded in
             let instance cX' = (F.obj X).coded in
-            let instance iX = dec {P = Root.Small {μ, ν} (G.obj X).carrier} (smallG.out ⬝ X) in
-            let instance i = dec {P = Root.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
+            let instance iX = dec {P = Rot.Small {μ, ν} (G.obj X).carrier} (smallG.out ⬝ X) in
+            let instance i = dec {P = Rot.Small {μ, ν} (F.obj X).carrier} (smallF.out ⬝ X) in
             (⇓ shrink_map).app X ≡ (
               ↾ (
                 ⟦ equiv_shrink {μ, ν} (G.obj X).carrier ⟧
@@ -290,8 +290,8 @@ pub mod FunctorToTypes where
 
     pub shrink_comp_ulift_functor_iso-hom-app : (X : C)
         → let instance cX = (F.obj X).coded in
-          let instance iX = dec {P = Root.Small {ℓ₃, ℓ₄} (F.obj X).carrier} (smallF.out ⬝ X) in
-          let instance i = dec {P = Root.Small {ℓ₃, ℓ₄ ⊔ ℓ₅} (F.obj X).carrier} (smallF'.out ⬝ X) in
+          let instance iX = dec {P = Rot.Small {ℓ₃, ℓ₄} (F.obj X).carrier} (smallF.out ⬝ X) in
+          let instance i = dec {P = Rot.Small {ℓ₃, ℓ₄ ⊔ ℓ₅} (F.obj X).carrier} (smallF'.out ⬝ X) in
           (⇓ shrink_comp_ulift_functor_iso.hom).app X
           ≡ (Equiv.to_iso (
               Equiv.trans
@@ -302,8 +302,8 @@ pub mod FunctorToTypes where
 
     pub shrink_comp_ulift_functor_iso-inv-app : (X : C)
         → let instance cX = (F.obj X).coded in
-          let instance iX : Root.Small {ℓ₃, ℓ₄} (F.obj X).carrier = dec (smallF.out ⬝ X) in
-          let instance iX' : Root.Small {ℓ₃, ℓ₄ ⊔ ℓ₅} (F.obj X).carrier = dec (smallF'.out ⬝ X) in
+          let instance iX : Rot.Small {ℓ₃, ℓ₄} (F.obj X).carrier = dec (smallF.out ⬝ X) in
+          let instance iX' : Rot.Small {ℓ₃, ℓ₄ ⊔ ℓ₅} (F.obj X).carrier = dec (smallF'.out ⬝ X) in
           (⇓ shrink_comp_ulift_functor_iso.inv).app X
           ≡ (Equiv.to_iso (
               Equiv.trans

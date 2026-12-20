@@ -7,7 +7,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, [], addNat, eqBits, false, mulNat, ofDiscrete, true, if◌then◌else◌,
+  Bol, DecidableEq, List, Nat, [], addNat, eqBits, false, mulNat, ofDiscrete, true, if◌then◌else◌,
   ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌==◌, ◌|||◌, ◌∷◌,
 }
 use X86.Std.BitVec
@@ -16,15 +16,15 @@ use X86.Std.List
 pub record Dr6 : Type 0 where
   pub hits : Bits 4
   -- Cleared when a bus lock traps.
-  pub noBusLock : Bool
+  pub noBusLock : Bol
   -- A guarded debug register was accessed.
-  pub bd : Bool
+  pub bd : Bol
   -- A single step ended.
-  pub bs : Bool
+  pub bs : Bol
   -- A task whose TSS has the T bit set was entered.
-  pub bt : Bool
+  pub bt : Bol
   -- Cleared when the exception came inside a transaction.
-  pub noTransaction : Bool
+  pub noTransaction : Bol
 
 -- Most unused bits read as one.
 unfoldable pub Dr6-toBits : (d : Dr6) → Bits 64
@@ -50,9 +50,9 @@ pub record Dr7 : Type 0 where
   -- A fifth pair, which has no effect.
   pub exact : Bits 2
   -- Breakpoints inside transactions are reported.
-  pub rtm : Bool
+  pub rtm : Bol
   -- Any access to a debug register faults.
-  pub gd : Bool
+  pub gd : Bol
   -- A kind and a length for each breakpoint.
   pub conditions : Bits 16
 
@@ -97,7 +97,7 @@ Dr7-enabled d = Bits.ofFlags 4 (List.map (λ i. (i, Dr7-kind d i != off)) (List.
 unfoldable pub Dr7-length : (d : Dr7) (i : Nat) → Nat
 Dr7-length d i = List.getD [ 1, 2, 8, 4 ] (Bits.field d.conditions (4 * i + 2) 2) 1
 
-unfoldable pub Dr7-watchesReads : (d : Dr7) (i : Nat) → Bool
+unfoldable pub Dr7-watchesReads : (d : Dr7) (i : Nat) → Bol
 Dr7-watchesReads d i = Bits.bit d.conditions (4 * i + 1)
 
 -- Whether a trap for memory or port breakpoints is due.
@@ -117,11 +117,11 @@ PendingBreakpoint-hits _ = 0 # 4
 -- The debug-control MSR.
 pub record DebugCtl : Type 0 where
   -- The last branches are recorded.
-  pub lbr : Bool
+  pub lbr : Bol
   -- The trap flag steps to the next branch, not the next instruction.
-  pub btf : Bool
+  pub btf : Bol
   -- Locking the bus outside the kernel traps.
-  pub bld : Bool
+  pub bld : Bol
   -- Bits 3 to 63, which are kept but have no effect here.
   pub stored : Bits 61
 

@@ -8,8 +8,8 @@ from Rattle.alloc.specs.Heap use allocation
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use
     allocation_defining, allocation_span, allocation_subtype
 from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use
-    addressable_below, first_room, last_place, place_after, room_before, rooms, rooms_defining,
-    rooms_join, rooms_split, rooms_subtype, values, values_defining, values_subtype
+    addressable_below, first_rom, last_place, place_after, rom_before, roms, roms_defining,
+    roms_join, roms_split, roms_subtype, values, values_defining, values_subtype
 from Rattle.core.specs.Unsafe.Memory use IsAddressable, IsSize, element, size_of, values_at
 from Rattle.vec.specs.Buffer use contents, definition, fields
 use Rattle.vec.types {𝓁} as types
@@ -30,7 +30,7 @@ from RattleOwnership.Meaning {𝓁} use defining, mean, own, place, shared
 from RattleOwnership.Model use Model, listed, model_at, unlisted
 from RattleOwnership.Name {𝓁} use Name, Subtype, concrete_of, item, sub_args, sub_fixed, sub_nothing
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.References use mut, mut_name, mut_now, reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -44,7 +44,7 @@ from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use fields_at
 from RattleSep.Places.Fields {𝓁} use
     fields_points, get_field, points_field, points_fields, set_field
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Script {𝓁} use both_twice
 from RattleSep.Statements.Effects {𝓁} use known_variant
 from RattleSep.Statements.Known use Known
@@ -52,11 +52,11 @@ from RattleSep.Statements.Scalars use usize_type
 from RattleSep.Statements.Symbolic use field_types
 from RattleSep.Typing use field_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc', assuming, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
@@ -70,7 +70,7 @@ from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use
     borrow_iff, borrow_open, borrow_split, fractured_included, fractured_twice, lend_one
 from RattleTypes.Rules.Inclusion {𝓁} use included_twice
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, share, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, share, unpack
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice.Elements {𝓁} use
     one_place, shared_places, shared_places_below, shared_places_included, shared_places_twice,
@@ -102,14 +102,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → len + spare ≡ capacity
       → IsSize capacity
       → values T buffer models
-          ∗ rooms T (element T buffer len) spare
+          ∗ roms T (element T buffer len) spare
           ∗ mean (allocation T buffer capacity)
         ⊢ buffered T buffer capacity models
   buffered_in {capacity} T buffer models len spare is_length fills is_size =
       let left : spare ≡ capacity - length models = omega in
-      let e : rooms T (element T buffer len) spare
-          ≡ rooms T (element T buffer (length models)) (capacity - length models) =
-        λ i. rooms T (element T buffer (is_length i)) (left i) in
+      let e : roms T (element T buffer len) spare
+          ≡ roms T (element T buffer (length models)) (capacity - length models) =
+        λ i. roms T (element T buffer (is_length i)) (left i) in
       mono itself (mono (along (λ a. a) e) itself) ⨾ give (omega, is_size)
 
   pub record Reaches (T : Name) (buffer : Pointer) (count : ℕ) : Type 0 where
@@ -135,17 +135,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → let slot = element T buffer (length models) in
         buffered T buffer capacity models
         ⊢ given (IsAddressable slot) (
-            room (concrete_of T) slot
+            rom (concrete_of T) slot
             ∗ (place T m slot -∗ buffered T buffer capacity (models ++ [ m ])))
   next_slot T buffer capacity models m has_spare = for_each λ facts. by do
     let len = length models
     let spare = capacity - suc len
-    from [ "values", "rooms", "allocation" ]
+    from [ "values", "roms", "allocation" ]
     reaches ← learn [ "allocation" ] (allocation_reaches T buffer capacity)
-    have [ "rooms" ] [ "slot", "rooms" ] (
-        along {x = capacity - len} {y = suc spare} (rooms T (element T buffer len)) omega
-        ⨾ first_room T buffer len spare)
-    exact [ "slot", "values", "rooms", "allocation" ] (
+    have [ "roms" ] [ "slot", "roms" ] (
+        along {x = capacity - len} {y = suc spare} (roms T (element T buffer len)) omega
+        ⨾ first_rom T buffer len spare)
+    exact [ "slot", "values", "roms", "allocation" ] (
         mono itself (
           assuming _ (place T m (element T buffer len)) _ (
             by do
@@ -163,24 +163,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         buffered T buffer capacity (models ++ [ m ])
         ⊢ given
             (IsAddressable slot)
-            (place T m slot ∗ (room (concrete_of T) slot -∗ buffered T buffer capacity models))
+            (place T m slot ∗ (rom (concrete_of T) slot -∗ buffered T buffer capacity models))
   last_slot T buffer capacity models m = for_each λ facts. by do
     let len = length models
     let longer : length (models ++ [ m ]) ≡ suc len = omega (length-append models [ m ])
     let is_within = facts.0
     let spare = capacity - suc len
-    from [ "values", "rooms", "allocation" ]
+    from [ "values", "roms", "allocation" ]
     reaches ← learn [ "allocation" ] (allocation_reaches T buffer capacity)
     have [ "values" ] [ "values", "slot" ] (last_place T buffer models m)
-    have [ "rooms" ] [ "rooms" ] (along (λ n. rooms T (element T buffer n) (capacity - n)) longer)
-    exact [ "slot", "values", "rooms", "allocation" ] (
+    have [ "roms" ] [ "roms" ] (along (λ n. roms T (element T buffer n) (capacity - n)) longer)
+    exact [ "slot", "values", "roms", "allocation" ] (
         mono itself (
-          assuming _ (room (concrete_of T) (element T buffer len)) _ (
+          assuming _ (rom (concrete_of T) (element T buffer len)) _ (
             by do
               from [ "all", "slot" ]
-              have [ "all" ] [ "values", "rooms", "allocation" ] itself
-              have [ "slot", "rooms" ] [ "rooms" ] (room_before T buffer len spare)
-              exact [ "values", "rooms", "allocation" ] (
+              have [ "all" ] [ "values", "roms", "allocation" ] itself
+              have [ "slot", "roms" ] [ "roms" ] (rom_before T buffer len spare)
+              exact [ "values", "roms", "allocation" ] (
                   buffered_in {capacity = capacity} T buffer models len (suc spare) refl omega
                     facts.1)))
         ⨾ give (reaches.addressable len omega))
@@ -189,34 +189,34 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub regrow : (T : Name) (old new : Pointer) (old_capacity capacity : ℕ) (models : List Model)
       → length models ≤ capacity
       → IsSize capacity
-      → buffered T old old_capacity models ∗ rooms T new capacity ∗ mean (allocation T new capacity)
-        ⊢ (values T old models ∗ rooms T new (length models))
-          ∗ (rooms T old (length models) ∗ values T new models
+      → buffered T old old_capacity models ∗ roms T new capacity ∗ mean (allocation T new capacity)
+        ⊢ (values T old models ∗ roms T new (length models))
+          ∗ (roms T old (length models) ∗ values T new models
               -∗ buffered T new capacity models
-                ∗ rooms T old old_capacity
+                ∗ roms T old old_capacity
                 ∗ mean (allocation T old old_capacity))
   regrow T old new old_capacity capacity models is_enough is_size = by do
     let len = length models
-    from [ "old", "rooms", "allocation" ]
+    from [ "old", "roms", "allocation" ]
     facts ← obtain "old" itself
     let is_within = facts.0
     have [ "old" ] [ "values", "old" ] itself
-    have [ "rooms" ] [ "target", "rooms" ] (
-        along {x = capacity} {y = len + (capacity - len)} (rooms T new) omega
-        ⨾ rooms_split T new len (capacity - len))
+    have [ "roms" ] [ "target", "roms" ] (
+        along {x = capacity} {y = len + (capacity - len)} (roms T new) omega
+        ⨾ roms_split T new len (capacity - len))
     have [ "values", "target" ] [ "moving" ] itself
-    exact [ "moving", "rooms", "allocation", "old" ] (
+    exact [ "moving", "roms", "allocation", "old" ] (
         mono itself (
           assuming _ _ _ (
             by do
               from [ "all", "source", "values" ]
-              have [ "all" ] [ "rooms", "allocation", "spare", "old" ] itself
-              have [ "values", "rooms", "allocation" ] [ "new" ] (
+              have [ "all" ] [ "roms", "allocation", "spare", "old" ] itself
+              have [ "values", "roms", "allocation" ] [ "new" ] (
                   buffered_in {capacity = capacity} T new models len (capacity - len) refl omega
                     is_size)
               have [ "source", "spare" ] [ "source" ] (
-                  rooms_join T old len (old_capacity - len)
-                  ⨾ along {x = len + (old_capacity - len)} {y = old_capacity} (rooms T old) omega)
+                  roms_join T old len (old_capacity - len)
+                  ⨾ along {x = len + (old_capacity - len)} {y = old_capacity} (roms T old) omega)
               exact [ "new", "source", "old" ] itself)))
 
   contents_subtype : {T U : Name} (buffer : Pointer) (capacity : ℕ) (models : List Model)
@@ -226,8 +226,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let len = length models in
       mono (values_subtype buffer models below) (
         mono
-          (rooms_subtype (element T buffer len) (capacity - len) below
-            ⨾ along (λ c. rooms U (offset_by buffer (len * type_size c)) (capacity - len))
+          (roms_subtype (element T buffer len) (capacity - len) below
+            ⨾ along (λ c. roms U (offset_by buffer (len * type_size c)) (capacity - len))
                 (same_concrete below))
           (allocation_subtype buffer capacity below))
       ⨾ give facts
@@ -280,7 +280,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub meaning_at : Name → Definition
   meaning_at T = definition (vec_of (concrete_of T)) T
 
-  -- What a proof has from the first two of its uses.
+  -- What a prof has from the first two of its uses.
   pub record OpensVecs : Type (𝓁 + 1) where
     pub defined :
         Defines types.Vec-head.id
@@ -319,11 +319,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
 
   vec_pack : (T : Name) (m : Model) (v : Value) → mean ((meaning_at T).owned m v) ⊢ own (Vec T) m v
   vec_pack T m v =
-      for_each (λ z. choosing _ z (
+      for_each (λ z. chosing _ z (
         for_each λ facts.
-          choosing _ facts (
+          chosing _ facts (
             mono (values_defining T _ _)
-              (mono (rooms_defining T _ _) (allocation_defining T _ _)))))
+              (mono (roms_defining T _ _) (allocation_defining T _ _)))))
       ⨾ same (defining ((meaning_at T).owned m v))
       ⨾ pack m v sees.defined (vec_of (concrete_of T)) (arguments_at (concrete_of T) T)
 
@@ -334,7 +334,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
   vec_in T buffer capacity len models is_length =
       let e = unlisted_listed models in
       along (buffered T buffer capacity) (sym e)
-      ⨾ choosing _
+      ⨾ chosing _
           (buffer, capacity, ap (vec_value T buffer capacity) (ap length e ∙ sym is_length)) itself
       ⨾ vec_pack T (listed models) (vec_value T buffer capacity len)
 
@@ -352,7 +352,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
           mean ((vec_owns S.declarations (fixed_in a) (parameters_in types.Vec-head a)).owned m v))
         (sym e)
       ⨾ for_each λ z.
-        choosing _ (z.0, z.1,
+        chosing _ (z.0, z.1,
             ap (λ c. fields (vec_of c) z.0 z.1 (length (unlisted m))) (sym (same_concrete below))
               ∙ z.2)
           (contents_subtype z.0 z.1 (unlisted m) below)
@@ -368,7 +368,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
         along (points (vec_of (concrete_of T)) whole p) (sym z.2)
         ⨾ points_fields whole p (vec_variant T)
             (ptr z.0, (a_usize z.1, (a_usize (length (unlisted m)), tt))))
-    exact [ "header", "vec" ] (choosing _ (z.0, z.1) itself)
+    exact [ "header", "vec" ] (chosing _ (z.0, z.1) itself)
 
   pub put_together : (T : Name) (p buffer : Pointer) (capacity len : ℕ) (models : List Model)
       → len ≡ length models
@@ -380,11 +380,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
         (vec_in T buffer capacity len models is_length)
       ⨾ place_in _ p _ (Vec T)
 
-  pub header_room : (T : Name) (p buffer : Pointer) (capacity len : ℕ)
-      → header T whole p buffer capacity len ⊢ room (vec_of (concrete_of T)) p
-  header_room T p buffer capacity len =
+  pub header_rom : (T : Name) (p buffer : Pointer) (capacity len : ℕ)
+      → header T whole p buffer capacity len ⊢ rom (vec_of (concrete_of T)) p
+  header_rom T p buffer capacity len =
       fields_points whole p (vec_variant T) (ptr buffer, (a_usize capacity, (a_usize len, tt)))
-      ⨾ points_room _ _ _
+      ⨾ points_rom _ _ _
 
   -- It takes half of the token, which leaves the other half for calls.
   pub open_vec : ⦃B : HasBuiltins⦄ {κ : Lifetime} (τ : Token) (T : Name) (m : Model) (v : Value)
@@ -467,7 +467,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
         follows_ends γ [ z.0 ] (λ xs. with_element (only_part xs))
           λ _ _ agree. ap with_element (agree z.0 z.1))
     finish [ "result", "link", "half", "alive" ]
-        (assoc' _ _ _ ⨾ mono (choosing _ z.0 itself) (alive_join τ))
+        (assoc' _ _ _ ⨾ mono (chosing _ z.0 itself) (alive_join τ))
 
   -- ---- A `&`
 
@@ -490,13 +490,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
           reaches ← learn [ "rest" ] (second _ ⨾ allocation_reaches U z.0 z.1)
           update [ "opened", "values", "rest" ] [ "values", "_", "alive" ] (
               lend_one G _ σ (fown (Vec U) m v) (values_at U z.0 models) (⊑_refl {α = β})
-                (choosing _ z (give facts) ⨾ vec_pack U m v))
+                (chosing _ z (give facts) ⨾ vec_pack U m v))
           update [ "values", "alive" ] [ "values", "alive" ] (share_values G σ U lasts z.0 models)
           have [ "header" ] [ "header" ] (along (readable (vec_of (concrete_of U)) β p) (sym z.2))
           finish [ "header", "values", "alive" ] (
               assoc' _ _ _
               ⨾ mono
-                  (choosing _ (z.0, z.1)
+                  (chosing _ (z.0, z.1)
                     (mono itself (give (reaches.not_null, reaches.addressable _ facts.0))))
                   itself);
         begins_pinned = tt;
@@ -517,14 +517,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees : OpensVecs) where
               ⨾ shared_places_below below (⊑_refl {α = κ}) z.0 models)
           let in_space =
               subst (λ c. IsAddressable (offset_by z.0 (length models * type_size c))) e facts.1
-          exact [ "header", "values" ] (choosing _ z (mono itself (give (facts.0, in_space))));
+          exact [ "header", "values" ] (chosing _ z (mono itself (give (facts.0, in_space))));
       }
 
-  pub look_vec : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
+  pub lok_vec : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
       → τ.lifetime ⊑ κ
       → shared (Vec T) κ m p ∗ alive τ ⇛ vec_view T κ m p ∗ alive τ
-  look_vec {κ} T τ m p lasts =
-      look _ _ _ _ _ sees.defined (arguments_at (concrete_of T) T) lasts λ _ β is_below.
+  lok_vec {κ} T τ m p lasts =
+      lok _ _ _ _ _ sees.defined (arguments_at (concrete_of T) T) lasts λ _ β is_below.
         let (U, below, e) = vec_below {T = T} is_below in
         subst {A = Concrete × Name}
           (λ z.

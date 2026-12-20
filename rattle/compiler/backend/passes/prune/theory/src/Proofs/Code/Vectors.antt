@@ -17,28 +17,28 @@ from RattleLanguage.Options use bind, only_if
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32
 from RattleLanguage.Types use Environment, array_of, scalar, simd_of
-from RattleLanguage.Value use Value, aggregate, bool, int, to_values, unit
+from RattleLanguage.Value use Value, aggregate, bol, int, to_values, unit
 from RattlePruning.Names use in_mask, in_operand, in_rvalue, in_type, in_vector
-from RattlePruning.Proofs.Code.Contexts use same_has_type, type_layouts_agree
-from RattlePruning.Proofs.Code.Encoding use decodes, encodes
-from RattlePruning.Proofs.Code.Operands use
+from RattlePruning.Profs.Code.Contexts use same_has_type, type_layouts_agree
+from RattlePruning.Profs.Code.Encoding use decodes, encodes
+from RattlePruning.Profs.Code.Operands use
     from_values_is_live, pointer_is_live, reads_agree, to_values_is_live
-from RattlePruning.Proofs.Code.Operators use binary_is_live, gives_in_is_live
-from RattlePruning.Proofs.Code.Rvalues use rvalues_agree
-from RattlePruning.Proofs.Code.Types use concrete_is_live
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Operators use binary_is_live, gives_in_is_live
+from RattlePruning.Profs.Code.Rvalues use rvalues_agree
+from RattlePruning.Profs.Code.Types use concrete_is_live
+from RattlePruning.Profs.Live use
     Agree, Anything, Chosen, Every, IfSome, LiveAction, LiveLocals, LiveNames, LivePointer,
     LiveTerms, LiveValue, Scene, new_context, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_cond, agree_itself, agree_none, agree_only_if, agree_some, every_both,
     every_cons, every_gathered, every_head, every_left, every_map, every_right, every_tail,
     everything, holds_at, no_element, whatever
 from RattlePruning.Selections use by_rvalue, by_vector
 from RattleTables.Table use gather
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -88,7 +88,7 @@ mod _ (scene : Scene) where
       (λ i. (each 0).same i ∷ later.0 i, every_cons (each 0).holds later.1)
 
   all_ones_is_live : (ty : Ty) (action : Action) → Holds (LiveAction scene) (as_all_ones ty action)
-  all_ones_is_live (Ty.int _) (ret (bool _)) = agree_some _ tt
+  all_ones_is_live (Ty.int _) (ret (bol _)) = agree_some _ tt
   all_ones_is_live _ _ = agree_none
 
   fold_is_live : (operator : BinaryOp) (first : Value) (values : List Value)
@@ -99,7 +99,7 @@ mod _ (scene : Scene) where
       agree_bind _ _ _ _ (binary_is_live scene operator first next)
         λ value. fold_is_live operator value rest
 
-  either : (test : Bool) (a b : Value)
+  either : (test : Bol) (a b : Value)
       → LiveValue scene a
       → LiveValue scene b
       → LiveValue scene (cond test a b)
@@ -222,7 +222,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
             rvalue chosen names)
           agree_none
 
-    addresses : (is_scattered : Bool) (source : Operand) (count lane size : ℕ)
+    addresses : (is_scattered : Bol) (source : Operand) (count lane size : ℕ)
         → Named source
         → Agree
             (LivePointer scene)
@@ -277,7 +277,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
                   λ _ it. agree_some _ it)
                 agree_none
 
-    gathers : (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
+    gathers : (is_scattered : Bol) (mask : Mask) (pointer fallback : Operand)
         → LiveNames scene (in_mask mask ++ gather in_operand [ pointer, fallback ])
         → Agree
             (LivePlan scene)
@@ -302,7 +302,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
                         agree_cond active _ _ _ _ _ refl (agree_some _ (at, it.decodes))
                           (agree_some _ other)
 
-    scatters : (is_scattered : Bool) (mask : Mask) (pointer source : Operand)
+    scatters : (is_scattered : Bol) (mask : Mask) (pointer source : Operand)
         → LiveNames scene (in_mask mask ++ gather in_operand [ pointer, source ])
         → Agree
             (LivePlan scene)
@@ -436,7 +436,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
         entries _ _ values all (some size) =
             agree_only_if _ _ _ refl (take_is_live scene size _ (drop_is_live scene _ values all))
         entries _ _ _ all none = agree_some _ all
-    plans_agree (Mir.to_bools mask) _ names =
+    plans_agree (Mir.to_bols mask) _ names =
         builds _ _
           λ _ count lane _. agree_bind _ _ _ _ (masks mask count lane names) λ _ _. agree_some _ tt
     plans_agree (Mir.to_bitmask mask) _ names =

@@ -99,7 +99,7 @@ fn two_constructors_of_one_type_under_one_name_are_refused_either_way_round() {
             assert_eq!(code, Some(1), "{said}");
             for s in [
                 format!("{was} is already brought in as `t`"),
-                format!("{is} cannot be brought in as `t` too"),
+                format!("{is} cannot be brought in as `t` to"),
                 "0 declaration(s) admitted".to_string(),
             ] {
                 assert!(said.contains(&s), "{s}: {said}");

@@ -7,18 +7,18 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from RattleIeee.Float use Float, Format, down, emax, fin, inf, low, nan, prec, up
 from RattleIeee.Round use round
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     both_pass, both_pass as and_r, eq_of_Passes-eqb, le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Exact use HasValue, round_exact
-from RattleSep.Proofs.Ieee.Fits use down_pos, round-fits, up_pos
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Exact use HasValue, round_exact
+from RattleSep.Profs.Ieee.Fits use down_pos, round-fits, up_pos
 from native.Bits use two-pow-lt-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use
     lt_of_mul-lt-mul_right, mul-lt-mul_of_pos_right, mul-one, mul-pos, mul_assoc, mul_comm,
     mul_right_comm, not-le_of_lt, one-mul, pow-add, pow-suc, zero-lt-suc
-from std.Bool use Bool, ◌&&◌
+from std.Bol use Bol, ◌&&◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- an exponent as two powers of two
@@ -59,7 +59,7 @@ odd_pow m n (suc a) (suc b) o p h =
     let r = odd_pow m n a b o p (omega (twice m a, twice n b)) in (r.0, ap suc r.1)
 
 -- what `fits` says of a value other than 0
-nonzero : (f : Format) (s : Bool) (m : ℕ) (e : ℤ)
+nonzero : (f : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → Passes (fits f (fin s (suc m) e))
     → (suc m % 2 ≡ 1)
       × (suc m < 2 ^ prec f)
@@ -85,7 +85,7 @@ flat (pos zero) h = refl
 flat (pos (suc k)) h = absurd (omega (two-pow-pos k, pow-suc 2 k))
 flat (negsuc k) h = absurd (omega (two-pow-pos k, pow-suc 2 k))
 
-zero_exponent : (f : Format) (s : Bool) (e : ℤ) → Passes (fits f (fin s zero e)) → e ≡ pos 0
+zero_exponent : (f : Format) (s : Bol) (e : ℤ) → Passes (fits f (fin s zero e)) → e ≡ pos 0
 unfolding fits
 zero_exponent f s e t = flat e (eq_of_Passes-eqb (up e * down e) 1 t)
 
@@ -94,7 +94,7 @@ powers n g e =
     rw (pow-add 2 (raised g) (lowered e), ← up_is g, ← down_is e, mul_assoc n (up g) (down e))
 
 -- two values that a format holds, of one sign and one size, are one value
-same_value : (f : Format) (t s : Bool) (n m : ℕ) (g e : ℤ)
+same_value : (f : Format) (t s : Bol) (n m : ℕ) (g e : ℤ)
     → Passes (fits f (fin t n g))
     → Passes (fits f (fin s m e))
     → HasValue (fin t n g) s (m * up e) (down e)
@@ -121,7 +121,7 @@ scale f (negsuc k) d =
     (low f - suc k,
       one-mul (2 ^ low f) ∙ ap (λ (x : ℕ). 2 ^ x) (sym back) ∙ pow-add 2 (low f - suc k) (suc k))
 
-finish : (f : Format) (s : Bool) (m : ℕ) (e : ℤ)
+finish : (f : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → Passes (fits f (fin s m e))
     → (x : Float) → Passes (fits f x)
     → HasValue x s (m * up e) (down e)
@@ -131,7 +131,7 @@ finish f s m e q (inf t) p v = absurd v
 finish f s m e q (fin t n g) p v = same_value f t s n m g e p q v
 
 -- Such a value is `q * 2 ^ k` of the format's smallest steps.
-pub in_units : (f : Format) (s : Bool) (m : ℕ) (e : ℤ)
+pub in_units : (f : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → Passes (fits f (fin s m e))
     → (q : ℕ) × (k : ℕ) × (q < 2 ^ prec f)
       × (q * 2 ^ k < 2 ^ (low f + suc (emax f)))
@@ -153,7 +153,7 @@ in_units f s (suc m) e t =
       lt_of_mul-lt-mul_right (down e) (rw (← same, ← top) more) in
     (suc m, c.0, a.1, fine, same)
 
-pub round_keeps : (f : Format) (s : Bool) (m : ℕ) (e : ℤ)
+pub round_keeps : (f : Format) (s : Bol) (m : ℕ) (e : ℤ)
     → Passes (fits f (fin s m e))
     → round f s (m * up e) (down e) ≡ fin s m e
 round_keeps f s m e t =

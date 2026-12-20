@@ -59,7 +59,7 @@ t p = {}zero{}
     assert!(twenty < 3 * one, "{one} at one use, {twenty} at twenty");
 }
 
-/// A chain of `let`s, each of which looks twice at the one before, is computed as far as a blank allows; then the blank is solved.
+/// A chain of `let`s, each of which loks twice at the one before, is computed as far as a blank allows; then the blank is solved.
 #[test]
 fn what_waited_for_a_blank_is_computed_once() {
     for first in ["x", "(hcom 0 1 x [ ])"] {

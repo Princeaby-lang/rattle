@@ -28,10 +28,10 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Sha256.Vectors use
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     CanHold, IsFrame, Ready, Scope, in_range_of, kept, local_is_own, local_place, own_type
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, can_write_private, constant_cases, finishing, place_has_room, read_is_housed,
+    can_read_private, can_write_private, constant_cases, finishing, place_has_rom, read_is_housed,
     written_is_housed
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
-    Place, deeper_bound, is_at, room_of, spills_of
+    Place, deeper_bound, is_at, rom_of, spills_of
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use still_ready
 from Rattle.x64_refinement.specs.Lemmas.Transfers use below_has_base, run_read, run_write
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
@@ -43,17 +43,17 @@ from RattleDenotation.Sha256 use next, rounds, schedule, word
 from RattleDenotation.Vectors use
     Plan, as_vector, just_words, plan_for, read_numbers, read_vector, read_words
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Local, Operand, Ty, constant, copy, local_types, sha256_rounds, sha256_schedule, u32
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -87,11 +87,11 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         ((start ≤ own) ⊎ (own + size ≤ start)) × ((own ≤ start) ⊎ (start + size ≤ own))
   value_is_apart local value _ size can_hold is_housed has_size is_some is_temporary =
       let place = local_place scope local in
-      let has_room = (place_has_room frame local value can_hold is_housed).0 in
+      let has_rom = (place_has_rom frame local value can_hold is_housed).0 in
       let at_byte =
         λ (address : ℕ) (inside : (place.start ≤ address) × (address < place.start + size)).
           (local_is_own scope local address
-            (in_range_of place address (omega only (inside, has_room, has_size)))).2 in
+            (in_range_of place address (omega only (inside, has_rom, has_size)))).2 in
       omega only (at_byte place.start (omega only is_some),
         at_byte (place.start + size - 1) (omega only is_some), is_some, is_temporary,
         frame.is_scope.has_depth.0)
@@ -324,36 +324,36 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   × (first + 16 ≤ second)
                   × (second ≤ this.plan.greatest_depth) =
                 (deeper_bound scope.depth 48, deeper_bound first 16, code.rest.first.fact) in
-              let room = room_of {h = h} ready well_formed scope.depth (omega only) in
+              let rom = rom_of {h = h} ready well_formed scope.depth (omega only) in
               let start = frame_base this - first in
-              let of_variables = room.place first (4 * 12) (omega only depths) in
-              let of_sums = room.place second (4 * 4) (omega only depths) in
+              let of_variables = rom.place first (4 * 12) (omega only depths) in
+              let of_sums = rom.place second (4 * 4) (omega only depths) in
               let order = frame_order ready.frame in
               let writes = code.rest.rest in
               at_address code.first.code (
                 at_address code.rest.first.code (
                   run_write_words at _ ready 8 (lanes_at {count = 12} of_variables 4 8 (omega only))
-                    (omega only (depths, room.is_inside)) (omega only) variables are_eight state
+                    (omega only (depths, rom.is_inside)) (omega only) variables are_eight state
                     writes.first state_is_read
                     λ t ready_with_state has_state _.
                       run_write_words at _ ready_with_state 4 of_sums
-                        (omega only (depths, room.is_inside)) (omega only) sums are_four words
+                        (omega only (depths, rom.is_inside)) (omega only) sums are_four words
                         writes.rest.first sums_are_read
                         λ u ready_with_both has_words elsewhere. assuming λ still_formed _.
-                          run_rounds at of_variables of_sums (omega only (depths, room.is_inside))
+                          run_rounds at of_variables of_sums (omega only (depths, rom.is_inside))
                             ready_with_both.has_rbp variables
                             (still_there has_state λ a above _.
                               elsewhere a (omega only (above, depths, order.1, order.2))
-                                (inr (omega only (above, depths, room.is_inside))))
+                                (inr (omega only (above, depths, rom.is_inside))))
                             has_words 4 _ _ writes.rest.rest.first (omega only)
                             λ v stores has_result.
                               run_read_words at to
                                 (still_ready still_formed (omega only)
                                   (spills_of this scope.depth stores
-                                    (omega only (depths, room.is_inside)))
+                                    (omega only (depths, rom.is_inside)))
                                   ready_with_both)
                                 8 (fewer_lanes {count = 12} of_variables 8 (omega only))
-                                (omega only (depths, room.is_inside)) (omega only)
+                                (omega only (depths, rom.is_inside)) (omega only)
                                 (rounds variables sums) refl local writes.rest.rest.rest can_hold
                                 (subst (λ a. HasLanes a 8 (word (rounds variables sums)) v.bytes)
                                   {x = start + 4 * (4 - 4)} {y = start} (omega only) has_result)
@@ -375,12 +375,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
               let depth = deeper scope.depth 80 8 in
               let depths : (scope.depth + 80 ≤ depth) × (depth ≤ this.plan.greatest_depth) =
                 (deeper_bound scope.depth 80, code.first.fact) in
-              let room = room_of {h = h} ready well_formed scope.depth (omega only) in
+              let rom = rom_of {h = h} ready well_formed scope.depth (omega only) in
               let start = frame_base this - depth in
-              let place = room.place depth (4 * 20) depths in
+              let place = rom.place depth (4 * 20) depths in
               at_address code.first.code (
                 run_write_words at _ ready 16 (fewer_lanes {count = 20} place 16 (omega only))
-                  (omega only (depths, room.is_inside)) (omega only) earlier are_sixteen words
+                  (omega only (depths, rom.is_inside)) (omega only) earlier are_sixteen words
                   code.rest.first is_read
                   λ t is_ready has_words _. assuming λ still_formed _.
                     run_next_words at place is_ready.has_rbp (extended earlier)
@@ -392,10 +392,10 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                         run_read_words at to
                           (still_ready still_formed (omega only)
                             (spills_of this scope.depth stores
-                              (omega only (depths, room.is_inside)))
+                              (omega only (depths, rom.is_inside)))
                             is_ready)
                           4 (lanes_at {count = 20} place 16 4 (omega only))
-                          (omega only (depths, room.is_inside)) (omega only) (schedule earlier) refl
+                          (omega only (depths, rom.is_inside)) (omega only) (schedule earlier) refl
                           local code.rest.rest.rest can_hold
                           (lanes_from has_all 16 _ 4 _ (omega only) λ i _. is_later earlier i)
                           (afterwards _ h))

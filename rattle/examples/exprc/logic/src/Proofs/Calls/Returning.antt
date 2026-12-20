@@ -12,12 +12,12 @@ from X86.Base.Bits use Bits
 use X86.Base.Table
 from X86.Init use
     List, [], eqBits, eqNat, false, id, none, refl, some, true, ~~~◌, ◌#◌, ◌==◌, ◌∈◌, ◌≡◌
-from X86.Proofs.Basics use beq_self, by_cases
+from X86.Profs.Basics use beq_self, by_cases
 from X86.State.Regs use Gpr, UserRegs, eqGpr
 use X86.Std.BitVec
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Exit use State-exitObservable
 from X86User.Linux.Interface use ExitStatus, SigInfo, interface
 from X86User.Linux.Kernel use dispatch, enter, syscall
@@ -44,15 +44,15 @@ from X86User.Machine.KernelProg use
     KernelExit, KernelProg, KernelReq, KernelReq-Ans, KernelReq-ranges
 from X86User.Machine.Pins use KernelReq-pinnedAfter
 from X86User.Machine.UserMachine use Pin
-from X86User.Proofs.Basics use any_eq_false, getLsbD_not
-from X86User.Proofs.Reach use MmState-reached
+from X86User.Profs.Basics use any_eq_false, getLsbD_not
+from X86User.Profs.Reach use MmState-reached
 from std.Path use ap, fun_ext
 
 -- ## Kernel code
 
 -- Unfolding this runs Linux up to its next request.
 unfoldable pub requests : Unit {0}
-unfolding KernelProg.bind KernelProg.attempt KernelReq-pinnedAfter request choose chance anyBits get
+unfolding KernelProg.bind KernelProg.attempt KernelReq-pinnedAfter request chose chance anyBits get
     getModifyState modifyState askWorld demand when forM mapM fail failIf onFail toWord
 requests = tt
 
@@ -133,9 +133,9 @@ AfterRequest_weaken :
         → New answer after later)
     → AfterRequest world memory pins state trace asked Old
     → AfterRequest world memory pins state trace asked New
-AfterRequest_weaken _ _ _ _ _ (KernelReq.choose _) k old = λ it ok. k _ _ _ (old it ok)
+AfterRequest_weaken _ _ _ _ _ (KernelReq.chose _) k old = λ it ok. k _ _ _ (old it ok)
 AfterRequest_weaken _ _ _ _ _ (KernelReq.getModify _) k old = (old.0, k _ _ _ old.1)
-AfterRequest_weaken _ _ _ _ _ (KernelReq.pinLoose _) k old = (old.0, k _ _ _ old.1)
+AfterRequest_weaken _ _ _ _ _ (KernelReq.pinLose _) k old = (old.0, k _ _ _ old.1)
 AfterRequest_weaken _ _ _ _ _ (KernelReq.send _ _) k old = (old.0, k _ _ _ old.1)
 AfterRequest_weaken _ _ _ _ _ (KernelReq.receive _ _ _) k old = (old.0, old.1, old.2, old.3,
     λ reply after admitted replies.
@@ -168,7 +168,7 @@ mod _ (world : Outside) (memory : Contents) (Ends : Trace → ExitStatus → Typ
       → Stays (growingStack [] (KernelProg.ask asked rest)) pins state trace
   unfolding growingStack unreachedBuffers stillHeld KernelReq-ranges getMm requests residentSpace
       Allocator.any
-  without_growing (KernelReq.pinLoose buffer) _ _ state _ stays =
+  without_growing (KernelReq.pinLose buffer) _ _ state _ stays =
       (id, rw (MmState-reached state.mm buffer stays.0) stays)
   without_growing (KernelReq.peek _) _ _ _ _ stays = absurd stays
   without_growing (KernelReq.pinRead _) _ _ _ _ stays = absurd stays

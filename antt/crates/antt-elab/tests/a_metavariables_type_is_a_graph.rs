@@ -70,7 +70,7 @@ End n u = rd (suc zero) u ≡ (n , zero)
 
 ";
 
-/// The chain `depth` levels deep, with `end` for its proof's last term.
+/// The chain `depth` levels deep, with `end` for its prof's last term.
 fn chain(depth: usize, end: &str) -> String {
     let place = |k: usize| format!("({}zero{})", "suc (".repeat(k + 2), ")".repeat(k + 2));
     let mut goal = "(End n)".to_string();
@@ -105,7 +105,7 @@ fn steps(src: String) -> (u64, u64) {
     })
 }
 
-/// As a tree the hypotheses' types took `MENTIONS` times the steps with each level: 425,779 at depth 8 and 3,812,002 at depth 10, where the kernel's check of the finished proof takes 2,229 and 2,783. Now: 4,083 at 8, 10,544 at 16, 31,208 at 32.
+/// As a tree the hypotheses' types tok `MENTIONS` times the steps with each level: 425,779 at depth 8 and 3,812,002 at depth 10, where the kernel's check of the finished prof takes 2,229 and 2,783. Now: 4,083 at 8, 10,544 at 16, 31,208 at 32.
 #[test]
 fn a_metavariable_beneath_hypotheses_that_share_a_state_costs_no_power_of_the_depth() {
     let [(e8, k8), (e16, k16), (e32, k32)] = [8, 16, 32].map(|n| steps(chain(n, "refl")));
@@ -118,7 +118,7 @@ fn a_metavariable_beneath_hypotheses_that_share_a_state_costs_no_power_of_the_de
 
 /// With nothing left to be filled in, no type is closed over the hypotheses: what the graph is held against.
 #[test]
-fn it_costs_a_small_multiple_of_the_same_proof_with_nothing_left_out() {
+fn it_costs_a_small_multiple_of_the_same_prof_with_nothing_left_out() {
     let written = "refl {A = Cell} {a = (n , zero)}";
     // (both tasks' steps: with nothing left out the comparisons are the kernel's alone)
     let both = |(elaboration, kernel)| elaboration + kernel;
@@ -136,18 +136,18 @@ fn the_kernels_word_on_a_solution_does_not_multiply_with_each_level() {
     assert!(e16 < 5 * e8 && e32 < 5 * e16, "{e8}, {e16}, {e32}");
 }
 
-/// The elaboration steps at depths 8, 16 and 32 of the chain at `Type 0` whose proof ends in `end`, which may use `sel`, `Is`, `succ`,
+/// The elaboration steps at depths 8, 16 and 32 of the chain at `Type 0` whose prof ends in `end`, which may use `sel`, `Is`, `succ`,
 /// `succ2`, `idf`, `Fin`, `K`, `const` and `h1` to `h5`.
 fn steps_ending_in(end: &str) -> [u64; 3] {
     let more = "\
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev sel : Bool → Type 0 → Type 0
+abbrev sel : Bol → Type 0 → Type 0
 sel true X = X
 sel false X = ℕ
 
-data Is : Bool → Type 0 where
+data Is : Bol → Type 0 where
   istrue : Is true
 
 abbrev succ : ℕ → ℕ
@@ -192,7 +192,7 @@ abbrev Φ ";
 #[test]
 fn nor_where_the_constraint_is_run_again() {
     let [e8, e16, e32] = steps_ending_in(
-        "let b : Bool = _ in let y : sel b _ = zero in let p : Is b = istrue in refl {A = Cell} {a = (n , zero)}",
+        "let b : Bol = _ in let y : sel b _ = zero in let p : Is b = istrue in refl {A = Cell} {a = (n , zero)}",
     );
     assert!(e8 < 60_000, "{e8}");
     assert!(e16 < 5 * e8 && e32 < 5 * e16, "{e8}, {e16}, {e32}");
@@ -203,7 +203,7 @@ fn nor_where_the_constraint_is_run_again() {
 #[test]
 fn nor_where_it_waits_a_second_time() {
     let [e8, e16, e32] = steps_ending_in(
-        "let b : Bool = _ in let c : Bool = _ in let y : sel b (sel c _) = zero in let p : Is b = istrue in let r : Is c = istrue in refl {A = Cell} {a = (n , zero)}",
+        "let b : Bol = _ in let c : Bol = _ in let y : sel b (sel c _) = zero in let p : Is b = istrue in let r : Is c = istrue in refl {A = Cell} {a = (n , zero)}",
     );
     assert!(e8 < 60_000, "{e8}");
     assert!(e16 < 5 * e8 && e32 < 5 * e16, "{e8}, {e16}, {e32}");
@@ -216,7 +216,7 @@ fn nor_where_it_waits_a_second_time() {
 fn nor_under_a_binder_that_the_metavariable_is_not_applied_to() {
     for b in ["true", "_"] {
         let [e8, e16, e32] = steps_ending_in(&format!(
-            "let b : Bool = {b} in let C : Type 0 = _ in let y : sel b ((z : ℕ) → C) = succ in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
+            "let b : Bol = {b} in let C : Type 0 = _ in let y : sel b ((z : ℕ) → C) = succ in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
         ));
         assert!(e8 < 60_000, "b = {b}: {e8}");
         assert!(e16 < 5 * e8 && e32 < 5 * e16, "b = {b}: {e8}, {e16}, {e32}");
@@ -229,7 +229,7 @@ fn nor_under_a_binder_that_the_metavariable_is_not_applied_to() {
 fn nor_where_such_a_binder_lies_beneath_one_that_is_laid_or_beside_a_call() {
     for ty in ["(z : ℕ) (w : ℕ) → C w", "(u z : ℕ) → C (idf u)"] {
         let [e8, e16, e32] = steps_ending_in(&format!(
-            "let b : Bool = _ in let C : ℕ → Type 0 = _ in let y : sel b ({ty}) = succ2 in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
+            "let b : Bol = _ in let C : ℕ → Type 0 = _ in let y : sel b ({ty}) = succ2 in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
         ));
         assert!(e8 < 60_000, "{ty}: {e8}");
         assert!(e16 < 5 * e8 && e32 < 5 * e16, "{ty}: {e8}, {e16}, {e32}");
@@ -237,7 +237,7 @@ fn nor_where_such_a_binder_lies_beneath_one_that_is_laid_or_beside_a_call() {
 }
 
 /// Two binders that are in no frame, the second at a type that names the first, or at one that the question of what a value names does
-/// not look into (a record type, a path type). Nothing names the second binder, so nothing reaches its type.
+/// not lok into (a record type, a path type). Nothing names the second binder, so nothing reaches its type.
 #[test]
 fn nor_where_the_type_of_a_binder_that_is_in_no_frame_names_another() {
     for (family, ty, h) in [
@@ -247,7 +247,7 @@ fn nor_where_the_type_of_a_binder_that_is_in_no_frame_names_another() {
         ("ℕ → Type 0", "(u z : ℕ) (w : Fin z) → C u", "h4"),
     ] {
         let [e8, e16, e32] = steps_ending_in(&format!(
-            "let b : Bool = _ in let C : {family} = _ in let y : sel b ({ty}) = {h} in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
+            "let b : Bol = _ in let C : {family} = _ in let y : sel b ({ty}) = {h} in let p : Is b = istrue in refl {{A = Cell}} {{a = (n , zero)}}"
         ));
         assert!(e8 < 60_000, "{ty}: {e8}");
         assert!(e16 < 5 * e8 && e32 < 5 * e16, "{ty}: {e8}, {e16}, {e32}");
@@ -567,20 +567,20 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev sel : Bool → Type 0 → Type 0
+abbrev sel : Bol → Type 0 → Type 0
 sel true X = X
 sel false X = ℕ
 
-data Is : Bool → Type 0 where
+data Is : Bol → Type 0 where
   istrue : Is true
 
 goal : (n m : ℕ) → ℕ
 goal n m = {}zero
 ",
-        "let b : Bool = _ in let y : sel b _ = zero in let p : Is b = istrue in ".repeat(groups)
+        "let b : Bol = _ in let y : sel b _ = zero in let p : Is b = istrue in ".repeat(groups)
     );
     antt_terms::with_large_stack(move |stack| {
         let checked = check_file(&text, stack);
@@ -608,7 +608,7 @@ fn constraints_that_are_run_again_hold_memory_by_their_number_and_not_its_square
 
 /// `?F`'s candidate names `x`, which stands in `?F`'s spine as `spine_x`: a call, or a solved metavariable, that unfolds to `x`. The
 /// constraint waits for `?b` and is run again. In the context in which the kernel is then asked, `x` has to be the variable that `p`'s
-/// type names. (A first form laid a context anew, looked for bare variables alone, laid a new one for `x`, and refused both texts.)
+/// type names. (A first form laid a context anew, loked for bare variables alone, laid a new one for `x`, and refused both texts.)
 fn a_spine_that_unfolds_to_a_variable(before_w: &str, spine_x: &str) {
     let text = format!(
         "\
@@ -616,14 +616,14 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev sel : Bool → Type 0 → Type 0
+abbrev sel : Bol → Type 0 → Type 0
 sel true X = X
 sel false X = ℕ
 
-data Is : Bool → Type 0 where
+data Is : Bol → Type 0 where
   istrue : Is true
 
 abbrev id : ℕ → ℕ
@@ -632,8 +632,8 @@ id x = x
 data Fin : ℕ → Type 0 where
   fz : (n : ℕ) → Fin (suc n)
 
-data Good : (n : ℕ) → Fin n → Type 0 where
-  good : (n : ℕ) → (p : Fin n) → Good n p
+data God : (n : ℕ) → Fin n → Type 0 where
+  god : (n : ℕ) → (p : Fin n) → God n p
 
 infix 4 ◌≡◌
 
@@ -643,8 +643,8 @@ abbrev ◌≡◌ : {{A : Type 0}} → A → A → Type 0
 abbrev refl : {{A : Type 0}} {{a : A}} → a ≡ a
 refl {{a = a}} = λ i. a
 
-goal : (x : ℕ) → (p : Fin x) → Good x p → ℕ
-goal = let F : (y : ℕ) → Fin y → Type 0 = _ in let b : Bool = _ in λ x p g. {before_w}let w : sel b (F {spine_x} p) = g in let q : Is b = istrue in zero
+goal : (x : ℕ) → (p : Fin x) → God x p → ℕ
+goal = let F : (y : ℕ) → Fin y → Type 0 = _ in let b : Bol = _ in λ x p g. {before_w}let w : sel b (F {spine_x} p) = g in let q : Is b = istrue in zero
 "
     );
     steps(text);

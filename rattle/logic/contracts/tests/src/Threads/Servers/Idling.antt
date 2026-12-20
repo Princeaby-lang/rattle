@@ -30,13 +30,13 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use signed_word
 from RattleLanguage.Value use Callee, Pointer, Value, int
 from RattleMachineTests.Build use ◌≔◌
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use HasType, int_type, integer_of
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Operations.Plain {𝓁} use trimmed
-from RattleSep.Places.Laws {𝓁} use room_raw
+from RattleSep.Places.Laws {𝓁} use rom_raw
 from RattleSep.Places.Typing use int_typed, layout_is
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Control {𝓁} use Activation, Stack, before_body
@@ -46,16 +46,16 @@ from RattleSep.Statements.Scalars use signed_fits
 from RattleSep.Statements.Steps {𝓁} use After, At, comparing
 from RattleSep.Statements.Symbolic use Assigned, operand_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, ◌>>=◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, ◌>>=◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use Granted, bytes_at
 from RattleTriples.Outside use Outside
 from RattleTriples.Permissions use Permissions
 from RattleTriples.Rule {𝓁} use Claim
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -112,13 +112,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub buffer : Pointer → Assertion
   buffer p = exists (bytes_at whole p 1)
 
-  pub as_buffer : (p : Pointer) → room (int_type u8) p ⊢ buffer p
+  pub as_buffer : (p : Pointer) → rom (int_type u8) p ⊢ buffer p
   unfolding raw_bytes
   as_buffer p =
-      room_raw _ _
+      rom_raw _ _
       ⨾ along (λ (l : Layout). raw_bytes p l.size)
           (layout_is (int_type u8) (int_layout S.declarations.target u8) refl)
-      ⨾ for_each λ xs. for_each λ _. choosing _ xs itself
+      ⨾ for_each λ xs. for_each λ _. chosing _ xs itself
 
   abbrev pub IsCount : ℤ → Type 0
   IsCount code =
@@ -163,11 +163,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           λ code. given (IsCount code) (for_any λ (_ : code ≡ pos 1). arrived why bound file p)
   reads_one can c why bound file p old may =
       answered_then (reads (linux_reads can) c why bound file p 1 old omega may) itself λ code.
-        for_each λ z. choosing _ (count_typed z.0 code z.2 z.3) (
+        for_each λ z. chosing _ (count_typed z.0 code z.2 z.3) (
           for_all λ one.
             let (b, is) = one_moved z.0 (ap positive_part (z.3 ∙ one)) in
             along (after z.1) is
-            ⨾ choosing _ (b, filled z.1 (transferred [ b ]),
+            ⨾ chosing _ (b, filled z.1 (transferred [ b ]),
                   was_read 1 (transferred [ b ]) (overwrite_start z.1 (trimmed 1 old))
                     (subst (λ r. is_valid_reply 1 r ≡ true) is z.2))
                 itself)
@@ -188,7 +188,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → AsOnLinux "exit_group"
       → operand_in A (copy count) ≡ some (int_type t, v)
       → Granted p
-      → ◌≡◌ {A = Bool × (ℕ → Bool)}
+      → ◌≡◌ {A = Bol × (ℕ → Bol)}
           (p.exits,
             λ status. p.calls (record { name = "exit_group"; arguments = [ status ]; sent = [] }))
           (true, λ _. true)
@@ -203,7 +203,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           refute [ "gone" ] itself
 
 -- An exit is on no file, so a protocol covers none of these free calls.
-pub are_apart : (free covered : ℕ → Bool)
+pub are_apart : (free covered : ℕ → Bol)
     → ((file : ℕ) → free file ≡ true → covered file ≡ false)
     → covered no_file ≡ false
     → (it : SystemRequest) → (file_permissions true free).calls it ≡ true

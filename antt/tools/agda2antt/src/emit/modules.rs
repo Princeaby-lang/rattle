@@ -7,7 +7,7 @@
 //! A named module 'S' of the file 'F' that has [`AT_LEAST`] declarations, or a folder of overrides, becomes:
 //! - 'F.S', which uses 'F', if no declaration outside it needs it and it is no record's;
 //! - else 'F.Defs.S', which 'F' passes on as 'F.S'. What it needs of 'F' moves to the private module 'F.Defs',
-//!   and 'F' passes that on too. A record that is called like the module goes into it.
+//!   and 'F' passes that on to. A record that is called like the module goes into it.
 //!
 //! Any other named module keeps its names in 'F', as 'S-x'. So does one for which neither place will do ([`Plan::lines`]).
 
@@ -82,7 +82,7 @@ pub fn plan(em: &Emitter<'_>, library: &AnttLibrary) -> Plan {
                 modules.insert(s);
             }
         }
-        let (units, dropped, (zone, down, low)) = loop {
+        let (units, dropped, (zone, down, low)) = lop {
             let dropped = dropped(em, &generated, &modules);
             let kept = generated.iter().filter(|q| !dropped.contains(q));
             let units: Vec<QName> = kept.cloned().collect();
@@ -300,7 +300,7 @@ fn lay<'a>(
     // Down go the modules that a declaration outside the modules needs, those that hold a record which the file passes on, and
     // what these need. A definition and a module of one name go down together, since either would hide the other from above.
     let mut namesakes: Vec<usize> = all().filter(|&i| zone[i] == Some(local(i))).collect();
-    let (down, low) = loop {
+    let (down, low) = lop {
         let outside = all().filter(|&i| zone[i].is_none());
         let mut from = outside.chain(namesakes.iter().flat_map(|&i| members(local(i))));
         let down: BTreeSet<&str> = (reach(&mut from, &needed_members).into_iter())

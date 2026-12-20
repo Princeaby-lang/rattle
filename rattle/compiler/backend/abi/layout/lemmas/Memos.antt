@@ -10,7 +10,7 @@ from Rattle.layout.specs.Internal.Arrays use array_extent, shape_of_elements
 from Rattle.layout.specs.Internal.Composite use
     IsInstanceOfShape, extents_in, field_extents, instance_layout
 from Rattle.layout.specs.Internal.Memos use
-    AreFields, AreVariants, Has, HasLayout, HasShape, IsField, IsInstance, IsRoot, Measures, Reach,
+    AreFields, AreVariants, Has, HasLayout, HasShape, IsField, IsInstance, IsRot, Measures, Reach,
     field_values, resolved
 from Rattle.layout.specs.Internal.SoFar use FieldsSoFar, VariantsSoFar
 from Rattle.layout.specs.Lemmas.Lists use
@@ -19,7 +19,7 @@ from Rattle.layout.specs.Lemmas.Lists use
 from Rattle.layout.specs.Lemmas.Terms use from_args-to_args
 from Rattle.layout.specs.Shape use Matches, as_extent, multiples, types_in
 from Rattle.layout.specs.Types.Item use Item
-from Rattle.layout.specs.Types.ItemRoot use Root
+from Rattle.layout.specs.Types.ItemRot use Rot
 from Rattle.layout.specs.Types.MemoMeasured use Measured
 from Rattle.layout.specs.Types.Shape use Shape
 from Rattle.layout.specs.Types.ShapeParts use Parts
@@ -40,21 +40,21 @@ from RattleLanguage.Layout.Scalars use maybe_uninit_layout, no_niche, restricted
 use RattleLanguage.Layout.Shapes
 from RattleLanguage.Layout.Shapes use aggregate_layout, array_shape, elements
 from RattleLanguage.Options use bind, only_if, repeat, traverse
-from RattleLanguage.Proofs.Usable.Layouts use simd_is_proper
-from RattleLanguage.Proofs.Usable.Lists use each_rest, split_bool
+from RattleLanguage.Profs.Usable.Layouts use simd_is_proper
+from RattleLanguage.Profs.Usable.Lists use each_rest, split_bol
 use RattleLanguage.Syntax
 from RattleLanguage.Target use Target, max_type_size, x86_64
 use RattleLanguage.Types
 from RattleLanguage.Types use
     Declarations, GenericArgs, array_of, concrete_type, environment_by, instance_of,
     maybe_uninit_of, part_of, scalar, simd_of, to_args, variants_of
-from RattleLemmas.Proofs.Tests use leb_of_le, lt_of_numerals, not-eqb_of_ne
+from RattleLemmas.Profs.Tests use leb_of_le, lt_of_numerals, not-eqb_of_ne
 from RattleLists.Ends use map_next
 from RattleUsable.Conditions use Each, IsPowerOfTwo, IsProper
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
 from native.Nat use le_trans, suc-mul, zero-mul
-from std.Bool use cond, false, true, true≢false
+from std.Bol use cond, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 use std.Option as maybe
@@ -103,7 +103,7 @@ mod _ (program : Declarations) (depth : ℕ) where
   pub simd_fails : (lane : Types.Concrete) (count : ℕ)
       → layout_within program depth lane ≡ none
       → layout_within program (suc depth) (simd_of lane count) ≡ none
-  simd_fails lane count fails = elim (split_bool (is_vector lane count)) [
+  simd_fails lane count fails = elim (split_bol (is_vector lane count)) [
     | inl vector ↦ rw (vector, fails)
     | inr other ↦ rw other
   ]
@@ -557,27 +557,27 @@ pub shared_is_right :
     → Has m.program item
     → ty ≡ instance_of id (to_args arguments)
     → length arguments ≡ count
-    → ((root : Root) × (item.root ≡ Some root)
-        × (root.measured ≡ measured)
-        × (root.parameter_count ≡ count)
+    → ((rot : Rot) × (item.rot ≡ Some rot)
+        × (rot.measured ≡ measured)
+        × (rot.parameter_count ≡ count)
         × (measured.height ≤ depth + 1))
     → (measured.height ≤ suc depth) × (HasLayout m.program ty measured × IsInstance m.program id ty)
 shared_is_right m item id ty arguments count depth measured same_id has is counted
-      (root, has_root, same, parameters, enough) =
-    let is_root =
-      subst (λ it. IsRoot m.program it item.memo.entries root) same_id
-        (has.root root has_root m.is_x86_64) in
+      (rot, has_rot, same, parameters, enough) =
+    let is_rot =
+      subst (λ it. IsRot m.program it item.memo.entries rot) same_id
+        (has.rot rot has_rot m.is_x86_64) in
     let is_instance : IsInstance m.program id ty = record {
-      definition = is_root.definition;
+      definition = is_rot.definition;
       arguments = arguments;
-      found = is_root.found;
-      count = counted ∙ sym (is_root.count ∙ parameters);
+      found = is_rot.found;
+      count = counted ∙ sym (is_rot.count ∙ parameters);
       is = is;
     } in
-    (omega only enough, (subst (HasLayout m.program ty) same (is_root.instances ty is_instance).0,
+    (omega only enough, (subst (HasLayout m.program ty) same (is_rot.instances ty is_instance).0,
       is_instance))
 
--- ---- The loops over fields and variants
+-- ---- The lops over fields and variants
 
 reach_with_last :
     {A B : Type 0} (within : ℕ → A → maybe.Option B) (list : List A) (last : A) (height own : ℕ)

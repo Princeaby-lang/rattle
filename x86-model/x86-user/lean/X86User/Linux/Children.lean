@@ -13,14 +13,14 @@ def onChildren (f : List KnownChild → List KnownChild) (x : State) : State :=
   { x with family := { x.family with children := f x.family.children } }
 
 /-- These children of the current process may be gone. -/
-def forgetChildren (gone : KnownChild → Bool) (x : State) : State :=
+def forgetChildren (gone : KnownChild → Bol) (x : State) : State :=
   onChildren (·.filter fun c => c.parent != x.pid || !gone c) x
 
 def forgetIfDeclined (x : State) : State :=
   let a := x.actions.get SIGCHLD
   forgetChildren (fun _ => a.handler == SIG_IGN || has a.flags SA_NOCLDWAIT) x
 
-def addChild (flags id : U64) (inModel : Bool) (x : State) : State :=
+def addChild (flags id : U64) (inModel : Bol) (x : State) : State :=
   let known := flags.field 0 8 == SIGCHLD && !has flags CLONE_PARENT
   let new : KnownChild := ⟨x.pid, id, none, inModel, none⟩
   forgetIfDeclined (onChildren (fun old => if known then new :: old else old) x)

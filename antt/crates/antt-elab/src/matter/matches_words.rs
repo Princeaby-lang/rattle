@@ -73,14 +73,14 @@ impl Skeleton {
     }
 
     /// Whether a pattern of the constructor `con` stands in it.
-    pub(super) fn holds_a_pattern_of(&self, con: &NamedItem) -> bool {
+    pub(super) fn holds_a_pattern_of(&self, con: &NamedItem) -> bol {
         (self.places.iter()).any(|place| {
             matches!(&place.holds, SkeletonHolds::Con { constructor: held, .. } if held.whole().is_some() && held.whole() == con.whole())
         })
     }
 
     /// Whether it holds a constructor that no text can write where the match stands: it is shown as a mark, `‹out of reach …›`, and what holds it cannot be pasted.
-    pub(crate) fn holds_what_cannot_be_written(&self) -> bool {
+    pub(crate) fn holds_what_cannot_be_written(&self) -> bol {
         (self.places.iter()).any(
             |place| matches!(&place.holds, SkeletonHolds::Con { constructor, .. } if constructor.is_out_of_reach()),
         )
@@ -107,7 +107,7 @@ impl SkeletonHolds {
 
 impl SkeletonPlace {
     /// Whether a clause can leave it out: an implicit place at which it would write a blank.
-    pub(super) fn may_be_left_out(&self) -> bool {
+    pub(super) fn may_be_left_out(&self) -> bol {
         let blank = matches!(
             self.holds,
             SkeletonHolds::Variable { name: None }
@@ -165,7 +165,7 @@ impl NotBefore {
     }
 
     /// whether that entry's own type names `before`
-    pub(super) fn first_is_typed_over_it(&self) -> bool {
+    pub(super) fn first_is_typed_over_it(&self) -> bol {
         (self.hangs_on.as_ref()).is_some_and(|on| on.typed_over_before)
     }
 }
@@ -225,7 +225,7 @@ impl Worded for ClosedBy {
 }
 
 /// "declare `g` before the block", or the other part after it if that is the shorter list and `or_after` allows it.
-pub(super) fn cut_the_block(to: &mut Wording, cut: &Cut, or_after: bool) {
+pub(super) fn cut_the_block(to: &mut Wording, cut: &Cut, or_after: bol) {
     let (moved, place) = match or_after && cut.then.len() < cut.first.len() {
         false => (&cut.first, "` before the block"),
         true => (&cut.then, "` after the block"),
@@ -274,7 +274,7 @@ pub(super) fn cannot_recurse_on(to: &mut Wording, function: &NamedItem, argument
                 .words("` would have to be the function's first match, because the type ")
                 .clause(closed_by)
                 .words(match in_every_clause {
-                    true => ", and every clause writes a constructor at an earlier argument too, which is matched first",
+                    true => ", and every clause writes a constructor at an earlier argument to, which is matched first",
                     false => ", and some clause writes no constructor there",
                 });
         }
@@ -323,7 +323,7 @@ impl Worded for Rule {
     /// The step's name, for a sentence about antt's own working.
     fn word(&self, to: &mut Wording) {
         to.words(match self {
-            Rule::Root => "the initial state",
+            Rule::Rot => "the initial state",
             Rule::Column => "the choice of an argument to split",
             Rule::IndirectSlot => "a pattern on what an equation decided",
             Rule::Split => "a split",
@@ -461,7 +461,7 @@ pub(super) fn write_the_variable_itself(
     to: &mut Wording,
     starts: &ReachStart,
     first: &Entry,
-) -> bool {
+) -> bol {
     let ReachStart::Call {
         call,
         one_element: true,
@@ -485,7 +485,7 @@ pub(super) fn or_the_body_under_a_let(to: &mut Wording) {
 }
 
 /// Whether a no of "lives before" hangs on the very variable that it was asked of: then no order of the arguments helps.
-pub(super) fn on_itself(no: &NotBefore) -> bool {
+pub(super) fn on_itself(no: &NotBefore) -> bol {
     (no.first()).is_some_and(|first| first.name == no.before.name)
 }
 
@@ -500,7 +500,7 @@ pub(super) fn what_to_declare_earlier(to: &mut Wording, no: &NotBefore) {
 /// Whether `later` and `earlier` are both whole arguments of the function, declared in that order: then, and only then, "declare `later` before `earlier`" can be followed. A field of a pattern, a
 /// component of a tuple and a variable that the match has come to bind in another order than the text's are declared nowhere. (Where a field `d` of an earlier pattern has taken the place of an
 /// implicit argument that it solved, declaring the later argument first leaves the refusal standing: `tests::matches_words_of_texts::a_crossing_at_a_field_of_an_earlier_pattern_is_mended_by_a_helper_and_not_by_the_order`.)
-pub(super) fn declared_in_this_order(later: &Entry, earlier: &Entry) -> bool {
+pub(super) fn declared_in_this_order(later: &Entry, earlier: &Entry) -> bol {
     match (&later.stands, &earlier.stands) {
         (Some(later), Some(earlier)) => {
             later.whole && earlier.whole && later.argument > earlier.argument
@@ -575,7 +575,7 @@ pub(super) fn bind_it_earlier(
     later: &Entry,
     earlier: &Entry,
     constructor: Option<&NamedItem>,
-    typed_over_it: bool,
+    typed_over_it: bol,
 ) {
     // (As they are declared the two cannot change places, in the signature or in a helper's. Where the type only SPELLS the earlier one, as an abbreviation that ignores its argument does, it can be stated
     // without; where it hangs on it in earnest there is no remedy of this kind (the matches specification, 21.2.13).

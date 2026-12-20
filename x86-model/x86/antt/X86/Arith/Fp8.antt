@@ -16,7 +16,7 @@ use X86.Init.{
 }
 use X86.State.Mxcsr
 use X86.State.Mxcsr.{RoundMode}
-use X86.Syntax.Simd.{Format8, TooLarge}
+use X86.Syntax.Simd.{Format8, ToLarge}
 use X86.Syntax.Simd.Format8.{bf8, hf8}
 
 abbrev pub Format8-fields : Format8 → FloatFormat
@@ -38,9 +38,9 @@ Format8-toHalf x hf8 =
     then pack half (Bits.msb x) 0x7F80
     else (round half Mxcsr.initial (Bits.msb x) (units * one half) (one (Format8-fields hf8))).value
 
-unfoldable pub TooLarge-code : (f : Format8) → TooLarge → Nat
-TooLarge-code f TooLarge.notFinite = Format8-largest f + 1
-TooLarge-code f TooLarge.largest = Format8-largest f
+unfoldable pub ToLarge-code : (f : Format8) → ToLarge → Nat
+ToLarge-code f ToLarge.notFinite = Format8-largest f + 1
+ToLarge-code f ToLarge.largest = Format8-largest f
 
 unfoldable pub Format8-nanCode : (x : Bits 16) → Format8 → Nat
 Format8-nanCode x bf8 = Bits.field (quiet half x) 8 7
@@ -48,24 +48,24 @@ Format8-nanCode x hf8 = 0x7F
 
 -- `divide` rounds a ratio to a whole number.
 unfoldable pub Format8-ofHalf :
-    (f : Format8) (tooLarge : TooLarge) (divide : Nat → Nat → Nat) (x : Bits 16) → Bits 8
-Format8-ofHalf f tooLarge divide x =
+    (f : Format8) (toLarge : ToLarge) (divide : Nat → Nat → Nat) (x : Bits 16) → Bits 8
+Format8-ofHalf f toLarge divide x =
     let unit = one half / one (Format8-fields f) in
     let code : Nat = elim (unpack half Mxcsr.initial x) [
       | finite _ u ↦
           let shift = excess (Format8-fields f) u unit in
           min (shift * smallestNormal (Format8-fields f) + divide u (unit * 2 ^ shift))
-            (TooLarge-code f tooLarge)
-      | infinity _ ↦ TooLarge-code f tooLarge
+            (ToLarge-code f toLarge)
+      | infinity _ ↦ ToLarge-code f toLarge
       | nan _ ↦ Format8-nanCode x f
     ] in
     Bits.setBit (Bits.ofNat 8 code) 7 (Bits.msb x)
 
-unfoldable pub Format8-nearest : (f : Format8) (tooLarge : TooLarge) → Bits 16 → Bits 8
-Format8-nearest f tooLarge = Format8-ofHalf f tooLarge (roundDiv RoundMode.nearest false)
+unfoldable pub Format8-nearest : (f : Format8) (toLarge : ToLarge) → Bits 16 → Bits 8
+Format8-nearest f toLarge = Format8-ofHalf f toLarge (roundDiv RoundMode.nearest false)
 
 -- Add `bias / 256` of the last place, then truncate.
 unfoldable pub Format8-biased :
-    (f : Format8) (tooLarge : TooLarge) (bias : Bits 8) → Bits 16 → Bits 8
-Format8-biased f tooLarge bias =
-    Format8-ofHalf f tooLarge λ a b. (256 * a + Bits.toNat bias * b) / (256 * b)
+    (f : Format8) (toLarge : ToLarge) (bias : Bits 8) → Bits 16 → Bits 8
+Format8-biased f toLarge bias =
+    Format8-ofHalf f toLarge λ a b. (256 * a + Bits.toNat bias * b) / (256 * b)

@@ -15,14 +15,14 @@ const IN_A_TYPE: usize = 16;
 
 impl Cc<'_, '_, '_> {
     /// Whether the term's place hides one of these terms, as far as their variables tell.
-    fn hides_one_of(&self, n: Id, (named, closed): (u64, bool)) -> bool {
+    fn hides_one_of(&self, n: Id, (named, closed): (u64, bol)) -> bol {
         self.s.graph[n]
             .hides
             .is_some_and(|it| closed || it & named != 0)
     }
 
     /// Whether that gave something new.
-    pub fn puts_in_hiding(&mut self, all: &[Id]) -> bool {
+    pub fn puts_in_hiding(&mut self, all: &[Id]) -> bol {
         let terms = self.tc.m.terms;
         let put = all.iter().copied().filter(|&n| self.put_for(n).is_some());
         let put = Vec::from_iter(put);
@@ -54,8 +54,8 @@ impl Cc<'_, '_, '_> {
         gained || self.joins_at_types_written_anew(&put, named)
     }
 
-    /// Like terms are one if their types are, once constructors are put in. No step of a proof stands for that: the term is the same.
-    fn joins_at_types_written_anew(&mut self, put: &[Id], named: (u64, bool)) -> bool {
+    /// Like terms are one if their types are, once constructors are put in. No step of a prof stands for that: the term is the same.
+    fn joins_at_types_written_anew(&mut self, put: &[Id], named: (u64, bol)) -> bol {
         let mut gained = false;
         for pair in std::mem::take(&mut self.s.graph.at_two_types) {
             let [a, b] = pair;
@@ -76,7 +76,7 @@ impl Cc<'_, '_, '_> {
         gained
     }
 
-    fn one_when_written_anew(&mut self, types: [Id; 2], put: &[Id]) -> bool {
+    fn one_when_written_anew(&mut self, types: [Id; 2], put: &[Id]) -> bol {
         let (graph, terms) = (&self.s.graph, self.tc.m.terms);
         let types = types.map(|it| graph[it].term);
         let named = terms.mask(types[0]) | terms.mask(types[1]);
@@ -100,6 +100,6 @@ impl Cc<'_, '_, '_> {
                 tc.m.conv_ty(cx.depth as usize, a, b)
             }
         };
-        self.tc.a_look(SMALL, one) == Some(true)
+        self.tc.a_lok(SMALL, one) == Some(true)
     }
 }

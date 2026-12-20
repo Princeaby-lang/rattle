@@ -14,9 +14,9 @@ from RattleLanguage.Types use Declarations, compare_numbers
 from RattleTypeCheck.Headers use
     FixedPart, Headers, Kind, Scope, Signature, Trait, a_constant, a_family, a_type, a_witness,
     any_witness
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -39,11 +39,11 @@ pub data Open : Type 0 where
 abbrev pub compare_open : Discrete Open
 compare_open = hlevel compare_numbers
 
-abbrev pub same : Open → Open → Bool
+abbrev pub same : Open → Open → Bol
 same a b = elim (compare_open a b) [ yes _ ↦ true | no _ ↦ false ]
 
 -- It is the same in every instance.
-abbrev pub is_closed : Open → Bool
+abbrev pub is_closed : Open → Bol
 is_closed (array_of element count) = is_closed element && is_closed count
 is_closed (simd_of lane count) = is_closed lane && is_closed count
 is_closed (maybe_uninit_of inner) = is_closed inner
@@ -56,7 +56,7 @@ is_closed _ = true
 
 -- A part of a `dyn`'s table, opened or called through, other than its `Self`. The `dyn`'s type may fix
 -- it, but MIR doesn't say to what.
-abbrev pub is_opened_part : Open → Bool
+abbrev pub is_opened_part : Open → Bol
 is_opened_part (part (opened _ _) index) = ltb 0 index
 is_opened_part (part (in_table _) index) = ltb 0 index
 is_opened_part (part witness _) = is_opened_part witness
@@ -64,20 +64,20 @@ is_opened_part (applied head _) = is_opened_part head
 is_opened_part _ = false
 
 -- A part of a part of an opened table. If that is a bundle, MIR doesn't say what kind this has.
-abbrev pub is_in_bundled : Open → Bool
+abbrev pub is_in_bundled : Open → Bol
 is_in_bundled (part (part (opened _ _) _) _) = true
 is_in_bundled (part witness _) = is_in_bundled witness
 is_in_bundled _ = false
 
 -- Only the table of a `dyn` knows what this is.
-abbrev pub is_hidden : Open → Bool
+abbrev pub is_hidden : Open → Bol
 is_hidden (in_table _) = true
 is_hidden (part witness index) = is_opened_part (part witness index) || is_hidden witness
 is_hidden (applied head _) = is_hidden head
 is_hidden _ = false
 
 -- Two terms are the same, apart from what is unknown in the first.
-abbrev pub matches : (is_unknown : Open → Bool) (declared own : Open) → Bool
+abbrev pub matches : (is_unknown : Open → Bol) (declared own : Open) → Bol
 matches test (array_of a m) (array_of b n) = matches test a b && matches test m n
 matches test (simd_of a m) (simd_of b n) = matches test a b && matches test m n
 matches test (maybe_uninit_of a) (maybe_uninit_of b) = matches test a b
@@ -96,12 +96,12 @@ abbrev pub arguments_of : Open → List Open
 arguments_of (applied head last) = arguments_of head ++ [ last ]
 arguments_of _ = []
 
-abbrev pub holds_of : {A : Type 0} → Option A → (A → Bool) → Bool
+abbrev pub holds_of : {A : Type 0} → Option A → (A → Bol) → Bol
 holds_of (some a) test = test a
 holds_of none _ = false
 
 -- The lists have one length, and each pair passes.
-abbrev pub pairwise : {A B : Type 0} → (A → B → Bool) → List A → List B → Bool
+abbrev pub pairwise : {A B : Type 0} → (A → B → Bol) → List A → List B → Bol
 pairwise _ [] [] = true
 pairwise test (a ∷ left) (b ∷ right) = test a b && pairwise test left right
 pairwise _ _ _ = false
@@ -254,7 +254,7 @@ mod _ (site : Site) where
   abbrev pub kind_of : Open → Option Kind
   kind_of it = bind (bound_by part_of it) λ found. some found.kind
 
-  -- The fields of each variant of a struct or an enum. A parameter has none to look at.
+  -- The fields of each variant of a struct or an enum. A parameter has none to lok at.
   abbrev pub variants_of : Open → Option (List (List Open))
   variants_of ty = elim (head_of ty) [
     | type_named id ↦ bind (site.declarations.types id) λ definition.

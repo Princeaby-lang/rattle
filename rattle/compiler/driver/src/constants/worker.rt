@@ -37,7 +37,7 @@ pub(super) struct Settled {
     /// Its MIR, if it was computed and isn't a scalar.
     pub(super) value: Option<Lowered>,
     pub(super) kept: Option<Kept>,
-    pub(super) is_put_off: bool,
+    pub(super) is_put_off: bol,
 }
 
 type Typed = Result<Option<Elaborated>, Failure>;
@@ -95,7 +95,7 @@ impl<'a, 'i> Worker<'a, 'i> {
         &mut self,
         id: ItemId,
         typed: Typed,
-        runs: bool,
+        runs: bol,
     ) -> Result<Settled, Failure> {
         let Some(elaborated) = typed? else {
             return Ok(without_value(Initializer::Written));
@@ -170,7 +170,7 @@ impl<'a, 'i> Worker<'a, 'i> {
     }
 }
 
-fn settled_by(scope: &Scope, id: ItemId, value: Option<Lowered>, may_run_again: bool) -> Settled {
+fn settled_by(scope: &Scope, id: ItemId, value: Option<Lowered>, may_run_again: bol) -> Settled {
     let Some(lowered) = value else {
         return without_value(Initializer::Written);
     };
@@ -196,7 +196,7 @@ fn settled_by(scope: &Scope, id: ItemId, value: Option<Lowered>, may_run_again: 
 
 /// Generic code calls a constant that is a method, which has no static if its body has a closure. And
 /// no use gets the bits of a constant that was put off.
-fn scalar_runs_again(scope: &Scope, id: ItemId, has_closure: bool) -> bool {
+fn scalar_runs_again(scope: &Scope, id: ItemId, has_closure: bol) -> bol {
     has_closure && is_method(scope.definitions.items(), id) || scope.computing.put_off.contains(&id)
 }
 
@@ -216,10 +216,10 @@ fn literal(items: &Items, id: ItemId, span: Span) -> Result<u64, Failure> {
         .ok_or(uncomputed(id, span))
 }
 
-fn is_method(items: &Items, id: ItemId) -> bool {
+fn is_method(items: &Items, id: ItemId) -> bol {
     matches!(items.find(id), Some(item) if matches!(item.kind(), ItemKind::Function(_)))
 }
 
-fn is_in_table(items: &Items, id: ItemId) -> bool {
+fn is_in_table(items: &Items, id: ItemId) -> bol {
     matches!(items.find(id), Some(item) if passes::is_in_table(items, item))
 }

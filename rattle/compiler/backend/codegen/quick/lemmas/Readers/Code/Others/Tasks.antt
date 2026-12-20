@@ -15,7 +15,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Operand, Rvalue, Statement, VectorOp
 from RattleLists.Cases use same_some
 from RattleSpecializer.Leaves use Parts, gap, lane_parts, leaf_parts, vector_parts
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
@@ -40,9 +40,9 @@ same_recipe : {stored : Rvalue} {recipe : Recipe} {sources : List Operand}
 same_recipe (IsRecipe.copies _) (Mir.operand a) _ found form =
     rw (← same_some found) (IsRecipe.copies a)
 same_recipe (IsRecipe.copies _) _ _ found form = absurd (cc only (found, form))
-same_recipe (IsRecipe.chooses _ _) (Mir.choose_bits format a) _ found form =
-    rw (← same_some found) (IsRecipe.chooses format a)
-same_recipe (IsRecipe.chooses _ _) _ _ found form = absurd (cc only (found, form))
+same_recipe (IsRecipe.choses _ _) (Mir.chose_bits format a) _ found form =
+    rw (← same_some found) (IsRecipe.choses format a)
+same_recipe (IsRecipe.choses _ _) _ _ found form = absurd (cc only (found, form))
 same_recipe (IsRecipe.on_one operator _ _) (Mir.unary other ty a) _ found form =
     let same : other ≡ unary_op_of operator = cc only (found, form) in
     rw (← same_some found, same) (IsRecipe.on_one operator ty a)
@@ -78,21 +78,21 @@ same_fusing _ _ _ _ _ _ _ found form = absurd (cc only (found, form))
 
 -- ## On whole vectors
 
-abbrev is_outer : VectorOp → Bool
+abbrev is_outer : VectorOp → Bol
 is_outer (Mir.each_lane _) = false
 is_outer (Mir.all_ones_if _) = false
 is_outer _ = true
 
 mod _ (own : Parts VectorOp) where
-  outer_too : (operation : VectorOp)
+  outer_to : (operation : VectorOp)
       → vector_parts operation ≡ some own
       → is_outer own.left ≡ true
       → is_outer operation ≡ true
-  outer_too (Mir.each_lane rvalue) found outer =
+  outer_to (Mir.each_lane rvalue) found outer =
       rw (is_inside Mir.each_lane (lane_parts rvalue) own found).2 at outer
-  outer_too (Mir.all_ones_if rvalue) found outer =
+  outer_to (Mir.all_ones_if rvalue) found outer =
       rw (is_inside Mir.all_ones_if (lane_parts rvalue) own found).2 at outer
-  outer_too _ _ _ = refl
+  outer_to _ _ _ = refl
 
   abbrev Asks : (left : VectorOp) → Task → Type 0
   Asks left task =
@@ -159,7 +159,7 @@ mod _ (parts : Parts Statement) (statement : Statement)
         is_vector parts statement left found form in
       (operation, is_it,
         rw operands
-          (asks own operation (is_own, same, outer_too own operation is_own (rw same outer))))
+          (asks own operation (is_own, same, outer_to own operation is_own (rw same outer))))
 
   pub has_same_task : {stored : VectorOp} {task : Task} {sources : List Operand}
       → IsTask stored task sources

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Aware use Follows, IsEnd, IsOpenAs, count
 from Rattle.flat.specs.Internal.Shape use
-    AreFineBelow, AreRooms, HasOperands, HasWordsBelow, Keys, StartsWithAny
+    AreFineBelow, AreRoms, HasOperands, HasWordsBelow, Keys, StartsWithAny
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Change as Change, builder-Knowledge as Knowledge,
@@ -16,9 +16,9 @@ from Rattle.flat_ir.specs.Program use
     op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use IsAvailable, MayRead
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -82,17 +82,17 @@ mod _ (b : Builder) where
           ⊎ (kind_at (program_of b) value ≡ Kind.Frame))
       × IsLive value
 
-  abbrev pub is_on : (is_float : Bool) (value : ℕ) → Bool
+  abbrev pub is_on : (is_float : Bol) (value : ℕ) → Bol
   is_on is_float value =
       let is_one = eqb (op_at (program_of b) value).class 16 in
       eqb value 0 || cond is_float is_one (not is_one)
 
   -- A float or a word, as said. `ANY` is both.
-  pub record HasSide (is_float : Bool) (value : ℕ) : Type 0 where
+  pub record HasSide (is_float : Bol) (value : ℕ) : Type 0 where
     pub was_made : WasMade value
     pub side : is_on is_float value ≡ true
 
-  pub record IsSide (is_float : Bool) (value : ℕ) : Type 0 where
+  pub record IsSide (is_float : Bol) (value : ℕ) : Type 0 where
     pub is_there : IsThere value
     pub side : is_on is_float value ≡ true
 
@@ -111,7 +111,7 @@ mod _ (b : Builder) where
     pub each : AreFineBelow (program_of b) (length b.ops)
     pub variables : (position : ℕ) → HasVariable (op_at (program_of b) position)
     pub sides : AreSides
-    pub rooms : AreRooms (program_of b)
+    pub roms : AreRoms (program_of b)
     pub is_open : (whole : Program) → IsEnd b whole → IsOpenAs b whole false
     pub may_read : (whole : Program)
         → IsEnd b whole
@@ -152,7 +152,7 @@ not_sending = record { is_begun = false; has = λ _. false }
 abbrev pub with_key : Keys → (key : ℕ) → Keys
 with_key keys key = record { is_begun = true; has = λ other. eqb other key || keys.has other }
 
-abbrev pub HasWords : Builder → (may_receive : Bool) → Keys → Type 0
+abbrev pub HasWords : Builder → (may_receive : Bol) → Keys → Type 0
 HasWords b = HasWordsBelow (program_of b) (length b.ops)
 
 -- No call or return is being put together.
@@ -161,7 +161,7 @@ IsIdle b = HasWords b false not_sending
 
 abbrev pub KeepsWords : (old new : Builder) → Type 0
 KeepsWords old new =
-    (may_receive : Bool) (sending : Keys)
+    (may_receive : Bol) (sending : Keys)
     → HasWords old may_receive sending
     → HasWords new may_receive sending
 
@@ -214,5 +214,5 @@ Refines old new = RefinesFrom old new (length old.targets)
 abbrev pub Joins : (old new : Builder) (label : ℕ) → Type 0
 Joins old new label = RefinesBinding old new λ other. other ≡ label
 
-abbrev pub Makes : (old new : Builder) (is_float : Bool) (result : ℕ) → Type 0
+abbrev pub Makes : (old new : Builder) (is_float : Bol) (result : ℕ) → Type 0
 Makes old new is_float result = Refines old new × IsSide new is_float result

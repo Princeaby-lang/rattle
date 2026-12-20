@@ -12,7 +12,7 @@ from Rattle.flat.specs.Lemmas.Existing.Linking use no_links
 use Rattle.flat.specs.Lemmas.Passes.Recalling.Renaming
 use Rattle.flat.specs.Lemmas.Passes.Recalling.Settling
 from Rattle.flat.specs.Lemmas.Passes.Recalling.Touching use
-    Touch, Touches, merges, renames, same_label, same_loop, settles, was_jump
+    Touch, Touches, merges, renames, same_label, same_lop, settles, was_jump
 from Rattle.flat.specs.Lemmas.Passes.Recalling.Ways use goes_forward, is_earlier
 from Rattle.flat.specs.Passes.Recalling use
     IsBefore, IsDecided, IsKnown, IsLoadedAgain, IsStoredBefore, Leads, Renames, Settles, as_load,
@@ -29,13 +29,13 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another
 from Rattle.flat_stages.specs.Stages use Improves
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb, ltb
 from native.List use
     get_or, get_or-eq_default, get_or-set-ne, get_or-set_same, length, length-append, length-set,
     set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -77,7 +77,7 @@ mod _ (old new : Builder) (rest : new ≡ record old { ops = new.ops })
                   rw (← is_op, same, touches.first) (rw same at was);
           known = rw size indexed.known;
           logged = rw size indexed.logged;
-          rooms = indexed.rooms;
+          roms = indexed.roms;
           reads_are_few = rw size indexed.reads_are_few;
           jumps_are_few = rw size indexed.jumps_are_few;
           is_short = rw size indexed.is_short;
@@ -93,9 +93,9 @@ mod _ (old new : Builder) (rest : new ≡ record old { ops = new.ops })
           reads_are_numbered = is_numbered new still_indexed;
           numbers_fit = rw rest numbered.numbers_fit;
           numbers_differ = rw rest numbered.numbers_differ;
-          loops_are_known = λ label position is_it. rw rest (
-              numbered.loops_are_known label position
-                (sym (same_loop touches label position) ∙ is_it));
+          lops_are_known = λ label position is_it. rw rest (
+              numbered.lops_are_known label position
+                (sym (same_lop touches label position) ∙ is_it));
           labels_exist = λ label position names. rw rest (
               numbered.labels_exist label position (elim names [
                 | inl is_it ↦ inl (sym (same_label touches label position) ∙ is_it)
@@ -118,7 +118,7 @@ still_aimed _ _ touches (only, named) =
 
 -- ## Settling
 
-mod _ (old new : Builder) (jumps : List ℕ) (position : ℕ) (holds : Bool) (ready : IsReady old)
+mod _ (old new : Builder) (jumps : List ℕ) (position : ℕ) (holds : Bol) (ready : IsReady old)
     (inside : position < length old.ops)
     (put : new ≡ record old {
       ops = set old.ops position (decided (op_at (program_of old) position) holds);
@@ -195,7 +195,7 @@ mod _ (one other : Program) (twin : ℕ → ℕ)
           only jump below
             (rw (by_form (λ op. op.c) (λ _ _ _. refl) at) (same_jump _ jump ∙ is_jump))
 
-  led : {may : Kind → Bool} {start at : ℕ} → Leads other may start at → Leads one may start at
+  led : {may : Kind → Bol} {start at : ℕ} → Leads other may start at → Leads one may start at
   led here = here
   led (onward {from} leads before passing) =
       onward (led leads) (was_before before) (rw (← same_kind from) passing)

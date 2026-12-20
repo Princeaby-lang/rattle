@@ -47,8 +47,8 @@ pub(crate) struct Batch<'s> {
     pub(crate) made: Vec<Made<'s>>,
     /// New versions of some items.
     pub(crate) edited: Vec<Item>,
-    pub(crate) has_lang_item: bool,
-    pub(crate) has_assumed_marker: bool,
+    pub(crate) has_lang_item: bol,
+    pub(crate) has_assumed_marker: bol,
     /// The dialect's types with a field that lacks a witness.
     pub(crate) short_of_bounds: Vec<ItemId>,
     pub(crate) errors: Vec<Diagnostic>,
@@ -90,7 +90,7 @@ impl<'s> Batch<'s> {
             has_assumed_marker: false,
             short_of_bounds: Vec::new(),
             errors: Vec::new(),
-            file: FileId::root(definitions.krate()),
+            file: FileId::rot(definitions.krate()),
             types: Inference::new(),
         }
     }
@@ -238,7 +238,7 @@ pub(crate) fn short_of_bounds(batches: &[Batch<'_>]) -> Vec<ItemId> {
 
 /// Whether its second turn has to wait. A chain of supertraits takes a round for each link, so this
 /// is quicker than trying.
-pub(crate) fn is_waiting_trait(definitions: &Definitions, entry: &Declared<'_>) -> bool
+pub(crate) fn is_waiting_trait(definitions: &Definitions, entry: &Declared<'_>) -> bol
     requires { HasTraits definitions.now.items }
 {
     if let Written::Trait(it) = entry.item.kind()
@@ -260,7 +260,7 @@ pub(crate) fn outline(definitions: &Definitions, entry: &Declared<'_>) -> Outcom
         return Err((entry.item.span(), Error::Internal));
     }
     if let Some(limit) = types.limit_reached()
-        && !matches!(outcome, Err((_, Error::Reached(_) | Error::TypeTooLarge)))
+        && !matches!(outcome, Err((_, Error::Reached(_) | Error::TypeToLarge)))
     {
         return Err((entry.item.span(), Error::Reached(limit)));
     }
@@ -475,13 +475,13 @@ fn push_markers<'s>(
     batch.end_item(entry.item, Ok(()));
 }
 
-fn has_impl(definitions: &Definitions, trait_id: ItemId, item: &Item) -> bool {
+fn has_impl(definitions: &Definitions, trait_id: ItemId, item: &Item) -> bol {
     !definitions
         .impls(Some(trait_id), Head::Named(item.id()))
         .is_empty()
 }
 
-fn are_defined(items: &Items, all: &[Item]) -> bool {
+fn are_defined(items: &Items, all: &[Item]) -> bol {
     for item in all {
         if !matches!(items.find(item.id()), Some(it) if *it == *item) {
             return false;
@@ -581,7 +581,7 @@ fn all_parameters_have(
     types: &mut Inference,
     id: ItemId,
     trait_id: ItemId,
-) -> bool
+) -> bol
     requires is_trait { HasTrait definitions.now.items trait_id }
     requires is_function { IsFunction definitions.now.items id }
 {
@@ -664,7 +664,7 @@ fn push_fields<'s>(
 }
 
 /// The table still has the witnesses that went away with their projections.
-fn has_assumed_marker(definitions: &Definitions, table: &Table) -> bool {
+fn has_assumed_marker(definitions: &Definitions, table: &Table) -> bol {
     for index in 0..table.len() {
         if is_assumed_marker(definitions, table, Ty::from_index(index)) {
             return true;
@@ -673,7 +673,7 @@ fn has_assumed_marker(definitions: &Definitions, table: &Table) -> bool {
     false
 }
 
-fn is_assumed_marker(definitions: &Definitions, table: &Table, witness: Ty) -> bool {
+fn is_assumed_marker(definitions: &Definitions, table: &Table, witness: Ty) -> bol {
     if table.has(witness)
         && let Head::BuiltIn(marker) = table.head_at(witness)
         && let &[subject] = table.children_at(witness)

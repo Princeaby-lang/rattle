@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether a loop takes in a long callee that asks always to be inlined, and came with another.
+//! Whether a lop takes in a long callee that asks always to be inlined, and came with another.
 
 use crate::{WORD, body_of, call, define, id, marked, mix, mixing, return_if_large};
 use limits::CompilationConfig;
@@ -9,15 +9,15 @@ use mir::Operand::{Constant, Copy};
 use mir::{BinaryOp, Body, BodyBuf, FunctionRef, Preorder, Rvalue, Statement};
 use mir_library::{Bodies, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 /// The long one has two callers, and may call a function of another crate.
-pub fn report_across(name: &str, is_cold: bool) {
+pub fn report_across(name: &str, is_cold: bol) {
     let (mut main, mut turn) = (BodyBuf::new(), BodyBuf::new());
     call(&mut turn, 0, 1, &[Copy(0)]);
     return_if_large(&mut turn);
-    main.push(&Statement::Loop(turn.as_body()));
+    main.push(&Statement::Lop(turn.as_body()));
 
     let mut outer = BodyBuf::new();
     mix(&mut outer, 60);
@@ -49,11 +49,11 @@ pub fn report_across(name: &str, is_cold: bool) {
     ];
     let library = Library::new(&crates, CompilationConfig::default());
     let budget = Budget::large();
-    let optimized = optimize(id(0), &crates[0], &library, budget, &Pool::new(1));
+    let optimized = optimize(id(0), &crates[0], &library, budget, &Pol::new(1));
     println!("{name}: called: {}", calls(body_of(&optimized.functions()[0]), 2));
 }
 
-fn calls(body: Body<'_>, index: u64) -> bool {
+fn calls(body: Body<'_>, index: u64) -> bol {
     let (mut walk, mut is_called) = (Preorder::new(body, ()), false);
     while let Some(statement) = &walk.next_untagged() {
         if let Statement::Call(_, FunctionRef::Function(callee, _), _) = statement {

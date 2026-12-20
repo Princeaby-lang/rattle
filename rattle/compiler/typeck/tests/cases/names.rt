@@ -48,34 +48,34 @@ use own::drop;
 fn a_later_import_hides_the_prelude() -> u8 { release() }
 
 #[derive(Clone, Copy)]
-pub struct Chooser;
+pub struct Choser;
 
-impl Chooser { pub fn choose(&self) -> bool { true } }
+impl Choser { pub fn chose(&self) -> bol { true } }
 
 mod private {
-    trait Choice { fn choose(self) -> u8; }
+    trait Choice { fn chose(self) -> u8; }
 
-    impl Choice for super::Chooser { fn choose(self) -> u8 { 0 } }
+    impl Choice for super::Choser { fn chose(self) -> u8 { 0 } }
 }
 
 mod public {
-    pub trait Choice { fn choose(self) -> u16; }
+    pub trait Choice { fn chose(self) -> u16; }
 
-    impl Choice for super::Chooser { fn choose(self) -> u16 { 0 } }
+    impl Choice for super::Choser { fn chose(self) -> u16 { 0 } }
 }
 
 mod hiding {
-    use super::{Chooser, public::*};
+    use super::{Choser, public::*};
 
     struct Choice;
 
-    fn a_hidden_trait_is_not_in_scope() -> bool { Chooser.choose() }
+    fn a_hidden_trait_is_not_in_scope() -> bol { Choser.chose() }
 }
 
 mod prying {
-    use super::{Chooser, private::*};
+    use super::{Choser, private::*};
 
-    fn a_glob_brings_no_private_trait() -> bool { Chooser.choose() }
+    fn a_glob_brings_no_private_trait() -> bol { Choser.chose() }
 }
 
 use public::*;
@@ -85,7 +85,7 @@ mod inner {
 
     fn a_constant_comes_through_two_globs(x: u8) { if let (LIMIT, LIMIT) = (x, x) {} }
 
-    fn a_trait_comes_through_two_globs() -> u16 { Chooser.choose() }
+    fn a_trait_comes_through_two_globs() -> u16 { Choser.chose() }
 }
 
 mod hiding_a_crate {
@@ -105,11 +105,11 @@ mod sealed {
     pub trait Shown: Hidden {}
 }
 
-trait Everywhere { fn pick(&self) -> bool { true } }
+trait Everywhere { fn pick(&self) -> bol { true } }
 
 impl<T> Everywhere for T {}
 
-fn a_private_supertrait_is_skipped<T: sealed::Shown>(x: &T) -> bool { x.pick() && T::pick(x) }
+fn a_private_supertrait_is_skipped<T: sealed::Shown>(x: &T) -> bol { x.pick() && T::pick(x) }
 
 mod making { pub fn make(x: u8) -> u8 { x } }
 
@@ -141,6 +141,6 @@ mod unimported { pub trait Far { fn pick(&self) -> u8 { 0 } } }
 
 trait Declares { type Item: unimported::Far; }
 
-fn an_associated_types_bound_needs_an_import<T: Declares>(x: &T::Item) -> bool {
+fn an_associated_types_bound_needs_an_import<T: Declares>(x: &T::Item) -> bol {
     x.pick() && T::Item::pick(x)
 }

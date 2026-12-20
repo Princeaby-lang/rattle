@@ -29,7 +29,7 @@ from Rattle.walk_theory.specs.Leaves use Under
 from RattleLanguage.Bits use bit_at as bit
 from RattleLemmas.Tests use differ
 from RattleLemmas.Widths use bits
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List
 from std.Option use Option
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -39,9 +39,9 @@ link_of g rest = record { flag = g; rest = rest }
 
 -- a link for another premise and another outcome
 LinkFor-by :
-    (out : Func) (v : Values) (Q Q' : (ℕ → Bool) → Type 0) (f f' : Regs → Bool) (r : Option Link)
+    (out : Func) (v : Values) (Q Q' : (ℕ → Bol) → Type 0) (f f' : Regs → Bol) (r : Option Link)
     → LinkFor out v Q f r
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q' sc
         → Q sc × Always fs λ ρ. f' ρ ≡ f ρ)
@@ -82,7 +82,7 @@ either_first out v a b g st h = ((h.0, h.1, st),
     λ fs sc k has.
       let x = h.2 fs sc k has.0 in
       ((x.0, x.1, has.1),
-        λ area ρ ρ' ε m under. ap (λ (p : Bool). p || bit_of ρ' b) (x.2 area ρ ρ' ε m under)))
+        λ area ρ ρ' ε m under. ap (λ (p : Bol). p || bit_of ρ' b) (x.2 area ρ ρ' ε m under)))
 
 pub either_second : (out : Func) (v : Values) (a b : Bit) (g : Flag)
     → Stands out a
@@ -113,9 +113,9 @@ joined_yes out v b t dst y n g ok st e set h =
             let other = bit_in ρ' n b.nth in
             ap (differ b.flipped) (
               s.1 area ρ ρ' ε m under
-              ∙ ap (λ (p : Bool). cond (test ρ' t) p other) (set fs sc k s.0.1 area ρ ρ' ε m under))
+              ∙ ap (λ (p : Bol). cond (test ρ' t) p other) (set fs sc k s.0.1 area ρ ρ' ε m under))
             ∙ picked_set b.flipped (test ρ' t) other
-            ∙ ap (λ (p : Bool). p || differ b.flipped other) (x.2 area ρ ρ' ε m under)))
+            ∙ ap (λ (p : Bol). p || differ b.flipped other) (x.2 area ρ ρ' ε m under)))
 
 pub joined_no :
     (out : Func) (v : Values) (b : Bit) (t : Test) (dst : Reg) (y n : Operand) (g : Flag)
@@ -138,7 +138,7 @@ joined_no out v b t dst y n g ok st e set h =
               s.1 area ρ ρ' ε m under
               ∙ ap (cond (test ρ' t) other) (set fs sc k s.0.2 area ρ ρ' ε m under))
             ∙ picked_else b.flipped (test ρ' t) other
-            ∙ ap (λ (p : Bool). p || differ b.flipped other) (x.2 area ρ ρ' ε m under)))
+            ∙ ap (λ (p : Bol). p || differ b.flipped other) (x.2 area ρ ρ' ε m under)))
 
 pub joined_or :
     (out : Func) (v : Values) (b : Bit) (s : Size) (dst : Reg) (x y : Operand) (r : Option Link)
@@ -172,7 +172,7 @@ joined_and out v b s dst x y r e flipped below h = LinkFor-by out v _ _ _ _ r h 
 abbrev pub Under_bit : Func → Values → Bit → Bit → Type 0
 Under_bit out v b at =
     Stands out at
-    × ((fs : List Fact) (sc : ℕ → Bool) → Knows fs sc out v → Has sc b.word → Has sc at.word)
+    × ((fs : List Fact) (sc : ℕ → Bol) → Knows fs sc out v → Has sc b.word → Has sc at.word)
 
 pub rest_under : (out : Func) (v : Values) (b at more : Bit) (l : Link)
     → Under_bit out v b at
@@ -190,7 +190,7 @@ leaf_under out v b at Option.none u h = tt
 leaf_under out v b at (Option.some l) u h = (h.0, λ fs sc k has. (h.1 fs sc k (u.1 fs sc k has)).0)
 
 -- ---- two bits
-pub Left-start : (w : Walk) (a b : Operand) (nth : ℕ) (f : Bool)
+pub Left-start : (w : Walk) (a b : Operand) (nth : ℕ) (f : Bol)
     → Live (out_of w) a
     → Live (out_of w) b
     → nth < 64
@@ -219,7 +219,7 @@ rests_decide w a b nth x y l r left hl hr same fs sc told pre area ρ ρ' ε m u
     let flags : holds ρ' l.flag ≡ holds ρ' r.flag = rw (same.0, same.1, lhs, rhs) refl in
     left.3 fs sc told pre area ρ ρ' ε m under (
       p.1 area ρ ρ' ε m tail
-      ∙ ap₂ (λ (s t : Bool). s || t) flags rests
+      ∙ ap₂ (λ (s t : Bol). s || t) flags rests
       ∙ sym (q.1 area ρ ρ' ε m tail))
 
 pub Left-done : (w : Walk) (a b : Operand) (nth : ℕ) (x y : Bit) (l r : Link)

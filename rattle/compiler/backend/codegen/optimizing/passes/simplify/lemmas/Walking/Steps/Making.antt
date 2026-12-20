@@ -41,16 +41,16 @@ from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64, width_of
 from RattleLemmas.Words use sign_extend, truncate
 from RattleOwnership.References use RefValue as Bor
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_or, get_or-set_same, length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, Option as Std-Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- an expression: what does not turn on the register it goes to
-given_word_set : (b : Bool) (d d' x y : ℕ)
+given_word_set : (b : Bol) (d d' x y : ℕ)
     → (only_if b (set_to d x) >>= λ e. elim e [
       | nothing ↦ none
       | set_to d₀ v ↦ some v
@@ -226,7 +226,7 @@ Gets-made c fs dst k e j pure_j out_j alike reads free free_j bound area ρ ρ' 
 
 -- ---- the tables at a later step
 pub told_at :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (out : Func) (v : Values) (t : Table) (d : Dom)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (out : Func) (v : Values) (t : Table) (d : Dom)
     (b : Label)
     → Told fs sc out v t d b
     → out_of w ≡ out
@@ -238,7 +238,7 @@ pub told_at :
 told_at fs sc w out v t d b h e₁ e₂ e₃ e₄ e₅ = rw (e₁, e₂, e₃, e₄, e₅) h
 
 pub Told-at' :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (out : Func) (v : Values) (t : Table) (d : Dom)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (out : Func) (v : Values) (t : Table) (d : Dom)
     (b : Label)
     → ToldAt fs sc w
     → out ≡ out_of w
@@ -249,7 +249,7 @@ pub Told-at' :
     → Told fs sc out v t d b
 Told-at' fs sc w out v t d b h e₁ e₂ e₃ e₄ e₅ = rw (e₁, e₂, e₃, e₄, e₅) h
 
-pub Has-word : (sc : ℕ → Bool) (o : Operand) → Has sc o → IsWord o
+pub Has-word : (sc : ℕ → Bol) (o : Operand) → Has sc o → IsWord o
 Has-word sc (Operand.Reg d) h = tt
 Has-word sc (Operand.Imm n) h = h
 
@@ -264,7 +264,7 @@ dom_same w w' fx = ap (λ (a : Bor Analyses). a.now.dom) fx.analyses
 
 -- ---- a value that a row holds
 unfoldable pub Gave-found :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (dest : Dest) (e : Expr) (k : Known)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (dest : Dest) (e : Expr) (k : Known)
     (found : Reg)
     → Sized (out_of w)
     → ToldAt fs sc w
@@ -326,7 +326,7 @@ Gave-found fs sc w w' dest e k found sized told narrows finds bound =
     }
 
 -- ---- the register that a new line writes
-pub record Targets (fs : List Fact) (sc : ℕ → Bool) (w w₂ : Walk) (dest : Dest) (dst : Reg)
+pub record Targets (fs : List Fact) (sc : ℕ → Bol) (w w₂ : Walk) (dest : Dest) (dst : Reg)
     : Type 0 where
   pub told : ToldAt fs sc w₂
   pub clear : ¬ Passes (sc dst.id)
@@ -344,7 +344,7 @@ pub record Targets (fs : List Fact) (sc : ℕ → Bool) (w w₂ : Walk) (dest : 
   pub role : (out_of w).nregs ≤ dst.id → get_or (roles_of w₂).of dst.id Role.Value ≡ Role.Value
   pub fixed : Fixed w w₂
 
-pub Targets-Reg : (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (d : Reg)
+pub Targets-Reg : (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (d : Reg)
     → ToldAt fs sc w
     → Open sc (out_of w) (Dest.Reg d)
     → Targets fs sc w w (Dest.Reg d) d
@@ -366,7 +366,7 @@ Fresh-not-Reg : (d : Reg) → ¬ (Dest.Fresh ≡ Dest.Reg d)
 Fresh-not-Reg d e =
     true≢false (ap (λ (t : Dest). elim t [ Dest.Reg y ↦ false | Dest.Fresh ↦ true ]) e)
 
-pub targets-Fresh : (fs : List Fact) (sc : ℕ → Bool) (w w₂ : Walk) (r : Reg)
+pub targets-Fresh : (fs : List Fact) (sc : ℕ → Bol) (w w₂ : Walk) (r : Reg)
     → ToldAt fs sc w
     → Freshened w w₂ r
     → (out_of w₂).full ≡ false

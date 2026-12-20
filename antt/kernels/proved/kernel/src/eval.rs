@@ -14,13 +14,13 @@ use store::{cell, set_cell};
 // Cells.
 
 #[inline(always)]
-fn cell_kind(eager: bool) -> u8 {
+fn cell_kind(eager: bol) -> u8 {
     if eager { MEMO_WHNF } else { MEMO_OPEN }
 }
 
 /// What the value is known to come to, or none.
 #[inline(always)]
-fn at_hand(m: &M, cx: T, eager: bool, v: T) -> T {
+fn at_hand(m: &M, cx: T, eager: bol, v: T) -> T {
     if how::inert(v) {
         v
     } else {
@@ -29,7 +29,7 @@ fn at_hand(m: &M, cx: T, eager: bool, v: T) -> T {
 }
 
 #[inline(always)]
-fn normal(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> T {
+fn normal(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> T {
     let r = at_hand(m, cx, eager, v);
     if is_none(r) {
         knot::eval_force(m, g, cof::narrow(cx, marks(v)), eager, v)
@@ -56,7 +56,7 @@ pub fn known(m: &M, cx: T, v: T) -> T {
     at_hand(m, cx, true, v)
 }
 
-fn hand_out(m: &mut M, cx: T, eager: bool, waiting: &Vec<T>, r: T) {
+fn hand_out(m: &mut M, cx: T, eager: bol, waiting: &Vec<T>, r: T) {
     let mut k = 0;
     while k < waiting.len() {
         set_cell(&mut m.memo, cell_kind(eager), cx, waiting[k], r);
@@ -66,7 +66,7 @@ fn hand_out(m: &mut M, cx: T, eager: bool, waiting: &Vec<T>, r: T) {
 
 /// The value is at its end.
 #[inline(always)]
-fn rests(m: &mut M, cx: T, eager: bool, v: T) {
+fn rests(m: &mut M, cx: T, eager: bol, v: T) {
     if !how::inert(v) && !advice::cut(&m.adv) {
         set_cell(
             &mut m.memo,
@@ -79,8 +79,8 @@ fn rests(m: &mut M, cx: T, eager: bool, v: T) {
 }
 
 #[inline(always)]
-fn chase(m: &mut M, g: &G, cx: T, eager: bool, waiting: &mut Vec<T>, mut v: T) -> T {
-    loop {
+fn chase(m: &mut M, g: &G, cx: T, eager: bol, waiting: &mut Vec<T>, mut v: T) -> T {
+    lop {
         if advice::tick(&mut m.adv, 1) {
             return v;
         }
@@ -102,7 +102,7 @@ fn chase(m: &mut M, g: &G, cx: T, eager: bool, waiting: &mut Vec<T>, mut v: T) -
 }
 
 /// Goes on to the end, and gives that to all that was passed on the way.
-pub fn force(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> T {
+pub fn force(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> T {
     let mut waiting = buffer(m);
     let r = chase(m, g, cx, eager, &mut waiting, v);
     if !advice::cut(&m.adv) {
@@ -116,7 +116,7 @@ pub fn force(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> T {
 
 /// An application of a variable or a constant, for which no node is made.
 #[inline(always)]
-fn directly(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
+fn directly(m: &mut M, g: &G, cx: T, eager: bol, e: &Env, t: T) -> T {
     let mut s = buffer(m);
     push_arguments(m, g, cx, eager, e, t, &mut s);
     let f = stop(m, g, cx, eager, e, kid(t, 0));
@@ -126,7 +126,7 @@ fn directly(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
 }
 
 /// What a text comes to.
-pub fn head(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
+pub fn head(m: &mut M, g: &G, cx: T, eager: bol, e: &Env, t: T) -> T {
     let v = if tag(t) == PROJ {
         stop(m, g, cx, eager, e, t)
     } else if how::is_operation(&m.adv, eager, t) {
@@ -140,16 +140,16 @@ pub fn head(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
 }
 
 #[inline(always)]
-fn principal(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
+fn principal(m: &mut M, g: &G, cx: T, eager: bol, e: &Env, t: T) -> T {
     if tag(t) == BVAR {
-        normal(m, g, cx, eager, lookup(e, aux(t) as usize))
+        normal(m, g, cx, eager, lokup(e, aux(t) as usize))
     } else {
         knot::eval_head(m, g, cx, eager, e, t)
     }
 }
 
 #[inline(always)]
-fn argument(m: &mut M, g: &G, cx: T, eager: bool, strict: bool, e: &Env, t: T) -> T {
+fn argument(m: &mut M, g: &G, cx: T, eager: bol, strict: bol, e: &Env, t: T) -> T {
     if strict {
         principal(m, g, cx, eager, e, t)
     } else if how::is_operation(&m.adv, eager, t) && !advice::put_off(t) {
@@ -167,7 +167,7 @@ fn so_far(m: &M, cx: T, v: T) -> T {
 }
 
 /// An operation at two texts: its answer if that is cheap. `strict`: they are forced from the left, as long as they are numerals.
-pub fn operation(m: &mut M, g: &G, cx: T, strict: bool, e: &Env, t: T) -> T {
+pub fn operation(m: &mut M, g: &G, cx: T, strict: bol, e: &Env, t: T) -> T {
     let c = kid(t, 0);
     assert!(tag(t) == APP && len(t) == 3 && closed(c) && !has_params(c));
     let x = argument(m, g, cx, true, strict, e, kid(t, 1));
@@ -182,7 +182,7 @@ pub fn operation(m: &mut M, g: &G, cx: T, strict: bool, e: &Env, t: T) -> T {
 }
 
 #[inline(always)]
-fn push_arguments(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T, s: &mut Vec<T>) {
+fn push_arguments(m: &mut M, g: &G, cx: T, eager: bol, e: &Env, t: T, s: &mut Vec<T>) {
     let first = how::needed_first(&m.adv, g, cx, eager, e, t);
     let mut i = len(t);
     while i > 1 {
@@ -193,7 +193,7 @@ fn push_arguments(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T, s: &mut V
 
 /// Takes the scrutinee of the cases `t` to its end, in its place. The answer is the constructor that it is, or none.
 #[inline(always)]
-fn scrutinize(m: &mut M, g: &G, cx: T, eager: bool, t: T, s: &mut Vec<T>) -> T {
+fn scrutinize(m: &mut M, g: &G, cx: T, eager: bol, t: T, s: &mut Vec<T>) -> T {
     let n = indices(g, t);
     if n >= s.len() {
         return none();
@@ -212,7 +212,7 @@ fn scrutinize(m: &mut M, g: &G, cx: T, eager: bool, t: T, s: &mut Vec<T>) -> T {
 
 /// The value of a text at which the machine stops.
 #[inline(always)]
-fn stop(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
+fn stop(m: &mut M, g: &G, cx: T, eager: bol, e: &Env, t: T) -> T {
     if tag(t) == PROJ {
         let r = principal(m, g, cx, eager, e, kid(t, 0));
         project(m, r, aux(t)).0
@@ -224,8 +224,8 @@ fn stop(m: &mut M, g: &G, cx: T, eager: bool, e: &Env, t: T) -> T {
 }
 
 /// Runs a text until its head is a value.
-fn run(m: &mut M, g: &G, cx: T, eager: bool, e: &mut Env, mut t: T, s: &mut Vec<T>) -> T {
-    loop {
+fn run(m: &mut M, g: &G, cx: T, eager: bol, e: &mut Env, mut t: T, s: &mut Vec<T>) -> T {
+    lop {
         let k = tag(t);
         if k == APP {
             if how::is_operation(&m.adv, eager, t) {
@@ -260,7 +260,7 @@ fn run(m: &mut M, g: &G, cx: T, eager: bool, e: &mut Env, mut t: T, s: &mut Vec<
 
 /// The same of a value's own text.
 #[inline(always)]
-fn run_value(m: &mut M, g: &G, cx: T, eager: bool, f: T, s: &mut Vec<T>) -> T {
+fn run_value(m: &mut M, g: &G, cx: T, eager: bol, f: T, s: &mut Vec<T>) -> T {
     let next = code::by_code(m, g, cx, eager, f, s);
     if !is_none(next) {
         return next;
@@ -300,7 +300,7 @@ fn higher(m: &mut M, g: &G, cx: T, f: T, s: &mut Vec<T>) -> T {
 
 /// `fire`: also in a hypothesis, and at what is no point.
 #[inline(always)]
-fn cases(m: &mut M, g: &G, cx: T, eager: bool, fire: bool, f: T, s: &mut Vec<T>) -> T {
+fn cases(m: &mut M, g: &G, cx: T, eager: bol, fire: bol, f: T, s: &mut Vec<T>) -> T {
     let con = scrutinize(m, g, cx, eager, text(f), s);
     if is_none(con) {
         return higher(m, g, cx, f, s);
@@ -364,7 +364,7 @@ fn short_answer(m: &mut M, g: &G, cx: T, c: T, s: &mut Vec<T>) -> T {
 }
 
 /// A constant that is its own head form.
-fn rigid(m: &mut M, g: &G, cx: T, fresh: bool, c: T, s: &mut Vec<T>) -> T {
+fn rigid(m: &mut M, g: &G, cx: T, fresh: bol, c: T, s: &mut Vec<T>) -> T {
     if how::on_numerals(&mut m.adv, g, c, s.len()) {
         let r = short_answer(m, g, cx, c, s);
         if !is_none(r) {
@@ -388,7 +388,7 @@ fn object(m: &mut M, f: T, s: &mut Vec<T>) -> T {
 
 /// A call is made as a node of the arguments that the body binds; `fresh`: it is that node.
 #[inline(always)]
-fn call(m: &mut M, g: &G, cx: T, fresh: bool, c: T, s: &mut Vec<T>) -> T {
+fn call(m: &mut M, g: &G, cx: T, fresh: bol, c: T, s: &mut Vec<T>) -> T {
     let f = went(whnf(m, g, cx, c));
     if same(f, c) {
         return rigid(m, g, cx, fresh, c, s);
@@ -428,9 +428,9 @@ fn path_constructor(m: &mut M, g: &G, cx: T, c: T, s: &mut Vec<T>) -> T {
 /// Forces an argument that every case of a recursion needs, so that no chain of thunks grows in it, and those that are short sums,
 /// so that equal calls are one node.
 #[inline(always)]
-fn accumulate(m: &mut M, g: &G, cx: T, eager: bool, fresh: bool, f: T, s: &mut Vec<T>) {
+fn accumulate(m: &mut M, g: &G, cx: T, eager: bol, fresh: bol, f: T, s: &mut Vec<T>) {
     let needed = how::accumulator(&mut m.adv, g, eager, fresh, f, s);
-    let mut at = how::first_looked_at(eager, fresh, s.len());
+    let mut at = how::first_loked_at(eager, fresh, s.len());
     while at < s.len() {
         if how::is_due(g, at == needed, s[at]) {
             let v = whnf(m, g, cx, s[at]);
@@ -442,7 +442,7 @@ fn accumulate(m: &mut M, g: &G, cx: T, eager: bool, fresh: bool, f: T, s: &mut V
 
 /// Any other head is taken to its end first.
 #[inline(always)]
-fn function(m: &mut M, g: &G, cx: T, eager: bool, f: T, s: &mut Vec<T>) -> T {
+fn function(m: &mut M, g: &G, cx: T, eager: bol, f: T, s: &mut Vec<T>) -> T {
     let h = if how::flattened(f) {
         f
     } else {
@@ -459,7 +459,7 @@ fn function(m: &mut M, g: &G, cx: T, eager: bool, f: T, s: &mut Vec<T>) -> T {
 }
 
 #[inline(always)]
-fn advance(m: &mut M, g: &G, cx: T, eager: bool, fresh: bool, f: T, s: &mut Vec<T>) -> T {
+fn advance(m: &mut M, g: &G, cx: T, eager: bol, fresh: bol, f: T, s: &mut Vec<T>) -> T {
     let k = former(f);
     if k == LAM || k == LAMP {
         went(run_value(m, g, cx, eager, f, s))
@@ -490,11 +490,11 @@ fn apply(
     m: &mut M,
     g: &G,
     cx: T,
-    eager: bool,
-    mut fresh: bool,
+    eager: bol,
+    mut fresh: bol,
     mut f: T,
     s: &mut Vec<T>,
-) -> (T, bool) {
+) -> (T, bol) {
     while s.len() > 0 {
         let next = if advice::tick(&mut m.adv, 1) {
             none()
@@ -517,7 +517,7 @@ pub fn applied(m: &mut M, g: &G, cx: T, f: T, s: &mut Vec<T>) -> T {
 // A value alone.
 
 #[inline(always)]
-fn or_rest(r: T, v: T) -> (T, bool) {
+fn or_rest(r: T, v: T) -> (T, bol) {
     if is_none(r) { (v, true) } else { (r, false) }
 }
 
@@ -532,15 +532,15 @@ pub fn principal_at(g: &G, v: T) -> usize {
     }
 }
 
-fn frame_on(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
+fn frame_on(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> (T, bol) {
     let at = principal_at(g, v);
     let p = normal(m, g, cx, eager, kid(v, at));
     let w = with_kid(m, v, at, p);
     or_rest(cube::eliminate(m, g, cx, w), w)
 }
 
-/// An EAPP, OUTS, VPROJ or CAP. Its boundary is looked at before its principal is unfolded.
-fn frame(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
+/// An EAPP, OUTS, VPROJ or CAP. Its boundary is loked at before its principal is unfolded.
+fn frame(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> (T, bol) {
     let (w, end) = frame_on(m, g, cx, false, v);
     if eager && end {
         frame_on(m, g, cx, true, w)
@@ -549,7 +549,7 @@ fn frame(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
     }
 }
 
-fn reduce_cube(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
+fn reduce_cube(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> (T, bol) {
     let r = cube::on_face(m, g, cx, v);
     if !is_none(r) {
         (r, false)
@@ -564,7 +564,7 @@ fn reduce_cube(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
     }
 }
 
-fn reduce_other(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
+fn reduce_other(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> (T, bol) {
     let k = tag(v);
     if k == PROJ {
         let r = normal(m, g, cx, eager, kid(v, 0));
@@ -583,7 +583,7 @@ fn reduce_other(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
 }
 
 #[inline(always)]
-fn reduce(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
+fn reduce(m: &mut M, g: &G, cx: T, eager: bol, v: T) -> (T, bol) {
     if tag(v) != APP && !how::is_text(v) {
         return reduce_other(m, g, cx, eager, v);
     }
@@ -602,8 +602,8 @@ fn reduce(m: &mut M, g: &G, cx: T, eager: bool, v: T) -> (T, bool) {
 // For conversion.
 
 /// Whether `whnf` may change a value that `opened` gave.
-pub fn waits(m: &mut M, g: &G, cx: T, mut v: T) -> bool {
-    loop {
+pub fn waits(m: &mut M, g: &G, cx: T, mut v: T) -> bol {
+    lop {
         let r = known(m, cx, v);
         if !is_none(r) {
             return !same(r, v);

@@ -57,7 +57,7 @@ fn as_natural(operand: &Value) -> Result<u64, Fault> {
 
 impl World {
     /// How many of the bytes a call moves, or `None` if it is interrupted.
-    fn choose_count(&mut self, available: usize) -> Option<usize>
+    fn chose_count(&mut self, available: usize) -> Option<usize>
         ensures fits { IfSome result (λ count. count ≤ available) }
         ensures streams { self.new.streams ≡ self.old.streams }
     {
@@ -88,12 +88,12 @@ impl World {
     }
 
     fn read(&mut self, file: u64, buffer: Pointer, size: u64) -> Result<Integer, Fault> {
-        let room = self.count_as_written(buffer, size)?;
+        let rom = self.count_as_written(buffer, size)?;
         if file != STDIN {
             return Ok(error(EBADF));
         }
-        let available = room.min(self.streams.stdin.len());
-        let Some(count) = self.choose_count(available) else {
+        let available = rom.min(self.streams.stdin.len());
+        let Some(count) = self.chose_count(available) else {
             return Ok(error(EINTR));
         };
 
@@ -107,7 +107,7 @@ impl World {
 
     fn write(&mut self, file: u64, buffer: Pointer, size: u64) -> Result<Integer, Fault> {
         let mut sent = numbers(&self.send(buffer, size)?)?;
-        let Some(count) = self.choose_count(sent.len()) else {
+        let Some(count) = self.chose_count(sent.len()) else {
             return Ok(error(EINTR));
         };
 
@@ -151,7 +151,7 @@ impl World {
         }
     }
 
-    fn may_call(&self, name: &[u8]) -> bool {
+    fn may_call(&self, name: &[u8]) -> bol {
         self.system_calls.iter().any(|it| it.as_bytes() == name)
     }
 }

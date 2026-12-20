@@ -34,8 +34,8 @@ from RattleStatements.Linking.Builtins {𝓁} use builtins_are_proved
 from RattleStatements.Linking.Finding {𝓁} use IsIn, every_apart, every_in, every_joined
 from RattleStatements.Linking.Launching {𝓁} use KnownLoader, static_code
 from RattleStatements.Linking.ThreadLocals {𝓁} use local_code
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none
@@ -54,21 +54,21 @@ pub record LinkedCrate : Type (𝓁 + 3) where
   pub contents : Contents
   pub imports : List Use
   pub exports : List Use
-  pub proof : CrateIsProved contents imports exports
+  pub prof : CrateIsProved contents imports exports
 
 abbrev pub as_linked :
     {c : Contents} {imports exports : List Use} → CrateIsProved c imports exports → LinkedCrate
-as_linked {c} {imports} {exports} proof = record {
+as_linked {c} {imports} {exports} prof = record {
   contents = c;
   imports = imports;
   exports = exports;
-  proof = proof;
+  prof = prof;
 }
 
 pub record HostFact (host : Host) : Type 1 where
   pub id : ℕ
   pub Holds : Host → Type 0
-  pub proof : Holds host
+  pub prof : Holds host
 
 -- What the link knows of the functions that have no MIR. Crates may import `uses`.
 pub record KnownForeign (trees : ℕ → Trees) : Type (𝓁 + 3) where
@@ -78,7 +78,7 @@ pub record KnownForeign (trees : ℕ → Trees) : Type (𝓁 + 3) where
   pub gives_no_body :
       ⦃R : Resources⦄ ⦃S : Setting⦄ (bodies : ℕ → Option Function) (markers : Markers) (callees : ℕ)
       → Every (MeetIfAsked bodies markers callees) uses
-  pub are_absent : (bodies : ℕ → Option Function) → Bool
+  pub are_absent : (bodies : ℕ → Option Function) → Bol
   pub uses_hold :
       ⦃R : Resources⦄ ⦃S : Setting⦄ (runtime : HasRuntime) (markers : Markers) (callees : ℕ)
       → ((f : Callee) (row : Row) → (specs S.declarations markers).Declares f row → Declared f row)
@@ -317,12 +317,12 @@ all_together facts [] _ = builtins_are_proved facts
 all_together facts (one ∷ rest) each =
     let below = all_together facts rest each.1 in
     record {
-      height = below.height + one.proof.height;
+      height = below.height + one.prof.height;
       specs = λ D markers base.
-          either_specs (one.proof.specs D markers (base + below.height))
+          either_specs (one.prof.specs D markers (base + below.height))
             (below.specs D markers base);
       rules =
-          every_joined RuleIsEarned one.contents.rules (all_contents rest).rules one.proof.rules
+          every_joined RuleIsEarned one.contents.rules (all_contents rest).rules one.prof.rules
             below.rules;
       rules_apply = λ it lists imported.
           let P = IsInListing it in
@@ -332,7 +332,7 @@ all_together facts (one ∷ rest) each =
           let those = below.rules_apply it (definitions.1, rules.1) imported in
           let exported = all_exports facts rest in
           let this =
-            one.proof.rules_apply it (definitions.0, rules.0)
+            one.prof.rules_apply it (definitions.0, rules.0)
               (every_in P exported those.1 one.imports each.0) in
           (every_joined (IsAboutListed it) one.contents.rules others.rules this.0 those.0,
             every_joined P one.exports exported this.1 those.1);
@@ -343,12 +343,12 @@ all_together facts (one ∷ rest) each =
           let rules = every_apart _ one.contents.rules others.rules lists.1 in
           let exported = (below.rules_apply it (definitions.1, rules.1) imported).1 in
           every_joined (IsSyncBy rule_at) one.contents.statics others.statics
-            (one.proof.statics_are_sync rule_at (definitions.0, rules.0)
+            (one.prof.statics_are_sync rule_at (definitions.0, rules.0)
               (every_in (IsInListing it) (all_exports facts rest) exported one.imports each.0))
             (below.statics_are_sync rule_at (definitions.1, rules.1) imported);
       weakenings = λ ⦃R⦄ ⦃S⦄ runtime.
           items_joined S.declarations _ one.contents.weakenings (all_contents rest).weakenings
-            (one.proof.weakenings runtime) (below.weakenings runtime);
+            (one.prof.weakenings runtime) (below.weakenings runtime);
       holds = λ ⦃R⦄ ⦃S⦄ runtime markers base inside imported declared.
           let P = HoldsGiven markers runtime.globals.globals in
           let parts = both_inside markers one rest runtime inside in
@@ -356,7 +356,7 @@ all_together facts (one ∷ rest) each =
             below.holds runtime markers base parts.1 imported λ f row it. declared f row (inr it) in
           let exported = all_exports facts rest in
           let this =
-            one.proof.holds runtime markers (base + below.height) parts.0
+            one.prof.holds runtime markers (base + below.height) parts.0
               (λ callees high.
                 every_in (P callees) exported (those.0 callees high) one.imports each.0)
               λ f row it. declared f row (inl it) in
@@ -373,7 +373,7 @@ all_together facts (one ∷ rest) each =
           let those = below.covers bodies markers base (λ f it. met f (inr it)) imported in
           let exported = all_exports facts rest in
           let this =
-            one.proof.covers bodies markers (base + below.height) (λ f it. met f (inl it))
+            one.prof.covers bodies markers (base + below.height) (λ f it. met f (inl it))
               λ callees high.
                 every_in (P callees) exported (those callees high) one.imports each.0 in
           λ callees high.
@@ -384,7 +384,7 @@ all_together facts (one ∷ rest) each =
           let those = below.covers_asked bodies markers base (λ f it. met f (inr it)) imported in
           let exported = all_exports facts rest in
           let this =
-            one.proof.covers_asked bodies markers (base + below.height) (λ f it. met f (inl it))
+            one.prof.covers_asked bodies markers (base + below.height) (λ f it. met f (inl it))
               λ callees high.
                 every_in (P callees) exported (those callees high) one.imports each.0 in
           λ callees high.

@@ -3,18 +3,18 @@
 from Prim.Native.Nat use ℕ, ◌-◌, ◌^◌
 from Prim.Native.String use String
 from Rattle.linux.specs.Observe use request_of
-from RattleDenotation.Platform use Footprint, SystemCall, SystemRequest
+from RattleDenotation.Platform use Fotprint, SystemCall, SystemRequest
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use all, any, is_some, repeat
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use Pointer, Value, int, no_provenance, ptr, uninit
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use exit_group, linux_calls
 from X86.Base.Bits use ofNat
 from X86User.Abi.Sysno use Sysno
 from X86User.Linux.Interface use Arg
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, true
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, true
 from std.List use List, [], drop, ◌++◌, ◌∷◌
 from std.Option use Option, get_or, some
 from std.Path use refl, ◌≡◌
@@ -22,11 +22,11 @@ from std.Path use refl, ◌≡◌
 abbrev call : String → SystemCall
 call name = get_or (linux_calls name) exit_group
 
-abbrev footprint : (name : String) (operands : List Value) → Option Footprint
-footprint name = (call name).footprint (λ _. uninit) λ _. uninit
+abbrev fotprint : (name : String) (operands : List Value) → Option Fotprint
+fotprint name = (call name).fotprint (λ _. uninit) λ _. uninit
 
-abbrev pub Separates : {A : Type 0} → (A → Bool) → (good bad : List A) → Type 0
-Separates test good bad = (all test good ≡ true) × (any test bad ≡ false)
+abbrev pub Separates : {A : Type 0} → (A → Bol) → (god bad : List A) → Type 0
+Separates test god bad = (all test god ≡ true) × (any test bad ≡ false)
 
 abbrev start : Pointer
 start = record { address = 4096; provenance = no_provenance }
@@ -38,11 +38,11 @@ opening flags mode sizes =
 abbrev two : Value
 two = int u64 (pos 2)
 
-abbrev has_footprint : List Value → Bool
-has_footprint operands = is_some (footprint "openat" operands)
+abbrev has_fotprint : List Value → Bol
+has_fotprint operands = is_some (fotprint "openat" operands)
 
 a_size_is_no_argument :
-    footprint "openat" (opening 0x141 420 [ two ])
+    fotprint "openat" (opening 0x141 420 [ two ])
     ≡ some (record {
       arguments = [ 0xFFFF_FF9C, 0x141, 420 ];
       sent = [ record { start = start; size = 2 } ];
@@ -53,7 +53,7 @@ a_size_is_no_argument = refl
 
 a_path_has_one_size :
     Separates
-      (λ sizes. has_footprint (opening 0x100 0 sizes))
+      (λ sizes. has_fotprint (opening 0x100 0 sizes))
       [ [ two ] ]
       [ [], [ two, two ], [ int u64 (pos 0) ], [ ptr start ] ]
 unfolding call_table
@@ -61,20 +61,20 @@ a_path_has_one_size = (refl, refl)
 
 some_flags_are_refused :
     Separates
-      (λ flags. has_footprint (opening flags 0 [ two ]))
+      (λ flags. has_fotprint (opening flags 0 [ two ]))
       [ 0x100, 0x8_0341 ]
       [ 0, 0x8_0241, 0x2100, 0x4100 ]
 unfolding call_table
 some_flags_are_refused = (refl, refl)
 
 a_mode_is_for_new_files :
-    Separates (λ flags. has_footprint (opening flags 420 [ two ])) [ 0x141, 0x41_0102 ] [ 0x101 ]
+    Separates (λ flags. has_fotprint (opening flags 420 [ two ])) [ 0x141, 0x41_0102 ] [ 0x101 ]
 unfolding call_table
 a_mode_is_for_new_files = (refl, refl)
 
 open_has_the_same_rules :
     Separates
-      (λ (it : ℕ × ℕ). is_some (footprint "open" (drop 1 (opening it.0 it.1 [ two ]))))
+      (λ (it : ℕ × ℕ). is_some (fotprint "open" (drop 1 (opening it.0 it.1 [ two ]))))
       [ (0x100, 0), (0x141, 420) ]
       [ (0, 0), (0x2100, 0), (0x4100, 0), (0x101, 420), (420, 0x141) ]
 unfolding call_table
@@ -88,7 +88,7 @@ a_path_ends_at_its_zero :
 unfolding call_table
 a_path_ends_at_its_zero = (refl, refl)
 
-abbrev may_return : String → ℤ → Bool
+abbrev may_return : String → ℤ → Bol
 may_return name result =
     let asked : SystemRequest = record { name = name; arguments = []; sent = [] } in
     (call name).allows [] (record { request = asked; received = []; result = result })
@@ -105,22 +105,22 @@ close_gives_zero : Separates (may_return "close") [ pos 0, negsuc 8 ] [ pos 1 ]
 unfolding call_table
 close_gives_zero = (refl, refl)
 
-only_an_offset_may_look_negative :
+only_an_offset_may_lok_negative :
     Separates
       (λ name. may_return name (negsuc (2 ^ 62)))
       [ "lseek" ]
       [ "read", "write", "pwrite64", "newfstatat", "unlinkat", "getdents64" ]
 unfolding call_table
-only_an_offset_may_look_negative = (refl, refl)
+only_an_offset_may_lok_negative = (refl, refl)
 
 fstat_fills_a_struct :
-    footprint "fstat" [ int u32 (pos 3), ptr start ]
+    fotprint "fstat" [ int u32 (pos 3), ptr start ]
     ≡ some
         (record { arguments = [ 3 ]; sent = []; filled = [ record { start = start; size = 144 } ] })
 unfolding call_table
 fstat_fills_a_struct = refl
 
-abbrev may_fill : String → (size_and_result : ℕ × ℤ) → Bool
+abbrev may_fill : String → (size_and_result : ℕ × ℤ) → Bol
 may_fill name (size, result) =
     let asked : SystemRequest = record { name = name; arguments = [ 3 ]; sent = [] } in
     (call name).allows []
@@ -132,7 +132,7 @@ unfolding call_table
 a_success_fills_it_all = (refl, refl)
 
 newfstatat_has_a_path_and_a_struct :
-    footprint "newfstatat" [ int u32 (pos 3), ptr start, ptr start, int u32 (pos 0), two ]
+    fotprint "newfstatat" [ int u32 (pos 3), ptr start, ptr start, int u32 (pos 0), two ]
     ≡ some (record {
       arguments = [ 3, 0 ];
       sent = [ record { start = start; size = 2 } ];
@@ -144,7 +144,7 @@ newfstatat_has_a_path_and_a_struct = refl
 -- Linux would ignore the upper half of a wider one.
 a_listing_has_a_narrow_size :
     Separates
-      (λ size. is_some (footprint "getdents64" [ int u32 (pos 3), ptr start, size ]))
+      (λ size. is_some (fotprint "getdents64" [ int u32 (pos 3), ptr start, size ]))
       [ int u32 (pos 2) ]
       [ two, int u32 (pos 0) ]
 unfolding call_table
@@ -156,7 +156,7 @@ unfolding call_table
 a_listing_counts_its_bytes = (refl, refl)
 
 events_have_twelve_bytes :
-    footprint "epoll_wait" [ int u32 (pos 3), ptr start, int u32 (pos 2), int u32 (pos 0) ]
+    fotprint "epoll_wait" [ int u32 (pos 3), ptr start, int u32 (pos 2), int u32 (pos 0) ]
     ≡ some (record {
       arguments = [ 3, 2, 0 ];
       sent = [];
@@ -174,7 +174,7 @@ abbrev null : Value
 null = ptr (record start { address = 0 })
 
 null_is_an_argument :
-    footprint "utimes" [ ptr start, null, two ]
+    fotprint "utimes" [ ptr start, null, two ]
     ≡ some
         (record { arguments = [ 0 ]; sent = [ record { start = start; size = 2 } ]; filled = [] })
 unfolding call_table
@@ -182,14 +182,14 @@ null_is_an_argument = refl
 
 an_offset_may_be_null :
     Separates
-      (λ offset. is_some (footprint "sendfile" [ int u32 (pos 1), int u32 (pos 3), offset, two ]))
+      (λ offset. is_some (fotprint "sendfile" [ int u32 (pos 1), int u32 (pos 3), offset, two ]))
       [ null, ptr start ]
       [ int u64 (pos 0) ]
 unfolding call_table
 an_offset_may_be_null = (refl, refl)
 
 sizes_are_in_the_paths_order :
-    footprint "renameat2" [ int u32 (pos 3), ptr start, int u32 (pos 4), ptr start, int u32 (pos 0),
+    fotprint "renameat2" [ int u32 (pos 3), ptr start, int u32 (pos 4), ptr start, int u32 (pos 0),
       two, int u64 (pos 5) ]
     ≡ some (record {
       arguments = [ 3, 4, 0 ];
@@ -202,7 +202,7 @@ sizes_are_in_the_paths_order = refl
 a_rename_makes_no_device :
     Separates
       (λ flags. is_some (
-        footprint "renameat2" [ int u32 (pos 3), ptr start, int u32 (pos 4), ptr start,
+        fotprint "renameat2" [ int u32 (pos 3), ptr start, int u32 (pos 4), ptr start,
           int u32 (pos flags), two, two ]))
       [ 0, 1, 2 ]
       [ 4, 5, 0xFFFF_FFFF ]
@@ -217,9 +217,9 @@ shown path =
 a_path_shows_its_zero :
     shown (Arg.input [ ofNat 8 97 ])
     ≡ record { name = "openat"; arguments = [ 3, 0x100, 0 ]; sent = [ [ 97, 0 ] ] }
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 a_path_shows_its_zero = refl
 
 null_is_no_path : (shown (Arg.value (ofNat 64 0))).sent ≡ []
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 null_is_no_path = refl

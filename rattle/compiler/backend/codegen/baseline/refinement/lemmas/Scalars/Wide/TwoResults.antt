@@ -13,20 +13,20 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Products use product_is_sma
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Shifts use above_is_shifted
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Sums use add_nothing, subtract_nothing
 from RattleIntegers.Integer use
-    floor_div, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use integers
-from RattleIntegers.Proofs.Modulo use modulo-lt
+    flor_div, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Profs.Integer use integers
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Bits use carryless_product
 from RattleLanguage.Operators use as_integer, int_wide, wrap
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     IntTy, WideOp, i128, overflowing_add, overflowing_mul, overflowing_sub, u128, u8,
     widening_carryless_mul, widening_mul
 from RattleLanguage.Value use
-    Value, bool, eqb_IntTy, fits, int, is_signed, to_bits, unsigned_of, width
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+    Value, bol, eqb_IntTy, fits, int, is_signed, to_bits, unsigned_of, width
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -42,7 +42,7 @@ of_two widening_carryless_mul ty a b =
     pos (carryless_product (2 * width ty) (to_bits ty a) (to_bits ty b))
 
 abbrev pub number_in : Value → ℤ
-number_in (bool b) = pos (cond b 1 0)
+number_in (bol b) = pos (cond b 1 0)
 number_in (int _ n) = n
 number_in _ = pos 0
 
@@ -57,7 +57,7 @@ with_more operator n (first ∷ rest) =
 
 -- A carry, or a number of the type.
 abbrev pub IsAddend : IntTy → Value → Type 0
-IsAddend _ (bool _) = Unit
+IsAddend _ (bol _) = Unit
 IsAddend ty (int own _) = own ≡ ty
 IsAddend _ _ = ⊥
 
@@ -65,13 +65,13 @@ abbrev pub AreAddends : IntTy → List Value → Type 0
 AreAddends _ [] = Unit
 AreAddends ty (first ∷ rest) = IsAddend ty first × AreAddends ty rest
 
-abbrev pub first_result : (tests : Bool) → IntTy → ℤ → Value
+abbrev pub first_result : (tests : Bol) → IntTy → ℤ → Value
 first_result true ty n = int ty (wrap ty n)
 first_result false ty n = int (unsigned_of ty) (pos (to_bits ty n))
 
-abbrev pub second_result : (tests : Bool) → IntTy → ℤ → Value
-second_result true ty n = bool (not (fits ty n))
-second_result false ty n = int ty (floor_div n (2 ^ width ty))
+abbrev pub second_result : (tests : Bol) → IntTy → ℤ → Value
+second_result true ty n = bol (not (fits ty n))
+second_result false ty n = int ty (flor_div n (2 ^ width ty))
 
 abbrev pub IsWithin : (limit : ℕ) → ℤ → Type 0
 IsWithin limit n = (negative_part n ≤ limit) × (positive_part n ≤ limit)
@@ -98,7 +98,7 @@ parts_of : (a : ℤ) → IsWithin (magnitude a) a
 parts_of (pos _) = omega only
 parts_of (negsuc _) = omega only
 
-carry_is_small : (carry : Bool) → cond carry 1 0 ≤ 1
+carry_is_small : (carry : Bol) → cond carry 1 0 ≤ 1
 carry_is_small _ = grind_qf only
 
 pub gives_of : (operator : WideOp) (ty : IntTy) (a b : ℤ) (more fields : List Value)
@@ -109,7 +109,7 @@ gives_of overflowing_add ty a b [] _ found = record {
   has_fields = cc only (rw (add_nothing (a +ℤ b)) at found);
   is_small = λ _ _ small. omega only (integers, small, parts_of a, parts_of b);
 }
-gives_of overflowing_add _ a b [ bool carry ] _ found = record {
+gives_of overflowing_add _ a b [ bol carry ] _ found = record {
   are_addends = (tt, tt);
   has_fields = cc only found;
   is_small =
@@ -120,7 +120,7 @@ gives_of overflowing_sub ty a b [] _ found = record {
   has_fields = cc only (rw (subtract_nothing (a -ℤ b)) at found);
   is_small = λ _ _ small. omega only (integers, small, parts_of a, parts_of b);
 }
-gives_of overflowing_sub _ a b [ bool carry ] _ found = record {
+gives_of overflowing_sub _ a b [ bol carry ] _ found = record {
   are_addends = (tt, tt);
   has_fields = cc only found;
   is_small =
@@ -161,7 +161,7 @@ short_magnitude _ (pos _) is_short in_range = grind_qf only (is_short, in_range)
 short_magnitude _ (negsuc _) is_short in_range = grind_qf only (is_short, in_range)
 
 pub long_magnitude :
-    (signed : Bool) (a : ℤ) → fits (long signed) a ≡ true → magnitude a ≤ 2 ^ 128 - 1
+    (signed : Bol) (a : ℤ) → fits (long signed) a ≡ true → magnitude a ≤ 2 ^ 128 - 1
 long_magnitude true (pos _) in_range = grind_qf only in_range
 long_magnitude _ (pos _) in_range = grind_qf only in_range
 long_magnitude _ (negsuc _) in_range = grind_qf only in_range
@@ -176,17 +176,17 @@ fits_by_two_words _ (pos _) is_short small = grind_qf only (is_short, small)
 fits_by_two_words _ (negsuc _) is_short small = grind_qf only (is_short, small)
 
 -- The upper two of four words only extend the lower two.
-abbrev pub is_in_two_words : (signed : Bool) → ℤ → Bool
+abbrev pub is_in_two_words : (signed : Bol) → ℤ → Bol
 is_in_two_words signed n =
     let filling = fill signed (word n 1) in
     eqb (bit_or (bit_xor filling (word n 2)) (bit_xor filling (word n 3))) 0
 
-pub fits_by_four_words : (signed : Bool) (n : ℤ)
+pub fits_by_four_words : (signed : Bol) (n : ℤ)
     → IsWithin (2 ^ 256 - 2 ^ 128) n
     → fits (long signed) n ≡ is_in_two_words signed n
 fits_by_four_words signed n small = by_words signed n small ∙ sym (both_equal _ _ _ _)
   where
-    by_words : (it : Bool) (m : ℤ)
+    by_words : (it : Bol) (m : ℤ)
         → IsWithin (2 ^ 256 - 2 ^ 128) m
         → let filling = fill it (word m 1) in
           fits (long it) m ≡ (eqb filling (word m 2) && eqb filling (word m 3))
@@ -199,19 +199,19 @@ fits_by_four_words signed n small = by_words signed n small ∙ sym (both_equal 
 pub short_high_half : (ty : IntTy) (n : ℤ)
     → width ty ≤ 32
     → shift_right (is_signed ty) (word n 0) (width ty) % 2 ^ width ty
-      ≡ to_bits ty (floor_div n (2 ^ width ty))
+      ≡ to_bits ty (flor_div n (2 ^ width ty))
 unfolding signed_shr
 short_high_half u8 (pos _) is_short = grind_qf only is_short
 short_high_half _ (pos _) is_short = grind_qf only is_short
 short_high_half _ (negsuc _) is_short = grind_qf only is_short
 
-pub long_low_half : (signed : Bool) (n : ℤ)
+pub long_low_half : (signed : Bol) (n : ℤ)
     → (word n 0 + 2 ^ 64 * word n 1) % 2 ^ width (long signed) ≡ to_bits (long signed) n
 long_low_half true n = omega only (joined n, modulo-lt (2 ^ 128) (omega only) n)
 long_low_half false n = omega only (joined n, modulo-lt (2 ^ 128) (omega only) n)
 
-pub long_high_half : (signed : Bool) (n : ℤ)
+pub long_high_half : (signed : Bol) (n : ℤ)
     → (word n 2 + 2 ^ 64 * word n 3) % 2 ^ width (long signed)
-      ≡ to_bits (long signed) (floor_div n (2 ^ width (long signed)))
+      ≡ to_bits (long signed) (flor_div n (2 ^ width (long signed)))
 long_high_half true n = long_low_half true (above n 2) ∙ ap (to_bits i128) (above_is_shifted n 2)
 long_high_half false n = long_low_half false (above n 2) ∙ ap (to_bits u128) (above_is_shifted n 2)

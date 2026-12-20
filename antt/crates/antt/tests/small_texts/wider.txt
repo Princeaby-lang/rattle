@@ -75,7 +75,7 @@ abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 abbrev +-zero : (n : ℕ) → n + zero ≡ n
 +-zero zero = refl
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev two-sides : (k m : ℕ) → (k + zero) ≡ m
 two-sides ℕ = rw +-zero
 === 02/Sketch.antt
@@ -91,7 +91,7 @@ mutual
     a1 : A → A
   data S : Type 0 where
     base : S
-    loop : (i : 𝕀) → S [ i = 0 ↦ base ]
+    lop : (i : 𝕀) → S [ i = 0 ↦ base ]
 abbrev El : ℕ → Type 0
 El zero = ℕ × ℕ
 El _ = ℕ → ℕ
@@ -108,8 +108,8 @@ flip  v x rf (a1 j) = flip ? _ rf j
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Eq (A : Type 0) (a : A) : A → Type 0 where
   rfl : Eq A a a
 abbrev P : (A : Type 0) → A → A → Type 0
@@ -198,13 +198,13 @@ p7 p = let (a, b) = p in Vec ℕ a
 p8 : (p : ℕ × ℕ) → (let (a, b) = p in Vec ℕ a) → Vec ℕ p.0
 p8 p v = v
 p9 : ℕ
-p9 = let (a, b) : ℕ × Bool = (zero, true) in a
+p9 = let (a, b) : ℕ × Bol = (zero, true) in a
 -- rejected CannotInfer
 p10 : ℕ
 p10 = let (a, b) = (zero, true) in a
 -- rejected TypeMismatch
 p11 : ℕ × ℕ → ℕ
-p11 = λ ((a, b) : ℕ × Bool). a
+p11 = λ ((a, b) : ℕ × Bol). a
 p12 : ℕ × ℕ → ℕ
 p12 = λ ((a, b) : _). a
 p13 : ℕ
@@ -423,10 +423,10 @@ l6 : Type 0
 l6 = (x y : _) → Eq ℕ x y
 l7 : ℕ → ℕ → ℕ
 l7 = λ (x y : _). x
-l8 : ℕ → Bool → ℕ
+l8 : ℕ → Bol → ℕ
 l8 = λ (x y : _). x
 -- rejected TypeMismatch
-l9 : ℕ → Bool → ℕ
+l9 : ℕ → Bol → ℕ
 l9 = λ (x y : ℕ). x
 l10 : ℕ
 l10 = (λ (x : ℕ) (y : Vec ℕ x). x) zero nil
@@ -434,7 +434,7 @@ l10 = (λ (x : ℕ) (y : Vec ℕ x). x) zero nil
 l11 : ℕ
 l11 = (λ (x : ℕ). λ y. x) zero zero
 -- rejected TypeMismatch
-l12 : Bool
+l12 : Bol
 l12 = 1
 l13 : ℕ
 l13 = 0
@@ -469,7 +469,7 @@ l25 = λ (i : _). zero
 l26 : (x : ℕ) → (λ (y : ℕ). Vec ℕ y) x → ℕ
 l26 x v = zero
 -- rejected TypeMismatch
-l27 : Eq (ℕ → ℕ) (λ (x : ℕ). x) (λ (x : Bool). zero) → ℕ
+l27 : Eq (ℕ → ℕ) (λ (x : ℕ). x) (λ (x : Bol). zero) → ℕ
 l27 e = zero
 l28 : {A : Type 0} {B : Type 0} → A → B → A
 l28 = λ {B = X} a (b : X). a
@@ -603,21 +603,21 @@ abbrev forget {ℓ} : Type ℓ → Type 0
 forget A = ℕ
 k1x : (p : ℕ × ℕ) (x y : Keep ℕ (app (λ (a , b). a) p)) → ℕ
 k1x p x y = zero
--- rejected LevelTooLarge
+-- rejected LevelToLarge
 k2x : ℕ × ℕ → ℕ → ℕ
 k2x p zero = app (λ (a , b). let u : forget (Type 16777216) = a in b) p
 k2x p (suc n) = zero
--- rejected LevelTooLarge
+-- rejected LevelToLarge
 k3x : ℕ × ℕ → ℕ
 k3x p = g zero
   where
     g : ℕ → ℕ
     g n = app (λ (a , b). (λ (z : forget (Type 16777216)). b) a) p
--- rejected LevelTooLarge
+-- rejected LevelToLarge
 k4x : ℕ × ℕ → ℕ → ℕ
 k4x p = elim [ zero ↦ app (λ q. let u : forget (Type 16777216) = q.0 in q.1) p | suc n ↦ zero ]
--- rejected LevelTooLarge
-k5x : ℕ × ℕ → Bool → ℕ
+-- rejected LevelToLarge
+k5x : ℕ × ℕ → Bol → ℕ
 k5x p c = elim c [ true ↦ app (λ q. let f : ℕ → ℕ = λ (z : forget (Type 16777216)). z in q.1) p | false ↦ zero ]
 === 04/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
@@ -673,7 +673,7 @@ m n g = λ _. n
 data Q (a b : ℕ) : Type 0 where
   q : Q a b
 
--- rejected NoProofFound
+-- rejected NoProfFound
 in_a_row : (a b : ℕ) → Q (f (suc a)) (f (suc b)) → ℕ
 in_a_row a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = first_of (rw (m _ (λ (z : P x). z)), assumption) in x
 
@@ -853,16 +853,16 @@ a_level_late : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
 a_level_late a b h = let A : Type 0 = W {_} in let g : _ → ℕ = λ s. let y : Q (f (suc a)) (f (suc b)) = rw (let k : ℕ = _ in mL k (s k (λ (z : A). zero))) h in zero in g (idT {A = (k : ℕ) → TL k → TL k} (λ k v. v))
 
 -- rejected RewriteUndetermined
-look_up_value : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-look_up_value a b h = let x : ℕ = _ in let v : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m3 _ v) h in x
+lok_up_value : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
+lok_up_value a b h = let x : ℕ = _ in let v : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m3 _ v) h in x
 
 -- rejected RewriteUndetermined
-look_up_type : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-look_up_type a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m5 _ (λ (z : P x). z)) h in x
+lok_up_type : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
+lok_up_type a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m5 _ (λ (z : P x). z)) h in x
 
 -- unsolved
-look_up_then : (a b : ℕ) → Q (suc (suc a)) (f (suc (suc b))) → ℕ
-look_up_then a b h = let x : ℕ = _ in let y : Q (f (suc (suc a))) (f (suc (suc b))) = rw (m6 _ (λ (z : P x). z)) h in x
+lok_up_then : (a b : ℕ) → Q (suc (suc a)) (f (suc (suc b))) → ℕ
+lok_up_then a b h = let x : ℕ = _ in let y : Q (f (suc (suc a))) (f (suc (suc b))) = rw (m6 _ (λ (z : P x). z)) h in x
 
 -- unsolved
 guarded : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
@@ -941,12 +941,12 @@ held_up_typed : (a b : ℕ) (ua : P a) → Q (suc a) (f (suc b)) → ℕ
 held_up_typed a b ua h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} assumption)) h in let w : P x = ua in x
 
 -- rejected RewriteUndetermined
-held_up_for_good : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-held_up_for_good a b h = let x : ℕ = _ in let u : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. assumption)) h in x
+held_up_for_god : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
+held_up_for_god a b h = let x : ℕ = _ in let u : P x = p in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. assumption)) h in x
 
 -- rejected RewriteUndetermined
-held_up_typed_for_good : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
-held_up_typed_for_good a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} assumption)) h in x
+held_up_typed_for_god : (a b : ℕ) → Q (suc a) (f (suc b)) → ℕ
+held_up_typed_for_god a b h = let x : ℕ = _ in let y : Q (f (suc a)) (f (suc b)) = rw (m _ (λ z. idT {A = P x} assumption)) h in x
 === 08/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 08/Lib.antt
@@ -980,7 +980,7 @@ snd a b = b
 
 module _ (e0 : G 0 ≡ 0) where
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   later : ℕ
   later = let x : ℕ = _ in let r : G 1 ≡ 1 = first_of (search only (snd {B = G 0 ≡ 7} (no (pin x refl)) (cc only e0)), rw gid) in let z : x ≡ 0 = refl in x
 
@@ -988,7 +988,7 @@ module _ (e0 : G 0 ≡ 0) where
   first : ℕ
   first = let x : ℕ = _ in let z : x ≡ 0 = refl in let r : G 1 ≡ 1 = first_of (search only (snd {B = G 0 ≡ 7} (no (pin x refl)) (cc only e0)), rw gid) in x
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   by_cc : ℕ
   by_cc = let x : ℕ = _ in let r : G 1 ≡ 1 = first_of (cc only (snd {B = G 0 ≡ 7} (no (pin x refl)) (cc only e0)), rw gid) in let z : x ≡ 0 = refl in x
 
@@ -1000,7 +1000,7 @@ module _ (e0 : G 0 ≡ 0) where
   unmade : ℕ
   unmade = let x : ℕ = _ in let r : G 1 ≡ 1 = first_of (rw gid, search only (snd {B = G 0 ≡ 7} (no (pin x refl)) (cc only e0))) in let z : x ≡ 0 = refl in x
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   agrees : ℕ
   agrees = let x : ℕ = _ in let r : G 1 ≡ 1 = first_of (search only (snd {B = G 0 ≡ 7} (no (pin x refl)) (cc only e0)), rw gid) in let z : x ≡ 1 = refl in x
 === 09/antt-project.json
@@ -1824,8 +1824,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -1896,12 +1896,12 @@ both2 q p = q
 data Fw (n : ℕ) : Type 0 where
   fw : Bx → Fw n
 
-abbrev G : Bool → Type 0
+abbrev G : Bol → Type 0
 G true = ℕ
-G false = Bool
+G false = Bol
 size : {A : Type 0} → (A → ℕ) → ℕ
 size f = zero
-eb : (m : Bool) → G m → ℕ
+eb : (m : Bol) → G m → ℕ
 eb m u = zero
 record C : Type 0 where
   k0 : ℕ
@@ -1916,76 +1916,76 @@ drop a n = n
 abbrev adrop : {A : Type 0} → A → ℕ → ℕ
 adrop a n = n
 
--- rejected NoProofFound
-gonem_chk_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (let u : G _ = q in x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_chk_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (let u : G _ = q in x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_chk_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (let u : G _ = q in x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_chk_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (let u : G _ = q in x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_chk2_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk2_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ q))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_chk2_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk2_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ q))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_chk2_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk2_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ q))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_chk2_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk2_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ q))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_chk3_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk3_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_chk3_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk3_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_chk3_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_chk3_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_chk3_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_chk3_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_lam_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_lam_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ (λ z. z)))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_lam_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_lam_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ (λ z. z)))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_lam_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_lam_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ (λ z. z)))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_lam_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_lam_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ (λ z. z)))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_con_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_con_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ zero))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_con_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_con_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ zero))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_con_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_con_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ zero))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
-
--- rejected ExpectedFunctionType
-gonem_bad_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_bad_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (adrop (q q) x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_con_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_con_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (eb _ zero))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
 -- rejected ExpectedFunctionType
-gonem_bad_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_bad_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (adrop (q q) x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+gonem_bad_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_bad_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (adrop (q q) x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_blank_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_blank_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (add _ x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected ExpectedFunctionType
+gonem_bad_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_bad_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (adrop (q q) x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_blank_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_blank_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (add _ x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_blank_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_blank_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (add _ x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
 
--- rejected NoProofFound
-gonem_lev_beh_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_lev_beh_top b x L q y = let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (pk x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r
+-- rejected NoProfFound
+gonem_blank_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_blank_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (add _ x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 
--- rejected NoProofFound
-gonem_lev_beh_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
-gonem_lev_beh_bes b x L q y = beside (let m : Bool = _ in let r : Bx = first_of (search only (both2 (bx (eb m (pk x))) (cc only)), assumption only (bx x)) in let e : Id Bool m true = refl in r) x
+-- rejected NoProfFound
+gonem_lev_beh_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_lev_beh_top b x L q y = let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (pk x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r
+
+-- rejected NoProfFound
+gonem_lev_beh_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) → Bx
+gonem_lev_beh_bes b x L q y = beside (let m : Bol = _ in let r : Bx = first_of (search only (both2 (bx (eb m (pk x))) (cc only)), assumption only (bx x)) in let e : Id Bol m true = refl in r) x
 === 101/Branches.antt
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -2077,8 +2077,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -2170,8 +2170,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -2305,8 +2305,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -2352,7 +2352,7 @@ k p n = lw n
 
 abbrev G : ℕ → Type 0
 G zero = ℕ
-G (suc n) = Bool
+G (suc n) = Bol
 l2 : (n : ℕ) → G n → w n ≡ n
 l2 n p = lw n
 l4 : (n : ℕ) → (G n → G n) → w n ≡ n
@@ -2469,13 +2469,13 @@ n9e h = cc (let u : ℕ = _ in lw _)
 -- rejected RewriteUndetermined
 n9f : (h : ℕ) → (x : ℕ) → w x ≡ x
 n9f h = cc (let f : G _ → ℕ = (λ y. y) in lw _)
-=== 101/Floor.antt
+=== 101/Flor.antt
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -2546,12 +2546,12 @@ both2 q p = q
 data Fw (n : ℕ) : Type 0 where
   fw : Bx → Fw n
 
-abbrev G : Bool → Type 0
+abbrev G : Bol → Type 0
 G true = ℕ
-G false = Bool
+G false = Bol
 size : {A : Type 0} → (A → ℕ) → ℕ
 size f = zero
-eb : (m : Bool) → G m → ℕ
+eb : (m : Bol) → G m → ℕ
 eb m u = zero
 record C : Type 0 where
   k0 : ℕ
@@ -2589,8 +2589,8 @@ data Q (a b : ℕ) : Type 0 where
   qq : Q a b
 
 -- unsolved
-unm_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unm_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2598,8 +2598,8 @@ unm_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let 
     tieI u = bx x
 
 -- unsolved
-unm_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2607,8 +2607,8 @@ unm_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in le
     tieI u = bx x
 
 -- unsolved
-unm_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unm_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unm_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unm_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2616,8 +2616,8 @@ unm_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let 
     tieI u = bx x
 
 -- unsolved
-unmc_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unmc_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (assumption only (bx x), cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2625,8 +2625,8 @@ unmc_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- unsolved
-unmc_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (assumption only (bx x), cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2634,8 +2634,8 @@ unmc_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in l
     tieI u = bx x
 
 -- unsolved
-unmc_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-unmc_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+unmc_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+unmc_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (assumption only (bx x), cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2643,8 +2643,8 @@ unmc_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- rejected RewriteNeedsPath
-g1_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g1_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g1_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2652,8 +2652,8 @@ g1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- rejected RewriteUndetermined
-g1_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g1_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g1_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2661,17 +2661,17 @@ g1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- rejected RewriteNeedsPath
-g1_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g1_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g1_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g1_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g2_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (ix ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g2_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g2_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (ix ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2679,53 +2679,26 @@ g2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- rejected RewriteUndetermined
-g2_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (ix ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g2_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g2_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (ix ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g2_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g2_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (ix ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g2_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g2_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (ix ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g3_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g3_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (nope (cc only), (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
-  where
-    sel4 : Bx → Ix x
-    sel4 u = q
-    tieI : Ix x → Bx
-    tieI u = bx x
-
--- unsolved
-g3_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g3_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (nope (cc only), (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
-  where
-    sel4 : Bx → Ix x
-    sel4 u = q
-    tieI : Ix x → Bx
-    tieI u = bx x
-
--- rejected NoProofFound
-g3_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g3_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (nope (cc only), (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
-  where
-    sel4 : Bx → Ix x
-    sel4 u = q
-    tieI : Ix x → Bx
-    tieI u = bx x
-
--- rejected NoProofFound
-g4_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g4_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x), nope (cc only)), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g3_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g3_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (nope (cc only), (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2733,71 +2706,98 @@ g4_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- unsolved
-g4_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s), nope (cc only)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g3_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g3_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (nope (cc only), (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g4_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g4_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x), nope (cc only)), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g3_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g3_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (nope (cc only), (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g5_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g5_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (both (cc only) ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g4_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g4_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x), nope (cc only)), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g5_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g5_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (both (cc only) ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- unsolved
+g4_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g4_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s), nope (cc only)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g5_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g5_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (both (cc only) ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g4_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g4_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x), nope (cc only)), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g6_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g6_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (both2 ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)) (cc only)), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g5_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g5_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (both (cc only) ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g6_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g6_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (both2 ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)) (cc only)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g5_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g5_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (both (cc only) ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-g6_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g6_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (both2 ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)) (cc only)), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+g5_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g5_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (both (cc only) ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+  where
+    sel4 : Bx → Ix x
+    sel4 u = q
+    tieI : Ix x → Bx
+    tieI u = bx x
+
+-- rejected NoProfFound
+g6_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g6_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (search only (both2 ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)) (cc only)), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+  where
+    sel4 : Bx → Ix x
+    sel4 u = q
+    tieI : Ix x → Bx
+    tieI u = bx x
+
+-- rejected NoProfFound
+g6_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g6_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (search only (both2 ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)) (cc only)), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+  where
+    sel4 : Bx → Ix x
+    sel4 u = q
+    tieI : Ix x → Bx
+    tieI u = bx x
+
+-- rejected NoProfFound
+g6_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g6_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (search only (both2 ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)) (cc only)), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2805,8 +2805,8 @@ g6_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
     tieI u = bx x
 
 -- rejected RewriteNeedsPath
-g8_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g8_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (first_of (cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), cc only), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g8_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g8_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (first_of (cc only (L x ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), cc only), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2814,8 +2814,8 @@ g8_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- rejected RewriteUndetermined
-g8_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g8_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), cc only), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g8_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g8_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (first_of (cc only (L x ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), cc only), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2823,8 +2823,8 @@ g8_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- rejected RewriteNeedsPath
-g8_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g8_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (first_of (cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), cc only), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g8_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g8_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (first_of (cc only (L x ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), cc only), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2832,8 +2832,8 @@ g8_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
     tieI u = bx x
 
 -- rejected RewriteNoOccurrence
-g9_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g9_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (rw (L _ ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g9_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g9_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) (first_of (rw (L _ ((let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x)).n), assumption only (bx x))) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2841,8 +2841,8 @@ g9_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- rejected RewriteUndetermined
-g9_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g9_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (rw (L _ ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g9_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g9_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = first_of (rw (L _ ((let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s)).n), assumption only (bx x)) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2850,8 +2850,8 @@ g9_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- rejected RewriteNoOccurrence
-g9_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-g9_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (rw (L _ ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+g9_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+g9_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside (first_of (rw (L _ ((let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x)).n), assumption only (bx x))) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2859,8 +2859,8 @@ g9_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
     tieI u = bx x
 
 -- unsolved
-c1_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) h1 in bx x)) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c1_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c1_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) h1 in bx x)) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2868,8 +2868,8 @@ c1_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- unsolved
-c1_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) h1 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c1_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c1_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) h1 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2877,8 +2877,8 @@ c1_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- unsolved
-c1_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c1_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) h1 in bx x)) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c1_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c1_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : Q (w (suc x)) (w (suc y)) = rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) h1 in bx x)) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2886,8 +2886,8 @@ c1_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
     tieI u = bx x
 
 -- unsolved
-c2_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r = rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) at h0 in bx x)) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c2_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c2_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r = rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) at h0 in bx x)) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2895,8 +2895,8 @@ c2_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- unsolved
-c2_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) at h0 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c2_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c2_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r = rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) at h0 in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2904,8 +2904,8 @@ c2_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- unsolved
-c2_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c2_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r = rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) at h0 in bx x)) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c2_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c2_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r = rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) at h0 in bx x)) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2913,8 +2913,8 @@ c2_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let b
     tieI u = bx x
 
 -- rejected ExpectedFunctionType
-c3_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c3_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) in bx x)) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c3_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c3_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))) in bx x)) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2922,8 +2922,8 @@ c3_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let m
     tieI u = bx x
 
 -- rejected ExpectedFunctionType
-c3_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c3_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c3_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c3_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2931,35 +2931,35 @@ c3_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let
     tieI u = bx x
 
 -- rejected ExpectedFunctionType
-c3_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c3_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) in bx x)) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+c3_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c3_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : w (suc x) ≡ suc x = cc only (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))) in bx x)) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-c4_m_lam_top : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c4_m_lam_top b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))), assumption only h0) in bx x)) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+c4_m_lam_top : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c4_m_lam_top b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let mm : ℕ = _ in let r9 : ℕ = sel {B = Bx} (mm) ((let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let f0 : T0 = (λ z. (tie {a = mm} {b = x} rfl).n) in bx x))), assumption only h0) in bx x)) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-c4_p1_calw_aft : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c4_p1_calw_aft b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only h0) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+c4_p1_calw_aft : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c4_p1_calw_aft b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let pp : ℕ × ℕ = _ in let r9 : ℕ = let r0 : Bx = (let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Bx = first_of (assumption only (eb m0 x), search only (tie {a = pp.0} {b = x} rfl)) in s))), assumption only h0) in bx x) in (let e1 : pp.1 ≡ x = rfl in pp.0) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
     tieI : Ix x → Bx
     tieI u = bx x
 
--- rejected NoProofFound
-c4_l_rst_bes : (b : Bool) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
-c4_l_rst_bes b x L q y h0 h1 = let m0 : Bool = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))), assumption only h0) in bx x)) x) in let e0 : Id Bool m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
+-- rejected NoProfFound
+c4_l_rst_bes : (b : Bol) (x : ℕ) (L : (n k : ℕ) → w n ≡ n) (q : Ix x) (y : ℕ) (h0 : Q (w (suc x)) (w (suc y))) (h1 : Q (suc x) (w (suc y))) → ℕ
+c4_l_rst_bes b x L q y h0 h1 = let m0 : Bol = _ in let T0 : Type 0 = _ in let bb : Bn = record { n = x } in let r9 : ℕ = sel {B = Bx} (useB bb) (beside ((let r : Q (w (suc x)) (w (suc y)) = first_of (rw (mH _ (λ z. (let s : Ix (w x) = simp lw (sel4 (tieB bb)) in bx x))), assumption only h0) in bx x)) x) in let e0 : Id Bol m0 true = refl in let e9 : Id (Type 0) T0 (ℕ → ℕ) = refl in r9
   where
     sel4 : Bx → Ix x
     sel4 u = q
@@ -2971,7 +2971,7 @@ mod Branches
 mod CallsOutside
 mod Choice
 mod Copies
-mod Floor
+mod Flor
 mod Named
 mod Nested
 mod Note
@@ -2986,8 +2986,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -3097,8 +3097,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -3258,8 +3258,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -3330,12 +3330,12 @@ both2 q p = q
 data Fw (n : ℕ) : Type 0 where
   fw : Bx → Fw n
 
-abbrev G : Bool → Type 0
+abbrev G : Bol → Type 0
 G true = ℕ
-G false = Bool
+G false = Bol
 size : {A : Type 0} → (A → ℕ) → ℕ
 size f = zero
-eb : (m : Bool) → G m → ℕ
+eb : (m : Bol) → G m → ℕ
 eb m u = zero
 record C : Type 0 where
   k0 : ℕ
@@ -3355,9 +3355,9 @@ useB0 p = rfl
 
 -- rejected RewriteUndetermined
 s1 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s1 x l u = let y : Bn = record { n = x } in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
+s1 x l u = let y : Bn = record { n = x } in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
 s1W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s1W x l u = let y : Bn {0} = record { n = x } in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
+s1W x l u = let y : Bn {0} = record { n = x } in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
 
 -- rejected TypeMismatch
 s1E : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → Id (ℕ → w x ≡ x) (s1 x l u) (s1W x l u)
@@ -3365,12 +3365,12 @@ unfolding s1 s1W
 s1E x l u = refl
 -- rejected RewriteUndetermined
 s2 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s2 x l u = let m : ℕ = _ in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
+s2 x l u = let m : ℕ = _ in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
   where
     sel5 : {a : ℕ} → a ≡ x → x ≡ x
     sel5 p = rfl
 s2W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s2W x l u = let m : ℕ = x in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
+s2W x l u = let m : ℕ = x in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → w x ≡ x = (λ hp. rw l (sel5 {a = m} rfl)) in g
   where
     sel5 : {a : ℕ} → a ≡ x → x ≡ x
     sel5 p = rfl
@@ -3381,9 +3381,9 @@ unfolding s2 s2W
 s2E x l u = refl
 -- rejected RewriteUndetermined
 s3 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s3 x l u = let t0 : Bool = true in let y : Bn = record { n = x } in let b0 : Bool = assumption in let g : G b0 → Bn → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
+s3 x l u = let t0 : Bol = true in let y : Bn = record { n = x } in let b0 : Bol = assumption in let g : G b0 → Bn → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
 s3W : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s3W x l u = let t0 : Bool = true in let y : Bn {0} = record { n = x } in let b0 : Bool = assumption in let g : G b0 → Bn {0} → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
+s3W x l u = let t0 : Bol = true in let y : Bn {0} = record { n = x } in let b0 : Bol = assumption in let g : G b0 → Bn {0} → w x ≡ x = (λ hp y2. rw l (useB0 (let e : Id Bn y y2 → ℕ = (λ _. x) in y))) in λ z. g z y
 
 -- rejected TypeMismatch
 s3E : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → Id (ℕ → w x ≡ x) (s3 x l u) (s3W x l u)
@@ -3392,7 +3392,7 @@ s3E x l u = refl
 
 -- rejected RewriteUndetermined
 s5 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → ℕ → w x ≡ x
-s5 x l u = let y : Bn = record { n = x } in let b0 : Bool = idt (elim (let t : Bool = true in t) [ true ↦ true | false ↦ false ]) in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
+s5 x l u = let y : Bn = record { n = x } in let b0 : Bol = idt (elim (let t : Bol = true in t) [ true ↦ true | false ↦ false ]) in let g : G b0 → w x ≡ x = (λ hp. rw l (useB0 y)) in g
 
 -- rejected TypeMismatch
 s5E : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) → Id (ℕ → w x ≡ x) (s5 x l u) (s1W x l u)
@@ -3400,7 +3400,7 @@ unfolding s5 s1W
 s5E x l u = refl
 -- rejected RewriteUndetermined
 s6 : (x : ℕ) (l : ℕ → w x ≡ x) (u : ℕ) (h : Ix (w x)) → ℕ → ℕ
-s6 x l u h = let mm : ℕ = _ in let y : Bn = record { n = x } in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. sel {B = Ix mm} mm (simp l2 at h)) in let r : ℕ → ℕ = g in let e : x ≡ x = useB0 y in r
+s6 x l u h = let mm : ℕ = _ in let y : Bn = record { n = x } in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → ℕ = (λ hp. sel {B = Ix mm} mm (simp l2 at h)) in let r : ℕ → ℕ = g in let e : x ≡ x = useB0 y in r
   where
     l2 : ℕ → w x ≡ x
     l2 = l
@@ -3409,8 +3409,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -3481,12 +3481,12 @@ both2 q p = q
 data Fw (n : ℕ) : Type 0 where
   fw : Bx → Fw n
 
-abbrev G : Bool → Type 0
+abbrev G : Bol → Type 0
 G true = ℕ
-G false = Bool
+G false = Bol
 size : {A : Type 0} → (A → ℕ) → ℕ
 size f = zero
-eb : (m : Bool) → G m → ℕ
+eb : (m : Bol) → G m → ℕ
 eb m u = zero
 record C : Type 0 where
   k0 : ℕ
@@ -3501,49 +3501,49 @@ drop a n = n
 abbrev adrop : {A : Type 0} → A → ℕ → ℕ
 adrop a n = n
 
-abbrev viaB : (b : Bool) → (G b → ℕ) → G b → ℕ
+abbrev viaB : (b : Bol) → (G b → ℕ) → G b → ℕ
 viaB b f = f
-abbrev appB : {A : Type 0} → (A → Bool) → A → Bool
+abbrev appB : {A : Type 0} → (A → Bol) → A → Bol
 appB f a = f a
-abbrev appP : {A : Type 0} → (A → Bool) → A → Bool
+abbrev appP : {A : Type 0} → (A → Bol) → A → Bol
 appP f a = f a
-Lb : (n : ℕ) → Bool → w n ≡ n
+Lb : (n : ℕ) → Bol → w n ≡ n
 Lb n b = lw n
-abbrev G2 : Bool → Type 0
-G2 true = ℕ → Bool
-G2 false = Bool
-abbrev G3 : Bool → Type 0
-G3 true = Bool × ℕ
-G3 false = Bool
-abbrev idB : {A : Type 0} → A → Bool → Bool
+abbrev G2 : Bol → Type 0
+G2 true = ℕ → Bol
+G2 false = Bol
+abbrev G3 : Bol → Type 0
+G3 true = Bol × ℕ
+G3 false = Bol
+abbrev idB : {A : Type 0} → A → Bol → Bol
 idB a b = b
-abbrev app2B : Bool → Bool
+abbrev app2B : Bol → Bol
 app2B b = b
 useB0 : Bn {0} → {a : ℕ} → a ≡ a
 useB0 p = rfl
 record CB : Type 0 where
-  bb : Bool
-abbrev getB : ⦃c : CB⦄ → Bool
+  bb : Bol
+abbrev getB : ⦃c : CB⦄ → Bol
 getB ⦃c⦄ = c.bb
 instance abbrev cb0 : CB
 cb0 = record { bb = true }
-abbrev G4 : Bool → Type 0
+abbrev G4 : Bol → Type 0
 G4 true = CB
-G4 false = Bool
-abbrev tru : Bool
+G4 false = Bol
+abbrev tru : Bol
 tru = true
-data Eq2 (a : Bool) : Bool → Type 0 where
+data Eq2 (a : Bol) : Bol → Type 0 where
   e2 : Eq2 a a
 abbrev pin : {a : ℕ} (x : ℕ) → a ≡ x → x ≡ x
 pin x p = rfl
 abbrev pinT : {A : Type 0} → Id (Type 0) A ℕ → (x : ℕ) → x ≡ x
 pinT p x = rfl
-abbrev fstB : Bool × ℕ → Bool
+abbrev fstB : Bol × ℕ → Bol
 fstB p = p.0
 
 -- rejected RewriteUndetermined
-lev_nest_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_nest_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_nest_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3553,10 +3553,10 @@ lev_nest_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_nest_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_nest_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_nest_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3566,16 +3566,16 @@ lev_nest_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_nest_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_nest_rw_letin x l R F fb h U u) (lev_nest_rw_letinW x l R F fb h U u)
+lev_nest_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_nest_rw_letin x l R F fb h U u) (lev_nest_rw_letinW x l R F fb h U u)
 unfolding lev_nest_rw_letin lev_nest_rw_letinW
 lev_nest_rw_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-hy_nest_simp_appafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_nest_simp_appafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = viaB (search only (let s : Bool = assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_nest_simp_appafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_nest_simp_appafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = viaB (search only (let s : Bol = assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3585,10 +3585,10 @@ hy_nest_simp_appafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-hy_nest_simp_appafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_nest_simp_appafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = viaB (search only (let s : Bool = assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_nest_simp_appafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_nest_simp_appafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = viaB (search only (let s : Bol = assumption in s)) (λ hp. R (simp l (rfl))) in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3598,16 +3598,16 @@ hy_nest_simp_appafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-hy_nest_simp_appafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_nest_simp_appafter x l R F fb h U u) (hy_nest_simp_appafterW x l R F fb h U u)
+hy_nest_simp_appafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_nest_simp_appafter x l R F fb h U u) (hy_nest_simp_appafterW x l R F fb h U u)
 unfolding hy_nest_simp_appafter hy_nest_simp_appafterW
 hy_nest_simp_appafterE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-val_nest_simp_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_nest_simp_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
+val_nest_simp_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+val_nest_simp_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3617,10 +3617,10 @@ val_nest_simp_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true i
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-val_nest_simp_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_nest_simp_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
+val_nest_simp_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+val_nest_simp_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. R (simp l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3630,16 +3630,16 @@ val_nest_simp_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-val_nest_simp_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (val_nest_simp_letin x l R F fb h U u) (val_nest_simp_letinW x l R F fb h U u)
+val_nest_simp_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (val_nest_simp_letin x l R F fb h U u) (val_nest_simp_letinW x l R F fb h U u)
 unfolding val_nest_simp_letin val_nest_simp_letinW
 val_nest_simp_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-ty_nest2_rw_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_nest2_rw_letafter x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = search only (let s2 : Bool = assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
+ty_nest2_rw_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+ty_nest2_rw_letafter x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bol = (λ z. false) in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = search only (let s : Bol = search only (let s2 : Bol = assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3649,10 +3649,10 @@ ty_nest2_rw_letafter x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Boo
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-ty_nest2_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_nest2_rw_letafterW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = search only (let s2 : Bool = assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
+ty_nest2_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+ty_nest2_rw_letafterW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bol = (λ z. false) in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = search only (let s : Bol = search only (let s2 : Bol = assumption in s2) in s) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pinT {A = T} refl x) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3662,16 +3662,16 @@ ty_nest2_rw_letafterW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-ty_nest2_rw_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (ty_nest2_rw_letafter x l R F fb h U u) (ty_nest2_rw_letafterW x l R F fb h U u)
+ty_nest2_rw_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (ty_nest2_rw_letafter x l R F fb h U u) (ty_nest2_rw_letafterW x l R F fb h U u)
 unfolding ty_nest2_rw_letafter ty_nest2_rw_letafterW
 ty_nest2_rw_letafterE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_nest_at_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_nest_at_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_nest_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3681,10 +3681,10 @@ lev_nest_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_nest_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_nest_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = search only (let s : Bool = assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_nest_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_nest_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = search only (let s : Bol = assumption in s) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3694,16 +3694,16 @@ lev_nest_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in le
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_nest_at_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_nest_at_letafter x l R F fb h U u) (lev_nest_at_letafterW x l R F fb h U u)
+lev_nest_at_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_nest_at_letafter x l R F fb h U u) (lev_nest_at_letafterW x l R F fb h U u)
 unfolding lev_nest_at_letafter lev_nest_at_letafterW
 lev_nest_at_letafterE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_two_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_two_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let c1 : G c0 → Bool = (λ z. assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_two_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_two_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let c1 : G c0 → Bol = (λ z. assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3713,10 +3713,10 @@ lev_two_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bo
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_two_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_two_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let c1 : G c0 → Bool = (λ z. assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_two_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_two_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let c1 : G c0 → Bol = (λ z. assumption) in c1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3726,16 +3726,16 @@ lev_two_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_two_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_two_rw_letin x l R F fb h U u) (lev_two_rw_letinW x l R F fb h U u)
+lev_two_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_two_rw_letin x l R F fb h U u) (lev_two_rw_letinW x l R F fb h U u)
 unfolding lev_two_rw_letin lev_two_rw_letinW
 lev_two_rw_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_unm_simp_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_unm_simp_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB (first_of (assumption, search only (let s : Bool = assumption in s))) (λ hp. R (simp l (useB0 y)))
+lev_unm_simp_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_unm_simp_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in viaB (first_of (assumption, search only (let s : Bol = assumption in s))) (λ hp. R (simp l (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3745,10 +3745,10 @@ lev_unm_simp_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_unm_simp_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_unm_simp_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB (first_of (assumption, search only (let s : Bool = assumption in s))) (λ hp. R (simp l (useB0 y)))
+lev_unm_simp_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_unm_simp_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in viaB (first_of (assumption, search only (let s : Bol = assumption in s))) (λ hp. R (simp l (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3758,16 +3758,16 @@ lev_unm_simp_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_unm_simp_appinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_unm_simp_appin x l R F fb h U u) (lev_unm_simp_appinW x l R F fb h U u)
+lev_unm_simp_appinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_unm_simp_appin x l R F fb h U u) (lev_unm_simp_appinW x l R F fb h U u)
 unfolding lev_unm_simp_appin lev_unm_simp_appinW
 lev_unm_simp_appinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-hy_eli_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_eli_rw_letin x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = idt (elim t1 [ true ↦ assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
+hy_eli_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_eli_rw_letin x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = idt (elim t1 [ true ↦ assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3777,10 +3777,10 @@ hy_eli_rw_letin x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in le
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-hy_eli_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_eli_rw_letinW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = idt (elim t1 [ true ↦ assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
+hy_eli_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_eli_rw_letinW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = idt (elim t1 [ true ↦ assumption | false ↦ false ]) in let g : G b0 → ℕ = (λ hp. R (rw l (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3790,16 +3790,16 @@ hy_eli_rw_letinW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in l
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-hy_eli_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_eli_rw_letin x l R F fb h U u) (hy_eli_rw_letinW x l R F fb h U u)
+hy_eli_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_eli_rw_letin x l R F fb h U u) (hy_eli_rw_letinW x l R F fb h U u)
 unfolding hy_eli_rw_letin hy_eli_rw_letinW
 hy_eli_rw_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_viaL_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaL_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_viaL_rw_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaL_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3809,10 +3809,10 @@ lev_viaL_rw_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_viaL_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaL_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
+lev_viaL_rw_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaL_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3822,16 +3822,16 @@ lev_viaL_rw_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_viaL_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaL_rw_letin x l R F fb h U u) (lev_viaL_rw_letinW x l R F fb h U u)
+lev_viaL_rw_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaL_rw_letin x l R F fb h U u) (lev_viaL_rw_letinW x l R F fb h U u)
 unfolding lev_viaL_rw_letin lev_viaL_rw_letinW
 lev_viaL_rw_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_viaP_simz_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaP_simz_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
+lev_viaP_simz_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaP_simz_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in viaB ((let c0 : Bol = assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3841,10 +3841,10 @@ lev_viaP_simz_appin x l R F fb h U u = let y : Bn = record { n = x } in let t1 :
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_viaP_simz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaP_simz_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
+lev_viaP_simz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaP_simz_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in viaB ((let c0 : Bol = assumption in let p1 : G3 c0 = (true , x) in p1.0)) (λ hp. R (simp (l, y) (useB0 y)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3854,16 +3854,16 @@ lev_viaP_simz_appinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_viaP_simz_appinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaP_simz_appin x l R F fb h U u) (lev_viaP_simz_appinW x l R F fb h U u)
+lev_viaP_simz_appinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaP_simz_appin x l R F fb h U u) (lev_viaP_simz_appinW x l R F fb h U u)
 unfolding lev_viaP_simz_appin lev_viaP_simz_appinW
 lev_viaP_simz_appinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_viaF_rwz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaF_rwz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
+lev_viaF_rwz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaF_rwz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3873,10 +3873,10 @@ lev_viaF_rwz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_viaF_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaF_rwz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = (let c0 : Bool = assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
+lev_viaF_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaF_rwz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = (let c0 : Bol = assumption in let r1 : G4 c0 = record { bb = true } in r1.bb) in let g : G b0 → ℕ = (λ hp. R (rw (l, y) (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3886,16 +3886,16 @@ lev_viaF_rwz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_viaF_rwz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaF_rwz_letin x l R F fb h U u) (lev_viaF_rwz_letinW x l R F fb h U u)
+lev_viaF_rwz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaF_rwz_letin x l R F fb h U u) (lev_viaF_rwz_letinW x l R F fb h U u)
 unfolding lev_viaF_rwz_letin lev_viaF_rwz_letinW
 lev_viaF_rwz_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-val_ass_rwz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_ass_rwz_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
+val_ass_rwz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+val_ass_rwz_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3905,10 +3905,10 @@ val_ass_rwz_letin x l R F fb h U u = let m : ℕ = _ in let t1 : Bool = true in 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-val_ass_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-val_ass_rwz_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
+val_ass_rwz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+val_ass_rwz_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → ℕ = (λ hp. R (rw (l, (let s : Ix m = ix m in s)) (pin {a = m} x rfl))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3918,16 +3918,16 @@ val_ass_rwz_letinW x l R F fb h U u = let m : ℕ = x in let t1 : Bool = true in
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-val_ass_rwz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (val_ass_rwz_letin x l R F fb h U u) (val_ass_rwz_letinW x l R F fb h U u)
+val_ass_rwz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (val_ass_rwz_letin x l R F fb h U u) (val_ass_rwz_letinW x l R F fb h U u)
 unfolding val_ass_rwz_letin val_ass_rwz_letinW
 val_ass_rwz_letinE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-hy_viaL_rw_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_viaL_rw_letafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_viaL_rw_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_viaL_rw_letafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = (let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3937,10 +3937,10 @@ hy_viaL_rw_letafter x l R F fb h U u = let m : ℕ = _ in let z0 : Ix m = ix _ i
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-hy_viaL_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-hy_viaL_rw_letafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
+hy_viaL_rw_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+hy_viaL_rw_letafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = (let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x) in let g : G b0 → ℕ = (λ hp. R (rw l (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (pin {a = m} x rfl) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3950,16 +3950,16 @@ hy_viaL_rw_letafterW x l R F fb h U u = let m : ℕ = x in let z0 : Ix m = ix _ 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-hy_viaL_rw_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_viaL_rw_letafter x l R F fb h U u) (hy_viaL_rw_letafterW x l R F fb h U u)
+hy_viaL_rw_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (hy_viaL_rw_letafter x l R F fb h U u) (hy_viaL_rw_letafterW x l R F fb h U u)
 unfolding hy_viaL_rw_letafter hy_viaL_rw_letafterW
 hy_viaL_rw_letafterE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-lev_viaG_at_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaG_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_viaG_at_letafter : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaG_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = (let c0 : Bol = assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3969,10 +3969,10 @@ lev_viaG_at_letafter x l R F fb h U u = let y : Bn = record { n = x } in let t1 
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_viaG_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_viaG_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let r0 : ℕ → ℕ = let b0 : Bool = (let c0 : Bool = assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
+lev_viaG_at_letafterW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_viaG_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let r0 : ℕ → ℕ = let b0 : Bol = (let c0 : Bol = assumption in let n1 : G c0 = x in idB n1 true) in let g : G b0 → ℕ = (λ hp. U (let s = simp l at h in sel2 s (rfl))) in g in let r1 : w x ≡ x = rw (lw x) (useB0 y) in r0
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -3982,16 +3982,16 @@ lev_viaG_at_letafterW x l R F fb h U u = let y : Bn {0} = record { n = x } in le
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 -- rejected TypeMismatch
-lev_viaG_at_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaG_at_letafter x l R F fb h U u) (lev_viaG_at_letafterW x l R F fb h U u)
+lev_viaG_at_letafterE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_viaG_at_letafter x l R F fb h U u) (lev_viaG_at_letafterW x l R F fb h U u)
 unfolding lev_viaG_at_letafter lev_viaG_at_letafterW
 lev_viaG_at_letafterE x l R F fb h U u = refl
 
 -- rejected RewriteUndetermined
-ty_viaL_rwz_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_viaL_rwz_appin x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
+ty_viaL_rwz_appin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+ty_viaL_rwz_appin x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bol = (λ z. false) in let t1 : Bol = true in let t0 : Bol = true in viaB ((let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4001,10 +4001,10 @@ ty_viaL_rwz_appin x l R F fb h U u = let T : Type 0 = _ in let f0 : T → Bool =
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-ty_viaL_rwz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bool = (λ z. false) in let t1 : Bool = true in let t0 : Bool = true in viaB ((let c0 : Bool = assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
+ty_viaL_rwz_appinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Bol = (λ z. false) in let t1 : Bol = true in let t0 : Bol = true in viaB ((let c0 : Bol = assumption in let f1 : G2 c0 = (λ z. true) in f1 x)) (λ hp. R (rw (l, f0) (pinT {A = T} refl x)))
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4014,11 +4014,11 @@ ty_viaL_rwz_appinW x l R F fb h U u = let T : Type 0 = ℕ in let f0 : T → Boo
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
 
-lev_ass_atz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
+lev_ass_atz_letin : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4028,10 +4028,10 @@ lev_ass_atz_letin x l R F fb h U u = let y : Bn = record { n = x } in let t1 : B
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_ass_atz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
-lev_ass_atz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bool = true in let t0 : Bool = true in let b0 : Bool = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
+lev_ass_atz_letinW : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → ℕ → ℕ
+lev_ass_atz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t1 : Bol = true in let t0 : Bol = true in let b0 : Bol = assumption in let g : G b0 → ℕ = (λ hp. U (let s = rw (l, y) at h in sel2 s (useB0 y))) in g
   where
     sel2 : Ix x → x ≡ x → Ix x
     sel2 a p = a
@@ -4041,9 +4041,9 @@ lev_ass_atz_letinW x l R F fb h U u = let y : Bn {0} = record { n = x } in let t
     l2 = l
     lw2 : (n : ℕ) → w n ≡ n
     lw2 = lw
-    viaRw : w x ≡ x → Bool
+    viaRw : w x ≡ x → Bol
     viaRw p = true
-lev_ass_atz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bool × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_ass_atz_letin x l R F fb h U u) (lev_ass_atz_letinW x l R F fb h U u)
+lev_ass_atz_letinE : (x : ℕ) (l : ℕ → w x ≡ x) (R : w x ≡ x → ℕ) (F : ℕ → Type 0) (fb : F x → Bol × ℕ) (h : Ix (w x)) (U : Ix x → ℕ) (u : ℕ) → Id (ℕ → ℕ) (lev_ass_atz_letin x l R F fb h U u) (lev_ass_atz_letinW x l R F fb h U u)
 unfolding lev_ass_atz_letin lev_ass_atz_letinW
 lev_ass_atz_letinE x l R F fb h U u = refl
 === 101/OwnBlanks.antt
@@ -4051,8 +4051,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -4178,8 +4178,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -4288,8 +4288,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -4563,7 +4563,7 @@ data T : Type 0 where
   ta tb tc : T
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 record R : Type 0 where
   x : N
 record O : Type 0 where
@@ -4699,7 +4699,7 @@ module _ (a : N) (p : Is a) (b : Is (elim p [ is n ↦ n ])) (r : R) where
     open o use {x as o_indexed}
     i_indexed : N
     i_indexed = o_indexed
-module _ (c : S1) (b : Is (elim c [ base ↦ z | loop i ↦ z ])) (r : R) where
+module _ (c : S1) (b : Is (elim c [ base ↦ z | lop i ↦ z ])) (r : R) where
   open r use {x as u_path}
   open r0 use {x as v_path}
   open (same r) use {x as w_path}
@@ -7308,7 +7308,7 @@ ui28 x y w w' = rf
 === 105/antt-project.json
 {"name": "y3", "src": "."}
 === 105/Behind.antt
-use y3.P.{ℕ, zero, suc, Bool, U, C, K, T, get, gk}
+use y3.P.{ℕ, zero, suc, Bol, U, C, K, T, get, gk}
 
 data Priv : Type 0 where
   pv : Priv
@@ -7319,7 +7319,7 @@ record Hid : Type 0 where
 p : ℕ
 p = zero
 
-instance abbrev over_a_type : C Bool
+instance abbrev over_a_type : C Bol
 over_a_type = record { n = elim pv [ pv ↦ zero ] }
 
 instance abbrev over_a_record : C U
@@ -7330,7 +7330,7 @@ over_a_name = record { n = p }
 
 -- rejected ImplicitRequired
 abbrev pub a_type : ℕ
-a_type = get Bool
+a_type = get Bol
 
 -- rejected ImplicitRequired
 abbrev pub a_record : ℕ
@@ -7341,7 +7341,7 @@ abbrev pub a_name : ℕ
 a_name = get ℕ
 
 pub shut : ℕ
-shut = get Bool
+shut = get Bol
 
 pub shown : ℕ
 shown = zero
@@ -7677,7 +7677,7 @@ by_a_variable (suc a) = get U where
     instance o : C U
     o = record { n = b }
 === 105/Letted.antt
-use y3.P.{ℕ, zero, Bool, U, C, get}
+use y3.P.{ℕ, zero, Bol, U, C, get}
 
 instance c : C ℕ
 c = record { n = zero }
@@ -7739,7 +7739,7 @@ pub mod Choices
 pub mod OtherField
 pub mod PathStates
 === 105/Lines.antt
-use y3.P.{ℕ, zero, Bool, Eq, C, K, T, S}
+use y3.P.{ℕ, zero, Bol, Eq, C, K, T, S}
 
 instance k0 : K {A = ℕ} zero
 k0 = record { k = 0 }
@@ -7748,10 +7748,10 @@ module _ (x : _) where
   use (y3.M x).{ib}
 
   -- rejected ImplicitRequired
-  fits : T Bool → ℕ
+  fits : T Bol → ℕ
   fits y = 0
 
-  fits_told : Eq {A = ℕ} x x → T Bool → ℕ
+  fits_told : Eq {A = ℕ} x x → T Bol → ℕ
   fits_told e y = 0
 
 module _ (x : _) where
@@ -7762,26 +7762,26 @@ module _ (x : _) where
   apart y = 0
 
   -- rejected ImplicitRequired
-  apart_then_told : S {A = ℕ} zero → Eq {A = Bool} x x → ℕ
+  apart_then_told : S {A = ℕ} zero → Eq {A = Bol} x x → ℕ
   apart_then_told y e = 0
 
   -- rejected TypeMismatch
-  told_otherwise : Eq {A = Bool} x x → S {A = ℕ} zero → ℕ
+  told_otherwise : Eq {A = Bol} x x → S {A = ℕ} zero → ℕ
   told_otherwise e y = 0
 
   told : Eq {A = ℕ} x x → S {A = ℕ} zero → ℕ
   told e y = 0
 === 105/M.antt
-use y3.P.{ℕ, suc, Bool, C, K}
+use y3.P.{ℕ, suc, Bol, C, K}
 module (n : ℕ)
 
 instance abbrev pub ii : K n
 ii = record { k = n }
 
-instance abbrev pub ib : C Bool
+instance abbrev pub ib : C Bol
 ib = record { n = n }
 === 105/Nested.antt
-use y3.P.{ℕ, zero, Bool, Eq, rf, K, S, gk}
+use y3.P.{ℕ, zero, Bol, Eq, rf, K, S, gk}
 
 instance k0 : K {A = ℕ} zero
 k0 = record { k = 0 }
@@ -7789,7 +7789,7 @@ k0 = record { k = 0 }
 module _ {x : _} where
   instance cx : K {A = ℕ} x
   cx = record { k = 1 }
-  module _ (q : Eq {A = Bool} x x) where
+  module _ (q : Eq {A = Bol} x x) where
 
     -- rejected ImplicitRequired
     sibling : S {A = ℕ} zero → ℕ
@@ -7808,7 +7808,7 @@ module _ {x : _} where
 
 module _ (x : _) where
   use (y3.M x).{ii}
-  module _ (q : Eq {A = Bool} x x) where
+  module _ (q : Eq {A = Bol} x x) where
 
     -- rejected TypeMismatch
     line : S {A = ℕ} zero → ℕ
@@ -7822,7 +7822,7 @@ module _ (x : _) where
   module _ {q : Eq {A = ℕ} x x} where
     instance c1 : K q
     c1 = record { k = x }
-  module _ (q : Eq {A = Bool} x x) where
+  module _ (q : Eq {A = Bol} x x) where
     instance c2 : K {A = Eq {A = ℕ} zero zero} rf
     c2 = record { k = zero }
 
@@ -7830,7 +7830,7 @@ module _ (x : _) where
     cousin : ℕ
     cousin = gk {A = Eq {A = ℕ} zero zero} rf
 === 105/OnALine.antt
-use y3.P.{ℕ, Bool, U, C, get}
+use y3.P.{ℕ, Bol, U, C, get}
 
 s : ℕ
 s = 3
@@ -7881,9 +7881,9 @@ two_fit a = let r : ℕ × ℕ = _ in let instance o : C r.0 = record { out = a 
 pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 pub data Eq {ℓ} {A : Type ℓ} (a : A) : A → Type ℓ where
   rf : Eq a a
 pub record U : Type 0 where
@@ -8061,8 +8061,8 @@ module _ (k : ℕ) where
   behind_lambda_told : ℕ → y3.States.B (suc k) → ℕ
   behind_lambda_told n y = let A : Type 0 = _ in let w : A = app (λ q. elim n [ zero ↦ q | suc m ↦ q ]) (y) in let v : A = bb zero in zero
 
-  a_look_up_waits_for_it : ℕ
-  a_look_up_waits_for_it = let A : Type 0 = _ in let w = get A in let v : A = nb in w
+  a_lok_up_waits_for_it : ℕ
+  a_lok_up_waits_for_it = let A : Type 0 = _ in let w = get A in let v : A = nb in w
 
   a_match_waits_for_it : ℕ
   a_match_waits_for_it = let A : Type 0 = _ in let w : A → ℕ = λ x. id (elim x [ bb m ↦ m | nb ↦ zero ]) in let v : A = nb in w v
@@ -8165,7 +8165,7 @@ idle_in_a_clause x y y2 = rf
 === 106/antt-project.json
 {"name": "small", "src": "src", "native-extensions": ["nat", "char", "string"], "axioms": ["small.Base.ax"]}
 === 106/src/AlikeAtOtherLevels.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 data Tg (a : ℕ) : Type 0 where
   tg : Tg a
@@ -8220,31 +8220,31 @@ abbrev f5 : (ℕ → ℕ) → ℕ → ℕ → ℕ
 f5 h b zero = suc (h b)
 f5 h b (suc n) = suc (f5 h b n)
 
-abbrev g5 : (Bool → ℕ) → Bool → ℕ → ℕ
+abbrev g5 : (Bol → ℕ) → Bol → ℕ → ℕ
 g5 h b zero = suc (h b)
 g5 h b (suc n) = suc (g5 h b n)
 
-abbrev t5 : (x : ℕ) → (k : Bool → ℕ) → Tg (f5 idn 1 (suc x)) → Tg (g5 k true (suc x)) → ℕ
+abbrev t5 : (x : ℕ) → (k : Bol → ℕ) → Tg (f5 idn 1 (suc x)) → Tg (g5 k true (suc x)) → ℕ
 t5 x k u t = add (endsS u) (endsS t)
 
-abbrev t5b : (x : ℕ) → (k : Bool → ℕ) → Tg (f5 idn 1 (suc x)) → Tg (g5 k true (suc x)) → ℕ
+abbrev t5b : (x : ℕ) → (k : Bol → ℕ) → Tg (f5 idn 1 (suc x)) → Tg (g5 k true (suc x)) → ℕ
 t5b x k u t = add (endsS t) (endsS u)
 
-t5c : (x : ℕ) → (k : Bool → ℕ) → (u : Tg (f5 idn 1 (suc x))) → (t : Tg (g5 k true (suc x))) → Tg (add (endsS u) (endsS t))
+t5c : (x : ℕ) → (k : Bol → ℕ) → (u : Tg (f5 idn 1 (suc x))) → (t : Tg (g5 k true (suc x))) → Tg (add (endsS u) (endsS t))
 t5c x k u t = tg
 
 abbrev f6 : (𝕀 → ℕ) → 𝕀 → ℕ → ℕ
 f6 h b zero = suc (suc (h b))
 f6 h b (suc n) = suc (f6 h b n)
 
-abbrev g6 : (Bool → ℕ) → Bool → ℕ → ℕ
+abbrev g6 : (Bol → ℕ) → Bol → ℕ → ℕ
 g6 h b zero = suc (suc (h b))
 g6 h b (suc n) = suc (g6 h b n)
 
-abbrev t6 : (x : ℕ) → (k : Bool → ℕ) → Tg (f6 (λ i. 1) 1 (suc x)) → Tg (g6 k true (suc x)) → ℕ
+abbrev t6 : (x : ℕ) → (k : Bol → ℕ) → Tg (f6 (λ i. 1) 1 (suc x)) → Tg (g6 k true (suc x)) → ℕ
 t6 x k u t = add (endsS u) (endsS t)
 === 106/src/ApartByTypesAlone.antt
-use small.Base.{ℕ, zero, suc, Bool, List, nil, cons, shut_l}
+use small.Base.{ℕ, zero, suc, Bol, List, nil, cons, shut_l}
 
 abbrev Nth : ℕ → Type 0
 Nth zero = ℕ
@@ -8281,7 +8281,7 @@ by_a_shut_name x = near ℕ (shut_l zero)
 a_variable_and_a_constructor : (x : (n : ℕ) → List (Nth n)) ⦃c : (n : ℕ) → Near (Nth n) (x n)⦄ ⦃d : Near ℕ nil⦄ → ℕ
 a_variable_and_a_constructor x = near ℕ nil
 
-by_a_former : ⦃c : (n : ℕ) → Fun (Nth n) (λ _. ℕ) Bool⦄ ⦃d : Fun ℕ (λ _. ℕ) ℕ⦄ → ℕ
+by_a_former : ⦃c : (n : ℕ) → Fun (Nth n) (λ _. ℕ) Bol⦄ ⦃d : Fun ℕ (λ _. ℕ) ℕ⦄ → ℕ
 by_a_former = fun ℕ (λ _. ℕ) ℕ
 
 by_a_type_variable : (X Y : Type 0) ⦃c : (n : ℕ) → Fun (Nth n) (λ _. ℕ) X⦄ ⦃d : Fun ℕ (λ _. ℕ) Y⦄ → ℕ
@@ -8422,9 +8422,9 @@ pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 pub data List (A : Type 0) : Type 0 where
   nil : List A
@@ -8493,11 +8493,11 @@ abbrev pub add : ℕ → ℕ → ℕ
 add zero m = m
 add (suc n) m = suc (add n m)
 
-abbrev pub cond : Bool → ℕ → ℕ → ℕ
+abbrev pub cond : Bol → ℕ → ℕ → ℕ
 cond true a b = a
 cond false a b = b
 
-abbrev pub and : Bool → Bool → Bool
+abbrev pub and : Bol → Bol → Bol
 and true y = y
 and false y = false
 
@@ -8531,7 +8531,7 @@ abbrev pub F : ℕ → Type 0
 F zero = ℕ → ℕ
 F (suc n) = ℕ
 
-abbrev pub T : Bool → Type 0
+abbrev pub T : Bol → Type 0
 T true = U
 T false = ℕ
 
@@ -8559,11 +8559,11 @@ through g f a = g (f a)
 abbrev pub glued : ℕ → ℕ → 𝕀 → Quo
 glued a b i = glue a b i
 
-abbrev pub to_unit : Bool → U
+abbrev pub to_unit : Bol → U
 to_unit true = tt
 to_unit false = tt
 
-abbrev pub pick : Bool → ℕ → ℕ
+abbrev pub pick : Bol → ℕ → ℕ
 pick true = λ a. suc a
 pick false = λ a. zero
 
@@ -8596,7 +8596,7 @@ drop0 a = zero
 
 abbrev pub apply : {A B : Type 0} → (A → B) → A → B
 apply f a = f a
-=== 106/src/CharProof.antt
+=== 106/src/CharProf.antt
 use Prim.Native.Nat.{ℕ}
 use Prim.Native.Char.{char, len_utf8, IsScalar}
 use Prim.Native.String.{◌∷◌, [], count}
@@ -8800,7 +8800,7 @@ by_cases : (g : ℕ → ℕ) → ℕ
 by_cases g = let T : ℕ → Type 0 = λ n. elim n [ zero ↦ ℕ | _ ↦ ℕ → ℕ ] in let v : (n : ℕ) → T n = λ n. _ in let q : Eq ℕ (v zero) zero = rfl in zero
 === 106/src/Lib.antt
 mod Base
-mod CharProof
+mod CharProf
 mod AlikeAtOtherLevels
 mod AtAForcedPlace
 mod ForcedByAType
@@ -9019,8 +9019,8 @@ t = refl
 === 109/Pre.antt
 pub use Prim.Native.Nat.{Ordering, bit_and, bit_or, bit_xor, compare, max, min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌}
 
-pub data Bool : Type 0 where
-  false true : Bool
+pub data Bol : Type 0 where
+  false true : Bol
 
 pub data List (A : Type 0) : Type 0 where
   nil : List A
@@ -9030,29 +9030,29 @@ pub data Option (A : Type 0) : Type 0 where
   none : Option A
   some : A → Option A
 
-abbrev pub if : {A : Type 0} → Bool → A → A → A
+abbrev pub if : {A : Type 0} → Bol → A → A → A
 if true a b = a
 if false a b = b
 
-abbrev pub and : Bool → Bool → Bool
+abbrev pub and : Bol → Bol → Bol
 and true b = b
 and false b = false
 
-abbrev pub or : Bool → Bool → Bool
+abbrev pub or : Bol → Bol → Bol
 or true b = true
 or false b = b
 
-abbrev pub not : Bool → Bool
+abbrev pub not : Bol → Bol
 not true = false
 not false = true
 
-abbrev pub lt : ℕ → ℕ → Bool
+abbrev pub lt : ℕ → ℕ → Bol
 lt m n = elim (compare m n) [ Ordering.lt ↦ true | _ ↦ false ]
 
-abbrev pub le : ℕ → ℕ → Bool
+abbrev pub le : ℕ → ℕ → Bol
 le m n = elim (compare m n) [ Ordering.gt ↦ false | _ ↦ true ]
 
-abbrev pub eq : ℕ → ℕ → Bool
+abbrev pub eq : ℕ → ℕ → Bol
 eq m n = elim (compare m n) [ Ordering.eq ↦ true | _ ↦ false ]
 
 abbrev pub map : {A B : Type 0} → (A → B) → List A → List B
@@ -9071,15 +9071,15 @@ abbrev pub app : {A : Type 0} → List A → List A → List A
 app nil ys = ys
 app (cons x xs) ys = cons x (app xs ys)
 
-abbrev pub filter : {A : Type 0} → (A → Bool) → List A → List A
+abbrev pub filter : {A : Type 0} → (A → Bol) → List A → List A
 filter p nil = nil
 filter p (cons x xs) = if (p x) (cons x (filter p xs)) (filter p xs)
 
-abbrev pub all : {A : Type 0} → (A → Bool) → List A → Bool
+abbrev pub all : {A : Type 0} → (A → Bol) → List A → Bol
 all p nil = true
 all p (cons x xs) = and (p x) (all p xs)
 
-abbrev pub any : {A : Type 0} → (A → Bool) → List A → Bool
+abbrev pub any : {A : Type 0} → (A → Bol) → List A → Bol
 any p nil = false
 any p (cons x xs) = or (p x) (any p xs)
 
@@ -9370,7 +9370,7 @@ data T2 : N → N → Type 0 where
   t4 : (n m : N) → T2 (s n) (s m)
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Tr : Type 0 where
   pt : N → Tr
   sq : (a b : Tr) (i : 𝕀) → Tr [ i = 0 ↦ a | i = 1 ↦ b ]
@@ -9815,7 +9815,7 @@ data O (A : Type 0) : Type 0 where
   some : A → O A
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Le : N → N → Type 0 where
   lz : {n : N} → Le z n
   ls : {n m : N} → Le n m → Le (s n) (s m)
@@ -10070,7 +10070,7 @@ data O (A : Type 0) : Type 0 where
   some : A → O A
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Le : N → N → Type 0 where
   lz : {n : N} → Le z n
   ls : {n m : N} → Le n m → Le (s n) (s m)
@@ -10298,7 +10298,7 @@ face4 : (g : 𝕀 → N) (i j : 𝕀) → [ i = j ] → P (plus z (g i)) (g j)
 face4 g i j = rw (lem (g j))
 face5 : (g : 𝕀 → N) (φ : 𝔽) (p : [ φ ] → P (g 0) (g 1)) → [ φ ] → P (plus z (g 0)) (g 1)
 face5 g φ p = rw (lem _) p
--- rejected NoProofFound
+-- rejected NoProfFound
 face6 : (g : 𝕀 → N) (φ : 𝔽) (p : [ φ ] → P (g 0) (g 1)) → [ φ ] → P (g 0) (g 1)
 face6 g φ p = assumption
 tube : (m : N) (p : P (plus z m) m) → P m m
@@ -10361,7 +10361,7 @@ in5 c = simp only_here
   where
     only_here : P (pt-of ⦃c = c⦄) c.pt
     only_here = search pt-law
--- rejected NoProofFound
+-- rejected NoProfFound
 in6 : ⦃c : C B⦄ → B
 in6 = search only pt-of
 
@@ -10416,7 +10416,7 @@ ma2 z z = rw lem
 ma2 n m = rw (lem n)
 ma3 : (n : N) → P (plus z n) n
 ma3 n = elim n [ z ↦ rw lem | s k ↦ simp lem ]
--- rejected NoProofFound
+-- rejected NoProfFound
 ma4 : (n : N) (h : P n n) → N
 ma4 n h = elim n [ z ↦ assumption | s k ↦ assumption ]
 -- rejected RewriteNoOccurrence
@@ -10506,7 +10506,7 @@ open_variable_inside p = rw (let instance y : C _ = other in kk {B = N} z) p
 never_decided : (g : (B : Type 0) → B) → Q (gg W N sv) → Q (hh W N sv)
 never_decided g p = let instance y : C _ = record { pt = g _ } in rw (kk {B = N} z) p
 
--- rejected NoProofFound
+-- rejected NoProfFound
 hidden : (i : N) → 𝕀 → N
 hidden i = λ i. let u : [ i = 0 ] → N = assumption in z
 
@@ -10522,7 +10522,7 @@ record Lt (n : N) : Type 0 where
   all : {m : N} → P m m
 late : {A C : Type 0} → (A → C) → A → C
 late g a = g a
--- rejected NoProofFound
+-- rejected NoProfFound
 projected : (n : N) (x : Lt n) → P x.v n
 projected n x = late (λ i. let e : P x.v n = search only i.lt in e) x
 projected_kept : (n : N) (x : Lt n) → P n n
@@ -10833,7 +10833,7 @@ both a b = (a, b)
 w : (p : N × N) → Of (N × N) p → U p.1 → N
 w p o e = z
 
--- rejected NoProofFound
+-- rejected NoProfFound
 by_assumption : N → N
 by_assumption z = z
 by_assumption (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_assumption k) k)) assumption
@@ -10841,7 +10841,7 @@ by_assumption (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U
 by_search' : N → N
 by_search' z = z
 by_search' (s k) = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both (by_search' k) k)) (search uu)
--- rejected NoProofFound
+-- rejected NoProfFound
 no_recursion : N → N
 no_recursion k = let p : N × N = _ in let r : N = ? in let e : U p.0 → U r = λ x. x in w p (the_one _ (both k k)) assumption
 -- has-holes
@@ -11026,7 +11026,7 @@ by_clauses (s k) = (?, ?)
 -- rejected RewriteUndetermined
 in_a_tuple : (n : N) → ((m : N) × P n m) × N
 in_a_tuple n = ((?, assumption), ?)
--- rejected NoProofFound
+-- rejected NoProfFound
 goal_is_known : (n : N) → N × P n n
 goal_is_known n = elim n [ z ↦ (?, assumption) | s k ↦ (?, ?) ]
 -- has-holes
@@ -11867,9 +11867,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -11983,9 +11983,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -12036,7 +12036,7 @@ Sealed A x y = P A x y
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 record C (A : Type 0) : Type 0 where
   tag : ℕ
@@ -12116,11 +12116,11 @@ app f a = f a
 abbrev k2 : {A : Type 0} → A → A → A
 k2 x y = x
 
-abbrev Fam : Bool → Type 0
+abbrev Fam : Bol → Type 0
 Fam true = ℕ → ℕ
 Fam false = ℕ
 
-abbrev late : (b : Bool) → {x : Fam b} → ℕ
+abbrev late : (b : Bol) → {x : Fam b} → ℕ
 late b = zero
 
 record Nest : Type 0 where
@@ -12137,7 +12137,7 @@ lv A = zero
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Q (A : Type 0) : Type 0 where
   inc : A → Q A
@@ -12176,7 +12176,7 @@ badf = true
 -- axiom
 axiom ax : ℕ
 
-abbrev sel : {A : Type 0} → Bool → A → A → A
+abbrev sel : {A : Type 0} → Bol → A → A → A
 sel true x y = x
 sel false x y = y
 
@@ -12227,7 +12227,7 @@ abbrev ◌⊳◌ : {A : Type 0} → A → (A → ℕ) → ℕ
 x ⊳ f = f x
 
 -- rejected Scope
-abbrev if◌then◌else◌ : Bool → ℕ → ℕ → ℕ
+abbrev if◌then◌else◌ : Bol → ℕ → ℕ → ℕ
 if true then a else b = a
 if false then a else b = b
 
@@ -12384,24 +12384,24 @@ abbrev j44 : (x : ℕ) → elim x [ zero ↦ ℕ | suc n ↦ Type 0 ] → ℕ
 j44 = λ x y. zero
 
 abbrev j45 : ℕ
-j45 = let instance c : C Bool = record { tag = zero } in (tagged true).a
+j45 = let instance c : C Bol = record { tag = zero } in (tagged true).a
 
 -- rejected ImplicitRequired
 abbrev j46 : ℕ
-j46 = let c : C Bool = record { tag = zero } in (tagged true).a
+j46 = let c : C Bol = record { tag = zero } in (tagged true).a
 
-abbrev j47 : ⦃c : C Bool⦄ → ℕ
+abbrev j47 : ⦃c : C Bol⦄ → ℕ
 j47 = (tagged true).a
 
 -- rejected ImplicitRequired
-abbrev j48 : C Bool → ℕ
+abbrev j48 : C Bol → ℕ
 j48 = λ c. (tagged true).a
 
-abbrev j49 : C Bool → ℕ
+abbrev j49 : C Bol → ℕ
 j49 = λ c. (tagged ⦃c = c⦄ true).a
 
 -- rejected TypeMismatch
-abbrev j50 : C Bool → ℕ
+abbrev j50 : C Bol → ℕ
 j50 = λ c. (tagged {c = c} true).a
 
 abbrev j51 : R → R
@@ -12480,11 +12480,11 @@ reserve s = h s
     h b = _
     h (l i) = or_else tt ?
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 -- has-holes
-two_cases : Bool → ℕ
+two_cases : Bol → ℕ
 two_cases c = elim c [ true ↦ (let x : ℕ = _ in ?) | false ↦ (let x : ℕ = _ in ?) ]
 
 abbrev K : ℕ → Type 0
@@ -12571,9 +12571,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -12646,7 +12646,7 @@ k6x n = simp (+-zero, λ x. x)
 
 -- rejected BoundaryMismatch
 k7x : (n : ℕ) → n + zero ≡ n
-k7x n = simp (+-zero, λ (x : [ 0 = 0 ↦ ℕ | 0 = 0 ↦ Bool ]). x)
+k7x n = simp (+-zero, λ (x : [ 0 = 0 ↦ ℕ | 0 = 0 ↦ Bol ]). x)
 
 -- rejected ConstructorOfWrongType
 k8x : (n : ℕ) → n + zero ≡ n
@@ -12788,18 +12788,18 @@ k43x n h = rw +-zero at h
 k44x : (n : ℕ) → n + zero ≡ zero → n ≡ zero
 k44x n h = rw +-zero at (k2 h true)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 k45x : (n : ℕ) → n ≡ zero → n ≡ zero
 k45x n h = search only
 
--- rejected NoProofFound
+-- rejected NoProfFound
 k46x : (n : ℕ) → n ≡ zero → n ≡ zero
 k46x n _ = assumption
 
 k47x : (n : ℕ) → n ≡ zero → n ≡ zero
 k47x n h = assumption
 
--- rejected NoProofFound
+-- rejected NoProfFound
 k48x : (n : ℕ) → n ≡ zero → n ≡ zero
 k48x n h = let h = zero in assumption
 
@@ -12863,7 +12863,7 @@ k64x = search true
 k65x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
 k65x i = search zero
 
--- rejected NoProofFound
+-- rejected NoProfFound
 k66x : 𝕀 → ℕ
 k66x = search zero
 
@@ -12875,7 +12875,7 @@ k67x i = search (suc zero)
 k68x : zero ≡ zero
 k68x i = search (suc zero)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 k69x : Type 0
 k69x = search
 
@@ -12948,7 +12948,7 @@ k84x n = simp (+-zero, λ x. x)
 
 -- rejected BoundaryMismatch
 abbrev k85x : (n : ℕ) → n + zero ≡ n
-k85x n = simp (+-zero, λ (x : [ 0 = 0 ↦ ℕ | 0 = 0 ↦ Bool ]). x)
+k85x n = simp (+-zero, λ (x : [ 0 = 0 ↦ ℕ | 0 = 0 ↦ Bol ]). x)
 
 -- rejected ConstructorOfWrongType
 abbrev k86x : (n : ℕ) → n + zero ≡ n
@@ -13090,18 +13090,18 @@ k121x n h = rw +-zero at h
 abbrev k122x : (n : ℕ) → n + zero ≡ zero → n ≡ zero
 k122x n h = rw +-zero at (k2 h true)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev k123x : (n : ℕ) → n ≡ zero → n ≡ zero
 k123x n h = search only
 
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev k124x : (n : ℕ) → n ≡ zero → n ≡ zero
 k124x n _ = assumption
 
 abbrev k125x : (n : ℕ) → n ≡ zero → n ≡ zero
 k125x n h = assumption
 
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev k126x : (n : ℕ) → n ≡ zero → n ≡ zero
 k126x n h = let h = zero in assumption
 
@@ -13165,7 +13165,7 @@ k142x = search true
 abbrev k143x : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → ℕ
 k143x i = search zero
 
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev k144x : 𝕀 → ℕ
 k144x = search zero
 
@@ -13177,7 +13177,7 @@ k145x i = search (suc zero)
 abbrev k146x : zero ≡ zero
 k146x i = search (suc zero)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 abbrev k147x : Type 0
 k147x = search
 
@@ -13231,9 +13231,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -13284,7 +13284,7 @@ Sealed A x y = P A x y
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 record C (A : Type 0) : Type 0 where
   tag : ℕ
@@ -13364,11 +13364,11 @@ app f a = f a
 abbrev k2 : {A : Type 0} → A → A → A
 k2 x y = x
 
-abbrev Fam : Bool → Type 0
+abbrev Fam : Bol → Type 0
 Fam true = ℕ → ℕ
 Fam false = ℕ
 
-abbrev late : (b : Bool) → {x : Fam b} → ℕ
+abbrev late : (b : Bol) → {x : Fam b} → ℕ
 late b = zero
 
 record Nest : Type 0 where
@@ -13385,7 +13385,7 @@ lv A = zero
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Q (A : Type 0) : Type 0 where
   inc : A → Q A
@@ -13424,7 +13424,7 @@ badf = true
 -- axiom
 axiom ax : ℕ
 
-abbrev sel : {A : Type 0} → Bool → A → A → A
+abbrev sel : {A : Type 0} → Bol → A → A → A
 sel true x y = x
 sel false x y = y
 
@@ -13566,10 +13566,10 @@ w29 = λ x. glue x x
 
 -- rejected TypeMismatch
 abbrev w30 : ℕ
-w30 = k1 (app loop 0)
+w30 = k1 (app lop 0)
 
 abbrev w31 : List (P S1 base base)
-w31 = mapN (λ x. loop) (cons zero nil)
+w31 = mapN (λ x. lop) (cons zero nil)
 
 abbrev w32 : ℕ
 w32 = k1 (mapN inq (cons zero nil))
@@ -14111,7 +14111,7 @@ name c t = one _ t
 
 data S : Type 0 where
   base : S
-  loop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
 p : {x : S} → x ≡ x
 p = refl
 -- unsolved
@@ -14139,12 +14139,12 @@ g8 t y e = search (use_len _ y e)
 -- unsolved
 h1 : S → ℕ
 h1 base = zero
-h1 (loop i) = _
+h1 (lop i) = _
 
 -- unsolved
 h2 : S → ℕ → ℕ
 h2 base n = n
-h2 (loop i) n = _
+h2 (lop i) n = _
 
 -- unsolved
 record R : Type 0 where
@@ -14157,15 +14157,15 @@ bound A B = zero
 low : ℕ
 low = bound ℕ ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data ⊥ : Type 0 where
 data ◌≤◌ (m n : ℕ) : Type 0 where
 infix 4 ◌≤◌
-abbrev T : Bool → Type 0
+abbrev T : Bol → Type 0
 T true = Unit {0}
 T false = ⊥
-abbrev leb : ℕ → ℕ → Bool
+abbrev leb : ℕ → ℕ → Bol
 leb zero n = true
 leb (suc m) zero = false
 leb (suc m) (suc n) = leb m n
@@ -14494,7 +14494,7 @@ data O (A : Type 0) : Type 0 where
   some : A → O A
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Le : N → N → Type 0 where
   lz : {n : N} → Le z n
   ls : {n m : N} → Le n m → Le (s n) (s m)

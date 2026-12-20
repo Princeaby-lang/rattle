@@ -27,11 +27,11 @@ use Rattle.one_thread.specs.Lemmas.Pass as Plain
 from Rattle.one_thread.specs.Pass use ArePlainCrates
 from Rattle.pruned.specs.Hollowed use Hollows
 from Rattle.pruned.specs.Lemmas.Closed use
-    KeepsRoots, adds_no_locals, has_same_rest, is_still_closed, same_if_kept
+    KeepsRots, adds_no_locals, has_same_rest, is_still_closed, same_if_kept
 from Rattle.pruned.specs.Lemmas.Crates use code_kept
 use Rattle.pruned.specs.Lemmas.Hollowed
 from Rattle.pruned.specs.Lemmas.Theorem use replaced_executable
-from Rattle.pruning.specs.Roots use PrunesFrom
+from Rattle.pruning.specs.Rots use PrunesFrom
 use Rattle.recurred.specs.Lemmas.Closed as Recurred
 from Rattle.recurred.specs.Lemmas.Outcomes use outcomes_suffice
 from Rattle.recurred.specs.Recurred use AreRecurred, IsPassedOver
@@ -41,7 +41,7 @@ from Rattle.rewrite.specs.Rewrite use Rewrite
 use Rattle.rewrite_theory.specs.Lemmas.Joining
 from RattleBehavior.Behavior use Source
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Locals use HasNoMoreLocals
+from RattleBehavior.Profs.Locals use HasNoMoreLocals
 from RattleDenotation.Denotation use context_of
 from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use all_code
@@ -56,21 +56,21 @@ from RattleLanguage.Value use Callee
 from RattleMirOptimizer.Inlined use with_functions
 from RattleMirOptimizer.Operands use EachBy
 from RattleMirOptimizer.Optimized use AreDerived
-from RattleMirOptimizer.Proofs.BlockIds.Linux use linux_ignores_ids
-from RattleMirOptimizer.Proofs.Declaring use MayStandIn, stands_in_twice
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
-from RattleMirOptimizer.Proofs.Optimized use optimizing_stands_in
+from RattleMirOptimizer.Profs.BlockIds.Linux use linux_ignores_ids
+from RattleMirOptimizer.Profs.Declaring use MayStandIn, stands_in_twice
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Optimized use optimizing_stands_in
 from RattleMirOptimizer.Renaming use known_callee
 from RattleOneThread.Plain use IsMadePlain
-from RattleOneThread.Proofs.Theorem use making_plain_composes, making_plain_needs_no_more
-from RattlePruning.Declared use IsRoot, instance_is_root, main_is_root
-from RattlePruning.Proofs.Crates use reached_without
-from RattlePruning.Proofs.Live use declared_scene, hollow_scene
-from RattlePruning.Proofs.Theorem use pruning_stands_in
+from RattleOneThread.Profs.Theorem use making_plain_composes, making_plain_needs_no_more
+from RattlePruning.Declared use IsRot, instance_is_rot, main_is_rot
+from RattlePruning.Profs.Crates use reached_without
+from RattlePruning.Profs.Live use declared_scene, hollow_scene
+from RattlePruning.Profs.Theorem use pruning_stands_in
 from RattlePruning.Pruned use items_of
-from RattleRecursion.Proofs.Theorem use recurring_stands_in
+from RattleRecursion.Profs.Theorem use recurring_stands_in
 from RattleStaticReads.Folded use IsFolded
-from RattleStaticReads.Proofs.Theorem use folding_stands_in
+from RattleStaticReads.Profs.Theorem use folding_stands_in
 from RattleTables.Table use IsIn
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -147,10 +147,10 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
     abbrev passes : AreDerived (beside rest it.source) (beside rest it.applied).functions
     passes = Joining.passes rest it.are_rewrites it.applies
 
-    loops : AreRecurred limits (map code_of it.applied) (map code_of it.recurred)
-    loops = outcomes_suffice limits it.applied it.recurred it.recurs
+    lops : AreRecurred limits (map code_of it.applied) (map code_of it.recurred)
+    lops = outcomes_suffice limits it.applied it.recurred it.recurs
 
-    abbrev kept : KeepsRoots limits (map code_of it.hollowed) (map code_of new) main
+    abbrev kept : KeepsRots limits (map code_of it.hollowed) (map code_of new) main
     kept = record {
       keeps = it.prunes.keeps;
       all_reached = λ id reaches.
@@ -159,7 +159,7 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
       only_reached = λ id is_kept.
           let from = it.prunes.only_reached limits id is_kept in
           record {
-            root = from.first;
+            rot = from.first;
             reaches = from.reaches;
             is_whole = λ name reaches.
                 it.prunes.all_reached limits name
@@ -196,9 +196,9 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
     after_recurring : Follows (beside rest it.recurred) (beside rest it.applied)
     after_recurring =
         subst⁻¹ (λ p. Follows p (beside rest it.applied))
-          (ap (λ p. with_foreign p rest.foreign) loops.same_rest)
+          (ap (λ p. with_foreign p rest.foreign) lops.same_rest)
           (recurring_stands_in config (beside rest it.applied) (beside rest it.recurred).functions
-            declared (main_call main) (record { each = loops.loops.each; is_tame = rest.is_tame })
+            declared (main_call main) (record { each = lops.lops.each; is_tame = rest.is_tame })
             (λ _. refl) linux_ignores_ids)
 
     fold_changes :
@@ -247,12 +247,12 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
       | inr hollows ↦ λ i. (Hollowed.same_rest rest.foreign limits hollows i).declarations
     ]
 
-    is_first : {root : ℕ}
-        → IsRoot (beside rest it.hollowed) declared main root
-        → IsIn root (main ∷ it.others)
-    is_first main_is_root = inl refl
-    is_first {root} (instance_is_root callee _ _ is_declared) =
-        inr (can callee root is_declared).is_kept
+    is_first : {rot : ℕ}
+        → IsRot (beside rest it.hollowed) declared main rot
+        → IsIn rot (main ∷ it.others)
+    is_first main_is_rot = inl refl
+    is_first {rot} (instance_is_rot callee _ _ is_declared) =
+        inr (can callee rot is_declared).is_kept
 
     after_pruning : Follows (beside rest new) (beside rest it.hollowed)
     after_pruning =
@@ -262,8 +262,8 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
               is_tame = rest.is_tame;
               keeps = λ id reached. same_if_kept limits _ _ main kept id (
                   it.prunes.all_reached limits id (record {
-                    first = reached.root;
-                    is_first = is_first reached.is_root;
+                    first = reached.rot;
+                    is_first = is_first reached.is_rot;
                     reaches =
                         reached_without (program_in limits it.hollowed) rest.foreign
                           reached.reaches;
@@ -291,8 +291,8 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
               Joining.names_exist rest it.are_rewrites it.applies id f
                 (in_either id changed shared listed))
             closed) in
-        let recurred = subst⁻¹ IsClosed loops.same_rest (
-          Recurred.stays_closed loops.loops
+        let recurred = subst⁻¹ IsClosed lops.same_rest (
+          Recurred.stays_closed lops.lops
             (was_closed (program_in limits it.applied) rest.foreign applied)) in
         let folded = subst⁻¹ IsClosed fold_changes (
           Folded.stays_closed is_folded
@@ -309,7 +309,7 @@ mod _ {limits : CompilationConfig} {original new : List Crate} {main : ℕ}
         subst (HasNoMoreLocals (program_in limits new).declarations)
           (same_declarations
             ∙ (λ i. (fold_changes i).declarations)
-            ∙ (λ i. (loops.same_rest i).declarations)
+            ∙ (λ i. (lops.same_rest i).declarations)
             ∙ λ i. (Joining.same_rest rest it.are_rewrites it.applies i).declarations)
           (adds_no_locals limits _ _ main kept)
 

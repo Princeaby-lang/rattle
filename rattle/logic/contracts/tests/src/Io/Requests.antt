@@ -5,7 +5,7 @@
 
 mod Requests {𝓁} where
 from RattleContracts.Main {𝓁} use Executable, guarantee_for, program_for
-from RattleContractsTests.Io.EventLoop {𝓁} use event_loop
+from RattleContractsTests.Io.EventLop {𝓁} use event_lop
 from RattleContractsTests.Io.Whole {𝓁} use echoes_with_no_assumption, server
 from RattleContractsTests.Support.Claims {𝓁} use concludes
 from RattleContractsTests.Support.Files use has_file, is_on
@@ -15,13 +15,13 @@ from RattleGuarantees.Calls use calls_of, is_named
 from RattleGuarantees.Guarantee use Claim, IsCorrect
 from RattleLanguage.Options use all
 from RattleTriples.Outside use is_of, only_events
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none, none-ne-some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (e : Executable) where
-  abbrev is_expected : SystemRequest → Bool
+  abbrev is_expected : SystemRequest → Bol
   is_expected call = e.protocol.covers call || e.permissions.calls call
 
   abbrev AreCovered : List Event → Type 0
@@ -30,7 +30,7 @@ mod _ (e : Executable) where
   abbrev logged : List Event → List Event
   logged = only_events λ call. not ((guarantee_for e).is_free call)
 
-  by_tests : (event : Event) (later : List Event) (covered permitted others : Bool)
+  by_tests : (event : Event) (later : List Event) (covered permitted others : Bol)
       → is_of e.protocol.covers event ≡ covered
       → (AreCovered later → others ≡ true)
       → AreCovered (cond (not (not covered && permitted)) (event ∷ later) later)
@@ -55,7 +55,7 @@ mod _ (e : Executable) where
         (all_expected rest)
   all_expected (_ ∷ rest) = all_expected rest
 
-abbrev is_standard : SystemRequest → Bool
+abbrev is_standard : SystemRequest → Bol
 is_standard call =
     is_on (has_file [ 0, 1 ]) call
     || (is_on (has_file [ 2 ]) call || is_named "exit_group" call.name)
@@ -72,10 +72,10 @@ asks_for_little = record {
 }
 
 echo_asks_for_little : (chip : Chip)
-    → IsCorrect (program_for (server chip event_loop)) (server chip event_loop).main asks_for_little
+    → IsCorrect (program_for (server chip event_lop)) (server chip event_lop).main asks_for_little
 echo_asks_for_little chip =
-    concludes (server chip event_loop) (echoes_with_no_assumption chip) (record {
-      always = λ trace allowed. all_expected (server chip event_loop) trace allowed.0;
+    concludes (server chip event_lop) (echoes_with_no_assumption chip) (record {
+      always = λ trace allowed. all_expected (server chip event_lop) trace allowed.0;
       returns = λ _ _ _ never. absurd never.lower;
       exits = λ _ _ _ _. tt;
       panics = λ _. refl;

@@ -3,14 +3,14 @@
 import Lean
 import X86
 
-/-! The build fails here if a statement has no proof, the library uses extra axioms, a file is not
+/-! The build fails here if a statement has no prof, the library uses extra axioms, a file is not
 imported or compiled code is replaced. This catches slips, not hostile code. -/
 
 namespace X86
 open Lean
 
 /-- Fails unless, in the modules under `library`, each statement under `Theorems` is a closed
-`Prop`, each closed `Prop` has a public proof, the only axioms used are `propext`,
+`Prop`, each closed `Prop` has a public prof, the only axioms used are `propext`,
 `Classical.choice` and `Quot.sound`, and no module but `X86Run.Run.Host.Outside` replaces compiled
 code. Every file of the library must be imported, and no definition written there `isUnsafe`. -/
 def checkProved (library : Name) : Elab.Command.CommandElabM Unit := do
@@ -18,8 +18,8 @@ def checkProved (library : Name) : Elab.Command.CommandElabM Unit := do
   let modules := (header.moduleNames.zip header.moduleData).filter (library.isPrefixOf ·.1)
   let constants := modules.flatMap (·.2.constants)
   let here ← getMainModule
-  let root := here.components.foldl (fun (p : System.FilePath) _ => p.parent.getD p) (← getFileName)
-  let folder := root / library.toString
+  let rot := here.components.foldl (fun (p : System.FilePath) _ => p.parent.getD p) (← getFileName)
+  let folder := rot / library.toString
   for file in ← folder.walkDir do
     if file.extension == some "lean" then
       let below := (file.withExtension "").components.drop folder.components.length
@@ -31,7 +31,7 @@ def checkProved (library : Name) : Elab.Command.CommandElabM Unit := do
         ``builtinInitAttr]
       if replaces.contains ext && !entries.isEmpty && name != `X86Run.Run.Host.Outside then
         throwError "{name} replaces compiled code"
-  let isProp (type : Expr) (deep : Bool) := Elab.Command.liftTermElabM do
+  let isProp (type : Expr) (deep : Bol) := Elab.Command.liftTermElabM do
     Meta.withTransparency .all <| Meta.forallTelescopeReducing type (whnfType := true)
       fun xs body => return body.isProp && (deep || xs.isEmpty)
   for c in constants do
@@ -46,7 +46,7 @@ def checkProved (library : Name) : Elab.Command.CommandElabM Unit := do
     if ← pure (!c.isTheorem && (stated || !c.type.isForall)) <&&> isProp c.type stated then
       unless constants.any fun p =>
           p.isTheorem && p.type == mkConst c.name && !isPrivateName p.name do
-        throwError "{c.name} has no proof"
+        throwError "{c.name} has no prof"
     for a in ← collectAxioms c.name do
       unless c.isUnsafe || [``propext, ``Classical.choice, ``Quot.sound].contains a do
         throwError "{c.name} depends on {a}, which is not one of Lean's standard axioms"

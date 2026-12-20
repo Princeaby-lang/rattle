@@ -3,7 +3,7 @@
 
 -- A library with no `main`. The first call is a foreign host, which may be any tree that obeys the contracts.
 --
---     pub extern "C" fn pick(ready: bool) -> u8 requires { ready } ensures { result ≡ 7 } {
+--     pub extern "C" fn pick(ready: bol) -> u8 requires { ready } ensures { result ≡ 7 } {
 --         if ready { 7 } else { unreachable_unchecked() }
 --     }
 mod Host {𝓁} where
@@ -13,7 +13,7 @@ from RattleContracts.Ambient {𝓁} use with_no_statics
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, no_exports
 from RattleContracts.Forms.RunsMain {0, 𝓁} use starting
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
+    Executable, ExecutableProf, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
     program_for
 from RattleContracts.Program {𝓁} use MeetsIn
 from RattleContracts.Steps {0, 𝓁} use enters, running_is_free, implementing, leaving
@@ -36,11 +36,11 @@ from RattleMachineTests.Script use Script, exactly, op_script, ret_script, tree_
 from RattleOwnership.Formula {𝓁} use Row, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use HasType, int_type
-from RattleSep.Places.Typing use bool_typed
+from RattleSep.Places.Typing use bol_typed
 from RattleSep.Statements.Control {𝓁} use past_reserve
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use branching, returning
@@ -48,17 +48,17 @@ from RattleSep.Triple {𝓁} use op_rule, pure_rule
 from RattleSpecs.Contract {𝓁} use Meets, frunning, the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, assuming, choosing₁, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepFold use includes_refl
-from RattleSpecs.Proofs.SepQuantifiers use for_all, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    alone, assuming, chosing₁, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepFold use includes_refl
+from RattleSpecs.Profs.SepQuantifiers use for_all, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTrees.Tree use pure
 from RattleTriples.Fold use Fold, partial_fold
 from RattleTriples.Rule {𝓁} use Code
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use none
@@ -80,18 +80,18 @@ giving parameters arguments fold Returns = record {
   post = λ _ v. ftruth (Returns v);
 }
 
--- It starts on a thread that owes nothing, so it may loop or call partial code.
+-- It starts on a thread that owes nothing, so it may lop or call partial code.
 abbrev host_contract : Fold → (Returns : Value → Type 0) → Contract
 host_contract fold Returns = record (giving [] [] fold Returns) { Suits = λ _ t. t.owes ≡ [] }
 
 abbrev pick_contract : Fold → Contract
-pick_contract fold = giving [ scalar Ty.bool ] [ Value.bool true ] fold IsSeven
+pick_contract fold = giving [ scalar Ty.bol ] [ Value.bol true ] fold IsSeven
 
 pub data LibraryDeclares : Callee → Row → Type (𝓁 + 1) where
   pick_declared : (fold : Fold) → LibraryDeclares (plainly 1) (row_of (pick_contract fold))
 
 abbrev pick : Function
-pick = fn [ Ty.bool ] (Ty.int u8) [] λ ready.
+pick = fn [ Ty.bol ] (Ty.int u8) [] λ ready.
     Statement.cond (copy ready) (return (constant (Ty.int u8) 7) ⨟ skip) (unreachable ⨟ skip) ⨟ skip
 
 abbrev library : Crate
@@ -131,8 +131,8 @@ mod _ (host : Code Value) (fold : Fold) (Returns : Value → Type 0) where
           past_reserve true for_frame host
             (obeys.meets ⦃R = R⦄ ⦃S = S⦄ inside.sees.0 z arguments typed)
 
-      proof : ExecutableProof (hosted chip)
-      proof = record {
+      prof : ExecutableProf (hosted chip)
+      prof = record {
         each_crate = (apart no_more λ R S _. library_proved ⦃R = R⦄ ⦃S = S⦄, tt);
         foreign = host_meets;
         globals = with_no_statics inside.ambient;
@@ -143,13 +143,13 @@ mod _ (host : Code Value) (fold : Fold) (Returns : Value → Type 0) where
       }
 
     pub any_host_is_safe : IsAdequate (hosted chip)
-    any_host_is_safe = passes (hosted chip) (record { checks = refl; proof = proof })
+    any_host_is_safe = passes (hosted chip) (record { checks = refl; prof = prof })
 
 -- ---- int main() { return pick(ready); }
 
-abbrev calling : (ready : Bool) → Script Value
+abbrev calling : (ready : Bol) → Script Value
 calling ready =
-    op_script (inr (Invocation.call (plainly 1) [ Value.bool ready ] (int_type u8))) ret_script
+    op_script (inr (Invocation.call (plainly 1) [ Value.bol ready ] (int_type u8))) ret_script
 
 calls_rightly : ⦃R : Resources⦄ ⦃S : Setting⦄
     → Sees library.exports
@@ -165,16 +165,16 @@ calls_rightly ⦃R⦄ ⦃S⦄ exports z _ _ = from_each λ _.
     let after = λ (v : Value).
       given (HasType (int_type u8) v) (mean (frunning z.token z.thread (ftruth (IsSeven v)))) in
     strengthen
-      (choosing₁ _ (row_of (pick_contract partial_fold),
-          declares exports (pick_declared partial_fold), caller, refl, (bool_typed true, tt),
+      (chosing₁ _ (row_of (pick_contract partial_fold),
+          declares exports (pick_declared partial_fold), caller, refl, (bol_typed true, tt),
           S.home)
         (enters z.thread.id none (running_is_free z.thread _ _ z.suits)
             (alone ⨾ mono (give refl ⨾ give refl) (for_all λ v. assuming _ _ _ (second _)))
           ⨾ give (includes_refl partial_fold, tt)))
-      (op_rule (inr (Invocation.call (plainly 1) [ Value.bool true ] (int_type u8))) (λ v. pure v)
+      (op_rule (inr (Invocation.call (plainly 1) [ Value.bol true ] (int_type u8))) (λ v. pure v)
         after λ v. pure_rule v after)
 
-abbrev with_host : (ready : Bool) → Chip → Executable
+abbrev with_host : (ready : Bol) → Chip → Executable
 with_host ready = hosted (tree_of (calling ready)) partial_fold IsSeven
 
 pub one_host_gets_seven : (chip : Chip) → IsAdequate (with_host true chip)
@@ -182,7 +182,7 @@ one_host_gets_seven =
     any_host_is_safe (tree_of (calling true)) partial_fold IsSeven
       (record { meets = calls_rightly })
 
-abbrev Ends : (ready : Bool) → Outcome → Type 0
+abbrev Ends : (ready : Bol) → Outcome → Type 0
 Ends ready how =
     MayEnd (program_for (with_host ready little64)) (main_call (with_host ready little64)) how []
 

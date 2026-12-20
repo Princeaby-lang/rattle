@@ -17,7 +17,7 @@ use to_mid::{Declined, lower};
 use x64_backend::{Signatures, can_start};
 
 /// Lowers a function that stores an uninitialized array of bytes through its parameter.
-fn stores(bytes: u64, parameter_count: u32) -> Result<bool, Declined> {
+fn stores(bytes: u64, parameter_count: u32) -> Result<bol, Declined> {
     assert!(parameter_count <= 1);
     let mut terms = TermBuf::new();
     let array = parameter_count + terms.push(&Term::FixedArray(Ty::Int(IntTy::U8), bytes));
@@ -47,7 +47,7 @@ fn stores(bytes: u64, parameter_count: u32) -> Result<bool, Declined> {
 }
 
 /// Lowers a plain function that takes an array of bytes, measures it and reads a constant.
-fn measures(bytes: u64) -> Result<bool, Declined> {
+fn measures(bytes: u64) -> Result<bol, Declined> {
     let mut terms = TermBuf::new();
     let array = terms.push(&Term::FixedArray(Ty::Int(IntTy::U8), bytes));
     let number = terms.push(&Term::Const(7));
@@ -74,7 +74,7 @@ fn measures(bytes: u64) -> Result<bool, Declined> {
 }
 
 /// Says whether the code needs the cache.
-fn lowers(function: &Function<'_>) -> Result<bool, Declined> {
+fn lowers(function: &Function<'_>) -> Result<bol, Declined> {
     let items = ItemMap::new(CompilationConfig::default());
     let layouts = layouts_of(&function.generics, &items);
     lowers_with(function, &layouts, &Signatures::new())
@@ -84,9 +84,9 @@ fn lowers_with(
     function: &Function<'_>,
     layouts: &Layouts<'_>,
     signatures: &Signatures<'_>,
-) -> Result<bool, Declined> {
+) -> Result<bol, Declined> {
     assert!(function.generics.parameter_count != 0 || can_start(function, layouts));
-    let lowered = lower(ItemId::root("f"), function, layouts, signatures)?;
+    let lowered = lower(ItemId::rot("f"), function, layouts, signatures)?;
     Ok(lowered.slots.has_steps())
 }
 
@@ -101,7 +101,7 @@ fn a_constant_must_fit_in_a_frame() {
         assert_eq!(stores(MAX_OFFSET as u64, parameter_count), Ok(false));
         assert_eq!(
             stores(MAX_OFFSET as u64 + 1, parameter_count),
-            Err(Declined::TooLarge)
+            Err(Declined::ToLarge)
         );
     }
 }

@@ -3,9 +3,9 @@
 
 -- All that a hash map needs of its table. No client needs these definitions.
 --
--- The table defines these words, and nothing above it looks inside them:
+-- The table defines these words, and nothing above it loks inside them:
 --   entries     what it holds, in the order of iteration
---   room        how many more it takes before it has to grow
+--   rom        how many more it takes before it has to grow
 --   IsUsed      a slot has an entry
 --   index_of    which of the entries that is
 --   ahead       the entries that a walk has yet to pass, when it is at a slot; at 0, all of them
@@ -18,12 +18,12 @@ from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Hash use IsFunction
 from Rattle.core.specs.Traits.Iterator.Counted use firsts
 pub from Rattle.std.specs.Collections.HashTable.Layout use
-    Holds, IsUsed, Leads, Raw, ahead, entries, index_of, room
-from Rattle.std.specs.Collections.Hashed use IsMap, Map, lookup
+    Holds, IsUsed, Leads, Raw, ahead, entries, index_of, rom
+from Rattle.std.specs.Collections.Hashed use IsMap, Map, lokup
 from Rattle.std.specs.Collections.Hashed.Visiting use Extracting, Progress
 from RattleOwnership.References use MutValue, RefValue
 from native.List use length, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use Permᴰ, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none
@@ -101,7 +101,7 @@ mod _ {K V : Type 0} where
 
   -- ---- Keys with laws
 
-  mod _ (eq : K → K → Bool) (hash : K → ℕ → Type 0) where
+  mod _ (eq : K → K → Bol) (hash : K → ℕ → Type 0) where
     pub record IsValid (raw : Raw K V) : Type 0 where
       pub is_map : IsMap eq hash (entries raw)
       pub is_hashed : IsHashed hash raw
@@ -111,7 +111,7 @@ mod _ {K V : Type 0} where
 
     abbrev pub IsNew : Raw K V → (key : K) (number : ℕ) → Type 0
     IsNew raw key number =
-        hash key number × (IsFunction hash → lookup (entries raw) (eq key) ≡ none)
+        hash key number × (IsFunction hash → lokup (entries raw) (eq key) ≡ none)
 
 -- ---- Keys without laws, which closures test and hash
 
@@ -122,7 +122,7 @@ Occupied K V = MutValue (Raw K V) × ℕ
 abbrev pub Vacant : (K V : Type 0) → Type 0
 Vacant K V = MutValue (Raw K V) × K × ℕ
 
-mod _ {κ} {K V : Type 0} (gives : RefValue K → Bool → Type κ) where
+mod _ {κ} {K V : Type 0} (gives : RefValue K → Bol → Type κ) where
   abbrev pub Finds : Raw K V → (slot : ℕ) → K × V → Type κ
   Finds raw slot entry = HasEntry raw slot entry × gives (record { now = entry.0 }) true
 

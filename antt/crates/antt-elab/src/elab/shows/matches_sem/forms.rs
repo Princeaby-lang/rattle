@@ -49,7 +49,7 @@ pub(crate) fn with_what_a_motive_binds(
 /// under the variables of the patterns before it. So a qualifier, or a bare name, that something of the declaration's own is spelled like, or that a reader takes for something of the declaration's or of the file's, is not written: the next
 /// way to write the constructor counts, and for one of this module that is `D.c`, behind its data type. And a whole name whose first segment something nearer is spelled like is written behind `package.`. (A variable that the
 /// proposed line takes from a constructor's field name is not seen here.) Where the answer is a mark, which nobody can write,
-/// it is put on `marks` too. One bare word that is a part of the name of an operator in scope, `x` under `◌x◌`, would be read as the part: it stands in
+/// it is put on `marks` to. One bare word that is a part of the name of an operator in scope, `x` under `◌x◌`, would be read as the part: it stands in
 /// parentheses, `(x)`, as in a printed term.
 fn constructor_as_written(
     seen: crate::elab::shows::seen::Seen<'_>,
@@ -239,7 +239,7 @@ fn head_as_a_term(
 /// An argument pattern as the term it matches, in the user's names.
 fn shown_pattern(el: &Elab<'_>, own: Option<&PatHead>, a: &crate::ast::ArgPat) -> String {
     use crate::ast::{ArgPat, Pat};
-    fn pat(el: &Elab<'_>, own: Option<&PatHead>, p: &Pat, atom: bool) -> String {
+    fn pat(el: &Elab<'_>, own: Option<&PatHead>, p: &Pat, atom: bol) -> String {
         // (recurses once for each level of pattern nesting)
         el.metas.probe_stack();
         match p {

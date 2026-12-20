@@ -112,7 +112,7 @@ folded w h = first _ h ?
 }
 
 /// η holds at every record type: one with no name, `×`, a record of records, a record with a path for a field. And under whatever the
-/// telescope binds: a dimension, the proof of a face.
+/// telescope binds: a dimension, the prof of a face.
 #[test]
 fn at_every_record_type_and_under_every_binder() {
     let c = check(
@@ -139,14 +139,14 @@ n u h p = zero
 nested : (r : Out) (h : N r) → ℕ
 nested r h = n _ h ?
 
-record Loop : Type 0 where
+record Lop : Type 0 where
   a : ℕ
   p : a ≡ a
-abbrev Lp : Loop → Type 0
+abbrev Lp : Lop → Type 0
 Lp u = At ℕ u.a × At (u.a ≡ u.a) u.p
-l : (u : Loop) (h : Lp u) → At Loop u → ℕ
+l : (u : Lop) (h : Lp u) → At Lop u → ℕ
 l u h p = zero
-a-path : (r : Loop) (h : Lp r) → ℕ
+a-path : (r : Lop) (h : Lp r) → ℕ
 a-path r h = l _ h ?
 
 a-dimension : (r : ℕ × ℕ) (h : Both r) (i : 𝕀) → ℕ
@@ -159,7 +159,7 @@ a-face r h i = [ i = 0 ↦ both _ h ? ]
     assert_eq!(goal(&c, "no-name"), "At record {x : ℕ; y : ℕ} r");
     assert_eq!(goal(&c, "product"), "P (pair r h)");
     assert_eq!(goal(&c, "nested"), "At Out r");
-    assert_eq!(goal(&c, "a-path"), "At Loop r");
+    assert_eq!(goal(&c, "a-path"), "At Lop r");
     assert_eq!(goal(&c, "a-dimension"), "P (pair r h)");
     assert_eq!(goal(&c, "a-face"), "P (pair r h)");
 }
@@ -425,7 +425,7 @@ t r h = both (again r) h ?
 }
 
 /// Whether a record literal stands anywhere in `t`.
-fn holds_a_literal(c: &Checked, t: TmId) -> bool {
+fn holds_a_literal(c: &Checked, t: TmId) -> bol {
     let ts = c.globals.terms();
     let (mut todo, mut seen) = (vec![t], crate::hash::Set::<TmId>::default());
     while let Some(t) = todo.pop() {
@@ -449,7 +449,7 @@ t w h p = put _ h
 ",
     );
     admitted(&c, "t");
-    let d = c.lookup_written("t").expect("admitted");
+    let d = c.lokup_written("t").expect("admitted");
     let def = c.globals.def(d).expect("admitted");
     let antt_terms::globals::DefBody::Checked(body) = def.body else {
         panic!("an `abbrev` has its body")
@@ -497,7 +497,7 @@ call n h = put _ h
         ("call", true),
     ] {
         admitted(&c, name);
-        let def = (c.globals.def(c.lookup_written(name).expect("admitted"))).expect("admitted");
+        let def = (c.globals.def(c.lokup_written(name).expect("admitted"))).expect("admitted");
         let antt_terms::globals::DefBody::Checked(body) = def.body else {
             panic!("an `abbrev` has its body")
         };
@@ -575,7 +575,7 @@ fn a_blank_under_many_binders_costs_no_more_than_the_displays_ceilings() {
 /// of the sixteenth binder, 2¹⁷ leaves if written out. It is judged because the declaration has a goal, elsewhere. The same text without the goal
 /// costs as much to elaborate, so the difference is what the goal costs, with all that is judged for it.
 #[test]
-fn a_blank_of_a_type_too_large_to_show_is_left_as_it_is() {
+fn a_blank_of_a_type_to_large_to_show_is_left_as_it_is() {
     let steps = |first: &str, status: Status| {
         let nest = under_binds(16, "f _ (mk2 p16) at");
         let c = check(&format!(

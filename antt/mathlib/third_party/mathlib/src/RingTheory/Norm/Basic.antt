@@ -7,7 +7,7 @@
 --
 -- Suppose we have an `R`-algebra `S` with a finite basis. For each `s : S`,
 -- the determinant of the linear map given by multiplying by `s` gives information
--- about the roots of the minimal polynomial of `s` over `R`.
+-- about the rots of the minimal polynomial of `s` over `R`.
 --
 -- ## Implementation notes
 --
@@ -56,7 +56,7 @@ from mathlib.Instances.Parts.CommutativeAlgebra use
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
 from mathlib.LinearAlgebra.FiniteDimensional.Defs use FiniteDimensional
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-nonempty
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-nonempty
 from mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly use charpoly-left_mul_matrix
 from mathlib.LinearAlgebra.Matrix.Defs use Matrix-coded
 use mathlib.Order.Hom.Basic.OrderEmbedding
@@ -177,7 +177,7 @@ mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, of_Basis
+        ChoseBasisIndex, chose_basis, of_Basis
 
 mod Multiset where
   pub from mathlib.Data.Finset.Dedup.Multiset use to_finset-val
@@ -196,9 +196,9 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use nat_degree
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use coeff-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map, map-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use aroots, roots-zero
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use arots, rots-zero
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
-  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-roots
+  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-rots
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Monic.Polynomial.Monic use map, nat_degree-map
@@ -208,7 +208,7 @@ mod Polynomial where
 
   pub mod Splits where
     pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use
-        coeff-zero-eq-prod-roots_of_Monic
+        coeff-zero-eq-prod-rots_of_Monic
 
 mod RingEquiv where
   pub from mathlib.Algebra.Ring.Equiv.RingEquiv use
@@ -232,7 +232,7 @@ mod Submodule where
   pub mod Fg where
     pub from mathlib.LinearAlgebra.FiniteDimensional.Defs.Submodule.Fg use iff_FiniteDimensional
 
-mod Root where
+mod Rot where
   pub from mathlib.FieldTheory.Separable use IsSeparable
 
 pub mod Algebra where
@@ -246,20 +246,20 @@ pub mod Algebra where
         Matrix.det-eq-sign-charpoly-coeff, charpoly-left_mul_matrix pb, Fintype.card-Fin)
 
     -- Given `pb : PowerBasis R S`, then the norm of `pb.gen` is
-    -- `Multiset.prod (Polynomial.aroots (minpoly R pb.gen) F)`.
-    pub PowerBasis-norm-gen-eq-prod-roots {μ} :
+    -- `Multiset.prod (Polynomial.arots (minpoly R pb.gen) F)`.
+    pub PowerBasis-norm-gen-eq-prod-rots {μ} :
         {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algRF : Algebra R F⦄ (pb : PowerBasis R S)
         (hf : Polynomial.Splits (Polynomial.map (algebra_map R F) (minpoly R pb.gen)))
         → ⟦ algebra_map R F ⟧ (⟦ norm R {S = S} ⟧ pb.gen)
-          ≡ Multiset.prod (Polynomial.aroots (minpoly R pb.gen) F)
-    PowerBasis-norm-gen-eq-prod-roots {F} pb hf =
+          ≡ Multiset.prod (Polynomial.arots (minpoly R pb.gen) F)
+    PowerBasis-norm-gen-eq-prod-rots {F} pb hf =
         let a = algebra_map R F in
         let p = minpoly R pb.gen in
         let m = minpoly-monic (PowerBasis.IsIntegral-gen pb) in
         rw (PowerBasis-norm-gen-eq-coeff-zero-minpoly,
             ← PowerBasis.nat_degree-minpoly {S = S} ⦃ntA = Module.nontrivial R F⦄, map-mul,
             ← Polynomial.coeff-map,
-            Polynomial.Splits.coeff-zero-eq-prod-roots_of_Monic hf (Polynomial.Monic.map a m),
+            Polynomial.Splits.coeff-zero-eq-prod-rots_of_Monic hf (Polynomial.Monic.map a m),
             Polynomial.Monic.nat_degree-map m, map-pow, ← mul_assoc {G = F} _, ← mul-pow {M = F} _)
           (simp (map-neg {G = R} {H = F} a 𝟙, map-one {M = R} {N = F} a, neg-mul (𝟙 {α = F}) (- 𝟙),
             one-mul {M = F}, neg-neg {G = F} 𝟙, one-pow {M = F} (Polynomial.nat_degree p)))
@@ -267,7 +267,7 @@ pub mod Algebra where
     pub norm-zero : ⦃ntS : Nontrivial S⦄ ⦃freeRS : Module.Free R S⦄ ⦃finRS : Module.Finite R S⦄
         → ⟦ norm R {S = S} ⟧ 𝟘 ≡ 𝟘
     norm-zero = rw (norm_apply _, coe-lmul-eq-mul ⦃algRA = algRS⦄, map-zero {M = S},
-        LinearMap.det-zero' (Module.Free.choose_basis R S))
+        LinearMap.det-zero' (Module.Free.chose_basis R S))
 
     pub norm-eq-zero_iff :
         ⦃domR : IsDomain R⦄ ⦃domS : IsDomain S⦄ ⦃freeRS : Module.Free R S⦄
@@ -275,12 +275,12 @@ pub mod Algebra where
         → ⟦ norm R {S = S} ⟧ x ≡ 𝟘 ↔ x ≡ 𝟘
     unfolding DFunLike.coe Injectiveᵖ
     norm-eq-zero_iff {x} =
-        let instance ihRS = classical_eq {α = Module.Free.ChooseBasisIndex R S} in
-        let b = Module.Free.choose_basis R S in
+        let instance ihRS = classical_eq {α = Module.Free.ChoseBasisIndex R S} in
+        let b = Module.Free.chose_basis R S in
         (λ h.
             let hd : Matrix.det (⟦ left_mul_matrix b ⟧ x) ≡ 𝟘 = sym (norm-eq-Matrix-det b x) ∙ h in
             obtain (Matrix.exists_mul_vec-eq-zero_iff.1 hd) λ v' (v_ne, hv).
-              let y = ∑ λ (i : Module.Free.ChooseBasisIndex R S). v' i • ⟦ b ⟧ᵇ i in
+              let y = ∑ λ (i : Module.Free.ChoseBasisIndex R S). v' i • ⟦ b ⟧ᵇ i in
               let e =
                 sym (Basis.equiv_fun_apply b y)
                 ∙ ap (DFunLike.coe (Basis.equiv_fun b)) (sym (Basis.equiv_fun_symm_apply b v'))
@@ -294,7 +294,7 @@ pub mod Algebra where
                   Basis.ext_elem b {x = x * y} {y = 𝟘} λ i.
                     fun_ext⁻ hv' i
                     ∙ sym (
-                        ap (λ (z : Module.Free.ChooseBasisIndex R S →₀ R). ⟦ z ⟧ i)
+                        ap (λ (z : Module.Free.ChoseBasisIndex R S →₀ R). ⟦ z ⟧ i)
                           (LinearEquiv.map-zero b.repr))))
                 (Contrapose.contrapose₄
                   (λ sum_eq.
@@ -381,14 +381,14 @@ pub mod IntermediateField where
                   x (dec ((subset-adjoin K ｛ x ｝ˢ) ⬝ x ⬝ Set.mem-singleton x))))
             _
 
-      pub norm-gen-eq-prod-roots {μ} :
+      pub norm-gen-eq-prod-rots {μ} :
           {F : Type μ} ⦃cF : Coded F⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄ ⦃fF : Field F⦄
           ⦃algKL : Algebra K L⦄ ⦃algKF : Algebra K F⦄ (x : L)
           (hf : Polynomial.Splits (Polynomial.map (algebra_map K F) (minpoly K x)))
           → ⟦ algebra_map K F ⟧ (⟦ Algebra.norm K {S = ↥ (K ⦅ x ⦆)} ⟧ (gen K x))
-            ≡ Multiset.prod (Polynomial.aroots (minpoly K x) F)
+            ≡ Multiset.prod (Polynomial.arots (minpoly K x) F)
       unfolding List.foldr Multiset.foldr Multiset.of_list Multiset.prod Multiset.zero
-      norm-gen-eq-prod-roots {F} x hf =
+      norm-gen-eq-prod-rots {F} x hf =
           let s =
             minpoly-algebra_map-eq (RingHom.injective (algebra_map (↥ (adjoin K ｛ x ｝ˢ)) L))
               (gen K x) in
@@ -396,12 +396,12 @@ pub mod IntermediateField where
             sym s ∙ ap (minpoly K) (algebra_map-gen K x) in
           by_em (IsIntegral K x)
             (λ hx. rw (← adjoin-power_basis-gen hx,
-              Algebra.PowerBasis-norm-gen-eq-prod-roots (adjoin-power_basis hx)
+              Algebra.PowerBasis-norm-gen-eq-prod-rots (adjoin-power_basis hx)
                 (rw (adjoin-power_basis-gen hx, e) hf),
               adjoin-power_basis-gen hx, e))
             λ hx.
               rw (norm-gen-eq-one hx, map-one (algebra_map K F), minpoly-eq-zero hx,
-                  Polynomial.map-zero, Polynomial.roots-zero)
+                  Polynomial.map-zero, Polynomial.rots-zero)
                 refl
 
 pub mod Algebra where
@@ -410,19 +410,19 @@ pub mod Algebra where
       ⦃algRS : Algebra R S⦄ (F : Type μ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algRF : Algebra R F⦄
       (pb : PowerBasis R S)
       (hE : Polynomial.Splits (Polynomial.map (algebra_map R F) (minpoly R pb.gen)))
-      (hfx : Root.IsSeparable R pb.gen)
+      (hfx : Rot.IsSeparable R pb.gen)
       → ⟦ algebra_map R F ⟧ (⟦ norm R {S = S} ⟧ pb.gen)
         ≡ ∏◌ ⦃ftι = PowerBasis.AlgHom-fintype pb⦄ λ (σ : S →ₐ⟨ R ⟩ F). ⟦ σ ⟧ pb.gen
   unfolding IsSeparableᵖ
   norm-eq-prod_embeddings_gen {R} {S} F pb hE hfx =
       let instance iF = classical_eq {α = F} in
-      rw (PowerBasis-norm-gen-eq-prod-roots pb hE,
+      rw (PowerBasis-norm-gen-eq-prod-rots pb hE,
         Fintype.prod-equiv ⦃ftι = _⦄ (PowerBasis.lift_equiv' pb) (λ (x : S →ₐ⟨ R ⟩ F). ⟦ x ⟧ pb.gen)
-          (λ (x : Subtype λ (y : F). y ∈ᵖ Polynomial.aroots (minpoly R pb.gen) F). x.0)
+          (λ (x : Subtype λ (y : F). y ∈ᵖ Polynomial.arots (minpoly R pb.gen) F). x.0)
           λ _. simp PowerBasis.lift_equiv'_apply_coe,
-        Finset.prod-mem-Multiset (Polynomial.aroots (minpoly R pb.gen) F) (λ x. x.0) id λ _. refl,
+        Finset.prod-mem-Multiset (Polynomial.arots (minpoly R pb.gen) F) (λ x. x.0) id λ _. refl,
         Finset.prod-eq_multiset_prod, Multiset.to_finset-val,
-        Multiset.dedup-eq_self.1 (Polynomial.Nodup-roots (Polynomial.Separable.map hfx)),
+        Multiset.dedup-eq_self.1 (Polynomial.Nodup-rots (Polynomial.Separable.map hfx)),
         Multiset.map-id)
 
   pub prod_embeddings_eq-finrank-pow {ℓ κ μ ν} :

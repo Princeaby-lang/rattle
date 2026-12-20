@@ -9,15 +9,15 @@ from Rattle.flat.specs.Passes.Recalling use decided
 from Rattle.flat_ir.specs.Lemmas.Positions use
     is_inside, listed_at, op_found, target_exists, target_is_bound
 from Rattle.flat_ir.specs.Program use
-    AreBetween, Binds, IsLoop, IsOperand, IsShaped, Program, SameHeader, has_right_sides,
-    has_true_class, is_frame_of, is_jump_to, is_label, is_loop, is_loop_end, is_silent, is_valid,
+    AreBetween, Binds, IsLop, IsOperand, IsShaped, Program, SameHeader, has_right_sides,
+    has_true_class, is_frame_of, is_jump_to, is_label, is_lop, is_lop_end, is_silent, is_valid,
     key_of, kind_at, mentions, op_at, target, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -27,7 +27,7 @@ PutsTogether kind = (kind ≡ Kind.Insert) ⊎ (kind ≡ Kind.Alu)
 
 pub data Touch (old new : Op) : Type 0 where
   renames : (a b : ℕ) → new ≡ record old { a = a; b = b } → eqb a 0 ≡ eqb old.a 0 → Touch old new
-  settles : (holds : Bool) → old.kind ≡ Kind.Branch → new ≡ decided old holds → Touch old new
+  settles : (holds : Bol) → old.kind ≡ Kind.Branch → new ≡ decided old holds → Touch old new
   merges : PutsTogether old.kind → new.kind ≡ Kind.Load → Touch old new
 
 -- Of the kinds that take another's place.
@@ -38,7 +38,7 @@ mod _ {old new : Op} where
   -- A test that reads neither operand, and tells no branch from what takes its place.
   by_form : {A : Type 0} (read : Op → A)
       → ((a b : ℕ) → read (record old { a = a; b = b }) ≡ read old)
-      → (old.kind ≡ Kind.Branch → (holds : Bool) → read (decided old holds) ≡ read old)
+      → (old.kind ≡ Kind.Branch → (holds : Bol) → read (decided old holds) ≡ read old)
       → (PutsTogether old.kind → new.kind ≡ Kind.Load → read new ≡ read old)
       → Touch old new
       → read new ≡ read old
@@ -46,7 +46,7 @@ mod _ {old new : Op} where
   by_form read _ branch _ (settles holds kind same) = ap read same ∙ branch kind holds
   by_form _ _ _ merged (merges was is) = merged was is
 
-  both_ways : {P : Bool → Type 0} → P true → P false → (holds : Bool) → P holds
+  both_ways : {P : Bol → Type 0} → P true → P false → (holds : Bol) → P holds
   both_ways first _ true = first
   both_ways _ second false = second
 
@@ -56,14 +56,14 @@ mod _ {old new : Op} where
         by_form (is_label name) (λ _ _. refl) (λ kind. both_ways (rw kind) (rw kind))
           (λ was is. elim was [ inl kind ↦ rw (kind, is) | inr kind ↦ rw (kind, is) ]) touch
 
-    keeps_loop : is_loop name new ≡ is_loop name old
-    keeps_loop =
-        by_form (is_loop name) (λ _ _. refl) (λ kind. both_ways (rw kind) (rw kind))
+    keeps_lop : is_lop name new ≡ is_lop name old
+    keeps_lop =
+        by_form (is_lop name) (λ _ _. refl) (λ kind. both_ways (rw kind) (rw kind))
           (λ was is. elim was [ inl kind ↦ rw (kind, is) | inr kind ↦ rw (kind, is) ]) touch
 
-    keeps_end : is_loop_end name new ≡ is_loop_end name old
+    keeps_end : is_lop_end name new ≡ is_lop_end name old
     keeps_end =
-        by_form (is_loop_end name) (λ _ _. refl) (λ kind. both_ways (rw kind) (rw kind))
+        by_form (is_lop_end name) (λ _ _. refl) (λ kind. both_ways (rw kind) (rw kind))
           (λ was is. elim was [ inl kind ↦ rw (kind, is) | inr kind ↦ rw (kind, is) ]) touch
 
     keeps_frame : is_frame_of name new ≡ is_frame_of name old
@@ -157,10 +157,10 @@ mod _ {old new : Program} (it : Touches old new) where
     pub same_label : is_label name (op_at new position) ≡ is_label name (op_at old position)
     same_label = keeps_label name (it.each position)
 
-    pub same_loop : is_loop name (op_at new position) ≡ is_loop name (op_at old position)
-    same_loop = keeps_loop name (it.each position)
+    pub same_lop : is_lop name (op_at new position) ≡ is_lop name (op_at old position)
+    same_lop = keeps_lop name (it.each position)
 
-    same_end : is_loop_end name (op_at new position) ≡ is_loop_end name (op_at old position)
+    same_end : is_lop_end name (op_at new position) ≡ is_lop_end name (op_at old position)
     same_end = keeps_end name (it.each position)
 
     pub was_jump :
@@ -168,18 +168,18 @@ mod _ {old new : Program} (it : Touches old new) where
     was_jump = had_jump name (it.each position)
 
     was_bound : Binds new position name → Binds old position name
-    was_bound binds = rw (same_label, same_loop) at binds
+    was_bound binds = rw (same_label, same_lop) at binds
 
-  was_loop : (name start end : ℕ) → IsLoop new name start end → IsLoop old name start end
-  was_loop name start end loop = record {
-    starts = sym (same_loop name start) ∙ loop.starts;
-    ends = sym (same_end name end) ∙ loop.ends;
+  was_lop : (name start end : ℕ) → IsLop new name start end → IsLop old name start end
+  was_lop name start end lop = record {
+    starts = sym (same_lop name start) ∙ lop.starts;
+    ends = sym (same_end name end) ∙ lop.ends;
   }
 
-  is_still_loop : (name start end : ℕ) → IsLoop old name start end → IsLoop new name start end
-  is_still_loop name start end loop = record {
-    starts = same_loop name start ∙ loop.starts;
-    ends = same_end name end ∙ loop.ends;
+  is_still_lop : (name start end : ℕ) → IsLop old name start end → IsLop new name start end
+  is_still_lop name start end lop = record {
+    starts = same_lop name start ∙ lop.starts;
+    ends = same_end name end ∙ lop.ends;
   }
 
   pub mentions_less : (object : ℕ) → mentions old object ≡ false → mentions new object ≡ false
@@ -203,7 +203,7 @@ mod _ {old new : Program} (it : Touches old new) where
     still_lands from name to found =
         let (other, also) =
           target_exists new from name to
-            (rw (same_label name to, same_loop name to) (target_is_bound old from name to found)) in
+            (rw (same_label name to, same_lop name to) (target_is_bound old from name to found)) in
         let bound = λ (program : Program) (place : ℕ) (is : target program from name ≡ some place).
           let result : Binds program place name = elim (lands_on program from name place is) [
             | inl ahead ↦ inl ahead.1
@@ -297,25 +297,25 @@ mod _ {old new : Program} (it : Touches old new) where
       jumps_land = λ name from is_jump.
           let (to, found) = shaped.jumps_land name from (was_jump name from is_jump) in
           (to, still_lands from name to found);
-      loops_have_one_way_in = λ outer begin end name from to loop is_jump is_it.
-          shaped.loops_have_one_way_in outer begin end name from to (was_loop outer begin end loop)
+      lops_have_one_way_in = λ outer begin end name from to lop is_jump is_it.
+          shaped.lops_have_one_way_in outer begin end name from to (was_lop outer begin end lop)
             (was_jump name from is_jump) (sym (same_label name to) ∙ is_it);
       binds_once = λ name first second one other.
           shaped.binds_once name first second (was_bound name first one)
             (was_bound name second other);
-      loops_end = λ name begin is_it.
-          let (end, loop) = shaped.loops_end name begin (sym (same_loop name begin) ∙ is_it) in
-          (end, is_still_loop name begin end loop);
+      lops_end = λ name begin is_it.
+          let (end, lop) = shaped.lops_end name begin (sym (same_lop name begin) ∙ is_it) in
+          (end, is_still_lop name begin end lop);
       ends_once = λ name end is_it.
-          let (begin, loop, earlier, only) =
+          let (begin, lop, earlier, only) =
             shaped.ends_once name end (sym (same_end name end) ∙ is_it) in
-          (begin, is_still_loop name begin end loop, earlier,
+          (begin, is_still_lop name begin end lop, earlier,
             λ other also. only other (sym (same_end name other) ∙ also));
-      loops_nest = λ outer inner begin end inner_begin inner_end loop other.
-          shaped.loops_nest outer inner begin end inner_begin inner_end
-            (was_loop outer begin end loop) (was_loop inner inner_begin inner_end other);
-      jumps_stay_inside = λ name begin end from loop is_jump.
-          shaped.jumps_stay_inside name begin end from (was_loop name begin end loop)
+      lops_nest = λ outer inner begin end inner_begin inner_end lop other.
+          shaped.lops_nest outer inner begin end inner_begin inner_end
+            (was_lop outer begin end lop) (was_lop inner inner_begin inner_end other);
+      jumps_stay_inside = λ name begin end from lop is_jump.
+          shaped.jumps_stay_inside name begin end from (was_lop name begin end lop)
             (was_jump name from is_jump);
       jumps_go_forward = λ name from to is_jump is_it.
           shaped.jumps_go_forward name from to (was_jump name from is_jump)

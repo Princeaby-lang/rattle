@@ -15,14 +15,14 @@ use types::HeadRef;
 #[derive(Clone, Copy)]
 pub(super) struct ByVariant<'a> {
     lemma: Expr<'a>,
-    /// For each variant, the proof of its fields' facts from the checker's.
+    /// For each variant, the prof of its fields' facts from the checker's.
     of_each: Expr<'a>,
     /// The record, from `by_cases`.
     record: Expr<'a>,
 }
 
 impl<'a> ByVariant<'a> {
-    pub(super) fn proof(self, x: &'a Exprs, checked: Expr<'a>) -> Expr<'a> {
+    pub(super) fn prof(self, x: &'a Exprs, checked: Expr<'a>) -> Expr<'a> {
         let by_cases = x.apply(self.lemma, &[checked, self.of_each]);
         x.add(Node::Let(x.common("by_cases"), by_cases, self.record))
     }
@@ -37,7 +37,7 @@ struct Gathered<'a> {
     // These leave out a variant that has no fact.
     terms: Vec<(Binder<'a>, Expr<'a>)>,
     paths: Vec<(Binder<'a>, Expr<'a>)>,
-    proofs: Vec<(Binder<'a>, Expr<'a>)>,
+    profs: Vec<(Binder<'a>, Expr<'a>)>,
 }
 
 fn field_binder<'a>(x: &'a Exprs, index: usize) -> Binder<'a> {
@@ -107,7 +107,7 @@ impl<'a> Builder<'a> {
             of_each: Vec::new(),
             terms: Vec::new(),
             paths: Vec::new(),
-            proofs: Vec::new(),
+            profs: Vec::new(),
         };
         inner.reverse();
         for (variant, fields) in data.get().variants().iter().zip(variants.iter()) {
@@ -156,7 +156,7 @@ impl<'a> Builder<'a> {
             name,
             self.for_all_fields(fields, x.arrow(is.path, holds.path)),
         ));
-        all.proofs.push((
+        all.profs.push((
             name,
             of_fields(x, fields.len(), x.apply(x.the("by_cases"), &[built])),
         ));
@@ -190,7 +190,7 @@ impl<'a> Builder<'a> {
                 &[self.value_type(ty), self.reader(ty), holds],
             ),
             of_each: x.nested(&all.of_each, x.unit()),
-            record: x.record(Braces::Value, &all.proofs),
+            record: x.record(Braces::Value, &all.profs),
         });
         fact.not_plain()
     }

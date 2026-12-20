@@ -273,7 +273,7 @@ impl<S: Sem> Search<'_, S> {
 }
 
 /// For a refusal's words alone (18.3, `ACycleAtNoLiveVariable`): whether one of these fields, or a
-/// field of one with a head constructor, converts with `small`. It looks `layers` deep and no deeper,
+/// field of one with a head constructor, converts with `small`. It loks `layers` deep and no deeper,
 /// so that a literal is not walked to its end; what it misses is a word of advice.
 pub(super) fn holds<S: Sem>(
     s: &mut S,
@@ -281,7 +281,7 @@ pub(super) fn holds<S: Sem>(
     small: Typed<V<S>>,
     at: &MoreThanOne<S::T>,
     layers: usize,
-) -> Ask<bool> {
+) -> Ask<bol> {
     // Depth first, as the fields stand; each with how many layers may still be gone down from it.
     let mut to_ask: Vec<(Typed<V<S>>, usize)> = Vec::new();
     if layers > 0 {

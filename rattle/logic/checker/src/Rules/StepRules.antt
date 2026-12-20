@@ -11,9 +11,9 @@ from RattleChecker.Operators {𝓁} use gives_a_char, operand_tys, result_ty, sa
 from RattleChecker.Places {𝓁} use
     Access, Spot, accessed, binding_of, changing, forgetting, giving_up, has_elements, holds_count,
     is_alive, is_an_index, is_bound, is_free, is_memory, is_named, is_present, is_spare, marking,
-    may_follow, may_take_words, reading, root_spot, setting, sharing, spot_of, with_each_case
+    may_follow, may_take_words, reading, rot_spot, setting, sharing, spot_of, with_each_case
 from RattleChecker.Places.Pinned {𝓁} use
-    from_pinned_root, is_emptied, is_only_choice, is_or_pins, marking_dropped, may_visit_pinned
+    from_pinned_rot, is_emptied, is_only_choice, is_or_pins, marking_dropped, may_visit_pinned
 from RattleChecker.Rules {𝓁} use
     Rule, access_rule, and_then, argument_rule, arguments_rule, behind_slice, breaking, define_rule,
     end_rule, ends_with, from_seen, guarding, has_fields_as, has_no_guard, has_release, has_tag,
@@ -53,7 +53,7 @@ from RattleChecker.Steps {𝓁} use
     shape_behind, share, share_pinned_place, shorten, show_index, take, to_slice, under_flag,
     unguard_reference, unguard_slice, unpin_emptied, unpin_variable, with_pin, write
 from RattleChecker.Tables {𝓁} use
-    CalleeInfo, Kind, Length, ObjectCall, PointerUse, Region, Scheme, Tables, applied_to, bool_id,
+    CalleeInfo, Kind, Length, ObjectCall, PointerUse, Region, Scheme, Tables, applied_to, bol_id,
     callee, element_count, entered_positions, entered_region, field_schemes, fixed_length, hand,
     has_places, holds_address, holds_unit, holds_value, info, is_a_pin_mut, is_a_slice, is_an_array,
     is_data, is_elastic, is_in_place, is_itself_unpin, is_pinned_as, is_projected, is_subtype,
@@ -64,7 +64,7 @@ from RattleChecker.Tests use Test, always, equal, for_every, is, isn't, nth, pas
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleOwnership.Values use or_else
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first
+from RattleSpecs.Profs.SepAssertion {𝓁} use first
 from RattleTrees.Tree use step
 from RattleTyping.Context.Reserves {𝓁} use tally
 from RattleTyping.Cursor {𝓁} use to_change
@@ -75,9 +75,9 @@ from RattleTyping.Rules.Escapes {𝓁} use for_caller
 from RattleTyping.Rules.Lending.Guards {𝓁} use has_guard, without_guard
 from RattleTyping.Rules.Marks {𝓁} use flagged
 from RattleTyping.Rules.Moves {𝓁} use just_flag
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -111,7 +111,7 @@ mod _ (P : Tables) where
           now)
         (define_rule P x it)
 
-  abbrev pub may_make_slice : (is_mut : Bool) (from it : Kind) (count : ℕ) → State → Test
+  abbrev pub may_make_slice : (is_mut : Bol) (from it : Kind) (count : ℕ) → State → Test
   may_make_slice is_mut from it count s =
       let array = referent_kind P from in
       let about = info P array.type in
@@ -245,7 +245,7 @@ mod _ (P : Tables) where
       let it = (binding_of s.variables x).kind in
       let access = changing is_present moved_out in
       rule
-        (from_pinned_root P s access (λ entered. may_follow P s entered access) (in_local x [])
+        (from_pinned_rot P s access (λ entered. may_follow P s entered access) (in_local x [])
           & is (is_projected P false it.type)
           & is_within P (entered_region P it) (nth [] it.regions 0))
         (accessed access (in_local x []) s)
@@ -312,7 +312,7 @@ mod _ (P : Tables) where
       let it = info P t.kind.type in
       let own = nth [] t.kind.regions 0 in
       (isn't (is_data it) & isn't it.is_mut & is (is_a_slice true it.sequence))
-      & is_within P (entered_region P (root_spot P s w).kind) own
+      & is_within P (entered_region P (rot_spot P s w).kind) own
       & (is_within P region t.behind & is_within P region own)
       & is_alive P s region
       & ends_with P s key region
@@ -330,13 +330,13 @@ mod _ (P : Tables) where
   is_open_slice s w t =
       let it = info P t.kind.type in
       (isn't (is_data it) & isn't it.is_mut & is (is_a_slice true it.sequence))
-      & is_within P (entered_region P (root_spot P s w).kind) (nth [] t.kind.regions 0)
+      & is_within P (entered_region P (rot_spot P s w).kind) (nth [] t.kind.regions 0)
 
   abbrev pub is_seen_for : State → Region → Seen → Test
   is_seen_for s region (behind_shared y _ _) = is_within P region (own_region P s y)
   is_seen_for _ _ _ = is false
 
-  abbrev pub may_see_elements : (is_mut : Bool) → Seen → Region → (earlier now : State) → Test
+  abbrev pub may_see_elements : (is_mut : Bol) → Seen → Region → (earlier now : State) → Test
   may_see_elements is_mut seen region earlier now =
       let from = seen_kind P earlier seen in
       let own = nth [] from.regions 0 in
@@ -419,7 +419,7 @@ mod _ (P : Tables) where
           & is_unused key s)
         (record s { alive = with_key key s.alive })
 
-  abbrev pub retiring : (keeps_skeleton : Bool) → Variable → List Region → State → Rule
+  abbrev pub retiring : (keeps_skeleton : Bol) → Variable → List Region → State → Rule
   retiring true x regions s =
       let b = binding_of s.variables x in
       rule (is (is_bound s.variables x))
@@ -442,7 +442,7 @@ mod _ (P : Tables) where
           x regions)
 
   abbrev pub construct_rule :
-      (has_goal : Bool) → Variable → Kind → (variant : ℕ) → List Argument → State → Rule
+      (has_goal : Bol) → Variable → Kind → (variant : ℕ) → List Argument → State → Rule
   construct_rule has_goal x it k arguments s =
       and_then
         (arguments_rule P arguments (map (applied_to it.regions) (field_schemes P it.type k)) s)
@@ -533,7 +533,7 @@ mod _ (P : Tables) where
           (define_rule P x it)
   step_rule (operate_wide x it how ty arguments) s = wide_rule P x it how ty arguments s
   step_rule (fail_if a failure) s =
-      and_then (argument_rule P a (kind bool_id []) s) λ now. rule (step_rule failure now).test now
+      and_then (argument_rule P a (kind bol_id []) s) λ now. rule (step_rule failure now).test now
   step_rule (construct x it k arguments) s = construct_rule false x it k arguments s
   step_rule (read_tag x it w counts) s =
       and_then (access_rule P reading w (has_tag P counts) s) λ now.
@@ -550,7 +550,7 @@ mod _ (P : Tables) where
         (access_rule P (overwriting false) w (may_store P w it a))
   step_rule (release_and_write w it a) s = and_then (argument_rule P a it s) λ now.
       access_rule P (overwriting true) w
-        (λ t. may_store P w it a t & may_release P (root_spot P now w).kind t.kind) now
+        (λ t. may_store P w it a t & may_release P (rot_spot P now w).kind t.kind) now
   step_rule (pass_on x it old) s = and_then (argument_rule P (move_of old) it s) λ now.
       and_then
         (rule
@@ -561,8 +561,8 @@ mod _ (P : Tables) where
         (define_rule P x it)
   step_rule (set_flag owner flag b) s =
       let others = forgetting flag s in
-      rule (is_its_flag P owner flag others & is (info P bool_id).has_mir) (
-        setting flag (binding (kind bool_id []) false [ a_case [] clean ])
+      rule (is_its_flag P owner flag others & is (info P bol_id).has_mir) (
+        setting flag (binding (kind bol_id []) false [ a_case [] clean ])
           (flag_set owner flag b others))
   step_rule (under_flag owner flag true step) s =
       and_then (rule (is_known_as P owner flag s true) s) (step_rule step)

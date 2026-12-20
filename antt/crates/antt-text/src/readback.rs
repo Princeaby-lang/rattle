@@ -11,7 +11,7 @@ use antt_terms::syntax::{Terms, Tm, TmId};
 pub const SHOWN_STEPS: u64 = 65_536;
 
 /// Once a clause of a function has been taken, its recursive call is the eliminator's induction hypothesis, and a match that is left over is a stuck eliminator. Neither has a name.
-/// A hypothesis at a constructor runs wherever it is read, under binders too, so written out it can double with each constructor. So a reading that leaves definitions folded
+/// A hypothesis at a constructor runs wherever it is read, under binders to, so written out it can double with each constructor. So a reading that leaves definitions folded
 /// writes such a hypothesis as the function's call, if it is still a function, and so a stuck eliminator whose cases name one.
 ///
 /// This is the table that a session carries for that (`Globals::carrying`). It maps a motive, with a digest of the eliminator's own arguments if the reader has one, to a call, but only where the call unfolds wherever
@@ -44,13 +44,13 @@ pub struct EliminatorOf {
     /// end are the arguments, the first at the bottom.
     pub args: Vec<ArgumentFrom>,
     /// The call is only PROPOSED: nothing has been argued from the function's body. It is shown only where the evaluator finds that it computes to the stuck value.
-    pub proposed: bool,
+    pub proposed: bol,
     /// For each of `args`, whether nothing has been argued of its type. If any is marked, the call is shown only if its values are found to have the declared types.
     /// Empty: the call was argued, or proposed where no type can move.
-    pub unsure: Vec<bool>,
+    pub unsure: Vec<bol>,
     /// The call is not only proposed, and holds nothing that the eliminator's own text does not name: each argument from the environment is named there, or is a field whose hypothesis is.
     /// (To compute the cases can still drop what they name.)
-    pub holds_no_more: bool,
+    pub holds_no_more: bol,
     /// of each hypothesis that the eliminator's text names, where it and its field stand in the environment
     pub recurses_on: Vec<(u32, u32)>,
 }
@@ -73,7 +73,7 @@ pub enum ArgumentFrom {
 pub struct WrittenCall {
     /// what the call has come to: a part of the term that was read
     pub computed: TmId,
-    /// The call: a definition applied to arguments. One that `computed` holds too, or that is stuck itself, is read as the rest of the value is,
+    /// The call: a definition applied to arguments. One that `computed` holds to, or that is stuck itself, is read as the rest of the value is,
     /// and any other as it was written, but for a pattern's call, whose arguments are all computed. It is a term of the context in which `computed` stands, and no part of the term that was read.
     pub call: TmId,
     /// what the outermost eliminator that waits in `computed` is stuck on: a part of `computed`; none for constructors
@@ -114,7 +114,7 @@ pub fn hash_the_node(ts: &antt_terms::syntax::Terms, t: TmId, h: &mut impl std::
 pub enum Stands {
     /// a goal's type, the result of a Π that stands so, or a component of a Σ or a record type that stands so
     AsAGoal,
-    /// the type of a field or of a hypothesis that is too wide for its line, or the result of a Π that stands so: rule 4 applies to it, and not to its components
+    /// the type of a field or of a hypothesis that is to wide for its line, or the result of a Π that stands so: rule 4 applies to it, and not to its components
     AsAHypothesis,
     /// anywhere else, and the type of a hypothesis that fits its line: rule 4 does not apply
     Inside,

@@ -1,6 +1,6 @@
 -- Copyright (c) 2017 Kim Morrison. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Stephen Morgan, Kim Morrison, Floris van Doorn
+-- Authors: Stephen Morgan, Kim Morrison, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Discrete categories
@@ -85,7 +85,7 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use image-univ, range-comp
   pub from mathlib.Data.Set.Operations.Set use range
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.EqToHom use eq_to_hom, eq_to_iso
 
 -- A wrapper for promoting any type to a category,
@@ -283,14 +283,14 @@ pub mod Discrete where
     -- in the discrete category.
     abbrev pub eq_to_hom : {X Y : Discrete α} (h : X.as' ≐ Y.as') → X ⟶ₛ Y
     eq_to_hom {X} {Y} h =
-        Root.eq_to_hom ((discrete_category α) ˢᵗ)
+        Rot.eq_to_hom ((discrete_category α) ˢᵗ)
           (in_eq let e : X.as' ≡ Y.as' = dec h in λ i. record { as' = e i })
 
     -- Promote an equation between the wrapped terms in `X Y : Discrete α` to an isomorphism `X ≅ Y`
     -- in the discrete category.
     abbrev pub eq_to_iso : {X Y : Discrete α} (h : X.as' ≐ Y.as') → X ≅ₛ Y
     eq_to_iso {X} {Y} h =
-        Root.eq_to_iso ⌜ Discrete α ⌝ₛ
+        Rot.eq_to_iso ⌜ Discrete α ⌝ₛ
           (in_eq let e : X.as' ≡ Y.as' = dec h in λ i. record { as' = e i })
 
     -- A variant of `eq_to_hom` that lifts terms to the discrete category.
@@ -313,13 +313,13 @@ pub mod Discrete where
   mod _ {ℓ} {C : Type ℓ} ⦃cC : Coded C⦄ where
     mod _ {κ μ} ⦃𝒞 : Category {ℓ, κ} C⦄ {I : Type μ} ⦃cI : Coded I⦄ (F : I → C) where
       pub functor-map-comp : (X Y Z : Discrete I) (f : X ⟶ₛ Y) (g : Y ⟶ₛ Z)
-          → Root.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ (f ≫⟨ ⌜ Discrete I ⌝ₛ ⟩ g)))))
-            ≐ Root.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ f))))
-              ≫ Root.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ g))))
+          → Rot.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ (f ≫⟨ ⌜ Discrete I ⌝ₛ ⟩ g)))))
+            ≐ Rot.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ f))))
+              ≫ Rot.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ g))))
       functor-map-comp _ _ _ _ _ = simp eq_to_hom_trans in_refl
 
       pub functor-map-id : (X : Discrete I)
-          → Root.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ (𝟙ₛ X))))) ≐ 𝟙⟨ 𝒞 ⟩ ((F ∘ λ a. a.as') X)
+          → Rot.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ (𝟙ₛ X))))) ≐ 𝟙⟨ 𝒞 ⟩ ((F ∘ λ a. a.as') X)
       unfolding mathlib.CategoryTheory.EqToHom.eq_to_hom Eq.mpr
       functor-map-id = λ X. in_eq (
           Eq.rec_refl (U {κ}) (U-coded {κ}) ⟨ F X.as' ⟶⟨ 𝒞 ⟩ F X.as' ⟩ (λ x _. x.carrier)
@@ -330,7 +330,7 @@ pub mod Discrete where
         (𝒞 : Category {ℓ, κ} C) {I : Type μ} ⦃cI : Coded I⦄ (F : I → C) → ⌜ Discrete I ⌝ₛ ⥤ 𝒞
     functor 𝒞 F = record {
       obj = F ∘ λ a. a.as';
-      map = λ _ _ f. Root.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ f))));
+      map = λ _ _ f. Rot.eq_to_hom (𝒞 ˢᵗ) (in_eq (ap F (Hom.eq (⇓ f))));
       map_id' = functor-map-id ⦃𝒞 = 𝒞⦄ F;
       map_comp' = functor-map-comp ⦃𝒞 = 𝒞⦄ F;
     }
@@ -361,15 +361,15 @@ pub mod Discrete where
         where
           go : (X Y : I) (f g : mk X ⟶ₛ mk Y)
               → G $₁ g
-                ≡ Root.eq_to_hom 𝒞.to_category_struct (in_eq (h X))
+                ≡ Rot.eq_to_hom 𝒞.to_category_struct (in_eq (h X))
                   ≫ F $₁ g
-                  ≫ Root.eq_to_hom 𝒞.to_category_struct (in_eq (sym (h Y)))
+                  ≫ Rot.eq_to_hom 𝒞.to_category_struct (in_eq (sym (h Y)))
           go X Y f =
               let e : X ≡ Y = eq_of_hom f in
               rw (← e) λ g.
                 let r : g ≡ 𝟙ᶜ (mk X) = Subsingleton.elim g (𝟙ᶜ (mk X)) in
                 simp (r, Functor.map-id G (mk X), Functor.map-id F (mk X),
-                    Category.id-comp (Root.eq_to_hom 𝒞.to_category_struct (in_eq (sym (h X)))),
+                    Category.id-comp (Rot.eq_to_hom 𝒞.to_category_struct (in_eq (sym (h X)))),
                     eq_to_hom_trans (in_eq (h X)) (in_eq (sym (h X))))
                   (sym (eq_to_hom_refl (G.obj (mk X)) (in_eq (h X ∙ sym (h X)))))
 
@@ -494,9 +494,9 @@ pub mod Discrete where
     equivalence = record {
       functor = functor ⌜ Discrete J ⌝ₛ (mk ∘ ⟦ e ⟧);
       inverse = functor ⌜ Discrete I ⌝ₛ (mk ∘ ⟦ Equiv.symm e ⟧);
-      unit_iso = nat_iso λ i. Root.eq_to_iso ⌜ Discrete I ⌝ₛ (in_eq (simp Equiv.symm_apply_apply));
+      unit_iso = nat_iso λ i. Rot.eq_to_iso ⌜ Discrete I ⌝ₛ (in_eq (simp Equiv.symm_apply_apply));
       counit_iso =
-          nat_iso λ j. Root.eq_to_iso ⌜ Discrete J ⌝ₛ (in_eq (simp Equiv.apply_symm_apply));
+          nat_iso λ j. Rot.eq_to_iso ⌜ Discrete J ⌝ₛ (in_eq (simp Equiv.apply_symm_apply));
       functor_unit_iso_comp' = λ _. in_refl;
     }
 
@@ -508,12 +508,12 @@ pub mod Discrete where
 
     pub equivalence-unit_iso :
         equivalence.unit_iso ≡ nat_iso
-          λ _. Root.eq_to_iso ⌜ Discrete I ⌝ₛ unfold law in in_eq (simp Equiv.symm_apply_apply)
+          λ _. Rot.eq_to_iso ⌜ Discrete I ⌝ₛ unfold law in in_eq (simp Equiv.symm_apply_apply)
     equivalence-unit_iso = refl
 
     pub equivalence-counit_iso :
         equivalence.counit_iso ≡ nat_iso
-          λ _. Root.eq_to_iso ⌜ Discrete J ⌝ₛ unfold law in in_eq (simp Equiv.apply_symm_apply)
+          λ _. Rot.eq_to_iso ⌜ Discrete J ⌝ₛ unfold law in in_eq (simp Equiv.apply_symm_apply)
     equivalence-counit_iso = refl
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄

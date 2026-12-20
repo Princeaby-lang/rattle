@@ -6,19 +6,19 @@
 
 from Prim.Native.Nat use
     suc, zero, ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌<◌ as ◌<ℕ◌, ◌^◌ as ◌^ℕ◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation use real, real-within
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Differences use either
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Measure use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation use real, real-within
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Differences use either
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Measure use
     one-≤-two, two, two-add, two-is, two_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Rounds use upto, ≤±-mul, ◌≤±◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation.Series use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Rounds use upto, ≤±-mul, ◌≤±◌
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation.Series use
     series, term, weighted-ones
-from Rattle.core.crate.proofs.Numbers.Elementary.Apart.Binomials use binomial
-from Rattle.core.crate.proofs.Numbers.Elementary.Apart.Boxes use Boxes, boxes-both, boxes-by_size
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Series use
+from Rattle.core.crate.profs.Numbers.Elementary.Apart.Binomials use binomial
+from Rattle.core.crate.profs.Numbers.Elementary.Apart.Boxes use Boxes, boxes-both, boxes-by_size
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Series use
     partial-is, series-capped, series_mono
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_below, exp_moves
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, total
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, total
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, square, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Solve.Real use of_≡
@@ -123,8 +123,8 @@ pub record Expands (p : Points) (size : ℚ) (f : p.Point → ℚ) : Type 0 wher
   is_near : (i : p.Point) → fall p.terms * (f i - expansion c (p.t i) p.terms) ≤± size
 
 -- A factor of g multiplies an expansion's size by `most`.
-unfoldable pub Smooth : (p : Points) (most : ℚ) → (p.Point → ℚ) → Type 0
-Smooth p most g =
+unfoldable pub Smoth : (p : Points) (most : ℚ) → (p.Point → ℚ) → Type 0
+Smoth p most g =
     (size : ℚ) (f : p.Point → ℚ) → Expands p size f → Expands p (most * size) λ i. g i * f i
 
 -- So e ^ x is at most 2 ^ cap.
@@ -215,16 +215,16 @@ mod _ (p : Points) where
       → m + most * n ≤ size
       → ((i : p.Point) → it i ≡ f i + a * g i)
       → Expands p size it
-  expands-sum a most size it h k small room same = record {
+  expands-sum a most size it h k small rom same = record {
     c = λ j. h.c j + a * k.c j;
     falls = λ j.
-        lin (room & h.falls j & ≤±-mul _ _ _ _ small (k.falls j)) (reify atom) unfold follows in tt;
+        lin (rom & h.falls j & ≤±-mul _ _ _ _ small (k.falls j)) (reify atom) unfold follows in tt;
     is_bounded = λ i.
-        lin (room & same i & h.is_bounded i & ≤±-mul _ _ _ _ small (k.is_bounded i)) (reify atom)
+        lin (rom & same i & h.is_bounded i & ≤±-mul _ _ _ _ small (k.is_bounded i)) (reify atom)
           unfold follows in tt;
     is_near = λ i.
         lin
-          (room
+          (rom
             & h.is_near i
             & ≤±-mul _ _ _ _ small (k.is_near i)
             & multiple (fall p.terms) (same i)
@@ -238,52 +238,52 @@ mod _ (p : Points) where
       → most * n ≤ size
       → ((i : p.Point) → it i ≡ a * g i)
       → Expands p size it
-  expands-scale a most size it h small room same =
+  expands-scale a most size it h small rom same =
       expands-sum a most size it
         (expands-small 𝟘 (λ _. 𝟘) (lin tt (reify atom) unfold follows in tt)
           λ _. lin tt (reify atom) unfold follows in tt)
-        h small (lin room (reify atom) unfold follows in tt)
+        h small (lin rom (reify atom) unfold follows in tt)
         λ i. lin (same i) (reify atom) unfold follows in tt
 
-  -- ---- What is smooth
+  -- ---- What is smoth
 
-  pub smooth-like : {a : ℚ} {g : Function} (most : ℚ) (it : Function)
-      → Smooth p a g
+  pub smoth-like : {a : ℚ} {g : Function} (most : ℚ) (it : Function)
+      → Smoth p a g
       → a ≤ most
       → ((i : p.Point) → it i ≡ g i)
-      → Smooth p most it
-  unfolding Smooth
-  smooth-like most it h room same size f k =
+      → Smoth p most it
+  unfolding Smoth
+  smoth-like most it h rom same size f k =
       expands-scale 𝟙 𝟙 (most * size) (λ i. it i * f i) (h size f k)
         (lin tt (reify atom) unfold follows in tt)
-        (lin (room ✕ size_nonneg k) (reify atom) unfold follows in tt)
+        (lin (rom ✕ size_nonneg k) (reify atom) unfold follows in tt)
         λ i. lin (multiple (f i) (same i)) (reify atom) unfold follows in tt
 
-  pub smooth-constant : (a most : ℚ) → a ≤± most → Smooth p most λ _. a
-  unfolding Smooth
-  smooth-constant a most small size f k =
+  pub smoth-constant : (a most : ℚ) → a ≤± most → Smoth p most λ _. a
+  unfolding Smoth
+  smoth-constant a most small size f k =
       expands-scale a most (most * size) _ k small (lin tt (reify atom) unfold follows in tt)
         λ _. refl
 
-  pub smooth-add :
-      {a b : ℚ} {g h : Function} → Smooth p a g → Smooth p b h → Smooth p (a + b) λ i. g i + h i
-  unfolding Smooth
-  smooth-add {a} {b} {g} {h} first second size f k =
+  pub smoth-add :
+      {a b : ℚ} {g h : Function} → Smoth p a g → Smoth p b h → Smoth p (a + b) λ i. g i + h i
+  unfolding Smoth
+  smoth-add {a} {b} {g} {h} first second size f k =
       expands-sum 𝟙 𝟙 ((a + b) * size) (λ i. (g i + h i) * f i) (first size f k) (second size f k)
         (lin tt (reify atom) unfold follows in tt) (lin tt (reify atom) unfold follows in tt)
         λ i. ring (reify atom) unfold alike in tt
 
-  pub smooth-mul :
-      {a b : ℚ} {g h : Function} → Smooth p a g → Smooth p b h → Smooth p (a * b) λ i. g i * h i
-  unfolding Smooth
-  smooth-mul {a} {b} {g} {h} first second size f k =
+  pub smoth-mul :
+      {a b : ℚ} {g h : Function} → Smoth p a g → Smoth p b h → Smoth p (a * b) λ i. g i * h i
+  unfolding Smoth
+  smoth-mul {a} {b} {g} {h} first second size f k =
       expands-scale 𝟙 𝟙 (a * b * size) (λ i. g i * h i * f i) (first _ _ (second size f k))
         (lin tt (reify atom) unfold follows in tt) (lin tt (reify atom) unfold follows in tt)
         λ i. ring (reify atom) unfold alike in tt
 
-  pub smooth-t : Smooth p (257 // 32) p.t
-  unfolding Smooth
-  smooth-t size f h = record {
+  pub smoth-t : Smoth p (257 // 32) p.t
+  unfolding Smoth
+  smoth-t size f h = record {
     c = times_t h.c;
     falls = moved;
     is_bounded =
@@ -309,10 +309,10 @@ mod _ (p : Points) where
           lin (next (suc j) & h.falls j & multiple (h.c j) (fall-suc j)) (reify atom)
             unfold follows in tt
 
-  smooth-small :
-      (e : ℚ) (g : Function) → 𝟘 ≤ e → ((i : p.Point) → g i ≤± e) → Smooth p (fall p.terms * e) g
-  unfolding Smooth
-  smooth-small e g positive small size f h =
+  smoth-small :
+      (e : ℚ) (g : Function) → 𝟘 ≤ e → ((i : p.Point) → g i ≤± e) → Smoth p (fall p.terms * e) g
+  unfolding Smoth
+  smoth-small e g positive small size f h =
       expands-scale 𝟙 𝟙 (fall p.terms * e * size) (λ i. g i * f i)
         (expands-small (e * size) (λ i. g i * f i)
           (lin (positive ✕ size_nonneg h) (reify atom) unfold follows in tt)
@@ -320,38 +320,38 @@ mod _ (p : Points) where
         (lin tt (reify atom) unfold follows in tt) (lin tt (reify atom) unfold follows in tt)
         λ i. ring (reify atom) unfold alike in tt
 
-  pub smooth-size : {most : ℚ} {g : Function} → Smooth p most g → (i : p.Point) → g i ≤± most
-  unfolding Smooth
-  smooth-size h i = lin ((h _ _ expands-one).is_bounded i) (reify atom) unfold follows in tt
+  pub smoth-size : {most : ℚ} {g : Function} → Smoth p most g → (i : p.Point) → g i ≤± most
+  unfolding Smoth
+  smoth-size h i = lin ((h _ _ expands-one).is_bounded i) (reify atom) unfold follows in tt
 
-  smooth-series : {most : ℚ} {g : Function}
-      → Smooth p most g
+  smoth-series : {most : ℚ} {g : Function}
+      → Smoth p most g
       → (n : ℕ)
-      → Smooth p (term most n) (λ i. term (g i) n) × Smooth p (series most n) λ i. series (g i) n
-  smooth-series h zero = (smooth-constant 𝟙 𝟙 (lin tt (reify atom) unfold follows in tt),
-      smooth-constant 𝟘 𝟘 (lin tt (reify atom) unfold follows in tt))
-  smooth-series h (suc n) =
-      let (last, before) = smooth-series h n in
-      (smooth-mul (smooth-mul h last) (
-          smooth-constant (1 // suc n) (1 // suc n)
+      → Smoth p (term most n) (λ i. term (g i) n) × Smoth p (series most n) λ i. series (g i) n
+  smoth-series h zero = (smoth-constant 𝟙 𝟙 (lin tt (reify atom) unfold follows in tt),
+      smoth-constant 𝟘 𝟘 (lin tt (reify atom) unfold follows in tt))
+  smoth-series h (suc n) =
+      let (last, before) = smoth-series h n in
+      (smoth-mul (smoth-mul h last) (
+          smoth-constant (1 // suc n) (1 // suc n)
             (lin (//_nonneg 1 (suc n)) (reify atom) unfold follows in tt)),
-        smooth-add before last)
+        smoth-add before last)
 
   -- The logarithm of w is nearly g.
-  pub smooth-exp : (most error : ℚ) (cap : ℕ) (g w : Function)
-      → Smooth p most g
+  pub smoth-exp : (most error : ℚ) (cap : ℕ) (g w : Function)
+      → Smoth p most g
       → IsCapped most cap
       → 𝟘 < error
       → fall p.terms * error ≤ 𝟙
       → ((i : p.Point) → (l : ℝ) × (real (w i) ≡ exp l) × (l -ℝ real (g i) ≤±ℝ real error))
-      → ¬ ¬ Smooth p (two (cap +ℕ 3)) w
-  smooth-exp most error cap g w h capped positive tiny near go =
+      → ¬ ¬ Smoth p (two (cap +ℕ 3)) w
+  smoth-exp most error cap g w h capped positive tiny near go =
       enough_terms most error capped.0 positive λ (n, close). go (
-        smooth-like (two (cap +ℕ 3)) w
-          (smooth-add (smooth-series h n).1 (
-            smooth-small (nat 3 * (error * two cap)) (λ i. w i - series (g i) n)
+        smoth-like (two (cap +ℕ 3)) w
+          (smoth-add (smoth-series h n).1 (
+            smoth-small (nat 3 * (error * two cap)) (λ i. w i - series (g i) n)
               (lin (range & range.0 ✕ one-≤-two cap) (reify atom) unfold follows in tt)
-              λ i. rest n i (close _ (smooth-size h i))))
+              λ i. rest n i (close _ (smoth-size h i))))
           (lin
             (series_capped most cap capped n
               & tiny
@@ -382,7 +382,7 @@ mod _ (p : Points) where
                 & low ✕ rat_mono _ _ (one-≤-two cap)
                 & low
                   ✕ exp_capped (g i) cap
-                      (lin (smooth-size h i & capped) (reify atom) unfold follows in tt)
+                      (lin (smoth-size h i & capped) (reify atom) unfold follows in tt)
                 & of_≡ (rat-sub (w i) (series (g i) n))
                 & of_≡ (rat-mul (nat 3) (error * two cap))
                 & of_≡ (rat-mul error (two cap)))
@@ -391,26 +391,26 @@ mod _ (p : Points) where
   -- ---- The same, with sizes in bits
 
   pub bits-mul : {g h : Function} (a b c : ℕ)
-      → Smooth p (two a) g
-      → Smooth p (two b) h
+      → Smoth p (two a) g
+      → Smoth p (two b) h
       → a +ℕ b ≤ℕ c
-      → Smooth p (two c) λ i. g i * h i
-  bits-mul a b c first second room =
-      smooth-like (two c) _ (smooth-mul first second)
-        (lin (two-add a b _ refl & two_mono _ _ room) (reify atom) unfold follows in tt) λ _. refl
+      → Smoth p (two c) λ i. g i * h i
+  bits-mul a b c first second rom =
+      smoth-like (two c) _ (smoth-mul first second)
+        (lin (two-add a b _ refl & two_mono _ _ rom) (reify atom) unfold follows in tt) λ _. refl
 
   pub bits-power :
-      (a : ℕ) (g : Function) → Smooth p (two a) g → (n : ℕ) → Smooth p (two (n *ℕ a)) λ i. g i ^ n
+      (a : ℕ) (g : Function) → Smoth p (two a) g → (n : ℕ) → Smoth p (two (n *ℕ a)) λ i. g i ^ n
   bits-power a g h zero =
-      smooth-constant 𝟙 (two (0 *ℕ a)) (lin (one-≤-two (0 *ℕ a)) (reify atom) unfold follows in tt)
+      smoth-constant 𝟙 (two (0 *ℕ a)) (lin (one-≤-two (0 *ℕ a)) (reify atom) unfold follows in tt)
   bits-power a g h (suc n) = bits-mul a (n *ℕ a) (suc n *ℕ a) h (bits-power a g h n) grind
 
   pub bits-upto : (a n : ℕ) (g : ℕ → Function)
       → n ≤ℕ 2 ^ℕ 20
-      → ((k : ℕ) → k <ℕ n → Smooth p (two a) (g k))
-      → Smooth p (two (a +ℕ 20)) λ i. upto (λ k. g k i) n
+      → ((k : ℕ) → k <ℕ n → Smoth p (two a) (g k))
+      → Smoth p (two (a +ℕ 20)) λ i. upto (λ k. g k i) n
   bits-upto a n g few each =
-      smooth-like (two (a +ℕ 20)) _ (summed n omega)
+      smoth-like (two (a +ℕ 20)) _ (summed n omega)
         (lin
           (nat_mono _ _ few
             & nat_mono _ _ few ✕ one-≤-two a
@@ -419,21 +419,21 @@ mod _ (p : Points) where
           (reify atom) unfold follows in tt)
         λ _. refl
     where
-      summed : (m : ℕ) → m ≤ℕ n → Smooth p (nat m * two a) λ i. upto (λ k. g k i) m
-      summed zero _ = smooth-constant 𝟘 (nat 0 * two a) (lin tt (reify atom) unfold follows in tt)
+      summed : (m : ℕ) → m ≤ℕ n → Smoth p (nat m * two a) λ i. upto (λ k. g k i) m
+      summed zero _ = smoth-constant 𝟘 (nat 0 * two a) (lin tt (reify atom) unfold follows in tt)
       summed (suc m) below =
-          smooth-like (nat (suc m) * two a) _
-            (smooth-add (each m below) (summed m (omega only below)))
+          smoth-like (nat (suc m) * two a) _
+            (smoth-add (each m below) (summed m (omega only below)))
             (lin (multiple (two a) (nat-suc m)) (reify atom) unfold follows in tt) λ _. refl
 
   -- Each factor of a binomial takes that many bits, but for those before the knee, which take `cap` more in all.
   pub bits-binomial : (most knee : ℚ) (each cap : ℕ) (g : Function)
-      → Smooth p most g
+      → Smoth p most g
       → IsCapped knee cap
       → most + nat (2 ^ℕ 20) ≤ two each * knee
       → (k : ℕ) → k ≤ℕ 2 ^ℕ 20
-      → Smooth p (two (k *ℕ each +ℕ suc cap)) λ i. binomial (g i) k
-  bits-binomial most knee each cap g h capped room k few =
+      → Smoth p (two (k *ℕ each +ℕ suc cap)) λ i. binomial (g i) k
+  bits-binomial most knee each cap g h capped rom k few =
       let last : term knee k ≤ two (suc cap) =
         lin
           (series_capped knee cap capped (suc k)
@@ -443,42 +443,42 @@ mod _ (p : Points) where
             & two-add cap 1 (suc cap) omega
             & multiple (two cap) (two-is 1))
           (reify atom) unfold follows in tt in
-      smooth-like (two (k *ℕ each +ℕ suc cap)) _ (product k few)
+      smoth-like (two (k *ℕ each +ℕ suc cap)) _ (product k few)
         (lin (last & last ✕ one-≤-two (k *ℕ each) & two-add (k *ℕ each) (suc cap) _ refl)
           (reify atom) unfold follows in tt)
         λ _. refl
     where
       product :
-          (k : ℕ) → k ≤ℕ 2 ^ℕ 20 → Smooth p (two (k *ℕ each) * term knee k) λ i. binomial (g i) k
+          (k : ℕ) → k ≤ℕ 2 ^ℕ 20 → Smoth p (two (k *ℕ each) * term knee k) λ i. binomial (g i) k
       product zero _ =
-          smooth-constant 𝟙 (two (0 *ℕ each) * 𝟙)
+          smoth-constant 𝟙 (two (0 *ℕ each) * 𝟙)
             (lin (one-≤-two (0 *ℕ each)) (reify atom) unfold follows in tt)
       product (suc k) few =
           let factor =
-            smooth-like (two each * knee) (λ i. g i - nat k)
-              (smooth-add h (
-                smooth-constant (neg (nat k)) (nat (2 ^ℕ 20)) (
+            smoth-like (two each * knee) (λ i. g i - nat k)
+              (smoth-add h (
+                smoth-constant (neg (nat k)) (nat (2 ^ℕ 20)) (
                   lin (//_nonneg k 1 & nat_mono k (2 ^ℕ 20) (omega only few)) (reify atom)
                     unfold follows in tt)))
-              room λ i. ring (reify atom) unfold alike in tt in
-          smooth-like (two (suc k *ℕ each) * term knee (suc k)) _
-            (smooth-mul
-              (smooth-constant (1 // suc k) (1 // suc k)
+              rom λ i. ring (reify atom) unfold alike in tt in
+          smoth-like (two (suc k *ℕ each) * term knee (suc k)) _
+            (smoth-mul
+              (smoth-constant (1 // suc k) (1 // suc k)
                 (lin (//_nonneg 1 (suc k)) (reify atom) unfold follows in tt))
-              (smooth-mul factor (product k (omega only few))))
+              (smoth-mul factor (product k (omega only few))))
             (lin (multiple (term knee (suc k)) (two-add (k *ℕ each) each (suc k *ℕ each) grind))
               (reify atom) unfold follows in tt)
             λ _. refl
 
   -- ---- Boxes
 
-  pub smooth-boxes : (g : ℕ → Function)
-      → ((m : ℕ) → Smooth p (fall p.terms) (g m))
+  pub smoth-boxes : (g : ℕ → Function)
+      → ((m : ℕ) → Smoth p (fall p.terms) (g m))
       → Boxes
           (2 *ℕ suc p.terms *ℕ suc p.terms)
           λ m n. (i : p.Point) → g m i - g n i ≤± nat 3 + nat 2 * nat p.terms
-  unfolding Smooth
-  smooth-boxes g smooth =
+  unfolding Smoth
+  smoth-boxes g smoth =
       let (box, few, alike) = first (suc p.terms) 0 omega in
       (box, subst (λ e. (m : ℕ) → box m <ℕ 2 ^ℕ e) grind few,
         λ m n same i.
@@ -491,7 +491,7 @@ mod _ (p : Points) where
             (reify atom) unfold follows in tt)
     where
       own : (m : ℕ) → Expands p (fall p.terms * 𝟙) λ i. g m i * 𝟙
-      own m = smooth m _ _ expands-one
+      own m = smoth m _ _ expands-one
 
       near : (m : ℕ) (i : p.Point) → g m i * 𝟙 - expansion (own m).c (p.t i) p.terms ≤± 𝟙
       near m i = cancel_two _ _ _ ((own m).is_near i)

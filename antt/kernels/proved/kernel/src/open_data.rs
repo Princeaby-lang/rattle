@@ -55,7 +55,7 @@ pub fn on_face(m: &mut M, g: &G, cx: T, v: T) -> T {
     data::at_kids(m, kid(v, 0), decl::boundary(c), all, 0, len(all))
 }
 
-fn same_dims(cx: T, a: T, b: T) -> bool {
+fn same_dims(cx: T, a: T, b: T) -> bol {
     let mut i = 0;
     while i < len(a) && cof::same_dim(cx, kid(a, i), kid(b, i)) {
         i += 1;
@@ -64,7 +64,7 @@ fn same_dims(cx: T, a: T, b: T) -> bool {
 }
 
 /// The parameters are equal, and so are the next kids, whose type is written under the parameters.
-fn same_parts(m: &mut M, g: &G, cx: T, d: T, a: T, b: T, next: T) -> bool {
+fn same_parts(m: &mut M, g: &G, cx: T, d: T, a: T, b: T, next: T) -> bol {
     let params = at_levels(m, kid(a, 0), decl::param_type(d));
     if !knot::conv(m, g, cx, params, kid(a, 1), kid(b, 1)) {
         return false;
@@ -74,7 +74,7 @@ fn same_parts(m: &mut M, g: &G, cx: T, d: T, a: T, b: T, next: T) -> bool {
 }
 
 /// Two DATA1.
-pub fn same_sort(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn same_sort(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if aux(a) != aux(b) || !level::equal(kid(a, 0), kid(b, 0)) {
         return false;
     }
@@ -83,7 +83,7 @@ pub fn same_sort(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Two PCON1.
-pub fn same_path(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn same_path(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if aux(a) != aux(b) || !level::equal(kid(a, 0), kid(b, 0)) {
         return false;
     }

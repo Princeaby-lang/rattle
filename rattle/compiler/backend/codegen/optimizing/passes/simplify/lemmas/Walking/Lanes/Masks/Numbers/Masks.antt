@@ -17,16 +17,16 @@ from Rattle.simplify.specs.Walk.Told.Tops use Stands
 from Rattle.walk_rules.specs.Words use at
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb, lt_of_Passes-not-leb
-from RattleLemmas.Proofs.Widths use bits-eq-suc, to_ℤ-pos, two-pow-bits
-from RattleLemmas.Widths use bits, bytes, of_bool, sign_place, w64
+from RattleLemmas.Profs.Tests use le_of_Passes-leb, lt_of_Passes-not-leb
+from RattleLemmas.Profs.Widths use bits-eq-suc, to_ℤ-pos, two-pow-bits
+from RattleLemmas.Widths use bits, bytes, of_bol, sign_place, w64
 from RattleLemmas.Words use shift_right_signed, sign_bit, truncate
 from native.Bits use bit_and-two-pow-sub-one, two-pow-pos
 from native.Nat use
     add-mul, add-mul-div_left, add-mul-mod_self_left, div-eq_of_lt, div-one, eq_of_mul-eq-mul_left,
     mod-add-div, mod-eq_of_lt, mul-one, mul-zero, mul_assoc, one-mul, pow-suc, pow-zero, zero-div,
     zero-mod
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -97,7 +97,7 @@ unit_digit u x j h =
     rw is (bit_of (lane u x j))
 
 as_mask :
-    (u : Width) (d : ℕ) → Digit (2 ^ bits (width u)) d → (t : Bool) × (d ≡ ones_if (width u) t)
+    (u : Width) (d : ℕ) → Digit (2 ^ bits (width u)) d → (t : Bol) × (d ≡ ones_if (width u) t)
 as_mask u d (inl z) = (false, z)
 as_mask u d (inr o) = (true, o)
 
@@ -114,7 +114,7 @@ known_mask u x e i h =
     let m = as_mask u _ d in (m.0, is ∙ m.1)
 
 -- ---- an arithmetic shift that fills a lane with its top bit
-sar_by_top : (u : Width) (x : ℕ) (t : Bool)
+sar_by_top : (u : Width) (x : ℕ) (t : Bol)
     → x < 2 ^ bits (width u)
     → sign_bit (width u) x ≡ t
     → truncate (width u) (shift_right_signed (width u) x (bits (width u) - 1)) ≡ ones_if (width u) t
@@ -154,11 +154,11 @@ pub sar_mask : (φ : Floats) (u : Width) (x : ℕ)
 sar_mask φ u x i h = (sign_bit (width u) (lane u x i), sar_lane φ u x i h)
 
 -- ---- top bits
-byte_off : (p : ℕ) (t : Bool) → 0 < p → p * of_bool t ≡ 0 → t ≡ false
+byte_off : (p : ℕ) (t : Bol) → 0 < p → p * of_bol t ≡ 0 → t ≡ false
 byte_off p true pos e = absurd (omega (mul-one p))
 byte_off p false pos e = refl
 
-byte_on : (p r : ℕ) (t : Bool) → r < p → r + p * of_bool t ≡ p * 2 - 1 → (t ≡ true) × (r ≡ p - 1)
+byte_on : (p r : ℕ) (t : Bol) → r < p → r + p * of_bol t ≡ p * 2 - 1 → (t ≡ true) × (r ≡ p - 1)
 byte_on p r true small e = (refl, omega (mul-one p))
 byte_on p r false small e = absurd (omega (mul-zero p))
 
@@ -171,8 +171,8 @@ below_or_top (suc i) (suc n) h = elim (below_or_top i n omega) [
   | inr e ↦ inr (ap suc e)
 ]
 
-bits_none : (n : ℕ) (g : ℕ → Bool)
-    → total n (λ i. 2 ^ i * of_bool (g i)) ≡ 0
+bits_none : (n : ℕ) (g : ℕ → Bol)
+    → total n (λ i. 2 ^ i * of_bol (g i)) ≡ 0
     → (i : ℕ) → i < n
     → g i ≡ false
 bits_none zero g e i l = absurd omega
@@ -181,8 +181,8 @@ bits_none (suc n) g e i l = elim (below_or_top i n l) [
   | inr top ↦ rw top (byte_off (2 ^ n) (g n) (two-pow-pos n) omega)
 ]
 
-bits_all : (n : ℕ) (g : ℕ → Bool)
-    → total n (λ i. 2 ^ i * of_bool (g i)) ≡ 2 ^ n - 1
+bits_all : (n : ℕ) (g : ℕ → Bol)
+    → total n (λ i. 2 ^ i * of_bol (g i)) ≡ 2 ^ n - 1
     → (i : ℕ) → i < n
     → g i ≡ true
 bits_all zero g e i l = absurd omega
@@ -191,21 +191,21 @@ bits_all (suc n) g e i l =
     let on = byte_on (2 ^ n) _ (g n) (bits_below n g) omega in
     elim (below_or_top i n l) [ inl below ↦ bits_all n g on.1 i below | inr top ↦ rw top on.0 ]
 
-bits_zero : (n : ℕ) (g : ℕ → Bool)
+bits_zero : (n : ℕ) (g : ℕ → Bol)
     → ((i : ℕ) → i < n → g i ≡ false)
-    → total n (λ i. 2 ^ i * of_bool (g i)) ≡ 0
+    → total n (λ i. 2 ^ i * of_bol (g i)) ≡ 0
 bits_zero zero g off = refl
 bits_zero (suc n) g off =
     let rest = bits_zero n g λ i l. off i omega in
-    let top : 2 ^ n * of_bool (g n) ≡ 0 = rw (off n omega) (mul-zero (2 ^ n)) in omega
+    let top : 2 ^ n * of_bol (g n) ≡ 0 = rw (off n omega) (mul-zero (2 ^ n)) in omega
 
-bits_full : (n : ℕ) (g : ℕ → Bool)
+bits_full : (n : ℕ) (g : ℕ → Bol)
     → ((i : ℕ) → i < n → g i ≡ true)
-    → total n (λ i. 2 ^ i * of_bool (g i)) ≡ 2 ^ n - 1
+    → total n (λ i. 2 ^ i * of_bol (g i)) ≡ 2 ^ n - 1
 bits_full zero g on = omega (pow-zero 2)
 bits_full (suc n) g on =
     let rest = bits_full n g λ i l. on i omega in
-    let top : 2 ^ n * of_bool (g n) ≡ 2 ^ n = rw (on n omega) (mul-one (2 ^ n)) in
+    let top : 2 ^ n * of_bol (g n) ≡ 2 ^ n = rw (on n omega) (mul-one (2 ^ n)) in
     let two = pow-suc 2 n in let pos = two-pow-pos n in omega
 
 lane_zero : (u : Width) (i : ℕ) → lane u 0 i ≡ 0

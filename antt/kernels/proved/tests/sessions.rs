@@ -16,7 +16,7 @@ fn ask(kernel: &Kernel, part: &[u8]) -> u8 {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too many for Miri")]
+#[cfg_attr(miri, ignore = "to many for Miri")]
 fn many_sessions_at_once() {
     let all = Vec::from_iter((0..3000).map(|_| Kernel::open()));
     for kernel in &all {
@@ -118,7 +118,7 @@ fn beside(count: u64, more: &[u64]) -> Vec<u8> {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn long_lists_that_many_nodes_copy_meet_a_limit() {
     for (n, said) in [(600, 0), (6000, 3)] {
         // a level of 16n entries, used by n nodes

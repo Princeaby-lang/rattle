@@ -18,7 +18,7 @@ use antt_values::{BlankId, Entry, FIRST_BLANK, Map, Open, Set, Tag, Val, View};
 pub type Named = Map<On, On>;
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Door {
+pub enum Dor {
     Open,
     NoHypotheses(On),
     NoTerm(On),
@@ -58,7 +58,7 @@ impl El<'_, '_> {
         }
     }
 
-    pub(super) fn still_open(&self, on: On) -> bool {
+    pub(super) fn still_open(&self, on: On) -> bol {
         match on {
             On::Blank(b) => self.is_open(b),
             On::Level(p) => self.m.level_is_open(p),
@@ -115,11 +115,11 @@ impl El<'_, '_> {
     }
 
     /// Whether the text of this entry, or of an entry inside it, made the blank.
-    pub(super) fn made_in(&self, entry: u32, b: BlankId) -> bool {
+    pub(super) fn made_in(&self, entry: u32, b: BlankId) -> bol {
         self.read_in(entry, self.origin(b).cx)
     }
 
-    pub(super) fn read_in(&self, entry: u32, cx: Cx) -> bool {
+    pub(super) fn read_in(&self, entry: u32, cx: Cx) -> bol {
         let mut at = self.standing(cx).entry;
         while at > entry {
             at = self.tasks.entries[at as usize - 1].0;
@@ -128,14 +128,14 @@ impl El<'_, '_> {
     }
 
     /// A term of the call has made the blank while it was read, and not what that has woken elsewhere.
-    pub(super) fn made_by(&self, met: &Met, b: BlankId) -> bool {
+    pub(super) fn made_by(&self, met: &Met, b: BlankId) -> bol {
         let mut texts = met.args.iter().flat_map(Arg::readings);
         (met.begun.blanks..met.read.blanks).contains(&b.0)
             && texts.any(|it| self.made_in(it.entry, b))
     }
 
     /// A hole, or what stands for a term that waits for holes alone.
-    pub fn hangs_on_a_hole(&self, on: On) -> bool {
+    pub fn hangs_on_a_hole(&self, on: On) -> bol {
         let (mut work, mut seen) = (vec![on], Set::default());
         while let Some(on) = work.pop() {
             match on {
@@ -182,7 +182,7 @@ impl El<'_, '_> {
         let t = self.m.zonk(k, it.tm);
         self.all_open(t, &mut work);
         self.open_as_read(met.cx, it.ty, &mut work);
-        // (and what waits out of sight: behind another term, or a look-up whose argument types have given)
+        // (and what waits out of sight: behind another term, or a lok-up whose argument types have given)
         for b in (it.from.blanks..it.to.blanks).map(BlankId) {
             match (self.role(b), self.is_open(b)) {
                 _ if !self.made_in(it.entry, b) => {}
@@ -213,8 +213,8 @@ impl El<'_, '_> {
         None
     }
 
-    /// What a look-up waits for from outside, whose argument the types have decided.
-    fn a_look_up_waits(&self, it: &Reading, named: &Named) -> Option<On> {
+    /// What a lok-up waits for from outside, whose argument the types have decided.
+    fn a_lok_up_waits(&self, it: &Reading, named: &Named) -> Option<On> {
         let decided = |&b: &BlankId| {
             self.role(b) == Role::Instance && !self.is_open(b) && self.made_in(it.entry, b)
         };
@@ -223,20 +223,20 @@ impl El<'_, '_> {
             .find_map(|on| self.comes_from_outside(it, named, on))
     }
 
-    pub(super) fn goal_is_open(&mut self, met: &Met) -> bool {
+    pub(super) fn goal_is_open(&mut self, met: &Met) -> bol {
         let mut found = Vec::new();
         (met.goal).inspect(|goal| self.open_as_read(met.cx, goal.ty, &mut found));
         found.into_iter().any(|on| !self.hangs_on_a_hole(on))
     }
 
     /// It rewrites, and nothing is open in its goal and text: it waits for variables alone.
-    pub(super) fn lacks_side_conditions_alone(&mut self, met: &Met) -> bool {
+    pub(super) fn lacks_side_conditions_alone(&mut self, met: &Met) -> bol {
         !(met.goes_by_hypotheses(self) || self.goal_is_open(met))
             && self.text_waits_for(met).is_none()
     }
 
     /// A blank is open in the type of what it rewrites, at the head of an entry's, or, if it goes by the hypotheses, in its text.
-    pub(super) fn cannot_work_on_its_text(&mut self, met: &Met) -> bool {
+    pub(super) fn cannot_work_on_its_text(&mut self, met: &Met) -> bol {
         let mut found = Vec::new();
         for it in &met.args {
             if let Arg::Subject(it) = it {
@@ -251,13 +251,13 @@ impl El<'_, '_> {
     }
 
     /// A blank from outside is open in an entry that is an equation.
-    pub(super) fn has_an_open_equation(&mut self, met: &Met) -> bool {
+    pub(super) fn has_an_open_equation(&mut self, met: &Met) -> bol {
         let (named, mut found) = (self.named_outside(met), Vec::new());
         for it in met.args.iter().flat_map(Arg::readings) {
             let end = self.under_its_arguments(met.cx, it.ty);
             if let View::Ext(..) = self.m.view(end) {
                 found.extend(self.open_in_reading(met, it, &named));
-                found.extend(self.a_look_up_waits(it, &named));
+                found.extend(self.a_lok_up_waits(it, &named));
             }
         }
         self.waited_for(found, false).is_some()
@@ -269,7 +269,7 @@ impl El<'_, '_> {
     }
 
     /// `asked`: with the variables for which it has to ask.
-    fn sees_of(&mut self, met: &Met, asked: bool) -> Vec<On> {
+    fn sees_of(&mut self, met: &Met, asked: bol) -> Vec<On> {
         let (k, mut found) = (met.cx.k, Vec::new());
         (met.goal).inspect(|it| self.open_in_value(it.ty, &mut found));
         for it in met.args.iter().flat_map(Arg::readings) {
@@ -292,7 +292,7 @@ impl El<'_, '_> {
     }
 
     /// The levels of the variables that its goal and its text name.
-    fn variables_named(&mut self, met: &Met) -> Vec<bool> {
+    fn variables_named(&mut self, met: &Met) -> Vec<bol> {
         let (k, mut named) = (met.cx.k, vec![false; met.cx.depth() as usize]);
         let read = Vec::from_iter(met.args.iter().flat_map(Arg::readings));
         for ty in read.iter().map(|it| it.ty).chain(met.goal.map(|it| it.ty)) {
@@ -307,7 +307,7 @@ impl El<'_, '_> {
     }
 
     /// The first of these for which a call waits.
-    fn waited_for(&self, found: Vec<On>, levels: bool) -> Option<On> {
+    fn waited_for(&self, found: Vec<On>, levels: bol) -> Option<On> {
         found.into_iter().find(|&on| match on {
             On::Level(_) => levels,
             On::Blank(_) => !self.hangs_on_a_hole(on),
@@ -329,7 +329,7 @@ impl El<'_, '_> {
     pub(super) fn text_waits_for(&mut self, met: &Met) -> Option<On> {
         let (named, all) = (self.named_outside(met), met.args.iter());
         let found = all.flat_map(Arg::readings).filter_map(|it| {
-            (self.open_in_reading(met, it, &named)).or_else(|| self.a_look_up_waits(it, &named))
+            (self.open_in_reading(met, it, &named)).or_else(|| self.a_lok_up_waits(it, &named))
         });
         let found = found.collect();
         self.waited_for(found, true)
@@ -362,12 +362,12 @@ impl El<'_, '_> {
     }
 
     /// What a task may not do, for what is open.
-    pub(super) fn door(&mut self, met: &Met) -> Door {
+    pub(super) fn dor(&mut self, met: &Met) -> Dor {
         if let Some(open) = self.bars_a_term(met) {
-            return Door::NoTerm(open);
+            return Dor::NoTerm(open);
         }
         let unseen = (self.bars_the_hypotheses(met)).or_else(|| self.bars_side_conditions(met));
-        unseen.map_or(Door::Open, Door::NoHypotheses)
+        unseen.map_or(Dor::Open, Dor::NoHypotheses)
     }
 
     /// A call that may pass over nothing gives a term only if all that it goes by is closed. So does any call in an entry or a try,
@@ -457,8 +457,8 @@ impl El<'_, '_> {
             return None;
         }
         let (mut used, functions) = (self.variables_named(met), self.functions_around(met.cx));
-        let looked_up = Vec::from_iter(self.candidate_levels(met.cx));
-        (self.goes_by(met).into_iter().chain(looked_up)).for_each(|l| used[l as usize] = true);
+        let loked_up = Vec::from_iter(self.candidate_levels(met.cx));
+        (self.goes_by(met).into_iter().chain(loked_up)).for_each(|l| used[l as usize] = true);
         (functions.iter()).for_each(|it| used[it.1 as usize] = false);
         for l in (0..k.depth).rev().filter(|&l| used[l as usize]) {
             if let Entry::Var | Entry::Let = self.m.entry_at(k, l) {
@@ -469,7 +469,7 @@ impl El<'_, '_> {
         self.of_the_text_around(met, found)
     }
 
-    /// Nor does such a call, or one that rewrites a path or what may hold data (but in a proof), or states a type, seek a side condition while a hypothesis is open.
+    /// Nor does such a call, or one that rewrites a path or what may hold data (but in a prof), or states a type, seek a side condition while a hypothesis is open.
     fn bars_side_conditions(&mut self, met: &Met) -> Option<On> {
         let dropped = self.is_dropped(met.cx);
         if self.nothing_open() || self.sketch || dropped || met.tactic(self).by_hypotheses {
@@ -491,7 +491,7 @@ impl El<'_, '_> {
     /// What stands, in the type of an entry or subject that is no equation, for a term that waits outside the call: no comparison of the task
     /// would wait for it.
     fn a_term_in_a_type(&mut self, met: &Met) -> Option<On> {
-        // (such a tactic uses an entry that is an equation or refuses, or `bars_a_term` has looked at it)
+        // (such a tactic uses an entry that is an equation or refuses, or `bars_a_term` has loked at it)
         let uses = met.tactic(self).asks_for_its_goal || met.tactic(self).by_hypotheses;
         let mut found = Vec::new();
         for it in met.args.iter().flat_map(Arg::readings) {
@@ -506,7 +506,7 @@ impl El<'_, '_> {
     }
 
     /// What stands for the term of a call that waits outside this one; `barred`: at data, where it can only be refused so far.
-    fn a_call_in_sight(&mut self, met: &Met, barred: bool) -> Option<On> {
+    fn a_call_in_sight(&mut self, met: &Met, barred: bol) -> Option<On> {
         let (mut work, mut seen) = (self.sees_of(met, !barred), Set::default());
         while let Some(on) = work.pop() {
             if let (On::Blank(b), true) = (on, seen.insert(on)) {
@@ -548,7 +548,7 @@ impl El<'_, '_> {
     }
 
     /// What is open in the types and values of these variables, or of any but those of the functions in hand.
-    fn open_among(&mut self, cx: Cx, these: Option<&[bool]>, levels: bool) -> Option<On> {
+    fn open_among(&mut self, cx: Cx, these: Option<&[bol]>, levels: bol) -> Option<On> {
         let functions = self.functions_around(cx);
         let asked =
             |l: u32| these.is_none_or(|it| it[l as usize]) && functions.iter().all(|it| it.1 != l);
@@ -564,20 +564,20 @@ impl El<'_, '_> {
     }
 
     /// A comparison in the entry waits for a blank outside the call.
-    pub(super) fn meets_what_is_open(&mut self, it: &Reading, named: &Named) -> bool {
+    pub(super) fn meets_what_is_open(&mut self, it: &Reading, named: &Named) -> bol {
         let guards = (it.from.blanks..it.to.blanks).map(BlankId);
         let guards = guards.filter(|&b| self.is_open(b) && self.behind(b).is_some());
         let found = guards.filter_map(|b| self.comes_from_outside(it, named, On::Blank(b)));
         self.waited_for(found.collect(), false).is_some()
     }
 
-    pub fn is_of_an_entry(&self, b: BlankId) -> bool {
+    pub fn is_of_an_entry(&self, b: BlankId) -> bol {
         !self.tasks.standing.is_empty() && self.in_an_entry(self.origin(b).cx)
     }
 
     /// The blank is of an entry of a call and is gone when the call is made, while the hole stands outside that entry: so the blank may
     /// take the hole, which is told nothing by it.
-    pub fn ends_before(&self, b: BlankId, hole: BlankId) -> bool {
+    pub fn ends_before(&self, b: BlankId, hole: BlankId) -> bol {
         // (once the calls have been told of, no entry is left)
         if self.tasks.standing.is_empty() {
             return false;
@@ -587,7 +587,7 @@ impl El<'_, '_> {
     }
 
     /// The term behind it waits, among others, for a hole outside its entry.
-    pub(super) fn waits_for_a_hole_too(&self, b: BlankId) -> bool {
+    pub(super) fn waits_for_a_hole_to(&self, b: BlankId) -> bol {
         let entry = self.standing(self.origin(b).cx).entry;
         let outside = |on| matches!(on, On::Blank(it) if !self.made_in(entry, it));
         let mut all = self.waits_for(b).into_iter().flatten();
@@ -595,19 +595,19 @@ impl El<'_, '_> {
     }
 
     /// Its term is kept, in a group with no hole, and may be another if the call sees more.
-    pub(super) fn passes_over_nothing(&mut self, met: &Met) -> bool {
+    pub(super) fn passes_over_nothing(&mut self, met: &Met) -> bol {
         let it = met.tactic(self);
         let data = |el: &mut Self, ty: Val| match it.by_hypotheses {
             true => el.may_be_data(met.cx, ty),
             false => is_plainly_data(el.m, met.cx.k, ty),
         };
         let about = met.about();
-        !(self.sketch || it.chooses_nothing || self.is_dropped(met.cx))
+        !(self.sketch || it.choses_nothing || self.is_dropped(met.cx))
             && it.form == Form::Task
             && (!it.passes_over || about.is_some_and(|ty| data(self, ty)))
     }
 
-    fn may_be_data(&mut self, cx: Cx, ty: Val) -> bool {
+    fn may_be_data(&mut self, cx: Cx, ty: Val) -> bol {
         let end = self.under_its_arguments(cx, ty);
         let counts = match self.m.view(end) {
             View::Rigid(..) => false,
@@ -674,12 +674,12 @@ impl El<'_, '_> {
     }
 
     /// The task has ended: what the entries' reading has left open is gone, but what is named outside or by the answer, or hangs on a hole.
-    /// `for_good`: what is kept outlives the calls around too.
+    /// `for_god`: what is kept outlives the calls around to.
     pub(super) fn own_are_gone(
         &mut self,
         met: &Met,
         since: Mark,
-        (mut kept, for_good): (Vec<On>, bool),
+        (mut kept, for_god): (Vec<On>, bol),
     ) -> Res {
         if self.nothing_open() {
             return Ok(());
@@ -726,7 +726,7 @@ impl El<'_, '_> {
                 work.extend(self.waits_for(b).unwrap_or_default());
             }
         }
-        if for_good {
+        if for_god {
             (self.tasks.obligations).extend(gone.iter().filter(|on| kept.contains(on)));
         }
         self.m.meter.walk(self.tasks.obligations.len() as u64);

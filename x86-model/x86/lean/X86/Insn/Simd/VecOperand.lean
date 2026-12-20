@@ -53,7 +53,7 @@ def writeOrRestart (encoding : Encoding) (finish : Sem Unit) : Sem Unit := do
   let changed := r.flags.toBits != start.flags.toBits || r.mxcsr.toBits != start.mxcsr.toBits
   if ← showsIf .legacyFormRestarts (encoding == .legacy && changed) then do
     let kept := start.mxcsr.toBits ||| (r.mxcsr.toBits &&& (← anyBits 6).zext 32)
-    -- If `kept` has no new exception, all are kept, so MXCSR soon stops changing.
+    -- If `kept` has no new exception, all are kept, so MXCSR son stops changing.
     when (kept != start.mxcsr.toBits) (modifyRegs fun s => { s with mxcsr := .ofBits kept })
     when start.systemFlags.rf setResumeFlag
     restart
@@ -119,7 +119,7 @@ def VecDest.write (s : Shape) (x : Bits n) : VecDest → Sem Unit
   | .reg _ dst _ => writeLanes s dst x
   | .mem _ dst _ => storeVec s .ordinary dst x
 
-def writeBits (s : Shape) (dst : KReg) (bit : Nat → Bool) : Sem Unit := do
+def writeBits (s : Shape) (dst : KReg) (bit : Nat → Bol) : Sem Unit := do
   writeMask dst (Bits.ofFlags 64 ((← activeLanes s).map fun i => (i, bit i)))
 
 /-- A function of the old destination and the two sources, at any vector width. -/

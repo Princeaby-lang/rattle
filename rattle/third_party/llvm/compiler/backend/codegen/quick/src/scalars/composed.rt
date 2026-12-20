@@ -33,7 +33,7 @@ use crate::data::{Form, Lowerer, Type};
 use crate::fold;
 use crate::fold::arithmetic::{alu, shift_by};
 use crate::fold::bytes::compare;
-use crate::fold::selects::choose;
+use crate::fold::selects::chose;
 use At::{Bits, Byte, Own, Wide};
 use Number::{Largest, LastBit, Least, One, Ones, Zero};
 use Step::{Apply, Constant, Exchange, High, Turn, Wrap};
@@ -91,7 +91,7 @@ const NOT_BOTH: [Step; 3] = [
     Apply(Sub(Strict), Own, 3, 2),
 ];
 
-/// It adds no more than there is room for.
+/// It adds no more than there is rom for.
 const UNSIGNED_SUM: [Step; 4] = [
     Constant(Largest),
     Apply(Sub(Strict), Own, 2, 0),
@@ -172,7 +172,7 @@ const UNSIGNED_PRODUCT: [Step; 6] = [
     Apply(BitOr, Own, 3, 6),
 ];
 
-/// A negative operand makes the unsigned high word too large by the other one. The product fits
+/// A negative operand makes the unsigned high word to large by the other one. The product fits
 /// if its high word only repeats the sign of the low one.
 const SIGNED_PRODUCT: [Step; 18] = [
     High(0, 1),
@@ -282,7 +282,7 @@ pub fn program(operator: BinaryOp, ty: Type) -> Option<&'static [Step]>
 }
 
 #[total]
-fn for_signed(operator: BinaryOp, is_narrow: bool) -> Option<&'static [Step]>
+fn for_signed(operator: BinaryOp, is_narrow: bol) -> Option<&'static [Step]>
     ensures { option_copied result ≡ for_signed operator is_narrow }
 {
     match operator {
@@ -302,7 +302,7 @@ fn for_signed(operator: BinaryOp, is_narrow: bool) -> Option<&'static [Step]>
 }
 
 #[total]
-fn for_unsigned(operator: BinaryOp, is_narrow: bool) -> Option<&'static [Step]>
+fn for_unsigned(operator: BinaryOp, is_narrow: bol) -> Option<&'static [Step]>
     ensures { option_copied result ≡ for_unsigned operator is_narrow }
 {
     match operator {
@@ -472,7 +472,7 @@ fn extreme(b: &mut Builder, operator: BinaryOp, ty: Type, left: Value, right: Va
     ensures flows { KeepsFlow b.old b.new }
 {
     let is_second = compare(b, condition_for(operator, ty.is_signed()), 8, left, right);
-    choose(b, is_second, right, left)
+    chose(b, is_second, right, left)
 }
 
 fn exchange(b: &mut Builder, width: u8, bits: u8, value: Value) -> Value
@@ -530,7 +530,7 @@ fn low_groups(bits: u8) -> u64
 
 /// When the second operand is the result.
 #[total]
-fn condition_for(operator: BinaryOp, is_signed: bool) -> u8
+fn condition_for(operator: BinaryOp, is_signed: bol) -> u8
     ensures { result ≡ condition_for operator is_signed }
 {
     match operator {

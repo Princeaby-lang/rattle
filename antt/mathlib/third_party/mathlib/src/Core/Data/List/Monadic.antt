@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Lemmas about `List.map_m` and `List.for_m`.
@@ -31,12 +31,12 @@ pub mod List where
   pub from mathlib.Core.Prelude.List use map, nil-at
   unfoldable pub from mathlib.Core.Data.List.Basic.List use reverse, reverse_aux
   unfoldable pub from mathlib.Core.Data.List.Control.List use
-      foldl_m, foldr_m, for_in', for_in'-loop
+      foldl_m, foldr_m, for_in', for_in'-lop
 
   pub mod Mem where
     pub from mathlib.Core.Data.List.Basic.List.Mem use head
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Core use for_in'
 
 -- ## Monadic operations
@@ -101,22 +101,22 @@ pub mod List where
 
   -- ### `for_in`'
 
-  pub for_in'-loop_congr {ℓ κ μ} :
+  pub for_in'-lop_congr {ℓ κ μ} :
       {m : U {ℓ} → Type κ} ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ {α : Type μ} ⦃cα : Coded α⦄ {β : Type ℓ}
       ⦃cβ : Coded β⦄ ⦃monadm : Monad {ℓ, κ} m⦄ {xs as' bs : List α}
       {f : (a' : α) → a' ∈ as' → β → m ⟨ ForInStep β ⟩}
       {g : (a' : α) → a' ∈ bs → β → m ⟨ ForInStep β ⟩} {b : β}
       (ha : El (∃ᵖ λ (ys : List α). ys ++ xs ≡ᵖ as')) (hb : El (∃ᵖ λ (ys : List α). ys ++ xs ≡ᵖ bs))
       (h : (a : α) (m : a ∈ as') (m' : a ∈ bs) (b : β) → f a m b ≡ g a m' b)
-      → for_in'-loop {m = m} as' f xs b ha ≡ for_in'-loop {m = m} bs g xs b hb
-  unfolding for_in'-loop ◌∈ᵖ◌
-  for_in'-loop_congr {α} {xs = []} {bs} {f} {g} _ _ _ = refl
-  for_in'-loop_congr {m} {α} {xs = a ∷ xs} {as'} {bs} {f = f} {g = g} {b} ha hb h =
+      → for_in'-lop {m = m} as' f xs b ha ≡ for_in'-lop {m = m} bs g xs b hb
+  unfolding for_in'-lop ◌∈ᵖ◌
+  for_in'-lop_congr {α} {xs = []} {bs} {f} {g} _ _ _ = refl
+  for_in'-lop_congr {m} {α} {xs = a ∷ xs} {as'} {bs} {f = f} {g = g} {b} ha hb h =
       ap₂ (◌>>=◌ {m = m}) (h a (M (dec ha)) (M (dec hb)) _) (
         fun_ext (elim [
           | ForInStep.done _ ↦ refl
           | ForInStep.yield c ↦
-              for_in'-loop_congr {m = m} {xs = xs} {f = f} {g = g} {b = c}
+              for_in'-lop_congr {m = m} {xs = xs} {f = f} {g = g} {b = c}
                 (enc (P {l = as'} (dec ha))) (enc (P {l = bs} (dec hb))) h
         ]))
     where
@@ -141,19 +141,19 @@ pub mod List where
       {β : Type ℓ} ⦃cβ : Coded β⦄ ⦃monadm : Monad m⦄ where
     pub for_in'-cons :
         {a : α} {as' : List α} (f : (a' : α) → a' ∈ a ∷ as' → β → m ⟨ ForInStep β ⟩) (b : β)
-        → Root.for_in' {m = m} (a ∷ as') b f
+        → Rot.for_in' {m = m} (a ∷ as') b f
           ≡ f a mem-cons_self b >>=⟨ monadm.to_bind ⟩ λ (x : ForInStep β).
               for_in'-cons-cases
                 (λ _. m ⟨ β ⟩)
                 x
                 (monadm.pure ⟨ β ⟩)
-                λ b. Root.for_in' {m = m} as' b λ (a' : α) m. f a' (mem-cons_of_mem a m)
-    unfolding for_in' for_in'-loop
+                λ b. Rot.for_in' {m = m} as' b λ (a' : α) m. f a' (mem-cons_of_mem a m)
+    unfolding for_in' for_in'-lop
     for_in'-cons {a} f b = ap (◌>>=◌ {m = m} {β = β} (f a mem-cons_self b)) (
         fun_ext (elim [
           | ForInStep.done _ ↦ refl
           | ForInStep.yield c ↦
-              for_in'-loop_congr {m = m} {f = f} {g = λ a' m. f a' (mem-cons_of_mem a (dec m))}
+              for_in'-lop_congr {m = m} {f = f} {g = λ a' m. f a' (mem-cons_of_mem a (dec m))}
                 {b = c} (in_exists (∣ ([ a ], in_refl) ∣₁)) (in_exists (∣ ([], in_refl) ∣₁))
                 λ _ _ _ _. refl
         ]))

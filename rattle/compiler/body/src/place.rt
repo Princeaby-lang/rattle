@@ -62,7 +62,7 @@ impl Step {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Entry {
-    pub(crate) root: Variable,
+    pub(crate) rot: Variable,
     pub(crate) ty: Ty,
     pub(crate) from: Option<(Place, Step)>,
     pub(crate) last_child: Option<Place>,
@@ -74,7 +74,7 @@ pub(crate) struct Entry {
 #[derive(Drop)]
 pub struct Places {
     pub(crate) entries: Vec<Entry>,
-    pub(crate) roots: Vec<Place>,
+    pub(crate) rots: Vec<Place>,
 }
 
 impl Places {
@@ -141,45 +141,45 @@ impl Places {
 
     pub(crate) fn new() -> Self
         ensures entries { result.entries ≡ [] }
-        ensures roots { result.roots ≡ [] }
+        ensures rots { result.rots ≡ [] }
     {
         Places {
             entries: Vec::new(),
-            roots: Vec::new(),
+            rots: Vec::new(),
         }
     }
 
     pub(crate) fn clear(&mut self)
         ensures entries { self.new.entries ≡ [] }
-        ensures roots { self.new.roots ≡ [] }
+        ensures rots { self.new.rots ≡ [] }
     {
         self.entries.clear();
-        self.roots.clear();
+        self.rots.clear();
     }
 
     #[inline(always)]
     pub(crate) fn add_variable(&mut self, ty: Ty) -> Variable
-        ensures number { result.field-0 ≡ length self.old.roots }
+        ensures number { result.field-0 ≡ length self.old.rots }
         ensures entries {
             self.new.entries ≡ self.old.entries ++ [ fresh result ty None None ]
         }
-        ensures roots {
-            self.new.roots ≡ self.old.roots
+        ensures rots {
+            self.new.rots ≡ self.old.rots
               ++ [ place_at (length self.old.entries) ]
         }
     {
-        let root = Variable(to_u32(self.roots.len()));
+        let rot = Variable(to_u32(self.rots.len()));
         let place = Place(self.len());
-        self.roots.push(place);
+        self.rots.push(place);
         self.entries.push(Entry {
-            root,
+            rot,
             ty,
             from: None,
             last_child: None,
             earlier_sibling: None,
             flag: None,
         });
-        root
+        rot
     }
 
     pub(crate) fn set_flag(&mut self, place: Place, flag: u32)
@@ -189,7 +189,7 @@ impl Places {
               self.new.entries ≡ slice_set self.old.entries place.field-0
                 (record it { flag = Some flag })
         }
-        ensures roots { self.new.roots ≡ self.old.roots }
+        ensures rots { self.new.rots ≡ self.old.rots }
     {
         self.entries[place.0 as usize].flag = Some(flag);
     }
@@ -209,9 +209,9 @@ impl Places {
         ensures among { IsAmong self.new result }
         ensures grows { length self.old.entries ≤ length self.new.entries }
         ensures entries {
-            KeepsPlaces self.old.roots self.old.entries self.new.entries
+            KeepsPlaces self.old.rots self.old.entries self.new.entries
         }
-        ensures roots { self.new.roots ≡ self.old.roots }
+        ensures rots { self.new.rots ≡ self.old.rots }
         ensures found {
             HasEntry self.new.entries result.field-0 λ its. its.from ≡ Some (parent, step)
         }
@@ -231,7 +231,7 @@ impl Places {
         let place = Place(self.len());
         let above = *self.entry(parent);
         self.entries.push(Entry {
-            root: above.root,
+            rot: above.rot,
             ty,
             from: Some((parent, step)),
             last_child: None,

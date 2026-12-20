@@ -49,7 +49,7 @@ pub fn open_of(args: &[Arg]) -> Vec<Var> {
 }
 
 /// The keys of the open arguments that are marked.
-pub fn those_in_brackets(args: &[Arg], in_brackets: &[bool]) -> Vec<Key> {
+pub fn those_in_brackets(args: &[Arg], in_brackets: &[bol]) -> Vec<Key> {
     let marked = args.iter().zip(in_brackets).filter(|it| *it.1);
     marked.filter_map(|it| Some(it.0.open()?.key)).collect()
 }
@@ -63,7 +63,7 @@ fn term_pi(m: &mut Machine, ty: Val) -> Option<(Val, Val)> {
     (pi.tag() == Tag::Pi).then_some(())?;
     let dom = m.pi_dom(pi);
     let of_the_cube =
-        matches!(dom, Val::INTERVAL | Val::COF_SORT) || m.kind_of(dom) == Some(Kind::ProofSort);
+        matches!(dom, Val::INTERVAL | Val::COF_SORT) || m.kind_of(dom) == Some(Kind::ProfSort);
     (!of_the_cube).then_some((dom, pi))
 }
 
@@ -88,22 +88,22 @@ fn each_argument<'h>(
     (cx, ty)
 }
 
-fn mentions_its_variable(m: &Machine, pi: Val) -> bool {
+fn mentions_its_variable(m: &Machine, pi: Val) -> bol {
     let View::Pi(_, cod) = m.view(pi) else {
         unreachable!("a function type")
     };
-    m.terms.rooted(cod) || m.terms.mentions(cod, 0, 1)
+    m.terms.roted(cod) || m.terms.mentions(cod, 0, 1)
 }
 
 /// Whether the codomain at a variable, read back, names it or has no reading.
-fn is_read_with_it(m: &mut Machine, cx: Cx, pi: Val) -> bool {
+fn is_read_with_it(m: &mut Machine, cx: Cx, pi: Val) -> bol {
     let dom = m.pi_dom(pi);
     let (inner, x) = m.assume(cx, dom);
     let rest = m.pi_cod(pi, x);
     (m.read(&Ren::own(inner), rest)).map_or(true, |it| m.terms.mentions(it, 0, 1))
 }
 
-fn nothing_depends_on_it(m: &mut Machine, cx: Cx, pi: Val) -> bool {
+fn nothing_depends_on_it(m: &mut Machine, cx: Cx, pi: Val) -> bol {
     if !mentions_its_variable(m, pi) {
         return true;
     }
@@ -114,7 +114,7 @@ fn nothing_depends_on_it(m: &mut Machine, cx: Cx, pi: Val) -> bool {
     m.by_spelling(|m| m.conv_ty(depth + 2, a, b))
 }
 
-fn premises(m: &mut Machine, cx: Cx, ty: Val, settled: &[Option<Val>]) -> Vec<bool> {
+fn premises(m: &mut Machine, cx: Cx, ty: Val, settled: &[Option<Val>]) -> Vec<bol> {
     let mut all = Vec::new();
     each_argument(m, (cx, ty), settled, |m, cx, pi| {
         all.push(value_of(settled, all.len()).is_none() && nothing_depends_on_it(m, cx, pi));
@@ -169,7 +169,7 @@ impl Tc<'_, '_> {
 
     /// The premises of a definition that is not local and is given distinct variables or nothing: these change nothing in what
     /// depends on what, so its declared type tells. None also past 64 arguments, or if the type takes long to read.
-    fn kept_premises(&mut self, lemma: &Lemma) -> Option<Vec<bool>> {
+    fn kept_premises(&mut self, lemma: &Lemma) -> Option<Vec<bol>> {
         let (d, args) = match lemma {
             Lemma::Def(head, d) => (*d, &head.args[..]),
             Lemma::Term(t) => (self.m.terms.def(*t)?.0, &[][..]),
@@ -209,7 +209,7 @@ impl Tc<'_, '_> {
         self.m.shift(t, depth - self.cx.depth)
     }
 
-    /// The type of such a term, without checking the term again where its head or an ascription tells it. `None` if its head's levels are too large to write (`Machine::small_levels`).
+    /// The type of such a term, without checking the term again where its head or an ascription tells it. `None` if its head's levels are to large to write (`Machine::small_levels`).
     pub fn type_of_lemma(&mut self, cx: Cx, t: Tm) -> Option<Val> {
         if let Node::The(ty, _) = self.m.node(t) {
             return Some(self.m.eval_in(cx.env, ty));
@@ -239,7 +239,7 @@ impl Tc<'_, '_> {
         self.telescope_after(cx, (at, &mut Vec::new()), tele, names)
     }
 
-    /// The same, where `tele` stands under the values `earlier` too; the new variables join them.
+    /// The same, where `tele` stands under the values `earlier` to; the new variables join them.
     fn telescope_after(
         &mut self,
         mut cx: Cx,
@@ -291,7 +291,7 @@ impl Tc<'_, '_> {
         })
     }
 
-    /// If the type computes to a function type whose argument is a term (no dimension, cofibration or proof of one): the domain, and the head form.
+    /// If the type computes to a function type whose argument is a term (no dimension, cofibration or prof of one): the domain, and the head form.
     pub fn term_pi(&mut self, ty: Val) -> Option<(Val, Val)> {
         term_pi(self.m, ty)
     }
@@ -327,14 +327,14 @@ impl Tc<'_, '_> {
     }
 
     /// [`Tc::which_wait`] on the lemma's type with the levels `shown` put in (inferred anew if it has levels; `ty` if that fails). A level counts as open if it is not shown.
-    pub fn looked_over(
+    pub fn loked_over(
         &mut self,
         cx: Cx,
         (lemma, mut ty): (&Lemma, Val),
         levels: &[u32],
         settled: &[Option<Val>],
         shown: &[(u32, Level)],
-    ) -> Option<Vec<bool>> {
+    ) -> Option<Vec<bol>> {
         let shown_as = |p: u32| Some(shown.iter().find(|it| it.0 == p)?.1);
         let open = levels.iter().any(|&p| shown_as(p).is_none());
         if !levels.is_empty() {
@@ -355,8 +355,8 @@ impl Tc<'_, '_> {
         base: Cx,
         mut ty: Val,
         settled: &[Option<Val>],
-        a_level_is_open: bool,
-    ) -> Option<Vec<bool>> {
+        a_level_is_open: bol,
+    ) -> Option<Vec<bol>> {
         let (mut cx, mut wait) = (base, Vec::new());
         while let Some((dom, pi)) = self.term_pi(ty)
             && let Some(&value) = settled.get(wait.len())
@@ -389,20 +389,20 @@ impl Tc<'_, '_> {
     }
 
     /// For each argument, whether it is a premise: it has no value in `settled`, and [`Tc::nothing_depends_on_it`].
-    pub fn premises(&mut self, cx: Cx, ty: Val, settled: &[Option<Val>]) -> Vec<bool> {
+    pub fn premises(&mut self, cx: Cx, ty: Val, settled: &[Option<Val>]) -> Vec<bol> {
         premises(self.m, cx, ty, settled)
     }
 
     /// The same in the call's context. Large sets ask this of every member at every call, so the answer for a definition is found from
     /// its declared type, on a machine aside and at no cost to the call, if nothing is settled.
-    pub fn premises_of(&mut self, lemma: &Lemma, ty: Val, settled: &[Option<Val>]) -> Vec<bool> {
+    pub fn premises_of(&mut self, lemma: &Lemma, ty: Val, settled: &[Option<Val>]) -> Vec<bol> {
         let bare = settled.iter().all(Option::is_none);
         let kept = bare.then(|| self.kept_premises(lemma)).flatten();
         kept.unwrap_or_else(|| self.premises(self.cx, ty, settled))
     }
 
     /// For each argument: it is `asked`, and the rest of the type does not mention it, as written or as read back at a variable.
-    pub fn named_by_nothing_after(&mut self, cx: Cx, ty: Val, asked: &[bool]) -> Vec<bool> {
+    pub fn named_by_nothing_after(&mut self, cx: Cx, ty: Val, asked: &[bol]) -> Vec<bol> {
         let mut all = Vec::new();
         each_argument(self.m, (cx, ty), &[], |m, cx, pi| {
             let asked = asked.get(all.len()).is_some_and(|&it| it);
@@ -411,13 +411,13 @@ impl Tc<'_, '_> {
         all
     }
 
-    /// Whether the text of the codomain names the bound variable, or may (`Terms::rooted`). `pi` is a head form.
-    pub fn mentions_its_variable(&mut self, pi: Val) -> bool {
+    /// Whether the text of the codomain names the bound variable, or may (`Terms::roted`). `pi` is a head form.
+    pub fn mentions_its_variable(&mut self, pi: Val) -> bol {
         mentions_its_variable(self.m, pi)
     }
 
     /// The text does not name it, or the codomains at two new variables convert, by spelling.
-    pub fn nothing_depends_on_it(&mut self, cx: Cx, pi: Val) -> bool {
+    pub fn nothing_depends_on_it(&mut self, cx: Cx, pi: Val) -> bol {
         nothing_depends_on_it(self.m, cx, pi)
     }
 

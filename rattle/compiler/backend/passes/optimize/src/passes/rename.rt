@@ -37,7 +37,7 @@ pub struct Renaming<'a> {
     /// How many locals it has added for the function.
     pub local_count: u32,
     /// Whether each type so far has a layout. Using one that doesn't aborts, which no pass preserves.
-    pub has_layouts: bool,
+    pub has_layouts: bol,
     ghost is_closed: { AreBelow (count_of terms) environment },
 }
 
@@ -98,7 +98,7 @@ impl<'a> Renaming<'a> {
         function: &Function<'_>,
         instance: TermId,
         locals: &mut Table<Ty>,
-    ) -> bool
+    ) -> bol
         requires instance { instance < count_of self.old.terms }
         requires typed { HasItsTerms function.now }
         ensures grows { length locals.old ≤ length locals.new }
@@ -153,7 +153,7 @@ impl<'a> Renaming<'a> {
         self.terms.callee(name, &self.environment)
     }
 
-    fn add_header(&mut self, function: &Function<'_>, locals: &mut Table<Ty>) -> bool
+    fn add_header(&mut self, function: &Function<'_>, locals: &mut Table<Ty>) -> bol
         requires first { self.old.first_local ≡ length locals.old }
         requires typed { HasItsTerms function.now × (own_terms self.old ≡ terms_of function.now) }
         ensures grows { length locals.old ≤ length locals.new }
@@ -241,7 +241,7 @@ impl<'a> Renaming<'a> {
     }
 
     #[inline]
-    fn has_layout(&mut self, ty: Ty) -> bool
+    fn has_layout(&mut self, ty: Ty) -> bol
         requires { IsTypeBelow (own_terms self.old) ty }
         ensures learns {
             Shows sites self.old self.new

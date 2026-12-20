@@ -14,7 +14,7 @@ variable {I : Interface} {κ ω : Type} (isa : Isa) (h : UserConfig) (K : Kernel
     (W : World I ω) (s : Closed I κ ω)
 
 /-- No step of thread `i` is promised. -/
-def Closed.blocked (i : Nat) : Bool :=
+def Closed.blocked (i : Nat) : Bol :=
   match s.threads.get i with
   | .absent => true
   | .inKernel _ (.ask (.block ready) _) => !ready (s.seenBy K i).kernel

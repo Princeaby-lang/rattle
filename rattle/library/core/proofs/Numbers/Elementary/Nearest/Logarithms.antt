@@ -4,17 +4,17 @@
 -- The estimates of `ln_1p` and `atanh`.
 
 from Prim.Native.Nat use ◌^◌ as ◌^ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Separation use real, real-within
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Estimate use wide_near
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Exponentials use by_taylor, units
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Pairs use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Separation use real, real-within
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Estimate use wide_near
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Exponentials use by_taylor, units
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Pairs use
     IsNormal, IsTight, Splits, about, div_near, fast_sum_splits, inverse_of, is_tight, negated,
     normalized, over, quotient_near, sum_splits
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Series use real-neg, stretched
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.About use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Series use real-neg, stretched
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.About use
     About, added, moved, restated, times, within_size
-use Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Ln.Wide
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use
+use Rattle.core.crate.profs.Numbers.Elementary.Profs.Ln.Wide
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use
     fits_easily, not_big, of_abs, rounded, to_abs, ◌≤±◌
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use atanh_is_log
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use exp-ln
@@ -29,9 +29,9 @@ use Rattle.core.specs.Numbers.Elementary.Models.Log
 use Rattle.core.specs.Numbers.Elementary.Models.Ops
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Good, add_good, mul_good, scale_near
-from RattleFloats.Proofs.Held use abs_cases
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects
+from RattleFloats.Profs.ErrorFree use God, add_god, mul_god, scale_near
+from RattleFloats.Profs.Held use abs_cases
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Solve.Real use of_≡, to_≡
@@ -48,7 +48,7 @@ from std.Path use ap, ap₂, subst, sym, ◌∙◌, ◌≡◌
 
 -- l is the logarithm of q, which the pair is near. Its low part is a part in 1 / e, and l is at least `least` in size.
 ln_near : (x : Double) (l : ℝ) (q e least : ℚ)
-    → Good x.0 × Good x.1
+    → God x.0 × God x.1
     → exp l ≡ real q
     → ((1 // (2 ^ℕ 53) ≤ e) × (e ≤ 1 // (2 ^ℕ 49)) × (nat (2 ^ℕ 70) * (e * e) ≤ least))
       × ((1 // (2 ^ℕ 100) ≤ val x.0) × (val x.0 ≤ nat (2 ^ℕ 1000)))
@@ -61,7 +61,7 @@ ln_near x l q e least X same (numbers, range, lows) far =
     let positive : 𝟘 < d = lin range (reify atom) unfold follows in tt in
     let log = Log.evaluate_wide (Log.reduce (Ops.to_bits x.0) Log.usual) in
     let undone = of_≡ (exp-ln d positive) & rat_mono _ _ range.0 & rat_mono _ _ range.1 in
-    let (good, sizes, first) =
+    let (god, sizes, first) =
       wide_near (ln d) log
         (subst (Wide.Is (ln d))
           (Wide.ln_of_normal x.0 X.0 (lin range (reify atom) unfold follows in tt))
@@ -104,14 +104,14 @@ ln_near x l q e least X same (numbers, range, lows) far =
     let little : val log.1 + val share ≤± 1 // (2 ^ℕ 51) * a + most =
       lin (sizes & g & parts & ends) (reify atom) unfold follows in tt in
     let (L, low) =
-      add_good log.1 share good.1 G
+      add_god log.1 share god.1 G
         (fits_easily _ (lin (little & sizes & ends) (reify atom) unfold follows in tt)) in
     let large : ¬ (a ≤ 99 // 100 * least) = λ h.
       let it = moved both 𝟘 least (
         lin (h & sizes & parts & ends & within_size (val log.0)) (reify atom)
           unfold follows in tt) in
       far (S.lin it.is (reify atom) unfold follows in tt) in
-    normalized _ log.0 _ good.0 L both (
+    normalized _ log.0 _ god.0 L both (
       lin (large & sizes & ends & parts & g & little & low & rounded _ _ little) (reify atom)
         unfold follows in tt)
 
@@ -125,7 +125,7 @@ positive_parts {it} h least = elim (abs_cases (val it.0)) [
 ]
 
 pub ln_1p_near : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ℕ 34) ≤ abs (val x)) × (1 // (2 ^ℕ 54) ≤ 𝟙 + val x) × (val x ≤ nat (2 ^ℕ 999))
     → IsTight (Functions.ln_1p (val x)) (Model.ln_1p x)
 ln_1p_near x X (some, least, most) =
@@ -136,7 +136,7 @@ ln_1p_near x X (some, least, most) =
     let l = ln (𝟙 + val x) in
     let undone = exp-ln (𝟙 + val x) (lin range (reify atom) unfold follows in tt) in
     is_tight
-      (ln_near _ l _ (101 // 100 * 1 // (2 ^ℕ 53)) (1 // (2 ^ℕ 35)) parts.good undone
+      (ln_near _ l _ (101 // 100 * 1 // (2 ^ℕ 53)) (1 // (2 ^ℕ 35)) parts.god undone
         (lin
           (positive_parts parts (lin (units.0.1 & range) (reify atom) unfold follows in tt)
             & units.0.1
@@ -202,7 +202,7 @@ ln_1p_second q a own most =
         (reify atom) unfold follows in tt)
 
 pub small_ln_1p_near : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ℕ 54) ≤ abs (val x)) × (abs (val x) ≤ 7 // (2 ^ℕ 36))
     → IsTight (Functions.ln_1p (val x)) (Model.small_ln_1p x)
 small_ln_1p_near x X range =
@@ -218,7 +218,7 @@ small_ln_1p_near x X range =
     let little : val halved * val x ≤± 1 // (2 ^ℕ 33) * a =
       lin first (reify atom) unfold follows in tt in
     let (G, g) =
-      mul_good halved x H X
+      mul_god halved x H X
         (fits_easily _ (lin (little & range) (reify atom) unfold follows in tt)) in
     let (N, n) = negated _ G in
     is_tight
@@ -227,7 +227,7 @@ small_ln_1p_near x X range =
       (lin tt (reify atom) unfold follows in tt)
 
 pub atanh_near : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ℕ 28) ≤ abs (val x)) × (val x ≤± 𝟙 - 1 // (2 ^ℕ 54))
     → IsTight (Functions.atanh (val x)) (Model.atanh x)
 atanh_near x X (some, range) =
@@ -257,8 +257,8 @@ atanh_near x X (some, range) =
     let ends : (1 // (2 ^ℕ 55) ≤ q) × (q ≤ nat (2 ^ℕ 55)) =
       lin (undone & positive & range ✕ positive) (reify atom) unfold follows in tt in
     let close : 999 // 1000 * less ≤ d = lin facts (reify atom) unfold follows in tt in
-    let (good, low, error) =
-      quotient_near top bottom (101 // 100 * q) (1 // (2 ^ℕ 51)) above.good below.good (
+    let (god, low, error) =
+      quotient_near top bottom (101 // 100 * q) (1 // (2 ^ℕ 51)) above.god below.god (
         lin (facts & ends & close & close ✕ ends.0 & multiple (𝟙 + val x) undone) (reify atom)
           unfold follows in tt) in
     let same : (val top.0 + val top.1) * inv (d + val bottom.1) ≡ q =
@@ -269,7 +269,7 @@ atanh_near x X (some, range) =
       atanh_is_log (val x) (lin range (reify atom) unfold follows in tt)
         (lin range (reify atom) unfold follows in tt)) in
     let it =
-      ln_near (Model.quotient top bottom) l q (1 // (2 ^ℕ 49)) (1 // (2 ^ℕ 28)) good
+      ln_near (Model.quotient top bottom) l q (1 // (2 ^ℕ 49)) (1 // (2 ^ℕ 28)) god
         (to_≡ (
           S.lin
             (S.multiple (real (inv less)) is
@@ -308,10 +308,10 @@ atanh_near x X (some, range) =
       & multiple (val twice.0) units.1.1
       & multiple (val twice.1) units.1.1 in
     let (A, a) =
-      scale_near twice.0 Model.half 1 it.good.0 units.1.0 (inr units.1.1)
+      scale_near twice.0 Model.half 1 it.god.0 units.1.0 (inr units.1.1)
         (to_abs _ _ (lin sizes (reify atom) unfold follows in tt)) in
     let (B, b) =
-      scale_near twice.1 Model.half 1 it.good.1 units.1.0 (inr units.1.1)
+      scale_near twice.1 Model.half 1 it.god.1 units.1.0 (inr units.1.1)
         (to_abs _ _ (lin sizes (reify atom) unfold follows in tt)) in
     let high = val (Model.atanh x).0 in
     let known = sizes & of_abs _ _ a & of_abs _ _ b & within_size high in
@@ -321,7 +321,7 @@ atanh_near x X (some, range) =
           (lin known (reify atom) unfold follows in tt)
       & to_abs high (abs (val twice.0)) (lin known (reify atom) unfold follows in tt) in
     (record {
-      good = (A, B);
+      god = (A, B);
       sizes = lin known (reify atom) unfold follows in tt;
       near =
           moved

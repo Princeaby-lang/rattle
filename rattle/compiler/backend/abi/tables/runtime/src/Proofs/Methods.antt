@@ -7,36 +7,36 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌
 from RattleDenotation.Constants use Held, by_static, by_table, constant_in, constant_of
 from RattleDenotation.Expressions use declares_method, holds_of, impl_of, method_of
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use FunctionId, Impl, ImplConstant, TermIndex, Ty, const_parameter
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, GenericArgs, a_const, array_of, as_const, concrete_type,
-    from_args, instance_of, instantiate, lookup, maybe_uninit_of, next_arg, no_args, scalar,
+    from_args, instance_of, instantiate, lokup, maybe_uninit_of, next_arg, no_args, scalar,
     simd_of, witness_of
 from RattleLanguage.Value use Callee
 from RattleTableRuntime.Contents use depth_limit, is_witness_value
 from RattleTableRuntime.Language use find_constant, find_method, method_entry
 from RattleTableRuntime.Meaning use Caller, HasWord, Memory, Postcondition, in_cache, with_scratch
-from RattleTableRuntime.Proofs.Adopt use argument_is_shallower
-from RattleTableRuntime.Proofs.Intern use intern_spec
-from RattleTableRuntime.Proofs.Rules use Returns, counts
-from RattleTableRuntime.Proofs.Slots use begin
-from RattleTableRuntime.Proofs.Steps.Applying use
+from RattleTableRuntime.Profs.Adopt use argument_is_shallower
+from RattleTableRuntime.Profs.Intern use intern_spec
+from RattleTableRuntime.Profs.Rules use Returns, counts
+from RattleTableRuntime.Profs.Slots use begin
+from RattleTableRuntime.Profs.Steps.Applying use
     IsRun, applies_function, empty_run, framed_after_key, keyed_twice, listed_run, sets_both_runs
-from RattleTableRuntime.Proofs.Steps.Decoding use
+from RattleTableRuntime.Profs.Steps.Decoding use
     HasSources, Indexes, indexed, moved_unit, same_inside, sources_at
-from RattleTableRuntime.Proofs.Steps.Forcing use force_row
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Steps.Forcing use force_row
+from RattleTableRuntime.Profs.Steps.Frames use
     HasFrame, Keeps, above_function, below_frames, keeps_all, keeps_both, keeps_less, new_frame,
     still_framed
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     WitnessAt, address_part, argument_word, code_header, counts_of, element_of_map, head_at,
     impl_units, is_outside, leads_to, moved_word, recipe_at, recipe_fits, unit_fits, witness_at
-from RattleTableRuntime.Proofs.Steps.Witnesses use
+from RattleTableRuntime.Profs.Steps.Witnesses use
     has_all_arguments, has_terms, impl_of_spec, in_front_or_back, in_map, is_complete,
     is_witness_spec, terms_within, witness_row
-from RattleTableRuntime.Proofs.Tables use const_word, table_fits
+from RattleTableRuntime.Profs.Tables use const_word, table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls, trying
 from RattleTableRuntime.Scratch use function_frame, item_frame
@@ -45,16 +45,16 @@ from RattleTables.Encoding use
 from RattleTables.Format use
     apply_step, depth_unit, first_argument, impl_header, impl_kind, uncallable_head
 from RattleTables.Prepared use CanCall, Finds, Holds, IsConstant, IsMethod
-from RattleTables.Proofs.Lists use element_at, inspect, is_inside, traverse_length
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.Lists use element_at, inspect, is_inside, traverse_length
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Recipe use MethodRow, NamesParameter, Row
 from RattleTables.Requests use has_method
 from RattleTables.Steps use Progress, Source, applying, arguments_of, value_at
 from RattleTables.Table use Table, function_item, or_zero, uncallable, value_table, word_at
 from RattleTables.View use Extends, Represents, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -62,10 +62,10 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 pub as_terms : (target : Target) (environment : Environment) (terms : List TermIndex)
     → traverse (concrete_type target environment) (map Ty.generic terms)
-      ≡ traverse (lookup environment) terms
+      ≡ traverse (lokup environment) terms
 as_terms _ _ [] = refl
 as_terms target environment (first ∷ rest) = λ i.
-    bind (lookup environment first)
+    bind (lokup environment first)
       λ value. bind (as_terms target environment rest i) λ others. some (value ∷ others)
 
 pub is_absent : {A : Type 0} (option : Option A) → not (is_some option) ≡ true → option ≡ none
@@ -143,17 +143,17 @@ mod _ (declarations : Declarations) where
       → callee_for (witness_of id arguments) index more
         ≡ bind entry λ it.
           bind
-            (traverse (lookup environment) it.1)
+            (traverse (lokup environment) it.1)
             λ own. some (record { id = it.0; generic_args = own ++ more })
   callee_is id index arguments impl environment more entry found has_terms has_entry =
       let same : eqb impl.trait impl.trait ≡ true = grind_qf only has_entry in
       (λ i. bind (found i) λ (first : Impl). bind (found i) λ (own : Impl).
         bind (instantiate declarations own.generics (from_args arguments)) λ terms.
-          bind (get_elem? own.methods index) λ it. bind (traverse (lookup terms) it.1) λ values.
+          bind (get_elem? own.methods index) λ it. bind (traverse (lokup terms) it.1) λ values.
             only_if {A = Callee} (eqb own.trait first.trait)
               (record { id = it.0; generic_args = values ++ more }))
       ∙ λ i. bind (has_terms i) λ terms. bind (has_entry i) λ it.
-        bind (traverse (lookup terms) it.1) λ values.
+        bind (traverse (lokup terms) it.1) λ values.
           only_if {A = Callee} (same i) (record { id = it.0; generic_args = values ++ more })
 
   no_constants : (trait index : ℕ) (value : Concrete)
@@ -250,16 +250,16 @@ mod _ (caller : Caller) where
   }
 
   pub find_method_spec :
-      {room : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete) {frame more count : ℕ}
+      {rom : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete) {frame more count : ℕ}
       {values : List Concrete}
-      → 13 ≤ room
+      → 13 ≤ rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view address witness
       → HasMore memory frame more count values
       → (callee_for caller.executable.program.declarations witness index values ≡ none
           → caller.MayAbort)
-      → Returns caller room find_method
+      → Returns caller rom find_method
           [ address, index, frame, more, count ]
           memory
           λ result after.
@@ -268,10 +268,10 @@ mod _ (caller : Caller) where
               ≡ some callee)
             × CanCall caller.executable after.tables.view result callee
             × KeepsFunction memory after
-  find_method_spec {room} memory address index witness {frame} {more} {count} {values} has_room
+  find_method_spec {rom} memory address index witness {frame} {more} {count} {values} has_rom
         runs_out is_cache is_table has_more may_abort Then goes_on =
-      begin caller (omega only has_room) refl λ _ _ _.
-        impl_of_spec caller memory is_cache address witness is_table (omega only has_room)
+      begin caller (omega only has_rom) refl λ _ _ _.
+        impl_of_spec caller memory is_cache address witness is_table (omega only has_rom)
           (λ partial.
             may_abort
               (lacks_methods caller.executable.program.declarations index values witness partial))
@@ -328,9 +328,9 @@ mod _ (caller : Caller) where
                   moved_unit caller.executable (omega only it.at.is_recipe.as_many.0) piece.1,
                   (omega only fits,
                   force_row caller (value_table witness) item_frame address recipe _ opened
-                    (omega only has_room) runs_out (omega only has_room)
+                    (omega only has_rom) runs_out (omega only has_rom)
                     (λ wrong. absurd (omega only wrong)) is_cache _
-                    (new_frame caller.executable (omega only has_room, omega only has_room) refl
+                    (new_frame caller.executable (omega only has_rom, omega only has_rom) refl
                       refl is_table impl_kind header.kind refl)
                     (witness_row caller it is_whole row.0.steps row.0.arguments
                       (map Ty.generic entry.0.1)
@@ -366,14 +366,14 @@ mod _ (caller : Caller) where
                         generic_args = ended.values ++ values;
                       } in
                       let found = by_row (some ended.values) ended.are_wanted in
-                      (omega only ended.at_fits, (_, target.2, (head, units.0, (omega only has_room,
-                        (omega only has_room,
+                      (omega only ended.at_fits, (_, target.2, (head, units.0, (omega only has_rom,
+                        (omega only has_rom,
                         (omega only (few.2, has_more.as_many, count_tables values,
                           (is_run later (same_view _) kept).is_short),
                         (_, (code_header caller.is_linked code).1,
                         (λ differs.
                           intern_spec caller uncallable uncallable_head
-                            caller.executable.overflow_address (omega only has_room) runs_out
+                            caller.executable.overflow_address (omega only has_rom) runs_out
                             grown.is_cache refl tt refl (λ _ _ _ _ wrong. absurd (omega only wrong))
                             _
                             λ result last further made.
@@ -396,14 +396,14 @@ mod _ (caller : Caller) where
                             sets_both_runs caller later item_frame (past base 6) (head / 16 - 2)
                               frame more count in
                           let still : KeepsFunction memory keyed = keeps_both kept (
-                            keeps_less just_key.frames (omega only has_room)
-                              (omega only has_room)) in
+                            keeps_less just_key.frames (omega only has_rom)
+                              (omega only has_rom)) in
                           (below_frames caller omega, (omega only ended.at_fits,
-                            (below_frames caller omega, (head, units.0, (omega only has_room,
-                            (omega only has_room, (below_frames caller omega,
+                            (below_frames caller omega, (head, units.0, (omega only has_rom,
+                            (omega only has_rom, (below_frames caller omega,
                             (below_frames caller omega, (below_frames caller omega,
                             (below_frames caller omega,
-                            applies_function caller keyed (omega only has_room) runs_out
+                            applies_function caller keyed (omega only has_rom) runs_out
                               grown.is_cache target.0 row.0.function (ended.values ++ values) 0
                               target.1
                               (record {
@@ -448,29 +448,29 @@ mod _ (caller : Caller) where
 
 mod _ (caller : Caller) where
   pub method_entry_spec :
-      {room : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete) {frame more count : ℕ}
+      {rom : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete) {frame more count : ℕ}
       {values : List Concrete}
-      → 14 ≤ room
+      → 14 ≤ rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view address witness
-      → ((may_fail : Bool) → HasMore (trying caller may_fail) memory frame more count values)
-      → Returns caller room method_entry
+      → ((may_fail : Bol) → HasMore (trying caller may_fail) memory frame more count values)
+      → Returns caller rom method_entry
           [ address, index, frame, more, count ]
           memory
           λ result after.
             0 < result
             × IsMethod caller.executable after.tables.view result witness index values
             × KeepsFunction caller memory after
-  method_entry_spec memory address index witness {values} has_room runs_out is_cache is_table
+  method_entry_spec memory address index witness {values} has_rom runs_out is_cache is_table
         has_more Then goes_on =
       let wanted = callee_for caller.executable.program.declarations witness index values in
-      begin caller (omega only has_room) refl λ _. record {
+      begin caller (omega only has_rom) refl λ _. record {
         may_fail = not (is_some wanted);
         is_cache = is_cache;
         runs =
             find_method_spec (trying caller (not (is_some wanted))) memory address index witness
-              (omega only has_room) runs_out is_cache is_table (has_more _)
+              (omega only has_rom) runs_out is_cache is_table (has_more _)
               (λ lacks. ap (λ it. not (is_some it)) lacks) _
               λ result after grown found.
                 let is_set : 0 < result = elim found.2 [
@@ -490,7 +490,7 @@ mod _ (caller : Caller) where
                 is_cache = still;
                 runs =
                     impl_of_spec (trying caller (not is_whole)) after still address witness
-                      (extends.table_at _ _ is_table) (omega only has_room) (ap not)
+                      (extends.table_at _ _ is_table) (omega only has_rom) (ap not)
                       λ it _. (λ _. runs_out,
                         λ is_zero. absurd (
                           omega only
@@ -499,7 +499,7 @@ mod _ (caller : Caller) where
                     (λ wrong. absurd (wrong refl),
                       λ _.
                         intern_spec caller uncallable uncallable_head
-                          caller.executable.overflow_address (omega only has_room) runs_out is_still
+                          caller.executable.overflow_address (omega only has_rom) runs_out is_still
                           refl tt refl (λ _ _ _ _ wrong. absurd (omega only wrong)) _
                           λ result last further made.
                             goes_on result last
@@ -676,8 +676,8 @@ mod _ (caller : Caller) where
                       some (value_table (is_that_const value number.0 number.1 i))))),
               λ wrong. absurd (omega only wrong))))))
 
-  pub find_constant_spec : {room : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete)
-      → 2 ≤ room
+  pub find_constant_spec : {rom : ℕ} (memory : Memory) (address index : ℕ) (witness : Concrete)
+      → 2 ≤ rom
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view address witness
       → (((trait : ℕ) (held : Held)
@@ -689,10 +689,10 @@ mod _ (caller : Caller) where
           → 0 < n
           → IsConstant caller.executable memory.tables.view n witness index
           → Then n memory)
-      → Calls caller room find_constant [ address, index ] memory Then
-  find_constant_spec memory top wanted goal has_room is_cache is_top may_abort Then goes_on =
+      → Calls caller rom find_constant [ address, index ] memory Then
+  find_constant_spec memory top wanted goal has_rom is_cache is_top may_abort Then goes_on =
       let view = memory.tables.view in
-      begin caller (omega only has_room) refl λ first counter.
+      begin caller (omega only has_rom) refl λ first counter.
         counts 0x4000_0000_0000_0000 (Forwarding memory goal wanted)
           (λ _ it. ([ it.address, it.index, it.at, counter ], memory))
           (record {
@@ -707,7 +707,7 @@ mod _ (caller : Caller) where
           (λ _ _ _ next. next)
           (λ turn now _ Again again.
             is_witness_spec caller memory is_cache now.address now.witness now.is_table
-              (omega only has_room)
+              (omega only has_rom)
               λ answer is_answer.
                 (λ is_none. may_abort λ trait held has.
                     let own = now.leads trait held has in
@@ -781,4 +781,4 @@ mod _ (caller : Caller) where
             absurd (
               omega only (
                 now.is_shallow it.n
-                  (moved_word caller.is_linked is_cache (omega only has_room) it.has_word)))
+                  (moved_word caller.is_linked is_cache (omega only has_rom) it.has_word)))

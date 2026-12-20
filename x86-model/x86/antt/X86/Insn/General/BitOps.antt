@@ -23,7 +23,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], addBits, eqNat, false, modNat, if◌then◌else◌, ~~~◌, ◌%◌, ◌&&&◌, ◌+◌, ◌==◌,
+  Bol, List, Nat, [], addBits, eqNat, false, modNat, if◌then◌else◌, ~~~◌, ◌%◌, ◌&&&◌, ◌+◌, ◌==◌,
   ◌>>>◌, ◌∷◌,
 }
 use X86.Insn.General.FlagChange.{FlagChange, FlagEffect-write}
@@ -34,7 +34,7 @@ use X86.Insn.ReadWrite.{
 }
 use X86.Sem.Registers.{gpr, setFlag, setGpr, setOnlyFlag, undefine}
 use X86.Sem.Sem.{
-  Sem, anyBool, pure, quirk, regs, shows, unlessShown, whenShown, whenShownIf, ◌>>=◌, ◌>>◌,
+  Sem, anyBol, pure, quirk, regs, shows, unlessShown, whenShown, whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Flag, Flags, Flags-only}
 use X86.State.Control.Flag.{af, cf, of, pf, sf, zf}
@@ -50,11 +50,11 @@ use X86.Syntax.General.BlsOp.{blsi, blsmsk, blsr}
 use X86.Syntax.Operand.{Address, Half, RegImm, RegMem, RmwDest}
 use X86.Syntax.Operand.RmwDest.{mem, reg}
 
-unfoldable pub setBitTestFlags : (bit : Bool) → Sem Unit
+unfoldable pub setBitTestFlags : (bit : Bol) → Sem Unit
 setBitTestFlags bit = do
   setFlag cf bit
-  undefine bitTest [ Bits.ofBool 1 bit ] [ pf, af, sf, of ]
-  whenShown bitTestFreesZero do setFlag zf (← anyBool)
+  undefine bitTest [ Bits.ofBol 1 bit ] [ pf, af, sf, of ]
+  whenShown bitTestFreesZero do setFlag zf (← anyBol)
 
 -- A register holds a signed offset into a bit string; a constant stays inside one word.
 unfoldable pub bitOffset : {size : Size} → RegImm size → Sem (Bits 64)
@@ -68,20 +68,20 @@ bitAddress size k a = do
   let bytes = Bits.sshiftRight k 3 &&& BitVec.neg (Bits.ofNat 64 (Size-bytes accessed))
   pure (accessed, record a { disp = a.disp + bytes })
 
-unfoldable pub readBit : {size : Size} (k : Bits 64) → RegMem size → Sem Bool
+unfoldable pub readBit : {size : Size} (k : Bits 64) → RegMem size → Sem Bol
 readBit {size} k (RegMem.reg r) = do pure (Bits.bit (← readReg r) (Bits.toNat k % Size-bits size))
 readBit {size} k (RegMem.mem a) = do
   (width, word) ← bitAddress size k a
   pure (Bits.bit (← readMem width word) (Bits.toNat k % Size-bits width))
 
 unfoldable pub BtOp-inWord :
-    (op : BtOp) (k : Bits 64) (size : Size) (word : RmwDest size) → Sem Bool
+    (op : BtOp) (k : Bits 64) (size : Size) (word : RmwDest size) → Sem Bol
 BtOp-inWord op k size word = do
   let i = Bits.toNat k % Size-bits size
   RmwDest-flagsFirst (λ a. setBitTestFlags (Bits.bit a i)) word
   pure (Bits.bit (← RmwDest-modify word λ a. BtOp-apply a i op) i)
 
-unfoldable pub BtOp-run : {size : Size} (op : BtOp) (k : Bits 64) → RmwDest size → Sem Bool
+unfoldable pub BtOp-run : {size : Size} (op : BtOp) (k : Bits 64) → RmwDest size → Sem Bol
 BtOp-run {size} op k (reg r) = BtOp-inWord op k size (reg r)
 BtOp-run {size} op k (mem lock a) = do
   (width, word) ← bitAddress size k a
@@ -115,13 +115,13 @@ BlsOp-undefined blsr = blsr
 
 -- PF and AF are undefined, and so are the flags in `more`.
 unfoldable pub bitFieldFlags :
-    {n : Nat} (u : ChipResult) (x : Bits n) (carry : Bool) (more : List Flag) → FlagChange
+    {n : Nat} (u : ChipResult) (x : Bits n) (carry : Bol) (more : List Flag) → FlagChange
 bitFieldFlags u x carry more =
     leaving (λ f. record (resultFlags x f) { cf = carry; of = false }) (pf ∷ af ∷ more) u [ x ]
 
 unfoldable pub writeWithFlags :
     (effect : FlagEffect) (u : ChipResult) (size : Size) (dst : Gpr) (x : Bits (Size-bits size))
-    (carry : Bool)
+    (carry : Bol)
     → Sem Unit
 writeWithFlags effect u size dst x carry = do
   writeGpr size dst x
@@ -167,6 +167,6 @@ run (pdep size dst src mask) = do
 run (pext size dst src mask) = do
   writeGpr (Size32Up-size size) dst
       (Bits.pext (← readGpr (Size32Up-size size) src) (← RegMem-read mask))
-run (setcc cond dst) = do RegMem-write dst (Bits.ofBool 8 (Cond-holds (← regs).flags cond))
-run (setzucc cond dst) = do setGpr dst (Bits.ofBool 64 (Cond-holds (← regs).flags cond))
+run (setcc cond dst) = do RegMem-write dst (Bits.ofBol 8 (Cond-holds (← regs).flags cond))
+run (setzucc cond dst) = do setGpr dst (Bits.ofBol 64 (Cond-holds (← regs).flags cond))
 run (crc32 _ dst src) = do writeGpr b32 dst (crc32c (← readGpr b32 dst) (← RegMem-read src))

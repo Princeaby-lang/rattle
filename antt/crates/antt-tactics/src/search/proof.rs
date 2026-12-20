@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A proof, with what was taken for it. Notes go by that, since two entries may have one value.
+//! A prof, with what was taken for it. Notes go by that, since two entries may have one value.
 
 use super::State;
 use antt_values::{Cx, Name, Tm, Val};
@@ -9,7 +9,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 #[derive(Clone, Copy)]
-pub struct Proof {
+pub struct Prof {
     pub val: Val,
     pub by: By,
 }
@@ -26,9 +26,9 @@ pub enum By {
     Made(usize),
 }
 
-impl Proof {
-    pub fn plain(val: Val) -> Proof {
-        Proof { val, by: By::Value }
+impl Prof {
+    pub fn plain(val: Val) -> Prof {
+        Prof { val, by: By::Value }
     }
 }
 
@@ -41,15 +41,15 @@ pub enum Head {
     Body(Tm),
 }
 
-/// How a proof was made.
+/// How a prof was made.
 pub enum Making {
     /// each argument with its type; the givens that serve besides
-    Applied((Head, u32), Vec<(Proof, Val)>, Vec<usize>),
+    Applied((Head, u32), Vec<(Prof, Val)>, Vec<usize>),
     /// the function whose body, of this type, stands in the context under its binder
-    Under(Cx, Name, Proof, Val),
-    Field(Proof, Vec<Name>),
+    Under(Cx, Name, Prof, Val),
+    Field(Prof, Vec<Name>),
     /// a listed constant that closes a premise, and its `Fact::fitted`
-    Constant((Tm, u32), Rc<Cell<bool>>),
+    Constant((Tm, u32), Rc<Cell<bol>>),
 }
 
 /// Of a given that the list does not have: a field, or a fact that was made forward.
@@ -57,8 +57,8 @@ pub struct Beside {
     pub by: By,
     /// the entry of the lemma that made it
     pub made_by: Option<usize>,
-    /// one look at it took too long
-    pub left_out: Cell<bool>,
+    /// one lok at it tok to long
+    pub left_out: Cell<bol>,
 }
 
 impl State {
@@ -70,15 +70,15 @@ impl State {
         }
     }
 
-    pub(super) fn keep(&mut self, val: Val, making: Making) -> Proof {
+    pub(super) fn keep(&mut self, val: Val, making: Making) -> Prof {
         self.makings.push(making);
         let by = By::Made(self.makings.len() - 1);
-        Proof { val, by }
+        Prof { val, by }
     }
 
-    /// The listed terms that stand in the proof, or of which a field or a made fact does; each once. A listed constant in it is marked as having served.
-    pub(super) fn used_by(&self, proof: By) -> Vec<usize> {
-        let (mut left, mut seen, mut used) = (vec![proof], antt_values::Set::default(), Vec::new());
+    /// The listed terms that stand in the prof, or of which a field or a made fact does; each once. A listed constant in it is marked as having served.
+    pub(super) fn used_by(&self, prof: By) -> Vec<usize> {
+        let (mut left, mut seen, mut used) = (vec![prof], antt_values::Set::default(), Vec::new());
         while let Some(by) = left.pop() {
             match by {
                 By::Given(k) if k >= self.listed => left.push(self.origin(by)),

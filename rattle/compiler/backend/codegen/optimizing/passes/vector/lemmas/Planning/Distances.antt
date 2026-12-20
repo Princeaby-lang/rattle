@@ -14,18 +14,18 @@ from Rattle.vector.specs.Lanes.Distance use Between, Differs, Distant, PicksAtMo
 from Rattle.vector.specs.Lemmas.Planning.RowBounds use row_gives, told
 from Rattle.vector.specs.Lemmas.Source.Viewing use Row-as
 from Rattle.vector.specs.Turns.Bounds use Known, Most, OnesOver, RowMost, Small
-from Rattle.vector.specs.View use Alike, len_of, loop_of, row_at, row_of
+from Rattle.vector.specs.View use Alike, len_of, lop_of, row_at, row_of
 from Rattle.vector.types use bounds-Bounds as Bounds, turn-Turn as Turn
-from Rattle.vector_theory.specs.Turns use Files, Loop, Upto, gives
+from Rattle.vector_theory.specs.Turns use Files, Lop, Upto, gives
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Numbers use le-two-pow-sub-one_iff
-from RattleLemmas.Proofs.Tests use Passes-leb, Passes-ltb, le_of_Passes-leb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Numbers use le-two-pow-sub-one_iff
+from RattleLemmas.Profs.Tests use Passes-leb, Passes-ltb, le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-le_left, bit_and-le_right, bit_or-add-bit_and, two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
@@ -64,7 +64,7 @@ less Size.S32 x y l few = omega
 less Size.S64 x y l few = omega
 
 -- p is x less y where x is no less than y, and q is y less x where y is no less than x
-either : (c : Bool) (p q x y : ℕ)
+either : (c : Bol) (p q x y : ℕ)
     → (y ≤ x → p ≡ apart x y)
     → (x ≤ y → q ≡ apart y x)
     → (c ≡ true → y ≤ x)
@@ -147,7 +147,7 @@ width_in (Test.Int o w p q) = w
 width_in (Test.Float o g p q) = Width.W8
 
 -- a whole turn has run each of its rows
-pub rows_ran : (l : Loop) (area : ℕ) (m₀ : Mem) (F : Files) (j u : ℕ)
+pub rows_ran : (l : Lop) (area : ℕ) (m₀ : Mem) (F : Files) (j u : ℕ)
     → Upto l area m₀ F (suc j) 0
     → Upto l area m₀ F j u
 rows_ran l area m₀ F j u up = record {
@@ -161,7 +161,7 @@ under_or m n = (omega (bit_or-add-bit_and m n, bit_and-le_right m n),
     omega (bit_or-add-bit_and m n, bit_and-le_left m n))
 
 mod _ (b : Bounds) (f : Func) (t : Turn) (c : Test) (x y p₁ p₂ : Operand) (m n : ℕ)
-    (most_x : Most (loop_of f t) (Small b) x m) (most_y : Most (loop_of f t) (Small b) y n) where
+    (most_x : Most (lop_of f t) (Small b) x m) (most_y : Most (lop_of f t) (Small b) y n) where
   abbrev two : Option Rattle.vector.types.bounds-distance-Two
   two = Option.some record { x = x; y = y }
 
@@ -188,13 +188,13 @@ mod _ (b : Bounds) (f : Func) (t : Turn) (c : Test) (x y p₁ p₂ : Operand) (m
       let at_y = most_y area m₀ F j bytes up small in rw (rule area m₀ F j bytes up small) omega
 
 picks :
-    (t : Bool) (x y n : ℕ) → truncate w64 x ≤ n → truncate w64 y ≤ n → truncate w64 (cond t x y) ≤ n
+    (t : Bol) (x y n : ℕ) → truncate w64 x ≤ n → truncate w64 y ≤ n → truncate w64 (cond t x y) ≤ n
 picks true x y n p q = p
 picks false x y n p q = q
 
 pub either-Most : (b : Bounds) (f : Func) (t : Turn) (c : Test) (p₁ p₂ : Operand) (m n r : ℕ)
-    → Most (loop_of f t) (Small b) p₁ m
-    → Most (loop_of f t) (Small b) p₂ n
+    → Most (lop_of f t) (Small b) p₁ m
+    → Most (lop_of f t) (Small b) p₂ n
     → OnesOver (bit_or m n) r
     → PicksAtMost f t b c p₁ p₂ r
 either-Most b f t c p₁ p₂ m n r most most' (k, ones, over) area m₀ F j bytes up small =
@@ -246,8 +246,8 @@ mod _ (b : Bounds) (f : Func) (t : Turn) (c : Test) (p q : Operand) where
 
   pub pair_most : (x y : Operand) (w : Width) (m n : ℕ)
       → Always f t (λ ρ. Fills w (operand ρ x) → Fills w (operand ρ y) → Fills w (picked ρ c p q))
-      → Most (loop_of f t) (Small b) x m
-      → Most (loop_of f t) (Small b) y n
+      → Most (lop_of f t) (Small b) x m
+      → Most (lop_of f t) (Small b) y n
       → bit_or m n ≤ 2 ^ bits (width w) - 1
       → PicksAtMost f t b c p q (2 ^ bits (width w) - 1)
   pair_most x y w m n tight most_x most_y fit = λ area m₀ F j bytes up small.
@@ -263,8 +263,8 @@ mod _ (b : Bounds) (f : Func) (t : Turn) (c : Test) (p q : Operand) where
         truncate w64 (operand ρ p) ≤ 2 ^ bits (width w)
         → Fills w (operand ρ q)
         → Fills w (picked ρ c p q))
-      → Most (loop_of f t) (Small b) p m
-      → Most (loop_of f t) (Small b) q n
+      → Most (lop_of f t) (Small b) p m
+      → Most (lop_of f t) (Small b) q n
       → bit_or (m - 1) n ≤ 2 ^ bits (width w) - 1
       → PicksAtMost f t b c p q (2 ^ bits (width w) - 1)
   magnitude_most w m n tight most_p most_q fit = λ area m₀ F j bytes up small.

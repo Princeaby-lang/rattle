@@ -3,7 +3,7 @@
 
 -- A static's or a constant's value, as goals see it.
 --
--- A generated proof gives only a reader, which follows the type. The value is read from the MIR.
+-- A generated prof gives only a reader, which follows the type. The value is read from the MIR.
 mod Constants {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌^◌
 from RattleChecker.Operators {𝓁} use is_a_char
@@ -23,14 +23,14 @@ from RattleOwnership.References use scalar_model, variant
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleOwnership.Values use integer_of, or_else
 from RattleStatements.Linking.Finding {𝓁} use keyed
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, replicate
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
 pub record ConstantReader : Type 0 where
-  pub accepts : Constant → Bool
+  pub accepts : Constant → Bol
   pub read : Constant → Model
 
 -- For a type that the static has no value of.
@@ -49,7 +49,7 @@ char_reader = record scalar_reader {
 }
 
 -- For a struct of one integer, which has to pass this test.
-abbrev pub integer_reader : (allows : ℤ → Bool) → ConstantReader
+abbrev pub integer_reader : (allows : ℤ → Bol) → ConstantReader
 integer_reader allows = record {
   accepts = elim [
     | aggregate_constant _ _ (next_constant (scalar_constant ty bits) _) ↦
@@ -63,7 +63,7 @@ integer_reader allows = record {
   ];
 }
 
-abbrev pub accept_fields : List ConstantReader → Constants → Bool
+abbrev pub accept_fields : List ConstantReader → Constants → Bol
 accept_fields [] no_constants = true
 accept_fields (r ∷ others) (next_constant k ks) = r.accepts k && accept_fields others ks
 accept_fields _ _ = false
@@ -83,7 +83,7 @@ abbrev mutual
   leaves_in (next_constant k ks) = leaf_count k + leaves_in ks
 
 -- A short list computes, and a long one stays `replicate`.
-abbrev pub copies_of : (is_short : Bool) (count : ℕ) → Model → List Model
+abbrev pub copies_of : (is_short : Bol) (count : ℕ) → Model → List Model
 copies_of true = repeat
 copies_of false = replicate
 
@@ -120,15 +120,15 @@ data_reader variants = record {
   ];
 }
 
-abbrev pub tested_reader : (Model → Bool) → ConstantReader → ConstantReader
+abbrev pub tested_reader : (Model → Bol) → ConstantReader → ConstantReader
 tested_reader test r = record r { accepts = λ k. test (r.read k) && r.accepts k }
 
-abbrev pub same_model : Model → Model → Bool
+abbrev pub same_model : Model → Model → Bol
 same_model (number a) (number b) = eqb a b
 same_model (pair a b) (pair c d) = same_model a c && same_model b d
 same_model _ _ = false
 
-abbrev pub is_listed : List Model → Model → Bool
+abbrev pub is_listed : List Model → Model → Bol
 is_listed [] _ = false
 is_listed (one ∷ others) m = cond (same_model one m) true (is_listed others m)
 
@@ -140,11 +140,11 @@ abbrev pub put_first : Option Model → List Model → List Model
 put_first (some m) all = m ∷ all
 put_first none all = all
 
-abbrev pub is_indexed : Index Model → List Model → Model → Bool
+abbrev pub is_indexed : Index Model → List Model → Model → Bol
 is_indexed index all m = is_listed (put_first (find index (hash_of m)) all) m
 
 -- It first tries the one with the same hash, so a table of strings isn't scanned for each of them.
-abbrev pub is_among : List Model → Model → Bool
+abbrev pub is_among : List Model → Model → Bol
 is_among all = is_indexed (keyed hash_of all) all
 
 -- A reference is read as the static that it points to. Each has a reader of its own.

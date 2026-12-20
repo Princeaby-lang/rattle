@@ -5,14 +5,14 @@ from RattleGenerated.Prelude use ThisTarget
 mod WriteOthers {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from Rattle.mir.specs.Meaning use operand_of
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Lemmas.Open.Frames.Fields use writes_both, writes_fewer, writes_none
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Rules use bounds as rules
 from RattleLists.Ends use is_empty
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
 from native.Nat use zero-add
 from native.Numerals use add-one
@@ -21,8 +21,8 @@ from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub shared-fuse-write_others-loop-index-init : goal.shared-fuse-write_others-loop-index-init-goal
-shared-fuse-write_others-loop-index-init known = record {
+pub shared-fuse-write_others-lop-index-init : goal.shared-fuse-write_others-lop-index-init-goal
+shared-fuse-write_others-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -37,12 +37,12 @@ shared-fuse-write_others-loop-index-init known = record {
           refl));
 }
 
-pub shared-fuse-write_others-loop-index-preserved :
-    goal.shared-fuse-write_others-loop-index-preserved-goal
-shared-fuse-write_others-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub shared-fuse-write_others-lop-index-preserved :
+    goal.shared-fuse-write_others-lop-index-preserved-goal
+shared-fuse-write_others-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len.result (
@@ -55,32 +55,32 @@ shared-fuse-write_others-loop-index-preserved known =
                       (bridge.beside known.len.result index-holds)).0
                     ).main in
                   let is_next : known.in-Some.field-0 ∷ known.borrow-next.new
-                      ≡ known.loop-index.fields =
+                      ≡ known.lop-index.fields =
                     grind rules in
-                  let here : known.loop-index.index + 0 ≡ known.loop-index.index = omega only in
-                  let listed : get_elem? sources known.loop-index.index
+                  let here : known.lop-index.index + 0 ≡ known.lop-index.index = omega only in
+                  let listed : get_elem? sources known.lop-index.index
                       ≡ some (operand_of known.in-Some.field-0) =
                     sym (rw (← is_next, here) at (ahead 0)) in
                   (λ i.
-                      let later : known.loop-index.index + suc i ≡ known.loop-index.index + 1 + i =
+                      let later : known.lop-index.index + suc i ≡ known.lop-index.index + 1 + i =
                         omega only in
                       rw (← is_next, later) at (ahead (suc i)),
                     elim known.if-is_other.branch [
                       | inl w ↦ rw w.pass-is (
                           writes_fewer _ _ _ _ _
                             (λ index _ _ (early, other).
-                              by_test (ltb index known.loop-index.index)
-                                (λ sooner. inl (grind_qf only sooner, other))
+                              by_test (ltb index known.lop-index.index)
+                                (λ soner. inl (grind_qf only soner, other))
                                 λ last. inr (grind_qf only (last, early)))
                             (writes_both _ _ _ _ writes
                               (w.write_closed.ensures.value sources listed)))
                       | inr w ↦ rw w.pass-is (
                           writes_fewer _ _ _ _ _
                             (λ index _ _ (early, other).
-                              by_test (ltb index known.loop-index.index)
-                                (λ sooner. (grind_qf only sooner, other))
+                              by_test (ltb index known.lop-index.index)
+                                (λ soner. (grind_qf only soner, other))
                                 λ last.
-                                  let same : index ≡ known.loop-index.index =
+                                  let same : index ≡ known.lop-index.index =
                                     grind_qf only (last, early) in
                                   let is_other =
                                     known.is_other.ensures.value.1 (rw same at other) in
@@ -101,23 +101,23 @@ shared-fuse-write_others-loop-index-preserved known =
 
 pub shared-fuse-write_others-returns : goal.shared-fuse-write_others-returns-goal
 shared-fuse-write_others-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let is_last : known.loop-index.fields ≡ [] = is_empty _ (
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let is_last : known.lop-index.fields ≡ [] = is_empty _ (
       omega only
         (((simp (known.len.ensures.value, known.end-pass) at
               (bridge.beside known.len.result index-holds)).0
             ).counted,
           (simp (known.len.ensures.value, known.end-pass) at
-            (bridge.beside known.len.result known.loop-index-test.is)).0,
+            (bridge.beside known.len.result known.lop-index-test.is)).0,
           known.len.ensures.value)) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-pass)
         (writes_fewer _ _ _ _ _
             (λ index _ found other.
-              by_test (ltb index known.loop-index.index) (λ early. (grind_qf only early, other))
+              by_test (ltb index known.lop-index.index) (λ early. (grind_qf only early, other))
                 λ late.
-                  let same : known.loop-index.index + (index - known.loop-index.index) ≡ index =
+                  let same : known.lop-index.index + (index - known.lop-index.index) ≡ index =
                     grind_qf only late in
                   absurd (
                     cc only (
@@ -125,7 +125,7 @@ shared-fuse-write_others-returns known =
                         (((simp (known.len.ensures.value, known.end-pass) at
                               (bridge.beside known.len.result index-holds)).0
                             ).main.0
-                          (index - known.loop-index.index)))
+                          (index - known.lop-index.index)))
                       ∙ found)))
             ((simp (known.len.ensures.value, known.end-pass) at
                 (bridge.beside known.len.result index-holds)).0

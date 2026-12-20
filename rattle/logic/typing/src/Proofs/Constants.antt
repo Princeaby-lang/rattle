@@ -5,7 +5,7 @@
 mod Constants {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDescriptions.Linking.Constant {𝓁} use PointsToCode, Witnesses, is_plain_scalar
 from RattleGenerated.Statics.Constants {𝓁} use
     callee_at, code_value, repeated_values, value_as, values_as
@@ -30,9 +30,9 @@ from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleStatements.ReadOnly {𝓁} use AreValuesIn, IsValueIn
 from RattleTyping.Shape {𝓁} use when_some
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, replicate
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -61,14 +61,14 @@ unfolding replicate
 is_repeat zero _ = refl
 is_repeat (suc count) a = λ i. a ∷ is_repeat count a i
 
-pub are_repeated : (is_long : Bool) (count : ℕ) (v : Value)
+pub are_repeated : (is_long : Bol) (count : ℕ) (v : Value)
     → repeated_values is_long count v ≡ to_values (repeat count v)
 are_repeated false _ _ = refl
 are_repeated true zero _ = refl
 are_repeated true (suc count) v = λ i. next_value v (to_values (is_repeat count v i))
 
 -- Of a struct of one integer, whose `repr` says only which are valid.
-abbrev pub is_a_range : Option Repr → (variants : Option (List (List Concrete))) → Bool
+abbrev pub is_a_range : Option Repr → (variants : Option (List (List Concrete))) → Bol
 is_a_range
       (some
         record { orders = []; discriminants = []; tag = none; align = suc zero; valid = some _ })
@@ -88,26 +88,26 @@ its_range
 its_range _ _ e = absurd (cc only e)
 
 mod _ (D : Declarations) where
-  abbrev pub has_every_value : Option TypeDefinition → Bool
+  abbrev pub has_every_value : Option TypeDefinition → Bol
   has_every_value (some it) = not (is_some it.repr.valid)
   has_every_value none = false
 
-  abbrev pub is_unrestricted : Concrete → Bool
+  abbrev pub is_unrestricted : Concrete → Bol
   is_unrestricted (instance_of id _) = has_every_value (D.types id)
   is_unrestricted _ = true
 
-  abbrev pub is_a_structure : Concrete → Bool
+  abbrev pub is_a_structure : Concrete → Bol
   is_a_structure c = is_unrestricted c && is_some (variants_of D c)
 
-  abbrev pub is_ranged : Concrete → Bool
+  abbrev pub is_ranged : Concrete → Bol
   is_ranged c = is_a_range (repr_of ⦃D = D⦄ c) (variants_of D c)
 
-  abbrev pub is_declared : Concrete → Bool
+  abbrev pub is_declared : Concrete → Bol
   is_declared c = is_a_structure c || is_ranged c
 
 mod _ (D : Declarations) (E : Witnesses) where
   abbrev mutual
-    pub is_exact : Concrete → Constant → Bool
+    pub is_exact : Concrete → Constant → Bol
     is_exact _ (scalar_constant ty bits) = is_plain_scalar ty bits
     is_exact c (aggregate_constant _ n ks) = is_declared D c && are_exact (fields_of D c n) ks
     is_exact c (repeat_constant _ _ k) =
@@ -115,7 +115,7 @@ mod _ (D : Declarations) (E : Witnesses) where
     is_exact _ (function_constant _ terms) = is_some (traverse E terms)
     is_exact _ _ = false
 
-    pub are_exact : List Concrete → Constants → Bool
+    pub are_exact : List Concrete → Constants → Bol
     are_exact _ no_constants = true
     are_exact types (next_constant k ks) = elim types [
       | [] ↦ false
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Known) where
       ap (repeat (suc count)) (is_same (subst (HasType c) (ap first_value e) are_typed.0))
 
   mutual
-    pub value_is : {E : Witnesses} {is_long : ℕ → Bool} (k : Constant) (c : Concrete) (v : Value)
+    pub value_is : {E : Witnesses} {is_long : ℕ → Bol} (k : Constant) (c : Concrete) (v : Value)
         → is_exact (known_part K) E c k ≡ true
         → HasType c v
         → IsValueIn E k v
@@ -265,7 +265,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Known) where
     value_is _ _ _ e _ _ = absurd (cc only e)
 
     values_are :
-        {E : Witnesses} {is_long : ℕ → Bool} (ks : Constants) (types : List Concrete)
+        {E : Witnesses} {is_long : ℕ → Bol} (ks : Constants) (types : List Concrete)
         (values : FieldValues types)
         → are_exact (known_part K) E types ks ≡ true
         → HaveTypes types values

@@ -66,7 +66,7 @@ impl Outlines {
         &self.own
     }
 
-    pub(super) fn are_whole(&self) -> bool
+    pub(super) fn are_whole(&self) -> bol
         ensures { IsTrue result → spec.HaveLikes self.now }
     {
         self.own.len() <= self.classes.len()
@@ -105,13 +105,13 @@ impl Outlines {
         Some((id, like.sort(), like.parameter_count()))
     }
 
-    pub(super) fn are_met(&self, items: &Items) -> bool
+    pub(super) fn are_met(&self, items: &Items) -> bol
         ensures { IsTrue result → spec.EachListed self.now (Meets items.now) }
     {
         self.own_are_met(items) && has_sorts(items, self.needs.as_slice())
     }
 
-    fn own_are_met(&self, items: &Items) -> bool
+    fn own_are_met(&self, items: &Items) -> bol
         ensures { IsTrue result → spec.EachOwn self.now (Meets items.now) }
     {
         for position in 0..self.own.len() {
@@ -125,13 +125,13 @@ impl Outlines {
     }
 
     /// The part of that which is about traits.
-    pub(super) fn traits_are_met(&self, items: &Items) -> bool
+    pub(super) fn traits_are_met(&self, items: &Items) -> bol
         ensures { IsTrue result → spec.EachListed self.now (MeetsIfTrait items.now) }
     {
         self.own_traits_are_met(items) && has_traits(items, self.needs.as_slice())
     }
 
-    fn own_traits_are_met(&self, items: &Items) -> bool
+    fn own_traits_are_met(&self, items: &Items) -> bol
         ensures { IsTrue result → spec.EachOwn self.now (MeetsIfTrait items.now) }
     {
         for position in 0..self.own.len() {
@@ -145,7 +145,7 @@ impl Outlines {
     }
 
     /// If so, any items with these outlines know this one.
-    pub(super) fn admit(&self, item: &Item) -> bool
+    pub(super) fn admit(&self, item: &Item) -> bol
         ensures { result ≡ spec.admits self.now item.now }
     {
         let table = item.own_table();
@@ -156,7 +156,7 @@ impl Outlines {
             && self.list_kind(item.kind())
     }
 
-    fn list_kind(&self, kind: &ItemKind) -> bool
+    fn list_kind(&self, kind: &ItemKind) -> bol
         ensures { result ≡ spec.lists_kind self.now kind.now }
     {
         match kind {
@@ -173,7 +173,7 @@ impl Outlines {
         }
     }
 
-    fn list_markers(&self, rules: &[MarkerRule]) -> bool
+    fn list_markers(&self, rules: &[MarkerRule]) -> bol
         ensures { result ≡ spec.lists_markers self.now rules.now }
     {
         for it in rules {
@@ -184,7 +184,7 @@ impl Outlines {
         true
     }
 
-    fn list_conditions(&self, pairs: &[(u32, ItemId)]) -> bool
+    fn list_conditions(&self, pairs: &[(u32, ItemId)]) -> bol
         ensures { result ≡ spec.lists_conditions self.now pairs.now }
     {
         for it in pairs {
@@ -195,7 +195,7 @@ impl Outlines {
         true
     }
 
-    fn list_all(&self, sort: Sort, ids: &[ItemId]) -> bool
+    fn list_all(&self, sort: Sort, ids: &[ItemId]) -> bol
         ensures { result ≡ spec.lists_all self.now sort ids.now }
     {
         for id in ids {
@@ -206,7 +206,7 @@ impl Outlines {
         true
     }
 
-    fn admit_table(&self, table: &Table) -> bool
+    fn admit_table(&self, table: &Table) -> bol
         ensures { result ≡ spec.admits_table self.now table.now }
     {
         for index in 0..table.len() {
@@ -218,7 +218,7 @@ impl Outlines {
     }
 
     #[inline]
-    fn admit_entry(&self, table: &Table, ty: Ty) -> bool
+    fn admit_entry(&self, table: &Table, ty: Ty) -> bol
         requires { Has table.now ty }
         ensures {
             result ≡ spec.admits_node self.now
@@ -231,7 +231,7 @@ impl Outlines {
     }
 
     #[inline]
-    fn list_head(&self, head: Head, children: usize) -> bool
+    fn list_head(&self, head: Head, children: usize) -> bol
         ensures { result ≡ spec.lists_head self.now head children }
     {
         match head {
@@ -256,7 +256,7 @@ impl Outlines {
         }
     }
 
-    fn list_owner(&self, owner: Owner, parameters: usize) -> bool
+    fn list_owner(&self, owner: Owner, parameters: usize) -> bol
         ensures { result ≡ spec.lists_owner self.now owner parameters }
     {
         match owner {
@@ -266,7 +266,7 @@ impl Outlines {
         }
     }
 
-    fn list_ids(&self, ids: &[ItemId]) -> bool
+    fn list_ids(&self, ids: &[ItemId]) -> bol
         ensures { result ≡ spec.lists_ids self.now ids.now }
     {
         for id in ids {
@@ -277,7 +277,7 @@ impl Outlines {
         true
     }
 
-    fn list_id(&self, id: ItemId) -> bool
+    fn list_id(&self, id: ItemId) -> bol
         ensures { result ≡ spec.lists_id self.now id }
     {
         match self.listed_at(id) {
@@ -286,7 +286,7 @@ impl Outlines {
         }
     }
 
-    fn list(&self, id: ItemId, sort: Sort, parameters: usize) -> bool
+    fn list(&self, id: ItemId, sort: Sort, parameters: usize) -> bol
         ensures { result ≡ spec.lists self.now id sort parameters }
     {
         match self.listed_at(id) {
@@ -313,7 +313,7 @@ impl Outlines {
     }
 }
 
-fn has_traits(items: &Items, needs: &[Need]) -> bool
+fn has_traits(items: &Items, needs: &[Need]) -> bol
     ensures { IsTrue result → All (MeetsIfTrait items.now) needs.now }
 {
     for it in needs {
@@ -325,7 +325,7 @@ fn has_traits(items: &Items, needs: &[Need]) -> bool
 }
 
 #[inline]
-fn meets_if_trait(items: &Items, need: Need) -> bool
+fn meets_if_trait(items: &Items, need: Need) -> bol
     ensures { IsTrue result → MeetsIfTrait items.now need }
 {
     !matches!(need.1, Sort::Trait) || items.has(need.0, Sort::Trait)
@@ -354,7 +354,7 @@ pub(super) fn sort_numbered(number: u8) -> Sort {
 }
 
 /// Whether it has a bound in each place that takes one, and none of the rare parts that take another test.
-fn is_plain(item: &Item) -> bool
+fn is_plain(item: &Item) -> bol
     ensures { result ≡ spec.is_plain item.now }
 {
     let (table, generics) = (item.table(), item.generics());
@@ -380,7 +380,7 @@ fn is_plain(item: &Item) -> bool
     }
 }
 
-fn are_all_bounds(table: &Table, all: &[Ty]) -> bool
+fn are_all_bounds(table: &Table, all: &[Ty]) -> bol
     ensures { result ≡ spec.are_all_bounds table.now all.now }
 {
     for it in all {
@@ -391,7 +391,7 @@ fn are_all_bounds(table: &Table, all: &[Ty]) -> bool
     true
 }
 
-fn are_plain_parts(table: &Table, all: &[Part]) -> bool
+fn are_plain_parts(table: &Table, all: &[Part]) -> bol
     ensures { result ≡ spec.are_plain_parts table.now all.now }
 {
     for it in all {
@@ -402,7 +402,7 @@ fn are_plain_parts(table: &Table, all: &[Part]) -> bool
     true
 }
 
-fn is_plain_part(table: &Table, part: &Part) -> bool
+fn is_plain_part(table: &Table, part: &Part) -> bol
     ensures { result ≡ spec.is_plain_part table.now part.now }
 {
     match part {
@@ -412,13 +412,13 @@ fn is_plain_part(table: &Table, part: &Part) -> bool
     }
 }
 
-fn is_common(item: &Item) -> bool
+fn is_common(item: &Item) -> bol
     ensures { result ≡ spec.is_common item.now }
 {
     suits_its_lang(item) && item.table().has_intact_levels()
 }
 
-fn suits_its_lang(item: &Item) -> bool
+fn suits_its_lang(item: &Item) -> bol
     ensures { result ≡ spec.suits_lang (sort_of item.now.kind) item.now.lang }
 {
     match item.lang() {
@@ -427,7 +427,7 @@ fn suits_its_lang(item: &Item) -> bool
     }
 }
 
-fn are_bounds(table: &Table, all: &[Parameter]) -> bool
+fn are_bounds(table: &Table, all: &[Parameter]) -> bol
     ensures { result ≡ spec.are_bounds table.now all.now }
 {
     for it in all {
@@ -447,7 +447,7 @@ fn bound_of(parameter: &Parameter) -> Option<Ty>
     }
 }
 
-fn is_bound_if_any(table: &Table, bound: Option<Ty>) -> bool
+fn is_bound_if_any(table: &Table, bound: Option<Ty>) -> bol
     ensures { result ≡ spec.is_bound_if_any table.now bound }
 {
     let Some(ty) = bound else {
@@ -458,7 +458,7 @@ fn is_bound_if_any(table: &Table, bound: Option<Ty>) -> bool
         && !table.children_at(ty).is_empty()
 }
 
-fn name_kept(likes: &[(Compact, u8)], kept: usize) -> bool
+fn name_kept(likes: &[(Compact, u8)], kept: usize) -> bol
     ensures { IsTrue result → All (λ it. it.0.number < kept) likes.now }
 {
     for index in 0..likes.len() {

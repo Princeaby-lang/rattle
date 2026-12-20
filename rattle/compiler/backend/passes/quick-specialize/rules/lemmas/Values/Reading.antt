@@ -11,26 +11,26 @@ from RattleLanguage.Options use bind, traverse
 from RattleLanguage.Syntax use
     Operand, Statement, Ty, assign, bulk, call, constant, copy, type_overflow
 from RattleLanguage.Value use Callee, Value
-from RattleMirOptimizer.Proofs.Copying.Statements use callee_tree
-from RattleMirOptimizer.Proofs.Locals.Operands use
+from RattleMirOptimizer.Profs.Copying.Statements use callee_tree
+from RattleMirOptimizer.Profs.Locals.Operands use
     callee_at_most, callee_by_itself, each_by_itself, more_locals
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_cases, at_most_each, at_most_first, at_most_refl
-from RattleMirOptimizer.Proofs.Locals.Running use run_rvalue-none
-from RattleMirOptimizer.Proofs.Promote.Leaves use value_of
-from RattleMirOptimizer.Proofs.Refinement use aborting-bind
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Same
-from RattleMirOptimizer.Proofs.Renaming use Unless, callee_at, unchanged, was_faulty
+from RattleMirOptimizer.Profs.Locals.Running use run_rvalue-none
+from RattleMirOptimizer.Profs.Promote.Leaves use value_of
+from RattleMirOptimizer.Profs.Refinement use aborting-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Same
+from RattleMirOptimizer.Profs.Renaming use Unless, callee_at, unchanged, was_faulty
 from RattleTrees.Node use fault, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, trigger, ◌>>=◌
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_copied : Statement → Bool
+abbrev pub is_copied : Statement → Bol
 is_copied (assign _ _) = true
 is_copied (bulk _ _ _) = true
 is_copied (call _ _ _) = true
@@ -46,15 +46,15 @@ after_finding next h =
     at_most_cases h (λ a b. Faulty (or_fault a >>= next) (or_fault b >>= next))
       (λ _. was_faulty (fault-bind next)) λ _. unchanged refl
 
--- A name faults, is too deep (`some none`) or stands for a callee.
-abbrev outcome : Bool × Option Callee → Option (Option Callee)
+-- A name faults, is to deep (`some none`) or stands for a callee.
+abbrev outcome : Bol × Option Callee → Option (Option Callee)
 outcome it = cond it.0 (some none) (bind it.1 λ callee. some (some callee))
 
 abbrev or_aborting : Option Callee → Code Callee
 or_aborting (some callee) = pure callee
 or_aborting none = aborting type_overflow
 
-by_outcome : (it : Bool × Option Callee) → callee_tree it ≡ (or_fault (outcome it) >>= or_aborting)
+by_outcome : (it : Bol × Option Callee) → callee_tree it ≡ (or_fault (outcome it) >>= or_aborting)
 by_outcome (true, _) = sym (pure-bind none or_aborting)
 by_outcome (false, some callee) = sym (pure-bind (some callee) or_aborting)
 by_outcome (false, none) = sym (fault-bind or_aborting)

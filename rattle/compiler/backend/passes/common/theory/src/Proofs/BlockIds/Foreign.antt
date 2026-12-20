@@ -12,15 +12,15 @@ from RattleLanguage.Value use
     uninit
 from RattleMirOptimizer.BlockIds use in_byte, in_provenance, in_value
 from RattleMirOptimizer.Foreign use
-    IsTame, Script, aborts, all_seen, chooses, counting, counts, faults, is_plain, loads, number_in,
+    IsTame, Script, aborts, all_seen, choses, counting, counts, faults, is_plain, loads, number_in,
     pointer_at, provenance_in, provenances, returns, run, seen, stores
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use ForeignCodeIgnoresIds, Renumbers
-from RattleMirOptimizer.Proofs.BlockIds.Trees use
-    either, renumbers_abort, renumbers_bind, renumbers_choose, renumbers_fault, renumbers_iterate,
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use ForeignCodeIgnoresIds, Renumbers
+from RattleMirOptimizer.Profs.BlockIds.Trees use
+    either, renumbers_abort, renumbers_bind, renumbers_chose, renumbers_fault, renumbers_iterate,
     renumbers_op, renumbers_pure
 from RattleTrees.Node use fault, ω
 from RattleTrees.Tree use node, pure
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, ◌≡◌
@@ -40,7 +40,7 @@ mod _ (f : BlockId → BlockId) where
   same_count (inl _) = refl
   same_count (inr _) = refl
 
-  same_result : (value : Value) (plain : Bool)
+  same_result : (value : Value) (plain : Bol)
       → is_plain value ≡ plain
       → Renumbers f
           (in_value f)
@@ -54,8 +54,8 @@ mod _ (f : BlockId → BlockId) where
   script_runs _ (returns value) = same_result value _ refl
   script_runs _ faults = renumbers_fault
   script_runs _ (aborts kind) = renumbers_abort kind
-  script_runs from (chooses next) =
-      renumbers_choose ω _ _ λ a _ same. rw same (script_runs from (next a))
+  script_runs from (choses next) =
+      renumbers_chose ω _ _ λ a _ same. rw same (script_runs from (next a))
   script_runs from (loads k address size next) =
       renumbers_op (inl (on_memory (load (pointer_at (from k) address) size 1))) _ _ tt λ found.
         subst
@@ -85,15 +85,15 @@ mod _ (f : BlockId → BlockId) where
   same_provenances (first ∷ _) zero = same_provenance first
   same_provenances (_ ∷ rest) (suc k) = same_provenances rest k
 
-  looks_the_same : (k : ℕ) (value : Value) → seen k value ≡ seen k (in_value f value)
-  looks_the_same _ (ptr _) = refl
-  looks_the_same _ _ = refl
+  loks_the_same : (k : ℕ) (value : Value) → seen k value ≡ seen k (in_value f value)
+  loks_the_same _ (ptr _) = refl
+  loks_the_same _ _ = refl
 
-  all_look_the_same : (first : ℕ) (arguments : List Value)
+  all_lok_the_same : (first : ℕ) (arguments : List Value)
       → all_seen first arguments ≡ all_seen first (map (in_value f) arguments)
-  all_look_the_same _ [] = refl
-  all_look_the_same first (it ∷ rest) =
-      λ i. looks_the_same first it i ∷ all_look_the_same (first + 1) rest i
+  all_lok_the_same _ [] = refl
+  all_lok_the_same first (it ∷ rest) =
+      λ i. loks_the_same first it i ∷ all_lok_the_same (first + 1) rest i
 
 pub tame_ignores_ids : (program : Program) → IsTame program.foreign → ForeignCodeIgnoresIds program
 tame_ignores_ids _ it f _ id arguments result =
@@ -103,5 +103,5 @@ tame_ignores_ids _ it f _ id arguments result =
           Renumbers f (in_value f)
             (run (provenances arguments) (it.script id (all_seen 0 arguments) result))
             (run (λ k. same_provenances f arguments k i)
-              (it.script id (all_look_the_same f 0 arguments i) result)))
+              (it.script id (all_lok_the_same f 0 arguments i) result)))
         (script_runs f (provenances arguments) _))

@@ -47,7 +47,7 @@ impl Context<'_> {
     }
 
     /// Whether a witness for a bound on this type may hold for only some lifetimes.
-    pub fn may_depend_on_lifetimes(&self, ty: Ty, witness: Ty) -> bool
+    pub fn may_depend_on_lifetimes(&self, ty: Ty, witness: Ty) -> bol
         requires known { HasTy self.now.types ty × HasTy self.now.types witness }
     {
         match (self.types.head(ty), self.types.head(witness)) {
@@ -57,7 +57,7 @@ impl Context<'_> {
     }
 
     /// Whether it has no lifetime, and nothing that could stand for one.
-    pub fn is_closed(&self, ty: Ty) -> bool
+    pub fn is_closed(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         let (mut walk, mut seen) = (Preorder::new(ty), Seen::new());
@@ -77,7 +77,7 @@ impl Context<'_> {
         true
     }
 
-    pub fn is_copy(&mut self, ty: Ty) -> bool
+    pub fn is_copy(&mut self, ty: Ty) -> bol
         requires known { HasTy self.old.types ty }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -86,7 +86,7 @@ impl Context<'_> {
 
     /// Whether dropping a value is allowed and surely does nothing.
     #[inline(always)]
-    pub fn is_trivial(&mut self, ty: Ty) -> bool
+    pub fn is_trivial(&mut self, ty: Ty) -> bol
         requires known { HasTy self.old.types ty }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -94,7 +94,7 @@ impl Context<'_> {
     }
 
     /// The same for a struct's or a closure's derived `drop`, even if its impl holds only at some lifetimes.
-    pub fn has_trivial_fields(&mut self, ty: Ty) -> bool
+    pub fn has_trivial_fields(&mut self, ty: Ty) -> bol
         requires known { HasTy self.old.types ty }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -114,7 +114,7 @@ impl Context<'_> {
         true
     }
 
-    fn is_trivial_inside(&mut self, whole: Ty) -> bool
+    fn is_trivial_inside(&mut self, whole: Ty) -> bol
         requires known { HasTy self.old.types whole }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -137,7 +137,7 @@ impl Context<'_> {
     }
 
     /// Whether a type may be trivial. It is if the checks that this adds all pass.
-    fn check_type(&mut self, asked: Ty, depth: u32, checks: &mut Preorder<(Ty, Check)>) -> bool
+    fn check_type(&mut self, asked: Ty, depth: u32, checks: &mut Preorder<(Ty, Check)>) -> bol
         requires known {
             HasTy self.old.types asked × All (λ it. HasTy self.old.types it.0) checks.old
         }
@@ -191,11 +191,11 @@ impl Context<'_> {
     /// For a type that is deep inside another. A type may contain ever larger ones, a repeat may be
     /// very far away, and it isn't noticed if it has a closure.
     #[cold]
-    fn may_be_endless(&self, ty: Ty, depth: u32) -> bool
+    fn may_be_endless(&self, ty: Ty, depth: u32) -> bol
         requires known { HasTy self.now.types ty }
     {
         depth >= self.types.limits().max_type_size()
-            || self.types.is_too_large(ty)
+            || self.types.is_to_large(ty)
             || (self.types.has_closures() && self.mentions_closure(ty))
     }
 
@@ -224,14 +224,14 @@ impl Context<'_> {
         }
     }
 
-    fn may_be_dropped(&self, ty: Ty) -> bool
+    fn may_be_dropped(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.types.lang(LangItem::Drop), Some(drop) if self.types.has_candidate(drop, ty))
     }
 
     /// Like `check_type`, for a struct or an enum from one of its fields on.
-    fn check_fields(&mut self, ty: Ty, mut at: FieldAt, checks: &mut Preorder<(Ty, Check)>) -> bool
+    fn check_fields(&mut self, ty: Ty, mut at: FieldAt, checks: &mut Preorder<(Ty, Check)>) -> bol
         requires known {
             HasTy self.old.types ty × All (λ it. HasTy self.old.types it.0) checks.old
         }
@@ -280,7 +280,7 @@ impl Context<'_> {
     }
 
     /// A trivial drop leaves no witness for the borrow checker, so it may not depend on a lifetime.
-    pub(super) fn always_has(&mut self, lang: LangItem, ty: Ty) -> bool
+    pub(super) fn always_has(&mut self, lang: LangItem, ty: Ty) -> bol
         requires known { HasTy self.old.types ty × NamesTrait lang }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -290,8 +290,8 @@ impl Context<'_> {
         }
     }
 
-    /// This looks into closures' captures too.
-    fn depends_on_lifetimes(&mut self, witness: Ty) -> bool
+    /// This loks into closures' captures to.
+    fn depends_on_lifetimes(&mut self, witness: Ty) -> bol
         requires known { HasTy self.old.types witness }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -357,7 +357,7 @@ impl Context<'_> {
 
     /// The same, by the head alone.
     #[inline]
-    pub fn is_plainly_trivial(&self, ty: Ty) -> bool
+    pub fn is_plainly_trivial(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         match self.types.head(ty) {
@@ -369,7 +369,7 @@ impl Context<'_> {
         }
     }
 
-    pub fn is_linear(&mut self, ty: Ty) -> bool
+    pub fn is_linear(&mut self, ty: Ty) -> bol
         requires known { HasTy self.old.types ty }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -530,7 +530,7 @@ impl Context<'_> {
         Step::Done(Answer::Witness(self.remember_witness(it.wanted, it.ty, Some(it.witness))))
     }
 
-    fn rests_on_closure(&self, witness: Ty) -> bool
+    fn rests_on_closure(&self, witness: Ty) -> bol
         requires known { HasTy self.now.types witness }
     {
         self.types.has_closures()
@@ -579,7 +579,7 @@ impl Context<'_> {
         answer
     }
 
-    fn mentions_undrafted(&self, ty: Ty) -> bool
+    fn mentions_undrafted(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         if !self.types.has_closures() {
@@ -658,7 +658,7 @@ impl Context<'_> {
         }
     }
 
-    pub fn solve_all(&mut self, goals: Vec<Goal>) -> bool
+    pub fn solve_all(&mut self, goals: Vec<Goal>) -> bol
         requires known { HasGoals self.old.types goals }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -759,7 +759,7 @@ impl Context<'_> {
     }
 }
 
-pub(super) fn ignores_its_parts(head: Head, lang: Option<LangItem>) -> bool {
+pub(super) fn ignores_its_parts(head: Head, lang: Option<LangItem>) -> bol {
     head == Head::MaybeUninit
         || matches!(
             lang,

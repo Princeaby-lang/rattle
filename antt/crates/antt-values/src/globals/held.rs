@@ -22,13 +22,13 @@ pub(super) struct SymbolInfo {
     number: u32,
     /// by which sets are written: numbers and ids turn on the order of loading
     rank: u128,
-    /// what the symbol entails, itself too: bit k of the row [j, bits] is the symbol of number 32 j + k; in the order of j
+    /// what the symbol entails, itself to: bit k of the row [j, bits] is the symbol of number 32 j + k; in the order of j
     below: Box<[[u32; 2]]>,
     bound: Box<[SymId]>,
 }
 
 impl SymbolInfo {
-    fn entails(&self, q: &SymbolInfo) -> bool {
+    fn entails(&self, q: &SymbolInfo) -> bol {
         let row = self
             .below
             .binary_search_by_key(&(q.number / 32), |row| row[0]);
@@ -78,7 +78,7 @@ impl Globals {
         self.terms.list(List(held.0)).iter().map(|&p| SymId(p))
     }
 
-    pub(super) fn entails(&self, p: SymId, q: SymId) -> bool {
+    pub(super) fn entails(&self, p: SymId, q: SymId) -> bol {
         self.symbol(p).entails(self.symbol(q))
     }
 
@@ -115,13 +115,13 @@ const ROOM: usize = 1 << 23;
 pub struct Span(Map<u32, u32>);
 
 impl Span {
-    fn has(&self, p: &SymbolInfo) -> bool {
+    fn has(&self, p: &SymbolInfo) -> bol {
         let bits = self.0.get(&(p.number / 32));
         bits.is_some_and(|bits| bits >> (p.number % 32) & 1 == 1)
     }
 
     /// Adds what the symbol entails. False: it was there.
-    fn add(&mut self, p: &SymbolInfo) -> bool {
+    fn add(&mut self, p: &SymbolInfo) -> bol {
         let new = !self.has(p);
         if new {
             (p.below.iter()).for_each(|&[j, bits]| *self.0.entry(j).or_default() |= bits);
@@ -137,7 +137,7 @@ impl<'h> Machine<'h> {
         &self.g.symbol(p).bound
     }
 
-    pub fn symbol_holds(&mut self, held: Held, q: SymId) -> bool {
+    pub fn symbol_holds(&mut self, held: Held, q: SymId) -> bol {
         let g = self.g;
         match *self.terms.list(List(held.0)) {
             ref few if few.len() <= 4 => few.iter().any(|&p| g.entails(SymId(p), q)),
@@ -162,7 +162,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The same, at no cost to the task. `span`: of the set that was last asked about.
-    pub(crate) fn includes_by(&self, span: &mut (Held, Span), held: Held, part: Held) -> bool {
+    pub(crate) fn includes_by(&self, span: &mut (Held, Span), held: Held, part: Held) -> bol {
         if span.0 != held {
             *span = (held, Span::default());
             (self.g.greatest(held)).for_each(|p| _ = span.1.add(self.g.symbol(p)));
@@ -171,7 +171,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Whether all of `part` holds.
-    pub fn includes(&mut self, held: Held, part: Held) -> bool {
+    pub fn includes(&mut self, held: Held, part: Held) -> bol {
         held == part || self.g.greatest(part).all(|q| self.symbol_holds(held, q))
     }
 

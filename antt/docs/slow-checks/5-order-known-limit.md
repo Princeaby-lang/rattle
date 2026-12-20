@@ -14,7 +14,7 @@ It does not go by the run: a file alone and its directory, either order of two `
 - an import that is added far below;
 - the order of a host's own calls, for what it builds by them.
 
-**Argued:** either choice only unfolds a definition, so nothing ill typed is admitted by it; but a tactic's call, a look-up or an implicit argument can then give another term, and a statement over it, an axiom's too, say something else.
+**Argued:** either choice only unfolds a definition, so nothing ill typed is admitted by it; but a tactic's call, a lok-up or an implicit argument can then give another term, and a statement over it, an axiom's to, say something else.
 
 **Tested, not proved,** while the order still went by the run:
 no refusal moved but a limit's, and what two orders both admitted had the same hashes, in 22,082 declarations of AnTT's ports with their import lines reversed, and in 4,788 of two users'.

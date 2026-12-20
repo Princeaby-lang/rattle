@@ -6,18 +6,18 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.Input use Input, size
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     Test, after_optional, after_token, at, at_word, holds, next, non, second, second_is, ◌and◌, ◌or◌
 from Rattle.syntax.types use
     Bang, End, Identifier, OpenExpression, OpenPath, Quoted, SlashStar, Unknown
 from RattleLemmas.Tests use if◌then◌else◌
 from RattleLemmas.Text use codes
-from std.Bool use Bool, false, ◌&&◌
+from std.Bol use Bol, false, ◌&&◌
 from std.Option use Option, none as None, some as Some
 
 -- As in `#[rattlefmt::skip]`.
-abbrev pub at_tool : Test
-at_tool =
+abbrev pub at_tol : Test
+at_tol =
     (at_word (codes "clippy") or at_word (codes "diagnostic") or at_word (codes "rattlefmt"))
     and second "::"
 
@@ -29,9 +29,9 @@ at_lint =
     or at_word (codes "forbid")
     or at_word (codes "warn")
 
-abbrev pub at_hint_name : (is_closure : Bool) → Test
+abbrev pub at_hint_name : (is_closure : Bol) → Test
 at_hint_name is_closure =
-    at_tool
+    at_tol
     or non (second "::")
       and (at_lint
           or at_word (codes "doc")
@@ -66,21 +66,21 @@ after_bracket (suc limit) input =
     let later = after_bracket limit (after_token input) in
     if at_stray input then None else if next "]" input then Some (after_token input) else later
 
-unfoldable pub after_hint : (is_closure : Bool) → Input → Option Input
+unfoldable pub after_hint : (is_closure : Bol) → Input → Option Input
 after_hint is_closure input =
     let bracket = after_optional Bang (after_token input) in
     let name = after_optional OpenPath (after_token bracket) in
     let rest = after_bracket MAX_FILE_BYTES name in
     if next "#" input && next "[" bracket && at_hint_name is_closure name then rest else None
 
-unfoldable pub after_hints : (limit : ℕ) (is_closure : Bool) → Input → Input
+unfoldable pub after_hints : (limit : ℕ) (is_closure : Bol) → Input → Input
 after_hints zero is_closure input = input
 after_hints (suc limit) is_closure input = elim (after_hint is_closure input) [
   | Some rest ↦ after_hints limit is_closure rest
   | None ↦ input
 ]
 
-unfoldable pub hints_len : (is_closure : Bool) → Input → ℕ
+unfoldable pub hints_len : (is_closure : Bol) → Input → ℕ
 hints_len is_closure input = size input - size (after_hints MAX_FILE_BYTES is_closure input)
 
 abbrev pub at_call : Test

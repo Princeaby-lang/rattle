@@ -19,7 +19,7 @@ use types::{Head, HeadRef, Scalar};
 
 #[derive(Drop)]
 enum Translating<'a> {
-    /// A family's index, and the parts that lead on from the root.
+    /// A family's index, and the parts that lead on from the rot.
     Applied(u32, Vec<u32>),
     /// With the depth of function types outside it, and the value's number.
     Built(Outline<'a>, u32, usize),
@@ -35,7 +35,7 @@ impl Translating<'_> {
 }
 
 impl<'a> Builder<'a> {
-    /// With each part of a known impl looked up.
+    /// With each part of a known impl loked up.
     pub(crate) fn normalized(&mut self, ty: &Type<'a>) -> Type<'a> {
         let question = self.question(Topic::Normalized, ty);
         if let Some(known) = self.recalled.type_for(&question) {
@@ -67,7 +67,7 @@ impl<'a> Builder<'a> {
     ) -> Type<'a> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter(value.clone()));
         let mut earlier: BTreeMap<(usize, u32), Type<'a>> = BTreeMap::new();
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(it)
                     if let Some(known) = earlier.get(&(it.number(), self.function_depth)) =>
@@ -96,7 +96,7 @@ impl<'a> Builder<'a> {
     ) -> Visit<Value<'a>, Translating<'a>, Type<'a>> {
         if let Some(applied) = &terms.scope.applied(&first_applied(value))
             && let Some((family, outer, own)) = &self.tried(
-                terms.scope.arguments_of_root(&applied.root),
+                terms.scope.arguments_of_rot(&applied.rot),
             )
         {
             let mut parts = vec![outer.clone()];
@@ -107,7 +107,7 @@ impl<'a> Builder<'a> {
             let path = applied
                 .path
                 .iter()
-                .skip(applied.from_root)
+                .skip(applied.from_rot)
                 .copied()
                 .collect();
             return fold.after(parts, Translating::Applied(family.index(), path));
@@ -157,12 +157,12 @@ impl<'a> Builder<'a> {
     fn end_type(&mut self, waiting: Translating<'a>, parts: Vec<Type<'a>>) -> Type<'a> {
         match waiting {
             Translating::Applied(family, path) => {
-                let root = Outline {
+                let rot = Outline {
                     head: HeadRef::Plain(Head::Apply(family)),
                     lifetimes: Vec::new(),
                     levels: Vec::new(),
                 };
-                let mut ty = self.formed(root, parts);
+                let mut ty = self.formed(rot, parts);
                 for index in &path {
                     ty = self.part_of_witness(&ty, *index);
                 }

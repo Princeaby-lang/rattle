@@ -23,29 +23,29 @@ from RattleLanguage.Operators use
     binary_mode, binary_value, cast_value, extreme, float_binary, float_unary, mul_add_value,
     reinterpreted_value, rounded_value, unary_mode, unary_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Floats use choices_are_nans
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Floats use choices_are_nans
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Ty, UnaryOp, abs, add, any_nan, canonical, copy_sign, div, eq, ge, gt,
     le, lt, mul, ne, rem, sqrt, strict, sub, to_whole
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use
     Value, bits_type, eqb_Format, eqb_IntTy, float, maybe_nan, no_provenance
-from RattleOwnership.Values use HasType, bool_type, float_ty, int_type, or_nan, plain
+from RattleOwnership.Values use HasType, bol_type, float_ty, int_type, or_nan, plain
 from RattleSep.Places.Shapes use IfAny, either_way, if_bound, if_found, if_only, nan_is_pattern
-from RattleSep.Places.Typing use bool_typed, encoded_by, int_typed, is_int, layout_is
-from RattleSep.Proofs.Floats use
+from RattleSep.Places.Typing use bol_typed, encoded_by, int_typed, is_int, layout_is
+from RattleSep.Profs.Floats use
     Denotes, a_number, a_pattern, binary_on, bits_are_pattern, cannot_round, denoted_fits,
     mul_add_on, on_floats, same_quotient, the_nan, unary_on
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is, of_bits-to_bits
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Fits use
+from RattleSep.Profs.Ieee.Bits use nan_bits_is, of_bits-to_bits
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Fits use
     add-fits, div-fits, down_pos, inf-fits, mul-fits, mul_add-fits, nan-fits, neg-fits, of_int-fits,
     rem-fits, rounded-fits, sqrt-fits, sub-fits, to_whole-fits, with_sign-fits
-from RattleSep.Proofs.Ieee.Numbers use and_l, eqb→eq
+from RattleSep.Profs.Ieee.Numbers use and_l, eqb→eq
 from RattleTriples.Tests use T
-from native.Bool use eqb
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -67,7 +67,7 @@ type_given _ ty = float_type ty
 
 abbrev pub unary_type : UnaryOp → FloatTy → Concrete
 unary_type canonical ty = float_type (plain ty.format)
-unary_type UnaryOp.is_nan _ = bool_type
+unary_type UnaryOp.is_nan _ = bol_type
 unary_type o ty = type_given (unary_mode o) ty
 
 abbrev pub arithmetic_type : BinaryOp → FloatTy → Concrete
@@ -80,7 +80,7 @@ arithmetic_type (BinaryOp.min mode) = type_given mode
 arithmetic_type (BinaryOp.max mode) = type_given mode
 arithmetic_type (BinaryOp.minimum mode) = type_given mode
 arithmetic_type (BinaryOp.maximum mode) = type_given mode
-arithmetic_type _ = λ _. bool_type
+arithmetic_type _ = λ _. bol_type
 
 abbrev pub binary_type : BinaryOp → (left right : FloatTy) → Option Concrete
 binary_type copy_sign left _ = some (float_type left)
@@ -130,7 +130,7 @@ mod _ ⦃D : Declarations⦄ where
       → HasType (float_type (or_nan format)) (forget_nan format bits)
   forgotten_typed format bits it = by_class (nan_bits format bits) refl
     where
-      by_class : (test : Bool)
+      by_class : (test : Bol)
           → nan_bits format bits ≡ test
           → HasType (float_type (or_nan format)) (maybe_nan format (only_if (not test) bits))
       by_class false e =
@@ -229,7 +229,7 @@ mod _ ⦃D : Declarations⦄ where
       (ty : FloatTy) {v : Value} → HasType (float_type ty) v → Denotes ty v (float_of v)
   typed_float ty {v} = by_kind ty.is_maybe_nan
     where
-      by_kind : (b : Bool)
+      by_kind : (b : Bol)
           → let own = record ty { is_maybe_nan = b } in
             HasType (float_type own) v → Denotes own v (float_of v)
       by_kind false h =
@@ -309,7 +309,7 @@ mod _ ⦃D : Declarations⦄ where
       result_typed mode ty (Arithmetic.sqrt ty.format x) (sqrt-fits ty.format x)
   unary_result (to_whole mode way) ty x _ =
       result_typed mode ty (Arithmetic.to_whole way ty.format x) (to_whole-fits way ty.format x)
-  unary_result UnaryOp.is_nan _ x _ = bool_typed (is_nan x)
+  unary_result UnaryOp.is_nan _ x _ = bol_typed (is_nan x)
   unary_result _ _ _ _ = tt
 
   pub float_unary_typed : {c : Concrete} {ty : FloatTy} {v : Value} (o : UnaryOp)
@@ -323,11 +323,11 @@ mod _ ⦃D : Declarations⦄ where
 
   either_fits : (format : Format) (x y : Float)
       → T (fits format x) × T (fits format y)
-      → (b : Bool) → T (fits format (cond b y x))
+      → (b : Bol) → T (fits format (cond b y x))
   either_fits _ _ _ it true = it.1
   either_fits _ _ _ it false = it.0
 
-  extreme_fits : (format : Format) (wants_least : Bool) (x y : Float)
+  extreme_fits : (format : Format) (wants_least : Bol) (x y : Float)
       → T (fits format x) × T (fits format y)
       → T (fits format (extreme wants_least x y))
   extreme_fits format wants_least x y it =
@@ -358,12 +358,12 @@ mod _ ⦃D : Declarations⦄ where
       result_typed mode ty (extreme true x y) (extreme_fits ty.format true x y it)
   arithmetic_result (BinaryOp.maximum mode) ty x y it =
       result_typed mode ty (extreme false x y) (extreme_fits ty.format false x y it)
-  arithmetic_result eq _ _ _ _ = bool_typed _
-  arithmetic_result ne _ _ _ _ = bool_typed _
-  arithmetic_result lt _ _ _ _ = bool_typed _
-  arithmetic_result le _ _ _ _ = bool_typed _
-  arithmetic_result gt _ _ _ _ = bool_typed _
-  arithmetic_result ge _ _ _ _ = bool_typed _
+  arithmetic_result eq _ _ _ _ = bol_typed _
+  arithmetic_result ne _ _ _ _ = bol_typed _
+  arithmetic_result lt _ _ _ _ = bol_typed _
+  arithmetic_result le _ _ _ _ = bol_typed _
+  arithmetic_result gt _ _ _ _ = bol_typed _
+  arithmetic_result ge _ _ _ _ = bol_typed _
   arithmetic_result _ _ _ _ _ = tt
 
   fits_the_same : (left right : Format) (y : Float)
@@ -532,7 +532,7 @@ mod _ ⦃D : Declarations⦄ where
   cast_typed ty v =
       subst (IfAny (HasType (float_type ty))) (is_cast ty.is_maybe_nan v) (exactly_typed ty v)
     where
-      is_cast : (b : Bool) (w : Value)
+      is_cast : (b : Bol) (w : Value)
           → let own = record ty { is_maybe_nan = b } in
             exactly_as own w ≡ cast_value (float_ty own) w
       is_cast true (Value.int _ _) = refl

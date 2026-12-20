@@ -41,7 +41,7 @@ checking =
     ⨾ Mir.skip
 
 abbrev pub old_types : List Ty
-old_types = [ Mir.non_null, byte_type, Ty.bool ]
+old_types = [ Mir.non_null, byte_type, Ty.bol ]
 
 abbrev pub main_with : (more : List Ty) (updates : Body) → Function
 main_with more updates = function_with 0 [] (old_types ++ more) (
@@ -60,7 +60,7 @@ abbrev pub atomic : CrateCode
 atomic = only (main_with [] atomic_updates)
 
 abbrev pub new_types : List Ty
-new_types = [ byte_type, byte_type, Ty.bool ]
+new_types = [ byte_type, byte_type, Ty.bol ]
 
 abbrev pub plainly : (update : Body) → Body
 plainly = around 3 (old_types ++ new_types) 1 3 byte_type (Mir.copy 0)
@@ -109,13 +109,13 @@ worker_with more swap = record {
   generics = record { parameter_count = 0; terms = [] };
   parameters = [ Mir.non_null ];
   result = Ty.unit;
-  variables = [ byte_type, Ty.bool ] ++ more;
+  variables = [ byte_type, Ty.bol ] ++ more;
   body = append swap (Mir.return (Mir.constant Ty.unit 0) ⨾ Mir.skip);
 }
 
 abbrev pub starting : (more : List Ty) → Body → Function
 starting more swap =
-    function_with 0 [] ([ Mir.raw_pointer, byte_type, Ty.bool ] ++ more ++ [ Mir.non_null ]) (
+    function_with 0 [] ([ Mir.raw_pointer, byte_type, Ty.bol ] ++ more ++ [ Mir.non_null ]) (
       Mir.assign 0 (Mir.intrinsic Mir.map_pages [ Mir.constant Mir.usize 1 ])
       ⨾ Mir.assign 6 (Mir.function_pointer (Mir.function 1 []))
       ⨾ Mir.assign 2

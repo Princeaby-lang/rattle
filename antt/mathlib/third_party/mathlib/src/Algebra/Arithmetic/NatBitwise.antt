@@ -16,14 +16,14 @@ from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Core.Core use InvImage, ◌!=◌
 from mathlib.Core.Prelude use
-    AndOp, Bool-decidable_eq, Nat-decidable_eq as decidable_eq, Nat-has_mod as has_mod,
+    AndOp, Bol-decidable_eq, Nat-decidable_eq as decidable_eq, Nat-has_mod as has_mod,
     Nat-nat_pow as nat_pow, OrOp, ShiftLeft, ShiftRight, XorOp, beq_of_decidable_eq, decide, dite,
     has_pow_nat, ◌&&&◌, ◌<<<◌, ◌>>>◌, ◌^^^◌, ◌|||◌
 from mathlib.Prelude.Base use
-    Bool, El, ap, code_of, dec, enc, false, refl, suc, sym, true, zero, Π_reads, Ω, ℕ, →_encodes,
+    Bol, El, ap, code_of, dec, enc, false, refl, suc, sym, true, zero, Π_reads, Ω, ℕ, →_encodes,
     ≡_encodes, ⊥_encodes, ⊥_reads, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌,
     ◌≤◌
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.Logic use ◌≢◌
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use pow, shift_left, shift_right
@@ -36,7 +36,7 @@ mod WellFounded where
 pub bitwise_rec_lemma : {n : ℕ} (hNe : n ≢ 0) → n / 2 < n
 bitwise_rec_lemma hNe = search (div-lt_self, zero-lt_of_ne-zero, lt-succ_self)
 
-abbrev pub bitwise-unary-step : (f : Bool → Bool → Bool) (n m : ℕ)
+abbrev pub bitwise-unary-step : (f : Bol → Bol → Bol) (n m : ℕ)
     → ((y : PSigma λ (_ : ℕ). ℕ) → InvImage ◌<ᵖ◌ (λ x. x.0) y (n, m) → ℕ)
     → ℕ
 bitwise-unary-step f n m a =
@@ -49,7 +49,7 @@ bitwise-unary-step f n m a =
             let r : ℕ = a (n', m') (bitwise_rec_lemma (dec h)) in
             dite (f (decide (n % 2 ≡ᵖ 1)) (decide (m % 2 ≡ᵖ 1)) ≡ᵖ true) (λ _. r + r + 1) λ _. r + r
 
-unfoldable pub bitwise-unary : (f : Bool → Bool → Bool) (x : PSigma λ (_ : ℕ). ℕ) → ℕ
+unfoldable pub bitwise-unary : (f : Bol → Bol → Bol) (x : PSigma λ (_ : ℕ). ℕ) → ℕ
 bitwise-unary f x =
     WellFounded.Nat.fix {motive = λ _. ℕ} (λ x. x.0) (λ x. bitwise-unary-step f x.0 x.1) x
 
@@ -57,7 +57,7 @@ bitwise-unary f x =
 --
 -- Each bit of the resulting `ℕ` is the result of applying `f` to the corresponding bits of the
 -- input `ℕ`s, up to the position of the highest set bit in either input.
-unfoldable pub bitwise : (f : Bool → Bool → Bool) (n m : ℕ) → ℕ
+unfoldable pub bitwise : (f : Bol → Bol → Bol) (n m : ℕ) → ℕ
 bitwise f n m = bitwise-unary f (n, m)
 
 -- Bitwise and. Usually accessed via the `&&&` operator.
@@ -145,7 +145,7 @@ pub shift_right-le : (m n : ℕ) → m >>> n ≤ m
 shift_right-le m n = rw shift_right-eq-div-pow (div-le_self m (2 ^ n))
 
 -- Returns `true` if the (n+1)th least significant bit is `1`, or `false` if it is `0`.
-abbrev pub test_bit : (m n : ℕ) → Bool
+abbrev pub test_bit : (m n : ℕ) → Bol
 test_bit m n = 1 &&& m >>> n != 0
 
 unfoldable pub HasNotBitᵖ : (m n : ℕ) → Ω

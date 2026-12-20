@@ -4,8 +4,8 @@
 -- From the logarithm of what the code computed to the function's value.
 
 from Prim.Native.Nat use suc, ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Ln.Near use pair_rounds
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Basics use abs_of, one
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Ln.Near use pair_rounds
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Basics use abs_of, one
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use size_fits, size_pos, val-negative
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use log_bounds
 from Rattle.core.specs.Numbers.Elementary.Models.Double use Double
@@ -14,14 +14,14 @@ from Rattle.core.specs.Numbers.Elementary.Models.Log use ln_plus
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, fin, fits
-from RattleFloats.Proofs.ErrorFree use Good, Good-neg, canonicalize_finite
-from RattleFloats.Proofs.Held use abs_cases
-from RattleFloats.Proofs.Patterns use sign_bit
-from RattleFloats.Proofs.Powers use RoundsWithin-neg
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use rat-add, rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.Results use Close-of_Within, RoundsWithin-of_Close, Within-of_Close
-from RattleFloats.Proofs.RoundRat use round_rat-neg, round_rat-val
+from RattleFloats.Profs.ErrorFree use God, God-neg, canonicalize_finite
+from RattleFloats.Profs.Held use abs_cases
+from RattleFloats.Profs.Patterns use sign_bit
+from RattleFloats.Profs.Powers use RoundsWithin-neg
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use rat-add, rat_reflects, ℝ_algebra
+from RattleFloats.Profs.Results use Close-of_Within, RoundsWithin-of_Close, Within-of_Close
+from RattleFloats.Profs.RoundRat use round_rat-neg, round_rat-val
 from RattleFloats.Rounds use RoundsWithin, bit, round_rat
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌
 use RattleFloats.Solve.Real as Solve
@@ -38,11 +38,11 @@ use reals.Rational.Rat as Q
 from reals.Rational.Rat use ◌//◌
 from reals.Rational.RatLaws use ℚ_algebra
 use reals.Solver.Order as Ord
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-pub rounds_to_itself : (s : Bool) (m : ℕ) (e : ℤ)
+pub rounds_to_itself : (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits binary64 (fin s (suc m) e))
     → fin s (suc m) e ≡ round_rat binary64 (val (fin s (suc m) e))
 rounds_to_itself false m e h = sym (round_rat-val binary64 _ h (size_pos m e))
@@ -54,7 +54,7 @@ rounds_to_itself true m e h =
       ∙ ap F.neg (round_rat-val binary64 _ (size_fits true (suc m) e h).1 P))
 
 -- L is x but for a part in 2 ^ 57 of x.
-pub tiny_argument : (s : Bool) (m : ℕ) (e : ℤ) (L : ℝ)
+pub tiny_argument : (s : Bol) (m : ℕ) (e : ℤ) (L : ℝ)
     → T (fits binary64 (fin s (suc m) e))
     → let q = val (fin s (suc m) e) in
       L - rat q ≤± rat (bit 57) * rat (Q.abs q) → RoundsWithin binary64 56 L (fin s (suc m) e)
@@ -110,13 +110,13 @@ log_least L h =
       (Solve.lin (a & h) (reify atom) unfold follows in tt)
 
 pub ln_near_argument : (y : Double) (L : ℝ)
-    → Good y.0
-    → Good y.1
+    → God y.0
+    → God y.1
     → Q.◌≤◌ (1 // 4) (val y.0) × Q.◌≤◌ (val y.0) (Q.nat (2 ^ 70))
     → Q.◌≤◌ (Q.abs (val y.1)) (Q.◌*◌ (3 // (2 ^ 53)) (val y.0))
     → rat (Q.◌+◌ (val y.0) (val y.1)) - exp L ≤± rat (bit 92) * exp L
     → 𝟙 + rat (bit 26) ≤ exp L
-    → let r = ln_plus y.0 y.1 (Ops.◌/◌ one y.0) in Good r × RoundsWithin binary64 56 L r
+    → let r = ln_plus y.0 y.1 (Ops.◌/◌ one y.0) in God r × RoundsWithin binary64 56 L r
 ln_near_argument y L H T (least, most) small near large =
     let h = val y.0 in
     let q = Q.◌+◌ h (val y.1) in
@@ -142,14 +142,14 @@ ln_near_argument y L H T (least, most) small near large =
         Solve.lin facts (reify atom) unfold follows in tt)
 
 -- An odd function at ± x, from its value at x.
-pub with_sign : (s : Bool) (m : ℕ) (e : ℤ) (L : ℝ) (r : Float)
+pub with_sign : (s : Bol) (m : ℕ) (e : ℤ) (L : ℝ) (r : Float)
     → T (fits binary64 (fin s m e))
-    → Good r
+    → God r
     → ¬ (L ≡ 𝟘)
     → RoundsWithin binary64 56 L r
     → RoundsWithin binary64 56 (cond s (neg L) L) (odd (fin s m e) r)
 unfolding odd
 with_sign false m e L r fit G some h = rw (sign_bit _ fit) h
 with_sign true m e L r fit G some h =
-    rw (sign_bit _ fit, canonicalize_finite _ (Good-neg r G).0.0)
+    rw (sign_bit _ fit, canonicalize_finite _ (God-neg r G).0.0)
       (RoundsWithin-neg binary64 56 L r omega some h)

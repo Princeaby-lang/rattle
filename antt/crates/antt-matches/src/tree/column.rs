@@ -118,7 +118,7 @@ pub(super) fn next<S: Sem>(
             Entry::Variable(variable) if !variable.sort.is_pretype() => variable,
             _ => return Err(at_a_pretype(s, st, alive, slot, entry)),
         };
-        let some = |which: fn(&_) -> bool| alive.iter().any(|a| a.open_at(slot).any(which));
+        let some = |which: fn(&_) -> bol| alive.iter().any(|a| a.open_at(slot).any(which));
         let split = match by_the_first {
             false => in_every(slot),
             true => {
@@ -131,7 +131,7 @@ pub(super) fn next<S: Sem>(
         if !split && !opening {
             continue;
         }
-        let which: fn(&_) -> bool = if split { is_con } else { is_tuple };
+        let which: fn(&_) -> bol = if split { is_con } else { is_tuple };
         let at = first_at(alive, slot, which).expect("some clause has such a pattern there");
         let by = |premise| Asked::new(Rule::Column, premise);
         let about = [variable.bound.typed()];
@@ -187,7 +187,7 @@ pub(super) fn next<S: Sem>(
 }
 
 /// Whether every clause has a tuple at `slot`, and at some place within them a constructor.
-fn within_tuples<T: Types>(alive: &[Alive<T>], slot: Slot) -> bool {
+fn within_tuples<T: Types>(alive: &[Alive<T>], slot: Slot) -> bol {
     let at_the_slot = (alive.iter()).map(|a| {
         a.open_at(slot)
             .next()
@@ -222,7 +222,7 @@ fn no_head_form<T: Types>(
     x: WhyEntry<T>,
     subject: Typed<T::V>,
     pattern: T::At,
-    (split, labeled): (bool, bool),
+    (split, labeled): (bol, bol),
 ) -> Why<T> {
     let (x, head) = (Some(x), HeadKind::Stuck);
     if split {

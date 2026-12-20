@@ -8,7 +8,7 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Target use address_space
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Atom use has_bytes, has_raw_bytes, has_room
+from RattleOwnership.Atom use has_bytes, has_raw_bytes, has_rom
 from RattleOwnership.Formula use Formula, fatom, fown, ftrue, fwand, ◌⋆◌
 from RattleOwnership.Formula.Binders use fall, fgiven, fsome
 from RattleOwnership.Formula.Forms use fplace
@@ -18,7 +18,7 @@ from RattleOwnership.Slice use fplaces
 from RattleOwnership.Values use AreBytes, layout_for, pointer_of, type_align, type_size
 from RattleTriples.Locations use offset_by
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Option use some
 from std.Path use ◌≡◌
@@ -57,15 +57,15 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub bytes_at {𝓁} : Pointer → (size : ℕ) → Formula {𝓁}
   bytes_at p size = fatom (has_raw_bytes p size)
 
-  abbrev pub room_at {𝓁} : Name {𝓁} → Pointer → Formula {𝓁}
-  room_at T p = fatom (has_room (concrete_of T) p)
+  abbrev pub rom_at {𝓁} : Name {𝓁} → Pointer → Formula {𝓁}
+  rom_at T p = fatom (has_rom (concrete_of T) p)
 
   abbrev pub value_at {𝓁} : Name {𝓁} → Pointer → Model → Formula {𝓁}
   value_at T p m = fplace T m p
 
   -- Two places, or one that both pointers name.
   abbrev pub values_in_both {𝓁} :
-      Name {𝓁} → (is_one : Bool) (one other : Pointer) (in_one in_other : Model) → Formula {𝓁}
+      Name {𝓁} → (is_one : Bol) (one other : Pointer) (in_one in_other : Model) → Formula {𝓁}
   values_in_both T false one other in_one in_other =
       value_at T one in_one ⋆ value_at T other in_other
   values_in_both T true one other in_one in_other =
@@ -88,7 +88,7 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub bytes_behind {𝓁} : (reference : Value) → Share → (size : ℕ) → Bytes → Formula {𝓁}
   bytes_behind reference = shared_bytes (pointer_of reference)
 
-  -- Whichever bytes store the value, they are a `To` too, given what the value owns.
+  -- Whichever bytes store the value, they are a `To` to, given what the value owns.
   abbrev pub recasts {𝓁} : (From To : Name {𝓁}) → Value → (before after : Model) → Formula {𝓁}
   recasts From To value before after =
       fall
@@ -97,9 +97,9 @@ mod _ ⦃D : Declarations⦄ where
 
   -- ---- Places side by side
 
-  abbrev pub rooms_at {𝓁} : Name {𝓁} → Pointer → (count : ℕ) → Formula {𝓁}
-  rooms_at T p zero = ftrue
-  rooms_at T p (suc count) = room_at T p ⋆ rooms_at T (offset_by p (size_of T)) count
+  abbrev pub roms_at {𝓁} : Name {𝓁} → Pointer → (count : ℕ) → Formula {𝓁}
+  roms_at T p zero = ftrue
+  roms_at T p (suc count) = rom_at T p ⋆ roms_at T (offset_by p (size_of T)) count
 
   abbrev pub values_at {𝓁} : Name {𝓁} → Pointer → List Model → Formula {𝓁}
   values_at = fplaces
@@ -107,6 +107,6 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub values_among {𝓁} : Name {𝓁} → (start : Pointer) → Margins → List Model → Formula {𝓁}
   values_among T start margins models =
       let first = element T start margins.before in
-      rooms_at T start margins.before
+      roms_at T start margins.before
       ⋆ values_at T first models
-      ⋆ rooms_at T (element T first (length models)) margins.after
+      ⋆ roms_at T (element T first (length models)) margins.after

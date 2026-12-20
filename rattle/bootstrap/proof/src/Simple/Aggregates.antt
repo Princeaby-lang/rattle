@@ -12,11 +12,11 @@ from RattleDenotation.Denotation use run_action
 use RattleDenotation.Expressions as Meaning
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Intrinsics use intrinsic_action
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use any, bind, is_some, only_if, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Local, Operand, Ty, u32
 from RattleLanguage.Target use x86_64
@@ -28,31 +28,31 @@ from RattleMini.Objects use Object, field, get_variant, move, object, size
 from RattleMini.Operands use is_local, source, write
 from RattleMini.Simple use evaluate, run_intrinsic
 from RattleMini.Words use Command
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Assigning use
     Poised, View, WritesHome, can_write_home, home_is, object_of, scene_at, scene_in, view_of
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Changes use
     home_address, home_facts, homes_are_apart, is_ordered, value_is_of
-from RattleMiniProof.Activation.Trees use giving, if_found, if_passes, no_action, picking
-from RattleMiniProof.Arithmetic.Terms use gives_of_long, word_is_long
-from RattleMiniProof.Encodings.Laws use holds_field
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Trees use giving, if_found, if_passes, no_action, picking
+from RattleMiniProf.Arithmetic.Terms use gives_of_long, word_is_long
+from RattleMiniProf.Encodings.Laws use holds_field
+from RattleMiniProf.Invariant use
     Activation, At, Described, HasValue, Heap, Scope, encoding_in, rights_in
-from RattleMiniProof.Machine.Meaning use AllIn
-from RattleMiniProof.Machine.Scene use Is
-from RattleMiniProof.Objects.Addresses use field_found, field_holds, plus_is
-from RattleMiniProof.Objects.Building use EachWrites, build_writes, fill_array_writes, move_writes
-from RattleMiniProof.Objects.Claims use Always, CanWrite, IsOf
-from RattleMiniProof.Objects.Scalars use scalar_has_size, set_writes
-from RattleMiniProof.Objects.Typing use
+from RattleMiniProf.Machine.Meaning use AllIn
+from RattleMiniProf.Machine.Scene use Is
+from RattleMiniProf.Objects.Addresses use field_found, field_holds, plus_is
+from RattleMiniProf.Objects.Building use EachWrites, build_writes, fill_array_writes, move_writes
+from RattleMiniProf.Objects.Claims use Always, CanWrite, IsOf
+from RattleMiniProf.Objects.Scalars use scalar_has_size, set_writes
+from RattleMiniProf.Objects.Typing use
     aggregate_type, field_is_of, is_of_encoded, size_of_value, transmuted
-from RattleMiniProof.Objects.Variants use variant_of_held
-from RattleMiniProof.Operands.Reading use
+from RattleMiniProf.Objects.Variants use variant_of_held
+from RattleMiniProf.Operands.Reading use
     among_found, can_write, home_is_beside, source_found, write_writes
-from RattleMiniProof.Simple.Claims use Evaluates
-from RattleTrees.Node use choose, ω
-from native.Bool use eqb
+from RattleMiniProf.Simple.Claims use Evaluates
+from RattleTrees.Node use chose, ω
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,13 +74,13 @@ mod _ {linked : Linked} (this : Activation linked) where
   -- A field of a local.
   pub record IsPart (view : View this) (home : Home) (part : Object) (value : Value) : Type 0 where
     pub address : ℕ
-    pub room : ℕ
+    pub rom : ℕ
     pub is_at : Is (scene_in view) part.address address
     pub is_of : IsOf this.context.declarations value part.type
-    pub has_size : size this.context.declarations part.type ≡ some room
+    pub has_size : size this.context.declarations part.type ≡ some rom
     pub is_inside :
-        (home_address this home ≤ address) × (address + room ≤ home_address this home + home.size)
-    pub can_read : AllIn (rights_in this view.h).may_read address room
+        (home_address this home ≤ address) × (address + rom ≤ home_address this home + home.size)
+    pub can_read : AllIn (rights_in this view.h).may_read address rom
     pub holds :
         Holds this.context.declarations
           (encoding_in this view.h.memory)
@@ -106,7 +106,7 @@ mod _ {linked : Linked} (this : Activation linked) where
           (λ ty.
             Holds declarations Stands (aggregate ty variant fields) (bytes_from start view.bytes))
           same has.holds in
-      let (offset, room, is_plus, sized, fits, holds) =
+      let (offset, rom, is_plus, sized, fits, holds) =
         field_holds declarations on_x86 Stands (object_of has.home) part variant index has.home.size
           start fields value view.bytes is_field facts.has_size whole is_value in
       let (other, ty, is_at, _, _) =
@@ -118,7 +118,7 @@ mod _ {linked : Linked} (this : Activation linked) where
       let low = home_is_low local has.home has.is_home in
       record {
         address = start + offset;
-        room = room;
+        rom = rom;
         is_at = rw is_plus (
             plus_is (scene_in view) _ start offset (omega only (fits, low))
               (home_is this view.h view.bytes view.are_bytes has.home facts));
@@ -219,8 +219,8 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
           (rw (← same) is_field) is_value in
       let facts = home_facts this target home is_home in
       let differ : ¬ (local ≡ target) = λ equal. grind_qf only (rw is_copy at apart, equal) in
-      let sized : it.room ≡ home.size =
-        sym (size_of_value declarations value part.type it.room it.is_of it.has_size)
+      let sized : it.rom ≡ home.size =
+        sym (size_of_value declarations value part.type it.rom it.is_of it.has_size)
         ∙ size_of_value declarations value home.type home.size is_of facts.has_size in
       move_writes declarations _ (scene_at now) (object_of home) part command _ it.address home.size
         value moves facts.has_size is_of
@@ -374,10 +374,10 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
       let declarations = this.context.declarations in
       let facts = home_facts this target home is_home in
       let (old_type, is_old, more) = bind_found (concrete this.context from) _ found in
-      let (room, has_room, further) = bind_found (size declarations old_type) _ more in
+      let (rom, has_rom, further) = bind_found (size declarations old_type) _ more in
       let (own, has_own, last) = bind_found (size declarations home.type) _ further in
-      let (_, passes, writes) = bind_found (only_if (eqb room own) tt) _ last in
-      let sized : room ≡ home.size = grind_qf only ((only_if_found (eqb room own) tt passes).0,
+      let (_, passes, writes) = bind_found (only_if (eqb rom own) tt) _ last in
+      let sized : rom ≡ home.size = grind_qf only ((only_if_found (eqb rom own) tt passes).0,
         some-injective own home.size (sym has_own ∙ facts.has_size)) in
       if_found next (traverse (Meaning.read this.context locals) [ a ]) _ λ values are_values.
         let (value, is_value, same) =
@@ -401,7 +401,7 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
                   → At this goal scope.frames
                       (RattleTrees.Tree.◌>>=◌
                         (run_action
-                          (cond (has_nan value) (some (choose ω result)) (bind (result 0) gives)))
+                          (cond (has_nan value) (some (chose ω result)) (bind (result 0) gives)))
                         next)
                       h pc s =
                 λ nans writes_it is_zero.
@@ -431,7 +431,7 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) where
                   let done =
                     write_writes (view_of now) a (object (object_of home).address old_type) command
                       (home_address this home) home.size value writes is_value is_of
-                      (has_room ∙ ap some sized)
+                      (has_rom ∙ ap some sized)
                       (home_is this h s.bytes now.well_formed.has_bytes home facts)
                       (can_write_home now home facts)
                       (home_is_beside {this = this} a target home is_home) in

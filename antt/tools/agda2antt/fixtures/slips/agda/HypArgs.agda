@@ -81,7 +81,7 @@ data Code : Set where
 
 El : Code → Set
 El cn = ℕ
-El cb = Bool
+El cb = Bol
 
 data WE : (c : Code) → El c → Set where
   we : (c : Code) → (x : El c) → WE c x
@@ -98,7 +98,7 @@ fe-it : fe cn (suc zero) (suc zero) (pn pl) zero ≡ plus (dbl (dbl (dbl (dbl (s
 fe-it = refl
 
 -- a variable whose type is a FIELD of a variable structure ('x : Car M'), bare and under a
--- one-clause name for it ('x : typ M'): a stuck type too
+-- one-clause name for it ('x : typ M'): a stuck type to
 record Mg : Set₁ where
   constructor mg
   field

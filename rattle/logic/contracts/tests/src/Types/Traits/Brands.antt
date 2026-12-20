@@ -3,10 +3,10 @@
 
 -- A ghost value in a type, chosen at each call. Both keys use the one witness at run time.
 --
---     trait Key { ghost key: { Bool }; }
---     struct Held<K: Key>(bool) invariant { self.0 ≡ K.key }
+--     trait Key { ghost key: { Bol }; }
+--     struct Held<K: Key>(bol) invariant { self.0 ≡ K.key }
 --
---     fn hold<K: Key>(b: bool) -> Held<K> requires { b ≡ K.key } { Held(b) }
+--     fn hold<K: Key>(b: bol) -> Held<K> requires { b ≡ K.key } { Held(b) }
 --
 --     fn agree<K: Key>(a: Held<K>, b: Held<K>) -> u8 ensures { result ≡ cond K.key 1 0 } {
 --         if !a.0 { 0 } else if b.0 { 1 } else { unreachable }
@@ -22,11 +22,11 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
 from RattleAssertions.Quantifiers use truth
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, known_from, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Small {𝓁} use HasNumber, by_a_fault, gives_only
 from RattleContractsTests.Support.Targets use Chip, ValidTarget, as_target
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
@@ -43,22 +43,22 @@ from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use nil, number
 from RattleOwnership.Name {𝓁} use Name, Subtype, a_value, datum, item, sub_datum
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Meaning {𝓁} use no_type
-from RattleOwnership.Values use bool_type, int_type
+from RattleOwnership.Values use bol_type, int_type
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use assigning, branching, returning, rewriting
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -67,8 +67,8 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev held_type : Concrete
 held_type = instance_of 410 no_args
 
-abbrev Held : (key : Bool) → Name
-Held key = item held_type 410 (datum (a_value (Value.bool key)))
+abbrev Held : (key : Bol) → Name
+Held key = item held_type 410 (datum (a_value (Value.bol key)))
 
 abbrev holding : Value → Value
 holding b = aggregate held_type 0 (to_values [ b ])
@@ -79,12 +79,12 @@ held_definition a = record no_type {
   owned = λ _ v. ftruth (v ≡ holding (elim a [ datum (a_value key) ↦ key | _ ↦ Value.unit ]));
 }
 
-abbrev hold_contract : (key : Bool) → Contract
+abbrev hold_contract : (key : Bol) → Contract
 hold_contract key =
-    simple [ bool_type ] held_type (Unit {0}) (λ _. [ Value.bool key ]) [] (λ _. ftrue)
+    simple [ bol_type ] held_type (Unit {0}) (λ _. [ Value.bol key ]) [] (λ _. ftrue)
       λ _. fown (Held key) nil
 
-abbrev agree_contract : (key : Bool) → Contract
+abbrev agree_contract : (key : Bol) → Contract
 agree_contract key =
     simple [ held_type, held_type ] (int_type u8) (Value × Value) (λ g. [ g.0, g.1 ]) []
       (λ g. fown (Held key) nil g.0 ⋆ fown (Held key) nil g.1)
@@ -92,18 +92,18 @@ agree_contract key =
 
 pub data HeldDeclares : Callee → Row → Type (𝓁 + 1) where
   hold_declared :
-      (w : Concrete) (key : Bool) → HeldDeclares (callee 410 [ w ]) (row_of (hold_contract key))
+      (w : Concrete) (key : Bol) → HeldDeclares (callee 410 [ w ]) (row_of (hold_contract key))
   agree_declared :
-      (w : Concrete) (key : Bool) → HeldDeclares (callee 411 [ w ]) (row_of (agree_contract key))
+      (w : Concrete) (key : Bol) → HeldDeclares (callee 411 [ w ]) (row_of (agree_contract key))
 
 abbrev hold_code : Function
 hold_code =
-    generic_fn (over 1 []) [ Ty.bool ] (Ty.named 410) [ Ty.named 410 ]
+    generic_fn (over 1 []) [ Ty.bol ] (Ty.named 410) [ Ty.named 410 ]
       λ b result. result ≔ construct (Ty.named 410) 0 [ copy b ] ⨟ return (copy result) ⨟ skip
 
 abbrev agree_code : Function
 agree_code =
-    generic_fn (over 1 []) [ Ty.named 410, Ty.named 410 ] (Ty.int u8) [ Ty.bool ] λ a b flag.
+    generic_fn (over 1 []) [ Ty.named 410, Ty.named 410 ] (Ty.int u8) [ Ty.bol ] λ a b flag.
       flag ≔ extract (copy a) 0 0
       ⨟ Statement.cond (copy flag) skip (return (constant (Ty.int u8) 0) ⨟ skip)
       ⨟ flag ≔ extract (copy b) 0 0
@@ -115,7 +115,7 @@ abbrev library : Crate
 library =
     crate
       (record no_exports {
-        types = [ (410, struct [ Ty.bool ]) ];
+        types = [ (410, struct [ Ty.bol ]) ];
         definitions = [ (410, held_definition) ];
         specs = one_triple_each HeldDeclares;
       })
@@ -135,11 +135,11 @@ main_code last_key =
     generic_fn (over 0 [ impl_term 410 [] ]) [] (Ty.int u8)
       [ Ty.named 410, Ty.named 410, Ty.int u8 ]
       λ a b n.
-        call a (function 410 [ known 0 ]) [ constant Ty.bool 0 ]
-        ⨟ call b (function 410 [ known 0 ]) [ constant Ty.bool 0 ]
+        call a (function 410 [ known 0 ]) [ constant Ty.bol 0 ]
+        ⨟ call b (function 410 [ known 0 ]) [ constant Ty.bol 0 ]
         ⨟ call n (function 411 [ known 0 ]) [ copy a, copy b ]
-        ⨟ call a (function 410 [ known 0 ]) [ constant Ty.bool 1 ]
-        ⨟ call b (function 410 [ known 0 ]) [ constant Ty.bool last_key ]
+        ⨟ call a (function 410 [ known 0 ]) [ constant Ty.bol 1 ]
+        ⨟ call b (function 410 [ known 0 ]) [ constant Ty.bol last_key ]
         ⨟ call n (function 411 [ known 0 ]) [ copy a, copy b ]
         ⨟ return (copy n)
         ⨟ skip
@@ -162,15 +162,15 @@ app last_key =
       })
       [ (0, main_code last_key) ]
 
--- ---- Proofs
+-- ---- Profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
-  invariance : (key : Bool) (v : Value) (b : Name)
-      → Subtype b (datum (a_value (Value.bool key)))
-      → mean ((held_definition b).owned nil v) ⊢ truth (v ≡ holding (Value.bool key))
+  invariance : (key : Bol) (v : Value) (b : Name)
+      → Subtype b (datum (a_value (Value.bol key)))
+      → mean ((held_definition b).owned nil v) ⊢ truth (v ≡ holding (Value.bol key))
   invariance key v _ sub_datum = itself
 
-  held_out : (key : Bool) (v : Value) → own (Held key) nil v ⊢ truth (v ≡ holding (Value.bool key))
+  held_out : (key : Bol) (v : Value) → own (Held key) nil v ⊢ truth (v ≡ holding (Value.bol key))
   held_out key v =
       unpack _ _ _ (below.defines {id = 410} {d = held_definition} refl) _ (invariance key v)
 
@@ -181,9 +181,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
         returning refl
         leaving [] refl (
             give refl
-            ⨾ pack nil (holding (Value.bool key))
+            ⨾ pack nil (holding (Value.bol key))
                 (below.defines {id = 410} {d = held_definition} refl) held_type
-                (datum (a_value (Value.bool key))))
+                (datum (a_value (Value.bol key))))
   library_proved _ _ (agree_declared w key) =
       implementing agree_code [ w ] (agree_contract key) (known_from below) refl refl λ g τ t _ _.
         do
@@ -234,11 +234,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (below : Sees library.exports) where
 abbrev linked : ValidTarget → Executable
 linked target = gives_only target [ library, app 1 ] 1
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (linked target)
-    → ExecutableProof (linked target)
-proof target inside =
-    plain_proof inside refl
+    → ExecutableProf (linked target)
+prof target inside =
+    plain_prof inside refl
       (apart (inside.sees.0 & no_more) λ R S runtime below. library_proved ⦃R = R⦄ ⦃S = S⦄ below,
         (apart (inside.sees.0 & inside.sees.1.0 & no_more)
           λ R S runtime below this. app_proved ⦃R = R⦄ ⦃S = S⦄ below,
@@ -247,7 +247,7 @@ proof target inside =
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub keeps_two_keys : (target : ValidTarget) → IsAdequate (linked target)
-keeps_two_keys target = passes (linked target) (record { checks = refl; proof = proof target })
+keeps_two_keys target = passes (linked target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. linked (as_target chip)
 it_runs = refl

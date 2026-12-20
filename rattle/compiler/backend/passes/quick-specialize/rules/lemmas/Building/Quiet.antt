@@ -17,7 +17,7 @@ from RattleSpecializer.Code use Instruction, Listing, Op, Store
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use at
 from native.List use length
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -50,10 +50,10 @@ mod _ (out : Listing) (new : Instruction) where
     | inr last ↦ absurd (no_exit (rw (last, row_end out new) at p))
   ]
 
-  pub listed_with_row : (all : Store) (floor : ℕ)
-      → ListsLast all floor out new
-      → AreListed all floor out
-      → AreListed all floor (out ++ [ new ])
+  pub listed_with_row : (all : Store) (flor : ℕ)
+      → ListsLast all flor out new
+      → AreListed all flor out
+      → AreListed all flor (out ++ [ new ])
   listed_with_row _ _ last listed = record {
     inside = λ here is. elim (is_last_or_earlier out new here) [
       | inl same ↦ rw same (listed.inside here (rw same at is))
@@ -83,11 +83,11 @@ same_end old new it others inside = by_op it.op refl
         rw (is, found, others it.c leaf found) refl
     by_op _ is = rw is refl
 
-pub still_listed : (old new : Store) (floor : ℕ) (out : Listing)
+pub still_listed : (old new : Store) (flor : ℕ) (out : Listing)
     → (length old.lists ≤ length new.lists) × (length old.others ≤ length new.others)
     → IsStartOf old.others new.others
-    → AreListed old floor out
-    → AreListed new floor out
+    → AreListed old flor out
+    → AreListed new flor out
 still_listed old new _ out (lists, more) others listed = record {
   inside = λ here is.
       let (above, below, leaf) = listed.inside here is in
@@ -99,10 +99,10 @@ still_listed old new _ out (lists, more) others listed = record {
 }
 
 -- Rows that have lists are left alone.
-pub listed_alike : (all : Store) (floor : ℕ) (old new : Listing)
+pub listed_alike : (all : Store) (flor : ℕ) (old new : Listing)
     → ((here : ℕ) → has_list (row new here).op ≡ true → row new here ≡ row old here)
-    → AreListed all floor old
-    → AreListed all floor new
+    → AreListed all flor old
+    → AreListed all flor new
 listed_alike _ _ _ _ same listed = record {
   inside = λ here is. rw (same here is) (listed.inside here (rw (same here is) at is));
   apart = λ here later below (first, second).

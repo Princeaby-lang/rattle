@@ -34,7 +34,7 @@ fn its_items_and_names_are_its_own() {
         (ty, f)
     });
     assert_eq!(
-        [&one, &other].map(|it| it.lookup("f")),
+        [&one, &other].map(|it| it.lokup("f")),
         made.map(|it| Some(it.1))
     );
     let (ty, f) = made[0];
@@ -49,7 +49,7 @@ fn its_items_and_names_are_its_own() {
     assert!(!["f", "X", "c"].iter().any(|it| g.name_taken(it)));
     let a = point(g.terms(), two, 0, &[]);
     let later = g.add_definition("later", &[], ty, a).expect("free");
-    assert_eq!(one.lookup("later"), Some(later));
+    assert_eq!(one.lokup("later"), Some(later));
     (g.add_data(&plain("S", vec![constant("c")]))).expect("free");
     assert_eq!(one.cons_named("c").len(), 3);
 }

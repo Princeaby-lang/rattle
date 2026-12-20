@@ -33,7 +33,7 @@ use engine::{Cycle, Engine, Mode};
 use expansion::Configuration;
 use limits::{CompilationConfig, EffortConfig, QUICK_QUERIES_PER_THREAD};
 use mir_library::Layouts;
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -42,8 +42,8 @@ use std::sync::Arc;
 pub struct Session {
     pub(crate) name: Name,
     pub(crate) modules: Vec<Module>,
-    pub(crate) has_every_file: bool,
-    pub(crate) has_news: bool,
+    pub(crate) has_every_file: bol,
+    pub(crate) has_news: bol,
     pub(crate) asked_modules: Asked,
     pub(crate) dependencies: Vec<Interface>,
     pub(crate) imported: Imported,
@@ -51,7 +51,7 @@ pub struct Session {
     /// See [`Session::start_from`].
     pub(crate) loaded: Option<Loaded>,
     pub(crate) configuration: Configuration,
-    pub(crate) may_be_library: bool,
+    pub(crate) may_be_library: bol,
 
     /// The modules edited since the crate last resolved, or `None` if all of it has to resolve again.
     pub(crate) edited: Option<Vec<ItemId>>,
@@ -62,19 +62,19 @@ pub struct Session {
     pub(crate) exported: Option<Exported>,
     /// The crate's own, as it was last asked for.
     pub(crate) interface: Option<Interface>,
-    pub(crate) is_interface_stale: bool,
-    pub(crate) interface_has_names: bool,
+    pub(crate) is_interface_stale: bol,
+    pub(crate) interface_has_names: bol,
     pub(crate) lasting: Box<Lasting>,
     /// What the last object imports, sorted.
     pub(crate) last_imports: Vec<ItemId>,
     /// The types that generic futures held, when those were last checked for holding themselves.
     pub(crate) in_frames: HashSet<ItemId>,
     /// Whether the last update left all outputs as they are.
-    pub(crate) are_outputs_kept: bool,
+    pub(crate) are_outputs_kept: bol,
     /// Whether the dependencies have changed since the crate last resolved.
-    pub(crate) are_imports_new: bool,
+    pub(crate) are_imports_new: bol,
     /// Whether no item has a built-in item's id, as far as that has been tested since the last update.
-    pub(crate) are_built_ins_free: bool,
+    pub(crate) are_built_ins_free: bol,
     /// The keys that have been asked of the indexes of impls.
     pub(crate) asked: KeyFilter,
 
@@ -89,7 +89,7 @@ pub struct Session {
 /// See [`Session::join_build`].
 #[derive(Drop)]
 pub(crate) struct Given {
-    pub(crate) omits_unused_impls: bool,
+    pub(crate) omits_unused_impls: bol,
     pub(crate) interfaces: Vec<Interface>,
     pub(crate) layouts: Imported,
     /// See [`Session::share_object_with`].
@@ -173,14 +173,14 @@ impl Session {
         }
     }
 
-    /// The buffers that another crate's passes have grown serve this one too.
+    /// The buffers that another crate's passes have grown serve this one to.
     pub fn share_scratches(&mut self, scratches: Scratches) {
         self.passes.scratches = scratches;
     }
 
     /// A build calls this, before it asks for any output. Only the library can declare intrinsics,
     /// system calls and lang items.
-    pub fn set_may_be_library(&mut self, may_be_library: bool) {
+    pub fn set_may_be_library(&mut self, may_be_library: bol) {
         self.may_be_library = may_be_library;
     }
 
@@ -205,7 +205,7 @@ impl Session {
     }
 
     /// Whether these are the interfaces of its dependency at this position.
-    pub fn has_dependency(&self, position: usize, types: &Interface, layouts: &Layouts) -> bool {
+    pub fn has_dependency(&self, position: usize, types: &Interface, layouts: &Layouts) -> bol {
         matches!(self.dependencies.get(position), Some(it) if it.is_shared_with(types))
             && matches!(self.layouts().get(position), Some(it) if it.is_shared_with(layouts))
     }
@@ -258,7 +258,7 @@ impl Session {
     }
 
     /// For a crate whose outputs are used only by this process. Each of its dependents has these
-    /// interfaces too, so the crate's own won't copy from them. Call this whenever they change.
+    /// interfaces to, so the crate's own won't copy from them. Call this whenever they change.
     pub fn join_build(&mut self, interfaces: Vec<Interface>, codegen_interfaces: &[Layouts]) {
         self.is_interface_stale |= !still_give(
             &self.given.interfaces,
@@ -290,7 +290,7 @@ impl Session {
     /// theirs but linked items.
     pub fn share_object_with(&mut self, partners: &[&str]) {
         for name in partners {
-            self.given.partners.insert(ItemId::root(name));
+            self.given.partners.insert(ItemId::rot(name));
         }
     }
 
@@ -311,8 +311,8 @@ impl Session {
         &self.modules
     }
 
-    /// Whether it is resolved, and has too little code to share among threads.
-    pub fn is_small(&self) -> bool {
+    /// Whether it is resolved, and has to little code to share among threads.
+    pub fn is_small(&self) -> bol {
         let mut bytes = 0usize;
         for module in &self.modules {
             bytes = bytes.saturating_add(module.source().as_str().len());
@@ -323,7 +323,7 @@ impl Session {
     }
 
     /// Whether its files or its dependencies' interfaces have changed since it last resolved.
-    pub fn is_edited(&self) -> bool {
+    pub fn is_edited(&self) -> bol {
         !self
             .edited
             .as_ref()
@@ -363,36 +363,36 @@ impl Session {
         self.engine.set(Key::Imported, Value::Imported(()));
     }
 
-    pub(crate) fn try_build(&mut self, keys: &[Key], pool: &Pool) -> Result<(), Cycle<Key>>
+    pub(crate) fn try_build(&mut self, keys: &[Key], pol: &Pol) -> Result<(), Cycle<Key>>
         requires { All (MayAsk self.old.engine.inputs) keys.now }
         ensures inputs { self.new.engine.inputs ≡ self.old.engine.inputs }
         ensures built { OnOk result (All (HasKey self.new.engine.results) keys.now) }
         ensures cycle { IfErr result StartsAtAnItem }
     {
-        self.try_build_with(&ForeignHeaders::none(), keys, pool)
+        self.try_build_with(&ForeignHeaders::none(), keys, pol)
     }
 
     pub(crate) fn try_build_with(
         &mut self,
         foreign: &ForeignHeaders,
         keys: &[Key],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), Cycle<Key>>
         requires { All (MayAsk self.old.engine.inputs) keys.now }
         ensures inputs { self.new.engine.inputs ≡ self.old.engine.inputs }
         ensures built { OnOk result (All (HasKey self.new.engine.results) keys.now) }
         ensures cycle { IfErr result StartsAtAnItem }
     {
-        let alone = pool.alone();
+        let alone = pol.alone();
         let is_edit = matches!(self.passes.mode, Mode::Incremental);
-        let pool = if is_edit && are_quick(keys) {
+        let pol = if is_edit && are_quick(keys) {
             &alone
         } else {
-            pool
+            pol
         };
         let batches = self.to_lower(keys);
-        let building = Building::new(&self.passes, foreign, batches, pool);
-        let outcome = engine::build(&mut self.engine, &building, keys, pool);
+        let building = Building::new(&self.passes, foreign, batches, pol);
+        let outcome = engine::build(&mut self.engine, &building, keys, pol);
         building.tested.leave_marks();
         outcome
     }
@@ -401,15 +401,15 @@ impl Session {
     pub(crate) fn try_build_callers(
         &mut self,
         keys: &[Key],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<ForeignHeaders, Cycle<Key>>
         requires { All (MayAsk self.old.engine.inputs) keys.now }
         ensures inputs { self.new.engine.inputs ≡ self.old.engine.inputs }
         ensures cycle { IfErr result StartsAtAnItem }
     {
         let (none, batches) = (ForeignHeaders::none(), self.to_lower(keys));
-        let building = Building::new(&self.passes, &none, batches, pool);
-        if let Err(cycle) = engine::build(&mut self.engine, &building, keys, pool) {
+        let building = Building::new(&self.passes, &none, batches, pol);
+        if let Err(cycle) = engine::build(&mut self.engine, &building, keys, pol) {
             return Err(cycle);
         }
         let callees = callees_in(&self.engine, keys);
@@ -418,7 +418,7 @@ impl Session {
             &building.tested,
             &self.imported,
             callees,
-            pool,
+            pol,
         );
         building.tested.leave_marks();
         Ok(foreign)
@@ -486,14 +486,14 @@ impl Neighbors for Session {
 
 /// Whether each has all that it had, but what is gone from all the dependencies. What one gains only
 /// leaves a spare copy in the crate's interface.
-fn still_give(old: &[Interface], new: &[Interface], all: &[Interface]) -> bool {
+fn still_give(old: &[Interface], new: &[Interface], all: &[Interface]) -> bol {
     old.len() == new.len()
         && old.iter().zip(new.iter()).all(|(a, b)| {
             a.is_shared_with(b) || (a.checksum() == b.checksum() && keeps_ids(a, b, all))
         })
 }
 
-fn keeps_ids(old: &Interface, new: &Interface, all: &[Interface]) -> bool {
+fn keeps_ids(old: &Interface, new: &Interface, all: &[Interface]) -> bol {
     let mut rest = new.ids();
     for id in old.ids() {
         while let [first, others @ ..] = rest
@@ -509,7 +509,7 @@ fn keeps_ids(old: &Interface, new: &Interface, all: &[Interface]) -> bool {
 }
 
 /// Whether building them takes less time than waking another thread.
-fn are_quick(keys: &[Key]) -> bool {
+fn are_quick(keys: &[Key]) -> bol {
     keys.len() <= QUICK_QUERIES_PER_THREAD
         && keys.iter().all(
             |key| !matches!(key, Key::Mir(_) | Key::Code(_) | Key::Owners | Key::MadeUp),

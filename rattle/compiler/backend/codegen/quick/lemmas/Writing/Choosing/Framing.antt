@@ -19,27 +19,27 @@ from Rattle.flat_machine.specs.Lines use IsEncoded, Line
 from Rattle.flat_stages.specs.Stages use Finishes, IsWritten, Shortens
 from Rattle.object.specs.Code use Code
 from RattleLemmas.Options use IfSome
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
-abbrev unless : Bool → ℕ → List ℕ → List ℕ
+abbrev unless : Bol → ℕ → List ℕ → List ℕ
 unless test register rest = cond test rest (register ∷ rest)
 
-abbrev four : (a b c d : Bool) → List ℕ
+abbrev four : (a b c d : Bol) → List ℕ
 four a b c d = unless a 3 (unless b 5 (unless c 12 (unless d 13 [])))
 
-abbrev unused : (used register : ℕ) → Bool
+abbrev unused : (used register : ℕ) → Bol
 unused used register = eqb (used / 2 ^ register % 2) 0
 
 mod _ (line : ℕ → Line) where
-  abbrev one : Bool → ℕ → List Line
+  abbrev one : Bol → ℕ → List Line
   one test register = map line (unless test register [])
 
-  either_way : (a b c d : Bool)
+  either_way : (a b c d : Bol)
       → (one a 3 ++ one b 5 ++ one c 12 ++ one d 13 ≡ map line (four a b c d))
         × (one d 13 ++ one c 12 ++ one b 5 ++ one a 3 ≡ map line (reversed (four a b c d)))
   either_way true true true true = (refl, refl)
@@ -92,8 +92,8 @@ pub is_finished :
     → IfSome result (λ code. length out.bytes ≤ length code.bytes)
     → IfSome result (Finishes program)
 is_finished None _ _ _ _ _ = tt
-is_finished {b = b} {s} (Some code) shortens chooses is_short encodes has_bytes =
-    let chosen = chooses (omega only is_short) in
+is_finished {b = b} {s} (Some code) shortens choses is_short encodes has_bytes =
+    let chosen = choses (omega only is_short) in
     let it = chosen.setup in
     let written =
       selected_is_written it chosen.lines code chosen.is_selected

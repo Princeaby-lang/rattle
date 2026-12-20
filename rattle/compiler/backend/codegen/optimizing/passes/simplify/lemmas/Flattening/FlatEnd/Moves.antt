@@ -11,7 +11,7 @@ from Rattle.walk_theory.specs.Defined use regs_of_all, sames
 from Rattle.walk_theory.specs.Facts use
     Fact, Sound, current, is, loaded, never, same, tested, within
 from Rattle.walk_theory.specs.Leaves use Gives, Rule
-from Rattle.walk_theory.specs.Lemmas.Defined use All-with, Bool-cases, all_of
+from Rattle.walk_theory.specs.Lemmas.Defined use All-with, Bol-cases, all_of
 from Rattle.walk_theory.specs.Lemmas.Kept use Rule-skip, reads_same
 from Rattle.walk_theory.specs.Lemmas.Lines use in_without, is_of, without, without_sub, writes_one
 from Rattle.walk_theory.specs.Lemmas.Named use named_Rule
@@ -20,10 +20,10 @@ from Rattle.walk_theory.specs.Lemmas.Walks use member
 from Rattle.walk_theory.specs.Walked use
     NotIn, SourceClear, SourceFree, TargetClear, TargetFree, Tree, Visible, Walk, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -96,10 +96,10 @@ pub record Carried (ps : List (Reg × Operand)) (ds : List ℕ) (local l₂ : Li
   pub only :
       (f : Fact) → f ∈ l₂ → f ∈ local ⊎ ((p : Reg × Operand) × (p ∈ ps) × (f ≡ same p.0.id p.1))
 
-T_false : (v : Bool) → v ≡ false → Passes v → ⊥
+T_false : (v : Bol) → v ≡ false → Passes v → ⊥
 T_false v e t = rw e at t
 
-t_true : (v : Bool) → Passes v → v ≡ true
+t_true : (v : Bol) → Passes v → v ≡ true
 t_true true t = refl
 t_true false t = absurd t
 
@@ -169,7 +169,7 @@ Carried-step p ps ds local l₂ away c = record {
     by r o (some v) u e = c.last r o (u ∙ ap (λ (z : Option Operand). z) (rw u at e))
     by r o none u e =
         let w : cond (eqb p.0.id r) (some p.1) none ≡ some o = rw u at e in
-        elim (Bool-cases (eqb p.0.id r)) [
+        elim (Bol-cases (eqb p.0.id r)) [
           | inl t ↦
               let is_r : p.0.id ≡ r = eq_of_Passes-eqb p.0.id r (rw t tt) in
               let is_o : p.1 ≡ o = some-injective _ o (rw t at w) in
@@ -238,7 +238,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (e' e : End) (xs ls : List Line) where
             λ l₂ c. rest l₂ (Carried-drop p ps ds local l₂ c)))
 
 -- ---- the target's selects
-abbrev pub is_is : ℕ → Fact → Bool
+abbrev pub is_is : ℕ → Fact → Bol
 is_is j (same s o) = false
 is_is j (is d i) = eqb d j
 is_is j (within o k) = false
@@ -255,7 +255,7 @@ in_no_is : (j : ℕ) (fs : List Fact) (f : Fact) → f ∈ fs → is_is j f ≡ 
 in_no_is j [] f m h = absurd (Memᴰ.not-nil m)
 in_no_is j (g ∷ gs) f m h = elim (Memᴰ.cases_cons m) [
   | inl e ↦ rw (← e, h) (Memᴰ.head refl)
-  | inr k ↦ elim (Bool-cases (is_is j g)) [
+  | inr k ↦ elim (Bol-cases (is_is j g)) [
     | inl t ↦ rw t (in_no_is j gs f k h)
     | inr u ↦ rw u (Memᴰ.tail (in_no_is j gs f k h))
   ]
@@ -263,7 +263,7 @@ in_no_is j (g ∷ gs) f m h = elim (Memᴰ.cases_cons m) [
 
 no_is_sub : (j : ℕ) (fs : List Fact) (f : Fact) → f ∈ no_is j fs → (f ∈ fs) × (is_is j f ≡ false)
 no_is_sub j [] f m = absurd (Memᴰ.not-nil m)
-no_is_sub j (g ∷ gs) f m = elim (Bool-cases (is_is j g)) [
+no_is_sub j (g ∷ gs) f m = elim (Bol-cases (is_is j g)) [
   | inl t ↦ let r = no_is_sub j gs f (rw t at m) in (Memᴰ.tail r.0, r.1)
   | inr u ↦ elim (Memᴰ.cases_cons (rw u at m)) [
     | inl e ↦ (Memᴰ.head e, rw e u)
@@ -339,7 +339,7 @@ Selected-step p ps local l₂ c = record {
     by r o (some v) u e = c.last r o (u ∙ ap (λ (z : Option Inst). z) (rw u at e))
     by r o none u e =
         let w : cond (eqb p.1.id r) (some p.0) none ≡ some o = rw u at e in
-        elim (Bool-cases (eqb p.1.id r)) [
+        elim (Bol-cases (eqb p.1.id r)) [
           | inl t ↦
               let is_r : p.1.id ≡ r = eq_of_Passes-eqb p.1.id r (rw t tt) in
               let is_o : p.0 ≡ o = some-injective _ o (rw t at w) in

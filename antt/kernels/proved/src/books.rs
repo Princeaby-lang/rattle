@@ -4,7 +4,7 @@
 //! Costs, reads, ranks and heights, the bytes of an answer, and the built-in definitions.
 use crate::grammar::{Res, want};
 use crate::*;
-use kernel::advice::door::{BODY, INTERFACE, NATIVE};
+use kernel::advice::dor::{BODY, INTERFACE, NATIVE};
 use std::collections::{BinaryHeap, HashMap};
 use std::sync::atomic::Ordering::Relaxed;
 use store::{T, aux, kid, len, tag};
@@ -47,7 +47,7 @@ fn learn(t: &Table, key: u64, rank: Option<u128>, mut used: Vec<u64>) {
     let (table, id) = ((key % 6) as usize, key / 6);
     if let Some(rank) = rank {
         t.m.adv
-            .door
+            .dor
             .ranks
             .at(id)
             .iter()
@@ -66,7 +66,7 @@ fn uses(items: &Items, table: usize, id: u64) -> &[u64] {
 
 /// Gives a new hand's advice what the session shares.
 pub fn join(a: &mut Advice, t: &Table) -> Items {
-    (a.cof.symbols, a.door.ranks) = (t.m.adv.cof.symbols.clone(), t.m.adv.door.ranks.clone());
+    (a.cof.symbols, a.dor.ranks) = (t.m.adv.cof.symbols.clone(), t.m.adv.dor.ranks.clone());
     t.items.share()
 }
 
@@ -75,7 +75,7 @@ fn rank(p: &Part, frame: &[u8]) -> Option<u128> {
         return None;
     };
     let bytes = &frame[at..=at + frame[at..].iter().position(|&b| b < 128)?];
-    // (a seal that is open is looked through first)
+    // (a seal that is open is loked through first)
     Some(if kind == 2 {
         u128::MAX
     } else {
@@ -104,7 +104,7 @@ pub fn note_mentions(a: &mut Advice, p: &Part) {
         let own = matches!(p.body, Body::Data(..)).then_some((1, p.id));
         named(p)
             .filter(|&it| Some(it) != own)
-            .for_each(|(table, id)| a.door.note(table, id, INTERFACE));
+            .for_each(|(table, id)| a.dor.note(table, id, INTERFACE));
     }
 }
 
@@ -127,7 +127,7 @@ pub fn heights(t: &Table, p: &Part, named: &[T]) -> Res<Vec<u64>> {
         Vec::from_iter(named.iter().map(|&k| aux(k)).chain(sorts)),
         aux(of(key_of(p))),
     );
-    loop {
+    lop {
         for k in names.drain(..).filter(|&k| aux(of(k)) >= above) {
             want(k != key_of(p), UNKNOWN_DEFINITION)?;
             let height = new
@@ -172,41 +172,41 @@ pub fn begin_task(hand: &mut Hand, p: &Part) {
     a.most = hand.limits[0]
         .saturating_mul(A_STEP)
         .max(if bind { 1 << 30 } else { 0 });
-    a.door.first.clear();
+    a.dor.first.clear();
     if let Body::Judge(first, ..) = &p.body {
-        a.door.first.extend(first);
-        a.door.first.sort_unstable();
+        a.dor.first.extend(first);
+        a.dor.first.sort_unstable();
     }
 }
 
 pub fn end_task(hand: &mut Hand, p: &Part) {
     if !p.trusted {
         let Advice {
-            cof, door, spent, ..
+            cof, dor, spent, ..
         } = &mut hand.m.adv;
         hand.cost = [*spent / A_STEP, store::used(&hand.m.h) as u64];
         cof.assumed.iter().for_each(|&id| {
             [INTERFACE, BODY]
                 .into_iter()
-                .for_each(|kind| door.note(0, id, kind))
+                .for_each(|kind| dor.note(0, id, kind))
         });
-        // (evaluation looks at these without noting it)
-        for k in 0..door.reads.len() {
-            let it = door.reads[k];
+        // (evaluation loks at these without noting it)
+        for k in 0..dor.reads.len() {
+            let it = dor.reads[k];
             uses(&hand.items, it as usize & 3, it >> 2)
                 .iter()
-                .for_each(|&id| door.note(1, id, INTERFACE));
+                .for_each(|&id| dor.note(1, id, INTERFACE));
         }
         // (a literal may have been met wherever its declaration was)
-        for id in door.sorts.into_iter().flatten() {
-            if *door.seen.at(id << 2 | 1) != 0 {
+        for id in dor.sorts.into_iter().flatten() {
+            if *dor.seen.at(id << 2 | 1) != 0 {
                 [INTERFACE, NATIVE]
                     .into_iter()
-                    .for_each(|kind| door.note(1, id, kind));
+                    .for_each(|kind| dor.note(1, id, kind));
             }
         }
         if let Body::Data(..) = p.body {
-            *door.seen.at(p.id << 2 | 1) = 0;
+            *dor.seen.at(p.id << 2 | 1) = 0;
         }
     }
 }
@@ -243,9 +243,9 @@ pub fn answer(hand: &mut Hand, said: Result<(), Said>, out: &mut Vec<u8>) {
         Err(Said::Broke) => unreachable!(),
     }
     put(out, &[0, steps, bytes, bytes]);
-    let door = &mut hand.m.adv.door;
-    for it in door.reads.drain(..) {
-        let kinds = std::mem::take(door.seen.at(it));
+    let dor = &mut hand.m.adv.dor;
+    for it in dor.reads.drain(..) {
+        let kinds = std::mem::take(dor.seen.at(it));
         (0..4)
             .filter(|k| kinds >> k & 1 == 1)
             .for_each(|k| put(out, &[(it & 3) << 2 | k, it >> 2]));

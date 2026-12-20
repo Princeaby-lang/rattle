@@ -2,7 +2,7 @@
 
 441 small projects that hold the compiler of matches to its rules, `docs/elaborator/matches/`. `crates/antt/tests/matches_terms.rs` runs them all on every gate (half a minute of one core's work; with its eight workers, 5 to 40 seconds, by the machine's load).
 
-**The test.** The compiler's term for a function's clauses must CONVERT, by `refl` at open arguments, with a term for the same function that the compiler did not make. The kernel compares stuck eliminators whole, motives and methods too, so another order of binders, another side of an equation or another set of entries bound again shows.
+**The test.** The compiler's term for a function's clauses must CONVERT, by `refl` at open arguments, with a term for the same function that the compiler did not make. The kernel compares stuck eliminators whole, motives and methods to, so another order of binders, another side of an equation or another set of entries bound again shows.
 
 **Where the terms come from.** Before any code of the compiler existed, readers of the rules lowered small functions by them, step by step, and let the kernel judge each term, and each clause of it by `refl`. "By hand" here means that: written out from the rules by a reader of them, with no program between. What these folders are worth is that independence, so each `meta.json` says exactly who wrote its term (`term_by`):
 

@@ -15,9 +15,9 @@ from Rattle.specializer_rules.specs.Source use closes
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Listing
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, map
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -60,7 +60,7 @@ mod _ (code : List Instruction) (tables : Tables) where
           ⊎ ((Sinking.row_of (rows_of code) here).op ≡ Theory.end_switch)
         → tails.after (Sinking.row_of (rows_of code) here).c ≡ tails.from (suc here)
     pub repeats :
-        (Sinking.row_of (rows_of code) here).op ≡ Theory.end_loop
+        (Sinking.row_of (rows_of code) here).op ≡ Theory.end_lop
         → tails.after (Sinking.row_of (rows_of code) here).c ≡ none
 
   abbrev pub AreRight : (count : ℕ) → Type 0
@@ -69,7 +69,7 @@ mod _ (code : List Instruction) (tables : Tables) where
 abbrev pub Lands : Tables → Instruction → (next : ℕ) → Type 0
 Lands tables it next =
     ((it.op ≡ Op.EndBlock) ⊎ (it.op ≡ Op.EndSwitch) → entry_at tables.after it.c ≡ next)
-    × (it.op ≡ Op.EndLoop → entry_at tables.after it.c ≡ 2 ^ 32 - 1)
+    × (it.op ≡ Op.EndLop → entry_at tables.after it.c ≡ 2 ^ 32 - 1)
 
 abbrev pub IsFresh : Instruction → Type 0
 IsFresh it = (it ≡ row_of Op.Return 1 0 it.a 0 0) ⊎ (it ≡ row_of Op.Nothing 8 0 0 0 0)
@@ -96,7 +96,7 @@ pub record IsRewritten (tables : Tables) (old new : List Instruction) (count : �
 abbrev pub IsSunk : (old new : List Instruction) → Type 0
 IsSunk old new = Sinks (rows_of old) (rows_of new) × AreOldOrFresh old new
 
--- ## What the look-ups need
+-- ## What the lok-ups need
 
 abbrev pub Cover : Tables → (count : ℕ) → Type 0
 Cover tables count = (count ≤ length tables.from) × (count ≤ length tables.after)

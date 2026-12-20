@@ -31,7 +31,7 @@ ghost { from Rattle.mir_optimizer.specs.Traversal.Walking use Shows, Wrote };
 ghost {
   from Rattle.mir_optimizer.specs.Traversal.Writing use Writes, after_writing, text as text_
 };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { use RattleLanguage.Syntax };
 ghost { from RattleLemmas.Options use IfSome, MatchOption };
 ghost { from RattleLemmas.Tests use IsTrue };
@@ -52,7 +52,7 @@ use std::mem::replace;
 
 /// The heuristic's part. Nothing is assumed of it.
 pub trait Advice {
-    fn inlines(&mut self) -> bool;
+    fn inlines(&mut self) -> bol;
 }
 
 /// The functions that may be inlined. They have been optimized, so none is a coroutine.
@@ -88,7 +88,7 @@ pub fn inline<A: Advice, C: Callees>(
     ensures types { HasTypes draft.new }
     ensures typed { StaysTyped out.old out.new (count_of draft.new.terms) }
 {
-    hooks::inlining();
+    hoks::inlining();
     let own_locals = draft.locals.len();
     let copier = Copier {
         renaming: Renaming::take(&mut draft.terms),
@@ -197,12 +197,12 @@ fn plain_function(name: &FunctionRef<'_>) -> Option<ItemId>
 struct Copier<'a> {
     renaming: Renaming<'a>,
     target: Local,
-    has_exits: bool,
+    has_exits: bol,
 }
 
 impl<'a> Copier<'a> {
     /// Says whether the callee can be copied.
-    fn enter(&mut self, id: ItemId, callee: &Function<'_>, locals: &mut Table<Ty>) -> bool
+    fn enter(&mut self, id: ItemId, callee: &Function<'_>, locals: &mut Table<Ty>) -> bol
         requires locals { HasItsLocals callee.now }
         requires terms { HasItsTerms callee.now }
         requires plain { IsPlain callee.now }
@@ -245,7 +245,7 @@ impl<'a> Copier<'a> {
         requires typed { IsTyped (own_terms self.old.renaming) (body_of body) }
         ensures learns {
             Shows sites self.old.renaming self.new.renaming λ site.
-              (has_block : Bool) × (copy : Syntax.Body) × Writes out.old out.new
+              (has_block : Bol) × (copy : Syntax.Body) × Writes out.old out.new
                 (passing site.first (map operand_of arguments) (in_block has_block copy))
               × CopiesCallee
                   (record { site = site; target = target; has_block = has_block })
@@ -253,7 +253,7 @@ impl<'a> Copier<'a> {
                   copy
         }
         ensures items { KeepsItems self.old.renaming.terms self.new.renaming.terms }
-        ensures room {
+        ensures rom {
             (count : ℕ)
             → calling_scope.Suffices count (self.old.renaming, target)
             → All (IsAllowed (below count)) (map operand_of arguments)
@@ -291,7 +291,7 @@ impl<'a> Copier<'a> {
               λ w. Wrote out.old out.new (CopiesCallee w (body_of body))
         }
         ensures items { KeepsItems self.old.renaming.terms self.new.renaming.terms }
-        ensures room {
+        ensures rom {
             (count : ℕ)
             → calling_scope.Suffices count (self.old.renaming, self.old.target)
             → StaysScoped out.old out.new count
@@ -384,7 +384,7 @@ fn pass(first: Local, mut arguments: List<'_, Operand>, out: &mut Writer)
 }
 
 /// A body that returns only at its end needs no block, which would hide its result from `propagate`.
-fn close(has_block: bool, outer: BodyBuf, out: &mut Writer)
+fn close(has_block: bol, outer: BodyBuf, out: &mut Writer)
     ensures { text_ out.new ≡ after_writing (in_block has_block (text_ out.old)) (body_of outer) }
 {
     if has_block {

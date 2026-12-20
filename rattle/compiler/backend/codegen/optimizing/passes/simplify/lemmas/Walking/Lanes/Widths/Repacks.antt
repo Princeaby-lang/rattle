@@ -32,7 +32,7 @@ from Rattle.walk_theory.specs.Facts use Fact, Names, current
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Floats, Mem
 from native.Decide use dec_lt
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -40,17 +40,17 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 -- lines, and then a rule that reads what they leave: S says what the second rule's word comes to,
 -- and that is the word of the first
 pub Stands-into :
-    {w w₁ w₂ : Walk} {P Q : List Fact → (ℕ → Bool) → Type 0} {rs : List Operand}
+    {w w₁ w₂ : Walk} {P Q : List Fact → (ℕ → Bol) → Type 0} {rs : List Operand}
     {S : Regs → Mem → Type 0} (dest : Dest) (p q : Word) (f : Regs → Mem → ℕ) (o : Operand)
     → Stands w w₁ P rs S
     → Valued w₁ w₂ dest Q q o
-    → ((fs fs₁ : List Fact) (sc sc₁ : ℕ → Bool)
+    → ((fs fs₁ : List Fact) (sc sc₁ : ℕ → Bol)
         → P fs sc
         → Inside sc sc₁
         → All (Has sc₁) rs
         → Q fs₁ sc₁)
     → ((area : ℕ) (τ : Regs) (m : Mem) → S τ m → q area τ m ≡ some (f τ m))
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -128,15 +128,15 @@ bytes_same φ a b c d a₂ b₂ c₂ d₂ p q r s =
 -- ---- what a word's line leaves
 pub from_has : (w : Walk) (a : Operand) (l : Line)
     → PackFrom w a l
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → Holding a fs sc
     → Has sc l.lhs × Has sc l.rhs
 from_has w a l P fs sc told pre = (P.left.0.1 fs sc told (P.defined.0.1 fs sc told pre),
     P.right.0.1 fs sc told (P.defined.1.1 fs sc told pre))
 
--- the word of a, by the lanes that the pack took
+-- the word of a, by the lanes that the pack tok
 from_word :
-    (w : Walk) (a : Operand) (l : Line) (P : PackFrom w a l) (fs : List Fact) (sc : ℕ → Bool)
+    (w : Walk) (a : Operand) (l : Line) (P : PackFrom w a l) (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Holding a fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -170,7 +170,7 @@ pub repack_lines : (w w₁ w₂ : Walk) (l low high : Line) (a b : Operand)
     → LineOf w₁ w₂ Dest.Fresh high b
     → Repack w w₂ l (record { op = l.op; w = l.w; lhs = a; rhs = b })
 repack_lines w w₁ w₂ l low high a b from_low from_high L₁ L₂ =
-    let P₄ : List Fact → (ℕ → Bool) → Type 0 =
+    let P₄ : List Fact → (ℕ → Bol) → Type 0 =
       λ fs sc. (Has sc low.lhs × Has sc low.rhs) × (Has sc high.lhs × Has sc high.rhs) in
     let one : All (Live (out_of w₁)) [ a ] = (L₁.valued.indexes, tt) in
     let both : All (Live (out_of w₂)) [ a, b ] =
@@ -198,7 +198,7 @@ repack_lines w w₁ w₂ l low high a b from_low from_high L₁ L₂ =
 pub packed_same : (w w' : Walk) (l l' : Line) (R : Repack w w' l l')
     → l.op ≡ LaneOp.Vector VectorOp.Pack
     → l.w ≡ Width.W8
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → Both l.lhs l.rhs fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under (current w.version.nth ∷ fs) area ρ ρ' ε m

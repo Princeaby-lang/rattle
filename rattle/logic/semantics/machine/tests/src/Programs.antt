@@ -4,11 +4,11 @@
 -- Control flow and calls.
 
 from RattleLanguage.Syntax use
-    Function, FunctionId, Statement, abort, add, addr, arm, binary, block, bool, call, constant,
-    copy, exit, function, function_pointer, indirect, intrinsic, loop, mul, ne, non_null, otherwise,
+    Function, FunctionId, Statement, abort, add, addr, arm, binary, block, bol, call, constant,
+    copy, exit, function, function_pointer, indirect, intrinsic, lop, mul, ne, non_null, otherwise,
     rem, return, skip, strict, sub, switch, unit, user_abort, usize, with_addr, ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Value use bool, unit
+from RattleLanguage.Value use bol, unit
 from RattleMachine.Machine use faulted, returned
 from RattleMachineTests.Build use Ends, copy_of, fn, long, number, program, runs, ◌≔◌
 from RattleMachineTests.Run use by_running
@@ -28,9 +28,9 @@ factorial own_id = fn [ long ] long [ long ] λ n t.
 
 -- fn gcd(mut a: u64, mut b: u64) -> u64 { while b != 0 { let r = a % b; a = b; b = r; } a }
 abbrev gcd : Function
-gcd = fn [ long, long ] long [ bool, long ] λ a b more r.
+gcd = fn [ long, long ] long [ bol, long ] λ a b more r.
     block (
-      loop (
+      lop (
         more ≔ binary ne long (copy b) (constant long 0)
         ⨾ Statement.cond (copy more) skip (exit 1 ⨾ skip)
         ⨾ r ≔ binary (rem strict) long (copy a) (copy b)
@@ -55,8 +55,8 @@ call_moved = fn [ usize ] long [ non_null, usize, long ] λ offset f address x.
 recursion : Ends (program x86_64 [] [ factorial 0 ]) [ number 5 ] (returned (number 120))
 recursion = runs refl
 
-looping : Ends (program x86_64 [] [ gcd ]) [ number 1071, number 462 ] (returned (number 21))
-looping = runs refl
+loping : Ends (program x86_64 [] [ gcd ]) [ number 1071, number 462 ] (returned (number 21))
+loping = runs refl
 
 indirect_call :
     Ends (program x86_64 [] [ call_moved, factorial 1 ]) [ number 0 ] (returned (number 6))
@@ -68,7 +68,7 @@ moved_function_pointer_faults = runs refl
 
 wrong_signature_faults :
     Ends
-      (program x86_64 [] [ call_moved, fn [ bool ] long [] λ _. abort user_abort ⨾ skip ])
+      (program x86_64 [] [ call_moved, fn [ bol ] long [] λ _. abort user_abort ⨾ skip ])
       [ number 0 ]
       faulted
 wrong_signature_faults = runs refl

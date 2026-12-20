@@ -54,7 +54,7 @@ impl<T> Clone for Sender<T> {
 pub struct SyncSender<T>(Arc<Channel<T>>);
 
 impl<T: Drop> SyncSender<T> {
-    /// Waits for room. The message comes back if the receiver goes first.
+    /// Waits for rom. The message comes back if the receiver goes first.
     #[partial]
     pub fn send(&self, message: T) -> Result<(), SendError<T>> {
         self.0.send(message)
@@ -94,11 +94,11 @@ impl<T: Drop> Receiver<T> {
     /// Waits for a message. It fails once there is none and every sender is gone.
     #[partial]
     pub fn recv(&self) -> Result<T, RecvError> {
-        loop {
+        lop {
             match self.take(true) {
                 Ok(message) => return Ok(message),
                 Err(Missing::ForNow(seen)) => self.channel.arrivals.wait(seen),
-                Err(Missing::ForGood) => return Err(RecvError),
+                Err(Missing::ForGod) => return Err(RecvError),
             }
         }
     }
@@ -108,7 +108,7 @@ impl<T: Drop> Receiver<T> {
         match self.take(false) {
             Ok(message) => Ok(message),
             Err(Missing::ForNow(_)) => Err(TryRecvError::Empty),
-            Err(Missing::ForGood) => Err(TryRecvError::Disconnected),
+            Err(Missing::ForGod) => Err(TryRecvError::Disconnected),
         }
     }
 
@@ -118,18 +118,18 @@ impl<T: Drop> Receiver<T> {
         match self.take(true) {
             Ok(message) => return Ok(message),
             Err(Missing::ForNow(seen)) => self.channel.arrivals.wait_timeout(seen, timeout),
-            Err(Missing::ForGood) => {}
+            Err(Missing::ForGod) => {}
         }
         match self.take(false) {
             Ok(message) => Ok(message),
             Err(Missing::ForNow(_)) => Err(RecvTimeoutError::Timeout),
-            Err(Missing::ForGood) => Err(RecvTimeoutError::Disconnected),
+            Err(Missing::ForGod) => Err(RecvTimeoutError::Disconnected),
         }
     }
 
     #[inline]
     #[partial]
-    fn take(&self, will_wait: bool) -> Result<T, Missing> {
+    fn take(&self, will_wait: bol) -> Result<T, Missing> {
         self.channel.take(&mut *self.batch.borrow_mut(), will_wait)
     }
 }

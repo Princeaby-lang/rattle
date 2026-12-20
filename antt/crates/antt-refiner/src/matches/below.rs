@@ -46,7 +46,7 @@ impl El<'_, '_> {
 impl Judge<'_, '_, '_> {
     pub fn derived_tm(&mut self, s: SortId, which: Derived<K>, lv: &[Level]) -> Ask<T> {
         self.going()?;
-        let row = self.el.looks.derived(antt_tree::ids::Sort {
+        let row = self.el.loks.derived(antt_tree::ids::Sort {
             data: self.el.m.outer_id(s.0.0).1,
             sort: s.1,
         });
@@ -65,7 +65,7 @@ impl Judge<'_, '_, '_> {
         Ok(match which {
             Derived::Ap(_) => self.written_out(d, lv, None),
             Derived::NoConfusionAt(c) => {
-                let (refl, diag) = (self.refl(), row.diag.expect("looked for"));
+                let (refl, diag) = (self.refl(), row.diag.expect("loked for"));
                 let refl = self.emit(refl, 0);
                 let (k, all) = (self.el.mk(Node::Var(0)), self.con_decl(c).fields.len() + 1);
                 let body = self.el.mk(Node::App(k, &vec![refl; all]));
@@ -119,7 +119,7 @@ impl Judge<'_, '_, '_> {
             _ => None,
         });
         // (what names no variable needs no face)
-        let closed = [tm, of].iter().all(|&t| self.el.m.terms.loose(t) == 0);
+        let closed = [tm, of].iter().all(|&t| self.el.m.terms.lose(t) == 0);
         let there = self
             .el
             .with_ambient(cx, |it| it.assumed *= u32::from(!closed));
@@ -152,7 +152,7 @@ impl Judge<'_, '_, '_> {
     fn of_layers(&mut self, name: &str, levels: &[Level]) -> Option<T> {
         let d = self
             .el
-            .looks
+            .loks
             .built_in(&format!("Prim.Native.Nat.layers.{name}"))?;
         let (d, levels) = (self.el.m.def_id(d), self.levels(levels));
         Some(self.constant(Node::Def(d, levels)))

@@ -95,7 +95,7 @@ fn under_a_chain(depth: usize, body: &str) -> String {
     )
 }
 
-/// A blank left open under 26 hypotheses is reported as unsolved and does not meet the step limit: neither the look for a type with one element
+/// A blank left open under 26 hypotheses is reported as unsolved and does not meet the step limit: neither the lok for a type with one element
 /// nor the print of the blank's type may walk the hypotheses' types as trees.
 // (not in the audit build: its questions use the declaration's steps)
 #[test]
@@ -130,7 +130,7 @@ const WITH_ONE_ELEMENT: [&str; 7] = [
     "late0 _ (λ i. mkQ (p i))",
 ];
 
-/// A blank at a type with one element is solved under 26 hypotheses too, and the text does not meet the step limit: to solve it, the blank's
+/// A blank at a type with one element is solved under 26 hypotheses to, and the text does not meet the step limit: to solve it, the blank's
 /// context is entered three times, and none of the three may evaluate the chain's types, which nothing reads.
 // (not in the audit build: its questions use the declaration's steps)
 #[test]

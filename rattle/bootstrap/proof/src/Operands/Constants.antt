@@ -12,31 +12,31 @@ from RattleFunction.Agreement use Encodes, IsPublic
 from RattleIeee.Bits use nan_bits
 from RattleIeee.Float use Format
 from RattleIntegers.Integer use modulo, pos, ℤ
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Bytes use from_list
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use maybe_uninit_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar
 from RattleLanguage.Value use
-    Provenance, Value, Values, aggregate, any_bytes, bool, float, from_bits, int, maybe_nan, ptr,
+    Provenance, Value, Values, aggregate, any_bytes, bol, float, from_bits, int, maybe_nan, ptr,
     uninit, unit
 from RattleMemory.Memory use Memory
 from RattleMini.Numbers use Number, literal
 from RattleMini.Objects use as_integer
 from RattleMini.Operands use constant_number
-from RattleMiniProof.Arithmetic use literal_denotes
-from RattleMiniProof.Encodings.Laws use encoded_int_fits
-from RattleMiniProof.Machine.Scene use Denotes, Scene
-from RattleMiniProof.Objects.Claims use IsOf
-from RattleMiniProof.Objects.Scalars use IsUsable, number_of
-from RattleMiniProof.Objects.Typing use address_is_word, encoding_of, is_of_own, is_of_type
-from native.Bool use eqb
-from std.Bool use cond, not
+from RattleMiniProf.Arithmetic use literal_denotes
+from RattleMiniProf.Encodings.Laws use encoded_int_fits
+from RattleMiniProf.Machine.Scene use Denotes, Scene
+from RattleMiniProf.Objects.Claims use IsOf
+from RattleMiniProf.Objects.Scalars use IsUsable, number_of
+from RattleMiniProf.Objects.Typing use address_is_word, encoding_of, is_of_own, is_of_type
+from native.Bol use eqb
+from std.Bol use cond, not
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -62,7 +62,7 @@ mod _ (declarations : Declarations) where
       → IsOf declarations (aggregate own variant fields) ty
       → ¬ (as_integer ty ≡ some kind)
   has_fields _ _ _ (scalar (Ty.int _)) _ never _ = cc only never
-  has_fields _ _ _ (scalar Ty.bool) _ never _ = cc only never
+  has_fields _ _ _ (scalar Ty.bol) _ never _ = cc only never
   has_fields _ _ _ (scalar Ty.raw_pointer) _ never _ = cc only never
   has_fields _ _ _ (scalar Ty.non_null) _ never _ = cc only never
   has_fields _ _ _ (scalar (Ty.float _)) _ never _ = cc only never
@@ -75,7 +75,7 @@ mod _ (declarations : Declarations) where
       → ((n : ℤ) × (number_of value ≡ some n))
         ⊎ ((format : Format) × (value ≡ maybe_nan format none))
   is_numeric (int _ n) _ _ _ _ = inl (n, refl)
-  is_numeric (bool _) _ _ _ _ = inl (_, refl)
+  is_numeric (bol _) _ _ _ _ = inl (_, refl)
   is_numeric (ptr _) _ _ _ _ = inl (_, refl)
   is_numeric (float _ _) _ _ _ _ = inl (_, refl)
   is_numeric (maybe_nan _ (some _)) _ _ _ _ = inl (_, refl)
@@ -168,8 +168,8 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
               has_value = whole.has_value ∙ omega only (modulo-lt (2 ^ 128) omega n);
             }),
           encoded_int_fits declarations ty n layout 0 bytes has_layout encodes)
-    reads_scalar Ty.bool value it makes _ found =
-        let (is_small, same) = only_if_found _ (bool (eqb bits 1)) makes in
+    reads_scalar Ty.bol value it makes _ found =
+        let (is_small, same) = only_if_found _ (bol (eqb bits 1)) makes in
         let is_bits : bits ≡ cond (eqb bits 1) 1 0 = grind_qf only is_small in
         subst (IsRead (IsPublic Describes memory) scene it) same
           (_, refl, subst (λ n. Denotes scene it (pos n)) is_bits (reads_literal it found), tt)
@@ -230,7 +230,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   holds_scalar Ty.unit bits _ actual makes _ =
       subst (λ it. Holds declarations (Encodes Describes memory) it actual)
         (only_if_found _ unit makes).1 (holds_unit declarations is_for_x86 Describes memory actual)
-  holds_scalar Ty.bool _ _ _ makes never =
+  holds_scalar Ty.bol _ _ _ makes never =
       absurd (cc only (ap (λ it. as_integer (type_of it)) (only_if_found _ _ makes).1 ∙ never))
   holds_scalar (Ty.int _) _ _ _ makes never =
       absurd (cc only (ap (λ it. as_integer (type_of it)) (only_if_found _ _ makes).1 ∙ never))

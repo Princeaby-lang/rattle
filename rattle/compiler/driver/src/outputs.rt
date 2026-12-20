@@ -33,7 +33,7 @@ use crate::{Key, Session};
 use base::{ItemId, Span};
 use codegen::Unit;
 use object::{Declaration, Object};
-use pool::Pool;
+use pol::Pol;
 use resolve::{BuildTarget, Interface};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -46,29 +46,29 @@ const TARGET: BuildTarget = BuildTarget::X64Linux;
 impl Session {
     /// What dependents are checked against. Of the bodies, it reads a `const fn`'s, and those that decide a
     /// future's or a returned `impl Trait`'s markers.
-    pub fn interface(&mut self, pool: &Pool) -> Result<Interface, Errors> {
-        self.check_exports(pool)?;
-        Ok(self.current_interface(true, pool))
+    pub fn interface(&mut self, pol: &Pol) -> Result<Interface, Errors> {
+        self.check_exports(pol)?;
+        Ok(self.current_interface(true, pol))
     }
 
     /// It has the items and the macros of [`Self::interface`], and may have nothing else.
-    pub fn interface_items(&mut self, pool: &Pool) -> Result<Interface, Errors> {
-        self.check_exports(pool)?;
-        Ok(self.current_interface(false, pool))
+    pub fn interface_items(&mut self, pol: &Pol) -> Result<Interface, Errors> {
+        self.check_exports(pol)?;
+        Ok(self.current_interface(false, pol))
     }
 
-    fn check_exports(&mut self, pool: &Pool) -> Result<(), Errors> {
-        resolve_and_reveal(self, pool)?;
-        if !has_same_exports(self, pool)? {
+    fn check_exports(&mut self, pol: &Pol) -> Result<(), Errors> {
+        resolve_and_reveal(self, pol)?;
+        if !has_same_exports(self, pol)? {
             let batches = self.batches_of(&[Kind::Declarations]);
-            check_mir(self, &batches, pool)?;
+            check_mir(self, &batches, pol)?;
         }
-        export_markers(self, pool)
+        export_markers(self, pol)
     }
 
     /// The crate must have resolved. While the interface stays equal, this gives clones of one. Unless
     /// the caller `reads_names`, it may have none, since chains of globs can make them very many.
-    pub(crate) fn current_interface(&mut self, reads_names: bool, pool: &Pool) -> Interface {
+    pub(crate) fn current_interface(&mut self, reads_names: bol, pol: &Pol) -> Interface {
         let interface = match self.interface.take() {
             Some(old) if !self.is_interface_stale && (self.interface_has_names || !reads_names) =>
                 old,
@@ -77,7 +77,7 @@ impl Session {
                 let had_names = self.interface_has_names;
                 self.interface_has_names = reads_names
                     || matches!(self.passes.mode, engine::Mode::Incremental);
-                let new = self.new_interface(pool);
+                let new = self.new_interface(pol);
                 let has_enough = had_names || !self.interface_has_names;
                 old.filter(|it| has_enough && it.is_same(&new))
                     .unwrap_or(new)
@@ -88,29 +88,29 @@ impl Session {
         interface
     }
 
-    fn new_interface(&self, pool: &Pool) -> Interface {
-        let (definitions, alone) = (&self.passes.scope.definitions, pool.alone());
+    fn new_interface(&self, pol: &Pol) -> Interface {
+        let (definitions, alone) = (&self.passes.scope.definitions, pol.alone());
         let (given, hidden) = (&self.given.interfaces, &self.markers.exported);
-        let (made, pool) = (&self.reals.made, self.for_headers(pool, &alone));
+        let (made, pol) = (&self.reals.made, self.for_headers(pol, &alone));
         if self.interface_has_names {
-            Interface::with_markers(definitions, given, hidden, made, pool)
+            Interface::with_markers(definitions, given, hidden, made, pol)
         } else {
-            Interface::without_names(definitions, given, hidden, made, pool)
+            Interface::without_names(definitions, given, hidden, made, pol)
         }
     }
 
     /// The source that the crate's `extern "Rust"` blocks call.
-    pub fn shims(&mut self, pool: &Pool) -> Result<String, Errors> {
-        self.resolve(pool)?;
+    pub fn shims(&mut self, pol: &Pol) -> Result<String, Errors> {
+        self.resolve(pol)?;
         Ok(foreign::write_shims(self.items()))
     }
 
     /// What dependents' code relies on.
-    pub fn codegen_interface(&mut self, pool: &Pool) -> Result<Arc<Unit>, Errors> {
+    pub fn codegen_interface(&mut self, pol: &Pol) -> Result<Arc<Unit>, Errors> {
         // This lays nothing out, so only the object reports an infinite type.
-        resolve_and_reveal(self, pool)?;
-        if has_same_exports(self, pool)? {
-            let interface = self.current_interface(false, pool);
+        resolve_and_reveal(self, pol)?;
+        if has_same_exports(self, pol)? {
+            let interface = self.current_interface(false, pol);
             if let Some(unit) = self
                 .exported
                 .as_ref()
@@ -120,19 +120,19 @@ impl Session {
             }
         }
         let batches = declaring_batches(self);
-        let checked = check_mir(self, &batches, pool)?;
+        let checked = check_mir(self, &batches, pol)?;
 
-        let (made_up, built_ins) = (results::made_up(self, pool)?, built_in_ids(self, pool)?);
-        let interface = self.current_interface(false, pool);
-        let alone = pool.alone();
-        let pool = self.for_headers(pool, &alone);
+        let (made_up, built_ins) = (results::made_up(self, pol)?, built_in_ids(self, pol)?);
+        let interface = self.current_interface(false, pol);
+        let alone = pol.alone();
+        let pol = self.for_headers(pol, &alone);
         let old = self.exported.take();
         let exported = Exported::new(
             &OwnMir::new(self, made_up),
             interface,
             &built_ins,
             old,
-            pool,
+            pol,
         );
         let Ok(exported) = exported else {
             return Err(ill_formed(self));
@@ -145,8 +145,8 @@ impl Session {
 
     /// Like [`Self::check`], but of the bodies it reads only those that a codegen interface needs,
     /// and those that nobody wrote.
-    pub fn check_declarations(&mut self, pool: &Pool) -> Result<Vec<Arc<Unit>>, Errors> {
-        self.resolve(pool)?;
+    pub fn check_declarations(&mut self, pol: &Pol) -> Result<Vec<Arc<Unit>>, Errors> {
+        self.resolve(pol)?;
 
         let mut batches = self.batches_of(&[
             Kind::Declarations,
@@ -154,12 +154,12 @@ impl Session {
             Kind::Derived,
         ]);
         self.add_built_ins(&mut batches);
-        Ok(units(&check(self, &batches, pool)?))
+        Ok(units(&check(self, &batches, pol)?))
     }
 
     /// Checks every item, and gives each batch's MIR.
-    pub fn check(&mut self, pool: &Pool) -> Result<Vec<Arc<Unit>>, Errors> {
-        Ok(units(&check_all(self, pool)?))
+    pub fn check(&mut self, pol: &Pol) -> Result<Vec<Arc<Unit>>, Errors> {
+        Ok(units(&check_all(self, pol)?))
     }
 
     /// It is `None` unless the batch has been checked since the crate last resolved.
@@ -168,38 +168,38 @@ impl Session {
     }
 
     /// Like [`Self::check`], and it makes the session ready to serve as each batch's [`codegen::Neighbors`].
-    pub fn prepare_code(&mut self, pool: &Pool) -> Result<Vec<Arc<Unit>>, Errors> {
-        resolve_and_reveal(self, pool)?;
-        let (batches, foreign) = check_callers(self, pool)?;
-        let used = callees::prepare(self, &foreign, &batches, pool)?;
-        self.prepared = Prepared::new(self, &batches, &used, pool);
+    pub fn prepare_code(&mut self, pol: &Pol) -> Result<Vec<Arc<Unit>>, Errors> {
+        resolve_and_reveal(self, pol)?;
+        let (batches, foreign) = check_callers(self, pol)?;
+        let used = callees::prepare(self, &foreign, &batches, pol)?;
+        self.prepared = Prepared::new(self, &batches, &used, pol);
         Ok(units(&batches))
     }
 
     /// Like [`Self::check`], and it also finds the types that contain themselves.
-    pub(crate) fn check_layouts(&mut self, pool: &Pool) -> Result<Vec<Arc<Checked>>, Errors> {
-        resolve_and_reveal(self, pool)?;
-        if let Some(batches) = still_laid_out(self, pool)? {
+    pub(crate) fn check_layouts(&mut self, pol: &Pol) -> Result<Vec<Arc<Checked>>, Errors> {
+        resolve_and_reveal(self, pol)?;
+        if let Some(batches) = still_laid_out(self, pol)? {
             return Ok(batches);
         }
         let ids = self.all_batches();
-        let batches = check_mir(self, &ids, pool)?;
-        lay_out(self, &[], pool)?;
+        let batches = check_mir(self, &ids, pol)?;
+        lay_out(self, &[], pol)?;
         self.claims.note_whole();
         self.keep_laid_out(&batches);
         Ok(batches)
     }
 
-    pub fn object(&mut self, pool: &Pool) -> Result<Object, Errors> {
-        resolve_and_reveal(self, pool)?;
-        if let Some(object) = updated_object(self, pool)? {
+    pub fn object(&mut self, pol: &Pol) -> Result<Object, Errors> {
+        resolve_and_reveal(self, pol)?;
+        if let Some(object) = updated_object(self, pol)? {
             return Ok(object);
         }
-        let (checked, foreign) = check_callers(self, pool)?;
+        let (checked, foreign) = check_callers(self, pol)?;
         let batches = self.all_batches();
-        let used = build_neighbors(self, &foreign, &batches, &checked, pool)?;
+        let used = build_neighbors(self, &foreign, &batches, &checked, pol)?;
 
-        let compiled = results::code_of(self, &batches, &checked, pool)?;
+        let compiled = results::code_of(self, &batches, &checked, pol)?;
         let (mut outside, mut errors) = (Vec::new(), Vec::new());
         for batch in &compiled {
             report(self, &batch.failures, &mut errors);
@@ -207,8 +207,8 @@ impl Session {
         }
         fail_on(errors)?;
 
-        let made_up = results::made_up(self, pool)?;
-        let imported = imports(self, outside, &made_up, &used, pool)?;
+        let made_up = results::made_up(self, pol)?;
+        let imported = imports(self, outside, &made_up, &used, pol)?;
         self.claims.note_whole();
         self.keep_object(&batches, &checked, &compiled, used, &imported);
         Ok(object_of(&compiled, imported))
@@ -226,12 +226,12 @@ pub fn object_of(compiled: &[Arc<Compiled>], imported: Vec<Declaration>) -> Obje
 }
 
 /// Of the tuples and the other built-in items, if this crate has them.
-pub fn built_in_ids(session: &mut Session, pool: &Pool) -> Result<Vec<ItemId>, Errors> {
+pub fn built_in_ids(session: &mut Session, pol: &Pol) -> Result<Vec<ItemId>, Errors> {
     let mut ids = Vec::new();
     if let Some(batch) = session.batches.built_ins
         && session.passes.scope.built_ins().is_some()
     {
-        for checked in results::mir(session, &[batch], pool)? {
+        for checked in results::mir(session, &[batch], pol)? {
             ids.append(&mut checked.ids());
         }
     }
@@ -248,41 +248,41 @@ fn push_unless_empty(batch: &object::Batch, out: &mut Vec<object::Batch>) {
     }
 }
 
-fn check_all(session: &mut Session, pool: &Pool) -> Result<Vec<Arc<Checked>>, Errors> {
-    session.resolve(pool)?;
+fn check_all(session: &mut Session, pol: &Pol) -> Result<Vec<Arc<Checked>>, Errors> {
+    session.resolve(pol)?;
 
     let batches = session.all_batches();
-    check(session, &batches, pool)
+    check(session, &batches, pol)
 }
 
 /// The same, for a step that makes code, once the crate has resolved.
 fn check_callers(
     session: &mut Session,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Arc<Checked>>, ForeignHeaders), Errors> {
     let batches = session.all_batches();
-    let foreign = results::foreign_callees(session, &batches, pool)?;
-    Ok((check_mir(session, &batches, pool)?, foreign))
+    let foreign = results::foreign_callees(session, &batches, pol)?;
+    Ok((check_mir(session, &batches, pol)?, foreign))
 }
 
 /// What comes before any MIR.
-fn resolve_and_reveal(session: &mut Session, pool: &Pool) -> Result<(), Errors> {
-    session.resolve(pool)?;
+fn resolve_and_reveal(session: &mut Session, pol: &Pol) -> Result<(), Errors> {
+    session.resolve(pol)?;
     check_library(session)?;
-    reveal(session, pool);
+    reveal(session, pol);
     Ok(())
 }
 
 fn check(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Checked>>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
 {
     check_library(session)?;
-    reveal(session, pool);
-    check_mir(session, batches, pool)
+    reveal(session, pol);
+    check_mir(session, batches, pol)
 }
 
 fn check_library(session: &mut Session) -> Result<(), Errors>
@@ -298,23 +298,23 @@ fn check_library(session: &mut Session) -> Result<(), Errors>
 fn check_mir(
     session: &mut Session,
     batches: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Checked>>, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
 {
-    let checked = results::mir(session, batches, pool)?;
+    let checked = results::mir(session, batches, pol)?;
     let scope = &session.passes.scope;
     if let Err(failure) = session.claims.check(scope, batches, &checked) {
         return Err(errors_of(session, failure));
     }
-    report_all(session, &checked, pool)?;
+    report_all(session, &checked, pol)?;
     Ok(checked)
 }
 
 pub fn report_all(
     session: &mut Session,
     checked: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
@@ -323,13 +323,13 @@ pub fn report_all(
         report(session, &batch.failures, &mut errors);
     }
     report(session, &unreported(session, checked), &mut errors);
-    let refuted = refute_assumed(session, checked, pool)?;
+    let refuted = refute_assumed(session, checked, pol)?;
     report(session, &refuted, &mut errors);
     if errors.iter().any(|it| it.error().is_internal())
         && session.passes.scope.definitions.has_damaged_import()
     {
         errors.push(Diagnostic::new(
-            ItemId::root(session.name.as_str()),
+            ItemId::rot(session.name.as_str()),
             Span::new(0, 0),
             Error::Resolve(resolve::Error::DamagedInterface),
         ));
@@ -369,7 +369,7 @@ pub fn ill_formed(session: &Session) -> Errors {
         crate::passes::ILL_FORMED
     };
     vec![Diagnostic::new(
-        ItemId::root(session.name.as_str()),
+        ItemId::rot(session.name.as_str()),
         Span::new(0, 0),
         error
     )]
@@ -390,36 +390,36 @@ fn build_neighbors(
     foreign: &ForeignHeaders,
     batches: &[ItemId],
     checked: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Used, Errors>
     requires { All (HasBatch session.old.engine.inputs) batches.now }
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    let mentions = results::mentions(session, batches, pool)?;
+    let mentions = results::mentions(session, batches, pol)?;
 
     session.callees = Callees::new();
     let used = Used::of(session, foreign, mentions, &HashSet::new())?;
-    lay_out(session, &used.declarations, pool)?;
+    lay_out(session, &used.declarations, pol)?;
     let keys = headers(checked, &used.generic_functions);
-    build_headers(session, foreign, &keys, pool)?;
+    build_headers(session, foreign, &keys, pol)?;
     Ok(used)
 }
 
 /// Lays out all the crate's own declarations, and these of other crates.
-fn lay_out(session: &mut Session, foreign: &[ItemId], pool: &Pool) -> Result<(), Errors>
+fn lay_out(session: &mut Session, foreign: &[ItemId], pol: &Pol) -> Result<(), Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
     if !session.passes.scope.definitions.targets().contains(&TARGET) {
-        let root = ItemId::root(session.name.as_str());
+        let rot = ItemId::rot(session.name.as_str());
         return Err(vec![Diagnostic::new(
-            root,
+            rot,
             Span::new(0, 0),
             Error::UnsupportedTarget(TARGET)
         )]);
     }
 
-    build(session, &[Key::Owners], pool)?;
-    check_frames(session, pool)?;
+    build(session, &[Key::Owners], pol)?;
+    check_frames(session, pol)?;
     let mut layouts: Vec<Key> = foreign
         .iter()
         .map(
@@ -429,12 +429,12 @@ fn lay_out(session: &mut Session, foreign: &[ItemId], pool: &Pool) -> Result<(),
         )
         .collect();
     let batches = declaring_batches(session);
-    'batches: for batch in results::mir(session, &batches, pool)? {
+    'batches: for batch in results::mir(session, &batches, pol)? {
         'declarations: for declaration in batch.unit.declarations() {
             layouts.push(Key::Layout(declaration.id()));
         }
     }
-    build_items(session, &layouts, pool)
+    build_items(session, &layouts, pol)
 }
 
 pub fn errors_of(session: &Session, failure: Failure) -> Errors {
@@ -483,7 +483,7 @@ pub fn report(session: &Session, failures: &[Failure], out: &mut Errors) {
     let placer = Placer::new(session, &scope.expansions, &scope.definitions);
     for failure in failures {
         let Some((module, item)) = session.written(failure.item) else {
-            placer.add_failure(ItemId::root(session.name.as_str()), 0, failure, out);
+            placer.add_failure(ItemId::rot(session.name.as_str()), 0, failure, out);
             continue;
         };
         match at_field(module, item, failure) {

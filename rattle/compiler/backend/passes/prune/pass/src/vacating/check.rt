@@ -30,7 +30,7 @@ use mir::{
     AllStatements, Body, Constant, Declaration, ImplConstant, List, PackedDeclaration,
     PackedFunction, Rvalue, Statement, VectorOp,
 };
-use pool::Pool;
+use pol::Pol;
 
 pub(crate) fn add_statics(declaration: Declaration<'_>, out: &mut Vec<ItemId>)
     ensures { Adds out.old (statics_in declaration) out.new }
@@ -66,11 +66,11 @@ fn add_held<'a>(mut constants: List<'a, ImplConstant>, out: &mut Vec<ItemId>)
 
 #[partial]
 #[never_panics]
-pub(crate) fn units_show(waiting: &Waiting<'_>, units: &[Unit], pool: &Pool) -> bool
+pub(crate) fn units_show(waiting: &Waiting<'_>, units: &[Unit], pol: &Pol) -> bol
     ensures { IsTrue result → Every (UnitShows (is_gone waiting.now)) units.now }
 {
     for unit in units {
-        if !unit_shows(waiting, unit, pool) {
+        if !unit_shows(waiting, unit, pol) {
             return false;
         }
     }
@@ -79,10 +79,10 @@ pub(crate) fn units_show(waiting: &Waiting<'_>, units: &[Unit], pool: &Pool) -> 
 
 #[partial]
 #[never_panics]
-fn unit_shows(waiting: &Waiting<'_>, unit: &Unit, pool: &Pool) -> bool
+fn unit_shows(waiting: &Waiting<'_>, unit: &Unit, pol: &Pol) -> bol
     ensures { IsTrue result → UnitShows (is_gone waiting.now) unit.now }
 {
-    if !functions_show(waiting, unit.functions(), pool) {
+    if !functions_show(waiting, unit.functions(), pol) {
         return false;
     }
     declarations_show(waiting, unit.declarations())
@@ -90,19 +90,19 @@ fn unit_shows(waiting: &Waiting<'_>, unit: &Unit, pool: &Pool) -> bool
 
 #[partial]
 #[never_panics]
-fn functions_show(waiting: &Waiting<'_>, functions: &[Named<PackedFunction>], pool: &Pool) -> bool
+fn functions_show(waiting: &Waiting<'_>, functions: &[Named<PackedFunction>], pol: &Pol) -> bol
     ensures { IsTrue result → Every (FunctionShows (is_gone waiting.now)) functions.now }
 {
-    let answers = pool.map(
+    let answers = pol.map(
         functions,
-        |named: &Named<PackedFunction>| -> bool
+        |named: &Named<PackedFunction>| -> bol
             ensures { IsTrue result → FunctionShows (is_gone waiting.now) named.now }
         { function_shows(waiting, named) },
     );
     all_true(&answers)
 }
 
-fn declarations_show(waiting: &Waiting<'_>, declarations: &[Named<PackedDeclaration>]) -> bool
+fn declarations_show(waiting: &Waiting<'_>, declarations: &[Named<PackedDeclaration>]) -> bol
     ensures { IsTrue result → Every (DeclarationShows (is_gone waiting.now)) declarations.now }
 {
     for named in declarations {
@@ -113,7 +113,7 @@ fn declarations_show(waiting: &Waiting<'_>, declarations: &[Named<PackedDeclarat
     true
 }
 
-fn function_shows(waiting: &Waiting<'_>, named: &Named<PackedFunction>) -> bool
+fn function_shows(waiting: &Waiting<'_>, named: &Named<PackedFunction>) -> bol
     ensures { IsTrue result → FunctionShows (is_gone waiting.now) named.now }
 {
     if !is_used(waiting, named.id()) {
@@ -128,7 +128,7 @@ fn function_shows(waiting: &Waiting<'_>, named: &Named<PackedFunction>) -> bool
 }
 
 /// A coroutine runs only parts of its body.
-fn body_shows(waiting: &Waiting<'_>, body: Body<'_>) -> bool
+fn body_shows(waiting: &Waiting<'_>, body: Body<'_>) -> bol
     ensures {
         IsTrue result → All (may_select (is_gone waiting.now)) (by_body (body_of body))
     }
@@ -142,7 +142,7 @@ fn body_shows(waiting: &Waiting<'_>, body: Body<'_>) -> bool
 }
 
 /// Of the statement's own pointers, and not those in the bodies inside it.
-fn statement_shows(waiting: &Waiting<'_>, statement: Statement<'_>) -> bool
+fn statement_shows(waiting: &Waiting<'_>, statement: Statement<'_>) -> bol
     ensures {
         IsTrue result
         → All (may_select (is_gone waiting.now)) (outside_bodies (statement_of statement))
@@ -156,7 +156,7 @@ fn statement_shows(waiting: &Waiting<'_>, statement: Statement<'_>) -> bool
     }
 }
 
-fn rvalue_shows(waiting: &Waiting<'_>, rvalue: Rvalue<'_>) -> bool
+fn rvalue_shows(waiting: &Waiting<'_>, rvalue: Rvalue<'_>) -> bol
     ensures {
         IsTrue result → All (may_select (is_gone waiting.now)) (by_rvalue (rvalue_of rvalue))
     }
@@ -167,7 +167,7 @@ fn rvalue_shows(waiting: &Waiting<'_>, rvalue: Rvalue<'_>) -> bool
     }
 }
 
-fn declaration_shows(waiting: &Waiting<'_>, named: &Named<PackedDeclaration>) -> bool
+fn declaration_shows(waiting: &Waiting<'_>, named: &Named<PackedDeclaration>) -> bol
     ensures { IsTrue result → DeclarationShows (is_gone waiting.now) named.now }
 {
     if !is_used(waiting, own_id(named)) {

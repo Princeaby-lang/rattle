@@ -121,7 +121,7 @@ from mathlib.Order.Notation use ⊤, ⊥ₒ
 use mathlib.Order.RelIso.Basic.RelEmbedding
 use mathlib.Order.RelIso.Basic.RelIso
 from mathlib.Prelude.Base use
-    Coded, El, El-mere, Nonempty, Nonemptyᵖ, SMul, any_proof, ap, ap_proof, dec, eqv, fun_ext⁻,
+    Coded, El, El-mere, Nonempty, Nonemptyᵖ, SMul, any_prof, ap, ap_prof, dec, eqv, fun_ext⁻,
     in_all, in_and, in_eq, in_ex, in_refl, law, obtain, out_eq, out_ex, refl, subst, suc, sym, zero,
     ×_encodes, Π_coded', Ω, ℕ, ≡_encodes, ≡_mere, 𝟘, ↥◌, ◌<ᵖ◌, ◌^◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊔◌, ◌⬝◌, ⟦◌⟧
@@ -228,7 +228,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   unfoldable pub from mathlib.Order.RelIso.Basic.Subtype use rel_embedding
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Core use Quotient
 
   pub mod Iff where
@@ -246,7 +246,7 @@ pub mod Submodule where
         ⦃gα₂ : AddCommGroup α₂⦄ ⦃modα₁α₂ : Module α₁ α₂⦄ {α₃ : Type μ} ⦃cα₃ : Coded α₃⦄
         ⦃rα₃ : Ring α₃⦄ ⦃smulα₃α₁ : SMul α₃ α₁⦄ ⦃modα₃α₂ : Module α₃ α₂⦄
         ⦃stα₃ : IsScalarTower α₃ α₁ α₂⦄ {a : Submodule α₁ α₂}
-        (x : Root.Quotient (quotient_rel (restrict_scalars α₃ a)))
+        (x : Rot.Quotient (quotient_rel (restrict_scalars α₃ a)))
         → α₂ ⧸ a
     unfolding HasQuotient-Quotient SetLike.coe restrict_scalars
     restrict_scalars_equiv-cast x = x
@@ -268,17 +268,17 @@ pub mod Submodule where
             let rel =
               quotient_rel ⦃cR = cS⦄ ⦃cM = cM⦄
                 (restrict_scalars S ⦃cS = cS⦄ ⦃cR = cR⦄ ⦃cM = cM⦄ P) in
-            let e = Root.Quotient.congr_right ⦃cα = cM⦄ {r = rel} {r' = rel} λ _ _. Root.Iff.rfl in
+            let e = Rot.Quotient.congr_right ⦃cα = cM⦄ {r = rel} {r' = rel} λ _ _. Rot.Iff.rfl in
             record {
               to_linear_map = record {
                 to_add_hom = record {
                   to_fun = e.0;
                   map_add'' =
-                      Root.Quotient.ind ⦃cα = cM⦄ {s = rel}
-                        λ _. Root.Quotient.ind ⦃cα = cM⦄ {s = rel} λ _. in_refl;
+                      Rot.Quotient.ind ⦃cα = cM⦄ {s = rel}
+                        λ _. Rot.Quotient.ind ⦃cα = cM⦄ {s = rel} λ _. in_refl;
                 };
                 map_smul'' =
-                    in_all λ _. in_all (Root.Quotient.ind ⦃cα = cM⦄ {s = rel} λ _. in_refl);
+                    in_all λ _. in_all (Rot.Quotient.ind ⦃cα = cM⦄ {s = rel} λ _. in_refl);
               };
               inv_fun = Equiv.inv_fun e;
               left_inv' = equiv_left e;
@@ -378,7 +378,7 @@ pub mod Submodule where
         → Fintype (M ⧸ S)
     fintype S =
         Fintype.via_quotient_submodule
-          (Root.Quotient.fintype (quotient_rel S) ⦃dα = λ _ _. classical⦄)
+          (Rot.Quotient.fintype (quotient_rel S) ⦃dα = λ _ _. classical⦄)
 
   from Quotient use fintype as Quotient-fintype
 
@@ -559,15 +559,15 @@ pub mod Submodule where
 
       pub map_q-pow : {f : M →ₗ⟨ R ⟩ M} (h : p ≤ comap f p) (k : ℕ) (h' : p ≤ comap (f ^ k) p)
           → map_q p p (f ^ k) h' ≡ map_q p p f h ^ k
-      map_q-pow {f} h zero h'' = simp (ap_proof (map_q p {τ₁₂ = RingHom.id R} p) (pow-zero f) h'',
+      map_q-pow {f} h zero h'' = simp (ap_prof (map_q p {τ₁₂ = RingHom.id R} p) (pow-zero f) h'',
           Up.Basic.Submodule.map_q-id, pow-zero {M = M ⧸ p →ₗ⟨ R ⟩ M ⧸ p} _)
       map_q-pow {f} h (suc k') h'' =
           simp
-            (ap_proof (map_q p {τ₁₂ = RingHom.id R} p)
+            (ap_prof (map_q p {τ₁₂ = RingHom.id R} p)
                 (Module.End.iterate-succ ⦃modRM = modRM⦄ {f' = f} k') h'',
               Module.End.iterate-succ {R = R} {M = M ⧸ p} {f' = _})
             (rw
-              (any_proof (map_q p p ((f ^ k') ∘ₗ f)) (
+              (any_prof (map_q p p ((f ^ k') ∘ₗ f)) (
                   map_q-comp p p p f _ h (le-comap-pow_of_le-comap p {f = f} h k')
                     (le_trans h (comap_mono {f = f} (le-comap-pow_of_le-comap p {f = f} h k')))),
                 map_q-pow {f = f} h k' (le-comap-pow_of_le-comap p {f = f} h k')))

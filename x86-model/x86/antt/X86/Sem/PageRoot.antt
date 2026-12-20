@@ -32,8 +32,8 @@ use X86.Std.Option
 
 -- The low bits of CR3 that count without context identifiers: two cache controls, and under PAE
 -- paging part of the address.
-unfoldable pub usedRootBits : (r : Paging) → Bits 12
-usedRootBits r = if Walk.topLevel r == PageLevel.paePdpt then 0xFF8 # 12 else 0x18 # 12
+unfoldable pub usedRotBits : (r : Paging) → Bits 12
+usedRotBits r = if Walk.topLevel r == PageLevel.paePdpt then 0xFF8 # 12 else 0x18 # 12
 
 -- The physical address of a guest-physical one. Without nested paging they are equal.
 unfoldable pub hostAddress : (a : PAddr) (kind : AccessKind) → Sem PAddr
@@ -51,10 +51,10 @@ pdptes r = if ! Paging.usesPae r || Paging.usesNpt r then pure [] else do
   parAll (List.map (λ i. load 64 (List.range' (table + 8 * i) 8)) (List.range 4))
 
 -- 32-bit paging with the upper half of CR3 set is not modelled where that half may count.
-unfoldable pub checkShortRoot : (r : Paging) → Sem Unit
-checkShortRoot r = do
+unfoldable pub checkShortRot : (r : Paging) → Sem Unit
+checkShortRot r = do
   let wide = r.cr0.pg && ! r.cr4.pae && r.cr3.frame >>> 20 != 0 # 40
-  stuckIf (wide && (← quirk Quirk.shortPagingWideRoot))
+  stuckIf (wide && (← quirk Quirk.shortPagingWideRot))
 
 -- The top entries with reserved bits.
 unfoldable pub badPdptes : (r : Paging) (top : List PageEntry) → Sem (List PageEntry)

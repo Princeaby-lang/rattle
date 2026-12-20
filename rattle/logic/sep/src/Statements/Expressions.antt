@@ -10,13 +10,13 @@ from RattleDenotation.Intrinsics use intrinsic_action
 from RattleIeee.Convert use to_signed
 from RattleIeee.Float use Float
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, ltb_ℤ, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
+    eqb_ℤ, flor_div, ltb_ℤ, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
 from RattleLanguage.Operators use
-    binary_mode, binary_value, bool_binary, cast_value, exact, int_binary, int_result, is_shift,
+    binary_mode, binary_value, bol_binary, cast_value, exact, int_binary, int_result, is_shift,
     quotient, saturated_value, shift, truncated_value, unary_mode, unary_value, wrap
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Operand, Rvalue, Ty, UnaryOp, abs, add, addr, any_nan, binary, bit_and,
     bit_deposit, bit_extract, bit_nand, bit_or, bit_xor, carryless_mul, cast, const_value,
@@ -25,40 +25,40 @@ from RattleLanguage.Syntax use
     shl, shr, strict, sub, swap_bytes, three_way, trailing_zeros, truncating_cast, u32, u8, unary,
     variant_of, with_addr, wrapping
 from RattleLanguage.Target use unsigned_word
-from RattleLanguage.Types use Concrete, Declarations, as_const, lookup, scalar
+from RattleLanguage.Types use Concrete, Declarations, as_const, lokup, scalar
 from RattleLanguage.Value use
-    Pointer, Value, aggregate, bool, eqb_IntTy, fits, from_values, int, is_signed, next_value, ptr,
+    Pointer, Value, aggregate, bol, eqb_IntTy, fits, from_values, int, is_signed, next_value, ptr,
     to_values, width
 from RattleOwnership.Values use
-    FieldValues, HasLayout, HasType, IsVariant, a_usize, bool_type, int_type, integer_of, number_of,
+    FieldValues, HasLayout, HasType, IsVariant, a_usize, bol_type, int_type, integer_of, number_of,
     or_else, pointer_of, raw_pointer_type, unit_type
 from RattleSep.Places.Typing use
-    aggregate_typed, bool_typed, int_typed, is_aggregate, raw_pointer_typed
-from RattleSep.Proofs.Operators use
+    aggregate_typed, bol_typed, int_typed, is_aggregate, raw_pointer_typed
+from RattleSep.Profs.Operators use
     count_places-le, fits-bit_and, fits-bit_or, fits-bit_xor, fits-clamp, fits-complement,
-    fits-extracted, fits-floor_div, fits-from_places, fits-not, fits-rem, fits-small, fits-wrap
+    fits-extracted, fits-flor_div, fits-from_places, fits-not, fits-rem, fits-small, fits-wrap
 from RattleSep.Statements.Control {𝓁} use Knows, Started, context_for
 from RattleSep.Statements.Operands {𝓁} use
     AllRead, IfSome, IsKind, ReadsAs, all_values, bind_as, has_kind, if_bound, if_only, is_shown,
     next_read, none_read, operands_read, own_number, passes, pointer_value, present, variant_known,
     when_some
 from RattleSep.Statements.Scalars use
-    bool_of, typed_bool, typed_int, typed_usize, usize_type, usize_typed
+    bol_of, typed_bol, typed_int, typed_usize, usize_type, usize_typed
 from RattleSep.Statements.Symbolic use
-    AllTyped, Assigned, Frame, Kind, Outcome, Typed, a_bool, an_int, assignment, binary_outcome,
+    AllTyped, Assigned, Frame, Kind, Outcome, Typed, a_bol, an_int, assignment, binary_outcome,
     cast_outcome, field_of_value, field_type, field_types, is_pointer, kind_of, local_type,
     operand_in, operands_of, outcome_of, result_type, shown_value, type_in, types_of, unary_outcome,
     values_of, variant_of_value
 from RattleSep.Typing use HaveTypes, field_values
-from RattleSpecs.Proofs.SepAssertion {𝓁} use same
-from native.Bool use eqb, ltb
+from RattleSpecs.Profs.SepAssertion {𝓁} use same
+from native.Bol use eqb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-bit_fits : (t : IntTy) (b : Bool) → fits t (pos (cond b 1 0)) ≡ true
+bit_fits : (t : IntTy) (b : Bol) → fits t (pos (cond b 1 0)) ≡ true
 bit_fits u8 b = grind_qf
 bit_fits _ b = grind_qf
 
@@ -67,7 +67,7 @@ if_weaker :
 if_weaker (some a) P Q f h = f a h
 if_weaker none P Q f h = tt
 
--- An operation on integers or booleans chooses no NaN's bits.
+-- An operation on integers or boleans choses no NaN's bits.
 unary_is_plain : (o : UnaryOp) (t : IntTy) (a : ℤ)
     → bind (unary_value o (int t a)) (gives_in (unary_mode o))
       ≡ bind (unary_value o (int t a)) gives
@@ -97,9 +97,9 @@ ints_are_plain (min any_nan) _ _ _ = refl
 ints_are_plain (max any_nan) _ _ _ = refl
 ints_are_plain _ _ _ _ = refl
 
-bools_are_plain : (o : BinaryOp) (a b : Bool) → IsPlain o (binary_value o (bool a) (bool b))
-bools_are_plain (add _) _ _ = refl
-bools_are_plain _ _ _ = refl
+bols_are_plain : (o : BinaryOp) (a b : Bol) → IsPlain o (binary_value o (bol a) (bol b))
+bols_are_plain (add _) _ _ = refl
+bols_are_plain _ _ _ = refl
 
 abbrev pub type_at : ℕ → List Concrete → Concrete
 type_at i types = or_else unit_type (get_elem? types i)
@@ -115,7 +115,7 @@ mod _ ⦃D : Declarations⦄ where
   result_typed saturating t n = int_typed t _ (fits-clamp t n)
   result_typed any_nan _ _ = tt
 
-  either_typed : (c : Concrete) (test : Bool) (a b : Option Value)
+  either_typed : (c : Concrete) (test : Bol) (a b : Option Value)
       → IfSome a (HasType c)
       → IfSome b (HasType c)
       → IfSome (cond test a b) (HasType c)
@@ -136,7 +136,7 @@ mod _ ⦃D : Declarations⦄ where
   shift_typed wrapping t _ f each = int_typed t _ (each _)
   shift_typed _ _ _ _ _ = tt
 
-  one_of_typed : (t : IntTy) (test : Bool) (a b : ℤ)
+  one_of_typed : (t : IntTy) (test : Bol) (a b : ℤ)
       → fits t a ≡ true
       → fits t b ≡ true
       → HasType (int_type t) (int t (cond test a b))
@@ -169,7 +169,7 @@ mod _ ⦃D : Declarations⦄ where
   binary_typed (shl mode) t a b _ _ =
       shift_typed mode t b (λ n. wrap t (a *ℤ pos (2 ^ n))) λ n. fits-wrap t (a *ℤ pos (2 ^ n))
   binary_typed (shr mode) t a b h _ =
-      shift_typed mode t b (λ n. floor_div a (2 ^ n)) λ n. fits-floor_div t a (2 ^ n) h
+      shift_typed mode t b (λ n. flor_div a (2 ^ n)) λ n. fits-flor_div t a (2 ^ n) h
   binary_typed rotate_left t a b _ _ = int_typed t _ (fits-from_places t _)
   binary_typed rotate_right t a b _ _ = int_typed t _ (fits-from_places t _)
   binary_typed bit_deposit t a b _ _ = int_typed t _ (fits-from_places t _)
@@ -178,7 +178,7 @@ mod _ ⦃D : Declarations⦄ where
   binary_typed three_way t a b _ _ =
       one_of_typed i8 (ltb_ℤ a b) (negsuc 0) (pos (cond (ltb_ℤ b a) 1 0)) refl
         (bit_fits i8 (ltb_ℤ b a))
-  binary_typed _ t a b _ _ = bool_typed _
+  binary_typed _ t a b _ _ = bol_typed _
 
   unary_typed :
       (o : UnaryOp) (t : IntTy) (a : ℤ) → IfSome (unary_value o (int t a)) (HasType (int_type t))
@@ -212,7 +212,7 @@ mod _ ⦃D : Declarations⦄ where
 
   cast_typed : (t : IntTy) (v : Value) → IfSome (cast_value (int t) v) (HasType (int_type t))
   cast_typed t (int _ n) = exact_typed t n
-  cast_typed t (bool b) = int_typed t _ (bit_fits t b)
+  cast_typed t (bol b) = int_typed t _ (bit_fits t b)
   cast_typed t (Value.float format bits) =
       whole_typed t format (RattleIeee.Bits.of_bits format bits)
   cast_typed t (Value.maybe_nan format (some bits)) =
@@ -222,7 +222,7 @@ mod _ ⦃D : Declarations⦄ where
   truncated_typed :
       (t : IntTy) (v : Value) → IfSome (truncated_value (int t) v) (HasType (int_type t))
   truncated_typed t (int _ n) = int_typed t _ (fits-wrap t n)
-  truncated_typed t (bool b) = int_typed t _ (bit_fits t b)
+  truncated_typed t (bol b) = int_typed t _ (bit_fits t b)
   truncated_typed t (Value.float format bits) = cut_typed t (RattleIeee.Bits.of_bits format bits)
   truncated_typed t (Value.maybe_nan format (some bits)) =
       cut_typed t (RattleIeee.Bits.of_bits format bits)
@@ -259,7 +259,7 @@ mod _ ⦃D : Declarations⦄ where
       subst (λ x. HasType x values.0) (some-injective d c e) h.0
   one_field (d ∷ types) values (suc i) c h e = one_field types values.1 i c h.1 e
 
-  extracted_typed : {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} {v : Value}
+  extracted_typed : {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} {v : Value}
       → IsVariant c hides k types
       → HasType c v
       → (i : ℕ) (T : Concrete) → get_elem? types i ≡ some T
@@ -319,16 +319,16 @@ mod _ ⦃D : Declarations⦄ where
           ((λ i. bind (bind (value i) (unary_value o)) (gives_in (unary_mode o)))
             ∙ unary_is_plain o t (integer_of a.1))
           (unary_typed o t (integer_of a.1))
-    unary_right UnaryOp.not ty source a c reads e a_bool h = λ same _.
+    unary_right UnaryOp.not ty source a c reads e a_bol h = λ same _.
         (λ i.
             bind
               (bind
-                ((typed_read source a ty c reads e (ap (type_at 0) same) ∙ ap some (typed_bool h))
+                ((typed_read source a ty c reads e (ap (type_at 0) same) ∙ ap some (typed_bol h))
                   i)
                 (unary_value UnaryOp.not))
               gives,
-          bool_typed _)
-    unary_right _ _ _ _ _ _ _ a_bool _ = λ _ _. tt
+          bol_typed _)
+    unary_right _ _ _ _ _ _ _ a_bol _ = λ _ _. tt
     unary_right _ _ _ _ _ _ _ _ _ = tt
 
     both_read : (o : BinaryOp) (ty : Ty) (left right : Operand) (v w : Value)
@@ -339,7 +339,7 @@ mod _ ⦃D : Declarations⦄ where
     both_read o ty left right v w e f =
         λ i. bind (e i) λ x. bind (f i) λ y. bind (binary_value o x y) (gives_in (binary_mode o))
 
-    may_operate : (shifts : Bool) (t u : IntTy) (c d : Concrete)
+    may_operate : (shifts : Bol) (t u : IntTy) (c d : Concrete)
         → kind_of c ≡ an_int t
         → kind_of d ≡ an_int u
         → d ≡ cond shifts d c
@@ -377,14 +377,14 @@ mod _ ⦃D : Declarations⦄ where
               subst (λ it. fits it (integer_of b.1) ≡ true)
                 (sym (eq_of_eqb_IntTy t u (sym (ap (λ z. z || eqb_IntTy t u) no_shift) ∙ allowed)))
                 (typed_int q).1)
-    binary_right o ty left right a b c reads_a reads_b e a_bool a_bool _ _ p q = λ same _.
-        gives_if _ bool_type (binary_value o (bool (bool_of a.1)) (bool (bool_of b.1)))
+    binary_right o ty left right a b c reads_a reads_b e a_bol a_bol _ _ p q = λ same _.
+        gives_if _ bol_type (binary_value o (bol (bol_of a.1)) (bol (bol_of b.1)))
           (both_read o ty left right _ _
-              (typed_read left a ty c reads_a e (ap (type_at 0) same) ∙ ap some (typed_bool p))
-              (reads_b.0 ∙ ap some (typed_bool q))
-            ∙ bools_are_plain o (bool_of a.1) (bool_of b.1))
-          (if_bound (HasType bool_type) (bool_binary o (bool_of a.1) (bool_of b.1))
-            (λ r. some (Value.bool r)) λ r _. bool_typed r)
+              (typed_read left a ty c reads_a e (ap (type_at 0) same) ∙ ap some (typed_bol p))
+              (reads_b.0 ∙ ap some (typed_bol q))
+            ∙ bols_are_plain o (bol_of a.1) (bol_of b.1))
+          (if_bound (HasType bol_type) (bol_binary o (bol_of a.1) (bol_of b.1))
+            (λ r. some (Value.bol r)) λ r _. bol_typed r)
     binary_right _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = tt
 
     cast_right : (convert : Ty → Value → Option Value)
@@ -503,7 +503,7 @@ mod _ ⦃D : Declarations⦄ where
           (bind_as naming_variant reads.0)
     outcome_right (const_value i) _ none_read =
         let action = evaluate (context_for F) l (const_value i) in
-        if_bound (Right action []) (bind (lookup F.environment i) as_const)
+        if_bound (Right action []) (bind (lokup F.environment i) as_const)
           (λ n. present {A = Outcome} (([], usize_type), exact (unsigned_word D.target) (pos n)))
           λ n e _ _.
             exactly action (unsigned_word D.target) (pos n) (bind_as (λ m. gives (a_usize m)) e)

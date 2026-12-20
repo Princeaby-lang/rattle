@@ -12,9 +12,9 @@ from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
 from Rattle.mid.types use BinOp, LaneOp, VectorOp
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Bits.Masks use bit_and_parts
-from RattleLemmas.Proofs.Numbers use div-two-pow-div, mul-two-pow-lt
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Bits.Masks use bit_and_parts
+from RattleLemmas.Profs.Numbers use div-two-pow-div, mul-two-pow-lt
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-mod-two-pow, bit_and-zero, two-pow-pos
@@ -23,8 +23,8 @@ from native.Nat use
     pow-add
 from std.Path use ap, ap₂, sym, ◌∙◌, ◌≡◌
 
-abbrev room : Width → ℕ
-room u = 2 ^ bits (width u)
+abbrev rom : Width → ℕ
+rom u = 2 ^ bits (width u)
 
 -- the lines of a field: down by d, under the mask m in each lane, up by k
 abbrev pub field : Floats → Width → ℕ → ℕ → ℕ → ℕ → ℕ
@@ -36,7 +36,7 @@ field φ u x d m k =
 
 -- the word that keeps the field where it ends
 abbrev pub kept_word : Width → ℕ → ℕ → ℕ
-kept_word u m k = (m * 2 ^ k % room u) * units u % 2 ^ 64
+kept_word u m k = (m * 2 ^ k % rom u) * units u % 2 ^ 64
 
 pub word_bits : (u : Width) → bits (width u) ≤ 64
 word_bits Width.W8 = omega
@@ -48,17 +48,17 @@ word_bits Width.W64 = omega
 lane_left : (φ : Floats) (u : Width) (y k i : ℕ)
     → k < 64
     → i < per u
-    → lane u (result φ (LaneOp.Vector VectorOp.Shl) u y k) i ≡ lane u y i * 2 ^ k % room u
+    → lane u (result φ (LaneOp.Vector VectorOp.Shl) u y k) i ≡ lane u y i * 2 ^ k % rom u
 lane_left φ u y k i small h =
     let count : truncate w64 k ≡ k = mod-eq_of_lt omega in
-    lane-shl φ u y k i h ∙ rw count (mod-mod _ (room u))
+    lane-shl φ u y k i h ∙ rw count (mod-mod _ (rom u))
 
 lane_right : (φ : Floats) (u : Width) (x d i : ℕ)
     → d < 64
     → i < per u
     → lane u (result φ (LaneOp.Vector VectorOp.Shr) u x d) i ≡ lane u x i / 2 ^ d
 lane_right φ u x d i small h =
-    let less : lane u x i / 2 ^ d < room u =
+    let less : lane u x i / 2 ^ d < rom u =
       lt_of_le_of_lt (div-le_self (lane u x i) (2 ^ d)) (lane-lt u x i) in
     let count : truncate w64 d ≡ d = mod-eq_of_lt omega in
     lane-shr φ u x d i h ∙ rw count (mod-eq_of_lt less)
@@ -66,22 +66,22 @@ lane_right φ u x d i small h =
 shifted_left : (φ : Floats) (u : Width) (x k i : ℕ)
     → k < 64
     → i < per u
-    → lane u (shifted φ VectorOp.Shl u x k) i ≡ lane u x i * 2 ^ k % room u
+    → lane u (shifted φ VectorOp.Shl u x k) i ≡ lane u x i * 2 ^ k % rom u
 shifted_left φ u x zero i small h =
-    sym (ap (λ (n : ℕ). n % room u) omega ∙ mod-eq_of_lt (lane-lt u x i))
+    sym (ap (λ (n : ℕ). n % rom u) omega ∙ mod-eq_of_lt (lane-lt u x i))
 shifted_left φ u x (suc k) i small h = lane_left φ u x (suc k) i small h
 
 -- the lanes of the lines
 field_lane : (φ : Floats) (u : Width) (x d m k i : ℕ)
     → d < 64
     → k < 64
-    → m < room u
+    → m < rom u
     → i < per u
-    → lane u (field φ u x d m k) i ≡ bit_and (lane u x i / 2 ^ d) m * 2 ^ k % room u
+    → lane u (field φ u x d m k) i ≡ bit_and (lane u x i / 2 ^ d) m * 2 ^ k % rom u
 field_lane φ u x d m k i down up small h =
     let a = result φ (LaneOp.Vector VectorOp.Shr) u x d in
     lane_left φ u (bit_and (truncate w64 a) (truncate w64 (m * units u))) k i up h
-    ∙ ap (λ (n : ℕ). n * 2 ^ k % room u)
+    ∙ ap (λ (n : ℕ). n * 2 ^ k % rom u)
         (lane_and u (truncate w64 a) (truncate w64 (m * units u)) i
           ∙ ap₂ bit_and (lane-cut u a i h ∙ lane_right φ u x d i down h)
               (lane-cut u (m * units u) i h ∙ lane_of_units u m i small h))
@@ -89,10 +89,10 @@ field_lane φ u x d m k i down up small h =
 kept_lane : (φ : Floats) (u : Width) (p m k i : ℕ)
     → i < per u
     → lane u (result φ (LaneOp.Each BinOp.And) u p (kept_word u m k)) i
-      ≡ bit_and (lane u p i) (m * 2 ^ k % room u)
+      ≡ bit_and (lane u p i) (m * 2 ^ k % rom u)
 kept_lane φ u p m k i h =
-    let K = m * 2 ^ k % room u in
-    let below : K < room u = mod-lt _ (two-pow-pos (bits (width u))) in
+    let K = m * 2 ^ k % rom u in
+    let below : K < rom u = mod-lt _ (two-pow-pos (bits (width u))) in
     ap (λ (n : ℕ). lane u n i) (Each-and φ u p (kept_word u m k))
     ∙ lane_and u (truncate w64 p) (truncate w64 (kept_word u m k)) i
     ∙ ap₂ bit_and (lane-cut u p i h) (
@@ -118,7 +118,7 @@ above_low h m r k n small =
 pub field_up : (φ : Floats) (u : Width) (x d m k : ℕ)
     → d ≤ k
     → k < bits (width u)
-    → m < room u
+    → m < rom u
     → field φ u x d m k
       ≡ result φ (LaneOp.Each BinOp.And) u (shifted φ VectorOp.Shl u x (k - d)) (kept_word u m k)
 field_up φ u x d m k le small fit =
@@ -147,7 +147,7 @@ field_up φ u x d m k le small fit =
 pub field_down : (φ : Floats) (u : Width) (x d m k : ℕ)
     → k < d
     → d < bits (width u)
-    → m < room u
+    → m < rom u
     → field φ u x d m k
       ≡ result φ (LaneOp.Each BinOp.And) u (shifted φ VectorOp.Shr u x (d - k)) (kept_word u m k)
 field_down φ u x d m k lt small fit =
@@ -157,13 +157,13 @@ field_down φ u x d m k lt small fit =
       let by = d - k in
       let a = l / 2 ^ by in
       let hi : a / 2 ^ k ≡ l / 2 ^ d = div-two-pow-div l by k ∙ ap (λ (e : ℕ). l / 2 ^ e) omega in
-      let fits : a < room u = lt_of_le_of_lt (div-le_self l (2 ^ by)) (lane-lt u x i) in
-      let whole : (a / 2 ^ k * 2 ^ k + a % 2 ^ k) % room u ≡ a =
-        ap (λ (y : ℕ). y % room u) (div-add-mod' a (2 ^ k)) ∙ mod-eq_of_lt fits in
+      let fits : a < rom u = lt_of_le_of_lt (div-le_self l (2 ^ by)) (lane-lt u x i) in
+      let whole : (a / 2 ^ k * 2 ^ k + a % 2 ^ k) % rom u ≡ a =
+        ap (λ (y : ℕ). y % rom u) (div-add-mod' a (2 ^ k)) ∙ mod-eq_of_lt fits in
       field_lane φ u x d m k i omega omega fit h
-      ∙ ap (λ (y : ℕ). bit_and y m * 2 ^ k % room u) (sym hi)
+      ∙ ap (λ (y : ℕ). bit_and y m * 2 ^ k % rom u) (sym hi)
       ∙ sym (above_low (a / 2 ^ k) m (a % 2 ^ k) k (bits (width u)) (mod-lt a (two-pow-pos k)))
-      ∙ ap (λ (y : ℕ). bit_and y (m * 2 ^ k % room u)) whole
+      ∙ ap (λ (y : ℕ). bit_and y (m * 2 ^ k % rom u)) whole
       ∙ sym (
           kept_lane φ u _ m k i h
-          ∙ ap (λ (y : ℕ). bit_and y (m * 2 ^ k % room u)) (lane_down φ u x by i omega h))
+          ∙ ap (λ (y : ℕ). bit_and y (m * 2 ^ k % rom u)) (lane_down φ u x by i omega h))

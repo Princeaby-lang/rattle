@@ -12,12 +12,12 @@ from Rattle.x64_refinement.specs.Convention use none_taken
 from Rattle.x64_refinement.specs.Host use Host, StartsCall, runner_of
 from Rattle.x64_refinement.specs.Instructions use Rsp
 from Rattle.x64_routines.specs.Lemmas.Arguments use AreOf, IsChosen, all_pass, are_of, stack_words
-from Rattle.x64_routines.specs.Lemmas.Numbers use Same, can_choose
+from Rattle.x64_routines.specs.Lemmas.Numbers use Same, can_chose
 from Rattle.x64_routines.specs.Lemmas.Places use
-    DescribedAt, Goes, IsRead, choosing, goes_wrong, is_itself, run_reading, run_writing, spans,
+    DescribedAt, Goes, IsRead, chosing, goes_wrong, is_itself, run_reading, run_writing, spans,
     when_well_formed, world
 from Rattle.x64_routines.specs.Lemmas.Running use
-    Called, Invariant, Ready, first_core, goal_from, has_room, is_free, is_within, looping,
+    Called, Invariant, Ready, first_core, goal_from, has_rom, is_free, is_within, loping,
     not_both, run_round, running, site_of, the_signature, top_of, unless_none
 from Rattle.x64_routines.specs.Obeys use Obeys
 from RattleAssembly.Calls use Entry, registers_at
@@ -26,7 +26,7 @@ from RattleDenotation.Operations use Call, Invocation, Op, for_frame, reserve
 use RattleDenotation.Program
 from RattleFunction.Agreement use IsWellFormed, is_private
 from RattleFunction.Function use CallSite, ImplementsOwn, IsExit, Simulation
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleFunction.Simulation as Simulations
 from RattleFunction.Simulation use Reaches, State, assumes, by_step
 from RattleInstances.Thread use reserves
@@ -35,17 +35,17 @@ from RattleLanguage.Options use all, any, bind, is_some, only_if
 from RattleLanguage.Syntax use FunctionId
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
-from RattleLemmas.Proofs.Tests use or_of_right
+from RattleLemmas.Profs.Tests use or_of_right
 from RattleMachine.Thread use Computation, at_node
 from RattleRoutines.Tree use
     Piece, Place, Routine, entry_of, extent, floats_in, from_entry, has_stack, on_pieces,
     or_overflow, passes, pieces_of, places_in, tree_of, word_count
 from RattleTables.Table use descriptor, function_item
-from RattleTrees.Node use Node, choose, fault, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, root
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, true, ◌&&◌, ◌||◌
+from RattleTrees.Node use Node, chose, fault, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, rot
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use none, none-ne-some, some, some-injective
@@ -82,7 +82,7 @@ are_apart bottom top (it ∷ rest) has_bytes never = λ i.
                 (is_within (range start size) _ (omega only overlaps))
                 (omega only (overlaps, has_bytes)))
 
-suits_stack : (rsp top : ℕ) {are_passed are_clear : Bool}
+suits_stack : (rsp top : ℕ) {are_passed are_clear : Bol}
     → are_passed ≡ true
     → are_clear ≡ true
     → (rsp % 16 ≡ 8) × (1024 ≤ rsp) × top < 2 ^ 63
@@ -163,12 +163,12 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (routine : Rou
                         (is_free this was_valid address
                           (omega only (inside, has_top, chosen.general Rsp))).0
                         (has_read address is_read).0)
-                  (omega only (given.passes.is_aligned, has_room this, has_top, is_low,
+                  (omega only (given.passes.is_aligned, has_rom this, has_top, is_low,
                     chosen.general Rsp)) in
               subst⁻¹
                 (λ b.
                   Goes host site this.start goal cpu
-                    (or_overflow b (looping this routine.code obeys ready now)) memory touched)
+                    (or_overflow b (loping this routine.code obeys ready now)) memory touched)
                 suits
                 (run_round this routine.code obeys this.start ready cpu (registers_at entry)
                   entry.memory routine.code (before, same, λ _. inl refl))
@@ -183,8 +183,8 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (routine : Rou
           (pieces_of routine.parameters this.arguments) wrong
           λ pieces found.
             let from = λ (a b c : ℕ). from_entry routine.code pieces this.result (entry_of a b c) in
-            let Given = λ (holds : Bool). GoesOn (
-              cond holds (node (choose ω λ a. node (choose ω λ b. node (choose ω (from a b)))))
+            let Given = λ (holds : Bol). GoesOn (
+              cond holds (node (chose ω λ a. node (chose ω λ b. node (chose ω (from a b)))))
                 (node fault)) in
             by_test (leb (floats_in pieces) 8)
               (λ few.
@@ -192,11 +192,11 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (routine : Rou
                   let (general, vector, are_small, before) =
                       obeys.begins start.cpu.registers is_at in
                     let (a, b, c, same_general, same_vector, same_mask, same) =
-                      can_choose general vector start.cpu.bytes are_small was_valid.has_bytes in
+                      can_chose general vector start.cpu.bytes are_small was_valid.has_bytes in
                     let picks = λ (next : ℕ → Computation) (n : ℕ).
-                      choosing host site start goal start.cpu next n start.memory start.touched in
-                    picks (λ x. node (choose ω λ y. node (choose ω (from x y)))) a
-                      (picks (λ y. node (choose ω (from a y))) b
+                      chosing host site start goal start.cpu next n start.memory start.touched in
+                    picks (λ x. node (chose ω λ y. node (chose ω (from x y)))) a
+                      (picks (λ y. node (chose ω (from a y))) b
                         (picks (from a b) c (
                           run_entry pieces (entry_of a b c) was_valid
                             (are_of routine.parameters this.arguments pieces found)
@@ -242,13 +242,13 @@ mod _ {linked : Linked} {host : Host linked} (this : Called host) (routine : Rou
               Reaches (the_processor (runner_of host)) host.setting goal.Holds
                 (record this.start { thread = thread }))
             (this.is_entry.has_entered
-              ∙ ap (λ it. at_node it this.callers) (ap root enters ∙ root-node reserved))
+              ∙ ap (λ it. at_node it this.callers) (ap rot enters ∙ rot-node reserved))
             (by_step (reserves for_frame (λ _. tree) this.callers)
               (run_tree.reaches (suc this.start.steps) this.start.instructions (omega only)))
       is_kept _ (Invariant.at_round ready now cpu steps instructions tracks) =
           let origin =
             state_of
-              (world host (site_of this) this.start (looping this routine.code obeys ready now)
+              (world host (site_of this) this.start (loping this routine.code obeys ready now)
                 ready.memory ready.touched)
               cpu.registers cpu.bytes steps instructions in
           (run_round this routine.code obeys origin ready cpu now.registers now.memory now.rest

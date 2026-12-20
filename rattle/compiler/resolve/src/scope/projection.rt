@@ -152,7 +152,7 @@ impl Scope<'_> {
         ensures keeps { Adds (items_of self.now) types.old types.new }
         ensures has { IfSome result (λ it. IsFact (items_of self.now) types.new.table it.fact) }
     {
-        let (mut route, mut whole) = (route_to(types, witness), root_of(types, witness));
+        let (mut route, mut whole) = (route_to(types, witness), rot_of(types, witness));
         let mut has_opened = false;
         while let Some(part) = route.next() {
             whole = self.take_from(types, whole, part, count)?;
@@ -190,7 +190,7 @@ impl Scope<'_> {
     }
 
     /// Whether a trait's part is a witness under a `for<..>`.
-    pub(super) fn takes_lifetimes(&self, trait_id: ItemId, index: u32) -> bool
+    pub(super) fn takes_lifetimes(&self, trait_id: ItemId, index: u32) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         let item = self.items().present(trait_id);
@@ -202,7 +202,7 @@ impl Scope<'_> {
 
     /// Whether a bound on the trait may have this binding. A binding is checked at one lifetime, so
     /// inside a supertrait's `for<..>` it may only repeat one that the trait has.
-    pub(super) fn may_bind(&self, types: &Inference, trait_id: ItemId, binding: Ty) -> bool
+    pub(super) fn may_bind(&self, types: &Inference, trait_id: ItemId, binding: Ty) -> bol
         requires is_trait { HasTrait (items_of self.now) trait_id }
         requires has { Has types.now.table binding }
     {
@@ -220,7 +220,7 @@ impl Scope<'_> {
     }
 
     /// Whether a trait's bound at this index fixes the type that the binding does.
-    fn repeats(&self, types: &Inference, trait_id: ItemId, index: u32, binding: Ty) -> bool
+    fn repeats(&self, types: &Inference, trait_id: ItemId, index: u32, binding: Ty) -> bol
         requires is_trait { HasTrait (items_of self.now) trait_id }
         requires has { Has types.now.table binding }
     {
@@ -232,7 +232,7 @@ impl Scope<'_> {
     }
 }
 
-fn fixes_same_type(table: &Table, bound: Ty, types: &Inference, binding: Ty) -> bool
+fn fixes_same_type(table: &Table, bound: Ty, types: &Inference, binding: Ty) -> bol
     requires declared { Has table.now bound }
     requires has { Has types.now.table binding }
 {
@@ -358,7 +358,7 @@ pub(super) fn holds_for_all(
     types: &mut Inference,
     bound: TraitBound,
     subject: Ty,
-) -> bool
+) -> bol
     requires { HasBoth types.old.table bound.ty subject }
     ensures { Grows types.old.table types.new.table }
 {
@@ -377,7 +377,7 @@ pub(super) fn holds_for_all(
 }
 
 /// Gives the lifetimes of the binder around two bounds the values that make the first into the second.
-fn capture(types: &Inference, pattern: Ty, wanted: Ty, values: &mut Vec<Lifetime>) -> bool
+fn capture(types: &Inference, pattern: Ty, wanted: Ty, values: &mut Vec<Lifetime>) -> bol
     requires { HasBoth types.now.table pattern wanted }
 {
     let mut walk = Preorder::new((pattern, wanted, 0u32));
@@ -409,7 +409,7 @@ fn capture_all(
     written: &[Lifetime],
     inside: u32,
     values: &mut Vec<Lifetime>,
-) -> bool {
+) -> bol {
     if patterns.len() != written.len() {
         return false;
     }
@@ -426,7 +426,7 @@ fn capture_one(
     written: Lifetime,
     inside: u32,
     values: &mut Vec<Lifetime>,
-) -> bool {
+) -> bol {
     let position = match pattern {
         Lifetime::HigherRanked { depth, index } if depth == inside => index as usize,
         _ => return pattern == written,
@@ -450,7 +450,7 @@ fn capture_one(
 }
 
 /// Whether a part, or any that it is a part of, is taken at lifetimes.
-pub(super) fn is_taken(types: &Inference, part: Ty) -> bool
+pub(super) fn is_taken(types: &Inference, part: Ty) -> bol
     requires { Has types.now.table part }
 {
     let mut next = part;
@@ -464,16 +464,16 @@ pub(super) fn is_taken(types: &Inference, part: Ty) -> bool
 }
 
 /// Whether a witness has arguments, which may have the lifetimes of a binder around it.
-pub(super) fn is_at_arguments(types: &Inference, witness: Ty) -> bool
+pub(super) fn is_at_arguments(types: &Inference, witness: Ty) -> bol
     requires { Has types.now.table witness }
 {
-    let root = root_of(types, witness);
-    matches!(types.head(root), Head::Apply(_) | Head::Impl(_) | Head::BuiltIn(_))
+    let rot = rot_of(types, witness);
+    matches!(types.head(rot), Head::Apply(_) | Head::Impl(_) | Head::BuiltIn(_))
         || is_taken(types, witness)
 }
 
 /// The first witness on the way that is no part of another.
-pub(super) fn root_of(types: &Inference, witness: Ty) -> Ty
+pub(super) fn rot_of(types: &Inference, witness: Ty) -> Ty
     requires { Has types.now.table witness }
     ensures { Has types.now.table result }
 {
@@ -484,7 +484,7 @@ pub(super) fn root_of(types: &Inference, witness: Ty) -> Ty
     next
 }
 
-/// The parts on the way from that root.
+/// The parts on the way from that rot.
 fn route_to(types: &Inference, witness: Ty) -> Preorder<Ty>
     requires { Has types.now.table witness }
     ensures { HasAll types.now.table result }

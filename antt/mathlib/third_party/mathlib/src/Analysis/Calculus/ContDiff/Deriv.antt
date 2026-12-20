@@ -1,13 +1,13 @@
 -- Copyright (c) 2019 Sébastien Gouëzel. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Sébastien Gouëzel, Floris van Doorn
+-- Authors: Sébastien Gouëzel, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Higher differentiability in one dimension
 --
 -- The general theory of higher derivatives in this library is developed using the Fréchet
 -- derivative `fderiv`; but for maps defined on the field, the one-dimensional derivative `deriv` is
--- often easier to use. In this file, we reformulate some higher smoothness results in terms of
+-- often easier to use. In this file, we reformulate some higher smothness results in terms of
 -- `deriv`.
 --
 -- ## Tags
@@ -83,7 +83,7 @@ mod WithTop where
   pub from mathlib.Order.WithBot.WithTop use coe-ne-top
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.Calculus.Deriv.Basic use deriv_within
 
 pub mod ContDiffOn where
@@ -94,7 +94,7 @@ pub mod ContDiffOn where
     pub succ_iff_deriv_within : {n : WithTop ℕ∞} {f : 𝕜 → F} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s)
         → ContDiffOn 𝕜 (n + 𝟙) f s
           ↔ DifferentiableOn 𝕜 f s
-            × ((n ≡ ⊤ → AnalyticOn 𝕜 f s) × ContDiffOn 𝕜 n (Root.deriv_within f s) s)
+            × ((n ≡ ⊤ → AnalyticOn 𝕜 f s) × ContDiffOn 𝕜 n (Rot.deriv_within f s) s)
     unfolding mathlib.Analysis.Calculus.Deriv.Basic.deriv_within
     succ_iff_deriv_within {f} {s} hs = Iff.trans (succ_iff_fderiv_within hs) (
         and_congr Iff.rfl (
@@ -107,7 +107,7 @@ pub mod ContDiffOn where
                   (ContinuousLinearEquiv.symm ContinuousLinearMap.to_span_singleton_cle))))))
 
     pub one_iff_deriv_within : {f : 𝕜 → F} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s)
-        → ContDiffOn 𝕜 𝟙 f s ↔ DifferentiableOn 𝕜 f s × ContinuousOn (Root.deriv_within f s) s
+        → ContDiffOn 𝕜 𝟙 f s ↔ DifferentiableOn 𝕜 f s × ContinuousOn (Rot.deriv_within f s) s
     unfolding ENat Option.map₂ WithTop.map₂ WithTop.some
     one_iff_deriv_within hs =
         let e = succ_iff_deriv_within hs in
@@ -117,7 +117,7 @@ pub mod ContDiffOn where
 
     pub infty_iff_deriv_within : {f : 𝕜 → F} {s : Set 𝕜} (hs : UniqueDiffOn 𝕜 s)
         → ContDiffOn 𝕜 (↑⊤ ⊤) f s
-          ↔ DifferentiableOn 𝕜 f s × ContDiffOn 𝕜 (↑⊤ ⊤) (Root.deriv_within f s) s
+          ↔ DifferentiableOn 𝕜 f s × ContDiffOn 𝕜 (↑⊤ ⊤) (Rot.deriv_within f s) s
     unfolding ENat Option.map₂ WithTop.map₂ WithTop.some
     infty_iff_deriv_within hs =
         let e = succ_iff_deriv_within hs in
@@ -142,7 +142,7 @@ pub mod ContDiffOn where
     pub deriv_within :
         {m n : WithTop ℕ∞} {f : 𝕜 → F} {s : Set 𝕜} (hf : ContDiffOn 𝕜 n f s) (hs : UniqueDiffOn 𝕜 s)
         (hmn : m + 𝟙 ≤ n)
-        → ContDiffOn 𝕜 m (Root.deriv_within f s) s
+        → ContDiffOn 𝕜 m (Rot.deriv_within f s) s
     deriv_within hf hs hmn = ((succ_iff_deriv_within hs).0 (of_le hf hmn)).1.1
 
     pub deriv_of_IsOpen :
@@ -156,7 +156,7 @@ pub mod ContDiffOn where
     pub ContinuousOn-deriv_within :
         {n : WithTop ℕ∞} {f : 𝕜 → F} {s : Set 𝕜} (h : ContDiffOn 𝕜 n f s) (hs : UniqueDiffOn 𝕜 s)
         (hn : 𝟙 ≤ n)
-        → ContinuousOn (Root.deriv_within f s) s
+        → ContinuousOn (Rot.deriv_within f s) s
     unfolding ENat Option.map₂ WithTop.map₂ WithTop.some
     ContinuousOn-deriv_within h hs hn =
         continuous_on ((succ_iff_deriv_within {n = 𝟘 ⦃i = WithTop.zero⦄} hs).0 (of_le h hn)).1.1
@@ -175,7 +175,7 @@ pub mod ContDiffWithinAt where
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ {m n : WithTop ℕ∞} {f : 𝕜 → F} {s : Set 𝕜}
       {x : 𝕜} (H : ContDiffWithinAt 𝕜 n f s x) (hs : UniqueDiffOn 𝕜 s) (hmn : m + 𝟙 ≤ n)
       (hx : x ∈ s)
-      → ContDiffWithinAt 𝕜 m (Root.deriv_within f s) s x
+      → ContDiffWithinAt 𝕜 m (Rot.deriv_within f s) s x
   unfolding mathlib.Analysis.Calculus.Deriv.Basic.deriv_within
   deriv_within H hs hmn hx = clm_apply (fderiv_within_right H hs hmn hx) const
 

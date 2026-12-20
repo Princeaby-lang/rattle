@@ -300,7 +300,7 @@ fn a_refusal_says_that_a_definition_with_holes_does_not_compute() {
         said.contains("`a`, `b` stand by their signatures alone"),
         "{said}"
     );
-    // So too a tactic that has found nothing, once, over a hole and over a refused body; and not of a definition that it did not meet.
+    // So to a tactic that has found nothing, once, over a hole and over a refused body; and not of a definition that it did not meet.
     for (body, since) in [("?", "it or its"), ("ℕ", "it was refused")] {
         for call in ["search", "cc e", "rw e", "simp e"] {
             let c = check(&format!(
@@ -312,7 +312,7 @@ fn a_refusal_says_that_a_definition_with_holes_does_not_compute() {
             assert!(!said.contains("`other`"), "{call}: {said}");
         }
     }
-    // So too a refusal that compares nothing, and wants the type's head form.
+    // So to a refusal that compares nothing, and wants the type's head form.
     for text in [
         "t : F\nt = λ x. x\n",
         "t : F → ℕ\nt f = f zero\n",
@@ -334,13 +334,13 @@ fn a_refusal_says_that_a_definition_with_holes_does_not_compute() {
     let c = check("abbrev U : Type 1\nU = ?\n\nt : (A : U) → A → ℕ\nt A x = zero\n");
     let said = refusal(decl(&c, "t"));
     assert!(said.contains("`U` stands by its signature alone"), "{said}");
-    // So too a boundary's refusal, which compares two values: at a path's end, at the end of a path constructor's case, where a tube
+    // So to a boundary's refusal, which compares two values: at a path's end, at the end of a path constructor's case, where a tube
     // meets its cap, and at a cubical subtype. With the hole filled, each is admitted.
     let helper = "data W : Type 0 where\n  wr : ℕ → W\n\nabbrev unW : W → ℕ\nunW (wr m) = BODY\n\n\
-                  data C : Type 0 where\n  base : C\n  loop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]\n\n";
+                  data C : Type 0 where\n  base : C\n  lop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]\n\n";
     let users = [
         "t : (m : ℕ) → unW (wr m) ≡ m\nt m = λ i. m\n",
-        "t : C → ℕ\nt base = unW (wr zero)\nt (loop i) = zero\n",
+        "t : C → ℕ\nt base = unW (wr zero)\nt (lop i) = zero\n",
         "t : (m : ℕ) → m ≡ m\nt m = λ i. hcom 0 1 m [ i = 0 ↦ _. unW (wr m) | i = 1 ↦ _. m ]\n",
         "abbrev into : (m : ℕ) → (i : 𝕀) → (ℕ [ i = 0 ↦ unW (wr m) ]) → ℕ\ninto m i x = zero\n\nt : (m : ℕ) → (i : 𝕀) → ℕ\nt m i = into m i m\n",
         // the helper reached through another definition, which the refusal shows in its place
@@ -437,7 +437,7 @@ fn a_refusal_names_the_definition_with_holes_that_its_sides_are_stuck_on_where_t
             "TypeMismatch",
             true,
         ),
-        // It goes by the first judgment that does not hold: the second fields differ too, so filling the hole does not mend this one.
+        // It goes by the first judgment that does not hold: the second fields differ to, so filling the hole does not mend this one.
         (
             "t : (m : ℕ) → mk (g m) zero ≡ mk m (suc zero)\nt m = λ i. mk m (suc zero)\n",
             "BoundaryMismatch",
@@ -513,10 +513,10 @@ fn a_refusal_names_the_definition_with_holes_that_its_sides_are_stuck_on_where_t
         let admitted = decl(&c, "t").status == Status::Admitted;
         assert_eq!(admitted, fills, "{user}: {}", refusal(decl(&c, "t")));
     }
-    // Other refusals that go through the door (`error::Why`): a binder's annotation; a written motive at its scrutinee; where a `com` lands; a call whose
+    // Other refusals that go through the dor (`error::Why`): a binder's annotation; a written motive at its scrutinee; where a `com` lands; a call whose
     // implicit argument is written otherwise than the expected type has it. Each row names its refusal's kind and part of the sentence that it must reach: a text that another sentence refuses would
-    // show nothing of its door.
-    let doors = [
+    // show nothing of its dor.
+    let dors = [
         (
             "t : (m : ℕ) → Q m → ℕ\nt m = λ (x : Q (g m)). zero\n",
             "TypeMismatch",
@@ -547,7 +547,7 @@ fn a_refusal_names_the_definition_with_holes_that_its_sides_are_stuck_on_where_t
             "the two sides of this pair must agree",
         ),
     ];
-    for (user, kind, holds) in doors {
+    for (user, kind, holds) in dors {
         let c = check(&format!("{}{user}", above.replace("BODY", "?")));
         let t = decl(&c, "t");
         assert_eq!(t.status, Status::Rejected, "{user}");
@@ -562,7 +562,7 @@ fn a_refusal_names_the_definition_with_holes_that_its_sides_are_stuck_on_where_t
             refusal(decl(&c, "t"))
         );
     }
-    // the equivalence of a `vproj`, whose reason went into its error past the door until the reason itself became a `Why`
+    // the equivalence of a `vproj`, whose reason went into its error past the dor until the reason itself became a `Why`
     let vproj = |body: &str| {
         check(&format!(
             "{}abbrev selE : W → Eqv ℕ ℕ → Eqv ℕ ℕ\nselE (wr m) e = {body}\n\n\
@@ -627,7 +627,7 @@ fn a_refusal_of_the_kernels_names_a_definition_with_holes_that_it_shows() {
 /// A hole in an earlier declaration costs a later one nothing, and turns no right sketch into a refusal. In the first two texts the clause compiler's first
 /// attempt reads the call's last argument at `F 0`, which is refused: by a constructor's index, and by the mode switch's mismatch. That refusal is caught, and the next attempt takes
 /// the call. What a definition with holes may have to do with a refusal is therefore not sought where the refusal is made: with `unW` holed and with `unW` filled, `f` takes the
-/// same steps, and at every step limit it ends alike. So too a member of a `mutual` block that is refused for good, in the third text.
+/// same steps, and at every step limit it ends alike. So to a member of a `mutual` block that is refused for god, in the third text.
 #[test]
 fn a_refusal_that_is_caught_costs_nothing_for_the_holes_of_earlier_declarations() {
     let above = "data W : Type 0 where\n  wr : ℕ → W\n\nabbrev unW : W → ℕ\nunW (wr m) = BODY\n\n\
@@ -657,20 +657,20 @@ fn a_refusal_that_is_caught_costs_nothing_for_the_holes_of_earlier_declarations(
     for sketch in sketches {
         let [holed, filled] =
             ["?", "m"].map(|body| format!("{}{sketch}", above.replace("BODY", body)));
-        let took = |c: &Checked| (decl(c, "f").status, decl(c, "f").steps.elaboration);
+        let tok = |c: &Checked| (decl(c, "f").status, decl(c, "f").steps.elaboration);
         let (whole, beside) = (run(&filled, None), run(&holed, None));
         let ends = match sketch.starts_with("mutual") {
             true => Status::Rejected,
             false => Status::HasHoles,
         };
-        assert_eq!(took(&whole).0, ends, "{sketch}");
+        assert_eq!(tok(&whole).0, ends, "{sketch}");
         // (the member is refused for a comparison, not for the block's shape)
         if ends == Status::Rejected {
             assert_eq!(decl(&whole, "f").errors[0].kind.name(), "TypeMismatch");
         }
-        assert_eq!(took(&whole), took(&beside), "{sketch}");
+        assert_eq!(tok(&whole), tok(&beside), "{sketch}");
         // (every limit from well below what `f` takes to a little past it)
-        let takes = took(&whole).1;
+        let takes = tok(&whole).1;
         for limit in (takes / 2..takes + 200).step_by(7) {
             let ends = |c: &Checked| {
                 let f = decl(c, "f");
@@ -686,16 +686,16 @@ fn a_refusal_that_is_caught_costs_nothing_for_the_holes_of_earlier_declarations(
 }
 
 /// A call that writes more arguments than its head takes is told so, beside the refusal of the argument that does not fit its place. With
-/// an argument too many, the one that is refused is seldom the one too many.
+/// an argument to many, the one that is refused is seldom the one to many.
 #[test]
-fn a_call_with_an_argument_too_many_is_told_so() {
-    let above = "data Bool : Type 0 where\n  true false : Bool\n\ndata Unit : Type 0 where\n  tt : Unit\n\ndata Empty : Type 0 where\n\n\
-                 So : Bool → Type 0\nSo true = Unit\nSo false = Empty\n\neven : ℕ → Bool\neven zero = true\neven (suc n) = false\n\n\
+fn a_call_with_an_argument_to_many_is_told_so() {
+    let above = "data Bol : Type 0 where\n  true false : Bol\n\ndata Unit : Type 0 where\n  tt : Unit\n\ndata Empty : Type 0 where\n\n\
+                 So : Bol → Type 0\nSo true = Unit\nSo false = Empty\n\neven : ℕ → Bol\neven zero = true\neven (suc n) = false\n\n\
                  below : (a b : ℕ) → So (even a) → ℕ\nbelow a b t = a\n\nidf : {A : Type 0} → A → A\nidf x = x\n\n\
                  abbrev Fun : Type 0\nFun = ℕ → ℕ\n\nk : ℕ → Fun\nk n = λ m. n\n\nShut : Type 0\nShut = ℕ → ℕ\n\nks : ℕ → Shut\nunfolding Shut\nks n = λ m. n\n\n\
                  sq : (a : ℕ) → (i j : 𝕀) → ℕ [ i = 0 ↦ a ]\nsq a = λ i j. a\n\nflat : ℕ → (i j : 𝕀) → ℕ [ i = 0 ↦ zero ]\nflat a = λ i j. zero\n\ndep : (a : ℕ) → a ≡ a → ℕ\ndep a p = a\n\n\
                  app : {A B : Type 0} → (A → B) → A → B\napp f x = f x\n\nplus : ℕ → ℕ → ℕ\nplus n m = n\n\n\
-                 abbrev Pick : Bool → Type 0\nPick true = ℕ → ℕ\nPick false = ℕ\n\nchosen : (c : Bool) → Pick c\nchosen true = λ n. n\nchosen false = zero\n\n";
+                 abbrev Pick : Bol → Type 0\nPick true = ℕ → ℕ\nPick false = ℕ\n\nchosen : (c : Bol) → Pick c\nchosen true = λ n. n\nchosen false = zero\n\n";
     // (a control: what the rows call is there to be called)
     for d in &check(above).decls {
         assert_eq!(d.status, Status::Admitted, "{}: {:?}", d.name, d.errors);
@@ -720,7 +720,7 @@ fn a_call_with_an_argument_too_many_is_told_so() {
             " — this call also writes 1 explicit argument more than `{head}` takes: an argument after an extra one stands at the wrong place, so an extra one may be this argument or one before it"
         )
     };
-    // the author's shape: `true` stands where the proof is wanted. The clause comes before the hint on what does not unfold
+    // the author's shape: `true` stands where the prof is wanted. The clause comes before the hint on what does not unfold
     let (_, kind, words, lines) = told("below a b true h");
     assert_eq!(kind, "ConstructorOfWrongType");
     assert!(words.contains(&also("below")), "{words}");
@@ -729,7 +729,7 @@ fn a_call_with_an_argument_too_many_is_told_so() {
         "{words}"
     );
     assert!(
-        lines[0].starts_with("`true`, a constructor of `Bool`, is checked against"),
+        lines[0].starts_with("`true`, a constructor of `Bol`, is checked against"),
         "{lines:#?}"
     );
     // every argument fits its place, and some are left over
@@ -777,7 +777,7 @@ fn a_call_with_an_argument_too_many_is_told_so() {
     }
     // (stuck on a variable of the declaration's own: with `true` for `c` the call is right)
     let c = check(&format!(
-        "{above}t : (c : Bool) → ℕ → ℕ\nt c a = chosen c a\n"
+        "{above}t : (c : Bol) → ℕ → ℕ\nt c a = chosen c a\n"
     ));
     let e = &decl(&c, "t").errors[0];
     assert_eq!(e.kind.name(), "ExpectedFunctionType", "{}", e.words());
@@ -798,7 +798,7 @@ fn a_call_with_an_argument_too_many_is_told_so() {
         );
         assert!(!words.contains("more than"), "{body}: {words}");
     }
-    // an argument that is itself a call with an argument left over: that call is told, and the one around it, which is over too, is not told beside it
+    // an argument that is itself a call with an argument left over: that call is told, and the one around it, which is over to, is not told beside it
     let (_, kind, words, _) = told("plus (plus a b a) b a");
     assert_eq!(kind, "ExpectedFunctionType");
     assert_eq!(words.matches("more than").count(), 1, "{words}");
@@ -843,7 +843,7 @@ fn a_call_with_an_argument_too_many_is_told_so() {
                   t : (a b : ℕ) (i : 𝕀) → a ≡ a → ((y : ℕ) → y ≡ y) → ℕ\n";
     let a_path = |of: &str| {
         format!(
-            " — the call{of} is already a path here (a proof of an equation is one), and a path takes a dimension next: this argument may be one too many, or a dimension may be missing before it"
+            " — the call{of} is already a path here (a prof of an equation is one), and a path takes a dimension next: this argument may be one to many, or a dimension may be missing before it"
         )
     };
     for (body, ends) in [
@@ -867,12 +867,12 @@ fn a_call_with_an_argument_too_many_is_told_so() {
         match ends {
             Some(ends) => assert!(said.contains(&ends), "{body}: {said}"),
             None => assert!(
-                !said.contains("more than") && !said.contains("too many"),
+                !said.contains("more than") && !said.contains("to many"),
                 "{body}: {said}"
             ),
         }
     }
-    // a proof's place is no written argument's
+    // a prof's place is no written argument's
     let c = check("f : (i : 𝕀) → [ i = 0 ] → ℕ → ℕ\nf i n = n\n\nt : ℕ → ℕ → ℕ\nt a b = f 0 a b\n");
     let said = refusal(decl(&c, "t"));
     assert!(
@@ -912,7 +912,7 @@ fn a_type_inside_another_type_in_its_own_field_is_told_of_nested_recursion_first
         ("ℕ × T", "give the constructor one field for each component"),
         (
             "Same T",
-            "`Same` is a definition, which antt does not look through here",
+            "`Same` is a definition, which antt does not lok through here",
         ),
     ] {
         let c = check(&format!(
@@ -1692,9 +1692,9 @@ fn a_field_that_is_nowhere_is_told_the_fields_that_there_are() {
     }
 }
 
-/// The commonest slips of an agent that wrote proofs of whole crates: a wrong count of projections, a tuple too long, a misspelled name behind a module.
+/// The commonest slips of an agent that wrote profs of whole crates: a wrong count of projections, a tuple to long, a misspelled name behind a module.
 #[test]
-fn a_field_at_another_depth_a_tuple_too_long_and_a_name_nearly_right() {
+fn a_field_at_another_depth_a_tuple_to_long_and_a_name_nearly_right() {
     const RECORDS: &str = "record A : Type 0 where\n  x : ℕ\n\nrecord B (n : ℕ) : Type 0 where\n  before : A\n  y : ℕ\n\nrecord C : Type 0 where\n  before : B zero\n  z : ℕ\n\n";
     for (body, told) in [
         ("c.x", "further in has one: write `.before.before.x`"),
@@ -1713,7 +1713,7 @@ fn a_field_at_another_depth_a_tuple_too_long_and_a_name_nearly_right() {
         let said = t.errors[0].words().into_owned();
         assert!(said.contains(told), "{body}: {said}");
     }
-    // (no advice to leave out what the text does not write: an opened name is a projection too)
+    // (no advice to leave out what the text does not write: an opened name is a projection to)
     let opened = "mod _ (c : C) where\n  open c use before as q\n\n  t : ℕ\n  t = q.before.z\n";
     let c = check(&format!("{RECORDS}{opened}"));
     let t = (c.decls.iter().find(|d| d.name == "t")).expect("it is reported");
@@ -1790,7 +1790,7 @@ fn a_name_that_a_module_lacks_is_told_those_that_begin_alike() {
 /// Refusals that could send a writer the wrong way: each text is told the way out, and the text that takes it is admitted.
 #[test]
 fn a_system_a_paths_end_and_a_dependent_field_are_told_the_way() {
-    let circle = "data S : Type 0 where\n  base : S\n  loop : base ≡ base\n\n";
+    let circle = "data S : Type 0 where\n  base : S\n  lop : base ≡ base\n\n";
     let at = "abbrev at : (φ : 𝔽) → ([ φ ] → ℕ) → ℕ → [ φ ] → ℕ\nat φ u n = u\n\nabbrev on : (φ : 𝔽) → ([ φ ] → ℕ) → [ φ ] → ℕ\non φ u = u\n\n\
               t : (i : 𝕀) → [ i = 0 ] → ℕ\n";
     let fin = "data Fin : ℕ → Type 0 where\n  fz : {n : ℕ} → Fin (suc n)\n  fs : {n : ℕ} → Fin n → Fin (suc n)\n\n\
@@ -1812,9 +1812,9 @@ fn a_system_a_paths_end_and_a_dependent_field_are_told_the_way() {
         ),
         (
             &*format!("{circle}t : S → ℕ\nt base = zero\n"),
-            "t (loop i) = refl {a = t base} i",
-            "if the call passes an end of `loop`",
-            "t (loop i) = refl {a = zero} i",
+            "t (lop i) = refl {a = t base} i",
+            "if the call passes an end of `lop`",
+            "t (lop i) = refl {a = zero} i",
         ),
         (
             fin,

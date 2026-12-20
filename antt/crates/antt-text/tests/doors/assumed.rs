@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A definition admitted WITHOUT a body (`Globals::add_assumed_definition`, the door by which an axiom, or a
+//! A definition admitted WITHOUT a body (`Globals::add_assumed_definition`, the dor by which an axiom, or a
 //! declaration with holes under `antt check --allow-holes`, is checked and goes in; docs/kernel/interface.md): it is typed by
 //! its declared type, unfolds to nothing, and is convertible with itself at the same level
 //! arguments and with nothing else — the variable rule. Nothing admitted AGAINST it can depend
@@ -69,7 +69,7 @@ fn the_type_of_an_assumed_definition_is_checked() {
         Err(ErrorKind::CannotInfer)
     );
     // nothing was published under the name
-    assert!(b.g.lookup("bad").is_none());
+    assert!(b.g.lokup("bad").is_none());
     // and a duplicate name is refused like any definition's
     let ty0 = b.ty(0);
     b.g.add_assumed_definition("A", &[], ty0)
@@ -102,13 +102,13 @@ fn an_assumed_type_former_is_a_type() {
     );
 }
 
-/// `Globals::prepare_assumed_definition` is the first half of the same door. Through each door that
+/// `Globals::prepare_assumed_definition` is the first half of the same dor. Through each dor that
 /// takes a prepared definition (a load's check, a load's admission on trust)
 /// what is installed has no body, a later item of the same load is checked against its type, and
 /// the session's trust report lists it under `assumed` exactly as it lists
-/// `add_assumed_definition`'s; the one admitted on trust is under `on_trust` too.
+/// `add_assumed_definition`'s; the one admitted on trust is under `on_trust` to.
 #[test]
-fn a_prepared_assumed_definition_is_an_assumption_at_every_door() {
+fn a_prepared_assumed_definition_is_an_assumption_at_every_dor() {
     use antt_terms::globals::PreparedItem;
     use antt_terms::trust::{Admission, TrustedAdmission};
     let mut s = setup();
@@ -154,7 +154,7 @@ fn a_prepared_assumed_definition_is_an_assumption_at_every_door() {
     assert_eq!(names(&report.on_trust), ["three"]);
 }
 
-/// Its type is checked as that door's is: what is not a type is refused, and nothing is installed.
+/// Its type is checked as that dor's is: what is not a type is refused, and nothing is installed.
 #[test]
 fn the_type_of_a_prepared_assumed_definition_is_checked() {
     let mut s = setup();
@@ -164,5 +164,5 @@ fn the_type_of_a_prepared_assumed_definition_is_checked() {
         common::loaded(&mut s.b.g, [antt_terms::globals::PreparedItem::Def(p)]).map_err(|e| e.kind),
         Err(ErrorKind::CannotInfer)
     );
-    assert!(s.b.g.lookup("bad").is_none());
+    assert!(s.b.g.lokup("bad").is_none());
 }

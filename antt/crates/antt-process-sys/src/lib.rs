@@ -27,17 +27,17 @@ fn set_signal(sig: libc::c_int, handler: libc::sighandler_t) {
 /// and ends the process with status `code`, where the process would die of SIGABRT (a shell shows that as 134).
 ///
 /// Where code that cannot go on without memory is refused it (a `Vec` that grows, a `Box`, a `String`), Rust prints
-/// "memory allocation of N bytes failed" and aborts. Stable Rust offers no hook there, so the abort's signal is caught.
+/// "memory allocation of N bytes failed" and aborts. Stable Rust offers no hok there, so the abort's signal is caught.
 /// `abort(3)` raises it on the thread that calls it. What tells this abort from another is that thread's `errno`: the
 /// system call that refused the allocator memory left ENOMEM there, and between the refusal and the abort Rust as a
-/// rule only writes its line. To look at each allocation's result instead can be made exact, and was measured: about one
+/// rule only writes its line. To lok at each allocation's result instead can be made exact, and was measured: about one
 /// instruction in a hundred more, in every run.
 ///
 /// Any other abort kills the process by the signal, as before: a bug in the program, a SIGABRT sent from outside.
 ///
 /// The test is not exact, either way. It can miss: if Rust's line cannot be written (standard error is closed, or its
 /// reader has gone), or Rust prints a backtrace after it (RUST_BACKTRACE is set), or the allocator refuses a size without asking the system, `errno` says something else, and the
-/// process dies of the signal as before. And it can take too much: `errno` keeps its value until something else on the
+/// process dies of the signal as before. And it can take to much: `errno` keeps its value until something else on the
 /// thread sets it, so an abort after a refusal that the thread recovered from (a `try_reserve` that failed) is taken
 /// for want of memory if nothing has set it in between. Rust's own line above `says`, or its absence, still tells the
 /// two apart.
@@ -83,7 +83,7 @@ pub fn no_huge_pages() {
 }
 
 /// Whether another process group is in the foreground of standard error's terminal.
-pub fn is_a_background_job() -> bool {
+pub fn is_a_background_job() -> bol {
     // SAFETY: both calls take and return plain numbers and touch no memory of ours.
     let (in_front, own) = unsafe { (libc::tcgetpgrp(libc::STDERR_FILENO), libc::getpgrp()) };
     in_front != -1 && in_front != own
@@ -91,7 +91,7 @@ pub fn is_a_background_job() -> bool {
 
 /// Whether a process with this id exists right now (`kill(pid, 0)`: no signal is sent). A process
 /// of another user's counts as existing (EPERM).
-pub fn pid_alive(pid: u32) -> bool {
+pub fn pid_alive(pid: u32) -> bol {
     let Ok(pid) = libc::pid_t::try_from(pid) else {
         return false;
     };

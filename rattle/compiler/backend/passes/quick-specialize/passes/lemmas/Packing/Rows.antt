@@ -9,7 +9,7 @@ from Rattle.specializer_passes.specs.Lemmas.Rows use holds_of_rows, is_plain
 from Rattle.specializer_passes.specs.Lemmas.Selecting use by_cases
 use Rattle.specializer_passes.specs.Packing as New
 from Rattle.specializer_passes.specs.Packing use
-    AreAround, AreRows, IsRowBy, is_level, loops_at, loops_before, loops_from_end
+    AreAround, AreRows, IsRowBy, is_level, lops_at, lops_before, lops_from_end
 from Rattle.specializer_passes.specs.Readable use has_own_type
 from Rattle.specializer_rules.specs.Lemmas.Alike.Inverting use acts_by
 from Rattle.specializer_rules.specs.Source use ActsBy
@@ -24,41 +24,41 @@ use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use
     Closes, Frame, HasType, IsListingOf, Ready, Target, Written, at, frame_of
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, get_or-eq_default, length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub still_around : (loops : List (ℕ × ℕ)) (position later : ℕ)
+pub still_around : (lops : List (ℕ × ℕ)) (position later : ℕ)
     → position ≤ later
-    → AreAround position loops
-    → AreAround later loops
+    → AreAround position lops
+    → AreAround later lops
 still_around [] _ _ _ _ = tt
 still_around (_ ∷ _) _ _ order (first, rest) = (omega (order, first), rest)
 
 mod _ (listing : Listing) where
-  pub loops_step : (position : ℕ)
+  pub lops_step : (position : ℕ)
       → position < length listing
-      → loops_at listing position
-        ≡ loops_before (get_or listing position blank) position (loops_at listing (suc position))
-  loops_step position inside =
+      → lops_at listing position
+        ≡ lops_before (get_or listing position blank) position (lops_at listing (suc position))
+  lops_step position inside =
       let count = length listing - suc position in
       let more : length listing - position ≡ suc count = omega inside in
       let back : length listing - suc count ≡ position = omega inside in
-      ap (loops_from_end listing) more
-      ∙ ap (λ n. loops_before (get_or listing n blank) n (loops_from_end listing count)) back
+      ap (lops_from_end listing) more
+      ∙ ap (λ n. lops_before (get_or listing n blank) n (lops_from_end listing count)) back
 
-  pub no_loops_after : (position : ℕ) → length listing ≤ position → loops_at listing position ≡ []
-  no_loops_after position past =
+  pub no_lops_after : (position : ℕ) → length listing ≤ position → lops_at listing position ≡ []
+  no_lops_after position past =
       let none_left : length listing - position ≡ 0 = omega past in
-      ap (loops_from_end listing) none_left
+      ap (lops_from_end listing) none_left
 
 mod _ (it : Frame) where
-  abbrev loops : ℕ → List (ℕ × ℕ)
-  loops = loops_at it.listing
+  abbrev lops : ℕ → List (ℕ × ℕ)
+  lops = lops_at it.listing
 
   pub is_inside : (here : ℕ) → ¬ ((at it here).op ≡ Op.nothing) → here < length it.listing
   is_inside here real =
@@ -68,33 +68,33 @@ mod _ (it : Frame) where
 
   passes_over : (i : Instruction) (here : ℕ) (later : List (ℕ × ℕ)) (op : Op)
       → is_level op ≡ true
-      → loops_before (record i { op = op }) here later ≡ later
-  passes_over _ _ _ Op.loop never = absurd (false≢true never)
-  passes_over _ _ _ Op.end_loop never = absurd (false≢true never)
+      → lops_before (record i { op = op }) here later ≡ later
+  passes_over _ _ _ Op.lop never = absurd (false≢true never)
+  passes_over _ _ _ Op.end_lop never = absurd (false≢true never)
   passes_over _ _ _ _ _ = refl
 
-  pub level : (here : ℕ) → is_level (at it here).op ≡ true → loops here ≡ loops (suc here)
+  pub level : (here : ℕ) → is_level (at it here).op ≡ true → lops here ≡ lops (suc here)
   level here plain =
       by_cases (ltb here (length it.listing))
         (λ p.
-          loops_step it.listing here (grind_qf only p)
+          lops_step it.listing here (grind_qf only p)
           ∙ passes_over (at it here) here _ (at it here).op plain)
         λ p.
-          no_loops_after it.listing here (grind_qf only p)
-          ∙ sym (no_loops_after it.listing (suc here) (grind_qf only p))
+          no_lops_after it.listing here (grind_qf only p)
+          ∙ sym (no_lops_after it.listing (suc here) (grind_qf only p))
 
   record IsFine (position : ℕ) : Type 0 where
     row : IsRowBy it position (at it position).op
-    around : AreAround position (loops position)
+    around : AreAround position (lops position)
     starts :
-        (at it position).op ≡ Op.loop
-        → (end : ℕ) × (get_elem? (loops (suc position)) 0 ≡ some (position, end))
+        (at it position).op ≡ Op.lop
+        → (end : ℕ) × (get_elem? (lops (suc position)) 0 ≡ some (position, end))
 
   record Covers (from to : ℕ) : Type 0 where
     order : from ≤ to
-    same : loops from ≡ loops to
+    same : lops from ≡ lops to
     fine :
-        AreAround from (loops from)
+        AreAround from (lops from)
         → (position : ℕ) → from ≤ position
         → position < to
         → IsFine position
@@ -148,8 +148,8 @@ mod _ (it : Frame) where
   acting _ _ Op.end_storage _ _ = λ never. absurd never.2
   acting _ _ Op.block _ _ = λ never. absurd never.2
   acting _ _ Op.end_block _ _ = λ never. absurd never.2
-  acting _ _ Op.loop _ _ = λ never. absurd never.2
-  acting _ _ Op.end_loop _ _ = λ never. absurd never.2
+  acting _ _ Op.lop _ _ = λ never. absurd never.2
+  acting _ _ Op.end_lop _ _ = λ never. absurd never.2
   acting _ _ Op.switch _ _ = λ never. absurd never.2
   acting _ _ Op.case _ _ = λ never. absurd never.2
   acting _ _ Op.end_switch _ _ = λ never. absurd never.2
@@ -159,23 +159,23 @@ mod _ (it : Frame) where
   acting _ _ Op.unreachable _ _ = λ never. absurd never.2
   acting here s op own plain = λ act. one here op own refl (inr (plain, s, act))
 
-  looping : (here end : ℕ)
-      → (at it here).op ≡ Op.loop
-      → Closes it Op.end_loop here end
+  loping : (here end : ℕ)
+      → (at it here).op ≡ Op.lop
+      → Closes it Op.end_lop here end
       → Covers (suc here) end
       → Covers here (suc end)
-  looping here end own closed body =
-      let at_end : loops end ≡ (here, end) ∷ loops (suc end) =
-        loops_step it.listing end (is_inside end λ p. cc only (p, closed.0))
+  loping here end own closed body =
+      let at_end : lops end ≡ (here, end) ∷ lops (suc end) =
+        lops_step it.listing end (is_inside end λ p. cc only (p, closed.0))
         ∙ rw (closed.0, closed.1) in
       let inner = body.same ∙ at_end in
-      let same : loops here ≡ loops (suc end) =
-        loops_step it.listing here (is_inside here λ p. cc only (p, own)) ∙ rw (own, inner) in
+      let same : lops here ≡ lops (suc end) =
+        lops_step it.listing here (is_inside here λ p. cc only (p, own)) ∙ rw (own, inner) in
       record {
         order = omega body.order;
         same = same;
         fine = λ around position from to.
-            let within : AreAround (suc here) (loops (suc here)) =
+            let within : AreAround (suc here) (lops (suc here)) =
               subst (AreAround (suc here)) (sym inner)
                 (omega, subst (AreAround here) same around) in
             by_cases (eqb position here)
@@ -238,7 +238,7 @@ mod _ (it : Frame) where
     statement_covers (Old.encloses {here} {end} own body closed) _ =
         join (one here _ own refl tt) (join (body_covers body) (one end _ closed.0 refl tt))
     statement_covers (Old.repeats {here} {end} own _ body closed) _ =
-        looping here end own closed (body_covers body)
+        loping here end own closed (body_covers body)
     statement_covers (Old.tests {here} {middle} {end} kind a cases first second closed) _ =
         join (one here _ kind.0 refl (cases.0.0, λ p. absurd (omega (p, kind.1)), (_, a))) (
           join (one (suc here) _ cases.0.0 refl tt) (
@@ -263,13 +263,13 @@ mod _ (it : Frame) where
         → position < it.parameter_count
         → ((at it position).op ≡ Op.parameter) × HasType it position (at it position).ty)
       (spelled : Old.Spells it [] before it.parameter_count (length it.listing) body after) where
-    none_at_first : loops it.parameter_count ≡ []
-    none_at_first = (body_covers spelled).same ∙ no_loops_after it.listing (length it.listing) omega
+    none_at_first : lops it.parameter_count ≡ []
+    none_at_first = (body_covers spelled).same ∙ no_lops_after it.listing (length it.listing) omega
 
-    none_before : (count position : ℕ) → position + count ≡ it.parameter_count → loops position ≡ []
+    none_before : (count position : ℕ) → position + count ≡ it.parameter_count → lops position ≡ []
     none_before zero position same =
         let is_first : position ≡ it.parameter_count = omega same in
-        ap loops is_first ∙ none_at_first
+        ap lops is_first ∙ none_at_first
     none_before (suc count) position same =
         level position (ap is_level (parameters position (omega same)).0)
         ∙ none_before count (suc position) (omega same)
@@ -290,7 +290,7 @@ mod _ (it : Frame) where
             λ p.
               subst (λ (i : Instruction). IsRowBy it position i.op)
                 (sym (get_or-eq_default it.listing blank (grind_qf only p))) tt;
-      loops = record {
+      lops = record {
         around = λ position _.
             by_cases (ltb position it.parameter_count)
               (λ p.
@@ -301,7 +301,7 @@ mod _ (it : Frame) where
                   (λ p. (in_body position (grind_qf only later) (grind_qf only p)).around)
                   λ p.
                     subst (AreAround position)
-                      (sym (no_loops_after it.listing position (grind_qf only p))) tt;
+                      (sym (no_lops_after it.listing position (grind_qf only p))) tt;
         starts = λ position own.
             by_cases (ltb position it.parameter_count)
               (λ p. absurd (cc only (own, (parameters position (grind_qf only p)).0)))

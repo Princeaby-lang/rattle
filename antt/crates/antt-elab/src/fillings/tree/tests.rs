@@ -21,10 +21,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// The kernel's stream of the term at `root` and its closing byte (`docs/export-format.md`, section 2):
+/// The kernel's stream of the term at `rot` and its closing byte (`docs/export-format.md`, section 2):
 /// each node's record where it is first reached, its children's streams at their places in it; a tree
 /// met again as tag 0 and the ordinal of its first occurrence. `forms` takes the tags written.
-fn stream(source: Source<'_>, root: TmId, out: &mut Vec<u8>, forms: &mut BTreeSet<u8>) {
+fn stream(source: Source<'_>, rot: TmId, out: &mut Vec<u8>, forms: &mut BTreeSet<u8>) {
     enum Todo {
         Bytes(Vec<u8>),
         Node(TmId),
@@ -32,7 +32,7 @@ fn stream(source: Source<'_>, root: TmId, out: &mut Vec<u8>, forms: &mut BTreeSe
     let mut met: Map<TreeDigest, u32> = Map::new();
     let mut trees = Walk::over(source.ts, source.names, source.rename);
     let mut record = Parts::default();
-    let mut todo = vec![Todo::Node(root)];
+    let mut todo = vec![Todo::Node(rot)];
     while let Some(next) = todo.pop() {
         let t = match next {
             Todo::Bytes(b) => {
@@ -67,7 +67,7 @@ fn stream(source: Source<'_>, root: TmId, out: &mut Vec<u8>, forms: &mut BTreeSe
     out.push(255);
 }
 
-/// SHA-256 of the message `write` writes, with each root's stream at its place: the content hash, if
+/// SHA-256 of the message `write` writes, with each rot's stream at its place: the content hash, if
 /// the message and the records are the kernel's.
 fn as_the_kernel(
     source: Source<'_>,
@@ -78,7 +78,7 @@ fn as_the_kernel(
     write(&mut m);
     m.in_order(|part| match part {
         Part::Bytes(b) => bytes.extend_from_slice(b),
-        Part::Term(root) => stream(source, root, &mut bytes, forms),
+        Part::Term(rot) => stream(source, rot, &mut bytes, forms),
     });
     Sha256::digest(&bytes)
 }
@@ -171,7 +171,7 @@ impl Pinned {
         let forms = &mut self.forms;
         for d in g.defs().iter().flatten() {
             let interface = as_the_kernel(source, forms, |m| def_interface(d, m));
-            let id = g.lookup(&d.name).expect("held");
+            let id = g.lokup(&d.name).expect("held");
             assert_eq!(
                 Some(interface),
                 g.iface_hash(id),
@@ -209,7 +209,7 @@ impl Pinned {
 
 /// This fails if a byte of a node's record or of an item's message is not the kernel's.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn every_item_of_the_accept_fixtures_and_of_lib_is_written_as_the_kernel_hashes_it() {
     let (fixtures, lib) = antt_terms::with_large_stack(|stack| {
         let (mut fixtures, mut lib) = (Pinned::default(), Pinned::default());
@@ -522,9 +522,9 @@ impl<'a> Copier<'a> {
     }
 }
 
-/// How many nodes the term at `root` has as a tree (at most `u64::MAX`); `known` keeps each node's answer.
-fn tree_size(ts: &Terms, root: TmId, known: &mut Map<TmId, u64>) -> u64 {
-    let mut todo = vec![root];
+/// How many nodes the term at `rot` has as a tree (at most `u64::MAX`); `known` keeps each node's answer.
+fn tree_size(ts: &Terms, rot: TmId, known: &mut Map<TmId, u64>) -> u64 {
+    let mut todo = vec![rot];
     while let Some(&t) = todo.last() {
         let kids = ts.children(t);
         let before = todo.len();
@@ -535,13 +535,13 @@ fn tree_size(ts: &Terms, root: TmId, known: &mut Map<TmId, u64>) -> u64 {
             todo.pop();
         }
     }
-    known[&root]
+    known[&rot]
 }
 
-/// How many nodes of the arena the term at `root` reaches.
-fn nodes(ts: &Terms, root: TmId) -> u64 {
+/// How many nodes of the arena the term at `rot` reaches.
+fn nodes(ts: &Terms, rot: TmId) -> u64 {
     let mut n = 0;
-    ts.for_each_reachable(&[root], |_, _| n += 1);
+    ts.for_each_reachable(&[rot], |_, _| n += 1);
     n
 }
 
@@ -566,7 +566,7 @@ fn held_to_the_kernel(ts: &Terms, terms: &[TmId]) -> BTreeSet<u8> {
     forms
 }
 
-/// Each alone, and all under one root twice over, so that each is also met as a back-reference. A form
+/// Each alone, and all under one rot twice over, so that each is also met as a back-reference. A form
 /// that no text of the tests above holds is held to the kernel here alone.
 #[test]
 fn a_term_of_every_form_is_written_as_the_kernel_hashes_it() {
@@ -809,7 +809,7 @@ fn depth_costs_no_stack_and_sharing_no_time() {
     );
 }
 
-/// Every root of every item of `g` whose tree is not too large is copied so that nothing is shared and
+/// Every rot of every item of `g` whose tree is not to large is copied so that nothing is shared and
 /// so that all is: the three have one tree digest and one content hash. Gives how many were copied,
 /// and of how many the first copy, and the second, has another number of nodes than the original.
 fn copied_both_ways(whose: &str, g: &Globals) -> (usize, usize, usize) {
@@ -829,12 +829,12 @@ fn copied_both_ways(whose: &str, g: &Globals) -> (usize, usize, usize) {
     let started = std::time::Instant::now();
     let mut walk = Walk::new(g, &unrenamed);
     let digests: Vec<(TmId, TreeDigest)> = m.terms().map(|t| (t, walk.term(t))).collect();
-    let (took, hashed) = (started.elapsed(), walk.known.len());
+    let (tok, hashed) = (started.elapsed(), walk.known.len());
     let mut sizes = Map::new();
     let (mut copied, mut left_out, mut largest) = (0, 0, 0);
     let (mut spread_apart, mut packed_apart) = (0, 0);
-    for &(root, digest) in &digests {
-        let size = tree_size(ts, root, &mut sizes);
+    for &(rot, digest) in &digests {
+        let size = tree_size(ts, rot, &mut sizes);
         largest = largest.max(size);
         if size > TOO_LARGE {
             left_out += 1;
@@ -843,22 +843,22 @@ fn copied_both_ways(whose: &str, g: &Globals) -> (usize, usize, usize) {
         // (the copies go with the region, and so does the walk that knows their handles)
         let _region = ts.scratch();
         let mut walk = Walk::new(g, &unrenamed);
-        let spread = Copier::sharing_nothing(ts).copy(root);
-        let packed = Copier::sharing_all(ts).copy(root);
+        let spread = Copier::sharing_nothing(ts).copy(rot);
+        let packed = Copier::sharing_all(ts).copy(rot);
         assert_eq!(nodes(ts, spread), size, "{whose}: a copy shares something");
-        assert!(nodes(ts, packed) <= nodes(ts, root), "{whose}");
+        assert!(nodes(ts, packed) <= nodes(ts, rot), "{whose}");
         assert_eq!(walk.term(spread), digest, "{whose}");
         assert_eq!(walk.term(packed), digest, "{whose}");
-        let kernels = hash_term(ts, g, root);
+        let kernels = hash_term(ts, g, rot);
         assert_eq!(hash_term(ts, g, spread), kernels, "{whose}");
         assert_eq!(hash_term(ts, g, packed), kernels, "{whose}");
-        spread_apart += usize::from(size != nodes(ts, root));
-        packed_apart += usize::from(nodes(ts, packed) != nodes(ts, root));
+        spread_apart += usize::from(size != nodes(ts, rot));
+        packed_apart += usize::from(nodes(ts, packed) != nodes(ts, rot));
         copied += 1;
     }
     println!(
-        "{whose}: {} roots, {hashed} nodes hashed in {took:?}; {copied} roots copied both ways, \
-         {left_out} left out as too large (the largest tree: {largest} nodes); {spread_apart} \
+        "{whose}: {} rots, {hashed} nodes hashed in {tok:?}; {copied} rots copied both ways, \
+         {left_out} left out as to large (the largest tree: {largest} nodes); {spread_apart} \
          share more than their copy that shares nothing and {packed_apart} less than the one that shares all",
         digests.len()
     );
@@ -869,7 +869,7 @@ fn copied_both_ways(whose: &str, g: &Globals) -> (usize, usize, usize) {
 fn however_a_term_of_lib_shares_its_subterms_its_digest_is_the_same() {
     let (copied, spread_apart, packed_apart) =
         antt_terms::with_large_stack(|stack| copied_both_ways("lib", &library("lib", stack)));
-    assert!(copied > 1000, "only {copied} roots copied");
+    assert!(copied > 1000, "only {copied} rots copied");
     assert!(spread_apart > 0 && packed_apart > 0);
 }
 
@@ -904,7 +904,7 @@ data ℕ : Type 0 where
 
 data S : Type 0 where
   pt : S
-  loop : (i : 𝕀) → S [ i = 0 ↦ pt | i = 1 ↦ pt ]
+  lop : (i : 𝕀) → S [ i = 0 ↦ pt | i = 1 ↦ pt ]
 
 record R {ℓ} (A : Type ℓ) : Type ℓ where
   one : A

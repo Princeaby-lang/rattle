@@ -5,10 +5,10 @@
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.core.specs.Unsafe.Zeroed use zeros_at
 from Rattle.heap.specs.Basics use
-    below, each, has_flag, has_pointer, has_size, if_null, room_for, share, unused_bytes, word_lent
+    below, each, has_flag, has_pointer, has_size, if_null, rom_for, share, unused_bytes, word_lent
 from Rattle.heap.specs.Layout use
     IsPage, IsSegment, Page, Segment, block_at, block_offset, field, inside, page_end, page_field,
-    page_header, page_model, page_start, room_in, segment_field, segment_model
+    page_header, page_model, page_start, rom_in, segment_field, segment_model
 from Rattle.heap.specs.Log use logged
 from Rattle.heap.specs.Queue use unlinked
 from Rattle.heap.specs.Sizes use Holds, bin_size
@@ -19,11 +19,11 @@ from RattleOwnership.Formula use Formula, fdead, feither, ffractured, flender, f
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Model use Model, nil, number_of, pair
 from RattleOwnership.References use scalar_model
-from RattleOwnership.Values use bool_type, raw_pointer_type, usize_type
+from RattleOwnership.Values use bol_type, raw_pointer_type, usize_type
 from RattleOwnership.Word use Cargo, fword_for
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -68,7 +68,7 @@ mod _ ⦃D : Declarations⦄ where
 
   -- Only one loan can own the field, so only one living page is named at an address.
   abbrev pub name_of {𝓁} : Page → Formula {𝓁}
-  name_of P = room_for bool_type (field P 18) ⋆ feither ftrue (fvariable 0 whole (page_model P))
+  name_of P = rom_for bol_type (field P 18) ⋆ feither ftrue (fvariable 0 whole (page_model P))
 
   abbrev pub named {𝓁} : Page → Formula {𝓁}
   named P = ffractured [ P.life ] λ _. name_of P
@@ -84,7 +84,7 @@ mod _ ⦃D : Declarations⦄ where
   -- What only the end of its life needs, and a note that steers where it goes then.
   unfoldable pub living {𝓁} : Page → Formula {𝓁}
   living P =
-      fsome Bool (has_flag (field P 16))
+      fsome Bol (has_flag (field P 16))
       ⋆ word_lent P.life usize_type (field P 7) (owner (housed P))
       ⋆ word_lent P.life usize_type (field P 8) (frees P)
       ⋆ flender 0 [ P.life ] (name_of P)
@@ -97,7 +97,7 @@ mod _ ⦃D : Declarations⦄ where
     pub free_blocks : List ℕ
     pub local_free : Pointer
     pub local_blocks : List ℕ
-    pub is_new : Bool
+    pub is_new : Bol
 
   abbrev pub Counts : Page → (used : ℕ) → Lists → Type 0
   Counts P used l =
@@ -129,8 +129,8 @@ mod _ ⦃D : Declarations⦄ where
   open_in P mode =
       has_flag (field P 13) false
       ⋆ host P mode
-      ⋆ room_for raw_pointer_type (field P 5)
-      ⋆ room_for raw_pointer_type (field P 6)
+      ⋆ rom_for raw_pointer_type (field P 5)
+      ⋆ rom_for raw_pointer_type (field P 6)
 
   abbrev pub not_full {𝓁} : Page → Formula {𝓁}
   not_full P = open_in P (counting 0)
@@ -142,7 +142,7 @@ mod _ ⦃D : Declarations⦄ where
   in_bin P bin = fgiven (Holds bin P.block_size × (P.bin ≡ bin))
       (has_size (share 1) (field P 12) bin ⋆ living P)
 
-  abbrev pub may_be_full {𝓁} : Page → Guest → Bool → Formula {𝓁}
+  abbrev pub may_be_full {𝓁} : Page → Guest → Bol → Formula {𝓁}
   may_be_full P g is_full = cond is_full (full_for P g) (not_full P ⋆ pass g)
 
   abbrev pub page_in {𝓁} : Page → (bin : ℕ) → Formula {𝓁}
@@ -158,12 +158,12 @@ mod _ ⦃D : Declarations⦄ where
   -- A page with no blocks. This owns every field but its link, `in_use`, `is_held` and `back`.
   unfoldable pub blank {𝓁} : Segment → ℕ → Formula {𝓁}
   blank s j =
-      each [ 1, 3, 5, 6 ] (λ k. room_for raw_pointer_type (page_field s j k))
-      ⋆ each [ 2, 4, 7, 8, 10, 11, 12 ] (λ k. room_for usize_type (page_field s j k))
-      ⋆ each [ 13, 16, 18 ] (λ k. room_for bool_type (page_field s j k))
-      ⋆ (fsome Bool λ is_new.
+      each [ 1, 3, 5, 6 ] (λ k. rom_for raw_pointer_type (page_field s j k))
+      ⋆ each [ 2, 4, 7, 8, 10, 11, 12 ] (λ k. rom_for usize_type (page_field s j k))
+      ⋆ each [ 13, 16, 18 ] (λ k. rom_for bol_type (page_field s j k))
+      ⋆ (fsome Bol λ is_new.
           has_flag (page_field s j 15) is_new
-          ⋆ unused_bytes is_new (inside s (page_start s j)) (room_in s j))
+          ⋆ unused_bytes is_new (inside s (page_start s j)) (rom_in s j))
       ⋆ has_pointer whole (page_field s j 9) (inside s (page_start s j))
       ⋆ segment_share s (suc j)
 

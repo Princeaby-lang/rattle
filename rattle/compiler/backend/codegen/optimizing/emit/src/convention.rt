@@ -54,7 +54,7 @@ fn signature(signatures: &Signatures, id: FnId) -> Signature
     signatures.of[id.id as usize]
 }
 
-fn is_inside(run: Run, table: &[At]) -> bool
+fn is_inside(run: Run, table: &[At]) -> bol
     ensures { IsTrue result → IsInside run table.now }
 {
     run.first as usize + run.len as usize <= table.len()
@@ -85,7 +85,7 @@ fn listed<'a>(graph: &'a Graph, signatures: &Signatures, id: FnId) -> Option<&'a
     if is_listed { Some(callee) } else { None }
 }
 
-fn is_register(location: At, number: u8) -> bool
+fn is_register(location: At, number: u8) -> bol
     ensures { result ≡ is_gpr number location }
 {
     match location {
@@ -94,7 +94,7 @@ fn is_register(location: At, number: u8) -> bool
     }
 }
 
-fn has_register(locations: &[At], number: u8) -> bool
+fn has_register(locations: &[At], number: u8) -> bol
     ensures { IsFalse result → Each (λ it. is_gpr number it ≡ false) locations.now }
 {
     for &location in locations {
@@ -105,7 +105,7 @@ fn has_register(locations: &[At], number: u8) -> bool
     false
 }
 
-fn is_same(first: At, second: At) -> bool
+fn is_same(first: At, second: At) -> bol
     ensures { IsTrue result → where_of second ≡ where_of_place (place_of first) }
 {
     match (first, second) {
@@ -116,7 +116,7 @@ fn is_same(first: At, second: At) -> bool
     }
 }
 
-fn are_seen(real: &[At], seen: &[At]) -> bool
+fn are_seen(real: &[At], seen: &[At]) -> bol
     ensures { IsTrue result → AreSeen real.now seen.now }
 {
     if real.len() != seen.len() {
@@ -130,7 +130,7 @@ fn are_seen(real: &[At], seen: &[At]) -> bool
     true
 }
 
-fn has_places(graph: &Graph, signatures: &Signatures, id: FnId, callee: &Callee) -> bool
+fn has_places(graph: &Graph, signatures: &Signatures, id: FnId, callee: &Callee) -> bol
     requires { HasRows graph.now signatures.now id.id callee.now }
     ensures { IsTrue result → HasPlaces graph.now signatures.now id.id callee.now }
 {
@@ -143,7 +143,7 @@ fn has_places(graph: &Graph, signatures: &Signatures, id: FnId, callee: &Callee)
     are_seen(parameters, seen_parameters) && are_seen(results, seen_results)
 }
 
-fn are_registers(graph: &Graph, run: Run, numbers: &[u8]) -> bool
+fn are_registers(graph: &Graph, run: Run, numbers: &[u8]) -> bol
     requires { IsInside run graph.now.locations }
     ensures { IsTrue result → rows_of graph.now.locations run ≡ map Location.Gpr numbers.now }
 {
@@ -159,7 +159,7 @@ fn are_registers(graph: &Graph, run: Run, numbers: &[u8]) -> bool
     true
 }
 
-fn is_same_step(step: Atomic, other: Atomic) -> bool
+fn is_same_step(step: Atomic, other: Atomic) -> bol
     ensures { IsTrue result → IsSameStep step other }
 {
     match (step, other) {
@@ -174,7 +174,7 @@ fn is_same_step(step: Atomic, other: Atomic) -> bool
     }
 }
 
-fn matches(graph: &Graph, signatures: &Signatures, id: FnId) -> bool
+fn matches(graph: &Graph, signatures: &Signatures, id: FnId) -> bol
     ensures { IsTrue result → IsMatched graph.now signatures.now id.id }
 {
     let Some(callee) = listed(graph, signatures, id) else {
@@ -202,7 +202,7 @@ fn matches(graph: &Graph, signatures: &Signatures, id: FnId) -> bool
     }
 }
 
-fn leaves_the_function(target: Target) -> bool
+fn leaves_the_function(target: Target) -> bol
     ensures { result ≡ is_jump (action_of target) }
 {
     matches!(
@@ -211,14 +211,14 @@ fn leaves_the_function(target: Target) -> bool
     )
 }
 
-fn gives_up(callee: &Callee) -> bool
+fn gives_up(callee: &Callee) -> bol
     ensures { (graph : _) → result ≡ gives_up (callee_in graph (some callee.now)) }
 {
     callee.leaves && matches!(callee.target, Target::Symbol(Symbol::Function(_)))
 }
 
 /// Whether the passes were told that the call gives up the area.
-fn leaves(signatures: &Signatures, id: FnId) -> bool
+fn leaves(signatures: &Signatures, id: FnId) -> bol
     requires { id.id < FNS }
     ensures { result ≡ (places_at signatures.now id.id).leaves }
 {
@@ -226,7 +226,7 @@ fn leaves(signatures: &Signatures, id: FnId) -> bool
 }
 
 /// Whether the passes also knew which registers the call keeps.
-fn is_known(graph: &Graph, signatures: &Signatures, id: FnId) -> bool
+fn is_known(graph: &Graph, signatures: &Signatures, id: FnId) -> bol
     ensures { IsTrue result → IsKnown graph.now signatures.now id.id }
 {
     let Some(callee) = listed(graph, signatures, id) else {
@@ -237,7 +237,7 @@ fn is_known(graph: &Graph, signatures: &Signatures, id: FnId) -> bool
         && matches(graph, signatures, id)
 }
 
-fn lines_match(graph: &Graph, signatures: &Signatures, lines: &[Inst]) -> bool
+fn lines_match(graph: &Graph, signatures: &Signatures, lines: &[Inst]) -> bol
     ensures { IsTrue result → LinesMatch graph.now signatures.now lines.now }
 {
     for line in lines {
@@ -250,7 +250,7 @@ fn lines_match(graph: &Graph, signatures: &Signatures, lines: &[Inst]) -> bool
     true
 }
 
-pub fn calls_match(graph: &Graph, signatures: &Signatures, function: &Func) -> bool
+pub fn calls_match(graph: &Graph, signatures: &Signatures, function: &Func) -> bol
     requires { Sized function.now }
     ensures { IsTrue result → CallsMatch graph.now signatures.now (low function.now) }
 {
@@ -267,7 +267,7 @@ pub fn calls_match(graph: &Graph, signatures: &Signatures, function: &Func) -> b
     true
 }
 
-fn is_named(graph: &Graph, item: &Item) -> bool
+fn is_named(graph: &Graph, item: &Item) -> bol
     ensures { IsTrue result → IsNamed graph.now item.now }
 {
     match item {
@@ -277,7 +277,7 @@ fn is_named(graph: &Graph, item: &Item) -> bool
 }
 
 /// Whether the table has each symbol that layout's items name.
-pub fn are_named(graph: &Graph, items: &[Item]) -> bool
+pub fn are_named(graph: &Graph, items: &[Item]) -> bol
     ensures { IsTrue result → Each (IsNamed graph.now) items.now }
 {
     for item in items {
@@ -288,7 +288,7 @@ pub fn are_named(graph: &Graph, items: &[Item]) -> bool
     true
 }
 
-pub fn receives(graph: &Graph, signatures: &Signatures, id: FnId) -> bool
+pub fn receives(graph: &Graph, signatures: &Signatures, id: FnId) -> bol
     ensures has_row { IsTrue result → HasOwnRow graph.now }
     ensures receives {
         IsTrue result → Receives (names_of graph.now) (places_at signatures.now id.id)

@@ -34,9 +34,9 @@ from RattleLanguage.Bytes use in_range, overlap, range
 from RattleLanguage.Options use all, any, bind
 from RattleLemmas.Memory use Permission, can_read, can_write, load_bytes
 from RattleLemmas.Words use displace
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ pub record Advances (old new : Builder) : Type 0 where
   pub pieces : IsStart old.pieces new.pieces
   pub depth : old.depth ≤ new.depth
 
-abbrev pub Allows : (can : Permission → Bool) → Mem → (start size : ℕ) → Type 0
+abbrev pub Allows : (can : Permission → Bol) → Mem → (start size : ℕ) → Type 0
 Allows can memory start size =
     (start + size < 2 ^ 64) × ((i : ℕ) → i < size → can (perm_of memory (start + i)) ≡ true)
 
@@ -69,7 +69,7 @@ pub record HasScratch (ground : Ground) (depth area : ℕ) : Type 0 where
 
 -- What the code leaves alone: all but its own temporaries, the scratch bytes that it takes, and
 -- what it is to write.
-pub record Spares (old new : Builder) (base area : ℕ) (writes : ℕ → Bool) (May : ℕ → Type 0)
+pub record Spares (old new : Builder) (base area : ℕ) (writes : ℕ → Bol) (May : ℕ → Type 0)
     (regs : Regs) (bytes : Bytes) (new_regs : Regs) (new_bytes : Bytes) : Type 0 where
   pub registers : (register : ℕ)
       → (register < count old) ⊎ (count new ≤ register)
@@ -81,7 +81,7 @@ pub record Spares (old new : Builder) (base area : ℕ) (writes : ℕ → Bool) 
         ⊎ May it
   pub are_bytes : AreBytes new_bytes
 
--- It runs from each state that has what it needs. This is in `Type 0`, so a loop can keep it.
+-- It runs from each state that has what it needs. This is in `Type 0`, so a lop can keep it.
 mod _ (graph : Graph) (ground : Ground) (from to : Code) (Needs : Facts)
     (Gives : Regs → Bytes → Facts) where
   abbrev pub Travels : Type 0
@@ -103,7 +103,7 @@ mod _ (graph : Graph) (ground : Ground) (from to : Code) (Needs : Facts)
 abbrev pub world_at : Graph → Ground → List Piece → Bytes → World
 world_at graph ground pieces bytes = record {
   area = ground.base;
-  room = graph.area;
+  rom = graph.area;
   memory = memory_of ground.space ground.held bytes;
   pieces = pieces;
   symbols = graph.symbols;
@@ -113,7 +113,7 @@ abbrev pub with_bytes : World → Bytes → World
 with_bytes world bytes = record world { memory.at = bytes }
 
 -- `writes` may depend on the table of pieces.
-pub record Moves (old new : Builder) (writes : List Piece → ℕ → Bool)
+pub record Moves (old new : Builder) (writes : List Piece → ℕ → Bol)
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0)
     (Gives : World → Regs → (new_regs : Regs) (new_bytes : Bytes) → Type 0) : Type 0 where
   pub advances : Advances old new
@@ -133,7 +133,7 @@ pub record Moves (old new : Builder) (writes : List Piece → ℕ → Bool)
                     regs bytes new_regs new_bytes
                   × Gives world regs new_regs new_bytes)
 
-abbrev pub nothing : List Piece → ℕ → Bool
+abbrev pub nothing : List Piece → ℕ → Bol
 nothing _ _ = false
 
 abbrev pub Nowhere : World → Regs → ℕ → Type 0
@@ -249,15 +249,15 @@ pub record IsJoinedFrom (old : Builder) (words : List Word) (result : Value) (wo
 
 -- ## Addresses
 
-abbrev pub is_in_area : Addr → Bool
+abbrev pub is_in_area : Addr → Bol
 is_in_area address = elim address.base [ Base.Area ↦ true | Base.Reg _ ↦ false ]
 
-abbrev pub can_displace : ℤ → (bytes : ℕ) → Bool
+abbrev pub can_displace : ℤ → (bytes : ℕ) → Bol
 can_displace (pos disp) bytes = ltb (disp + bytes) (2 ^ 31)
 can_displace (negsuc _) _ = false
 
 -- The address that is this much further is still said from the area's start.
-abbrev pub stays_in_area : Addr → (bytes : ℕ) → Bool
+abbrev pub stays_in_area : Addr → (bytes : ℕ) → Bol
 stays_in_area address bytes = is_in_area address && can_displace address.disp bytes
 
 abbrev pub KeepsBase : (address result : Addr) → Type 0
@@ -288,7 +288,7 @@ padded size = (size + 7) / 8 * 8
 -- Bytes of the area that the code has taken.
 pub record IsScratch (old new : Builder) (world : World) (start size : ℕ) : Type 0 where
   pub is_above : world.area + old.depth ≤ start
-  pub is_below : (start + size ≤ world.area + new.depth) × (start + size ≤ world.area + world.room)
+  pub is_below : (start + size ≤ world.area + new.depth) × (start + size ≤ world.area + world.rom)
   pub is_aligned : start % 8 ≡ 0
   pub can_write : CanWrite world start size
 
@@ -435,7 +435,7 @@ mod _ (old new : Builder) where
           λ world regs new_regs new_bytes.
             let start = address_at world new_regs result in
             ((start_of world regs value ≡ some start)
-              ⊎ ((0 < world.room) × IsScratch old new world start (padded value.size)))
+              ⊎ ((0 < world.rom) × IsScratch old new world start (padded value.size)))
             × Matches world regs value λ i. new_bytes (start + i)
 
 -- ## Assignments
@@ -443,11 +443,11 @@ mod _ (old new : Builder) where
 abbrev pub Part : Type 0
 Part = (offset : ℕ) × Value
 
-abbrev pub is_part_of : Value → (table : List Piece) (register : ℕ) → Bool
+abbrev pub is_part_of : Value → (table : List Piece) (register : ℕ) → Bol
 is_part_of home table register =
     any (λ (it : Homes.Piece). eqb it.register register) (pieces_from table home)
 
-abbrev pub mentions : Addr → (register : ℕ) → Bool
+abbrev pub mentions : Addr → (register : ℕ) → Bol
 mentions address register =
     elim address.base [ Base.Area ↦ false | Base.Reg base ↦ eqb base.id register ]
     || elim address.index [ Index.None ↦ false | Index.Scaled index _ ↦ eqb index.id register ]

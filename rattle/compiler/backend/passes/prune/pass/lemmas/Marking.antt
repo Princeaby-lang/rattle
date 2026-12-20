@@ -5,16 +5,16 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Rattle.pruning.specs.Selected use WillMark
-from RattleMirOptimizer.Proofs.Lists use set_keeps_length
+from RattleMirOptimizer.Profs.Lists use set_keeps_length
 from RattlePruning.Fields use is_among
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, get_or, length, replicate, set
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- A loop appends what `each` gives of the items that are left.
+-- A lop appends what `each` gives of the items that are left.
 mod _ {A : Type 0} (each : List A → List ℕ) {old new all : List ℕ} {left : List A} where
   pub appends_one : {first : A} {rest : List A} {own : List ℕ}
       → left ≡ first ∷ rest
@@ -33,7 +33,7 @@ mod _ {A : Type 0} (each : List A → List ℕ) {old new all : List ℕ} {left :
       same ∙ sym (ap (λ it. old ++ it) (ap each ends ∙ is_empty) ∙ append-nil old) ∙ before
 
 pub set_beyond :
-    (marks : List Bool) (index : ℕ) → length marks ≤ index → set marks index true ≡ marks
+    (marks : List Bol) (index : ℕ) → length marks ≤ index → set marks index true ≡ marks
 set_beyond [] _ _ = refl
 set_beyond (_ ∷ rest) zero beyond = let never : suc (length rest) ≤ 0 = beyond in absurd omega
 set_beyond (first ∷ rest) (suc index) beyond =
@@ -49,7 +49,7 @@ unmarked (suc count) (suc index) = unmarked count index
 pub marks_none : (count : ℕ) (all : List ℕ) → WillMark (replicate count false) all all
 marks_none count all = record { at = λ index _ i. unmarked count index i || is_among index all }
 
-at_itself : (marks : List Bool) (index : ℕ)
+at_itself : (marks : List Bol) (index : ℕ)
     → index < length marks
     → get_or (set marks index true) index false ≡ true
 at_itself [] index inside = let never : index < 0 = inside in absurd omega
@@ -57,7 +57,7 @@ at_itself (_ ∷ _) zero _ = refl
 at_itself (_ ∷ rest) (suc index) inside =
     let fewer : suc index < suc (length rest) = inside in at_itself rest index omega
 
-elsewhere : (marks : List Bool) (first index : ℕ)
+elsewhere : (marks : List Bol) (first index : ℕ)
     → ¬ (first ≡ index)
     → get_or (set marks first true) index false ≡ get_or marks index false
 elsewhere [] _ _ _ = refl
@@ -67,11 +67,11 @@ elsewhere (_ ∷ _) (suc _) zero _ = refl
 elsewhere (_ ∷ rest) (suc first) (suc index) differ =
     elsewhere rest first index λ same. differ (ap suc same)
 
-or_true : (it : Bool) → true ≡ (it || true)
+or_true : (it : Bol) → true ≡ (it || true)
 or_true true = refl
 or_true false = refl
 
-marked : (marks : List Bool) (first index : ℕ) (later : Bool)
+marked : (marks : List Bol) (first index : ℕ) (later : Bol)
     → index < length marks
     → (get_or (set marks first true) index false || later)
       ≡ (get_or marks index false || (eqb first index || later))
@@ -90,7 +90,7 @@ marked marks first index later inside =
           ])
       refl
 
-pub marks_one : (marks : List Bool) (first : ℕ) (rest all : List ℕ)
+pub marks_one : (marks : List Bol) (first : ℕ) (rest all : List ℕ)
     → WillMark marks (first ∷ rest) all
     → WillMark (set marks first true) rest all
 marks_one marks first rest _ before = record {
@@ -99,7 +99,7 @@ marks_one marks first rest _ before = record {
       marked marks first index (is_among index rest) inside ∙ before.at index inside;
 }
 
-pub is_marked : {marks : List Bool} {all : List ℕ} (index : ℕ) (found : Bool)
+pub is_marked : {marks : List Bol} {all : List ℕ} (index : ℕ) (found : Bol)
     → WillMark marks [] all
     → index < length marks
     → get_or marks index false ≡ found

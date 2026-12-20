@@ -28,7 +28,7 @@ use wide_low::Loc;
 pub struct Side {
     pub limits: Limits,
     pub values: Values,
-    pub bad: bool,
+    pub bad: bol,
 }
 
 impl Side {
@@ -45,7 +45,7 @@ impl Side {
 
     /// Whether the location is readable and holds what it held at the start.
     #[inline(always)]
-    fn is_untouched(&self, loc: Loc) -> bool
+    fn is_untouched(&self, loc: Loc) -> bol
         requires { SideFit self.now }
         ensures { T result → Untouched self.now loc }
     {
@@ -57,7 +57,7 @@ impl Side {
 
     /// Whether the general register is readable and holds what it held at the start.
     #[inline(always)]
-    fn keeps(&self, n: u32) -> bool
+    fn keeps(&self, n: u32) -> bol
         requires { SideFit self.now }
         ensures { (T result → Untouched self.now (gpr n)) × (Unwritten self.now n → T result) }
     {
@@ -116,7 +116,7 @@ pub struct State {
     pub after: Side,
     pub locals: u32,
     pub needs: Set,
-    pub differ: bool,
+    pub differ: bol,
     /// The current block, and how many of its instructions after the pass are taken: where a
     /// refusal was found. It means nothing to the check.
     pub block: Label,
@@ -150,7 +150,7 @@ impl State {
         self.differ = false;
     }
 
-    pub fn is_sound(&self) -> bool
+    pub fn is_sound(&self) -> bol
         ensures { sound_is result self.now }
     {
         !(self.differ
@@ -266,7 +266,7 @@ impl State {
     /// Whether the set's row has this equation of two general registers, and both hold what they
     /// held at the start.
     #[inline(always)]
-    fn stands(&self, e: Equation, row: usize) -> bool
+    fn stands(&self, e: Equation, row: usize) -> bol
         requires { StateFit self.now }
         ensures { T result → Stands self.now e row }
     {
@@ -284,7 +284,7 @@ impl State {
 
     /// Whether the equation is of two general registers that hold what one write of the block gave.
     #[inline(always)]
-    fn is_one_write(&self, e: Equation) -> bool
+    fn is_one_write(&self, e: Equation) -> bol
         requires { StateFit self.now }
         ensures { T result → Asks self.now e }
     {
@@ -306,7 +306,7 @@ impl State {
         n == n2
     }
 
-    /// The equation must hold here. Returns the row of the set to look at first for the next one:
+    /// The equation must hold here. Returns the row of the set to lok at first for the next one:
     /// the equations of two blocks are mostly in one order.
     #[inline(always)]
     fn demand_from(&mut self, e: Equation, row: usize) -> usize

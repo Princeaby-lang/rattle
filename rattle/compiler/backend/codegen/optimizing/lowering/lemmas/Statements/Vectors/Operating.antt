@@ -27,19 +27,19 @@ from Rattle.o3_words.types use Int
 from Rattle.to_mid.specs.Internal.Moves use Part
 from Rattle.to_mid.specs.Internal.Statements use Fits, LowersStatement
 from Rattle.to_mid.specs.Internal.Temporaries use World, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use HasRecipe
+from Rattle.to_mid.specs.Internal.Words.Coking use HasRecipe
 from Rattle.to_mid.specs.Internal.Words.Floating use IsForFloats, gives
 from Rattle.to_mid.specs.Internal.Words.Resizing use doubles, widens
 from Rattle.to_mid.specs.Internal.Words.Vectors use
-    CooksLanes, Inputs, IsLanesAt, IsRecipeFor, IsSideFor, IsSideOf, MakesLanes, MakesWords,
-    ShowAll, Shows, YieldsWord, can_cook, cooked, in_each, ones_unless_zero, picked, top_bits,
+    CoksLanes, Inputs, IsLanesAt, IsRecipeFor, IsSideFor, IsSideOf, MakesLanes, MakesWords,
+    ShowAll, Shows, YieldsWord, can_cok, coked, in_each, ones_unless_zero, picked, top_bits,
     width_in, width_of
 from Rattle.to_mid.specs.Internal.Words.Ways use
-    Chooses, Cooks, HasWay, IsLineFor, IsTestWay, IsValueWay, IsWayTo, SetsParts, SetsScalar,
+    Choses, Coks, HasWay, IsLineFor, IsTestWay, IsValueWay, IsWayTo, SetsParts, SetsScalar,
     ShowsWay, Suits, TakesWay, blended, direct, is_lanewise, is_shift, lane_in, shift
-from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Cooking use from_start
+from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Coking use from_start
 from Rattle.to_mid.specs.Lemmas.Statements.Vectors.InLanes use
-    GaveAll, GivesBy, cooks, gives_lanes, gives_ones, input_at
+    GaveAll, GivesBy, coks, gives_lanes, gives_ones, input_at
 from Rattle.to_mid.specs.Lemmas.Statements.Vectors.InWords use
     follows_value, shows_recipe, shows_test_way, shows_value_way, sides_of, spreads_flag
 from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Making use
@@ -53,13 +53,13 @@ from Rattle.to_mid.types use
     value-Value as Held, vector-Lanes as Lanes, vector-Side as Side, vector-lanes-Recipe as Recipe,
     vector-words-Way as Way
 from Rattle.wide_run.specs.Run use Floats
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use vector
 from RattleLanguage.Value use Value, no_provenance
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Words use sign_bit
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some as Some
@@ -97,7 +97,7 @@ reads_of _ _ _ (Rvalue-variants.BitCast _ _ a) (Recipe.Same _) is = record {
   sides = (is, is, is);
   is_plain = refl;
 }
-reads_of _ _ _ (Rvalue-variants.ChooseBits _ a) (Recipe.Same _) is = record {
+reads_of _ _ _ (Rvalue-variants.ChoseBits _ a) (Recipe.Same _) is = record {
   a = a;
   b = a;
   c = a;
@@ -173,13 +173,13 @@ at_inputs _ _ _ _ _ same holds = rw same at holds
 
 -- ## Ways
 
-abbrev is_by_lane : Way → Bool
+abbrev is_by_lane : Way → Bol
 is_by_lane (Way.Floats _) = false
-is_by_lane (Way.Lookup _ _ _ _) = false
+is_by_lane (Way.Lokup _ _ _ _) = false
 is_by_lane (Way.ByBits _ _ _ _) = false
 is_by_lane _ = true
 
-goes_by_lane : (made : Lanes) (recipe : Recipe) (is_test : Bool) (way : Way)
+goes_by_lane : (made : Lanes) (recipe : Recipe) (is_test : Bol) (way : Way)
     → IsWayTo made recipe is_test way
     → is_by_lane way ≡ true
 goes_by_lane _ (Recipe.Binary _ (Scalar.Int _) _ _) true _ is = rw is.2
@@ -200,18 +200,18 @@ by_lane : {old new : Builder} {parts : List Part} (made : Lanes) (way : Way)
         (λ world regs. ShowsWay world regs way)
         λ _. in_each (lane_in way made.width)
 by_lane _ (Way.Floats _) never _ = absurd (cc only never)
-by_lane _ (Way.Lookup _ _ _ _) never _ = absurd (cc only never)
+by_lane _ (Way.Lokup _ _ _ _) never _ = absurd (cc only never)
 by_lane _ (Way.ByBits _ _ _ _) never _ = absurd (cc only never)
 by_lane _ _ _ takes = takes
 
-gives_cooked : (floats : Floats) (made : Lanes) (recipe : Recipe) (is_test : Bool) (x y z : ℕ)
+gives_coked : (floats : Floats) (made : Lanes) (recipe : Recipe) (is_test : Bol) (x y z : ℕ)
     → IsForFloats made recipe is_test
-    → let bits = cooked floats recipe x y z in
+    → let bits = coked floats recipe x y z in
       gives floats recipe x y z ≡ cond is_test (ones_unless_zero made.width bits) bits
-gives_cooked _ _ (Recipe.Unary _ (Scalar.Float _) _) _ _ _ _ is = rw (is.1, is.2)
-gives_cooked _ _ (Recipe.Binary _ (Scalar.Float _) _ _) _ _ _ _ is = rw (is.1, is.2)
-gives_cooked _ _ (Recipe.MulAdd _ _ _ _) _ _ _ _ is = rw is.0
-gives_cooked _ _ _ _ _ _ _ never = absurd never
+gives_coked _ _ (Recipe.Unary _ (Scalar.Float _) _) _ _ _ _ is = rw (is.1, is.2)
+gives_coked _ _ (Recipe.Binary _ (Scalar.Float _) _ _) _ _ _ _ is = rw (is.1, is.2)
+gives_coked _ _ (Recipe.MulAdd _ _ _ _) _ _ _ _ is = rw is.0
+gives_coked _ _ _ _ _ _ _ never = absurd never
 
 mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (made : Lanes)
     (recipe : Recipe) (parts : List Part) (is_made : IsLanesAt old (Operand.Copy local) made)
@@ -229,9 +229,9 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
   abbrev w : Width
   w = width_in (sides_of recipe).2
 
-  abbrev CanCook : Floats → Inputs → Type 0
-  CanCook floats inputs =
-      (index : ℕ) → index < made.count → in_each (can_cook floats recipe) inputs index ≡ true
+  abbrev CanCok : Floats → Inputs → Type 0
+  CanCok floats inputs =
+      (index : ℕ) → index < made.count → in_each (can_cok floats recipe) inputs index ≡ true
 
   mod _ {it : Run} {graph : Graph} (fits : Fits it graph old) (known : Known) (ty : Mir.Ty)
       (inputs : Inputs) (is_type : IsVectorType it.context ty made)
@@ -253,7 +253,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
         are_shown it.context known.locals made.count own.a own.b own.c (sides_of recipe).0
           (sides_of recipe).1 (sides_of recipe).2 inputs old own.sides seen
 
-    by_inputs : (needs : (x y z : ℕ) → Bool) (value : (x y z : ℕ) → ℕ)
+    by_inputs : (needs : (x y z : ℕ) → Bol) (value : (x y z : ℕ) → ℕ)
         → let at = λ (index : ℕ). input_at (lane_inputs local (rvalue_of rvalue)) index in
           GivesBy it.context (rvalue_of rvalue) (at 0) (at 1) (at 2) u v w needs value
           → GivesBy it.context
@@ -270,31 +270,31 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
     values :
         CanOperate it.context known.locals
           (GaveAll it.context known.locals ty made is_type inputs
-            (can_cook floats recipe)
-            (cooked floats recipe))
+            (can_cok floats recipe)
+            (coked floats recipe))
           ty
           (Mir.each_lane (rvalue_of rvalue))
     values =
-        gives_lanes it.context known.locals ty made is_type inputs (can_cook floats recipe)
+        gives_lanes it.context known.locals ty made is_type inputs (can_cok floats recipe)
           (rvalue_of rvalue) (operand_of own.a) (operand_of own.b) (operand_of own.c) u v w
-          (cooked floats recipe) own.is_plain
-          (by_inputs (can_cook floats recipe) (cooked floats recipe)
-            (cooks fits made.count local u v w rvalue recipe is_for))
+          (coked floats recipe) own.is_plain
+          (by_inputs (can_cok floats recipe) (coked floats recipe)
+            (coks fits made.count local u v w rvalue recipe is_for))
           shown
 
     flags :
         CanOperate it.context known.locals
           (GaveAll it.context known.locals ty made is_type inputs
-            (can_cook floats recipe)
-            λ x y z. ones_unless_zero made.width (cooked floats recipe x y z))
+            (can_cok floats recipe)
+            λ x y z. ones_unless_zero made.width (coked floats recipe x y z))
           ty
           (Mir.all_ones_if (rvalue_of rvalue))
     flags =
-        gives_ones it.context known.locals ty made is_type inputs (can_cook floats recipe)
+        gives_ones it.context known.locals ty made is_type inputs (can_cok floats recipe)
           (rvalue_of rvalue) (operand_of own.a) (operand_of own.b) (operand_of own.c) u v w
-          (cooked floats recipe) own.is_plain
-          (by_inputs (can_cook floats recipe) (cooked floats recipe)
-            (cooks fits made.count local u v w rvalue recipe is_for))
+          (coked floats recipe) own.is_plain
+          (by_inputs (can_cok floats recipe) (coked floats recipe)
+            (coks fits made.count local u v w rvalue recipe is_for))
           shown
 
     words : (way : Way)
@@ -313,25 +313,25 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
             (follows_value fits made local rvalue recipe way is_for is_way))
           shown
 
-  cooks_values :
-      CooksLanes old.out middle made parts recipe false
+  coks_values :
+      CoksLanes old.out middle made parts recipe false
       → LowersStatement old new (vector local (Mir.each_lane (rvalue_of rvalue)))
-  cooks_values =
+  coks_values =
       lowers_lanes old new middle local (Mir.each_lane (rvalue_of rvalue)) own.a own.b own.c
         (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2 own.inputs
-        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets _ CanCook
-        (λ floats. in_each (cooked floats recipe))
+        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets _ CanCok
+        (λ floats. in_each (coked floats recipe))
         (λ world regs inputs shows needs. (shows_recipe world regs recipe inputs shows, needs))
         own.is_plain λ _ _ known ty inputs fits is_type. values fits known ty inputs is_type
 
-  cooks_flags :
-      CooksLanes old.out middle made parts recipe true
+  coks_flags :
+      CoksLanes old.out middle made parts recipe true
       → LowersStatement old new (vector local (Mir.all_ones_if (rvalue_of rvalue)))
-  cooks_flags =
+  coks_flags =
       lowers_lanes old new middle local (Mir.all_ones_if (rvalue_of rvalue)) own.a own.b own.c
         (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2 own.inputs
-        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets _ CanCook
-        (λ floats. in_each λ x y z. ones_unless_zero made.width (cooked floats recipe x y z))
+        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets _ CanCok
+        (λ floats. in_each λ x y z. ones_unless_zero made.width (coked floats recipe x y z))
         (λ world regs inputs shows needs. (shows_recipe world regs recipe inputs shows, needs))
         own.is_plain λ _ _ known ty inputs fits is_type. flags fits known ty inputs is_type
 
@@ -364,8 +364,8 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
         lowers_words old new middle local (Mir.all_ones_if (rvalue_of rvalue)) own.a own.b own.c
           (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2 own.inputs
           (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets
-          (λ world regs. ShowAll world regs sides.0 sides.1 sides.2) CanCook
-          (λ floats. in_each λ x y z. ones_unless_zero made.width (cooked floats recipe x y z))
+          (λ world regs. ShowAll world regs sides.0 sides.1 sides.2) CanCok
+          (λ floats. in_each λ x y z. ones_unless_zero made.width (coked floats recipe x y z))
           (λ _ _ _ shows _. shows) own.is_plain
           (λ _ _ known ty inputs fits is_type. flags fits known ty inputs is_type) (counted,
             from_start _ yields λ world regs inputs shows. (inputs,
@@ -383,48 +383,48 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (rvalue : Rvalue) (m
   abbrev Shown : World → Regs → Inputs → Type 0
   Shown world regs = ShowAll world regs (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2
 
-  cooks_words : (is_test : Bool)
+  coks_words : (is_test : Bol)
       → IsForFloats made recipe is_test
       → TakesWay old.out middle made parts (Way.Floats recipe)
       → MakesWords old.out middle made parts Shown λ world. in_each λ x y z.
-        let bits = cooked (floats_of world) recipe x y z in
+        let bits = coked (floats_of world) recipe x y z in
         cond is_test (ones_unless_zero made.width bits) bits
-  cooks_words is_test is_so (counted, yields) = (counted,
+  coks_words is_test is_so (counted, yields) = (counted,
       from_start _ yields λ world regs inputs shows. (inputs,
         shows_recipe world regs recipe inputs shows,
         λ (words, are_parts, each). (words, are_parts,
           λ index inside.
-            each index inside ∙ gives_cooked (floats_of world) made recipe is_test _ _ _ is_so)))
+            each index inside ∙ gives_coked (floats_of world) made recipe is_test _ _ _ is_so)))
 
-  takes_floats : (is_test : Bool)
+  takes_floats : (is_test : Bol)
       → IsForFloats made recipe is_test × TakesWay old.out middle made parts (Way.Floats recipe)
       → LowersStatement old new
           (vector local (cond is_test Mir.all_ones_if Mir.each_lane (rvalue_of rvalue)))
   takes_floats true (is_so, takes) =
       lowers_words old new middle local (Mir.all_ones_if (rvalue_of rvalue)) own.a own.b own.c
         (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2 own.inputs
-        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets Shown CanCook
-        (λ floats. in_each λ x y z. ones_unless_zero made.width (cooked floats recipe x y z))
+        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets Shown CanCok
+        (λ floats. in_each λ x y z. ones_unless_zero made.width (coked floats recipe x y z))
         (λ _ _ _ shows _. shows) own.is_plain
         (λ _ _ known ty inputs fits is_type. flags fits known ty inputs is_type)
-        (cooks_words true is_so takes)
+        (coks_words true is_so takes)
   takes_floats false (is_so, takes) =
       lowers_words old new middle local (Mir.each_lane (rvalue_of rvalue)) own.a own.b own.c
         (sides_of recipe).0 (sides_of recipe).1 (sides_of recipe).2 own.inputs
-        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets Shown CanCook
-        (λ floats. in_each (cooked floats recipe)) (λ _ _ _ shows _. shows) own.is_plain
+        (own.sides.0.0, own.sides.1.0, own.sides.2.0) made parts is_made sets Shown CanCok
+        (λ floats. in_each (coked floats recipe)) (λ _ _ _ shows _. shows) own.is_plain
         (λ _ _ known ty inputs fits is_type. values fits known ty inputs is_type)
-        (cooks_words false is_so takes)
+        (coks_words false is_so takes)
 
-  pub lowers_cooked : (is_test : Bool)
-      → Cooks old.out middle made parts recipe is_test
+  pub lowers_coked : (is_test : Bol)
+      → Coks old.out middle made parts recipe is_test
       → LowersStatement old new
           (vector local (cond is_test Mir.all_ones_if Mir.each_lane (rvalue_of rvalue)))
-  lowers_cooked true (inl (way, is_way, takes)) = takes_test_way way is_way.0 takes
-  lowers_cooked false (inl (way, is_way, takes)) = takes_value_way way is_way.0 takes
-  lowers_cooked is_test (inr (inl floats)) = takes_floats is_test floats
-  lowers_cooked true (inr (inr cooks_lanes)) = cooks_flags cooks_lanes
-  lowers_cooked false (inr (inr cooks_lanes)) = cooks_values cooks_lanes
+  lowers_coked true (inl (way, is_way, takes)) = takes_test_way way is_way.0 takes
+  lowers_coked false (inl (way, is_way, takes)) = takes_value_way way is_way.0 takes
+  lowers_coked is_test (inr (inl floats)) = takes_floats is_test floats
+  lowers_coked true (inr (inr coks_lanes)) = coks_flags coks_lanes
+  lowers_coked false (inr (inr coks_lanes)) = coks_values coks_lanes
 
 -- ## Masks
 
@@ -443,8 +443,8 @@ flag_of_lane : (kind : Scalar) (lane : Mir.Ty) (w : Width) (n : ℕ) (value : Va
     → width_of kind ≡ Some w
     → IsWordIn kind n value
     → HasFlag w n value
-flag_of_lane Scalar.Bool _ _ _ _ (is_bool, plain) _ _ = absurd (rw is_bool at plain)
-flag_of_lane _ _ _ _ (Value.bool _) _ _ it = absurd it.is_kind
+flag_of_lane Scalar.Bol _ _ _ _ (is_bol, plain) _ _ = absurd (rw is_bol at plain)
+flag_of_lane _ _ _ _ (Value.bol _) _ _ it = absurd it.is_kind
 flag_of_lane kind _ w n value _ has_width it = top_of w n value (kind, has_width, it)
 
 sign_tests : (w : Width) (n x y : ℕ)
@@ -532,7 +532,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (mask on_true on_fal
                 each index inside ∙ rw (← same) (signs world regs inputs index shows inside).1)))
 
   pub lowers_choice :
-      Chooses old.out middle made parts flags first second
+      Choses old.out middle made parts flags first second
       → LowersStatement old new (vector local selection)
   lowers_choice (inl (same, takes)) = selects_words same takes
   lowers_choice (inr picks) = selects_lanes picks
@@ -598,7 +598,7 @@ double_fills Width.W16 Width.W32 _ _ whole = omega only whole
 double_fills Width.W32 Width.W64 _ _ whole = omega only whole
 double_fills _ _ _ never _ = absurd (cc only never)
 
-pub way_exists : (builder : Builder) (made : Lanes) (recipe : Recipe) (is_test : Bool) (way : Way)
+pub way_exists : (builder : Builder) (made : Lanes) (recipe : Recipe) (is_test : Bol) (way : Way)
     → HasRecipe builder made.count recipe
     → IsWayTo made recipe is_test way
     → HasWay builder way × Suits made way

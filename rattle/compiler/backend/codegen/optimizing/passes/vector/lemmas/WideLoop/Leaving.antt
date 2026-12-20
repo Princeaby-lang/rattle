@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the lines after a loop leave: the registers as the last of N turns leaves them, with the
+-- What the lines after a lop leave: the registers as the last of N turns leaves them, with the
 -- source at the test that fails.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Ahead
@@ -15,12 +15,12 @@ from Rattle.vector.specs.Lemmas.Planning.Holding use holds_later
 from Rattle.vector.specs.Lemmas.Planning.Pacing use paced_word
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of
 from Rattle.vector.specs.Lemmas.Source.Viewing use written_or_not
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use operand-Below, start_under, sum_below
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Numbers use one_less, same, stepped
+from Rattle.vector.specs.Lemmas.WideLop.Counting use operand-Below, start_under, sum_below
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Numbers use one_less, same, stepped
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Turns.Roles use
     Holds, KeptAt, Narrowed, StartUnder, Stepping, SumsFew, role_at
-from Rattle.vector.specs.View use Found, len_of, loop_of
+from Rattle.vector.specs.View use Found, len_of, lop_of
 from Rattle.vector.specs.Wide use Counted, Gets, Planned, RestoresTo, SumBelow, Under, word
 from Rattle.vector.types use
     Plan, roles-Role as Role, roles-Roles as Roles, turn-Turn as Turn, wide-Try as Try,
@@ -33,34 +33,34 @@ from Rattle.vector_theory.specs.Lemmas.Places.Stepping use Upto-before
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
 from Rattle.vector_theory.specs.Turns use Files, Seen, Unwritten, Upto, turn
 from Rattle.wide_run.specs.Run use AreBytes, Mem
-from native.Bool use eqb
-from std.Bool use false, not, true
+from native.Bol use eqb
+from std.Bol use false, not, true
 from std.List use List, [], append-nil
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- what the tests show, of a loop of N turns
+-- what the tests show, of a lop of N turns
 pub record Runs (f : Func) (t : Turn) (r : Roles) (H : Regs) (N area : ℕ) (ρ₀ : Regs) : Type 0 where
   pub short : N < 2 ^ 64
   pub some_turn : 0 < N
   pub narrowed : Narrowed r N ρ₀
-  pub closed : Closed (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀
+  pub closed : Closed (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀
   pub counted : Counted f t r H N area ρ₀
 
 -- ρ is what the last of the N turns left
 abbrev pub LastTurned : Func → Turn → Roles → Regs → ℕ → ℕ → Regs → Regs → Type 0
 LastTurned f t r H N area ρ₀ ρ =
-    (m : Mem) × (F : Files) × (j : ℕ) × Upto (loop_of f t) area m F (suc j) 0
+    (m : Mem) × (F : Files) × (j : ℕ) × Upto (lop_of f t) area m F (suc j) 0
     × (F (suc j) ≡ ρ)
-    × Advanced (loop_of f t) (Stepping f t r H area ρ₀) (N - 1) ρ₀ (F j) m
-    × Seen (loop_of f t) area m (KeptAt f t r) F (suc j) 0
+    × Advanced (lop_of f t) (Stepping f t r H area ρ₀) (N - 1) ρ₀ (F j) m
+    × Seen (lop_of f t) area m (KeptAt f t r) F (suc j) 0
 
 mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t)
     (few : SumsFew f t p.roles) (no_sums : p.roles.nsums ≡ 0) (n : ℕ)
     (under : Under f t p.roles p.ranges y n) (N area : ℕ) (H ρ₀ ρ₁ : Regs)
     (agree : Agree (old_of f) ρ₀ ρ₁) (planned : Planned f t p.roles p.ranges y area H ρ₀ ρ₁)
     (runs : Runs f t p.roles H N area ρ₀) (restore : List Line) (final : Final) (keeps : ℕ)
-    (room : f.nregs ≤ keeps)
+    (rom : f.nregs ≤ keeps)
     (restore_does : (area : ℕ) (ρ : Regs) (m : Mem)
       → Computes area 0 restore ρ m (
           RestoresTo f t p.roles final keeps
@@ -86,14 +86,14 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
       → ρ d.id ≡ v
   given ρ ρ₂ (m, F, j, past, is, moved, seen) words below d (Role.Step start by) v holding low few'
         gets =
-      let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+      let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
       let start_is = operand-Below n ρ₁ ρ₂ start low below in
       let near : N - 1 < N = omega runs.some_turn in
       elim (zero-or_not by) [
         | inl still ↦
             sym (ap (λ (σ : Regs). σ d.id) is)
             ∙ holding.1 still m F j (len_of f t) (N - 1) near omega upto
-                (Seen-all (loop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
+                (Seen-all (lop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
                   omega)
                 moved
             ∙ sym start_is
@@ -101,7 +101,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
         | inr moves ↦
             let goes : ρ d.id % 2 ^ 64 ≡ (operand ρ₁ start + (N - 1) * by) % 2 ^ 64 = rw is at (
               holding.0 m F j (len_of f t) (N - 1) near omega upto
-                (Seen-all (loop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
+                (Seen-all (lop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
                   omega)
                 moved) in
             let whole : ρ d.id ≡ ρ d.id % 2 ^ 64 = omega (words d.id) in
@@ -122,10 +122,10 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
   given ρ ρ₂ ended words below d Role.Other v holding low few' gets = absurd gets
   given ρ ρ₂ (m, F, j, past, is, moved, seen) words below d (Role.Paced phi start per ahead) v
         holding low few' gets =
-      let upto = Upto-before (loop_of f t) area m F j (len_of f t) past in
+      let upto = Upto-before (lop_of f t) area m F j (len_of f t) past in
       let goes = rw is at (
         holding.3 m F j (len_of f t) (N - 1) (omega runs.some_turn) omega upto
-          (Seen-all (loop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen omega)
+          (Seen-all (lop_of f t) area m (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen omega)
           moved) in
       let whole : ρ d.id ≡ ρ d.id % 2 ^ 64 = omega (words d.id) in
       whole
@@ -140,7 +140,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
   pub leaves_last : (ρ ρ' : Regs) (m : Mem)
       → AreBytes m.at
       → LastTurned f t p.roles H N area ρ₀ ρ
-      → ((r : ℕ) → Unwritten (loop_of f t).rows r → ρ r ≡ ρ₀ r)
+      → ((r : ℕ) → Unwritten (lop_of f t).rows r → ρ r ≡ ρ₀ r)
       → ((r : ℕ) → ρ r < 2 ^ 64)
       → Below n ρ₁ ρ'
       → ρ' y.all.id ≡ N
@@ -150,11 +150,11 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
           G'
           (state (restore, jump t.exit.id) ρ' area)
           m
-          (state ([], (turn (loop_of f t)).1) ρ area)
+          (state ([], (turn (lop_of f t)).1) ρ area)
           m
   leaves_last ρ ρ' m bytes ended moved₂ words older all =
       let (m₁, F, j, past, is, moved, seen) = ended in
-      let upto = Upto-before (loop_of f t) area m₁ F j (len_of f t) past in
+      let upto = Upto-before (lop_of f t) area m₁ F j (len_of f t) past in
       let (ρ₃, first, u, (kept, gets)) = restore_does area ρ' m in
       let last : word BinOp.Add (ρ' y.all.id) (2 ^ 64 - 1) ≡ N - 1 =
         rw all (one_less N runs.some_turn runs.short) in
@@ -174,19 +174,19 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
                       (ρ₃ r))
                   last (gets refl v _ l out old))
         ] in
-      let counted : test ρ (loop_of f t).again ≡ not (eqb (N - 1 + 1) N) = rw is at (
+      let counted : test ρ (lop_of f t).again ≡ not (eqb (N - 1 + 1) N) = rw is at (
         runs.counted m₁ F j (N - 1) (omega runs.some_turn) upto
-          (Seen-all (loop_of f t) area m₁ (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
+          (Seen-all (lop_of f t) area m₁ (KeptAt f t p.roles) F (suc j) 0 j (len_of f t) seen
             omega)
           moved) in
-      let fails : test ρ (loop_of f t).again ≡ false = counted ∙ same _ _ (omega runs.some_turn) in
+      let fails : test ρ (lop_of f t).again ≡ false = counted ∙ same _ _ (omega runs.some_turn) in
       subst
         (λ (ls : List Line).
           Ahead (old_of f) (graph f) G' (state (ls, jump t.exit.id) ρ' area) m
-            (state ([], (turn (loop_of f t)).1) ρ area) m)
+            (state ([], (turn (lop_of f t)).1) ρ area) m)
         (append-nil restore)
         (Ahead-after (old_of f) (graph f) G' ([], jump t.exit.id) restore area ρ' ρ₃ m m _ m first
-          (jump_over (old_of f) (graph f) G' (loop_of f t).again t.head.id t.exit.id
+          (jump_over (old_of f) (graph f) G' (lop_of f t).again t.head.id t.exit.id
             (block_code f t.exit.id) area m ρ ρ₃
             (graph_block f t.exit.id found.shaped.whole found.exit
               (omega (found.table.0.nblocks, found.table.0.blocks)))

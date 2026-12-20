@@ -21,7 +21,7 @@ use crate::scan::{byte_at, part};
 /// A number's suffix is empty if it has none. A later pass checks that it names a type.
 #[derive(Clone, Copy)]
 pub enum Literal<'a> {
-    Bool(bool),
+    Bol(bol),
     Integer { value: u128, suffix: &'a str },
     /// The digits as they are written, with any point, exponent and `_`. `1f32` is an integer here.
     Float { digits: &'a str, suffix: &'a str },
@@ -40,7 +40,7 @@ pub enum Literal<'a> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LiteralError {
-    IntegerTooLarge,
+    IntegerToLarge,
     /// `0x`
     NoDigits,
     /// `0b1f32`
@@ -55,8 +55,8 @@ pub(crate) fn read(token: &str) -> Result<Literal<'_>, LiteralError>
 {
     let end = token.len().saturating_sub(1);
     match (byte_at(token.as_bytes(), 0), byte_at(token.as_bytes(), 1)) {
-        (b't', _) => Ok(Literal::Bool(true)),
-        (b'f', _) => Ok(Literal::Bool(false)),
+        (b't', _) => Ok(Literal::Bol(true)),
+        (b'f', _) => Ok(Literal::Bol(false)),
         (b'"', _) => Ok(Literal::String(part(token, 1, end))),
         (b'\'', _) => Ok(Literal::Char(part(token, 1, end))),
         (b'r', _) => Ok(Literal::RawString(raw_text(token).ok_or(LiteralError::InvalidByte)?)),
@@ -126,7 +126,7 @@ fn digits_value(digits: &[u8], radix: u32) -> Result<u128, LiteralError>
         if digits[index] != b'_' {
             value = append_digit(value.unwrap_or(0), radix, digits[index]);
             if value.is_none() {
-                return Err(LiteralError::IntegerTooLarge);
+                return Err(LiteralError::IntegerToLarge);
             }
         }
     }

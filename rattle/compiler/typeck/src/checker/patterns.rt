@@ -37,22 +37,22 @@ pub(crate) struct Subject {
     /// How a plain name binds, once the pattern has gone through a reference.
     by: Option<Access>,
     /// Whether that is by `&pin const`.
-    is_shared_pin: bool,
+    is_shared_pin: bol,
     /// Whether it is what the slice `ty` points to. That has no type of its own.
-    is_unsized: bool,
+    is_unsized: bol,
     /// Whether the scrutinee itself is that, and no `&` has led to it.
-    is_written_unsized: bool,
+    is_written_unsized: bol,
     /// Whether a written `&` has led to it.
-    is_pointee: bool,
+    is_pointee: bol,
     /// Whether it is a part of a value whose type is an error, and so may be behind a reference.
-    follows_error: bool,
+    follows_error: bol,
     /// Where this pattern's names start, among those in scope.
     first_name: usize,
     /// Where those of an earlier alternative start, which this one has to bind again.
     repeats: Option<usize>,
 }
 
-/// A pattern that looks at the value.
+/// A pattern that loks at the value.
 #[derive(Clone, Copy)]
 pub(crate) struct Test<'src> {
     source: Source<'src>,
@@ -220,7 +220,7 @@ impl<'src> Checker<'src> {
     fn reference_pattern(
         &mut self,
         span: Span,
-        is_mutable: bool,
+        is_mutable: bol,
         target: Source<'src>,
         subject: Subject,
     ) -> Step<'src>
@@ -258,7 +258,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    fn behind(&mut self, reference: Subject, can_wait: bool) -> Option<Subject>
+    fn behind(&mut self, reference: Subject, can_wait: bol) -> Option<Subject>
         requires { HasTy self.old.cx reference.ty }
         ensures { Grows self.old.cx self.new.cx × IfSome result (λ it. HasTy self.new.cx it.ty) }
     {
@@ -275,7 +275,7 @@ impl<'src> Checker<'src> {
         })
     }
 
-    /// Looks through any references first.
+    /// Loks through any references first.
     fn test(&mut self, source: Source<'src>, mut subject: Subject) -> Step<'src>
         requires { HasTy self.old.cx subject.ty }
         ensures { Grows self.old.cx self.new.cx × HasStep self.new.cx result }
@@ -343,7 +343,7 @@ impl<'src> Checker<'src> {
         test: Test<'src>,
         low: Option<Pattern>,
         high: Option<Pattern>,
-        is_inclusive: bool,
+        is_inclusive: bol,
     ) -> Pattern
         requires {
             HasTest self.old.cx test
@@ -596,7 +596,7 @@ impl<'src> Checker<'src> {
     // Patterns that the checker makes up
 
     /// A pattern that binds a variable with no name, and that variable.
-    pub(super) fn unnamed(&mut self, span: Span, ty: Ty, is_mutable: bool) -> (Pattern, Expr)
+    pub(super) fn unnamed(&mut self, span: Span, ty: Ty, is_mutable: bol) -> (Pattern, Expr)
         requires { HasTy self.old.cx ty }
         ensures {
             Grows self.old.cx self.new.cx
@@ -646,7 +646,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-pub(super) fn has_ref(source: Source) -> bool {
+pub(super) fn has_ref(source: Source) -> bol {
     let mut walk = Preorder::new(source);
     while let Some(part) = walk.next() {
         if let syntax::PatternKind::Binding {

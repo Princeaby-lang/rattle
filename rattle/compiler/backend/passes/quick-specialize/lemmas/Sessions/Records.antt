@@ -45,7 +45,7 @@ from RattleLemmas.Options use IfSome, MatchOption
 from RattleSpecializer.Code use Extends, Name, Store
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Maybe, none, none as None, none-ne-some, some, some as Some
@@ -108,10 +108,10 @@ terms_grow_twice p q = record {
   shapes = shapes_both p.shapes q.shapes;
   nodes = λ term node found.
       let (middle, is_there, lasts, keeps) = p.nodes term node found in
-      let (later, stays, lasts_too, keeps_too) = q.nodes term middle is_there in
-      (later, stays, lasts_twice lasts lasts_too,
+      let (later, stays, lasts_to, keeps_to) = q.nodes term middle is_there in
+      (later, stays, lasts_twice lasts lasts_to,
         λ has is_set.
-          keeps_too (rw lasts.kind has) (λ unset. is_set (sym (keeps has is_set) ∙ unset))
+          keeps_to (rw lasts.kind has) (λ unset. is_set (sym (keeps has is_set) ∙ unset))
           ∙ keeps has is_set);
 }
 
@@ -130,8 +130,8 @@ develops_twice p q = record {
   shared = λ is. q.shared (p.shared is);
   explored = λ is.
       let (still, copied, usable) = p.explored is in
-      let (after, copied_too, usable_too) = q.explored still in
-      (after, copied_too ∙ copied, λ was. usable_too (usable was));
+      let (after, copied_to, usable_to) = q.explored still in
+      (after, copied_to ∙ copied, λ was. usable_to (usable was));
 }
 
 pub follows_itself : (it : Core) → Follows it it
@@ -186,8 +186,8 @@ follows_twice first second =
         template_count = omega only (p.template_count, q.template_count);
         records = λ id own found.
             let (middle, is_there, develops) = p.records id own found in
-            let (later, stays, develops_too) = q.records id middle is_there in
-            (later, stays, develops_twice develops develops_too);
+            let (later, stays, develops_to) = q.records id middle is_there in
+            (later, stays, develops_twice develops develops_to);
       };
       owes = owes_twice first.owes second.owes;
     }
@@ -211,7 +211,7 @@ pub record_at :
     (it : Core) (term : ℕ) (own : Record) → record_in it term ≡ some own → IsRecordAt it term own
 record_at it term own = by_node _ refl
   where
-    by_kind : (node : Node) (test : Bool)
+    by_kind : (node : Node) (test : Bol)
         → is_callee node.kind ≡ test
         → get_elem? it.terms.nodes term ≡ some node
         → cond test (get_elem? it.records node.memo) none ≡ some own
@@ -269,7 +269,7 @@ same_name : (old new : Core) {own later : Record} (node after : Node) (name : Na
 same_name old new {own} {later} node after name same_crate same_hash develops =
     by_flags _ _ refl refl
   where
-    by_flags : (is_copied is_explored : Bool)
+    by_flags : (is_copied is_explored : Bol)
         → own.is_copied ≡ is_copied
         → own.is_explored ≡ is_explored
         → name_for old own node ≡ some name
@@ -420,7 +420,7 @@ still_covers :
     → CoversCalls declarations later count more all code span
 still_covers code span before start added (((inside, _), _, _), fits) it = record {
   each = λ position below. elim (it.each position below) [
-    | inl (loops, listed) ↦ inl (loops, rw (still_within span added fits.0) listed)
+    | inl (lops, listed) ↦ inl (lops, rw (still_within span added fits.0) listed)
     | inr (there, never) ↦ inr (
         rw (same_item start (code.terms.start + position) 0 (omega only (below, inside)))
           (omega only (there, no_shorter before),

@@ -46,7 +46,7 @@ use X86.Std.List
 from X86User.Abi.Errno use EINVAL
 from X86User.Abi.Flags use MADV_DONTNEED
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use KernelChoice
 from X86User.Linux.Mm.FileMap use MmState-stillMapsIn
 from X86User.Linux.Mm.Madvise use
@@ -64,21 +64,21 @@ from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get
 from X86User.Machine.KernelProg use KernelReq, ◌>>=◌, ◌>>◌
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use none
 from std.Path use ap, ap₂, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
-found_between : (test : ℕ → Bool) (left page : ℕ)
+found_between : (test : ℕ → Bol) (left page : ℕ)
     → (page ≤ findFrom test page left) × (findFrom test page left ≤ page + left)
 unfolding findFrom
 found_between _ zero _ = (omega, omega)
 found_between test (suc left) page = grind_qf (found_between test left (page + 1))
 
 none_left :
-    (test : FileMap → Bool) (files : List FileMap) → files ≡ [] → List.filter test files ≡ []
+    (test : FileMap → Bol) (files : List FileMap) → files ≡ [] → List.filter test files ≡ []
 none_left _ _ empty = rw empty
 
 abbrev IsPiece : (piece whole : PageRange) → Type 0
@@ -87,7 +87,7 @@ IsPiece piece whole =
     × whole.first ≤ piece.first
     × piece.first + piece.count ≤ whole.first + whole.count
 
-is_piece : (whole : PageRange) (first last : ℕ → Bool) (other : ℕ)
+is_piece : (whole : PageRange) (first last : ℕ → Bol) (other : ℕ)
     → let stop = min other (PageRange.find whole last) in
       PageRange.find whole first <ᵇ stop ≡ true
       → IsPiece (PageRange.span (PageRange.find whole first) stop) whole
@@ -99,7 +99,7 @@ piece_is_valid : (piece whole : PageRange)
     → IsPiece piece whole
     → 0 < whole.first × whole.first + whole.count < 2 ^ 35
     → PageRange.valid piece ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 piece_is_valid _ _ within bounds = grind_qf only (within, bounds)
 
 mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 0 < toNat size)
@@ -107,10 +107,10 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
   abbrev pages : PageRange
   pages = part start size is_aligned is_positive
 
-  abbrev within : (address : ℕ) → Bool
+  abbrev within : (address : ℕ) → Bol
   within = in_range (whole_pages (region start size is_aligned is_positive))
 
-  abbrev at_phase : Phase → (is_drained : Bool) → Stay setup
+  abbrev at_phase : Phase → (is_drained : Bol) → Stay setup
   at_phase phase is_drained =
       record (entering setup id
         (in_kernel registers (discards (region start size is_aligned is_positive)) phase)) {
@@ -131,7 +131,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
 
   -- ## As it enters
 
-  mod _ (is_drained : Bool) {now : Scene setup}
+  mod _ (is_drained : Bol) {now : Scene setup}
       (sees : Sees slot (at_phase entered is_drained).local now) where
     is_usable : (address : ℕ)
         → within address ≡ true
@@ -153,7 +153,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
           is_there = found;
           is_writable = writable;
           has_no_guard = unguarded;
-          is_loose = rw frame (sees.scene.movable.each address (grind_qf only (usable, claimed)),
+          is_lose = rw frame (sees.scene.movable.each address (grind_qf only (usable, claimed)),
               omega only
                 ((layout.present address (grind_qf only usable)).0.2, layout.spare_is_early));
         }
@@ -376,13 +376,13 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
             → Then tt busy
             → Wp slot Then Fails (body piece) busy)
         → Wp slot Returns Fails (untilRefused may never body pages) (at_phase entered true)
-    unfolding untilRefused getMm choose get
+    unfolding untilRefused getMm chose get
     walks _ _ bounds each = wp_bind _ _ (
         wp_bind _ _ (
           wp_get_modify _ λ now sees. (_, gives_up sees,
             wp_pure (
               wp_bind _ _ (
-                wp_request (KernelReq.choose (KernelChoice.upTo _)) λ _ _.
+                wp_request (KernelReq.chose (KernelChoice.upTo _)) λ _ _.
                   let rest =
                     wp_bind _ _
                       (wp_fail_if _ _ (λ _. gives_after _) λ _. passes_holes now.kernel.mm) in
@@ -427,7 +427,7 @@ mod _ (start size : U64) (is_aligned : toNat start % 4096 ≡ 0) (is_positive : 
       → madvise (allocator_of setup) cause slot start size kind ≡ advice
   is_advice kind is_known =
       let same : madvise (allocator_of setup) cause slot start size (MADV_DONTNEED # 64) ≡ advice =
-        unfold x86_user-specs-Proofs-Unfold-all in refl in
+        unfold x86_user-specs-Profs-Unfold-all in refl in
       ap (madvise (allocator_of setup) cause slot start size)
         (BitVec.ext kind (MADV_DONTNEED # 64) unfold BitVec.toNat BitVec.ofNat in is_known)
       ∙ same
@@ -473,7 +473,7 @@ pub provides_madvise : (setup : Setup) → Provides setup Sysno.madvise
 unfolding doSyscall syscallArgs
 provides_madvise setup slot id registers context service is_context is_number is_service _ =
     let value = register registers in
-    let number : value rax ≡ 28 = is_number ∙ unfold x86_user-specs-Proofs-Unfold-all in refl in
+    let number : value rax ≡ 28 = is_number ∙ unfold x86_user-specs-Profs-Unfold-all in refl in
     let start = ap toNat (is_context.same_gpr rdi cc cc) in
     let size = ap toNat (is_context.same_gpr rsi cc cc) in
     let kind = ap toNat (is_context.same_gpr rdx cc cc) in

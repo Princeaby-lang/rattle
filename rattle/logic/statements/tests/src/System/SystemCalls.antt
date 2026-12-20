@@ -2,15 +2,15 @@
 
 mod SystemCalls {𝓁} where
 from Prim.Native.Nat use ℕ
-from RattleDenotation.Platform use Footprint, SystemCall
+from RattleDenotation.Platform use Fotprint, SystemCall
 from RattleDescriptions.Linking.HostFacts {𝓁} use HasSystemCall, makes_system_call
 from RattleDescriptions.Use {𝓁} use Use, of_the_host
 from RattleLanguage.Options use bind
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use Pointer, no_provenance, uninit
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleSpecs.SystemCalls use
-    filling, fills_bytes, footprint_of, operands_of, returns_count, sending, sends_bytes, takes_u32,
+    filling, fills_bytes, fotprint_of, operands_of, returns_count, sending, sends_bytes, takes_u32,
     with_u32
 from RattleStatements.Linking.Programs {𝓁} use HostFact
 from RattleStatements.Linking.Staged {𝓁} use AreExportedBy
@@ -57,16 +57,16 @@ not_both_ways fills sends =
     let p : Pointer = record { address = 1; provenance = no_provenance } in
     let filled = [ with_u32 0, filling p 1 ] in
     let sent = [ with_u32 0, sending p 1 ] in
-    let same : ◌≡◌ {A = Option Footprint} (some (footprint_of filled)) (some (footprint_of sent)) =
-      sym (fills.has_footprint filled refl (inl omega, tt) refl (λ _. uninit) λ _. uninit)
+    let same : ◌≡◌ {A = Option Fotprint} (some (fotprint_of filled)) (some (fotprint_of sent)) =
+      sym (fills.has_fotprint filled refl (inl omega, tt) refl (λ _. uninit) λ _. uninit)
       ∙ ap
           (λ (found : Option SystemCall).
-            bind found λ row. row.footprint (λ _. uninit) (λ _. uninit) (operands_of x86_64 sent))
+            bind found λ row. row.fotprint (λ _. uninit) (λ _. uninit) (operands_of x86_64 sent))
           (sym fills.listed ∙ sends.listed)
-      ∙ sends.has_footprint sent refl (inl omega, tt) refl (λ _. uninit) λ _. uninit in
+      ∙ sends.has_fotprint sent refl (inl omega, tt) refl (λ _. uninit) λ _. uninit in
     let clash : ◌≡◌ {A = ℕ} 0 1 =
       ap
-        (λ (found : Option Footprint). elim found as (λ _. ℕ) [
+        (λ (found : Option Fotprint). elim found as (λ _. ℕ) [
           | some it ↦ length it.sent
           | none ↦ 0
         ])
@@ -74,10 +74,10 @@ not_both_ways fills sends =
     omega only clash
 
 abbrev no_fact : HostFact usual_linux
-no_fact = record { id = 0; Holds = λ _. Unit {0}; proof = tt }
+no_fact = record { id = 0; Holds = λ _. Unit {0}; prof = tt }
 
 the_wrong_parameters : ¬ (IsFound backwards)
 unfolding call_table
 the_wrong_parameters found =
-    let fills = (get_or known_usual_linux.facts 7 no_fact).proof in
+    let fills = (get_or known_usual_linux.facts 7 no_fact).prof in
     not_both_ways fills (subst IsTrue found fills)

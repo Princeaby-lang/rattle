@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Drops trivial phis: each input is one value or the phi's own result, as where a loop only hands
+//! Drops trivial phis: each input is one value or the phi's own result, as where a lop only hands
 //! a value round. The function is in SSA form, and `check_rename` decides.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk, entry_rows };
@@ -12,7 +12,7 @@ ghost { from Rattle.mid_flow.specs.Sets use LiveSized };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.mid_flow.types use graph-Graph as Graph };
 ghost { from Rattle.mid_func.specs.Fits use InstFits };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Ssa use QueuesStay };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
@@ -48,7 +48,7 @@ fn note_input(t: &mut Tables, roles: &Roles, inst: Inst)
 }
 
 fn note_inputs(t: &mut Tables, f: &Func, roles: &Roles)
-    requires { Good f.now }
+    requires { God f.now }
     ensures { QueuesStay t.old t.new }
 {
     for r in 0..f.nregs {
@@ -62,16 +62,16 @@ fn note_inputs(t: &mut Tables, f: &Func, roles: &Roles)
     }
 }
 
-fn is_int(f: &Func, r: Reg) -> bool {
+fn is_int(f: &Func, r: Reg) -> bol {
     match f.classes[r.id as usize % REGS] {
         Class::Int => true,
         Class::Float | Class::Low | Class::High => false,
     }
 }
 
-/// If the row reads a phi register, names its two registers for good, and returns whether the phi
+/// If the row reads a phi register, names its two registers for god, and returns whether the phi
 /// has one value.
-fn name_row(t: &mut Tables, f: &Func, roles: &Roles, inst: Inst) -> bool
+fn name_row(t: &mut Tables, f: &Func, roles: &Roles, inst: Inst) -> bol
     ensures { QueuesStay t.old t.new }
 {
     let Inst::Move {
@@ -96,8 +96,8 @@ fn name_row(t: &mut Tables, f: &Func, roles: &Roles, inst: Inst) -> bool
 }
 
 /// Returns whether some phi has one value. A value is named before the blocks that read it.
-fn search(t: &mut Tables, f: &Func, a: &Analyses, roles: &Roles) -> bool
-    requires { Good f.now × Analyzed a.now f.now }
+fn search(t: &mut Tables, f: &Func, a: &Analyses, roles: &Roles) -> bol
+    requires { God f.now × Analyzed a.now f.now }
     ensures { QueuesStay t.old t.new }
 {
     note_inputs(t, f, roles);
@@ -130,7 +130,7 @@ fn write_row(t: &Tables, f: &Func, out: &mut Func, inst: Inst)
 
 fn write_block(t: &Tables, f: &Func, out: &mut Func, a: &Analyses, eq: &mut Equations, b: Label)
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × Analyzed a.now f.now
         × EntriesFound a.now.live a.now.graph f.now
@@ -179,7 +179,7 @@ pub fn drop_phis(
     eq: &mut Equations,
 ) -> Renamed
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × Analyzed a.old f.now
         × LiveSized a.old.live
@@ -201,7 +201,7 @@ pub fn drop_phis(
     propose_kept(t, &mut a.live, eq);
     a.live.settle_entries(&a.graph, f);
     if a.live.entries.full {
-        return Renamed::NoRoom;
+        return Renamed::NoRom;
     }
     edit::begin(f, out);
     edit::name_blocks(f, out);

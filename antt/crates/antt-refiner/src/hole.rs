@@ -19,18 +19,18 @@ impl El<'_, '_> {
         match self.m.open(ty) {
             Val::INTERVAL => Some(BinderSort::Interval),
             Val::COF_SORT => Some(BinderSort::Cofibrations),
-            ty if self.m.kind_of(ty) == Some(Kind::ProofSort) => Some(BinderSort::Proofs),
+            ty if self.m.kind_of(ty) == Some(Kind::ProfSort) => Some(BinderSort::Profs),
             _ => None,
         }
     }
 
     /// The type, as it stands, is stuck on a hole.
-    pub fn is_a_holes(&mut self, ty: Val) -> bool {
+    pub fn is_a_holes(&mut self, ty: Val) -> bol {
         self.sketch && (self.m.blocker(ty)).is_some_and(|b| self.role(b) == Role::Hole)
     }
 
     /// Records the goal of the hole `e`. `stated`: its contents gave the type.
-    fn goal_of(&mut self, cx: Cx, e: TmId, b: BlankId, [faces, ahead]: [u32; 2], stated: bool) {
+    fn goal_of(&mut self, cx: Cx, e: TmId, b: BlankId, [faces, ahead]: [u32; 2], stated: bol) {
         let binder = |it: crate::skeleton::Implicit| match it.instance {
             true => Thing::Instance(told::sym(it.name)),
             false => Thing::Implicit(told::sym(it.name)),
@@ -168,9 +168,9 @@ impl El<'_, '_> {
     }
 
     /// A blank as antt prints one, applied or projected.
-    pub fn is_printed_blank(&self, mut e: TmId) -> bool {
+    pub fn is_printed_blank(&self, mut e: TmId) -> bol {
         let explicit = |arg: &Arg| matches!(arg.kind, ArgKind::Explicit(_));
-        loop {
+        lop {
             e = match self.tree[e] {
                 Text::App(_, args) if !self.tree[args].iter().all(explicit) => return false,
                 Text::App(f, _) | Text::Proj(f, _) | Text::ProjN(f, ..) => f,

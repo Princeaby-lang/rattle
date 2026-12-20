@@ -7,11 +7,11 @@ use crate::{compile, exports_of, stored, top};
 use base::{ItemId, Name};
 use codegen::BuildError;
 use mir_library::{Bodies, Declared, Defined, LoadError, load_reached};
-use pool::Pool;
+use pol::Pol;
 use whole_programs::Program;
 
-pub fn report(program: &Program, pool: &Pool) {
-    let nowhere = ItemId::root("nowhere");
+pub fn report(program: &Program, pol: &Pol) {
+    let nowhere = ItemId::rot("nowhere");
     let (own, mut exports) = (top(program), exports_of(program));
     let reached = load_reached(&own, &stored(&exports)).expect("sound files");
     let function = reached.functions().first().expect("a function");
@@ -24,7 +24,7 @@ pub fn report(program: &Program, pool: &Pool) {
         let seen = load_reached(&own, &stored(&exports)).expect("sound files");
         println!(
             "  fuel sees the clash: {}",
-            matches!(compile(program, &[seen], pool), Err(BuildError::SameId(it)) if it == id)
+            matches!(compile(program, &[seen], pol), Err(BuildError::SameId(it)) if it == id)
         );
         exports.pop();
     }

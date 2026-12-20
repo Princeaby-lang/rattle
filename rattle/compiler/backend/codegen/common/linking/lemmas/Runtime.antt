@@ -39,19 +39,19 @@ from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Layout use shape_of
 use RattleLanguage.Layout.Shapes as Semantics
 from RattleLanguage.Options use any, bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use Block, Memory
 use RattleTableAssembly.Listings
 from RattleTableAssembly.Reserve use frames_bytes, stack_bytes
 from RattleTableCache.Instance use byte_of, is_filled, is_table_word, stays_filled, word_around
-from RattleTableCache.Proofs use reachable_is_a_cache, updates_grow
+from RattleTableCache.Profs use reachable_is_a_cache, updates_grow
 from RattleTableCache.Reads use awaited_word
 use RattleTableRuntime.Meaning
 from RattleTableRuntime.Procedures use max_calls
-use RattleTableRuntime.Proofs.Routines
-from RattleTableRuntime.Proofs.Routines use arguments_for, name_for
-from RattleTableRuntime.Proofs.Rules use Returns
+use RattleTableRuntime.Profs.Routines
+from RattleTableRuntime.Profs.Routines use arguments_for, name_for
+from RattleTableRuntime.Profs.Rules use Returns
 from RattleTableRuntime.Protocol use Grows, first_tables, word_of
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable
@@ -59,9 +59,9 @@ from RattleTables.Queries use IsAnswer, Query, start_query
 from RattleTables.Reads use IsAwaited, first_slot, vtable_part
 from RattleTables.Stored use Tables
 from RattleTables.View use Extends, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -178,7 +178,7 @@ same_tagging _ none _ = refl
 
 mod _ {setting : Setting} {memory : Memory} {bytes : ℕ → ℕ}
     (well_formed : IsWellFormed setting memory bytes) where
-  all_mapped : (allows : ℕ → Bool)
+  all_mapped : (allows : ℕ → Bol)
       → ((a : ℕ)
           → allows a ≡ true
           → any (has_byte a) memory || in_range setting.stack a || is_outside_mir setting a ≡ true)
@@ -213,7 +213,7 @@ mod _ {setting : Setting} {memory : Memory} {bytes : ℕ → ℕ}
       keeps a (grind_qf only (is_free a, in_block, limits))
         (grind_qf only (well_formed.cache_is_apart a, in_block))
 
-any_of_both : (first second : Block → Bool) (memory : Memory)
+any_of_both : (first second : Block → Bol) (memory : Memory)
     → any (λ it. first it && second it) memory ≡ true
     → any first memory ≡ true
 any_of_both _ _ [] never = never
@@ -239,7 +239,7 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
 
   abbrev entry_for :
       Goal our_runner
-      → (w : World our_runner) (builds : Bool) (MayAbort : Type 0)
+      → (w : World our_runner) (builds : Bol) (MayAbort : Type 0)
       → (builds ≡ true → AfterReserves IsRunningOut w.thread)
       → (MayAbort → WillStop w.thread)
       → (s : Core) → IsValidWorld w s.bytes
@@ -253,7 +253,7 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
             × ArePrivate setting w.memory address (address + 8)
             × (load 8 address s.bytes ≡ n))
       → Matching.Entry
-  entry_for goal w builds MayAbort if_full if_aborting s valid running word has_room is_free
+  entry_for goal w builds MayAbort if_full if_aborting s valid running word has_rom is_free
         has_word =
       record {
         linked = linked;
@@ -261,9 +261,9 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
           executable = linking.executable;
           is_linked = runtime.is_linked;
           is_trying = false;
-          scratch_fits = omega only (has_room, is_reserved,
+          scratch_fits = omega only (has_rom, is_reserved,
               (all_private valid.well_formed (range (s.register Rsp) 1) (omega only)
-                λ a low high. is_free a (omega only (low, has_room)) (omega only high)).is_low);
+                λ a low high. is_free a (omega only (low, has_rom)) (omega only high)).is_low);
           word = word;
           scratch_address = s.register Rsp - used + frames_bytes;
           MayRunOut = builds ≡ true;
@@ -288,14 +288,14 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
           is_valid = valid;
           depth = running.1;
           is_running = running.2;
-          has_top = omega only (has_room, is_reserved);
-          has_stack = all_private valid.well_formed _ (omega only has_room) λ a is_above is_below.
-              is_free a (omega only (has_room, is_reserved, is_above))
-                (omega only (has_room, is_reserved, is_below));
+          has_top = omega only (has_rom, is_reserved);
+          has_stack = all_private valid.well_formed _ (omega only has_rom) λ a is_above is_below.
+              is_free a (omega only (has_rom, is_reserved, is_above))
+                (omega only (has_rom, is_reserved, is_below));
           has_word = λ address n found.
               let it = has_word address n found in
               (omega only it.0,
-                all_private valid.well_formed (range address 8) (omega only has_room) it.1, it.2);
+                all_private valid.well_formed (range address 8) (omega only has_rom) it.1, it.2);
           may_abort = if_aborting;
           may_run_out = if_full;
         };
@@ -309,13 +309,13 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
       → Matching.Entry
   plain_entry goal w _ s valid running called =
       entry_for goal w false ⊥ (λ never. absurd (cc only never)) absurd s valid running (λ _. none)
-        called.has_room called.is_free λ _ _ never. absurd (cc only never)
+        called.has_rom called.is_free λ _ _ never. absurd (cc only never)
 
   shared : HasSharedWords linking.executable setting.image linking.growth
   shared = has_shared_words runtime.is_linked setting.image (runtime.cache, runtime.shortcut_words)
 
-  answers_if : (Waits : Bool → Thread → Thread → Type 0)
-      → ((builds : Bool) (thread later : Thread)
+  answers_if : (Waits : Bol → Thread → Thread → Type 0)
+      → ((builds : Bol) (thread later : Thread)
           → Waits builds thread later
           → (builds ≡ true → AfterReserves IsRunningOut thread)
             × (WillStop later → WillStop thread))
@@ -325,7 +325,7 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
       assume_valid λ valid.
         let it =
           entry_for goal w builds (WillStop later) (allows _ _ _ waits).0 (allows _ _ _ waits).1 s
-            valid running word called.has_room called.is_free has_word in
+            valid running word called.has_rom called.is_free has_word in
         let words = [ s.register Rdi, s.register Rsi, s.register Rdx, s.register Rcx ] in
         let arguments =
           arguments_for query (s.register Rdi) (s.register Rsi) (s.register Rdx) (s.register Rcx) in
@@ -351,10 +351,10 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
             rest after.tables t holds returned.has_grown
               (returned.has_popped, saved_are_kept s t returned.keeps_registers)
               (keeps_bytes valid.well_formed s t (s.register Rsp - used)
-                (omega only (called.has_room, is_reserved))
+                (omega only (called.has_rom, is_reserved))
                 (λ a is_above is_below. called.is_free a is_above (omega only is_below))
                 λ a outside.
-                  returned.keeps_bytes a (omega only (outside, called.has_room, is_reserved)))
+                  returned.keeps_bytes a (omega only (outside, called.has_rom, is_reserved)))
 
   pub has_table_runtime : HasTableRuntime linked chip follows linking setting has_code
   unfolding count_variants tag_bytes tag_for variant_with
@@ -370,14 +370,14 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
         answers_if WaitsForFrame
           λ _ _ _ waits. (λ _. already (inl waits.0), subst WillStop waits.1);
     reads_slot =
-        λ goal w base offset has_label from to s into place code has_room is_free running is_shared
+        λ goal w base offset has_label from to s into place code has_rom is_free running is_shared
             is_awaited rest.
           assume_valid λ valid.
             let it =
               entry_for goal w false ⊥ (λ never. absurd (cc only never)) absurd
                 (set_register Rsp (s.register Rsp - 8) s) valid running (λ _. none)
-                (omega only has_room)
-                (λ a is_above is_below. is_free a is_above (omega only (is_below, has_room)))
+                (omega only has_rom)
+                (λ a is_above is_below. is_free a is_above (omega only (is_below, has_rom)))
                 λ _ _ never. absurd (cc only never) in
             let cache =
               reachable_is_a_cache runtime.is_linked linking.IsConstant valid.is_reachable in
@@ -395,7 +395,7 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
                         (still_awaited grows.extends is_awaited)).1)
                   grown
                   (keeps_bytes valid.well_formed s (record s { bytes = bytes }) (s.register Rsp)
-                    (omega only has_room) is_free λ a _. same a);
+                    (omega only has_rom) is_free λ a _. same a);
     reads_variant = λ goal w back s ty variant called running laid_out can_read found rest.
         assume_valid λ valid.
           let (shape, has_shape, is_variant) =
@@ -425,10 +425,10 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
             λ t returned has_result.
               rest t (returned.has_popped, saved_are_kept s t returned.keeps_registers)
                 (keeps_bytes valid.well_formed s t (s.register Rsp - used)
-                    (omega only (called.has_room, is_reserved))
+                    (omega only (called.has_rom, is_reserved))
                     (λ a is_above is_below. called.is_free a is_above (omega only is_below))
                     λ a outside.
-                      returned.keeps_bytes a (omega only (outside, called.has_room, is_reserved)),
+                      returned.keeps_bytes a (omega only (outside, called.has_rom, is_reserved)),
                   has_result);
     writes_tag = λ goal w back s ty called running laid_out is_variant can_write is_clear rest.
         assume_valid λ valid.
@@ -466,7 +466,7 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (given_linking : 
                         (λ has_size.
                           all_mapped valid.well_formed (is_writable setting w.memory w.touched)
                             (λ _ holds. grind_qf only holds) _ has_size each)
-                        (omega only (is_clear, called.has_room,
+                        (omega only (is_clear, called.has_rom,
                           ap (λ (it : Range). it.start) is_tag,
                           ap (λ (it : Range). it.size) is_tag))
                         λ t tag is_back may_write has_bytes.

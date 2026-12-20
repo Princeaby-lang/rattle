@@ -10,38 +10,38 @@ from Rattle.linux.specs.Lemmas.Listed use
     may_be_listed, message_extras, spread_words, transfer_over, word_from
 from Rattle.runtime_theory.specs.Lemmas.Simple use cleared
 from Rattle.runtime_theory.specs.Lemmas.SystemCalls use
-    AreHeld, HoldsFirst, IsHeldAs, are_passed, by_bool, is_a_transfer, one_more_shared
+    AreHeld, HoldsFirst, IsHeldAs, are_passed, by_bol, is_a_transfer, one_more_shared
 from Rattle.runtime_theory.specs.Lemmas.Vectored use
     LiesAt, are_listed, bind_found, either_shared, has_number, is_public, is_shared, list_is_named,
     list_is_shared, same_sizes, same_test
 from Rattle.runtime_theory.specs.Linux use Means, to_use_list
-from RattleDenotation.Platform use Buffer, Footprint
+from RattleDenotation.Platform use Buffer, Fotprint
 from RattleFunction.Agreement use Encodes
 from RattleFunction.Operations use IsShared
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes, Range, from_offset, range, read_digits, read_provenance
 from RattleLanguage.Options use all, only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use Pointer, Provenance, Value, int, ptr, uninit
 from RattleLinux.Attributes use spread
 from RattleLinux.Messages use
-    Header, besides_list, field_at, header_at, header_in, message_footprint
-from RattleLinux.Proofs use
+    Header, besides_list, field_at, header_at, header_in, message_fotprint
+from RattleLinux.Profs use
     Indirect, Row, attribute_row, by_attribute, by_header, by_list, indirect_call, indirect_calls,
     indirect_row, kinds_of, message_flags, message_row
 from RattleLinux.Row use narrow_bits
 from RattleLinux.Translation use no_load
 from RattleLinux.Vectored use
-    at_cursor, at_offset, buffers_in, list_at, list_footprint, may_list, pointer_in, with_flags
+    at_cursor, at_offset, buffers_in, list_at, list_fotprint, may_list, pointer_in, with_flags
 from RattleMemory.Memory use Memory
 from RattleThreads.Kernel use Service, finds_transfer, sent_from
-from RattleThreads.Proofs.Protocol use ranges_of
+from RattleThreads.Profs.Protocol use ranges_of
 from RattleThreads.Stubs use AllShared, IsStored, loads_of, transfer_of, with_loads
 from X86.Init use ◌∈◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -62,7 +62,7 @@ ranges_of_both :
 ranges_of_both [] _ = refl
 ranges_of_both (first ∷ front) back = ap (range_of first ∷◌) (ranges_of_both front back)
 
-both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+both_hold : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold _ _ holds = grind_qf only holds
 
 both_shared : (memory : Memory) (front back : List Buffer)
@@ -89,7 +89,7 @@ each_is_held memory word (_ ∷ front) back each (suc k) value less found =
     each_is_held memory (λ i. word (suc i)) front back each.1 k value (omega only less) found
 
 has_seven :
-    (fills : Bool) → let kinds = kinds_of (attribute_row fills) in are_passed 7 kinds 0 kinds ≡ true
+    (fills : Bol) → let kinds = kinds_of (attribute_row fills) in are_passed 7 kinds 0 kinds ≡ true
 has_seven true = refl
 has_seven false = refl
 
@@ -140,9 +140,9 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → �
       let (count, has_count, fifth) = bind_found (read_digits 8 (from_offset 24 bytes)) _ fourth in
       let (control, has_control, sixth) =
         bind_found (read_digits 8 (from_offset 32 bytes)) _ fifth in
-      let (room, has_room, checked) = bind_found (read_digits 8 (from_offset 40 bytes)) _ sixth in
+      let (rom, has_rom, checked) = bind_found (read_digits 8 (from_offset 40 bytes)) _ sixth in
       let (is_valid, same) =
-        only_if_found (eqb (control + room) 0 && (eqb peer.address 0 || ltb 0 size)) _ checked in
+        only_if_found (eqb (control + rom) 0 && (eqb peer.address 0 || ltb 0 size)) _ checked in
       let lies : (offset width : ℕ)
           → offset + width ≤ 56
           → LiesAt Describes memory actual (from_offset offset bytes) (start.address + offset)
@@ -162,7 +162,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → �
           has_peer in
       let is_list =
         has_pointer (from_offset 16 bytes) (start.address + 16) list (lies 16 8 omega) has_list in
-      let has_none : (control ≡ 0) × (room ≡ 0) = grind_qf only is_valid in
+      let has_none : (control ≡ 0) × (rom ≡ 0) = grind_qf only is_valid in
       subst (HasHeader start.address) same (record {
         address = record { start = peer; size = size };
         has_fields = λ i. record {
@@ -171,7 +171,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → �
           count = number 24 8 count omega has_count i;
           control =
               range ((number 32 8 control omega has_control ∙ has_none.0) i)
-                ((number 40 8 room omega has_room ∙ has_none.1) i);
+                ((number 40 8 rom omega has_rom ∙ has_none.1) i);
         };
         has_address = refl;
         is_valid = grind_qf only is_valid;
@@ -181,11 +181,11 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (actual : ℕ → �
 
 mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer)
     (buffers : List Buffer) where
-  abbrev extras_for : (fills is_null : Bool) → Footprint
+  abbrev extras_for : (fills is_null : Bol) → Fotprint
   extras_for fills is_null = besides_list start fills flags (cond is_null none (some address))
 
-  abbrev footprint_for : (fills : Bool) (more : Footprint) → Footprint
-  footprint_for fills more = record {
+  abbrev fotprint_for : (fills : Bol) (more : Fotprint) → Fotprint
+  fotprint_for fills more = record {
     arguments = descriptor ∷ it.count ∷ more.arguments ++ map (λ (own : Buffer). own.size) buffers;
     sent = cond fills [] buffers ++ more.sent;
     filled = cond fills buffers [] ++ more.filled;
@@ -201,7 +201,7 @@ mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer
         one_more_shared memory (field_at start 40 8) [ field_at start 48 4 ] shares_header
           (one_more_shared memory (field_at start 48 4) [] shares_header none_shared)
 
-    extras_are_shared : (fills is_null : Bool)
+    extras_are_shared : (fills is_null : Bol)
         → AllShared memory (extras_for fills is_null).sent
           × AllShared memory (extras_for fills is_null).filled
     extras_are_shared false true = (none_shared, none_shared)
@@ -215,7 +215,7 @@ mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer
             (one_more_shared memory (field_at start 8 4) (extras_for true true).filled shares_header
               fields_shared))
 
-  same_header_test : (fills : Bool)
+  same_header_test : (fills : Bol)
       → all (may_be_listed true (range start.address 56)) (cond fills (ranges_of buffers) [])
         ≡ all (may_list true (header_at start)) (cond fills buffers [])
   same_header_test true = same_test true (header_at start) buffers
@@ -223,7 +223,7 @@ mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer
 
   mod _ (word : ℕ → ℕ) (a : word 0 % 2 ^ 32 ≡ descriptor) (b : word 1 ≡ start.address)
       (c : word 2 % 2 ^ 32 ≡ flags) where
-    same_transfer : (fills is_null : Bool)
+    same_transfer : (fills is_null : Bol)
         → transfer_over fills
             (message_extras fills word is_null (range_of address))
             (as_listed fills word (fields_of it address))
@@ -232,7 +232,7 @@ mod _ (descriptor flags : ℕ) (start : Pointer) (it : Header) (address : Buffer
               (header_at start, list_at it.list it.count)
               (transfer_of
                 (message_row fills).name
-                (footprint_for fills (extras_for fills is_null)))
+                (fotprint_for fills (extras_for fills is_null)))
     same_transfer false true = rw (a, b, c, same_sizes buffers, ranges_of_both buffers [])
     same_transfer false false = rw (a, b, c, same_sizes buffers, ranges_of_both buffers [ address ])
     same_transfer true true =
@@ -245,43 +245,43 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
   list_in found = elim found [ some it ↦ list_at it.list it.count | none ↦ no_load ]
 
   mod _ (header : Bytes) (bytes : ℕ → ℕ) where
-    -- The call's registers stand for its footprint, if memory has what it loaded.
-    abbrev pub IsNamed : Indirect → (operands : List Value) (list : Bytes) → Footprint → Type 0
-    IsNamed call operands list footprint =
+    -- The call's registers stand for its fotprint, if memory has what it loaded.
+    abbrev pub IsNamed : Indirect → (operands : List Value) (list : Bytes) → Fotprint → Type 0
+    IsNamed call operands list fotprint =
         let loads = loads_of (indirect_call call) operands header in
         IsStored (Encodes Describes memory) bytes loads.0 header
         → IsStored (Encodes Describes memory) bytes loads.1 list
-        → (AllShared memory footprint.sent × AllShared memory footprint.filled)
+        → (AllShared memory fotprint.sent × AllShared memory fotprint.filled)
           × (has_known_flags call word ≡ true)
-          × let it = transfer_of (indirect_row call).name footprint in
+          × let it = transfer_of (indirect_row call).name fotprint in
             (indirect_call call).accepts (sent_from bytes it) ≡ true
             → find_indirect call word bytes ≡ some (with_loads loads it)
 
-    message_is_named : (fills : Bool) (operands : List Value) (list : Bytes) (footprint : Footprint)
+    message_is_named : (fills : Bol) (operands : List Value) (list : Bytes) (fotprint : Fotprint)
         → AreHeld operands memory word
-        → message_footprint fills (message_flags fills) header list operands ≡ some footprint
-        → IsNamed (by_header fills) operands list footprint
+        → message_fotprint fills (message_flags fills) header list operands ≡ some fotprint
+        → IsNamed (by_header fills) operands list fotprint
     message_is_named fills [ int u32 (pos descriptor), ptr start, int u32 (pos flags) ] contents
-          footprint holds found in_header in_list =
+          fotprint holds found in_header in_list =
         let (it, is_header, more) = bind_found (header_in header) _ found in
         let options = (besides_list start fills flags it.address).arguments in
         let (own, has_own, last) =
-          bind_found (list_footprint fills descriptor it.list it.count options contents) _ more in
+          bind_found (list_fotprint fills descriptor it.list it.count options contents) _ more in
         let (buffers, has_buffers, checked) = bind_found (buffers_in it.count contents) _ has_own in
         let list = list_at it.list it.count in
         let (is_valid, is_own) =
           only_if_found (leb it.count 1024 && all (may_list fills list) buffers) _ checked in
-        let misses = λ (found : Footprint). all (may_list true (header_at start)) found.filled in
+        let misses = λ (found : Fotprint). all (may_list true (header_at start)) found.filled in
         let (passes, is_whole) = only_if_found (message_flags fills flags && misses own) _ last in
         let both = both_hold (message_flags fills flags) (misses own) passes in
         let has = has_header Describes memory bytes start header it in_header is_header in
         let is_null = eqb has.address.start.address 0 in
         let extras = extras_for descriptor flags start it has.address buffers fills is_null in
-        let whole = footprint_for descriptor flags start it has.address buffers fills in
-        let same : whole extras ≡ footprint =
+        let whole = fotprint_for descriptor flags start it has.address buffers fills in
+        let same : whole extras ≡ fotprint =
           ap (λ peer. whole (besides_list start fills flags peer)) (sym has.has_address)
           ∙ ap
-              (λ (part : Footprint).
+              (λ (part : Fotprint).
                 let rest = besides_list start fills flags it.address in
                 record part { sent = part.sent ++ rest.sent; filled = part.filled ++ rest.filled })
               is_own
@@ -317,7 +317,7 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
           ∙ λ i.
               with_loads (header_at start, sym is_list i)
                 (transfer_of (message_row fills).name (same i)) in
-        (subst (λ (part : Footprint). AllShared memory part.sent × AllShared memory part.filled)
+        (subst (λ (part : Fotprint). AllShared memory part.sent × AllShared memory part.filled)
             same
             (both_shared memory (cond fills [] buffers) extras.sent listed_shared.0 others_shared.0,
               both_shared memory (cond fills buffers []) extras.filled listed_shared.1
@@ -327,14 +327,14 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
             ap (λ found. find_by_fields fills word found bytes)
               (ap (fields_at bytes) is_start ∙ has.has_fields)
             ∙ λ i. only_if (is_fine i) (is_transfer i))
-    message_is_named _ _ _ footprint _ never _ _ = absurd (none-ne-some footprint never)
+    message_is_named _ _ _ fotprint _ never _ _ = absurd (none-ne-some fotprint never)
 
     attribute_is_named :
-        (fills : Bool) (operands : List Value) (list : Bytes) (footprint : Footprint)
+        (fills : Bol) (operands : List Value) (list : Bytes) (fotprint : Fotprint)
         → AreHeld operands memory word
-        → (indirect_call (by_attribute fills)).footprint header list operands ≡ some footprint
-        → IsNamed (by_attribute fills) operands list footprint
-    attribute_is_named fills (a ∷ b ∷ c ∷ d ∷ ptr start ∷ int u64 (pos size) ∷ rest) list footprint
+        → (indirect_call (by_attribute fills)).fotprint header list operands ≡ some fotprint
+        → IsNamed (by_attribute fills) operands list fotprint
+    attribute_is_named fills (a ∷ b ∷ c ∷ d ∷ ptr start ∷ int u64 (pos size) ∷ rest) list fotprint
           holds found stored _ =
         let (whole, is_spread, by_row) =
           bind_found (spread header (a ∷ b ∷ c ∷ d ∷ ptr start ∷ int u64 (pos size) ∷ rest)) _
@@ -360,29 +360,29 @@ mod _ (Describes : Provenance → Type 0) (memory : Memory) (word : ℕ → ℕ)
           ((ap (word_from bytes) is_start ∙ is_value.0, is_value.1), (omega only is_both,
           (omega only is_both, tt))))))) in
         let named =
-          (is_a_transfer whole 7 (attribute_row fills) header list footprint (has_seven fills) omega
+          (is_a_transfer whole 7 (attribute_row fills) header list fotprint (has_seven fills) omega
               by_row).is_named
             memory words (subst (λ each. HoldsFirst each 7 memory words) is_whole are_held) in
         (named.1, ap (λ it. eqb it 16) (holds 5 (int u64 (pos size)) omega refl) ∙ has_size,
           λ accepted i. if_asked (λ _. is_start i) (named.0 i) (named.2 bytes accepted i))
-    attribute_is_named _ _ _ footprint _ never _ _ = absurd (none-ne-some footprint never)
+    attribute_is_named _ _ _ fotprint _ never _ _ = absurd (none-ne-some fotprint never)
 
     -- ## With a header or without
 
     pub indirect_is_named :
-        (call : Indirect) (operands : List Value) (list : Bytes) (footprint : Footprint)
+        (call : Indirect) (operands : List Value) (list : Bytes) (fotprint : Fotprint)
         → AreHeld operands memory word
-        → (indirect_call call).footprint header list operands ≡ some footprint
-        → IsNamed call operands list footprint
-    indirect_is_named (by_list it) operands list footprint holds found = λ _ stored.
+        → (indirect_call call).fotprint header list operands ≡ some fotprint
+        → IsNamed call operands list fotprint
+    indirect_is_named (by_list it) operands list fotprint holds found = λ _ stored.
         let named =
-          list_is_named Describes memory word it.0 it.1 operands list footprint holds found bytes
+          list_is_named Describes memory word it.0 it.1 operands list fotprint holds found bytes
             stored in
         (named.0, named.1, λ _. named.2)
-    indirect_is_named (by_header fills) operands list footprint holds found =
-        message_is_named fills operands list footprint holds found
-    indirect_is_named (by_attribute fills) operands list footprint holds found =
-        attribute_is_named fills operands list footprint holds found
+    indirect_is_named (by_header fills) operands list fotprint holds found =
+        message_is_named fills operands list fotprint holds found
+    indirect_is_named (by_attribute fills) operands list fotprint holds found =
+        attribute_is_named fills operands list fotprint holds found
 
     pub own_list_is_shared : (call : Indirect) (operands : List Value)
         → AreHeld operands memory word
@@ -428,10 +428,10 @@ mod _ (word : ℕ → ℕ) where
   abbrev narrowed : (index : ℕ) → ℕ
   narrowed index = get_or [ word 0 % 2 ^ 32, word 1, word 2 % 2 ^ 32, word 3, word 4 ] index 16
 
-  same_attribute : (fills : Bool) → find_attribute narrowed fills ≡ find_attribute word fills
+  same_attribute : (fills : Bol) → find_attribute narrowed fills ≡ find_attribute word fills
   same_attribute true = rw (stays_low 0, stays_low 2)
   same_attribute false = fun_ext λ bytes.
-      by_bool (eqb (word_from bytes (word 4)) 0) (λ is_null. rw (is_null, stays_low 0, stays_low 2))
+      by_bol (eqb (word_from bytes (word 4)) 0) (λ is_null. rw (is_null, stays_low 0, stays_low 2))
         λ not_null. rw (not_null, stays_low 0, stays_low 2)
 
   has_size : eqb (word 5) 16 ≡ true → word 5 % 2 ^ 32 ≡ 16

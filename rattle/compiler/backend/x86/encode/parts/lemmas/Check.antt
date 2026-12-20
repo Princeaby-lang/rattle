@@ -17,16 +17,16 @@ from Rattle.x64.types use
     vector-PackedOp as PackedOp, vector-Whole as Whole
 from RattleLists.Cases use both_true, both_true as and_right, by_test
 from RattleX86Decoding.Decoding use Decodes
-from RattleX86Decoding.Proofs.Simulation use decodes_as_simulated, simulate
+from RattleX86Decoding.Profs.Simulation use decodes_as_simulated, simulate
 from RattleX86Decoding.Readers use Outcome, everywhere, provided
 from X86.Config.Config use CpuModel
 from X86.Config.Feature use Feature
 from X86.Init use decide, of_decide
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.Std.List use any, range'
 from X86.Syntax.Instr use Instr
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -41,11 +41,11 @@ pub record Holds (x : Claim) : Type 0 where
 abbrev pub holds : {x : Claim} → x.0 ≡ x.1 → Holds x
 holds e = record { out = e }
 
-abbrev pub is_missing : Operands → Bool
+abbrev pub is_missing : Operands → Bol
 is_missing Operands.Missing = true
 is_missing _ = false
 
-unfoldable pub claim : CpuModel → Bool → List Feature → Known → Parts → Instr → Claim
+unfoldable pub claim : CpuModel → Bol → List Feature → Known → Parts → Instr → Claim
 claim c apx fs K p j = elim (is_missing p.operands) [
   | true ↦ (Outcome.unknown, Outcome.unknown)
   | false ↦
@@ -61,14 +61,14 @@ length-map : (l : List ℕ) → length (map byte l) ≡ length l
 length-map [] = refl
 length-map (x ∷ l) = ap suc (length-map l)
 
-passes : (test : Bool) (outcome : Outcome Instr) (j : Instr)
+passes : (test : Bol) (outcome : Outcome Instr) (j : Instr)
     → (provided test λ _. outcome) ≡ everywhere j (provided test λ _. outcome)
     → (test ≡ true) × (outcome ≡ everywhere j outcome)
 passes true _ _ same = (refl, same)
 passes false _ _ same = absurd cc
 
 pub checked : (c : CpuModel) (fs : List Feature) (K : Known) (p : Parts) (j : Instr)
-    → ((apx : Bool) → Holds (claim c apx fs K p j))
+    → ((apx : Bol) → Holds (claim c apx fs K p j))
     → Real p.operands
     → Knows K p
     → Has c fs
@@ -109,7 +109,7 @@ pub record Listed (A : Type 0) : Type 0 where
   pub same : Discrete A
   pub has : (a : A) → any all (λ x. decide (same x a)) ≡ true
 
-among : {A : Type 0} (f : A → Claim) (a : A) (t : A → Bool)
+among : {A : Type 0} (f : A → Claim) (a : A) (t : A → Bol)
     → ((x : A) → t x ≡ true → x ≡ a)
     → (l : List A) → any l t ≡ true
     → Holds (over l f)
@@ -145,8 +145,8 @@ from f (suc n) s (suc k) h lt =
 pub below : (n : ℕ) (f : ℕ → Claim) → Holds (over (range' 0 n) f) → (k : ℕ) → k < n → Holds (f k)
 below n f h k lt = subst (λ z. Holds (f z)) omega (from f n 0 k h lt)
 
-instance abbrev pub bools : Listed Bool
-bools = record { all = [ true, false ]; same = hlevel; has = elim [ true ↦ refl | false ↦ refl ] }
+instance abbrev pub bols : Listed Bol
+bols = record { all = [ true, false ]; same = hlevel; has = elim [ true ↦ refl | false ↦ refl ] }
 
 instance abbrev pub widths : Listed Width
 widths = record {
@@ -178,7 +178,7 @@ mixes = record {
 
 instance abbrev pub float_uns : Listed FloatUn
 float_uns = record {
-  all = [ FloatUn.Sqrt, FloatUn.Trunc, FloatUn.Floor, FloatUn.Ceil, FloatUn.Round,
+  all = [ FloatUn.Sqrt, FloatUn.Trunc, FloatUn.Flor, FloatUn.Ceil, FloatUn.Round,
       FloatUn.RoundEven ];
   same = hlevel;
   has = elim [ FloatUn.Sqrt ↦ refl | _ ↦ refl ];
@@ -258,7 +258,7 @@ three_ops = record {
 instance abbrev pub float_ops : Listed FloatOp
 float_ops = record {
   all = [ FloatOp.Add, FloatOp.Mul, FloatOp.Sub, FloatOp.Div, FloatOp.Of FloatUn.Sqrt,
-      FloatOp.Of FloatUn.Trunc, FloatOp.Of FloatUn.Floor, FloatOp.Of FloatUn.Ceil,
+      FloatOp.Of FloatUn.Trunc, FloatOp.Of FloatUn.Flor, FloatOp.Of FloatUn.Ceil,
       FloatOp.Of FloatUn.Round, FloatOp.Of FloatUn.RoundEven ];
   same = hlevel;
   has = elim [ FloatOp.Of FloatUn.Sqrt ↦ refl | _ ↦ refl ];
@@ -285,7 +285,7 @@ instance abbrev pub float_lane_ops : Listed FloatLaneOp
 float_lane_ops = record {
   all = [ FloatLaneOp.Add, FloatLaneOp.Mul, FloatLaneOp.Sub, FloatLaneOp.Div, FloatLaneOp.Eq,
       FloatLaneOp.Lt, FloatLaneOp.Le, FloatLaneOp.Ne, FloatLaneOp.Of FloatUn.Sqrt,
-      FloatLaneOp.Of FloatUn.Trunc, FloatLaneOp.Of FloatUn.Floor, FloatLaneOp.Of FloatUn.Ceil,
+      FloatLaneOp.Of FloatUn.Trunc, FloatLaneOp.Of FloatUn.Flor, FloatLaneOp.Of FloatUn.Ceil,
       FloatLaneOp.Of FloatUn.Round, FloatLaneOp.Of FloatUn.RoundEven, FloatLaneOp.Min,
       FloatLaneOp.Max ];
   same = hlevel;

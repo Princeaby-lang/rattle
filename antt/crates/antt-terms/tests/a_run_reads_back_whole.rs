@@ -31,7 +31,7 @@ fn places(n: usize) -> impl Iterator<Item = usize> {
 /// Neither number divides a power of two, so an entry differs from the one 2⁸, 2¹⁶ or 2¹⁷ places
 /// before it, and a length or an index cut to fewer bits gives a wrong answer. `scratch`: whether the
 /// runs are to be scratch ones. `a_task` opens a second reader, where another arena can read them.
-fn law(ts: &Terms, place: &str, scratch: bool, a_task: Option<&dyn Fn() -> Terms>) {
+fn law(ts: &Terms, place: &str, scratch: bol, a_task: Option<&dyn Fn() -> Terms>) {
     let nodes: Vec<_> = (0..1_009).map(|i| ts.add(Tm::Var(Ix(i)))).collect();
     let names: Vec<_> = (0..1_009).map(|i| ts.name(&format!("f{i}"))).collect();
     let levels: Vec<_> = (0..61).map(|k| ts.level(Level::constant(k))).collect();

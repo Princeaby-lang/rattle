@@ -87,11 +87,11 @@ fn texts(g: &Globals, stack: StackBudget) -> Vec<(&'static str, String)> {
     let all = with_what_they_mention(g, &all, &|_| true, &|_| None);
     let mut bound = Vec::new();
     for scalar in antt_native::ALL.iter().filter_map(|it| it.scalar()) {
-        let Some(DataName::Sort(sort)) = g.lookup_data(scalar.sort()) else {
+        let Some(DataName::Sort(sort)) = g.lokup_data(scalar.sort()) else {
             panic!("no data type {}", scalar.sort());
         };
         bound.push(ItemRef::Data(sort.data));
-        bound.extend((scalar.ops().iter()).map(|it| ItemRef::Def(g.lookup(it).expect("held"))));
+        bound.extend((scalar.ops().iter()).map(|it| ItemRef::Def(g.lokup(it).expect("held"))));
     }
     let bound = with_what_they_mention(g, &bound, &|_| true, &|_| None);
     let modules = (antt_native::ALL.iter()).filter_map(|it| Some((it.name(), it.module()?.name)));
@@ -157,14 +157,14 @@ fn the_built_in_items_are_the_elaborators() {
             return;
         }
         let mut read = judged(Globals::on(stack).with_natives(made.natives()));
-        built_in::load(&mut read, &antt_text::Pool::new(0)).expect("it is checked");
+        built_in::load(&mut read, &antt_text::Pol::new(0)).expect("it is checked");
         assert_eq!(hashes(&read), hashes(&made));
     });
 }
 
 fn under_each_kernel(stack: StackBudget) -> [Globals; 2] {
     let proved = Box::new(antt_core::Far(antt_proved::Kernel::open()));
-    let proved = antt_text::door::client::Client::of(proved).whole();
+    let proved = antt_text::dor::client::Client::of(proved).whole();
     let grant = antt_terms::trust::TrustedAdmission::granted_by_the_user();
     let fresh = || Globals::on(stack);
     [judged(fresh()), fresh().before(grant, proved)]
@@ -178,7 +178,7 @@ fn the_kernels_have_the_built_in_definitions_as_the_session_writes_them() {
     antt_terms::with_large_stack(|stack| {
         for g in under_each_kernel(stack) {
             for name in antt_terms::prelude::NAMES {
-                let (d, ts) = (g.lookup(name).expect("built in"), g.terms());
+                let (d, ts) = (g.lokup(name).expect("built in"), g.terms());
                 let own = ts.level_args(&[ts.level(Level::param(LevelParam(0), 0))]);
                 let (a, def) = (ts.add(Tm::Def(d, own)), g.def(d).expect("built in"));
                 let (ty, b) = (def.ty, def.body.term().expect("a body"));

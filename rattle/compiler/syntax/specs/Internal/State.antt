@@ -19,7 +19,7 @@ from Rattle.syntax.specs.Internal.Steps use Rule, State
 from Rattle.syntax.specs.Internal.Tasks use
     are_on_edges, are_sound, first_mark, kept, load, rank, resume, starts_of
 from Rattle.syntax.specs.Internal.Tree use Role, Tree, children_fit, is_whole
-from Rattle.syntax.specs.Lookahead use Test, at, at_byte, ◌or◌
+from Rattle.syntax.specs.Lokahead use Test, at, at_byte, ◌or◌
 from Rattle.syntax.specs.Positions use is_edge
 from Rattle.syntax.specs.Types.Parser use Parser
 from Rattle.syntax.types use
@@ -27,9 +27,9 @@ from Rattle.syntax.types use
     parser-tasks-Task as Task, tree-Node as Node
 from RattleLanguage.Options use is_some
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, []
 from std.Path use ◌≡◌
 
@@ -93,41 +93,41 @@ abbrev pub IsPast : Gap → Parser → Type 0
 IsPast gap parser =
     IsNested parser × HasGap parser.nodes.stack gap × (gap.end ≤ position parser.tokens)
 
--- A function makes no node that starts before `floor`, and keeps the spans nested.
-abbrev pub Nests : (floor : Gap) (old new : Parser) → Type 0
-Nests floor old new =
+-- A function makes no node that starts before `flor`, and keeps the spans nested.
+abbrev pub Nests : (flor : Gap) (old new : Parser) → Type 0
+Nests flor old new =
     ((count at : ℕ)
-      → count ≤ floor.nodes
-      → at ≤ floor.end
+      → count ≤ flor.nodes
+      → at ≤ flor.end
       → at ≤ position old.tokens
       → Splits old.nodes.stack count at
       → Splits new.nodes.stack count at)
-    × (IsPast floor old → IsNested new)
+    × (IsPast flor old → IsNested new)
 
 -- The same for one that begins nodes, and leaves it to tasks to end them.
 abbrev pub LeavesOpen :
-    (floor : Gap) (old : Parser) (before : List Gap) (new : Parser) (after : List Gap) → Type 0
-LeavesOpen floor old before new after =
-    Nests floor old new
-    × (floor.nodes ≤ stack_len new)
+    (flor : Gap) (old : Parser) (before : List Gap) (new : Parser) (after : List Gap) → Type 0
+LeavesOpen flor old before new after =
+    Nests flor old new
+    × (flor.nodes ≤ stack_len new)
     × ((count at : ℕ)
-        → count ≤ floor.nodes
-        → at ≤ floor.end
+        → count ≤ flor.nodes
+        → at ≤ flor.end
         → at ≤ position old.tokens
         → AreFrom before count at
         → AreFrom after count at × (at ≤ position new.tokens))
-    × (IsPast floor old
+    × (IsPast flor old
         → HasGaps new.nodes.stack before
-        → AreUpTo before floor.nodes floor.end
+        → AreUpTo before flor.nodes flor.end
         → HasGaps new.nodes.stack after × AreUpTo after (stack_len new) (position new.tokens))
 
--- A function does just what the rule does, and leaves at least `floor` nodes on the stack.
-abbrev pub Follows : (floor : ℕ) → Rule → (old new : Parser) → Type 0
-Follows floor rule old new =
+-- A function does just what the rule does, and leaves at least `flor` nodes on the stack.
+abbrev pub Follows : (flor : ℕ) → Rule → (old new : Parser) → Type 0
+Follows flor rule old new =
     KeepsText old new
     × (new.tasks ≡ old.tasks)
     × (rest_len new ≤ rest_len old)
-    × (floor ≤ stack_len new)
+    × (flor ≤ stack_len new)
     × (state_of new ≡ rule unlimited (state_of old))
 
 abbrev pub Continues : Mark → Rule → (old new : Parser) → Type 0
@@ -151,21 +151,21 @@ abbrev pub rounds : (limit number : ℕ) → Parser → ℕ
 rounds limit number parser = if rest_len parser == 0 then 0 else limit * rank number
 
 -- A function does the start of the rule, and adds tasks for the rest. Together they leave at least
--- `floor` nodes on the stack, and the work grows by at most the budget.
-abbrev pub Defers : (floor : ℕ) → Rule → (budget : ℕ) (old new : Parser) → Type 0
-Defers floor rule budget old new =
+-- `flor` nodes on the stack, and the work grows by at most the budget.
+abbrev pub Defers : (flor : ℕ) → Rule → (budget : ℕ) (old new : Parser) → Type 0
+Defers flor rule budget old new =
     KeepsText old new
     × (rest_len new ≤ rest_len old)
     × (HasMarksOnEdges old → HasMarksOnEdges new)
-    × (AreReady old.tasks floor → AreReady new.tasks (stack_len new))
-    × (kept old.tasks floor ≤ kept new.tasks (stack_len new))
+    × (AreReady old.tasks flor → AreReady new.tasks (stack_len new))
+    × (kept old.tasks flor ≤ kept new.tasks (stack_len new))
     × (work new ≤ work old + budget)
     × (resume new.tasks (state_of new) ≡ resume old.tasks (rule unlimited (state_of old)))
 
-abbrev pub Proceeds : (floor : Gap) → Rule → (budget : ℕ) (old new : Parser) → Type 0
-Proceeds floor rule budget old new =
-    Defers floor.nodes rule budget old new
-    × LeavesOpen floor old (starts_of old.tasks) new (starts_of new.tasks)
+abbrev pub Proceeds : (flor : Gap) → Rule → (budget : ℕ) (old new : Parser) → Type 0
+Proceeds flor rule budget old new =
+    Defers flor.nodes rule budget old new
+    × LeavesOpen flor old (starts_of old.tasks) new (starts_of new.tasks)
 
 abbrev pub Extends : Mark → Rule → (budget : ℕ) (old new : Parser) → Type 0
 Extends start = Proceeds (gap_of start)
@@ -173,7 +173,7 @@ Extends start = Proceeds (gap_of start)
 abbrev pub Begins : Rule → (budget : ℕ) (old new : Parser) → Type 0
 Begins rule budget old = Proceeds (here old) rule budget old
 
-abbrev pub passes : Test → Parser → Bool
+abbrev pub passes : Test → Parser → Bol
 passes test parser = test parser.tokens.rest
 
 -- A text that fails as a whole has an empty tree.
@@ -187,17 +187,17 @@ Concludes state input nodes errors =
     × (state.has_errors ≡ false → length errors ≡ 0)
     × AreNested nodes
 
-abbrev pub HasRoot : Sort → List Tree → Type 0
-HasRoot sort stack =
+abbrev pub HasRot : Sort → List Tree → Type 0
+HasRot sort stack =
     (0 < length stack)
     × (is_whole (last_tree stack) ≡ true)
     × (children_fit (last_tree stack) (Role.of sort) ≡ true)
 
-abbrev pub IsRooted : State → Sort → Type 0
-IsRooted state sort = state.has_failed ≡ false → HasRoot sort state.stack
+abbrev pub IsRoted : State → Sort → Type 0
+IsRoted state sort = state.has_failed ≡ false → HasRot sort state.stack
 
-abbrev pub good : Input → List Tree → State
-good rest stack = record {
+abbrev pub god : Input → List Tree → State
+god rest stack = record {
   rest = rest;
   stack = stack;
   has_failed = false;
@@ -206,7 +206,7 @@ good rest stack = record {
 }
 
 abbrev pub run : Rule → Input → State
-run rule input = rule unlimited (good (past_trivia input) [])
+run rule input = rule unlimited (god (past_trivia input) [])
 
 abbrev pub refusal : Rule
 refusal deeper state = record state { has_failed = true; has_errors = true }

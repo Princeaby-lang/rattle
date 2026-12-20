@@ -1,22 +1,22 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a hash map's look-ups give after a change to its entries, in whatever order that leaves them.
+-- What a hash map's lok-ups give after a change to its entries, in whatever order that leaves them.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Cmp use IsEquivalence
 from Rattle.core.specs.Traits.Iterator.Counted use firsts
 from Rattle.core.specs.Traits.Iterator.Ending use Remaining
 from Rattle.std.specs.Collections.Hashed use
-    AreDistinct, Assigns, Inserts, IsMap, IsSameMap, Map, key_of, lookup, lookup_key, value_of
+    AreDistinct, Assigns, Inserts, IsMap, IsSameMap, Map, key_of, lokup, lokup_key, value_of
 from Rattle.std.specs.Collections.Hashed.Visiting use
     Extracts, ExtractsKey, InAnyOrder, OnKeys, Progress, Seeks, Tests, ends, keeps, takes
 from Rattle.std.specs.Collections.Sifting use Keeper, Retains, Sifts
 from Rattle.std.specs.Lemmas.Hashed use same_value
 from RattleOwnership.References use RefValue
 from native.List use length, set
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, Permᴰ, [], ◌∷◌
 use std.List.Permᴰ
 from std.Logic use Lift, inl, inr, ◌≢◌, ◌⊎◌
@@ -24,26 +24,26 @@ from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- It passes the keys that equal some one key.
-abbrev pub IsClass : {K : Type 0} (eq : K → K → Bool) (test : K → Bool) → Type 0
+abbrev pub IsClass : {K : Type 0} (eq : K → K → Bol) (test : K → Bol) → Type 0
 IsClass {K} eq test = (x y : K) → test x ≡ true → test y ≡ eq x y
 
 -- ---- How many keys pass a test
 
 mod _ {K V : Type 0} where
-  abbrev pub count : (test : K → Bool) → List (K × V) → ℕ
+  abbrev pub count : (test : K → Bol) → List (K × V) → ℕ
   count _ [] = 0
   count test (entry ∷ rest) = cond (test entry.0) 1 0 + count test rest
 
   abbrev pub HasNoMore : (old new : List (K × V)) → Type 0
-  HasNoMore old new = (test : K → Bool) → count test new ≤ count test old
+  HasNoMore old new = (test : K → Bol) → count test new ≤ count test old
 
   none_counted :
-      (test : K → Bool) (list : List (K × V)) → value_of test list ≡ none → count test list ≡ 0
+      (test : K → Bol) (list : List (K × V)) → value_of test list ≡ none → count test list ≡ 0
   none_counted _ [] _ = refl
   none_counted test (_ ∷ rest) e = grind only (e, none_counted test rest)
 
   none_found :
-      (test : K → Bool) (list : List (K × V)) → count test list ≡ 0 → value_of test list ≡ none
+      (test : K → Bol) (list : List (K × V)) → count test list ≡ 0 → value_of test list ≡ none
   none_found _ [] _ = refl
   none_found test (_ ∷ rest) e = grind only (e, none_found test rest)
 
@@ -54,13 +54,13 @@ mod _ {K V : Type 0} where
   same_size (Permᴰ.trans first second) = same_size second ∙ same_size first
 
   same_count :
-      (test : K → Bool) {old new : List (K × V)} → Permᴰ old new → count test new ≡ count test old
+      (test : K → Bol) {old new : List (K × V)} → Permᴰ old new → count test new ≡ count test old
   same_count _ Permᴰ.nil = refl
   same_count test (Permᴰ.cons same rest) = grind only (same, same_count test rest)
   same_count _ (Permᴰ.swap down up) = grind only (down, up)
   same_count test (Permᴰ.trans first second) = same_count test second ∙ same_count test first
 
-  same_found : (test : K → Bool) {old new : List (K × V)}
+  same_found : (test : K → Bol) {old new : List (K × V)}
       → Permᴰ old new
       → count test old ≤ 1
       → (value_of test new ≡ value_of test old) × (key_of test new ≡ key_of test old)
@@ -110,7 +110,7 @@ mod _ {𝓁} {State K V : Type 0} (gives : Keeper {𝓁} State K V) where
       omega only (same_count test before, after_sifting state last visited left sifts test,
         same_count test after)
 
-  after_testing : {before after : Progress K V State} {entry : K × V} {value : V} {passes : Bool}
+  after_testing : {before after : Progress K V State} {entry : K × V} {value : V} {passes : Bol}
       → Tests gives before entry value passes after
       → HasNoMore before.map after.map
   after_testing it test = grind only (same_count test it.was, same_count test it.is)
@@ -142,7 +142,7 @@ mod _ {𝓁} {State K V : Type 0} (gives : Keeper {𝓁} State K V) where
   pub record Decided (key : Option K) (before after : Option V) : Type 𝓁 where
     pub entry : K × V
     pub value : V
-    pub is_kept : Bool
+    pub is_kept : Bol
     pub state : State
     pub next : State
     pub answer :
@@ -153,13 +153,13 @@ mod _ {𝓁} {State K V : Type 0} (gives : Keeper {𝓁} State K V) where
   abbrev pub Fares : (key : Option K) (before after : Option V) → Type 𝓁
   Fares key before after = Lift {0, 𝓁} ((before ≡ none) × (after ≡ none)) ⊎ Decided key before after
 
-  sifted : (test : K → Bool) (state after : State) (old kept : List (K × V))
+  sifted : (test : K → Bol) (state after : State) (old kept : List (K × V))
       → Sifts gives state old kept after
       → count test old ≤ 1
       → Fares (key_of test old) (value_of test old) (value_of test kept)
   sifted test _ _ [] _ done _ = inl (record { lower = (refl, ap (value_of test) done.lower.0) })
   sifted test state after (entry ∷ rest) kept (is_kept, value, next, later, gave, sifts, is) few =
-      by_bool (test entry.0)
+      by_bol (test entry.0)
         (λ e. inr (record {
           entry = entry;
           value = value;
@@ -180,7 +180,7 @@ mod _ {𝓁} {State K V : Type 0} (gives : Keeper {𝓁} State K V) where
             (λ i. (key i, before i, left i))
             (sifted test next after rest later sifts (grind only few))
 
-abbrev pub untested_keys {𝓁} : {State K : Type 0} (gives : State → RefValue K → Bool → State → Type 𝓁)
+abbrev pub untested_keys {𝓁} : {State K : Type 0} (gives : State → RefValue K → Bol → State → Type 𝓁)
     → Remaining (ExtractsKey gives)
 untested_keys gives = record {
   at_most = λ it. length it.now.rest;
@@ -189,14 +189,14 @@ untested_keys gives = record {
 
 -- ---- A map with distinct keys
 
-mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
-  at_most_one : {test : K → Bool}
+mod _ {K V : Type 0} {eq : K → K → Bol} (laws : IsEquivalence eq) where
+  at_most_one : {test : K → Bol}
       → IsClass eq test
       → (list : List (K × V)) → AreDistinct eq list
       → count test list ≤ 1
   at_most_one _ [] _ = omega
   at_most_one {test} class (entry ∷ rest) (absent, distinct) =
-      by_bool (test entry.0)
+      by_bol (test entry.0)
         (λ e.
           grind only
             (e, none_counted test rest (same_value _ _ (λ key. class entry.0 key e) rest ∙ absent)))
@@ -231,16 +231,16 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
           was_map = valid;
           is_map = still_a_map valid λ test. omega only (same_count test moves);
           count = same_size moves;
-          lookups = λ key. (same key).0;
+          lokups = λ key. (same key).0;
           keys = λ key. (same key).1;
         }
 
-    pub present : {map : Map K V} {test : K → Bool} (index : ℕ) (entry : K × V)
+    pub present : {map : Map K V} {test : K → Bol} (index : ℕ) (entry : K × V)
         → IsMap eq hash map
         → IsClass eq test
         → HasAt map index entry
         → test entry.0 ≡ true
-        → (lookup map test ≡ some entry.1) × (lookup_key map test ≡ some entry.0)
+        → (lokup map test ≡ some entry.1) × (lokup_key map test ≡ some entry.0)
     present {map} {test} index _ valid class found passes =
         let (value, key) =
           same_found test (around map index found).1 (at_most_one class map valid.distinct) in
@@ -248,7 +248,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
 
     pub inserts : {old new : Map K V} (entry : K × V)
         → IsMap eq hash old
-        → lookup old (eq entry.0) ≡ none
+        → lokup old (eq entry.0) ≡ none
         → Permᴰ (entry ∷ old) new
         → Inserts eq hash entry old new
     inserts {old} entry valid is_new moves =
@@ -259,20 +259,20 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
           was_map = valid;
           is_map = same.is_map;
           count = grind only (same.count, is_new);
-          lookups = λ key. grind only (same.lookups key, laws.symm key entry.0);
+          lokups = λ key. grind only (same.lokups key, laws.symm key entry.0);
           keys = λ key both.
               grind only
-                (both, is_new, same.lookups key, same.keys key, equal_keys old key entry.0);
+                (both, is_new, same.lokups key, same.keys key, equal_keys old key entry.0);
         },
           λ _ key e. grind only (e, same.keys key))
 
-    pub removes : {old new : Map K V} {test : K → Bool} (entry : K × V)
+    pub removes : {old new : Map K V} {test : K → Bol} (entry : K × V)
         → IsMap eq hash old
         → IsClass eq test
         → test entry.0 ≡ true
         → Permᴰ old (entry ∷ new)
-        → (lookup_key old test ≡ some entry.0)
-          × (lookup old test ≡ some entry.1)
+        → (lokup_key old test ≡ some entry.0)
+          × (lokup old test ≡ some entry.1)
           × Assigns eq hash test none old new
     removes {old} {new} {test} entry valid class passes moves =
         let same = moved valid moves in
@@ -283,11 +283,11 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
             was_map = valid;
             is_map = record { is_function = valid.is_function; distinct = distinct };
             count = grind only (same.count, value, passes);
-            lookups = λ key. grind only (same.lookups key, gone, equal_keys new key entry.0,
+            lokups = λ key. grind only (same.lokups key, gone, equal_keys new key entry.0,
                 class entry.0 key passes, laws.symm entry.0 key);
             keys = λ key both.
                 grind only
-                  (both, gone, same.lookups key, same.keys key, equal_keys new key entry.0);
+                  (both, gone, same.lokups key, same.keys key, equal_keys new key entry.0);
           })
 
     -- An entry gives way to one whose key is equal.
@@ -299,9 +299,9 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         → IsMap eq hash new
           × (length new ≡ length old)
           × ((key : K)
-              → (lookup new (eq key) ≡ cond (eq key after.0) (some after.1) (lookup old (eq key)))
-                × (lookup_key new (eq key)
-                    ≡ cond (eq key after.0) (some after.0) (lookup_key old (eq key))))
+              → (lokup new (eq key) ≡ cond (eq key after.0) (some after.1) (lokup old (eq key)))
+                × (lokup_key new (eq key)
+                    ≡ cond (eq key after.0) (some after.0) (lokup_key old (eq key))))
     exchanges {old} index before after valid found sets equal =
         let (others, out, back) = around old index found in
         let was = moved valid out in
@@ -317,16 +317,16 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
               laws.symm key after.0
               ∙ laws.congr after.0 before.0 key equal
               ∙ laws.symm before.0 key in
-            (grind only (alike, is.lookups key, was.lookups key),
+            (grind only (alike, is.lokups key, was.lokups key),
               grind only (alike, is.keys key, was.keys key)))
 
-    pub overwrites : {old new : Map K V} {test : K → Bool} (index : ℕ) (key : K) (before after : V)
+    pub overwrites : {old new : Map K V} {test : K → Bol} (index : ℕ) (key : K) (before after : V)
         → IsMap eq hash old
         → IsClass eq test
         → test key ≡ true
         → HasAt old index (key, before)
         → new ≡ set old index (key, after)
-        → (some before ≡ lookup old test) × Assigns eq hash test (some after) old new
+        → (some before ≡ lokup old test) × Assigns eq hash test (some after) old new
     overwrites index own before after valid class passes found sets =
         let had = (present index (own, before) valid class found passes).0 in
         let (is_map, size, each) =
@@ -336,9 +336,9 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
             was_map = valid;
             is_map = is_map;
             count = grind only (had, size);
-            lookups = λ key. grind only ((each key).0, class own key passes, laws.symm own key);
+            lokups = λ key. grind only ((each key).0, class own key passes, laws.symm own key);
             keys = λ key _.
-                by_bool (eq key own)
+                by_bol (eq key own)
                   (λ e. grind only (e, (each key).1,
                     (present index (own, before) valid (laws.congr key) found e).1))
                   λ e. grind only (e, (each key).1);
@@ -349,13 +349,13 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         → IsMap eq hash old
         → InAnyOrder (Retains gives state) old new
         → (key : K)
-        → Fares gives (lookup_key old (eq key)) (lookup old (eq key)) (lookup new (eq key))
+        → Fares gives (lokup_key old (eq key)) (lokup old (eq key)) (lokup new (eq key))
     retained gives {state} valid (visited, left, before, (last, sifts), after) key =
         let was = moved valid before in
         let is =
           moved (still_a_map was.is_map (after_sifting gives state last visited left sifts))
             after in
         subst (λ (z : Option K × Option V × Option V). Fares gives z.0 z.1 z.2)
-          (λ i. (was.keys key i, was.lookups key i, sym (is.lookups key) i))
+          (λ i. (was.keys key i, was.lokups key i, sym (is.lokups key) i))
           (sifted gives (eq key) state last visited left sifts
             (at_most_one (laws.congr key) visited was.is_map.distinct))

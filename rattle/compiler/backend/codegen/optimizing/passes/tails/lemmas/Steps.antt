@@ -18,9 +18,9 @@ from Rattle.wide_low.specs.Grown use Appended, Cased, Opened, Sealed, Sized
 from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.specs.TheConstants use INSTS
 from Rattle.wide_low.types use Block, Inst, Term
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.List use drop, get_elem?, get_or, get_or-set_same, length, set, take
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append-nil, head-eq_of_cons-eq, map, tail-eq_of_cons-eq, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
@@ -237,10 +237,10 @@ mod _ {O C : Type 0} (τ : Target O C) where
       → (block_at f a).term ≡ Term.Jmp m
       → Skipping τ f m.id a'
       → Skipping τ f a a'
-  skips_past f a a' m sized h empty jumps rest room =
+  skips_past f a a' m sized h empty jumps rest rom =
       let only : get_elem? (graph τ f).blocks a ≡ some ([], jmp m.id) =
-        rw (empty, jumps) at (has_block f a sized room h) in
-      S.skips only (rest room)
+        rw (empty, jumps) at (has_block f a sized rom h) in
+      S.skips only (rest rom)
 
   abbrev pub Does : Func O C → ℕ → Type 0
   Does f b =
@@ -253,11 +253,11 @@ mod _ {O C : Type 0} (τ : Target O C) where
       → Does whole a
       → Skipping τ f a a'
       → Landing τ f whole a a'
-  lands_ahead f whole a a' sized sized' h does skip room room' there =
+  lands_ahead f whole a a' sized sized' h does skip rom rom' there =
       let no_jump = λ (m : ℕ) (bare : get_elem? (graph τ whole).blocks a ≡ some ([], jmp m)).
-        let is = some-injective _ _ (sym (has_block whole a sized' room' h) ∙ bare) in
+        let is = some-injective _ _ (sym (has_block whole a sized' rom' h) ∙ bare) in
         does m (ap (λ (c : Code O C). c.0) is) (ap (λ (c : Code O C). c.1) is) in
-      S.ahead _ no_jump (skip room) (has_block f a' sized room there)
+      S.ahead _ no_jump (skip rom) (has_block f a' sized rom there)
 
   abbrev pub IsNoJump : End C → Type 0
   IsNoJump (jmp _) = ⊥
@@ -286,10 +286,10 @@ mod _ {O C : Type 0} (τ : Target O C) where
       → (block_at whole a).term ≡ Term.Jmp m
       → Landing τ f whole m.id a'
       → Landing τ f whole a a'
-  lands_past f whole a a' m sized sized' h empty jumps rest room room' there =
+  lands_past f whole a a' m sized sized' h empty jumps rest rom rom' there =
       let only : get_elem? (graph τ whole).blocks a ≡ some ([], jmp m.id) =
-        rw (empty, jumps) at (has_block whole a sized' room' h) in
-      S.past _ only (rest room room' there) (has_block f a' sized room there)
+        rw (empty, jumps) at (has_block whole a sized' rom' h) in
+      S.past _ only (rest rom rom' there) (has_block f a' sized rom there)
 
   -- one block more is whole
   pub written_more :
@@ -300,10 +300,10 @@ mod _ {O C : Type 0} (τ : Target O C) where
       → Followed τ f b o₁ o₂ (Option.some end)
       → (o₃.full ≡ false → Sealed o₂ o₃ b (going (block_at f end.id).term (ways_at told b)))
       → Written τ f told (set last b end) o₃ (b + 1)
-  written_more f told last b end o o₁ o₂ o₃ inside old opened followed sealing room =
-      let sealed = sealing room in
-      let (code, added, spells) = followed.1 (sym sealed.full ∙ room) in
-      let (begun, each) = old (sym opened.full ∙ sym added.full ∙ sym sealed.full ∙ room) in
+  written_more f told last b end o o₁ o₂ o₃ inside old opened followed sealing rom =
+      let sealed = sealing rom in
+      let (code, added, spells) = followed.1 (sym sealed.full ∙ rom) in
+      let (begun, each) = old (sym opened.full ∙ sym added.full ∙ sym sealed.full ∙ rom) in
       let (k₁, at₁, first₁) = opened.opened in
       let (k₃, at₃, term₃, first₃, upto₃) = sealed.sealed in
       let closed : take b o₃.blocks ≡ take b o.blocks =
@@ -345,7 +345,7 @@ mod _ {O C : Type 0} (τ : Target O C) where
   pub goes_table : (f whole : Func O C) (i b t : Reg) (cases : Run) (w : Ways)
       → cases.first + cases.len ≤ f.ncases
       → Goes τ f whole w (Term.Table i b t cases)
-  goes_table f whole i b t cases w inside room room' same =
+  goes_table f whole i b t cases w inside rom rom' same =
       let e = rows_stay whole.cases f.cases f.ncases cases inside same in rw e (S.same _)
 
   pub all_go_more : (f whole : Func O C) (told : Told) (last : List Label) (b : ℕ)
@@ -366,17 +366,17 @@ mod _ {O C : Type 0} (τ : Target O C) where
       → AllGo τ f told last whole told.nblocks
       → Merged (graph τ whole) (graph τ f)
   unfolding graph
-  shared f whole told last sized room room' few written go =
-      let (begun, each) = written room' in
+  shared f whole told last sized rom rom' few written go =
+      let (begun, each) = written rom' in
       record {
         id = ap (λ x. x.id) (sym begun.id);
         outgoing = sym begun.outgoing;
         area = sym begun.area;
         blocks = λ b c found.
-            let (h, is) = row_of_block whole whole.blocks whole.nblocks b c (rw room' at found) in
+            let (h, is) = row_of_block whole whole.blocks whole.nblocks b c (rw rom' at found) in
             let small : b < told.nblocks = omega begun.count in
             let w = each b small in
-            let ends = go b small room room' begun.cases in
-            (_, has_block f b sized room omega,
-              rw (← is) (w.spells (graph τ whole) _ room (rw w.end ends)));
+            let ends = go b small rom rom' begun.cases in
+            (_, has_block f b sized rom omega,
+              rw (← is) (w.spells (graph τ whole) _ rom (rw w.end ends)));
       }

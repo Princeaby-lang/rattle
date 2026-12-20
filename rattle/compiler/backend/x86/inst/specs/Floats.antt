@@ -29,7 +29,7 @@ from X86.Syntax.LaneSize use
 from X86.Syntax.Simd use
     CompareKind, Conversion, FloatOp as Binary, FloatPredicate, FloatUnaryOp, FmaOp, FmaOrder,
     Fraction, IeeePrecision, Inexact, Precision, SsePrecision
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 
@@ -93,9 +93,9 @@ ties_away step (FloatValue.finite s u) = FloatValue.finite s ((2 * u + step) / (
 ties_away step v = v
 
 abbrev pub unary_fn : FloatUn → (p : Precision) → LaneFn p
-unary_fn FloatUn.Sqrt p = FloatArith.squareRoot p
+unary_fn FloatUn.Sqrt p = FloatArith.squareRot p
 unary_fn FloatUn.Trunc p = FloatUnaryOp-lane (to_whole RoundMode.towardZero) p false
-unary_fn FloatUn.Floor p = FloatUnaryOp-lane (to_whole RoundMode.down) p false
+unary_fn FloatUn.Flor p = FloatUnaryOp-lane (to_whole RoundMode.down) p false
 unary_fn FloatUn.Ceil p = FloatUnaryOp-lane (to_whole RoundMode.up) p false
 unary_fn FloatUn.RoundEven p = FloatUnaryOp-lane (to_whole RoundMode.nearest) p false
 unary_fn FloatUn.Round p = λ c _ _.
@@ -130,7 +130,7 @@ to_ints f = Conversion.toInt Fraction.truncated (ieee f) Sign.signed Size16Up.b3
 abbrev pub across : Format → Conversion
 across f = Conversion.float (ieee (other_format f)) (ieee f)
 
-abbrev pub to_doubles : Bool → Conversion
+abbrev pub to_doubles : Bol → Conversion
 to_doubles true = ints_to binary64
 to_doubles false = across binary64
 
@@ -194,7 +194,7 @@ converted k count a =
       ofLanes (count * to) to
         λ i. (Conversion-apply initial to (lane (ofNat (count * from) a) from i) k).value)
 
-abbrev pub doubled : Bool → ℕ → ℕ
+abbrev pub doubled : Bol → ℕ → ℕ
 doubled ints = converted (to_doubles ints) 4
 
 -- d gets the register x, its low float replaced by a function of that float and another place

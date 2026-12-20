@@ -21,7 +21,7 @@ from RattleLanguage.Syntax use
     Mask, Operand, Ty, VectorOp, gather, masked_load, masked_store, scatter, vector
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Values use HasType, layout_for, pointer_of, type_align, type_size, unit_type
 from RattleSep.Places.Shapes use either_way
 from RattleSep.Places.Typing use stored_with, unit_typed
@@ -39,17 +39,17 @@ from RattleSep.Statements.Vectors {𝓁} use
     Follows, IsMask, Runs, built, has_lanes, in_lanes, lane_laid_out, lanes_run, vector_rule,
     weaker, where_active
 from RattleSep.Triple {𝓁} use frame
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, held, hypothesis, remove, taking
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, held, hypothesis, remove, taking
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Claim, Logic
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -63,17 +63,17 @@ first_lane ty p =
     λ i. record p { address = same i }
 
 pub data IsLoad (mask : Mask) (pointer fallback : Operand)
-    : (is_scattered : Bool) → VectorOp → Type 0 where
+    : (is_scattered : Bol) → VectorOp → Type 0 where
   a_gather : IsLoad mask pointer fallback true (gather mask pointer fallback)
   a_masked_load : IsLoad mask pointer fallback false (masked_load mask pointer fallback)
 
 pub data IsStore (mask : Mask) (pointer source : Operand)
-    : (is_scattered : Bool) → VectorOp → Type 0 where
+    : (is_scattered : Bol) → VectorOp → Type 0 where
   a_scatter : IsStore mask pointer source true (scatter mask pointer source)
   a_masked_store : IsStore mask pointer source false (masked_store mask pointer source)
 
 mod _ ⦃D : Declarations⦄ where
-  pub record AreAddresses (F : Frame) (A : Assigned) (lane : Ty) (count : ℕ) (is_scattered : Bool)
+  pub record AreAddresses (F : Frame) (A : Assigned) (lane : Ty) (count : ℕ) (is_scattered : Bol)
       (pointer : Operand) (place : ℕ → Pointer) : Type 0 where
     pub each : (l : Locals)
         → Knows A l
@@ -86,7 +86,7 @@ mod _ ⦃D : Declarations⦄ where
 
   mod _ {F : Frame} {A : Assigned} {lane : Ty} {count : ℕ} {source : Operand} where
     pub side_by_side : {a : Typed}
-        → ◌≡◌ {A = Option Typed × Bool}
+        → ◌≡◌ {A = Option Typed × Bol}
             (operand_in A source, is_pointer (kind_of a.0))
             (some a, true)
         → AreAddresses F A lane count false source (lane_place lane (pointer_of a.1))
@@ -110,14 +110,14 @@ mod _ ⦃D : Declarations⦄ where
     }
 
   mod _ (F : Frame) (l : Locals) (ty : Ty) (nans : ℕ) (mask : Mask) (pointer other : Operand) where
-    load_plan : {is_scattered : Bool} {operation : VectorOp}
+    load_plan : {is_scattered : Bol} {operation : VectorOp}
         → IsLoad mask pointer other is_scattered operation
         → loads (context_for F) l ty nans is_scattered mask pointer other
           ≡ plan_for (context_for F) l ty nans operation
     load_plan a_gather = refl
     load_plan a_masked_load = refl
 
-    store_plan : {is_scattered : Bool} {operation : VectorOp}
+    store_plan : {is_scattered : Bol} {operation : VectorOp}
         → IsStore mask pointer other is_scattered operation
         → plan_for (context_for F) l ty nans operation
           ≡ stores (context_for F) l ty nans is_scattered mask pointer other
@@ -126,7 +126,7 @@ mod _ ⦃D : Declarations⦄ where
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ where
   mod _ {B : Type 0} (c : Claim) (Q : B → Assertion) where
-    lane_loaded : (T : Concrete) (q : Share) (p : Pointer) (value other : Value) (active : Bool)
+    lane_loaded : (T : Concrete) (q : Share) (p : Pointer) (value other : Value) (active : Bol)
         → let owned = cond active (points T q p value) emp in
           Runs c Q owned
             (run_action (
@@ -143,14 +143,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (layout_for T).decode _ (frame F (load_typed T q p value))
           λ bytes.
             strengthen
-              (for_each_beside _ F λ found. choosing (λ _. points T q p value ∗ F) found itself)
+              (for_each_beside _ F λ found. chosing (λ _. points T q p value ∗ F) found itself)
               (from_each λ found. after_value k found.0 rest)
 
     lane_stored :
         {T : Concrete} {value : Value} (p : Pointer) (nans : ℕ) (typed : HasType T value)
-        (active : Bool)
+        (active : Bol)
         → Runs c Q
-            (cond active (room T p) emp)
+            (cond active (rom T p) emp)
             (run_action (
               cond active
                 (performs
@@ -168,8 +168,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           λ _. same_code (pure-bind Value.unit k) rest
 
   mod _ {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {operation : VectorOp}
-      {is_scattered : Bool} {mask : Mask} {pointer : Operand} {lane : Ty} {count : ℕ}
-      {active : ℕ → Bool} {place : ℕ → Pointer} where
+      {is_scattered : Bol} {mask : Mask} {pointer : Operand} {lane : Ty} {count : ℕ}
+      {active : ℕ → Bol} {place : ℕ → Pointer} where
     pub loading_lanes : {fallback : Operand} {other : Value}
         → IsLoad mask pointer fallback is_scattered operation
         → (q : Share) (values : ℕ → Value) (name : String)
@@ -203,12 +203,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   let is_other =
                     operand_reads X.frame l knows fallback (vector_type lane count, other)
                       λ j. (e j).1 in
-                  let load = λ (on : Bool) (instead : Value) (layout : Layout) (p : Pointer).
+                  let load = λ (on : Bol) (instead : Value) (layout : Layout) (p : Pointer).
                     cond on
                       (performs (on_memory (MemoryOp.load p layout.size layout.align))
                         layout.decode)
                       (gives instead) in
-                  let at_lane = λ (n i : ℕ) (on : Bool) (instead : Value) (layout : Layout).
+                  let at_lane = λ (n i : ℕ) (on : Bol) (instead : Value) (layout : Layout).
                     bind (lane_pointer context l ty nans is_scattered pointer n i layout.size)
                       (load on instead layout) in
                   let action = λ (own : Ty) (n i : ℕ).
@@ -251,7 +251,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (some unit_type, some (vector_type lane count, v))
         → IsMask X.frame A count mask active
         → AreAddresses X.frame A lane count is_scattered pointer place
-        → hypothesis name Γ ⊢ where_active count active (λ i. room (scalar lane) (place i))
+        → hypothesis name Γ ⊢ where_active count active (λ i. rom (scalar lane) (place i))
         → Plain
             (After X
               ((name,
@@ -262,7 +262,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (At X Γ A (vector x operation) s)
     storing_lanes {source} {v} how name e is_mask addresses out = record {
       run = λ rest.
-          let before = λ (i : ℕ). cond (active i) (room (scalar lane) (place i)) emp in
+          let before = λ (i : ℕ). cond (active i) (rom (scalar lane) (place i)) emp in
           let after =
             λ (i : ℕ). cond (active i) (points (scalar lane) whole (place i) (lane_in v i)) emp in
           taking [ name ] (
@@ -279,7 +279,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   let address = λ (layout : Layout) (i n : ℕ).
                     lane_pointer context l ty nans is_scattered pointer n i layout.size in
                   let store =
-                    λ (layout : Layout) (is_on : Option Bool) (target : Option Pointer)
+                    λ (layout : Layout) (is_on : Option Bol) (target : Option Pointer)
                         (encoded : Option Bytes).
                       bind is_on λ on. bind target λ p. bind encoded λ bytes.
                         cond on

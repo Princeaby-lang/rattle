@@ -24,7 +24,7 @@
 //! (one zero)' of an applied module). Anything else stays '_' for antt to determine or refuse; so
 //! does a call of a function on another module's copy of the record (Agda's term then has the
 //! parameter nowhere). An argument it does give back is printed like any other: where its own translation
-//! has no antt spelling, a '?' stands where '_' stood.
+//! has no antt spelling, a '?' stands where '_' stod.
 
 use crate::emit::Library;
 use crate::syntax::{Arg, Binder, Clause, Defn, Pattern, QName, Sort, Term, db};
@@ -126,7 +126,7 @@ pub(crate) fn principal_former(ty: &Term, k: usize) -> Option<&QName> {
 struct Pass {
     declared: HashMap<QName, Rc<Term>>,
     /// data types, record types and postulates: what Agda takes for a principal argument's
-    /// type former (a module-application copy of one is such an entry too)
+    /// type former (a module-application copy of one is such an entry to)
     formers: HashSet<QName>,
     /// the functions that are not record fields
     functions: HashSet<QName>,

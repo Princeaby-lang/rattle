@@ -37,7 +37,7 @@ from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use Value
 from RattleLemmas.Memory use can_read
 from RattleTables.Table use IsIn
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some
@@ -72,12 +72,12 @@ forgets_buffer forgets loan listed =
 
 -- ## Where a value may come from
 
-extends : (is_whole : Bool) (size : ℕ) → size ≤ cond is_whole (padded size) size
+extends : (is_whole : Bol) (size : ℕ) → size ≤ cond is_whole (padded size) size
 extends true _ = omega
 extends false _ = omega
 
 mod _ (it : Run) (now : MirState) where
-  pub part_lies : (start size offset part : ℕ) (is_whole : Bool) (source : Source)
+  pub part_lies : (start size offset part : ℕ) (is_whole : Bol) (source : Source)
       → offset + part ≤ size
       → LiesIn it now start size is_whole source
       → LiesIn it now (start + offset) part false source
@@ -122,7 +122,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
       ]
 
   -- No spill is part of a loan that MIR can't reach.
-  hidden_bytes : (start size : ℕ) (is_whole : Bool) (source : Source)
+  hidden_bytes : (start size : ℕ) (is_whole : Bol) (source : Source)
       → ¬ (source ≡ memory)
       → LiesIn it now start size is_whole source
       → (address : ℕ) → (start ≤ address) × (address < start + cond is_whole (padded size) size)
@@ -140,7 +140,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
             (hidden address is_spot, spot_is_shown it scope settled owner address is_spot)
       ]
 
-  hidden_is_held : (start size : ℕ) (is_whole : Bool) (source : Source)
+  hidden_is_held : (start size : ℕ) (is_whole : Bol) (source : Source)
       → ¬ (source ≡ memory)
       → LiesIn it now start size is_whole source
       → AreHeld it now start (cond is_whole (padded size) size)
@@ -151,7 +151,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
       let low = (valid.is_mapped (start + i) (grind_qf only hidden)).1 in
       (grind_qf only (hidden, above, low), low)
 
-  hidden_is_read : (start size : ℕ) (is_whole : Bool) (source : Source)
+  hidden_is_read : (start size : ℕ) (is_whole : Bol) (source : Source)
       → ¬ (source ≡ memory)
       → LiesIn it now start size is_whole source
       → MayRead (ground_at it now) start (cond is_whole (padded size) size)
@@ -171,7 +171,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
       let low = (valid.is_mapped address (grind_qf only hidden)).1 in
       (reads_held it now address (grind_qf only (hidden, shown, low)), omega only low)
 
-  pub lies_in_reach : (start size : ℕ) (is_whole : Bool) (source : Source)
+  pub lies_in_reach : (start size : ℕ) (is_whole : Bol) (source : Source)
       → LiesIn it now start size is_whole source
       → MayRead (ground_at it now) start size
   lies_in_reach start _ _ memory each =
@@ -183,7 +183,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
       hidden_is_read start size is_whole (buffer owner) (λ never. cc only never) lies i
         (inside_extent is_whole size i inside)
 
-  pub lies_in_hand : (start size : ℕ) (is_whole : Bool) (source : Source)
+  pub lies_in_hand : (start size : ℕ) (is_whole : Bol) (source : Source)
       → LiesIn it now start size is_whole source
       → AreHeld it now start size
   lies_in_hand start _ _ memory each = λ i inside. ((each i inside).1, (each i inside).2)
@@ -242,7 +242,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
             ]
 
   -- So a copy needn't expect an overlap.
-  pub lies_apart : (start size : ℕ) (is_whole : Bool) (source within : Source)
+  pub lies_apart : (start size : ℕ) (is_whole : Bol) (source within : Source)
       → ¬ (source ≡ within)
       → LiesIn it now start size is_whole source
       → (i : ℕ) → i < size

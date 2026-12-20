@@ -8,53 +8,53 @@ from RattleDenotation.Operations use
     Builtin, BuiltinAnswer, Invocation, call, for_frame, for_tables, on_memory, on_world, plain,
     reserve
 from RattleInstances.Program use Program, or_instance, own_tree
-from RattleInstances.Thread use ThreadStep, calls, chooses, reserves
+from RattleInstances.Thread use ThreadStep, calls, choses, reserves
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, free_stack
 from RattleLanguage.Syntax use FunctionId
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.Thread use Caller, Thread, at_node
-from RattleMirOptimizer.Proofs.Discipline.Sleepers use is_calm
-from RattleMirOptimizer.Proofs.Discipline.Trees use NeatRoot
-from RattleMirOptimizer.Proofs.Refinement use then
-from RattleMirOptimizer.Proofs.Refinement.Relation use
-    Code, IsDoomed, Root, faults_later, faults_now, is_optional
+from RattleMirOptimizer.Profs.Discipline.Sleepers use is_calm
+from RattleMirOptimizer.Profs.Discipline.Trees use NeatRot
+from RattleMirOptimizer.Profs.Refinement use then
+from RattleMirOptimizer.Profs.Refinement.Relation use
+    Code, IsDomed, Rot, faults_later, faults_now, is_optional
 from RattleTrees.Node use fault, op, ω
-from RattleTrees.Proofs.Tree use bind-pure, root-bind, root-node
-from RattleTrees.Tree use pure, root
-from std.Bool use Bool, false, false≢true, true
+from RattleTrees.Profs.Tree use bind-pure, rot-bind, rot-node
+from RattleTrees.Tree use pure, rot
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub running_in : Code Value → List Caller → Thread
-running_in code callers = at_node (root code) callers
+running_in code callers = at_node (rot code) callers
 
 -- A thread gets to `P` or faults, and meanwhile changes nothing that the target can see. With
 -- `false`, it is sure to fault.
 pub data Leads (program : Program) (P : Thread → Type 1)
-    : (may_arrive : Bool) → Thread → Type 1 where
+    : (may_arrive : Bol) → Thread → Type 1 where
   arrived : (thread : Thread) → P thread → Leads program P true thread
-  faulting : {may_arrive : Bool} (callers : List Caller)
+  faulting : {may_arrive : Bol} (callers : List Caller)
       → Leads program P may_arrive (at_node fault callers)
-  silently : {may_arrive : Bool} {before after : Thread}
+  silently : {may_arrive : Bol} {before after : Thread}
       → ThreadStep program before after
       → Leads program P may_arrive after
       → Leads program P may_arrive before
   reading :
-      {may_arrive : Bool} (o : MemoryOp) (next : MemoryAnswer o → Code Value)
+      {may_arrive : Bol} (o : MemoryOp) (next : MemoryAnswer o → Code Value)
       (callers : List Caller)
       → is_optional (on_memory o) ≡ true
       → ((answer : MemoryAnswer o) → Leads program P may_arrive (running_in (next answer) callers))
       → Leads program P may_arrive (at_node (op (inl (on_memory o)) next) callers)
   freeing :
-      {may_arrive : Bool} (pointer : Pointer) (size : ℕ) (next : Unit {0} → Code Value)
+      {may_arrive : Bol} (pointer : Pointer) (size : ℕ) (next : Unit {0} → Code Value)
       (callers : List Caller)
       → Leads program P false (running_in (next tt) callers)
       → Leads program P may_arrive
           (at_node (op (inl (on_memory (free_stack pointer size))) next) callers)
 
 mod _ {program : Program} {P : Thread → Type 1} where
-  pub never_arrives : {Q : Thread → Type 1} {may_arrive : Bool} {thread : Thread}
+  pub never_arrives : {Q : Thread → Type 1} {may_arrive : Bol} {thread : Thread}
       → Leads program Q may_arrive thread
       → ((thread : Thread) → Q thread → ⊥)
       → Leads program P false thread
@@ -66,12 +66,12 @@ mod _ {program : Program} {P : Thread → Type 1} where
   never_arrives (freeing pointer size own callers later) never =
       freeing pointer size own callers (never_arrives later never)
 
-  pub to_its_fault : {n : Root Value}
-      → IsDoomed n
+  pub to_its_fault : {n : Rot Value}
+      → IsDomed n
       → (callers : List Caller) → Leads program P true (at_node n callers)
   to_its_fault faults_now callers = faulting callers
-  to_its_fault (faults_later room next later) callers =
-      silently (reserves room next callers) (to_its_fault later callers)
+  to_its_fault (faults_later rom next later) callers =
+      silently (reserves rom next callers) (to_its_fault later callers)
 
   pub optionally : (o : Builtin) (next : BuiltinAnswer o → Code Value) (callers : List Caller)
       → is_optional o ≡ true
@@ -85,8 +85,8 @@ mod _ {program : Program} {P : Thread → Type 1} where
       reading o next callers optional later
   optionally _ _ _ never _ = absurd (false≢true never)
 
-abbrev pub Balanced : (depth : ℕ) → Root Value → Type 1
-Balanced depth n = (mode : Bool) × NeatRoot true depth mode n
+abbrev pub Balanced : (depth : ℕ) → Rot Value → Type 1
+Balanced depth n = (mode : Bol) × NeatRot true depth mode n
 
 pub calls_its_own :
     (program : Program) {P : Thread → Type 1} (it : Invocation) (next : Caller)
@@ -102,12 +102,12 @@ calls_its_own program {P} (call callee values result) next callers later =
             (running_in (or_instance program declared (call callee values result)) (next ∷ callers))
     by_instance [] = later
     by_instance (_ ∷ _) =
-        subst (λ n. Leads program P true (at_node n (next ∷ callers))) (sym (root-node _))
-          (silently (chooses ω _ (next ∷ callers) 0) later)
+        subst (λ n. Leads program P true (at_node n (next ∷ callers))) (sym (rot-node _))
+          (silently (choses ω _ (next ∷ callers) 0) later)
 
 -- The target's function keeps its waits apart, unless nothing is claimed of sleepers.
-abbrev pub Moody : (Excused : Type 0) → Root Value → Type 1
-Moody Excused n = (Excused × Unit {1}) ⊎ ((depth : ℕ) × (mode : Bool) × NeatRoot false depth mode n)
+abbrev pub Mody : (Excused : Type 0) → Rot Value → Type 1
+Mody Excused n = (Excused × Unit {1}) ⊎ ((depth : ℕ) × (mode : Bol) × NeatRot false depth mode n)
 
 abbrev pub SameNode : (t s : Thread) → Type 0
 SameNode (at_node n _) (at_node m _) = n ≡ m
@@ -116,5 +116,5 @@ SameNode (at_node n _) (at_node m _) = n ≡ m
 abbrev pub Rests : (Excused : Type 0) (t s : Thread) → Type 0
 Rests Excused t s = Excused ⊎ ((is_calm t ≡ true) ⊎ SameNode t s)
 
-pub then-pure : (code : Code Value) → then (root code) pure ≡ root code
-then-pure code = sym (root-bind code pure) ∙ ap root (bind-pure code)
+pub then-pure : (code : Code Value) → then (rot code) pure ≡ rot code
+then-pure code = sym (rot-bind code pure) ∙ ap rot (bind-pure code)

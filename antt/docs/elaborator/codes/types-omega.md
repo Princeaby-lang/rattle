@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/elab/forms/omega.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -18,7 +18,7 @@ What came of the listed lemmas that are taken at an atom.
 
 ## `AtomAt`
 
-An atom, a term that `omega` does not look into, with its value in a model.
+An atom, a term that `omega` does not lok into, with its value in a model.
 
 | Field | Type | What it is |
 |---|---|---|
@@ -59,7 +59,7 @@ What kind of type a type is, by its head form.
 | `data-type` | `DataType` | a declared data type | `name: NamedItem` |
 | `extension` | `Extension` | an extension type of several dimensions | none |
 | `function` | `Function` | a function of a term | none |
-| `function-of-a-dimension` | `FunctionOfADimension` | a function of a dimension, of a cofibration or of a face's proof | none |
+| `function-of-a-dimension` | `FunctionOfADimension` | a function of a dimension, of a cofibration or of a face's prof | none |
 | `path` | `Path` | a path, and not between native numbers; `ends_in`: the type of its ends, if they have one and it is not the native numbers | `ends_in: Option<ShownTerm>` |
 | `product` | `Product` | a structural product of so many types | `of: usize` |
 | `record` | `Record` | a declared record | `name: NamedItem` |
@@ -72,11 +72,11 @@ What a goal, or a part of one, that `omega` does not read is.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `has-a-private-field` | `HasAPrivateField` | A record one of whose fields is private to another module: no proof of it can be written where the call stands. `kind`: what kind of type it is, where that is known. | `kind: Option<KindOfType>`; `field: NamedItem` |
+| `has-a-private-field` | `HasAPrivateField` | A record one of whose fields is private to another module: no prof of it can be written where the call stands. `kind`: what kind of type it is, where that is known. | `kind: Option<KindOfType>`; `field: NamedItem` |
 | `of-a-kind` | `OfAKind` | a type of this kind | `kind: KindOfType` |
 | `stuck-on-a-native-operation` | `StuckOnANativeOperation` | stuck on a native operation, which computes at literals alone | `operation: NamedItem` |
-| `stuck-on-a-variable` | `StuckOnAVariable` | Stuck on a variable. `splitting_helps`: it is the variable itself that is eliminated, and a text can write it: so it computes once the variable is split into its cases. | `variable: NamedItem`; `splitting_helps: bool` |
-| `stuck-on-what-does-not-unfold` | `StuckOnWhatDoesNotUnfold` | Stuck on a definition that does not unfold where the call stands. `in_a_signature`: the call stands in a signature, which is read with nothing unfolded. | `definition: NamedItem`; `in_a_signature: bool` |
+| `stuck-on-a-variable` | `StuckOnAVariable` | Stuck on a variable. `splitting_helps`: it is the variable itself that is eliminated, and a text can write it: so it computes once the variable is split into its cases. | `variable: NamedItem`; `splitting_helps: bol` |
+| `stuck-on-what-does-not-unfold` | `StuckOnWhatDoesNotUnfold` | Stuck on a definition that does not unfold where the call stands. `in_a_signature`: the call stands in a signature, which is read with nothing unfolded. | `definition: NamedItem`; `in_a_signature: bol` |
 
 ## `PartOfTheGoal`
 
@@ -84,15 +84,15 @@ A part of the goal: a field of a record or of a pair, or what a function ends in
 
 | Field | Type | What it is |
 |---|---|---|
-| `way` | `Vec<WayStep>` | what one writes after a proof of the goal to come to it |
+| `way` | `Vec<WayStep>` | what one writes after a prof of the goal to come to it |
 | `shown` | `ShownTerm` |  |
 | `statement` | `usize` | its number among the statements that the goal comes to, from 1 |
 | `statements` | `usize` | how many those are |
-| `under_a_binder` | `bool` | it lies under a binder of the goal's own |
+| `under_a_binder` | `bol` | it lies under a binder of the goal's own |
 
 ## `Reading`
 
-What `omega` read before it found no proof.
+What `omega` read before it found no prof.
 
 | Field | Type | What it is |
 |---|---|---|
@@ -105,7 +105,7 @@ What `omega` read before it found no proof.
 | `untried` | `usize` | groups of those of which it did not find out whether they are absurd by themselves |
 | `unread` | `usize` | hypotheses in reach that are no numbers and that it does not read |
 | `beyond` | `usize` | hypotheses that were left out because a bound was met in them |
-| `fields` | `Option<NotLookedInto>` | what the walk over the fields of records could not look into, if there was a field or a seal at all |
+| `fields` | `Option<NotLokedInto>` | what the walk over the fields of records could not lok into, if there was a field or a seal at all |
 | `multiplying_stopped_at` | `Option<usize>` | The attempt with the products multiplied out stopped at its bound of so many atoms: what is told is an attempt without that. |
 | `a_product_was_left_past` | `Option<usize>` | A product came to more than so many monomials, and was not multiplied out. |
 | `splitting_stopped_at` | `Option<BoundOfTheLastAttempt>` | The attempt that takes sums apart stopped at this bound: what is told is the attempt before it. |
@@ -113,12 +113,12 @@ What `omega` read before it found no proof.
 
 ## `StandsIn`
 
-A variable that stands for a proof of an earlier part of the goal, where a later part that mentions that proof is looked at.
+A variable that stands for a prof of an earlier part of the goal, where a later part that mentions that prof is loked at.
 
 | Field | Type | What it is |
 |---|---|---|
 | `variable` | `NamedItem` |  |
-| `way` | `Vec<WayStep>` | the way to the part whose proof it stands for |
+| `way` | `Vec<WayStep>` | the way to the part whose prof it stands for |
 
 ## `TakenAndTried`
 

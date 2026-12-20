@@ -8,9 +8,9 @@ from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp, Cond
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Flagging use
-    and_flags, both_of, both_true, or_flags, same_Bool, t_of, true_of
+    and_flags, both_of, both_true, or_flags, same_Bol, t_of, true_of
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Flagging.Clauses use at_or_assoc, low_below
-from Rattle.simplify.specs.Rules.Matching use Bitwise, Room, asked, flag_of, wide_of
+from Rattle.simplify.specs.Rules.Matching use Bitwise, Rom, asked, flag_of, wide_of
 from Rattle.support.specs.Support use width_of
 from Rattle.walk_rules.specs.Lemmas.Arith use P, add_is
 from Rattle.walk_rules.specs.Lemmas.Bits use
@@ -18,18 +18,18 @@ from Rattle.walk_rules.specs.Lemmas.Bits use
 from Rattle.walk_rules.specs.Lemmas.Common use or_none
 from Rattle.walk_rules.specs.Lemmas.Products use shl_times
 from Rattle.walk_rules.specs.Words use at, low
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use differ
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_and_self, bit_or-lt-two-pow, bit_or_self,
     bit_xor-add-bit_and, bit_xor-lt-two-pow, bit_xor_self
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -41,7 +41,7 @@ stack_mod s k a c small =
     add_is s a (at s BinOp.Shl c k) ∙ ap (λ (n : ℕ). (a + n) % P s) (shl_times s c k small)
 
 stack_is : (half : Width) (s : Size)
-    → Room half s
+    → Rom half s
     → (a c : ℕ) → a < 2 ^ bits (width half)
     → c < 2 ^ bits (width half)
     → truncate (width (width_of s)) (at s BinOp.Add a (at s BinOp.Shl c (bits (width half))))
@@ -74,7 +74,7 @@ eq_parts : (half : Width) (a b c d : ℕ)
     → b < 2 ^ bits (width half)
     → eqb (a + c * 2 ^ bits (width half)) (b + d * 2 ^ bits (width half)) ≡ (eqb a b && eqb c d)
 eq_parts half a b c d x y =
-    same_Bool _ _
+    same_Bol _ _
       (λ e.
         let p = parts half a b c d x y (eq_of_Passes-eqb _ _ (t_of _ e)) in
         both_true (eqb a b) (eqb c d) (rw p.0 (true_of _ (Passes-eqb_self b)))
@@ -84,7 +84,7 @@ eq_parts half a b c d x y =
         rw (eq_of_Passes-eqb a b (t_of _ p.0), eq_of_Passes-eqb c d (t_of _ p.1))
           (true_of _ (Passes-eqb_self (b + d * 2 ^ bits (width half))))
 
-not_both : (a b : Bool) → not (a && b) ≡ (not a || not b)
+not_both : (a b : Bol) → not (a && b) ≡ (not a || not b)
 not_both true true = refl
 not_both true false = refl
 not_both false true = refl
@@ -92,7 +92,7 @@ not_both false false = refl
 
 pub one_flag : (op : BinOp)
     → Bitwise op
-    → (t : Size) (half : Width) (s : Size) → Room half s
+    → (t : Size) (half : Width) (s : Size) → Rom half s
     → (a b c d : ℕ) → a < 2 ^ bits (width half)
     → b < 2 ^ bits (width half)
     → c < 2 ^ bits (width half)
@@ -104,13 +104,13 @@ pub one_flag : (op : BinOp)
 unfolding compare
 one_flag BinOp.And h t half s r a b c d i j k l =
     and_flags t (eqb a b) (eqb c d)
-    ∙ ap (λ (z : Bool). cond z 1 0)
+    ∙ ap (λ (z : Bol). cond z 1 0)
         (sym (
           ap₂ eqb (stack_is half s r a c i k) (stack_is half s r b d j l)
           ∙ eq_parts half a b c d i j))
 one_flag BinOp.Or h t half s r a b c d i j k l =
     or_flags t (not (eqb a b)) (not (eqb c d))
-    ∙ ap (λ (z : Bool). cond z 1 0)
+    ∙ ap (λ (z : Bol). cond z 1 0)
         (sym (
           ap not (
             ap₂ eqb (stack_is half s r a c i k) (stack_is half s r b d j l)
@@ -140,7 +140,7 @@ eq_or a c x y =
     let whole : truncate (width Width.W64) (at Size.S64 BinOp.Or a c) ≡ bit_or a c =
       ap (truncate (width Width.W64)) word ∙ mod-eq_of_lt (bit_or-lt-two-pow 64 a c x y) in
     ap (λ (n : ℕ). eqb n 0) whole
-    ∙ same_Bool _ _
+    ∙ same_Bol _ _
         (λ e. let p = or_none a c (eq_of_Passes-eqb _ _ (t_of _ e)) in rw (p.0, p.1) refl)
         λ e.
           let p = both_of _ _ e in
@@ -153,10 +153,10 @@ pub zeros_flag : (op : BinOp)
     → at t op (flag_of op a 0) (flag_of op c 0) ≡ wide_of op Size.S64 (at Size.S64 BinOp.Or a c) 0
 unfolding compare
 zeros_flag BinOp.And h t a c x y =
-    and_flags t (eqb a 0) (eqb c 0) ∙ ap (λ (z : Bool). cond z 1 0) (sym (eq_or a c x y))
+    and_flags t (eqb a 0) (eqb c 0) ∙ ap (λ (z : Bol). cond z 1 0) (sym (eq_or a c x y))
 zeros_flag BinOp.Or h t a c x y =
     or_flags t (not (eqb a 0)) (not (eqb c 0))
-    ∙ ap (λ (z : Bool). cond z 1 0) (sym (ap not (eq_or a c x y) ∙ not_both (eqb a 0) (eqb c 0)))
+    ∙ ap (λ (z : Bol). cond z 1 0) (sym (ap not (eq_or a c x y) ∙ not_both (eqb a 0) (eqb c 0)))
 zeros_flag BinOp.Add h t a c x y = absurd h
 zeros_flag BinOp.Sub h t a c x y = absurd h
 zeros_flag BinOp.Mul h t a c x y = absurd h
@@ -181,7 +181,7 @@ eq_xor a b x y =
     let word : at Size.S64 BinOp.Xor a b ≡ bit_xor a b =
       xor_is Size.S64 a b ∙ ap₂ bit_xor (mod-eq_of_lt x) (mod-eq_of_lt y) in
     let alike : eqb a b ≡ eqb (bit_xor a b) 0 =
-      same_Bool _ _ (λ e. rw (eq_of_Passes-eqb a b (t_of _ e), bit_xor_self b) refl)
+      same_Bol _ _ (λ e. rw (eq_of_Passes-eqb a b (t_of _ e), bit_xor_self b) refl)
         λ e. rw (zero_xor a b (eq_of_Passes-eqb _ 0 (t_of _ e))) (true_of _ (Passes-eqb_self b)) in
     alike ∙ sym (ap (λ (n : ℕ). eqb n 0) word)
 
@@ -191,8 +191,8 @@ xor_flag : (op : BinOp)
     → b < 2 ^ 64
     → flag_of op a b ≡ flag_of op (at Size.S64 BinOp.Xor a b) 0
 unfolding compare
-xor_flag BinOp.And h a b x y = ap (λ (z : Bool). cond z 1 0) (eq_xor a b x y)
-xor_flag BinOp.Or h a b x y = ap (λ (z : Bool). cond (not z) 1 0) (eq_xor a b x y)
+xor_flag BinOp.And h a b x y = ap (λ (z : Bol). cond z 1 0) (eq_xor a b x y)
+xor_flag BinOp.Or h a b x y = ap (λ (z : Bol). cond (not z) 1 0) (eq_xor a b x y)
 xor_flag BinOp.Add h a b x y = absurd h
 xor_flag BinOp.Sub h a b x y = absurd h
 xor_flag BinOp.Mul h a b x y = absurd h
@@ -258,7 +258,7 @@ bit_is x small = elim (dec_lt x 1) [
   | no l ↦ let e : x ≡ 1 = omega in rw e refl
 ]
 
-pub unflipped : (b : Bool) → differ false b ≡ b
+pub unflipped : (b : Bol) → differ false b ≡ b
 unflipped true = refl
 unflipped false = refl
 

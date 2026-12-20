@@ -58,7 +58,7 @@ impl Material {
         self.shaped(Shape::Block { low, high })
     }
 
-    /// A block with a square floor.
+    /// A block with a square flor.
     pub fn pillar(self, x: i16, y: Range<i16>, z: i16, reach: i16) -> Thing {
         self.block(around(x, reach), y, around(z, reach))
     }

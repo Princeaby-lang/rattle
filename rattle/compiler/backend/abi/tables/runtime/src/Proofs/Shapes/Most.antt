@@ -6,18 +6,18 @@
 from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleLanguage.Layout.Rules use largest, last_best, smallest
 from RattleLanguage.Options use all, any, find, without
-from RattleTables.Proofs.Lists use index_of, is_in_at, is_inside
+from RattleTables.Profs.Lists use index_of, is_in_at, is_inside
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use dec_le, dec_lt, ℕ_discrete
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub flag : Bool → ℕ
+abbrev pub flag : Bol → ℕ
 flag b = cond b 1 0
 
 unfoldable pub most : (ℕ → ℕ) → (count : ℕ) → ℕ
@@ -67,7 +67,7 @@ most_at_most f count bound each = elim (most_is_met f count) [
 ]
 
 -- The list's members are `at i`, for each `i` below `count` that is kept, in any order.
-pub record Lists {A : Type 0} (list : List A) (count : ℕ) (keep : ℕ → Bool) (at : ℕ → A)
+pub record Lists {A : Type 0} (list : List A) (count : ℕ) (keep : ℕ → Bol) (at : ℕ → A)
     : Type 0 where
   pub has : (i : ℕ) → i < count → keep i ≡ true → IsIn (at i) list
   pub index : (a : A) → IsIn a list → (i : ℕ) × i < count × (keep i ≡ true) × (a ≡ at i)
@@ -85,14 +85,14 @@ mod _ {A : Type 0} where
         (i, inside, refl, cc only (found, each i inside));
   }
 
-  in_without : (test : A → Bool) (list : List A) (a : A)
+  in_without : (test : A → Bol) (list : List A) (a : A)
       → IsIn a (without test list) ↔ IsIn a list × (test a ≡ false)
   in_without _ [] _ = (λ listed. absurd listed, λ both. both.0)
   in_without test (first ∷ rest) a = by_test (in_without test rest a) (test first) refl
     where
       by_test :
           IsIn a (without test rest) ↔ IsIn a rest × (test a ≡ false)
-          → (b : Bool) → test first ≡ b
+          → (b : Bol) → test first ≡ b
           → IsIn a (cond b (without test rest) (first ∷ without test rest))
             ↔ IsIn a (first ∷ rest) × (test a ≡ false)
       by_test later true dropped = (λ listed. (inr (later.0 listed).0, (later.0 listed).1),
@@ -110,7 +110,7 @@ mod _ {A : Type 0} where
               | inr other ↦ inr (later.1 (other, kept))
             ])
 
-  pub lists_without : {list : List A} {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A} (test : A → Bool)
+  pub lists_without : {list : List A} {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A} (test : A → Bol)
       → Lists list count keep at
       → Lists (without test list) count (λ i. keep i && not (test (at i))) at
   lists_without {list} {at} test before = record {
@@ -135,7 +135,7 @@ mod _ {A : Type 0} where
   largest_at_most f bound (first ∷ rest) each =
       omega only (each first (inl refl), largest_at_most f bound rest λ a later. each a (inr later))
 
-  pub largest_is : {list : List A} {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A}
+  pub largest_is : {list : List A} {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A}
       → Lists list count keep at
       → (f : A → ℕ) (g : ℕ → ℕ) → ((i : ℕ) → i < count → g i ≡ cond (keep i) (f (at i)) 0)
       → most g count ≡ largest f list
@@ -143,7 +143,7 @@ mod _ {A : Type 0} where
       omega only (most_at_most g count (largest f list) λ i inside. low i inside (keep i) refl,
         largest_at_most f (most g count) list high)
     where
-      low : (i : ℕ) → i < count → (b : Bool) → keep i ≡ b → g i ≤ largest f list
+      low : (i : ℕ) → i < count → (b : Bol) → keep i ≡ b → g i ≤ largest f list
       low i inside true kept =
           grind_qf only
             (kept, same i inside, at_most_largest f list (at i) (lists.has i inside kept))
@@ -166,7 +166,7 @@ mod _ {A : Type 0} where
   smallest_by_largest f limit top (_ ∷ rest) = omega (smallest_by_largest f limit top rest)
 
   -- The smallest is the one furthest below `top`.
-  pub smallest_is : {list : List A} {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A}
+  pub smallest_is : {list : List A} {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A}
       → Lists list count keep at
       → (f : A → ℕ) (limit top : ℕ) (g : ℕ → ℕ)
       → ((i : ℕ) → i < count → g i ≡ cond (keep i) (top - f (at i)) 0)
@@ -174,12 +174,12 @@ mod _ {A : Type 0} where
   smallest_is {list} lists f limit top g same =
       omega only (smallest_by_largest f limit top list, largest_is lists (λ a. top - f a) g same)
 
-  pub any_by_largest : (test : A → Bool) (list : List A)
+  pub any_by_largest : (test : A → Bol) (list : List A)
       → largest (λ a. cond (test a) 1 0) list ≡ cond (any test list) 1 0
   any_by_largest _ [] = refl
   any_by_largest test (_ ∷ rest) = grind_qf (any_by_largest test rest)
 
-  pub all_by_largest : (test : A → Bool) (list : List A)
+  pub all_by_largest : (test : A → Bol) (list : List A)
       → largest (λ a. cond (test a) 0 1) list ≡ cond (all test list) 0 1
   all_by_largest _ [] = refl
   all_by_largest test (_ ∷ rest) = grind_qf (all_by_largest test rest)
@@ -189,7 +189,7 @@ mod _ {A : Type 0} where
   all_at_most _ _ [] = grind_qf
   all_at_most f bound (_ ∷ rest) = grind_qf (all_at_most f bound rest)
 
-  pub lists_nothing : (list : List A) {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A}
+  pub lists_nothing : (list : List A) {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A}
       → Lists list count keep at
       → ((i : ℕ) → i < count → ¬ (keep i ≡ true))
       → list ≡ []
@@ -208,7 +208,7 @@ mod _ {A : Type 0} where
   ]
   has_two (_ ∷ _ ∷ _) _ _ _ _ _ = omega
 
-  pub without_all : (test : A → Bool) (list : List A)
+  pub without_all : (test : A → Bol) (list : List A)
       → ((i : ℕ) (a : A) → get_elem? list i ≡ some a → test a ≡ true)
       → without test list ≡ []
   without_all _ [] _ = refl
@@ -216,7 +216,7 @@ mod _ {A : Type 0} where
       let kept = without_all test rest (λ i. each (suc i)) j in
       cond (each 0 first refl j) kept (first ∷ kept)
 
-  pub without_others : (test : A → Bool) (list : List A) (own : ℕ) (a : A)
+  pub without_others : (test : A → Bol) (list : List A) (own : ℕ) (a : A)
       → get_elem? list own ≡ some a
       → test a ≡ false
       → ((i : ℕ) (b : A) → get_elem? list i ≡ some b → ¬ (i ≡ own) → test b ≡ true)
@@ -248,7 +248,7 @@ mod _ {A : Type 0} where
     ]
   ]
 
-  pub only_best : {list : List A} {count : ℕ} {keep : ℕ → Bool} {at : ℕ → A}
+  pub only_best : {list : List A} {count : ℕ} {keep : ℕ → Bol} {at : ℕ → A}
       → Lists list count keep at
       → (score : A → ℕ) (own : ℕ) → own < count
       → keep own ≡ true
@@ -285,7 +285,7 @@ mod _ {A : Type 0} where
           λ i b at. ((each (suc i) b at).0, λ after. (each (suc i) b at).1 (omega only after)))
         (grind_qf only (each 0 first refl).0)
 
-  pub find_at : (test : A → Bool) (list : List A) (own : ℕ)
+  pub find_at : (test : A → Bol) (list : List A) (own : ℕ)
       → ((i : ℕ) (a : A) → get_elem? list i ≡ some a → i ≤ own → test a ≡ eqb i own)
       → find test list ≡ get_elem? list own
   find_at _ [] _ _ = refl

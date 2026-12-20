@@ -10,19 +10,19 @@ static struct inflate_state *decompressor;
 static byte *level_buffer;
 static int format, chosen_level;
 
-void start_compressing(bool is_zlib, int level) {
+void start_compressing(bol is_zlib, int level) {
     format = is_zlib ? IGZIP_ZLIB : IGZIP_DEFLATE;
     chosen_level = level;
     compressor = allocate(sizeof *compressor);
     level_buffer = allocate(DEFAULT_SIZES[level]);
 }
 
-void start_decompressing(bool is_zlib) {
+void start_decompressing(bol is_zlib) {
     format = is_zlib ? ISAL_ZLIB : ISAL_DEFLATE;
     decompressor = allocate(sizeof *decompressor);
 }
 
-size_t compress_buffer(byte *input, size_t length, byte *output, size_t room) {
+size_t compress_buffer(byte *input, size_t length, byte *output, size_t rom) {
     isal_deflate_stateless_init(compressor);
     compressor->level = chosen_level;
     compressor->level_buf = level_buffer;
@@ -32,18 +32,18 @@ size_t compress_buffer(byte *input, size_t length, byte *output, size_t room) {
     compressor->next_in = input;
     compressor->avail_in = length;
     compressor->next_out = output;
-    compressor->avail_out = room;
+    compressor->avail_out = rom;
     CHECK(isal_deflate_stateless(compressor) == COMP_OK);
     return compressor->total_out;
 }
 
-size_t decompress_buffer(byte *input, size_t length, byte *output, size_t room) {
+size_t decompress_buffer(byte *input, size_t length, byte *output, size_t rom) {
     isal_inflate_init(decompressor);
     decompressor->crc_flag = format;
     decompressor->next_in = input;
     decompressor->avail_in = length;
     decompressor->next_out = output;
-    decompressor->avail_out = room;
+    decompressor->avail_out = rom;
     CHECK(isal_inflate_stateless(decompressor) == ISAL_DECOMP_OK);
     return decompressor->total_out;
 }

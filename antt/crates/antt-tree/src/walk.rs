@@ -123,7 +123,7 @@ impl Tree {
     }
 
     /// `t` and all inside it, each after those inside it, but for those that are `seen`.
-    pub fn parts_first_in(&self, t: TmId, seen: &mut [bool], mut visit: impl FnMut(TmId)) {
+    pub fn parts_first_in(&self, t: TmId, seen: &mut [bol], mut visit: impl FnMut(TmId)) {
         let mut work = vec![(t, false)];
         while let Some((t, opened)) = work.pop() {
             if opened {
@@ -138,7 +138,7 @@ impl Tree {
     }
 
     /// `t` and all inside it, each before what is inside it; `false` passes that over.
-    pub fn walk(&self, t: TmId, mut visit: impl FnMut(TmId) -> bool) {
+    pub fn walk(&self, t: TmId, mut visit: impl FnMut(TmId) -> bol) {
         let mut work = vec![t];
         while let Some(t) = work.pop() {
             if visit(t) {

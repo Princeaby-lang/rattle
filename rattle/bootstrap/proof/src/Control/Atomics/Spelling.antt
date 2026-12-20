@@ -15,30 +15,30 @@ from RattleDenotation.Context use Context, as_number, as_usize, concrete, usize_
 from RattleDenotation.Intrinsics use atomic_layout, fetched
 from RattleFunction.Agreement use Encodes
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-sub
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-sub
 from RattleLanguage.Bytes use Bytes, byte_number, read_digits, read_number
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.Operators use binary_value, wrap
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Ty, add, i128, non_null, raw_pointer, sub, u128, u64, wrapping
 from RattleLanguage.Target use Target, word_bytes as word_size, x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use
-    Byte, Provenance, Value, bool, byte, eqb_IntTy, int, ptr, to_bits, uninit, width
+    Byte, Provenance, Value, bol, byte, eqb_IntTy, int, ptr, to_bits, uninit, width
 from RattleMemory.Memory use Memory
 from RattleMini.Objects use as_integer, width_for
 from RattleMini.Statements.Calls use is_word
-from RattleMiniProof.Arithmetic.Operands use to_bits-wrap
-from RattleMiniProof.Arithmetic.Sums use fits-wrap
-from RattleMiniProof.Encodings.Laws use holds_of_decode
-from native.Bool use eqb, leb, ltb
-from std.Bool use true
+from RattleMiniProf.Arithmetic.Operands use to_bits-wrap
+from RattleMiniProf.Arithmetic.Sums use fits-wrap
+from RattleMiniProf.Encodings.Laws use holds_of_decode
+from native.Bol use eqb, leb, ltb
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -81,13 +81,13 @@ some_found none wrong = absurd (cc only wrong)
 
 abbrev pub IsSmall : Value → Type 0
 IsSmall (int ty _) = is_word (scalar (Ty.int ty)) ≡ true
-IsSmall (bool _) = Unit
+IsSmall (bol _) = Unit
 IsSmall (ptr _) = Unit
 IsSmall _ = ⊥
 
 pub small_fits : (value : Value) → IsSmall value → is_word (type_of value) ≡ true
 small_fits (int _ _) small = small
-small_fits (bool _) _ = refl
+small_fits (bol _) _ = refl
 small_fits (ptr _) _ = refl
 small_fits _ never = absurd never
 
@@ -128,7 +128,7 @@ mod _ (context : Context) (is_for_x86 : context.declarations.target ≡ x86_64) 
       → atomic_layout (record context { environment = [ some ty ] }) (Ty.generic 0) ≡ some layout
       → bind (as_integer ty) (λ own. width_for (width own / 8)) ≡ some w
       → IsPlain context.declarations ty layout w
-  is_plain (scalar Ty.bool) layout w found is_width =
+  is_plain (scalar Ty.bol) layout w found is_width =
       subst (λ it. IsPlain context.declarations _ it w) (only_if_found _ _ found).1
         (record {
           has_layout = refl;
@@ -326,9 +326,9 @@ mod _ (context : Context) (is_for_x86 : context.declarations.target ≡ x86_64)
           (n : ℤ) (address : ℕ) → as_number u64 (int u64 n) ≡ some address → n ≡ pos address
       address_of (pos _) _ found = cc only found
       address_of (negsuc _) _ found = absurd (cc only found)
-  fetched_holds (add wrapping) (bool _) (bool _) _ _ _ _ _ _ gives = absurd (cc only gives)
-  fetched_holds (add wrapping) (bool _) _ _ _ _ _ _ _ gives = absurd (cc only gives)
-  fetched_holds (sub wrapping) (bool _) (bool _) _ _ _ _ _ _ gives = absurd (cc only gives)
-  fetched_holds (sub wrapping) (bool _) _ _ _ _ _ _ _ gives = absurd (cc only gives)
-  fetched_holds _ (bool _) _ _ never _ _ _ _ _ = absurd never
+  fetched_holds (add wrapping) (bol _) (bol _) _ _ _ _ _ _ gives = absurd (cc only gives)
+  fetched_holds (add wrapping) (bol _) _ _ _ _ _ _ _ gives = absurd (cc only gives)
+  fetched_holds (sub wrapping) (bol _) (bol _) _ _ _ _ _ _ gives = absurd (cc only gives)
+  fetched_holds (sub wrapping) (bol _) _ _ _ _ _ _ _ gives = absurd (cc only gives)
+  fetched_holds _ (bol _) _ _ never _ _ _ _ _ = absurd never
   fetched_holds _ _ _ _ _ _ never _ _ _ = absurd never

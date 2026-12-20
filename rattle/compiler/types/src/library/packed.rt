@@ -61,7 +61,7 @@ pub struct Entry {
 
 pub fn pack(krate: &str, items: &[Item]) -> Directory {
     let (outlines, listed) = outlines_of(items);
-    let are_admitted: Vec<bool> = items.iter().map(|it| outlines.admit(it)).collect();
+    let are_admitted: Vec<bol> = items.iter().map(|it| outlines.admit(it)).collect();
     let narrowest = narrowest_of(items, &are_admitted);
 
     // These come first, so that each row can name one.
@@ -132,7 +132,7 @@ const SPLICED: u8 = 1;
 /// Splicing takes longer than reading, so it is for the large crates that all others read.
 const SPLICED_FROM: usize = 2048;
 
-fn is_lang_item_of(krate: &str, item: &Item) -> bool {
+fn is_lang_item_of(krate: &str, item: &Item) -> bol {
     item.lang().is_some() && item.path().as_str().split("::").next() == Some(krate)
 }
 
@@ -187,7 +187,7 @@ impl Rests {
 }
 
 /// For each sort, the first admitted item with the fewest parameters.
-fn narrowest_of<'a>(items: &'a [Item], are_admitted: &[bool]) -> Vec<&'a Item> {
+fn narrowest_of<'a>(items: &'a [Item], are_admitted: &[bol]) -> Vec<&'a Item> {
     let mut narrowest: Vec<&Item> = Vec::new();
     for (item, &is_admitted) in items.iter().zip(are_admitted.iter()) {
         let sort = Sort::of(item);
@@ -267,7 +267,7 @@ fn compact(count: usize) -> Compact {
     }
 }
 
-fn is_like(item: &Item, id: ItemId, like: &Like<'_>) -> bool
+fn is_like(item: &Item, id: ItemId, like: &Like<'_>) -> bol
     ensures { result ≡ spec.is_like item.now id like.now }
 {
     item.id().to_bits() == id.to_bits()
@@ -276,7 +276,7 @@ fn is_like(item: &Item, id: ItemId, like: &Like<'_>) -> bool
 }
 
 /// A trait's last parameter is its own witness, which it doesn't inherit.
-fn is_intact(item: &Item) -> bool {
+fn is_intact(item: &Item) -> bol {
     let generics = item.generics();
     item.table().is_intact()
         && (Sort::of(item) != Sort::Trait || generics.inherited() < generics.parameter_count())
@@ -350,7 +350,7 @@ impl Packed {
     }
 
     /// Whether each row gives an item.
-    pub(super) fn is_whole(&self) -> bool
+    pub(super) fn is_whole(&self) -> bol
         ensures { IsTrue result → spec.HaveLikes self.now.outlines }
     {
         self.outlines.are_whole()
@@ -386,7 +386,7 @@ impl Packed {
     }
 
     /// For a spliced item, this takes a fraction of the time that decoding does.
-    pub(super) fn has_path(&self, position: usize, path: &[u8]) -> Option<bool> {
+    pub(super) fn has_path(&self, position: usize, path: &[u8]) -> Option<bol> {
         if let Some(own) = self.path(position) {
             return Some(own == path);
         }
@@ -413,7 +413,7 @@ impl Packed {
     }
 
     /// Whether a reader is given the same bytes for an item of each. A kept item has none.
-    pub(super) fn packs_like(&self, position: usize, other: &Packed, in_other: usize) -> bool
+    pub(super) fn packs_like(&self, position: usize, other: &Packed, in_other: usize) -> bol
         ensures { IsTrue result → spec.PackAlike self.now position other.now in_other }
     {
         let (Some(id), Some(others)) = (self.id(position), other.id(in_other)) else {
@@ -481,7 +481,7 @@ impl Packed {
     }
 
     /// The part of [`Self::is_known_to`] that name resolution needs first.
-    pub(super) fn has_traits_in<R: Reader>(&self, items: &Items) -> bool
+    pub(super) fn has_traits_in<R: Reader>(&self, items: &Items) -> bol
         ensures {
             IsTrue result
             → (position : _)
@@ -491,7 +491,7 @@ impl Packed {
         self.outlines.traits_are_met(items) && all_have_traits(items, self.outlines.kept())
     }
 
-    pub(super) fn is_known_to<R: Reader>(&self, items: &Items) -> bool
+    pub(super) fn is_known_to<R: Reader>(&self, items: &Items) -> bol
         ensures {
             IsTrue result
             → (position : _)
@@ -502,7 +502,7 @@ impl Packed {
     }
 
     /// The same, where its own items' outlines take no test.
-    pub(super) fn is_known_where_found<R: Reader>(&self, items: &Items) -> bool
+    pub(super) fn is_known_where_found<R: Reader>(&self, items: &Items) -> bol
         requires {
             (position : _) → IfSome (spec.item_in R-Reader.meaning self.now position) (IsFound items.now)
         }
@@ -544,7 +544,7 @@ fn read_whole<R: Reader>(whole: &[u8], path_len: usize) -> Option<Item>
 }
 
 #[inline]
-fn are_same(one: &[u8], other: &[u8]) -> bool
+fn are_same(one: &[u8], other: &[u8]) -> bol
     ensures { IsTrue result → one.now ≡ other.now }
 {
     one == other
@@ -560,7 +560,7 @@ fn between(bytes: &[u8], start: u32, end: u32) -> Option<&[u8]>
     Some(bytes.split_at(end as usize).0.split_at(start as usize).1)
 }
 
-pub(crate) fn knows_all(items: &Items, all: &[Item]) -> bool
+pub(crate) fn knows_all(items: &Items, all: &[Item]) -> bol
     ensures { IsTrue result → All (KnowsItem items.now) all.now }
 {
     for item in all {
@@ -571,7 +571,7 @@ pub(crate) fn knows_all(items: &Items, all: &[Item]) -> bool
     true
 }
 
-fn all_have_traits(items: &Items, all: &[Item]) -> bool
+fn all_have_traits(items: &Items, all: &[Item]) -> bol
     ensures { IsTrue result → All (HasItsTraits items.now) all.now }
 {
     for item in all {

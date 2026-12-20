@@ -1,28 +1,28 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop. Its invariant is a snapshot of its head's state, with what is known there.
-mod Loops {𝓁} where
+-- A lop. Its invariant is a snapshot of its head's state, with what is known there.
+mod Lops {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleChecker.Checking {𝓁} use
-    asks, exits, falls, meets_fate, opens, out_of_loop, returns, stops
+    asks, exits, falls, meets_fate, opens, out_of_lop, returns, stops
 from RattleChecker.Goals {𝓁} use
     Cut, HasFallen, Models, MustEnd, WithStarred, has_no_debts, outer_sizes
 from RattleChecker.Invariant {𝓁} use
     Always, Around, Holds, Safe, World, ahead, context_of, moment_of
-from RattleChecker.Meaning {𝓁} use GoesOnFreely, Laws, LoopLaw, Scene, When
+from RattleChecker.Meaning {𝓁} use GoesOnFreely, Laws, LopLaw, Scene, When
 from RattleChecker.Places {𝓁} use accessed, settling, whole_variable
-from RattleChecker.Proofs.Access {𝓁} use rooted
-from RattleChecker.Proofs.Function.Exits {𝓁} use
+from RattleChecker.Profs.Access {𝓁} use roted
+from RattleChecker.Profs.Function.Exits {𝓁} use
     FateIsSafe, Lands, Outside, Passage, exit_past_code, onward, return_past_code
-from RattleChecker.Proofs.Invariant {𝓁} use standing
-from RattleChecker.Proofs.Invariant.Retyping {𝓁} use safe_arriving
-from RattleChecker.Proofs.Invariant.Snapshots {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use standing
+from RattleChecker.Profs.Invariant.Retyping {𝓁} use safe_arriving
+from RattleChecker.Profs.Invariant.Snapshots {𝓁} use
     Snapshot, by_snapshot, snapshot_holds, world_of
-from RattleChecker.Proofs.Locking.Debts {𝓁} use
+from RattleChecker.Profs.Locking.Debts {𝓁} use
     ends_if_total, free_unless_ending, in_hand, showing_debts
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Rules {𝓁} use measure_rule
 from RattleChecker.Rules.StepRules {𝓁} use has_debts
 from RattleChecker.Steps {𝓁} use Jump, Label, State, Variable
@@ -39,17 +39,17 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleSep.Milestones {𝓁} use freed, freely
 from RattleSep.Obtaining use learn
 from RattleSep.Statements.Control {𝓁} use
-    Cut as LoopCut, Position, about, advance_by, before_body, executing, in_loop, settled, to_exit,
+    Cut as LopCut, Position, about, advance_by, before_body, executing, in_lop, settled, to_exit,
     to_go_on, to_return, to_run
-from RattleSep.Statements.Rules {𝓁} use loop_with_progress
+from RattleSep.Statements.Rules {𝓁} use lop_with_progress
 from RattleSep.Statements.Steps {𝓁} use by_size, repeating
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSep.Triple {𝓁} use Progress
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Proof, begin, by, entailed, exact, finish, from, have, held, taken, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Prof, begin, by, entailed, exact, finish, from, have, held, taken, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Milestones {𝓁} use free
 from RattleTypes.Observing use observed_possible
@@ -58,7 +58,7 @@ from RattleTyping.Rules.Accesses {𝓁} use by_settle
 from RattleTyping.Rules.Control {𝓁} use all_hypotheses, all_owned, from_owned, owned_in
 from RattleTyping.Rules.Places {𝓁} use leave
 from RattleTyping.Values {𝓁} use Later
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Path use refl, subst, transport, ◌≡◌
@@ -89,38 +89,38 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
   measuring around position [] s W holds _ next =
       next W.variables W.Facts [] holds λ _ facts. (facts, refl)
   measuring around position (x ∷ rest) s W holds ((test, _), later) next =
-      rooted laws s around W settling (whole_variable x s) [] position holds test λ root. do
+      roted laws s around W settling (whole_variable x s) [] position holds test λ rot. do
         let v : Later = λ π. W.models π x
-        m ← by_settle {H = root.bare.skeleton} root.allowed root.in_use
-        leave root.leaves
+        m ← by_settle {H = rot.bare.skeleton} rot.allowed rot.in_use
+        leave rot.leaves
         measuring around position rest (accessed settling (whole_variable x s) s)
             (record W {
-              variables = root.route.variables root.loans v;
+              variables = rot.route.variables rot.loans v;
               Facts = λ π. W.Facts π × (v π ≡ m);
             })
-            (root.holds v) later
+            (rot.holds v) later
             λ variables Facts plain still shown.
               next variables Facts (m ∷ plain) still
                 λ π facts. let it = shown π facts in (it.0.0, λ i. it.0.1 i ∷ it.1 i)
 
-  -- The scene lets a loop go on while its thread owes nothing.
-  abbrev pub MayGoOn : LoopLaw Z laws.AlwaysEnds → Type 0
+  -- The scene lets a lop go on while its thread owes nothing.
+  abbrev pub MayGoOn : LopLaw Z laws.AlwaysEnds → Type 0
   MayGoOn (inl _) = ⊥
   MayGoOn (inr _) = Unit {0}
 
-  ends_or_goes_on : (law : LoopLaw Z laws.AlwaysEnds) → laws.AlwaysEnds ⊎ MayGoOn law
+  ends_or_goes_on : (law : LopLaw Z laws.AlwaysEnds) → laws.AlwaysEnds ⊎ MayGoOn law
   ends_or_goes_on (inl must) = inl must
   ends_or_goes_on (inr _) = inr tt
 
-  going_on_law : (law : LoopLaw Z laws.AlwaysEnds) → MayGoOn law → GoesOnFreely Z
+  going_on_law : (law : LopLaw Z laws.AlwaysEnds) → MayGoOn law → GoesOnFreely Z
   going_on_law (inl _) never = absurd never
   going_on_law (inr law) _ = law
 
-  abbrev pub at_head : (is_free : Bool) → Assertion → Assertion
+  abbrev pub at_head : (is_free : Bol) → Assertion → Assertion
   at_head false P = P
   at_head true P = free Z.typing.thread.id P
 
-  past_head : (is_free : Bool) (P : Assertion) → at_head is_free P ⊢ P
+  past_head : (is_free : Bol) (P : Assertion) → at_head is_free P ⊢ P
   past_head false _ = itself
   past_head true _ = freed Z.typing.thread.id
 
@@ -134,12 +134,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
     pub record Turn : Type 0 where
       pub snapshot : Snapshot Z head outer.around
       pub size : ℕ
-      pub is_free : Bool
+      pub is_free : Bol
 
     abbrev pub known_at : (size : ℕ) → Ends → Models → Type 𝓁
     known_at size = (find cuts label).Known (size ∷ outer.sizes)
 
-    abbrev pub known_in : (size : ℕ) (is_free : Bool) → Ends → Models → Type 𝓁
+    abbrev pub known_in : (size : ℕ) (is_free : Bol) → Ends → Models → Type 𝓁
     known_in size is_free π all = known_at size π all × When is_free (OwesNothing all)
 
     abbrev pub turn_world : Turn → World
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
 
     reaching_head : (it : Turn) (ended : List ℕ)
         → Passes (has_debts Z.tables head)
-        → When it.is_free (MayGoOn laws.may_loop)
+        → When it.is_free (MayGoOn laws.may_lop)
         → taken all_hypotheses (hypotheses Z.typing (turn_context it) ended) ⇛ turn_holds it
     reaching_head (record { snapshot = snapshot; size = size; is_free = false }) ended _ _ =
         let it : Turn = record { snapshot = snapshot; size = size; is_free = false } in
@@ -168,26 +168,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
           let it : Turn = record { snapshot = snapshot; size = size; is_free = true }
           let W = turn_world it
           let holds = turn_is_seated it
-          have [ "tools", "variables", "facts" ] [ "in hand" ] itself
+          have [ "tols", "variables", "facts" ] [ "in hand" ] itself
           update [ "in hand", "thread" ] [ "in hand", "thread" ] (
-              (going_on_law laws.may_loop may).1 (in_hand laws head outer.around W holds ended) (
+              (going_on_law laws.may_lop may).1 (in_hand laws head outer.around W holds ended) (
                 showing_debts laws head outer.around W holds (λ m. has_no_debts m ≡ true)
                   (λ _. Unit {𝓁}) test (λ _ known. known.1) ended))
-          have [ "in hand" ] [ "tools", "variables", "facts" ] itself
-          finish [ "thread", "tools", "variables", "operands", "facts", "others", "reserves" ] (
+          have [ "in hand" ] [ "tols", "variables", "facts" ] itself
+          finish [ "thread", "tols", "variables", "operands", "facts", "others", "reserves" ] (
               free_beside Z.typing.thread.id _ _ (
                 by do
-                  from [ "thread", "tools", "variables", "operands", "facts", "others", "reserves" ]
+                  from [ "thread", "tols", "variables", "operands", "facts", "others", "reserves" ]
                   exact all_hypotheses (all_owned Z.typing (turn_context it) ended)))
 
     pub from_head : (it : Turn) {g : Assigned × Position}
         → Derivation Z.typing (turn_context it) g
-        → Proof (executing (activation Z.typing)) [ ("all", turn_holds it) ] g
+        → Prof (executing (activation Z.typing)) [ ("all", turn_holds it) ] g
     from_head it next = do
       have [ "all" ] [ "all" ] (past_head it.is_free (owned_in Z.typing (turn_context it)))
       from_owned next
 
-    abbrev pub turn_cut : (Allowed : Turn → Type 0) → LoopCut
+    abbrev pub turn_cut : (Allowed : Turn → Type 0) → LopCut
     turn_cut Allowed = record {
       Ghost = Turn;
       Allowed = Allowed;
@@ -196,21 +196,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       kept = [];
     }
 
-    abbrev pub MayFollow : (old : List ℕ) (size : ℕ) (is_free : Bool) → Type 0
+    abbrev pub MayFollow : (old : List ℕ) (size : ℕ) (is_free : Bol) → Type 0
     MayFollow old size false = HasFallen size old
-    MayFollow _ _ true = MayGoOn laws.may_loop
+    MayFollow _ _ true = MayGoOn laws.may_lop
 
     abbrev pub Follows : (old : List ℕ) → Turn → Type 0
     Follows old it = MayFollow old it.size it.is_free
 
-    falls_or_is_free : (old size : ℕ) (is_free : Bool) (P : Assertion)
+    falls_or_is_free : (old size : ℕ) (is_free : Bol) (P : Assertion)
         → MayFollow (old ∷ outer.sizes) size is_free
         → let Q = at_head is_free P ∗ held [] in
           (size < old) ⊎ (¬ (IsTotal Z.typing.fold) × (Q ⊢ free Z.typing.thread.id Q))
     falls_or_is_free _ _ false _ less = inl less
     falls_or_is_free _ _ true _ may =
         let me = Z.typing.thread.id in
-        inr ((going_on_law laws.may_loop may).0,
+        inr ((going_on_law laws.may_lop may).0,
           mono (freely me _ itself) itself ⨾ free_beside me _ _ itself)
 
     turns_progress :
@@ -231,18 +231,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
 
     abbrev pub inside_turn : (dead : Mir.Body) (sizes : List ℕ) → Outside
     inside_turn dead sizes = record outer {
-      stack = in_loop (turn_cut (Follows sizes)) (before_body dead outer.stack);
+      stack = in_lop (turn_cut (Follows sizes)) (before_body dead outer.stack);
       sizes = sizes;
     }
 
-    abbrev pub inside_loop : (dead : Mir.Body) (size : ℕ) → Outside
-    inside_loop dead size = inside_turn dead (size ∷ outer.sizes)
+    abbrev pub inside_lop : (dead : Mir.Body) (size : ℕ) → Outside
+    inside_lop dead size = inside_turn dead (size ∷ outer.sizes)
 
     next_turn :
         (has_them : Passes (has_debts Z.tables head)) (dead : Mir.Body) (old : List ℕ) (size : ℕ)
-        (is_free : Bool)
+        (is_free : Bol)
         → MayFollow old size is_free
-        → When is_free (MayGoOn laws.may_loop)
+        → When is_free (MayGoOn laws.may_lop)
         → Safe laws head outer.around
             (known_in size is_free)
             (about to_go_on (inside_turn dead old).stack)
@@ -275,7 +275,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
         → Safe laws s outer.around
             (Lands laws cuts jump old size)
             (advance_by n (about to_go_on (inside_turn dead old).stack))
-    going_again has_them dead old size jump s is_inner ((is_its, (no_loops, is_back)), weakens) n =
+    going_again has_them dead old size jump s is_inner ((is_its, (no_lops, is_back)), weakens) n =
         let position = about to_go_on (inside_turn dead old).stack in
         safe_arriving laws s outer.around head (Lands laws cuts jump old size)
           (advance_by n position) weakens
@@ -284,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
               transport
                 (λ i.
                   Lands laws cuts
-                    (record { label = is_its i; loops = no_loops i; is_to_head = is_back i }) old
+                    (record { label = is_its i; lops = no_lops i; is_to_head = is_back i }) old
                     size π (W.models π))
                 (goal π facts) in
             let V : World = record W {
@@ -312,7 +312,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                           | inl less ↦
                               next_turn has_them dead old size false less tt V holds
                                 λ π facts. (is_known π facts, tt)
-                          | inr stays ↦ elim (ends_or_goes_on laws.may_loop) [
+                          | inr stays ↦ elim (ends_or_goes_on laws.may_lop) [
                             | inl must ↦ absurd (stays (
                                   is_less found.0 found.1 (
                                     ends_if_total debts (Z.claims.IsTotal found.0)
@@ -327,53 +327,53 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                     arrived.it earlier;
                 }))
 
-    pub through_loop :
+    pub through_lop :
         (has_them : Passes (has_debts Z.tables head)) (dead : Mir.Body) (old : List ℕ)
         → outer_sizes 1 old ≡ outer.sizes
-        → Passage laws cuts (inside_turn dead old) outer out_of_loop true label head
-    through_loop has_them dead old is_inner (falls jump) s test _ = λ size _ W holds _ goal n.
+        → Passage laws cuts (inside_turn dead old) outer out_of_lop true label head
+    through_lop has_them dead old is_inner (falls jump) s test _ = λ size _ W holds _ goal n.
         going_again has_them dead old size jump s is_inner test (suc n) W holds goal
-    through_loop has_them dead old is_inner (exits zero jump) s test _ = λ size _ W holds _ goal n.
+    through_lop has_them dead old is_inner (exits zero jump) s test _ = λ size _ W holds _ goal n.
         going_again has_them dead old size jump s is_inner test n W holds goal
-    through_loop _ dead old is_inner (exits (suc depth) jump) s test h = λ size r W holds _ goal n.
+    through_lop _ dead old is_inner (exits (suc depth) jump) s test h = λ size r W holds _ goal n.
         onward (to_exit depth) (before_body dead outer.stack)
-          (by_loops size r W holds jump.loops test h goal) n
+          (by_lops size r W holds jump.lops test h goal) n
       where
-        by_loops : (size : ℕ) (r : Value) (W : World)
+        by_lops : (size : ℕ) (r : Value) (W : World)
             → Holds laws s outer.around W
-            → (loops : ℕ)
-            → let it = record jump { loops = loops } in
-              Passes (meets_fate true label head s (out_of_loop (exits (suc depth) it)))
-              → FateIsSafe laws cuts outer s (out_of_loop (exits (suc depth) it))
+            → (lops : ℕ)
+            → let it = record jump { lops = lops } in
+              Passes (meets_fate true label head s (out_of_lop (exits (suc depth) it)))
+              → FateIsSafe laws cuts outer s (out_of_lop (exits (suc depth) it))
               → Always W (Lands laws cuts it old size)
               → (m : ℕ)
               → Derivation Z.typing
                   (context_of Z s outer.around W [])
                   (W.assigned, ahead m (to_exit depth) (before_body dead outer.stack))
-        by_loops _ _ _ _ zero e _ _ = never_both refl e
-        by_loops size r W holds (suc loops) _ safe lands =
-            exit_past_code laws cuts outer dead depth (record jump { loops = loops }) s safe size r
+        by_lops _ _ _ _ zero e _ _ = never_both refl e
+        by_lops size r W holds (suc lops) _ safe lands =
+            exit_past_code laws cuts outer dead depth (record jump { lops = lops }) s safe size r
               W holds tt
               (subst
-                (λ sizes. Always W (Lands laws cuts (record jump { loops = loops }) sizes size))
+                (λ sizes. Always W (Lands laws cuts (record jump { lops = lops }) sizes size))
                 is_inner lands)
-    through_loop _ _ _ _ (asks _ _) _ _ h = h
-    through_loop _ _ _ _ (opens _ _) _ _ h = h
-    through_loop _ dead old _ (returns a) s _ h = λ size r W holds carries goal n.
+    through_lop _ _ _ _ (asks _ _) _ _ h = h
+    through_lop _ _ _ _ (opens _ _) _ _ h = h
+    through_lop _ dead old _ (returns a) s _ h = λ size r W holds carries goal n.
         onward (to_return r) (before_body dead outer.stack)
           (return_past_code laws cuts outer dead a s h size r W holds carries goal) n
 
-    pub entering_loop :
+    pub entering_lop :
         (has_them : Passes (has_debts Z.tables head)) (body dead : Mir.Body) (size : ℕ)
         → ((old : ℕ)
             → Safe laws head outer.around
                 (known_at old)
-                (settled to_go_on (before_body body (inside_loop dead old).stack)))
+                (settled to_go_on (before_body body (inside_lop dead old).stack)))
         → Safe laws head outer.around
             (known_at size)
-            (about (to_run (Mir.loop body)) (before_body dead outer.stack))
-    entering_loop has_them body dead size next W holds goal =
-        let position = about (to_run (Mir.loop body)) (before_body dead outer.stack) in
+            (about (to_run (Mir.lop body)) (before_body dead outer.stack))
+    entering_lop has_them body dead size next W holds goal =
+        let position = about (to_run (Mir.lop body)) (before_body dead outer.stack) in
         by_snapshot laws head outer.around W (known_in size false) position holds
           (λ π facts. (goal π facts, tt))
           λ seats.
@@ -392,7 +392,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                 update all_hypotheses [ "all" ] (reaching_head turn ended has_them tt)
                 record {
                   it =
-                      loop_with_progress (turn_cut λ _. Unit {0})
+                      lop_with_progress (turn_cut λ _. Unit {0})
                         (λ (old : Turn). Follows (old.size ∷ outer.sizes)) turns_progress
                         (λ it.
                           (from_head it

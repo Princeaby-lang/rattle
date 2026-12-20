@@ -3,14 +3,14 @@
 
 //! The search: reads what each arm of a chain gives a phi, and what that picks.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
-ghost { from Rattle.simplify.specs.Walk.Lookup use ArmsIn, LookKept, LookOk };
+ghost { from Rattle.simplify.specs.Kept use God };
+ghost { from Rattle.simplify.specs.Walk.Lokup use ArmsIn, LokKept, LokOk };
 ghost { from Rattle.simplify.specs.Walk.Told use Live };
 
 use crate::blocks::input_from;
 use crate::ssa::roles::{Role, Roles};
-use crate::walk::deciding::lookup::chain::{Chain, KEYS, successor};
-use crate::walk::deciding::lookup::{Pass, Tables};
+use crate::walk::deciding::lokup::chain::{Chain, KEYS, successor};
+use crate::walk::deciding::lokup::{Pass, Tables};
 use ids::Label;
 use machine::Size;
 use mid::{BinOp, Func, Inst, Operand, Reg};
@@ -19,7 +19,7 @@ use support::word;
 
 /// What the block moves to `to`.
 pub fn moved_to(f: &Func, b: Label, to: Reg) -> Operand
-    requires { Good f.now × (b.id < f.now.nblocks) × (to.id < f.now.nregs) }
+    requires { God f.now × (b.id < f.now.nblocks) × (to.id < f.now.nregs) }
     ensures { Live f.now result }
 {
     match input_from(f, b, to) {
@@ -30,7 +30,7 @@ pub fn moved_to(f: &Func, b: Label, to: Reg) -> Operand
 
 /// What the block gives the phi, past one copy of a value.
 fn input_in(f: &Func, roles: &Roles, b: Label, phi: Reg) -> Operand
-    requires { Good f.now × (b.id < f.now.nblocks) × (phi.id < f.now.nregs) }
+    requires { God f.now × (b.id < f.now.nblocks) × (phi.id < f.now.nregs) }
     ensures { Live f.now result }
 {
     let input = moved_to(f, b, phi);
@@ -45,41 +45,41 @@ fn input_in(f: &Func, roles: &Roles, b: Label, phi: Reg) -> Operand
 }
 
 /// Marks the phi for a hint, where this pass writes.
-fn note(look: &mut Tables, nth: u32, pass: Pass)
-    requires { LookOk look.old }
-    ensures { LookKept look.old look.new }
+fn note(lok: &mut Tables, nth: u32, pass: Pass)
+    requires { LokOk lok.old }
+    ensures { LokKept lok.old lok.new }
 {
     let Pass::Write = pass else {
         return;
     };
-    look.mark(nth);
+    lok.mark(nth);
 }
 
 /// What the block `at` gives, where `next`, to which it jumps, gives `later`.
 fn passed_on(
     f: &Func,
     roles: &Roles,
-    look: &mut Tables,
+    lok: &mut Tables,
     at: Label,
     next: Label,
     later: Operand,
     pass: Pass,
 ) -> Operand
     requires {
-        Good f.now
+        God f.now
         × (at.id < f.now.nblocks)
         × (next.id < f.now.nblocks)
         × Live f.now later
-        × LookOk look.old
+        × LokOk lok.old
     }
-    ensures { Live f.now result × LookKept look.old look.new }
+    ensures { Live f.now result × LokKept lok.old lok.new }
 {
     let Operand::Reg { reg: result } = later else {
         return later;
     };
     if let Operand::Reg { reg: inner } = moved_to(f, next, result) {
         if let Role::Phi { nth, .. } = roles.of[inner.id as usize] {
-            note(look, nth, pass);
+            note(lok, nth, pass);
             return input_in(f, roles, at, inner);
         }
     }
@@ -90,14 +90,14 @@ fn passed_on(
 fn given(
     f: &Func,
     roles: &Roles,
-    look: &mut Tables,
+    lok: &mut Tables,
     c: &Chain,
     arm: Label,
     phi: Reg,
     pass: Pass,
 ) -> Operand
-    requires { Good f.now × (arm.id < f.now.nblocks) × (phi.id < f.now.nregs) × LookOk look.old }
-    ensures { Live f.now result × LookKept look.old look.new }
+    requires { God f.now × (arm.id < f.now.nblocks) × (phi.id < f.now.nregs) × LokOk lok.old }
+    ensures { Live f.now result × LokKept lok.old lok.new }
 {
     let mut way = [arm; KEYS];
     let mut jumps = 0;
@@ -110,7 +110,7 @@ fn given(
     let mut input = input_in(f, roles, at, phi);
     while jumps > 0 {
         jumps -= 1;
-        input = passed_on(f, roles, look, way[jumps], at, input, pass);
+        input = passed_on(f, roles, lok, way[jumps], at, input, pass);
         at = way[jumps];
     }
     input
@@ -118,7 +118,7 @@ fn given(
 
 /// The `Bin` or `Zext` that writes the operand in the block, or else `Nop`.
 fn def_in(f: &Func, b: Label, operand: Operand) -> Inst
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let insts = f.blocks[b.id as usize].insts;
     for k in insts.first..insts.first + insts.len {
@@ -141,7 +141,7 @@ pub struct Masked {
 }
 
 fn masked_in(f: &Func, b: Label, operand: Operand) -> Masked
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     match def_in(f, b, operand) {
         Inst::Bin {
@@ -173,7 +173,7 @@ pub enum Shared {
 }
 
 fn shift_in(f: &Func, arm: Label, input: Operand) -> Shared
-    requires { Good f.now × (arm.id < f.now.nblocks) }
+    requires { God f.now × (arm.id < f.now.nblocks) }
 {
     let m = masked_in(f, arm, input);
     match def_in(f, arm, m.whole) {
@@ -192,13 +192,13 @@ fn shift_in(f: &Func, arm: Label, input: Operand) -> Shared
     }
 }
 
-pub fn shared_by(f: &Func, roles: &Roles, look: &mut Tables, c: &Chain, phi: Reg) -> Shared
-    requires { Good f.now × (phi.id < f.now.nregs) × LookOk look.old × ArmsIn f.now look.old c.now }
-    ensures { LookKept look.old look.new }
+pub fn shared_by(f: &Func, roles: &Roles, lok: &mut Tables, c: &Chain, phi: Reg) -> Shared
+    requires { God f.now × (phi.id < f.now.nregs) × LokOk lok.old × ArmsIn f.now lok.old c.now }
+    ensures { LokKept lok.old lok.new }
 {
     for i in 0..c.len {
-        let arm = look.arms[i];
-        let input = given(f, roles, look, c, arm, phi, Pass::Try);
+        let arm = lok.arms[i];
+        let input = given(f, roles, lok, c, arm, phi, Pass::Try);
         let found = shift_in(f, arm, input);
         if let Shared::Shift { .. } = found {
             return found;
@@ -209,7 +209,7 @@ pub fn shared_by(f: &Func, roles: &Roles, look: &mut Tables, c: &Chain, phi: Reg
 
 /// The number that the arm picks.
 fn picked_by(f: &Func, arm: Label, input: Operand, shared: Shared) -> Option<u64>
-    requires { Good f.now × (arm.id < f.now.nblocks) }
+    requires { God f.now × (arm.id < f.now.nblocks) }
 {
     let Shared::Shift { op, lhs, .. } = shared else {
         return match input {
@@ -236,21 +236,21 @@ fn picked_by(f: &Func, arm: Label, input: Operand, shared: Shared) -> Option<u64
 pub fn fill_values(
     f: &Func,
     roles: &Roles,
-    look: &mut Tables,
+    lok: &mut Tables,
     c: &Chain,
     phi: Reg,
     shared: Shared,
     pass: Pass,
-) -> bool
-    requires { Good f.now × (phi.id < f.now.nregs) × LookOk look.old × ArmsIn f.now look.old c.now }
-    ensures { LookKept look.old look.new }
+) -> bol
+    requires { God f.now × (phi.id < f.now.nregs) × LokOk lok.old × ArmsIn f.now lok.old c.now }
+    ensures { LokKept lok.old lok.new }
 {
     for i in 0..c.len {
-        let arm = look.arms[i];
-        let input = given(f, roles, look, c, arm, phi, pass);
+        let arm = lok.arms[i];
+        let input = given(f, roles, lok, c, arm, phi, pass);
         match picked_by(f, arm, input, shared) {
             None => return false,
-            Some(bits) => look.values[i] = bits,
+            Some(bits) => lok.values[i] = bits,
         }
     }
     true

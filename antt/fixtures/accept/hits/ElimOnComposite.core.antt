@@ -15,23 +15,23 @@
 
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
+  lop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]
 
 F : 𝕀 → 𝕀 → S¹
-F = λ (i j : 𝕀). hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. loop j] (loop i)
+F = λ (i j : 𝕀). hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. lop j] (lop i)
 
 code : S¹ → Type 0
 code = λ x. Path S¹ x x
 
 dep : (x : S¹) → code x
-dep = λ x. elim S¹ {0} code (⟨_⟩ base) (⟨i⟩ ⟨_⟩ loop i) x
+dep = λ x. elim S¹ {0} code (⟨_⟩ base) (⟨i⟩ ⟨_⟩ lop i) x
 
--- CH Fig. 9 written out by hand: com 0 k (j. code (F i j)) [i=0 ↦ j. dep base | i=1 ↦ j. dep (loop j)] (dep (loop i))
+-- CH Fig. 9 written out by hand: com 0 k (j. code (F i j)) [i=0 ↦ j. dep base | i=1 ↦ j. dep (lop j)] (dep (lop i))
 expected : (i k : 𝕀) → code (F i k)
 expected = λ (i k : 𝕀). hcom 0 k (code (F i k))
   [ i = 0 ↦ j. coe j k (j. code (F i j)) (⟨_⟩ base)
-  | i = 1 ↦ j. coe j k (j. code (F i j)) (⟨_⟩ loop j) ]
-  (coe 0 k (j. code (F i j)) (⟨_⟩ loop i))
+  | i = 1 ↦ j. coe j k (j. code (F i j)) (⟨_⟩ lop j) ]
+  (coe 0 k (j. code (F i j)) (⟨_⟩ lop i))
 
 agree : (i k : 𝕀) → Path (code (F i k)) (dep (F i k)) (expected i k)
 agree = λ (i k : 𝕀). ⟨_⟩ dep (F i k)
@@ -39,32 +39,32 @@ agree = λ (i k : 𝕀). ⟨_⟩ dep (F i k)
 -- faces by restricting after building
 at-i0 : (i k : 𝕀) (y : code (F i k)) → Path (code (F i k)) (dep (F i k)) y → [i = 0] → Path (code base) (⟨_⟩ base) y
 at-i0 = λ (i k : 𝕀) y α. λ [i = 0]. α
-at-i1 : (i k : 𝕀) (y : code (F i k)) → Path (code (F i k)) (dep (F i k)) y → [i = 1] → Path (code (loop k)) (⟨_⟩ loop k) y
+at-i1 : (i k : 𝕀) (y : code (F i k)) → Path (code (F i k)) (dep (F i k)) y → [i = 1] → Path (code (lop k)) (⟨_⟩ lop k) y
 at-i1 = λ (i k : 𝕀) y α. λ [i = 1]. α
-at-k0 : (i k : 𝕀) (y : code (F i k)) → Path (code (F i k)) (dep (F i k)) y → [k = 0] → Path (code (loop i)) (⟨_⟩ loop i) y
+at-k0 : (i k : 𝕀) (y : code (F i k)) → Path (code (F i k)) (dep (F i k)) y → [k = 0] → Path (code (lop i)) (⟨_⟩ lop i) y
 at-k0 = λ (i k : 𝕀) y α. λ [k = 0]. α
 
 -- the diagonal: hcom 0 i with a tube on i
 D : 𝕀 → S¹
-D = λ (i : 𝕀). hcom 0 i S¹ [i = 0 ↦ j. base | i = 1 ↦ j. loop j] (loop i)
+D = λ (i : 𝕀). hcom 0 i S¹ [i = 0 ↦ j. base | i = 1 ↦ j. lop j] (lop i)
 expectedD : (i : 𝕀) → code (D i)
 expectedD = λ (i : 𝕀). hcom 0 i (code (D i))
-  [ i = 0 ↦ j. coe j i (j. code (hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. []] (loop i))) (⟨_⟩ base)
-  | i = 1 ↦ j. coe j i (j. code (hcom 0 j S¹ [i = 0 ↦ j. [] | i = 1 ↦ j. loop j] (loop i))) (⟨_⟩ loop j) ]
-  (coe 0 i (j. code (hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. loop j] (loop i))) (⟨_⟩ loop i))
+  [ i = 0 ↦ j. coe j i (j. code (hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. []] (lop i))) (⟨_⟩ base)
+  | i = 1 ↦ j. coe j i (j. code (hcom 0 j S¹ [i = 0 ↦ j. [] | i = 1 ↦ j. lop j] (lop i))) (⟨_⟩ lop j) ]
+  (coe 0 i (j. code (hcom 0 j S¹ [i = 0 ↦ j. base | i = 1 ↦ j. lop j] (lop i))) (⟨_⟩ lop i))
 agreeD : (i : 𝕀) → Path (code (D i)) (dep (D i)) (expectedD i)
 agreeD = λ (i : 𝕀). ⟨_⟩ dep (D i)
 
 
 -- a composite with three tubes on two dimensions, target 1
 G : 𝕀 → 𝕀 → S¹
-G = λ (i k : 𝕀). hcom 0 1 S¹ [i = 0 ↦ j. loop j | i = 1 ↦ j. loop j | k = 0 ↦ j. loop j] base
+G = λ (i k : 𝕀). hcom 0 1 S¹ [i = 0 ↦ j. lop j | i = 1 ↦ j. lop j | k = 0 ↦ j. lop j] base
 expectedG : (i k : 𝕀) → code (G i k)
 expectedG = λ (i k : 𝕀). hcom 0 1 (code (G i k))
-  [ i = 0 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. loop j | i = 1 ↦ j. [] | k = 0 ↦ j. loop j] base)) (⟨_⟩ loop j)
-  | i = 1 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. [] | i = 1 ↦ j. loop j | k = 0 ↦ j. loop j] base)) (⟨_⟩ loop j)
-  | k = 0 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. loop j | i = 1 ↦ j. loop j | k = 0 ↦ j. loop j] base)) (⟨_⟩ loop j) ]
-  (coe 0 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. loop j | i = 1 ↦ j. loop j | k = 0 ↦ j. loop j] base)) (⟨_⟩ base))
+  [ i = 0 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. lop j | i = 1 ↦ j. [] | k = 0 ↦ j. lop j] base)) (⟨_⟩ lop j)
+  | i = 1 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. [] | i = 1 ↦ j. lop j | k = 0 ↦ j. lop j] base)) (⟨_⟩ lop j)
+  | k = 0 ↦ j. coe j 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. lop j | i = 1 ↦ j. lop j | k = 0 ↦ j. lop j] base)) (⟨_⟩ lop j) ]
+  (coe 0 1 (j. code (hcom 0 j S¹ [i = 0 ↦ j. lop j | i = 1 ↦ j. lop j | k = 0 ↦ j. lop j] base)) (⟨_⟩ base))
 agreeG : (i k : 𝕀) → Path (code (G i k)) (dep (G i k)) (expectedG i k)
 agreeG = λ (i k : 𝕀). ⟨_⟩ dep (G i k)
 at-Gk0 : (i k : 𝕀) (y : code (G i k)) → Path (code (G i k)) (dep (G i k)) y → [k = 0] → Path (code base) (⟨_⟩ base) y

@@ -67,7 +67,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   pub from mathlib.Control.Basic.Sum use bind
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use default
   pub from mathlib.Prelude.Base use mere, refl
 
@@ -143,7 +143,7 @@ pub mod PFunctor where
       unfoldable pub default {ℓ κ} :
           (F : PFunctor {ℓ, κ}) ⦃inhF : Inhabited F.A.carrier⦄ (n : ℕ) → CofixA F n
       default F zero = CofixA.continue
-      default F (suc n') = CofixA.intro Root.default λ _. default F n'
+      default F (suc n') = CofixA.intro Rot.default λ _. default F n'
 
       instance abbrev pub inhabited {ℓ κ} :
           (F : PFunctor {ℓ, κ}) ⦃inhF : Inhabited F.A.carrier⦄ {n : ℕ} → Inhabited (CofixA F n)
@@ -176,14 +176,14 @@ pub mod PFunctor where
                       1 in_refl (λ _ _. h₁ n a a') (HEq.refl (CofixA.intro a a'))
               ]
 
-    -- The label of the root of the tree for a non-trivial
+    -- The label of the rot of the tree for a non-trivial
     -- approximation of the cofix of a pfunctor.
     unfoldable pub head' {ℓ κ} : {F : PFunctor {ℓ, κ}} {n : ℕ} → CofixA F (suc n) → F.A.carrier
     head' {F} {n} a =
         head'-cases_intro (λ _ _. F.A.carrier) ⦃c_motive = λ _ _. F.A.coded⦄ n a λ _ i _. i
 
     mod _ {ℓ κ} {F : PFunctor {ℓ, κ}} {n : ℕ} where
-      -- for a non-trivial approximation, return all the subtrees of the root
+      -- for a non-trivial approximation, return all the subtrees of the rot
       unfoldable pub children' : (x : CofixA F (suc n)) → (F.B (head' x)).carrier → CofixA F n
       unfolding head'
       children' x a =
@@ -221,7 +221,7 @@ pub mod PFunctor where
 
       instance pub mere {ℓ κ} :
           {F : PFunctor {ℓ, κ}} {n : ℕ} {a : CofixA F n} {b : CofixA F (n + 1)} → Mere (Agree n a b)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold {ℓ κ} : {F : PFunctor {ℓ, κ}} (n : ℕ) (a : CofixA F n) (b : CofixA F (n + 1))
           → ((P : (n : ℕ) → CofixA F n → CofixA F (n + 1) → Ω)
@@ -427,7 +427,7 @@ pub mod PFunctor where
 
   pub mod Approx where
     -- `Approx-Path F` provides indices to access internal nodes
-    -- Lean keeps this type shut. Here it is open, so a look-up of an instance sees through it.
+    -- Lean keeps this type shut. Here it is open, so a lok-up of an instance sees through it.
     abbrev pub Path {ℓ κ} : (F : PFunctor {ℓ, κ}) → Type (ℓ ⊔ κ)
     Path F = List (Idx F)
 
@@ -578,7 +578,7 @@ pub mod PFunctor where
       fold h = enc h
 
   pub mod M where
-    -- return all the subtrees of the root of a tree `x : M F`
+    -- return all the subtrees of the rot of a tree `x : M F`
     unfoldable pub children {ℓ κ} :
         {F : PFunctor {ℓ, κ}} (x : M F) (i : (F.B (head x)).carrier) → M F
     unfolding Approx.AllAgreeᵖ head
@@ -692,7 +692,7 @@ pub mod PFunctor where
       }
 
       instance pub mere {ℓ κ} : {F : PFunctor {ℓ, κ}} {n : ℕ} {a b : M F} → Mere (Agree' n a b)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold {ℓ κ} : {F : PFunctor {ℓ, κ}} (n : ℕ) (a b : M F)
           → ((P : ℕ → M F → M F → Ω)
@@ -800,7 +800,7 @@ pub mod PFunctor where
       cases_on x f = cases f x
 
       -- destructor for M-types, similar to `cases_on` but also
-      -- gives access directly to the root and subtrees on an M-type
+      -- gives access directly to the rot and subtrees on an M-type
       unfoldable pub cases_on' :
           (x : M F)
           (f : (a : F.A.carrier) (f : (F.B a).carrier → M F) → r (mk (Obj.mk {P = F} a f)))
@@ -819,7 +819,7 @@ pub mod PFunctor where
       refl {n = zero} x = trivial x x
       refl {n = suc m} x = dec (
           cases_on' {r = λ z. El (Agree'ᵖ (suc m) z z)} x
-            λ a f. (step f f Root.refl Root.refl λ i. refl (f i)).out)
+            λ a f. (step f f Rot.refl Rot.refl λ i. refl (f i)).out)
 
     pub Agree-iff_Agree' {ℓ κ} : {F : PFunctor {ℓ, κ}} {n : ℕ} (x y : M F)
         → Approx.Agree n ((unwrap x).approx n) ((unwrap y).approx (n + 1)) ↔ Agree' n x y
@@ -1203,7 +1203,7 @@ pub mod PFunctor where
               λ ps _. H ps
       ])
 
-    -- Bisimulation is the standard proof technique for equality between
+    -- Bisimulation is the standard prof technique for equality between
     -- infinite tree-like structures
     pub record IsBisimulation {ℓ κ} {F : PFunctor {ℓ, κ}} (R : M F → M F → Ω) : Type (ℓ ⊔ κ) where
       -- The head of the trees are equal
@@ -1224,7 +1224,7 @@ pub mod PFunctor where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsBisimulation R)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         mod _ (h₁ : IsBisimulation R) {a : F.A.carrier} where
           pub head : {a' : F.A.carrier} {f : (F.B a).carrier → M F} {f' : (F.B a').carrier → M F}

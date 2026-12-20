@@ -8,28 +8,28 @@ use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary32, binary64, down, fin, low, round, sum, up, with_sign
 from RattleFloats.Ordered use Between
-pub from RattleFloats.Proofs.Compare use eq_iff, le_iff, lt_iff
-from RattleFloats.Proofs.Fractions use //_pos, //_same, add-//, sub-//, zero-//
-from RattleFloats.Proofs.Rounding use fl-neg, fl_of_nonneg, grid_of-//, grid_of_mono
-from RattleFloats.Proofs.Signed use
+pub from RattleFloats.Profs.Compare use eq_iff, le_iff, lt_iff
+from RattleFloats.Profs.Fractions use //_pos, //_same, add-//, sub-//, zero-//
+from RattleFloats.Profs.Rounding use fl-neg, fl_of_nonneg, grid_of-//, grid_of_mono
+from RattleFloats.Profs.Signed use
     common_left, common_right, signed-div-//, signed-mul-//, signed-zero
-from RattleFloats.Proofs.Sqrt use root_to_round-//, root_to_round-zero
-pub from RattleFloats.Proofs.Sqrt use root_nonneg, root_squares, root_to_round_near
+from RattleFloats.Profs.Sqrt use rot_to_round-//, rot_to_round-zero
+pub from RattleFloats.Profs.Sqrt use rot_nonneg, rot_squares, rot_to_round_near
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌
 from RattleFloats.Support.Numbers use ltb, ltb→lt, pow_pos
 from RattleFloats.Support.Scale use grid, overflow, round_under, round_val
-from RattleFloats.Value use HasVal, IsFinite, fl, grid_of, largest, root_to_round, signed, val
+from RattleFloats.Value use HasVal, IsFinite, fl, grid_of, largest, rot_to_round, signed, val
 from RattleIntegers.Integer use pos, ℤ
-from RattleSep.Proofs.Ieee.Exact use HasValue
-from RattleSep.Proofs.Ieee.Fits use down_pos, up_pos
-from RattleSep.Proofs.Ieee.Numbers use eqb-suc-zero
-from RattleSep.Proofs.Ieee.Signs use with_sign-round
+from RattleSep.Profs.Ieee.Exact use HasValue
+from RattleSep.Profs.Ieee.Fits use down_pos, up_pos
+from RattleSep.Profs.Ieee.Numbers use eqb-suc-zero
+from RattleSep.Profs.Ieee.Signs use with_sign-round
 use native.Nat as Nat
 from reals.Rational.Rat use abs, neg, ℚ, 𝟘, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌/◌, ◌≤◌
 from reals.Rational.RatLaws use //_nonneg, ℚ_algebra
 from reals.Solver.Order use abs-neg, abs_of_nonneg, neg-neg
 from reals.Solver.Ring use cond_ind
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -43,18 +43,18 @@ Gives f r x = InRange f x ⊎ IsFinite r → HasVal r (fl f x)
 -- The float r is what `round` makes of a fraction whose value is x.
 abbrev pub Made : Format → Float → ℚ → Type 0
 Made f r x =
-    (s : Bool) × (a : ℕ) × (c : ℕ) × N.◌<◌ 0 c × (r ≡ round f s a c) × (x ≡ signed s (a // c))
+    (s : Bol) × (a : ℕ) × (c : ℕ) × N.◌<◌ 0 c × (r ≡ round f s a c) × (x ≡ signed s (a // c))
 
 -- ---- Values and signs
 
 pub HasVal-of_HasValue :
-    (x : Float) (s : Bool) (a c : ℕ) → N.◌<◌ 0 c → HasValue x s a c → HasVal x (signed s (a // c))
+    (x : Float) (s : Bol) (a c : ℕ) → N.◌<◌ 0 c → HasValue x s a c → HasVal x (signed s (a // c))
 unfolding val
 HasVal-of_HasValue (fin _ _ e) _ a c positive (sign, crossed) =
     (tt, ap₂ signed sign (//_same _ _ a c (down_pos e) positive crossed))
 HasVal-of_HasValue _ _ _ _ _ never = absurd never
 
-pub val-zero : (s : Bool) (e : ℤ) → val (fin s 0 e) ≡ 𝟘
+pub val-zero : (s : Bol) (e : ℤ) → val (fin s 0 e) ≡ 𝟘
 unfolding val
 val-zero s e = rw (Nat.zero-mul (up e), zero-// (down e)) (signed-zero s)
 
@@ -64,7 +64,7 @@ neg_val (fin false _ _) _ = (tt, refl)
 neg_val (fin true _ _) _ = (tt, sym (neg-neg ℚ_algebra _))
 neg_val _ never = absurd never
 
-abs-signed : (s : Bool) (a c : ℕ) → abs (signed s (a // c)) ≡ a // c
+abs-signed : (s : Bol) (a c : ℕ) → abs (signed s (a // c)) ≡ a // c
 abs-signed false a c = abs_of_nonneg ℚ_algebra _ (//_nonneg a c)
 abs-signed true a c = abs-neg ℚ_algebra _ ∙ abs_of_nonneg ℚ_algebra _ (//_nonneg a c)
 
@@ -75,7 +75,7 @@ abs_val _ never = absurd never
 
 -- ---- Rounding a fraction
 
-fl-signed : (f : Format) (s : Bool) (x : ℚ) → fl f (signed s x) ≡ signed s (fl f x)
+fl-signed : (f : Format) (s : Bol) (x : ℚ) → fl f (signed s x) ≡ signed s (fl f x)
 fl-signed _ false _ = refl
 fl-signed f true x = fl-neg f x
 
@@ -86,21 +86,21 @@ largest_under : (f : Format) → N.◌<◌ (grid_of f (largest f)) (overflow f)
 largest_under binary32 = rw (grid_of-// binary32 _ 1 omega) (ltb→lt _ _ tt)
 largest_under binary64 = rw (grid_of-// binary64 _ 1 omega) (ltb→lt _ _ tt)
 
-size_in_range : (f : Format) (s : Bool) (x : ℚ) → InRange f (signed s x) → x ≤ largest f
+size_in_range : (f : Format) (s : Bol) (x : ℚ) → InRange f (signed s x) → x ≤ largest f
 size_in_range _ false _ (_, high) = high
 size_in_range f true x (low, _) = lin low (reify atom) unfold follows in tt
 
-IsFinite-of_with_sign : (s : Bool) (x : Float) → IsFinite (with_sign s x) → IsFinite x
+IsFinite-of_with_sign : (s : Bol) (x : Float) → IsFinite (with_sign s x) → IsFinite x
 IsFinite-of_with_sign _ (fin _ _ _) _ = tt
 IsFinite-of_with_sign _ _ never = absurd never
 
 HasValue-with_sign :
-    (s t : Bool) (x : Float) (a c : ℕ) → HasValue x t a c → HasValue (with_sign s x) s a c
+    (s t : Bol) (x : Float) (a c : ℕ) → HasValue x t a c → HasValue (with_sign s x) s a c
 HasValue-with_sign _ _ (fin _ _ _) _ _ (_, crossed) = (refl, crossed)
 HasValue-with_sign _ _ _ _ _ never = absurd never
 
 pub round_gives :
-    (f : Format) (s : Bool) (a c : ℕ) → N.◌<◌ 0 c → Gives f (round f s a c) (signed s (a // c))
+    (f : Format) (s : Bol) (a c : ℕ) → N.◌<◌ 0 c → Gives f (round f s a c) (signed s (a // c))
 round_gives f s a c positive allowed =
     let sign = with_sign-round s f false a c in
     let on_grid = grid_of-// f a c positive in
@@ -122,7 +122,7 @@ Gives-of_Made f (s, a, c, positive, result, value) =
 -- ---- What each operation hands to `round`
 
 -- With b ≤ a, this is (b - a) / c: the sign is negative unless a and b are equal.
-signed_difference : (a b c : ℕ) (s : Bool)
+signed_difference : (a b c : ℕ) (s : Bol)
     → N.◌≤◌ b a
     → ltb b a ≡ s
     → neg (a // c) + b // c ≡ signed s (N.◌-◌ a b // c)
@@ -131,7 +131,7 @@ signed_difference a b c false order test =
     let equal : a ≡ b = grind_qf in
     lin (sub-// a b c order & ap (λ (n : ℕ). n // c) equal) (reify atom) unfold follows in tt
 
-sum_made : (f : Format) (s : Bool) (a : ℕ) (t : Bool) (b c : ℕ)
+sum_made : (f : Format) (s : Bol) (a : ℕ) (t : Bol) (b c : ℕ)
     → N.◌<◌ 0 c
     → Made f (sum f s a t b c) (signed s (a // c) + signed t (b // c))
 sum_made _ false a false b c positive = (false, _, c, positive, refl, sym (add-// a b c))
@@ -148,7 +148,7 @@ sum_made f true a false b c positive =
         lin (sub-// b a c grind_qf) (reify atom) unfold follows in tt))
       λ not_less. (ltb b a, _, c, positive, refl, signed_difference a b c _ grind_qf refl)
 
-fractions_made : (f : Format) (s : Bool) (a : ℕ) (t : Bool) (b : ℕ) {c d : ℕ}
+fractions_made : (f : Format) (s : Bol) (a : ℕ) (t : Bol) (b : ℕ) {c d : ℕ}
     → N.◌<◌ 0 c
     → N.◌<◌ 0 d
     → Made f (sum f s (N.◌*◌ a d) t (N.◌*◌ b c) (N.◌*◌ c d)) (signed s (a // c) + signed t (b // d))
@@ -258,13 +258,13 @@ mod _ (f : Format) (x y : Float) where
 pub sqrt_val : (f : Format) (x : Float)
     → IsFinite x
     → 𝟘 ≤ val x
-    → InRange f (root_to_round (val x))
-    → HasVal (F.sqrt f x) (fl f (root_to_round (val x)))
+    → InRange f (rot_to_round (val x))
+    → HasVal (F.sqrt f x) (fl f (rot_to_round (val x)))
 unfolding val
 sqrt_val f (fin s zero e) _ _ _ =
-    (tt, val-zero s (pos 0) ∙ sym (rw (val-zero s e, root_to_round-zero) (fl-zero f)))
+    (tt, val-zero s (pos 0) ∙ sym (rw (val-zero s e, rot_to_round-zero) (fl-zero f)))
 sqrt_val f (fin false (suc _) e) _ _ range =
-    Gives-of_Made f (false, _, _, pow_pos 2272, refl, root_to_round-// _ _ (down_pos e)) (inl range)
+    Gives-of_Made f (false, _, _, pow_pos 2272, refl, rot_to_round-// _ _ (down_pos e)) (inl range)
 sqrt_val _ (fin true (suc m) e) _ nonneg _ =
     let size = //_pos _ _ (Nat.mul-pos {m = suc m} omega (up_pos e)) (down_pos e) in
     absurd (lin (size & nonneg) (reify atom) unfold follows in tt)

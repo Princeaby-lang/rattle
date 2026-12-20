@@ -23,33 +23,33 @@ from RattleFunction.Processor use Routine
 from RattleIntegers.Integer use pos
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, fits_iff
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, fits_iff
 from RattleLanguage.Syntax use
     IntTy, Intrinsic, Local, Operand, Ty, assign, constant, intrinsic, local_types, map_pages,
     remap_pages, spawn, system_call, u32, u64, unmap_pages, wait, wake
 from RattleLanguage.Target use has_intrinsic, signed_word, unsigned_word
 from RattleLanguage.Types use scalar
-from RattleLanguage.Value use Callee, Pointer, Value, bool, eqb_IntTy, int, ptr, to_function, unit
+from RattleLanguage.Value use Callee, Pointer, Value, bol, eqb_IntTy, int, ptr, to_function, unit
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
 from RattleMini.Code use Code
 from RattleMini.Control use in_words, intrinsic_code, routine_named
 from RattleMini.Frames use Home
 from RattleMini.Statements.Calls use Passed, a_number, address_at, as_word, routine_call, word_at
-from RattleMiniProof.Activation.Changes use is_ordered
-from RattleMiniProof.Activation.Trees use if_found, if_passes, no_action, regrouped
-from RattleMiniProof.Control.Claims use GoesOn, IsAt, IsRunBy, statement_tree
-from RattleMiniProof.Control.Passing use IsInWord, context_is_for_x86, word_for
-from RattleMiniProof.Control.Routines.Calling use calling
-from RattleMiniProof.Control.Routines.Words use AreWords, traverse-take, with_more, words_found
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Described, Heap, IsFrame, Ready, Scope
-from RattleMiniProof.Machine.Placed use past
+from RattleMiniProf.Activation.Changes use is_ordered
+from RattleMiniProf.Activation.Trees use if_found, if_passes, no_action, regrouped
+from RattleMiniProf.Control.Claims use GoesOn, IsAt, IsRunBy, statement_tree
+from RattleMiniProf.Control.Passing use IsInWord, context_is_for_x86, word_for
+from RattleMiniProf.Control.Routines.Calling use calling
+from RattleMiniProf.Control.Routines.Words use AreWords, traverse-take, with_more, words_found
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Described, Heap, IsFrame, Ready, Scope
+from RattleMiniProf.Machine.Placed use past
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌ as append, ◌∷◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -119,12 +119,12 @@ mod _ {linked : Linked} (this : Activation linked) where
             omega only (is_small, same), tt)
 
     no_timeout : (bytes : ℕ → ℕ)
-        → AreWords this memory bytes [ a_number 0, a_number 0 ] [ bool false, int u64 (pos 0) ]
+        → AreWords this memory bytes [ a_number 0, a_number 0 ] [ bol false, int u64 (pos 0) ]
     no_timeout _ =
         let holds =
           holds_of_represents this.context.declarations (context_is_for_x86 this) (Described this)
             memory 0 in
-        ((tt, holds (bool false) refl, refl), ((tt, holds (int u64 (pos 0)) (refl, refl, tt), refl),
+        ((tt, holds (bol false) refl, refl), ((tt, holds (int u64 (pos 0)) (refl, refl, tt), refl),
           tt))
 
     all_of_them : (bytes : ℕ → ℕ)
@@ -219,7 +219,7 @@ mod _ {linked : Linked} (this : Activation linked) (goal : Goal (runner_of this.
           calling this goal scope locals h
             (Builtin.spawn (Invocation.call callee [ ptr argument ] (scalar Ty.unit)) size)
             Routine.spawn Runtime.Spawn [ own, ptr argument, int u64 (pos size) ]
-            (λ started. some (bool started)) it.passed target home rest from s spawns refl
+            (λ started. some (bol started)) it.passed target home rest from s spawns refl
             (λ _. refl) (λ _. (refl, refl)) omega is_home it.is_at ready
             (subst (λ a. Gives it.passed [ own, ptr argument, a ])
               (number_found u64 value size is_size)
@@ -227,8 +227,8 @@ mod _ {linked : Linked} (this : Activation linked) (goal : Goal (runner_of this.
             it.goes_on
   spawns_thread _ _ = no_action next
 
-  waits_with : (pointer : Pointer) (value : Value) (has_timeout : Bool) (time : ℕ)
-      → Calls Runtime.Wait [ ptr pointer, value, bool has_timeout, int u64 (pos time) ]
+  waits_with : (pointer : Pointer) (value : Value) (has_timeout : Bol) (time : ℕ)
+      → Calls Runtime.Wait [ ptr pointer, value, bol has_timeout, int u64 (pos time) ]
       → At this goal scope.frames
           (run_action (RattleDenotation.Intrinsics.waiting this.context pointer value has_timeout)
             >>= next)
@@ -237,24 +237,24 @@ mod _ {linked : Linked} (this : Activation linked) (goal : Goal (runner_of this.
       if_found next (as_number u32 value) _ λ expected found.
         calling this goal scope locals h (on_world (Request.wait pointer expected has_timeout))
           Routine.wait Runtime.Wait
-          [ ptr pointer, int u32 (pos expected), bool has_timeout, int u64 (pos time) ]
+          [ ptr pointer, int u32 (pos expected), bol has_timeout, int u64 (pos time) ]
           (λ _. some unit) it.passed target home rest from s waits refl (λ _. refl)
           (λ _. (refl, refl)) omega is_home it.is_at ready
-          (subst (λ a. Gives it.passed [ ptr pointer, a, bool has_timeout, int u64 (pos time) ])
+          (subst (λ a. Gives it.passed [ ptr pointer, a, bol has_timeout, int u64 (pos time) ])
             (number_found u32 value expected found) it.gives)
           it.goes_on
 
   waits_forever : (a b : Value)
-      → Calls Runtime.Wait [ a, b, bool false, int u64 (pos 0) ]
+      → Calls Runtime.Wait [ a, b, bol false, int u64 (pos 0) ]
       → Operates wait [ a, b ]
   waits_forever (ptr pointer) value it = waits_with pointer value false 0 it
   waits_forever _ _ _ = no_action next
 
   waits_a_while :
-      (a b c : Value) → Calls Runtime.Wait [ a, b, bool true, c ] → Operates wait [ a, b, c ]
+      (a b c : Value) → Calls Runtime.Wait [ a, b, bol true, c ] → Operates wait [ a, b, c ]
   waits_a_while (ptr pointer) value time it = if_found next (as_number u64 time) _ λ n found.
       waits_with pointer value true n (
-        subst (λ c. Calls Runtime.Wait [ ptr pointer, value, bool true, c ])
+        subst (λ c. Calls Runtime.Wait [ ptr pointer, value, bol true, c ])
           (number_found u64 time n found) it)
   waits_a_while _ _ _ _ = no_action next
 
@@ -388,7 +388,7 @@ mod _ {linked : Linked} (this : Activation linked) (goal : Goal (runner_of this.
             ∙ some-injective _ values same)
           (operates x y z is_x is_y is_z)
 
-    true_is_read : read this.context locals (constant Ty.bool 1) ≡ some (bool true)
+    true_is_read : read this.context locals (constant Ty.bol 1) ≡ some (bol true)
     true_is_read = refl
 
     evaluates : (name : Intrinsic) (operands : List Operand)
@@ -413,7 +413,7 @@ mod _ {linked : Linked} (this : Activation linked) (goal : Goal (runner_of this.
         waits_forever x y
           (calls_with _ _ _ [ x, y ] _ found (rw (is_x, is_y)) (no_timeout this h.memory))
     evaluates wait [ a, b, c ] _ found = with_three wait a b c λ x y z is_x is_y is_z.
-        waits_a_while x y z (calls_just _ _ [ x, y, bool true, z ] found (rw (is_x, is_y, is_z)))
+        waits_a_while x y z (calls_just _ _ [ x, y, bol true, z ] found (rw (is_x, is_y, is_z)))
     evaluates wake [ a ] _ found =
         with_one wake a λ x is_x.
           wakes_all x (calls_with _ _ _ [ x ] _ found (rw is_x) (all_of_them this h.memory))

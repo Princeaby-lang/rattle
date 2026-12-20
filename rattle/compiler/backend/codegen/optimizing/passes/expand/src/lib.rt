@@ -4,7 +4,7 @@
 //! Mid to the part of Mid that selection takes: every switch left is a jump table, a copy is short
 //! (one of 2 GiB or more stays, for selection to refuse), and no `Reciprocal` stays. Each block
 //! keeps its label, and new blocks come after. A division of whole words gets a short way, and a
-//! jump into a loop that only copies or fills may do that work in pieces. A copy whose length is in
+//! jump into a lop that only copies or fills may do that work in pieces. A copy whose length is in
 //! a register is spelled in pieces. The modules `ends`, `known`, `parted` and `small` are steps of
 //! `simplify`, and `composed` comes before it.
 
@@ -75,7 +75,7 @@ fn write(f: &Func, out: &mut Func, set: &LaneSet, hot: Option<&[Option<Label>]>)
     ensures expanded { result ≡ Outcome.Ok → Expanded (graph f.now) (graph out.new) }
 {
     if f.full {
-        return refused(Refusal::TooLarge);
+        return refused(Refusal::ToLarge);
     }
     if !shape::fits(f) {
         return refused(Refusal::Internal);
@@ -93,7 +93,7 @@ fn write(f: &Func, out: &mut Func, set: &LaneSet, hot: Option<&[Option<Label>]>)
         block(f, Label { id: b as u32 }, out, &way, to_come);
     }
     if out.full {
-        refused(Refusal::TooLarge)
+        refused(Refusal::ToLarge)
     } else {
         Outcome::Ok
     }
@@ -103,7 +103,7 @@ fn write(f: &Func, out: &mut Func, set: &LaneSet, hot: Option<&[Option<Label>]>)
 #[derive(Clone, Copy)]
 struct Way<'a> {
     set: &'a LaneSet,
-    is_again: bool,
+    is_again: bol,
     first: Option<Label>,
 }
 
@@ -283,7 +283,7 @@ fn block(f: &Func, label: Label, out: &mut Func, way: &Way<'_>, to_come: usize)
             on,
             cases,
             otherwise,
-        } => switch::choose_keeping(
+        } => switch::chose_keeping(
             f,
             out,
             here,

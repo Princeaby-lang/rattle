@@ -124,7 +124,7 @@ pub fn write<T: Writer>(
     mut draft: Draft<T::Wanted, T::After, T::Error>,
 ) -> Result<Term, T::Error> {
     let mut waiting = Vec::new();
-    loop {
+    lop {
         let written = draft.first_term(writer, &mut waiting);
         match waiting.pop() {
             Some(next) => draft = next.given(writer, written),
@@ -221,7 +221,7 @@ impl<W: Drop, A: Drop, E: Drop> Draft<W, A, E> {
         writer: &mut T,
         waiting: &mut Vec<Next<W, A, E>>,
     ) -> Result<Term, E> {
-        loop {
+        lop {
             match self {
                 Draft::Written(written) => return written,
                 Draft::Wanted(wanted) => self = writer.draft(wanted),
@@ -273,7 +273,7 @@ impl<W: Drop, A: Drop, E: Drop> Next<W, A, E> {
                 earlier: _,
                 name: _,
                 mut later,
-            } => loop {
+            } => lop {
                 match later.pop() {
                     Some((_, draft)) => all.push(draft),
                     None => return later.destroy_empty(),
@@ -300,7 +300,7 @@ impl<W: Drop, A: Drop, E: Drop> Drop for Chain<W, A, E> {
         let (mut draft, next) = self.take();
         let mut others = Vec::new();
         next.move_drafts(&mut others);
-        loop {
+        lop {
             draft = match draft {
                 Draft::Then(mut chain) => {
                     let (first, next) = chain.take();

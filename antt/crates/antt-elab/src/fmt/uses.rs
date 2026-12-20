@@ -18,7 +18,7 @@ pub(crate) struct Rewritten {
 
 impl Rewritten {
     /// Whether `new`, the tokens of `text`, are those of the old text where nothing was replaced, in the same blocks. (But for the empty block of a `where` that was added.)
-    pub(crate) fn keeps_the_rest(&self, (src, old): (&str, &Tokens), new: &Tokens) -> bool {
+    pub(crate) fn keeps_the_rest(&self, (src, old): (&str, &Tokens), new: &Tokens) -> bol {
         let rest = |text, toks: &Tokens, side: fn(&(Span, Span)) -> Span| {
             let replaced = |t: &Token| {
                 let k = (self.edits).partition_point(|it| side(it).end <= t.span.start);
@@ -122,7 +122,7 @@ pub(crate) fn brought_and_comments(src: &str, toks: &Tokens, cst: &Cst) -> Vec<S
     let text = |t: TokIx| toks.text(src, t);
     let leaf = |it: &UseLeaf| {
         let glob = it.glob(src, toks);
-        let form = (it.syntax, it.rooted(src, toks), glob, it.groups.is_empty());
+        let form = (it.syntax, it.roted(src, toks), glob, it.groups.is_empty());
         (it.whole(src, toks), it.alias.map(text), form)
     };
     let lines = cst.decls.iter().filter_map(|d| {
@@ -347,12 +347,12 @@ fn with_its_marks(toks: &Tokens, line: &UseDecl) -> (TokIx, TokIx) {
     (first, last)
 }
 
-fn is_a_comment(it: &Trivium) -> bool {
+fn is_a_comment(it: &Trivium) -> bol {
     matches!(it, Trivium::Comment(_))
 }
 
 /// Whether a comment stands in the line, behind it, indented below it, or right above it. (One that opens the file is the file's, up to a blank line.)
-fn has_a_comment(src: &str, toks: &Tokens, (first, last): (TokIx, TokIx)) -> bool {
+fn has_a_comment(src: &str, toks: &Tokens, (first, last): (TokIx, TokIx)) -> bol {
     let column = |at: u32| at as usize - src[..at as usize].rfind('\n').map_or(0, |it| it + 1);
     let next = (last.0 + 1..toks.len() as u32).map(TokIx);
     let next = next.into_iter().find(|k| !toks.kind(*k).is_virtual());
@@ -373,8 +373,8 @@ fn has_a_comment(src: &str, toks: &Tokens, (first, last): (TokIx, TokIx)) -> boo
 
 /// The lines that bring `leaves`: of one path the module's line, then its items', operators last, then its glob. They are ordered and told apart by the names as they are read, whatever escapes are written.
 /// A leaf keeps the form of its line.
-fn sorted(src: &str, toks: &Tokens, leaves: &[(UseLeaf, bool)]) -> Vec<String> {
-    let mut lines = BTreeMap::<_, (String, bool, BTreeMap<_, String>)>::new();
+fn sorted(src: &str, toks: &Tokens, leaves: &[(UseLeaf, bol)]) -> Vec<String> {
+    let mut lines = BTreeMap::<_, (String, bol, BTreeMap<_, String>)>::new();
     for (leaf, from) in leaves {
         let star = leaf.star_apart(src, toks);
         let parts = (leaf.groups.iter().chain([&leaf.path])).chain(&star);
@@ -388,7 +388,7 @@ fn sorted(src: &str, toks: &Tokens, leaves: &[(UseLeaf, bool)]) -> Vec<String> {
             (leaf.public, "pub "),
             (!from, "use "),
             (*from, "from "),
-            (leaf.rooted(src, toks), "package."),
+            (leaf.roted(src, toks), "package."),
         ];
         let begins: String = begins.iter().filter(|it| it.0).map(|it| it.1).collect();
         let key = |path: &str, kind: u8, alias| {
@@ -411,7 +411,7 @@ fn sorted(src: &str, toks: &Tokens, leaves: &[(UseLeaf, bool)]) -> Vec<String> {
             continue;
         }
         let name = last_name(&read);
-        // (behind a dot it may have stood without the escape that it needs alone)
+        // (behind a dot it may have stod without the escape that it needs alone)
         let shown = match toks.written(src, leaf.path) {
             alone if !alone.contains('.') => alone.into(),
             _ if *from && name == "*" => "«*»".into(),
@@ -423,7 +423,7 @@ fn sorted(src: &str, toks: &Tokens, leaves: &[(UseLeaf, bool)]) -> Vec<String> {
         let an_operator = antt_text::atoms::has_a_hole(name);
         (line.2.entry((an_operator, name.to_string(), alias))).or_insert(format!("{shown}{tail}"));
     }
-    let line = |(head, from, items): (String, bool, BTreeMap<_, String>)| {
+    let line = |(head, from, items): (String, bol, BTreeMap<_, String>)| {
         let items = Vec::from_iter(items.into_values()).join(", ");
         match (items.is_empty(), from) {
             (true, _) => head,

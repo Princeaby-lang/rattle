@@ -6,7 +6,7 @@ use crate::cells::Key::{Shown, Typed};
 use crate::cells::{Formula, Key, Value};
 use crate::queries::Sheet;
 use engine::{Engine, Mode};
-use pool::Pool;
+use pol::Pol;
 
 fn enter(sheet: &mut Engine<Sheet>, cell: u32, formula: Formula)
     total_if { bounds-end }
@@ -18,7 +18,7 @@ fn enter(sheet: &mut Engine<Sheet>, cell: u32, formula: Formula)
 /// What the cell shows, unless it reaches a cycle.
 #[partial]
 fn show(sheet: &mut Engine<Sheet>, cell: u32) -> Option<u32> {
-    let _ = engine::build(sheet, &Sheet, &[Shown(cell)], &Pool::new(1));
+    let _ = engine::build(sheet, &Sheet, &[Shown(cell)], &Pol::new(1));
     match sheet.get(Shown(cell)) {
         Some(Value::Number(number)) => Some(*number),
         _ => None,
@@ -122,7 +122,7 @@ fn a_cycle_stops_only_the_goals_that_reach_it() {
     let mut sheet = example(Mode::Incremental);
     enter(&mut sheet, 0, Max(2, 2));
 
-    let cycle = engine::build(&mut sheet, &Sheet, &[Shown(3), Shown(1)], &Pool::new(1)).expect_err(
+    let cycle = engine::build(&mut sheet, &Sheet, &[Shown(3), Shown(1)], &Pol::new(1)).expect_err(
         "a cycle",
     );
     assert_keys(cycle.keys(), &[Shown(2), Shown(0)]);
@@ -163,12 +163,12 @@ fn a_long_chain_needs_no_stack() {
     assert_eq!(show(&mut sheet, 100_000), Some(1));
 }
 
-/// The proofs allow the engine to abort or hang, so this runs it on many small graphs, most with cycles.
+/// The profs allow the engine to abort or hang, so this runs it on many small graphs, most with cycles.
 #[test]
 #[partial]
 fn random_edits_always_finish() {
     let mut sheet = Engine::new(Mode::Incremental);
-    let pool = Pool::new(2);
+    let pol = Pol::new(2);
     let mut state = 1;
     for _ in 0..10_000u32 {
         let a = random(&mut state);
@@ -183,7 +183,7 @@ fn random_edits_always_finish() {
             &mut sheet,
             &Sheet,
             &[Shown(a), Shown(b), Shown(cell)],
-            &pool,
+            &pol,
         );
     }
 }

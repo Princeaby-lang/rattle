@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
 from RattleDenotation.Context use Context, concrete, gives, has_type, performs
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use
-    Flow, and_then, choose_nans, finish_with, normally, or_fault, run_action, run_body, run_rvalue
+    Flow, and_then, chose_nans, finish_with, normally, or_fault, run_action, run_body, run_rvalue
 from RattleDenotation.Expressions use Locals, evaluate, read, store_action, update
 from RattleDenotation.Intrinsics use atomic_layout
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, on_memory
@@ -17,9 +17,9 @@ from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.MemoryOp use load, store
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Copying use stores_bytes
-from RattleLanguage.Proofs.Information use AreBytes
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl, fits-from_bits
+from RattleLanguage.Profs.Copying use stores_bytes
+from RattleLanguage.Profs.Information use AreBytes
+from RattleLanguage.Profs.Value use eqb_IntTy_refl, fits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Body, IntTy, Local, Operand, Ordering, Rvalue, Ty, assign, copy, deref, skip, ◌⨾◌
@@ -27,21 +27,21 @@ from RattleLanguage.Target use Target, signed_word, unsigned_word
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Pointer, Value, fits, from_bits, int, ptr, unit, width
 from RattleMachine.World use atomic_answer, reads
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
 from RattleOneThread.Plain use AlignsIntegers, IsNew, around, is_integer
-from RattleOneThread.Proofs.Following use
-    Follows, Meanwhile, Site, atomically, is_doomed, loads, waits
-from RattleOneThread.Proofs.Locals use Extends, Flows, follows_finish, has_more, set_new
-from RattleOneThread.Proofs.Numbers use is_not_empty, read_is_small
-use RattleOneThread.Proofs.Staying as Staying
-from RattleOneThread.Proofs.Staying use Stays, is_still, was_none
-from RattleOneThread.Proofs.Trees use follows_at, follows_bind, follows_pure, one_step, roots_at
+from RattleOneThread.Profs.Following use
+    Follows, Meanwhile, Site, atomically, is_domed, loads, waits
+from RattleOneThread.Profs.Locals use Extends, Flows, follows_finish, has_more, set_new
+from RattleOneThread.Profs.Numbers use is_not_empty, read_is_small
+use RattleOneThread.Profs.Staying as Staying
+from RattleOneThread.Profs.Staying use Stays, is_still, was_none
+from RattleOneThread.Profs.Trees use follows_at, follows_bind, follows_pure, one_step, rots_at
 from RattleTrees.Node use fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind-pure, node-bind, pure-bind, root-node
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use leb
+from RattleTrees.Profs.Tree use bind-pure, node-bind, pure-bind, rot-node
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use leb
 from native.List use get_elem?, length
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List, ◌++◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
@@ -180,7 +180,7 @@ mod _ (scene : Scene) where
 
   mod _ (pointer : Pointer)
       (points : read scene.context scene.old scene.pointer ≡ some (ptr pointer)) where
-    abbrev pub storing : Bytes → (Unit {0} → Code Flow) → Root Flow
+    abbrev pub storing : Bytes → (Unit {0} → Code Flow) → Rot Flow
     storing bytes next = op (inl (on_memory (store pointer layout.size layout.align bytes))) next
 
     pub stores :
@@ -188,7 +188,7 @@ mod _ (scene : Scene) where
         → Near locals
         → read scene.context locals source ≡ some (int own n)
         → layout.encode 0 (int own n) ≡ some bytes
-        → root (running (Mir.store (deref scene.pointer scene.ty) source ⨾ rest) locals)
+        → rot (running (Mir.store (deref scene.pointer scene.ty) source ⨾ rest) locals)
           ≡ storing bytes λ _. running rest locals
     stores locals source n own bytes rest near found encodes =
         let place = deref scene.pointer scene.ty in
@@ -203,8 +203,8 @@ mod _ (scene : Scene) where
         let action : store_action scene.context locals place source 0
             ≡ performs (on_memory (store pointer layout.size layout.align bytes)) λ _. some unit =
           rw (at, scene.is_it, found, encodes) in
-        ap root (
-          ap (λ value. (choose_nans value >>= act) >>= next) found
+        ap rot (
+          ap (λ value. (chose_nans value >>= act) >>= next) found
           ∙ ap (λ first. first >>= next)
               (pure-bind 0 act
                 ∙ ap (λ it. run_action it >>= done) action
@@ -212,7 +212,7 @@ mod _ (scene : Scene) where
                 ∙ ap (λ k. node (op o k)) (fun_ext λ _. pure-bind unit done))
           ∙ node-bind _ next
           ∙ ap (λ k. node (op o k)) (fun_ext λ _. pure-bind (normally locals) next))
-        ∙ root-node _
+        ∙ rot-node _
 
     mod _ (change : Body) where
       abbrev pub after_load : Bytes → Code Flow
@@ -225,7 +225,7 @@ mod _ (scene : Scene) where
       with_loaded n = update scene.new scene.loaded (int scene.it (from_bits scene.it n))
 
       starts :
-          root (
+          rot (
             running
               (around
                 (length scene.base)
@@ -239,11 +239,11 @@ mod _ (scene : Scene) where
           let action : evaluate scene.context scene.new (Mir.load (deref scene.pointer scene.ty))
               ≡ performs (on_memory (load pointer layout.size layout.align)) layout.decode =
             rw (at, scene.is_it) in
-          ap root (
+          ap rot (
             ap (λ it. (run_action it >>= finish) >>= next) action
             ∙ ap (λ first. first >>= next) (node-bind _ finish)
             ∙ node-bind _ next)
-          ∙ root-node _
+          ∙ rot-node _
 
       pub loaded_as : (bytes : Bytes) (n : ℕ)
           → read_number target.endianness layout.size bytes ≡ some n
@@ -274,11 +274,11 @@ mod _ (scene : Scene) where
 
       pub by_loading :
           (source : Code Flow) (order : Ordering) (o : AtomicOp) (next : AtomicAnswer o → Code Flow)
-          → root source ≡ atomically (site pointer) order o next
+          → rot source ≡ atomically (site pointer) order o next
           → reads o ≡ true
           → ((bytes : Bytes)
               → read_number target.endianness layout.size bytes ≡ none
-              → root (next (atomic_answer o bytes)) ≡ fault)
+              → rot (next (atomic_answer o bytes)) ≡ fault)
           → ((R : Code Flow → Code Flow → Type 0) (bytes : Bytes) (n : ℕ)
               → Ending R
               → read_number target.endianness layout.size bytes ≡ some n
@@ -291,7 +291,7 @@ mod _ (scene : Scene) where
                   types scene.result scene.loaded scene.ty scene.pointer change)
                 scene.new)
               source
-      by_loading _ order o next is_atomic does_read faults goes = roots_at starts is_atomic (
+      by_loading _ order o next is_atomic does_read faults goes = rots_at starts is_atomic (
           one_step
             {I = (locals : Locals) × (value : Value) × Near locals
               × (locals scene.loaded ≡ some value)}
@@ -304,6 +304,6 @@ mod _ (scene : Scene) where
                       | some n ↦ λ found.
                           goes R bytes n (λ locals value near holds. r (locals, value, near, holds))
                             found (read_is_small target.endianness scene.it bytes n valid found)
-                      | none ↦ λ found. waits (is_doomed _ order o next (faults bytes found))
+                      | none ↦ λ found. waits (is_domed _ order o next (faults bytes found))
                     ])
                 refl)

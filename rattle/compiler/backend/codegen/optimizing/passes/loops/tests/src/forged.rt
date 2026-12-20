@@ -5,13 +5,13 @@
 
 use crate::expect;
 use ids::Label;
-use loops::counted::surely_leaves;
+use lops::counted::surely_leaves;
 use machine::Width;
 use mid::{Cond, Func};
 use mid_func::regs::Regs;
 use write::{BOUND, Block, COUNTER, FLAG, block, branch, imm, jump, on_flag, reg, step, write};
 
-fn leaves(f: &mut Func, blocks: &[Block], from: u32, test: u32) -> bool {
+fn leaves(f: &mut Func, blocks: &[Block], from: u32, test: u32) -> bol {
     write(f, blocks, FLAG);
     let exit = Label {
         id: blocks.len() as u32 + 1,
@@ -36,7 +36,7 @@ pub fn run(f: &mut Func) {
     );
 
     let spins = [block(&[], jump(1))];
-    expect("`loop {}` is refused", !leaves(f, &spins, 1, 1));
+    expect("`lop {}` is refused", !leaves(f, &spins, 1, 1));
     let by_two = [block(&[step(COUNTER, 2)], test(Cond::Ne, reg(BOUND), 1, 2))];
     expect("a step of 2 is refused", !leaves(f, &by_two, 1, 1));
     let to_most = [block(&[up], test(Cond::Ule, imm(u64::MAX), 1, 2))];
@@ -48,8 +48,8 @@ pub fn run(f: &mut Func) {
         block(&[up], test(Cond::Ult, reg(BOUND), 1, 3)),
         block(&[], jump(2)),
     ];
-    expect("the counted loop is taken", leaves(f, &beside, 1, 1));
-    expect("another loop's test is refused", !leaves(f, &beside, 2, 1));
+    expect("the counted lop is taken", leaves(f, &beside, 1, 1));
+    expect("another lop's test is refused", !leaves(f, &beside, 2, 1));
 
     let inside = [
         block(&[], on_flag(1, 2)),

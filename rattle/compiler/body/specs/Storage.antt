@@ -13,9 +13,9 @@ from Rattle.body.types use
 from Rattle.types.types use head-Lifetime as Lifetime, table-Ty as Ty
 from RattleLanguage.Options use all, any
 from RattleLemmas.Lists use slice
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, map, none as None, some as Some
 
@@ -25,7 +25,7 @@ pub record Stored : Type 0 where
   pub sites : List Site
   pub declarations : List Declaration
   pub places : List Entry
-  pub roots : List Place
+  pub rots : List Place
   pub arms : List Arm
   pub keys : List ℕ
   pub operands : List Operand
@@ -43,7 +43,7 @@ stored tables = record {
   sites = tables.sites;
   declarations = tables.declarations;
   places = tables.places.entries;
-  roots = tables.places.roots;
+  rots = tables.places.rots;
   arms = tables.arms;
   keys = tables.keys;
   operands = tables.operands;
@@ -62,7 +62,7 @@ nothing_stored = record {
   sites = [];
   declarations = [];
   places = [];
-  roots = [];
+  rots = [];
   arms = [];
   keys = [];
   operands = [];
@@ -79,22 +79,22 @@ abbrev pub within : {A : Type 0} → List A → Extent → List A
 within entries extent = slice entries extent.start extent.end
 
 -- There is such an entry, and it passes the test.
-abbrev pub has_at : {A : Type 0} → List A → ℕ → (A → Bool) → Bool
+abbrev pub has_at : {A : Type 0} → List A → ℕ → (A → Bol) → Bol
 has_at entries index test = elim (get_elem? entries index) [ Some it ↦ test it | None ↦ false ]
 
 -- Each entry passes the test, which also has its index.
-abbrev pub all_from : {A : Type 0} (index : ℕ) → (ℕ → A → Bool) → List A → Bool
+abbrev pub all_from : {A : Type 0} (index : ℕ) → (ℕ → A → Bol) → List A → Bol
 all_from _ _ [] = true
 all_from index test (first ∷ rest) = test index first && all_from (index + 1) test rest
 
-abbrev pub same_step : Step → Step → Bool
+abbrev pub same_step : Step → Step → Bol
 same_step Step.Deref Step.Deref = true
 same_step (Step.Field i) (Step.Field j) = eqb i j
 same_step (Step.Payload v i) (Step.Payload w j) = eqb v w && eqb i j
 same_step (Step.Element x) (Step.Element y) = eqb x.field-0 y.field-0
 same_step _ _ = false
 
-abbrev pub is_reached_by : Place → Step → Entry → Bool
+abbrev pub is_reached_by : Place → Step → Entry → Bol
 is_reached_by parent step entry = elim entry.from [
   | Some (its_parent, its_step) ↦ eqb parent.field-0 its_parent.field-0 && same_step step its_step
   | None ↦ false
@@ -128,36 +128,36 @@ mod _ (it : Stored) where
       ]
 
   -- A variable's place has its type. Any other place follows its parent, and is there once.
-  abbrev pub is_place : ℕ → Entry → Bool
+  abbrev pub is_place : ℕ → Entry → Bol
   is_place place entry = elim entry.from [
     | None ↦
-        has_at it.roots entry.root.field-0 (λ root. eqb root.field-0 place)
-        && has_at it.declarations entry.root.field-0
+        has_at it.rots entry.rot.field-0 (λ rot. eqb rot.field-0 place)
+        && has_at it.declarations entry.rot.field-0
             λ declared. eqb declared.ty.index entry.ty.index
     | Some (parent, step) ↦
         ltb parent.field-0 place
-        && has_at it.places parent.field-0 (λ above. eqb above.root.field-0 entry.root.field-0)
+        && has_at it.places parent.field-0 (λ above. eqb above.rot.field-0 entry.rot.field-0)
         && not (any (is_reached_by parent step) (take place it.places))
   ]
 
-  abbrev pub is_root : ℕ → Place → Bool
-  is_root variable place =
+  abbrev pub is_rot : ℕ → Place → Bol
+  is_rot variable place =
       has_at it.places place.field-0
-        λ entry. eqb entry.root.field-0 variable && elim entry.from [ None ↦ true | Some _ ↦ false ]
+        λ entry. eqb entry.rot.field-0 variable && elim entry.from [ None ↦ true | Some _ ↦ false ]
 
-  abbrev pub has_its_flag : ℕ → Entry → Bool
+  abbrev pub has_its_flag : ℕ → Entry → Bol
   has_its_flag place entry = elim entry.flag [
     | Some flag ↦ has_at it.flagged flag λ flagged. eqb flagged.field-0 place
     | None ↦ true
   ]
 
-  abbrev pub is_flagged : ℕ → Place → Bool
+  abbrev pub is_flagged : ℕ → Place → Bol
   is_flagged flag place =
       has_at it.places place.field-0
         λ entry. elim entry.flag [ Some its ↦ eqb its flag | None ↦ false ]
 
   -- The arms' bodies follow each other from `start`, and then comes the last body.
-  abbrev pub arms_fill : (Extent → Bool) → (start : ℕ) → List Arm → (last : Body) → Bool
+  abbrev pub arms_fill : (Extent → Bol) → (start : ℕ) → List Arm → (last : Body) → Bol
   arms_fill is_body start [] last = eqb last.field-0.start start && is_body last.field-0
   arms_fill is_body start (first ∷ rest) last =
       eqb first.body.field-0.start start
@@ -165,14 +165,14 @@ mod _ (it : Stored) where
       && arms_fill is_body first.body.field-0.end rest last
 
   -- What a statement contains fills the points from `start` to `end`.
-  abbrev pub contents_fill : (Extent → Bool) → (start end : ℕ) → Statement → Bool
+  abbrev pub contents_fill : (Extent → Bol) → (start end : ℕ) → Statement → Bol
   contents_fill is_body start end statement =
       let last_of = λ (arms : List Arm) (last : Body).
         arms_fill is_body start arms last && eqb last.field-0.end end in
       elim statement [
         | Statement.Scope _ body ↦ last_of [] body
         | Statement.Block body ↦ last_of [] body
-        | Statement.Loop body ↦ last_of [] body
+        | Statement.Lop body ↦ last_of [] body
         | Statement.Await _ body ↦ last_of [] body
         | Statement.Branch _ on_true on_false ↦
             last_of [ record { keys = record { start = 0; end = 0 }; body = on_true } ] on_false
@@ -180,7 +180,7 @@ mod _ (it : Stored) where
         | _ ↦ eqb start end
       ]
 
-  abbrev pub is_body_within : (fuel : ℕ) → Extent → Bool
+  abbrev pub is_body_within : (fuel : ℕ) → Extent → Bol
   is_body_within zero _ = false
   is_body_within (suc fuel) extent = elim (ltb extent.start extent.end) [
     | false ↦ eqb extent.start extent.end
@@ -192,18 +192,18 @@ mod _ (it : Stored) where
   ]
 
   -- Whole statements fill these points, in written order.
-  abbrev pub is_body : Extent → Bool
+  abbrev pub is_body : Extent → Bol
   is_body = is_body_within (suc (length it.nodes))
 
   -- What follows the function's body.
   abbrev pub after : Body → Extent
   after body = record { start = body.field-0.end; end = length it.nodes }
 
-  unfoldable pub is_built : Body → Bool
+  unfoldable pub is_built : Body → Bol
   is_built body =
       all_from 0 is_place it.places
-      && all_from 0 is_root it.roots
-      && eqb (length it.roots) (length it.declarations)
+      && all_from 0 is_rot it.rots
+      && eqb (length it.rots) (length it.declarations)
       && all_from 0 has_its_flag it.places
       && all_from 0 is_flagged it.flagged
       && eqb (length it.sites) (length it.nodes)
@@ -213,19 +213,19 @@ mod _ (it : Stored) where
 
   -- What a coroutine's plan makes true.
 
-  abbrev pub is_await : ℕ → Await × Body → Bool
+  abbrev pub is_await : ℕ → Await × Body → Bol
   is_await index (its, _) =
       eqb its.state (index + 1)
       && all (λ (x : Variable). ltb x.field-0 (length it.declarations))
           (within it.variables its.kept.field-0)
 
-  abbrev pub is_field : (parameter_count index : ℕ) → Variable → Bool
+  abbrev pub is_field : (parameter_count index : ℕ) → Variable → Bol
   is_field count index x = elim (ltb index count) [
     | true ↦ eqb x.field-0 index
     | false ↦ not (ltb x.field-0 count)
   ]
 
-  unfoldable pub is_planned : Body → (parameter_count : ℕ) (fields : List Variable) → Bool
+  unfoldable pub is_planned : Body → (parameter_count : ℕ) (fields : List Variable) → Bol
   is_planned body count fields =
       all_from 0 is_await (awaits_in it.nodes)
       && eqb (length (awaits_in (within it.nodes (after body)))) 0

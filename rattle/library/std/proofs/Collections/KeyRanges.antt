@@ -8,9 +8,9 @@ from Prim.Native.Nat use min, suc, zero, ℕ, ◌+◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Entries {𝓁} use Guides
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use each_of_both, each_so, take_at
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Ranks {𝓁} use at_most_last
+from Rattle.std.crate.profs.Collections.Ordered.Entries {𝓁} use Guides
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use each_of_both, each_so, take_at
+from Rattle.std.crate.profs.Collections.Ordered.Places.Ranks {𝓁} use at_most_last
 from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, pick
 from Rattle.std.specs.Collections.KeyRanges use below, not_below, tie_as
 from Rattle.std.specs.Collections.Nodes use
@@ -19,7 +19,7 @@ from Rattle.std.specs.Collections.Query use against
 from Rattle.std.specs.Lemmas.Query use stays_below
 from RattleGenerated.Prelude use Err, Ok, Result
 from native.List use drop, length, set, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -141,7 +141,7 @@ mod _ {K : Type 0} (query : K → Ordering) where
       stays y side Less (guides x y (λ greater. other (stays x side Greater greater)) less)
 
 -- Where a search goes on, given what it found in a node.
-abbrev pub GoesTo : (is_after : Bool) → Result ℕ ℕ → (index : ℕ) → Type 0
+abbrev pub GoesTo : (is_after : Bol) → Result ℕ ℕ → (index : ℕ) → Type 0
 GoesTo is_after result index =
     ((equal : ℕ) × (result ≡ Ok equal) × (index ≡ cond is_after (suc equal) equal)) ⊎ (result ≡ Err index)
 
@@ -159,7 +159,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
   still_below : (side : Ordering) (list : List (K × V)) → AreBelow query list → AreBelow (tie_as side query) list
   still_below side list = each_so _ _ list λ (x : K × V) is. stays query x.0 side Greater is
 
-  beside_equal : (is_after : Bool) (list : List (K × V)) (equal : ℕ)
+  beside_equal : (is_after : Bol) (list : List (K × V)) (equal : ℕ)
       → Guides cmp query
       → Ascends cmp list
       → IsPlace query list (Ok equal)
@@ -177,7 +177,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (query : K → Ordering) where
             (guides entry.0 other.0 (λ greater. cc only (tie, greater))
               (next_is_more list equal entry other all at next)))
 
-  pub placed : (is_after : Bool) (list : List (K × V)) (result : Result ℕ ℕ) (i : ℕ)
+  pub placed : (is_after : Bol) (list : List (K × V)) (result : Result ℕ ℕ) (i : ℕ)
       → Guides cmp query
       → Ascends cmp list
       → GoesTo is_after result i

@@ -16,11 +16,11 @@ use antt_values::{self as new, Kind, Lenv, Scope, Tag, Val, View};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-/// How many calls of patterns one reading keeps, since each is compared with every printed part; and among how many parts of a value it looks for a call's arguments.
+/// How many calls of patterns one reading keeps, since each is compared with every printed part; and among how many parts of a value it loks for a call's arguments.
 const PATTERNS_KEPT: usize = 256;
 /// How many steps it may take to read, from a closure, the arguments of a call that has an [`EliminatorOf::unsure`] list.
 const ARGUMENT_STEPS: u64 = 10_000;
-/// How many pairs of values [`OneValue`] may look at for one proposed call, and how many nodes of terms it may go over to see what they mention.
+/// How many pairs of values [`OneValue`] may lok at for one proposed call, and how many nodes of terms it may go over to see what they mention.
 const HELD_PAIRS: u32 = 10_000;
 const HELD_NODES: u32 = 200_000;
 
@@ -36,19 +36,19 @@ pub(crate) struct WrittenCalls<'a> {
     /// how many calls for constructors were begun
     pub(super) patterns: Cell<usize>,
     /// `Some`: a λ that states something is computed under, and this is set when that was tried
-    pub(crate) statements: Option<&'a Cell<bool>>,
+    pub(crate) statements: Option<&'a Cell<bol>>,
     /// `Some`: a long call gives way to a form that seems much shorter, and this is set when one has
-    pub(crate) shortens: Option<&'a Cell<bool>>,
+    pub(crate) shortens: Option<&'a Cell<bol>>,
     /// the context's definitions whose values are written by their variables
     pub(crate) names: Option<&'a Lets>,
     /// the written `let`s that a computed form may show by name
     pub(crate) lets: Option<LetsShown<'a>>,
     /// the form that was chosen for a value, by where it stands and whether it was only measured
-    pub(super) weighed: RefCell<Map<(Val, Stands, bool), Whnf>>,
+    pub(super) weighed: RefCell<Map<(Val, Stands, bol), Whnf>>,
     /// `Some`: how many more values are read. The rest is left out.
-    pub(crate) room: Option<&'a Cell<u32>>,
+    pub(crate) rom: Option<&'a Cell<u32>>,
     /// All arguments of a call that is kept are computed: `2 + x` for `two + x`.
-    pub(crate) computes_arguments: bool,
+    pub(crate) computes_arguments: bol,
 }
 
 impl<'a> WrittenCalls<'a> {
@@ -68,12 +68,12 @@ impl<'a> WrittenCalls<'a> {
             names: None,
             lets: None,
             weighed: Default::default(),
-            room: None,
+            rom: None,
             computes_arguments: false,
         }
     }
 
-    pub(super) fn is_out_of_scope(&self, level: u32) -> bool {
+    pub(super) fn is_out_of_scope(&self, level: u32) -> bol {
         self.spec.names.unwritable.get(level as usize) == Some(&true)
     }
 
@@ -87,7 +87,7 @@ impl<'a> WrittenCalls<'a> {
     }
 
     /// Of the term that was read for a stuck value: whether every eliminator that waits in it will be shown as a call.
-    fn shown_as_calls(&self, t: TmId) -> bool {
+    fn shown_as_calls(&self, t: TmId) -> bol {
         (self.seen).eliminators_are_shown_as_calls(t, &self.spec.place.symbols, self.read)
     }
 }
@@ -97,13 +97,13 @@ impl<'a> WrittenCalls<'a> {
 pub(crate) struct Asked<'a> {
     pub(super) shapes: Option<&'a WrittenCalls<'a>>,
     pub(super) own: Set<Val>,
-    pub(super) fired: Cell<bool>,
+    pub(super) fired: Cell<bol>,
     /// If set, the part in hand is not read.
-    pub(super) own_met: Cell<bool>,
+    pub(super) own_met: Cell<bol>,
     /// `Some`: the reading measures a form. While the cell is true it counts words and checks nothing; once it is cleared, a field that the place cannot write sets it again.
-    pub(super) counting: Option<Cell<bool>>,
+    pub(super) counting: Option<Cell<bol>>,
     /// how many more values such a reading reads
-    pub(super) room: Cell<u32>,
+    pub(super) rom: Cell<u32>,
 }
 
 /// A reference under frames, as it stands.
@@ -143,11 +143,11 @@ pub(super) enum Head {
     Unstable(Val),
 }
 
-pub(super) fn is_app(f: &Frame) -> bool {
+pub(super) fn is_app(f: &Frame) -> bol {
     matches!(f, Frame::App(_))
 }
 
-pub(super) fn is_elim(f: &Frame) -> bool {
+pub(super) fn is_elim(f: &Frame) -> bol {
     matches!(f, Frame::Elim(_))
 }
 
@@ -165,10 +165,10 @@ pub(super) struct Clause {
 }
 
 /// Whether a definition heads `t`, a definition's body, and one of its arguments there is an eliminator: `let f.@elim = Y.rec_below ps P (elim …) in λ x̄. f.@elim x̄`.
-pub(super) fn hands_its_eliminator_on(ts: &Terms, mut t: TmId) -> bool {
+pub(super) fn hands_its_eliminator_on(ts: &Terms, mut t: TmId) -> bol {
     let mut binders: Vec<Option<TmId>> = Vec::new();
     let mut handed_on = false;
-    loop {
+    lop {
         match ts.get(t) {
             Tm::Lam(_, b) | Tm::LamP(_, b) => {
                 binders.push(None);
@@ -226,7 +226,7 @@ impl<'h> Reader<'_, 'h> {
     #[expect(
         clippy::disallowed_methods,
         clippy::disallowed_fields,
-        reason = "the task has looked at it"
+        reason = "the task has loked at it"
     )]
     pub(super) fn stuck(&mut self, w: Whnf) -> Option<(Head, Spine)> {
         let stuck = !w.glued && w.v.stuck() && self.m.kind(w.v) != Kind::StuckHCom;
@@ -252,7 +252,7 @@ impl<'h> Reader<'_, 'h> {
         v
     }
 
-    pub(super) fn same_frame(&self, a: &Frame, b: &Frame) -> bool {
+    pub(super) fn same_frame(&self, a: &Frame, b: &Frame) -> bol {
         match (*a, *b) {
             (Frame::App(a), Frame::App(b)) => a == b,
             (Frame::Proj(a), Frame::Proj(b)) => a == b,
@@ -268,7 +268,7 @@ impl<'h> Reader<'_, 'h> {
     }
 
     /// Whether the field so labeled of the type `of` is private to another module than the place's.
-    pub(super) fn is_hidden(&mut self, (of, label): (Val, Name), calls: &WrittenCalls<'_>) -> bool {
+    pub(super) fn is_hidden(&mut self, (of, label): (Val, Name), calls: &WrittenCalls<'_>) -> bol {
         let of = self.m.force(of);
         matches!(self.m.view(of), View::Record(id, ..)
             if calls.seen.label_is_hidden(RecordId(self.m.outer_id(id.0).1), label))
@@ -284,7 +284,7 @@ impl<'h> Reader<'_, 'h> {
     }
 
     /// An argument that is not stuck itself has been used up, is never used, or stands in the eliminator's own arguments: like those, it is read as it was written.
-    fn argument(&mut self, q: Q, at: &At<'_>, a: Val, unf: How<'_>, computes: bool) -> TmId {
+    fn argument(&mut self, q: Q, at: &At<'_>, a: Val, unf: How<'_>, computes: bol) -> TmId {
         let w = self.force_full(a);
         let computes = computes || self.stuck(w).is_some();
         self.quote_at_how(
@@ -300,7 +300,7 @@ impl<'h> Reader<'_, 'h> {
     }
 
     /// The whole link has come to a stuck value of `waiting` frames. Whether the call ALONE is stuck with an eliminator waiting in it: then the link's other frames have only been put on that value.
-    pub(super) fn the_call_alone_waits(&mut self, link: &Link, waiting: usize) -> bool {
+    pub(super) fn the_call_alone_waits(&mut self, link: &Link, waiting: usize) -> bol {
         let call = match link.rest() {
             [] => link.v,
             _ => self.upto(&link.spine, link.spine.arguments()),
@@ -491,10 +491,10 @@ impl<'h> Reader<'_, 'h> {
         q: Q,
         at: &At<'_>,
         w: Whnf,
-        read_anyway: bool,
+        read_anyway: bol,
         unf: How<'_>,
         calls: &WrittenCalls<'_>,
-    ) -> Option<(TmId, bool)> {
+    ) -> Option<(TmId, bol)> {
         let stuck = self.stuck(w)?;
         let waiting = &stuck.1.frames;
         if !read_anyway && (0..waiting.len()).all(|k| self.clause_of(&stuck, k, calls).is_none()) {
@@ -782,7 +782,7 @@ impl<'h> Reader<'_, 'h> {
         (stuck, nframes): (&(Head, Spine), usize),
         links: &[Link],
         calls: &WrittenCalls<'_>,
-    ) -> bool {
+    ) -> bol {
         let waiting = &stuck.1.frames[..nframes];
         let told = waiting.iter().rposition(is_elim).and_then(|k| {
             let clause = self.clause_of(stuck, k, calls).filter(|c| c.of.proposed)?;
@@ -867,7 +867,7 @@ impl<'h> Typing<'_> {
     }
 
     /// Whether two types are one. Two function types are held at a variable of their domain, which nothing reads back.
-    fn types(&self, r: &mut Reader<'_, 'h>, mut a: Val, mut b: Val) -> bool {
+    fn types(&self, r: &mut Reader<'_, 'h>, mut a: Val, mut b: Val) -> bol {
         r.m.meter.probe();
         while !self.held.values(r, a, b) {
             let (p, q) = (r.m.force(a), r.m.force(b));
@@ -958,7 +958,7 @@ impl<'h> Typing<'_> {
 struct OneValue {
     mentioned: RefCell<Map<new::Tm, Rc<[u32]>>>,
     found: RefCell<Set<(Val, Val)>>,
-    /// how many pairs may still be looked at, and how many nodes of terms
+    /// how many pairs may still be loked at, and how many nodes of terms
     left: Cell<u32>,
     nodes_left: Cell<u32>,
 }
@@ -973,7 +973,7 @@ impl OneValue {
         }
     }
 
-    fn values(&self, r: &mut Reader<'_, '_>, a: Val, b: Val) -> bool {
+    fn values(&self, r: &mut Reader<'_, '_>, a: Val, b: Val) -> bol {
         if a == b {
             return true;
         }
@@ -1003,7 +1003,7 @@ impl OneValue {
         one
     }
 
-    fn head_forms(&self, r: &mut Reader<'_, '_>, a: Whnf, b: Whnf) -> bool {
+    fn head_forms(&self, r: &mut Reader<'_, '_>, a: Whnf, b: Whnf) -> bol {
         use Kind::*;
         if let (Some(x), Some(y)) = (r.stuck(a), r.stuck(b)) {
             return x.0 == y.0 && self.spines(r, &x.1.frames, &y.1.frames);
@@ -1037,7 +1037,7 @@ impl OneValue {
         (xs.from(from).iter().zip(ys.from(from).iter())).all(|(x, y)| self.values(r, x, y))
     }
 
-    fn spines(&self, r: &mut Reader<'_, '_>, xs: &[Frame], ys: &[Frame]) -> bool {
+    fn spines(&self, r: &mut Reader<'_, '_>, xs: &[Frame], ys: &[Frame]) -> bol {
         xs.len() == ys.len()
             && xs.iter().zip(ys).all(|(x, y)| match (*x, *y) {
                 _ if r.same_frame(x, y) => true,
@@ -1059,7 +1059,7 @@ impl OneValue {
         while let Some((part, binders)) = parts.pop() {
             self.nodes_left.set(self.nodes_left.get().checked_sub(1)?);
             match (r.m.terms.var(part), super::marks::under(r.m, part)) {
-                _ if r.m.terms.loose(part) <= binders || !met.insert((part, binders)) => {}
+                _ if r.m.terms.lose(part) <= binders || !met.insert((part, binders)) => {}
                 (Some(i), _) => free.push(i - binders),
                 (_, Some((_, body))) => parts.push((body, binders)),
                 _ => parts.extend(r.m.terms.kids(part).map(|(c, k)| (c, binders + k))),

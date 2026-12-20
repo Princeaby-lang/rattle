@@ -10,7 +10,7 @@ from Rattle.body.specs.Internal.Locating use KeepsSlices
 from Rattle.body.specs.Internal.Structuring use address_after, indexed_after
 from Rattle.body.specs.Lemmas.Built use built_parts
 from Rattle.body.specs.Lemmas.Paths use by_entry, by_parent, of_step, of_variable
-from Rattle.body.specs.Lemmas.Structure.Places use at_missing, at_root, at_step
+from Rattle.body.specs.Lemmas.Structure.Places use at_missing, at_rot, at_step
 use Rattle.body.specs.Meaning
 from Rattle.body.specs.Meaning use declaration_of, function_of, place_of, step_from
 from Rattle.body.specs.Storage use stored
@@ -26,11 +26,11 @@ from Rattle.body.types use
     place-Entry as Entry, place-Place as Place, place-Step as Step
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use lang-LangItem as LangItem, table-Ty as Ty
-from RattleLemmas.Proofs.Tests use and_of_both
+from RattleLemmas.Profs.Tests use and_of_both
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use both_true
 from native.List use get_elem?, get_elem? as slice_get
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none as None, some, some as Some
@@ -42,7 +42,7 @@ mapped_at _ [] _ = refl
 mapped_at _ (_ ∷ _) zero = refl
 mapped_at f (_ ∷ rest) (suc index) = mapped_at f rest index
 
-in_slice_or_memory : (slice named either address whole : Bool)
+in_slice_or_memory : (slice named either address whole : Bol)
     → IsTrue (cond slice either address)
     → (IsTrue either → IsTrue (address || whole))
     → (IsTrue slice → IsTrue named)
@@ -50,14 +50,14 @@ in_slice_or_memory : (slice named either address whole : Bool)
 in_slice_or_memory _ _ _ _ _ passes found keeps = grind_qf
 
 mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (table : Types.Table)
-    (number : Ty → Types.Ty) (f : Function) (is_coroutine : Bool) where
+    (number : Ty → Types.Ty) (f : Function) (is_coroutine : Bol) where
   abbrev typed : Syntax.Function
   typed = function_of table number f
 
   abbrev at : Place → Syntax.Place
   at = place_of number (stored f.tables)
 
-  abbrev is_addressed : Syntax.Place → Bool
+  abbrev is_addressed : Syntax.Place → Bol
   is_addressed = Checking.has_address known typed is_coroutine
 
   -- From a place's parent to the place. A place with no entry passes each test.
@@ -74,17 +74,17 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
           → Holds parent
           → Holds place)
       → (place : Place) → Holds place
-  by_path Holds missing root step place = elim (by_entry (stored f.tables) place.field-0) [
+  by_path Holds missing rot step place = elim (by_entry (stored f.tables) place.field-0) [
     | inl absent ↦ missing place absent
     | inr (entry, found) ↦
         by_parent (stored f.tables) (built_parts (stored f.tables) f.body f.is_built).places
-          (λ it _. Holds it) root
+          (λ it _. Holds it) rot
           (λ it parent by its above found from also _. step it parent by its above found from also)
           (suc place.field-0) place entry omega found
   ]
 
   mod _ (place : Place) (entry : Entry) (found : entry_of world f place ≡ Some entry) where
-    is_variable : entry.from ≡ None → at place ≡ Syntax.variable entry.root.field-0
+    is_variable : entry.from ≡ None → at place ≡ Syntax.variable entry.rot.field-0
     is_variable from =
         (of_variable number (stored f.tables) f.body f.is_built place entry found from).0
 
@@ -134,8 +134,8 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
       by_path HasSameAddress (λ _ missing _ found. absurd (cc only (missing, found)))
         (λ place entry found from _ _.
           ap is_addressed (is_variable place entry found from)
-          ∙ same_memory entry.root
-          ∙ sym (at_root world lang f place entry found from).address)
+          ∙ same_memory entry.rot
+          ∙ sym (at_rot world lang f place entry found from).address)
         λ place parent step entry above found from also earlier _ _.
           ap is_addressed (is_step place entry found parent step from)
           ∙ address_of_step (at parent) step (number entry.ty)
@@ -151,7 +151,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
 
   -- ## Flags
 
-  owned_step : (base : Syntax.Place) (step : Step) (ty : Types.Ty) (above : Bool)
+  owned_step : (base : Syntax.Place) (step : Step) (ty : Types.Ty) (above : Bol)
       → IsTrue (
           Checking.is_owned known typed is_coroutine
             (step_from number (stored f.tables) base step ty))
@@ -166,7 +166,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
       → is_indexed world lang f place ≡ false
   owned_is_not_indexed =
       by_path _ (λ place missing _. (at_missing world lang f place missing).indexed)
-        (λ place entry found from _. (at_root world lang f place entry found from).indexed)
+        (λ place entry found from _. (at_rot world lang f place entry found from).indexed)
         λ place parent step entry _ found from _ earlier owned.
           (at_step world lang f place entry found parent step from).indexed
           ∙ owned_step (at parent) step (number entry.ty) _
@@ -194,7 +194,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
             (of_variable number (stored f.tables) f.body f.is_built place entry found from).1 in
           rw (same, is_variable place entry found from,
             mapped_at (declaration_of number (stored f.tables)) f.tables.declarations
-              entry.root.field-0,
+              entry.rot.field-0,
             is_declared, ← its_type))
         λ place parent step entry _ found from _ _ other also.
           let same : other ≡ entry = cc only (found, also) in
@@ -202,10 +202,10 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
             (type_of_step (at parent) step (number entry.ty))
 
   mod _ (xs : List Syntax.Variable) where
-    abbrev is_findable : Syntax.Place → Bool
+    abbrev is_findable : Syntax.Place → Bol
     is_findable = Checking.is_whole_or_stored known typed is_coroutine xs
 
-    abbrev is_place : Syntax.Place → Bool
+    abbrev is_place : Syntax.Place → Bol
     is_place = Checking.is_place known typed is_coroutine xs
 
     findable_step : (base : Syntax.Place) (step : Step) (ty : Types.Ty)
@@ -253,7 +253,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (known : LangItems) (tabl
           (place : Place) → IsTrue (is_place (at place)) → IsReadable world lang f place
       is_readable =
           by_path _ (λ place missing _. (at_missing world lang f place missing).readable)
-            (λ place entry found from _. (at_root world lang f place entry found from).readable)
+            (λ place entry found from _. (at_rot world lang f place entry found from).readable)
             λ place parent step entry above found from also earlier passes.
               let (base, follows) =
                 may_step parent above step (number entry.ty) also

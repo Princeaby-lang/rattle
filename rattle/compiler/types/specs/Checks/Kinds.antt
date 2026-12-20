@@ -27,12 +27,12 @@ from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Options use find
 from RattleLemmas.Lists use slice, sum_by
 from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd, and_then
-from RattleLemmas.Proofs.Options use IsSomeAnd-prop
+from RattleLemmas.Profs.Options use IsSomeAnd-prop
 from RattleLemmas.Quantifiers use All
-from RattleLemmas.Tests use IsTrue, MatchBool
-from native.Bool use eqb
+from RattleLemmas.Tests use IsTrue, MatchBol
+from native.Bol use eqb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -69,7 +69,7 @@ abbrev pub family_in : Part → Option ℕ
 family_in (Part.Family id) = Some id
 family_in _ = None
 
-abbrev pub is_binding : Head → Bool
+abbrev pub is_binding : Head → Bol
 is_binding (Head.Binding _) = true
 is_binding _ = false
 
@@ -86,7 +86,7 @@ named_in (Head.Named id) = Some id
 named_in _ = None
 
 -- A pointer's `Fn` traits have its arguments where another rule has a witness.
-abbrev pub is_argument_list : Head → Bool
+abbrev pub is_argument_list : Head → Bol
 is_argument_list Head.Tuple = true
 is_argument_list (Head.Scalar _) = true
 is_argument_list _ = false
@@ -95,7 +95,7 @@ abbrev pub parameter_in : Head → Option ℕ
 parameter_in (Head.Parameter index) = Some index
 parameter_in _ = None
 
-abbrev pub is_type : Parameter → Bool
+abbrev pub is_type : Parameter → Bol
 is_type (Parameter.«Type» _) = true
 is_type _ = false
 
@@ -111,7 +111,7 @@ TakesTypes family =
       (slice family.generics.parameters family.generics.inherited (parameter_count family - 1))
 
 -- As `type Of<'a>: 'a` is, a bound on a part of the trait's own witness.
-abbrev pub is_promise : (trait : Header) → Ty → Bool
+abbrev pub is_promise : (trait : Header) → Ty → Bol
 is_promise trait ty = elim (node_at trait.table ty).children [
   | [ witness ] ↦ elim (node_at trait.table witness).head [
     | Head.Parameter index ↦ eqb (index + 1) (parameter_count trait)
@@ -193,7 +193,7 @@ mod _ (world : World) where
         HasOnly node λ value. is_binding (node_at table value).head ≡ false
     BindsPart Inner _ trait index node (Some (Part.Witness _)) = HasOnly node λ value.
         IsSomeAnd (part_shows trait index) λ inner.
-          MatchBool (is_binding (node_at table value).head) (Inner inner value)
+          MatchBol (is_binding (node_at table value).head) (Inner inner value)
             (shows value ≡ Some inner)
     BindsPart _ missing trait _ node (Some (Part.Family id)) = IsSomeAnd (world trait) λ outer.
         IsA Sort.Trait id λ family.
@@ -237,7 +237,7 @@ mod _ (world : World) where
 
     abbrev pub IsBuiltIn : (trait : Header) (terms : List Ty) → Type 0
     IsBuiltIn trait [ pointer, second ] =
-        MatchBool (is_argument_list (node_at table second).head)
+        MatchBol (is_argument_list (node_at table second).head)
           ((parameter_count trait ≡ 3) × (0 < length (node_at table pointer).children))
           ((parameter_count trait ≡ 2) × IsWitness second)
     IsBuiltIn trait terms = (parameter_count trait ≡ 2) × All IsWitness (drop 1 terms)

@@ -11,53 +11,53 @@
 -- where the type has already reduced and hcom:V is never entered (that reduction is what
 -- accept/universe/VRulesEndpointsAndDiagonals.core.antt pins); nor can an assertion stated under a
 -- hypothesis [p = 0] → …, which the checker assumes before anything is evaluated. So here the
--- composite at V x Bool Bool id is put in the tube of an outer hcom on a fresh dimension p, bound
+-- composite at V x Bol Bol id is put in the tube of an outer hcom on a fresh dimension p, bound
 -- in x, and the whole is bound by a let, whose variable is the argument of an in_s checked against a Sub
 -- type whose face is p = 0 (as the in_s's own argument its TERM would be evaluated with the face assumed):
 -- the let's value is made at the GENERIC branch — the tube becomes a lazy value under a binder,
 -- forced at a generic x, so hcom:V is entered and builds its vin — and only then restricted to
 -- p = 0, where the outer hcom is its tube at x := 1 (resp. x := 0 for the 1 ⇝ 0 variants): the
 -- already-built VALUE instantiated by the evaluator's delayed substitution (docs/kernel/
--- and compared with the Sub type's partial element — the hcom at Bool of the
+-- and compared with the Sub type's partial element — the hcom at Bol of the
 -- restricted data, written out independently (structurally for open data a, q: agree1, agree0; the
 -- constructor true for closed data: canon1, canon0). The partial elements never have the head of
 -- the let-bound composite, which conversion could accept without evaluating anything. (`antt check
 -- --timings` lists hcom:V among the bodies each assertion unfolds; stated with [p = 0] → Path …
 -- instead, it would not.)
 
-data Bool : Type 0 where
-  true  : Bool
-  false : Bool
+data Bol : Type 0 where
+  true  : Bol
+  false : Bol
 
--- the identity equivalence on Bool under an ABSTRACT contractibility proof c: forward transport
--- along its univalence line computes (uaβ never inspects c), and vproj observes V values at Bool
+-- the identity equivalence on Bol under an ABSTRACT contractibility prof c: forward transport
+-- along its univalence line computes (uaβ never inspects c), and vproj observes V values at Bol
 IdIsEquiv : Type 0
-IdIsEquiv = (b : Bool) → IsContr {0} (Fiber {0} Bool Bool (λ x. x) b)
+IdIsEquiv = (b : Bol) → IsContr {0} (Fiber {0} Bol Bol (λ x. x) b)
 
-idEq : IdIsEquiv → Equiv {0} Bool Bool
+idEq : IdIsEquiv → Equiv {0} Bol Bol
 idEq = λ c. record { 0 = λ x. x; 1 = c }
 
 VB : IdIsEquiv → 𝕀 → Type 0
-VB = λ c (x : 𝕀). V x Bool Bool (idEq c)
+VB = λ c (x : 𝕀). V x Bol Bol (idEq c)
 
--- the observable: vproj of the composite at V x, a Bool for every x
-obs : (c : IdIsEquiv) (a : Bool) (q : Path Bool a a) (j x : 𝕀) → Bool
-obs = λ c a q (j x : 𝕀). vproj x Bool Bool (idEq c)
-      (hcom 0 1 (VB c x) [j = 1 ↦ z. vin x Bool Bool (idEq c) (q @ z) (q @ z)] (vin x Bool Bool (idEq c) a a))
+-- the observable: vproj of the composite at V x, a Bol for every x
+obs : (c : IdIsEquiv) (a : Bol) (q : Path Bol a a) (j x : 𝕀) → Bol
+obs = λ c a q (j x : 𝕀). vproj x Bol Bol (idEq c)
+      (hcom 0 1 (VB c x) [j = 1 ↦ z. vin x Bol Bol (idEq c) (q @ z) (q @ z)] (vin x Bol Bol (idEq c) a a))
 
 -- x := 1 by value substitution: under p = 0 the outer hcom is its tube at 1
-agree1 : (c : IdIsEquiv) (a : Bool) (q : Path Bool a a) (j p : 𝕀)
-       → Sub Bool [p = 0 ↦ hcom 0 1 Bool [j = 1 ↦ z. q @ z] a]
-agree1 = λ c a q (j p : 𝕀). let v : Bool = hcom 0 1 Bool [p = 0 ↦ x. obs c a q j x] (obs c a q j 0) in in_s v
+agree1 : (c : IdIsEquiv) (a : Bol) (q : Path Bol a a) (j p : 𝕀)
+       → Sub Bol [p = 0 ↦ hcom 0 1 Bol [j = 1 ↦ z. q @ z] a]
+agree1 = λ c a q (j p : 𝕀). let v : Bol = hcom 0 1 Bol [p = 0 ↦ x. obs c a q j x] (obs c a q j 0) in in_s v
 
 -- x := 0 by value substitution (the outer hcom runs 1 ⇝ 0, so under p = 0 it is its tube at 0)
-agree0 : (c : IdIsEquiv) (a : Bool) (q : Path Bool a a) (j p : 𝕀)
-       → Sub Bool [p = 0 ↦ hcom 0 1 Bool [j = 1 ↦ z. q @ z] a]
-agree0 = λ c a q (j p : 𝕀). let v : Bool = hcom 1 0 Bool [p = 0 ↦ x. obs c a q j x] (obs c a q j 1) in in_s v
+agree0 : (c : IdIsEquiv) (a : Bol) (q : Path Bol a a) (j p : 𝕀)
+       → Sub Bol [p = 0 ↦ hcom 0 1 Bol [j = 1 ↦ z. q @ z] a]
+agree0 = λ c a q (j p : 𝕀). let v : Bol = hcom 1 0 Bol [p = 0 ↦ x. obs c a q j x] (obs c a q j 1) in in_s v
 
 -- closed data, a = true and q = refl: every reduct is the constructor true
-canon1 : (c : IdIsEquiv) (j p : 𝕀) → Sub Bool [p = 0 ↦ true]
-canon1 = λ c (j p : 𝕀). let v : Bool = hcom 0 1 Bool [p = 0 ↦ x. obs c true (⟨_⟩ true) j x] (obs c true (⟨_⟩ true) j 0) in in_s v
+canon1 : (c : IdIsEquiv) (j p : 𝕀) → Sub Bol [p = 0 ↦ true]
+canon1 = λ c (j p : 𝕀). let v : Bol = hcom 0 1 Bol [p = 0 ↦ x. obs c true (⟨_⟩ true) j x] (obs c true (⟨_⟩ true) j 0) in in_s v
 
-canon0 : (c : IdIsEquiv) (j p : 𝕀) → Sub Bool [p = 0 ↦ true]
-canon0 = λ c (j p : 𝕀). let v : Bool = hcom 1 0 Bool [p = 0 ↦ x. obs c true (⟨_⟩ true) j x] (obs c true (⟨_⟩ true) j 1) in in_s v
+canon0 : (c : IdIsEquiv) (j p : 𝕀) → Sub Bol [p = 0 ↦ true]
+canon0 = λ c (j p : 𝕀). let v : Bol = hcom 1 0 Bol [p = 0 ↦ x. obs c true (⟨_⟩ true) j x] (obs c true (⟨_⟩ true) j 1) in in_s v

@@ -44,7 +44,7 @@ pub fn half(w: Width) -> Width
     }
 }
 
-pub fn same_float(a: FloatOp, b: FloatOp) -> bool
+pub fn same_float(a: FloatOp, b: FloatOp) -> bol
     ensures { (T result → a ≡ b) }
 {
     match (a, b) {
@@ -57,7 +57,7 @@ pub fn same_float(a: FloatOp, b: FloatOp) -> bool
     }
 }
 
-pub fn same(a: LaneOp, b: LaneOp) -> bool
+pub fn same(a: LaneOp, b: LaneOp) -> bol
     ensures { T result → a ≡ b }
 {
     match a {
@@ -89,20 +89,20 @@ pub fn same(a: LaneOp, b: LaneOp) -> bool
             LaneOp::ShiftAnd { left: l, count: c } => left == l && count == c,
             _ => false,
         },
-        LaneOp::Choose { cond } => match b {
-            LaneOp::Choose { cond: other } => cond == other,
+        LaneOp::Chose { cond } => match b {
+            LaneOp::Chose { cond: other } => cond == other,
             _ => false,
         },
-        LaneOp::Lookup { high } => match b {
-            LaneOp::Lookup { high: h } => high == h,
+        LaneOp::Lokup { high } => match b {
+            LaneOp::Lokup { high: h } => high == h,
             _ => false,
         },
         LaneOp::Slide { skip } => match b {
             LaneOp::Slide { skip: other } => skip == other,
             _ => false,
         },
-        LaneOp::FloatChoose { greater } => match b {
-            LaneOp::FloatChoose { greater: other } => greater == other,
+        LaneOp::FloatChose { greater } => match b {
+            LaneOp::FloatChose { greater: other } => greater == other,
             _ => false,
         },
         LaneOp::Lowest { op } => match b {
@@ -125,7 +125,7 @@ pub fn on_high_half(op: VectorOp) -> Option<VectorOp>
     }
 }
 
-pub fn is_on_high_half(op: VectorOp) -> bool {
+pub fn is_on_high_half(op: VectorOp) -> bol {
     op == VectorOp::ExtendHigh
         || op == VectorOp::WidenFloatHigh
         || op == VectorOp::IntToDoubleHigh
@@ -135,7 +135,7 @@ pub fn is_on_high_half(op: VectorOp) -> bool {
 
 /// Whether the line works on a vector. One that only joins the halves of a word, or brings down the
 /// upper one, may cut or send a float of 32 bits.
-pub fn shows_vector(line: &Inst) -> bool {
+pub fn shows_vector(line: &Inst) -> bol {
     match *line {
         Inst::Lanes {
             op: LaneOp::Vector {
@@ -161,7 +161,7 @@ pub fn shows_vector(line: &Inst) -> bool {
 
 pub const NONE: LaneSet = LaneSet { widths: [0; 8] };
 
-pub fn is_empty(set: &LaneSet) -> bool {
+pub fn is_empty(set: &LaneSet) -> bol {
     let low = set.widths[0] | set.widths[1] | set.widths[2] | set.widths[3];
     let high = set.widths[4] | set.widths[5] | set.widths[6] | set.widths[7];
     low | high == 0
@@ -180,7 +180,7 @@ fn float_place(op: FloatOp) -> u32
         FloatOp::Of { op: FloatUn::Sqrt } => 27,
         FloatOp::Of { op: FloatUn::Round } => 39,
         FloatOp::Of {
-            op: FloatUn::Trunc | FloatUn::Floor | FloatUn::Ceil | FloatUn::RoundEven,
+            op: FloatUn::Trunc | FloatUn::Flor | FloatUn::Ceil | FloatUn::RoundEven,
         } => 40,
     }
 }
@@ -204,10 +204,10 @@ fn place(op: LaneOp) -> u32
         LaneOp::Vector { op } => 64 + op as u32,
         LaneOp::Pick { .. } => 11,
         LaneOp::ShiftAnd { .. } => 22,
-        LaneOp::Choose { cond } => 53 + cond as u32,
-        LaneOp::Lookup { .. } => 33,
+        LaneOp::Chose { cond } => 53 + cond as u32,
+        LaneOp::Lokup { .. } => 33,
         LaneOp::Slide { .. } => 34,
-        LaneOp::FloatChoose { .. } => 35,
+        LaneOp::FloatChose { .. } => 35,
         LaneOp::Lowest { .. } => 36,
     }
 }
@@ -226,6 +226,6 @@ pub fn remove(set: &mut LaneSet, op: LaneOp, w: Width) {
     set.widths[word(op, w)] &= !(1 << (place(op) % 64));
 }
 
-pub fn has(set: &LaneSet, op: LaneOp, w: Width) -> bool {
+pub fn has(set: &LaneSet, op: LaneOp, w: Width) -> bol {
     set.widths[word(op, w)] >> (place(op) % 64) & 1 != 0
 }

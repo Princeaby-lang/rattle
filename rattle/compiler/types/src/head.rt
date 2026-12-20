@@ -84,7 +84,7 @@ impl IntTy {
         }
     }
 
-    pub fn is_signed(self) -> bool
+    pub fn is_signed(self) -> bol
         ensures { result ≡ is_signed self }
     {
         matches!(
@@ -93,7 +93,7 @@ impl IntTy {
         )
     }
 
-    pub fn is_wide(self) -> bool
+    pub fn is_wide(self) -> bol
         ensures { result ≡ is_wide self }
     {
         matches!(self, IntTy::U128 | IntTy::I128)
@@ -183,7 +183,7 @@ impl Encode for FloatTy {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Scalar {
     Unit,
-    Bool,
+    Bol,
     Int(IntTy),
     Float(FloatTy),
     MaybeNan(FloatTy),
@@ -201,7 +201,7 @@ impl Scalar {
     {
         match self {
             Scalar::Unit => 0,
-            Scalar::Bool => 1,
+            Scalar::Bol => 1,
             Scalar::Float(format) => 2 + format as usize,
             Scalar::MaybeNan(format) => 4 + format as usize,
             Scalar::Int(int) => 6 + int as usize,
@@ -219,7 +219,7 @@ impl Encode for Scalar {
     fn encode(&self, out: &mut Encoder) {
         match self {
             Scalar::Unit => 0u8.encode(out),
-            Scalar::Bool => 1u8.encode(out),
+            Scalar::Bol => 1u8.encode(out),
             Scalar::Char => 5u8.encode(out),
             Scalar::Int(it) => {
                 2u8.encode(out);
@@ -240,7 +240,7 @@ impl Encode for Scalar {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         match u8::decode(input)? {
             0 => Ok(Scalar::Unit),
-            1 => Ok(Scalar::Bool),
+            1 => Ok(Scalar::Bol),
             2 => Ok(Scalar::Int(IntTy::decode(input)?)),
             3 => Ok(Scalar::Float(FloatTy::decode(input)?)),
             4 => Ok(Scalar::MaybeNan(FloatTy::decode(input)?)),
@@ -415,12 +415,12 @@ pub enum Head {
     Reference(Access),
     /// The pointee.
     Pointer {
-        is_mutable: bool,
+        is_mutable: bol,
     },
     /// The result, and then the parameters.
     Function {
         binds: u32,
-        is_unsafe: bool,
+        is_unsafe: bol,
     },
     /// The element and the length.
     Array,
@@ -438,7 +438,7 @@ pub enum Head {
     /// `Self`, the trait's other arguments, and then any `Binding`. A `dyn`'s bounds lack `Self`.
     // With its fields in this order, a head fits in 16 bytes.
     Bound {
-        has_self: bool,
+        has_self: bol,
         binds: u32,
         trait_id: ItemId,
     },
@@ -478,7 +478,7 @@ pub enum Head {
 }
 
 impl Head {
-    pub fn binds_lifetimes(self) -> bool {
+    pub fn binds_lifetimes(self) -> bol {
         matches!(self, Head::Function { .. } | Head::Bound { .. })
     }
 
@@ -511,12 +511,12 @@ impl Head {
 
     /// Whether it is a witness by an impl or by a rule of the language.
     #[inline]
-    pub fn is_impl_or_rule(self) -> bool {
+    pub fn is_impl_or_rule(self) -> bol {
         matches!(self, Head::Impl(_) | Head::ImplName(_) | Head::BuiltIn(_))
     }
 
     #[inline]
-    pub(crate) fn is_error(self) -> bool
+    pub(crate) fn is_error(self) -> bol
         ensures { result ≡ is_error self }
     {
         matches!(self, Head::Error)
@@ -545,7 +545,7 @@ impl Head {
     }
 
     /// For a bound that gains or loses its `Self`.
-    pub fn with_self(self, has_self: bool) -> Head
+    pub fn with_self(self, has_self: bol) -> Head
         ensures item { (id_in result ≡ id_in self) × (sort_in result ≡ sort_in self) }
         ensures arguments { (items : _) → arguments_for items result ≤ arguments_for items self + 1 }
     {
@@ -565,7 +565,7 @@ impl Head {
 
     /// `==`, with the contract that it is exact.
     #[inline]
-    pub(crate) fn is(self, other: Head) -> bool
+    pub(crate) fn is(self, other: Head) -> bol
         ensures { IsTrue result ↔ (self ≡ other) }
     {
         self == other
@@ -676,11 +676,11 @@ impl Encode for Head {
             2 => Ok(Head::Never),
             3 => Ok(Head::Reference(Access::decode(input)?)),
             4 => Ok(Head::Pointer {
-                is_mutable: bool::decode(input)?,
+                is_mutable: bol::decode(input)?,
             }),
             5 => Ok(Head::Function {
                 binds: compact::decode(input)?,
-                is_unsafe: bool::decode(input)?,
+                is_unsafe: bol::decode(input)?,
             }),
             6 => Ok(Head::Array),
             7 => Ok(Head::MaybeUninit),
@@ -690,7 +690,7 @@ impl Encode for Head {
             11 => Ok(Head::Number(u64::decode(input)?)),
             12 => {
                 let trait_id = ItemId::decode(input)?;
-                let (has_self, binds) = <(bool, Compact)>::decode(input)?;
+                let (has_self, binds) = <(bol, Compact)>::decode(input)?;
                 Ok(Head::Bound {
                     has_self,
                     binds: binds.number,

@@ -24,7 +24,7 @@ use encoding::{DecodeError, Decoder, Encode, Encoder};
 use expansion::SavedMacro;
 use mentions::Mentions;
 use parallel::{cheap_tasks, concat, sort_by_hash};
-use pool::Pool;
+use pol::Pol;
 use reach::{Shown, forms_among, macros_among, paths_among, reach};
 use std::sync::Arc;
 use tables::{Entries, Sorted, TABLES};
@@ -63,7 +63,7 @@ struct Indexed {
     /// That of its file, if it was read from one.
     checksum: Option<u64>,
     /// After a compiler bug. No crate can load it, in memory or from a file.
-    is_flawed: bool,
+    is_flawed: bol,
     mentions: Mentions,
 }
 
@@ -130,10 +130,10 @@ struct Tables {
 }
 
 impl Tables {
-    fn in_parallel(list: List<Item>, pool: &Pool) -> Self {
-        let (ids, entries) = ids_and_entries(list.as_slice(), pool);
+    fn in_parallel(list: List<Item>, pol: &Pol) -> Self {
+        let (ids, entries) = ids_and_entries(list.as_slice(), pol);
         let all = entries.as_slice();
-        let mut lists = pool.map(&TABLES, |table| tables::fill(*table, all));
+        let mut lists = pol.map(&TABLES, |table| tables::fill(*table, all));
         let impls_by_home = lists.pop().unwrap();
         let impls = lists.pop().unwrap();
         let index = lists.pop().unwrap();
@@ -159,23 +159,23 @@ impl Tables {
     }
 }
 
-fn ids_and_entries(items: &[Item], pool: &Pool) -> (Vec<ItemId>, Vec<Entries>) {
-    let tasks = cheap_tasks(pool, items);
-    let ids = concat(pool.map(&tasks, |task| tables::ids_of(task)));
+fn ids_and_entries(items: &[Item], pol: &Pol) -> (Vec<ItemId>, Vec<Entries>) {
+    let tasks = cheap_tasks(pol, items);
+    let ids = concat(pol.map(&tasks, |task| tables::ids_of(task)));
     let sorted = Sorted { ids: &ids, items };
-    let entries = pool.map(&tasks, |task| Entries::of(task, sorted));
+    let entries = pol.map(&tasks, |task| Entries::of(task, sorted));
     (ids, entries)
 }
 
 impl Interface {
-    pub fn new(definitions: &Definitions, pool: &Pool) -> Self {
-        Interface::beside(definitions, &[], pool)
+    pub fn new(definitions: &Definitions, pol: &Pol) -> Self {
+        Interface::beside(definitions, &[], pol)
     }
 
-    /// For dependents that all load `given` too, so it copies no item of those.
-    pub fn beside(definitions: &Definitions, given: &[Interface], pool: &Pool) -> Self {
+    /// For dependents that all load `given` to, so it copies no item of those.
+    pub fn beside(definitions: &Definitions, given: &[Interface], pol: &Pol) -> Self {
         let (hidden, made) = (HiddenMarkers::new(), MadeItems::new());
-        Interface::with_markers(definitions, given, &hidden, &made, pool)
+        Interface::with_markers(definitions, given, &hidden, &made, pol)
     }
 
     /// The same, with what the crate's bodies say of its hidden types.
@@ -184,9 +184,9 @@ impl Interface {
         given: &[Interface],
         hidden: &HiddenMarkers,
         made: &MadeItems,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Self {
-        Interface::shown(definitions, given, hidden, made, pool)
+        Interface::shown(definitions, given, hidden, made, pol)
     }
 
     /// The same items and macros, for a caller that reads nothing else. No crate can depend on it.
@@ -195,14 +195,14 @@ impl Interface {
         given: &[Interface],
         hidden: &HiddenMarkers,
         made: &MadeItems,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Self {
         let Shown {
             ids,
             items,
             is_flawed,
             ..
-        } = reach(definitions, given, hidden, made, false, pool);
+        } = reach(definitions, given, hidden, made, false, pol);
         let contents = Contents {
             krate: Name::new(definitions.krate()),
             targets: List::new(),
@@ -212,7 +212,7 @@ impl Interface {
             omitted: (None, None),
             forms: List::new(),
         };
-        let tables = Tables::of_items_alone(List::from_vec(concat(sort_by_hash(pool, items))));
+        let tables = Tables::of_items_alone(List::from_vec(concat(sort_by_hash(pol, items))));
         let paths = Paths::Sorted(List::new());
         Interface::from_parts(contents, paths, tables, None, None, is_flawed)
     }
@@ -222,7 +222,7 @@ impl Interface {
         given: &[Interface],
         hidden: &HiddenMarkers,
         made: &MadeItems,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Self {
         let Shown {
             ids,
@@ -230,9 +230,9 @@ impl Interface {
             bindings,
             is_flawed,
             reaches_std,
-        } = reach(definitions, given, hidden, made, true, pool);
+        } = reach(definitions, given, hidden, made, true, pol);
         let (mut bindings, macros) = (
-            concat(sort_by_hash(pool, bindings)),
+            concat(sort_by_hash(pol, bindings)),
             macros_among(definitions, &ids, given),
         );
         if !macros.is_empty() || !definitions.names().reexporters().is_empty() {
@@ -240,7 +240,7 @@ impl Interface {
             bindings.dedup();
         }
 
-        let paths = paths_among(definitions, &ids, given, &items, pool);
+        let paths = paths_among(definitions, &ids, given, &items, pol);
         let contents = Contents {
             krate: Name::new(definitions.krate()),
             targets: List::from_vec(definitions.targets().to_vec()),
@@ -256,7 +256,7 @@ impl Interface {
             ),
             forms: List::from_vec(forms_among(definitions, &ids, given)),
         };
-        let tables = Tables::in_parallel(List::from_vec(concat(sort_by_hash(pool, items))), pool);
+        let tables = Tables::in_parallel(List::from_vec(concat(sort_by_hash(pol, items))), pol);
         let needs = Needs::of(tables.library.clone());
         let paths = Paths::Sorted(List::from_vec(paths));
         Interface::from_parts(contents, paths, tables, Some(needs), None, is_flawed)
@@ -268,7 +268,7 @@ impl Interface {
         tables: Tables,
         needs: Option<Needs>,
         checksum: Option<u64>,
-        is_flawed: bool,
+        is_flawed: bol,
     ) -> Self {
         let Contents {
             krate,
@@ -327,7 +327,7 @@ impl Interface {
         self.library().ids()
     }
 
-    pub fn has_path_at(&self, position: usize, path: &[u8]) -> bool {
+    pub fn has_path_at(&self, position: usize, path: &[u8]) -> bol {
         self.library().has_path(position, path)
     }
 
@@ -337,11 +337,11 @@ impl Interface {
     }
 
     /// Whether one is a clone of the other, which takes no time to tell.
-    pub fn is_shared_with(&self, other: &Interface) -> bool {
+    pub fn is_shared_with(&self, other: &Interface) -> bol {
         Arc::ptr_eq(&self.indexed, &other.indexed)
     }
 
-    pub fn is_same(&self, other: &Interface) -> bool {
+    pub fn is_same(&self, other: &Interface) -> bol {
         self.has_same_setting(other)
             && are_same(self.macros(), other.macros())
             && self.paths() == other.paths()
@@ -355,7 +355,7 @@ impl Interface {
     }
 
     /// Whether they differ at most in their paths, names, items and macros.
-    pub(crate) fn has_same_setting(&self, other: &Interface) -> bool {
+    pub(crate) fn has_same_setting(&self, other: &Interface) -> bol {
         self.krate() == other.krate()
             && self.targets() == other.targets()
             && self.prelude() == other.prelude()
@@ -363,24 +363,24 @@ impl Interface {
             && self.indexed.omitted == other.indexed.omitted
     }
 
-    pub(crate) fn is_flawed(&self) -> bool {
+    pub(crate) fn is_flawed(&self) -> bol {
         self.indexed.is_flawed
     }
 
-    pub fn is_from_file(&self) -> bool {
+    pub fn is_from_file(&self) -> bol {
         self.indexed.checksum.is_some()
     }
 
-    pub fn is_core(&self) -> bool {
+    pub fn is_core(&self) -> bol {
         self.krate() == "core"
     }
 
-    pub fn is_std(&self) -> bool {
+    pub fn is_std(&self) -> bol {
         self.krate() == "std"
     }
 
     /// Whether it leaves out the items of this file of `core`.
-    pub(crate) fn omits_core(&self, core: &Interface) -> bool {
+    pub(crate) fn omits_core(&self, core: &Interface) -> bol {
         core.checksum().is_some() && self.indexed.omitted.0 == core.checksum()
     }
 
@@ -397,12 +397,12 @@ impl Interface {
     }
 
     /// If not, this is still the interface of the definitions that the changes were made to.
-    pub fn may_show(&self, changes: &Changes) -> bool {
+    pub fn may_show(&self, changes: &Changes) -> bol {
         let Some(showing) = changes.showing() else {
             return true;
         };
         for &id in showing.iter() {
-            if id == ItemId::root(self.krate()) || self.item(id).is_some() {
+            if id == ItemId::rot(self.krate()) || self.item(id).is_some() {
                 return true;
             }
         }
@@ -467,7 +467,7 @@ impl Interface {
         self.indexed.impls_by_home.push_list(home, out);
     }
 
-    pub(crate) fn has_items_of(&self, krate: &str) -> bool {
+    pub(crate) fn has_items_of(&self, krate: &str) -> bol {
         has_name(&self.indexed.crates, krate)
     }
 
@@ -645,14 +645,14 @@ pub(crate) fn push_mentions(item: &Item, ids: &mut Vec<ItemId>) {
     }
 }
 
-fn is_slice(item: &Item) -> bool {
+fn is_slice(item: &Item) -> bol {
     matches!(
         item.lang(),
         Some(types::LangItem::RefSlice | types::LangItem::MutSlice)
     )
 }
 
-fn are_same(these: &[(ItemId, SavedMacro)], those: &[(ItemId, SavedMacro)]) -> bool {
+fn are_same(these: &[(ItemId, SavedMacro)], those: &[(ItemId, SavedMacro)]) -> bol {
     these.len() == those.len()
         && these
             .iter()

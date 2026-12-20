@@ -24,14 +24,14 @@ from RattleOwnership.Slice {𝓁} use
     mut_slice_arguments
 from RattleOwnership.Values use IsPlace, field_pointer, slice_length, slice_start
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Places.Typing use field_place
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, assoc', drop_emp, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Niches {𝓁} use niche_of_readable, niche_place
 from RattleTypes.Builtin.Owned {𝓁} use is_variant
@@ -227,12 +227,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               found ← learn [ "bytes" ] (points_place c whole p v)
               z ← obtain "value" (array_unpack T count m v)
               have [ "bytes", "value" ] [ "place" ] (
-                  choosing _ v (mono itself (along (λ n. own d.name n v) (sym z.1.1)))
+                  chosing _ v (mono itself (along (λ n. own d.name n v) (sym z.1.1)))
                   ⨾ laws.take_apart (pair (number 0) m)
                   ⨾ second _)
               y ← obtain "place" itself
               exact [ "place" ] (
-                  choosing _ (found, m, refl)
+                  chosing _ (found, m, refl)
                     (along
                         (λ n.
                           mean ((variant_part d p).shell (variant_number n)).owned
@@ -248,7 +248,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   ⨾ always_holds (λ _. tt)
                   ⨾ laws.put_together 0 m
                   ⨾ for_each
-                      λ v. choosing _ v (mono itself (array_pack T count v (has_length, refl))));
+                      λ v. chosing _ v (mono itself (array_pack T count v (has_length, refl))));
             emptied_together = λ found.
                 mono itself (along (λ (C : Cell). mean C.empty) (sym (same_cell found)))
                 ⨾ laws.emptied_together 0;
@@ -273,7 +273,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (record {
             can_share = λ _. shares_nothing ftrue;
             content_is = λ _ _. refl;
-            take_apart = λ m. choosing _ (tt, m, refl) (mut_slice_out c κ T m r ⨾ add_emp);
+            take_apart = λ m. chosing _ (tt, m, refl) (mut_slice_out c κ T m r ⨾ add_emp);
             put_together = λ _ m. drop_emp ⨾ mut_slice_in c κ T m r;
             emptied_together = λ _. forget;
             lent_together = λ _ _ _ _ _. entailed (mono itself (second _));
@@ -293,9 +293,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 };
             content_is = λ _ _. refl;
             take_apart =
-                λ m. for_each λ r. choosing _ (r, m, refl) (mono itself (mut_slice_out c κ T m r));
-            put_together = λ r m. choosing _ r (mono itself (mut_slice_in c κ T m r));
-            emptied_together = λ r. first _ ⨾ points_room c p r;
+                λ m. for_each λ r. chosing _ (r, m, refl) (mono itself (mut_slice_out c κ T m r));
+            put_together = λ r m. chosing _ r (mono itself (mut_slice_in c κ T m r));
+            emptied_together = λ r. first _ ⨾ points_rom c p r;
             lent_together = λ r m α σ lasts. by do
               begin [ "bytes", "referent", "alive" ]
               is_mut ← obtain "referent" itself
@@ -303,7 +303,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               update [ "copy", "alive" ] [ "niche", "alive" ] (niche_of_readable c α p r σ lasts)
               is_place ← learn [ "niche" ] (niche_place c α p)
               update [ "bytes", "referent" ] [ "shared" ] (
-                  entailed (choosing _ (r, is_mut) itself)
+                  entailed (chosing _ (r, is_mut) itself)
                   ▸ pack_shared_elastic emp slices.muts c (mut_slice_arguments c κ T) α m p
                       is_place)
               finish [ "shared", "niche", "alive" ] (assoc' _ _ _);

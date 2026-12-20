@@ -45,7 +45,7 @@ fn the_zero_is_shown_as_0_and_an_open_term_by_its_constructors() {
 
 /// One message does not show a number in two ways: what its two sides compute to is shown as the sides are.
 #[test]
-fn what_the_two_sides_compute_to_is_shown_in_digits_too() {
+fn what_the_two_sides_compute_to_is_shown_in_digits_to() {
     let said = refusal(
         "data Eq (A : Type 0) (x : A) : A → Type 0 where\n  refl : Eq A x x\n\n\
          abbrev plus : ℕ → ℕ → ℕ\nplus zero m = m\nplus (suc n) m = suc (plus n m)\n\n\

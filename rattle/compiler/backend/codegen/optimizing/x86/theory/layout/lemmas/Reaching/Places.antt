@@ -15,20 +15,20 @@ from Rattle.x64_layout_theory.specs.Lemmas.Placing use Read, ReadVector, Written
 from Rattle.x64_layout_theory.specs.Lemmas.Reading use ReadAs, RealMem
 from Rattle.x64_layout_theory.specs.Lemmas.Writing use WriteAs
 from RattleIntegers.Integer use pos
-from RattleLemmas.Proofs.Tests use Passes-leb, le_of_Passes-leb
+from RattleLemmas.Profs.Tests use Passes-leb, le_of_Passes-leb
 from RattleLemmas.Widths use Width, w128
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.Path use refl, ◌≡◌
 
 -- a register names a place of the frame
-abbrev pub RoomRm : Layout → Rm → Type 0
-RoomRm F (Rm.Reg r) = r.n < 32 + F.ncells
-RoomRm F (Rm.Mem q) = Unit {0}
+abbrev pub RomRm : Layout → Rm → Type 0
+RomRm F (Rm.Reg r) = r.n < 32 + F.ncells
+RomRm F (Rm.Mem q) = Unit {0}
 
-abbrev pub RoomXm : Layout → Xm → Type 0
-RoomXm F (Xm.Xmm x) = x.n < 32 + F.nvectors
-RoomXm F (Xm.Mem q) = Unit {0}
+abbrev pub RomXm : Layout → Xm → Type 0
+RomXm F (Xm.Xmm x) = x.n < 32 + F.nvectors
+RomXm F (Xm.Mem q) = Unit {0}
 
 pub real_mem : (q : Mem) → Encoded q → RealMem q
 real_mem (Mem.Base b d) h = omega h.0
@@ -36,13 +36,13 @@ real_mem (Mem.Indexed b i k d) h = (omega h.0, omega h.1)
 real_mem (Mem.Scaled i k d) h = omega h.0
 
 pub Read-of : (F : Layout) (p : Rm)
-    → RoomRm F p
+    → RomRm F p
     → RmFits F.cells p
     → RealRm (read_of F.cells p)
     → Read F p (read_of F.cells p)
-Read-of F (Rm.Reg r) room fits real = by (leb 32 r.n) refl
+Read-of F (Rm.Reg r) rom fits real = by (leb 32 r.n) refl
   where
-    by : (t : Bool) → leb 32 r.n ≡ t → Read F (Rm.Reg r) (read_of F.cells (Rm.Reg r))
+    by : (t : Bol) → leb 32 r.n ≡ t → Read F (Rm.Reg r) (read_of F.cells (Rm.Reg r))
     by true t =
         let h : 32 ≤ r.n = le_of_Passes-leb 32 r.n (rw t tt) in
         let small = fits h in
@@ -51,7 +51,7 @@ Read-of F (Rm.Reg r) room fits real = by (leb 32 r.n) refl
     by false t =
         let no : ¬ (32 ≤ r.n) = λ g. rw t at (Passes-leb 32 r.n g) in
         let h : r.n < 32 = omega no in rw (read_real F.cells r h) (Read.reg h)
-Read-of F (Rm.Mem q) room fits real = Read.place (real_mem q real)
+Read-of F (Rm.Mem q) rom fits real = Read.place (real_mem q real)
 
 -- a place that is written is not rsp
 abbrev pub NoRsp : Rm → Type 0
@@ -59,14 +59,14 @@ NoRsp (Rm.Reg r) = ¬ (r.n ≡ 4)
 NoRsp (Rm.Mem q) = Unit {0}
 
 pub written_of_lem : (F : Layout) (p : Rm)
-    → RoomRm F p
+    → RomRm F p
     → RmFits F.cells p
     → RealRm (read_of F.cells p)
     → NoRsp p
     → Written F p (read_of F.cells p)
-written_of_lem F (Rm.Reg r) room fits real spared = by (leb 32 r.n) refl
+written_of_lem F (Rm.Reg r) rom fits real spared = by (leb 32 r.n) refl
   where
-    by : (t : Bool) → leb 32 r.n ≡ t → Written F (Rm.Reg r) (read_of F.cells (Rm.Reg r))
+    by : (t : Bol) → leb 32 r.n ≡ t → Written F (Rm.Reg r) (read_of F.cells (Rm.Reg r))
     by true t =
         let h : 32 ≤ r.n = le_of_Passes-leb 32 r.n (rw t tt) in
         let small = fits h in
@@ -76,7 +76,7 @@ written_of_lem F (Rm.Reg r) room fits real spared = by (leb 32 r.n) refl
     by false t =
         let no : ¬ (32 ≤ r.n) = λ g. rw t at (Passes-leb 32 r.n g) in
         let h : r.n < 32 = omega no in rw (read_real F.cells r h) (Written.reg h spared)
-written_of_lem F (Rm.Mem q) room fits real spared = Written.place (real_mem q real)
+written_of_lem F (Rm.Mem q) rom fits real spared = Written.place (real_mem q real)
 
 -- what a row of 256 bits reads
 pub ym_as : {F : Layout} (p : Xm) → Wider F → RealRm (vector p) → ReadAs F (ym p) (ym p)
@@ -84,13 +84,13 @@ ym_as (Xm.Xmm x) sp h = ReadAs.wreg (omega h) sp
 ym_as (Xm.Mem q) sp h = ReadAs.bytes (real_mem q h)
 
 pub read_xm_of_lem : (F : Layout) (p : Xm)
-    → RoomXm F p
+    → RomXm F p
     → XmFits F.vectors F.span p
     → RealRm (vector (read_xm_of F.vectors F.span p))
     → ReadVector F p (read_xm_of F.vectors F.span p)
-read_xm_of_lem F (Xm.Xmm x) room fits real = by (leb 32 x.n) refl
+read_xm_of_lem F (Xm.Xmm x) rom fits real = by (leb 32 x.n) refl
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → leb 32 x.n ≡ t
         → ReadVector F (Xm.Xmm x) (read_xm_of F.vectors F.span (Xm.Xmm x))
     by true t =
@@ -102,7 +102,7 @@ read_xm_of_lem F (Xm.Xmm x) room fits real = by (leb 32 x.n) refl
     by false t =
         let no : ¬ (32 ≤ x.n) = λ g. rw t at (Passes-leb 32 x.n g) in
         let h : x.n < 32 = omega no in rw (read_xm_real F.vectors F.span x h) (ReadVector.reg h)
-read_xm_of_lem F (Xm.Mem q) room fits real = ReadVector.place (real_mem q real)
+read_xm_of_lem F (Xm.Mem q) rom fits real = ReadVector.place (real_mem q real)
 
 -- a place that the frame left as it is
 pub real_read : {F : Layout} (w : Width) (p : Rm) → RealRm p → ReadAs F (rm w p) (rm w p)

@@ -13,13 +13,13 @@ from Rattle.linux.specs.Observe use numbers
 from Rattle.runtime_theory.specs.Lemmas.Bounds use Bounds, HoldsEach
 from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use word_bytes-load
-from RattleBehavior.Proofs.Arrays use pointer_count
+from RattleBehavior.Profs.Arrays use pointer_count
 from RattleLanguage.Bytes use range
 from RattleLinuxInputs.Inputs use pointers_to, terminated
 from X86.Base.Bits use Bits, Byte, ofNat, toBytes, toNat
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
 from X86.Init use eqBits, if◌then◌else◌, ◌#◌, ◌∈◌
-from X86.Proofs.Bytes use Bits-toNat_lane
+from X86.Profs.Bytes use Bits-toNat_lane
 use X86.Std.BitVec
 from X86.Std.List use contains, drop, flatMap, isEmpty, length
 from X86User.Abi.Elf use File
@@ -28,10 +28,10 @@ from X86User.Linux.Execve.Loaded use
     ProcessImage-rsp, loadable
 from X86User.Linux.Execve.Stack use
     ByteView, ByteView-Contains, argBlock, auxWords, cStrings, pointers
-from X86User.Linux.State use Boot
-from X86User.Proofs.Basics use length_append, length_map, mem_left, mem_right
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from X86User.Linux.State use Bot
+from X86User.Profs.Basics use length_append, length_map, mem_left, mem_right
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
@@ -100,7 +100,7 @@ list_size start (first ∷ rest) words = omega only (list_size (start + length f
 abbrev pub after_lists : (rsp arguments variables : ℕ) → ℕ
 after_lists rsp arguments variables = rsp + 8 + 8 * arguments + 8 + 8 * variables + 8
 
-mod _ (readable : ℕ → Bool) (ram : ℕ → ℕ) where
+mod _ (readable : ℕ → Bol) (ram : ℕ → ℕ) where
   -- A zero byte ends it.
   abbrev pub HasText : (address : ℕ) (text : List ℕ) → Type 0
   HasText address [] = AllPass readable (range address 1) × (load 1 address ram ≡ 0)
@@ -382,8 +382,8 @@ mod _ (readable : ℕ → Bool) (ram : ℕ → ℕ) where
       moved _ _ _ (omega only (length_append own (cStrings texts)))
         (after_texts (start + length own) texts later more (after_front start own _ it))
 
-mod _ {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
-    (valid : ProcessImage-Valid process boot file launch) where
+mod _ {process : ProcessImage} {bot : Bot} {file : File} {launch : Launch}
+    (valid : ProcessImage-Valid process bot file launch) where
   abbrev pub strings_start : ℕ
   strings_start = valid.argBlock.0.stringsAddr
 
@@ -435,8 +435,8 @@ mod _ {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
   unfolding ProcessImage-rsp argBlock toBytes
   strings_are_above = omega only (valid.argBlock.1.argBlockFirst, valid.argBlock.1.stringsLast)
 
-mod _ {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
-    (valid : ProcessImage-Valid process boot file launch) (readable : ℕ → Bool)
+mod _ {process : ProcessImage} {bot : Bot} {file : File} {launch : Launch}
+    (valid : ProcessImage-Valid process bot file launch) (readable : ℕ → Bol)
     (may_read : (address : ℕ)
       → ProcessImage-rsp process < address
       → address < process.stackTop
@@ -574,8 +574,8 @@ mod _ {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
           (rw (append_assoc launch.args launch.env [ launch.path ]) at packed))
 
 pub strings_are_below :
-    {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
-    (valid : ProcessImage-Valid process boot file launch)
+    {process : ProcessImage} {bot : Bot} {file : File} {launch : Launch}
+    (valid : ProcessImage-Valid process bot file launch)
     → (bounds_of valid).end < process.stackTop
 strings_are_below {process} valid =
     let is_below = λ (address : ℕ). ltb address process.stackTop in
@@ -583,8 +583,8 @@ strings_are_below {process} valid =
     grind_qf only (text_is_readable is_below (ram_of process) _ path.0 path.1)
 
 pub holds_lists :
-    {process : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
-    (valid : ProcessImage-Valid process boot file launch) (readable : ℕ → Bool)
+    {process : ProcessImage} {bot : Bot} {file : File} {launch : Launch}
+    (valid : ProcessImage-Valid process bot file launch) (readable : ℕ → Bol)
     → ((address : ℕ)
         → ProcessImage-rsp process ≤ address
         → address < process.stackTop

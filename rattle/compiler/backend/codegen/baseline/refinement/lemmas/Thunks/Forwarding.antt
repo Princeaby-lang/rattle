@@ -47,7 +47,7 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
     holds_moves, holds_weaken, value_size, word_bytes-load
 from RattleFunction.Agreement use Encodes, is_private
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, end_of, range
 from RattleLanguage.Syntax use TermIndex, Ty
 from RattleLanguage.Types use Concrete
@@ -60,15 +60,15 @@ from RattleTables.Requests use Home, in_argument, term_request
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn, value_table
 from RattleTables.View use PointsTo, View
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- The conversion suits a value of this size, which comes in the first way and goes on in the second.
-pub data Converts (Head : TermIndex → Bool → Type 0) (size : ℕ)
+pub data Converts (Head : TermIndex → Bol → Type 0) (size : ℕ)
     : (outer inner : Passing) → Conversion → Type 0 where
   dropping_word : size ≡ 0 → Converts Head size in_word not_passed unconverted
   dropping_address : size ≡ 0 → Converts Head size by_address not_passed (from_address 0)
@@ -87,7 +87,7 @@ pub data Converts (Head : TermIndex → Bool → Type 0) (size : ℕ)
       → Converts Head size by_address by_address (spilled_if_scalar term)
 
 same_choice :
-    (a b : Bool) → cond {A = Passing} a in_word by_address ≡ cond b in_word by_address → a ≡ b
+    (a b : Bol) → cond {A = Passing} a in_word by_address ≡ cond b in_word by_address → a ≡ b
 same_choice true true _ = refl
 same_choice false false _ = refl
 same_choice _ _ never = absurd (cc only never)
@@ -111,7 +111,7 @@ mod _ {linked : Linked} (this : Activation linked) where
   abbrev pub StandsIn : Tables → Encoding
   StandsIn tables = Encodes (DescribedIn this tables) this.start.memory
 
-  abbrev pub was_private : ℕ → Bool
+  abbrev pub was_private : ℕ → Bol
   was_private = is_private this.host.setting this.start.memory
 
   abbrev pub argument_word : (index : ℕ) → ℕ
@@ -127,7 +127,7 @@ mod _ {linked : Linked} (this : Activation linked) where
       → PointsTo view (home_at this.plan own word) ty
 
   -- The term's table can be found from `own`, and says whether it is a scalar that fits a word.
-  pub record HasHead (view : View) (own : ℕ) (term : TermIndex) (is_scalar : Bool) : Type 0 where
+  pub record HasHead (view : View) (own : ℕ) (term : TermIndex) (is_scalar : Bol) : Type 0 where
     pub ty : Concrete
     pub passes : word_passing ty ≡ cond is_scalar in_word by_address
     pub finds : FindsTerm view own term ty
@@ -161,7 +161,7 @@ mod _ (at : Placement) (this : Activation at.image) (aim : Aim this) (tree : Com
   abbrev heap : Heap
   heap = seeing tables (first_heap this)
 
-  abbrev pub HeadIs : TermIndex → Bool → Type 0
+  abbrev pub HeadIs : TermIndex → Bol → Type 0
   HeadIs = HasHead this tables.view own
 
   pub reads_frame : (s : Core) (place : Address) (address n : ℕ)
@@ -255,7 +255,7 @@ mod _ (at : Placement) (this : Activation at.image) (aim : Aim this) (tree : Com
   OnlyScratch s t = (kept t ≡ kept s) × (argument_registers t ≡ argument_registers s)
 
   pub tests_head :
-      (from to : ℕ) (s : Core) (place : Address) (term : TermIndex) (is_scalar : Bool) (address : ℕ)
+      (from to : ℕ) (s : Core) (place : Address) (term : TermIndex) (is_scalar : Bol) (address : ℕ)
       → IsPrepared this tables own (kept s)
       → Convert this.plan place (spilled_if_scalar term) at from to
       → HeadIs term is_scalar
@@ -362,7 +362,7 @@ mod _ (at : Placement) (this : Activation at.image) (aim : Aim this) (tree : Com
         (range (argument_word this index + offset) 8)
       × (word ≡ load 8 (argument_word this index + offset) this.start.cpu.bytes)
   Makes index (spilled_if_scalar term) word =
-      (is_scalar : Bool) × HeadIs term is_scalar
+      (is_scalar : Bol) × HeadIs term is_scalar
       × (word ≡ cond is_scalar (home_of index) (argument_word this index))
 
   converts : (conversion : Conversion) (from to index word : ℕ) (s : Core)
@@ -430,13 +430,13 @@ mod _ (at : Placement) (this : Activation at.image) (aim : Aim this) (tree : Com
     where
       is_itself : (a x y : ℕ) → cond (eqb a a) x y ≡ x
       is_itself a x y = grind_qf only tt
-  delivers (stack_slot n) taken from to s is_next has_room prepared code rest =
+  delivers (stack_slot n) taken from to s is_next has_rom prepared code rest =
       let limits =
         bounds this
         & prepared.in_thunk.fits
         & prepared.in_thunk.has_registers
         & is_next
-        & has_room in
+        & has_rom in
       let address = effective (above Rsp (8 * n)) s in
       let is_address : thunk_bottom this + 8 * n ≡ address = omega only limits in
       assuming λ _ words.

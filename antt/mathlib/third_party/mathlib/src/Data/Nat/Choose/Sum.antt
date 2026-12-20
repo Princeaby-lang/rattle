@@ -148,55 +148,55 @@ pub mod Nat where
   pub from mathlib.Core.Prelude.Nat use decidable_eq
   pub from mathlib.Data.Nat.Cast.Commute.Nat use cast_comm
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose-eq-zero_of_lt, choose-succ-succ, choose-succ-succ', choose-succ_self,
-      choose-zero_right, choose_self, choose_symm, choose_symm_of_eq-add, multichoose,
-      multichoose-eq, multichoose-zero-succ, multichoose-zero_right
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose-eq-zero_of_lt, chose-succ-succ, chose-succ-succ', chose-succ_self,
+      chose-zero_right, chose_self, chose_symm, chose_symm_of_eq-add, multichose,
+      multichose-eq, multichose-zero-succ, multichose-zero_right
   pub from mathlib.Data.Nat.Init.Nat use le_induction
   unfoldable pub from mathlib.Base.Nat.Nat use pow, sub
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 
-mod Root where
+mod Rot where
   pub mod Nat where
-    pub from mathlib.Data.Nat.Choose.Basic.Nat use
-        choose, choose-zero_right, choose-succ_self, choose-succ-succ, choose_symm, choose_self
+    pub from mathlib.Data.Nat.Chose.Basic.Nat use
+        chose, chose-zero_right, chose-succ_self, chose-succ-succ, chose_symm, chose_self
     pub from mathlib.Algebra.Arithmetic.Nat use lt-succ_iff, add-sub-add_right
 
 pub mod Commute where
   -- A version of the **binomial theorem** for commuting elements in noncommutative semirings.
   pub add-pow {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {x y : R} (h : Commute x y) (n : ℕ)
-      → (x + y) ^ n ≡ ∑∈ (Finset.range (n + 1)) λ m. x ^ m * y ^ (n - m) * ℕ↑ (Nat.choose n m)
-  unfolding Nat.choose Nat.sub
+      → (x + y) ^ n ≡ ∑∈ (Finset.range (n + 1)) λ m. x ^ m * y ^ (n - m) * ℕ↑ (Nat.chose n m)
+  unfolding Nat.chose Nat.sub
   add-pow {R} {x} {y} h zero =
       simp (pow-zero {M = R}, Finset.sum-range-succ, Finset.range-zero, Finset.sum-empty,
           zero-add {M = R}, Nat.cast-one {R = R}, mul-one {M = R})
         refl
   add-pow {R} {x} {y} h (suc k) =
-      rw (Finset.sum-range-succ' (λ m. x ^ m * y ^ (suc k - m) * ℕ↑ (Nat.choose (suc k) m)) (suc k),
+      rw (Finset.sum-range-succ' (λ m. x ^ m * y ^ (suc k - m) * ℕ↑ (Nat.chose (suc k) m)) (suc k),
         hf (suc k), Finset.sum_congr refl mid, Finset.sum-add_distrib, add_assoc, e2,
         pow-succ' (x + y) k, add-pow h k, add-mul, Finset.mul-sum, Finset.mul-sum)
     where
-      hf : (k : ℕ) → x ^ zero * y ^ (k - 0) * ℕ↑ (Nat.choose k 0) ≡ y ^ k
+      hf : (k : ℕ) → x ^ zero * y ^ (k - 0) * ℕ↑ (Nat.chose k 0) ≡ y ^ k
       hf k =
-          simp (pow-zero {M = R} x, Nat.choose-zero_right k, Nat.cast-one {R = R}, mul-one {M = R},
+          simp (pow-zero {M = R} x, Nat.chose-zero_right k, Nat.cast-one {R = R}, mul-one {M = R},
               one-mul)
             refl
 
       mid : (i : ℕ)
           → i ∈ Finset.range (suc k)
-          → x ^ suc i * y ^ (suc k - suc i) * ℕ↑ (Nat.choose (suc k) (suc i))
-            ≡ x * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.choose k i))
-              + y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.choose k (suc i)))
+          → x ^ suc i * y ^ (suc k - suc i) * ℕ↑ (Nat.chose (suc k) (suc i))
+            ≡ x * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.chose k i))
+              + y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.chose k (suc i)))
       mid i hi =
-          rw (Nat.choose-succ-succ k i,
-              Nat.cast-add {R = R} (Nat.choose k i) (Nat.choose k (suc i)),
+          rw (Nat.chose-succ-succ k i,
+              Nat.cast-add {R = R} (Nat.chose k i) (Nat.chose k (suc i)),
               mul-add (x ^ suc i * y ^ (suc k - suc i)))
             (ap₂ ◌+◌ (rw (pow-succ' x i, Nat.succ-sub-succ k i) (simp (mul_assoc {G = R}) refl)) (
               by_em (i ≡ k)
                 (λ e.
                   rw e
-                    (simp (Nat.choose-succ_self k, Nat.cast-zero {R = R}, mul-zero {M₀ = R}) refl))
+                    (simp (Nat.chose-succ_self k, Nat.cast-zero {R = R}, mul-zero {M₀ = R}) refl))
                 λ ne.
                   rw
                     (Nat.succ-sub
@@ -209,38 +209,38 @@ pub mod Commute where
       e2 :
           ∑∈
               (Finset.range (suc k))
-              (λ i. y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.choose k (suc i))))
+              (λ i. y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.chose k (suc i))))
             + y ^ suc k
-          ≡ ∑∈ (Finset.range (k + 1)) λ i. y * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.choose k i))
+          ≡ ∑∈ (Finset.range (k + 1)) λ i. y * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.chose k i))
       e2 =
           rw
             (Finset.sum-range-succ
-                (λ i. y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.choose k (suc i)))) k,
-              Nat.choose-succ_self k, Nat.cast-zero {R = R}, mul-zero (x ^ suc k * y ^ (k - suc k)),
+                (λ i. y * (x ^ suc i * y ^ (k - suc i) * ℕ↑ (Nat.chose k (suc i)))) k,
+              Nat.chose-succ_self k, Nat.cast-zero {R = R}, mul-zero (x ^ suc k * y ^ (k - suc k)),
               mul-zero y, add-zero,
-              Finset.sum-range-succ' (λ i. y * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.choose k i))) k, hf k,
+              Finset.sum-range-succ' (λ i. y * (x ^ i * y ^ (k - i) * ℕ↑ (Nat.chose k i))) k, hf k,
               pow-succ' y k)
 
   -- A version of `add-pow` that avoids ℕ-subtraction by summing over the antidiagonal and
   -- also with the binomial coefficient applied via scalar action of ℕ.
   pub add-pow' {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {x y : R} (h : Commute x y) (n : ℕ)
-      → (x + y) ^ n ≡ ∑∈ (antidiagonal n) λ m. Nat.choose n m.0 • (x ^ m.0 * y ^ m.1)
+      → (x + y) ^ n ≡ ∑∈ (antidiagonal n) λ m. Nat.chose n m.0 • (x ^ m.0 * y ^ m.1)
   add-pow' {x} {y} h n =
       add-pow h n
       ∙ Finset.sum_congr refl (λ m _. sym (rw (nsmul-eq-mul, Nat.cast_comm) refl))
       ∙ sym (
-          Finset.Nat.sum-antidiagonal-eq-sum-range-succ (λ m p. Nat.choose n m • (x ^ m * y ^ p)) n)
+          Finset.Nat.sum-antidiagonal-eq-sum-range-succ (λ m p. Nat.chose n m • (x ^ m * y ^ p)) n)
 
 -- The **binomial theorem**
 pub add-pow {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (x y : R) (n : ℕ)
-    → (x + y) ^ n ≡ ∑∈ (Finset.range (n + 1)) λ m. x ^ m * y ^ (n - m) * ℕ↑ (Nat.choose n m)
+    → (x + y) ^ n ≡ ∑∈ (Finset.range (n + 1)) λ m. x ^ m * y ^ (n - m) * ℕ↑ (Nat.chose n m)
 add-pow x y n = search (Commute.add-pow, Commute.all)
 
 -- A special case of the **binomial theorem**
 pub sub-pow {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (x y : R) (n : ℕ)
     → (x - y) ^ n
-      ≡ ∑∈ (Finset.range (n + 1)) λ m. (- 𝟙) ^ (m + n) * x ^ m * y ^ (n - m) * ℕ↑ (Nat.choose n m)
+      ≡ ∑∈ (Finset.range (n + 1)) λ m. (- 𝟙) ^ (m + n) * x ^ m * y ^ (n - m) * ℕ↑ (Nat.chose n m)
 sub-pow {R} x y n =
     rw (sub-eq-add-neg x y, add-pow x (- y) n)
       (Finset.sum_congr refl λ m hm.
@@ -254,23 +254,23 @@ sub-pow {R} x y n =
 
 pub mod Nat where
   -- The sum of entries in a row of Pascal's triangle
-  pub sum-range-choose : (n : ℕ) → ∑∈ (Finset.range (n + 1)) (λ m. choose n m) ≡ 2 ^ n
-  sum-range-choose n =
+  pub sum-range-chose : (n : ℕ) → ∑∈ (Finset.range (n + 1)) (λ m. chose n m) ≡ 2 ^ n
+  sum-range-chose n =
       Finset.sum_congr refl (λ m _. sym (
         rw (one-pow {M = ℕ} m, one-pow {M = ℕ} (n - m), one-mul {M = ℕ} 𝟙,
-            one-mul {M = ℕ} (ℕ↑ (choose n m)))
+            one-mul {M = ℕ} (ℕ↑ (chose n m)))
           refl))
       ∙ sym (add-pow 1 1 n)
 
-  pub sum-range-choose_halfway :
-      (m : ℕ) → ∑∈ (Finset.range (m + 1)) (λ i. choose (2 * m + 1) i) ≡ 4 ^ m
+  pub sum-range-chose_halfway :
+      (m : ℕ) → ∑∈ (Finset.range (m + 1)) (λ i. chose (2 * m + 1) i) ≡ 4 ^ m
   unfolding pow sub
-  sum-range-choose_halfway m =
-      let f : ℕ → ℕ = choose (2 * m + 1) in
+  sum-range-chose_halfway m =
+      let f : ℕ → ℕ = chose (2 * m + 1) in
       let ha : ∑∈ (Finset.range (m + 1)) (λ i. f (2 * m + 1 - i)) ≡ ∑∈ (Finset.range (m + 1)) f =
         Finset.sum_congr refl λ i hi.
           let l : i ≤ m = le_of_lt-succ (Finset.mem-range.0 hi) in
-          let q : i ≤ 2 * m + 1 = omega nat_arith in choose_symm q in
+          let q : i ≤ 2 * m + 1 = omega nat_arith in chose_symm q in
       let h1 : m + 1 ≤ 2 * m + 1 + 1 = omega nat_arith in
       let e1 : 2 * m + 1 + 1 - (m + 1) ≡ m + 1 = omega nat_arith in
       let hb : ∑∈ (Finset.range (m + 1)) (λ i. f (2 * m + 1 - i))
@@ -279,65 +279,65 @@ pub mod Nat where
       let h2 : m + 1 ≤ 2 * m + 2 = omega nat_arith in
       let hc : ∑∈ (Finset.range (m + 1)) f + ∑∈ (Finset.Ico (m + 1) (2 * m + 2)) f
           ≡ 2 ^ (2 * m + 1) =
-        Finset.sum-range-add-sum-Ico f h2 ∙ sum-range-choose (2 * m + 1) in
+        Finset.sum-range-add-sum-Ico f h2 ∙ sum-range-chose (2 * m + 1) in
       let two : ℕ = 2 in
       let hd : 2 ^ (2 * m + 1) ≡ 2 * 4 ^ m =
         rw (pow-succ two (2 * m), pow-mul two two m) (mul_comm _ two) in
       let S2 : 2 * ∑∈ (Finset.range (m + 1)) f
           ≡ ∑∈ (Finset.range (m + 1)) f + ∑∈ (Finset.range (m + 1)) f =
         omega nat_arith in
-      let E : 2 * ∑∈ (Finset.range (m + 1)) (choose (2 * m + 1)) ≡ 2 * 4 ^ m =
+      let E : 2 * ∑∈ (Finset.range (m + 1)) (chose (2 * m + 1)) ≡ 2 * 4 ^ m =
         S2 ∙ ap (∑∈ (Finset.range (m + 1)) f +◌) (sym ha ∙ hb) ∙ hc ∙ hd in
       omega nat_arith
 
-  pub choose_middle_le-pow : (n : ℕ) → choose (2 * n + 1) n ≤ 4 ^ n
-  choose_middle_le-pow n =
+  pub chose_middle_le-pow : (n : ℕ) → chose (2 * n + 1) n ≤ 4 ^ n
+  chose_middle_le-pow n =
       let t =
-        Finset.single-le-sum {f = choose (2 * n + 1)} (λ x _. omega nat_arith)
+        Finset.single-le-sum {f = chose (2 * n + 1)} (λ x _. omega nat_arith)
           (Finset.self_mem-range-succ n) in
-      rw (sum-range-choose_halfway n) at t
+      rw (sum-range-chose_halfway n) at t
 
   -- **Zhu Shijie's identity** aka hockey-stick identity, version with `Finset.Icc`.
-  pub sum-Icc-choose : (n k : ℕ) → ∑∈ (Finset.Icc k n) (λ m. choose m k) ≡ choose (n + 1) (k + 1)
-  sum-Icc-choose n k =
+  pub sum-Icc-chose : (n k : ℕ) → ∑∈ (Finset.Icc k n) (λ m. chose m k) ≡ chose (n + 1) (k + 1)
+  sum-Icc-chose n k =
       or_elim (lt-or-ge n k)
-        (λ h. rw (choose-eq-zero_of_lt {n = n + 1} {k = k + 1} (omega only (nat_arith, h)),
+        (λ h. rw (chose-eq-zero_of_lt {n = n + 1} {k = k + 1} (omega only (nat_arith, h)),
           Finset.Icc-eq-empty_of_lt h, Finset.sum-empty))
-        (le_induction {P = λ n _. ∑∈ (Finset.Icc k n) (λ m. choose m k) ≡ choose (n + 1) (k + 1)}
-          (simp (Finset.Icc_self {α = ℕ} _, Finset.sum-singleton, choose_self))
+        (le_induction {P = λ n _. ∑∈ (Finset.Icc k n) (λ m. chose m k) ≡ chose (n + 1) (k + 1)}
+          (simp (Finset.Icc_self {α = ℕ} _, Finset.sum-singleton, chose_self))
           (λ n hmn ih. rw (← Finset.Ico-insert_right {α = ℕ} {a = _} (omega only (nat_arith, hmn)),
             Finset.sum-insert {ι = ℕ} {M = ℕ} {s = Finset.Ico k (n + 1)} {a = n + 1}
               (simp (Finset.mem-Ico, lt_self_iff_false {α = ℕ} _, logic) tt),
-            Finset.Ico-add-one_right_eq-Icc k n, ih, choose-succ-succ' (n + 1) k))
+            Finset.Ico-add-one_right_eq-Icc k n, ih, chose-succ-succ' (n + 1) k))
           n)
 
   -- **Zhu Shijie's identity** aka hockey-stick identity, version with `range`.
-  -- Summing `Nat.choose (i + k) k` for i ∈ [0, n] gives `Nat.choose (n + k + 1) (k + 1)`.
+  -- Summing `Nat.chose (i + k) k` for i ∈ [0, n] gives `Nat.chose (n + k + 1) (k + 1)`.
   --
-  -- Combinatorial interpretation: `Nat.choose (i + k) k` is the number of decompositions of [0, i)
+  -- Combinatorial interpretation: `Nat.chose (i + k) k` is the number of decompositions of [0, i)
   -- in `k + 1` (possibly empty) intervals (this follows from a stars and bars description). In
-  -- particular, `Nat.choose (n + k + 1) (k + 1)` corresponds to decomposing [0, n) into `k + 2`
+  -- particular, `Nat.chose (n + k + 1) (k + 1)` corresponds to decomposing [0, n) into `k + 2`
   -- intervals. By putting away the last interval (of some length `n - i`), we have to decompose the
   -- remaining interval [0, i) into `k + 1` intervals, hence the sum.
-  pub sum-range-add-choose :
-      (n k : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. choose (i + k) k) ≡ choose (n + k + 1) (k + 1)
+  pub sum-range-add-chose :
+      (n k : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. chose (i + k) k) ≡ chose (n + k + 1) (k + 1)
   unfolding DFunLike.coe add_right_embedding
-  sum-range-add-choose n k =
+  sum-range-add-chose n k =
       let e : Finset.map (add_right_embedding k) (Finset.Ico 0 (n + 1)) ≡ Finset.Icc k (n + k) =
         Finset.map-add_right_Ico 0 (n + 1) k
         ∙ ap₂ Finset.Ico (zero-add k) (add_right_comm n 1 k)
         ∙ Finset.Ico-add-one_right_eq-Icc k (n + k) in
-      ap (λ s. ∑∈ s λ i. choose (i + k) k) (Finset.range-eq-Ico (n + 1))
-      ∙ sym (Finset.sum-map (Finset.Ico 0 (n + 1)) (add_right_embedding k) λ m. choose m k)
-      ∙ ap (λ s. ∑∈ s λ m. choose m k) e
-      ∙ sum-Icc-choose (n + k) k
+      ap (λ s. ∑∈ s λ i. chose (i + k) k) (Finset.range-eq-Ico (n + 1))
+      ∙ sym (Finset.sum-map (Finset.Ico 0 (n + 1)) (add_right_embedding k) λ m. chose m k)
+      ∙ ap (λ s. ∑∈ s λ m. chose m k) e
+      ∙ sum-Icc-chose (n + k) k
 
-  -- Summing `i * (choose n i)` for i ∈ [0, n] gives `n * 2 ^ (n - 1)`.
-  pub sum-range-mul-choose :
-      (n : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. i * choose n i) ≡ n * 2 ^ (n - 1)
+  -- Summing `i * (chose n i)` for i ∈ [0, n] gives `n * 2 ^ (n - 1)`.
+  pub sum-range-mul-chose :
+      (n : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. i * chose n i) ≡ n * 2 ^ (n - 1)
   unfolding pow sub
-  sum-range-mul-choose zero = rw (Finset.range-one, Finset.sum-singleton, choose_self)
-  sum-range-mul-choose (suc m) = h2 _ _ (
+  sum-range-mul-chose zero = rw (Finset.range-one, Finset.sum-singleton, chose_self)
+  sum-range-mul-chose (suc m) = h2 _ _ (
       D (suc m)
       ∙ rw (← mul-pow-sub-one {n = suc m} (λ e. omega) (ℕ# 2), ← mul_assoc {G = ℕ} (suc m) 2 _,
           mul_comm (suc m) 2, mul_assoc {G = ℕ} 2 (suc m) _))
@@ -346,40 +346,40 @@ pub mod Nat where
       h2 s y q = let k : s + s ≡ y + y = q ∙ two-mul y in first_of (omega, grind (nat_arith, k))
 
       D : (n : ℕ)
-          → ∑∈ (Finset.range (n + 1)) (λ i. i * choose n i)
-              + ∑∈ (Finset.range (n + 1)) (λ i. i * choose n i)
+          → ∑∈ (Finset.range (n + 1)) (λ i. i * chose n i)
+              + ∑∈ (Finset.range (n + 1)) (λ i. i * chose n i)
             ≡ n * 2 ^ n
       D n =
-          ap (◌+ ∑∈ (Finset.range (n + 1)) λ i. i * choose n i)
-            (sym (Finset.sum-flip {n = n} λ i. i * choose n i))
-          ∙ rw (← Finset.sum-add_distrib, ← sum-range-choose n, Finset.mul-sum {ι = ℕ} {R = ℕ} _)
-              (Finset.sum_congr refl λ i h'. rw (choose_symm (Finset.mem-range-succ_iff.0 h'),
-                ← add-mul (n - i) i (choose n i), sub-add_cancel (Finset.mem-range-succ_iff.0 h')))
+          ap (◌+ ∑∈ (Finset.range (n + 1)) λ i. i * chose n i)
+            (sym (Finset.sum-flip {n = n} λ i. i * chose n i))
+          ∙ rw (← Finset.sum-add_distrib, ← sum-range-chose n, Finset.mul-sum {ι = ℕ} {R = ℕ} _)
+              (Finset.sum_congr refl λ i h'. rw (chose_symm (Finset.mem-range-succ_iff.0 h'),
+                ← add-mul (n - i) i (chose n i), sub-add_cancel (Finset.mem-range-succ_iff.0 h')))
 
-  pub sum-range-multichoose :
-      (n k : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. multichoose k i) ≡ choose (n + k) k
-  sum-range-multichoose n zero = rw (Finset.sum-range-succ' (multichoose 0) n) (
+  pub sum-range-multichose :
+      (n k : ℕ) → ∑∈ (Finset.range (n + 1)) (λ i. multichose k i) ≡ chose (n + k) k
+  sum-range-multichose n zero = rw (Finset.sum-range-succ' (multichose 0) n) (
       simp
-        (multichoose-zero-succ, multichoose-zero_right, Finset.sum-const-zero, choose-zero_right))
-  sum-range-multichoose n (suc k) =
+        (multichose-zero-succ, multichose-zero_right, Finset.sum-const-zero, chose-zero_right))
+  sum-range-multichose n (suc k) =
       Finset.sum_congr refl (λ i _.
         let e : suc k + i - 1 ≡ i + k = omega nat_arith in
-        multichoose-eq (suc k) i ∙ ap (λ m. choose m i) e ∙ choose_symm_of_eq-add refl)
-      ∙ sum-range-add-choose n k
+        multichose-eq (suc k) i ∙ ap (λ m. chose m i) e ∙ chose_symm_of_eq-add refl)
+      ∙ sum-range-add-chose n k
 
 pub mod Int where
-  pub alternating_sum-range-choose-eq-choose : {n m : ℕ}
-      → ∑∈ (Finset.range (m + 1)) (λ k. (-# 1) ^ k * ↑ℤ (Nat.choose (n + 1) k))
-        ≡ (-# 1) ^ m * ↑ℤ (Nat.choose n m)
-  alternating_sum-range-choose-eq-choose {n} {m = zero} =
-      rw (Finset.sum-range-succ (λ k. (- # 1) ^ k * ℕ↑ {R = ℤ} (Nat.choose (n + 1) k)) 0,
-        Finset.sum-range-zero, zero-add, Nat.choose-zero_right (n + 1), Nat.choose-zero_right n)
-  alternating_sum-range-choose-eq-choose {n} {m = suc m} =
-      Finset.sum-range-succ (λ k. (- # 1) ^ k * ℕ↑ {R = ℤ} (Nat.choose (n + 1) k)) (suc m)
-      ∙ ap (λ (z : ℤ). z + (- # 1) ^ suc m * ℕ↑ (Nat.choose (n + 1) (suc m)))
-          (alternating_sum-range-choose-eq-choose {n = n} {m = m})
+  pub alternating_sum-range-chose-eq-chose : {n m : ℕ}
+      → ∑∈ (Finset.range (m + 1)) (λ k. (-# 1) ^ k * ↑ℤ (Nat.chose (n + 1) k))
+        ≡ (-# 1) ^ m * ↑ℤ (Nat.chose n m)
+  alternating_sum-range-chose-eq-chose {n} {m = zero} =
+      rw (Finset.sum-range-succ (λ k. (- # 1) ^ k * ℕ↑ {R = ℤ} (Nat.chose (n + 1) k)) 0,
+        Finset.sum-range-zero, zero-add, Nat.chose-zero_right (n + 1), Nat.chose-zero_right n)
+  alternating_sum-range-chose-eq-chose {n} {m = suc m} =
+      Finset.sum-range-succ (λ k. (- # 1) ^ k * ℕ↑ {R = ℤ} (Nat.chose (n + 1) k)) (suc m)
+      ∙ ap (λ (z : ℤ). z + (- # 1) ^ suc m * ℕ↑ (Nat.chose (n + 1) (suc m)))
+          (alternating_sum-range-chose-eq-chose {n = n} {m = m})
       ∙ step _ _ _ _ _ (hz m (- # 1) refl)
-          (ap (λ (k : ℕ). ℕ↑ {R = ℤ} k) (Nat.choose-succ-succ n m) ∙ Nat.cast-add _ _)
+          (ap (λ (k : ℕ). ℕ↑ {R = ℤ} k) (Nat.chose-succ-succ n m) ∙ Nat.cast-add _ _)
     where
       hz : (j : ℕ) (x : ℤ) → x ≡ - # 1 → x ^ j + x ^ (j + 1) ≡ 𝟘
       hz j x hx = rw (pow-succ x j, hx) (omega int_arith)
@@ -389,31 +389,31 @@ pub mod Int where
           ← add_assoc (x * a) (y * a) (y * b), ← add-mul x y a, hq, mul_comm 𝟘 a, mul-zero a,
           zero-add (y * b))
 
-  pub alternating_sum-range-choose : {n : ℕ}
-      → ∑∈ (Finset.range (n + 1)) (λ m. (-# 1) ^ m * ↑ℤ (Nat.choose n m))
+  pub alternating_sum-range-chose : {n : ℕ}
+      → ∑∈ (Finset.range (n + 1)) (λ m. (-# 1) ^ m * ↑ℤ (Nat.chose n m))
         ≡ (if n ≡ᵖ 0 then 𝟙 else 𝟘)
-  alternating_sum-range-choose {n = zero} =
+  alternating_sum-range-chose {n = zero} =
       simp (Finset.sum-range-succ, Finset.range-zero, Finset.sum-empty, zero-add {M = ℤ},
-          pow-zero {M = ℤ}, one-mul {M = ℤ}, Nat.choose_self)
+          pow-zero {M = ℤ}, one-mul {M = ℤ}, Nat.chose_self)
         (sym (ite-eq_left {h = Nat.decidable_eq 0 0} in_refl {e = # 0}))
-  alternating_sum-range-choose {n = suc n} =
-      alternating_sum-range-choose-eq-choose {m = suc n}
-      ∙ rw (Nat.choose-succ_self n, Nat.cast-zero, mul-zero)
+  alternating_sum-range-chose {n = suc n} =
+      alternating_sum-range-chose-eq-chose {m = suc n}
+      ∙ rw (Nat.chose-succ_self n, Nat.cast-zero, mul-zero)
 
-  pub alternating_sum-range-choose_of_ne :
-      {n : ℕ} (h0 : n ≢ 0) → ∑∈ (Finset.range (n + 1)) (λ m. (-# 1) ^ m * ↑ℤ (Nat.choose n m)) ≡ 𝟘
-  alternating_sum-range-choose_of_ne h0 =
-      rw (alternating_sum-range-choose, ite-eq_right λ e. h0 (out_eq e))
+  pub alternating_sum-range-chose_of_ne :
+      {n : ℕ} (h0 : n ≢ 0) → ∑∈ (Finset.range (n + 1)) (λ m. (-# 1) ^ m * ↑ℤ (Nat.chose n m)) ≡ 𝟘
+  alternating_sum-range-chose_of_ne h0 =
+      rw (alternating_sum-range-chose, ite-eq_right λ e. h0 (out_eq e))
 
 pub mod Finset where
   pub sum-powerset_apply_card {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃mα : AddCommMonoid α⦄ (f : ℕ → α)
       {x : Finset β}
-      → ∑∈ (powerset x) (λ m. f (♯ m)) ≡ ∑∈ (range (♯ x + 1)) λ m. Root.Nat.choose (♯ x) m • f m
+      → ∑∈ (powerset x) (λ m. f (♯ m)) ≡ ∑∈ (range (♯ x + 1)) λ m. Rot.Nat.chose (♯ x) m • f m
   sum-powerset_apply_card f {x} =
       sym (
         sum_fiberwise_of_MapsTo
-          (λ y hy. mem-range.1 (Root.Nat.lt-succ_iff.1 (card-le-card (mem-powerset.0 hy))))
+          (λ y hy. mem-range.1 (Rot.Nat.lt-succ_iff.1 (card-le-card (mem-powerset.0 hy))))
           λ j. f (♯ j))
       ∙ sum_congr refl λ y _.
         rw (← card-powerset_card y x, ← sum-const (f y))
@@ -425,7 +425,7 @@ pub mod Finset where
   sum-powerset-neg-one-pow-card {x} =
       sum-powerset_apply_card (λ m. (- # 1) ^ m)
       ∙ sum_congr refl (λ m _. nsmul-eq-mul' _ _)
-      ∙ Int.alternating_sum-range-choose
+      ∙ Int.alternating_sum-range-chose
       ∙ ite_congr {b = card x ≡ᵖ 0}
           (propext (λ h. in_eq (card-eq-zero.0 (out_eq h)), λ h. in_eq (card-eq-zero.1 (out_eq h))))
           (λ _. refl) λ _. refl
@@ -437,60 +437,60 @@ pub mod Finset where
       rw (sum-powerset-neg-one-pow-card ⦃dα = λ a b. Classical.prop_decidable (a ≡ᵖ b)⦄,
         ite-eq_right λ e. Nonempty.iff_ne-empty.0 h0 (out_eq e))
 
-  pub prod-pow-choose-succ {ℓ} :
+  pub prod-pow-chose-succ {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : CommMonoid M⦄ (f : ℕ → ℕ → M) (n : ℕ)
-      → ∏∈ (range (n + 2)) (λ i. f i (n + 1 - i) ^ Root.Nat.choose (n + 1) i)
-        ≡ ∏∈ (range (n + 1)) (λ i. f i (n + 1 - i) ^ Root.Nat.choose n i)
-          * ∏∈ (range (n + 1)) λ i. f (i + 1) (n - i) ^ Root.Nat.choose n i
+      → ∏∈ (range (n + 2)) (λ i. f i (n + 1 - i) ^ Rot.Nat.chose (n + 1) i)
+        ≡ ∏∈ (range (n + 1)) (λ i. f i (n + 1 - i) ^ Rot.Nat.chose n i)
+          * ∏∈ (range (n + 1)) λ i. f (i + 1) (n - i) ^ Rot.Nat.chose n i
   unfolding mathlib.Base.Nat.Nat.sub
-  prod-pow-choose-succ {M} f n =
-      let G0 : f 0 (n + 1 - 0) ^ Root.Nat.choose (n + 1) 0 ≡ f 0 (n + 1) =
-        ap (λ (j : ℕ). f 0 (n + 1) ^ j) (Root.Nat.choose-zero_right (n + 1)) ∙ pow-one _ in
-      let G1 : f 0 (n + 1 - 0) ^ Root.Nat.choose n 0 ≡ f 0 (n + 1) =
-        ap (λ (j : ℕ). f 0 (n + 1) ^ j) (Root.Nat.choose-zero_right n) ∙ pow-one _ in
-      let Qn : f (n + 1) (n - n) ^ Root.Nat.choose n (n + 1) ≡ 𝟙 =
-        ap (λ (j : ℕ). f (n + 1) (n - n) ^ j) (Root.Nat.choose-succ_self n) ∙ pow-zero _ in
-      let A : ∏∈ (range (n + 1)) (λ k. f (k + 1) (n - k) ^ Root.Nat.choose n (k + 1)) * f 0 (n + 1)
-          ≡ ∏∈ (range (n + 1)) (λ i. f i (n + 1 - i) ^ Root.Nat.choose n i) =
+  prod-pow-chose-succ {M} f n =
+      let G0 : f 0 (n + 1 - 0) ^ Rot.Nat.chose (n + 1) 0 ≡ f 0 (n + 1) =
+        ap (λ (j : ℕ). f 0 (n + 1) ^ j) (Rot.Nat.chose-zero_right (n + 1)) ∙ pow-one _ in
+      let G1 : f 0 (n + 1 - 0) ^ Rot.Nat.chose n 0 ≡ f 0 (n + 1) =
+        ap (λ (j : ℕ). f 0 (n + 1) ^ j) (Rot.Nat.chose-zero_right n) ∙ pow-one _ in
+      let Qn : f (n + 1) (n - n) ^ Rot.Nat.chose n (n + 1) ≡ 𝟙 =
+        ap (λ (j : ℕ). f (n + 1) (n - n) ^ j) (Rot.Nat.chose-succ_self n) ∙ pow-zero _ in
+      let A : ∏∈ (range (n + 1)) (λ k. f (k + 1) (n - k) ^ Rot.Nat.chose n (k + 1)) * f 0 (n + 1)
+          ≡ ∏∈ (range (n + 1)) (λ i. f i (n + 1 - i) ^ Rot.Nat.chose n i) =
         ap (λ (z : M). z * f 0 (n + 1))
-          (prod-range-succ (λ k. f (k + 1) (n - k) ^ Root.Nat.choose n (k + 1)) n
-            ∙ ap (λ (z : M). ∏∈ (range n) (λ k. f (k + 1) (n - k) ^ Root.Nat.choose n (k + 1)) * z)
+          (prod-range-succ (λ k. f (k + 1) (n - k) ^ Rot.Nat.chose n (k + 1)) n
+            ∙ ap (λ (z : M). ∏∈ (range n) (λ k. f (k + 1) (n - k) ^ Rot.Nat.chose n (k + 1)) * z)
                 Qn
             ∙ mul-one _)
         ∙ ap₂ (λ (z w : M). z * w)
             (prod_congr refl λ k _.
-              ap (λ (j : ℕ). f (k + 1) j ^ Root.Nat.choose n (k + 1))
-                (sym (Root.Nat.add-sub-add_right n 1 k)))
+              ap (λ (j : ℕ). f (k + 1) j ^ Rot.Nat.chose n (k + 1))
+                (sym (Rot.Nat.add-sub-add_right n 1 k)))
             (sym G1)
-        ∙ sym (prod-range-succ' (λ i. f i (n + 1 - i) ^ Root.Nat.choose n i) n) in
+        ∙ sym (prod-range-succ' (λ i. f i (n + 1 - i) ^ Rot.Nat.chose n i) n) in
       let B : ∏∈ (range (n + 1))
-            (λ k. f (k + 1) (n + 1 - (k + 1)) ^ Root.Nat.choose (n + 1) (k + 1))
+            (λ k. f (k + 1) (n + 1 - (k + 1)) ^ Rot.Nat.chose (n + 1) (k + 1))
           ≡ ∏∈ (range (n + 1)) (λ k.
-            f (k + 1) (n - k) ^ Root.Nat.choose n k
-            * f (k + 1) (n - k) ^ Root.Nat.choose n (k + 1)) =
+            f (k + 1) (n - k) ^ Rot.Nat.chose n k
+            * f (k + 1) (n - k) ^ Rot.Nat.chose n (k + 1)) =
         prod_congr refl λ k _.
-          ap (λ (j : ℕ). f (k + 1) j ^ Root.Nat.choose (n + 1) (k + 1))
-            (Root.Nat.add-sub-add_right n 1 k)
-          ∙ ap (λ (j : ℕ). f (k + 1) (n - k) ^ j) (Root.Nat.choose-succ-succ n k)
-          ∙ pow-add (f (k + 1) (n - k)) (Root.Nat.choose n k) (Root.Nat.choose n (k + 1)) in
-      prod-range-succ' (λ i. f i (n + 1 - i) ^ Root.Nat.choose (n + 1) i) (n + 1)
+          ap (λ (j : ℕ). f (k + 1) j ^ Rot.Nat.chose (n + 1) (k + 1))
+            (Rot.Nat.add-sub-add_right n 1 k)
+          ∙ ap (λ (j : ℕ). f (k + 1) (n - k) ^ j) (Rot.Nat.chose-succ-succ n k)
+          ∙ pow-add (f (k + 1) (n - k)) (Rot.Nat.chose n k) (Rot.Nat.chose n (k + 1)) in
+      prod-range-succ' (λ i. f i (n + 1 - i) ^ Rot.Nat.chose (n + 1) i) (n + 1)
       ∙ ap₂ (λ (z w : M). z * w) (B ∙ prod-mul_distrib) G0
       ∙ mul_assoc _ _ _
-      ∙ ap (λ (z : M). ∏∈ (range (n + 1)) (λ k. f (k + 1) (n - k) ^ Root.Nat.choose n k) * z) A
+      ∙ ap (λ (z : M). ∏∈ (range (n + 1)) (λ k. f (k + 1) (n - k) ^ Rot.Nat.chose n k) * z) A
       ∙ mul_comm _ _
 
-  pub sum-choose-succ-nsmul {ℓ} :
+  pub sum-chose-succ-nsmul {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄ (f : ℕ → ℕ → M) (n : ℕ)
-      → ∑∈ (range (n + 2)) (λ i. Root.Nat.choose (n + 1) i • f i (n + 1 - i))
-        ≡ ∑∈ (range (n + 1)) (λ i. Root.Nat.choose n i • f i (n + 1 - i))
-          + ∑∈ (range (n + 1)) λ i. Root.Nat.choose n i • f (i + 1) (n - i)
-  unfolding mathlib.Data.Nat.Choose.Basic.Nat.choose mathlib.Base.Nat.Nat.sub
-  sum-choose-succ-nsmul {M} f n =
-      sum-range-succ' (λ i. Root.Nat.choose (n + 1) i • f i (n + 1 - i)) (n + 1)
+      → ∑∈ (range (n + 2)) (λ i. Rot.Nat.chose (n + 1) i • f i (n + 1 - i))
+        ≡ ∑∈ (range (n + 1)) (λ i. Rot.Nat.chose n i • f i (n + 1 - i))
+          + ∑∈ (range (n + 1)) λ i. Rot.Nat.chose n i • f (i + 1) (n - i)
+  unfolding mathlib.Data.Nat.Chose.Basic.Nat.chose mathlib.Base.Nat.Nat.sub
+  sum-chose-succ-nsmul {M} f n =
+      sum-range-succ' (λ i. Rot.Nat.chose (n + 1) i • f i (n + 1 - i)) (n + 1)
       ∙ ap₂ ◌+◌
           (sum_congr refl λ i _.
-            ap (λ m. Root.Nat.choose (n + 1) (i + 1) • f (i + 1) m) (h1 i)
-            ∙ add-nsmul (f (i + 1) (n - i)) (Root.Nat.choose n i) (Root.Nat.choose n (i + 1)))
+            ap (λ m. Rot.Nat.chose (n + 1) (i + 1) • f (i + 1) m) (h1 i)
+            ∙ add-nsmul (f (i + 1) (n - i)) (Rot.Nat.chose n i) (Rot.Nat.chose n (i + 1)))
           (c0 (n + 1))
       ∙ ap (◌+ f 0 (n + 1)) sum-add_distrib
       ∙ add_assoc P Q (f 0 (n + 1))
@@ -498,78 +498,78 @@ pub mod Finset where
       ∙ add_comm P R
     where
       P : M
-      P = ∑∈ (range (n + 1)) λ i. Root.Nat.choose n i • f (i + 1) (n - i)
+      P = ∑∈ (range (n + 1)) λ i. Rot.Nat.chose n i • f (i + 1) (n - i)
 
       Q : M
-      Q = ∑∈ (range (n + 1)) λ i. Root.Nat.choose n (i + 1) • f (i + 1) (n - i)
+      Q = ∑∈ (range (n + 1)) λ i. Rot.Nat.chose n (i + 1) • f (i + 1) (n - i)
 
       R : M
-      R = ∑∈ (range (n + 1)) λ i. Root.Nat.choose n i • f i (n + 1 - i)
+      R = ∑∈ (range (n + 1)) λ i. Rot.Nat.chose n i • f i (n + 1 - i)
 
       S : M
-      S = ∑∈ (range n) λ i. Root.Nat.choose n (i + 1) • f (i + 1) (n - i)
+      S = ∑∈ (range n) λ i. Rot.Nat.chose n (i + 1) • f (i + 1) (n - i)
 
       h1 : (i : ℕ) → n + 1 - (i + 1) ≡ n - i
       h1 i = omega nat_arith
 
-      c0 : (m : ℕ) → Root.Nat.choose m 0 • f 0 (n + 1) ≡ f 0 (n + 1)
-      c0 m = ap (λ c. c • f 0 (n + 1)) (Root.Nat.choose-zero_right m) ∙ one-nsmul (f 0 (n + 1))
+      c0 : (m : ℕ) → Rot.Nat.chose m 0 • f 0 (n + 1) ≡ f 0 (n + 1)
+      c0 m = ap (λ c. c • f 0 (n + 1)) (Rot.Nat.chose-zero_right m) ∙ one-nsmul (f 0 (n + 1))
 
       A : Q + f 0 (n + 1) ≡ R
       A =
           ap (◌+ f 0 (n + 1)) (
-            sum-range-succ (λ i. Root.Nat.choose n (i + 1) • f (i + 1) (n - i)) n
+            sum-range-succ (λ i. Rot.Nat.chose n (i + 1) • f (i + 1) (n - i)) n
             ∙ ap (S +◌) (
-                ap (λ c. c • f (n + 1) (n - n)) (Root.Nat.choose-succ_self n)
+                ap (λ c. c • f (n + 1) (n - n)) (Rot.Nat.chose-succ_self n)
                 ∙ zero-nsmul (f (n + 1) (n - n)))
             ∙ add-zero S)
           ∙ ap (S +◌) (sym (c0 n))
-          ∙ ap (◌+ (Root.Nat.choose n 0 • f 0 (n + 1)))
-              (sum_congr refl λ i _. ap (λ m. Root.Nat.choose n (i + 1) • f (i + 1) m) (sym (h1 i)))
-          ∙ sym (sum-range-succ' (λ i. Root.Nat.choose n i • f i (n + 1 - i)) n)
+          ∙ ap (◌+ (Rot.Nat.chose n 0 • f 0 (n + 1)))
+              (sum_congr refl λ i _. ap (λ m. Rot.Nat.chose n (i + 1) • f (i + 1) m) (sym (h1 i)))
+          ∙ sym (sum-range-succ' (λ i. Rot.Nat.chose n i • f i (n + 1 - i)) n)
 
-  pub sum-antidiagonal-choose-succ-nsmul {ℓ} :
+  pub sum-antidiagonal-chose-succ-nsmul {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄ (f : ℕ → ℕ → M) (n : ℕ)
-      → ∑∈ (antidiagonal (n + 1)) (λ ij. Root.Nat.choose (n + 1) ij.0 • f ij.0 ij.1)
-        ≡ ∑∈ (antidiagonal n) (λ ij. Root.Nat.choose n ij.0 • f ij.0 (ij.1 + 1))
-          + ∑∈ (antidiagonal n) λ ij. Root.Nat.choose n ij.1 • f (ij.0 + 1) ij.1
-  sum-antidiagonal-choose-succ-nsmul f n =
+      → ∑∈ (antidiagonal (n + 1)) (λ ij. Rot.Nat.chose (n + 1) ij.0 • f ij.0 ij.1)
+        ≡ ∑∈ (antidiagonal n) (λ ij. Rot.Nat.chose n ij.0 • f ij.0 (ij.1 + 1))
+          + ∑∈ (antidiagonal n) λ ij. Rot.Nat.chose n ij.1 • f (ij.0 + 1) ij.1
+  sum-antidiagonal-chose-succ-nsmul f n =
       Finset.Nat.sum-antidiagonal-eq-sum-range-succ-mk
-        (λ ij. Root.Nat.choose (n + 1) ij.0 • f ij.0 ij.1) (n + 1)
-      ∙ sum-choose-succ-nsmul f n
+        (λ ij. Rot.Nat.chose (n + 1) ij.0 • f ij.0 ij.1) (n + 1)
+      ∙ sum-chose-succ-nsmul f n
       ∙ ap₂ ◌+◌
           (sum_congr refl (λ i hi.
-              ap (λ m. Root.Nat.choose n i • f i m) (sym (tsub-add-eq-add-tsub {c = 1} (le i hi))))
+              ap (λ m. Rot.Nat.chose n i • f i m) (sym (tsub-add-eq-add-tsub {c = 1} (le i hi))))
             ∙ sym (
                 Finset.Nat.sum-antidiagonal-eq-sum-range-succ-mk
-                  (λ ij. Root.Nat.choose n ij.0 • f ij.0 (ij.1 + 1)) n))
+                  (λ ij. Rot.Nat.chose n ij.0 • f ij.0 (ij.1 + 1)) n))
           (sum_congr refl
-              (λ i hi. ap (λ c. c • f (i + 1) (n - i)) (sym (Root.Nat.choose_symm (le i hi))))
+              (λ i hi. ap (λ c. c • f (i + 1) (n - i)) (sym (Rot.Nat.chose_symm (le i hi))))
             ∙ sym (
                 Finset.Nat.sum-antidiagonal-eq-sum-range-succ-mk
-                  (λ ij. Root.Nat.choose n ij.1 • f (ij.0 + 1) ij.1) n))
+                  (λ ij. Rot.Nat.chose n ij.1 • f (ij.0 + 1) ij.1) n))
     where
       le : (i : ℕ) → i ∈ range (n + 1) → i ≤ n
       le i hi = Order.lt-add-one_iff.0 (mem-range.0 hi)
 
-  pub prod-antidiagonal-pow-choose-succ {ℓ} :
+  pub prod-antidiagonal-pow-chose-succ {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : CommMonoid M⦄ (f : ℕ → ℕ → M) (n : ℕ)
-      → ∏∈ (antidiagonal (n + 1)) (λ ij. f ij.0 ij.1 ^ Root.Nat.choose (n + 1) ij.0)
-        ≡ ∏∈ (antidiagonal n) (λ ij. f ij.0 (ij.1 + 1) ^ Root.Nat.choose n ij.0)
-          * ∏∈ (antidiagonal n) λ ij. f (ij.0 + 1) ij.1 ^ Root.Nat.choose n ij.1
-  prod-antidiagonal-pow-choose-succ f n =
+      → ∏∈ (antidiagonal (n + 1)) (λ ij. f ij.0 ij.1 ^ Rot.Nat.chose (n + 1) ij.0)
+        ≡ ∏∈ (antidiagonal n) (λ ij. f ij.0 (ij.1 + 1) ^ Rot.Nat.chose n ij.0)
+          * ∏∈ (antidiagonal n) λ ij. f (ij.0 + 1) ij.1 ^ Rot.Nat.chose n ij.1
+  prod-antidiagonal-pow-chose-succ f n =
       Finset.Nat.prod-antidiagonal-eq-prod-range-succ-mk
-        (λ ij. f ij.0 ij.1 ^ Root.Nat.choose (n + 1) ij.0) (n + 1)
-      ∙ prod-pow-choose-succ f n
-      ∙ ap₂ ◌*◌ (prod_congr refl λ i hi. ap (λ m. f i m ^ Root.Nat.choose n i) (sub i (le i hi))) (
+        (λ ij. f ij.0 ij.1 ^ Rot.Nat.chose (n + 1) ij.0) (n + 1)
+      ∙ prod-pow-chose-succ f n
+      ∙ ap₂ ◌*◌ (prod_congr refl λ i hi. ap (λ m. f i m ^ Rot.Nat.chose n i) (sub i (le i hi))) (
           prod_congr refl
-            λ i hi. ap (λ c. f (i + 1) (n - i) ^ c) (sym (Root.Nat.choose_symm (le i hi))))
+            λ i hi. ap (λ c. f (i + 1) (n - i) ^ c) (sym (Rot.Nat.chose_symm (le i hi))))
       ∙ sym (
           ap₂ ◌*◌
             (Finset.Nat.prod-antidiagonal-eq-prod-range-succ-mk
-              (λ ij. f ij.0 (ij.1 + 1) ^ Root.Nat.choose n ij.0) n)
+              (λ ij. f ij.0 (ij.1 + 1) ^ Rot.Nat.chose n ij.0) n)
             (Finset.Nat.prod-antidiagonal-eq-prod-range-succ-mk
-              (λ ij. f (ij.0 + 1) ij.1 ^ Root.Nat.choose n ij.1) n))
+              (λ ij. f (ij.0 + 1) ij.1 ^ Rot.Nat.chose n ij.1) n))
     where
       le : (i : ℕ) → i ∈ range (n + 1) → i ≤ n
       le i hi = Order.lt-add-one_iff.0 (mem-range.0 hi)
@@ -577,30 +577,30 @@ pub mod Finset where
       sub : (i : ℕ) → i ≤ n → n + 1 - i ≡ n - i + 1
       sub i h = omega nat_arith
 
-  -- The sum of `Nat.choose (n + 1) i * f i (n + 1 - i)` can be split into two sums at rank `n`,
-  -- respectively of `Nat.choose n i * f i (n + 1 - i)` and `Nat.choose n i * f (i + 1) (n - i)`.
-  pub sum-choose-succ-mul {ℓ} :
+  -- The sum of `Nat.chose (n + 1) i * f i (n + 1 - i)` can be split into two sums at rank `n`,
+  -- respectively of `Nat.chose n i * f i (n + 1 - i)` and `Nat.chose n i * f (i + 1) (n - i)`.
+  pub sum-chose-succ-mul {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : NonAssocSemiring R⦄ (f : ℕ → ℕ → R) (n : ℕ)
-      → ∑∈ (range (n + 2)) (λ i. ℕ↑ (Root.Nat.choose (n + 1) i) * f i (n + 1 - i))
-        ≡ ∑∈ (range (n + 1)) (λ i. ℕ↑ (Root.Nat.choose n i) * f i (n + 1 - i))
-          + ∑∈ (range (n + 1)) λ i. ℕ↑ (Root.Nat.choose n i) * f (i + 1) (n - i)
-  sum-choose-succ-mul f n = let e = sum-choose-succ-nsmul f n in simp nsmul-eq-mul at e
+      → ∑∈ (range (n + 2)) (λ i. ℕ↑ (Rot.Nat.chose (n + 1) i) * f i (n + 1 - i))
+        ≡ ∑∈ (range (n + 1)) (λ i. ℕ↑ (Rot.Nat.chose n i) * f i (n + 1 - i))
+          + ∑∈ (range (n + 1)) λ i. ℕ↑ (Rot.Nat.chose n i) * f (i + 1) (n - i)
+  sum-chose-succ-mul f n = let e = sum-chose-succ-nsmul f n in simp nsmul-eq-mul at e
 
-  -- The sum along the antidiagonal of `Nat.choose (n + 1) i * f i j` can be split into two sums
-  -- along the antidiagonal at rank `n`, respectively of `Nat.choose n i * f i (j + 1)` and
-  -- `Nat.choose n j * f (i + 1) j`.
-  pub sum-antidiagonal-choose-succ-mul {ℓ} :
+  -- The sum along the antidiagonal of `Nat.chose (n + 1) i * f i j` can be split into two sums
+  -- along the antidiagonal at rank `n`, respectively of `Nat.chose n i * f i (j + 1)` and
+  -- `Nat.chose n j * f (i + 1) j`.
+  pub sum-antidiagonal-chose-succ-mul {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : NonAssocSemiring R⦄ (f : ℕ → ℕ → R) (n : ℕ)
-      → ∑∈ (antidiagonal (n + 1)) (λ ij. ℕ↑ (Root.Nat.choose (n + 1) ij.0) * f ij.0 ij.1)
-        ≡ ∑∈ (antidiagonal n) (λ ij. ℕ↑ (Root.Nat.choose n ij.0) * f ij.0 (ij.1 + 1))
-          + ∑∈ (antidiagonal n) λ ij. ℕ↑ (Root.Nat.choose n ij.1) * f (ij.0 + 1) ij.1
-  sum-antidiagonal-choose-succ-mul {R} f n =
-      simp (nsmul-eq-mul {α = R}) at (sum-antidiagonal-choose-succ-nsmul f n)
+      → ∑∈ (antidiagonal (n + 1)) (λ ij. ℕ↑ (Rot.Nat.chose (n + 1) ij.0) * f ij.0 ij.1)
+        ≡ ∑∈ (antidiagonal n) (λ ij. ℕ↑ (Rot.Nat.chose n ij.0) * f ij.0 (ij.1 + 1))
+          + ∑∈ (antidiagonal n) λ ij. ℕ↑ (Rot.Nat.chose n ij.1) * f (ij.0 + 1) ij.1
+  sum-antidiagonal-chose-succ-mul {R} f n =
+      simp (nsmul-eq-mul {α = R}) at (sum-antidiagonal-chose-succ-nsmul f n)
 
-  pub sum-antidiagonal-choose-add : (d n : ℕ)
-      → ∑∈ (antidiagonal n) (λ ij. Root.Nat.choose (d + ij.1) d)
-        ≡ Root.Nat.choose (d + n + 1) (d + 1)
-  sum-antidiagonal-choose-add d zero =
-      simp (the HasAntidiagonal.antidiagonal-zero, sum-singleton, Root.Nat.choose_self)
-  sum-antidiagonal-choose-add d (suc n') = rw (Finset.Nat.sum-antidiagonal-succ,
-      sum-antidiagonal-choose-add d n', Root.Nat.choose-succ-succ (d + (n' + 1)) d)
+  pub sum-antidiagonal-chose-add : (d n : ℕ)
+      → ∑∈ (antidiagonal n) (λ ij. Rot.Nat.chose (d + ij.1) d)
+        ≡ Rot.Nat.chose (d + n + 1) (d + 1)
+  sum-antidiagonal-chose-add d zero =
+      simp (the HasAntidiagonal.antidiagonal-zero, sum-singleton, Rot.Nat.chose_self)
+  sum-antidiagonal-chose-add d (suc n') = rw (Finset.Nat.sum-antidiagonal-succ,
+      sum-antidiagonal-chose-add d n', Rot.Nat.chose-succ-succ (d + (n' + 1)) d)

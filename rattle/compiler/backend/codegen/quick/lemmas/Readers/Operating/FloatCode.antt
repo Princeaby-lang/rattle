@@ -38,9 +38,9 @@ use Rattle.o3_tracking.specs.Floats
 from Rattle.o3_tracking.specs.Floats use apply, arithmetic, copy_sign, function, magnitude, test
 from RattleIeee.Bits use hid
 from RattleIeee.Float use Format, binary32, binary64
-from RattleLemmas.Widths use of_bool
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from RattleLemmas.Widths use of_bol
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -101,7 +101,7 @@ mod _ (f : Float) where
       same Float.F64 = refl
 
       either :
-          (q : Bool) → cond (not q) (Floats.canonical_nan f) x ≡ cond q x (Floats.canonical_nan f)
+          (q : Bol) → cond (not q) (Floats.canonical_nan f) x ≡ cond q x (Floats.canonical_nan f)
       either true = refl
       either false = refl
 
@@ -196,8 +196,8 @@ mod _ {old new : Builder} {result : ℕ} {facts : List Fact} (f : Float) {width 
   pub by_flag : (code : ℕ) (condition : FloatCond)
       → ((g : Format) (p q : ℕ) → floats_test code g p q ≡ some (compare_floats condition g q p))
       → Does old new result Kind.Compare width code a b 0
-      → Reaches old new facts (word_is result (of_bool (test f condition y x)))
-  by_flag code condition answers does = so (ap of_bool (rw is_width (as_test f condition y x))) (
+      → Reaches old new facts (word_is result (of_bol (test f condition y x)))
+  by_flag code condition answers does = so (ap of_bol (rw is_width (as_test f condition y x))) (
       compares_floats code
         (compare_floats condition (format_of width) (y % 256 ^ width) (x % 256 ^ width)) has
         (is_wide_float f width is_width)
@@ -205,7 +205,7 @@ mod _ {old new : Builder} {result : ℕ} {facts : List Fact} (f : Float) {width 
 
 mod _ {old middle later new : Builder} {one other result : ℕ} (f : Float) {width : ℕ}
     (is_width : width ≡ bytes_of f) {a b : ℕ} (x y : ℕ) where
-  by_flags : (early late code : ℕ) (operator : BinOp) (p q : Bool)
+  by_flags : (early late code : ℕ) (operator : BinOp) (p q : Bol)
       → let g = format_of width in
         (floats_test early g (x % 256 ^ width) (y % 256 ^ width) ≡ some p)
           × (floats_test late g (x % 256 ^ width) (y % 256 ^ width) ≡ some q)
@@ -215,7 +215,7 @@ mod _ {old middle later new : Builder} {one other result : ℕ} (f : Float) {wid
         → Does later new result Kind.Alu 4 code one other 0
         → Reaches old new
             [ float_is width a x, float_is width b y ]
-            (word_is result (combined 4 (of_bool p) (of_bool q) operator))
+            (word_is result (combined 4 (of_bol p) (of_bol q) operator))
   by_flags early late code operator p q answers is_operator tests also joins =
       let wide = is_wide_float f width is_width in
       then (compares_floats early p (first, second) wide answers.0 tests) (grows tests, omega only)
@@ -228,13 +228,13 @@ mod _ {old middle later new : Builder} {one other result : ℕ} (f : Float) {wid
       → Does later new result Kind.Alu 4 4 one other 0
       → Reaches old new
           [ float_is width a x, float_is width b y ]
-          (word_is result (of_bool (test f FloatCond.Eq x y)))
+          (word_is result (of_bol (test f FloatCond.Eq x y)))
   are_equal tests also joins =
       let g = format_of width in
       let (p, q) : ℕ × ℕ = (x % 256 ^ width, y % 256 ^ width) in
       so
         ((both_flags _ _).0
-          ∙ ap of_bool (tests_equal g p q ∙ rw is_width (as_test f FloatCond.Eq x y)))
+          ∙ ap of_bol (tests_equal g p q ∙ rw is_width (as_test f FloatCond.Eq x y)))
         (by_flags 4 11 4 BinOp.And (seems_equal g p q) (not (unordered g p q)) (refl, refl) refl
           tests also joins)
 
@@ -244,13 +244,13 @@ mod _ {old middle later new : Builder} {one other result : ℕ} (f : Float) {wid
       → Does later new result Kind.Alu 4 1 one other 0
       → Reaches old new
           [ float_is width a x, float_is width b y ]
-          (word_is result (of_bool (test f FloatCond.Ne x y)))
+          (word_is result (of_bol (test f FloatCond.Ne x y)))
   differ tests also joins =
       let g = format_of width in
       let (p, q) : ℕ × ℕ = (x % 256 ^ width, y % 256 ^ width) in
       so
         ((both_flags _ _).1
-          ∙ ap of_bool (tests_unequal g p q ∙ rw is_width (as_test f FloatCond.Ne x y)))
+          ∙ ap of_bol (tests_unequal g p q ∙ rw is_width (as_test f FloatCond.Ne x y)))
         (by_flags 5 10 1 BinOp.Or (not (seems_equal g p q)) (unordered g p q) (refl, refl) refl
           tests also joins)
 
@@ -269,7 +269,7 @@ mod _ {old new : Builder} {result : ℕ} (width value : ℕ) where
   pub finds_nan :
       Does old new result Kind.Compare width 10 value value 0
       → OnFloat old new result UnaryOp.IsNan width value
-  finds_nan does f x _ is_width _ = so (ap of_bool (rw is_width (as_test f FloatCond.Ne x x))) (
+  finds_nan does f x _ is_width _ = so (ap of_bol (rw is_width (as_test f FloatCond.Ne x x))) (
       compares_floats 10
         (compare_floats FloatCond.Ne (format_of width) (x % 256 ^ width) (x % 256 ^ width))
         (first, first) (is_wide_float f width is_width)

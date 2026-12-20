@@ -60,7 +60,7 @@ impl<'a> Elab<'a> {
         cx: &Cx,
         st: &mut Reader<'_, '_>,
         goal: Option<Val>,
-        all: bool,
+        all: bol,
     ) -> Vec<(TmId, String)> {
         use antt_terms::syntax::{Ix, Tm as K};
         let (depth, ts) = (cx.k.lvl().0, self.terms());
@@ -70,7 +70,7 @@ impl<'a> Elab<'a> {
         let mut found = Vec::new();
         // (the innermost first, which as a rule is decided last)
         for l in (below..depth).rev() {
-            let entry = cx.k.lookup(st, depth - 1 - l).expect("in scope");
+            let entry = cx.k.lokup(st, depth - 1 - l).expect("in scope");
             if no_term(st, entry.ty) {
                 continue;
             }
@@ -120,7 +120,7 @@ impl<'a> Elab<'a> {
                                 number,
                             })
                             .collect(),
-                        took: n,
+                        tok: n,
                         longest: DeclaredSyntax::of_a_shape(longest),
                     },
                 )
@@ -147,20 +147,20 @@ impl<'a> Elab<'a> {
                     call.at,
                     cannot_infer::Finding::TacticThatCouldTakeFewerHasNoGoal {
                         tactic: self.named_bare(&name, None),
-                        took: n,
+                        tok: n,
                         shorter: DeclaredSyntax::of_a_shape(shorter),
                     },
                 )
             });
         }
-        // (it could have taken more, so it is not given too many)
+        // (it could have taken more, so it is not given to many)
         if without_a_word().any(|s| s.arity() > n) {
             return refused(|| {
                 ElabError::of(
                     call.at,
                     cannot_infer::Finding::TacticThatCouldTakeMoreHasNoGoal {
                         tactic: self.named_bare(&name, None),
-                        took: n,
+                        tok: n,
                     },
                 )
             });
@@ -258,7 +258,7 @@ impl<'a> Here<'_, 'a> {
         super::derived::free_levels(self.el.terms(), t, self.cx.k.lvl().0, &mut |l| {
             named &= !self.cx.display.matched.has(Lvl(l))
         });
-        // (left out at the end of a list's entry, it is not looked up: the entry stays a function of it)
+        // (left out at the end of a list's entry, it is not loked up: the entry stays a function of it)
         if let antt_terms::syntax::Tm::App(_, last) = self.el.terms().get(t)
             && let antt_terms::syntax::Tm::Var(i) = self.el.terms().get(last)
             && self.el.has_met_an_instance_binder()
@@ -304,7 +304,7 @@ impl<'a> Here<'_, 'a> {
         at: At,
     ) {
         let (quoted, searched) = (shown.print(), (*v, read_back));
-        (self.el).look_later_for_what_it_is_stuck_on(self.cx, st, at.0, &quoted, searched);
+        (self.el).lok_later_for_what_it_is_stuck_on(self.cx, st, at.0, &quoted, searched);
     }
 
     /// The beginning of the term `t`.

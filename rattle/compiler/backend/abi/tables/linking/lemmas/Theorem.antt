@@ -19,7 +19,7 @@ from Rattle.table_linking.specs.Objects use
 from RattleDenotation.Context use gives
 from RattleDenotation.Coroutine use inside
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Types use a_const, instance_of, no_args, scalar
 from RattleLists.Cases use both_true, none_or_some, not_none, same_found, same_some
 from RattleLists.Elements use is_below
@@ -36,15 +36,15 @@ from RattleTables.Steps use scalars
 from RattleTables.Table use
     IsIn, Item, Table, function_item, scope_item, slot_at, startup_item, type_item, value_table,
     word_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-when_true : {test : Bool} {A : Type 0} (a : A) → test ≡ true → only_if test a ≡ some a
+when_true : {test : Bol} {A : Type 0} (a : A) → test ≡ true → only_if test a ≡ some a
 when_true a passes = λ i. only_if (passes i) a
 
 has_argument_count : (executable : Executable) (address : ℕ) (it : Recipe)
@@ -67,7 +67,7 @@ says_if_scope _ (for_type _ _ _) has = (_, has.header.0, refl)
 says_if_scope _ (for_impl _ _ _) has = (_, has.header.0, refl)
 says_if_scope {executable} {item} _ (for_code needs _ _ _) has = (_, has.header.0, by_item item)
   where
-    is_no_scope : (test : Bool) → false ≡ eqb (cond test plain_kind 0) scope_kind
+    is_no_scope : (test : Bol) → false ≡ eqb (cond test plain_kind 0) scope_kind
     is_no_scope true = refl
     is_no_scope false = refl
 
@@ -107,7 +107,7 @@ mod _ (it : Loaded) (choices : Choices) where
     where
       by_test :
           (IsIn own rest → Finds rest address)
-          → (test : Bool) → covers it.program it.linked choices first address ≡ test
+          → (test : Bol) → covers it.program it.linked choices first address ≡ test
           → (found : Definition) × IsIn found (first ∷ rest)
             × (covers it.program it.linked choices found address ≡ true)
             × (cond test
@@ -167,7 +167,7 @@ mod _ (it : Loaded) (choices : Choices) where
     is_type_at _ _ _ (some zero) none _ _ found = absurd (cc only found)
     is_type_at _ _ _ (some (suc _)) _ _ _ found = absurd (cc only found)
 
-    is_built_in : (address index : ℕ) (table : Table) (test : Bool)
+    is_built_in : (address index : ℕ) (table : Table) (test : Bol)
         → eqb address (word_at bare.built_in_address zero_const) ≡ test
         → cond test
             (some (value_table (a_const 0)))
@@ -316,7 +316,7 @@ mod _ (it : Loaded) (choices : Choices) where
             (ap (λ id. number_at whole 2 (it.linked.address (Symbol.Recipe id))) same ∙ y.1) in
         holds.ids_differ a b has_a has_b (x.2 ∙ ap (λ n. eqb n scope_kind) agree ∙ sym y.2) same
 
-    is_owner : (item : Item) (test : Bool)
+    is_owner : (item : Item) (test : Bol)
         → choices.has_globals item ≡ true
         → (item ≡ function_item (id_of item)) ⊎ (item ≡ startup_item (id_of item))
         → choices.has_globals (function_item (id_of item)) ≡ test
@@ -395,7 +395,7 @@ mod _ (it : Loaded) (choices : Choices) where
     -- ## The rest
 
     abbrev recipe_if :
-        (item : Item) (test : Bool) → (test ≡ true → choices.has_recipe item ≡ true) → Recipe
+        (item : Item) (test : Bol) → (test ≡ true → choices.has_recipe item ≡ true) → Recipe
     recipe_if item true exists = (holds.recipe item (exists refl)).recipe
     recipe_if _ false _ = record {
       argument_count = 0;
@@ -412,7 +412,7 @@ mod _ (it : Loaded) (choices : Choices) where
         → P (recipe_for item)
     by_holding item P each = by_test (choices.has_recipe item) λ exists. exists
       where
-        by_test : (test : Bool) (exists : test ≡ true → choices.has_recipe item ≡ true)
+        by_test : (test : Bol) (exists : test ≡ true → choices.has_recipe item ≡ true)
             → test ≡ true
             → P (recipe_if item test exists)
         by_test true exists _ = each (holds.recipe item (exists refl))

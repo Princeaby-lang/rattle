@@ -5,11 +5,11 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.LogTaylor use exp_at, many_terms
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Basics use In, of_abs, to_abs
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use lifted, lifted_size
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Turns use Is
-from Rattle.core.crate.proofs.Numbers.Elementary.Rows use all, all_rows, each, each_row
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.LogTaylor use exp_at, many_terms
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Basics use In, of_abs, to_abs
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use lifted, lifted_size
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Turns use Is
+from Rattle.core.crate.profs.Numbers.Elementary.Rows use all, all_rows, each, each_row
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner_ℚ
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use exp-ln, ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use log_moves
@@ -19,8 +19,8 @@ from Rattle.core.specs.Numbers.Elementary.Models.NarrowLogTable use
     exponents, logarithms, reciprocals
 from Rattle.core.specs.Numbers.Elementary.Models.QuarterTurns use at_or
 from RattleFloats.Ieee use Float, binary64, canonicalize, finite, fits
-from RattleFloats.Proofs.ErrorFree use Good, canonicalize_finite
-from RattleFloats.Proofs.Real use rat-add, rat-mul
+from RattleFloats.Profs.ErrorFree use God, canonicalize_finite
+from RattleFloats.Profs.Real use rat-add, rat-mul
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌
 use RattleFloats.Solve.Real as S
@@ -40,7 +40,7 @@ from reals.Rational.Rat use abs, nat, ℚ, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use nat_mono, ℚ_algebra, ≤_antisymm
 use reals.Solver.Order as Ord
-from std.Bool use Bool, cond, ◌&&◌
+from std.Bol use Bol, cond, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, ap₂, subst, sym, ◌∙◌, ◌≡◌
 
@@ -57,15 +57,15 @@ halved t = val t * long_ln_2 * 1 // 2
 abbrev pub shrunk : Float → ℚ
 shrunk c = val c * bit 512
 
-abbrev checks : ℕ → Float → Float → List Bool
+abbrev checks : ℕ → Float → Float → List Bol
 checks j c t =
-    let root = horner_ℚ many_terms (halved t) in
+    let rot = horner_ℚ many_terms (halved t) in
     [ finite c, fits binary64 c, finite t, fits binary64 t,
       Q.leb (abs (shrunk c * (𝟙 + nat j * 1 // 128) - 𝟙)) (bit 53), Q.leb (1 // 2) (shrunk c),
-      Q.leb (shrunk c) (𝟙 - nat j * 1 // 256), Q.leb (abs (val t)) 𝟙, Q.leb (abs root) (nat 2),
-      Q.leb (abs (root * root * shrunk c - 𝟙)) (3 // (2 ^ 56)) ]
+      Q.leb (shrunk c) (𝟙 - nat j * 1 // 256), Q.leb (abs (val t)) 𝟙, Q.leb (abs rot) (nat 2),
+      Q.leb (abs (rot * rot * shrunk c - 𝟙)) (3 // (2 ^ 56)) ]
 
-abbrev passes : ℕ → Float → Bool
+abbrev passes : ℕ → Float → Bol
 passes j c = all (checks j c (at_or logarithms j one))
 
 all_pass : T (all_rows passes 0 reciprocals)
@@ -73,7 +73,7 @@ unfolding tests
 all_pass = tt
 
 pub record Row (it : Float × Float) (j : ℕ) : Type 0 where
-  pub good : Good it.0 × Good it.1
+  pub god : God it.0 × God it.1
   pub inverts : In (shrunk it.0 * (𝟙 + nat j * 1 // 128) - 𝟙) (bit 53)
   pub range : 1 // 2 ≤ shrunk it.0 × shrunk it.0 ≤ 𝟙 - nat j * 1 // 256
   pub small : In (val it.1) 𝟙
@@ -86,15 +86,15 @@ ln-mul a b A B =
     exp_injective _ _
       (exp-ln _ both ∙ rat-mul a b ∙ sym (exp-add _ _ ∙ ap₂ R.◌*◌ (exp-ln a A) (exp-ln b B)))
 
-undone : (u root c : ℚ)
+undone : (u rot c : ℚ)
     → 1 // 2 ≤ c × c ≤ 𝟙
-    → R.◌-◌ (exp (rat {R = ℝ} u)) (rat root) ≤± rat (bit 100)
-    → abs root ≤ nat 2
-    → abs (root * root * c - 𝟙) ≤ 3 // (2 ^ 56)
+    → R.◌-◌ (exp (rat {R = ℝ} u)) (rat rot) ≤± rat (bit 100)
+    → abs rot ≤ nat 2
+    → abs (rot * rot * c - 𝟙) ≤ 3 // (2 ^ 56)
     → R.◌+◌ (rat (u + u)) (ln c) ≤± rat (25 // (2 ^ 59))
-undone u root c range near small inverts =
+undone u rot c range near small inverts =
     let e : ℝ = exp (rat u) in
-    let sum : R.◌+◌ e (rat root) ≤± rat (nat 5) =
+    let sum : R.◌+◌ e (rat rot) ≤± rat (nat 5) =
       S.lin (near & lifted_size _ _ small) (reify atom) unfold follows in tt in
     let squares =
       ≤±-mul _ _ _ _ (≤±-mul _ _ _ _ near sum)
@@ -108,8 +108,8 @@ undone u root c range near small inverts =
       & lifted _ _ _ inverts
       & of_≡ value
       & of_≡ (exp-zero {R = ℝ})
-      & of_≡ (rat-mul (root * root) c)
-      & S.multiple (rat c) (of_≡ (rat-mul root root)) in
+      & of_≡ (rat-mul (rot * rot) c)
+      & S.multiple (rat c) (of_≡ (rat-mul rot rot)) in
     let it =
       log_moves (R.◌+◌ (rat (u + u)) (ln c)) R.𝟘 (rat (49 // (2 ^ 60)))
         (S.lin facts (reify atom) unfold follows in tt)
@@ -118,7 +118,7 @@ undone u root c range near small inverts =
 
 row_of : (j : ℕ) (c t : Float) → T (all (checks j c t)) → Row (canonicalize c, canonicalize t) j
 row_of j c t pass =
-    let (c₀, (c₁, (t₀, (t₁, (inverts, (least, (most, (small, (root, (undoes, _)))))))))) =
+    let (c₀, (c₁, (t₀, (t₁, (inverts, (least, (most, (small, (rot, (undoes, _)))))))))) =
       each (checks j c t) pass in
     let range =
       QL.leb→≤ (1 // 2) (shrunk c) least & QL.leb→≤ (shrunk c) (𝟙 - nat j * 1 // 256) most in
@@ -127,7 +127,7 @@ row_of j c t pass =
     let it =
       undone u (horner_ℚ many_terms u) (shrunk c)
         (lin (range & nat_mono 0 j omega) (reify atom) unfold follows in tt)
-        (exp_at u (to_abs _ _ (lin size (reify atom) unfold follows in tt))) (QL.leb→≤ _ _ root)
+        (exp_at u (to_abs _ _ (lin size (reify atom) unfold follows in tt))) (QL.leb→≤ _ _ rot)
         (QL.leb→≤ _ _ undoes) in
     let twice : u + u ≡ val t * long_ln_2 = lin tt (reify atom) unfold follows in tt in
     let short : R.◌-◌ ln_2 (rat long_ln_2) ≤± rat (bit 79) =
@@ -138,7 +138,7 @@ row_of j c t pass =
       & ≤±-mul _ _ _ _ short (lifted_size (val t) 𝟙 (QL.leb→≤ _ _ small)) in
     rw (canonicalize_finite c c₀, canonicalize_finite t t₀)
       (record {
-        good = ((c₀, c₁), (t₀, t₁));
+        god = ((c₀, c₁), (t₀, t₁));
         inverts = of_abs _ _ (QL.leb→≤ _ _ inverts);
         range = range;
         small = size;
@@ -157,11 +157,11 @@ out = nat 2239986036389519 * nat (2 ^ 150)
 abbrev pub exponent_of : ℕ → ℚ
 exponent_of top = cond (Dec.ltb 0 top && Dec.ltb top 255) (nat top - nat 127) out
 
-abbrev exponent_checks : ℕ → Float → List Bool
+abbrev exponent_checks : ℕ → Float → List Bol
 exponent_checks top x =
     [ finite x, fits binary64 x, Q.leb (val x) (exponent_of top), Q.leb (exponent_of top) (val x) ]
 
-abbrev exponent_passes : ℕ → Float → Bool
+abbrev exponent_passes : ℕ → Float → Bol
 exponent_passes top x = all (exponent_checks top x)
 
 exponents_pass : T (all_rows exponent_passes 0 exponents)

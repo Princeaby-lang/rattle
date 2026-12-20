@@ -12,28 +12,28 @@ from RattleLinuxSignatures.Commands use commands
 from RattleLinuxSignatures.Shapes use Test, shapes
 from RattleSpecs.SystemCalls use
     CallSignature, returns_count, returns_number, sends_bytes, starts_as, stops_program
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 use native.List as Lists
 from native.List use drop, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, get_or, some
 
-abbrev pub has_flag : (flags flag : ℕ) → Bool
+abbrev pub has_flag : (flags flag : ℕ) → Bol
 has_flag flags flag = eqb (flags / flag % 2) 1
 
 -- O_NOCTTY, neither O_ASYNC nor O_DIRECT, and a mode only with O_CREAT or O_TMPFILE.
-abbrev pub may_open : (flags mode : ℕ) → Bool
+abbrev pub may_open : (flags mode : ℕ) → Bol
 may_open flags mode =
     has_flag flags 0x100
     && not (has_flag flags 0x2000)
     && not (has_flag flags 0x4000)
     && (has_flag flags 0x40 || has_flag flags 0x40_0000 || eqb mode 0)
 
-abbrev pub has_only : (flags mask : ℕ) → Bool
+abbrev pub has_only : (flags mask : ℕ) → Bol
 has_only flags mask = eqb (bit_and flags (0xffff_ffff - mask)) 0
 
-abbrev pub starts_with : (start whole : List ℕ) → Bool
+abbrev pub starts_with : (start whole : List ℕ) → Bol
 starts_with [] _ = true
 starts_with (first ∷ start) (n ∷ whole) = eqb n first && starts_with start whole
 starts_with _ [] = false
@@ -49,14 +49,14 @@ is_plain_socket argument =
 abbrev pub stays_closed : Test
 stays_closed argument = not (eqb (argument 0) 4) || eqb (argument 1) 0
 
-abbrev pub is_plain_select : (count mask : ℕ) → Bool
+abbrev pub is_plain_select : (count mask : ℕ) → Bol
 is_plain_select count mask = eqb count 1024 && eqb mask 0
 
 abbrev pub on_a_descriptor : Test
 on_a_descriptor argument = leb (argument 0) 0x7fff_ffff
 
-abbrev pub has_room : (index : ℕ) → Test
-has_room index argument = eqb (argument index) 1
+abbrev pub has_rom : (index : ℕ) → Test
+has_rom index argument = eqb (argument index) 1
 
 -- Every other call takes any arguments, but for its command. A pointer counts as an argument only
 -- if it may be null.
@@ -88,45 +88,45 @@ tests = [
         && (eqb (argument 3) 1 || eqb (argument 4) 0)),
   ("landlock_create_ruleset", λ argument. eqb (argument 2) 0),
   ("ppoll", λ argument. eqb (argument 2) 0),
-  ("accept", has_room 1),
-  ("accept4", has_room 1),
-  ("getsockname", has_room 1),
-  ("getpeername", has_room 1),
+  ("accept", has_rom 1),
+  ("accept4", has_rom 1),
+  ("getsockname", has_rom 1),
+  ("getpeername", has_rom 1),
   ("setsockopt_linger",
       λ argument.
         starts_with [ 1, 13 ] [ argument 1, argument 2 ]
         && eqb (argument 3) 1
         && eqb (argument 4) 8),
-  ("getsockopt_reuseaddr", has_room 3),
-  ("getsockopt_type", has_room 3),
-  ("getsockopt_error", has_room 3),
-  ("getsockopt_broadcast", has_room 3),
-  ("getsockopt_keepalive", has_room 3),
-  ("getsockopt_peercred", has_room 3),
-  ("getsockopt_rcvtimeo", has_room 3),
-  ("getsockopt_sndtimeo", has_room 3),
-  ("getsockopt_nodelay", has_room 3),
-  ("getsockopt_sndbuf", has_room 3),
-  ("getsockopt_rcvbuf", has_room 3),
-  ("getsockopt_linger", has_room 3),
-  ("getsockopt_reuseport", has_room 3),
-  ("getsockopt_keepidle", has_room 3),
-  ("getsockopt_keepintvl", has_room 3),
-  ("getsockopt_keepcnt", has_room 3),
-  ("getsockopt_tcp_info", has_room 3),
-  ("getsockopt_quickack", has_room 3),
-  ("getsockopt_user_timeout", has_room 3),
-  ("getsockopt_rto_max_ms", has_room 3),
-  ("getsockopt_rto_min_us", has_room 3),
-  ("getsockopt_ip_ttl", has_room 3),
-  ("getsockopt_ip_multicast_ttl", has_room 3),
-  ("getsockopt_ip_multicast_loop", has_room 3),
-  ("getsockopt_ipv6_unicast_hops", has_room 3),
-  ("getsockopt_ipv6_multicast_hops", has_room 3),
-  ("getsockopt_ipv6_multicast_loop", has_room 3),
-  ("getsockopt_ipv6_v6only", has_room 3),
-  ("lsm_list_modules", has_room 0),
-  ("recvfrom", λ argument. has_only (argument 2) 0x7dff_ffde && has_room 3 argument),
+  ("getsockopt_reuseaddr", has_rom 3),
+  ("getsockopt_type", has_rom 3),
+  ("getsockopt_error", has_rom 3),
+  ("getsockopt_broadcast", has_rom 3),
+  ("getsockopt_keepalive", has_rom 3),
+  ("getsockopt_peercred", has_rom 3),
+  ("getsockopt_rcvtimeo", has_rom 3),
+  ("getsockopt_sndtimeo", has_rom 3),
+  ("getsockopt_nodelay", has_rom 3),
+  ("getsockopt_sndbuf", has_rom 3),
+  ("getsockopt_rcvbuf", has_rom 3),
+  ("getsockopt_linger", has_rom 3),
+  ("getsockopt_reuseport", has_rom 3),
+  ("getsockopt_keepidle", has_rom 3),
+  ("getsockopt_keepintvl", has_rom 3),
+  ("getsockopt_keepcnt", has_rom 3),
+  ("getsockopt_tcp_info", has_rom 3),
+  ("getsockopt_quickack", has_rom 3),
+  ("getsockopt_user_timeout", has_rom 3),
+  ("getsockopt_rto_max_ms", has_rom 3),
+  ("getsockopt_rto_min_us", has_rom 3),
+  ("getsockopt_ip_ttl", has_rom 3),
+  ("getsockopt_ip_multicast_ttl", has_rom 3),
+  ("getsockopt_ip_multicast_lop", has_rom 3),
+  ("getsockopt_ipv6_unicast_hops", has_rom 3),
+  ("getsockopt_ipv6_multicast_hops", has_rom 3),
+  ("getsockopt_ipv6_multicast_lop", has_rom 3),
+  ("getsockopt_ipv6_v6only", has_rom 3),
+  ("lsm_list_modules", has_rom 0),
+  ("recvfrom", λ argument. has_only (argument 2) 0x7dff_ffde && has_rom 3 argument),
   ("clock_nanosleep",
       λ argument. has_only (argument 0) 7 && (eqb (argument 1) 0 || eqb (argument 3) 0)),
   ("setpriority", λ argument. eqb (argument 0) 0 && eqb (argument 1) 0),
@@ -180,11 +180,11 @@ first_word sent buffer =
     byte 0 + 256 * (byte 1 + 256 * (byte 2 + 256 * byte 3))
 
 -- A `struct linger` is two `u32`s: whether to linger, and for how long.
-abbrev pub is_off_or_zero : (value : List ℕ) → Bool
+abbrev pub is_off_or_zero : (value : List ℕ) → Bol
 is_off_or_zero value = all (eqb 0) (take 4 value) || all (eqb 0) (drop 4 value)
 
 -- These see the buffers that a call sends.
-abbrev pub starts : List (String × (List (List ℕ) → Bool))
+abbrev pub starts : List (String × (List (List ℕ) → Bol))
 starts = [
   ("openat2",
       λ sent.
@@ -200,22 +200,22 @@ starts = [
   ("prctl_set_name", λ sent. leb (length (Lists.get_or sent 0 [])) 16),
 ]
 
-abbrev pub look_up : {A : Type 0} → List (String × A) → (name : String) → Option A
-look_up entries name = bind (find (λ (it : String × _). is_named it.0 name) entries) λ it. some it.1
+abbrev pub lok_up : {A : Type 0} → List (String × A) → (name : String) → Option A
+lok_up entries name = bind (find (λ (it : String × _). is_named it.0 name) entries) λ it. some it.1
 
 abbrev pub test_of : (name : String) → Test
 test_of name argument =
-    let (index, command) = get_or (look_up commands name) (0, []) in
+    let (index, command) = get_or (lok_up commands name) (0, []) in
     starts_with command [ argument index, argument (suc index) ]
-    && get_or (look_up tests name) (λ _. true) argument
+    && get_or (lok_up tests name) (λ _. true) argument
 
-abbrev pub with_start : Option (List (List ℕ) → Bool) → CallSignature → CallSignature
+abbrev pub with_start : Option (List (List ℕ) → Bol) → CallSignature → CallSignature
 with_start (some start) (returns_number parameters test limit) =
     returns_number (starts_as start ∷ parameters) test limit
 with_start _ signature = signature
 
-abbrev pub start_of : (name : String) (sent : List (List ℕ)) → Bool
-start_of name = get_or (look_up starts name) λ _. true
+abbrev pub start_of : (name : String) (sent : List (List ℕ)) → Bol
+start_of name = get_or (lok_up starts name) λ _. true
 
 -- `report` sends a panic's message, and isn't in Linux's table.
 abbrev pub all_shapes : List (String × (Test → CallSignature))
@@ -223,8 +223,8 @@ all_shapes = shapes ++ [ ("report", λ _. returns_count [ sends_bytes ]) ]
 
 abbrev pub signature_of : (name : String) → Option CallSignature
 signature_of name =
-    bind (look_up all_shapes name)
-      λ shape. some (with_start (look_up starts name) (shape (test_of name)))
+    bind (lok_up all_shapes name)
+      λ shape. some (with_start (lok_up starts name) (shape (test_of name)))
 
 -- The link refuses a name that has no signature.
 abbrev pub named : String → CallSignature

@@ -15,8 +15,8 @@ use antt_terms::prelude::{BUILT_IN, NAMES};
 use antt_terms::store::{FixedState, Limits, Resource};
 use antt_terms::syntax::Tm;
 use antt_terms::{Globals, StackBudget};
-use antt_text::door::parts::{self, Part as Came};
-use antt_text::door::{Bytes, Kernel, as_held, client::answer, number, numbered, part, put};
+use antt_text::dor::parts::{self, Part as Came};
+use antt_text::dor::{Bytes, Kernel, as_held, client::answer, number, numbered, part, put};
 use antt_text::items::{itag, rtag};
 use antt_text::lexer::{Tok, lex};
 use antt_text::names::symbol_parts;
@@ -27,7 +27,7 @@ use antt_text::{Item as Read, Session};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::*};
+use std::sync::atomic::{AtomicBol, AtomicU32, Ordering::*};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, RwLock};
 use std::time::Instant;
 
@@ -77,7 +77,7 @@ pub struct All<'a> {
     checked: usize,
     /// Lists of waiting items, as numbers plus one. For each item: the head of the list that waits for it, and its own link in the list that it is in.
     waiting: Vec<[AtomicU32; 2]>,
-    native: Vec<AtomicBool>,
+    native: Vec<AtomicBol>,
 }
 
 /// The items that the session holds, by number, and for some modules the targets with the session's ids.
@@ -156,12 +156,12 @@ pub struct How<'k> {
     pub busy: &'k Busy,
     pub kernel: &'k dyn Kernel,
     /// it is the proved one, which takes nothing on trust
-    pub whole: bool,
+    pub whole: bol,
     pub limits: Limits,
     pub threads: usize,
-    /// the bodies of seals that nothing seems to open come after their types, and those that are too large to print at the end
-    pub later: bool,
-    pub last: bool,
+    /// the bodies of seals that nothing seems to open come after their types, and those that are to large to print at the end
+    pub later: bol,
+    pub last: bol,
 }
 
 impl<'a> All<'a> {
@@ -478,7 +478,7 @@ impl<'a> All<'a> {
         listed: &[ItemRef],
         shown: &[ItemRef],
     ) -> Option<()> {
-        let (mut roots, mut stated) = (listed.to_vec(), Vec::new());
+        let (mut rots, mut stated) = (listed.to_vec(), Vec::new());
         here.items.retain(|who, _| Some(*who) < self.built_in);
         for who in shown.iter().filter_map(|&it| self.who(it)) {
             let ((m, it), told) = (self.item(who), &mut Told::default());
@@ -491,11 +491,11 @@ impl<'a> All<'a> {
                 &mut Vec::new(),
             )?;
             let named = told.named.iter().map(|&at| m.whom[at as usize]);
-            roots.extend(named.filter(|&it| it != NONE).map(|it| self.id(it)));
-            roots.extend((it.kind == itag::SYMBOL).then(|| self.id(who)));
+            rots.extend(named.filter(|&it| it != NONE).map(|it| self.id(it)));
+            rots.extend((it.kind == itag::SYMBOL).then(|| self.id(who)));
             stated.push((who, Some(Sends::Statement)));
         }
-        let whole = with_all_below(self, &roots);
+        let whole = with_all_below(self, &rots);
         let whole = Vec::from_iter(whole.into_iter().filter_map(|it| self.who(it)));
         // (a constructor is printed with its sort if another has its name)
         let names = whole.iter().map(|&it| self.item(it));
@@ -510,7 +510,7 @@ impl<'a> All<'a> {
         let (mut out, mut said) = (Vec::new(), Vec::new());
         (0..2).for_each(|_| put(&mut out, u64::MAX));
         write(&mut out);
-        let whole = (how.kernel.connect()).exchange(&out, how.limits.stack.floor(), &mut said);
+        let whole = (how.kernel.connect()).exchange(&out, how.limits.stack.flor(), &mut said);
         (whole && said.first() == Some(&0))
             .then_some(())
             .ok_or_else(Fell::unread)
@@ -563,7 +563,7 @@ impl<'a> All<'a> {
         let (runs, left) = (runs.collect(), self.items.len() - self.native.len());
         self.waiting.resize_with(self.items.len(), Default::default);
         self.native.resize_with(self.items.len(), Default::default);
-        let flags = || Vec::from_iter(self.items.iter().map(|_| AtomicBool::new(false)));
+        let flags = || Vec::from_iter(self.items.iter().map(|_| AtomicBol::new(false)));
         // The body of a seal is shut if it has a symbol of its own, and nothing else names the two. A wrong guess costs a second run, and no more.
         let (open, has_a_symbol) = (flags(), flags());
         on_threads(how.threads, &self.modules[from..], |m| {
@@ -628,8 +628,8 @@ impl<'a> All<'a> {
         &self,
         how: &How,
         work: Work,
-        last: bool,
-        shut: &(dyn Fn(u32) -> bool + Sync),
+        last: bol,
+        shut: &(dyn Fn(u32) -> bol + Sync),
     ) -> Result<Work, Fell> {
         let (threads, work, news) = (work.threads, Mutex::new(work), Condvar::new());
         let turn = RwLock::new(());
@@ -637,7 +637,7 @@ impl<'a> All<'a> {
         let hand = |stack: StackBudget| {
             let at_work = Arc::new(Mutex::new((String::new(), Instant::now())));
             locked(&how.busy.0).0.push(at_work.clone());
-            let (mut door, mut told) = (how.kernel.connect(), Told::default());
+            let (mut dor, mut told) = (how.kernel.connect(), Told::default());
             let (mut out, mut said, mut sized) = (Vec::new(), Vec::new(), Told::default());
             // (`Err`: it met a limit of its own task)
             let mut ask = |who: u32, tag: u8, sends: Sends| {
@@ -655,20 +655,20 @@ impl<'a> All<'a> {
                 shown.1 = Instant::now();
                 drop(shown);
                 let beside = turn.read();
-                let mut whole = door.exchange(&out, stack.floor(), &mut said);
+                let mut whole = dor.exchange(&out, stack.flor(), &mut said);
                 drop(beside);
                 if said.starts_with(&[3, 6]) {
                     // (what other threads are checking may have filled the kernel's tables)
-                    (door, told) = (how.kernel.connect(), Told::default());
+                    (dor, told) = (how.kernel.connect(), Told::default());
                     out.truncate(head);
                     said.clear();
                     (m.file).write(at, sends, &m.targets, (&mut told, true), &mut out)?;
                     let _alone = turn.write();
-                    whole = door.exchange(&out, stack.floor(), &mut said);
+                    whole = dor.exchange(&out, stack.flor(), &mut said);
                 }
                 locked(&at_work).0.clear();
                 if !whole {
-                    (said == b"the kernel has no room left").then_some(())?;
+                    (said == b"the kernel has no rom left").then_some(())?;
                     said = vec![3, 7, 0, 0, 0, 0, 0, 0, 0];
                 }
                 let b = &mut Bytes(&said);
@@ -680,7 +680,7 @@ impl<'a> All<'a> {
                     }
                     return Some(Ok(()));
                 }
-                (door, told) = (how.kernel.connect(), Told::default());
+                (dor, told) = (how.kernel.connect(), Told::default());
                 let Said::Limit(mut met) = answer(Bytes(&said))?.said else {
                     return None;
                 };
@@ -705,7 +705,7 @@ impl<'a> All<'a> {
             };
             let ends = |said| _ = lock().fell.get_or_insert(Fell::Said((3, said + LIMITS)));
             let (mut run, mut done) = (0..0, 0);
-            loop {
+            lop {
                 let Some(who) = run.next() else {
                     let mut it = lock();
                     it.left -= std::mem::take(&mut done);
@@ -815,7 +815,7 @@ impl<'a> All<'a> {
         match self.find(name).map(|it| self.id(it.0)) {
             Some(it @ ItemRef::Def(_)) => Some(it),
             _ => g
-                .lookup(name)
+                .lokup(name)
                 .filter(|d| g.is_prelude(*d))
                 .map(ItemRef::Def),
         }
@@ -836,16 +836,16 @@ impl<'a> All<'a> {
             .chain(shown.copied());
         let mut all = with_all_below(self, &Vec::from_iter(used));
         all.extend(self.declared());
-        all.retain(|it| self.has_no_proof(*it));
+        all.retain(|it| self.has_no_prof(*it));
         all.sort_by_key(|it| self.name(*it));
         all
     }
 
-    pub fn has_no_proof(&self, it: ItemRef) -> bool {
+    pub fn has_no_prof(&self, it: ItemRef) -> bol {
         (self.who(it)).is_some_and(|it| self.item(it).1.kind == itag::ASSUMED)
     }
 
-    pub fn took_a_native_answer(&self, it: ItemRef) -> bool {
+    pub fn tok_a_native_answer(&self, it: ItemRef) -> bol {
         (self.who(it)).is_some_and(|it| self.native[it as usize].load(Relaxed))
     }
 

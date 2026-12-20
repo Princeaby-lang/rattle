@@ -222,7 +222,7 @@ impl Surface {
         edits: &mut Vec<Edit>,
     ) -> Result<(Checked, Vec<Range<u32>>), String> {
         let mut round = 0;
-        loop {
+        lop {
             let checked = match self.check_with(text, edits, self.options.allow_holes) {
                 Err(_) if edits.is_empty() => {
                     self.check_with(text, edits, self.options.allow_holes)?
@@ -315,7 +315,7 @@ fn marks(term: &str) -> impl Iterator<Item = usize> {
 }
 
 /// Whether the printed `term` shows no hole, nothing undetermined and nothing left out.
-pub(crate) fn is_whole(term: &str) -> bool {
+pub(crate) fn is_whole(term: &str) -> bol {
     marks(term).next().is_none() && !outside_quotes(term).any(|it| "…‹".contains(it.1))
 }
 

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What each look of walk/words/exact/short.rt finds, and what its rule gives.
+-- What each lok of walk/words/exact/short.rt finds, and what its rule gives.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌<◌, ◌^◌
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Size, Width
@@ -24,7 +24,7 @@ from Rattle.simplify.specs.Rules.Exact use
     AddsOr, Alike, Asks, Gives, IsFlag, IsResult, IsShort, Orders, Raises, Sided, below, shift_of
 from Rattle.simplify.specs.Rules.Ways use IsEquality
 from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Reading use Unextended
 from Rattle.simplify.specs.Walk.Told use
     Both, Has, Live, Readable, Valued, Word, inst_word, no_reg, out_of, values_of, word_of
@@ -39,12 +39,12 @@ from Rattle.walk_rules.specs.Lemmas.Tests use compare-swapped
 from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
-from RattleLemmas.Widths use of_bool, w32
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
+from RattleLemmas.Widths use of_bol, w32
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -68,10 +68,10 @@ pub below_tops : (w : Width) (x y p q : ℕ)
     → below w x y ≡ below Width.W32 p q
 below_tops w x y p q (inl e) = rw e λ f g.
     rw (less_biased Width.W8 x y, less_biased Width.W32 p q)
-      (ap of_bool (same_order _ _ _ _ (λ l. omega) λ l. omega))
+      (ap of_bol (same_order _ _ _ _ (λ l. omega) λ l. omega))
 below_tops w x y p q (inr e) = rw e λ f g.
     rw (less_biased Width.W16 x y, less_biased Width.W32 p q)
-      (ap of_bool (same_order _ _ _ _ (λ l. omega) λ l. omega))
+      (ap of_bol (same_order _ _ _ _ (λ l. omega) λ l. omega))
 
 pub shift_tops : (w : Width) (x : ℕ) → IsShort w → Tops w x (at Size.S32 BinOp.Shl x (shift_of w))
 unfolding bin
@@ -124,7 +124,7 @@ low_rest w Size.S64 p q a b (inl e) = rw e λ f g. omega
 low_rest w Size.S32 p q a b (inr e) = rw e λ f g. omega
 low_rest w Size.S64 p q a b (inr e) = rw e λ f g. omega
 
--- ---- looks
+-- ---- loks
 mod _ (out : Func) (v : Values) where
   pub Orders-less : (flag a b : Operand) (w : Width) (d : Reg)
       → Readable out v
@@ -149,7 +149,7 @@ mod _ (out : Func) (v : Values) where
           let told = set_told fs sc out v flag t d k h.0 def in
           ((told.0.1.0, (told.0.0, tt)),
             λ area ρ ρ' ε m u.
-              told.1 area ρ ρ' ε m u ∙ ap of_bool (compare-swapped Cond.Slt (width w) _ _)))
+              told.1 area ρ ρ' ε m u ∙ ap of_bol (compare-swapped Cond.Slt (width w) _ _)))
 
   pub Alike-of : (w : Width) (a b p q : Operand)
       → Unextended out v w a p
@@ -222,16 +222,16 @@ mod _ (out : Func) (v : Values) where
 set_gives : (t : Test) (area : ℕ) (ρ : Regs) (m : Mem)
     → (z : ℕ) × (inst_word (Inst.Set t no_reg) area ρ m ≡ some z)
 unfolding effect
-set_gives t area ρ m = (of_bool (test ρ t), refl)
+set_gives t area ρ m = (of_bol (test ρ t), refl)
 
 -- one more line, with what was kept
 one_more :
-    (w w₁ w₂ : Walk) (base kept : List Operand) (P : List Fact → (ℕ → Bool) → Type 0) (p : Word)
+    (w w₁ w₂ : Walk) (base kept : List Operand) (P : List Fact → (ℕ → Bol) → Type 0) (p : Word)
     (r : Operand)
     → Emits w w₁ base kept
     → Valued w₁ w₂ Dest.Fresh P p r
     → ((area : ℕ) (ρ : Regs) (m : Mem) → (z : ℕ) × (p area ρ m ≡ some z))
-    → ((fs : List Fact) (sc : ℕ → Bool) → All (Has sc) kept → P fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol) → All (Has sc) kept → P fs sc)
     → Emits w w₂ base (r ∷ kept)
 one_more w w₁ w₂ base kept P p r E V total need =
     Emits-seq w w₁ w₂ base kept kept (r ∷ kept) E
@@ -245,11 +245,11 @@ Shifted w w' a u r =
     let by = Operand.Imm (shift_of u) in
     Valued w w' Dest.Fresh (Both a by) (word_of (On Size.S32 BinOp.Shl a by)) r
 
-has_shift : (u : Width) (sc : ℕ → Bool) → IsShort u → Has sc (Operand.Imm (shift_of u))
+has_shift : (u : Width) (sc : ℕ → Bol) → IsShort u → Has sc (Operand.Imm (shift_of u))
 has_shift u sc (inl e) = rw e omega
 has_shift u sc (inr e) = rw e omega
 
-byte_low : (u : Width) (b : Bool) → truncate (width u) (of_bool b) ≡ of_bool b
+byte_low : (u : Width) (b : Bol) → truncate (width u) (of_bol b) ≡ of_bol b
 byte_low Width.W8 true = refl
 byte_low Width.W8 false = refl
 byte_low Width.W16 true = refl
@@ -259,11 +259,11 @@ byte_low Width.W32 false = refl
 byte_low Width.W64 true = refl
 byte_low Width.W64 false = refl
 
-bytes_alike : (u : Width) (a b : Bool)
-    → (eqb (truncate (width u) (of_bool a)) (truncate (width u) (of_bool b))
-        ≡ eqb (truncate w32 (of_bool a)) (truncate w32 (of_bool b)))
-      × (eqb (truncate (width u) (of_bool b)) (truncate (width u) (of_bool a))
-          ≡ eqb (truncate w32 (of_bool a)) (truncate w32 (of_bool b)))
+bytes_alike : (u : Width) (a b : Bol)
+    → (eqb (truncate (width u) (of_bol a)) (truncate (width u) (of_bol b))
+        ≡ eqb (truncate w32 (of_bol a)) (truncate w32 (of_bol b)))
+      × (eqb (truncate (width u) (of_bol b)) (truncate (width u) (of_bol a))
+          ≡ eqb (truncate w32 (of_bol a)) (truncate w32 (of_bol b)))
 bytes_alike u true true = rw (byte_low u true) (refl, refl)
 bytes_alike u true false = rw (byte_low u true, byte_low u false) (refl, refl)
 bytes_alike u false true = rw (byte_low u true, byte_low u false) (refl, refl)
@@ -279,10 +279,10 @@ mod _ (w w₁ w₂ w₃ w₄ w₅ : Walk) (t : Test) (c : Cond) (order sign : Op
   abbrev wide : Narrow
   wide = record { op = n.op; lhs = a; rhs = b }
 
-  flags : (sc : ℕ → Bool) → All (Has sc) (of_test t []) → All (Has sc) [ order, sign ]
+  flags : (sc : ℕ → Bol) → All (Has sc) (of_test t []) → All (Has sc) [ order, sign ]
   flags sc = elim form.1 [ inl e ↦ rw e λ p. p | inr e ↦ rw e λ p. (p.1.0, (p.0, tt)) ]
 
-  sides : (sc : ℕ → Bool)
+  sides : (sc : ℕ → Bol)
       → All (Has sc) [ x, b, a, n.lhs, n.rhs ]
       → Has sc lesser × (Has sc greater × Unit {0})
   sides sc p = elim which [

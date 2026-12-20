@@ -37,8 +37,8 @@ from RattleStatements.Linking.Programs {𝓁} use KnownHost, KnownHostWith
 from RattleSwapping.Entries {𝓁} use as_equal, both_true
 from RattleSwapping.Row {𝓁} use
     IsRowOf, IsX86, X86_64_FACT, routine_meets, routine_offer, routine_use
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -54,7 +54,7 @@ IsRoutineRow routines D f row =
 abbrev pub use_of : Routines → ℕ × Routine → Use
 use_of routines one = routine_use one.0 (or_else one.1 (with_id routines one.0))
 
-is_listed : (test : ℕ → Bool) (routines : Routines) (id : ℕ) (it : Routine)
+is_listed : (test : ℕ → Bol) (routines : Routines) (id : ℕ) (it : Routine)
     → all (λ (one : ℕ × Routine). test one.0) routines ≡ true
     → with_id routines id ≡ some it
     → test id ≡ true
@@ -77,7 +77,7 @@ each_is_found {ℓ} : (P : ℕ × Routine → Type ℓ) (routines : Routines)
     → Every P routines
 each_is_found _ [] _ = tt
 each_is_found P (one ∷ rest) holds =
-    let is_found = λ (id : ℕ) (b : Bool).
+    let is_found = λ (id : ℕ) (b : Bol).
       is_some (elim b as (λ _. Option Routine) [ true ↦ some one.1 | false ↦ with_id rest id ]) in
     let same : eqb one.0 one.0 ≡ true = grind only tt in
     (holds one (ap (is_found one.0) same),
@@ -110,7 +110,7 @@ is_none : (body : Option Function) → not (is_some body) ≡ true → body ≡ 
 is_none none _ = refl
 is_none (some _) clash = absurd (cc only clash)
 
-abbrev pub have_no_mir : Routines → (bodies : ℕ → Option Function) → Bool
+abbrev pub have_no_mir : Routines → (bodies : ℕ → Option Function) → Bol
 have_no_mir routines bodies = all (λ (one : ℕ × Routine). not (is_some (bodies one.0))) routines
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (routines : Routines) where
@@ -163,7 +163,7 @@ abbrev pub knowing_routines : (routines : Routines) {host : Host}
 knowing_routines routines known is_x86 = record {
   valid = known.valid;
   loading = known.loading;
-  facts = record { id = X86_64_FACT; Holds = IsX86; proof = is_x86 } ∷ known.facts;
+  facts = record { id = X86_64_FACT; Holds = IsX86; prof = is_x86 } ∷ known.facts;
   foreign = record {
     specs = λ D _. one_triple_each (IsRoutineRow routines D);
     uses = map (use_of routines) routines;

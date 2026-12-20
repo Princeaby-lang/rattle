@@ -13,12 +13,12 @@ from Rattle.lanes.specs.Lanes use Loads, flags_of, floats_of, lanes_of, put, sel
 from RattleIeee.Arithmetic use mul_add
 from RattleIeee.Float use Float, binary32, canonical_nan, canonicalize, neg
 from native.Bits use test_bit
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     drop, get_elem?, get_elem?-eq-get_or, get_or, get_or-append, get_or-append_right,
     get_or-eq_default, get_or-map, get_or-map_of_lt, get_or-replicate, get_or-set-ne,
     get_or-set_same, length, length-append, replicate, set, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, zip_with, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -44,7 +44,7 @@ mod _ where
         (lane : ℕ) (x : A) → lanes_of missing (set a lane x) ≡ put (lanes_of missing a) lane x
     lanes_set lane x = fun_ext λ i. grind (get_or-set-ne, get_or-set_same)
 
-    pub lanes_select : (flags : List Bool) (b : List A)
+    pub lanes_select : (flags : List Bol) (b : List A)
         → Eight flags × Eight b
         → lanes_of missing (select_lanes flags a b)
           ≡ select (flags_of flags) (lanes_of missing a) (lanes_of missing b)
@@ -53,20 +53,20 @@ mod _ where
 
   -- ---- Flags
 
-  pub flags_bits : (a : List Bool) → Eight a → test_bit (bitmask a) ≡ λ i. ltb i 8 && flags_of a i
+  pub flags_bits : (a : List Bol) → Eight a → test_bit (bitmask a) ≡ λ i. ltb i 8 && flags_of a i
   flags_bits a eight =
       fun_ext λ i. grind_qf (test_bit-bitmask a i, get_or-eq_default a false {n = i})
 
   pub flags_map :
-      (f : Bool → Bool) (a : List Bool) → Eight a → flags_of (map f a) ≡ λ i. f (flags_of a i)
+      (f : Bol → Bol) (a : List Bol) → Eight a → flags_of (map f a) ≡ λ i. f (flags_of a i)
   flags_map f a eight = fun_ext λ i. get_or-map_of_lt a _ _ _ f omega
 
-  pub flags_zip : (f : Bool → Bool → Bool) (a b : List Bool)
+  pub flags_zip : (f : Bol → Bol → Bol) (a b : List Bol)
       → Eight a × Eight b
       → flags_of (zip_with f a b) ≡ λ i. f (flags_of a i) (flags_of b i)
   flags_zip f a b eight = fun_ext λ i. get_or-zip_with f a b _ _ _ _ omega omega
 
-  pub flags_any : (a : List Bool) (found : Bool)
+  pub flags_any : (a : List Bol) (found : Bol)
       → found ≡ any a
       → Eight a
       → cond found ((i : ℕ) × i < 8 × (flags_of a i ≡ true)) ((i : ℕ) → flags_of a i ≡ false)
@@ -110,7 +110,7 @@ mod _ where
       rw (lane a i, lane b i, lane c i)
         (get_or-zip_with3 f a b c (i % 8) canonical_nan omega omega omega ∙ agrees _ _ _)
 
-  pub floats_select : (flags : List Bool) (a b : List Float)
+  pub floats_select : (flags : List Bol) (a b : List Float)
       → Eight flags × Eight a × Eight b
       → floats_of (select_lanes flags a b) ≡ λ i.
           cond (flags_of flags i) (floats_of a i) (floats_of b i)

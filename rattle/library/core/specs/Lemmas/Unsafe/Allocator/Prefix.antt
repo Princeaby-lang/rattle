@@ -8,10 +8,10 @@ from Rattle.core.specs.Unsafe.Allocator.Trait use heap_from
 from Rattle.core.specs.Unsafe.Allocator.Words use HeapModel, Prefix, lent_with, starts_with
 from Rattle.core.specs.Lemmas.Unsafe.Allocator.Kept {𝓁} use put_in, take_out
 from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use
-    IsRun, raw_rooms, rooms, rooms_raw, rooms_split, values
+    IsRun, raw_roms, roms, roms_raw, roms_split, values
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
     alike, arrive, bytes_join, bytes_split, depart, in_front, in_transit, joined, joined_are_bytes,
-    raw_places, rooms_are_places
+    raw_places, roms_are_places
 use Rattle.core.specs.Unsafe.Memory as memory
 from Rattle.core.specs.Unsafe.Memory use element, size_of
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌-∗◌, ◌∗◌, ◌⊢◌
@@ -35,11 +35,11 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use raw_bytes_of, raw_join, raw_split
 from RattleSep.Places.Runs {𝓁} use offset_twice
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assuming, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Rules.Borrows {𝓁} use opened
@@ -60,7 +60,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub some_bytes : (p : Pointer) (size : ℕ)
       → raw_bytes p size ⊢ exists λ (z : (b : Bytes) × AreBytes b). bytes_at whole p size z.0
   unfolding raw_bytes
-  some_bytes p size = for_each λ b. for_each λ are. choosing _ (b, are) itself
+  some_bytes p size = for_each λ b. for_each λ are. chosing _ (b, are) itself
 
   mod _ (p : Pointer) (size : ℕ) (prefix : Prefix) where
     pub starting_out :
@@ -78,7 +78,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       exact [ "front", "back" ] (
           bytes_join p prefix.size (size - prefix.size) prefix.bytes back.0
           ⨾ along {y = size} (λ n. bytes_at whole p n all) (omega only fits.1)
-          ⨾ choosing _ (all, it) itself)
+          ⨾ chosing _ (all, it) itself)
 
     pub starting_in :
         (all : Bytes) → Extends prefix size all → bytes_at whole p size all ⊢ starting p size prefix
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ raw_split new size (new_size - size))
     junk ← obtain "target" (some_bytes new size)
     exact [ "target", "source", "rest" ] (
-        choosing _ (junk.0, all.0)
+        chosing _ (junk.0, all.0)
           (mono itself (
             mono itself (
               assuming _ _ _ (
@@ -196,7 +196,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "both" ] [ "target", "source", "then" ] itself
     have [ "then", "rest" ] [ "later" ] itself
     exact [ "target", "source", "later" ] (
-        choosing _ z
+        chosing _ z
           (mono itself (
             mono itself (
               assuming _ _ _ (
@@ -208,7 +208,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       mono itself
                         (raw_join old count (size - count) ⨾ along {y = size} (raw_bytes old) omega)))))))
 
-  -- ---- Values, and then room for more
+  -- ---- Values, and then rom for more
 
   mod _ (T : Name) (p : Pointer) (capacity : ℕ) (models : List Model)
       (within : length models ≤ capacity) where
@@ -224,35 +224,35 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ap (λ n. n * size_of T) is_sum ∙ spread _ _
 
     pub values_leave :
-        values T p models ∗ rooms T (element T p (length models)) (capacity - length models)
+        values T p models ∗ roms T (element T p (length models)) (capacity - length models)
         ⊢ exists λ b. starting p (capacity * size_of T) (bytes_of b) ∗ in_transit T models b
     values_leave = by do
-      from [ "values", "rooms" ]
+      from [ "values", "roms" ]
       z ← obtain "values" (depart T p models)
       have [ "values" ] [ "bytes", "owned" ] itself
-      have [ "rooms" ] [ "rest" ] (
-          rooms_raw T (element T p (length models)) (capacity - length models)
+      have [ "roms" ] [ "rest" ] (
+          roms_raw T (element T p (length models)) (capacity - length models)
           ⨾ along {y = capacity * size_of T - length models * size_of T}
               (raw_bytes (element T p (length models))) (omega only in_two))
       have [ "bytes", "rest" ] [ "block" ] itself
-      exact [ "block", "owned" ] (choosing _ z.0 (mono (give (z.1, omega only in_two)) itself))
+      exact [ "block", "owned" ] (chosing _ z.0 (mono (give (z.1, omega only in_two)) itself))
 
     pub values_arrive : (b : Bytes)
         → IsRun T p capacity
         → starting p (capacity * size_of T) (bytes_of b) ∗ in_transit T models b
-          ⊢ values T p models ∗ rooms T (element T p (length models)) (capacity - length models)
+          ⊢ values T p models ∗ roms T (element T p (length models)) (capacity - length models)
     values_arrive b is_run = by do
       from [ "block", "owned" ]
       let len = length models
       let cut : starting p (capacity * size_of T) (bytes_of b)
-            ⊢ rooms T p len ∗ rooms T (element T p len) (capacity - len) =
+            ⊢ roms T p len ∗ roms T (element T p len) (capacity - len) =
           starting_raw p (capacity * size_of T) (bytes_of b)
-          ⨾ raw_rooms T p capacity is_run
-          ⨾ along {y = len + (capacity - len)} (rooms T p) (omega only within)
-          ⨾ rooms_split T p len (capacity - len)
-      front ← learn [ "block" ] (cut ⨾ first _ ⨾ rooms_are_places T p len)
+          ⨾ raw_roms T p capacity is_run
+          ⨾ along {y = len + (capacity - len)} (roms T p) (omega only within)
+          ⨾ roms_split T p len (capacity - len)
+      front ← learn [ "block" ] (cut ⨾ first _ ⨾ roms_are_places T p len)
       back ←
-          learn [ "block" ] (cut ⨾ second _ ⨾ rooms_are_places T (element T p len) (capacity - len))
+          learn [ "block" ] (cut ⨾ second _ ⨾ roms_are_places T (element T p len) (capacity - len))
       _ ← obtain "block" itself
       have [ "block" ] [ "bytes", "rest" ] itself
       have [ "owned", "bytes" ] [ "values" ] (arrive T p models b front)

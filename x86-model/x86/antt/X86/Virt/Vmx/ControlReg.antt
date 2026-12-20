@@ -9,7 +9,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Size.{Size}
 use X86.Config.Choice.{Choice}
 use X86.Init.{
-  Bool, List, [], addNat, eqBits, eqNat, false, mulNat, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌,
+  Bol, List, [], addNat, eqBits, eqNat, false, mulNat, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌,
   ◌&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌<<<◌, ◌==◌, ◌>>>◌, ◌^^^◌,
 }
 use X86.Insn.ReadWrite.{linearPart}
@@ -70,20 +70,20 @@ VmxGuest-cr3TargetValues g =
     List.map (λ k. Vmcs.get g.vmcs (cr3Targets + 2 * k))
       (List.range (Bits.toNat (Vmcs.get g.vmcs cr3TargetCount)))
 
-unfoldable pub VmxGuest-writeExits : (g : VmxGuest) (v : Bits 64) → ControlReg → Bool
+unfoldable pub VmxGuest-writeExits : (g : VmxGuest) (v : Bits 64) → ControlReg → Bol
 VmxGuest-writeExits g v cr3 =
     Vmcs-has g.vmcs VmxControl.cr3LoadExiting && ! List.contains (VmxGuest-cr3TargetValues g) v
 VmxGuest-writeExits g v cr8 = Vmcs-has g.vmcs VmxControl.cr8LoadExiting
 VmxGuest-writeExits g v cr = VmxGuest-seen g cr v != v
 
-unfoldable pub VmxGuest-readExits : (g : VmxGuest) → ControlReg → Bool
+unfoldable pub VmxGuest-readExits : (g : VmxGuest) → ControlReg → Bol
 VmxGuest-readExits g cr3 = Vmcs-has g.vmcs VmxControl.cr3StoreExiting
 VmxGuest-readExits g cr8 = Vmcs-has g.vmcs VmxControl.cr8StoreExiting
 VmxGuest-readExits g cr0 = false
 VmxGuest-readExits g cr2 = false
 VmxGuest-readExits g cr4 = false
 
-unfoldable pub VmxGuest-shadowsTpr : (g : VmxGuest) (cr : ControlReg) → Bool
+unfoldable pub VmxGuest-shadowsTpr : (g : VmxGuest) (cr : ControlReg) → Bol
 VmxGuest-shadowsTpr g cr = ControlReg.number cr == 8 && Vmcs-has g.vmcs VmxControl.tprShadow
 
 unfoldable pub VmxGuest-updateApic : (g : VmxGuest) (m : Sem VmxGuest) → Sem Unit

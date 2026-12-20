@@ -64,7 +64,7 @@ pub mod AeStronglyMeasurable where
       fold, of_Tendsto-ae, one
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 mod Filter where
   pub from mathlib.Order.Filter.Basic.Filter use eq-or-NeBot
   pub from mathlib.Order.Filter.CountablyGenerated.Filter use IsCountablyGenerated
@@ -121,7 +121,7 @@ mod TopologicalSpace where
     pub from mathlib.Topology.Bases.TopologicalSpace.IsSeparable use closure, i_union
     pub from mathlib.Topology.Metrizable.Basic.TopologicalSpace.IsSeparable use separable_space
 
-mod Root where
+mod Rot where
   pub from mathlib.Topology.Algebra.InfiniteSum.Defs use tprod_along, tsum_along
 
   pub mod AeStronglyMeasurable where
@@ -239,7 +239,7 @@ pub mod StronglyMeasurable where
         {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {f : ι → X → E}
         (h : (i : ι) → StronglyMeasurable (f i))
-        → StronglyMeasurable λ (x : X). Root.tprod_along (λ i. f i x) L
+        → StronglyMeasurable λ (x : X). Rot.tprod_along (λ i. f i x) L
     unfolding HasProdᵖ Multipliableᵖ Set Set.dom_restrict ◌∈ᵖ◌
     tprod {L} {f} h =
         let hE : MeasurableSet (set_of λ (x : X). Multipliableᵖ (λ i. f i x) L) =
@@ -263,7 +263,7 @@ pub mod StronglyMeasurable where
         {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {f : ι → X → E}
         (h : (i : ι) → StronglyMeasurable (f i))
-        → StronglyMeasurable λ (x : X). Root.tsum_along (λ i. f i x) L
+        → StronglyMeasurable λ (x : X). Rot.tsum_along (λ i. f i x) L
     unfolding HasSumᵖ Set Set.dom_restrict Summableᵖ ◌∈ᵖ◌
     tsum {L} {f} h =
         let S : Set X = set_of λ (x : X). Summableᵖ (λ i. f i x) L in
@@ -287,7 +287,7 @@ pub mod StronglyMeasurable where
         ⦃cmE : ContinuousMul E⦄ {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {f : ι → X → E}
         (h : (i : ι) → StronglyMeasurable (f i))
-        → StronglyMeasurable (Root.tprod_along f L)
+        → StronglyMeasurable (Rot.tprod_along f L)
     tprod' {L} {f} h =
         by_em (Multipliable f L)
           (λ hm.
@@ -302,14 +302,14 @@ pub mod StronglyMeasurable where
         ⦃caE : ContinuousAdd E⦄ {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {f : ι → X → E}
         (h : (i : ι) → StronglyMeasurable (f i))
-        → StronglyMeasurable (Root.tsum_along f L)
+        → StronglyMeasurable (Rot.tsum_along f L)
     tsum' {L} {f} h =
         by_em (Summable f L)
           (λ hm.
             unfold HasSumᵖ in
             of_Tendsto L.filter (λ s. Finset.StronglyMeasurable-sum s λ i _. h i)
               (Summable.has_sum hm))
-          λ hm. rw (tsum-eq-zero_of_not-Summable hm) Root.StronglyMeasurable.zero
+          λ hm. rw (tsum-eq-zero_of_not-Summable hm) Rot.StronglyMeasurable.zero
 
 pub mod AeStronglyMeasurable where
   mod _ {ℓ₁ ℓ₂ ℓ₃} {X : Type ℓ₁} ⦃cX : Coded X⦄ {E : Type ℓ₂} ⦃cE : Coded E⦄ {ι : Type ℓ₃}
@@ -321,15 +321,15 @@ pub mod AeStronglyMeasurable where
         {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {μ : Measure X} {f : ι → X → E}
         (h : (i : ι) → AeStronglyMeasurable (f i) μ)
-        → AeStronglyMeasurable (λ x. Root.tprod_along (λ i. f i x) L) μ
+        → AeStronglyMeasurable (λ x. Rot.tprod_along (λ i. f i x) L) μ
     unfolding AeStronglyMeasurableᵖ EventuallyEqᵖ Eventuallyᵖ
     tprod {L} {μ} {f} h =
         let x : (i : ι)
-            → StronglyMeasurable (Classical.choose (h i)) × f i =ᵐ⟨ μ ⟩ Classical.choose (h i) =
-          λ i. out_and (Classical.choose_spec (h i)) in
+            → StronglyMeasurable (Classical.chose (h i)) × f i =ᵐ⟨ μ ⟩ Classical.chose (h i) =
+          λ i. out_and (Classical.chose_spec (h i)) in
         fold (
           ∣ (λ x.
-            mathlib.Topology.Algebra.InfiniteSum.Defs.tprod_along (λ i. Classical.choose (h i) x) L,
+            mathlib.Topology.Algebra.InfiniteSum.Defs.tprod_along (λ i. Classical.chose (h i) x) L,
             (StronglyMeasurable.tprod λ i. (x i).0,
             Eventually.mono {f = ae μ} (ae-all_iff.1 λ i. (x i).1)
               λ _ h_eq. in_eq (tprod_congr (dec h_eq)))) ∣₁)
@@ -341,15 +341,15 @@ pub mod AeStronglyMeasurable where
         {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {μ : Measure X} {f : ι → X → E}
         (h : (i : ι) → AeStronglyMeasurable (f i) μ)
-        → AeStronglyMeasurable (λ x. Root.tsum_along (λ i. f i x) L) μ
+        → AeStronglyMeasurable (λ x. Rot.tsum_along (λ i. f i x) L) μ
     unfolding AeStronglyMeasurableᵖ EventuallyEqᵖ Eventuallyᵖ
     tsum {L} {μ} {f} h =
         let x : (i : ι)
-            → StronglyMeasurable (Classical.choose (h i)) × f i =ᵐ⟨ μ ⟩ Classical.choose (h i) =
-          λ i. out_and (Classical.choose_spec (h i)) in
+            → StronglyMeasurable (Classical.chose (h i)) × f i =ᵐ⟨ μ ⟩ Classical.chose (h i) =
+          λ i. out_and (Classical.chose_spec (h i)) in
         fold (
           ∣ (λ x.
-            mathlib.Topology.Algebra.InfiniteSum.Defs.tsum_along (λ i. Classical.choose (h i) x) L,
+            mathlib.Topology.Algebra.InfiniteSum.Defs.tsum_along (λ i. Classical.chose (h i) x) L,
             (StronglyMeasurable.tsum λ i. (x i).0,
             Eventually.mono {f = ae μ} (ae-all_iff.1 λ i. (x i).1)
               λ _ h_eq. in_eq (tsum_congr (dec h_eq)))) ∣₁)
@@ -360,7 +360,7 @@ pub mod AeStronglyMeasurable where
         ⦃cmE : ContinuousMul E⦄ {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {μ : Measure X} {f : ι → X → E}
         (h : (i : ι) → AeStronglyMeasurable (f i) μ)
-        → AeStronglyMeasurable (Root.tprod_along f L) μ
+        → AeStronglyMeasurable (Rot.tprod_along f L) μ
     tprod' {L} {f} h =
         by_em (Multipliable f L)
           (λ hm.
@@ -376,7 +376,7 @@ pub mod AeStronglyMeasurable where
         ⦃caE : ContinuousAdd E⦄ {L : SummationFilter ι} ⦃neL : SummationFilter.NeBot L⦄
         ⦃cgL : Filter.IsCountablyGenerated L.filter⦄ {μ : Measure X} {f : ι → X → E}
         (h : (i : ι) → AeStronglyMeasurable (f i) μ)
-        → AeStronglyMeasurable (Root.tsum_along f L) μ
+        → AeStronglyMeasurable (Rot.tsum_along f L) μ
     tsum' {L} {f} h =
         by_em (Summable f L)
           (λ hm.
@@ -384,7 +384,7 @@ pub mod AeStronglyMeasurable where
             of_Tendsto-ae L.filter ⦃neu = SummationFilter.ne_bot_finset_filter L⦄
               (λ s. Finset.AeStronglyMeasurable-sum s λ i _. h i)
               (Eventually.of_forall (Tendsto.apply_nhds (Summable.has_sum hm))))
-          λ hm. rw (tsum-eq-zero_of_not-Summable hm) Root.AeStronglyMeasurable.zero
+          λ hm. rw (tsum-eq-zero_of_not-Summable hm) Rot.AeStronglyMeasurable.zero
 
 -- ── rulesets
 pub ruleset fun_prop = (StronglyMeasurable.has_sum, StronglyMeasurable.tsum',

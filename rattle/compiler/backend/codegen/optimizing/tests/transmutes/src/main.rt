@@ -14,7 +14,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 use to_mid::lower;
 use x64_backend::Signatures;
@@ -37,7 +37,7 @@ fn show(name: &str, defined: Defined) {
     let crates = vec![Bodies::new(vec![defined], Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
     let main = ItemId::from_bits(MAIN);
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &Pool::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &Pol::new(1));
     let source = optimized.functions()[0].source.as_ref();
     let function = source.expect("it has a body").function.get();
 
@@ -61,15 +61,15 @@ fn writes(instructions: &[Inst]) -> usize {
     count
 }
 
-/// Reads the room as a row, and stores it through the first parameter.
-fn storing(room: Rvalue<'_>) -> Defined {
+/// Reads the rom as a row, and stores it through the first parameter.
+fn storing(rom: Rvalue<'_>) -> Defined {
     let mut terms = TermBuf::new();
     terms.push(&Term::MaybeUninit(Ty::Int(IntTy::U64)));
     terms.push(&Term::FixedArray(Ty::Term(0), ROW_LENGTH));
     terms.push(&Term::MaybeUninit(ROW));
 
     let mut body = BodyBuf::new();
-    body.push(&Statement::Assign(2, room));
+    body.push(&Statement::Assign(2, rom));
     let source = [Copy(2)];
     let row = Rvalue::Intrinsic(Intrinsic::Transmute(ROOM, ROW), List::new(&source));
     body.push(&Statement::Assign(3, row));

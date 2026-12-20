@@ -15,7 +15,7 @@ from Rattle.mid.types use Addr, Func, Inst, Operand
 from Rattle.mid_func.specs.Fits use code_of_lem
 from Rattle.pipeline_theory.specs.Keeps use Keeps
 from Rattle.simplify.specs.Bounds.Marks use row_at
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.DeadFates use out_Below
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of, Line-plain
 from Rattle.simplify.specs.Lemmas.Editing.Seg use seg-All, seg-length
@@ -67,7 +67,7 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Widths use bits
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length, length-append, length-set
-from std.Bool use false, true≢false
+from std.Bol use false, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
@@ -83,15 +83,15 @@ unfolding graph
 area_same f g fr = fr.area
 
 -- a register above all that the function writes is not written
-not_written : (f : Func) (j : ℕ → Option (ℕ × ℕ)) (O : List ℕ) (good : Good f) (r : ℕ)
+not_written : (f : Func) (j : ℕ → Option (ℕ × ℕ)) (O : List ℕ) (god : God f) (r : ℕ)
     → f.nregs ≤ r
     → (a : ℕ) (q : Option ℕ) → WrittenAt (graph f) j O r a q
     → ⊥
-not_written f j O good r high a q (param m) =
-    let l = below_in f.nregs (graph f).params r good.1.params m in omega
-not_written f j O good r high a q (line {b} {i} {x} m row w) =
+not_written f j O god r high a q (param m) =
+    let l = below_in f.nregs (graph f).params r god.1.params m in omega
+not_written f j O god r high a q (line {b} {i} {x} m row w) =
     let (c, at, e) = row in
-    let each = good.1.lines b c at in
+    let each = god.1.lines b c at in
     let l =
       below_in f.nregs (line_writes x) r (each_write f.nregs c.0 i x e each)
         (rw (writes_are x) at w) in
@@ -164,7 +164,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
       → LineAt (graph f) b k x
       → NoMove x
       → (o : Operand) → o ∈ line_inputs x
-      → Stands f t roles R.good j O P F m.writers m.placed b k o
+      → Stands f t roles R.god j O P F m.writers m.placed b k o
   Stands-from k x row no_move o inside r names =
       let no_start : ¬ Starts (graph f) j b x =
         λ st. let (d, s₀, z, is_r, has) = st.1 in no_move d (Operand.Reg s₀) z in
@@ -172,10 +172,10 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
       (jr, (a₀, q, w₀, ⊎_elim (λ z. inr (z, low z)) (λ st. inl st) (Above-cases above)))
 
   abbrev Sd : ℕ → Operand → Type 0
-  Sd k o = Stands f t roles R.good j O P F m.writers m.placed b k o
+  Sd k o = Stands f t roles R.god j O P F m.writers m.placed b k o
 
   abbrev Lb : ℕ → ℕ × Inst → Type 0
-  Lb k p = LineBefore f t roles R.good j O P F m.writers m.placed b k p
+  Lb k p = LineBefore f t roles R.god j O P F m.writers m.placed b k p
 
   abbrev sf : Line
   sf = stored (twice_of w) ad S
@@ -196,10 +196,10 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
         λ e. other (m.apart b₂ b row inside in_walk (rw e at within) in_b_row))
 
   whole : f.full ≡ false
-  whole = R.good.1.whole
+  whole = R.god.1.whole
 
   whole' : g.full ≡ false
-  whole' = R.good'.1.whole
+  whole' = R.god'.1.whole
 
   same_code : (b₂ : ℕ) → b₂ ∈ O → ¬ (b₂ ≡ b) → b₂ < f.nblocks → code_at g b₂ ≡ code_at f b₂
   same_code b₂ inside other near =
@@ -213,7 +213,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
   to_H b₂ c inside other at =
       let (near, is_c) = code_of_lem f whole b₂ c at in
       let near' : b₂ < g.nblocks = rw R.frame.nblocks near in
-      has_block g (Known-of g R.good') b₂ near'
+      has_block g (Known-of g R.god') b₂ near'
       ∙ ap some (same_code b₂ inside other near ∙ sym is_c)
 
   to_G : (b₂ : ℕ) (c : Code)
@@ -224,7 +224,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
   to_G b₂ c inside other at =
       let (near', is_c) = code_of_lem g whole' b₂ c at in
       let near : b₂ < f.nblocks = rw R.frame.nblocks at near' in
-      has_block f (Known-of f R.good) b₂ near
+      has_block f (Known-of f R.god) b₂ near
       ∙ ap some (sym (same_code b₂ inside other near) ∙ sym is_c)
 
   abbrev Tr₁ : Type 0
@@ -234,7 +234,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
       × ((fs : List Fact) → All (λ (q : ℕ × Inst). is q.0 q.1 ∈ fs) ps → Origin fs s 0 n word shift)
 
   pub trace₁ : Tr₁
-  trace₁ = Traced-lines f t roles R.good j O P F m.writers m.placed b p₁ pos pr.low_part (
+  trace₁ = Traced-lines f t roles R.god j O P F m.writers m.placed b p₁ pos pr.low_part (
       Stands-from p₁ (stored w ad s) line_first (store_no_move w ad s) s
         (Memᴰ.tail (Memᴰ.tail (Memᴰ.head refl))))
 
@@ -247,7 +247,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
           → Origin fs s₂ 0 n word (shift + n))
 
   pub trace₂ : Tr₂
-  trace₂ = Traced-lines f t roles R.good j O P F m.writers m.placed b p₂ pos pr.high_part (
+  trace₂ = Traced-lines f t roles R.god j O P F m.writers m.placed b p₂ pos pr.high_part (
       Stands-from p₂ (stored w ad₂ s₂) line_second (store_no_move w ad₂ s₂) s₂
         (Memᴰ.tail (Memᴰ.tail (Memᴰ.head refl))))
 
@@ -301,7 +301,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
     rows₀ xs C =
         rows_of_lem Gf Hg j O P F b f.nregs pre₀ mid₀ post₀ e₀ w (twice_of w) ad ad₂ s s₂ S lf
           at_source at_Target in_walk (params_same f g R.frame) to_H to_G lf_move C.only
-          (m.clean f.nregs omega) (not_written f j O R.good f.nregs omega) C.lf_reads
+          (m.clean f.nregs omega) (not_written f j O R.god f.nregs omega) C.lf_reads
           (reads₂ Gf Hg j O P F b f.nregs pre₀ mid₀ post₀ e₀ w (twice_of w) ad ad₂ s s₂ S lf
             at_source at_Target in_walk (params_same f g R.frame) to_H to_G lf_move C.s_reads)
 
@@ -313,12 +313,12 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
     lf-Below =
         Each-read g.nregs (pre₀ ++ (lf ∷ (mid₀ ++ (sf ∷ post₀)))) p₁ lf
           (at_length pre₀ lf (mid₀ ++ (sf ∷ post₀)))
-          (R.good'.1.lines b (pre₀ ++ (lf ∷ (mid₀ ++ (sf ∷ post₀))), e₀) at_Target)
+          (R.god'.1.lines b (pre₀ ++ (lf ∷ (mid₀ ++ (sf ∷ post₀))), e₀) at_Target)
 
     pub lf-Wordy : Wordy lf
     lf-Wordy =
         (All-right Wordy pre₀ (lf ∷ (mid₀ ++ (sf ∷ post₀))) (
-          Wordy-of g R.good'.0 R.good'.1 b (pre₀ ++ (lf ∷ (mid₀ ++ (sf ∷ post₀))), e₀) at_Target)).0
+          Wordy-of g R.god'.0 R.god'.1 b (pre₀ ++ (lf ∷ (mid₀ ++ (sf ∷ post₀))), e₀) at_Target)).0
 
     -- the walk stands in g
     pub Scoped-g : (xs : List Line) → Front xs → Scoped Hg j O P
@@ -344,7 +344,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
       walked₀ = walked_lines pre₀ xs mid₀ post₀ w ad ad₂ S d n
 
       fresh_d : (a₀ : ℕ) (q : Option ℕ) → WrittenAt Hg j O d a₀ q → ⊥
-      fresh_d = not_written g j O R.good' d omega
+      fresh_d = not_written g j O R.god' d omega
 
       free_d : j d ≡ none
       free_d = m.clean d R.grows
@@ -566,8 +566,8 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
 
         Wordy-walked : All Wordy walked₀
         Wordy-walked =
-            let wf : All Wordy final₀ = Wordy-of g R.good'.0 R.good'.1 b (final₀, e₀) at_Target in
-            let ws : All Wordy source = Wordy-of f R.good.0 R.good.1 b (source, e₀) at_source in
+            let wf : All Wordy final₀ = Wordy-of g R.god'.0 R.god'.1 b (final₀, e₀) at_Target in
+            let ws : All Wordy source = Wordy-of f R.god.0 R.god.1 b (source, e₀) at_source in
             let a₁ = (All-right Wordy pre₀ (lf ∷ (mid₀ ++ (sf ∷ post₀))) wf).1 in
             let a₂ = All-right Wordy mid₀ (sf ∷ post₀) a₁ in
             let b₁ =
@@ -588,7 +588,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
                   (sym at ∙ rw same (at_b Gf Hg j O P b d final₀ walked₀ e₀ near₀)) in
               rw is_c Wordy-walked
           | no other ↦
-              Wordy-of g R.good'.0 R.good'.1 b₂ c'
+              Wordy-of g R.god'.0 R.god'.1 b₂ c'
                 (sym (at_other Gf Hg j O P b d final₀ walked₀ e₀ near₀ b₂ other) ∙ at)
         ]
 
@@ -602,7 +602,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
                 let other : ¬ (b₂ ≡ b) = λ z. true≢false (sym (mem-has O b in_walk) ∙ rw z at no) in
                 (code_at g b₂,
                   at_other Gf Hg j O P b d final₀ walked₀ e₀ near₀ b₂ other
-                    ∙ has_block g (Known-of g R.good') b₂ (rw R.frame.nblocks near)))
+                    ∙ has_block g (Known-of g R.god') b₂ (rw R.frame.nblocks near)))
               wordy₁
               (new_told Gf Hg j O P b d final₀ walked₀ source e₀ near₀ F at_source
                 (params_same f g R.frame) olds wH S n kU at_U C₂.s_before)
@@ -612,8 +612,8 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
         -- the rows of the block, and what fits
         fits₀ : (block_row f b).insts.first + (block_row f b).insts.len ≤ length f.insts
         fits₀ =
-            let within = run_fits f roles R.good b R.near in
-            omega (R.good.0.ninsts, R.good.0.insts, within)
+            let within = run_fits f roles R.god b R.near in
+            omega (R.god.0.ninsts, R.god.0.insts, within)
 
         fit_mid : last + 1 + (row - last - 1) ≤ length f.insts
         fit_mid = omega (fits₀, R.apart, R.high)
@@ -637,14 +637,14 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
             let idx = i - first₀ in
             let at_row : first₀ + idx ≡ i = omega R.low in
             let near_i : i < f.ninsts =
-              let within = run_fits f roles R.good b R.near in omega (R.high, within) in
-            let d_low : d₂ < f.nregs = out_Below f.nregs f x d₂ (R.good.1.rows i near_i).2 out in
+              let within = run_fits f roles R.god b R.near in omega (R.high, within) in
+            let d_low : d₂ < f.nregs = out_Below f.nregs f x d₂ (R.god.1.rows i near_i).2 out in
             ⊎_elim
               (λ st.
                 let (jr, (a₀, q, w₀, place)) = st in
                 let row_Line : LineAt Gf b idx (plain x) =
                   rw (at_row, Line-plain f x d₂ out) at
-                    (line_at_lem f roles R.good b idx R.near (omega (R.high, R.low))) in
+                    (line_at_lem f roles R.god b idx R.near (omega (R.high, R.low))) in
                 let wrote : r ∈ writes (plain x) =
                   rw (same, writes_one x d₂ out) (Memᴰ.head refl) in
                 let (same_b, same_q) =
@@ -689,7 +689,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
             let row₀ : get_elem? final₀ (length pre₀ + 1 + length mid₀) ≡ some sf =
               second_at pre₀ lf mid₀ sf post₀ in
             Each-read d final₀ (length pre₀ + 1 + length mid₀) sf row₀
-              (R.good'.1.lines b (final₀, e₀) at_Target)
+              (R.god'.1.lines b (final₀, e₀) at_Target)
 
         not_sf : (o : Operand) → o ∈ line_inputs sf → NotIn d o
         not_sf o inside =
@@ -708,7 +708,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
 
         pub keeps₀ : Keeps Gf Hg
         keeps₀ =
-            let each = R.good'.1.lines b (final₀, e₀) at_Target in
+            let each = R.god'.1.lines b (final₀, e₀) at_Target in
             let clean = Clean-All d final₀ each in
             let tail_clean =
               (All-right (Clean (all_but d)) pre₀ (lf ∷ (mid₀ ++ (sf ∷ post₀))) clean).1 in
@@ -724,11 +724,11 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
               (swept_lines Gf Hg j O P b d pre₀ mid₀ post₀ e₀ w (twice_of w) ad ad₂ s s₂ S xs lf n
                 (all_but d) (all_but_d d) (all_left (Clean (all_but d)) pre₀ _ clean) C₂.xs-clean
                 tail_clean)
-              (clean_End d e₀ (R.good'.1.ends b (final₀, e₀) at_Target))
+              (clean_End d e₀ (R.god'.1.ends b (final₀, e₀) at_Target))
               (λ x inside.
                 let (i, at) = mem_index Hg.blocks x inside in
-                (fates (all_but d) x.0 (Clean-All d x.0 (R.good'.1.lines i x at)), refl,
-                  clean_End d x.1 (R.good'.1.ends i x at)))
+                (fates (all_but d) x.0 (Clean-All d x.0 (R.god'.1.lines i x at)), refl,
+                  clean_End d x.1 (R.god'.1.ends i x at)))
               (unroll_after G₃ Hg o e₀ e₀ pre₀ _ _ (
                 C₂.drops _ _ (
                   lines_same G₃ Hg o own size e₀ e₀ (mid₀ ++ (sf ∷ post₀))

@@ -35,7 +35,7 @@ pub(super) fn tree<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                     }
                     .into(),
                 ),
-                // The clauses agree, and the declared type is too short: the fact that the elaborator tells of a clause whose patterns are all names, under its code.
+                // The clauses agree, and the declared type is to short: the fact that the elaborator tells of a clause whose patterns are all names, under its code.
                 Some((declared, left)) => {
                     let (reason, asked) = r.what_is_left_of_the_type_is_stuck_on();
                     related.extend(asked);
@@ -54,14 +54,14 @@ pub(super) fn tree<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
             }
             .with_related(related)
         }
-        Why::TooFewDimensions {
+        Why::ToFewDimensions {
             clauses,
             writes,
             dimensions,
             left,
         } => told
             .error(
-                eft::Finding::ClauseBindsTooFewDimensions {
+                eft::Finding::ClauseBindsToFewDimensions {
                     writes: writes as usize,
                     arity: dimensions as usize,
                     expected: r.term(left),
@@ -260,7 +260,7 @@ pub(super) fn tree<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
         Why::NamedOutOfOrder {
             constructor,
             name,
-            too_late,
+            to_late,
             ..
         } => {
             let instance = (r.implicit_binders(constructor).iter().flatten())
@@ -271,11 +271,11 @@ pub(super) fn tree<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                     constructor: Box::new(r.con(constructor)),
                     name: r.quoted(name),
                     name_at: name,
-                    stands: match (instance, too_late) {
-                        (false, true) => ca::OutOfOrder::TooLate,
-                        (false, false) => ca::OutOfOrder::TooEarly,
-                        (true, true) => ca::OutOfOrder::InstanceTooLate,
-                        (true, false) => ca::OutOfOrder::InstanceTooEarly,
+                    stands: match (instance, to_late) {
+                        (false, true) => ca::OutOfOrder::ToLate,
+                        (false, false) => ca::OutOfOrder::ToEarly,
+                        (true, true) => ca::OutOfOrder::InstanceToLate,
+                        (true, false) => ca::OutOfOrder::InstanceToEarly,
                     },
                 }
                 .into(),
@@ -525,10 +525,10 @@ pub(super) fn tree<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                     nys::Finding::MatchCallBesideADimensionOrAnArgumentAtAPretype { of, entry }
                         .into()
                 }
-                (Undesigned::Proof, _) => nys::Finding::MatchProofAmongTheArguments { of }.into(),
-                // (the crate makes an entry for all but a proof)
+                (Undesigned::Prof, _) => nys::Finding::MatchProfAmongTheArguments { of }.into(),
+                // (the crate makes an entry for all but a prof)
                 (Undesigned::BroughtInThatStays, None) => {
-                    unreachable!("what 15.6 refuses but a proof has its entry")
+                    unreachable!("what 15.6 refuses but a prof has its entry")
                 }
             })
         }

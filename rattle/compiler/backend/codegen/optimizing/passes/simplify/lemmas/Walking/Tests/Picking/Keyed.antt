@@ -37,13 +37,13 @@ from Rattle.walk_rules.specs.Lemmas.Tests use
     compare-negated, compare-swapped, negated, swapped, tests
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Fits, fitted
 from Rattle.walk_theory.specs.Facts use Fact
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- what the searches find
-tie_word : (x y : Bool) (a b c : ℕ) → cond x a (cond y b c) ≡ cond (not x && not y) c (cond x a b)
+tie_word : (x y : Bol) (a b c : ℕ) → cond x a (cond y b c) ≡ cond (not x && not y) c (cond x a b)
 tie_word true y a b c = refl
 tie_word false true a b c = refl
 tie_word false false a b c = refl
@@ -72,7 +72,7 @@ Tied-of w t u e y n other tie d ok live_t live_n def joined =
               (tie_word (test ρ' t) (test ρ' u) (operand ρ' y) (operand ρ' other)
                 (operand ρ' tie))))
 
-key_word : (o x y z : Bool) (a b : ℕ)
+key_word : (o x y z : Bol) (a b : ℕ)
     → cond x (cond y a b) (cond z (cond o a b) (cond o b a))
       ≡ cond (cond x y (cond o z (not z))) a b
 key_word o true y z a b = refl
@@ -81,18 +81,18 @@ key_word true false y false a b = refl
 key_word false false y true a b = refl
 key_word false false y false a b = refl
 
-word_of_side : (ρ : Regs) (o : Bool) (a b : Operand)
+word_of_side : (ρ : Regs) (o : Bol) (a b : Operand)
     → operand ρ (cond o a b) ≡ cond o (operand ρ a) (operand ρ b)
 word_of_side ρ true a b = refl
 word_of_side ρ false a b = refl
 
 sides :
-    (P : Operand → Type 0) (o : Bool) (a b : Operand) → P (cond o a b) → P (cond o b a) → P a × P b
+    (P : Operand → Type 0) (o : Bol) (a b : Operand) → P (cond o a b) → P (cond o b a) → P a × P b
 sides P true a b p q = (p, q)
 sides P false a b p q = (q, p)
 
 -- a' and b' are copies of a and b
-pub Keyed-of : (w : Walk) (t u s : Test) (o : Bool) (y n a b a' b' : Operand) (d d' : Reg)
+pub Keyed-of : (w : Walk) (t u s : Test) (o : Bol) (y n a b a' b' : Operand) (d d' : Reg)
     → WalkOk w
     → LiveTest (out_of w) t
     → Live (out_of w) y
@@ -124,12 +124,12 @@ Keyed-of w t u s o y n a b a' b' d d' ok live_t live_y live_n def_y def_n as_a a
 
 -- ---- the lines
 test_agrees :
-    (sc : ℕ → Bool) (ρ τ : Regs) (t : Test) → TestHas sc t → Agrees sc ρ τ → test τ t ≡ test ρ t
+    (sc : ℕ → Bol) (ρ τ : Regs) (t : Test) → TestHas sc t → Agrees sc ρ τ → test τ t ≡ test ρ t
 test_agrees sc ρ τ (Test.Int c w l r) h a =
     rw (Agrees-Has sc ρ τ l h.0 a, Agrees-Has sc ρ τ r h.1.0 a) refl
 test_agrees sc ρ τ (Test.Float c f l r) h a = rw (a l.id h.0, a r.id h.1.0) refl
 
-test_more : (sc sc' : ℕ → Bool)
+test_more : (sc sc' : ℕ → Bol)
     → ((o : Operand) → Has sc o → Has sc' o)
     → (t : Test) → TestHas sc t
     → TestHas sc' t
@@ -142,12 +142,12 @@ as_word w w' dest t d a b r V =
     Valued-by w w' dest (Selecting t a b) (Selecting t a b) _ _ r V
       λ fs sc told pre. (pre, λ area ρ ρ' ε m under v e. rw (Makes-Select t d a b area ρ' m) e)
 
-abbrev Beside : (List Fact → (ℕ → Bool) → Type 0) → Test → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev Beside : (List Fact → (ℕ → Bol) → Type 0) → Test → Operand → List Fact → (ℕ → Bol) → Type 0
 Beside P t y fs sc = P fs sc × TestHas sc t × Has sc y
 
 -- a select whose second side the rule before made
 then_no :
-    (w w₁ w₂ : Walk) (dest : Dest) (P : List Fact → (ℕ → Bool) → Type 0) (f : Regs → ℕ) (t : Test)
+    (w w₁ w₂ : Walk) (dest : Dest) (P : List Fact → (ℕ → Bol) → Type 0) (f : Regs → ℕ) (t : Test)
     (y o r : Operand)
     → Valued w w₁ Dest.Fresh P (word_of f) o
     → Valued w₁ w₂ dest (Selecting t y o) (word_of (Select t y o)) r
@@ -186,7 +186,7 @@ Valued-tied w w₁ w₂ dst t y n o r k found apart last =
               (Makes-Select t dst y n) e in
           ap some (sym (q.1 area ρ ρ' ε m (under.0, under.1.1)) ∙ was))
 
-either_word : (x y : Bool) (a b : ℕ) → cond y a (cond x a b) ≡ cond (x || y) a b
+either_word : (x y : Bol) (a b : ℕ) → cond y a (cond x a b) ≡ cond (x || y) a b
 either_word true true a b = refl
 either_word true false a b = refl
 either_word false y a b = refl
@@ -216,10 +216,10 @@ Valued-either w w₁ w₂ dst t y n o r e found first last =
           let joined = q.2 area ρ ρ' ε m (under.0, under.1.1) in
           ap some (
             either_word _ _ (operand ρ' y) (operand ρ' n)
-            ∙ ap (λ (b : Bool). cond b (operand ρ' y) (operand ρ' n)) (sym joined)
+            ∙ ap (λ (b : Bol). cond b (operand ρ' y) (operand ρ' n)) (sym joined)
             ∙ was))
 
-small : (o : Bool) (sc : ℕ → Bool)
+small : (o : Bol) (sc : ℕ → Bol)
     → Has sc (Operand.Imm (cond o 1 0)) × Has sc (Operand.Imm (cond o 0 1))
 small true sc = (omega, omega)
 small false sc = (omega, omega)
@@ -261,7 +261,7 @@ Valued-flag w w₁ w₂ w₃ k y n r first second last =
                     key_word k.outcome (test ρ' k.test) (test ρ' k.first) (test ρ' k.second) 1 0)
                   e)))
 
-is_set : (b : Bool) (ρ : Regs) (g : Operand)
+is_set : (b : Bol) (ρ : Regs) (g : Operand)
     → operand ρ g ≡ cond b 1 0
     → test ρ (Test.Int Cond.Ne Width.W64 g (Operand.Imm 0)) ≡ b
 unfolding compare
@@ -299,7 +299,7 @@ Valued-keyed_pair w w₁ w₂ dst t y n g r k found flag last =
                       (ap some (sym (q.1 area ρ ρ' ε m (under.0, under.1.1)) ∙ was)))))
 
 -- ---- an extreme under a test
-turned : (t : Bool) (a b : ℕ) → cond t a b ≡ cond (not t) b a
+turned : (t : Bol) (a b : ℕ) → cond t a b ≡ cond (not t) b a
 turned true a b = refl
 turned false a b = refl
 
@@ -311,7 +311,7 @@ Sided-turned c u x y n s first second = (refl,
     λ ρ.
       rw (first, second)
         (turned (tests c u (operand ρ x) (operand ρ s)) (operand ρ s) (operand ρ x)
-          ∙ ap (λ (t : Bool). cond t (operand ρ x) (operand ρ s))
+          ∙ ap (λ (t : Bol). cond t (operand ρ x) (operand ρ s))
               (sym (compare-negated c (width u) _ _))),
     refl)
 
@@ -330,7 +330,7 @@ Extreme-by :
     → KnownIs k (values_of w) s
     → Fits (width u) (k_of k)
     → Live (out_of w) x
-    → ((sc : ℕ → Bool) → TestHas sc t → Has sc x)
+    → ((sc : ℕ → Bol) → TestHas sc t → Has sc x)
     → ((ρ : Regs) → test ρ t ≡ tests c u (operand ρ x) (operand ρ s))
     → SidedAs c u x y n s r
     → ExtremeOf w m s r
@@ -347,7 +347,7 @@ Extreme-by w m s x y n t d c u k (Option.some e) def known fits live has reads (
             (rw part (shown.1 area ρ ρ' ε μ under ∙ rw (reads ρ') (word ρ')),
               rw size (fitted (width u) (k_of k) fits meets))))
   where
-    test_part : (sc : ℕ → Bool) (t : Test) (y n : Operand)
+    test_part : (sc : ℕ → Bol) (t : Test) (y n : Operand)
         → All (Has sc) (of_test t [ y, n ])
         → TestHas sc t
     test_part sc (Test.Int c u a b) y n all = (all.0, (all.1.0, tt))
@@ -387,7 +387,7 @@ Extreme-right w m s a b y n d c u k r ok live def known fits is sided =
 
 -- a select of what the rule before made and of s, by their order
 then_extreme :
-    (w w₁ w₂ : Walk) (dst : Reg) (P : List Fact → (ℕ → Bool) → Type 0) (f : Regs → ℕ) (e : Extreme)
+    (w w₁ w₂ : Walk) (dst : Reg) (P : List Fact → (ℕ → Bol) → Type 0) (f : Regs → ℕ) (e : Extreme)
     (s o r : Operand)
     → Valued w w₁ Dest.Fresh P (word_of f) o
     → Valued w₁ w₂
@@ -410,13 +410,13 @@ then_extreme w w₁ w₂ dst P f e s o r first second =
       λ fs sc told pre ρ τ agrees n.
         ap (extreme_of e.order e.w n) (Agrees-Has sc ρ τ s pre.1 agrees)
 
-guarded_yes : (c : Cond) (u : Width) (t : Bool) (x n s : ℕ)
+guarded_yes : (c : Cond) (u : Width) (t : Bol) (x n s : ℕ)
     → extreme_of c u n s ≡ s
     → cond t (extreme_of c u x s) s ≡ extreme_of c u (cond t x n) s
 guarded_yes c u true x n s idle = refl
 guarded_yes c u false x n s idle = sym idle
 
-guarded_no : (c : Cond) (u : Width) (t : Bool) (x n s : ℕ)
+guarded_no : (c : Cond) (u : Width) (t : Bol) (x n s : ℕ)
     → extreme_of c u n s ≡ s
     → cond t s (extreme_of c u x s) ≡ extreme_of c u (cond t n x) s
 guarded_no c u true x n s idle = sym idle

@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Size.{Size32Up}
 use X86.Config.Config.{CpuModel}
 use X86.Init.{
-  Bool, DecidableEq, Option, divNat, eqBits, eqNat, eqOption, false, mulNat, none, ofDiscrete, some,
+  Bol, DecidableEq, Option, divNat, eqBits, eqNat, eqOption, false, mulNat, none, ofDiscrete, some,
   true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.NestedEntry.{
@@ -30,7 +30,7 @@ use X86.State.Paging
 use X86.State.Paging.{Paging}
 use X86.State.Translation.{
   Access, Access-isFetch, Access-needsDirty, AccessKind, Asids-has, GuestAccess, GuestAccessKind,
-  Lookup, Lookup-linear?, NestedReach, PageFaultCause, Privilege, TlbOp, Translation, eqNestedReach,
+  Lokup, Lokup-linear?, NestedReach, PageFaultCause, Privilege, TlbOp, Translation, eqNestedReach,
 }
 use X86.State.Translation.TlbOp.{flush, invept, newControls}
 use X86.State.Translation.Translation.{ok, pageFault}
@@ -42,9 +42,9 @@ use X86.Std.Option
 -- What a guest's walk is filed under, with the mode it was made in.
 pub record WalkOwner : Type 0 where
   pub asid : Bits 32
-  pub eptRoot : Option PAddr
+  pub eptRot : Option PAddr
   -- There is a second table.
-  pub nested : Bool
+  pub nested : Bol
   -- The top level, or nothing if paging was off.
   pub mode : Option PageLevel
   -- The page of the interrupt controller, without a second table.
@@ -53,17 +53,17 @@ pub record WalkOwner : Type 0 where
 instance abbrev pub eqWalkOwner : DecidableEq WalkOwner
 eqWalkOwner = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
 
--- An access that a lookup makes through the second table, and whether it is the last.
+-- An access that a lokup makes through the second table, and whether it is the last.
 pub record NestedAccess : Type 0 where
   pub target : GuestAccess
-  pub final : Bool
+  pub final : Bol
 
 -- The walks that lead to a page. A guest may have paging off, or no second table.
 pub record WalkPair : Type 0 where
   pub first : Option Walk
   pub second : Option NestedWalk
 
-unfoldable pub WalkPair-permits : (x : WalkPair) (r : Paging) (acc : Access) → Bool
+unfoldable pub WalkPair-permits : (x : WalkPair) (r : Paging) (acc : Access) → Bol
 WalkPair-permits x r acc =
     let purpose = GuestAccessKind.page (Option.all (λ y. y.permissions.user) x.first) true true in
     Option.all (λ y. Walk.permits y r acc) x.first
@@ -73,38 +73,38 @@ WalkPair-permits x r acc =
             (record { address = 0; access = acc; purpose = purpose; type = writeBackType }))
         x.second
 
-unfoldable pub NestedPaging-eptRoot : NestedPaging → Option PAddr
-NestedPaging-eptRoot (ept root _) = some root
-NestedPaging-eptRoot (npt _ _) = none
+unfoldable pub NestedPaging-eptRot : NestedPaging → Option PAddr
+NestedPaging-eptRot (ept rot _) = some rot
+NestedPaging-eptRot (npt _ _) = none
 
-unfoldable pub Paging-usesEpt : (r : Paging) → Bool
-Paging-usesEpt r = Option.isSome (Option.bind (Paging.nested r) NestedPaging-eptRoot)
+unfoldable pub Paging-usesEpt : (r : Paging) → Bol
+Paging-usesEpt r = Option.isSome (Option.bind (Paging.nested r) NestedPaging-eptRot)
 
 -- The top entries of PAE paging come from registers only. SDM 3C 31.3.1.
-unfoldable pub Paging-holdsPdptes : (r : Paging) → Bool
+unfoldable pub Paging-holdsPdptes : (r : Paging) → Bol
 Paging-holdsPdptes r = Paging-usesEpt r && Paging.usesPae r
 
 unfoldable pub Paging-owner : (r : Paging) → WalkOwner
 Paging-owner r = record {
   asid = Paging-asid r;
-  eptRoot = Option.bind (Paging.nested r) NestedPaging-eptRoot;
+  eptRot = Option.bind (Paging.nested r) NestedPaging-eptRot;
   nested = Option.isSome (Paging.nested r);
   mode = if r.cr0.pg then some (Walk.topLevel r) else none;
   apicPage = Option.filter (λ _. Option.isNone (Paging.nested r)) (Paging-apicPage r);
 }
 
-unfoldable pub Lookup-site : (q : Lookup) (r : Paging) (a : PAddr) → GuestUse
-Lookup-site q r a = record {
+unfoldable pub Lokup-site : (q : Lokup) (r : Paging) (a : PAddr) → GuestUse
+Lokup-site q r a = record {
   asid = Paging-asid r;
-  eptRoot = (Paging-owner r).eptRoot;
+  eptRot = (Paging-owner r).eptRot;
   pcid = Paging.pcid r;
-  linear = Option.map (λ x. Bits.toNat x.0 / pageBytes) (Lookup-linear? q);
-  code = Option.any (λ x. Access-isFetch x.1) (Lookup-linear? q);
+  linear = Option.map (λ x. Bits.toNat x.0 / pageBytes) (Lokup-linear? q);
+  code = Option.any (λ x. Access-isFetch x.1) (Lokup-linear? q);
   frame = a / pageBytes;
 }
 
-unfoldable pub WalkOwner-sameKey : (a b : WalkOwner) → Bool
-WalkOwner-sameKey a b = a.asid == b.asid && a.eptRoot == b.eptRoot
+unfoldable pub WalkOwner-sameKey : (a b : WalkOwner) → Bol
+WalkOwner-sameKey a b = a.asid == b.asid && a.eptRot == b.eptRot
 
 -- Registers in which addresses are as wide as in the owner's mode.
 unfoldable pub WalkOwner-view : (o : WalkOwner) (r : Paging) → Paging
@@ -113,7 +113,7 @@ WalkOwner-view o r = record r {
   cr4.la57 = o.mode == some pml5;
 }
 
-unfoldable pub WalkOwner-reachedBy : (o : WalkOwner) (r : Paging) → TlbOp → Bool
+unfoldable pub WalkOwner-reachedBy : (o : WalkOwner) (r : Paging) → TlbOp → Bol
 WalkOwner-reachedBy o r (flush f) =
     Asids-has o.asid f.asids
     && (! o.nested || f.nested != NestedReach.nothing)
@@ -121,8 +121,8 @@ WalkOwner-reachedBy o r (flush f) =
 WalkOwner-reachedBy o r _ = o.asid == Paging-asid r && Option.isSome o.mode
 
 -- Only the running guest's top entries are pinned. SDM 3C 31.4.3.1, APM 2 15.16.1.
-unfoldable pub WalkOwner-drops : (o : WalkOwner) (w : Walk) (r : Paging) → TlbOp → Bool
-WalkOwner-drops o w r (invept root) = Option.any (λ own. Option.all (◌== own) root) o.eptRoot
+unfoldable pub WalkOwner-drops : (o : WalkOwner) (w : Walk) (r : Paging) → TlbOp → Bol
+WalkOwner-drops o w r (invept rot) = Option.any (λ own. Option.all (◌== own) rot) o.eptRot
 WalkOwner-drops o w r newControls = o.asid == Paging-asid r && Option.isNone o.mode && r.cr0.pg
 WalkOwner-drops o w r v =
     WalkOwner-reachedBy o r v
@@ -131,7 +131,7 @@ WalkOwner-drops o w r v =
         else Walk.matchedBy w (WalkOwner-view o r) v)
 
 -- Whether reading a guest's table counts as a write. SDM 3C 31.3.5, APM 2 15.25.5.
-unfoldable pub NestedPaging-readsAsWrite : NestedPaging → Bool
+unfoldable pub NestedPaging-readsAsWrite : NestedPaging → Bol
 NestedPaging-readsAsWrite (ept _ c) = c.accessedDirty
 NestedPaging-readsAsWrite (npt _ c) = ! c.rogpt
 
@@ -143,7 +143,7 @@ PhysFrame-patType f r =
     if f.writeBack then writeBackType else if now == writeBackType then 0 # 8 else now
 
 unfoldable pub GuestAccess-ofTable :
-    (r : Paging) (a : PAddr) (marks : Bool) (type : Byte) → GuestAccess
+    (r : Paging) (a : PAddr) (marks : Bol) (type : Byte) → GuestAccess
 GuestAccess-ofTable r a marks type =
     let kind =
       if marks || Option.any NestedPaging-readsAsWrite (Paging.nested r)
@@ -157,7 +157,7 @@ GuestAccess-ofTable r a marks type =
     }
 
 -- The entry that gave `w` lacks a flag that the access needs.
-unfoldable pub Walk-unmarked : (w : Walk) (r : Paging) (acc : Access) → Bool
+unfoldable pub Walk-unmarked : (w : Walk) (r : Paging) (acc : Access) → Bol
 Walk-unmarked w r acc = elim w.result [
   | WalkResult.table _ ↦ ! w.permissions.accessed
   | WalkResult.page page ↦
@@ -166,17 +166,17 @@ Walk-unmarked w r acc = elim w.result [
   | WalkResult.failed _ ↦ false
 ]
 
-unfoldable pub Walk-isCleanPage : (w : Walk) → Bool
+unfoldable pub Walk-isCleanPage : (w : Walk) → Bol
 Walk-isCleanPage w = elim w.result [ WalkResult.page page ↦ ! page.dirty | _ ↦ false ]
 
 -- A page whose accessed or dirty flag is clear.
-unfoldable pub Walk-lacksFlag : (w : Walk) → Bool
+unfoldable pub Walk-lacksFlag : (w : Walk) → Bol
 Walk-lacksFlag w = elim w.result [
   | WalkResult.page page ↦ ! (page.dirty && w.permissions.accessed)
   | _ ↦ false
 ]
 
-unfoldable pub Walk-endsOnApic : (w : Walk) (r : Paging) → Bool
+unfoldable pub Walk-endsOnApic : (w : Walk) (r : Paging) → Bol
 Walk-endsOnApic w r = elim w.result [
   | WalkResult.page page ↦ Paging-onApicAccessPage r page.base
   | _ ↦ false
@@ -187,8 +187,8 @@ unfoldable pub WalkOwner-settle : (o : WalkOwner) (w : Walk) (r : Paging) (site 
 WalkOwner-settle o w r site =
     let la = Bits.ofNat 64 (Option.getD site.linear 0 * pageBytes) in
     if Option.isSome site.linear
-      && Option.isSome o.eptRoot
-      && o.eptRoot == site.eptRoot
+      && Option.isSome o.eptRot
+      && o.eptRot == site.eptRot
       && o.asid == site.asid
       && (Walk.global w || w.pcid == site.pcid)
       && Walk-isCleanPage w
@@ -251,12 +251,12 @@ MemEvent-tableAccess r (walkRead _ bytes) =
 MemEvent-tableAccess r _ = GuestAccess-ofTable r 0 false writeBackType
 
 -- The answer reaches the page, so it waits for the guest's own flags. SDM 3C 32.4.1.
-unfoldable pub Translation-reachesPage : Translation → Bool
+unfoldable pub Translation-reachesPage : Translation → Bol
 Translation-reachesPage (ok _) = true
 Translation-reachesPage (pageFault (PageFaultCause.nested f)) = NestedFault-reachesApic f
 Translation-reachesPage _ = false
 
-unfoldable pub Translation-isPageFault : Translation → Bool
+unfoldable pub Translation-isPageFault : Translation → Bol
 Translation-isPageFault (pageFault _) = true
 Translation-isPageFault _ = false
 

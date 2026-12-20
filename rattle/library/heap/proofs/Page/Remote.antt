@@ -6,14 +6,14 @@ mod Remote {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌
 from Prim.Native.String use String
 from Rattle.core.specs.Lemmas.Threads.Words {𝓁} use Added, IsWrappedSum
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use
     cell_agree, cell_change, cell_halves, cond_in, cond_out
-from Rattle.heap.crate.proofs.Laws.Link {𝓁} use link_begins, owes_link
-from Rattle.heap.crate.proofs.Laws.Modes {𝓁} use no_frees, same_mode
-from Rattle.heap.crate.proofs.Laws.Stacks {𝓁} use
+from Rattle.heap.crate.profs.Laws.Link {𝓁} use link_begins, owes_link
+from Rattle.heap.crate.profs.Laws.Modes {𝓁} use no_frees, same_mode
+from Rattle.heap.crate.profs.Laws.Stacks {𝓁} use
     MayLink, MayPush, chain_on_chain, chain_on_pile, linked_on_chain, linked_on_pile, links_after,
     nothing_at, offer, piles_on
-from Rattle.heap.crate.proofs.Page.Laws {𝓁} use lists_in, lists_out
+from Rattle.heap.crate.profs.Page.Laws {𝓁} use lists_in, lists_out
 from Rattle.heap.specs.Basics use has_pointer, token
 from Rattle.heap.specs.Layout use Page, field, inside
 from Rattle.heap.specs.Pages use
@@ -29,7 +29,7 @@ from RattleAssertions.Derived {𝓁} use Update
 from RattleAssertions.Quantifiers use exists, given
 from RattleAssertions.Shares use whole
 from RattleContracts.AtomicSteps {𝓁} use on_word
-from RattleContracts.Proofs.WordOps {𝓁} use WordOp
+from RattleContracts.Profs.WordOps {𝓁} use WordOp
 from RattleLanguage.Options use only_if, traverse
 from RattleLanguage.Syntax use Rvalue, assign
 from RattleLanguage.Target use PointerSize, address_space, bits32, bits64
@@ -51,19 +51,19 @@ from RattleSep.Statements.Steps {𝓁} use After, At
 from RattleSep.Statements.Symbolic use
     Assigned, Typed, local_type, operand_in, operands_of, shown_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, first, itself, mono, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, exact, finish, from, have, others, taken, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Obligations use Obligation
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Words {𝓁} use Handles, step_world
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -103,7 +103,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
   Lends L = L ⊢ exists λ n. alive (token P.life n) ∗ (alive (token P.life n) -∗ L)
 
   pub life_lends : (n : ℕ) → Lends (mean (life_share P n))
-  life_lends n = choosing _ n (mono itself (assuming _ _ _ (comm _ _)))
+  life_lends n = chosing _ n (mono itself (assuming _ _ _ (comm _ _)))
 
   pub freed_lends : (p : Pointer) → Lends (freed p)
   freed_lends p = for_each λ z. by do
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
     have [ "permit" ] [ "start", "size", "life", "share" ] itself
     have [ "life" ] [ "alive", "life" ] itself
     exact [ "alive", "start", "size", "life", "share", "bytes" ] (
-        choosing _ (suc z.0) (
+        chosing _ (suc z.0) (
           mono itself (
             assuming _ _ _ (
               comm _ _
@@ -120,7 +120,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 from [ "alive", "start", "size", "life", "share", "bytes" ]
                 have [ "alive", "life" ] [ "life" ] itself
                 have [ "start", "size", "life", "share" ] [ "permit" ] itself
-                exact [ "permit", "bytes" ] (choosing _ z (mono (give it) itself))))))
+                exact [ "permit", "bytes" ] (chosing _ z (mono (give it) itself))))))
 
   pub these_lend : (used : ℕ) → Lends (mean (blocks P used))
   these_lend used = by do
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
     have [ "lists" ] (drop 1 parts) itself
     have [ "life" ] [ "alive", "life" ] itself
     exact ("alive" ∷ parts) (
-        choosing _ z.0.capacity (
+        chosing _ z.0.capacity (
           mono itself (
             assuming _ _ _ (
               comm _ _
@@ -142,8 +142,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
   pub blocks_lend : Lends (mean (some_blocks P))
   blocks_lend = for_each λ used.
       these_lend used
-      ⨾ for_each λ n. choosing _ n
-          (mono itself (assuming _ _ _ (applied _ ⨾ choosing _ used itself)))
+      ⨾ for_each λ n. chosing _ n
+          (mono itself (assuming _ _ _ (applied _ ⨾ chosing _ used itself)))
 
   abbrev pub Trades : (found : ℕ) (wrote : Option Value) (L F Q : Assertion) → Type (𝓁 + 1)
   Trades found none L F Q = L ∗ F ⊢ Q
@@ -225,7 +225,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
   pub as_pile : (base word : ℕ) → listed word (counting base) ⊢ piled P.segment.address word
   as_pile base word = for_each λ _. by_case (eqb (word % 4) 0)
     where
-      by_case : (b : Bool)
+      by_case : (b : Bol)
           → mean (
               cond b (counted P base word)
                 (pile Φ P.segment.address (first_in P.segment word)))
@@ -281,7 +281,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
   abbrev pub welcome : Guest → Assertion
   welcome g = host (counting 0) ∗ mean (marked P g)
 
-  pub marks_if : (L : Assertion) (g : Guest) (word : ℕ) (b : Bool)
+  pub marks_if : (L : Assertion) (g : Guest) (word : ℕ) (b : Bol)
       → Trades word
           (only_if b (a_usize 1))
           L
@@ -291,20 +291,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
   marks_if _ g word true = by do
     begin [ "carried", "mine", "marked" ]
     update [ "carried", "mine" ] [ "theirs", "mine", "_" ] (new_host (counting 0) (visited g) word)
-    have [ "theirs", "marked" ] [ "carried" ] (choosing _ (visited g) itself ⨾ same (carried 1))
+    have [ "theirs", "marked" ] [ "carried" ] (chosing _ (visited g) itself ⨾ same (carried 1))
     finish [ "carried", "mine" ] (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (comm _ _)))
 
   recounted : (base more later old new : ℕ)
       → (base + more) % 8192 ≡ later % 8192
       → (new % 4 ≡ old % 4) × (offset new ≡ offset old) × (count new ≡ (count old + more) % 8192)
-      → (b : Bool) → eqb (old % 4) 0 ≡ b
+      → (b : Bol) → eqb (old % 4) 0 ≡ b
       → listed old (counting base) ⊢ listed new (counting later)
   recounted base more later old new sum (flags, at, counts) true clean =
       let zero : old % 4 ≡ 0 = grind only clean in
       as_counted base old zero
       ⨾ for_each λ z.
         along (λ n. mean (chain Φ ends z.0 (inside P.segment n))) (sym at)
-        ⨾ choosing _ (z.0, omega only (z.1, sum, counts)) itself
+        ⨾ chosing _ (z.0, omega only (z.1, sum, counts)) itself
         ⨾ still_counted later new omega
   recounted base more later old new sum (flags, at, counts) false flagged = for_each λ even.
       let other : ¬ (old % 4 ≡ 0) = grind only flagged in
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
               from [ "theirs", "mine", "listed" ]
               have [ "theirs", "listed" ] [ "carried" ] (
                   mono itself (recounted base more later word new sum parts _ refl)
-                  ⨾ choosing _ (counting later) itself
+                  ⨾ chosing _ (counting later) itself
                   ⨾ same (carried new))
               exact [ "carried", "mine" ] (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (comm _ _)))))
 
@@ -370,7 +370,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
         have [ "last", "pile" ] [ "pile" ] (linked_on_pile Φ end last _ links)
         exact [ "chain", "pile" ] (above_pile end new it.1)
 
-      counts_in : (mode : Mode) (b : Bool)
+      counts_in : (mode : Mode) (b : Bol)
           → eqb (seen % 4) 0 ≡ b
           → (listed seen mode ∗ ready seen) ∗ freed last ⊢ listed new mode
       counts_in (counting base) true clean = by do
@@ -387,7 +387,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 λ e. second _ ⨾ along (λ q. mean (chain Φ ends (suc entries) q)) (sym e))
               more _
             ⨾ along (λ n. mean (chain Φ ends (more + suc entries) (inside P.segment n))) (sym it.1)
-            ⨾ choosing _ (more + suc entries, omega only (counts, it.2)) itself
+            ⨾ chosing _ (more + suc entries, omega only (counts, it.2)) itself
             ⨾ still_counted base new (it.0 ∙ zero))
       counts_in (counting base) false flagged = by do
         let other : ¬ (seen % 4 ≡ 0) = grind only flagged
@@ -404,9 +404,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
         have [ "list", "ready" ] [ "all" ] itself
         have [ "all", "last" ] [ "list" ] (onto_pile end.address)
         let still : new % 2 ≡ 0 = omega it.0
-        exact [ "delayed", "list" ] (choosing _ (end, still) itself ⨾ still_unmarked g new still)
+        exact [ "delayed", "list" ] (chosing _ (end, still) itself ⨾ still_unmarked g new still)
 
-      counts_if : (word : ℕ) (b : Bool)
+      counts_if : (word : ℕ) (b : Bol)
           → eqb word seen ≡ b
           → Trades word
               (only_if b (a_usize new))
@@ -425,7 +425,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 assuming _ _ _ (
                   assoc _ _ _
                   ⨾ mono itself (counts_in mode _ refl)
-                  ⨾ choosing _ mode itself
+                  ⨾ chosing _ mode itself
                   ⨾ same (carried new)
                   ⨾ alone)))
 
@@ -473,7 +473,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 ⨾ assoc' _ _ _
                 ⨾ mono (above_pile end new is_at) itself))
 
-        frees_in : (mode : Mode) (b : Bool)
+        frees_in : (mode : Mode) (b : Bol)
             → eqb word 1 ≡ b
             → Update step_world
                 (listed word mode ∗ offer Φ last pending me O i ∗ before_last)
@@ -493,7 +493,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 assoc _ _ _
                 ⨾ mono itself (applied _)
                 ⨾ assoc' _ _ _
-                ⨾ mono (choosing _ (end, even) itself ⨾ still_unmarked g new even) itself))
+                ⨾ mono (chosing _ (end, even) itself ⨾ still_unmarked g new even) itself))
         frees_in (visited g) true mark = by do
           begin [ "mode", "offer", "chain" ]
           have [ "offer" ] [ "link", "padding", "payer" ] itself
@@ -505,9 +505,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
           have [ "chain" ] [ "pile" ]
               (alone ⨾ mono itself (nothing_at Φ last refl) ⨾ above_pile last.address new is_at)
           have [ "delayed", "pile" ] [ "mode" ]
-              (choosing _ (last, even) itself ⨾ still_unmarked g new even)
+              (chosing _ (last, even) itself ⨾ still_unmarked g new even)
           finish [ "mode", "link", "padding", "owes", "top", "pass" ]
-              (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (choosing _ g (comm _ _))))
+              (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (chosing _ g (comm _ _))))
 
         pub frees :
             Trades word
@@ -525,4 +525,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Page) where
                 assoc _ _ _
                 ⨾ mono itself (applied _)
                 ⨾ assoc' _ _ _
-                ⨾ mono (choosing _ mode itself) itself))
+                ⨾ mono (chosing _ mode itself) itself))

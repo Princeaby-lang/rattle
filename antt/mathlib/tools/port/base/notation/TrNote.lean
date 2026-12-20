@@ -9,7 +9,7 @@ note NAME "MAIN FORM FIXITY FLAGS" x y := term     an abbrev MAIN with the expli
   FLAGS: @MODULE (base has it there: no slot), num=x (only if x is made of numerals), lit=x (only if x is a numeral), also (a further pattern of MAIN),
   head=x,C,D (only if x begins with C or D), late=x (x is implicit, and is written behind the first argument, whose type names it),
   var=x (only if x is a variable), levels (only at the levels of the row), wrap=x,y (a category that is no variable is written ⌜ C ⌝),
-  pattern (a constructor: it serves in patterns too), soft (the instance alone decides, the types may be spelled otherwise), cat (only where a category is written), shown (only where the instance has to be written), el (FORM is El of the code), twin=C and alone=C (where C is, or is not, one of antt's own), first (before all other rows), novar=x (x is no variable), never (a lemma under an operator's name; nothing is matched), keep (instances keep the names of their holes).
+  pattern (a constructor: it serves in patterns to), soft (the instance alone decides, the types may be spelled otherwise), cat (only where a category is written), shown (only where the instance has to be written), el (FORM is El of the code), twin=C and alone=C (where C is, or is not, one of antt's own), first (before all other rows), novar=x (x is no variable), never (a lemma under an operator's name; nothing is matched), keep (instances keep the names of their holes).
 rule NAME "FLAGS" := lhs ⇒ rhs                     lhs is written as rhs; FLAGS: -, checked (only where the type is known), after (its last argument is in notation), lit=x.
 Holes ?x are the variables; what Lean leaves open becomes an implicit or instance binder. The first row that fits is taken. -/
 open Lean Elab Command Term Meta
@@ -41,7 +41,7 @@ partial def close (es : Array Expr) : MetaM (Array MVarId) := do
     out := out.push m
     todo := todo ++ (← getMVars (← instantiateMVars (← m.getType))).toList
   return out
-def finish (n : Name) (xs : Array Name) (ty val : Expr) (thm : Bool) (keep := true) : TermElabM Unit := do
+def finish (n : Name) (xs : Array Name) (ty val : Expr) (thm : Bol) (keep := true) : TermElabM Unit := do
   let ms ← close #[val, ty]
   let ex ← xs.mapM fun x => do
     let some m ← ms.findM? (fun m => return (← m.getDecl).userName == x) | throwError "no hole {x}"
@@ -63,7 +63,7 @@ def finish (n : Name) (xs : Array Name) (ty val : Expr) (thm : Bool) (keep := tr
     if !keep && cls && !ex.contains m && !rigid.contains m then nm := `inst
     if nm != `inst then while info.any (·.1 == nm) do nm := nm.appendAfter "'"
     info := info.push (nm, if ex.contains m then .default else if cls && !rigid.contains m then .instImplicit else .implicit)
-  let go (e : Expr) (lam : Bool) : MetaM Expr := do
+  let go (e : Expr) (lam : Bol) : MetaM Expr := do
     let mut r ← instantiateMVars e
     let mut i := ms.size
     while i > 0 do
@@ -150,7 +150,7 @@ rule cdrel "-" := Classical.decRel ?p ⇒ @TrNote.cdrel _ _ ?p
 note exu "∃!ᵖ ∃! -" p := @ExistsUnique ?α ?p
 rule id "-" := @id ?α ?a ⇒ ?a
 rule inf "-" := @inferInstance ?α ?i ⇒ ?i
-rule infas "-" := @_root_.inferInstanceAs ?α ?i ⇒ ?i
+rule infas "-" := @_rot_.inferInstanceAs ?α ?i ⇒ ?i
 
 /-! Arithmetic -/
 note castZ "↑ℤ◌ - r1000" n := @Nat.cast Int instNatCastInt ?n
@@ -241,10 +241,10 @@ note nth? "◌⟬◌⟭? - l1024 soft" l i := @GetElem?.getElem? (List ?α) Nat 
 note anth "◌⟬◌⟭ᵃ'◌ - l1024 soft" a i h := @GetElem.getElem (Array ?α) Nat ?α _ Array.instGetElemNatLtSize ?a ?i ?h
 note anth? "◌⟬◌⟭ᵃ? - l1024 soft" a i := @GetElem?.getElem? (Array ?α) Nat ?α _ Array.instGetElem?NatLtSize ?a ?i
 note beq "◌==◌ - n50" a b := @BEq.beq ?α ?i ?a ?b
-note band "◌&&◌ - l35 alone=Bool.and" a b := Bool.and ?a ?b
-note band' "◌&&◌ - l35 @std.Bool twin=Bool.and" a b := Bool.and ?a ?b
-note bor "◌||◌ - l30 alone=Bool.or" a b := Bool.or ?a ?b
-note bor' "◌||◌ - l30 @std.Bool twin=Bool.or" a b := Bool.or ?a ?b
+note band "◌&&◌ - l35 alone=Bol.and" a b := Bol.and ?a ?b
+note band' "◌&&◌ - l35 @std.Bol twin=Bol.and" a b := Bol.and ?a ?b
+note bor "◌||◌ - l30 alone=Bol.or" a b := Bol.or ?a ?b
+note bor' "◌||◌ - l30 @std.Bol twin=Bol.or" a b := Bol.or ?a ?b
 note sup "◌⊔◌ - l68 @ml.Base.Notation" a b := @Max.max ?α ?i ?a ?b
 note inf "◌⊓◌ - l69 @ml.Base.Notation" a b := @Min.min ?α ?i ?a ?b
 note natCast "nat_cast - - @ml.Base.Notation" a := @NatCast.natCast ?α ?i ?a
@@ -307,9 +307,9 @@ note norm "‖◌‖ - -" x := @Norm.norm ?E ?i ?x
 note nnnorm "‖◌‖₊ - -" x := @NNNorm.nnnorm ?E ?i ?x
 note enorm "‖◌‖ₑ - -" x := @ENorm.enorm ?E ?i ?x
 note abs "∣◌∣ - -" a := abs ?a
-note floor "⌊◌⌋ - -" a := Int.floor ?a
+note flor "⌊◌⌋ - -" a := Int.flor ?a
 note ceil "⌈◌⌉ - -" a := Int.ceil ?a
-note nfloor "⌊◌⌋₊ - -" a := Nat.floor ?a
+note nflor "⌊◌⌋₊ - -" a := Nat.flor ?a
 note nceil "⌈◌⌉₊ - -" a := Nat.ceil ?a
 note padic "ℚ_⟨◌⟩ - -" p := @Padic ?p ?i
 note padicInt "ℤ_⟨◌⟩ - -" p := @PadicInt ?p ?i
@@ -648,9 +648,9 @@ note reim "◌×ℂ◌ - l72" s t := Complex.reProdIm ?s ?t
 note mconv "◌∗◌ - r80" μ ν := MeasureTheory.Measure.conv ?μ ?ν
 note mmconv "◌∗ₘ◌ - r80" μ ν := MeasureTheory.Measure.mconv ?μ ?ν
 note hcomp "◌◫◌ - l80" α β := CategoryTheory.NatTrans.hcomp ?α ?β
-note fdiv "◌⌊/⌋◌ - l70" b a := @FloorDiv.floorDiv ?α ?β _ _ _ _ _ ?i ?b ?a
+note fdiv "◌⌊/⌋◌ - l70" b a := @FlorDiv.florDiv ?α ?β _ _ _ _ _ ?i ?b ?a
 note cdiv "◌⌈/⌉◌ - l70" b a := @CeilDiv.ceilDiv ?α ?β _ _ _ _ _ ?i ?b ?a
-note xor "◌^^◌ - l33" a b := Bool.xor ?a ?b
+note xor "◌^^◌ - l33" a b := Bol.xor ?a ?b
 note com "◌→CO◌ - r0" α β := ContinuousOpenMap ?α ?β
 note shh "◌→◃◌ - r0" S₁ S₂ := ShelfHom ?S₁ ?S₂
 note kron "◌⊗ᴷ◌ - l100" A B := Matrix.kroneckerMap (fun a b => HMul.hMul (self := instHMul) a b) ?A ?B
@@ -684,7 +684,7 @@ note olp "◌⁺ᵐ - l1024" a := @OneLePart.oneLePart ?α ?i ?a
 note beth_p "ℶ◌ - r1000" o := Cardinal.beth ?o
 note aleph "ℵ - -" := Cardinal.aleph
 note eceil "⌈◌⌉ₑ - -" r := ENat.ceil ?r
-note efloor "⌊◌⌋ₑ - -" r := ENat.floor ?r
+note eflor "⌊◌⌋ₑ - -" r := ENat.flor ?r
 note compls "◌ᶜˢ - l1024" s := Finset.compls ?s
 note dprime "◌′ - l1024" a := @Differential.deriv ?R ?i ?j ?a
 note fuicc "⟦⟦◌，◌⟧⟧ᶠ - -" a b := Finset.uIcc ?a ?b
@@ -903,37 +903,37 @@ note addX "◌+⟨◌⟩◌ - l65 shown" a i b := @HAdd.hAdd ?α ?α ?α (@instH
 
 /-! Categories of structures, and notions at a given structure -/
 note k1 "LocallyDiscreteᵇ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.locallyDiscreteBicategory ?C ?𝒞
-note k2 "Repᶜ - - cat" k G := @_root_.Rep.instCategory ?k ?G ?i1 ?i2
+note k2 "Repᶜ - - cat" k G := @_rot_.Rep.instCategory ?k ?G ?i1 ?i2
 note k3 "Triangleᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Pretriangulated.triangleCategory ?C ?𝒞 ?i1
-note k4 "Actionᶜ - - cat wrap=𝒱" 𝒱 G := @_root_.Action.instCategory ?V ?𝒱 ?G ?i1
-note k5 "PresheafOfModulesᶜ - - cat" R := @_root_.PresheafOfModules.instCategory ?C ?𝒞 ?R
-note k6 "SheafOfModulesᶜ - - cat" R := @_root_.SheafOfModules.instCategory ?C ?𝒞 ?J ?R
+note k4 "Actionᶜ - - cat wrap=𝒱" 𝒱 G := @_rot_.Action.instCategory ?V ?𝒱 ?G ?i1
+note k5 "PresheafOfModulesᶜ - - cat" R := @_rot_.PresheafOfModules.instCategory ?C ?𝒞 ?R
+note k6 "SheafOfModulesᶜ - - cat" R := @_rot_.SheafOfModules.instCategory ?C ?𝒞 ?J ?R
 note k7 "Karoubiᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Idempotents.Karoubi.instCategory ?C ?𝒞
 note k8 "Monᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Mon.instCategory ?C ?𝒞 ?i1
-note k9 "HomotopyCategoryᶜ - - cat wrap=𝒱" 𝒱 c := @_root_.instCategoryHomotopyCategory ?ι ?V ?𝒱 ?i1 ?c
-note k10 "DerivedCategoryᶜ - - cat wrap=𝒞" 𝒞 := @_root_.instCategoryDerivedCategory ?C ?𝒞 ?i1 ?i2
+note k9 "HomotopyCategoryᶜ - - cat wrap=𝒱" 𝒱 c := @_rot_.instCategoryHomotopyCategory ?ι ?V ?𝒱 ?i1 ?c
+note k10 "DerivedCategoryᶜ - - cat wrap=𝒞" 𝒞 := @_rot_.instCategoryDerivedCategory ?C ?𝒞 ?i1 ?i2
 note k11 "Pseudofunctorˢ - - cat" 𝔅 ℭ := @CategoryTheory.Pseudofunctor.StrongTrans.categoryStruct ?B ?𝔅 ?C ?ℭ
 note k12 "Elementsᶜ - - cat" F := @CategoryTheory.Functor.Elements.instCategory ?C ?𝒞 ?F
-note k13 "TopCat-Presheafᶜ - - cat wrap=𝒞" 𝒞 X := @_root_.TopCat.instCategoryPresheaf ?C ?𝒞 ?X
+note k13 "TopCat-Presheafᶜ - - cat wrap=𝒞" 𝒞 X := @_rot_.TopCat.instCategoryPresheaf ?C ?𝒞 ?X
 note k14 "◌ᴹᵒᵖᶜ - l1024 cat wrap=𝒞" 𝒞 := @CategoryTheory.MonoidalOpposite.monoidalOppositeCategory ?C ?𝒞
 note k15 "Grothendieckᶜ - - cat" F := @CategoryTheory.Grothendieck.instCategory ?C ?𝒞 ?F
 note k16 "Comonᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Comon.instCategory ?C ?𝒞 ?i1
 note k17 "SpanBicatˢ - - cat" Wₗ Wᵣ := @CategoryTheory.Span.SpanBicat.instCategoryStruct ?C ?𝒞 ?Wₗ ?Wᵣ ?i1 ?i2 ?i3 ?i4 ?i5 ?i6 ?i7
 note k18 "Adjˢ - - cat" 𝔅 := @CategoryTheory.Bicategory.Adj.instCategoryStruct ?B ?𝔅
-note k19 "SheafedSpaceᶜ - - cat wrap=𝒞" 𝒞 := @_root_.AlgebraicGeometry.SheafedSpace.instCategory ?C ?𝒞
+note k19 "SheafedSpaceᶜ - - cat wrap=𝒞" 𝒞 := @_rot_.AlgebraicGeometry.SheafedSpace.instCategory ?C ?𝒞
 note k20 "WithTerminalᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.WithTerminal.instCategory ?C ?𝒞
 note k21 "CatCospanTransformᶜ - - cat" F G F' G' := @CategoryTheory.Limits.CatCospanTransform.category ?A ?B ?C ?A' ?B' ?C' ?𝒜 ?ℬ ?𝒞 ?F ?G ?𝒜' ?ℬ' ?𝒞' ?F' ?G'
 note k22 "Grpᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Grp.instCategory ?C ?𝒞 ?i1
 note k23 "WithInitialᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.WithInitial.instCategory ?C ?𝒞
 note k24 "AddMonᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.AddMon.instCategory ?C ?𝒞 ?i1
 note k25 "Squareᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Square.category ?C ?𝒞
-note k26 "TopRepᶜ - - cat" k G := @_root_.TopRep.instCategory ?k ?G ?i1 ?i2 ?i3
+note k26 "TopRepᶜ - - cat" k G := @_rot_.TopRep.instCategory ?k ?G ?i1 ?i2 ?i3
 note k27 "◌ᵒᵖˢ - l1024 cat" 𝒞 := @CategoryTheory.CategoryStruct.opposite ?C ?𝒞
 note k28 "Joinᶜ - - cat wrap=𝒞,𝒟" 𝒞 𝒟 := @CategoryTheory.Join.instCategory ?C ?𝒞 ?D ?𝒟
-note k29 "EilenbergMooreᶜ - - cat" T := @CategoryTheory.Monad.Algebra.eilenbergMoore ?C ?𝒞 ?T
+note k29 "EilenbergMoreᶜ - - cat" T := @CategoryTheory.Monad.Algebra.eilenbergMore ?C ?𝒞 ?T
 note k30 "AddGrpᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.AddGrp.instCategory ?C ?𝒞 ?i1
 note k31 "CategoricalPullbackᶜ - - cat" F G := @CategoryTheory.Limits.CategoricalPullback.instCategory ?A ?B ?C ?𝒜 ?ℬ ?𝒞 ?F ?G
-note k32 "CoEilenbergMooreᶜ - - cat" G := @CategoryTheory.Comonad.Coalgebra.eilenbergMoore ?C ?𝒞 ?G
+note k32 "CoEilenbergMoreᶜ - - cat" G := @CategoryTheory.Comonad.Coalgebra.eilenbergMore ?C ?𝒞 ?G
 note k33 "Adjᵇ - - cat" 𝔅 := @CategoryTheory.Bicategory.Adj.inst ?B ?𝔅
 note k34 "SnakeInputᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.ShortComplex.SnakeInput.instCategory ?C ?𝒞 ?i1
 note k35 "PreZeroHypercoverᶜ - - cat wrap=𝒞" 𝒞 S := @CategoryTheory.PreZeroHypercover.instCategory ?C ?𝒞 ?S
@@ -943,13 +943,13 @@ note k38 "Dialᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Dial.instCategory ?
 note k39 "Coreᵍ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.coreCategory ?C ?𝒞
 note k40 "PreOneHypercoverᶜ - - cat wrap=𝒞" 𝒞 S := @CategoryTheory.PreOneHypercover.instCategory ?C ?𝒞 ?S
 note k41 "SimplicialObject-Augmentedᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.SimplicialObject.instCategoryAugmented ?C ?𝒞
-note k42 "◌ᵒᵖᵇ - l1024 cat" 𝔅 := @_root_.Bicategory.Opposite.bicategory ?B ?𝔅
+note k42 "◌ᵒᵖᵇ - l1024 cat" 𝔅 := @_rot_.Bicategory.Opposite.bicategory ?B ?𝔅
 note k43 "Oplax-StrongTransˢ - - cat" 𝔅 ℭ := @CategoryTheory.Oplax.StrongTrans.categoryStruct ?B ?𝔅 ?C ?ℭ
 note k44 "GrothendieckTopology-Pointᶜ - - cat" J := @CategoryTheory.GrothendieckTopology.Point.instCategory ?C ?𝒞 ?J
-note k45 "◌ᵒᵖᵠ - l1024 cat" q := @_root_.Quiver.opposite ?V ?q
+note k45 "◌ᵒᵖᵠ - l1024 cat" q := @_rot_.Quiver.opposite ?V ?q
 note k46 "CosimplicialObject-Augmentedᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.CosimplicialObject.instCategoryAugmented ?C ?𝒞
 note k47 "CommGrpᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.CommGrp.instCategory ?C ?𝒞 ?i1 ?i2
-note k48 "TopCat-Sheafᶜ - - cat wrap=𝒞" 𝒞 X := @_root_.TopCat.instCategorySheaf ?C ?𝒞 ?X
+note k48 "TopCat-Sheafᶜ - - cat wrap=𝒞" 𝒞 X := @_rot_.TopCat.instCategorySheaf ?C ?𝒞 ?X
 note k49 "LaxMonoidalFunctorᶜ - - cat wrap=𝒞,𝒟" 𝒞 𝒟 := @CategoryTheory.LaxMonoidalFunctor.instCategory ?C ?𝒞 ?i1 ?D ?𝒟 ?i2
 note k50 "DescentDataᶜ - - cat" F f := @CategoryTheory.Pseudofunctor.DescentData.instCategory ?C ?𝒞 ?F ?ι ?S ?X ?f
 note k51 "FreeGroupoidᵍ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.instGroupoidFreeGroupoid ?C ?𝒞
@@ -959,19 +959,19 @@ note k54 "Oplax-LaxTransˢ - - cat" 𝔅 ℭ := @CategoryTheory.Oplax.LaxTrans.i
 note k55 "Oplax-OplaxTransˢ - - cat" 𝔅 ℭ := @CategoryTheory.Oplax.OplaxTrans.categoryStruct ?B ?𝔅 ?C ?ℭ
 note k56 "Centerᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Center.instCategory ?C ?𝒞 ?i1
 note k57 "SingleFunctorsᶜ - - cat wrap=𝒞,𝒟" 𝒞 𝒟 A := @CategoryTheory.SingleFunctors.instCategory ?C ?D ?𝒞 ?𝒟 ?A ?i1 ?i2
-note k58 "HomologyPretheoryᶜ - - cat wrap=𝒞" 𝒞 c := @_root_.TopPair.HomologyPretheory.instCategory ?C ?𝒞 ?i1 ?ι ?c
+note k58 "HomologyPretheoryᶜ - - cat wrap=𝒞" 𝒞 c := @_rot_.TopPair.HomologyPretheory.instCategory ?C ?𝒞 ?i1 ?ι ?c
 note k59 "Indᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.instCategoryInd ?C ?𝒞
 note k60 "◌≌ᶜ◌ - r10 cat wrap=𝒞,𝒟" 𝒞 𝒟 := @CategoryTheory.Equivalence.instCategory ?C ?𝒞 ?D ?𝒟
-note k61 "Bimodᶜ - - cat" A B := @_root_.Bimod.instCategory ?C ?𝒞 ?i1 ?A ?B
+note k61 "Bimodᶜ - - cat" A B := @_rot_.Bimod.instCategory ?C ?𝒞 ?i1 ?A ?B
 note k62 "FreeReflᶜ - - cat" q := @CategoryTheory.Cat.FreeRefl.instCategory ?V ?q
 note k63 "Lax-LaxTransˢ - - cat" 𝔅 ℭ := @CategoryTheory.Lax.LaxTrans.instCategoryStructLaxFunctor ?B ?𝔅 ?C ?ℭ
 note k64 "Lax-OplaxTransˢ - - cat" 𝔅 ℭ := @CategoryTheory.Lax.OplaxTrans.instCategoryStructLaxFunctor ?B ?𝔅 ?C ?ℭ
 note k65 "SpanBicatᵇ - - cat" Wₗ Wᵣ := @CategoryTheory.Span.SpanBicat.instBicategory ?C ?𝒞 ?Wₗ ?Wᵣ ?i1 ?i2 ?i3 ?i4 ?i5 ?i6 ?i7
 note k66 "Centerᵠ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Center.instQuiver ?C ?𝒞 ?i1
-note k67 "MfldCatᶜ - - cat" I n := @_root_.ModelWithCorners.MfldCat.instCategory ?𝕜 ?i1 ?E ?i2 ?i3 ?H ?i4 ?I ?n
+note k67 "MfldCatᶜ - - cat" I n := @_rot_.ModelWithCorners.MfldCat.instCategory ?𝕜 ?i1 ?E ?i2 ?i3 ?H ?i4 ?I ?n
 note k68 "Localization'ᶜ - - cat" W := @CategoryTheory.MorphismProperty.instCategoryLocalization' ?C ?𝒞 ?W ?i1
 note k69 "SimplicialObject-Splitᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.SimplicialObject.instCategorySplit ?C ?𝒞
-note k70 "Opposite-Homᶜ - - cat" 𝔅 a b := @_root_.Bicategory.Opposite.homCategory ?B ?𝔅 ?a ?b
+note k70 "Opposite-Homᶜ - - cat" 𝔅 a b := @_rot_.Bicategory.Opposite.homCategory ?B ?𝔅 ?a ?b
 note k71 "Adj-Homˢ - - cat" a b := @CategoryTheory.Bicategory.Adj.instCategoryStructHom ?B ?𝔅 ?a ?b
 note k72 "OppositeShiftᶜ - - cat wrap=𝒞" 𝒞 A := @CategoryTheory.instCategoryOppositeShift ?C ?𝒞 ?A ?i1 ?i2
 note k73 "Bimonᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Bimon.instCategory ?C ?𝒞 ?i1 ?i2
@@ -990,9 +990,9 @@ note k85 "Lax-LaxTransᶜ - - cat" F G := @CategoryTheory.Lax.LaxTrans.homCatego
 note k86 "Lax-OplaxTransᶜ - - cat" F G := @CategoryTheory.Lax.OplaxTrans.homCategory ?B ?𝔅 ?C ?ℭ ?F ?G
 note k87 "Oplax-LaxTransᶜ - - cat" F G := @CategoryTheory.Oplax.LaxTrans.homCategory ?B ?𝔅 ?C ?ℭ ?F ?G
 note k88 "Oplax-OplaxTransᶜ - - cat" F G := @CategoryTheory.Oplax.OplaxTrans.homCategory ?B ?𝔅 ?C ?ℭ ?F ?G
-note k89 "EilenbergMooreˢ - - cat" T := @CategoryTheory.Monad.Algebra.instCategoryStruct ?C ?𝒞 ?T
+note k89 "EilenbergMoreˢ - - cat" T := @CategoryTheory.Monad.Algebra.instCategoryStruct ?C ?𝒞 ?T
 note k90 "RightResolutionᶜ - - cat" Φ X₂ := @CategoryTheory.LocalizerMorphism.RightResolution.instCategory ?C₁ ?C₂ ?𝒞₁ ?𝒞₂ ?W₁ ?W₂ ?Φ ?X₂
-note k91 "CoEilenbergMooreˢ - - cat" G := @CategoryTheory.Comonad.Coalgebra.instCategoryStruct ?C ?𝒞 ?G
+note k91 "CoEilenbergMoreˢ - - cat" G := @CategoryTheory.Comonad.Coalgebra.instCategoryStruct ?C ?𝒞 ?G
 note k92 "RingObjCatᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.RingObjCat.instCategory ?C ?𝒞 ?i1 ?i2
 note k93 "DayFunctorᶜ - - cat wrap=𝒞,𝒱" 𝒞 𝒱 := @CategoryTheory.MonoidalCategory.DayFunctor.instCategory ?C ?𝒞 ?V ?𝒱 ?i1 ?i2
 note k94 "OneHypercoverᶜ - - cat" J S := @CategoryTheory.GrothendieckTopology.OneHypercover.instCategory ?C ?𝒞 ?J ?S
@@ -1003,7 +1003,7 @@ note k98 "LeftResolutionᶜ - - cat" Φ X₂ := @CategoryTheory.LocalizerMorphis
 note k99 "CommRingObjCatᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.CommRingObjCat.instCategory ?C ?𝒞 ?i1 ?i2
 note k100 "Pseudofunctor-CoGrothendieckˢ - - cat" F := @CategoryTheory.Pseudofunctor.CoGrothendieck.categoryStruct ?𝒮 ?𝒮' ?F
 note k101 "Pith-Homᵍ - - cat" 𝔅 a b := @CategoryTheory.Bicategory.Pith.homGroupoid ?B ?𝔅 ?a ?b
-note k102 "Quiver-FreeGroupoidᶜ - - cat" q := @_root_.Quiver.FreeGroupoid.instCategory ?V ?q
+note k102 "Quiver-FreeGroupoidᶜ - - cat" q := @_rot_.Quiver.FreeGroupoid.instCategory ?V ?q
 note k103 "DescentDataAsCoalgebraᶜ - - cat" F f := @CategoryTheory.Pseudofunctor.DescentDataAsCoalgebra.instCategory ?C ?𝒞 ?F ?ι ?S ?X ?f
 note k104 "CosimplicialObject-Truncatedᶜ - - cat wrap=𝒞" 𝒞 n := @CategoryTheory.CosimplicialObject.instCategoryTruncated ?C ?𝒞 ?n
 note k105 "Lax-OplaxTransᵇ - - cat" 𝔅 ℭ := @CategoryTheory.Lax.OplaxTrans.LaxFunctor.bicategory ?B ?𝔅 ?C ?ℭ
@@ -1023,11 +1023,11 @@ note k118 "Oplax-StrongTransᶜ - - cat" F G := @CategoryTheory.Oplax.StrongTran
 note k119 "Spanᶜ - - cat" Wₗ Wᵣ c c' := @CategoryTheory.Span.instCategory ?C ?𝒞 ?Wₗ ?Wᵣ ?c ?c'
 note k120 "CommComonᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.CommComon.instCategory ?C ?𝒞 ?i1 ?i2
 note k121 "Subterminalsᶜ - - cat wrap=𝒞" 𝒞 := @CategoryTheory.instCategorySubterminals ?C ?𝒞
-note k122 "PresheafedSpaceᶜ - - cat wrap=𝒞" 𝒞 := @_root_.AlgebraicGeometry.PresheafedSpace.categoryOfPresheafedSpaces ?C ?𝒞
+note k122 "PresheafedSpaceᶜ - - cat wrap=𝒞" 𝒞 := @_rot_.AlgebraicGeometry.PresheafedSpace.categoryOfPresheafedSpaces ?C ?𝒞
 note k123 "GradedObjectᶜ - - cat wrap=𝒞" 𝒞 β := @CategoryTheory.GradedObject.categoryOfGradedObjects ?C ?𝒞 ?β
 note k124 "Πᶜ - - cat" 𝒞 := @CategoryTheory.pi ?I ?C ?𝒞
 note k125 "◌⊕ᶜ◌ - r30 cat wrap=𝒞,𝒟" 𝒞 𝒟 := @CategoryTheory.sum ?C ?𝒞 ?D ?𝒟
-note k126 "CochainComplex-shift - - cat wrap=𝒞" 𝒞 := @_root_.CochainComplex.instHasShiftInt ?C ?𝒞 ?i1
+note k126 "CochainComplex-shift - - cat wrap=𝒞" 𝒞 := @_rot_.CochainComplex.instHasShiftInt ?C ?𝒞 ?i1
 note k127 "Opposite-shift - - cat wrap=𝒞" 𝒞 := @CategoryTheory.Pretriangulated.Opposite.instHasShiftOppositeInt ?C ?𝒞 ?i1
 note k128 "ForgetEnrichmentᶜ - - cat wrap=𝒲" C 𝒲 := @CategoryTheory.categoryForgetEnrichment ?C ?W ?𝒲 ?i1 ?i2
 note k129 "Pathsᶜ - - cat" q := @CategoryTheory.Paths.categoryPaths ?V ?q

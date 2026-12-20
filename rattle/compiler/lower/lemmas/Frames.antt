@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Internal.Slots use all_slots
 from Rattle.body.specs.Lemmas.Extents use each_ends
 from Rattle.body.specs.Lemmas.Scopes use same_variable
-from Rattle.body.specs.Lemmas.Slots use slot_is_room
+from Rattle.body.specs.Lemmas.Slots use slot_is_rom
 from Rattle.body.specs.Meaning use numbers
 from Rattle.body.specs.Ranges use HasVariable
 from Rattle.body.specs.Storage use awaits_in, slot_of, stored, within
@@ -23,28 +23,28 @@ from Rattle.lower.specs.Internal.Ready use
 from Rattle.lower.specs.Internal.Suspending use CanAwait
 from Rattle.lower.specs.Lemmas.Emitting.Plans use parts_of, some_frame
 from Rattle.lower.specs.Lemmas.Lists use by_test
-from Rattle.lower.specs.Lemmas.Lookups.OnPlaces.Known use stored_is_sound
+from Rattle.lower.specs.Lemmas.Lokups.OnPlaces.Known use stored_is_sound
 from Rattle.lower.types use emitter-Emitter as Emitter, emitter-frame-Frame as Frame
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use lang-LangItem as LangItem
 from RattleLanguage.Options use all, any
 from RattleLemmas.Lists use flat_map
 from RattleLemmas.Options use IsSome, IsSomeAnd
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-drop, All-head, All-take, All_of_Contains, All_weaken, Any-cons, Any-head,
     Contains-append_left, Contains-append_right, Contains-cons, Contains-get_or, Contains-head
-from RattleLemmas.Proofs.Tests use or_of_left, or_of_right
+from RattleLemmas.Profs.Tests use or_of_left, or_of_right
 from RattleLemmas.Quantifiers use All, Any, Contains
 from RattleLists.Cases use either_true
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?-eq-get_or, get_or, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, map as option_map, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ {A : Type 0} (test : A → Bool) where
+mod _ {A : Type 0} (test : A → Bol) where
   passes_somewhere :
       (all : List A) (one : A) → Contains all one → test one ≡ true → any test all ≡ true
   passes_somewhere [] _ (_, inside, _) _ = absurd (omega only inside)
@@ -101,12 +101,12 @@ pub slot_is_found : (frame : Frame) (x : Variable)
     → IsSome (slot_of (all_slots frame.fields frame.coroutine.now.shared) x)
 unfolding HasSlot
 slot_is_found frame x (inl (index, field, inside, is_there, is)) =
-    slot_is_room frame.fields (map (λ it. it.1) frame.coroutine.now.shared) x
+    slot_is_rom frame.fields (map (λ it. it.1) frame.coroutine.now.shared) x
     ∙ or_of_left _ _ (
         passes_somewhere (λ (y : Variable). eqb x.field-0 y.field-0) frame.fields field
           (index, inside, is_there) (grind_qf only is))
 slot_is_found frame x (inr shared) =
-    slot_is_room frame.fields _ x ∙ or_of_right _ _ (slot_exists (λ it. it.1) _ x shared)
+    slot_is_rom frame.fields _ x ∙ or_of_right _ _ (slot_exists (λ it. it.1) _ x shared)
 
 abbrev Is : (x : ℕ) → Variable → Type 0
 Is x field = field.field-0 ≡ x
@@ -273,7 +273,7 @@ stored_is_listed (first ∷ rest) its on_cancel (suc index, node, inside, same, 
         rw is (Contains-cons (own, inner) (awaits_in rest) (its, on_cancel) later)
     by_statement _ is later = rw is later
 
-each_passes : {A : Type 0} (test : A → Bool) (entries : List A) (one : A)
+each_passes : {A : Type 0} (test : A → Bol) (entries : List A) (one : A)
     → all test entries ≡ true
     → Contains entries one
     → test one ≡ true

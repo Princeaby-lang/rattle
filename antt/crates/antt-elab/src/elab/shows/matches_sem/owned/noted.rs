@@ -19,8 +19,8 @@ pub(super) fn code_and_kind(why: &Why<Kernel>) -> (&'static str, EK) {
             declared: Some(_), ..
         } => ("pattern-at-no-function-type", EK::ExpectedFunctionType),
         // (the elaborator's own, again)
-        Why::TooFewDimensions { .. } => {
-            ("clause-binds-too-few-dimensions", EK::ExpectedFunctionType)
+        Why::ToFewDimensions { .. } => {
+            ("clause-binds-to-few-dimensions", EK::ExpectedFunctionType)
         }
         Why::NonLinear { .. } => ("match-name-bound-twice", EK::Scope),
         Why::Scope { .. } => ("match-hypothesis-named-in-a-clause", EK::Scope),
@@ -83,7 +83,7 @@ pub(super) fn code_and_kind(why: &Why<Kernel>) -> (&'static str, EK) {
         },
         Why::NotDesigned { what, .. } => {
             let code = match what {
-                Undesigned::Proof => "match-proof-among-the-arguments",
+                Undesigned::Prof => "match-prof-among-the-arguments",
                 Undesigned::BroughtInThatStays => {
                     "match-call-beside-a-dimension-or-an-argument-at-a-pretype"
                 }
@@ -118,7 +118,7 @@ pub(super) fn code_and_kind(why: &Why<Kernel>) -> (&'static str, EK) {
             (code, EK::IndexEquationNotSolved)
         }
         Why::NotStructural { .. } => ("match-not-structural", EK::NotStructural),
-        Why::NoBelow { .. } => ("match-call-too-deep-for-its-type", EK::NotStructural),
+        Why::NoBelow { .. } => ("match-call-to-deep-for-its-type", EK::NotStructural),
         Why::ParametersInTheReach { .. } => (
             "match-parameter-depends-on-what-the-recursion-generalizes",
             EK::NotStructural,
@@ -169,7 +169,7 @@ pub(super) fn code_and_kind(why: &Why<Kernel>) -> (&'static str, EK) {
                 "match-mutual-function-has-a-dimension-or-an-argument-at-a-pretype",
                 EK::NotYetSupported,
             ),
-            // (a code that stood before this compiler, with its kind)
+            // (a code that stod before this compiler, with its kind)
             MutualWhy::Universes { .. } => {
                 ("mutual-functions-in-different-universes", EK::TypeMismatch)
             }

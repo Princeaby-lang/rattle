@@ -1,25 +1,25 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The functions on numbers that the model's floats are built from: its logarithm, its square root
+-- The functions on numbers that the model's floats are built from: its logarithm, its square rot
 -- and its rounding division.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from RattleFloats.Proofs.Root use Root, whole_part
-from RattleIeee.Arithmetic use closest, ratio_ceil, root_below
+from RattleFloats.Profs.Rot use Rot, whole_part
+from RattleIeee.Arithmetic use closest, ratio_ceil, rot_below
 from RattleIeee.Round use size
 from RattleLists.Cases use by_test
-from RattleSep.Proofs.Ieee.Digits use size-le, size-lt
-from RattleX86Arithmetic.Proofs.Logarithm use div-log2
+from RattleSep.Profs.Ieee.Digits use size-le, size-lt
+from RattleX86Arithmetic.Profs.Logarithm use div-log2
 from X86.Arith.Ieee use away, roundDiv
 from X86.State.Mxcsr use RoundMode
 from X86.Std.Nat use blt, log2, sqrt, sqrtFuel
 from native.Bits use two-pow-le-two-pow, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use
     div-add-mod, div-eq_of_lt-le, div-lt_iff_lt-mul, div-mul-le_self, le-div_iff_mul-le,
     le_of_mul-le-mul_right, lt-div-mul-add, mul-le-mul, mul-le-mul_right
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Powers of two and the logarithm
@@ -36,7 +36,7 @@ log2-size (suc m) =
     omega (lt-size n (log2 n) (omega ((le-div_iff_mul-le {x = 1} {y = n} power).0 omega)),
       size-le n (suc (log2 n)) (omega ((div-lt_iff_lt-mul {x = n} {y = 2} power).0 omega)))
 
--- ## The square root
+-- ## The square rot
 
 pub lt_of_square-lt : (a b : ℕ) → a * a < b * b → a < b
 lt_of_square-lt a b squares = grind_qf λ (order : b ≤ a). mul-le-mul order order
@@ -47,35 +47,35 @@ four-mul-le zero _ = omega
 four-mul-le (suc _) zero = omega
 four-mul-le (suc a) (suc b) = omega (four-mul-le a b)
 
--- So a step of Newton's method never lands below the root.
+-- So a step of Newton's method never lands below the rot.
 newton_step :
     (n guess : ℕ) → 0 < guess → let next = (guess + n / guess) / 2 in n < (next + 1) * (next + 1)
 newton_step n guess positive =
     let mean : guess + (n / guess + 1) ≤ 2 * ((guess + n / guess) / 2 + 1) = omega in
     omega (lt-div-mul-add {a = n} positive, four-mul-le guess (n / guess + 1), mul-le-mul mean mean)
 
-Root-sqrtFuel : (fuel n guess : ℕ)
+Rot-sqrtFuel : (fuel n guess : ℕ)
     → guess ≤ fuel
     → n < (guess + 1) * (guess + 1)
-    → Root (sqrtFuel fuel n guess) n
-Root-sqrtFuel zero n guess lasts is_above = (omega (mul-le-mul lasts lasts), is_above)
-Root-sqrtFuel (suc fuel) n guess lasts is_above =
+    → Rot (sqrtFuel fuel n guess) n
+Rot-sqrtFuel zero n guess lasts is_above = (omega (mul-le-mul lasts lasts), is_above)
+Rot-sqrtFuel (suc fuel) n guess lasts is_above =
     by_test (blt ((guess + n / guess) / 2) guess)
-      (λ falls. rw falls (Root-sqrtFuel fuel n _ grind_qf (newton_step n guess grind_qf)))
+      (λ falls. rw falls (Rot-sqrtFuel fuel n _ grind_qf (newton_step n guess grind_qf)))
       λ stays.
         let is_small : guess ≤ n / guess = grind_qf only stays in
         rw stays (omega (mul-le-mul_right guess is_small, div-mul-le_self n guess), is_above)
 
-Root-sqrt : (n : ℕ) → Root (sqrt n) n
-Root-sqrt n =
+Rot-sqrt : (n : ℕ) → Rot (sqrt n) n
+Rot-sqrt n =
     let half = suc (log2 n / 2) in
-    Root-sqrtFuel _ n (2 ^ half) omega
+    Rot-sqrtFuel _ n (2 ^ half) omega
       (omega (size-lt n, two-pow-le-two-pow (size n) (half + half) (omega (log2-size n))))
 
-pub sqrt-root_below : (n : ℕ) → sqrt n ≡ root_below (size n) n
-sqrt-root_below n = unique (Root-sqrt n) (whole_part n)
+pub sqrt-rot_below : (n : ℕ) → sqrt n ≡ rot_below (size n) n
+sqrt-rot_below n = unique (Rot-sqrt n) (whole_part n)
   where
-    unique : {a b : ℕ} → Root a n → Root b n → a ≡ b
+    unique : {a b : ℕ} → Rot a n → Rot b n → a ≡ b
     unique {a} {b} first second =
         omega (lt_of_square-lt a (b + 1) omega, lt_of_square-lt b (a + 1) omega)
 
@@ -109,7 +109,7 @@ pub ratio_ceil_same :
 ratio_ceil_same a b c d b_positive d_positive same =
     omega (ratio_ceil_mono a b c d omega omega omega, ratio_ceil_mono c d a b omega omega omega)
 
-pub roundDiv-nearest : (sign : Bool) (a b : ℕ) → roundDiv RoundMode.nearest sign a b ≡ closest a b
+pub roundDiv-nearest : (sign : Bol) (a b : ℕ) → roundDiv RoundMode.nearest sign a b ≡ closest a b
 unfolding roundDiv
 roundDiv-nearest sign a b = grind_qf
 
@@ -121,7 +121,7 @@ ratio_ceil_by_remainder a b positive =
         rw inexact (div-eq_of_lt-le b (grind_qf (div-add-mod a b)) (omega (div-add-mod a b))))
       λ exact. rw exact (div-eq_of_lt-le b (omega (div-add-mod a b)) (grind_qf (div-add-mod a b)))
 
-pub roundDiv_directed : (mode : RoundMode) (sign : Bool) (a b : ℕ)
+pub roundDiv_directed : (mode : RoundMode) (sign : Bol) (a b : ℕ)
     → ¬ (mode ≡ RoundMode.nearest)
     → 0 < b
     → roundDiv mode sign a b ≡ cond (away sign mode) (ratio_ceil a b) (a / b)
@@ -129,11 +129,11 @@ unfolding roundDiv
 roundDiv_directed mode sign a b is_directed positive =
     grind_qf (ratio_ceil_by_remainder a b positive)
 
-pub roundDiv-le : (mode : RoundMode) (sign : Bool) (a b : ℕ) → roundDiv mode sign a b ≤ a / b + 1
+pub roundDiv-le : (mode : RoundMode) (sign : Bol) (a b : ℕ) → roundDiv mode sign a b ≤ a / b + 1
 unfolding roundDiv
 roundDiv-le mode sign a b = grind_qf
 
 pub roundDiv_exact :
-    (mode : RoundMode) (sign : Bool) (a b : ℕ) → 0 < b → a % b ≡ 0 → roundDiv mode sign a b ≡ a / b
+    (mode : RoundMode) (sign : Bol) (a b : ℕ) → 0 < b → a % b ≡ 0 → roundDiv mode sign a b ≡ a / b
 unfolding roundDiv
 roundDiv_exact mode sign a b positive is_exact = grind_qf

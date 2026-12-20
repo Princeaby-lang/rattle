@@ -26,7 +26,7 @@ use std::ops::Range;
 struct Former {
     con: ConId,
     of: Val,
-    recursive: Vec<bool>,
+    recursive: Vec<bol>,
 }
 
 impl Former {
@@ -65,11 +65,11 @@ fn formers(tc: &mut Tc, ty: Val) -> Option<Vec<Former>> {
 }
 
 /// A type of lists: its two constructors, the type of the elements, and whether the rest comes first.
-type Lists = ([ConId; 2], Val, bool);
+type Lists = ([ConId; 2], Val, bol);
 
 fn nil_and_cons(tc: &mut Tc, ty: Val) -> Option<Lists> {
     let all = formers(tc, ty).filter(|it| it.len() == 2)?;
-    let with = |fields: &[bool]| all.iter().find(|it| it.recursive == fields);
+    let with = |fields: &[bol]| all.iter().find(|it| it.recursive == fields);
     let (nil, cons) = (with(&[])?, with(&[false, true]).or(with(&[true, false]))?);
     let empty = tc.m.con_value(nil.con, &[]);
     Some((
@@ -99,14 +99,14 @@ fn bound(tc: &mut Tc, cx: &mut Cx, ty: Val) -> Val {
     x
 }
 
-fn is_an_introduction(tc: &Tc, v: Val) -> bool {
+fn is_an_introduction(tc: &Tc, v: Val) -> bol {
     matches!(
         tc.m.view(v),
         View::Lam(..) | View::Rec(..) | View::ExtLam(_)
     ) || tc.m.kind_of(v) == Some(Kind::Line)
 }
 
-fn has_one_element(tc: &mut Tc, cx: Cx, ty: Val) -> bool {
+fn has_one_element(tc: &mut Tc, cx: Cx, ty: Val) -> bol {
     let [x, y] = [0, 1].map(|k| tc.m.variable(cx.depth + k, ty).1);
     tc.m.conv(cx.depth as usize + 2, ty, x, y)
 }
@@ -193,7 +193,7 @@ struct Clause {
 }
 
 enum Values {
-    /// by their numbers; the last is usually the look-up's default
+    /// by their numbers; the last is usually the lok-up's default
     Given(Vec<Val>),
     /// to be found, for this field of the goal
     For(usize),
@@ -206,7 +206,7 @@ struct Fold {
     call: Call,
     clauses: Vec<Clause>,
     /// for each two clauses, whether the first reads whatever the second does
-    reads: Vec<Vec<bool>>,
+    reads: Vec<Vec<bol>>,
     /// those whose clause is their one field
     constants: Vec<ConId>,
     /// the listed constructor, the type of its field, and the values
@@ -229,8 +229,8 @@ struct Reader {
     folds: Vec<Fold>,
     not_used: Vec<ConId>,
     not_evaluated: Option<ConId>,
-    look_up_is_shut: bool,
-    canonical: Map<Val, bool>,
+    lok_up_is_shut: bol,
+    canonical: Map<Val, bol>,
 }
 
 /// A clause held against a term.
@@ -238,8 +238,8 @@ struct Reader {
 struct Match {
     from: u32,
     shown: Vec<Option<Shown>>,
-    goes_into_all: bool,
-    under_a_binder: bool,
+    goes_into_all: bol,
+    under_a_binder: bol,
     /// the fields shown beneath the pair in hand, and those shown more than once
     seen: BitSet,
     twice: BitSet,
@@ -251,7 +251,7 @@ fn typed(ty: Val) -> Ty {
 }
 
 impl Reader {
-    fn names(&self, tc: &Tc, t: Tm, levels: &Range<u32>) -> bool {
+    fn names(&self, tc: &Tc, t: Tm, levels: &Range<u32>) -> bol {
         tc.m.terms
             .mentions(t, self.cx.depth - levels.end, self.cx.depth - levels.start)
     }
@@ -277,7 +277,7 @@ impl Reader {
     /// The stuck value of which `v` is the η-expansion; else `v`.
     fn contracted(&mut self, tc: &mut Tc, v: Val, ty: Val) -> Val {
         let (outer, mut part, mut layers) = (self.cx, (v, ty), 0);
-        let it = loop {
+        let it = lop {
             let (w, at) = (tc.m.force(part.0), tc.m.force(part.1));
             part = match (tc.m.view(w), tc.m.view(at)) {
                 (View::Lam(..) | View::Function, View::Pi(..)) if is_an_introduction(tc, w) => {
@@ -344,7 +344,7 @@ impl Reader {
     }
 
     /// Whether it is a function of its expression by its frames alone.
-    fn is_a_fold(&mut self, tc: &mut Tc, call: Call, levels: Range<u32>) -> bool {
+    fn is_a_fold(&mut self, tc: &mut Tc, call: Call, levels: Range<u32>) -> bol {
         self.at_a_variable(tc, call.on, |r, tc, x| {
             let at = r.at(tc, call, x);
             [How::Folded, How::From(levels.start)]
@@ -356,7 +356,7 @@ impl Reader {
         })
     }
 
-    fn one_function(&mut self, tc: &mut Tc, a: Call, b: Call) -> bool {
+    fn one_function(&mut self, tc: &mut Tc, a: Call, b: Call) -> bol {
         let depth = self.cx.depth as usize;
         tc.m.conv_ty(depth, a.on, b.on)
             && tc.m.conv_ty(depth, a.of, b.of)
@@ -374,7 +374,7 @@ impl Reader {
     }
 
     /// `None`: they are not known to have one type.
-    fn convert(&self, tc: &mut Tc, [a, b]: [Val; 2], at: [Ty; 2]) -> Option<bool> {
+    fn convert(&self, tc: &mut Tc, [a, b]: [Val; 2], at: [Ty; 2]) -> Option<bol> {
         let depth = self.cx.depth as usize;
         match at {
             [Ty::Of(ours), Ty::Of(its)] => {
@@ -386,13 +386,13 @@ impl Reader {
         }
     }
 
-    fn stuck_alike(&self, tc: &mut Tc, both: [Val; 2]) -> bool {
+    fn stuck_alike(&self, tc: &mut Tc, both: [Val; 2]) -> bol {
         let at = both.map(|it| typed(tc.m.type_of(it)));
         self.convert(tc, both, at) == Some(true)
     }
 
     /// Whether `t` is an instance of `p`, by normal forms and η, or by conversion where `p` names no field.
-    fn fits(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bool {
+    fn fits(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bol {
         tc.m.deeper();
         if !m.goes_into_all
             && self.names_no_field(tc, m, p)
@@ -448,7 +448,7 @@ impl Reader {
         fits
     }
 
-    fn by_forms(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bool {
+    fn by_forms(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bol {
         const TYPES: [Ty; 2] = [Ty::Type; 2];
         let (opens, function) = ([p, t].map(|it| is_an_introduction(tc, it)), |it: Val| {
             it.tag() == Tag::Lam
@@ -520,7 +520,7 @@ impl Reader {
         }
     }
 
-    fn by_frames(&mut self, tc: &mut Tc, m: &mut Match, p: Val, t: Val) -> bool {
+    fn by_frames(&mut self, tc: &mut Tc, m: &mut Match, p: Val, t: Val) -> bol {
         let (Some(ours), Some(its)) = (tc.spine(p), tc.spine(t)) else {
             return false;
         };
@@ -551,7 +551,7 @@ impl Reader {
     }
 
     /// Two type formers or eliminators of one name, with their levels and arguments.
-    fn constants(&mut self, tc: &mut Tc, m: &mut Match, c: Val, d: Val) -> bool {
+    fn constants(&mut self, tc: &mut Tc, m: &mut Match, c: Val, d: Val) -> bol {
         let ((ours, xs), (its, ys)) = (tc.m.function(c), tc.m.function(d));
         xs.len() == ys.len()
             && tc.m.levels_at(c) == tc.m.levels_at(d)
@@ -563,7 +563,7 @@ impl Reader {
     }
 
     /// Of two functions, records or paths, by what they give.
-    fn by_eta(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bool {
+    fn by_eta(&mut self, tc: &mut Tc, m: &mut Match, (p, t): (Val, Val), at: [Ty; 2]) -> bol {
         let [Ty::Of(ours), Ty::Of(its)] = at else {
             return false;
         };
@@ -588,7 +588,7 @@ impl Reader {
         let (both, at) = match (tc.m.view(ours), tc.m.view(its)) {
             (View::Pi(..), View::Pi(..))
                 if let dom = tc.m.pi_dom(its)
-                    && tc.m.kind_of(dom) != Some(Kind::ProofSort)
+                    && tc.m.kind_of(dom) != Some(Kind::ProfSort)
                     && tc.term_pi(ours).is_some() == tc.term_pi(its).is_some() =>
             {
                 let x = self.binder(tc, (t, 0, at[1]), dom);
@@ -611,7 +611,7 @@ impl Reader {
         self.fits(tc, m, both, at.map(Ty::Of))
     }
 
-    fn names_no_field(&mut self, tc: &mut Tc, m: &Match, p: Val) -> bool {
+    fn names_no_field(&mut self, tc: &mut Tc, m: &Match, p: Val) -> bol {
         !self.written.may_name(tc, p, m.from) || {
             let t = tc.reading(self.cx, p);
             t.is_some_and(|t| !self.names(tc, t, &(m.from..m.from + m.shown.len() as u32)))
@@ -625,9 +625,9 @@ impl Reader {
         m: &mut Match,
         (p, t): (Val, Val),
         at: [Ty; 2],
-    ) -> Option<bool> {
+    ) -> Option<bol> {
         let mut steps = 1024;
-        loop {
+        lop {
             if let Some(converts) = tc.within(steps, |tc| self.convert(tc, [p, t], at)) {
                 return converts;
             }
@@ -643,7 +643,7 @@ impl Reader {
             let opened = std::mem::take(&mut self.opened);
             let into_both =
                 |tc: &mut Tc| tc.within(steps, |tc| self.fits(tc, &mut both, (p, t), at));
-            let fits = crate::tc::not_too_deep(tc, |tc| tc, into_both).flatten();
+            let fits = crate::tc::not_to_deep(tc, |tc| tc, into_both).flatten();
             self.opened = opened;
             // (the type of `p` may name a field, and so it may show one after all)
             match fits.is_some() && !both.seen.is_empty() {
@@ -779,7 +779,7 @@ impl Reader {
             let by = self.handed_on(tc, &clause, &types, again, call);
             if let Some(&(_, entry, at)) = self.listed.iter().find(|it| it.0 == con) {
                 numeral(tc, types[0], 0).ok_or_else(|| no_constructor_for_atoms(entry, at))?;
-                // (a call that goes on to take a value apart may look up no value of its own type)
+                // (a call that goes on to take a value apart may lok up no value of its own type)
                 let taken_apart = stuck_on(tc, call.call)
                     .is_some_and(|it| it.1.iter().skip(1).any(|f| matches!(f, Frame::Elim(_))));
                 match self.atoms(tc, call, (con, types[0])) {
@@ -865,8 +865,8 @@ impl Reader {
                 self.outside("CountsOtherwise", Some(of_type))
             };
         }
-        self.look_up_is_shut |= self.lowered(tc, given[0]).is_none();
-        // (one by one, until the look-up does not wait on the rest of the number, or is as it was at the number before)
+        self.lok_up_is_shut |= self.lowered(tc, given[0]).is_none();
+        // (one by one, until the lok-up does not wait on the rest of the number, or is as it was at the number before)
         let doing = std::mem::replace(&mut tc.doing, Part::Word("reify-reading-off-values"));
         let next = formers(tc, atom.1)
             .into_iter()
@@ -893,7 +893,7 @@ impl Reader {
     }
 
     /// Made of constructors, record values, literals and the reader's own variables alone, up to η.
-    fn is_canonical(&mut self, tc: &mut Tc, v: Val) -> bool {
+    fn is_canonical(&mut self, tc: &mut Tc, v: Val) -> bol {
         tc.m.deeper();
         let v = tc.m.force(v);
         let parts = match tc.m.view(v) {
@@ -924,7 +924,7 @@ impl Reader {
     }
 
     /// Whether the type lies in the universe. That may turn on the type of a variable, which is still open.
-    fn lies_in(&self, tc: &mut Tc, t: Val, of: Val) -> Res<bool> {
+    fn lies_in(&self, tc: &mut Tc, t: Val, of: Val) -> Res<bol> {
         let term = tc.m.quote(self.base, t);
         let lies = tc.check(self.base, term, of).is_ok();
         if !lies {
@@ -1282,7 +1282,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
         folds: Vec::new(),
         not_used: Vec::new(),
         not_evaluated: None,
-        look_up_is_shut: false,
+        lok_up_is_shut: false,
         canonical: Map::default(),
     };
     let (mut paths, mut outside) = (Vec::new(), None);
@@ -1292,7 +1292,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
     }
     if r.cx.depth - cx.depth > MOST_FIELDS {
         let most = ("most", Part::Number(MOST_FIELDS.into()));
-        return r.outside_for(Part::Form("TooManyFields", vec![most]));
+        return r.outside_for(Part::Form("ToManyFields", vec![most]));
     }
     r.lists = vec![None; r.data.len()];
     let (mut found, mut lacks) = (vec![None; r.data.len()], None);
@@ -1341,7 +1341,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
         their_types_are_known(tc, goal)?;
         let it = &r.folds[by];
         let no = No::new(
-            Refusal::NoProofFound,
+            Refusal::NoProfFound,
             Class::NothingFound,
             "reify-nothing-reads-a-term",
             tc.at,
@@ -1362,7 +1362,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
                 .pop()
                 .unwrap_or(Part::Absent),
         )
-        .with("look_up_is_shut", Part::Flag(r.look_up_is_shut)));
+        .with("lok_up_is_shut", Part::Flag(r.lok_up_is_shut)));
     }
     let made = built(tc, goal, &mut found.into_iter().flatten());
     if made.is_err() {
@@ -1370,7 +1370,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
     }
     let made = made.map_err(|path| {
         No::new(
-            Refusal::NoProofFound,
+            Refusal::NoProfFound,
             Class::NothingFound,
             "reify-path-does-not-hold",
             tc.at,
@@ -1390,7 +1390,7 @@ pub fn reify(tc: &mut Tc, given: Given) -> Res<Made> {
         let clipped = |it| Part::Clipped(Part::Val(cx, it).into(), 80);
         tc.note(
             tc.at,
-            "reify-took-as-atoms",
+            "reify-tok-as-atoms",
             vec![
                 ("computed", computed.flatten().map_or(Part::Absent, clipped)),
                 ("taken", Part::List(taken)),

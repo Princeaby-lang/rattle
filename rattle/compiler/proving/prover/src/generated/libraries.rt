@@ -11,7 +11,7 @@ use crate::prover::FOR_TESTS;
 use antt::{Definition, File, LargeModule, Mentions, Module, Project};
 use base::{ItemPath, Name};
 use goals::Library;
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeSet;
 
 pub struct Libraries {
@@ -63,12 +63,12 @@ impl Libraries {
 
     /// Apart from each other, the new definitions may cite only what `hiding` has already rewritten.
     #[never_panics]
-    pub fn flush(&mut self, krate: &str, hiding: &mut Hiding, pool: &Pool) {
-        hiding.rewrite_on(&Library::Given.path(krate), &mut self.given, pool);
+    pub fn flush(&mut self, krate: &str, hiding: &mut Hiding, pol: &Pol) {
+        hiding.rewrite_on(&Library::Given.path(krate), &mut self.given, pol);
         for definition in self.given.take_definitions() {
             self.all_given.add(definition);
         }
-        hiding.rewrite_on(&Library::Needs.path(krate), &mut self.needs, pool);
+        hiding.rewrite_on(&Library::Needs.path(krate), &mut self.needs, pol);
 
         let mut definitions = self.needs.take_definitions();
         for (from, moved) in &self.moves {
@@ -82,25 +82,25 @@ impl Libraries {
         self.unsent.append(&mut definitions);
     }
 
-    pub fn send(&mut self, project: &mut Project, pool: &Pool)
+    pub fn send(&mut self, project: &mut Project, pol: &Pol)
         panics_only_if { AnttMayPanic }
     {
         let unsent = std::mem::replace(&mut self.unsent, Vec::new());
         if let Some(mentions) = &mut self.mentions {
-            mentions.add_definitions(&unsent, pool);
+            mentions.add_definitions(&unsent, pol);
         }
-        project.extend_large(&mut self.all_needs, unsent, pool);
+        project.extend_large(&mut self.all_needs, unsent, pol);
     }
 
     /// Gives all that was flushed of `given` and of `needs`.
     pub fn finish(
         mut self,
         project: &mut Project,
-        pool: &Pool,
+        pol: &Pol,
     ) -> (Module, LargeModule, Option<Mentions>)
         panics_only_if { AnttMayPanic }
     {
-        self.send(project, pool);
+        self.send(project, pol);
         let Libraries {
             all_given,
             all_needs,

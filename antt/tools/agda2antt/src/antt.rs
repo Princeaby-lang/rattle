@@ -36,12 +36,12 @@ impl Cof {
         Cof::Or(Box::new(a), Box::new(b))
     }
     /// Syntactically the true cofibration (as 'top' builds it, or r = r).
-    pub fn is_top(&self) -> bool {
+    pub fn is_top(&self) -> bol {
         matches!(self, Cof::Eq(a, b) if a == b)
     }
     /// Syntactically a false cofibration: 0 = 1, 1 = 0, a conjunction with such a side, a
     /// disjunction of two.
-    pub fn is_bot(&self) -> bool {
+    pub fn is_bot(&self) -> bol {
         match self {
             Cof::Eq(a, b) => matches!((a, b), (Dim::Zero, Dim::One) | (Dim::One, Dim::Zero)),
             Cof::And(a, b) => a.is_bot() || b.is_bot(),
@@ -80,7 +80,7 @@ pub struct PiB {
     /// empty = a non-dependent domain 'A ->'
     pub names: Vec<String>,
     pub ty: Ex,
-    pub implicit: bool,
+    pub implicit: bol,
 }
 
 #[derive(Clone, Debug)]
@@ -138,9 +138,9 @@ impl Ex {
 
     /// Does the expression mention the name free (conservatively: a rebinding counts as a
     /// mention)? Used to see that a line 'λ k. C' is constant.
-    pub fn mentions(&self, n: &str) -> bool {
+    pub fn mentions(&self, n: &str) -> bol {
         // (a Name may carry packed text, "(elim x [ … ])", and a variable kept as a Dim is spelled as
-        // text too, "(r).fst": scan the tokens)
+        // text to, "(r).fst": scan the tokens)
         let text = |s: &str| {
             s.split(|c: char| c.is_whitespace() || "()[]{}|↦,;".contains(c))
                 .any(|t| t == n || t.split('.').next_back() == Some(n))
@@ -540,7 +540,7 @@ fn prec_of(e: &Ex) -> u8 {
 
 use Ex::Ext;
 
-/// Print at a required minimum precedence: wrap in parentheses when the expression binds looser.
+/// Print at a required minimum precedence: wrap in parentheses when the expression binds loser.
 pub fn print(e: &Ex, min: u8) -> String {
     let s = print_raw(e);
     if prec_of(e) < min {

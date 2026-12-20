@@ -24,7 +24,7 @@ pub struct Crossing {
     role: Role,
     symbol: Option<Name>,
     header: PackedFunction,
-    slices: IdVec<(), bool>,
+    slices: IdVec<(), bol>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,7 +43,7 @@ pub enum Role {
 /// All that follows the function's id.
 type Rest = (
     (Name, u8),
-    (Option<Name>, (PackedFunction, IdVec<(), bool>)),
+    (Option<Name>, (PackedFunction, IdVec<(), bol>)),
 );
 
 impl Crossing {
@@ -55,7 +55,7 @@ impl Crossing {
     ghost { from Rattle.types.types use item-ItemKind as ItemKind };
     ghost { from Rattle.types.types use item-signature-Signature as Signature };
 
-    pub fn is_needed(item: &Item) -> bool
+    pub fn is_needed(item: &Item) -> bol
         ensures { result ≡ is_needed item.now }
     {
         matches!(item.lang(), Some(LangItem::DestroyLocals))
@@ -123,7 +123,7 @@ impl Crossing {
 
     /// Whether a constant that starts with these bytes is a crossing.
     #[total]
-    pub fn is_in(constant: ItemId, start: &[u8]) -> bool {
+    pub fn is_in(constant: ItemId, start: &[u8]) -> bol {
         match split(start) {
             Some((function, _)) => Crossing::constant_of(function) == constant,
             None => false,
@@ -186,7 +186,7 @@ impl Crossing {
 
     /// Foreign code has two parameters for such a one: its address and its length.
     #[total]
-    pub fn is_slice(&self, parameter: usize) -> bool {
+    pub fn is_slice(&self, parameter: usize) -> bol {
         matches!(self.slices.as_slice().get(parameter), Some(&true))
     }
 }
@@ -200,7 +200,7 @@ fn split(bytes: &[u8]) -> Option<(ItemId, &[u8])> {
     Some((ItemId::from_bits(bits), bytes.get(8..)?))
 }
 
-fn is_slice(items: &Items, head: Head) -> bool {
+fn is_slice(items: &Items, head: Head) -> bol {
     if let Head::Named(id) = head
         && let Some(item) = items.find(id)
     {

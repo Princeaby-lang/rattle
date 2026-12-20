@@ -359,10 +359,10 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use nat_degree-map
   pub from mathlib.Algebra.Polynomial.Lifts.Polynomial use
       exists_degree-eq_of_mem-lifts, lifts, mem-lifts
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      mem-roots', roots, roots-C-mul, roots-map_of_Injective_of_card-eq-nat_degree, roots-zero
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      mem-rots', rots, rots-C-mul, rots-map_of_Injective_of_card-eq-nat_degree, rots-zero
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use
-      Splits, map-sub-roots-sprod-eq-prod-map-eval, map-sub-sprod-roots-eq-prod-map-eval
+      Splits, map-sub-rots-sprod-eq-prod-map-eval, map-sub-sprod-rots-eq-prod-map-eval
   pub from mathlib.Algebra.Polynomial.Taylor.Polynomial use
       map-taylor, nat_degree-taylor, taylor, taylor-C, taylor-X, taylor-eval, taylor-mul, taylor-one
   pub from mathlib.FieldTheory.SplittingField.Construction.Polynomial use SplittingField
@@ -372,9 +372,9 @@ pub mod Polynomial where
   pub from mathlib.RingTheory.Polynomial.IntegralNormalization.Polynomial use
       integral_normalization, integral_normalization-map,
       integral_normalization-mul-C-leading_coeff, nat_degree-integral_normalization
-  pub from mathlib.RingTheory.Polynomial.ScaleRoots.Polynomial use
-      coeff-scale_roots, leading_coeff-scale_roots, map-scale_roots, nat_degree-scale_roots,
-      roots-scale_roots, scale_roots, scale_roots-eval-mul, scale_roots-zero, zero-scale_roots
+  pub from mathlib.RingTheory.Polynomial.ScaleRots.Polynomial use
+      coeff-scale_rots, leading_coeff-scale_rots, map-scale_rots, nat_degree-scale_rots,
+      rots-scale_rots, scale_rots, scale_rots-eval-mul, scale_rots-zero, zero-scale_rots
   pub from mathlib.RingTheory.Polynomial.Tower.Polynomial use aeval-algebra_map_apply
   unfoldable pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use
       aeval, aeval_equiv, eval₂_alg_hom
@@ -383,8 +383,8 @@ pub mod Polynomial where
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval, eval₂_ring_hom'
   unfoldable pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splitsᵖ
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold, «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold, «unfold»
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use
@@ -394,8 +394,8 @@ pub mod Polynomial where
 
   pub mod Splits where
     pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use
-        C, exists_eval-eq-zero, map, mul, nat_degree-eq-card-roots, roots-map
-    pub from mathlib.RingTheory.Polynomial.ScaleRoots.Polynomial.Splits use scale_roots
+        C, exists_eval-eq-zero, map, mul, nat_degree-eq-card-rots, rots-map
+    pub from mathlib.RingTheory.Polynomial.ScaleRots.Polynomial.Splits use scale_rots
 
   pub mod SplittingField where
     pub from mathlib.FieldTheory.SplittingField.Construction.Polynomial.SplittingField use
@@ -428,7 +428,7 @@ mod WithBot where
   unfoldable pub from mathlib.Order.TypeTags.WithBot use some
   unfoldable pub from mathlib.Order.WithBot.WithBot use map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-mul
 
 pub mod Polynomial where
@@ -1025,7 +1025,7 @@ pub mod Polynomial where
             ≡ resultant_at f g' m n
       go zero h g' =
           let e : ∑∈ (Finset.range 0) (λ i. ⟦ monomial {R = R} i ⟧ (⟦ coeff p ⟧ i)) ≡ 𝟘 =
-            unfold Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr
+            unfold Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr
               Multiset.map Multiset.range Multiset.sum in
             refl in
           ap (λ q. resultant_at f q m n)
@@ -1447,22 +1447,22 @@ pub mod Polynomial where
   resultant-X-add-C_right {R} f m r hf = rw (← resultant-X-sub-C_right _ _ _ hf,
       map-neg {H = R [X]} (C {R = R}) r, sub-neg-eq-add 𝐗 (𝐂 r))
 
-  resultant-eq-prod-roots-sub-map {ℓ κ} :
+  resultant-eq-prod-rots-sub-map {ℓ κ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃fM : Field M⦄
       (φ : K →+* M) (v s : K [X]) (hv' : Splits v) (hs : Monic s) (hs' : Splits (map φ s))
       (h : resultant_at (map φ v) (map φ s) (nat_degree (map φ v)) (nat_degree (map φ s))
         ≡ Multiset.prod (
             Multiset.map
               (λ (ij : M × M). ij.0 - ij.1)
-              (SProd-sprod (roots (map φ v)) (roots (map φ s)))))
+              (SProd-sprod (rots (map φ v)) (rots (map φ s)))))
       → resultant_at v s (nat_degree v) (nat_degree s)
-        ≡ Multiset.prod (Multiset.map (λ x. eval x s) (roots v))
-  resultant-eq-prod-roots-sub-map {K} {M} φ v s hv' hs hs' h =
+        ≡ Multiset.prod (Multiset.map (λ x. eval x s) (rots v))
+  resultant-eq-prod-rots-sub-map {K} {M} φ v s hv' hs hs' h =
       Injective.unfold (RingHom.injective φ) _ _ (
         sym (resultant-map-map v s _ _ φ)
         ∙ (rw (nat_degree-map φ, nat_degree-map φ) at h)
-        ∙ rw (map-sub-sprod-roots-eq-prod-map-eval (roots (map φ v)) _ (Monic.map φ hs) hs',
-              Splits.roots-map hv' φ, map-Multiset-prod {F = K →+* M} {M = K} {N = M} φ,
+        ∙ rw (map-sub-sprod-rots-eq-prod-map-eval (rots (map φ v)) _ (Monic.map φ hs) hs',
+              Splits.rots-map hv' φ, map-Multiset-prod {F = K →+* M} {M = K} {N = M} φ,
               Multiset.map-map, Multiset.map-map)
             (ap Multiset.prod (
               Multiset.map_congr refl λ x _.
@@ -1470,29 +1470,29 @@ pub mod Polynomial where
                   eval-map φ _ ∙ eval₂_at_apply φ x in
                 e)))
 
-  resultant-eq-prod-roots-sub_scale {ℓ} :
+  resultant-eq-prod-rots-sub_scale {ℓ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (g q : K [X]) (a : K) (ha : a ≢ 𝟘) (hg' : Splits g)
       (h : resultant_at g (𝐂 a * q) (nat_degree g) (nat_degree (𝐂 a * q))
-        ≡ Multiset.prod (Multiset.map (λ x. eval x (𝐂 a * q)) (roots g)))
+        ≡ Multiset.prod (Multiset.map (λ x. eval x (𝐂 a * q)) (rots g)))
       → resultant_at g q (nat_degree g) (nat_degree q)
-        ≡ Multiset.prod (Multiset.map (λ x. eval x q) (roots g))
-  resultant-eq-prod-roots-sub_scale g q a ha hg' h =
+        ≡ Multiset.prod (Multiset.map (λ x. eval x q) (rots g))
+  resultant-eq-prod-rots-sub_scale g q a ha hg' h =
       mul_left_cancel₀ (pow-ne-zero (nat_degree g) ha) (
         sym (resultant-C-mul_right g q (nat_degree g) (nat_degree q) a)
         ∙ (rw (nat_degree-C-mul ha) at h)
-        ∙ rw (Splits.nat_degree-eq-card-roots hg',
-              ← Multiset.prod-replicate (Multiset.card (roots g)) a,
-              ← Multiset.map-const' (roots g) a, ← Multiset.prod-map-mul)
+        ∙ rw (Splits.nat_degree-eq-card-rots hg',
+              ← Multiset.prod-replicate (Multiset.card (rots g)) a,
+              ← Multiset.map-const' (rots g) a, ← Multiset.prod-map-mul)
             (ap Multiset.prod (Multiset.map_congr refl λ x _. rw (eval-mul, eval-C))))
 
-  resultant-eq-prod-roots-sub-mod {ℓ} :
+  resultant-eq-prod-rots-sub-mod {ℓ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (hg : Monic g)
       (hfg : nat_degree g ≤ nat_degree f) (hed : nat_degree (f %ₘ g) ≤ nat_degree f)
       (h : resultant_at g (f %ₘ g) (nat_degree g) (nat_degree (f %ₘ g))
-        ≡ Multiset.prod (Multiset.map (λ x. eval x (f %ₘ g)) (roots g)))
+        ≡ Multiset.prod (Multiset.map (λ x. eval x (f %ₘ g)) (rots g)))
       → resultant_at g f (nat_degree g) (nat_degree f)
-        ≡ Multiset.prod (Multiset.map (λ x. eval x f) (roots g))
-  resultant-eq-prod-roots-sub-mod {K} f g hg hfg hed h =
+        ≡ Multiset.prod (Multiset.map (λ x. eval x f) (rots g))
+  resultant-eq-prod-rots-sub-mod {K} f g hg hfg hed h =
       let lg : ⟦ coeff g ⟧ (nat_degree g) ≡ 𝟙 = unfold leading_coeff in Monic.unfold hg in
       ap (λ (p : K [X]). resultant_at g p (nat_degree g) (nat_degree f))
         (sym (mod_by_monic-add-div f g))
@@ -1503,32 +1503,32 @@ pub mod Polynomial where
           (ap Multiset.prod (
             Multiset.map_congr refl λ x hx. sym (
               ap (eval x) (sym (mod_by_monic-add-div f g))
-              ∙ rw (eval-add, eval-mul, IsRoot.unfold (mem-roots'.0 hx).1, zero-mul, add-zero))))
+              ∙ rw (eval-add, eval-mul, IsRot.unfold (mem-rots'.0 hx).1, zero-mul, add-zero))))
 
   -- strong induction on the sum of the degrees, by a bound k
-  resultant-eq-prod-roots-sub_aux {ℓ} :
+  resultant-eq-prod-rots-sub_aux {ℓ} :
       (k : ℕ) {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (hf : Monic f) (hg : Monic g)
       (hf' : Splits f) (hg' : Splits g) (hfg : nat_degree g ≤ nat_degree f)
       (hk : nat_degree f + nat_degree g < k)
       → resultant_at f g (nat_degree f) (nat_degree g)
         ≡ Multiset.prod
-            (Multiset.map (λ (ij : K × K). ij.0 - ij.1) (SProd-sprod (roots f) (roots g)))
-  resultant-eq-prod-roots-sub_aux zero f g hf hg hf' hg' hfg hk =
+            (Multiset.map (λ (ij : K × K). ij.0 - ij.1) (SProd-sprod (rots f) (rots g)))
+  resultant-eq-prod-rots-sub_aux zero f g hf hg hf' hg' hfg hk =
       absurd' hk (enc (Nat.not-lt-zero (nat_degree f + nat_degree g)))
-  resultant-eq-prod-roots-sub_aux (suc k) {K} f g hf hg hf' hg' hfg hk =
+  resultant-eq-prod-rots-sub_aux (suc k) {K} f g hf hg hf' hg' hfg hk =
       let hrd : f %ₘ g ≢ 𝟘 → nat_degree (f %ₘ g) < nat_degree g = λ h0.
         nat_degree-mod_by_monic-lt f hg
           λ w. h0 ((mod_by_monic-eq-zero_iff_dvd {p = f} hg).1 (rw w (IsUnit.dvd IsUnit.one))) in
       let hed : nat_degree (f %ₘ g) ≤ nat_degree f =
         by_em (f %ₘ g ≡ 𝟘) (λ h0. rw (h0, nat_degree-zero) (omega nat_arith))
           λ h0. le_trans (le_of_lt (hrd h0)) hfg in
-      rw (map-sub-roots-sprod-eq-prod-map-eval (roots g) f hf hf', resultant_comm f g,
-        ← Splits.nat_degree-eq-card-roots hf', ← Splits.nat_degree-eq-card-roots hg',
+      rw (map-sub-rots-sprod-eq-prod-map-eval (rots g) f hf hf', resultant_comm f g,
+        ← Splits.nat_degree-eq-card-rots hf', ← Splits.nat_degree-eq-card-rots hg',
         mul_comm (nat_degree g),
-        resultant-eq-prod-roots-sub-mod f g hg hfg hed (
+        resultant-eq-prod-rots-sub-mod f g hg hfg hed (
           by_em (f %ₘ g ≡ 𝟘)
             (λ h0. simp (h0, nat_degree-zero, resultant-zero_right_deg, coeff-zero, eval-zero,
-              Multiset.map-const', Multiset.prod-replicate, ← Splits.nat_degree-eq-card-roots hg'))
+              Multiset.map-const', Multiset.prod-replicate, ← Splits.nat_degree-eq-card-rots hg'))
             λ h0.
               let hc : leading_coeff (f %ₘ g) ≢ 𝟘 = λ w. h0 (leading_coeff-eq-zero.0 w) in
               let hc' = inv-ne-zero hc in
@@ -1539,39 +1539,39 @@ pub mod Polynomial where
                   unfold leading_coeff in
                     ap (λ (j : ℕ). ⟦ coeff r ⟧ j) hr ∙ coeff-C-mul (f %ₘ g) ∙ inv-mul_cancel₀ hc in
               let φ = algebra_map K (SplittingField r) in
-              resultant-eq-prod-roots-sub_scale g _ _ hc' hg' (
-                resultant-eq-prod-roots-sub-map φ g r hg' hrm (SplittingField.splits r) (
-                  resultant-eq-prod-roots-sub_aux k (map φ g) (map φ r) (Monic.map φ hg)
+              resultant-eq-prod-rots-sub_scale g _ _ hc' hg' (
+                resultant-eq-prod-rots-sub-map φ g r hg' hrm (SplittingField.splits r) (
+                  resultant-eq-prod-rots-sub_aux k (map φ g) (map φ r) (Monic.map φ hg)
                     (Monic.map φ hrm) (Splits.map hg' φ) (SplittingField.splits r)
                     (rw (nat_degree-map φ, nat_degree-map φ, hr) (le_of_lt (hrd h0)))
                     (rw (nat_degree-map φ, nat_degree-map φ, hr)
                       (omega (nat_arith, hrd h0, hfg, hk)))))))
 
   -- If `f` and `g` are monic and splits, then Res(f, g) = ∏ (α - β),
-  -- where `α` and `β` runs through the roots of `f` and `g` respectively.
-  pub resultant-eq-prod-roots-sub {ℓ} :
+  -- where `α` and `β` runs through the rots of `f` and `g` respectively.
+  pub resultant-eq-prod-rots-sub {ℓ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (hf : Monic f) (hg : Monic g)
       (hf' : Splits f) (hg' : Splits g)
       → resultant_at f g (nat_degree f) (nat_degree g)
         ≡ Multiset.prod
-            (Multiset.map (λ (ij : K × K). ij.0 - ij.1) (SProd-sprod (roots f) (roots g)))
-  resultant-eq-prod-roots-sub f g hf hg hf' hg' =
+            (Multiset.map (λ (ij : K × K). ij.0 - ij.1) (SProd-sprod (rots f) (rots g)))
+  resultant-eq-prod-rots-sub f g hf hg hf' hg' =
       by_em (nat_degree g ≤ nat_degree f)
-        (λ hfg. resultant-eq-prod-roots-sub_aux _ f g hf hg hf' hg' hfg (Nat.lt-succ_self _))
+        (λ hfg. resultant-eq-prod-rots-sub_aux _ f g hf hg hf' hg' hfg (Nat.lt-succ_self _))
         λ h. rw (resultant_comm f g,
-          resultant-eq-prod-roots-sub_aux _ g f hg hf hg' hf' (le_of_not-ge h) (Nat.lt-succ_self _),
-          map-sub-sprod-roots-eq-prod-map-eval (roots g) f hf hf',
-          map-sub-roots-sprod-eq-prod-map-eval (roots g) f hf hf',
-          ← Splits.nat_degree-eq-card-roots hf', ← Splits.nat_degree-eq-card-roots hg',
+          resultant-eq-prod-rots-sub_aux _ g f hg hf hg' hf' (le_of_not-ge h) (Nat.lt-succ_self _),
+          map-sub-sprod-rots-eq-prod-map-eval (rots g) f hf hf',
+          map-sub-rots-sprod-eq-prod-map-eval (rots g) f hf hf',
+          ← Splits.nat_degree-eq-card-rots hf', ← Splits.nat_degree-eq-card-rots hg',
           mul_comm (nat_degree f))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
     -- If `f` splits with leading coeff `a` and degree `n`,
-    -- then Res(f, g) = aⁿ * ∏ g(α) where `α` runs through the roots of `f`.
+    -- then Res(f, g) = aⁿ * ∏ g(α) where `α` runs through the rots of `f`.
     pub resultant-eq-prod-eval :
         ⦃domR : IsDomain R⦄ (f g : R [X]) (n : ℕ) (hg : nat_degree g ≤ n) (hf : Splits f)
         → resultant_at f g (nat_degree f) n
-          ≡ leading_coeff f ^ n * Multiset.prod (Multiset.map (λ x. eval x g) (roots f))
+          ≡ leading_coeff f ^ n * Multiset.prod (Multiset.map (λ x. eval x g) (rots f))
     resultant-eq-prod-eval f g n hg hf =
         let φ = algebra_map R (FractionRing R) in
         let inj = FaithfulSMul.algebra_map-Injective R (FractionRing R) in
@@ -1581,9 +1581,9 @@ pub mod Polynomial where
               (sym (nat_degree-map-eq_of_Injective inj f))
           ∙ field_case _ _ n (le_trans nat_degree-map-le hg) (Splits.map hf φ)
           ∙ rw (leading_coeff-map_of_Injective inj f,
-              ← roots-map_of_Injective_of_card-eq-nat_degree inj
-                (sym (Splits.nat_degree-eq-card-roots hf)),
-              map_prod_eval φ (roots f) g, Root.map-mul φ, map-pow φ))
+              ← rots-map_of_Injective_of_card-eq-nat_degree inj
+                (sym (Splits.nat_degree-eq-card-rots hf)),
+              map_prod_eval φ (rots f) g, Rot.map-mul φ, map-pow φ))
       where
         map_prod_eval :
             {A B : Type ℓ} ⦃cA : Coded A⦄ ⦃cB : Coded B⦄ ⦃rA : CommRing A⦄ ⦃rB : CommRing B⦄
@@ -1631,7 +1631,7 @@ pub mod Polynomial where
             {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (hf : Splits f) (hfm : Monic f)
             (hgm : Monic g)
             → resultant_at f g (nat_degree f) (nat_degree g)
-              ≡ Multiset.prod (Multiset.map (λ x. eval x g) (roots f))
+              ≡ Multiset.prod (Multiset.map (λ x. eval x g) (rots f))
         monic_both {K} f g hf hfm hgm =
             let ψ = algebra_map K (SplittingField g) in
             let inj = RingHom.injective ψ in
@@ -1640,25 +1640,25 @@ pub mod Polynomial where
               sym (resultant-map-map f g _ _ ψ)
               ∙ ap₂ (resultant_at (map ψ f) (map ψ g)) (sym (nat_degree-map-eq_of_Injective inj f))
                   (sym (nat_degree-map-eq_of_Injective inj g))
-              ∙ resultant-eq-prod-roots-sub _ _ (Monic.map ψ hfm) (Monic.map ψ hgm)
+              ∙ resultant-eq-prod-rots-sub _ _ (Monic.map ψ hfm) (Monic.map ψ hgm)
                   (Splits.map hf ψ) hgs
-              ∙ map-sub-sprod-roots-eq-prod-map-eval _ _ (Monic.map ψ hgm) hgs
+              ∙ map-sub-sprod-rots-eq-prod-map-eval _ _ (Monic.map ψ hgm) hgs
               ∙ ap (λ s. Multiset.prod (Multiset.map (λ x. eval x (map ψ g)) s))
-                  (Splits.roots-map hf ψ)
-              ∙ map_prod_eval ψ (roots f) g)
+                  (Splits.rots-map hf ψ)
+              ∙ map_prod_eval ψ (rots f) g)
 
         monic_case :
             {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (n : ℕ) (hg : nat_degree g ≤ n)
             (hf : Splits f) (hfm : Monic f)
             → resultant_at f g (nat_degree f) n
-              ≡ Multiset.prod (Multiset.map (λ x. eval x g) (roots f))
+              ≡ Multiset.prod (Multiset.map (λ x. eval x g) (rots f))
         monic_case {K} f g n hg hf hfm =
             pad f g n hg hfm
             ∙ by_em (g ≡ 𝟘)
                 (λ h0. simp (h0, nat_degree-zero {R = K},
                   resultant-zero_right_deg f 𝟘 (nat_degree f), coeff-zero {R = K} 0,
-                  eval-zero {R = K}, Multiset.map-const' (roots f), Multiset.prod-replicate,
-                  ← Splits.nat_degree-eq-card-roots hf))
+                  eval-zero {R = K}, Multiset.map-const' (rots f), Multiset.prod-replicate,
+                  ← Splits.nat_degree-eq-card-rots hf))
                 λ h0.
                   let hc : leading_coeff g ≢ 𝟘 = λ e. h0 (leading_coeff-eq-zero.0 e) in
                   let hci = inv-ne-zero hc in
@@ -1667,18 +1667,18 @@ pub mod Polynomial where
                     ∙ ap (resultant_at f (𝐂 (leading_coeff g ⁻¹) * g) (nat_degree f))
                         (sym (nat_degree-C-mul hci))
                     ∙ monic_both f _ hf hfm (monic_c g hc)
-                    ∙ prod_c _ g (roots f)
-                    ∙ rw (← Splits.nat_degree-eq-card-roots hf))
+                    ∙ prod_c _ g (rots f)
+                    ∙ rw (← Splits.nat_degree-eq-card-rots hf))
 
         field_case :
             {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (f g : K [X]) (n : ℕ) (hg : nat_degree g ≤ n)
             (hf : Splits f)
             → resultant_at f g (nat_degree f) n
-              ≡ leading_coeff f ^ n * Multiset.prod (Multiset.map (λ x. eval x g) (roots f))
+              ≡ leading_coeff f ^ n * Multiset.prod (Multiset.map (λ x. eval x g) (rots f))
         field_case {K} f g n hg hf =
             by_em (f ≡ 𝟘)
               (λ h0. rw (h0, nat_degree-zero {R = K}, resultant-zero_left_deg 𝟘 g n,
-                coeff-zero {R = K} 0, leading_coeff-zero {R = K}, roots-zero {R = K},
+                coeff-zero {R = K} 0, leading_coeff-zero {R = K}, rots-zero {R = K},
                 Multiset.map-zero λ x. eval x g, Multiset.prod-zero {M = K},
                 mul-one {M = K} (𝟘 ^ n)))
               λ h0.
@@ -1687,7 +1687,7 @@ pub mod Polynomial where
                 (inv-mul-eq_iff_eq-mul₀ (pow-ne-zero n hc)).0 (
                   rw (← inv-pow, ← resultant-C-mul_left f g, ← nat_degree-C-mul hci)
                     (monic_case _ g n hg (Splits.mul (Splits.C _) hf) (monic_c f hc)
-                      ∙ rw (roots-C-mul f hci)))
+                      ∙ rw (rots-C-mul f hci)))
 
     -- An induction principle useful to prove statements about resultants.
     -- Let `P` be a predicate on a polynomial.
@@ -1851,7 +1851,7 @@ pub mod Polynomial where
               (ih (map φ a) (map φ b))
           ∙ ap₂ ◌*◌ (resultant-map-map p a (nat_degree p) (nat_degree a) φ)
               (resultant-map-map p b (nat_degree p) (nat_degree b) φ)
-          ∙ sym (Root.map-mul φ _ _))
+          ∙ sym (Rot.map-mul φ _ _))
 
       surc :
           {K L : Type ℓ} ⦃cK : Coded K⦄ ⦃cL : Coded L⦄ ⦃iK : CommRing K⦄ ⦃iL : CommRing L⦄
@@ -1886,7 +1886,7 @@ pub mod Polynomial where
                           ∙ resultant-map-map p' (a' * b') (nat_degree p')
                               (nat_degree a' + nat_degree b') φ
                           ∙ ap ⟦ φ ⟧ (ih p' a' b')
-                          ∙ Root.map-mul φ _ _
+                          ∙ Rot.map-mul φ _ _
                           ∙ sym (
                               ap₂ ◌*◌ (resultant-map-map p' a' (nat_degree p') (nat_degree a') φ)
                                 (resultant-map-map p' b' (nat_degree p') (nat_degree b') φ)))
@@ -1950,8 +1950,8 @@ pub mod Polynomial where
                       (rw Nat.cast-zero at (degree-ne_of_nat_degree-ne n0)))
                     λ a ha.
                       let pz : p ≢ 𝟘 = λ e. n0 (rw e nat_degree-zero) in
-                      let hm : a ∈ roots p = mem-roots'.1 (pz, IsRoot.fold ha) in
-                      let hpr : Multiset.prod (Multiset.map (λ x. eval x p) (roots p)) ≡ 𝟘 =
+                      let hm : a ∈ rots p = mem-rots'.1 (pz, IsRot.fold ha) in
+                      let hpr : Multiset.prod (Multiset.map (λ x. eval x p) (rots p)) ≡ 𝟘 =
                         Multiset.prod-eq-zero_iff.1 (Multiset.mem-map.1 (∣ (a, (hm, ha)) ∣₁)) in
                       rw (resultant-eq-prod-eval p p (nat_degree p) le_rfl hp,
                           zero-pow {M₀ = S.carrier} n0, hpr, mul-zero {M₀ = S.carrier})
@@ -2141,34 +2141,34 @@ pub mod Polynomial where
       simp (map-zero C, sub-zero 𝐗, ← coeff-zero-eq-eval-zero f) at
         (resultant-X-sub-C-pow_right f 𝟘 m n hm)
 
-  resultant-scale_roots_lc {ℓ} :
+  resultant-scale_rots_lc {ℓ} :
       {T : Type ℓ} ⦃cT : Coded T⦄ ⦃sT : Semiring T⦄ (p : T [X]) (h : nat_degree p ≢ 0)
       → leading_coeff p ≢ 𝟘
-  resultant-scale_roots_lc p h = leading_coeff-ne-zero.1 λ e. h (rw e nat_degree-zero)
+  resultant-scale_rots_lc p h = leading_coeff-ne-zero.1 λ e. h (rw e nat_degree-zero)
 
-  resultant-scale_roots_lift {ℓ κ} :
+  resultant-scale_rots_lift {ℓ κ} :
       {S : Type ℓ} ⦃cS : Coded S⦄ ⦃sS : Semiring S⦄ {T : Type κ} ⦃cT : Coded T⦄ ⦃sT : Semiring T⦄
       (φ : S →+* T) (p : S [X]) (q : T [X]) (hp : map φ p ≡ q) (hd : degree p ≡ degree q)
       (h : nat_degree q ≢ 0)
       → (nat_degree q ≡ nat_degree p) × (nat_degree p ≢ 0) × (⟦ φ ⟧ (leading_coeff p) ≢ 𝟘)
-  resultant-scale_roots_lift φ p q hp hd h =
+  resultant-scale_rots_lift φ p q hp hd h =
       let nd = nat_degree-eq-nat_degree hd in
       (sym nd, rw nd h,
         λ e.
-          resultant-scale_roots_lc q h
+          resultant-scale_rots_lc q h
             (rw (← coeff-nat_degree, ← nd, ← hp, coeff-map, coeff-nat_degree) e))
 
-  pub resultant-scale_roots {ℓ} :
+  pub resultant-scale_rots {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (f g : R [X]) (r : R)
       → resultant_at
-          (scale_roots f r)
-          (scale_roots g r)
-          (nat_degree (scale_roots f r))
-          (nat_degree (scale_roots g r))
+          (scale_rots f r)
+          (scale_rots g r)
+          (nat_degree (scale_rots f r))
+          (nat_degree (scale_rots g r))
         ≡ r ^ (nat_degree f * nat_degree g) * resultant_at f g (nat_degree f) (nat_degree g)
   unfolding Nat.sub
-  resultant-scale_roots {R} f g r =
-      rw (nat_degree-scale_roots f r, nat_degree-scale_roots g r)
+  resultant-scale_rots {R} f g r =
+      rw (nat_degree-scale_rots f r, nat_degree-scale_rots g r)
         (by_em (nat_degree f ≡ 0) D0 λ hf. by_em (nat_degree g ≡ 0) G0 λ hg.
           by_em (r ≡ 𝟘) (λ h. rw h (Z0 hf hg))
             λ hr.
@@ -2180,7 +2180,7 @@ pub mod Polynomial where
                   → nat_degree p ≢ 0
                   → nat_degree g ≢ 0
                   → r ≢ 𝟘
-                  → resultant_at (scale_roots p r) (scale_roots g r) (nat_degree p) (nat_degree g)
+                  → resultant_at (scale_rots p r) (scale_rots g r) (nat_degree p) (nat_degree g)
                     ≡ r ^ (nat_degree p * nat_degree g)
                       * resultant_at p g (nat_degree p) (nat_degree g))
                 (λ S i p hp g r _ _.
@@ -2195,10 +2195,10 @@ pub mod Polynomial where
                   let np = nat_degree-map-eq_of_Injective hφ p in
                   let ng = nat_degree-map-eq_of_Injective hφ g in
                   Injective.unfold hφ _ _ (
-                    rw (Root.map-mul φ, map-pow φ, ← resultant-map-map _ _ _ _ φ,
+                    rw (Rot.map-mul φ, map-pow φ, ← resultant-map-map _ _ _ _ φ,
                         ← resultant-map-map _ _ _ _ φ,
-                        map-scale_roots p r φ (inj _ (resultant-scale_roots_lc p h1)),
-                        map-scale_roots g r φ (inj _ (resultant-scale_roots_lc g h2)))
+                        map-scale_rots p r φ (inj _ (resultant-scale_rots_lc p h1)),
+                        map-scale_rots g r φ (inj _ (resultant-scale_rots_lc g h2)))
                       (rw (np, ng) at (IH (map φ g) (⟦ φ ⟧ r) (rw np h1) (rw ng h2) (inj r h3)))))
                 (λ S T i j φ hφ p IH g r h1 h2 h3.
                   let instance cS = S.coded in
@@ -2210,31 +2210,31 @@ pub mod Polynomial where
                       ((mem-lifts q).1 (Surjective.unfold (map-Surjective φ hφ) q)) in
                   obtain (lift p) λ p' hp. obtain (lift g) λ g' hg.
                     obtain (Surjective.unfold hφ r) λ r' hr.
-                      let (np, h1', lp) = resultant-scale_roots_lift φ p' p hp.0 hp.1 h1 in
-                      let (ng, h2', lg) = resultant-scale_roots_lift φ g' g hg.0 hg.1 h2 in
-                      rw (np, ng, ← hp.0, ← hg.0, ← hr, ← map-scale_roots p' r' φ lp,
-                          ← map-scale_roots g' r' φ lg, resultant-map-map, resultant-map-map,
-                          ← map-pow φ, ← Root.map-mul φ)
+                      let (np, h1', lp) = resultant-scale_rots_lift φ p' p hp.0 hp.1 h1 in
+                      let (ng, h2', lg) = resultant-scale_rots_lift φ g' g hg.0 hg.1 h2 in
+                      rw (np, ng, ← hp.0, ← hg.0, ← hr, ← map-scale_rots p' r' φ lp,
+                          ← map-scale_rots g' r' φ lg, resultant-map-map, resultant-map-map,
+                          ← map-pow φ, ← Rot.map-mul φ)
                         (ap ⟦ φ ⟧
                           (IH p' g' r' h1' h2' λ e. h3 (sym hr ∙ ap ⟦ φ ⟧ e ∙ RingHom.map-zero φ))))
                 g r hf hg hr)
     where
       E : R → Type ℓ
       E s =
-          resultant_at (scale_roots f s) (scale_roots g s) (nat_degree f) (nat_degree g)
+          resultant_at (scale_rots f s) (scale_rots g s) (nat_degree f) (nat_degree g)
           ≡ s ^ (nat_degree f * nat_degree g) * resultant_at f g (nat_degree f) (nat_degree g)
 
       D0 : nat_degree f ≡ 0 → E r
       D0 h =
           let zm : 0 * nat_degree g ≡ 0 = omega nat_arith in
-          rw (h, resultant-zero_left_deg, resultant-zero_left_deg, coeff-scale_roots, h, zm)
+          rw (h, resultant-zero_left_deg, resultant-zero_left_deg, coeff-scale_rots, h, zm)
             (simp (pow-zero r, mul-one (⟦ coeff f ⟧ 0), one-mul (⟦ coeff f ⟧ 0 ^ nat_degree g))
               refl)
 
       G0 : nat_degree g ≡ 0 → E r
       G0 h =
           let zm : nat_degree f * 0 ≡ 0 = omega nat_arith in
-          rw (h, resultant-zero_right_deg, resultant-zero_right_deg, coeff-scale_roots, h, zm)
+          rw (h, resultant-zero_right_deg, resultant-zero_right_deg, coeff-scale_rots, h, zm)
             (simp (pow-zero r, mul-one (⟦ coeff g ⟧ 0), one-mul (⟦ coeff g ⟧ 0 ^ nat_degree f))
               refl)
 
@@ -2245,61 +2245,61 @@ pub mod Polynomial where
             rw (mul-zero (⟦ coeff f ⟧ 0)) (zero-pow hg) in
           let z3 : 𝟘 {α = R} ^ (nat_degree f * nat_degree g) ≡ 𝟘 =
             rw (pow-mul {M = R}, zero-pow {M₀ = R} hf) (zero-pow hg) in
-          rw (scale_roots-zero g, smul-eq-C-mul {R = R} {p = 𝐗 ^ nat_degree g} (leading_coeff g),
+          rw (scale_rots-zero g, smul-eq-C-mul {R = R} {p = 𝐗 ^ nat_degree g} (leading_coeff g),
               resultant-C-mul_right,
-              resultant-X-pow_right (scale_roots f 𝟘) (nat_degree f) (nat_degree g)
-                (rw (nat_degree-scale_roots f 𝟘) le_rfl),
-              coeff-scale_roots, z1, z2, z3)
+              resultant-X-pow_right (scale_rots f 𝟘) (nat_degree f) (nat_degree g)
+                (rw (nat_degree-scale_rots f 𝟘) le_rfl),
+              coeff-scale_rots, z1, z2, z3)
             (by_ring (reify terms) tt)
 
       SP :
           {T : Type ℓ} ⦃cT : Coded T⦄ ⦃kT : Field T⦄ (p g : T [X]) (r : T) (hp : Splits p)
           (hr : r ≢ 𝟘)
-          → resultant_at (scale_roots p r) (scale_roots g r) (nat_degree p) (nat_degree g)
+          → resultant_at (scale_rots p r) (scale_rots g r) (nat_degree p) (nat_degree g)
             ≡ r ^ (nat_degree p * nat_degree g) * resultant_at p g (nat_degree p) (nat_degree g)
       SP p g r hp hr =
-          ap (λ k. resultant_at (scale_roots p r) (scale_roots g r) k (nat_degree g))
-            (sym (nat_degree-scale_roots p r))
-          ∙ resultant-eq-prod-eval (scale_roots p r) (scale_roots g r) (nat_degree g)
-              (rw (nat_degree-scale_roots g r) le_rfl) (Splits.scale_roots hp r)
-          ∙ rw (leading_coeff-scale_roots p r, roots-scale_roots p (IsUnit.iff_ne-zero.1 hr),
+          ap (λ k. resultant_at (scale_rots p r) (scale_rots g r) k (nat_degree g))
+            (sym (nat_degree-scale_rots p r))
+          ∙ resultant-eq-prod-eval (scale_rots p r) (scale_rots g r) (nat_degree g)
+              (rw (nat_degree-scale_rots g r) le_rfl) (Splits.scale_rots hp r)
+          ∙ rw (leading_coeff-scale_rots p r, rots-scale_rots p (IsUnit.iff_ne-zero.1 hr),
                 Multiset.map-map, resultant-eq-prod-eval p g (nat_degree g) le_rfl hp)
               let pr1 : Multiset.prod (
-                      Multiset.map (Function.comp (λ x. eval x (scale_roots g r)) λ x. r * x)
-                        (roots p))
+                      Multiset.map (Function.comp (λ x. eval x (scale_rots g r)) λ x. r * x)
+                        (rots p))
                     ≡ (r ^ nat_degree g) ^ nat_degree p
-                      * Multiset.prod (Multiset.map (λ x. eval x g) (roots p)) =
-                  ap Multiset.prod (Multiset.map_congr refl λ x _. scale_roots-eval-mul g x r)
+                      * Multiset.prod (Multiset.map (λ x. eval x g) (rots p)) =
+                  ap Multiset.prod (Multiset.map_congr refl λ x _. scale_rots-eval-mul g x r)
                   ∙ Multiset.prod-map-mul {f = λ _. r ^ nat_degree g} {g = λ x. eval x g}
                   ∙ rw (Multiset.map-const', Multiset.prod-replicate,
-                        ← Splits.nat_degree-eq-card-roots hp)
+                        ← Splits.nat_degree-eq-card-rots hp)
                       refl in
                 rw (pr1, pow-mul r (nat_degree p) (nat_degree g)) (by_ring (reify terms) tt)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (f g : R [X]) where
     pub resultant-integral_normalization : (hg : nat_degree g ≢ 0)
         → resultant_at
-            (scale_roots f (leading_coeff g))
+            (scale_rots f (leading_coeff g))
             (integral_normalization g)
-            (nat_degree (scale_roots f (leading_coeff g)))
+            (nat_degree (scale_rots f (leading_coeff g)))
             (nat_degree (integral_normalization g))
           ≡ leading_coeff g ^ (nat_degree f * (nat_degree g - 1))
             * resultant_at f g (nat_degree f) (nat_degree g)
     resultant-integral_normalization hg =
-        ap₂ (resultant_at (scale_roots f (leading_coeff g)) (integral_normalization g))
-          (nat_degree-scale_roots f (leading_coeff g)) nat_degree-integral_normalization
+        ap₂ (resultant_at (scale_rots f (leading_coeff g)) (integral_normalization g))
+          (nat_degree-scale_rots f (leading_coeff g)) nat_degree-integral_normalization
         ∙ by_em (f ≡ 𝟘)
             (λ hf0.
               subst
                 (λ p.
-                  resultant_at (scale_roots p (leading_coeff g)) (integral_normalization g)
+                  resultant_at (scale_rots p (leading_coeff g)) (integral_normalization g)
                     (nat_degree p) (nat_degree g)
                   ≡ leading_coeff g ^ (nat_degree p * (nat_degree g - 1))
                     * resultant_at p g (nat_degree p) (nat_degree g))
                 (sym hf0)
                 (subst
                   (λ n.
-                    resultant_at (scale_roots 𝟘 (leading_coeff g)) (integral_normalization g) n
+                    resultant_at (scale_rots 𝟘 (leading_coeff g)) (integral_normalization g) n
                       (nat_degree g)
                     ≡ leading_coeff g ^ (n * (nat_degree g - 1))
                       * resultant_at 𝟘 g n (nat_degree g))
@@ -2308,14 +2308,14 @@ pub mod Polynomial where
       where
         base :
             resultant_at
-              (scale_roots 𝟘 (leading_coeff g))
+              (scale_rots 𝟘 (leading_coeff g))
               (integral_normalization g)
               0
               (nat_degree g)
             ≡ leading_coeff g ^ (0 * (nat_degree g - 1)) * resultant_at 𝟘 g 0 (nat_degree g)
         base =
             ap (λ p. resultant_at p (integral_normalization g) 0 (nat_degree g))
-              (zero-scale_roots (leading_coeff g))
+              (zero-scale_rots (leading_coeff g))
             ∙ resultant-zero_left_deg 𝟘 (integral_normalization g) (nat_degree g)
             ∙ sym (one-mul _)
             ∙ ap₂ (λ a b. a * b)
@@ -2337,7 +2337,7 @@ pub mod Polynomial where
         dom : (p q : Polynomial (MvPolynomial R ℤ))
             → nat_degree q ≢ 0
             → resultant_at
-                (scale_roots p (leading_coeff q))
+                (scale_rots p (leading_coeff q))
                 (integral_normalization q)
                 (nat_degree p)
                 (nat_degree q)
@@ -2351,13 +2351,13 @@ pub mod Polynomial where
             let v = nat_degree q in
             let s = resultant_at p q u v in
             let h =
-              sym (resultant-C-mul_right (scale_roots p c) (integral_normalization q) u v c)
-              ∙ ap (λ b. resultant_at (scale_roots p c) b u v)
+              sym (resultant-C-mul_right (scale_rots p c) (integral_normalization q) u v c)
+              ∙ ap (λ b. resultant_at (scale_rots p c) b u v)
                   (mul_comm (𝐂 c) (integral_normalization q)
                     ∙ integral_normalization-mul-C-leading_coeff q)
-              ∙ ap₂ (resultant_at (scale_roots p c) (scale_roots q c))
-                  (sym (nat_degree-scale_roots p c)) (sym (nat_degree-scale_roots q c))
-              ∙ resultant-scale_roots p q c in
+              ∙ ap₂ (resultant_at (scale_rots p c) (scale_rots q c))
+                  (sym (nat_degree-scale_rots p c)) (sym (nat_degree-scale_rots q c))
+              ∙ resultant-scale_rots p q c in
             mul_left_cancel₀ (λ e. hq0 (leading_coeff-eq-zero.0 (pow-eq-zero_iff'.0 e).0))
               (h
                 ∙ ap (λ e. c ^ e * s)
@@ -2370,7 +2370,7 @@ pub mod Polynomial where
         gen :
             f ≢ 𝟘
             → resultant_at
-                (scale_roots f (leading_coeff g))
+                (scale_rots f (leading_coeff g))
                 (integral_normalization g)
                 (nat_degree f)
                 (nat_degree g)
@@ -2394,22 +2394,22 @@ pub mod Polynomial where
                 ∙ coeff-map φ (nat_degree g')
                 ∙ ap (λ x. ⟦ φ ⟧ x) coeff-nat_degree in
               let hg0 : g ≢ 𝟘 = λ e. hg (ap nat_degree e ∙ nat_degree-zero) in
-              let S : map φ (scale_roots f' (leading_coeff g')) ≡ scale_roots f (leading_coeff g) =
-                map-scale_roots f' (leading_coeff g') φ
+              let S : map φ (scale_rots f' (leading_coeff g')) ≡ scale_rots f (leading_coeff g) =
+                map-scale_rots f' (leading_coeff g') φ
                   (λ e. hf0 (leading_coeff-eq-zero.0 (hfl ∙ e)))
-                ∙ ap₂ scale_roots hf1 (sym hgl) in
+                ∙ ap₂ scale_rots hf1 (sym hgl) in
               let I : map φ (integral_normalization g') ≡ integral_normalization g =
                 sym (integral_normalization-map φ g' λ e. hg0 (leading_coeff-eq-zero.0 (hgl ∙ e)))
                 ∙ ap integral_normalization hg1 in
               let D = dom f' g' λ e. hg (sym ndg ∙ e) in
               sym (ap₂ (λ a b. resultant_at a b (nat_degree f) (nat_degree g)) S I)
               ∙ ap₂
-                  (resultant_at (map φ (scale_roots f' (leading_coeff g')))
+                  (resultant_at (map φ (scale_rots f' (leading_coeff g')))
                     (map φ (integral_normalization g')))
                   (sym ndf) (sym ndg)
               ∙ resultant-map-map _ _ _ _ φ
               ∙ ap (λ x. ⟦ φ ⟧ x) D
-              ∙ Root.map-mul φ _ _
+              ∙ Rot.map-mul φ _ _
               ∙ ap₂ (λ a b. a * b)
                   (map-pow φ _ _ ∙ ap₂ (λ c e. c ^ e) (sym hgl) (ap₂ (λ a b. a * (b - 1)) ndf ndg))
                   (sym (resultant-map-map f' g' _ _ φ)
@@ -2882,7 +2882,7 @@ pub mod Polynomial where
                   ap₂ ◌+◌ (mul_assoc c p f) (mul_assoc c q g)
                   ∙ sym (mul-add c (p * f) (q * g))
                   ∙ ap (c *◌) (ap₂ ◌+◌ (mul_comm p f) (mul_comm q g) ∙ h.1.1)
-                  ∙ sym (Root.map-mul C _ _)
+                  ∙ sym (Rot.map-mul C _ _)
                   ∙ ap (λ r. 𝐂 r) (IsUnit.val-inv-mul H)
                   ∙ RingHom.map-one C)),
             λ hc. obtain₂ (IsCoprime.unfold hc) λ a b e.
@@ -2984,7 +2984,7 @@ pub mod Polynomial where
             refl
 
   -- The discriminant of a polynomial, defined as the determinant of `sylvester_deriv f`
-  -- modified by a sign. The sign is chosen so polynomials over `ℝ` with all roots real have
+  -- modified by a sign. The sign is chosen so polynomials over `ℝ` with all rots real have
   -- non-negative discriminant.
   unfoldable pub discr {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (f : R [X]) → R
   discr f = Matrix.det (sylvester_deriv f) * (- 𝟙) ^ (nat_degree f * (nat_degree f - 1) / 2)

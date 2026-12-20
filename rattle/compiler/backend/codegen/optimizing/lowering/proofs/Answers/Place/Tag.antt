@@ -35,10 +35,10 @@ from Rattle.to_mid.specs.Lemmas.Values.Accesses use word_size
 from Rattle.to_mid.specs.Lemmas.Values.Denoting use denotes_when
 from Rattle.x64_backend.specs.Places use run_from
 use RattleLanguage.Layout.Shapes
-from RattleLemmas.Proofs.Rules use bounds as rules
+from RattleLemmas.Profs.Rules use bounds as rules
 from RattleLists.Cases use by_test
 from native.List use length, set
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some as Some, some-injective
@@ -103,8 +103,8 @@ place-tag-compare_tag-returns known =
         ∙ ap (λ it. compared (to_maybe it) known.args.variant (tag regs) (other regs))
             (sym known.in-Some.is)
 
-pub place-tag-compare_tags-loop-variant-init : goal.place-tag-compare_tags-loop-variant-init-goal
-place-tag-compare_tags-loop-variant-init known = (known.no_variant.result,
+pub place-tag-compare_tags-lop-variant-init : goal.place-tag-compare_tags-lop-variant-init-goal
+place-tag-compare_tags-lop-variant-init known = (known.no_variant.result,
     record {
       main = λ sample agrees. (agrees,
           λ runs _. (runs,
@@ -118,33 +118,33 @@ place-tag-compare_tags-loop-variant-init known = (known.no_variant.result,
       exists = grind_qf;
     })
 
-pub place-tag-compare_tags-loop-variant-preserved :
-    goal.place-tag-compare_tags-loop-variant-preserved-goal
-place-tag-compare_tags-loop-variant-preserved known = bridge.but known.variant.result (
-    simp known.variant.is ((known.loop-variant.invariant.0,
+pub place-tag-compare_tags-lop-variant-preserved :
+    goal.place-tag-compare_tags-lop-variant-preserved-goal
+place-tag-compare_tags-lop-variant-preserved known = bridge.but known.variant.result (
+    simp known.variant.is ((known.lop-variant.invariant.0,
         record {
           main =
               let shape = known.args.shape.now in
-              let missing = known.loop-variant.invariant.0 in
-              let index = known.loop-variant.variant - 1 in
+              let missing = known.lop-variant.invariant.0 in
+              let index = known.lop-variant.variant - 1 in
               let bound = 256 ^ size_for (Some known.args.width) in
               let wide = 256 ^ size_for (Some known.width_to_test-tested.result) in
               let more = known.width_to_test-tested.ensures.value in
               let Has = λ (Given : Type 0) (word : Word) (bits : Regs → ℕ) (regs : Regs).
                 Given → operand regs known.args.bits < bound → operand regs word ≡ bits regs in
               then_computes
-                (Has (TagsFit shape bound) known.loop-variant.found λ regs.
-                  later_variant shape missing known.loop-variant.variant
+                (Has (TagsFit shape bound) known.lop-variant.found λ regs.
+                  later_variant shape missing known.lop-variant.variant
                     (operand regs known.args.bits))
                 (λ regs.
                   Fits wide (to_maybe known.tag_of_variant.result)
                   → operand regs known.args.bits < wide
                   → operand regs known.compare_tag-found.result
                     ≡ compared (to_maybe known.tag_of_variant.result) index
-                        (operand regs known.args.bits) (operand regs known.loop-variant.found))
+                        (operand regs known.args.bits) (operand regs known.lop-variant.found))
                 (Has (TagsFit shape bound) known.compare_tag-found.result
                   λ regs. later_variant shape missing index (operand regs known.args.bits))
-                known.loop-variant.invariant.1.main
+                known.lop-variant.invariant.1.main
                 ((simp known.variant.is at
                   (bridge.beside known.variant.result known.compare_tag-found.ensures.value)).0)
                 λ regs first second fit is_small.
@@ -161,7 +161,7 @@ place-tag-compare_tags-loop-variant-preserved known = bridge.but known.variant.r
                       ((simp known.variant.is at
                         (bridge.beside known.variant.result known.tag_of_variant.ensures.value)).0)
                       (first fit is_small)
-                  ∙ earlier_variant shape missing index known.loop-variant.variant
+                  ∙ earlier_variant shape missing index known.lop-variant.variant
                       (operand regs known.args.bits) (grind rules);
           exists = grind_qf;
         }),
@@ -230,7 +230,7 @@ pub place-tag-variant_at-locate-found-requires :
     goal.place-tag-variant_at-locate-found-requires-goal
 place-tag-variant_at-locate-found-requires known = (grind_qf,
     shape_is_current known.args.pass.old.layouts.now _ _
-      (sym (rw known.in-Some.is at known.shape-root.ensures.value)))
+      (sym (rw known.in-Some.is at known.shape-rot.ensures.value)))
 
 pub place-tag-variant_at-returns-else-locate : goal.place-tag-variant_at-returns-else-locate-goal
 place-tag-variant_at-returns-else-locate known = bridge.but known.args.pass.new (
@@ -245,7 +245,7 @@ place-tag-variant_at-returns-else-locate known = bridge.but known.args.pass.new 
               (sym (
                 rw known.in-Some.is at (
                   (simp known.end-pass at
-                    (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0))))),
+                    (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0))))),
         refl))
 
 pub place-tag-variant_at-returns-else-fields_of :
@@ -262,7 +262,7 @@ place-tag-variant_at-returns-else-fields_of known = bridge.but known.args.pass.n
               (sym (
                 rw known.in-Some.is at (
                   (simp known.end-pass at
-                    (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0))))),
+                    (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0))))),
         refl))
 
 pub place-tag-variant_at-returns : goal.place-tag-variant_at-returns-goal
@@ -278,7 +278,7 @@ place-tag-variant_at-returns known = bridge.but known.args.pass.new (
                 (sym (
                   rw known.in-Some.is at (
                     (simp known.end-pass at
-                      (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0)))
+                      (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0)))
                 known.borrow-locate.new known.in-Some-locate.field-0.0
                 known.in-Some-locate.field-0.1
                 (rw known.in-Some-locate.is at known.locate-found.ensures).found

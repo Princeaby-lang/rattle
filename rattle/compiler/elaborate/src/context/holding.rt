@@ -23,7 +23,7 @@ type Slot = (ItemId, u32);
 impl Context<'_> {
     /// Whether a field at some depth is a type parameter that isn't `Copy`. Then the type isn't
     /// trivial, and the solver needn't be asked about each type on the way.
-    pub(super) fn holds_a_parameter(&mut self, ty: Ty) -> bool
+    pub(super) fn holds_a_parameter(&mut self, ty: Ty) -> bol
         requires known { HasTy self.old.types ty }
         ensures typed { Extends self.old.types self.new.types }
     {
@@ -50,7 +50,7 @@ impl Context<'_> {
 
     /// Whether dropping a value may need what it borrows. Inference may have copied a `'static` from another
     /// value, so that counts as any lifetime does.
-    pub(crate) fn drop_may_use_a_loan(&self, ty: Ty) -> bool
+    pub(crate) fn drop_may_use_a_loan(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         let (mut walk, mut seen) = (Preorder::new((ty, DropUse::Drops)), HashSet::new());
@@ -67,7 +67,7 @@ impl Context<'_> {
     }
 
     /// Otherwise this adds the parts that may.
-    fn uses_own_loan(&self, found: Ty, how: DropUse, walk: &mut Preorder<(Ty, DropUse)>) -> bool
+    fn uses_own_loan(&self, found: Ty, how: DropUse, walk: &mut Preorder<(Ty, DropUse)>) -> bol
         requires known {
             HasTy self.now.types found × All (λ it. HasTy self.now.types it.0) walk.old
         }
@@ -104,7 +104,7 @@ impl Context<'_> {
         !lifetimes.is_empty()
     }
 
-    fn holds(&self, first: Slot) -> bool {
+    fn holds(&self, first: Slot) -> bol {
         let (mut seen, mut pending) = (HashSet::new(), vec![first]);
         while let Some(slot) = pending.pop() {
             if seen.insert(slot)
@@ -121,7 +121,7 @@ impl Context<'_> {
 }
 
 /// It also adds the types of its fields that the parameter is passed to.
-fn has_as_field(item: &Item, parameter: u32, pending: &mut Vec<Slot>) -> bool {
+fn has_as_field(item: &Item, parameter: u32, pending: &mut Vec<Slot>) -> bol {
     let (table, mut seen) = (item.table(), Seen::new());
     let mut types = fields_of(item);
     while let Some(ty) = types.pop() {
@@ -170,7 +170,7 @@ fn field_types(definition: &Definition) -> Vec<Ty>
 }
 
 /// Whether dropping it drops its fields and nothing else, and that may reach the parameter.
-fn may_hold(item: &Item, definition: &Definition, parameter: u32) -> bool {
+fn may_hold(item: &Item, definition: &Definition, parameter: u32) -> bol {
     let slot = item.generics().lifetimes().len() + parameter as usize;
     is_just_its_fields(definition)
         && item.lang() != Some(LangItem::ManuallyDrop)

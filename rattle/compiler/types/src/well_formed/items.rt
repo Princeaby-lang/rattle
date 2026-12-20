@@ -28,14 +28,14 @@ use super::view::{View, asked_at, lifetime_count, parameter_count, parts_of, tra
 use crate::{Definition, Head, Impl, Item, ItemKind, Outlives, Part, Sort, Table, Trait, Ty};
 use base::ItemId;
 
-pub fn is_kinded(view: View<'_>, item: &Item) -> bool
+pub fn is_kinded(view: View<'_>, item: &Item) -> bol
     ensures { IsTrue result ↔ IsKindedItem (seen view) item.now }
 {
     In::new(view, item.table(), item.generics()).is_scope() && is_kinded_in_scope(view, item)
 }
 
 #[inline(always)]
-pub(super) fn is_kinded_in_scope(view: View<'_>, item: &Item) -> bool
+pub(super) fn is_kinded_in_scope(view: View<'_>, item: &Item) -> bol
     requires { IsScope (seen view) item.now.table item.now.generics }
     ensures { IsTrue result ↔ IsKindedItem (seen view) item.now }
 {
@@ -46,7 +46,7 @@ pub(super) fn is_kinded_in_scope(view: View<'_>, item: &Item) -> bool
         && has_its_parts(view, item)
 }
 
-fn has_its_parts(view: View<'_>, item: &Item) -> bool
+fn has_its_parts(view: View<'_>, item: &Item) -> bol
     requires { HasItsTypes item.now }
     ensures { IsTrue result ↔ HasItsParts (seen view) item.now item.now.kind }
 {
@@ -62,7 +62,7 @@ fn has_its_parts(view: View<'_>, item: &Item) -> bool
     }
 }
 
-fn has_its_counts(view: View<'_>, item: &Item, it: &Definition) -> bool
+fn has_its_counts(view: View<'_>, item: &Item, it: &Definition) -> bol
     requires { item.now.kind ≡ ItemKind.«Type» it.now }
     ensures { IsTrue result ↔ HasItsParts (seen view) item.now item.now.kind }
 {
@@ -81,7 +81,7 @@ fn has_its_counts(view: View<'_>, item: &Item, it: &Definition) -> bool
     true
 }
 
-fn are_below(conditions: &[(u32, ItemId)], count: u64) -> bool
+fn are_below(conditions: &[(u32, ItemId)], count: u64) -> bol
     ensures { IsTrue result ↔ All (λ it. it.0 < count) conditions.now }
 {
     for it in conditions {
@@ -92,7 +92,7 @@ fn are_below(conditions: &[(u32, ItemId)], count: u64) -> bool
     true
 }
 
-fn declares(view: View<'_>, item: &Item, it: &Trait) -> bool
+fn declares(view: View<'_>, item: &Item, it: &Trait) -> bol
     requires { HasItsTypes item.now × (item.now.kind ≡ ItemKind.Trait it.now) }
     ensures { IsTrue result ↔ HasItsParts (seen view) item.now item.now.kind }
 {
@@ -106,7 +106,7 @@ fn declares(view: View<'_>, item: &Item, it: &Trait) -> bool
         && all_extend(view, item, it.constants())
 }
 
-fn is_listed_family(view: View<'_>, family: &Item) -> bool
+fn is_listed_family(view: View<'_>, family: &Item) -> bol
     requires { 0 < family.now.generics.inherited }
     ensures { IsTrue result ↔ IsListedFamily (seen view) family.now }
 {
@@ -118,7 +118,7 @@ fn is_listed_family(view: View<'_>, family: &Item) -> bool
     false
 }
 
-fn lists(parts: &[Part], family: ItemId) -> bool
+fn lists(parts: &[Part], family: ItemId) -> bol
     ensures { IsTrue result ↔ IsSome (find (is_family family) parts.now) }
 {
     for it in parts {
@@ -129,13 +129,13 @@ fn lists(parts: &[Part], family: ItemId) -> bool
     false
 }
 
-fn is_family(part: &Part, family: ItemId) -> bool
+fn is_family(part: &Part, family: ItemId) -> bol
     ensures { result ≡ is_family family part.now }
 {
     matches!(*part, Part::Family(own) if own == family)
 }
 
-fn asks_nothing(item: &Item, count: usize) -> bool
+fn asks_nothing(item: &Item, count: usize) -> bol
     ensures { IsTrue result ↔ ((index : ℕ) → index < count → asked_at item.now index ≡ None) }
 {
     for index in 0..count {
@@ -146,7 +146,7 @@ fn asks_nothing(item: &Item, count: usize) -> bool
     true
 }
 
-fn are_parts(view: View<'_>, item: &Item, parts: &[Part]) -> bool
+fn are_parts(view: View<'_>, item: &Item, parts: &[Part]) -> bol
     requires { All (λ it. HasAny item.now.table (witness_of it)) parts.now }
     ensures { IsTrue result ↔ All (IsPart (seen view) item.now) parts.now }
 {
@@ -158,7 +158,7 @@ fn are_parts(view: View<'_>, item: &Item, parts: &[Part]) -> bool
     true
 }
 
-fn is_part(view: View<'_>, item: &Item, part: &Part) -> bool
+fn is_part(view: View<'_>, item: &Item, part: &Part) -> bol
     requires { HasAny item.now.table (witness_of part.now) }
     ensures { IsTrue result ↔ IsPart (seen view) item.now part.now }
 {
@@ -175,7 +175,7 @@ fn is_part(view: View<'_>, item: &Item, part: &Part) -> bool
     }
 }
 
-fn are_clauses(view: View<'_>, family: &Item) -> bool
+fn are_clauses(view: View<'_>, family: &Item) -> bol
     ensures {
         IsTrue result ↔ All (IsClause (seen view) family.now) family.now.generics.outlives
     }
@@ -189,7 +189,7 @@ fn are_clauses(view: View<'_>, family: &Item) -> bool
     true
 }
 
-fn is_clause<'a>(view: View<'a>, family: &'a Item, table: &'a Table, bound: Outlives) -> bool
+fn is_clause<'a>(view: View<'a>, family: &'a Item, table: &'a Table, bound: Outlives) -> bol
     requires { (table.now ≡ family.now.table) × HasAny table.now (outliving bound) }
     ensures { IsTrue result ↔ IsClause (seen view) family.now bound }
 {
@@ -200,7 +200,7 @@ fn is_clause<'a>(view: View<'a>, family: &'a Item, table: &'a Table, bound: Outl
     is_promise(family, ty) || at.uses_below(parameter_count(family).saturating_sub(1), ty)
 }
 
-fn is_promise(family: &Item, ty: Ty) -> bool
+fn is_promise(family: &Item, ty: Ty) -> bol
     requires { Has family.now.table ty }
     ensures { result ≡ is_promise family.now ty }
 {
@@ -213,7 +213,7 @@ fn is_promise(family: &Item, ty: Ty) -> bool
     )
 }
 
-fn are_methods(view: View<'_>, item: &Item, methods: &[ItemId]) -> bool
+fn are_methods(view: View<'_>, item: &Item, methods: &[ItemId]) -> bol
     ensures {
         IsTrue result
         ↔ All
@@ -230,7 +230,7 @@ fn are_methods(view: View<'_>, item: &Item, methods: &[ItemId]) -> bool
     true
 }
 
-fn all_extend(view: View<'_>, item: &Item, ids: &[ItemId]) -> bool
+fn all_extend(view: View<'_>, item: &Item, ids: &[ItemId]) -> bol
     ensures {
         IsTrue result
         ↔ All (λ id. IsSomeAnd ((seen view) id) (Extends (seen view) item.now)) ids.now
@@ -244,7 +244,7 @@ fn all_extend(view: View<'_>, item: &Item, ids: &[ItemId]) -> bool
     true
 }
 
-pub fn extends(view: View<'_>, outer: &Item, inner: &Item) -> bool
+pub fn extends(view: View<'_>, outer: &Item, inner: &Item) -> bol
     ensures { IsTrue result ↔ Extends (seen view) outer.now inner.now }
 {
     let count = parameter_count(outer);
@@ -255,7 +255,7 @@ pub fn extends(view: View<'_>, outer: &Item, inner: &Item) -> bool
 }
 
 /// Whether `count` parameters ask for the same traits, from these two on.
-pub(super) fn ask_alike(left: &Item, from: u64, right: &Item, start: u64, count: u64) -> bool
+pub(super) fn ask_alike(left: &Item, from: u64, right: &Item, start: u64, count: u64) -> bol
     requires { (from ≤ 4294967295) × (start ≤ 4294967295) × (count ≤ 4294967295) }
     ensures {
         IsTrue result ↔ (
@@ -275,7 +275,7 @@ pub(super) fn ask_alike(left: &Item, from: u64, right: &Item, start: u64, count:
     true
 }
 
-fn are_same(left: Option<ItemId>, right: Option<ItemId>) -> bool
+fn are_same(left: Option<ItemId>, right: Option<ItemId>) -> bol
     ensures { IsTrue result ↔ left ≡ right }
 {
     match (left, right) {
@@ -287,7 +287,7 @@ fn are_same(left: Option<ItemId>, right: Option<ItemId>) -> bool
 
 // Impls
 
-fn implements(view: View<'_>, item: &Item, it: &Impl, header: Ty) -> bool
+fn implements(view: View<'_>, item: &Item, it: &Impl, header: Ty) -> bol
     requires kind { HasItsTypes item.now × (item.now.kind ≡ ItemKind.Impl it.now) }
     requires has { Has item.now.table header }
     ensures { IsTrue result ↔ Implements (seen view) item.now header }
@@ -303,7 +303,7 @@ fn implements(view: View<'_>, item: &Item, it: &Impl, header: Ty) -> bool
     false
 }
 
-fn gives_parts(view: View<'_>, item: &Item, it: &Impl, declared: &Item) -> bool
+fn gives_parts(view: View<'_>, item: &Item, it: &Impl, declared: &Item) -> bol
     requires { item.now.kind ≡ ItemKind.Impl it.now }
     ensures {
         IsTrue result ↔ (
@@ -328,7 +328,7 @@ fn gives_part(
     declared: &Item,
     index: usize,
     part: &Part,
-) -> bool
+) -> bol
     requires { item.now.kind ≡ ItemKind.Impl it.now }
     ensures { IsTrue result ↔ GivesPart (seen view) item.now declared.now index part.now }
 {
@@ -349,7 +349,7 @@ fn gives_part(
     }
 }
 
-fn has_witness_for(witnesses: &[(u32, Ty)], index: usize) -> bool
+fn has_witness_for(witnesses: &[(u32, Ty)], index: usize) -> bol
     ensures { IsTrue result ↔ IsSome (find (λ it. eqb it.0 index) witnesses.now) }
 {
     for it in witnesses {
@@ -366,7 +366,7 @@ fn is_hidden_impl(
     declared: &Item,
     family: &Item,
     hidden: &Item,
-) -> bool
+) -> bol
     ensures {
         IsTrue result ↔ IsHiddenImpl (seen view) outer.now declared.now family.now hidden.now
     }
@@ -386,7 +386,7 @@ fn is_hidden_impl(
 }
 
 /// It asks nothing unless the trait is a family.
-fn is_inside_impl(view: View<'_>, hidden: &Item, header: Ty, family: &Item) -> bool
+fn is_inside_impl(view: View<'_>, hidden: &Item, header: Ty, family: &Item) -> bol
     requires { Has hidden.now.table header }
     ensures {
         IsTrue result ↔ (
@@ -406,7 +406,7 @@ fn is_inside_impl(view: View<'_>, hidden: &Item, header: Ty, family: &Item) -> b
     false
 }
 
-fn show_parts(view: View<'_>, item: &Item, id: ItemId, witnesses: &[(u32, Ty)]) -> bool
+fn show_parts(view: View<'_>, item: &Item, id: ItemId, witnesses: &[(u32, Ty)]) -> bol
     requires { All (λ it. Has item.now.table it.1) witnesses.now }
     ensures {
         IsTrue result
@@ -427,7 +427,7 @@ fn show_parts(view: View<'_>, item: &Item, id: ItemId, witnesses: &[(u32, Ty)]) 
 }
 
 /// Whether each member has the generics of the trait's method with its name.
-pub fn fits_its_trait(view: View<'_>, item: &Item) -> bool
+pub fn fits_its_trait(view: View<'_>, item: &Item) -> bol
     ensures { IsTrue result ↔ FitsItsTrait (seen view) item.now }
 {
     if let Some(id) = view.impl_shows(item.id())
@@ -438,7 +438,7 @@ pub fn fits_its_trait(view: View<'_>, item: &Item) -> bool
     true
 }
 
-fn all_fit(view: View<'_>, item: &Item, trait_id: ItemId, members: &[ItemId]) -> bool
+fn all_fit(view: View<'_>, item: &Item, trait_id: ItemId, members: &[ItemId]) -> bol
     ensures {
         IsTrue result
         ↔ All
@@ -457,7 +457,7 @@ fn all_fit(view: View<'_>, item: &Item, trait_id: ItemId, members: &[ItemId]) ->
     true
 }
 
-fn fits(view: View<'_>, item: &Item, trait_id: ItemId, own: ItemId) -> bool
+fn fits(view: View<'_>, item: &Item, trait_id: ItemId, own: ItemId) -> bol
     ensures {
         IsTrue result
         ↔ IsSomeAnd ((seen view) own) λ member.
@@ -475,7 +475,7 @@ fn fits(view: View<'_>, item: &Item, trait_id: ItemId, own: ItemId) -> bool
     }
 }
 
-fn overrides(view: View<'_>, item: &Item, member: &Item, declared: &Item) -> bool
+fn overrides(view: View<'_>, item: &Item, member: &Item, declared: &Item) -> bol
     ensures { IsTrue result ↔ Overrides (seen view) item.now member.now declared.now }
 {
     let (own, other) = (

@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Copies the first turn of a loop that tests a value which is one number on all later turns, as
-//! an `Option` that starts as `None` or a count of items to skip is. The loop then loses the test.
-//! Also of a loop that writes no memory, in two cases. One of one or two turns is then gone when
+//! Copies the first turn of a lop that tests a value which is one number on all later turns, as
+//! an `Option` that starts as `None` or a count of items to skip is. The lop then loses the test.
+//! Also of a lop that writes no memory, in two cases. One of one or two turns is then gone when
 //! branches are flattened. One that loads from a place it does not move loses the load. And of a
-//! short loop that writes memory and carries a value which its first turn replaces for good. The
-//! loop then loses the test that `vector` makes in each run, that the value stays. And of a loop
+//! short lop that writes memory and carries a value which its first turn replaces for god. The
+//! lop then loses the test that `vector` makes in each run, that the value stays. And of a lop
 //! with a test that tells its first turns from the rest (`firsts`).
 
 ghost { from Rattle.mid.specs.Grown use Sized };
@@ -14,14 +14,14 @@ ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
 use crate::blocks::{in_order, input_from};
-use crate::branches::copies::{has_room, redirect};
+use crate::branches::copies::{has_rom, redirect};
 use crate::edit;
 use crate::edit::Written;
 use crate::ssa::roles::{Role, Roles};
@@ -32,7 +32,7 @@ use check_reshape::Origin;
 use ids::{Class, ENTRY, Label, Run};
 use machine::Width;
 use mid::{Addr, BLOCKS, Base, BinOp, Cond, Func, Index, Inst, Operand, REGS, Reg, Term, Test};
-use mid_flow::loops;
+use mid_flow::lops;
 use mid_func::build;
 use mid_func::operand::{reg, same};
 use mid_func::regs::{edge, edges};
@@ -40,32 +40,32 @@ use mid_func::regs::{edge, edges};
 /// The most blocks and instructions that a copy may add.
 const MAX_COST: u32 = 80;
 
-/// The same, for the first turn of a loop that writes no memory, whose later turns reuse its loads.
+/// The same, for the first turn of a lop that writes no memory, whose later turns reuse its loads.
 const MAX_STILL_COST: u32 = 400;
 
-/// The same, for a loop whose first turn replaces a value for good.
+/// The same, for a lop whose first turn replaces a value for god.
 const MAX_RESTING_COST: u32 = 24;
 
 #[derive(Drop)]
-pub struct Loop<'a> {
+pub struct Lop<'a> {
     pub f: &'a Func,
     pub analyses: &'a Analyses,
     pub head: Label,
 }
 
-/// For each block of a copied loop, its copy.
+/// For each block of a copied lop, its copy.
 #[derive(Drop)]
 pub struct Twins {
-    pub has: [bool; BLOCKS],
+    pub has: [bol; BLOCKS],
     pub copy: [Label; BLOCKS],
     /// The heads that `mark_short` found.
-    pub short: [bool; BLOCKS],
+    pub short: [bol; BLOCKS],
 }
 
 impl Twins {
     /// Leaves each block of the function with no copy.
     pub fn clear(&mut self, f: &Func)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for b in 0..f.nblocks {
             self.has[b] = false;
@@ -76,7 +76,7 @@ impl Twins {
 
 /// Whether the end tests `r` against a number, or as the bound of a count, which a bound of 0
 /// decides.
-pub fn compares(term: &Term, r: Reg) -> bool {
+pub fn compares(term: &Term, r: Reg) -> bol {
     match *term {
         Term::Branch { test, .. } if asks_number(test, r) => true,
         Term::Branch {
@@ -92,8 +92,8 @@ pub fn compares(term: &Term, r: Reg) -> bool {
     }
 }
 
-fn has_pick(f: &Func, insts: Run, r: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn has_pick(f: &Func, insts: Run, r: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -106,7 +106,7 @@ fn has_pick(f: &Func, insts: Run, r: Reg) -> bool
     false
 }
 
-fn asks_number(test: Test, r: Reg) -> bool {
+fn asks_number(test: Test, r: Reg) -> bol {
     match test {
         Test::Int {
             lhs: Operand::Reg { reg },
@@ -117,8 +117,8 @@ fn asks_number(test: Test, r: Reg) -> bool {
     }
 }
 
-/// Whether the loop leaves the register as it found it.
-fn keeps(turns: &Loop, roles: &Roles, r: Reg) -> bool
+/// Whether the lop leaves the register as it found it.
+fn keeps(turns: &Lop, roles: &Roles, r: Reg) -> bol
     requires { Turns turns.now }
 {
     if r.id as usize >= REGS {
@@ -127,8 +127,8 @@ fn keeps(turns: &Loop, roles: &Roles, r: Reg) -> bool
     !roles.is_phi(r) && !turns.sets(r)
 }
 
-fn is_set_in(f: &Func, insts: Run, r: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_set_in(f: &Func, insts: Run, r: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let is_written = match edit::written_by(&f.insts[row as usize]) {
@@ -146,7 +146,7 @@ fn is_set_in(f: &Func, insts: Run, r: Reg) -> bool
     false
 }
 
-fn keeps_word(turns: &Loop, roles: &Roles, x: Operand) -> bool
+fn keeps_word(turns: &Lop, roles: &Roles, x: Operand) -> bol
     requires { Turns turns.now }
 {
     match x {
@@ -155,9 +155,9 @@ fn keeps_word(turns: &Loop, roles: &Roles, x: Operand) -> bool
     }
 }
 
-/// Whether the loop keeps the register, or the rows compute it from what the loop keeps, as a
+/// Whether the lop keeps the register, or the rows compute it from what the lop keeps, as a
 /// scaled index that has yet to be hoisted.
-fn is_steady(turns: &Loop, roles: &Roles, insts: Run, r: Reg) -> bool
+fn is_steady(turns: &Lop, roles: &Roles, insts: Run, r: Reg) -> bol
     requires { Turns turns.now × Within_ insts turns.now.f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
@@ -170,10 +170,10 @@ fn is_steady(turns: &Loop, roles: &Roles, insts: Run, r: Reg) -> bool
     keeps(turns, roles, r)
 }
 
-fn keeps_place(turns: &Loop, roles: &Roles, insts: Run, addr: Addr) -> bool
+fn keeps_place(turns: &Lop, roles: &Roles, insts: Run, addr: Addr) -> bol
     requires { Turns turns.now × Within_ insts turns.now.f.now.ninsts }
 {
-    // A word of the frame is loaded again in each turn, whatever was loaded before the loop.
+    // A word of the frame is loaded again in each turn, whatever was loaded before the lop.
     let base = match addr.base {
         Base::Reg { reg } => keeps(turns, roles, reg),
         Base::Area => false,
@@ -185,9 +185,9 @@ fn keeps_place(turns: &Loop, roles: &Roles, insts: Run, addr: Addr) -> bool
     base && index
 }
 
-/// Whether the rows load from a place that the loop does not move a word that the walk would find
+/// Whether the rows load from a place that the lop does not move a word that the walk would find
 /// again: an integer, or a word of a vector.
-fn loads_kept(turns: &Loop, roles: &Roles, insts: Run) -> bool
+fn loads_kept(turns: &Lop, roles: &Roles, insts: Run) -> bol
     requires { Turns turns.now × Within_ insts turns.now.f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
@@ -202,8 +202,8 @@ fn loads_kept(turns: &Loop, roles: &Roles, insts: Run) -> bool
 }
 
 /// Whether the rows make `later` by a sum or a difference that has `held` in it.
-fn is_stepped_in(f: &Func, insts: Run, held: Reg, later: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_stepped_in(f: &Func, insts: Run, held: Reg, later: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -224,7 +224,7 @@ fn is_stepped_in(f: &Func, insts: Run, held: Reg, later: Reg) -> bool
 }
 
 pub fn code_in(f: &Func, insts: Run) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
     ensures { result ≤ insts.len }
 {
     let mut count = 0;
@@ -241,8 +241,8 @@ pub fn code_in(f: &Func, insts: Run) -> u32
     count
 }
 
-impl Loop<'_> {
-    /// The loop's blocks lie in the rows of the order from `first` up to `end`.
+impl Lop<'_> {
+    /// The lop's blocks lie in the rows of the order from `first` up to `end`.
     pub fn first(&self) -> usize
         requires { Turns self.now }
         ensures { result < self.now.analyses.now.graph.norder }
@@ -254,10 +254,10 @@ impl Loop<'_> {
         requires { Turns self.now }
         ensures { result ≤ self.now.analyses.now.graph.norder }
     {
-        self.analyses.loops.end(&self.analyses.graph, self.head)
+        self.analyses.lops.end(&self.analyses.graph, self.head)
     }
 
-    /// The next row after this one with a block of the loop, or else `end` or a later one.
+    /// The next row after this one with a block of the lop, or else `end` or a later one.
     pub fn after(&self, row: usize) -> usize
         requires { Turns self.now × (row < self.now.analyses.now.graph.norder) }
         ensures { row < result }
@@ -265,15 +265,15 @@ impl Loop<'_> {
         self.analyses.next_in(self.head, row)
     }
 
-    pub fn has(&self, b: Label) -> bool
+    pub fn has(&self, b: Label) -> bol
         requires { Turns self.now × InOrder self.now.analyses.now.graph b.id }
     {
-        // The head dominates each block of its loop, which is the quicker test.
+        // The head dominates each block of its lop, which is the quicker test.
         let a = self.analyses;
-        a.dom.dominates(self.head, b) && a.loops.contains(&a.graph, self.head, b)
+        a.dom.dominates(self.head, b) && a.lops.contains(&a.graph, self.head, b)
     }
 
-    pub fn tests(&self, r: Reg) -> bool
+    pub fn tests(&self, r: Reg) -> bol
         requires { Turns self.now }
     {
         let (mut i, end) = (self.first(), self.end());
@@ -288,7 +288,7 @@ impl Loop<'_> {
     }
 
     /// Whether each turn that comes round has passed the block.
-    fn passes(&self, b: Label) -> bool
+    fn passes(&self, b: Label) -> bol
         requires { Turns self.now × InOrder self.now.analyses.now.graph b.id }
     {
         let a = self.analyses;
@@ -303,7 +303,7 @@ impl Loop<'_> {
 
     /// What the head's way round, if `round`, or else its way in, moves to the phi register. None
     /// unless the head has exactly those two.
-    fn handed(&self, phi: Reg, round: bool) -> Option<Operand>
+    fn handed(&self, phi: Reg, round: bol) -> Option<Operand>
         requires { Turns self.now }
     {
         let g = &self.analyses.graph;
@@ -319,15 +319,15 @@ impl Loop<'_> {
         None
     }
 
-    pub fn holds_loop(&self) -> bool
+    pub fn holds_lop(&self) -> bol
         requires { Turns self.now }
     {
         let a = self.analyses;
         let (mut i, end) = (self.first(), self.end());
         while i < end {
             let b = a.graph.order[i].id as usize;
-            if let loops::Within::Loop { head } = a.loops.parent_loop[b] {
-                if a.loops.is_head[b] && head.id == self.head.id {
+            if let lops::Within::Lop { head } = a.lops.parent_lop[b] {
+                if a.lops.is_head[b] && head.id == self.head.id {
                     return true;
                 }
             }
@@ -336,9 +336,9 @@ impl Loop<'_> {
         false
     }
 
-    /// Whether the loop may write memory, holds no other, and gives the phi on its way round a
+    /// Whether the lop may write memory, holds no other, and gives the phi on its way round a
     /// number or a register that it does not change, other than the value that came in.
-    fn comes_to_rest(&self, roles: &Roles, phi: Reg) -> bool
+    fn comes_to_rest(&self, roles: &Roles, phi: Reg) -> bol
         requires { Turns self.now }
     {
         if self.analyses.still[self.head.id as usize] {
@@ -355,12 +355,12 @@ impl Loop<'_> {
         let Some(first) = self.handed(phi, false) else {
             return false;
         };
-        !same(first, later) && !self.holds_loop()
+        !same(first, later) && !self.holds_lop()
     }
 
     /// The most that a peeled first turn may cost for this phi of the head, or 0 if the phi gives
     /// no reason to peel.
-    fn room_for(&self, walked: &Tables, roles: &Roles, phi: Reg, held: Reg, nth: u32) -> u32
+    fn rom_for(&self, walked: &Tables, roles: &Roles, phi: Reg, held: Reg, nth: u32) -> u32
         requires { Turns self.now }
         ensures { result ≤ 1000 }
     {
@@ -377,8 +377,8 @@ impl Loop<'_> {
         }
     }
 
-    /// Whether each turn loads from a place that the loop does not move.
-    fn rereads(&self, roles: &Roles) -> bool
+    /// Whether each turn loads from a place that the lop does not move.
+    fn rereads(&self, roles: &Roles) -> bol
         requires { Turns self.now }
     {
         let (mut i, end) = (self.first(), self.end());
@@ -392,7 +392,7 @@ impl Loop<'_> {
         false
     }
 
-    fn steps(&self, held: Reg, later: Reg) -> bool
+    fn steps(&self, held: Reg, later: Reg) -> bol
         requires { Turns self.now }
     {
         let (mut i, end) = (self.first(), self.end());
@@ -408,7 +408,7 @@ impl Loop<'_> {
     }
 
     /// Whether a way round moves to the phi register what it held, gone on by a step.
-    pub fn is_stepped(&self, phi: Reg, held: Reg) -> bool
+    pub fn is_stepped(&self, phi: Reg, held: Reg) -> bol
         requires { Turns self.now }
     {
         let g = &self.analyses.graph;
@@ -425,7 +425,7 @@ impl Loop<'_> {
     }
 
     /// Whether some value that the head's rows take in goes on by a step in each turn.
-    fn counts(&self, insts: Run) -> bool
+    fn counts(&self, insts: Run) -> bol
         requires { Turns self.now × Within_ insts self.now.f.now.ninsts }
     {
         for row in insts.first..insts.first + insts.len {
@@ -442,14 +442,14 @@ impl Loop<'_> {
         false
     }
 
-    /// A loop that only follows links, as to a root, is taken to end within a turn or two.
-    fn may_run_long(&self) -> bool
+    /// A lop that only follows links, as to a rot, is taken to end within a turn or two.
+    fn may_run_long(&self) -> bol
         requires { Turns self.now }
     {
-        self.counts(self.f.blocks[self.head.id as usize].insts) || self.holds_loop()
+        self.counts(self.f.blocks[self.head.id as usize].insts) || self.holds_lop()
     }
 
-    fn sets(&self, r: Reg) -> bool
+    fn sets(&self, r: Reg) -> bol
         requires { Turns self.now }
     {
         let (mut i, end) = (self.first(), self.end());
@@ -463,8 +463,8 @@ impl Loop<'_> {
         false
     }
 
-    /// Whether a select or a flag of the loop tests `r` against a number.
-    fn picks_by(&self, r: Reg) -> bool
+    /// Whether a select or a flag of the lop tests `r` against a number.
+    fn picks_by(&self, r: Reg) -> bol
         requires { Turns self.now }
     {
         let (mut i, end) = (self.first(), self.end());
@@ -478,14 +478,14 @@ impl Loop<'_> {
         false
     }
 
-    pub fn may_be_copied(&self, twins: &Twins) -> bool
+    pub fn may_be_copied(&self, twins: &Twins) -> bol
         requires { Turns self.now }
     {
         self.costs_at_most(twins, MAX_COST)
     }
 
-    /// Whether the loop is that small, and shares no block with one that is copied.
-    pub fn costs_at_most(&self, twins: &Twins, most: u32) -> bool
+    /// Whether the lop is that small, and shares no block with one that is copied.
+    pub fn costs_at_most(&self, twins: &Twins, most: u32) -> bol
         requires { Turns self.now × (most ≤ 1000) }
     {
         let mut cost = 0;
@@ -506,7 +506,7 @@ impl Loop<'_> {
         ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
     {
         let (mut i, end) = (self.first(), self.end());
-        while i < end && has_room(out) {
+        while i < end && has_rom(out) {
             let block = self.analyses.graph.order[i];
             let new = build::label(out);
             origins[new.id as usize] = Origin::From { block };
@@ -517,7 +517,7 @@ impl Loop<'_> {
     }
 
     /// Copies a block. Its edges lead to the other copies, and the way back to the head to the
-    /// loop.
+    /// lop.
     fn copy_block(&self, out: &mut Func, twins: &Twins, b: Label)
         requires {
             Turns self.now
@@ -585,9 +585,9 @@ impl Loop<'_> {
 /// The most turns that `has_few_turns` takes.
 const MAX_TURNS: u64 = 2;
 
-/// Whether the loop writes no memory and its head tests that `r` is below a number, up to which the
+/// Whether the lop writes no memory and its head tests that `r` is below a number, up to which the
 /// values `seen` rise from at most `MAX_TURNS` below.
-fn has_few_turns(f: &Func, analyses: &Analyses, head: Label, r: Reg, seen: Known) -> bool {
+fn has_few_turns(f: &Func, analyses: &Analyses, head: Label, r: Reg, seen: Known) -> bol {
     let row = head.id as usize % BLOCKS;
     let Term::Branch {
         test: Test::Int {
@@ -605,21 +605,21 @@ fn has_few_turns(f: &Func, analyses: &Analyses, head: Label, r: Reg, seen: Known
     reg.id == r.id && is_near && analyses.still[row]
 }
 
-/// Marks the heads of the loops that cost at most this, once for all the values that they carry.
+/// Marks the heads of the lops that cost at most this, once for all the values that they carry.
 /// Leaves no block with a copy.
 pub fn mark_short(f: &Func, analyses: &Analyses, twins: &mut Twins, most: u32)
-    requires { Good f.now × Analyzed analyses.now f.now × (most ≤ 1000) }
+    requires { God f.now × Analyzed analyses.now f.now × (most ≤ 1000) }
 {
     twins.clear(f);
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        let turns = Loop { f, analyses, head };
-        let is_short = analyses.loops.is_head[head.id as usize] && turns.costs_at_most(twins, most);
+        let turns = Lop { f, analyses, head };
+        let is_short = analyses.lops.is_head[head.id as usize] && turns.costs_at_most(twins, most);
         twins.short[head.id as usize] = is_short;
     }
 }
 
-/// Peels loops in `out`, a copy of `f`, by what the last walk found. Returns whether it peeled any.
+/// Peels lops in `out`, a copy of `f`, by what the last walk found. Returns whether it peeled any.
 pub fn peel<'a>(
     f: &'a Func,
     out: &mut Func,
@@ -628,9 +628,9 @@ pub fn peel<'a>(
     roles: &Roles,
     walked: &Tables,
     twins: &mut Twins,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -653,9 +653,9 @@ pub fn peel<'a>(
         if !in_order(&analyses.graph, head) || !twins.short[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
-        let fits = has_room(out);
-        let most = turns.room_for(walked, roles, Reg { id: r as u32 }, result, nth);
+        let turns = Lop { f, analyses, head };
+        let fits = has_rom(out);
+        let most = turns.rom_for(walked, roles, Reg { id: r as u32 }, result, nth);
         if fits && most > 0 && turns.costs_at_most(twins, most) {
             turns.peel(out, origins, twins);
             any = true;
@@ -665,7 +665,7 @@ pub fn peel<'a>(
     any || told
 }
 
-/// Peels the loops, not yet copied, that have a test for their first turns.
+/// Peels the lops, not yet copied, that have a test for their first turns.
 fn peel_told<'a>(
     f: &'a Func,
     out: &mut Func,
@@ -674,9 +674,9 @@ fn peel_told<'a>(
     roles: &Roles,
     walked: &Tables,
     twins: &mut Twins,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -688,11 +688,11 @@ fn peel_told<'a>(
     let mut any = false;
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        if !analyses.loops.is_head[head.id as usize] {
+        if !analyses.lops.is_head[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
-        let fits = has_room(out);
+        let turns = Lop { f, analyses, head };
+        let fits = has_rom(out);
         let is_small = fits && turns.may_be_copied(twins);
         if is_small && tells_first_turns(&turns, roles, walked) {
             turns.peel(out, origins, twins);
@@ -702,19 +702,19 @@ fn peel_told<'a>(
     any
 }
 
-/// Whether `peel_still` may find a loop.
+/// Whether `peel_still` may find a lop.
 pub fn finds_still<'a>(
     f: &'a Func,
     analyses: &'a Analyses,
     roles: &Roles,
     twins: &mut Twins,
-) -> bool
-    requires { Good f.now × Analyzed analyses.now f.now }
+) -> bol
+    requires { God f.now × Analyzed analyses.now f.now }
 {
     twins.clear(f);
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        let turns = Loop { f, analyses, head };
+        let turns = Lop { f, analyses, head };
         if analyses.still[head.id as usize]
             && turns.costs_at_most(twins, MAX_STILL_COST)
             && turns.rereads(roles)
@@ -725,8 +725,8 @@ pub fn finds_still<'a>(
     false
 }
 
-/// Peels each loop that writes no memory and loads from a place that it does not move: the load
-/// then stands before the loop, and the next walk takes the loop's loads from it.
+/// Peels each lop that writes no memory and loads from a place that it does not move: the load
+/// then stands before the lop, and the next walk takes the lop's loads from it.
 pub fn peel_still<'a>(
     f: &'a Func,
     out: &mut Func,
@@ -734,9 +734,9 @@ pub fn peel_still<'a>(
     analyses: &'a Analyses,
     roles: &Roles,
     twins: &mut Twins,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -752,8 +752,8 @@ pub fn peel_still<'a>(
         if !analyses.still[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
-        let fits = has_room(out);
+        let turns = Lop { f, analyses, head };
+        let fits = has_rom(out);
         let is_small = fits && turns.costs_at_most(twins, MAX_STILL_COST);
         if is_small && turns.rereads(roles) && turns.may_run_long() {
             turns.peel(out, origins, twins);

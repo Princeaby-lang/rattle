@@ -9,13 +9,13 @@ from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Sees, crate, no_exports, specs_of
 from RattleContracts.Link {𝓁} use
-    AlwaysProved, IsConsistent, Linked, Loads, Proofs, in_some_setting, link, may_start
+    AlwaysProved, IsConsistent, Linked, Loads, Profs, in_some_setting, link, may_start
 from RattleContracts.Program {𝓁} use
     AllPredicates, AllSpecsHold, AnyWeakens, HasAllBodies, MeetsIn, Platform, SeesAll,
     declarations_of, has_no_clash, interface_of, program_of, statics_in, with_foreign
-from RattleContracts.Proofs.Marking {𝓁} use no_marks, all_tied
-from RattleContracts.Proofs.Program {𝓁} use AreListed
-from RattleContracts.Proofs.Start {𝓁} use first_name
+from RattleContracts.Profs.Marking {𝓁} use no_marks, all_tied
+from RattleContracts.Profs.Program {𝓁} use AreListed
+from RattleContracts.Profs.Start {𝓁} use first_name
 from RattleContracts.Theorem {𝓁} use AllLinkable, all_predicates, all_proved, all_specs, apart
 from RattleContracts.Thread {𝓁} use MayEnter, retired
 from RattleContracts.Threads.Start {𝓁} use ambient_begins, all_statics
@@ -40,7 +40,7 @@ use RattleOwnership.Stage
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use or_else
-from RattleSep.Adequate.Pool {𝓁} use guarantee
+from RattleSep.Adequate.Pol {𝓁} use guarantee
 from RattleSep.Adequate.Thread {𝓁} use claim
 from RattleSep.Conclusion use Guarantee, Guarantees
 from RattleSep.Cost use raised
@@ -56,11 +56,11 @@ from RattleSpecs.Accounts use Thread, main_thread
 from RattleSpecs.Ambient {𝓁} use Globals, HasGlobals, ambient_type
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use fn_pointer_type
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, there_is
-from RattleSpecs.Proofs.SepRule {𝓁} use shifts
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, there_is
+from RattleSpecs.Profs.SepRule {𝓁} use shifts
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Runtime {𝓁} use HasRuntime
 from RattleSpecs.Thread {𝓁} use ambient_id, fambient, flocals_last
 from RattleTriples.Fold use Fold
@@ -71,7 +71,7 @@ from RattleTriples.Permissions use Permissions
 from RattleTriples.Rule {𝓁} use calls, finishes
 from RattleTypes.Observing use observed_twice
 from RattleTypes.Tracking {𝓁} use ended_with, tracks_ends, tracks_set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -111,17 +111,17 @@ pub record Executable : Type (𝓁 + 3) where
   pub outside : Outside
   -- Every prefix of the trace follows it. The last two are given its calls.
   pub protocol : Protocol
-  -- Whether `main`'s proof puts the log in an invariant, and doesn't give it back.
-  pub shares_log : Bool
+  -- Whether `main`'s prof puts the log in an invariant, and doesn't give it back.
+  pub shares_log : Bol
   -- Whether `main` starts with no share, and owing its farewell.
-  pub retires_main : Bool
+  pub retires_main : Bol
   -- What ghost name 1 holds from the start, if the statics or `main` need to know.
   pub started : Option Model
   pub Returns : Value → List Exchange → Type 𝓁
   pub Exits : (status : ℕ) → List Exchange → Type 𝓁
 
 -- A `main` that retires picks its farewell's level.
-abbrev pub SuitsMain : (retires : Bool) (Suits : Thread → Type 0) → Fold → Home → Type 0
+abbrev pub SuitsMain : (retires : Bol) (Suits : Thread → Type 0) → Fold → Home → Type 0
 SuitsMain false Suits _ home = Suits (main_thread home)
 SuitsMain true Suits fold home =
     (level : ℕ) × ((name : ℕ)
@@ -265,7 +265,7 @@ mod _ (e : Executable) where
               ∗ has_started e.started
             ⇛ calls_main guarantee_for.fold
 
-    pub record ExecutableProof : Type (𝓁 + 3) where
+    pub record ExecutableProf : Type (𝓁 + 3) where
       pub each_crate : AllLinkable e.crates
       pub foreign : (f : Callee) (s : Row)
           → (specs_of e.platform.assumed).Declares f s
@@ -277,14 +277,14 @@ mod _ (e : Executable) where
             ⇛ all_statics ⦃G = globals⦄
       pub main : StartsMain
 
-    mod _ (claims : guarantee_for ≡ guarantee) (proof : ExecutableProof) where
+    mod _ (claims : guarantee_for ≡ guarantee) (prof : ExecutableProf) where
       trace_begins : first_log ⊢ trace e.protocol []
       unfolding trace
       trace_begins =
           let covers = e.protocol.covers in
           let Extends = λ (g : Guarantee {𝓁}) (events : List Event) (entry : Event).
             g.Allowed events → g.Allowed (events ++ [ entry ]) in
-          choosing _ ([], refl,
+          chosing _ ([], refl,
               record {
                 is_logged = λ it covered.
                     ap (λ (g : Guarantee {𝓁}). g.is_free it) (sym claims) ∙ λ i.
@@ -304,18 +304,18 @@ mod _ (e : Executable) where
               refl)
             itself
 
-      if_shared : (shares_log : Bool) (own : Assertion)
+      if_shared : (shares_log : Bol) (own : Assertion)
           → first_name ∗ own ⊢ cond shares_log (first_name ∗ own) own
       if_shared true _ = itself
       if_shared false _ = second _
 
-      pub executable_proofs :
-          InExecutable → Proofs e.platform (runtime e.globals ∷ e.crates) main_call
-      executable_proofs inside = record {
+      pub executable_profs :
+          InExecutable → Profs e.platform (runtime e.globals ∷ e.crates) main_call
+      executable_profs inside = record {
         each_crate = (λ f s h. absurd h.lower,
-            all_proved (runtime_in inside proof.globals) e.crates inside.bodies proof.each_crate);
-        foreign = proof.foreign;
-        credits = proof.main.credits;
+            all_proved (runtime_in inside prof.globals) e.crates inside.bodies prof.each_crate);
+        foreign = prof.foreign;
+        credits = prof.main.credits;
         starts = λ placement. shifts _ _ λ w left. in_left _ (
             in_left _ (
               by do
@@ -331,10 +331,10 @@ mod _ (e : Executable) where
                 have [ "bound" ] [ "bound", "copy" ]
                     (at_most_twice _ ⨾ mono itself (there_is setbacks_at_most n))
                 have [ "for_statics", "statics", "copy" ] [ "statics" ] (adding_started e.started _)
-                update [ "statics" ] [ "statics" ] (proof.statics placement)
+                update [ "statics" ] [ "statics" ] (prof.statics placement)
                 have [ "thread" ] [ "owes", "locals" ] itself
                 update [ "home", "statics", "locals" ] [ "ambient" ]
-                    (ambient_begins ⦃G = proof.globals⦄ 0 Stage.unbounded)
+                    (ambient_begins ⦃G = prof.globals⦄ 0 Stage.unbounded)
                 let home = S.home
                 let retires : S.machine.retires_main ≡ e.retires_main =
                     ap (λ (g : Guarantee {𝓁}). g.retires_main) (sym claims)
@@ -343,9 +343,9 @@ mod _ (e : Executable) where
                 have [ "credits", "trace", "bound" ] [ "pre" ] (adding_credits _ _)
                 have [ "name", "pre" ] [ "pre" ] (if_shared e.shares_log _)
                 have [ "for_pre", "pre" ] [ "pre" ] (adding_started e.started _)
-                update [ "pre" ] [ "pre" ] (proof.main.pre home n)
+                update [ "pre" ] [ "pre" ] (prof.main.pre home n)
                 update [ "ambient", "owes", "share", "pre", "for_post" ] [ "called" ]
-                    (proof.main.called proof.globals claims retires home n)
+                    (prof.main.called prof.globals claims retires home n)
                 finish [ "called" ] (along (λ (g : Guarantee {𝓁}). calls_main g.fold) claims)));
       }
 
@@ -375,7 +375,7 @@ mod _ (e : Executable) where
     pub no_clash : has_no_clash e.platform (runtime e.globals ∷ e.crates) ≡ true
     pub loads : Loads program_for
     pub may_be_silent : e.protocol.Allowed []
-    pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → ExecutableProof
+    pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → ExecutableProf
 
   pub verified_consistent : Verified → IsConsistent guarantee_for
   verified_consistent v = (refl, v.may_be_silent)
@@ -386,7 +386,7 @@ mod _ (e : Executable) where
     pub no_clash : has_no_clash e.platform (runtime e.globals ∷ e.crates) ≡ true
     pub loads : Loads program_for
     pub may_be_silent : e.protocol.Allowed []
-    pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → mark ≡ S.mark → ExecutableProof
+    pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → mark ≡ S.mark → ExecutableProf
 
   abbrev pub with_no_marks : Verified → VerifiedWith no_marks
   with_no_marks v = record {
@@ -394,7 +394,7 @@ mod _ (e : Executable) where
     no_clash = v.no_clash;
     loads = v.loads;
     may_be_silent = v.may_be_silent;
-    proof = λ ⦃R⦄ ⦃S⦄ inside _. v.proof inside;
+    prof = λ ⦃R⦄ ⦃S⦄ inside _. v.prof inside;
   }
 
   abbrev pub marked_always : {mark : Name → Mark}
@@ -405,7 +405,7 @@ mod _ (e : Executable) where
     marked = v.marked;
     in_any_setting = λ ⦃R⦄ ⦃S⦄ linked marks.
         let inside = in_executable linked in
-        executable_proofs linked.claims (v.proof inside marks) inside;
+        executable_profs linked.claims (v.prof inside marks) inside;
   }
 
   pub verified_always :
@@ -414,12 +414,12 @@ mod _ (e : Executable) where
 
   specs_from : ⦃R : Resources⦄ ⦃S : Setting⦄
       → Linked e.platform (runtime e.globals ∷ e.crates) guarantee_for
-      → ExecutableProof
+      → ExecutableProf
       → AllSpecsHold e.crates
-  specs_from linked proof =
+  specs_from linked prof =
       let inside = in_executable linked in
-      all_specs (runtime_in inside proof.globals) e.crates inside.bodies
-        (λ I a s h. linked.weakenings I a s (inr h)) proof.each_crate
+      all_specs (runtime_in inside prof.globals) e.crates inside.bodies
+        (λ I a s h. linked.weakenings I a s (inr h)) prof.each_crate
 
   verified_specs : {mark : Name → Mark}
       → VerifiedWith mark
@@ -427,17 +427,17 @@ mod _ (e : Executable) where
       → Linked e.platform (runtime e.globals ∷ e.crates) guarantee_for
       → mark ≡ S.mark
       → AllSpecsHold e.crates
-  verified_specs v linked marks = specs_from linked (v.proof (in_executable linked) marks)
+  verified_specs v linked marks = specs_from linked (v.prof (in_executable linked) marks)
 
-  pub record HasAProof (mark : Name → Mark) : Type (𝓁 + 3) where
+  pub record HasAProf (mark : Name → Mark) : Type (𝓁 + 3) where
     pub marked : IsMarked interface_for mark
-    pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → mark ≡ S.mark → ExecutableProof
+    pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → InExecutable → mark ≡ S.mark → ExecutableProf
 
   pub proved_keeps : {mark : Name → Mark}
       → has_no_clash e.platform (runtime e.globals ∷ e.crates) ≡ true
       → Loads program_for
       → e.protocol.Allowed []
-      → HasAProof mark
+      → HasAProf mark
       → Guarantees program_for main_call guarantee_for
   proved_keeps {mark} no_clash loads may_be_silent it =
       link e.platform (runtime e.globals ∷ e.crates) main_call guarantee_for no_clash
@@ -447,7 +447,7 @@ mod _ (e : Executable) where
           marked = it.marked;
           in_any_setting = λ ⦃R⦄ ⦃S⦄ linked marks.
               let inside = in_executable linked in
-              executable_proofs linked.claims (it.proof inside marks) inside;
+              executable_profs linked.claims (it.prof inside marks) inside;
         })
         loads
 
@@ -483,4 +483,4 @@ mod _ (e : Executable) where
   pub verified_correct : {sound : AreSound e.rules} → Verified → IsAdequate
   verified_correct {sound} v = adequate_by (with_no_marks v) sound λ R S linked _.
       specs_from ⦃R = R⦄ ⦃S = S⦄ linked
-        (v.proof ⦃R = R⦄ ⦃S = S⦄ (in_executable ⦃R = R⦄ ⦃S = S⦄ linked))
+        (v.prof ⦃R = R⦄ ⦃S = S⦄ (in_executable ⦃R = R⦄ ⦃S = S⦄ linked))

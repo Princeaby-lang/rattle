@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/kernel_rejected.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -30,7 +30,7 @@ A refusal of the kernel's own.
 
 | Field | Type | What it is |
 |---|---|---|
-| `kind` | `antt_terms::ErrorKind` | the kernel's kind, which is the error's too |
+| `kind` | `antt_terms::ErrorKind` | the kernel's kind, which is the error's to |
 | `sentence` | `NotYet` | what the kernel says, with what antt added where it received the refusal, such as where a limit was met |
 | `shows` | `Vec<ShownTerm>` | the terms that the sentence shows, in its order; none where the refusal was printed before it reached the elaborator, as that of a whole declaration is |
 | `limit` | `Option<Limit>` | the limit that was met, if the refusal names one |

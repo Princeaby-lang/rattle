@@ -4,20 +4,20 @@
 -- Scopes: what an enclosed object shares with the one around it.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
-from Rattle.flat.specs.Internal.Writing.Objects use AreTidy, is_aside, leads_to_shared, room_at
+from Rattle.flat.specs.Internal.Writing.Objects use AreTidy, is_aside, leads_to_shared, rom_at
 from Rattle.flat_ir.specs.Program use Encloses, directly, further, lasting, shared
-from Rattle.flat_ir.types use Room
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
+from Rattle.flat_ir.types use Rom
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
 from RattleLists.Cases use below_or_beyond
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, length
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use sym, ◌∙◌, ◌≡◌
 
-mod _ (objects : List Room) where
+mod _ (objects : List Rom) where
   steps_suffice : (steps more object : ℕ)
       → object < steps
       → object < more
@@ -26,7 +26,7 @@ mod _ (objects : List Room) where
   steps_suffice zero _ _ never _ = absurd (omega only never)
   steps_suffice (suc _) zero _ _ never = absurd (omega only never)
   steps_suffice (suc steps) (suc more) object below under =
-      let outer = (room_at objects object).outer in
+      let outer = (rom_at objects object).outer in
       elim (below_or_beyond outer object) [
         | inl earlier ↦ rw (ltb_of_lt outer object earlier) (
             steps_suffice steps more outer (omega only (earlier, below))
@@ -35,35 +35,35 @@ mod _ (objects : List Room) where
       ]
 
   pub side_inside : (object : ℕ)
-      → (room_at objects object).outer < object
-      → is_aside objects object ≡ is_aside objects (room_at objects object).outer
+      → (rom_at objects object).outer < object
+      → is_aside objects object ≡ is_aside objects (rom_at objects object).outer
   unfolding leads_to_shared
   side_inside object earlier =
-      let outer = (room_at objects object).outer in
+      let outer = (rom_at objects object).outer in
       rw (ltb_of_lt outer object earlier)
         (steps_suffice object (suc outer) outer earlier (omega only))
 
   pub side_outside : (object : ℕ)
-      → object ≤ (room_at objects object).outer
-      → is_aside objects object ≡ eqb (room_at objects object).outer shared
+      → object ≤ (rom_at objects object).outer
+      → is_aside objects object ≡ eqb (rom_at objects object).outer shared
   unfolding leads_to_shared
   side_outside object later = rw (not-ltb_of_le _ object later)
 
-  pub room_is : (object : ℕ) (room : Room)
-      → get_elem? objects object ≡ some room
-      → room_at objects object ≡ room
-  room_is object room found =
+  pub rom_is : (object : ℕ) (rom : Rom)
+      → get_elem? objects object ≡ some rom
+      → rom_at objects object ≡ rom
+  rom_is object rom found =
       some-injective _ _
-        (sym (get_elem?-eq-get_or objects _ (index_in_bounds objects object room found)) ∙ found)
+        (sym (get_elem?-eq-get_or objects _ (index_in_bounds objects object rom found)) ∙ found)
 
   pub inner_exists : {outer inner : ℕ} → Encloses objects outer inner → inner < length objects
-  inner_exists (directly {inner = inner} {room = room} found) =
-      index_in_bounds objects inner room found
+  inner_exists (directly {inner = inner} {rom = rom} found) =
+      index_in_bounds objects inner rom found
   inner_exists (further _ second) = inner_exists second
 
   -- A relation that holds of each object and its scope, and chains, holds of each enclosure.
   pub by_enclosure : (R : (outer inner : ℕ) → Type 0)
-      → ((inner : ℕ) → inner < length objects → R (room_at objects inner).outer inner)
+      → ((inner : ℕ) → inner < length objects → R (rom_at objects inner).outer inner)
       → ((outer middle inner : ℕ)
           → middle < length objects
           → R outer middle
@@ -71,8 +71,8 @@ mod _ (objects : List Room) where
           → R outer inner)
       → {outer inner : ℕ} → Encloses objects outer inner
       → R outer inner
-  by_enclosure R once _ (directly {inner = inner} {room = room} found) =
-      rw (← room_is inner room found) (once inner (index_in_bounds objects inner room found))
+  by_enclosure R once _ (directly {inner = inner} {rom = rom} found) =
+      rw (← rom_is inner rom found) (once inner (index_in_bounds objects inner rom found))
   by_enclosure R once twice (further first second) =
       twice _ _ _ (inner_exists first) (by_enclosure R once twice first)
         (by_enclosure R once twice second)
@@ -80,8 +80,8 @@ mod _ (objects : List Room) where
   mod _ (tidy : AreTidy objects) where
     pub scope_is_earlier : (object : ℕ)
         → object < length objects
-        → (room_at objects object).outer < length objects
-        → (room_at objects object).outer < object
+        → (rom_at objects object).outer < length objects
+        → (rom_at objects object).outer < object
     scope_is_earlier object below exists = elim (tidy.1 object below).scope [
       | inl earlier ↦ earlier
       | inr none ↦ absurd (omega only (none, exists, tidy.0))
@@ -89,7 +89,7 @@ mod _ (objects : List Room) where
 
     pub record IsInside (outer inner : ℕ) : Type 0 where
       pub earlier : outer < inner
-      pub nests : ¬ ((room_at objects inner).outer ≡ lasting)
+      pub nests : ¬ ((rom_at objects inner).outer ≡ lasting)
       pub side : is_aside objects inner ≡ is_aside objects outer
 
     pub is_inside : {outer inner : ℕ}
@@ -111,16 +111,16 @@ mod _ (objects : List Room) where
             side = (late middle).side ∙ (early exists).side;
           }
 
-    pub side_under : {root inner : ℕ}
-        → Encloses objects root inner
-        → shared ≤ root
-        → ¬ (root ≡ lasting)
-        → ¬ ((room_at objects inner).outer ≡ lasting) × (is_aside objects inner ≡ eqb root shared)
-    side_under (directly {inner = inner} {room = room} found) is_root other =
-        let same = room_is inner room found in
-        let below = index_in_bounds objects inner room found in
+    pub side_under : {rot inner : ℕ}
+        → Encloses objects rot inner
+        → shared ≤ rot
+        → ¬ (rot ≡ lasting)
+        → ¬ ((rom_at objects inner).outer ≡ lasting) × (is_aside objects inner ≡ eqb rot shared)
+    side_under (directly {inner = inner} {rom = rom} found) is_rot other =
+        let same = rom_is inner rom found in
+        let below = index_in_bounds objects inner rom found in
         (rw same other,
-          rw (← same) (side_outside inner (rw same (omega only (is_root, below, tidy.0)))))
-    side_under (further first second) is_root other =
+          rw (← same) (side_outside inner (rw same (omega only (is_rot, below, tidy.0)))))
+    side_under (further first second) is_rot other =
         let inside = is_inside second (inner_exists first) in
-        (inside.nests, inside.side ∙ (side_under first is_root other).1)
+        (inside.nests, inside.side ∙ (side_under first is_rot other).1)

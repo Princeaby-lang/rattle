@@ -15,11 +15,11 @@ from RattleDenotation.Coroutine use
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Function, Statement, skip, ◌⨾◌
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
 from RattlePruning.Selections use Selection, by_arms, by_body, by_statement
 from RattleTables.Table use gather
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -41,7 +41,7 @@ mutual
       rw (append_assoc, ← flat_body on_false after) (flat_body on_true (all_in_body on_false after))
   flat_statement (Mir.switch _ arms) after = flat_arms arms after
   flat_statement (Mir.block body) after = flat_body body after
-  flat_statement (Mir.loop body) after = flat_body body after
+  flat_statement (Mir.lop body) after = flat_body body after
   flat_statement _ _ = refl
 
   flat_arms : (arms : Arms) (after : List Statement)
@@ -50,7 +50,7 @@ mutual
       rw (append_assoc, ← flat_arms rest after) (flat_body body (all_in_arms rest after))
   flat_arms (Mir.otherwise body) after = flat_body body after
 
-mod _ {A : Type 0} {test : A → Bool} where
+mod _ {A : Type 0} {test : A → Bol} where
   pub all_none : All test []
   all_none = record { at = λ _ never. absurd never }
 
@@ -76,7 +76,7 @@ mod _ {A : Type 0} {test : A → Bool} where
   all_right : (left right : List A) → All test (left ++ right) → All test right
   all_right left right all = record { at = λ it found. all.at it (in_right it left right found) }
 
-mod _ {test : Selection → Bool} where
+mod _ {test : Selection → Bol} where
   abbrev IfFound : Option Body → Type 0
   IfFound (some body) = All test (by_body body)
   IfFound none = Unit
@@ -123,8 +123,8 @@ mod _ {test : Selection → Bool} where
       in_statement (Mir.block body) all =
           within (from_label number body) (λ part. Mir.block part ⨾ skip) (after_label body all)
             λ _ it. all_both it all_none
-      in_statement (Mir.loop body) all =
-          within (from_label number body) (λ part. Mir.block part ⨾ Mir.loop body ⨾ skip)
+      in_statement (Mir.lop body) all =
+          within (from_label number body) (λ part. Mir.block part ⨾ Mir.lop body ⨾ skip)
             (after_label body all) λ _ it. all_both it (all_both all all_none)
       in_statement (Statement.cond _ on_true on_false) all =
           either _ _ (after_label on_true (all_left _ _ all))

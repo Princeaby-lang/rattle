@@ -41,7 +41,7 @@ pub(crate) struct ImplName {
     first: ItemId,
     term: Ty,
     /// `Self` is a type as well, so it needn't meet a bound.
-    is_self: bool,
+    is_self: bol,
 }
 
 impl ImplName {
@@ -55,7 +55,7 @@ impl ImplName {
         }
     }
 
-    pub(crate) fn is_self(self) -> bool {
+    pub(crate) fn is_self(self) -> bol {
         self.is_self
     }
 }
@@ -195,7 +195,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    pub(crate) fn is_impl_name(&mut self, written: Type<'a>) -> bool
+    pub(crate) fn is_impl_name(&mut self, written: Type<'a>) -> bol
         ensures { Stays self.old self.new }
     {
         match written.kind() {
@@ -269,7 +269,7 @@ impl<'a> Scope<'a> {
         impls: &[ItemId],
         arguments: &Arguments,
         inner: NamedArgument,
-    ) -> Result<bool, Error>
+    ) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires arguments { HasAll types.old.table arguments.now.terms }
         requires inner { Has types.old.table inner.name.term }
@@ -289,7 +289,7 @@ impl<'a> Scope<'a> {
         item: &Item,
         arguments: &Arguments,
         inner: NamedArgument,
-    ) -> Result<bool, Error>
+    ) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires arguments { HasAll types.old.table arguments.now.terms }
         requires inner { Has types.old.table inner.name.term }
@@ -314,7 +314,7 @@ impl<'a> Scope<'a> {
         declared: (ItemId, Ty),
         arguments: &Arguments,
         inner: NamedArgument,
-    ) -> Result<bool, Error>
+    ) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires arguments { HasAll types.old.table arguments.now.terms }
         requires inner { Has types.old.table inner.name.term }
@@ -494,7 +494,7 @@ impl<'a> Scope<'a> {
         &self,
         types: &Inference,
         impls: &[ItemId],
-        are_imported: bool,
+        are_imported: bol,
         bound: Ty,
     ) -> Result<Option<&'a Item>, Error>
         requires ready { IsReady self.now types.now }
@@ -560,14 +560,14 @@ pub(super) fn add_name(named: &mut Vec<NamedArgument>, argument: NamedArgument)
     named.push(argument);
 }
 
-pub(crate) fn is_self(written: Type<'_>) -> bool {
+pub(crate) fn is_self(written: Type<'_>) -> bol {
     match written.kind() {
         TypeKind::Path(path) => matches!(path.as_ident(), Some(name) if name.as_str() == "Self"),
         _ => false,
     }
 }
 
-fn takes_named_impls(items: &Items, bound: Head) -> bool {
+fn takes_named_impls(items: &Items, bound: Head) -> bol {
     match trait_of(bound) {
         Some(id) => matches!(items.find(id), Some(item) if item.takes_named_impls()),
         None => false,
@@ -593,7 +593,7 @@ pub(super) fn header_of(item: &Item) -> Option<Ty>
     }
 }
 
-fn may_fit(item: &Item, types: &Inference, bound: Ty) -> bool
+fn may_fit(item: &Item, types: &Inference, bound: Ty) -> bol
     requires { Has types.now.table bound }
 {
     let Some(header) = header_of(item) else {
@@ -615,7 +615,7 @@ fn may_fit(item: &Item, types: &Inference, bound: Ty) -> bool
 }
 
 /// Whether a type mentions a parameter past the first `count`.
-pub(super) fn holds_witness(table: &Table, ty: Ty, count: usize) -> bool
+pub(super) fn holds_witness(table: &Table, ty: Ty, count: usize) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new(ty);

@@ -19,14 +19,14 @@ from Rattle.runtime_theory.specs.Lemmas.Requests use
     saved_registers, task_of
 from Rattle.runtime_theory.specs.Lemmas.Runs use
     Has, Performs, Runs, Site, Task, branches, branches_to, divides, does_nothing, falls_through,
-    finds, here, keeps_low_bits, labeled, labeled_first, later, looking_ahead, passes, plainly,
+    finds, here, keeps_low_bits, labeled, labeled_first, later, loking_ahead, passes, plainly,
     regroups, selects, stores, subtracts, within, ◌◁◌
 from Rattle.runtime_theory.specs.Linux use Names
 from RattleIntegers.Integer use pos
 from RattleMemory.Result use Result
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -39,13 +39,13 @@ asking_for_pages flags s = set_register R9 0 (
 abbrev pub timeout_address : (start : Core) → ℕ
 timeout_address start = cond (eqb (start.register Rdx % 256) 0) 0 (start.register Rsp - 16)
 
-abbrev pub has_no_time : (start : Core) → Bool
+abbrev pub has_no_time : (start : Core) → Bol
 has_no_time start = not (eqb (start.register Rdx % 256) 0) && eqb (start.register Rcx) 0
 
 abbrev highest_start : Core → ℕ
 highest_start s = max (2 ^ 47 - 8192 - s.register Rdx) (s.register Rsp)
 
-abbrev pub asks_to_remap : Core → Bool
+abbrev pub asks_to_remap : Core → Bol
 asks_to_remap s =
     ltb 0 (s.register Rsi)
     && leb (s.register Rsi) (s.register Rdx)
@@ -56,7 +56,7 @@ asks_to_remap s =
 abbrev below_quarter : (size : ℕ) → ℕ
 below_quarter size = cond (eqb size 0x20_0000) size (wrap (size * 2 ^ 45))
 
-abbrev pub needs_no_advice : (size : ℕ) → Bool
+abbrev pub needs_no_advice : (size : ℕ) → Bol
 needs_no_advice size = eqb (below_quarter size) 0
 
 abbrev pub advice_for : (size : ℕ) → ℕ
@@ -65,7 +65,7 @@ advice_for size = cond (eqb size 0x20_0000) 14 15
 pub is_advice : (size : ℕ) → is_page_advice (advice_for size) ≡ true
 is_advice size = by_test (eqb size 0x20_0000)
   where
-    by_test : (is_one : Bool) → is_page_advice (cond is_one 14 15) ≡ true
+    by_test : (is_one : Bol) → is_page_advice (cond is_one 14 15) ≡ true
     by_test true = refl
     by_test false = refl
 
@@ -87,7 +87,7 @@ is_numbered _ = refl
 set_to_itself : (r : Register) (s : Core) → set_register r (s.register r) s ≡ s
 set_to_itself r s = λ i. record s { register = λ other. same other _ refl i }
   where
-    same : (other : Register) (b : Bool)
+    same : (other : Register) (b : Bol)
         → eqb (register_number other) (register_number r) ≡ b
         → cond b (s.register r) (s.register other) ≡ s.register other
     same _ false _ = refl
@@ -137,7 +137,7 @@ mod _ {task : Task} {Rest : Fragment} {s : Core} where
           λ no_bytes. regroups (plainly
               (passes _ (next _ (grind_qf only no_bytes) (refl, refl) (refl, refl, refl)))))))
 
-mod _ {site : Site} {scratch : ℕ → Bool} where
+mod _ {site : Site} {scratch : ℕ → Bol} where
   pub requests_pages_with :
       {s : Core} {Rest : Fragment} {flags size : ℕ} {Then : (result : ℕ) → Goal}
       → s.register Rsi ≡ size
@@ -167,7 +167,7 @@ mod _ {site : Site} {scratch : ℕ → Bool} where
         next (resume result other (set_register Rax 9 (asking_for_pages flags s))) fits
           (refl, has_size) refl
 
-mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame scratch start) where
+mod _ (site : Site) {scratch : ℕ → Bol} {start : Core} (frame : HasFrame scratch start) where
   abbrev Once :
       (words : List ℕ) (Result : (result returned : ℕ) → Type 0) → Fragment → Core → Type 0
   Once words Result = Performs (
@@ -357,7 +357,7 @@ mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame sc
       asks_to_remap start ≡ false
       → Performs (task_of site scratch (IsBack start λ it. it ≡ 0)) RemapCode start
   skips_remap skips = labeled λ failed.
-      looking_ahead (four_later (four_later (four_later (four_later here)))) λ leave.
+      loking_ahead (four_later (four_later (four_later (four_later here)))) λ leave.
         plainly
         ◁ branches_to failed refl (λ _. leave _ (gives_null (refl, refl, refl)))
             λ has_size.

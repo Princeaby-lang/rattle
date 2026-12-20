@@ -29,7 +29,7 @@ def zeroPages (p : PageRange) (x : MmState) : MmState :=
       (if stack then [fresh] else sealed.map fun k => ⟨x.nextFrame + k, 1⟩) ++ x.immovable
     stack.frames := if stack then afterFirst fresh x.stack.frames else x.stack.frames }
 
-def MmState.unsealedStack (x : MmState) (p : PageRange) : Bool := x.stackOrFree p && !x.sealedIn p
+def MmState.unsealedStack (x : MmState) (p : PageRange) : Bol := x.stackOrFree p && !x.sealedIn p
 
 /-- A change to pages that must be anonymous or unsealed stack, in none of these states. It skips
 `surelyFree` ones. -/
@@ -39,7 +39,7 @@ def advising (p : PageRange) (barred : List PageState) (f : MmState → MmState)
     && x.allPages p (·.all (!barred.contains ·.state)))
 
 /-- Freed, writable and not executable. -/
-def MmState.lazyFree (x : MmState) (page : Nat) : Bool :=
+def MmState.lazyFree (x : MmState) (page : Nat) : Bol :=
   (x.pages.get page).any fun m => m.writable && !m.executable && m.state == .lazyFree
 
 /-- A freed page that is written has kept its bytes, or holds zeros. -/
@@ -68,15 +68,15 @@ def borrowFreed (page : Nat) : M Unit := do
   reuseFreed page
   pin (inBytes page) pageBytes
 
-def returnFreed (written : Nat → Bool) (page : Nat) : M Unit :=
+def returnFreed (written : Nat → Bol) (page : Nat) : M Unit :=
   advising ⟨page, 1⟩ [] fun x =>
     setPageState ⟨page, 1⟩ [.normal] (if written page then .normal else .lazyFree)
       { x with borrowed := x.borrowed.set page false }
 
-/-- Run `c` over `room`. Pages outside `filled` stay freed. -/
-def fillingFreed {α : Type} (x : MmState) (room : List Buffer) (filled : α → List Buffer)
+/-- Run `c` over `rom`. Pages outside `filled` stay freed. -/
+def fillingFreed {α : Type} (x : MmState) (rom : List Buffer) (filled : α → List Buffer)
     (c : M α) : M α :=
-  let freed := room.flatMap x.freedUnder
+  let freed := rom.flatMap x.freedUnder
   if freed.isEmpty then c
   else do
     forM borrowFreed freed

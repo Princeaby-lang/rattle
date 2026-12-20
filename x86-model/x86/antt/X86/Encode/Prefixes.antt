@@ -11,7 +11,7 @@ use X86.Decode.Head
 use X86.Decode.Head.{Dialect, Dialect-apx, Dialect-is64Bit, Head, MandatoryPrefix}
 use X86.Decode.Head.MandatoryPrefix.{np, p66, pF2, pF3}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, eqOption, modNat, mulNat, none, some, subNat,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, eqOption, modNat, mulNat, none, some, subNat,
   !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Mode
@@ -25,7 +25,7 @@ use X86.Syntax.Operand.Encoding.{evex, legacy, vex}
 unfoldable pub byte : (n : Nat) → Byte
 byte n = Bits.ofNat 8 n
 
-unfoldable pub flag : (b : Bool) → Nat
+unfoldable pub flag : (b : Bol) → Nat
 flag b = if b then 1 else 0
 
 unfoldable pub bit3 : (n : Nat) → Nat
@@ -34,7 +34,7 @@ bit3 n = n / 8 % 2
 unfoldable pub bit4 : (n : Nat) → Nat
 bit4 n = n / 16 % 2
 
-unfoldable pub byteIf : (b : Bool) (c : Byte) → List Byte
+unfoldable pub byteIf : (b : Bol) (c : Byte) → List Byte
 byteIf b c = if b then [ c ] else []
 
 unfoldable pub segPrefix : Seg → Byte
@@ -107,10 +107,10 @@ escape h = elim h.encoding [
 unfoldable pub headBytes : (h : Head) → List Byte
 headBytes h = addressPrefixes h ++ escape h ++ [ h.opcode ]
 
-unfoldable pub noEvexFields : (h : Head) → Bool
+unfoldable pub noEvexFields : (h : Head) → Bol
 noEvexFields h = h.v4 == 0 && h.aaa == 0 # 3 && ! h.z && ! h.evexB && ! h.nd
 
-unfoldable pub escapeValid : (d : Dialect) (h : Head) → Bool
+unfoldable pub escapeValid : (d : Dialect) (h : Head) → Bol
 escapeValid d h = elim h.encoding [
   | legacy ↦
       noEvexFields h
@@ -135,7 +135,7 @@ escapeValid d h = elim h.encoding [
 ]
 
 -- The dialect has every prefix that the head needs.
-unfoldable pub headValid : (d : Dialect) (h : Head) → Bool
+unfoldable pub headValid : (d : Dialect) (h : Head) → Bol
 headValid d h =
     escapeValid d h
     && (if Dialect-is64Bit d

@@ -22,11 +22,11 @@ from Rattle.specializer_rules.specs.Lemmas.Visiting.Tagging use computes_tag, fe
 from Rattle.specializer_rules.specs.Moves use Assigned, Computed, Gets
 from Rattle.specializer_rules.specs.Sending use Tags
 from Rattle.specializer_rules.specs.Visiting use several
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleSpecializer.Meaning use Frame, at
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_or-set_same, length, length-set, set
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -43,7 +43,7 @@ row_at {store} {own} rows position row inside is =
 
 -- ## The tag
 
-pub record IsTagged (old new : Builder) (by_variant : Bool) (value tag : ℕ) : Type 1 where
+pub record IsTagged (old new : Builder) (by_variant : Bol) (value tag : ℕ) : Type 1 where
   pub does : Does old new λ scene first last. Tags scene first last by_variant value tag
   pub keeps : KeepsKnowledge old new
   pub no_leaf : AddsNoLeaf old new
@@ -99,13 +99,13 @@ IsFound old new number only value =
     ((only < several) × (value ≡ only) × (new ≡ old) × Unit {1})
     ⊎ (DoesIf (number < length old.variables) old new (2 ^ 32)
           (λ scene first last. Gets scene first last number value)
-        × Touches old new (λ _. 0 < old.floor)
+        × Touches old new (λ _. 0 < old.flor)
         × AddsNoLeaf old new
         × (new.is_reachable ≡ old.is_reachable))
 
 mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
     (call switch number only value tag : ℕ) where
-  binds : (by_variant : Bool)
+  binds : (by_variant : Bol)
       → IsFound old middle number only value
       → IsTagged middle new by_variant value tag
       → ((call < switch) × (call + 2 < 2 ^ 32)
@@ -122,8 +122,8 @@ mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
     };
     no_leaf = rw same at tagged.no_leaf;
     is_reachable = rw same at tagged.is_reachable;
-    at = λ order room.
-        let (bound, kind) = rebinds order room in
+    at = λ order rom.
+        let (bound, kind) = rebinds order rom in
         (bound,
           rw kind (record {
             at = λ all sound _.
@@ -148,8 +148,8 @@ mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
     };
     no_leaf = λ it p is. no_leaf it (tagged.no_leaf it p is) is;
     is_reachable = tagged.is_reachable ∙ same;
-    at = λ order room.
-        let (bound, kind) = rebinds order room in
+    at = λ order rom.
+        let (bound, kind) = rebinds order rom in
         (bound,
           rw kind (record {
             at = λ all sound there.
@@ -175,15 +175,15 @@ mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
 
   mod _ (is_found : IsFound old middle number only value) (first : Walker)
       (is_first : first ≡ record w { values = set w.values (own.values + call) value }) where
-    pub binds_bool :
+    pub binds_bol :
         ¬ ((call + 2) ≤ switch) × (new ≡ middle) × (later ≡ first) × (tag ≡ value)
         → BindsResult own old new w later call switch number only
-    binds_bool (near, same, is_later, is_tag) =
-        binds false is_found (rw (same, is_tag) (is_own_tag middle value)) λ order room.
+    binds_bol (near, same, is_later, is_tag) =
+        binds false is_found (rw (same, is_tag) (is_own_tag middle value)) λ order rom.
           let next : switch - 1 ≡ call = omega only (order, near) in
           let here =
             get_or-set_same w.values (own.values + call) value no_index
-              (omega only (order, room)) in
+              (omega only (order, rom)) in
           (rw (is_later, is_first)
               (record {
                 only_values = (refl, length-set w.values _ value);
@@ -198,7 +198,7 @@ mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
           × (later ≡ record first { values = set first.values (own.values + (switch - 1)) tag })
         → IsTagged middle new true value tag
         → BindsResult own old new w later call switch number only
-    binds_variant (far, is_later) tagged = binds true is_found tagged λ order room.
+    binds_variant (far, is_later) tagged = binds true is_found tagged λ order rom.
         let values = set w.values (own.values + call) value in
         let long = length-set w.values (own.values + call) value in
         (rw (is_later, is_first)
@@ -206,8 +206,8 @@ mod _ (own : Own-Frame) (old middle new : Builder) (w later : Walker)
               only_values = (refl, length-set values _ tag ∙ long);
               is_bound =
                   (get_or-set_other values _ _ tag no_index (λ p. omega only (p, order, far))
-                      ∙ get_or-set_same w.values _ value no_index (omega only (order, room)),
-                    get_or-set_same values _ tag no_index (omega only (order, room, long)));
+                      ∙ get_or-set_same w.values _ value no_index (omega only (order, rom)),
+                    get_or-set_same values _ tag no_index (omega only (order, rom, long)));
               elsewhere = λ index (one, two).
                   get_or-set_other values _ index tag no_index two
                   ∙ get_or-set_other w.values _ index value no_index one;

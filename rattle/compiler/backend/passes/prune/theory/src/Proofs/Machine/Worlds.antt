@@ -25,23 +25,23 @@ from RattleMachine.World use
     needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads, send_buffers,
     skips_nothing_fenced, start_call, written
 from RattleMemory.Memory use Memory, MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
-from RattlePruning.Proofs.Code.Encoding use overwrite_is_live
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Encoding use overwrite_is_live
+from RattlePruning.Profs.Live use
     Clear, ClearMemoryOp, Every, IfSome, LiveAtomic, LiveAtomicAnswer, LiveBuffers, LiveBytes,
     LiveHistory, LiveMemory, LiveMemoryAnswer, LivePointer, LiveReply, LiveRequest, LiveValue,
     LiveWorld, Scene, is_clear, op_is_clear
-from RattlePruning.Proofs.Machine.Calls use footprint_is_live, header_is_live, list_is_live
-from RattlePruning.Proofs.Machine.Memory use
+from RattlePruning.Profs.Machine.Calls use fotprint_is_live, header_is_live, list_is_live
+from RattlePruning.Profs.Machine.Memory use
     load_is_live, memory_op_is_live, own_copy_is_live, store_is_live
-from RattlePruning.Proofs.Machine.Results use after, after_any, after_found
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Machine.Results use after, after_any, after_found
+from RattlePruning.Profs.Options use
     every_at, every_both, every_cons, every_head, every_tail, no_element, only_if_holds
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
@@ -57,7 +57,7 @@ mod _ {A : Type 0} {P : A → Type 0} where
   every_drop (suc _) [] _ = no_element
   every_drop (suc count) (_ ∷ rest) it = every_drop count rest (every_tail it)
 
-  every_cond : (test : Bool) (a b : List A) → Every P a → Every P b → Every P (cond test a b)
+  every_cond : (test : Bol) (a b : List A) → Every P a → Every P b → Every P (cond test a b)
   every_cond true _ _ first _ = first
   every_cond false _ _ _ second = second
 
@@ -141,13 +141,13 @@ mod _ (scene : Scene) where
       any_number (some n) expected new it = only_if_holds (LiveBytes scene) (eqb n expected) new it
       any_number none _ _ _ = tt
 
-  learned_is_live : (test : Bool) (me : ThreadId) (view : View) (history : History)
+  learned_is_live : (test : Bol) (me : ThreadId) (view : View) (history : History)
       → LiveHistory scene history
       → LiveHistory scene (cond test (learn me view history) history)
   learned_is_live true _ _ _ live = live
   learned_is_live false _ _ _ live = live
 
-  either_bytes : (test : Bool) (a b : Bytes)
+  either_bytes : (test : Bol) (a b : Bytes)
       → LiveBytes scene a
       → LiveBytes scene b
       → LiveBytes scene (cond test a b)
@@ -200,7 +200,7 @@ mod _ (scene : Scene) where
     Found it = LiveBytes scene it.0 × LiveWorld scene it.1
 
     mod _ (pointer : Pointer) (size age : ℕ) (world : World) (live : LiveWorld scene world)
-        (at : Clear scene pointer) (is_update : Bool) (current : Bytes) (as_read : Access)
+        (at : Clear scene pointer) (is_update : Bol) (current : Bytes) (as_read : Access)
         (messages : List Message) (found : Message) (acquired : History) where
       abbrev finish : Option Bytes → Result (Bytes × World)
       finish result = elim result [
@@ -370,13 +370,13 @@ mod _ (scene : Scene) where
                 (plain_is_live (load list.start list.size 1) tt header.1 held.1
                   (list_is_live scene name row operands is given header.0 held.0))
                 λ loaded still.
-                  after_found Opened (row.footprint header.0 loaded.0 operands) _ λ footprint has.
+                  after_found Opened (row.fotprint header.0 loaded.0 operands) _ λ fotprint has.
                     let named =
-                      footprint_is_live scene name row operands is given header.0 held.0 loaded.0
-                        still.0 footprint has in
+                      fotprint_is_live scene name row operands is given header.0 held.0 loaded.0
+                        still.0 fotprint has in
                     after Opened (λ (it : List (List ℕ) × World). LiveWorld scene it.1)
-                      (send_buffers target me junk footprint.sent loaded.1) _
-                      (send_is_live junk footprint.sent loaded.1 still.1 named.0)
+                      (send_buffers target me junk fotprint.sent loaded.1) _
+                      (send_is_live junk fotprint.sent loaded.1 still.1 named.0)
                       λ sent later.
                         after_any Opened (require (row.accepts sent.0)) _ λ _. (named.1, later)
 

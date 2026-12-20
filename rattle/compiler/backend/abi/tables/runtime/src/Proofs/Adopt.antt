@@ -11,34 +11,34 @@ from RattleLanguage.Types use
 from RattleTableRuntime.Keys use IsKeyWord, const_in, head_for, key_count
 from RattleTableRuntime.Language use adopt, key_word, measure_key, search
 from RattleTableRuntime.Meaning use Caller, Memory, Postcondition, in_cache
-from RattleTableRuntime.Proofs.Blocks use Does, has_first, memory_of, settle_spec
-from RattleTableRuntime.Proofs.Changes use
+from RattleTableRuntime.Profs.Blocks use Does, has_first, memory_of, settle_spec
+from RattleTableRuntime.Profs.Changes use
     grows_twice, same_or_not, still_differs, still_key_word, unchanged
-from RattleTableRuntime.Proofs.Heads use IsFullHead, const_or_not
-from RattleTableRuntime.Proofs.Rules use counts
-from RattleTableRuntime.Proofs.Slots use IsPlain, begin, fills_plain, reads_plain
-from RattleTableRuntime.Proofs.Tables use
+from RattleTableRuntime.Profs.Heads use IsFullHead, const_or_not
+from RattleTableRuntime.Profs.Rules use counts
+from RattleTableRuntime.Profs.Slots use IsPlain, begin, fills_plain, reads_plain
+from RattleTableRuntime.Profs.Tables use
     cached, constant_head_word, inspect_table, lacks_head, or_uncallable, table_fits
-from RattleTableRuntime.Proofs.Words use block_word, fits_in_block
+from RattleTableRuntime.Profs.Words use block_word, fits_in_block
 from RattleTableRuntime.Protocol use
     Differs, Grows, IsCache, IsLink, IsWithin, Key, LeadsTo, Matches, depth_of, hash_of, mix,
-    of_block, roots
+    of_block, rots
 from RattleTableRuntime.Runtime use Calls
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable
 from RattleTables.Format use
     const_head, depth_unit, first_address, first_argument, first_link, max_nesting, vtable_flag
-from RattleTables.Proofs.Lists use inspect
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.Lists use inspect
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Steps use arguments_of
 from RattleTables.Stored use Block, Tables
 from RattleTables.Table use
     Table, descriptor, fields_of, globals, or_zero, scope_table, uncallable, value_table, vtable,
     word_at
 from RattleTables.View use Extends, Represents, View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -114,7 +114,7 @@ IsFoundAt executable key now hash address =
     (is_some (now.block_at address) ≡ true)
     × Matches executable now.view address key
     × (passed : ℕ) × LeadsTo executable now.view key address passed
-        (executable.cache.start + 64 + 8 * (hash * roots executable / 2 ^ 32)) hash
+        (executable.cache.start + 64 + 8 * (hash * rots executable / 2 ^ 32)) hash
 
 pub scaled : (hash count : ℕ) → hash < 2 ^ 32 → hash * count + count ≤ 2 ^ 32 * count
 scaled _ zero _ = omega
@@ -268,14 +268,14 @@ mod _ (caller : Caller) where
   -- `key_word` gives the words of this table's key, whatever other threads do.
   abbrev pub GivesKey : Memory → Table → (count : ℕ) → Type 1
   GivesKey memory table count =
-      (room index : ℕ) (tables : Tables)
-      → 2 ≤ room
+      (rom index : ℕ) (tables : Tables)
+      → 2 ≤ rom
       → index < count
       → IsCache caller.is_linked tables
       → Extends memory.tables.view tables.view
       → (Then : Postcondition)
       → ((n : ℕ) → IsKeyWord tables.view table index n → Then n (record memory { tables = tables }))
-      → Calls caller room key_word [ index ] (record memory { tables = tables }) Then
+      → Calls caller rom key_word [ index ] (record memory { tables = tables }) Then
 
 mod _ (caller : Caller) (own : ℕ → ℕ) where
   abbrev executable : Executable
@@ -348,18 +348,18 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
 
     pub measure_key_spec :
         HasOuter table
-        → (room : ℕ) → 3 ≤ room
+        → (rom : ℕ) → 3 ≤ rom
         → caller.MayRunOut
         → (Then : Postcondition)
         → ((it : Measured (key_count executable head)) (depth : ℕ)
             → it.depth ≤ max_nesting
             → depth ≡ cond (ltb head vtable_flag) it.depth 0
             → Then (depth * 2 ^ 32 + it.hash / 2 ^ 32) (memory_of caller own tables))
-        → Calls caller room measure_key
+        → Calls caller rom measure_key
             [ head, key_count executable head ]
             (memory_of caller own tables)
             Then
-    measure_key_spec has_outer room has_room runs_out Then goes_on =
+    measure_key_spec has_outer rom has_rom runs_out Then goes_on =
         let count = key_count executable head in
         let memory = memory_of caller own tables in
         let first = first_measures head (λ _. 0) λ _. head_at tables.view head 0 in
@@ -374,7 +374,7 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
               are_words = λ _ inside. absurd (omega only inside);
               is_hash = first.0;
               is_depth = first.1;
-              fit = (omega only has_room, omega only has_room);
+              fit = (omega only has_rom, omega only has_rom);
             })
             (λ _ _ _ next. next)
             (λ index it inside Again again.
@@ -421,15 +421,15 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
           → index < count
           → view.word (word_at address (first_argument + index)) ≡ some (key.word index)
 
-      adopt_spec : (room address : ℕ) (block : Block) (now : Tables)
-          → 3 ≤ room
+      adopt_spec : (rom address : ℕ) (block : Block) (now : Tables)
+          → 3 ≤ rom
           → Grows linked tables now
           → now.block_at address ≡ some block
           → block.head ≡ key.head
-          → Does caller own room adopt [ address, key_count executable head ] now λ result later.
+          → Does caller own rom adopt [ address, key_count executable head ] now λ result later.
             ((result ≡ 1) × Agrees later.view address (key_count executable head))
             ⊎ ((result ≡ 0) × Differs executable later.view address key)
-      adopt_spec room address block now has_room before has_block same_head Then goes_on =
+      adopt_spec rom address block now has_rom before has_block same_head Then goes_on =
           let count = key_count executable head in
           let counted : key_count executable block.head ≡ count =
             ap (key_count executable) same_head ∙ full.key in
@@ -540,19 +540,19 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
             → Extends now.view view
             → LeadsTo executable view key address passed link hash
             → (all : ℕ) × LeadsTo executable view key address all
-                (executable.cache.start + 64 + 8 * (first * roots executable / 2 ^ 32))
+                (executable.cache.start + 64 + 8 * (first * rots executable / 2 ^ 32))
                 first
 
-      pub search_spec : (room hash : ℕ)
-          → 5 ≤ room
+      pub search_spec : (rom hash : ℕ)
+          → 5 ≤ rom
           → caller.MayRunOut
           → hash < 2 ^ 32
-          → Does caller own room search
+          → Does caller own rom search
               [ key.head, key_count executable head, hash ]
               tables
               λ result later. IsFoundAt executable key later hash result
-      search_spec room hash has_room runs_out small Then goes_on =
-          let bound = scaled hash (roots executable) small in
+      search_spec rom hash has_rom runs_out small Then goes_on =
+          let bound = scaled hash (rots executable) small in
           let placed = linked.is_placed.cache_fits in
           begin caller omega refl λ _ turn a b. (omega only small, (omega only (bound, placed),
             (omega only small, (omega only (bound, placed),
@@ -563,7 +563,7 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
               (record {
                 now = tables;
                 hash = hash;
-                link = executable.cache.start + 64 + 8 * (hash * roots executable / 2 ^ 32);
+                link = executable.cache.start + 64 + 8 * (hash * rots executable / 2 ^ 32);
                 others = (a, b);
                 grows = unchanged linked is_cache;
                 is_link = inl (omega only small, omega only bound, omega only linked.cache_fits.0);

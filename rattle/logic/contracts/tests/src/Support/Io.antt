@@ -38,13 +38,13 @@ from RattleSep.Outside use Exchange, calls_of, only_calls
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Accessing {𝓁} use trimmed
 from RattleSep.State.Trace {𝓁} use log_freely, log_reply, log_request
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use weaken
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use weaken
 from RattleSpecs.SystemCalls use
     IsAnswer, filling, fills_bytes, returns_count, sending, sends_bytes, stops_program, takes_u32,
     with_u32
@@ -56,9 +56,9 @@ from RattleTriples.Rule {𝓁} use Claim, Logic
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Trace {𝓁} use log_state
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift, inl
 from std.Option use Option, none, some
@@ -70,12 +70,12 @@ pub data KernelReply : Type 0 where
   transferred : (bytes : List ℕ) → KernelReply
   failed : (error : ℕ) → KernelReply
 
-abbrev pub is_valid_reply : (size : ℕ) → KernelReply → Bool
+abbrev pub is_valid_reply : (size : ℕ) → KernelReply → Bol
 is_valid_reply size (transferred bytes) = leb (length bytes) size && all (λ n. ltb n 256) bytes
 is_valid_reply _ (failed error) = in_range (range 1 4095) error
 
 -- The bytes that a write sends come from memory, so only their number is the kernel's choice.
-abbrev pub fits_buffer : (size : ℕ) → KernelReply → Bool
+abbrev pub fits_buffer : (size : ℕ) → KernelReply → Bol
 fits_buffer size (transferred bytes) = leb (length bytes) size
 fits_buffer size reply = is_valid_reply size reply
 
@@ -101,11 +101,11 @@ MayAnswerWrite numbers reply =
     (fits_buffer (length numbers) reply ≡ true)
     × (take (length (bytes_moved reply)) numbers ≡ bytes_moved reply)
 
-abbrev pub read_setback : KernelReply → Bool
+abbrev pub read_setback : KernelReply → Bol
 read_setback (transferred _) = false
 read_setback (failed error) = is_interrupted error
 
-abbrev pub write_setback : (size : ℕ) → KernelReply → Bool
+abbrev pub write_setback : (size : ℕ) → KernelReply → Bol
 write_setback size (transferred []) = not (eqb size 0)
 write_setback _ (transferred (_ ∷ _)) = false
 write_setback _ (failed error) = is_interrupted error
@@ -116,7 +116,7 @@ Counts bytes (some (pos count)) = count ≤ length bytes
 Counts _ (some (negsuc n)) = n < 4095
 Counts _ none = ⊥
 
-as_count : (sends : Bool) (call : Exchange) (code : ℤ)
+as_count : (sends : Bol) (call : Exchange) (code : ℤ)
     → IsAnswer (returns_count [ takes_u32, cond sends sends_bytes fills_bytes ]) call code
     → Counts (get_or (cond sends call.request.sent call.received) 0 []) (some code)
 as_count true _ (pos _) h = h.0
@@ -220,7 +220,7 @@ already_there : (start bytes : List ℕ) (old : Bytes)
     → (i : ℕ) → overwrite_start bytes old i ≡ overwrite_start start (overwrite_start bytes old) i
 already_there start bytes old agrees i = by_test (in_range (range 0 (length start)) i) refl
   where
-    by_test : (b : Bool)
+    by_test : (b : Bol)
         → in_range (range 0 (length start)) i ≡ b
         → overwrite_start bytes old i ≡ elim b as (λ _. Byte) [
           | true ↦ byte_of start (i - 0)
@@ -255,7 +255,7 @@ on_calls P = record {
 }
 
 -- An exit's request is always free, and its status is still held to the claim.
-abbrev pub file_permissions : (exits : Bool) (files : ℕ → Bool) → Permissions
+abbrev pub file_permissions : (exits : Bol) (files : ℕ → Bol) → Permissions
 file_permissions may_exit files = record {
   exits = may_exit;
   calls = λ call. is_on files call || is_named "exit_group" call.name;
@@ -291,7 +291,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       exists λ (z : (calls : List Exchange) × (events_of calls ≡ events)). trace (on_calls P) z.0
 
   pub no_events_yet : (P : FileProtocol) → trace (on_calls P) [] ⊢ file_trace P []
-  no_events_yet _ = choosing _ ([], refl) itself
+  no_events_yet _ = chosing _ ([], refl) itself
 
   abbrev pub IsFreeFile : (file : ℕ) → Type 0
   IsFreeFile file = (call : SystemRequest) → file_for call ≡ file → M.is_free call ≡ true
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     z ← obtain "mine" itself
     update [ "state", "mine" ] [ "state", "mine" ]
         (log_request (on_calls P) thread call earlier z.0 (ap (has_file P.files) same ∙ may.0))
-    finish [ "state", "mine" ] (mono itself (choosing _ z itself))
+    finish [ "state", "mine" ] (mono itself (chosing _ z itself))
   logs_request (by_clauses Allowed old) thread call earlier _ _ _ =
       log_request (every_call Allowed) thread call earlier old refl
   logs_request with_no_spec thread call earlier _ same may =
@@ -350,11 +350,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         log_reply (on_calls P) thread call earlier z.0
           (ap (has_file P.files) (same_file call) ∙ may.0)
           (record { lower = subst P.Allowed (sym grown) may.1.lower }))
-    finish [ "state", "mine" ] (mono itself (choosing _ (z.0 ++ [ call ], grown) itself))
+    finish [ "state", "mine" ] (mono itself (chosing _ (z.0 ++ [ call ], grown) itself))
   logs (by_clauses Allowed old) thread call earlier may =
       let grown = sym (one_more_event call old) in
       log_reply (every_call Allowed) thread call earlier old refl (may (old ++ [ call ]) grown)
-      ▸ entailed (mono itself (choosing _ (old ++ [ call ], grown) itself))
+      ▸ entailed (mono itself (chosing _ (old ++ [ call ], grown) itself))
   logs with_no_spec thread call earlier may = entailed (
       mono
         (log_freely (replied thread call) earlier
@@ -375,7 +375,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         ⨾ calls_agree w n (on_calls P) z.0
         ⨾ for_each λ same. give (ap events_of same ∙ z.1)
 
-  pub record CanTransfer ⦃D : Declarations⦄ (sends : Bool) : Type 0 where
+  pub record CanTransfer ⦃D : Declarations⦄ (sends : Bol) : Type 0 where
     pub call :
         CanCall
           (cond sends "write" "read")
@@ -394,12 +394,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         → M.is_free (record { name = "exit_group"; arguments = [ status ]; sent = [] }) ≡ true
 
   -- Besides interruptions, a finite input's bytes count as setbacks.
-  abbrev pub read_sets_back : (file : ℕ) → KernelReply → Bool
+  abbrev pub read_sets_back : (file : ℕ) → KernelReply → Bol
   read_sets_back file (transferred bytes) =
       read_sets_back_at (input_ends M.outside file) (pos (length bytes))
   read_sets_back file (failed error) = is_interrupted error
 
-  abbrev pub write_sets_back : (file size : ℕ) → KernelReply → Bool
+  abbrev pub write_sets_back : (file size : ℕ) → KernelReply → Bol
   write_sets_back file size (transferred bytes) = write_sets_back_at size (pos (length bytes))
   write_sets_back file _ (failed error) = is_interrupted error
 
@@ -482,7 +482,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         λ code. for_each λ z.
           let bytes = get_or z.0 0 [] in
           let counts = as_count false (made z.0 code) code (can.call.answers z.1 _ z.2.2) in
-          choosing _ (reply_for bytes code, bytes,
+          chosing _ (reply_for bytes code, bytes,
               valid_read size bytes z.2.0.0 z.2.0.1 code counts, code_of_reply bytes code counts)
             (mono
               (second _
@@ -538,7 +538,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         (mono (alone ⨾ alone) itself)
         λ code. for_each λ z.
           let counts = as_count true (made z.0 code) code (can.call.answers z.1 _ z.2.2) in
-          choosing _ (reply_for numbers code, valid_write numbers code counts,
+          chosing _ (reply_for numbers code, valid_write numbers code counts,
               code_of_reply numbers code counts)
             (mono (first _ ⨾ first _) (
               mono (along (permit_after why) (sym (written_as file (made z.0 code) code))) (
@@ -551,17 +551,17 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   abbrev pub WillReturn : (file : ℕ) → Type 0
   WillReturn file = idles_at M.outside file ≡ false
 
-  no_hang : (moves listed : Bool) → listed ≡ false → ¬ ((moves && listed) ≡ true)
+  no_hang : (moves listed : Bol) → listed ≡ false → ¬ ((moves && listed) ≡ true)
   no_hang moves listed h hangs = grind
 
-  bound_weaker : (bound : Option ℕ) (a b : Bool)
+  bound_weaker : (bound : Option ℕ) (a b : Bol)
       → (b ≡ true → a ≡ true)
       → setback_bound_after bound a ⊢ setback_bound_after bound b
   bound_weaker none a b h = itself
   bound_weaker (some n) true true h = itself
   bound_weaker (some n) false false h = itself
   bound_weaker (some n) true false h =
-      for_each λ left. for_each λ less. choosing _ left (give omega)
+      for_each λ left. for_each λ less. chosing _ left (give omega)
   bound_weaker (some n) false true h = let clash = h refl in absurd cc
 
   pub read_rule : {c : Claim}
@@ -591,7 +591,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (sym (λ i. (can.by_file i).0 (read_request file size)) ∙ h))
         λ answer.
           for_each
-            λ z. choosing _ z (mono itself (mono itself (bound_weaker bound _ _ (counted z.0))))
+            λ z. chosing _ z (mono itself (mono itself (bound_weaker bound _ _ (counted z.0))))
     where
       counted : (reply : KernelReply) → read_setback reply ≡ true → read_sets_back file reply ≡ true
       counted (transferred _) h = absurd cc
@@ -624,7 +624,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (sym (λ i. (can.by_file i).0 (write_request file numbers)) ∙ h))
         λ answer.
           for_each
-            λ z. choosing _ z (mono itself (mono itself (bound_weaker bound _ _ (counted z.0))))
+            λ z. chosing _ z (mono itself (mono itself (bound_weaker bound _ _ (counted z.0))))
     where
       counted : (reply : KernelReply)
           → write_setback (length numbers) reply ≡ true
@@ -650,7 +650,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   exits_after status P _ final = for_each λ z.
       exits_after_calls status (on_calls P) z.0 λ calls same. final calls (ap events_of same ∙ z.1)
 
-  pub is_free_file : (may_exit : Bool) (files : ℕ → Bool) (file : ℕ)
+  pub is_free_file : (may_exit : Bol) (files : ℕ → Bol) (file : ℕ)
       → Granted (file_permissions may_exit files)
       → files file ≡ true
       → IsFreeFile file

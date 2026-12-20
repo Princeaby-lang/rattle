@@ -16,7 +16,7 @@ use mid_func::operand::{reg, same, same_start};
 #[derive(Clone, Copy)]
 struct Access {
     addr: Addr,
-    stores: bool,
+    stores: bol,
 }
 
 fn access(f: &Func, inst: Inst) -> Option<Access> {
@@ -44,12 +44,12 @@ fn past(f: &Func, first: Inst, second: Inst) -> Option<i64> {
     is_along.then_some(b.addr.disp as i64 - a.addr.disp as i64)
 }
 
-fn skips(f: &Func, first: Inst, second: Inst) -> bool {
+fn skips(f: &Func, first: Inst, second: Inst) -> bol {
     matches!(past(f, first, second), Some(by) if by > 8)
 }
 
 /// Whether the second line does what the first does, and not to its result.
-fn goes_on(first: Inst, second: Inst) -> bool {
+fn goes_on(first: Inst, second: Inst) -> bol {
     match (first, second) {
         (
             Inst::Lanes { op, w, dst, .. },
@@ -66,7 +66,7 @@ fn goes_on(first: Inst, second: Inst) -> bool {
 }
 
 /// Whether three lines in a row take one field of three items.
-pub fn has_fields(f: &Func) -> bool {
+pub fn has_fields(f: &Func) -> bol {
     for row in 2..f.ninsts.min(INSTS) {
         if skips(f, f.insts[row - 2], f.insts[row - 1])
             && skips(f, f.insts[row - 1], f.insts[row])
@@ -79,7 +79,7 @@ pub fn has_fields(f: &Func) -> bool {
 
 impl Tables {
     /// Whether the line stands among those that take one field of each item.
-    pub fn is_spaced(&self, f: &Func, at: usize) -> bool {
+    pub fn is_spaced(&self, f: &Func, at: usize) -> bol {
         let inst = self.line(f, at);
         let next = at.saturating_add(1);
         let after = next < self.len && skips(f, inst, self.line(f, next));
@@ -87,7 +87,7 @@ impl Tables {
     }
 
     /// The same, of a line in no pack.
-    fn is_field(&self, f: &Func, at: usize) -> bool {
+    fn is_field(&self, f: &Func, at: usize) -> bol {
         self.pack_of[at % WINDOW] == NONE && self.is_spaced(f, at)
     }
 
@@ -103,7 +103,7 @@ impl Tables {
     }
 
     /// Adds a pack for each two fields that lie side by side, and returns whether there are any.
-    pub fn find_fields(&mut self, f: &Func) -> bool {
+    pub fn find_fields(&mut self, f: &Func) -> bol {
         let first = self.npacks;
         for at in 0..self.len.min(WINDOW) {
             if !self.is_field(f, at) {
@@ -148,7 +148,7 @@ impl Tables {
     }
 
     /// Whether the line goes on from each of the run's.
-    fn goes_on(&self, f: &Func, lines: [u16; LANES], len: usize, inst: Inst) -> bool
+    fn goes_on(&self, f: &Func, lines: [u16; LANES], len: usize, inst: Inst) -> bol
         requires { len ≤ LANES }
     {
         for k in 0..len {

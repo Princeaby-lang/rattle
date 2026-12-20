@@ -13,7 +13,7 @@ from Rattle.mid.types use BinOp, Inst as MidInst, Operand, Reg-Type as Reg, UnOp
 from Rattle.select_base.specs.Emits use row_at
 from Rattle.select_base.specs.Lemmas.Places.Placed use drop_of, get_or_at, line_at_lem, none_tail
 from Rattle.select_base.specs.Views use
-    Defined, NoneWrites, OperandIn, OperandOk, OperandStood, Stood, block_of, code_of,
+    Defined, NoneWrites, OperandIn, OperandOk, OperandStod, Stod, block_of, code_of,
     lines_between, mid_block, past_of, source
 from Rattle.select_base.types use defs-Found as Found
 from Rattle.selected.specs.Built use between
@@ -26,21 +26,21 @@ from Rattle.x64.types use BitsOp, ThreeOp
 from Rattle.x64_select.specs.At use Cx, Ready
 from Rattle.x64_select.specs.Lemmas.Places.Spelling use one_key
 from Rattle.x64_select.specs.Lemmas.Places.Sums use Leaves-free, made_fact
-from Rattle.x64_select.specs.Lemmas.Places.Updates use not_written, stood_ok
+from Rattle.x64_select.specs.Lemmas.Places.Updates use not_written, stod_ok
 from Rattle.x64_select.specs.Views use LessOneBy
 from Rattle.x64_select_theory.specs.At use Past
 from Rattle.x64_select_theory.specs.Chip use chip
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use cut-lt as cut_fits
 from Rattle.x64_select_theory.specs.Lemmas.Rules.BitOps use bits_of, three_of
 from Rattle.x64_theory.specs.Lemmas.Shifts use bits_blsi, bits_blsr, three_andn
-from RattleLemmas.Proofs.Bits.Masks use bit_and_complement
+from RattleLemmas.Profs.Bits.Masks use bit_and_complement
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate, wrapping_sub
 from native.Bits use bit_and-le_left, bit_and_assoc, bit_and_comm, bit_and_self
 from native.List use get_elem?, get_or, length
 from native.Nat use mod-eq_of_lt
-from std.Bool use false, not
+from std.Bol use false, not
 from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use ap, refl, sym, ◌≡◌
@@ -65,7 +65,7 @@ pub un_fact : (c : Cx) (at : ℕ) (o : UnOp) (s : Size) (d r : Reg)
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Un o s d r)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → Stood c r.id at
+    → Stod c r.id at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ d.id ≡ un o (size s) (truncate (size s) (ρ r.id))
 unfolding effect
@@ -169,7 +169,7 @@ less_part_is s x y z area ρ m e =
     rw (three_andn (size s) _ _ fits (cut_fits (size s) (operand ρ z)), part)
       (minus_is s a (bit_and a b) _ fits (clears (bits (size s)) a b fits))
 
--- ---- the operand of a Un line that stood
+-- ---- the operand of a Un line that stod
 pub Un-below : (c : Cx) (at : ℕ) (o : UnOp) (s : Size) (d r : Reg)
     → Ready c
     → at < c.at
@@ -190,12 +190,12 @@ pub Un-read : (c : Cx) (at : ℕ) (o : UnOp) (s : Size) (d r : Reg)
     → c.first ≤ at
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Un o s d r)
-    → Stood c r.id at
+    → Stod c r.id at
     → OperandOk c (Operand.Reg r)
 Un-read c at o s d r ready first before row sr =
     let same : get_or (source c).insts at MidInst.Nop ≡ MidInst.Un o s d r =
       get_or_at (source c).insts at _ _ row in
-    stood_ok c (Operand.Reg r) at ready first before (Un-below c at o s d r ready before row)
+    stod_ok c (Operand.Reg r) at ready first before (Un-below c at o s d r ready before row)
       (λ q t. rw same t) λ q t. rw (← one_key r.id q t) sr
 
 -- ---- what the line that sole_def found left
@@ -205,7 +205,7 @@ Reg-by_id a b e = ap (λ (n : ℕ). record { id = n }) e
 pub un-Found : (c : Cx) (made d r : Reg) (at : ℕ) (o : UnOp) (s : Size)
     → Ready c
     → Defined c made.id c.at (Found.Def (MidInst.Un o s d r) at)
-    → Stood c r.id at
+    → Stod c r.id at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ made.id ≡ un o (size s) (truncate (size s) (ρ r.id))
 un-Found c made d r at o s ready def sr area ρ m p =
@@ -215,21 +215,21 @@ un-Found c made d r at o s ready def sr area ρ m p =
 pub bin-Found : (c : Cx) (made d : Reg) (a b : Operand) (at : ℕ) (o : BinOp) (s : Size)
     → Ready c
     → Defined c made.id c.at (Found.Def (MidInst.Bin o s d a b) at)
-    → OperandStood c a at
-    → OperandStood c b at
+    → OperandStod c a at
+    → OperandStod c b at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ made.id ≡ bin o (size s) (truncate (size s) (operand ρ a)) (truncate (size s) (operand ρ b))
 bin-Found c made d a b at o s ready def sa sb area ρ m p =
     let same : d ≡ made = Reg-by_id d made (one_key d.id made.id def.3) in
     rw (← same) (made_fact c at o s d a b ready def.0 def.1 def.2 (rw same def.4) sa sb area ρ m p)
 
-pub reg_Stood : (c : Cx) (a : Reg) (at : ℕ) → Stood c a.id at → OperandStood c (Operand.Reg a) at
-reg_Stood c a at h q t = rw (← one_key a.id q t) h
+pub reg_Stod : (c : Cx) (a : Reg) (at : ℕ) → Stod c a.id at → OperandStod c (Operand.Reg a) at
+reg_Stod c a at h q t = rw (← one_key a.id q t) h
 
-pub imm_stood : (c : Cx) (n at : ℕ) → OperandStood c (Operand.Imm n) at
-imm_stood c n at q t = absurd t
+pub imm_stod : (c : Cx) (n at : ℕ) → OperandStod c (Operand.Imm n) at
+imm_stod c n at q t = absurd t
 
-pub less_stood :
-    (c : Cx) (s : Size) (o : BinOp) (y : Operand) (at : ℕ) → LessOneBy s o y → OperandStood c y at
-less_stood c s o y at (inl u) = rw u.2 (imm_stood c u.1 at)
-less_stood c s o y at (inr u) = rw u.1 (imm_stood c 1 at)
+pub less_stod :
+    (c : Cx) (s : Size) (o : BinOp) (y : Operand) (at : ℕ) → LessOneBy s o y → OperandStod c y at
+less_stod c s o y at (inl u) = rw u.2 (imm_stod c u.1 at)
+less_stod c s o y at (inr u) = rw u.1 (imm_stod c 1 at)

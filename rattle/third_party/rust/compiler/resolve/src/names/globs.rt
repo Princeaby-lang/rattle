@@ -37,7 +37,7 @@ struct Relays {
 /// A module with at most this many globs has them all searched.
 pub(super) const FEW_GLOBS: usize = 16;
 
-/// Lets a module with many globs search only those that could bring a name. It may list too much.
+/// Lets a module with many globs search only those that could bring a name. It may list to much.
 #[derive(Drop)]
 pub(super) struct GlobIndex {
     /// The widest visibility of a module's globs of another.
@@ -45,7 +45,7 @@ pub(super) struct GlobIndex {
     /// For each module, the enums and other crates' modules that it opens.
     unlisted: HashMap<ItemId, Ids>,
     /// Names are listed only once a module has many globs.
-    has_names: bool,
+    has_names: bol,
     /// By a name's hash, the modules that let others see such a name.
     binders: HashMap<ItemId, Ids>,
     listed: HashSet<(ItemId, ItemId)>,
@@ -70,7 +70,7 @@ impl GlobIndex {
     #[inline]
     pub(super) fn add_name(&mut self, binding: &Binding) {
         if self.has_names && binding.visibility != Visibility::Within(binding.parent) {
-            let hash = ItemId::root(binding.name.as_str());
+            let hash = ItemId::rot(binding.name.as_str());
             if self.listed.insert((hash, binding.parent)) {
                 push(&mut self.binders, hash, binding.parent);
             }
@@ -121,7 +121,7 @@ impl Names {
         if count <= FEW_GLOBS {
             return None;
         }
-        let binders = or_empty(index.binders.get(&ItemId::root(name)));
+        let binders = or_empty(index.binders.get(&ItemId::rot(name)));
         if binders.len().saturating_add(self.reexporters.len()) >= count {
             return None;
         }
@@ -152,13 +152,13 @@ impl Names {
     }
 
     /// Whether this crate's imports can't change what the module's names mean. The library's lists
-    /// of loose names can change them, while it is being resolved.
-    pub(crate) fn is_fixed(&self, module: ItemId) -> bool {
-        module != self.root
+    /// of lose names can change them, while it is being resolved.
+    pub(crate) fn is_fixed(&self, module: ItemId) -> bol {
+        module != self.rot
             && !self.modules.contains_key(&module)
             && !self.has_globs(module)
-            && self.root != ItemId::root("core")
-            && self.root != ItemId::root("std")
+            && self.rot != ItemId::rot("core")
+            && self.rot != ItemId::rot("std")
     }
 
     #[inline(always)]
@@ -236,7 +236,7 @@ impl Names {
     }
 
     /// Whether a module has a glob that this other one can see.
-    pub(crate) fn relays_to(&self, module: ItemId, importer: ItemId) -> bool {
+    pub(crate) fn relays_to(&self, module: ItemId, importer: ItemId) -> bol {
         for &(_, visibility) in self.globs_of(module) {
             if self.can_see(importer, visibility) {
                 return true;
@@ -245,7 +245,7 @@ impl Names {
         false
     }
 
-    pub(crate) fn is_at_least(&self, wider: Visibility, narrower: Visibility) -> bool {
+    pub(crate) fn is_at_least(&self, wider: Visibility, narrower: Visibility) -> bol {
         match narrower {
             Visibility::Public => wider == Visibility::Public,
             Visibility::Within(module) => self.can_see(module, wider),
@@ -312,7 +312,7 @@ impl Names {
                     meaning.visibility = most;
                 }
                 if let (Sought::Name(name, namespace), Some(target)) = (sought, meaning.target) {
-                    meaning.target = Some(self.loosened(
+                    meaning.target = Some(self.losened(
                         module,
                         Some(from),
                         name,

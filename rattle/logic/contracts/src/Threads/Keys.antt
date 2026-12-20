@@ -23,18 +23,18 @@ from RattleSep.Ghost {𝓁} use named_agree, named_change, named_join, named_spl
 from RattleSep.Obtaining use learn
 from RattleSpecs.Ambient {𝓁} use fcells_except, fkey, fkeys_except, is_among
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use extent_code, fatom_of, flocals_last, in_row
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_atom, new_variable
 from RattleTypes.Setting {𝓁} use ghost_variable
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 from std.Path use ap, fun_ext, refl, ◌∙◌, ◌≡◌
@@ -49,7 +49,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub keys_except : Home → (row : ℕ) → List ℕ → Assertion
   keys_except home row out = mean (fkeys_except home row out)
 
-  pub splits_when : {t r s : Piece Model} (b : Bool)
+  pub splits_when : {t r s : Piece Model} (b : Bol)
       → Splits t r s
       → Splits (cond b t none) (cond b r none) (cond b s none)
   splits_when true h = h
@@ -70,7 +70,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   atom_of_twice home row a = for_each λ q.
       let part = in_row row λ _. some (half q, number a) in
       named_split _ _ _ part part (λ j _. splits_when (eqb j row) in_halves)
-      ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   pub atom_of_agree : (home row a b : ℕ) → atom_of home row a ∗ atom_of home row b ⊢ truth (a ≡ b)
   atom_of_agree home row a b = by do
@@ -82,7 +82,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (row_agree home row 0 (λ _. some (p, number a)) (λ _. some (q, number b)) refl refl)
     exact [] (give (ap number_of h.0))
 
-  one_key : (a b : Bool)
+  one_key : (a b : Bol)
       → (a && b) ≡ false
       → Splits {X = Model}
           (cond b none (some (whole, nil)))
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev rows_from : ℕ → ℕ → ℕ → Piece Model
   rows_from n j _ = cond (leb n j) (some (whole, nil)) none
 
-  either_row : (a b c : Bool)
+  either_row : (a b c : Bol)
       → (a && b) ≡ false
       → (a || b) ≡ c
       → Splits {X = Model}
@@ -149,7 +149,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   all_rows : (home : ℕ) → ghost_variable home whole nil ⊢ named S.cells home (rows_from 0)
   unfolding variable
   all_rows home =
-      along (λ (f : ℕ → Bool). named S.cells home λ j _. cond (f j) (some (whole, nil)) none)
+      along (λ (f : ℕ → Bol). named S.cells home λ j _. cond (f j) (some (whole, nil)) none)
         (fun_ext {f = λ _. true} {g = leb 0} λ j. grind)
 
   set_row :
@@ -163,7 +163,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               as (λ b.
                 Changes {X = Model} (cond b (some (whole, nil)) none)
                   (cond b (some (whole, number n)) none)) [ true ↦ becomes | false ↦ stays ]))
-    finish [ "row" ] (choosing _ whole itself)
+    finish [ "row" ] (chosing _ whole itself)
 
   with_new_atom : (home row : ℕ)
       → named S.cells home (in_row row λ _. some (whole, nil))
@@ -173,7 +173,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [] [ "atom" ] (ghost _ new_atom)
     a ← obtain "atom" itself
     update [ "row" ] [ "row" ] (set_row home row a)
-    finish [ "row", "atom" ] (choosing _ a itself)
+    finish [ "row", "atom" ] (chosing _ a itself)
 
   abbrev pub unused_home : Home → Assertion
   unused_home home = ghost_variable home whole nil
@@ -198,4 +198,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     ν ← obtain "life" itself
     have [ "life" ] [ "name", "life" ] itself
     finish [ "clock", "keys", "name", "life", "stages", "level" ]
-        (assoc' _ _ _ ⨾ mono itself (choosing _ ν itself))
+        (assoc' _ _ _ ⨾ mono itself (chosing _ ν itself))

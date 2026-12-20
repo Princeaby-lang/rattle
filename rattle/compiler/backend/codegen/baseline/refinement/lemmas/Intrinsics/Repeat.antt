@@ -4,7 +4,7 @@
 -- The code that fills an array with one value.
 
 pub mod Steps
-pub mod Loops
+pub mod Lops
 pub mod Arrays
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Fragment, Given, Placement
@@ -31,7 +31,7 @@ from Rattle.x64_refinement.specs.Lemmas.Copies use run_put_address
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use giving, if_found, no_action
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Repeat.Arrays use
     array_is_built, has_elements, repeated
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Repeat.Loops use
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Repeat.Lops use
     double, later_is_higher, write_each
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Repeat.Steps use
     Finds, IsElement, IsFilling, IsSized, fill_bytes, size_for, write_last
@@ -57,22 +57,22 @@ from RattleDenotation.Expressions use Locals, update
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Bytes use Bytes, Range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Intrinsic, Local, Operand, Ty, local_types
 from RattleLanguage.Types use Concrete, Declarations, array_of
 from RattleLanguage.Value use Value, aggregate, has_nan, maybe_nan
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use mul-div_right, mul_comm, zero-div
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -168,16 +168,16 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   has_total : value_size (the_declarations this) whole ≡ count * size
   has_total = (has_elements this target element value count can_hold).0
 
-  abbrev HasRoom : Type 0
-  HasRoom = value_size (the_declarations this) whole ≤ site.size
+  abbrev HasRom : Type 0
+  HasRom = value_size (the_declarations this) whole ≤ site.size
 
   mod _ (to : ℕ)
       (rest : (t : Core)
         → Fills t
         → IsBuilt at aim tree site scope.bottom whole array_guess t.bytes
         → At aim tree h to t) where
-    fits : HasRoom → count * size ≤ site.size
-    fits has_room = omega only (has_room, has_total)
+    fits : HasRom → count * size ≤ site.size
+    fits has_rom = omega only (has_rom, has_total)
 
     once_filled : (t : Core)
         → Fills t
@@ -195,7 +195,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
             well_formed.has_bytes filled)
 
     pub run_write_few : (array : Repr) (from : ℕ) (s : Core)
-        → HasRoom
+        → HasRom
         → local_repr this.plan target ≡ array
         → HasRepr this array whole
         → site.start ≡ (local_place scope target).start
@@ -204,7 +204,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         → (0 < count → Expressions.read (the_context this) locals source ≡ some value)
         → Fills s
         → At aim tree h from s
-    run_write_few (fixed_repr total shape) from s has_room is_fixed fixed is_start code has_repr
+    run_write_few (fixed_repr total shape) from s has_rom is_fixed fixed is_start code has_repr
           reads now =
         let is_size =
           fixed_size_is this h.shared (operand_repr this.plan source) value has_repr code.fact in
@@ -219,7 +219,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
               (once_filled s now λ _ never. absurd (omega only (never, is_empty))))
           λ has_some.
             write_each at aim tree site source value (reads (omega only has_some)) count
-              (fits has_room) target
+              (fits has_rom) target
               (is_start ∙ ap (λ (it : Range). it.start) (local_place-as scope target _ is_fixed))
               (omega only (fixed.1, fixed.2, has_total)) count from to s writes (omega only) now
               λ t still filled.
@@ -241,11 +241,11 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
           (holds, λ has_some. absurd (cc only (has_none, has_some))))
     run_unwritten _ _ _ _ _ _ never _ _ _ = absurd (cc only never)
 
-    mod _ (has_room : HasRoom) (array : Repr) (Find : Fragment)
+    mod _ (has_rom : HasRom) (array : Repr) (Find : Fragment)
         (finds : Finds at aim tree site Find) (is_sized : IsSized at aim tree site array whole)
         (from : ℕ) (s : Core) (now : Fills s) where
       all : count * size ≤ site.size
-      all = fits has_room
+      all = fits has_rom
 
       pub run_fill_array :
           FillArray this.plan scope.depth array Find source at from to
@@ -424,7 +424,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   equal_is_scalar (scalar_repr _) _ _ = refl
   equal_is_scalar _ _ never = absurd (cc only never)
 
-  run_repeat : (source : Operand) (is_constant : Bool)
+  run_repeat : (source : Operand) (is_constant : Bol)
       → is_open_constant this.plan source ≡ is_constant
       → cond is_constant
           (Given (is_kept this.plan target ≡ true) (Write this.plan (above Rdi 0) source))
@@ -441,12 +441,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       → At aim tree h from s
   run_repeat source false is_closed code is_read =
       let now = starts_on_local h s ready well_formed target in
-      let room = value_fits scope target array can_hold in
+      let rom = value_fits scope target array can_hold in
       by_choice (has_equal_bytes (operand_repr this.plan source) source) _ _ at from to code
         (λ are_equal fills.
           let is_housed : IsHoused this.plan target = λ never. rw never at fills.first in
           run_fill_bytes at aim tree site target element value count can_hold source if_empty to
-            (once_built is_housed source) (room is_housed) _ _ finds_array
+            (once_built is_housed source) (rom is_housed) _ _ finds_array
             (has_repr, λ _. (target, refl)) from s now fills are_equal
             (read_without source
               (λ local is_local same.
@@ -457,13 +457,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
           | inl writes ↦
               let is_housed : IsHoused this.plan target = λ never. rw never at writes in
               run_write_few at aim tree site target element value count can_hold source if_empty to
-                (once_built is_housed source) _ from s (room is_housed) refl has_repr refl writes
+                (once_built is_housed source) _ from s (rom is_housed) refl has_repr refl writes
                 (repr_of_operand ready.frame source value is_read) (still_read source is_read) now
           | inr copies ↦
               let is_housed : IsHoused this.plan target =
                 λ never. rw never at copies.code.code.first in
               run_fill_array at aim tree site target element value count can_hold source if_empty to
-                (once_built is_housed source) (room is_housed) _ _ finds_array
+                (once_built is_housed source) (rom is_housed) _ _ finds_array
                 (has_repr, λ _. (target, refl)) from s now copies is_closed
                 (still_read source is_read)
         ]

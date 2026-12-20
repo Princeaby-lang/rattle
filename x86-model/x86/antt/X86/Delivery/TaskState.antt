@@ -12,19 +12,19 @@ use X86.Config.Choice.Choice.{taskEffectsFree}
 use X86.Config.Quirk.{Quirk}
 use X86.Delivery.Tss
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, [], addNat, eqBits, false, mulNat, ofDiscrete, subNat, true, !◌,
+  Bol, DecidableEq, List, Nat, [], addNat, eqBits, false, mulNat, ofDiscrete, subNat, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Request.{Req}
 use X86.Sem.Access.{load}
 use X86.Sem.BusLock.{parModifyLocking}
 use X86.Sem.Fault.{gp, stuckUnless}
-use X86.Sem.PageRoot.{badPdptes, dropPdptes, keepPdptes, pdptes, usedRootBits}
+use X86.Sem.PageRot.{badPdptes, dropPdptes, keepPdptes, pdptes, usedRotBits}
 use X86.Sem.Registers.{gpr}
 use X86.Sem.SegmentLoad.{loadData, loadSegment, loadStack, markBusy, readDescriptor, setSegment}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyOf, ask, maybe, modifyRegs, persist, pure, quirk, raiseIf, regs,
+  Sem, anyBits, anyBol, anyOf, ask, maybe, modifyRegs, persist, pure, quirk, raiseIf, regs,
   scratch, showsBare, startRegs, void, when, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Cr3-ofBits, Cr3-toBits, Flags-ofBits, SystemFlags-ofBits}
@@ -46,15 +46,15 @@ use X86.Std.BitVec
 use X86.Std.List
 
 pub data TaskField : Type 0 where
-  root ip flags localTable : TaskField
+  rot ip flags localTable : TaskField
   general : (g : Gpr) → TaskField
   selector : (seg : Seg) → TaskField
 
 instance abbrev pub eqTaskField : DecidableEq TaskField
 eqTaskField = ofDiscrete (hlevel BitVec.discreteBits)
 
-unfoldable pub Tss-fieldsAfterRoot : (segments : List Seg) → List TaskField
-Tss-fieldsAfterRoot segments =
+unfoldable pub Tss-fieldsAfterRot : (segments : List Seg) → List TaskField
+Tss-fieldsAfterRot segments =
     [ ip, flags ]
     ++ List.map (λ i. general (Gpr-ofNumber i)) (List.range 8)
     ++ List.map selector segments
@@ -63,8 +63,8 @@ Tss-fieldsAfterRoot segments =
 -- The registers in slot order.
 unfoldable pub Tss-fields : (t : Tss) → List TaskField
 Tss-fields t = elim t.size [
-  | b16 ↦ Tss-fieldsAfterRoot [ es, cs, ss, ds ]
-  | b32 ↦ root ∷ Tss-fieldsAfterRoot Seg-all
+  | b16 ↦ Tss-fieldsAfterRot [ es, cs, ss, ds ]
+  | b32 ↦ rot ∷ Tss-fieldsAfterRot Seg-all
 ]
 
 -- The registers follow the link and the three stacks.
@@ -92,7 +92,7 @@ Tss-whenEffectsFree m = do when (← showsBare taskEffectsFree) m
 
 -- CR3 and the local table are saved by APM 2 12.3.1 but not by APM 2 12.2.4.
 unfoldable pub Tss-save : (t : Tss) (slot : Nat) → TaskField → Sem Unit
-Tss-save t slot root = do Tss-whenEffectsFree (Tss.write t slot (Cr3-toBits (← regs).cr3))
+Tss-save t slot rot = do Tss-whenEffectsFree (Tss.write t slot (Cr3-toBits (← regs).cr3))
 Tss-save t slot ip = do Tss.write t slot (← regs).rip
 Tss-save t slot flags = do Tss.write t slot (Regs.rflags (← regs))
 Tss-save t slot localTable = do
@@ -102,10 +102,10 @@ Tss-save t slot (selector seg) = do Tss.writeSelector t slot (Regs.segment (← 
 
 -- Unused bits may fault as in a move to CR3. Reserved bits in the top entries of PAE paging are
 -- not modelled.
-unfoldable pub Tss-setRoot : (v : Bits 64) → Sem Unit
-Tss-setRoot v = do
-  let used = Bits.splice v 0 (Bits.slice v 0 12 &&& usedRootBits (Regs-paging (← regs)))
-  when (used != v && (← quirk Quirk.unusedControlBitsLoose)) (Tss-whenEffectsFree gp)
+unfoldable pub Tss-setRot : (v : Bits 64) → Sem Unit
+Tss-setRot v = do
+  let used = Bits.splice v 0 (Bits.slice v 0 12 &&& usedRotBits (Regs-paging (← regs)))
+  when (used != v && (← quirk Quirk.unusedControlBitsLose)) (Tss-whenEffectsFree gp)
   let kept = if (← showsBare taskEffectsFree) then used else v
   persist λ r. record r { cr3 = Cr3-ofBits kept }
   top ← pdptes (Regs-paging (← regs))
@@ -115,17 +115,17 @@ Tss-setRoot v = do
   ask (Req.changeTlb (TlbOp.invpcidContext (0 # 12)))
 
 -- Takes effect at once. The SDM skips the load if paging is off or nothing changes.
-unfoldable pub Tss-loadRoot : (v : Bits 64) → Sem (Regs → Regs)
-Tss-loadRoot v = scratch do
+unfoldable pub Tss-loadRot : (v : Bits 64) → Sem (Regs → Regs)
+Tss-loadRot v = scratch do
   r ← regs
-  if ! r.cr0.pg then Tss-whenEffectsFree (Tss-setRoot v)
-      else if Bits.slice v 0 32 != Bits.slice (Cr3-toBits r.cr3) 0 32 then Tss-setRoot v
-      else maybe (Tss-setRoot v)
+  if ! r.cr0.pg then Tss-whenEffectsFree (Tss-setRot v)
+      else if Bits.slice v 0 32 != Bits.slice (Cr3-toBits r.cr3) 0 32 then Tss-setRot v
+      else maybe (Tss-setRot v)
   let loaded = (← regs).cr3
   pure λ s. record s { cr3 = loaded }
 
 -- The bits of the register above the slot are any value if `free`, else those of `fill`.
-unfoldable pub Tss-widen : (t : Tss) (free : Sem Bool) (fill v : Bits 64) → Sem (Bits 64)
+unfoldable pub Tss-widen : (t : Tss) (free : Sem Bol) (fill v : Bits 64) → Sem (Bits 64)
 Tss-widen t free fill v = do
   let rest = 64 - Tss.bits t
   high ← if (← free) then anyBits rest else pure (Bits.slice fill (Tss.bits t) rest)
@@ -133,9 +133,9 @@ Tss-widen t free fill v = do
 
 -- Load a register from the value of its slot. Unless `free`, a 16-bit slot sets bits 16 to 31 of
 -- a general register.
-module _ (t : Tss) (free : Sem Bool) (v : Bits 64) where
+module _ (t : Tss) (free : Sem Bol) (v : Bits 64) where
   unfoldable pub Tss-assign : TaskField → Sem (Regs → Regs)
-  Tss-assign root = Tss-loadRoot v
+  Tss-assign rot = Tss-loadRot v
   Tss-assign ip = pure λ r. record r { rip = v }
   Tss-assign flags = do
     wide ← Tss-widen t free (0 # 64) v
@@ -160,7 +160,7 @@ unfoldable pub Tss-restore : (t : Tss) (slot : Nat) (f : TaskField) → Sem (Reg
 Tss-restore t slot f = do Tss-assign t (showsBare taskEffectsFree) (← Tss-readField t slot f) f
 
 -- Reads `n` bits of the slot.
-unfoldable pub Tss-trapsOnEntry : (t : Tss) (n : Nat) → Sem Bool
+unfoldable pub Tss-trapsOnEntry : (t : Tss) (n : Nat) → Sem Bol
 Tss-trapsOnEntry t n = do
   if t.size == b16
       then pure false
@@ -172,7 +172,7 @@ Tss-release t =
     let clear = void (markBusy (record t.selector { isLocal = false }) false) in
     if Selector-isNull t.selector then maybe clear else clear
 
-unfoldable pub Tss-loadLocal : (present : Descriptor → Bool) → Sem Unit
+unfoldable pub Tss-loadLocal : (present : Descriptor → Bol) → Sem Unit
 Tss-loadLocal present = do
   let s = (← regs).ldtr.selector
   let invalid = invalidTss (record { index = ErrorIndex.segment s; external = false })
@@ -191,7 +191,7 @@ Tss-checkedSegment s ss = do
   maybe (void (loadSegment s false Segment.writable stackFault))
   loadStack s
 Tss-checkedSegment s seg = do
-  strict ← if Selector-isNull s then pure true else anyBool
+  strict ← if Selector-isNull s then pure true else anyBol
   if strict then loadData seg s else loadSegment s false Segment.readable segmentNotPresent
 
 -- The new local table may be used before it is found to be absent.
@@ -209,7 +209,7 @@ Tss-enterSegment seg = do
 unfoldable pub Tss-enterUnsaved : (seg : Seg) → Sem (Regs → Regs)
 Tss-enterUnsaved seg = do
   let x = Regs.segment (← regs) seg
-  if (← anyBool) then Tss-enterSegment seg else do
+  if (← anyBol) then Tss-enterSegment seg else do
     kind ← anyOf x.kind [ SegmentKind.unusable ]
     pure λ r. Regs.setSegment r seg (record x { kind = kind })
 
@@ -247,4 +247,4 @@ Tss-forgetSegments = do
 unfoldable pub Tss-forgetFields : (t : Tss) → Sem Unit
 Tss-forgetFields t =
     Sem.forM (λ f. do modifyRegs (← Tss-assign t (pure true) (Bits.zext 64 (← anyBits 32)) f))
-      (Tss-fieldsAfterRoot Seg-all)
+      (Tss-fieldsAfterRot Seg-all)

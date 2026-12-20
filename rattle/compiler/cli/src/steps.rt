@@ -18,26 +18,26 @@ use hosted::{Boundary, Image};
 use link_versions::Versions;
 use mir_library::{Foreign, Layouts};
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::collections::HashMap;
 use std::sync::Arc;
 
 #[unconfined]
-pub fn interface(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
+pub fn interface(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
     let mut session = match arguments.codegen_output {
         Some(path) => {
             disk::remove_old(path)?;
-            open_for_codegen(arguments, pool)?
+            open_for_codegen(arguments, pol)?
         }
-        None => open(arguments, pool)?,
+        None => open(arguments, pol)?,
     };
-    let outcome = session.interface(pool);
+    let outcome = session.interface(pol);
     check_layouts(arguments, &session)?;
     let interface = outcome.map_err(|errors| render::errors(&session, &errors))?;
     let file = file_of_interface(&interface)?;
     if let Some(path) = arguments.codegen_output {
-        write_layouts(arguments, &mut session, path, Some(&file), pool)?;
+        write_layouts(arguments, &mut session, path, Some(&file), pol)?;
     }
 
     // The process is about to exit, so freeing this would only waste time.
@@ -46,16 +46,16 @@ pub fn interface(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
 }
 
 #[unconfined]
-pub fn codegen_interface(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let mut session = open_for_codegen(arguments, pool)?;
-    write_layouts(arguments, &mut session, arguments.output, None, pool)?;
+pub fn codegen_interface(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let mut session = open_for_codegen(arguments, pol)?;
+    write_layouts(arguments, &mut session, arguments.output, None, pol)?;
 
     // As in `interface`.
     std::mem::forget(session);
     Ok(())
 }
 
-/// The file records no limits. It is the same under any that accept the crate, and a proof for many
+/// The file records no limits. It is the same under any that accept the crate, and a prof for many
 /// depths reads it.
 #[unconfined]
 fn write_layouts(
@@ -63,9 +63,9 @@ fn write_layouts(
     session: &mut Session,
     path: &str,
     written: Option<&[u8]>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), String> {
-    let outcome = both_interfaces(session, pool);
+    let outcome = both_interfaces(session, pol);
     check_layouts(arguments, session)?;
     let (interface, layouts) = outcome?;
     let mut versions = Versions::none();
@@ -100,13 +100,13 @@ pub fn file_of_layouts(arguments: &Arguments<'_>, layouts: &Unit) -> Vec<u8> {
 #[unconfined]
 pub fn both_interfaces(
     session: &mut Session,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Interface, Arc<Unit>), String> {
-    let layouts = match session.codegen_interface(pool) {
+    let layouts = match session.codegen_interface(pol) {
         Ok(layouts) => layouts,
         Err(errors) => return Err(render::errors(session, &errors)),
     };
-    match session.interface(pool) {
+    match session.interface(pol) {
         Ok(interface) => Ok((interface, layouts)),
         Err(errors) => Err(render::errors(session, &errors)),
     }
@@ -118,9 +118,9 @@ fn add_layouts(versions: &mut Versions, interface: &Interface, layouts: &Arc<Uni
 }
 
 #[unconfined]
-pub fn mir(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let mut session = open(arguments, pool)?;
-    let mir = match session.check(pool) {
+pub fn mir(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let mut session = open(arguments, pol)?;
+    let mir = match session.check(pol) {
         Ok(batches) => Ok((
             whole_crate(&batches),
             Foreign::new(session.foreign_functions()),
@@ -131,20 +131,20 @@ pub fn mir(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
 }
 
 #[unconfined]
-pub fn object(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let (mut session, used) = open_for_linking(arguments, pool)?;
+pub fn object(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let (mut session, used) = open_for_linking(arguments, pol)?;
     // The versions cover every impl.
     session.omit_unused_impls();
-    let outcome = session.object(pool);
+    let outcome = session.object(pol);
     check_layouts(arguments, &session)?;
     let object = outcome.map_err(|errors| render::errors(&session, &errors))?;
-    let outcome = with_own_versions(&mut session, used, pool);
+    let outcome = with_own_versions(&mut session, used, pol);
     check_layouts(arguments, &session)?;
     let versions = outcome?;
 
     // As in `interface`.
     std::mem::forget(session);
-    let outcome = disk::write_object(arguments.output, versions, arguments.limits, &object, pool);
+    let outcome = disk::write_object(arguments.output, versions, arguments.limits, &object, pol);
     std::mem::forget(object);
     outcome
 }
@@ -154,13 +154,13 @@ pub fn object(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
 fn with_own_versions(
     session: &mut Session,
     mut versions: Versions,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Versions, String> {
     let interface = session
-        .interface_items(pool)
+        .interface_items(pol)
         .map_err(|errors| render::errors(session, &errors))?;
     let layouts = session
-        .codegen_interface(pool)
+        .codegen_interface(pol)
         .map_err(|errors| render::errors(session, &errors))?;
     add_own_versions(&mut versions, &interface, &layouts);
     Ok(versions)
@@ -172,26 +172,26 @@ pub fn add_own_versions(versions: &mut Versions, interface: &Interface, layouts:
 }
 
 #[unconfined]
-pub fn shims(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let mut session = open(arguments, pool)?;
+pub fn shims(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let mut session = open(arguments, pol)?;
     let source = session
-        .shims(pool)
+        .shims(pol)
         .map_err(|errors| render::errors(&session, &errors))?;
     disk::write(arguments.output, source.as_bytes())
 }
 
 #[unconfined]
-pub fn imports(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let (_, objects) = read_objects(arguments, pool)?;
+pub fn imports(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let (_, objects) = read_objects(arguments, pol)?;
     let boundary = boundary_of(arguments, &objects)?;
     disk::write(arguments.output, &hosted::imports(&boundary))
 }
 
 #[unconfined]
-pub fn link(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String> {
-    let (versions, inputs) = open_objects(arguments, pool)?;
+pub fn link(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String> {
+    let (versions, inputs) = open_objects(arguments, pol)?;
     check_versions(&versions)?;
-    link_inputs(arguments, inputs, pool)
+    link_inputs(arguments, inputs, pol)
 }
 
 pub fn check_versions(objects: &[Versions]) -> Result<(), String> {
@@ -205,24 +205,24 @@ pub fn check_versions(objects: &[Versions]) -> Result<(), String> {
 pub fn link_inputs(
     arguments: &Arguments<'_>,
     inputs: Vec<Input>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), String> {
     if let Some(path) = arguments.image {
-        return link_hosted(arguments, path, stored::load_whole(inputs, pool)?, pool);
+        return link_hosted(arguments, path, stored::load_whole(inputs, pol)?, pol);
     }
-    check_needs_no_image(&stored::load_crossings(&inputs, pool)?)?;
+    check_needs_no_image(&stored::load_crossings(&inputs, pol)?)?;
 
-    let main = ItemId::root(arguments.crate_name).child("main");
-    let needed = stored::load_reached(&inputs, main, pool)?;
-    parallel::leave(pool, inputs);
+    let main = ItemId::rot(arguments.crate_name).child("main");
+    let needed = stored::load_reached(&inputs, main, pol)?;
+    parallel::leave(pol, inputs);
 
     let (limits, config) = (arguments.limits, arguments.runtime());
-    let program = codegen::link_program(needed, arguments.crate_name, limits, config, pool).map_err(
+    let program = codegen::link_program(needed, arguments.crate_name, limits, config, pol).map_err(
         |error| link_error(arguments, &error),
     )?;
 
     let outcome = disk::write_executable(arguments.output, &program);
-    parallel::leave(pool, program.into_runs());
+    parallel::leave(pol, program.into_runs());
     outcome
 }
 
@@ -238,14 +238,14 @@ fn link_hosted(
     arguments: &Arguments<'_>,
     path: &str,
     objects: Vec<Object>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), String> {
     let mut image = Image::new(disk::read(path)?).map_err(|error| image_error(path, &error))?;
     let boundary = boundary_of(arguments, &objects)?;
     let objects = adapters::add(objects, arguments.limits).map_err(
         |error| format!("error: {}", messages::adapter_error(&error)),
     )?;
-    let mut needed = pruned(objects, boundary.roots(), pool);
+    let mut needed = pruned(objects, boundary.rots(), pol);
     let stubs = image
         .stubs(&boundary, &needed)
         .map_err(|error| image_error(path, &error))?;
@@ -264,7 +264,7 @@ fn link_hosted(
         limits,
         config,
         arguments.foreign_stack,
-        pool,
+        pol,
     )
     .map_err(|error| link_error(arguments, &error))?;
     let executable = image
@@ -279,8 +279,8 @@ fn boundary_of(arguments: &Arguments<'_>, objects: &[Object]) -> Result<Boundary
     )
 }
 
-fn pruned(objects: Vec<Object>, roots: Vec<ItemId>, pool: &Pool) -> Vec<Object> {
-    let needed = link_prune::without_pointees(&link_prune::prune(&objects, roots, pool), pool);
+fn pruned(objects: Vec<Object>, rots: Vec<ItemId>, pol: &Pol) -> Vec<Object> {
+    let needed = link_prune::without_pointees(&link_prune::prune(&objects, rots, pol), pol);
     // As in `interface`.
     std::mem::forget(objects);
     needed
@@ -292,7 +292,7 @@ pub fn check_ids(crates: &[Unit], main_crate: &str) -> Result<(), String> {
         Name::from_string(format!("{main_crate}::main")),
         HashMap::new(),
     );
-    names.insert(ItemId::root(main_crate).child("main"), &main);
+    names.insert(ItemId::rot(main_crate).child("main"), &main);
     let mut bodies = HashMap::new();
     for unit in crates {
         for it in unit.functions() {
@@ -319,11 +319,11 @@ fn check_name(earlier: Option<&Name>, name: &Name) -> Result<(), String> {
 #[unconfined]
 fn read_objects(
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Versions>, Vec<Object>), String> {
     let (mut all, mut objects, limits) = (Vec::new(), Vec::new(), arguments.limits);
-    for outcome in pool.map(&arguments.inputs, |path| {
-        disk::read_object(path, limits, pool)
+    for outcome in pol.map(&arguments.inputs, |path| {
+        disk::read_object(path, limits, pol)
     }) {
         let (versions, object) = outcome?;
         all.push(versions);
@@ -335,10 +335,10 @@ fn read_objects(
 #[unconfined]
 fn open_objects(
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Versions>, Vec<Input>), String> {
     let (mut all, mut inputs, limits) = (Vec::new(), Vec::new(), arguments.limits);
-    for outcome in pool.map(&arguments.inputs, |path| Input::open(path, limits, pool)) {
+    for outcome in pol.map(&arguments.inputs, |path| Input::open(path, limits, pol)) {
         let (versions, input) = outcome?;
         all.push(versions);
         inputs.push(input);
@@ -359,13 +359,13 @@ pub fn image_error(path: &str, error: &hosted::Error) -> String {
 }
 
 #[unconfined]
-pub fn open(arguments: &Arguments<'_>, pool: &Pool) -> Result<Session, String> {
-    open_with(arguments, arguments.tests, pool)
+pub fn open(arguments: &Arguments<'_>, pol: &Pol) -> Result<Session, String> {
+    open_with(arguments, arguments.tests, pol)
 }
 
 #[unconfined]
-pub fn open_with(arguments: &Arguments<'_>, tests: Tests, pool: &Pool) -> Result<Session, String> {
-    let (session, ..) = load(arguments, tests, Decoding::AtOnce, pool)?;
+pub fn open_with(arguments: &Arguments<'_>, tests: Tests, pol: &Pol) -> Result<Session, String> {
+    let (session, ..) = load(arguments, tests, Decoding::AtOnce, pol)?;
     Ok(session)
 }
 
@@ -373,14 +373,14 @@ pub fn open_with(arguments: &Arguments<'_>, tests: Tests, pool: &Pool) -> Result
 #[unconfined]
 pub fn open_summed(
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Session, Vec<Summed>), String> {
     let decoding = if arguments.is_untracked {
         Decoding::AtOnce
     } else {
         Decoding::Summed
     };
-    let (session, _, sums) = load(arguments, arguments.tests, decoding, pool)?;
+    let (session, _, sums) = load(arguments, arguments.tests, decoding, pol)?;
     Ok((session, sums))
 }
 
@@ -389,9 +389,9 @@ pub fn open_summed(
 pub fn open_lazily(
     arguments: &Arguments<'_>,
     tests: Tests,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Session, String> {
-    let (session, ..) = load(arguments, tests, Decoding::OnFirstUse, pool)?;
+    let (session, ..) = load(arguments, tests, Decoding::OnFirstUse, pol)?;
     Ok(session)
 }
 
@@ -409,14 +409,14 @@ fn load(
     arguments: &Arguments<'_>,
     tests: Tests,
     decoding: Decoding,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Session, Versions, Vec<Summed>), String> {
-    let [root] = arguments.inputs.as_slice() else {
+    let [rot] = arguments.inputs.as_slice() else {
         return Err(String::from("error: expected one source file"));
     };
 
     let (mut used, mut sums) = (Versions::none(), Vec::new());
-    let interfaces = read_interfaces(arguments, decoding, &mut used, &mut sums, pool)?;
+    let interfaces = read_interfaces(arguments, decoding, &mut used, &mut sums, pol)?;
     let layouts = read_codegen_interfaces(arguments, decoding, &mut used, &mut sums)?;
     let loaded = match decoding {
         Decoding::OnFirstUse if layouts.len() == interfaces.len() => {
@@ -445,9 +445,9 @@ fn load(
     session.set_edition(arguments.edition_of(arguments.crate_name));
     session.set_variables(arguments.variables_of(arguments.crate_name));
     session.set_may_be_library(has_name(&arguments.library_crates, arguments.crate_name));
-    let mut outcome = session.load(&Disk, root, pool);
+    let mut outcome = session.load(&Disk, rot, pol);
     if outcome.is_ok() {
-        outcome = session.load_asked(&Disk, root, pool);
+        outcome = session.load_asked(&Disk, rot, pol);
     }
     match outcome {
         Ok(()) => Ok((session, used, sums)),
@@ -461,17 +461,17 @@ fn read_interfaces(
     decoding: Decoding,
     used: &mut Versions,
     sums: &mut Vec<Summed>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Interface>, String> {
     let mut interfaces = Vec::new();
-    let outcomes = pool.map(&arguments.interfaces, |path| read_interface(path, decoding));
+    let outcomes = pol.map(&arguments.interfaces, |path| read_interface(path, decoding));
     for (outcome, path) in outcomes.into_iter().zip(&arguments.interfaces) {
         let (versions, interface, sum) = outcome?;
         used.add_dependency(&versions);
         sums.extend(sum);
         interfaces.push(match decoding {
             Decoding::AtOnce | Decoding::Summed => {
-                interface.rebuilt(pool).ok_or_else(|| disk::damaged(path))?
+                interface.rebuilt(pol).ok_or_else(|| disk::damaged(path))?
             }
             Decoding::OnFirstUse => interface,
         });
@@ -549,8 +549,8 @@ pub fn check_layouts(arguments: &Arguments<'_>, session: &Session) -> Result<(),
 }
 
 #[unconfined]
-pub fn open_for_codegen(arguments: &Arguments<'_>, pool: &Pool) -> Result<Session, String> {
-    let (session, _) = open_for_linking(arguments, pool)?;
+pub fn open_for_codegen(arguments: &Arguments<'_>, pol: &Pol) -> Result<Session, String> {
+    let (session, _) = open_for_linking(arguments, pol)?;
     Ok(session)
 }
 
@@ -559,14 +559,14 @@ pub fn open_for_codegen(arguments: &Arguments<'_>, pool: &Pool) -> Result<Sessio
 #[unconfined]
 pub fn open_for_linking(
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Session, Versions), String> {
     if arguments.codegen_interfaces.len() != arguments.interfaces.len() {
         return Err(String::from(
             "error: this step needs a `--codegen-interface` for each `--interface`",
         ));
     }
-    let (session, used, _) = load(arguments, arguments.tests, Decoding::OnFirstUse, pool)?;
+    let (session, used, _) = load(arguments, arguments.tests, Decoding::OnFirstUse, pol)?;
     Ok((session, used))
 }
 

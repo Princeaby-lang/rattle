@@ -20,16 +20,16 @@ from Rattle.o3_words.specs.Long use
 use Rattle.o3_words.specs.Words
 from Rattle.o3_words.specs.Words use whole
 from RattleIntegers.Integer use eqb_ℤ, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌-ℤ◌, ◌/ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use fits
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_or-add-bit_and, bit_or-lt-two-pow, bit_or-zero,
     bit_xor-div-two-pow, bit_xor-lt-two-pow
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use dec_lt
 from native.Nat use div-add-mod', div-le_self, mod-eq_of_lt, mod-le, mod-lt
-from std.Bool use Bool, cond, false, true, xor
+from std.Bol use Bol, cond, false, true, xor
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- The division of one word by another changes nothing.
@@ -148,11 +148,11 @@ mod _ (x y : ℕ) (is_long : x < 2 ^ 128) (is_wide : y < 2 ^ 128) (is_positive :
   same_quickly : IsSameQuickly (split x) (split y)
   same_quickly = (naturals.0 ∙ sym quick, natural_rest ∙ sym quick_rest)
 
-abbrev pub is_negative : ℤ → Bool
+abbrev pub is_negative : ℤ → Bol
 is_negative (pos _) = false
 is_negative (negsuc _) = true
 
-abbrev pub has_sign : ℕ → Bool
+abbrev pub has_sign : ℕ → Bol
 has_sign word = Words.is_less (word_type true) word 0
 
 pub tests_top : (word : ℕ) → word < 2 ^ 64 → has_sign word ≡ leb 1 (word / 2 ^ 63)
@@ -168,14 +168,14 @@ pub high_is_word : (a : ℤ) → long_bits a / 2 ^ 64 < 2 ^ 64
 high_is_word (pos _) = omega only
 high_is_word (negsuc _) = omega only
 
-bits_differ : (p q : Bool) → leb 1 (bit_xor (cond p 1 0) (cond q 1 0)) ≡ xor p q
+bits_differ : (p q : Bol) → leb 1 (bit_xor (cond p 1 0) (cond q 1 0)) ≡ xor p q
 unfolding xor
 bits_differ true true = refl
 bits_differ true false = refl
 bits_differ false true = refl
 bits_differ false false = refl
 
-is_set : (p : Bool) → leb 1 (cond p 1 0) ≡ p
+is_set : (p : Bol) → leb 1 (cond p 1 0) ≡ p
 is_set true = refl
 is_set false = refl
 
@@ -204,7 +204,7 @@ signs_differ u v first second =
     ∙ ap (leb 1) (ap₂ bit_xor (top u first) (top v second))
     ∙ bits_differ (has_sign u) (has_sign v)
 
-pub negates : (sign : ℕ) (negative : Bool) (a : ℤ)
+pub negates : (sign : ℕ) (negative : Bol) (a : ℤ)
     → has_sign sign ≡ negative
     → negated_by sign (split (long_bits a)) ≡ split (long_bits (cond negative (neg_ℤ a) a))
 unfolding negated_by
@@ -242,14 +242,14 @@ has_size : (b : ℤ) → eqb_ℤ b (pos 0) ≡ false → 0 < magnitude b
 has_size (pos _) is_other = grind_qf only is_other
 has_size (negsuc _) _ = omega only
 
-pub record IsDivided (signed : Bool) (a b : ℤ) : Type 0 where
+pub record IsDivided (signed : Bol) (a b : ℤ) : Type 0 where
   pub quotient :
       Long.quotient signed (split (long_bits a)) (split (long_bits b)) ≡ split (long_bits (a /ℤ b))
   pub remainder :
       Long.remainder signed (split (long_bits a)) (split (long_bits b)) ≡ split (long_bits (a %ℤ b))
   pub can : Long.can_divide signed (split (long_bits b)) ≡ true
 
-pub is_divided : (signed : Bool) (a b : ℤ)
+pub is_divided : (signed : Bol) (a b : ℤ)
     → fits (long_type signed) a ≡ true
     → fits (long_type signed) b ≡ true
     → eqb_ℤ b (pos 0) ≡ false
@@ -301,7 +301,7 @@ is_divided false (pos x) (pos y) a_fits b_fits is_other =
 is_divided false (negsuc _) _ never _ _ = absurd (grind_qf only never)
 is_divided false _ (negsuc _) _ never _ = absurd (grind_qf only never)
 
-pub is_same_quickly : (signed : Bool) (a b : ℤ)
+pub is_same_quickly : (signed : Bol) (a b : ℤ)
     → fits (long_type signed) a ≡ true
     → fits (long_type signed) b ≡ true
     → eqb_ℤ b (pos 0) ≡ false

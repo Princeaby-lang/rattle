@@ -24,13 +24,13 @@ from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join
 from Rattle.walk_theory.specs.Walked use NameFree, Wordy, writes
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Lists.Appending use get_or-append-add
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Appending use get_or-append-add
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_or, get_or-append, length, length-append
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -90,7 +90,7 @@ pub Its-less : (dest : Dest) (n n₁ r : ℕ) → n ≤ n₁ → Its dest n₁ r
 Its-less (Dest.Reg d) n n₁ r l h = elim h [ inl e ↦ inl e | inr b ↦ inr omega ]
 Its-less Dest.Fresh n n₁ r l h = omega
 
-pub Its-big : (sc : ℕ → Bool) (out : Func) (dest : Dest) (n₁ x : ℕ)
+pub Its-big : (sc : ℕ → Bol) (out : Func) (dest : Dest) (n₁ x : ℕ)
     → Open sc out dest
     → out.nregs ≤ x
     → Its dest n₁ x
@@ -102,7 +102,7 @@ Its-big sc out (Dest.Reg d) n₁ x o big h = elim h [
 Its-big sc out Dest.Fresh n₁ x o big h = h
 
 -- a first rule leaves the dest open
-pub Open-next : (sc : ℕ → Bool) (out out₁ : Func) (dest : Dest) (ys : List Line)
+pub Open-next : (sc : ℕ → Bol) (out out₁ : Func) (dest : Dest) (ys : List Line)
     → Open sc out dest
     → out.nregs ≤ out₁.nregs
     → All (λ l. All (Its Dest.Fresh out.nregs) (writes l)) ys
@@ -117,7 +117,7 @@ Open-next sc out out₁ (Dest.Reg d) ys o more new =
       let low = o.1 in omega)
 Open-next sc out out₁ Dest.Fresh ys o more new = tt
 
-pub Landed-then : (sc : ℕ → Bool) (out : Func) (dest : Dest) (ys zs : List Line) (r : Operand)
+pub Landed-then : (sc : ℕ → Bol) (out : Func) (dest : Dest) (ys zs : List Line) (r : Operand)
     → Open sc out dest
     → All (λ l. All (Its Dest.Fresh out.nregs) (writes l)) ys
     → Landed (written_by zs) dest r
@@ -130,7 +130,7 @@ Landed-then sc out (Dest.Reg d) ys zs r o new l = λ t. elim (written_either ys 
 ]
 Landed-then sc out Dest.Fresh ys zs r o new l = tt
 
-Its-out : (sc : ℕ → Bool) (out : Func) (dest : Dest) (r : ℕ)
+Its-out : (sc : ℕ → Bol) (out : Func) (dest : Dest) (r : ℕ)
     → r < out.nregs
     → Open sc out dest
     → Its dest out.nregs r
@@ -142,7 +142,7 @@ Its-out sc out (Dest.Reg d) r low o h = elim h [
 Its-out sc out Dest.Fresh r low o h = absurd omega
 
 -- lines that write what is new, or the dest, stay out of the scope
-pub Apart-of : (sc : ℕ → Bool) (out : Func) (dest : Dest) (ys : List Line)
+pub Apart-of : (sc : ℕ → Bol) (out : Func) (dest : Dest) (ys : List Line)
     → ((x : ℕ) → Passes (sc x) → x < out.nregs)
     → Open sc out dest
     → All (λ l. All (Its dest out.nregs) (writes l)) ys
@@ -191,7 +191,7 @@ Appended-then f f₁ f₂ ys zs a b more =
 
 -- Two rules in turn, the first into new registers: what each wrote and what each tells.
 unfoldable pub Gave-then :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (dest : Dest) (p q r : Word) (o o' : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (dest : Dest) (p q r : Word) (o o' : Operand)
     → (out_of w₂).full ≡ false
     → ToldAt fs sc w
     → Open sc (out_of w) dest
@@ -359,10 +359,10 @@ Gets-none fs p r f area ρ ρ' ε m under v e = (f area ρ ρ' ε m under v e, t
 
 -- a rule that reads and writes nothing
 unfoldable pub Valued-read :
-    (w : Walk) (dest : Dest) (P : List Fact → (ℕ → Bool) → Type 0) (p : Word) (r : Operand)
+    (w : Walk) (dest : Dest) (P : List Fact → (ℕ → Bol) → Type 0) (p : Word) (r : Operand)
     → WalkOk w
     → Live (out_of w) r
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → Has sc r × Gets (current w.version.nth ∷ fs) p [] r [])
@@ -384,7 +384,7 @@ Implies fs p' p =
     → p area ρ' m ≡ some v
 
 unfoldable pub Gave-Word :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (dest : Dest) (p p' : Word) (r : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (dest : Dest) (p p' : Word) (r : Operand)
     → Gave fs sc w w' dest p r
     → Implies (current w.version.nth ∷ fs) p' p
     → Gave fs sc w w' dest p' r
@@ -411,9 +411,9 @@ Gave-Word fs sc w w' dest p p' r g same = record {
 
 -- the clause of a callee as the clause of a caller with the same effect
 unfoldable pub Valued-by :
-    (w w' : Walk) (dest : Dest) (P P' : List Fact → (ℕ → Bool) → Type 0) (p p' : Word) (r : Operand)
+    (w w' : Walk) (dest : Dest) (P P' : List Fact → (ℕ → Bol) → Type 0) (p p' : Word) (r : Operand)
     → Valued w w' dest P p r
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P' fs sc
         → P fs sc × Implies (current w.version.nth ∷ fs) p' p)
@@ -429,11 +429,11 @@ Valued-by w w' dest P P' p p' r h f = record {
 
 -- two rules in turn, the first into a new register
 unfoldable pub Valued-then :
-    (w w₁ w₂ : Walk) (dest : Dest) (P Q R : List Fact → (ℕ → Bool) → Type 0) (p q r : Word)
+    (w w₁ w₂ : Walk) (dest : Dest) (P Q R : List Fact → (ℕ → Bol) → Type 0) (p q r : Word)
     (o o' : Operand)
     → Valued w w₁ Dest.Fresh P p o
     → Valued w₁ w₂ dest Q q o'
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → R fs sc
         → P fs sc
@@ -456,7 +456,7 @@ Valued-then w w₁ w₂ dest P Q R p q r o o' a b f = record {
 
 -- a rule aimed at d that gave a number did not write d: its lines are as if aimed at a new register
 unfoldable pub Gave-Fresh :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (d : Reg) (p : Word) (n : ℕ)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (d : Reg) (p : Word) (n : ℕ)
     → Gave fs sc w w' (Dest.Reg d) p (Operand.Imm n)
     → Gave fs sc w w' Dest.Fresh p (Operand.Imm n)
 Gave-Fresh fs sc w w' d p n g = record {
@@ -487,7 +487,7 @@ Gave-Fresh fs sc w w' d p n g = record {
 }
 
 -- lines that write only new registers, given a register to aim at: they do not write it
-pub Gave-aimed : (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (d : Reg) (p : Word) (r : Operand)
+pub Gave-aimed : (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (d : Reg) (p : Word) (r : Operand)
     → d.id < (out_of w).nregs
     → Gave fs sc w w' Dest.Fresh p r
     → Gave fs sc w w' (Dest.Reg d) p r
@@ -515,7 +515,7 @@ Gave-aimed fs sc w w' d p r low g = record {
 }
 
 pub Valued-aimed :
-    (w w' : Walk) (d : Reg) (P : List Fact → (ℕ → Bool) → Type 0) (p : Word) (r : Operand)
+    (w w' : Walk) (d : Reg) (P : List Fact → (ℕ → Bol) → Type 0) (p : Word) (r : Operand)
     → Valued w w' Dest.Fresh P p r
     → Valued w w' (Dest.Reg d) P p r
 Valued-aimed w w' d P p r h = record {
@@ -528,7 +528,7 @@ Valued-aimed w w' d P p r h = record {
 
 -- a number that a first rule gave, then put in the register that it was aimed at
 unfoldable pub Gave-bound :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (d : Reg) (p : Word) (n : ℕ) (o : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (d : Reg) (p : Word) (n : ℕ) (o : Operand)
     → (out_of w₂).full ≡ false
     → ToldAt fs sc w
     → Open sc (out_of w) (Dest.Reg d)

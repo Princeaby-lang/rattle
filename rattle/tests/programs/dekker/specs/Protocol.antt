@@ -19,7 +19,7 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model, left_of, nil, number, number_of, pair, right_of
 from RattleOwnership.References use scalar_model
 from RattleOwnership.Values use IsPlace, int_type
-from std.Bool use Bool, not
+from std.Bol use Bol, not
 from std.Option use none
 from std.Path use refl, ◌≡◌
 
@@ -72,8 +72,8 @@ visits_definition self = record {
 -- ---- A ticket has the other half of its flag's copy, and a place in the race.
 
 pub record Race : Type 0 where
-  pub flag : Bool → Model
-  pub entry : Bool → ℕ
+  pub flag : Bol → Model
+  pub entry : Bol → ℕ
   pub visits : Model
 
 abbrev pub prize {𝓁} : Race → Formula {𝓁}
@@ -81,9 +81,9 @@ prize race = may_reach race.visits ⋆ may_count race.visits
 
 abbrev pub outcome {𝓁} : Race → Formula {𝓁}
 outcome race =
-    feither (prize race) (fsome Bool λ winner. token (race.entry winner) ⋆ is_up (race.flag winner))
+    feither (prize race) (fsome Bol λ winner. token (race.entry winner) ⋆ is_up (race.flag winner))
 
-abbrev pub entrant {𝓁} : Race → Bool → Formula {𝓁}
+abbrev pub entrant {𝓁} : Race → Bol → Formula {𝓁}
 entrant race side =
     shows (race.flag side) (half whole) 0 ⋆ finvariant (outcome race) ⋆ token (race.entry side)
 
@@ -91,7 +91,7 @@ abbrev pub ticket_definition {𝓁} : Definition {𝓁}
 ticket_definition = record {
   owned = λ m _.
       fsome
-        ((race : Race) × (side : Bool) × (ticket_for (race.flag side) (race.flag (not side))
+        ((race : Race) × (side : Bol) × (ticket_for (race.flag side) (race.flag (not side))
               race.visits
             ≡ m))
         λ z. entrant z.0 z.1;

@@ -17,12 +17,12 @@ from Rattle.flat_ir.specs.Program use
     AreBetween, Program, is_silent, is_static, key_of, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use Extends, is_quiet
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all
 from RattleLists.Elements use at_back, at_end, passes_at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, get_or-append, get_or-eq_default, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -51,7 +51,7 @@ receives_after_statics b some_ops statics = record {
   keys_are_noted = λ earlier inside kind. absurd (cc only (rw kind at (statics earlier inside)));
 }
 
-pub need_not_receive : (b : Builder) (may_receive : Bool) (sending : Keys)
+pub need_not_receive : (b : Builder) (may_receive : Bol) (sending : Keys)
     → HasWords b may_receive sending
     → HasWords b false sending
 need_not_receive _ _ _ words = record {
@@ -76,7 +76,7 @@ never_stays program _ _ (to, after, _, ends) late are =
       | inr other ↦ grind_qf only (other, ends)
     ]
 
-pub has_no_keys : (b : Builder) (may_receive : Bool) (sending : Keys)
+pub has_no_keys : (b : Builder) (may_receive : Bol) (sending : Keys)
     → sending.is_begun ≡ false
     → HasWords b may_receive sending
     → HasWords b may_receive not_sending
@@ -137,7 +137,7 @@ mod _ (old new : Builder)
 
 -- ## One operation
 
-pub words_push : (old new : Builder) (op : Op) (may_receive after : Bool) (sending later : Keys)
+pub words_push : (old new : Builder) (op : Op) (may_receive after : Bol) (sending later : Keys)
     → new.ops ≡ old.ops ++ [ op ]
     → HasWords old may_receive sending
     → (op.kind ≡ Kind.Incoming → may_receive ≡ true)
@@ -189,7 +189,7 @@ words_push old new op may_receive after sending later pushes words receives send
         })
         (rw is_last receives) (rw is_last sends))
 
-pub silence_keeps_words : (old new : Builder) (op : Op) (may_receive : Bool) (sending : Keys)
+pub silence_keeps_words : (old new : Builder) (op : Op) (may_receive : Bol) (sending : Keys)
     → new.ops ≡ old.ops ++ [ op ]
     → is_silent op ≡ true
     → HasWords old may_receive sending
@@ -199,7 +199,7 @@ silence_keeps_words old new op may_receive sending pushes silent words =
       (λ kind. absurd (cc only (rw kind at silent)), λ may. inr (may, inl silent))
       (in_silence silent refl)
 
-pub sends_word : (old new : Builder) (op : Op) (may_receive : Bool) (sending : Keys)
+pub sends_word : (old new : Builder) (op : Op) (may_receive : Bol) (sending : Keys)
     → new.ops ≡ old.ops ++ [ op ]
     → (op.kind ≡ Kind.Outgoing) × (sending.has (key_of op) ≡ false)
     → HasWords old may_receive sending
@@ -220,7 +220,7 @@ receives_word old new op pushes kind words =
       (all_gone (λ other. cc only (other, kind), rw kind) λ never. absurd (cc only never))
 
 -- After a call the results may come in.
-pub sends_all : (old new : Builder) (op : Op) (may_receive after : Bool) (sending : Keys)
+pub sends_all : (old new : Builder) (op : Op) (may_receive after : Bol) (sending : Keys)
     → new.ops ≡ old.ops ++ [ op ]
     → ((op.kind ≡ Kind.Call) ⊎ (op.kind ≡ Kind.Return)) × (after ≡ true → op.kind ≡ Kind.Call)
     → HasWords old may_receive sending
@@ -313,7 +313,7 @@ mod _ {old new : Builder} (follows : Follows old new)
   }
 
 -- From a test that each new operation passes.
-pub none_among : (old new : Builder) (more : List Op) (test : Op → Bool)
+pub none_among : (old new : Builder) (more : List Op) (test : Op → Bol)
     → new.ops ≡ old.ops ++ more
     → all test more ≡ true
     → ((op : Op) → test op ≡ true → MovesNoWord op.kind)

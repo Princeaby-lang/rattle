@@ -105,7 +105,7 @@ impl Line {
         on_large_stack(move |stack| read_line(&text, stack))
     }
 
-    pub(crate) fn may_be_used_by(&self, words: &Words) -> bool {
+    pub(crate) fn may_be_used_by(&self, words: &Words) -> bol {
         let is_used = |name: &String| parts(name).all(|it| words.contains(it));
         match &self.brings {
             Brings::Module(alias) => is_used(alias),

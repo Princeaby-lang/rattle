@@ -14,15 +14,15 @@ from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, op_found, target_exists
 from Rattle.flat_ir.specs.Program use
-    IsOperand, IsShaped, is_loop, is_loop_end, is_valid, kind_at, nothing, op_at
-from Rattle.flat_ir.types use Kind, Room
+    IsOperand, IsShaped, is_lop, is_lop_end, is_valid, kind_at, nothing, op_at
+from Rattle.flat_ir.types use Kind, Rom
 from Rattle.flat_rules.specs.Knowing use AreAvailable
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLists.Cases use by_test
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or-eq_default, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use some
@@ -49,11 +49,11 @@ have_landed _ flows label from is_jump = elim (flows.will_land label from is_jum
 pub is_shaped : (b : Builder) (flow : Flow)
     → AreFine b × IsIdle b × IsSmall b
     → HasFlow b flow
-    → flow.loops ≡ []
+    → flow.lops ≡ []
     → ((label from : ℕ) → flow.is_open label ≡ true → ¬ IsJumpIn b label from)
     → IsShaped (program_of b)
 unfolding Flows
-is_shaped b flow (fine, words, small) flows no_loops landed =
+is_shaped b flow (fine, words, small) flows no_lops landed =
     let program = program_of b in
     let first : kind_at program 0 ≡ Kind.Constant = rw (op_found program 0 _ fine.starts) refl in
     let each : (at : ℕ)
@@ -79,13 +79,13 @@ is_shaped b flow (fine, words, small) flows no_loops landed =
         | zero ↦ λ _ is_it differs. absurd (differs (sym first ∙ is_it))
         | suc at ↦ λ _ _ _. (each (suc at) omega).1
       ] in
-    let room = λ (object : ℕ) (it : Room) (found : get_elem? b.objects object ≡ some it).
-      fine.rooms object it (index_in_bounds b.objects object it found) found in
-    let loop_ends : (label start : ℕ)
-        → is_loop label (op_at program start) ≡ true
-        → (end : ℕ) × (is_loop_end label (op_at program end) ≡ true) =
+    let rom = λ (object : ℕ) (it : Rom) (found : get_elem? b.objects object ≡ some it).
+      fine.roms object it (index_in_bounds b.objects object it found) found in
+    let lop_ends : (label start : ℕ)
+        → is_lop label (op_at program start) ≡ true
+        → (end : ℕ) × (is_lop_end label (op_at program end) ≡ true) =
       λ label start starts. elim (flows.will_end label start starts) [
-        | inl listed ↦ absurd (subst (IsIn _) no_loops listed)
+        | inl listed ↦ absurd (subst (IsIn _) no_lops listed)
         | inr ended ↦ ended
       ] in
     record {
@@ -129,31 +129,31 @@ is_shaped b flow (fine, words, small) flows no_loops landed =
               grind_qf only (flows.stay_inside label at from started is_jump).0 in
             target_exists program from label at (rw order started)
       ];
-      loops_have_one_way_in = λ outer start end label from to loop is_jump is_there inside.
-          let (_, _, _, only) = flows.ends_once outer end loop.ends in
-          flows.one_way_in outer start label from to loop.starts (is_jump, is_there)
+      lops_have_one_way_in = λ outer start end label from to lop is_jump is_there inside.
+          let (_, _, _, only) = flows.ends_once outer end lop.ends in
+          flows.one_way_in outer start label from to lop.starts (is_jump, is_there)
             (inside.0, λ other ends. omega only (only other ends, inside.1));
       binds_once = flows.binds_once;
-      loops_end = λ label start is_it.
-          let (end, ends) = loop_ends label start is_it in
+      lops_end = λ label start is_it.
+          let (end, ends) = lop_ends label start is_it in
           (end, record { starts = is_it; ends = ends });
       ends_once = λ label end is_it.
           let (start, starts, order, only) = flows.ends_once label end is_it in
           (start, record { starts = starts; ends = is_it }, order, only);
-      loops_nest = λ outer inner start end inner_start inner_end loop other order.
-          elim (flows.nest outer inner start end inner_start (loop.starts, loop.ends) other.starts
+      lops_nest = λ outer inner start end inner_start inner_end lop other order.
+          elim (flows.nest outer inner start end inner_start (lop.starts, lop.ends) other.starts
             order) [
               | inl after ↦ inl after
               | inr (last, ends, before) ↦
                   let (_, _, _, only) = flows.ends_once inner last ends in
                   inr (omega only (only inner_end other.ends, before))
             ];
-      jumps_stay_inside = λ label start end from loop is_jump.
-          let (after, lasts) = flows.stay_inside label start from loop.starts is_jump in
-          (after, lasts end loop.ends);
+      jumps_stay_inside = λ label start end from lop is_jump.
+          let (after, lasts) = flows.stay_inside label start from lop.starts is_jump in
+          (after, lasts end lop.ends);
       jumps_go_forward = flows.go_forward;
-      scopes_come_first = λ object it found. (room object it found).is_inner;
+      scopes_come_first = λ object it found. (rom object it found).is_inner;
       are_aligned = λ object it found.
-          let own = room object it found in
+          let own = rom object it found in
           (own.has_alignment, own.divides, own.is_small, own.lasting);
     }

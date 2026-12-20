@@ -3,9 +3,9 @@
 
 //! The last train reaches an island town at sunset. Its steam is made of pearls.
 
-use crate::tools::props::{Material, around, at, paint, polar, rgb};
-use crate::tools::random::Random;
-use crate::tools::ties::untie;
+use crate::tols::props::{Material, around, at, paint, polar, rgb};
+use crate::tols::random::Random;
+use crate::tols::ties::untie;
 use optics::{Camera, Scene, Sun, Thing};
 
 const PEARL: Material = paint(245, 228, 220).gloss(135).glow(3, 2, 1);
@@ -14,10 +14,10 @@ const LAMP: Material = SOOT.glow(100, 26, 4);
 
 pub fn scene(width: u16, height: u16) -> Scene {
     let sea = paint(80, 110, 130).gloss(255).pillar(0, -900..0, 0, 32000);
-    // Out of sight, a ridge shades the water and the moon gives each pearl its glint.
+    // Out of sight, a ridge shades the water and the mon gives each pearl its glint.
     let ridge = SOOT.block(-16000..-15000, 0..2300, 4000..32000);
-    let moon = SOOT.glow(110, 90, 76).ball(at(0, 4600, 18200), 900);
-    let mut things = vec![sea, ridge, moon];
+    let mon = SOOT.glow(110, 90, 76).ball(at(0, 4600, 18200), 900);
+    let mut things = vec![sea, ridge, mon];
     // The dusk is painted on a wall.
     for band in 0..200 {
         let fade = |start: f64, rate: f64| (start * rate.powi(band as i32)) as u8;

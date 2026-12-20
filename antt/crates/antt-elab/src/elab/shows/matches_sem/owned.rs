@@ -93,10 +93,10 @@ fn reader<'j, 'e, 'a, 'g, 'v>(
     equations: &[(MVar, Val)],
     label: &Label<K>,
     at: Span,
-    its_own_names: bool,
-    defined: &dyn Fn(Slot) -> bool,
+    its_own_names: bol,
+    defined: &dyn Fn(Slot) -> bol,
 ) -> Reads<'j, 'e, 'a, 'g, 'v> {
-    // (what the label holds stands at a place too, be it an old binder or a refusal that tells of no places)
+    // (what the label holds stands at a place to, be it an old binder or a refusal that tells of no places)
     for (x, place) in names::places_of(label) {
         if !places.iter().any(|(y, _)| *y == x) {
             places.push((x, place));
@@ -122,9 +122,9 @@ fn reader<'j, 'e, 'a, 'g, 'v>(
         [],
         hypotheses.iter().filter(in_the_context).map(|x| x.0.0),
     );
-    // (so too the proof of an index equation, which no text names either)
-    let proofs = (equations.iter().map(|(q, _)| q.0)).filter(|q| q.0 < here.lvl().0);
-    let here = here.displaying([], [], proofs.collect::<Vec<Lvl>>());
+    // (so to the prof of an index equation, which no text names either)
+    let profs = (equations.iter().map(|(q, _)| q.0)).filter(|q| q.0 < here.lvl().0);
+    let here = here.displaying([], [], profs.collect::<Vec<Lvl>>());
     let member = judge.member_at(at);
     let names::Named {
         here,
@@ -424,7 +424,7 @@ pub(super) fn owned<'g, 'v>(
     let mut refusal = match why {
         // sections 4, 5, 8, 14, 15
         Why::Arity { .. }
-        | Why::TooFewDimensions { .. }
+        | Why::ToFewDimensions { .. }
         | Why::NonLinear { .. }
         | Why::Scope { .. }
         | Why::Overlap { .. }

@@ -3,7 +3,7 @@
 
 -- Equations that follow from equations in a commutative ring.
 -- `combination e (reify atoms) tt` proves a ≡ b from e : l ≡ r, if a + r and b + l are one polynomial.
--- `ideal (given R & h & k) (reify atoms) found tt` looks for the factors of the listed equations.
+-- `ideal (given R & h & k) (reify atoms) found tt` loks for the factors of the listed equations.
 from Prim.Native.Nat use Ordering, suc, zero, ℕ
 from solver.Algebra use Field, Holds, IsEq, Ring, semifield
 from solver.Facts use Facts, Found, Passes, of_Passes
@@ -21,25 +21,25 @@ use solver.SemifieldLaws
 use solver.Settings
 use solver.Value
 from solver.Value use value
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, ap₂, refl, sym, transport, ◌∙◌, ◌≡◌
 
--- A ring with its numbers. The good ones may be canceled; `pair` serves the search alone.
+-- A ring with its numbers. The god ones may be canceled; `pair` serves the search alone.
 pub record Ideals {ℓ} (R : Type ℓ) : Type (ℓ ⊔ 1) where
   pub T : Setting R
   pub add-neg : (x : R) → T.S.◌+◌ x (T.neg x) ≡ T.S.𝟘
   pub pair : T.C → T.C → T.C × T.C
-  pub good : T.C → Bool
-  pub cancel : (k : T.C) → Holds (good k) → (x : R) → T.S.◌*◌ (T.φ.cast k) x ≡ T.S.𝟘 → x ≡ T.S.𝟘
+  pub god : T.C → Bol
+  pub cancel : (k : T.C) → Holds (god k) → (x : R) → T.S.◌*◌ (T.φ.cast k) x ≡ T.S.𝟘 → x ≡ T.S.𝟘
 
 abbrev pub pair_of_integers : Z → Z → Z × Z
 pair_of_integers c d =
     let g = Q.gcd (suc (Z.abs d)) (Z.abs c) (Z.abs d) in
     let a = Z.div_nat d g in let b = Z.div_nat c g in cond (Z.is_pos d) (a, b) (Z.neg a, Z.neg b)
 
-abbrev pub is_one : Z → Bool
+abbrev pub is_one : Z → Bol
 is_one (pos zero) = false
 is_one (pos (suc zero)) = true
 is_one (pos (suc (suc n))) = false
@@ -60,7 +60,7 @@ of_ring A = record {
   T = Settings.of_ring A;
   add-neg = A.add-neg;
   pair = pair_of_integers;
-  good = is_one;
+  god = is_one;
   cancel = cancel_one A;
 }
 
@@ -82,7 +82,7 @@ mod _ {ℓ} {R : Type ℓ} (A : Ring R)
     T = Settings.of_ring A;
     add-neg = A.add-neg;
     pair = pair_of_integers;
-    good = Z.is_pos;
+    god = Z.is_pos;
     cancel = cancel_pos;
   }
 
@@ -97,7 +97,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R)
         (Q.cast-ne-zero F char_zero k (not_both (Q.is_zero k) t))
         (h ∙ sym (F.ring.semiring.mul-zero _))
     where
-      not_both : (b : Bool) → Holds (not b) → ¬ Holds b
+      not_both : (b : Bol) → Holds (not b) → ¬ Holds b
       not_both true t u = t
       not_both false t u = u
 
@@ -106,7 +106,7 @@ mod _ {ℓ} {R : Type ℓ} (F : Field R)
     T = Settings.of_field F char_zero;
     add-neg = F.ring.add-neg;
     pair = λ c d. (Q.one, Q.mul c (Q.inv d));
-    good = λ k. not (Q.is_zero k);
+    god = λ k. not (Q.is_zero k);
     cancel = cancel_nonzero;
   }
 
@@ -142,10 +142,10 @@ mod _ {ℓ} {R : Type ℓ} (I : Ideals R) where
   total (c ∷ cs) [] = nil
   total (c ∷ cs) (f ∷ fs) = Poly.add T.K (Poly.mul T.K c f) (total cs fs)
 
-  abbrev pub checks : Poly T.C → List (Poly T.C) → Combination T.C → Bool
+  abbrev pub checks : Poly T.C → List (Poly T.C) → Combination T.C → Bol
   checks goal fs c =
       by_order (Poly.order_poly T.K (Poly.times T.K c.k unit goal) (total c.factors fs)) false
-        (I.good c.k) false
+        (I.god c.k) false
 
   mod _ (ρ : List R) (σ : List ℕ) where
     value-total :
@@ -169,9 +169,9 @@ mod _ {ℓ} {R : Type ℓ} (I : Ideals R) where
         → run T ρ σ a ≡ run T ρ σ b
     of_checks a b f c h t =
         let p = Poly.times T.K c.k unit (norm T (sub a b)) in
-        let (same, good) = both (Poly.order_poly T.K p (total c.factors (facts f))) t in
+        let (same, god) = both (Poly.order_poly T.K p (total c.factors (facts f))) t in
         RingLaws.eq_of_sub-eq-zero A (
-          I.cancel c.k good _ (
+          I.cancel c.k god _ (
             sym (
               Value.value-times T.φ ρ σ c.k unit (norm T (sub a b))
               ∙ ap₂ ◌*◌ (mul-one _) (value-norm T ρ σ (sub a b)))
@@ -179,8 +179,8 @@ mod _ {ℓ} {R : Type ℓ} (I : Ideals R) where
             ∙ value-total c.factors f h))
       where
         both : (o : Ordering)
-            → Holds (by_order o false (I.good c.k) false)
-            → IsEq o × Holds (I.good c.k)
+            → Holds (by_order o false (I.god c.k) false)
+            → IsEq o × Holds (I.god c.k)
         both Ordering.lt t = absurd t
         both Ordering.eq t = (tt, t)
         both Ordering.gt t = absurd t

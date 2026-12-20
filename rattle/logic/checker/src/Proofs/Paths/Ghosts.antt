@@ -13,25 +13,25 @@ from RattleChecker.Meaning {𝓁} use
     Laws, Scene, datatype_in, key_lifetime, lifetime_of, lifetimes_of, picked, referent_in
 from RattleChecker.Places {𝓁} use
     Access, Spot, accessed, changed_along, indices_in, is_memory, is_present, loans_along,
-    loans_past, loans_with, may_access, may_follow, may_pass, may_project, root_spot, spot_along,
+    loans_past, loans_with, may_access, may_follow, may_pass, may_project, rot_spot, spot_along,
     spot_of, spot_past, with_index
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer, in_value
 from RattleChecker.Places.Pinned {𝓁} use may_leave_pin, may_visit, pinned_or_not
-from RattleChecker.Proofs.Access {𝓁} use after_part, deeper_by, models_after, rooted_beside
-from RattleChecker.Proofs.Paths {𝓁} use
+from RattleChecker.Profs.Access {𝓁} use after_part, deeper_by, models_after, roted_beside
+from RattleChecker.Profs.Paths {𝓁} use
     Narrows, entering_is_valid, field_exists, is_passable, to_field
-from RattleChecker.Proofs.Paths.Indices {𝓁} use
+from RattleChecker.Profs.Paths.Indices {𝓁} use
     AreIndices, AtArray, as_a_slice, as_an_array, behind_thin, later_indices, to_element
-from RattleChecker.Proofs.Paths.Pinned {𝓁} use
-    PinCursor, behind_pin, inside_pinned, knowing_local, plain_field_follows, rooted_pinned,
+from RattleChecker.Profs.Paths.Pinned {𝓁} use
+    PinCursor, behind_pin, inside_pinned, knowing_local, plain_field_follows, roted_pinned,
     still_leaves_pin
-from RattleChecker.Proofs.Paths.Visits {𝓁} use
+from RattleChecker.Profs.Paths.Visits {𝓁} use
     context_beside, knowing_indices, with_indices, without_indices
-from RattleChecker.Proofs.Paths.Words {𝓁} use to_thin
-from RattleChecker.Proofs.Planting {𝓁} use Bare, Follows, bare
-from RattleChecker.Proofs.Planting.Pinned {𝓁} use field_bare
-from RattleChecker.Proofs.Regions {𝓁} use append_parts, scheme_means, slice_law, within_means
-from RattleChecker.Proofs.Tests {𝓁} use is_less, never_both
+from RattleChecker.Profs.Paths.Words {𝓁} use to_thin
+from RattleChecker.Profs.Planting {𝓁} use Bare, Follows, bare
+from RattleChecker.Profs.Planting.Pinned {𝓁} use field_bare
+from RattleChecker.Profs.Regions {𝓁} use append_parts, scheme_means, slice_law, within_means
+from RattleChecker.Profs.Tests {𝓁} use is_less, never_both
 from RattleChecker.Steps {𝓁} use
     Projection, State, Variable, Where, behind_mut, extracted, in_field, index_of_field, indexed,
     loaded, variant_of_field
@@ -44,7 +44,7 @@ from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Model use right_of
 from RattleOwnership.Name {𝓁} use concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -54,7 +54,7 @@ from RattleOwnership.Values use
 from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses
 from RattleTypes.Lifetime use ⊑_meet
 from RattleTyping.Context {𝓁} use Context, Derivation, Shows, all_alive, held_by
 from RattleTyping.Cursor {𝓁} use Reached, Route, through
@@ -68,7 +68,7 @@ from RattleTyping.Rules.Places {𝓁} use in_contents, in_fields, in_referent, p
 from RattleTyping.Skeleton {𝓁} use by_contents, by_payload, by_referent, by_variants
 from RattleTyping.Values {𝓁} use Later
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -94,7 +94,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   pub pointed_at :
       {Z : Scene} {W : World} {ϝ : Lifetime} {depth : ℕ} {t : Spot} (it : Pointed Z W ϝ depth t)
-      (is_in_memory : Bool)
+      (is_in_memory : Bol)
       → is_memory t.location ≡ is_in_memory
       → Follows Z ϝ depth t.kind.type
           (lifetimes_of Z W.atoms t.kind.regions)
@@ -437,7 +437,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       pub lifetime : Lifetime
       pub in_use : all_alive (context_of Z s around W []) ⊑ lifetime
       pub is_entered :
-          lifetime ⊑ lifetime_of Z W.atoms (entered_region Z.tables (root_spot Z.tables s w).kind)
+          lifetime ⊑ lifetime_of Z W.atoms (entered_region Z.tables (rot_spot Z.tables s w).kind)
       pub depth : ℕ
       pub is_deep : Z.tables.longest_path - length w.path ≤ depth
       pub cursor : Pointed Z W lifetime (suc (suc depth)) (spot_of Z.tables s w)
@@ -466,35 +466,35 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 (W.assigned, position))
           → Derivation Z.typing Γ (W.assigned, position)
     glimpsing_plainly others around access w position Rest holds test exist next =
-        let t = root_spot Z.tables s w in
+        let t = rot_spot Z.tables s w in
         let v : Later = λ π. W.models π w.variable in
         knowing_indices laws s around others [] position (indices_in w.path) W holds test.1.1.0.1
           λ known still.
             let V = with_indices (indices_in w.path) known W in
-            rooted_beside laws s around V others access w [] position still test λ root.
-              let start : Pointed Z W root.lifetime (deeper_by w.path (suc (suc root.depth))) t =
+            roted_beside laws s around V others access w [] position still test λ rot.
+              let start : Pointed Z W rot.lifetime (deeper_by w.path (suc (suc rot.depth))) t =
                 record {
-                  value = root.value;
+                  value = rot.value;
                   pointer = around.slots w.variable;
-                  bare = root.bare;
-                  follows = root.follows;
-                  route = root.route;
-                  behind = root.is_outermost;
+                  bare = rot.bare;
+                  follows = rot.follows;
+                  route = rot.route;
+                  behind = rot.is_outermost;
                 } in
               goes_along (context_beside Z s around others V []) (W.assigned, position) access
-                root.lifetime (entered_region Z.tables t.kind) root.in_use root.is_entered Rest
-                (suc (suc root.depth)) w.path t start root.loans v root.allowed root.leaves
+                rot.lifetime (entered_region Z.tables t.kind) rot.in_use rot.is_entered Rest
+                (suc (suc rot.depth)) w.path t start rot.loans v rot.allowed rot.leaves
                 (λ π facts. exist π facts.0) (λ _ facts. facts.1)
                 λ cursor allowed narrows.
                   without_indices laws s around W others (indices_in w.path) known [] (
                     next (record {
-                      lifetime = root.lifetime;
-                      in_use = root.in_use;
-                      is_entered = root.is_entered;
-                      depth = root.depth;
-                      is_deep = let h = root.is_deep in omega;
+                      lifetime = rot.lifetime;
+                      in_use = rot.in_use;
+                      is_entered = rot.is_entered;
+                      depth = rot.depth;
+                      is_deep = let h = rot.is_deep in omega;
                       cursor = cursor;
-                      loans = loans_along w.path root.loans;
+                      loans = loans_along w.path rot.loans;
                       allowed = allowed;
                       leaves = narrows.leaves;
                       holds = λ new.
@@ -504,7 +504,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                             (λ variables.
                               Holds laws (accessed access w s) around
                                 (record W { variables = variables; models = models }))
-                            (narrows.variables new) (root.holds all);
+                            (narrows.variables new) (rot.holds all);
                     }))
 
     pub glimpsing_beside :
@@ -523,39 +523,39 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         elim (pinned_or_not Z.tables s access w either) [
           | inr test ↦ glimpsing_plainly others around access w position Rest holds test exist next
           | inl test ↦
-              let t = root_spot Z.tables s w in
+              let t = rot_spot Z.tables s w in
               let v : Later = λ π. W.models π w.variable in
               knowing_local W.assigned w.variable λ is_typed.
                 knowing_indices laws s around others [] position (indices_in w.path) W holds
                   test.1.0
                   λ known still.
                     let V = with_indices (indices_in w.path) known W in
-                    rooted_pinned laws s around V access others (may_leave_pin Z.tables s access) w
+                    roted_pinned laws s around V access others (may_leave_pin Z.tables s access) w
                       [] _ still is_typed (still_leaves_pin Z.tables s access) test
-                      λ root.
-                        let start : PinCursor laws W root.lifetime t = record {
-                          pointer = root.cursor.pointer;
-                          is_non_null = root.cursor.is_non_null;
-                          bare = root.cursor.bare;
-                          is = root.cursor.is;
-                          is_at = root.cursor.is_at;
-                          route = root.cursor.route;
-                          behind = root.cursor.behind;
+                      λ rot.
+                        let start : PinCursor laws W rot.lifetime t = record {
+                          pointer = rot.cursor.pointer;
+                          is_non_null = rot.cursor.is_non_null;
+                          bare = rot.cursor.bare;
+                          is = rot.cursor.is;
+                          is_at = rot.cursor.is_at;
+                          route = rot.cursor.route;
+                          behind = rot.cursor.behind;
                         } in
                         goes_past_pin (context_beside Z s around others V []) (W.assigned, position)
-                          access root.lifetime (entered_region Z.tables t.kind) root.in_use
-                          root.is_entered Rest w.path t start root.loans v root.allowed root.leaves
+                          access rot.lifetime (entered_region Z.tables t.kind) rot.in_use
+                          rot.is_entered Rest w.path t start rot.loans v rot.allowed rot.leaves
                           (λ π facts. exist π facts.0) (λ _ facts. facts.1)
                           λ depth is_deep cursor allowed narrows.
                             without_indices laws s around W others (indices_in w.path) known [] (
                               next (record {
-                                lifetime = root.lifetime;
-                                in_use = root.in_use;
-                                is_entered = root.is_entered;
+                                lifetime = rot.lifetime;
+                                in_use = rot.in_use;
+                                is_entered = rot.is_entered;
                                 depth = depth;
                                 is_deep = is_deep;
                                 cursor = cursor;
-                                loans = loans_along w.path root.loans;
+                                loans = loans_along w.path rot.loans;
                                 allowed = allowed;
                                 leaves = narrows.leaves;
                                 holds = λ new.
@@ -567,7 +567,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                                       (λ variables.
                                         Holds laws (accessed access w s) around
                                           (record W { variables = variables; models = models }))
-                                      (narrows.variables new) (root.holds all);
+                                      (narrows.variables new) (rot.holds all);
                               }))
         ]
 

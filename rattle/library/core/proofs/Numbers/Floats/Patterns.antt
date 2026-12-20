@@ -10,24 +10,24 @@ from RattleIeee.Float use
     Float, Format, binary32, binary64, down, emax, fin, inf, is_sign_negative, low, nan, prec, up,
     with_sign
 from RattleIeee.Round use round, size, units
-from RattleSep.Proofs.Ieee.Bits use of_bits-to_bits
-from RattleSep.Proofs.Ieee.Class use fits, is_sign_negative-with_sign
-from RattleSep.Proofs.Ieee.Digits use size-le, size-lt
-from RattleSep.Proofs.Ieee.Exact use HasValue, units_val
-from RattleSep.Proofs.Ieee.Fits use down_pos, odd-fits, round-fits
-from RattleSep.Proofs.Ieee.Signs use with_sign-round
+from RattleSep.Profs.Ieee.Bits use of_bits-to_bits
+from RattleSep.Profs.Ieee.Class use fits, is_sign_negative-with_sign
+from RattleSep.Profs.Ieee.Digits use size-le, size-lt
+from RattleSep.Profs.Ieee.Exact use HasValue, units_val
+from RattleSep.Profs.Ieee.Fits use down_pos, odd-fits, round-fits
+from RattleSep.Profs.Ieee.Signs use with_sign-round
 from RattleTriples.Tests use T
-from native.Bool use leb, leb-eq-false_iff, leb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use leb, leb-eq-false_iff, leb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.Decide use dec_le
 from native.Nat use
     add-mod_left, lt_of_not-le, mul-add-mod_self_left, mul-div_cancel, mul-le-mul_right,
     mul-lt-mul_of_pos_right, pow-add, pow-le-pow_right
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- The two formats
 
--- What the proofs need to know of a format's sizes.
+-- What the profs need to know of a format's sizes.
 pub record Shape (f : Format) : Type 0 where
   pub twice : 2 ^ prec f ≡ 2 * hid f
   pub some : 2 ^ 23 ≤ hid f
@@ -85,7 +85,7 @@ bits_of_value f (fin s digits e) m k significand value =
     let kept : m * 2 ^ k / 2 ^ k ≡ m = mul-div_cancel m (omega only) in
     rw (value.0, count, dropped, kept) (omega only)
 
--- The number of least floats from which a value is too large.
+-- The number of least floats from which a value is to large.
 abbrev limit : Format → ℕ
 limit f = 2 ^ (low f + suc (emax f))
 
@@ -93,13 +93,13 @@ mod _ (f : Format) (m k : ℕ) (significand : IsSignificand f m k) where
   bits_below_limit : m * 2 ^ k < limit f → scaled_bits f m k ≡ k * hid f + m
   bits_below_limit small =
       let s = shape f in
-      let room : k + 2 ≤ ones f = elim (dec_le k 0) [
+      let rom : k + 2 ≤ ones f = elim (dec_le k 0) [
         | yes none ↦ omega only (none, s.field.0)
         | no shifted ↦
             let from = mul-le-mul_right (2 ^ k) (significand.normal (omega only shifted)) in
             omega only (exponent_lt (rw (hid_shifted f k) at from) small, s.range, s.digits.0)
       ] in
-      omega only (mul-le-mul_right (hid f) room, significand.fits, s.twice)
+      omega only (mul-le-mul_right (hid f) rom, significand.fits, s.twice)
 
   bits_from_limit : limit f ≤ m * 2 ^ k → scaled_bits f m k ≡ ones f * hid f
   bits_from_limit large =
@@ -153,10 +153,10 @@ of_bits-scaled_bits f m k short normal = elim (dec_le (2 ^ prec f) m) [
 -- ---- The sign
 
 with_sign-of_fields :
-    (t s : Bool) (f : Format) (x y : ℕ) → with_sign t (of_fields f s x y) ≡ of_fields f t x y
+    (t s : Bol) (f : Format) (x y : ℕ) → with_sign t (of_fields f s x y) ≡ of_fields f t x y
 with_sign-of_fields _ _ _ _ _ = grind_qf only
 
-pub sign_of_fields : (f : Format) (s : Bool) (x y : ℕ) → is_sign_negative (of_fields f s x y) ≡ s
+pub sign_of_fields : (f : Format) (s : Bol) (x y : ℕ) → is_sign_negative (of_fields f s x y) ≡ s
 sign_of_fields f s x y =
     rw (with_sign-of_fields s s f x y) at (is_sign_negative-with_sign s (of_fields f s x y))
 

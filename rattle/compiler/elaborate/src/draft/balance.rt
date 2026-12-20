@@ -55,12 +55,12 @@ impl Nesting {
     }
 
     /// Whether the start of the innermost one can be reached.
-    pub fn is_entered(&self) -> bool {
+    pub fn is_entered(&self) -> bol {
         self.skipped.is_empty()
     }
 
     #[inline(always)]
-    pub fn add(&mut self, ops: &mut Vec<(Op, Span, Name)>, it: (Op, Span, Name), is_reached: bool)
+    pub fn add(&mut self, ops: &mut Vec<(Op, Span, Name)>, it: (Op, Span, Name), is_reached: bol)
         requires { Allows (mark_of it.0) (opened_of self.old) }
         ensures ops { (ops.new ≡ ops.old) ⊎ (ops.new ≡ ops.old ++ it ∷ []) }
         ensures opened { opened_of self.new ≡ after (mark_of it.0) (opened_of self.old) }
@@ -115,7 +115,7 @@ pub(crate) fn mark(op: Op) -> Mark
     ensures { result ≡ mark_of op }
 {
     match op {
-        Op::Scope(_) | Op::Block | Op::Loop | Op::Await { .. } => Mark::Opens(Takes::NoArm),
+        Op::Scope(_) | Op::Block | Op::Lop | Op::Await { .. } => Mark::Opens(Takes::NoArm),
         Op::Branch(_) => Mark::Opens(Takes::LastArm),
         Op::Switch(_) => Mark::Opens(Takes::AnyArm),
         Op::Arm(keys) => Mark::Arm(keys.len),
@@ -130,7 +130,7 @@ pub(super) fn add(
     ops: &mut Vec<(Op, Span, Name)>,
     around: &mut Stack<Takes>,
     it: (Op, Span, Name),
-) -> bool
+) -> bol
     ensures adds { ops.new ≡ ops.old ++ it ∷ [] }
     ensures fits {
         IsTrue result
@@ -145,7 +145,7 @@ pub(super) fn add(
 }
 
 /// Replaces a plain statement with another, and says whether it was plain.
-pub(crate) fn put(ops: &mut Vec<(Op, Span, Name)>, position: usize, it: (Op, Span, Name)) -> bool
+pub(crate) fn put(ops: &mut Vec<(Op, Span, Name)>, position: usize, it: (Op, Span, Name)) -> bol
     requires { (position < vec_len ops.old) × IsPlain it.0 }
     ensures sets {
         (ops.new ≡ set ops.old position it) ⊎ (ops.new ≡ ops.old)
@@ -161,7 +161,7 @@ pub(crate) fn put(ops: &mut Vec<(Op, Span, Name)>, position: usize, it: (Op, Spa
 
 /// Says whether the statement fits there. If not, nothing changes.
 #[inline(always)]
-pub(super) fn pass(around: &mut Stack<Takes>, it: Mark) -> bool
+pub(super) fn pass(around: &mut Stack<Takes>, it: Mark) -> bol
     ensures fits { IsTrue result → Allows it around.old × (around.new ≡ after it around.old) }
     ensures stays { IsFalse result → (Allows it around.old → ⊥) × (around.new ≡ around.old) }
 {
@@ -174,7 +174,7 @@ pub(super) fn pass(around: &mut Stack<Takes>, it: Mark) -> bool
     true
 }
 
-fn pass_arm(around: &mut Stack<Takes>, keys: u32) -> bool
+fn pass_arm(around: &mut Stack<Takes>, keys: u32) -> bol
     ensures fits {
         IsTrue result
         → Allows (Mark.Arm keys) around.old × (around.new ≡ after (Mark.Arm keys) around.old)

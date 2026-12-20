@@ -80,7 +80,7 @@ impl Terms {
     }
 
     /// `a ⊔ b = b`.
-    pub fn fits_in(&self, a: Level, b: Level) -> bool {
+    pub fn fits_in(&self, a: Level, b: Level) -> bol {
         let mut over = self.level_pairs(b);
         let below = |x: (u32, u64)| over.find(|y| y.0 == x.0).is_some_and(|y| x.1 <= y.1);
         self.level_constant(a) <= self.level_constant(b) && self.level_pairs(a).all(below)
@@ -99,7 +99,7 @@ impl Terms {
     }
 
     #[inline]
-    pub fn has_blank(&self, l: Level) -> bool {
+    pub fn has_blank(&self, l: Level) -> bol {
         self.level_scope(l) > FIRST_BLANK
     }
 

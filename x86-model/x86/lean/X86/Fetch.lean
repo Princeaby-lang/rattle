@@ -44,13 +44,13 @@ def fetchAhead : (left : Nat) → Sem Unit
     fetchAhead left
 
 /-- Up to 32 bytes in all may be fetched, and fault first. SDM 3A 7.9; Intel erratum SPR60. -/
-def tooLong {α : Type} : Sem α := do
+def toLong {α : Type} : Sem α := do
   if ← shows .overlongFetchesOn then fetchAhead (32 - maxLength)
   else whenShown .overlongFetchesNext (void (nextByte []))
   whenShown .endbranchBeforeLength checkEndbranch
   gp
 
-def mayBePrefix (b : Byte) : Bool :=
+def mayBePrefix (b : Byte) : Bol :=
   b.field 4 4 == 4
     || [0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x66, 0x67, 0xF0, 0xF2, 0xF3].contains b.toNat
 
@@ -61,12 +61,12 @@ def longestLength (seen : List Byte) : Nat :=
   let vector := [0x62, 0x8F, 0xC4].contains (seen.getD prefixes 0#8).toNat
   prefixes + (if vector then 5 else 3) + 10
 
-def rejectWithin {α : Type} (mayOverrun : Bool) : (left : Nat) → Sem α
+def rejectWithin {α : Type} (mayOverrun : Bol) : (left : Nat) → Sem α
   | .zero => do
-    when mayOverrun (maybe tooLong)
+    when mayOverrun (maybe toLong)
     rejectOpcode
   | .succ left => do
-    match ← anyBool with
+    match ← anyBol with
     | false => rejectOpcode
     | true => do
       void (nextByte [])
@@ -80,7 +80,7 @@ def rejectAny {α : Type} (seen : List Byte) : Sem α :=
 /-- Fetch what the parser wants, where it knows the length. -/
 def rejectAfter {α : Type} (seen : List Byte) : Parser Unit → Sem α
   | .ret _ => rejectOpcode
-  | .tooLong => tooLong
+  | .toLong => toLong
   | .next k => do
     match ← nextByte [] with
     | none => rejectOpcode
@@ -103,16 +103,16 @@ def dialectOf (r : Regs) : Sem Dialect := do
   pure { cpu := ← cpu, mode := r.mode, apxEnabled := r.cr4.osxsave && r.xcr0.apx
          allSegments := allSegments }
 
-def within {α : Type} (allowed : Bool) (m : Sem α) : Sem α :=
+def within {α : Type} (allowed : Bol) (m : Sem α) : Sem α :=
   if allowed then m else stuck .instruction
 
 /-- Feed the parser bytes, advancing the instruction pointer past each. `none` if the code
 changed meanwhile. -/
-def fetch (allowed : List Byte → Option Instr → Bool) (seen : List Byte) (held : Bytes) :
+def fetch (allowed : List Byte → Option Instr → Bol) (seen : List Byte) (held : Bytes) :
     Parser Instr → Sem (Option Instr)
   | .ret i => within (allowed seen (some i)) (pure (some i))
   | .unmodelled => stuck .instruction
-  | .tooLong => within (allowed seen none) tooLong
+  | .toLong => within (allowed seen none) toLong
   | .invalid => within (allowed seen none) (reject seen)
   | .mayReject d rest => do
     unlessShown d (within (allowed seen none) (reject seen))

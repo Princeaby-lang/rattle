@@ -20,10 +20,10 @@ from Rattle.simplify.types use
     walk-tables-value_table-Limbs as Limbs, walk-tables-values-Values as Values
 from Rattle.walk_rules.specs.Lemmas.Arms.Kit use On
 from Rattle.walk_theory.specs.Facts use Fact
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLemmas.Words use truncate, wrapping_add, wrapping_sub
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -44,7 +44,7 @@ Made out v op x (Option.some t) =
     Live out t.x × Live out t.y × (d : Reg) × DefIs (Inst.Bin op Size.S64 d t.x t.y) out v x
 
 -- with Some s, the word is that of the step
-abbrev pub StepOf : Func → Values → Bool → Operand → Option Limbs → Type 0
+abbrev pub StepOf : Func → Values → Bol → Operand → Option Limbs → Type 0
 StepOf out v less x Option.none = Unit {0}
 StepOf out v less x (Option.some s) =
     (s.less ≡ less)
@@ -54,23 +54,23 @@ StepOf out v less x (Option.some s) =
     × (d : Reg) × DefIs (Inst.Three (ThreeOp.Sum less) d s.a s.b s.c) out v x
 
 -- the three operands of a step are in scope
-abbrev pub Three : Operand → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Three : Operand → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 Three a b c fs sc = Has sc a × Has sc b × Has sc c
 
 -- the word of a step
-abbrev pub limb_word : Bool → ℕ → ℕ → ℕ → ℕ
+abbrev pub limb_word : Bol → ℕ → ℕ → ℕ → ℕ
 limb_word less a b c = truncate w64 (
     cond less (wrapping_sub w64 (truncate w64 a) (chained b c))
       (wrapping_add w64 (truncate w64 a) (chained b c)))
 
 -- the carry of a step
-abbrev pub limb_carry : Bool → ℕ → ℕ → ℕ → ℕ
+abbrev pub limb_carry : Bol → ℕ → ℕ → ℕ → ℕ
 limb_carry less a b c = truncate w64 (
-    of_bool (
+    of_bol (
       cond less (ltb (truncate w64 a) (chained b c)) (leb (2 ^ 64) (truncate w64 a + chained b c))))
 
 -- what both leaves: the word of a step, with its carry in a line before it
-abbrev pub Step : Walk → Walk → Dest → Bool → Reg → Operand → Reg → Operand → Type 0
+abbrev pub Step : Walk → Walk → Dest → Bol → Reg → Operand → Reg → Operand → Type 0
 Step w w' dest less a b c r =
     Valued w w' dest (Three (Operand.Reg a) b (Operand.Reg c))
       (word_of λ ρ. limb_word less (ρ a.id) (operand ρ b) (ρ c.id)) r

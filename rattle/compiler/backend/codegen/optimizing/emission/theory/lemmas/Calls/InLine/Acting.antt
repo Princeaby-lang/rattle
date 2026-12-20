@@ -10,7 +10,7 @@ from Rattle.o3_emission.specs.Internal.Holds use Does, Holds
 from Rattle.o3_emission.specs.Internal.Setup use
     AreMatched, CodeAt, Setup, ShownAt, Stands, address_at, body_rsp, frame, layout, low, measure,
     raised, scene, seen, thread_register
-from Rattle.o3_emission.specs.Internal.Tracks use HasReserved, Room, Tracks
+from Rattle.o3_emission.specs.Internal.Tracks use HasReserved, Rom, Tracks
 from Rattle.o3_emission.specs.Lemmas.Calls.Clobbering use junk_of, tracks_resumed
 from Rattle.o3_emission.specs.Lemmas.Calls.InLine.Rows use OnlyResults
 from Rattle.o3_emission.specs.Lemmas.Geometry use
@@ -43,10 +43,10 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
 from RattleLemmas.Memory use load_bytes, update
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes_alike, update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Memory use load_bytes_alike, update_other, update_same
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, false, false≢true, not
+from std.Bol use Bol, false, false≢true, not
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst₂, sym, ◌∙◌, ◌≡◌
@@ -75,7 +75,7 @@ mod _ (it : Setup) where
   mod _ (callee : Callee) (action : Action) (words : List ℕ) (places : List Where) where
     abbrev pub Resumes : Core → (next : ℕ) (before : Cpu Registers) → Type 0
     Resumes core next before =
-        (results : List ℕ) (after : Cpu Registers) (readable writable : ℕ → Bool)
+        (results : List ℕ) (after : Cpu Registers) (readable writable : ℕ → Bol)
         → IsAfter (frame it) callee words before results after action
         → AreBytes after.bytes
         → Runs (scene it) readable writable (λ _. Resumed core places results after.bytes next) 0
@@ -84,7 +84,7 @@ mod _ (it : Setup) where
     -- The code from `here` gets to the boundary, and from the far side to `next`.
     pub record Acts (here next : ℕ) (core : Core) : Type 0 where
       pub stays : is_jump action ≡ false
-      pub out : (cpu : Cpu Registers) (bytes : Bytes) (readable writable : ℕ → Bool)
+      pub out : (cpu : Cpu Registers) (bytes : Bytes) (readable writable : ℕ → Bol)
           → ShownAt it here core cpu
           → Runs
               (scene it)
@@ -131,17 +131,17 @@ mod _ (it : Setup) where
   kept_below :
       {core : Core} {places : List Where} {results : List ℕ} {bytes : Bytes} {address : ℕ}
       {cpu : Cpu Registers} (level : Level)
-      → Room it
+      → Rom it
       → core.gpr rsp ≡ body_rsp it
       → (resumed : Resumed (raised it level core) places results bytes address cpu)
       → Kept core places (lowered it resumed.last)
-  kept_below {core} level room has_rsp resumed =
+  kept_below {core} level rom has_rsp resumed =
       let last = resumed.last in
       let other = update_other last.gpr rsp (body_rsp it) in
       record {
         fits =
             IsWellFormed-set_gpr last rsp _ resumed.fits
-              (omega only (stands_low it room Level.below));
+              (omega only (stands_low it rom Level.below));
         registers = λ number apart. elim (ℕ_discrete number rsp) [
           | yes same ↦ rw same (update_same last.gpr rsp _ ∙ sym has_rsp)
           | no not_rsp ↦
@@ -214,10 +214,10 @@ mod _ (it : Setup) where
                           resumed.has_bytes (holds results after.bytes later resumed)))))
 
   has_thread_pointer : (core : Core)
-      → Room it
+      → Rom it
       → HasReserved it core
       → core.gpr thread_register ≡ wrap it.x86.setting.thread_pointer
-  has_thread_pointer _ room reserved = reserved.0 ∙ room.entered.is_called.has_thread_pointer
+  has_thread_pointer _ rom reserved = reserved.0 ∙ rom.entered.is_called.has_thread_pointer
 
   mod _ {core last : Core} {places : List Where} (kept : Kept core places last) where
     keeps_rsp : last.gpr rsp ≡ core.gpr rsp
@@ -234,11 +234,11 @@ mod _ (it : Setup) where
             ≡ load_bytes core.mem 8 (core.gpr rsp + 8 * k)
       keeps_outgoing k small =
           let at = core.gpr rsp + 8 * k in
-          let room = tracks.room in
+          let rom = tracks.rom in
           load_bytes_alike last.mem core.mem 8 at at λ j inside. kept.keeps_spills (at + j) omega (
-            is_spill_at it room (at + j) (omega only (tracks.has_rsp, room.is_deep))
-              (omega only (inside, small, tracks.has_rsp, area_is_below it room,
-                opened_is_below it room, top_is it))
+            is_spill_at it rom (at + j) (omega only (tracks.has_rsp, rom.is_deep))
+              (omega only (inside, small, tracks.has_rsp, area_is_below it rom,
+                opened_is_below it rom, top_is it))
               (inl (omega only (inside, small, tracks.has_rsp))))
 
       -- With any general registers that are the processor's.
@@ -307,16 +307,16 @@ mod _ (it : Setup) where
       let level = stands.level in
       let other = raised_other it level core in
       let sees : Sees before (raised it level core) = record {
-        fits = raised_fits it level core tracks.room tracks.agrees.fits;
+        fits = raised_fits it level core tracks.rom tracks.agrees.fits;
         gprs = λ number real apart. other number apart ∙ tracks.agrees.gprs number real;
         thread_pointer =
             other thread_register (λ same. omega)
-            ∙ has_thread_pointer core tracks.room tracks.reserved;
+            ∙ has_thread_pointer core tracks.rom tracks.reserved;
       } in
       performs registers cpu held (acts _ sees) stands.is_shown
         (λ address outside. tracks.agrees.usable address (rw outside tt)) falls matched.0.1
         λ _ _ _ resumed.
-          let kept = kept_below level tracks.room tracks.has_rsp resumed in
+          let kept = kept_below level tracks.rom tracks.has_rsp resumed in
           is_inside it rest matched.1 (answers _ kept) (record {
             level = level;
             is_known = known_flows it flowing.0 stands.is_known;

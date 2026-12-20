@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Branches, loops and joins. A join only adds loans, so it needs no cases.
+-- Branches, lops and joins. A join only adds loans, so it needs no cases.
 mod Control {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌<◌
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
-from RattleLanguage.Syntax use Body, Operand, Statement, Ty, loop
+from RattleLanguage.Syntax use Body, Operand, Statement, Ty, lop
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, Scalar
@@ -20,26 +20,26 @@ from RattleOwnership.References use scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
-from RattleOwnership.Values use HasType, bool_type
+from RattleOwnership.Values use HasType, bol_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Typing use is_bool
+from RattleSep.Places.Typing use is_bol
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Control {𝓁} use
     Activation, Cut, Position, Stack, about, before_body, before_join, executing, execution_laws,
-    in_loop, settled, to_go_on, to_run
+    in_lop, settled, to_go_on, to_run
 from RattleSep.Statements.Operands {𝓁} use operand_reads
-from RattleSep.Statements.Rules {𝓁} use HasValues, loop_statement_rule
-from RattleSep.Statements.Scalars use bool_of
+from RattleSep.Statements.Rules {𝓁} use HasValues, lop_statement_rule
+from RattleSep.Statements.Scalars use bol_of
 from RattleSep.Statements.Steps {𝓁} use Invariant, arriving, branching, by_size, joining, repeating
 from RattleSep.Statements.Symbolic use Assigned, operand_in, untouched_by, with_types
 from RattleSep.Triple {𝓁} use Descends
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Plain, Proof, begin, by, entailed, exact, finish, from, have, held, taken, update,
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Plain, Prof, begin, by, entailed, exact, finish, from, have, held, taken, update,
     ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Milestones {𝓁} use free
@@ -52,24 +52,24 @@ from RattleTyping.Context {𝓁} use
 from RattleTyping.Facts use with_fact
 from RattleTyping.Holder {𝓁} use Cell, Form
 from RattleTyping.Loans {𝓁} use Atoms, Loans
-from RattleTyping.Proofs.Context {𝓁} use held_as, held_weaken, variable_out
-from RattleTyping.Proofs.Loans {𝓁} use FitsByComputing, fits_computed
+from RattleTyping.Profs.Context {𝓁} use held_as, held_weaken, variable_out
+from RattleTyping.Profs.Loans {𝓁} use FitsByComputing, fits_computed
 from RattleTyping.Rules.Variables {𝓁} use IsOnTop, pop
 from RattleTyping.Skeleton {𝓁} use Skeleton
 from RattleTyping.Values {𝓁} use Later
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
-  -- The context at a loop's head or a join. The ghost has what the ways into it differ in.
+  -- The context at a lop's head or a join. The ghost has what the ways into it differ in.
   pub record Meeting : Type (𝓁 + 2) where
     pub Ghost : Type 0
     pub locals : Ghost → List (ℕ × Value)
     pub context : Ghost → Context
-    -- It has to shrink, unless the loop is free to run for good.
+    -- It has to shrink, unless the lop is free to run for god.
     pub size : Ghost → ℕ
 
   pub data VariableFits (Facts : Ends → Type 𝓁) : Option Holding → Holding → Type (𝓁 + 1) where
@@ -157,76 +157,76 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   }
 
   abbrev pub all_hypotheses : List String
-  all_hypotheses = [ "tools", "variables", "operands", "facts", "thread", "others", "reserves" ]
+  all_hypotheses = [ "tols", "variables", "operands", "facts", "thread", "others", "reserves" ]
 
   pub all_owned : (X : Typing) (Γ : Context) (ended : List ℕ)
       → taken all_hypotheses (hypotheses X Γ ended) ⊢ owned_in X Γ
   all_owned X Γ ended =
-      choosing _ ended
+      chosing _ ended
         (mono itself (mono itself (mono itself (mono itself (mono itself (mono itself alone))))))
 
   pub from_owned : {X : Typing} {Γ : Context} {g : Assigned × Position}
       → Derivation X Γ g
-      → Proof (executing (activation X)) [ ("all", owned_in X Γ) ] g
+      → Prof (executing (activation X)) [ ("all", owned_in X Γ) ] g
   from_owned next = do
     ended ← obtain "all" itself
     have [ "all" ]
-        [ "tools", "variables", "operands", "facts", "thread", "others", "reserves", "_" ] itself
+        [ "tols", "variables", "operands", "facts", "thread", "others", "reserves", "_" ] itself
     going_on next ended itself
 
-  -- A loop has to end, or else the code isn't total and its thread owes nothing.
-  abbrev pub MayLoop : Typing → (MustEnd : Type 0) → Type (𝓁 + 1)
-  MayLoop X MustEnd = MustEnd ⊎ (¬ (IsTotal X.fold) × (X.carried ⊢ free X.thread.id X.carried))
+  -- A lop has to end, or else the code isn't total and its thread owes nothing.
+  abbrev pub MayLop : Typing → (MustEnd : Type 0) → Type (𝓁 + 1)
+  MayLop X MustEnd = MustEnd ⊎ (¬ (IsTotal X.fold) × (X.carried ⊢ free X.thread.id X.carried))
 
-  pub loop_is_allowed :
+  pub lop_is_allowed :
       (X : Typing) (MustEnd Ghost : Type 0) (size : Ghost → ℕ) (context : Ghost → Context)
-      → MayLoop X MustEnd
+      → MayLop X MustEnd
       → let P = λ (g : Ghost). owned_in X (context g) ∗ held [] in
         ((g : Ghost) → Descends (λ y z. MustEnd → size z < size y) g)
         ⊎ (¬ (IsTotal X.fold) × ((g : Ghost) → P g ⊢ free X.thread.id (P g)))
-  loop_is_allowed X MustEnd Ghost size context (inl must) =
+  lop_is_allowed X MustEnd Ghost size context (inl must) =
       inl λ g.
         by_size (λ y z. MustEnd → size z < size y) size (λ _ _ h. h must) (suc (size g)) g omega
-  loop_is_allowed X MustEnd Ghost size context (inr it) = inr (it.0,
+  lop_is_allowed X MustEnd Ghost size context (inr it) = inr (it.0,
       λ g.
         first _
         ⨾ for_each λ ended. by do
-          from [ "tools", "variables", "operands", "facts", "thread", "others", "reserves", "none" ]
+          from [ "tols", "variables", "operands", "facts", "thread", "others", "reserves", "none" ]
           have [ "thread" ] [ "thread" ] it.1
           exact
-              [ "thread", "tools", "variables", "operands", "facts", "others", "reserves", "none" ]
+              [ "thread", "tols", "variables", "operands", "facts", "others", "reserves", "none" ]
               (free_beside X.thread.id _ _ (
                 by do
-                  from [ "thread", "tools", "variables", "operands", "facts", "others", "reserves",
+                  from [ "thread", "tols", "variables", "operands", "facts", "others", "reserves",
                       "none" ]
-                  exact [ "tools", "variables", "operands", "facts", "thread", "others", "reserves",
+                  exact [ "tols", "variables", "operands", "facts", "thread", "others", "reserves",
                         "none" ]
-                      (choosing _ ended itself ⨾ alone))))
+                      (chosing _ ended itself ⨾ alone))))
 
   mod _ {X : Typing} {Γ : Context} {A : Assigned} {s : Stack} where
-    pub by_loop : {body : Body} (MustEnd : Type 0)
-        → MayLoop X MustEnd
-        → (M : Meeting) (z : M.Ghost) → HasValues A (locals_at X M z (loop body) A)
+    pub by_lop : {body : Body} (MustEnd : Type 0)
+        → MayLop X MustEnd
+        → (M : Meeting) (z : M.Ghost) → HasValues A (locals_at X M z (lop body) A)
         → Weakens Γ (M.context z)
         → ((y : M.Ghost)
-            → Past X (M.context y) (locals_at X M y (loop body) A) (
+            → Past X (M.context y) (locals_at X M y (lop body) A) (
                 before_body body (
-                  in_loop
+                  in_lop
                     (cut_of X M
                       (λ next. MustEnd → M.size next < M.size y)
-                      λ next. locals_at X M next (loop body) A)
+                      λ next. locals_at X M next (lop body) A)
                     s)))
-        → Before X Γ A (loop body) s
-    by_loop {body} MustEnd may M z code weakens turn =
+        → Before X Γ A (lop body) s
+    by_lop {body} MustEnd may M z code weakens turn =
         (by_weakening_to (M.context z) weakens).run (record {
           it = λ ended. record {
             it =
-                (execution_laws (activation X)).weaken _ _ (A, about (to_run (loop body)) s)
-                  (choosing (λ all. held (hypotheses X (M.context z) all)) ended itself ⨾ alone)
-                  (loop_statement_rule
-                    (cut_of X M (λ _. Unit {0}) λ next. locals_at X M next (loop body) A)
+                (execution_laws (activation X)).weaken _ _ (A, about (to_run (lop body)) s)
+                  (chosing (λ all. held (hypotheses X (M.context z) all)) ended itself ⨾ alone)
+                  (lop_statement_rule
+                    (cut_of X M (λ _. Unit {0}) λ next. locals_at X M next (lop body) A)
                     (λ y next. MustEnd → M.size next < M.size y)
-                    (loop_is_allowed X MustEnd M.Ghost M.size M.context may)
+                    (lop_is_allowed X MustEnd M.Ghost M.size M.context may)
                     (λ y. (from_owned (turn y)).it) z code);
           };
         })
@@ -237,12 +237,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → HasValues A (assigned z)
         → Weakens Γ (M.context z)
         → Shows Γ (λ _. Allowed z)
-        → Derivation X Γ (A, about to_go_on (in_loop (cut_of X M Allowed assigned) s))
+        → Derivation X Γ (A, about to_go_on (in_lop (cut_of X M Allowed assigned) s))
     by_continue M {Allowed} {assigned} z code weakens smaller = record {
       it = λ before. do
         found ← learn [ "facts" ] (observed_possible Γ.Facts)
         let arrived : Derivation X (M.context z)
-              (A, about to_go_on (in_loop (cut_of X M Allowed assigned) s)) =
+              (A, about to_go_on (in_lop (cut_of X M Allowed assigned) s)) =
             record {
               it = λ ended.
                   repeating z all_hypotheses code (all_owned X (M.context z) ended) itself
@@ -273,9 +273,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
     -- A test of a drop flag, whose value the context has as it is.
     pub by_flag_test : {source : Operand} {on_true on_false : Body} {r : Value}
-        → operand_in A source ≡ some (bool_type, r)
-        → (bool_of r ≡ true → Past X Γ A (before_body on_true s))
-        → (bool_of r ≡ false → Past X Γ A (before_body on_false s))
+        → operand_in A source ≡ some (bol_type, r)
+        → (bol_of r ≡ true → Past X Γ A (before_body on_true s))
+        → (bol_of r ≡ false → Past X Γ A (before_body on_false s))
         → Before X Γ A (Statement.cond source on_true on_false) s
     by_flag_test code when_set when_clear = record {
       it = λ ended. branching code (λ e. (when_set e).it ended) λ e. (when_clear e).it ended;
@@ -285,8 +285,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       {X : Activation} {Δ : Hypotheses} {A : Assigned} {position : Position} {c : Concrete}
       {r : Value} (source : Operand)
       → operand_in A source ≡ some (c, r)
-      → (HasType c r → Proof (executing X) Δ (A, position))
-      → Proof (executing X) Δ (A, position)
+      → (HasType c r → Prof (executing X) Δ (A, position))
+      → Prof (executing X) Δ (A, position)
   typing_operand {X} {c} {r} source code next = record {
     it = record {
       it = λ begun l knows.
@@ -298,8 +298,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub by_branch :
       {X : Typing} {Γ : Context} {A : Assigned} {s : Stack} {source : Operand}
       {on_true on_false : Body} {r : Value} {v : Later}
-      → IsOnTop Γ (Scalar Ty.bool) r v []
-      → operand_in A source ≡ some (bool_type, r)
+      → IsOnTop Γ (Scalar Ty.bol) r v []
+      → operand_in A source ≡ some (bol_type, r)
       → let Arm = λ (n : ℕ) (body : Body).
         Past X (with_fact (λ π. v π ≡ number n) (with_operands [] Γ)) A (before_body body s) in
         Arm 1 on_true
@@ -308,18 +308,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     run = λ when_false. record {
       it = λ ended. do
         typed ← typing_operand source code
-        let shown = is_bool typed
+        let shown = is_bol typed
         m ← obtain "operands" (pop top ⨾ first _)
-        is_model ← learn [ "operands" ] (first _ ⨾ scalar_out Ty.bool m r)
+        is_model ← learn [ "operands" ] (first _ ⨾ scalar_out Ty.bol m r)
         have [ "operands" ] [ "same", "operands" ] (second _ ⨾ alone)
-        let told = λ (b : Bool) (e : bool_of r ≡ b).
+        let told = λ (b : Bol) (e : bol_of r ≡ b).
             observed_from_both {O = λ π. Γ.Facts π × (v π ≡ number (cond b 1 0))} Γ.Facts
               (λ π. v π ≡ m)
               λ _ facts h. (facts,
                 h
                   ∙ sym is_model
                   ∙ ap scalar_model (sym shown.1)
-                  ∙ ap (λ c. number (cond c 1 0)) (ap bool_of shown.1 ∙ e))
+                  ∙ ap (λ c. number (cond c 1 0)) (ap bol_of shown.1 ∙ e))
         branching code
             (λ e. do
               have [ "facts", "same" ] [ "facts" ] (told true e)

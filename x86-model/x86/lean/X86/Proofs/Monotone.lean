@@ -3,7 +3,7 @@
 module
 
 public import X86.Theory.Theorems
-public import X86.Proofs.GuestPaging
+public import X86.Profs.GuestPaging
 
 /-! `ProfileMonotone`, rule by rule. -/
 
@@ -11,13 +11,13 @@ public import X86.Proofs.GuestPaging
 namespace X86
 variable {n : Nat} {p q : Profile}
 
-theorem and_mono {a b c d : Bool} (l : a = true → b = true) (r : c = true → d = true)
+theorem and_mono {a b c d : Bol} (l : a = true → b = true) (r : c = true → d = true)
     (h : (a && c) = true) : (b && d) = true :=
-  Bool.and_eq_true_iff.2 ((Bool.and_eq_true_iff.1 h).imp l r)
+  Bol.and_eq_true_iff.2 ((Bol.and_eq_true_iff.1 h).imp l r)
 
-theorem or_mono {a b c d : Bool} (l : a = true → b = true) (r : c = true → d = true)
+theorem or_mono {a b c d : Bol} (l : a = true → b = true) (r : c = true → d = true)
     (h : (a || c) = true) : (b || d) = true :=
-  Bool.or_eq_true_iff.2 ((Bool.or_eq_true_iff.1 h).imp l r)
+  Bol.or_eq_true_iff.2 ((Bol.or_eq_true_iff.1 h).imp l r)
 
 theorem BufferEntry.passes_mono (le : p.Le q) {a b : BufferEntry} : a.passes p b =
     true → a.passes q b = true := by
@@ -86,20 +86,20 @@ theorem Processor.Step.mono (le : p.Le q) {isa cpu ram e} {c c' : Processor}
   | answerEarly a b c => exact .answerEarly a b c
   | prefetch a b =>
     refine .prefetch (le _ _ a) ?_
-    simp only [Mmu.mayHoldCode, Bool.or_eq_true, Bool.and_eq_true] at b ⊢
+    simp only [Mmu.mayHoldCode, Bol.or_eq_true, Bol.and_eq_true] at b ⊢
     exact b.imp_left (.imp_left (le _ _))
   | lease a => exact .lease a
 
-theorem Machine.ShootdownOrdered.mono {cfg : Config n} (le : cfg.profile.Le q) {s x i}
-    (h : ShootdownOrdered cfg (x86Memory cfg.profile) s x i) :
-    ShootdownOrdered { cfg with profile := q } (x86Memory q) s x i := by
+theorem Machine.ShotdownOrdered.mono {cfg : Config n} (le : cfg.profile.Le q) {s x i}
+    (h : ShotdownOrdered cfg (x86Memory cfg.profile) s x i) :
+    ShotdownOrdered { cfg with profile := q } (x86Memory q) s x i := by
   cases h with
   | drained a => exact .drained (Memory.Serve.mono le a)
   | skipped a => exact .skipped (le _ _ a)
 
-theorem Machine.ShootdownPrefetch.mono {cfg : Config n} (le : cfg.profile.Le q) {m i t}
-    (h : ShootdownPrefetch cfg (x86Memory cfg.profile) m i t) :
-    ShootdownPrefetch { cfg with profile := q } (x86Memory q) m i t := by
+theorem Machine.ShotdownPrefetch.mono {cfg : Config n} (le : cfg.profile.Le q) {m i t}
+    (h : ShotdownPrefetch cfg (x86Memory cfg.profile) m i t) :
+    ShotdownPrefetch { cfg with profile := q } (x86Memory q) m i t := by
   cases h with
   | dropped a => exact .dropped (Memory.Serve.mono le a)
   | kept a => exact .kept (le _ _ a)
@@ -114,15 +114,15 @@ theorem profileMonotone : Theorems.ProfileMonotone := by
     | memory x a => exact .memory x (Memory.Serve.mono le a)
     | platform a => refine .platform ?_; cases a <;> constructor
     | receive _ _ y x =>
-      simp only [Platform.mayArrive, Bool.or_assoc, Bool.or_eq_true] at x
+      simp only [Platform.mayArrive, Bol.or_assoc, Bol.or_eq_true] at x
       exact .receive _ _ y (by simpa [Platform.mayArrive, or_assoc] using x.imp_left (le _ _))
   | memory a => exact .memory (Memory.Internal.mono le a)
   | device a => exact .device (Memory.Serve.mono le a)
   | deviceInterrupt => exact .deviceInterrupt
   | tick => exact .tick
   | timer => exact .timer
-  | shootdown x y a b c d e => exact .shootdown x y a b (c.mono le) (d.mono le) (e.mono le)
-  | skipShootdown x y a b c d => exact .skipShootdown x y a (le _ _ b) c (d.mono le)
-  | splitShootdown x y a b c d => exact .splitShootdown x y a (le _ _ b) c (d.mono le)
+  | shotdown x y a b c d e => exact .shotdown x y a b (c.mono le) (d.mono le) (e.mono le)
+  | skipShotdown x y a b c d => exact .skipShotdown x y a (le _ _ b) c (d.mono le)
+  | splitShotdown x y a b c d => exact .splitShotdown x y a (le _ _ b) c (d.mono le)
 
 end X86

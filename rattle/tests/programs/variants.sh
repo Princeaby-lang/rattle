@@ -22,8 +22,8 @@ cp -rL "$(dirname "$0")"/../../library/{access,alloc,arena,bump,core,global,heap
 cp -rL "$(dirname "$0")"/../library/promised "$here"
 chmod -R u+w "$here"
 
-# A variant that changes a claim has to fail at its proof, and not at the test of what is claimed.
-for test in $(find "$here" -path '*/proofs/Guarantee.antt'); do
+# A variant that changes a claim has to fail at its prof, and not at the test of what is claimed.
+for test in $(find "$here" -path '*/profs/Guarantee.antt'); do
     rm "$test"
     sed -i '/^mod Guarantee$/d' "$(dirname "$test")/Lib.antt"
 done
@@ -33,11 +33,11 @@ verdict_options=()
 
 # Each crate's one dependency besides the library's crates.
 declare -A depends_on=(
-    [quadratic]=quadratic/roots [quadratic/solve]=quadratic/roots
+    [quadratic]=quadratic/rots [quadratic/solve]=quadratic/rots
     [vec/app]=vec/vec [writers]=vec/vec
     [allocator/app]=allocator/allocator [allocator/dyn_app]=allocator/allocator [boxes]=arena [arena/tests/local]=arena [arena/tests/quiet]=arena
     [destructors/layers/app]=destructors/layers/mid [destructors/layers/mid]=destructors/layers/low
-    [destructors/uses/buffer]=destructors/uses/pool [arena/tests/given]=arena
+    [destructors/uses/buffer]=destructors/uses/pol [arena/tests/given]=arena
     [families/app]=families/store [lending/reader]=lending/lend
     [queue/app]=queue/tree [queue/tree]=queue/tasks
     [separate/c]=separate/b [separate/b]=separate/a
@@ -91,24 +91,24 @@ proving_step() {
 }
 
 build_crate() {
-    local dependency=${depends_on[$1]:-} root=$(ls "$here/$1"/src/{lib,main}.rt 2> /dev/null)
+    local dependency=${depends_on[$1]:-} rot=$(ls "$here/$1"/src/{lib,main}.rt 2> /dev/null)
     [[ -z $dependency ]] || build_crate $dependency || return
 
     local name=${1##*/} direct="$(library $1) ${dependency##*/}"
     local layouts=$(outputs codegen-interface --codegen-interface $direct)
-    local source="$(outputs interface --interface $direct) $layouts $root"
+    local source="$(outputs interface --interface $direct) $layouts $rot"
 
     step interface $1 $source &&
         step codegen-interface $1 $source || return
 
     local read=$({ below $1 | grep -xE "${standard//,/|}"; printf '%s\n' $direct; } | awk '!seen[$0]++')
-    local contracts=$(outputs contracts --contracts $read) proofs=$(antt_files $1/proofs --antt)
-    local impls=$(sed -n 's#^--antt Impls#--antt ../proofs/Impls#p' <<< "$proofs")
-    if [[ $root == */main.rt ]]; then
-        proving_step theorem $1 "${theorem_options[@]}" $source $contracts $(antt_files $1/specs --spec) $proofs
+    local contracts=$(outputs contracts --contracts $read) profs=$(antt_files $1/profs --antt)
+    local impls=$(sed -n 's#^--antt Impls#--antt ../profs/Impls#p' <<< "$profs")
+    if [[ $rot == */main.rt ]]; then
+        proving_step theorem $1 "${theorem_options[@]}" $source $contracts $(antt_files $1/specs --spec) $profs
     else
         proving_step contracts $1 $source $contracts $(antt_files $1/specs --antt) $impls &&
-            proving_step theorem $1 $source $contracts --contracts "$out/$name.contracts" $proofs &&
+            proving_step theorem $1 $source $contracts --contracts "$out/$name.contracts" $profs &&
             proving_step typing $1 $(outputs contracts --contracts $(below $1)) "$out/$name.theorem"
     fi
 }
@@ -159,16 +159,16 @@ fails() {
 }
 
 check_quadratic() {
-    local source=quadratic/roots/src/lib.rt proof=quadratic/roots/proofs/Root.antt
+    local source=quadratic/rots/src/lib.rt prof=quadratic/rots/profs/Rot.antt
 
-    # A fact is named after its condition, so these rename it in the proof too.
+    # A fact is named after its condition, so these rename it in the prof to.
     edit $source 'if discriminant < 0.0' 'let least = 0.0; if discriminant < least'
-    edit $proof discriminant-lt0 discriminant-least
+    edit $prof discriminant-lt0 discriminant-least
     proves quadratic 'naming the least discriminant'
 
     edit $source 'if discriminant < 0.0' 'let least = -1.0; if discriminant < least'
-    edit $proof discriminant-lt0 discriminant-least
-    fails quadratic 'the square root of a number that may be negative' not_negative
+    edit $prof discriminant-lt0 discriminant-least
+    fails quadratic 'the square rot of a number that may be negative' not_negative
 
     edit $source '(value.to_bits() >> 52)' 'let _other = value.to_bits(); (value.to_bits() >> 52)'
     proves quadratic "reading a NaN's bits twice"
@@ -189,16 +189,16 @@ check_quadratic() {
     edit quadratic/solve/src/bytes.rt 'OUTPUT: u32 = 1' 'OUTPUT: u32 = 2'
     fails quadratic/solve 'writing to another file' is_writing
 
-    edit quadratic/roots/specs/Lib.antt 'four = fin false 1 (pos 2)' 'four = let two = pos 2 in fin false 1 two'
+    edit quadratic/rots/specs/Lib.antt 'four = fin false 1 (pos 2)' 'four = let two = pos 2 in fin false 1 two'
     proves quadratic/solve 'another spelling of 4 in the specs'
 
-    edit quadratic/roots/specs/Lib.antt 'four = fin false 1 (pos 2)' 'four = fin false 1 (pos 1)'
+    edit quadratic/rots/specs/Lib.antt 'four = fin false 1 (pos 2)' 'four = fin false 1 (pos 1)'
     fails quadratic/solve 'claiming b² - 2ac' not_negative
 
     # A known limit: with the same contract, a solve that only runs out of memory is proved.
     local solve=$here/quadratic/solve
-    edited+=(quadratic/solve/{src/main.rt,proofs/{Bytes,Events,Lib}.antt})
-    rm "$solve"/proofs/{Bytes,Events}.antt
+    edited+=(quadratic/solve/{src/main.rt,profs/{Bytes,Events,Lib}.antt})
+    rm "$solve"/profs/{Bytes,Events}.antt
     sed -i -n '/^#\[never_panics\]$/,/^{$/p' "$solve/src/main.rt"
     cat >> "$solve/src/main.rt" << 'END'
     let mut all = std::vec::from_elem(0u8, !0);
@@ -207,9 +207,9 @@ check_quadratic() {
     0
 }
 END
-    cat > "$solve/proofs/Lib.antt" << 'END'
+    cat > "$solve/profs/Lib.antt" << 'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.solve.crate.needs as needs
 from RattleLanguage.Target use address_space
@@ -238,21 +238,21 @@ END
     fails quadratic 'claiming another status' main-ensures-as-written TypeMismatch
 
     edit $source '#[total]' '#[never_panics]'
-    fails quadratic "claiming to end, when its callees' contracts don't" 'missing field' root-ends
+    fails quadratic "claiming to end, when its callees' contracts don't" 'missing field' rot-ends
 }
 
-# push is proved by hand, so a new statement needs a new step in the proof.
+# push is proved by hand, so a new statement needs a new step in the prof.
 check_vec() {
-    local source=vec/vec/src/lib.rt proof=vec/vec/proofs/Methods.antt
+    local source=vec/vec/src/lib.rt prof=vec/vec/profs/Methods.antt
     local next=$'\n              '
-    local load="loading _ _ \"buffer\" refl itself$next" store="storing \"buffer\" refl (points_room _ _ _)$next"
+    local load="loading _ _ \"buffer\" refl itself$next" store="storing \"buffer\" refl (points_rom _ _ _)$next"
 
     edit $source 'self.buffer = buffer;' 'self.buffer = buffer; self.buffer = self.buffer;'
-    edit $proof "$store" "$store$load$store"
+    edit $prof "$store" "$store$load$store"
     proves vec/app 'storing the new buffer twice'
 
     edit $source 'self.buffer = buffer;' 'self.buffer = self.buffer;'
-    edit $proof "past_copies refl$next$store" "$load$store"
+    edit $prof "past_copies refl$next$store" "$load$store"
     fails vec/app 'keeping the old buffer after growing' Methods.antt
 
     edit $source 'impl<T: Send> Send' 'impl<T> Send'
@@ -261,13 +261,13 @@ check_vec() {
     edit $source 'impl<T: Send> Send for Vec<T>' 'impl<T> Send for Vec<Option<T>>'
     fails vec/vec 'or with a parameter inside its argument' Sending.antt 'nothing proves' Vec-threads-rule
 
-    edit vec/vec/proofs/Agrees.antt 'Vec-agrees-by_hand' 'unused'
-    edit vec/vec/proofs/Lib.antt 'use Vec-agrees-by_hand' 'use unused'
-    fails vec/vec 'no proof that a type may recur through it' "proofs/ doesn't answer" Vec-agrees-by_hand
+    edit vec/vec/profs/Agrees.antt 'Vec-agrees-by_hand' 'unused'
+    edit vec/vec/profs/Lib.antt 'use Vec-agrees-by_hand' 'use unused'
+    fails vec/vec 'no prof that a type may recur through it' "profs/ doesn't answer" Vec-agrees-by_hand
 
-    edit vec/vec/proofs/Agrees.antt 'from RattleStatements.Proofs.Reader use lists_agree' 'from Rattle.vec.contracts use Vec-agrees-Hidden'
-    edit vec/vec/proofs/Agrees.antt ': goals' ': ⦃assumed : Vec-agrees-Hidden {𝓁}⦄ → goals'
-    edit vec/vec/proofs/Agrees.antt '_ _ _ _ _ _ each_agrees = lists_agree {𝓁} each_agrees' '⦃assumed⦄ = assumed.it'
+    edit vec/vec/profs/Agrees.antt 'from RattleStatements.Profs.Reader use lists_agree' 'from Rattle.vec.contracts use Vec-agrees-Hidden'
+    edit vec/vec/profs/Agrees.antt ': goals' ': ⦃assumed : Vec-agrees-Hidden {𝓁}⦄ → goals'
+    edit vec/vec/profs/Agrees.antt '_ _ _ _ _ _ each_agrees = lists_agree {𝓁} each_agrees' '⦃assumed⦄ = assumed.it'
     fails vec/vec 'proving that from itself' 'nothing here can pass' Vec-agrees-Hidden
 }
 
@@ -282,7 +282,7 @@ fn in_debt() -> u8
 { $1 }
 END
     edited+=(endless/src/main.rt)
-    edit endless/proofs/Lib.antt 'pub main {𝓁} :' 'pub in_debt {𝓁} : needs.in_debt-needs {𝓁}
+    edit endless/profs/Lib.antt 'pub main {𝓁} :' 'pub in_debt {𝓁} : needs.in_debt-needs {𝓁}
 in_debt = record { returns = λ _. (refl, refl) }
 pub main {𝓁} :'
 }
@@ -301,10 +301,10 @@ check_endless() {
     fails endless 'a false partial triple for a thread in debt' in_debt
 }
 
-# reorder CALL ACCESS ORDERING NUMBER changes one access's ordering, in the source and in its proof.
+# reorder CALL ACCESS ORDERING NUMBER changes one access's ordering, in the source and in its prof.
 reorder() {
     edit dekker/src/main.rt "$1Ordering::SeqCst" "$1Ordering::$3"
-    edit dekker/proofs/Visiting.antt "(in_seq_cst $2)" "(record (in_seq_cst $2) { order = $4; is_order = omega })"
+    edit dekker/profs/Visiting.antt "(in_seq_cst $2)" "(record (in_seq_cst $2) { order = $4; is_order = omega })"
 }
 
 check_dekker() {
@@ -312,7 +312,7 @@ check_dekker() {
 
     reorder "${store[@]}" SeqCst 4
     reorder "${load[@]}" SeqCst 4
-    proves dekker 'the same edits to the proof, with SeqCst'
+    proves dekker 'the same edits to the prof, with SeqCst'
 
     reorder "${store[@]}" Release 1
     fails dekker 'a release store' only_seq_cst 'false ≡ true'
@@ -320,12 +320,12 @@ check_dekker() {
     reorder "${load[@]}" Acquire 2
     fails dekker 'an acquire load' only_seq_cst 'false ≡ true'
 
-    local impl='unsafe impl Sync for Flag {}' unanswered="proofs/ doesn't answer"
+    local impl='unsafe impl Sync for Flag {}' unanswered="profs/ doesn't answer"
     local differs="doesn't show that every thread reads it alike"
 
-    edit dekker/proofs/Sync.antt 'Flag-threads-by_hand' 'unused'
-    edit dekker/proofs/Lib.antt 'Flag-threads-by_hand' 'unused'
-    fails dekker 'an impl of Sync with no proof' "$differs" Flag-threads-by_hand
+    edit dekker/profs/Sync.antt 'Flag-threads-by_hand' 'unused'
+    edit dekker/profs/Lib.antt 'Flag-threads-by_hand' 'unused'
+    fails dekker 'an impl of Sync with no prof' "$differs" Flag-threads-by_hand
 
     edit dekker/specs/Lib.antt 'Model use Model' 'Model use Model, number
 pub from RattleOwnership.Formula use fhere'
@@ -353,27 +353,27 @@ pub from RattleOwnership.Formula use fhere'
 }
 
 check_queue() {
-    local source=queue/tree/src/lib.rt proof=queue/tree/proofs/Lib.antt
+    local source=queue/tree/src/lib.rt prof=queue/tree/profs/Lib.antt
 
     edit $source 'visit(queue, right' 'core::mem::forget(below.clone()); visit(queue, right'
     proves queue/app 'forgetting a spare label'
 
-    # The proof loses that call's goals, and keeps what is known of the right subtree.
+    # The prof loses that call's goals, and keeps what is known of the right subtree.
     edit $source 'visit(queue, right, below, step);' 'core::mem::forget(below);'
-    edit queue/tree/proofs/Invariants.antt '; visit-in-Node-ghosts = outer' ''
-    edit $proof '  visit-in-Node-' '  -- '
-    edit $proof 'it.deref_mut-right.ensures.unnamed-2' 'it.end-right in'
-    edit $proof '∙ it.visit-in-Node' '--'
-    edit $proof '∙ ap (specs.scan f it.step-below.result)' '--'
+    edit queue/tree/profs/Invariants.antt '; visit-in-Node-ghosts = outer' ''
+    edit $prof '  visit-in-Node-' '  -- '
+    edit $prof 'it.deref_mut-right.ensures.unnamed-2' 'it.end-right in'
+    edit $prof '∙ it.visit-in-Node' '--'
+    edit $prof '∙ ap (specs.scan f it.step-below.result)' '--'
     fails queue/app "forgetting the right subtree's task" 'the other has `it.in-Node.field-2`'
 }
 
 # resize SIZE changes the buffer, and not the contracts' bound.
 resize() {
     edit cat/src/main.rt '[0; 4096]' "[0; $1]"
-    edit cat/proofs/Events.antt 'size ≡ 4096' "size ≡ $1"
-    edit cat/proofs/Invariants.antt 'buffer ≡ 4096' "buffer ≡ $1"
-    edit cat/proofs/Lib.antt 'replicate 4096' "replicate $1"
+    edit cat/profs/Events.antt 'size ≡ 4096' "size ≡ $1"
+    edit cat/profs/Invariants.antt 'buffer ≡ 4096' "buffer ≡ $1"
+    edit cat/profs/Lib.antt 'replicate 4096' "replicate $1"
 }
 
 # copies STATUS TARGET COMMANDS: runs `cp` on the files that those commands make.
@@ -443,16 +443,16 @@ check_replace() {
     local closed='returns-in_err-_closed = λ _. record { plain = tt; io = tt };'
     local renamed=${closed/_closed/rename}
     edit replace/durable/src/main.rt $'    File::rename("new", "out")\n' $'    File::rename("new", "out")?;\n    Ok(())\n'
-    edit replace/durable/proofs/Lib.antt "$closed" "$closed $renamed"
+    edit replace/durable/profs/Lib.antt "$closed" "$closed $renamed"
     proves replace/durable 'passing on the error of the rename'
 
     edit replace/durable/src/main.rt 'Logged::sync_all(&mut file)?;' 'File::rename("new", "out")?; Logged::sync_all(&mut file)?;'
     edit replace/durable/src/main.rt $'    File::rename("new", "out")\n' $'    Ok(())\n'
-    edit replace/durable/proofs/Lib.antt "$closed" "$closed $renamed"
+    edit replace/durable/profs/Lib.antt "$closed" "$closed $renamed"
     fails replace/durable 'renaming before the sync' 'has no field `sync_all`'
 
     edit replace/durable/src/main.rt 'Logged::sync_all(&mut file)?;' 'drop(Logged::sync_all(&mut file));'
-    edit replace/durable/proofs/Lib.antt "${closed/_closed/sync_all}" ''
+    edit replace/durable/profs/Lib.antt "${closed/_closed/sync_all}" ''
     fails replace/durable 'ignoring a failed sync' 'has no field `in_ok-sync_all`'
 }
 
@@ -517,7 +517,7 @@ check_separate() {
     proves separate/c "turning best's equation around"
 
     edit separate/a/src/lib.rt "result ≡ $larger" 'T-Score.value x.now ≤ result'
-    fails separate/c "weakening best's contract" separate/b/proofs 'the goal fails' score-ensures-as-written
+    fails separate/c "weakening best's contract" separate/b/profs 'the goal fails' score-ensures-as-written
 
     edit separate/c/src/main.rt 'use core::marker::Model;' 'use core::marker::Model; fn keep(data: u8) requires { «data» ≡ 1 } {}'
     proves separate/c "a word that antt reserves, between marks"
@@ -526,10 +526,10 @@ check_separate() {
     fails separate/c "a word that antt reserves" 'write `«data»`'
 }
 
-# change_key SIGNATURE_AND_BODY adds a function, whose proof is that the invariant held before.
+# change_key SIGNATURE_AND_BODY adds a function, whose prof is that the invariant held before.
 change_key() {
     edit set/tree/src/lib.rt 'use core::mem;' "use core::mem; pub fn change(tree: &mut Tree, key: u8) $1"
-    edit set/tree/proofs/Lib.antt 'mod Sets' 'from Rattle.tree.crate.needs use change-needs
+    edit set/tree/profs/Lib.antt 'mod Sets' 'from Rattle.tree.crate.needs use change-needs
 mod Sets
 pub change {𝓁} : change-needs {𝓁}
 change = record { invariant_of-tree = λ known. known.invariant_of-tree }'
@@ -552,7 +552,7 @@ check_set() {
 
     build set/app
     cp "$out/tree.contracts" "$work/tree.contracts"
-    edit $source '    key: u8,' '    key: u8, is_red: bool,'
+    edit $source '    key: u8,' '    key: u8, is_red: bol,'
     edit $source 'Tree { key, left' 'Tree { key, is_red: true, left'
     edit $source 'λ key left' 'λ key _ left'
     edit $source '(k : ℕ) → (specs.keys left).has k ≡ true → k < key' '(j : ℕ) → (specs.keys left).has j ≡ true → j < key'
@@ -577,7 +577,7 @@ check_lending() {
 add_half() {
     local app=shapes/app/src/main.rt half='fn half(&self) -> Self'
 
-    edit shapes/shape/src/lib.rt 'fn children' "ghost is_whole: { Bool } = { true }; $half requires { is_whole ≡ true }; fn children"
+    edit shapes/shape/src/lib.rt 'fn children' "ghost is_whole: { Bol } = { true }; $half requires { is_whole ≡ true }; fn children"
     edit $app 'fn children' "$half { self.clone() } fn children"
     edit $app "for $1 {" "for $1 { ghost is_whole = { $2 };"
 }
@@ -666,7 +666,7 @@ check_steps() {
 
 check_any() {
     local at='/// This calls it by its first.'
-    local cast='fn cast(it: &dyn core::any::Any) -> bool { it.downcast_ref::<W>().is_some() }'
+    local cast='fn cast(it: &dyn core::any::Any) -> bol { it.downcast_ref::<W>().is_some() }'
 
     edit triples/src/main.rt "$at" "struct W(u8); $cast"
     proves triples 'a downcast to a struct with no parameters'
@@ -677,7 +677,7 @@ check_any() {
     edit triples/src/main.rt "$at" "struct G<T>(T); type W = G<u8>; $cast"
     fails triples 'a downcast to a generic struct' "doesn't determine in the logic" 'cast-by_hand'
 
-    # This bound is false in the logic, so with a statement a hand proof could close the contract.
+    # This bound is false in the logic, so with a statement a hand prof could close the contract.
     edit triples/src/main.rt "$at" \
         'fn one<T>(_it: &Option<T>) -> u8 where Option<T>: core::any::Any ensures { result ≡ 1 } { 0 }'
     fails triples 'an Any bound on a built type' 'only on a type parameter'
@@ -747,16 +747,16 @@ check_noting() {
     edit $source 'LATEST.replace(size);' 'LATEST.replace(size); std::alloc::max_count::<u8>();'
     fails noting 'one that calls std' "can't be linked" noting::note max_count
 
-    local hook='#[unsafe(defines(hooks::hook))] fn hook() { std::alloc::max_count::<u8>(); } fn keep() {'
-    depends_on[noting]=noting/hooks
-    edit $source 'fn keep() {' "$hook hooks::run();"
+    local hok='#[unsafe(defines(hoks::hok))] fn hok() { std::alloc::max_count::<u8>(); } fn keep() {'
+    depends_on[noting]=noting/hoks
+    edit $source 'fn keep() {' "$hok hoks::run();"
     proves noting 'another definition that calls std'
 
-    edit $source 'fn keep() {' "$hook"
-    edit $source 'LATEST.replace(size);' 'LATEST.replace(size); hooks::run();'
-    fails noting 'an allocator that reaches std through it' "can't be linked" noting::note hooks::run max_count
+    edit $source 'fn keep() {' "$hok"
+    edit $source 'LATEST.replace(size);' 'LATEST.replace(size); hoks::run();'
+    fails noting 'an allocator that reaches std through it' "can't be linked" noting::note hoks::run max_count
 
-    edit $source 'static LATEST' '#[uses(hooks::token::Token)] static LATEST'
+    edit $source 'static LATEST' '#[uses(hoks::token::Token)] static LATEST'
     fails noting 'one whose thread local uses another linked type' 'needs an `extern "Rattle"` type'
     depends_on[noting]=
 
@@ -771,13 +771,13 @@ check_noting() {
     fails noting 'one that may not end' extern-deallocate always_returns
 
     edit noting/specs/Allows.antt '("keep"' $'("impl-Allocator-for-Noting", allocations),\n  ("keep"'
-    edit noting/proofs/Methods.antt 'use implementing_listed' 'use allowed_less, implementing_listed'
-    edit noting/proofs/Methods.antt 'ThisTarget⦄ where' $'ThisTarget⦄ where\nfrom RattleDescriptions.Mode {𝓁} use fallible_allocations'
-    edit noting/proofs/Methods.antt 'allocating = allocates' 'allocating = allowed_less B.wanted allocates fallible_allocations refl'
+    edit noting/profs/Methods.antt 'use implementing_listed' 'use allowed_less, implementing_listed'
+    edit noting/profs/Methods.antt 'ThisTarget⦄ where' $'ThisTarget⦄ where\nfrom RattleDescriptions.Mode {𝓁} use fallible_allocations'
+    edit noting/profs/Methods.antt 'allocating = allocates' 'allocating = allowed_less B.wanted allocates fallible_allocations refl'
     fails noting 'one that may abort' always_returns
 
     edit $source 'inner().allocate_zeroed' 'inner().allocate'
-    edit noting/proofs/Methods.antt PerThread-allocate_zeroed PerThread-allocate
+    edit noting/profs/Methods.antt PerThread-allocate_zeroed PerThread-allocate
     fails noting 'passing any bytes off as zeros' Methods.antt lent_zeros
 
     edit $source "$heap" 'λ handle. handle'
@@ -791,20 +791,20 @@ pub from Rattle.core.specs.Unsafe.Allocator.Trait use heap_from, heap_model'
 }
 
 check_allocator() {
-    local source=allocator/allocator/src/lib.rt proofs=allocator/allocator/proofs
+    local source=allocator/allocator/src/lib.rt profs=allocator/allocator/profs
     local free='unsafe { allocator.deallocate(start, size) };'
 
     edit $source "$free" "let _same = size; $free"
     proves allocator/app 'a statement before freeing'
 
-    # The second call's proof hands over all that the first left.
-    local rest=$(grep 'has_room-deallocate\*-rest' "$here/$proofs/Invariants.antt")
-    local exchange=$(sed -n '/pub has_room-deallocate\*/,/^  }/p' "$here/$proofs/Generic.antt")
+    # The second call's prof hands over all that the first left.
+    local rest=$(grep 'has_rom-deallocate\*-rest' "$here/$profs/Invariants.antt")
+    local exchange=$(sed -n '/pub has_rom-deallocate\*/,/^  }/p' "$here/$profs/Generic.antt")
     edit $source "$free" "$free $free"
-    edit $proofs/Invariants.antt "$rest" "$rest"$'\n'"${rest//deallocate/deallocate-2}"
-    edit $proofs/Invariants.antt 'has_room _ = record {' 'has_room _ = record { deallocate-2*-ensures = λ _. Unit {0};'
-    edit $proofs/Generic.antt "$exchange" "$exchange"$'\n'"$(sed 's/deallocate/&-2/g; /learn/,/block_of/d' <<< "$exchange")"
-    fails allocator/app 'freeing a block twice' 'has_room-deallocate-2*-call' 'frequires*'
+    edit $profs/Invariants.antt "$rest" "$rest"$'\n'"${rest//deallocate/deallocate-2}"
+    edit $profs/Invariants.antt 'has_rom _ = record {' 'has_rom _ = record { deallocate-2*-ensures = λ _. Unit {0};'
+    edit $profs/Generic.antt "$exchange" "$exchange"$'\n'"$(sed 's/deallocate/&-2/g; /learn/,/block_of/d' <<< "$exchange")"
+    fails allocator/app 'freeing a block twice' 'has_rom-deallocate-2*-call' 'frequires*'
 
     edit $source 'A::allocate(*self, size)' 'let wanted = size; A::allocate(*self, wanted)'
     proves allocator/app 'an impl that names the size'
@@ -814,16 +814,16 @@ check_allocator() {
     fails allocator/app "an impl that numbers its lifetimes differently" is_given
 
     edit $source 'Some(alloc::allocate(size))' 'Some(alloc::allocate(1))'
-    edit $proofs/Global.antt 'let size = nth_number call.models 1' 'let size : ℕ = 1'
-    edit $proofs/Global.antt 'asked.1.0' omega
+    edit $profs/Global.antt 'let size = nth_number call.models 1' 'let size : ℕ = 1'
+    edit $profs/Global.antt 'asked.1.0' omega
     fails allocator/app 'an impl that gives one byte' Global.antt
 
-    edit $proofs/Invariants.antt 'may_free = λ _. from_the_heap;' 'may_free = λ _ _ _ _. ftrue;'
+    edit $profs/Invariants.antt 'may_free = λ _. from_the_heap;' 'may_free = λ _ _ _ _. ftrue;'
     fails allocator/dyn_app 'a dyn that frees with no right to' fits_in_heap Callable
 }
 
 check_writers() {
-    local source=writers/src/write.rt proof=writers/proofs/Lib.antt
+    local source=writers/src/write.rt prof=writers/profs/Lib.antt
 
     edit $source 'let count = writer' 'let _left = bytes.len(); let count = writer'
     proves writers "reading the slice's length again"
@@ -835,15 +835,15 @@ check_writers() {
     fails writers 'a file that writes to another' 'from_bits u32 2'
 
     edit writers/src/main.rt "$(sed -n '/let mut buffer/,/^    };/p' "$here/writers/src/main.rt")" 'let status = 1;'
-    edit $proof "$(sed -n '/^run = /,$p' "$here/$proof")" 'run = record { returns = λ _. inr (refl, refl) }'
+    edit $prof "$(sed -n '/^run = /,$p' "$here/$prof")" 'run = record { returns = λ _. inr (refl, refl) }'
     fails writers 'returning 1 though no write failed' 'args.out.failed'
 
     edit writers/src/stdout.rt 'λ bytes. specs.IsStartOf bytes specs.greetings' 'λ _. ⊤'
-    edit $proof "$(grep greet_twice-2-requires "$here/$proof")" \
+    edit $prof "$(grep greet_twice-2-requires "$here/$prof")" \
         '  greet_twice-2-requires-clause-once = λ _. tt; greet_twice-2-requires-clause-twice = λ _. tt;'
     fails writers 'a file that takes any bytes' still_greets
 
-    edit writers/proofs/Invariants.antt 'λ it. generics.W-Write.written' 'λ it. generics.W-Write.finally'
+    edit writers/profs/Invariants.antt 'λ it. generics.W-Write.written' 'λ it. generics.W-Write.finally'
     fails writers "a dyn whose contract isn't its hidden type's" required.allowed unhidden_mut
 }
 
@@ -855,66 +855,66 @@ check_operations() {
     fails operations 'storing at another address' 'storing "byte"' ' 8); provenance'
 }
 
-# `through` is proved by hand, so each edit to its source makes the same edit to that proof.
+# `through` is proved by hand, so each edit to its source makes the same edit to that prof.
 check_boxes() {
-    local source=boxes/src/main.rt proof=boxes/proofs/Through.antt
+    local source=boxes/src/main.rt prof=boxes/profs/Through.antt
     local use=$(grep 'as \*mut T' "$here/$source") free='own.deallocate(block, size, align);'
-    local using=$(sed -n '/-- Use/,/-- Free/p' "$here/$proof" | sed '$d')
-    local freeing=$(sed -n '/-- Free/,/-- Return/p' "$here/$proof" | sed '$d')
+    local using=$(sed -n '/-- Use/,/-- Free/p' "$here/$prof" | sed '$d')
+    local freeing=$(sed -n '/-- Free/,/-- Return/p' "$here/$prof" | sed '$d')
 
     edit $source "$free" "$use $free"
-    edit $proof "$freeing" "$using"$'\n'"$freeing"
+    edit $prof "$freeing" "$using"$'\n'"$freeing"
     proves boxes 'using a block again before freeing it'
 
     edit $source "$free" "$free $use"
-    edit $proof "$freeing" "$freeing"$'\n'"$using"
+    edit $prof "$freeing" "$freeing"$'\n'"$using"
     fails boxes 'using a block after freeing it' open_within
 
     edit $source "$free" "let same = block; ${free/block/same}"
     proves boxes 'freeing through a copy of the pointer'
 
     edit $source "$free" "let same = block; ${free/block/same} $free"
-    edit $proof "$freeing" "$freeing"$'\n'"$freeing"
+    edit $prof "$freeing" "$freeing"$'\n'"$freeing"
     fails boxes 'freeing through both' may_free
 
     edit $source "$free" "let size = size; let align = align; $free"
     proves boxes 'naming the size and alignment again'
 
     edit $source "$free" "let size = align; $free"
-    edit $proof "$freeing" "${freeing// size/ align}"
+    edit $prof "$freeing" "${freeing// size/ align}"
     fails boxes 'freeing with another size' Through.antt
 
     edit $source "$free" "let align = size; $free"
-    edit $proof "$freeing" "${freeing// align/ size}"
+    edit $prof "$freeing" "${freeing// align/ size}"
     fails boxes 'freeing with another alignment' Through.antt
 
     edit $source "$use" "${use//block/old}"
-    edit $proof "$using" "${using//block/old}"
+    edit $prof "$using" "${using//block/old}"
     fails boxes 'using the old block after growing it' open_within 'has `old`'
 
     edit $source "$free" "${free/block/old}"
-    edit $proof "$freeing" "${freeing//block/old}"
+    edit $prof "$freeing" "${freeing//block/old}"
     fails boxes 'freeing the old block after growing it' '`block` (left) and `old` (right)'
 
     edit $source '(old, size, size, align)' '(old, size, 0, align)'
-    edit $proof 'size = size; bytes' 'size = 0; bytes'
-    edit $proof 'number size, number size' 'number size, number 0'
-    edit $proof 'a_usize size, a_usize size' 'a_usize size, a_usize 0'
-    edit $proof '(a_usize size) sizes' '(a_usize size) (and_scalar G _ (a_usize 0) (and_scalar G _ (a_usize align) itself))'
-    edit $proof 'p size align), lent_with heap p size' 'p 0 align), lent_with heap p 0'
-    edit $proof $'prefix,\n                        may_free x.A-Allocator.Extra heap p size' 'prefix, may_free x.A-Allocator.Extra heap p 0'
-    edit $proof 'prefix_is_lent heap block size' 'prefix_is_lent heap block 0'
-    edit $proof "$(sed -n '/let is_place/,/^ *}$/p' "$here/$proof")" ''
-    edit $proof 'raw_room is_place' 'raw_room _'
+    edit $prof 'size = size; bytes' 'size = 0; bytes'
+    edit $prof 'number size, number size' 'number size, number 0'
+    edit $prof 'a_usize size, a_usize size' 'a_usize size, a_usize 0'
+    edit $prof '(a_usize size) sizes' '(a_usize size) (and_scalar G _ (a_usize 0) (and_scalar G _ (a_usize align) itself))'
+    edit $prof 'p size align), lent_with heap p size' 'p 0 align), lent_with heap p 0'
+    edit $prof $'prefix,\n                        may_free x.A-Allocator.Extra heap p size' 'prefix, may_free x.A-Allocator.Extra heap p 0'
+    edit $prof 'prefix_is_lent heap block size' 'prefix_is_lent heap block 0'
+    edit $prof "$(sed -n '/let is_place/,/^ *}$/p' "$here/$prof")" ''
+    edit $prof 'raw_rom is_place' 'raw_rom _'
     fails boxes 'using more of a block than it was shrunk to' open_within
 
     edit $source own. _other.
-    edit $proof own. _other.
-    edit $proof '[ "own"' '[ "_other"'
+    edit $prof own. _other.
+    edit $prof '[ "own"' '[ "_other"'
     proves boxes 'using only the other allocator'
 
     edit $source "$free" "${free/own/_other}"
-    edit $proof "$freeing" "${freeing//own/_other}"
+    edit $prof "$freeing" "${freeing//own/_other}"
     fails boxes 'freeing to the other allocator' Through.antt
 
     edit $source 'drop(labeled);' 'drop(labeled); arena.reset();'
@@ -930,34 +930,34 @@ check_boxes() {
     fails boxes 'a box that outlives its arena' 'moved while it is borrowed'
 
     edit arena/tests/given/src/main.rt '(start, 4096)' '(start, 4097)'
-    edit arena/tests/given/proofs/Lib.antt 'a_usize 4096' 'a_usize 4097'
+    edit arena/tests/given/profs/Lib.antt 'a_usize 4096' 'a_usize 4097'
     fails arena/tests/given 'an arena over more than its block' bytes_at 4096 4097
 
     edit arena/src/lib.rt 'parent.allocate(size, 1)' 'parent.allocate(size, 3)'
-    edit arena/proofs/Arena.antt 'a, number size, number 1' 'a, number size, number 3'
-    edit arena/proofs/Arena.antt 'self, a_usize size, a_usize 1' 'self, a_usize size, a_usize 3'
-    edit arena/proofs/Arena.antt $'(a_usize 1) itself)))\n' $'(a_usize 3) itself)))\n'
+    edit arena/profs/Arena.antt 'a, number size, number 1' 'a, number size, number 3'
+    edit arena/profs/Arena.antt 'self, a_usize size, a_usize 1' 'self, a_usize size, a_usize 3'
+    edit arena/profs/Arena.antt $'(a_usize 1) itself)))\n' $'(a_usize 3) itself)))\n'
     fails boxes "an alignment that isn't a power of two" 'IsAlignment 3'
 
     edit arena/src/lib.rt $'\n                Ok(new)' $'\n                Ok(block)'
-    edit arena/proofs/Growing.antt '"span", "new", "right" ] [ "block"' '"span", "old", "old right" ] [ "block"'
-    edit arena/proofs/Growing.antt 'ptr new' 'ptr old'
+    edit arena/profs/Growing.antt '"span", "new", "right" ] [ "block"' '"span", "old", "old right" ] [ "block"'
+    edit arena/profs/Growing.antt 'ptr new' 'ptr old'
     fails boxes 'a reallocate that gives the old block back' Growing.antt IsSpan
 
-    local copying=$(sed -n '/copying_part old/,/applied _/{p; /applied _/q}' "$here/arena/proofs/Growing.antt")
+    local copying=$(sed -n '/copying_part old/,/applied _/{p; /applied _/q}' "$here/arena/profs/Growing.antt")
     edit arena/src/lib.rt 'unsafe { copy_nonoverlapping(new, block, kept) };' ''
-    edit arena/proofs/Growing.antt "${copying#*have}" ' [ "old" ] [ "old" ] (starting_raw old size prefix)'
-    edit arena/proofs/Growing.antt ', starting_fits' ', starting_fits, starting_raw'
+    edit arena/profs/Growing.antt "${copying#*have}" ' [ "old" ] [ "old" ] (starting_raw old size prefix)'
+    edit arena/profs/Growing.antt ', starting_fits' ', starting_fits, starting_raw'
     fails boxes 'a reallocate that loses the bytes' lent_in
 
     edit arena/src/lib.rt 'let latest' 'let align = align; let latest'
     proves boxes 'an impl that names the alignment again'
 
     edit arena/src/lib.rt 'let latest' 'let align = 1; let latest'
-    edit arena/proofs/Bump.antt 'latest % align' 'latest % 1'
-    edit arena/proofs/Bump.antt 'latest align' 'latest 1'
-    edit arena/proofs/Bump.antt 'align 1 (is_positive asked.1.0) align_fits' '1 1 omega omega'
-    edit arena/proofs/Bump.antt 'align_fits asked.1.0' 'omega (record { exponent = 0; is = refl })'
+    edit arena/profs/Bump.antt 'latest % align' 'latest % 1'
+    edit arena/profs/Bump.antt 'latest align' 'latest 1'
+    edit arena/profs/Bump.antt 'align 1 (is_positive asked.1.0) align_fits' '1 1 omega omega'
+    edit arena/profs/Bump.antt 'align_fits asked.1.0' 'omega (record { exponent = 0; is = refl })'
     fails boxes 'an impl that ignores the alignment' 'aligned = ' 'the other has `1` (found)'
 }
 
@@ -992,7 +992,7 @@ check_tied() {
     fails $client 'claiming that the arena is `Sync`' "doesn't show that every thread reads it alike"
 
     edit arena/src/local.rt 'Free { start, top: block, life' 'Free { start, top, life'
-    fails $client 'handing a block out twice' proofs/Local/Bump.antt
+    fails $client 'handing a block out twice' profs/Local/Bump.antt
 }
 
 check_macros() {
@@ -1027,11 +1027,11 @@ check_asm_identity() {
     edit $source $'#[total]\nasm fn same' $'mod m {\n#[total]\npub asm fn uses'
     edit $source "$body" '{ x } }'
     edit $source 'same(0)' 'm::uses(0)'
-    edit asm_identity/proofs/Lib.antt same m-uses-item-1
+    edit asm_identity/profs/Lib.antt same m-uses-item-1
     proves asm_identity 'a function named `uses`'
 
     cp -r "$here/asm_identity" "$here/fn"
-    sed -i 's/Rattle\.asm_identity/Rattle.fn/' "$here/fn/proofs/Lib.antt"
+    sed -i 's/Rattle\.asm_identity/Rattle.fn/' "$here/fn/profs/Lib.antt"
     proves fn 'a crate named by a keyword'
 
     edit $source "$body" '{ std::thread::current().unpark(); x }'
@@ -1067,7 +1067,7 @@ check_asm_identity() {
     widen
     edit $source x86-64-v3 $wide
     edit asm_identity/specs/Lib.antt 'Claims = Unit' 'Claims = Unit × Unit'
-    edit asm_identity/proofs/Lib.antt 'pub same-asm-by_hand' $'pub same-claims-by_hand {𝓁} : assembly.same-claims {𝓁}\nsame-claims-by_hand = (tt, tt)\n\npub same-asm-by_hand'
+    edit asm_identity/profs/Lib.antt 'pub same-asm-by_hand' $'pub same-claims-by_hand {𝓁} : assembly.same-claims {𝓁}\nsame-claims-by_hand = (tt, tt)\n\npub same-asm-by_hand'
     fails asm_identity 'a kept reference with claims' 'has to be `Unit`'
 
     verdict_options=(--processor $wide)

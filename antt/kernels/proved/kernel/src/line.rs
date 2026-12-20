@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Lines: a value in which a fresh dimension occurs, made a function of it. And other trees that are built with loose variables.
+//! Lines: a value in which a fresh dimension occurs, made a function of it. And other trees that are built with lose variables.
 use crate::prelude::*;
 use store::{get, put};
 
@@ -116,13 +116,13 @@ fn abstract_text(m: &mut M, z: u64, k: usize, v: T) -> T {
         base: v,
         lv: kid(v, 1),
     };
-    let (mut kids, n) = (buffer(m), loose(kid(v, 0)));
+    let (mut kids, n) = (buffer(m), lose(kid(v, 0)));
     assert!(top(e.lv) <= z && closed(e.lv));
     kids.push(knot::abstracted(m, z, n, kid(v, 0)));
     kids.push(e.lv);
     let mut i = 0;
     while i < n {
-        kids.push(knot::abstracted(m, z, k, lookup(&e, i)));
+        kids.push(knot::abstracted(m, z, k, lokup(&e, i)));
         i += 1;
     }
     kids.push(bvar(m, k));

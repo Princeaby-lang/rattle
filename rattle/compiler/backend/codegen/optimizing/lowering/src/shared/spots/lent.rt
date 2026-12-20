@@ -75,7 +75,7 @@ pub(super) struct Built<'a> {
 }
 
 /// The locals whose registers are to hold addresses.
-pub(crate) fn wanted(layouts: &Layouts<'_>, types: &[Ty], spots: &[Spot]) -> Vec<bool>
+pub(crate) fn wanted(layouts: &Layouts<'_>, types: &[Ty], spots: &[Spot]) -> Vec<bol>
     requires { length spots.now ≡ length types.now }
 {
     let mut lent = Vec::new();
@@ -85,14 +85,14 @@ pub(crate) fn wanted(layouts: &Layouts<'_>, types: &[Ty], spots: &[Spot]) -> Vec
     lent
 }
 
-fn takes_integers(layouts: &Layouts<'_>, ty: Ty) -> bool {
+fn takes_integers(layouts: &Layouts<'_>, ty: Ty) -> bol {
     match layouts.shape(ty) {
         Some(shape) => matches!(home_class(layouts, shape), Class::Int),
         None => false,
     }
 }
 
-pub(crate) fn is_lent(pass: &Lowering<'_>, local: Local) -> bool
+pub(crate) fn is_lent(pass: &Lowering<'_>, local: Local) -> bol
     ensures { result ≡ is_lent_in (fixed pass.now) local }
 {
     (is_set(&pass.lent, local) | is_bare(pass, local))
@@ -101,7 +101,7 @@ pub(crate) fn is_lent(pass: &Lowering<'_>, local: Local) -> bool
         && (local as usize) < pass.homes.len()
 }
 
-pub(super) fn is_bare(pass: &Lowering<'_>, local: Local) -> bool
+pub(super) fn is_bare(pass: &Lowering<'_>, local: Local) -> bol
     ensures { result ≡ is_bare_in (fixed pass.now) local }
 {
     if local as usize >= pass.homes.len() {
@@ -168,7 +168,7 @@ fn plain(pass: &Lowering<'_>) -> Vec<Loan>
     plain
 }
 
-fn is_carried(pass: &Lowering<'_>, loan: Loan) -> bool
+fn is_carried(pass: &Lowering<'_>, loan: Loan) -> bol
     ensures {
         IsTrue result → IsCarried (fixed pass.now) (is_spare_in (fixed pass.now)) (loan_of loan)
     }
@@ -179,7 +179,7 @@ fn is_carried(pass: &Lowering<'_>, loan: Loan) -> bool
     is_of_spare(pass, loan)
 }
 
-fn is_of_spare(pass: &Lowering<'_>, loan: Loan) -> bool
+fn is_of_spare(pass: &Lowering<'_>, loan: Loan) -> bol
     ensures {
         IsTrue result
         → (loan_of loan ≡ own_loan loan.local) × (is_spare_in (fixed pass.now) loan.local ≡ true)
@@ -190,7 +190,7 @@ fn is_of_spare(pass: &Lowering<'_>, loan: Loan) -> bool
         & laid::is_spare(pass, loan.local)
 }
 
-fn is_of_memory(pass: &Lowering<'_>, loan: Loan) -> bool
+fn is_of_memory(pass: &Lowering<'_>, loan: Loan) -> bol
     ensures {
         IsTrue result
         → (loan_of loan ≡ memory_loan loan.local) × (is_lent_in (fixed pass.now) loan.local ≡ true)
@@ -259,7 +259,7 @@ fn copy_of<'a>(place: &Place<'a>) -> Place<'a>
 }
 
 /// Whether the statement assigns such a local.
-pub(super) fn is_written(pass: &Lowering<'_>, statement: &Statement<'_>) -> bool
+pub(super) fn is_written(pass: &Lowering<'_>, statement: &Statement<'_>) -> bol
     ensures { IsFalse result → WritesNoneLent pass.now (statement_of statement.now) }
 {
     match statement {
@@ -453,7 +453,7 @@ fn are_closed_but(
     shared: &Shared,
     mut fields: List<'_, Operand>,
     lent: u64,
-) -> bool
+) -> bol
     requires {
         HasFrame pass.now shared.now
         × Knows pass.now (greatest named_by fields)

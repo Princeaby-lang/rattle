@@ -5,10 +5,10 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Config.Choice.Choice.{
-  absentEntryUnmarked, nestedFetchMarked, svmReportsFree, trappedFetchLooksUser,
+  absentEntryUnmarked, nestedFetchMarked, svmReportsFree, trappedFetchLoksUser,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
+  Bol, List, Nat, Option, [], eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌==◌, ◌^^^◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.NestedEntry.{GuestAccessKind-isTable}
@@ -27,7 +27,7 @@ use X86.State.Translation.{
 use X86.State.Translation.NestedFaultCause.{misconfigured, notPresent, permissions}
 use X86.State.Vmcb
 use X86.Std.List
-use X86.Virt.Space.{NestedFault-physical, Regs-hostPaging, logRoom}
+use X86.Virt.Space.{NestedFault-physical, Regs-hostPaging, logRom}
 
 -- APM 2 15.25.5, 15.25.13 and 15.25.14.
 unfoldable pub Vmcb-space : (v : Vmcb) (host : Regs) → GuestSpace
@@ -46,7 +46,7 @@ Vmcb-space v host =
       host = Regs-hostPaging host;
       pdptes = [];
       refused = none;
-      logRoom = if Vmcb.logs v then some (logRoom (Vmcb.logIndex v)) else none;
+      logRom = if Vmcb.logs v then some (logRom (Vmcb.logIndex v)) else none;
       sharesMisses = false;
       apicPage =
           if Vmcb.xAvic v
@@ -55,7 +55,7 @@ Vmcb-space v host =
     }
 
 -- NW, CD, PG, CR3, PSE, PAE, PGE, LME, LMA and NXE are the same. APM 2 15.16.
-unfoldable pub Vmcb-samePaging : (v old : Vmcb) → Bool
+unfoldable pub Vmcb-samePaging : (v old : Vmcb) → Bol
 Vmcb-samePaging v old =
     List.all {A = Nat × Bits 64}
       [
@@ -70,7 +70,7 @@ Vmcb-samePaging v old =
 unfoldable pub Vmcb-flushes : (v : Vmcb) → Option (List TlbFlush)
 Vmcb-flushes v =
     let asid = Vmcb.guestAsid v in
-    List.lookup (Vmcb.tlbCommand v) [
+    List.lokup (Vmcb.tlbCommand v) [
       (0, []),
       (1, [ TlbFlush.allAsids ]),
       (3, [ TlbFlush.oneAsid asid ]),
@@ -89,11 +89,11 @@ NestedFault-reported f =
 unfoldable pub NestedFault-errorCode : (f : NestedFault) (r : Paging) → Sem (Bits 64)
 NestedFault-errorCode f r = do
   let acc = f.target.access
-  let byLevel : Bool = elim (Paging.nested r) [
+  let byLevel : Bol = elim (Paging.nested r) [
     | some (NestedPaging.npt _ c) ↦ (c.gmet && Access-isFetch acc) || (c.sss && Access-isShadow acc)
     | _ ↦ false
   ]
-  wrong ← showsIf trappedFetchLooksUser byLevel
+  wrong ← showsIf trappedFetchLoksUser byLevel
   let table = GuestAccessKind-isTable f.target.purpose
   unmarked ←
       if table && f.shadow

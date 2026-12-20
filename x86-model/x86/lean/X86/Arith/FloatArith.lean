@@ -46,7 +46,7 @@ def FloatOp.apply (p : Precision) : FloatOp → LaneFn p
   | .min => fun c _ => pickFloat .less p.format c
   | .max => fun c _ => pickFloat .greater p.format c
 
-def squareRoot (p : Precision) : LaneFn p := fun c _ _ => Ieee.unary p.format c (Ieee.sqrt p.format)
+def squareRot (p : Precision) : LaneFn p := fun c _ _ => Ieee.unary p.format c (Ieee.sqrt p.format)
 
 def HorizontalOp.op : HorizontalOp → FloatOp
   | .hadd => .add

@@ -18,7 +18,7 @@ def unit_tests(name, deps, cc_deps = None, **kwargs):
     sh_test(
         name = name + "_test",
         srcs = ["//compiler/test-harness:run.sh"],
-        args = ["$(rootpath %s_main)" % name],
+        args = ["$(rotpath %s_main)" % name],
         data = [name + "_main"],
         tags = ["runs_program"],
     )
@@ -33,7 +33,7 @@ def printing_test(name, arguments = [], in_source = False, **kwargs):
         name = name + "_test",
         size = "large",
         srcs = ["//compiler/test-harness:compare.sh"],
-        args = ["$(rootpath %s)" % name, "$(rootpath stdout)", "in-source" if in_source else "here"] + arguments,
+        args = ["$(rotpath %s)" % name, "$(rotpath stdout)", "in-source" if in_source else "here"] + arguments,
         data = [name, "stdout"],
         tags = ["runs_program"] + (["external"] if in_source else []),
     )

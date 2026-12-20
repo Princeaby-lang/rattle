@@ -51,7 +51,7 @@ from RattleLemmas.Options use IfSome
 from RattleSpecializer.Meaning use IsOperand, PointsTo, Ready
 from RattleTables.Table use IsIn
 from native.List use get_elem?
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, some, some as Some
 from std.Path use ◌≡◌
@@ -73,13 +73,13 @@ pub record Places (old new : Handle) (term variant index : ℕ) (result : prelud
         (own : Concrete) × ((reading_of new).value term ≡ some own)
         × HasOffset program.declarations own variant index offset
 
-abbrev pub IsSignOf : (term : ℕ) → prelude-Option Bool → Type 0
+abbrev pub IsSignOf : (term : ℕ) → prelude-Option Bol → Type 0
 IsSignOf term sign =
-    (signed : Bool) → sign ≡ Some signed → get_elem? scalars term ≡ some (Mir.int (long signed))
+    (signed : Bol) → sign ≡ Some signed → get_elem? scalars term ≡ some (Mir.int (long signed))
 
 mod _ (old new : State) where
   -- It writes no code. The claim is of the type that the term stands for.
-  pub record LooksUp (term : ℕ) (Claim : Declarations → Concrete → Type 0) : Type 1 where
+  pub record LoksUp (term : ℕ) (Claim : Declarations → Concrete → Type 0) : Type 1 where
     pub keeps :
         new.r ≡ record old.r { l.is_supported = new.r.l.is_supported; own.types = new.r.own.types }
     pub reads : Reads old new λ source. Fact (
@@ -88,24 +88,24 @@ mod _ (old new : State) where
 
   abbrev pub FindsType : (term : ℕ) → Written-Type → Type 1
   FindsType term result =
-      LooksUp term λ declarations own. IsType result × IsFormOf declarations own result
+      LoksUp term λ declarations own. IsType result × IsFormOf declarations own result
 
   -- It holds until another type is laid out.
   abbrev pub FindsShape : (term : ℕ) → prelude-Option ShapeId → Type 1
-  FindsShape term result = LooksUp term λ declarations own.
+  FindsShape term result = LoksUp term λ declarations own.
       (id : ShapeId) × (result ≡ Some id) × StandsFor (terms_in new.s).layouts declarations id own
 
   abbrev pub FindsAlign : (term result : ℕ) → Type 1
-  FindsAlign term result = LooksUp term λ declarations own.
+  FindsAlign term result = LoksUp term λ declarations own.
       (layout : Layout) → layout_of declarations own ≡ some layout → result ≡ layout.align
 
   abbrev pub FindsField : (term variant index result : ℕ) → Type 1
-  FindsField term variant index result = LooksUp term λ declarations own.
+  FindsField term variant index result = LoksUp term λ declarations own.
       (field : Concrete) × (field_at declarations own variant index ≡ some (result, field))
       × (result + type_size declarations field ≤ type_size declarations own)
 
   abbrev pub FindsOffset : (term variant index result : ℕ) → Type 1
-  FindsOffset term variant index result = LooksUp term λ declarations own.
+  FindsOffset term variant index result = LoksUp term λ declarations own.
       (field : Concrete) × (field_at declarations own variant index ≡ some (result, field))
       × (result + type_size declarations field ≤ MAX_FIXED_VALUE_BYTES)
 

@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A test that tells a loop's first turns from the rest leaves the loop with those turns.
+//! A test that tells a lop's first turns from the rest leaves the lop with those turns.
 
 use crate::lines::{bin, branch, give, item, jump, load, local, open, set, store, words};
-use crate::{is_in_loop, report, simplifies};
+use crate::{is_in_lop, report, simplifies};
 use ids::Label;
 use mid::{BinOp, Cond, Func, Inst, Operand, Reg, Term, Test};
 use mid_func::build;
@@ -19,7 +19,7 @@ const OTHERS: Reg = Reg { id: 2 };
 
 const START: Reg = Reg { id: 3 };
 
-fn asks_number(test: Test) -> bool {
+fn asks_number(test: Test) -> bol {
     matches!(
         test,
         Test::Int {
@@ -29,8 +29,8 @@ fn asks_number(test: Test) -> bool {
     )
 }
 
-/// Whether a branch, a select or a flag in a loop tests a word against a number.
-fn loop_asks_number(f: &Func) -> bool {
+/// Whether a branch, a select or a flag in a lop tests a word against a number.
+fn lop_asks_number(f: &Func) -> bol {
     for b in 0..f.nblocks {
         let block = f.blocks[b];
         let mut asks = matches!(block.term, Term::Branch { test, .. } if asks_number(test));
@@ -39,7 +39,7 @@ fn loop_asks_number(f: &Func) -> bool {
                 asks |= asks_number(test);
             }
         }
-        if asks && is_in_loop(f, Label { id: b as u32 }) {
+        if asks && is_in_lop(f, Label { id: b as u32 }) {
             return true;
         }
     }
@@ -47,8 +47,8 @@ fn loop_asks_number(f: &Func) -> bool {
 }
 
 /// Each turn stores 7 where the test holds of its counter and the number, and else a loaded word.
-/// With `twin` the counter is a second one, which the loop's head does not test.
-fn stores(f: &mut Func, start: Operand, cond: Cond, number: u64, twin: bool) {
+/// With `twin` the counter is a second one, which the lop's head does not test.
+fn stores(f: &mut Func, start: Operand, cond: Cond, number: u64, twin: bol) {
     let entry = open(f, 4);
     let (turn, other, value) = (local(f), local(f), local(f));
     let (head, body, after) = (build::label(f), build::label(f), build::label(f));
@@ -75,14 +75,14 @@ fn stores(f: &mut Func, start: Operand, cond: Cond, number: u64, twin: bool) {
     give(f, after, imm(0));
 }
 
-fn leaves(t: &mut Tables, start: Operand, cond: Cond, number: u64, twin: bool) -> bool {
+fn leaves(t: &mut Tables, start: Operand, cond: Cond, number: u64, twin: bol) -> bol {
     stores(t.function, start, cond, number, twin);
-    simplifies(t) && !loop_asks_number(t.function)
+    simplifies(t) && !lop_asks_number(t.function)
 }
 
-fn stays(t: &mut Tables, start: Operand, cond: Cond, number: u64) -> bool {
+fn stays(t: &mut Tables, start: Operand, cond: Cond, number: u64) -> bol {
     stores(t.function, start, cond, number, false);
-    simplifies(t) && loop_asks_number(t.function)
+    simplifies(t) && lop_asks_number(t.function)
 }
 
 pub fn all(t: &mut Tables) {

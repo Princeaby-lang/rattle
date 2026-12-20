@@ -6,9 +6,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.idle_theory.specs.Idled use Quiet
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Label, Run
-from Rattle.loops.specs.Idling use
+from Rattle.lops.specs.Idling use
     IsBlock, MayGo, MayStay, Passes, Silent, code_of, exit_at, needed_at, reg_at
-from Rattle.loops.types use idle-Tables as Tables
+from Rattle.lops.types use idle-Tables as Tables
 from Rattle.mid.specs.Edges use edge_at, edge_count
 from Rattle.mid.specs.Graph use End, Line, end_of, line_of
 from Rattle.mid.specs.Grown use Sized, block_row, no_block
@@ -27,14 +27,14 @@ from Rattle.simplify_theory.specs.Uses use All, end_inputs, line_inputs
 from Rattle.std_lemmas.specs.Tagged use tag_of
 from RattleLemmas.Tests use OneOf, Passes as T
 from native.List use get_or, length, take
-from std.Bool use Bool, beq, false, not, true, true≢false
+from std.Bol use Bol, beq, false, not, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option as Maybe, some
 from std.Path use refl, subst, sym, ◌≡◌
 
 -- what `!=` left
-pub same_of : (a b : Bool) → not (beq a b) ≡ false → a ≡ b
+pub same_of : (a b : Bol) → not (beq a b) ≡ false → a ≡ b
 same_of true true e = refl
 same_of true false e = absurd (true≢false e)
 same_of false true e = absurd (true≢false e)
@@ -68,10 +68,10 @@ pub below_at : (n : ℕ) (rs : List Reg) (m j : ℕ)
     → Below n (map (λ (r : Reg). r.id) (take m rs))
     → j < m
     → reg_at rs j < n
-below_at n rs zero j room b l = absurd omega
-below_at n [] (suc m) j room b l = absurd omega
-below_at n (r ∷ rs) (suc m) zero room b l = b.0
-below_at n (r ∷ rs) (suc m) (suc j) room b l = below_at n rs m j omega b.1 omega
+below_at n rs zero j rom b l = absurd omega
+below_at n [] (suc m) j rom b l = absurd omega
+below_at n (r ∷ rs) (suc m) zero rom b l = b.0
+below_at n (r ∷ rs) (suc m) (suc j) rom b l = below_at n rs m j omega b.1 omega
 
 pub Below-wider : (n m : ℕ) (rs : List ℕ) → n ≤ m → Below n rs → Below m rs
 Below-wider n m [] l h = tt
@@ -86,16 +86,16 @@ pub inside : (f : Func)
 inside f s h b l =
     (h.block_runs b (block_row f b) l (at_row f.blocks b no_block (omega (s.blocks, s.nblocks)))).0
 
-pub true_of : (b : Bool) → not b ≡ false → T b
+pub true_of : (b : Bol) → not b ≡ false → T b
 true_of true e = tt
 true_of false e = absurd (true≢false e)
 
 -- the register is spent, or is not
-abbrev pub Held : List Bool → Bool → ℕ → Type 0
+abbrev pub Held : List Bol → Bol → ℕ → Type 0
 Held spent v r = get_or spent r false ≡ v
 
 pub held_same :
-    (s s' : List Bool) (v : Bool) (rs : List ℕ) → s' ≡ s → All (Held s v) rs → All (Held s' v) rs
+    (s s' : List Bol) (v : Bol) (rs : List ℕ) → s' ≡ s → All (Held s v) rs → All (Held s' v) rs
 held_same s s' v rs e h = All-map (Held s v) (Held s' v) rs (λ r x. rw e x) h
 
 -- what the arm of a match on an end that is no return knows
@@ -238,7 +238,7 @@ pub Passes-same : (f : Func) (t t' : Tables) (b : ℕ)
 Passes-same f t t' b s e h =
     subst (λ sp. At sp t'.exits) (sym s) (subst (λ ex. At t.spent ex) (sym e) h)
   where
-    with_rows : List Bool → List (Maybe Label) → Tables
+    with_rows : List Bol → List (Maybe Label) → Tables
     with_rows sp ex = record {
       fates = t'.fates;
       writers = t'.writers;
@@ -248,7 +248,7 @@ Passes-same f t t' b s e h =
       list = t'.list;
     }
 
-    At : List Bool → List (Maybe Label) → Type 0
+    At : List Bol → List (Maybe Label) → Type 0
     At sp ex = Passes f (with_rows sp ex) (code_of f (block_row f b)) (exit_at (with_rows sp ex) b)
 
 pub Passes-go : (f : Func) (t : Tables) (b : ℕ) (to : Label)

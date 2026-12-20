@@ -26,7 +26,7 @@ ghost { from Rattle.stack.specs.Pieces use Ends, in_pieces };
 ghost { from RattleDenotation.Context use Context };
 ghost { from RattleDenotation.Expressions use method_of, read_known };
 ghost { from RattleLanguage.Options use all, bind, is_some, only_if as only_if_, traverse };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { use RattleLanguage.Syntax };
 ghost { use RattleLanguage.Types };
 ghost { from RattleLanguage.Types use Concrete };
@@ -65,7 +65,7 @@ impl Part {
     }
 }
 
-/// A part being looked up in an impl, whose terms are partly evaluated.
+/// A part being loked up in an impl, whose terms are partly evaluated.
 #[derive(Drop)]
 pub struct Finding<'a> {
     wanted: Part,
@@ -94,7 +94,7 @@ impl<'a> Machine<Part> for Terms<'a> {
         ) {
             return Step::Done(found);
         }
-        match look_for(self, wanted) {
+        match lok_for(self, wanted) {
             Some(it) => find_rest(self, it),
             None => Step::Done(remember_part(self, wanted, None)),
         }
@@ -121,7 +121,7 @@ impl<'a> Terms<'a> {
         self.leaf(Head::Applied(id))
     }
 
-    pub fn has_arguments(&self, instance: TermId) -> bool
+    pub fn has_arguments(&self, instance: TermId) -> bol
         requires { instance < count_of self.now }
         ensures {
             Knows self.now λ c. (callee : Callee)
@@ -400,7 +400,7 @@ fn add_values<'b>(
     None
 }
 
-fn look_for<'a>(table: &Terms<'a>, wanted: Part) -> Option<Finding<'a>>
+fn lok_for<'a>(table: &Terms<'a>, wanted: Part) -> Option<Finding<'a>>
     requires { wanted.witness < count_of table.now }
     ensures { IfSome result λ it. (it.wanted ≡ wanted) × IsFinding table.now it }
 {
@@ -552,7 +552,7 @@ fn number(table: &Terms<'_>, index: TermIndex, values: &Values) -> Option<u64>
     ensures {
         Knows table.now λ c. (earlier : Types.Environment)
           → FindsEach c values.now earlier
-          → IfSome result λ n. Types.lookup earlier index ≡ some (Types.a_const n)
+          → IfSome result λ n. Types.lokup earlier index ≡ some (Types.a_const n)
     }
 {
     let term = value(index, values)?;
@@ -570,7 +570,7 @@ fn lane_count(table: &Terms<'_>, index: TermIndex, values: &Values) -> Option<u3
     ensures {
         Knows table.now λ c. (earlier : Types.Environment)
           → FindsEach c values.now earlier
-          → IfSome result λ n. Types.lookup earlier index ≡ some (Types.a_const n)
+          → IfSome result λ n. Types.lokup earlier index ≡ some (Types.a_const n)
     }
 {
     let count = number(table, index, values)?;
@@ -604,8 +604,8 @@ fn apply(
           → FindsEach c values.now earlier
           → Finds c result (
               bind
-                (traverse (Types.lookup earlier) indices)
-                λ more. bind (Types.lookup earlier index) (Types.apply_witness more))
+                (traverse (Types.lokup earlier) indices)
+                λ more. bind (Types.lokup earlier index) (Types.apply_witness more))
     }
     ensures items { KeepsItems table.old table.new }
     ensures accepting { StaysAccepting table.old table.new }
@@ -638,7 +638,7 @@ fn applied(
           → (own : Items Concrete) → traverse (value_of c) first ≡ some own
           → Finds c result (
               bind
-                (traverse (Types.lookup earlier) indices)
+                (traverse (Types.lokup earlier) indices)
                 λ more. made c head (own ++ more))
     }
     ensures items { KeepsItems table.old table.new }
@@ -699,7 +699,7 @@ fn as_values(terms: &[TermId]) -> Values
     ensures finds { result ≡ map Some terms.now }
     ensures has { (limit : ℕ) → AreBelow limit terms.now → AreFoundBelow limit result }
 {
-    let mut values = Table::with_room(16);
+    let mut values = Table::with_rom(16);
     for term in terms {
         values.push(Some(*term));
     }
@@ -711,7 +711,7 @@ fn value(index: TermIndex, values: &Values) -> Option<TermId>
     ensures finds {
         (c : Context) (earlier : Types.Environment)
         → FindsEach c values.now earlier
-        → Finds c result (Types.lookup earlier index)
+        → Finds c result (Types.lokup earlier index)
     }
     ensures has {
         (limit : ℕ) → AreFoundBelow limit values.now → IfSome result λ term. term < limit
@@ -726,7 +726,7 @@ fn each_value(mut indices: List<'_, TermIndex>, values: &Values) -> Option<Small
         (c : Context) (earlier : Types.Environment)
         → FindsEach c values.now earlier
         → IfSome result
-            λ terms. traverse (Types.lookup earlier) indices ≡ traverse (value_of c) terms
+            λ terms. traverse (Types.lokup earlier) indices ≡ traverse (value_of c) terms
     }
     ensures has { (limit : ℕ) → AreFoundBelow limit values.now → IfSome result (AreBelow limit) }
 {

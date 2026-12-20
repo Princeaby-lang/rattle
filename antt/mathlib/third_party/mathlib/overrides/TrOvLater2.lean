@@ -17,52 +17,52 @@ variable {𝕜 E E' H G M N : Type*} [NontriviallyNormedField 𝕜] [NormedAddCo
 
 theorem Manifold.IsImmersionAt.complement_spec (h : IsImmersionAt I J n f x) :
     ∃ (_ : NormedAddCommGroup h.complement) (_ : NormedSpace 𝕜 h.complement), IsImmersionAtOfComplement h.complement I J n f x :=
-  Classical.choose_spec h
+  Classical.chose_spec h
 
 @[reducible] noncomputable def TrOv.Manifold.IsImmersionAt.instNormedAddCommGroupComplement : type_of% @IsImmersionAt.instNormedAddCommGroupComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose h.complement_spec
+  intros; rename_i h; exact Classical.chose h.complement_spec
 
 @[reducible] noncomputable def TrOv.Manifold.IsImmersionAt.instNormedSpaceComplement : type_of% @IsImmersionAt.instNormedSpaceComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose (Classical.chose_spec h.complement_spec)
 
 theorem TrOv.Manifold.IsImmersionAt.isImmersionAtOfComplement_complement : type_of% @IsImmersionAt.isImmersionAtOfComplement_complement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose_spec (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose_spec (Classical.chose_spec h.complement_spec)
 
 theorem Manifold.IsImmersion.complement_spec (h : IsImmersion I J n f) :
     ∃ (_ : NormedAddCommGroup h.complement) (_ : NormedSpace 𝕜 h.complement), IsImmersionOfComplement h.complement I J n f :=
-  Classical.choose_spec h
+  Classical.chose_spec h
 
 @[reducible] noncomputable def TrOv.Manifold.IsImmersion.instNormedAddCommGroupComplement : type_of% @IsImmersion.instNormedAddCommGroupComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose h.complement_spec
+  intros; rename_i h; exact Classical.chose h.complement_spec
 
 @[reducible] noncomputable def TrOv.Manifold.IsImmersion.instNormedSpaceComplement : type_of% @IsImmersion.instNormedSpaceComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose (Classical.chose_spec h.complement_spec)
 
 theorem TrOv.Manifold.IsImmersion.isImmersionOfComplement_complement : type_of% @IsImmersion.isImmersionOfComplement_complement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose_spec (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose_spec (Classical.chose_spec h.complement_spec)
 
 theorem Manifold.IsSubmersionAt.complement_spec (h : IsSubmersionAt I J n f x) :
     ∃ (_ : NormedAddCommGroup h.complement) (_ : NormedSpace 𝕜 h.complement), IsSubmersionAtOfComplement h.complement I J n f x :=
-  Classical.choose_spec h
+  Classical.chose_spec h
 
 @[reducible] noncomputable def TrOv.Manifold.IsSubmersionAt.instNormedAddCommGroupComplement : type_of% @IsSubmersionAt.instNormedAddCommGroupComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose h.complement_spec
+  intros; rename_i h; exact Classical.chose h.complement_spec
 
 @[reducible] noncomputable def TrOv.Manifold.IsSubmersionAt.instNormedSpaceComplement : type_of% @IsSubmersionAt.instNormedSpaceComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose (Classical.chose_spec h.complement_spec)
 
 theorem TrOv.Manifold.IsSubmersionAt.isSubmersionAtOfComplement_complement : type_of% @IsSubmersionAt.isSubmersionAtOfComplement_complement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose_spec (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose_spec (Classical.chose_spec h.complement_spec)
 
 theorem Manifold.IsSubmersion.complement_spec (h : IsSubmersion I J n f) :
     ∃ (_ : NormedAddCommGroup h.complement) (_ : NormedSpace 𝕜 h.complement), IsSubmersionOfComplement h.complement I J n f :=
-  Classical.choose_spec h
+  Classical.chose_spec h
 
 @[reducible] noncomputable def TrOv.Manifold.IsSubmersion.instNormedAddCommGroupComplement : type_of% @IsSubmersion.instNormedAddCommGroupComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose h.complement_spec
+  intros; rename_i h; exact Classical.chose h.complement_spec
 
 @[reducible] noncomputable def TrOv.Manifold.IsSubmersion.instNormedSpaceComplement : type_of% @IsSubmersion.instNormedSpaceComplement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose (Classical.chose_spec h.complement_spec)
 
 theorem TrOv.Manifold.IsSubmersion.isSubmersionOfComplement_complement : type_of% @IsSubmersion.isSubmersionOfComplement_complement.{a, b, c, d, e, g, i} := by
-  intros; rename_i h; exact Classical.choose_spec (Classical.choose_spec h.complement_spec)
+  intros; rename_i h; exact Classical.chose_spec (Classical.chose_spec h.complement_spec)

@@ -9,7 +9,7 @@ ghost { from Rattle.types.specs.Ranges use Grows, HasAll };
 ghost { from Rattle.types.specs.Table use Has };
 ghost { from RattleLemmas.Options use IfSome };
 
-use crate::scope::projection::{binds_of, holds_for_all, root_of};
+use crate::scope::projection::{binds_of, holds_for_all, rot_of};
 use crate::scope::witness::fixed_parts;
 use crate::scope::{Fact, Generic, Scope};
 use crate::terms::{TraitBound, are_same, intern, trait_of, under_binder};
@@ -26,7 +26,7 @@ impl Scope<'_> {
     }
 
     #[inline]
-    pub(crate) fn records_reads(&self) -> bool {
+    pub(crate) fn records_reads(&self) -> bol {
         self.reads.is_some() || self.definitions.header_reads.records()
     }
 
@@ -38,7 +38,7 @@ impl Scope<'_> {
         self.settings = self.definitions.settings_of(module);
     }
 
-    pub(crate) fn main_may_print(&self) -> bool {
+    pub(crate) fn main_may_print(&self) -> bol {
         self.definitions.main_may_print()
     }
 
@@ -276,7 +276,7 @@ impl Scope<'_> {
         }
     }
 
-    fn is_bounded_by(&self, types: &Inference, ty: Ty, wanted: ItemId) -> bool
+    fn is_bounded_by(&self, types: &Inference, ty: Ty, wanted: ItemId) -> bol
         requires ready { IsReady self.now types.now }
         requires has { Has types.now.table ty }
     {
@@ -350,7 +350,7 @@ impl Scope<'_> {
         }
     }
 
-    pub(super) fn is_callable(&self, trait_id: ItemId) -> bool
+    pub(super) fn is_callable(&self, trait_id: ItemId) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         for kind in [
@@ -396,7 +396,7 @@ impl Scope<'_> {
         let facts = self.facts_about(types, &[written], subject)?;
         for &fact in facts.as_slice() {
             if self.may_leave_open(types, fact) {
-                let is_own = are_same(types, root_of(types, fact.witness), written.witness);
+                let is_own = are_same(types, rot_of(types, fact.witness), written.witness);
                 self.push_types_of(types, fact, if is_own { 0 } else { own }, open);
             }
         }
@@ -404,7 +404,7 @@ impl Scope<'_> {
     }
 
     /// Whether the trait has an associated type that the bound doesn't fix.
-    fn may_leave_open(&self, types: &Inference, fact: Fact) -> bool
+    fn may_leave_open(&self, types: &Inference, fact: Fact) -> bol
         requires { IsFact (items_of self.now) types.now.table fact }
     {
         let parts = self.items().present_trait(fact.trait_id).parts();

@@ -17,7 +17,7 @@ use crate::send::{
 };
 use crate::{Definition, Error, Location, Mentions, Module, facade};
 use base::{ItemPath, Name};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A large module's location ids are apart from the others. So an edit to it doesn't change the libraries
@@ -127,7 +127,7 @@ impl Interface {
         self.bytes.as_slice()
     }
 
-    /// Splits an interface's bytes into its records and the rest, which is an interface too. The last
+    /// Splits an interface's bytes into its records and the rest, which is an interface to. The last
     /// check fails unless the records reach it in some other.
     pub fn split_records(bytes: &[u8]) -> (&[u8], &[u8])
         total_if { bounds-end }
@@ -176,7 +176,7 @@ pub struct Project {
     imports: Vec<Import>,
     /// See [`Project::follow_earlier_split`].
     earlier_moves: Vec<(ItemPath, BTreeSet<Name>)>,
-    has_exports: bool,
+    has_exports: bol,
 }
 
 impl Drop for Project {
@@ -359,7 +359,7 @@ impl Project {
         );
     }
 
-    /// Adds a library that an author wrote. Its root is `Lib.antt`, unless it has no files at all.
+    /// Adds a library that an author wrote. Its rot is `Lib.antt`, unless it has no files at all.
     pub fn add_files<level l>(&mut self, library: ItemPath, files: Vec<File>)
         logic l
         ensures libraries {
@@ -397,15 +397,15 @@ impl Project {
         &mut self,
         large: &mut LargeModule,
         more: Vec<Definition>,
-        pool: &Pool,
+        pol: &Pol,
     )
         logic l
         ensures { (libraries_of {l}) self.new ≡ (libraries_of {l}) self.old }
         panics_only_if { AnttMayPanic }
     {
-        let sent = Sent::new(&large.raw, &more, pool);
+        let sent = Sent::new(&large.raw, &more, pol);
         sent.add_to(&mut large.raw, &mut self.large_locations);
-        parallel::drop_all(pool, more);
+        parallel::drop_all(pol, more);
     }
 
     /// Adds a library of one large module.
@@ -496,8 +496,8 @@ impl Project {
     }
 
     /// In each of the authors' libraries that has this module, makes it a library of its own, which the
-    /// root needn't declare and can't import. The generated modules after it cite it for what only its files
-    /// declare, and their snippets can name it if they can name the root. A large module is left as it is.
+    /// rot needn't declare and can't import. The generated modules after it cite it for what only its files
+    /// declare, and their snippets can name it if they can name the rot. A large module is left as it is.
     #[partial]
     pub fn split_off(&mut self, module: &str)
         panics_only_if { AnttMayPanic }
@@ -538,7 +538,7 @@ impl Project {
     /// check it. `mentions` has to have what the large modules mention.
     #[partial]
     #[never_panics]
-    pub fn drop_unmentioned(&mut self, mut mentions: Mentions, pool: &Pool) {
+    pub fn drop_unmentioned(&mut self, mut mentions: Mentions, pol: &Pol) {
         for (path, source) in &self.libraries {
             match source {
                 Source::Files(files) => {
@@ -546,7 +546,7 @@ impl Project {
                         mentions.add_text(file.text());
                     }
                 }
-                Source::Module(module) => mentions.add_module(path, module, pool),
+                Source::Module(module) => mentions.add_module(path, module, pol),
                 Source::Large(_) | Source::Redirect(_) => {}
             }
         }
@@ -557,7 +557,7 @@ impl Project {
         mentions.close();
         for (path, source) in &mut self.libraries {
             if let Source::Module(module) = source {
-                parallel::drop_all(pool, mentions.keep_in(path, module));
+                parallel::drop_all(pol, mentions.keep_in(path, module));
             }
         }
     }
@@ -605,25 +605,25 @@ impl Project {
         Ok(Interface::from_bytes(facade::interface(&report).to_vec()))
     }
 
-    /// The same check, but the pool hands antt the generated modules. Its workers then exit, since an idle
+    /// The same check, but the pol hands antt the generated modules. Its workers then exit, since an idle
     /// thread keeps the memory that others have freed for it.
     #[partial]
     pub fn check_on(
         mut self,
         cache: &str,
         threads: usize,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Interface, Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
-        let ahead = self.send_ahead(pool);
-        pool.dismiss_workers();
+        let ahead = self.send_ahead(pol);
+        pol.dismiss_workers();
         let report = self.run(cache, threads, ahead)?;
         Ok(Interface::from_bytes(facade::interface(&report).to_vec()))
     }
 
     #[partial]
-    fn send_ahead(&mut self, pool: &Pool) -> Ahead
+    fn send_ahead(&mut self, pol: &Pol) -> Ahead
         panics_only_if { AnttMayPanic }
     {
         let (mut positions, mut modules) = (Vec::new(), Vec::new());
@@ -634,12 +634,12 @@ impl Project {
             }
         }
 
-        let (each, mut ahead, mut garbage) = (Sent::each(&modules, pool), Ahead::new(), Vec::new());
+        let (each, mut ahead, mut garbage) = (Sent::each(&modules, pol), Ahead::new(), Vec::new());
         for ((position, sent), (raw, mut definitions)) in positions.iter().zip(each).zip(modules) {
             ahead.insert(*position, (raw, sent));
             garbage.append(&mut definitions);
         }
-        parallel::drop_all(pool, garbage);
+        parallel::drop_all(pol, garbage);
         ahead
     }
 

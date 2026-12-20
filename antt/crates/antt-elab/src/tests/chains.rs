@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chains and nests as proofs and programs have them. Four times the length takes less than the listed multiple of the steps and bytes: six, where the cost goes in line
+//! Chains and nests as profs and programs have them. Four times the length takes less than the listed multiple of the steps and bytes: six, where the cost goes in line
 //! with the length; twenty, where it is known to go by the square.
 
 use super::growth::grows_less_than;
@@ -43,7 +43,7 @@ chains! {
     lets_implicit: 1000, 6, Admitted, "", "t : ℕ → ℕ\nt y0 =\n«  let y# = id y~ in\n»  y$\n";
     lets_grow: 500, 6, Admitted, "", "t : ℕ → ℕ\nt y0 =\n«  let y# = w y~ in\n»  drop y$\n";
     lets_pairs: 500, 6, Admitted, "", "t : (ℕ → ℕ × ℕ) → ℕ → ℕ\nt f a0 =\n«  let (a#, b#) = f a~ in\n»  a$\n";
-    lets_proofs: 500, 6, Admitted, "", "t : (s0 : S) (n : ℕ) → ℕ\nt s0 n =\n«  let s# = step n s~ in\n  let p# : Ok s# = ok _ in\n»  n\n";
+    lets_profs: 500, 6, Admitted, "", "t : (s0 : S) (n : ℕ) → ℕ\nt s0 n =\n«  let s# = step n s~ in\n  let p# : Ok s# = ok _ in\n»  n\n";
     lets_functions: 500, 6, Admitted, "", "t : ℕ → ℕ\nt n =\n  let f0 : ℕ → ℕ = λ x. suc x in\n«  let f# : ℕ → ℕ = λ x. id (f~ x) in\n»  f$ n\n";
     lets_late: 500, 6, Admitted, "", "t : ℕ → ℕ\nt n =\n  let T : Type 0 = _ in\n  let f : T → ℕ = λ y0.\n«    let y# = w y~ in\n»    drop y$ in\n  f n\n";
     blanks_under: 500, 6, Admitted, "", "t : (g : (ℕ → ℕ) → ℕ) → ℕ → ℕ\nt g n =\n«  let c# : ℕ = _ in let z# = g (λ x. let e : c# ≡ n = refl in x) in\n»  n\n";
@@ -69,7 +69,7 @@ chains! {
     faces_at_a_call: 2, 100, Admitted, "", "data V : ℕ → Type 0 where\n  mk : (n : ℕ) → V n\n\ng : «(i# : 𝕀) → »(«[ i# = 0 ∨ i# = 1 ] → »ℕ) → ℕ\ng «i# »u = zero\n\nf : {n : ℕ} → V n → «(i# : 𝕀) → »ℕ\nf {n = zero} v «i# »= zero\nf {n = suc n} v «i# »= g «i# »(«[ i# = 0 ∨ i# = 1 ↦ »f (mk n) «i# »« ]»)\n";
     vec_match: 100, 20, Admitted, "", "f : Vec ℕ («suc (»zero«)») → ℕ\nf («vcons x# (»vnil«)») = id x1\n";
     where_chain: 100, 6, Admitted, "", "t : ℕ → S → S\nt n s = h$ n\n  where\n    h0 : ℕ → S\n    h0 m = s\n«    h# : ℕ → S\n    h# zero = id (h~ n)\n    h# (suc m) = step m (h~ m)\n»";
-    where_proofs: 100, 6, Admitted, "", "t : (n : ℕ) (s : S) → ℕ\nt n s = drop p$\n  where\n    s0 : S\n    s0 = s\n«    s# : S\n    s# = step n s~\n    p# : Ok s#\n    p# = ok _\n»";
+    where_profs: 100, 6, Admitted, "", "t : (n : ℕ) (s : S) → ℕ\nt n s = drop p$\n  where\n    s0 : S\n    s0 = s\n«    s# : S\n    s# = step n s~\n    p# : Ok s#\n    p# = ok _\n»";
     section: 50, 6, Admitted, "", "mod _ (a0 : ℕ) «(a# : ℕ) »where\n  d0 : ℕ\n  d0 = a0\n«\n  d# : ℕ\n  d# = id (d~ + a#)\n»";
     instances: 25, 20, Admitted, "", "record D (A : Type 0) : Type 0 where\n  v : A\n\ninstance abbrev dn : D ℕ\ndn = record { v = zero }\n\ninstance abbrev dl : {A : Type 0} ⦃a : D A⦄ → D (L A)\ndl ⦃a⦄ = record { v = w a.v }\n\nabbrev get : {A : Type 0} ⦃d : D A⦄ → A → A\nget ⦃d⦄ x = d.v\n\nt : ℕ → ℕ\nt y0 =\n«  let y# = w (get y~) in\n»  drop y$\n";
     rw_chain: 50, 20, Admitted, "", "t : (P : ℕ → Type 0) (x0 : ℕ) «(x# : ℕ) (p# : x~ ≡ x#) »→ P x$ → P x0\nt P x0 «x# p# »h = «rw p# (»h«)»\n";
@@ -101,7 +101,7 @@ fn types_of_lets_computed_for_a_twin() {
     grows_less_than(40, [12, 48], Admitted, text);
 }
 
-/// What is inferred in a helper is computed too: here records whose fields hold one long sum, and were first read at different depths. They are read
+/// What is inferred in a helper is computed to: here records whose fields hold one long sum, and were first read at different depths. They are read
 /// by rows and then by columns, as often as there are fields.
 #[test]
 fn fields_that_were_read_at_different_depths() {
@@ -245,10 +245,10 @@ const WIND: &str = "abbrev twice : ℕ → ℕ\ntwice zero = zero\ntwice (suc n)
 const SEEN: &str = "\
 data C : Type 0 where
   plain : ℕ → ℕ → C
-  loose : C → C
+  lose : C → C
 
 abbrev tight : C → C
-tight (loose c) = tight c
+tight (lose c) = tight c
 tight c = c
 
 abbrev nth : L C → ℕ → C
@@ -258,7 +258,7 @@ nth (cons _ r) (suc i) = nth r i
 
 abbrev each : L C → L C
 each nil = nil
-each (cons c r) = cons (loose c) (each r)
+each (cons c r) = cons (lose c) (each r)
 
 record Seen (given all : L C) : Type 0 where
   height : ℕ

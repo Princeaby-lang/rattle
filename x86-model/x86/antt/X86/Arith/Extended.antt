@@ -12,7 +12,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqNat, false, max, min, modNat, mulNat, none, some,
+  Bol, List, Nat, Option, [], addNat, divNat, eqNat, false, max, min, modNat, mulNat, none, some,
   subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.State.Mxcsr
@@ -20,35 +20,35 @@ use X86.State.Mxcsr.{FloatException, RoundMode, eqFloatException}
 use X86.State.Mxcsr.FloatException.{inexact, invalid, overflow, underflow}
 use X86.State.X87.{X87Control}
 use X86.Std.BitVec
-use X86.Std.Bool
+use X86.Std.Bol
 use X86.Std.Int
 use X86.Std.List
 use X86.Std.Nat
 
 -- An operand of arithmetic, in the units of the register format.
 pub data X87Value : Type 0 where
-  number : (v : FloatValue) (denormal : Bool) → X87Value
+  number : (v : FloatValue) (denormal : Bol) → X87Value
   nan : (x : Bits 80) → X87Value
   unsupported : X87Value
 
-unfoldable pub X87Value-isZero : X87Value → Bool
+unfoldable pub X87Value-isZero : X87Value → Bol
 X87Value-isZero (number (finite _ u) _) = u == 0
 X87Value-isZero _ = false
 
-unfoldable pub X87Value-isInfinite : X87Value → Bool
+unfoldable pub X87Value-isInfinite : X87Value → Bol
 X87Value-isInfinite (number (infinity _) _) = true
 X87Value-isInfinite _ = false
 
--- A finite number whose magnitude in units is `tooLarge`.
-unfoldable pub X87Value-isBeyond : (tooLarge : Nat → Bool) → X87Value → Bool
-X87Value-isBeyond tooLarge (number (finite _ u) _) = tooLarge u
-X87Value-isBeyond tooLarge _ = false
+-- A finite number whose magnitude in units is `toLarge`.
+unfoldable pub X87Value-isBeyond : (toLarge : Nat → Bol) → X87Value → Bol
+X87Value-isBeyond toLarge (number (finite _ u) _) = toLarge u
+X87Value-isBeyond toLarge _ = false
 
 -- `up` says that rounding increased the magnitude.
 pub record Rounded (n : Nat) : Type 0 where
   pub value : Bits n
   pub raised : List FloatException
-  pub up : Bool
+  pub up : Bol
 
 abbrev pub format : FloatFormat
 format = record { exponent = 15; fraction = 63 }
@@ -111,7 +111,7 @@ signals x = Ieee.raisedIf (! Bits.bit x quietBit) invalid
 -- The larger significand wins, and then the positive sign. SDM 1 4.8.3.5.
 unfoldable pub largerNan : (x y : Bits 80) → Bits 80
 largerNan x y =
-    let rank : Bits 80 → Nat = λ z. 2 * Bits.field z 0 64 + Bool.toNat (! Bits.msb z) in
+    let rank : Bits 80 → Nat = λ z. 2 * Bits.field z 0 64 + Bol.toNat (! Bits.msb z) in
     if rank x <ᵇ rank y then y else x
 
 -- The result of an operation with an operand that is not a number.
@@ -133,7 +133,7 @@ propagate (number _ _) (nan x) = record {
 }
 propagate _ _ = record { value = indefinite; raised = [ invalid ]; up = false }
 
-unfoldable pub exceeds : FloatValue → ExactResult → Bool
+unfoldable pub exceeds : FloatValue → ExactResult → Bol
 exceeds (finite _ u) (ratio _ a b) = a <ᵇ u * b
 exceeds (infinity _) (ratio _ _ _) = true
 exceeds _ _ = false
@@ -181,7 +181,7 @@ unfoldable pub round :
     (c : X87Control) (operands : List FloatException) (e : ExactResult) → Rounded 80
 round c operands e =
     let r = roundInRange c operands e in
-    let traps : FloatException → Bool = λ x. List.contains r.raised x && ! Table.get c.masked x in
+    let traps : FloatException → Bol = λ x. List.contains r.raised x && ! Table.get c.masked x in
     let scaled : Nat → Nat → Rounded 80 = λ a b. roundInRange c operands (Ieee.scale a b e) in
     if traps overflow then rescaled overflow (Ieee.infinityCode format) (scaled 1 (2 ^ 24576))
     else if traps underflow then rescaled underflow 0 (scaled (2 ^ 24576) 1)
@@ -201,7 +201,7 @@ toFloat t c unsupported = record { value = Ieee.defaultNan t; raised = [ invalid
 
 -- Round to a whole number, which `encode` may refuse.
 unfoldable pub toWhole :
-    {n : Nat} (mode : RoundMode) (encode : (negative : Bool) → Nat → Option (Bits n))
+    {n : Nat} (mode : RoundMode) (encode : (negative : Bol) → Nat → Option (Bits n))
     (refused : Bits n)
     → X87Value
     → Rounded n
@@ -219,8 +219,8 @@ toWhole mode encode refused _ = record { value = refused; raised = [ invalid ]; 
 
 unfoldable pub toSigned : (n : Nat) (mode : RoundMode) → X87Value → Rounded n
 toSigned n mode =
-    let encode : Bool → Nat → Option (Bits n) = λ s k.
-      if 2 ^ (n - 1) + Bool.toNat s ≤ᵇ k
+    let encode : Bol → Nat → Option (Bits n) = λ s k.
+      if 2 ^ (n - 1) + Bol.toNat s ≤ᵇ k
       then none
       else some (if s then BitVec.neg (Bits.ofNat n k) else Bits.ofNat n k) in
     toWhole mode encode (Bits.ofNat n (2 ^ (n - 1)))
@@ -228,7 +228,7 @@ toSigned n mode =
 -- Eighteen decimal digits and a sign. SDM 1 4.7.
 unfoldable pub toDecimal : (mode : RoundMode) → X87Value → Rounded 80
 toDecimal mode =
-    let encode : Bool → Nat → Option (Bits 80) = λ s k.
+    let encode : Bol → Nat → Option (Bits 80) = λ s k.
       if 10 ^ 18 ≤ᵇ k
       then none
       else some (Bits.setBit (Bits.ofLanes 80 4 λ i. Bits.ofNat 4 (k / 10 ^ i % 10)) signBit s) in

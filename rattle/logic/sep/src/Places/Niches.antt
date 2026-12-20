@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `ownership/src/Place/Niches.antt`.
+-- What profs need about `ownership/src/Place/Niches.antt`.
 mod Niches {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌^◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -12,9 +12,9 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use Niche, in_niche, niche, no_niche
 from RattleLanguage.Layout.Shapes use Field, field_niche, is_number, read_variant, variant_of_tag
 from RattleLanguage.Options use any, bind
-from RattleLanguage.Proofs.Layout use any_found, both_true, number_found, range_found, still_outside
-from RattleLanguage.Proofs.Options use all_at
-from RattleLanguage.Proofs.Usable.Checks use holds_the_niche, holds_the_tags, niches_of, same_range
+from RattleLanguage.Profs.Layout use any_found, both_true, number_found, range_found, still_outside
+from RattleLanguage.Profs.Options use all_at
+from RattleLanguage.Profs.Usable.Checks use holds_the_niche, holds_the_tags, niches_of, same_range
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value
 from RattleOwnership.Place {𝓁} use covers, has_tag, lent_points, out_of, points, remainder
@@ -35,16 +35,16 @@ from RattleSep.Places.Shapes use Matches
 from RattleSep.Places.Typing use lawful_for, layout_is, structure_of, variant_fields
 from RattleSep.Places.Variants use in_a_field, own_bytes
 use RattleSep.Places.Variants
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assuming, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, byte_at, bytes_at
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -87,7 +87,7 @@ mod _ ⦃D : Declarations⦄ where
     pub same_bytes : (niche_at (offset_in (fields_for c k) index) type).bytes ≡ tag_bytes c
     pub is_tag : (a : Bytes) → IsOutside (layout_for type).niche a → IsTag c k a
 
-  host_is : (test : Niche → Bool) (types : List Concrete) (fields : List Field)
+  host_is : (test : Niche → Bol) (types : List Concrete) (fields : List Field)
       → Matches (layout_of D) types fields
       → any test (map field_niche fields) ≡ true
       → (index : ℕ) × (T : Concrete) × (field : Field) × (get_elem? types index ≡ some T)
@@ -136,12 +136,12 @@ mod _ ⦃D : Declarations⦄ where
         facts : (b : Bytes)
             → StandsFor c k b
             → ((i : ℕ)
-                → RattleLanguage.Proofs.Layout.Covered D.target (fields_for c k) i
+                → RattleLanguage.Profs.Layout.Covered D.target (fields_for c k) i
                 → in_range (tag_bytes c) i ≡ false)
               × IsTag c k (from_offset (tag_bytes c).start b)
         facts _ (inl untagged) = absurd (tagged untagged)
         facts b (inr reads) =
-            elim (Variants.tag_place c (shape_for c) structure.has.good structure.has.lawful k _
+            elim (Variants.tag_place c (shape_for c) structure.has.god structure.has.lawful k _
               (variant_fields h variant).0 b reads) [
                 | own_bytes same apart avoids ↦
                     (λ i covered. ap (λ r. in_range r i) (sym same) ∙ apart i covered,
@@ -161,7 +161,7 @@ mod _ ⦃D : Declarations⦄ where
           (any (holds_the_tags (shape_for c)) (niches_of (fields_for c k)) ≡ true)
           × (any (holds_the_niche (shape_for c)) (niches_of (fields_for c k)) ≡ true)
       hosts =
-          Variants.untagged_hosts c (shape_for c) structure.has.good structure.has.lawful k _
+          Variants.untagged_hosts c (shape_for c) structure.has.god structure.has.lawful k _
             (variant_fields h variant).0 untagged
 
       reads_by : (a : Bytes)
@@ -175,7 +175,7 @@ mod _ ⦃D : Declarations⦄ where
                 let (host, holds, outside) = hosted same in
                 let b : Bytes = λ i. a (i - shape.tag.start) in
                 ap (read_variant shape D.target) (sym (moved_back shape.tag.start a))
-                ∙ Variants.reads_untagged c shape structure.has.good structure.has.lawful host b
+                ∙ Variants.reads_untagged c shape structure.has.god structure.has.lawful host b
                     holds
                     (subst (IsOutside host)
                       (sym (
@@ -292,7 +292,7 @@ mod _ ⦃R : Resources⦄ where
   pub out_of_same : {P Q F G : Assertion} → P ⊢ Q → Q ⊢ P → F ⊢ G → out_of P F ⊢ out_of Q G
   out_of_same forth back after = mono forth (assuming _ _ _ (mono itself back ⨾ applied _ ⨾ after))
 
-  one_out_of : (P : Assertion) (wanted held : Bool)
+  one_out_of : (P : Assertion) (wanted held : Bol)
       → (wanted ≡ true → held ≡ true)
       → cond held P emp ⊢ out_of (cond wanted P emp) (cond held P emp)
   one_out_of P false held _ = add_emp ⨾ mono itself (assuming _ _ _ (first _))
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
   abbrev pub range_at : Share → Pointer → Range → (a : Bytes) → Assertion
   range_at q p r = bytes_at q (offset_by p r.start) r.size
 
-  pub range_read : (mask : ℕ → Bool) (q : Share) (p : Pointer) (size : ℕ) (b : Bytes) (r : Range)
+  pub range_read : (mask : ℕ → Bol) (q : Share) (p : Pointer) (size : ℕ) (b : Bytes) (r : Range)
       → end_of r ≤ size
       → ((i : ℕ) → in_range r i ≡ true → mask i ≡ true)
       → let all = some_bytes mask (λ _. q) p size b in
@@ -329,9 +329,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
   unfolding points lent_points bytes_at
   niche_out c p v = for_each λ b. for_each λ h.
       let lawful = lawful_for h.place.has_layout in
-      choosing _ (from_offset (niche_bytes c).start b, h.place, lawful.avoids_niche b v h.decodes)
+      chosing _ (from_offset (niche_bytes c).start b, h.place, lawful.avoids_niche b v h.decodes)
         (thin (λ _. whole) whole p (type_size c) (niche_bytes c) lawful.niche_inside (λ _ _. refl) b
-          ⨾ mono (choosing _ b (give h)) itself)
+          ⨾ mono (chosing _ b (give h)) itself)
 
   pub niche_in : (c : Concrete) (p : Pointer) (v : Value) (a : Bytes)
       → lent_points c (half whole) p v ∗ range_at (half whole) p (niche_bytes c) a
@@ -342,7 +342,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     b ← obtain "rest" itself
     h ← obtain "rest" itself
     exact [ "rest", "niche" ] (
-        choosing _ b (
+        chosing _ b (
           thicken (λ _. whole) whole p (type_size c) (niche_bytes c)
             (lawful_for h.place.has_layout).niche_inside (λ _ _. refl) b a
           ⨾ give h))
@@ -356,10 +356,10 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
   unfolding points bytes_at
   points_niche c q p v = for_each λ b. for_each λ h.
       let lawful = lawful_for h.place.has_layout in
-      choosing _ (from_offset (niche_bytes c).start b, h.place, lawful.avoids_niche b v h.decodes)
+      chosing _ (from_offset (niche_bytes c).start b, h.place, lawful.avoids_niche b v h.decodes)
         (range_read (λ _. true) q p (type_size c) b (niche_bytes c) lawful.niche_inside
             (λ _ _. refl)
-          ⨾ out_of_same itself itself (choosing _ b (give h)))
+          ⨾ out_of_same itself itself (chosing _ b (give h)))
 
   pub remainder_place :
       (c : Concrete) (q : Share) (p : Pointer) (k : ℕ) → remainder c q p k ⊢ truth (IsPlace c p)
@@ -374,14 +374,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
           out_of (range_at q p (tag_bytes c) z.0) (remainder c q p k)
   unfolding remainder
   remainder_tag {c} {k} q p variant source = for_each λ b. for_each λ facts.
-      choosing _ (from_offset (tag_bytes c).start b, source.is_tag b facts.2)
+      chosing _ (from_offset (tag_bytes c).start b, source.is_tag b facts.2)
         (range_read (λ i. not (covers (fields_for c k) i)) q p (type_size c) b (tag_bytes c)
             (tag_within variant.has_variants facts.0.has_layout)
             (λ i in_tag. ap not (source.spare b facts.2 i in_tag))
-          ⨾ out_of_same itself itself (choosing _ b (give facts)))
+          ⨾ out_of_same itself itself (chosing _ b (give facts)))
 
   pub tag_read :
-      {c : Concrete} {hides : Bool} {variants : List (List Concrete)} {p : Pointer} {k : ℕ}
+      {c : Concrete} {hides : Bol} {variants : List (List Concrete)} {p : Pointer} {k : ℕ}
       {a : Bytes} (q : Share)
       → HasVariants c hides variants
       → IsPlace c p
@@ -391,7 +391,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
   unfolding has_tag_bytes
   tag_read {c} {p} {k} {a} q declared place is_tag =
       run_split _ _ _ _
-      ⨾ mono (choosing _ a (give (place, is_tag.reads)) ⨾ tag_itself declared (half q) p k) itself
+      ⨾ mono (chosing _ a (give (place, is_tag.reads)) ⨾ tag_itself declared (half q) p k) itself
       ⨾ assoc _ _ _
       ⨾ mono itself (
           assuming _ _ _ (

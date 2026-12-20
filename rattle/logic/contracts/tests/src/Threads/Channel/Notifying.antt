@@ -47,7 +47,7 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -75,21 +75,21 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', first, forget, itself, mono, rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, finish, have, others, taken, taking, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Termination use returns
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTriples.Measure use first_below, no_calls
 from RattleTriples.Memory {𝓁} use obligations, word_at
 from RattleTriples.Obligations use Futex, Obligation, no_milestone
 from RattleTriples.State.Blocks {𝓁} use addresses_at
-from RattleTriples.State.Book use obligation
+from RattleTriples.State.Bok use obligation
 from RattleTriples.State.Ledger {𝓁} use promise, will_wake
 from RattleTriples.State.Messages use first_message
 from RattleTriples.State.Reasons {𝓁} use reason
@@ -98,9 +98,9 @@ from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Invariants {𝓁} use atomic_new
 from RattleTypes.Rules.Loans {𝓁} use make_loan, new_variable, on_ledger
 from RattleTypes.Rules.Words {𝓁} use Stores, cut_to, still_represents, word_from
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -171,7 +171,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "debts" ] [ "debts", "promise" ] itself
     update [ "promise", "credit" ] [ "promise" ]
         (ghost _ (on_ledger (await_promise _ _ paid.0 paid.1)))
-    finish [ "debts", "promise" ] (choosing _ name itself)
+    finish [ "debts", "promise" ] (chosing _ name itself)
 
   -- A `u32` becomes a condition variable, and the thread t promises its first notification.
   pub share_condvar :
@@ -226,17 +226,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "promises" ] [ "entry", "promises" ] (append_entry promises 0 name)
     have [ "entry" ] [ "entry", "my entry" ] (entry_twice promises 0 name)
     have [ "promise", "entry", "promises" ] [ "next" ]
-        (choosing _ name itself ⨾ on_left _ ⨾ same (mean (fnext c 0)))
+        (chosing _ name itself ⨾ on_left _ ⨾ same (mean (fnext c 0)))
     let is_zero = subst (λ n. Counts c 0 (cut_to n w.1)) four_bytes (still_represents w.2)
     have [] [ "messages" ] (give (is_zero, refl) ⨾ same (mean (fcounting c [ m ] 0)))
     have [ "word", "messages", "log", "turn", "ceiling", "next" ] [ "body" ]
-        (choosing _ [ m ] (mono itself (choosing _ 0 itself)) ⨾ same (mean (fcondvar_body c)))
+        (chosing _ [ m ] (mono itself (chosing _ 0 itself)) ⨾ same (mean (fcondvar_body c)))
     update [ "body" ] [ "loan", "_" ] (ghost _ (make_loan 0 [] (fcondvar_body c)))
     have [] [ "alive" ] alive_forever
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new emp forever _ ⊑_refl)
     have [ "start", "word" ] [ "condvar" ] itself
     finish [ "thread", "condvar", "my turn", "my entry" ]
-        (choosing _ (w.0, log, promises, turn, name) itself)
+        (chosing _ (w.0, log, promises, turn, name) itself)
 
   pub swap_debts : (t : Thread) (a b : Obligation)
       → mean (fthread (record t { owes = a ∷ b ∷ t.owes }))
@@ -249,12 +249,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     finish [ "ambient", "debts" ] itself
 
   -- The next promise goes under the one that is about to be kept.
-  promising_again : (me : ℕ) (o : Obligation) (O : List Obligation) (f : Futex) (again : Bool)
+  promising_again : (me : ℕ) (o : Obligation) (O : List Obligation) (f : Futex) (again : Bol)
       → obligations me (o ∷ O) ∗ credit_below f.credits
         ⇛ exists λ name.
           obligations me (o ∷ cond again (obligation name f ∷ O) O)
           ∗ cond again (promise (obligation name f) true) emp
-  promising_again me o O f false = entailed (choosing _ 0 (mono itself forget))
+  promising_again me o O f false = entailed (chosing _ 0 (mono itself forget))
   promising_again me o O f true = by do
     begin [ "both" ]
     update [ "both" ] [ "both" ] (promising me (o ∷ O) f)
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let new = obligation name f
     update [ "debts" ] [ "debts" ]
         (ghost _ (on_ledger (reorder me (new ∷ o ∷ O) (o ∷ new ∷ O) (λ _. swapped) λ _. swapped)))
-    finish [ "debts", "promise" ] (choosing _ name itself)
+    finish [ "debts", "promise" ] (chosing _ name itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lock_exports⦄
     ⦃V : Sees leveled_exports⦄ where
@@ -281,7 +281,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
             {x = (w, type_size (int_type u32))} {y = (some (a_u32 (suc n % 4294967296)), 4)}
             (λ i. (sym (ap (λ j. some (a_u32 j)) wraps ∙ sum) i, four_bytes i)) stores))
 
-  abbrev raised : Condvar → (j name : ℕ) (again : Bool) (new_name : ℕ) → Assertion
+  abbrev raised : Condvar → (j name : ℕ) (again : Bol) (new_name : ℕ) → Assertion
   raised c j name again new_name =
       (exists λ W. seen W ∗ will_wake (notice_debt c j name) W)
       ∗ mean (
@@ -292,7 +292,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
   raising :
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {r : Rvalue}
       {found : List RattleSep.Statements.Symbolic.Typed} (c : Condvar) (τ : Token) (j name : ℕ)
-      (again : Bool) (new_name : ℕ) (ins : List String) (out : String)
+      (again : Bol) (new_name : ℕ) (ins : List String) (out : String)
       → traverse (operand_in A) (operands_of r) ≡ some found
       → WordOp X.frame r (shown_values found) (int_type u32) c.word true AddsTo
       → local_type X.frame x ≡ some (int_type u32)
@@ -330,7 +330,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         next (a_u32 (j % 4294967296))) in
       taking ins rest.it
 
-  notify_meets : ⦃has_threads : HasThreads⦄ (c : Condvar) (again : Bool)
+  notify_meets : ⦃has_threads : HasThreads⦄ (c : Condvar) (again : Bol)
       → Implements notify_all [] (notify_spec c again)
   notify_meets c again =
       implementing_spec notify_all [] (notify_spec c again) (known_from L) refl refl
@@ -359,7 +359,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           receiving refl refl unit_typed
           have [ "ambient", "debts" ] [ "thread" ] itself
           returning refl
-          finishing [ "alive", "thread", "turn", "counted", "promised" ] (choosing _ name itself)
+          finishing [ "alive", "thread", "turn", "counted", "promised" ] (chosing _ name itself)
 
   await_meets :
       ⦃has_threads : HasThreads⦄ → Implements await_change [] (row_of await_change_contract)
@@ -411,7 +411,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           have [ "ambient", "debts" ] [ "thread" ] itself
           returning refl
           leaving [ "counted", "watching" ] refl (
-              choosing _ (now.0, has_risen now.0 k differs now.2)
+              chosing _ (now.0, has_risen now.0 k differs now.2)
                 (mono itself (second _ ⨾ second _)))
 
   wait_meets :
@@ -446,7 +446,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 (declares V (leveled_unlock_declared level z.ticket I T glue [] (returns no_calls)))
                 (record { lower = (z.guard, z.content, t, ⊑_static) }) ⦃calm = tt⦄ refl
                 (_, first_below) (give refl))
-          have [ "unlocked" ] [ "alive", "thread", "room" ] itself
+          have [ "unlocked" ] [ "alive", "thread", "rom" ] itself
           _ ←
               invoking τ t (declares this (inr await_declared))
                 (c, z.next, z.name, z.most, z.no_lap) [ "condvar", "watching" ] "counted" refl
@@ -460,8 +460,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           y ← obtain "locked" itself
           have [ "locked" ] [ "alive", "thread", "value", "invariant" ] itself
           returning refl
-          finishing [ "alive", "thread", "room", "value", "invariant", "counted" ]
-              (choosing _ (y, now.0, read.1, now.1) itself)
+          finishing [ "alive", "thread", "rom", "value", "invariant", "counted" ]
+              (chosing _ (y, now.0, read.1, now.1) itself)
 
   pub turns_proved : ⦃has_threads : HasThreads⦄ → Sees turns_crate.exports → Proved turns_crate
   turns_proved this _ _ (inl (notify_declared c again)) = notify_meets c again

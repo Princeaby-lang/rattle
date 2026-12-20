@@ -16,9 +16,9 @@ from Rattle.lower.specs.Lemmas.Erasing.Order use visits_see
 from Rattle.lower.specs.Lemmas.Erasing.Seating use passes_few
 from Rattle.lower.specs.Lemmas.Erasing.Tracking use explains_among
 from Rattle.lower.specs.Lemmas.Lists use All-split
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Seen use
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Seen use
     IsSeenTrait, asked_is_seen, bound_is_seen, family_is_seen, is_trait_item, kinded
-from Rattle.lower.specs.Lemmas.Lookups.OnItems.Kinds use same_trait
+from Rattle.lower.specs.Lemmas.Lokups.OnItems.Kinds use same_trait
 from Rattle.lower.specs.Making use Made, all_found, generics_in, term_in
 from Rattle.lower.specs.Order use entries_below, reached_from
 from Rattle.lower.specs.Refusals use ExplainsTerms
@@ -49,15 +49,15 @@ from Rattle.types.types use
     item-ItemKind as ItemKind, item-Part as Part, item-Trait as Trait,
     item-parameters-Parameter as Parameter, table-Ty as Ty
 from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Quantifiers use All-Contains
-from RattleLemmas.Proofs.Tests use ltb_of_lt
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Quantifiers use All-Contains
+from RattleLemmas.Profs.Tests use ltb_of_lt
 from RattleLemmas.Quantifiers use All, Any, Contains
 from RattleLists.Cases use below_or_beyond, same_some
 use RattleTypeCheck.Headers as Check
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -104,13 +104,13 @@ mod _ (known : Known) (item : Header) where
   }
 
   -- MIR passes only a trait's witness.
-  pub lacks_terms_too : (error : Error)
+  pub lacks_terms_to : (error : Error)
       → LacksSeats known item (parameter_count item - 1) error
       → LacksTerms known item (whole_table known item) error
-  lacks_terms_too Error.TooManyGenerics many =
+  lacks_terms_to Error.ToManyGenerics many =
       let some : 1 ≤ MAX_TERMS = omega in
       absurd (omega only (many, some, passes_few known item (parameter_count item - 1) 0))
-  lacks_terms_too error explained =
+  lacks_terms_to error explained =
       let entries = entries_below (length item.table.entries) in
       let all = reached_from known item.generics item.table (whole_table known item) in
       explains_among known item.generics item.table entries all error
@@ -327,11 +327,11 @@ mod _ (cx : Context) (item : Header) (it : Trait) (can : CanDeclare cx item)
 
 mod _ (family marker plain : Type 0) where
   as_family :
-      (count : ℕ) (is : Bool) → 0 < count → family → ByForm (ltb 0 count) is family marker plain
+      (count : ℕ) (is : Bol) → 0 < count → family → ByForm (ltb 0 count) is family marker plain
   as_family zero _ never _ = absurd omega
   as_family (suc count) _ some holds = rw (ltb_of_lt 0 (suc count) some) holds
 
-  as_other : (count : ℕ) (is : Bool)
+  as_other : (count : ℕ) (is : Bol)
       → count ≡ 0
       → (is ≡ true → marker)
       → (is ≡ false → plain)
@@ -403,6 +403,6 @@ mod _ (items : Items) (local : List Header) (item : Header) (it : Trait) where
                   IsSomeAnd (world_of items local id) λ method. LacksSeats known method last error)
                 it.methods
           → RefusesTraitTyping items local item it error
-      refuses_plain error (inl own) = refuses_for_terms error (lacks_terms_too known item error own)
+      refuses_plain error (inl own) = refuses_for_terms error (lacks_terms_to known item error own)
       refuses_plain _ (inr method) =
           as_other _ _ _ _ _ plain (λ marker. absurd (cc only (marker, other))) λ _. inr method

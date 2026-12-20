@@ -15,10 +15,10 @@ use antt_values::{Cx, Map, Name, Tag, Tm, Val};
 pub const SHOWN: usize = 3;
 
 /// A place by its writing, its type if it does not tell that, its context and its direction.
-type SiteKey = (Tm, Option<Tm>, Val, bool);
+type SiteKey = (Tm, Option<Tm>, Val, bol);
 
 /// The same by value, which stays one under binders that it does not name, so that a way back through a binder shows; with what is wanted.
-type ValueKey = (Val, Option<Val>, Val, bool);
+type ValueKey = (Val, Option<Val>, Val, bol);
 
 /// A value in a refusal.
 pub fn shown(cx: Cx, v: Val) -> Part {
@@ -28,8 +28,8 @@ pub fn shown(cx: Cx, v: Val) -> Part {
 /// What a refusal tells of the places that were walked. Those under binders are left out of the last two.
 #[derive(Default)]
 pub struct Told {
-    pub leaves_open: bool,
-    pub runs_the_other_way: bool,
+    pub leaves_open: bol,
+    pub runs_the_other_way: bol,
     pub unfinished: Option<Part>,
     /// each with its writing; at most `SHOWN + 1`
     pub stopped_at: Vec<(Tm, Val)>,
@@ -52,7 +52,7 @@ pub struct Walk<'c, 'l> {
 /// A congruence at a place, and its premises that lead to parts.
 struct Entered {
     instance: Instance,
-    parts: Vec<(Link, bool)>,
+    parts: Vec<(Link, bol)>,
 }
 
 /// The binders of a premise, and under them what it states and the type of its side.
@@ -99,7 +99,7 @@ impl<'c, 'l> Walk<'c, 'l> {
     }
 
     /// The first step in the place. `whole`: it is a side of the goal.
-    pub fn step(&mut self, tc: &mut Tc, at: &Site, whole: bool) -> Option<Step> {
+    pub fn step(&mut self, tc: &mut Tc, at: &Site, whole: bol) -> Option<Step> {
         tc.m.deeper();
         let keys = match self.met(tc, at, whole) {
             Ok(known) => return known,
@@ -127,7 +127,7 @@ impl<'c, 'l> Walk<'c, 'l> {
         &mut self,
         tc: &mut Tc,
         at: &Site,
-        whole: bool,
+        whole: bol,
     ) -> Result<Option<Step>, (SiteKey, ValueKey)> {
         let (cx, folded) = (at.cx, tc.fold(at.old));
         let ty = (!typed_by_itself(tc, folded)).then_some(at.ty);
@@ -158,7 +158,7 @@ impl<'c, 'l> Walk<'c, 'l> {
         tc: &Tc,
         (at, (key, value)): (&Site, (SiteKey, ValueKey)),
         found: Option<Step>,
-        [whole, read, went]: [bool; 3],
+        [whole, read, went]: [bol; 3],
     ) {
         let stopped = &mut self.told.stopped_at;
         let stops =
@@ -183,7 +183,7 @@ impl<'c, 'l> Walk<'c, 'l> {
         is_of(tc, at.cx, new, at.ty).then_some(())?;
         Some(Step {
             new,
-            proof: tc.app(instance.head, &args),
+            prof: tc.app(instance.head, &args),
             states: instance.end,
         })
     }
@@ -193,8 +193,8 @@ impl<'c, 'l> Walk<'c, 'l> {
         &mut self,
         tc: &mut Tc,
         at: &Site,
-        whole: bool,
-        read: &mut bool,
+        whole: bol,
+        read: &mut bol,
     ) -> Option<Step> {
         let (cx, rule) = (at.cx, &self.call.laws[self.rule]);
         let (sound, asked) = (rule.back == at.back, self.call.fired.wanted.get());
@@ -239,7 +239,7 @@ impl<'c, 'l> Walk<'c, 'l> {
         tc: &mut Tc,
         at: &Site,
         law: usize,
-        marks: (&mut bool, &mut bool),
+        marks: (&mut bol, &mut bol),
     ) -> Option<Step> {
         let entered = self.entered(tc, at, law, marks)?;
         let instance = &entered.instance;
@@ -277,7 +277,7 @@ impl<'c, 'l> Walk<'c, 'l> {
         tc: &mut Tc,
         at: &Site,
         number: usize,
-        (read, went): (&mut bool, &mut bool),
+        (read, went): (&mut bol, &mut bol),
     ) -> Option<Box<Entered>> {
         let law = &self.call.laws[number];
         let mut notes = self.call.fits_at(tc, law, at.back, at)?;

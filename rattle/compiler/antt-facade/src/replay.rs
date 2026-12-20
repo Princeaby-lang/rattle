@@ -44,7 +44,7 @@ use self::citing::Found;
 use self::citing::fixed_levels;
 use crate::HOST;
 use crate::levels::Signature;
-use crate::library::Roots;
+use crate::library::Rots;
 use crate::module::Definition;
 use crate::module::Module;
 use crate::packed::Subterm;
@@ -69,18 +69,18 @@ static NO_LEVELS: LazyLock<Signature> = LazyLock::new(Signature::default);
 
 pub(crate) fn replay<'t>(
     module: &Module,
-    roots: &Roots,
+    rots: &Rots,
     filling: Filling<'_, 't>,
     names: NameTable<'_, 't>,
 ) -> Result<(), Refusal> {
     let mut replay = Replay {
         module,
-        roots,
+        rots,
         snippets: module.snippets(),
         filling,
         names,
         scope: GuestScope {
-            tactics_refused: choosing_tactics(),
+            tactics_refused: chosing_tactics(),
             ..GuestScope::default()
         },
         generics: Vec::new(),
@@ -137,7 +137,7 @@ impl<'m, 't> Declaring<'m, 't> {
 
 struct Replay<'m, 'e, 's, 't> {
     module: &'m Module,
-    roots: &'m Roots,
+    rots: &'m Rots,
     snippets: Vec<&'m Snippet>,
     filling: Filling<'e, 't>,
     names: NameTable<'s, 't>,
@@ -284,7 +284,7 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
     ) -> Result<Built<'t>, Refusal> {
         let at = self.names.place(Handle(definition.location_id));
         let (ty, body) = (definition.ty.tree(), definition.body.tree());
-        let (written_type, whole_body) = (ty.root(), body.root());
+        let (written_type, whole_body) = (ty.rot(), body.rot());
         let (binders, body) = whole_body.without_lambdas();
         let own = match (written_type.codomain().node(), body.codomain().node()) {
             (Term::UniverseAboveBothLevels, _) | (_, Term::OwnUniverse) => {
@@ -401,8 +401,8 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
         let level = self.names.given(&spelling, HOST, at)?;
 
         let mut header = self.filling.builder().module_line(&[level]);
-        if self.module.floor > 0 {
-            header.level_at_least(0, Level::num(self.module.floor), at);
+        if self.module.flor > 0 {
+            header.level_at_least(0, Level::num(self.module.flor), at);
         }
         let line = header.module_header(Vec::new(), at)?;
         self.line = Some((level, line));
@@ -489,7 +489,7 @@ fn name(spelling: &str, at: Span) -> Result<Name, Refusal> {
 
 /// A snippet can't call these by any name or path, since `search i` would pass for a call and mean
 /// whatever it found. A tactic that antt gains is among them until it is listed here.
-fn choosing_tactics() -> Vec<Name> {
+fn chosing_tactics() -> Vec<Name> {
     let forms = ["cap", "first_of", "V", "vin", "vproj", "in_s", "out_s"];
 
     antt_elab::session::prim_tactics()

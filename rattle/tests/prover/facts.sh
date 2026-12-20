@@ -23,9 +23,9 @@ pub struct Other { pub one: *const One }
 impl Model for One { ghost Value = { ℕ }; ghost One = { λ _. 0 }; ghost facts = { λ n. $1 }; }
 impl Model for Other { ghost Value = { ℕ }; ghost Other = { λ _. 0 }; ghost facts = { λ n. $1 }; }
 END
-  cat > "$work/proofs.antt" << END
+  cat > "$work/profs.antt" << END
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.lib.contracts as contracts
 use Rattle.lib.crate.goals as goals
 from RattleAssertions.Assertion use Resources
@@ -36,10 +36,10 @@ mod _ {𝓁} ⦃R : Resources {𝓁}⦄ ⦃S : Setting {𝓁}⦄ where
 $2
 END
   proving_step contracts &&
-    proving_step theorem --contracts "$work/lib.contracts" --antt "Lib.antt=$work/proofs.antt"
+    proving_step theorem --contracts "$work/lib.contracts" --antt "Lib.antt=$work/profs.antt"
 }
 
-# answer TYPE USE, which looks that use up among what the law may assume.
+# answer TYPE USE, which loks that use up among what the law may assume.
 answer() {
   cat << END
   pub $1-facts-by_hand : goals.$1-facts {𝓁}

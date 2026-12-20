@@ -23,9 +23,9 @@ pub(crate) type WrittenOut = (Scoped, Arc<[StandsFor]>);
 pub(crate) struct StandsFor {
     pub(crate) def: DefId,
     /// it has level parameters
-    pub(crate) at_levels: bool,
+    pub(crate) at_levels: bol,
     /// of each of its arguments: whether a pattern gives it
-    pub(crate) given: Vec<bool>,
+    pub(crate) given: Vec<bol>,
     /// outermost first
     pub(crate) parts: Vec<Part>,
 }
@@ -80,13 +80,13 @@ pub(crate) enum Holds<P> {
 }
 
 impl StandsFor {
-    /// The place of each argument in the case at `root`, if the two agree; no place for an argument that lies beneath a variable of the case.
+    /// The place of each argument in the case at `rot`, if the two agree; no place for an argument that lies beneath a variable of the case.
     pub(crate) fn arguments_at<P: Copy>(
         &self,
-        root: P,
+        rot: P,
         at: &dyn Fn(P) -> Holds<P>,
     ) -> Option<Vec<Option<P>>> {
-        let (mut todo, mut args) = (vec![Some(root)], vec![None; self.takes()]);
+        let (mut todo, mut args) = (vec![Some(rot)], vec![None; self.takes()]);
         for part in &self.parts {
             let place = todo.pop()?;
             let under = match (part, place.map_or(Holds::Anything, at)) {

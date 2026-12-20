@@ -12,7 +12,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement, ◌⨾◌
 from RattleOneThread.Plain use PlainFunction
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -39,21 +39,21 @@ pub data ArePlainCrates : (old new : List Crate) → Type 0 where
       → ArePlainCrates (a ∷ old) (b ∷ new)
 
 abbrev mutual
-  pub is_alone : Body → Bool
+  pub is_alone : Body → Bol
   is_alone Mir.skip = true
   is_alone (first ⨾ rest) = statement_is_alone first && is_alone rest
 
-  pub statement_is_alone : Statement → Bool
+  pub statement_is_alone : Statement → Bol
   statement_is_alone (Mir.assign _ (Mir.intrinsic Mir.spawn _)) = false
   statement_is_alone (Mir.with_storage _ _ body) = is_alone body
   statement_is_alone (Mir.with_witness _ _ _ _ body) = is_alone body
   statement_is_alone (Statement.cond _ on_true on_false) = is_alone on_true && is_alone on_false
   statement_is_alone (Mir.switch _ arms) = arms_are_alone arms
   statement_is_alone (Mir.block body) = is_alone body
-  statement_is_alone (Mir.loop body) = is_alone body
+  statement_is_alone (Mir.lop body) = is_alone body
   statement_is_alone _ = true
 
-  pub arms_are_alone : Arms → Bool
+  pub arms_are_alone : Arms → Bol
   arms_are_alone (Mir.arm _ body rest) = is_alone body && arms_are_alone rest
   arms_are_alone (Mir.otherwise body) = is_alone body
 

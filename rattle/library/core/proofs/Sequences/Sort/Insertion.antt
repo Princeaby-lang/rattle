@@ -7,11 +7,11 @@ mod Insertion {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.crate.invariants {𝓁} use IsRun
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Sort.Lists {𝓁} use arranges_as, following, rises_if_short
-from Rattle.core.crate.proofs.Sequences.Sort.Rising use
+from Rattle.core.crate.profs.Sequences.Sort.Lists {𝓁} use arranges_as, following, rises_if_short
+from Rattle.core.crate.profs.Sequences.Sort.Rising use
     IsPreorder, after, and_then, before, each_kept, each_map, ending_as, preorder, rises_around,
     rises_from, rises_on, rises_split, rising_as, weakly
-from Rattle.core.crate.proofs.Sequences.Sort.Serving {𝓁} use
+from Rattle.core.crate.profs.Sequences.Sort.Serving {𝓁} use
     always_rises, as_list, first_part, in_slots, moved, second_part, still, taken, two
 from Rattle.core.specs.Traits.Cmp use IsAtMost, Less, Ordering
 from Rattle.core.specs.Lemmas.Unsafe.Holes use
@@ -23,7 +23,7 @@ from Rattle.core.specs.Sequences.Sorting use
     Answers, Arranges, Each, EachPair, Inserts, Reorders, Rises, always_less, behind, passes, stays
 from native.List use
     drop, length, lengths, take, take-append-drop, take_left, take_of_length-le, take-take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, reverse, reverse-cons, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -64,7 +64,7 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsPreorder cmp) where
             (each_map (reverse rest) less λ y. weakly cmp y x) (tt, tt))
         (reverse-cons x rest)
 
-  run_rises : (list new : List A) (end : ℕ) (falls : Bool)
+  run_rises : (list new : List A) (end : ℕ) (falls : Bol)
       → IsRun list end falls cmp
       → end ≤ length list × (new ≡ cond falls (reverse (take end list) ++ drop end list) list)
       → Reorders cmp list new × Rises cmp (take end new)
@@ -85,9 +85,9 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsPreorder cmp) where
 
 -- ---- `insertion_sort`
 
-pub slice-sort-insertion-insertion_sort-loop-sorted-init :
-    needs.slice-sort-insertion-insertion_sort-loop-sorted-init-goal
-slice-sort-insertion-insertion_sort-loop-sorted-init _ known = (grind,
+pub slice-sort-insertion-insertion_sort-lop-sorted-init :
+    needs.slice-sort-insertion-insertion_sort-lop-sorted-init-goal
+slice-sort-insertion-insertion_sort-lop-sorted-init _ known = (grind,
     λ cmp start.
       (start, (stays _, rises_if_short cmp (take 1 known.args.items.old) (grind lengths))))
 
@@ -95,15 +95,15 @@ pub slice-sort-insertion-insertion_sort-insert_last-requires-clause-serves :
     needs.slice-sort-insertion-insertion_sort-insert_last-requires-clause-serves-goal
 slice-sort-insertion-insertion_sort-insert_last-requires-clause-serves g known =
     let serving = g.O-Order.serving in
-    let (stayed, since) = known.loop-sorted.invariant in
+    let (stayed, since) = known.lop-sorted.invariant in
     let (_, (moves, _)) = since always_less (inr λ _ _. refl) in
     as_list serving _ (sym known.split_at_mut.ensures.front)
       (taken serving _ _ (still serving stayed (moved serving moves known.requires.serves)))
 
-pub slice-sort-insertion-insertion_sort-loop-sorted-preserved :
-    needs.slice-sort-insertion-insertion_sort-loop-sorted-preserved-goal
-slice-sort-insertion-insertion_sort-loop-sorted-preserved _ known =
-    let it = known.loop-sorted in
+pub slice-sort-insertion-insertion_sort-lop-sorted-preserved :
+    needs.slice-sort-insertion-insertion_sort-lop-sorted-preserved-goal
+slice-sort-insertion-insertion_sort-lop-sorted-preserved _ known =
+    let it = known.lop-sorted in
     let count = known.sorted.result in
     let old = known.split_at_mut.result.0.old in
     let new = known.borrow-insert_last-2.new in
@@ -125,7 +125,7 @@ slice-sort-insertion-insertion_sort-loop-sorted-preserved _ known =
 pub slice-sort-insertion-insertion_sort-returns :
     needs.slice-sort-insertion-insertion_sort-returns-goal
 slice-sort-insertion-insertion_sort-returns g known cmp start =
-    let it = known.loop-sorted in
+    let it = known.lop-sorted in
     let (follows, (moves, rises)) = it.invariant.1 cmp start in
     (following cmp g.O-Order.goes_by known.end-order follows,
       arranges_as cmp _ it.items _
@@ -160,9 +160,9 @@ pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-take-item-requir
 slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-take-item-requires _ known =
     full_at known.requires.lower.full _ known.element-slots.is
 
-pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-init :
-    needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-init-goal
-slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-init _ known =
+pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-init :
+    needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-init-goal
+slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-init _ known =
     let old = contents known.args.parameter-1.old in
     let item = known.take-item.result in
     let whole = run_of known.requires.lower.full in
@@ -178,14 +178,14 @@ slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-init _ kno
 pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-get-requires :
     needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-get-requires-goal
 slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-get-requires _ known =
-    let (_, _, _, holds, _, _) = known.loop-hole.invariant in
+    let (_, _, _, holds, _, _) = known.lop-hole.invariant in
     run_full holds _ known.element-slots-2.is omega
 
 pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-is_less-requires :
     needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-is_less-requires-goal
 slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-is_less-requires g known =
     let serving = g.O-Order.serving in
-    let (facts, front, back, holds_front, _, since) = known.loop-hole.invariant in
+    let (facts, front, back, holds_front, _, since) = known.lop-hole.invariant in
     let other = known.get.result.now in
     let (rest, is_front, _) = run_last holds_front known.before-2.result other grind omega in
     let (moves, _, _) = (since always_less (inr λ _ _. refl)).1 (always_rises _) in
@@ -194,10 +194,10 @@ slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-is_less-requires g k
     (all.0,
       (((second_part serving front _ all).1).0, (((second_part serving rest [ other ] early).1).0, tt)))
 
-pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-preserved :
-    needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-preserved-goal
-slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-preserved _ known =
-    let it = known.loop-hole in
+pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-preserved :
+    needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-preserved-goal
+slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-lop-hole-preserved _ known =
+    let it = known.lop-hole in
     let (facts, front, back, holds_front, holds_back, since) = it.invariant in
     let item = known.take-item.result in
     let greater = known.get.result.now in
@@ -225,7 +225,7 @@ slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-loop-hole-preserved 
 pub slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-returns :
     needs.slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-returns-goal
 slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-returns g known =
-    let it = known.loop-hole in
+    let it = known.lop-hole in
     let (facts, front, back, holds_front, holds_back, since) = it.invariant in
     let slots = known.args.parameter-1 in
     let item = known.take-item.result in
@@ -247,7 +247,7 @@ slice-sort-insertion-insert_last-closure-1-FnOnce-call_once-returns g known =
         stays = grind facts;
         inserts = λ cmp start.
             let (follows, inserting) = since cmp start in
-            elim known.after-loop-hole.branch [
+            elim known.after-lop-hole.branch [
               | inl way ↦
                   let lesser = way.get.result.now in
                   let (still, answer) = way.is_less.ensures.value cmp follows in
@@ -286,19 +286,19 @@ slice-sort-insertion-leading_run-is_less_apart-falls-requires-clause-serves g kn
 pub slice-sort-insertion-leading_run-is_less-requires :
     needs.slice-sort-insertion-leading_run-is_less-requires-goal
 slice-sort-insertion-leading_run-is_less-requires g known =
-    let end = known.loop-end.end in
+    let end = known.lop-end.end in
     two g.O-Order.serving known.args.items.old end (end - 1)
-      (still g.O-Order.serving (known.loop-end.invariant.0).2 known.requires.serves) grind grind
+      (still g.O-Order.serving (known.lop-end.invariant.0).2 known.requires.serves) grind grind
 
 pub slice-sort-insertion-leading_run-returns-clause-rises :
     needs.slice-sort-insertion-leading_run-returns-clause-rises-goal
 slice-sort-insertion-leading_run-returns-clause-rises g known cmp start =
-    let (follows, run) = known.loop-end.invariant.1 cmp start in
-    (elim known.after-loop-end.branch [
+    let (follows, run) = known.lop-end.invariant.1 cmp start in
+    (elim known.after-lop-end.branch [
       | inl way ↦
           following cmp g.O-Order.goes_by (known.end-order ∙ way.order-is)
             (way.is_less.ensures.value cmp follows).0
       | inr way ↦ following cmp g.O-Order.goes_by (known.end-order ∙ way.order-is) follows
     ],
-      run_rises (preorder cmp start) known.args.items.old known.args.items.new known.loop-end.end
+      run_rises (preorder cmp start) known.args.items.old known.args.items.new known.lop-end.end
         known.is_less_apart-falls.result run grind)

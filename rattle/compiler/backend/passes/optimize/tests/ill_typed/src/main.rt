@@ -14,7 +14,7 @@ use limits::CompilationConfig;
 use mir::Intrinsic;
 use mir_library::{Bodies, Library};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::{count_refused, optimize};
 
 const ARGUMENT: u128 = 7;
@@ -23,7 +23,7 @@ fn main() {
     let cases = vec![
         ("copy between two types", cases::copies_another_type()),
         ("construct of no variant", cases::builds_no_variant()),
-        ("construct of too few fields", cases::builds_too_few()),
+        ("construct of to few fields", cases::builds_to_few()),
         (
             "extract past the type's fields",
             cases::extracts_past_type()
@@ -32,7 +32,7 @@ fn main() {
             "extract past the known fields",
             cases::extracts_past_known()
         ),
-        ("call with too many arguments", cases::passes_too_many()),
+        ("call with to many arguments", cases::passes_to_many()),
         ("addr of nothing", cases::miscounts(Intrinsic::Addr)),
         (
             "with_addr of nothing",
@@ -50,17 +50,17 @@ fn main() {
             cases::steps_into_marker(1 << 32)
         ),
     ];
-    let pool = Pool::new(2);
+    let pol = Pol::new(2);
     for (name, program) in cases {
-        report(name, program, &pool);
+        report(name, program, &pol);
     }
 }
 
-fn report(name: &str, program: Bodies, pool: &Pool) {
+fn report(name: &str, program: Bodies, pol: &Pol) {
     let (main, crates) = (ItemId::from_bits(items::MAIN), vec![program]);
     let library = Library::new(&crates, CompilationConfig::default());
-    let refused = count_refused(main, &crates[0], &library, Budget::large(), pool);
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), pool);
+    let refused = count_refused(main, &crates[0], &library, Budget::large(), pol);
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), pol);
     let (before, after) = (run(&crates[0]), run(&optimized));
     let is_same = before == after;
     println!("{name}: {refused} refused, {before}, same after: {is_same}");

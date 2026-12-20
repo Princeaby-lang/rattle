@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86.Proofs.Interp
+import X86.Profs.Interp
 import X86Run.Fast.Queue
 
 /-! A machine that keeps its memory contents in a `Ram`, and the steps a driver takes on it. -/
@@ -39,7 +39,7 @@ def writtenBy (m : Memory (Fin n)) : Action n → Label n → Bytes
 
 variable (cfg : Config n)
 
-def internal : Label n → Bool
+def internal : Label n → Bol
   | .device .. | .deviceInterrupt _ | .processor _ (.platform ..) => false
   | _ => true
 
@@ -74,10 +74,10 @@ theorem next_contents {isa s a l t} (h : Interp.next isa cfg s a = some (l, t)) 
     rw [writtenBy, queued]
     rfl
   case device => obtain ⟨_, h, rfl, rfl⟩ := h; exact serveMemory_contents h
-  case shootdown =>
+  case shotdown =>
     obtain ⟨_, _, _, code, _, rfl, rfl⟩ := h
     obtain ⟨⟨⟩⟩ | _ := refetched_iff.2 ⟨_, code⟩ <;> rfl
-  case skipShootdown | splitShootdown => obtain ⟨_, _, _, rfl, rfl⟩ := h; rfl
+  case skipShotdown | splitShotdown => obtain ⟨_, _, _, rfl, rfl⟩ := h; rfl
   all_goals obtain ⟨rfl, rfl⟩ := h; rfl
 
 variable [Ram σ] (s : State n σ) (i : Fin n)
@@ -155,7 +155,7 @@ theorem countDown_reaches (pulses) : s.Reaches cfg (s.countDown i pulses) := by
   split
   · exact .start
   rename_i running
-  simp only [Bool.or_eq_true, beq_iff_eq, not_or] at running
+  simp only [Bol.or_eq_true, beq_iff_eq, not_or] at running
   have silent (k) (h : k < current.toNat) : s.Reaches cfg
       (s.setCountdown i (.counting periodic initial (.ofNat 32 (current.toNat - k)))) := by
     induction k with

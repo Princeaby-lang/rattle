@@ -69,7 +69,7 @@ pub const NO_LIFE: Life = Life {
 pub struct Assigned {
     pub start: u32,
     pub next_set: u32,
-    pub is_float: bool,
+    pub is_float: bol,
 }
 
 pub const NOT_ASSIGNED: Assigned = Assigned {
@@ -92,7 +92,7 @@ struct Cursor {
     beyond: Label,
     /// The next operation that has any code, or is a label.
     next: u32,
-    is_dead_end: bool,
+    is_dead_end: bol,
 }
 
 #[derive(Drop)]
@@ -110,7 +110,7 @@ pub struct Sweeper {
     live: Sets,
     /// Where a jump to each label may as well go.
     aliases: Table<Label>,
-    loops: Table<Open>,
+    lops: Table<Open>,
     weight: u32,
 }
 
@@ -125,13 +125,13 @@ impl Sweeper {
             crossed: Table::new(),
             live: Sets::new(),
             aliases: Table::new(),
-            loops: Table::new(),
+            lops: Table::new(),
             weight: 1,
         }
     }
 
     /// Says whether the fuel was enough.
-    pub fn run<level l>(&mut self, b: &mut Builder) -> bool
+    pub fn run<level l>(&mut self, b: &mut Builder) -> bol
     where
         l >= 1,
         logic l
@@ -144,7 +144,7 @@ impl Sweeper {
         ensures exist { IsTrue result → PartnersExist self.new × HasSymbols b.new }
     {
         self.restart(b);
-        if b.latest_loop > 0 && b.read_count > 0 && !rows::settle(self, b) {
+        if b.latest_lop > 0 && b.read_count > 0 && !rows::settle(self, b) {
             return false;
         }
         rows::forget(self);
@@ -165,7 +165,7 @@ impl Sweeper {
         self.aliases.fill(b.targets.len(), NONE);
         self.calls.clear();
         self.divisions.clear();
-        self.loops.clear();
+        self.lops.clear();
         self.crossed.clear();
         self.weight = 1;
         self.stack_slots = 0;
@@ -173,7 +173,7 @@ impl Sweeper {
 
     #[inline(always)]
     #[total]
-    pub fn may_cross(&self, life: u32) -> bool
+    pub fn may_cross(&self, life: u32) -> bol
         ensures { result ≡ may_cross self.now life }
     {
         let count = self.lives.len().saturating_sub(self.assigned.len());
@@ -181,14 +181,14 @@ impl Sweeper {
     }
 
     #[inline(always)]
-    fn weigh_loops(&mut self)
+    fn weigh_lops(&mut self)
         ensures { self.new ≡ record self.old { weight = self.new.weight } }
     {
-        self.weight = bit(self.loops.len().min(6) * 3);
+        self.weight = bit(self.lops.len().min(6) * 3);
     }
 
     /// Says whether the rows fit.
-    fn sweep<level l>(&mut self, b: &mut Builder) -> bool
+    fn sweep<level l>(&mut self, b: &mut Builder) -> bol
     where
         l >= 1,
         logic l
@@ -254,7 +254,7 @@ impl Sweeper {
 
     /// These say whether the operation has code that reads its operands.
     #[inline(always)]
-    fn begin(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op, life: Life) -> bool
+    fn begin(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op, life: Life) -> bol
         requires here { IsAt b.old self.old position }
         requires met { IsMet b.old self.old op }
         requires life { IsLifeAt self.old position life × (is_skipped op.kind life.end ≡ false) }
@@ -282,7 +282,7 @@ impl Sweeper {
                 self.bind(b, at, position, op);
                 false
             }
-            Kind::EndLoop => {
+            Kind::EndLop => {
                 self.enter(b, position, op);
                 false
             }
@@ -295,7 +295,7 @@ impl Sweeper {
     }
 
     #[inline(always)]
-    fn get(&mut self, b: &Builder, at: &mut Cursor, position: u32, op: Op, life: Life) -> bool
+    fn get(&mut self, b: &Builder, at: &mut Cursor, position: u32, op: Op, life: Life) -> bol
         requires here { IsAt b.now self.old position }
         requires met { IsMet b.now self.old op × (op.kind ≡ Kinds.Get) }
         requires life { IsLifeAt self.old position life × ¬ (life.end ≡ 0) }
@@ -330,7 +330,7 @@ impl Sweeper {
     }
 
     #[inline(always)]
-    fn set(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op) -> bool
+    fn set(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op) -> bol
         requires here { IsAt b.old self.old position }
         requires met { IsMet b.old self.old op × (op.kind ≡ Kinds.Set) }
         ensures keeps { Keeps b.old b.new self.old self.new }
@@ -418,11 +418,11 @@ impl Sweeper {
             tables self.new ≡ Steps.entered (fixed_of b.now) position op (tables self.old)
         }
     {
-        self.loops.push(Open {
+        self.lops.push(Open {
             start: b.targets.item(op.c).first,
             end: position,
         });
-        self.weigh_loops();
+        self.weigh_lops();
     }
 
     /// Where the jump may as well go.
@@ -447,7 +447,7 @@ impl Sweeper {
     }
 
     #[inline(always)]
-    fn jump(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op) -> bool
+    fn jump(&mut self, b: &mut Builder, at: &mut Cursor, position: u32, op: Op) -> bol
         requires here { IsAt b.old self.old position }
         requires met {
             IsMet b.old self.old op × ((op.kind ≡ Kinds.Jump) ⊎ (op.kind ≡ Kinds.Branch))
@@ -529,10 +529,10 @@ impl Sweeper {
             Kind::Divide | Kind::MultiplyHigh | Kind::DivideLong => {
                 self.divisions.push(position);
             }
-            Kind::Loop => {
+            Kind::Lop => {
                 lives::stretch(self, count, position);
-                self.loops.pop();
-                self.weigh_loops();
+                self.lops.pop();
+                self.weigh_lops();
             }
             _ => {}
         }
@@ -568,7 +568,7 @@ impl Sweeper {
 
     /// Whether the value may be computed in the place of the variable that it is put in.
     #[inline(always)]
-    fn goes_straight(&self, b: &Builder, position: u32, op: Op, life: Life) -> bool
+    fn goes_straight(&self, b: &Builder, position: u32, op: Op, life: Life) -> bol
         requires { Fits b.now (sizes_of self.now) × (life.partner < length self.now.lives) }
         ensures {
             (at : Cursor)
@@ -592,14 +592,14 @@ impl Sweeper {
 
 /// It has no code, or nothing needs what it gives.
 #[inline(always)]
-fn is_skipped(kind: Kind, end: u32) -> bool
+fn is_skipped(kind: Kind, end: u32) -> bol
     ensures { result ≡ is_skipped kind end }
 {
     (kind as u8) < Kind::Store as u8 && end == 0 || (kind as u8) < Kind::Symbol as u8
 }
 
 #[inline(always)]
-fn sets_it(user: Op, position: u32, op: Op, life: Life) -> bool
+fn sets_it(user: Op, position: u32, op: Op, life: Life) -> bol
     ensures {
         result ≡ (
           Steps.is_set user.kind

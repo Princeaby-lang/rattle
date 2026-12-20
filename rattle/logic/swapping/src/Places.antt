@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌
 from RattleAssembly.Body use IsValid, Kind, Value, array, count_of, has_parts, size_of
 from RattleAssembly.Calls use area
 from RattleAssembly.Machine use Memory, read
-from RattleAssembly.Proofs.Lanes use joined-lt
+from RattleAssembly.Profs.Lanes use joined-lt
 from RattleAssembly.State use bytes, size8
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use step_to
@@ -40,12 +40,12 @@ from RattleSep.Places.Padding {𝓁} use any_smaller, common_share, share_of_sam
 from RattleSep.Places.Typing use has_type_if, layout_is, stored_are_bytes, stored_decodes
 from RattleSep.Quantifiers use learned
 from RattleSep.Script {𝓁} use putting_off, resuming, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc', assuming, comm, drop_emp, first, forget, itself, mono, second,
     ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSwapping.Bytes {𝓁} use
     SpelledAt, front_alike, no_numbers, numbers_alike, numbers_append, numbers_at, numbers_cut,
@@ -60,14 +60,14 @@ from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Owned {𝓁} use scalar_place_in, scalar_place_out
-from RattleTypes.Builtin.Shared {𝓁} use look_scalar, read_close, read_open
+from RattleTypes.Builtin.Shared {𝓁} use lok_scalar, read_close, read_open
 from RattleTypes.Model use unlisted_listed
 from RattleTypes.Slice {𝓁} use HasSlices
-from RattleTypes.Slice.Arrays {𝓁} use array_facts, array_places, look_array, places_array
+from RattleTypes.Slice.Arrays {𝓁} use array_facts, array_places, lok_array, places_array
 from RattleTypes.Slice.Elements {𝓁} use next_element, places, shared_places
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -111,7 +111,7 @@ both_found kind n start {it} {rest} here later =
               (rear_alike middle (extent_of (array kind n)) here.memory later.memory) later.lies);
     }
 
-only_then : {A : Type 0} (b : Bool) {x y : A} → only_if b x ≡ some y → (b ≡ true) × (x ≡ y)
+only_then : {A : Type 0} (b : Bol) {x y : A} → only_if b x ≡ some y → (b ≡ true) × (x ≡ y)
 only_then true {x} {y} same = (refl, some-injective x y same)
 only_then false {y = y} clash = absurd (none-ne-some y clash)
 
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let n = bits_in m p.address in
         along (λ count. numbers_at q p count m) one_number
         ⨾ for_each {Φ = λ (z : SpelledAt p size m). bytes_at q p size z.0} λ z.
-          let pick = λ (k : ℕ) (is_in : Bool). cond is_in (z.0 k) uninit in
+          let pick = λ (k : ℕ) (is_in : Bol). cond is_in (z.0 k) uninit in
           let xs : Bytes = λ k. pick k (ltb k size) in
           let same : (k : ℕ) → k < size → z.0 k ≡ xs k =
             λ k less. ap (pick k) {x = true} {y = ltb k size} (grind only less) in
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           } in
           same_bytes q p size z.0 xs same
           ⨾ along (λ count. bytes_at q p count xs) (sym scalar_size)
-          ⨾ choosing _ xs (give represents)
+          ⨾ chosing _ xs (give represents)
 
     to_numbers : (q : Share) (p : Pointer) (model : Model) (v : MirValue)
         → scalar_model v ≡ model
@@ -237,9 +237,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let both =
           subst (λ x. IsValid kind x × Lies kind x p.address m)
             (ap (value_of kind) (ap scalar_model same ∙ is_model)) (scalar_found m p.address are) in
-        choosing _ (record { memory = m; is_valid = both.0; lies = both.1 }, it.place)
+        chosing _ (record { memory = m; is_valid = both.0; lies = both.1 }, it.place)
           (along (λ count. bytes_at q p count xs) scalar_size
-            ⨾ choosing
+            ⨾ chosing
                 (λ (z : SpelledAt p (bytes (size_of kind)) m).
                   bytes_at q p (bytes (size_of kind)) z.0)
                 (xs, spelled) itself
@@ -376,7 +376,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⊢ exists λ (z : AllFound kind T (length models) models p).
             numbers_at whole p (extent_of (array kind (length models))) z.0.memory
     places_out kind T _ [] p =
-        choosing _ (with_none kind T p) (no_elements kind whole p (with_none kind T p).0.memory)
+        chosing _ (with_none kind T p) (no_elements kind whole p (with_none kind T p).0.memory)
     places_out kind T one (model ∷ rest) p = by do
       from [ "head", "tail" ]
       x ← obtain "head" (one.gives model p)
@@ -384,7 +384,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           along (λ r. places T r rest) (is_past kind T one.has_extent p x.1)
           ⨾ places_out kind T one rest (past kind p))
       exact [ "head", "tail" ] (
-          choosing _ (with_first kind T one.has_extent rest p x z) (
+          chosing _ (with_first kind T one.has_extent rest p x z) (
             all_numbers _ _ (extent_of-suc kind (length rest)) whole p x.0.memory z.0.memory
             ⨾ first _))
 
@@ -396,7 +396,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         scalar_place_out (ty_of kind) model p
         ⨾ for_each λ v.
           to_numbers is_x86 kind is_scalar whole p model v.0 v.1
-          ⨾ for_each λ z. choosing _ z (first _)
+          ⨾ for_each λ z. chosing _ z (first _)
 
     array_gives :
         (kind : Kind) (T : Name) (n : ℕ) → IsFlat kind T → GivesNumbers (array kind n) (Array T n)
@@ -409,7 +409,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (λ count. exists λ (z : AllFound kind T count (unlisted model) p).
                 numbers_at whole p (extent_of (array kind count)) z.0.memory)
               known.0.1
-          ⨾ for_each λ z. choosing _ (z.0, known.1) itself
+          ⨾ for_each λ z. chosing _ (z.0, known.1) itself
 
     first_place : (kind : Kind) (T : Name)
         → HasExtent kind T
@@ -448,7 +448,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   × IsTheValue (array kind n) (map (value_of kind) models) p.address m).
                 places T p z.0
     places_in _ _ _ zero _ _ _ _ _ _ =
-        choosing _
+        chosing _
           ([], refl, elim [ [] ↦ λ _ _. refl | _ ∷ _ ↦ λ valid _. absurd (omega only valid.0) ])
           forget
     places_in _ _ _ (suc _) _ _ [] _ valid _ = absurd (omega only valid.0)
@@ -472,7 +472,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     λ i. x.1 y both.0 parts.0 i ∷ z.2 ys both.1 parts.1 i
               ]
           exact [ "head", "tail" ] (
-              choosing _ (x.0 ∷ z.0, ap suc z.1, is_it)
+              chosing _ (x.0 ∷ z.0, ap suc z.1, is_it)
                 (mono itself
                   (along (λ r. places T r z.0) (sym (is_past kind T one.has_extent p at.0)))))
 
@@ -492,7 +492,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (sym (there 0 (omega only has.is_one)) ∙ at_start is_x86 kind is_scalar m p.address)
               (is_written kind is_scalar y is_valid) in
         let model = scalar_model (with_bits kind n) in
-        choosing _ (model, λ y is_valid there. (each y is_valid there).1)
+        chosing _ (model, λ y is_valid there. (each y is_valid there).1)
           (from_numbers is_x86 kind is_scalar whole p m is_place (each it valid lies).0
             ⨾ scalar_place_in (ty_of kind) p _)
 
@@ -501,7 +501,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     array_takes kind T n one p m all is_place valid lies =
         places_in kind T one n p m all is_place valid lies
         ⨾ for_each λ z.
-          choosing _ (listed z.0,
+          chosing _ (listed z.0,
               subst (λ models. IsTheValue (array kind n) (map (value_of kind) models) p.address m)
                 (sym (unlisted_listed z.0)) z.2)
             (places_array T z.0 is_place z.1)
@@ -517,7 +517,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     shared_places_out _ kind T _ [] τ p _ =
         let z = with_none kind T p in
         entailed (
-          choosing _ z (
+          chosing _ z (
             mono
               (no_elements kind whole p z.0.memory
                 ⨾ any_smaller (numbers_halve p _ z.0.memory) whole)
@@ -535,7 +535,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (shared_places_out κ kind T one rest (halved τ) (past kind p) lasts)
       z ← obtain "tail" itself
       finish [ "head", "tail" ] (
-          choosing _ (with_first kind T one.has_extent rest p x z)
+          chosing _ (with_first kind T one.has_extent rest p x z)
             (both_loans _ _ (extent_of-suc kind (length rest)) τ p x.0.memory z.0.memory))
 
     scalar_lends :
@@ -545,7 +545,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     scalar_lends is_x86 kind is_scalar κ model τ p lasts = by do
       begin [ "shared", "alive" ]
       let c = scalar (ty_of kind)
-      update [ "shared", "alive" ] [ "bytes", "alive" ] (look_scalar (ty_of kind) τ model p lasts)
+      update [ "shared", "alive" ] [ "bytes", "alive" ] (lok_scalar (ty_of kind) τ model p lasts)
       v ← obtain "bytes" itself
       update [ "bytes", "alive" ] [ "both" ] (read_open emp τ c p v.0 lasts)
       r ← obtain "both" itself
@@ -553,7 +553,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       z ← obtain "bytes" (to_numbers is_x86 kind is_scalar r p model v.0 v.1)
       have [ "bytes" ] [ "bytes", "back" ] itself
       finish [ "bytes", "back", "opened" ] (
-          choosing _ z (
+          chosing _ z (
             mono (any_smaller (numbers_halve p (extent_of kind) z.0.memory) r) itself
             ⨾ share_then _ _ _ (gives_back τ) (
                 putting_off _ emp (
@@ -565,7 +565,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → (κ : Lifetime) → LendsNumbers κ (array kind n) (Array T n)
     array_lends kind T n one κ model τ p lasts = by do
       begin [ "both" ]
-      update [ "both" ] [ "all", "alive" ] (look_array T n τ model p lasts)
+      update [ "both" ] [ "all", "alive" ] (lok_array T n τ model p lasts)
       is_place ← obtain "all" itself
       known ← obtain "all" itself
       update [ "all", "alive" ] [ "all" ]
@@ -575,7 +575,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (λ count. exists λ (z : AllFound kind T count (unlisted model) p).
               on_loan τ p (extent_of (array kind count)) z.0.memory)
             known.0.1)
-      finish [ "all" ] (choosing _ (z.0, is_place) itself)
+      finish [ "all" ] (chosing _ (z.0, is_place) itself)
 
     pub scalar_is_flat :
         S.declarations.target ≡ x86_64

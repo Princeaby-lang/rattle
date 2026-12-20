@@ -16,13 +16,13 @@ from Rattle.walk_rules.specs.Lemmas.Signs use
 from Rattle.walk_rules.specs.Lemmas.Transfer.Clear use flip
 from Rattle.walk_rules.specs.Lemmas.Turns use or_rotate
 from Rattle.walk_rules.specs.Words use at, low
-from RattleIntegers.Integer use floor_div, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌/ℤ◌ as quot_z
+from RattleIntegers.Integer use flor_div, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌/ℤ◌ as quot_z
 from RattleLemmas.Bits use count_leading_zeros, count_trailing_zeros
 from RattleLemmas.Integers use extent
-from RattleLemmas.Proofs.Bits.Counting use count_leading_zeros_size, count_leading_zeros_unique
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Integers use extent-floor_div
-from RattleLemmas.Proofs.Widths use FitsSigned-to_ℤ
+from RattleLemmas.Profs.Bits.Counting use count_leading_zeros_size, count_leading_zeros_unique
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Integers use extent-flor_div
+from RattleLemmas.Profs.Widths use FitsSigned-to_ℤ
 from RattleLemmas.Widths use FitsSigned, Width, bits, of_ℤ, to_ℤ, w64
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use bit_or-lt-two-pow, bit_or-mod-two-pow, bit_xor-lt-two-pow, two-pow-le-two-pow
@@ -74,14 +74,14 @@ eval_mul_high s a b p q =
 
 pub eval_sar : (s : Size) (a b : ℕ)
     → a < P s
-    → low s (of_ℤ w64 (floor_div (to_ℤ (size s) a) (2 ^ (b % bits (size s)))))
+    → low s (of_ℤ w64 (flor_div (to_ℤ (size s) a) (2 ^ (b % bits (size s)))))
       ≡ bin BinOp.Sar (size s) a b
 unfolding bin
 eval_sar s a b fits =
     let z = to_ℤ (size s) a in
     let power = 2 ^ (b % bits (size s)) in
-    low_unsigned s (floor_div z power)
-      (omega (extent-floor_div z power, (FitsSigned-to_ℤ (size s) a).fits, half_twice (size s)))
+    low_unsigned s (flor_div z power)
+      (omega (extent-flor_div z power, (FitsSigned-to_ℤ (size s) a).fits, half_twice (size s)))
 
 -- ---- un
 pub eval_not : (s : Size) (a : ℕ) → a < P s → low s (flip a) ≡ un UnOp.Not (size s) a
@@ -114,11 +114,11 @@ mag-neg (suc r) = omega
 -- a quotient fits where the dividend does, but for the least number over -1
 pub quotient_fits :
     (n : ℕ) (x y : ℤ) → extent x < n → (y ≡ negsuc 0 → magnitude x < n) → extent (quot_z x y) < n
-quotient_fits n (pos a) (pos b) fits room = omega (div-le_self a b)
-quotient_fits n (pos a) (negsuc b) fits room = omega (mag-neg (a / suc b), div-le_self a (suc b))
-quotient_fits n (negsuc a) (pos b) fits room = omega (mag-neg (suc a / b), div-le_self (suc a) b)
-quotient_fits n (negsuc a) (negsuc zero) fits room = omega (room refl)
-quotient_fits n (negsuc a) (negsuc (suc b)) fits room =
+quotient_fits n (pos a) (pos b) fits rom = omega (div-le_self a b)
+quotient_fits n (pos a) (negsuc b) fits rom = omega (mag-neg (a / suc b), div-le_self a (suc b))
+quotient_fits n (negsuc a) (pos b) fits rom = omega (mag-neg (suc a / b), div-le_self (suc a) b)
+quotient_fits n (negsuc a) (negsuc zero) fits rom = omega (rom refl)
+quotient_fits n (negsuc a) (negsuc (suc b)) fits rom =
     omega (div-lt_self {n = suc a} {k = suc (suc b)} omega omega)
 
 -- ---- the rest of bin
@@ -127,8 +127,8 @@ pub sfits_word : (s : Size) (z : ℤ) → FitsSigned (size s) z → FitsSigned w
 sfits_word Size.S32 z f = record { fits = omega f.fits }
 sfits_word Size.S64 z f = f
 
-pub sfits_shr : (z : ℤ) (d : ℕ) → FitsSigned w64 z → FitsSigned w64 (floor_div z d)
-sfits_shr z d f = record { fits = omega (extent-floor_div z d, f.fits) }
+pub sfits_shr : (z : ℤ) (d : ℕ) → FitsSigned w64 z → FitsSigned w64 (flor_div z d)
+sfits_shr z d f = record { fits = omega (extent-flor_div z d, f.fits) }
 
 pub bits_pos : (s : Size) → 0 < bits (size s)
 bits_pos Size.S32 = omega

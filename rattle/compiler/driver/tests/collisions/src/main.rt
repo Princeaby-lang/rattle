@@ -11,7 +11,7 @@ mod paths;
 mod program;
 
 use cases::Cases;
-use pool::Pool;
+use pol::Pol;
 use program::Program;
 use std::process::ExitCode;
 
@@ -25,16 +25,16 @@ fn main() -> ExitCode {
     };
 
     let (mode, first, step) = (mode.as_str(), number(first), number(step).max(1));
-    let pool = Pool::new(if mode == "outputs" { 4 } else { 1 });
-    let mut cases = Cases::new(library, Program::read(folder, top), &pool);
+    let pol = Pol::new(if mode == "outputs" { 4 } else { 1 });
+    let mut cases = Cases::new(library, Program::read(folder, top), &pol);
 
     if mode == "pairs" {
         for (case, (one, other)) in cases.pairs().iter().enumerate().skip(first).step_by(step) {
-            cases.collide(case, one, other, &pool);
+            cases.collide(case, one, other, &pol);
         }
     } else if mode == "seeds" {
         for case in (first..SEEDS).step_by(step) {
-            cases.scatter(case, &pool);
+            cases.scatter(case, &pol);
         }
     } else {
         assert!(cli::disk::write(top, &cases.outputs().concat()).is_ok());

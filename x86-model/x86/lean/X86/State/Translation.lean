@@ -21,7 +21,7 @@ inductive AccessKind
 inductive Privilege
   | user
   /-- With the AC flag set, CR4.SMAP does not keep its data accesses from user pages. -/
-  | supervisor (ac : Bool)
+  | supervisor (ac : Bol)
   /-- A supervisor access the processor makes for itself, such as to a descriptor table. -/
   | implicit
   deriving DecidableEq
@@ -34,19 +34,19 @@ structure Access where
   deriving DecidableEq
 
 /-- An ordinary write needs a dirty page. A shadow-stack page is dirty already. -/
-def Access.needsDirty (a : Access) : Bool := a.kind == .write
+def Access.needsDirty (a : Access) : Bol := a.kind == .write
 
-def Access.isFetch (a : Access) : Bool := a.kind == .execute
-def Access.isShadow (a : Access) : Bool := a.kind == .shadowRead || a.kind == .shadowWrite
-def Access.stores (a : Access) : Bool := a.kind == .write || a.kind == .shadowWrite
-def Access.isUser (a : Access) : Bool := a.privilege == .user
+def Access.isFetch (a : Access) : Bol := a.kind == .execute
+def Access.isShadow (a : Access) : Bol := a.kind == .shadowRead || a.kind == .shadowWrite
+def Access.stores (a : Access) : Bol := a.kind == .write || a.kind == .shadowWrite
+def Access.isUser (a : Access) : Bol := a.privilege == .user
 
 /-- An address to translate. -/
-inductive Lookup
+inductive Lokup
   | linear (la : Bits 64) (acc : Access)
   | physical (a : PAddr) (kind : AccessKind)
 
-def Lookup.linear? : Lookup → Option (Bits 64 × Access)
+def Lokup.linear? : Lokup → Option (Bits 64 × Access)
   | .linear la acc => some (la, acc)
   | .physical _ _ => none
 
@@ -55,7 +55,7 @@ def Lookup.linear? : Lookup → Option (Bits 64 × Access)
 /-- Why a guest-physical address is used. -/
 inductive GuestAccessKind
   /-- It is the translation of a linear address, whose page has these permissions in the guest. -/
-  | page (user writable executable : Bool)
+  | page (user writable executable : Bol)
   /-- As `page`, in a large page and with no second table. -/
   | largePage
   /-- It holds an entry of the guest's page tables. -/
@@ -89,11 +89,11 @@ structure NestedFault where
   target : GuestAccess
   cause : NestedFaultCause
   /-- What every entry read allows. `user` is Intel's right to execute user pages. -/
-  (readable writable executable user : Bool)
+  (readable writable executable user : Bol)
   /-- The page is marked for the kernel's shadow stacks. -/
-  shadow : Bool
+  shadow : Bol
   /-- Bit 63 of the last entry read, if any. -/
-  suppressVe : Option Bool
+  suppressVe : Option Bol
   deriving DecidableEq
 
 /-! ## Answers to a translation -/
@@ -117,7 +117,7 @@ inductive Asids
   | only (asid : Bits 32)
   deriving DecidableEq
 
-def Asids.has (asid : Bits 32) : Asids → Bool
+def Asids.has (asid : Bits 32) : Asids → Bol
   | .all => true
   | .allButZero => asid != 0#32
   | .only x => x == asid
@@ -132,9 +132,9 @@ structure TlbFlush where
   /-- Addresses whose pages go, and addresses whose cached tables go. -/
   (pages tables : Option (List (Bits 64)))
   pcid : Option (Bits 12)
-  globals : Bool
+  globals : Bol
   /-- Whether 4 MiB pages go. -/
-  widePages : Bool
+  widePages : Bol
   asids : Asids
   nested : NestedReach
   deriving DecidableEq
@@ -150,7 +150,7 @@ inductive TlbOp
   | flush (f : TlbFlush)
   | dropAllButGlobal
   | dropAll
-  /-- Lookups that failed, or that used an entry not yet marked accessed. -/
+  /-- Lokups that failed, or that used an entry not yet marked accessed. -/
   | dropFailedWalks
   /-- Copies of the top entries of PAE paging, which the operations above keep. -/
   | dropPdptes
@@ -160,8 +160,8 @@ inductive TlbOp
   | newControls
   /-- What a page fault drops when it is raised. -/
   | faulted (la : Bits 64) (acc : Access)
-  /-- All that came from one EPT root, or from any. -/
-  | invept (root : Option PAddr)
+  /-- All that came from one EPT rot, or from any. -/
+  | invept (rot : Option PAddr)
   /-- A guest starts to run: `dropFailedWalks` and `dropPdptes`. Its other walks then follow the
   controls and the APIC page that it enters with. -/
   | vmEntry

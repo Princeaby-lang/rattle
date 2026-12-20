@@ -6,7 +6,7 @@
 use super::SyntaxImport;
 use crate::matter::{EndingToken, ImportedSyntax, NotYet, Outstanding};
 
-/// An imported syntax, as a datum. (Known as `crate::token::imported`: `plugin.rs` and the formatter find something of one too.)
+/// An imported syntax, as a datum. (Known as `crate::token::imported`: `plugin.rs` and the formatter find something of one to.)
 pub(crate) fn imported(import: &SyntaxImport) -> Box<ImportedSyntax> {
     Box::new(ImportedSyntax::of(import))
 }

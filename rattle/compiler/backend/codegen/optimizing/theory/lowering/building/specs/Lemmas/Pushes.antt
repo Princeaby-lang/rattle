@@ -12,7 +12,7 @@ from Rattle.mid.specs.Graph use Line, call, line_of
 from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from native.List use drop, get_elem?, length, set, take
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -70,7 +70,7 @@ pub Writes-later : (f f' : Func) (w : Written)
     → f'.area ≡ f.area
     → Writes f' w
 Writes-later f f' w s p whole blocks nblocks ninsts area = record {
-  room = (whole, rw (blocks, nblocks) s.room.1);
+  rom = (whole, rw (blocks, nblocks) s.rom.1);
   count = rw nblocks s.count;
   sized = s.sized ∙ sym area;
   done = λ l c e. (rw nblocks (s.done l c e).0,
@@ -196,8 +196,8 @@ pushed_Writes : (f : Func) (i : Inst)
     → InTables f i
     → (w : Written) → Writes f w
     → Writes (push_row f i) (wrote w (line_of f i))
-pushed_Writes f i room tables w s = record {
-  room = s.room;
+pushed_Writes f i rom tables w s = record {
+  rom = s.rom;
   count = s.count;
   sized = s.sized;
   done =
@@ -209,7 +209,7 @@ pushed_Writes f i room tables w s = record {
         let p = prefix_then (prefix_push f i) q in
         let at_end : first + d ≡ f.ninsts = omega ((s.hand l e).1) in
         let row : get_elem? g.insts (first + d) ≡ some i =
-          rw at_end (q.insts f.ninsts omega ∙ get_set_same f.insts f.ninsts i room) in
+          rw at_end (q.insts f.ninsts omega ∙ get_set_same f.insts f.ninsts i rom) in
         let steps : f.ninsts + 1 - first ≡ suc d = omega ((s.hand l e).1) in
         rw steps (
           ap (map (line_of g)) (rows_last g.insts first d i row)
@@ -221,8 +221,8 @@ pub Emits-push : (f : Func) (i : Inst)
     → f.ninsts < length f.insts
     → InTables f i
     → Emits f (push_row f i) [ line_of f i ]
-Emits-push f i room tables whole = (whole, prefix_push f i, omega,
-    λ w s. (wrote w (line_of f i), pushed_Writes f i room tables w s,
+Emits-push f i rom tables whole = (whole, prefix_push f i, omega,
+    λ w s. (wrote w (line_of f i), pushed_Writes f i rom tables w s,
       record { here = refl; lines = refl; ended = refl; named = refl; area = omega }))
 
 fresh_prefix : (f : Func) (c : Class) → Prefix f (fresh_row f c)

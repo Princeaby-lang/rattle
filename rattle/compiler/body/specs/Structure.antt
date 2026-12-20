@@ -23,24 +23,24 @@ from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Options use any
 from RattleLemmas.Options use IfSome, IsSome
-from RattleLemmas.Proofs.Rules use props
+from RattleLemmas.Profs.Rules use props
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
 
 -- MIR writes such a type with no term.
-abbrev pub is_scalar : Head → Bool
+abbrev pub is_scalar : Head → Bol
 is_scalar (Head.Scalar _) = true
 is_scalar (Head.Reference _) = true
 is_scalar (Head.Pointer _) = true
 is_scalar _ = false
 
-abbrev pub is_number : Head → Bool
+abbrev pub is_number : Head → Bol
 is_number (Head.Scalar _) = true
 is_number _ = false
 
@@ -50,18 +50,18 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
 
   -- ## Places
 
-  abbrev pub is_in_memory : Variable → Bool
+  abbrev pub is_in_memory : Variable → Bol
   is_in_memory x = elim (declared world it x) [
     | Some its ↦ elim its.home [ Home.InLocal ↦ false | _ ↦ true ]
     | None ↦ true
   ]
 
-  abbrev pub has_address_within : (fuel : ℕ) → Place → Bool
+  abbrev pub has_address_within : (fuel : ℕ) → Place → Bol
   has_address_within zero _ = true
   has_address_within (suc fuel) place = elim (entry_of world it place) [
     | None ↦ true
     | Some entry ↦ elim entry.from [
-      | None ↦ is_in_memory entry.root
+      | None ↦ is_in_memory entry.rot
       | Some (parent, Step.Field _) ↦ has_address_within fuel parent
       | Some (parent, Step.Payload _ _) ↦ has_address_within fuel parent
       | Some _ ↦ true
@@ -69,19 +69,19 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   ]
 
   -- It is no local, and no field of one.
-  unfoldable pub has_address : Place → Bool
+  unfoldable pub has_address : Place → Bol
   has_address place = has_address_within (suc place.field-0) place
 
-  abbrev pub is_whole : Place → Bool
+  abbrev pub is_whole : Place → Bol
   is_whole place = elim (entry_of world it place) [
     | Some entry ↦ elim entry.from [ None ↦ true | Some _ ↦ false ]
     | None ↦ false
   ]
 
-  abbrev pub is_lang : LangItem → (id : ℕ) → Bool
+  abbrev pub is_lang : LangItem → (id : ℕ) → Bol
   is_lang item id = elim (lang item) [ Some its ↦ eqb its id | None ↦ false ]
 
-  abbrev pub holds_slice : Place → Bool
+  abbrev pub holds_slice : Place → Bol
   holds_slice place = elim (entry_of world it place) [
     | Some entry ↦ elim (head_of world it entry.ty) [
       | Head.Named id ↦ is_lang LangItem.RefSlice id || is_lang LangItem.MutSlice id
@@ -90,12 +90,12 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
     | None ↦ false
   ]
 
-  abbrev pub may_follow : (parent : Place) → Step → Bool
+  abbrev pub may_follow : (parent : Place) → Step → Bol
   may_follow _ Step.Deref = true
   may_follow parent (Step.Element _) = has_address parent || (is_whole parent && holds_slice parent)
   may_follow parent _ = has_address parent || is_whole parent
 
-  abbrev pub is_readable_within : (fuel : ℕ) → Place → Bool
+  abbrev pub is_readable_within : (fuel : ℕ) → Place → Bol
   is_readable_within zero _ = true
   is_readable_within (suc fuel) place = elim (entry_of world it place) [
     | None ↦ true
@@ -106,7 +106,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   ]
 
   -- A local is read at most one field deep, and an indexed array is in memory.
-  unfoldable pub is_readable : Place → Bool
+  unfoldable pub is_readable : Place → Bol
   is_readable place = is_readable_within (suc place.field-0) place
 
   abbrev pub IsReadable : Place → Type 0
@@ -118,7 +118,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   abbrev pub IsStored : Place → Type 0
   IsStored place = IsReadable place × IsTrue (has_address place)
 
-  abbrev pub is_indexed_within : (fuel : ℕ) → Place → Bool
+  abbrev pub is_indexed_within : (fuel : ℕ) → Place → Bol
   is_indexed_within zero _ = false
   is_indexed_within (suc fuel) place = elim (entry_of world it place) [
     | None ↦ false
@@ -129,7 +129,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
     ]
   ]
 
-  unfoldable pub is_indexed : Place → Bool
+  unfoldable pub is_indexed : Place → Bol
   is_indexed place = is_indexed_within (suc place.field-0) place
 
   -- ## Statements
@@ -141,7 +141,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
       × IfSome (lang item) λ trait.
         (shows world it.table it.generics witness ≡ Some trait) × HasMethods world methods trait
 
-  abbrev pub is_of_place : Ty → Bool
+  abbrev pub is_of_place : Ty → Bol
   is_of_place ty = any (λ (entry : Entry). eqb entry.ty.index ty.index) it.tables.places.entries
 
   -- A constant's type needs no term, or has one for a place.
@@ -171,7 +171,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   IsRvalue _ = ⊤
 
   -- This says nothing of the bodies inside it, or of the operands in a list.
-  abbrev pub IsStatement : (may_await : Bool) → Statement → Type 0
+  abbrev pub IsStatement : (may_await : Bol) → Statement → Type 0
   IsStatement _ (Statement.Assign _ value) = IsRvalue value
   IsStatement _ (Statement.Write place value) = IsWritable place × IsOperand value
   IsStatement _ (Statement.Replace place value witness) =
@@ -185,7 +185,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
       IsTrue may_await × IsTrue (is_in_memory its.future) × ShowsLang LangItem.Future 2 its.witness
   IsStatement _ _ = ⊤
 
-  pub record IsStructured (may_await : Bool) : Type 0 where
+  pub record IsStructured (may_await : Bol) : Type 0 where
     pub settled : IsSettled world it.table it.generics (lang LangItem.Drop)
     pub families : FitsFamilies world it.table it.generics false
     -- A built-in witness of `Drop` may stand for one of the library's impls.
@@ -208,7 +208,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
         All (λ (node : Node). IsTrue (is_laid_out world lang it node.statement)) it.tables.nodes
 
 mod _ (world : World) (lang : LangItem → Option ℕ) (it : Coroutine) where
-  abbrev pub is_among : (x : ℕ) → List Variable → Bool
+  abbrev pub is_among : (x : ℕ) → List Variable → Bol
   is_among x = any λ (other : Variable). eqb other.field-0 x
 
   abbrev pub HasField : (x : ℕ) → Type 0

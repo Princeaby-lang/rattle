@@ -20,19 +20,19 @@ from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Widths use bits
-from std.Bool use Bool, cond, not, ◌&&◌
+from std.Bol use Bol, cond, not, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
 -- whether the test has the outcome
-abbrev pub has_outcome : Test → Bool → Regs → Bool
+abbrev pub has_outcome : Test → Bol → Regs → Bol
 has_outcome t o ρ = cond o (test ρ t) (not (test ρ t))
 
-abbrev pub AsWay : Test → Bool → Way → Type 0
+abbrev pub AsWay : Test → Bol → Way → Type 0
 AsWay t o r = Sides [ Way.When t ] r × ((ρ : Regs) → WayAt r ρ (has_outcome t o ρ))
 
-abbrev pub BothAs : Test → Bool → Test → Bool → Option Test → Type 0
+abbrev pub BothAs : Test → Bol → Test → Bol → Option Test → Type 0
 BothAs t o u i Option.none = Unit {0}
 BothAs t o u i (Option.some r) =
     Sides [ Way.When t, Way.When u ] (Way.When r)
@@ -43,7 +43,7 @@ abbrev pub TiedAs : Walk → Test → Operand → Operand → Option Tied → Ty
 TiedAs w t y n Option.none = Unit {0}
 TiedAs w t y n (Option.some k) =
     (LiveTest (out_of w) k.equal × Live (out_of w) k.tie × Live (out_of w) k.other)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Selecting t y n fs sc
         → (TestHas sc k.equal × Has sc k.tie × Has sc k.other)
@@ -56,11 +56,11 @@ TiedAs w t y n (Option.some k) =
 abbrev pub KeyedLive : Func → Keyed → Type 0
 KeyedLive f k = LiveTest f k.test × LiveTest f k.first × LiveTest f k.second
 
-abbrev pub KeyedHas : Keyed → List Fact → (ℕ → Bool) → Type 0
+abbrev pub KeyedHas : Keyed → List Fact → (ℕ → Bol) → Type 0
 KeyedHas k fs sc = TestHas sc k.test × TestHas sc k.first × TestHas sc k.second
 
 -- whether the selects pick k.a
-abbrev pub picks_a : Keyed → Regs → Bool
+abbrev pub picks_a : Keyed → Regs → Bol
 picks_a k ρ = cond (test ρ k.test) (test ρ k.first) (has_outcome k.second k.outcome ρ)
 
 abbrev pub keyed_flag : Keyed → Regs → ℕ
@@ -70,7 +70,7 @@ abbrev pub KeyedAs : Walk → Test → Operand → Operand → Option Keyed → 
 KeyedAs w t y n Option.none = Unit {0}
 KeyedAs w t y n (Option.some k) =
     (KeyedLive (out_of w) k × Live (out_of w) k.a × Live (out_of w) k.b)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Selecting t y n fs sc
         → (KeyedHas k fs sc × Has sc k.a × Has sc k.b)
@@ -86,22 +86,22 @@ SplitAs w t (Option.some s) =
     (LiveTest (out_of w) s.on
       × All (Live (out_of w)) (of_way s.tie)
       × All (Live (out_of w)) (of_way s.apart))
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → (TestHas sc s.on × All (Has sc) (of_way s.tie) × All (Has sc) (of_way s.apart))
           × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
               → Under fs area ρ ρ' ε m
-              → (p : Bool) × (q : Bool) × WayAt s.tie ρ' p
+              → (p : Bol) × (q : Bol) × WayAt s.tie ρ' p
                 × WayAt s.apart ρ' q
                 × (test ρ' t ≡ cond (test ρ' s.on) p q)))
 
 -- k picks a as keeps says where t holds, and elsewhere as u says
-abbrev pub ByKeys : Walk → Test → Bool → Test → Operand → Operand → Option Keyed → Type 0
+abbrev pub ByKeys : Walk → Test → Bol → Test → Operand → Operand → Option Keyed → Type 0
 ByKeys w t keeps u a b Option.none = Unit {0}
 ByKeys w t keeps u a b (Option.some k) =
     (KeyedLive (out_of w) k × (k.a ≡ a) × (k.b ≡ b))
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → TestHas sc u
@@ -129,7 +129,7 @@ abbrev pub ExtremeOf : Walk → Operand → Operand → Option Extreme → Type 
 ExtremeOf w m s Option.none = Unit {0}
 ExtremeOf w m s (Option.some e) =
     Live (out_of w) e.part
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc m
         → Has sc s

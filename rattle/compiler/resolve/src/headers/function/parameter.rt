@@ -24,7 +24,7 @@ use types::{Access, Head, Item, ItemKind, Items, LangItem, Lifetime, Receiver, T
 
 /// `#[track_caller]` does nothing where something else fixes the signature. The library marks both a
 /// trait's method and each of its impls.
-fn is_tracked(definitions: &Definitions, entry: &Declared<'_>, written: Function<'_>) -> bool
+fn is_tracked(definitions: &Definitions, entry: &Declared<'_>, written: Function<'_>) -> bol
     requires { IfSome entry.now.home.owner (HasItem definitions.now.items) }
 {
     let (item, all) = (entry.item, entry.item.attributes());
@@ -188,7 +188,7 @@ fn typed_receiver(
     types: &Inference,
     ty: Ty,
     self_ty: Ty,
-    is_of_trait: bool,
+    is_of_trait: bol,
 ) -> Option<(Receiver, Option<Lifetime>)>
     requires { Has types.now.table ty × Has types.now.table self_ty }
 {
@@ -203,7 +203,7 @@ fn typed_receiver(
             Receiver::Reference(access),
             lifetime,
         )),
-        // Method lookup tells the rest from a plain `self` by this head.
+        // Method lokup tells the rest from a plain `self` by this head.
         head if !is_of_trait && head == types.head(self_ty) => None,
         Head::Named(id) if definitions.items().lang(LangItem::PinRef) == Some(id) => Some((
             Receiver::Value,
@@ -241,7 +241,7 @@ fn shared_for(types: &Inference, reference: Ty, target: Ty) -> Option<Lifetime>
 }
 
 /// Whether a type is a struct that has `Deref`, with this first argument.
-fn points_to(definitions: &Definitions, types: &Inference, pointer: Ty, pointee: Ty) -> bool
+fn points_to(definitions: &Definitions, types: &Inference, pointer: Ty, pointee: Ty) -> bol
     requires { Has types.now.table pointer × Has types.now.table pointee }
 {
     let (head, deref) = (
@@ -282,7 +282,7 @@ fn owning<'a>(scope: &mut Scope<'a>, types: &mut Inference, access: Access, ty: 
     types.make(Head::Reference(access), &[lifetime], &[ty])
 }
 
-fn is_self(pattern: Pattern<'_>) -> bool {
+fn is_self(pattern: Pattern<'_>) -> bol {
     match pattern.kind() {
         PatternKind::Path(path) => matches!(path.as_ident(), Some(name) if name.as_str() == "self"),
         PatternKind::Binding { name, .. } => name.as_str() == "self",
@@ -290,7 +290,7 @@ fn is_self(pattern: Pattern<'_>) -> bool {
     }
 }
 
-fn is_pinned(pattern: Pattern<'_>) -> bool {
+fn is_pinned(pattern: Pattern<'_>) -> bol {
     match pattern.kind() {
         PatternKind::Binding {
             by_reference: false,
@@ -302,7 +302,7 @@ fn is_pinned(pattern: Pattern<'_>) -> bool {
 }
 
 /// The shim of a `dyn FnOnce` gets its closure where it lies.
-fn takes_self_in_place(items: &Items, owner: Option<ItemId>) -> bool
+fn takes_self_in_place(items: &Items, owner: Option<ItemId>) -> bol
     requires { IfSome owner (HasItem items.now) }
 {
     let trait_id = trait_behind(items, owner);

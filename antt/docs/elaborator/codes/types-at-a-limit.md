@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/at_a_limit.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -46,7 +46,7 @@ A stretch of the text, as antt writes one: `3:1–3:20`.
 
 ## `WhereATaskStopped`
 
-Where a declaration's elaboration stood when a limit stopped it, and where its steps had gone.
+Where a declaration's elaboration stod when a limit stopped it, and where its steps had gone.
 
 | Field | Type | What it is |
 |---|---|---|

@@ -95,7 +95,7 @@ from mathlib.Combinatorics.Quiver.Basic use
     Quiver-Hom-coded, Quiver-Hom-unwrap-cast, Quiver-Hom-wrap-cast
 from mathlib.Core.Prelude use Option-coded
 from mathlib.Prelude.Base use
-    Coded, El-encodes, Subtype, any_proof, ap, enc, eq_self, in_eq, logic, none, out_eq, refl, some,
+    Coded, El-encodes, Subtype, any_prof, ap, enc, eq_self, in_eq, logic, none, out_eq, refl, some,
     sym, ×_encodes, Π_encodes, ⇑, ⇓, ∀ᵖ, ◌→ᵖ◌, ◌∙◌, ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌⬝₀, ◌⬝₁, ◌⬝◌
 use mathlib.Tactic.CategoryTheory.Reassoc.Reassoc
 pub mod Cocone where
@@ -117,7 +117,7 @@ mod WalkingSpan where
   pub mod Hom where
     pub from mathlib.CategoryTheory.Limits.Shapes.Pullback.Cospan.WalkingSpan.Hom use fst, snd
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Limits.IsLimit use IsLimit, IsColimit
 
   pub mod IsColimit where
@@ -340,7 +340,7 @@ pub mod PullbackCone where
       is_limit_aux-fac lift fac_left fac_right s (some WalkingPair.right) = fac_right s
 
       -- This is a slightly more convenient method to verify that a pullback cone is a limit cone.
-      -- It only asks for a proof of facts that carry any mathematical content
+      -- It only asks for a prof of facts that carry any mathematical content
       unfoldable pub is_limit_aux :
           (lift : (s : PullbackCone f g) → s.pt ⟶⟨ 𝒞 ⟩ t.pt)
           (fac_left : (s : PullbackCone f g) → lift s ≫ fst t ≐ fst s)
@@ -348,7 +348,7 @@ pub mod PullbackCone where
           (uniq : (s : PullbackCone f g) (m : s.pt ⟶⟨ 𝒞 ⟩ t.pt)
             → ((j : WalkingCospan) → m ≫ (⇓ t.π).app j ≡ (⇓ s.π).app j)
             → m ≐ lift s)
-          → Root.IsLimit ⦃𝒥 = _⦄ t
+          → Rot.IsLimit ⦃𝒥 = _⦄ t
       is_limit_aux lift fac_left fac_right uniq = record {
         lift = lift;
         fac' = is_limit_aux-fac lift fac_left fac_right;
@@ -356,7 +356,7 @@ pub mod PullbackCone where
       }
 
       -- This is another convenient method to verify that a pullback cone is a limit cone. It
-      -- only asks for a proof of facts that carry any mathematical content, and allows access to
+      -- only asks for a prof of facts that carry any mathematical content, and allows access to
       -- the same `s` for all parts.
       unfoldable pub is_limit_aux' :
           (create : (s : PullbackCone f g)
@@ -364,7 +364,7 @@ pub mod PullbackCone where
               l ≫ fst t ≡ᵖ fst s
               ∧ᵖ l ≫ snd t ≡ᵖ snd s
               ∧ᵖ ∀ᵖ λ (m : s.pt ⟶⟨ 𝒞 ⟩ t.pt). m ≫ fst t ≡ᵖ fst s →ᵖ m ≫ snd t ≡ᵖ snd s →ᵖ m ≡ᵖ l)
-          → Root.IsLimit ⦃𝒥 = _⦄ t
+          → Rot.IsLimit ⦃𝒥 = _⦄ t
       is_limit_aux' create =
           is_limit_aux (λ s. (create s).0) (λ s. (create s).1 ⬝₀) (λ s. (create s).1 ⬝₁ ⬝₀)
             λ s x w.
@@ -383,16 +383,16 @@ pub mod PullbackCone where
             → m ≫ fst ≡ PullbackCone.fst s
             → m ≫ snd ≡ PullbackCone.snd s
             → m ≐ lift s)
-          → Root.IsLimit ⦃𝒥 = _⦄ (PullbackCone.mk fst snd eq)
+          → Rot.IsLimit ⦃𝒥 = _⦄ (PullbackCone.mk fst snd eq)
       mk {fst} {snd} eq lift fac_left fac_right uniq =
           is_limit_aux (PullbackCone.mk fst snd eq) lift fac_left fac_right
             λ s m w. uniq s m (w WalkingCospan.left) (w WalkingCospan.right)
 
       mod _ {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Z} {g : Y ⟶⟨ 𝒞 ⟩ Z} {t : PullbackCone f g}
-          (ht : Root.IsLimit ⦃𝒥 = _⦄ t) {W : C} where
+          (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) {W : C} where
         pub hom_ext :
             {k l : W ⟶⟨ 𝒞 ⟩ t.pt} (h₀ : k ≫ fst t ≡ l ≫ fst t) (h₁ : k ≫ snd t ≡ l ≫ snd t) → k ≡ l
-        hom_ext h₀ h₁ = Root.IsLimit.hom_ext ⦃𝒥 = _⦄ ht (equalizer_ext t h₀ h₁)
+        hom_ext h₀ h₁ = Rot.IsLimit.hom_ext ⦃𝒥 = _⦄ ht (equalizer_ext t h₀ h₁)
 
         -- If `t` is a limit pullback cone over `f` and `g` and `h : W ⟶ X` and `k : W ⟶ Y` are such
         -- that `h ≫ f ≡ k ≫ g`, then we get `l : W ⟶ t.pt`, which satisfies `l ≫ fst t ≡ h` and
@@ -409,7 +409,7 @@ pub mod PullbackCone where
 
       pub lift-fst_assoc :
           {Z₁ : C} {f : X ⟶⟨ 𝒞 ⟩ Z₁} {g : Y ⟶⟨ 𝒞 ⟩ Z₁} {t : PullbackCone f g}
-          (ht : Root.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
+          (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
           (w : h₁ ≫ f ≐ k ≫ g) {Z₂ : C} (h₂ : X ⟶⟨ 𝒞 ⟩ Z₂)
           → lift ht h₁ k w ≫ fst t ≫ h₂ ≡ h₁ ≫ h₂
       lift-fst_assoc ht h₁ k w h₂ =
@@ -417,7 +417,7 @@ pub mod PullbackCone where
 
       pub lift-snd :
           {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Z} {g : Y ⟶⟨ 𝒞 ⟩ Z} {t : PullbackCone f g}
-          (ht : Root.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
+          (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
           (w : h ≫ f ≐ k ≫ g)
           → lift ht h k w ≫ snd t ≡ k
       unfolding lift
@@ -427,19 +427,19 @@ pub mod PullbackCone where
 
       pub lift-snd_assoc :
           {Z₁ : C} {f : X ⟶⟨ 𝒞 ⟩ Z₁} {g : Y ⟶⟨ 𝒞 ⟩ Z₁} {t : PullbackCone f g}
-          (ht : Root.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
+          (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
           (w : h₁ ≫ f ≐ k ≫ g) {Z₂ : C} (h₂ : Y ⟶⟨ 𝒞 ⟩ Z₂)
           → lift ht h₁ k w ≫ snd t ≫ h₂ ≡ k ≫ h₂
       lift-snd_assoc ht h₁ k w h₂ =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (lift-snd ht h₁ k w) h₂
 
       mod _ {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Z} {g : Y ⟶⟨ 𝒞 ⟩ Z} {t : PullbackCone f g}
-          (ht : Root.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
+          (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) {W : C} (h : W ⟶⟨ 𝒞 ⟩ X) (k : W ⟶⟨ 𝒞 ⟩ Y)
           (w : h ≫ f ≐ k ≫ g) where
         pub lift'-fac_fst-fac_snd : lift ht h k w ≫ fst t ≐ h × lift ht h k w ≫ snd t ≐ k
         lift'-fac_fst-fac_snd =
-            simp (any_proof (λ x. lift ht h k x ≫ fst t) (lift-fst _ _ _ w), eq_self,
-                any_proof (λ x. lift ht h k x ≫ snd t) (lift-snd _ _ _ w), logic)
+            simp (any_prof (λ x. lift ht h k x ≫ fst t) (lift-fst _ _ _ w), eq_self,
+                any_prof (λ x. lift ht h k x ≫ snd t) (lift-snd _ _ _ w), logic)
               tt
 
         -- If `t` is a limit pullback cone over `f` and `g` and `h : W ⟶ X` and `k : W ⟶ Y` are such
@@ -448,17 +448,17 @@ pub mod PullbackCone where
         unfoldable pub lift' : Subtype λ (l : W ⟶⟨ 𝒞 ⟩ t.pt). l ≫ fst t ≡ᵖ h ∧ᵖ l ≫ snd t ≡ᵖ k
         lift' = (lift ht h k w,
             enc {P = lift ht h k w ≫ fst t ≐ h × lift ht h k w ≫ snd t ≐ k} (
-              simp (any_proof (λ x. lift ht h k x ≫ fst t) (lift-fst _ _ _ w), eq_self,
-                  any_proof (λ x. lift ht h k x ≫ snd t) (lift-snd _ _ _ w), logic)
+              simp (any_prof (λ x. lift ht h k x ≫ fst t) (lift-fst _ _ _ w), eq_self,
+                  any_prof (λ x. lift ht h k x ≫ snd t) (lift-snd _ _ _ w), logic)
                 tt))
 
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     mod _ {X Y Z : C} {f : X ⟶⟨ 𝒞 ⟩ Z} {g : Y ⟶⟨ 𝒞 ⟩ Z} where
       -- The pullback cone reconstructed using `mk` from a pullback cone that is a
       -- limit, is also a limit.
-      unfoldable pub mk_self_is_limit : {t : PullbackCone f g} (ht : Root.IsLimit ⦃𝒥 = _⦄ t)
-          → Root.IsLimit ⦃𝒥 = _⦄ (mk (fst t) (snd t) (in_eq (condition t)))
-      mk_self_is_limit {t} ht = Root.IsLimit.of_iso_limit ⦃𝒥 = _⦄ ht (eta t)
+      unfoldable pub mk_self_is_limit : {t : PullbackCone f g} (ht : Rot.IsLimit ⦃𝒥 = _⦄ t)
+          → Rot.IsLimit ⦃𝒥 = _⦄ (mk (fst t) (snd t) (in_eq (condition t)))
+      mk_self_is_limit {t} ht = Rot.IsLimit.of_iso_limit ⦃𝒥 = _⦄ ht (eta t)
 
       -- The pullback cone obtained by flipping `fst` and `snd`.
       abbrev pub flip : (t : PullbackCone f g) → PullbackCone g f
@@ -483,24 +483,24 @@ pub mod PullbackCone where
 
       -- The flip of a pullback square is a pullback square.
       unfoldable pub flip_is_limit :
-          {t : PullbackCone f g} (ht : Root.IsLimit ⦃𝒥 = _⦄ t) → Root.IsLimit ⦃𝒥 = _⦄ (flip t)
+          {t : PullbackCone f g} (ht : Rot.IsLimit ⦃𝒥 = _⦄ t) → Rot.IsLimit ⦃𝒥 = _⦄ (flip t)
       flip_is_limit {t} ht =
           PullbackCone.IsLimit.mk (in_eq (sym (condition t))) (λ s. ht.lift (flip s))
-            (λ s. in_eq (simp (Root.IsLimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingCospan.right)))
-            (λ s. in_eq (simp (Root.IsLimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingCospan.left)))
+            (λ s. in_eq (simp (Rot.IsLimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingCospan.right)))
+            (λ s. in_eq (simp (Rot.IsLimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingCospan.left)))
             λ s _ h₁ h₂.
               let instance i = WidePullbackShape.category {J = WalkingPair} in
               in_eq (
                 PullbackCone.IsLimit.hom_ext ht
-                  (simp (h₂, Root.IsLimit.fac ht (flip s) WalkingCospan.left))
-                  (simp (h₁, Root.IsLimit.fac ht (flip s) WalkingCospan.right)))
+                  (simp (h₂, Rot.IsLimit.fac ht (flip s) WalkingCospan.left))
+                  (simp (h₁, Rot.IsLimit.fac ht (flip s) WalkingCospan.right)))
 
     -- A square is a pullback square if its flip is.
     unfoldable pub is_limit_of_flip :
         {X Y Z : C} {f : X ⟶⟨ 𝒞 ⟩ Z} {g : Y ⟶⟨ 𝒞 ⟩ Z} {t : PullbackCone f g}
-        (ht : Root.IsLimit ⦃𝒥 = _⦄ (flip t))
-        → Root.IsLimit ⦃𝒥 = _⦄ t
-    is_limit_of_flip {t} ht = Root.IsLimit.of_iso_limit ⦃𝒥 = _⦄ (flip_is_limit ht) (flip_flip_iso t)
+        (ht : Rot.IsLimit ⦃𝒥 = _⦄ (flip t))
+        → Rot.IsLimit ⦃𝒥 = _⦄ t
+    is_limit_of_flip {t} ht = Rot.IsLimit.of_iso_limit ⦃𝒥 = _⦄ (flip_is_limit ht) (flip_flip_iso t)
 
 pub mod Cone where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄
@@ -511,7 +511,7 @@ pub mod Cone where
     -- `cospan (F $₁ inl) (F $₁ inr)`, and a pullback cone on `F $₁ inl` and `F $₁ inr`, we
     -- get a cone on `F`.
     --
-    -- If you're thinking about using this, have a look at `HasPullbacks.of_HasLimit-cospan`,
+    -- If you're thinking about using this, have a lok at `HasPullbacks.of_HasLimit-cospan`,
     -- which you may find to be an easier way of achieving your goal.
     abbrev pub of_pullback_cone : Cone ⦃𝒥 = _⦄ F
     of_pullback_cone = record { pt = t.pt; π = t.π ≫ (diagram-Iso-cospan F).inv }
@@ -811,7 +811,7 @@ pub mod PushoutCocone where
           fac_right s
 
       -- This is a slightly more convenient method to verify that a pushout cocone is a colimit
-      -- cocone. It only asks for a proof of facts that carry any mathematical content
+      -- cocone. It only asks for a prof of facts that carry any mathematical content
       unfoldable pub is_colimit_aux :
           (desc : (s : PushoutCocone f g) → t.pt ⟶⟨ 𝒞 ⟩ s.pt)
           (fac_left : (s : PushoutCocone f g) → inl t ≫ desc s ≐ inl s)
@@ -819,7 +819,7 @@ pub mod PushoutCocone where
           (uniq : (s : PushoutCocone f g) (m : t.pt ⟶⟨ 𝒞 ⟩ s.pt)
             → ((j : WalkingSpan) → (⇓ t.ι).app j ≫ m ≡ (⇓ s.ι).app j)
             → m ≐ desc s)
-          → Root.IsColimit ⦃𝒥 = _⦄ t
+          → Rot.IsColimit ⦃𝒥 = _⦄ t
       is_colimit_aux desc fac_left fac_right uniq = record {
         desc = desc;
         fac' = is_colimit_aux-fac desc fac_left fac_right;
@@ -827,7 +827,7 @@ pub mod PushoutCocone where
       }
 
       -- This is another convenient method to verify that a pushout cocone is a colimit cocone. It
-      -- only asks for a proof of facts that carry any mathematical content, and allows access to
+      -- only asks for a prof of facts that carry any mathematical content, and allows access to
       -- the same `s` for all parts.
       unfoldable pub is_colimit_aux' :
           (create : (s : PushoutCocone f g)
@@ -835,7 +835,7 @@ pub mod PushoutCocone where
               inl t ≫ l ≡ᵖ inl s
               ∧ᵖ inr t ≫ l ≡ᵖ inr s
               ∧ᵖ ∀ᵖ λ (m : t.pt ⟶⟨ 𝒞 ⟩ s.pt). inl t ≫ m ≡ᵖ inl s →ᵖ inr t ≫ m ≡ᵖ inr s →ᵖ m ≡ᵖ l)
-          → Root.IsColimit ⦃𝒥 = _⦄ t
+          → Rot.IsColimit ⦃𝒥 = _⦄ t
       is_colimit_aux' create =
           is_colimit_aux (λ s. (create s).0) (λ s. (create s).1 ⬝₀) (λ s. (create s).1 ⬝₁ ⬝₀)
             λ s x w.
@@ -844,10 +844,10 @@ pub mod PushoutCocone where
   pub mod IsColimit where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} where
       mod _ {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z} {t : PushoutCocone f g}
-          (ht : Root.IsColimit ⦃𝒥 = _⦄ t) {W : C} where
+          (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) {W : C} where
         pub hom_ext :
             {k l : t.pt ⟶⟨ 𝒞 ⟩ W} (h₀ : inl t ≫ k ≡ inl t ≫ l) (h₁ : inr t ≫ k ≡ inr t ≫ l) → k ≡ l
-        hom_ext h₀ h₁ = Root.IsColimit.hom_ext ⦃𝒥 = _⦄ ht (coequalizer_ext t h₀ h₁)
+        hom_ext h₀ h₁ = Rot.IsColimit.hom_ext ⦃𝒥 = _⦄ ht (coequalizer_ext t h₀ h₁)
 
         -- If `t` is a colimit pushout cocone over `f` and `g` and `h : Y ⟶ W` and `k : Z ⟶ W` are
         -- morphisms satisfying `f ≫ h ≡ g ≫ k`, then we have a factorization `l : t.pt ⟶ W` such
@@ -865,7 +865,7 @@ pub mod PushoutCocone where
 
       pub inl-desc_assoc :
           {Z₁ : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z₁} {t : PushoutCocone f g}
-          (ht : Root.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : Y ⟶⟨ 𝒞 ⟩ W) (k : Z₁ ⟶⟨ 𝒞 ⟩ W)
+          (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : Y ⟶⟨ 𝒞 ⟩ W) (k : Z₁ ⟶⟨ 𝒞 ⟩ W)
           (w : f ≫ h₁ ≐ g ≫ k) {Z₂ : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z₂)
           → inl t ≫ desc ht h₁ k w ≫ h₂ ≡ h₁ ≫ h₂
       inl-desc_assoc ht h₁ k w h₂ =
@@ -873,7 +873,7 @@ pub mod PushoutCocone where
 
       pub inr-desc :
           {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z} {t : PushoutCocone f g}
-          (ht : Root.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h : Y ⟶⟨ 𝒞 ⟩ W) (k : Z ⟶⟨ 𝒞 ⟩ W)
+          (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h : Y ⟶⟨ 𝒞 ⟩ W) (k : Z ⟶⟨ 𝒞 ⟩ W)
           (w : f ≫ h ≐ g ≫ k)
           → inr t ≫ desc ht h k w ≡ k
       unfolding desc
@@ -883,7 +883,7 @@ pub mod PushoutCocone where
 
       pub inr-desc_assoc :
           {Z₁ : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z₁} {t : PushoutCocone f g}
-          (ht : Root.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : Y ⟶⟨ 𝒞 ⟩ W) (k : Z₁ ⟶⟨ 𝒞 ⟩ W)
+          (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h₁ : Y ⟶⟨ 𝒞 ⟩ W) (k : Z₁ ⟶⟨ 𝒞 ⟩ W)
           (w : f ≫ h₁ ≐ g ≫ k) {Z₂ : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z₂)
           → inr t ≫ desc ht h₁ k w ≫ h₂ ≡ k ≫ h₂
       inr-desc_assoc ht h₁ k w h₂ =
@@ -894,13 +894,13 @@ pub mod PushoutCocone where
       -- `inl t ≫ l ≡ h` and `inr t ≫ l ≡ k`.
       unfoldable pub desc' :
           {Z : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z} {t : PushoutCocone f g}
-          (ht : Root.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h : Y ⟶⟨ 𝒞 ⟩ W) (k : Z ⟶⟨ 𝒞 ⟩ W)
+          (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) {W : C} (h : Y ⟶⟨ 𝒞 ⟩ W) (k : Z ⟶⟨ 𝒞 ⟩ W)
           (w : f ≫ h ≐ g ≫ k)
           → Subtype λ (l : t.pt ⟶⟨ 𝒞 ⟩ W). inl t ≫ l ≡ᵖ h ∧ᵖ inr t ≫ l ≡ᵖ k
       desc' {t} ht h k w = (desc ht h k w,
           enc {P = inl t ≫ desc ht h k w ≐ h × inr t ≫ desc ht h k w ≐ k} (
-            simp (any_proof (λ x. inl t ≫ desc ht h k x) (inl-desc _ _ _ w), eq_self,
-                any_proof (λ x. inr t ≫ desc ht h k x) (inr-desc _ _ _ w), logic)
+            simp (any_prof (λ x. inl t ≫ desc ht h k x) (inl-desc _ _ _ w), eq_self,
+                any_prof (λ x. inr t ≫ desc ht h k x) (inr-desc _ _ _ w), logic)
               tt))
 
       -- This is a more convenient formulation to show that a `PushoutCocone` constructed using
@@ -914,7 +914,7 @@ pub mod PushoutCocone where
             → inl' ≫ m ≡ inl s
             → inr' ≫ m ≡ inr s
             → m ≐ desc s)
-          → Root.IsColimit ⦃𝒥 = _⦄ (PushoutCocone.mk inl' inr' eq)
+          → Rot.IsColimit ⦃𝒥 = _⦄ (PushoutCocone.mk inl' inr' eq)
       mk {inl'} {inr'} eq desc fac_left fac_right uniq =
           is_colimit_aux (PushoutCocone.mk inl' inr' eq) desc fac_left fac_right
             λ s m w. uniq s m (w WalkingSpan.left) (w WalkingSpan.right)
@@ -923,9 +923,9 @@ pub mod PushoutCocone where
     mod _ {X Y Z : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z} where
       -- The pushout cocone reconstructed using `mk` from a pushout cocone that is a
       -- colimit, is also a colimit.
-      unfoldable pub mk_self_is_colimit : {t : PushoutCocone f g} (ht : Root.IsColimit ⦃𝒥 = _⦄ t)
-          → Root.IsColimit ⦃𝒥 = _⦄ (mk (inl t) (inr t) (in_eq (condition t)))
-      mk_self_is_colimit {t} ht = Root.IsColimit.of_iso_colimit ⦃𝒥 = _⦄ ht (eta t)
+      unfoldable pub mk_self_is_colimit : {t : PushoutCocone f g} (ht : Rot.IsColimit ⦃𝒥 = _⦄ t)
+          → Rot.IsColimit ⦃𝒥 = _⦄ (mk (inl t) (inr t) (in_eq (condition t)))
+      mk_self_is_colimit {t} ht = Rot.IsColimit.of_iso_colimit ⦃𝒥 = _⦄ ht (eta t)
 
       -- The pushout cocone obtained by flipping `inl` and `inr`.
       abbrev pub flip : (t : PushoutCocone f g) → PushoutCocone g f
@@ -950,25 +950,25 @@ pub mod PushoutCocone where
 
       -- The flip of a pushout square is a pushout square.
       unfoldable pub flip_is_colimit :
-          {t : PushoutCocone f g} (ht : Root.IsColimit ⦃𝒥 = _⦄ t) → Root.IsColimit ⦃𝒥 = _⦄ (flip t)
+          {t : PushoutCocone f g} (ht : Rot.IsColimit ⦃𝒥 = _⦄ t) → Rot.IsColimit ⦃𝒥 = _⦄ (flip t)
       flip_is_colimit {t} ht =
           PushoutCocone.IsColimit.mk (in_eq (sym (condition t))) (λ s. ht.desc (flip s))
-            (λ s. in_eq (simp (Root.IsColimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingSpan.right)))
-            (λ s. in_eq (simp (Root.IsColimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingSpan.left)))
+            (λ s. in_eq (simp (Rot.IsColimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingSpan.right)))
+            (λ s. in_eq (simp (Rot.IsColimit.fac ⦃𝒥 = _⦄ ht (flip s) WalkingSpan.left)))
             λ s _ h₁ h₂.
               let instance i = WidePushoutShape.category {J = WalkingPair} in
               in_eq (
                 PushoutCocone.IsColimit.hom_ext ht
-                  (simp (h₂, Root.IsColimit.fac ht (flip s) WalkingSpan.left))
-                  (simp (h₁, Root.IsColimit.fac ht (flip s) WalkingSpan.right)))
+                  (simp (h₂, Rot.IsColimit.fac ht (flip s) WalkingSpan.left))
+                  (simp (h₁, Rot.IsColimit.fac ht (flip s) WalkingSpan.right)))
 
     -- A square is a pushout square if its flip is.
     unfoldable pub is_colimit_of_flip :
         {X Y Z : C} {f : X ⟶⟨ 𝒞 ⟩ Y} {g : X ⟶⟨ 𝒞 ⟩ Z} {t : PushoutCocone f g}
-        (ht : Root.IsColimit ⦃𝒥 = _⦄ (flip t))
-        → Root.IsColimit ⦃𝒥 = _⦄ t
+        (ht : Rot.IsColimit ⦃𝒥 = _⦄ (flip t))
+        → Rot.IsColimit ⦃𝒥 = _⦄ t
     is_colimit_of_flip {t} ht =
-        Root.IsColimit.of_iso_colimit ⦃𝒥 = _⦄ (flip_is_colimit ht) (flip_flip_iso t)
+        Rot.IsColimit.of_iso_colimit ⦃𝒥 = _⦄ (flip_is_colimit ht) (flip_flip_iso t)
 
 pub mod Cocone where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄
@@ -979,7 +979,7 @@ pub mod Cocone where
     -- `Limits.span (F $₁ fst) (F $₁ snd)`, and a pushout cocone on `F $₁ fst` and `F $₁ snd`,
     -- we get a cocone on `F`.
     --
-    -- If you're thinking about using this, have a look at `HasPushouts.of_HasColimit-span`, which
+    -- If you're thinking about using this, have a lok at `HasPushouts.of_HasColimit-span`, which
     -- you may find to be an easier way of achieving your goal.
     abbrev pub of_pushout_cocone : Cocone ⦃𝒥 = _⦄ F
     of_pushout_cocone = record { pt = t.pt; ι = (diagram-Iso-span F).hom ≫ t.ι }

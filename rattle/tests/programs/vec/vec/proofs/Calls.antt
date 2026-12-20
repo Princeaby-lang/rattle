@@ -12,9 +12,9 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     FindsAlive, and_scalar, asking_nothing, asking_only, callee_contract, calls_down, finding,
     only_starred, passing_in, scalar_owned, scalars, starred_part, the_callee, with_plain
 from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use
-    CanCall, IsAsWanted, bound_floor, by_contract, this_call
+    CanCall, IsAsWanted, bound_flor, by_contract, this_call
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use passed_on
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, values
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms, values
 from Rattle.core.specs.Lemmas.Tokens {𝓁} use bounded_callee, with_bound
 from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use covering
 use Rattle.core.specs.Lemmas.Written
@@ -37,8 +37,8 @@ from RattleOwnership.Meaning {𝓁} use mean, own, place
 from RattleOwnership.Model use Model, number
 from RattleOwnership.Name {𝓁} use concrete_of, life_in
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Place {𝓁} use room
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Place {𝓁} use rom
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use pointer_model, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -51,14 +51,14 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
 from RattleSpecs.Forms.Needs use Offers
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, comm, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
-from RattleStatements.Goal {𝓁} use AreMet, Budget, own_floor
-from RattleStatements.Proofs.Calls {𝓁} use all_met_above, called, declared_at
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at, to_height
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleStatements.Goal {𝓁} use AreMet, Budget, own_flor
+from RattleStatements.Profs.Calls {𝓁} use all_met_above, called, declared_at
+from RattleStatements.Profs.Flors {𝓁} use may_call_at, to_height
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Observing use observed_mono
 from native.List use length
@@ -70,7 +70,7 @@ IsLive B τ T = (τ.lifetime ⊑ B.witnesses.during) × (B.witnesses.during ⊑ 
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ (G : Basics) (B : Budget) ⦃free : IsUnlimited B.wanted.may⦄ (τ : Token) (t : Thread)
-      (suits : Offers (needs_for B.wanted (own_floor B)) t) where
+      (suits : Offers (needs_for B.wanted (own_flor B)) t) where
     abbrev one_scalar : (ty : Ty) (v : Value) → emp ⊢ own (Scalar ty) (scalar_model v) v ∗ emp
     one_scalar ty v = and_scalar G ty v itself
 
@@ -145,7 +145,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (callee_at contracts.ptr-read-contract S.declarations (record { T = T }))
             [ (raw_pointer_type, ptr p) ]
             (place T.name m p)
-            (λ v. own T.name m v ∗ room (concrete_of T.name) p)
+            (λ v. own T.name m v ∗ rom (concrete_of T.name) p)
             (concrete_of T.name)
     to_read T live it p m =
         by_contract
@@ -155,10 +155,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (live.0, passed_on B t _ suits, calls_down B 1)
           (only_starred (one_scalar _ (ptr p)) λ _. asking_only B.wanted tt)
           λ v _. for_each λ o. by do
-            from [ "value", "_", "model", "room" ]
+            from [ "value", "_", "model", "rom" ]
             _ ← obtain "value" itself
             e ← obtain "model" itself
-            exact [ "value", "room" ] (mono (along (λ n. own T.name n v) e) itself)
+            exact [ "value", "rom" ] (mono (along (λ n. own T.name n v) e) itself)
 
     pub to_write : (T : SourceType)
         → IsLive B τ T
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (callee_at contracts.ptr-write-contract S.declarations
               (record { T = T }))
             [ (raw_pointer_type, ptr p), (concrete_of T.name, w) ]
-            (own T.name m w ∗ room (concrete_of T.name) p)
+            (own T.name m w ∗ rom (concrete_of T.name) p)
             (λ _. place T.name m p)
             unit_type
     to_write T live it p m w =
@@ -198,8 +198,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (raw_pointer_type, ptr target),
               (usize_type, a_usize (length models)),
             ]
-            (values T.name source models ∗ rooms T.name target (length models))
-            (λ _. rooms T.name source (length models) ∗ values T.name target models)
+            (values T.name source models ∗ roms T.name target (length models))
+            (λ _. roms T.name source (length models) ∗ values T.name target models)
             unit_type
     to_copy_nonoverlapping T live it source target models =
         by_contract
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             λ _. Written.asking_nothing B.wanted refl)
           λ v _.
             starred_part _ _
-              (λ _. rooms T.name source (length models) ∗ values T.name target models) v
+              (λ _. roms T.name source (length models) ∗ values T.name target models) v
 
     pub to_allocate : (T : SourceType)
         → IsOffered G.markers alloc_contracts.alloc-allocate-contract.id
@@ -233,7 +233,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let p = pointer_of v in
               given
                 ((v ≡ ptr p) × IsSize count)
-                (rooms T.name p count ∗ mean (allocation T.name p count)))
+                (roms T.name p count ∗ mean (allocation T.name p count)))
             non_null_type
     to_allocate T it heap count =
         by_contract
@@ -250,7 +250,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 second _
                 ⨾ along
                     (λ u.
-                      rooms T.name (pointer_of u) count
+                      roms T.name (pointer_of u) count
                       ∗ mean (allocation T.name (pointer_of u) count))
                     (sym e)
                 ⨾ give ((typed_raw (as_raw typed)).0, is_size))
@@ -265,7 +265,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (callee_at alloc_contracts.alloc-deallocate-contract S.declarations
               (record { T = T }))
             [ (non_null_type, ptr p), (usize_type, a_usize count) ]
-            (rooms T.name p count ∗ mean (allocation T.name p count))
+            (roms T.name p count ∗ mean (allocation T.name p count))
             (λ _. emp)
             unit_type
     to_deallocate T it heap p count =
@@ -292,14 +292,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (g.T-Drop.drop-allows (this_call B π) (g.T.decode π m) panic))
                 ∗ place g.T.name m p)
               (λ _.
-                observed (λ π. g.T-Drop.dropped (g.T.decode π m)) ∗ room (concrete_of g.T.name) p)
+                observed (λ π. g.T-Drop.dropped (g.T.decode π m)) ∗ rom (concrete_of g.T.name) p)
               unit_type
     to_drop_in_place g it met lasts p m =
         let f = contracts.ptr-drop_in_place-contract in
         let here = f.at_generics S.declarations g in
-        by_contract (contract_at (header_at here.callable B.wanted (bound_floor B 1)) 0)
+        by_contract (contract_at (header_at here.callable B.wanted (bound_flor B 1)) 0)
           (declared_at B.wanted (
-            called G f g (bound_floor B 0) it tt (
+            called G f g (bound_flor B 0) it tt (
               all_met_above G B.wanted.is_total here.constraints
                 (to_height B B.witnesses.during 0 ⊑_refl) met)))
           (Written.with_ghost (record { model = m; value = λ π. g.T.decode π m })

@@ -13,16 +13,16 @@ from RattleLanguage.Floats use is_pattern
 from RattleLanguage.Options use only_if
 from RattleLanguage.Syntax use IntTy, i16, i32, i64, i8, u16, u32, u64, u8
 from RattleLanguage.Value use
-    Provenance, Value, bool, byte, fits, float, int, maybe_nan, no_provenance, ptr, to_bits, uninit,
+    Provenance, Value, bol, byte, fits, float, int, maybe_nan, no_provenance, ptr, to_bits, uninit,
     unit
-from RattleLemmas.Widths use of_bool
-from RattleTrees.Node use Choice, choose, ret
-from std.Bool use Bool, cond, not, true
+from RattleLemmas.Widths use of_bol
+from RattleTrees.Node use Choice, chose, ret
+from std.Bol use Bol, cond, not, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub int_type : Width → (signed : Bool) → IntTy
+abbrev pub int_type : Width → (signed : Bol) → IntTy
 int_type Width.W8 signed = cond signed i8 u8
 int_type Width.W16 signed = cond signed i16 u16
 int_type Width.W32 signed = cond signed i32 u32
@@ -38,9 +38,9 @@ IsValid (Value.int ty n) = fits ty n ≡ true
 IsValid (Value.ptr pointer) = pointer.address < 2 ^ 64
 IsValid _ = Unit
 
--- A NaN with no bits is any NaN's pattern. An integer of 128 bits is one number too.
+-- A NaN with no bits is any NaN's pattern. An integer of 128 bits is one number to.
 abbrev pub IsNumberOf : ℕ → Value → Type 0
-IsNumberOf n (bool b) = n ≡ of_bool b
+IsNumberOf n (bol b) = n ≡ of_bol b
 IsNumberOf n (int ty it) = n ≡ to_bits ty it
 IsNumberOf n (ptr pointer) = n ≡ pointer.address % 2 ^ 64
 IsNumberOf n unit = n ≡ 0
@@ -79,10 +79,10 @@ mod _ (Holds : Value → Type 0) where
   abbrev pub CanGive : Option Action → Type 0
   CanGive none = Unit
   CanGive (some (ret value)) = Holds value
-  CanGive (some (choose arity next)) = (choice : Choice arity) × UnlessNone (next choice)
+  CanGive (some (chose arity next)) = (choice : Choice arity) × UnlessNone (next choice)
   CanGive _ = ⊥
 
-mod _ (needs : Bool) (word : ℕ) where
+mod _ (needs : Bol) (word : ℕ) where
   abbrev pub IsValue : Value → Type 0
   IsValue value = (needs ≡ true) × IsNumberOf word value
 

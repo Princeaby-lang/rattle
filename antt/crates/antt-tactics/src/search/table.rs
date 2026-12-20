@@ -1,17 +1,17 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search with one set of means. It walks depth first under a height that rises from 0, so the shallowest proof is found,
+//! The search with one set of means. It walks depth first under a height that rises from 0, so the shallowest prof is found,
 //! and of those the first by rank. A table keeps what does not turn on the height: the goals, what closes them, the rules that
 //! fit and where they lead. So a higher walk pays the matcher at new goals alone, and so does the next search of the call.
 //!
-//! The walk is depth-first iterative deepening (Korf 1985; for proofs, Stickel 1988), over a table of goals (Tamaki and Sato 1986)
+//! The walk is depth-first iterative deepening (Korf 1985; for profs, Stickel 1988), over a table of goals (Tamaki and Sato 1986)
 //! that remembers failures with their heights (Astrachan and Stickel 1992).
 //!
-//! What is known of a goal changes no proof. It takes of `fits` what the work that it spares took, and nothing below a height at which the goal has failed.
+//! What is known of a goal changes no prof. It takes of `fits` what the work that it spares tok, and nothing below a height at which the goal has failed.
 
 use super::fit::{Instance, Rule, Settled};
-use super::proof::Proof;
+use super::prof::Prof;
 use super::seeker::{Ending, Seeker};
 use crate::added::*;
 use crate::no::Res;
@@ -36,15 +36,15 @@ pub struct Table {
     /// the lists of rules, by place and numbers, for goals to share
     lists: Map<(usize, Vec<usize>), Rc<[Rule]>>,
     /// the places at which searches have begun, by what a fit turns on beside the context
-    roots: Vec<(usize, Setting)>,
+    rots: Vec<(usize, Setting)>,
     /// what the list's arguments in `⦃ ⦄` end in, and the premises of the rules that have fitted a goal
     wanted: Option<Vec<Ending>>,
     /// those rules, by number and type; and the ones that `wanted` has yet to take in
     fitted: (Set<(usize, Val)>, Vec<Rule>),
 }
 
-/// How many hypotheses there are; whether there are unknowns, numerals as successors, premises looked up, guesses.
-type Setting = (usize, [bool; 4]);
+/// How many hypotheses there are; whether there are unknowns, numerals as successors, premises loked up, guesses.
+type Setting = (usize, [bol; 4]);
 
 /// A context, and the place from which its last binder was entered.
 struct Place {
@@ -53,16 +53,16 @@ struct Place {
     /// of the hypothesis that was entered
     end: Option<Ending>,
     /// whether rules are read under binders here; and the place of the same context where it is the other way
-    second: (bool, Option<usize>),
+    second: (bol, Option<usize>),
 }
 
 struct Goal {
     ty: Val,
     place: usize,
     /// by a listed term, the constant path or a hypothesis
-    closed: Option<Option<Proof>>,
-    /// up to which given it has been held against fields and made facts, and the proof, if the last of them gave one
-    beside: (usize, Option<Proof>),
+    closed: Option<Option<Prof>>,
+    /// up to which given it has been held against fields and made facts, and the prof, if the last of them gave one
+    beside: (usize, Option<Prof>),
     /// those that may fit, and those that its shape gives, which a search may not be allowed
     rules: Option<Rc<[Rule]>>,
     /// of each rule that has been tried: its branch, if it fits, and what the fit has raised
@@ -70,15 +70,15 @@ struct Goal {
     /// of a function type: its head form, and the goal under its binder
     inside: Option<Option<(Val, usize)>>,
     failed: Option<Known>,
-    /// with the proof's [`Came::cut`]
-    proved: Option<(Known, Proof, bool)>,
+    /// with the prof's [`Came::cut`]
+    proved: Option<(Known, Prof, bol)>,
     rewritten: Option<Rewritten>,
     /// here or below, an argument or level was left open under a binder
-    left_open: bool,
+    left_open: bol,
 }
 
 /// `Met::passed_over`, `Met::listed_twice` and `Rounds::left_open`, as one fit has set them.
-type Raised = [bool; 3];
+type Raised = [bol; 3];
 
 /// What the rounds made of a goal: the branch to what is left, if they changed it.
 #[derive(Clone)]
@@ -91,22 +91,22 @@ struct Rewritten {
 /// Of the premises that the rounds asked for.
 #[derive(Clone, Default)]
 pub(super) struct Asked {
-    /// the least height at which their proofs are found
+    /// the least height at which their profs are found
     needs: u32,
     /// more height may give another answer
-    varies: bool,
-    /// those that were cut short of a proof
+    varies: bol,
+    /// those that were cut short of a prof
     cut: Vec<usize>,
     /// `cut` does not hold all that more height may change
-    must_be_made_again: bool,
+    must_be_made_again: bol,
 }
 
-/// Of a visit that ended by itself: its height, and what it took of `fits`.
+/// Of a visit that ended by itself: its height, and what it tok of `fits`.
 #[derive(Clone, Copy)]
 struct Known {
     height: u32,
     /// the height has cut something short, so that more may give another answer
-    cut: bool,
+    cut: bol,
     fits: u32,
 }
 
@@ -121,11 +121,11 @@ struct Branch {
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Came {
-    pub proof: Option<Proof>,
+    pub prof: Option<Prof>,
     /// a rule fitted where no height was left; not counted beneath a failed premise that is its own goal
-    pub cut: bool,
-    /// the same, counted there too
-    pub varies: bool,
+    pub cut: bol,
+    /// the same, counted there to
+    pub varies: bol,
 }
 
 impl Came {
@@ -139,10 +139,10 @@ impl Came {
 struct Visit {
     goal: usize,
     /// rules that fit around it are off, so it is another question than the goal as a premise
-    apart: bool,
+    apart: bol,
     height: u32,
     /// a premise that is the goal itself has failed; and with no cut, so that the goal fails at once
-    again: (bool, bool),
+    again: (bol, bol),
 }
 
 /// By which a rule is known again, at its place and inside it.
@@ -157,8 +157,8 @@ fn number(rule: &Rule) -> usize {
 }
 
 impl Seeker<'_, '_, '_> {
-    /// The shallowest proof within `depth`. A failure tells whether the fits ran out (`true`), or the depth (`false`), or neither.
-    pub(super) fn deepens(&mut self, goal: Val, depth: u32) -> Res<Result<Proof, Option<bool>>> {
+    /// The shallowest prof within `depth`. A failure tells whether the fits ran out (`true`), or the depth (`false`), or neither.
+    pub(super) fn deepens(&mut self, goal: Val, depth: u32) -> Res<Result<Prof, Option<bol>>> {
         self.table = std::mem::take(&mut self.rules.search.table);
         let place = self.begins();
         let goal = self.goal_at(place, goal);
@@ -186,20 +186,20 @@ impl Seeker<'_, '_, '_> {
         ];
         let setting = (self.hypotheses.len(), on);
         let here = |it: &Place| it.cx == self.cx && it.second.0 == second;
-        let known = (table.roots.iter()).find(|it| it.1 == setting && here(&table.places[it.0]));
+        let known = (table.rots.iter()).find(|it| it.1 == setting && here(&table.places[it.0]));
         known.map(|it| it.0).unwrap_or_else(|| {
             let place = self.place(self.cx, None);
-            self.table.roots.push((place, setting));
+            self.table.rots.push((place, setting));
             place
         })
     }
 
-    fn rises(&mut self, goal: usize, depth: u32) -> Res<Result<Proof, Option<bool>>> {
+    fn rises(&mut self, goal: usize, depth: u32) -> Res<Result<Prof, Option<bol>>> {
         for height in 0..=depth {
             let came = self.prove(goal, height, &[])?;
-            match came.proof {
+            match came.prof {
                 _ if self.rules.spent => return Ok(Err(Some(true))),
-                Some(proof) => return Ok(Ok(proof)),
+                Some(prof) => return Ok(Ok(prof)),
                 None if !came.cut => return Ok(Err(None)),
                 None => {}
             }
@@ -255,13 +255,13 @@ impl Seeker<'_, '_, '_> {
         u64::from(kind) << 32 | u64::from(item)
     }
 
-    /// Once a goal was too long to write, no other with its head is written.
+    /// Once a goal was to long to write, no other with its head is written.
     fn key(&mut self, (place, head): (usize, u64), ty: Val) -> Option<(usize, Tm)> {
-        (!self.rules.search.too_long.contains(&head)).then_some(())?;
+        (!self.rules.search.to_long.contains(&head)).then_some(())?;
         let (cx, written) = (self.table.places[place].cx, &mut self.rules.kept.written);
         let write = |tc: &mut crate::Tc| written.if_any(tc, cx, (ty, Val::NONE), How::Folded);
         let it = self.tc.to_spare_work(TO_WRITE, write);
-        (self.rules.search.too_long).extend(it.is_none().then_some(head));
+        (self.rules.search.to_long).extend(it.is_none().then_some(head));
         Some((place, it??))
     }
 
@@ -328,7 +328,7 @@ impl Seeker<'_, '_, '_> {
         self.tc.spend(1);
         let mut came = Came::default();
         if let closed @ Some(_) = self.closed(g) {
-            came.proof = closed;
+            came.prof = closed;
             return Ok(came);
         }
         let it = &self.table.goals[g];
@@ -346,11 +346,11 @@ impl Seeker<'_, '_, '_> {
             (came.cut, came.varies) = (known.cut, known.cut);
             return Ok(came);
         }
-        // (there a proof is gone through again, which takes less than to find it)
-        if let Some((known, proof, cut)) = proved.filter(|it| holds(&it.0) && !self.rules.rewrites)
+        // (there a prof is gone through again, which takes less than to find it)
+        if let Some((known, prof, cut)) = proved.filter(|it| holds(&it.0) && !self.rules.rewrites)
         {
             self.rules.counts(known.fits);
-            (came.proof, came.cut, came.varies) = (Some(proof), cut, known.cut);
+            (came.prof, came.cut, came.varies) = (Some(prof), cut, known.cut);
             return Ok(came);
         }
         let before = self.rules.left.1;
@@ -363,8 +363,8 @@ impl Seeker<'_, '_, '_> {
             // (a side condition keeps no failure whose cut was not counted)
             let kept = came.cut || !came.varies || self.rules.search.searches;
             let (it, known) = (&mut self.table.goals[g], |cut| Known { height, cut, fits });
-            match came.proof {
-                Some(proof) => it.proved = Some((known(came.varies), proof, came.cut)),
+            match came.prof {
+                Some(prof) => it.proved = Some((known(came.varies), prof, came.cut)),
                 None if kept && it.failed.is_none_or(|it| it.cut) => {
                     it.failed = Some(known(came.cut));
                 }
@@ -374,8 +374,8 @@ impl Seeker<'_, '_, '_> {
         Ok(came)
     }
 
-    /// The proof of depth 0. Fields and made facts come and go at the end of the givens.
-    fn closed(&mut self, g: usize) -> Option<Proof> {
+    /// The prof of depth 0. Fields and made facts come and go at the end of the givens.
+    fn closed(&mut self, g: usize) -> Option<Prof> {
         let Goal {
             ty,
             place,
@@ -472,7 +472,7 @@ impl Seeker<'_, '_, '_> {
         let (ty, mut came) = (self.table.goals[g].ty, Came::default());
         if !self.rules.search.searches {
             came = self.by_rounds(ty, height)?;
-            if came.proof.is_some() {
+            if came.prof.is_some() {
                 return Ok(came);
             }
         }
@@ -528,8 +528,8 @@ impl Seeker<'_, '_, '_> {
                 self.follows(branch, &mut visit, twice)?
             };
             came.add(its);
-            if its.proof.is_some() || visit.again.1 {
-                came.proof = its.proof;
+            if its.prof.is_some() || visit.again.1 {
+                came.prof = its.prof;
                 came.cut &= !visit.again.1;
                 return Ok(came);
             }
@@ -540,9 +540,9 @@ impl Seeker<'_, '_, '_> {
             self.goes_under(under);
             let its = self.prove(inner, height, &fitted)?;
             came.add(its);
-            came.proof = self.comes_out(outer, (pi, cod), its.proof);
+            came.prof = self.comes_out(outer, (pi, cod), its.prof);
         }
-        if came.proof.is_none() {
+        if came.prof.is_none() {
             let head = self.tc.m.force(ty);
             self.rules.search.met.path |= matches!(self.tc.m.view(head), View::Ext(..));
         }
@@ -577,10 +577,10 @@ impl Seeker<'_, '_, '_> {
         };
         let state = &mut self.rules.search.rewriting;
         state.ran_out |= self.rules.spent && !self.rules.gave_up && !state.ended;
-        let (branch, proof, cut) = (it.branch, None, it.asked.varies);
+        let (branch, prof, cut) = (it.branch, None, it.asked.varies);
         self.table.goals[g].rewritten = (!self.rules.spent).then_some(it);
         let mut came = Came {
-            proof,
+            prof,
             cut,
             varies: cut,
         };
@@ -589,15 +589,15 @@ impl Seeker<'_, '_, '_> {
             Some(branch) if self.rules.counts(1) => {
                 let its = self.follows(branch, visit, None)?;
                 came.add(its);
-                came.proof = its.proof;
+                came.prof = its.prof;
             }
             _ => {}
         }
         Ok(came)
     }
 
-    /// Whether the premises that were cut fail at this height too, so that the rounds would come to the same.
-    fn fail_again(&mut self, asked: &mut Asked, height: u32) -> Res<bool> {
+    /// Whether the premises that were cut fail at this height to, so that the rounds would come to the same.
+    fn fail_again(&mut self, asked: &mut Asked, height: u32) -> Res<bol> {
         let from = self.tc.cx.depth;
         // (a premise that the rounds ask for has all that was bound since for hypotheses, and this search may have less)
         let entered = self.hypotheses.iter().filter(|it| it.level >= from);
@@ -609,7 +609,7 @@ impl Seeker<'_, '_, '_> {
             let was = std::mem::replace(&mut self.rules.rounds.second, second);
             let came = self.for_an_equation(goal, Some(height))?.0;
             self.rules.rounds.second = was;
-            if came.proof.is_some() {
+            if came.prof.is_some() {
                 return Ok(false);
             }
             asked.cut.extend(came.varies.then_some(goal));
@@ -618,7 +618,7 @@ impl Seeker<'_, '_, '_> {
         Ok(true)
     }
 
-    /// A premise of an equation gets its shallowest proof, and the height of that. To know that it fails costs nothing; with no height left for it, it is cut.
+    /// A premise of an equation gets its shallowest prof, and the height of that. To know that it fails costs nothing; with no height left for it, it is cut.
     fn for_an_equation(&mut self, goal: usize, height: Option<u32>) -> Res<(Came, u32)> {
         let Goal {
             failed, left_open, ..
@@ -630,7 +630,7 @@ impl Seeker<'_, '_, '_> {
             Some(height) => {
                 for height in 0..=height {
                     came = self.prove(goal, height, &[])?;
-                    if came.proof.is_some() {
+                    if came.prof.is_some() {
                         came.varies = false;
                         return Ok((came, height));
                     }
@@ -651,25 +651,25 @@ impl Seeker<'_, '_, '_> {
         ty: Val,
         (place, height): (usize, u32),
         asked: &mut Asked,
-    ) -> Res<Option<Proof>> {
+    ) -> Res<Option<Prof>> {
         let at = self.place_as(place);
         let goal = match at {
             Some(place) => self.goal_at(place, ty),
             None => self.goal_here(ty),
         };
         let (came, deep) = self.for_an_equation(goal, height.checked_sub(1))?;
-        if came.proof.is_some() {
+        if came.prof.is_some() {
             asked.needs = asked.needs.max(deep + 1);
         }
         asked.varies |= came.varies;
-        if came.varies && came.proof.is_none() && at.is_some() {
+        if came.varies && came.prof.is_none() && at.is_some() {
             asked
                 .cut
                 .extend((!asked.cut.contains(&goal)).then_some(goal));
         } else {
             asked.must_be_made_again |= came.varies;
         }
-        Ok(came.proof)
+        Ok(came.prof)
     }
 
     fn inside(&mut self, g: usize) -> Option<(Val, usize)> {
@@ -707,23 +707,23 @@ impl Seeker<'_, '_, '_> {
                 }
                 let its = self.follows(way, visit, twice)?;
                 came.add(its);
-                came.proof = its.proof;
-                if its.proof.is_some() || visit.again.1 || self.rules.spent {
+                came.prof = its.prof;
+                if its.prof.is_some() || visit.again.1 || self.rules.spent {
                     break;
                 }
             }
             return Ok(came);
         }
-        // (what was looked up holds at later visits, unless types turn on the proofs of premises)
+        // (what was loked up holds at later visits, unless types turn on the profs of premises)
         let (here, lasts) = (self.table.goals[visit.goal].place, !fitted.named);
-        loop {
+        lop {
             let next = self.premise(&mut fitted);
             if lasts && !self.rules.spent {
                 self.table.branches[b].fitted.learns(&fitted);
             }
             let Some(ty) = next else { break };
             let mut place = self.outermost(here, twice.unwrap_or(here), ty);
-            let (itself, its) = loop {
+            let (itself, its) = lop {
                 let (premise, left) = (self.goal_at(place, ty), self.rules.left.1);
                 let itself = premise == visit.goal && !visit.apart;
                 let its = if itself && visit.again.0 {
@@ -739,16 +739,16 @@ impl Seeker<'_, '_, '_> {
                 (place, self.rules.left.1) = (nearer, left);
             };
             came.varies |= its.varies;
-            came.cut |= its.cut && (!itself || its.proof.is_some());
-            let Some(proof) = its.proof else {
+            came.cut |= its.cut && (!itself || its.prof.is_some());
+            let Some(prof) = its.prof else {
                 if itself && !visit.again.0 {
                     visit.again = (true, !its.cut && !self.rules.spent);
                 }
                 return Ok(came);
             };
-            fitted.fill(proof);
+            fitted.fill(prof);
         }
-        came.proof = self.made(fitted);
+        came.prof = self.made(fitted);
         Ok(came)
     }
 
@@ -761,7 +761,7 @@ impl Seeker<'_, '_, '_> {
         if let Some(known) = failed.filter(|it| height <= it.height || !it.cut) {
             let (cut, varies) = (known.cut, known.cut);
             return Ok(Came {
-                proof: None,
+                prof: None,
                 cut,
                 varies,
             });
@@ -789,7 +789,7 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// What these arguments of a rule end in.
-    fn wanted_of(&mut self, ty: Val, these: &[bool]) -> Vec<Ending> {
+    fn wanted_of(&mut self, ty: Val, these: &[bol]) -> Vec<Ending> {
         let (args, may) = (self.laid_out(ty), self.rules.search.may);
         let types = (args.args.iter().zip(these)).filter_map(|it| it.0.open().filter(|_| *it.1));
         // (a record that is built, or a path by congruence, may want anything)
@@ -802,14 +802,14 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// Whether the hypothesis that was entered at the place can prove no premise of the rules that have fitted so far. The rounds may use any.
-    fn is_idle(&mut self, place: usize) -> bool {
+    fn is_idle(&mut self, place: usize) -> bol {
         if !self.rules.search.searches || self.rules.rewrites {
             return false;
         }
         let facts = self.rules.has.facts.clone();
         let mut wanted = self.table.wanted.take().unwrap_or_else(|| {
-            let looks_up = facts.iter().filter(|it| it.of.in_brackets.contains(&true));
-            Vec::from_iter(looks_up.flat_map(|it| self.wanted_of(it.of.whole, &it.of.in_brackets)))
+            let loks_up = facts.iter().filter(|it| it.of.in_brackets.contains(&true));
+            Vec::from_iter(loks_up.flat_map(|it| self.wanted_of(it.of.whole, &it.of.in_brackets)))
         });
         for rule in std::mem::take(&mut self.table.fitted.1) {
             let (ty, premise) = match rule {

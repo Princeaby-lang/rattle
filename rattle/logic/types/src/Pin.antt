@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `ownership/src/Place/Pin.antt`.
+-- What profs need about `ownership/src/Place/Pin.antt`.
 mod Pin {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
@@ -29,12 +29,12 @@ from RattleOwnership.Values use IsPlace
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use points_place
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assoc', comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Rules.Borrows {𝓁} use
     begin_lifetime, borrow_close, borrow_longer, borrow_open, borrow_shorter, end_lifetime, ghost,
     lend, opened, take_back, within
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
   pub pin_mut_in : (κ : Lifetime) (T : Name) (γ : ℕ) (x : Model) (p : Pointer)
       → tracks γ x ∗ borrow κ (fpinned_referent T γ p) ⊢ own (PinMut κ T) (mut γ x) (ptr p)
   pin_mut_in κ T γ x p =
-      choosing _ (p, refl) itself
+      chosing _ (p, refl) itself
       ⨾ pack_elastic (mut γ x) (ptr p) P.pin_mut reference (args (region κ) (fixed T))
 
   variance : (κ : Lifetime) (T : Name) (m : Model) (v : Value) (Δ : Lifetime) (b : Name)
@@ -98,7 +98,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
       → immortal Δ ∗ mean ((pin_mut_type b).owned m v) ⊢ mean (fpin_mut κ T m v)
   variance κ T m v Δ _ (sub_args (sub_region h) sub_fixed) =
       comm _ _
-      ⨾ for_each_beside _ _ λ z. choosing _ z (
+      ⨾ for_each_beside _ _ λ z. chosing _ z (
           assoc _ _ _
           ⨾ mono itself (mono (borrow_shorter _ h) itself ⨾ comm _ _ ⨾ borrow_longer Δ κ _))
 
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
     update [] [ "name" ] (ghost _ (new_tracker x))
     γ ← obtain "name" itself
     have [ "name" ] [ "mine", "theirs" ] itself
-    finish [ "mine", "place", "theirs" ] (choosing _ γ (mono itself (choosing _ x itself)))
+    finish [ "mine", "place", "theirs" ] (chosing _ γ (mono itself (chosing _ x itself)))
 
   -- `&pin mut place`
   pub lend_pinned : (T : Name) (x : Model) (p : Pointer) (κ : Lifetime)
@@ -139,7 +139,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
     have [ "both" ] [ "mine", "referent" ] itself
     update [ "referent" ] [ "borrow", "lender" ] (lend _ κ (fpinned_referent T γ p))
     have [ "mine", "borrow" ] [ "reference" ] (pin_mut_in _ T γ x p)
-    finish [ "reference", "lender" ] (choosing _ γ itself)
+    finish [ "reference", "lender" ] (chosing _ γ itself)
 
   pub pinned_back : (κ : Lifetime) (T : Name) (γ : ℕ) (x : Model) (p : Pointer)
       → lender 0 κ (fpinned_referent T γ p) ∗ dead κ ∗ tracks γ x ⇛ pinned_place T x p
@@ -164,7 +164,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃P : HasPin⦄ where
     a ← obtain "alive" itself
     update [ "place" ] [ "both" ] (lend_pinned T x p (a ∷ τ.lifetime))
     γ ← obtain "both" itself
-    finish [ "both", "alive" ] (choosing _ (a, γ) (assoc _ _ _))
+    finish [ "both", "alive" ] (chosing _ (a, γ) (assoc _ _ _))
 
   pub end_pinned_loan : (T : Name) (x : Model) (p : Pointer) (z : ℕ × ℕ) (τ : Token)
       → lender 0 (z.0 ∷ τ.lifetime) (fpinned_referent T z.1 p) ∗ alive (within z.0 τ) ∗ tracks z.1 x

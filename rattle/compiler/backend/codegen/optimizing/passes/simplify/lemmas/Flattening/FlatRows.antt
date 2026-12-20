@@ -8,19 +8,19 @@ from Rattle.mid.specs.Meaning use effect
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.simplify.specs.Flattening use
     Chosen, input_of, last_move, moved, pushed, rows_of, writes_phi
-from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd use Chooses
+from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd use Choses
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd.Moves use
     MoveLines, last_of, last_sel, m_drop, m_move, m_nil, m_nop, sels
 from Rattle.simplify.specs.View use phi_of
 from Rattle.simplify.types use diamonds-Diamond as Diamond, ssa-roles-Roles as Roles
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Walked use writes, ◌∈◌
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -65,7 +65,7 @@ pub pushed_at : (roles : Roles) (s : Inst → Inst) (xs : List Inst) (i : ℕ) (
       × (writes_phi roles (s x) ≡ false)
       × (kept_to roles s xs j ≡ i)
 pushed_at roles s [] i z e = absurd (none-ne-some z e)
-pushed_at roles s (x ∷ xs) i z e = elim (Bool-cases (writes_phi roles (s x))) [
+pushed_at roles s (x ∷ xs) i z e = elim (Bol-cases (writes_phi roles (s x))) [
   | inl t ↦
       let (j, y, at, is_z, w, k) = pushed_at roles s xs i z (rw t at e) in
       (suc j, y, at, is_z, w, rw t k)
@@ -95,7 +95,7 @@ pub pushed_of : (roles : Roles) (s : Inst → Inst) (xs : List Inst) (j : ℕ) (
     → get_elem? (pushed roles s xs) (kept_to roles s xs j) ≡ some (s x)
 pushed_of roles s [] j x e w = absurd (none-ne-some x e)
 pushed_of roles s (y ∷ ys) zero x e w = let same : y ≡ x = some-injective y x e in rw (same, w) refl
-pushed_of roles s (y ∷ ys) (suc j) x e w = elim (Bool-cases (writes_phi roles (s y))) [
+pushed_of roles s (y ∷ ys) (suc j) x e w = elim (Bol-cases (writes_phi roles (s y))) [
   | inl t ↦ rw t (pushed_of roles s ys j x e w)
   | inr u ↦ rw u (pushed_of roles s ys j x e w)
 ]
@@ -113,7 +113,7 @@ Kept-less roles s (y ∷ ys) zero zero x l m e w = absurd omega
 Kept-less roles s (y ∷ ys) (suc j) zero x l m e w = absurd omega
 Kept-less roles s (y ∷ ys) (suc j) (suc k) x l m e w =
     let r = Kept-less roles s ys j k x omega omega e w in
-    elim (Bool-cases (writes_phi roles (s y))) [ inl t ↦ rw t r | inr u ↦ rw u omega ]
+    elim (Bol-cases (writes_phi roles (s y))) [ inl t ↦ rw t r | inr u ↦ rw u omega ]
 
 -- ---- the end of a block
 pub data Tailing (roles : Roles) : List Inst → Type 0 where
@@ -153,7 +153,7 @@ pub split_rows : (roles : Roles) (xs : List Inst)
       × ((i : ℕ) (x : Inst) → get_elem? pre i ≡ some x → writes_phi roles x ≡ false)
       × Tailing roles tail
 split_rows roles [] u w = ([], [], refl, λ i x e. absurd (none-ne-some x e), t_nil)
-split_rows roles (x ∷ xs) u w = elim (Bool-cases (writes_phi roles x)) [
+split_rows roles (x ∷ xs) u w = elim (Bol-cases (writes_phi roles x)) [
   | inl t ↦
       ([], x ∷ xs, refl, λ i z e. absurd (none-ne-some z e), Tailing-all roles (x ∷ xs) (by_Row t))
   | inr f ↦
@@ -179,14 +179,14 @@ split_rows roles (x ∷ xs) u w = elim (Bool-cases (writes_phi roles x)) [
     head_free pre f h (suc i) z e = h i z e
 
 t_of : {a b : ℕ} → a ≡ b → eqb a b ≡ true
-t_of {a} {b} e = elim (Bool-cases (eqb a b)) [
+t_of {a} {b} e = elim (Bol-cases (eqb a b)) [
   | inl t ↦ t
   | inr f ↦ let t₀ : Passes (eqb a b) = rw e (Passes-eqb_self b) in absurd (rw f at t₀)
 ]
 
 -- The moves of a block's end. The walk follows the last move to each register that tr names, and
 -- drops the rest.
-pub record Ended (roles : Roles) (f : Func) (tr : ℕ → Bool) (tail : List Inst) : Type 0 where
+pub record Ended (roles : Roles) (f : Func) (tr : ℕ → Bol) (tail : List Inst) : Type 0 where
   pub ps : List (Reg × Operand)
   pub ds : List ℕ
   pub lines : MoveLines (map (line_of f) tail) ps ds
@@ -238,7 +238,7 @@ other_last d s xs r off = by (last_move xs r) refl
     by (some w) u = rw u refl
 
 Ended-Move :
-    (roles : Roles) (f : Func) (tr : ℕ → Bool) (d : Reg) (o : Operand) (a : ℕ × ℕ) (xs : List Inst)
+    (roles : Roles) (f : Func) (tr : ℕ → Bol) (d : Reg) (o : Operand) (a : ℕ × ℕ) (xs : List Inst)
     → phi_of roles d.id ≡ some a
     → Ended roles f tr xs
     → Ended roles f tr (Inst.Move d o ∷ xs)
@@ -267,7 +267,7 @@ Ended-Move roles f tr d o a xs has E =
         rows = λ p k. let (j, u) = E.rows p k in (suc j, u);
         last = λ r at. E.last r at ∙ sym (same_last r at);
       } in
-    elim (Bool-cases (tr d.id)) [
+    elim (Bol-cases (tr d.id)) [
       | inr off ↦ dropped λ r at.
           other_last d o xs r λ e. true≢false (sym at ∙ subst (λ (z : ℕ). tr z ≡ false) e off)
       | inl at ↦ elim (opt_view (last_move xs d.id)) [
@@ -304,7 +304,7 @@ Ended-Move roles f tr d o a xs has E =
       ]
     ]
 
-pub Ended-of : (roles : Roles) (f : Func) (tr : ℕ → Bool) (tail : List Inst)
+pub Ended-of : (roles : Roles) (f : Func) (tr : ℕ → Bol) (tail : List Inst)
     → Tailing roles tail
     → Ended roles f tr tail
 Ended-of roles f tr [] t_nil = record {
@@ -403,13 +403,13 @@ last_rest x xs r e = by (last_move xs r) refl
 by_eqb : (d : Reg) (s : Operand) (p : ℕ) (o : Operand)
     → moved (Inst.Move d s) p ≡ some o
     → Passes (eqb d.id p)
-by_eqb d s p o e = elim (Bool-cases (eqb d.id p)) [
+by_eqb d s p o e = elim (Bol-cases (eqb d.id p)) [
   | inl t ↦ rw t tt
   | inr f ↦ absurd (none-ne-some o (rw f at e))
 ]
 
 moved_val : (d : Reg) (s : Operand) (p : ℕ) (o : Operand) → moved (Inst.Move d s) p ≡ some o → s ≡ o
-moved_val d s p o e = elim (Bool-cases (eqb d.id p)) [
+moved_val d s p o e = elim (Bol-cases (eqb d.id p)) [
   | inl t ↦ some-injective s o (rw t at e)
   | inr f ↦ absurd (none-ne-some o (rw f at e))
 ]
@@ -476,7 +476,7 @@ last_mem (x ∷ xs) r o e = elim (last_view x xs r o e) [
 pub Reg-eq : (a b : Reg) → a.id ≡ b.id → a ≡ b
 Reg-eq a b e = ap (λ (n : ℕ). record { id = n }) e
 
-cond-none : {A B : Type 0} (v : Bool) (x : A) (y : B)
+cond-none : {A B : Type 0} (v : Bol) (x : A) (y : B)
     → cond v (some x) none ≡ none
     → cond v (some y) none ≡ none
 cond-none true x y e = absurd (none-ne-some x (sym e))
@@ -498,17 +498,17 @@ Chosen-none {f} {roles} {d} (Chosen.selected dst yv a {xs = xs} has at differ c)
       cond-none (eqb dst.id r) yv (Inst.Select d.test dst yv (input_of (rows_of f d.no.inputs) dst))
         v.1)
 
-pub choose_Move : (d : Reg) (y : Operand) (t : Test) (v : Bool) → Chooses (Inst.Move d y) t v y
+pub chose_Move : (d : Reg) (y : Operand) (t : Test) (v : Bol) → Choses (Inst.Move d y) t v y
 unfolding effect
-choose_Move d y t v area ρ' n e = refl
+chose_Move d y t v area ρ' n e = refl
 
-pub choose_yes : (d : Reg) (y n : Operand) (t : Test) → Chooses (Inst.Select t d y n) t true y
+pub chose_yes : (d : Reg) (y n : Operand) (t : Test) → Choses (Inst.Select t d y n) t true y
 unfolding effect
-choose_yes d y n t area ρ' m e = rw e refl
+chose_yes d y n t area ρ' m e = rw e refl
 
-pub choose_no : (d : Reg) (y n : Operand) (t : Test) → Chooses (Inst.Select t d y n) t false n
+pub chose_no : (d : Reg) (y n : Operand) (t : Test) → Choses (Inst.Select t d y n) t false n
 unfolding effect
-choose_no d y n t area ρ' m e = rw e refl
+chose_no d y n t area ρ' m e = rw e refl
 
 -- the last write of a phi register of the merge, in the target
 pub Chosen-last :
@@ -518,8 +518,8 @@ pub Chosen-last :
     → a.0 ≡ d.merge.id
     → last_move xs R.id ≡ some o
     → (s : Inst) × (last_sel (ss_of c) R.id ≡ some s)
-      × Chooses s d.test true o
-      × Chooses s d.test false (input_of (rows_of f d.no.inputs) R)
+      × Choses s d.test true o
+      × Choses s d.test false (input_of (rows_of f d.no.inputs) R)
 Chosen-last Chosen.none_left R o a has at e = absurd (none-ne-some o e)
 Chosen-last (Chosen.no_write x {xs = xs} h c) R o a has at e = elim (last_view x xs R.id o e) [
   | inl later ↦ Chosen-last c R o a has at later
@@ -534,10 +534,10 @@ Chosen-last {f} {roles} {d} (Chosen.agreed dst yv a₂ {xs = xs} has₂ at₂ sa
           let is_r = eq_of_Passes-eqb dst.id R.id (by_eqb dst yv R.id o w.1) in
           let dst_R : dst ≡ R = Reg-eq dst R is_r in
           (Inst.Move dst yv, rw (Chosen-none c R.id w.0, t_of is_r) refl,
-            rw (← is_o) (choose_Move dst yv d.test true),
-            subst (λ (z : Operand). Chooses (Inst.Move dst yv) d.test false z)
+            rw (← is_o) (chose_Move dst yv d.test true),
+            subst (λ (z : Operand). Choses (Inst.Move dst yv) d.test false z)
               (same ∙ ap (input_of (rows_of f d.no.inputs)) dst_R)
-              (choose_Move dst yv d.test false))
+              (chose_Move dst yv d.test false))
     ]
 Chosen-last {f} {roles} {d} (Chosen.selected dst yv a₂ {xs = xs} has₂ at₂ differ c) R o a has at e =
     elim (last_view (Inst.Move dst yv) xs R.id o e) [
@@ -547,12 +547,12 @@ Chosen-last {f} {roles} {d} (Chosen.selected dst yv a₂ {xs = xs} has₂ at₂ 
           let is_r = eq_of_Passes-eqb dst.id R.id (by_eqb dst yv R.id o w.1) in
           let dst_R : dst ≡ R = Reg-eq dst R is_r in
           (Inst.Select d.test dst yv (input_of (rows_of f d.no.inputs) dst),
-            rw (Chosen-none c R.id w.0, t_of is_r) refl, rw (← is_o) (choose_yes dst yv _ d.test),
+            rw (Chosen-none c R.id w.0, t_of is_r) refl, rw (← is_o) (chose_yes dst yv _ d.test),
             subst
               (λ (z : Operand).
-                Chooses (Inst.Select d.test dst yv (input_of (rows_of f d.no.inputs) dst)) d.test
+                Choses (Inst.Select d.test dst yv (input_of (rows_of f d.no.inputs) dst)) d.test
                   false z)
-              (ap (input_of (rows_of f d.no.inputs)) dst_R) (choose_no dst yv _ d.test))
+              (ap (input_of (rows_of f d.no.inputs)) dst_R) (chose_no dst yv _ d.test))
     ]
 
 -- what the selects write is a phi register

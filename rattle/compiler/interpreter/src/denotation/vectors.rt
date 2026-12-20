@@ -62,13 +62,13 @@ fn pick<level l>(values: &[Value], index: u128) -> Result<Value, Fault>
     Ok(values[index as usize].copy())
 }
 
-fn top_bit(value: &Value) -> Result<bool, Fault> {
+fn top_bit(value: &Value) -> Result<bol, Fault> {
     let (ty, integer) = value.as_int()?;
     Ok(bit_at(integer.to_bits(ty), ty.width().saturating_sub(1)))
 }
 
 /// A lane's bit of an unsigned integer.
-fn lane_bit(value: &Value, lane: Lane) -> Result<bool, Fault> {
+fn lane_bit(value: &Value, lane: Lane) -> Result<bol, Fault> {
     let (ty, integer) = value.as_int()?;
     if ty.is_signed() || lane.index >= ty.width() as usize {
         return Err(Fault::WrongType);
@@ -86,11 +86,11 @@ fn fixed_index(indices: &List<'_, u32>, lane: Lane) -> Result<u128, Fault> {
     )
 }
 
-fn works_on_lanes(rvalue: &Rvalue<'_>) -> bool {
+fn works_on_lanes(rvalue: &Rvalue<'_>) -> bol {
     match rvalue {
         Rvalue::Operand(_) | Rvalue::Unary(..) | Rvalue::Binary(..) | Rvalue::MulAdd(..) => true,
         Rvalue::Cast(..) | Rvalue::TruncatingCast(..) | Rvalue::SaturatingCast(..) => true,
-        Rvalue::RoundingCast(..) | Rvalue::BitCast(..) | Rvalue::ChooseBits(..) => true,
+        Rvalue::RoundingCast(..) | Rvalue::BitCast(..) | Rvalue::ChoseBits(..) => true,
         Rvalue::Intrinsic(name, _) => match name {
             Intrinsic::Offset | Intrinsic::Addr | Intrinsic::WithAddr => true,
             Intrinsic::ExposeProvenance | Intrinsic::WithExposedProvenance => true,
@@ -215,7 +215,7 @@ impl Evaluator<'_> {
             VectorOp::Swizzle(block, table, indices) => self.swizzle(
                 context, lane, block, table, indices,
             ),
-            VectorOp::ToBools(mask) => Ok(Value::Bool(self.is_active(context, mask, lane)?)),
+            VectorOp::ToBols(mask) => Ok(Value::Bol(self.is_active(context, mask, lane)?)),
             VectorOp::MaskedLoad(mask, pointer, fallback) => self.load_lane(
                 context,
                 lane,
@@ -327,13 +327,13 @@ impl Evaluator<'_> {
         context: &Context,
         mask: Mask,
         lane: Lane,
-    ) -> Result<bool, Outcome>
+    ) -> Result<bol, Outcome>
         logic l
         requires { (Suits {l}) self.old.types context.now }
         ensures { OnOk result ((Grows {l}) self.old.types self.new.types) }
     {
         match mask {
-            Mask::TrueLanes(source) => Ok(self.read_lane(context, source, lane)?.as_bool()?),
+            Mask::TrueLanes(source) => Ok(self.read_lane(context, source, lane)?.as_bol()?),
             Mask::TopBits(source) => Ok(top_bit(&self.read_lane(context, source, lane)?)?),
             Mask::SetBits(source) => Ok(lane_bit(&self.read(context, source)?, lane)?),
             Mask::FirstLanes(source) => Ok(
@@ -382,7 +382,7 @@ impl Evaluator<'_> {
         }
         ensures terms { context.new.environment ≡ context.old.environment }
     {
-        let holds = self.in_lane(context, lane, test)?.as_bool()?;
+        let holds = self.in_lane(context, lane, test)?.as_bol()?;
         Ok(wrapped(
             self.as_int_type(lane.ty)?,
             if holds { u128::MAX } else { 0 },
@@ -543,7 +543,7 @@ impl Evaluator<'_> {
 
         let mut bits: u128 = 0;
         for value in mask.values.iter().rev() {
-            bits = bits << 1 | value.as_bool().or(top_bit(value))? as u128;
+            bits = bits << 1 | value.as_bol().or(top_bit(value))? as u128;
         }
         Ok(wrapped(IntTy::U64, bits))
     }

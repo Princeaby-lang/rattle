@@ -13,7 +13,7 @@ const MAX_MESSAGE: usize = 256 << 20;
 pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     let mut length: Option<usize> = None;
     let mut line = String::new();
-    loop {
+    lop {
         line.clear();
         if input.read_line(&mut line)? == 0 {
             return Ok(None);

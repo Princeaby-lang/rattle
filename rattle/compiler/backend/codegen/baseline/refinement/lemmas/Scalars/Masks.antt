@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loops that move or multiply one bit at a time.
+-- The lops that move or multiply one bit at a time.
 
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from Rattle.assembler.specs.Assembler use Binds, Fragment, Is, Label, Placement, RefersToLabel, ◌▹◌
@@ -21,17 +21,17 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes, is_among, run
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Shuffles use changes_twice
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Counts use all_alike, few_places
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use fill, is_negative
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bits use bit_at, carryless_product, count_places, deposited, extracted
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc
+from RattleLemmas.Profs.Numbers use div-two-pow-suc
 from RattleMachine.Thread use Computation
 from native.Bits use
     bit_and-le_right, bit_and-two-pow, bit_not, bit_or_comm, bit_xor-lt-two-pow, digit_laws,
     eq_of_test_bit-eq, mul-two-pow-bit_or, test_bit, test_bit_def, two-pow-lt-two-pow, two-pow-pos,
     zero-test_bit
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use div-div-eq-div-mul, div-mul-le_self, div-one, mod-eq_of_lt, mod-lt, pow-suc
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌
 from std.List use [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -80,7 +80,7 @@ mod _ (above place : ℕ) where
 abbrev rank : (mask place : ℕ) → ℕ
 rank mask place = count_places place (bit_at mask)
 
-abbrev moved : (deposits : Bool) (place x mask : ℕ) → ℕ
+abbrev moved : (deposits : Bol) (place x mask : ℕ) → ℕ
 moved deposits place x mask = cond deposits (deposited place x mask) (extracted place x mask)
 
 put_above : (place n : ℕ) → n < 2 ^ place → bit_or n (2 ^ place) ≡ 2 ^ place + n
@@ -93,14 +93,14 @@ is_zero_bit : (x place : ℕ) → eqb (bit_and x (2 ^ place)) 0 ≡ not (bit_at 
 is_zero_bit x place =
     grind_qf only (bit_and-two-pow place x, test_bit_def x place, two-pow-pos place)
 
-moves_nothing : (deposits : Bool) (place x mask : ℕ)
+moves_nothing : (deposits : Bol) (place x mask : ℕ)
     → bit_at mask place ≡ false
     → (moved deposits (suc place) x mask ≡ moved deposits place x mask)
       × (rank mask (suc place) ≡ rank mask place)
 moves_nothing true _ _ _ is_clear = rw is_clear (omega only)
 moves_nothing false _ _ _ is_clear = rw is_clear (omega only)
 
-moves_one : (deposits : Bool) (place x mask : ℕ)
+moves_one : (deposits : Bol) (place x mask : ℕ)
     → bit_at mask place ≡ true
     → let (unit, packed) : ℕ × ℕ = (2 ^ place, 2 ^ rank mask place) in
       let so_far = moved deposits place x mask in
@@ -137,7 +137,7 @@ moving_changes s t keeps same = record { keeps = keeps; others = each }
     each R11 never = absurd (cc only never)
     each _ _ = cc only same
 
-record Moving (deposits : Bool) (start : Core) (place : ℕ) (s : Core) : Type 0 where
+record Moving (deposits : Bol) (start : Core) (place : ℕ) (s : Core) : Type 0 where
   changes : Changes [ Rax, Rcx, Rdx, Rsi, Rdi, R11 ] start s
   has_source : s.register Rdi ≡ start.register Rax
   has_mask : s.register Rcx ≡ from_place (start.register Rcx) place
@@ -147,7 +147,7 @@ record Moving (deposits : Bool) (start : Core) (place : ℕ) (s : Core) : Type 0
 abbrev lowest_of : ℕ → ℕ
 lowest_of mask = bit_and (wrap (0 + negate (mask + 0))) mask
 
-abbrev MoveOne : (deposits : Bool) (next : Label) → Fragment → Fragment
+abbrev MoveOne : (deposits : Bol) (next : Label) → Fragment → Fragment
 MoveOne deposits next Rest =
     Is (Alu And R11 (Reg (cond deposits Rdx Rsi)))
     ▹ JumpWhen R11 Equal (small 0) next
@@ -164,8 +164,8 @@ TakeLowest Rest =
     ▹ Is (Mov R11 (Reg Rdi))
     ▹ Rest
 
-abbrev MoveLoop : (deposits : Bool) (again next finished : Label) → Fragment
-MoveLoop deposits again next finished =
+abbrev MoveLop : (deposits : Bol) (again next finished : Label) → Fragment
+MoveLop deposits again next finished =
     Binds again
     ▹ JumpWhen Rcx Equal (small 0) finished
     ▹ TakeLowest (
@@ -197,7 +197,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 rest _ _ tail.rest.rest (moving_changes _ _ refl refl) (refl, refl, refl, refl) refl
                   refl)))))
 
-  run_move_one : (deposits : Bool) (next : Label)
+  run_move_one : (deposits : Bol) (next : Label)
       → MoveOne deposits next Rest at from to
       → ((middle : ℕ) (t : Core)
           → Rest at middle to
@@ -238,8 +238,8 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   (grind_qf only puts)))))
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation) (h : Heap)
-    (from to : ℕ) (start : Core) (deposits : Bool) (again next finished : Label)
-    (code : MoveLoop deposits again next finished at from to)
+    (from to : ℕ) (start : Core) (deposits : Bol) (again next finished : Label)
+    (code : MoveLop deposits again next finished at from to)
     (is_word : start.register Rcx < 2 ^ 64) where
   run_set_bit : (place : ℕ) (s : Core)
       → place < 64
@@ -330,7 +330,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
 
 -- ## Products without carries
 
-abbrev parity : (a b place : ℕ) → Bool
+abbrev parity : (a b place : ℕ) → Bol
 parity a b place = eqb (count_places (place + 1) (λ i. bit_at a i && bit_at b (place - i)) % 2) 1
 
 first_parity : (a b : ℕ) → parity a b 0 ≡ (bit_at a 0 && bit_at b 0)
@@ -340,8 +340,8 @@ later_parity : (a b place : ℕ)
     → parity a b (suc place)
       ≡ not (beq (parity a (b / 2) place) (bit_at a (suc place) && bit_at b 0))
 later_parity a b place =
-    let term : ℕ → Bool = λ i. bit_at a i && bit_at b (suc place - i) in
-    let lower : ℕ → Bool = λ i. bit_at a i && bit_at (b / 2) (place - i) in
+    let term : ℕ → Bol = λ i. bit_at a i && bit_at b (suc place - i) in
+    let lower : ℕ → Bol = λ i. bit_at a i && bit_at (b / 2) (place - i) in
     let top : term (suc place) ≡ (bit_at a (suc place) && bit_at b 0) =
       ap (λ it. bit_at a (suc place) && bit_at b it) {y = 0} (omega only) in
     let below : count_places (suc place) term ≡ count_places (place + 1) lower =
@@ -353,7 +353,7 @@ later_parity a b place =
     ∙ ap₂ (λ is_set rest. eqb ((cond is_set 1 0 + rest) % 2) 1) top below
     ∙ one_more (bit_at a (suc place) && bit_at b 0) (count_places (place + 1) lower)
   where
-    one_more : (c : Bool) (n : ℕ) → eqb ((cond c 1 0 + n) % 2) 1 ≡ not (beq (eqb (n % 2) 1) c)
+    one_more : (c : Bol) (n : ℕ) → eqb ((cond c 1 0 + n) % 2) 1 ≡ not (beq (eqb (n % 2) 1) c)
     one_more _ _ = grind_qf only
 
 times_nothing : (count a : ℕ) → 0 ≡ carryless_product count a 0
@@ -482,8 +482,8 @@ AddIfSet Rest =
     ▹ Is (Alu Xor Rax (Reg Rsi))
     ▹ Rest
 
-abbrev MultiplyLoop : (again : Label) → Fragment
-MultiplyLoop again =
+abbrev MultiplyLop : (again : Label) → Fragment
+MultiplyLop again =
     Binds again
     ▹ AddIfSet (
         Is (Alu Add Rcx (Reg Rcx))
@@ -518,7 +518,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (refl, refl)))))
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation) (h : Heap)
-    (from to : ℕ) (start : Core) (again : Label) (code : MultiplyLoop again at from to)
+    (from to : ℕ) (start : Core) (again : Label) (code : MultiplyLop again at from to)
     (rest : (done left : ℕ) (t : Core)
       → left ≡ 0
       → Multiplying start done left t
@@ -573,7 +573,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  pub run_move_by_mask : (deposits : Bool)
+  pub run_move_by_mask : (deposits : Bol)
       → MoveByMask deposits at from to
       → ((t : Core)
           → Changes [ Rax, Rcx, Rdx, Rsi, Rdi, R11 ] s t

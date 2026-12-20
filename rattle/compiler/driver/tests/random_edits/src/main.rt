@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Edits three crates at random, and checks each rebuild's interfaces, code and errors against a clean
-//! build's. No test runs it: give it `library`, the root that `tests/generate` writes, a seed and a
+//! build's. No test runs it: give it `library`, the rot that `tests/generate` writes, a seed and a
 //! number of steps.
 
 #![targets("x86_64-linux")]
@@ -16,29 +16,29 @@ use driver::{Key, Session};
 use engine::Mode;
 use files::{Disk, Memory};
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 use std::process::ExitCode;
 
 #[unconfined]
 fn main() -> ExitCode {
     let words: Vec<String> = std::env::args().collect();
-    let [_, folder, root, seed, steps] = words.as_slice() else {
+    let [_, folder, rot, seed, steps] = words.as_slice() else {
         eprintln!("usage: random_edits LIBRARY_FOLDER PROGRAM_ROOT SEED STEPS");
         return ExitCode::FAILURE;
     };
 
-    let pool = Pool::new(1);
-    let library = Build::of_library(folder.as_str(), &pool);
+    let pol = Pol::new(1);
+    let library = Build::of_library(folder.as_str(), &pol);
 
     let mut random = Random {
         state: seed.parse::<u64>().expect("SEED is a number"),
     };
     run(
         &library,
-        root.as_str(),
+        rot.as_str(),
         &mut random,
         steps.parse::<usize>().expect("STEPS is a number"),
-        &pool,
+        &pol,
     );
     ExitCode::SUCCESS
 }
@@ -47,15 +47,15 @@ fn main() -> ExitCode {
 type Edit = (usize, usize, usize);
 
 #[unconfined]
-fn run(library: &Build, root: &str, random: &mut Random, steps: usize, pool: &Pool) {
-    let paths = paths_of(root, pool);
+fn run(library: &Build, rot: &str, random: &mut Random, steps: usize, pol: &Pol) {
+    let paths = paths_of(rot, pol);
     let mut files = Vec::new();
     for level in 0..crates::NAMES.len() {
         files.push(crates::files_of(level, &paths));
     }
 
     let mut sessions = crates::open(Mode::Incremental);
-    let first = Build::new(library, &mut sessions, &files, root, pool);
+    let first = Build::new(library, &mut sessions, &files, rot, pol);
     assert!(first.errors.is_empty(), "{}", first.errors);
 
     // The edits since the program last compiled.
@@ -65,13 +65,13 @@ fn run(library: &Build, root: &str, random: &mut Random, steps: usize, pool: &Po
     for step in 0..steps {
         edit_or_undo(&mut files, &paths, &mut suspects, random);
 
-        let rebuilt = Build::new(library, &mut sessions, &files, root, pool);
+        let rebuilt = Build::new(library, &mut sessions, &files, rot, pol);
         let clean = Build::new(
             library,
             &mut crates::open(Mode::OneShot),
             &files,
-            root,
-            pool,
+            rot,
+            pol,
         );
         assert!(
             rebuilt.errors == clean.errors && rebuilt.bytes == clean.bytes,
@@ -92,7 +92,7 @@ fn run(library: &Build, root: &str, random: &mut Random, steps: usize, pool: &Po
 }
 
 #[unconfined]
-fn paths_of(root: &str, pool: &Pool) -> Vec<String> {
+fn paths_of(rot: &str, pol: &Pol) -> Vec<String> {
     let mut session = Session::new(
         Mode::OneShot,
         "app",
@@ -101,7 +101,7 @@ fn paths_of(root: &str, pool: &Pool) -> Vec<String> {
         Vec::new(),
         &[],
     );
-    assert!(session.load(&Disk, root, pool).is_ok());
+    assert!(session.load(&Disk, rot, pol).is_ok());
     session
         .modules()
         .iter()

@@ -50,7 +50,7 @@ pub(super) struct AtPicked<'a> {
     others: u64,
     own: Vec<(String, Binder<'a>)>,
     /// Its witness.
-    root: Value<'a>,
+    rot: Value<'a>,
     /// Each bound that has its variables already.
     earlier: Vec<String>,
 }
@@ -127,9 +127,9 @@ impl<'a> Generics<'a> {
     {
         let (family, outer) = (picking.family, &picking.outer);
         let own = self.binders.split_off(picking.first);
-        let root = self.values.root(&picking.table, &picking.own)?;
+        let rot = self.values.rot(&picking.table, &picking.own)?;
         let mut at = picking.at();
-        at.values.push(root.clone());
+        at.values.push(rot.clone());
 
         // The family with the type comes just before the one with its bounds.
         let (before, name) = (family.index().saturating_sub(1), family.get().item().name());
@@ -143,14 +143,14 @@ impl<'a> Generics<'a> {
         let mut jobs = Vec::new();
         for part in family.as_trait().parts() {
             if let PartRef::Witness(bound) = part {
-                jobs.push(Job::AddBound(root.clone(), bound, at.clone(), outer.deeper));
+                jobs.push(Job::AddBound(rot.clone(), bound, at.clone(), outer.deeper));
             }
         }
 
         let picked = AtPicked {
             others: picking.others as u64,
             own,
-            root,
+            rot,
             earlier: Vec::new(),
         };
         jobs.push(Job::AskTypeFamily(picking, picked));
@@ -191,7 +191,7 @@ impl<'a> Generics<'a> {
             word("table_for"),
             vec![self.values.in_mir(table)?, self.passed(&picking.own)?],
         );
-        let parts = self.values.parts_in_mir(&picked.root)?;
+        let parts = self.values.parts_in_mir(&picked.rot)?;
         self.ask_parts(&picked, applied, parts)?;
         self.ask_token(picked.others, table, outer);
         self.truncate_lists(picking.lists);

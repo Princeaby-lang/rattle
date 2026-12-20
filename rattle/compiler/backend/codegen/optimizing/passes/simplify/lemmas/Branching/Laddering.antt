@@ -4,7 +4,7 @@
 -- A test above a switch as one switch: the rows of the new switch, where they go, and the step that
 -- gives a block that switch, by the relation Laddered.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.check_reshape.specs.Lemmas.Ways use has_block
 from Rattle.check_reshape.specs.Paths use Known, code_at
 from Rattle.ids.specs.Rows use rows
@@ -24,17 +24,17 @@ from Rattle.mid_func.specs.Fits use EndFits, get_or-rows, rows_short
 from Rattle.pipeline_theory.specs.Lemmas.Stages use Laddered-step
 from Rattle.simplify.specs.Bounds.Tidy use ElseGoes, Goes, Short
 from Rattle.simplify.specs.Flattening use Frame
-from Rattle.simplify.specs.Kept use Copied, Good, Kept, with_cases
+from Rattle.simplify.specs.Kept use Copied, God, Kept, with_cases
 from Rattle.simplify.specs.Laddering use
     IsRung, RestOf, RungsIn, SwitchBelow, differs, equals, others_of
 from Rattle.simplify.specs.Lemmas.Branching.Joining use edge_id, nops_of
 from Rattle.simplify.specs.Lemmas.Branching.Ordering use
-    Frame-retermed, few_cases, retermed, retermed_Good, retermed_code, retermed_others, test_fits
+    Frame-retermed, few_cases, retermed, retermed_God, retermed_code, retermed_others, test_fits
 from Rattle.simplify.specs.Lemmas.Branching.Searching use run_in
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of, code_lines
 from Rattle.simplify.specs.Lemmas.Editing.Copying use Copy-is
 from Rattle.simplify.specs.Lemmas.Editing.Shortening use Short-row
-from Rattle.simplify.specs.Lemmas.Flattening.ArmGood use cases_same
+from Rattle.simplify.specs.Lemmas.Flattening.ArmGod use cases_same
 from Rattle.simplify.specs.View use Analyzed
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, branches-ladders-Rest as Rest, branches-ladders-Rung as Rung
@@ -42,13 +42,13 @@ from Rattle.simplify_theory.specs.Blocks use Leaves, next
 from Rattle.simplify_theory.specs.Laddered use Laddered, Through
 from Rattle.simplify_theory.specs.Lemmas.Laddered use tests_key
 from Rattle.simplify_theory.specs.Uses use All
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, ltb_of_lt, not-ltb_of_le, true_of_Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use drop, get_elem?, get_or, get_or-set_same, length, length-set, set, take
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, some, some-injective
@@ -65,7 +65,7 @@ pub missed : (key x : ℕ) (cs : List Case) (o : Maybe ℕ)
 missed key x [] o ne = refl
 missed key x (c ∷ cs) o ne = by (eqb c.key key) refl (missed key x cs o ne)
   where
-    by : (v : Bool)
+    by : (v : Bol)
         → eqb c.key key ≡ v
         → target (pairs (others_of key cs)) o x ≡ target (pairs cs) o x
         → target (pairs (others_of key (c ∷ cs))) o x ≡ target (pairs (c ∷ cs)) o x
@@ -81,14 +81,14 @@ others_end : (key : ℕ) (xs : List Case) (x : Case)
     → others_of key (xs ++ x ∷ []) ≡ others_of key xs ++ cond (eqb x.key key) [] [ x ]
 others_end key [] x = by (eqb x.key key) refl
   where
-    by : (v : Bool)
+    by : (v : Bol)
         → eqb x.key key ≡ v
         → others_of key ([] ++ x ∷ []) ≡ others_of key [] ++ cond (eqb x.key key) [] [ x ]
     by true e = rw e refl
     by false e = rw e refl
 others_end key (y ∷ ys) x = by (eqb y.key key) refl (others_end key ys x)
   where
-    by : (v : Bool)
+    by : (v : Bol)
         → eqb y.key key ≡ v
         → others_of key (ys ++ x ∷ []) ≡ others_of key ys ++ cond (eqb x.key key) [] (x ∷ [])
         → others_of key ((y ∷ ys) ++ x ∷ [])
@@ -135,7 +135,7 @@ pub others_go : (n key : ℕ) (cs : List Case) → All (Go n) cs → All (Go n) 
 others_go n key [] h = tt
 others_go n key (c ∷ cs) h = by (eqb c.key key) refl (others_go n key cs h.1)
   where
-    by : (v : Bool)
+    by : (v : Bol)
         → eqb c.key key ≡ v
         → All (Go n) (others_of key cs)
         → All (Go n) (others_of key (c ∷ cs))
@@ -161,31 +161,31 @@ differs_key : (r : Rung) (ρ : Regs)
 unfolding compare
 differs_key r ρ small = ap not (tests_key r.on r.key ρ small)
 
-flipped : (v : Bool) (a b : ℕ) → cond (not v) b a ≡ cond v a b
+flipped : (v : Bol) (a b : ℕ) → cond (not v) b a ≡ cond v a b
 flipped true a b = refl
 flipped false a b = refl
 
 -- the two ways out of a rung
 pub rung_ways : (f : Func) (b : ℕ) (r : Rung)
-    → Good f
+    → God f
     → b < f.nblocks
     → IsRung (block_row f b).term r
     → Goes f.nblocks r.yes × Goes f.nblocks r.no
-rung_ways f b r good near (inl e) =
-    (edge_id f b _ r.yes r.no true good near e, edge_id f b _ r.yes r.no false good near e)
-rung_ways f b r good near (inr e) =
-    (edge_id f b _ r.no r.yes false good near e, edge_id f b _ r.no r.yes true good near e)
+rung_ways f b r god near (inl e) =
+    (edge_id f b _ r.yes r.no true god near e, edge_id f b _ r.yes r.no false god near e)
+rung_ways f b r god near (inr e) =
+    (edge_id f b _ r.no r.yes false god near e, edge_id f b _ r.no r.yes true god near e)
 
 -- what the test of a rung reads
 rung_fits : (f : Func) (b : ℕ) (r : Rung)
-    → Good f
+    → God f
     → b < f.nblocks
     → IsRung (block_row f b).term r
     → (r.on.id < f.nregs) × (r.key < 2 ^ 64)
-rung_fits f b r good near (inl e) =
-    let k = test_fits f b (equals r) r.yes r.no good near e in (k.0.0, k.1.1)
-rung_fits f b r good near (inr e) =
-    let k = test_fits f b (differs r) r.no r.yes good near e in (k.0.0, k.1.1)
+rung_fits f b r god near (inl e) =
+    let k = test_fits f b (equals r) r.yes r.no god near e in (k.0.0, k.1.1)
+rung_fits f b r god near (inr e) =
+    let k = test_fits f b (differs r) r.no r.yes god near e in (k.0.0, k.1.1)
 
 same_else : (a c : Func) (o : Otherwise) → otherwise a o ≡ otherwise c o
 same_else a c Otherwise.Stuck = refl
@@ -193,11 +193,11 @@ same_else a c (Otherwise.Goto l) = refl
 
 -- the way out of a jump
 pub jump_goes : (f : Func) (b : ℕ) (to : Label)
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Jump to
     → Goes f.nblocks to
-jump_goes f b to good near row = rw row at (good.1.go b 0 near (rw row omega))
+jump_goes f b to god near row = rw row at (god.1.go b 0 near (rw row omega))
 
 -- a block of the order, and the one above it in the tree
 pub order_near :
@@ -218,13 +218,13 @@ pub rungs_more : (rungs : List Label) (count n : ℕ) (l : Label)
     → count < 128
     → l.id < n
     → RungsIn (set rungs count l) (count + 1) n
-rungs_more rungs count n l h room near = (length-set _ _ _ ∙ h.0,
+rungs_more rungs count n l h rom near = (length-set _ _ _ ∙ h.0,
     λ j m. elim (dec_eq j count) [
       | yes e ↦ rw (e, get_or-set_same rungs count l _ (omega h.0)) near
       | no ne ↦ rw (get_or-set_other rungs count j l _ ne) (h.1 j omega)
     ])
 
-mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f)
+mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (god : God f)
     (near : b < f.nblocks) (is : IsRung (block_row f b).term r) (R : RestOf f r rest)
     (P : Pushed_cases f g
       (up_to f.ncases g.ncases)
@@ -269,11 +269,11 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
     full = ap (λ (z : Func). z.full) same;
   }
 
-  same_graph : Good g × (graph g ≡ graph f)
-  same_graph = Copy-is f g good copied
+  same_graph : God g × (graph g ≡ graph f)
+  same_graph = Copy-is f g god copied
 
-  good₁ : Good g
-  good₁ = same_graph.0
+  god₁ : God g
+  god₁ = same_graph.0
 
   near₁ : b < g.nblocks
   near₁ = rw P.rows_stay.1 near
@@ -282,17 +282,17 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
   term = (block_row f b).term
 
   ways : Goes f.nblocks r.yes × Goes f.nblocks r.no
-  ways = rung_ways f b r good near is
+  ways = rung_ways f b r god near is
 
   regs : r.on.id < f.nregs
-  regs = (rung_fits f b r good near is).0
+  regs = (rung_fits f b r god near is).0
 
   small : r.key < 2 ^ 64
-  small = (rung_fits f b r good near is).1
+  small = (rung_fits f b r god near is).1
 
   -- what is below the rung goes where the function's edges go
   below_short : (w : SwitchBelow f r rest) → Short f (Term.Switch w.on rest.cases rest.otherwise)
-  below_short w = rw w.term at (Short-row f good.0 good.1 r.no.id ways.1.1)
+  below_short w = rw w.term at (Short-row f god.0 god.1 r.no.id ways.1.1)
 
   abbrev Ways : Type 0
   Ways = ((rest.cases.len ≡ 0) × (rest.otherwise ≡ Otherwise.Goto r.no)) ⊎ SwitchBelow f r rest
@@ -365,26 +365,26 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
 
   few : cases_up_to h g.nblocks ≤ g.ncases
   few =
-      let count = few_cases g b sw good₁ near₁ in
+      let count = few_cases g b sw god₁ near₁ in
       let blocks : cases_up_to g g.nblocks ≡ cases_up_to f f.nblocks =
         rw P.rows_stay.1 (cases_same f g f.nblocks λ x l. rw P.rows_stay.0 refl) in
-      omega (count, blocks, good.1.switches, first_is, len_is, P.stay.0)
+      omega (count, blocks, god.1.switches, first_is, len_is, P.stay.0)
 
-  pub Good-of : Good h
-  Good-of = retermed_Good g b sw good₁ near₁ few end_fits tt
+  pub God-of : God h
+  God-of = retermed_God g b sw god₁ near₁ few end_fits tt
 
   known₁ : Known f
-  known₁ = Known-of f good
+  known₁ = Known-of f god
 
   known₂ : Known g
-  known₂ = Known-of g good₁
+  known₂ = Known-of g god₁
 
   known₃ : Known h
-  known₃ = Known-of h Good-of
+  known₃ = Known-of h God-of
 
   others_same : (x : ℕ) → ¬ (x ≡ b) → get_elem? (graph h).blocks x ≡ get_elem? (graph f).blocks x
   others_same x ne =
-      retermed_others g b sw good₁ near₁ few end_fits tt x ne
+      retermed_others g b sw god₁ near₁ few end_fits tt x ne
       ∙ ap (λ G. get_elem? G.blocks x) same_graph.1
 
   code_same : code_at g b ≡ code_at f b
@@ -398,7 +398,7 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
 
   target_code : code_at h b ≡ ((code_at f b).0, new)
   target_code =
-      retermed_code g b sw good₁ near₁ few end_fits tt ∙ ap (λ (c : Code). (c.0, new)) code_same
+      retermed_code g b sw god₁ near₁ few end_fits tt ∙ ap (λ (c : Code). (c.0, new)) code_same
 
   abbrev word : Regs → ℕ
   word ρ = ρ r.on.id % 2 ^ 64
@@ -438,8 +438,8 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
       inl (new_goes ρ ∙ to_no ∙ sym first_no)
   through ρ ne e (inr w) =
       let far = ways.1.1 in
-      let sized₀ = good.0 in
-      let run₀ = run_in f r.no.id good far in
+      let sized₀ = god.0 in
+      let run₀ = run_in f r.no.id god far in
       let last_is : (code_at f r.no.id).1 ≡ end_of f (Term.Switch w.on rest.cases rest.otherwise) =
         ap (end_of f) w.term in
       let first_no : next miss ρ ≡ some r.no.id = first_goes ρ ∙ rw e refl in
@@ -468,7 +468,7 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
   goes : (ρ : Regs) → Way ρ
   goes ρ = by (eqb r.key (word ρ)) refl
     where
-      by : (v : Bool) → eqb r.key (word ρ) ≡ v → Way ρ
+      by : (v : Bol) → eqb r.key (word ρ) ≡ v → Way ρ
       by true e =
           let to_yes : target ((r.key, r.yes.id) ∷ pairs (others_of r.key below)) past (word ρ)
               ≡ some r.yes.id =
@@ -503,4 +503,4 @@ mod _ (f g : Func) (b : ℕ) (r : Rung) (rest : Rest) (run : Run) (good : Good f
   }
 
   pub kept_join : Kept f h
-  kept_join = record { good = Good-of; keeps = Laddered-step (graph f) (graph h) laddered }
+  kept_join = record { god = God-of; keeps = Laddered-step (graph f) (graph h) laddered }

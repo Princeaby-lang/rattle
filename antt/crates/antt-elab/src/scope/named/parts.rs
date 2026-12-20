@@ -15,12 +15,12 @@ pub(super) struct Header<'t> {
 }
 
 impl<'a, 't> Scoper<'a, 't> {
-    pub(in crate::scope) fn is_a_later_part(&self, name: TokIx) -> bool {
+    pub(in crate::scope) fn is_a_later_part(&self, name: TokIx) -> bol {
         self.named.parts.get(&name).is_some_and(|it| it.1 > 0)
     }
 
     /// Whether the names of the block that is named at `name`, which is given up, can be entered.
-    pub(in crate::scope) fn has_a_place(&self, name: TokIx) -> bool {
+    pub(in crate::scope) fn has_a_place(&self, name: TokIx) -> bol {
         match self.named.parts.get(&name) {
             Some((k, 1..)) => self.named.all[*k].begun > 0,
             _ => self.check_the_name_of_a_block(name).is_ok(),
@@ -64,7 +64,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// The line that opens the block `it` again, and the names on it.
-    fn line_of_names(&self, it: &cst::Decl, public: bool) -> (String, Vec<TokIx>) {
+    fn line_of_names(&self, it: &cst::Decl, public: bol) -> (String, Vec<TokIx>) {
         let cst::Decl::Module {
             name: Some(name),
             levels,
@@ -104,7 +104,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The block `it`, which has `body`, is opened again. `public`: it is marked so.
     pub(in crate::scope) fn block_goes_on(
         &mut self,
-        (name, public): (TokIx, bool),
+        (name, public): (TokIx, bol),
         (it, body): (&'a cst::Decl, &'a [DeclId]),
         admit: &mut dyn Admit,
     ) -> SResult<Vec<Scoped>> {

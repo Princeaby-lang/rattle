@@ -9,19 +9,19 @@ from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Layout.Rules use
     Case, Extent, Plan, best_plan, case_of, cases_align, cases_from, discriminants, fits_in,
     has_no_values, in_memory, largest, last_best, present, round_up, smallest, tag_size,
-    takes_no_room, takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
+    takes_no_rom, takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Scalars use Niche, niche, no_niche
 from RattleLanguage.Options use all, bind, find, is_some, only_if, traverse, without
-from RattleLanguage.Proofs.Options use All, all_at, find_found, index_in_bounds, traverse_found
+from RattleLanguage.Profs.Options use All, all_at, find_found, index_in_bounds, traverse_found
 from RattleLanguage.Syntax use IntTy, Repr
 from RattleLanguage.Target use Target, int_align
 from RattleLanguage.Value use width
 from RattleOwnership.Place.Alignments use IsAlignment
 from RattleSep.Places.Alignments use
     align_1, align_2, align_4, align_8, either_number, int_alignment
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -37,7 +37,7 @@ pub if_bound : {A B : Type 0} (P : B → Type 0) (o : Option A) (f : A → Optio
 if_bound P (some a) f h = h a refl
 if_bound P none f h = tt
 
-pub if_only : {A : Type 0} (P : A → Type 0) (b : Bool) (o : Option A)
+pub if_only : {A : Type 0} (P : A → Type 0) (b : Bol) (o : Option A)
     → (b ≡ true → IfAny P o)
     → IfAny P (cond b o none)
 if_only P true o h = h refl
@@ -46,7 +46,7 @@ if_only P false o h = tt
 pub if_found : {A : Type 0} {o : Option A} {a : A} (P : A → Type 0) → o ≡ some a → IfAny P o → P a
 if_found P e = subst (IfAny P) e
 
-pub either_way {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bool) (x y : A)
+pub either_way {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bol) (x y : A)
     → (b ≡ true → P x)
     → (b ≡ false → P y)
     → P (cond b x y)
@@ -85,7 +85,7 @@ mod _ {A : Type 0} where
       smaller_of P (f first) (smallest f most rest) each.0 (smallest_of P f most p rest each.1)
 
   all_without :
-      (P : A → Type 0) (test : A → Bool) (list : List A) → All P list → All P (without test list)
+      (P : A → Type 0) (test : A → Bol) (list : List A) → All P list → All P (without test list)
   all_without _ _ [] _ = tt
   all_without P test (first ∷ rest) each =
       let kept = all_without P test rest each.1 in
@@ -98,7 +98,7 @@ mod _ {A : Type 0} where
   all_weaken P Q implies (first ∷ rest) each =
       (implies first each.0, all_weaken P Q implies rest each.1)
 
-  still_has : (test : A → Bool) (a : A)
+  still_has : (test : A → Bol) (a : A)
       → test a ≡ false
       → (list : List A) (index : ℕ) → get_elem? list index ≡ some a
       → Has (without test list) a
@@ -211,20 +211,20 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
         → (host : ℕ) × (host < count) × (plan.untagged ≡ some host)
         → TagKind plan
 
-  pub record GoodPlan (plan : Plan) : Type 0 where
+  pub record GodPlan (plan : Plan) : Type 0 where
     pub kind : TagKind plan
     pub writes : (case : Case)
         → Has cases case
         → has_no_values case ≡ false
         → (is_some (plan.tag_of case) ≡ true) ⊎ (plan.untagged ≡ some case.index)
 
-  abbrev is_absent : Case → Bool
-  is_absent case = has_no_values case && all takes_no_room case.extents
+  abbrev is_absent : Case → Bol
+  is_absent case = has_no_values case && all takes_no_rom case.extents
 
   is_present :
       (case : Case) → Has cases case → has_no_values case ≡ false → Has (present cases) case
   is_present case has inhabited =
-      still_has is_absent case (ap (λ b. b && all takes_no_room case.extents) inhabited) cases has.0
+      still_has is_absent case (ap (λ b. b && all takes_no_rom case.extents) inhabited) cases has.0
         has.1
 
   in_memory_all : (P : Extent → Type 0) (case : Case) → All P case.extents → All P (in_memory case)
@@ -246,55 +246,55 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
       → P 4
       → P 8
       → Q 32
-      → ((narrowest room : ℕ) → P narrowest → Q room → P (max narrowest (min room 8)))
+      → ((narrowest rom : ℕ) → P narrowest → Q rom → P (max narrowest (min rom 8)))
       → All (λ (case : Case). All (λ (extent : Extent). Q extent.align) case.extents) cases
       → P (tag_size target cases)
   tag_size_of P Q one two four eight most widened each =
-      let takes_room = λ (extent : Extent). not (takes_no_room extent) in
+      let takes_rom = λ (extent : Extent). not (takes_no_rom extent) in
       let align_of =
         λ (o : Option Extent). elim o as (λ _. ℕ) [ some extent ↦ extent.align | none ↦ 32 ] in
-      let first_align = λ (case : Case). align_of (find takes_room (in_memory case)) in
-      let room = smallest first_align 32 cases in
-      let too_narrow = λ (size : ℕ). not (fits_in size (discriminants target cases)) in
-      let narrowest = smallest (λ size. size) 8 (without too_narrow [ 1, 2, 4 ]) in
+      let first_align = λ (case : Case). align_of (find takes_rom (in_memory case)) in
+      let rom = smallest first_align 32 cases in
+      let to_narrow = λ (size : ℕ). not (fits_in size (discriminants target cases)) in
+      let narrowest = smallest (λ size. size) 8 (without to_narrow [ 1, 2, 4 ]) in
       let narrow =
-        smallest_of P (λ size. size) 8 eight (without too_narrow [ 1, 2, 4 ])
-          (all_without P too_narrow [ 1, 2, 4 ] (one, (two, (four, tt)))) in
-      let roomy = smallest_of Q first_align 32 most cases (
+        smallest_of P (λ size. size) 8 eight (without to_narrow [ 1, 2, 4 ])
+          (all_without P to_narrow [ 1, 2, 4 ] (one, (two, (four, tt)))) in
+      let romy = smallest_of Q first_align 32 most cases (
         all_weaken _ (λ case. Q (first_align case))
           (λ case own.
-            (elim (find takes_room (in_memory case))
-                as (λ o. find takes_room (in_memory case) ≡ o → Q (align_of o)) [
+            (elim (find takes_rom (in_memory case))
+                as (λ o. find takes_rom (in_memory case) ≡ o → Q (align_of o)) [
                   | some extent ↦ λ e.
-                      (find_found (λ (it : Extent). Q it.align) takes_room (in_memory case) extent
+                      (find_found (λ (it : Extent). Q it.align) takes_rom (in_memory case) extent
                         (in_memory_all (λ it. Q it.align) case own) e).0
                   | none ↦ λ _. most
                 ])
               refl)
           cases each) in
-      either_way P (leb room 16 && eqb (int_align target room) room) (max narrowest (min room 8))
-        narrowest (λ _. widened narrowest room narrow roomy) λ _. narrow
+      either_way P (leb rom 16 && eqb (int_align target rom) rom) (max narrowest (min rom 8))
+        narrowest (λ _. widened narrowest rom narrow romy) λ _. narrow
 
   all_anyway : {A : Type 0} (P : A → Type 0) → ((a : A) → P a) → (list : List A) → All P list
   all_anyway _ _ [] = tt
   all_anyway P h (first ∷ rest) = (h first, all_anyway P h rest)
 
-  front_is_good : (size : ℕ)
+  front_is_god : (size : ℕ)
       → (1 ≤ size) × (size ≤ 16)
       → (All
             (λ (case : Case). All (λ (extent : Extent). IsAlignment extent.align) case.extents)
             cases
           → IsAlignment size)
-      → GoodPlan (with_tag_in_front target cases size)
-  front_is_good size bounds aligned = record {
+      → GodPlan (with_tag_in_front target cases size)
+  front_is_god size bounds aligned = record {
     kind = in_front size bounds refl refl refl aligned;
     writes = λ case _ inhabited.
         inl (ap (λ b. is_some (only_if (not b) (modulo case.discriminant (256 ^ size)))) inhabited);
   }
 
   mod _ (numbered : All (λ (case : Case). case.index < count) cases) where
-    no_tag_is_good : length (present cases) ≤ 1 → GoodPlan (with_no_tag target cases)
-    no_tag_is_good short = record {
+    no_tag_is_god : length (present cases) ≤ 1 → GodPlan (with_no_tag target cases)
+    no_tag_is_god short = record {
       kind =
           no_tag refl (λ _. refl) refl
             ((elim (get_elem? (present cases) 0)
@@ -336,7 +336,7 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
             guest.0 guest.1 in
         grind_qf only (low, high)
 
-    host_or_guest : (index host tag : ℕ) (inside is_host : Bool)
+    host_or_guest : (index host tag : ℕ) (inside is_host : Bol)
         → eqb index host ≡ is_host
         → (is_host ≡ false → inside ≡ true)
         → (is_some (only_if (inside && not is_host) tag) ≡ true)
@@ -345,8 +345,8 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
     host_or_guest _ _ tag _ false _ inside =
         inl (ap (λ b. is_some (only_if (b && true) tag)) (inside refl))
 
-    niche_is_good : IfAny GoodPlan (with_tag_in_niche target cases)
-    niche_is_good = if_bound GoodPlan (last_best (λ (case : Case). case.size) cases) _ λ host found.
+    niche_is_god : IfAny GodPlan (with_tag_in_niche target cases)
+    niche_is_god = if_bound GodPlan (last_best (λ (case : Case). case.size) cases) _ λ host found.
         let gap = host.niche in
         let is_host = λ (case : Case). eqb case.index host.index in
         let guests = map (λ (case : Case). case.index) (without is_host (present cases)) in
@@ -370,7 +370,7 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
           untagged = some host.index;
           niche = niche gap.bytes (range (gap.numbers.start + cond at_end 0 indices.size) left);
         } in
-        if_only GoodPlan
+        if_only GodPlan
           (leb indices.size gap.numbers.size
             && all (λ (case : Case). leb (start case + case.size) size) cases)
           (some plan)
@@ -384,8 +384,8 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
                   (is_host case) refl (guest_in_range host case has inhabited);
           }
 
-    best_is_good : GoodPlan (best_plan target cases)
-    best_is_good =
+    best_is_god : GodPlan (best_plan target cases)
+    best_is_god =
         let size = tag_size target cases in
         let plain = with_tag_in_front target cases size in
         let is_better = λ (other : Plan).
@@ -395,26 +395,26 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
           | some other ↦ cond (is_better other) other plain
           | none ↦ plain
         ] in
-        let good =
-          front_is_good size
+        let god =
+          front_is_god size
             (tag_size_of (λ n. (1 ≤ n) × (n ≤ 16)) (λ _. Unit {0}) omega omega omega omega tt
               (λ _ _ h _. omega only h)
               (all_anyway _ (λ case. all_anyway _ (λ _. tt) case.extents) cases))
             (tag_size_of IsAlignment IsAlignment align_1 align_2 align_4 align_8
               (record { exponent = 5; is = refl })
-              λ narrowest room p q.
-                larger_of IsAlignment narrowest (min room 8) p
-                  (smaller_of IsAlignment room 8 q align_8)) in
-        either_way GoodPlan (leb (length (present cases)) 1) (with_no_tag target cases)
-          (chosen (with_tag_in_niche target cases)) (λ short. no_tag_is_good (grind_qf only short))
+              λ narrowest rom p q.
+                larger_of IsAlignment narrowest (min rom 8) p
+                  (smaller_of IsAlignment rom 8 q align_8)) in
+        either_way GodPlan (leb (length (present cases)) 1) (with_no_tag target cases)
+          (chosen (with_tag_in_niche target cases)) (λ short. no_tag_is_god (grind_qf only short))
           λ _.
             (elim (with_tag_in_niche target cases)
-                as (λ o. IfAny GoodPlan o → GoodPlan (chosen o)) [
+                as (λ o. IfAny GodPlan o → GodPlan (chosen o)) [
                   | some other ↦
-                      λ h. either_way GoodPlan (is_better other) other plain (λ _. h) λ _. good
-                  | none ↦ λ _. good
+                      λ h. either_way GodPlan (is_better other) other plain (λ _. h) λ _. god
+                  | none ↦ λ _. god
                 ])
-              niche_is_good
+              niche_is_god
 
   abbrev pub plan_for : (tag : Option IntTy) → Plan
   plan_for tag = elim tag [
@@ -422,11 +422,11 @@ mod _ (target : Target) (cases : List Case) (count : ℕ) where
     | none ↦ best_plan target cases
   ]
 
-  pub plan_is_good :
+  pub plan_is_god :
       All (λ (case : Case). case.index < count) cases
-      → (tag : Option IntTy) → GoodPlan (plan_for tag)
-  plan_is_good _ (some ty) = front_is_good (width ty / 8) (int_small ty) λ _. int_alignment ty
-  plan_is_good numbered none = best_is_good numbered
+      → (tag : Option IntTy) → GodPlan (plan_for tag)
+  plan_is_god _ (some ty) = front_is_god (width ty / 8) (int_small ty) λ _. int_alignment ty
+  plan_is_god numbered none = best_is_god numbered
 
 pub one_case :
     (target : Target) (case : Case) → with_no_tag target [ case ] ≡ best_plan target [ case ]
@@ -440,7 +440,7 @@ one_case target case =
       | some other ↦ cond (is_better other) other plain
       | none ↦ plain
     ] in
-    elim (has_no_values case && all takes_no_room case.extents)
+    elim (has_no_values case && all takes_no_rom case.extents)
       as (λ b.
         with_no_tag target cases
         ≡ cond (leb (length (cond b [] cases)) 1) (with_no_tag target cases) tagged) [

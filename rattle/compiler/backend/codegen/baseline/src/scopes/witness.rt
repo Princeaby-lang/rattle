@@ -3,8 +3,8 @@
 
 //! A `with_witness`, whose body is compiled like a generic function that shares this one's frame.
 //!
-//! The body has a table of its own, with the terms from outside too. Its variables' homes follow
-//! the function's, in room that is kept for them.
+//! The body has a table of its own, with the terms from outside to. Its variables' homes follow
+//! the function's, in rom that is kept for them.
 
 ghost { from Rattle.assembler.specs.Assembler use Binds, ◌▹◌ };
 ghost { from Rattle.assembler.specs.Labels use IsMade };
@@ -19,7 +19,7 @@ ghost {
     AddsDetour, AreSaved, AskForScope, IsInner, Resuming, SkipsDetours, WritesDetours
 };
 ghost { from Rattle.x64_refinement.specs.Internal.Frame use local_repr };
-ghost { from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRoom };
+ghost { from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRom };
 ghost { use Rattle.x64_refinement.specs.Internal.Witness as spec };
 ghost { use RattleLanguage.Syntax as Mir };
 ghost { from RattleLemmas.Results use IfOk, OnOk };
@@ -28,7 +28,7 @@ ghost { from std.List use map };
 use crate::codegen::Codegen;
 use crate::frame::{Frame, TABLES};
 use crate::generic::OwnTable;
-use crate::generic::pools::Pools;
+use crate::generic::pols::Pols;
 use crate::refusal::Refusal;
 use crate::scopes::Scopes;
 use crate::scopes::table::{ScopeTables, require_locals};
@@ -239,7 +239,7 @@ impl<'a> Codegen<'a> {
         let first = self.frame.own_count();
         let count = variables.len();
         let frame = self.frame.with_more(variables, &generics.get())?;
-        if frame.size() > self.room || self.room == 0 {
+        if frame.size() > self.rom || self.rom == 0 {
             return Err(Refusal::Unsupported);
         }
 
@@ -257,7 +257,7 @@ impl<'a> Codegen<'a> {
         ensures inner {
             self.new ≡ record self.old {
               frame = frame;
-              pools = self.new.pools;
+              pols = self.new.pols;
               generics = generics;
               resume_points = self.new.resume_points;
               table.is_read = true;
@@ -266,7 +266,7 @@ impl<'a> Codegen<'a> {
             }
         }
         ensures no_points { self.new.resume_points ≡ [] }
-        ensures no_pools { self.new.pools ≡ record { seats = []; pools = [] } }
+        ensures no_pols { self.new.pols ≡ record { seats = []; pols = [] } }
         ensures outer {
             result ≡ record self.old { asm = result.asm; table.scoped = result.table.scoped }
         }
@@ -279,12 +279,12 @@ impl<'a> Codegen<'a> {
             id: self.id,
             signatures: self.signatures,
             frame,
-            pools: Pools::none(),
+            pols: Pols::none(),
             result: self.result,
             returned: self.returned,
             proved_only: self.proved_only,
             generics,
-            room: self.room,
+            rom: self.rom,
             key: self.key,
             places: self.places,
             parameters: self.parameters,
@@ -317,13 +317,13 @@ impl<'a> Codegen<'a> {
             OnOk result (
               Emits self.old self.new (λ plan.
                 AllocateIfOpen plan (local_repr plan (first + index)) (first + index)
-                ▹ ReserveRoom plan (local_repr plan (first + index)) (first + index)))
+                ▹ ReserveRom plan (local_repr plan (first + index)) (first + index)))
         }
     {
         let local = nth_local(first, index)?;
         let home = self.local_home(local)?;
         self.allocate_if_open(home.repr, local)?;
-        self.reserve_room(home.repr, local)?;
+        self.reserve_rom(home.repr, local)?;
         Ok(())
     }
 

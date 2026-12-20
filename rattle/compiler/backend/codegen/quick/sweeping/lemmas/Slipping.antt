@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Positions use label_fields
-from Rattle.flat_ir.specs.Program use IsLoop, Program, gives_value, is_label, is_loop
+from Rattle.flat_ir.specs.Program use IsLop, Program, gives_value, is_label, is_lop
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use goes_on, jumps, returns_here
@@ -19,19 +19,19 @@ from Rattle.flat_sweeping.specs.Lemmas.Steering use Leaves, at_changed, same_lef
 from Rattle.flat_sweeping.specs.Lives use Ascend, Reads, gets, sets
 from Rattle.flat_sweeping.specs.Midway use Flows, IsMidway
 from Rattle.flat_sweeping.specs.Steps use Extent, Fixed, View, is_jump, is_set, nowhere
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev pub is_inert : Op → Bool
+abbrev pub is_inert : Op → Bol
 is_inert op = eqb op.a 0 && eqb op.b 0 && elim op.kind [
   | Kind.Nothing ↦ true
   | Kind.Constant ↦ true
   | Kind.Frame ↦ true
-  | Kind.EndLoop ↦ true
+  | Kind.EndLop ↦ true
   | Kind.Unreachable ↦ true
   | _ ↦ false
 ]
@@ -40,7 +40,7 @@ pub record IsInert (op : Op) : Type 0 where
   pub is_quiet :
       (jumps op || is_set op.kind || gives_value op.kind ≡ false) × ((value : ℕ) → ¬ Reads op value)
   pub names_nothing : (number : ℕ) → (sets number op ≡ false) × (gets number op ≡ false)
-  pub binds_nothing : (label : ℕ) → (is_label label op ≡ false) × (is_loop label op ≡ false)
+  pub binds_nothing : (label : ℕ) → (is_label label op ≡ false) × (is_lop label op ≡ false)
   pub is_unlisted :
       (returns_here op ≡ false) × (overwrites_rdx op ≡ false) × (is_outgoing op ≡ false)
   pub is_no_label : ¬ (op.kind ≡ Kind.Label)
@@ -67,7 +67,7 @@ inert record { kind = Kind.Frame; .. } is_it = record {
   is_unlisted = (refl, refl, refl);
   is_no_label = cc only;
 }
-inert record { kind = Kind.EndLoop; .. } is_it = record {
+inert record { kind = Kind.EndLop; .. } is_it = record {
   is_quiet = (refl, λ _ reads. grind_qf only (reads, is_it));
   names_nothing = λ _. (refl, refl);
   binds_nothing = λ _. (refl, refl);
@@ -118,9 +118,9 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
         → ((number : ℕ) → (w.start number ≡ v.start number) ⊎ (w.start number ≡ position))
         → ((number : ℕ) → w.live number ≡ true → position < w.end (fixed.count + number))
         → next.needs position ⊆ w.live × next.needs position ⊆ at.trace.needs (suc position)
-        → ¬ ((here at).kind ≡ Kind.Label) × ¬ ((here at).kind ≡ Kind.Loop)
+        → ¬ ((here at).kind ≡ Kind.Label) × ¬ ((here at).kind ≡ Kind.Lop)
         → Ages at.given at.course at.place leaves
-    ages_inert same rises starts lasts (is_live, fewer) (no_label, no_loop) =
+    ages_inert same rises starts lasts (is_live, fewer) (no_label, no_lop) =
         let shared = ap (λ (it : View). it.shared) same in
         let floats = ap (λ (it : View). it.is_float) same in
         record {
@@ -133,7 +133,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
           live_lasts = λ number found. inl (lasts number found);
           is_live = is_live;
           saves_live = λ label is_it. absurd (no_label (label_fields label (here at) is_it).0);
-          loop_starts = λ _ never. absurd (no_loop never);
+          lop_starts = λ _ never. absurd (no_lop never);
           has_started =
               λ number never. absurd (grind_qf only (never, is_inert_here.names_nothing number));
           set_lasts =
@@ -151,7 +151,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
 
   pub record Slips (w : View) : Type 0 where
     pub same :
-        w ≡ record v { ops = w.ops; live = w.live; loops = w.loops; start = w.start; end = w.end }
+        w ≡ record v { ops = w.ops; live = w.live; lops = w.lops; start = w.start; end = w.end }
     pub ops : (other : ℕ) → ¬ (other ≡ position) → w.ops other ≡ v.ops other
     pub own :
         (w.ops position ≡ v.ops position)
@@ -161,21 +161,21 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
     pub starts : (number : ℕ) → (w.start number ≡ v.start number) ⊎ (w.start number ≡ position)
     pub is_blank :
         (is_inert (left fixed w position) ≡ true) × (is_idle (left fixed w position) ≡ true)
-    pub binds_nothing : ¬ ((here at).kind ≡ Kind.Label) × ¬ ((here at).kind ≡ Kind.Loop)
+    pub binds_nothing : ¬ ((here at).kind ≡ Kind.Label) × ¬ ((here at).kind ≡ Kind.Lop)
     pub is_within : at.trace.needs (suc position) ⊆ w.live × w.live ⊆ at.course.most position
     pub lasts : (number : ℕ) → w.live number ≡ true → position < v.end (fixed.count + number)
     pub fate : Fate old fixed (left fixed w) slipping w.is_float position
     pub is_tidy : IsTidy old fixed (left fixed w) w.is_float position
-    pub ascend : Ascend w.loops
-    pub are_open : (loop : Extent)
-        → IsIn loop w.loops
-        → (label : ℕ) × IsLoop old label loop.start loop.end
-          × (loop.start < position)
-          × (position ≤ loop.end)
+    pub ascend : Ascend w.lops
+    pub are_open : (lop : Extent)
+        → IsIn lop w.lops
+        → (label : ℕ) × IsLop old label lop.start lop.end
+          × (lop.start < position)
+          × (position ≤ lop.end)
     pub has_open : (label start end : ℕ)
-        → IsLoop old label start end
+        → IsLop old label start end
         → (start < position) × (position ≤ end)
-        → IsIn (record { start = start; end = end }) w.loops
+        → IsIn (record { start = start; end = end }) w.lops
 
   mod _ (w : View) (slips : Slips w)
       (way : at.trace.way (suc position) ≡ cond v.at.is_dead nowhere v.at.ahead) where
@@ -184,7 +184,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
           ≡ f (record v {
             ops = w.ops;
             live = w.live;
-            loops = w.loops;
+            lops = w.lops;
             start = w.start;
             end = w.end;
           })

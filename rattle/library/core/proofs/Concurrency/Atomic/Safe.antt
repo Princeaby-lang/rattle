@@ -3,8 +3,8 @@
 
 -- A safe caller's `&Atomic<T>` allows any operation, so a method's plain contract follows from its rows.
 mod Safe {𝓁} where
-from Rattle.core.crate.proofs.Concurrency.Atomic.Histories {𝓁} use keeps_any
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps
+from Rattle.core.crate.profs.Concurrency.Atomic.Histories {𝓁} use keeps_any
+from Rattle.core.crate.profs.Concurrency.Atomic.Step {𝓁} use Justifies, Keeps
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use value_of_content
 from Rattle.core.specs.Threads.Atomic use Operation
 from Rattle.core.specs.Threads.AtomicWord use AllContents, History, IsKind, Kind
@@ -33,19 +33,19 @@ from RattleSep.Statements.Symbolic use AllTyped
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, at_mono, comm, emp_objective, itself, mono, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from std.Bool use Bool, cond, false, true
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind kind) (p : Pointer) where
   -- With no cargo, a word's writes say only that each has a content.
-  to_contents : (born : View) (followed : Bool) (messages : List Message)
+  to_contents : (born : View) (followed : Bol) (messages : List Message)
       → mean (fmessages kind.type p no_cargo born followed messages)
         ⊢ truth (AllContents p messages)
   to_contents _ _ [] = give tt
@@ -56,18 +56,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
       ⨾ to_contents born m.is_update older
       ⨾ for_each λ rest. give ((kind.content z.0, holds), rest)
 
-  nothing_passed : (followed : Bool) → emp ⊢ mean (cond followed ftrue ftrue) at no_accesses
+  nothing_passed : (followed : Bol) → emp ⊢ mean (cond followed ftrue ftrue) at no_accesses
   nothing_passed true = to_view _ emp_objective
   nothing_passed false = to_view _ emp_objective
 
-  from_contents : (born : View) (followed : Bool) (messages : List Message)
+  from_contents : (born : View) (followed : Bol) (messages : List Message)
       → AllContents p messages
       → emp ⊢ mean (fmessages kind.type p no_cargo born followed messages)
   from_contents _ _ [] _ = itself
   from_contents born followed (m ∷ older) ((n, holds), rest) =
       alone
       ⨾ mono
-          (choosing _ (kind.value n, no_accesses, holds, ⊆_least) (
+          (chosing _ (kind.value n, no_accesses, holds, ⊆_least) (
             alone
             ⨾ mono seen_nothing (alone ⨾ mono (to_view _ emp_objective) (nothing_passed followed))))
           (from_contents born m.is_update older rest)
@@ -75,7 +75,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
   abbrev without_cargo : History {𝓁}
   without_cargo born = fmessages kind.type p no_cargo born false
 
-  keeps_no_cargo : (action : Operation) (ordered : Bool)
+  keeps_no_cargo : (action : Operation) (ordered : Bol)
       → Keeps without_cargo p action ordered emp λ _. emp
   keeps_no_cargo action ordered =
       let it = keeps_any p action ordered in
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             ▸ entailed (mono (at_mono _ (for_each (from_contents born false _))) itself);
       }
 
-  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Bool)
+  pub by_any_word : {κ : Lifetime} {pre : Assertion} (action : Operation) (ordered : Bol)
       → ((τ : Token)
           → τ.lifetime ⊑ κ
           → pre ∗ alive τ ⇛ mean (fword κ kind.type p no_cargo) ∗ alive τ)
@@ -105,7 +105,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
               (for_each λ β.
                 comm _ _
                 ⨾ for_each_beside _ _
-                    λ born. alone ⨾ mono (choosing _ (β, born) (comm _ _)) itself)
+                    λ born. alone ⨾ mono (chosing _ (β, born) (comm _ _)) itself)
               itself);
     how = keeps_no_cargo action ordered;
   }
@@ -143,4 +143,4 @@ call_by_call f _ c each z arguments typed = from_each λ e.
             suits = z.suits;
           })
           arguments typed))
-      λ v. for_each λ has_type. choosing _ has_type (mono itself (mono itself (gives v)))
+      λ v. for_each λ has_type. chosing _ has_type (mono itself (mono itself (gives v)))

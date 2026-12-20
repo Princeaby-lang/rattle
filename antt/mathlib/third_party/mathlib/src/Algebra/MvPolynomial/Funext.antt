@@ -23,7 +23,7 @@ from mathlib.Algebra.MvPolynomial.Basic use MvPolynomial, MvPolynomial-is_domain
 from mathlib.Algebra.Polynomial.AlgebraMap use Polynomial-algebra_of_algebra
 use mathlib.Algebra.Ring.Equiv.RingEquiv
 use mathlib.Algebra.Ring.Hom.Defs.RingHom
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded
@@ -95,8 +95,8 @@ pub mod MvPolynomial where
   unfoldable pub from mathlib.Algebra.MvPolynomial.Eval.MvPolynomial use eval
 mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use eq-zero_of_Infinite-IsRoot
-  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRootᵖ
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use eq-zero_of_Infinite-IsRot
+  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRotᵖ
 
 mod Set where
   pub from mathlib.Basic.Finite.Defs.Set use Infinite
@@ -116,7 +116,7 @@ pub mod MvPolynomial where
       {p : MvPolynomial (Fin n) R} (s : Fin n → Set R) (hs : (i : Fin n) → Set.Infinite (s i))
       (h : (x : Fin n → R) → x ∈ Set.pi Set.univ s → ⟦ eval x ⟧ p ≡ 𝟘)
       → p ≡ 𝟘
-  unfolding DFunLike.coe Fin.cases Fin.induction Fin.induction-go constant_coeff Polynomial.IsRootᵖ
+  unfolding DFunLike.coe Fin.cases Fin.induction Fin.induction-go constant_coeff Polynomial.IsRotᵖ
       Set Set.image ◌∈ᵖ◌ ◌≤ᵖ◌
   funext-Fin {R} {n = zero} {p} s hs h =
       Injective.unfold (RingEquiv.injective (is_empty_ring_equiv R (Fin 0))) p 𝟘 (
@@ -130,7 +130,7 @@ pub mod MvPolynomial where
               (is_empty_ring_equiv R (Fin 0))))
   funext-Fin {R} {n = suc n} {p} s hs h =
       Injective.unfold (AlgEquiv.injective (fin_succ_equiv R n)) p 𝟘 (
-        Polynomial.eq-zero_of_Infinite-IsRoot _ (
+        Polynomial.eq-zero_of_Infinite-IsRot _ (
           Set.Infinite.mono
             (H λ r hr.
               funext-Fin {n = n} (λ i. s (Fin.succ i)) (λ i. hs (Fin.succ i))
@@ -153,7 +153,7 @@ pub mod MvPolynomial where
             → r ∈ s (#' 0)
             → Polynomial.eval (⟦ C {R = R} {σ = Fin n} ⟧ r) (⟦ fin_succ_equiv R n ⟧ p) ≡ 𝟘)
           → ⟦ C {R = R} {σ = Fin n} ⟧ '' s (#' 0)
-            ⊆ set_of λ x. Polynomial.IsRootᵖ (⟦ fin_succ_equiv R n ⟧ p) x
+            ⊆ set_of λ x. Polynomial.IsRotᵖ (⟦ fin_succ_equiv R n ⟧ p) x
       H ih = dec (
           Set.Subset.fold
             λ a ha. obtain (out_ex ha) λ r hr. rw (← out_eq (hr ⬝₁)) (dec (in_eq (ih r (hr ⬝₀)))))
@@ -180,7 +180,7 @@ pub mod MvPolynomial where
                 λ x hx.
                   via
                     ((rw h₃ at h)
-                      (Function.extend f x λ i. Classical.choose (Set.Infinite.nonempty (hs i)))
+                      (Function.extend f x λ i. Classical.chose (Set.Infinite.nonempty (hs i)))
                       (dec (
                         in_all₂ λ i _.
                           by_em (∃ λ (x : Fin n). f x ≡ i)
@@ -189,7 +189,7 @@ pub mod MvPolynomial where
                                 λ i h. rw (← h, Injective.extend_apply hf) (hx ⬝ i ⬝ in_true))
                             λ nex.
                               rw (dite-eq_right λ x. nex (dec x))
-                                (Classical.choose_spec (Set.Infinite.nonempty (hs i))))))
+                                (Classical.chose_spec (Set.Infinite.nonempty (hs i))))))
                     (simp (eval₂_hom-rename, Function.extend-comp hf)),
               map-zero {M = MvPolynomial (Fin n) R} (rename {R = R} f))
 

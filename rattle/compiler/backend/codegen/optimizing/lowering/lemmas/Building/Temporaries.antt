@@ -22,9 +22,9 @@ from Rattle.to_mid.specs.Internal.Temporaries use
 from Rattle.to_mid.types use builder-Builder as Builder
 from Rattle.wide_run.specs.Run use go, load
 from RattleLemmas.Memory use update
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-append
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -60,7 +60,7 @@ mod _ (next : ℕ) (a b : Regs)
     abbrev IsSame : Inst → Type 0
     IsSame instruction =
         let outcome = λ (regs : Regs).
-          let pair : ℕ × Bool =
+          let pair : ℕ × Bol =
             (result_in world regs instruction, can_run_in world regs instruction) in
           pair in
         outcome a ≡ outcome b
@@ -209,14 +209,14 @@ defined_in old new instruction register (is_next, grows) defining pending rest s
             (λ other is_below.
               before.each runs.added other runs.has_added (omega only (is_below, is_next)))
             world instruction defining in
-        let same_value = ap (λ (pair : ℕ × Bool). pair.0) same in
+        let same_value = ap (λ (pair : ℕ × Bol). pair.0) same in
         (record {
           added = runs.added ++ [ instruction ];
           has_added = longer runs.added runs.has_added;
           runs = λ is_checked.
               all_run-append world runs.added instruction start register sample.first
                 (is_next ∙ runs.has_added.1) (runs.runs is_checked) defining
-                (sym (ap (λ (pair : ℕ × Bool). pair.1) same)
+                (sym (ap (λ (pair : ℕ × Bol). pair.1) same)
                   ∙ grind_qf only (is_allowed, is_checked));
           rest = ap without_lists rest ∙ runs.rest;
         },
@@ -276,10 +276,10 @@ mod _ {old middle new : Builder} where
       → Computes old new (λ _. true) Then
   then_computes _ _ _ first second implies sample agrees =
       let later = second sample agrees in
-      let sooner = first sample later.0 in
-      (sooner.0,
+      let soner = first sample later.0 in
+      (soner.0,
         λ runs is_allowed.
-          let one = sooner.1 runs is_allowed in
+          let one = soner.1 runs is_allowed in
           let two = later.1 one.0 is_allowed in (two.0, implies sample.last one.1 two.1))
 
 pub computes_less : {old new : Builder} (First Then : Regs → Type 0)
@@ -292,7 +292,7 @@ computes_less _ _ computes implies sample agrees =
 
 -- ## Needs that are no tests
 
-pub when_of_in : {old new : Builder} (needs : World → Regs → Bool) (Then : World → Regs → Type 0)
+pub when_of_in : {old new : Builder} (needs : World → Regs → Bol) (Then : World → Regs → Type 0)
     → ComputesIn old new needs Then
     → ComputesWhen old new (λ world regs. needs world regs ≡ true) Then
 when_of_in _ _ computes = record {
@@ -328,10 +328,10 @@ pub then_when :
 then_when _ _ first second needs then = record {
   out = λ sample agrees.
       let later = second.out sample agrees in
-      let sooner = first.out sample later.0 in
-      (sooner.0,
+      let soner = first.out sample later.0 in
+      (soner.0,
         λ runs has_needs.
-          let one = sooner.1 runs λ checked. (needs _ _ (has_needs checked)).0 in
+          let one = soner.1 runs λ checked. (needs _ _ (has_needs checked)).0 in
           let two = later.1 one.0 λ checked. (needs _ _ (has_needs checked)).1 one.1 in
           (two.0, then _ _ one.1 two.1));
 }
@@ -365,13 +365,13 @@ pub then_in : {old middle new : Builder} (First Second Then : World → Regs →
     → ComputesIn old new (λ _ _. true) Then
 then_in _ _ _ first second implies sample agrees =
     let later = second sample agrees in
-    let sooner = first sample later.0 in
-    (sooner.0,
+    let soner = first sample later.0 in
+    (soner.0,
       λ runs is_allowed.
-        let one = sooner.1 runs is_allowed in
+        let one = soner.1 runs is_allowed in
         let two = later.1 one.0 is_allowed in (two.0, implies sample.world sample.last one.1 two.1))
 
-pub in_less : {old new : Builder} (needs : World → Regs → Bool) (First Then : World → Regs → Type 0)
+pub in_less : {old new : Builder} (needs : World → Regs → Bol) (First Then : World → Regs → Type 0)
     → ComputesIn old new needs First
     → ((world : World) (regs : Regs) → First world regs → Then world regs)
     → ComputesIn old new needs Then

@@ -14,7 +14,7 @@ use crate::matcher::{HeldBack, Last};
 use crate::no::{Class, Part};
 use crate::rules::{Equation, Equations, Gives, Listed, Lists, Marks, Role, Rules};
 use crate::rw::kan_goal;
-use crate::tc::{not_too_deep, up_to};
+use crate::tc::{not_to_deep, up_to};
 use crate::written::{How, Written};
 use crate::{Given, Made, No, Res, Tc, walk};
 use antt_tree::finding::Kind;
@@ -24,7 +24,7 @@ use antt_values::limit::limit;
 use antt_values::{DefId, Level, Limit, Set, Tm, Val, View};
 use std::rc::Rc;
 
-/// The steps of a short look, and of an attempt at another reading of the goal.
+/// The steps of a short lok, and of an attempt at another reading of the goal.
 pub(super) const A_LOOK: u64 = 100_000;
 const ANOTHER_READING: u64 = 1_000_000;
 
@@ -43,7 +43,7 @@ pub(super) struct Call {
     /// the steps of the first rounds
     first_steps: u64,
     /// by which of the two rules of `walk::settled` the goal has been written out
-    settled: [bool; 2],
+    settled: [bol; 2],
 }
 
 /// Rounds from the start, with what they leave to be told.
@@ -56,12 +56,12 @@ pub(super) struct Attempt {
 }
 
 impl Attempt {
-    fn is_at_rest(&self) -> bool {
+    fn is_at_rest(&self) -> bol {
         self.came.is_ok()
     }
 
     /// At rest, with nothing rewritten.
-    fn is_idle(&self) -> bool {
+    fn is_idle(&self) -> bol {
         matches!(&self.came, Ok((turns, _)) if turns.is_empty())
     }
 
@@ -104,7 +104,7 @@ impl Call {
         };
         let mut equations = read.equations;
         if let Some(h) = given.subjects.first().map(|it| tc.function(it).term) {
-            equations.retain(|it| it.gives != Gives::Proof || !is_itself(tc, it, h));
+            equations.retain(|it| it.gives != Gives::Prof || !is_itself(tc, it, h));
         }
         Ok(Call {
             lists: Lists {
@@ -126,12 +126,12 @@ impl Call {
     }
 
     /// It is a bare `simp L`.
-    fn closes(&self) -> bool {
+    fn closes(&self) -> bol {
         self.subject.is_none() && self.rest.is_none()
     }
 
     /// Something was rewritten, and a bare call is closed.
-    fn serves(&self, it: &Attempt) -> bool {
+    fn serves(&self, it: &Attempt) -> bol {
         it.is_at_rest() && !it.is_idle() && (!self.closes() || it.seen.closed.is_some())
     }
 
@@ -146,7 +146,7 @@ impl Call {
     }
 
     /// `fired`: calls are also taken at what their clauses have computed to.
-    pub fn attempt(&mut self, tc: &mut Tc, from: Val, plan: &Plan, fired: bool) -> Res<Attempt> {
+    pub fn attempt(&mut self, tc: &mut Tc, from: Val, plan: &Plan, fired: bol) -> Res<Attempt> {
         let (lists, listed) = (self.lists.clone(), self.listed.clone());
         let mut rules = Rules::of(lists, self.opened.clone(), listed);
         (rules.has.givens.iter()).for_each(|it| it.filled.set(false));
@@ -165,7 +165,7 @@ impl Call {
     }
 
     /// An attempt on steps of its own. `None`: it broke off.
-    fn later(&mut self, tc: &mut Tc, steps: u64, plan: &Plan, fired: bool) -> Option<Res<Attempt>> {
+    fn later(&mut self, tc: &mut Tc, steps: u64, plan: &Plan, fired: bol) -> Option<Res<Attempt>> {
         tc.counts_anew();
         tc.a_later_step(steps, |tc| self.attempt(tc, self.whole, plan, fired))
     }
@@ -179,9 +179,9 @@ impl Call {
         }
     }
 
-    /// Those of a bare call may at first leave out look-ups inside `⦃ ⦄`, and begin anew if that does not close the goal.
+    /// Those of a bare call may at first leave out lok-ups inside `⦃ ⦄`, and begin anew if that does not close the goal.
     fn first_rounds(&mut self, tc: &mut Tc) -> Res<Attempt> {
-        let (whole, mut began, room) = (self.whole, tc.steps(), tc.room());
+        let (whole, mut began, rom) = (self.whole, tc.steps(), tc.rom());
         let mut plan = self.plan();
         if !self.closes() {
             let made = self.attempt(tc, whole, &plan, false);
@@ -191,19 +191,19 @@ impl Call {
         let read = tc.read_by_others() || tc.stands.unfoldable || tc.stands.in_a_type;
         let brackets = |it: &Equation| !it.in_brackets.is_empty();
         if self.lists.equations.iter().any(brackets)
-            && !(read || tc.may_wait() || tc.has_less_room())
+            && !(read || tc.may_wait() || tc.has_less_rom())
         {
-            (plan.not_inside, plan.a_try_until) = (Some(began + A_LOOK), began + room / 5 * 2);
+            (plan.not_inside, plan.a_try_until) = (Some(began + A_LOOK), began + rom / 5 * 2);
         }
         let (marks, notes) = (tc.marks(), tc.notes.len());
         let made = match plan.not_inside {
-            Some(_) => not_too_deep(tc, |tc| tc, |tc| self.below_the_ceiling(tc, &plan)),
+            Some(_) => not_to_deep(tc, |tc| tc, |tc| self.below_the_ceiling(tc, &plan)),
             None => Some(self.below_the_ceiling(tc, &plan)),
         };
         let lacked = std::mem::take(&mut tc.matcher.lacked) > 0;
         let mut made = match made {
             Some(made) if !lacked => made.transpose()?,
-            Some(Some(Ok(it))) => self.closed_soon(tc, it),
+            Some(Some(Ok(it))) => self.closed_son(tc, it),
             None if !lacked => limit(Limit::Nesting),
             _ => None,
         };
@@ -219,19 +219,19 @@ impl Call {
             made = self.below_the_ceiling(tc, &plan).transpose()?;
         }
         self.first_steps = in_vain + tc.steps() - began;
-        if let Some(made) = made.or_else(|| self.past_the_ceiling(tc, plan, room)) {
+        if let Some(made) = made.or_else(|| self.past_the_ceiling(tc, plan, rom)) {
             return Ok(made);
         }
-        loop {
+        lop {
             // (the ceiling breaks this off, and refuses the call by what it was doing)
-            tc.spend(tc.room() + 1);
+            tc.spend(tc.rom() + 1);
         }
     }
 
-    /// After a refused line, rounds over the calls as they are written, on a hundredth of the call's `room` more.
-    fn past_the_ceiling(&mut self, tc: &mut Tc, mut plan: Plan, room: u64) -> Option<Attempt> {
+    /// After a refused line, rounds over the calls as they are written, on a hundredth of the call's `rom` more.
+    fn past_the_ceiling(&mut self, tc: &mut Tc, mut plan: Plan, rom: u64) -> Option<Attempt> {
         (tc.refused_a_line && tc.may_try_again()).then_some(())?;
-        let share = tc.allows_more(room / 100 * 2) / 2;
+        let share = tc.allows_more(rom / 100 * 2) / 2;
         (plan.held, plan.late, plan.not_inside) = (true, false, None);
         let as_written = |tc: &mut Tc| {
             let made = (!self.holds_data(tc)).then(|| self.attempt(tc, self.whole, &plan, false));
@@ -243,23 +243,23 @@ impl Call {
 
     /// `None`: the rounds have met the call's ceiling.
     fn below_the_ceiling(&mut self, tc: &mut Tc, plan: &Plan) -> Option<Res<Attempt>> {
-        let (steps, whole) = (tc.room().saturating_sub(1), self.whole);
+        let (steps, whole) = (tc.rom().saturating_sub(1), self.whole);
         let work = |tc: &mut Tc| self.attempt(tc, whole, plan, false);
         up_to(tc, &|tc| tc, (steps, false), work)
     }
 
-    /// Rounds that have left a place out stand only if what they leave, at rest or at the end of their share, is soon seen to be closed.
-    fn closed_soon(&self, tc: &mut Tc, mut it: Attempt) -> Option<Attempt> {
+    /// Rounds that have left a place out stand only if what they leave, at rest or at the end of their share, is son seen to be closed.
+    fn closed_son(&self, tc: &mut Tc, mut it: Attempt) -> Option<Attempt> {
         let left = it.left().filter(|_| !it.is_idle())?;
-        let closed = |tc: &mut Tc| tc.a_look(A_LOOK, |tc| tc.refl(tc.cx, left)).flatten();
+        let closed = |tc: &mut Tc| tc.a_lok(A_LOOK, |tc| tc.refl(tc.cx, left)).flatten();
         it.seen.closed = Some(it.seen.closed.or_else(|| closed(tc))?);
         Some(it)
     }
 
-    /// Whether what is rewritten may hold data; yes, if a look does not tell.
-    fn holds_data(&self, tc: &mut Tc) -> bool {
-        let look = |tc: &mut Tc| antt_refiner::may_hold_data(tc.m, tc.cx, self.whole);
-        tc.a_look(A_LOOK, look).unwrap_or(true)
+    /// Whether what is rewritten may hold data; yes, if a lok does not tell.
+    fn holds_data(&self, tc: &mut Tc) -> bol {
+        let lok = |tc: &mut Tc| antt_refiner::may_hold_data(tc.m, tc.cx, self.whole);
+        tc.a_lok(A_LOOK, lok).unwrap_or(true)
     }
 
     /// In the order of s4 §4.13, each only if what stands does not serve.
@@ -288,7 +288,7 @@ impl Call {
         if stays { first } else { standing }
     }
 
-    /// Gives the attempt that stood before, if this one takes its place.
+    /// Gives the attempt that stod before, if this one takes its place.
     fn at_function_parts(&mut self, tc: &mut Tc, standing: &mut Attempt) -> Option<Attempt> {
         (standing.is_at_rest() && standing.seen.wanted.parts).then_some(())?;
         (!self.was_handed_what_is_open(tc)).then_some(())?;
@@ -297,7 +297,7 @@ impl Call {
             ..self.plan()
         };
         let Some(made) = self.later(tc, 4 * self.first_steps + A_LOOK, &plan, false) else {
-            tc.note(tc.at, "simp-function-parts-took-too-many-steps", Vec::new());
+            tc.note(tc.at, "simp-function-parts-tok-to-many-steps", Vec::new());
             return None;
         };
         let made = made.ok()?;
@@ -356,7 +356,7 @@ impl Call {
     }
 
     /// Whether the goal is to be written out, and by which rule of `walk::settled`.
-    fn writes_out(&mut self, tc: &mut Tc, standing: &Attempt) -> Option<bool> {
+    fn writes_out(&mut self, tc: &mut Tc, standing: &Attempt) -> Option<bol> {
         let passed_over = &standing.rules.told.not_applied;
         let wants = |it: &(usize, _)| matches!(it.1, Why::NotSupplied { .. });
         (standing.is_idle() && passed_over.iter().all(wants)).then_some(())?;
@@ -372,8 +372,8 @@ impl Call {
         (!self.was_handed_what_is_open(tc)).then_some(computed)
     }
 
-    /// Something is open in `h` or in the type of a given. An attempt that reads the goal more widely would then choose by what is not known yet.
-    fn was_handed_what_is_open(&self, tc: &mut Tc) -> bool {
+    /// Something is open in `h` or in the type of a given. An attempt that reads the goal more widely would then chose by what is not known yet.
+    fn was_handed_what_is_open(&self, tc: &mut Tc) -> bol {
         !nothing_is_open(tc)
             && ((self.subject).is_some_and(|h| tc.m.first_in_term(h).is_some())
                 || (self.lists.givens.iter()).any(|it| tc.is_open(tc.cx, it.ty)))
@@ -396,14 +396,14 @@ impl Call {
                 only_element(tc, left).is_some()
                     || standing.is_idle() && tc.refl(tc.cx, whole).is_none()
             };
-            if self.serves(&made) || tc.a_look(A_LOOK, stands) == Some(true) {
+            if self.serves(&made) || tc.a_lok(A_LOOK, stands) == Some(true) {
                 *standing = made;
             }
         }
     }
 
     /// Whether a bare call may close by a last try.
-    pub fn may_try_last(&self, tc: &mut Tc) -> bool {
+    pub fn may_try_last(&self, tc: &mut Tc) -> bol {
         self.closes()
             && nothing_is_open(tc)
             && tc.may_try_again()
@@ -411,14 +411,14 @@ impl Call {
     }
 
     /// The one element of what is left; if nothing was rewritten, first the constant path (`true`).
-    fn last_try(&self, tc: &mut Tc, after: &Attempt) -> Option<(Tm, bool)> {
+    fn last_try(&self, tc: &mut Tc, after: &Attempt) -> Option<(Tm, bol)> {
         let left = after.left().filter(|_| self.may_try_last(tc))?;
-        let proof = |tc: &mut Tc| {
-            let path = (after.is_idle() && !may_be_a_loop(tc, left)).then(|| tc.refl(tc.cx, left));
+        let prof = |tc: &mut Tc| {
+            let path = (after.is_idle() && !may_be_a_lop(tc, left)).then(|| tc.refl(tc.cx, left));
             let path = path.flatten().map(|it| (it, true));
             path.or_else(|| Some((only_element(tc, left)?, false)))
         };
-        tc.a_later_step(A_LOOK, proof)?
+        tc.a_later_step(A_LOOK, prof)?
     }
 
     fn answer(&mut self, tc: &mut Tc, standing: Attempt) -> Res<Made> {
@@ -429,15 +429,15 @@ impl Call {
             Err(short) => return Err(self.cut_short(tc, &standing, short)),
         };
         if turns.is_empty() {
-            let Some((proof, a_path)) = self.last_try(tc, &standing) else {
+            let Some((prof, a_path)) = self.last_try(tc, &standing) else {
                 return Err(self.nothing_was_rewritten(tc, &standing));
             };
             let a_path = vec![("a_path", Part::Flag(a_path))];
             tc.note(tc.at, "simp-used-no-entry", a_path);
-            return Ok(Made::of(proof));
+            return Ok(Made::of(prof));
         }
         self.tells_what_served(tc, &standing);
-        // What others read is written out, so that what a rewrite has let fire under a binder is computed in the text too.
+        // What others read is written out, so that what a rewrite has let fire under a binder is computed in the text to.
         let written = |tc: &mut Tc, kept: &mut Kept| {
             let left = kept.written.of(tc, cx, (left, Val::NONE), How::Folded);
             tc.m.eval_in(cx.env, left)
@@ -455,10 +455,10 @@ impl Call {
             }
             (None, None) => {
                 let last = |tc: &mut Tc| Some(self.last_try(tc, &standing)?.0);
-                let Some(proof) = standing.seen.closed.or_else(|| last(tc)) else {
+                let Some(prof) = standing.seen.closed.or_else(|| last(tc)) else {
                     return Err(self.left_open(tc, &standing, left));
                 };
-                Made::of(tc.carried_back(cx, turns, self.level, (proof, 0)))
+                Made::of(tc.carried_back(cx, turns, self.level, (prof, 0)))
             }
         };
         self.tells_what_is_shut(tc, &standing);
@@ -467,7 +467,7 @@ impl Call {
 }
 
 /// Whether the fact is the term `h` as it is written, or the name that `h` applies.
-fn is_itself(tc: &mut Tc, fact: &Equation, h: Tm) -> bool {
+fn is_itself(tc: &mut Tc, fact: &Equation, h: Tm) -> bol {
     match fact.of.lemma {
         Lemma::Def(_, d) => (tc.m.terms.def(tc.m.terms.head_of(h))).is_some_and(|it| it.0 == d),
         Lemma::Term(t) => Written::default().alike(tc, t, h),
@@ -481,7 +481,7 @@ fn only_element(tc: &mut Tc, ty: Val) -> Option<Tm> {
     can_be_written(tc, tc.cx.depth, ty, &mut Set::default()).then_some(it)
 }
 
-fn can_be_written(tc: &mut Tc, depth: u32, ty: Val, seen: &mut Set<Val>) -> bool {
+fn can_be_written(tc: &mut Tc, depth: u32, ty: Val, seen: &mut Set<Val>) -> bol {
     tc.m.deeper();
     let ty = tc.m.force(ty);
     if !seen.insert(ty) {
@@ -508,15 +508,15 @@ fn can_be_written(tc: &mut Tc, depth: u32, ty: Val, seen: &mut Set<Val>) -> bool
     })
 }
 
-fn nothing_is_open(tc: &Tc) -> bool {
+fn nothing_is_open(tc: &Tc) -> bol {
     tc.m.open_blanks() == [0; 2]
 }
 
 /// Whether the goal is no statement at sight and, under its binders and paths, lies in a universe, in a type of squares or cubes, or in
 /// a data type with path constructors, none of which has a recursive field. There the constant path is one choice among others.
-pub(super) fn may_be_a_loop(tc: &mut Tc, goal: Val) -> bool {
+pub(super) fn may_be_a_lop(tc: &mut Tc, goal: Val) -> bol {
     let (mut cx, mut ty) = (tc.cx, goal);
-    let may = loop {
+    let may = lop {
         (cx, ty) = tc.under_its_arguments(cx, ty, &[]);
         ty = tc.m.force(ty);
         match tc.m.view(ty) {

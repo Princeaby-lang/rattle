@@ -14,8 +14,8 @@ pub enum BinderSort {
     Interval,
     /// `𝔽`, the cofibrations
     Cofibrations,
-    /// `[φ]`, the proofs of a cofibration
-    Proofs,
+    /// `[φ]`, the profs of a cofibration
+    Profs,
 }
 }
 
@@ -67,8 +67,8 @@ pub enum NotExplicit {
     Implicit,
     /// `⦃x : A⦄`
     Instance,
-    /// `[φ]`, the proofs of a cofibration
-    Proofs,
+    /// `[φ]`, the profs of a cofibration
+    Profs,
 }
 }
 
@@ -89,7 +89,7 @@ pub struct Operator(pub Option<NamedItem>);
 
 shaped! {
 /// A metavariable that is not determined yet, and that a refusal is about: `?3 (the implicit argument {A} of `f`)`. (It has no line and column: some of these refusals are
-/// caught, and the check waits, so they are made in right texts too, and a line and a column are read off the whole text.)
+/// caught, and the check waits, so they are made in right texts to, and a line and a column are read off the whole text.)
 pub struct Open {
     pub shown_as: MetaName,
     pub stands_for: StandsFor,
@@ -322,7 +322,7 @@ pub struct PrintingMetALimit {
 
 impl PrintingMetALimit {
     /// `on_a_face`: the two sides are values, which were compared on a face; else they are types.
-    pub(super) fn word(&self, to: &mut Wording, on_a_face: bool) {
+    pub(super) fn word(&self, to: &mut Wording, on_a_face: bol) {
         let both = |to: &mut Wording| {
             to.words(match on_a_face {
                 true => "values",
@@ -337,7 +337,7 @@ impl PrintingMetALimit {
         both(to);
         to.words(".");
         if on_a_face {
-            to.words(" Look at that face.");
+            to.words(" Lok at that face.");
         }
         to.words(" The limit, whose own advice serves only to see the two ");
         both(to);
@@ -356,7 +356,7 @@ pub struct UnwrittenBinder {
     /// as antt prints the variable
     pub name: NamedItem,
     /// whether it is a dimension
-    pub dimension: bool,
+    pub dimension: bol,
 }
 }
 

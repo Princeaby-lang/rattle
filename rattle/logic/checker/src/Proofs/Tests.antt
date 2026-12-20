@@ -11,20 +11,20 @@ from RattleChecker.Tables {𝓁} use Kind, Region, kind, same_kind, same_region,
 from RattleChecker.Tests use
     Passes, Test, always, at_number, equal, for_every, is, isn't, nth, passes, refusal, ◌&◌
 from RattleLanguage.Options use is_some
-from RattleTyping.Proofs.Integers {𝓁} use when_true
-from RattleTyping.Proofs.Loans {𝓁} use each_of, not_both
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from RattleTyping.Profs.Integers {𝓁} use when_true
+from RattleTyping.Profs.Loans {𝓁} use each_of, not_both
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub never_both {ℓ} : {A : Type ℓ} {b : Bool} → b ≡ false → b ≡ true → A
+pub never_both {ℓ} : {A : Type ℓ} {b : Bol} → b ≡ false → b ≡ true → A
 never_both is_false is_true = absurd (not_both is_false is_true)
 
-pub neither_of : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+pub neither_of : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 neither_of true _ e = never_both e refl
 neither_of false _ e = (refl, e)
 
@@ -38,7 +38,7 @@ pub is_less : (m n : ℕ) → ltb m n ≡ true → m < n
 is_less m n = (ltb-eq-true_iff m n).0
 
 pub by_truth {ℓ} :
-    (b : Bool) (P : Bool → Type ℓ) → (b ≡ true → P true) → (b ≡ false → P false) → P b
+    (b : Bol) (P : Bol → Type ℓ) → (b ≡ true → P true) → (b ≡ false → P false) → P b
 by_truth true P when_true _ = when_true refl
 by_truth false P _ when_false = when_false refl
 
@@ -51,7 +51,7 @@ passed (equal m n) e = same_number m n e
 passed (t & u) e = let each = each_of (passes t) (passes u) e in (passed t each.0, passed u each.1)
 passed (at_number _ t) e = passed t e
 
-was_true : (n : ℕ) (b : Bool) → cond {A = Option ℕ} b none (some n) ≡ none → b ≡ true
+was_true : (n : ℕ) (b : Bol) → cond {A = Option ℕ} b none (some n) ≡ none → b ≡ true
 was_true n true _ = refl
 was_true n false e = sym (ap is_some e)
 
@@ -90,7 +90,7 @@ listed_map f [] x found = found
 listed_map f (_ ∷ _) x (inl e) = inl (ap f e)
 listed_map f (_ ∷ rest) x (inr found) = inr (listed_map f rest x found)
 
-pub when_so {ℓ} : {b : Bool} (A : Type ℓ) → b ≡ true → When b A → A
+pub when_so {ℓ} : {b : Bol} (A : Type ℓ) → b ≡ true → When b A → A
 when_so A e = subst (λ b. When b A) e
 
 pub fewer : (k n : ℕ) → suc k < suc n → k < n

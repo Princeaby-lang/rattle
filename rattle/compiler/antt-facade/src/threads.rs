@@ -24,7 +24,7 @@ pub(crate) fn map<'a, T: Sync, R: Default + Send>(
     results
 }
 
-/// This thread works too, and does it all if no other can be started.
+/// This thread works to, and does it all if no other can be started.
 pub(crate) fn for_each<T>(
     items: impl Iterator<Item = T> + Send,
     threads: usize,

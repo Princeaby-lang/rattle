@@ -1,18 +1,18 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Why a search that starts in a good set stays in it, and finds no item that failed.
+-- Why a search that starts in a god set stays in it, and finds no item that failed.
 
 from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.base.specs.Item use child_id
 from Rattle.types.specs.Checks.Kinds use IsKindedItem, family_in, part_at, trait_in
-from Rattle.types.specs.Checks.Reachable use AreShared, IsGood, IsGoodItem, or_local
+from Rattle.types.specs.Checks.Reachable use AreShared, IsGod, IsGodItem, or_local
 from Rattle.types.specs.Checks.Tested use HasHiddenSeen, NamesSeen
 from Rattle.types.specs.Closure.Mentions use header_of, parts_of
 from Rattle.types.specs.Internal.Hidden use hidden_for, trait_parts
-from Rattle.types.specs.Internal.Marking use FailedFairly, IsGoodAt, IsListed, IsSet, IsWithin
+from Rattle.types.specs.Internal.Marking use FailedFairly, IsGodAt, IsListed, IsSet, IsWithin
 from Rattle.types.specs.Items use name_of
-from Rattle.types.specs.Layout.Lookup use Items, at_position, item_at, position_of
+from Rattle.types.specs.Layout.Lokup use Items, at_position, item_at, position_of
 from Rattle.types.specs.Lemmas.Checks.Growing.Views use NamesSeen-weaker, world_of-nil
 from Rattle.types.specs.Lemmas.Checks.Marking use has_position
 from Rattle.types.specs.Lemmas.Closure.Changes use option_cases
@@ -23,15 +23,15 @@ from Rattle.types.specs.Views use has_id, world_of
 from Rattle.types.types use item-Part as Part
 from RattleLanguage.Options use find
 from RattleLemmas.Options use IfSome, IsSome, and_then
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Quantifiers use All-Contains, All-nil, All-push, Contains-find
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Quantifiers use All-Contains, All-nil, All-push, Contains-find
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use same_or_not
 from native.List use
     get_elem?-eq-get_or, get_or-eq_default, get_or-replicate, get_or-set_same, length,
     length-replicate, replicate, set
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -45,7 +45,7 @@ mod _ (items : Items) where
         length-replicate count false,
         get_or-eq_default (replicate count false) false {n = position}))
 
-  pub one_more_failed : (failed : List Bool) (position : ℕ) (fails : Bool) (item : Header)
+  pub one_more_failed : (failed : List Bol) (position : ℕ) (fails : Bol) (item : Header)
       → FailedFairly items failed
       → position < length failed
       → at_position items position ≡ Some item
@@ -67,83 +67,83 @@ mod _ (items : Items) where
   unfolding world_of
   is_in_view local id found = grind_qf only found
 
-mod _ (items : Items) (good : ℕ → Bool) where
-  pub good_did_not_fail : (failed : List Bool) (position : ℕ)
+mod _ (items : Items) (god : ℕ → Bol) where
+  pub god_did_not_fail : (failed : List Bol) (position : ℕ)
       → FailedFairly items failed
       → IsListed items position
-      → IsGoodAt items good position
+      → IsGodAt items god position
       → ¬ IsSet failed position
   unfolding FailedFairly
-  good_did_not_fail failed position fair listed passes is_set =
+  god_did_not_fail failed position fair listed passes is_set =
       by_item (at_position items position) listed passes (fair position is_set)
     where
       by_item : (it : Option Header)
           → IsSome it
-          → IfSome it (IsGoodItem items good)
+          → IfSome it (IsGodItem items god)
           → ¬ IfSome it λ item. ¬ IsKindedItem (world_of items []) item
       by_item (Some _) _ is not = not is.kinded
       by_item None some _ _ = absurd cc
 
-  pub starts_within : (trail : List ℕ) → trail ≡ [] → IsGood items good → IsWithin items good trail
+  pub starts_within : (trail : List ℕ) → trail ≡ [] → IsGod items god → IsWithin items god trail
   starts_within trail empty is = record {
     set = is;
-    each = rw empty (All-nil (IsGoodAt items good));
+    each = rw empty (All-nil (IsGodAt items god));
   }
 
-  pub good_is_found : (id : ℕ) → IsGood items good → IsTrue (good id) → IsSome (item_at items id)
-  unfolding IsGood
-  good_is_found id is has =
+  pub god_is_found : (id : ℕ) → IsGod items god → IsTrue (god id) → IsSome (item_at items id)
+  unfolding IsGod
+  god_is_found id is has =
       let (item, found, _) =
-        IsSomeAnd-value (item_at items id) (IsGoodItem items good) (is id has) in
+        IsSomeAnd-value (item_at items id) (IsGodItem items god) (is id has) in
       rw found
 
-  pub good_at : (id position : ℕ)
-      → IsGood items good
-      → IsTrue (good id)
+  pub god_at : (id position : ℕ)
+      → IsGod items god
+      → IsTrue (god id)
       → position_of items id ≡ Some position
-      → IsGoodAt items good position
-  unfolding IsGood
-  good_at id position is has known =
+      → IsGodAt items god position
+  unfolding IsGod
+  god_at id position is has known =
       let (item, found, passes) = IsSomeAnd-value _ _ (is id has) in
       let (other, also, there) = has_position items id item found in
       let same : position ≡ other = cc in rw (same, there) passes
 
-  pub names_good :
-      (item : Header) → IsGoodItem items good item → NamesSeen (or_local good []) item.table
-  names_good item is =
-      NamesSeen-weaker good _ (λ id has. grind_qf only has) item.table is.follows.table
+  pub names_god :
+      (item : Header) → IsGodItem items god item → NamesSeen (or_local god []) item.table
+  names_god item is =
+      NamesSeen-weaker god _ (λ id has. grind_qf only has) item.table is.follows.table
 
   mod _ (local : List Header) (id : ℕ) where
-    pub shared_is_good :
-        AreShared items good local
-        → IsTrue (or_local good local id)
+    pub shared_is_god :
+        AreShared items god local
+        → IsTrue (or_local god local id)
         → IsSome (item_at items id)
-        → IsTrue (good id)
-    shared_is_good shared seen some = by_own (find (has_id id) local) refl
+        → IsTrue (god id)
+    shared_is_god shared seen some = by_own (find (has_id id) local) refl
       where
-        by_own : (own : Option Header) → find (has_id id) local ≡ own → IsTrue (good id)
+        by_own : (own : Option Header) → find (has_id id) local ≡ own → IsTrue (god id)
         by_own None found = grind_qf only (seen, found)
         by_own (Some it) found =
             let (named, listed) = Contains-find (has_id id) local it found in
             let same : it.path.id ≡ id = grind only named in
             rw same at (
               All-Contains
-                (λ (it : Header). IsSome (item_at items it.path.id) → IsTrue (good it.path.id))
+                (λ (it : Header). IsSome (item_at items it.path.id) → IsTrue (god it.path.id))
                 local it shared listed (rw same some))
 
     pub missing_is_local :
-        IsGood items good
-        → IsTrue (or_local good local id)
+        IsGod items god
+        → IsTrue (or_local god local id)
         → item_at items id ≡ None
         → IsSome (find (has_id id) local)
-    missing_is_local is seen missing = grind only (good_is_found id is, seen, missing)
+    missing_is_local is seen missing = grind only (god_is_found id is, seen, missing)
 
-  hidden_is_good : (outer : Header) (trait index : ℕ) (part : Part)
-      → HasHiddenSeen good (world_of items []) outer
+  hidden_is_god : (outer : Header) (trait index : ℕ) (part : Part)
+      → HasHiddenSeen god (world_of items []) outer
       → and_then (trait_in outer.table) (header_of outer.kind) ≡ Some trait
       → part_at (world_of items []) trait index ≡ Some part
-      → IfSome (hidden_for items outer part) λ id. IsTrue (good id)
-  hidden_is_good outer trait index part seen header listed = elim (option_cases (family_in part)) [
+      → IfSome (hidden_for items outer part) λ id. IsTrue (god id)
+  hidden_is_god outer trait index part seen header listed = elim (option_cases (family_in part)) [
     | inl none ↦ rw none tt
     | inr (id, is) ↦ elim (option_cases (item_at items id)) [
       | inl none ↦ rw (is, none) tt
@@ -159,20 +159,20 @@ mod _ (items : Items) (good : ℕ → Bool) where
     ]
   ]
 
-  pub hidden_are_good : (outer : Header)
-      → HasHiddenSeen good (world_of items []) outer
+  pub hidden_are_god : (outer : Header)
+      → HasHiddenSeen god (world_of items []) outer
       → All
-          (λ part. IfSome (hidden_for items outer part) λ id. IsTrue (good id))
+          (λ part. IfSome (hidden_for items outer part) λ id. IsTrue (god id))
           (trait_parts items outer)
-  hidden_are_good outer seen =
-      let Holds = λ (part : Part). IfSome (hidden_for items outer part) λ id. IsTrue (good id) in
+  hidden_are_god outer seen =
+      let Holds = λ (part : Part). IfSome (hidden_for items outer part) λ id. IsTrue (god id) in
       elim (option_cases (and_then (trait_in outer.table) (header_of outer.kind))) [
         | inl none ↦ rw none (All-nil Holds)
         | inr (trait, header) ↦ elim (option_cases (item_at items trait)) [
           | inl none ↦ rw (header, none) (All-nil Holds)
           | inr (declared, found) ↦
               rw (header, found)
-                λ k default within. hidden_is_good outer trait k _ seen header (
+                λ k default within. hidden_is_god outer trait k _ seen header (
                   rw (world_of-nil items trait, found)
                     (get_elem?-eq-get_or (parts_of declared.kind) default {n = k} within))
         ]

@@ -14,9 +14,9 @@ pub mod AreTypes
 pub mod AddFunction
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Core use core, core_of, rest_of
 from Rattle.specializer.specs.Internal.Graph use Adds, Follows, Holds, Steps
 from Rattle.specializer.specs.Internal.Terms.Table use no_index
@@ -32,14 +32,14 @@ from Rattle.specializer.specs.Lemmas.Sessions.Holding use
 from Rattle.specializer.specs.Lemmas.Sessions.Lending use
     filed, goes_if_serves, indexed, lends_then, lent_before, opens_serves, steps_serves
 from Rattle.specializer.specs.Lemmas.Sessions.Records use follows_twice, values_last
-from Rattle.specializer.specs.Lemmas.Terms.Growing use looked_up
+from Rattle.specializer.specs.Lemmas.Terms.Growing use loked_up
 from Rattle.specializer.specs.Lemmas.Terms.Lists use
     at_set, found, in_at, is_below, no_shorter, same_at, same_found, still_at
 from Rattle.specializer.specs.Valid.Lender use IsValidLender
 from Rattle.specializer.types use table-Span as Span
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.List use length, length-append, length-set, set
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -50,9 +50,9 @@ graph-exploring-add_edge-returns-clause-goes known =
       at = λ program held premise.
           let (middle, follows, (still, (adds, has_term))) =
             known.record_of-callee.ensures.goes.at program held premise in
-          let (last, follows_too, adds_too) =
+          let (last, follows_to, adds_to) =
             (known.link.ensures.adjusts _ _).at program middle tt in
-          (last, follows_twice follows follows_too, (still, (adds_twice adds adds_too,
+          (last, follows_twice follows follows_to, (still, (adds_twice adds adds_to,
             term_has_record _ known.args.term middle has_term)));
     })
 
@@ -64,8 +64,8 @@ pub graph-exploring-add_edge-returns-clause-valid :
     goal.graph-exploring-add_edge-returns-clause-valid-goal
 graph-exploring-add_edge-returns-clause-valid known = known.record_of-callee.ensures.valid
 
-pub graph-exploring-add_edges-loop-index-init : goal.graph-exploring-add_edges-loop-index-init-goal
-graph-exploring-add_edges-loop-index-init known = record {
+pub graph-exploring-add_edges-lop-index-init : goal.graph-exploring-add_edges-lop-index-init-goal
+graph-exploring-add_edges-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
@@ -78,18 +78,18 @@ graph-exploring-add_edges-item-position-requires known =
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
     } in
-    let instance valid-1 : IsValidLender known.loop-index.lender = record {
-      are_plain = known.ranges-loop-index.lender-invariant.are_plain;
-      are_first = known.ranges-loop-index.lender-invariant.are_first;
+    let instance valid-1 : IsValidLender known.lop-index.lender = record {
+      are_plain = known.ranges-lop-index.lender-invariant.are_plain;
+      are_first = known.ranges-lop-index.lender-invariant.are_first;
     } in
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (_, lends, goes) = index-holds in
     let (_, follows, _) =
-      goes_if_serves lends known.args.s.old known.loop-index.s _ _ goes known.requires.0
+      goes_if_serves lends known.args.s.old known.lop-index.s _ _ goes known.requires.0
         known.requires.1 in
     let ((inside, small), _, _) = known.requires.1 in
-    grind_qf only (known.at.ensures.value, known.loop-index-test.is, inside, small,
+    grind_qf only (known.at.ensures.value, known.lop-index-test.is, inside, small,
       no_shorter follows.moves.sites)
 
 pub graph-exploring-add_edges-later-callee-requires :
@@ -99,24 +99,24 @@ graph-exploring-add_edges-later-callee-requires known =
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
     } in
-    let instance valid-1 : IsValidLender known.loop-index.lender = record {
-      are_plain = known.ranges-loop-index.lender-invariant.are_plain;
-      are_first = known.ranges-loop-index.lender-invariant.are_first;
+    let instance valid-1 : IsValidLender known.lop-index.lender = record {
+      are_plain = known.ranges-lop-index.lender-invariant.are_plain;
+      are_first = known.ranges-lop-index.lender-invariant.are_first;
     } in
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (_, lends, goes) = index-holds in
     let (_, follows, (adds, _)) =
-      goes_if_serves lends known.args.s.old known.loop-index.s _ _ goes known.requires.0
+      goes_if_serves lends known.args.s.old known.lop-index.s _ _ goes known.requires.0
         known.requires.1 in
     let ((inside, small), _, each) = known.requires.1 in
-    let (span, index) : Span × ℕ = (known.args.sites, known.loop-index.index) in
-    let below = known.loop-index-test.is in
+    let (span, index) : Span × ℕ = (known.args.sites, known.lop-index.index) in
+    let below = known.lop-index-test.is in
     let place : known.at.result ≡ span.start + index =
       grind_qf only (known.at.ensures.value, below, small) in
     let site =
       rw place at (
-        found known.loop-index.s.decoder.sites known.at.result known.item-position.ensures.value) in
+        found known.lop-index.s.decoder.sites known.at.result known.item-position.ensures.value) in
     rw adds.evaluated (
       each index _ below (
         sym (same_at (span.start + index) follows.moves.sites (omega only (below, inside))) ∙ site))
@@ -128,20 +128,20 @@ graph-exploring-add_edges-add_edge-requires known =
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
     } in
-    let instance valid-1 : IsValidLender known.loop-index.lender = record {
-      are_plain = known.ranges-loop-index.lender-invariant.are_plain;
-      are_first = known.ranges-loop-index.lender-invariant.are_first;
+    let instance valid-1 : IsValidLender known.lop-index.lender = record {
+      are_plain = known.ranges-lop-index.lender-invariant.are_plain;
+      are_first = known.ranges-lop-index.lender-invariant.are_first;
     } in
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (_, lends, goes) = index-holds in
     let (serves, follows, (adds, _)) =
-      goes_if_serves lends known.args.s.old known.loop-index.s _ _ goes known.requires.0
+      goes_if_serves lends known.args.s.old known.lop-index.s _ _ goes known.requires.0
         known.requires.1 in
     let ((inside, small), each, _) = known.requires.1 in
-    let (span, index) : Span × ℕ = (known.args.sites, known.loop-index.index) in
-    let below = known.loop-index-test.is in
-    let now = known.loop-index.s in
+    let (span, index) : Span × ℕ = (known.args.sites, known.lop-index.index) in
+    let below = known.lop-index-test.is in
+    let now = known.lop-index.s in
     let place : known.at.result ≡ span.start + index =
       grind_qf only (known.at.ensures.value, below, small) in
     let site =
@@ -154,12 +154,12 @@ graph-exploring-add_edges-add_edge-requires known =
       still_instance known.args.s.old.b.terms now.b.terms known.later-callee.result
         follows.moves.terms.graph (each index _ known.later-callee.result below was value))
 
-pub graph-exploring-add_edges-loop-index-preserved :
-    goal.graph-exploring-add_edges-loop-index-preserved-goal
-graph-exploring-add_edges-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub graph-exploring-add_edges-lop-index-preserved :
+    goal.graph-exploring-add_edges-lop-index-preserved-goal
+graph-exploring-add_edges-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = ((omega only (index-holds.0.0, known.add_edge.ensures.more),
@@ -172,9 +172,9 @@ graph-exploring-add_edges-loop-index-preserved known =
                   index-holds.2.at program held
                     ((is_open, lent_before known.add_edge.ensures.lends lent), sites) in
                 let ((inside, small), each, _) = sites in
-                let (span, index) : Span × ℕ = (known.args.sites, known.loop-index.index) in
-                let below = known.loop-index-test.is in
-                let now = known.loop-index.s in
+                let (span, index) : Span × ℕ = (known.args.sites, known.lop-index.index) in
+                let below = known.lop-index-test.is in
+                let now = known.lop-index.s in
                 let place : known.at.result ≡ span.start + index =
                   grind_qf only (known.at.ensures.value, below, small) in
                 let site =
@@ -191,11 +191,11 @@ graph-exploring-add_edges-loop-index-preserved known =
                   still_instance known.args.s.old.b.terms now.b.terms known.later-callee.result
                     follows.moves.terms.graph
                     (each index _ known.later-callee.result below was value) in
-                let (last, follows_too, (is, (adds_too, has))) =
+                let (last, follows_to, (is, (adds_to, has))) =
                   known.add_edge.ensures.goes.at program middle ((still, lent), instance) in
-                (last, follows_twice follows follows_too, (is, (adds_twice adds adds_too,
+                (last, follows_twice follows follows_to, (is, (adds_twice adds adds_to,
                   met_next (core_of now) _ span known.args.first_value index _ _
-                    (follows_too, adds_too) (is_below _ _ site) met site
+                    (follows_to, adds_to) (is_below _ _ site) met site
                     (found now.graph.evaluated _ known.later-callee.ensures.value) has)));
           });
     })
@@ -203,11 +203,11 @@ graph-exploring-add_edges-loop-index-preserved known =
 pub graph-exploring-add_edges-returns-clause-goes :
     goal.graph-exploring-add_edges-returns-clause-goes-goal
 graph-exploring-add_edges-returns-clause-goes known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
-    let done : known.loop-index.index ≡ known.args.sites.len =
-      omega only (known.loop-index-test.is, index-stays) in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
+    let done : known.lop-index.index ≡ known.args.sites.len =
+      omega only (known.lop-index-test.is, index-stays) in
     rw (ended_at known.args.lender known.end-lender, ended_at known.args.s known.end-s)
       (rw done at index-holds.2)
 
@@ -219,8 +219,8 @@ graph-exploring-add_edges-returns-clause-lends known =
 pub graph-exploring-add_edges-returns-clause-valid :
     goal.graph-exploring-add_edges-returns-clause-valid-goal
 graph-exploring-add_edges-returns-clause-valid known = rw known.end-lender (record {
-  are_first = known.ranges-loop-index.lender-invariant.are_first;
-  are_plain = known.ranges-loop-index.lender-invariant.are_plain;
+  are_first = known.ranges-lop-index.lender-invariant.are_first;
+  are_plain = known.ranges-lop-index.lender-invariant.are_plain;
 })
 
 pub graph-exploring-add_record-invariant_of-g : goal.graph-exploring-add_record-invariant_of-g-goal
@@ -277,11 +277,11 @@ graph-exploring-add_record-returns-clause-adds known =
               let fits = known.push-id.ensures.fits in
               let (middle, follows, (adds, listed)) =
                 (adds_record old added sets (grind_qf only (index, fits))).at program held can in
-              let (last, follows_too, _) =
+              let (last, follows_to, _) =
                 (targets_itself _).at program middle
                   (omega only (held.links.are_few, length-append old.records [ added ])) in
               let (done, follows_last, _) = (resets _ _ (reset_more g.bought)).at program last tt in
-              (done, follows_twice follows (follows_twice follows_too follows_last),
+              (done, follows_twice follows (follows_twice follows_to follows_last),
                 (record { records = adds.records; evaluated = refl; visits = refl },
                 rw aimed listed));
         })
@@ -379,7 +379,7 @@ graph-exploring-find_calls-returns-clause-goes known =
                 (known.since-values.ensures.start ∙ known.len.ensures.value)
                 (rw known.since-values.ensures.start known.since-values.ensures.len,
                   known.since-values.ensures.fits) in
-            let (settles, settled, follows_too, still_too) =
+            let (settles, settled, follows_to, still_to) =
               known.settle-settled.ensures.goes.at program middle
                 ((still, is_open.1), λ has other listed. rw (same_found listed is_own) (can has)) in
             let it = known.settle-settled.result in
@@ -388,12 +388,12 @@ graph-exploring-find_calls-returns-clause-goes known =
                 it.code it.is_fixed was (known.requires.unusable _ was) settled
                 (rw known.settle-settled.ensures.same.0 found_values.0,
                   λ usable.
-                    values_last middle.are_few follows_too.moves (can (settles.usable usable)))
+                    values_last middle.are_few follows_to.moves (can (settles.usable usable)))
                 (settles.code own is_own) (settles.fixed own is_own) in
             let is = sym (known.note_explored.ensures.is _ _) in
             (subst (λ later. Holds later program) is last,
-              follows_twice follows (follows_twice follows_too (subst (Follows _) is follows_last)),
-              (still_too, tt));
+              follows_twice follows (follows_twice follows_to (subst (Follows _) is follows_last)),
+              (still_to, tt));
       })
 
 pub graph-exploring-find_calls-returns-clause-lends :
@@ -443,7 +443,7 @@ pub graph-exploring-instance_of-returns-clause-indices :
 graph-exploring-instance_of-returns-clause-indices known =
     let terms = known.args.terms.now in
     let it = filed known.args.id known.requires.1 known.item.ensures.value in
-    let there = looked_up terms _ known.look.ensures.value it.has_function in
+    let there = loked_up terms _ known.lok.ensures.value it.has_function in
     let same = same_found there it.has_function in
     ((known.ranges.terms-invariant.placed _ (in_at terms.nodes _ there)).has_item
         (rw (same, it.is_function)),
@@ -522,10 +522,10 @@ graph-exploring-template_for-returns-clause-goes known =
             (known.claim.ensures.adjusts known.args.s.old.b.terms
                 (omega only known.len-items.ensures.value) (rest_of known.args.s.old)).at
               program held tt in
-          let (last, follows_too, (still, (adds_too, keeps))) =
+          let (last, follows_to, (still, (adds_to, keeps))) =
             known.read_template.ensures.goes.at program middle
               (is_open, (rw known.in-None.is at known.claim.ensures).unread refl) in
-          (last, follows_twice follows follows_too, (still, (adds_twice adds adds_too, keeps)));
+          (last, follows_twice follows follows_to, (still, (adds_twice adds adds_to, keeps)));
     })
 
 pub graph-exploring-template_for-returns-clause-lends :

@@ -11,7 +11,7 @@ use crate::Definitions;
 use crate::headers::has_ghost_fields;
 use crate::terms::trait_of;
 use base::ItemId;
-use types::{Head, Item, ItemKind, Items, Parameter, ProofView, Ty};
+use types::{Head, Item, ItemKind, Items, Parameter, ProfView, Ty};
 
 /// Gives each of these types the traits that its fields need the defaults of.
 pub(crate) fn spread_default_only(
@@ -30,7 +30,7 @@ pub(crate) fn spread_default_only(
     }
 }
 
-fn add_one(definitions: &mut Definitions, id: ItemId, has_ghosts: bool) -> bool
+fn add_one(definitions: &mut Definitions, id: ItemId, has_ghosts: bol) -> bol
     requires { HasItem definitions.old.items id }
     ensures { Gains definitions.old.items definitions.new.items }
 {
@@ -73,12 +73,12 @@ fn first_missing(items: &Items, item: &Item) -> Option<ItemId> {
     None
 }
 
-fn lacks_invariants(items: &Items, item: &Item, has_ghosts: bool) -> bool {
+fn lacks_invariants(items: &Items, item: &Item, has_ghosts: bol) -> bol {
     let ItemKind::Type(own) = item.kind() else {
         return false;
     };
     if own.keeps_invariants()
-        || own.proof_view() == ProofView::Custom
+        || own.prof_view() == ProfView::Custom
         || item.generics().parameters().is_empty()
     {
         return false;
@@ -98,16 +98,16 @@ fn lacks_invariants(items: &Items, item: &Item, has_ghosts: bool) -> bool {
     false
 }
 
-/// Ghost fields beside another crate's model need it too, since no proof can see how that is read.
-fn needs_keeping(inner: &Item, holder: &Item, has_ghosts: bool) -> bool {
+/// Ghost fields beside another crate's model need it to, since no prof can see how that is read.
+fn needs_keeping(inner: &Item, holder: &Item, has_ghosts: bol) -> bol {
     let ItemKind::Type(it) = inner.kind() else {
         return false;
     };
     it.keeps_invariants()
-        || has_ghosts && it.proof_view() == ProofView::Modeled && inner.krate() != holder.krate()
+        || has_ghosts && it.prof_view() == ProfView::Modeled && inner.krate() != holder.krate()
 }
 
-fn holds_impl(item: &Item, trait_id: ItemId) -> bool {
+fn holds_impl(item: &Item, trait_id: ItemId) -> bol {
     for parameter in item.generics().parameters() {
         if matches!(parameter, Parameter::Witness(bound) if trait_of(item.own_table().head_at(*bound)) == Some(trait_id))
         {
@@ -118,17 +118,17 @@ fn holds_impl(item: &Item, trait_id: ItemId) -> bool {
 }
 
 pub(crate) fn any_lacks_default_only(
-    pool: &pool::Pool,
+    pol: &pol::Pol,
     items: &Items,
     types: &[&crate::collect::Declared<'_>],
-) -> bool {
-    pool.map(types, |entry| {
+) -> bol {
+    pol.map(types, |entry| {
         lacks_one(items, entry.path.id(), has_ghost_fields(entry.item))
     })
     .contains(&true)
 }
 
-fn lacks_one(items: &Items, id: ItemId, has_ghosts: bool) -> bool {
+fn lacks_one(items: &Items, id: ItemId, has_ghosts: bol) -> bol {
     let Some(item) = items.find(id) else {
         return false;
     };

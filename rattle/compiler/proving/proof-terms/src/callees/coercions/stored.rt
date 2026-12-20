@@ -20,14 +20,14 @@ use crate::walks::{Fold, Visit};
 #[derive(Drop)]
 struct Asked<'a>(Called<'a>, Span<'a>);
 
-/// A need's proof. It may cite a proof of its method's bounds, which this rule binds.
+/// A need's prof. It may cite a prof of its method's bounds, which this rule binds.
 #[derive(Clone, Copy)]
 struct Step<'a> {
-    proof: Expr<'a>,
+    prof: Expr<'a>,
     binds: Option<(Expr<'a>, Binder<'a>)>,
 }
 
-/// An impl's other methods cite the same proof, or else it would grow exponentially with a type's depth.
+/// An impl's other methods cite the same prof, or else it would grow exponentially with a type's depth.
 #[derive(Drop)]
 struct Shared<'a> {
     witness: Type<'a>,
@@ -44,7 +44,7 @@ impl<'a> Builder<'a> {
     ) -> Option<Expr<'a>> {
         let mut fold: Fold<Asked<'a>, Vec<Step<'a>>, Expr<'a>> = Fold::new();
         let mut visit = Visit::Enter(Asked(called.clone(), span));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(asked) => {
                     let mut inner = Vec::new();
@@ -52,7 +52,7 @@ impl<'a> Builder<'a> {
                     fold.after(inner, steps)
                 }
                 Visit::Leave(steps, shown) => fold.value(self.all_stored(steps, shown)?),
-                Visit::Done(proof) => return Some(proof),
+                Visit::Done(prof) => return Some(prof),
             };
         }
     }
@@ -63,7 +63,7 @@ impl<'a> Builder<'a> {
         witness: &Type<'a>,
         member: Member<'a>,
         method: &Called<'a>,
-    ) -> bool {
+    ) -> bol {
         if method.bound.is_some()
             || self.is_hidden_method(method.function)
             || self.takes_own_bound(method)
@@ -81,7 +81,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether a witness mentions one of the function's parameters. A mark depends even on a bound that is never called.
-    fn takes_own_bound(&mut self, method: &Called<'a>) -> bool {
+    fn takes_own_bound(&mut self, method: &Called<'a>) -> bol {
         let Some(mut pending) = self.witnesses_of(method) else {
             return true;
         };
@@ -118,7 +118,7 @@ impl<'a> Builder<'a> {
                     self.stored_method((witness, *member), *span, &mut shared, inner)?
                 }
                 _ => Step {
-                    proof: self.stored_fact(need, *span)?,
+                    prof: self.stored_fact(need, *span)?,
                     binds: None,
                 },
             });
@@ -157,7 +157,7 @@ impl<'a> Builder<'a> {
                 && are_identical_needs(&earlier.needs, &needs)
             {
                 return Some(Step {
-                    proof: x.apply(rule, &[x.bound(earlier.binder)]),
+                    prof: x.apply(rule, &[x.bound(earlier.binder)]),
                     binds: None,
                 });
             }
@@ -171,7 +171,7 @@ impl<'a> Builder<'a> {
         });
         inner.push(Asked(method, span));
         Some(Step {
-            proof: x.apply(rule, &[x.bound(binder)]),
+            prof: x.apply(rule, &[x.bound(binder)]),
             binds: Some((x.call("sharing_stored", &function), binder)),
         })
     }
@@ -195,12 +195,12 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// `shown` has a proof for each step that binds one.
+    /// `shown` has a prof for each step that binds one.
     fn all_stored(&self, mut steps: Vec<Step<'a>>, mut shown: Vec<Expr<'a>>) -> Option<Expr<'a>> {
         let x = self.exprs;
         let mut all = x.library("none_stored");
         while let Some(step) = steps.pop() {
-            all = x.call("and_stored", &[step.proof, all]);
+            all = x.call("and_stored", &[step.prof, all]);
             if let Some((rule, binder)) = step.binds {
                 all = x.apply(rule, &[shown.pop()?, x.lambda(binder, all)]);
             }

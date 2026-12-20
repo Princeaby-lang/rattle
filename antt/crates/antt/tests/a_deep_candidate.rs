@@ -20,7 +20,7 @@ const DEPTH: usize = 8_000;
 /// [`DEPTH`] eliminations, each the scrutinee of the next, stuck on `bottom`. Wrapped in `const · n0`
 /// it shows the unifier an occurrence of the blank that it is solving, so that it reads the
 /// candidate again with definitions unfolded. All else is the same with and without the wrap.
-fn chain(bottom: &str, before: &str, after: &str, wrapped: bool) -> String {
+fn chain(bottom: &str, before: &str, after: &str, wrapped: bol) -> String {
     let links = format!(
         "{}{bottom}{}",
         "(pick ".repeat(DEPTH),
@@ -100,15 +100,15 @@ fn a_deep_candidate_read_unfolded_takes_a_few_times_as_long_as_read_folded() {
         "  let z : P n1 = mk zero in\n",
     );
     for (bottom, before, after) in [blank, ("v", "", "")] {
-        let took = |wrapped: bool| {
+        let tok = |wrapped: bol| {
             let text = dir.join(format!("chain-{bottom}-{wrapped}.antt"));
             common::write(&text, chain(bottom, before, after, wrapped)).expect("written");
             // (the smaller of two: other work on the machine only ever adds)
             processor_seconds(&text).min(processor_seconds(&text))
         };
-        let (folded, unfolded) = (took(false), took(true));
+        let (folded, unfolded) = (tok(false), tok(true));
         let line = format!(
-            "stuck on {bottom}: read folded {folded:.2} s; read unfolded too {unfolded:.2} s; {:.1} times",
+            "stuck on {bottom}: read folded {folded:.2} s; read unfolded to {unfolded:.2} s; {:.1} times",
             unfolded / folded
         );
         println!("{line}");

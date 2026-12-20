@@ -12,7 +12,7 @@ from RattleLanguage.Syntax use u32
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Value, unit
 from RattleMachine.History use Message, View
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Atom {𝓁} use has_promise, has_reason
 from RattleOwnership.Formula {𝓁} use Formula, fat, fatom, feither, fvariable, ◌⋆◌
@@ -33,22 +33,22 @@ from RattleSep.Operations.Ledger {𝓁} use
 from RattleSep.Operations.Reasons {𝓁} use horizon_of, none_below_parts, stale_reason
 from RattleSep.Script {𝓁} use refute
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assuming, at_join, at_mono, at_objective, at_split,
     both_objective, comm, emp_objective, first, from_view, itself, mono, same, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepMilestones {𝓁} use reached_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepMilestones {𝓁} use reached_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use credit, heard
 from RattleTriples.Obligations use News, Obligation, Tells, is_kept, is_noticed, is_visible
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
@@ -75,14 +75,14 @@ fflag f P [ m, first_one ] =
         ⋆ feither (fat m.view P) (fright f.taker)
 fflag f P _ = ffalse
 
--- If it looks unset, then its setter still owes it, or the reader has missed the write.
+-- If it loks unset, then its setter still owes it, or the reader has missed the write.
 abbrev pub fwhy_unset : Flag → News → Formula
 fwhy_unset f news =
     feither (ftruth (¬ (Tells news (is_kept f.debt))))
       (fatom (has_reason news 0 f.debt.futex.credits))
 
-abbrev pub flooked : Flag → Formula → News → Value → Formula
-flooked f P news v =
+abbrev pub floked : Flag → Formula → News → Value → Formula
+floked f P news v =
     feither (fgiven (a_word 0 ≡ v) (fright f.taker ⋆ fwhy_unset f news)) (fgiven (a_word 1 ≡ v) P)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Flag) (P : Formula) where
@@ -101,52 +101,52 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Flag) (P : Formula) where
     objective = flag_objective;
   }
 
-  looking : (news : News) (passed : List Message) (found : Message) (older : List Message)
+  loking : (news : News) (passed : List Message) (found : Message) (older : List Message)
       → NoneBelow (horizon_of news) passed
       → mean (fflag f P (passed ++ found ∷ older))
           ∗ seen found.view
           ∗ heard news
           ∗ mean (fright f.taker)
-        ⇛ mean (fflag f P (passed ++ found ∷ older)) ∗ mean (flooked f P news (value_of found))
-  looking news [] found [] fresh = by do
+        ⇛ mean (fflag f P (passed ++ found ∷ older)) ∗ mean (floked f P news (value_of found))
+  loking news [] found [] fresh = by do
     begin [ "state", "_", "news", "taker" ]
     unset ← obtain "state" itself
     update [ "news", "state" ] [ "state" ] (ghost _ (on_ledger (promise_unheard _ _ news)))
     unheard ← obtain "state" itself
     finish [ "state", "taker" ] (
         mono (give unset)
-          (choosing _ unset (alone ⨾ mono itself (give unheard ⨾ on_left _)) ⨾ on_left _))
-  looking news [] found [ first_one ] fresh = by do
+          (chosing _ unset (alone ⨾ mono itself (give unheard ⨾ on_left _)) ⨾ on_left _))
+  loking news [] found [ first_one ] fresh = by do
     begin [ "state", "seen", "_", "taker" ]
     z ← obtain "state" itself
     have [ "state" ] [ "posted", "setter", "cargo" ] itself
     cases "cargo" itself do
       have [ "posted", "setter", "taker" ] [ "state" ] (
-          choosing _ z (mono itself (mono itself (on_right _)))
+          chosing _ z (mono itself (mono itself (on_right _)))
           ⨾ same (mean (fflag f P [ found, first_one ])))
-      finish [ "state", "cargo", "seen" ] (mono itself (choosing _ z.1 (acquire _) ⨾ on_right _))
+      finish [ "state", "cargo", "seen" ] (mono itself (chosing _ z.1 (acquire _) ⨾ on_right _))
     refute [ "cargo", "taker" ] (exclusive _ _ _ _ _)
-  looking news [ m ] found [] fresh = by do
+  loking news [ m ] found [] fresh = by do
     begin [ "state", "_", "news", "taker" ]
     z ← obtain "state" itself
     have [ "state" ] [ "reason", "state" ] (mono (posted_twice _ _) itself ⨾ assoc _ _ _)
     have [ "reason" ] [ "reason" ] (
-        choosing _ (z.0, z.3) itself
+        chosing _ (z.0, z.3) itself
         ⨾ stale_reason news 0 f.debt.futex.credits m.access
             (none_below_parts (horizon_of news) m [] fresh).0)
     finish [ "state", "taker", "reason" ]
-        (mono (choosing _ z itself) (choosing _ z.2 (mono itself (on_right _)) ⨾ on_left _))
-  looking news [ _, _ ] found older fresh = entailed (first _ ⨾ anything)
-  looking news _ found _ fresh = entailed (first _ ⨾ anything)
+        (mono (chosing _ z itself) (chosing _ z.2 (mono itself (on_right _)) ⨾ on_left _))
+  loking news [ _, _ ] found older fresh = entailed (first _ ⨾ anything)
+  loking news _ found _ fresh = entailed (first _ ⨾ anything)
 
-  pub looks_at_flag : (news : News) (τ : Token)
+  pub loks_at_flag : (news : News) (τ : Token)
       → Reacts flag_chronicle news true
           (λ _ w. none ≡ w)
           τ
           (heard news ∗ mean (fright f.taker))
-          λ v. alive τ ∗ mean (flooked f P news v)
-  looks_at_flag news τ =
-      reacting _ _ flag_chronicle news (λ _ w. none ≡ w) (λ v. mean (flooked f P news v)) step
+          λ v. alive τ ∗ mean (floked f P news v)
+  loks_at_flag news τ =
+      reacting _ _ flag_chronicle news (λ _ w. none ≡ w) (λ v. mean (floked f P news v)) step
     where
       step :
           (N : View) (passed : List Message) (found : Message) (older : List Message)
@@ -158,8 +158,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Flag) (P : Formula) where
               ∗ seen found.view
               ∗ heard news
               ∗ mean (fright f.taker)
-            ⇛ mean (fflag f P after) ∗ mean (flooked f P news (value_of found))
-      step N passed found older _ _ only_reads _ fresh = looking news passed found older fresh
+            ⇛ mean (fflag f P after) ∗ mean (floked f P news (value_of found))
+      step N passed found older _ _ only_reads _ fresh = loking news passed found older fresh
       step N passed found older _ _ (adds m u _ _ _ _) clash _ =
           absurd (std.Option.none-ne-some u clash)
 
@@ -181,7 +181,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Flag) (P : Formula) where
         mono itself (
           assuming _ _ _ (
             assoc _ _ _
-            ⨾ choosing _ (i, is_set, unset, counts) (mono itself (mono itself (on_left _))))))
+            ⨾ chosing _ (i, is_set, unset, counts) (mono itself (mono itself (on_left _))))))
   setting me O i m counts is_set [] found [ _ ] = entailed (
       for_each_beside _ _
         λ z. mono (second _ ⨾ first _) (second _ ⨾ second _) ⨾ exclusive _ _ _ _ _ ⨾ anything)

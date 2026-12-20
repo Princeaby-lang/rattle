@@ -17,7 +17,7 @@ const HANDED: u32 = 3;
 /// It is held, and the claimer is to be handed it.
 const DEMANDED: u32 = 4;
 
-pub unsafe fn try_lock(word: *mut u32) -> bool
+pub unsafe fn try_lock(word: *mut u32) -> bol
     spec rows { specs.lock_rows.TriesLock }
 {
     unsafe { intrinsics::compare_exchange(word, UNLOCKED, LOCKED) == UNLOCKED }
@@ -26,7 +26,7 @@ pub unsafe fn try_lock(word: *mut u32) -> bool
 /// A thread waits this long before each try, since every load slows the holder.
 const PAUSES: usize = 128;
 
-pub unsafe fn barge(word: *mut u32, mut tries: usize) -> bool
+pub unsafe fn barge(word: *mut u32, mut tries: usize) -> bol
     spec rows { specs.lock_rows.Barges }
 {
     while tries != 0 {
@@ -34,7 +34,7 @@ pub unsafe fn barge(word: *mut u32, mut tries: usize) -> bool
         let mut pauses = PAUSES;
         while pauses != 0 {
             pauses -= 1;
-            intrinsics::spin_loop();
+            intrinsics::spin_lop();
         }
         if unsafe { intrinsics::atomic_load(word) == UNLOCKED && try_lock(word) } {
             return true;
@@ -45,7 +45,7 @@ pub unsafe fn barge(word: *mut u32, mut tries: usize) -> bool
 
 /// Races for the word, yielding before each try, while `seat` is held and nobody is asleep on the word. The
 /// queue is then slower than the lock. Otherwise a yield may only lose the core to a busy process.
-pub unsafe fn stand_by(word: *mut u32, seat: *mut u32, mut tries: usize) -> bool
+pub unsafe fn stand_by(word: *mut u32, seat: *mut u32, mut tries: usize) -> bol
     spec rows { specs.lock_rows.StandsBy }
 {
     while tries != 0 {
@@ -79,7 +79,7 @@ pub unsafe fn claim(word: *mut u32, mut patience: usize)
 pub unsafe fn demand(word: *mut u32)
     spec rows { specs.lock_rows.Demands }
 {
-    loop {
+    lop {
         if unsafe { attempt(word, DEMANDED) } {
             return;
         }
@@ -101,7 +101,7 @@ pub unsafe fn give(word: *mut u32)
 }
 
 /// Takes the word if it is free, and otherwise marks it and sleeps.
-unsafe fn attempt(word: *mut u32, mark: u32) -> bool
+unsafe fn attempt(word: *mut u32, mark: u32) -> bol
     spec rows { specs.lock_rows.Attempts }
 {
     unsafe {

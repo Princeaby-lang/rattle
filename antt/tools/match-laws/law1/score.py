@@ -19,7 +19,7 @@ except ImportError:  # run by its path
     from sets import SETS
     from verdicts import groups, load, row
 
-root, label = sys.argv[1:3]
+rot, label = sys.argv[1:3]
 sets = sys.argv[3:] or SETS
 H = (
     "set",
@@ -48,11 +48,11 @@ gk = collections.Counter()
 errs = collections.Counter()
 cl = collections.Counter()
 for s in sets:
-    res, bad = load(root, s, label)
+    res, bad = load(rot, s, label)
     G = groups(res)
     two = sum(1 for g, ks in G.items() if row(g, ks, res)[0] == "TWO")
     ge2 = sum(1 for g, ks in G.items() if sum(res[k][0] == "admitted" for k in ks) >= 2)
-    c, w, k, rows, prs = tally(root, s, label, write=False)
+    c, w, k, rows, prs = tally(rot, s, label, write=False)
     gd = sum(1 for v in rows.values() if v[0] == "DIFFER")
     sg = len(set(p[0] for p in prs if p[3] == "DIFFER" and p[7] == "letter"))
     for x in ("letter", "gamma", "open", "regime", "text"):
@@ -128,5 +128,5 @@ if tot["lost"]:
         "NO SCORE: %d lost. The figures below are what remains; they are no score."
         % tot["lost"],
     )
-open(os.path.join(root, "score-%s.txt" % label), "w").write("\n".join(lines) + "\n")
+open(os.path.join(rot, "score-%s.txt" % label), "w").write("\n".join(lines) + "\n")
 print(("NO SCORE (%d lost) " % tot["lost"] if tot["lost"] else "") + sumline)

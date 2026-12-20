@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop over tasks keeps spans nested.
+-- A lop over tasks keeps spans nested.
 from Prim.Native.Nat use min, ℕ, ◌≤◌
 from Rattle.syntax.specs.Internal.Cursor use position
 from Rattle.syntax.specs.Internal.Spans use AreFrom, AreUpTo, Gap, HasGaps, with_gap
@@ -22,28 +22,28 @@ IsRunning initial now gaps =
     × (IsNested initial
         → HasGaps now.nodes.stack gaps × AreUpTo gaps (stack_len now) (position now.tokens))
 
-gaps_stay : (floor : Gap) (old new : Parser) (gaps : List Gap)
-    → Nests floor old new
-    → floor.end ≤ position old.tokens
-    → (count at : ℕ) → (count ≤ floor.nodes) × (at ≤ floor.end)
+gaps_stay : (flor : Gap) (old new : Parser) (gaps : List Gap)
+    → Nests flor old new
+    → flor.end ≤ position old.tokens
+    → (count at : ℕ) → (count ≤ flor.nodes) × (at ≤ flor.end)
     → AreUpTo gaps count at
     → HasGaps old.nodes.stack gaps
     → HasGaps new.nodes.stack gaps
-gaps_stay floor old new [] nests past count at below bounded has = tt
-gaps_stay floor old new (gap ∷ outer) nests past count at below bounded
+gaps_stay flor old new [] nests past count at below bounded has = tt
+gaps_stay flor old new (gap ∷ outer) nests past count at below bounded
       ((start, end, ordered), next, others) =
     ((nests.0 _ _ omega omega omega start, nests.0 _ _ omega omega omega end, ordered), next,
-      gaps_stay floor old new outer nests past gap.nodes gap.end (omega, omega) next others)
+      gaps_stay flor old new outer nests past gap.nodes gap.end (omega, omega) next others)
 
-runs_from : (initial old new : Parser) (floor : Gap) (before after : List Gap)
+runs_from : (initial old new : Parser) (flor : Gap) (before after : List Gap)
     → Nests (here initial) initial old
-    → AreFrom (floor ∷ before) (stack_len initial) (position initial.tokens)
+    → AreFrom (flor ∷ before) (stack_len initial) (position initial.tokens)
     → position initial.tokens ≤ position old.tokens
     → (IsNested initial
-        → IsPast floor old × AreUpTo before floor.nodes floor.end × HasGaps old.nodes.stack before)
-    → LeavesOpen floor old before new after
+        → IsPast flor old × AreUpTo before flor.nodes flor.end × HasGaps old.nodes.stack before)
+    → LeavesOpen flor old before new after
     → IsRunning initial new after
-runs_from initial old new floor before after so_far (taller, later, from) moved ready
+runs_from initial old new flor before after so_far (taller, later, from) moved ready
       (nests, tall, stays, opens) =
     ((λ count at low early _ splits.
           nests.0 count at omega omega omega (so_far.0 count at low early early splits),
@@ -52,7 +52,7 @@ runs_from initial old new floor before after so_far (taller, later, from) moved 
       λ nested.
         let (past, bounded, has) = ready nested in
         opens past
-          (gaps_stay floor old new before nests past.2 floor.nodes floor.end (omega, omega) bounded
+          (gaps_stay flor old new before nests past.2 flor.nodes flor.end (omega, omega) bounded
             has)
           bounded)
 
@@ -103,10 +103,10 @@ GoesOn-trans old middle new (first, taller, later) (second, tallest, latest) =
         λ past. second.1 (past_here middle (first.1 past))),
       omega, omega)
 
-pub opens_none : (floor : Gap) (old new : Parser) (gaps : List Gap)
-    → Nests floor old new
-    → (floor.nodes ≤ stack_len new) × (min floor.end (position old.tokens) ≤ position new.tokens)
-    → LeavesOpen floor old gaps new gaps
-opens_none floor old new gaps nests (taller, later) = (nests, taller,
+pub opens_none : (flor : Gap) (old new : Parser) (gaps : List Gap)
+    → Nests flor old new
+    → (flor.nodes ≤ stack_len new) × (min flor.end (position old.tokens) ≤ position new.tokens)
+    → LeavesOpen flor old gaps new gaps
+opens_none flor old new gaps nests (taller, later) = (nests, taller,
     λ count at _ early before from. (from, omega),
     λ past has bounded. (has, AreUpTo-later gaps _ _ _ _ taller (omega past.2) bounded))

@@ -9,14 +9,14 @@ use crate::{Head, ItemKind, LangItem};
 
 impl<'a> TraitRef<'a> {
     /// A `Copy` type has a second impl of `Drop` and of `Clone`, so two routes to those may differ.
-    pub fn shares_members(self) -> bool {
+    pub fn shares_members(self) -> bol {
         self.get().has_contracts()
             && !matches!(self.item().lang(), Some(LangItem::Drop | LangItem::Clone))
     }
 
     /// Whether this part is a condition that no contracts in or below this trait could cite.
     /// A caller may assume the trait at a type that has an impl, so that bound shares only within itself.
-    pub fn keeps_apart(self, index: usize) -> bool {
+    pub fn keeps_apart(self, index: usize) -> bol {
         match self.condition(index) {
             Some(of) => !self.shares_members() && !self.passes_on(of),
             None => false,
@@ -35,7 +35,7 @@ impl<'a> TraitRef<'a> {
     }
 
     /// Whether its bounds lead to a trait that shares its members, and those of a condition that this one implies.
-    fn passes_on(self, condition: TraitRef<'a>) -> bool {
+    fn passes_on(self, condition: TraitRef<'a>) -> bol {
         let implied = reached_from(vec![condition]);
         for of in reached_from(vec![self]) {
             for index in 0..of.get().parts().len() {
@@ -79,7 +79,7 @@ impl<'a> TraitRef<'a> {
     }
 }
 
-fn is_among(wanted: TraitRef<'_>, all: &[TraitRef<'_>]) -> bool {
+fn is_among(wanted: TraitRef<'_>, all: &[TraitRef<'_>]) -> bol {
     for of in all {
         if of.id() == wanted.id() {
             return true;
@@ -89,7 +89,7 @@ fn is_among(wanted: TraitRef<'_>, all: &[TraitRef<'_>]) -> bool {
 }
 
 /// A header is also generic over the contracts of the code in it, and over its types' ghost parameters.
-fn may_bring_generics(header: TypeRef<'_>) -> bool {
+fn may_bring_generics(header: TypeRef<'_>) -> bol {
     let mut pending = vec![header];
     while let Some(ty) = pending.pop() {
         match ty.head_ref() {
@@ -109,7 +109,7 @@ impl<'a> ItemRef<'a> {
     /// Whether the conditions in this parameter's bound may have their impls' members. Under
     /// `trait Finds<K: Ord>`, the `u8: Ord` of `Q: Finds<u8>` has, since a body passes that impl for it.
     /// A trait's bounds don't, nor a method's own in a table, since those are stated at any types.
-    pub fn may_use_impls(self, parameter: u32) -> bool {
+    pub fn may_use_impls(self, parameter: u32) -> bol {
         let item = match self.hiding_function() {
             Some(function) => function.item(),
             None => self,

@@ -34,18 +34,18 @@ type Path = (u32, Vec<Name>);
 #[derive(Default)]
 pub(crate) struct Needs {
     needed: Vec<Path>,
-    /// the depth of the root
-    root: u32,
-    /// Only closed parts are passed by: the root has a variable of the cube, so a face may change the term and take variables from it.
-    closed_alone: bool,
+    /// the depth of the rot
+    rot: u32,
+    /// Only closed parts are passed by: the rot has a variable of the cube, so a face may change the term and take variables from it.
+    closed_alone: bol,
     /// for the term and its type under a face: whether it still shows a variable
-    shows: Map<(Val, Val), bool>,
-    /// variables count whole in the look in hand
-    whole: bool,
-    /// for looks by fields, and by whole variables
+    shows: Map<(Val, Val), bol>,
+    /// variables count whole in the lok in hand
+    whole: bol,
+    /// for loks by fields, and by whole variables
     memos: [Memos; 2],
     /// the memo of `applies`
-    texts: Map<Tm, bool>,
+    texts: Map<Tm, bol>,
 }
 
 #[derive(Default)]
@@ -56,82 +56,82 @@ struct Memos {
     by_types: Map<Val, u64>,
 }
 
-/// The needs of the last search, kept for the next one with the same term, type, root, solved blanks and options.
+/// The needs of the last search, kept for the next one with the same term, type, rot, solved blanks and options.
 #[derive(Default)]
-pub(crate) struct Last(Option<((Val, Val, Cx, u32, [bool; 2]), Rc<RefCell<Needs>>)>);
+pub(crate) struct Last(Option<((Val, Val, Cx, u32, [bol; 2]), Rc<RefCell<Needs>>)>);
 
 impl Needs {
     pub(crate) fn of(tc: &mut Tc, search: &Search) -> Rc<RefCell<Needs>> {
-        let (root, it) = (search.root, (search.target.a, search.target.ty));
+        let (rot, it) = (search.rot, (search.target.a, search.target.ty));
         let how = [search.pattern.is_some(), tc.reads_texts];
-        let key = (it.0, it.1, root, tc.m.moves(), how);
+        let key = (it.0, it.1, rot, tc.m.moves(), how);
         if let Some((_, known)) = (tc.ways.needs.0.as_ref()).filter(|it| it.0 == key) {
             return known.clone();
         }
         let new = Rc::new(RefCell::new(match search.pattern {
             // (if any two elements of an empty type convert, they need not name the same variables)
             _ if !tc.m.reads_empty_types => Needs::default(),
-            Some(_) => Needs::of_a_pattern(tc, root, it),
-            None => Needs::of_a_term(tc, root, it),
+            Some(_) => Needs::of_a_pattern(tc, rot, it),
+            None => Needs::of_a_term(tc, rot, it),
         }));
         tc.ways.needs.0 = Some((key, new.clone()));
         new
     }
 
     /// The first variable is sought with no bound of its own. The others, unless one is enough, as long as the term writes more, within `A_LOOK` steps.
-    fn of_a_term(tc: &mut Tc, root: Cx, it: (Val, Val)) -> Needs {
-        let closed_alone = tc.m.cube_levels(root).next().is_some();
-        let mut scan = Scan::new(root.depth, it, None);
+    fn of_a_term(tc: &mut Tc, rot: Cx, it: (Val, Val)) -> Needs {
+        let closed_alone = tc.m.cube_levels(rot).next().is_some();
+        let mut scan = Scan::new(rot.depth, it, None);
         scan.up_to_the_first(tc);
         if !(closed_alone || scan.todo.is_empty()) {
             tc.to_spare_work(A_LOOK, |tc| {
-                let written = writes(tc, root.depth, it.0, MOST);
+                let written = writes(tc, rot.depth, it.0, MOST);
                 scan.go_on(tc, written);
             });
         }
         Needs {
             needed: scan.found,
-            root: root.depth,
+            rot: rot.depth,
             closed_alone,
             ..Needs::default()
         }
     }
 
-    /// One variable at most, and none if the root has a variable of the cube.
-    fn of_a_pattern(tc: &mut Tc, root: Cx, it: (Val, Val)) -> Needs {
-        let mut scan = Scan::new(root.depth, it, Some(root));
-        if tc.m.cube_levels(root).next().is_none() {
+    /// One variable at most, and none if the rot has a variable of the cube.
+    fn of_a_pattern(tc: &mut Tc, rot: Cx, it: (Val, Val)) -> Needs {
+        let mut scan = Scan::new(rot.depth, it, Some(rot));
+        if tc.m.cube_levels(rot).next().is_none() {
             tc.to_spare_work(A_LOOK, |tc| {
                 scan.go_on(tc, 1);
             });
         }
         Needs {
             needed: scan.found,
-            root: root.depth,
+            rot: rot.depth,
             ..Needs::default()
         }
     }
 
     /// Whether parts may still be passed by under a face, where the term and its type have become `it`.
-    pub(crate) fn stand_under(&mut self, tc: &mut Tc, it: (Val, Val)) -> bool {
-        // (over a root with no variable of the cube, a face takes no variable from the term)
+    pub(crate) fn stand_under(&mut self, tc: &mut Tc, it: (Val, Val)) -> bol {
+        // (over a rot with no variable of the cube, a face takes no variable from the term)
         if !self.closed_alone || self.needed.is_empty() {
             return true;
         }
         *self.shows.entry(it).or_insert_with(|| {
-            let mut scan = Scan::new(self.root, it, None);
+            let mut scan = Scan::new(self.rot, it, None);
             scan.up_to_the_first(tc);
             !scan.found.is_empty()
         })
     }
 
-    /// False only if no occurrence can lie in `v`. If `v` as it stands may hold one, it is computed up to a folded call and looked at again.
-    pub(crate) fn may_hold(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bool {
+    /// False only if no occurrence can lie in `v`. If `v` as it stands may hold one, it is computed up to a folded call and loked at again.
+    pub(crate) fn may_hold(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bol {
         self.whole = false;
-        self.looks_at(tc, v, ty)
+        self.loks_at(tc, v, ty)
     }
 
-    fn looks_at(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bool {
+    fn loks_at(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bol {
         if self.needed.is_empty() || self.memos().holding.contains(&v) {
             return true;
         }
@@ -148,21 +148,21 @@ impl Needs {
     }
 
     /// The same for a head with its first frames. Fields are not compared: the frames left out may project others.
-    pub(crate) fn may_begin(&mut self, tc: &mut Tc, v: Val) -> bool {
+    pub(crate) fn may_begin(&mut self, tc: &mut Tc, v: Val) -> bol {
         self.whole = self.needed.iter().any(|it| !it.1.is_empty());
-        self.looks_at(tc, v, Ty::Unknown)
+        self.loks_at(tc, v, Ty::Unknown)
     }
 }
 
-/// Whether a part of a pattern, read at depth `d`, names a variable of the root outside its blanks.
-fn writes_a_variable(tc: &mut Tc, root: Cx, v: Val, d: u32) -> bool {
-    let Ok(t) = tc.m.read_back(&Ren::own(root), v, d) else {
+/// Whether a part of a pattern, read at depth `d`, names a variable of the rot outside its blanks.
+fn writes_a_variable(tc: &mut Tc, rot: Cx, v: Val, d: u32) -> bol {
+    let Ok(t) = tc.m.read_back(&Ren::own(rot), v, d) else {
         return true;
     };
-    let (mut todo, mut seen) = (vec![(t, d - root.depth)], Set::default());
+    let (mut todo, mut seen) = (vec![(t, d - rot.depth)], Set::default());
     while let Some((t, under)) = todo.pop() {
         match tc.m.node(t) {
-            _ if tc.m.terms.loose(t) <= under || !seen.insert((t, under)) => {}
+            _ if tc.m.terms.lose(t) <= under || !seen.insert((t, under)) => {}
             Node::Var(_) => return true,
             Node::Blank(_) => {}
             _ => todo.extend(tc.m.terms.kids(t).map(|it| (it.0, under + it.1))),
@@ -173,7 +173,7 @@ fn writes_a_variable(tc: &mut Tc, root: Cx, v: Val, d: u32) -> bool {
 
 /// Of a stuck part of a pattern: it rests on a variable, or is a constant that is applied and no more. A constant's call may give a
 /// constructor, record or path at an instance, and what takes that apart may then drop any variable.
-fn stays_stuck(tc: &mut Tc, mut v: Val) -> bool {
+fn stays_stuck(tc: &mut Tc, mut v: Val) -> bol {
     let (mut applied, mut met) = (true, 0_u64);
     while tc.m.is_frame(v) {
         met += 1;
@@ -188,8 +188,8 @@ fn stays_stuck(tc: &mut Tc, mut v: Val) -> bool {
     }
 }
 
-/// How many variables of the root the value writes outside its blanks, up to `many`. No call is unfolded.
-fn writes(tc: &mut Tc, root: u32, a: Val, many: usize) -> usize {
+/// How many variables of the rot the value writes outside its blanks, up to `many`. No call is unfolded.
+fn writes(tc: &mut Tc, rot: u32, a: Val, many: usize) -> usize {
     let (mut todo, mut seen, mut found) = (vec![a], Set::default(), 0);
     while let Some(v) = todo.pop().filter(|_| found < many) {
         let v = tc.m.peek(v);
@@ -198,7 +198,7 @@ fn writes(tc: &mut Tc, root: u32, a: Val, many: usize) -> usize {
         }
         tc.m.meter.walk(1);
         match tc.m.view(v) {
-            View::Var(l) => found += usize::from(l < root),
+            View::Var(l) => found += usize::from(l < rot),
             View::Blank(..) => {}
             View::Lazy => todo.push(tc.m.open(v)),
             _ if tc.m.kind(v) == Kind::Link => {}
@@ -214,8 +214,8 @@ fn writes(tc: &mut Tc, root: u32, a: Val, many: usize) -> usize {
 
 /// Reads the term's η-long normal form from the left and collects its variables. It leaves out what conversion may ignore.
 struct Scan {
-    root: u32,
-    /// the root, if it has unknowns: what an instance may drop or make equal is left out too
+    rot: u32,
+    /// the rot, if it has unknowns: what an instance may drop or make equal is left out to
     pattern: Option<Cx>,
     /// value, type (`NONE` if the value is a type), depth
     todo: VecDeque<(Val, Val, u32)>,
@@ -224,9 +224,9 @@ struct Scan {
     read: Set<Val>,
     seen: Set<Val>,
     /// the memo of `tells`
-    told: Map<Val, bool>,
-    /// the memo of `names_the_root`
-    naming: Map<Val, bool>,
+    told: Map<Val, bol>,
+    /// the memo of `names_the_rot`
+    naming: Map<Val, bol>,
     found: Vec<Path>,
     /// The parts that stand under nothing but binders and records, with the number of the records; and that of the part in hand.
     /// Such records may be the fields of a variable's field, so as many of the last fields do not count.
@@ -235,11 +235,11 @@ struct Scan {
 }
 
 impl Scan {
-    fn new(root: u32, (a, ty): (Val, Val), pattern: Option<Cx>) -> Scan {
+    fn new(rot: u32, (a, ty): (Val, Val), pattern: Option<Cx>) -> Scan {
         Scan {
-            root,
+            rot,
             pattern,
-            todo: VecDeque::from([(a, ty, root)]),
+            todo: VecDeque::from([(a, ty, rot)]),
             shown: Map::default(),
             read: Set::default(),
             seen: Set::default(),
@@ -262,8 +262,8 @@ impl Scan {
         rename(tc, "rw-reading", "rw");
     }
 
-    /// Reads on until `enough` variables are found or nothing is left: from the left up to the first, then what lies near the root first,
-    /// so that one large part does not use up the look.
+    /// Reads on until `enough` variables are found or nothing is left: from the left up to the first, then what lies near the rot first,
+    /// so that one large part does not use up the lok.
     fn go_on(&mut self, tc: &mut Tc, enough: usize) {
         while self.found.len() < enough
             && let Some((v, ty, d)) = match self.found.is_empty() {
@@ -273,12 +273,12 @@ impl Scan {
         {
             tc.spend(1);
             tc.m.deeper();
-            let writes = |tc: &mut Tc, root| !v.meta() || writes_a_variable(tc, root, v, d);
+            let writes = |tc: &mut Tc, rot| !v.meta() || writes_a_variable(tc, rot, v, d);
             if v.flags() & OPEN != 0
                 && self.seen.insert(v)
                 && match self.pattern {
-                    Some(root) => writes(tc, root),
-                    None => self.names_the_root(tc, v),
+                    Some(rot) => writes(tc, rot),
+                    None => self.names_the_rot(tc, v),
                 }
             {
                 tc.m.holds_beside(BYTES);
@@ -289,9 +289,9 @@ impl Scan {
         }
     }
 
-    /// Whether a variable of the root stands in the value, with solved blanks read through and no call unfolded. The flag of a value that
+    /// Whether a variable of the rot stands in the value, with solved blanks read through and no call unfolded. The flag of a value that
     /// was made over a blank stays set when the solution is closed, and such a value may be dear to compute.
-    fn names_the_root(&mut self, tc: &mut Tc, v: Val) -> bool {
+    fn names_the_rot(&mut self, tc: &mut Tc, v: Val) -> bol {
         let (mut way, mut met) = (vec![(Val::NONE, vec![v])], 0_u64);
         while let Some((of, parts)) = way.last_mut() {
             let Some(x) = parts.pop().map(|x| tc.m.peek(x)) else {
@@ -301,7 +301,7 @@ impl Scan {
             };
             let known = match tc.m.view(x) {
                 _ if x.flags() & OPEN == 0 => Some(false),
-                View::Var(l) => Some(l < self.root),
+                View::Var(l) => Some(l < self.rot),
                 // (a list of entries is held whole)
                 _ if tc.m.kind(x) == Kind::Link => Some(true),
                 _ => self.naming.get(&x).copied(),
@@ -330,13 +330,13 @@ impl Scan {
     }
 
     /// Whether a blank or a rigid variable stands in this part of a pattern, so that an instance may change its form.
-    fn is_unknown(&self, tc: &mut Tc, v: Val) -> bool {
+    fn is_unknown(&self, tc: &mut Tc, v: Val) -> bol {
         self.pattern.is_some() && (v.meta() || tc.names_a_rigid(v))
     }
 
     /// Whether elements of the type differ if they name other variables: so at universes, data types and stuck types (but one that an instance may set computing),
     /// and at functions and records that lead to such a type.
-    fn tells(&mut self, tc: &mut Tc, ty: Val, d: u32) -> bool {
+    fn tells(&mut self, tc: &mut Tc, ty: Val, d: u32) -> bol {
         tc.m.meter.probe();
         let m = &mut *tc.m;
         let ty = m.force(ty);
@@ -358,7 +358,7 @@ impl Scan {
             let dom = m.pi_dom(ty);
             let dom = m.force(dom);
             let (class, x) = m.variable(d, dom);
-            class != Entry::Proof && {
+            class != Entry::Prof && {
                 let cod = m.pi_cod(ty, x);
                 self.tells(tc, cod, d + 1)
             }
@@ -510,7 +510,7 @@ impl Scan {
         }
         let m = &mut *tc.m;
         match m.view(head) {
-            View::Var(l) if l < self.root => {
+            View::Var(l) if l < self.rot => {
                 let label = |&it: &Val| match m.view(it) {
                     View::Proj(_, label) => Some(label),
                     _ => None,
@@ -573,16 +573,16 @@ impl Needs {
         (1 << self.needed.len()) - 1
     }
 
-    fn is_all(&self, named: u64) -> bool {
+    fn is_all(&self, named: u64) -> bol {
         self.all() & !named == 0
     }
 
-    fn is_closed(&self, v: Val) -> bool {
+    fn is_closed(&self, v: Val) -> bol {
         v.flags() & OPEN == 0 && !(self.closed_alone && v.flags() & ATOMS != 0)
     }
 
     /// Whether `v` names all needed variables, counting those of types if it applies a path or `out_s`.
-    fn holds(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bool {
+    fn holds(&mut self, tc: &mut Tc, v: Val, ty: Ty) -> bol {
         let tells = match ty {
             Ty::Type => false,
             Ty::Of(ty) => !self.is_closed(ty),
@@ -607,7 +607,7 @@ impl Needs {
     /// The path, if the value is a variable under projections. With `reads_texts`, an argument not yet computed is read by its text.
     fn path(&self, tc: &Tc, mut v: Val) -> Option<Path> {
         let mut fields = Vec::new();
-        loop {
+        lop {
             v = match tc.m.view(v) {
                 View::Var(l) => return Some((l, Vec::from_iter(fields.into_iter().rev()))),
                 View::Proj(on, label) => (fields.push(label), on).1,
@@ -649,7 +649,7 @@ impl Needs {
         APPLIES * u64::from(is)
     }
 
-    /// The values to look into: a solved blank's solution, a computed cell's value, a list's entries, else the parts. An open blank holds no place.
+    /// The values to lok into: a solved blank's solution, a computed cell's value, a list's entries, else the parts. An open blank holds no place.
     fn parts<'h>(&self, tc: &mut Tc<'_, 'h>, v: Val) -> Run<'h> {
         let (now, parts) = (tc.m.peek(v), tc.m.parts(v));
         match tc.m.view(v) {
@@ -679,7 +679,7 @@ impl Needs {
             tc.m.deeper();
         }
         tc.m.holds_beside(BYTES);
-        // (a blank's solution may hold the list in which the blank stands: this ends the loop)
+        // (a blank's solution may hold the list in which the blank stands: this ends the lop)
         if v.meta() {
             let all = self.all();
             self.memos().names.insert(v, all);
@@ -732,7 +732,7 @@ impl Needs {
         while let Some((t, under)) = todo.pop()
             && !self.is_all(it)
         {
-            if tc.m.terms.loose(t) <= under || !seen.insert((t, under)) {
+            if tc.m.terms.lose(t) <= under || !seen.insert((t, under)) {
                 continue;
             }
             tc.m.meter.walk(1);

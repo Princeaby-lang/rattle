@@ -54,21 +54,21 @@ from RattleLanguage.Value use Callee
 from RattleLists.Cases use by_test, not_none, same_found
 from RattleLists.Elements use is_below, still_at
 from RattleLists.Members use in_front_or_last
-use RattleMirOptimizer.Proofs.Refinement.Relation as Trees
+use RattleMirOptimizer.Profs.Refinement.Relation as Trees
 from RattleSpecializer.Code use
     Constant, Instruction, Op, Other, Store, constant_at, is_address, slice
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Computes, Frame, HasType, Ready, also, at, local_of
 from RattleUsable.Conditions use Each
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-map, set
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_value : Op → Bool
+abbrev pub is_value : Op → Bol
 is_value Op.literal = true
 is_value Op.size_of = true
 is_value Op.align_of = true
@@ -104,7 +104,7 @@ value_kind op is = (plain op is, λ p. false≢true (sym (no_control op is) ∙ 
     no_control Op.unreachable never = absurd (false≢true never)
     no_control Op.storage never = absurd (false≢true never)
     no_control Op.block never = absurd (false≢true never)
-    no_control Op.loop never = absurd (false≢true never)
+    no_control Op.lop never = absurd (false≢true never)
     no_control Op.switch never = absurd (false≢true never)
     no_control Op.case never = absurd (false≢true never)
     no_control _ _ = refl
@@ -133,7 +133,7 @@ value_acts _ _ _ Op.call never _ = absurd (false≢true never)
 value_acts _ _ _ Op.other never _ = absurd (false≢true never)
 value_acts _ _ _ _ _ acts = acts
 
-unless_set : (a b : Bool) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
+unless_set : (a b : Bol) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
 unless_set false _ _ _ = refl
 unless_set true _ p q = absurd (false≢true (sym q ∙ p refl))
 
@@ -435,7 +435,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
           variables = seen.variables;
           store = seen.store;
         } in
-        let lasting : (is_lasting added.op ≡ true) × ¬ (added.op ≡ Op.loop) = elim kind [
+        let lasting : (is_lasting added.op ≡ true) × ¬ (added.op ≡ Op.lop) = elim kind [
           | inl p ↦ rw (is_closed.op, p) (refl, λ q. cc only q)
           | inr p ↦ rw (is_closed.op, p) (refl, λ q. cc only q)
         ] in
@@ -501,7 +501,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         let still : get_elem? (tables_of new.store).others added.c ≡ some copies.source =
           rw (same_leaf, grown.others.is) (still_at _ _ row.c copies.is_listed) in
         let keeps_to =
-          λ (may : Bool) (p : KeepsTo it.store may row) (leaf : Other) (_ : added.op ≡ Op.other)
+          λ (may : Bol) (p : KeepsTo it.store may row) (leaf : Other) (_ : added.op ≡ Op.other)
               (q : get_elem? it.store.others added.c ≡ some leaf).
             p leaf is (rw same_leaf at q) in
         goes_by_row job source own route old w from can_go is_row new value found.rest _

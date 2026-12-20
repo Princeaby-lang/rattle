@@ -13,7 +13,7 @@ use crate::scope::Scope;
 use crate::session::Session;
 use base::{ItemId, Name, Span};
 use held::{Conditions, Crate, Holdings, Lack, Reason, Rules, Verdict};
-use pool::Pool;
+use pol::Pol;
 use resolve::{HiddenMarker, HiddenMarkers};
 use std::sync::Arc;
 use types::{Head, Inference, Item, LangItem, Table};
@@ -34,7 +34,7 @@ pub type Promise = (ItemId, ItemId, ItemId);
 
 impl Holder {
     #[total]
-    pub fn is_same(&self, other: &Holder) -> bool {
+    pub fn is_same(&self, other: &Holder) -> bol {
         self.spans.is_empty() && self.holdings.is_same(&other.holdings)
     }
 
@@ -53,7 +53,7 @@ pub struct Markers {
     rules: Rules,
     /// For the interface.
     pub(crate) exported: HiddenMarkers,
-    is_exported: bool,
+    is_exported: bol,
 }
 
 impl Markers {
@@ -97,7 +97,7 @@ impl Markers {
     }
 
     /// Says whether they changed.
-    fn export(&mut self, scope: &Scope) -> bool {
+    fn export(&mut self, scope: &Scope) -> bol {
         if self.is_exported {
             return false;
         }
@@ -119,7 +119,7 @@ impl Markers {
     }
 }
 
-fn hold_the_same(new: &Arc<Checked>, old: &Arc<Checked>) -> bool {
+fn hold_the_same(new: &Arc<Checked>, old: &Arc<Checked>) -> bol {
     Arc::ptr_eq(new, old)
         || (new.holders.len() == old.holders.len()
             && new
@@ -129,7 +129,7 @@ fn hold_the_same(new: &Arc<Checked>, old: &Arc<Checked>) -> bool {
                 .all(|(a, b)| a.holdings.is_same(&b.holdings)))
 }
 
-fn are_same(these: &[HiddenMarker], those: &[HiddenMarker]) -> bool {
+fn are_same(these: &[HiddenMarker], those: &[HiddenMarker]) -> bol {
     these.len() == those.len() && these.iter().zip(those.iter()).all(|(a, b)| a.is_same(b))
 }
 
@@ -144,11 +144,11 @@ fn crate_of<'a>(scope: &'a Scope, batches: &'a [Arc<Checked>]) -> Crate<'a> {
 }
 
 /// A body with an error leaves no holdings, and is reported by the steps that need its code.
-fn read_holders(session: &mut Session, pool: &Pool) -> Result<(), Errors>
+fn read_holders(session: &mut Session, pol: &Pol) -> Result<(), Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
     let batches = session.batches_of(&[Kind::AsyncFunctions]);
-    let checked = results::mir(session, &batches, pool)?;
+    let checked = results::mir(session, &batches, pol)?;
     session.markers.set_batches(checked);
     Ok(())
 }
@@ -157,27 +157,27 @@ fn read_holders(session: &mut Session, pool: &Pool) -> Result<(), Errors>
 pub fn refute_assumed(
     session: &mut Session,
     checked: &[Arc<Checked>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Failure>, Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
     if !checked.iter().any(|it| assumes(it)) {
         return Ok(Vec::new());
     }
-    read_holders(session, pool)?;
+    read_holders(session, pol)?;
     Ok(session.markers.refute(&session.passes.scope, checked))
 }
 
 /// Call this before making the crate's interface.
-pub fn export_markers(session: &mut Session, pool: &Pool) -> Result<(), Errors>
+pub fn export_markers(session: &mut Session, pol: &Pol) -> Result<(), Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    read_holders(session, pool)?;
+    read_holders(session, pol)?;
     session.is_interface_stale |= session.markers.export(&session.passes.scope);
     Ok(())
 }
 
-fn assumes(batch: &Checked) -> bool {
+fn assumes(batch: &Checked) -> bol {
     !batch.promises.is_empty() || batch.holders.iter().any(|it| !it.spans.is_empty())
 }
 

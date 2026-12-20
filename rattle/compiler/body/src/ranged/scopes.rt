@@ -42,7 +42,7 @@ use crate::{
 /// What is left to do, with the next one last.
 #[derive(Clone, Copy)]
 enum Task {
-    /// With the number of blocks and loops around it.
+    /// With the number of blocks and lops around it.
     Walk(Body, u64),
     Leave(Variables),
 }
@@ -50,7 +50,7 @@ enum Task {
 const LIKELY_TASKS: usize = 16;
 
 /// `lowering` is for a body that is to be lowered.
-pub fn is_nested(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>) -> bool
+pub fn is_nested(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>) -> bol
     requires { IsFor ranged.function.now lowering }
     ensures exits { IsTrue result → CanStart ranged.function.now }
     ensures scopes { IsTrue result → (world : World) → IsScoped world ranged.function.now }
@@ -72,7 +72,7 @@ pub fn is_nested(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>) -> bool
     finishes(ranged, lowering, marks, &mut tasks)
 }
 
-fn mark_parameters(ranged: Ranged<'_>) -> Vec<bool>
+fn mark_parameters(ranged: Ranged<'_>) -> Vec<bol>
     ensures { result ≡ parameter_marks ranged.function.now }
 {
     let mut marks = Vec::with_capacity(ranged.variable_count() as usize);
@@ -86,9 +86,9 @@ fn mark_parameters(ranged: Ranged<'_>) -> Vec<bool>
 fn finishes(
     ranged: Ranged<'_>,
     lowering: Option<Lowering<'_>>,
-    marks: &mut [bool],
+    marks: &mut [bol],
     tasks: &mut Vec<Task>,
-) -> bool
+) -> bol
     requires same { IsFor ranged.function.now lowering }
     requires count { length marks.old ≡ variables_of ranged.function.now }
     requires tasks { All (IsTask ranged.function.now) tasks.old }
@@ -121,11 +121,11 @@ fn finishes(
 fn walks(
     ranged: Ranged<'_>,
     lowering: Option<Lowering<'_>>,
-    marks: &mut [bool],
+    marks: &mut [bol],
     targets: u64,
     body: Body,
     tasks: &mut Vec<Task>,
-) -> bool
+) -> bol
     requires same { IsFor ranged.function.now lowering }
     requires count { length marks.old ≡ variables_of ranged.function.now }
     requires tasks { All (IsTask ranged.function.now) tasks.old }
@@ -166,7 +166,7 @@ fn walks(
 fn passes_first(
     ranged: Ranged<'_>,
     lowering: Option<Lowering<'_>>,
-    marks: &mut [bool],
+    marks: &mut [bol],
     targets: u64,
     body: Body,
     tasks: &mut Vec<Task>,
@@ -222,7 +222,7 @@ fn passes_first(
 }
 
 #[inline(always)]
-fn fits(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>, node: &Node) -> bool
+fn fits(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>, node: &Node) -> bol
     requires same { IsFor ranged.function.now lowering }
     requires has { StatementIn ranged.function.now node.now.statement }
     ensures { IsTrue result ↔ Fits lowering node.now }
@@ -234,7 +234,7 @@ fn fits(ranged: Ranged<'_>, lowering: Option<Lowering<'_>>, node: &Node) -> bool
 }
 
 #[inline(always)]
-fn holds_bodies(statement: &Statement) -> bool
+fn holds_bodies(statement: &Statement) -> bol
     ensures { result ≡ holds_bodies statement.now }
 {
     matches!(
@@ -243,13 +243,13 @@ fn holds_bodies(statement: &Statement) -> bool
             | Statement::Branch(..)
             | Statement::Switch(..)
             | Statement::Block(_)
-            | Statement::Loop(_)
+            | Statement::Lop(_)
             | Statement::Await(..)
     )
 }
 
 #[inline(always)]
-fn has_target(ranged: Ranged<'_>, targets: u64, statement: &Statement) -> bool
+fn has_target(ranged: Ranged<'_>, targets: u64, statement: &Statement) -> bol
     requires { holds_bodies statement.now ≡ false }
     ensures enters { IsTrue result → CanEnter ranged.function.now targets statement.now }
     ensures passes { targets_needed statement.now ≤ targets → IsTrue result }
@@ -261,7 +261,7 @@ fn has_target(ranged: Ranged<'_>, targets: u64, statement: &Statement) -> bool
 }
 
 #[inline(always)]
-fn sees_named(ranged: Ranged<'_>, marks: &[bool], statement: &Statement) -> bool
+fn sees_named(ranged: Ranged<'_>, marks: &[bol], statement: &Statement) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { StatementIn ranged.function.now statement.now }
     ensures {
@@ -296,7 +296,7 @@ fn sees_named(ranged: Ranged<'_>, marks: &[bool], statement: &Statement) -> bool
 #[inline(always)]
 fn enter(
     ranged: Ranged<'_>,
-    marks: &mut [bool],
+    marks: &mut [bol],
     targets: u64,
     statement: &Statement,
     tasks: &mut Vec<Task>,
@@ -348,7 +348,7 @@ fn enter(
             add_arms(ranged, marks, targets, ranged.arms(arms), tasks);
             Some((otherwise, targets))
         }
-        Statement::Block(body) | Statement::Loop(body) => Some((body, targets + 1)),
+        Statement::Block(body) | Statement::Lop(body) => Some((body, targets + 1)),
         Statement::Await(_, body) => Some((body, targets)),
         _ => unreachable!(),
     }
@@ -357,12 +357,12 @@ fn enter(
 #[inline(always)]
 fn opens_scope(
     ranged: Ranged<'_>,
-    marks: &mut [bool],
+    marks: &mut [bol],
     targets: u64,
     variables: Variables,
     body: Body,
     tasks: &mut Vec<Task>,
-) -> bool
+) -> bol
     requires count { length marks.old ≡ variables_of ranged.function.now }
     requires tasks { All (IsTask ranged.function.now) tasks.old }
     requires has { IsTask ranged.function.now (Task.Leave variables) }
@@ -401,7 +401,7 @@ fn opens_scope(
 
 /// An empty body has nothing to test.
 #[inline(always)]
-fn add_body(ranged: Ranged<'_>, marks: &[bool], targets: u64, body: Body, tasks: &mut Vec<Task>)
+fn add_body(ranged: Ranged<'_>, marks: &[bol], targets: u64, body: Body, tasks: &mut Vec<Task>)
     requires tasks { All (IsTask ranged.function.now) tasks.old }
     requires ahead { IsAhead ranged.function.now targets body }
     ensures tasks { All (IsTask ranged.function.now) tasks.new }
@@ -427,7 +427,7 @@ fn add_body(ranged: Ranged<'_>, marks: &[bool], targets: u64, body: Body, tasks:
     }
 }
 
-fn add_arms(ranged: Ranged<'_>, marks: &[bool], targets: u64, arms: &[Arm], tasks: &mut Vec<Task>)
+fn add_arms(ranged: Ranged<'_>, marks: &[bol], targets: u64, arms: &[Arm], tasks: &mut Vec<Task>)
     requires tasks { All (IsTask ranged.function.now) tasks.old }
     requires few {
         All (λ arm. Follows ranged.function.now (record { field-0 = targets }) arm.body) arms.now
@@ -457,11 +457,11 @@ fn add_arms(ranged: Ranged<'_>, marks: &[bool], targets: u64, arms: &[Arm], task
 
 /// Whether each was out of scope until its turn came.
 #[inline]
-fn declare(marks: &mut [bool], variables: &[Variable]) -> bool
+fn declare(marks: &mut [bol], variables: &[Variable]) -> bol
     requires { All (λ x. x.field-0 < length marks.old) variables.now }
     ensures declares { IsTrue result → Declares marks.old variables.now marks.new }
     ensures passes {
-        (inside : List Bool)
+        (inside : List Bol)
         → Declares marks.old variables.now inside
         → IsTrue result × (inside ≡ marks.new)
     }
@@ -476,7 +476,7 @@ fn declare(marks: &mut [bool], variables: &[Variable]) -> bool
 }
 
 #[inline]
-fn unmark(marks: &mut [bool], variables: &[Variable])
+fn unmark(marks: &mut [bol], variables: &[Variable])
     requires { All (λ x. x.field-0 < length marks.old) variables.now }
     ensures { marks.new ≡ unmarked marks.old variables.now }
 {
@@ -490,11 +490,11 @@ fn unmark(marks: &mut [bool], variables: &[Variable])
 #[inline]
 fn sees_call(
     ranged: Ranged<'_>,
-    marks: &[bool],
+    marks: &[bol],
     variable: Variable,
     callee: CalleeId,
     operands: Operands,
-) -> bool
+) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { StatementIn ranged.function.now (Statement.Call variable callee operands) }
     ensures {
@@ -512,7 +512,7 @@ fn sees_call(
 }
 
 #[inline]
-fn sees_write(ranged: Ranged<'_>, marks: &[bool], place: Place, value: Operand) -> bool
+fn sees_write(ranged: Ranged<'_>, marks: &[bol], place: Place, value: Operand) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { StatementIn ranged.function.now (Statement.Write place value) }
     ensures {
@@ -526,7 +526,7 @@ fn sees_write(ranged: Ranged<'_>, marks: &[bool], place: Place, value: Operand) 
     sees_place(ranged, marks, place) && sees_operand(ranged, marks, value)
 }
 
-fn sees_await(ranged: Ranged<'_>, marks: &[bool], it: Await, _on_cancel: Body) -> bool
+fn sees_await(ranged: Ranged<'_>, marks: &[bol], it: Await, _on_cancel: Body) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { StatementIn ranged.function.now (Statement.Await it _on_cancel) }
     ensures {
@@ -544,7 +544,7 @@ fn sees_await(ranged: Ranged<'_>, marks: &[bool], it: Await, _on_cancel: Body) -
 }
 
 #[inline]
-fn sees_rvalue(ranged: Ranged<'_>, marks: &[bool], value: Rvalue) -> bool
+fn sees_rvalue(ranged: Ranged<'_>, marks: &[bol], value: Rvalue) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { RvalueIn ranged.function.now value }
     ensures {
@@ -571,7 +571,7 @@ fn sees_rvalue(ranged: Ranged<'_>, marks: &[bool], value: Rvalue) -> bool
 }
 
 #[inline]
-fn sees_note(ranged: Ranged<'_>, marks: &[bool], note: Note) -> bool
+fn sees_note(ranged: Ranged<'_>, marks: &[bol], note: Note) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { NoteIn ranged.function.now note }
     ensures {
@@ -592,7 +592,7 @@ fn sees_note(ranged: Ranged<'_>, marks: &[bool], note: Note) -> bool
 }
 
 #[inline]
-fn sees_callee(ranged: Ranged<'_>, marks: &[bool], callee: CalleeId) -> bool
+fn sees_callee(ranged: Ranged<'_>, marks: &[bol], callee: CalleeId) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { HasCallee ranged.function.now callee }
     ensures {
@@ -608,7 +608,7 @@ fn sees_callee(ranged: Ranged<'_>, marks: &[bool], callee: CalleeId) -> bool
 }
 
 #[inline]
-fn sees_operands(ranged: Ranged<'_>, marks: &[bool], operands: &[Operand]) -> bool
+fn sees_operands(ranged: Ranged<'_>, marks: &[bol], operands: &[Operand]) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { All (OperandIn ranged.function.now) operands.now }
     ensures {
@@ -628,7 +628,7 @@ fn sees_operands(ranged: Ranged<'_>, marks: &[bool], operands: &[Operand]) -> bo
 }
 
 #[inline]
-fn sees_operand(ranged: Ranged<'_>, marks: &[bool], operand: Operand) -> bool
+fn sees_operand(ranged: Ranged<'_>, marks: &[bol], operand: Operand) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { OperandIn ranged.function.now operand }
     ensures {
@@ -644,7 +644,7 @@ fn sees_operand(ranged: Ranged<'_>, marks: &[bool], operand: Operand) -> bool
 }
 
 #[inline]
-fn sees_place(ranged: Ranged<'_>, marks: &[bool], place: Place) -> bool
+fn sees_place(ranged: Ranged<'_>, marks: &[bol], place: Place) -> bol
     requires count { length marks.now ≡ variables_of ranged.function.now }
     requires has { HasPlace ranged.function.now place }
     ensures {
@@ -661,10 +661,10 @@ fn sees_place(ranged: Ranged<'_>, marks: &[bool], place: Place) -> bool
         }
         entry = ranged.places().entry(parent);
     }
-    is_marked(marks, entry.root)
+    is_marked(marks, entry.rot)
 }
 
-fn are_marked(marks: &[bool], variables: &[Variable]) -> bool
+fn are_marked(marks: &[bol], variables: &[Variable]) -> bol
     requires { All (λ x. x.field-0 < length marks.now) variables.now }
     ensures { IsTrue result ↔ All (IsMarked marks.now) variables.now }
 {
@@ -677,7 +677,7 @@ fn are_marked(marks: &[bool], variables: &[Variable]) -> bool
 }
 
 #[inline]
-fn is_marked(marks: &[bool], variable: Variable) -> bool
+fn is_marked(marks: &[bol], variable: Variable) -> bol
     requires { variable.field-0 < length marks.now }
     ensures { IsTrue result ↔ IsMarked marks.now variable }
 {

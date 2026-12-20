@@ -11,7 +11,7 @@ use antt_values::{Cx, FIRST_BLANK, Tag, Val, View};
 
 impl Fit<'_> {
     /// `λ x̄. f x̄` is `f`. A pattern in which nothing is sought fits a function that has its type and converts with it.
-    pub fn stuck_at_a_function(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    pub fn stuck_at_a_function(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         if let Some(f) = tc.eta_short(t) {
             return self.fit(tc, cx, (p, f), At::Unknown);
         }
@@ -25,7 +25,7 @@ impl Fit<'_> {
 
     /// `λ x̄. f x̄` is `f`. A λ into which a blank was split fits where the blank would: as a pair of binders with the expansion of the
     /// place, and with η at records inside.
-    pub fn function_at_a_stuck(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bool {
+    pub fn function_at_a_stuck(&mut self, tc: &mut Tc, cx: Cx, (p, t): (Val, Val), at: At) -> bol {
         if let Some(f) = tc.eta_short(p) {
             return self.fit(tc, cx, (f, t), at);
         }
@@ -38,7 +38,7 @@ impl Fit<'_> {
         }
     }
 
-    fn reads_by_eta(&self, tc: &mut Tc) -> bool {
+    fn reads_by_eta(&self, tc: &mut Tc) -> bol {
         self.eta && !self.b.without_eta && !self.vars.sides && tc.is_still_paid(Costly::ByEta)
     }
 
@@ -56,7 +56,7 @@ impl Fit<'_> {
 
     /// The fields are read against the projections, if that may give a note; else the record fits unread. A field that does not fit is
     /// passed over where η may still make it equal: it is no record value, and, outside types, its type is neither data nor a variable's.
-    pub fn record_at_a_stuck(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    pub fn record_at_a_stuck(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         if !(self.reads_by_eta(tc) && self.shows_something(tc, p)) {
             return true;
         }
@@ -82,7 +82,7 @@ impl Fit<'_> {
     }
 
     /// The record names a variable that has no note yet.
-    fn shows_something(&mut self, tc: &mut Tc, p: Val) -> bool {
+    fn shows_something(&mut self, tc: &mut Tc, p: Val) -> bol {
         let open = self
             .vars
             .terms
@@ -93,7 +93,7 @@ impl Fit<'_> {
     }
 
     /// It is tried only at a record that may be an expansion.
-    pub fn stuck_at_a_record(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bool {
+    pub fn stuck_at_a_record(&mut self, tc: &mut Tc, cx: Cx, p: Val, t: Val) -> bol {
         let its = tc.m.parts(t);
         if !(self.reads_by_eta(tc) && begins_as_an_expansion(tc, t)) {
             return false;
@@ -108,7 +108,7 @@ impl Fit<'_> {
 }
 
 /// The first field, through records that stand there, is a projection by its own label.
-fn begins_as_an_expansion(tc: &mut Tc, mut record: Val) -> bool {
+fn begins_as_an_expansion(tc: &mut Tc, mut record: Val) -> bol {
     while let View::Rec(labels, fields) = tc.m.view(record)
         && let Some(&label) = tc.m.terms.labels(labels).first()
     {
@@ -121,7 +121,7 @@ fn begins_as_an_expansion(tc: &mut Tc, mut record: Val) -> bool {
 }
 
 /// A record or λ that a comparison has made of an entry's blank: all that is open in it are parts of that whole.
-fn is_split(tc: &mut Tc, cx: Cx, v: Val) -> bool {
+fn is_split(tc: &mut Tc, cx: Cx, v: Val) -> bol {
     let Some(t) = v.meta().then(|| tc.reading(cx, v)).flatten() else {
         return false;
     };

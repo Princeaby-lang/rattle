@@ -12,10 +12,10 @@ from Rattle.types.specs.Checks.Tested use
     AreTested, Follows, HasHiddenSeen, Passes, StayMarked, is_marked, is_seen
 from Rattle.types.specs.Internal.Hidden use hidden_for, trait_parts
 from Rattle.types.specs.Internal.Marking use
-    Adds, HasRoom, IsListed, IsSet, IsTrail, IsUnset, PassesAt
+    Adds, HasRom, IsListed, IsSet, IsTrail, IsUnset, PassesAt
 from Rattle.types.specs.Internal.Recent use IsRecent
 from Rattle.types.specs.Items use name_of
-from Rattle.types.specs.Layout.Lookup use Items, at_position, item_at, position_of
+from Rattle.types.specs.Layout.Lokup use Items, at_position, item_at, position_of
 from Rattle.types.specs.Lemmas.Checks.Growing.Views use NamesSeen-weaker, world_of-nil
 from Rattle.types.specs.Lemmas.Checks.Reals use real_or_added
 from Rattle.types.specs.Lemmas.Closure.Closed use All-found, has_its_id, with_id-found
@@ -25,10 +25,10 @@ from Rattle.types.specs.Types.WellFormed.WellFormedSearch use Search
 from Rattle.types.specs.Views use has_id, real_count, world_of
 from RattleLanguage.Options use find
 from RattleLemmas.Options use IfSome, IsSome, and_then, map_or
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Lists.Hints use get_elem?_cases
-from RattleLemmas.Proofs.Options use IfSome_weaken, by_bind
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Hints use get_elem?_cases
+from RattleLemmas.Profs.Options use IfSome_weaken, by_bind
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-append, All-cons, All-nil, All_of_Contains, Contains-append_left,
     Contains-append_right, Contains-head, Contains-push, Contains-push_cases
 from RattleLemmas.Quantifiers use All, AllWithin
@@ -38,7 +38,7 @@ from RattleOwnership.References use RefValue as Bor
 from native.List use
     get_or, get_or-append, get_or-eq_default, get_or-replicate, get_or-set_same, length,
     length-replicate, replicate, set, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -50,7 +50,7 @@ value_of None some = absurd cc
 
 -- ## Seeing more
 
-mod _ (old new : ℕ → Bool) (more : (id : ℕ) → IsTrue (old id) → IsTrue (new id)) where
+mod _ (old new : ℕ → Bol) (more : (id : ℕ) → IsTrue (old id) → IsTrue (new id)) where
   pub Follows-more :
       (world : World) (item : Header) → Follows old world item → Follows new world item
   Follows-more world item follows = record {
@@ -69,7 +69,7 @@ mod _ (old new : ℕ → Bool) (more : (id : ℕ) → IsTrue (old id) → IsTrue
   }
 
 mod _ (items : Items) where
-  pub Passes-more : (old new : List Bool)
+  pub Passes-more : (old new : List Bol)
       → StayMarked items old new
       → (item : Header) → Passes items old item
       → Passes items new item
@@ -78,13 +78,13 @@ mod _ (items : Items) where
     follows = Follows-more _ _ more _ item passes.follows;
   }
 
-  pub is_marked-at : (marks : List Bool) (id position : ℕ)
+  pub is_marked-at : (marks : List Bol) (id position : ℕ)
       → position_of items id ≡ Some position
       → is_marked items marks id ≡ get_or marks position false
   unfolding is_marked
   is_marked-at marks id position found = rw found
 
-  pub StayMarked-from_positions : (old new : List Bool)
+  pub StayMarked-from_positions : (old new : List Bol)
       → ((position : ℕ) → IsSet old position → IsSet new position)
       → StayMarked items old new
   unfolding is_marked
@@ -92,19 +92,19 @@ mod _ (items : Items) where
       elim (position_of items id)
         as (λ it.
           let at =
-            λ (marks : List Bool). map_or (λ position. get_or marks position false) it false in
+            λ (marks : List Bol). map_or (λ position. get_or marks position false) it false in
           IsTrue (at old) → IsTrue (at new)) [
             | Some position ↦ kept position
             | None ↦ λ marked. marked
           ]
 
-  pub first_is_seen : (marks : List Bool) (local : List Header) (id : ℕ) (first : Header)
+  pub first_is_seen : (marks : List Bol) (local : List Header) (id : ℕ) (first : Header)
       → find (has_id id) (take (real_count local) local) ≡ Some first
       → IsTrue (is_seen items marks local id)
   first_is_seen _ local id _ found = grind_qf only (found, real_or_added local id)
 
   pub local_is_found :
-      (marks : List Bool) (local : List Header) (id : ℕ) (own : Option (Bor Header))
+      (marks : List Bol) (local : List Header) (id : ℕ) (own : Option (Bor Header))
       → find (has_id id) (take (real_count local) local) ≡ None
       → item_at items id ≡ None
       → referent own ≡ find (has_id id) local
@@ -134,7 +134,7 @@ mod _ (items : Items) where
   listed_is_below position listed = grind (get_elem?_cases items.shared position,
       get_elem?_cases items.added (position - length items.shared))
 
-  pub HasHiddenSeen-from_parts : (seen : ℕ → Bool) (outer : Header)
+  pub HasHiddenSeen-from_parts : (seen : ℕ → Bol) (outer : Header)
       → All
           (λ part. IfSome (hidden_for items outer part) λ id. IsTrue (seen id))
           (trait_parts items outer)
@@ -153,7 +153,7 @@ mod _ (items : Items) where
 
   -- ## Trails
 
-  pub IsTrail-refl : (marks : List Bool) → IsTrail items marks marks []
+  pub IsTrail-refl : (marks : List Bol) → IsTrail items marks marks []
   IsTrail-refl marks = record {
     kept = λ _ is_set. is_set;
     added = λ _ is_set. inl is_set;
@@ -161,7 +161,7 @@ mod _ (items : Items) where
     listed = All-nil (IsListed items);
   }
 
-  pub IsTrail-trans : (first second third : List Bool) (early late : List ℕ)
+  pub IsTrail-trans : (first second third : List Bol) (early late : List ℕ)
       → IsTrail items first second early
       → IsTrail items second third late
       → IsTrail items first third (early ++ late)
@@ -180,7 +180,7 @@ mod _ (items : Items) where
     listed = All-append (IsListed items) early late one.listed other.listed;
   }
 
-  pub IsTrail-mark : (marks : List Bool) (position : ℕ)
+  pub IsTrail-mark : (marks : List Bol) (position : ℕ)
       → position < length marks
       → IsUnset marks position
       → IsListed items position
@@ -198,7 +198,7 @@ mod _ (items : Items) where
     listed = All-cons (IsListed items) position [] listed (All-nil (IsListed items));
   }
 
-  pub IsTrail-unmark : (old new : List Bool) (trail : List ℕ) (last : ℕ)
+  pub IsTrail-unmark : (old new : List Bol) (trail : List ℕ) (last : ℕ)
       → last < length new
       → IsTrail items old new (trail ++ last ∷ [])
       → IsTrail items old (set new last false) trail
@@ -230,17 +230,17 @@ mod _ (items : Items) where
         All-Contains (IsListed items) _ it is.listed (Contains-append_left trail _ it has);
   }
 
-  pub Adds-refl : (search : Search) → HasRoom items search → Adds items search search
-  Adds-refl search room = record {
-    room = room;
+  pub Adds-refl : (search : Search) → HasRom items search → Adds items search search
+  Adds-refl search rom = record {
+    rom = rom;
     more = [];
     after = sym (append-nil _);
     trail = IsTrail-refl _;
   }
 
-  -- Remembering a look-up marks nothing.
+  -- Remembering a lok-up marks nothing.
   pub Adds-recent : (search : Search) (recent : Recent)
-      → HasRoom items search
+      → HasRom items search
       → IsRecent items recent
       → Adds items search (record {
         marks = search.marks;
@@ -248,8 +248,8 @@ mod _ (items : Items) where
         trail = search.trail;
         recent = recent;
       })
-  Adds-recent search recent room is = record {
-    room = (room.0, room.1, is, room.3);
+  Adds-recent search recent rom is = record {
+    rom = (rom.0, rom.1, is, rom.3);
     more = [];
     after = sym (append-nil _);
     trail = IsTrail-refl _;
@@ -260,7 +260,7 @@ mod _ (items : Items) where
       → Adds items second third
       → Adds items first third
   Adds-trans first second third one other = record {
-    room = other.room;
+    rom = other.rom;
     more = one.more ++ other.more;
     after = rw (other.after, one.after) (append_assoc first.trail one.more other.more);
     trail = IsTrail-trans _ _ _ _ _ one.trail other.trail;
@@ -293,7 +293,7 @@ mod _ (items : Items) where
 
   -- ## The end of a search
 
-  pub AreTested-trail : (old new : List Bool) (trail : List ℕ)
+  pub AreTested-trail : (old new : List Bol) (trail : List ℕ)
       → AreTested items old
       → IsTrail items old new trail
       → All (PassesAt items new) trail
@@ -310,7 +310,7 @@ mod _ (items : Items) where
       ]
 
   pub AreTested-taken_back :
-      (old new : List Bool) → AreTested items old → IsTrail items old new [] → AreTested items new
+      (old new : List Bol) → AreTested items old → IsTrail items old new [] → AreTested items new
   AreTested-taken_back old new tested is =
       AreTested-trail old new [] tested is (All-nil (PassesAt items new))
 

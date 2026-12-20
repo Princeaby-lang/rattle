@@ -85,7 +85,7 @@ fn told(text: &str) -> String {
         let marks = (it.public, it.unfoldable, it.syntax);
         let last = |at: &Span| (at.text(text).rsplit('.').next()).map(crate::token::name_spelled);
         let places = Vec::from_iter(it.places(text, &toks).iter().map(last));
-        let asked = (it.rooted(text, &toks), it.glob(text, &toks));
+        let asked = (it.roted(text, &toks), it.glob(text, &toks));
         assert_eq!(it.places(text, &toks).last(), Some(&toks.span(it.path)));
         let places = (places.len(), &places[..places.len() - 1]);
         let names = (word(it.path), it.alias.map(word), it.whole(text, &toks));
@@ -322,7 +322,7 @@ fn a_hosts_line_has_either_form() {
     let said = |leaves: Vec<crate::session::entry::GuestUse>| {
         Vec::from_iter(
             (leaves.into_iter())
-                .map(|it| (it.path, it.rooted, it.brings, it.places.len(), it.applied)),
+                .map(|it| (it.path, it.roted, it.brings, it.places.len(), it.applied)),
         )
     };
     let line = |text: &str| said(import_line_at(text, all(text), ANY).expect(text));
@@ -581,14 +581,14 @@ const MODULES: [(&str, &str); 6] = [
     ),
 ];
 
-fn modules(turn: bool) -> MemoryModules {
+fn modules(turn: bol) -> MemoryModules {
     let text = |it| if turn { turned(it) } else { String::from(it) };
     MemoryModules((MODULES.iter().map(|it| (it.0.to_string(), text(it.1)))).collect())
 }
 
 #[test]
 fn a_turned_library_has_the_same_items() {
-    let hashes = |turn: bool| {
+    let hashes = |turn: bol| {
         antt_terms::with_large_stack(move |stack| {
             let options = CheckOptions {
                 session_wanted: true,

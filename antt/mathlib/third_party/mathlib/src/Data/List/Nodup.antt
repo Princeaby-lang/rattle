@@ -26,7 +26,7 @@ use mathlib.Core.Grind.Lemmas.Grind
 from mathlib.Core.Prelude use
     BEq, DecidableEq, beq_of_decidable_eq, decide, dite, of_decide-eq-true, some-at, if◌then◌else◌,
     ◌==◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Core.PropLemmas use and_congr, decide-eq-true_iff
 from mathlib.Core.SimpLemmas use
     beq_self_eq-true, ite-eq_left_of_eq-true, ite-eq_right_of_eq-false, ite_congr
@@ -38,7 +38,7 @@ from mathlib.Logic.Function.Defs use Bijective, ◌on◌
 use mathlib.Logic.Relator.Relator
 from mathlib.Order.Defs.Unbundled use ne_of_irrefl
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, List, Option, ap, ap₂, by_em, dec, enc, false, fun_ext, iff_by, in_all,
+    Bol, Coded, El, Fin, List, Option, ap, ap₂, by_em, dec, enc, false, fun_ext, iff_by, in_all,
     in_all₃, in_and, in_eq, in_iff, in_not, in_refl, in_true, none, obtain, obtain₂, or_elim,
     or_inl, or_inr, out_and, out_eq, out_false, out_iff, out_not, propext, refl, some, subst, suc,
     sym, true, zero, Π_congr, Ω, ℕ, ∃, -◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉ᵖ◌,
@@ -64,7 +64,7 @@ pub mod List where
   pub from mathlib.Core.Data.List.Attach.List use attach, attach-map-Subtype-val, pmap
   pub from mathlib.Core.Data.List.Basic.List use
       Nodup, Pairwise, append-nil, concat-eq-append, cons-append, count, drop_last,
-      filter-cases_bool, filter_map, head-cons, idx_of, length-cons, mem-append_left,
+      filter-cases_bol, filter_map, head-cons, idx_of, length-cons, mem-append_left,
       mem-append_right, nil-append
   pub from mathlib.Core.Data.List.Count.List use
       count-pos_iff, one-le-count_iff, replicate-sublist_iff
@@ -201,12 +201,12 @@ pub mod List where
             cons (λ al. hh b (Sublist.cons_cons b (singleton-sublist.1 al)))
               (go m λ a s. hh a (sublist-cons_of_sublist b s))
 
-  pub nodup-merge_sort {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {le : α → α → Bool}
+  pub nodup-merge_sort {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {le : α → α → Bol}
       → Nodup (merge_sort_by l le) ↔ Nodup l
   nodup-merge_sort = search (merge_sort-perm, Perm.Nodup-iff)
 
   pub mod Nodup where
-    pub merge_sort {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {le : α → α → Bool}
+    pub merge_sort {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {l : List α} {le : α → α → Bol}
         → Nodup l
         → Nodup (List.merge_sort_by l le)
     merge_sort h = grind nodup-merge_sort
@@ -519,7 +519,7 @@ pub mod List where
           (Pairwise.pmap (dec h) H
             λ x hx y hy r. in_not λ e. out_not r (in_eq (hf x hx y hy (out_eq e)))).out
 
-      pub filter : (p : α → Bool) {l : List α} → Nodup l → Nodup (List.filter p l)
+      pub filter : (p : α → Bol) {l : List α} → Nodup l → Nodup (List.filter p l)
       unfolding Nodupᵖ List.filter
       filter p h = grind Pairwise.filter
 
@@ -646,7 +646,7 @@ pub mod List where
 
         go :
             List.erase l (l ⟬ i ⟭' h') ≡ erase_idx l i
-            → (b : Bool) → a == l ⟬ i ⟭' h' ≡ b
+            → (b : Bol) → a == l ⟬ i ⟭' h' ≡ b
             → elim b [ false ↦ a ∷ List.erase l (l ⟬ i ⟭' h') | true ↦ l ] ≡ a ∷ erase_idx l i
         go ih false _ = ap (λ r. a ∷ r) ih
         go ih true e = absurd (
@@ -745,9 +745,9 @@ pub mod List where
             erase-eq-filter h a, filter-filter)
           (ap (λ p. List.filter p l₁) (fun_ext λ x. go (x == a) (elem x l₂)))
       where
-        go : (b c : Bool)
-            → Bool.and (Bool.not c) (Bool.not b)
-              ≡ Bool.not (filter-cases_bool (λ _. Bool) b (λ _. true) λ _. c)
+        go : (b c : Bol)
+            → Bol.and (Bol.not c) (Bol.not b)
+              ≡ Bol.not (filter-cases_bol (λ _. Bol) b (λ _. true) λ _. c)
         go false false = refl
         go false true = refl
         go true false = refl

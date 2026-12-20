@@ -13,12 +13,12 @@ pub mod Counts
 from Prim.Native.Nat use ℕ
 from Rattle.assembler.specs.Machine use bit
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, magnitude as size_of, neg_ℤ, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌,
+    eqb_ℤ, flor_div, leb_ℤ, ltb_ℤ, magnitude as size_of, neg_ℤ, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌,
     ◌/ℤ◌
 from RattleLanguage.Operators use
-    binary_value, bool_binary as bool_result, clamp, comparison, halves as halves_value, int_binary,
+    binary_value, bol_binary as bol_result, clamp, comparison, halves as halves_value, int_binary,
     int_result, int_wide, is_shift, ordering, unary_value, wide_values, wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, UnaryOp, WideOp, abs, add, any_nan, bit_and, bit_nand, bit_or, bit_xor,
     count_ones, div, eq, ge, gt, i128, i8, le, leading_zeros, lt, max, min, mul, ne, neg,
@@ -26,39 +26,39 @@ from RattleLanguage.Syntax use
     saturating, shl, shr, strict, sub, swap_bytes, three_way, trailing_zeros, u128, u64, u8,
     widening_mul, wrapping
 from RattleLanguage.Value use
-    Pointer, Value, bool, eqb_IntTy, fits, int, is_signed, ptr, to_bits, unsigned_of, width
+    Pointer, Value, bol, eqb_IntTy, fits, int, is_signed, ptr, to_bits, unsigned_of, width
 from RattleMini.Arithmetic use
-    binary, bool_binary, bool_not, compared, halves, is_long, saturating_cast, subtracted, unary,
+    binary, bol_binary, bol_not, compared, halves, is_long, saturating_cast, subtracted, unary,
     wide, with_flag
 from RattleMini.Arithmetic.Terms use is_zero, pick, picked
 from RattleMini.Numbers use Number, of_word
-from RattleMini.Words use Word, choose
-from RattleMiniProof.Arithmetic.Counts use
+from RattleMini.Words use Word, chose
+from RattleMiniProf.Arithmetic.Counts use
     count_ones_gives, leading_zeros_gives, reverse_bits_gives, swap_bytes_gives,
     trailing_zeros_gives
-from RattleMiniProof.Arithmetic.Operands use
-    Means, differ_by, equal_is, gives_bool, gives_int, is_below_zero, is_negative_is, less_is,
+from RattleMiniProf.Arithmetic.Operands use
+    Means, differ_by, equal_is, gives_bol, gives_int, is_below_zero, is_negative_is, less_is,
     low_bits, means_gives, means_gives_wrapped, signs_differ_is
-pub from RattleMiniProof.Arithmetic.Operands use
+pub from RattleMiniProf.Arithmetic.Operands use
     AreOperands, GivesValue, IsOperand, extended_denotes, literal_denotes, operand_gives
-use RattleMiniProof.Arithmetic.Products as Products
-from RattleMiniProof.Arithmetic.Products use
+use RattleMiniProf.Arithmetic.Products as Products
+from RattleMiniProf.Arithmetic.Products use
     carry_overflows_is, high_half_gives, mul_overflows_is, product_goes_down
-from RattleMiniProof.Arithmetic.Quotients use
+from RattleMiniProf.Arithmetic.Quotients use
     div_overflows_is, overflows_only_up, quotient_means, rest_means
-from RattleMiniProof.Arithmetic.Shifts use
+from RattleMiniProf.Arithmetic.Shifts use
     and_gives, nand_gives, not_gives, or_gives, rotate_left_gives, rotate_right_gives, shl_gives,
     shr_gives, xor_gives
-pub from RattleMiniProof.Arithmetic.Shifts use funnel_gives
-from RattleMiniProof.Arithmetic.Sums use
+pub from RattleMiniProf.Arithmetic.Shifts use funnel_gives
+from RattleMiniProf.Arithmetic.Sums use
     add_overflows_is, both_by, difference_means, either_by, product_means, saturates,
     sub_overflows_is, sum_means
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, gives_of_long, is_also, itself, literal_is, long_of_denotes, minus_is, number_is,
     opposite_is, pick_by, picked_by, word_is_long, zero_is
-from RattleMiniProof.Machine.Meaning use value
-from RattleMiniProof.Machine.Scene use CanComputeIn, Denotes, Is, Scene, value_in
-from std.Bool use Bool, beq, cond, false, not, true, xor
+from RattleMiniProf.Machine.Meaning use value
+from RattleMiniProf.Machine.Scene use CanComputeIn, Denotes, Is, Scene, value_in
+from std.Bol use Bol, beq, cond, false, not, true, xor
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -76,7 +76,7 @@ zero_fits : (ty : IntTy) → fits ty (pos 0) ≡ true
 zero_fits u8 = refl
 zero_fits _ = refl
 
-unless_zero : {A : Type 0} (test : Bool) {it : Option A} {v : A}
+unless_zero : {A : Type 0} (test : Bol) {it : Option A} {v : A}
     → cond test none it ≡ some v
     → (test ≡ false) × (it ≡ some v)
 unless_zero true never = absurd (cc only never)
@@ -94,7 +94,7 @@ mod _ {scene : Scene} where
   as_found {it} {result} {w} {v} found code gives =
       rw (← some-injective it result code, ← some-injective w v found) gives
 
-  pick_value : {test : Word} (holds : Bool) (a b : Word)
+  pick_value : {test : Word} (holds : Bol) (a b : Word)
       → Is scene test (bit holds)
       → value_in scene (pick test a b) ≡ value_in scene (cond holds a b)
   unfolding pick value
@@ -102,14 +102,14 @@ mod _ {scene : Scene} where
       (elim (is_zero test)
           as (λ c.
             is_zero test ≡ c
-            → value_in scene (elim c [ true ↦ b | false ↦ choose test a b ])
+            → value_in scene (elim c [ true ↦ b | false ↦ chose test a b ])
               ≡ value_in scene (cond holds a b)) [
                 | true ↦ λ none. let same = zero_is none it in grind_qf only same
                 | false ↦ λ _. grind_qf only it.has_value
               ])
         refl
 
-  high_is : {test : Word} {a b : Number} (holds : Bool)
+  high_is : {test : Word} {a b : Number} (holds : Bol)
       → Is scene test (bit holds)
       → CanComputeIn scene (cond holds a b).high
       → Is scene (picked test a b).high (value_in scene (cond holds a b).high)
@@ -117,7 +117,7 @@ mod _ {scene : Scene} where
   high_is true it can = pick_by true it (λ _. itself can) λ never. absurd (cc only never)
   high_is false it can = pick_by false it (λ never. absurd (cc only never)) λ _. itself can
 
-  picked_gives : {test : Word} {a b : Number} {v : Value} (holds : Bool)
+  picked_gives : {test : Word} {a b : Number} {v : Value} (holds : Bol)
       → Is scene test (bit holds)
       → GivesValue scene (cond holds a b) v
       → GivesValue scene (picked test a b) v
@@ -169,13 +169,13 @@ mod _ {scene : Scene} where
         → GivesValue scene (of_word word) v
     compares op {word} {v} found code = by_test op found code
       where
-        tested : {w : Word} (holds : Bool)
-            → some (bool holds) ≡ some v
+        tested : {w : Word} (holds : Bol)
+            → some (bol holds) ≡ some v
             → some w ≡ some word
             → Is scene w (bit holds)
             → GivesValue scene (of_word word) v
         tested {w} holds same is_code it =
-            rw (← some-injective w word is_code) (as_found same refl (gives_bool holds it))
+            rw (← some-injective w word is_code) (as_found same refl (gives_bol holds it))
 
         at_most : (m n : ℤ) → not (ltb_ℤ n m) ≡ leb_ℤ m n
         at_most m n = grind_qf
@@ -327,79 +327,79 @@ mod _ {scene : Scene} where
       by_test three_way = by_number three_way
       by_test _ = λ never. absurd (cc only never)
 
-  bool_means : {a : Number} (x : Bool) → IsOperand scene a (bool x) → Means scene a (pos (bit x))
-  bool_means x it = long_of_denotes {n = pos (bit x)} it
+  bol_means : {a : Number} (x : Bol) → IsOperand scene a (bol x) → Means scene a (pos (bit x))
+  bol_means x it = long_of_denotes {n = pos (bit x)} it
 
-  bool_is : {a : Number} (x : Bool) → IsOperand scene a (bool x) → Is scene a.low (bit x)
-  bool_is true it = (bool_means true it).low
-  bool_is false it = (bool_means false it).low
+  bol_is : {a : Number} (x : Bol) → IsOperand scene a (bol x) → Is scene a.low (bit x)
+  bol_is true it = (bol_means true it).low
+  bol_is false it = (bol_means false it).low
 
-  pub bool_binary_gives : (op : BinaryOp) {a b result : Number} {x y z : Bool}
-      → IsOperand scene a (bool x)
-      → IsOperand scene b (bool y)
-      → bool_result op x y ≡ some z
-      → bool_binary op a b ≡ some result
-      → GivesValue scene result (bool z)
+  pub bol_binary_gives : (op : BinaryOp) {a b result : Number} {x y z : Bol}
+      → IsOperand scene a (bol x)
+      → IsOperand scene b (bol y)
+      → bol_result op x y ≡ some z
+      → bol_binary op a b ≡ some result
+      → GivesValue scene result (bol z)
   unfolding xor
-  bool_binary_gives op {a} {b} {result} {x} {y} {z} first second = by_operator op
+  bol_binary_gives op {a} {b} {result} {x} {y} {z} first second = by_operator op
     where
-      small : (it : Bool) → fits u8 (pos (bit it)) ≡ true
+      small : (it : Bol) → fits u8 (pos (bit it)) ≡ true
       small true = refl
       small false = refl
 
       as_numbers : (own : BinaryOp) {word : Word}
-          → comparison own (pos (bit x)) (pos (bit y)) ≡ some (bool z)
+          → comparison own (pos (bit x)) (pos (bit y)) ≡ some (bol z)
           → compared u8 own a b ≡ some word
-          → GivesValue scene (of_word word) (bool z)
+          → GivesValue scene (of_word word) (bol z)
       as_numbers own =
-          compares u8 (pos (bit x)) (pos (bit y)) (small x) (small y) (bool_means x first)
-            (bool_means y second) own
+          compares u8 (pos (bit x)) (pos (bit y)) (small x) (small y) (bol_means x first)
+            (bol_means y second) own
 
-      by_bit : {word : Word} (holds : Bool)
+      by_bit : {word : Word} (holds : Bol)
           → some holds ≡ some z
           → some (of_word word) ≡ some result
           → Is scene word (bit holds)
-          → GivesValue scene result (bool z)
+          → GivesValue scene result (bol z)
       by_bit holds found code it =
-          as_found (ap (λ c. some (bool c)) (some-injective holds z found)) code
-            (gives_bool holds it)
+          as_found (ap (λ c. some (bol c)) (some-injective holds z found)) code
+            (gives_bol holds it)
 
       by_operator : (own : BinaryOp)
-          → bool_result own x y ≡ some z
-          → bool_binary own a b ≡ some result
-          → GivesValue scene result (bool z)
+          → bol_result own x y ≡ some z
+          → bol_binary own a b ≡ some result
+          → GivesValue scene result (bol z)
       by_operator bit_and found code =
-          by_bit _ found code (both_by x y (bool_is x first) (bool_is y second))
+          by_bit _ found code (both_by x y (bol_is x first) (bol_is y second))
       by_operator bit_or found code =
-          by_bit _ found code (either_by x y (bool_is x first) (bool_is y second))
+          by_bit _ found code (either_by x y (bol_is x first) (bol_is y second))
       by_operator bit_xor found code =
-          by_bit _ found code (differ_by x y (bool_is x first) (bool_is y second))
+          by_bit _ found code (differ_by x y (bol_is x first) (bol_is y second))
       by_operator bit_nand found code =
-          by_bit _ found code (opposite_is _ (both_by x y (bool_is x first) (bool_is y second)))
+          by_bit _ found code (opposite_is _ (both_by x y (bol_is x first) (bol_is y second)))
       by_operator eq found code =
-          as_found {w = bool z} refl code
-            (as_numbers eq (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers eq (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator ne found code =
-          as_found {w = bool z} refl code
-            (as_numbers ne (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers ne (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator lt found code =
-          as_found {w = bool z} refl code
-            (as_numbers lt (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers lt (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator le found code =
-          as_found {w = bool z} refl code
-            (as_numbers le (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers le (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator gt found code =
-          as_found {w = bool z} refl code
-            (as_numbers gt (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers gt (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator ge found code =
-          as_found {w = bool z} refl code
-            (as_numbers ge (ap (λ c. some (bool c)) (grind_qf only found)) refl)
+          as_found {w = bol z} refl code
+            (as_numbers ge (ap (λ c. some (bol c)) (grind_qf only found)) refl)
       by_operator _ never _ = absurd (cc only never)
 
-  pub bool_not_gives : {a : Number} {x : Bool}
-      → IsOperand scene a (bool x)
-      → GivesValue scene (bool_not a) (bool (not x))
-  bool_not_gives {x} it = unfold bool_not in gives_bool (not x) (opposite_is x (bool_is x it))
+  pub bol_not_gives : {a : Number} {x : Bol}
+      → IsOperand scene a (bol x)
+      → GivesValue scene (bol_not a) (bol (not x))
+  bol_not_gives {x} it = unfold bol_not in gives_bol (not x) (opposite_is x (bol_is x it))
 
   pub unary_gives : (ty : IntTy) (op : UnaryOp) {a result : Number} {x : ℤ} {v : Value}
       → IsOperand scene a (int ty x)
@@ -417,11 +417,11 @@ mod _ {scene : Scene} where
       fitting : (mode : Mode) → int_result mode ty x ≡ some v → int ty x ≡ v
       fitting strict found = grind_qf only found
       fitting wrapping found =
-          rw (RattleLanguage.Proofs.Value.from_bits-to_bits ty x p) at (some-injective _ v found)
+          rw (RattleLanguage.Profs.Value.from_bits-to_bits ty x p) at (some-injective _ v found)
       fitting saturating found = grind_qf only (found, p)
       fitting any_nan never = absurd (cc only never)
 
-      absolute : (mode : Mode) (is_negative : Bool)
+      absolute : (mode : Mode) (is_negative : Bol)
           → is_below_zero x ≡ is_negative
           → int_result mode ty (pos (size_of x)) ≡ some v
           → GivesValue scene
@@ -465,14 +465,14 @@ mod _ {scene : Scene} where
       (_, _, sym (some-injective _ results found),
         subst (λ r. GivesValue scene r (int (unsigned_of ty) (pos (to_bits ty n))))
           (λ i. (same i).0) (gives_int (unsigned_of ty) (pos (to_bits ty n)) it (grind_qf only tt)),
-        subst (λ r. GivesValue scene r (int ty (floor_div n (Prim.Native.Nat.◌^◌ 2 (width ty)))))
+        subst (λ r. GivesValue scene r (int ty (flor_div n (Prim.Native.Nat.◌^◌ 2 (width ty)))))
           (λ i. (same i).1) (high_half_gives ty n refl it))
 
   gives_flagged :
       (ty : IntTy) {exact first second : Number} {flag : Word} (n : ℤ) {results : List Value}
       → Means scene exact n
       → Is scene flag (bit (not (fits ty n)))
-      → some [ int ty (wrap ty n), bool (not (fits ty n)) ] ≡ some results
+      → some [ int ty (wrap ty n), bol (not (fits ty n)) ] ≡ some results
       → with_flag ty exact flag ≡ some (first, second)
       → (v w : Value) × (results ≡ [ v, w ]) × GivesValue scene first v × GivesValue scene second w
   gives_flagged ty {first} {second} n {results} it is_flag found code =
@@ -480,8 +480,8 @@ mod _ {scene : Scene} where
       (_, _, sym (some-injective _ results found),
         subst (λ r. GivesValue scene r (int ty (wrap ty n))) (λ i. (same i).0)
           (means_gives_wrapped ty n it),
-        subst (λ r. GivesValue scene r (bool (not (fits ty n)))) (λ i. (same i).1)
-          (gives_bool _ is_flag))
+        subst (λ r. GivesValue scene r (bol (not (fits ty n)))) (λ i. (same i).1)
+          (gives_bol _ is_flag))
 
   pub wide_gives :
       (ty : IntTy) (op : WideOp) (operands : List Number) (x : ℤ) (others : List Value)
@@ -516,17 +516,17 @@ mod _ {scene : Scene} where
           let n = long_of_denotes {n = y} b in
           gives_flagged ty (x *ℤ y) (product_means x y m n) (mul_overflows_is x y m n ty p q) found
             code
-      by_two overflowing_add y [ _ ] [ bool carry ] (p, a) (q, b) more found code =
+      by_two overflowing_add y [ _ ] [ bol carry ] (p, a) (q, b) more found code =
           let m = long_of_denotes {n = x} a in
           let n = long_of_denotes {n = y} b in
-          let k = bool_means carry more.0 in
+          let k = bol_means carry more.0 in
           gives_flagged ty (x +ℤ y +ℤ pos (bit carry))
             (sum_means (x +ℤ y) (pos (bit carry)) (sum_means x y m n) k)
             (carry_overflows_is x y m n carry k ty p q).0 found code
-      by_two overflowing_sub y [ _ ] [ bool carry ] (p, a) (q, b) more found code =
+      by_two overflowing_sub y [ _ ] [ bol carry ] (p, a) (q, b) more found code =
           let m = long_of_denotes {n = x} a in
           let n = long_of_denotes {n = y} b in
-          let k = bool_means carry more.0 in
+          let k = bol_means carry more.0 in
           gives_flagged ty (x -ℤ y -ℤ pos (bit carry))
             (difference_means (x -ℤ y) (pos (bit carry)) (difference_means x y m n) k)
             (carry_overflows_is x y m n carry k ty p q).1 found code

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Yields
+public import X86.Profs.Encode.Yields
 
 /-! From what a line yields to a form that can be written. -/
 
@@ -10,11 +10,11 @@ public import X86.Proofs.Encode.Yields
 namespace X86.Encode
 open Insn Decode DecodeM
 
-def isBytes : TupleType → Bool
+def isBytes : TupleType → Bol
   | .bytes _ => true
   | _ => false
 
-def isPrefix : When → Bool
+def isPrefix : When → Bol
   | .mandatory _ | .noRep => true
   | _ => false
 
@@ -23,41 +23,41 @@ def digitOf (v : Variant) : Nat := ((v.conditions.findSome? regBits).getD (.plai
 def rmOf (v : Variant) : Option RmField := v.conditions.findSome? rmBits
 
 /-- A condition of the form follows from those that held. -/
-def settled (E : Slots) (known : List When) (v : Variant) (c : When) : Bool :=
+def settled (E : Slots) (known : List When) (v : Variant) (c : When) : Bol :=
   match c with
   | .digit n => !E.contains .reg && digitOf v == n && (known.contains c || !E.contains .recorded)
   | .modrm n => known.contains c && !E.contains .reg && !E.contains .rm &&
       0xC0 + 8 * digitOf v + ((rmOf v).getD (.reg (.plain 0))).register.number == n
   | .rexB | .locked => false
-  | .register => !E.contains .memory || known.contains c && !E.contains .loose
-  | .memory => E.contains .notReg || known.contains c && E.contains .operand && !E.contains .loose
+  | .register => !E.contains .memory || known.contains c && !E.contains .lose
+  | .memory => E.contains .notReg || known.contains c && E.contains .operand && !E.contains .lose
   | .lengthIn lengths => known.contains c && (E.contains .length && v.encoding != .legacy ||
       lengths.contains (firstLength v) && lengths.all ((firstLength v).code ≤ᵇ ·.code))
   | .hasUnless512 _ => known.contains c && E.contains .length && v.encoding != .legacy
   | _ => known.contains c
 
 /-- The form with this opcode can stand for what variant `u` of opcode `key` read. -/
-def stands (E : Slots) (key : Nat) (u : Variant) (code : Nat) (v : Variant) : Bool :=
+def stands (E : Slots) (key : Nat) (u : Variant) (code : Nat) (v : Variant) : Bol :=
   code + key % align E == key && v.encoding == u.encoding && v.tuple == u.tuple &&
     v.conditions.all (settled E u.conditions v) && digitOf v <ᵇ 8 &&
     (E.contains .operand || (rmOf v).isNone || u.conditions.any (readsModrm false)) &&
     (!E.contains .memory ||
-      (isBytes v.tuple || !E.contains .loose && (E.contains .length && v.encoding != .legacy ||
+      (isBytes v.tuple || !E.contains .lose && (E.contains .length && v.encoding != .legacy ||
         u.conditions.contains (.lengthIn [firstLength v]))) &&
       (E.contains .broadcast || (broadcastBytes v.tuple).isNone)) &&
-    (!E.contains .rounding || E.contains .operand && !E.contains .loose) &&
+    (!E.contains .rounding || E.contains .operand && !E.contains .lose) &&
     (!E.contains .rep || v.encoding == .legacy && !v.conditions.any isPrefix) &&
     (!E.contains .split || !E.contains .rep &&
       v.conditions.contains (.mandatory (prefixIn v.conditions))) &&
-    (!E.contains .recorded || !E.contains .loose && !E.contains .reg &&
+    (!E.contains .recorded || !E.contains .lose && !E.contains .reg &&
       (v.conditions.findSome? regBits).isSome &&
       (E.contains .operand || v.conditions.any fun c => (regBits c).isSome && (rmBits c).isSome))
 
-def isLengthIn : When → Bool
+def isLengthIn : When → Bol
   | .lengthIn _ => true
   | _ => false
 
-def allows (E : Slots) (u : Variant) : Bool :=
+def allows (E : Slots) (u : Variant) : Bol :=
   (!E.contains .length || u.conditions.any isLengthIn) &&
     (!E.contains .vexOnly || u.encoding != .evex) &&
     (!E.contains .isReg || u.conditions.contains .register)
@@ -66,7 +66,7 @@ def allows (E : Slots) (u : Variant) : Bool :=
 abbrev Row := Nat × Variant
 
 /-- Some row stands for each opcode and variant of the line. -/
-def covers (E : Slots) (first count : Nat) (us : List Variant) (rows : List Row) : Bool :=
+def covers (E : Slots) (first count : Nat) (us : List Variant) (rows : List Row) : Bol :=
   (List.range' first count).all fun key => us.all fun u => rows.any fun (code, v) =>
     stands E key u code v
 
@@ -74,9 +74,9 @@ structure Picks (w : Seen) (first count : Nat) (us : List Variant) : Prop where
   variant : w.v ∈ us
   key : first ≤ w.h.opcodeKey ∧ w.h.opcodeKey < first + count
 
-/-- One of the forms can be written, given the room that reading left. -/
+/-- One of the forms can be written, given the rom that reading left. -/
 structure Done (w : Seen) (E : Slots) (fs : List Form) (o : Operands) : Prop where
-  out : ∀ n (seen : Bool), Only E o → Ok w E o n →
+  out : ∀ n (seen : Bol), Only E o → Ok w E o n →
     (E.contains .operand || w.v.conditions.any (readsModrm false) → seen) →
     headLength w.h + flag seen + n ≤ maxLength → ∃ f ∈ fs, (f.bytes 0 w.d).isSome
 
@@ -136,7 +136,7 @@ theorem recorded_fields (a : Bits 3) (m : Byte) :
 theorem byte_fields (m : Byte) : byte (64 * m.field 6 2 + 8 * m.field 3 3 + m.field 0 3) = m := by
   revert m; decide +kernel
 
-/-- A head whose prefixes the other has too. -/
+/-- A head whose prefixes the other has to. -/
 structure Below (d : Dialect) (a b : Head) : Prop where
   same : a.encoding = b.encoding ∧ a.map = b.map ∧ a.opcode = b.opcode
   flags : (a.lock → b.lock) ∧ (a.prefix67 → b.prefix67) ∧ (a.rex → b.rex) ∧ (a.rex2 → b.rex2) ∧
@@ -159,7 +159,7 @@ theorem Below.valid {a} (k : Below w.d a w.h) : headValid w.d a := by
   simp only [headValid, escapeValid, noEvexFields, en, mp, al, ar] at *
   cases e : w.h.encoding <;> simp [e] at * <;> grind
 
-theorem flag_le : ∀ {a b : Bool}, (a → b) → flag a ≤ flag b := by decide
+theorem flag_le : ∀ {a b : Bol}, (a → b) → flag a ≤ flag b := by decide
 
 theorem Below.length {a} (k : Below w.d a w.h) : headLength a ≤ headLength w.h := by
   obtain ⟨⟨en, mp, -⟩, ⟨lock, p67, rex, _, _, -⟩, ⟨p66, rep⟩, seg, _, -⟩ := k
@@ -182,13 +182,13 @@ structure Fits (w : Seen) (E : Slots) (f : Form) (n : Nat) : Prop where
   settles : ∀ c ∈ f.variant.conditions, settled E w.v.conditions f.variant c
   digit : digitOf f.variant < 8
   seen : .operand ∈ E ∨ rmOf f.variant = none ∨ w.v.conditions.any (readsModrm false)
-  scale : .memory ∈ E → (isBytes w.v.tuple ∨ .loose ∉ E ∧ (.length ∈ E ∧ w.h.encoding ≠ .legacy ∨
+  scale : .memory ∈ E → (isBytes w.v.tuple ∨ .lose ∉ E ∧ (.length ∈ E ∧ w.h.encoding ≠ .legacy ∨
     .lengthIn [firstLength f.variant] ∈ w.v.conditions)) ∧
     (.broadcast ∈ E ∨ broadcastBytes w.v.tuple = none)
-  rounding : .rounding ∈ E → .operand ∈ E ∧ .loose ∉ E
+  rounding : .rounding ∈ E → .operand ∈ E ∧ .lose ∉ E
   rep : .rep ∈ E → ∀ c ∈ f.variant.conditions, isPrefix c = false
   split : .split ∈ E → .mandatory (prefixIn f.variant.conditions) ∈ f.variant.conditions
-  recorded : .recorded ∈ E → .loose ∉ E ∧ (∃ c ∈ f.variant.conditions, (regBits c).isSome) ∧
+  recorded : .recorded ∈ E → .lose ∉ E ∧ (∃ c ∈ f.variant.conditions, (regBits c).isSome) ∧
     (.operand ∈ E ∨ ∃ c ∈ f.variant.conditions, (regBits c).isSome ∧ (rmBits c).isSome)
   only : Only E f.operands
   ok : Ok w E f.operands n
@@ -273,7 +273,7 @@ theorem mandatory (e : .mandatory (prefixIn f.variant.conditions) ∈ f.variant.
     cases x : w.h.prefix66 <;> cases y : w.h.pp <;> cases z <;> simp_all [MandatoryPrefix.rep]
 
 theorem wide (e : (f.head w.d).w) : w.h.w := by
-  simp only [Form.head, Bool.or_eq_true, List.any_eq_true] at e
+  simp only [Form.head, Bol.or_eq_true, List.any_eq_true] at e
   rcases e with e | ⟨c, m, e⟩
   · exact k.ok.wide e
   · have := w.holds c
@@ -311,7 +311,7 @@ theorem operand (e : .operand ∈ E) : f.operands.rm = some f.rm ∧ f.rm.bare =
   have := k.marks.1.1 e
   rcases rm_cases f with a | ⟨a, -⟩ <;> simp_all
 
-theorem kind (e : .operand ∈ E) (l : .loose ∉ E) :
+theorem kind (e : .operand ∈ E) (l : .lose ∉ E) :
     f.rm.isRegister = (w.m.field 6 2 == 3) ∧ f.rm.isMemory = !(w.m.field 6 2 == 3) := by
   obtain ⟨a, b⟩ := k.operand e
   obtain ⟨_, -, x⟩ := k.ok.rm
@@ -409,7 +409,7 @@ theorem below : Below w.d (f.head w.d) w.h := by
   · intro e
     obtain ⟨s, a, b⟩ := (Option.any_eq_true ..).1 e
     exact k.ok.addr s a (by simpa using b)
-  · exact fun e => (Bool.or_eq_true_iff.1 e).elim (k.broadcast · |>.2.1) (k.rounded · |>.1)
+  · exact fun e => (Bol.or_eq_true_iff.1 e).elim (k.broadcast · |>.2.1) (k.rounded · |>.1)
   · have := k.reg.2; have := k.rm.2.1; have := k.rm.2.2.1; have := k.vvvv.2.1
     have := t.r; have := t.x; have := t.b; have := t.x4; have := t.v4
     simp only [Form.head, Within, upper, bit3, bit4] at *
@@ -454,7 +454,7 @@ theorem meets : ∀ c ∈ f.variant.conditions, f.meets w.d c := by
   case noRep => simpa [eq_of_beq (t s)] using k.prefixes.2
   case w b =>
     have : setsW (.w b) → (f.head w.d).w := fun e => by
-      simp only [Form.head, Bool.or_eq_true, List.any_eq_true]; exact .inr ⟨_, m, e⟩
+      simp only [Form.head, Bol.or_eq_true, List.any_eq_true]; exact .inr ⟨_, m, e⟩
     have := k.wide
     cases b <;> simp_all [wAllows, setsW] <;> grind
   case rex2 => simp [Form.head, k.encoding, (w.parsed.tidy.rex2 (t s)).2, m]
@@ -489,7 +489,7 @@ theorem grants : ∀ x ∈ f.operands.needs, f.grants w.d x := by
   cases x <;> simp only [Granted, Form.grants] at *
   case holds => exact k.lasts g.1 g.2
   case fails => simp [steady g.1 g.2.1, g.2.2]
-  case either => exact Bool.or_eq_true_iff.2 (g.2.2.imp (k.lasts g.1) (k.lasts g.2.1))
+  case either => exact Bol.or_eq_true_iff.2 (g.2.2.imp (k.lasts g.1) (k.lasts g.2.1))
   case encoding => simp [k.encoding, g]
   case notEncoding => simp [k.encoding, g]
   case mmx =>
@@ -508,7 +508,7 @@ theorem valid : f.valid w.d := by
   have vv : ∀ r, VvvvOk w r → r.fits w.d (f.head w.d) :=
     fun r x => k.regFits x.1 (by simp [x.2.2.2.2])
   simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-    Bool.and_eq_true, List.all_eq_true, List.forall_mem_cons]
+    Bol.and_eq_true, List.all_eq_true, List.forall_mem_cons]
   refine ⟨⟨⟨⟨⟨⟨⟨k.below.valid, k.meets⟩, k.grants⟩, k.regFits k.reg.1 .inl, k.regFits k.rm.1 .inr,
     vv _ k.vvvv, nofun⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
   · exact (Option.all_eq_true ..).2 fun r e => vv r (k.rm.2.2.2.1 r e)
@@ -571,14 +571,14 @@ theorem recorded_exact {x} (e : f.operands.recorded = some x) : f.rm.bare = fals
     ∃ rest, f.operandBytes 0 w.d = some (w.m :: rest) ∧ rest.length + f.operands.imm.length ≤ n := by
   have r : .recorded ∈ E := Decidable.by_contra fun n => by simp [k.absent.2.2.2.2.2 n] at e
   obtain ⟨j, le, y⟩ := k.ok.rm
-  obtain ⟨loose, ⟨c, m, reg⟩, op | ⟨c, m, reg, rm⟩⟩ := k.recorded r
+  obtain ⟨lose, ⟨c, m, reg⟩, op | ⟨c, m, reg, rm⟩⟩ := k.recorded r
   · obtain ⟨a, b⟩ := k.operand op
     have digit : f.reg.number % 8 = w.m.field 3 3 := by
       cases c <;> cases reg
       · have := k.settles _ m; have := w.holds (.digit ‹_›); have := k.digit_eq
         simp_all [settled, test]
       · exact absurd (k.formed.2 op) (k.fixed m).2.1
-    obtain ⟨rb, c, l, form, rm⟩ := (y _ a).exact (by simpa using loose) b
+    obtain ⟨rb, c, l, form, rm⟩ := (y _ a).exact (by simpa using lose) b
     refine ⟨b, rb.rest, ?_, by omega⟩
     simp only [k.operandBytes_eq b, Form.writing, e, k.ok.recorded x e, Option.map_some,
       Option.getD_some,
@@ -588,9 +588,9 @@ theorem recorded_exact {x} (e : f.operands.recorded = some x) : f.rm.bare = fals
     refine ⟨by rw [a]; rfl, [], ?_, by simp; omega⟩
     simp [Form.operandBytes, a, modrmBytes, c, ← b, byte]
 
-theorem written {seen : Bool}
+theorem written {seen : Bol}
     (s : E.contains .operand || w.v.conditions.any (readsModrm false) → seen)
-    (room : headLength w.h + flag seen + n ≤ maxLength) : (f.bytes 0 w.d).isSome := by
+    (rom : headLength w.h + flag seen + n ≤ maxLength) : (f.bytes 0 w.d).isSome := by
   have : flag (!f.rm.bare) ≤ flag seen := flag_le fun b => s <| by
     have := k.seen; have := k.marks.1
     rcases rm_cases f with a | ⟨-, a | ⟨a, -⟩⟩
@@ -608,7 +608,7 @@ theorem written {seen : Bool}
 end Fits
 
 theorem Done.one {code v} (k : stands E w.h.opcodeKey w.v code v) : Done w E [⟨code, v, o⟩] o :=
-  ⟨fun _ _ only ok seen room => ⟨_, .head _, (Fits.of k only ok).written seen room⟩⟩
+  ⟨fun _ _ only ok seen rom => ⟨_, .head _, (Fits.of k only ok).written seen rom⟩⟩
 
 theorem Done.left (h : Done w E fs o) : Done w E (fs ++ gs) o :=
   ⟨fun n s a b c d => let ⟨f, m, e⟩ := h.out n s a b c d; ⟨f, List.mem_append_left _ m, e⟩⟩
@@ -629,10 +629,10 @@ theorem Done.entry {rows} (p : Picks w first count us) (k : covers E first count
   exact ⟨_, List.mem_map_of_mem m, List.mem_singleton.1 h ▸ e⟩
 
 /-- Among the lines for the opcode, one with conditions `cs` comes before any with those of `u`. -/
-def precedes (cs : List When) (key : Nat) (u : Variant) : Bool :=
+def precedes (cs : List When) (key : Nat) (u : Variant) : Bol :=
   (((linesAt key u.encoding).map (·.1.conditions)).takeWhile (· != u.conditions)).contains cs
 
-theorem not_before {α β} [BEq β] [LawfulBEq β] {p : β → Bool} {g : α → β} {l x b}
+theorem not_before {α β} [BEq β] [LawfulBEq β] {p : β → Bol} {g : α → β} {l x b}
     (e : List.find? (fun a => p (g a)) l = some x)
     (m : b ∈ (l.map g).takeWhile (· != g x)) : p b = false := by
   induction l with
@@ -657,7 +657,7 @@ structure Covers (forms : Instr → List Form) (l : Line) : Prop where
       ⟨if w.v.conditions.any (readsModrm false) then .modrm else .start, 0⟩ s bs →
     run l.read s bs = some ((i, s'), bs') → ∃ f ∈ forms i, (f.bytes 0 w.d).isSome
 
-theorem Allows.start {b : Bool} (a : allows E w.v) :
+theorem Allows.start {b : Bol} (a : allows E w.v) :
     Allows w E ⟨if b then .modrm else .start, 0⟩ := by
   simp [allows, ← Decidable.imp_iff_not_or, w.encoding] at a
   refine ⟨fun x => ?_, fun x => a.1.2 (by simpa using x), fun _ => by cases b <;> nofun,
@@ -679,7 +679,7 @@ theorem Covers.gets {forms read}
   · revert x; cases w.v.conditions.any (readsModrm false) <;> simp [Spot.hasModrm]
   · have : flag q.hasModrm ≤ flag s'.head.modrm.isSome :=
       flag_le fun x => by rcases t.modrm with m | m <;> simp_all
-    have := t.room
+    have := t.rom
     omega
 
 structure Every (P : Line → Prop) (ls : List Line) : Prop where
@@ -691,14 +691,14 @@ theorem Every.cons {P l ls} (x : P l) (y : Every P ls) : Every P (l :: ls) :=
 theorem Every.append {P a b} (x : Every P a) (y : Every P b) : Every P (a ++ b) :=
   ⟨List.forall_mem_append.2 ⟨x.all, y.all⟩⟩
 
-def scaled (t : TupleType) : Bool :=
+def scaled (t : TupleType) : Bol :=
   (List.range 4).all (fun n => scales.contains (operandBytes (16 * 2 ^ n) t)) &&
     (broadcastBytes t).all scales.contains
 
 theorem lines_scaled : lines.all (·.variants.all (scaled ·.tuple)) := by decide +kernel
 
 theorem scaled_mem {t} (h : Head) (sc : scaled t) : dispScale h t ∈ scales := by
-  simp only [scaled, Bool.and_eq_true, List.all_eq_true, List.mem_range,
+  simp only [scaled, Bol.and_eq_true, List.all_eq_true, List.mem_range,
     List.contains_iff_mem] at sc
   have := sc.1 _ h.ll.isLt
   unfold dispScale
@@ -733,12 +733,12 @@ theorem allHold_at {cs : List When} {b} (x : At d h m t ⟨.start, 0⟩ s bs)
   | cons c cs ih =>
     obtain ⟨⟨⟨b, s₁⟩, bs₁⟩, e₁, e₂⟩ := Option.bind_eq_some_iff.1 ((run_bind ..).symm.trans e)
     obtain ⟨rfl, y, z⟩ := holds_at x e₁
-    rw [List.all_cons, List.any_cons, Bool.or_eq_true, ← or_assoc]
+    rw [List.all_cons, List.any_cons, Bol.or_eq_true, ← or_assoc]
     cases k : test d h m c <;> simp only [k] at e₂
     · rw [run_pure] at e₂; cases e₂; exact ⟨rfl, y, nofun⟩
     · exact let ⟨a, y, r⟩ := ih y e₂; ⟨a, y, fun b u => r b (u.imp_left z)⟩
 
-theorem At.select {b : Bool} {u} (x : At d h m t ⟨.start, 0⟩ s bs) (e : b → s.head.modrm = some m) :
+theorem At.select {b : Bol} {u} (x : At d h m t ⟨.start, 0⟩ s bs) (e : b → s.head.modrm = some m) :
     At d h m u ⟨if b then .modrm else .start, 0⟩ { s with tuple := u } bs := by
   cases b
   · exact ⟨x.1, x.2, rfl, x.4, x.5, x.6⟩
@@ -766,7 +766,7 @@ theorem bind_apply {α β} (m : DecodeM α) (k : α → DecodeM β) (s) :
     (m >>= k) s = (m s).bind fun x => k x.1 x.2 := rfl
 theorem pure_apply {α} (a : α) (s) : (pure a : DecodeM α) s = .ret (a, s) := rfl
 
-def startsWithModrm : List (Variant × DecodeM Instr) → Bool
+def startsWithModrm : List (Variant × DecodeM Instr) → Bol
   | (⟨_, c :: _, _⟩, _) :: _ => readsModrm false c
   | _ => false
 
@@ -808,7 +808,7 @@ theorem amdChoice_cases (s) : (∃ c, amdChoice s = .ret (c, s)) ∨
   cases s.head.evexB; rotate_left; · exact .inl ⟨_, rfl⟩
   cases k : s.head.opcodeKey == 0x0F01; · exact .inl ⟨_, rfl⟩
   cases e : s.head.modrm <;> simp only [modrm, bind_apply, pure_apply, head, state, Parser.bind, e,
-    if_true, if_false, Bool.false_eq_true]
+    if_true, if_false, Bol.false_eq_true]
   · exact .inr ⟨eq_of_beq k, trivial, trivial, _, rfl⟩
   · exact .inl ⟨_, rfl⟩
 
@@ -840,7 +840,7 @@ theorem byLine_of {i} (e : (afterHead d h).feed bs = some (i, bs')) :
   generalize q : run (amdChoice >>= _) = rest at e₁
   cases hi : d.is64Bit || h.v4 == 0 <;>
     simp [checkHighRegister, amdMayIgnore, run_bind, run_long, run_head, hi, run_pure,
-      run_mayReject, -Bool.or_eq_true] at e₁
+      run_mayReject, -Bol.or_eq_true] at e₁
   subst q
   rw [← candidates_eq]
   exact ⟨fun e => by simpa [e] using hi, _, _, (of_choice e₁ :)⟩
@@ -860,11 +860,11 @@ theorem complete_of {forms d bs i} (h : Every (Covers forms) lines)
   simp only [Parser.run_iff, Parser.feed_bind, Parser.feed_unlessOmitted,
     Option.bind_eq_some_iff] at e
   obtain ⟨⟨hd, rest⟩, hp, e⟩ := e
-  obtain ⟨ps, room⟩ := parsed hp
+  obtain ⟨ps, rom⟩ := parsed hp
   obtain ⟨high, _, _, e⟩ := byLine_of e
   obtain ⟨x, first, _, _, _, _, t, e⟩ := firstFit_at (m := hd.modrm.getD (rest.head?.getD 0#8))
     ⟨rfl, rfl, rfl, fun _ => rfl, by cases hd.modrm <;> cases rest <;> simp [Spot.hasModrm],
-      Nat.le_trans room len⟩ e
+      Nat.le_trans rom len⟩ e
   obtain ⟨l, hl, hv, en, read, key⟩ := mem_linesAt (List.mem_of_find?_eq_some first)
   have sc := List.all_eq_true.1 (List.all_eq_true.1 lines_scaled l hl) _ hv
   have holds := List.find?_some first

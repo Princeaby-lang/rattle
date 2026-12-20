@@ -24,12 +24,12 @@ const BOXED_SLICE: &str = "alloc::boxed::slice::BoxSlice";
 impl<'a> Walk<'a> {
     /// Whether finding a place opens each box on its way, of which there is one or more, and runs no
     /// other code.
-    pub(super) fn only_opens_boxes(&mut self, place: Expr, need: Need) -> bool
+    pub(super) fn only_opens_boxes(&mut self, place: Expr, need: Need) -> bol
         requires known { IsReady self.old × HasExpr self.old place }
         ensures { Keeps self.old self.new }
     {
         let (mut current, mut has_box) = (place, false);
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::Variable(_) => return has_box,
                 ExprKind::Field(base, _) | ExprKind::Deref(base) => base,
@@ -48,7 +48,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a use of a box can share an earlier borrow of it. An index might end that.
-    fn is_open(&mut self, boxed: Expr, need: Need) -> bool
+    fn is_open(&mut self, boxed: Expr, need: Need) -> bol
         requires known { IsReady self.old × HasExpr self.old boxed }
         ensures { Keeps self.old self.new }
     {
@@ -75,7 +75,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn is_boxed_slice(&self, ty: Ty) -> bool
+    fn is_boxed_slice(&self, ty: Ty) -> bol
         requires known { IsReady self.now × HasTy self.now ty }
     {
         let Head::Named(id) = self.cx.types.head(ty) else {
@@ -228,7 +228,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether an expression surely gives a value, and does nothing else that can be seen.
-    pub(crate) fn is_quiet(&self, expr: Expr) -> bool
+    pub(crate) fn is_quiet(&self, expr: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         let mut walk = Exprs::new(self.tree, expr);
@@ -262,7 +262,7 @@ impl<'a> Walk<'a> {
         ensures holders { HasAll self.new holders.new }
     {
         let (mut current, mut inside) = (expr, whole);
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::Field(base, _) | ExprKind::Index(base, _) | ExprKind::Deref(base) => base,
                 _ => {
@@ -290,7 +290,7 @@ impl<'a> Walk<'a> {
         self.add_pointers_to(boxed, &mut pointers);
         holders.append(&mut self.freeze(span, &pointers));
         // If those are in another box, that one has to stay open.
-        holders.push(self.open.draft.places().root(boxed));
+        holders.push(self.open.draft.places().rot(boxed));
     }
 
     /// Adds each pointer on the way to a place.

@@ -11,8 +11,8 @@ from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Arguments use
     stays_term_table, stays_witness
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Cache use LoadsFilled
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Concluding use
-    OperatesExactly, faults, has_bool, has_pointer, has_usize, is_there, operates_by_faulting,
-    operates_by_finding, overflows, passes_by_choosing, passes_by_giving, passes_reserve,
+    OperatesExactly, faults, has_bol, has_pointer, has_usize, is_there, operates_by_faulting,
+    operates_by_finding, overflows, passes_by_chosing, passes_by_giving, passes_reserve,
     stops_after_reserve, stops_by_overflow, unless_none
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Descriptors use
     FindsDescriptor, TakesAddress, constant_is_low
@@ -31,38 +31,38 @@ from Rattle.object.types use symbol-Symbol as Symbol
 from RattleDenotation.Context use Action, Context, gives, usize_value, with_layout
 from RattleDenotation.Denotation use reserving, run_action
 from RattleDenotation.Expressions use
-    Locals, any_pointer, callee_too_deep, evaluate, impl_of, part_too_deep, read_any, read_callee,
-    read_generic, read_pointee, unless_too_deep
+    Locals, any_pointer, callee_to_deep, evaluate, impl_of, part_to_deep, read_any, read_callee,
+    read_generic, read_pointee, unless_to_deep
 from RattleDenotation.Operations use Call, Op, for_tables
 from RattleDenotation.Tables use if_late
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Bytes use same_type_iff
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Bytes use same_type_iff
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     FunctionId, FunctionRef, GenericArg, Local, TermIndex, align_from, align_of, c_function_pointer,
     const_value, function_pointer, generic, indirect_c, is_same, known, size_from, size_of,
     table_pointer
-from RattleLanguage.Types use Concrete, a_const, as_const, lookup, same_type
-from RattleLanguage.Value use Callee, Value, bool, ptr, to_c_function, to_function, to_table
+from RattleLanguage.Types use Concrete, a_const, as_const, lokup, same_type
+from RattleLanguage.Value use Callee, Value, bol, ptr, to_c_function, to_function, to_table
 from RattleLemmas.Words use displace
 from RattleMachine.Thread use Computation
 from RattleTables.Executable use Executable
 from RattleTables.Format use first_argument
 from RattleTables.Prepared use IsDyn
-use RattleTables.Proofs.Lists as TableLists
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Reads use AreTables
 from RattleTables.Requests use vtable_request
 from RattleTables.Table use word_at
 from RattleTables.View use Represents, View
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, node-bind
+from RattleTrees.Profs.Tree use fault-bind, node-bind
 from RattleTrees.Tree use Tree, ◌>>=◌
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -76,12 +76,12 @@ if_defined :
 if_defined none _ = faults
 if_defined (some _) rest = rest refl
 
--- An expression that starts by reading a generic argument, unless that is too deep.
+-- An expression that starts by reading a generic argument, unless that is to deep.
 mod _ (it : Reader) (locals : Known) (argument : GenericArg)
     (use_it : Concrete → Option Action) where
   abbrev using_argument : Option Action
   using_argument =
-      unless_too_deep (part_too_deep it.context locals.locals argument)
+      unless_to_deep (part_to_deep it.context locals.locals argument)
         (bind (read_generic it.context locals.locals argument) use_it)
 
   argument_is_found : (action : Option Action) (next : Value → Computation)
@@ -89,10 +89,10 @@ mod _ (it : Reader) (locals : Known) (argument : GenericArg)
       → is_some action ≡ true
       → IsFoundOrStops it (run_action action >>= next) locals argument
   argument_is_found action next same is_defined =
-      let given = λ (deep : Bool).
-        unless_too_deep deep (bind (read_generic it.context locals.locals argument) use_it) in
+      let given = λ (deep : Bol).
+        unless_to_deep deep (bind (read_generic it.context locals.locals argument) use_it) in
       record {
-        if_too_deep = λ holds. stops_by_overflow action next it (same ∙ ap given holds);
+        if_to_deep = λ holds. stops_by_overflow action next it (same ∙ ap given holds);
         is_found = λ fails.
             ap is_some
               (bind_found (read_generic it.context locals.locals argument) use_it
@@ -100,13 +100,13 @@ mod _ (it : Reader) (locals : Known) (argument : GenericArg)
       }
 
   with_argument : (value : Concrete)
-      → part_too_deep it.context locals.locals argument ≡ false
+      → part_to_deep it.context locals.locals argument ≡ false
       → read_generic it.context locals.locals argument ≡ some value
       → using_argument ≡ use_it value
   with_argument _ is_shallow is_found =
       ap
         (λ deep.
-          unless_too_deep deep (bind (read_generic it.context locals.locals argument) use_it))
+          unless_to_deep deep (bind (read_generic it.context locals.locals argument) use_it))
         is_shallow
       ∙ ap (λ found. bind found use_it) is_found
 
@@ -140,15 +140,15 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
             if_missing = λ ty is_shallow has_value missing.
                 let same = with_argument it locals argument use_it ty is_shallow has_value in
                 elim (if_missing ty missing) [
-                  | inl (too_large, stops) ↦
-                      stops _ (stops_by_overflow action next it (same ∙ too_large))
+                  | inl (to_large, stops) ↦
+                      stops _ (stops_by_overflow action next it (same ∙ to_large))
                   | inr is_none ↦
                       let wrong : false ≡ true = sym (ap is_some (same ∙ is_none)) ∙ is_defined in
                       absurd (cc only wrong)
                 ];
           }))
           λ word _ _. record {
-            test = not (part_too_deep it.context locals.locals argument) && is_some found;
+            test = not (part_to_deep it.context locals.locals argument) && is_some found;
             is_shown = λ _ (is_shallow, _, has_layout, _). rw (is_shallow, has_layout);
             comes = λ holds.
                 let (layout, has_layout) = TableLists.value_in found (grind_qf only holds) in
@@ -170,8 +170,8 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
   measuring_from :
       OperatesExactly it taken from to locals now
         (run_action (
-          unless_too_deep
-            (part_too_deep it.context locals.locals argument)
+          unless_to_deep
+            (part_to_deep it.context locals.locals argument)
             (bind (layout_for it locals argument) gives_measure)))
         result
   measuring_from =
@@ -183,7 +183,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
       subst⁻¹
         (λ action.
           OperatesExactly it taken from to locals now
-            (run_action (unless_too_deep (part_too_deep it.context locals.locals argument) action))
+            (run_action (unless_to_deep (part_to_deep it.context locals.locals argument) action))
             result)
         (regrouped (read_generic it.context locals.locals argument))
         (measuring use_it (λ _ missing. inr (rw missing)) λ _ _ found. rw found)
@@ -240,9 +240,9 @@ pub const_value_evaluates :
     → (locals : Known) (now : MirState)
     → Evaluates it taken from to (const_value term) result locals now
 const_value_evaluates {it} term grows early finding loading locals now =
-    unless_none (bind (lookup it.context.environment term) as_const) _ λ n has_number.
+    unless_none (bind (lokup it.context.environment term) as_const) _ λ n has_number.
       let (value, has_value, is_number) =
-        bind_found (lookup it.context.environment term) as_const has_number in
+        bind_found (lokup it.context.environment term) as_const has_number in
       operates_by_finding _
         (λ next.
           loads_after (λ word _. word ≡ n) grows early
@@ -279,15 +279,15 @@ mod _ (it : Reader) (use_it : Concrete → Option Action) where
   if_any witness = bind (as_any witness) use_it
 
   reading_any : (locals : Known) (argument : GenericArg)
-      → unless_too_deep
-          (part_too_deep it.context locals.locals argument)
+      → unless_to_deep
+          (part_to_deep it.context locals.locals argument)
           (bind (read_any it.context locals.locals argument) use_it)
         ≡ using_argument it locals argument if_any
   reading_any locals argument =
       let regrouped : (found : Option Concrete)
           → bind (bind found as_any) use_it ≡ bind found if_any =
         elim [ some _ ↦ refl | none ↦ refl ] in
-      ap (unless_too_deep (part_too_deep it.context locals.locals argument))
+      ap (unless_to_deep (part_to_deep it.context locals.locals argument))
         (regrouped (read_generic it.context locals.locals argument))
 
   is_any : (action : Option Action) (witness : Concrete)
@@ -335,7 +335,7 @@ same_address cache a b x y first second =
 -- The code sets a flag to whether two words are equal.
 pub record Compares (it : Reader) (taken : Taken) (from to : it.Code)
     (first second result : it.Word) : Type 1 where
-  pub compares : (known : Known) (now : MirState) (tree : Computation) (a b : ℕ) (same : Bool)
+  pub compares : (known : Known) (now : MirState) (tree : Computation) (a b : ℕ) (same : Bol)
       → FindsWord it taken from to known now tree
           (λ regs _.
             ((it.operand regs first ≡ a) × a < 2 ^ 64)
@@ -344,9 +344,9 @@ pub record Compares (it : Reader) (taken : Taken) (from to : it.Code)
           result
           λ n _. n ≡ bit same
 
-abbrev is_read : Reader → Known → GenericArg → Bool
+abbrev is_read : Reader → Known → GenericArg → Bol
 is_read it locals argument =
-    not (part_too_deep it.context locals.locals argument)
+    not (part_to_deep it.context locals.locals argument)
     && is_some (read_generic it.context locals.locals argument)
 
 shows_read : {it : Reader} {locals : Known} {argument : GenericArg} {table : ℕ} {view : View}
@@ -354,7 +354,7 @@ shows_read : {it : Reader} {locals : Known} {argument : GenericArg} {table : ℕ
     → is_read it locals argument ≡ true
 shows_read found = rw (found.is_shallow, found.has_value)
 
-abbrev are_same : Option Concrete → Option Concrete → Bool
+abbrev are_same : Option Concrete → Option Concrete → Bol
 are_same (some a) (some b) = same_type a b
 are_same _ _ = false
 
@@ -372,9 +372,9 @@ is_same_evaluates {it} {taken} {second} {third} {middle} {ready} {a} left right 
       again comparing locals now =
     let action = evaluate it.context locals.locals (is_same left right) in
     let named = read_generic it.context locals.locals in
-    let compares = λ (x y : Concrete). gives (bool (same_type x y)) in
+    let compares = λ (x y : Concrete). gives (bol (same_type x y)) in
     let after_left = λ (x : Concrete).
-      unless_too_deep (part_too_deep it.context locals.locals right)
+      unless_to_deep (part_to_deep it.context locals.locals right)
         (bind (read_any it.context locals.locals right) (compares x)) in
     let with_left = if_any it after_left in
     let left_first : action ≡ using_argument it locals left with_left =
@@ -433,14 +433,14 @@ is_same_evaluates {it} {taken} {second} {third} {middle} {ready} {a} left right 
               let (x, is_left, is_next) = right_next (grind_qf only holds) in
               let (y, is_right) = TableLists.value_in (named right) (grind_qf only holds) in
               record {
-                value = bool (same_type x y);
+                value = bol (same_type x y);
                 has_no_nan = refl;
                 passes = λ next. passes_by_giving action next _ (
                     is_any it (compares x) action y
                       (is_next ∙ with_argument it locals right _ y (grind_qf only holds) is_right)
                       is_defined);
                 is_in = λ later _ _ found.
-                    has_bool it later word _
+                    has_bol it later word _
                       (found.0 ∙ λ i. bit (are_same (is_left i) (is_right i)));
               };
         }
@@ -456,7 +456,7 @@ mod _ (it : Reader) {now : MirState} (sees : Sees it.call now) (address : ℕ) w
   descriptor_is_not_null callee (inr is_constant) =
       omega only (constant_is_low it sees address callee is_constant)
 
-abbrev is_address : ℕ → Bool
+abbrev is_address : ℕ → Bol
 is_address word = ltb 0 word && ltb word (2 ^ 64)
 
 mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {result : it.Word} where
@@ -465,7 +465,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
       → (locals : Known) (now : MirState)
       → Evaluates it taken from to (table_pointer term) result locals now
   table_pointer_evaluates term code locals now =
-      unless_none (lookup it.context.environment term) _ λ witness has_witness.
+      unless_none (lokup it.context.environment term) _ λ witness has_witness.
         operates_by_finding {Holds = λ table view. IsDyn (executable it) view table witness} _
           (λ _.
             finds_weaker _ (λ _ _ _ answers. answers witness has_witness) (code.finds locals now _))
@@ -477,7 +477,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
               value = ptr (record { address = word; provenance = to_table word witness });
               has_no_nan = refl;
               passes = λ next.
-                  passes_by_choosing _ next it locals.locals (λ origin. to_table origin witness)
+                  passes_by_chosing _ next it locals.locals (λ origin. to_table origin witness)
                     word refl (grind_qf only holds);
               is_in =
                   λ last same is_word is_dyn. has_pointer it last word _ is_word (rw same is_dyn);
@@ -499,7 +499,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {taken : Taken} {from to : it.Code} {r
             value = ptr (record { address = word; provenance = to_c_function word id });
             has_no_nan = refl;
             passes = λ next.
-                passes_by_choosing _ next it locals.locals (λ origin. to_c_function origin id) word
+                passes_by_chosing _ next it locals.locals (λ origin. to_c_function origin id) word
                   refl (grind_qf only holds);
             is_in = λ last _ is_word same.
                 has_pointer it last word _ is_word
@@ -530,11 +530,11 @@ function_pointer_operates {it} target name code is_rattle locals now =
     let action = evaluate it.context locals.locals (function_pointer name) in
     let points = λ (callee : Callee).
       any_pointer it.context locals.locals λ origin. to_function origin callee in
-    let given = λ (deep : Bool).
-      unless_too_deep deep (bind (read_pointee it.context locals.locals name) points) in
+    let given = λ (deep : Bol).
+      unless_to_deep deep (bind (read_pointee it.context locals.locals name) points) in
     let named = read_callee it.context locals.locals name in
     let is_named = by_name it.context locals.locals name is_rattle in
-    let deep = callee_too_deep it.context locals.locals name in
+    let deep = callee_to_deep it.context locals.locals name in
     elim (TableLists.inspect action) [
       | inl missing ↦ operates_by_faulting _ λ next.
           passes_reserve _ next _
@@ -542,7 +542,7 @@ function_pointer_operates {it} target name code is_rattle locals now =
       | inr (_, is_defined) ↦
           operates_by_finding _
             (λ next. code.finds locals now _ (record {
-              if_too_deep = λ holds.
+              if_to_deep = λ holds.
                   stops_after_reserve _ next it _
                     (stops_by_overflow action next it (ap given holds));
               is_found = λ fails. ap is_some (
@@ -563,7 +563,7 @@ function_pointer_operates {it} target name code is_rattle locals now =
                     value = ptr (record { address = word; provenance = to_function word callee });
                     has_no_nan = refl;
                     passes = λ next. passes_reserve _ next _ (
-                        passes_by_choosing action next it locals.locals
+                        passes_by_chosing action next it locals.locals
                           (λ origin. to_function origin callee) word
                           (ap given is_shallow
                             ∙ ap (λ found. bind found points) (is_named ∙ has_callee))

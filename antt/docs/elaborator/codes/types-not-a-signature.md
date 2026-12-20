@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/not_a_signature.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -42,10 +42,10 @@ Why a definition is no path-type definition, one that unfolds to `(i : 𝕀) →
 | `not-read` | `NotRead` | it, or a definition that it unfolds to, has no body to read: an axiom, say, or a declaration with holes that stands by its signature | none |
 | `not-the-two-endpoints` | `NotTheTwoEndpoints` | the extension type's faces are not `i = 0` and `i = 1`, one of each | none |
 | `other-levels` | `OtherLevels` | the family's universe is compound, `Type (ℓ + 1)`, or the definition has a level parameter of its own beside the family's | none |
-| `sealed` | `Sealed` | it, or a definition that it unfolds to, is sealed: antt looks through no sealed definition here, whatever stands behind it | none |
+| `sealed` | `Sealed` | it, or a definition that it unfolds to, is sealed: antt loks through no sealed definition here, whatever stands behind it | none |
 | `several-dimensions` | `SeveralDimensions` | the extension type has several dimensions | none |
 | `stuck-application` | `StuckApplication` | it unfolds to an application that computes no further | none |
-| `too-many-steps` | `TooManySteps` | it has not come to a head after the 256 steps that antt takes here | none |
+| `to-many-steps` | `ToManySteps` | it has not come to a head after the 256 steps that antt takes here | none |
 
 ## `TargetsFault`
 
@@ -53,5 +53,5 @@ In what a target's arguments differ from the declaration.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `indices` | `Indices` | What stands after the parameters is not one plain term for each explicit index, with implicit ones by name among them. `given`: how many arguments stand there. `named`: one of them is given by a name. | `given: usize`; `named: bool` |
+| `indices` | `Indices` | What stands after the parameters is not one plain term for each explicit index, with implicit ones by name among them. `given`: how many arguments stand there. `named`: one of them is given by a name. | `given: usize`; `named: bol` |
 | `parameter` | `Parameter` | An explicit parameter is not written in its turn: nothing is left, or an argument given by a name stands there. `nth`: which of the declaration's parameters, from 1, those of the enclosing `mod _` blocks counted. | `nth: usize` |

@@ -8,7 +8,7 @@
 -- ## Main definitions
 -- * `Polynomial.eval₂`: evaluate `p : R [X]` in `S` given a ring hom `f : R →+* S` and `x : S`.
 -- * `Polynomial.eval`: evaluate `p : R [X]` given `x : R`.
--- * `Polynomial.IsRoot`: `x : R` is a root of `p : R [X]`.
+-- * `Polynomial.IsRot`: `x : R` is a rot of `p : R [X]`.
 -- * `Polynomial.comp`: compose two polynomials `p q : R [X]` by evaluating `p` at `q`.
 -- * `Polynomial.map`: apply `f : R →+* S` to the coefficients of `p : R [X]`.
 --
@@ -166,7 +166,7 @@ pub mod Polynomial where
       sum-C_index, sum-X_index, sum-add_index, sum-monomial-eq, sum-monomial_index, sum-zero_index
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use
       C, X, coeff, has_neg, sum, support
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-zero, map-one, map-add, map-mul
   pub from mathlib.Data.Nat.Cast.Basic use map-nat_cast
   pub from mathlib.Data.Int.Cast.Lemmas use map-int_cast
@@ -205,17 +205,17 @@ pub mod Polynomial where
     pub eval₂-monomial :
         (f : R →+* S) (x : S) {n : ℕ} {r : R} → eval₂ f x (monomial· n r) ≡ ⟦ f ⟧ r * x ^ n
     eval₂-monomial f x {r} = rw (eval₂-eq-sum,
-        sum-monomial_index r (λ e a. ⟦ f ⟧ a * x ^ e) (rw (Root.map-zero f) (zero-mul _)))
+        sum-monomial_index r (λ e a. ⟦ f ⟧ a * x ^ e) (rw (Rot.map-zero f) (zero-mul _)))
 
     pub eval₂-X-pow : (f : R →+* S) (x : S) {n : ℕ} → eval₂ f x (𝐗 ^ n) ≡ x ^ n
-    eval₂-X-pow f x {n} = rw (X-pow-eq-monomial n, eval₂-monomial f x, Root.map-one f) (one-mul _)
+    eval₂-X-pow f x {n} = rw (X-pow-eq-monomial n, eval₂-monomial f x, Rot.map-one f) (one-mul _)
 
     pub eval₂-add :
         {p q : R [X]} (f : R →+* S) (x : S) → eval₂ f x (p + q) ≡ eval₂ f x p + eval₂ f x q
     eval₂-add {p} {q} f x =
         rw (eval₂-eq-sum, eval₂-eq-sum, eval₂-eq-sum)
-          (sum-add_index p q (λ e a. ⟦ f ⟧ a * x ^ e) (λ i. rw (Root.map-zero f) (zero-mul _))
-            λ a b₁ b₂. rw (Root.map-add f b₁ b₂) (add-mul _ _ _))
+          (sum-add_index p q (λ e a. ⟦ f ⟧ a * x ^ e) (λ i. rw (Rot.map-zero f) (zero-mul _))
+            λ a b₁ b₂. rw (Rot.map-add f b₁ b₂) (add-mul _ _ _))
 
     pub eval₂-one : (f : R →+* S) (x : S) → eval₂ f x 𝟙 ≡ 𝟙
     eval₂-one f x = rw (← C_1 {R = R}, eval₂-C, RingHom.map-one)
@@ -310,10 +310,10 @@ pub mod Polynomial where
           hc k =
               by_em (k ≡ 1)
                 (λ e.
-                  let h1 : ⟦ f ⟧ 𝟙 ≡ 𝟙 = Root.map-one f in
+                  let h1 : ⟦ f ⟧ 𝟙 ≡ 𝟙 = Rot.map-one f in
                   rw (e, coeff-X-one {R = R}, h1) (Commute.one_left x))
                 λ n.
-                  let h0 : ⟦ f ⟧ 𝟘 ≡ 𝟘 = Root.map-zero f in
+                  let h0 : ⟦ f ⟧ 𝟘 ≡ 𝟘 = Rot.map-zero f in
                   rw (coeff-X_of_ne-one {R = R} n, h0) (Commute.zero_left x)
 
       pub eval₂-X-mul : {p : R [X]} (f : R →+* S) (x : S) → eval₂ f x (𝐗 * p) ≡ eval₂ f x p * x
@@ -325,7 +325,7 @@ pub mod Polynomial where
           rw
             (eval₂-mul_noncomm f x λ k.
                 by_em (k ≡ 0) (λ hk. rw (hk, coeff-C-zero) h)
-                  λ hk. simp (coeff-C_of_ne-zero hk, Root.map-zero) (Commute.zero_left x),
+                  λ hk. simp (coeff-C_of_ne-zero hk, Rot.map-zero) (Commute.zero_left x),
               eval₂-C)
 
       pub eval₂-List-prod_noncomm :
@@ -473,7 +473,7 @@ pub mod Polynomial where
       eval₂_at_one = rw (RingHom.map-one f) at (eval₂_at_apply 𝟙)
 
       pub eval₂_at_nat_cast : (n : ℕ) → eval₂ f (ℕ↑ n) p ≡ ⟦ f ⟧ (eval (ℕ↑ n) p)
-      eval₂_at_nat_cast n = rw (Root.map-nat_cast f n) at (eval₂_at_apply (ℕ↑ n))
+      eval₂_at_nat_cast n = rw (Rot.map-nat_cast f n) at (eval₂_at_apply (ℕ↑ n))
 
       pub eval₂_at_of_nat : (n : ℕ) ⦃altn : AtLeastTwo n⦄ → eval₂ f (ℕ↑ n) p ≡ ⟦ f ⟧ (eval (ℕ↑ n) p)
       eval₂_at_of_nat n = Up.Defs.Polynomial.eval₂_at_nat_cast _ _
@@ -564,53 +564,53 @@ pub mod Polynomial where
     unfolding eval
     eval-finset_sum s g x = simp eval₂-finset_sum
 
-    unfoldable pub IsRootᵖ : ⦃sR : Semiring R⦄ (p : R [X]) → R → Ω
-    IsRootᵖ p a = eval a p ≡ᵖ 𝟘
+    unfoldable pub IsRotᵖ : ⦃sR : Semiring R⦄ (p : R [X]) → R → Ω
+    IsRotᵖ p a = eval a p ≡ᵖ 𝟘
 
-    -- `IsRoot p x` implies `x` is a root of `p`. The evaluation of `p` at `x` is zero
-    abbrev pub IsRoot : ⦃sR : Semiring R⦄ (p : R [X]) → R → Type 0
-    IsRoot p a = El (IsRootᵖ p a)
+    -- `IsRot p x` implies `x` is a rot of `p`. The evaluation of `p` at `x` is zero
+    abbrev pub IsRot : ⦃sR : Semiring R⦄ (p : R [X]) → R → Type 0
+    IsRot p a = El (IsRotᵖ p a)
 
-  pub mod IsRoot where
+  pub mod IsRot where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
       mod _ ⦃sR : Semiring R⦄ where
-        pub fold : {p : R [X]} {a : R} (h : eval a p ≡ 𝟘) → IsRoot p a
-        unfolding IsRootᵖ
+        pub fold : {p : R [X]} {a : R} (h : eval a p ≡ 𝟘) → IsRot p a
+        unfolding IsRotᵖ
         fold h = in_eq h
 
-        pub «unfold» : {p : R [X]} {a : R} (h : IsRoot p a) → eval a p ≡ 𝟘
-        unfolding IsRootᵖ
+        pub «unfold» : {p : R [X]} {a : R} (h : IsRot p a) → eval a p ≡ 𝟘
+        unfolding IsRotᵖ
         «unfold» h = dec h
 
         instance abbrev pub decidable :
-            ⦃dR : DecidableEq R⦄ {a : R} {p : R [X]} → Decidable (IsRootᵖ p a)
+            ⦃dR : DecidableEq R⦄ {a : R} {p : R [X]} → Decidable (IsRotᵖ p a)
         decidable ⦃dR⦄ {a} {p} = record {
           decide = decide (eval a p ≡ᵖ 𝟘);
-          reflects_decide' = unfold IsRootᵖ in (dR (eval a p) 𝟘).reflects_decide';
+          reflects_decide' = unfold IsRotᵖ in (dR (eval a p) 𝟘).reflects_decide';
         }
 
-        pub def : {a : R} {p : R [X]} → IsRoot p a ↔ eval a p ≡ 𝟘
-        unfolding IsRootᵖ ◌≡ᵖ◌
+        pub def : {a : R} {p : R [X]} → IsRot p a ↔ eval a p ≡ 𝟘
+        unfolding IsRotᵖ ◌≡ᵖ◌
         def = (out_eq, in_eq)
 
-        pub eq-zero : {p : R [X]} {x : R} (h : IsRoot p x) → eval x p ≡ 𝟘
-        unfolding IsRootᵖ
+        pub eq-zero : {p : R [X]} {x : R} (h : IsRot p x) → eval x p ≡ 𝟘
+        unfolding IsRotᵖ
         eq-zero h = out_eq h
 
       pub dvd :
-          ⦃sR : CommSemiring R⦄ {p q : R [X]} {x : R} (h : IsRoot p x) (hpq : p ∣ q) → IsRoot q x
-      unfolding IsRootᵖ eval
+          ⦃sR : CommSemiring R⦄ {p q : R [X]} {x : R} (h : IsRot p x) (hpq : p ∣ q) → IsRot q x
+      unfolding IsRotᵖ eval
       dvd {x} h hpq = in_eq (eval₂-eq-zero_of_dvd_of_eval₂-eq-zero (RingHom.id R) x hpq (out_eq h))
 
-      pub defᵖ : ⦃sR : Semiring R⦄ {a : R} {p : R [X]} → IsRootᵖ p a ≡ eval a p ≡ᵖ 𝟘
+      pub defᵖ : ⦃sR : Semiring R⦄ {a : R} {p : R [X]} → IsRotᵖ p a ≡ eval a p ≡ᵖ 𝟘
       defᵖ {a} {p} = eqv (def {a = a} {p = p})
 
-  from IsRoot use decidable as IsRoot-decidable
+  from IsRot use decidable as IsRot-decidable
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
-    pub not-IsRoot-C : (r a : R) (hr : r ≢ 𝟘) → ¬ IsRoot (𝐂 r) a
+    pub not-IsRot-C : (r a : R) (hr : r ≢ 𝟘) → ¬ IsRot (𝐂 r) a
     unfolding DFunLike.coe
-    not-IsRoot-C r a hr = grind (IsRoot.def, eval-C)
+    not-IsRot-C r a hr = grind (IsRot.def, eval-C)
 
     pub eval-Surjective : (x : R) → Surjective (eval x)
     eval-Surjective x = Surjective.fold λ y. ∣ (⟦ C {R = R} ⟧ y, eval-C) ∣₁
@@ -693,7 +693,7 @@ pub mod Polynomial where
     C-mul-comp {a} {p} {r} =
         induction_on' {motive = λ p. comp (𝐂 a * p) r ≡ 𝐂 a * comp p r} p
           (λ _ _ hp hq. simp (mul-add {R = R [X]} _, add-comp, hp, hq))
-          λ _ _. simp (C-mul-monomial, monomial-comp, Root.map-mul, mul_assoc {G = R [X]} _)
+          λ _ _. simp (C-mul-monomial, monomial-comp, Rot.map-mul, mul_assoc {G = R [X]} _)
 
     pub nat_cast-mul-comp :
         ⦃sR : Semiring R⦄ {p r : R [X]} {n : ℕ} → comp (ℕ↑ n * p) r ≡ ℕ↑ n * comp p r
@@ -891,19 +891,19 @@ pub mod Polynomial where
     unfolding DFunLike.coe comp comp_ring_hom eval₂_add_monoid_hom eval₂_ring_hom
     coe-comp_ring_hom_apply p q = refl
 
-    pub root-mul_left_of_IsRoot :
-        {a : R} (p : R [X]) {q : R [X]} (hq : IsRoot q a) → IsRoot (p * q) a
-    root-mul_left_of_IsRoot p hq = IsRoot.def.1 (rw (eval-mul, IsRoot.def.0 hq, mul-zero))
+    pub rot-mul_left_of_IsRot :
+        {a : R} (p : R [X]) {q : R [X]} (hq : IsRot q a) → IsRot (p * q) a
+    rot-mul_left_of_IsRot p hq = IsRot.def.1 (rw (eval-mul, IsRot.def.0 hq, mul-zero))
 
-    pub root-mul_right_of_IsRoot :
-        {a : R} {p : R [X]} (q : R [X]) (hp : IsRoot p a) → IsRoot (p * q) a
-    root-mul_right_of_IsRoot {a} q hp =
-        IsRoot.def.1 (rw (eval-mul, IsRoot.def.0 hp, zero-mul (eval a q)))
+    pub rot-mul_right_of_IsRot :
+        {a : R} {p : R [X]} (q : R [X]) (hp : IsRot p a) → IsRot (p * q) a
+    rot-mul_right_of_IsRot {a} q hp =
+        IsRot.def.1 (rw (eval-mul, IsRot.def.0 hp, zero-mul (eval a q)))
 
-  pub mod IsRoot where
+  pub mod IsRot where
     pub comp {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ {p q : R [X]} {r : R}
-        → IsRoot (Polynomial.comp p q) r ↔ IsRoot p (eval r q)
-    unfolding IsRootᵖ
+        → IsRot (Polynomial.comp p q) r ↔ IsRot p (eval r q)
+    unfolding IsRotᵖ
     comp = iff_by (simp eval-comp)
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ where
@@ -972,24 +972,24 @@ pub mod Polynomial where
         {n : ℕ} {x : R} → eval x (∑∈ (Finset.range n) (𝐗 ^◌)) ≡ ∑∈ (Finset.range n) (x ^◌)
     eval_geom_sum = simp (eval-X, eval-finset_sum, eval-pow)
 
-    pub root-mul : ⦃nzdR : NoZeroDivisors R⦄ {a : R} {p q : R [X]}
-        → IsRoot (p * q) a ↔ IsRoot p a ∨₁ IsRoot q a
-    unfolding IsRootᵖ
-    root-mul = (λ h. Or.imp in_eq in_eq (mul-eq-zero.0 (rw eval-mul at (out_eq h))),
+    pub rot-mul : ⦃nzdR : NoZeroDivisors R⦄ {a : R} {p q : R [X]}
+        → IsRot (p * q) a ↔ IsRot p a ∨₁ IsRot q a
+    unfolding IsRotᵖ
+    rot-mul = (λ h. Or.imp in_eq in_eq (mul-eq-zero.0 (rw eval-mul at (out_eq h))),
         λ h. in_eq (
           rw eval-mul
             (or_elim h (λ e. rw (out_eq e) (zero-mul _)) λ e. rw (out_eq e) (mul-zero _))))
 
-    pub root-or-root_of_root-mul :
-        ⦃nzdR : NoZeroDivisors R⦄ {a : R} {p q : R [X]} (h : IsRoot (p * q) a)
-        → IsRoot p a ∨₁ IsRoot q a
-    root-or-root_of_root-mul h = grind root-mul
+    pub rot-or-rot_of_rot-mul :
+        ⦃nzdR : NoZeroDivisors R⦄ {a : R} {p q : R [X]} (h : IsRot (p * q) a)
+        → IsRot p a ∨₁ IsRot q a
+    rot-or-rot_of_rot-mul h = grind rot-mul
 
-  pub mod IsRoot where
+  pub mod IsRot where
     pub prod {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ ⦃domR : IsDomain R⦄ {ι : Type κ}
         ⦃cι : Coded ι⦄ (s : Finset ι) (p : ι → R [X]) (x : R)
-        → IsRoot (∏∈ s p) x ↔ ∃ λ (i : ι). i ∈ s × IsRoot (p i) x
+        → IsRot (∏∈ s p) x ↔ ∃ λ (i : ι). i ∈ s × IsRot (p i) x
     prod s p x = simp (def, eval-prod, Finset.prod-eq-zero_iff, Iff.trunc) Iff.rfl
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃sR : CommSemiring R⦄
@@ -1043,9 +1043,9 @@ pub mod Polynomial where
     unfolding eval
     eval-sub p q x = simp eval₂-sub
 
-    pub root-X-sub-C : {a b : R} → IsRoot (𝐗 - 𝐂 a) b ↔ a ≡ b
-    root-X-sub-C =
-        Iff.trans IsRoot.def (rw (eval-sub, eval-X, eval-C) (Iff.trans sub-eq-zero eq_comm))
+    pub rot-X-sub-C : {a b : R} → IsRot (𝐗 - 𝐂 a) b ↔ a ≡ b
+    rot-X-sub-C =
+        Iff.trans IsRot.def (rw (eval-sub, eval-X, eval-C) (Iff.trans sub-eq-zero eq_comm))
 
     pub neg-comp : {p q : R [X]} → comp (- p) q ≡ - comp p q
     unfolding comp
@@ -1068,7 +1068,7 @@ pub mod Polynomial where
         {S : Type κ} ⦃cS : Coded S⦄ ⦃rS : Ring S⦄ {p : R [X]} (f : R →+* S) (n : ℤ)
         → eval₂ f (ℤ↑ n) p ≡ ⟦ f ⟧ (eval (ℤ↑ n) p)
     eval₂_at_int_cast {S} {p} f n =
-        rw (Root.map-int_cast {F = R →+* S} ⦃rhF = RingHom.ring_hom_class⦄ f n) at
+        rw (Rot.map-int_cast {F = R →+* S} ⦃rhF = RingHom.ring_hom_class⦄ f n) at
           (eval₂_at_apply {p = p} f (ℤ↑ n))
 
     pub mul-X-sub-int_cast-comp :
@@ -1082,7 +1082,7 @@ pub mod Polynomial where
             ∙ Nat.cast_comm n (comp p q))
         ∙ sym (mul-sub (comp p q) q (ℕ↑ n))
 
-pub from Polynomial.IsRoot use decidable as Polynomial-IsRoot-decidable
+pub from Polynomial.IsRot use decidable as Polynomial-IsRot-decidable
 
 -- ── rulesets
 pub ruleset simps = (Polynomial.eval₂-C, Polynomial.eval₂-one, Polynomial.map-one,
@@ -1090,7 +1090,7 @@ pub ruleset simps = (Polynomial.eval₂-C, Polynomial.eval₂-one, Polynomial.ma
     Polynomial.map-add, Polynomial.coe-map_ring_hom, Polynomial.eval₂-mul,
     Polynomial.eval₂-monomial, Polynomial.eval₂_add_monoid_hom_apply, Polynomial.eval₂_at_apply,
     Polynomial.eval₂_at_one, Polynomial.comp-C, Polynomial.comp-one, Polynomial.eval-mul,
-    Polynomial.IsRoot.def, Polynomial.IsRoot.defᵖ, Polynomial.eval-C, Polynomial.eval-monomial,
+    Polynomial.IsRot.def, Polynomial.IsRot.defᵖ, Polynomial.eval-C, Polynomial.eval-monomial,
     Polynomial.eval₂-X, Polynomial.eval₂-mul-X, Polynomial.eval-add, Polynomial.eval₂-neg,
     Polynomial.neg-comp, Polynomial.map-monomial, Polynomial.eval₂-X-pow, Polynomial.map-neg,
     Polynomial.X-comp, Polynomial.map-X, Polynomial.eval-mul-X, Polynomial.eval-mul-X-pow,

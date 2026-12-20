@@ -18,7 +18,7 @@ from Rattle.vector.specs.Lemmas.Source.Rows use
     some_same, true-false, writes_Below, written_Inst
 from Rattle.vector.specs.View use
     Alike, Alone, Feeds, Found, Free, InPlace, InTable, Writer, WriterFrom, any_from, as_row,
-    carried_of, len_of, list_from, loop_of, row_at, row_of, rows_of, writes_after, writes_at,
+    carried_of, len_of, list_from, lop_of, row_at, row_of, rows_of, writes_after, writes_at,
     written_by
 from Rattle.vector.types use turn-Turn as Turn
 from Rattle.vector_theory.specs.Lemmas.Carrying.Rows use given-set
@@ -26,29 +26,29 @@ from Rattle.vector_theory.specs.Turns use
     Carried, Orderly, Row, Unwritten, carries, gives, inst_of, turn
 from native.Decide use dec_lt
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- lists and searches over a range of numbers
-or_right : (a b : Bool) → b ≡ true → (a || b) ≡ true
+or_right : (a b : Bol) → b ≡ true → (a || b) ≡ true
 or_right true b e = refl
 or_right false b e = e
 
-or_split : (a b : Bool) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+or_split : (a b : Bol) → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 or_split true b e = inl refl
 or_split false b e = inr e
 
-any_some : (p : ℕ → Bool) (n i v : ℕ) → i ≤ v → v < i + n → p v ≡ true → any_from p i n ≡ true
+any_some : (p : ℕ → Bol) (n i v : ℕ) → i ≤ v → v < i + n → p v ≡ true → any_from p i n ≡ true
 any_some p zero i v low high so = absurd omega
 any_some p (suc n) i v low high so = elim (dec_lt i v) [
   | yes later ↦ or_right (p i) _ (any_some p n (suc i) v omega omega so)
   | no here ↦ let is : i ≡ v = omega in let at : p i ≡ true = ap p is ∙ so in rw at refl
 ]
 
-any_found : (p : ℕ → Bool) (n i : ℕ)
+any_found : (p : ℕ → Bol) (n i : ℕ)
     → any_from p i n ≡ true
     → (v : ℕ) × (i ≤ v) × (v < i + n) × (p v ≡ true)
 any_found p zero i e = absurd (true-false false e refl)
@@ -199,7 +199,7 @@ mod _ (f : Func) (t : Turn) where
             × (written_by (row_at f t v) ≡ Option.some (record { id = r })))
   written_or_not r = by (any_from (writes_at f t r) 0 (len_of f t)) refl
     where
-      by : (b : Bool)
+      by : (b : Bol)
           → any_from (writes_at f t r) 0 (len_of f t) ≡ b
           → Unwritten (rows_of f t) r
             ⊎ ((v : ℕ) × (v < len_of f t)
@@ -379,13 +379,13 @@ mod _ (f : Func) (t : Turn) where
         → t.insts ≡ (block_row f t.head.id).insts
         → (block_row f t.head.id).term ≡ Term.Branch x so t.exit
         → so.id ≡ t.head.id
-        → get_elem? (graph f).blocks t.head.id ≡ some (turn (loop_of f t))
+        → get_elem? (graph f).blocks t.head.id ≡ some (turn (lop_of f t))
     block_here x so table shaped near insts term back =
         let sized = table.0 in
         let lines =
           Lines-rows (len_of f t) 0 t.insts.first omega omega
             (omega (table.1, sized.insts, sized.ninsts)) in
-        let end : end_of f (block_row f t.head.id).term ≡ (turn (loop_of f t)).1 =
+        let end : end_of f (block_row f t.head.id).term ≡ (turn (lop_of f t)).1 =
           rw (term, back) refl in
         graph_block f t.head.id shaped.whole near (omega (sized.nblocks, sized.blocks))
         ∙ ap some (

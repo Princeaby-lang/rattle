@@ -240,7 +240,7 @@ fn its_terms_keep_their_columns() {
 }
 
 #[test]
-fn a_snippet_does_not_choose_its_terms() {
+fn a_snippet_does_not_chose_its_terms() {
     let text = "(n : ℕ) (it : n ≤ 3) → Within n it";
     for line in [
         "from Terms ℕ _ use Within",
@@ -380,7 +380,7 @@ fn a_missing_name_is_reported_at_the_import() {
 }
 
 /// Checks a file and a generated module, above a library that passes on part of an indirect one.
-fn accepts_above_indirect(file: &str, imported: &str) -> bool {
+fn accepts_above_indirect(file: &str, imported: &str) -> bol {
     let mut project = Project::default();
     for (name, text) in [("Low", SPECS), ("Own", file)] {
         let mut files = Files::default();

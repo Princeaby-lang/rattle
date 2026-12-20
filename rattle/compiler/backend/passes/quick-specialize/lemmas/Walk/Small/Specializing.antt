@@ -10,7 +10,7 @@ from Rattle.specializer.specs.Internal.Copying use
     CanGo, ClosesTerm, CopiesBody, Goes, IsWritten, Job, Opens, Source, frame_in
 from Rattle.specializer.specs.Internal.Nested.Tails use IsSunk
 from Rattle.specializer.specs.Internal.Stock use NameTerms
-from Rattle.specializer.specs.Internal.Sweeping use CanChoose
+from Rattle.specializer.specs.Internal.Sweeping use CanChose
 from Rattle.specializer.specs.Internal.Tables use instruction_of
 from Rattle.specializer.specs.Internal.Terms.Table use graph_of
 from Rattle.specializer.specs.Internal.Walking use IsSetToWalk, Walks
@@ -40,7 +40,7 @@ from std.Option use Option as Maybe, none as None, some as Some
 from std.Path use refl, subst, sym, ◌≡◌
 
 mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Maybe Environment)
-    (room : ℕ) where
+    (rom : ℕ) where
   -- All that happens before the sweep.
   pub record HasWalked (last : Builder) (later : Walker) (returned : ℕ) : Type 1 where
     pub few : length old.terms.nodes ≤ reached
@@ -50,7 +50,7 @@ mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Mayb
     pub opened : Builder
     pub own : Own-Frame
     pub grown : Walker
-    pub opens : Opens g fresh opened (reset w room) grown code environment Returns.Itself own
+    pub opens : Opens g fresh opened (reset w rom) grown code environment Returns.Itself own
     pub begun : Builder
     pub ready : Walker
     pub parameters :
@@ -72,7 +72,7 @@ mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Mayb
       → (length old.terms.nodes ≤ reached)
         × ((length old.store.instructions < 2 ^ 32) × (length old.store.lists < 2 ^ 32))
       → IsFresh old fresh
-      → Opens g fresh opened (reset w room) grown code environment Returns.Itself own
+      → Opens g fresh opened (reset w rom) grown code environment Returns.Itself own
       → count ≡ code.parameter_count
       → HasParameters g (outermost own) opened grown code.parameter_count begun ready count
       → CopiesBody g
@@ -116,17 +116,17 @@ mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Mayb
     rows : length (frame_in job source).listing ≡ code.instructions.len
     rows = has_rows job source
 
-    was_written : IsWritten job (reset w room) it.fresh
-    was_written = Opening.was_written room job is_old setup it.is_fresh
+    was_written : IsWritten job (reset w rom) it.fresh
+    was_written = Opening.was_written rom job is_old setup it.is_fresh
 
     has_opened : HasOpened job source it.fresh it.opened
-    has_opened = Opening.has_opened room job is_old setup it.is_fresh it.opens
+    has_opened = Opening.has_opened rom job is_old setup it.is_fresh it.opens
 
     has_parameters : AreParameters job source own it.opened it.begun it.ready code.parameter_count
-    has_parameters = Opening.has_parameters room job is_old setup it.is_fresh it.opens it.parameters
+    has_parameters = Opening.has_parameters rom job is_old setup it.is_fresh it.opens it.parameters
 
     can_go : CanGo job source own (body_route job source) it.ready it.begun (body_place job source)
-    can_go = Opening.can_go room job is_old setup it.is_fresh it.opens it.parameters
+    can_go = Opening.can_go rom job is_old setup it.is_fresh it.opens it.parameters
 
     goes :
         Goes job source own
@@ -173,8 +173,8 @@ mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Mayb
             setup.scalars)
 
   mod _ {last : Builder} {later : Walker} {returned : ℕ} (it : HasWalked last later returned) where
-    pub is_too_large : Walks old last g w code environment None
-    is_too_large rest program callee same held whole can has =
+    pub is_to_large : Walks old last g w code environment None
+    is_to_large rest program callee same held whole can has =
         let job : Job g = record {
           program = program;
           rest = rest;
@@ -187,14 +187,14 @@ mod _ (old : Builder) (g : Graph) (w : Walker) (code : Code) (environment : Mayb
         let setup = is_set_up job old w code callee environment it.few can in
         (writes_tables job old last (same, refl) (has_gone it job (same, refl) setup).0, tt)
 
-    pub can_choose : (out : List Row-Instruction)
+    pub can_chose : (out : List Row-Instruction)
         → IsSunk last.out out
         → IsSetToWalk old g w code environment
         → (length last.out ≤ 2 ^ 31)
           × (length last.store.constants < 2 ^ 31 - 2)
           × (length last.store.lists < 2 ^ 32)
-        → CanChoose out last.store.lists code.parameter_count (length last.variables)
-    can_choose out is_sunk set small =
+        → CanChose out last.store.lists code.parameter_count (length last.variables)
+    can_chose out is_sunk set small =
         let job = job_of set it.short in
         let setup = is_set_up job old w code set.callee environment it.few set.can_walk in
         let (written, _, ends) = has_gone it job (set.store, refl) setup in

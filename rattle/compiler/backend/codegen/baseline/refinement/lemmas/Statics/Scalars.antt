@@ -19,23 +19,23 @@ from RattleLanguage.Bytes use Bytes, digits, from_list
 from RattleLanguage.Floats use float_size, forget_nan, is_pattern, some_nan
 from RattleLanguage.Layout use Layout, layout_of, layout_within, scalar_layout
 from RattleLanguage.Layout.Scalars use
-    bool_layout, float_layout, int_layout, is_byte, maybe_nan_layout, maybe_uninit_layout,
+    bol_layout, float_layout, int_layout, is_byte, maybe_nan_layout, maybe_uninit_layout,
     pointer_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use all, bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 from RattleLanguage.Syntax use Ty, raw_pointer
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, Environment, same_type
 from RattleLanguage.Value use
-    Pointer, Provenance, Value, any_bytes, bool, eqb_Format, eqb_IntTy, fits, float, from_bits, int,
+    Pointer, Provenance, Value, any_bytes, bol, eqb_Format, eqb_IntTy, fits, float, from_bits, int,
     maybe_nan, no_provenance, ptr, uninit, unit, width
-from RattleLemmas.Proofs.Tests use cond_of_true
+from RattleLemmas.Profs.Tests use cond_of_true
 from RattleMemory.Memory use Memory
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -47,7 +47,7 @@ IsSpelled layout value n provenance =
     → layout.encode nans value ≡ some bytes
     → layout.encode n value ≡ some (digits n provenance)
 
-whenever : (test : Bool) (bytes found : Bytes)
+whenever : (test : Bol) (bytes found : Bytes)
     → only_if test bytes ≡ some found
     → only_if test bytes ≡ some bytes
 whenever true _ _ _ = refl
@@ -75,7 +75,7 @@ pattern_is_spelled format bits is_one =
 
 maybe_nan_is_spelled : (format : Format) (bits : ℕ)
     → is_pattern format bits ≡ true
-    → (is_nan : Bool) → nan_bits format bits ≡ is_nan
+    → (is_nan : Bol) → nan_bits format bits ≡ is_nan
     → (maybe_nan_layout x86_64 format).encode bits (maybe_nan format (only_if (not is_nan) bits))
       ≡ some (digits bits no_provenance)
 maybe_nan_is_spelled format bits is_one false holds =
@@ -155,7 +155,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
     abbrev pub AreItsBits : Value → Type 0
     AreItsBits value = HasDigits (value_size declarations value) bits actual → IsHeld value
 
-    if_accepted : (test : Bool) (own value : Value)
+    if_accepted : (test : Bol) (own value : Value)
         → only_if test own ≡ some value
         → (test ≡ true → AreItsBits own)
         → AreItsBits value
@@ -167,10 +167,10 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
     scalar_is_held Ty.unit value found =
         if_accepted (eqb bits 0) unit value found
           λ _ _ _ _ _ _ _. holds_unit declarations is_for_x86 Describes memory actual
-    scalar_is_held Ty.bool value found =
-        if_accepted (ltb bits 2) (bool (eqb bits 1)) value found λ is_small.
+    scalar_is_held Ty.bol value found =
+        if_accepted (ltb bits 2) (bol (eqb bits 1)) value found λ is_small.
           let same : cond (eqb bits 1) 1 0 ≡ bits = grind_qf only is_small in
-          held_if_spelled (bool (eqb bits 1)) Ty.bool (bool_layout x86_64) bits no_provenance refl
+          held_if_spelled (bol (eqb bits 1)) Ty.bol (bol_layout x86_64) bits no_provenance refl
             refl (λ _ _ _. ap (λ n. some (digits n no_provenance)) same) tt
     scalar_is_held (Ty.int ty) value found =
         if_accepted (ltb bits (2 ^ width ty)) (int ty (from_bits ty bits)) value found λ is_small.

@@ -9,7 +9,7 @@ use X86.Config.Config.{CpuModel}
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Config.Vmx.{Vmcs, VmcsImage, VmxSupport}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, mulNat, subNat, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, mulNat, subNat, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Msr.Masks.{CpuModel-aligned, bitsAt, bitsBelow, everyBit, high32}
@@ -31,7 +31,7 @@ pub record AllowedBits : Type 0 where
 unfoldable pub AllowedBits-ofHalves : (x : Bits 64) → AllowedBits
 AllowedBits-ofHalves x = record { required = x &&& ~~~ high32; allowed = x >>> 32 }
 
-unfoldable pub AllowedBits-admits : (s : AllowedBits) (checked v : Bits 64) → Bool
+unfoldable pub AllowedBits-admits : (s : AllowedBits) (checked v : Bits 64) → Bol
 AllowedBits-admits s checked v =
     ((s.required &&& ~~~ v) ||| (v &&& ~~~ s.allowed)) &&& checked == 0 # 64
 
@@ -115,37 +115,37 @@ revision x = Bits.slice (basic x) 0 31
 unfoldable pub regionBytes : (x : VmxSupport) → Nat
 regionBytes x = Bits.field (basic x) 32 13
 
-unfoldable pub narrowAddresses : (x : VmxSupport) → Bool
+unfoldable pub narrowAddresses : (x : VmxSupport) → Bol
 narrowAddresses x = Bits.bit (basic x) 48
 
-unfoldable pub dualMonitor : (x : VmxSupport) → Bool
+unfoldable pub dualMonitor : (x : VmxSupport) → Bol
 dualMonitor x = Bits.bit (basic x) 49
 
 unfoldable pub memoryType : (x : VmxSupport) → Nat
 memoryType x = Bits.field (basic x) 50 4
 
-unfoldable pub reportsStringPorts : (x : VmxSupport) → Bool
+unfoldable pub reportsStringPorts : (x : VmxSupport) → Bol
 reportsStringPorts x = Bits.bit (basic x) 54
 
-unfoldable pub hasTrueMsrs : (x : VmxSupport) → Bool
+unfoldable pub hasTrueMsrs : (x : VmxSupport) → Bol
 hasTrueMsrs x = Bits.bit (basic x) 55
 
-unfoldable pub freeErrorCodes : (x : VmxSupport) → Bool
+unfoldable pub freeErrorCodes : (x : VmxSupport) → Bol
 freeErrorCodes x = Bits.bit (basic x) 56
 
-unfoldable pub nestedExceptions : (x : VmxSupport) → Bool
+unfoldable pub nestedExceptions : (x : VmxSupport) → Bol
 nestedExceptions x = Bits.bit (basic x) 58
 
 unfoldable pub timerRate : (x : VmxSupport) → Nat
 timerRate x = Bits.field (misc x) 0 5
 
-unfoldable pub savesLongMode : (x : VmxSupport) → Bool
+unfoldable pub savesLongMode : (x : VmxSupport) → Bol
 savesLongMode x = Bits.bit (misc x) 5
 
-unfoldable pub hasActivity : (x : VmxSupport) (state : Nat) → Bool
+unfoldable pub hasActivity : (x : VmxSupport) (state : Nat) → Bol
 hasActivity x state = state == 0 || (state ≤ᵇ 3 && Bits.bit (misc x) (5 + state))
 
-unfoldable pub tracesInVmx : (x : VmxSupport) → Bool
+unfoldable pub tracesInVmx : (x : VmxSupport) → Bol
 tracesInVmx x = Bits.bit (misc x) 14
 
 unfoldable pub cr3TargetLimit : (x : VmxSupport) → Nat
@@ -154,10 +154,10 @@ cr3TargetLimit x = Bits.field (misc x) 16 9
 unfoldable pub msrListLimit : (x : VmxSupport) → Nat
 msrListLimit x = 512 * (Bits.field (misc x) 25 3 + 1)
 
-unfoldable pub writesExitFields : (x : VmxSupport) → Bool
+unfoldable pub writesExitFields : (x : VmxSupport) → Bol
 writesExitFields x = Bits.bit (misc x) 29
 
-unfoldable pub emptyInstructions : (x : VmxSupport) → Bool
+unfoldable pub emptyInstructions : (x : VmxSupport) → Bol
 emptyInstructions x = Bits.bit (misc x) 30
 
 -- Each field of controls.
@@ -175,18 +175,18 @@ controls x =
           record { required = 0 # 64; allowed = x.capability VmxMsr-secondaryExit }),
     ]
 
-unfoldable pub allows : (x : VmxSupport) (c : VmxControl) → Bool
+unfoldable pub allows : (x : VmxSupport) (c : VmxControl) → Bol
 allows x c =
-    List.all (c ∷ Option.getD (List.lookup c.field VmxControl.activators) [])
-      λ d. Option.any (λ y. Bits.bit y.allowed d.bit) (List.lookup d.field (controls x))
+    List.all (c ∷ Option.getD (List.lokup c.field VmxControl.activators) [])
+      λ d. Option.any (λ y. Bits.bit y.allowed d.bit) (List.lokup d.field (controls x))
 
-unfoldable pub hasCapability : (x : VmxSupport) (index : Nat) → Bool
+unfoldable pub hasCapability : (x : VmxSupport) (index : Nat) → Bol
 hasCapability x index =
     if List.any Default1Field-all (λ y. y.trueMsr == index)
     then hasTrueMsrs x
-    else Option.all (λ y. List.any y (allows x)) (List.lookup index VmxMsr-optional)
+    else Option.all (λ y. List.any y (allows x)) (List.lokup index VmxMsr-optional)
 
-unfoldable pub hasField : (x : VmxSupport) (field : Nat) → Bool
+unfoldable pub hasField : (x : VmxSupport) (field : Nat) → Bol
 hasField x field = x.kept field != 0 # 64
 
 -- The part of an image that lies in the region.
@@ -197,7 +197,7 @@ inRegion x image = Bits.zext 32704 (Bits.slice image 0 (8 * (regionBytes x - 8))
 unfoldable pub Vmcs-checkedInCr0 : (v : Vmcs) → Bits 64
 Vmcs-checkedInCr0 v = if Vmcs-has v VmxControl.unrestricted then ~~~ bitsAt [ 0, 31 ] else everyBit
 
-unfoldable pub CpuModel-describesVmx : (c : CpuModel) (index : Bits 32) → Bool
+unfoldable pub CpuModel-describesVmx : (c : CpuModel) (index : Bits 32) → Bol
 CpuModel-describesVmx c index =
     ! CpuModel-hasQuirk c Quirk.amdRegisters
     && VmxMsr-basic ≤ᵇ Bits.toNat index
@@ -248,14 +248,14 @@ unfoldable pub EptCapability-invvpidKinds : Nat
 EptCapability-invvpidKinds = 40
 
 -- SDM 3C 29.2.1.1.
-unfoldable pub CpuModel-acceptsEptPointer : (c : CpuModel) (p : EptPointer) → Bool
+unfoldable pub CpuModel-acceptsEptPointer : (c : CpuModel) (p : EptPointer) → Bol
 CpuModel-acceptsEptPointer c p =
     let offers = Bits.bit (eptVpid c.vmx) in
     Option.any offers (
-      List.lookup (EptPointer-memoryType p)
+      List.lokup (EptPointer-memoryType p)
         [ (0, EptCapability-uncached), (6, EptCapability-writeBack) ])
     && Option.any offers (
-        List.lookup (EptPointer-levels p)
+        List.lokup (EptPointer-levels p)
           [ (4, EptCapability-fourLevels), (5, EptCapability-fiveLevels) ])
     && (! EptPointer-setsFlags p || offers EptCapability-flags)
     && (! EptPointer-checksShadowStacks p || offers EptCapability-shadowStacks)

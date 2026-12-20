@@ -14,7 +14,7 @@ use files::Disk;
 use limits::{CompilationConfig, EffortConfig};
 use mir_library::{Bodies, Visible};
 use objects::{DEFAULT_FUEL, Policy};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ const CORE: &str = "../../../../../../library/core/src/lib.rt";
 const RUNS: usize = 10;
 
 fn main() {
-    let alone = Pool::new(1);
+    let alone = Pol::new(1);
     let mut core = open("core", CORE, Vec::new(), &[], &alone);
     let interface = core.interface(&alone).ok().expect("core compiles");
     let layouts = core.codegen_interface(&alone).ok().expect("core compiles");
@@ -33,30 +33,30 @@ fn main() {
     let own = bodies_of(&mut app, &alone);
 
     // With less fuel, some copies call shared code or are private.
-    let pools = [Pool::new(2), Pool::new(3), Pool::new(8), Pool::new(32)];
+    let pols = [Pol::new(2), Pol::new(3), Pol::new(8), Pol::new(32)];
     for fuel in [DEFAULT_FUEL * 16, DEFAULT_FUEL, 300, 100, 40] {
         let (count, first) = object_of(&own, &below, fuel, &alone);
-        let is_same = |pool: &Pool| object_of(&own, &below, fuel, pool).1 == first;
+        let is_same = |pol: &Pol| object_of(&own, &below, fuel, pol).1 == first;
         println!(
             "fuel {}: many copies {}, the same on any number of threads {}",
             fuel,
             count > 100,
-            pools.iter().all(|pool| (0..RUNS).all(|_| is_same(pool)))
+            pols.iter().all(|pol| (0..RUNS).all(|_| is_same(pol)))
         );
-        proved::report(&[&own, &whole], fuel, &alone, &pools);
+        proved::report(&[&own, &whole], fuel, &alone, &pols);
     }
-    imports::report(&mut core, &layouts, &whole, &alone, &pools);
+    imports::report(&mut core, &layouts, &whole, &alone, &pols);
 }
 
 fn open(
     name: &str,
-    root: &str,
+    rot: &str,
     interfaces: Vec<Interface>,
     layouts: &[Arc<Unit>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Session {
     let mut session = unloaded(name, interfaces, layouts);
-    session.load(&Disk, root, pool).ok().expect("a source file");
+    session.load(&Disk, rot, pol).ok().expect("a source file");
     session
 }
 
@@ -71,19 +71,19 @@ fn unloaded(name: &str, interfaces: Vec<Interface>, layouts: &[Arc<Unit>]) -> Se
     )
 }
 
-fn bodies_of(session: &mut Session, pool: &Pool) -> Bodies {
-    session.bodies(pool).ok().expect("the crate compiles")
+fn bodies_of(session: &mut Session, pol: &Pol) -> Bodies {
+    session.bodies(pol).ok().expect("the crate compiles")
 }
 
 /// How many definitions it has, and its bytes.
-fn object_of(own: &Bodies, below: &[Bodies], fuel: u32, pool: &Pool) -> (usize, Vec<u8>) {
+fn object_of(own: &Bodies, below: &[Bodies], fuel: u32, pol: &Pol) -> (usize, Vec<u8>) {
     let (policy, limits) = (Policy::with_exposed(fuel), CompilationConfig::default());
-    let compiled = objects::specialize("app", own, below, policy, limits, pool).expect("an object");
+    let compiled = objects::specialize("app", own, below, policy, limits, pol).expect("an object");
     let batches = compiled.object.batches();
     let count = batches.iter().map(|it| it.definitions().len()).sum();
     let chunks = compiled
         .object
-        .to_chunks(pool)
+        .to_chunks(pol)
         .ok()
         .expect("a small object");
     (count, chunks.concat())

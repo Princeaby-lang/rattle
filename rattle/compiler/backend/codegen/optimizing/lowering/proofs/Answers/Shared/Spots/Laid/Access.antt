@@ -39,7 +39,7 @@ shared-spots-laid-access-load-returns known pointer =
 pub shared-spots-laid-access-locate-returns-else-shape :
     goal.shared-spots-laid-access-locate-returns-else-shape-goal
 shared-spots-laid-access-locate-returns-else-shape known = rw known.end-pass (
-    finds_nowhere known.args.pass.old known.borrow-nowhere.new Declined.TooLarge _ _ _
+    finds_nowhere known.args.pass.old known.borrow-nowhere.new Declined.ToLarge _ _ _
       known.nowhere.ensures.quits (known.nowhere.ensures.there, known.nowhere.ensures.based))
 
 pub shared-spots-laid-access-locate-locate-requires :
@@ -48,13 +48,13 @@ shared-spots-laid-access-locate-locate-requires known =
     let made = rw known.in-Reg.is at known.pointer-start.ensures in
     (grind_qf only (known.requires.exist, made.is_new, made.exists),
       shape_is_current known.args.pass.old.layouts.now _ _
-        (sym (rw known.in-Some.is at known.shape-root.ensures.value)))
+        (sym (rw known.in-Some.is at known.shape-rot.ensures.value)))
 
 pub shared-spots-laid-access-locate-returns : goal.shared-spots-laid-access-locate-returns-goal
 shared-spots-laid-access-locate-returns known =
     let old = known.args.pass.old in
     let spot = known.args.spot in
-    let has_root = sym (rw known.in-Some.is at known.shape-root.ensures.value) in
+    let has_rot = sym (rw known.in-Some.is at known.shape-rot.ensures.value) in
     let made = rw known.in-Reg.is at known.pointer-start.ensures in
     elim known.match-locate.branch [
       | inl way ↦
@@ -65,13 +65,13 @@ shared-spots-laid-access-locate-returns known =
           rw (known.end-pass, way.pass-out-is, way.value-is)
             (finds_in_spot old known.borrow-pointer.new known.borrow-locate.new known.args.place
               spot known.in-Some.field-0 known.in-Reg.reg way.in-Some-locate.field-0.0
-              way.in-Some-locate.field-0.1 has_root
+              way.in-Some-locate.field-0.1 has_rot
               (grind_qf only (known.requires.exist, made.is_new)) (rw first at made.anywhere)
               (rw way.in-Some-locate.is at known.locate.ensures).found)
       | inr way ↦
           let nowhere = way.nowhere-in-None.ensures in
           let pointed = (computing_advances (always_in _ made.anywhere)).0 in
-          let located = known.locate.ensures.advances has_root in
+          let located = known.locate.ensures.advances has_rot in
           rw (known.end-pass, way.pass-out-is, way.value-is)
             (finds_nowhere old way.borrow-nowhere-in-None.new Declined.IllTyped _ _ _
               (advances_then pointed (advances_then located nowhere.quits.0), nowhere.quits.1)
@@ -89,17 +89,17 @@ shared-spots-laid-access-lower-returns known = elim known.after-match-statement.
 ]
 
 pub shared-spots-laid-access-pass_on-returns : goal.shared-spots-laid-access-pass_on-returns-goal
-shared-spots-laid-access-pass_on-returns known _ pointer spot root =
+shared-spots-laid-access-pass_on-returns known _ pointer spot rot =
     let old = known.args.pass.old in
     let new = record old { loans = known.borrow-lend.new } in
     let lends = subst (Lends _ _) known.of_buffer.ensures.value known.lend.ensures.value in
     elim [
       | taken place is_it (whole, shares) held ↦
           rw (known.end-pass, is_it)
-            (takes_in_place old pointer spot root place whole _ shares new held refl lends)
+            (takes_in_place old pointer spot rot place whole _ shares new held refl lends)
       | given place source (is_it, same) (whole, shares) held ↦
           rw (known.end-pass, is_it)
-            (gives_in_place old pointer spot root place whole source shares new held refl
+            (gives_in_place old pointer spot rot place whole source shares new held refl
               (rw same at lends))
     ]
 

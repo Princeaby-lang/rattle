@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌
 from Rattle.body.specs.Ranges use AwaitIn, CanWalk, IsInside
 from Rattle.body.specs.Walking use Nested
 from Rattle.body.types use handle-Body as Body, handle-Point as Point, walk-Walk as Walk
-from Rattle.borrowck.specs.Ids.Body use CanChoose, body_of
+from Rattle.borrowck.specs.Ids.Body use CanChose, body_of
 from Rattle.borrowck.specs.Ids.Facts use Counts, HasLabel, HasStep, KeepIds
 from Rattle.borrowck.specs.Ids.Rows use IsBelow
 from Rattle.borrowck.specs.Internal.Known.Typed use IsPlainWitness
@@ -20,7 +20,7 @@ from std.Path use ◌≡◌
 -- The targets around a statement, from those inside it.
 abbrev pub around : Waiting → (targets : ℕ) → ℕ
 around (Waiting.Block _) targets = targets - 1
-around (Waiting.Loop _) targets = targets - 1
+around (Waiting.Lop _) targets = targets - 1
 around _ targets = targets
 
 abbrev pub HasBegun : Counts → Point → (before : ℕ) → Type 0
@@ -33,13 +33,13 @@ mod _ (context : Context) where
   Waits facts (Waiting.OnTrue on_false skipped end) =
       CanWalk (body_of context) facts.targets on_false × HasLabel facts skipped × HasLabel facts end
   Waits facts (Waiting.Arm arms index otherwise skipped end) =
-      CanChoose (body_of context) facts.targets arms otherwise
+      CanChose (body_of context) facts.targets arms otherwise
       × (index < 4294967295)
       × HasLabel facts skipped
       × HasLabel facts end
   Waits facts (Waiting.Otherwise end) = HasLabel facts end
   Waits facts (Waiting.Block end) = HasLabel facts end
-  Waits facts (Waiting.Loop head) = HasLabel facts head
+  Waits facts (Waiting.Lop head) = HasLabel facts head
   Waits facts (Waiting.OnCancel resumed) = HasLabel facts resumed
 
   -- A statement with these targets around it has ended, or waits for a body.

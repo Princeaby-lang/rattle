@@ -6,7 +6,7 @@
 use super::cases::{Gives, Step};
 use super::learn::{Known, Taught};
 use super::near::FAR;
-use super::proof::P;
+use super::prof::P;
 use super::says::{Says, St};
 use super::search::{Goal, UNROLLS};
 use super::terms::{self, Head, N};
@@ -42,7 +42,7 @@ undone! {
         pub asked: Once<N>,
         /// terms of which one constructor is left
         pub forced: Stack<N>,
-        /// splits whose cases have been gone through for common bounds, and proofs in families that have been split
+        /// splits whose cases have been gone through for common bounds, and profs in families that have been split
         pub bounded: Once<Split>,
     }
 }
@@ -53,7 +53,7 @@ pub enum Split {
     Sum(St, P),
     /// a term of a data type, by its constructors
     Term(N),
-    /// a proof in a family, each case of which knows how the indices match the constructor's
+    /// a prof in a family, each case of which knows how the indices match the constructor's
     Family(St, P),
     /// `a ≤ b`, or `b < a`
     Order(N, N),
@@ -66,7 +66,7 @@ pub enum Next {
     More,
     Proved(P),
     /// the split, and whether it branches
-    Split(Split, bool),
+    Split(Split, bol),
     Nothing,
 }
 
@@ -75,11 +75,11 @@ pub enum Next {
 pub struct Kept {
     /// the most records that a part of a goal has opened, for the parts after it
     pub opened: usize,
-    small: Map<St, bool>,
-    recurs: Map<N, bool>,
-    kinds: Map<N, [bool; 2]>,
+    small: Map<St, bol>,
+    recurs: Map<N, bol>,
+    kinds: Map<N, [bol; 2]>,
     pub branches: Map<N, Rc<[super::forced::Branch]>>,
-    /// splits in whose cases no order was found, and the steps that the look for bounds has taken in vain
+    /// splits in whose cases no order was found, and the steps that the lok for bounds has taken in vain
     pub unbounded: Set<Split>,
     pub in_vain: u64,
     pub denials: [Option<(Tm, usize)>; 3],
@@ -95,7 +95,7 @@ pub struct Kept {
 
 impl Search<'_, '_, '_> {
     /// `asked`: the split for which the goal asks.
-    pub fn choose_a_split(&mut self, goal: Goal, asked: Option<Split>) -> Try<Next> {
+    pub fn chose_a_split(&mut self, goal: Goal, asked: Option<Split>) -> Try<Next> {
         let learns = self.learns(goal);
         let (sums, forced) = match self.with_no_branch(goal, learns) {
             Ok(left) => left,
@@ -138,7 +138,7 @@ impl Search<'_, '_, '_> {
                 let (served, terms) = (self.served(Split::Sum(says, by)), self.sides_named(says));
                 // (a sum in a side of the sum that was split last is the rest of that split)
                 let rest = (self.way.path.last()).is_some_and(|it| {
-                    matches!(it.of, Split::Sum(..)) && self.proofs.names(by, it.place)
+                    matches!(it.of, Split::Sum(..)) && self.profs.names(by, it.place)
                 });
                 let far = if rest { 0 } else { self.distance(goal, &terms) };
                 let idle = far == FAR && !terms.is_empty();
@@ -239,10 +239,10 @@ impl Search<'_, '_, '_> {
     pub fn with_no_branch(
         &mut self,
         goal: Goal,
-        learns: bool,
+        learns: bol,
     ) -> Result<(Vec<usize>, Vec<N>), Next> {
         let shut = match self.taught(goal) {
-            Taught::Proof(p) => return Err(Next::Proved(p)),
+            Taught::Prof(p) => return Err(Next::Proved(p)),
             Taught::Shut(all) => all,
         };
         let forced = self.splits.forced.iter().copied();
@@ -267,7 +267,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Those of which no side is known. `Err`: one with a single side left, which goes ahead of others if the order is `free`.
-    fn sums_to_split(&mut self, shut: &[Step], free: bool) -> Result<Vec<usize>, usize> {
+    fn sums_to_split(&mut self, shut: &[Step], free: bol) -> Result<Vec<usize>, usize> {
         let mut all = Vec::new();
         for k in self.open_sums() {
             let (says, by) = self.facts.sums[k];
@@ -296,7 +296,7 @@ impl Search<'_, '_, '_> {
         Ok(all)
     }
 
-    fn a_sum(&mut self, k: usize, branches: bool) -> Next {
+    fn a_sum(&mut self, k: usize, branches: bol) -> Next {
         let (says, by) = self.facts.sums[k];
         self.splits.sums_done.insert(k);
         Next::Split(Split::Sum(says, by), branches)
@@ -350,8 +350,8 @@ impl Search<'_, '_, '_> {
         n
     }
 
-    fn is_a_term_in_sight(&mut self, says: St, by: P) -> bool {
-        let super::proof::Pf::Val(v, _) = self.proofs.row(by).is else {
+    fn is_a_term_in_sight(&mut self, says: St, by: P) -> bol {
+        let super::prof::Pf::Val(v, _) = self.profs.row(by).is else {
             return false;
         };
         let n = self.read(v, self.ty(says));
@@ -388,7 +388,7 @@ impl Search<'_, '_, '_> {
             }
             _ => false,
         };
-        (may && !self.is_too_deep()).then_some(it)
+        (may && !self.is_to_deep()).then_some(it)
     }
 
     pub fn note_split(&mut self, n: N) {
@@ -432,7 +432,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// In the stage `UNROLLS` a recursion is unrolled once at the text's terms, and further if it is known to come to a numeral.
-    fn unrolls(&mut self, n: N) -> bool {
+    fn unrolls(&mut self, n: N) -> bol {
         let (on, counted) = (self.kid(n, 0), |it| self.numeral(it).is_some());
         self.way.stage.0 == UNROLLS
             && !self.ground
@@ -440,14 +440,14 @@ impl Search<'_, '_, '_> {
             && !self.is_a_number(on)
     }
 
-    pub fn may_unroll(&mut self, goal: Goal) -> bool {
+    pub fn may_unroll(&mut self, goal: Goal) -> bol {
         let asks = |s: &mut Self| matches!(s.says(goal.is), Says::Eq(a, b) if s.side_to_split(a, b).is_some());
         !self.awaited().is_empty() || asks(self) || self.a_denial_asks().is_some()
     }
 
     /// The least tall, the first among equals; `compare a b` after all others.
     /// An older term, or a split that is `asked`, waits behind at most two terms that instances and splits have brought.
-    fn lowest(&mut self, mut all: Vec<N>, asked: bool) -> Option<N> {
+    fn lowest(&mut self, mut all: Vec<N>, asked: bol) -> Option<N> {
         let rank = |s: &mut Self, n| (s.is_compare(n), s.node(n).height);
         let lowest = all.iter().copied().min_by_key(|&n| rank(self, n))?;
         let old = |s: &Self, n| s.node(n).chain < s.node(lowest).chain;
@@ -468,7 +468,7 @@ impl Search<'_, '_, '_> {
         (self.of_splits.glanced <= GLANCES && self.learns(goal)).then_some(())?;
         let close = &mut |s: &mut Self| s.short_of_a_split(goal)?.map_err(|_| Stop::Open(None));
         let found = self.a_try(A_GLANCE, |s| {
-            while let Some(it) = s.a_proof_to_invert() {
+            while let Some(it) = s.a_prof_to_invert() {
                 if let found @ Ok(_) = s.in_each_case(it, (goal.is, true), close) {
                     return found;
                 }
@@ -479,8 +479,8 @@ impl Search<'_, '_, '_> {
         found.ok()
     }
 
-    /// A proof at hand in a family with no path constructor, whose indices' types name no other index; at most two on the way to a case.
-    pub fn a_proof_to_invert(&mut self) -> Option<Split> {
+    /// A prof at hand in a family with no path constructor, whose indices' types name no other index; at most two on the way to a case.
+    pub fn a_prof_to_invert(&mut self) -> Option<Split> {
         for k in 0..self.facts.all.len() * usize::from(self.way.inverted.0 < 2 && !self.ground) {
             let it = self.facts.all[k];
             let head = self.former(it.says);
@@ -529,7 +529,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// They are known as values of two constructors, or as two numerals.
-    pub fn forms_differ(&self, a: N, b: N) -> bool {
+    pub fn forms_differ(&self, a: N, b: N) -> bol {
         let shown = |n| match self.head(n) {
             Head::Con(_) | Head::Num(_) | Head::Suc => Some(n),
             _ => self.form(n),
@@ -546,12 +546,12 @@ impl Search<'_, '_, '_> {
         }
     }
 
-    pub fn known_apart(&mut self, a: N, b: N) -> bool {
+    pub fn known_apart(&mut self, a: N, b: N) -> bol {
         self.forms_differ(a, b) || self.is_denied(a, b)
     }
 
     /// Whether the term is of a type that may be split here.
-    pub fn may_be_split(&mut self, n: N) -> bool {
+    pub fn may_be_split(&mut self, n: N) -> bol {
         if self.splits.split.contains(&n) {
             return false;
         }
@@ -565,7 +565,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// The statement lies in `Type 0`, which is as far as the theorems on cases reach.
-    pub fn is_small(&mut self, it: St) -> bool {
+    pub fn is_small(&mut self, it: St) -> bol {
         kept!(self.of_splits.small, it, {
             let (ty, zero) = (self.ty(it), self.tc.m.level_nat(0));
             self.tc.m.sort_of(self.cx.depth, ty) == Sort::Kan(zero)
@@ -573,17 +573,17 @@ impl Search<'_, '_, '_> {
     }
 
     /// Its type, which is data, has a constructor with a field of the same declaration.
-    pub fn is_recursive(&mut self, n: N) -> bool {
+    pub fn is_recursive(&mut self, n: N) -> bol {
         self.kind_of_data(n)[1]
     }
 
     /// Its type is data with no index and no path.
-    pub fn has_plain_cases(&mut self, n: N) -> bool {
+    pub fn has_plain_cases(&mut self, n: N) -> bol {
         self.kind_of_data(n)[0]
     }
 
     /// Whether its type is data with no index and no path; and whether that is recursive.
-    fn kind_of_data(&mut self, n: N) -> [bool; 2] {
+    fn kind_of_data(&mut self, n: N) -> [bol; 2] {
         kept!(self.of_splits.kinds, n, {
             let ty = self.type_head(n);
             self.data_of(ty).map_or([false; 2], |(data, sort)| {
@@ -600,7 +600,7 @@ impl Search<'_, '_, '_> {
 
     /// A match with the same cases has waited on a term of which its subject is a field, or a field of a field, and these cases have
     /// not gone on to another term of the text, or to a closed one.
-    fn comes_round(&mut self, n: N) -> bool {
+    fn comes_round(&mut self, n: N) -> bol {
         let (cases, mut on) = (self.kid(n, 1), self.kid(n, 0));
         while let Some(&above) = self.splits.field_of.get(&on) {
             let new = |it: &terms::Node| !it.of_the_text && it.val.flags() & OPEN != 0;
@@ -620,7 +620,7 @@ impl Search<'_, '_, '_> {
 
     /// A split for this match would follow a recursion: its own or, until a late stage, one that comes round to it or, in
     /// `grind_qf`, has left it at its second turn.
-    pub fn would_unroll(&mut self, n: N) -> bool {
+    pub fn would_unroll(&mut self, n: N) -> bol {
         let (stage, left) = (
             self.way.stage.0,
             self.ground && self.computed.turns.get(n.0) > 1,
@@ -634,7 +634,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether a case of the match names the induction hypothesis of a recursive field.
-    pub fn recurs(&mut self, n: N) -> bool {
+    pub fn recurs(&mut self, n: N) -> bol {
         let key = self.kid(n, 1);
         kept!(self.of_splits.recurs, key, {
             let View::Elim(_, _, cases, _) = self.view(self.node(n).val) else {

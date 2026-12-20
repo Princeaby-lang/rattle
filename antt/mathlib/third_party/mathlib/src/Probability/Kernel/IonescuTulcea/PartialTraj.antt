@@ -216,7 +216,7 @@ mod Preorder where
   pub from mathlib.Order.Restriction.Preorder use frestrict_le₂-comp-frestrict_le₂
   unfoldable pub from mathlib.Order.Restriction.Preorder use frestrict_le, frestrict_le₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Probability.Kernel.Defs use
       IsSFiniteKernel, IsFiniteKernel, IsZeroOrMarkovKernel, IsMarkovKernel
   pub from mathlib.Prelude.Basic use id
@@ -361,10 +361,10 @@ pub mod Kernel where
 
     mod _ {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))} where
       instance pub is_sfinite_kernel_forall_val :
-          (a b : ℕ) → Root.IsSFiniteKernel (partial_traj κ a b)
+          (a b : ℕ) → Rot.IsSFiniteKernel (partial_traj κ a b)
       is_sfinite_kernel_forall_val a b = go b
         where
-          go : (b : ℕ) → Root.IsSFiniteKernel (partial_traj κ a b)
+          go : (b : ℕ) → Rot.IsSFiniteKernel (partial_traj κ a b)
           go zero = rw (partial_traj-le (Nat.zero-le a)) IsFiniteKernel.is_sfinite_kernel
           go (suc k) =
               let I = id in
@@ -378,12 +378,12 @@ pub mod Kernel where
                 λ h. rw (partial_traj-le (Nat.succ-le_of_lt h)) IsFiniteKernel.is_sfinite_kernel
 
       instance pub is_finite_kernel_forall_val :
-          ⦃fkκ : (n : ℕ) → Root.IsFiniteKernel (κ n)⦄ (a b : ℕ)
-          → Root.IsFiniteKernel (partial_traj κ a b)
+          ⦃fkκ : (n : ℕ) → Rot.IsFiniteKernel (κ n)⦄ (a b : ℕ)
+          → Rot.IsFiniteKernel (partial_traj κ a b)
       is_finite_kernel_forall_val a b = go b
         where
-          go : (b : ℕ) → Root.IsFiniteKernel (partial_traj κ a b)
-          go zero = rw (partial_traj-le (Nat.zero-le a)) Root.IsZeroOrMarkovKernel.is_finite_kernel
+          go : (b : ℕ) → Rot.IsFiniteKernel (partial_traj κ a b)
+          go zero = rw (partial_traj-le (Nat.zero-le a)) Rot.IsZeroOrMarkovKernel.is_finite_kernel
           go (suc k) =
               let I = id in
               let M = map (κ k) ⟦ MeasurableEquiv.pi_singleton {X = X} k ⟧ in
@@ -395,16 +395,16 @@ pub mod Kernel where
                     _))
                 λ h.
                   rw (partial_traj-le (Nat.succ-le_of_lt h))
-                    Root.IsZeroOrMarkovKernel.is_finite_kernel
+                    Rot.IsZeroOrMarkovKernel.is_finite_kernel
 
       instance pub is_zero_or_markov_kernel_forall_val :
-          ⦃zomkκ : (n : ℕ) → Root.IsZeroOrMarkovKernel (κ n)⦄ (a b : ℕ)
-          → Root.IsZeroOrMarkovKernel (partial_traj κ a b)
+          ⦃zomkκ : (n : ℕ) → Rot.IsZeroOrMarkovKernel (κ n)⦄ (a b : ℕ)
+          → Rot.IsZeroOrMarkovKernel (partial_traj κ a b)
       is_zero_or_markov_kernel_forall_val a b = go b
         where
-          go : (b : ℕ) → Root.IsZeroOrMarkovKernel (partial_traj κ a b)
+          go : (b : ℕ) → Rot.IsZeroOrMarkovKernel (partial_traj κ a b)
           go zero =
-              rw (partial_traj-le (Nat.zero-le a)) Root.IsMarkovKernel.is_zero_or_markov_kernel
+              rw (partial_traj-le (Nat.zero-le a)) Rot.IsMarkovKernel.is_zero_or_markov_kernel
           go (suc k) =
               let I = id in
               let M = map (κ k) ⟦ MeasurableEquiv.pi_singleton {X = X} k ⟧ in
@@ -414,11 +414,11 @@ pub mod Kernel where
                     ⦃zomkκ = Kernel.IsZeroOrMarkovKernel.comp _ ⦃zomkκ = go k⦄ (I ×ₖ M)⦄ _))
                 λ h.
                   rw (partial_traj-le (Nat.succ-le_of_lt h))
-                    Root.IsMarkovKernel.is_zero_or_markov_kernel
+                    Rot.IsMarkovKernel.is_zero_or_markov_kernel
 
       instance pub is_markov_kernel_partial_traj :
-          ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (a b : ℕ)
-          → Root.IsMarkovKernel (partial_traj κ a b)
+          ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (a b : ℕ)
+          → Rot.IsMarkovKernel (partial_traj κ a b)
       is_markov_kernel_partial_traj a b =
           or_elim (le_total a b)
             (λ hab. dec (
@@ -472,11 +472,11 @@ pub mod Kernel where
             refl))
         c hbc)
 
-  -- This is a specific lemma used in the proof of `Kernel.partial_traj-eq-prod`.
+  -- This is a specific lemma used in the prof of `Kernel.partial_traj-eq-prod`.
   fst-prod-comp-id-prod {ℓ₁ ℓ₂ ℓ₃} :
       {X : Type ℓ₁} ⦃cX : Coded X⦄ {Y : Type ℓ₂} ⦃cY : Coded Y⦄ {Z : Type ℓ₃} ⦃cZ : Coded Z⦄
       ⦃mX : MeasurableSpace X⦄ ⦃mY : MeasurableSpace Y⦄ ⦃mZ : MeasurableSpace Z⦄ (κ : Kernel X Y)
-      ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel (X × Y) Z) ⦃sfkη : Root.IsSFiniteKernel η⦄
+      ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel (X × Y) Z) ⦃sfkη : Rot.IsSFiniteKernel η⦄
       → deterministic (λ (a : X × Y). a.0) measurable-fst ×ₖ η ∘ₖ (id ×ₖ κ) ≡ id ×ₖ (η ∘ₖ (id ×ₖ κ))
   fst-prod-comp-id-prod {Y} κ η = ext λ x. Measure.ext λ s ms.
       let m = Measurable.unfold (Measurable.prod_mk_left {x = x}) s ms in
@@ -492,7 +492,7 @@ pub mod Kernel where
       {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))} where
     -- This is a technical lemma saying that `partial_traj κ a b` consists of two independent
     -- parts, the first one being the identity. It allows to compute integrals.
-    pub partial_traj-eq-prod : ⦃sfkκ : (n : ℕ) → Root.IsSFiniteKernel (κ n)⦄ (a b : ℕ)
+    pub partial_traj-eq-prod : ⦃sfkκ : (n : ℕ) → Rot.IsSFiniteKernel (κ n)⦄ (a b : ℕ)
         → partial_traj κ a b
           ≡ map
               (id ×ₖ map (partial_traj κ a b) (Finset.restrict₂ Finset.Ioc-subset-Iic_self))
@@ -535,8 +535,8 @@ pub mod Kernel where
 
         hthis : (k : ℕ)
             → a ≤ k
-            → iic_prod_ioc {X = X} k (k + 1) ∘ Prod.map (iic_prod_ioc a k) Root.id
-              ≡ (iic_prod_ioc a (k + 1) ∘ Prod.map Root.id (ioc_prod_ioc a k (k + 1)))
+            → iic_prod_ioc {X = X} k (k + 1) ∘ Prod.map (iic_prod_ioc a k) Rot.id
+              ≡ (iic_prod_ioc a (k + 1) ∘ Prod.map Rot.id (ioc_prod_ioc a k (k + 1)))
                 ∘ ⟦ MeasurableEquiv.prod_assoc {α = (i : ↥ Finset.Iic a) → X i.0}
                     {β = (i : ↥ Finset.Ioc a k) → X i.0}
                     {γ = (i : ↥ Finset.Ioc k (k + 1)) → X i.0} ⟧
@@ -553,7 +553,7 @@ pub mod Kernel where
 
         fn_eq : (k : ℕ)
             → ioc_prod_ioc {X = X} a k (k + 1)
-                ∘ Prod.map (Finset.restrict₂ (Finset.Ioc-subset-Iic_self {a = a} {b = k})) Root.id
+                ∘ Prod.map (Finset.restrict₂ (Finset.Ioc-subset-Iic_self {a = a} {b = k})) Rot.id
               ≡ Finset.restrict₂ (Finset.Ioc-subset-Iic_self {a = a} {b = k + 1})
                 ∘ iic_prod_ioc k (k + 1)
         fn_eq k = unfold Finset.restrict₂ iic_prod_ioc ioc_prod_ioc in refl
@@ -632,7 +632,7 @@ pub mod Kernel where
                 refl
 
     -- The pushforward of `partial_traj κ a (a + 1)` along the point at time `a + 1` is `κ a`.
-    pub map-partial_traj-succ_self : ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (a : ℕ)
+    pub map-partial_traj-succ_self : ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (a : ℕ)
         → map (partial_traj κ a (a + 1)) (λ x. x (a + 1, Finset.mem-Iic.1 le_rfl)) ≡ κ a
     unfolding DFunLike.coe iic_prod_ioc MeasurableEquiv.pi_singleton MeasurableEquiv.symm
     map-partial_traj-succ_self a =
@@ -657,7 +657,7 @@ pub mod Kernel where
           ← map-comp_right _ (MeasurableEquiv.measurable P) s, MeasurableEquiv.symm_comp_self P,
           map-id (κ a))
 
-    pub partial_traj-succ-map-frestrict_le₂ : ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (a b : ℕ)
+    pub partial_traj-succ-map-frestrict_le₂ : ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (a b : ℕ)
         → map (partial_traj κ a (b + 1)) (Preorder.frestrict_le₂ (Nat.le-succ b))
           ≡ partial_traj κ a b
     unfolding Finset.restrict₂ Preorder.frestrict_le₂
@@ -685,7 +685,7 @@ pub mod Kernel where
   pub partial_traj-map-frestrict_le₂ {ℓ} :
       {X : ℕ → Type ℓ} ⦃cX : (a : ℕ) → Coded (X a)⦄ ⦃mX : (n : ℕ) → MeasurableSpace (X n)⦄ {b c : ℕ}
       {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-      ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (a : ℕ) (hbc : b ≤ c)
+      ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (a : ℕ) (hbc : b ≤ c)
       → map (partial_traj κ a c) (Preorder.frestrict_le₂ hbc) ≡ partial_traj κ a b
   unfolding Finset.restrict₂ Preorder.frestrict_le₂
   partial_traj-map-frestrict_le₂ {X} {b} {c} {κ} a hbc = out_eq (
@@ -709,7 +709,7 @@ pub mod Kernel where
       ⦃mX : (n : ℕ) → MeasurableSpace (X n)⦄ where
     pub partial_traj-map-frestrict_le₂_apply :
         {a b c : ℕ} {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-        ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (x₀ : (i : ↥ (Finset.Iic a)) → X i.0)
+        ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (x₀ : (i : ↥ (Finset.Iic a)) → X i.0)
         (hbc : b ≤ c)
         → Measure.map (Preorder.frestrict_le₂ hbc) (⟦ partial_traj κ a c ⟧ x₀)
           ≡ ⟦ partial_traj κ a b ⟧ x₀
@@ -722,7 +722,7 @@ pub mod Kernel where
     -- kernels.
     pub partial_traj-comp-partial_traj' :
         {a b : ℕ} {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-        ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ (c : ℕ) (hab : a ≤ b)
+        ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ (c : ℕ) (hab : a ≤ b)
         → partial_traj κ b c ∘ₖ partial_traj κ a b ≡ partial_traj κ a c
     partial_traj-comp-partial_traj' {a} {b} c hab =
         or_elim (le_total b c) (partial_traj-comp-partial_traj hab) λ h.
@@ -732,7 +732,7 @@ pub mod Kernel where
     -- kernels.
     pub partial_traj-comp-partial_traj'' :
         {a : ℕ} {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-        ⦃mkκ : (n : ℕ) → Root.IsMarkovKernel (κ n)⦄ {b c : ℕ} (hcb : c ≤ b)
+        ⦃mkκ : (n : ℕ) → Rot.IsMarkovKernel (κ n)⦄ {b c : ℕ} (hcb : c ≤ b)
         → partial_traj κ b c ∘ₖ partial_traj κ a b ≡ partial_traj κ a c
     partial_traj-comp-partial_traj'' {a} hcb =
         rw (partial_traj-le hcb, deterministic-comp-eq-map, partial_traj-map-frestrict_le₂ a hcb)
@@ -780,7 +780,7 @@ pub mod Kernel where
     -- variables from x_{a+1} to x_b.
     pub lmarginal_partial_traj-eq-lintegral-map :
         {a b : ℕ} {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-        ⦃sfkκ : (n : ℕ) → Root.IsSFiniteKernel (κ n)⦄ {f : ((n : ℕ) → X n) → ℝ≥0∞}
+        ⦃sfkκ : (n : ℕ) → Rot.IsSFiniteKernel (κ n)⦄ {f : ((n : ℕ) → X n) → ℝ≥0∞}
         (mf : Measurable f) (x₀ : (n : ℕ) → X n)
         → lmarginal_partial_traj κ a b f x₀
           ≡ ∫⁻∂
@@ -825,7 +825,7 @@ pub mod Kernel where
     -- `κ a`.
     pub lmarginal_partial_traj-succ :
         {κ : (n : ℕ) → Kernel ((i : ↥ (Finset.Iic n)) → X i.0) (X (n + 1))}
-        ⦃sfkκ : (n : ℕ) → Root.IsSFiniteKernel (κ n)⦄ (a : ℕ) {f : ((n : ℕ) → X n) → ℝ≥0∞}
+        ⦃sfkκ : (n : ℕ) → Rot.IsSFiniteKernel (κ n)⦄ (a : ℕ) {f : ((n : ℕ) → X n) → ℝ≥0∞}
         (mf : Measurable f) (x₀ : (n : ℕ) → X n)
         → lmarginal_partial_traj κ a (a + 1) f x₀
           ≡ ∫⁻∂ (⟦ κ a ⟧ (Preorder.frestrict_le a x₀)) λ x. f (Function.update x₀ (a + 1) x)

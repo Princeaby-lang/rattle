@@ -13,7 +13,7 @@ use crate::{Contracts, Error};
 use antt::{Location, Module, Term};
 use base::{ItemId, Name, Span};
 use descriptions::{Described, Kind, Written};
-use pool::Pool;
+use pol::Pol;
 use statements::{Located, Marks, Summaries, logic};
 use std::collections::{BTreeMap, BTreeSet};
 use types::{Implementation, ItemRef, KindRef, OpaqueRef};
@@ -42,7 +42,7 @@ pub fn validate<'a>(
     below: &[Contracts],
     specs: &[antt::File],
     imports: &[antt::Import],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Validation
     panics_only_if { AnttMayPanic }
 {
@@ -104,7 +104,7 @@ pub fn validate<'a>(
         picks,
         closures,
         skipped,
-    } = descriptions::describe_crate(&all, &mut plain_traits, of_specs, imports, pool);
+    } = descriptions::describe_crate(&all, &mut plain_traits, of_specs, imports, pol);
 
     let mut errors: Vec<Error> = skipped
         .into_iter()
@@ -126,9 +126,9 @@ pub fn validate<'a>(
                 location,
                 statements::Error::PrivateFieldFirst,
             ),
-            descriptions::Error::LastValueTooEarly => Error::Statement(
+            descriptions::Error::LastValueToEarly => Error::Statement(
                 location,
-                statements::Error::LastValueTooEarly,
+                statements::Error::LastValueToEarly,
             ),
             descriptions::Error::MoreThanTriple => Error::Statement(
                 location,
@@ -202,15 +202,15 @@ pub fn validate<'a>(
         definitions.push(members);
     }
 
-    // antt refuses a claim that has no proof.
-    let proofs = pool.map(
+    // antt refuses a claim that has no prof.
+    let profs = pol.map(
         &claims,
         |claim|
             panics_only_if { ⊥ }
         { validation::prove(claim.item, claim.kind, summaries).unwrap_or(logic("no_ghosts")) },
     );
     let checked = claims.iter().map(|it| it.item.id()).collect();
-    let proved = claims.into_iter().zip(proofs).collect();
+    let proved = claims.into_iter().zip(profs).collect();
     Validation {
         descriptions: descriptions::module_of_definitions(krate, definitions),
         checks: descriptions::module_of_claims(krate, proved),
@@ -233,7 +233,7 @@ pub fn keep_checks_of(
     items: &BTreeSet<ItemId>,
     checked: &[ItemId],
     checks: &mut Module,
-    pool: &Pool,
+    pol: &Pol,
 ) {
     let mut others = Vec::new();
     for (check, item) in checks.take_definitions().into_iter().zip(checked) {
@@ -243,7 +243,7 @@ pub fn keep_checks_of(
             others.push(check);
         }
     }
-    parallel::drop_all(pool, others);
+    parallel::drop_all(pol, others);
 }
 
 #[never_panics]
@@ -261,7 +261,7 @@ fn has_goal(
     summaries: &Summaries,
     item: ItemRef<'_>,
     kind: Kind<'_>,
-) -> Result<bool, statements::Error> {
+) -> Result<bol, statements::Error> {
     let id = item.id();
     Ok(match &kind {
         Kind::Contract => summaries.required(id)?.is_plain,
@@ -280,7 +280,7 @@ fn has_goal(
 fn future_has_goals(
     summaries: &Summaries,
     opaque: OpaqueRef<'_>,
-) -> Result<bool, statements::Error> {
+) -> Result<bol, statements::Error> {
     for it in opaque.impls() {
         for method in it.implementation.get().members() {
             if !summaries.required(*method)?.is_plain {

@@ -8,7 +8,7 @@
 -- This file uses the invariants defined in `mathlib.Data.Ordmap.Invariants` to construct
 -- `Ordset α`, a wrapper around `Ordnode α` which includes the correctness invariant of the type.
 -- It exposes parallel operations like `insert` as functions on `Ordset` that do the same thing but
--- bundle the correctness proofs.
+-- bundle the correctness profs.
 --
 -- The advantage is that it is possible to, for example, prove that the result of `Ordnode.find` on
 -- `insert` will actually find the element, while `Ordnode` cannot guarantee this if the input tree
@@ -29,7 +29,7 @@
 from mathlib.Base.Notation use Unwrap, Wrap
 use mathlib.Core.Core.Std
 from mathlib.Core.Data.Ord.Basic use Ordering-coded
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Option
 use mathlib.Core.Prelude.Subtype
 use mathlib.Data.Ordmap.Ordnode as OrdmapOrdnode
@@ -42,13 +42,13 @@ use mathlib.Order.OrderDual.OrderDual
 from mathlib.Prelude.Algebra use
     AddCommMagma-to_add, MulZeroClass-to_zero, add_comm, add_right_comm, zero-add, zero-le-one
 from mathlib.Prelude.Base use
-    Bool, Coded, El, EmptyCollection, Enc, Insert, Membership, Mere, Option, Singleton, Subtype, ap,
+    Bol, Coded, El, EmptyCollection, Enc, Insert, Membership, Mere, Option, Singleton, Subtype, ap,
     by_em, by_prf, dec, enc, eqv, iff_by, in_and, in_eq, in_right, in_true, logic, mere, obtain,
     obtain₂, or_elim, or_inl, or_inr, out_eq, recode, refl, subst, suc, sym, true, witness₂, zero,
     Ω, ℕ, ⇑, ⇓, ∃, ∃₂, ∅, -◌, ◌*◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌>ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁, ⟪◌⟫, ｛◌｝
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Decidable, DecidableLe, DecidablePred, Inhabited, OrderDual, Preorder,
+    Bol-decidable_eq, Decidable, DecidableLe, DecidablePred, Inhabited, OrderDual, Preorder,
     StrictMono, WithBot, WithTop, decidable_of_iff', decide, id, ite-eq_left, ite-eq_right,
     le_of_lt, le_rfl, le_trans, lt_of_le-not-ge, not-le_of_gt, not-lt, total_of, ⊤, ⊥ₒ, ↑⊤◌, ↑⊥◌,
     ◌ᵒᵈ, ⟮◌，◌⟯
@@ -103,7 +103,7 @@ mod WithTop where
   unfoldable pub from mathlib.Data.Ordmap.Invariants.WithTop use cast_with_top
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Or where
@@ -133,7 +133,7 @@ pub mod Ordnode where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (Valid' lo t hi)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (ord : Bounded t lo hi) (sz : Sized t) (bal : Balanced t) → Valid' lo t hi
       mk ord sz bal = record { ord' = ord; sz' = sz; bal' = bal }
@@ -855,7 +855,7 @@ pub mod Ordnode where
                       out_eq (h₁.sz' ⬝₀))
                     (Raised.add_right 1 (Raised.add_right (size r) e))))
         λ h_1.
-          let yx : y ≤ x = Root.Or.resolve_left (total_of (λ a b. a ≤ᵖ b) x y) h_1 in
+          let yx : y ≤ x = Rot.Or.resolve_left (total_of (λ a b. a ≤ᵖ b) x y) h_1 in
           let (vr, e) = insert_with-valid_aux f x hf hr (lt_of_le-not-ge yx h_1) h₃ in
           simp (ite-eq_right h_1) (Valid'.balance_r hl vr (or_inr (∣ (size r, (e, h₁.bal' ⬝₀)) ∣₁)),
             rw
@@ -1164,7 +1164,7 @@ pub mod Ordset where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
     -- O(log n). Does the set contain the element `x`? That is,
     -- is there an element that is equivalent to `x` in the order?
-    unfoldable pub mem : ⦃dα : DecidableLe α⦄ (x : α) (s : Ordset α) → Bool
+    unfoldable pub mem : ⦃dα : DecidableLe α⦄ (x : α) (s : Ordset α) → Bol
     unfolding Ordset
     mem x s = decide (x ∈ᵖ s.0)
 
@@ -1185,7 +1185,7 @@ pub mod Ordset where
           decide = decide (mem x s ≡ᵖ true);
           reflects_decide' =
               unfold ◌∈ᵖ◌ in
-              let instance idα' = dα in (Bool.decidable_eq (mem x s) true).reflects_decide';
+              let instance idα' = dα in (Bol.decidable_eq (mem x s) true).reflects_decide';
         }
 
     pub pos-size_of_mem : ⦃dα : DecidableLe α⦄ {x : α} {t : Ordset α} (h_mem : x ∈ t) → 0 < size t

@@ -27,27 +27,27 @@ from RattleLanguage.Value use from_bits
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Kernel use IsEnough, Service, wakes
 from RattleThreads.Machine use Phase, answered, entered, in_kernel
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 from X86.Base.Bits use toNat
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌#◌, ◌&&&◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use by_cases, mem_of_take
+from X86.Profs.Basics use by_cases, mem_of_take
 use X86.Std.List
 from X86.Std.List use Pairwise, head, tail
 use X86.Std.Option
 from X86User.Abi.Flags use FUTEX_BITSET_MATCH_ANY
 from X86User.Linux.Futex use
     FutexKey-malformed, FutexKey-overlaps, State-isInternalFutex, State-piLock, State-selectWaiters,
-    futexWake, lookUpLate, unqueueAt, waiterCount, wakeLate, wakeWaiters
+    futexWake, lokUpLate, unqueueAt, waiterCount, wakeLate, wakeWaiters
 from X86User.Linux.Monad use drain, getMm, negErrno
 from X86User.Linux.State use State
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     any_eq_false, contains_of_mem, forall_mem_append, forall_mem_map, length_take_of_le, mem_filter,
     mem_left, mem_map_of_mem, mem_of_contains, mem_right, ofNat_toNat, take_of_length_le
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -114,7 +114,7 @@ keeps_all : {A : Type 0} (items : List A) → List.filter (λ _. true) items ≡
 keeps_all [] = refl
 keeps_all (first ∷ rest) = ap (first ∷◌) (keeps_all rest)
 
-same_filter : {A : Type 0} (test other : A → Bool) (items : List A)
+same_filter : {A : Type 0} (test other : A → Bol) (items : List A)
     → ((it : A) → it ∈ items → test it ≡ other it)
     → List.filter test items ≡ List.filter other items
 same_filter _ _ [] _ = refl
@@ -146,7 +146,7 @@ is_above kernel address well_formed outside =
     grind_qf only (sym (is_malformed address) ∙ well_formed, is_internal kernel address, outside)
 
 mod _ {setup : Setup} {now : Scene setup} (scene : IsScene now) (address : U64) where
-  abbrev is_waiter : Entry → Bool
+  abbrev is_waiter : Entry → Bol
   is_waiter entry = FutexKey-overlaps entry.1 (private_key address)
 
   waiter_means : (entry : Entry)
@@ -270,7 +270,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
   abbrev pub the_wake : Service
   the_wake = wakes (toNat address) (least_woken count)
 
-  abbrev waker : Phase → (is_drained : Bool) → Stay setup
+  abbrev waker : Phase → (is_drained : Bol) → Stay setup
   waker phase is_drained = record (entering setup id (in_kernel registers the_wake phase)) {
     local.is_drained = is_drained;
   }
@@ -347,7 +347,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (addr
           (λ code. HasResult slot registers the_wake (negErrno code))
           (wakeLate (private_key address) most_woken)
           (waker entered false)
-  unfolding wakeLate lookUpLate getMm
+  unfolding wakeLate lokUpLate getMm
   wp_wake_late is_high =
       let never : ¬ (IsUsable address) = λ usable. omega (usable.1, is_high) in
       wp_bind _ _ (

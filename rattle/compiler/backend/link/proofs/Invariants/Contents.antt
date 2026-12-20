@@ -4,7 +4,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Contents {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.link.crate.given {𝓁} as goal
 from Rattle.link.specs.Internal.Contents use IsContentsOf
 from Rattle.link.specs.Internal.Layout use address_in
@@ -21,22 +21,22 @@ from std.Path use ◌≡◌
 
 abbrev pub contents-batches : goal.contents-batches-given {0}
 contents-batches = record {
-  loop-object = λ now. loops.Counted now.object-iterator-initial now.object-iterator λ object-index.
+  lop-object = λ now. lops.Counted now.object-iterator-initial now.object-iterator λ object-index.
       flat_map (λ batch. batch.now) now.batches
       ≡ definitions_of (take object-index now.objects.now);
 }
 
 abbrev pub contents-of_piece : goal.contents-of_piece-given {0}
 contents-of_piece = record {
-  loop-item = λ now. loops.Counted now.item-iterator-initial now.item-iterator λ item-index.
+  lop-item = λ now. lops.Counted now.item-iterator-initial now.item-iterator λ item-index.
       IsContentsOf now.layout.now now.section (definitions_in (take item-index now.piece.now))
         (joined now.runs ++ now.out);
 }
 
 abbrev pub contents-patch : goal.contents-patch-given {0}
 contents-patch = record {
-  loop-relocation = λ now.
-      loops.Counted now.relocation-iterator-initial now.relocation-iterator λ relocation-index.
+  lop-relocation = λ now.
+      lops.Counted now.relocation-iterator-initial now.relocation-iterator λ relocation-index.
         relocate (address_in now.layout.now) now.address (drop relocation-index now.relocations.now)
           now.bytes.old
         ≡ relocate (address_in now.layout.now) now.address now.relocations.now
@@ -45,7 +45,7 @@ contents-patch = record {
 
 abbrev pub contents-push_object : goal.contents-push_object-given {0}
 contents-push_object = record {
-  loop-batch = λ now. loops.Counted now.batch-iterator-initial now.batch-iterator λ batch-index.
+  lop-batch = λ now. lops.Counted now.batch-iterator-initial now.batch-iterator λ batch-index.
       flat_map (λ batch. batch.now) now.out.old
       ≡ flat_map (λ batch. batch.now) now.out-initial.old
         ++ flat_map (λ batch. batch) (take batch-index now.batch-iterator-initial);
@@ -53,21 +53,21 @@ contents-push_object = record {
 
 abbrev pub contents-push_pieces : (generics : _) → goal.contents-push_pieces-given {0} generics
 contents-push_pieces generics = record {
-  loop-rest = λ now.
+  lop-rest = λ now.
       flat_map (λ batch. batch.now) now.out.old ++ now.rest.now
       ≡ flat_map (λ batch. batch.now) now.out-initial.old ++ now.rest-initial.now;
-  loop-rest-measure = λ now. length now.rest;
+  lop-rest-measure = λ now. length now.rest;
 }
 
 abbrev pub contents-size_of_piece : goal.contents-size_of_piece-given {0}
 contents-size_of_piece = record {
-  loop-item = λ now. loops.Counted now.item-iterator-initial now.item-iterator λ item-index. Unit;
+  lop-item = λ now. lops.Counted now.item-iterator-initial now.item-iterator λ item-index. Unit;
 }
 
 abbrev pub contents-write_pointers : goal.contents-write_pointers-given {0}
 contents-write_pointers = record {
-  loop-pointer = λ now.
-      loops.Counted now.pointer-iterator-initial now.pointer-iterator λ pointer-index.
+  lop-pointer = λ now.
+      lops.Counted now.pointer-iterator-initial now.pointer-iterator λ pointer-index.
         let offset = address_in now.layout.now in
         now.out.old ≡ now.out-initial.old
           ++ flat_map

@@ -4,12 +4,12 @@
 //! From Agda qualified names to antt modules and identifiers.
 //!
 //! An entry's module is the longest dotted prefix of its qualified name that is a source file
-//! under one of the roots (the libraries' include directories, Agda's primitive library); all
+//! under one of the rots (the libraries' include directories, Agda's primitive library); all
 //! names with one module hash share it. The local name is the rest with anonymous-module
 //! segments ('_') and empty segments (Agda prints a pattern lambda as 'M..extendedlambda0')
 //! dropped and the remaining segments joined by '-' (antt names cannot contain '.'), and then
 //! spelled as the port's table says ([`Spellings`]); collisions within a module — distinct internal names that print alike — get subscript
-//! suffixes in dump order. A named module that is called like its file is the file: its segment is dropped too.
+//! suffixes in dump order. A named module that is called like its file is the file: its segment is dropped to.
 //! Then [`Names::place`] moves the names of the named modules that become antt modules (emit/modules.rs).
 
 use crate::antt_library::Import;
@@ -17,7 +17,7 @@ use crate::syntax::{Defn, Entry, QName};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-/// antt's reserved words (a test compares them with tools/words/words.json), and `V`, its four kin and the signs of cofibrations, which are names of `Prim`: never emitted as identifiers.
+/// antt's reserved words (a test compares them with tols/words/words.json), and `V`, its four kin and the signs of cofibrations, which are names of `Prim`: never emitted as identifiers.
 pub const RESERVED: &[&str] = &[
     "..",
     "data",
@@ -233,11 +233,11 @@ pub struct Layout {
 }
 
 pub struct Names {
-    roots: Vec<PathBuf>,
+    rots: Vec<PathBuf>,
     module_of_hash: HashMap<u64, String>,
     named: HashMap<QName, Named>,
     /// for each module that had to be guessed, one name that showed it: no dotted prefix of
-    /// the name is a source file under the roots
+    /// the name is a source file under the rots
     guessed: Vec<String>,
     pub spellings: Spellings,
     /// the antt library's name, with which 'use' lines and whole paths begin
@@ -253,10 +253,10 @@ pub fn last(path: &str) -> &str {
 }
 
 impl Names {
-    /// 'roots': directories under which 'A/B/C.agda' (or .lagda*) means module A.B.C exists.
-    pub fn new(roots: Vec<PathBuf>) -> Names {
+    /// 'rots': directories under which 'A/B/C.agda' (or .lagda*) means module A.B.C exists.
+    pub fn new(rots: Vec<PathBuf>) -> Names {
         Names {
-            roots,
+            rots,
             module_of_hash: HashMap::new(),
             named: HashMap::new(),
             guessed: Vec::new(),
@@ -272,13 +272,13 @@ impl Names {
         &self.guessed
     }
 
-    /// The source file of a module under the roots, if there is one.
+    /// The source file of a module under the rots, if there is one.
     pub fn source_file(&self, dotted: &str) -> Option<PathBuf> {
         if dotted.split('.').any(str::is_empty) {
             return None;
         }
         let rel: PathBuf = dotted.split('.').collect();
-        self.roots.iter().find_map(|r| {
+        self.rots.iter().find_map(|r| {
             [
                 "agda",
                 "lagda",
@@ -293,7 +293,7 @@ impl Names {
         })
     }
 
-    fn is_module(&self, dotted: &str) -> bool {
+    fn is_module(&self, dotted: &str) -> bol {
         // A name with an empty part is never a module name: 'A.B.' would otherwise find A/B.agda,
         // the empty last component being dropped from the path. Agda's own names have such
         // parts: 'A.B..generalizedField-x', 'A.B._..extendedlambda0'.
@@ -301,7 +301,7 @@ impl Names {
             return false;
         }
         let rel: PathBuf = dotted.split('.').collect();
-        self.roots.iter().any(|r| {
+        self.rots.iter().any(|r| {
             [
                 "agda",
                 "lagda",
@@ -334,7 +334,7 @@ impl Names {
                 break;
             }
         }
-        // Not on disk (should not happen with correct roots): the module is guessed from the
+        // Not on disk (should not happen with correct rots): the module is guessed from the
         // name, so the run degrades visibly rather than aborting.
         let m = best.unwrap_or_else(|| {
             eprintln!(
@@ -363,7 +363,7 @@ impl Names {
 
     /// Assign antt names to every entry. Collision suffixes go by the names' internal identity
     /// (module hash, index — Agda's source order within a file), not by the order the walk met
-    /// them, so adding or reordering roots cannot move a suffix from one definition to another.
+    /// them, so adding or reordering rots cannot move a suffix from one definition to another.
     pub fn assign(&mut self, entries: &[Entry]) {
         let mut entries: Vec<&Entry> = entries.iter().collect();
         entries.sort_by_key(|e| (e.name.module_hash, e.name.idx));
@@ -421,7 +421,7 @@ impl Names {
                 segs.join("-")
             };
             let module = self.spellings.module(&module);
-            // (the table is asked for the name with its suffix, and what it gives may be taken too)
+            // (the table is asked for the name with its suffix, and what it gives may be taken to)
             let [ours, theirs] = taken.entry(module.clone()).or_default();
             let mut free = |base: String, set: &mut HashSet<String>| {
                 let mut local = base.clone();
@@ -511,18 +511,18 @@ impl Names {
     }
 
     /// Whether 'n' is a name of the module 'from': declared there, or passed on by it.
-    pub fn stands_in(&self, n: &Named, from: &str) -> bool {
+    pub fn stands_in(&self, n: &Named, from: &str) -> bol {
         n.module == from || n.found_in == from
     }
 
     /// Whether 'n' is written behind the name of its module wherever it does not stand, 'S.x'.
-    pub fn behind_its_module(&self, n: &Named) -> bool {
+    pub fn behind_its_module(&self, n: &Named) -> bol {
         n.inner.is_some() && n.found_in != n.file
     }
 
     /// Whether the module 'from' is 'file', or stands at or below the file's private module. These cannot go
     /// through 'file' for what it passes on, since it is checked after them.
-    fn inside(&self, from: &str, file: &str) -> bool {
+    fn inside(&self, from: &str, file: &str) -> bol {
         let below = |private: &String| from.strip_prefix(private.as_str());
         let below = self.private.get(file).and_then(below);
         from == file || below.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
@@ -579,11 +579,11 @@ impl Names {
         out
     }
 
-    /// Whether any definition in the dumps given to this run (the closure of the roots: all
+    /// Whether any definition in the dumps given to this run (the closure of the rots: all
     /// that a module of the run can import), in whatever module, is spelled 'local'. The names
     /// the emitter invents for helper definitions avoid these: an import of that spelling
     /// would be written unqualified and read as the helper.
-    pub fn any_spelled(&self, local: &str) -> bool {
+    pub fn any_spelled(&self, local: &str) -> bol {
         self.named.values().any(|n| n.local == local)
     }
 
@@ -628,7 +628,7 @@ mod tests {
         let mut here = RESERVED.to_vec();
         words.sort_unstable();
         here.sort_unstable();
-        assert_eq!(here, words, "RESERVED differs from tools/words/words.json");
+        assert_eq!(here, words, "RESERVED differs from tols/words/words.json");
         let delimiters = table["delimiters"].as_str().unwrap();
         let (mut here, mut there): (Vec<_>, Vec<_>) =
             (DELIMITERS.chars().collect(), delimiters.chars().collect());
@@ -636,7 +636,7 @@ mod tests {
         there.sort_unstable();
         assert_eq!(
             here, there,
-            "DELIMITERS differs from tools/words/words.json"
+            "DELIMITERS differs from tols/words/words.json"
         );
     }
 
@@ -658,11 +658,11 @@ mod tests {
         // Some of Agda's own names have an empty part ('A.B..generalizedField-x' for a generalized
         // variable's field, 'A.B._..extendedlambda0' for a pattern-matching λ): the module is
         // A.B, whose file is on disk, never 'A.B.' or 'A.B._.'
-        let root = std::env::temp_dir().join(format!("agda2antt-names-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("A")).unwrap();
-        std::fs::write(root.join("A").join("B.agda"), "module A.B where\n").unwrap();
-        let mut names = Names::new(vec![root.clone()]);
+        let rot = std::env::temp_dir().join(format!("agda2antt-names-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&rot);
+        std::fs::create_dir_all(rot.join("A")).unwrap();
+        std::fs::write(rot.join("A").join("B.agda"), "module A.B where\n").unwrap();
+        let mut names = Names::new(vec![rot.clone()]);
         assert!(names.is_module("A.B"));
         assert!(!names.is_module("A.B."));
         assert!(!names.is_module("A..B"));
@@ -673,7 +673,7 @@ mod tests {
         };
         assert_eq!(names.module_for(&q), "A.B");
         // (another file's hash, so that the answer is not the one remembered for the first)
-        std::fs::write(root.join("A").join("C.agda"), "module A.C where\n").unwrap();
+        std::fs::write(rot.join("A").join("C.agda"), "module A.C where\n").unwrap();
         let lambda = QName {
             text: "A.C._..extendedlambda0".into(),
             idx: 1,
@@ -681,7 +681,7 @@ mod tests {
         };
         assert_eq!(names.module_for(&lambda), "A.C");
         assert!(names.guessed().is_empty());
-        // a name of no file under the roots is guessed into its module without the empty and
+        // a name of no file under the rots is guessed into its module without the empty and
         // anonymous parts, and the run says that it guessed
         let lost = QName {
             text: "X.Y._..extendedlambda0".into(),
@@ -690,7 +690,7 @@ mod tests {
         };
         assert_eq!(names.module_for(&lost), "X.Y");
         assert_eq!(names.guessed(), ["X.Y._..extendedlambda0".to_string()]);
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&rot);
     }
 
     #[test]

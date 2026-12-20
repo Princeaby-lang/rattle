@@ -12,8 +12,8 @@ from RattleAssembly.Operands use
 from RattleAssembly.State use
     Register, Registers, Size, Step, bits, bytes, done, joined, lane, load, set_general, set_vector,
     size16, size32, size64, size8, store
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 
 -- ## Operands
 
@@ -48,8 +48,8 @@ pub data OnIntegers : Type 0 where
   product_of_halves : OnIntegers
   clamped_sum : OnIntegers
   clamped_difference : OnIntegers
-  least : (is_signed : Bool) → OnIntegers
-  greatest : (is_signed : Bool) → OnIntegers
+  least : (is_signed : Bol) → OnIntegers
+  greatest : (is_signed : Bol) → OnIntegers
   are_equal : OnIntegers
   is_greater : OnIntegers
   both_bits : OnIntegers
@@ -64,10 +64,10 @@ pub data OnIntegers : Type 0 where
   -- The first's bytes are unsigned, the second's signed, and the sum is clamped.
   byte_products : OnIntegers
 
-abbrev pub mask : Size → Bool → ℕ
+abbrev pub mask : Size → Bol → ℕ
 mask size holds = cond holds (2 ^ bits size - 1) 0
 
-abbrev pub precedes : (is_signed : Bool) → Size → ℕ → ℕ → Bool
+abbrev pub precedes : (is_signed : Bol) → Size → ℕ → ℕ → Bol
 precedes true size = signed_less size
 precedes false _ = ltb
 
@@ -77,7 +77,7 @@ twice size16 = size32
 twice _ = size64
 
 -- The nearest number of this size to a signed one of twice the size, once it wraps.
-abbrev pub nearest : (is_signed : Bool) → Size → ℕ → ℕ
+abbrev pub nearest : (is_signed : Bol) → Size → ℕ → ℕ
 nearest true size n =
     cond (is_negative (twice size) n) (max n (2 ^ bits (twice size) - 2 ^ (bits size - 1)))
       (min n (2 ^ (bits size - 1) - 1))
@@ -117,13 +117,13 @@ on_integers byte_products _ a b =
 
 pub data InBlocks : Type 0 where
   -- Each byte of the second names one of the first, or gives 0 if it is negative.
-  look_up : InBlocks
+  lok_up : InBlocks
   -- The bytes of the second and then the first, less so many.
   align : (skip : ℕ) → InBlocks
   -- The lanes of their low or high halves, in turn.
-  interleave : (is_high : Bool) → Size → InBlocks
+  interleave : (is_high : Bol) → Size → InBlocks
   -- The lanes of the first and then the second, which have twice the size.
-  pack : (is_signed : Bool) → Size → InBlocks
+  pack : (is_signed : Bol) → Size → InBlocks
 
 abbrev pub size_given : InBlocks → Size
 size_given (interleave _ size) = size
@@ -135,7 +135,7 @@ size_taken (pack _ size) = twice size
 size_taken o = size_given o
 
 abbrev pub in_block : InBlocks → (a b : ℕ → ℕ) (index : ℕ) → ℕ
-in_block look_up a b k = cond (ltb (b k) 128) (a (b k % 16)) 0
+in_block lok_up a b k = cond (ltb (b k) 128) (a (b k % 16)) 0
 in_block (align skip) a b k =
     cond (ltb (k + skip) 16) (b (k + skip)) (cond (ltb (k + skip) 32) (a (k + skip - 16)) 0)
 in_block (interleave is_high size) a b k =
@@ -151,7 +151,7 @@ in_blocks o a b k =
       (k % count)
 
 -- The number whose first `count` bits are these.
-unfoldable pub with_bits : (count : ℕ) → (ℕ → Bool) → ℕ
+unfoldable pub with_bits : (count : ℕ) → (ℕ → Bol) → ℕ
 with_bits zero _ = 0
 with_bits (suc count) is_set = with_bits count is_set + 2 ^ count * cond (is_set count) 1 0
 
@@ -194,7 +194,7 @@ pub data Vector : Type 0 where
   permute : (to from order : ℕ) → Vector
   permute_by : (to indices : ℕ) → Source → Vector
   broadcast : Size → (to : ℕ) → Source → Vector
-  widen : (is_signed : Bool) → Size → (to : ℕ) → Source → Vector
+  widen : (is_signed : Bol) → Size → (to : ℕ) → Source → Vector
   high_half : (to from : ℕ) → Vector
   join_halves : (to low high : ℕ) → Vector
 

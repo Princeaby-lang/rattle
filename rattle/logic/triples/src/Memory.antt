@@ -27,7 +27,7 @@ from RattleTriples.Obligations use Futex, Milestone, Obligation, Stage
 from RattleTriples.Outside use Ending, FreesReports, Outside, exited, is_of
 from RattleTriples.Permissions use Permissions
 from RattleTriples.State.Messages use WordHistory, WordShape, first_message, latest_of
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift, ◌⊎◌
 from std.Option use Option, none, some
@@ -61,54 +61,54 @@ pub record Sleep : Type 0 where
 
 -- Some system calls, and the sequences that they may form as they complete.
 pub record Protocol : Type (𝓁 + 1) where
-  pub covers : SystemRequest → Bool
+  pub covers : SystemRequest → Bol
   pub Allowed : List Exchange → Type 𝓁
 
--- The machine's ghost state, and what is claimed of one run. Every proof is for any of these.
+-- The machine's ghost state, and what is claimed of one run. Every prof is for any of these.
 pub record Machine ⦃R : Resources⦄ : Type (𝓁 + 2) where
   -- By block and address. Cell 0 has a byte's value, and the others are the right to write it.
   pub bytes : Table (Option Byte)
   -- By block, address and access: whether that access needed the whole byte.
-  pub accesses : Table Bool
+  pub accesses : Table Bol
   -- Histories that the machine has had.
   pub snapshots : Registry (Lift {0, 𝓁 + 1} History)
   -- By block.
   pub blocks : Table BlockState
-  pub exposures : Table Bool
+  pub exposures : Table Bol
   -- The rest are named by a thread, an address or a number of their own.
   pub locals : Table (List ThreadLocal)
   pub log : Table (List Event)
   pub owed : Table (List Obligation)
-  pub setbacks : Table Bool
+  pub setbacks : Table Bol
   pub addresses : Table (Unit {0})
   pub promises : Table (Option (Futex × Stage))
-  pub sleeps : Table (Option (Sleep × Bool))
+  pub sleeps : Table (Option (Sleep × Bol))
   -- The futex that each thread counts on, and what each address's wakers had seen.
   pub waits : Table (Option ((ThreadId → Option Futex) × (ℕ → View)))
   pub credits : Table (Option Milestone)
   -- The right to end the scope of a block of stack whose storage has already ended.
   pub retired : Registry (Lift {0, 𝓁 + 1} Obligation)
-  pub horizons : Table Bool
+  pub horizons : Table Bol
   pub running : Table (Unit {0})
   pub stakes : Table Stake
   pub receipts : Table (Unit {0})
-  pub closing : Table Bool
+  pub closing : Table Bol
   -- Where the loader put each static.
   pub static_pointer : StaticId → Option Pointer
   pub system_calls : (name : String) → Option SystemCall
   -- `main`'s fold. A triple reads whether it may abort, before a report.
   pub fold : Fold
   -- The calls that any code may make. They aren't logged.
-  pub is_free : SystemRequest → Bool
+  pub is_free : SystemRequest → Bol
   -- What the log may be.
   pub Allowed : List Event → Type 𝓁
   pub outside : Outside
   -- How the program may return or exit.
   pub Final : Ending → List Exchange → Type 𝓁
   -- Whether `main` has to show that every thread it leaves behind is bound to end.
-  pub joins_all : Bool
+  pub joins_all : Bol
   -- Whether the ledger has every share from the start, so that `main` has none.
-  pub retires_main : Bool
+  pub retires_main : Bol
 
 -- The program claims nothing that such code could break.
 pub record Granted ⦃R : Resources⦄ ⦃M : Machine⦄ (p : Permissions) : Type 𝓁 where
@@ -134,7 +134,7 @@ abbrev pub value_piece : Share → Byte → ℕ → Piece (Option Byte)
 value_piece q x zero = some (half q, some x)
 value_piece q x (suc _) = some (q, none)
 
-abbrev pub unseen_pieces : Share → View → ℕ → ℕ → Piece Bool
+abbrev pub unseen_pieces : Share → View → ℕ → ℕ → Piece Bol
 unseen_pieces q V _ k = cond (V k) none (some (q, false))
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
@@ -144,7 +144,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   values_at q l contents = over M.bytes l λ a. value_piece q (contents a)
 
   -- Each access leaves a piece of its cells with the machine. So V has every write to l, and every
-  -- read too if the share is whole.
+  -- read to if the share is whole.
   abbrev pub untouched : Share → Location → View → Assertion
   untouched q l V = over M.accesses l (unseen_pieces q V)
 
@@ -261,6 +261,6 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfoldable pub all_joined : Assertion
   all_joined = exists λ q. variable M.closing 0 q true
 
-  -- The run has at most n setbacks left. A loop that tries again after one has this for its measure.
+  -- The run has at most n setbacks left. A lop that tries again after one has this for its measure.
   unfoldable pub setbacks_at_most : ℕ → Assertion
   setbacks_at_most n = exists λ q. variable M.setbacks n q true

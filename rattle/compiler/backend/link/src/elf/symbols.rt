@@ -8,13 +8,13 @@ ghost { from Rattle.link.specs.Internal.Layout use IsAt, IsLayoutOf };
 ghost { from Rattle.link.specs.Internal.Measure use definitions_in, in_pieces };
 ghost { from Rattle.link.specs.Internal.Names use AreJoined, NamesFitAt, names_size };
 ghost { use Rattle.link.specs.Link as spec };
-ghost { from Rattle.link.specs.Link use footprint, suffix_size };
+ghost { from Rattle.link.specs.Link use fotprint, suffix_size };
 ghost { from Rattle.link.specs.TheConstants use elf-format-SYMBOL_BYTES as SYMBOL_BYTES };
 ghost { from Rattle.object.specs.Object use symbol_of };
 ghost { from RattleLemmas.Lists use sum_by };
 ghost { from RattleLemmas.Quantifiers use All };
 ghost { from RattleLemmas.Results use IfOk, IsOk, OnErr };
-ghost { from std.Bool use true };
+ghost { from std.Bol use true };
 ghost { from std.List use map };
 
 use super::format::*;
@@ -24,7 +24,7 @@ use crate::section::Section;
 use crate::{Error, Rope, contents};
 use limits::MAX_NAME_BYTES;
 use object::{Contents, Definition, Symbol};
-use pool::Pool;
+use pol::Pol;
 
 /// A guess, which saves growing the list of names from nothing.
 const USUAL_NAME_BYTES: usize = 64;
@@ -39,39 +39,39 @@ pub struct SymbolTable {
 
 impl SymbolTable {
     #[partial]
-    pub fn new(layout: &Layout<'_>, pool: &Pool) -> Result<Self, Error>
+    pub fn new(layout: &Layout<'_>, pol: &Pol) -> Result<Self, Error>
         requires { IsLayoutOf layout.now (definitions_in layout.now.items) }
         ensures {
             IsOk result ↔ (names_size (definitions_in layout.now.items) < MAX_NAME_BYTES)
         }
     {
-        SymbolTable::of_pieces(contents::pieces(layout.items()).as_slice(), layout, pool)
+        SymbolTable::of_pieces(contents::pieces(layout.items()).as_slice(), layout, pol)
     }
 
     #[partial]
-    fn of_pieces(pieces: &[&[Placed<'_>]], layout: &Layout<'_>, pool: &Pool) -> Result<Self, Error>
+    fn of_pieces(pieces: &[&[Placed<'_>]], layout: &Layout<'_>, pol: &Pol) -> Result<Self, Error>
         requires laid_out { IsLayoutOf layout.now (in_pieces pieces.now) }
         requires slots { All (λ piece. All (IsAt layout.now) piece.now) pieces.now }
         ensures { IsOk result ↔ (names_size (in_pieces pieces.now) < MAX_NAME_BYTES) }
     {
-        let (names, placed) = join_names(names_by_piece(pieces, pool))?;
+        let (names, placed) = join_names(names_by_piece(pieces, pol))?;
 
         // The first entry is the null one.
         let mut entries = Rope::new();
         entries.push(vec![0; SYMBOL_BYTES as usize]);
-        entries.append(join_entries(&placed, layout, pool));
+        entries.append(join_entries(&placed, layout, pol));
         Ok(SymbolTable { entries, names })
     }
 }
 
 #[partial]
-fn names_by_piece<'a>(pieces: &[&'a [Placed<'a>]], pool: &Pool) -> Vec<(&'a [Placed<'a>], Vec<u8>)>
+fn names_by_piece<'a>(pieces: &[&'a [Placed<'a>]], pol: &Pol) -> Vec<(&'a [Placed<'a>], Vec<u8>)>
     ensures pieces { map (λ it. it.0) result ≡ pieces.now }
     ensures sizes {
         All (λ it. length it.1 ≡ names_size (definitions_in it.0.now)) result
     }
 {
-    pool.map(
+    pol.map(
         pieces,
         |piece|
             ensures piece { result.0 ≡ piece.now }
@@ -96,7 +96,7 @@ fn join_names<'a>(
     let mut placed = Vec::with_capacity(pieces.len());
     for (piece, own_names) in pieces {
         if own_names.len() > MAX_NAME_BYTES as usize - names.len() {
-            return Err(Error::NamesTooLong);
+            return Err(Error::NamesToLong);
         }
         placed.push((piece, names.len() as u32));
         names.push(own_names);
@@ -105,35 +105,35 @@ fn join_names<'a>(
 }
 
 #[partial]
-fn join_entries(placed: &[(&[Placed<'_>], u32)], layout: &Layout<'_>, pool: &Pool) -> Rope
+fn join_entries(placed: &[(&[Placed<'_>], u32)], layout: &Layout<'_>, pol: &Pol) -> Rope
     requires laid_out { IsLayoutOf layout.now (in_pieces (map (λ it. it.0) placed.now)) }
     requires slots { All (λ it. All (IsAt layout.now) it.0.now) placed.now }
     requires named { All (λ it. NamesFitAt it.1 (definitions_in it.0.now)) placed.now }
     ensures { length result ≤ 2 ^ 44 }
 {
-    Rope::from_chunks(pool.map(
+    Rope::from_chunks(pol.map(
         placed,
         |it: &(&[Placed<'_>], u32)| -> Vec<u8>
             requires slots { All (IsAt layout.now) it.now.0.now }
             requires named { NamesFitAt it.now.1 (definitions_in it.now.0.now) }
             ensures {
                 length result
-                ≤ 2 * sum_by (λ item. footprint item.contents) (definitions_in it.now.0.now)
+                ≤ 2 * sum_by (λ item. fotprint item.contents) (definitions_in it.now.0.now)
             }
         { entries_of(it.0, it.1, layout) },
     ))
 }
 
-/// An empty item may have the next one's address, which tools would then misname.
-pub fn is_listed(definition: &Definition) -> bool
+/// An empty item may have the next one's address, which tols would then misname.
+pub fn is_listed(definition: &Definition) -> bol
     ensures { result ≡ spec.is_listed definition.now }
 {
     let contents = definition.contents();
     (contents.size() > 0) & is_named(definition.symbol(), contents, name_of(definition))
 }
 
-/// Literals and tables are most of the items, and nobody looks them up.
-fn is_named(symbol: Symbol, contents: &Contents, name: &[u8]) -> bool
+/// Literals and tables are most of the items, and nobody loks them up.
+fn is_named(symbol: Symbol, contents: &Contents, name: &[u8]) -> bol
     ensures { result ≡ spec.is_named symbol contents.now name.now }
 {
     match (symbol, contents) {
@@ -143,7 +143,7 @@ fn is_named(symbol: Symbol, contents: &Contents, name: &[u8]) -> bool
     }
 }
 
-fn is_literal(name: &[u8]) -> bool
+fn is_literal(name: &[u8]) -> bol
     ensures { result ≡ spec.is_literal name.now (length name.now) }
 {
     let mut end = name.len();
@@ -217,7 +217,7 @@ fn entries_of(piece: &[Placed<'_>], mut name_offset: u32, layout: &Layout<'_>) -
     requires named { NamesFitAt name_offset (definitions_in piece.now) }
     requires slots { All (IsAt layout.now) piece.now }
     ensures {
-        length result ≤ 2 * sum_by (λ it. footprint it.contents) (definitions_in piece.now)
+        length result ≤ 2 * sum_by (λ it. fotprint it.contents) (definitions_in piece.now)
     }
 {
     let mut out = Vec::with_capacity(piece.len().saturating_mul(SYMBOL_BYTES as usize));

@@ -147,25 +147,25 @@ fn first_trait<'s>(bounds: List<'s, Bound<'s>>) -> Option<&'s str> {
     None
 }
 
-/// It looks only where one is allowed, so not in a function type or before a `::`.
+/// It loks only where one is allowed, so not in a function type or before a `::`.
 pub(crate) fn impl_types_in<'s>(written: Type<'s>) -> Found<'s> {
     find_impl_types(written, true)
 }
 
 /// Whether the one at `span` is inside no other.
-pub(crate) fn is_outermost(written: Type<'_>, span: Span) -> bool {
+pub(crate) fn is_outermost(written: Type<'_>, span: Span) -> bol {
     find_impl_types(written, false)
         .iter()
         .any(|it| it.0 == span)
 }
 
-fn find_impl_types<'s>(written: Type<'s>, looks_inside: bool) -> Found<'s> {
+fn find_impl_types<'s>(written: Type<'s>, loks_inside: bol) -> Found<'s> {
     let (mut walk, mut found) = (Preorder::new(written), Vec::new());
     while let Some(ty) = walk.next() {
         match ty.kind() {
             TypeKind::Impl(bounds) => {
                 found.push((ty.span(), bounds));
-                if looks_inside {
+                if loks_inside {
                     enter_bounds(bounds, true, &mut walk);
                 }
             }
@@ -186,7 +186,7 @@ fn find_impl_types<'s>(written: Type<'s>, looks_inside: bool) -> Found<'s> {
     found
 }
 
-fn enter_bounds<'s>(bounds: List<'s, Bound<'s>>, is_nested: bool, walk: &mut Preorder<Type<'s>>) {
+fn enter_bounds<'s>(bounds: List<'s, Bound<'s>>, is_nested: bol, walk: &mut Preorder<Type<'s>>) {
     for index in (0..bounds.len()).rev() {
         if let Bound::Trait { path, .. } = bounds.element(index) {
             enter_arguments(path, is_nested, walk);
@@ -195,7 +195,7 @@ fn enter_bounds<'s>(bounds: List<'s, Bound<'s>>, is_nested: bool, walk: &mut Pre
 }
 
 /// One `impl Trait` may hold another only in an associated type.
-fn enter_arguments<'s>(path: Path<'s>, is_nested: bool, walk: &mut Preorder<Type<'s>>) {
+fn enter_arguments<'s>(path: Path<'s>, is_nested: bol, walk: &mut Preorder<Type<'s>>) {
     let SegmentArguments::Angle(arguments) = last_segment(path).arguments() else {
         return;
     };

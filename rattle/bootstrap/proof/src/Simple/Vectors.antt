@@ -17,18 +17,18 @@ from RattleDenotation.Expressions use Locals
 use RattleDenotation.Vectors as Mir
 from RattleDenotation.Vectors use Plan, as_all_ones, bitmask, for_lanes, plan_for
 use RattleFunction.Frames as Stack
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 use RattleLanguage.Syntax as Syntax
 from RattleLanguage.Syntax use
     IntTy, Local, Operand, Rvalue, Ty, VectorOp, all_ones_if, copy, each_lane, from_array,
     local_types, select, to_array, to_bitmask, top_bits, u64, u8, works_on_lanes
 from RattleLanguage.Types use Concrete, array_of, scalar, simd_of
 from RattleLanguage.Value use
-    Value, Values, aggregate, bool, from_bits, from_values, int, to_bits, to_values, width
+    Value, Values, aggregate, bol, from_bits, from_values, int, to_bits, to_values, width
 from RattleMachine.Thread use Computation
 from RattleMini.Arithmetic use extended
 from RattleMini.Arithmetic.Terms use difference, is_zero, pick, picked
@@ -41,38 +41,38 @@ from RattleMini.Statements.Vectors use
     all_ones, as_bits, convert, each_of, lane_count, lane_number, lane_reader, make, selected,
     top_bit, vector
 from RattleMini.Words use Command, Word, shift_left
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Assigning use
     Poised, View, WritesHome, can_write_home, finishes, home_is, object_of, poised, scene_at,
     scene_in, view_of
-from RattleMiniProof.Activation.Changes use home_address, home_facts, homes_are_apart, value_is_of
-from RattleMiniProof.Activation.Trees use along, giving, no_action, regrouped, unless_fault
-from RattleMiniProof.Arithmetic.Operands use byte_modulus, extended_means
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Activation.Changes use home_address, home_facts, homes_are_apart, value_is_of
+from RattleMiniProf.Activation.Trees use along, giving, no_action, regrouped, unless_fault
+from RattleMiniProf.Arithmetic.Operands use byte_modulus, extended_means
+from RattleMiniProf.Arithmetic.Terms use
     binary_is, difference_is, gives_of_long, is_also, itself, literal_is, number_is, pick_by,
     plus_is, word_is_long, zero_is
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Described, Heap, PublicIn, Scope, encoding_in
-from RattleMiniProof.Machine.Meaning use value as value_of
-from RattleMiniProof.Machine.Scene use Gives, Is, Scene, value_in
-from RattleMiniProof.Objects.Building use EachWrites, move_writes
-from RattleMiniProof.Objects.Claims use Always, CanWrite, IsOf
-from RattleMiniProof.Objects.Scalars use scalar_has_size, set_writes
-from RattleMiniProof.Objects.Typing use
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Described, Heap, PublicIn, Scope, encoding_in
+from RattleMiniProf.Machine.Meaning use value as value_of
+from RattleMiniProf.Machine.Scene use Gives, Is, Scene, value_in
+from RattleMiniProf.Objects.Building use EachWrites, move_writes
+from RattleMiniProf.Objects.Claims use Always, CanWrite, IsOf
+from RattleMiniProf.Objects.Scalars use scalar_has_size, set_writes
+from RattleMiniProf.Objects.Typing use
     aggregate_type, array_is_vector, size_of_value, vector_is_array
-from RattleMiniProof.Operands.Reading use
+from RattleMiniProf.Operands.Reading use
     home_is_beside, local_found, reads, sees_others, source_found
-from RattleMiniProof.Scalars use scalar_size
-from RattleMiniProof.Simple.Aggregates use builds, on_x86
-from RattleMiniProof.Simple.Claims use IsSimple
-from RattleMiniProof.Simple.Computed use IsComputed, computed_gives
-from RattleMiniProof.Simple.Vectors.Lanes use
+from RattleMiniProf.Scalars use scalar_size
+from RattleMiniProf.Simple.Aggregates use builds, on_x86
+from RattleMiniProf.Simple.Claims use IsSimple
+from RattleMiniProf.Simple.Computed use IsComputed, computed_gives
+from RattleMiniProf.Simple.Vectors.Lanes use
     array_facts, in_lane, is_read_in_lane, reads_lane, top_bit_is, vector_facts
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -110,7 +110,7 @@ runs_lanes (some action ∷ lanes) next pure rest =
               along (pure-bind (value ∷ values) next)
                 (rest (value ∷ values) (ap some same, gave))))))
 
-pick_value : {scene : Scene} {test : Word} (a b : Word) (holds : Bool)
+pick_value : {scene : Scene} {test : Word} (a b : Word) (holds : Bol)
     → Is scene test (bit holds)
     → value_in scene (pick test a b) ≡ cond holds (value_in scene a) (value_in scene b)
 unfolding pick value_of
@@ -120,7 +120,7 @@ pick_value {test} _ _ true is_test =
 pick_value {test} _ _ false is_test =
     by_test (is_zero test) (λ is. rw is) λ is_not. rw (is_not, is_test.has_value)
 
-picked_gives : {scene : Scene} {test : Word} {a b : Number} {size bits : ℕ} (holds : Bool)
+picked_gives : {scene : Scene} {test : Word} {a b : Number} {size bits : ℕ} (holds : Bol)
     → Is scene test (bit holds)
     → (holds ≡ true → Gives scene size a bits)
     → (holds ≡ false → Gives scene size b bits)
@@ -151,7 +151,7 @@ picked_gives {a} {b} false is_test _ second =
             it.has_bits;
     }
 
-all_ones_bits : (ty : IntTy) (holds : Bool)
+all_ones_bits : (ty : IntTy) (holds : Bol)
     → (0 % 2 ^ 128 + (2 ^ 128 - bit holds % 2 ^ 128)) % 2 ^ 128 % 256 ^ (width ty / 8)
       ≡ to_bits ty (from_bits ty (cond holds (2 ^ width ty - 1) 0)) % 256 ^ (width ty / 8)
 all_ones_bits u8 true = refl
@@ -159,11 +159,11 @@ all_ones_bits u8 false = refl
 all_ones_bits _ true = refl
 all_ones_bits _ false = refl
 
-is_flag : (holds : Bool) → RattleLanguage.Value.fits u8 (pos (bit holds)) ≡ true
+is_flag : (holds : Bol) → RattleLanguage.Value.fits u8 (pos (bit holds)) ≡ true
 is_flag true = refl
 is_flag false = refl
 
-flag_bits : (holds : Bool) → bit holds % 256 ≡ to_bits u8 (pos (bit holds)) % 256
+flag_bits : (holds : Bol) → bit holds % 256 ≡ to_bits u8 (pos (bit holds)) % 256
 flag_bits true = refl
 flag_bits false = refl
 
@@ -195,7 +195,7 @@ mod _ {linked : Linked} {this : Activation linked} (view : View this) (target : 
       → IsDone it inner
       → as_all_ones ty inner ≡ some action
       → IsDone (difference (literal 0) (extended u8 it)) action
-  spreads (Ty.int ty) it (ret (bool holds)) action done is_action =
+  spreads (Ty.int ty) it (ret (bol holds)) action done is_action =
       let same = ret_injective _ _ done.is_value in
       let gives : Gives (scene_in view) 1 it (bit holds) = rw (← same) at done.gives in
       let exact = extended_means u8 (pos (bit holds)) (is_flag holds) (record {
@@ -293,7 +293,7 @@ mod _ {linked : Linked} {this : Activation linked} (view : View this) (target : 
         (chosen active flag (copies ty a first x is_first is_x)
           (copies ty b second y is_second is_y))
     where
-      chosen : {test : Word} {first second : Number} {x y : Value} (active : Bool)
+      chosen : {test : Word} {first second : Number} {x y : Value} (active : Bol)
           → Is (scene_in view) test (bit active)
           → IsDone first (ret x)
           → IsDone second (ret y)
@@ -317,15 +317,15 @@ mod _ {linked : Linked} {this : Activation linked} (view : View this) (target : 
 
 -- ## Masks
 
-abbrev flag_of : Value → Option Bool
-flag_of = elim [ bool holds ↦ some holds | other ↦ Mir.top_bit other ]
+abbrev flag_of : Value → Option Bol
+flag_of = elim [ bol holds ↦ some holds | other ↦ Mir.top_bit other ]
 
 flags_are :
-    (scene : Scene) (values : List Value) (active : List Bool) (word : ℕ → Option Word)
+    (scene : Scene) (values : List Value) (active : List Bol) (word : ℕ → Option Word)
     (words : List Word)
     → each_of (length values) word ≡ some words
     → traverse flag_of values ≡ some active
-    → ((lane : ℕ) (it : Word) (value : Value) (holds : Bool)
+    → ((lane : ℕ) (it : Word) (value : Value) (holds : Bol)
         → word lane ≡ some it
         → get_elem? values lane ≡ some value
         → flag_of value ≡ some holds
@@ -389,14 +389,14 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
           home.size
           (λ part. set part result)
           value
-  sets result value done bytes are_bytes same to address room command found is_of has_room is_at
+  sets result value done bytes are_bytes same to address rom command found is_of has_rom is_at
         inside =
       let declarations = this.context.declarations in
       let it = done bytes are_bytes same in
       let is_value = ret_injective _ _ it.is_value in
-      let is_number = ap RattleMiniProof.Objects.Scalars.number_of is_value ∙ it.is_number in
-      let sized : room ≡ scalar_size value = some-injective _ _ (
-        sym has_room
+      let is_number = ap RattleMiniProf.Objects.Scalars.number_of is_value ∙ it.is_number in
+      let sized : rom ≡ scalar_size value = some-injective _ _ (
+        sym has_rom
         ∙ scalar_has_size declarations (on_x86 this) (Described this) h.memory value to.type it.n
             is_number is_of) in
       rw sized (
@@ -490,16 +490,16 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         let declarations = this.context.declarations in
         let (from, is_source, more) =
           bind_found (source this.context this.plan this.host.places a) _ found in
-        let (room, has_room, further) = bind_found (size declarations from.type) _ more in
+        let (rom, has_rom, further) = bind_found (size declarations from.type) _ more in
         let (own, has_own, last) = bind_found (size declarations home.type) _ further in
-        let (_, passes, moves) = bind_found (only_if (eqb room own) tt) _ last in
+        let (_, passes, moves) = bind_found (only_if (eqb rom own) tt) _ last in
         let (index, is_copy, has, same) = source_found (view_of now) a from old is_source is_read in
         let facts = home_facts this target home is_home in
         let place = home_facts this index has.home has.is_home in
         let sized : has.home.size ≡ home.size =
-          grind_qf only ((only_if_found (eqb room own) tt passes).0,
+          grind_qf only ((only_if_found (eqb rom own) tt passes).0,
             some-injective own home.size (sym has_own ∙ facts.has_size),
-            some-injective room has.home.size (sym (rw same at has_room) ∙ place.has_size)) in
+            some-injective rom has.home.size (sym (rw same at has_rom) ∙ place.has_size)) in
         move_writes declarations _ (scene_at now) (object_of home) from command _
           (home_address this has.home) home.size new moves facts.has_size is_of
           (home_is this h s.bytes now.well_formed.has_bytes home facts)
@@ -512,7 +512,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
 
     masks :
         (a : Operand) (command : Command) (count : ℕ) (words : List Word) (whole : Value)
-        (it : Mir.Vector) (active : List Bool)
+        (it : Mir.Vector) (active : List Bol)
         → bind (type_of this.context this.plan this.host.places a) lane_count ≡ some count
         → each_of count (λ lane. top_bit this.context this.plan this.host.places target lane a)
           ≡ some words

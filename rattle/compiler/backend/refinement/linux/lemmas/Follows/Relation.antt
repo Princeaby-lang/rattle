@@ -29,7 +29,7 @@ from RattleThreads.Runs use
 from X86.Base.Bits use toNat
 from X86.Init use ◌∈◌
 from X86.Machine.Memory use Memory
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Regs use UserRegs
 from X86.State.Translation use Access
 use X86.Std.List
@@ -41,7 +41,7 @@ from X86User.Linux.State use PageMap-space, State
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.UserMachine use Pin, Pins, Thread, Threads-get
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -83,7 +83,7 @@ mod _ {setup : Setup} where
         (now.process.stable id)
 
   abbrev pub InUser :
-      Scene setup → ThreadId → RealThread → Task (processor_of setup) → Bool → Type 0
+      Scene setup → ThreadId → RealThread → Task (processor_of setup) → Bol → Type 0
   InUser now id =
       InUserMode setup.chip setup.abi (host_of setup) (pages_in now).frame_of now.process.mapped
         (now.process.stable id)
@@ -110,7 +110,7 @@ mod _ {setup : Setup} where
         → IsInside now slot purpose stay pins
         → Wp slot (Returning slot purpose) Never rest stay
         → InKernel now slot pins rest
-    -- The kernel has yet to look up the address of a page fault.
+    -- The kernel has yet to lok up the address of a page fault.
     paging :
         (id : ThreadId) (context : UserRegs) (task : Task (processor_of setup)) (address : U64)
         (access : Access)
@@ -126,20 +126,20 @@ mod _ {setup : Setup} where
             (pageFault (allocator_of setup) slot context address access)
         → InKernel now slot pins rest
 
-  abbrev pub IsUser : Scene setup → (slot : ℕ) → RealThread → (has_retired : Bool) → Type 0
+  abbrev pub IsUser : Scene setup → (slot : ℕ) → RealThread → (has_retired : Bol) → Type 0
   IsUser now slot thread has_retired =
       (id : ThreadId) × (task : Task (processor_of setup)) × Knows slot
         (entering setup id task).local now
       × InUser now id thread task has_retired
 
-  abbrev pub IsThread : Scene setup → (slot : ℕ) → RealThread → (has_retired : Bool) → Type 0
+  abbrev pub IsThread : Scene setup → (slot : ℕ) → RealThread → (has_retired : Bol) → Type 0
   IsThread now slot Thread.absent has_retired = (has_retired ≡ false) × (now.seats slot ≡ none)
   IsThread now slot (Thread.inKernel pins rest) has_retired =
       (has_retired ≡ false) × InKernel now slot pins rest
   IsThread now slot thread has_retired = IsUser now slot thread has_retired
 
   pub record Tied (threads : List RealThread) (memory : Memory ℕ) (now : Scene setup)
-      (retired : ℕ → Bool) : Type 0 where
+      (retired : ℕ → Bol) : Type 0 where
     pub scene : IsScene now
     pub matches : MemoryMatches (pages_in now) now.seats memory now.process.memory
     pub each : (slot : ℕ) → IsThread now slot (Threads-get threads slot) (retired slot)
@@ -184,7 +184,7 @@ filled_is_pinned task address =
     both (not (is_answered task)) (kernel_reads (service_of task) address)
       (kernel_writes (service_of task) address)
   where
-    both : (a b c : Bool) → a && c ≡ true → a && (b || c) ≡ true
+    both : (a b c : Bol) → a && c ≡ true → a && (b || c) ≡ true
     both _ _ _ holds = grind_qf
 
 same_places : (old new : Pages) (size start : ℕ)
@@ -313,7 +313,7 @@ mod _ {setup : Setup} {slot : ℕ} {now later : Scene setup} (shifts : Shifts sl
 
   mod _ (duties : (duty : Duty) → HasDuty slot now.duties duty → HasDuty slot later.duties duty)
       (keeps : (local : Local setup) → Knows slot local now → Knows slot local later) where
-    user_stays : (thread : RealThread) (has_retired : Bool)
+    user_stays : (thread : RealThread) (has_retired : Bol)
         → IsUser now slot thread has_retired
         → IsUser later slot thread has_retired
     user_stays _ _ (id, task, knows, mode) = (id, task, keeps _ knows,
@@ -337,7 +337,7 @@ mod _ {setup : Setup} {slot : ℕ} {now later : Scene setup} (shifts : Shifts sl
             (shifts.less_stable id inside.knows.seat) needs)
           same
 
-    pub thread_stays : (thread : RealThread) (has_retired : Bool)
+    pub thread_stays : (thread : RealThread) (has_retired : Bol)
         → IsThread now slot thread has_retired
         → IsThread later slot thread has_retired
     thread_stays Thread.absent _ it = (it.0, shifts.seat ∙ it.1)

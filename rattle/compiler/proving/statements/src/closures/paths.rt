@@ -60,7 +60,7 @@ impl PathBody {
         &'a self,
         summaries: &'a Summaries,
         method: ItemRef<'a>,
-        is_pointed_to: bool,
+        is_pointed_to: bol,
     ) -> Result<(), Error> {
         let PathBody::Calls(call) = self else {
             return Ok(());
@@ -84,7 +84,7 @@ fn body_of<'a>(summaries: &'a Summaries, item: ItemRef<'_>) -> Option<&'a PathBo
 }
 
 /// Whether such an impl or method is of a path that nothing calls as a closure.
-pub fn is_uncalled_path(summaries: &Summaries, item: ItemRef<'_>) -> bool {
+pub fn is_uncalled_path(summaries: &Summaries, item: ItemRef<'_>) -> bol {
     matches!(body_of(summaries, item), Some(PathBody::Unreachable))
 }
 
@@ -201,7 +201,7 @@ pub(crate) fn summarize<'a>(summaries: &'a Summaries, method: ItemRef<'a>, summa
 }
 
 /// Whether it is the method that calls a path's function. Its limit is then that function's.
-pub(crate) fn is_of_path(summaries: &Summaries, method: ItemRef<'_>) -> bool {
+pub(crate) fn is_of_path(summaries: &Summaries, method: ItemRef<'_>) -> bol {
     method.name() != "drop" && matches!(&referent_of(summaries, method), Ok(Some(_)))
 }
 
@@ -232,13 +232,13 @@ impl<'a> Referent<'a> {
     }
 
     /// Whether a pointer to it would lose a clause. One to a long function goes by way of a closure.
-    fn is_long_with_contract(&self) -> bool {
+    fn is_long_with_contract(&self) -> bol {
         parameter_count(self.function) > limits::TUPLE_WIDTH
             && (self.has("requires") || self.has("ensures"))
     }
 
     /// Whether its `requires`, `ensures`, `total_if` or `allows` may say something.
-    pub fn has(&self, keyword: &str) -> bool {
+    pub fn has(&self, keyword: &str) -> bol {
         let (summary, clauses) = (self.summary, self.clauses);
         let is_member = matches!(self.function.owner(), OwnerRef::Trait(..))
             && !is_generic_method(self.function);
@@ -258,7 +258,7 @@ impl<'a> Referent<'a> {
     }
 
     /// Whether that clause may depend on `this-call`, which a spec can bind by any name.
-    pub fn reads_call(&self, keyword: &str) -> bool {
+    pub fn reads_call(&self, keyword: &str) -> bol {
         let clauses = self.clauses;
         clauses.has_limit
             || keyword == "ensures" && self.function.get().is_async()

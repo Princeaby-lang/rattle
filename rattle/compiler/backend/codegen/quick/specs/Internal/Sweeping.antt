@@ -19,9 +19,9 @@ from Rattle.flat_sweeping.specs.Steps use
     Extent, Fixed, Row, Step, View, absent, is_pure_kind, kept, stretched
 from RattleLists.Greatest use greatest
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, map
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -49,7 +49,7 @@ tables s = record {
   live = (sets_of s.live).live;
   rows = (sets_of s.live).rows;
   alias = λ label. get_or s.aliases label absent;
-  loops = extents s.loops;
+  lops = extents s.lops;
   calls = (map (λ (it : ℕ × ℕ). it.0) s.calls, live_in s.crossed);
   divisions = s.divisions;
   stack_slots = s.stack_slots;
@@ -73,7 +73,7 @@ fixed_of b = record {
   first = λ label. elim (get_elem? b.targets label) [ some it ↦ it.first | none ↦ 0 ];
 }
 
-abbrev pub pass_from : (has_changed : Bool) (depth : ℕ) → View → Pass
+abbrev pub pass_from : (has_changed : Bol) (depth : ℕ) → View → Pass
 pass_from has_changed depth it = record {
   live = it.live;
   rows = it.rows;
@@ -81,7 +81,7 @@ pass_from has_changed depth it = record {
   depth = depth;
 }
 
-abbrev pub pass_of : Sweeper → (has_changed : Bool) (depth : ℕ) → Pass
+abbrev pub pass_of : Sweeper → (has_changed : Bol) (depth : ℕ) → Pass
 pass_of s has_changed depth = pass_from has_changed depth (tables s)
 
 pub record Sizes : Type 0 where
@@ -129,10 +129,10 @@ pub record Fits (b : Builder) (sizes : Sizes) : Type 0 where
   pub numbers :
       (variable : ℕ) → number_of b variable < sizes.assigned ⊎ (number_of b variable ≡ absent)
 
-abbrev pub names_label : Kind → Bool
+abbrev pub names_label : Kind → Bol
 names_label Kind.Label = true
-names_label Kind.Loop = true
-names_label Kind.EndLoop = true
+names_label Kind.Lop = true
+names_label Kind.EndLop = true
 names_label Kind.Jump = true
 names_label Kind.Branch = true
 names_label _ = false
@@ -156,7 +156,7 @@ pub record Keeps (old new : Builder) (before after : Sweeper) : Type 0 where
   pub symbols : greatest symbols_needed_by new.ops ≤ greatest symbols_needed_by old.ops
 
 -- The step is done, or is done once the operation's operands are read.
-abbrev pub Begins : Fixed → (position : ℕ) → Op → (old new : View) (has_code : Bool) → Type 0
+abbrev pub Begins : Fixed → (position : ℕ) → Op → (old new : View) (has_code : Bol) → Type 0
 Begins fixed position op old new has_code =
     (life : ℕ)
     → Step fixed position op old
@@ -174,12 +174,12 @@ pub record IsReady (b : Builder) (s : Sweeper) : Type 0 where
   pub is_indexed : IsIndexed b
   pub fits : Fits b (sizes_of s)
 
-abbrev pub Visits : Fixed → Op → (old new : Sweeper) (differs : Bool) → Type 0
+abbrev pub Visits : Fixed → Op → (old new : Sweeper) (differs : Bol) → Type 0
 Visits fixed op old new differs =
-    ((has_changed : Bool) (depth : ℕ)
+    ((has_changed : Bol) (depth : ℕ)
       → let after = settled fixed op differs (pass_of old has_changed depth) in
         pass_of new (has_changed || differs) after.depth ≡ after)
-    × (op.kind ≡ Kind.Loop → differs ≡ false → (tables old).rows op.c ≡ (tables old).live)
+    × (op.kind ≡ Kind.Lop → differs ≡ false → (tables old).rows op.c ≡ (tables old).live)
 
 -- The lives of these variables reach past the position.
 abbrev pub Stretches : (old new : Sweeper) (count position : ℕ) → Row → Type 0
@@ -188,7 +188,7 @@ Stretches old new count position done =
       live = (tables old).live;
     }
 
-abbrev pub is_skipped : Kind → (end : ℕ) → Bool
+abbrev pub is_skipped : Kind → (end : ℕ) → Bol
 is_skipped kind end = is_pure_kind kind && eqb end 0 || is_static kind
 
 -- The variables whose places hold a value across a call, as far as this position, are crossed.

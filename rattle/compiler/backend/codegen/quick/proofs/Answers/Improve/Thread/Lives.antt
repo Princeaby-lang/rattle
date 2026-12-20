@@ -11,10 +11,10 @@ from Rattle.flat_ir.specs.Program use kind_at
 from Rattle.flat_ir.specs.Tags.Kind use the_tag as tag_of-Kind
 from Rattle.flat_ir.types use Kind
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Rules use bounds, elements
-from native.Bool use eqb, eqb as tags-eqb
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Rules use bounds, elements
+from native.Bol use eqb, eqb as tags-eqb
 from native.List use get_or, length-replicate, replicate
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -26,9 +26,9 @@ none_read zero _ _ = refl
 none_read (suc _) zero _ = refl
 none_read (suc count) (suc index) none = none_read count index none
 
-pub improve-thread-lives-impl-Lives-find-loop-position-init :
-    goal.improve-thread-lives-impl-Lives-find-loop-position-init-goal
-improve-thread-lives-impl-Lives-find-loop-position-init known = record {
+pub improve-thread-lives-impl-Lives-find-lop-position-init :
+    goal.improve-thread-lives-impl-Lives-find-lop-position-init-goal
+improve-thread-lives-impl-Lives-find-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -39,25 +39,25 @@ improve-thread-lives-impl-Lives-find-loop-position-init known = record {
         reads = λ _ _ never. absurd (omega only never);
         are_early = λ index.
             rw (known.fill.ensures.value, none_read known.position.result index 0) (omega only);
-        loops = λ _ _ never. absurd (omega only never);
+        lops = λ _ _ never. absurd (omega only never);
       },
         λ _ never. absurd (omega only never));
 }
 
-pub improve-thread-lives-impl-Lives-find-loop-position-preserved :
-    goal.improve-thread-lives-impl-Lives-find-loop-position-preserved-goal
-improve-thread-lives-impl-Lives-find-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-thread-lives-impl-Lives-find-lop-position-preserved :
+    goal.improve-thread-lives-impl-Lives-find-lop-position-preserved-goal
+improve-thread-lives-impl-Lives-find-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let here = known.loop-position.position in
+          let here = known.lop-position.position in
           let is = known.at-op.ensures.op in
           let latest : (earlier : ℕ)
               → earlier ≤ here
-              → kind_at (program_of known.args.b.now) earlier ≡ Kind.Loop
+              → kind_at (program_of known.args.b.now) earlier ≡ Kind.Lop
               → earlier ≤ (known).if-eq.value =
             λ earlier before kind. elim (known).if-eq.branch [
               | inl v11 ↦ rw v11.value-is before
@@ -79,8 +79,8 @@ improve-thread-lives-impl-Lives-find-loop-position-preserved known =
             ] in
           (finds_next known.args.b.now
               (record known.args.self.old {
-                last_reads = known.loop-position.self-last_reads;
-                loops = known.loop-position.self-loops;
+                last_reads = known.lop-position.self-last_reads;
+                lops = known.lop-position.self-lops;
               })
               _ _ _ here (known).if-eq.value position-holds.0 (rw is at known.note.ensures.value,
                 rw is at known.note-2.ensures.value,

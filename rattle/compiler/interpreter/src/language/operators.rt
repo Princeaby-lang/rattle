@@ -84,7 +84,7 @@ fn comparison<level l>(op: BinaryOp, order: Option<Ordering>) -> Result<Value, F
         BinaryOp::Ge => greater || equal,
         _ => return Err(Fault::InvalidOperands),
     };
-    Ok(Value::Bool(holds))
+    Ok(Value::Bol(holds))
 }
 
 /// Only integers and pointers have `ThreeWay`.
@@ -170,21 +170,21 @@ fn bitwise(op: BinaryOp, ty: IntTy, a: u128, right: Integer) -> Result<Option<u1
     }))
 }
 
-fn bool_binary<level l>(op: BinaryOp, a: bool, b: bool) -> Result<Value, Fault>
+fn bol_binary<level l>(op: BinaryOp, a: bol, b: bol) -> Result<Value, Fault>
     logic l
     ensures { IfOk result (IsPlain {l}) }
 {
     match op {
-        BinaryOp::BitAnd => Ok(Value::Bool(a && b)),
-        BinaryOp::BitOr => Ok(Value::Bool(a || b)),
-        BinaryOp::BitXor => Ok(Value::Bool(a != b)),
-        BinaryOp::BitNand => Ok(Value::Bool(!(a && b))),
+        BinaryOp::BitAnd => Ok(Value::Bol(a && b)),
+        BinaryOp::BitOr => Ok(Value::Bol(a || b)),
+        BinaryOp::BitXor => Ok(Value::Bol(a != b)),
+        BinaryOp::BitNand => Ok(Value::Bol(!(a && b))),
         _ => comparison(op, Some(a.cmp(&b))),
     }
 }
 
 /// A NaN wins, and -0 is below +0.
-fn extreme(wants_least: bool, a: Float, b: Float) -> Number {
+fn extreme(wants_least: bol, a: Float, b: Float) -> Number {
     let (x, y) = (a.number(), b.number());
     let is_less = x < y || x == y && a.is_sign_negative();
     if x.is_nan() || !y.is_nan() && is_less == wants_least {
@@ -223,7 +223,7 @@ fn float_binary<level l>(op: BinaryOp, a: Float, b: Float) -> Result<Value, Faul
     }
 }
 
-/// The bootstrap's backend lacks this, and leaves out the whole function that has it.
+/// The botstrap's backend lacks this, and leaves out the whole function that has it.
 fn float_remainder(x: Number, y: Number) -> Number {
     x % y
 }
@@ -245,7 +245,7 @@ pub(crate) fn binary_value<level l>(
             require(is_shift || *ty == *right_ty, Fault::InvalidOperands)?;
             int_binary(op, *ty, *a, *b)
         }
-        (Value::Bool(a), Value::Bool(b)) => bool_binary(op, *a, *b),
+        (Value::Bol(a), Value::Bol(b)) => bol_binary(op, *a, *b),
         (Value::Pointer(a), Value::Pointer(b)) => number_comparison(op, a.address.cmp(&b.address)),
         (Value::Float(a), Value::Float(b)) => float_binary(op, *a, *b),
         _ => Err(Fault::InvalidOperands),
@@ -272,7 +272,7 @@ pub(crate) fn mul_add_value<level l>(
 fn to_whole(way: Rounding, x: Number) -> Number {
     match way {
         Rounding::TowardZero => x.trunc(),
-        Rounding::TowardNegative => x.floor(),
+        Rounding::TowardNegative => x.flor(),
         Rounding::TowardPositive => x.ceil(),
         Rounding::TiesAway => x.round(),
         Rounding::TiesEven => x.round_ties_even(),
@@ -290,7 +290,7 @@ fn float_unary<level l>(op: UnaryOp, a: Float) -> Result<Value, Fault>
         UnaryOp::Canonical => Ok(Value::Float(Float::new(FloatTy::plain(ty.format), x))),
         UnaryOp::Sqrt(mode) => float_result(mode, ty, x.sqrt()),
         UnaryOp::ToWhole(mode, way) => float_result(mode, ty, to_whole(way, x)),
-        UnaryOp::IsNan => Ok(Value::Bool(x.is_nan())),
+        UnaryOp::IsNan => Ok(Value::Bol(x.is_nan())),
         _ => Err(Fault::InvalidOperands),
     }
 }
@@ -324,7 +324,7 @@ pub(crate) fn unary_value<level l>(op: UnaryOp, value: &Value) -> Result<Value, 
 {
     match value {
         Value::Int(ty, a) => int_unary(op, *ty, *a),
-        Value::Bool(a) if op == UnaryOp::Not => Ok(Value::Bool(!*a)),
+        Value::Bol(a) if op == UnaryOp::Not => Ok(Value::Bol(!*a)),
         Value::Float(a) => float_unary(op, *a),
         _ => Err(Fault::InvalidOperands),
     }

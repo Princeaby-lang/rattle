@@ -15,7 +15,7 @@ from Rattle.syntax.specs.Internal.Nodes use
 from Rattle.syntax.specs.Internal.Tree use Tree
 from Rattle.syntax.types use End, form-Form as Form, token-TokenKind as TokenKind, tree-Node as Node
 from native.List use drop, length, length-map, take, take_of_length-le
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -166,16 +166,16 @@ mod _ (parts : Parts) where
         ≡ take len (stack_of input parts)
   stack_of-take len input = map-take (tree_of input (trees_of input parts.nodes)) len parts.stack
 
-  pub stack_of-finish : (root : Node) (input : Input)
-      → last_tree (trees_of input (parts.nodes ++ [ root ]))
-        ≡ last_tree (stack_of input (record parts { stack = parts.stack ++ [ root ] }))
-  stack_of-finish root input =
+  pub stack_of-finish : (rot : Node) (input : Input)
+      → last_tree (trees_of input (parts.nodes ++ [ rot ]))
+        ≡ last_tree (stack_of input (record parts { stack = parts.stack ++ [ rot ] }))
+  stack_of-finish rot input =
       let tree = tree_of input (trees_of input parts.nodes) in
-      ap last_tree (trees_after-++ input [] parts.nodes [ root ])
-      ∙ last_tree-push (trees_of input parts.nodes) (tree root)
+      ap last_tree (trees_after-++ input [] parts.nodes [ rot ])
+      ∙ last_tree-push (trees_of input parts.nodes) (tree rot)
       ∙ sym (
-          ap last_tree (map-++ tree parts.stack [ root ])
-          ∙ last_tree-push (map tree parts.stack) (tree root))
+          ap last_tree (map-++ tree parts.stack [ rot ])
+          ∙ last_tree-push (map tree parts.stack) (tree rot))
 
 mod _ (parts : Parts) (form : Form) (kind : TokenKind) (span : Extent) where
   abbrev pub new_leaf : Node
@@ -262,7 +262,7 @@ mod _ (parts : Parts) (form : Form) (first : ℕ) (span : Extent) where
       let kept = take first parts.stack in
       let tree = tree_of input (trees_of input parts.nodes) in
       map-++ (tree_of input (trees_of input with_parent.nodes)) kept [ new_parent ]
-      ∙ ap₂ (λ (below : List Tree) (root : Tree). below ++ [ root ])
+      ∙ ap₂ (λ (below : List Tree) (rot : Tree). below ++ [ rot ])
           (stack-moved input parts.nodes moved_nodes kept moved
               (AreLinked-take parts.nodes first parts.stack linked)
             ∙ map-take tree first parts.stack)
@@ -323,13 +323,13 @@ pub truncated_pieces : (text : Text) (parts : Parts) (len : ℕ)
 unfolding has_pieces
 truncated_pieces text parts len all = grind_qf (are_pieces_split text len parts.stack)
 
-pub with_root_pieces : (text : Text) (parts : Parts) (below : List Node) (root : Node)
-    → parts.stack ≡ below ++ [ root ]
+pub with_rot_pieces : (text : Text) (parts : Parts) (below : List Node) (rot : Node)
+    → parts.stack ≡ below ++ [ rot ]
     → has_pieces text parts ≡ true
-    → are_pieces text (parts.nodes ++ [ root ]) ≡ true
+    → are_pieces text (parts.nodes ++ [ rot ]) ≡ true
 unfolding has_pieces
-with_root_pieces text parts below root is_top all =
-    grind_qf (are_pieces-++ text parts.nodes [ root ], are_pieces-++ text below [ root ])
+with_rot_pieces text parts below rot is_top all =
+    grind_qf (are_pieces-++ text parts.nodes [ rot ], are_pieces-++ text below [ rot ])
 
 pub with_parent_pieces : (text : Text) (parts : Parts) (form : Form) (first : ℕ) (span : Extent)
     → has_pieces text (with_parent parts form first span)

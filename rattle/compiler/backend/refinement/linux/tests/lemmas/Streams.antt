@@ -25,19 +25,19 @@ from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use FunctionId, i64
 from RattleLanguage.Value use from_bits
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Lts
 from X86.Init use eqNat, ◌==◌
 from X86.Isa use x86Isa
-from X86.Proofs.Basics use and_left, and_right, by_cases, eq_of_beq
+from X86.Profs.Basics use and_left, and_right, by_cases, eq_of_beq
 from X86.Std.List use eqList
 from X86User.Abi.Elf use File
 from X86User.Abi.Sysno use Sysno
 from X86User.Correct use Start
 use X86User.Exec.Interp
 from X86User.Linux.Execve.Loaded use Launch
-from X86User.Linux.Host use Host, boot
+from X86User.Linux.Host use Host, bot
 from X86User.Linux.Interface use
     Arg, Notice, Request, Request-Reply, SyscallReply, eqKernelChoice, eqRequest, interface, syscall
 from X86User.Linux.Kernel use linux
@@ -50,12 +50,12 @@ from X86User.Machine.Step use Step, StepLabel
 from X86User.Machine.UserConfig use UserConfig
 use X86User.Machine.World
 from X86User.Machine.World use World
-from X86User.Proofs.Interp use userInterpreterExact
-from X86User.Proofs.Load use load_loaded
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
+from X86User.Profs.Interp use userInterpreterExact
+from X86User.Profs.Load use load_loaded
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use IsPrefix, List, [], append-nil, append_assoc, foldl, map, ◌++◌, ◌∷◌
 from std.Logic use ∥∥₁_elim, ∥∥₁_map
@@ -106,7 +106,7 @@ Flows before event after =
     × (before.output ++ in_event bytes_written event ≡ after.output)
 
 -- Any call may be short or fail. Other descriptors give anything.
-abbrev pipes : (input : List ℕ) (will_reply : Bool) → World interface Streams
+abbrev pipes : (input : List ℕ) (will_reply : Bol) → World interface Streams
 pipes input will_reply = record {
   Initial = λ _ state. (state.unread ≡ input) × (state.output ≡ []);
   input = λ state _. state;
@@ -123,7 +123,7 @@ abbrev Piped : Type 0
 Piped = Closed interface State Streams
 
 mod _ (input : List ℕ) where
-  is_passive : (will_reply : Bool) {config : UserConfig} {how : Launch} {start : Piped}
+  is_passive : (will_reply : Bol) {config : UserConfig} {how : Launch} {start : Piped}
       → start.trace ≡ []
       → IsPassive (pipes input will_reply) config how start
   is_passive will_reply {config} {how} {start} is_new = record {
@@ -189,7 +189,7 @@ writes_buffers = record {
 }
 
 adds_reply :
-    (bytes : Exchange → List ℕ) (trace : List Event) (is_hidden was_asked : Bool) (thread : ℕ)
+    (bytes : Exchange → List ℕ) (trace : List Event) (is_hidden was_asked : Bol) (thread : ℕ)
     (it : Exchange)
     → let asked = requested thread it.request in
       all_of bytes
@@ -227,7 +227,7 @@ with_event :
 with_event bytes trace [] last = adds bytes trace last
 with_event bytes trace (first ∷ rest) last = with_event bytes (add_event trace first) rest last
 
-mod _ (input : List ℕ) (will_reply : Bool) where
+mod _ (input : List ℕ) (will_reply : Bol) where
   abbrev Accounts : Piped → Type 0
   Accounts now =
       (all_of bytes_read (seen launch now).trace ++ now.world.unread ≡ input)
@@ -276,7 +276,7 @@ mod _ {config : RuntimeConfig} {program : Program} {main : FunctionId} (claim : 
           starts).is_defined
         λ now _. does_its_part input now
 
-  outputs_a_prefix : (will_reply : Bool) (now : Piped)
+  outputs_a_prefix : (will_reply : Bol) (now : Piped)
       → Start host (pipes input will_reply) file launch start
       → Reachable x86Isa host.config linux (pipes input will_reply) start now
       → ∥ IsPrefix now.world.output input ∥₁
@@ -309,7 +309,7 @@ after_event before (reply thread asked answer) =
     }
 after_event before _ = before
 
-abbrev is_heard : Streams → LinuxEvent → Bool
+abbrev is_heard : Streams → LinuxEvent → Bol
 is_heard _ (notice _ _) = true
 is_heard _ (request _ _) = true
 is_heard before (reply thread (syscall call args is_cut) answer) =
@@ -318,7 +318,7 @@ is_heard before (reply thread (syscall call args is_cut) answer) =
     && in_event bytes_read it ++ (after_event before it).unread == before.unread
 is_heard _ _ = false
 
-hears : (input : List ℕ) (will_reply : Bool) (before : Streams) (event : LinuxEvent)
+hears : (input : List ℕ) (will_reply : Bol) (before : Streams) (event : LinuxEvent)
     → is_heard before event ≡ true
     → World.Step (pipes input will_reply) before (none, some event) (after_event before event)
 hears _ _ _ (notice _ _) _ = World.Step.notice
@@ -365,12 +365,12 @@ mod _ (input : List ℕ) (first : Machine) where
   abbrev piped : Piped
   piped = record { machine = first; world = record { unread = input; output = [] }; trace = [] }
 
-  mod _ (will_reply : Bool) where
+  mod _ (will_reply : Bol) where
     starts : (file : File)
         → loaded file ≡ some first
         → Start plain_host (pipes input will_reply) file launch piped
     starts file found = record {
-      machine = load_loaded (boot plain_host) file launch _ first found;
+      machine = load_loaded (bot plain_host) file launch _ first found;
       world = (refl, refl);
       trace = refl;
     }
@@ -419,11 +419,11 @@ Leaves output first =
     × ((seen launch (last_of first)).status ≡ exited 1)
 
 it_copies : WhenLoaded (loaded (copier 0)) (Leaves [ 7, 8 ])
-unfolding x86_user-specs-Proofs-Unfold-all advance proceed
+unfolding x86_user-specs-Profs-Unfold-all advance proceed
 it_copies = (refl, refl)
 
 it_skips : WhenLoaded (loaded (copier 1)) (Leaves [ 8, 0 ])
-unfolding x86_user-specs-Proofs-Unfold-all advance proceed
+unfolding x86_user-specs-Profs-Unfold-all advance proceed
 it_skips = (refl, refl)
 
 skipping_is_refused :
@@ -449,6 +449,6 @@ makes_up_input : (after : Streams)
       } in
       (outside never_hangs).Replies no_subscription 0 asked answer no_subscription
       × ¬ ((pipes [ 7 ] true).Replies (record { unread = [ 7 ]; output = [] }) 0 asked answer after)
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 makes_up_input after = ((refl, refl, tt),
     λ replies. let clash : 8 ∷ after.unread ≡ [ 7 ] = replies.1.0 in grind_qf only clash)

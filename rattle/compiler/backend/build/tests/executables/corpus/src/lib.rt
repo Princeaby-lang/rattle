@@ -7,7 +7,7 @@ use limits::CompilationConfig;
 use mir_optimizer::Budget;
 use o3_worker::Worker;
 use backend::{Config, DEFAULT_FUEL, Scope, compile_crate, executable_from, rewrite_crate};
-use pool::Pool;
+use pol::Pol;
 use test_programs::FIRST_O3_SEED;
 use whole_programs::generated;
 pub use whole_programs::{
@@ -47,27 +47,27 @@ pub fn build(
     program: &Program,
     way: Way,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<Vec<u8>> {
     let config = match way {
         Way::Unoptimized => Config::baseline(),
         Way::AtOnce(scope) => Config::o3(scope),
         Way::OverOptimizedLibrary => Config::dev_over_optimized_library(DEFAULT_FUEL),
-        Way::Separately => return separately(program, workers, pool),
+        Way::Separately => return separately(program, workers, pol),
     };
-    let built = backend::build(input_of(program), config, workers, pool);
+    let built = backend::build(input_of(program), config, workers, pol);
     if let Err(reason) = &built {
         eprintln!("{}: {:?}", program.name, reason);
     }
     Some(built.ok()?.bytes.to_vec())
 }
 
-fn separately(program: &Program, workers: &mut Vec<Worker>, pool: &Pool) -> Option<Vec<u8>> {
+fn separately(program: &Program, workers: &mut Vec<Worker>, pol: &Pol) -> Option<Vec<u8>> {
     let (mut rewrites, mut pieces) = (Vec::new(), Vec::new());
     for (index, id) in program.crates.iter().enumerate() {
         let crates = program.bodies.get(index..)?;
-        let rewrite = rewrite_crate(*id, crates, CompilationConfig::default(), budget(), pool)?;
-        let own = compile_crate(crates, &rewrite, workers, pool).ok()?;
+        let rewrite = rewrite_crate(*id, crates, CompilationConfig::default(), budget(), pol)?;
+        let own = compile_crate(crates, &rewrite, workers, pol).ok()?;
         pieces.append(&mut own.into_vec());
         rewrites.push(rewrite);
     }
@@ -77,7 +77,7 @@ fn separately(program: &Program, workers: &mut Vec<Worker>, pool: &Pool) -> Opti
         program.main,
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )
     .ok()?;
     Some(
@@ -98,5 +98,5 @@ pub fn budget() -> Budget {
 }
 
 pub fn worker() -> Worker {
-    Worker::fresh().expect("room for the tables")
+    Worker::fresh().expect("rom for the tables")
 }

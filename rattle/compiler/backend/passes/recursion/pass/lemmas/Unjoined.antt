@@ -18,9 +18,9 @@ from RattleLemmas.Options use IsSome
 from RattleRecursion.Owed use
     Ending, Held, Holds, Owed, after_call, earlier, elsewhere, ending, held_by, holding, in_both,
     is_first_test, is_same_type, is_truth, joined, joined_with, just_result, push, result, returned
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 use std.Option as maybe
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, subst, ◌≡◌
@@ -39,7 +39,7 @@ IsJust _ = ⊤
 abbrev EndsJust : Ending → Type 0
 EndsJust it = (holds : Holds) → AreAlone holds → IsJust (it holds)
 
-either : {A : Type 0} (P : A → Type 0) (test : Bool) (a b : A) → P a → P b → P (cond test a b)
+either : {A : Type 0} (P : A → Type 0) (test : Bol) (a b : A) → P a → P b → P (cond test a b)
 either _ true _ _ p _ = p
 either _ false _ _ _ q = q
 
@@ -58,7 +58,7 @@ read_alone holds (Syntax.constant ty bits) _ =
 returns_just : (ty : Ty) (it : Held) → IsAlone it → IsJust (returned ty it)
 returns_just ty (earlier _) _ = by_test (is_same_type ty Ty.unit)
   where
-    by_test : (test : Bool) → IsJust (only_if test just_result)
+    by_test : (test : Bol) → IsJust (only_if test just_result)
     by_test true = tt
     by_test false = tt
 returns_just _ result _ = tt
@@ -91,7 +91,7 @@ ends_just ty next exits (Syntax.block inner ⨾ rest) p q holds all =
     let later = ends_just ty next exits rest p q in
     ends_just ty after (push after exits) inner later (pushed_just after exits later q) holds all
 ends_just ty next exits (Statement.cond test on_true on_false ⨾ rest) _ _ holds _ =
-    let arm = λ (body : Body) (truth : Bool).
+    let arm = λ (body : Body) (truth : Bol).
       ending maybe.none ty (ending maybe.none ty next exits rest) exits body
         (record holds { tested = maybe.some truth }) in
     either IsJust (is_first_test holds test) (in_both (arm on_true true) (arm on_false false))
@@ -119,7 +119,7 @@ mod _ (walk : Walk) (unjoined : walk.join ≡ None) where
   beyond_just (next, exits) (maybe.some (Level.Rest rest)) p =
       (just_at next exits (body_of rest) p, p.1)
   beyond_just (next, exits) (maybe.some Level.Block) (p, q) = (p, pushed_just next exits p q)
-  beyond_just (_, exits) (maybe.some Level.Loop) (_, q) =
+  beyond_just (_, exits) (maybe.some Level.Lop) (_, q) =
       (λ _ _. tt, pushed_just elsewhere exits (λ _ _. tt) q)
   beyond_just _ maybe.none _ = (λ _ _. tt, λ _ _ _. tt)
 

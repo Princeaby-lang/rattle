@@ -24,20 +24,20 @@ from RattleLanguage.Bytes use from_list
 from RattleLanguage.MemoryOp use map_pages
 from RattleLanguage.Syntax use FunctionId, u32, u64
 from RattleLanguage.Value use Pointer, int, ptr
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use linux_calls
 from X86.Init use ◌∈◌
 from X86User.Abi.Elf use File
 from X86User.Abi.Sysno use Sysno
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, false≢true, true
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim
 from std.Option use none, some, some-injective
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev is_call : (name : String) → Builtin → Bool
+abbrev is_call : (name : String) → Builtin → Bol
 is_call wanted (system_call name _) = is_named wanted name
 is_call _ _ = false
 
@@ -46,8 +46,8 @@ IsCall name operation = is_call name operation ≡ true
 
 -- ## Two files
 
-abbrev soon : Machine → Snapshot
-soon first = snapshot (later (in_world first) 40)
+abbrev son : Machine → Snapshot
+son first = snapshot (later (in_world first) 40)
 
 -- read(0, rsp, 2), which gets no reply.
 abbrev reader : File
@@ -59,8 +59,8 @@ one_request = [ requested 0 (record { name = "read"; arguments = [ 0, 2 ]; sent 
 abbrev HasAsked : Snapshot → Type 0
 HasAsked seen = seen.trace ≡ one_request
 
-does_ask : WhenLoaded (loaded reader) λ first. HasAsked (soon first)
-unfolding x86_user-specs-Proofs-Unfold-all proceed call_table
+does_ask : WhenLoaded (loaded reader) λ first. HasAsked (son first)
+unfolding x86_user-specs-Profs-Unfold-all proceed call_table
 does_ask = refl
 
 abbrev just_panics : File
@@ -69,8 +69,8 @@ just_panics = elf_with [ 0x0f, 0x0b ]  -- ud2
 abbrev HasPanicked : Snapshot → Type 0
 HasPanicked seen = seen.status ≡ panicked
 
-does_panic : WhenLoaded (loaded just_panics) λ first. HasPanicked (soon first)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+does_panic : WhenLoaded (loaded just_panics) λ first. HasPanicked (son first)
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_panic = refl
 
 -- ## What a limit rules out, whatever else the claim allows
@@ -81,15 +81,15 @@ mod _ (config : RuntimeConfig) (program : Program) (main : FunctionId) (claim : 
   OnlyWrites = MeetsClaim config program main λ _. record claim { limit = some (IsCall "write") }
 
   what_shows : (file : File) (Holds : Snapshot → Type 0)
-      → WhenLoaded (loaded file) (λ first. Holds (soon first))
+      → WhenLoaded (loaded file) (λ first. Holds (son first))
       → OnlyWrites file
       → (seen : Snapshot) × Holds seen × ShowsOnly (some (IsCall "write")) seen
   what_shows file Holds ran meets =
-      let (first, found, holds) = when_loaded (loaded file) (λ first. Holds (soon first)) ran in
+      let (first, found, holds) = when_loaded (loaded file) (λ first. Holds (son first)) ran in
       let runs = usually_runs_well (
         meets.runs plain_host launch never_hangs (in_world first) (host_exists is_plain)
           (starts never_hangs first file found)) in
-      (soon first, holds, (runs.keeps _ (later_is_reached never_hangs (in_world first) 40)).limit)
+      (son first, holds, (runs.keeps _ (later_is_reached never_hangs (in_world first) 40)).limit)
 
   an_unanswered_read_is_refused : ¬ (OnlyWrites reader)
   an_unanswered_read_is_refused meets =
@@ -132,8 +132,8 @@ a_read_and_an_overflow buffer _ = λ _ passes.
       listed = refl;
       header = from_list [];
       list = from_list [];
-      footprint = _;
-      has_footprint = refl;
+      fotprint = _;
+      has_fotprint = refl;
       arguments = refl;
     },
         tt) ∣₁,
@@ -154,7 +154,7 @@ not_listed (_ ∷ rest) (◌∈◌.tail member) lacks = not_listed rest member l
 mod _ {source : Source} (limited : IsLimited source (IsCall "write")) where
   nothing_reads :
       (operation : Builtin) → MayDo limited operation → ¬ (IsCallFor operation Sysno.read [])
-  unfolding x86_user-specs-Proofs-Unfold-all call_table
+  unfolding x86_user-specs-Profs-Unfold-all call_table
   nothing_reads (system_call name _) may named = ∥∥₁_elim may ⊥_prop λ (it, same, asked).
       let Named = λ (name : String).
         IsRequestable source.program.system_calls (IsCall "write") (record it { name = name }) in

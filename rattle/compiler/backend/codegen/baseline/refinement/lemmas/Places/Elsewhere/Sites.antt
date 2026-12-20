@@ -21,8 +21,8 @@ from Rattle.x64_refinement.specs.Lemmas.Operands use
 from Rattle.x64_refinement.specs.Lemmas.Places.Accesses use HasStored, has_stored, is_shared
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use Encodes, IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_equality, by_test, set_changes, store_writes
-from RattleFunction.Proofs.Moves use frame_after_store
+from RattleFunction.Profs.Blocks use by_equality, by_test, set_changes, store_writes
+from RattleFunction.Profs.Moves use frame_after_store
 from RattleLanguage.Bytes use Bytes, in_range, overwrite, range
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use BlockId, Byte, Pointer, Provenance, Value, byte, to_block, uninit
@@ -30,10 +30,10 @@ use RattleMachine.History
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Block, Memory, access, store_bytes, write_block
 from RattleMemory.Result use Result, done, require, ◌>>=◌, ◌>>◌
-from RattleTables.Proofs.View use same_view
-from native.Bool use eqb, ltb
+from RattleTables.Profs.View use same_view
+from native.Bol use eqb, ltb
 from native.List use set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -142,7 +142,7 @@ mod _ {linked : Linked} {this : Activation linked} {h : Heap} {scope : Scope thi
         → CanCallOn this h (site.start + offset) size (s.register Rsp)
     can_call_on_part _ now = record {
       can_push = record {
-        has_room = omega only (now.ready.has_rsp, (bounds this).0);
+        has_rom = omega only (now.ready.has_rsp, (bounds this).0);
         is_hidden = λ a low high.
             site.is_hidden a
               (inr (inl (omega only (low, high, now.ready.has_rsp, (bounds this).0))));
@@ -258,13 +258,13 @@ mod _ (memory : Memory) (pointer : Pointer) (size align : ℕ) where
   stores_any some_bytes others after =
       by_parts (eqb (pointer.address % align) 0) (eqb size 0) (access memory pointer size)
     where
-      if_writable : (id : BlockId) (block : Block) (may : Bool)
+      if_writable : (id : BlockId) (block : Block) (may : Bol)
           → (require may >> done (written id block some_bytes)) ≡ done after
           → (it : Memory) × ((require may >> done (written id block others)) ≡ done it)
       if_writable _ _ true _ = (_, refl)
       if_writable _ _ false never = absurd (cc only never)
 
-      by_parts : (is_aligned is_empty : Bool) (found : Result (BlockId × Block))
+      by_parts : (is_aligned is_empty : Bol) (found : Result (BlockId × Block))
           → (require is_aligned
               >> cond is_empty (done memory) (found >>= write_block memory pointer size some_bytes))
             ≡ done after

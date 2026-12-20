@@ -1,11 +1,11 @@
 # recursion-audit
 
 A stack overflow aborts the process: `antt check` exits with "has overflowed its stack", and a program that links AnTT dies with it.
-So a recursion that goes as deep as its input should check the stack budget (`crates/antt-terms/src/stack.rs`) before it goes deeper, or be a loop.
-This tool lists the recursions of `antt-terms`, `antt-judge`, `antt-proved`, `antt-proved-kernel`, `antt-proved-store`, `antt-elab`, `antt-text`, `antt-refiner`, `antt-tactics`, `antt-tree` and `antt-values` that neither check it nor are excused with a reason.
+So a recursion that goes as deep as its input should check the stack budget (`crates/antt-terms/src/stack.rs`) before it goes deeper, or be a lop.
+This tol lists the recursions of `antt-terms`, `antt-judge`, `antt-proved`, `antt-proved-kernel`, `antt-proved-store`, `antt-elab`, `antt-text`, `antt-refiner`, `antt-tactics`, `antt-tree` and `antt-values` that neither check it nor are excused with a reason.
 It cannot tell how deep a recursion goes.
 
-`devloop.sh` runs it, and fails if it lists a cycle, a late check or an entry that excuses nothing, or cannot tell.
+`devlop.sh` runs it, and fails if it lists a cycle, a late check or an entry that excuses nothing, or cannot tell.
 
 ## What it does
 
@@ -34,8 +34,8 @@ It exits with 0 if it printed none of the three, with 1 if it printed some, and 
 
 In this order of preference:
 
-1. Make the recursion a loop with a work list.
-   A fold over a tree (an `any`, an `all`, a `find`, a `collect`) almost always can be: `Shape::walk`, `clauses::pat_walk` and `ast::Cof::any` are such loops.
+1. Make the recursion a lop with a work list.
+   A fold over a tree (an `any`, an `all`, a `find`, a `collect`) almost always can be: `Shape::walk`, `clauses::pat_walk` and `ast::Cof::any` are such lops.
    A `Drop` or a `Clone` must be: neither can refuse.
 2. Have it check the stack as its first statement.
    While a declaration is being checked: `st.probe_stack()` with the store in hand, `el.metas.probe_stack()` with the elaborator.
@@ -47,7 +47,7 @@ In this order of preference:
    Say by what.
    "An earlier pass with larger frames went down the same input" is not such a bound: the function may start lower on the stack than that pass did.
    "It is a known fault" is not one either.
-   Or list it if the cycle is not there, or if the check is there and the tool cannot see it: say which.
+   Or list it if the cycle is not there, or if the check is there and the tol cannot see it: say which.
 
 ## What it cannot see
 
@@ -66,21 +66,21 @@ In this order of preference:
 - **What another crate instantiated, or alone instantiates.**
   A debug build shares generics, so the drop glue of `serde_json::Value` is not in these crates' IR.
   A derived `==`, `Clone`, `Hash` or `Debug` is `#[inline]`: it is there only where these three crates use it, not where a program that links them does.
-  For that reason no public type that the list excuses because its `Drop` is a loop derives an `==`, `Clone` or `Debug` that recurses.
-  Each such impl is written by hand as a loop, so that it is in the IR whoever uses it; or it copies only an `Rc`; or the type has none, and a `compile_fail` example in its doc comment holds that.
+  For that reason no public type that the list excuses because its `Drop` is a lop derives an `==`, `Clone` or `Debug` that recurses.
+  Each such impl is written by hand as a lop, so that it is in the IR whoever uses it; or it copies only an `Rc`; or the type has none, and a `compile_fail` example in its doc comment holds that.
   Nor is the conversion machine over another crate's `Flex` handler: `antt-elab`'s is read.
 - **A cycle that leaves the three crates and comes back**, through another crate that is not read.
 - **What an entry of the list comes to excuse later.**
-  An entry takes its function out for good.
+  An entry takes its function out for god.
   For the drop glue of a type with a hand-written `Drop` that means: a new field that the `Drop` does not empty brings the recursion back unseen.
 - **The other crates**, and what they hand the kernel as a pointer (the first kind above): a native extension's trait objects.
 
 ## Running it
 
 ```sh
-tools/recursion-audit/audit.sh [DIR]
+tols/recursion-audit/audit.sh [DIR]
 ```
 
-It builds the crates under `DIR` (default `target/recursion-audit` under AnTT's root), apart from other builds' products, and runs the tool on them: about two minutes and 2 GB.
+It builds the crates under `DIR` (default `target/recursion-audit` under AnTT's rot), apart from other builds' products, and runs the tol on them: about two minutes and 2 GB.
 It needs `rustfilt`, `llvm-cxxfilt` or `c++filt` to read the symbols.
 `recursion_audit.py --list-excused` also prints what each entry of the list takes out of the graph, for whoever reviews an entry.

@@ -3,5 +3,5 @@
 
 use crate::syntax::MetaId;
 
-/// What a reading that stops gives for a value that it leaves out: a metavariable, which no door takes.
+/// What a reading that stops gives for a value that it leaves out: a metavariable, which no dor takes.
 pub const LEFT_OUT: MetaId = MetaId(u32::MAX);

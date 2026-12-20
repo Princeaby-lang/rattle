@@ -17,19 +17,19 @@ use X86.Config.Vmx.{Vmcs}
 use X86.Delivery.EventKind.{eqEventKind}
 use X86.Delivery.EventKind.EventKind.{softwareException, softwareInterrupt}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, false, max, min, mulNat, none, some, true, !◌, if◌then◌else◌,
+  Bol, List, Nat, [], addNat, eqBits, false, max, min, mulNat, none, some, true, !◌, if◌then◌else◌,
   ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Msr.Masks.{anyWithin, bitsAt, bitsBelow}
 use X86.Msr.VmxSupport
 use X86.Sem.Breakpoint.{resetDue}
 use X86.Sem.Fault.{stuckIf, stuckUnless}
-use X86.Sem.PageRoot.{checkShortRoot}
+use X86.Sem.PageRot.{checkShortRot}
 use X86.Sem.Registers.{forgetUpperHalf, writeApic}
 use X86.Sem.SegmentLoad.{setSegment}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, anyOf, cpu, maybe, modifyRegs, onFault, pure, regs, showsBare, showsIf, startRegs,
+  Sem, anyBol, anyOf, cpu, maybe, modifyRegs, onFault, pure, regs, showsBare, showsIf, startRegs,
   when, whenShown, whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{clearUpperRsp}
@@ -49,7 +49,7 @@ use X86.State.Vmcs.{
 use X86.State.VmxControl
 use X86.State.VmxControl.{Vmcs-has, VmxControl}
 use X86.State.VmxExit
-use X86.State.VmxState.{VmxGuest, VmxRoot}
+use X86.State.VmxState.{VmxGuest, VmxRot}
 use X86.Std.List
 use X86.Std.Option
 use X86.Virt.Common.{
@@ -65,7 +65,7 @@ use X86.Virt.Vmx.Check.{EntryRules-hold, Vmcs-loadable}
 use X86.Virt.Vmx.CheckControls.{Vmcs-msrLists, Vmcs-pages, Vmcs-settingsAllowed}
 use X86.Virt.Vmx.CheckGuest.{Vmcs-eferRules, VmxGuest-guestFailure}
 use X86.Virt.Vmx.Exit.{VmxGuest-delivers, VmxGuest-loadHost, VmxGuest-savePpr, anyUnusable}
-use X86.Virt.Vmx.Field.{VmxRoot-activated, VmxRoot-hold}
+use X86.Virt.Vmx.Field.{VmxRot-activated, VmxRot-hold}
 use X86.Virt.Vmx.Format.{
   ActivityState-all, ExitReason-entryFailed, PendingDebug-busLock, PendingDebug-enabled,
   PendingDebug-hits, PendingDebug-singleStep, PendingDebug-transaction,
@@ -148,7 +148,7 @@ VmxGuest-activity g =
     else Option.getD (List.find? (Vmcs-inState g.vmcs) ActivityState-all) active
 
 -- Traps outlast an injection only as they would an INT n after MOV SS.
-unfoldable pub VmxGuest-keepsTraps : (g : VmxGuest) → Sem Bool
+unfoldable pub VmxGuest-keepsTraps : (g : VmxGuest) → Sem Bol
 VmxGuest-keepsTraps g = do
   r ← regs
   let event = Vmcs-injected g.vmcs
@@ -156,7 +156,7 @@ VmxGuest-keepsTraps g = do
   if ! g.injecting then pure (VmxGuest-activity g == active || VmxGuest-activity g == halted)
       else if r.cr4.fred || r.interruptShadow != InterruptShadow.movSs || ! software then pure false
       else if EventWord-kind event == softwareInterrupt || EventWord-namesTrap event then pure true
-      else anyBool
+      else anyBol
 
 -- After MOV SS the next instruction makes its own single-step trap. A step held over one that
 -- is not stepped is not modelled.
@@ -222,7 +222,7 @@ VmxGuest-structures g =
     let v = g.vmcs in
     let sized : Nat → Nat → Nat × Nat = λ field size. (Bits.toNat (Vmcs.get v field), size) in
     List.map (λ x. (x, pageBytes))
-      (g.root.region ∷ List.ofOption (Vmcs-shadowVmcs v) ++ List.map (λ x. x.0) g.root.active)
+      (g.rot.region ∷ List.ofOption (Vmcs-shadowVmcs v) ++ List.map (λ x. x.0) g.rot.active)
     ++ List.map (λ x. sized x pageBytes) (Vmcs-select v Vmcs-pages)
     ++ List.map (λ x. sized x.0 (16 * Bits.toNat (Vmcs.get v x.1))) Vmcs-msrLists
     ++ Vmcs-select v [
@@ -233,7 +233,7 @@ VmxGuest-structures g =
 
 -- What changes as the guest runs, and the APIC-access page, overlap another structure.
 -- SDM 3C 27.11 and 32.4.6.2.
-unfoldable pub VmxGuest-aliased : (g : VmxGuest) → Bool
+unfoldable pub VmxGuest-aliased : (g : VmxGuest) → Bol
 VmxGuest-aliased g =
     let alone : List (Nat × Nat) = Vmcs-select g.vmcs [
       (VmxControl.tprShadow, [ (virtualApic, pageBytes) ]),
@@ -259,15 +259,15 @@ VmxGuest-loadApic g = do
   pure next
 
 -- The entry makes a shadow VMCS active. SDM 3C 27.1.
-unfoldable pub VmxGuest-withShadowVmcs : (g : VmxGuest) → Sem VmxRoot
+unfoldable pub VmxGuest-withShadowVmcs : (g : VmxGuest) → Sem VmxRot
 VmxGuest-withShadowVmcs g = elim (Vmcs-shadowVmcs g.vmcs) [
-  | some a ↦ do pure (VmxRoot-hold g.root a (← VmxRoot-activated g.root a))
-  | none ↦ pure g.root
+  | some a ↦ do pure (VmxRot-hold g.rot a (← VmxRot-activated g.rot a))
+  | none ↦ pure g.rot
 ]
 
-unfoldable pub VmxGuest-ofRoot : (x : VmxRoot) (a : PAddr) (v : Vmcs) → VmxGuest
-VmxGuest-ofRoot x a v = record {
-  root = x;
+unfoldable pub VmxGuest-ofRot : (x : VmxRot) (a : PAddr) (v : Vmcs) → VmxGuest
+VmxGuest-ofRot x a v = record {
+  rot = x;
   address = a;
   vmcs = v;
   delaysExits = true;
@@ -320,7 +320,7 @@ VmxGuest-enter g = do
   Virt-misusedIf (VmxGuest-aliased g)
   Virt-leaveLongModeUnless (Vmcs-has v VmxControl.guest64)
   modifyRegs (VmxGuest-guestRegs v)
-  checkShortRoot (Regs-paging (← regs))
+  checkShortRot (Regs-paging (← regs))
   Sem.forM (VmxGuest-loadGuestData v) [ es, ss, ds, fs, gs ]
   Sem.forM (Vmcs-loadPlace v) (Vmcs-select v VmcsRegister-loadedAtEntry)
   when (! Regs-in64BitMode (← regs)) VmxGuest-narrowStack
@@ -338,7 +338,7 @@ VmxGuest-enter g = do
   writeApic λ a. record a { sipiVector = none; preemptionTimer = timer }
   prompt ← showsBare exitsIgnoreInterruptShadow
   VmxGuest-setGuest (record (← VmxGuest-loadTraps next) {
-    root = (← VmxGuest-withShadowVmcs g);
+    rot = (← VmxGuest-withShadowVmcs g);
     vmcs = record v { launched = true };
     delaysExits = ! prompt;
     exitsEarly = prompt && CpuModel-has (← cpu) Feature.hypervisor;

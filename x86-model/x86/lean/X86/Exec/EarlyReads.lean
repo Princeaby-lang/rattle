@@ -14,9 +14,9 @@ inductive ReadAheadOracle
   | fill (e : PageEntry) (a : FillOracle)
   | guestFill (e : PageEntry) (a : GuestFillOracle)
   | dirty (e : PageEntry) (a : GuestDirtyOracle)
-  | read (target : Nat) (la : Bits 64) (values : List Byte) (missed : Nat) (code : Bool)
+  | read (target : Nat) (la : Bits 64) (values : List Byte) (missed : Nat) (code : Bol)
 
-def ReadAhead.step (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging)
+def ReadAhead.step (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging)
     (waiting : Bits 64)
     (acc : Access) (m : Mmu) (old : Option ReadAhead) : ReadAheadOracle →
       Option (MemEvent × Mmu × ReadAhead)

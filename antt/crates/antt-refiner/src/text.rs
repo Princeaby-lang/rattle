@@ -33,7 +33,7 @@ pub struct Holds {
 impl Holds {
     pub fn of(tree: &Tree) -> Holds {
         let own = |k| match tree[TmId::new(k)] {
-            Text::Sibling(d) if d == tree.root() => MEMBER | ITSELF,
+            Text::Sibling(d) if d == tree.rot() => MEMBER | ITSELF,
             Text::Sibling(_) => MEMBER,
             Text::Hole { .. } => HOLE,
             Text::Unfold(..) => UNFOLD,
@@ -75,7 +75,7 @@ pub struct Reading {
     /// the item, constructor or universe that a term was read as
     named: Vec<(TmId, u64)>,
     /// the group has a hole, and stands by its signatures
-    pub by_signatures: bool,
+    pub by_signatures: bol,
 }
 
 impl Reading {
@@ -167,7 +167,7 @@ impl El<'_, '_> {
         self.read.set(e, |it| it | PASSED | reserve);
     }
 
-    pub fn is_only_passed_over(&self, e: TmId) -> bool {
+    pub fn is_only_passed_over(&self, e: TmId) -> bol {
         self.read.each.get(e.ix()) == Some(&PASSED)
     }
 
@@ -190,7 +190,7 @@ impl El<'_, '_> {
 
     /// The terms that stand in no other.
     fn outermost(&self, all: &mut Vec<TmId>) {
-        let (tree, mut left) = (self.tree, vec![self.tree.root()]);
+        let (tree, mut left) = (self.tree, vec![self.tree.rot()]);
         while let Some(d) = left.pop() {
             let mut types = |binders: List<Binder>| all.extend(tree[binders].iter().map(|b| b.ty));
             match tree[d].kind {
@@ -220,7 +220,7 @@ impl El<'_, '_> {
     }
 
     /// Of what is admitted, each term has been read, or stands in text that a rule passes over; and what a term names, the kernel has seen.
-    /// Not seen: a term that is dropped after its check, if it names variables alone, or what stands elsewhere too.
+    /// Not seen: a term that is dropped after its check, if it names variables alone, or what stands elsewhere to.
     pub fn all_text_is_read(&self) -> Res {
         let (tree, mut work) = (self.tree, Vec::new());
         // (a run up to an `open` line admits nothing, and what is derived has no text)
@@ -261,7 +261,7 @@ impl El<'_, '_> {
                 });
             }
         }
-        if let DeclKind::Open { defines: false, .. } = tree[tree.root()].kind {
+        if let DeclKind::Open { defines: false, .. } = tree[tree.rot()].kind {
             return Ok(());
         }
         let put = Set::from_iter(self.items.writer.mentions[..self.items.mentioned].iter());
@@ -275,7 +275,7 @@ impl El<'_, '_> {
         })
     }
 
-    pub fn names_a_member(&self, t: TmId) -> bool {
+    pub fn names_a_member(&self, t: TmId) -> bol {
         self.group_holds(MEMBER) && self.decls.holds.each[t.ix()] & MEMBER != 0
     }
 
@@ -306,16 +306,16 @@ impl El<'_, '_> {
         })
     }
 
-    pub fn has_a_hole(&self, t: TmId) -> bool {
+    pub fn has_a_hole(&self, t: TmId) -> bol {
         self.group_holds(HOLE) && self.decls.holds.each[t.ix()] & HOLE != 0
     }
 
-    pub fn group_holds(&self, what: u8) -> bool {
+    pub fn group_holds(&self, what: u8) -> bol {
         self.decls.holds.any & !self.decls.holds.apart & what != 0
     }
 
     /// Also while its statement is read.
-    pub fn group_holds_a_form(&self) -> bool {
+    pub fn group_holds_a_form(&self) -> bol {
         self.decls.holds.any & UNFOLD != 0
     }
 
@@ -328,7 +328,7 @@ impl El<'_, '_> {
     }
 
     /// The first term in `t`, as it is written, of which `wanted` holds.
-    pub fn find_text(&self, t: TmId, wanted: impl Fn(TmId) -> bool) -> Option<TmId> {
+    pub fn find_text(&self, t: TmId, wanted: impl Fn(TmId) -> bol) -> Option<TmId> {
         let (mut found, mut seen) = (None, antt_values::Set::default());
         self.tree.walk(t, |t| {
             found = found.or(wanted(t).then_some(t));

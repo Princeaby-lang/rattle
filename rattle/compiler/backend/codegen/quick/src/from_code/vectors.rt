@@ -14,7 +14,7 @@ ghost {
 };
 ghost {
   from Rattle.flat.specs.Internal.Code.Vectors use
-    Does, FitsWork, HasLanes, IsFullAt, IsHomeFor, IsOneAt, IsTypeOf, ListsLanes, Looks, Makes,
+    Does, FitsWork, HasLanes, IsFullAt, IsHomeFor, IsOneAt, IsTypeOf, ListsLanes, Loks, Makes,
     form_of
 };
 ghost { from Rattle.flat.specs.Internal.Flow use KeepsFlow };
@@ -55,11 +55,11 @@ pub enum Ahead {
 }
 
 /// Also says whether some value may be a float of eight bytes. If none is, words are only moved.
-pub fn look_ahead(r: &Reader, s: &Written<'_, '_>) -> (Ahead, bool)
+pub fn lok_ahead(r: &Reader, s: &Written<'_, '_>) -> (Ahead, bol)
     requires { CanRead r.now s.now }
 {
     let (mut position, mut wanted) = (0, DOUBLES);
-    loop {
+    lop {
         position = next_notable(r, s, position, wanted);
         if position >= r.code.instructions.len {
             return (Ahead::Nothing, wanted != DOUBLES);
@@ -103,14 +103,14 @@ fn ahead_of(statement: &Statement<'_>) -> Ahead {
 
 /// Whether a value of this type is best moved as a vector.
 #[inline(always)]
-pub fn is_whole<level l>(r: &mut Reader, s: &mut Written<'_, '_>, term: TermId, ty: Type) -> bool
+pub fn is_whole<level l>(r: &mut Reader, s: &mut Written<'_, '_>, term: TermId, ty: Type) -> bol
 where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.old }
     requires named { NamesType r.old s.old term }
-    ensures meaning { Looks (both r.old s.old) (both r.new s.new) λ _. Unit }
+    ensures meaning { Loks (both r.old s.old) (both r.new s.new) λ _. Unit }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
@@ -163,14 +163,14 @@ fn whole_home(ty: Type) -> Type
 }
 
 #[inline(always)]
-pub fn is_pair<level l>(r: &mut Reader, s: &mut Written<'_, '_>, number: u32, held: Datum) -> bool
+pub fn is_pair<level l>(r: &mut Reader, s: &mut Written<'_, '_>, number: u32, held: Datum) -> bol
 where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.old × (number < r.old.code.variables.len) }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. result ≡ is_pair source number held
+        Loks (both r.old s.old) (both r.new s.new) λ source. result ≡ is_pair source number held
     }
     ensures size { IsTrue result → IsPairHome held.ty }
     ensures variables { r.new.own.variables ≡ r.old.own.variables }
@@ -186,14 +186,14 @@ where
 }
 
 #[inline(always)]
-pub fn is_vector<level l>(r: &mut Reader, s: &mut Written<'_, '_>, number: u32, held: Datum) -> bool
+pub fn is_vector<level l>(r: &mut Reader, s: &mut Written<'_, '_>, number: u32, held: Datum) -> bol
 where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.old × (number < r.old.code.variables.len) }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. result ≡ is_vector source number held
+        Loks (both r.old s.old) (both r.new s.new) λ source. result ≡ is_vector source number held
     }
     ensures size { IsTrue result → held.ty ≡ vector_home }
     ensures variables { r.new.own.variables ≡ r.old.own.variables }
@@ -321,7 +321,7 @@ where
     requires exist { HoldsExisting r.old }
     requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
     ensures meaning {
-        Looks
+        Loks
           (both r.old s.old)
           (both r.new s.new)
           λ source. FitsWork source bytes it work result.0 result.1
@@ -354,7 +354,7 @@ where
     requires exist { HoldsExisting r.old }
     requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. Makes source bytes it work first lane
+        Loks (both r.old s.old) (both r.new s.new) λ source. Makes source bytes it work first lane
     }
     ensures exists { GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -384,7 +384,7 @@ where
     requires exist { HoldsExisting r.old × HasWidth otherwise }
     requires inside { IsFitting r.old s.old position it × (it.op ≡ Op.Other) }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source.
+        Loks (both r.old s.old) (both r.new s.new) λ source.
           (IsInteger otherwise → IsInteger result) × ListsLanes source bytes it index result
     }
     ensures exists { HasWidth result × GoesOn r.old r.new }
@@ -408,7 +408,7 @@ where
     requires inside { TablesFit r.old s.old × OperandExists r.old s.old operand }
     requires named { operand < 2 ^ 31 → GivesValue r.old s.old operand }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. HasLanes source bytes operand result
+        Loks (both r.old s.old) (both r.new s.new) λ source. HasLanes source bytes operand result
     }
     ensures exists { HasWidth result × GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -431,7 +431,7 @@ where
     requires inside { TablesFit r.old s.now × OperandExists r.old s.now operand }
     requires named { operand < 2 ^ 31 → GivesValue r.old s.now operand }
     ensures meaning {
-        Looks (both r.old s.now) (both r.new s.now) λ source. IsTypeOf source operand result
+        Loks (both r.old s.now) (both r.new s.now) λ source. IsTypeOf source operand result
     }
     ensures named { NamesType r.new s.now result }
     ensures exists { GoesOn r.old r.new }
@@ -454,7 +454,7 @@ where
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.old × (term < 20) }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. IsOneAt source term result
+        Loks (both r.old s.old) (both r.new s.new) λ source. IsOneAt source term result
     }
     ensures exists { HasWidth result × GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }
@@ -477,7 +477,7 @@ where
     requires inside { TablesFit r.old s.old }
     requires named { NamesType r.old s.old term }
     ensures meaning {
-        Looks (both r.old s.old) (both r.new s.new) λ source. IsFullAt source bytes term result
+        Loks (both r.old s.old) (both r.new s.new) λ source. IsFullAt source bytes term result
     }
     ensures exists { HasWidth result × GoesOn r.old r.new }
     ensures same { KeepsValues r.old s.old r.new s.new }

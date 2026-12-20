@@ -6,9 +6,9 @@
 //! antt said in a recorded run. The two differ where antt was at fault, so these are no fixtures of the accept and reject
 //! gates. What is held here: antt says the one or the other, so that nothing gets worse unseen and a cure needs no edit.
 //!
-//! The second test runs the nets of `fixtures/calls/nets`. The third makes a twin of every accept fixture that has a recursive call (`tools/call-twins/twins.py`, mode U):
+//! The second test runs the nets of `fixtures/calls/nets`. The third makes a twin of every accept fixture that has a recursive call (`tols/call-twins/twins.py`, mode U):
 //! a blank of a recursive call has its value at the call, so the fixtures as written do not open one. The twins do.
-#![cfg(target_os = "linux")] // (the tool bounds its own memory by a call that Linux has)
+#![cfg(target_os = "linux")] // (the tol bounds its own memory by a call that Linux has)
 
 mod common;
 
@@ -16,12 +16,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn antt_root() -> PathBuf {
+fn antt_rot() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// antt run on `text`, alone in a project of its own under `dir`, with its axioms accepted: its exit status, all that it printed, and whether the text has a hole.
-fn run(dir: &Path, text: &str) -> (Option<i32>, String, bool) {
+fn run(dir: &Path, text: &str) -> (Option<i32>, String, bol) {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).expect("a folder");
     common::scratch_project(dir);
@@ -94,7 +94,7 @@ fn rows(file: &Path) -> Vec<Vec<String>> {
 
 #[test]
 fn each_text_is_judged_as_a_right_antt_would_or_as_trunk_did() {
-    let folder = antt_root().join("fixtures/calls");
+    let folder = antt_rot().join("fixtures/calls");
     let table = rows(&folder.join("TABLE.tsv"));
     let listed: BTreeSet<String> = table.iter().map(|r| format!("{}.antt", r[0])).collect();
     let there: BTreeSet<String> = (std::fs::read_dir(&folder).expect("the folder"))
@@ -130,7 +130,7 @@ fn each_text_is_judged_as_a_right_antt_would_or_as_trunk_did() {
 /// with `#` before the first of them is a comment. antt says of each what its line says.
 #[test]
 fn the_nets_are_judged_as_their_lines_say() {
-    let folder = antt_root().join("fixtures/calls/nets");
+    let folder = antt_rot().join("fixtures/calls/nets");
     let mut files: Vec<PathBuf> = (std::fs::read_dir(&folder).expect("the folder"))
         .map(|e| e.expect("an entry").path())
         .collect();
@@ -166,9 +166,9 @@ fn the_accept_fixtures_are_admitted_where_nothing_is_carried() {
     let out = scratch("twins");
     let _ = std::fs::remove_dir_all(&out);
     let made = Command::new(common::python3())
-        .arg(antt_root().join("tools/call-twins/twins.py"))
+        .arg(antt_rot().join("tols/call-twins/twins.py"))
         .arg(&out)
-        .arg(antt_root().join("fixtures/surface/accept"))
+        .arg(antt_rot().join("fixtures/surface/accept"))
         .env("MODES", "U")
         .output()
         .expect("python3 runs");
@@ -182,11 +182,11 @@ fn the_accept_fixtures_are_admitted_where_nothing_is_carried() {
         .collect();
     assert!(
         twins.len() >= 300,
-        "the tool made {} twins: has the fixtures' form moved?",
+        "the tol made {} twins: has the fixtures' form moved?",
         twins.len()
     );
     let refused: BTreeMap<String, String> =
-        (rows(&antt_root().join("fixtures/calls/TWINS-REFUSED.tsv")).into_iter())
+        (rows(&antt_rot().join("fixtures/calls/TWINS-REFUSED.tsv")).into_iter())
             .map(|r| (r[0].clone(), r[1].clone()))
             .collect();
     let workers = 8;

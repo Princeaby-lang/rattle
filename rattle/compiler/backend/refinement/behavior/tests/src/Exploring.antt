@@ -4,14 +4,14 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from RattleBehavior.Behavior use
     Allows, Behavior, HangingCalls, IsSafe, Shows, Source, Status, deadlocked, exited, has_aborted,
     has_exited, has_returned, is_deadlocked
-from RattleBehavior.Proofs.Behavior use IsRunning, IsUnfinished, keeps_safety, keeps_termination
+from RattleBehavior.Profs.Behavior use IsRunning, IsUnfinished, keeps_safety, keeps_termination
 from RattleBehaviorTests.Cells use
     Cell, Places, all_holding, finds_cell, first_cell, holds_at_first, id_of, no_thread_locals,
     pointer_of, starts_with_cells, with_cells
 from RattleBehaviorTests.Explorer use
     Code, Sketch, can_move, each_outcome, each_step, explore, finish, first_sketch, full_fence,
     has_work, if_zero, is_sleeper, learning, raise, start_thread, wait_if_zero, wake_all
-from RattleBehaviorTests.Next use AfterStep, after_step, at_root, holds_more, is_done
+from RattleBehaviorTests.Next use AfterStep, after_step, at_rot, holds_more, is_done
 from RattleBehaviorTests.OneCall use main, success
 from RattleBehaviorTests.Sketches use
     Passes, Scene, after_load, after_store, after_wait, after_waking, sketch_of, sleepers_of,
@@ -24,7 +24,7 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use digits, number_bytes, read_number
 from RattleLanguage.MemoryOp use find_static
 from RattleLanguage.Options use any, is_some, without
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use FunctionId, Ty, acquire_release, u8, user_abort
 from RattleLanguage.Target use little_endian
 from RattleLanguage.Types use scalar
@@ -38,10 +38,10 @@ from RattleMachine.Thread use Computation, Thread, at_node, new_thread
 from RattleMachine.World use Sleeper, World
 from RattleMemory.Memory use ThreadId
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
-from RattleTrees.Tree use node, pure, root
-from native.Bool use all_below, eqb, of_all_below
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use all_below, eqb, of_all_below
 from native.List use get_elem?, get_or, length, length-map, map-set, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -146,11 +146,11 @@ mod _ {A B : Type 0} (f : A → B) where
       let same = ap f (some-injective first a found) in (ap some same, λ _. same)
   map_at (_ ∷ rest) (suc index) a found = map_at rest index a found
 
-pub both : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both true _ holds = (refl, holds)
 both false _ never = absurd (false≢true never)
 
-either : (a b : Bool) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
+either : (a b : Bol) → a || b ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either true _ _ = inl refl
 either false _ holds = inr holds
 
@@ -168,7 +168,7 @@ has_fuel : (code_of : FunctionId → Code) (fuel : ℕ) (threads : List Code) (n
 has_fuel _ zero _ _ never = absurd (false≢true never)
 has_fuel _ (suc less) _ _ holds = (less, refl, holds)
 
-mod _ (code_of : FunctionId → Code) (then : List Code → Sketch → Bool) (threads : List Code)
+mod _ (code_of : FunctionId → Code) (then : List Code → Sketch → Bol) (threads : List Code)
     (now : Sketch) where
   each_step_parts :
       each_step code_of then threads now ≡ true
@@ -233,11 +233,11 @@ mod _ (code_of : FunctionId → Code) where
 abbrev thread_at : (FunctionId → Code) → Places → Position → Thread
 thread_at _ _ (calling id) = new_thread (invocation_of id)
 thread_at code_of _ (entering id) =
-    at_node (root (node (op (inl (reserve for_frame)) λ _. tree_of (code_of id)))) [ pure ]
-thread_at _ _ (before code) = at_node (root (tree_of code)) [ pure ]
+    at_node (rot (node (op (inl (reserve for_frame)) λ _. tree_of (code_of id)))) [ pure ]
+thread_at _ _ (before code) = at_node (rot (tree_of code)) [ pure ]
 thread_at _ places (ready code) =
-    at_node (root (node (operation_of code (pointer_of places (cell_of code))))) [ pure ]
-thread_at _ _ (ended status) = at_node (root (pure (int u8 (pos status)))) []
+    at_node (rot (node (operation_of code (pointer_of places (cell_of code))))) [ pure ]
+thread_at _ _ (ended status) = at_node (rot (pure (int u8 (pos status)))) []
 
 mod _ (code_of : FunctionId → Code) (places : Places) where
   -- The run has fewer than `left` steps to go.
@@ -272,14 +272,14 @@ mod _ (code_of : FunctionId → Code) (places : Places) where
           has_work id (some (code_at code_of own)) ≡ true → IsBusy (thread_at code_of places own)) [
             | calling _ ↦ λ _. (refl, λ _. refl)
             | entering own ↦ λ _.
-                at_root IsBusy (op (inl (reserve for_frame)) λ _. tree_of (code_of own)) [ pure ]
+                at_rot IsBusy (op (inl (reserve for_frame)) λ _. tree_of (code_of own)) [ pure ]
                   (refl, λ _. refl)
             | before code ↦
-                λ _. at_root IsBusy (finding code (operation_of code)) [ pure ] (refl, λ _. refl)
+                λ _. at_rot IsBusy (finding code (operation_of code)) [ pure ] (refl, λ _. refl)
             | ready code ↦
-                λ _. at_root IsBusy _ [ pure ] (is_busy code (pointer_of places (cell_of code)))
+                λ _. at_rot IsBusy _ [ pure ] (is_busy code (pointer_of places (cell_of code)))
             | ended status ↦
-                λ is_main. at_root IsBusy (ret (int u8 (pos status))) [] (ap not is_main, λ _. refl)
+                λ is_main. at_rot IsBusy (ret (int u8 (pos status))) [] (ap not is_main, λ _. refl)
           ]
 
   has_runnable : (left : ℕ) (threads : List Thread) (world : World)
@@ -374,12 +374,12 @@ mod _ (code_of : FunctionId → Code) (places : Places) where
           let threads = map (thread_at code_of places) positions in
           let then = λ (rest : Code). explore code_of fuel (set codes me rest) in
           let Resumed : Computation → World → Type 0 = λ tree world.
-            Explored left (running (set threads me (at_node (root tree) [ pure ])) world) in
+            Explored left (running (set threads me (at_node (rot tree) [ pure ])) world) in
           let goes_on : (rest : Code) (world : World)
               → Passes places (then rest) world
               → Resumed (tree_of rest) world =
             λ rest world. moves_to (ready code) (before rest) fuel world is_at (omega only few) in
-          let branches : (on_zero on_other : Code) (world : World) (is_zero : Bool)
+          let branches : (on_zero on_other : Code) (world : World) (is_zero : Bol)
               → Passes places (then (cond is_zero on_zero on_other)) world
               → Resumed (cond is_zero (tree_of on_zero) (tree_of on_other)) world =
             λ on_zero on_other world. elim [
@@ -468,14 +468,14 @@ mod _ (code_of : FunctionId → Code) (places : Places) where
           → Goes (thread_at code_of places position)
       goes (calling id) is_at _ = quietly (calling id) (entering id) is_at (refl, refl)
       goes (entering id) is_at _ =
-          at_root Goes (op (inl (reserve for_frame)) λ _. tree_of (code_of id)) [ pure ]
+          at_rot Goes (op (inl (reserve for_frame)) λ _. tree_of (code_of id)) [ pure ]
             (quietly (entering id) (before (code_of id)) is_at (refl, refl))
-      goes (before code) is_at _ = at_root Goes (finding code (operation_of code)) [ pure ] λ _.
+      goes (before code) is_at _ = at_rot Goes (finding code (operation_of code)) [ pure ] λ _.
           finds_cell places (world_of places scene) scene.contents me (cell_of code)
             (quietly (before code) (ready code) is_at (refl, refl))
-      goes (ready code) is_at holds = at_root Goes _ [ pure ] (operates code is_at holds)
+      goes (ready code) is_at holds = at_rot Goes _ [ pure ] (operates code is_at holds)
       goes (ended status) _ holds =
-          at_root Goes (ret (int u8 (pos status))) []
+          at_rot Goes (ret (int u8 (pos status))) []
             (λ is_main.
                 let same : 0 ≡ status = grind_qf only (is_main, holds) in
                 ap (λ n. Value.int u8 (pos n)) same,

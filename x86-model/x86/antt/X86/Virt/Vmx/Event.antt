@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
--- Faults, task switches and shutdown in VMX non-root operation.
+-- Faults, task switches and shutdown in VMX non-rot operation.
 -- SDM 3C 28.2, 28.4, 28.5 and 30.2.
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
@@ -18,7 +18,7 @@ use X86.Delivery.EventKind.{
 use X86.Delivery.FredDelivery.{DebugCause-alone}
 use X86.Delivery.Gate.{Delivery-savedFrame}
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, eqBits, eqBool, eqNat, eqOption, false, min, mulNat, none,
+  Bol, Nat, Option, [], addBits, addNat, eqBits, eqBol, eqNat, eqOption, false, min, mulNat, none,
   some, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌==◌, ◌>>>◌,
   ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -41,7 +41,7 @@ use X86.Sem.Progress.{halt, setResumeFlag}
 use X86.Sem.SegmentLoad.{readDescriptor}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyBoolIf, anyOf, anyUpTo, cpu, lift, maySkip, maybe, modifyRegs, persist,
+  Sem, anyBits, anyBol, anyBolIf, anyOf, anyUpTo, cpu, lift, maySkip, maybe, modifyRegs, persist,
   pure, raise, regs, shows, showsIf, startRegs, void, when, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Debug.{PendingBreakpoint, PendingBreakpoint-hits}
@@ -135,11 +135,11 @@ VmxGuest-afterStep g during = do
   let steps = Vmcs-has g.vmcs VmxControl.monitorTrap
   let notified =
       Option.any (λ x. Regs-notifiedBy r x.0) during.event && Option.isNone r.virt.injected
-  traps ← if notified then anyBoolIf steps else pure steps
+  traps ← if notified then anyBolIf steps else pure steps
   pure (record (← VmxGuest-owedFor g during) { mtfExit = traps })
 
 -- Whether an IRET that is cut short let NMIs in again.
-unfoldable pub VmxGuest-unblocked : (g : VmxGuest) (during : Virt-ExitContext) → Sem Bool
+unfoldable pub VmxGuest-unblocked : (g : VmxGuest) (during : Virt-ExitContext) → Sem Bol
 VmxGuest-unblocked g during = do
   if Vmcs-iretKeepsBlocking g.vmcs || Option.isSome during.event
       then Virt-usualBit false
@@ -156,7 +156,7 @@ VmxGuest-exceptionInfo (pageFault address _ _) = do pure (some (← VmxGuest-rep
 VmxGuest-exceptionInfo (debug cause) = do pure (some (← VmxGuest-debugQualification cause))
 VmxGuest-exceptionInfo e = do modifyRegs λ x. Exception-report x e; pure none
 
-unfoldable pub VmxGuest-catches : (g : VmxGuest) (event : EventWord) → Bool
+unfoldable pub VmxGuest-catches : (g : VmxGuest) (event : EventWord) → Bol
 VmxGuest-catches g event =
     let matched =
       (event >>> 32) &&& Vmcs.get g.vmcs pageFaultMask == Vmcs.get g.vmcs pageFaultMatch in
@@ -194,7 +194,7 @@ VmxGuest-exitIfCaught g during e = do
         && Exception-exceptionClass e != ExceptionClass.doubleFault
     marks ←
         if inner && Option.any (λ x. Regs-notifiedBy r x.0) during.event
-        then anyBool
+        then anyBol
         else pure inner
     VmxGuest-exit g
         (record (VmxExit.plain VmxExit.exception) {
@@ -239,7 +239,7 @@ VmxGuest-exitOnAccess g during x = do
 -- The manual does not settle user interrupts or addresses beyond the tables, and a shadow stack
 -- may have been left busy. SDM 3C 28.5.8.1.
 unfoldable pub VmxGuest-converts :
-    (g : VmxGuest) (during : Virt-ExitContext) (f : NestedFault) → Sem Bool
+    (g : VmxGuest) (during : Virt-ExitContext) (f : NestedFault) → Sem Bol
 VmxGuest-converts g during f = do
   let able =
       Vmcs-has g.vmcs VmxControl.eptViolationVe && (← regs).cr0.pe && Option.isNone during.event
@@ -251,7 +251,7 @@ VmxGuest-converts g during f = do
         else if Option.isNone f.suppressVe
             || during.userInterrupt
             || Access-isShadow f.target.access
-        then anyBool
+        then anyBol
         else pure true
 
 -- SDM 3C Table 28-23.
@@ -317,8 +317,8 @@ unfoldable pub VmxGuest-onApicAccess :
 VmxGuest-onApicAccess g during x = do
   type ← VmxGuest-accessType during x
   offset ← if type <ᵇ 10 then pure (Bits.ofNat 12 x.address) else anyBits 12
-  apart ← if during.userInterrupt then anyBool else pure false
-  let info = Bits.ofBool 1 apart +++ Bits.ofNat 4 type +++ offset
+  apart ← if during.userInterrupt then anyBol else pure false
+  let info = Bits.ofBol 1 apart +++ Bits.ofNat 4 type +++ offset
   VmxGuest-exitOnAccess g (← VmxGuest-mayHaveLocked during type)
       (VmxExit.qualified VmxExit.apicAccess (Bits.zext 64 info))
 
@@ -328,7 +328,7 @@ VmxGuest-timeoutExit g during = do
       Bits.setBit (Bits.setBit (← VmxGuest-usuallyZero 64) 0 (← shows timeoutLosesGuest)) 12
         (← VmxGuest-unblocked g during)
   pure (record (VmxExit.qualified VmxExit.instructionTimeout info) {
-    details = [ (guestRflags, withResumeFlag (Regs.rflags (← regs)) (← anyBool)) ];
+    details = [ (guestRflags, withResumeFlag (Regs.rflags (← regs)) (← anyBol)) ];
   })
 
 unfoldable pub VmxGuest-onTimeout : (g : VmxGuest) (during : Virt-ExitContext) → Sem Unit

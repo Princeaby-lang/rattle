@@ -45,10 +45,10 @@ pub struct Cluster {
     /// what its items rest on, by their names
     pub rests: Vec<(String, Rests)>,
     /// whether it is a definition whose body was left out
-    pub left_out: bool,
+    pub left_out: bol,
     /// Of a definition, which enters when it is asked for: the hash of its row, if it has one (`Table::rhash`), by which the row goes while it waits.
     pub by_need: Option<Option<Digest>>,
-    /// Of a record, which enters so too: the hashes of its rows. They are written behind the lists.
+    /// Of a record, which enters so to: the hashes of its rows. They are written behind the lists.
     pub record: Vec<Digest>,
     /// the items, in antt-text's binary form
     pub items: Vec<u8>,
@@ -61,9 +61,9 @@ pub struct Cluster {
 pub struct Lying<'b> {
     pub all: &'b [u8],
     pub key: &'b str,
-    pub left_out: bool,
+    pub left_out: bol,
     pub by_need: Option<Option<Digest>>,
-    pub record: bool,
+    pub record: bol,
     pub needs: &'b [u8],
     /// [`put_rests`]
     pub lists: &'b [u8],
@@ -120,7 +120,7 @@ impl<'b> Lying<'b> {
     }
 
     /// `None`: it has no rows. `refused`: whether the part tells of a refusal.
-    pub fn rows(&self, refused: bool) -> Result<Option<Value>, String> {
+    pub fn rows(&self, refused: bol) -> Result<Option<Value>, String> {
         if self.rows.is_empty() {
             return Ok(None);
         }
@@ -305,7 +305,7 @@ pub fn rows_held(header: &Stated, bytes: &[u8]) -> Result<Vec<Value>, String> {
 pub struct Rests {
     pub stated: Option<Digest>,
     pub whole: Digest,
-    /// Where `whole` ends at the body, and the body is handed on: what `whole` would have been. (Then `stated` is there too.)
+    /// Where `whole` ends at the body, and the body is handed on: what `whole` would have been. (Then `stated` is there to.)
     pub body: Option<Digest>,
 }
 
@@ -322,7 +322,7 @@ pub struct Home {
     /// [`Stated::part`]
     pub not_pub: u64,
     /// `antt_elab::session::Own::interface`
-    pub interface: bool,
+    pub interface: bol,
 }
 
 /// What a part states of its module's names.
@@ -351,7 +351,7 @@ pub type RowsAndChildren = (Vec<(String, String)>, Vec<String>);
 pub fn shown_by(part: &Stated) -> Option<RowsAndChildren> {
     let mut table = part.interface_once()?;
     let children = serde_json::from_value(table.get_mut(CHILDREN)?.take()).ok()?;
-    let rows: Vec<(String, String, bool)> =
+    let rows: Vec<(String, String, bol)> =
         serde_json::from_value(table.get_mut("modules")?.take()).ok()?;
     let modules = (rows.into_iter()).filter(|row| crate::rows::at_the_blank(&row.1).is_none());
     let modules = modules.map(|row| (row.0.replace(' ', "."), row.1));
@@ -369,13 +369,13 @@ pub fn homes_of_blocks(part: &Stated) -> Vec<String> {
 }
 
 /// Whether these words stand in the part's interface line. (A quote within a string is escaped, so no name holds a key.)
-pub fn its_line_has(part: &Stated, words: &str) -> bool {
+pub fn its_line_has(part: &Stated, words: &str) -> bol {
     let line = part.interface_line.as_deref().unwrap_or_default();
     String::from_utf8_lossy(line).contains(words)
 }
 
 /// Of a part that shows names: the module's children that are named like an item of it, each with whether it is `pub`.
-pub fn beside_an_item(part: &Stated) -> Vec<(String, bool)> {
+pub fn beside_an_item(part: &Stated) -> Vec<(String, bol)> {
     // (hardly any part has the key, and the line is long)
     let may = its_line_has(part, &format!("\"{BESIDE}\":"));
     let listed = || serde_json::from_value(part.interface_once()?.get_mut(BESIDE)?.take()).ok();
@@ -383,7 +383,7 @@ pub fn beside_an_item(part: &Stated) -> Vec<(String, bool)> {
 }
 
 /// Of a part that shows names: its module's `pub` children and [`beside_an_item`], each with whether it is `pub`.
-pub fn children_listed(part: &Stated) -> BTreeSet<(String, bool)> {
+pub fn children_listed(part: &Stated) -> BTreeSet<(String, bol)> {
     // (most modules have no child, and the line is long)
     let may = its_line_has(part, &format!("\"{CHILDREN}\":[\""));
     let public = may.then(|| shown_by(part)).flatten().unwrap_or_default().1;
@@ -392,7 +392,7 @@ pub fn children_listed(part: &Stated) -> BTreeSet<(String, bool)> {
 }
 
 /// Whether `content` is the content hash of a part that shows nothing, so that nothing can be named through it.
-pub fn shows_nothing(content: &str) -> bool {
+pub fn shows_nothing(content: &str) -> bol {
     let nothing = encode_reads(&[]);
     as_the_file_states(content) == content_hash(&format!("{NOTHING}:"), &nothing)
 }
@@ -493,7 +493,7 @@ pub fn sealed_of(
 pub const NO_ROWS: &str = r#"{"derived":[],"exports":[],"globals":[],"modules":[],"uses":[]}"#;
 
 /// Whether the part shows a table with something in it.
-pub fn shows_a_table(part: &Stated, bytes: &[u8]) -> bool {
+pub fn shows_a_table(part: &Stated, bytes: &[u8]) -> bol {
     let some_row = || Index::of(bytes, part).shown().next().is_some();
     !part.tables[0].ends_with(':')
         && (part.interface_line.as_deref() != Some(NO_ROWS.as_bytes()) || some_row())
@@ -646,6 +646,6 @@ pub fn joined(parts: &[Met<'_>], headers: &[&Stated]) -> Result<Vec<u8>, String>
 }
 
 /// Whether the part's table leads to other modules' tables.
-pub fn shows_a_module(part: &Stated) -> bool {
+pub fn shows_a_module(part: &Stated) -> bol {
     !its_line_has(part, "\"modules\":[]")
 }

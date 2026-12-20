@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The two ways to expand a long copy: a loop upwards, where the ranges are apart, and a test that
+-- The two ways to expand a long copy: a lop upwards, where the ranges are apart, and a test that
 -- picks the direction, where they may not be.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Becomes, Flows, steps
 from Rattle.expand_theory.specs.Lemmas.Copies.Copy use
-    Down, Held, Ranges, Sizes, Up, down_lines, run_Down, run_Up, start_loop
+    Down, Held, Ranges, Sizes, Up, down_lines, run_Down, run_Up, start_lop
 from Rattle.expand_theory.specs.Lemmas.Copies.Pieces use Span-of
 from Rattle.expand_theory.specs.Lemmas.Effects use copied
 from Rattle.expand_theory.specs.Lemmas.Rules use Agree-fresh, same_inputs
@@ -20,13 +20,13 @@ from Rattle.simplify_theory.specs.Swept use Needed
 from Rattle.simplify_theory.specs.Uses use inputs
 from Rattle.wide_run.specs.Run use Mem, go, stuck as wide_run-specs-Run-stuck
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use dec_lt
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -67,7 +67,7 @@ leaves G t yes_to no_to ρ area m l x pick found =
         ])
         found
 
-mod _ (old : ℕ → Bool) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst src : Addr)
+mod _ (old : ℕ → Bol) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst src : Addr)
     (new_dst : Passes (old r.dst.id) → ⊥) (new_src : Passes (old r.src.id) → ⊥)
     (two : r.src.id ≢ r.dst.id)
     (read : Needed old (inputs (Inst.Copy dst src (r.whole + r.rest) r.apart))) where
@@ -104,12 +104,12 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst sr
         src = update_same ρ₁ r.src.id from;
         agree = Agree-fresh old ρ ρ₁ _ from new_src agree₁;
       } in
-      let took_dst : step G' (take_dst ∷ take_src ∷ c.0) c.1 ρ' area m
+      let tok_dst : step G' (take_dst ∷ take_src ∷ c.0) c.1 ρ' area m
           ≡ go (λ z. state (take_src ∷ c.0, c.1) ρ₁ area) m =
         rw is_dst refl in
-      let took_src : step G' (take_src ∷ c.0) c.1 ρ₁ area m ≡ go (λ z. state c ρ₂ area) m =
+      let tok_src : step G' (take_src ∷ c.0) c.1 ρ₁ area m ≡ go (λ z. state c ρ₂ area) m =
         rw is_src refl in
-      steps _ m took_dst λ z. steps _ m took_src λ z'. k ρ₂ held
+      steps _ m tok_dst λ z. steps _ m tok_src λ z'. k ρ₂ held
 
   pub long_apart :
       (i : Reg) (fresh : Passes (old i.id) → ⊥) (i_dst : i.id ≢ r.dst.id) (i_src : i.id ≢ r.src.id)
@@ -117,7 +117,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst sr
       → (b tail next : ℕ) (c : Code) → Up G' r i b tail next c
       → Becomes old G G'
           (Inst.Copy dst src n r.apart)
-          ([ take_dst, take_src, start_loop i (2 ^ 64 - r.whole) ], jump b)
+          ([ take_dst, take_src, start_lop i (2 ^ 64 - r.whole) ], jump b)
           c
   long_apart i fresh i_dst i_src yes_apart b tail next c code area ρ ρ' m e agree bytes p =
       let to = address area ρ dst in
@@ -129,7 +129,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst sr
         | inr down ↦ inl down
       ] in
       rw is (
-        addresses _ area ρ ρ' m ([ start_loop i (2 ^ 64 - r.whole) ], jump b) agree
+        addresses _ area ρ ρ' m ([ start_lop i (2 ^ 64 - r.whole) ], jump b) agree
           λ ρ₂ held.
             run_Up old G' r sizes i fresh i_dst i_src area ρ m to from span way b tail next c code
               ρ₂ held)
@@ -141,7 +141,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (r : Ranges) (sizes : Sizes r) (dst sr
       (i_src : i.id ≢ r.src.id) (fresh' : Passes (old j.id) → ⊥) (j_dst : j.id ≢ r.dst.id)
       (j_src : j.id ≢ r.src.id) (up b tail next : ℕ) (c : Code)
       → Up G' r i b tail next c
-      → get_elem? G'.blocks up ≡ some ([ start_loop i (2 ^ 64 - r.whole) ], jump b)
+      → get_elem? G'.blocks up ≡ some ([ start_lop i (2 ^ 64 - r.whole) ], jump b)
       → (down b' : ℕ) → Down G' r j b' next c
       → get_elem? G'.blocks down ≡ some (down_lines r j r.rest, jump b')
       → Becomes old G G'

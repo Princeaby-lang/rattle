@@ -15,7 +15,7 @@ use codegen::Unlinked;
 use hosted::{Boundary, Image};
 use layout::{ItemMap, Types};
 use object::{Definition, Object, Rope};
-use pool::Pool;
+use pol::Pol;
 use prover::ConditionalVerdict;
 
 #[never_panics]
@@ -25,10 +25,10 @@ pub fn write_executable(
     verdict: &ConditionalVerdict,
     ids: Ids,
     logic_axioms: &[String],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), String> {
     axioms::check(&arguments.axioms, verdict.imports())?;
-    let bytes = executable(arguments, verdict, pool)?;
+    let bytes = executable(arguments, verdict, pol)?;
     ids.with_own()?;
 
     // No executable is left without its list.
@@ -47,7 +47,7 @@ pub fn write_executable(
 fn executable(
     arguments: &Arguments<'_>,
     verdict: &ConditionalVerdict,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Rope, String> {
     let Some(path) = arguments.image else {
         return Err(String::from("error: expected an `--image`"));
@@ -60,12 +60,12 @@ fn executable(
         .stubs(&Boundary::importing(symbols.collect(), verdict.main()), &[])
         .map_err(|error| image_error(path, &error))?;
 
-    let program = compile(arguments, verdict, &stubs, pool)?
+    let program = compile(arguments, verdict, &stubs, pol)?
         .link_hosted(
             verdict.limits(),
             arguments.runtime(),
             arguments.foreign_stack,
-            pool,
+            pol,
         )
         .map_err(|error| link_error(arguments, &error))?;
     image
@@ -79,7 +79,7 @@ fn compile(
     arguments: &Arguments<'_>,
     verdict: &ConditionalVerdict,
     stubs: &Object,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Unlinked, String> {
     let mut foreign = adapters_of(verdict)?;
     'stubs: for batch in stubs.batches() {
@@ -96,7 +96,7 @@ fn compile(
         runtime: arguments.runtime(),
     };
     let config = config::of(arguments).keeping_atomics();
-    Ok(proved::build(arguments, program, config, pool)?.unlinked)
+    Ok(proved::build(arguments, program, config, pol)?.unlinked)
 }
 
 #[never_panics]

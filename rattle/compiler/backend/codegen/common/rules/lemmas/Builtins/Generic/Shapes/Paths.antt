@@ -16,7 +16,7 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Paths use
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Layout use layout_of, shape_of
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use TypeId
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, instance_of, variants_of
@@ -33,53 +33,53 @@ from std.Option use some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- The path leads to this type. Past its first `moving` steps it only takes first elements.
-pub record Leads (declarations : Declarations) (root : Concrete) (path : FieldPath)
+pub record Leads (declarations : Declarations) (rot : Concrete) (path : FieldPath)
     (moving offset : ℕ) (ty : Concrete) : Type 0 where
   pub is_within : moving ≤ length path
-  pub whole : along declarations path root ≡ some (offset, ty)
+  pub whole : along declarations path rot ≡ some (offset, ty)
   pub reached : Concrete
-  pub moved : along declarations (take moving path) root ≡ some (offset, reached)
+  pub moved : along declarations (take moving path) rot ≡ some (offset, reached)
 
 ends_in_layout :
-    (declarations : Declarations) (path : FieldPath) (root : Concrete) (last : ℕ × Concrete)
-    → along declarations path root ≡ some last
+    (declarations : Declarations) (path : FieldPath) (rot : Concrete) (last : ℕ × Concrete)
+    → along declarations path rot ≡ some last
     → HasLayout declarations last.1
-ends_in_layout declarations [] root last found =
-    subst (HasLayout declarations) (along_nothing declarations root last found)
-      (ap is_some (bind_found (layout_of declarations root) _ found).1)
-ends_in_layout declarations (first ∷ rest) root last found =
+ends_in_layout declarations [] rot last found =
+    subst (HasLayout declarations) (along_nothing declarations rot last found)
+      (ap is_some (bind_found (layout_of declarations rot) _ found).1)
+ends_in_layout declarations (first ∷ rest) rot last found =
     let (field, inner, _, _, is_inner, _, same) =
-      split_steps declarations first rest root last found in
+      split_steps declarations first rest rot last found in
     subst (HasLayout declarations) same (ends_in_layout declarations rest field.1 inner is_inner)
 
-mod _ {declarations : Declarations} {root : Concrete} where
-  pub leads_to_root : HasLayout declarations root → Leads declarations root [] 0 0 root
-  leads_to_root exists = record {
+mod _ {declarations : Declarations} {rot : Concrete} where
+  pub leads_to_rot : HasLayout declarations rot → Leads declarations rot [] 0 0 rot
+  leads_to_rot exists = record {
     is_within = omega only;
-    whole = no_steps declarations root exists;
-    reached = root;
-    moved = no_steps declarations root exists;
+    whole = no_steps declarations rot exists;
+    reached = rot;
+    moved = no_steps declarations rot exists;
   }
 
   mod _ {path : FieldPath} {moving offset : ℕ} {ty : Concrete}
-      (it : Leads declarations root path moving offset ty) where
+      (it : Leads declarations rot path moving offset ty) where
     pub end_has_layout : HasLayout declarations ty
-    end_has_layout = ends_in_layout declarations path root (offset, ty) it.whole
+    end_has_layout = ends_in_layout declarations path rot (offset, ty) it.whole
 
     pub has_not_moved : moving ≡ 0 → offset ≡ 0
     has_not_moved is_zero =
-        let found = ap (λ n. along declarations (take n path) root) (sym is_zero) ∙ it.moved in
-        sym (ap (λ (last : ℕ × Concrete). last.0) (is_whole declarations root _ found))
+        let found = ap (λ n. along declarations (take n path) rot) (sym is_zero) ∙ it.moved in
+        sym (ap (λ (last : ℕ × Concrete). last.0) (is_whole declarations rot _ found))
 
     mod _ (is_for_x86 : declarations.target ≡ x86_64) where
       pub leads_to_field : (variant index distance : ℕ) (own : Concrete)
           → field_at declarations ty variant index ≡ some (distance, own)
           → let longer = path ++ [ (variant, index) ] in
-            Leads declarations root longer (length longer) (offset + distance) own
+            Leads declarations rot longer (length longer) (offset + distance) own
       leads_to_field variant index distance own found =
           let longer = path ++ [ (variant, index) ] in
           let whole =
-            one_more_step declarations path root (offset, ty) (distance, own) variant index it.whole
+            one_more_step declarations path rot (offset, ty) (distance, own) variant index it.whole
               (as_field_in declarations is_for_x86 ty variant index _ end_has_layout found)
               (field_has_layout declarations is_for_x86 ty own variant index distance end_has_layout
                 found).0 in
@@ -87,13 +87,13 @@ mod _ {declarations : Declarations} {root : Concrete} where
             is_within = omega only;
             whole = whole;
             reached = own;
-            moved = ap (λ steps. along declarations steps root) (take-length longer) ∙ whole;
+            moved = ap (λ steps. along declarations steps rot) (take-length longer) ∙ whole;
           }
 
       pub leads_to_element : (element own : Concrete) (count index distance : ℕ)
           → IsArrayOf ty element count
           → field_at declarations ty 0 index ≡ some (distance, own)
-          → Leads declarations root (path ++ [ (0, 0) ]) moving offset own
+          → Leads declarations rot (path ++ [ (0, 0) ]) moving offset own
             × (distance ≡ index * type_size declarations own)
       leads_to_element element own count index distance is_array found =
           let (is_element, has_distance, _) =
@@ -109,12 +109,12 @@ mod _ {declarations : Declarations} {root : Concrete} where
           (record {
             is_within = omega only (it.is_within, length-append path [ (0, 0) ]);
             whole =
-                one_more_step declarations path root (offset, ty) (0, own) 0 0 it.whole
+                one_more_step declarations path rot (offset, ty) (0, own) 0 0 it.whole
                   (end_has_layout, first) exists
                 ∙ ap (λ (n : ℕ). some (n, own)) (add-zero offset);
             reached = it.reached;
             moved =
-                ap (λ steps. along declarations steps root)
+                ap (λ steps. along declarations steps rot)
                   (take-append_of_le moving path [ (0, 0) ] it.is_within)
                 ∙ it.moved;
           },

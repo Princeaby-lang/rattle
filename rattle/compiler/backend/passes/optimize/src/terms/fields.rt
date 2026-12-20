@@ -91,7 +91,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a field's type is declared as more than a number or a pointer.
-    pub fn has_compound_field(&self, ty: Ty) -> bool
+    pub fn has_compound_field(&self, ty: Ty) -> bol
         requires { IsTypeBelow (count_of self.now) ty }
     {
         let Some(found) = definition(self, ty) else {
@@ -128,7 +128,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether `outer` is a struct whose first field has the type `inner`, and is at its start.
-    pub fn starts_with(&mut self, outer: Ty, inner: Ty) -> bool
+    pub fn starts_with(&mut self, outer: Ty, inner: Ty) -> bol
         requires { IsTypeBelow (count_of self.old) outer }
         ensures learns {
             Learns self.old self.new λ c. IsTrue result → StartsWith c (ty_of outer) (ty_of inner)
@@ -156,7 +156,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether `outer` has a first field or element of the type `inner` at its own address.
-    pub fn opens_with(&mut self, outer: Ty, inner: Ty) -> bool
+    pub fn opens_with(&mut self, outer: Ty, inner: Ty) -> bol
         requires { IsTypeBelow (count_of self.old) outer }
         ensures learns {
             Learns self.old self.new λ c. IsTrue result → OpensWith c (ty_of outer) (ty_of inner)
@@ -213,7 +213,7 @@ impl<'a> Terms<'a> {
     }
 
     #[inline]
-    pub fn has_layout(&mut self, ty: Ty) -> bool
+    pub fn has_layout(&mut self, ty: Ty) -> bol
         requires { IsTypeBelow (count_of self.old) ty }
         ensures learns {
             Learns self.old self.new λ c. IsTrue result → is_some (type_layout c (ty_of ty)) ≡ true
@@ -228,7 +228,7 @@ impl<'a> Terms<'a> {
 }
 
 /// It has a field, and asks nothing of its layout.
-fn is_plain_struct(table: &Terms<'_>, ty: Ty) -> bool
+fn is_plain_struct(table: &Terms<'_>, ty: Ty) -> bol
     requires { IsTypeBelow (count_of table.now) ty }
     ensures {
         Knows table.now
@@ -319,19 +319,19 @@ fn find_size(table: &mut Terms<'_>, term: TermId) -> Option<Size>
 }
 
 /// Whether one of the types holds more than a layout may visit.
-pub fn holds_too_many(table: &mut Terms<'_>, types: &Environment) -> bool
+pub fn holds_to_many(table: &mut Terms<'_>, types: &Environment) -> bol
     requires { AreBelow (count_of table.old) types.now }
     ensures { table.new ≡ table.old }
 {
     for index in 0..types.len() {
-        if is_too_large(table, types.item(index)) {
+        if is_to_large(table, types.item(index)) {
             return true;
         }
     }
     false
 }
 
-fn is_too_large(table: &mut Terms<'_>, term: TermId) -> bool
+fn is_to_large(table: &mut Terms<'_>, term: TermId) -> bol
     requires { term < count_of table.old }
     ensures { table.new ≡ table.old }
 {
@@ -461,7 +461,7 @@ fn size_in(layouts: &Layouts<'_>, index: TermIndex) -> Option<Size>
     })
 }
 
-fn has_tag(layouts: &Layouts<'_>, shape: ShapeId) -> bool
+fn has_tag(layouts: &Layouts<'_>, shape: ShapeId) -> bol
     requires { IsCurrent layouts.now shape }
     ensures {
         IsTrue result

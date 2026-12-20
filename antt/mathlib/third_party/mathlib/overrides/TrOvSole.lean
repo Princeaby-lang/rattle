@@ -13,7 +13,7 @@
 -- Authors: Mario Carneiro
 -- Copyright (c) 2017 Kim Morrison. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Tim Baumann, Stephen Morgan, Kim Morrison, Floris van Doorn
+-- Authors: Tim Baumann, Stephen Morgan, Kim Morrison, Floris van Dorn
 -- Copyright (c) 2021 Kim Morrison. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Johan Commelin, Kim Morrison
@@ -73,13 +73,13 @@
 -- Authors: Sébastien Gouëzel
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Floris van Doorn
+-- Authors: Mario Carneiro, Floris van Dorn
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Johannes Hölzl, Mario Carneiro, Floris van Doorn
+-- Authors: Johannes Hölzl, Mario Carneiro, Floris van Dorn
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Floris van Doorn, Violeta Hernández Palacios
+-- Authors: Mario Carneiro, Floris van Dorn, Violeta Hernández Palacios
 -- Copyright (c) 2026 Violeta Hernández Palacios. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Violeta Hernández Palacios
@@ -98,11 +98,11 @@ import Mathlib.SetTheory.Ordinal.Arithmetic
 import Mathlib.Algebra.Homology.ComplexShape
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Order.ToIntervalMod
-import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Algebra.Polynomial.Rots
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.CategoryTheory.Iso
 import Mathlib.SetTheory.Cardinal.ENat
-/-! Definitions that choose what is unique, changed from Mathlib's to do so with no choice. The axioms aren't assumed: NAMES.tsv maps each to what the library's Base defines or proves. -/
+/-! Definitions that chose what is unique, changed from Mathlib's to do so with no choice. The axioms aren't assumed: NAMES.tsv maps each to what the library's Base defines or proves. -/
 set_option autoImplicit false
 set_option warn.classDefReducibility false
 set_option linter.overlappingInstances false
@@ -133,7 +133,7 @@ elab "again " x:ident " := " v:term : command => do
     else elabCommand (← `(noncomputable def $d : anew% $(mkCIdent c) := $v))
 
 open Lean Meta Elab Term in
-/-- A proof that the inverse of `Equiv.ofBijective` is `surjInv`, where `@[simps]` had unfolded it. -/
+/-- A prof that the inverse of `Equiv.ofBijective` is `surjInv`, where `@[simps]` had unfolded it. -/
 elab "inverse% " x:ident : term => do
   forallTelescope (← getConstInfo (← realizeGlobalConstNoOverloadWithInfo x)).type fun xs t => do
     let r := t.appArg!
@@ -144,7 +144,7 @@ elab "inverse% " x:ident : term => do
     mkLambdaFVars xs (← mkAppOptM' (← mkAppM ``Function.Bijective.injective #[hf]) #[t.appFn!.appArg!, r, ← mkEqTrans e k])
 
 open Lean Meta Elab Term in
-/-- Lean's proof, with `Equiv.ofBijective` folded again. -/
+/-- Lean's prof, with `Equiv.ofBijective` folded again. -/
 elab "folded% " x:ident : term => do
   let v := (← getConstInfo (← realizeGlobalConstNoOverloadWithInfo x)).value! (allowOpaque := true)
   let part (field : Name) (s : Expr) := mkApp3 (.const field s.getAppFn.constLevels!) (s.getArg! 0) (s.getArg! 1)
@@ -153,7 +153,7 @@ elab "folded% " x:ident : term => do
     if e.isAppOfArity ``Function.surjInv 4 && e.appArg!.isAppOfArity ``Function.Bijective.surjective 4 then
       some (part ``Equiv.invFun e.appArg!)
     else if e.isAppOfArity ``Function.leftInverse_surjInv 4 then some (part ``Equiv.left_inv e)
-    else if e.isAppOfArity `Equiv.ofBijective._proof_1 4 then some (part ``Equiv.right_inv e)
+    else if e.isAppOfArity `Equiv.ofBijective._prof_1 4 then some (part ``Equiv.right_inv e)
     else none
 
 open TrBase Function
@@ -222,15 +222,15 @@ again Real.cos_pi_div_two := Real.pi_div_two_spec.2
 again Real.one_le_pi_div_two := Real.pi_div_two_spec.1.1
 again Real.pi_div_two_le_two := Real.pi_div_two_spec.1.2
 
-theorem exists_floor_of_bounded {α : Type u} [Ring α] [LinearOrder α] [IsOrderedRing α] [Nontrivial α]
+theorem exists_flor_of_bounded {α : Type u} [Ring α] [LinearOrder α] [IsOrderedRing α] [Nontrivial α]
     (bounded : ∀ x : α, ∃ n : ℕ, x ≤ n) (x : α) : ∃ fl : ℤ, ∀ z : ℤ, z ≤ fl ↔ (z : α) ≤ x :=
-  exists_floor' x
+  exists_flor' x
     ((bounded (-x)).elim fun n hn => ⟨-n, by rw [Int.cast_neg, Int.cast_natCast]; exact neg_le.1 hn⟩)
     ((bounded x).elim fun n hn => ⟨n, (Int.cast_natCast n : ((n : ℤ) : α) = n).symm ▸ hn⟩)
 
-again FloorRing.ofBounded := fun α _ _ _ _ bounded =>
-  .ofFloor α
-    (fun x => the (fun fl : ℤ => ∀ z : ℤ, z ≤ fl ↔ (z : α) ≤ x) (exists_floor_of_bounded bounded x) fun a b h k =>
+again FlorRing.ofBounded := fun α _ _ _ _ bounded =>
+  .ofFlor α
+    (fun x => the (fun fl : ℤ => ∀ z : ℤ, z ≤ fl ↔ (z : α) ≤ x) (exists_flor_of_bounded bounded x) fun a b h k =>
       Int.le_antisymm ((k a).2 ((h a).1 (Int.le_refl a))) ((h b).2 ((k b).1 (Int.le_refl b))))
     fun n x => (the_spec (fun fl : ℤ => ∀ z : ℤ, z ≤ fl ↔ (z : α) ≤ x) _ _ n).symm
 
@@ -288,44 +288,44 @@ end
 
 section
 open Polynomial
-again Polynomial.roots := fun {R} _ _ p =>
+again Polynomial.rots := fun {R} _ _ p =>
   haveI := Classical.decEq R
   haveI := Classical.dec (p = 0)
   if h : p = 0 then ∅ else
-    the (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rootMultiplicity a p)
-      (exists_multiset_roots h) fun _ _ e k => Multiset.ext.2 fun a => (e.2 a).trans (k.2 a).symm
-again Polynomial.roots_def := fun {R} _ _ iR p ip0 => by
+    the (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rotMultiplicity a p)
+      (exists_multiset_rots h) fun _ _ e k => Multiset.ext.2 fun a => (e.2 a).trans (k.2 a).symm
+again Polynomial.rots_def := fun {R} _ _ iR p ip0 => by
   obtain rfl := Subsingleton.elim iR (Classical.decEq R)
   obtain rfl := Subsingleton.elim ip0 (Classical.dec (p = 0))
   let _ := Classical.decEq R
   exact congrArg (@dite _ _ (Classical.dec (p = 0)) _) (funext fun h => Multiset.ext.2 fun a =>
-    ((the_spec (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rootMultiplicity a p)
-      (exists_multiset_roots h) _).2 a).trans ((Classical.choose_spec (exists_multiset_roots h)).2 a).symm)
+    ((the_spec (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rotMultiplicity a p)
+      (exists_multiset_rots h) _).2 a).trans ((Classical.chose_spec (exists_multiset_rots h)).2 a).symm)
 end
 
-/-! Proofs that had unfolded one of these -/
+/-! Profs that had unfolded one of these -/
 again Equiv.ofBijective.eq_1 := fun _ _ => Equiv.ext fun _ => rfl
-again OrderIso.ofSurjective_symm_apply := @(inverse% _root_.OrderIso.ofSurjective_symm_apply)
-again Finset.equivMap_symm_apply := @(inverse% _root_.Finset.equivMap_symm_apply)
-again IsHomeomorph.homeomorph_symm_apply := @(inverse% _root_.IsHomeomorph.homeomorph_symm_apply)
+again OrderIso.ofSurjective_symm_apply := @(inverse% _rot_.OrderIso.ofSurjective_symm_apply)
+again Finset.equivMap_symm_apply := @(inverse% _rot_.Finset.equivMap_symm_apply)
+again IsHomeomorph.homeomorph_symm_apply := @(inverse% _rot_.IsHomeomorph.homeomorph_symm_apply)
 again CochainComplex.HomComplex.CohomologyClass.equivOfIsKInjective_symm_apply :=
-  @(inverse% _root_.CochainComplex.HomComplex.CohomologyClass.equivOfIsKInjective_symm_apply)
+  @(inverse% _rot_.CochainComplex.HomComplex.CohomologyClass.equivOfIsKInjective_symm_apply)
 again CochainComplex.HomComplex.CohomologyClass.equivOfIsKProjective_symm_apply :=
-  @(inverse% _root_.CochainComplex.HomComplex.CohomologyClass.equivOfIsKProjective_symm_apply)
-again FiniteField.frobeniusAlgEquivOfAlgebraic_symm_apply := @(inverse% _root_.FiniteField.frobeniusAlgEquivOfAlgebraic_symm_apply)
-again FiniteField.frobeniusAlgEquiv_symm_apply := @(inverse% _root_.FiniteField.frobeniusAlgEquiv_symm_apply)
-again SemidirectProduct.mulEquivSubgroup_symm_apply := @(inverse% _root_.SemidirectProduct.mulEquivSubgroup_symm_apply)
-again Field.absoluteGaloisGroup.mapOfAlgebra_toFun_symm_apply := @(inverse% _root_.Field.absoluteGaloisGroup.mapOfAlgebra_toFun_symm_apply)
-again Field.absoluteGaloisGroup.map_toFun_symm_apply := @(inverse% _root_.Field.absoluteGaloisGroup.map_toFun_symm_apply)
-again IsGaloisGroup.mulEquivAlgEquiv_symm_apply := @(inverse% _root_.IsGaloisGroup.mulEquivAlgEquiv_symm_apply)
-again Matrix.det_mul := @(folded% _root_.Matrix.det_mul)
+  @(inverse% _rot_.CochainComplex.HomComplex.CohomologyClass.equivOfIsKProjective_symm_apply)
+again FiniteField.frobeniusAlgEquivOfAlgebraic_symm_apply := @(inverse% _rot_.FiniteField.frobeniusAlgEquivOfAlgebraic_symm_apply)
+again FiniteField.frobeniusAlgEquiv_symm_apply := @(inverse% _rot_.FiniteField.frobeniusAlgEquiv_symm_apply)
+again SemidirectProduct.mulEquivSubgroup_symm_apply := @(inverse% _rot_.SemidirectProduct.mulEquivSubgroup_symm_apply)
+again Field.absoluteGaloisGroup.mapOfAlgebra_toFun_symm_apply := @(inverse% _rot_.Field.absoluteGaloisGroup.mapOfAlgebra_toFun_symm_apply)
+again Field.absoluteGaloisGroup.map_toFun_symm_apply := @(inverse% _rot_.Field.absoluteGaloisGroup.map_toFun_symm_apply)
+again IsGaloisGroup.mulEquivAlgEquiv_symm_apply := @(inverse% _rot_.IsGaloisGroup.mulEquivAlgEquiv_symm_apply)
+again Matrix.det_mul := @(folded% _rot_.Matrix.det_mul)
 
 section
 open scoped Classical
 again ComplexShape.next.eq_1 := fun c i =>
-  dite_congr rfl (fun h => c.next_eq (the_spec (fun j => c.Rel i j) h _) h.choose_spec) fun _ => rfl
+  dite_congr rfl (fun h => c.next_eq (the_spec (fun j => c.Rel i j) h _) h.chose_spec) fun _ => rfl
 again ComplexShape.prev.eq_1 := fun c i =>
-  dite_congr rfl (fun h => c.prev_eq (the_spec (fun j => c.Rel j i) h _) h.choose_spec) fun _ => rfl
+  dite_congr rfl (fun h => c.prev_eq (the_spec (fun j => c.Rel j i) h _) h.chose_spec) fun _ => rfl
 again ComplexShape.next_eq_self' := fun _ _ hj => dite_eq_right fun h => h.elim hj
 again ComplexShape.prev_eq_self' := fun _ _ hj => dite_eq_right fun h => h.elim hj
 end
@@ -343,35 +343,35 @@ theorem TrOv.Cardinal.sInf_empty :
 
 section
 open Polynomial Multiset
-again Polynomial.roots_zero := fun {_} _ _ => @dite_eq_left _ (Classical.dec _) rfl _ _ _
-again Polynomial.card_roots := fun {R} _ _ {p} hp0 => by
+again Polynomial.rots_zero := fun {_} _ _ => @dite_eq_left _ (Classical.dec _) rfl _ _ _
+again Polynomial.card_rots := fun {R} _ _ {p} hp0 => by
   let _ := Classical.decEq R
   exact (congrArg (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p) (@dite_eq_right _ (Classical.dec _) hp0 _ _ _)).mpr
-    (the_spec (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rootMultiplicity a p)
-      (exists_multiset_roots hp0) _).1
-theorem TrOv.Polynomial.card_nthRoots {R : Type u} [CommRing R] [IsDomain R] (n : ℕ) (a : R) :
-    Multiset.card (nthRoots n a) ≤ n := by
+    (the_spec (fun s : Multiset R => (Multiset.card s : WithBot ℕ) ≤ degree p ∧ ∀ a, s.count a = rotMultiplicity a p)
+      (exists_multiset_rots hp0) _).1
+theorem TrOv.Polynomial.card_nthRots {R : Type u} [CommRing R] [IsDomain R] (n : ℕ) (a : R) :
+    Multiset.card (nthRots n a) ≤ n := by
   classical exact
   (if hn : n = 0 then
     if h : (X : R[X]) ^ n - C a = 0 then by
-      rw [nthRoots, h, _root_.Polynomial.roots_zero]; exact Nat.zero_le _
+      rw [nthRots, h, _rot_.Polynomial.rots_zero]; exact Nat.zero_le _
     else
       WithBot.coe_le_coe.1
-        (le_trans (_root_.Polynomial.card_roots h)
+        (le_trans (_rot_.Polynomial.card_rots h)
           (by
             rw [hn, pow_zero, ← C_1, ← map_sub]
             exact degree_C_le))
   else by
     rw [← Nat.cast_le (α := WithBot ℕ)]
     rw [← degree_X_pow_sub_C (Nat.pos_of_ne_zero hn) a]
-    exact _root_.Polynomial.card_roots (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) a))
+    exact _rot_.Polynomial.card_rots (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) a))
 end
 
 section
 open Cardinal Set Order Ordinal
 open private Ordinal.mul_le_of_limit_aux from Mathlib.SetTheory.Ordinal.Arithmetic in
 open Lean Meta Elab Term in
-/-- Lean's proof, with `enum` folded again. -/
+/-- Lean's prof, with `enum` folded again. -/
 elab "enum_folded%" : term => do
   lambdaTelescope ((← getConstInfo ``Ordinal.mul_le_of_limit_aux).instantiateValueLevelParams! [.param `u] true) fun xs v => do
     let some e := v.find? fun e => e.isAppOfArity ``DFunLike.coe 6 && e.appFn!.appArg!.isAppOf ``Ordinal.enum | throwError "enum"
@@ -382,14 +382,14 @@ elab "enum_folded%" : term => do
 theorem TrOv.Ordinal.mul_le_of_limit_aux : ∀ {α β : Type u} {r s} [IsWellOrder α r] [IsWellOrder β s] {c}, IsSuccLimit (type s) →
     (∀ b' < type s, type r * b' ≤ c) → c < type r * type s → False := @(enum_folded%)
 
-attribute [local instance] WellFoundedLT.toOrderBot _root_.WellFoundedLT.conditionallyCompleteLinearOrderBot in
+attribute [local instance] WellFoundedLT.toOrderBot _rot_.WellFoundedLT.conditionallyCompleteLinearOrderBot in
 theorem TrOv.IsClub.sInter {α : Type u} [LinearOrder α] [WellFoundedLT α] {s : Set (Set α)} (hα : cof α ≠ ℵ₀)
     (hsα : #s < cof α) (hs : ∀ x ∈ s, IsClub x) : IsClub (⋂₀ s) := by
   cases isEmpty_or_nonempty α; · simp
   obtain hα | hα := hα.lt_or_gt
   · exact .sInter_of_cof_le_one (cof_lt_aleph0_iff.1 hα) hs
   refine ⟨.sInter fun x hx ↦ (hs x hx).dirSupClosed, fun a ↦ ?_⟩
-  choose f hf using fun x : s ↦ (hs _ x.2).isCofinal
+  chose f hf using fun x : s ↦ (hs _ x.2).isCofinal
   let g : ℕ → α := Nat.rec a fun _ IH ↦ sSup (.range (f · IH))
   have hg : BddAbove (.range g) := by
     refine .of_not_isCofinal fun hg ↦ (cof_le hg).not_gt (hα.trans_le' ?_)
@@ -425,7 +425,7 @@ again LinearMap.exists_map_addHaar_eq_smul_addHaar' := by
   have I : Function.Bijective (LinearMap.domRestrict L T) :=
     ⟨LinearMap.injective_domRestrict_iff.2 hT.disjoint.symm,
     (LinearMap.surjective_domRestrict_iff h).2 hT.symm.codisjoint⟩
-  let L' : T ≃ₗ[𝕜] F := _root_.LinearEquiv.ofBijective (LinearMap.domRestrict L T) I
+  let L' : T ≃ₗ[𝕜] F := _rot_.LinearEquiv.ofBijective (LinearMap.domRestrict L T) I
   have L'_cont : Continuous L' := LinearMap.continuous_of_finiteDimensional _
   have A : L = (L' : T →ₗ[𝕜] F).comp (P.comp (M.symm : E →ₗ[𝕜] (S × T))) := by
     ext x

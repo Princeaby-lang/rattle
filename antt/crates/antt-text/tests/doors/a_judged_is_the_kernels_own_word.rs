@@ -36,7 +36,7 @@ fn cast(g: &mut Globals) -> Cast {
 }
 
 /// `Ok(true)` for a `Judged`, `Ok(false)` for none, the kind of a refusal.
-fn answer(g: &Globals, levels: &[&str], s: Statement) -> Result<bool, ErrorKind> {
+fn answer(g: &Globals, levels: &[&str], s: Statement) -> Result<bol, ErrorKind> {
     g.judge(levels, s).map(|j| j.is_some()).map_err(|e| e.kind)
 }
 
@@ -122,7 +122,7 @@ fn defined(g: &mut Globals, name: &str, ty: TmId, body: TmId) -> (DefId, TmId) {
     (d, g.terms().add(Tm::Def(d, levels(g.terms(), &[]))))
 }
 
-/// A `Judged` lists what its task read of admitted items, as an admitted item's trace does: here the body that the comparison looked
+/// A `Judged` lists what its task read of admitted items, as an admitted item's trace does: here the body that the comparison loked
 /// through. A statement that names no definition reads none.
 #[test]
 fn a_judged_says_what_its_task_read() {
@@ -150,8 +150,8 @@ fn a_judged_says_what_its_task_read() {
     assert!(bodies(&beside).is_empty());
 }
 
-/// The list that `judge_with` takes says which of two different definitions conversion looks through first. It moves what the comparison
-/// costs: `alias` is `old` by definition, and looked through first, as the later admitted, it meets `old` by name. It moves no answer.
+/// The list that `judge_with` takes says which of two different definitions conversion loks through first. It moves what the comparison
+/// costs: `alias` is `old` by definition, and loked through first, as the later admitted, it meets `old` by name. It moves no answer.
 #[test]
 fn the_list_moves_steps_and_no_answer() {
     let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));

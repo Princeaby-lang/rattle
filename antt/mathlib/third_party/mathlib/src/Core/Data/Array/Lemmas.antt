@@ -27,14 +27,14 @@ from mathlib.Core.GetElem use
     get_elem?-pos, ◌⟬◌⟭'◌, ◌⟬◌⟭ᵃ'◌, ◌⟬◌⟭ᵃ?
 use mathlib.Core.Prelude
 from mathlib.Core.Prelude use
-    Array, Array-coded, Bool-decidable_eq, Decidable, Monad, Nat-dec_lt, Nat-has_min, dite,
+    Array, Array-coded, Bol-decidable_eq, Decidable, Monad, Nat-dec_lt, Nat-has_min, dite,
     infer_instance, pure, if◌then◌else◌, pure⟨◌⟩, ◌<$>⟨◌⟩◌, ◌>>=⟨◌⟩◌
 use mathlib.Core.Prelude.Fin
 use mathlib.Core.Prelude.Option
 from mathlib.Core.SimpLemmas use dite-eq_left_of_eq-true, dite-eq_right_of_eq-false
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, List, PUnit, U, ap, ap_proof, by_em, congr_arg, dec, false, iff_by, in_eq,
+    Bol, Coded, El, Fin, List, PUnit, U, ap, ap_prof, by_em, congr_arg, dec, false, iff_by, in_eq,
     in_not, in_refl, is_false, is_true, law, min, of_eq-true, out_eq, out_not, refl, subst, suc,
     sym, true, via, zero, Π_coded, Ω, ℕ, -◌, ¬ᵖ◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≥◌, ⟨◌⟩
@@ -45,17 +45,17 @@ pub mod Array where
   pub from mathlib.Core.Core.Array use mk-inj_eq
   pub from mathlib.Core.Data.Array.Basic.Array use
       ext, ext', filter, foldl, foldl_m, get_elem-to_list, map_m-map, map_m-map-eq_def, size-push
-  pub from mathlib.Core.Data.Array.Bootstrap.Array use
+  pub from mathlib.Core.Data.Array.Botstrap.Array use
       append-empty, append_assoc, empty-append, foldl-to_list, foldl_m-to_list, to_list-append,
       to_list-push
   pub from mathlib.Core.GetElem.Array use get_internal-eq-get_elem, has_get_elem
   pub from mathlib.Core.Prelude.Array use
-      append_core-loop-cases_zero_succ, coded, empty, empty_with_capacity, extract-loop-f, get_d,
+      append_core-lop-cases_zero_succ, coded, empty, empty_with_capacity, extract-lop-f, get_d,
       get_internal, mk, push, size
   unfoldable pub from mathlib.Core.Data.Array.Basic.Array use
-      append, filter_between, flatten, foldl_between, foldl_m-loop, foldl_m_between, map, map_m,
+      append, filter_between, flatten, foldl_between, foldl_m-lop, foldl_m_between, map, map_m,
       of_fn, of_fn-go
-  unfoldable pub from mathlib.Core.Prelude.Array use extract, extract-loop
+  unfoldable pub from mathlib.Core.Prelude.Array use extract, extract-lop
 pub mod List where
   pub from mathlib.Core.Data.Array.Basic.List use size-to_array
   pub from mathlib.Core.Data.List.Basic.List use
@@ -117,7 +117,7 @@ pub mod Array where
         → push xs x ⟬ i ⟭ᵃ' (unfold law in simp size-push (Nat.lt-succ_of_le (Nat.le_of_lt h)))
           ≡ xs ⟬ i ⟭ᵃ' h
     get_elem-push-lt {i} h =
-        ap_proof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y i)
+        ap_prof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y i)
           (ap mk (List.concat-eq-append {as' = xs.to_list}))
           (of_eq-true (simp (size-push, Nat.lt-succ_of_leᵖ (Nat.le_of_lt h))))
         ∙ List.get_elem-append_left h
@@ -126,11 +126,11 @@ pub mod Array where
     pub get_elem-push-eq : {x : α}
         → push xs x ⟬ size xs ⟭ᵃ' (unfold law in rw size-push (Nat.lt-add-one (size xs))) ≡ x
     get_elem-push-eq {x} =
-        ap_proof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y (size xs))
+        ap_prof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y (size xs))
           (ap mk (List.concat-eq-append {as' = xs.to_list}))
           (of_eq-true (simp (size-push, Nat.lt-add-oneᵖ)))
         ∙ List.get_elem-append_right (Std.le_refl (size xs))
-        ∙ ap_proof (get_elem ⦃inst = List.has_get_elem⦄ [ x ]) (Nat.sub_self (size xs))
+        ∙ ap_prof (get_elem ⦃inst = List.has_get_elem⦄ [ x ]) (Nat.sub_self (size xs))
             (rw (Nat.sub_self (size xs)) (Nat.lt-add-one 0))
 
   pub get_elem-push {ℓ} :
@@ -140,14 +140,14 @@ pub mod Array where
       by_em (i < size xs)
         (λ n.
           out_eq (in_eq (
-            ap_proof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y i)
+            ap_prof (λ y. get_elem {valid = λ xs i. i <ᵖ size xs} y i)
               (ap mk (List.concat-eq-append {as' = xs.to_list}))
               (of_eq-true (simp (size-push, Nat.lt-succ_of_leᵖ (Nat.le_of_lt n))))
             ∙ List.get_elem-append_left n
                 {h' = rw List.length-append (Nat.lt-succ_of_le (Nat.le_of_lt n))}))
           ∙ sym (dite-eq_left_of_eq-true {dc = infer_instance} (is_true n)))
         λ n.
-          ap_proof (get_elem ⦃inst = has_get_elem {α = α}⦄ (push xs x))
+          ap_prof (get_elem ⦃inst = has_get_elem {α = α}⦄ (push xs x))
             (Nat.le_antisymm (Nat.le_of_lt-succ (rw size-push at h)) (Nat.ge_of_not-lt n)) h
           ∙ get_elem-push-eq {xs = xs}
           ∙ sym (dite-eq_right_of_eq-false {dc = infer_instance} (is_false n))
@@ -246,19 +246,19 @@ pub mod Array where
     -- ### filter
 
     pub filter_congr :
-        {xs ys : Array α} (h : xs ≡ ys) {f g : α → Bool} (h' : f ≡ g) {start stop start' stop' : ℕ}
+        {xs ys : Array α} (h : xs ≡ ys) {f g : α → Bol} (h' : f ≡ g) {start stop start' stop' : ℕ}
         (h₁ : start ≡ start') (h₂ : stop ≡ stop')
         → filter_between f xs start stop ≡ filter_between g ys start' stop'
     filter_congr h h' h₁ h₂ = rw (h, h', h₁, h₂) refl
 
-    pub to_list-filter' : {p : α → Bool} {xs : Array α} {stop : ℕ} (h : stop ≡ size xs)
+    pub to_list-filter' : {p : α → Bol} {xs : Array α} {stop : ℕ} (h : stop ≡ size xs)
         → (filter_between p xs 0 stop).to_list ≡ List.filter p xs.to_list
     unfolding filter_between List.filter List.foldl
     to_list-filter' {p} {xs} h = rw h (
         ap (λ a. a.to_list) (sym (foldl-to_list λ acc a. if p a ≡ᵖ true then push acc a else acc))
         ∙ H xs.to_list (List.to_array []))
       where
-        K : (a : α) (l : List α) (as₁ : Array α) (b : Bool)
+        K : (a : α) (l : List α) (as₁ : Array α) (b : Bol)
             → p a ≡ b
             → ((bs : Array α)
                 → (List.foldl (λ acc a. if p a ≡ᵖ true then push acc a else acc) bs l).to_list
@@ -295,7 +295,7 @@ pub mod Array where
               (λ h'. xs ⟬ i ⟭ᵃ' h')
               λ h'. ys ⟬ i - size xs ⟭ᵃ' get_elem-append-sub-size-lt h (out_not h')
     get_elem-append {i} {xs} {ys} h =
-        simp (ap_proof (λ x x'. x ⟬ i ⟭ᵃ' x') (List.append-to_array xs.to_list ys.to_list) h,
+        simp (ap_prof (λ x x'. x ⟬ i ⟭ᵃ' x') (List.append-to_array xs.to_list ys.to_list) h,
             List.get_elem-append)
           refl
 
@@ -328,7 +328,7 @@ pub mod Array where
             subst (λ m. (q : i < List.length m) → l ⟬ i ⟭' k ≡ m ⟬ i ⟭' q) e (λ q. refl) k'
 
     pub append-singleton : {a : α} {as' : Array α} → as' ++ List.to_array [ a ] ≡ push as' a
-    unfolding append foldl_between foldl_m_between foldl_m-loop Nat.sub
+    unfolding append foldl_between foldl_m_between foldl_m-lop Nat.sub
     append-singleton = refl
 
     pub append-singleton_assoc :
@@ -336,7 +336,7 @@ pub mod Array where
     append-singleton_assoc = rw (← append_assoc, append-singleton)
 
     pub push-eq-append : {a : α} {as' : Array α} → push as' a ≡ as' ++ List.to_array [ a ]
-    unfolding append foldl_between foldl_m_between foldl_m-loop Nat.sub
+    unfolding append foldl_between foldl_m_between foldl_m-lop Nat.sub
     push-eq-append = refl
 
     pub append_inj :
@@ -388,7 +388,7 @@ pub mod Array where
 
 pub mod List where
   pub filter-to_array' {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α} {stop : ℕ} (h : stop ≡ length l)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α} {stop : ℕ} (h : stop ≡ length l)
       → Array.filter_between p (to_array l) 0 stop ≡ to_array (filter p l)
   filter-to_array' {l} h = Array.ext' (
       rw (Array.filter_congr {xs = to_array l} refl refl refl h,
@@ -398,33 +398,33 @@ pub mod List where
 -- ### extract
 
 pub mod Array where
-  abbrev pub append_core-loop-cases_zero_succ-splitter {ℓ} :
+  abbrev pub append_core-lop-cases_zero_succ-splitter {ℓ} :
       (motive : ℕ → Type ℓ) (i : ℕ) (h₁ : Unit {0} → motive 0) (h₂ : (i' : ℕ) → motive (suc i'))
       → motive i
-  append_core-loop-cases_zero_succ-splitter motive i h₁ h₂ = elim i as motive [
+  append_core-lop-cases_zero_succ-splitter motive i h₁ h₂ = elim i as motive [
     | zero ↦ h₁ tt
     | suc n ↦ h₂ n
   ]
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    extract-loop-eq_def : (as' : Array α) (i j : ℕ) (bs : Array α)
-        → extract-loop as' i j bs
+    extract-lop-eq_def : (as' : Array α) (i j : ℕ) (bs : Array α)
+        → extract-lop as' i j bs
           ≡ dite
               (j <ᵖ size as')
               (λ hlt. elim i as (λ _. Array α) [
                 | zero ↦ bs
-                | suc i' ↦ extract-loop as' i' (j + 1) (push bs (get_internal as' j hlt))
+                | suc i' ↦ extract-lop as' i' (j + 1) (push bs (get_internal as' j hlt))
               ])
               λ _. bs
-    unfolding extract-loop
-    extract-loop-eq_def as' i j bs = dec (
-        rw (Nat.brec_on-eq i (extract-loop-f as')) (
+    unfolding extract-lop
+    extract-lop-eq_def as' i j bs = dec (
+        rw (Nat.brec_on-eq i (extract-lop-f as')) (
           by_em (j < size as')
             (λ h.
               rw (dite-eq_left h, dite-eq_left h)
-                (append_core-loop-cases_zero_succ-splitter
+                (append_core-lop-cases_zero_succ-splitter
                   (λ i.
-                    append_core-loop-cases_zero_succ
+                    append_core-lop-cases_zero_succ
                       (λ i.
                         (Nat.rec {motive = λ _. U} ⟨ PUnit ⟩
                           (λ _ n_ih.
@@ -433,20 +433,20 @@ pub mod Array where
                           i).carrier
                         → Array α)
                       i (λ _ _. bs) (λ _ x. x.0 (j + 1) (push bs (get_internal as' j h)))
-                      (Nat.brec_on-go i (extract-loop-f as')).1
-                    ≐ append_core-loop-cases_zero_succ (λ _. Array α) i (λ _. bs)
-                        λ i'. extract-loop as' i' (j + 1) (push bs (get_internal as' j h)))
+                      (Nat.brec_on-go i (extract-lop-f as')).1
+                    ≐ append_core-lop-cases_zero_succ (λ _. Array α) i (λ _. bs)
+                        λ i'. extract-lop as' i' (j + 1) (push bs (get_internal as' j h)))
                   i (λ _. in_refl) λ _. in_refl))
             λ h. rw (dite-eq_right h, dite-eq_right h) in_refl))
 
-    pub extract-loop-zero : {xs ys : Array α} {start : ℕ} → extract-loop xs 0 start ys ≡ ys
-    unfolding extract-loop
-    extract-loop-zero {xs} {ys} {start} =
+    pub extract-lop-zero : {xs ys : Array α} {start : ℕ} → extract-lop xs 0 start ys ≡ ys
+    unfolding extract-lop
+    extract-lop-zero {xs} {ys} {start} =
         by_em (El (start <ᵖ size xs)) (λ hc. dite-eq_left hc {e = λ x. ys})
           λ n.
             dite-eq_right n
               {t = λ x.
-                append_core-loop-cases_zero_succ
+                append_core-lop-cases_zero_succ
                   (λ i.
                     Nat.Below
                       ⦃c_motive = λ t.
@@ -458,48 +458,48 @@ pub mod Array where
                   record {}}
               {e = λ x. ys}
 
-    pub extract-loop-succ : {xs ys : Array α} {size start : ℕ} (h : start < Array.size xs)
-        → extract-loop xs (size + 1) start ys
-          ≡ extract-loop xs size (start + 1) (push ys (xs ⟬ start ⟭ᵃ' h))
-    extract-loop-succ {xs} {ys} {size} {start} h =
-        rw (extract-loop-eq_def xs (size + 1) start ys, dite-eq_left h)
+    pub extract-lop-succ : {xs ys : Array α} {size start : ℕ} (h : start < Array.size xs)
+        → extract-lop xs (size + 1) start ys
+          ≡ extract-lop xs size (start + 1) (push ys (xs ⟬ start ⟭ᵃ' h))
+    extract-lop-succ {xs} {ys} {size} {start} h =
+        rw (extract-lop-eq_def xs (size + 1) start ys, dite-eq_left h)
 
-    pub extract-loop_of_ge : {xs ys : Array α} {size start : ℕ} (h : start ≥ Array.size xs)
-        → extract-loop xs size start ys ≡ ys
-    unfolding extract-loop
-    extract-loop_of_ge {xs} {ys} {size} {start} h = g size
+    pub extract-lop_of_ge : {xs ys : Array α} {size start : ℕ} (h : start ≥ Array.size xs)
+        → extract-lop xs size start ys ≡ ys
+    unfolding extract-lop
+    extract-lop_of_ge {xs} {ys} {size} {start} h = g size
       where
-        g : (n : ℕ) → extract-loop xs n start ys ≡ ys
+        g : (n : ℕ) → extract-lop xs n start ys ≡ ys
         g zero = dite-eq_right {h = Nat.dec_lt start (Array.size xs)} λ x. Nat.not-lt_of_ge h x
         g (suc n) = dite-eq_right {h = Nat.dec_lt start (Array.size xs)} (Nat.not-lt_of_ge h)
 
-    extract-loop-eq_aux : {xs ys : Array α} {size start : ℕ}
-        → extract-loop xs size start ys ≡ ys ++ extract-loop xs size start (List.to_array [])
-    extract-loop-eq_aux {xs} {ys} {size} {start} = g size start ys
+    extract-lop-eq_aux : {xs ys : Array α} {size start : ℕ}
+        → extract-lop xs size start ys ≡ ys ++ extract-lop xs size start (List.to_array [])
+    extract-lop-eq_aux {xs} {ys} {size} {start} = g size start ys
       where
         g : (n s : ℕ) (b : Array α)
-            → extract-loop xs n s b ≡ b ++ extract-loop xs n s (List.to_array [])
-        g zero s b = rw (extract-loop-zero, extract-loop-zero, append-empty)
+            → extract-lop xs n s b ≡ b ++ extract-lop xs n s (List.to_array [])
+        g zero s b = rw (extract-lop-zero, extract-lop-zero, append-empty)
         g (suc n) s b =
             by_em (s < Array.size xs)
-              (λ hc. rw (extract-loop-succ hc, g n (s + 1) (push b (xs ⟬ s ⟭ᵃ' hc)),
-                extract-loop-succ hc, g n (s + 1) (push (List.to_array []) (xs ⟬ s ⟭ᵃ' hc)),
+              (λ hc. rw (extract-lop-succ hc, g n (s + 1) (push b (xs ⟬ s ⟭ᵃ' hc)),
+                extract-lop-succ hc, g n (s + 1) (push (List.to_array []) (xs ⟬ s ⟭ᵃ' hc)),
                 push-eq-append, push-eq-append, empty-append, append_assoc))
-              λ n'. rw (extract-loop_of_ge (Nat.le_of_not-lt n'),
-                extract-loop_of_ge (Nat.le_of_not-lt n'), append-empty)
+              λ n'. rw (extract-lop_of_ge (Nat.le_of_not-lt n'),
+                extract-lop_of_ge (Nat.le_of_not-lt n'), append-empty)
 
-  pub size-extract-loop {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs ys : Array α} {size start : ℕ}
-      → Array.size (extract-loop xs size start ys)
+  pub size-extract-lop {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs ys : Array α} {size start : ℕ}
+      → Array.size (extract-lop xs size start ys)
         ≡ Array.size ys + min size (Array.size xs - start)
-  size-extract-loop {size = zero} = rw (extract-loop-zero, Nat.zero-min, Nat.add-zero)
-  size-extract-loop {xs} {ys} {size = suc size} {start} =
+  size-extract-lop {size = zero} = rw (extract-lop-zero, Nat.zero-min, Nat.add-zero)
+  size-extract-lop {xs} {ys} {size = suc size} {start} =
       by_em (start < Array.size xs)
-        (λ h. rw (extract-loop-succ h,
-          size-extract-loop {xs = xs} {ys = push ys (xs ⟬ start ⟭ᵃ' h)} {size = size}
+        (λ h. rw (extract-lop-succ h,
+          size-extract-lop {xs = xs} {ys = push ys (xs ⟬ start ⟭ᵃ' h)} {size = size}
             {start = start + 1},
           size-push, Nat.add_assoc, ← Nat.add-min-add_left, Nat.sub-succ, Nat.one-add, Nat.one-add,
           Nat.succ-pred-eq_of_pos (Nat.sub-pos_of_lt h)))
-        λ n. rw (extract-loop_of_ge (Nat.le_of_not-gt n),
+        λ n. rw (extract-lop_of_ge (Nat.le_of_not-gt n),
           Nat.sub-eq-zero_of_le (Nat.le_of_not-gt n), Nat.min-zero, Nat.add-zero)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -507,34 +507,34 @@ pub mod Array where
         {xs : Array α} {start stop : ℕ} → size (extract xs start stop) ≡ min stop (size xs) - start
     unfolding extract
     size-extract =
-        rw (size-extract-loop, Nat.zero-add, Nat.sub-min-sub_right, Nat.min_assoc, Nat.min_self)
+        rw (size-extract-lop, Nat.zero-add, Nat.sub-min-sub_right, Nat.min_assoc, Nat.min_self)
 
     mod _ {i : ℕ} {xs : Array α} where
-      pub get_elem-extract-loop-lt :
+      pub get_elem-extract-lop-lt :
           {ys : Array α} {size start : ℕ} (hlt : i < Array.size ys)
-          (h : i < Array.size (extract-loop xs size start ys))
-          → extract-loop xs size start ys ⟬ i ⟭ᵃ' h ≡ ys ⟬ i ⟭ᵃ' hlt
-      get_elem-extract-loop-lt {ys} {size} {start} hlt h =
+          (h : i < Array.size (extract-lop xs size start ys))
+          → extract-lop xs size start ys ⟬ i ⟭ᵃ' h ≡ ys ⟬ i ⟭ᵃ' hlt
+      get_elem-extract-lop-lt {ys} {size} {start} hlt h =
           subst (λ a. (hh : i < Array.size a) → a ⟬ i ⟭ᵃ' hh ≡ ys ⟬ i ⟭ᵃ' hlt)
-            (sym (extract-loop-eq_aux {xs = xs} {ys = ys} {size = size} {start = start}))
+            (sym (extract-lop-eq_aux {xs = xs} {ys = ys} {size = size} {start = start}))
             (λ hh. get_elem-append_left hlt) h
 
-      get_elem-extract-loop-ge_aux :
+      get_elem-extract-lop-ge_aux :
           {ys : Array α} {size start : ℕ} (hge : i ≥ Array.size ys)
-          (h : i < Array.size (extract-loop xs size start ys))
+          (h : i < Array.size (extract-lop xs size start ys))
           → start + i - Array.size ys < Array.size xs
-      get_elem-extract-loop-ge_aux {ys} {size} hge h =
+      get_elem-extract-lop-ge_aux {ys} {size} hge h =
           let h' = Nat.lt_of_lt_of_le h (
-            rw size-extract-loop (Nat.add-le-add_left (Nat.min-le_right size _) (Array.size ys))) in
+            rw size-extract-lop (Nat.add-le-add_left (Nat.min-le_right size _) (Array.size ys))) in
           rw (Nat.add-sub_assoc hge) (Nat.add-lt_of_lt-sub' (Nat.sub-lt_left_of_lt-add hge h'))
 
-      get_elem-extract-loop-ge :
+      get_elem-extract-lop-ge :
           {ys : Array α} {size start : ℕ} (hge : i ≥ Array.size ys)
-          (h : i < Array.size (extract-loop xs size start ys))
-          → extract-loop xs size start ys ⟬ i ⟭ᵃ' h
-            ≡ xs ⟬ start + i - Array.size ys ⟭ᵃ' get_elem-extract-loop-ge_aux hge h
+          (h : i < Array.size (extract-lop xs size start ys))
+          → extract-lop xs size start ys ⟬ i ⟭ᵃ' h
+            ≡ xs ⟬ start + i - Array.size ys ⟭ᵃ' get_elem-extract-lop-ge_aux hge h
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      get_elem-extract-loop-ge {ys} {size} {start} hge h = go size start ys hge h
+      get_elem-extract-lop-ge {ys} {size} {start} hge h = go size start ys hge h
         where
           dr : {c : Ω} ⦃d : Decidable c⦄ {t : El c → α} {e : El (¬ᵖ c) → α} (hn : ¬ El c)
               → dite c t e ≡ e (in_not hn)
@@ -552,31 +552,31 @@ pub mod Array where
 
           go :
               (sz st : ℕ) (b : Array α) (hg : i ≥ Array.size b)
-              (hl : i < Array.size (extract-loop xs sz st b))
-              → extract-loop xs sz st b ⟬ i ⟭ᵃ' hl
-                ≡ xs ⟬ st + i - Array.size b ⟭ᵃ' get_elem-extract-loop-ge_aux hg hl
+              (hl : i < Array.size (extract-lop xs sz st b))
+              → extract-lop xs sz st b ⟬ i ⟭ᵃ' hl
+                ≡ xs ⟬ st + i - Array.size b ⟭ᵃ' get_elem-extract-lop-ge_aux hg hl
           go zero st b hg hl =
-              absurd (omega (nat_arith, hg, rw (size-extract-loop, Nat.zero-min) at hl))
+              absurd (omega (nat_arith, hg, rw (size-extract-lop, Nat.zero-min) at hl))
           go (suc sz) st b hg hl =
               let hs : st < Array.size xs =
-                omega (nat_arith, hg, get_elem-extract-loop-ge_aux hg hl) in
-              let h2 : i < Array.size (extract-loop xs sz (st + 1) (push b (xs ⟬ st ⟭ᵃ' hs))) =
-                rw (extract-loop-succ hs) at hl in
+                omega (nat_arith, hg, get_elem-extract-lop-ge_aux hg hl) in
+              let h2 : i < Array.size (extract-lop xs sz (st + 1) (push b (xs ⟬ st ⟭ᵃ' hs))) =
+                rw (extract-lop-succ hs) at hl in
               let nb : ¬ El (i <ᵖ Array.size b) = λ z. omega (nat_arith, hg, z) in
-              ge_eq (extract-loop-succ hs)
+              ge_eq (extract-lop-succ hs)
               ∙ dite (i <ᵖ Array.size b + 1)
                   (λ he.
                     let h1 : i < Array.size (push b (xs ⟬ st ⟭ᵃ' hs)) = rw size-push he in
-                    get_elem-extract-loop-lt h1 h2
+                    get_elem-extract-lop-lt h1 h2
                     ∙ get_elem-push h1
                     ∙ dr nb
-                    ∙ ix_eq st (st + i - Array.size b) (get_elem-extract-loop-ge_aux hg hl)
+                    ∙ ix_eq st (st + i - Array.size b) (get_elem-extract-lop-ge_aux hg hl)
                         (omega (nat_arith, hg, he)))
                   λ hn.
                     go sz (st + 1) (push b (xs ⟬ st ⟭ᵃ' hs))
                       (rw size-push (omega (nat_arith, hg, out_not hn))) h2
                     ∙ ix_eq (st + 1 + i - Array.size (push b (xs ⟬ st ⟭ᵃ' hs)))
-                        (st + i - Array.size b) (get_elem-extract-loop-ge_aux hg hl)
+                        (st + i - Array.size b) (get_elem-extract-lop-ge_aux hg hl)
                         (rw size-push (omega nat_arith))
 
       pub get_elem-extract_aux :
@@ -589,7 +589,7 @@ pub mod Array where
           → extract xs start stop ⟬ i ⟭ᵃ' h ≡ xs ⟬ start + i ⟭ᵃ' get_elem-extract_aux h
       unfolding extract Nat.sub
       get_elem-extract h =
-          get_elem-extract-loop-ge {ys = List.to_array []}
+          get_elem-extract-lop-ge {ys = List.to_array []}
             ((ge_iff_le {x = i} {y = 0}).1 (Nat.zero-le i)) h
 
     pub extract-size : {xs : Array α} → extract xs 0 (size xs) ≡ xs

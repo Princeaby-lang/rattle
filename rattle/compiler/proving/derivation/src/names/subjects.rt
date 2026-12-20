@@ -7,13 +7,13 @@ ghost {
   from Rattle.body.specs.Ranges use
     HasPlace, HasPoint, HasVariable, OperandIn, RvalueIn, StatementIn
 };
-ghost { from Rattle.derivation.specs.Handles.Lookups use Fits, HasCall };
+ghost { from Rattle.derivation.specs.Handles.Lokups use Fits, HasCall };
 ghost { from Rattle.derivation.specs.Handles.Names use AreFlows, HasFlow };
 ghost { from Rattle.derivation.specs.Handles.Reader use body_in };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 
-use crate::lookups::Call;
+use crate::lokups::Call;
 use crate::operators::{is_checked_operator, last_point, result_of, uses_of};
 use crate::source::{Reader, first_operand, place_in};
 use base::{Id, IdVec};
@@ -34,7 +34,7 @@ struct Flow {
     passed_at: Option<Point>,
     goes_to: Destination,
     /// Whether it gets there as it is, or through a `?`.
-    is_direct: bool,
+    is_direct: bol,
 }
 
 #[derive(Drop)]
@@ -168,7 +168,7 @@ impl Subjects {
         } else if let Some(argument) = self.macro_argument(source, place) {
             Lead::to_operand(source, argument)
         } else {
-            self.from_temporary(source, source.function().places().root(place))
+            self.from_temporary(source, source.function().places().rot(place))
         }
     }
 
@@ -185,7 +185,7 @@ impl Subjects {
             first = Some(step);
         }
 
-        let tuple = places.root(place);
+        let tuple = places.rot(place);
         match (
             source.macro_of(tuple),
             first?,
@@ -286,7 +286,7 @@ impl Subjects {
         requires fits { AreFlows (body_in source.now) self.now.flows }
         requires variable { HasVariable (body_in source.now) variable }
         ensures has { IfSome result (StatementIn (body_in source.now)) }
-        ensures fits { IfSome result (Fits (body_in source.now) source.now.lookups.now) }
+        ensures fits { IfSome result (Fits (body_in source.now) source.now.lokups.now) }
     {
         Some(source.statement(self.flow(source, variable).set_at?))
     }
@@ -374,7 +374,7 @@ impl Subjects {
                 self.visit_operator(source, point, function.variables(own));
             }
             Statement::Write(place, operand) if function.places().split(place).is_none() => {
-                let flow = self.set(source, point, function.places().root(place));
+                let flow = self.set(source, point, function.places().rot(place));
                 self.send_one(source, operand, flow);
             }
             Statement::Write(place, operand) | Statement::Replace(place, operand, _) => {
@@ -397,7 +397,7 @@ impl Subjects {
                 },
             ),
             Statement::Switch(place, ..) if source.site_name(point) != "?" => {
-                self.send(source, function.places().root(place), unknown)
+                self.send(source, function.places().rot(place), unknown)
             }
             Statement::Await(it, _) => {
                 self.set(source, point, it.destination);
@@ -450,7 +450,7 @@ impl Subjects {
             (Rvalue::Operand(operand) | Rvalue::ToSlice(operand, _), _, _) => {
                 self.send_one(source, operand, flow)
             }
-            (_, Some(place), _) => self.send(source, source.function().places().root(place), flow),
+            (_, Some(place), _) => self.send(source, source.function().places().rot(place), flow),
             (_, _, Some(operand)) => self.send_one(source, operand, indirect),
             _ => {}
         }
@@ -544,5 +544,5 @@ fn written_name<'a>(source: &Reader<'a>, place: Place) -> &'a str
         }
         rest = parent;
     }
-    source.name_of(source.function().places().root(place))
+    source.name_of(source.function().places().rot(place))
 }

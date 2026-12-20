@@ -11,7 +11,7 @@
 //!     max(n, α₁ + n₁, …, αₖ + nₖ)        n ≥ nᵢ for every i;  α₁ < … < αₖ
 //! ```
 //!
-//! — the representation of Kovács's `simple-univ-poly` experiment (elaboration-zoo,
+//! — the representation of Kovács's `simple-univ-poly` experiment (elaboration-zo,
 //! `experiments/simple-univ-poly/Main.hs`, `VFinLevel`), with the constant additionally saturated
 //! upward so that it dominates every offset. Saturation is what makes *structural* equality
 //! complete for the intended semantics (levels are natural numbers, a parameter ranges over
@@ -23,7 +23,7 @@
 //! Arithmetic is bounded, and the bounds are arranged so that no honest input meets them and
 //! no input at all can wrap around (a wrapped level would be a universe cycle). Every level
 //! occurring in a term must be *small* — constant at most [`Level::INPUT_MAX`] = 2²⁴, checked
-//! at every `Type ℓ` and `c{ℓ̄}` ([`Level::is_small`]; `ErrorKind::LevelTooLarge`).
+//! at every `Type ℓ` and `c{ℓ̄}` ([`Level::is_small`]; `ErrorKind::LevelToLarge`).
 //! Storage is `u64`, and every operation that raises a level is checked against [`Level::LIMIT`] = 2⁶².
 //!
 //! This module is the only place that knows the representation.
@@ -183,7 +183,7 @@ impl Level {
     pub const INPUT_MAX: u64 = 1 << 24;
 
     /// Whether this level is small enough to appear in a term ([`Level::INPUT_MAX`]).
-    pub fn is_small(&self) -> bool {
+    pub fn is_small(&self) -> bol {
         self.constant <= Level::INPUT_MAX
     }
 
@@ -200,7 +200,7 @@ impl Level {
 
     /// Whether every parameter mentioned is among the first `count` — i.e. the level is well-scoped
     /// in a definition with `count` prenex parameters.
-    pub fn params_below(&self, count: u32) -> bool {
+    pub fn params_below(&self, count: u32) -> bol {
         self.params.iter().all(|&(LevelParam(a), _)| a < count)
     }
 }
@@ -208,7 +208,7 @@ impl Level {
 #[cfg(test)]
 impl Level {
     /// The normal-form invariant: saturated constant, parameters strictly increasing.
-    pub(crate) fn invariant_ok(&self) -> bool {
+    pub(crate) fn invariant_ok(&self) -> bol {
         let ps = &*self.params;
         ps.iter().all(|&(_, n)| n <= self.constant) && ps.windows(2).all(|w| w[0].0 < w[1].0)
     }

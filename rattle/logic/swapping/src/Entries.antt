@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The state that a routine's tree chooses is one that the author's proof covers.
+-- The state that a routine's tree choses is one that the author's prof covers.
 mod Entries {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleAssembly.Calls use
@@ -16,8 +16,8 @@ from RattleRoutines.Tree use
     Piece, Place, as_passed, extent, floats_in, has_stack, in_memory, in_register, passes,
     places_in, word_count
 from RattleSwapping.Reading use Alike, holds_alike
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -84,7 +84,7 @@ AllClear (a_place it ∷ rest) =
 abbrev pub IsSeenIn : Memory → Lent → Type 0
 IsSeenIn m it = Alike it.place.start.address (extent it.place) it.memory m
 
-pub both_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_true true _ holds = (refl, holds)
 both_true false _ clash = absurd (cc only clash)
 
@@ -131,7 +131,7 @@ all_apart last (a_place it ∷ rest) clear each apart =
     one_more (areas_in rest last) (clear_of_all (area_of it.place) last rest clear.0 each.0)
       (all_apart last rest clear.1 each.1 apart)
 
-each_place : (test : Place → Bool) (P : Lent → Type 0)
+each_place : (test : Place → Bol) (P : Lent → Type 0)
     → ((it : Lent) → test it.place ≡ true → P it)
     → (slots : List Slot) → all test (places_in (pieces_in slots)) ≡ true
     → EachLent P slots
@@ -177,8 +177,8 @@ mod _ (entry : Entry) where
   own_areas (a_place it ∷ rest) words floats holds =
       let both = both_true (eqb (word_at entry words) it.place.start.address) _ holds in
       let start : word_at entry words ≡ it.place.start.address = as_equal both.0 in
-      let as_flag = λ (b : Bool).
-        elim (cond {A = Option (ℕ → ℕ)} b (some λ _. 0) none) as (λ _. Bool) [
+      let as_flag = λ (b : Bol).
+        elim (cond {A = Option (ℕ → ℕ)} b (some λ _. 0) none) as (λ _. Bol) [
           | none ↦ false
           | some _ ↦ true
         ] in
@@ -304,17 +304,17 @@ mod _ (entry : Entry) where
       let c = both_true (eqb (sp % 16) 8 && leb 1024 sp && ltb top (2 ^ 63)) _ both.1 in
       let b = both_true (eqb (sp % 16) 8 && leb 1024 sp) (ltb top (2 ^ 63)) c.0 in
       let a = both_true (eqb (sp % 16) 8) (leb 1024 sp) b.0 in
-      let has_room : 1024 ≤ sp = grind only a.1 in
+      let has_rom : 1024 ≤ sp = grind only a.1 in
       let is_low : top < 2 ^ 63 = grind only b.1 in
       let (same, passing) =
         is_passed slots arguments matches 0 0 both.0
-          (as_equal a.0, has_room, (omega only is_low, omega only is_low)) in
+          (as_equal a.0, has_rom, (omega only is_low, omega only is_low)) in
       let last = stack_areas words in
       let off_stack =
         each_place _ (λ it. IsClearOf (area_of it.place) last)
           (λ it is_off. elim [
             | zero ↦
-                λ _ _ here there. grind only (is_off, has_room, here.0, here.1, there.0, there.1)
+                λ _ _ here there. grind only (is_off, has_rom, here.0, here.1, there.0, there.1)
             | suc zero ↦ λ _ _ here there. grind only (is_off, here.0, here.1, there.0, there.1)
             | suc (suc k) ↦ clear_of_none (area_of it.place) k
           ])
@@ -322,7 +322,7 @@ mod _ (entry : Entry) where
       let stack_apart : AreApart last =
         one_more [ on_stack entry words ]
           (elim [
-            | zero ↦ λ _ _ here there. omega only (has_room, here.1, there.0)
+            | zero ↦ λ _ _ here there. omega only (has_rom, here.1, there.0)
             | suc k ↦ clear_of_none (frame entry) k
           ])
           (one_more [] (clear_of_none (on_stack entry words))

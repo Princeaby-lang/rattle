@@ -13,24 +13,24 @@ from Rattle.assembler.specs.Lemmas.Running use
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use
     Core, Flags, effective, load as read, set_flags, set_register, source_access, source_word
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleMini.Code use above as over, below as under, ◌++◌
 from RattleMini.Frames use temporary_bytes
 from RattleMini.Words use Binary, Word, above, add, below, binary, load, number
 from RattleMini.X64 use
     Target, depth_of, displacement, frame_address, is_working, operands, reload, small,
     small_number, source, spill, temporary
-from RattleMiniProof.Machine.Meaning use AllIn, CanCompute, Frame, Rights, apply, value
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Machine.Meaning use AllIn, CanCompute, Frame, Rights, apply, value
+from RattleMiniProf.Machine.Placed use
     At, first_of, given_code, past, past-join, rest_of, was_given
-from RattleMiniProof.Machine.Processor use IsAt, SameBut, Station, still_at
-from RattleMiniProof.Machine.X64.Runs use
+from RattleMiniProf.Machine.Processor use IsAt, SameBut, Station, still_at
+from RattleMiniProf.Machine.X64.Runs use
     Changed, Computes, Runs, changed_is_kept, changes, is_register, working_is_kept
-from RattleMiniProof.Machine.X64.Steps use MayAccess, may_write, step, writable_is_readable
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true
+from RattleMiniProf.Machine.X64.Steps use MayAccess, may_write, step, writable_is_readable
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -124,10 +124,10 @@ sets_twice first second = record {
 }
 
 mod _ {stack depth : ℕ} where
-  pub unchanged : {may_change : Register → Bool} {s : Core} → Changed stack depth may_change s s
+  pub unchanged : {may_change : Register → Bol} {s : Core} → Changed stack depth may_change s s
   unchanged = record { registers = λ _ _. refl; bytes = λ _ _. refl }
 
-  pub changed_then : {first second both : Register → Bool} {deeper : ℕ} {s t u : Core}
+  pub changed_then : {first second both : Register → Bol} {deeper : ℕ} {s t u : Core}
       → ((r : Register) → both r ≡ false → (first r ≡ false) × (second r ≡ false))
       → depth ≤ deeper
       → Changed stack depth first s t
@@ -143,7 +143,7 @@ mod _ {stack depth : ℕ} where
       {r : Register} {n : ℕ} {s t : Core} → Sets r n s t → Changed stack depth (is_register r) s t
   by_setting it = record { registers = it.others; bytes = λ address _ i. it.bytes i address }
 
-  pub then_sets : (chain : Bool) {r : Register} {n : ℕ} {s t u : Core}
+  pub then_sets : (chain : Bol) {r : Register} {n : ℕ} {s t u : Core}
       → Changed stack depth (changes chain r) s t
       → Sets r n t u
       → Changed stack depth (changes chain r) s u
@@ -161,7 +161,7 @@ register_is_working r other is is_kept =
         absurd (cc only (is, is_kept, ap is_working (register_number-injective other r same))))
       λ differs. differs
 
-pub changes_only_working : (chain : Bool) (r other : Register)
+pub changes_only_working : (chain : Bol) (r other : Register)
     → is_working r ≡ true
     → is_working other ≡ false
     → changes chain r other ≡ false
@@ -223,8 +223,8 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       → 8 * depth + 8 ≤ temporary_bytes
       → effective (temporary depth) s ≡ slot station.stack depth
   temporary_is depth inside =
-      effective_under Rsp _ s (omega only (inside, has_stack, station.has_room))
-        (omega only (has_stack, station.has_room, station.fits.pointer))
+      effective_under Rsp _ s (omega only (inside, has_stack, station.has_rom))
+        (omega only (has_stack, station.has_rom, station.fits.pointer))
       ∙ ap (◌- (8 * depth + 8)) has_stack
 
   temporary_is_writable : (depth : ℕ)
@@ -233,7 +233,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
   temporary_is_writable depth inside a above_it below_it =
       let is_at = temporary_is depth inside in
       station.has_temporaries a (omega only (above_it, is_at, inside))
-        (omega only (below_it, is_at, inside, station.has_room))
+        (omega only (below_it, is_at, inside, station.has_rom))
 
   pub spills : (depth : ℕ)
       → At linked.text (spill depth) from
@@ -256,7 +256,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                 registers = λ _ _. refl;
                 bytes = λ address aside.
                     (stored_writes 8 _ (s.register Rax) s.bytes).keeps address
-                      (omega only (aside, is_at, inside, station.has_room));
+                      (omega only (aside, is_at, inside, station.has_rom));
               })))
 
   pub reloads : (r : Register) (depth : ℕ)
@@ -273,7 +273,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
           writable_is_readable w a (temporary_is_writable depth inside a above_it below_it))
         refl (rest _ (rw (← temporary_is depth inside) (sets r _ s.flags s)))
 
-pub slot_is_kept : {stack depth : ℕ} {may_change : Register → Bool} {s t : Core}
+pub slot_is_kept : {stack depth : ℕ} {may_change : Register → Bol} {s t : Core}
     → Changed stack (depth + 1) may_change s t
     → 8 * depth + 8 ≤ stack
     → read 8 (slot stack depth) t.bytes ≡ read 8 (slot stack depth) s.bytes
@@ -284,7 +284,7 @@ slot_is_kept {stack} {depth} {s} {t} changed inside =
 mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World runner}
     (station : Station runner w) (bytes : ℕ → ℕ) where
   -- Computes a word, and keeps it in a temporary.
-  pub saves : {chain : Bool} {n : ℕ} (code : Target)
+  pub saves : {chain : Bol} {n : ℕ} (code : Target)
       → Computes goal station bytes chain n code
       → (depth from : ℕ) (s : Core) → At linked.text (code Rax depth ++ spill depth) from
       → IsAt station.frame station.stack bytes s
@@ -301,7 +301,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               changed_then (λ r is_kept. (changes_only_working chain Rax r refl is_kept, refl))
                 (omega only) changed last))
 
-  pub operands_run : {first_is_chain : Bool} {a b : ℕ} (first second : Target) (chain : Bool)
+  pub operands_run : {first_is_chain : Bol} {a b : ℕ} (first second : Target) (chain : Bol)
       → Computes goal station bytes first_is_chain a first
       → Computes goal station bytes chain b second
       → (depth from : ℕ) (s : Core) → At linked.text (operands first second chain depth) from
@@ -328,7 +328,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
           reloads goal station there.stack_pointer Rcx depth (rest_of later) inside λ v last.
             same_address (past-join _ _ from ∙ past-join _ _ _) (
               rest v (last.others Rax refl ∙ has,
-                last.has ∙ slot_is_kept next (omega only (inside, station.has_room)) ∙ holds,
+                last.has ∙ slot_is_kept next (omega only (inside, station.has_rom)) ∙ holds,
                 changed_then (λ r is_kept. (is_kept, register_is_working Rcx r refl is_kept))
                   (omega only)
                   (changed_then

@@ -60,7 +60,7 @@ enum Frame<'a> {
     /// For the goals of a nested solver's assumptions.
     Assuming(Box<Outer<'a>>),
     /// For a nested solver to decide this unknown.
-    Choosing(Box<Outer<'a>>, Ty),
+    Chosing(Box<Outer<'a>>, Ty),
     /// For the goals of a rival impl's bounds.
     Screening(Box<Paused<'a>>),
 }
@@ -195,7 +195,7 @@ impl<'a> Solver<'a> {
         building: Box<Building<'a>>,
         trial: Trial,
         found: Option<Ty>,
-        is_ended: bool,
+        is_ended: bol,
         next: &mut Vec<Goal>,
     ) -> Finding<'a>
         requires building { CanBuild self.now.items.now inference.old.table building }
@@ -317,7 +317,7 @@ impl<'a> Machine<Task<'a>> for Run<'_, 'a> {
             }
             Frame::Declared(declared) => {
                 self.goals.truncate(declared.subgoals().start);
-                after_finding(solver.choose_declared(
+                after_finding(solver.chose_declared(
                     self.inference,
                     Box::into_inner(declared),
                     self.goals,
@@ -328,9 +328,9 @@ impl<'a> Machine<Task<'a>> for Run<'_, 'a> {
                 let (item, index) = (outer.unchosen.item, outer.unchosen.index);
                 let ty = require_own_part(self.inference, item, index, self.goals);
                 let subgoals = Subgoals::afresh(self.outermost.items(), self.inference, 0);
-                Step::Call(Task::Goals(subgoals), Frame::Choosing(outer, ty))
+                Step::Call(Task::Goals(subgoals), Frame::Chosing(outer, ty))
             }
-            Frame::Choosing(outer, ty) => self.unnest(outer, ty, answer),
+            Frame::Chosing(outer, ty) => self.unnest(outer, ty, answer),
             Frame::Screening(paused) => self.end_screening(paused, answer),
         }
     }
@@ -407,8 +407,8 @@ impl<'a> Run<'_, 'a> {
 
     #[cold]
     fn unnest(&mut self, outer: Box<Outer<'a>>, ty: Ty, answer: Answer) -> Next<'a>
-        requires { CanResume running (Frame.Choosing outer ty) self.old answer }
-        ensures { GoesOn running (Frame.Choosing outer ty) self.old answer self.new result }
+        requires { CanResume running (Frame.Chosing outer ty) self.old answer }
+        ensures { GoesOn running (Frame.Chosing outer ty) self.old answer self.new result }
     {
         let outer = Box::into_inner(outer);
         let is_solved = answer.progress() == Progress::Solved && self.goals.is_empty();

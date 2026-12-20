@@ -39,11 +39,11 @@ from RattleFunction.Frames use Frame, frames_after
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use at_builtin, number, perform_local, resumed
 from RattleFunction.Processor use Setting, program_in
-from RattleFunction.Proofs.Blocks use set_changes, store_writes
-from RattleFunction.Proofs.Moves use has_reached_bytes, public_is_shared, store_keeps_private
+from RattleFunction.Profs.Blocks use set_changes, store_writes
+from RattleFunction.Profs.Moves use has_reached_bytes, public_is_shared, store_keeps_private
 from RattleFunction.Simulation use encoding, the_cache
 from RattleInstances.Program use Program
-from RattleInstances.Thread use ThreadStep, calls, chooses, reserves, returns
+from RattleInstances.Thread use ThreadStep, calls, choses, reserves, returns
 from RattleLanguage.Bytes use Bytes, in_range, number_bytes, overwrite, range
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, store
 from RattleLanguage.Options use any, bind
@@ -56,10 +56,10 @@ from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMemory.Memory use Block, Memory, MemoryChoice, has_address, holds_static, store_bytes
 from RattleMemory.Result use done
 from RattleTrees.Node use op, ret
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, pure, ◌>>=◌
 from native.List use get_elem?, set
-from std.Bool use Bool, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -70,12 +70,12 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 abbrev blank : Block → Block
 blank block = record block { contents = λ _. uninit }
 
-any_blank : (test : Block → Bool) (memory : Memory)
+any_blank : (test : Block → Bol) (memory : Memory)
     → any (λ it. test (blank it)) memory ≡ any test (map blank memory)
 any_blank _ [] = refl
 any_blank test (first ∷ rest) = ap (λ it. test (blank first) || it) (any_blank test rest)
 
-is_blank : (test : Block → Bool) (memory : Memory) (id : ℕ)
+is_blank : (test : Block → Bol) (memory : Memory) (id : ℕ)
     → block_is (λ it. test (blank it)) memory id ≡ block_is test (map blank memory) id
 is_blank _ [] _ = refl
 is_blank _ (_ ∷ _) zero = refl
@@ -107,9 +107,9 @@ stays_well_formed : (setting : Setting) (old new : Memory) (bytes : ℕ → ℕ)
     → IsWellFormed setting old bytes
     → IsWellFormed setting new bytes
 stays_well_formed setting old new _ same it =
-    let same_any = λ (test : Block → Bool).
+    let same_any = λ (test : Block → Bol).
       any_blank test new ∙ ap (any test) (sym same) ∙ sym (any_blank test old) in
-    let same_is = λ (test : Block → Bool) (id : ℕ).
+    let same_is = λ (test : Block → Bol) (id : ℕ).
       is_blank test new id ∙ ap (λ m. block_is test m id) (sym same) ∙ sym (is_blank test old id) in
     record {
       has_bytes = it.has_bytes;
@@ -147,7 +147,7 @@ IsStoring _ = ⊥
 storing_stays : {program : Program} {thread next : Thread}
     → ThreadStep program thread next
     → ¬ (IsStoring thread)
-storing_stays (chooses _ _ _ _) never = never
+storing_stays (choses _ _ _ _) never = never
 storing_stays (reserves _ _ _) never = never
 storing_stays (calls _ _ _) never = never
 storing_stays (returns _ _ _) never = never
@@ -236,7 +236,7 @@ mod _ (pointer : Pointer) (it : Call store_one [ ptr pointer ] only_returns) (af
                   ∙ pure-bind (normally locals) then
                   ∙ returns_value context types locals finally Mir.skip
                       (Mir.constant (Ty.int u64) 0) zero_word refl))
-      ∙ ap (λ n. at_node n []) (root-node _)
+      ∙ ap (λ n. at_node n []) (rot-node _)
 
   abbrev reserving : Thread
   reserving = at_builtin (reserve for_frame) (λ _. tree) []
@@ -257,7 +257,7 @@ mod _ (pointer : Pointer) (it : Call store_one [ ptr pointer ] only_returns) (af
                 (Invocation.call it.site.callee it.site.arguments it.site.result_type))
               it.site.callers)
           (has_function it)
-      ∙ (rw it.is_outermost (ap (λ n. at_node n []) (root-node _)))
+      ∙ (rw it.is_outermost (ap (λ n. at_node n []) (rot-node _)))
 
   abbrev Stored : Memory → ℕ → Thread → Type 0
   Stored memory steps
@@ -338,7 +338,7 @@ mod _ (pointer : Pointer) (it : Call store_one [ ptr pointer ] only_returns) (af
             | inl (same, _, _) ↦ absurd (subst⁻¹ IsReserving same tt)
             | inr (inl (same, kept, count)) ↦ subst⁻¹ (Stored memory steps) same (after,
                 ap (λ m. store_bytes m pointer 8 8 one) kept ∙ went,
-                inr (inr (ap (λ n. at_node n []) (root-node _), refl, omega only count)))
+                inr (inr (ap (λ n. at_node n []) (rot-node _), refl, omega only count)))
             | inr (inr (same, _, _)) ↦ absurd (subst⁻¹ IsStill same tt)
           ]) in
       let has_begun : (thread : Thread) (memory : Memory) (steps : ℕ)

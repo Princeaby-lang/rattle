@@ -4,9 +4,9 @@
 //! About a name that a print spells with a dot the display asks nothing, unless a binder in view has that very name (`LiveScope::concerns_a_binder`). So a checked
 //! file is held to no such name.
 //!
-//! Here a `search` in the body of an `abbrev` tells in a note the proof that it found. The proof names a rule that the file's header does not bring, which is printed whole: `A.p1`.
+//! Here a `search` in the body of an `abbrev` tells in a note the prof that it found. The prof names a rule that the file's header does not bring, which is printed whole: `A.p1`.
 
-use super::axioms::{Room, over, run_over};
+use super::axioms::{Rom, over, run_over};
 use crate::records::ReadKind;
 use crate::session::{Cache, CheckedFile, LibraryChecked, ModuleOrigin};
 
@@ -17,7 +17,7 @@ fn report_of<'c>(c: &'c LibraryChecked, module: &str) -> &'c crate::session::Mod
     (c.modules.iter().find(|m| m.name == module)).expect("it is reported")
 }
 
-fn left_unopened(c: &LibraryChecked, module: &str) -> bool {
+fn left_unopened(c: &LibraryChecked, module: &str) -> bol {
     matches!(&report_of(c, module).checked_file, CheckedFile::Held(how) if how.unopened())
 }
 
@@ -50,12 +50,12 @@ fn is_held_to_no_dotted_name(tag: &str, (reader, text): (&str, &str), owner: &st
         "pub p : P z\np = pz\n",
     ];
     for (nth, declaration) in declares.into_iter().enumerate() {
-        let room = Room::new(&format!("names-asked-{tag}-{nth}"));
-        let [dir, fresh] = ["cache", "fresh"].map(|d| room.0.join(d));
-        let roots = [owner, reader];
+        let rom = Rom::new(&format!("names-asked-{tag}-{nth}"));
+        let [dir, fresh] = ["cache", "fresh"].map(|d| rom.0.join(d));
+        let rots = [owner, reader];
         let check = |a: &str, dir: &std::path::Path| {
             let texts = [(owner, a), (reader, text)];
-            run_over(&texts, &roots, over(dir.to_path_buf(), false))
+            run_over(&texts, &rots, over(dir.to_path_buf(), false))
         };
         let filled = check(A, &dir);
         assert!(filled.accepted());

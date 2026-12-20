@@ -5,10 +5,10 @@
 //!
 //! A *call* (courses.rs) makes searches. A *search* reads values as terms (terms.rs) and types as statements (says.rs), takes the
 //! goal apart (goal.rs), and in each *case* goes through its *means*, its ways of making progress, in a fixed order (search.rs).
-//! What a case adds is undone when it is left (trail.rs). A proof is noted as a graph (proof.rs), and written as a term at the end
+//! What a case adds is undone when it is left (trail.rs). A prof is noted as a graph (prof.rs), and written as a term at the end
 //! (write.rs).
 //!
-//! *The text* is what the author wrote: the goal, the list and the hypotheses. A proof is *at hand* if it is among the facts of the
+//! *The text* is what the author wrote: the goal, the list and the hypotheses. A prof is *at hand* if it is among the facts of the
 //! case. A term is *in sight* once the case counts it among those that lemmas, splits and arithmetic may use. *The values* are
 //! numbers that satisfy all constraints known in the case. A *try* is work on a share of the steps whose failure does not end the
 //! search. A *count* is a limit, of steps, splits, instances and the like (told.rs).
@@ -41,7 +41,7 @@ mod powers;
 mod premises;
 mod probe;
 mod products;
-mod proof;
+mod prof;
 mod propositions;
 mod read;
 mod returns;
@@ -68,7 +68,7 @@ use courses::{How, Met};
 use std::rc::Rc;
 
 pub use plain::{asks_for_no_value, is_plainly_a_proposition};
-pub use told::nested_too_deep;
+pub use told::nested_to_deep;
 
 /// How many steps a search has if the call names none. A question of `search`'s never has more.
 pub const STEPS: u64 = 4_000_000;
@@ -80,7 +80,7 @@ pub const OPTIONS: [u64; 1] = [STEPS];
 /// `search` passes its own depth instead if that is less.
 pub const GENERATIONS: u8 = 5;
 
-/// The prelude's lemmas that a proof may use without their being listed. `Tc::built_in` finds them by these names.
+/// The prelude's lemmas that a prof may use without their being listed. `Tc::built_in` finds them by these names.
 pub(crate) const FOR_PROPOSITIONS: [&str; 2] = ["Prim.∥∥₁_rec", "Prim.Derive.is_prop→PathP"];
 
 /// What all searches of a call start from.
@@ -90,20 +90,20 @@ struct Call {
     cx: Cx,
     goal: Val,
     /// it is a call of `grind_qf`
-    ground: bool,
-    for_search: bool,
+    ground: bol,
+    for_search: bol,
     /// the steps of one search, which a refusal at that count names
     steps: u64,
     list: Vec<list::Listed>,
     /// the answer of `takes_any_term`, once it is asked
-    any_term: std::cell::OnceCell<bool>,
+    any_term: std::cell::OnceCell<bol>,
     /// the same of `is_plain`
-    plain: std::cell::OnceCell<bool>,
+    plain: std::cell::OnceCell<bol>,
     /// a value was tried after work on an earlier one had been broken off, of which a note tells
-    chose_past_a_cut: std::cell::Cell<bool>,
+    chose_past_a_cut: std::cell::Cell<bol>,
 }
 
-/// Why work ended short of a proof.
+/// Why work ended short of a prof.
 enum Stop {
     Count(told::Count),
     Outside(told::Outside),
@@ -113,7 +113,7 @@ enum Stop {
 
 impl Stop {
     /// Values have been checked at which the goal fails, so nothing more is tried.
-    fn is_final(&self) -> bool {
+    fn is_final(&self) -> bol {
         matches!(self, Stop::Open(Some(it)) if it.0.goal_fails)
     }
 }
@@ -125,7 +125,7 @@ struct Search<'c, 'a, 'h> {
     tc: &'c mut Tc<'a, 'h>,
     call: &'c Call,
     kit: Kit,
-    ground: bool,
+    ground: bol,
     how: How,
     met: Met,
     /// the count of steps at which the call ends, and at which the work in hand ends
@@ -153,10 +153,10 @@ struct Search<'c, 'a, 'h> {
     used: search::Used,
     broken: told::Broken,
     /// a try was broken off inside one computation, which ends the search
-    ran_on: bool,
+    ran_on: bol,
     /// `where_nothing_waits`
-    hurries: [bool; 3],
-    /// bookkeeping that is not yet paid for, in looks
+    hurries: [bol; 3],
+    /// bokkeeping that is not yet paid for, in loks
     toiled: std::cell::Cell<u64>,
     /// the value by which a refusal shows a term
     spellings: antt_values::Map<terms::N, Val>,
@@ -170,10 +170,10 @@ struct Search<'c, 'a, 'h> {
     // What lasts for the search.
     terms: terms::Terms,
     statements: says::Statements,
-    proofs: proof::Proofs,
+    profs: prof::Profs,
     of_lines: lines::Kept,
-    /// a proof of an equation whose parts are being proved, by the place at which that began
-    whole: Option<(proof::Under, proof::P)>,
+    /// a prof of an equation whose parts are being proved, by the place at which that began
+    whole: Option<(prof::Under, prof::P)>,
     of_premises: premises::Kept,
     of_witnesses: witness::Kept,
     of_propositions: propositions::Kept,
@@ -226,7 +226,7 @@ impl<'c, 'a, 'h> Search<'c, 'a, 'h> {
         }
         with_the_default_for! {
             met held ends allowed tries stages changes spent_late lost_whole used broken ran_on hurries toiled spellings chain checked_early
-            uses first_no terms statements proofs of_lines whole of_premises of_witnesses
+            uses first_no terms statements profs of_lines whole of_premises of_witnesses
             of_propositions of_numbers of_products of_lemmas of_instances of_matching of_sought
             of_splits lessons distances way cuts equal computed lines sought facts premises
             propositions witnesses numbers products lemmas instances splits
@@ -234,20 +234,20 @@ impl<'c, 'a, 'h> Search<'c, 'a, 'h> {
     }
 
     /// A term of the goal, not yet checked.
-    fn run(&mut self) -> Try<(proof::P, Tm)> {
+    fn run(&mut self) -> Try<(prof::P, Tm)> {
         self.terms.brought.by_the_text = true;
         self.hurries = self.where_nothing_waits();
         let goal = self.stated(self.call.goal);
         self.know_the_text()?;
-        let proof = self.prove(goal)?;
+        let prof = self.prove(goal)?;
         self.cx = self.call.cx;
-        Ok((proof, self.written(proof)?))
+        Ok((prof, self.written(prof)?))
     }
 }
 
 /// Runs a call written in the text: of `grind_qf` if `ground`, else of `grind`. The members of `arith` come in `given.list` or,
 /// if the module has the set in scope, in `given.own`.
-pub fn grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
+pub fn grind(tc: &mut Tc, given: Given, ground: bol) -> Res<Made> {
     let outer = std::mem::replace(&mut tc.m.comparisons_nest, true);
     let work = || courses::of_the_text(tc, given, ground);
     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work));
@@ -257,8 +257,8 @@ pub fn grind(tc: &mut Tc, given: Given, ground: bool) -> Res<Made> {
 
 /// What `closes` answers.
 pub enum Closed {
-    /// a proof in the given context, which `search` may use unchecked
-    Proof(Tm),
+    /// a prof in the given context, which `search` may use unchecked
+    Prof(Tm),
     /// no search was made: the goal is data such as ℕ or a list and no statement, or members of `arith` are missing
     NotRead,
     /// the refusal, for `search` to quote; `goal_fails` marks a false goal, and `Class::BoundMet` a search that ended at a limit
@@ -269,12 +269,12 @@ pub enum Closed {
 
 /// An entry of `search`'s list that is a function: the lemma; for each argument, whether it stands in `⦃ ⦄`; the type, with pattern
 /// levels (`Tc::pattern_level`) for the lemma's own; the number of those levels; the text of the entry, if it has no mark `←`.
-pub type ForASearch = (Lemma, Rc<[bool]>, Val, usize, Option<TmId>);
+pub type ForASearch = (Lemma, Rc<[bol]>, Val, usize, Option<TmId>);
 
 /// The limits of a question: its steps, the longest chain of instances, and the thousandths of every other count that it has.
 pub type Bounds = (u64, u8, u64);
 
-/// Answers a question of `search`'s: a proof of the type in its context (`at`), from the hypotheses in `tc.reach` and the listed
+/// Answers a question of `search`'s: a prof of the type in its context (`at`), from the hypotheses in `tc.reach` and the listed
 /// functions. The first switch turns on `Means::more` from the start, the second the reading of code up to the parts that name no
 /// binder. `wanted` is set on a switch whose means might serve.
 pub fn closes(

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loops that find a body's openings, and their witnesses.
+-- The lops that find a body's openings, and their witnesses.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Types.Function use Function
@@ -19,15 +19,15 @@ from Rattle.lower.types use context-Error as Error, openings-Opening as Opening
 from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-Ty as Ty
 from RattleLanguage.Options use traverse
 from RattleLemmas.Lists use filter_map
-from RattleLemmas.Proofs.Lists.Maps use filter_map-append
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-nil, All-push, Any-cons, Any-head
+from RattleLemmas.Profs.Lists.Maps use filter_map-append
+from RattleLemmas.Profs.Quantifiers use All-cons, All-nil, All-push, Any-cons, Any-head
 from RattleLemmas.Quantifiers use All, Any
 from RattleLists.Cases use by_test, not_none, same_some
 from RattleLists.Ends use length_next, map_next, same_ends
 from RattleLists.Traversals use traverse_next
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, take
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], append-nil, append_assoc, foldl-append, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some
@@ -37,7 +37,7 @@ mod _ (drop count : ℕ) (all : List Witness) where
   abbrev parts_of : List Witness → List ℕ
   parts_of witnesses = map (λ it. it.1) (drop_first drop (λ it. it.0) witnesses)
 
-  -- `later` is what the loop over a `dyn`'s bounds has yet to find.
+  -- `later` is what the lop over a `dyn`'s bounds has yet to find.
   pub record Gathers (later : List Witness) (parts : List ℕ) (last : ℕ) : Type 0 where
     pub seen : List Witness
     pub splits : all ≡ seen ++ later
@@ -247,7 +247,7 @@ mod _ (known : Known) (f : Function) where
             λ never.
               let found = holds_within (λ _. Unit {0}) (opened_before point) call later tt in
               let inside = rw (← within, never) at found.2 in omega only inside)
-        explained later within Error.TooManyParts many =
+        explained later within Error.ToManyParts many =
             inl (rw within (holds_within (HasManyParts known f) _ call later many))
         explained later within Error.MisplacedOpening misplaced =
             inr (refl, rw within (fails_within (opening_for known f) _ call later misplaced))
@@ -261,6 +261,6 @@ mod _ (known : Known) (f : Function) where
       first : (calls : List (Ty × Ty)) → ¬ (calls ≡ []) → All (HasTable known f) calls → ⊥
       first [] never _ = never refl
       first (call ∷ _) _ all = (all 0 call omega).0 missing
-  has_tables each Error.TooManyParts (index, call, inside, is, many) =
+  has_tables each Error.ToManyParts (index, call, inside, is, many) =
       (subst (HasTable known f) is (each index call inside)).1 many
   has_tables _ _ never = absurd never

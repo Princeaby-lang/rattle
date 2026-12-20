@@ -112,7 +112,7 @@ mod ContinuousMap where
   unfoldable pub from mathlib.Topology.ContinuousMap.Basic.ContinuousMap use id
 mod Dense where
   pub from mathlib.Topology.Closure.Dense use mono, nonempty, univ
-  pub from mathlib.Topology.Neighborhoods.Dense use inter_of_IsOpen_left
+  pub from mathlib.Topology.Neighborhods.Dense use inter_of_IsOpen_left
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use rec⁰
 mod Equiv where
@@ -205,7 +205,7 @@ mod TopCat where
   pub mod Presheaf where
     pub from mathlib.Topology.Sheaves.Stalks.TopCat.Presheaf use stalk
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere, refl
   pub from mathlib.AlgebraicGeometry.Morphisms.Separated use IsSeparated
 
@@ -229,7 +229,7 @@ pub mod Scheme where
       instance pub coded : Coded (PartialMap X Y)
       coded =
           hlevel
-            (codes, CommRingCat.coded, TopCat.carrier-coded, Root.Opens.coded, Quiver.Hom-coded)
+            (codes, CommRingCat.coded, TopCat.carrier-coded, Rot.Opens.coded, Quiver.Hom-coded)
 
       abbrev pub mk :
           (domain : Opens X) (dense_domain : Dense ⟦ domain ⟧)
@@ -270,7 +270,7 @@ pub mod Scheme where
         encodes = record { code = IsOverᵖ S f; enc = λ h. h.out; dec = λ h. record { out = h } }
 
         instance pub mere : Mere (IsOver S f)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
     from IsOver use encodes as IsOver-encodes, mere as IsOver-mere
 
@@ -444,7 +444,7 @@ pub mod Scheme where
         {X Y : Scheme {ℓ}} (f : X ⟶ Y) ⦃domf : IsDominant f⦄ → IsDominant (Hom.to_partial_map f).hom
     is_dominant_hom_to_partial_map {X} f = rw (top_iso-hom X) (
         is_dominant_comp_scheme _ f
-          ⦃domf = Root.Opens.IsDominant-ι unfold SetLike.coe in Dense.univ⦄)
+          ⦃domf = Rot.Opens.IsDominant-ι unfold SetLike.coe in Dense.univ⦄)
 
   from PartialMap use is_dominant_hom_to_partial_map as PartialMap-is_dominant_hom_to_partial_map
 
@@ -559,8 +559,8 @@ pub mod Scheme where
       from_function_field-generic_point-mem =
           let instance iX = TopCat.carrier-quasi_sober X in
           Specializes.mem-IsOpen
-            (generic_point-Specializes (Exists.choose (Dense.nonempty f.dense_domain')))
-            f.domain.is_open'' (Exists.choose_spec (Dense.nonempty f.dense_domain'))
+            (generic_point-Specializes (Exists.chose (Dense.nonempty f.dense_domain')))
+            f.domain.is_open'' (Exists.chose_spec (Dense.nonempty f.dense_domain'))
 
       -- A partial map restricts to a map from Spec K(X).
       abbrev pub from_function_field : Spec (function_field X) ⟶ Y
@@ -602,32 +602,32 @@ pub mod Scheme where
         of_from_spec_stalk =
             let e = enc (spread_out_of_IsGermInjective' sX sY {x = x} φ (dec h)) in
             record {
-              domain = Exists.choose e;
+              domain = Exists.chose e;
               dense_domain' =
-                  IsOpen.dense (Exists.choose e).is_open''
-                    (in_ex x (Exists.choose (Exists.choose_spec e)));
-              hom = Exists.choose (Exists.choose_spec (Exists.choose_spec e));
+                  IsOpen.dense (Exists.chose e).is_open''
+                    (in_ex x (Exists.chose (Exists.chose_spec e)));
+              hom = Exists.chose (Exists.chose_spec (Exists.chose_spec e));
             }
 
         pub of_from_spec_stalk-comp :
             of_from_spec_stalk.hom ≫ sY ≡ Opens.ι of_from_spec_stalk.domain ≫ sX
         unfolding of_from_spec_stalk
         of_from_spec_stalk-comp = dec (
-            Exists.choose_spec
-              (Exists.choose_spec (in_exists (out_ex (Exists.choose_spec (enc
+            Exists.chose_spec
+              (Exists.chose_spec (in_exists (out_ex (Exists.chose_spec (enc
                   (spread_out_of_IsGermInjective' sX sY φ (out_eq h))))))) ⬝₁)
 
         pub mem-domain-of_from_spec_stalk : x ∈ of_from_spec_stalk.domain
         unfolding of_from_spec_stalk
-        mem-domain-of_from_spec_stalk = Exists.choose (Exists.choose_spec (enc
+        mem-domain-of_from_spec_stalk = Exists.chose (Exists.chose_spec (enc
               (spread_out_of_IsGermInjective' sX sY φ (out_eq h))))
 
         pub from_spec_stalk_of_mem-of_from_spec_stalk :
             from_spec_stalk_of_mem of_from_spec_stalk mem-domain-of_from_spec_stalk ≡ φ
         unfolding from_spec_stalk_of_mem of_from_spec_stalk
         from_spec_stalk_of_mem-of_from_spec_stalk = sym (dec (
-              Exists.choose_spec
-                (Exists.choose_spec (Exists.choose_spec (enc
+              Exists.chose_spec
+                (Exists.chose_spec (Exists.chose_spec (enc
                     (spread_out_of_IsGermInjective' sX sY φ (out_eq h))))) ⬝₀))
 
       pub from_spec_stalk_of_mem-comp_hom :
@@ -687,7 +687,7 @@ pub mod Scheme where
         refl f = fold (
             ∣ (f.domain,
               ∣ (f.dense_domain',
-                ∣ (Std.le_refl f.domain, ∣ (Std.le_refl f.domain, Root.refl) ∣₁) ∣₁) ∣₁) ∣₁)
+                ∣ (Std.le_refl f.domain, ∣ (Std.le_refl f.domain, Rot.refl) ∣₁) ∣₁) ∣₁) ∣₁)
 
         mod _ {f g : PartialMap X Y} where
           pub «unfold» : (h : Equiv f g)
@@ -842,7 +842,7 @@ pub mod Scheme where
                   _ _ ey)
                 λ U hU. ∣ (◌''ᵁ◌ (Opens.ι (f.domain ⊓ g.domain)) ⦃oiXY = oi⦄ U,
                   ∣ (IsOpen.dense
-                      (Root.Opens.is_open' (◌''ᵁ◌ (Opens.ι (f.domain ⊓ g.domain)) ⦃oiXY = oi⦄ U))
+                      (Rot.Opens.is_open' (◌''ᵁ◌ (Opens.ι (f.domain ⊓ g.domain)) ⦃oiXY = oi⦄ U))
                       unfold Set Set.Nonemptyᵖ Set.image ◌∈ᵖ◌ in
                         in_ex x (in_ex y (in_and hU.0 (in_eq py))),
                     ∣ (hIm f.domain hl U, ∣ (hIm g.domain hr U, eq U hU.1) ∣₁) ∣₁) ∣₁) ∣₁)
@@ -852,7 +852,7 @@ pub mod Scheme where
       pub equiv_iff_of_IsSeparated_of_le :
           {S : Scheme {ℓ}} ⦃overXS : Over X S⦄ ⦃overYS : Over Y S⦄
           ⦃redX : AlgebraicGeometry.IsReduced X⦄
-          ⦃sepYS : Root.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f g : PartialMap X Y}
+          ⦃sepYS : Rot.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f g : PartialMap X Y}
           ⦃overSf : IsOver S f⦄ ⦃overSg : IsOver S g⦄ {W : Opens X} (hW : Dense ⟦ W ⟧)
           (hWl : W ≤ f.domain) (hWr : W ≤ g.domain)
           → Equiv f g ↔ (restrict f W hW hWl).hom ≡ (restrict g W hW hWr).hom
@@ -862,7 +862,7 @@ pub mod Scheme where
             CanonicallyOverClass.over_class S ⦃coXY = Opens.canonically_over_to_scheme {X = X} W⦄ in
           (λ x. obtain (Equiv.unfold x) λ (V : Opens X) h. obtain₃ h λ hV _ _ e.
               let this =
-                Root.Opens.IsDominant-hom_of_le {X = X}
+                Rot.Opens.IsDominant-hom_of_le {X = X}
                   (Dense.inter_of_IsOpen_left hW hV W.is_open'') (inf-le_left {a = W} {b = V}) in
               ext_of_IsDominant_of_IsSeparated' S ⦃redX = is_reduced_to_scheme {X = X} {U = W}⦄
                 ⦃overfS = dec (is_over_restrict {S = S} f W hW hWl).out⦄
@@ -880,7 +880,7 @@ pub mod Scheme where
 
       mod _ {S : Scheme {ℓ}} ⦃overXS : Over X S⦄ ⦃overYS : Over Y S⦄
           ⦃redX : AlgebraicGeometry.IsReduced X⦄
-          ⦃sepYS : Root.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f g : PartialMap X Y} where
+          ⦃sepYS : Rot.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f g : PartialMap X Y} where
         -- Two partial maps from reduced schemes to separated schemes are equivalent if and only if
         -- they are equal on the intersection of the domains.
         pub equiv_iff_of_IsSeparated : ⦃overSf : IsOver S f⦄ ⦃overSg : IsOver S g⦄
@@ -936,7 +936,7 @@ pub mod Scheme where
     pub equiv-to_partial_map_iff_of_IsSeparated {ℓ} :
         {X Y S : Scheme {ℓ}} ⦃overXS : Over X S⦄ ⦃overYS : Over Y S⦄
         ⦃redX : AlgebraicGeometry.IsReduced X⦄
-        ⦃sepYS : Root.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f : PartialMap X Y} {g : X ⟶ Y}
+        ⦃sepYS : Rot.IsSeparated (CategoryTheory.over Y S overYS)⦄ {f : PartialMap X Y} {g : X ⟶ Y}
         ⦃overSf : IsOver S f⦄ ⦃overgS : Hom-IsOver (⇓ g) S⦄
         → Equiv f (Hom.to_partial_map g) ↔ f.hom ≡ Opens.ι f.domain ≫ g
     unfolding IsOpenImmersion.iso_of_range_eq hom_of_le iso_of_eq top_iso
@@ -956,7 +956,7 @@ pub mod Scheme where
 
   -- A rational map from `X` to `Y` (`X ⤏ Y`) is an equivalence class of partial maps,
   -- where two partial maps are equivalent if they are equal on a dense open subscheme.
-  -- Lean keeps this type shut. Here it is open, so a look-up of an instance sees through it.
+  -- Lean keeps this type shut. Here it is open, so a lok-up of an instance sees through it.
   abbrev pub RationalMap {ℓ} : (X Y : Scheme {ℓ}) → Type ℓ
   RationalMap X Y = Quotient (PartialMap.setoid {X = X} {Y = Y})
 
@@ -1011,7 +1011,7 @@ pub mod Scheme where
           encodes = by_prf λ x _ _. x
 
           instance pub mere : Mere (IsOver S f)
-          mere = Root.mere λ x _ _. x
+          mere = Rot.mere λ x _ _. x
 
           pub mk :
               (exists_partial_map_over : El (
@@ -1058,12 +1058,12 @@ pub mod Scheme where
       -- An arbitrarily chosen partial map representing `f`. Use `Scheme.RationalMap.to_partial_map`
       -- instead if `X` is reduced and `Y` is separated.
       unfoldable pub representative : PartialMap X Y
-      representative = Exists.choose (enc (exists_rep f))
+      representative = Exists.chose (enc (exists_rep f))
 
       pub to_rational_map-representative : PartialMap.to_rational_map representative ≡ f
       unfolding representative
       to_rational_map-representative =
-          dec (Exists.choose_spec (in_exists (∥∥₁_map (exists_rep f) λ (g, h). (g, enc h))))
+          dec (Exists.chose_spec (in_exists (∥∥₁_map (exists_rep f) λ (g, h). (g, enc h))))
 
   pub mod PartialMap where
     mod _ {ℓ} {X Y : Scheme {ℓ}} (f : PartialMap X Y) where
@@ -1174,7 +1174,7 @@ pub mod Scheme where
                   ⦃coXY = Opens.canonically_over_to_scheme {X = X} (restrict f U hU hU').domain⦄ in
               λ H.
                 iff.1
-                  let this = Root.Opens.IsDominant-hom_of_le hU hU' in
+                  let this = Rot.Opens.IsDominant-hom_of_le hU hU' in
                     ext_of_IsDominant ⦃redX = is_reduced_to_scheme {X = X}⦄ (hom_of_le X hU')
                       ⦃domι = this⦄
                       (via
@@ -1260,11 +1260,11 @@ pub mod Scheme where
                     ⦃giaXx = dec ((is_germ_injective_of_is_integral).out ⬝ generic_point (↥ˢ X))⦄ f'
                     g'
                     (Specializes.mem-IsOpen
-                      (generic_point-Specializes (Exists.choose (Dense.nonempty f'.dense_domain')))
-                      f'.domain.is_open'' (Exists.choose_spec (Dense.nonempty f'.dense_domain')))
+                      (generic_point-Specializes (Exists.chose (Dense.nonempty f'.dense_domain')))
+                      f'.domain.is_open'' (Exists.chose_spec (Dense.nonempty f'.dense_domain')))
                     (Specializes.mem-IsOpen
-                      (generic_point-Specializes (Exists.choose (Dense.nonempty g'.dense_domain')))
-                      g'.domain.is_open'' (Exists.choose_spec (Dense.nonempty g'.dense_domain')))
+                      (generic_point-Specializes (Exists.chose (Dense.nonempty g'.dense_domain')))
+                      g'.domain.is_open'' (Exists.chose_spec (Dense.nonempty g'.dense_domain')))
                     (simp (← hf, ← hg) at H)))
 
       mod _ {S : Scheme {ℓ}} (sX : X ⟶ S) (sY : Y ⟶ S) ⦃intX : AlgebraicGeometry.IsIntegral X⦄ where
@@ -1384,7 +1384,7 @@ pub mod Scheme where
       pub mem-domain : {f : X ⤏ Y} {x : ↥ˢ X}
           → x ∈ domain f ↔ ∃ λ (g : PartialMap X Y). x ∈ g.domain × PartialMap.to_rational_map g ≡ f
       mem-domain =
-          Iff.trans Root.Opens.mem-s_sup
+          Iff.trans Rot.Opens.mem-s_sup
             (iff_by (simp (exists_propᵖ, Set.mem-of_pred-eq, exists_exists_and-eq-andᵖ, And.commᵖ)))
 
       pub Dense-domain : (f : X ⤏ Y) → Dense ⟦ domain f ⟧
@@ -1411,10 +1411,10 @@ pub mod Scheme where
             unfold Set Set.range TopCat-carrier ◌∈ᵖ◌ in
             let c = TopCat.carrier-coded {s = top X} in
             let t = TopCat-str (top X) in
-            let opens_coded = Root.Opens.coded ⦃cα = c⦄ ⦃tα = t⦄ in
+            let opens_coded = Rot.Opens.coded ⦃cα = c⦄ ⦃tα = t⦄ in
             let l =
               CompleteLattice.to_complete_semilattice_sup
-                ⦃i = Root.Opens.complete_lattice ⦃cα = c⦄ ⦃tα = t⦄⦄ in
+                ⦃i = Rot.Opens.complete_lattice ⦃cα = c⦄ ⦃tα = t⦄⦄ in
             let domains = set_of λ (x : Opens X).
               ∃₂ᵖ λ (g : PartialMap X Y) (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ x in
             (presieve₀-mem-precoverage_iff (record {
@@ -1422,7 +1422,7 @@ pub mod Scheme where
               X = λ U. Opens.to_scheme {X = X} U.0;
               f = λ U. hom_of_le X (le-s_sup ⦃cα = opens_coded⦄ ⦃lα = l⦄ {s = domains} U.1);
             })).1
-              (λ x. obtain ((Root.Opens.mem-s_sup ⦃cα = c⦄ ⦃tα = t⦄).0 x.1) λ u hu. ∣ ((u, hu.0),
+              (λ x. obtain ((Rot.Opens.mem-s_sup ⦃cα = c⦄ ⦃tα = t⦄).0 x.1) λ u hu. ∣ ((u, hu.0),
                   in_ex (x.0, hu.1)
                     (in_eq (
                       Subtype.ext ⦃cα = c⦄ (
@@ -1436,11 +1436,11 @@ pub mod Scheme where
       }
 
       pub to_partial_map-domain-eq : (f : X ⤏ Y) (x : (open_cover_domain f).I₀.carrier)
-          → (Exists.choose {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ x.0}
+          → (Exists.chose {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ x.0}
               unfold Set ◌∈ᵖ◌ in x.1).domain
             ≐ x.0
       unfolding Set ◌∈ᵖ◌
-      to_partial_map-domain-eq f x = obtain (out_ex (Exists.choose_spec x.1)) λ _ x. x
+      to_partial_map-domain-eq f x = obtain (out_ex (Exists.chose_spec x.1)) λ _ x. x
 
       pub to_partial_map-has_pullback : {f : X ⤏ Y} (x y : (open_cover_domain f).I₀.carrier)
           → HasPullback ((open_cover_domain f).f x) ((open_cover_domain f).f y)
@@ -1454,12 +1454,12 @@ pub mod Scheme where
           → let instance iy = to_partial_map-has_pullback {f = f} x y in
             pullback-fst ((open_cover_domain f).f x) ((open_cover_domain f).f y)
               ≫ (iso_of_eq X (to_partial_map-domain-eq f x)).inv
-              ≫ (Exists.choose {α = PartialMap X Y}
+              ≫ (Exists.chose {α = PartialMap X Y}
                   {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ x.0}
                   unfold Set ◌∈ᵖ◌ in x.1).hom
             ≐ pullback-snd ((open_cover_domain f).f x) ((open_cover_domain f).f y)
               ≫ (iso_of_eq X (to_partial_map-domain-eq f y)).inv
-              ≫ (Exists.choose {α = PartialMap X Y}
+              ≫ (Exists.chose {α = PartialMap X Y}
                   {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ y.0}
                   unfold Set ◌∈ᵖ◌ in y.1).hom
       to_partial_map-w x y =
@@ -1475,14 +1475,14 @@ pub mod Scheme where
         where
           h : (z : (open_cover_domain f).I₀.carrier)
               → PartialMap.to_rational_map (
-                  Exists.choose
+                  Exists.chose
                     {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ z.0}
                     unfold Set ◌∈ᵖ◌ in z.1)
                 ≡ f
           h z =
               obtain
                 (out_ex (
-                  Exists.choose_spec
+                  Exists.chose_spec
                     {p = λ g. ∃ᵖ λ (_ : PartialMap.to_rational_map g ≐ f). g.domain ≡ᵖ z.0}
                     (dec unfold Set ◌∈ᵖ◌ in z.1)))
                 λ e _. out_eq e
@@ -1529,7 +1529,7 @@ pub mod Scheme where
         dense_domain' = Dense-domain f;
         hom =
             Cover.glue_morphisms (open_cover_domain f)
-              (λ x. (iso_of_eq X (to_partial_map-domain-eq f x)).inv ≫ (Exists.choose x.1).hom)
+              (λ x. (iso_of_eq X (to_partial_map-domain-eq f x)).inv ≫ (Exists.chose x.1).hom)
               to_partial_map-w;
       }
         where
@@ -1537,13 +1537,13 @@ pub mod Scheme where
           P U h = ∃ᵖ λ (_ : PartialMap.to_rational_map h ≐ f). h.domain ≡ᵖ U
 
           g : (x : (open_cover_domain f).I₀.carrier) → PartialMap X Y
-          g x = Exists.choose x.1
+          g x = Exists.chose x.1
 
           hg₁ : (x : (open_cover_domain f).I₀.carrier) → PartialMap.to_rational_map (g x) ≡ f
-          hg₁ x = out_eq (obtain (out_ex (Exists.choose_spec x.1)) λ h _. h)
+          hg₁ x = out_eq (obtain (out_ex (Exists.chose_spec x.1)) λ h _. h)
 
           hg₂ : (x : (open_cover_domain f).I₀.carrier) → (g x).domain ≡ x.0
-          hg₂ x = out_eq (obtain (out_ex (Exists.choose_spec x.1)) λ _ h. h)
+          hg₂ x = out_eq (obtain (out_ex (Exists.chose_spec x.1)) λ _ h. h)
 
           k : (x y : (open_cover_domain f).I₀.carrier) → x.0 ⊓ y.0 ≤ (g x).domain ⊓ (g y).domain
           k x y = rw (hg₂ x, hg₂ y) le_rfl
@@ -1580,7 +1580,7 @@ pub mod Scheme where
           (f.domain, unfold Set ◌∈ᵖ◌ in m) in
         obtain
           (out_ex (
-            Exists.choose_spec
+            Exists.chose_spec
               {p = λ g. ∃ᵖ λ (_ : to_rational_map g ≐ to_rational_map f). g.domain ≡ᵖ f.domain} m))
           λ h1 h2.
             Cover.ι-glue_morphisms (RationalMap.open_cover_domain (to_rational_map f)) _

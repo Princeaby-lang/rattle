@@ -9,48 +9,48 @@ from RattleDenotation.Context use
 from RattleDenotation.Expressions use Locals, evaluate, gives_in, read, read_as, scalar_value
 from RattleDenotation.Intrinsics use intrinsic_action, moved_by
 from RattleIntegers.Integer use difference, modulo, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-lt
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Operators use binary_mode, binary_value, constant_value, wrap
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use
     eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits, fits_iff, to_bits-from_bits
 from RattleLanguage.Syntax use
-    IntTy, Local, Operand, Ty, add, addr, address_of, binary, bool, copy, deref, float, further,
+    IntTy, Local, Operand, Ty, add, addr, address_of, binary, bol, copy, deref, float, further,
     int, intrinsic, maybe_nan, mul, raw_pointer, strict, type_overflow, u32, u64, unit, usize,
     with_addr, wrapping
 from RattleLanguage.Target use Target, address_space, bits32, bits64, unsigned_word
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar
 from RattleLanguage.Value use
-    Pointer, Value, any_bytes, bool, eqb_IntTy, fits, float, from_bits, int, maybe_nan,
+    Pointer, Value, any_bytes, bol, eqb_IntTy, fits, float, from_bits, int, maybe_nan,
     no_provenance, ptr, to_bits, uninit, unit, unsigned_of, width
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives, Reads
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives, Reads
 from RattleMirOptimizer.Propagate use HasSize
 from RattleTrees.Node use ret
-from native.Bool use eqb, ltb, ltb-eq-true_iff
+from native.Bol use eqb, ltb, ltb-eq-true_iff
 from native.Nat use mod-add-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub and_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub and_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 and_true true _ h = (refl, h)
-and_true false _ h = absurd (std.Bool.false≢true h)
+and_true false _ h = absurd (std.Bol.false≢true h)
 
 pub gives_injective : (a b : Value) → gives a ≡ gives b → a ≡ b
 gives_injective a b same =
     ap (λ (it : Option Action). elim it as (λ _. Value) [ some (ret value) ↦ value | _ ↦ a ]) same
 
 pub is_some-only_if :
-    {A : Type 0} (condition : Bool) (a : A) → is_some (only_if condition a) ≡ condition
+    {A : Type 0} (condition : Bol) (a : A) → is_some (only_if condition a) ≡ condition
 is_some-only_if true _ = refl
 is_some-only_if false _ = refl
 
 -- Whether a value has a concrete type, if there is one.
-abbrev pub is_of : Declarations → Value → Option Concrete → Bool
+abbrev pub is_of : Declarations → Value → Option Concrete → Bol
 is_of declarations value ty =
     is_some (bind (bind ty (layout_of declarations)) λ layout. layout.encode 0 value)
 
@@ -69,7 +69,7 @@ mod _ (context : Context) (ty : Ty) (own : IntTy)
       let (same, is_small) = and_true _ _ (sym (int_has_type other n) ∙ typed) in
       (n, ap (λ it. Value.int it n) (eq_of_eqb_IntTy other own same), is_small)
   int_of_type value typed =
-      absurd (std.Bool.false≢true (sym (ap (is_of context.declarations value) is_int) ∙ typed))
+      absurd (std.Bol.false≢true (sym (ap (is_of context.declarations value) is_int) ∙ typed))
 
   pub int_constant : (bits : ℕ)
       → bits < 2 ^ width own
@@ -105,7 +105,7 @@ tag_constant context variant is_small =
         (tag_fits variant is_small)
 
 abbrev pub HasBits : ℕ → Value → Type 0
-HasBits bits (bool it) = (it ≡ eqb bits 1) × (bits < 2)
+HasBits bits (bol it) = (it ≡ eqb bits 1) × (bits < 2)
 HasBits bits (int ty n) = (to_bits ty n ≡ bits) × (fits ty n ≡ true)
 HasBits _ _ = Unit
 
@@ -128,7 +128,7 @@ constant_bits context ty bits value found =
       | _ ↦ none
     ]
 
-    guarded : (test : Bool) (it made : Value)
+    guarded : (test : Bol) (it made : Value)
         → (test ≡ true → HasBits bits it)
         → only_if test it ≡ some made
         → HasBits bits made
@@ -137,8 +137,8 @@ constant_bits context ty bits value found =
 
     by_cases : (own : Concrete) (made : Value) → of_type own ≡ some made → HasBits bits made
     by_cases (scalar unit) made h = guarded _ unit made (λ _. tt) h
-    by_cases (scalar bool) made h =
-        guarded (ltb bits 2) (bool (eqb bits 1)) made
+    by_cases (scalar bol) made h =
+        guarded (ltb bits 2) (bol (eqb bits 1)) made
           (λ is_small. (refl, (ltb-eq-true_iff _ _).0 is_small)) h
     by_cases (scalar (int it)) made h =
         guarded (ltb bits (2 ^ width it)) (int it (from_bits it bits)) made
@@ -209,7 +209,7 @@ number_in _ = pos 0
 
 mod _ (context : Context) (locals : Locals) where
   -- A strict sum or product of words.
-  pub exact_result : (is_sum : Bool) (a b : Operand) (result : Value)
+  pub exact_result : (is_sum : Bol) (a b : Operand) (result : Value)
       → Gives context locals (binary (cond is_sum (add strict) (mul strict)) usize a b) result
       → (m : ℤ) × (n : ℤ) × (read context locals a ≡ some (int (word_of context) m))
         × (read context locals b ≡ some (int (word_of context) n))
@@ -226,12 +226,12 @@ mod _ (context : Context) (locals : Locals) where
           (subst (λ it. applied is_sum it right ≡ gives result) (sym same ∙ is_m) computes) in
       (m, n, has_own ∙ ap some is_m, has_right ∙ ap some is_n, is_small, is_result)
     where
-      applied : Bool → Value → Value → Option Action
+      applied : Bol → Value → Value → Option Action
       applied it left right =
           bind (binary_value (cond it (add strict) (mul strict)) left right)
             (gives_in (binary_mode (cond it (add strict) (mul strict))))
 
-      of_exact : (other : IntTy) (n made : ℤ) (is_same : Bool)
+      of_exact : (other : IntTy) (n made : ℤ) (is_same : Bol)
           → eqb_IntTy (word_of context) other ≡ is_same
           → bind (cond is_same (RattleLanguage.Operators.exact (word_of context) made) none) gives
             ≡ gives result
@@ -248,7 +248,7 @@ mod _ (context : Context) (locals : Locals) where
             is_value ∙ gives_injective value result is_given)
       of_exact _ _ _ false _ h = absurd (none-ne-some _ h)
 
-      by_cases : (it : Bool) (m : ℤ) (right : Value)
+      by_cases : (it : Bol) (m : ℤ) (right : Value)
           → applied it (int (word_of context) m) right ≡ gives result
           → (n : ℤ) × (right ≡ int (word_of context) n)
             × (fits (word_of context) (cond it (m +ℤ n) (m *ℤ n)) ≡ true)
@@ -260,7 +260,7 @@ mod _ (context : Context) (locals : Locals) where
       by_cases _ _ _ h = absurd (none-ne-some _ h)
 
   -- A wrapping sum or product of words.
-  pub wrapped_result : (is_sum : Bool) (a b : Operand) (result : Value)
+  pub wrapped_result : (is_sum : Bol) (a b : Operand) (result : Value)
       → Gives context locals (binary (cond is_sum (add wrapping) (mul wrapping)) usize a b) result
       → (m : ℤ) × (n : ℤ) × (read context locals a ≡ some (int (word_of context) m))
         × (read context locals b ≡ some (int (word_of context) n))
@@ -277,12 +277,12 @@ mod _ (context : Context) (locals : Locals) where
           (subst (λ it. applied is_sum it right ≡ gives result) (sym same ∙ is_m) computes) in
       (m, n, has_own ∙ ap some is_m, has_right ∙ ap some is_n, is_result)
     where
-      applied : Bool → Value → Value → Option Action
+      applied : Bol → Value → Value → Option Action
       applied it left right =
           bind (binary_value (cond it (add wrapping) (mul wrapping)) left right)
             (gives_in (binary_mode (cond it (add wrapping) (mul wrapping))))
 
-      of_wrapped : (other : IntTy) (n made : ℤ) (is_same : Bool)
+      of_wrapped : (other : IntTy) (n made : ℤ) (is_same : Bol)
           → eqb_IntTy (word_of context) other ≡ is_same
           → bind
               (cond is_same (some (Value.int (word_of context) (wrap (word_of context) made))) none)
@@ -296,7 +296,7 @@ mod _ (context : Context) (locals : Locals) where
               ∙ gives_injective _ result h)
       of_wrapped _ _ _ false _ h = absurd (none-ne-some _ h)
 
-      by_cases : (it : Bool) (m : ℤ) (right : Value)
+      by_cases : (it : Bol) (m : ℤ) (right : Value)
           → applied it (int (word_of context) m) right ≡ gives result
           → (n : ℤ) × (right ≡ int (word_of context) n)
             × (Value.int (word_of context) (pos (around context (cond it (m +ℤ n) (m *ℤ n))))
@@ -380,7 +380,7 @@ mod _ (context : Context) (locals : Locals) where
               (address_of (further (deref (copy 0) ty) (copy 1))))
           has_p.is_read has_n.is_read
         ∙ ap₂
-            (λ (is_word : Bool) (it : Option Concrete).
+            (λ (is_word : Bol) (it : Option Concrete).
               bind (only_if is_word n) λ by. bind it (moving by))
             (word_is_word target) has_own
         ∙ ap

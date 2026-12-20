@@ -10,8 +10,8 @@ from Rattle.core.specs.Traits.Iterator use
 from Rattle.core.specs.Text.Row use
     ComparesChars, FallsChars, FollowsChar, PrecedesChar, RisesChars, place
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌, ◌≤ℤ◌
-from native.Bool use ltb
-from std.Bool use cond
+from native.Bol use ltb
+from std.Bol use cond
 from std.Path use refl, ◌≡◌
 
 pub rising : IsStepwise Compares Follows Rises
@@ -47,7 +47,7 @@ ending = record {
   is_strict = λ _. omega;
   reaches = λ far value inside. (far - value, grind only inside);
   keeps_inside = λ _ _ _ _ inside jump. grind only (inside, jump);
-  undoes = λ _ value last room back. (last - value, grind only (room, back), grind only back, grind only back);
+  undoes = λ _ value last rom back. (last - value, grind only (rom, back), grind only back, grind only back);
 }
 
 natural : (number : ℤ) → pos 0 ≤ℤ number → (count : ℕ) × (pos count ≡ number)
@@ -61,8 +61,8 @@ ending_signed = record {
       let (count, is) = natural (far -ℤ value) (grind only inside) in
       (count, grind only is);
   keeps_inside = λ _ _ _ _ inside jump. grind only (inside, jump);
-  undoes = λ _ value last room back.
-      let (count, is) = natural (last -ℤ value) (grind only (room, back)) in
+  undoes = λ _ value last rom back.
+      let (count, is) = natural (last -ℤ value) (grind only (rom, back)) in
       (count, grind only (is, back), grind only back, grind only back);
 }
 
@@ -81,16 +81,16 @@ pub rising_chars : IsStepwise ComparesChars FollowsChar RisesChars
 rising_chars = record {
   stays = λ far value last jump. one_at_each value last (rising.stays (place far) _ _ jump);
   starts = λ far value count last jump.
-      let (has_room, is_inside, next, follows, rest) = rising.starts (place far) (place value) count _ jump in
-      (has_room, is_inside, at next, rw (is_placed next) follows, rw (is_placed next) rest);
+      let (has_rom, is_inside, next, follows, rest) = rising.starts (place far) (place value) count _ jump in
+      (has_rom, is_inside, at next, rw (is_placed next) follows, rw (is_placed next) rest);
 }
 
 pub falling_chars : IsStepwise (λ a b. ComparesChars b a) PrecedesChar FallsChars
 falling_chars = record {
   stays = λ far value last jump. one_at_each value last (falling.stays (place far) _ _ jump);
   starts = λ far value count last jump.
-      let (has_room, is_inside, next, precedes, rest) = falling.starts (place far) (place value) count _ jump in
-      (has_room, is_inside, at next, rw (is_placed next) precedes, rw (is_placed next) rest);
+      let (has_rom, is_inside, next, precedes, rest) = falling.starts (place far) (place value) count _ jump in
+      (has_rom, is_inside, at next, rw (is_placed next) precedes, rw (is_placed next) rest);
 }
 
 pub ending_chars : IsRow ComparesChars FollowsChar PrecedesChar RisesChars

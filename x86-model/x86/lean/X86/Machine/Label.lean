@@ -20,28 +20,28 @@ inductive Label (n : Nat)
   /-- A timer of processor `i` counts down or fires. -/
   | timer (i : Fin n) (which : TimerKind)
   /-- A processor drops translations for INVLPGB. -/
-  | shootdown (x : PendingShootdown n)
+  | shotdown (x : PendingShotdown n)
   /-- A step of another part of a larger system. The machine itself never takes it. -/
   | silent
 
 variable {n : Nat} {σ : Type}
 
 /-- The event memory serves in a step, walks and prefetches included. A store leaving a buffer is
-not one, nor is a shootdown. -/
+not one, nor is a shotdown. -/
 def Label.access : Label n → Option (Agent (Fin n) × MemEvent)
   | .processor i e => e.access.map fun x => (.processor i, x)
   | .device d e => some (.device d, e.event)
-  | .memory _ | .deviceInterrupt _ | .tick _ | .timer _ _ | .shootdown _ | .silent => none
+  | .memory _ | .deviceInterrupt _ | .tick _ | .timer _ _ | .shotdown _ | .silent => none
 
-def Label.closed (interrupts : ApicMessage → Bool) : Label n → Bool
+def Label.closed (interrupts : ApicMessage → Bol) : Label n → Bol
   | .device _ _ => false
   | .deviceInterrupt m => interrupts m
-  | .processor _ _ | .memory _ | .tick _ | .timer _ _ | .shootdown _ | .silent => true
+  | .processor _ _ | .memory _ | .tick _ | .timer _ _ | .shotdown _ | .silent => true
 
 /-- The system whose devices start no access and send only the messages in `interrupts`, whatever
 processors do with ports. Stores that devices buffered earlier may still land.
 A processor's counters, sensors, error reports and power feedback count as devices. -/
-def Lts.closed (S : Lts (Label n) σ) (interrupts : ApicMessage → Bool) : Lts (Label n) σ :=
+def Lts.closed (S : Lts (Label n) σ) (interrupts : ApicMessage → Bol) : Lts (Label n) σ :=
   fun s l t => S s l t ∧ l.closed interrupts
 
 end X86

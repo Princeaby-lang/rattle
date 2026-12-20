@@ -15,7 +15,7 @@ use X86.Config.Feature.{
 }
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqNat, false, !◌, if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌,
+  Bol, List, Nat, [], addNat, eqNat, false, !◌, if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌,
   ◌∷◌,
 }
 use X86.Msr.MsrSwitch
@@ -26,7 +26,7 @@ use X86.Sem.Sem.{Sem, anyOf, cpu, pure, regs, undefinedResult, ◌>>=◌}
 use X86.State.Control.{Xcr0-toBits}
 use X86.State.Mode.{Regs-in64BitMode}
 use X86.State.Regs.{Regs}
-use X86.Std.Bool
+use X86.Std.Bol
 use X86.Std.List
 
 -- The leaves that ignore ECX, which are read at subleaf 0. SDM 1 21.3, APM 3 Appendix E.
@@ -87,7 +87,7 @@ shownLeaf leaf ecx = do
         (List.flatten hidden))
 
 -- The answer may depend on the last basic leaf, `top`. SDM 1 21.1.3.
-unfoldable pub missingLeaf : (leaf ecx top : Nat) (removed : Bool) → Sem CpuidResult
+unfoldable pub missingLeaf : (leaf ecx top : Nat) (removed : Bol) → Sem CpuidResult
 missingLeaf leaf ecx top removed = do
   c ← cpu
   last ← shownLeaf top ecx
@@ -95,7 +95,7 @@ missingLeaf leaf ecx top removed = do
   let part : Nat → Bits 32 → Sem (Bits 32) = λ k x. do
     pure (
         (← undefinedResult ChipResult.leafBeyond 32)
-          [ Bool.toNat native, Bits.toNat x, leaf, ecx, k, top ])
+          [ Bol.toNat native, Bits.toNat x, leaf, ecx, k, top ])
   pure (record {
     eax = (← part 0 last.eax);
     ebx = (← part 1 last.ebx);

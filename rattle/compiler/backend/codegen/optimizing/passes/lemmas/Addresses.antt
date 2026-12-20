@@ -24,7 +24,7 @@ from Rattle.simplify_theory.specs.Match use now
 from Rattle.simplify_theory.specs.Uses use All, OfReg, end_inputs, inputs
 from Rattle.wide_run.specs.Run use Junk, Mem, ◌⊑◌
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from native.Decide use ℕ_discrete as dec_eq
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -341,8 +341,8 @@ mod _ (old new : Graph) (given : Recomputed old new) where
     abbrev chosen : Junk
     chosen r = starting base (passed junk) (plan r) (junk r)
 
-    chooses_no_other : (r : ℕ) → IsUnplanned plan r → passed chosen r ≡ passed junk r
-    chooses_no_other r unplanned =
+    choses_no_other : (r : ℕ) → IsUnplanned plan r → passed chosen r ≡ passed junk r
+    choses_no_other r unplanned =
         assign_at _ (λ q. junk q % 2 ^ 64) old.params words r (rw unplanned)
 
     starts_with_addresses : HasAddresses plan base (passed chosen)
@@ -352,7 +352,7 @@ mod _ (old new : Graph) (given : Recomputed old new) where
         assign_past plan base _ old.params words r at given.parameters_are_unplanned planned
         ∙ first
         ∙ same_at base _ _ at (given.read_are_unplanned r at planned)
-            λ read holds. sym (chooses_no_other read holds.1)
+            λ read holds. sym (choses_no_other read holds.1)
 
   pub recomputed_refines : meaning old ⊑ meaning new
   recomputed_refines = Simulates-refines old new At record {
@@ -363,7 +363,7 @@ mod _ (old new : Graph) (given : Recomputed old new) where
             let is_entry : 0 ≡ block = cc only goes in
             elim (rw (← is_entry) at may) [
               | inl unplanned ↦
-                  chooses_no_other base words junk r unplanned
+                  choses_no_other base words junk r unplanned
                   ∙ ap (λ ps. assign (λ q. junk q % 2 ^ 64) ps words r) (sym given.parameters)
               | inr never ↦ absurd (omega only never)
             ]);

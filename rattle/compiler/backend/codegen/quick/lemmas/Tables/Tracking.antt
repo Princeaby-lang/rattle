@@ -25,20 +25,20 @@ from Rattle.flat.specs.View use number_of, program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Knowledge as Knowledge, builder-Target as Target
 from Rattle.flat_ir.specs.Lemmas.Positions use listed_at
-from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use
     IsTracked, Lasts, entered, is_landing, is_set_of, kept, was_read, was_set
 from Rattle.flat_rules.specs.Lemmas.Available use of_tracked
 from Rattle.flat_rules.specs.Lemmas.Giving use found_at
 from Rattle.flat_stages.specs.Building use Begins
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLists.Elements use at_end
-from RattleMirOptimizer.Proofs.Lists use found_in_set, found_in_snoc
-from native.Bool use eqb
+from RattleMirOptimizer.Profs.Lists use found_in_set, found_in_snoc
+from native.Bol use eqb
 from native.List use get_elem?, length, length-set, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -46,7 +46,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Variables
 
-mod _ (old pushed new : Builder) (op : Op) (variable value : ℕ) (is_final : Bool)
+mod _ (old pushed new : Builder) (op : Op) (variable value : ℕ) (is_final : Bol)
     (pushes : Pushes old pushed [ op ]) (keeps : pushed ≡ record old { ops = pushed.ops })
     (learns : Learns pushed new variable value is_final) where
   still_pushes : Pushes old new [ op ]
@@ -79,11 +79,11 @@ mod _ (old pushed new : Builder) (op : Op) (variable value : ℕ) (is_final : Bo
               found_beside pushed.variables variable other _ (grind_qf only differs))
             refl
 
-  learns_openly : {is_checked : Bool}
+  learns_openly : {is_checked : Bol}
       → ((label : ℕ)
           → (is_jump_to label op ≡ false)
             × (is_label label op ≡ false)
-            × (is_loop label op ≡ false))
+            × (is_lop label op ≡ false))
       → is_landing op ≡ false
       → ((other : ℕ) → ¬ (other ≡ variable) → is_set_of other op ≡ false)
       → (op.kind ≡ Kind.Get → number_of old op.c < old.read_count)
@@ -156,7 +156,7 @@ mod _ (old pushed new : Builder) (op : Op) (variable value : ℕ) (is_final : Bo
         | inr last ↦ absurd (other last.1)
       ]
 
-pub sets : (old pushed new : Builder) (variable value : ℕ) (is_final : Bool)
+pub sets : (old pushed new : Builder) (variable value : ℕ) (is_final : Bol)
     → Pushes old pushed [ record (marker Kind.Set variable) { a = value } ]
     → pushed ≡ record old { ops = pushed.ops }
     → Learns pushed new variable value is_final
@@ -205,7 +205,7 @@ sets old pushed new variable value is_final pushes keeps learns =
 known_is_live : (b : Builder) (variable : ℕ) (known : Knowledge)
     → AreFine b
     → get_elem? b.variables variable ≡ some known
-    → b.latest_loop < known.since
+    → b.latest_lop < known.since
     → IsLive b known.value
 known_is_live b variable known fine found current whole ends _ =
     of_tracked whole false variable known.value (count b) ends.is_shaped
@@ -215,9 +215,9 @@ known_is_live b variable known fine found current whole ends _ =
       ])
       (((fine.is_open whole ends).is_aware.knows variable known found).holds current)
 
-pub gets_known : (b : Builder) (variable : ℕ) (known : Knowledge) (is_final : Bool)
+pub gets_known : (b : Builder) (variable : ℕ) (known : Knowledge) (is_final : Bol)
     → get_elem? b.variables variable ≡ some known
-    → b.latest_loop < known.since
+    → b.latest_lop < known.since
     → Gets b b variable known.value is_final
 gets_known b variable known _ found current = record {
   header = same_header b;
@@ -252,14 +252,14 @@ mod _ (old new : Builder) (variable : ℕ) (numbers : Numbers old new variable) 
       follows_pushes old new [] (rw numbered_keeps (sym (append-nil old.ops))) numbered_floats.0
         (λ _ _ found. rw numbered_keeps found, λ _ _ found. rw numbered_keeps found)
 
-  numbered_aware : {is_checked : Bool} (whole : Program)
+  numbered_aware : {is_checked : Bol} (whole : Program)
       → IsAware old whole is_checked
       → IsAware new whole is_checked
   numbered_aware whole aware = elim numbers.numbers [
     | inl (_, same) ↦ rw same aware
     | inr (_, variables, _, keeps) ↦ rw keeps (record {
       has_any = aware.has_any;
-      loop_is_past = aware.loop_is_past;
+      lop_is_past = aware.lop_is_past;
       knows = λ other it found.
           let (was, there, same) : (was : Knowledge) × (get_elem? old.variables other ≡ some was)
               × (it ≡ record was { number = it.number }) =
@@ -324,7 +324,7 @@ mod _ (old new : Builder) (variable : ℕ) (numbers : Numbers old new variable) 
     }
   ]
 
-pub gets_anew : (old numbered pushed new : Builder) (variable : ℕ) (is_final : Bool)
+pub gets_anew : (old numbered pushed new : Builder) (variable : ℕ) (is_final : Bol)
     → variable < 2 ^ 32
     → Numbers old numbered variable
     → Pushes numbered pushed [ get_op old new variable ]
@@ -361,7 +361,7 @@ gets_anew old numbered pushed new variable is_final small numbers pushes keeps l
           let side = rw (here whole begins) at (shaped.sides_are_right value) in
           rw (here whole begins) (grind_qf only side);
     } in
-    let opens : (is_checked : Bool) (whole : Program)
+    let opens : (is_checked : Bol) (whole : Program)
         → IsEnd new whole
         → IsOpenAs old whole is_checked
         → (is_final ≡ true → Lasts whole is_checked variable (count new))
@@ -420,7 +420,7 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
       new ≡ record old {
         ops = new.ops;
         targets = new.targets;
-        latest_loop = new.latest_loop;
+        latest_lop = new.latest_lop;
         is_reached = new.is_reached;
       }
       → KeepsHeader old new
@@ -431,19 +431,19 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
     counts = (refl, rw targets (length-set old.targets op.c now));
   })
 
-  pub starts_loop :
-      op ≡ marker Kind.Loop op.c
+  pub starts_lop :
+      op ≡ marker Kind.Lop op.c
       → now ≡ record was { first = count old }
       → new ≡ record old {
         ops = new.ops;
         targets = new.targets;
-        latest_loop = count old;
+        latest_lop = count old;
         is_reached = true;
       }
       → Adds old new op (HasLabel old new op.c)
-  starts_loop is_op is_now keeps =
+  starts_lop is_op is_now keeps =
       let header = header_but_targets (rw keeps refl) in
-      let latest : new.latest_loop ≡ count old = ap (λ (b : Builder). b.latest_loop) keeps in
+      let latest : new.latest_lop ≡ count old = ap (λ (b : Builder). b.latest_lop) keeps in
       adds old new op (λ _. HasLabel old new op.c) header pushes
         (same_floats old new (rw keeps refl))
         (λ follows. same_values follows (rw keeps (refl, refl)))
@@ -452,7 +452,7 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
         λ _ whole ends before _.
           let aware = before.is_aware in
           let here = is_there old new op pushes whole ends λ never. cc only (rw is_op at never) in
-          let is_start : is_loop op.c (op_at whole (count old)) ≡ true =
+          let is_start : is_lop op.c (op_at whole (count old)) ≡ true =
             rw (here, is_op) grind_qf in
           record {
             is_numbered =
@@ -460,12 +460,12 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
                   (rw keeps refl, λ _. rw keeps refl, header.counts.1)
                   (λ never. absurd (cc only (rw is_op at never)))
                   (λ label start is_it (early, it, found, first).
-                    let sooner : start < count old = omega only (early, aware.loop_is_past) in
-                    let differs : ¬ (label ≡ op.c) = λ same. omega only (sooner,
+                    let soner : start < count old = omega only (early, aware.lop_is_past) in
+                    let differs : ¬ (label ≡ op.c) = λ same. omega only (soner,
                       ends.is_shaped.binds_once op.c start (count old)
-                        (inr (rw (is_kept old new op pushes whole ends start sooner, ← same) is_it))
+                        (inr (rw (is_kept old new op pushes whole ends start soner, ← same) is_it))
                         (inr is_start)) in
-                    (omega only (sooner, latest), it,
+                    (omega only (soner, latest), it,
                       rw targets (found_beside old.targets op.c label now differs ∙ found), first))
                   (λ label is_it.
                     let same : label ≡ op.c = grind_qf only (rw is_op at is_it) in
@@ -475,7 +475,7 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
                   λ _ never. absurd (grind_qf only (rw is_op at never));
             is_aware =
                 stays_aware old new op pushes whole ends aware (rw keeps (refl, refl))
-                  (omega only (latest, aware.loop_is_past))
+                  (omega only (latest, aware.lop_is_past))
                   (λ _ _ knows current known. elim knows.held.is_past [
                     | inl past ↦ absurd (omega only (past, current, latest))
                     | inr (_, early, never) ↦ entered (rw (here, is_op) refl) known (early, never)
@@ -506,7 +506,7 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
         × (is_landing it ≡ false)
         × ((variable : ℕ) → is_set_of variable it ≡ false)
         × ¬ (it.kind ≡ Kind.Get)
-        × ((other : ℕ) → (is_label other it ≡ false) × (is_loop other it ≡ false))
+        × ((other : ℕ) → (is_label other it ≡ false) × (is_lop other it ≡ false))
   jump_is_plain record { kind = Kind.Jump; .. } _ same =
       (grind_qf only same, refl, λ _. refl, λ never. cc only never, λ _. (refl, refl))
   jump_is_plain record { kind = Kind.Branch; .. } _ same =
@@ -564,14 +564,14 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
                   (rw keeps refl, λ _. rw keeps refl, header.counts.1)
                   (λ never. absurd (no_get never))
                   (λ label start _ (early, it, found, is_first).
-                    let latest : start ≤ new.latest_loop = rw keeps early in
+                    let latest : start ≤ new.latest_lop = rw keeps early in
                     by_test (eqb label op.c)
                       (λ equal.
                         let same : label ≡ op.c = grind_qf only equal in
                         let is_it : was.first ≡ start = cc only (same, found, is_was, is_first) in
                         (latest, now,
                           rw (same, targets) (found_set old.targets op.c was now is_was),
-                          omega only (first, is_it, early, aware.loop_is_past)))
+                          omega only (first, is_it, early, aware.lop_is_past)))
                       λ differs. (latest, it,
                         rw targets
                           (found_beside old.targets op.c label now (grind_qf only differs) ∙ found),
@@ -585,7 +585,7 @@ mod _ (old new : Builder) (op : Op) (was now : Target) (pushes : Pushes old new 
                   ];
             is_aware =
                 stays_aware old new op pushes whole ends aware (rw keeps (refl, refl))
-                  (rw keeps (omega only aware.loop_is_past))
+                  (rw keeps (omega only aware.lop_is_past))
                   (λ variable _ _ _ known. kept known (plain.1 variable) plain.0)
                   (λ label it found.
                     elim (found_in_set old.targets op.c label now it (rw targets at found)) [

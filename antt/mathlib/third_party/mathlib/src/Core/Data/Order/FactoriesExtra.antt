@@ -4,21 +4,21 @@
 -- Modified by Anthropic, 2026-12-13
 
 from mathlib.Algebra.Arithmetic.IntDivModLemmas use Std-LawfulEqCmp-encodes, Std-OrientedCmp-encodes
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Data.Ord.Basic use Ord, Ord-compare, Ordering-coded, Ordering-decidable_eq
 from mathlib.Core.Prelude use BEq, Decidable, DecidableLe, DecidableLt, decide, dite, ◌==◌
 use mathlib.Core.Prelude.Decidable
 from mathlib.Core.PropLemmas use decide-eq-true_iff
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-coded, El-encodes, Falseᵖ, Le, Lt, Ordering, Trueᵖ, ap, dec, enc, eqv,
+    Bol, Coded, El, El-coded, El-encodes, Falseᵖ, Le, Lt, Ordering, Trueᵖ, ap, dec, enc, eqv,
     false, iff_by, in_eq, in_refl, in_true, out_eq, out_false, refl, subst, sym, true, via,
     Π_encodes, Ω, →_encodes, ≡_encodes, ⊥_encodes, ◌<ᵖ◌, ◌<ᵖ⟬◌⟭◌, ◌<⟬◌⟭◌, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≤ᵖ◌, ◌≤ᵖ⟬◌⟭◌, ◌≤◌, ◌≤⟬◌⟭◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
 mod Ordering where
   pub from mathlib.Base.Std.Types.Ordering use eq, gt, lt
   pub from mathlib.Core.Data.Ord.Basic.Ordering use eq-eq_iff_is_le-and-is_ge, is_ge-eq-false
@@ -55,19 +55,19 @@ pub mod Le where
   of_ord α = record { le = λ a b. Ordering.is_le (Ord-compare a b) ≡ᵖ true }
 
 pub mod DecidableLe where
-  abbrev pub of_ord-cases_bool {ℓ} :
-      (motive : Bool → Type ℓ) (x : Bool) (h₁ : x ≐ true → motive true)
+  abbrev pub of_ord-cases_bol {ℓ} :
+      (motive : Bol → Type ℓ) (x : Bol) (h₁ : x ≐ true → motive true)
       (h₂ : x ≐ false → motive false)
       → motive x
-  of_ord-cases_bool motive x h₁ h₂ =
+  of_ord-cases_bol motive x h₁ h₂ =
       elim x as (λ x'. x ≐ x' → motive x') [ false ↦ h₂ | true ↦ h₁ ] in_refl
 
   -- Creates a `DecidableLe α` instance using a well-behaved `Ord α` instance.
   abbrev pub of_ord {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃ordα : Ord α⦄ ⦃looα : Std.LawfulOrderOrd α⦄
+      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃ordα : Ord α⦄ ⦃loα : Std.LawfulOrderOrd α⦄
       → DecidableLe α
   of_ord α ⦃leα⦄ a b =
-      of_ord-cases_bool (λ _. Decidable (a ≤ᵖ⟬ leα ⟭ b)) (Ordering.is_le (Ord-compare a b))
+      of_ord-cases_bol (λ _. Decidable (a ≤ᵖ⟬ leα ⟭ b)) (Ordering.is_le (Ord-compare a b))
         (λ h. Decidable.is_true (via h (simp (Std.LawfulOrderOrd.is_le-compareᵖ ⦃leα = leα⦄ a b))))
         λ h.
           Decidable.is_false
@@ -86,14 +86,14 @@ pub from Lt use of_ord as Lt-of_ord
 
 pub mod Std where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ where
-    mod _ ⦃leα : Le α⦄ ⦃looα : LawfulOrderOrd α⦄ {a b : α} where
+    mod _ ⦃leα : Le α⦄ ⦃loα : LawfulOrderOrd α⦄ {a b : α} where
       pub is_le-compare : Ordering.is_le (Ord-compare a b) ≡ true ↔ a ≤ b
       is_le-compare = LawfulOrderOrd.is_le-compare _ _
 
       pub is_ge-compare : Ordering.is_ge (Ord-compare a b) ≡ true ↔ b ≤ a
       is_ge-compare = LawfulOrderOrd.is_ge-compare _ _
 
-    mod _ ⦃ltα : Lt α⦄ ⦃leα : Le α⦄ ⦃looα : LawfulOrderOrd α⦄ ⦃lolα : LawfulOrderLt α ⦃ltα = ltα⦄⦄
+    mod _ ⦃ltα : Lt α⦄ ⦃leα : Le α⦄ ⦃loα : LawfulOrderOrd α⦄ ⦃lolα : LawfulOrderLt α ⦃ltα = ltα⦄⦄
         {a b : α} where
       pub compare-eq-lt : Ord-compare a b ≡ Ordering.lt ↔ a <⟬ ltα ⟭ b
       unfolding Ordering.is_ge Ordering.is_le
@@ -104,7 +104,7 @@ pub mod Std where
             (Iff.symm (LawfulOrderLt.lt_iff ⦃ltα = _⦄ ⦃leα = leα⦄ a b))
         where
           ft : false ≡ true → ⊥
-          ft e = out_false (subst El Bool.false-eq-true (enc e))
+          ft e = out_false (subst El Bol.false-eq-true (enc e))
 
           h : (o : Ordering)
               → (Ordering.is_le o ≡ true ↔ ◌≤◌ ⦃i = leα⦄ a b)
@@ -124,7 +124,7 @@ pub mod Std where
             (Iff.symm (LawfulOrderLt.lt_iff ⦃ltα = _⦄ ⦃leα = leα⦄ b a))
         where
           ft : false ≡ true → ⊥
-          ft e = out_false (subst El Bool.false-eq-true (enc e))
+          ft e = out_false (subst El Bol.false-eq-true (enc e))
 
           h : (o : Ordering)
               → (Ordering.is_le o ≡ true ↔ ◌≤◌ ⦃i = leα⦄ a b)
@@ -135,7 +135,7 @@ pub mod Std where
               (λ e. absurd (ft (sym (ap Ordering.is_le e))), λ p. absurd (p.1 (l.0 refl)))
           h Ordering.gt l g = (λ _. (g.0 refl, λ x. ft (l.1 x)), λ _. refl)
 
-    mod _ ⦃beα : BEq α⦄ ⦃leα : Le α⦄ ⦃looα : LawfulOrderOrd α⦄ ⦃lobeα : LawfulOrderBEq α⦄
+    mod _ ⦃beα : BEq α⦄ ⦃leα : Le α⦄ ⦃loα : LawfulOrderOrd α⦄ ⦃lobeα : LawfulOrderBEq α⦄
         {a b : α} where
       pub compare-eq-eq : Ord-compare a b ≡ Ordering.eq ↔ a == b ≡ true
       unfolding Ordering.is_ge Ordering.is_le
@@ -146,7 +146,7 @@ pub mod Std where
             (Iff.symm (LawfulOrderBEq.beq_iff_le-and-ge ⦃leα = _⦄ a b))
         where
           ff : false ≡ true → ⊥
-          ff e = out_false (subst (λ x. El (Bool.rec {motive = λ _. Ω} Trueᵖ Falseᵖ x)) e in_true)
+          ff e = out_false (subst (λ x. El (Bol.rec {motive = λ _. Ω} Trueᵖ Falseᵖ x)) e in_true)
 
           h : (o : Ordering)
               → Ordering.is_le o ≡ true ↔ ◌≤◌ ⦃i = leα⦄ a b
@@ -167,13 +167,13 @@ pub mod Std where
         Iff.not (LawfulEqCmp.compare-eq_iff_eq {cmp = Ord-compare} ⦃h = dec leoα.out⦄)
 
     pub compare-eq-ltᵖ :
-        ⦃ltα : Lt α⦄ ⦃leα : Le α⦄ ⦃looα : LawfulOrderOrd α⦄ ⦃lolα : LawfulOrderLt α ⦃ltα = ltα⦄⦄
+        ⦃ltα : Lt α⦄ ⦃leα : Le α⦄ ⦃loα : LawfulOrderOrd α⦄ ⦃lolα : LawfulOrderLt α ⦃ltα = ltα⦄⦄
         {a b : α}
         → Ord-compare a b ≡ᵖ Ordering.lt ≡ a <ᵖ⟬ ltα ⟭ b
     compare-eq-ltᵖ ⦃ltα⦄ {a} {b} = eqv (compare-eq-lt ⦃ltα = ltα⦄ {a = a} {b = b})
 
 pub mod DecidableLt {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃ltα : Lt α⦄ ⦃ordα : Ord α⦄
-    ⦃looα : Std.LawfulOrderOrd α⦄ ⦃lolα : Std.LawfulOrderLt α ⦃ltα = ltα⦄⦄ where
+    ⦃loα : Std.LawfulOrderOrd α⦄ ⦃lolα : Std.LawfulOrderLt α ⦃ltα = ltα⦄⦄ where
   pub of_ord-not-lt : (a b : α) (h : Ord-compare a b ≢ Ordering.lt) → ¬ a <⟬ ltα ⟭ b
   of_ord-not-lt a b h = via h (simp (Std.compare-eq-ltᵖ ⦃ltα = ltα⦄ ⦃leα = leα⦄))
 
@@ -196,27 +196,27 @@ pub mod Std where
   -- The `Le α` instance obtained from an `Ord α` instance is compatible with said `Ord α` instance
   -- if `compare` is oriented, i.e., compare a b = lt ↔ compare b a = gt.
   instance pub lawful_order_ord_of_ord {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄
+      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄
       → LawfulOrderOrd α ⦃leα = Le.of_ord α⦄
   unfolding ◌≤ᵖ◌
-  lawful_order_ord_of_ord α ⦃ooα⦄ = record {
+  lawful_order_ord_of_ord α ⦃oα⦄ = record {
     is_le_compare' = λ _ _. Iff.rfl;
     is_ge_compare' =
-        λ a b. iff_by (rw (OrientedCmp.is_ge-eq-is_le {cmp = Ord-compare} ⦃h = dec ooα.out⦄));
+        λ a b. iff_by (rw (OrientedCmp.is_ge-eq-is_le {cmp = Ord-compare} ⦃h = dec oα.out⦄));
   }
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃leα : Le α⦄ where
-    pub is_le-compareᵖ : ⦃looα : LawfulOrderOrd α⦄ {a b : α}
+    pub is_le-compareᵖ : ⦃loα : LawfulOrderOrd α⦄ {a b : α}
         → Ordering.is_le (Ord-compare a b) ≡ᵖ true ≡ a ≤ᵖ⟬ leα ⟭ b
     is_le-compareᵖ {a} {b} = eqv (is_le-compare {a = a} {b = b})
 
-    pub is_ge-compareᵖ : ⦃looα : LawfulOrderOrd α⦄ {a b : α}
+    pub is_ge-compareᵖ : ⦃loα : LawfulOrderOrd α⦄ {a b : α}
         → Ordering.is_ge (Ord-compare a b) ≡ᵖ true ≡ b ≤ᵖ⟬ leα ⟭ a
     is_ge-compareᵖ {a} {b} = eqv (is_ge-compare {a = a} {b = b})
 
     -- The `Lt α` instance obtained from an `Ord α` instance is compatible with the `Le α` instance
     -- instance if `Ord α` is compatible with it.
-    instance pub lawful_order_lt_of_ord : ⦃looα : LawfulOrderOrd α⦄ → LawfulOrderLt α
+    instance pub lawful_order_lt_of_ord : ⦃loα : LawfulOrderOrd α⦄ → LawfulOrderLt α
     unfolding Ordering.is_le ◌<ᵖ◌
     lawful_order_lt_of_ord = LawfulOrderLt.mk ⦃leα = _⦄ λ a b.
         (λ h.
@@ -227,13 +227,13 @@ pub mod Std where
                   (sym ((is_ge-compare ⦃leα = _⦄).1 q) ∙ Ordering.is_ge-eq-false.1 e) tt),
           λ p. in_eq (Ordering.is_ge-eq-false.0 (nt _ λ t. p.1 ((is_ge-compare ⦃leα = _⦄).0 t))))
       where
-        nt : (c : Bool) → ¬ (c ≡ true) → c ≡ false
+        nt : (c : Bol) → ¬ (c ≡ true) → c ≡ false
         nt true n = absurd (n refl)
         nt false n = refl
 
     -- The `BEq α` instance obtained from an `Ord α` instance is compatible with the `Le α` instance
     -- instance if `Ord α` is compatible with it.
-    instance pub lawful_order_beq_of_ord : ⦃looα : LawfulOrderOrd α⦄ → LawfulOrderBEq α
+    instance pub lawful_order_beq_of_ord : ⦃loα : LawfulOrderOrd α⦄ → LawfulOrderBEq α
     lawful_order_beq_of_ord = LawfulOrderBEq.mk λ a b.
         (λ h.
             let q =

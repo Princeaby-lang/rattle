@@ -33,13 +33,13 @@ from Rattle.to_mid.types use
 from Rattle.wide_run.specs.Run use Bytes
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Value use Value
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, ◌≡◌
 
-mod _ (old new : Builder) (writes : List Piece → ℕ → Bool) (May : World → Regs → ℕ → Type 0)
+mod _ (old new : Builder) (writes : List Piece → ℕ → Bol) (May : World → Regs → ℕ → Type 0)
     (Needs : World → Regs → Type 0) (Gives : World → Regs → Regs → Bytes → Type 0) where
   -- What `Moves` says of the code in the finished graph.
   abbrev pub Moved : Graph → (from to : Code) → Type 0
@@ -55,7 +55,7 @@ mod _ (old new : Builder) (writes : List Piece → ℕ → Bool) (May : World �
             × Gives world regs new_regs new_bytes
 
 pub moved_achieves :
-    (old new : Lowering) {writes : List Piece → ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+    (old new : Lowering) {writes : List Piece → ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {Gives : World → Regs → Regs → Bytes → Type 0}
     (Wanted : Run → Graph → (from to : Code) → Type 1)
     → IsReady old
@@ -102,7 +102,7 @@ mod _ (a b : Builder) (Found : World → Regs → Type 0) where
       (last : Regs) × IsFound world regs last × Gives world last new_regs new
 
 pub after_computing :
-    {a b c : Builder} {Found : World → Regs → Type 0} {writes : List Piece → ℕ → Bool}
+    {a b c : Builder} {Found : World → Regs → Type 0} {writes : List Piece → ℕ → Bol}
     {May : World → Regs → ℕ → Type 0} {Needs : World → Regs → Type 0}
     {Gives : World → Regs → Regs → Bytes → Type 0}
     → ComputesWhen a b (λ _ _. Unit) Found
@@ -132,7 +132,7 @@ NeedsBoth a b First Found Needs world regs =
     ((last : Regs) → Keeps a b regs last → First world last) × NeedsAfter a b Found Needs world regs
 
 pub after_computing_when :
-    {a b c : Builder} {First Found : World → Regs → Type 0} {writes : List Piece → ℕ → Bool}
+    {a b c : Builder} {First Found : World → Regs → Type 0} {writes : List Piece → ℕ → Bol}
     {May : World → Regs → ℕ → Type 0} {Needs : World → Regs → Type 0}
     {Gives : World → Regs → Regs → Bytes → Type 0}
     → ComputesWhen a b First Found
@@ -270,7 +270,7 @@ can_put_when a b _ Found regs first later =
     }
 
 -- The code writes no register that matters, but for the target's.
-abbrev pub SparesOthers : Run → (target : ℕ) (writes : ℕ → Bool) → Type 0
+abbrev pub SparesOthers : Run → (target : ℕ) (writes : ℕ → Bol) → Type 0
 SparesOthers it target writes =
     (register : ℕ)
     → (it.plan.is_pinned register ≡ true)
@@ -278,7 +278,7 @@ SparesOthers it target writes =
     → uses (it.plan.home target) register ≡ false
     → writes register ≡ false
 
-mod _ (old new : Lowering) (target : ℕ) {writes : List Piece → ℕ → Bool}
+mod _ (old new : Lowering) (target : ℕ) {writes : List Piece → ℕ → Bol}
     {May : World → Regs → ℕ → Type 0} {Needs : World → Regs → Type 0}
     {Gives : World → Regs → Regs → Bytes → Type 0}
     (moves : Moves old.out new.out writes May Needs Gives) where

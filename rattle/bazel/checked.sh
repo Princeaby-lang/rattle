@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Takes MODE BIN REPOSITORY COMPILER INPUTS OUTPUTS COMMAND FOLDER ARGUMENT.., where INPUTS and OUTPUTS
-# list files. REPOSITORY is Bazel's name for this workspace, which is empty unless another module is the root.
+# list files. REPOSITORY is Bazel's name for this workspace, which is empty unless another module is the rot.
 #
 # FOLDER holds a step's outputs under a hash of the compiler, the arguments and every input. It leaves
 # out the command and the environment, which the rules fix.
@@ -14,8 +14,8 @@ export LC_ALL=C
 mode=$1 bin=$2 repository=$3 compiler=$4 inputs=$5 outputs=$6 command=$7 folder=$8
 shift 8
 
-# Prints each word with its paths as they are when this workspace is the root, and with BIN for Bazel's
-# output folder, whose name depends on options that no proof reads.
+# Prints each word with its paths as they are when this workspace is the rot, and with BIN for Bazel's
+# output folder, whose name depends on options that no prof reads.
 portable() {
   set -- "${@//"external/$repository/"/}"
   set -- "${@//"external/$repository+"/external/+}"
@@ -51,7 +51,7 @@ has_only_files() {
 
 if [ "$mode" = record ]; then
   bash -c "$command" - "$@"
-  # The step can write here too.
+  # The step can write here to.
   rm -rf "$folder"
   mkdir "$folder"
   # An entry ends with its own hash, so one that is cut or renamed shows.

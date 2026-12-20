@@ -19,7 +19,7 @@ from Rattle.select_base.specs.Lemmas.BlockRows.Lines use Line-of, class_same, mo
 from Rattle.select_base.specs.Lemmas.Places.Effects use Spares-of
 from Rattle.select_base.specs.Lemmas.Places.Placed use drop_of, line_at_lem, none_tail, not_both
 from Rattle.select_base.specs.Views use
-    Defined, Fine, NoneWrites, OperandStood, RegOk, SameFrame, Stood, after_of, code_of, graph_of,
+    Defined, Fine, NoneWrites, OperandStod, RegOk, SameFrame, Stod, after_of, code_of, graph_of,
     lines_between, mid_block, noted_of, past_of, reading_of, source
 from Rattle.select_base.types use defs-Found as Found
 from Rattle.selected.specs.Built use between, choice_of
@@ -48,13 +48,13 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use NamesAny, select_fact
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Chains use carry_sets, carry_small
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Sums use at_once, lea_Line
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleLemmas.Proofs.Widths use FitsSigned-to_ℤ
+from RattleLemmas.Profs.Widths use FitsSigned-to_ℤ
 from RattleLemmas.Tests use Passes, is_one_of
-from RattleLemmas.Widths use FitsSigned, of_bool, of_ℤ, to_ℤ, w32, w64
+from RattleLemmas.Widths use FitsSigned, of_bol, of_ℤ, to_ℤ, w32, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not
+from std.Bol use Bol, cond, false, not
 from std.List use List, [], ◌∷◌
 from std.Logic use ⊎_elim
 from std.Option use some
@@ -91,8 +91,8 @@ pub made_fact : (c : Cx) (at : ℕ) (o : BinOp) (s : Size) (d : Reg) (a b : Oper
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Bin o s d a b)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → OperandStood c a at
-    → OperandStood c b at
+    → OperandStod c a at
+    → OperandStod c b at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ d.id ≡ bin o (size s) (truncate (size s) (operand ρ a)) (truncate (size s) (operand ρ b))
 made_fact c at o s d a b ready first before row none_d sa sb area ρ m p =
@@ -126,7 +126,7 @@ pub extended_fact : (c : Cx) (at : ℕ) (w : Width) (d a : Reg)
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Zext w d a)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → OperandStood c (Operand.Reg a) at
+    → OperandStod c (Operand.Reg a) at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ d.id ≡ truncate (width w) (ρ a.id)
 extended_fact c at w d a ready first before row none_d sa area ρ m p =
@@ -160,7 +160,7 @@ pub moved_fact : (c : Cx) (at : ℕ) (d a : Reg)
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Move d (Operand.Reg a))
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → OperandStood c (Operand.Reg a) at
+    → OperandStod c (Operand.Reg a) at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ d.id ≡ ρ a.id
 moved_fact c at d a ready first before row none_d sa area ρ m p =
@@ -194,10 +194,10 @@ pub picked_fact : (c : Cx) (at : ℕ) (k : Cond) (w : Width) (d : Reg) (a b y n 
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Select (Test.Int k w a b) d y n)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → OperandStood c a at
-    → OperandStood c b at
-    → OperandStood c y at
-    → OperandStood c n at
+    → OperandStod c a at
+    → OperandStod c b at
+    → OperandStod c y at
+    → OperandStod c n at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
     → ρ d.id ≡ cond (test ρ (Test.Int k w a b)) (operand ρ y) (operand ρ n)
 picked_fact c at k w d a b y n ready first before row none_d sa sb sy sn area ρ m p =
@@ -231,10 +231,10 @@ pub flag_fact : (c : Cx) (at : ℕ) (k : Cond) (w : Width) (d : Reg) (a b : Oper
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Set (Test.Int k w a b) d)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
-    → OperandStood c a at
-    → OperandStood c b at
+    → OperandStod c a at
+    → OperandStod c b at
     → (area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m
-    → ρ d.id ≡ of_bool (test ρ (Test.Int k w a b))
+    → ρ d.id ≡ of_bol (test ρ (Test.Int k w a b))
 flag_fact c at k w d a b ready first before row none_d sa sb area ρ m p =
     let ls = (code_of c).0 in
     let f = c.first in
@@ -260,7 +260,7 @@ flag_fact c at k w d a b ready first before row none_d sa sb area ρ m p =
         (Leaves-free R d.id (between ls (suc n) to) none_later λ q u. (stays q u).0))
 
 -- the same of a carry, which is 0 or 1 whatever the line read
-pub carry_fact : (c : Cx) (at : ℕ) (l : Bool) (d a b k : Reg)
+pub carry_fact : (c : Cx) (at : ℕ) (l : Bol) (d a b k : Reg)
     → Ready c
     → c.first ≤ at
     → at < c.at
@@ -365,8 +365,8 @@ term_made :
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Bin o inner r (Operand.Reg a) y)
     → NoneWrites r.id (lines_between c (at + 1) c.at)
-    → Stood c a.id at
-    → OperandStood c y at
+    → Stod c a.id at
+    → OperandStod c y at
     → TermIs s o a y t
     → Wider s inner
     → TermOf c s r t
@@ -383,8 +383,8 @@ pub term_Found :
     (c : Cx) (s : Size) (r : Reg) (t : SumTerm) (at : ℕ) (o : BinOp) (inner : Size) (d a : Reg)
     (y : Operand)
     → Defined c r.id c.at (Found.Def (MidInst.Bin o inner d (Operand.Reg a) y) at)
-    → Stood c a.id at
-    → OperandStood c y at
+    → Stod c a.id at
+    → OperandStod c y at
     → TermIs s o a y t
     → Wider s inner
     → TermOf c s r t
@@ -403,5 +403,5 @@ pub Wider-right {𝓁 ≥ 1} : (s i : Size) → Passes (eqb (tag_of (the_size {�
 Wider-right s Size.S32 t = absurd t
 Wider-right s Size.S64 t = full
 
-pub Stood-reg_back : (c c' : Cx) (r from : ℕ) → SameFrame c c' → Stood c' r from → Stood c r from
-Stood-reg_back c c' r from s h = rw (← s.same_source, ← s.same_block, ← s.same_first, ← s.same_at) h
+pub Stod-reg_back : (c c' : Cx) (r from : ℕ) → SameFrame c c' → Stod c' r from → Stod c r from
+Stod-reg_back c c' r from s h = rw (← s.same_source, ← s.same_block, ← s.same_first, ← s.same_at) h

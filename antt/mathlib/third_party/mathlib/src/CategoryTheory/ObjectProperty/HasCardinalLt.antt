@@ -8,7 +8,7 @@
 -- Given `P : ObjectProperty C` and `κ : Cardinal`, we introduce a predicate
 -- `ObjectProperty.HasCardinalLt P κ` saying that the cardinality of `Subtype P` is `< κ`.
 
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded
@@ -42,7 +42,7 @@ pub mod ObjectProperty where
   pub from mathlib.CategoryTheory.ObjectProperty.Basic.ObjectProperty use
       of_obj, of_obj-mk, of_obj-rec
 
-mod Root where
+mod Rot where
   pub from mathlib.SetTheory.Cardinal.HasCardinalLt use HasCardinalLtᵖ, HasCardinalLt
 
   pub mod HasCardinalLt where
@@ -52,7 +52,7 @@ pub mod ObjectProperty where
   mod _ {ℓ₁ ℓ₂ ℓ₃} {C : Type ℓ₁} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ₁, ℓ₂} C)
       (P : ObjectProperty (𝒞 ˢᵗ)) (κ : Cardinal {ℓ₃}) where
     abbrev pub HasCardinalLtᵖ : Ω
-    HasCardinalLtᵖ = Root.HasCardinalLtᵖ (Subtype P) κ
+    HasCardinalLtᵖ = Rot.HasCardinalLtᵖ (Subtype P) κ
 
     -- The property that the subtype of objects satisfying a property `P : ObjectProperty C`
     -- is of cardinality `< κ`.
@@ -62,18 +62,18 @@ pub mod ObjectProperty where
   pub mod HasCardinalLt where
     mod _ {ℓ₁ ℓ₂ ℓ₃} {C : Type ℓ₁} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ₁, ℓ₂} C)
         {P : ObjectProperty (𝒞 ˢᵗ)} {κ : Cardinal {ℓ₃}} where
-      pub fold : (h : Root.HasCardinalLt (Subtype P) κ) → HasCardinalLt 𝒞 P κ
+      pub fold : (h : Rot.HasCardinalLt (Subtype P) κ) → HasCardinalLt 𝒞 P κ
       fold h = h
 
-      pub «unfold» : (h : HasCardinalLt 𝒞 P κ) → Root.HasCardinalLt (Subtype P) κ
+      pub «unfold» : (h : HasCardinalLt 𝒞 P κ) → Rot.HasCardinalLt (Subtype P) κ
       «unfold» h = h
 
     mod _ {ℓ₁ ℓ₂} {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄ where
       pub subtype-of_obj {ℓ₃ ℓ₄} :
-          {ι : Type ℓ₃} ⦃cι : Coded ι⦄ (X : ι → C) {κ : Cardinal {ℓ₄}} (h : Root.HasCardinalLt ι κ)
+          {ι : Type ℓ₃} ⦃cι : Coded ι⦄ (X : ι → C) {κ : Cardinal {ℓ₄}} (h : Rot.HasCardinalLt ι κ)
           → HasCardinalLt 𝒞 (of_obj (𝒞 ˢᵗ) X) κ
       subtype-of_obj {ι} X h =
-          Root.HasCardinalLt.of_Surjective h (λ i. (X i, of_obj-mk i))
+          Rot.HasCardinalLt.of_Surjective h (λ i. (X i, of_obj-mk i))
             (Surjective.fold λ (_, p).
               of_obj-rec {motive = λ v p. ∃ λ (a : ι). ⟮◌，◌⟯ (X a) (of_obj-mk a) ≡ (v, p)}
                 (λ i. ∣ (i, refl) ∣₁) p)
@@ -81,9 +81,9 @@ pub mod ObjectProperty where
       pub i_sup {ℓ₃ ℓ₄} :
           {ι : Type ℓ₃} ⦃cι : Coded ι⦄ {P : ι → ObjectProperty (𝒞 ˢᵗ)} {κ : Cardinal {ℓ₄}}
           ⦃hκ : Fact (Cardinal.IsRegularᵖ κ)⦄ (hP : (i : ι) → HasCardinalLt 𝒞 (P i) κ)
-          (hι : Root.HasCardinalLt ι κ)
+          (hι : Rot.HasCardinalLt ι κ)
           → HasCardinalLt 𝒞 (⨆ P) κ
-      i_sup {P} hP hι = Root.HasCardinalLt.Subtype-i_sup P hι hP
+      i_sup {P} hP hι = Rot.HasCardinalLt.Subtype-i_sup P hι hP
 
       pub sup {ℓ₃} :
           {P₁ P₂ : ObjectProperty (𝒞 ˢᵗ)} {κ : Cardinal {ℓ₃}} (h₁ : HasCardinalLt 𝒞 P₁ κ)

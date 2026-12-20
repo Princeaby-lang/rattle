@@ -11,26 +11,26 @@ from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
 from Rattle.core.specs.Numbers.Elementary.Models.Power use is_whole
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use is_false, is_true, size_val
 from RattleFloats.Ieee use Float, binary64, fin, fits
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use mul_val
-from RattleFloats.Proofs.Held use Multiple-abs
-from RattleFloats.Proofs.Patterns use Good_in_range, count_of_Multiple
-from RattleFloats.Proofs.Powers use Held_scaled
-from RattleFloats.Proofs.Whole use trunc_of_whole, whole_of_trunc
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use mul_val
+from RattleFloats.Profs.Held use Multiple-abs
+from RattleFloats.Profs.Patterns use God_in_range, count_of_Multiple
+from RattleFloats.Profs.Powers use Held_scaled
+from RattleFloats.Profs.Whole use trunc_of_whole, whole_of_trunc
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌
 from RattleFloats.Value use largest, least_normal, step, val
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleSep.Proofs.Ieee.Fits use mul-fits
-from RattleSep.Proofs.Ieee.Numbers use and_l, eqb→eq, pow_pos
+from RattleSep.Profs.Ieee.Fits use mul-fits
+from RattleSep.Profs.Ieee.Numbers use and_l, eqb→eq, pow_pos
 from RattleTriples.Tests use T
 from native.Nat use mul-one, pow-suc
 from reals.Rational.Rat use abs, computes, nat, neg, ℚ, 𝟙, ◌*◌, ◌//◌, ◌≤◌
 from reals.Rational.RatLaws use //-mul, nat-mul, nat_mono, nat_reflects, ℚ_algebra, ≤_antisymm
 use reals.Solver.Order as Order
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_natural : ℤ → Bool
+abbrev pub is_natural : ℤ → Bol
 is_natural (pos _) = true
 is_natural (negsuc _) = false
 
@@ -38,13 +38,13 @@ abbrev half : Float
 half = lit 0x3fe0000000000000
 
 odd_significand :
-    (s : Bool) (m : ℕ) (e : ℤ) → T (fits binary64 (fin s (suc m) e)) → N.◌%◌ (suc m) 2 ≡ 1
+    (s : Bol) (m : ℕ) (e : ℤ) → T (fits binary64 (fin s (suc m) e)) → N.◌%◌ (suc m) 2 ≡ 1
 unfolding fits
 odd_significand s m e h = eqb→eq _ _ (and_l _ _ (and_l _ _ (and_l _ _ h)))
 
 -- An odd number over an even one.
 not_whole : (z : Float) (a j : ℕ)
-    → Good z
+    → God z
     → abs (val z) * nat (N.◌*◌ j 2) ≡ nat a
     → N.◌%◌ a 2 ≡ 1
     → is_whole z ≡ false
@@ -65,10 +65,10 @@ not_whole z a j Z e odd = is_false _ λ t.
     clash : (p a : ℕ) → N.◌≤◌ (N.◌*◌ p 2) a → N.◌≤◌ a (N.◌*◌ p 2) → N.◌%◌ a 2 ≡ 1 → ⊥
     clash p a h k l = omega
 
-whole_value : (s : Bool) (m k : ℕ) → abs (val (fin s m (pos k))) ≡ nat (N.◌*◌ m (2 ^ k))
+whole_value : (s : Bol) (m k : ℕ) → abs (val (fin s m (pos k))) ≡ nat (N.◌*◌ m (2 ^ k))
 whole_value s m k = size_val s m (pos k) ∙ unfold val in refl
 
-pub whole_is : (s : Bool) (m : ℕ) (e : ℤ)
+pub whole_is : (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits binary64 (fin s (suc m) e))
     → is_whole (fin s (suc m) e) ≡ is_natural e
 whole_is s m (pos k) h =
@@ -84,15 +84,15 @@ whole_is s m (negsuc k) h =
     value = unfold val in //-mul _ _ (pow_pos (suc k))
 
 halved : (y : Float)
-    → Good y
+    → God y
     → 𝟙 ≤ abs (val y)
-    → Good (Ops.◌*◌ y half) × (abs (val (Ops.◌*◌ y half)) * nat 2 ≡ abs (val y))
+    → God (Ops.◌*◌ y half) × (abs (val (Ops.◌*◌ y half)) * nat 2 ≡ abs (val y))
 halved y Y h =
     let is : val half ≡ 1 // 2 =
       ≤_antisymm _ _ (unfold val computes in tt) unfold val computes in tt in
     let size = Order.abs-mul ℚ_algebra (val y) (val half) ∙ ap (λ z. abs (val y) * abs z) is in
     let one_half : abs (1 // 2) ≡ 1 // 2 = Order.abs_of_nonneg ℚ_algebra _ unfold computes in tt in
-    let (fine, value) = mul_val binary64 y half Y.0 tt (range _ _ is (Good_in_range y Y)) in
+    let (fine, value) = mul_val binary64 y half Y.0 tt (range _ _ is (God_in_range y Y)) in
     let held =
       Held_scaled y 1 0 (val y * val half) Y (doubled _ _ is) (normal _ _ _ size one_half h) in
     ((fine, mul-fits binary64 y half),
@@ -113,7 +113,7 @@ halved y Y h =
     back : (a b c : ℚ) → a ≡ b * c → c ≡ 1 // 2 → a * nat 2 ≡ b
     back a b c e f = lin (e & multiple b f) (reify atom) unfold follows in tt
 
-pub odd_is : (s : Bool) (m : ℕ) (e : ℤ)
+pub odd_is : (s : Bol) (m : ℕ) (e : ℤ)
     → T (fits binary64 (fin s (suc m) e))
     → (is_natural e && not (is_whole (Ops.◌*◌ (fin s (suc m) e) half))) ≡ is_odd (fin s (suc m) e)
 odd_is s m (negsuc _) _ = refl

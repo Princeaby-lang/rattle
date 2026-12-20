@@ -49,7 +49,7 @@ impl<'a> Context<'a> {
         &self,
         id: ItemId,
         initializer: Ranged<'_>,
-        writable: bool,
+        writable: bol,
         out: &mut Lowered,
     ) -> Result<(), Error>
         requires { AdmitsFunction self.now initializer.function.now }
@@ -117,7 +117,7 @@ impl<'a> Context<'a> {
         }
     }
 
-    fn has_enum(&self, function: Ranged<'_>) -> bool {
+    fn has_enum(&self, function: Ranged<'_>) -> bol {
         for index in 0..function.variable_count() {
             let ty = function.declaration(Variable::from_index(index)).ty;
             if let Head::Named(id) = function.table().head_at(ty)
@@ -132,7 +132,7 @@ impl<'a> Context<'a> {
     }
 }
 
-fn is_zero(constant: &Constant<'_>) -> bool {
+fn is_zero(constant: &Constant<'_>) -> bol {
     for part in constant.parts() {
         if !matches!(
             part,
@@ -145,7 +145,7 @@ fn is_zero(constant: &Constant<'_>) -> bool {
 }
 
 /// One static serves all generic arguments.
-fn names_parameter(generics: &Generics<'_>, initial: &Constant<'_>) -> bool
+fn names_parameter(generics: &Generics<'_>, initial: &Constant<'_>) -> bol
     ensures closed {
         let count = generics.now.parameter_count in
         result ≡ false
@@ -168,7 +168,7 @@ fn names_parameter(generics: &Generics<'_>, initial: &Constant<'_>) -> bool
     false
 }
 
-fn term_names_below(count: TermIndex, term: &Term<'_>) -> bool
+fn term_names_below(count: TermIndex, term: &Term<'_>) -> bol
     ensures closed { result ≡ false → IsClosedTerm count (term_of term.now) }
     ensures names { IsTrue result → 0 < count }
 {
@@ -184,7 +184,7 @@ fn term_names_below(count: TermIndex, term: &Term<'_>) -> bool
 }
 
 /// Leaves out its fields.
-fn part_names_below(count: TermIndex, part: &Constant<'_>) -> bool
+fn part_names_below(count: TermIndex, part: &Constant<'_>) -> bol
     ensures closed { result ≡ false → IsClosed count (without_fields (constant_of part.now)) }
     ensures names { IsTrue result → 0 < count }
 {
@@ -198,14 +198,14 @@ fn part_names_below(count: TermIndex, part: &Constant<'_>) -> bool
     }
 }
 
-fn is_below(count: TermIndex, ty: mir::Ty) -> bool
+fn is_below(count: TermIndex, ty: mir::Ty) -> bol
     ensures closed { result ≡ false → IsPast count (ty_of ty) }
     ensures names { IsTrue result → 0 < count }
 {
     matches!(ty, mir::Ty::Term(index) if index < count)
 }
 
-fn any_below(count: TermIndex, indices: &List<'_, TermIndex>) -> bool
+fn any_below(count: TermIndex, indices: &List<'_, TermIndex>) -> bol
     ensures closed { result ≡ false → ArePast count indices.now }
     ensures names { IsTrue result → 0 < count }
 {
@@ -380,13 +380,13 @@ impl<'f, 'e> Evaluator<'f, 'e> {
     }
 
     /// Whether dropping the place does nothing.
-    fn has_no_effect(&self, place: Place) -> bool
+    fn has_no_effect(&self, place: Place) -> bol
         requires folding { IsFolding self.now }
         requires has { HasPlace (folded self.now) place }
         ensures { IsTrue result → Seen self.now λ s. IsIdle s (held_in self.now) place }
     {
         let places = self.function.places();
-        places.flag(place).is_some() && self.value_of(places.root(place)).is_err()
+        places.flag(place).is_some() && self.value_of(places.rot(place)).is_err()
     }
 
     fn assign(&mut self, variable: Variable, rvalue: Rvalue) -> Result<(), Error>
@@ -571,7 +571,7 @@ impl<'f, 'e> Evaluator<'f, 'e> {
         }
     }
 
-    fn is_constructor(&self, callee: CalleeId, to: Variable) -> bool
+    fn is_constructor(&self, callee: CalleeId, to: Variable) -> bol
         requires callee { HasCallee (folded self.now) callee }
         requires to { HasVariable (folded self.now) to }
         ensures {
@@ -594,7 +594,7 @@ impl<'f, 'e> Evaluator<'f, 'e> {
         }
     }
 
-    fn is_dyn_reference(&self, variable: Variable) -> bool
+    fn is_dyn_reference(&self, variable: Variable) -> bol
         requires { HasVariable (folded self.now) variable }
         ensures {
             IsTrue result
@@ -676,7 +676,7 @@ impl<'f, 'e> Evaluator<'f, 'e> {
     {
         let more = self.values[variable.index() as usize].byte_len();
         if more > self.bytes_left {
-            return Err(Error::StaticTooLarge);
+            return Err(Error::StaticToLarge);
         }
         self.bytes_left -= more;
         out.push(&self.value_of(variable)?);
@@ -735,7 +735,7 @@ impl<'f, 'e> Evaluator<'f, 'e> {
     {
         let places = self.function.places();
         if places.split(place).is_none() {
-            Ok(places.root(place))
+            Ok(places.rot(place))
         } else {
             Err(Error::NotConstant)
         }

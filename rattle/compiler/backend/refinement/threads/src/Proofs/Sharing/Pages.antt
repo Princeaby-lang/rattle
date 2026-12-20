@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<
 from RattleDenotation.Operations use plain
 from RattleFunction.Agreement use Encodes, has_byte, is_real
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use low
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.MemoryOp use map_pages, unmap_pages
@@ -23,37 +23,37 @@ from RattleMemory.Result use Result, assume, done, impossible, ◌>>=◌
 from RattleThreads.Buffers use Buffered, Store, assigned
 from RattleThreads.Build use ArePages, Build, Region, pages_under, setting_of
 from RattleThreads.Kernel use whole_pages
-from RattleThreads.Proofs.Protocol use Reserve, fresh
-from RattleThreads.Proofs.Sharing.Births use
+from RattleThreads.Profs.Protocol use Reserve, fresh
+from RattleThreads.Profs.Sharing.Births use
     Birth, Death, Loss, birth_becomes, core_after_loss, core_born, loss_becomes, others_after_birth,
     others_after_loss, replaced_here, settled_after_birth, settled_after_loss
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Sharing.Blocks use
     Becomes, Replaces, append_replaces, becomes_itself, becomes_then, block_at, block_cases,
     block_found_at, block_past, clear_of_holes, set_replaces
-from RattleThreads.Proofs.Sharing.Cutting use Cutting, cutting_found, cutting_is_possible
-from RattleThreads.Proofs.Sharing.Effect use is_cut, may_manage
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Cutting use Cutting, cutting_found, cutting_is_possible
+from RattleThreads.Profs.Sharing.Effect use is_cut, may_manage
+from RattleThreads.Profs.Sharing.Invariant use
     Core, Global, Others, Present, Shared, ghost_of, global_of, shared_with, writes_to
-from RattleThreads.Proofs.Sharing.Recorded use
+from RattleThreads.Profs.Sharing.Recorded use
     Notes, PlainOutcome, core_recorded, others_recorded, plain_is_noted, plain_outcome, recorded,
     recorded_writes
-from RattleThreads.Proofs.Sharing.Regions use
+from RattleThreads.Profs.Sharing.Regions use
     AreFree, HasLeft, LeavesKept, block_is_owned, core_granted, core_revoked, free_is_nobodys,
     grant_spares, granted, rehoused_becomes, rehoused_others, rehoused_present, rehoused_settled,
     revoked
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Space use
     LiesAs, in_whole_pages, is_backed, lies_as, owns_own_stack, pages_of, pages_owner,
     region_bounds, spare_of
-from RattleThreads.Proofs.Sharing.Sync use
+from RattleThreads.Profs.Sharing.Sync use
     Away, HasMade, acquire, acquire_holding, assigned_cases, assigned_elsewhere, assigned_here,
     core_released, others_released, release, released, same_settled, whole_write
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.SharingLaws use
     Agrees, AreFreePages, IsDefined, Local, OnceMapped, OnceRenewed, Performs, Whole, cache_of,
     with_local, with_pages, without_pages
 from RattleThreads.Runs use is_buffered
-from native.Bool use all_below_of_forall, eqb, ltb
+from native.Bol use all_below_of_forall, eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -67,7 +67,7 @@ still_assigned table id other region found = elim (assigned_cases table id none 
   | inr (differs, same) ↦ (differs, sym same ∙ found)
 ]
 
-all_from_each : (test : Block → Bool) (memory : Memory)
+all_from_each : (test : Block → Bol) (memory : Memory)
     → ((index : ℕ) (it : Block) → get_elem? memory index ≡ some it → test it ≡ true)
     → all test memory ≡ true
 all_from_each _ [] _ = refl
@@ -100,7 +100,7 @@ clear_from_each new old each =
       λ apart. rw apart
 
 -- What a successful `deallocate` has found.
-pub record Freeing (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+pub record Freeing (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
     (after : Memory) : Type 0 where
   pub block : BlockId
   pub has_block : block_id pointer ≡ some block
@@ -109,7 +109,7 @@ pub record Freeing (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free 
   pub has_addresses : (block_at memory block).addresses ≡ range pointer.address size
   pub replaces : Replaces memory block (record (block_at memory block) { live = false }) after
 
-mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool) where
+mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol) where
   abbrev pub deallocating : Result (Unit {0} × Memory)
   deallocating = deallocate memory pointer size may_free >>= λ changed. done (tt, changed)
 
@@ -186,7 +186,7 @@ mod _ {processor : Processor} (build : Build processor) (g : Global processor)
 
   -- The thread frees a block that isn't on its stack.
   mod _ (id : ThreadId) (region : Region) (pointer : Pointer) (size : ℕ)
-      (may_free : BlockKind → Bool) (after : Memory) (history : History)
+      (may_free : BlockKind → Bol) (after : Memory) (history : History)
       (freeing : Freeing g.memory pointer size may_free after) where
     abbrev pub before_freeing : Global processor
     before_freeing =
@@ -500,12 +500,12 @@ mod _ {processor : Processor} (build : Build processor) (g : Global processor)
             λ outside. inl (grind_qf only (had, outside, cutting.is_within));
     }
 
-    abbrev pub after_unmapping : History → Buffered → (removes : Bool) → Global processor
+    abbrev pub after_unmapping : History → Buffered → (removes : Bol) → Global processor
     after_unmapping history real removes =
         revoked build (released build (record (holding_hole history real) { memory = after }) id)
           hole removes g.chart.regions g.chart.spares
 
-    pub away_unmaps : (history : History) (real : Buffered) (removes : Bool)
+    pub away_unmaps : (history : History) (real : Buffered) (removes : Bol)
         → Core build (holding_hole history real)
           × Others build (holding_hole history real) locals id
         → HasLanded real
@@ -626,7 +626,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
         (rehoused_present build g after shared.core.space same_bytes id own spare refl
           (assigned_here g.chart.spares id spare) mine)
 
-  pub on_unreserve : (spare : Reserve) (removes : Bool)
+  pub on_unreserve : (spare : Reserve) (removes : Bol)
       → own.spare ≡ some spare
       → whole.real.buffers id ≡ []
       → Shared build (
@@ -717,7 +717,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
         → ((address : ℕ)
             → in_range (whole_pages (range pointer.address size)) address ≡ true
             → whole.mapped address ≡ true)
-          × ((removes : Bool)
+          × ((removes : Bol)
               → (0 < size → whole.real.buffers id ≡ [])
               → (world : World) × Performs build whole id
                   (plain (unmap_pages pointer size))

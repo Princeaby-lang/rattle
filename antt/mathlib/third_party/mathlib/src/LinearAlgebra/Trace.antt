@@ -153,7 +153,7 @@ mod Algebra where
 
 mod Basis where
   pub from mathlib.LinearAlgebra.Basis.Defs.Basis use
-      coord, coord_apply, ext, ext_elem, map, reindex, reindex_finset_range, repr_self, sum-repr
+      cord, cord_apply, ext, ext_elem, map, reindex, reindex_finset_range, repr_self, sum-repr
   pub from mathlib.LinearAlgebra.Dual.Basis.Basis use coe-dual_basis, dual_basis
   pub from mathlib.LinearAlgebra.TensorProduct.Basis.Basis use tensor_product, tensor_product_apply
   unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use equiv_fun, of_equiv_fun
@@ -243,7 +243,7 @@ pub mod Matrix where
 pub mod Module where
   pub from mathlib.Algebra.Module.LinearMap.End.Module use End
   pub from mathlib.LinearAlgebra.Dimension.Free.Module use
-      basis_unique, finrank-eq-card-ChooseBasisIndex
+      basis_unique, finrank-eq-card-ChoseBasisIndex
   pub from mathlib.LinearAlgebra.Dimension.StrongRankCondition.Module use
       finrank-eq-zero_iff_of_Free
   pub from mathlib.LinearAlgebra.Dual.Defs.Module use Dual
@@ -261,7 +261,7 @@ pub mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, def
+        ChoseBasisIndex, chose_basis, def
 
 mod Nat where
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast-eq-zero
@@ -301,7 +301,7 @@ mod TensorProduct where
     unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Tower.TensorProduct.AlgebraTensorModule use
         curry
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-zero
   pub from mathlib.Algebra.Group.Idempotent use IsIdempotentElem
 
@@ -351,7 +351,7 @@ pub mod LinearMap where
     trace M =
         let instance iM = classical_eq {α = M} in
         diteᶜ (∃ᵖ λ (s : Finset M). Nonemptyᵖ (Basis (↥ s) R M))
-          (λ H. trace_aux R (Nonempty.some (Exists.choose_spec H))) λ _. 𝟘
+          (λ H. trace_aux R (Nonempty.some (Exists.chose_spec H))) λ _. 𝟘
 
     mod _ {κ} {M : Type κ} ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ where
       -- Auxiliary lemma for `LinearMap.trace-eq-Matrix-trace`.
@@ -462,12 +462,12 @@ pub mod LinearMap where
         let instance icι = mathlib.Data.Finsupp.Defs.Finsupp.fun_like-coe {α = ι} {M = R} in
         nonempty_elim (Nonempty.fintype ι) λ val.
           Basis.ext (Basis.tensor_product (Basis.dual_basis b) b) λ (k, l).
-            let g : ⟦ trace R M ⟧ (⟦ dual_tensor_hom R M M ⟧ (Basis.coord b k ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ l))
-                ≡ ⟦ Basis.coord b k ⟧ (⟦ b ⟧ᵇ l) =
+            let g : ⟦ trace R M ⟧ (⟦ dual_tensor_hom R M M ⟧ (Basis.cord b k ⊗ₜ⟨ R ⟩ ⟦ b ⟧ᵇ l))
+                ≡ ⟦ Basis.cord b k ⟧ (⟦ b ⟧ᵇ l) =
               rw (trace-eq-Matrix-trace R ⦃ftι = val⦄ b,
                   to_matrix-dual_tensor_hom ⦃ftm = val⦄ ⦃finn = Finite.of_fintype ι ⦃ftα = val⦄⦄ b b
                     k l,
-                  Basis.coord_apply b, Basis.repr_self b l)
+                  Basis.cord_apply b, Basis.repr_self b l)
                 (or_elim (eq-or-ne k l)
                   (λ h.
                     subst
@@ -502,7 +502,7 @@ pub mod LinearMap where
       -- When `M` is finite free, the trace of a linear map corresponds to the contraction pairing
       -- under the isomorphism End(M) ≃ M* ⊗ M.
       pub trace-eq-contract : trace R M ∘ₗ dual_tensor_hom R M M ≡ contract_left R M
-      trace-eq-contract = trace-eq-contract_of_Basis (Module.Free.choose_basis R M)
+      trace-eq-contract = trace-eq-contract_of_Basis (Module.Free.chose_basis R M)
 
       pub trace-eq-contract_apply : (x : Module.Dual R M ⊗⟨ R ⟩ M)
           → ⟦ trace R M ⟧ (⟦ dual_tensor_hom R M M ⟧ x) ≡ ⟦ contract_left R M ⟧ x
@@ -516,7 +516,7 @@ pub mod LinearMap where
           ≡ contract_left R M ∘ₗ (LinearEquiv.symm (dual_tensor_hom_equiv R M M)).to_linear_map
       trace-eq-contract' =
           subst (λ e. trace R M ≡ contract_left R M ∘ₗ (LinearEquiv.symm e).to_linear_map)
-            (dual_tensor_hom_equiv_of_basis-eq-dual_tensor_hom_equiv (Module.Free.choose_basis R M))
+            (dual_tensor_hom_equiv_of_basis-eq-dual_tensor_hom_equiv (Module.Free.chose_basis R M))
             (trace-eq-contract_of_Basis' _)
 
       -- The trace of the identity endomorphism is the dimension of the free module.
@@ -525,9 +525,9 @@ pub mod LinearMap where
           or_elim (Subsingleton.or-Nontrivial R) (λ h. out_eq (h.all_eq' _ _))
             λ h.
               let instance nh = h in
-              rw (trace-eq-Matrix-trace R (Module.Free.choose_basis R M) 𝟙,
-                  to_matrix-one (Module.Free.choose_basis R M), Matrix.trace-one,
-                  Module.finrank-eq-card-ChooseBasisIndex R M)
+              rw (trace-eq-Matrix-trace R (Module.Free.chose_basis R M) 𝟙,
+                  to_matrix-one (Module.Free.chose_basis R M), Matrix.trace-one,
+                  Module.finrank-eq-card-ChoseBasisIndex R M)
                 refl
 
       -- The trace of the identity endomorphism is the dimension of the free module.
@@ -747,8 +747,8 @@ pub mod LinearMap where
               ∙ map-sum f _ _
               ∙ Finset.sum_congr refl λ i _. LinearMapClass.map-smul {R = R} f _ _)
         where
-          b : Basis (Module.Free.ChooseBasisIndex R M) R M
-          b = Module.Free.choose_basis R M
+          b : Basis (Module.Free.ChoseBasisIndex R M) R M
+          b = Module.Free.chose_basis R M
 
       pub trace-comp_cycle {μ ν} :
           {N : Type μ} ⦃cN : Coded N⦄ {P : Type ν} ⦃cP : Coded P⦄ ⦃gN : AddCommGroup N⦄
@@ -889,7 +889,7 @@ pub mod LinearMap where
         ∙ trace-conj' {M = ↥ p × ↥ ker f} ⦃modRN = modRM⦄ _ _
         ∙ trace-prod_map' ⦃finRN = finRM'⦄ (id {M = ↥ p}) 𝟘
         ∙ ap₂ ◌+◌ (trace-id R (↥ p)) (
-            Root.map-zero
+            Rot.map-zero
               ⦃zhF = (SemilinearMapClass.distrib_mul_action_semi_hom_class
                 {M = ↥ ker f →ₗ⟨ R ⟩ ↥ ker f} {M₃ = R} ((↥ ker f →ₗ⟨ R ⟩ ↥ ker f) →ₗ⟨ R ⟩ R)
                 {σ = RingHom.id R}).to_zero_hom_class⦄
@@ -899,7 +899,7 @@ pub mod LinearMap where
   pub mod IsIdempotentElem where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃czR : CharZero R⦄ {M : Type κ}
         ⦃cM : Coded M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {e : M →ₗ⟨ R ⟩ M}
-        (he : Root.IsIdempotentElem e) ⦃freeRM : Module.Free R (↥ (range e))⦄
+        (he : Rot.IsIdempotentElem e) ⦃freeRM : Module.Free R (↥ (range e))⦄
         ⦃finRM : Module.Finite R (↥ (range e))⦄ ⦃freeRM' : Module.Free R (↥ (ker e))⦄
         ⦃finRM' : Module.Finite R (↥ (ker e))⦄ where
       -- An idempotent endomorphism of a module over a characteristic-zero commutative ring
@@ -973,8 +973,8 @@ pub mod LinearMap where
               _)
         ∙ ap ⟦ algebra_map R A ⟧ (sym (trace-eq-Matrix-trace R ⦃dι = classical_eq⦄ b f))
       where
-        b : Basis (Module.Free.ChooseBasisIndex R M) R M
-        b = Module.Free.choose_basis R M
+        b : Basis (Module.Free.ChoseBasisIndex R M) R M
+        b = Module.Free.chose_basis R M
 
 pub mod Module where
   pub mod Free where

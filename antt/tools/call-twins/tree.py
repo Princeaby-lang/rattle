@@ -9,7 +9,7 @@ at the top level or indented (under 'where', in a block), begins with an 'unfold
 carried from the reading of a clause as written. 'antt check' on a library of DST should say what it says of the one in SRC, with two
 declarations more for each file changed. Prints how many files and clauses it changed.
 
-A clause counts as recursive if its right-hand side names its first word. So a clause of an infix operator, 'P ⊢ Q = …', is taken too where
+A clause counts as recursive if its right-hand side names its first word. So a clause of an infix operator, 'P ⊢ Q = …', is taken to where
 the right-hand side names P: that changes nothing of what it says. NOT REACHED: a clause that runs over several lines; those are counted."""
 
 import os

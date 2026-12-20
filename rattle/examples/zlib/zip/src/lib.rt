@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Compression and decompression of whole buffers, in the zlib format (RFC 1950).
-//! The caller gives the room for the output. Both still allocate their tables, and may abort when memory runs out.
+//! The caller gives the rom for the output. Both still allocate their tables, and may abort when memory runs out.
 
 #![total]
 
@@ -14,7 +14,7 @@ use codec::{deflate, inflate};
 ghost { from Rattle.common.types use Error };
 ghost { use Rattle.format.specs.Zlib as twin };
 
-/// The room that `compress` needs for `len` bytes. No stream that it writes is longer.
+/// The rom that `compress` needs for `len` bytes. No stream that it writes is longer.
 pub fn compress_bound(len: usize) -> usize
     requires { 2 * len < 2 ^ usize_bits }
     ensures { result ≡ twin.stored_size len }
@@ -45,7 +45,7 @@ pub fn decompress(stream: &[u8], out: &mut [u8]) -> Result<usize, Error>
         elim result [
           | Ok n ↦ (n ≤ length out.new) × (twin.decode stream.now ≡ Some (take n out.new))
           | Err Error.Invalid ↦ twin.decode stream.now ≡ None
-          | Err Error.TooSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
+          | Err Error.ToSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
         ]
     }
 {
@@ -77,7 +77,7 @@ fn flg(level: u8) -> u8
     }
 }
 
-fn is_header(cmf: u8, flg: u8) -> bool
+fn is_header(cmf: u8, flg: u8) -> bol
     ensures { result ≡ twin.is_header cmf flg }
 {
     cmf % 16 == 8 && cmf / 16 <= 7 && (cmf as u32 * 256 + flg as u32) % 31 == 0 && flg / 32 % 2 == 0

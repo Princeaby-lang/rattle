@@ -37,7 +37,7 @@ pub enum Error {
     UnknownFrame,
     BadType(layout::Error),
     Unsupported,
-    TooManyInstances,
+    ToManyInstances,
 }
 
 impl From<layout::Error> for Error {
@@ -75,7 +75,7 @@ pub fn build<'a>(
 
     while let Some((position, key)) = search.pending.pop() {
         if position >= MAX_INSTANCES as usize {
-            return Err(Error::TooManyInstances);
+            return Err(Error::ToManyInstances);
         }
         match key {
             Key::Instance(id, arguments) => match functions.get(&id) {
@@ -215,7 +215,7 @@ impl<'a> Search<'a> {
     fn visit_statement<'b>(
         &mut self,
         position: usize,
-        defers: bool,
+        defers: bol,
         statement: Statement<'b>,
         environment: &Environment,
         types: &mut Types<'_>,
@@ -240,9 +240,9 @@ impl<'a> Search<'a> {
                 self.point_to(Key::PointedForC, Key::Instance(id, Vec::new()));
             }
             Statement::Assign(_, Rvalue::TablePointer(term)) => {
-                self.node(Key::Dyn(environment.lookup(term)?));
+                self.node(Key::Dyn(environment.lokup(term)?));
             }
-            Statement::WithStorage(_, _, body) | Statement::Block(body) | Statement::Loop(body) => {
+            Statement::WithStorage(_, _, body) | Statement::Block(body) | Statement::Lop(body) => {
                 inner.push(body);
             }
             Statement::Cond(_, on_true, on_false) => {
@@ -276,7 +276,7 @@ impl<'a> Search<'a> {
                 Constant::Function(id, terms) => {
                     let mut arguments = Vec::new();
                     for term in terms {
-                        arguments.push(environment.lookup(term)?);
+                        arguments.push(environment.lokup(term)?);
                     }
                     // The link turns some of these into C pointers.
                     let function = Key::Instance(id, arguments);
@@ -284,7 +284,7 @@ impl<'a> Search<'a> {
                     self.point_to(Key::Pointed, function);
                 }
                 Constant::Table(term) => {
-                    self.node(Key::Dyn(environment.lookup(term)?));
+                    self.node(Key::Dyn(environment.lokup(term)?));
                 }
                 Constant::Scalar(..) | Constant::Static(..) => {}
             }
@@ -312,7 +312,7 @@ impl<'a> Search<'a> {
         Ok(())
     }
 
-    /// A `dyn`'s supertraits are among its parts, so those are visited too.
+    /// A `dyn`'s supertraits are among its parts, so those are visited to.
     fn visit_dyn(&mut self, value: Concrete, types: &mut Types<'_>) -> Result<(), Error> {
         let Some(View::Witness(id)) = types.try_view(value) else {
             return Ok(());
@@ -348,7 +348,7 @@ fn resolve(
                 own_arguments: values(terms, environment)?,
             };
             match source {
-                GenericArg::Known(term) => method(environment.lookup(term)?, &call, types),
+                GenericArg::Known(term) => method(environment.lokup(term)?, &call, types),
                 GenericArg::FromTable(_) | GenericArg::TablePart(..) => Ok(Key::DynCall(call)),
             }
         }
@@ -367,7 +367,7 @@ fn values(
         let GenericArg::Known(term) = argument else {
             return Err(Error::Unsupported);
         };
-        found.push(environment.lookup(term)?);
+        found.push(environment.lokup(term)?);
     }
     Ok(found)
 }

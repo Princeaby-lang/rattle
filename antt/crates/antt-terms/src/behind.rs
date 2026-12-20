@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The kernel behind a session (`docs/kernel/wire.md`): its doors put each item and each judgment to that kernel.
+//! The kernel behind a session (`docs/kernel/wire.md`): its dors put each item and each judgment to that kernel.
 
 use crate::data::DataSig;
 use crate::globals::{DefBody, ItemRef, Statement, TaskCost};
@@ -52,7 +52,7 @@ pub struct Answer {
 
 pub trait Behind: Copies + std::fmt::Debug {
     fn ask(&self, over: Showing<'_>, limits: Limits, asked: Asked<'_>) -> Answer;
-    /// If a second kernel checks again: how many checks it has agreed on, and the steps that they took.
+    /// If a second kernel checks again: how many checks it has agreed on, and the steps that they tok.
     fn seconded(&self) -> Option<[u64; 2]> {
         None
     }
@@ -65,13 +65,13 @@ pub trait Behind: Copies + std::fmt::Debug {
     /// `d` has been given its body on trust.
     fn given(&self, over: Showing<'_>, d: DefId);
     /// Whether it binds the extension to this data type, or its operation of that number to this definition.
-    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bool;
+    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bol;
 }
 
 /// For an elaborator that evaluates with a copy of that kernel's code, which decides nothing. None of these tells that kernel anything.
 pub trait Copies: Send + Sync {
     /// The item as one part on trust that stands alone, as `over` shows it. The flag: with its body; else a checked body is owed.
-    fn part(&self, over: Showing<'_>, item: (ItemRef, bool)) -> Vec<u8>;
+    fn part(&self, over: Showing<'_>, item: (ItemRef, bol)) -> Vec<u8>;
     /// Likewise the body of `d`, as a gift.
     fn gift(&self, over: Showing<'_>, d: DefId, body: TmId) -> Vec<u8>;
     /// Where the elaborator keeps what that copy has loaded, for all who share this session.

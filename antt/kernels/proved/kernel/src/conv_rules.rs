@@ -33,7 +33,7 @@ fn domain(m: &mut M, pi: T) -> T {
     }
 }
 
-fn eta_pi(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn eta_pi(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let dom = domain(m, ty);
     if tag(dom) == PRF {
         let x = mk0(m, STAR, 0);
@@ -45,7 +45,7 @@ fn eta_pi(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
     knot::eq(m, g, cx, given(cod), p, q)
 }
 
-fn eta_ext(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn eta_ext(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let z = fresh_dim(m, cx, ty, a, b);
     let (family, p, q) = (
         inst(m, ty, 0, z),
@@ -55,7 +55,7 @@ fn eta_ext(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
     knot::eq(m, g, cx, given(family), p, q)
 }
 
-fn eta_sub(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn eta_sub(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if cof::holds(m, cx, kid(ty, 1)) {
         return true;
     }
@@ -63,7 +63,7 @@ fn eta_sub(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
     knot::eq(m, g, cx, given(kid(ty, 0)), p, q)
 }
 
-fn eta_field(m: &mut M, g: &G, cx: T, rt: T, a: T, b: T, k: usize) -> bool {
+fn eta_field(m: &mut M, g: &G, cx: T, rt: T, a: T, b: T, k: usize) -> bol {
     let l = data::label(rt, k);
     let (p, q) = (mk1(m, PROJ, l, a), mk1(m, PROJ, l, b));
     let (x, y) = (knot::opened(m, g, cx, p), knot::opened(m, g, cx, q));
@@ -75,7 +75,7 @@ fn eta_field(m: &mut M, g: &G, cx: T, rt: T, a: T, b: T, k: usize) -> bool {
     knot::eq_opened(m, g, cx, ty, x, y)
 }
 
-fn eta_record(m: &mut M, g: &G, cx: T, rt: T, a: T, b: T) -> bool {
+fn eta_record(m: &mut M, g: &G, cx: T, rt: T, a: T, b: T) -> bol {
     let mut k = 0;
     while k < data::width(rt) {
         if !eta_field(m, g, cx, rt, a, b, k) {
@@ -96,7 +96,7 @@ fn negative(m: &mut M, g: &G, cx: T, ty: T) -> T {
 }
 
 /// A type in head form is a sort of a declaration with no constructor and no index (E5).
-fn is_empty(m: &mut M, g: &G, ty: T) -> bool {
+fn is_empty(m: &mut M, g: &G, ty: T) -> bol {
     let x = data::head(ty);
     if tag(x) != DATA || data::is_open(g, aux(x) / PAIR) {
         return false;
@@ -109,7 +109,7 @@ fn is_empty(m: &mut M, g: &G, ty: T) -> bool {
 
 /// The rules that go by the type, which is in head form.
 #[inline(never)]
-pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if tag(ty) == VTY || tag(ty) == FCOM {
         return conv_cube::eta(m, g, cx, ty, a, b);
     }
@@ -130,7 +130,7 @@ pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 
 /// Two variables of the type are equal, so any two elements are.
 #[inline(never)]
-pub fn one_element(m: &mut M, g: &G, cx: T, ty: T) -> bool {
+pub fn one_element(m: &mut M, g: &G, cx: T, ty: T) -> bol {
     if is_empty(m, g, ty) {
         return true;
     }
@@ -228,7 +228,7 @@ fn opened_kids(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, k: usize
 }
 
 #[inline(always)]
-fn one_kid(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, k: usize) -> bool {
+fn one_kid(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, k: usize) -> bol {
     if same(kid(a, k), kid(b, k)) {
         return true;
     }
@@ -238,7 +238,7 @@ fn one_kid(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, k: usize) ->
 }
 
 /// The kids from `from` on, but for `skip`.
-fn kids(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, skip: usize) -> bool {
+fn kids(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, skip: usize) -> bol {
     let mut k = from;
     while k < len(a) {
         if k != skip && !one_kid(m, g, cx, ty, a, b, from, k) {
@@ -252,7 +252,7 @@ fn kids(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, from: usize, skip: usize) ->
 // Neutrals.
 
 /// It is written as eliminations of a variable or a constant, so it has one type.
-fn infers(mut t: T) -> bool {
+fn infers(mut t: T) -> bol {
     while tag(t) == APP || tag(t) == CASES || tag(t) == PROJ || is_closure(t) {
         t = kid(t, 0);
     }
@@ -260,7 +260,7 @@ fn infers(mut t: T) -> bool {
 }
 
 /// Two neutrals have one type, and are equal at it.
-fn functions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn functions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let (p, q) = (knot::type_of(m, g, cx, a), knot::type_of(m, g, cx, b));
     if is_none(p) || is_none(q) || !knot::eq(m, g, cx, none(), p, q) {
         return false;
@@ -270,7 +270,7 @@ fn functions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// The heads of two applications. Two fields of calls that are met again under other arguments are compared once, as functions.
-fn applied(m: &mut M, g: &G, cx: T, whole: T, a: T, b: T) -> bool {
+fn applied(m: &mut M, g: &G, cx: T, whole: T, a: T, b: T) -> bol {
     if knot::spines(m, g, cx, a, b) {
         return true;
     }
@@ -287,7 +287,7 @@ fn applied(m: &mut M, g: &G, cx: T, whole: T, a: T, b: T) -> bool {
 }
 
 /// Two APP or two CASES of one length. A scrutinee that is neutral comes first, and is not unfolded.
-fn applications(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn applications(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let at = eval::principal_at(g, a);
     if at > 0 && at < len(a) && advice::conv::by_spines(g, kid(a, 0), kid(a, at), kid(b, at)) {
         knot::spines(m, g, cx, kid(a, at), kid(b, at))
@@ -299,7 +299,7 @@ fn applications(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Congruence on two neutrals, whose types are not known to be equal.
-pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let k = tag(a);
     if k != tag(b) || len(a) != len(b) {
         false
@@ -319,7 +319,7 @@ pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// The same of two principals, remembered.
-pub fn spines(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn spines(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if same(a, b) && infers(a) {
         return true;
     }
@@ -341,7 +341,7 @@ pub fn spines(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 
 // Head forms.
 
-fn pis(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn pis(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let (dom, other) = (domain(m, a), domain(m, b));
     if !knot::eq(m, g, cx, none(), dom, other) {
         return false;
@@ -357,7 +357,7 @@ fn pis(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Two telescopes.
-pub fn telescopes(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn telescopes(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if same(a, b) {
         return true;
     }
@@ -375,7 +375,7 @@ pub fn telescopes(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Of two RECTY or TUPLETY.
-fn same_labels(a: T, b: T) -> bool {
+fn same_labels(a: T, b: T) -> bol {
     let mut k = 0;
     while k < data::width(a) && k < data::width(b) && data::label(a, k) == data::label(b, k) {
         k += 1;
@@ -384,26 +384,26 @@ fn same_labels(a: T, b: T) -> bool {
 }
 
 /// `A [φ ↦ u]` and `B [ψ ↦ v]`.
-fn boundaries(m: &mut M, g: &G, cx: T, a: T, phi: T, u: T, b: T, psi: T, v: T) -> bool {
+fn boundaries(m: &mut M, g: &G, cx: T, a: T, phi: T, u: T, b: T, psi: T, v: T) -> bol {
     knot::eq(m, g, cx, none(), a, b)
         && cof::equivalent(m, cx, phi, psi)
         && under(m, g, cx, phi, given(a), u, v)
 }
 
-fn extensions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn extensions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let z = fresh_dim(m, cx, a, a, b);
     let (p, phi, u) = (inst(m, a, 0, z), inst(m, a, 1, z), inst(m, a, 2, z));
     let (q, psi, v) = (inst(m, b, 0, z), inst(m, b, 1, z), inst(m, b, 2, z));
     boundaries(m, g, cx, p, phi, u, q, psi, v)
 }
 
-fn is_record_type(v: T) -> bool {
+fn is_record_type(v: T) -> bol {
     tag(v) == RECTY || tag(v) == TUPLETY
 }
 
 /// Two head forms that are neither neutral nor introductions with η.
 #[inline(never)]
-pub fn heads(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn heads(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if former(a) == PI {
         former(b) == PI && pis(m, g, cx, a, b)
     } else if former(a) == EXT {
@@ -444,7 +444,7 @@ fn peeled(m: &mut M, g: &G, v: T) -> T {
 }
 
 /// Two literals, CON or REC.
-pub fn fields(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn fields(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if native::is_literal(a) && native::is_literal(b) {
         return native::equal(a, b);
     }
@@ -468,10 +468,10 @@ pub fn told(m: &mut M, ty: T, a: T, b: T, x: T, y: T) -> T {
     }
 }
 
-/// `fields`, for a long chain such as a numeral or a list: it goes down the last fields in a loop, for as long as advice says.
+/// `fields`, for a long chain such as a numeral or a list: it goes down the last fields in a lop, for as long as advice says.
 #[inline(never)]
-pub fn links(m: &mut M, g: &G, cx: T, mut ty: T, mut a: T, mut b: T) -> bool {
-    loop {
+pub fn links(m: &mut M, g: &G, cx: T, mut ty: T, mut a: T, mut b: T) -> bol {
+    lop {
         let (p, q) = (peeled(m, g, a), peeled(m, g, b));
         if tag(p) != CON || tag(p) != tag(q) || aux(p) != aux(q) || len(p) != len(q) {
             return false;
@@ -501,7 +501,7 @@ pub fn links(m: &mut M, g: &G, cx: T, mut ty: T, mut a: T, mut b: T) -> bool {
 
 /// Two dimensions or two cofibrations.
 #[inline(never)]
-pub fn atoms(m: &mut M, cx: T, a: T, b: T) -> bool {
+pub fn atoms(m: &mut M, cx: T, a: T, b: T) -> bol {
     let k = if tag(a) == FVAR { tag(kid(a, 0)) } else { NONE };
     if k == DIMT || tag(a) == I0 || tag(a) == I1 {
         cof::same_dim(cx, a, b)

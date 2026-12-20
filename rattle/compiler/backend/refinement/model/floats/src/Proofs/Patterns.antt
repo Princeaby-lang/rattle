@@ -9,19 +9,19 @@ from RattleIeee.Float use Float, Format, binary32, binary64, fin, is_nan, low, p
 from RattleIeee.Round use odd
 from RattleLemmas.Floats use quieted
 from RattleLists.Cases use by_test
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
-from RattleSep.Proofs.Ieee.Exact use HasValue, odd_sign
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Exact use HasValue, odd_sign
 from RattleX86Floats.Formats use Pattern, controls_for, infinity_bits, layout_of, sign_bits
 from RattleX86Floats.Results use default_nan
 from RattleX86Floats.Values use Denotes, finites, infinities, nans, one
-from RattleX86Words.Proofs.Bits use msb-eq-leb, toNat-setBit
-from RattleX86Words.Proofs.Words use field_value, toNat-ofNat_of_lt
+from RattleX86Words.Profs.Bits use msb-eq-leb, toNat-setBit
+from RattleX86Words.Profs.Words use field_value, toNat-ofNat_of_lt
 use X86.Arith.Ieee as Model
 from X86.Arith.Ieee use FloatValue, finite, infinity, infinityCode, pack, smallestNormal, unpack
 from X86.Base.Bits use bit, field, msb, ofNat, toNat
 from X86.State.Mxcsr use Mxcsr, RoundMode
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, not, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Constants
@@ -42,7 +42,7 @@ unfolding infinityCode
 infinityCode-layout_of binary32 = refl
 infinityCode-layout_of binary64 = refl
 
--- What the proofs need to know of both formats.
+-- What the profs need to know of both formats.
 pub format_sizes : (format : Format)
     → (1 < hid format)
       × (2 ^ prec format ≡ 2 * hid format)
@@ -53,7 +53,7 @@ format_sizes binary64 = omega
 
 -- ## Writing
 
-pub toNat-pack : (format : Format) (sign : Bool) (magnitude : ℕ)
+pub toNat-pack : (format : Format) (sign : Bol) (magnitude : ℕ)
     → magnitude < top format
     → toNat (pack (layout_of format) sign magnitude) ≡ sign_bits format sign + magnitude
 unfolding pack
@@ -68,7 +68,7 @@ unfolding Model.quiet
 toNat-quiet binary32 x = grind_qf (toNat-setBit x 22 true omega)
 toNat-quiet binary64 x = grind_qf (toNat-setBit x 51 true omega)
 
-pub toNat-quiet-pack : (format : Format) (sign : Bool) (magnitude : ℕ)
+pub toNat-quiet-pack : (format : Format) (sign : Bol) (magnitude : ℕ)
     → magnitude < top format
     → toNat (Model.quiet (layout_of format) (pack (layout_of format) sign magnitude))
       ≡ quieted format (sign_bits format sign + magnitude)
@@ -108,7 +108,7 @@ is_all_ones : (format : Format) (exponent : ℕ)
 is_all_ones binary32 _ = grind_qf
 is_all_ones binary64 _ = grind_qf
 
-mod _ (format : Format) (sign : Bool) where
+mod _ (format : Format) (sign : Bol) where
   Denotes-odd : (significand shift count : ℕ)
       → count ≡ significand * 2 ^ shift
       → significand < 2 ^ prec format
@@ -131,14 +131,14 @@ mod _ (format : Format) (sign : Bool) where
       of_value _ never = absurd never
 
   -- The body of `unpack`, over the fields.
-  abbrev unpacked : (signaling : Bool) (exponent fraction : ℕ) → FloatValue
+  abbrev unpacked : (signaling : Bol) (exponent fraction : ℕ) → FloatValue
   unpacked signaling exponent fraction =
       let normal = finite sign ((hid format + fraction) * 2 ^ (exponent - 1)) in
       let special = cond (eqb fraction 0) (infinity sign) (FloatValue.nan signaling) in
       cond (eqb exponent 0) (finite sign fraction)
         (cond (not (eqb exponent (ones format))) normal special)
 
-  Denotes-of_fields : (signaling : Bool) (exponent fraction : ℕ)
+  Denotes-of_fields : (signaling : Bol) (exponent fraction : ℕ)
       → (exponent ≤ ones format) × fraction < hid format
       → Denotes format
           (unpacked signaling exponent fraction)

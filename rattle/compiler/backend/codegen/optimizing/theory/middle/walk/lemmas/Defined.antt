@@ -17,12 +17,12 @@ from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join, member
 from Rattle.walk_theory.specs.Walked use
     Above, NotIn, SourceClear, SourceFree, Strict, TargetClear, TargetFree, Tree, Walk, Walked,
     adds, calls, ends, forgets, here, line as walk-line, stores, takes, unreached, up, writes, ◌∈◌
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
@@ -63,14 +63,14 @@ mod _ (parent : ℕ → Option ℕ) (order : List ℕ)
       let (j, less, at) = earlier i b s.parent e s.of in
       let (k, less₂, at₂) = Above-earlier j at s.above in (k, omega, at₂)
 
-  no_loop : (n i b : ℕ) → i < n → get_elem? order i ≡ some b → Strict (skeleton parent) b b → ⊥
-  no_loop zero i b l e s = absurd omega
-  no_loop (suc n) i b l e s = let (j, less, at) = Strict-earlier i e s in no_loop n j b omega at s
+  no_lop : (n i b : ℕ) → i < n → get_elem? order i ≡ some b → Strict (skeleton parent) b b → ⊥
+  no_lop zero i b l e s = absurd omega
+  no_lop (suc n) i b l e s = let (j, less, at) = Strict-earlier i e s in no_lop n j b omega at s
 
   -- a block is not strictly above itself
   pub Strict-apart : {a b : ℕ} → b ∈ order → Strict (skeleton parent) a b → a ≡ b → ⊥
   Strict-apart {a} {b} m s e =
-      let (i, at) = mem_index order b m in no_loop (suc i) i b omega at (rw e at s)
+      let (i, at) = mem_index order b m in no_lop (suc i) i b omega at (rw e at s)
 
   -- What stands at a block is not written below it.
   pub Standing-apart : (G : Graph) (join : ℕ → Option (ℕ × ℕ))
@@ -85,8 +85,8 @@ mod _ (parent : ℕ → Option ℕ) (order : List ℕ)
   Standing-apart G join once a b k r r' x m s st at w is_r =
       let free = st.0 in
       let (a₀, j, written, above) = st.1 in
-      let here_too : WrittenAt G join order r b (some k) = line m at (rw (← is_r) w) in
-      let e = (once r a₀ b j (some k) free written here_too).0 in
+      let here_to : WrittenAt G join order r b (some k) = line m at (rw (← is_r) w) in
+      let e = (once r a₀ b j (some k) free written here_to).0 in
       Strict-apart m
         (record {
           parent = s.parent;
@@ -222,8 +222,8 @@ mod _ (parent : ℕ → Option ℕ) (order : List ℕ)
       → ¬ (r ≡ r')
   Row-Apart k r r' k₂ x low e m h same_r =
       let (a, j, w, place) = h.1 in
-      let here_too : WrittenAt G join order r b (some k₂) = line in_walk (c, at, e) (rw same_r m) in
-      let (e₁, e₂) = once r a b j (some k₂) h.0 w here_too in
+      let here_to : WrittenAt G join order r b (some k₂) = line in_walk (c, at, e) (rw same_r m) in
+      let (e₁, e₂) = once r a b j (some k₂) h.0 w here_to in
       ⊎_elim (λ s. Strict-apart parent order earlier in_walk s e₁)
         (λ p. let l = p.1 k₂ e₂ in absurd omega) place
 
@@ -458,9 +458,9 @@ option_cases : (o : Option ℕ) → (o ≡ none) ⊎ ((p : ℕ) × (o ≡ some p
 option_cases none = inl refl
 option_cases (some p) = inr (p, refl)
 
-pub Bool-cases : (v : Bool) → (v ≡ true) ⊎ (v ≡ false)
-Bool-cases true = inl refl
-Bool-cases false = inr refl
+pub Bol-cases : (v : Bol) → (v ≡ true) ⊎ (v ≡ false)
+Bol-cases true = inl refl
+Bol-cases false = inr refl
 
 pub has-mem : (xs : List ℕ) (b : ℕ) → has xs b ≡ true → b ∈ xs
 has-mem [] b e = absurd (true≢false (sym e))
@@ -475,7 +475,7 @@ pub mem-has : (xs : List ℕ) (b : ℕ) → b ∈ xs → has xs b ≡ true
 mem-has [] b m = absurd (Memᴰ.not-nil m)
 mem-has (x ∷ xs) b m = elim (Memᴰ.cases_cons m) [
   | inl e ↦ rw (e, true_of_Passes (eqb x x) (Passes-eqb_self x)) refl
-  | inr k ↦ elim (Bool-cases (eqb x b)) [ inl t ↦ rw t refl | inr f ↦ rw (f, mem-has xs b k) refl ]
+  | inr k ↦ elim (Bol-cases (eqb x b)) [ inl t ↦ rw t refl | inr f ↦ rw (f, mem-has xs b k) refl ]
 ]
 
 pub at_has : (xs : List ℕ) (i b : ℕ) → get_elem? xs i ≡ some b → has xs b ≡ true
@@ -483,12 +483,12 @@ at_has [] i b e = absurd (none-ne-some b e)
 at_has (x ∷ xs) zero b e =
     let same_b : x ≡ b = some-injective x b e in
     rw (same_b, true_of_Passes (eqb b b) (Passes-eqb_self b)) refl
-at_has (x ∷ xs) (suc i) b e = elim (Bool-cases (eqb x b)) [
+at_has (x ∷ xs) (suc i) b e = elim (Bol-cases (eqb x b)) [
   | inl t ↦ rw t refl
   | inr f ↦ rw (f, at_has xs i b e) refl
 ]
 
-cond-some : (v : Bool) (x : Option ℕ) (p : ℕ) → cond v x none ≡ some p → (v ≡ true) × (x ≡ some p)
+cond-some : (v : Bol) (x : Option ℕ) (p : ℕ) → cond v x none ≡ some p → (v ≡ true) × (x ≡ some p)
 cond-some true x p e = (refl, e)
 cond-some false x p e = absurd (none-ne-some p e)
 
@@ -519,7 +519,7 @@ Defined-Walked {G} {G'} {join} {order} {parent} D =
       area = D.area;
       params = D.params;
       tree = T;
-      root = elim (Bool-cases (has order 0)) [
+      rot = elim (Bol-cases (has order 0)) [
         | inl t ↦ rw t (elim (option_cases (parent 0)) [
           | inl e ↦ e
           | inr p ↦ let (j, less, at) = F.parents 0 0 p.0 F.first p.1 in absurd omega
@@ -527,11 +527,11 @@ Defined-Walked {G} {G'} {join} {order} {parent} D =
         | inr f ↦ rw f refl
       ];
       first = λ area ρ m sound. rw at_zero (D.first area ρ m sound);
-      stable = λ b. elim (Bool-cases (has order b)) [ inl t ↦ rw t (D.stable b) | inr f ↦ rw f tt ];
+      stable = λ b. elim (Bol-cases (has order b)) [ inl t ↦ rw t (D.stable b) | inr f ↦ rw f tt ];
       clear = λ a b c c' s at at'.
           let u = Strict-map order parent D.facts D.entry D.names s in
           let inside = has-mem order b u.0 in
-          elim (Bool-cases (has order a)) [
+          elim (Bol-cases (has order a)) [
             | inl t ↦ rw t (
                 all_of _ (D.facts a) λ f m.
                   (source_clear parent order F.parents G join F.once a b c inside u.1 at f
@@ -540,11 +540,11 @@ Defined-Walked {G} {G'} {join} {order} {parent} D =
                       f (D.told a f (has-mem order a t) m).1))
             | inr n ↦ rw n tt
           ];
-      unnamed = λ a b s. elim (Bool-cases (has order a)) [
+      unnamed = λ a b s. elim (Bol-cases (has order a)) [
         | inl t ↦ rw t (D.nameless a b)
         | inr n ↦ rw n tt
       ];
-      blocks = λ b c at. elim (Bool-cases (has order b)) [
+      blocks = λ b c at. elim (Bol-cases (has order b)) [
         | inl t ↦
             let inside = has-mem order b t in
             let (c', at', d) = D.blocks b c inside at in

@@ -7,7 +7,7 @@ from Rattle.ids.types use Case, Class
 from Rattle.mid.specs.TheConstants use BLOCKS, INSTS, LISTS, REGS
 from Rattle.mid.types use Block-Type as Block, Func, Inst, Operand, Reg-Type as Reg, Term
 from native.List use get_elem?, get_or, length, set
-from std.Bool use false
+from std.Bol use false
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -28,7 +28,7 @@ pub record Sized (f : Func) : Type 0 where
   pub nregs : f.nregs ≤ REGS
 
 -- A push leaves the blocks, and the lists that their ends name only grow, whether or not the table
--- had room.
+-- had rom.
 abbrev pub RowsStay : Func → Func → Type 0
 RowsStay f f' =
     (f'.blocks ≡ f.blocks)
@@ -36,11 +36,11 @@ RowsStay f f' =
     × (f.ncases ≤ f'.ncases)
     × (f.noperands ≤ f'.noperands)
 
--- A new register, whether or not the table had room: what the next step may name.
+-- A new register, whether or not the table had rom: what the next step may name.
 abbrev pub Reached : Func → Func → Reg → Type 0
 Reached f f' r = Sized f' × (r.id < f'.nregs) × (f.nregs ≤ f'.nregs) × (f'.area ≡ f.area)
 
--- ---- each step of the builder, where the table has room
+-- ---- each step of the builder, where the table has rom
 abbrev pub push_row : Func → Inst → Func
 push_row f i = record {
   blocks = f.blocks;
@@ -121,7 +121,7 @@ result_row f r = record {
 abbrev pub empty_block : Block
 empty_block = record { insts = record { first = 0; len = 0 }; term = Term.Stuck }
 
--- what a read past the end of the table gives, in the proofs that Rattle makes
+-- what a read past the end of the table gives, in the profs that Rattle makes
 abbrev pub no_block : Block
 no_block = record { insts = record { first = 0; len = 0 }; term = Term.Jump (record { id = 0 }) }
 
@@ -168,11 +168,11 @@ IsOpen f l = (block_row f l).insts.first ≤ f.ninsts
 abbrev pub AreOpen : Func → Type 0
 AreOpen f = (l : ℕ) → l < f.nblocks → IsOpen f l
 
--- the block is open, unless a table had no room
+-- the block is open, unless a table had no rom
 abbrev pub HasBegun : Func → ℕ → Type 0
 HasBegun f l = f.full ≡ false → IsOpen f l
 
--- the same blocks and no fewer rows, whether or not a table had room
+-- the same blocks and no fewer rows, whether or not a table had rom
 abbrev pub RowsGrew : Func → Func → Type 0
 RowsGrew f f' = (f'.blocks ≡ f.blocks) × (f.ninsts ≤ f'.ninsts)
 
@@ -189,7 +189,7 @@ closed f l t =
       }))
       f.nblocks
 
--- what build::label leaves, whether or not the table had room
+-- what build::label leaves, whether or not the table had rom
 abbrev pub Labels : Func → Func → Type 0
 Labels f f' = (f' ≡ labeled f) ⊎ RowsStay f f'
 
@@ -213,7 +213,7 @@ Cleared f =
     × Sized f
     × (f.area ≡ 0)
 
--- the rows of cases stay, whether or not the table had room
+-- the rows of cases stay, whether or not the table had rom
 abbrev pub CasesStay : Func → Func → Type 0
 CasesStay f f' =
     (f.ncases ≤ f'.ncases) × ((i : ℕ) → i < f.ncases → get_elem? f'.cases i ≡ get_elem? f.cases i)

@@ -12,14 +12,14 @@ which. SDM 3C 28.1.1, APM 2 15.9. -/
 namespace X86
 open Insn Sem
 
-/-- Requests that only look at the processor's settings. -/
-def Req.isCheck : Req → Bool
+/-- Requests that only lok at the processor's settings. -/
+def Req.isCheck : Req → Bol
   | .any _ | .choice _ | .platform (.readMsr _) | .readApic => true
   | _ => false
 
 /-- The faults that a program raises before its first request outside `passes`. A stuck program has
 reached its effect. -/
-def Prog.faultsWhile {α : Type} (passes : Req → Bool) : Prog α → Prog Unit
+def Prog.faultsWhile {α : Type} (passes : Req → Bol) : Prog α → Prog Unit
   | .exit (.raise e) => .exit (.raise e)
   | .ret _ | .exit _ => .ret ()
   | .ask q k =>
@@ -39,7 +39,7 @@ namespace Virt
 def withTsc (f : Bits 64 → Bits 64) (m : Sem Unit) : Sem Unit := fun c r =>
   (m c r).mapClock fun time => (f (r.timeStamp time) - r.tscAdjust).toNat
 
-def faultsOf (passes : Req → Bool) (m : Sem Unit) : Sem Unit := do
+def faultsOf (passes : Req → Bol) (m : Sem Unit) : Sem Unit := do
   lift ((← detach (scratch m)).faultsWhile passes)
 
 /-- The faults of an instruction that has no memory operand. -/
@@ -47,9 +47,9 @@ def checksOf (i : Instr) : Sem Unit := faultsOf Req.isCheck i.dispatch
 
 structure PortUse where
   port : Port
-  (input string repeated immediate : Bool)
+  (input string repeated immediate : Bol)
 
-def Times.repeats : Times → Bool
+def Times.repeats : Times → Bol
   | .once => false
   | .counted => true
 

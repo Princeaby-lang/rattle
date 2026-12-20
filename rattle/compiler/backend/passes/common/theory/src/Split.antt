@@ -10,14 +10,14 @@ from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, Function, FunctionRef, Intrinsic, Local, Operand, Place, Rvalue,
     Statement, Ty, abort, assign, block, call, constant, construct, copy, exit, extract, int,
-    intrinsic, label, local_types, loop, method, operand, return, skip, store, switch, u32, unit,
+    intrinsic, label, local_types, lop, method, operand, return, skip, store, switch, u32, unit,
     unreachable, variant_of, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete, array_of, instance_of, variants_of
 from RattleLanguage.Value use int, unit
 from RattleMirOptimizer.Operands use
-    DefinitionBy, EachBy, IsCond, IsSwitch, PlaceBy, arm_for, have_layouts, root_type
+    DefinitionBy, EachBy, IsCond, IsSwitch, PlaceBy, arm_for, have_layouts, rot_type
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some
@@ -50,7 +50,7 @@ pub record HasType (s : Splitting) (x : Local) (ty : Concrete) : Type 0 where
   pub is_written : get_elem? s.new_types x ≡ some written
   pub means : concrete s.context written ≡ some ty
 
-abbrev pub has_parts : Concrete → Bool
+abbrev pub has_parts : Concrete → Bol
 has_parts (instance_of _ _) = true
 has_parts (array_of _ _) = true
 has_parts _ = false
@@ -125,7 +125,7 @@ pub data Scatters (part : Part) (source : Operand) : Body → Type 0 where
 abbrev pub Wholes : Type 0
 Wholes = List (Local × Local)
 
-abbrev pub is_method : FunctionRef → Bool
+abbrev pub is_method : FunctionRef → Bol
 is_method (method _ _ _ _) = true
 is_method _ = false
 
@@ -133,7 +133,7 @@ is_method _ = false
 pub data ReadsFirst (context : Context) (x : Local) : Statement → Type 0 where
   to_return : ReadsFirst context x (return (copy x))
   to_store : (place : Place)
-      → have_layouts context [ root_type place ] ≡ true
+      → have_layouts context [ rot_type place ] ≡ true
       → ReadsFirst context x (store place (copy x))
   to_copy : (y : Local) → ReadsFirst context x (assign y (operand (copy x)))
   to_construct : (y : Local) (ty : Ty) (variant index : ℕ) (fields : List Operand)
@@ -240,7 +240,7 @@ mod _ (s : Splitting) where
         → SplitLeaf wholes statement rest
         → Split (statement ⨾ skip) (append first rest)
     split_block : {old new : Body} → Split old new → Split (block old ⨾ skip) (block new ⨾ skip)
-    split_loop : {old new : Body} → Split old new → Split (loop old ⨾ skip) (loop new ⨾ skip)
+    split_lop : {old new : Body} → Split old new → Split (lop old ⨾ skip) (lop new ⨾ skip)
     split_storage : {old new : Body} (x : Local) (ty : Ty)
         → s.parts x ≡ none
         → Split old new

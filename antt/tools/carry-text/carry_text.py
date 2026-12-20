@@ -5,14 +5,14 @@
 """Writes lib/native-text/src/TextLaws.antt and TextLemmas.antt, whole, from the SIGNATURES of lib/src/List.antt
 and of lib/src/List/Basic.antt, whose lemmas that file passes on.
 
-Run from the antt folder: python3 tools/carry-text/carry_text.py [--check] [--names] [ANTT-DIR]. See README.md beside this file.
+Run from the antt folder: python3 tols/carry-text/carry_text.py [--check] [--names] [ANTT-DIR]. See README.md beside this file.
 Run `antt fmt` on what it writes. With --check it writes nothing, and exits 1 if either file has other words than it would write. With --names it also prints
 the names of what it carries.
 A pub signature is taken when it stands in a block "mod _ {ℓ} {A : Type ℓ} where", has no universe level of its own, its
 name is not in NOT_LEMMAS, every word of it is a binder of its own or stands in VOCABULARY, and it states something (one of
 the vocabulary's relations occurs in it). Its text goes into a field of
 the record CoreListLaws with "List A" read as the structure's texts and "A" as Char, and into the export with "List A" as
-String, "A" as Char and "length" as count. No proof is read or copied. It is tools/carry-nat/carry_nat.py's method.
+String, "A" as Char and "length" as count. No prof is read or copied. It is tols/carry-nat/carry_nat.py's method.
 """
 
 import os
@@ -20,7 +20,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tol
 try:
     from ..antt_lines import chained, same_words, turned, unbroken, write
 except ImportError:  # run by its path
@@ -29,12 +29,12 @@ except ImportError:  # run by its path
 args = sys.argv[1:]
 check = "--check" in args
 args = [a for a in args if not a.startswith("--")]
-root = args[0] if args else "."
+rot = args[0] if args else "."
 lines = [
     chained(line)
     for f in ("List/Basic", "List")
     for line in unbroken(
-        turned(open(root + "/lib/src/" + f + ".antt", encoding="utf-8").read())
+        turned(open(rot + "/lib/src/" + f + ".antt", encoding="utf-8").read())
     ).split("\n")
 ]
 
@@ -123,10 +123,10 @@ def read_as(text, texts, length):
 
 
 LAWS = """-- What `TextLemmas` carries from std's `List Char` to the texts of the `string` extension: STATEMENTS, read
--- over the operations of any structure T of `TextStr`'s kind. No proof stands here. First the clauses of std's
+-- over the operations of any structure T of `TextStr`'s kind. No prof stands here. First the clauses of std's
 -- definitions, which hold there by computation and have no lemma; then the lemmas of `std.List` that this vocabulary
 -- can state, each under its own name and in its own words, with `List A` read as `Text` and `A` as `Char`.
--- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/List.antt: tools/carry-text/carry_text.py.
+-- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/List.antt: tols/carry-text/carry_text.py.
 from Prim.Native.Char use Char
 from std.Path use ◌≡◌, Path
 from std.Logic use ◌≢◌, ◌↔◌
@@ -191,11 +191,11 @@ LEMMAS = """-- std's lemmas about lists (`std.List`), at `List Char`, for the te
 -- explicit, because antt cannot infer it over the native operations (the program's `EXPLICIT` says why): at a use write
 -- `_` for it, or the text itself. They are: @EXPLICIT-NAMES@.
 --
--- To USE a lemma here translates nothing: its statement speaks of the native operations alone, and a proof is not run when it
+-- To USE a lemma here translates nothing: its statement speaks of the native operations alone, and a prof is not run when it
 -- is applied. To RUN one goes through the list of characters and the unary numbers (`native.Nat`'s head says when that happens).
 --
 -- Checked with the extensions `nat`, `char` and `string` on, which this library's project file names.
--- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/List.antt: tools/carry-text/carry_text.py.
+-- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/List.antt: tols/carry-text/carry_text.py.
 -- Change the program, not this file.
 from Prim.Native.Nat use ℕ, zero, suc, one, ◌+◌, ◌-◌, ◌≤◌, ◌<◌
 from Prim.Native.Char use Char
@@ -330,14 +330,14 @@ written = {
 }
 stale = []
 for name, text in written.items():
-    path = root + "/lib/native-text/src/" + name
+    path = rot + "/lib/native-text/src/" + name
     if not check:
         write(path, text)
     elif not same_words(open(path, encoding="utf-8").read(), text):
         stale.append(path)
 if stale:
     sys.exit(
-        "not what tools/carry-text/carry_text.py writes (run it, do not edit them by hand): "
+        "not what tols/carry-text/carry_text.py writes (run it, do not edit them by hand): "
         + " ".join(stale)
     )
 print(

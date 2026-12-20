@@ -66,12 +66,12 @@ twice' = {}
     assert_eq!(with(&again, refused), [""; 0]);
 }
 
-/// A case of an `elim` whose method is a path and no abstraction is written applied to the dimension that the pattern names, `loop i ↦ p i`.
-/// Here the method is itself a path applied, `sq r`, and the case just goes on: `loop i ↦ sq r i`, which antt reads. (A written case
+/// A case of an `elim` whose method is a path and no abstraction is written applied to the dimension that the pattern names, `lop i ↦ p i`.
+/// Here the method is itself a path applied, `sq r`, and the case just goes on: `lop i ↦ sq r i`, which antt reads. (A written case
 /// elaborates to an abstraction, so the term is read from core text.)
 #[test]
 fn the_body_of_a_case_that_is_written_applied_to_its_dimension_goes_on() {
-    let circle = "data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n";
+    let circle = "data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n";
     let shown = antt_terms::with_large_stack(move |stack| {
         let mut s = crate::session::kernel::core_session(stack);
         s.load(circle).expect("the circle");
@@ -88,14 +88,14 @@ fn the_body_of_a_case_that_is_written_applied_to_its_dimension_goes_on() {
             .at_home(Default::default())
             .knowing_implicits(Box::new(|_| None))
             .knowing_what_a_pattern_reads_as_an_item(Box::new(|w| {
-                matches!(w, "base" | "loop" | "S¹")
+                matches!(w, "base" | "lop" | "S¹")
             }))
             .term(&[], body);
         crate::message::antt_syntax::term(&term)
     });
     assert_eq!(
         shown,
-        "λ sq. λ (r : 𝕀). λ x. elim x as (λ x'. S¹) [ base ↦ base | loop i ↦ sq r i ]"
+        "λ sq. λ (r : 𝕀). λ x. elim x as (λ x'. S¹) [ base ↦ base | lop i ↦ sq r i ]"
     );
     let again = format!(
         "{circle}\npr : (sq : Prim.Path (Prim.Path S¹ base base) (λ _. base) (λ _. base)) (r : 𝕀) (x : S¹) → S¹\npr = {shown}\n"

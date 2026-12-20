@@ -53,7 +53,7 @@ abbrev STK_LIM : U64 := 0x800000#64
 abbrev MAX_ARG_STRLEN : Nat := 2 ^ 17
 /-- Linux counts no more strings in either. -/
 abbrev MAX_ARG_STRINGS : Nat := 0x7FFFFFFF
-/-- The room for arguments under a small stack limit. -/
+/-- The rom for arguments under a small stack limit. -/
 abbrev ARG_MAX : Nat := 2 ^ 17
 abbrev PATH_MAX : Nat := 4096
 

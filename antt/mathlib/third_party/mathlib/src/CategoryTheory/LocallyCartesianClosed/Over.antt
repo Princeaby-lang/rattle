@@ -60,7 +60,7 @@ use mathlib.CategoryTheory.NatIso.NatIso
 use mathlib.Core.Core.Subsingleton
 use mathlib.Logic.Equiv.Defs.Equiv
 from mathlib.Prelude.Base use
-    Coded, El-encodes, ap, ap_proof, ap₂, enc, in_all₃, in_eq, in_refl, law, refl, sym, Π_encodes,
+    Coded, El-encodes, ap, ap_prof, ap₂, enc, in_all₃, in_eq, in_refl, law, refl, sym, Π_encodes,
     ⇑, ⇓, ≡_encodes, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡◌, ⟦◌⟧
 from mathlib.Prelude.Basic use Equiv-equiv_like-coe, PUnit-coded, Unique-subsingleton
 from mathlib.Prelude.Category use
@@ -92,7 +92,7 @@ mod Iso where
   pub from mathlib.CategoryTheory.Iso.Iso use refl, symm
   unfoldable pub from mathlib.CategoryTheory.HomCongr.Iso use hom_congr
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Comma.Over.Basic use Over
 
   pub mod Over where
@@ -104,14 +104,14 @@ mod Root where
 pub mod ChosenPullbacksAlong where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     -- The binary fan provided by `ChosenPullbacksAlong.fst'` and `ChosenPullbacksAlong.snd'`.
-    abbrev pub binary_fan : {X : C} (Y Z : Root.Over 𝒞 X) ⦃cpaZ : ChosenPullbacksAlong Z.hom⦄
+    abbrev pub binary_fan : {X : C} (Y Z : Rot.Over 𝒞 X) ⦃cpaZ : ChosenPullbacksAlong Z.hom⦄
         → BinaryFan (Overᶜ 𝒞 X) Y Z
     binary_fan Y Z = BinaryFan.mk (fst' Y.hom Z.hom) (snd' Y.hom Z.hom)
 
     -- The binary fan provided by `ChosenPullbacksAlong.fst'` and `ChosenPullbacksAlong.snd'` is a
     -- binary product in `Over X`.
     unfoldable pub binary_fan_is_binary_product :
-        {X : C} (Y Z : Root.Over 𝒞 X) ⦃cpaZ : ChosenPullbacksAlong Z.hom⦄ → IsLimit (binary_fan Y Z)
+        {X : C} (Y Z : Rot.Over 𝒞 X) ⦃cpaZ : ChosenPullbacksAlong Z.hom⦄ → IsLimit (binary_fan Y Z)
     unfolding CategoryStruct-comp
     binary_fan_is_binary_product {X} Y Z =
         BinaryFan.IsLimit.mk (binary_fan Y Z)
@@ -135,19 +135,19 @@ pub mod ChosenPullbacksAlong where
                 (hom_ext Y.hom Z.hom (simp (lift-fst _ _ (in_eq h)))
                   (simp (lift-snd _ _ (in_eq h))))))
       where
-        e : {T : Root.Over 𝒞 X} (u : T ⟶⟨ Overᶜ 𝒞 X ⟩ Y) (v : T ⟶⟨ Overᶜ 𝒞 X ⟩ Z)
-            → Root.Over.Hom.left u ≫ Y.hom ≡ Root.Over.Hom.left v ≫ Root.Over.hom Z
-        e u v = Root.Over.w u ∙ sym (Root.Over.w v)
+        e : {T : Rot.Over 𝒞 X} (u : T ⟶⟨ Overᶜ 𝒞 X ⟩ Y) (v : T ⟶⟨ Overᶜ 𝒞 X ⟩ Z)
+            → Rot.Over.Hom.left u ≫ Y.hom ≡ Rot.Over.Hom.left v ≫ Rot.Over.hom Z
+        e u v = Rot.Over.w u ∙ sym (Rot.Over.w v)
 
     pub cartesian_monoidal_category_over-to_terminal_w :
-        (X : C) (Y : Root.Over 𝒞 X) → Y.hom ≫ (Root.Over.mk (𝟙⟨ 𝒞 ⟩ X)).hom ≐ Root.Over.hom Y
+        (X : C) (Y : Rot.Over 𝒞 X) → Y.hom ≫ (Rot.Over.mk (𝟙⟨ 𝒞 ⟩ X)).hom ≐ Rot.Over.hom Y
     cartesian_monoidal_category_over-to_terminal_w X Y = in_eq (simp Category.comp-id)
 
     pub cartesian_monoidal_category_over-uniq :
-        (X : C) (Y : Root.Over 𝒞 X) (m : Y ⟶⟨ Overᶜ 𝒞 X ⟩ Root.Over.mk (𝟙⟨ 𝒞 ⟩ X))
-        → m ≐ Root.Over.hom_mk (Root.Over.hom Y) unfold law in in_eq (simp Category.comp-id)
+        (X : C) (Y : Rot.Over 𝒞 X) (m : Y ⟶⟨ Overᶜ 𝒞 X ⟩ Rot.Over.mk (𝟙⟨ 𝒞 ⟩ X))
+        → m ≐ Rot.Over.hom_mk (Rot.Over.hom Y) unfold law in in_eq (simp Category.comp-id)
     cartesian_monoidal_category_over-uniq X _ m =
-        in_eq (Root.Over.OverMorphism-ext (simp Category.comp-id at (Root.Over.Hom.w m)))
+        in_eq (Rot.Over.OverMorphism-ext (simp Category.comp-id at (Rot.Over.Hom.w m)))
 
   -- An instance of `CartesianMonoidalCategory` for `Over X` when `C` has chosen pullbacks. Contrast
   -- this with the one provided by `Over.cartesian_monoidal_category`.
@@ -158,11 +158,11 @@ pub mod ChosenPullbacksAlong where
       let instance i𝒞 = 𝒞 in
       CartesianMonoidalCategory.of_chosen_finite_products
         (record {
-          cone = as_empty_cone (Overᶜ 𝒞 X) (Root.Over.mk (𝟙⟨ 𝒞 ⟩ X));
+          cone = as_empty_cone (Overᶜ 𝒞 X) (Rot.Over.mk (𝟙⟨ 𝒞 ⟩ X));
           is_limit =
               IsTerminal.of_unique_hom
                 (λ Y.
-                  Root.Over.hom_mk (Root.Over.hom Y)
+                  Rot.Over.hom_mk (Rot.Over.hom Y)
                     (cartesian_monoidal_category_over-to_terminal_w X Y))
                 (cartesian_monoidal_category_over-uniq ⦃𝒞 = 𝒞⦄ X);
         })
@@ -172,113 +172,113 @@ pub mod ChosenPullbacksAlong where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃cpC : ChosenPullbacks 𝒞⦄
         {X : C} where
       pub tensor_obj_ext :
-          {A : C} {Y Z : Root.Over 𝒞 X} (f₁ f₂ : A ⟶⟨ 𝒞 ⟩ (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left)
+          {A : C} {Y Z : Rot.Over 𝒞 X} (f₁ f₂ : A ⟶⟨ 𝒞 ⟩ (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left)
           (e₁ : f₁ ≫ fst Y.hom Z.hom ≡ f₂ ≫ fst Y.hom Z.hom)
-          (e₂ : f₁ ≫ snd Y.hom Z.hom ≡ f₂ ≫ snd Y.hom (Root.Over.hom Z))
+          (e₂ : f₁ ≫ snd Y.hom Z.hom ≡ f₂ ≫ snd Y.hom (Rot.Over.hom Z))
           → f₁ ≡ f₂
-      tensor_obj_ext {Y} {Z} f₁ f₂ e₁ e₂ = hom_ext Y.hom (Root.Over.hom Z) e₁ e₂
+      tensor_obj_ext {Y} {Z} f₁ f₂ e₁ e₂ = hom_ext Y.hom (Rot.Over.hom Z) e₁ e₂
 
       pub tensor_obj_ext_iff :
-          {A : C} {Y Z : Root.Over 𝒞 X} {f₁ f₂ : A ⟶⟨ 𝒞 ⟩ (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left}
+          {A : C} {Y Z : Rot.Over 𝒞 X} {f₁ f₂ : A ⟶⟨ 𝒞 ⟩ (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left}
           → f₁ ≡ f₂
             ↔ f₁ ≫ fst Y.hom Z.hom ≡ f₂ ≫ fst Y.hom Z.hom
-              × f₁ ≫ snd Y.hom Z.hom ≡ f₂ ≫ snd Y.hom (Root.Over.hom Z)
+              × f₁ ≫ snd Y.hom Z.hom ≡ f₂ ≫ snd Y.hom (Rot.Over.hom Z)
       tensor_obj_ext_iff = (λ e. rw e (refl, refl), λ (a, b). tensor_obj_ext _ _ a b)
 
       pub tensor_obj_left :
-          (Y Z : Root.Over 𝒞 X) → (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left ≡ pullback_obj Y.hom Z.hom
+          (Y Z : Rot.Over 𝒞 X) → (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).left ≡ pullback_obj Y.hom Z.hom
       tensor_obj_left Y Z = refl
 
       pub tensor_obj-hom :
-          (Y Z : Root.Over 𝒞 X) → (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).hom ≡ snd Y.hom Z.hom ≫ Root.Over.hom Z
+          (Y Z : Rot.Over 𝒞 X) → (Y ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ Z).hom ≡ snd Y.hom Z.hom ≫ Rot.Over.hom Z
       tensor_obj-hom Y Z = refl
 
       pub tensor_unit_left : (𝟙ᵗ ⌜ Overᶜ 𝒞 X ⌝ᵐ).left ≡ X
       tensor_unit_left = refl
 
-      pub tensor_unit-hom : Root.Over.hom (𝟙ᵗ ⌜ Overᶜ 𝒞 X ⌝ᵐ) ≡ 𝟙⟨ 𝒞 ⟩ X
+      pub tensor_unit-hom : Rot.Over.hom (𝟙ᵗ ⌜ Overᶜ 𝒞 X ⌝ᵐ) ≡ 𝟙⟨ 𝒞 ⟩ X
       tensor_unit-hom = refl
 
       pub fst-eq-fst' :
-          (Y Z : Root.Over 𝒞 X) → CartesianMonoidalCategory.fst (Overᶜ 𝒞 X) Y Z ≡ fst' Y.hom Z.hom
+          (Y Z : Rot.Over 𝒞 X) → CartesianMonoidalCategory.fst (Overᶜ 𝒞 X) Y Z ≡ fst' Y.hom Z.hom
       fst-eq-fst' Y Z = refl
 
-      pub snd-eq-snd' : (Y Z : Root.Over 𝒞 X)
-          → CartesianMonoidalCategory.snd (Overᶜ 𝒞 X) Y Z ≡ snd' Y.hom (Root.Over.hom Z)
+      pub snd-eq-snd' : (Y Z : Rot.Over 𝒞 X)
+          → CartesianMonoidalCategory.snd (Overᶜ 𝒞 X) Y Z ≡ snd' Y.hom (Rot.Over.hom Z)
       snd-eq-snd' Y Z = refl
 
-      pub lift_left : {W Y Z : Root.Over 𝒞 X} (f : W ⟶⟨ Overᶜ 𝒞 X ⟩ Y) (g : W ⟶⟨ Overᶜ 𝒞 X ⟩ Z)
-          → Root.Over.Hom.left (CartesianMonoidalCategory.lift f g)
-            ≡ lift {g = Root.Over.hom Z}
-                (Root.Over.Hom.left f)
-                (Root.Over.Hom.left g)
-                unfold law in in_eq (rw (Root.Over.w f, Root.Over.w))
+      pub lift_left : {W Y Z : Rot.Over 𝒞 X} (f : W ⟶⟨ Overᶜ 𝒞 X ⟩ Y) (g : W ⟶⟨ Overᶜ 𝒞 X ⟩ Z)
+          → Rot.Over.Hom.left (CartesianMonoidalCategory.lift f g)
+            ≡ lift {g = Rot.Over.hom Z}
+                (Rot.Over.Hom.left f)
+                (Rot.Over.Hom.left g)
+                unfold law in in_eq (rw (Rot.Over.w f, Rot.Over.w))
       unfolding BinaryFan.IsLimit.lift' BinaryFan.IsLimit.mk CartesianMonoidalCategory.lift
           binary_fan_is_binary_product
       lift_left f g = refl
 
-      pub to_unit_left : {Z : Root.Over 𝒞 X}
-          → Root.Over.Hom.left (CartesianMonoidalCategory.to_unit (Overᶜ 𝒞 X) Z) ≡ Root.Over.hom Z
+      pub to_unit_left : {Z : Rot.Over 𝒞 X}
+          → Rot.Over.Hom.left (CartesianMonoidalCategory.to_unit (Overᶜ 𝒞 X) Z) ≡ Rot.Over.hom Z
       unfolding CartesianMonoidalCategory.to_unit IsTerminal.from IsTerminal.of_unique
           IsTerminal.of_unique_hom
       to_unit_left = refl
 
-      pub associator-hom_left_fst : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom ≫ fst R.hom (snd S.hom T.hom ≫ T.hom)
+      pub associator-hom_left_fst : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom ≫ fst R.hom (snd S.hom T.hom ≫ T.hom)
             ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ fst R.hom S.hom
       unfolding CategoryStruct-comp
       associator-hom_left_fst R S T =
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-hom-fst R S T)
 
-      pub associator-hom_left_fst_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
+      pub associator-hom_left_fst_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
               ≫ fst R.hom (snd S.hom T.hom ≫ T.hom)
               ≫ h
             ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ fst R.hom S.hom ≫ h
       associator-hom_left_fst_assoc R S T h =
           simp Category.assoc at (Reassoc.eq-whisker' (associator-hom_left_fst R S T) h)
 
-      pub associator-hom_left_snd-fst : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
+      pub associator-hom_left_snd-fst : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
               ≫ snd R.hom (snd S.hom T.hom ≫ T.hom)
               ≫ fst S.hom T.hom
-            ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ snd R.hom (Root.Over.hom S)
+            ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ snd R.hom (Rot.Over.hom S)
       unfolding CategoryStruct-comp
       associator-hom_left_snd-fst R S T =
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-hom-snd-fst R S T)
 
-      pub associator-hom_left_snd-fst_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : S.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
+      pub associator-hom_left_snd-fst_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : S.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
               ≫ snd R.hom (snd S.hom T.hom ≫ T.hom)
               ≫ fst S.hom T.hom
               ≫ h
-            ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ snd R.hom (Root.Over.hom S) ≫ h
+            ≡ fst (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom T.hom ≫ snd R.hom (Rot.Over.hom S) ≫ h
       associator-hom_left_snd-fst_assoc R S T h =
           simp Category.assoc at (Reassoc.eq-whisker' (associator-hom_left_snd-fst R S T) h)
 
-      pub associator-hom_left_snd-snd : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
+      pub associator-hom_left_snd-snd : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
               ≫ snd R.hom (snd S.hom T.hom ≫ T.hom)
               ≫ snd S.hom T.hom
-            ≡ snd (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom (Root.Over.hom T)
+            ≡ snd (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom (Rot.Over.hom T)
       unfolding CategoryStruct-comp
       associator-hom_left_snd-snd R S T =
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-hom-snd-snd R S T)
 
-      pub associator-hom_left_snd-snd_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
+      pub associator-hom_left_snd-snd_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).hom
               ≫ snd R.hom (snd S.hom T.hom ≫ T.hom)
               ≫ snd S.hom T.hom
               ≫ h
-            ≡ snd (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom (Root.Over.hom T) ≫ h
+            ≡ snd (R ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ S).hom (Rot.Over.hom T) ≫ h
       associator-hom_left_snd-snd_assoc R S T h =
           simp Category.assoc at (Reassoc.eq-whisker' (associator-hom_left_snd-snd R S T) h)
 
-      pub associator-inv_left_fst-fst : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
+      pub associator-inv_left_fst-fst : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
               ≫ fst (snd R.hom S.hom ≫ S.hom) T.hom
               ≫ fst R.hom S.hom
             ≡ fst R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom
@@ -287,8 +287,8 @@ pub mod ChosenPullbacksAlong where
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-inv-fst-fst R S T)
 
-      pub associator-inv_left_fst-fst_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
+      pub associator-inv_left_fst-fst_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
               ≫ fst (snd R.hom S.hom ≫ S.hom) T.hom
               ≫ fst R.hom S.hom
               ≫ h
@@ -296,8 +296,8 @@ pub mod ChosenPullbacksAlong where
       associator-inv_left_fst-fst_assoc R S T h =
           simp Category.assoc at (Reassoc.eq-whisker' (associator-inv_left_fst-fst R S T) h)
 
-      pub associator-inv_left_fst-snd : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
+      pub associator-inv_left_fst-snd : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
               ≫ fst (snd R.hom S.hom ≫ S.hom) T.hom
               ≫ snd R.hom S.hom
             ≡ snd R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom ≫ fst S.hom T.hom
@@ -306,8 +306,8 @@ pub mod ChosenPullbacksAlong where
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-inv-fst-snd R S T)
 
-      pub associator-inv_left_fst-snd_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : S.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
+      pub associator-inv_left_fst-snd_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : S.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
               ≫ fst (snd R.hom S.hom ≫ S.hom) T.hom
               ≫ snd R.hom S.hom
               ≫ h
@@ -316,32 +316,32 @@ pub mod ChosenPullbacksAlong where
           rw (← Category.assoc _ _ h, ← Category.assoc _ _ h, ← Category.assoc _ _ h)
             (Reassoc.eq-whisker' (associator-inv_left_fst-snd R S T) h)
 
-      pub associator-inv_left_snd : (R S T : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv ≫ snd (snd R.hom S.hom ≫ S.hom) T.hom
-            ≡ snd R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom ≫ snd S.hom (Root.Over.hom T)
+      pub associator-inv_left_snd : (R S T : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv ≫ snd (snd R.hom S.hom ≫ S.hom) T.hom
+            ≡ snd R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom ≫ snd S.hom (Rot.Over.hom T)
       unfolding CategoryStruct-comp
       associator-inv_left_snd R S T =
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.associator-inv-snd R S T)
 
-      pub associator-inv_left_snd_assoc : (R S T : Root.Over 𝒞 X) {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
+      pub associator-inv_left_snd_assoc : (R S T : Rot.Over 𝒞 X) {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (α_ ⌜ Overᶜ 𝒞 X ⌝ᵐ R S T).inv
               ≫ snd (snd R.hom S.hom ≫ S.hom) T.hom
               ≫ h
-            ≡ snd R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom ≫ snd S.hom (Root.Over.hom T) ≫ h
+            ≡ snd R.hom (S ⊗ᶜ⟨ ⌜ Overᶜ 𝒞 X ⌝ᵐ ⟩ T).hom ≫ snd S.hom (Rot.Over.hom T) ≫ h
       associator-inv_left_snd_assoc R S T h =
           sym (Category.assoc _ _ h)
           ∙ ap (λ k. k ≫ h) (associator-inv_left_snd R S T)
           ∙ Category.assoc _ _ h
 
-      pub left_unitor-hom_left : (Z : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z).hom
-            ≡ snd (𝟙ᵗ ⌜ Overᶜ 𝒞 X ⌝ᵐ).hom (Root.Over.hom Z)
+      pub left_unitor-hom_left : (Z : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z).hom
+            ≡ snd (𝟙ᵗ ⌜ Overᶜ 𝒞 X ⌝ᵐ).hom (Rot.Over.hom Z)
       unfolding BinaryFan.left_unitor
       left_unitor-hom_left Z = refl
 
-      pub left_unitor-inv_left_fst : (Z : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z).inv ≫ fst (𝟙⟨ 𝒞 ⟩ X) Z.hom ≡ Root.Over.hom Z
+      pub left_unitor-inv_left_fst : (Z : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z).inv ≫ fst (𝟙⟨ 𝒞 ⟩ X) Z.hom ≡ Rot.Over.hom Z
       unfolding CartesianMonoidalCategory.to_unit IsTerminal.from IsTerminal.of_unique
           IsTerminal.of_unique_hom
       left_unitor-inv_left_fst Z =
@@ -349,47 +349,47 @@ pub mod ChosenPullbacksAlong where
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.left_unitor-inv-fst Z)
 
-      pub left_unitor-inv_left_fst_assoc : (Z₁ : Root.Over 𝒞 X) {Z₂ : C} (h : X ⟶⟨ 𝒞 ⟩ Z₂)
-          → Root.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z₁).inv ≫ fst (𝟙⟨ 𝒞 ⟩ X) Z₁.hom ≫ h
-            ≡ Root.Over.hom Z₁ ≫ h
+      pub left_unitor-inv_left_fst_assoc : (Z₁ : Rot.Over 𝒞 X) {Z₂ : C} (h : X ⟶⟨ 𝒞 ⟩ Z₂)
+          → Rot.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Z₁).inv ≫ fst (𝟙⟨ 𝒞 ⟩ X) Z₁.hom ≫ h
+            ≡ Rot.Over.hom Z₁ ≫ h
       left_unitor-inv_left_fst_assoc Z₁ h =
           sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' (left_unitor-inv_left_fst Z₁) h
 
-      pub left_unitor-inv_left_snd : (Y : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd (𝟙⟨ 𝒞 ⟩ X) (Root.Over.hom Y)
+      pub left_unitor-inv_left_snd : (Y : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd (𝟙⟨ 𝒞 ⟩ X) (Rot.Over.hom Y)
             ≡ 𝟙⟨ 𝒞 ⟩ Y.left
       left_unitor-inv_left_snd Y =
           unfold CategoryStruct-comp CategoryStruct-id in
-          ap Root.Over.Hom.left (CartesianMonoidalCategory.left_unitor-inv-snd Y)
+          ap Rot.Over.Hom.left (CartesianMonoidalCategory.left_unitor-inv-snd Y)
 
-      pub left_unitor-inv_left_snd_assoc : (Y : Root.Over 𝒞 X) {Z : C} (h : Y.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd (𝟙⟨ 𝒞 ⟩ X) (Root.Over.hom Y) ≫ h ≡ h
+      pub left_unitor-inv_left_snd_assoc : (Y : Rot.Over 𝒞 X) {Z : C} (h : Y.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (λ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd (𝟙⟨ 𝒞 ⟩ X) (Rot.Over.hom Y) ≫ h ≡ h
       left_unitor-inv_left_snd_assoc Y h =
           sym (Category.assoc _ _ h)
           ∙ ap (λ k. k ≫ h) (left_unitor-inv_left_snd Y)
           ∙ Category.id-comp h
 
-      pub right_unitor-hom_left : (Y : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).hom ≡ fst (Root.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X)
+      pub right_unitor-hom_left : (Y : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).hom ≡ fst (Rot.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X)
       unfolding BinaryFan.right_unitor
       right_unitor-hom_left Y = refl
 
-      pub right_unitor-inv_left_fst : (Y : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ fst (Root.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X)
+      pub right_unitor-inv_left_fst : (Y : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ fst (Rot.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X)
             ≡ 𝟙⟨ 𝒞 ⟩ Y.left
       right_unitor-inv_left_fst Y =
           unfold CategoryStruct-comp CategoryStruct-id in
-          ap Root.Over.Hom.left (CartesianMonoidalCategory.right_unitor-inv-fst Y)
+          ap Rot.Over.Hom.left (CartesianMonoidalCategory.right_unitor-inv-fst Y)
 
-      pub right_unitor-inv_left_fst_assoc : (Y : Root.Over 𝒞 X) {Z : C} (h : Y.left ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ fst (Root.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X) ≫ h ≡ h
+      pub right_unitor-inv_left_fst_assoc : (Y : Rot.Over 𝒞 X) {Z : C} (h : Y.left ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ fst (Rot.Over.hom Y) (𝟙⟨ 𝒞 ⟩ X) ≫ h ≡ h
       right_unitor-inv_left_fst_assoc Y h =
           sym (Category.assoc _ _ h)
           ∙ ap (λ k. k ≫ h) (right_unitor-inv_left_fst Y)
           ∙ Category.id-comp h
 
-      pub right_unitor-inv_left_snd : (Y : Root.Over 𝒞 X)
-          → Root.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd Y.hom (𝟙⟨ 𝒞 ⟩ X) ≡ Root.Over.hom Y
+      pub right_unitor-inv_left_snd : (Y : Rot.Over 𝒞 X)
+          → Rot.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd Y.hom (𝟙⟨ 𝒞 ⟩ X) ≡ Rot.Over.hom Y
       unfolding CartesianMonoidalCategory.to_unit IsTerminal.from IsTerminal.of_unique
           IsTerminal.of_unique_hom
       right_unitor-inv_left_snd Y =
@@ -397,45 +397,45 @@ pub mod ChosenPullbacksAlong where
           ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
             (CartesianMonoidalCategory.right_unitor-inv-snd Y)
 
-      pub right_unitor-inv_left_snd_assoc : (Y : Root.Over 𝒞 X) {Z : C} (h : X ⟶⟨ 𝒞 ⟩ Z)
-          → Root.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd Y.hom (𝟙⟨ 𝒞 ⟩ X) ≫ h
-            ≡ Root.Over.hom Y ≫ h
+      pub right_unitor-inv_left_snd_assoc : (Y : Rot.Over 𝒞 X) {Z : C} (h : X ⟶⟨ 𝒞 ⟩ Z)
+          → Rot.Over.Hom.left (ρ_ ⌜ Overᶜ 𝒞 X ⌝ᵐ Y).inv ≫ snd Y.hom (𝟙⟨ 𝒞 ⟩ X) ≫ h
+            ≡ Rot.Over.hom Y ≫ h
       right_unitor-inv_left_snd_assoc Y h =
           sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' (right_unitor-inv_left_snd Y) h
 
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃cpC : ChosenPullbacks 𝒞⦄
-        {X : C} {R S T : Root.Over 𝒞 X} where
+        {X : C} {R S T : Rot.Over 𝒞 X} where
       mod _ (f : S ⟶⟨ Overᶜ 𝒞 X ⟩ T) where
         pub whisker_left_left :
-            Root.Over.Hom.left (R ◁ f)
+            Rot.Over.Hom.left (R ◁ f)
             ≡ pullback_map
-                (Root.Over.hom R)
-                (Root.Over.hom T)
-                (Root.Over.hom R)
-                (Root.Over.hom S)
+                (Rot.Over.hom R)
+                (Rot.Over.hom T)
+                (Rot.Over.hom R)
+                (Rot.Over.hom S)
                 (𝟙⟨ 𝒞 ⟩ R.left)
-                (Root.Over.Hom.left f)
+                (Rot.Over.Hom.left f)
                 (𝟙⟨ 𝒞 ⟩ X)
                 (unfold law in in_eq (rw (Category.comp-id, Category.id-comp)))
-                unfold law in in_eq (rw (Category.comp-id, Root.Over.w))
+                unfold law in in_eq (rw (Category.comp-id, Rot.Over.w))
         unfolding BinaryFan.IsLimit.lift' BinaryFan.IsLimit.mk CategoryStruct-comp CategoryStruct-id
             binary_fan_is_binary_product pullback_map
         whisker_left_left = refl
 
-        pub whisker_left_left_fst : Root.Over.Hom.left (R ◁ f) ≫ fst R.hom T.hom ≡ fst R.hom S.hom
+        pub whisker_left_left_fst : Rot.Over.Hom.left (R ◁ f) ≫ fst R.hom T.hom ≡ fst R.hom S.hom
         unfolding CategoryStruct-comp
         whisker_left_left_fst =
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left
               (CartesianMonoidalCategory.whisker_left-fst R f)
 
         pub whisker_left_left_fst_assoc : {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (R ◁ f) ≫ fst R.hom T.hom ≫ h ≡ fst R.hom S.hom ≫ h
+            → Rot.Over.Hom.left (R ◁ f) ≫ fst R.hom T.hom ≫ h ≡ fst R.hom S.hom ≫ h
         whisker_left_left_fst_assoc h =
             sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' whisker_left_left_fst h
 
         pub whisker_left_left_snd :
-            Root.Over.Hom.left (R ◁ f) ≫ snd R.hom T.hom
-            ≡ snd R.hom (Root.Over.hom S) ≫ Root.Over.Hom.left f
+            Rot.Over.Hom.left (R ◁ f) ≫ snd R.hom T.hom
+            ≡ snd R.hom (Rot.Over.hom S) ≫ Rot.Over.Hom.left f
         unfolding CategoryStruct-comp
         whisker_left_left_snd =
             let e =
@@ -444,29 +444,29 @@ pub mod ChosenPullbacksAlong where
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left e
 
         pub whisker_left_left_snd_assoc : {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (R ◁ f) ≫ snd R.hom T.hom ≫ h
-              ≡ snd R.hom (Root.Over.hom S) ≫ Root.Over.Hom.left f ≫ h
+            → Rot.Over.Hom.left (R ◁ f) ≫ snd R.hom T.hom ≫ h
+              ≡ snd R.hom (Rot.Over.hom S) ≫ Rot.Over.Hom.left f ≫ h
         whisker_left_left_snd_assoc h =
             rw (← Category.assoc, ← Category.assoc) (Reassoc.eq-whisker' whisker_left_left_snd h)
 
         pub whisker_right_left :
-            Root.Over.Hom.left (f ▷ R)
+            Rot.Over.Hom.left (f ▷ R)
             ≡ pullback_map
-                (Root.Over.hom T)
-                (Root.Over.hom R)
-                (Root.Over.hom S)
-                (Root.Over.hom R)
-                (Root.Over.Hom.left f)
+                (Rot.Over.hom T)
+                (Rot.Over.hom R)
+                (Rot.Over.hom S)
+                (Rot.Over.hom R)
+                (Rot.Over.Hom.left f)
                 (𝟙⟨ 𝒞 ⟩ R.left)
                 (𝟙⟨ 𝒞 ⟩ X)
-                (unfold law in in_eq (rw (Category.comp-id, Root.Over.w)))
+                (unfold law in in_eq (rw (Category.comp-id, Rot.Over.w)))
                 unfold law in in_eq (rw (Category.comp-id, Category.id-comp))
         unfolding BinaryFan.IsLimit.lift' BinaryFan.IsLimit.mk CategoryStruct-comp CategoryStruct-id
             binary_fan_is_binary_product pullback_map
         whisker_right_left = refl
 
         pub whisker_right_left_fst :
-            Root.Over.Hom.left (f ▷ R) ≫ fst T.hom R.hom ≡ fst S.hom R.hom ≫ Root.Over.Hom.left f
+            Rot.Over.Hom.left (f ▷ R) ≫ fst T.hom R.hom ≡ fst S.hom R.hom ≫ Rot.Over.Hom.left f
         unfolding CategoryStruct-comp
         whisker_right_left_fst =
             let e =
@@ -475,13 +475,13 @@ pub mod ChosenPullbacksAlong where
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left e
 
         pub whisker_right_left_fst_assoc : {Z : C} (h : T.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (f ▷ R) ≫ fst T.hom R.hom ≫ h
-              ≡ fst S.hom R.hom ≫ Root.Over.Hom.left f ≫ h
+            → Rot.Over.Hom.left (f ▷ R) ≫ fst T.hom R.hom ≫ h
+              ≡ fst S.hom R.hom ≫ Rot.Over.Hom.left f ≫ h
         whisker_right_left_fst_assoc h =
             rw (← Category.assoc, ← Category.assoc) (Reassoc.eq-whisker' whisker_right_left_fst h)
 
         pub whisker_right_left_snd :
-            Root.Over.Hom.left (f ▷ R) ≫ snd T.hom R.hom ≡ snd S.hom (Root.Over.hom R)
+            Rot.Over.Hom.left (f ▷ R) ≫ snd T.hom R.hom ≡ snd S.hom (Rot.Over.hom R)
         unfolding CategoryStruct-comp
         whisker_right_left_snd =
             let e =
@@ -490,29 +490,29 @@ pub mod ChosenPullbacksAlong where
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left e
 
         pub whisker_right_left_snd_assoc : {Z : C} (h : R.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (f ▷ R) ≫ snd T.hom R.hom ≫ h ≡ snd S.hom (Root.Over.hom R) ≫ h
+            → Rot.Over.Hom.left (f ▷ R) ≫ snd T.hom R.hom ≫ h ≡ snd S.hom (Rot.Over.hom R) ≫ h
         whisker_right_left_snd_assoc h =
             sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' whisker_right_left_snd h
 
-      mod _ {U : Root.Over 𝒞 X} (f : R ⟶⟨ Overᶜ 𝒞 X ⟩ S) (g : T ⟶⟨ Overᶜ 𝒞 X ⟩ U) where
+      mod _ {U : Rot.Over 𝒞 X} (f : R ⟶⟨ Overᶜ 𝒞 X ⟩ S) (g : T ⟶⟨ Overᶜ 𝒞 X ⟩ U) where
         pub tensor_hom_left :
-            Root.Over.Hom.left (f ⊗ₘ g)
+            Rot.Over.Hom.left (f ⊗ₘ g)
             ≡ pullback_map
-                (Root.Over.hom S)
-                (Root.Over.hom U)
-                (Root.Over.hom R)
-                (Root.Over.hom T)
-                (Root.Over.Hom.left f)
-                (Root.Over.Hom.left g)
+                (Rot.Over.hom S)
+                (Rot.Over.hom U)
+                (Rot.Over.hom R)
+                (Rot.Over.hom T)
+                (Rot.Over.Hom.left f)
+                (Rot.Over.Hom.left g)
                 (𝟙⟨ 𝒞 ⟩ X)
-                (unfold law in in_eq (rw (Category.comp-id, Root.Over.w)))
-                unfold law in in_eq (rw (Category.comp-id, Root.Over.w))
+                (unfold law in in_eq (rw (Category.comp-id, Rot.Over.w)))
+                unfold law in in_eq (rw (Category.comp-id, Rot.Over.w))
         unfolding BinaryFan.IsLimit.lift' BinaryFan.IsLimit.mk CategoryStruct-comp
             binary_fan_is_binary_product pullback_map
         tensor_hom_left = refl
 
         pub tensor_hom_left_fst :
-            Root.Over.Hom.left (f ⊗ₘ g) ≫ fst S.hom U.hom ≡ fst R.hom T.hom ≫ Root.Over.Hom.left f
+            Rot.Over.Hom.left (f ⊗ₘ g) ≫ fst S.hom U.hom ≡ fst R.hom T.hom ≫ Rot.Over.Hom.left f
         unfolding CategoryStruct-comp
         tensor_hom_left_fst =
             let e =
@@ -521,14 +521,14 @@ pub mod ChosenPullbacksAlong where
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left e
 
         pub tensor_hom_left_fst_assoc : {Z : C} (h : S.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (f ⊗ₘ g) ≫ fst S.hom U.hom ≫ h
-              ≡ fst R.hom T.hom ≫ Root.Over.Hom.left f ≫ h
+            → Rot.Over.Hom.left (f ⊗ₘ g) ≫ fst S.hom U.hom ≫ h
+              ≡ fst R.hom T.hom ≫ Rot.Over.Hom.left f ≫ h
         tensor_hom_left_fst_assoc h =
             rw (← Category.assoc, ← Category.assoc) (Reassoc.eq-whisker' tensor_hom_left_fst h)
 
         pub tensor_hom_left_snd :
-            Root.Over.Hom.left (f ⊗ₘ g) ≫ snd S.hom U.hom
-            ≡ snd R.hom (Root.Over.hom T) ≫ Root.Over.Hom.left g
+            Rot.Over.Hom.left (f ⊗ₘ g) ≫ snd S.hom U.hom
+            ≡ snd R.hom (Rot.Over.hom T) ≫ Rot.Over.Hom.left g
         unfolding CategoryStruct-comp
         tensor_hom_left_snd =
             let e =
@@ -537,8 +537,8 @@ pub mod ChosenPullbacksAlong where
             ap mathlib.CategoryTheory.Comma.Over.Basic.Over.Hom.left e
 
         pub tensor_hom_left_snd_assoc : {Z : C} (h : U.left ⟶⟨ 𝒞 ⟩ Z)
-            → Root.Over.Hom.left (f ⊗ₘ g) ≫ snd S.hom U.hom ≫ h
-              ≡ snd R.hom (Root.Over.hom T) ≫ Root.Over.Hom.left g ≫ h
+            → Rot.Over.Hom.left (f ⊗ₘ g) ≫ snd S.hom U.hom ≫ h
+              ≡ snd R.hom (Rot.Over.hom T) ≫ Rot.Over.Hom.left g ≫ h
         tensor_hom_left_snd_assoc h =
             rw (← Category.assoc, ← Category.assoc) (Reassoc.eq-whisker' tensor_hom_left_snd h)
 
@@ -567,7 +567,7 @@ mod _ {ℓ} {C : Type ℓ} ⦃cC : Coded C⦄ where
             let instance i𝒞' = 𝒞 in
             λ X'.
               rw
-                (ap_proof Over.hom_mk (MonoidalCategory.id-whisker_right X' X)
+                (ap_prof Over.hom_mk (MonoidalCategory.id-whisker_right X' X)
                   (to_over-whisker_right-snd X (𝟙⟨ 𝒞 ⟩ X')))
                 in_refl;
         map_comp' =
@@ -575,7 +575,7 @@ mod _ {ℓ} {C : Type ℓ} ⦃cC : Coded C⦄ where
             let instance i𝒞' = 𝒞 in
             λ X' _ Z f g.
               rw
-                (ap_proof Over.hom_mk (MonoidalCategory.comp-whisker_right f g X)
+                (ap_prof Over.hom_mk (MonoidalCategory.comp-whisker_right f g X)
                   (to_over-whisker_right-snd X (f ≫ g)))
                 in_refl;
       }

@@ -42,13 +42,13 @@ from Rattle.walk_theory.specs.Facts use Fact, Holds, Meets
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Floats use negated
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Widths use bits, w64, width_of
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-le_right, bit_and-mod-two-pow, bit_xor-lt-two-pow
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, ◌++◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -89,7 +89,7 @@ pub Masked-of :
     → Moved w x y
     → MaskedBy w a (Option.some (record { op = op; of = y; bits = k }))
 Masked-of w a op s d x y r n k made number on back =
-    let J = λ (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w) (has : Has sc a).
+    let J = λ (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w) (has : Has sc a).
       join_told fs sc (out_of w) (values_of w) a (Operand.Reg x) r op s d told.knows has made in
     (on.0, (back.0, λ fs sc told has. back.1 fs sc told (J fs sc told has).0),
       λ fs sc told has area ρ ρ' ε m under.
@@ -218,7 +218,7 @@ pub Flipped-of : (w : Walk) (f : Float) (d x y : Reg)
     → FlippedBy w (Operand.Reg d) record { of = y; bit = sign_of f }
 unfolding effect
 Flipped-of w f d x y finds back =
-    let has = λ (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w).
+    let has = λ (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w).
       Reg-spoken sc x
         λ r n. ((rw (finds.2, finds.3) at (told.spoken finds.0 finds.1 finds.4).0) r n).1.0 in
     (sign_small f, (back.0, λ fs sc told q. back.1 fs sc told (has fs sc told)),
@@ -242,7 +242,7 @@ pub Held-flipped : (w w' : Walk) (a r : Operand) (x : Flipped) (k : Known)
 unfolding Valued-by effect Gave-Word
 Held-flipped w w' a r x k any F V =
     let e = Expr.Bin BinOp.Xor Size.S64 (Operand.Reg x.of) (Operand.Imm x.bit) in
-    let pre = λ (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w) (has : Has sc a).
+    let pre = λ (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w) (has : Has sc a).
       let worded : Worded e k fs sc = ((F.1.1 fs sc told has, (F.0, tt)),
         λ area ρ ρ' ε m under v q.
           let own = xor_is Size.S64 (ρ' x.of.id) x.bit in

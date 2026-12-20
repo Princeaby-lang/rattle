@@ -7,7 +7,7 @@ use driver::Session;
 use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 
 const ROOT: &str = "src/lib.rt";
 
@@ -22,22 +22,22 @@ fn open(mode: Mode) -> Vec<Session> {
 
 /// Each crate depends on those before it. This gives all their interfaces, bodies and imports.
 fn build(sessions: &mut [Session], texts: &[&str]) -> Result<Vec<u8>, String> {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let (mut interfaces, mut units, mut bytes) = (Vec::new(), Vec::new(), Vec::new());
     for (session, text) in sessions.iter_mut().zip(texts.iter()) {
         let mut files = Memory::new();
         files.insert(ROOT, text.as_bytes().to_vec());
         session.set_interfaces(interfaces.clone());
         session.set_codegen_interfaces(&units);
-        session.load(&files, ROOT, &pool).expect("it loads");
+        session.load(&files, ROOT, &pol).expect("it loads");
 
         let worded = |errors| format!("{errors:?}");
-        let interface = session.interface(&pool).map_err(worded)?;
+        let interface = session.interface(&pol).map_err(worded)?;
         bytes.append(&mut interface.to_bytes());
         interfaces.push(interface);
-        units.push(session.codegen_interface(&pool).map_err(worded)?);
-        bytes.append(&mut encoding::to_bytes(&session.bodies(&pool).map_err(worded)?));
-        for import in session.object(&pool).map_err(worded)?.imports() {
+        units.push(session.codegen_interface(&pol).map_err(worded)?);
+        bytes.append(&mut encoding::to_bytes(&session.bodies(&pol).map_err(worded)?));
+        for import in session.object(&pol).map_err(worded)?.imports() {
             bytes.append(&mut encoding::to_bytes(import));
         }
     }
@@ -45,7 +45,7 @@ fn build(sessions: &mut [Session], texts: &[&str]) -> Result<Vec<u8>, String> {
 }
 
 /// Also checks that the sessions give a clean build's results.
-fn compiles(sessions: &mut [Session], texts: &[&str]) -> bool {
+fn compiles(sessions: &mut [Session], texts: &[&str]) -> bol {
     let clean = build(&mut open(Mode::OneShot), texts);
     assert_eq!(build(sessions, texts), clean);
     clean.is_ok()
@@ -103,7 +103,7 @@ fn a_call_follows_the_declaration_in_its_own_crate() {
 }
 
 #[test]
-fn a_footprint_follows_the_types_that_it_holds() {
+fn a_fotprint_follows_the_types_that_it_holds() {
     let mid = "#[repr(C)] pub struct Holder { held: low::Held }";
     for low in [
         "pub struct Held { pub it: @ }",

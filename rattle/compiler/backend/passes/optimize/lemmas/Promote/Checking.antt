@@ -29,16 +29,16 @@ from RattleLanguage.Types use Concrete, variants_of
 from RattleLemmas.Options use IfSome
 from RattleMirOptimizer.Promote.Parts use arm_for, field_type
 from RattleMirOptimizer.Promote.Reads use place_operands
-from RattleMirOptimizer.Proofs.Promote.Assignments use compared
+from RattleMirOptimizer.Profs.Promote.Assignments use compared
 from RattlePlans.Checks use
     AllKept, ChecksInside, IsJustified, IsKept, IsLeftSafe, UseSpares, checked_switch, is_jump,
     is_simple, mentioned
 from RattlePlans.Plan use
-    PartId, Plan, StartsAtRoot, Tests, as_struct, begins, has_only_fields, part_at, staying_at,
+    PartId, Plan, StartsAtRot, Tests, as_struct, begins, has_only_fields, part_at, staying_at,
     with_test
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem? as slice_get, get_or, length, take
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List as Items, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use
@@ -46,11 +46,11 @@ from std.Option use
 from std.Path use ap, fun_ext, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 pub any-++ :
-    {A : Type 0} (test : A → Bool) (a b : Items A) → any test (a ++ b) ≡ any test a || any test b
+    {A : Type 0} (test : A → Bol) (a b : Items A) → any test (a ++ b) ≡ any test a || any test b
 any-++ _ [] _ = refl
 any-++ test (_ ∷ a) b = grind_qf only (any-++ test a b)
 
-pub any_at : {A : Type 0} (test : A → Bool) (items : Items A) (i : ℕ) {item : A}
+pub any_at : {A : Type 0} (test : A → Bol) (items : Items A) (i : ℕ) {item : A}
     → slice_get items i ≡ Some item
     → test item ≡ true
     → any test items ≡ true
@@ -125,7 +125,7 @@ mod _ (plan : Plan) where
 
   pub projected : (place : Place) (steps : Items Projection)
       → (part_at plan (project place steps) ≡ after_steps plan steps (part_at plan place))
-        × (StartsAtRoot plan place → StartsAtRoot plan (project place steps))
+        × (StartsAtRot plan place → StartsAtRot plan (project place steps))
   projected _ [] = (refl, λ it. it)
   projected place (Projection.Field variant index ∷ rest) =
       projected (Syntax.field_of place variant index) rest
@@ -180,7 +180,7 @@ mod _ (plan : Plan) where
   pub no_pointer : (pointer : WrittenOperand) (ty : Ty)
       → ((local : ℕ) → pointer ≡ WrittenOperand.Copy local → ⊥)
       → (part_at plan (Syntax.deref (operand_of pointer) ty) ≡ none)
-        × StartsAtRoot plan (Syntax.deref (operand_of pointer) ty)
+        × StartsAtRot plan (Syntax.deref (operand_of pointer) ty)
   no_pointer (WrittenOperand.Copy local) _ never = absurd (never local refl)
   no_pointer _ _ _ = (refl, tt)
 
@@ -209,7 +209,7 @@ tested_part _ tests i {test} each found = each test.part test.variant (
       (grind_qf only))
 
 mod _ (plan : Table) (tests : Items Test) (statement : Statement) where
-  pub one_lasts : (kept : Items Test) (i : ℕ) (wanted : Bool) {test : Test} {more : Items Test}
+  pub one_lasts : (kept : Items Test) (i : ℕ) (wanted : Bol) {test : Test} {more : Items Test}
       → slice_get tests i ≡ Some test
       → more ≡ pushed_if wanted test kept
       → (wanted ≡ true → SparesAll plan test.part statement)
@@ -254,7 +254,7 @@ written_spares _ _ _ (Some (Access.ReadVariant _ _)) _ _ = tt
 written_spares _ _ _ None _ _ = tt
 
 pub filters_next :
-    (variants keys kept : Items ℕ) (wanted pushes : Bool) (i : ℕ) {variant : ℕ} {more : Items ℕ}
+    (variants keys kept : Items ℕ) (wanted pushes : Bol) (i : ℕ) {variant : ℕ} {more : Items ℕ}
     → slice_get variants i ≡ Some variant
     → more ≡ pushed_if pushes variant kept
     → (is_key variant keys ≡ wanted → pushes ≡ true)
@@ -322,7 +322,7 @@ mod _ (plan : Plan) (scope : Items Local) (tests : Tests) where
           | inr (e, listed) ↦ go bits (is_key bits keys) refl e listed
         ]
       where
-        go : (bits : ℕ) (b : Bool)
+        go : (bits : ℕ) (b : Bol)
             → is_key bits keys ≡ b
             → cond b body (arm_for rest bits) ≡ arm_for arms bits
             → (IsVariant plan tested bits → has bits left ≡ true)

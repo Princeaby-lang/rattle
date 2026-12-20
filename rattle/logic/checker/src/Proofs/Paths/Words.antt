@@ -10,10 +10,10 @@ from RattleChecker.Lowering {𝓁} use Location, at_place, held_in, may_depend_o
 from RattleChecker.Meaning {𝓁} use Laws, Scene, concrete_for, referent_in
 from RattleChecker.Places {𝓁} use is_memory, is_present
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer, in_value
-from RattleChecker.Proofs.Invariant {𝓁} use other_local
-from RattleChecker.Proofs.Paths {𝓁} use IsAt, Narrows, extracting, is_passable
-from RattleChecker.Proofs.Planting {𝓁} use slice_bare
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Invariant {𝓁} use other_local
+from RattleChecker.Profs.Paths {𝓁} use IsAt, Narrows, extracting, is_passable
+from RattleChecker.Profs.Planting {𝓁} use slice_bare
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Tests use Passes
 from RattleDescriptions.Callable {𝓁} use Regions
 from RattleLanguage.Options use bind, only_if
@@ -37,7 +37,7 @@ from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, element_in, field_type, further_in, is_pointer, kind_of, local_type,
     local_value, place_in, type_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Arrays {𝓁} use element_address
@@ -56,7 +56,7 @@ from RattleTyping.Rules.Slices {𝓁} use
 from RattleTyping.Skeleton {𝓁} use Shape, Skeleton, array_shape, local_mut
 from RattleTyping.Values {𝓁} use Later
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -64,10 +64,10 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   abbrev pub into_field :
       Frame
-      → (k i : ℕ) → Option ((Concrete × Pointer) × Bool)
-      → Option ((Concrete × Pointer) × Bool)
-  into_field F k i o = bind o λ (outer : (Concrete × Pointer) × Bool).
-      bind {B = (Concrete × Pointer) × Bool} (field_type F.known outer.0.0 k i)
+      → (k i : ℕ) → Option ((Concrete × Pointer) × Bol)
+      → Option ((Concrete × Pointer) × Bol)
+  into_field F k i o = bind o λ (outer : (Concrete × Pointer) × Bol).
+      bind {B = (Concrete × Pointer) × Bol} (field_type F.known outer.0.0 k i)
         λ found. some ((found, field_pointer outer.0.0 k i outer.0.1), outer.1)
 
   pub same_place : (F : Frame) (A : Assigned) (x : ℕ) (it : Typed) (place : Mir.Place)
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → place_in F A (Mir.element_of all (Mir.copy index))
         ≡ some ((concrete_of T, element_at T p (number_in r)), true)
   element_found_at F A all index T count p r found is_index is_array it =
-      (λ i. bind (found i) λ (outer : (Concrete × Pointer) × Bool).
+      (λ i. bind (found i) λ (outer : (Concrete × Pointer) × Bol).
         bind (is_index i) λ (a : Typed). element_in F outer.0.1 outer.1 a.1 (kind_of a.0) outer.0.0)
       ∙ λ i. some ((concrete_of T, element_address T is_array (number_in r) it.inside i), it.fits i)
 
@@ -105,7 +105,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ≡ some ((concrete_of T, element_at T p (number_in r)), true)
   further_found_at F A first index T count p r found is_index typed it =
       let is_number = is_index ∙ λ i. some (usize_type, (typed_usize typed).0 i) in
-      (λ i. bind (found i) λ (outer : (Concrete × Pointer) × Bool).
+      (λ i. bind (found i) λ (outer : (Concrete × Pointer) × Bol).
         bind (is_number i)
           λ (a : Typed). further_in F outer.0.1 outer.1 a.1 (kind_of a.0) outer.0.0)
       ∙ further_is usize_is_word
@@ -233,7 +233,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             ap (into_field F 0 i) found
             ∙ ap
                 (λ o.
-                  bind {B = (Concrete × Pointer) × Bool} o
+                  bind {B = (Concrete × Pointer) × Bol} o
                     λ (d : Concrete). some ((d, field_pointer c 0 i p), true))
                 (has_word i) in
           load_slice {h = h} usize_type (is_passable h present) words

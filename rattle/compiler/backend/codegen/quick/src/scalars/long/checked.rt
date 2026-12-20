@@ -7,7 +7,7 @@
 ghost { from Rattle.flat.specs.Internal.Flow use KeepsFlow };
 ghost {
   from Rattle.flat.specs.Internal.Operating.Halves.Checked use
-    Checks, GivesThree, chooses, unless_set
+    Checks, GivesThree, choses, unless_set
 };
 ghost {
   from Rattle.flat.specs.Internal.Operating.Halves.Division use
@@ -31,8 +31,8 @@ pub type Checked = (Pair, Value);
 
 /// Whether the result is one of two integers.
 #[total]
-pub fn chooses(operator: BinaryOp) -> bool
-    ensures { result ≡ chooses operator }
+pub fn choses(operator: BinaryOp) -> bol
+    ensures { result ≡ choses operator }
 {
     matches!(
         operator,
@@ -44,8 +44,8 @@ pub fn chooses(operator: BinaryOp) -> bool
     )
 }
 
-pub fn choose(b: &mut Builder, operator: BinaryOp, is_signed: bool, x: Pair, y: Pair) -> Pair
-    requires given { IsTrue (chooses operator) }
+pub fn chose(b: &mut Builder, operator: BinaryOp, is_signed: bol, x: Pair, y: Pair) -> Pair
+    requires given { IsTrue (choses operator) }
     requires exist { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result (Long.binary operator is_signed) }
     ensures exists { GivesBoth b.old b.new result }
@@ -75,7 +75,7 @@ pub fn flagged(operator: WideOp) -> Option<BinOp>
 }
 
 /// For `Add`, `Sub` or else `Mul`.
-pub fn overflowing(b: &mut Builder, op: BinOp, is_signed: bool, x: Pair, y: Pair) -> Checked
+pub fn overflowing(b: &mut Builder, op: BinOp, is_signed: bol, x: Pair, y: Pair) -> Checked
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { Checks b.old b.new x y result (Long.checked op is_signed) }
     ensures exists { GivesThree b.old b.new result }
@@ -88,7 +88,7 @@ pub fn overflowing(b: &mut Builder, op: BinOp, is_signed: bool, x: Pair, y: Pair
     }
 }
 
-fn sum(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Checked
+fn sum(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Checked
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { Checks b.old b.new x y result (Long.checked BinOp.Add is_signed) }
     ensures exists { GivesThree b.old b.new result }
@@ -104,7 +104,7 @@ fn sum(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Checked
     ((low, high), flag)
 }
 
-fn difference(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Checked
+fn difference(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Checked
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { Checks b.old b.new x y result (Long.checked BinOp.Sub is_signed) }
     ensures exists { GivesThree b.old b.new result }
@@ -119,7 +119,7 @@ fn difference(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Checked
     (rest, flag)
 }
 
-fn product(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Checked
+fn product(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Checked
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { Checks b.old b.new x y result (Long.checked BinOp.Mul is_signed) }
     ensures exists { GivesThree b.old b.new result }
@@ -149,7 +149,7 @@ fn natural_product(b: &mut Builder, x: Pair, y: Pair) -> Checked
     ((low, high), flag)
 }
 
-fn saturating_sum(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
+fn saturating_sum(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Pair
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result (Long.saturating BinOp.Add is_signed) }
     ensures exists { GivesBoth b.old b.new result }
@@ -160,7 +160,7 @@ fn saturating_sum(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
     clamped(b, wrapped, flag, end)
 }
 
-fn saturating_difference(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
+fn saturating_difference(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Pair
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result (Long.saturating BinOp.Sub is_signed) }
     ensures exists { GivesBoth b.old b.new result }
@@ -171,7 +171,7 @@ fn saturating_difference(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> 
     clamped(b, wrapped, flag, end)
 }
 
-fn saturating_product(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
+fn saturating_product(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Pair
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result (Long.saturating BinOp.Mul is_signed) }
     ensures exists { GivesBoth b.old b.new result }
@@ -184,7 +184,7 @@ fn saturating_product(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pai
 }
 
 /// The end of the range with this word's sign. Without signs, both of its words are `word`.
-fn end_for(b: &mut Builder, is_signed: bool, sign: Value, word: u64) -> Pair
+fn end_for(b: &mut Builder, is_signed: bol, sign: Value, word: u64) -> Pair
     requires { AllExist b.old [ sign ] }
     ensures meaning {
         Halve b.old b.new
@@ -216,7 +216,7 @@ fn clamped(b: &mut Builder, wrapped: Pair, flag: Value, end: Pair) -> Pair
     run(b, programs::clamped(), &parts)
 }
 
-fn least(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
+fn least(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Pair
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result λ x y. Long.other_if_less is_signed y x x y }
     ensures exists { GivesBoth b.old b.new result }
@@ -226,7 +226,7 @@ fn least(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
     run(b, &steps, &[y.0, y.1, x.0, x.1, x.0, x.1, y.0, y.1])
 }
 
-fn greatest(b: &mut Builder, is_signed: bool, x: Pair, y: Pair) -> Pair
+fn greatest(b: &mut Builder, is_signed: bol, x: Pair, y: Pair) -> Pair
     requires { AllExist b.old [ x.0, x.1, y.0, y.1 ] }
     ensures meaning { OnPairs b.old b.new x y result λ x y. Long.other_if_less is_signed x y x y }
     ensures exists { GivesBoth b.old b.new result }

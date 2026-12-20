@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Head
+public import X86.Profs.Encode.Head
 
 /-! Every head that is read can be written in no more bytes. -/
 
@@ -77,7 +77,7 @@ theorem Prefixed.step {c} (p : Prefixed d h) (e : h.withPrefix d c = some h') :
     cases e
     refine ⟨⟨by rw [s]; rfl, ?_, ?_, ?_, sg, ds, p3⟩, ?_⟩ <;> clear s ds p3 <;>
       simp_all [Head.withRex, field_eq, prefixCount] <;> omega
-  · simp only [List.lookup] at e
+  · simp only [List.lokup] at e
     repeat' split at e
     all_goals cases e
     all_goals
@@ -189,7 +189,7 @@ theorem Prefixed.evex (e : (h.evex d x).feed bs = some (h', rest)) : Ends d h h'
   replace e := feed_next e; obtain ⟨c, _, rfl, e⟩ := e
   have := x.isLt; have := q.isLt
   rw [feed_pure] at e
-  cases m4 : x.field 0 3 == 4 <;> simp only [m4, if_true, if_false, Bool.false_eq_true] at e <;>
+  cases m4 : x.field 0 3 == 4 <;> simp only [m4, if_true, if_false, Bol.false_eq_true] at e <;>
     cases e <;> refine ⟨⟨?_, ?_, ?_, ?_, ds, p3⟩, ?_⟩ <;> clear ds p3
   any_goals
     simp at m4

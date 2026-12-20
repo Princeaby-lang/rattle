@@ -18,7 +18,7 @@ use crate::{Head, Item, ItemKind, Part, Table, Ty};
 
 impl Item {
     /// Whether it names only its own parameters.
-    pub fn has_its_parameters(&self) -> bool
+    pub fn has_its_parameters(&self) -> bol
         ensures { IsTrue result ↔ HasItsParameters self.now }
     {
         self.table().parameters_needed() <= self.generics().parameters().len()
@@ -50,13 +50,13 @@ fn parameters_needed(head: Head) -> usize
 
 /// How many of its trait's parameters a bound has no argument for.
 #[inline]
-pub(crate) fn left_out(has_self: bool) -> usize
+pub(crate) fn left_out(has_self: bol) -> usize
     ensures { result ≡ left_out has_self }
 {
     if has_self { 1 } else { 2 }
 }
 
-pub(crate) fn has_all_children(table: &Table) -> bool
+pub(crate) fn has_all_children(table: &Table) -> bol
     ensures { IsTrue result ↔ HasAllChildren table.now }
 {
     for index in 0..table.len() {
@@ -68,7 +68,7 @@ pub(crate) fn has_all_children(table: &Table) -> bool
 }
 
 #[inline]
-pub(crate) fn has_its_children(table: &Table, ty: Ty) -> bool
+pub(crate) fn has_its_children(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
     ensures { IsTrue result ↔ HasItsChildren table.now ty }
 {
@@ -107,13 +107,13 @@ fn least_children(head: Head) -> usize
     }
 }
 
-pub(crate) fn is_bound(table: &Table, ty: Ty) -> bool
+pub(crate) fn is_bound(table: &Table, ty: Ty) -> bol
     ensures { IsTrue result → IsBound table.now ty }
 {
     table.has(ty) && matches!(table.head_at(ty), Head::Bound { .. }) && has_child(table, ty)
 }
 
-pub(crate) fn has_result(table: &Table, kind: &ItemKind) -> bool
+pub(crate) fn has_result(table: &Table, kind: &ItemKind) -> bol
     ensures { result ≡ has_result table.now kind.now }
 {
     match kind {
@@ -122,14 +122,14 @@ pub(crate) fn has_result(table: &Table, kind: &ItemKind) -> bool
     }
 }
 
-pub(crate) fn has_child(table: &Table, ty: Ty) -> bool
+pub(crate) fn has_child(table: &Table, ty: Ty) -> bol
     ensures sound { IsTrue result → HasChild table.now ty }
     ensures complete { Has table.now ty → HasChild table.now ty → IsTrue result }
 {
     table.has(ty) && !table.children_at(ty).is_empty()
 }
 
-pub(crate) fn has_subject(table: &Table, bound: Option<Ty>) -> bool
+pub(crate) fn has_subject(table: &Table, bound: Option<Ty>) -> bol
     ensures sound { IsTrue result → HasSubject table.now bound }
     ensures complete { HasAny table.now bound → HasSubject table.now bound → IsTrue result }
 {
@@ -139,7 +139,7 @@ pub(crate) fn has_subject(table: &Table, bound: Option<Ty>) -> bool
     has_child(table, ty) || table.has(ty) && !matches!(table.head_at(ty), Head::Bound { .. })
 }
 
-pub(crate) fn have_subjects(table: &Table, parts: &[Part]) -> bool
+pub(crate) fn have_subjects(table: &Table, parts: &[Part]) -> bol
     ensures sound { IsTrue result → All (λ it. HasSubject table.now (witness_of it)) parts.now }
     ensures complete {
         All (λ it. HasAny table.now (witness_of it)) parts.now

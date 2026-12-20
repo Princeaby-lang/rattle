@@ -11,7 +11,7 @@ use Rattle.body.specs.Syntax
 from Rattle.body.specs.Types use Term
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Emitting use Keeps
 from Rattle.lower.specs.Internal.Erasures.Erasing use known_by
@@ -20,7 +20,7 @@ from Rattle.lower.specs.Internal.Scene use Scene, lang
 from Rattle.lower.specs.Lemmas.Emitting.Assembling use
     Extends, IsReady, captured_locals, drop_from_body, drops_by, erased_generics, erased_type,
     extends_more, given, polling, refused, resumes_as, starting, typed_locals
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Admitted use coroutine_can_visit
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Admitted use coroutine_can_visit
 from Rattle.lower.specs.Lemmas.Machines use tracks_uses
 from Rattle.lower.specs.Lemmas.Machines.Coroutines use
     covers_its_uses, frame_generics, frame_types, lacks_body, machine_from_parts, poll_from_body,
@@ -43,12 +43,12 @@ from RattleDenotation.Coroutine use resumed
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IsSome
-from RattleLemmas.Proofs.Rules use bounds, common_steps
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
+from RattleLemmas.Profs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
 from RattleLemmas.Text use codes
 from RattleLists.Ends use map_next
 from native.List use drop, length, length-map, map-drop, map-take, take, take_of_length-le
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -228,25 +228,25 @@ coroutine-impl-Context-a-state_machine-returns-in_err-body-2-clause-refuses know
       (λ fails. refused_with_part its coroutine [] (inr (lacks_body _ fails)))
       (rw known.in_err-body-2.is at known.drop_body-body.ensures.gives)
 
-pub coroutine-impl-Context-a-state_machine-loop-index-init :
-    goal.coroutine-impl-Context-a-state_machine-loop-index-init-goal
-coroutine-impl-Context-a-state_machine-loop-index-init known = record {
+pub coroutine-impl-Context-a-state_machine-lop-index-init :
+    goal.coroutine-impl-Context-a-state_machine-lop-index-init-goal
+coroutine-impl-Context-a-state_machine-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = grind (usual, common_steps);
 }
 
-pub coroutine-impl-Context-a-state_machine-loop-index-preserved :
-    goal.coroutine-impl-Context-a-state_machine-loop-index-preserved-goal
-coroutine-impl-Context-a-state_machine-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub coroutine-impl-Context-a-state_machine-lop-index-preserved :
+    goal.coroutine-impl-Context-a-state_machine-lop-index-preserved-goal
+coroutine-impl-Context-a-state_machine-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let contents = known.use_frame-contents.result in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let pushed = known.push-3.ensures in
           let step = λ (content : Ty).
             extends_more _ _ known.count.result contents index known.if-index-count.value _ content
@@ -275,8 +275,8 @@ coroutine-impl-Context-a-state_machine-loop-index-preserved known =
 pub coroutine-impl-Context-a-state_machine-returns-clause-lowers :
     goal.coroutine-impl-Context-a-state_machine-returns-clause-lowers-goal
 coroutine-impl-Context-a-state_machine-returns-clause-lowers known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let its = known_by known.args.self.now in
     let coroutine = known.args.coroutine.now in
     let erasure = known.in_ok-erasure.field-0 in
@@ -415,11 +415,11 @@ coroutine-impl-Context-a-state_machine-returns-clause-lowers known =
     let same_count : known.count.result ≡ coroutine.function.parameter_count =
       rw (known.count.is, known.parameter_count.ensures.value, known.requires.same) in
     let old = known.in_ok-extended.field-0 in
-    let extended = known.loop-index.extended in
-    let extends : Extends old extended known.loop-index.fields written =
-      subst (Extends old extended known.loop-index.fields)
+    let extended = known.lop-index.extended in
+    let extends : Extends old extended known.lop-index.fields written =
+      subst (Extends old extended known.lop-index.fields)
         (ap₂ (λ count all. as_written count (map ty_of all)) same_count
-          (take_of_length-le contents {i = known.loop-index.index} omega))
+          (take_of_length-le contents {i = known.lop-index.index} omega))
         index-holds.extends in
     let drop_gives = rw known.in_ok-body-2.is at known.drop_body-body.ensures.gives in
     let before_create = keeps_then polled (keeps_then drop_gives.0 dropped.1) in
@@ -512,7 +512,7 @@ coroutine-impl-Context-a-state_machine-returns-clause-lowers known =
                     ∙ ap (λ all. all.terms ++ map Mir.type_term written) own)
                   i;
           } in
-        let all_types : map ty_of known.loop-index.fields ≡ plan.u32 ∷ field_types =
+        let all_types : map ty_of known.lop-index.fields ≡ plan.u32 ∷ field_types =
           extends.types (lang s) it
           ∙ ap (λ first. plan.u32 ∷ plan.as_terms (lang s) it first written)
               (ap (old.parameter_count +◌) (sym (length-map old.terms term_of))
@@ -521,7 +521,7 @@ coroutine-impl-Context-a-state_machine-returns-clause-lowers known =
           rw (known.after-2.ensures.value, map-drop, known.deref-5.ensures.value)
             (ap (drop 1) all_types) in
         let variants : map (map ty_of) known.as_list.result
-            ≡ [ map ty_of known.loop-index.fields ] =
+            ≡ [ map ty_of known.lop-index.fields ] =
           rw (known.as_list.ensures.value, known.push-5.ensures.value,
             known.new-variants.ensures.value, known.new-5.ensures.value,
             known.deref-4.ensures.value) in

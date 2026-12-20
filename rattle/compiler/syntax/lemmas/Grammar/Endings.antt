@@ -6,12 +6,12 @@ from Prim.Native.Nat use ℕ
 from Rattle.syntax.specs.Ast use Ast, Sort, no_modifiers
 from Rattle.syntax.specs.Input use Input
 from Rattle.syntax.specs.Internal.Meaning use is_present, many_in
-from Rattle.syntax.specs.Internal.State use good
+from Rattle.syntax.specs.Internal.State use god
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Internal.Tree use Tree, ast_in
 from Rattle.syntax.specs.Lemmas.Grammar.Building use Goal, IsOne, Makes, promise_of
 use Rattle.syntax.specs.Notation as N
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
@@ -19,7 +19,7 @@ from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 pub data Ends (base : List Tree) (ok : Goal) (bad : Type 0) (state : S.State) : Type 0 where
   badly : state.has_errors ≡ true → bad → Ends base ok bad state
   well : (pushed : List Tree) (rest : Input)
-      → good rest (base ++ pushed) ≡ state
+      → god rest (base ++ pushed) ≡ state
       → ok pushed rest
       → Ends base ok bad state
 
@@ -35,7 +35,7 @@ pub and_then :
     → (bad → later_bad)
     → ((pushed : List Tree) (rest : Input)
         → ok pushed rest
-        → Ends later_base later_ok later_bad (step (good rest (base ++ pushed))))
+        → Ends later_base later_ok later_bad (step (god rest (base ++ pushed))))
     → Ends later_base later_ok later_bad (step state)
 and_then {state = state} step sticks (badly errors reason) worse more =
     badly (sticks state errors) (worse reason)
@@ -50,15 +50,15 @@ pub unframe : (base acc : List Tree) {ok outer_ok : Goal} {bad outer_bad : Type 
     → Ends base outer_ok outer_bad state
 unframe base acc (badly errors reason) worse more = badly errors (worse reason)
 unframe base acc (well pushed rest same fine) worse more =
-    well (acc ++ pushed) rest (ap (good rest) (sym (append_assoc base acc pushed)) ∙ same)
+    well (acc ++ pushed) rest (ap (god rest) (sym (append_assoc base acc pushed)) ∙ same)
       (more pushed rest fine)
 
 pub from_empty :
     {base : List Tree} {ok : Goal} {bad : Type 0} (step : S.State → S.State) (text : Input)
-    → Ends base ok bad (step (good text (base ++ [])))
-    → Ends base ok bad (step (good text base))
+    → Ends base ok bad (step (god text (base ++ [])))
+    → Ends base ok bad (step (god text base))
 from_empty {base} {ok} {bad} step text =
-    subst (λ stack. Ends base ok bad (step (good text stack))) (append-nil base)
+    subst (λ stack. Ends base ok bad (step (god text stack))) (append-nil base)
 
 -- A tree's value, and what else is known of its readings.
 pub record Reads (A : Type 0) : Type 1 where
@@ -73,7 +73,7 @@ abbrev pub Does : {A : Type 0} → (S.State → S.State) → Reads A → N.Reade
 Does step how reader =
     Sticks step
     × ((base : List Tree) (text : Input)
-        → Ends base (Yields how (reader text)) (reader text ≡ None) (step (good text base)))
+        → Ends base (Yields how (reader text)) (reader text ≡ None) (step (god text base)))
 
 abbrev pub only_as : {A : Type 0} → (Tree → A) → Reads A
 only_as value = record { value = value; Also = λ _. Unit {0} }
@@ -135,7 +135,7 @@ pub record Agreement (deeper : S.Nested → S.State → S.State) (inner : N.Inne
   pub else_block : Does (deeper S.Nested.else_block) as_a_block inner.else_block
   pub import : Does (deeper S.Nested.import) (as_a Sort.import) inner.import
   pub item_list : Does (deeper S.Nested.item_list) (as_many Sort.item) inner.members
-  pub binary : (lowest : ℕ) (structs : Bool)
+  pub binary : (lowest : ℕ) (structs : Bol)
       → Does (deeper (S.Nested.binary lowest structs)) as_an_expr (inner.operand lowest structs)
 
 pub record Context : Type 0 where

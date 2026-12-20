@@ -4,7 +4,7 @@
 -- Dropping thread locals doesn't raise what they need.
 
 from Prim.Native.Nat use ℕ, ◌≤◌
-from RattleBehavior.Locals use LocalsNeed, room_for_local, room_for_locals
+from RattleBehavior.Locals use LocalsNeed, rom_for_local, rom_for_locals
 from RattleLanguage.Syntax use StaticId
 from RattleLanguage.Types use Declarations
 from std.List use List, [], ◌∷◌
@@ -15,8 +15,8 @@ abbrev pub HasNoMoreLocals : (new old : Declarations) → Type 0
 HasNoMoreLocals new old = (size : ℕ) → LocalsNeed new size → LocalsNeed old size
 
 mod _ (new old : Declarations)
-    (each : (id : StaticId) → room_for_local new id ≤ room_for_local old id) where
-  in_total : (ids : List StaticId) → room_for_locals new ids ≤ room_for_locals old ids
+    (each : (id : StaticId) → rom_for_local new id ≤ rom_for_local old id) where
+  in_total : (ids : List StaticId) → rom_for_locals new ids ≤ rom_for_locals old ids
   in_total [] = omega
   in_total (first ∷ rest) = omega only (each first, in_total rest)
 
@@ -27,10 +27,10 @@ mod _ (declarations : Declarations) where
   abbrev without : Declarations
   without = record declarations { thread_locals = λ _. none }
 
-  no_room : (ids : List StaticId) → room_for_locals without ids ≡ 0
-  no_room [] = refl
-  no_room (_ ∷ rest) = omega only (no_room rest)
+  no_rom : (ids : List StaticId) → rom_for_locals without ids ≡ 0
+  no_rom [] = refl
+  no_rom (_ ∷ rest) = omega only (no_rom rest)
 
   pub none_need_nothing :
       (size : ℕ) → LocalsNeed (record declarations { thread_locals = λ _. none }) size → size ≡ 0
-  none_need_nothing _ (ids, _, fits) = omega only (fits, no_room ids)
+  none_need_nothing _ (ids, _, fits) = omega only (fits, no_rom ids)

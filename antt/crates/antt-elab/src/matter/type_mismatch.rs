@@ -30,13 +30,13 @@ pub enum Finding in TypeMismatch {
         /// how it is written at other parameters; none: antt knows no text for that
         whole: Option<Quoted>,
         /// a list literal stands for the name
-        unwritten: bool,
+        unwritten: bol,
         /// antt read the text for a front end, which has the paths that this lends
-        guest: bool,
+        guest: bol,
         reason: Reason,
     },
-    /// A binder of a λ is annotated with the proofs of a cofibration.
-    BinderAnnotatedAsAProof = "binder-annotated-as-a-proof",
+    /// A binder of a λ is annotated with the profs of a cofibration.
+    BinderAnnotatedAsAProf = "binder-annotated-as-a-prof",
     /// In a face, at an infinitary field of an earlier constructor, a binder of the λ is no plain name. The error's place is the whole λ.
     BinderOfAnInfinitaryFieldIsNoName = "binder-of-an-infinitary-field-is-no-name" {
         /// which of the λ's binders, from 1
@@ -53,7 +53,7 @@ pub enum Finding in TypeMismatch {
     /// Something that is no cofibration stands as the argument of a function from `𝔽`.
     CofibrationExpected = "cofibration-expected" {
         /// it is a variable, of another type than `𝔽`
-        a_variable: bool,
+        a_variable: bol,
     },
     /// A variable stands in a cofibration, and its type is not `𝔽`.
     CofibrationVariableExpected = "cofibration-variable-expected" { actual: ShownTerm, reason: Reason },
@@ -89,7 +89,7 @@ pub enum Finding in TypeMismatch {
         takes: usize,
     },
     /// A point constructor is given fewer arguments than it has fields, and the expected type's binders do not make up for them.
-    ConstructorGivenTooFewArguments = "constructor-given-too-few-arguments" {
+    ConstructorGivenToFewArguments = "constructor-given-to-few-arguments" {
         constructor: NamedItem,
         written: usize,
         counts: Box<Fields>,
@@ -194,7 +194,7 @@ pub enum Finding in TypeMismatch {
         /// the function or constructor whose implicit it is
         of: NamedItem,
         /// an explicit argument, and not the type's end, stopped the search for a further one
-        before_the_next_explicit: bool,
+        before_the_next_explicit: bol,
         /// of which match it is a refusal, where the compiler of matches finds it: in a constructor's pattern
         in_the_match: Option<Box<Of>>,
     },
@@ -203,7 +203,7 @@ pub enum Finding in TypeMismatch {
         /// the binder, which tells the brackets to write
         binder: NamedItem,
         /// it is a pattern or a λ's binder, which may be the name alone
-        binds: bool,
+        binds: bol,
     },
     /// A constructor's target has another index than the expected type, at the first position where the two differ or cannot be told yet.
     IndexOfAConstructor = "index-of-a-constructor" {
@@ -234,7 +234,7 @@ pub enum Finding in TypeMismatch {
         actual: ShownTerm,
         reason: Reason,
         /// the update gives fields inside it
-        in_part: bool,
+        in_part: bol,
     },
     /// A constructor's type ends in a path-type definition whose level argument is written, and is another level than the declaration's.
     LevelArgumentOfAPathTypeIsAnother = "level-argument-of-a-path-type-is-another" {
@@ -360,15 +360,15 @@ pub enum Finding in TypeMismatch {
     NamesNoImplicitField = "names-no-implicit-field" {
         written: NamedItem,
         /// its data type has a parameter of that name
-        a_parameter: bool,
+        a_parameter: bol,
     },
     /// An argument `{x = e}` is given where what is applied takes no implicit argument of that name at that point.
     NoImplicitArgumentOfThatName = "no-implicit-argument-of-that-name" {
         given: NamedItem,
         /// the call has a parameter of that name, of a `mod _` block around it, as an argument already
-        the_block_gives_it: bool,
+        the_block_gives_it: bol,
         /// what is applied is the value of a record that has a field of that name
-        names_a_field: bool,
+        names_a_field: bol,
         /// the implicit arguments that can be given at that point
         expected: Vec<NamedItem>,
     },
@@ -385,7 +385,7 @@ pub enum Finding in TypeMismatch {
         /// the fields that lead to the nearest record further in that has the label, the outermost first; empty if none is found
         further_in: Vec<NamedItem>,
         /// the value is an update, `record r { … }`, whose labels may be dotted
-        an_update: bool,
+        an_update: bol,
     },
     /// A numeral is checked against a native extension's type, and the extension does not read it.
     NotALiteralOfTheExtension = "not-a-literal-of-the-extension" { extension: NamedItem, digits: Quoted },
@@ -400,13 +400,13 @@ pub enum Finding in TypeMismatch {
     /// A partial element is used where the context does not entail the cofibration that it is defined on.
     PartialElementOffItsFace = "partial-element-off-its-face" { defined_on: ShownTerm },
     /// A constructor's type ends in a path-type definition that lacks an explicit argument.
-    PathTypeGivenTooFewArguments = "path-type-given-too-few-arguments" {
+    PathTypeGivenToFewArguments = "path-type-given-to-few-arguments" {
         path_type: NamedItem,
         /// the first of its arguments that is missing, from 1, the implicit ones counted and those of the enclosing `mod _` blocks not
         nth: usize,
     },
-    /// A constructor's type ends in a path-type definition applied to more than it takes. The error's place is the first argument too many.
-    PathTypeGivenTooManyArguments = "path-type-given-too-many-arguments" { path_type: NamedItem },
+    /// A constructor's type ends in a path-type definition applied to more than it takes. The error's place is the first argument to many.
+    PathTypeGivenToManyArguments = "path-type-given-to-many-arguments" { path_type: NamedItem },
     /// A constructor's type ends in a path-type definition whose family or endpoints are parameters of the `mod _` block that it shares with the declaration.
     PathTypeOverTheParametersOfABlock = "path-type-over-the-parameters-of-a-block" { path_type: NamedItem },
     /// A tuple pattern or a record's pattern binds where the function's domain is a binder sort.
@@ -448,7 +448,7 @@ pub enum Finding in TypeMismatch {
         /// its data type, which the extension type ends in
         of: ShownTerm,
         /// the extension type is a path type, and the constructor has one explicit field
-        may_be_mapped: bool,
+        may_be_mapped: bol,
         reason: Reason,
     },
     /// A point constructor is checked against a type that ends, beneath dimensions, in a type not determined yet.
@@ -465,8 +465,8 @@ pub enum Finding in TypeMismatch {
     PrintingTheTwoTypesMetALimit = "printing-the-two-types-met-a-limit" { cut_short: Box<PrintingMetALimit> },
     /// `.k` projects from a `×` type of `k` components or fewer.
     ProductHasFewerComponents = "product-has-fewer-components" { asked: u32, has: usize, of: ShownTerm, reason: Reason },
-    /// The domain of a function type is the proofs of a cofibration, and its binder has a name: `(o : [φ]) → B`.
-    ProofOfACofibrationNamed = "proof-of-a-cofibration-named" {
+    /// The domain of a function type is the profs of a cofibration, and its binder has a name: `(o : [φ]) → B`.
+    ProfOfACofibrationNamed = "prof-of-a-cofibration-named" {
         name: NamedItem,
         /// the domain, as it is written
         domain: Quoted,
@@ -515,14 +515,14 @@ pub enum Finding in TypeMismatch {
         reason: Reason,
     },
     /// A constructor that states its own type is written with more explicit arguments than it has explicit fields.
-    TooManyArgumentsForAConstructor = "too-many-arguments-for-a-constructor" {
+    ToManyArgumentsForAConstructor = "to-many-arguments-for-a-constructor" {
         constructor: NamedItem,
         explicit_fields: usize,
         written: usize,
     },
     /// A constructor that is checked against its data type is written with arguments beyond its last field, the first of them not named. The error stands at that one.
-    TooManyArgumentsForThisConstructor = "too-many-arguments-for-this-constructor" {
-        /// its fields, implicit ones too
+    ToManyArgumentsForThisConstructor = "to-many-arguments-for-this-constructor" {
+        /// its fields, implicit ones to
         fields: usize,
         /// the implicit ones among them that the text leaves out
         implicit_left_out: usize,
@@ -553,7 +553,7 @@ pub enum Finding in TypeMismatch {
         expected: ShownTerm,
         actual: ShownTerm,
         /// it is still a function: it lacks fields or dimensions
-        short_of_arguments: bool,
+        short_of_arguments: bol,
         reason: Reason,
     },
     /// A term has another type than the one that is expected where it stands.
@@ -566,7 +566,7 @@ pub enum Finding in TypeMismatch {
         /// the clauses after the sentence: why the solver said "different", what is shown and what it stands for, what does not compute
         reason: Reason,
         /// one of the two is quoted only as far as `elab::SHOWN_STEPS` steps wrote it out
-        quoted_so_far: bool,
+        quoted_so_far: bol,
     },
     /// A `vin` is checked against a type that is not determined yet.
     VinAtAnOpenType = "vin-at-an-open-type" { undetermined: Box<Undetermined> },
@@ -862,8 +862,8 @@ impl Worded for Finding {
                     to.words("`");
                 }
             }
-            Finding::BinderAnnotatedAsAProof => {
-                to.words("a λ never binds the proof of a cofibration (it is introduced silently where the type is `[φ] → A`)")
+            Finding::BinderAnnotatedAsAProf => {
+                to.words("a λ never binds the prof of a cofibration (it is introduced silently where the type is `[φ] → A`)")
                     .advice()
                     .words("drop this binder");
             }
@@ -974,7 +974,7 @@ impl Worded for Finding {
                 .number(*takes as u64)
                 .words(" of those arguments here");
             }
-            Finding::ConstructorGivenTooFewArguments {
+            Finding::ConstructorGivenToFewArguments {
                 constructor,
                 written,
                 counts,
@@ -1106,7 +1106,7 @@ impl Worded for Finding {
                     .words("`")
                     .clause(reason)
                     .advice()
-                    .words("write `coe`, which moves along the parameters too");
+                    .words("write `coe`, which moves along the parameters to");
             }
             Finding::FieldGivenTwice { field } => {
                 to.words("field ");
@@ -1242,7 +1242,7 @@ impl Worded for Finding {
             } => {
                 to.words("give the field ");
                 ticked(to, field);
-                to.words(if *in_part { " whole" } else { " too" });
+                to.words(if *in_part { " whole" } else { " to" });
                 to.words(": its type names ");
                 ticked(to, names);
                 to.words(", so it is now `")
@@ -1411,7 +1411,7 @@ impl Worded for Finding {
                 ticked(to, declared);
                 to.words(" and ");
                 ticked(to, first);
-                to.words(" end in different `Type ℓ` (write the same level, blanks too)");
+                to.words(" end in different `Type ℓ` (write the same level, blanks to)");
             }
             Finding::MutualFunctionsDifferInLevelParameters {
                 declared,
@@ -1567,13 +1567,13 @@ impl Worded for Finding {
                     .advice()
                     .words("use it under that face of a system or extension type");
             }
-            Finding::PathTypeGivenTooFewArguments { path_type, .. } => {
-                to.words("too few arguments: ");
+            Finding::PathTypeGivenToFewArguments { path_type, .. } => {
+                to.words("to few arguments: ");
                 ticked(to, path_type);
                 to.words(", a path type, takes its family and its endpoints, and a constructor's type gives them all");
             }
-            Finding::PathTypeGivenTooManyArguments { path_type } => {
-                to.words("too many arguments: ");
+            Finding::PathTypeGivenToManyArguments { path_type } => {
+                to.words("to many arguments: ");
                 ticked(to, path_type);
                 to.words(", a path type, takes its family and its endpoints");
             }
@@ -1584,7 +1584,7 @@ impl Worded for Finding {
                     .words("write the extension type `(i : 𝕀) → … [ i = 0 ↦ x | i = 1 ↦ y ]`");
             }
             Finding::PatternAtABinderSort { .. } => {
-                to.words("a tuple pattern or a record's pattern binds a value of a record type, but the function's domain here is the interval, a cofibration or a proof");
+                to.words("a tuple pattern or a record's pattern binds a value of a record type, but the function's domain here is the interval, a cofibration or a prof");
             }
             Finding::PatternAtAnExtensionType => {
                 to.words(
@@ -1731,8 +1731,8 @@ impl Worded for Finding {
                     .words("`")
                     .clause(reason);
             }
-            Finding::ProofOfACofibrationNamed { .. } => {
-                to.words("the proof of a cofibration is never named")
+            Finding::ProfOfACofibrationNamed { .. } => {
+                to.words("the prof of a cofibration is never named")
                     .advice()
                     .words("write `[φ] → …` without a binder name");
             }
@@ -1843,12 +1843,12 @@ impl Worded for Finding {
                     .advice()
                     .words("make the line begin at the parameters of that type");
             }
-            Finding::TooManyArgumentsForAConstructor {
+            Finding::ToManyArgumentsForAConstructor {
                 constructor,
                 explicit_fields,
                 written,
             } => {
-                to.words("too many arguments for constructor ");
+                to.words("to many arguments for constructor ");
                 ticked(to, constructor);
                 to.words(": it has ")
                     .number(*explicit_fields as u64)
@@ -1856,8 +1856,8 @@ impl Worded for Finding {
                     .number(*written as u64)
                     .words(" are written");
             }
-            Finding::TooManyArgumentsForThisConstructor { .. } => {
-                to.words("too many arguments for this constructor");
+            Finding::ToManyArgumentsForThisConstructor { .. } => {
+                to.words("to many arguments for this constructor");
             }
             Finding::TupleAtACompositeType { components } => {
                 to.words("this tuple has ")

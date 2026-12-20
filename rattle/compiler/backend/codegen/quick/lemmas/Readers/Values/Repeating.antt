@@ -8,7 +8,7 @@ from Rattle.flat.specs.Internal.Aggregates use
     AreFields, AreInOrder, AreThere, Copied, Fields, Fills, HoldsByte, HoldsCopies, HoldsFields,
     IsElsewhere, Lists, Widens, filling, span
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, IsFit, IsFree, IsThere, IsUnder, IsWord, KeepsLists, NoVariable, Points, Writes,
+    AddsRom, IsFit, IsFree, IsThere, IsUnder, IsWord, KeepsLists, NoVariable, Points, Writes,
     code_of, made_of, mark_of_object
 from Rattle.flat.specs.Internal.Fine use AreFine
 from Rattle.flat.specs.Internal.Types use IsType, is_scalar
@@ -19,8 +19,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     kept_blank, kept_in_memory, pointer_is_there, scalar_side, still_held, still_made, still_word
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Loading use is_set
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_new, put_part, room_has, was_made
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use added_is_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use made_is_new, put_part, rom_has, was_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use added_is_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_listing, runs_nowhere, still_fit
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use
     ends_before, extends_then, writes_less, writes_then
@@ -35,16 +35,16 @@ from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known
 from Rattle.x64_refinement.specs.Convention use padded
 from RattleLanguage.Bytes use Bytes, in_range, range
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Value use uninit
 from RattleLists.Cases use by_test, same_some
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
 from native.Nat use
     add-zero, div-lt_iff_lt-mul, div-mul-le_self, lt-div-mul-add, mul-div_cancel, mul-le-mul_right,
     suc-mul
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -65,15 +65,15 @@ mod _ (stride times size : ℕ) (total : times * stride ≡ size) where
             absurd (omega only (rw none at total, inside)) in
       (positive, (div-lt_iff_lt-mul positive).1 (rw total inside))
 
-mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
+mod _ (old : Lowerer) (ty : Kept) (rom : ℕ) (element : Datum) where
   abbrev pub IsGathered : (new : Lowerer) (result : Datum)
-      → ((it : Run) → MirState → Copied old new ty room → Facts)
+      → ((it : Run) → MirState → Copied old new ty rom → Facts)
       → Type 1
   IsGathered new result More =
-      Fills old new ty room result (code_of new) (Copied old new ty room)
+      Fills old new ty rom result (code_of new) (Copied old new ty rom)
         (λ asked target.
           (asked.count * element.ty.size ≡ ty.size)
-          × IsElsewhere element asked.source target (span ty room)
+          × IsElsewhere element asked.source target (span ty rom)
           × (old.b.is_reached ≡ true))
         (λ it now asked regs bytes.
           HoldsCopies it now old element asked.source asked.count asked.image regs bytes
@@ -107,14 +107,14 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
 
   mod _ (form : ty.form ≡ Form.Memory) (no_fields : old.fields ≡ []) {new : Lowerer} where
     pub spreads_in_place :
-        ¬ (room ≡ 0)
-        → AreFine old.b × IsWord old room
-        → IsSpread old new room
-        → IsRepeated new (record { ty = ty; at = room })
+        ¬ (rom ≡ 0)
+        → AreFine old.b × IsWord old rom
+        → IsSpread old new rom
+        → IsRepeated new (record { ty = ty; at = rom })
     spreads_in_place given (fine, side) (lists, objects, _, writes) =
-        let result : Datum = record { ty = ty; at = room } in
+        let result : Datum = record { ty = ty; at = rom } in
         let still = still_word writes.extends fine side in
-        let test : eqb room 0 ≡ false = grind_qf only given in
+        let test : eqb rom 0 ≡ false = grind_qf only given in
         record {
           has_type = refl;
           is_there = pointer_is_there new result form still;
@@ -139,23 +139,23 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
                       (total, rw test at apart) reached);
         }
 
-    pub spreads_in_room : {first : Lowerer} (at : ℕ)
-        → room ≡ 0
+    pub spreads_in_rom : {first : Lowerer} (at : ℕ)
+        → rom ≡ 0
         → IsFit old.b × IsThere old element
-        → AddsRoom old first old.inner ty.size at
+        → AddsRom old first old.inner ty.size at
         → IsSpread first new at
         → IsRepeated new (record { ty = ty; at = at })
-    spreads_in_room {first} at is_new (fit, there) added (lists, objects, _, writes) =
+    spreads_in_rom {first} at is_new (fit, there) added (lists, objects, _, writes) =
         let result : Datum = record { ty = ty; at = at } in
         let object = length old.b.objects in
         let size = ty.size in
         let is_made =
           still_made writes.extends (still_fit added.runs.writes fit).1 writes.builds.follows
             (added_is_made added) in
-        let made = is_made.is_room in
-        let earlier = (extends_then added.runs.writes.extends writes.extends).rooms in
+        let made = is_made.is_rom in
+        let earlier = (extends_then added.runs.writes.extends writes.extends).roms in
         let more : length new.b.objects ≡ object + 1 = ap length objects ∙ added.is_next.1 in
-        let whole : span ty room ≡ padded size = rw is_new in
+        let whole : span ty rom ≡ padded size = rw is_new in
         record {
           has_type = refl;
           is_there = pointer_is_there new result form made.has;
@@ -172,7 +172,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
                     made_is_new it old new object _ (omega only more)
                       (was_made it old new object (earlier, ends.is_end.objects) is_made) in
                   let lies = λ (address : ℕ) (inside : in_range (range target size) address ≡ true).
-                    room_has it ends.is_end made (range address 1)
+                    rom_has it ends.is_end made (range address 1)
                       (grind_qf only (inside, is_start)) in
                   goes_then it (made_of first)
                     (λ regs bytes.
@@ -200,7 +200,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
                                 λ other (numbered, _) (found, exists, above, below).
                                   let same : other ≡ object = omega only numbered in
                                   let is_it = same_some (
-                                    sym (ends.is_end.objects object _ made.room)
+                                    sym (ends.is_end.objects object _ made.rom)
                                     ∙ rw same at exists) in
                                   omega only (rw whole at (apart in_memory), inside, is_start,
                                     rw same at above, rw (same, ← is_it) at below));
@@ -314,10 +314,10 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
       → IsThere old element × IsType element.ty
       → ListsCopies l (ty.size / max element.ty.size 1)
       → (new.b.is_reached ≡ l.b.is_reached)
-        × Fills l new ty room result (some (count new.b)) (Bytes × (ℕ → ℕ))
-            (λ asked. AreFields l new ty room asked.0 asked.1)
-            (λ it now asked. HoldsFields l new ty room it now asked.0 asked.1) (λ asked. asked.0)
-      → (More : (it : Run) → MirState → Copied old new ty room → Facts) → IsGathered new result More
+        × Fills l new ty rom result (some (count new.b)) (Bytes × (ℕ → ℕ))
+            (λ asked. AreFields l new ty rom asked.0 asked.1)
+            (λ it now asked. HoldsFields l new ty rom it now asked.0 asked.1) (λ asked. asked.0)
+      → (More : (it : Run) → MirState → Copied old new ty rom → Facts) → IsGathered new result More
 
   builds_from : (fields : Fields) (new : Lowerer) (result : Datum)
       → BuildsCopies (record old { fields = fields }) new result
@@ -333,7 +333,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
         lists = fills.lists;
         place = λ form. elim (fills.place form) [
           | inl (none_given, made) ↦
-              inl (none_given, record { is_room = made.is_room; is_open = made.is_open })
+              inl (none_given, record { is_rom = made.is_rom; is_open = made.is_open })
           | inr given ↦ inr given
         ];
         nests = λ _ never. absurd (rw none at never);
@@ -342,7 +342,7 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
               λ it ends _ _ does known now asked mark target start (total, apart, is_reached).
                 let times = copies_count stride asked.count ty.size total in
                 let within = copy_at stride asked.count ty.size total in
-                let covers = covers_itself it (made_of old) (filling old new ty room it mark target) in
+                let covers = covers_itself it (made_of old) (filling old new ty rom it mark target) in
                 rw (reach ∙ is_reached) (
                   by_test (eqb element.at (2 ^ 32 - 1))
                     (λ test.
@@ -401,11 +401,11 @@ mod _ (old : Lowerer) (ty : Kept) (room : ℕ) (element : Datum) where
         kind there copies
 
 pub gathers_widened :
-    (old middle new : Lowerer) (ty : Kept) (room : ℕ) (element wide result : Datum)
+    (old middle new : Lowerer) (ty : Kept) (rom : ℕ) (element wide result : Datum)
     → ¬ (ty.form ≡ Form.Memory) × (old.fields ≡ [])
     → Widens old middle ty.size element wide
-    → IsGathered middle ty room wide new result (λ _ _ _ _ _. Unit)
-    → IsRepeated old ty room element new result
+    → IsGathered middle ty rom wide new result (λ _ _ _ _ _. Unit)
+    → IsRepeated old ty rom element new result
 gathers_widened _ middle _ _ _ _ _ _ (other, none) early fills = record {
   has_type = fills.has_type;
   is_there = fills.is_there;

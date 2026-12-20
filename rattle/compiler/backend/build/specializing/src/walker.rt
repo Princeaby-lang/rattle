@@ -19,8 +19,8 @@ use specializer::{Instance, Library, Policy, Session, Taken};
 pub(crate) struct Walker<'a> {
     pub(crate) session: Session<'a>,
     pub(crate) worker: Worker,
-    /// A function of which a copy is called, and is too large to write.
-    pub(crate) too_large: Option<Name>,
+    /// A function of which a copy is called, and is to large to write.
+    pub(crate) to_large: Option<Name>,
     offers: &'a Offers,
 }
 
@@ -54,13 +54,13 @@ impl<'a> Walker<'a> {
         Walker {
             session: Session::new(crate_id, library, policy),
             worker: Worker::new(),
-            too_large: None,
+            to_large: None,
             offers,
         }
     }
 
     /// Says whether the function has a new version.
-    pub(crate) fn specialize<level l>(&mut self, id: ItemId, name: &Name) -> bool
+    pub(crate) fn specialize<level l>(&mut self, id: ItemId, name: &Name) -> bol
     where
         l >= 1,
         logic l
@@ -101,7 +101,7 @@ impl<'a> Walker<'a> {
         let is_offered = self.offers.has(instance.generic, Some(&description));
         let (session, worker) = (&mut self.session, &mut self.worker);
         let is_written = write_instance(session, worker, instance, name, description, is_offered);
-        note_unless(is_written, name, &mut self.too_large);
+        note_unless(is_written, name, &mut self.to_large);
         Some(Taken::Made(instance.id, earlier))
     }
 
@@ -129,7 +129,7 @@ impl<'a> Walker<'a> {
         }
     }
 
-    fn pass_next<level l>(&mut self, is_offered: bool)
+    fn pass_next<level l>(&mut self, is_offered: bol)
     where
         l >= 1,
         logic l
@@ -147,7 +147,7 @@ impl<'a> Walker<'a> {
         self.session.set_aside();
     }
 
-    fn recall<level l>(&mut self, id: ItemId) -> bool
+    fn recall<level l>(&mut self, id: ItemId) -> bol
     where
         l >= 1,
         logic l
@@ -157,7 +157,7 @@ impl<'a> Walker<'a> {
     }
 
     /// Says whether the next instance is to be declared.
-    fn queue_exposed<level l>(&mut self) -> bool
+    fn queue_exposed<level l>(&mut self) -> bol
     where
         l >= 1,
         logic l
@@ -186,7 +186,7 @@ impl<'a> Walker<'a> {
 
 /// The link makes the descriptor from what the description names.
 fn declare_if(
-    is_exposed: bool,
+    is_exposed: bol,
     id: ItemId,
     description: &PackedFunction,
     scope: &Scope,
@@ -204,8 +204,8 @@ fn write_function<level l>(
     worker: &mut Worker,
     id: ItemId,
     name: &Name,
-    is_offered: bool,
-) -> bool
+    is_offered: bol,
+) -> bol
 where
     l >= 1,
     logic l
@@ -228,8 +228,8 @@ fn write_instance<level l>(
     instance: Instance,
     name: &Name,
     description: PackedFunction,
-    is_offered: bool,
-) -> bool
+    is_offered: bol,
+) -> bol
 where
     l >= 1,
     logic l
@@ -260,7 +260,7 @@ fn pass_function<level l>(
     session: &mut Session<'_>,
     worker: &mut Worker,
     id: ItemId,
-    is_offered: bool,
+    is_offered: bol,
 )
 where
     l >= 1,
@@ -273,8 +273,8 @@ where
     }
 }
 
-/// The walker that claimed it reports a copy that is too large.
-fn pass_instance<level l>(session: &mut Session<'_>, worker: &mut Worker, is_offered: bool)
+/// The walker that claimed it reports a copy that is to large.
+fn pass_instance<level l>(session: &mut Session<'_>, worker: &mut Worker, is_offered: bol)
 where
     l >= 1,
     logic l
@@ -286,15 +286,15 @@ where
     }
 }
 
-fn is_among(offers: &Offers, next: &Option<(Instance, PackedFunction)>) -> bool {
+fn is_among(offers: &Offers, next: &Option<(Instance, PackedFunction)>) -> bol {
     match next {
         Some((instance, description)) => offers.has(instance.generic, Some(description)),
         None => false,
     }
 }
 
-fn note_unless(is_written: bool, name: &Name, too_large: &mut Option<Name>) {
+fn note_unless(is_written: bol, name: &Name, to_large: &mut Option<Name>) {
     if !is_written {
-        *too_large = Some(name.clone());
+        *to_large = Some(name.clone());
     }
 }

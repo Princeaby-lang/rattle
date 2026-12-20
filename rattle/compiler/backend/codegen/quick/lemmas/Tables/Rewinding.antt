@@ -15,19 +15,19 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Knowing use IsTracked, joined, unreached
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from RattleMirOptimizer.Proofs.Lists use found_below
-from native.Bool use eqb, leb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from RattleMirOptimizer.Profs.Lists use found_below
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label : ℕ)
-    (target : Target) (is_only_way : Bool) (aware : IsAware old whole is_checked)
+mod _ {is_checked : Bol} (old rewound new : Builder) (whole : Program) (label : ℕ)
+    (target : Target) (is_only_way : Bol) (aware : IsAware old whole is_checked)
     (is_target : get_elem? old.targets label ≡ some target)
     (only : is_only_way ≡ true → (target.jumps ≡ 1) × (old.is_reached ≡ false))
     (rewinds : Rewinds old rewound target.first is_only_way)
@@ -45,13 +45,13 @@ mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label :
   here : op_at whole (count old) ≡ marker Kind.Label label
   here = is_there old new _ pushes whole ends λ never. cc only never
 
-  same_loop : new.latest_loop ≡ old.latest_loop
-  same_loop =
-      ap (λ (b : Builder). b.latest_loop) keeps
-      ∙ ap (λ (b : Builder). b.latest_loop) rewinds.rewinds.keeps
+  same_lop : new.latest_lop ≡ old.latest_lop
+  same_lop =
+      ap (λ (b : Builder). b.latest_lop) keeps
+      ∙ ap (λ (b : Builder). b.latest_lop) rewinds.rewinds.keeps
 
-  later : (old.latest_loop ≤ new.latest_loop) × (count old ≤ count new)
-  later = omega only (same_loop, next)
+  later : (old.latest_lop ≤ new.latest_lop) × (count old ≤ count new)
+  later = omega only (same_lop, next)
 
   changes : new.changes ≡ rewound.changes
   changes = ap (λ (b : Builder). b.changes) keeps
@@ -186,10 +186,10 @@ mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label :
         (logged_before variable it.changed early knows.is_logged)
         λ current falls. joins variable it.value falls λ from is_jump.
           let (before, after, _) = jump_is_early from is_jump in
-          knows.held.at_jumps (omega only (current, same_loop)) from label
+          knows.held.at_jumps (omega only (current, same_lop)) from label
             (omega only (early, after), before) is_jump
 
-  undone_knows : (was : Knowledge) (change : Change) (still_holds : Bool)
+  undone_knows : (was : Knowledge) (change : Change) (still_holds : Bol)
       → Undone change
       → (still_holds ≡ true
           → (is_only_way ≡ true) × (change.from ≤ target.first) × (target.first ≤ change.until))
@@ -212,7 +212,7 @@ mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label :
                       (unreached (was_dead old new _ pushes whole ends aware dead))
                       λ from is_jump.
                         let same = (jump_is_early from is_jump).2 one_jump in
-                        logged.held.at_jumps (omega only (current, same_loop)) from label
+                        logged.held.at_jumps (omega only (current, same_lop)) from label
                           (omega only (same, not_early, not_late)) is_jump)
               λ lost. rw lost λ never. absurd (omega only never);
         held = record {
@@ -230,9 +230,9 @@ mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label :
                 | inl unset ↦ absurd (grind_qf only (unset, is_set))
                 | inr (at, there) ↦
                     by_test (ltb position change.changed)
-                      (λ sooner.
+                      (λ soner.
                         let (index, it, found, named, low, high, past) =
-                          before position (grind_qf only sooner) in
+                          before position (grind_qf only soner) in
                         (index, it, found, named, low, high, omega only (past, logged.is_past)))
                       λ since. (at, _, there, refl, grind_qf only since, early, omega only)
               ];
@@ -258,7 +258,7 @@ mod _ {is_checked : Bool} (old rewound new : Builder) (whole : Program) (label :
   pub aware_after_label : IsAware new whole is_checked
   aware_after_label = record {
     has_any = omega only next;
-    loop_is_past = omega only (aware.loop_is_past, same_loop, next);
+    lop_is_past = omega only (aware.lop_is_past, same_lop, next);
     knows = λ variable now found.
         let (was, there, how) = rewinds.rewinds.variables variable now (rw keeps at found) in
         elim how [

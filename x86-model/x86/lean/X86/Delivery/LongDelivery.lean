@@ -36,7 +36,7 @@ def handlerShadow (gate : Gate) : Sem (Option (Bits 64)) := do
   else pure none
 
 /-- The manuals give different error codes. SDM 2A INT n, APM 3 INT. -/
-def badStack (namesStack : Bool) (e : Interrupt) : Sem Unit := do
+def badStack (namesStack : Bol) (e : Interrupt) : Sem Unit := do
   let ss := (← regs).ss.selector
   let named := if ← usually .errorCodeFree namesStack then .segment ss else .none
   raise (.stackFault ⟨named, e.setsExt && !(← shows .badStackInternal)⟩)

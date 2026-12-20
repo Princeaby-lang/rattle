@@ -21,7 +21,7 @@ impl Elaborating {
             table: t.table,
             recorder: recorder_for(opts, Gather::Nothing),
             kept: Default::default(),
-            door: Default::default(),
+            dor: Default::default(),
             next_rebinds: Vec::new(),
             next_binds: Default::default(),
             next_walked: None,
@@ -31,7 +31,7 @@ impl Elaborating {
             free_names: Vec::new(),
             row_index: crate::incr::NameIndex::default(),
             group_reads: Vec::new(),
-            looked_at: Default::default(),
+            loked_at: Default::default(),
             asked_outside: Default::default(),
             walked: Vec::new(),
             header_warnings: Vec::new(),
@@ -70,7 +70,7 @@ impl Elaborating {
             counts_goals: false,
             no_advice: false,
             for_a_print: false,
-            whole_types: opts.whole_types.map(crate::elab::HoverRoom::new),
+            whole_types: opts.whole_types.map(crate::elab::HoverRom::new),
             filled: Vec::new(),
             gather: Gather::Nothing,
             reported: Set::default(),
@@ -97,7 +97,7 @@ impl Elaborating {
 }
 
 /// The read recorder for the file being checked: recording when a cache directory is in use
-/// (a file's records are only ever looked up in one; a run without the cache keys and records nothing).
+/// (a file's records are only ever loked up in one; a run without the cache keys and records nothing).
 pub(super) fn recorder_for(opts: &CheckOptions, gather: Gather) -> crate::incr::Recorder {
     // (a session that records all hover types — the editor's, `antt info`'s — keeps no records of
     // the file: a record would carry no hover entries to reproduce; nor does one whose
@@ -124,7 +124,7 @@ pub(super) fn import_recorder_for(opts: &CheckOptions) -> crate::incr::Recorder 
 /// Whether this session opens an import's record pack, to install groups from it and write it
 /// back: not an editor's that records all types, nor one that gathers ([`Road::Gathering`]), nor one whose host wants none.
 /// A named text that gathers reads its own, and does not write it.
-pub(super) fn uses_record_packs(opts: &CheckOptions, road: Road<'_>, m: &DepModule) -> bool {
+pub(super) fn uses_record_packs(opts: &CheckOptions, road: Road<'_>, m: &DepModule) -> bol {
     let named = road.named() == Some(&m.text.name);
     (opts.keeps_records)(&m.text.name, named || m.artifact_found())
         && !(named && opts.no_advice)
@@ -138,18 +138,18 @@ pub(super) fn uses_record_packs(opts: &CheckOptions, road: Road<'_>, m: &DepModu
 /// What a session's options fix for every group key (crate::incr): the kernel build (`artifact::kernel_id`), the
 /// native extensions enabled, `allow_holes`, and the resource limits (budget
 /// verdicts are functions of them; a group refused at a limit is never written as a record —
-/// its `GroupRecord` says `admitted: false`). And the room of the session's term arena, which is no
-/// task's limit: so that a run takes no work from one whose arena had other room.
+/// its `GroupRecord` says `admitted: false`). And the rom of the session's term arena, which is no
+/// task's limit: so that a run takes no work from one whose arena had other rom.
 ///
-/// The options, the limits and the arena's room are each taken apart with every field named and no `..`: whoever adds a field must say here (and, of an option, in `standing::key`)
-/// whether it goes into the key, and ask whether a checked file must state it too (`Header::not_for`, `not_without`, `not_without_holes`: nothing but
+/// The options, the limits and the arena's rom are each taken apart with every field named and no `..`: whoever adds a field must say here (and, of an option, in `standing::key`)
+/// whether it goes into the key, and ask whether a checked file must state it to (`Header::not_for`, `not_without`, `not_without_holes`: nothing but
 /// this sentence ties a field to those), or why neither.
 pub(super) fn key_prefix(opts: &CheckOptions) -> Vec<u8> {
     key_prefix_under(opts, opts.allow_holes)
 }
 
 /// [`key_prefix`] for a session under `opts` with `--allow-holes` (`allow_holes`) or without it, whatever `opts` says of that.
-pub(super) fn key_prefix_under(opts: &CheckOptions, allow_holes: bool) -> Vec<u8> {
+pub(super) fn key_prefix_under(opts: &CheckOptions, allow_holes: bol) -> Vec<u8> {
     let CheckOptions {
         // (`key_context`'s `types=` holds `note_types`, and a group whose types are recorded saves no record)
         record_info: _,
@@ -250,9 +250,9 @@ pub(super) fn added_natives(natives: antt_terms::native::NativeSet) -> String {
 
 /// The record pack of the module `name` of `library`, for a check under `opts` over `cache`; and why there is no usable one, if there is none.
 ///
-/// Under `--allow-holes` a record that a run WITHOUT the flag made may be installed too, held to its reads like any other: so the pack is told what such a record's key
+/// Under `--allow-holes` a record that a run WITHOUT the flag made may be installed to, held to its reads like any other: so the pack is told what such a record's key
 /// begins with; and where the cache's own directory has no usable pack of the module, the module's pack in a directory below lends its records. (Where it has one, none below is read: an empty
-/// pack hides a bad one below it, as a mark hides a checked file.) A run without the flag looks under its own key alone.
+/// pack hides a bad one below it, as a mark hides a checked file.) A run without the flag loks under its own key alone.
 pub(super) fn pack_for(
     opts: &CheckOptions,
     cache: &Cache,
@@ -275,7 +275,7 @@ pub(super) fn pack_for(
 }
 
 /// Adds to `signatures` those of the modules loaded from the cache (`loaded`, by graph index) that a name of the checked file
-/// leads into, each marked with its module's name, and those of their plug-ins' tactics: what hover shows of an imported name. A hover looks a signature up by the site of
+/// leads into, each marked with its module's name, and those of their plug-ins' tactics: what hover shows of an imported name. A hover loks a signature up by the site of
 /// a row of the resolution table and by nothing else. The rows are the scope checker's, and those that an editor makes of the
 /// projections and labels that the elaborator recorded. So a module that no such row leads into is not parsed: a file's imports reach
 /// many modules, and its names lead into few. A text that this thread's stack cannot parse, though the stack of the check that wrote
@@ -361,9 +361,9 @@ pub(crate) fn write_marker(
 }
 
 /// [`write_marker`] for a run that elaborated a module and could write no checked file for it. Such a marker only records that, so it
-/// gives way to a whole file. Other processes write into the directory too, and one of them may have put a checked file of this build
+/// gives way to a whole file. Other processes write into the directory to, and one of them may have put a checked file of this build
 /// and this source at `path` since this run read what lay there: for a run under other limits, or over another state of the
-/// module's imports, there may be nothing against writing one. So the place is looked at again, right before the write, and such a
+/// module's imports, there may be nothing against writing one. So the place is loked at again, right before the write, and such a
 /// file is left. Whoever reads it judges it for itself. `judged`: the content hash of the whole file that this run read at the
 /// place and found unusable, if there was one: over that file the marker goes.
 ///
@@ -374,7 +374,7 @@ pub(super) fn record_source_only(
     source_hash: &str,
     why: &str,
     judged: Option<&str>,
-) -> bool {
+) -> bol {
     !a_file_was_written_since(path, source_hash, judged, false)
         && write_marker(path, source_hash, why).is_ok()
 }
@@ -385,8 +385,8 @@ pub(super) fn a_file_was_written_since(
     path: &std::path::Path,
     source_hash: &str,
     judged: Option<&str>,
-    whole: bool,
-) -> bool {
+    whole: bol,
+) -> bol {
     let lies_there = std::fs::read(path)
         .ok()
         .and_then(|bytes| crate::artifact::Header::parse(&bytes).ok());
@@ -427,7 +427,7 @@ pub(crate) enum Retired {
 }
 
 /// Get a known-bad artifact out of the next run's way: a source-only marker in its place, whole
-/// ([`write_marker`]); failing that (a full disk, a name too long for a temporary beside it) the file
+/// ([`write_marker`]); failing that (a full disk, a name to long for a temporary beside it) the file
 /// removed.
 ///
 /// `lies_below`: the file that failed was read below the cache's own directory ([`CheckOptions::cache_below`]), where it
@@ -440,7 +440,7 @@ pub(crate) fn retire_artifact(
     path: &std::path::Path,
     source_hash: &str,
     why: &str,
-    lies_below: bool,
+    lies_below: bol,
 ) -> Retired {
     // (a cache's own directory into which nothing has been saved yet need not be there)
     let folder = path.parent().map_or(Ok(()), std::fs::create_dir_all);
@@ -452,7 +452,7 @@ pub(crate) fn retire_artifact(
     }
     match std::fs::remove_file(path) {
         Ok(()) => Retired::Removed,
-        // (a file another process removed meanwhile is as good as removed)
+        // (a file another process removed meanwhile is as god as removed)
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Retired::Removed,
         Err(_) => Retired::Stuck(first),
     }
@@ -474,9 +474,9 @@ pub(super) fn read_for_the_visit(
     cache: &Cache,
     below: &Lower,
     name: &str,
-    head_alone: bool,
-    allow_holes: bool,
-    over_parts: bool,
+    head_alone: bol,
+    allow_holes: bol,
+    over_parts: bol,
 ) -> (ReadFrom, Result<CachedFile, Result<String, std::io::Error>>) {
     let (at, read) = below::read_first(cache, below, name, head_alone, allow_holes);
     let retires = matches!(&read, Ok(file) if retires_a_file_that_failed_to_load(file.head()));
@@ -492,13 +492,13 @@ pub(super) fn read_for_the_visit(
 }
 
 /// Whether some directory of `below` may hold the module `name`, and a lower step states a hash for it: in a check that could hold a part, the
-/// modules whose files are taken from below. (The check's own modules, which no listed directory may hold, cost no look.)
-pub(super) fn a_lower_step_answers_for(below: &Lower, name: &str) -> bool {
+/// modules whose files are taken from below. (The check's own modules, which no listed directory may hold, cost no lok.)
+pub(super) fn a_lower_step_answers_for(below: &Lower, name: &str) -> bol {
     below.holders(name).next().is_some() && below::Stated::of(below, name, "").is_some()
 }
 
-/// Whether the file with this head is a marker that took the place of a file which failed part-way through loading, or made the loader panic.
-pub(super) fn retires_a_file_that_failed_to_load(h: crate::artifact::Head<'_>) -> bool {
+/// Whether the file with this head is a marker that tok the place of a file which failed part-way through loading, or made the loader panic.
+pub(super) fn retires_a_file_that_failed_to_load(h: crate::artifact::Head<'_>) -> bol {
     let why = h.why();
     h.source_only()
         && (why.strip_prefix("RoundTrip(\""))
@@ -520,7 +520,7 @@ pub(crate) fn retired_words(retired: &Retired) -> String {
 }
 
 /// What a message about a cache file that had to be deleted says next: that it was, or, when it
-/// could not be (`removed`: what `std::fs::remove_file` said; a file already gone is as good),
+/// could not be (`removed`: what `std::fs::remove_file` said; a file already gone is as god),
 /// what to do instead.
 pub(crate) fn removal_words(path: &std::path::Path, removed: &std::io::Result<()>) -> String {
     match removed {
@@ -536,7 +536,7 @@ pub(crate) fn removal_words(path: &std::path::Path, removed: &std::io::Result<()
 }
 
 /// Whether the read `r` reads now as it did, by `shows`, which is what its owner's file shows.
-pub(super) fn held_by(shows: &crate::artifact::Shown, r: crate::artifact::ReadRef<'_>) -> bool {
+pub(super) fn held_by(shows: &crate::artifact::Shown, r: crate::artifact::ReadRef<'_>) -> bol {
     held_under(shows, || shows.under(r.name), r)
 }
 
@@ -545,11 +545,11 @@ pub(super) fn held_under<'s>(
     shows: &'s crate::artifact::Shown,
     its: impl FnOnce() -> crate::artifact::ShownUnder<'s>,
     r: crate::artifact::ReadRef<'_>,
-) -> bool {
+) -> bol {
     use crate::records::{NAME_FREE, NAME_TAKEN, ReadKind};
     match r.kind {
         ReadKind::Standing => shows.stand(r.name),
-        // (what was looked for and not found is shown by no entry)
+        // (what was loked for and not found is shown by no entry)
         ReadKind::Named => its().hash(r.kind).unwrap_or(NAME_FREE) == r.hash,
         // (a row or an item of that name in the owner's file means that the name is taken)
         ReadKind::NameTaken => {
@@ -566,7 +566,7 @@ pub(super) fn held_under<'s>(
     }
 }
 
-/// [`held_by`] for the reads of one file, in their order. The reads of one name stand together, so what is shown under it is looked for once.
+/// [`held_by`] for the reads of one file, in their order. The reads of one name stand together, so what is shown under it is loked for once.
 #[derive(Default)]
 pub(super) struct ReadsInTurn<'s>(
     Option<((*const u8, usize, usize), crate::artifact::ShownUnder<'s>)>,
@@ -579,7 +579,7 @@ impl<'s> ReadsInTurn<'s> {
         shows: &'s crate::artifact::Shown,
         r: crate::artifact::ReadRef<'_>,
         place: usize,
-    ) -> bool {
+    ) -> bol {
         let of = (r.name.as_ptr(), r.name.len(), place);
         self.0 = self.0.filter(|(was, _)| *was == of);
         let its = || self.0.get_or_insert_with(|| (of, shows.under(r.name))).1;
@@ -589,7 +589,7 @@ impl<'s> ReadsInTurn<'s> {
 
 impl SoFar<'_> {
     /// Whether the module named `module` has a file that this run wrote or found valid.
-    pub(super) fn has_file(&self, module: &str) -> bool {
+    pub(super) fn has_file(&self, module: &str) -> bol {
         (self.graph.index.get(module)).is_some_and(|&j| self.content[j].is_some())
     }
 
@@ -625,8 +625,8 @@ impl SoFar<'_> {
         &self,
         r: crate::artifact::ReadRef<'_>,
         hashed: Option<&below::Stated>,
-        then_a_part: &dyn Fn(&str) -> bool,
-    ) -> bool {
+        then_a_part: &dyn Fn(&str) -> bol,
+    ) -> bol {
         use crate::records::ReadKind::{Body, Iface, NameTaken, Named, RestsOn, Scope};
         use crate::records::{NAME_FREE, NAME_NOT_CARRIED};
         let a_row_was_found = r.kind == Named && ![NAME_FREE, NAME_NOT_CARRIED].contains(&r.hash);
@@ -647,7 +647,7 @@ impl SoFar<'_> {
 
     /// Whether the read `r` is of a module of which the session has a part alone; or, in a session that holds a part, asks what counts as
     /// a module's name.
-    pub(super) fn of_a_part(&self, r: crate::artifact::ReadRef<'_>) -> bool {
+    pub(super) fn of_a_part(&self, r: crate::artifact::ReadRef<'_>) -> bol {
         // (What counts as a module's name, which only the display asks, goes by the modules that the session holds and the items that they
         // brought. A session over parts holds fewer than the step that wrote the file: of what that step reached, only what is carried.)
         if r.kind == crate::records::ReadKind::ModuleNamed {
@@ -663,12 +663,12 @@ impl SoFar<'_> {
     }
 
     /// Whether the read `r` reads now as it did, by what its owner's file shows.
-    pub(super) fn holds_by_its_owners_file(&self, r: crate::artifact::ReadRef<'_>) -> bool {
+    pub(super) fn holds_by_its_owners_file(&self, r: crate::artifact::ReadRef<'_>) -> bol {
         (r.owner.and_then(|owner| self.shows_of(owner))).is_some_and(|shows| held_by(&shows, r))
     }
 
     /// Whether what `owner` shows cannot be had because another run has written its file anew since this one loaded or wrote it, or since its line was made.
-    pub(super) fn lost_the_file_of(&self, owner: &str) -> bool {
+    pub(super) fn lost_the_file_of(&self, owner: &str) -> bol {
         let j = self.graph.index.get(owner);
         let m = j.map(|&j| &self.graph.mods[j]);
         let lost = |m: &DepModule| match m.file().zip(m.cached_at.as_ref()) {
@@ -681,7 +681,7 @@ impl SoFar<'_> {
 
     /// Whether the [`crate::records::ReadKind::Named`] read `r` reads now as it did: by its owner's table if the session holds it, else by
     /// what the owner's file shows. `a_steps`: it is of a lower step's file, and that step answers for a name that it did not find where this run has a part that lacks rows.
-    pub(super) fn says_as_read(&self, r: &crate::artifact::OwnedRead, a_steps: bool) -> bool {
+    pub(super) fn says_as_read(&self, r: &crate::artifact::OwnedRead, a_steps: bol) -> bol {
         use crate::records::{NAME_FREE, NAME_NOT_CARRIED};
         let held = (r.owner.as_deref())
             .and_then(|owner| self.graph.index.get(owner))
@@ -689,7 +689,7 @@ impl SoFar<'_> {
         match (held, r.read.name.split_once(' ')) {
             (Some((j, exports)), Some((view, spelling)))
                 if (exports.whole || view != "all")
-                    && !crate::artifact::is_not_looked_up(exports, spelling) =>
+                    && !crate::artifact::is_not_loked_up(exports, spelling) =>
             {
                 let t = match view {
                     "all" => std::sync::Arc::clone(exports),
@@ -704,9 +704,9 @@ impl SoFar<'_> {
 
     /// The hash of module `j`'s table ([`crate::artifact::shallow_exports_hash`]), of all its rows (`whole`) or of the
     /// `pub` ones. If the session holds the module: computed on first use from its table in `done`, and remembered in
-    /// `cells`. If the loop left it unopened: what the head of its file states. `None` for a module with no table
-    /// (the loop has not come to it, or it was stopped).
-    fn table_hash(&self, j: usize, whole: bool) -> Option<String> {
+    /// `cells`. If the lop left it unopened: what the head of its file states. `None` for a module with no table
+    /// (the lop has not come to it, or it was stopped).
+    fn table_hash(&self, j: usize, whole: bol) -> Option<String> {
         // (a part states no hash of its module's table: a word stands there, which a file of a module above the part states in its turn)
         let unread = self.graph.mods[j].unread.as_deref();
         if let Some(word) = unread.and_then(standing::Unread::table_of_a_part) {
@@ -740,15 +740,15 @@ impl SoFar<'_> {
     }
 
     /// [`Self::table_hash`] of the module named `module`.
-    pub(super) fn table_of(&self, module: &str, whole: bool) -> Option<String> {
+    pub(super) fn table_of(&self, module: &str, whole: bol) -> Option<String> {
         self.table_hash(*self.graph.index.get(module)?, whole)
     }
 
     /// The line of a cached file for module `j`, whose table the file's module consumed in these `views` (the `pub`
     /// rows, all rows). `None`: the module has no file in this run, or no table. (Of a module that came as a part the line has the
     /// part's word for both views, consumed or not: so whoever judges the file later knows that it was written over a part. For a view that was consumed it is the word on the part's `exports` line.)
-    pub(super) fn line(&self, j: usize, views: [bool; 2]) -> Option<crate::artifact::SeenLine> {
-        let table = |whole: bool| match views[usize::from(whole)] {
+    pub(super) fn line(&self, j: usize, views: [bol; 2]) -> Option<crate::artifact::SeenLine> {
+        let table = |whole: bol| match views[usize::from(whole)] {
             true => self.table_hash(j, whole).map(Some),
             false => Some((self.graph.mods[j].is_part()).then(|| crate::carried::NOTHING.into())),
         };
@@ -846,7 +846,7 @@ pub(super) fn given_tactics_shown<'m>(
 /// Load module `k` from its cached file, its items admitted on trust ([`crate::artifact::load`]). What unwinds out of
 /// the load ends the run: the tables' state after it is not vouched for. It is caught to say which file was loading
 /// and, after a panic, to get that file out of the NEXT run's way.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 pub(super) fn load_on_trust(
     graph: &DepGraph,
     k: usize,
@@ -868,7 +868,7 @@ pub(super) fn load_on_trust(
     let loading = std::panic::AssertUnwindSafe(|| {
         let before = table.items_so_far(&globals);
         enter_given_tactics(&m.text, FileId(k as u32 + 1), table, scope_globals);
-        let rank = graph.ranks.as_ref().expect("the checking loop has begun")[k];
+        let rank = graph.ranks.as_ref().expect("the checking lop has begun")[k];
         let (globals, loaded) = crate::artifact::load(
             text,
             header,
@@ -908,10 +908,10 @@ pub(crate) struct Loading {
     path: std::path::PathBuf,
     /// the file that was read, which may lie below the cache's own directory
     read: String,
-    lies_below: bool,
+    lies_below: bol,
     cache_dir: std::path::PathBuf,
     /// whether the check reads directories below the cache's own
-    reads_below: bool,
+    reads_below: bol,
 }
 
 impl Loading {
@@ -986,19 +986,19 @@ impl UnfoldRanks {
         UnfoldRanks {
             layers,
             library_named,
-            root: resolve.project().and_then(|(_, root)| root),
+            rot: resolve.project().and_then(|(_, rot)| rot),
             layer: vec![1; graph.mods.len()],
             height: vec![0; graph.mods.len()],
             rank: vec![0; graph.mods.len()],
         }
     }
 
-    /// The loop has come to the module `k`, after all that it imports, and its edges are settled: its number.
+    /// The lop has come to the module `k`, after all that it imports, and its edges are settled: its number.
     pub(super) fn come_to(&mut self, graph: &DepGraph, k: usize) -> u64 {
         let m = &graph.mods[k];
         let library = match &m.text.library {
             Some(name) => self.library_named.get(&name[..]).copied(),
-            None => self.root,
+            None => self.rot,
         };
         // (a `use` line that nothing uses counts for nothing here: to take it off moves no number)
         self.layer[k] = (graph.imports_used(k).map(|i| self.layer[i]))
@@ -1023,7 +1023,7 @@ impl UnfoldRanks {
 
     /// [`Self::stands`] of a module of `library`, by that of the imports that count.
     pub(super) fn over(&self, library: Option<&str>, imports: impl Iterator<Item = u64>) -> u64 {
-        let library = library.map_or(self.root, |name| self.library_named.get(name).copied());
+        let library = library.map_or(self.rot, |name| self.library_named.get(name).copied());
         let (mut layer, mut height) = (library.map(|lib| self.layers[lib]), 0);
         for stands in imports {
             layer = layer.max(Some(stands >> (LAYER_AT - HEIGHT_AT)));
@@ -1032,14 +1032,14 @@ impl UnfoldRanks {
         Self::stands(layer.unwrap_or(1), height + 1)
     }
 
-    /// The graph has `modules` modules now: some have entered since the loop began.
-    pub(super) fn make_room(&mut self, modules: usize) {
+    /// The graph has `modules` modules now: some have entered since the lop began.
+    pub(super) fn make_rom(&mut self, modules: usize) {
         self.layer.resize(modules, 1);
         self.height.resize(modules, 0);
         self.rank.resize(modules, 0);
     }
 
-    /// The number of the module `k`, if the loop has come to it.
+    /// The number of the module `k`, if the lop has come to it.
     pub(super) fn of(&self, k: usize) -> Option<u64> {
         (self.height[k] > 0).then_some(self.rank[k])
     }
@@ -1071,7 +1071,7 @@ pub(crate) fn numbered(rank: u64) -> antt_text::binary::Numbering {
 /// Whether one of these lines of a checked file says that its module was a part where the file was written ([`SoFar::line`]).
 pub(super) fn written_over_a_part<'l>(
     lines: impl IntoIterator<Item = &'l crate::artifact::SeenLine>,
-) -> bool {
+) -> bol {
     (lines.into_iter()).any(|line| {
         line.tables
             .iter()
@@ -1085,17 +1085,17 @@ pub(super) fn written_over_a_part<'l>(
 pub(super) const ABOVE_EVERY_MODULE: u64 = 63;
 
 /// Whether the unfolding help of one of `decls` has no line yet ([`DepGraph::hold_the_advised_use_lines`]).
-pub(super) fn wants_a_line(decls: &[DeclReport]) -> bool {
+pub(super) fn wants_a_line(decls: &[DeclReport]) -> bol {
     let mut helps = decls.iter().filter_map(|d| d.unfolding_help.as_deref());
     helps.any(|help| help.runs > 0 && help.line.is_none())
 }
 
-/// Loads `wanted`, modules that the checking loop has left unopened, in the order in which the loop came to them. It is called before anything is asked of the session for a module,
+/// Loads `wanted`, modules that the checking lop has left unopened, in the order in which the lop came to them. It is called before anything is asked of the session for a module,
 /// with what that module reaches through its imports, less what is left for late: nothing else can be asked about on its account. So modules do
 /// not enter the kernel in the graph's order. Of two definitions of two modules conversion unfolds the one of greater
 /// rank ([`UnfoldRanks`]), and a check in which two modules' ranks tie is refused, so that order doesn't count. `Err`: one of them could not be
 /// loaded, and the pass ended there; which, and why.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 pub(super) fn open_unopened(
     ranks: &[u64],
     wanted: &[usize],
@@ -1107,12 +1107,12 @@ pub(super) fn open_unopened(
     row_index: &std::cell::RefCell<crate::incr::NameIndex>,
     builtins: &Builtins,
     cache: &Cache,
-    cache_debug: bool,
+    cache_debug: bol,
     (mut loader, opened_late, also, opens_late): (
         Option<&mut crate::by_need::Loader>,
         &mut crate::by_need::OpenedLate,
         &mut Vec<usize>,
-        bool,
+        bol,
     ),
 ) -> (Globals, Result<(), (usize, crate::artifact::Refused)>) {
     // (what an opening needed has been opened with it)
@@ -1263,7 +1263,7 @@ pub(super) fn open_unopened(
         let rows = file.head().without_bodies(&m.text.src).unwrap_or_default();
         let bodyless: Vec<String> = rows.iter().map(|d| d.name.clone()).collect();
         // BY NEED: its rows and its data declarations; the rest when it is asked for. No group of the kernel's is
-        // opened: what its types need of lower modules enters too, and stays.
+        // opened: what its types need of lower modules enters to, and stays.
         if let Some((loader, rest)) = loader.as_deref_mut().zip(rest) {
             loader.in_hand(Some(k), numbered(ranks[k]).after);
             enter_given_tactics(&m.text, FileId(k as u32 + 1), table, scope_globals);
@@ -1346,7 +1346,7 @@ pub(super) fn open_unopened(
 
 /// The origin of a module that was taken from its checked file; `in_part`: the file is of a module that was not admitted whole ([`crate::artifact::Stated::in_part`]).
 pub(crate) fn taken_from(
-    in_part: bool,
+    in_part: bol,
     items: usize,
     declarations: usize,
     notes: Vec<crate::artifact::NotedDecl>,
@@ -1371,7 +1371,7 @@ impl InPart {
     /// `steps_last`: a refusal at the step limit counts as lasting, since a task's steps go by the texts. `reads_unknown`: [`Elaborating::skipped_on_reads_unknown`].
     pub(super) fn of(
         decls: &[DeclReport],
-        (allow_holes, steps_last): (bool, bool),
+        (allow_holes, steps_last): (bol, bol),
         reads_unknown: &crate::hash::TextSet<String>,
     ) -> Option<InPart> {
         let lasts = |limit| steps_last && matches!(limit, Some(Limit::Steps | Limit::Toil));
@@ -1436,9 +1436,9 @@ impl InPart {
 pub(super) fn to_be_elaborated(
     (graph, limits): (&DepGraph, &antt_terms::store::Limits),
     k: usize,
-    stale: &[bool],
-    again: &mut [bool],
-) -> (bool, bool) {
+    stale: &[bol],
+    again: &mut [bol],
+) -> (bol, bol) {
     let m = &graph.mods[k];
     // (a part is of no text)
     let of_this_text = |h: crate::artifact::Head<'_>| {

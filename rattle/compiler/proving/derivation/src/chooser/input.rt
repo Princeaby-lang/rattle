@@ -7,10 +7,10 @@ ghost { from Rattle.body.specs.Internal.Readers use HasNames };
 ghost { from Rattle.body.specs.Ranges use HasPoint };
 ghost { from Rattle.body.specs.Reading use read };
 ghost { from Rattle.derivation.specs.Handles.Input use body_of };
-ghost { from Rattle.derivation.specs.Handles.Lookups use AreFor };
+ghost { from Rattle.derivation.specs.Handles.Lokups use AreFor };
 ghost { from RattleLemmas.Quantifiers use All };
 
-use crate::lookups::Lookups;
+use crate::lokups::Lokups;
 use crate::source::{Reader, Source};
 use base::Name;
 use body::{Arm, Place, Point, Ranged, Statement, Variable};
@@ -21,12 +21,12 @@ use types::Access;
 pub(crate) struct Input<'a> {
     source: Source<'a>,
     pub(crate) solution: &'a Solution,
-    /// The same, for what is looked up by point or variable.
+    /// The same, for what is loked up by point or variable.
     pub(crate) solved: Solved<'a>,
-    lookups: &'a Lookups<'a>,
+    lokups: &'a Lokups<'a>,
     pub(crate) by_hand: &'a [Name],
-    pub(crate) may_be_canceled: bool,
-    ghost has_lookups: { AreFor (read solved.function) lookups.now },
+    pub(crate) may_be_canceled: bol,
+    ghost has_lokups: { AreFor (read solved.function) lokups.now },
     ghost has_names: { HasNames (read solved.function) },
 }
 
@@ -35,7 +35,7 @@ impl<'a> Input<'a> {
       from Rattle.body.specs.Ranges use
         CanEnter, HasKeys, HasPlace, HasPoint, HasVariable, Leads, StatementIn, points_of
     };
-    ghost { from Rattle.derivation.specs.Handles.Lookups use ArmsFit, Fits, Lends };
+    ghost { from Rattle.derivation.specs.Handles.Lokups use ArmsFit, Fits, Lends };
     ghost { from Rattle.derivation.specs.Handles.Reader use body_in };
     ghost { from Rattle.derivation.specs.Handles.Input use body_of };
     ghost { from RattleLemmas.Quantifiers use All };
@@ -44,12 +44,12 @@ impl<'a> Input<'a> {
     pub(crate) fn new(
         source: Source<'a>,
         function: Ranged<'a>,
-        lookups: &'a Lookups<'a>,
+        lokups: &'a Lokups<'a>,
         solution: &'a Solution,
         by_hand: &'a [Name],
-        may_be_canceled: bool,
+        may_be_canceled: bol,
     ) -> Option<Self>
-        requires { AreFor (read function) lookups.now }
+        requires { AreFor (read function) lokups.now }
         ensures body { IfSome result λ it. body_of it ≡ read function }
         ensures names { IfSome result λ _. HasNames (read function) }
     {
@@ -61,7 +61,7 @@ impl<'a> Input<'a> {
             source,
             solution,
             solved,
-            lookups,
+            lokups,
             by_hand,
             may_be_canceled,
         })
@@ -74,7 +74,7 @@ impl<'a> Input<'a> {
         requires leads { (targets : ℕ) × Leads (body_of self.now) targets point.field-0 end.field-0 }
         ensures point { HasPoint (body_of self.now) point }
         ensures has { StatementIn (body_of self.now) result.0.now }
-        ensures fits { Fits (body_of self.now) self.now.lookups.now result.0.now }
+        ensures fits { Fits (body_of self.now) self.now.lokups.now result.0.now }
         ensures leads {
             (targets : ℕ)
             → Leads (body_of self.now) targets point.field-0 end.field-0
@@ -87,9 +87,9 @@ impl<'a> Input<'a> {
 
     pub(crate) fn lent_by(&self, variable: Variable) -> Access
         requires variable { HasVariable (body_of self.now) variable }
-        requires lends { Lends (body_of self.now) self.now.lookups.now variable }
+        requires lends { Lends (body_of self.now) self.now.lokups.now variable }
     {
-        self.lookups.lent_by(self.ranged(), variable)
+        self.lokups.lent_by(self.ranged(), variable)
     }
 
     /// The variant that an arm is for, if the switch is on an enum and the arm has one key.
@@ -97,10 +97,10 @@ impl<'a> Input<'a> {
         requires place { HasPlace (body_of self.now) place }
         requires index { index < length arms.now }
         requires keys { All (HasKeys (body_of self.now)) arms.now }
-        requires fit { ArmsFit (body_of self.now) self.now.lookups.now place arms.now }
+        requires fit { ArmsFit (body_of self.now) self.now.lokups.now place arms.now }
     {
         let function = self.ranged();
-        let count = self.lookups.of_place(function, place).variants?;
+        let count = self.lokups.of_place(function, place).variants?;
         only_key(function.keys(arms[index]), count)
     }
 
@@ -115,10 +115,10 @@ impl<'a> Input<'a> {
     pub(crate) fn source(&self) -> Reader<'a>
         ensures { body_in result ≡ body_of self.now }
     {
-        Reader::new(self.source, self.ranged(), self.lookups)
+        Reader::new(self.source, self.ranged(), self.lokups)
     }
 
-    pub(crate) fn is_by_hand(&self, point: Point) -> bool
+    pub(crate) fn is_by_hand(&self, point: Point) -> bol
         requires { HasPoint (body_of self.now) point }
     {
         for wanted in self.by_hand {

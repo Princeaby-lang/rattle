@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A vector statement that can only choose, and then fault.
+-- A vector statement that can only chose, and then fault.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌
 from Rattle.specializer_rules.specs.Decoding use are_read, is_late, reads_of, rvalue_reads
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Faults use none_after, rvalue_unread
 from RattleDenotation.Context use Action, Context, concrete, gives, has_type, type_layout
 from RattleDenotation.Denotation use
-    Flow, choose_nans, finish_with, or_fault, run_action, run_actions, run_statement
+    Flow, chose_nans, finish_with, or_fault, run_action, run_actions, run_statement
 from RattleDenotation.Expressions use Locals, gives_in, holds_of, read, with_bits
 from RattleDenotation.Vectors use
     Plan, as_all_ones, as_index, as_vector, becomes_bytes, build, fold_from, for_lanes, in_lane,
@@ -20,22 +20,22 @@ from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     BinaryOp, Local, Mask, Mode, Operand, Rvalue, Ty, VectorOp, all_ones_if, any_nan, assign,
-    binary, bit_cast, cast, choose_bits, constant, copy, each_lane, first_lanes, fold, from_array,
+    binary, bit_cast, cast, chose_bits, constant, copy, each_lane, first_lanes, fold, from_array,
     get_lane, intrinsic, lane_indices, mul_add, operand, reinterpret, rounding_cast,
     saturating_cast, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd,
-    swizzle, to_array, to_bitmask, to_bools, top_bits, true_lanes, truncating_cast, unary, vector
+    swizzle, to_array, to_bitmask, to_bols, top_bits, true_lanes, truncating_cast, unary, vector
 from RattleLanguage.Types use Concrete, Declarations, same_type, scalar, simd_of
 from RattleLanguage.Value use Value, has_nan, maybe_nan
-from RattleMirOptimizer.Proofs.Hiding.Laws use drop_choice, hides_at, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Laws use drop_choice, hides_at, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Leaves use Parts, inside, lane_parts, tested_by, vector_parts
-from RattleTrees.Node use choose, fault, ret, ω
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Node use chose, fault, ret, ω
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -43,17 +43,17 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub data Fizzles {A : Type 0} : Code A → Type 0 where
   faults : {it : Code A} → it ≡ node fault → Fizzles it
-  chooses :
-      {it : Code A} (next : ℕ → Code A) → it ≡ node (choose ω next) → Fizzles (next 0) → Fizzles it
+  choses :
+      {it : Code A} (next : ℕ → Code A) → it ≡ node (chose ω next) → Fizzles (next 0) → Fizzles it
 
 pub fizzles_at : {A : Type 0} {s t : Code A} → s ≡ t → Fizzles t → Fizzles s
 fizzles_at p (faults q) = faults (p ∙ q)
-fizzles_at p (chooses next q later) = chooses next (p ∙ q) later
+fizzles_at p (choses next q later) = choses next (p ∙ q) later
 
 pub fizzles_then : {A B : Type 0} {s : Code A} (k : A → Code B) → Fizzles s → Fizzles (s >>= k)
 fizzles_then k (faults p) = faults (ap (λ it. it >>= k) p ∙ fault-bind k)
-fizzles_then k (chooses next p later) =
-    chooses (λ choice. next choice >>= k) (ap (λ it. it >>= k) p ∙ node-bind (choose ω next) k)
+fizzles_then k (choses next p later) =
+    choses (λ choice. next choice >>= k) (ap (λ it. it >>= k) p ∙ node-bind (chose ω next) k)
       (fizzles_then k later)
 
 pub fizzles_hides :
@@ -61,17 +61,17 @@ pub fizzles_hides :
     → Fizzles s
     → Hides setting Q now t s
 fizzles_hides (faults p) = hides_at refl p hides_fault
-fizzles_hides (chooses next p later) = hides_at refl p (drop_choice ω next 0 (fizzles_hides later))
+fizzles_hides (choses next p later) = hides_at refl p (drop_choice ω next 0 (fizzles_hides later))
 
 after_nans : {A : Type 0} (found : Option Value) (k : ℕ → Code A)
     → Fizzles (k 0)
-    → Fizzles (choose_nans found >>= k)
+    → Fizzles (chose_nans found >>= k)
 after_nans found k later = by_test (holds_of found has_nan)
   where
-    by_test : (test : Bool) → Fizzles (cond test (node (choose ω pure)) (pure 0) >>= k)
+    by_test : (test : Bol) → Fizzles (cond test (node (chose ω pure)) (pure 0) >>= k)
     by_test false = fizzles_at (pure-bind 0 k) later
     by_test true =
-        chooses (λ choice. pure choice >>= k) (node-bind (choose ω pure) k)
+        choses (λ choice. pure choice >>= k) (node-bind (chose ω pure) k)
           (fizzles_at (pure-bind 0 k) later)
 
 -- ## Lanes that touch nothing
@@ -79,7 +79,7 @@ after_nans found k later = by_test (holds_of found has_nan)
 data IsCalm : Option Action → Type 0 where
   does_nothing : IsCalm none
   returns : {value : Value} → IsCalm (gives value)
-  picks : {next : ℕ → Option Value} → IsCalm (some (choose ω next))
+  picks : {next : ℕ → Option Value} → IsCalm (some (chose ω next))
 
 abbrev AreCalm : List (Option Action) → Type 0
 AreCalm [] = Unit
@@ -96,7 +96,7 @@ calm_action : {A : Type 0} (it : Option Action) (k : Value → Code A)
 calm_action _ k does_nothing _ = faults (fault-bind k)
 calm_action _ k (returns {value}) later = fizzles_at (pure-bind value k) (later value)
 calm_action _ k (picks {next}) later =
-    chooses (λ choice. or_fault (next choice) >>= k) (node-bind _ k) (by_choice (next 0))
+    choses (λ choice. or_fault (next choice) >>= k) (node-bind _ k) (by_choice (next 0))
   where
     by_choice : (found : Option Value) → Fizzles (or_fault found >>= k)
     by_choice none = faults (fault-bind k)
@@ -118,7 +118,7 @@ calm_after : {A : Type 0} (found : Option A) (next : A → Option Action)
 calm_after none _ _ = does_nothing
 calm_after (some a) _ each = each a
 
-calm_if : (test : Bool) {it : Option Action} → IsCalm it → IsCalm (cond test it none)
+calm_if : (test : Bol) {it : Option Action} → IsCalm it → IsCalm (cond test it none)
 calm_if true calm = calm
 calm_if false _ = does_nothing
 
@@ -128,7 +128,7 @@ plans_after : {A : Type 0} (found : Option A) (next : A → Option Plan)
 plans_after none _ _ = no_plan
 plans_after (some a) _ each = each a
 
-plans_if : (test : Bool) {it : Option Plan} → HasCalmLanes it → HasCalmLanes (cond test it none)
+plans_if : (test : Bol) {it : Option Plan} → HasCalmLanes it → HasCalmLanes (cond test it none)
 plans_if true calm = calm
 plans_if false _ = no_plan
 
@@ -145,11 +145,11 @@ calm_result any_nan _ = does_nothing
 calm_result _ _ = returns
 
 calm_ones : (ty : Ty) (it : Action) → IsCalm (as_all_ones ty it)
-calm_ones (Ty.int _) (ret (Value.bool _)) = returns
+calm_ones (Ty.int _) (ret (Value.bol _)) = returns
 calm_ones _ _ = does_nothing
 
 -- The others either compute freely in each lane or reach memory.
-abbrev pub only_moves : VectorOp → Bool
+abbrev pub only_moves : VectorOp → Bol
 only_moves (each_lane _) = false
 only_moves it = is_some (vector_parts it)
 
@@ -224,13 +224,13 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
         calm_after (bind (read_lane context m ty nans indices count lane) as_index) _ λ index.
           calm_after (zero_of it.lane_type) _
             λ _. calm_after (entries_of block it.values count lane) _ λ _. returns
-  is_calm (to_bools mask) _ =
+  is_calm (to_bols mask) _ =
       calm_build _
         λ _ count lane. calm_after (is_active context m ty nans mask count lane) _ λ _. returns
   is_calm (to_bitmask mask) _ =
       plans_after
         (bind (read_vector context m ty nans mask) λ it.
-          traverse {B = Bool} (elim [ Value.bool holds ↦ some holds | other ↦ top_bit other ])
+          traverse {B = Bol} (elim [ Value.bol holds ↦ some holds | other ↦ top_bit other ])
             it.values)
         _ λ active. plans_if (leb (length active) 64) (planned tt)
   is_calm (from_array source) _ =
@@ -279,7 +279,7 @@ lane_reads (mul_add _ _ _ _ _) it is = (rw (← some-injective _ it is), refl)
 lane_reads (saturating_cast _ _ _) it is = (rw (← some-injective _ it is), refl)
 lane_reads (bit_cast _ _ _) it is = (rw (← some-injective _ it is), refl)
 lane_reads (rounding_cast _ _ _ _) it is = (rw (← some-injective _ it is), refl)
-lane_reads (choose_bits _ _) it is = (rw (← some-injective _ it is), refl)
+lane_reads (chose_bits _ _) it is = (rw (← some-injective _ it is), refl)
 lane_reads (intrinsic _ _) it is = (rw (← some-injective _ it is), refl)
 lane_reads _ _ never = absurd (cc only never)
 
@@ -363,7 +363,7 @@ mod _ (context : Context) (m : Locals) (ty : Ty) (nans : ℕ) where
         λ _ count. rw (lane_stops e count (rw (same_reads all_ones_if (lane_parts e)) at p))
   stops (VectorOp.select mask _ _) p =
       stops_build _ λ _ count. grind_qf only (p, is_inactive mask count 0)
-  stops (to_bools mask) p = stops_build _ λ _ count. grind_qf only (p, is_inactive mask count 0)
+  stops (to_bols mask) p = stops_build _ λ _ count. grind_qf only (p, is_inactive mask count 0)
   stops (set_lane _ _ _) p = stops_build _ λ _ _. grind_qf only p
   stops (shuffle _ _ _) p = stops_build _ λ _ _. grind_qf only p
   stops (shuffle_by _ _ _) p = stops_build _ λ _ _. grind_qf only p

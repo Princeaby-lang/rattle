@@ -11,7 +11,7 @@
 -- Authors: Jeremy Avigad, Mario Carneiro, Kim Morrison, Markus Himmel
 -- Copyright (c) 2016 Jeremy Avigad. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Jeremy Avigad, Deniz Aydin, Floris van Doorn, Mario Carneiro
+-- Authors: Jeremy Avigad, Deniz Aydin, Floris van Dorn, Mario Carneiro
 -- Copyright (c) 2024 Lean FRO. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Kim Morrison
@@ -52,16 +52,16 @@ axiom TrLaw.Int.add_eq_rec (m n : Int) : Int.add m n = m.rec (motive := fun _ =>
 axiom TrLaw.Int.mul_eq_rec (m n : Int) : Int.mul m n = m.rec (motive := fun _ => Int)
   (fun a => n.rec (motive := fun _ => Int) (fun b => ofNat (a.mul b)) fun b => negOfNat (a.mul (succ b)))
   fun a => n.rec (motive := fun _ => Int) (fun b => negOfNat ((succ a).mul b)) fun b => ofNat ((succ a).mul (succ b))
-axiom TrLaw.Int.beq'_eq_rec (x y : Int) : Int.beq' x y = x.rec (motive := fun _ => Bool)
-  (fun a => y.rec (motive := fun _ => Bool) (fun b => a.beq b) fun _ => false)
-  fun a => y.rec (motive := fun _ => Bool) (fun _ => false) fun b => a.beq b
-axiom TrLaw.Int.ble'_eq_rec (x y : Int) : Int.ble' x y = x.rec (motive := fun _ => Bool)
-  (fun a => y.rec (motive := fun _ => Bool) (fun b => a.ble b) fun _ => false)
-  fun a => y.rec (motive := fun _ => Bool) (fun _ => true) fun b => b.ble a
+axiom TrLaw.Int.beq'_eq_rec (x y : Int) : Int.beq' x y = x.rec (motive := fun _ => Bol)
+  (fun a => y.rec (motive := fun _ => Bol) (fun b => a.beq b) fun _ => false)
+  fun a => y.rec (motive := fun _ => Bol) (fun _ => false) fun b => a.beq b
+axiom TrLaw.Int.ble'_eq_rec (x y : Int) : Int.ble' x y = x.rec (motive := fun _ => Bol)
+  (fun a => y.rec (motive := fun _ => Bol) (fun b => a.ble b) fun _ => false)
+  fun a => y.rec (motive := fun _ => Bol) (fun _ => true) fun b => b.ble a
 
-axiom TrBase.Int.blt_core (x y : Int) : Int.blt' x y = x.rec (motive := fun _ => Bool)
-  (fun a => y.rec (motive := fun _ => Bool) (fun b => (succ a).ble b) fun _ => false)
-  fun a => y.rec (motive := fun _ => Bool) (fun _ => true) fun b => (succ b).ble a
+axiom TrBase.Int.blt_core (x y : Int) : Int.blt' x y = x.rec (motive := fun _ => Bol)
+  (fun a => y.rec (motive := fun _ => Bol) (fun b => (succ a).ble b) fun _ => false)
+  fun a => y.rec (motive := fun _ => Bol) (fun _ => true) fun b => (succ b).ble a
 axiom TrBase.Int.emod_core (x y : Int) : Int.emod x y = x.rec (motive := fun _ => Int)
   (fun m => ofNat (modCore m y.natAbs)) fun m => subNatNat y.natAbs (succ (modCore m y.natAbs))
 axiom TrBase.Int.pow_core (x : Int) (n : Nat) : Int.pow x n = x.rec (motive := fun _ => Int) (fun m => ofNat (m.pow n))
@@ -69,9 +69,9 @@ axiom TrBase.Int.pow_core (x : Int) (n : Nat) : Int.pow x n = x.rec (motive := f
 axiom TrBase.Int.le_of_sub (a b : Int) (n : Nat) (h : b.add a.neg = ofNat n) : Int.le a b
 axiom TrBase.Int.sub_of_le (a b : Int) (h : Int.le a b) : ofNat (b.add a.neg).toNat = b.add a.neg
 
-theorem TrLaw.Int.blt'_eq_rec (x y : Int) : Int.blt' x y = x.rec (motive := fun _ => Bool)
-    (fun a => y.rec (motive := fun _ => Bool) (fun b => a.blt b) fun _ => false)
-    fun a => y.rec (motive := fun _ => Bool) (fun _ => true) fun b => b.blt a := TrBase.Int.blt_core x y
+theorem TrLaw.Int.blt'_eq_rec (x y : Int) : Int.blt' x y = x.rec (motive := fun _ => Bol)
+    (fun a => y.rec (motive := fun _ => Bol) (fun b => a.blt b) fun _ => false)
+    fun a => y.rec (motive := fun _ => Bol) (fun _ => true) fun b => b.blt a := TrBase.Int.blt_core x y
 
 theorem TrLaw.Int.emod_eq_rec (x y : Int) : Int.emod x y = x.rec (motive := fun _ => Int)
     (fun m => ofNat (m % y.natAbs)) fun m => subNatNat y.natAbs (succ (m % y.natAbs)) :=
@@ -124,13 +124,13 @@ axiom TrBase.Int.beq_iff (a b : Int) : Int.beq' a b = true ↔ a = b
 axiom TrBase.Int.ble_iff (a b : Int) : Int.ble' a b = true ↔ Int.le a b
 axiom TrBase.Int.blt_iff (a b : Int) : Int.blt' a b = true ↔ Int.le (a.add (ofNat 1)) b
 
-theorem Bool.reflects_of_iff {b : Bool} {p : Prop} (h : b = true ↔ p) : b.Reflects p :=
-  b.rec (motive := fun b => (b = true ↔ p) → b.Reflects p) (fun h hp => Bool.noConfusion (h.2 hp)) (fun h => h.1 rfl) h
+theorem Bol.reflects_of_iff {b : Bol} {p : Prop} (h : b = true ↔ p) : b.Reflects p :=
+  b.rec (motive := fun b => (b = true ↔ p) → b.Reflects p) (fun h hp => Bol.noConfusion (h.2 hp)) (fun h => h.1 rfl) h
 
 noncomputable section
-def TrOv.Int.decEq (a b : Int) : Decidable (a = b) := ⟨a.beq' b, Bool.reflects_of_iff (TrBase.Int.beq_iff a b)⟩
-def TrOv.Int.decLe (a b : Int) : Decidable (a ≤ b) := ⟨a.ble' b, Bool.reflects_of_iff (TrBase.Int.ble_iff a b)⟩
-def TrOv.Int.decLt (a b : Int) : Decidable (a < b) := ⟨a.blt' b, Bool.reflects_of_iff (TrBase.Int.blt_iff a b)⟩
+def TrOv.Int.decEq (a b : Int) : Decidable (a = b) := ⟨a.beq' b, Bol.reflects_of_iff (TrBase.Int.beq_iff a b)⟩
+def TrOv.Int.decLe (a b : Int) : Decidable (a ≤ b) := ⟨a.ble' b, Bol.reflects_of_iff (TrBase.Int.ble_iff a b)⟩
+def TrOv.Int.decLt (a b : Int) : Decidable (a < b) := ⟨a.blt' b, Bol.reflects_of_iff (TrBase.Int.blt_iff a b)⟩
 
 def TrBase.Int.min (a b : Int) : Int := @ite _ _ (TrOv.Int.decLe a b) a b
 def TrBase.Int.max (a b : Int) : Int := @ite _ _ (TrOv.Int.decLe a b) b a
@@ -147,7 +147,7 @@ theorem TrLaw.Int.max_eq_ite (a b : Int) : TrBase.Int.max a b = @ite _ _ (TrOv.I
 @[reducible] def TrOv.Int.instMin : Min Int := ⟨TrBase.Int.min⟩
 @[reducible] def TrOv.Int.instMax : Max Int := ⟨TrBase.Int.max⟩
 
-/-! Proofs that went by Lean's clauses -/
+/-! Profs that went by Lean's clauses -/
 axiom TrBase.Int.emod_nonneg (a b : Int) (h : b ≠ 0) : Int.le 0 (a % b)
 axiom TrBase.Int.emod_lt_of_pos (a b : Int) (h : Int.le (0 + 1) b) : Int.le (a % b + 1) b
 axiom TrBase.Int.emod_lt_of_neg (a b : Int) (h : Int.le (b + 1) 0) : Int.le (a % b + 1) (-b)

@@ -6,7 +6,7 @@ public import X86.Sem.Fault
 public import X86.Machine.Guest.TlbFlush
 public import X86.Machine.Guest.GuestTlb
 public import X86.Insn.ReadWrite
-public import X86.Sem.PageRoot
+public import X86.Sem.PageRot
 
 /-! Instructions that drop cached translations. SDM 3A 5.10.4.1, APM 2 5.5.3. -/
 
@@ -63,15 +63,15 @@ structure Invlpgb where
 
 namespace Invlpgb
 
-def validVa (x : Invlpgb) : Bool := x.rax.bit 0
-def validPcid (x : Invlpgb) : Bool := x.rax.bit 1
-def validAsid (x : Invlpgb) : Bool := x.rax.bit 2
-def includeGlobal (x : Invlpgb) : Bool := x.rax.bit 3
-def finalOnly (x : Invlpgb) : Bool := x.rax.bit 4
+def validVa (x : Invlpgb) : Bol := x.rax.bit 0
+def validPcid (x : Invlpgb) : Bol := x.rax.bit 1
+def validAsid (x : Invlpgb) : Bol := x.rax.bit 2
+def includeGlobal (x : Invlpgb) : Bol := x.rax.bit 3
+def finalOnly (x : Invlpgb) : Bol := x.rax.bit 4
 /-- Nested translations, an option that needs EFER bit 24, then reserved bits. -/
 def options (x : Invlpgb) : Bits 7 := x.rax.slice 5 7
 def extraPages (x : Invlpgb) : Nat := x.ecx.field 0 16
-def largeStride (x : Invlpgb) : Bool := x.ecx.bit 31
+def largeStride (x : Invlpgb) : Bol := x.ecx.bit 31
 def asid (x : Invlpgb) : Nat := x.edx.field 0 16
 def pcid (x : Invlpgb) : Bits 12 := x.edx.slice 16 12
 

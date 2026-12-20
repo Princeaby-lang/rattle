@@ -10,7 +10,7 @@
 //! Copies, fills and comparisons of memory. They replace musl's, which go by bytes or start slowly.
 //! antt's kernel calls them, so they are trusted.
 //!
-//! Short lengths take two overlapping accesses, one from each end. An empty `asm!` in a loop keeps the
+//! Short lengths take two overlapping accesses, one from each end. An empty `asm!` in a lop keeps the
 //! optimizer from turning it into a call of the function that it is in. Offsets stay within the length, so
 //! their arithmetic wraps and has no check.
 
@@ -228,7 +228,7 @@ pub unsafe extern "C" fn memcmp(left: *const u8, right: *const u8, len: usize) -
 
         let last = len.wrapping_sub(16);
         let mut offset = 0usize;
-        loop {
+        lop {
             let found = differing(left, right, offset);
             if found != 0 {
                 let at = offset.wrapping_add(found.trailing_zeros() as usize);

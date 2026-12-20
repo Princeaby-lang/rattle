@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a trial run of a loop knows of a value.
+//! What a trial run of a lop knows of a value.
 
 ghost { from Rattle.mir_optimizer.specs.Propagating.Facts use Has };
-ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, room };
+ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, rom };
 
 use super::lending::Storages;
 use super::rvalues::Knowledge;
@@ -34,7 +34,7 @@ pub fn constant(ty: Ty, bits: u64) -> Value {
     );
     let is_narrow = matches!(
         ty,
-        Ty::Bool | Ty::Int(IntTy::U8 | IntTy::I8 | IntTy::U16 | IntTy::I16)
+        Ty::Bol | Ty::Int(IntTy::U8 | IntTy::I8 | IntTy::U16 | IntTy::I16)
     );
     if (is_wide && bits < SMALL) || (is_narrow && bits < 64) {
         Value::Number(bits)
@@ -43,7 +43,7 @@ pub fn constant(ty: Ty, bits: u64) -> Value {
     }
 }
 
-/// Only what propagation folds too, or it would miss the end of a loop that it writes out.
+/// Only what propagation folds to, or it would miss the end of a lop that it writes out.
 fn compute(op: BinaryOp, ty: Ty, a: u64, b: u64) -> Option<u64> {
     let is_signed = matches!(
         ty,
@@ -62,7 +62,7 @@ fn compute(op: BinaryOp, ty: Ty, a: u64, b: u64) -> Option<u64> {
     }
 }
 
-fn holds(op: BinaryOp, a: u64, b: u64) -> Option<bool> {
+fn holds(op: BinaryOp, a: u64, b: u64) -> Option<bol> {
     match op {
         BinaryOp::Eq => Some(a == b),
         BinaryOp::Ne => Some(a != b),
@@ -87,9 +87,9 @@ pub fn binary(op: BinaryOp, ty: Ty, a: Value, b: Value) -> Value {
     }
 }
 
-fn is_storage(knowledge: &Knowledge, lent: &Storages, pointer: Operand) -> bool
+fn is_storage(knowledge: &Knowledge, lent: &Storages, pointer: Operand) -> bol
     requires sized { IsSized knowledge.now }
-    requires names { Has (room knowledge.now) pointer }
+    requires names { Has (rom knowledge.now) pointer }
 {
     match pointer {
         Operand::Copy(local) => {
@@ -99,9 +99,9 @@ fn is_storage(knowledge: &Knowledge, lent: &Storages, pointer: Operand) -> bool
     }
 }
 
-pub fn is_counter(knowledge: &Knowledge, local: Local) -> bool
+pub fn is_counter(knowledge: &Knowledge, local: Local) -> bol
     requires sized { IsSized knowledge.now }
-    requires names { local < room knowledge.now }
+    requires names { local < rom knowledge.now }
 {
     matches!(
         knowledge.facts.equal(Operand::Copy(local)),
@@ -109,10 +109,10 @@ pub fn is_counter(knowledge: &Knowledge, local: Local) -> bool
     )
 }
 
-/// What the local holds at the top of the loop.
+/// What the local holds at the top of the lop.
 pub fn at_top(knowledge: &Knowledge, lent: &Storages, local: Local) -> Value
     requires sized { IsSized knowledge.now }
-    requires names { local < room knowledge.now }
+    requires names { local < rom knowledge.now }
 {
     let value = knowledge.value(Operand::Copy(local));
     if let Operand::Constant(ty, bits) = value {

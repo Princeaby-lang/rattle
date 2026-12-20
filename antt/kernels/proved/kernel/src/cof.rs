@@ -35,7 +35,7 @@ pub fn narrow(cx: T, marks: u8) -> T {
 
 /// 0, 1 or a variable of 𝕀.
 #[inline(always)]
-pub fn is_dim(r: T) -> bool {
+pub fn is_dim(r: T) -> bol {
     tag(r) == I0 || tag(r) == I1 || tag(r) == FVAR && tag(kid(r, 0)) == DIMT
 }
 
@@ -57,7 +57,7 @@ pub fn class_of(cx: T, mut r: T) -> T {
 
 /// Two dimensions are equal under `cx`.
 #[inline(always)]
-pub fn same_dim(cx: T, r: T, s: T) -> bool {
+pub fn same_dim(cx: T, r: T, s: T) -> bol {
     same(class_of(cx, r), class_of(cx, s))
 }
 
@@ -67,7 +67,7 @@ pub fn end_of(cx: T, r: T) -> u8 {
     tag(class_of(cx, r))
 }
 
-fn is_assumed(mut cx: T, alpha: T) -> bool {
+fn is_assumed(mut cx: T, alpha: T) -> bol {
     while tag(cx) == CAND {
         if same(kid(cx, 1), alpha) {
             return true;
@@ -78,7 +78,7 @@ fn is_assumed(mut cx: T, alpha: T) -> bool {
 }
 
 /// Both sides of ∧ and ∨ are read, so that φ is known to be a cofibration.
-fn truth(m: &mut M, cx: T, phi: T) -> bool {
+fn truth(m: &mut M, cx: T, phi: T) -> bol {
     let phi = expose(m, phi);
     match tag(phi) {
         TOP => true,
@@ -104,7 +104,7 @@ fn truth(m: &mut M, cx: T, phi: T) -> bool {
 }
 
 /// `cx` entails φ. What is no cofibration is refused.
-pub fn holds(m: &mut M, cx: T, phi: T) -> bool {
+pub fn holds(m: &mut M, cx: T, phi: T) -> bol {
     if advice::cof::is_small(&mut m.adv, cx, phi) {
         return truth(m, cx, phi);
     }
@@ -231,7 +231,7 @@ pub fn clauses(m: &mut M, cx: T, phi: T) -> T {
 }
 
 /// ψ holds wherever `cx` and φ do.
-pub fn entails(m: &mut M, cx: T, phi: T, psi: T) -> bool {
+pub fn entails(m: &mut M, cx: T, phi: T, psi: T) -> bol {
     let all = clauses(m, cx, phi);
     let mut k = 0;
     while k < len(all) {
@@ -244,6 +244,6 @@ pub fn entails(m: &mut M, cx: T, phi: T, psi: T) -> bool {
 }
 
 /// Each entails the other under `cx`.
-pub fn equivalent(m: &mut M, cx: T, phi: T, psi: T) -> bool {
+pub fn equivalent(m: &mut M, cx: T, phi: T, psi: T) -> bol {
     same(phi, psi) || entails(m, cx, phi, psi) && entails(m, cx, psi, phi)
 }

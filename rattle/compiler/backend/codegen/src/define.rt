@@ -5,7 +5,7 @@
 
 ghost {
   from Rattle.codegen.specs.Internal.Definitions use
-    Adds, DefinesDeclaration, HasBody, HasCode, HasPart, HasStatic, IsRoomFor, own_terms,
+    Adds, DefinesDeclaration, HasBody, HasCode, HasPart, HasStatic, IsRomFor, own_terms,
     terms_among
 };
 ghost { from Rattle.mir.specs.Items use static_of };
@@ -23,10 +23,10 @@ use object::{Code, Contents, Data, Declaration, Definition, Pointer, Symbol};
 use std::sync::Arc;
 use x64_backend::{Compiled, Refusal, Signatures};
 
-/// The backend refuses any part of MIR that its proof doesn't cover.
-pub(crate) const PROVED_ONLY: bool = true;
+/// The backend refuses any part of MIR that its prof doesn't cover.
+pub(crate) const PROVED_ONLY: bol = true;
 
-pub const ALL_OF_MIR: bool = false;
+pub const ALL_OF_MIR: bol = false;
 
 /// Buffers that are reused from one item to the next.
 #[derive(Drop)]
@@ -53,9 +53,9 @@ impl Scratch {
     }
 }
 
-/// A function with no generic parameters can't use a type that is too large, or nests too deeply.
+/// A function with no generic parameters can't use a type that is to large, or nests to deeply.
 #[never_panics]
-pub fn can_compile(function: &Function<'_>, layouts: &Layouts<'_>) -> bool {
+pub fn can_compile(function: &Function<'_>, layouts: &Layouts<'_>) -> bol {
     function.generics.parameter_count > 0 || x64_backend::can_start(function, layouts)
 }
 
@@ -64,7 +64,7 @@ pub fn can_define(
     declaration: &mir::Declaration<'_>,
     layouts: &Layouts<'_>,
     scratch: &Scratch,
-) -> bool {
+) -> bol {
     match declaration {
         mir::Declaration::Static(it) => x64_backend::can_store(it.ty, layouts),
         _ => true,
@@ -158,7 +158,7 @@ pub fn define_descriptor(declared: &Declaration, id: ItemId, out: &mut Vec<Defin
 fn define_entries(
     declared: &Declaration,
     id: ItemId,
-    thunk: Option<(Code, bool)>,
+    thunk: Option<(Code, bol)>,
     body: Code,
     out: &mut Vec<Definition>,
 )
@@ -236,7 +236,7 @@ fn closed<'a>(terms: List<'a, Term<'a>>) -> Generics<'a>
     }
 }
 
-/// Refuses a thread local whose type is too large, and a type or an impl that has no recipe.
+/// Refuses a thread local whose type is to large, and a type or an impl that has no recipe.
 #[never_panics]
 pub fn define_declaration(
     declared: &Declaration,
@@ -257,10 +257,10 @@ pub fn define_declaration(
         mir::Declaration::Impl(it) => define_impl(declared, id, it, recipes, out)?,
         mir::Declaration::Static(it) => define_static(declared, it, layouts, out)?,
         mir::Declaration::ThreadLocal(it) => {
-            let Some(room) = room_for(it, layouts) else {
+            let Some(rom) = rom_for(it, layouts) else {
                 return Err(Refusal::LargeType);
             };
-            define(declared, Symbol::ThreadLocal(id), room, out);
+            define(declared, Symbol::ThreadLocal(id), rom, out);
         }
     }
     Ok(())
@@ -314,8 +314,8 @@ fn define_static(
 }
 
 #[never_panics]
-fn room_for(item: &ThreadLocal<'_>, layouts: &Layouts<'_>) -> Option<Contents>
-    ensures { IfSome result (IsRoomFor item.now.ty layouts.now) }
+fn rom_for(item: &ThreadLocal<'_>, layouts: &Layouts<'_>) -> Option<Contents>
+    ensures { IfSome result (IsRomFor item.now.ty layouts.now) }
 {
     let shape = layouts.shape(item.ty)?;
     let layout = layouts.layout(shape);
@@ -357,10 +357,10 @@ pub(crate) fn definition(declared: &Declaration, symbol: Symbol, contents: Conte
 #[never_panics]
 pub fn declare_copy(
     copy: &crate::Named<mir::PackedFunction>,
-    room: &mut crate::copies::Room,
+    rom: &mut crate::copies::Rom,
     scratch: &mut Scratch,
 ) -> Vec<Definition> {
-    if !room.takes(copy) {
+    if !rom.takes(copy) {
         return Vec::new();
     }
 

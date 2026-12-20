@@ -23,7 +23,7 @@ from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Layout.Scalars use Layout, scalar_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Local, Operand, Ty, constant, copy, i128, local_types, non_null, raw_pointer, u128
 from RattleLanguage.Target use x86_64
@@ -35,23 +35,23 @@ from RattleMini.Frames use Home, first_home
 from RattleMini.Objects use size
 from RattleMini.Statements.Calls use
     Passed, a_number, address_at, as_word, is_word, keep_result, put, word_at, word_in
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Changes use
     home_facts, is_ordered, is_unreachable, value_is_of, with_value
-from RattleMiniProof.Activation.Trees use assuming, unless_fault, world_on
-from RattleMiniProof.Control.Claims use GoesOn, IsAt
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Trees use assuming, unless_fault, world_on
+from RattleMiniProf.Control.Claims use GoesOn, IsAt
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use
     Activation, At, Described, HasValue, Heap, HoldsAt, IsFrame, IsLaidOut, Ready, Scope,
     encoding_in, frame_pointer
-from RattleMiniProof.Machine.Commands.Steps use effective-below
-from RattleMiniProof.Machine.Placed use past, size_of-nothing
-from RattleMiniProof.Machine.X64.Steps use step
-from RattleMiniProof.Objects.Claims use IsOf
-from RattleMiniProof.Objects.Layouts use size_found
-from RattleMiniProof.Objects.Typing use address_is_word, is_of_type, same_passing, size_of_value
+from RattleMiniProf.Machine.Commands.Steps use effective-below
+from RattleMiniProf.Machine.Placed use past, size_of-nothing
+from RattleMiniProf.Machine.X64.Steps use step
+from RattleMiniProf.Objects.Claims use IsOf
+from RattleMiniProf.Objects.Layouts use size_found
+from RattleMiniProf.Objects.Typing use address_is_word, is_of_type, same_passing, size_of_value
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use cond, true
+from native.Bol use eqb
+from std.Bol use cond, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -81,7 +81,7 @@ scalar_is_small (Ty.float binary64) _ _ found = rw (← some-injective _ _ found
 scalar_is_small (Ty.maybe_nan binary32) _ _ found = rw (← some-injective _ _ found) omega
 scalar_is_small (Ty.maybe_nan binary64) _ _ found = rw (← some-injective _ _ found) omega
 scalar_is_small Ty.unit _ _ found = rw (← some-injective _ _ found) omega
-scalar_is_small Ty.bool _ _ found = rw (← some-injective _ _ found) omega
+scalar_is_small Ty.bol _ _ found = rw (← some-injective _ _ found) omega
 scalar_is_small raw_pointer _ _ found = rw (← some-injective _ _ found) omega
 scalar_is_small non_null _ _ found = rw (← some-injective _ _ found) omega
 scalar_is_small _ _ _ found = absurd (cc only found)
@@ -104,7 +104,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
         → Holds declarations (Encodes Describes memory) value (word_bytes (bits % 2 ^ 64))
     holds_constant Ty.unit _ _ _ found _ =
         rw (← (only_if_found _ _ found).1) (holds_unit declarations is_for_x86 Describes memory _)
-    holds_constant Ty.bool bits _ _ found _ =
+    holds_constant Ty.bol bits _ _ found _ =
         let (small, same) = only_if_found _ _ found in
         rw (← same)
           (holds_of_represents declarations is_for_x86 Describes memory _ _ (grind_qf only small))
@@ -212,24 +212,24 @@ mod _ {linked : Linked} (this : Activation linked) where
 
   home_in_word :
       {memory : Memory} {bytes : ℕ → ℕ} {local : Local} {value : Value}
-      (has : HasValue this memory bytes local value) (room : ℕ)
+      (has : HasValue this memory bytes local value) (rom : ℕ)
       → ((a : ℕ) → bytes a < 256)
       → is_word has.home.type ≡ true
-      → has.home.size ≡ room
-      → let it : Passed = elim room [ zero ↦ a_number 0 | suc _ ↦ word_at has.home.depth ] in
+      → has.home.size ≡ rom
+      → let it : Passed = elim rom [ zero ↦ a_number 0 | suc _ ↦ word_at has.home.depth ] in
         IsInside it × IsInWord memory value (word_for bytes it)
-  home_in_word {local} {value} has zero _ _ is_room =
+  home_in_word {local} {value} has zero _ _ is_rom =
       let facts = home_facts this local has.home has.is_home in
       let sized =
         size_of_value this.context.declarations value _ _ (value_is_of this has) facts.has_size in
-      (tt, holds_moves _ has.holds λ _ inside. absurd (omega only (inside, sized, is_room)))
-  home_in_word {bytes} {local} {value} has (suc _) are_bytes is is_room =
+      (tt, holds_moves _ has.holds λ _ inside. absurd (omega only (inside, sized, is_rom)))
+  home_in_word {bytes} {local} {value} has (suc _) are_bytes is is_rom =
       let facts = home_facts this local has.home has.is_home in
       let sized =
         size_of_value this.context.declarations value _ _ (value_is_of this has) facts.has_size in
       let small =
         word_is_small this.context.declarations context_is_for_x86 _ _ is facts.has_size in
-      (omega only (facts.is_inside, is_room),
+      (omega only (facts.is_inside, is_rom),
         holds_moves _ has.holds λ i inside.
           let address = frame_pointer this - has.home.depth in
           omega only (word_bytes-load 8 address i bytes (omega only (inside, sized, small)),
@@ -366,7 +366,7 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
                 (kept s.bytes
                   (holds_moves _ holds λ _ inside. absurd (omega only (inside, sized, is_empty))))
                 λ _. inl refl)
-            λ has_room well_formed.
+            λ has_rom well_formed.
               let address = frame_pointer this - home.depth in
               let new = stored 8 address (s.register Rax) s.bytes in
               with_value ready.frame well_formed target value new
@@ -376,14 +376,14 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
                 λ a.
                   let cases : ((a < address) ⊎ (address + 8 ≤ a))
                       ⊎ ((address ≤ a) × (a < address + padded home.size)) =
-                    omega only has_room in
+                    omega only has_rom in
                   elim cases [
                     | inl apart ↦ inl (stored_elsewhere 8 address _ s.bytes a apart)
                     | inr inside ↦ inr (inl inside)
                   ])
     where
-      by_size : (room : ℕ)
-          → home.size ≡ room
+      by_size : (rom : ℕ)
+          → home.size ≡ rom
           → IsAt this (keep_result home) from
           → (home.size ≡ 0
               → IsWellFormed this.host.setting h.memory s.bytes
@@ -395,15 +395,15 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
                   h.memory
                   (stored 8 (frame_pointer this - home.depth) (s.register Rax) s.bytes))
           → At this goal scope.frames (rest (normally (update locals target value))) h from s
-      by_size zero is_room _ if_empty _ = assuming λ well_formed _. record {
+      by_size zero is_rom _ if_empty _ = assuming λ well_formed _. record {
         from =
-            same_address (rw is_room (omega only size_of-nothing))
+            same_address (rw is_rom (omega only size_of-nothing))
               (goes_on _ h s (record {
                 registers = ready.registers;
-                frame = if_empty is_room well_formed;
+                frame = if_empty is_rom well_formed;
               })).from;
       }
-      by_size (suc _) is_room at _ if_not = assuming λ well_formed _.
+      by_size (suc _) is_rom at _ if_not = assuming λ well_formed _.
           let order = is_ordered this in
           let facts = home_facts this target home is_home in
           let is_there =
@@ -416,18 +416,18 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
                 rbp = ready.registers.rbp;
                 others = ready.registers.others;
               };
-              frame = if_not (omega only is_room) well_formed;
+              frame = if_not (omega only is_rom) well_formed;
             }) in
           record {
             from =
-                step (Store Bits64 _ Rax) (rw is_room at at) tt
+                step (Store Bits64 _ Rax) (rw is_rom at at) tt
                   (λ a low high.
                     let is_hidden = is_unreachable ready.frame.is_laid_out well_formed a (
                       inl (inl (
                         omega only
-                          (low, high, is_there, ready.registers.rbp, facts.is_inside, is_room)))) in
+                          (low, high, is_there, ready.registers.rbp, facts.is_inside, is_rom)))) in
                     grind_qf only is_hidden)
-                  refl (rw (is_there, ready.registers.rbp) (rw is_room at next.from));
+                  refl (rw (is_there, ready.registers.rbp) (rw is_rom at next.from));
           }
 
   pub keeps_result : (target : Local) (home : Home) (value : Value) (rest : Flow → Computation)

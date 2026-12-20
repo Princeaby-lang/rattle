@@ -19,10 +19,10 @@
 --   subset `C` and `D` of `M.E`.
 -- * `Matroid.IsStrictMinor N M` means that `N ≡ M ／ C ＼ D` for some subsets `C` and `D` of `M.E`
 --   that are not both nonempty.
--- * `Matroid.IsMinor.exists_eq-contract-delete-Disjoint` : we can choose `C` and `D` disjoint.
+-- * `Matroid.IsMinor.exists_eq-contract-delete-Disjoint` : we can chose `C` and `D` disjoint.
 
 from mathlib.Combinatorics.Matroid.Basic use Matroid, Matroid-Indep, Matroid-coded
-from mathlib.Combinatorics.Matroid.Loop use Matroid-IsNonloop-mere
+from mathlib.Combinatorics.Matroid.Lop use Matroid-IsNonlop-mere
 from mathlib.Combinatorics.Matroid.Minor.Contract use ◌／◌
 from mathlib.Combinatorics.Matroid.Minor.Delete use ◌＼◌
 from mathlib.Instances.Parts.Data use basics, complete_lattices, readings, sets
@@ -41,7 +41,7 @@ mod Disjoint where
 
 pub mod Matroid where
   pub from mathlib.Combinatorics.Matroid.Basic.Matroid use Dep
-  pub from mathlib.Combinatorics.Matroid.Loop.Matroid use IsLoop, IsNonloop, singleton-Dep
+  pub from mathlib.Combinatorics.Matroid.Lop.Matroid use IsLop, IsNonlop, singleton-Dep
   pub from mathlib.Combinatorics.Matroid.Minor.Contract.Matroid use
       Indep-of_contract, contract-delete-contract-delete', contract-empty, contract-ground,
       contract-inter-ground-eq
@@ -51,19 +51,19 @@ pub mod Matroid where
   pub mod Dep where
     pub from mathlib.Combinatorics.Matroid.Basic.Matroid.Dep use fold, not-Indep
 
-  pub mod IsNonloop where
-    pub from mathlib.Combinatorics.Matroid.Minor.Contract.Matroid.IsNonloop use of_contract
-    pub from mathlib.Combinatorics.Matroid.Minor.Delete.Matroid.IsNonloop use of_delete
+  pub mod IsNonlop where
+    pub from mathlib.Combinatorics.Matroid.Minor.Contract.Matroid.IsNonlop use of_contract
+    pub from mathlib.Combinatorics.Matroid.Minor.Delete.Matroid.IsNonlop use of_delete
 
 mod Set where
   pub from mathlib.Data.Set.Basic.Set use
       inter-subset_left, inter-subset_right, inter_assoc, inter_self
   pub from mathlib.Data.Set.Insert.Set use singleton-subset_iff
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use inter-sdiff_assoc, sdiff-subset, subset-sdiff
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use inter-sdiff_assoc, sdiff-subset, subset-sdiff
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ
 
   pub mod Disjoint where
-    pub from mathlib.Order.BooleanAlgebra.Set.Set.Disjoint use sdiff_right
+    pub from mathlib.Order.BoleanAlgebra.Set.Set.Disjoint use sdiff_right
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
@@ -78,7 +78,7 @@ pub mod Matroid where
     -- `N` is a minor of `M` if `N ≡ M ／ C ＼ D` for some `C` and `D`.
     -- The definition itself does not require `C` and `D` to be disjoint, or even to be subsets of
     -- the ground set. See `Matroid.IsMinor.exists_eq-contract-delete-Disjoint` for the fact that we
-    -- can choose `C` and `D` with these properties.
+    -- can chose `C` and `D` with these properties.
     abbrev pub IsMinor : Type 0
     IsMinor = El IsMinorᵖ
 
@@ -269,13 +269,13 @@ pub mod Matroid where
       obtain₂ (IsMinor.unfold hNM)
         λ C D e. Indep-of_contract (Indep-of_delete (subst (λ K. Matroid-Indep K I) e hI))
 
-  pub mod IsNonloop where
+  pub mod IsNonlop where
     pub of_IsMinor {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {M N : Matroid α} {e : α} (h : IsNonloop N e) (hNM : N ≤m M)
-        → IsNonloop M e
+        {α : Type ℓ} ⦃cα : Coded α⦄ {M N : Matroid α} {e : α} (h : IsNonlop N e) (hNM : N ≤m M)
+        → IsNonlop M e
     of_IsMinor {e} h hNM =
         obtain₂ (IsMinor.unfold hNM)
-          λ C D q. of_contract (of_delete (subst (λ K. IsNonloop K e) q h))
+          λ C D q. of_contract (of_delete (subst (λ K. IsNonlop K e) q h))
 
   pub mod Dep where
     pub of_IsMinor {ℓ} :
@@ -284,11 +284,11 @@ pub mod Matroid where
         → Dep N D
     of_IsMinor hD hDN hNM = fold (λ h. not-Indep hD (Indep-of_IsMinor h hNM), hDN)
 
-  pub mod IsLoop where
+  pub mod IsLop where
     pub of_IsMinor {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {M N : Matroid α} {e : α} (he : IsLoop M e) (heN : e ∈ N.E)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {M N : Matroid α} {e : α} (he : IsLop M e) (heN : e ∈ N.E)
         (hNM : N ≤m M)
-        → IsLoop N e
+        → IsLop N e
     of_IsMinor he heN hNM =
         singleton-Dep.0 (Dep.of_IsMinor (singleton-Dep.1 he) (Set.singleton-subset_iff.1 heN) hNM)
 

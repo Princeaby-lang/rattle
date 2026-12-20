@@ -9,7 +9,7 @@ use crate::told::{blank, meta};
 use crate::wait::{Ending, Ends, On, Role, When};
 use crate::{Cx, El, Named, Res};
 use antt_tree::Finding;
-use antt_tree::call::{self, For, Reads, Root, Task};
+use antt_tree::call::{self, For, Reads, Rot, Task};
 use antt_tree::finding::parts::ForTheKernel;
 use antt_tree::finding::{BlankOrigin, CannotInfer};
 use antt_tree::ids::{Ref, Table};
@@ -39,13 +39,13 @@ pub struct Closed {
     /// the levels of those that cannot be read
     unread: Vec<u32>,
     /// it stands under no variable, and under no further face or symbol
-    plain: bool,
+    plain: bol,
     /// the levels at which it takes an argument
     args: Vec<u32>,
     /// a term of `home`
     ty: Tm,
     /// an instance whose own type was open, be it through a `let`
-    open_type: bool,
+    open_type: bol,
 }
 
 /// What an entry is handed over.
@@ -59,7 +59,7 @@ pub struct Own {
 }
 
 impl Own {
-    pub fn has(&self, on: On) -> bool {
+    pub fn has(&self, on: On) -> bol {
         match on {
             On::Blank(b) => self.blanks.iter().any(|c| c.id == b),
             On::Level(p) => self.levels.contains(&p),
@@ -88,19 +88,19 @@ pub struct Handed {
     /// the texts that were checked while the task ran
     pub checked: Vec<TmId>,
     /// the last of those holds a hole, so the task has ended there
-    pub met_a_hole: Cell<bool>,
+    pub met_a_hole: Cell<bol>,
     /// the task has ended at a text in which a call was refused that a row goes past
-    pub undone: Cell<bool>,
+    pub undone: Cell<bol>,
     /// the levels that have no type, and what was found since that names one
     bare: Vec<u32>,
     pub over_bare: RefCell<Vec<Tm>>,
     /// the task's steps where it last asked whether to begin anew
     pub spent: Cell<u64>,
     /// without the hypotheses that nothing names
-    pub lean: bool,
+    pub lean: bol,
     /// the task may not go through them; it has asked to
-    pub barred: bool,
-    pub wanted: Cell<bool>,
+    pub barred: bol,
+    pub wanted: Cell<bol>,
     /// the `let`s whose values were open
     lets: Vec<u32>,
     /// the `let`s that are handed as variables because their terms wait
@@ -108,13 +108,13 @@ pub struct Handed {
     /// `withheld`, and the `let`s whose values are or hold holes
     pub to_come: Vec<u32>,
     /// a type names a `let` of a hole
-    pub hides_a_hole: bool,
+    pub hides_a_hole: bol,
     /// a hole is a part of the value of a `let` that no type names
-    pub shows_a_hole: bool,
+    pub shows_a_hole: bol,
     /// after a no the task is made again without that value, or is to wait for the hole that a type names
-    pub asks_again: bool,
+    pub asks_again: bol,
     /// the tactic has asked what follows a no
-    pub was_told: Cell<bool>,
+    pub was_told: Cell<bol>,
 }
 
 /// Which `let`s a task gets as variables, with no value.
@@ -129,7 +129,7 @@ pub enum Holes {
 }
 
 impl Closed {
-    pub fn has_an_open_type(&self, el: &El) -> bool {
+    pub fn has_an_open_type(&self, el: &El) -> bol {
         self.open_type && el.m.terms.hole(self.ty)
     }
 
@@ -200,7 +200,7 @@ impl El<'_, '_> {
         names.into_iter().map(|it| it.0).collect()
     }
 
-    fn over_binders(&mut self, all: &[Bound], t: Tm, lam: bool) -> Tm {
+    fn over_binders(&mut self, all: &[Bound], t: Tm, lam: bol) -> Tm {
         (all.iter().rev()).fold(t, |t, &(x, a, value)| match value {
             Some(value) => self.m.out().let_in(x, a, value, t),
             None if lam => {
@@ -225,7 +225,7 @@ impl El<'_, '_> {
         let mut gone = Vec::new();
         let entry = |l: u32| {
             let (outer, kind) = (self.m.outer(k, l), self.m.entry_at(k, l));
-            if let Entry::Proof | Entry::Fixed | Entry::Dead = kind {
+            if let Entry::Prof | Entry::Fixed | Entry::Dead = kind {
                 let (ty, value) = self.nothing();
                 gone.push(l);
                 return (Name(0), ty, value);
@@ -321,10 +321,10 @@ impl El<'_, '_> {
     }
 
     /// Its solution is whole, and names a variable for which it was handed no argument.
-    pub(super) fn names_what_it_lacks(&mut self, c: &Closed) -> bool {
+    pub(super) fn names_what_it_lacks(&mut self, c: &Closed) -> bol {
         let (it, depth) = (self.m.blank(c.id, c.at.env), c.at.depth);
         c.unread.iter().any(|&l| {
-            if let Entry::Proof | Entry::Fixed | Entry::Dead = self.m.entry_at(c.at, l) {
+            if let Entry::Prof | Entry::Fixed | Entry::Dead = self.m.entry_at(c.at, l) {
                 return false;
             }
             let t = self.m.quote(c.at, it);
@@ -409,7 +409,7 @@ impl El<'_, '_> {
         call: Option<values::Cx>,
         with: &[Tm],
         depth: u32,
-    ) -> bool {
+    ) -> bol {
         let l = with.len() as u32;
         let itself = |(at, &it): (u32, &Tm)| self.m.terms.var(it) == Some(depth - 1 - at);
         call.is_some_and(|k| {
@@ -502,10 +502,10 @@ impl El<'_, '_> {
     }
 
     /// The levels that a term of this depth names; of the blanks for which `but` holds, not those that they share with the context.
-    fn each_level(&mut self, t: Tm, depth: u32, but: &dyn Fn(BlankId) -> bool) -> Vec<u32> {
+    fn each_level(&mut self, t: Tm, depth: u32, but: &dyn Fn(BlankId) -> bol) -> Vec<u32> {
         let (mut work, mut seen, mut all) = (vec![(t, 0)], Set::default(), Vec::new());
         while let Some((t, under)) = work.pop() {
-            if self.m.terms.loose(t) <= under || !seen.insert((t, under)) {
+            if self.m.terms.lose(t) <= under || !seen.insert((t, under)) {
                 continue;
             }
             self.m.meter.walk(1);
@@ -564,13 +564,13 @@ impl El<'_, '_> {
     }
 
     /// As the texts of the definitions show, with nothing computed.
-    fn is_a_path_type(&mut self, k: values::Cx, ty: Val) -> bool {
+    fn is_a_path_type(&mut self, k: values::Cx, ty: Val) -> bol {
         let ty = self.m.open(ty);
         let mut d = match self.m.view(ty) {
             View::Call(d, ..) => d,
             it => return matches!(it, View::Ext(..)),
         };
-        loop {
+        lop {
             let body = self.m.body_text(d, k.held());
             let head = body.map(|t| self.m.terms.head_of(self.m.terms.lams(t).1));
             match head.map(|t| self.m.node(t)) {
@@ -580,7 +580,7 @@ impl El<'_, '_> {
         }
     }
 
-    fn holds_a_hole(&mut self, v: Val) -> bool {
+    fn holds_a_hole(&mut self, v: Val) -> bol {
         let mut open = Vec::new();
         if self.holes_met() > 0 {
             self.open_in_value(v, &mut open);
@@ -620,7 +620,7 @@ impl El<'_, '_> {
     }
 
     /// Nothing is known of the value but its type: its `let` is handed as a variable.
-    fn is_unknown(&mut self, v: Val) -> bool {
+    fn is_unknown(&mut self, v: Val) -> bol {
         v.meta() && matches!(self.role_of(v), Some(Role::Hole | Role::StandIn))
     }
 
@@ -710,8 +710,8 @@ impl El<'_, '_> {
         &mut self,
         met: &Met,
         it: &Reading,
-        dropped: bool,
-    ) -> Option<(On, bool)> {
+        dropped: bol,
+    ) -> Option<(On, bol)> {
         if self.nothing_open() {
             return None;
         }
@@ -766,7 +766,7 @@ impl El<'_, '_> {
             On::Blank(b) if self.role(b) == Role::StandIn => {
                 !(dropped && self.tasks.in_vain.contains_key(&b))
             }
-            // (the task looks up where the call stands)
+            // (the task loks up where the call stands)
             On::Blank(b) if self.role(b) == Role::Instance && apart(self, b) => true,
             On::Blank(b) => (seen.own.blanks.iter()).all(|c| c.id != b || !c.plain),
             On::Level(p) => !(seen.own.has(on) && typed.contains(&on)) || self.is_written_above(p),
@@ -776,7 +776,7 @@ impl El<'_, '_> {
     }
 
     /// A `_` in the type of a binder, under another of the entry, has been solved by way of these blanks.
-    fn a_blank_under_a_binder_names(&mut self, met: &Met, it: &Reading, own: &Own) -> bool {
+    fn a_blank_under_a_binder_names(&mut self, met: &Met, it: &Reading, own: &Own) -> bol {
         let (tree, mut types, mut seen) = (self.tree, Vec::new(), Set::default());
         tree.walk(it.text, |t| {
             if let Text::Lam(all, _) = tree[t] {
@@ -880,7 +880,7 @@ impl El<'_, '_> {
 
     /// The term, which stands under the further variables already, with those and with numbers for the blanks, levels and calls.
     fn written_by(&mut self, p: &mut Plan, t: Tm, under: u32) -> Tm {
-        if !self.m.terms.hole(t) && (p.calls.is_empty() || self.m.terms.loose(t) <= under) {
+        if !self.m.terms.hole(t) && (p.calls.is_empty() || self.m.terms.lose(t) <= under) {
             return t;
         }
         if let Some(&known) = p.done.get(&(t, under)) {
@@ -996,7 +996,7 @@ impl El<'_, '_> {
         let holds_a_hole = (self.origin(c.id).text).is_some_and(|t| self.has_a_hole(t));
         match self.role(c.id) {
             _ if self.hangs_on_a_hole(On::Blank(c.id)) => For::Hole,
-            // (under an instance of the entry's own it is looked up where it stands)
+            // (under an instance of the entry's own it is loked up where it stands)
             Role::Instance
                 if call.is_some_and(|cx| sees(cx) != sees(self.origin(c.id).cx))
                     && self.waits_for(c.id).is_none_or(|all| !all.is_empty()) =>
@@ -1005,7 +1005,7 @@ impl El<'_, '_> {
             }
             Role::Instance => For::Instance,
             Role::StandIn if self.call_behind(c.id).is_some() => For::Recursion,
-            Role::StandIn if self.waits_for_a_hole_too(c.id) => For::BesideAHole,
+            Role::StandIn if self.waits_for_a_hole_to(c.id) => For::BesideAHole,
             // (the task does not see the hole, so it cannot be given the term)
             Role::StandIn if own && self.sketch && holds_a_hole => For::Hole,
             Role::StandIn if self.behind(c.id).is_some() => For::Guard,
@@ -1107,7 +1107,7 @@ impl El<'_, '_> {
                 let of = helpers.find(|it| self.m.terms.head_of(it.tm) == head);
                 all.push(call::Local {
                     id,
-                    name: self.looks.name_of(Ref(Table::Def, id)).into(),
+                    name: self.loks.name_of(Ref(Table::Def, id)).into(),
                     of: of.map(|it| it.decl),
                     ty: w.term(self.m, ty),
                     body: body.map(|t| w.term(self.m, t)),
@@ -1119,7 +1119,7 @@ impl El<'_, '_> {
     }
 
     /// Marks the levels that a term of this depth names.
-    fn needs(&mut self, t: Tm, depth: u32, needed: &mut [bool]) {
+    fn needs(&mut self, t: Tm, depth: u32, needed: &mut [bol]) {
         match self.m.terms.hole(t) {
             true => self.name_levels(t, depth, needed),
             false => (self.m.free(t, false)).for_each(|x| needed[(depth - 1 - x) as usize] = true),
@@ -1171,7 +1171,7 @@ impl El<'_, '_> {
         &mut self,
         met: &Met,
         (holes, found): (Holes, &[Tm]),
-        [at_first, barred]: [bool; 2],
+        [at_first, barred]: [bol; 2],
     ) -> Res<(Task, Handed)> {
         const MANY: usize = 64;
         let (cx, k, n) = (met.cx, met.cx.k, met.cx.depth());
@@ -1222,7 +1222,7 @@ impl El<'_, '_> {
         });
         let names = met.listed().any(|it| matches!(it.is, Is::Name(_)));
         let carries = !it.sees_all && (it.matches || !names);
-        let carried = |(it, is): &(&Seen, bool)| {
+        let carried = |(it, is): &(&Seen, bol)| {
             *is && carries && !self.m.terms.hole(it.tm) && self.m.terms.var(it.tm).is_none()
         };
         let carried = seen.iter().zip(subjects).filter(carried);
@@ -1245,7 +1245,7 @@ impl El<'_, '_> {
         let all = given().flat_map(|it| it.2.iter().copied());
         let all = all.chain(calls.iter().flat_map(|it| [it.0, it.1]));
         let all = all.chain(more.iter().flat_map(|it| [it.1, it.2]));
-        // (a look-up may find an instance that holds a hole)
+        // (a lok-up may find an instance that holds a hole)
         let marked = self.marked_with_holes(cx);
         let all = all.chain(marked.iter().chain(found).copied());
         (all.chain(goal)).for_each(|t| self.needs(t, n, &mut typed));
@@ -1279,7 +1279,7 @@ impl El<'_, '_> {
                 continue;
             }
             let v = self.m.value_at(upto, l);
-            // (of a proof of an equation that nothing names the type is all that counts)
+            // (of a prof of an equation that nothing names the type is all that counts)
             let carried = lean && !candidate[l as usize];
             let idle = kind == Entry::Let && !is_named && (carried || self.is_a_path_type(k, ty));
             let earlier = &of_holes[..of_holes.partition_point(|it| it.0 < l)];
@@ -1382,7 +1382,7 @@ impl El<'_, '_> {
             w.term(self.m, x)
         };
         let variables = Vec::from_iter((0..carried.len()).map(variable));
-        let mut root = |el: &mut Self, own: &Own, bound: [usize; 2], t: Tm| -> Root {
+        let mut rot = |el: &mut Self, own: &Own, bound: [usize; 2], t: Tm| -> Rot {
             let t = el.written(Some(&h), own, bound, t);
             lost = lost.or(t.err());
             t.map_or(0, |t| w.term(el.m, t))
@@ -1392,7 +1392,7 @@ impl El<'_, '_> {
         given_open.retain(|&on| !self.is_older(met.begun, on));
         let made = |el: &Self, b| el.made_by(met, b) || given_open.contains(&On::Blank(b));
         let open = h.open.iter().map(|c| call::Open {
-            ty: root(self, &none, [0; 2], c.ty),
+            ty: rot(self, &none, [0; 2], c.ty),
             arity: c.args.len() as u32,
             at: self.origin(c.id).at,
             stands: match self.stands_for(c, None) {
@@ -1417,10 +1417,10 @@ impl El<'_, '_> {
         let each =
             |(l, (name, (ty, value))): (u32, (String, (Option<Tm>, Option<Tm>)))| call::Entry {
                 name,
-                ty: ty.map(|t| root(self, &none, [0; 2], t)),
+                ty: ty.map(|t| rot(self, &none, [0; 2], t)),
                 value: value.map(|t| {
                     let earlier = (l as usize).saturating_sub(first_call);
-                    root(self, &none, [0, earlier], t)
+                    rot(self, &none, [0, earlier], t)
                 }),
                 instance: candidate.get(l as usize) == Some(&true),
             };
@@ -1428,13 +1428,13 @@ impl El<'_, '_> {
         let faces = Vec::from_iter(
             faces
                 .into_iter()
-                .map(|(l, t)| (l, root(self, &none, [0; 2], t))),
+                .map(|(l, t)| (l, rot(self, &none, [0; 2], t))),
         );
-        let goal = goal.map(|t| root(self, &none, [0; 2], t));
+        let goal = goal.map(|t| rot(self, &none, [0; 2], t));
         let head = |(item, levels, args): &(Item, Vec<Level>, Vec<Tm>)| {
             let levels = Vec::from_iter(levels.iter().map(|&l| self.mk(Node::Type(l))));
             let [levels, args] = [&levels, args]
-                .map(|all| Vec::from_iter(all.iter().map(|&t| root(self, &none, [0; 2], t))));
+                .map(|all| Vec::from_iter(all.iter().map(|&t| rot(self, &none, [0; 2], t))));
             let item = *item;
             call::Head { item, levels, args }
         };
@@ -1444,7 +1444,7 @@ impl El<'_, '_> {
             let (Seen { own, tm, ty }, mut shown) = (next.next().expect("it was seen"), Vec::new());
             el.all_open(*ty, &mut shown);
             let blank = |(j, c): (usize, &Closed)| call::Blank {
-                ty: root(el, own, [j, 0], c.ty),
+                ty: rot(el, own, [j, 0], c.ty),
                 at: el.origin(c.id).at,
                 stands: match (el.stands_for(c, Some(cx)), el.role(c.id)) {
                     // (a match finds it as any argument)
@@ -1461,9 +1461,9 @@ impl El<'_, '_> {
                 levels: own.levels.len() as u32,
                 term: match place(*tm).filter(|_| own.blanks.is_empty()) {
                     Some(k) => variables[k],
-                    None => root(el, own, [own.blanks.len(), calls.len()], *tm),
+                    None => rot(el, own, [own.blanks.len(), calls.len()], *tm),
                 },
-                ty: root(el, own, [own.blanks.len(), 0], *ty),
+                ty: rot(el, own, [own.blanks.len(), 0], *ty),
                 in_brackets: match (el.tasks.kept_late.iter())
                     .rfind(|late| (late.0, late.1) == (it.entry, it.text))
                 {
@@ -1527,17 +1527,17 @@ impl El<'_, '_> {
             goal,
             args,
             stands: met.stands,
-            room: (self.mode.steps, self.mode.bytes, self.mode.floor),
+            rom: (self.mode.steps, self.mode.bytes, self.mode.flor),
         };
         let texts = met.args.iter().flat_map(Arg::readings).map(|it| it.text);
         h.own = texts.zip(seen.into_iter().map(|it| it.own)).collect();
         Ok((task, h))
     }
 
-    /// Terms of the context, as the task has them. A term that names an own blank, or what the task does not see, has no root.
+    /// Terms of the context, as the task has them. A term that names an own blank, or what the task does not see, has no rot.
     pub(super) fn hand_more(&mut self, h: &Handed, own: &Own, terms: &[Option<Tm>]) -> call::Terms {
         let mut w = Writer::default();
-        let root = |t: &Option<Tm>| {
+        let rot = |t: &Option<Tm>| {
             let mut open = Vec::new();
             self.all_open((*t)?, &mut open);
             let seen = |on: &On| match *on {
@@ -1548,9 +1548,9 @@ impl El<'_, '_> {
             let t = self.written(Some(h), own, [0; 2], (*t)?).ok()?;
             Some(w.term(self.m, t))
         };
-        let (roots, mut nodes) = (Vec::from_iter(terms.iter().map(root)), Vec::new());
+        let (rots, mut nodes) = (Vec::from_iter(terms.iter().map(rot)), Vec::new());
         w.finish(&mut nodes);
-        call::Terms { nodes, roots }
+        call::Terms { nodes, rots }
     }
 
     fn numbers_put(
@@ -1600,7 +1600,7 @@ impl El<'_, '_> {
         &mut self,
         h: &Handed,
         (of, named): (Option<&Own>, &[u32]),
-        (nodes, roots): (&[u8], &[Root]),
+        (nodes, rots): (&[u8], &[Rot]),
         rests: usize,
     ) -> Option<Vec<Tm>> {
         let all = of
@@ -1613,7 +1613,7 @@ impl El<'_, '_> {
                 .chain(named.iter().rev())
                 .copied(),
         );
-        let (mut terms, mut done) = (self.m.terms_from(nodes, roots).ok()?, Map::default());
+        let (mut terms, mut done) = (self.m.terms_from(nodes, rots).ok()?, Map::default());
         for (k, t) in terms.iter_mut().enumerate() {
             let under = h.more.len() + if k == 0 { rests } else { 0 };
             *t = self.numbers_put(h, &levels, *t, under as u32, &mut done);

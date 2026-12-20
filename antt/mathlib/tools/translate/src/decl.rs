@@ -20,9 +20,9 @@ pub mod sigs;
 #[derive(Default)]
 pub struct Done {
     pub slots: Vec<Slot>,
-    /// What must unfold in the signatures, and in the body outside proofs.
+    /// What must unfold in the signatures, and in the body outside profs.
     pub sig_needs: Vec<ItemId>, pub data_needs: Vec<ItemId>,
-    /// The part of sig_needs that comes from the statements of hoisted proofs.
+    /// The part of sig_needs that comes from the statements of hoisted profs.
     pub extra_needs: Vec<ItemId>,
     pub fail: Option<Fail>,
 }
@@ -44,7 +44,7 @@ impl Tr {
         for p in &sig.params {
             let Pi(a, b) = self.cx.n(t) else { unreachable!() };
             let a = self.cx.inst(a, &xs);
-            let tag = match p.kind { PK::Data => DATA, PK::Type { .. } => UNBUNDLED, PK::Proof(s) => proof_tag(s) };
+            let tag = match p.kind { PK::Data => DATA, PK::Type { .. } => UNBUNDLED, PK::Prof(s) => prof_tag(s) };
             let x = self.cx.local(xs.len() as u32 + 1, a, tag);
             for code in [false, true] {
                 if (code && tag != UNBUNDLED) || self.l.vars.contains_key(&(x, code)) { continue }
@@ -58,7 +58,7 @@ impl Tr {
         (xs, r)
     }
     /// The AnTT type of a local; for an unbundled type, of its carrier or of its code.
-    pub fn local_ty(&mut self, x: E, code: bool) -> A {
+    pub fn local_ty(&mut self, x: E, code: bol) -> A {
         let (a, tag) = (self.cx.local_type(x), self.cx.tag(x));
         if tag == DATA { return self.ty(a) }
         if tag > 1 { return self.form_ty(tag - 2, a) }
@@ -83,7 +83,7 @@ impl Tr {
         r
     }
     /// The binders of a signature. takes: which codes it takes. coded: it is the code of a type.
-    pub fn binders(&mut self, xs: &[E], sig: &Sig, takes: &[bool], coded: bool) -> Vec<Binder> {
+    pub fn binders(&mut self, xs: &[E], sig: &Sig, takes: &[bol], coded: bol) -> Vec<Binder> {
         let mut r = vec![];
         for (i, p) in sig.params.iter().enumerate().take(xs.len()) {
             let mode = sig.mode(p, coded);
@@ -93,7 +93,7 @@ impl Tr {
         r
     }
     /// For each x: does its code stand in the terms?
-    pub fn codes_in(&mut self, xs: &[E], terms: &[A]) -> Vec<bool> {
+    pub fn codes_in(&mut self, xs: &[E], terms: &[A]) -> Vec<bol> {
         let free = self.l.o.variables(terms);
         xs.iter().map(|&x| self.cx.tag(x) == UNBUNDLED && free.contains(&self.v(x, true))).collect()
     }
@@ -126,7 +126,7 @@ impl Tr {
         r.sort();
         r
     }
-    /// A proof r of p that stands in data, and whose check needs t. If t has a shut definition, the proof becomes a lemma with an unfolding line of its own.
+    /// A prof r of p that stands in data, and whose check needs t. If t has a shut definition, the prof becomes a lemma with an unfolding line of its own.
     pub fn hoist(&mut self, r: A, a: E, p: E, s: Sh, t: T) -> A {
         let mut items = self.items_of(t);
         items.retain(|&i| !open_by_mark(level::item_const(i).0));
@@ -137,7 +137,7 @@ impl Tr {
         let (mut xs, mut todo, mut seen) = (vec![], vec![a, p], Set::default());
         while let Some(e) = todo.pop() {
             if self.cx.level(e) == 0 || !seen.insert(e) { continue }
-            if let LetLocal(..) = self.cx.n(e) { fail!("let", "a proof under a let can't become a lemma") }
+            if let LetLocal(..) = self.cx.n(e) { fail!("let", "a prof under a let can't become a lemma") }
             if let Local(_, t, _) = self.cx.n(e) { xs.push(e); todo.push(t) } else { self.cx.n(e).map(|x, _| { todo.push(x); x }); }
         }
         xs.sort_by_key(|&x| self.cx.level(x));
@@ -178,7 +178,7 @@ impl Tr {
     fn body(&mut self, c: Name, ls: Ls, xs: &[E], r: E, res: Res) -> (A, Option<A>) {
         let b = self.value_at(c, ls, xs);
         match res {
-            Res::Proof(s) => { (self.l.in_proof, self.l.split.whole) = (true, Some(b)); let t = self.check_repaired(b, r, s); let t = self.wrap(t); self.l.in_proof = false; (t, None) }
+            Res::Prof(s) => { (self.l.in_prof, self.l.split.whole) = (true, Some(b)); let t = self.check_repaired(b, r, s); let t = self.wrap(t); self.l.in_prof = false; (t, None) }
             Res::Former => (self.ty(b), Some(self.code(b))),
             _ => { self.l.in_body = !self.cx.names_large(b); let t = self.data_arg(b, r); self.l.in_body = false; (t, None) }
         }
@@ -186,13 +186,13 @@ impl Tr {
     /// The type at the end of a signature.
     pub fn result(&mut self, r: E, res: Res) -> A {
         match (res, self.cx.n(r)) {
-            (Res::Proof(s), _) => self.form_ty(s, r),
+            (Res::Prof(s), _) => self.form_ty(s, r),
             (Res::Former, Sort(l)) => { let l = level::alevel(&mut self.cx, l); self.l.o.univ(&l) }
             _ => self.ty(r),
         }
     }
     /// Which codes the translation mentions: in the main part, and in the code of a type.
-    pub fn body_takes(&mut self, item: ItemId, sig: &Sig) -> (Vec<bool>, Vec<bool>) {
+    pub fn body_takes(&mut self, item: ItemId, sig: &Sig) -> (Vec<bol>, Vec<bol>) {
         let was = self.open.take();
         self.l.item = item;
         let r = attempt(|| {
@@ -210,8 +210,8 @@ impl Tr {
         self.open = was;
         r.unwrap_or_else(|f| std::panic::panic_any(f))
     }
-    /// The slots of an item. proofs: theorems' bodies too.
-    pub fn translate(&mut self, item: ItemId, proofs: bool) -> Done {
+    /// The slots of an item. profs: theorems' bodies to.
+    pub fn translate(&mut self, item: ItemId, profs: bol) -> Done {
         self.l = State::default();
         self.l.item = item;
         self.cx.begin(200_000_000);
@@ -221,13 +221,13 @@ impl Tr {
             if sigs::on() { if let Err(f) = attempt(|| self.held(item, &mut done)) { done.fail = Some(f) } }
             return done;
         }
-        if let Err(f) = attempt(|| self.slots(item, proofs, &mut done)) { done.fail = Some(f) }
+        if let Err(f) = attempt(|| self.slots(item, profs, &mut done)) { done.fail = Some(f) }
         for t in std::mem::take(&mut self.l.sig_extra) { let r = self.items_of(t); done.extra_needs.extend(&r); done.sig_needs.extend(r) }
         let aux = std::mem::take(&mut self.l.aux);
         done.slots.splice(0..0, aux);
         done
     }
-    fn slots(&mut self, item: ItemId, proofs: bool, done: &mut Done) {
+    fn slots(&mut self, item: ItemId, profs: bol, done: &mut Done) {
         let (c, ls) = self.own(item);
         let d = decl(c);
         if matches!(d.kind, Kind::Ind(_) | Kind::Ctor { .. } | Kind::Rec(_)) {
@@ -249,12 +249,12 @@ impl Tr {
         let result = self.state_types(result, Some(&[]));
         let t = self.cx.take(m);
         done.sig_needs = self.items_of(t);
-        let (proof, levels) = (matches!(sig.res, Res::Proof(_)), level::level_params(item));
+        let (prof, levels) = (matches!(sig.res, Res::Prof(_)), level::level_params(item));
         let part = if sig.res == Res::Pred { "code" } else { "main" };
-        let abbrev = !proof && self.open.is_some_and(|o| o.contains(&item));
+        let abbrev = !prof && self.open.is_some_and(|o| o.contains(&item));
         let slot = |name: String, kind, binders, result, body, abbrev, unfolding| Slot { name, lean: show(c).into(), kind, levels: levels.clone(), binders, result, body, abbrev, unfolding, mutual: 0 };
         let name = self.name(item, part);
-        done.slots.push(slot(name.clone(), if proof { "thm" } else { "def" }, binders.clone(), result, Body::Hole, false, vec![]));
+        done.slots.push(slot(name.clone(), if prof { "thm" } else { "def" }, binders.clone(), result, Body::Hole, false, vec![]));
         if sig.res == Res::Pred && sig.form {
             let f = self.own_global(item, "code");
             let f = self.at_vars(f, &binders);
@@ -270,13 +270,13 @@ impl Tr {
             let (result, bs, n) = (self.l.o.call("Coded", &l, &[f]), self.binders(&xs, &sig, &sig.coded_takes, true), self.name(item, "coded"));
             done.slots.push(slot(n, "def", bs, result, Body::Hole, false, vec![]));
         }
-        if proof && !proofs { return }
+        if prof && !profs { return }
         let m = self.cx.mark();
         let (mut b, mut code) = self.body(c, ls, &xs, r, sig.res);
         let t = self.cx.take(m);
         let mut needs = self.items_of(t);
-        if proof {
-            self.l.in_proof = true;
+        if prof {
+            self.l.in_prof = true;
             if !crate::sig::shown(c) && self.line(&needs).is_empty() {
                 let mut rs: Vec<A> = plain.0.iter().map(|b| b.ty).chain([plain.1, b]).collect();
                 self.state_all(&mut rs, Some(&[]));
@@ -284,13 +284,13 @@ impl Tr {
                 (b, s.result) = (rs.pop().unwrap(), rs.pop().unwrap());
                 for (x, t) in s.binders.iter_mut().zip(rs) { x.ty = t }
             } else { b = self.state_types(b, None) }
-            self.l.in_proof = false;
+            self.l.in_prof = false;
             let t = self.cx.take(m);
             for i in self.items_of(t) { if !needs.contains(&i) { needs.push(i) } }
         }
-        if !proof { b = self.state_types(b, Some(&needs)); code = code.map(|x| self.state_types(x, Some(&needs))); self.cx.drop_to(m) }
+        if !prof { b = self.state_types(b, Some(&needs)); code = code.map(|x| self.state_types(x, Some(&needs))); self.cx.drop_to(m) }
         let line = if abbrev { vec![] } else { self.line(&needs) };
-        if !proof { done.data_needs = needs }
+        if !prof { done.data_needs = needs }
         if let Some(code) = code {
             let s = done.slots.last_mut().unwrap();
             (s.body, s.abbrev, s.unfolding) = (Body::Term(code), true, if abbrev { line.clone() } else { vec![name] });

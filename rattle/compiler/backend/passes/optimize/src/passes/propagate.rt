@@ -32,7 +32,7 @@ ghost {
     AreTyped, HasTypes, IsTyped, IsTypedDraft, RvalueIn, StatementIn, StaysTyped, WholeIn
 };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Facts use HasNames };
-ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, room, seen };
+ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, rom, seen };
 ghost {
   from Rattle.mir_optimizer.specs.Propagating.Propagation use
     AreAmong, AreCounters, Assumes, Foresees, Forgets, HasEffect, IsPlain, IsReady, KeepsScope,
@@ -74,8 +74,8 @@ use rvalues::{Knowledge, Scratch};
 use stack::run;
 use turns::Turn;
 
-/// Says whether it has written out a loop's turns.
-pub fn propagate(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer) -> bool
+/// Says whether it has written out a lop's turns.
+pub fn propagate(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer) -> bol
     requires names { IsScoped (length draft.old.locals) (body_of body) }
     requires tame { IsTame 0 (body_of body) }
     requires typed { IsTypedDraft draft.old (body_of body) }
@@ -101,22 +101,22 @@ pub fn propagate(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer) -> boo
     propagator.spare.statements < MAX_ADDED || propagator.spare.has_dropped
 }
 
-/// How many statements one run may add to a function, by writing out the turns of loops.
+/// How many statements one run may add to a function, by writing out the turns of lops.
 const MAX_ADDED: u64 = 8192;
 
-/// What the turns of loops may still add, and where they are being written out.
+/// What the turns of lops may still add, and where they are being written out.
 #[derive(Clone, Copy)]
 struct Spare {
-    /// The local that last took a tag from memory.
+    /// The local that last tok a tag from memory.
     tag: Option<Local>,
     /// A switch on such a local has gone, which may leave the arm around it empty.
-    has_dropped: bool,
+    has_dropped: bol,
     statements: u64,
     /// The level of the outermost turn that is open.
     turn: Option<u32>,
     /// The counters to follow through its early ends.
     counters: Option<(Local, Local)>,
-    /// The level of the outermost loop that should have ended in the turn before.
+    /// The level of the outermost lop that should have ended in the turn before.
     ending: Option<u32>,
 }
 
@@ -153,7 +153,7 @@ impl Spare {
         }
     }
 
-    /// For a statement that is no loop.
+    /// For a statement that is no lop.
     #[inline]
     fn pass(&mut self, depth: u32)
         ensures { self.new.counters ≡ self.old.counters }
@@ -163,7 +163,7 @@ impl Spare {
         }
     }
 
-    /// For a statement inside this many blocks and loops.
+    /// For a statement inside this many blocks and lops.
     #[inline]
     fn leave(&mut self, depth: u32)
         ensures { self.new.counters ≡ self.old.counters }
@@ -179,12 +179,12 @@ pub struct Propagator {
     knowledge: Knowledge,
     /// The target of each assignment so far.
     assigned: Table<Local>,
-    /// For each block and loop around the statement.
-    is_exited: Table<bool>,
+    /// For each block and lop around the statement.
+    is_exited: Table<bol>,
     scratch: Scratch,
     spare: Spare,
     storages: Storages,
-    /// Where control has just stopped: the block or loop that it left, if by its first exit.
+    /// Where control has just stopped: the block or lop that it left, if by its first exit.
     fresh: Option<u32>,
     kept: Kept,
 }
@@ -192,7 +192,7 @@ pub struct Propagator {
 /// The end of a branch.
 #[derive(Drop)]
 pub struct Join {
-    is_reached: bool,
+    is_reached: bol,
     /// What the arms that reach it assign.
     assigned: Table<Local>,
     /// What the tested local holds, if one arm alone reaches it.
@@ -200,14 +200,14 @@ pub struct Join {
 }
 
 impl Propagator {
-    fn new(locals: &Table<Ty>, only_stored: Table<bool>) -> Self
+    fn new(locals: &Table<Ty>, only_stored: Table<bol>) -> Self
         requires { length locals.now ≤ length only_stored }
         ensures knowledge { seen result.knowledge ≡ record { facts = []; types = locals.now } }
         ensures ready { IsReady result }
         ensures outermost { length result.is_exited ≡ 0 }
         ensures typed { (count : ℕ) → AreTyped count locals.now → PropagatorIn count result }
     {
-        let mut types = Table::with_room(locals.len());
+        let mut types = Table::with_rom(locals.len());
         extend(&mut types, locals, 0);
         Propagator {
             knowledge: Knowledge {
@@ -236,9 +236,9 @@ impl Propagator {
     }
 
     /// This and the functions below say whether control can go on to what follows.
-    fn body(&mut self, body: Body<'_>, terms: &mut Terms<'_>, out: &mut Writer) -> bool
+    fn body(&mut self, body: Body<'_>, terms: &mut Terms<'_>, out: &mut Writer) -> bol
         requires ready { IsReady self.old }
-        requires names { IsScoped (room self.old.knowledge) (body_of body) }
+        requires names { IsScoped (rom self.old.knowledge) (body_of body) }
         requires tame { IsTame (length self.old.is_exited) (body_of body) }
         requires typed { Holding terms.old self.old λ count. IsTyped count (body_of body) }
         ensures learns {
@@ -265,9 +265,9 @@ impl Propagator {
 
     /// For a statement that holds no body.
     #[inline(always)]
-    fn simple(&mut self, statement: Statement<'_>, terms: &mut Terms<'_>, out: &mut Writer) -> bool
+    fn simple(&mut self, statement: Statement<'_>, terms: &mut Terms<'_>, out: &mut Writer) -> bol
         requires ready { IsReady self.old }
-        requires names { WholeNames (below (room self.old.knowledge)) (statement_of statement) }
+        requires names { WholeNames (below (rom self.old.knowledge)) (statement_of statement) }
         requires tame { IsLeaf (length self.old.is_exited) (statement_of statement) }
         requires typed {
             Holding terms.old self.old λ count. WholeIn count (statement_of statement)
@@ -307,10 +307,10 @@ impl Propagator {
         rvalue: Rvalue<'_>,
         terms: &mut Terms<'_>,
         out: &mut Writer,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.old }
         requires names {
-            NamesOnly (below (room self.old.knowledge)) (Syntax.assign target (rvalue_of rvalue))
+            NamesOnly (below (rom self.old.knowledge)) (Syntax.assign target (rvalue_of rvalue))
         }
         requires typed { Holding terms.old self.old λ count. RvalueIn count (rvalue_of rvalue) }
         ensures learns {
@@ -354,11 +354,11 @@ impl Propagator {
         value: Operand,
         terms: &mut Terms<'_>,
         out: &mut Writer,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.old }
         requires names {
             NamesOnly
-              (below (room self.old.knowledge))
+              (below (rom self.old.knowledge))
               (Syntax.store (place_of place.now) (operand_of value))
         }
         requires typed {
@@ -388,7 +388,7 @@ impl Propagator {
         true
     }
 
-    fn exit(&mut self, depth: u32, out: &mut Writer) -> bool
+    fn exit(&mut self, depth: u32, out: &mut Writer) -> bol
         requires ready { IsReady self.old }
         requires tame { depth < length self.old.is_exited }
         ensures learns {
@@ -420,9 +420,9 @@ impl Propagator {
         false
     }
 
-    fn leaf(&mut self, leaf: Statement<'_>, out: &mut Writer) -> bool
+    fn leaf(&mut self, leaf: Statement<'_>, out: &mut Writer) -> bol
         requires ready { IsReady self.old }
-        requires names { NamesOnly (below (room self.old.knowledge)) (statement_of leaf) }
+        requires names { NamesOnly (below (rom self.old.knowledge)) (statement_of leaf) }
         requires tame { IsPlain (statement_of leaf) }
         ensures learns {
             (terms : _)
@@ -457,7 +457,7 @@ impl Propagator {
     fn record(&mut self, local: Local, fact: Fact)
         requires ready { IsReady self.old }
         requires names {
-            (local < room self.old.knowledge) × HasNames (room self.old.knowledge) fact
+            (local < rom self.old.knowledge) × HasNames (rom self.old.knowledge) fact
         }
         ensures learns {
             (terms : _) → Records local fact (state self.old terms) (state self.new terms)
@@ -478,7 +478,7 @@ impl Propagator {
 }
 
 impl Join {
-    fn add(&mut self, is_reached: bool, value: Option<Operand>, assigned: &Table<Local>, start: u32)
+    fn add(&mut self, is_reached: bol, value: Option<Operand>, assigned: &Table<Local>, start: u32)
         ensures {
             self.new ≡ cond is_reached
               (record {
@@ -500,12 +500,12 @@ impl Join {
 /// Gives the value that it has assumed.
 fn assume_key(
     knowledge: &mut Knowledge,
-    test: (Local, bool),
+    test: (Local, bol),
     keys: List<'_, u128>,
 ) -> Option<Operand>
-    requires { IsSized knowledge.old × (test.0 < room knowledge.old) }
+    requires { IsSized knowledge.old × (test.0 < rom knowledge.old) }
     ensures learns { Assumes (seen knowledge.old) (seen knowledge.new) test keys result }
-    ensures sized { IsSized knowledge.new × (room knowledge.new ≡ room knowledge.old) }
+    ensures sized { IsSized knowledge.new × (rom knowledge.new ≡ rom knowledge.old) }
     ensures typed { IfFactsIn knowledge.old.facts λ count. FactsIn count knowledge.new.facts }
     ensures closed { IfSome result IsClosed }
     ensures locals { knowledge.new.types ≡ knowledge.old.types }
@@ -533,7 +533,7 @@ fn recall(facts: &mut Facts, tested: Local, value: Option<Operand>)
     }
 }
 
-fn only_key(mut keys: List<'_, u128>, is_cond: bool) -> Option<u128>
+fn only_key(mut keys: List<'_, u128>, is_cond: bol) -> Option<u128>
     ensures { IfSome result λ key. (bits : ℕ) → Selects is_cond keys bits → key ≡ bits }
 {
     let Some(key) = keys.next() else {
@@ -545,11 +545,11 @@ fn only_key(mut keys: List<'_, u128>, is_cond: bool) -> Option<u128>
     }
 }
 
-fn is_key(key: u128, ty: Ty) -> bool
+fn is_key(key: u128, ty: Ty) -> bol
     ensures { IsTrue result → can_branch_on (ty_of ty) ≡ true }
 {
     let width = match ty {
-        Ty::Bool => 1,
+        Ty::Bol => 1,
         Ty::Usize | Ty::Isize => 64,
         Ty::Int(int) => int.width(),
         _ => return false,
@@ -571,7 +571,7 @@ fn forget(facts: &mut Facts, mut locals: List<'_, Local>)
 }
 
 /// The local that a leaf assigns, and whether control goes on from it.
-fn effect_of(leaf: &Statement<'_>) -> (Option<Local>, bool)
+fn effect_of(leaf: &Statement<'_>) -> (Option<Local>, bol)
     requires { IsPlain (statement_of leaf.now) }
     ensures { HasEffect (statement_of leaf.now) result }
 {
@@ -586,7 +586,7 @@ fn effect_of(leaf: &Statement<'_>) -> (Option<Local>, bool)
 }
 
 /// The level, if no exit has gone there yet.
-fn first_exit(is_exited: &Table<bool>, level: u32) -> Option<u32>
+fn first_exit(is_exited: &Table<bol>, level: u32) -> Option<u32>
     requires { level < length is_exited.now }
     ensures {
         (it : ℕ) → result ≡ Some it → (it ≡ level) × (get_or is_exited.now level false ≡ false)
@@ -615,7 +615,7 @@ fn taken<'b>(mut branch: Branch<'b>, bits: u128) -> Body<'b>
     arm.body.clone()
 }
 
-pub fn has_key(mut keys: List<'_, u128>, bits: u128) -> bool
+pub fn has_key(mut keys: List<'_, u128>, bits: u128) -> bol
     ensures { result ≡ is_some (find (eqb bits) keys) }
 {
     'keys: while let Some(key) = keys.next() {
@@ -637,7 +637,7 @@ fn bits_of(constant: Operand) -> u128
     }
 }
 
-fn is_local(operand: Operand, local: Local) -> bool
+fn is_local(operand: Operand, local: Local) -> bol
     ensures { IsTrue result → operand_of operand ≡ Syntax.copy local }
 {
     matches!(operand, Operand::Copy(own) if own == local)

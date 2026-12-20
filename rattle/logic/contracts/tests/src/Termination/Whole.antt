@@ -7,13 +7,13 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Proved, Sees, declares
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, main_call, program_for
+    Executable, ExecutableProf, InExecutable, IsAdequate, main_call, program_for
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContractsTests.Memory.Heap.Box {𝓁} use box_cost, box_crate, box_proved, public_boxes
 from RattleContractsTests.Memory.Heap.Dependencies {𝓁} use allocator_seen, an_allocator
 from RattleContractsTests.Memory.Heap.Interface {𝓁} use box_exports
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, IsPlain, passes, plain_main, plain_proof, portable
+    HasARun, IsPlain, passes, plain_main, plain_prof, portable
 from RattleContractsTests.Support.Hosted {𝓁} use hosted, is_hosted
 from RattleContractsTests.Support.Targets use ValidTarget, as_target, little64, with_an_os
 from RattleContractsTests.Support.Twins use ends_badly, may_end
@@ -21,13 +21,13 @@ from RattleContractsTests.Termination.Closures {𝓁} use
     ClosuresDeclare, IsOne, closure_crate, closures_proved, main_contract, panicking_main, plain,
     returning_dyn_main, returning_main, spinning_dyn_main, spinning_main
 from RattleContractsTests.Termination.ListCode {𝓁} use clone_by_clone_from, clone_directly
-from RattleContractsTests.Termination.ListProof {𝓁} use
+from RattleContractsTests.Termination.ListProf {𝓁} use
     detour_cost, detour_proved, direct_cost, direct_proved, list_crate, own_exports, public_part
 from RattleContractsTests.Termination.Nodes {𝓁} use
     cloning_contract, cloning_declared, node_crate, nodes_proved, simple_heap
 from RattleContractsTests.Termination.SimpleHeap {𝓁} use
     allocator_proved, has_allocator, simple_allocator
-from RattleContractsTests.Termination.TwiceProof {𝓁} use twice_crate, twice_proved
+from RattleContractsTests.Termination.TwiceProf {𝓁} use twice_crate, twice_proved
 from RattleLanguage.Syntax use Function, u8, user_abort
 from RattleLanguage.Types use Declarations
 from RattleMachine.Machine use aborted
@@ -42,17 +42,17 @@ from RattleSep.Cost use costing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use OwesLittle
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
 from RattleSpecs.Termination use returns
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use Fold, partial_fold, total_fold
 from RattleTriples.Measure use Cost, Measure, above, no_calls
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
--- ---- One proof of `twice` serves every closure.
+-- ---- One prof of `twice` serves every closure.
 
 abbrev pub with_twice : ValidTarget → (main : ℕ) (closure : Fold) → Executable
 with_twice target main closure =
@@ -71,17 +71,17 @@ twice_passes : (target : ValidTarget) (main : ℕ) (closure : Fold)
             (row_of (main_contract (λ m. m) (any_caller closure) IsOne)))
     → IsAdequate (with_twice target main closure)
 twice_passes target main closure checks declared =
-    passes (with_twice target main closure) (record { checks = checks; proof = proof })
+    passes (with_twice target main closure) (record { checks = checks; prof = prof })
   where
     owes_nothing : (measure : Option Measure) → OwesLittle measure 0 []
     owes_nothing none = refl
     owes_nothing (some _) = tt
 
-    proof : ⦃R : Resources⦄ ⦃S : Setting⦄
+    prof : ⦃R : Resources⦄ ⦃S : Setting⦄
         → InExecutable (with_twice target main closure)
-        → ExecutableProof (with_twice target main closure)
-    proof inside =
-        plain_proof inside refl (apart no_more λ R S _. twice_proved ⦃R = R⦄ ⦃S = S⦄,
+        → ExecutableProf (with_twice target main closure)
+    prof inside =
+        plain_prof inside refl (apart no_more λ R S _. twice_proved ⦃R = R⦄ ⦃S = S⦄,
             (apart (inside.sees.0 & inside.sees.1.0 & no_more) λ R S runtime exports exports_2.
               closures_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ (λ m. m) exports exports_2,
             tt))
@@ -92,7 +92,7 @@ twice_passes target main closure checks declared =
 pub one_returns : (target : ValidTarget) → IsAdequate (with_twice target 740 (returns no_calls))
 one_returns target = twice_passes target 740 (returns no_calls) refl λ _. returning_main
 
--- `twice(|| loop {})` doesn't panic.
+-- `twice(|| lop {})` doesn't panic.
 pub spin_never_panics : (target : ValidTarget) → IsAdequate (with_twice target 741 may_diverge)
 spin_never_panics target = twice_passes target 741 may_diverge refl λ _. spinning_main
 
@@ -119,7 +119,7 @@ drop_panics g never_aborts =
       (may_end (program_for e) (main_call e) [] refl)
       λ allowed. let clash : false ≡ true = sym never_aborts ∙ allowed.lower in cc
 
--- ---- One proof of `Node::clone` serves both of the list's bodies.
+-- ---- One prof of `Node::clone` serves both of the list's bodies.
 
 abbrev with_list : ValidTarget → (body : Function) → Cost → Executable
 with_list target body cost =
@@ -139,12 +139,12 @@ clone_passes : (target : ValidTarget) (body : Function) (cost : Cost)
     → ListProved body cost
     → IsAdequate (with_list target body cost)
 clone_passes target body cost checks library =
-    passes (with_list target body cost) (record { checks = checks; proof = proof })
+    passes (with_list target body cost) (record { checks = checks; prof = prof })
   where
-    proof : ⦃R : Resources⦄ ⦃S : Setting⦄
+    prof : ⦃R : Resources⦄ ⦃S : Setting⦄
         → InExecutable (with_list target body cost)
-        → ExecutableProof (with_list target body cost)
-    proof inside =
+        → ExecutableProf (with_list target body cost)
+    prof inside =
         let (heap, (own_boxes, (lists, (nodes, _)))) = inside.sees in
         let boxes = public_boxes simple_heap own_boxes in
         let of_box =
@@ -158,7 +158,7 @@ clone_passes target body cost checks library =
           apart (boxes & public_part cost simple_heap lists & nodes & no_more)
             λ R S runtime boxes lists nodes.
               nodes_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ cost boxes lists nodes in
-        plain_proof inside refl
+        plain_prof inside refl
           (hosted (is_hosted inside refl) no_more λ R S os _.
               let instance mapping = os.mapping in allocator_proved ⦃R = R⦄ ⦃S = S⦄ simple_heap,
             (of_box,

@@ -166,7 +166,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use sum-mul
   pub from mathlib.Algebra.Order.BigOperators.Group.LocallyFinite.Finset use
       prod-prod-Ioi-mul-eq-prod-prod_off_diag
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use mem-compl
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use mem-compl
   pub from mathlib.Data.Finset.Card.Finset use card
   pub from mathlib.Data.Finset.Defs.Finset use mem-mk, mk
   pub from mathlib.Data.Finset.Insert.Finset use mem-singleton
@@ -235,11 +235,11 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Derivative.Polynomial use derivative-map, derivative·
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use map-eq-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use aroots, mem-roots, mem-roots'
-  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-roots
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use arots, mem-rots, mem-rots'
+  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-rots
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold, «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold, «unfold»
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Monic.Polynomial.Monic use map
@@ -248,7 +248,7 @@ mod Polynomial where
     pub from mathlib.FieldTheory.Separable.Polynomial.Separable use map
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use eval-root-derivative
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use eval-rot-derivative
 
 mod RingHom where
   pub from mathlib.Algebra.Ring.Hom.Defs.RingHom use id
@@ -261,7 +261,7 @@ mod Set where
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
 
   pub mod IsIntegral where
@@ -490,33 +490,33 @@ pub mod Algebra where
         e = Fintype.equiv_of_card_eq (in_eq
               (Fintype.card-Fin _ ∙ sym (PowerBasis.finrank pb) ∙ sym (AlgHom.card K L _)))
 
-        hnodup : Multiset.Nodup (Polynomial.aroots (minpoly K pb.gen) (AlgebraicClosure L))
+        hnodup : Multiset.Nodup (Polynomial.arots (minpoly K pb.gen) (AlgebraicClosure L))
         hnodup =
-            Polynomial.Nodup-roots (Polynomial.Separable.map (IsSeparable.is_separable K pb.gen))
+            Polynomial.Nodup-rots (Polynomial.Separable.map (IsSeparable.is_separable K pb.gen))
 
-        hroots : (σ : L →ₐ⟨ K ⟩ AlgebraicClosure L)
-            → ⟦ σ ⟧ pb.gen ∈ Polynomial.aroots (minpoly K pb.gen) (AlgebraicClosure L)
-        hroots σ =
-            (Polynomial.mem-roots λ h.
+        hrots : (σ : L →ₐ⟨ K ⟩ AlgebraicClosure L)
+            → ⟦ σ ⟧ pb.gen ∈ Polynomial.arots (minpoly K pb.gen) (AlgebraicClosure L)
+        hrots σ =
+            (Polynomial.mem-rots λ h.
                 minpoly-ne-zero (PowerBasis.IsIntegral-gen pb) ((Polynomial.map-eq-zero _).0 h)).1
-              (Polynomial.IsRoot.fold (
+              (Polynomial.IsRot.fold (
                 Polynomial.eval-map-algebra_map _ _
                 ∙ Polynomial.aeval-AlgHom_apply σ pb.gen _
                 ∙ ap ⟦ σ ⟧ (minpoly-aeval K pb.gen)
                 ∙ map-zero σ))
 
-        -- the roots other than σ's image of the generator
+        -- the rots other than σ's image of the generator
         others : (σ : L →ₐ⟨ K ⟩ AlgebraicClosure L) → Finset (AlgebraicClosure L)
         others σ =
             Finset.mk
               (Multiset.erase ⦃dα = classical_eq⦄
-                (Polynomial.aroots (minpoly K pb.gen) (AlgebraicClosure L)) (⟦ σ ⟧ pb.gen))
+                (Polynomial.arots (minpoly K pb.gen) (AlgebraicClosure L)) (⟦ σ ⟧ pb.gen))
               (Multiset.Nodup.erase ⦃dα = classical_eq⦄ (⟦ σ ⟧ pb.gen) hnodup)
 
         mem2 : (y : Sigma λ (_ : L →ₐ⟨ K ⟩ AlgebraicClosure L). AlgebraicClosure L)
             → y ∈ Finset.sigma Finset.univ others
             → (y.snd ≢ ⟦ y.fst ⟧ pb.gen)
-              × (y.snd ∈ Polynomial.aroots (minpoly K pb.gen) (AlgebraicClosure L))
+              × (y.snd ∈ Polynomial.arots (minpoly K pb.gen) (AlgebraicClosure L))
         mem2 y hy =
             (Multiset.Nodup.mem-erase_iff ⦃dα = classical_eq⦄ hnodup).0
               (Finset.mem-mk.0 (Finset.mem-sigma.0 hy).1)
@@ -527,7 +527,7 @@ pub mod Algebra where
         lift_of y hy = PowerBasis.lift pb y.snd (
             in_eq (
               sym (Polynomial.eval-map-algebra_map _ _)
-              ∙ Polynomial.IsRoot.unfold (Polynomial.mem-roots'.0 (mem2 y hy).1).1))
+              ∙ Polynomial.IsRot.unfold (Polynomial.mem-rots'.0 (mem2 y hy).1).1))
 
         at_gen : (L →ₐ⟨ K ⟩ AlgebraicClosure L) → AlgebraicClosure L
         at_gen φ = ⟦ φ ⟧ pb.gen
@@ -539,8 +539,8 @@ pub mod Algebra where
             sym (Polynomial.aeval-AlgHom_apply σ _ _)
             ∙ sym (Polynomial.eval-map-algebra_map _ _)
             ∙ ap (Polynomial.eval _) (sym (Polynomial.derivative-map _ _))
-            ∙ Polynomial.Splits.eval-root-derivative ⦃dR = classical_eq⦄ (IsAlgClosed.splits _)
-                (Polynomial.Monic.map _ (minpoly-monic (PowerBasis.IsIntegral-gen pb))) (hroots σ)
+            ∙ Polynomial.Splits.eval-rot-derivative ⦃dR = classical_eq⦄ (IsAlgClosed.splits _)
+                (Polynomial.Monic.map _ (minpoly-monic (PowerBasis.IsIntegral-gen pb))) (hrots σ)
             ∙ sym (Finset.prod-mk _ _ _)
 
         bij :
@@ -557,7 +557,7 @@ pub mod Algebra where
                     (λ h. Finset.mem-compl.0 (Finset.mem-sigma.0 ha).1 (
                         Finset.mem-singleton.1 (sym
                           (Injective.unfold (Equiv.injective e) _ _ (PowerBasis.AlgHom-ext pb h)))),
-                      hroots _))))
+                      hrots _))))
               (λ a ha. Finset.mem-sigma.1 (Finset.mem-univ _,
                 Finset.mem-compl.1 λ m. (mem2 a ha).0 (
                   sym (PowerBasis.lift-gen pb _ _)
@@ -602,13 +602,13 @@ pub mod Algebra where
       {L : Type μ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄ ⦃algKL : Algebra K L⦄
       ⦃finKL : Module.Finite K L⦄ {R : Type ν} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄
       ⦃algRK : Algebra R K⦄ ⦃algRL : Algebra R L⦄ ⦃stR : IsScalarTower R K L⦄ {b : ι → L}
-      (h : (i : ι) → Root.IsIntegral R (b i))
-      → Root.IsIntegral R (discr K b)
+      (h : (i : ι) → Rot.IsIntegral R (b i))
+      → Rot.IsIntegral R (discr K b)
   unfolding AlgHom.to_linear_map discr lmul trace_form trace_matrix DFunLike.coe Equiv.refl
       LinearMap.compr₂ LinearMap.mk₂ LinearMap.mk₂' LinearMap.mk₂'ₛₗ LinearMap.restrict_scalars
       Matrix.of NonUnitalAlgHom.lmul
   discr-IsIntegral K h =
-      Root.IsIntegral.det λ i j. Algebra.IsIntegral.trace (Root.IsIntegral.mul (h i) (h j))
+      Rot.IsIntegral.det λ i j. Algebra.IsIntegral.trace (Rot.IsIntegral.mul (h i) (h j))
 
   -- Let `K` be the fraction field of an integrally closed domain `R` and let `L` be a finite
   -- separable extension of `K`. Let `B : PowerBasis K L` be such that `IsIntegral R B.gen`. Then
@@ -619,7 +619,7 @@ pub mod Algebra where
       ⦃algKL : Algebra K L⦄ ⦃finKL : Module.Finite K L⦄ {R : Type μ} ⦃cR : Coded R⦄
       ⦃rR : CommRing R⦄ ⦃algRK : Algebra R K⦄ ⦃algRL : Algebra R L⦄ ⦃stR : IsScalarTower R K L⦄
       ⦃sepKL : IsSeparable K L⦄ ⦃icR : IsIntegrallyClosed R⦄ ⦃frRK : IsFractionRing R K⦄
-      {B : PowerBasis K L} (hint : Root.IsIntegral R B.gen) {z : L} (hz : Root.IsIntegral R z)
+      {B : PowerBasis K L} (hint : Rot.IsIntegral R B.gen) {z : L} (hz : Rot.IsIntegral R z)
       → discr K ⟦ B.basis ⟧ᵇ • z ∈ adjoin R ｛ B.gen ｝ˢ
   unfolding AlgHom.to_linear_map discr lmul trace_form trace_matrix DFunLike.coe Equiv.refl
       LinearMap.compr₂ LinearMap.mk₂ LinearMap.mk₂' LinearMap.mk₂'ₛₗ LinearMap.restrict_scalars
@@ -665,12 +665,12 @@ pub mod Algebra where
           ∙ ap (Finset.sum Finset.univ)
               (fun_ext λ i. sym (smul_assoc {α = L} {M = K} {N = K} _ _ _))
 
-      bint : (k : Fin B.dim) → Root.IsIntegral R (⟦ B.basis ⟧ᵇ k)
+      bint : (k : Fin B.dim) → Rot.IsIntegral R (⟦ B.basis ⟧ᵇ k)
       bint k =
-          subst (Root.IsIntegral R) (sym (PowerBasis.basis-eq-pow B k))
-            (Root.IsIntegral.pow hint k.val)
+          subst (Rot.IsIntegral R) (sym (PowerBasis.basis-eq-pow B k))
+            (Rot.IsIntegral.pow hint k.val)
 
-      mb : {x : K} → Root.IsIntegral R x → x ∈ ⊥ₒ {α = Subalgebra R K}
+      mb : {x : K} → Rot.IsIntegral R x → x ∈ ⊥ₒ {α = Subalgebra R K}
       mb h = mem-bot.1 (Set.mem-range.1 (IsIntegrallyClosed.IsIntegral-iff.0 h))
 
       cancel : (x : Fin B.dim → K)
@@ -698,8 +698,8 @@ pub mod Algebra where
           Subalgebra.sum-mem _ λ σ _.
             Subalgebra.zsmul-mem _
               (Subalgebra.prod-mem _ λ j _. bs Matrix.update_col_apply (
-                ib {c = j ≡ᵖ i} (mb (Algebra.IsIntegral.trace (Root.IsIntegral.mul hz (bint _))))
-                  (mb (Algebra.IsIntegral.trace (Root.IsIntegral.mul (bint _) (bint _))))))
+                ib {c = j ≡ᵖ i} (mb (Algebra.IsIntegral.trace (Rot.IsIntegral.mul hz (bint _))))
+                  (mb (Algebra.IsIntegral.trace (Rot.IsIntegral.mul (bint _) (bint _))))))
               _)
 
   -- Two (finite) ℤ-bases have the same discriminant.

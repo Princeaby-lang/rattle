@@ -6,48 +6,48 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from RattleDenotation.Bulk use bulk_transfer
 from RattleDenotation.Constants use constant_of
-from RattleDenotation.Context use Context, as_bits, as_bool, concrete, performs
+from RattleDenotation.Context use Context, as_bits, as_bol, concrete, performs
 from RattleDenotation.Denotation use
-    Flow, aborting, after_block, after_iteration, after_scope, and_then, can_enter, choose_nans,
+    Flow, aborting, after_block, after_iteration, after_scope, and_then, can_enter, chose_nans,
     exiting, finish_with, load_constant, normally, of_trait, or_fault, reserving, returning,
     run_action, run_arms, run_body, run_statement, run_transfer, total_size, with_terms, write
 from RattleDenotation.Expressions use
     Locals, as_witness, begin_storage, end_storage, holds_of, read, store_action
-from RattleDenotation.Operations use Room, end_of_scope, for_scope, for_tables, reserve
+from RattleDenotation.Operations use Rom, end_of_scope, for_scope, for_tables, reserve
 from RattleDenotation.Tables use late_method
 from RattleDenotation.Vectors use becomes_bytes, plan_for
 from RattleLanguage.Options use any, bind, find, is_some
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Place, Statement, Ty, VectorOp, abort, arm, assign, block, bulk,
-    call, exit, label, loop, otherwise, read_constant, return, skip, store, switch, type_overflow,
+    call, exit, label, lop, otherwise, read_constant, return, skip, store, switch, type_overflow,
     unreachable, vector, with_storage, with_witness, ◌⨾◌
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, has_nan
-from RattleMirOptimizer.Proofs.Copying.Agreement use refines_unless
-from RattleMirOptimizer.Proofs.Copying.Guarded use source_is, target_is
-from RattleMirOptimizer.Proofs.Copying.Statements use callee_tree
-from RattleMirOptimizer.Proofs.Refinement use
-    Either, aborting-bind, choose_then_abort, refines_abort, refines_after, refines_bind,
+from RattleMirOptimizer.Profs.Copying.Agreement use refines_unless
+from RattleMirOptimizer.Profs.Copying.Guarded use source_is, target_is
+from RattleMirOptimizer.Profs.Copying.Statements use callee_tree
+from RattleMirOptimizer.Profs.Refinement use
+    Either, aborting-bind, chose_then_abort, refines_abort, refines_after, refines_bind,
     refines_fault, refines_iterate, refines_op, refines_pure, refines_weaken
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Setting
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Setting
+from RattleMirOptimizer.Profs.Renaming use
     Kept, kept_found, kept_then, mapped, unchanged, was_faulty
-from RattleMirOptimizer.Proofs.Unassigned use runs_abort, unassigned_store
+from RattleMirOptimizer.Profs.Unassigned use runs_abort, unassigned_store
 from RattleRecursion.Owed use Join
-from RattleRecursion.Proofs.Locals use
+from RattleRecursion.Profs.Locals use
     agree_among_more, agree_forgets, agree_leaves_scope, agree_writes, both_hold, in_witness
-from RattleRecursion.Proofs.Setup use AgreeAmong, Case, Within, setting_of, types
-from RattleRecursion.Proofs.Stale.Expressions use
+from RattleRecursion.Profs.Setup use AgreeAmong, Case, Within, setting_of, types
+from RattleRecursion.Profs.Stale.Expressions use
     Carries, kept_argument, kept_callee, kept_read, kept_reads, kept_run, kept_store
-from RattleRecursion.Proofs.Stale.Vectors use kept_vector, vector_value
+from RattleRecursion.Profs.Stale.Vectors use kept_vector, vector_value
 from RattleRecursion.Turning use
     destination_of, every_in_arms, every_in_body, every_inside, is_gatherer, may_stay
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -66,10 +66,10 @@ with_destination it assigned = elim (destination_of it) [
 
 both_reserve :
     {setting : Setting} {A B : Type 0} {Q : A → B → Type 0} {t : Code A} {s : Code B}
-    (needed : Bool) (room : Room)
+    (needed : Bol) (rom : Rom)
     → Refines setting Q t s
-    → Refines setting Q (reserving needed room t) (reserving needed room s)
-both_reserve true room h = refines_op (inl (reserve room)) λ _. h
+    → Refines setting Q (reserving needed rom t) (reserving needed rom s)
+both_reserve true rom h = refines_op (inl (reserve rom)) λ _. h
 both_reserve false _ h = h
 
 mod _ (context : Context) (all_types : List Ty) (old new : Locals) (carries : Carries old new) where
@@ -88,13 +88,13 @@ mod _ (context : Context) (all_types : List Ty) (old new : Locals) (carries : Ca
 
     aborts_whatever_bits : {setting : Setting} {Q : Flow → Flow → Type 0} (t : Code Flow)
         → ((nans : ℕ) → storing new t nans ≡ aborting type_overflow)
-        → (has : Bool)
+        → (has : Bol)
         → Refines setting Q
-            (cond has (node (choose ω pure)) (pure 0) >>= storing new t)
+            (cond has (node (chose ω pure)) (pure 0) >>= storing new t)
             (aborting type_overflow)
     aborts_whatever_bits t aborts true =
-        target_is (node-bind (choose ω pure) (storing new t))
-          (choose_then_abort ω _ type_overflow λ nans. pure-bind nans (storing new t) ∙ aborts nans)
+        target_is (node-bind (chose ω pure) (storing new t))
+          (chose_then_abort ω _ type_overflow λ nans. pure-bind nans (storing new t) ∙ aborts nans)
     aborts_whatever_bits t aborts false =
         target_is (pure-bind 0 (storing new t) ∙ aborts 0) (refines_abort type_overflow)
 
@@ -102,16 +102,16 @@ mod _ (context : Context) (all_types : List Ty) (old new : Locals) (carries : Ca
         → Kept (read context old source) (read context new source)
         → Refines setting Q t s
         → Refines setting Q
-            (choose_nans (read context new source) >>= storing new t)
-            (choose_nans (read context old source) >>= storing old s)
-    both_store (unchanged p) next = refines_unless (unchanged (ap choose_nans p)) λ nans.
+            (chose_nans (read context new source) >>= storing new t)
+            (chose_nans (read context old source) >>= storing old s)
+    both_store (unchanged p) next = refines_unless (unchanged (ap chose_nans p)) λ nans.
         refines_unless (mapped run_action (kept_store context old new carries place source nans))
           λ _. next
     both_store {t} {s} (was_faulty unset) _ =
         let any_bits : (nans : ℕ)
             → store_action context old place source nans ≡ store_action context old place source 0 =
           λ nans. rw unset in
-        source_is ((λ i. choose_nans (unset i) >>= storing old s) ∙ pure-bind 0 (storing old s))
+        source_is ((λ i. chose_nans (unset i) >>= storing old s) ∙ pure-bind 0 (storing old s))
           (elim (unassigned_store context old place source 0 unset) [
             | inl faults ↦
                 source_is ((λ i. run_action (faults i) >>= λ _. s) ∙ fault-bind λ _. s)
@@ -131,7 +131,7 @@ run_statement-vector :
         >>= finish_with context all_types locals x)
 run_statement-vector context all_types x operation locals =
     let finish = finish_with context all_types locals x in
-    let bits = choose_nans (bind (becomes_bytes operation) (read context locals)) in
+    let bits = chose_nans (bind (becomes_bytes operation) (read context locals)) in
     let planned = λ (nans : ℕ).
       or_fault (bind (get_elem? all_types x) λ ty. plan_for context locals ty nans operation) in
     let acting = RattleDenotation.Denotation.run_actions in
@@ -156,7 +156,7 @@ mod _ (c : Case) (so_far : Value) where
   abbrev Stays : Statement → Type 0
   Stays it = may_stay c.join c.id c.f it && every_inside (may_stay c.join c.id c.f) it ≡ true
 
-  is_false : (b other : Bool) → not b && other ≡ true → b ≡ false
+  is_false : (b other : Bol) → not b && other ≡ true → b ≡ false
   is_false b other p = grind_qf
 
   has_no_join : (join : Option Join) → not (is_some join) && true ≡ true → join ≡ none
@@ -367,7 +367,7 @@ mod _ (c : Case) (so_far : Value) where
           may h =
         refines_unless
           (mapped
-            (λ (it : Bool × Option Concrete). cond it.0 (aborting type_overflow) (or_fault it.1))
+            (λ (it : Bol × Option Concrete). cond it.0 (aborting type_overflow) (or_fault it.1))
             (kept_argument context old new h.carries source))
           λ witness.
             refines_after (or_fault (constant_of context.declarations witness trait index)) λ held.
@@ -416,7 +416,7 @@ mod _ (c : Case) (so_far : Value) where
     stays_running {context} within (Statement.cond test on_true on_false) assigned new old may h =
         let (first, second) = both_hold _ _ may in
         refines_unless
-          (mapped or_fault (kept_then as_bool (kept_read context old new h.carries test)))
+          (mapped or_fault (kept_then as_bol (kept_read context old new h.carries test)))
           (elim [
             | true ↦ stays_body within on_true assigned new old first h
             | false ↦ stays_body within on_false assigned new old second h
@@ -428,7 +428,7 @@ mod _ (c : Case) (so_far : Value) where
     stays_running {all_types} within (block body) assigned new old may h =
         refines_bind (stays_body within body assigned new old may h)
           λ a b flows. refines_pure _ _ (leave_block (length all_types) assigned a b flows)
-    stays_running {all_types} within (loop body) assigned new old may h =
+    stays_running {all_types} within (lop body) assigned new old may h =
         refines_iterate {Q = AgreeAmong c (length all_types) so_far assigned} _ _
           (λ t s again. refines_bind (stays_body within body assigned t s may again) λ a b flows.
             refines_pure (after_iteration a) (after_iteration b)

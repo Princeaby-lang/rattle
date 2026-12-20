@@ -14,7 +14,7 @@ from X86.Base.Address use Contents, Loc, PAddr
 from X86.Base.Bits use Bits, toNat
 use X86.Base.Table
 from X86.Config.Config use CpuModel
-from X86.Init use Bool, List, [], false, true, ◌∷◌, ◌≡◌
+from X86.Init use Bol, List, [], false, true, ◌∷◌, ◌≡◌
 use X86.Insn.ExecUnit
 from X86.Insn.ExecUnit use ExecUnit
 use X86.Sem.Segmentation
@@ -27,7 +27,7 @@ from X86.State.Regs use Regs
 from X86.State.Translation use AccessKind, PageFaultCause, Translation
 from X86.Std.List use map, range'
 
-abbrev pub permits : AccessKind → Permission → Bool
+abbrev pub permits : AccessKind → Permission → Bol
 permits AccessKind.read permission = can_read permission
 permits AccessKind.write permission = can_write permission
 permits AccessKind.execute permission = can_fetch permission
@@ -115,7 +115,7 @@ pub record HasBytes (env : Environment) (bytes : ℕ → ℕ) (memory : Contents
       → IsMapped env address
       → toNat (Table.get memory (place_of env address)) ≡ bytes address
 
-pub record AgreesOutside (env : Environment) (is_written : ℕ → Bool) (old new : Contents)
+pub record AgreesOutside (env : Environment) (is_written : ℕ → Bol) (old new : Contents)
     : Type 0 where
   pub out : (address : ℕ)
       → IsMapped env address
@@ -142,7 +142,7 @@ pub record CanFault (env : Environment) (memory : Contents) : Type 0 where
       → env.space.IsHarmless λ saved. with_raised saved (raised saved)
 
 -- And after any stores to these addresses.
-pub record CanFaultAfterStores (env : Environment) (is_written : ℕ → Bool) (memory : Contents)
+pub record CanFaultAfterStores (env : Environment) (is_written : ℕ → Bol) (memory : Contents)
     : Type 0 where
   pub out : (new : Contents) → AgreesOutside env is_written memory new → CanFault env new
 
@@ -189,4 +189,4 @@ CanEnter env regs memory unit =
 abbrev pub ForAnyFlags : List Flag → Regs → (Regs → Type 0) → Type 0
 ForAnyFlags [] regs Fact = Fact regs
 ForAnyFlags (flag ∷ rest) regs Fact =
-    (value : Bool) → ForAnyFlags rest (with_flags regs (Flags-set regs.flags value flag)) Fact
+    (value : Bol) → ForAnyFlags rest (with_flags regs (Flags-set regs.flags value flag)) Fact

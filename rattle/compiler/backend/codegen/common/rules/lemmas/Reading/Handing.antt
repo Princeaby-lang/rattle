@@ -26,30 +26,30 @@ from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Context use Context, concrete, has_type
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Frame use grows_reflexive, grows_transitive
+from RattleFunction.Profs.Frame use grows_reflexive, grows_transitive
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local, Ty
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.View use same_view, ◌then◌
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## What stays
 
-mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {floor : ℕ} {taken : Taken}
+mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {flor : ℕ} {taken : Taken}
     {Fact : MirState → Facts it} where
   pub stays_lasts : (scope : Scope) (more : Taken)
-      → scope.depth ≤ floor
+      → scope.depth ≤ flor
       → (taken.registers ≤ more.registers) × (taken.depth ≤ more.depth)
-      → Lasts it scope more (Stays it known floor taken Fact)
+      → Lasts it scope more (Stays it known flor taken Fact)
   stays_lasts outer more is_below grows _ regs bytes _ new_regs new first stays = record {
     then = λ scope last last_regs last_bytes any_bytes fits settled valid second.
         stays.then scope last last_regs last_bytes any_bytes fits settled valid (record {
@@ -59,23 +59,23 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {floor : ℕ} {taken :
               laws.registers_then taken regs new_regs last_regs
                 (laws.keeps_fewer taken more regs new_regs grows first.registers) second.registers;
           temporaries =
-              laws.bytes_then (above floor) taken bytes new last_bytes
-                (laws.keeps_above outer (above floor) taken bytes new is_below
+              laws.bytes_then (above flor) taken bytes new last_bytes
+                (laws.keeps_above outer (above flor) taken bytes new is_below
                   (laws.keeps_less outer taken more bytes new grows.1 first.temporaries))
                 second.temporaries;
         });
   }
 
   mod _ {now : MirState} {regs : it.Regs} {bytes : Bytes}
-      (stays : Stays it known floor taken Fact now regs bytes) where
+      (stays : Stays it known flor taken Fact now regs bytes) where
     pub stays_now : (scope : Scope) (any_bytes : Bytes)
-        → (scope.depth ≤ floor) × (taken.depth ≤ it.limit)
+        → (scope.depth ≤ flor) × (taken.depth ≤ it.limit)
         → it.IsSettled scope known now
         → IsWellFormed (setting it.call) now.memory any_bytes
         → Shows it known now regs bytes
         → Fact now regs bytes
     stays_now scope any_bytes fits settled valid =
-        let same = laws.keeps_same (above floor) taken regs bytes in
+        let same = laws.keeps_same (above flor) taken regs bytes in
         stays.then scope now regs bytes any_bytes fits settled valid (record {
           memory = grows_reflexive;
           tables = same_view _;
@@ -85,10 +85,10 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {floor : ℕ} {taken :
 
     pub stays_later : (later : MirState)
         → IsLater it known now known later
-        → Stays it known floor taken Fact later regs bytes
+        → Stays it known flor taken Fact later regs bytes
     stays_later later is_later =
-        let same = laws.keeps_same (above floor) taken regs bytes in
-        stays_lasts (above floor) taken (omega only) (omega only, omega only) now regs bytes later
+        let same = laws.keeps_same (above flor) taken regs bytes in
+        stays_lasts (above flor) taken (omega only) (omega only, omega only) now regs bytes later
           regs bytes
           (record {
             memory = is_later.memory;
@@ -99,7 +99,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {floor : ℕ} {taken :
           stays
 
     pub stays_wider : (lower : ℕ) (more : Taken)
-        → lower ≤ floor
+        → lower ≤ flor
         → (taken.registers ≤ more.registers) × (taken.depth ≤ more.depth)
         → Stays it known lower more Fact now regs bytes
     stays_wider lower more is_lower grows = record {
@@ -111,18 +111,18 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {known : Known} {floor : ℕ} {taken :
               tables = leaves.tables;
               registers = laws.keeps_fewer taken more regs new_regs grows leaves.registers;
               temporaries =
-                  laws.keeps_above (above lower) (above floor) taken bytes new is_lower
+                  laws.keeps_above (above lower) (above flor) taken bytes new is_lower
                     (laws.keeps_less (above lower) taken more bytes new grows.1 leaves.temporaries);
             });
     }
 
     pub stay_together : {Other : MirState → Facts it} (Both : MirState → Facts it)
-        → Stays it known floor taken Other now regs bytes
+        → Stays it known flor taken Other now regs bytes
         → ((later : MirState) (new_regs : it.Regs) (new : Bytes)
             → Fact later new_regs new
             → Other later new_regs new
             → Both later new_regs new)
-        → Stays it known floor taken Both now regs bytes
+        → Stays it known flor taken Both now regs bytes
     stay_together _ other join = record {
       then = λ scope later new_regs new any_bytes fits settled valid leaves shows.
           join later new_regs new

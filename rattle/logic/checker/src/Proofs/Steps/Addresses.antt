@@ -9,8 +9,8 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleChecker.Contracts {𝓁} use CalleeMeaning, PointerRule
 from RattleChecker.Meaning.Pointers {𝓁} use HasArguments, both_found, unnamed
 from RattleChecker.Operators {𝓁} use HasVariantAt, IsTagged, cast_code, first_fields
-from RattleChecker.Proofs.Steps.Statics {𝓁} use as_callee
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Steps.Statics {𝓁} use as_callee
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Tables {𝓁} use
     CalleeInfo, PointerUse, Scheme, by_operator, pointer_info, tag_code_of, to_referent, to_tag,
     type_term
@@ -23,9 +23,9 @@ from RattleDescriptions.Mode {𝓁} use no_effects
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.MemoryOp use expose
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Value use fits-from_bits, from_bits-to_bits
+from RattleLanguage.Profs.Value use fits-from_bits, from_bits-to_bits
 use RattleLanguage.Syntax as Mir
-from RattleLanguage.Types use Concrete, GenericArgs, instance_of, lookup, no_args
+from RattleLanguage.Types use Concrete, GenericArgs, instance_of, lokup, no_args
 from RattleLanguage.Value use Pointer, Value, fits, from_bits, is_signed, ptr, width
 from RattleOwnership.Builtin {𝓁} use
     Character, HasBuiltins, Scalar, field_names, name_at, name_count, spread, trimmed,
@@ -57,10 +57,10 @@ from RattleSep.Statements.Symbolic use
     outcome_of, place_in, target_in, type_in, types_of
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use data_facts, interchange, scalar_in, scalar_out
 from RattleTypes.Observing use observed_from_both, observed_mono, observed_twice
 from RattleTyping.Context {𝓁} use
@@ -75,9 +75,9 @@ from RattleTyping.Rules.Operators {𝓁} use sort_for
 from RattleTyping.Rules.Switches {𝓁} use some_variant
 from RattleTyping.Scalars {𝓁} use exactly, sort_ty, truncating
 from RattleTyping.Values {𝓁} use Later, valued_at
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some, some-injective
@@ -92,11 +92,11 @@ same_pointer_use = by_operator 1 λ all. Mir.operand (nth (Mir.copy 0) all 0)
 abbrev pub referent_use : (type : ℕ) → Mir.Ty → PointerUse
 referent_use = to_referent
 
-abbrev pub same_char_code : (truncates : Bool) → Mir.Operand → Mir.Rvalue
+abbrev pub same_char_code : (truncates : Bol) → Mir.Operand → Mir.Rvalue
 same_char_code truncates =
     cast_code (cond truncates truncating exactly) (Mir.Ty.int Mir.u32) (Mir.Ty.int Mir.u32)
 
-abbrev pub same_char_use : (truncates : Bool) → PointerUse
+abbrev pub same_char_use : (truncates : Bol) → PointerUse
 same_char_use truncates = by_operator 1 λ all. same_char_code truncates (nth (Mir.copy 0) all 0)
 
 abbrev pub operator_info : PointerUse → (operands : List Scheme) → Scheme → CalleeInfo
@@ -153,7 +153,7 @@ mod _ (tags : List ℕ) {a b j k : ℕ} (is_a : a ≡ tag_at tags j) (is_b : b �
 mod _ (ty : Mir.IntTy) (counts tags : List ℕ) (m made : Model)
     (it : IsTagOf ty counts tags m made) where
   pub short_tag_fits :
-      ◌≡◌ {A = Bool × Bool} (is_signed ty, leb (width ty) 16) (false, true)
+      ◌≡◌ {A = Bol × Bol} (is_signed ty, leb (width ty) 16) (false, true)
       → FitsWord (pos (number_of made))
   short_tag_fits is_short =
       let small =
@@ -168,7 +168,7 @@ mod _ (ty : Mir.IntTy) (counts tags : List ℕ) (m made : Model)
       by_type _ short small = grind_qf only (short, small)
 
   pub signed_tag_fits :
-      ◌≡◌ {A = Bool × Bool} (is_signed ty, leb (width ty) 32) (true, true)
+      ◌≡◌ {A = Bol × Bol} (is_signed ty, leb (width ty) 32) (true, true)
       → FitsWord (decode_signed ty made)
   signed_tag_fits is_short =
       let n = from_bits ty (tag_at tags (variant_number m)) in
@@ -278,14 +278,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           v ← obtain "all" itself
           have [ "all" ] [ "bytes", "value" ] itself
           have [ "valid", "value" ] [ "value" ] (declared.closes m v)
-          finish [ "bytes", "value" ] (choosing _ v itself);
+          finish [ "bytes", "value" ] (chosing _ v itself);
       }
 
   names_type : (F : Frame) (A : Assigned) (c : Concrete) (name : Mir.FunctionRef)
       → is_some (type_term name) ≡ true
       → target_in F A none name ≡ some (naming c)
       → type_in F (Mir.generic (or_else 0 (type_term name))) ≡ some c
-  names_type F _ c (Mir.function id [ Mir.known term ]) _ = by_case (lookup F.environment term)
+  names_type F _ c (Mir.function id [ Mir.known term ]) _ = by_case (lokup F.environment term)
     where
       by_case : (found : Option Concrete)
           → bind
@@ -327,7 +327,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         local_type F x ≡ some c
         → operand_in A a ≡ some (c, Value.int Mir.u32 n)
         → fits Mir.u32 n ≡ true
-        → (truncates : Bool)
+        → (truncates : Bol)
         → Assigns F A x (same_char_code truncates a) [ c ] c (some (Value.int Mir.u32 n))
   recasting F A x a n is_local found small true =
       subst (Assigns F A x (same_char_code true a) _ _)
@@ -524,7 +524,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         operating [ Character ] Character λ given made. number_of made ≡ number_of (left_of given)
 
     pub keeps_char :
-        (truncates : Bool) → PointerRule G (same_char_use truncates) unnamed same_char tt AnySize
+        (truncates : Bol) → PointerRule G (same_char_use truncates) unnamed same_char tt AnySize
     keeps_char truncates =
         on_one G _ Character Character (λ given made. number_of made ≡ number_of (left_of given))
           λ A a r v found X Δ s x is_local next. record {
@@ -548,7 +548,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               going_on (next (r, m)) ended itself;
           }
 
-    abbrev pub same_char_callee : (truncates : Bool) → CalleeMeaning G
+    abbrev pub same_char_callee : (truncates : Bol) → CalleeMeaning G
     same_char_callee truncates =
         as_callee G (same_char_use truncates) same_char tt (keeps_char truncates)
 

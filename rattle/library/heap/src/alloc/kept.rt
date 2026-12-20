@@ -36,8 +36,8 @@ pub fn take(size: usize, like: usize, align: usize) -> *mut u8
     0 as *mut u8
 }
 
-/// For a block that is growing. The more room it gets, the less it is copied.
-pub fn take_roomy(size: usize, align: usize) -> *mut u8
+/// For a block that is growing. The more rom it gets, the less it is copied.
+pub fn take_romy(size: usize, align: usize) -> *mut u8
     requires { specs.IsAlignment align }
     ensures* { specs.kept.taken result size align }
 {
@@ -45,7 +45,7 @@ pub fn take_roomy(size: usize, align: usize) -> *mut u8
     if loan == lent::NO_LOAN {
         return take(size, size, align);
     }
-    let mut like = lent::room_for(size);
+    let mut like = lent::rom_for(size);
     while like > size {
         let block = take(size, like, align);
         if unsafe { addr(block) } != 0 {
@@ -58,7 +58,7 @@ pub fn take_roomy(size: usize, align: usize) -> *mut u8
     take(size, size, align)
 }
 
-pub fn has(size: usize) -> bool {
+pub fn has(size: usize) -> bol {
     let block = take(size, size, 1);
     unsafe { keep(block, size) };
     unsafe { addr(block) != 0 }
@@ -69,7 +69,7 @@ pub unsafe fn keep(mut block: *mut u8, size: usize)
     requires* { specs.kept.unused block }
 {
     lent::repay(unsafe { addr(block) });
-    let like = kept_like(size, unsafe { room_of(block) });
+    let like = kept_like(size, unsafe { rom_of(block) });
     let end = end_slot(like);
     let mut slot = first_slot(like);
     while slot < end && unsafe { addr(block) } != 0 {
@@ -89,16 +89,16 @@ pub fn release() {
     unsafe { vacant::clear(shared::spares()) };
 }
 
-/// A block that held less than half of its room goes with those that would fill it.
-fn kept_like(size: usize, room: usize) -> usize {
-    if room / 2 > size {
-        room - room / 64
+/// A block that held less than half of its rom goes with those that would fill it.
+fn kept_like(size: usize, rom: usize) -> usize {
+    if rom / 2 > size {
+        rom - rom / 64
     } else {
         size
     }
 }
 
-unsafe fn room_of(block: *mut u8) -> usize
+unsafe fn rom_of(block: *mut u8) -> usize
     requires* { specs.kept.unused block }
     ensures* { specs.kept.unused block }
 {
@@ -141,7 +141,7 @@ fn slots_below(units: usize) -> usize
     }
 }
 
-unsafe fn suits(block: *mut u8, size: usize, align: usize) -> bool
+unsafe fn suits(block: *mut u8, size: usize, align: usize) -> bol
     requires { specs.IsAlignment align }
     requires* { specs.kept.unused block }
     ensures* { specs.kept.tested result-mir block size align }

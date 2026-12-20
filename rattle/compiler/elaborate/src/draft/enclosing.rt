@@ -30,12 +30,12 @@ use types::Ty;
 
 impl Draft {
     /// Whether this very type is among a call's arguments, even where that can't be reached.
-    pub fn mentions_type(&self, ty: Ty) -> bool {
+    pub fn mentions_type(&self, ty: Ty) -> bol {
         self.types.contains(&ty)
     }
 
     /// Each opening says which places need it. An error is a use of such a place that no scope can hold.
-    pub fn enclose_openings(&mut self, openings: &[(Opening, Vec<bool>)]) -> Result<(), Span>
+    pub fn enclose_openings(&mut self, openings: &[(Opening, Vec<bol>)]) -> Result<(), Span>
         requires whole { IsWhole self.old }
         ensures { Edits self.old self.new }
     {
@@ -61,7 +61,7 @@ impl Draft {
     fn enclose_at(
         &mut self,
         position: usize,
-        openings: &[(Opening, Vec<bool>)],
+        openings: &[(Opening, Vec<bol>)],
     ) -> Result<usize, Span>
         requires whole { IsWhole self.old }
         ensures { Edits self.old self.new }
@@ -77,7 +77,7 @@ impl Draft {
     }
 
     /// The parameters' scope has no statement, so its variables that need the opening get one.
-    fn leave_outermost(&mut self, needs: &[bool], span: Span)
+    fn leave_outermost(&mut self, needs: &[bol], span: Span)
         ensures { Edits self.old self.new }
     {
         let scope = self.outermost_scope();
@@ -139,20 +139,20 @@ impl Draft {
         Some(())
     }
 
-    fn follows(&self, earlier: usize, later: usize) -> bool {
+    fn follows(&self, earlier: usize, later: usize) -> bol {
         self.always_precedes(earlier, later) && self.open_one_value(earlier, later) == Some(true)
     }
 
     /// In a guard, one variable stands for a different place in each of its pattern's alternatives.
-    fn open_one_value(&self, earlier: usize, later: usize) -> Option<bool> {
+    fn open_one_value(&self, earlier: usize, later: usize) -> Option<bol> {
         let (first, second) = (self.opened_place(earlier)?, self.opened_place(later)?);
-        if self.is_written(self.places.root(first), earlier, later) {
+        if self.is_written(self.places.rot(first), earlier, later) {
             return Some(false);
         }
         Some(self.places.is_within(first, second) || self.places.is_within(second, first))
     }
 
-    fn is_written(&self, variable: Place, start: usize, end: usize) -> bool {
+    fn is_written(&self, variable: Place, start: usize, end: usize) -> bol {
         for position in start..end {
             if self.writes(position, variable) {
                 return true;
@@ -166,7 +166,7 @@ impl Draft {
         ensures { IfSome result (Has self.now) }
     {
         let mut position = call;
-        loop {
+        lop {
             match self.source_at(position)? {
                 Value::Copy(place) => return Some(place),
                 Value::Move(temporary) if position > 0 && self.writes(position - 1, temporary) => {
@@ -191,16 +191,16 @@ impl Draft {
         }
     }
 
-    fn writes(&self, position: usize, variable: Place) -> bool {
+    fn writes(&self, position: usize, variable: Place) -> bol {
         match self.op(position) {
             Some((Op::Assign(place, _) | Op::Call(place, ..) | Op::Store(place, _), _, _)) => {
-                self.places.root(place) == variable
+                self.places.rot(place) == variable
             }
             _ => false,
         }
     }
 
-    fn always_precedes(&self, start: usize, end: usize) -> bool {
+    fn always_precedes(&self, start: usize, end: usize) -> bol {
         let (mut position, mut depth) = (start, 0usize);
         while position < end
             && let Some((op, _, _)) = self.op(position)
@@ -218,7 +218,7 @@ impl Draft {
     }
 
     /// Whether the statement that `close` ends is a scope, or a block that nothing leaves before `inside`.
-    fn ends_only_after(&self, close: usize, inside: usize) -> bool {
+    fn ends_only_after(&self, close: usize, inside: usize) -> bol {
         let Some(start) = self.open_at(close).pop() else {
             return false;
         };
@@ -228,7 +228,7 @@ impl Draft {
         !self.is_left_before(start, inside)
     }
 
-    fn is_left_before(&self, block: usize, inside: usize) -> bool {
+    fn is_left_before(&self, block: usize, inside: usize) -> bol {
         for position in block..inside {
             if matches!(self.op(position), Some((Op::Exit(_, depth), _, _)) if depth as usize == self.targets_between(block, position))
             {
@@ -266,12 +266,12 @@ impl Draft {
         self.add_values(&values)
     }
 
-    fn opens(&self, position: usize, object: Ty) -> bool {
+    fn opens(&self, position: usize, object: Ty) -> bol {
         matches!(self.op(position), Some((Op::Call(_, Callee::Item(_, types), _), _, _)) if self.types(types).last() == Some(&object))
     }
 
     /// The pointer that the call gives has a scope of its own, around the call.
-    fn enclose(&mut self, start: usize, object: Ty, needs: &[bool], all: &[(Opening, Vec<bool>)])
+    fn enclose(&mut self, start: usize, object: Ty, needs: &[bol], all: &[(Opening, Vec<bol>)])
         requires whole { IsWhole self.old }
         ensures { Edits self.old self.new }
     {
@@ -299,7 +299,7 @@ impl Draft {
     }
 
     /// A variable outlasts its last use, as when its scope ends in a panic and never releases it.
-    fn last_in_scope(&self, start: usize, object: Ty, needs: &[bool]) -> usize
+    fn last_in_scope(&self, start: usize, object: Ty, needs: &[bol]) -> usize
         requires has { IsPosition self.now start }
         requires whole { IsWhole self.now }
         ensures { IsPosition self.now result }
@@ -316,7 +316,7 @@ impl Draft {
         last
     }
 
-    fn opens_within(&self, start: usize, end: usize, all: &[(Opening, Vec<bool>)]) -> bool {
+    fn opens_within(&self, start: usize, end: usize, all: &[(Opening, Vec<bol>)]) -> bol {
         for position in start..end {
             for (opening, _) in all {
                 if self.opens(position, opening.object) {
@@ -343,7 +343,7 @@ impl Draft {
     }
 
     /// A `finally` block is written more than once, so the search stops at the call's next copy.
-    fn last_use(&self, start: usize, object: Ty, needs: &[bool]) -> usize
+    fn last_use(&self, start: usize, object: Ty, needs: &[bol]) -> usize
         requires { IsPosition self.now start }
         ensures { IsPosition self.now result }
     {
@@ -381,7 +381,7 @@ impl Draft {
 
     /// Takes the call out of each block that ends before its variables do, as in `let .. else`, and gives its
     /// new position. No other statement's end can be crossed, since it can be reached without the call.
-    fn hoist(&mut self, call: usize, object: Ty, needs: &[bool]) -> Result<usize, Span>
+    fn hoist(&mut self, call: usize, object: Ty, needs: &[bol]) -> Result<usize, Span>
         requires whole { IsWhole self.old }
         ensures { Edits self.old self.new }
     {
@@ -442,7 +442,7 @@ impl Draft {
 
     /// Every use has to be in the scope of its variable, and that scope inside just one of the
     /// opening's. The variables that are left outside have no use, so they go.
-    fn check_enclosed(&mut self, object: Ty, needs: &[bool]) -> Result<(), Span>
+    fn check_enclosed(&mut self, object: Ty, needs: &[bol]) -> Result<(), Span>
         requires whole { IsWhole self.old }
         ensures { Edits self.old self.new }
     {
@@ -497,11 +497,11 @@ impl Draft {
         open
     }
 
-    /// How many blocks and loops are open at `position` that began after `start`.
+    /// How many blocks and lops are open at `position` that began after `start`.
     fn targets_between(&self, start: usize, position: usize) -> usize {
         let mut count: usize = 0;
         for &outer in &self.open_at(position) {
-            if outer > start && matches!(self.op(outer), Some((Op::Block | Op::Loop, _, _))) {
+            if outer > start && matches!(self.op(outer), Some((Op::Block | Op::Lop, _, _))) {
                 count += 1;
             }
         }
@@ -515,7 +515,7 @@ impl Draft {
     // Variables
 
     /// Those that need the opening, if this statement is a scope.
-    fn declared_at(&self, position: usize, needs: &[bool]) -> Vec<Declared>
+    fn declared_at(&self, position: usize, needs: &[bol]) -> Vec<Declared>
         ensures { Declares self.now result }
     {
         match self.op(position) {
@@ -524,7 +524,7 @@ impl Draft {
         }
     }
 
-    fn needing_in(&self, scope: ScopeId, needs: &[bool]) -> Vec<Declared>
+    fn needing_in(&self, scope: ScopeId, needs: &[bol]) -> Vec<Declared>
         requires { scope < self.now.scopes }
         ensures { Declares self.now result }
     {
@@ -538,7 +538,7 @@ impl Draft {
     }
 
     /// Those that need the opening, are used from `start` to `end`, and are declared outside.
-    fn declared_around(&self, start: usize, end: usize, needs: &[bool]) -> Vec<Declared>
+    fn declared_around(&self, start: usize, end: usize, needs: &[bol]) -> Vec<Declared>
         ensures { Declares self.now result }
     {
         let mut found = Vec::new();
@@ -553,7 +553,7 @@ impl Draft {
     }
 
     /// Those that are this place, or else those that aren't.
-    fn only(&self, variables: &[Declared], place: Place, is_same: bool) -> Vec<Declared>
+    fn only(&self, variables: &[Declared], place: Place, is_same: bol) -> Vec<Declared>
         requires { Declares self.now variables.now }
         ensures { Declares self.now result }
     {
@@ -646,7 +646,7 @@ impl Draft {
     }
 
     /// Whether it opens or closes a scope with no variables. `around` says so of each open statement.
-    fn bounds_empty_scope(&self, op: Op, around: &mut Vec<bool>) -> bool
+    fn bounds_empty_scope(&self, op: Op, around: &mut Vec<bol>) -> bol
         requires { HasOp self.now op }
     {
         if matches!(op, Op::Close(_)) {
@@ -728,7 +728,7 @@ impl Draft {
     // The variables that a statement uses
 
     /// Whether it uses one that needs the opening, other than these.
-    fn uses_any(&self, position: usize, needs: &[bool], except: &[Declared]) -> bool {
+    fn uses_any(&self, position: usize, needs: &[bol], except: &[Declared]) -> bol {
         for &place in &self.variables_at(position) {
             if is_marked(needs, place) && !declares(except, place) {
                 return true;
@@ -737,7 +737,7 @@ impl Draft {
         false
     }
 
-    fn is_used_in(&self, variable: Place, start: usize, end: usize) -> bool {
+    fn is_used_in(&self, variable: Place, start: usize, end: usize) -> bol {
         for position in start..end {
             if self.variables_at(position).contains(&variable) {
                 return true;
@@ -760,15 +760,15 @@ fn copy_but_empty_scopes(out: &mut Rewrite<'_>)
     }
 }
 
-fn has_close(op: Op) -> bool {
+fn has_close(op: Op) -> bol {
     matches!(mark(op), Mark::Opens(_))
 }
 
-fn is_marked(places: &[bool], place: Place) -> bool {
+fn is_marked(places: &[bol], place: Place) -> bol {
     matches!(places.get(place.index()), Some(&true))
 }
 
-fn declares(variables: &[Declared], place: Place) -> bool {
+fn declares(variables: &[Declared], place: Place) -> bol {
     for variable in variables {
         if variable.place == place {
             return true;

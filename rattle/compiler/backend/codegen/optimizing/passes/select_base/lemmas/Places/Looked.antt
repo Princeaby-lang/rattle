@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Looking back: a register still holds what the row that wrote it would write now.
+-- Loking back: a register still holds what the row that wrote it would write now.
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.mid.specs.Graph as Mid
 from Rattle.mid.specs.Graph use call, plain
@@ -13,10 +13,10 @@ from Rattle.select_base.specs.Lemmas.BlockRows.Lines use first_key
 from Rattle.select_base.specs.Lemmas.Places.Effects use Spares-of
 from Rattle.select_base.specs.Lemmas.Places.Placed use
     Each-tail, Leaves-all, drop_of, get_or_at, line_at_lem, lines_keep, none_tail, not_both
-from Rattle.select_base.specs.Lookups use Pure, ReadBy, Source, Standing
+from Rattle.select_base.specs.Lokups use Pure, ReadBy, Source, Standing
 from Rattle.select_base.specs.Views use
-    Defined, ListAt, NoneWrites, OperandIn, OperandOk, OperandStood, Point, Ready, RowsKeepMemory,
-    SameFrame, Stood, WritesNoMemory, block_of, code_of, mid_block, past_of, point_of, source
+    Defined, ListAt, NoneWrites, OperandIn, OperandOk, OperandStod, Point, Ready, RowsKeepMemory,
+    SameFrame, Stod, WritesNoMemory, block_of, code_of, mid_block, past_of, point_of, source
 from Rattle.select_base.types use cx-Cx as Cx, defs-Found as Found
 from Rattle.selected.specs.Built use between
 from Rattle.selected.specs.Chip use Chip
@@ -29,12 +29,12 @@ from Rattle.selected.specs.Selected use Past
 from Rattle.selected.specs.Steps use Above
 from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use either_passes, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use either_passes, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, drop-drop, length
 from native.Nat use le_refl
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, ⊎_elim
 from std.Option use some
@@ -99,7 +99,7 @@ between_split ls a b c h k =
     split
     ∙ ap (λ (x : List Mid.Line). x ++ between ls a b) (rw (count, drop-drop (b - a) a ls, rest))
 
-Leaves-by : (mem : Bool) (R : ℕ → Type 0) (d : ℕ) (ls : List Mid.Line)
+Leaves-by : (mem : Bol) (R : ℕ → Type 0) (d : ℕ) (ls : List Mid.Line)
     → (Passes mem → Each WritesNoMemory ls)
     → NoneWrites d ls
     → ((q : ℕ) → R q → NoneWrites q ls)
@@ -108,7 +108,7 @@ Leaves-by true R d ls h = Leaves-all R d ls (h tt)
 Leaves-by false R d ls h = Leaves-free R d ls
 
 pub same_Reg :
-    {p : Point} {r d at : ℕ} {i : MidInst} {mem : Bool} → Source p r i at → Pure i d mem → d ≡ r
+    {p : Point} {r d at : ℕ} {i : MidInst} {mem : Bol} → Source p r i at → Pure i d mem → d ≡ r
 same_Reg {p} {r} {d} s pure =
     ⊎_elim (λ u. eq_of_Passes-eqb d r u) (λ u. absurd u)
       (either_passes (eqb d r) false (rw (pure.plain p.func, pure.writes) at s.wrote))
@@ -137,7 +137,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
             rw
               (between_split (code_of c).0 (at + 1 - c.first) (point - c.first) (c.at - c.first)
                 (omega def.1) omega)
-              (none_both r.id _ _ (st.stood r.id (first_key r.id [])) def.4);
+              (none_both r.id _ _ (st.stod r.id (first_key r.id [])) def.4);
         inputs = rw (get_or_at f.insts at _ _ def.2) at (ready.shaped.rows at in_rows).1;
       }
 
@@ -146,9 +146,9 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
       (c : Cx S O C) (a : Operand) → Ready χ c → OperandOk c a → Standing (point_of c) a c.at
   Standing-here c a ready ok =
       let none : (c.at - c.first) - (c.at - c.first) ≡ 0 = omega in
-      record { here = ok; from = ready.in_block; to = le_refl _; stood = λ r t. rw none tt }
+      record { here = ok; from = ready.in_block; to = le_refl _; stod = λ r t. rw none tt }
 
-  -- registers that the row reads, and that have stood since
+  -- registers that the row reads, and that have stod since
   pub listed_by : (c : Cx S O C) {r at : ℕ} {i : MidInst} (rs : List ℕ)
       → Ready χ c
       → Source (point_of c) r i at
@@ -156,14 +156,14 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
       → ((q : ℕ)
           → Passes (is_one_of rs q)
           → Passes (is_one_of (line_reads (Mid.line_of (source c) i)) q))
-      → ((q : ℕ) → Passes (is_one_of rs q) → Stood c q at)
+      → ((q : ℕ) → Passes (is_one_of rs q) → Stod c q at)
       → ListAt (point_of c) rs
-  listed_by c {at = at} {i = i} rs ready s low among stood =
+  listed_by c {at = at} {i = i} rs ready s low among stod =
       let before : at < c.at = s.before in
       record {
         below = low;
         reads = λ q t. inl (at, s.from, omega, omega ready.to_end,
-            rw (get_or_at (source c).insts at i MidInst.Nop s.row) (among q t), stood q t);
+            rw (get_or_at (source c).insts at i MidInst.Nop s.row) (among q t), stod q t);
       }
 
   pub Standing-by : (c : Cx S O C) {r at : ℕ} {i : MidInst} (a : Operand)
@@ -173,27 +173,27 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
       → ((q : ℕ)
           → Passes (is_one_of (operand_regs a) q)
           → Passes (is_one_of (line_reads (Mid.line_of (source c) i)) q))
-      → OperandStood c a at
+      → OperandStod c a at
       → Standing (point_of c) a at
-  Standing-by c {at = at} a ready s low among stood =
+  Standing-by c {at = at} a ready s low among stod =
       let before : at < c.at = s.before in
       record {
-        here = listed_by c (operand_regs a) ready s low among stood;
+        here = listed_by c (operand_regs a) ready s low among stod;
         from = s.from;
         to = omega;
-        stood = stood;
+        stod = stod;
       }
 
   -- the register holds what the row would write now
-  pub still : (c : Cx S O C) {r d at : ℕ} {i : MidInst} {mem : Bool}
+  pub still : (c : Cx S O C) {r d at : ℕ} {i : MidInst} {mem : Bol}
       → Ready χ c
       → Source (point_of c) r i at
       → Pure i d mem
-      → ((q : ℕ) → ReadBy i q → Stood c q at)
+      → ((q : ℕ) → ReadBy i q → Stod c q at)
       → (Passes mem → RowsKeepMemory (source c) at c.at)
       → (u : Above) → Past χ.floats u.area (past_of c) u.regs u.memory
       → effect u.area u.regs u.memory i ≡ some (set d (u.regs r))
-  still c {r} {d} {at} {i} {mem} ready s pure stood keeps u p =
+  still c {r} {d} {at} {i} {mem} ready s pure stod keeps u p =
       let ls = (code_of c).0 in
       let k = at - c.first in
       let to = c.at - c.first in
@@ -209,7 +209,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
           → ReadBy i q
           → NoneWrites q (between ls (suc k) to)
             × Passes (not (is_one_of (line_writes (Mid.plain i)) q)) =
-        λ q n. none_tail q ls k to (Mid.plain i) here.0 less here.1 (stood q n) in
+        λ q n. none_tail q ls k to (Mid.plain i) here.0 less here.1 (stod q n) in
       let own : ¬ (ReadBy i d) = λ n.
         not_both (is_one_of (line_writes (Mid.plain i)) d) (stays d n).1
           (rw pure.writes (first_key d [])) in

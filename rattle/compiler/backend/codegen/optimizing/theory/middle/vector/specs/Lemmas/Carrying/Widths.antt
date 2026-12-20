@@ -15,22 +15,22 @@ from Rattle.mid.types use Addr, LaneOp, Reg-Type as Reg, VectorOp
 from Rattle.vector_theory.specs.Carries use Carries, Group, word_of
 from Rattle.vector_theory.specs.Lemmas.Folding.Sums use index_below
 from Rattle.vector_theory.specs.Lemmas.Memory use Along, load_word
-from Rattle.vector_theory.specs.Turns use Files, Loop, Painted, Ran, loads
+from Rattle.vector_theory.specs.Turns use Files, Lop, Painted, Ran, loads
 from Rattle.vector_theory.specs.Way use Way, turn_of
 from Rattle.wide_run.specs.Run use Floats, Mem, load
 from RattleLemmas.Lanes use saturate_signed, saturate_unsigned
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_elem?
 from native.Nat use
     add-mul, lt_of_lt_of_le, mod-eq_of_lt, mod-lt, mul-le-mul_right, mul_assoc, mul_left_comm,
     one-mul, suc-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -404,7 +404,7 @@ pub pick_turn : (f g : ℕ → ℕ) (x : ℕ)
     → ((x % 2 ≡ 0) × (in_turn f g x ≡ f (x / 2))) ⊎ ((x % 2 ≡ 1) × (in_turn f g x ≡ g (x / 2)))
 pick_turn f g x = on (eqb (x % 2) 0) refl
   where
-    on : (t : Bool)
+    on : (t : Bol)
         → eqb (x % 2) 0 ≡ t
         → ((x % 2 ≡ 0) × (in_turn f g x ≡ f (x / 2))) ⊎ ((x % 2 ≡ 1) × (in_turn f g x ≡ g (x / 2)))
     on true e = inl (eq_of_Passes-eqb _ _ (rw e tt), rw e refl)
@@ -436,7 +436,7 @@ mod _ (k : ℕ) (φ : Floats) (ρ ρ' : Regs) where
       ]
 
 -- the words that a row's loads fill
-mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l area m₀ k F) where
+mod _ (l : Lop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l area m₀ k F) where
   pub Carries-loaded :
       (way : Way) (t u : ℕ) (d : Reg) (a : Addr) (base : ℕ) (n : Mem) (words : ℕ) (ρ : Regs)
       (g : Group)
@@ -451,8 +451,8 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (k : ℕ) (F : Files) (ran : Ran l ar
       λ q i small below.
         let w = g.w in
         let few : q < words = word_below q i (per w) words (rw count below) in
-        let room : q * per w + per w ≤ k = rw count at (whole_word q (per w) words few) in
+        let rom : q * per w + per w ≤ k = rw count at (whole_word q (per w) words few) in
         let (fits, v, loaded, lanes) =
-          load_word l area m₀ k F ran way t u w d a base n row before painted along q room in
+          load_word l area m₀ k F ran way t u w d a base n row before painted along q rom in
         let same : v ≡ ρ (word_of g q) = some-injective _ _ (sym loaded ∙ filled q few) in
         rw (sym same) (lanes i small)

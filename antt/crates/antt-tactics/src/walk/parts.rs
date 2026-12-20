@@ -165,7 +165,7 @@ impl<S: Seeker> Walk<'_, S> {
         tc.m.meter.probe();
         let (name, dom) = (tc.m.terms.binder(tc.m.text_in(v)), tc.m.pi_dom(v));
         let sort = tc.m.open(dom);
-        if let View::ProofSort(face) = tc.m.view(sort) {
+        if let View::ProfSort(face) = tc.m.view(sort) {
             return self.type_under_a_hypothesis(tc, p, v, (sort, face));
         }
         let first = p.former(0, p.cx, dom);
@@ -197,16 +197,16 @@ impl<S: Seeker> Walk<'_, S> {
             _ if typed => tc.m.pi_dom(ty),
             Some(Binder::Term) => Val::NONE,
             Some(Binder::Cof) => Val::COF_SORT,
-            Some(Binder::Proof(face)) => {
+            Some(Binder::Prof(face)) => {
                 let face = tc.m.atomic_in(tc.m.scope_of(f), face);
-                tc.m.mk(Kind::ProofSort, 0, [face])
+                tc.m.mk(Kind::ProfSort, 0, [face])
             }
             None if tc.m.kind(f) == Kind::Delay => return Ok(None),
             _ => Val::INTERVAL,
         };
         let dom = tc.m.open(dom);
         let binder = match tc.m.view(dom) {
-            View::ProofSort(face) => {
+            View::ProfSort(face) => {
                 return self.body_under_a_hypothesis(tc, p, (f, ty), (dom, face));
             }
             View::Interval => Binder::Dim,

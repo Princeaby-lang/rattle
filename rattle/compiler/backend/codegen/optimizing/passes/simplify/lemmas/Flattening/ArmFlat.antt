@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The rows that flatten leaves, and its loop over the selects.
+-- The rows that flatten leaves, and its lop over the selects.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Run
@@ -13,9 +13,9 @@ from Rattle.simplify.specs.Flattening use
 from Rattle.simplify.specs.Lemmas.Flattening.ArmRows use run_pushed, take_more
 from Rattle.simplify.specs.Lemmas.Flattening.ArmStep use Frame-then, rows_same
 from Rattle.simplify.types use diamonds-Diamond as Diamond, ssa-roles-Roles as Roles
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.List use drop, drop-drop, get_or, length, set, take, take-add
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -108,7 +108,7 @@ Flat-rows f f₁ f₂ f₃ f₄ f₅ roles d ys own z p₂ p₃ p₄ fr e_ys e_n
           (pushed roles speculated (rows_of f d.yes.body))
           (pushed roles speculated (rows_of f d.no.body)) ys)
 
--- ---- the loop over the yes arm's inputs
+-- ---- the lop over the yes arm's inputs
 Chosen-more :
     (F : Func) (roles : Roles) (d : Diamond) (x : Inst) (c : List Inst) {xs ys : List Inst}
     → Chosen F roles d xs ys
@@ -147,7 +147,7 @@ pub record ChoseTo (F f₄ f : Func) (roles : Roles) (d : Diamond) (k : ℕ) : T
   pub ys : List Inst
   pub chose : Chosen F roles d (take k (rows_of F d.yes.inputs)) ys
   pub rows : rows_of f (run_from f₄.ninsts f.ninsts) ≡ ys
-  pub room : f.ninsts ≤ f₄.ninsts + k
+  pub rom : f.ninsts ≤ f₄.ninsts + k
 
 pub chose_begin : (F f₄ : Func) (roles : Roles) (d : Diamond) → Sized f₄ → ChoseTo F f₄ f₄ roles d 0
 chose_begin F f₄ roles d z =
@@ -174,7 +174,7 @@ chose_begin F f₄ roles d z =
       ys = [];
       chose = none_left;
       rows = rw none₀ refl;
-      room = omega;
+      rom = omega;
     }
 
 -- a line that leaves nothing: nothing is pushed
@@ -193,7 +193,7 @@ chose_skip F f₄ f roles d k x h l e c = record {
       rw (take_more (rows_of F d.yes.inputs) k Inst.Nop l, ← e)
         (Chosen-more F roles d x [] h.chose c);
   rows = h.rows ∙ sym (append-nil h.ys);
-  room = omega h.room;
+  rom = omega h.rom;
 }
 
 -- a line that leaves a row: it goes to the end of the output
@@ -206,7 +206,7 @@ pub chose_push : (F f₄ f f' : Func) (roles : Roles) (d : Diamond) (k : ℕ) (x
     → f.ninsts < INSTS
     → f' ≡ push_row f y
     → ChoseTo F f₄ f' roles d (k + 1)
-chose_push F f₄ f f' roles d k x y h l e c z room e' =
+chose_push F f₄ f f' roles d k x y h l e c z rom e' =
     let grown : rows (set f.insts f.ninsts y) (run_from f₄.ninsts (f.ninsts + 1))
         ≡ rows f.insts (run_from f₄.ninsts f.ninsts) ++ [ y ] =
       run_pushed f.insts f₄.ninsts f.ninsts y h.frame.ninsts (omega h.sized.insts) in
@@ -220,5 +220,5 @@ chose_push F f₄ f f' roles d k x y h l e c z room e' =
             rw (take_more (rows_of F d.yes.inputs) k Inst.Nop l, ← e)
               (Chosen-more F roles d x [ y ] h.chose c);
         rows = grown ∙ ap (λ (ls : List Inst). ls ++ [ y ]) h.rows;
-        room = omega h.room;
+        rom = omega h.rom;
       })

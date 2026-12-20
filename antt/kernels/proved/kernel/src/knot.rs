@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Calls that close a circle. Each is the function that it names, after a look at the stack; the translation to Lean ties them.
+//! Calls that close a circle. Each is the function that it names, after a lok at the stack; the translation to Lean ties them.
 use crate::prelude::*;
 use crate::scope::Scope;
 
@@ -20,27 +20,27 @@ knot! {
 
     subst = open_text::subst(lv: T, t: T, s: T) -> T;
     avoids = shape::avoids(id: T, t: T);
-    read_boundary = shape::read_boundary(d: T, lv: T, c: usize, under: usize, t: T, length: usize, tubes: bool) -> T;
+    read_boundary = shape::read_boundary(d: T, lv: T, c: usize, under: usize, t: T, length: usize, tubes: bol) -> T;
     read = derive::read(o: crate::derive::Own, w: crate::derive::Reading, b: T) -> (T, T);
 
-    holds = cof::holds(cx: T, phi: T) -> bool;
+    holds = cof::holds(cx: T, phi: T) -> bol;
     clauses = cof::clauses(cx: T, phi: T) -> T;
 
     kan_ground = kan::ground(g: &G, cx: T, v: T) -> T;
-    kan_stays = kan::stays(g: &G, cx: T, ty: T, t: T) -> bool;
+    kan_stays = kan::stays(g: &G, cx: T, ty: T, t: T) -> bol;
     abstracted = line::abstracted(z: u64, k: usize, v: T) -> T;
 
     type_of = type_of::type_of(g: &G, cx: T, v: T) -> T;
 
     opened = eval::opened(g: &G, cx: T, v: T) -> T;
     whnf = eval::whnf(g: &G, cx: T, v: T) -> T;
-    eval_force = eval::force(g: &G, cx: T, eager: bool, v: T) -> T;
-    eval_head = eval::head(g: &G, cx: T, eager: bool, e: &Env, t: T) -> T;
-    eval_operation = eval::operation(g: &G, cx: T, strict: bool, e: &Env, t: T) -> T;
+    eval_force = eval::force(g: &G, cx: T, eager: bol, v: T) -> T;
+    eval_head = eval::head(g: &G, cx: T, eager: bol, e: &Env, t: T) -> T;
+    eval_operation = eval::operation(g: &G, cx: T, strict: bol, e: &Env, t: T) -> T;
     eval_apply = eval::applied(g: &G, cx: T, f: T, s: &mut Vec<T>) -> T;
     eval_step = eval::step(g: &G, cx: T, v: T) -> T;
 
-    shaped = rewrite::shaped(t: T) -> bool;
+    shaped = rewrite::shaped(t: T) -> bol;
     rewrite = rewrite::rewrite(rules: &Vec<(T, T)>, done: &mut Vec<(T, T)>, t: T) -> T;
     text_of = rewrite::text_of(held: &Vec<T>, done: &mut Vec<(T, T)>, t: T) -> T;
     gather = rewrite::gather(held: &mut Vec<T>, t: T);
@@ -48,14 +48,14 @@ knot! {
     block = lower::block(g: &G, cx: T, from: T, n: usize) -> T;
     execute = code::execute(g: &G, cx: T, code: T, regs: Vec<T>, s: &mut Vec<T>) -> T;
 
-    twin_nodes = twins::nodes(p: &crate::twins::Place, q: &crate::twins::Place) -> bool;
-    eq = conv::eq(g: &G, cx: T, ty: T, a: T, b: T) -> bool;
-    eq_opened = conv::eq_opened(g: &G, cx: T, ty: T, a: T, b: T) -> bool;
+    twin_nodes = twins::nodes(p: &crate::twins::Place, q: &crate::twins::Place) -> bol;
+    eq = conv::eq(g: &G, cx: T, ty: T, a: T, b: T) -> bol;
+    eq_opened = conv::eq_opened(g: &G, cx: T, ty: T, a: T, b: T) -> bol;
     descend = conv::descend(g: &G, cx: T, v: T) -> T;
-    spines = conv_rules::spines(g: &G, cx: T, a: T, b: T) -> bool;
-    telescopes = conv_rules::telescopes(g: &G, cx: T, a: T, b: T) -> bool;
-    conv = conv::conv(g: &G, cx: T, ty: T, a: T, b: T) -> bool;
-    conv_ty = conv::conv_ty(g: &G, cx: T, a: T, b: T) -> bool;
+    spines = conv_rules::spines(g: &G, cx: T, a: T, b: T) -> bol;
+    telescopes = conv_rules::telescopes(g: &G, cx: T, a: T, b: T) -> bol;
+    conv = conv::conv(g: &G, cx: T, ty: T, a: T, b: T) -> bol;
+    conv_ty = conv::conv_ty(g: &G, cx: T, a: T, b: T) -> bol;
 
     infer = check::infer(g: &G, cx: T, s: &mut Scope, t: T) -> T;
     sort_of = check::sort_of(g: &G, cx: T, s: &mut Scope, t: T) -> T;

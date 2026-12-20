@@ -14,7 +14,7 @@ pub(super) struct Cases {
     /// for each case: `c p̄`, as one constructor's pattern. For a refusal's words and place alone ([`Cases::written`]).
     patterns: Vec<ast::Pat>,
     /// Whether a motive is written: then each case is a match of its own, whose columns are the constructor's fields and dimensions (12.1). For the same.
-    pub(super) with_a_motive: bool,
+    pub(super) with_a_motive: bol,
 }
 
 impl Cases {

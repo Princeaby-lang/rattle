@@ -13,7 +13,7 @@ from RattleLanguage.Value use ptr
 from RattleOwnership.Formula {𝓁} use Formula, Row, fincluded, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fsome
 from RattleOwnership.Lifetime use Lifetime
-from RattleOwnership.Values use a_usize, bool_of, bool_type, raw_pointer_type, unit_type, usize_type
+from RattleOwnership.Values use a_usize, bol_of, bol_type, raw_pointer_type, unit_type, usize_type
 from RattleSpecs.Forms.Debts use SameDebts
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract
@@ -21,7 +21,7 @@ from RattleSpecs.Owing use owing_spec
 from RattleSpecs.Owing {0, 𝓁} use Owing
 from RattleTriples.Fold use Fold
 from RattleTriples.Obligations use Obligation
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -45,21 +45,21 @@ mod _ ⦃D : Declarations⦄ (κ : Lifetime) (l : Lock) (P : Formula) (claimed :
     post = λ _ h _. holding l P h;
   }
 
-  abbrev pub tried : (has_won : Bool) → Formula
+  abbrev pub tried : (has_won : Bol) → Formula
   tried has_won = cond has_won (fsome Hold λ h. P ⋆ holding l P h) ftrue
 
   -- The lock has no level, so the thread owes nothing for it.
   abbrev pub tries : Contract
   tries = record {
     parameters = [ raw_pointer_type ];
-    result = bool_type;
+    result = bol_type;
     Ghost = Unit {0};
     arguments = λ _. [ ptr l.pointer ];
     fold = λ _. claimed;
     during = λ _. κ;
     Suits = λ _ _. l.level ≡ none;
     pre = λ _. fincluded κ l.lifetime ⋆ is_lock l P;
-    post = λ _ v. tried (bool_of v);
+    post = λ _ v. tried (bol_of v);
   }
 
   abbrev pub contends : (count : ℕ) → Owing

@@ -13,7 +13,7 @@ use std::ops::Range;
 const LARGE: u64 = if cfg!(antt_all_shared) { 4 } else { 128 };
 
 /// A recursive call in the text of a tactic's call: the values among which it stands (`DEAD`: it is gone), its term, its type, and whether it is in a form.
-pub type Served = (Val, Tm, Val, bool);
+pub type Served = (Val, Tm, Val, bol);
 
 impl El<'_, '_> {
     /// The text beneath is the body of a clause that is checked; `hypotheses`: the levels that the check does not have.
@@ -61,11 +61,11 @@ impl El<'_, '_> {
         }
     }
 
-    pub fn in_an_entry(&self, cx: Cx) -> bool {
+    pub fn in_an_entry(&self, cx: Cx) -> bol {
         self.standing(cx).entry != 0
     }
 
-    pub fn in_a_row(&self, cx: Cx) -> bool {
+    pub fn in_a_row(&self, cx: Cx) -> bol {
         self.standing(cx).lists != 0
     }
 
@@ -122,16 +122,16 @@ impl El<'_, '_> {
         all
     }
 
-    /// The term under one more variable for each of `calls`, which stands where that call stood.
+    /// The term under one more variable for each of `calls`, which stands where that call stod.
     fn over_calls(&mut self, calls: &[Tm], t: Tm, under: u32, done: &mut Map<(Tm, u32), Tm>) -> Tm {
-        if self.m.terms.loose(t) <= under {
+        if self.m.terms.lose(t) <= under {
             return t;
         }
         if let Some(&known) = done.get(&(t, under)) {
             return known;
         }
         self.m.deeper();
-        assert!(!self.m.terms.rooted(t), "no blank shares what is moved");
+        assert!(!self.m.terms.roted(t), "no blank shares what is moved");
         let count = calls.len() as u32;
         assert!(!self.m.terms.hole(t));
         let new = match (self.which_call(calls, t, under), self.m.terms.var(t)) {
@@ -271,7 +271,7 @@ impl El<'_, '_> {
         cx: Cx,
         x: Name,
         all: &[[Tm; 2]],
-        inside: bool,
+        inside: bol,
         body: Tm,
     ) -> Tm {
         let (mut inner, mut lets) = (cx.k, Vec::new());

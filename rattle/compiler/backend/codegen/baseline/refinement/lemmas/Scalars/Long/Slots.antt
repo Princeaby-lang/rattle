@@ -24,12 +24,12 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatCode use same_source
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Changes, Spills, is_among
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleIntegers.Integer use negsuc, pos, ◌+ℤ◌ as IntN-+ℤ
 from RattleLists.Cases use of_cond
 from RattleMachine.Thread use Computation
-from native.Bool use leb, ltb
-from std.Bool use false, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use false, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -94,38 +94,38 @@ mod _ {linked : Linked} {this : Activation linked} {h : Heap} {base : Register} 
           λ a low high. place.is_hidden a low (omega only (high, has_word)))
 
 -- The temporaries below `depth`.
-pub record Room {linked : Linked} (this : Activation linked) (h : Heap) (depth : ℕ) : Type 0 where
+pub record Rom {linked : Linked} (this : Activation linked) (h : Heap) (depth : ℕ) : Type 0 where
   pub is_inside : (this.plan.greatest_depth ≤ frame_base this) × (frame_base this < 2 ^ 47)
   pub place : (down size : ℕ)
       → (depth + size ≤ down) × (down ≤ this.plan.greatest_depth)
       → Place this h Rbp (frame_base this) (below Rbp down) (frame_base this - down) size
 
-pub room_of :
+pub rom_of :
     {linked : Linked} {this : Activation linked} {h : Heap} {scope : Scope this} {locals : Locals}
     {rsp : ℕ} {k : Kept} {bytes : ℕ → ℕ}
     → Ready scope rsp locals h.shared k
     → IsWellFormed this.host.setting h.shared.memory bytes
     → (depth : ℕ) → scope.depth ≤ depth
-    → Room this h depth
-room_of {this} {scope} ready well_formed _ is_deep = record {
+    → Rom this h depth
+rom_of {this} {scope} ready well_formed _ is_deep = record {
   is_inside = omega only (scope.places.is_ordered, bounds this);
-  place = λ down size has_room. record {
+  place = λ down size has_rom. record {
     down = down;
     is_below = refl;
-    adds_up = omega only (has_room, scope.places.is_ordered, bounds this);
+    adds_up = omega only (has_rom, scope.places.is_ordered, bounds this);
     is_hidden = λ a low high.
         is_unreachable ready.frame well_formed a
-          (inr (inr (omega only (low, high, has_room, is_deep, scope.places.is_ordered))));
+          (inr (inr (omega only (low, high, has_rom, is_deep, scope.places.is_ordered))));
   };
 }
 
-pub deeper_room : {linked : Linked} {this : Activation linked} {h : Heap} {depth : ℕ}
-    → Room this h depth
+pub deeper_rom : {linked : Linked} {this : Activation linked} {h : Heap} {depth : ℕ}
+    → Rom this h depth
     → (more : ℕ) → depth ≤ more
-    → Room this h more
-deeper_room room _ is_deeper = record {
-  is_inside = room.is_inside;
-  place = λ down size has_room. room.place down size (omega only (has_room, is_deeper));
+    → Rom this h more
+deeper_rom rom _ is_deeper = record {
+  is_inside = rom.is_inside;
+  place = λ down size has_rom. rom.place down size (omega only (has_rom, is_deeper));
 }
 
 pub deeper_bound : (depth size : ℕ) → depth + size ≤ deeper depth size 8

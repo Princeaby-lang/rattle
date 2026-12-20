@@ -24,7 +24,7 @@ pub struct Face(pub(super) u32);
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub(super) enum Atom {
     /// `i = 0` (false) or `i = 1` (true).
-    End(VarId, bool),
+    End(VarId, bol),
     /// `i = j`, the variable that was made first standing first.
     Same(VarId, VarId),
     /// φ.
@@ -37,7 +37,7 @@ pub(super) type Disjuncts = Vec<Vec<Atom>>;
 /// A dimension, as a face's atoms are made of it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Dim {
-    End(bool),
+    End(bol),
     Var(VarId),
 }
 
@@ -161,12 +161,12 @@ impl Model {
     }
 
     /// Whether the face holds wherever it is asked: it IS ⊤.
-    pub fn face_is_top(&self, face: Face) -> bool {
+    pub fn face_is_top(&self, face: Face) -> bol {
         self.disjuncts(face).iter().any(Vec::is_empty)
     }
 
     /// Whether it holds nowhere: it IS ⊥.
-    pub fn face_is_bottom(&self, face: Face) -> bool {
+    pub fn face_is_bottom(&self, face: Face) -> bol {
         self.disjuncts(face).is_empty()
     }
 
@@ -224,7 +224,7 @@ impl Model {
             .collect()
     }
 
-    /// Adds to the restriction, and puts what is added through what stood: so that the whole is one
+    /// Adds to the restriction, and puts what is added through what stod: so that the whole is one
     /// substitution, applied once.
     pub(super) fn restrict(&mut self, more: Vec<(VarId, Val)>) -> Ask<()> {
         for k in 0..self.restricted.len() {
@@ -251,7 +251,7 @@ impl Model {
     }
 
     /// Whether φ entails ψ: under each disjunct of φ, ψ is ⊤.
-    fn entails(&mut self, phi: Face, psi: Face) -> bool {
+    fn entails(&mut self, phi: Face, psi: Face) -> bol {
         self.disjuncts(phi).clone().iter().all(|disjunct| {
             let map = self.as_a_substitution(disjunct);
             let under = self.face_under(psi, &map);
@@ -260,7 +260,7 @@ impl Model {
     }
 
     /// Whether two faces are one: each entails the other.
-    pub(super) fn faces_are_one(&mut self, phi: Face, psi: Face) -> bool {
+    pub(super) fn faces_are_one(&mut self, phi: Face, psi: Face) -> bol {
         self.entails(phi, psi) && self.entails(psi, phi)
     }
 

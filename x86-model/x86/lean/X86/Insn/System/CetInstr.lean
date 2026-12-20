@@ -18,7 +18,7 @@ open Sem
 def requireShadowStack : Sem Unit := do udIf (!(← regs).shadowActive)
 
 /-- SDM 2B RDSSP does not exclude the 8086 modes. -/
-def readsShadow : Sem Bool := do
+def readsShadow : Sem Bol := do
   let r ← regs
   if r.shadowEnabled && r.in8086Mode then shows .rdsspIn8086Mode else pure r.shadowActive
 
@@ -56,7 +56,7 @@ def alignedAddress (first : Choice) (a : Address) (bytes : Nat) : Sem (Bits 64) 
 /-- Where the token that restores `ssp` is kept. -/
 def tokenSlot (ssp : Bits 64) : Bits 64 := (ssp &&& ~~~7#64) - 8#64
 
-def restoreToken (r : Regs) (ssp : Bits 64) : Bits 64 := ssp.splice 0 (Bits.ofBool 2 r.in64BitMode)
+def restoreToken (r : Regs) (ssp : Bits 64) : Bits 64 := ssp.splice 0 (Bits.ofBol 2 r.in64BitMode)
 
 def previousToken (r : Regs) : Bits 64 := (restoreToken r r.ssp).setBit 1 true
 

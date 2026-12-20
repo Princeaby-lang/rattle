@@ -14,12 +14,12 @@ use mir_library::{Bodies, Declared, Defined, Hint, Source};
 use mir_optimizer::Budget;
 use o3_worker::Worker;
 use backend::{compile_crate, executable_from, rewrite_crate};
-use pool::Pool;
+use pol::Pol;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
 fn main() {
-    let mut workers = vec![Worker::fresh().expect("room for the tables")];
+    let mut workers = vec![Worker::fresh().expect("rom for the tables")];
 
     let narrow = build(Ty::Int(IntTy::U64), &mut workers);
     expect("a thunk of 64 bits builds", narrow.is_ok());
@@ -35,26 +35,26 @@ fn build(returns: Ty, workers: &mut Vec<Worker>) -> Result<(), BuildError> {
     let crates = [bodies_of(&functions, &declarations)];
     let proved = [Unit::new(functions, declarations)];
 
-    let (main, pool) = (ItemId::root("main"), Pool::new(1));
+    let (main, pol) = (ItemId::rot("main"), Pol::new(1));
     let budget = Budget {
         specializes_pointers: false,
         ..Budget::large()
     };
     let rewrite = rewrite_crate(
-        ItemId::root("app"),
+        ItemId::rot("app"),
         &crates,
         CompilationConfig::default(),
         budget,
-        &pool,
+        &pol,
     )
     .expect("it is small");
-    let pieces = compile_crate(&crates, &rewrite, workers, &pool)?;
+    let pieces = compile_crate(&crates, &rewrite, workers, &pol)?;
     let linked = link_pieces(
         pieces.into_vec(),
         main,
         CompilationConfig::default(),
         codegen::runtime_config(),
-        &pool,
+        &pol,
     )?;
     executable_from(
         &proved,
@@ -82,18 +82,18 @@ fn function(name: &str, returns: Ty) -> Named<PackedFunction> {
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn pointer(name: &str, function: &str) -> Named<PackedDeclaration> {
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
-        id: ItemId::root(name),
+        id: ItemId::rot(name),
         terms: List::new(&[]),
         ty: Ty::NonNull,
-        initial: Constant::Function(ItemId::root(function), List::new(&[])),
+        initial: Constant::Function(ItemId::rot(function), List::new(&[])),
         writable: false,
     }));
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn bodies_of(
@@ -119,7 +119,7 @@ fn bodies_of(
     Bodies::new(defined, declared, Vec::new())
 }
 
-fn expect(claim: &str, holds: bool) {
+fn expect(claim: &str, holds: bol) {
     assert!(holds, "{}", claim);
     println!("ok: {}", claim);
 }

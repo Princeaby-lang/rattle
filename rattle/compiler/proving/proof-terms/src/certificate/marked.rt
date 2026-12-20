@@ -15,11 +15,11 @@ use crate::walks::{Fold, Preorder, Visit};
 use types::{Access, DataRef, Head, HeadRef};
 
 const UNSENT_FUTURE: &str =
-    "sending this future, which at an `await` may borrow from a value that isn't `Sync`, or hold a type that proofs can't send; if it awaits a bound's method, declare that as `-> impl Future + Send`";
+    "sending this future, which at an `await` may borrow from a value that isn't `Sync`, or hold a type that profs can't send; if it awaits a bound's method, declare that as `-> impl Future + Send`";
 
 /// A type, and whether it has to be `Sync` rather than `Send`.
 #[derive(Drop)]
-struct Wanted<'a>(bool, Type<'a>);
+struct Wanted<'a>(bol, Type<'a>);
 
 type Marking<'a> = Fold<Wanted<'a>, Expr<'a>, Expr<'a>>;
 
@@ -27,7 +27,7 @@ impl<'a> Builder<'a> {
     /// The logic's `HasMarker`.
     pub(crate) fn has_marker(
         &mut self,
-        is_sync: bool,
+        is_sync: bol,
         ty: &Type<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let marked = self.is_marked(is_sync, ty)?;
@@ -37,7 +37,7 @@ impl<'a> Builder<'a> {
     /// The checker's `IsMarkedAs`.
     pub(crate) fn is_marked(
         &mut self,
-        is_sync: bool,
+        is_sync: bol,
         ty: &Type<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let (x, mut fold) = (self.exprs, Fold::new());
@@ -57,31 +57,31 @@ impl<'a> Builder<'a> {
                     }
                 }
                 Visit::Leave(rule, each) => fold.value(x.apply(rule, &[x.nested(&each, x.unit())])),
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
         }
         self.unsupported(
-            "a `Send` or `Sync` bound on a type that is too large for `--search-depth`",
+            "a `Send` or `Sync` bound on a type that is to large for `--search-depth`",
         )
     }
 
     fn mark_of(
         &mut self,
         fold: &mut Marking<'a>,
-        is_sync: bool,
+        is_sync: bol,
         ty: &Type<'a>,
     ) -> Result<Visit<Wanted<'a>, Expr<'a>, Expr<'a>>, Unsupported> {
         let (x, givens) = (self.exprs, self.own_givens());
-        if let Some(proof) = self.assumed_marker(is_sync, ty) {
-            return Ok(fold.value(proof));
+        if let Some(prof) = self.assumed_marker(is_sync, ty) {
+            return Ok(fold.value(prof));
         }
         if !is_sync
-            && let Some(proof) = self.assumed_marker(true, ty)
+            && let Some(prof) = self.assumed_marker(true, ty)
         {
-            return Ok(fold.value(x.call("marked_as_sync", &[givens, proof])));
+            return Ok(fold.value(x.call("marked_as_sync", &[givens, prof])));
         }
-        if let Some(proof) = self.marked_elsewhere(is_sync, ty) {
-            return Ok(fold.value(x.value(&[("has", x.field(proof, "has"))])));
+        if let Some(prof) = self.marked_elsewhere(is_sync, ty) {
+            return Ok(fold.value(x.value(&[("has", x.field(prof, "has"))])));
         }
 
         let marker = x.library(if is_sync {
@@ -102,9 +102,9 @@ impl<'a> Builder<'a> {
         Ok(fold.after(self.asked_by_rule(is_sync, ty)?, rule))
     }
 
-    fn assumed_marker(&mut self, is_sync: bool, ty: &Type<'a>) -> Option<Expr<'a>> {
-        if let Some(proof) = self.asked_by_own_rule(is_sync, ty) {
-            return Some(proof);
+    fn assumed_marker(&mut self, is_sync: bol, ty: &Type<'a>) -> Option<Expr<'a>> {
+        if let Some(prof) = self.asked_by_own_rule(is_sync, ty) {
+            return Some(prof);
         }
 
         let (x, givens, need) = (
@@ -123,7 +123,7 @@ impl<'a> Builder<'a> {
     }
 
     /// By a bound at other lifetimes. The marks are the same, unless an associated type takes a lifetime.
-    fn marked_elsewhere(&mut self, is_sync: bool, ty: &Type<'a>) -> Option<Expr<'a>> {
+    fn marked_elsewhere(&mut self, is_sync: bol, ty: &Type<'a>) -> Option<Expr<'a>> {
         let mut parts = Preorder::of(ty);
         while let Some(part) = parts.next() {
             if matches!(part.head, Head::Part(_)) && !self.lifetimes_in(part).is_empty() {
@@ -144,7 +144,7 @@ impl<'a> Builder<'a> {
     /// In the order that the type's rule has them.
     fn asked_by_rule(
         &mut self,
-        is_sync: bool,
+        is_sync: bol,
         ty: &Type<'a>,
     ) -> Result<Vec<Wanted<'a>>, Unsupported> {
         Ok(match ty.form() {

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What leaves the turns of a loop, in Mid written by hand.
+//! What leaves the turns of a lop, in Mid written by hand.
 
 mod first_turns;
 mod handed_on;
@@ -20,16 +20,16 @@ use o3_passes::Tables;
 use refusal::Outcome;
 use simplify::{Effort, simplify};
 
-fn simplifies(t: &mut Tables) -> bool {
+fn simplifies(t: &mut Tables) -> bol {
     passes(t, false)
 }
 
-fn passes(t: &mut Tables, vectorizes: bool) -> bool {
+fn passes(t: &mut Tables, vectorizes: bol) -> bol {
     passes_with(t, true, vectorizes)
 }
 
 /// Whether every step passed its check.
-fn passes_with(t: &mut Tables, unrolls: bool, vectorizes: bool) -> bool {
+fn passes_with(t: &mut Tables, unrolls: bol, vectorizes: bol) -> bol {
     let effort = Effort {
         unrolls,
         vectorizes,
@@ -49,7 +49,7 @@ fn passes_with(t: &mut Tables, unrolls: bool, vectorizes: bool) -> bool {
 }
 
 /// Whether a way leads from the block back to it, by blocks that are not `seen`.
-fn goes_round(f: &Func, block: Label, mut seen: Vec<bool>) -> bool {
+fn goes_round(f: &Func, block: Label, mut seen: Vec<bol>) -> bol {
     let mut left = vec![block];
     while let Some(from) = left.pop() {
         let term = &f.blocks[from.id as usize].term;
@@ -67,21 +67,21 @@ fn goes_round(f: &Func, block: Label, mut seen: Vec<bool>) -> bool {
     false
 }
 
-fn is_in_loop(f: &Func, block: Label) -> bool {
+fn is_in_lop(f: &Func, block: Label) -> bol {
     goes_round(f, block, vec![false; f.nblocks])
 }
 
-/// How many blocks of loops end in such a way.
-fn loop_ends(f: &Func, counts: fn(&Term) -> bool) -> u32 {
+/// How many blocks of lops end in such a way.
+fn lop_ends(f: &Func, counts: fn(&Term) -> bol) -> u32 {
     let mut count = 0;
     for b in 0..f.nblocks {
-        let is_counted = counts(&f.blocks[b].term) && is_in_loop(f, Label { id: b as u32 });
+        let is_counted = counts(&f.blocks[b].term) && is_in_lop(f, Label { id: b as u32 });
         count += is_counted as u32;
     }
     count
 }
 
-fn report(name: &str, holds: bool) {
+fn report(name: &str, holds: bol) {
     println!("{}: {}", if holds { "ok" } else { "FAILED" }, name);
 }
 

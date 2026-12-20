@@ -18,7 +18,7 @@ from Rattle.recipes.specs.Slots use
     Asks, AsksWith, Grows, as_known, asked, counts_up, is_function, is_plain, needs_for, offset_of,
     required, slot_count
 from Rattle.recipes.specs.Types.Slots use Slots
-from Rattle.x64_backend.specs.Emits use Agrees, Emits, EmitsUsing, HasRoom, ReadsSlot
+from Rattle.x64_backend.specs.Emits use Agrees, Emits, EmitsUsing, HasRom, ReadsSlot
 from Rattle.x64_backend.specs.Frames.Tables use
     Each, HasSlots, IsInScope, IsListed, IsLocalType, IsRequired, IsRequiredIfOpen, Joins,
     LoadMethod, StartUnlessReady, StartsAs, Suit, has_generic, is_generic
@@ -41,9 +41,9 @@ from RattleLists.Cases use either_true
 from RattleTables.Requests use
     Home, Request, callee_request, in_argument, in_slot, method_request, term_request
 from RattleTables.Table use IsIn, function_item
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -55,15 +55,15 @@ mod _ {old new : Codegen} where
       → Emits old new Strong
       → ((plan : Plan)
           → Agrees plan old
-          → HasRoom plan old
+          → HasRom plan old
           → (at : Placement) (from to : ℕ) → Strong plan at from to
           → Weak plan at from to)
       → Emits old new Weak
   emits_as step implies = (step.0,
       λ plan agrees. ((step.1 plan agrees).0,
-        λ has_room.
-          let (had_room, code) = (step.1 plan agrees).1 has_room in
-          (had_room, weaken code (implies plan agrees had_room))))
+        λ has_rom.
+          let (had_rom, code) = (step.1 plan agrees).1 has_rom in
+          (had_rom, weaken code (implies plan agrees had_rom))))
 
 pub uses_as : (old new : Codegen) {Strong Weak : Plan → Fragment}
     → EmitsUsing old new Strong
@@ -71,9 +71,9 @@ pub uses_as : (old new : Codegen) {Strong Weak : Plan → Fragment}
     → EmitsUsing old new Weak
 uses_as _ _ step implies = (step.0,
     λ plan agrees. ((step.1 plan agrees).0,
-      λ has_room.
-        let (had_room, code) = (step.1 plan agrees).1 has_room in
-        (had_room, weaken code (implies plan))))
+      λ has_rom.
+        let (had_rom, code) = (step.1 plan agrees).1 has_rom in
+        (had_rom, weaken code (implies plan))))
 
 -- ## Slots
 
@@ -147,18 +147,18 @@ mod _ (old new : Codegen) {slots : Slots}
   in_slot_of request offset Then asks (same, code, settles) =
       subst⁻¹ (λ last. Emits old last λ plan. InSlot plan base request Then) same ((settles, refl),
           λ plan _. (refl,
-            λ has_room. ((has_room.0,
+            λ has_rom. ((has_rom.0,
                 record {
-                  is_kept = λ _. has_room.1.is_kept refl;
-                  slots = had_slots grows has_room.1.slots;
+                  is_kept = λ _. has_rom.1.is_kept refl;
+                  slots = had_slots grows has_rom.1.slots;
                 }),
               weaken code λ at from to it. record {
                 word = asks.0;
-                is_asked = has_room.1.slots.has_asked _ asks.1;
-                has_table = has_room.1.is_kept refl;
+                is_asked = has_rom.1.slots.has_asked _ asks.1;
+                has_table = has_rom.1.is_kept refl;
                 code =
                     subst⁻¹ (λ word. (Is (Mov base (Mem tables_home)) ▹ Then word) at from to)
-                      (is_asked_at plan slots base request offset has_room.1.slots.has_order asks)
+                      (is_asked_at plan slots base request offset has_rom.1.slots.has_order asks)
                       it;
               })))
 

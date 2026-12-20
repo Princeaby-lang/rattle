@@ -20,7 +20,7 @@ pub struct Limit<U> {
 }
 
 impl<S: Sensor> PartialEq<Limit<S::Unit>> for Reading<S> {
-    fn eq(&self, limit: &Limit<S::Unit>) -> bool {
+    fn eq(&self, limit: &Limit<S::Unit>) -> bol {
         self.amount == limit.amount
     }
 }

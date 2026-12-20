@@ -21,17 +21,17 @@ use RattleMini.Words as Words
 from RattleMini.Words use
     Word, divide, is_below, is_equal, is_less, long_quotient, long_remainder, number, remainder,
     shift_left, shift_right, shift_right_signed, sign_extend_from, zero_extend
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
 -- It takes both words.
-abbrev pub is_long : IntTy → Bool
+abbrev pub is_long : IntTy → Bol
 is_long u128 = true
 is_long i128 = true
 is_long _ = false
 
-abbrev pub is_word : IntTy → Bool
+abbrev pub is_word : IntTy → Bol
 is_word u64 = true
 is_word i64 = true
 is_word _ = false
@@ -142,7 +142,7 @@ mod _ (ty : IntTy) where
   moved_left a amount =
       by_length (λ _. of_word (Words.binary shift_left a.low amount)) λ _. shifted_left a amount
 
-  unfoldable pub moved_right : (keeps_sign : Bool) → Number → (amount : Word) → Number
+  unfoldable pub moved_right : (keeps_sign : Bol) → Number → (amount : Word) → Number
   moved_right keeps_sign a amount =
       let op : Words.Binary = elim keeps_sign [ true ↦ shift_right_signed | false ↦ shift_right ] in
       by_length (λ _. of_word (Words.binary op a.low amount)) λ _. shifted_right keeps_sign a amount
@@ -275,7 +275,7 @@ mod _ (ty : IntTy) where
   wide _ _ = none
 
   -- The other half moves in two steps, since it may move by a whole word.
-  unfoldable pub funneled : (to_the_left : Bool) (high low amount : Number) → Word
+  unfoldable pub funneled : (to_the_left : Bol) (high low amount : Number) → Word
   funneled true high low amount = either (Words.binary shift_left high.low amount.low) (
       Words.binary shift_right (Words.binary shift_right (own_bits low) (number 1))
         (minus (number (width ty - 1)) amount.low))
@@ -283,7 +283,7 @@ mod _ (ty : IntTy) where
       Words.binary shift_left (Words.binary shift_left high.low (number 1))
         (minus (number (width ty - 1)) amount.low))
 
-  abbrev pub funnel : (to_the_left : Bool) (high low amount : Number) → Option Number
+  abbrev pub funnel : (to_the_left : Bol) (high low amount : Number) → Option Number
   funnel to_the_left high low amount =
       by_length (λ _. some (of_word (funneled to_the_left high low amount))) λ _. none
 
@@ -294,15 +294,15 @@ saturating_cast from to a =
       (either (opposite (are_equal a kept)) (differ (is_negative from a) (is_negative to kept)))
       (is_negative from a) a
 
--- ---- Booleans, which are 0 or 1
+-- ---- Boleans, which are 0 or 1
 
-unfoldable pub bool_not : Number → Number
-bool_not a = of_word (opposite a.low)
+unfoldable pub bol_not : Number → Number
+bol_not a = of_word (opposite a.low)
 
-abbrev pub bool_binary : BinaryOp → Number → Number → Option Number
-bool_binary bit_and a b = some (of_word (both a.low b.low))
-bool_binary bit_or a b = some (of_word (either a.low b.low))
-bool_binary bit_xor a b = some (of_word (differ a.low b.low))
-bool_binary bit_nand a b = some (of_word (opposite (both a.low b.low)))
-bool_binary three_way _ _ = none
-bool_binary op a b = elim (compared u8 op a b) [ some word ↦ some (of_word word) | none ↦ none ]
+abbrev pub bol_binary : BinaryOp → Number → Number → Option Number
+bol_binary bit_and a b = some (of_word (both a.low b.low))
+bol_binary bit_or a b = some (of_word (either a.low b.low))
+bol_binary bit_xor a b = some (of_word (differ a.low b.low))
+bol_binary bit_nand a b = some (of_word (opposite (both a.low b.low)))
+bol_binary three_way _ _ = none
+bol_binary op a b = elim (compared u8 op a b) [ some word ↦ some (of_word word) | none ↦ none ]

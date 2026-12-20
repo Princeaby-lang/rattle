@@ -36,7 +36,7 @@ pub const TWINS: &[(&str, &str, &str, &str)] = &[
 type B = Box<Tm>;
 /// A shape with holes for the parameters.
 pub enum Tm { Fix(Sh), Hole(usize, Vec<E>), Pi(Option<B>, E, B), Two(u8, B, B), Not(B), Ex(E, B) }
-pub struct Plan { /** written as a family of propositions */ props: Vec<bool>, arity: Vec<Option<usize>>, params: Vec<Option<Tm>>, res: Tm }
+pub struct Plan { /** written as a family of propositions */ props: Vec<bol>, arity: Vec<Option<usize>>, params: Vec<Option<Tm>>, res: Tm }
 
 fn spoil(t: &Tr, e: E, ys: &[E], ok: &mut [Option<usize>]) { for (k, &y) in ys.iter().enumerate() { if ok[k].is_some() && mentions(t, e, &[y]) { ok[k] = None } } }
 fn template(t: &mut Tr, s: Sh, a: E, ys: &[E], ok: &mut [Option<usize>]) -> Tm {
@@ -50,7 +50,7 @@ fn template(t: &mut Tr, s: Sh, a: E, ys: &[E], ok: &mut [Option<usize>]) -> Tm {
             let Pi(u, b) = t.cx.n(a) else { unreachable!() };
             let d = match d { Some(d) => Some(Box::new(template(t, d, u, ys, ok))), None => { spoil(t, u, ys, ok); None } };
             let x = local(t, u);
-            if d.is_some() && t.cx.loose(b) > 0 { let r = t.cx.inst(b, &[x]); if mentions(t, r, &[x]) { spoil(t, u, ys, ok) } }
+            if d.is_some() && t.cx.lose(b) > 0 { let r = t.cx.inst(b, &[x]); if mentions(t, r, &[x]) { spoil(t, u, ys, ok) } }
             let b = t.cx.inst(b, &[x]);
             return Tm::Pi(d, x, Box::new(template(t, c, b, ys, ok)));
         }
@@ -70,7 +70,7 @@ fn template(t: &mut Tr, s: Sh, a: E, ys: &[E], ok: &mut [Option<usize>]) -> Tm {
     spoil(t, a, ys, ok);
     Tm::Fix(s)
 }
-fn plan(t: &mut Tr, c: Name, ls: Ls, twin: bool) -> Option<Rc<Plan>> {
+fn plan(t: &mut Tr, c: Name, ls: Ls, twin: bol) -> Option<Rc<Plan>> {
     if let Some(p) = t.l.dec.elim.plans().get(&(c, ls, twin)) { return p.clone() }
     let (_, sig) = t.use_sig(c, ls);
     let ty = t.cx.const_type(c, ls);
@@ -82,15 +82,15 @@ fn plan(t: &mut Tr, c: Name, ls: Ls, twin: bool) -> Option<Rc<Plan>> {
         Some((k, l)) if t.cx.is_zero(l) && (if twin { t.family(t.cx.local_type(written[i])).is_some_and(|f| t.cx.is_zero(f.1)) } else { sig.params[i].plain || matches!(sig.params[i].kind, PK::Type { el: true, .. }) && !sig.takes[i] }) => Some(k as usize),
         _ => None,
     }).collect();
-    let p = loop {
+    let p = lop {
         let before = ok.clone();
         let mut params = vec![];
         for i in 0..n {
-            let s = if twin { t.cx.is_prop(tys[i]).then(|| t.shape_of(tys[i], Style::Native, false)) } else if let PK::Proof(s) = sig.params[i].kind { Some(s) } else { None };
+            let s = if twin { t.cx.is_prop(tys[i]).then(|| t.shape_of(tys[i], Style::Native, false)) } else if let PK::Prof(s) = sig.params[i].kind { Some(s) } else { None };
             let dropped = twin && env().binders(decl(c).ty)[i].1 == Bi::Inst && s.is_none();
             params.push(match s { Some(s) => Some(template(t, s, tys[i], &ys, &mut ok)), None => { if !dropped { spoil(t, tys[i], &ys, &mut ok) } None } });
         }
-        let s = if twin { t.shape_of(r, Style::Native, false) } else if let Res::Proof(s) = sig.res { s } else { break None };
+        let s = if twin { t.shape_of(r, Style::Native, false) } else if let Res::Prof(s) = sig.res { s } else { break None };
         let res = template(t, s, r, &ys, &mut ok);
         if ok.iter().all(|k| k.is_none()) { break None }
         if ok == before { break Some(Rc::new(Plan { props: written.iter().map(|&x| t.family(t.cx.local_type(x)).is_some_and(|f| t.cx.is_zero(f.1))).collect(), arity: ok, params, res })) }
@@ -103,7 +103,7 @@ fn fit(t: &mut Tr, m: &Tm, p: E, s: Sh, bound: &mut Vec<(E, E)>, vals: &mut Vals
     if let Tm::Hole(k, args) = m {
         if vals[*k].is_some() { return }
         let Some(zs) = args.iter().map(|a| bound.iter().find(|b| b.0 == *a).map(|b| b.1)).collect::<Option<Vec<E>>>() else { return };
-        if zs.windows(2).any(|w| t.cx.level(w[0]) >= t.cx.level(w[1])) || zs.iter().any(|&z| t.cx.tag(z) > proof_tag(EL)) { return }
+        if zs.windows(2).any(|w| t.cx.level(w[0]) >= t.cx.level(w[1])) || zs.iter().any(|&z| t.cx.tag(z) > prof_tag(EL)) { return }
         let v = lams(t, &zs, p);
         let others: Vec<E> = bound.iter().map(|b| b.1).collect();
         if !mentions(t, v, &others) && t.soft(v, xs[*k]) { vals[*k] = Some((v, s)) }
@@ -119,7 +119,7 @@ fn fit(t: &mut Tr, m: &Tm, p: E, s: Sh, bound: &mut Vec<(E, E)>, vals: &mut Vals
             let Pi(a, b) = t.cx.n(q) else { return };
             if let (Some(d), Some(d2)) = (d, d2) { fit(t, d, a, d2, bound, vals, xs) }
             let es: Vec<E> = bound.iter().map(|b| b.1).chain(xs.iter().copied()).chain([q]).collect();
-            let y = t.fresh(q, a, d2.map_or(DATA, proof_tag), &es);
+            let y = t.fresh(q, a, d2.map_or(DATA, prof_tag), &es);
             let b = t.cx.inst(b, &[y]);
             bound.push((*x, y));
             fit(t, c, b, c2, bound, vals, xs);
@@ -150,7 +150,7 @@ fn fill(t: &mut Tr, m: &Tm, vals: &Vals) -> Sh {
     t.sh(s)
 }
 /// Its type is told by its head.
-fn neutral(t: &mut Tr, e: E) -> bool {
+fn neutral(t: &mut Tr, e: E) -> bol {
     match t.cx.n(t.cx.head(e)) {
         Local(..) | Proj(..) => true,
         Const(c, ls) => {
@@ -184,7 +184,7 @@ pub fn poly(t: &mut Tr, e: E, c: Name, ls: Ls, xs: &[E], r: Option<R>, goal: Opt
             let (u, q) = t.not_as_pi(s, p);
             let (Shape::Pi(d, c2), Pi(a, b)) = (t.shape(u), t.cx.n(q)) else { ok = false; break };
             if let (Some(m), Some(d)) = (&plan.params[i], d) { fit(t, m, a, d, &mut bound, &mut vals, xs) }
-            if t.cx.loose(b) > 0 { ok = false; break }
+            if t.cx.lose(b) > 0 { ok = false; break }
             (p, s) = (b, c2);
         }
         if ok { fit(t, &plan.res, p, s, &mut bound, &mut vals, xs) }
@@ -270,11 +270,11 @@ pub fn poly(t: &mut Tr, e: E, c: Name, ls: Ls, xs: &[E], r: Option<R>, goal: Opt
     let p = t.cx.inst(r, &args);
     let mut s = fill(t, &plan.res, &vals);
     for i in (k..n).rev() { let d = plan.params[i].as_ref().map(|m| fill(t, m, &vals)); s = t.sh(Shape::Pi(d, s)) }
-    let (f, s, p) = t.apply_proof(f, s, p, &xs[k..]);
+    let (f, s, p) = t.apply_prof(f, s, p, &xs[k..]);
     Some((t.mark(key, f), s, p))
 }
 /// A parameter that is no hole stands in the universe u.
-fn shared(t: &mut Tr, mut ty: E, u: Name, plan: &Plan) -> bool {
+fn shared(t: &mut Tr, mut ty: E, u: Name, plan: &Plan) -> bol {
     for a in &plan.arity {
         let Pi(d, b) = t.cx.n(ty) else { return false };
         ty = b;
@@ -296,7 +296,7 @@ pub fn statements(cx: &mut Cx, c: Name) -> Vec<(usize, Name)> {
         let under = |cx: &mut Cx, a: E, b: E, n: usize| { let l = cx.above(&[e]).max(n as u32 + 1); let x = cx.local(l, a, 0); cx.inst(b, &[x]) };
         if let Pi(a, b) = cx.n(e) {
             let r = under(cx, a, b, st.len());
-            if cx.is_prop(a) && cx.loose(b) == 0 { go(cx, a, st) } else { spoil(cx, a, st) }
+            if cx.is_prop(a) && cx.lose(b) == 0 { go(cx, a, st) } else { spoil(cx, a, st) }
             return go(cx, r, st);
         }
         let (f, xs) = cx.spine(e);
@@ -317,7 +317,7 @@ pub fn statements(cx: &mut Cx, c: Name) -> Vec<(usize, Name)> {
     if !st.contains(&1) || !cx.is_prop(t) { return vec![] }
     for (i, &x) in xs.iter().enumerate() { let a = cx.local_type(x); if bs[i].1 != Bi::Inst && cx.is_prop(a) { go(cx, a, &mut st) } else { spoil(cx, a, &mut st) } }
     go(cx, r, &mut st);
-    // a proof that stands in a later type is stored
+    // a prof that stands in a later type is stored
     for (i, &x) in xs.iter().enumerate() {
         let a = cx.local_type(x);
         let mut seen = vec![0; xs.len()];

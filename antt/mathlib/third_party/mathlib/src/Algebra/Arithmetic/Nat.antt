@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Microsoft Corporation. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn, Leonardo de Moura
+-- Authors: Floris van Dorn, Leonardo de Moura
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Helper "packing" theorems
@@ -14,7 +14,7 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
     succ-pos, succ-sub-succ-eq-sub, zero-le, zero-leᵖ, zero-lt-succ, zero-lt-succᵖ
 from mathlib.Algebra.Arithmetic.NatPrelude.Le use «unfold» as Le-unfold
 from mathlib.Algebra.Arithmetic.NatZero use has_zero_of_of_nat
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 use mathlib.Base.Notation
 from mathlib.Core.Core use LawfulBEq, beq_iff_eq, lawful_beq_of_decidable_eq, mt
 use mathlib.Core.Core.Eq
@@ -30,7 +30,7 @@ from mathlib.Core.Prelude.Nat use lesser, pow-pos
 from mathlib.Core.SimpLemmas use beq-eq-false_iff_neᵖ, not-false-eq-true
 from mathlib.Core.SimpLemmas.Nat use le-zero-eq
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-coded, El-encodes, El-mere, Max, Mere, SameCode-refl, U, ap, ap₂, by_em,
+    Bol, Coded, El, El-coded, El-encodes, El-mere, Max, Mere, SameCode-refl, U, ap, ap₂, by_em,
     dec, enc, eq-true, eqv, false, fun_ext, iff_by, in_all, in_eq, in_refl, is_false, law, logic,
     logicᵖ, no_confusion_of_nat, obtain, of_true, or_elim, or_inl, or_inr, out_eq, out_false,
     propext, recode, refl, subst, suc, sym, true, zero, Π_encodes, Ω_coded, ℕ, ℕ#, →_encodes,
@@ -40,10 +40,10 @@ from mathlib.Prelude.Base use
 from std.Logic use ◌≢◌
 use std.Logic.Iff
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use not-eq-eq-eq-notᵖ, not-true
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use not-eq-eq-eq-notᵖ, not-true
 mod Nat where
   pub from mathlib.Base.Data.Nat use rec
   pub from mathlib.Base.Nat.Nat use add, beq, ble, mul
@@ -51,7 +51,7 @@ mod Nat where
 mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_left
 
@@ -101,9 +101,9 @@ unfoldable pub repeat {ℓ} : {α : Type ℓ} (f : α → α) (n : ℕ) → α �
 repeat f zero a' = a'
 repeat f (suc n') a' = f (repeat f n' a')
 
-unfoldable pub repeat_tr-loop {ℓ} : {α : Type ℓ} (f : α → α) (x : ℕ) (y : α) → α
-repeat_tr-loop f zero a = a
-repeat_tr-loop f (suc n) a = repeat_tr-loop f n (f a)
+unfoldable pub repeat_tr-lop {ℓ} : {α : Type ℓ} (f : α → α) (x : ℕ) (y : α) → α
+repeat_tr-lop f zero a = a
+repeat_tr-lop f (suc n) a = repeat_tr-lop f n (f a)
 
 -- Applies a function to a starting value the specified number of times.
 --
@@ -112,10 +112,10 @@ repeat_tr-loop f (suc n) a = repeat_tr-loop f n (f a)
 -- Examples:
 -- * `repeat_tr f 3 a ≡ f (f (f a))`
 unfoldable pub repeat_tr {ℓ} : {α : Type ℓ} (f : α → α) (n : ℕ) → α → α
-repeat_tr f n a = repeat_tr-loop f n a
+repeat_tr f n a = repeat_tr-lop f n a
 
--- The Boolean less-than comparison on natural numbers.
-unfoldable pub blt : ℕ → (b : ℕ) → Bool
+-- The Bolean less-than comparison on natural numbers.
+unfoldable pub blt : ℕ → (b : ℕ) → Bol
 blt n b = Nat.ble (suc n) b
 
 pub and_forall_add-one {ℓ} : {p : ℕ → Type ℓ} → p 0 × ((n : ℕ) → p (n + 1)) ↔ ((n : ℕ) → p n)
@@ -149,7 +149,7 @@ pub le-eq : {x y : ℕ} → Leᵖ x y ≡ x ≤ᵖ y
 unfolding Leᵖ ◌≤ᵖ◌
 le-eq = refl
 
--- # Helper Bool relation theorems
+-- # Helper Bol relation theorems
 
 pub beq_refl : (a : ℕ) → Nat.beq a a ≡ true
 beq_refl zero = refl
@@ -173,9 +173,9 @@ pub beq-eq-true-eq : (a b : ℕ) → (a == b) ≡ᵖ true ≡ a ≡ᵖ b
 beq-eq-true-eq a b =
     propext (λ h. in_eq (beq_iff_eq.0 (out_eq h)), λ h. in_eq (beq_iff_eq.1 (out_eq h)))
 
-pub not-beq-eq-true-eq : (a b : ℕ) → Bool.not (a == b) ≡ᵖ true ≡ a ≢ᵖ b
+pub not-beq-eq-true-eq : (a b : ℕ) → Bol.not (a == b) ≡ᵖ true ≡ a ≢ᵖ b
 not-beq-eq-true-eq a b =
-    of_true (simp (beq-eq-false_iff_neᵖ, Bool.not-true, Bool.not-eq-eq-eq-notᵖ, logicᵖ))
+    of_true (simp (beq-eq-false_iff_neᵖ, Bol.not-true, Bol.not-eq-eq-eq-notᵖ, logicᵖ))
 
 -- # `Nat.add` theorems
 
@@ -352,7 +352,7 @@ sub-zero n = refl
 pub not-add-one-le-zero : (n : ℕ) → ¬ n + 1 ≤ 0
 unfolding ◌≤ᵖ◌
 not-add-one-le-zero n h =
-    subst (Bool.rec ⊥ Unit)
+    subst (Bol.rec ⊥ Unit)
       (out_eq (Le-unfold (suc n) 0 h (λ k. Nat.beq k 0 ≡ᵖ false) in_refl λ m _. in_refl)) tt
 
 pub not-add-one-le_self : (n : ℕ) → ¬ n + 1 ≤ n
@@ -709,7 +709,7 @@ pub le-or-le : (m n : ℕ) → m ≤ n ∨₁ n ≤ m
 le-or-le m n = le_total _ _
 
 pub eq-or-lt_of_not-lt : {a b : ℕ} (hnlt : ¬ a < b) → a ≡ b ∨₁ b < a
-eq-or-lt_of_not-lt hnlt = grind (lt_trichotomy, Root.Or.resolve_left)
+eq-or-lt_of_not-lt hnlt = grind (lt_trichotomy, Rot.Or.resolve_left)
 
 pub lt-or-eq_of_le : {n m : ℕ} (h : n ≤ m) → n < m ∨₁ n ≡ m
 lt-or-eq_of_le {n} {m} h = Or.imp (λ x. x) (le_antisymm h) (lt-or-ge n m)
@@ -737,7 +737,7 @@ pub lt-add-one_iff_lt-or-eq : {m n : ℕ} → m < n + 1 ↔ m < n ∨₁ m ≡ n
 lt-add-one_iff_lt-or-eq = simp (le_iff_lt-or-eq, lt-add-one_iff, logic) tt
 
 pub eq_of_lt-succ_of_not-lt : {m n : ℕ} (hmn : m < n + 1) (h : ¬ m < n) → m ≡ n
-eq_of_lt-succ_of_not-lt hmn h = grind (lt-succ_iff_lt-or-eq, Root.Or.resolve_left)
+eq_of_lt-succ_of_not-lt hmn h = grind (lt-succ_iff_lt-or-eq, Rot.Or.resolve_left)
 
 pub eq_of_le_of_lt-succ : {n m : ℕ} (h₁ : n ≤ m) (h₂ : m < n + 1) → m ≡ n
 eq_of_le_of_lt-succ h₁ h₂ = le_antisymm (lt-succ_iff.0 h₂) h₁
@@ -1488,8 +1488,8 @@ pub not-gt-eq : (a b : ℕ) → ¬ᵖ a >ᵖ b ≡ a ≤ᵖ b
 not-gt-eq a b = not-lt-eq _ _
 
 repeat-eq-repeat_tr-go {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ (f : α → α) (init : α) (m n : ℕ)
-    → repeat_tr-loop f m (repeat f n init) ≡ repeat f (m + n) init
-unfolding repeat repeat_tr-loop
+    → repeat_tr-lop f m (repeat f n init) ≡ repeat f (m + n) init
+unfolding repeat repeat_tr-lop
 repeat-eq-repeat_tr-go _ _ _ zero _ = rw zero-add
 repeat-eq-repeat_tr-go _ f i (suc m) n = rw succ-add (repeat-eq-repeat_tr-go _ f i m (suc n))
 

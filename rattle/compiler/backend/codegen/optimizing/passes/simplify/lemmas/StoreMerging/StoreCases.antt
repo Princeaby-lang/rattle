@@ -13,7 +13,7 @@ from Rattle.mid.specs.Tags.Inst use the_tag
 from Rattle.mid.types use Addr, Func, Inst, Operand
 from Rattle.pipeline_theory.specs.Keeps use Keeps
 from Rattle.simplify.specs.Bounds.Marks use row_at, with_row
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.DeadFates use Frame-row
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use total_runs
 from Rattle.simplify.specs.Lemmas.Editing.Copying use Kept-then
@@ -47,10 +47,10 @@ from Rattle.walk_theory.specs.Defined use
 from Rattle.walk_theory.specs.Facts use is
 from Rattle.walk_theory.specs.Formed use Names, line
 from Rattle.walk_theory.specs.Walked use here, writes, ◌∈◌
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Widths use bits
 from native.List use get_elem?, get_or, get_or-set_same, length, length-set, set
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
@@ -100,8 +100,8 @@ mod _ (f h : Func) (fr : Frame f h) (same_rows : h.insts ≡ f.insts) (last row 
       ∙ ap (λ (l : List Inst). get_or l i Inst.Nop) same_rows
 
   pub Rewrite-of : (b : ℕ) (lf sf : Line)
-      → Good f
-      → Good g
+      → God f
+      → God g
       → b < f.nblocks
       → f.nregs ≤ g.nregs
       → (block_row f b).insts.first ≤ last
@@ -109,10 +109,10 @@ mod _ (f h : Func) (fr : Frame f h) (same_rows : h.insts ≡ f.insts) (last row 
       → line_of g x ≡ lf
       → line_of g y ≡ sf
       → Rewrite f g b last row lf sf
-  Rewrite-of b lf sf good good' near grows low high l₁ l₂ = record {
+  Rewrite-of b lf sf god god' near grows low high l₁ l₂ = record {
     frame = Frame-g;
-    good = good;
-    good' = good';
+    god = god;
+    god' = god';
     near = near;
     grows = grows;
     low = low;
@@ -151,7 +151,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
     no_move = λ d o z. omega (ap the_tag (ap inst_of z))
 
     word-Stands :
-        Stands f t roles R.good m.join
+        Stands f t roles R.god m.join
           (order_of a)
           (parent_of a)
           m.scoped m.writers m.placed b
@@ -224,7 +224,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
     n₁ = bits (width w)
 
     stands₁ :
-        Stands f t roles R.good m.join
+        Stands f t roles R.god m.join
           (order_of a)
           (parent_of a)
           m.scoped m.writers m.placed b p₁ word
@@ -401,7 +401,7 @@ mod _ (f₀ f g : Func) (a : Analyses) (t : Tables) (roles : Roles) (m : Merging
 Merging-of : (f₀ f g : Func) (a : Analyses) (t t' : Tables) (m : Merging f₀ f a t) (b last : ℕ)
     → Frame f g
     → f.nregs ≤ g.nregs
-    → Good g
+    → God g
     → Writers g t'
     → b < f.nblocks
     → b ∈ order_of a
@@ -413,9 +413,9 @@ Merging-of : (f₀ f g : Func) (a : Analyses) (t t' : Tables) (m : Merging f₀ 
     → Keeps (graph f) (graph g)
     → Scoped (graph g) m.join (order_of a) (parent_of a)
     → Merging f₀ g a t'
-Merging-of f₀ f g a t t' m b last fr grows good' writers' near inside in_b moved keeps scoped =
+Merging-of f₀ f g a t t' m b last fr grows god' writers' near inside in_b moved keeps scoped =
     record {
-      kept = Kept-then m.kept (record { good = good'; keeps = keeps });
+      kept = Kept-then m.kept (record { god = god'; keeps = keeps });
       same_blocks = fr.blocks ∙ m.same_blocks;
       same_nblocks = fr.nblocks ∙ m.same_nblocks;
       same_cases = fr.cases ∙ m.same_cases;
@@ -438,13 +438,13 @@ Merging-of f₀ f g a t t' m b last fr grows good' writers' near inside in_b mov
 pub merge_keeps : Roles → MergeKeeps
 merge_keeps roles f₀ f g a t t' first row m rowin one =
     let (b, near, inside, is_first, within) = rowin in
-    let (last, w, ad, ad₂, s, s₂, word, shift, low₀, pr, rep, good', writers', moved) =
+    let (last, w, ad, ad₂, s, s₂, word, shift, low₀, pr, rep, god', writers', moved) =
       one.1 refl in
-    let good = m.kept.good in
+    let god = m.kept.god in
     let low : (block_row f b).insts.first ≤ last = rw is_first at low₀ in
     let long : row < length f.insts =
-      let fits = run_fits f roles good b near in
-      omega (good.0.ninsts, good.0.insts, fits, within.1) in
+      let fits = run_fits f roles god b near in
+      omega (god.0.ninsts, god.0.insts, fits, within.1) in
     let in_b : RowOf f b last = (low, omega (pr.apart, within.1)) in
     ⊎_elim
       (λ u.
@@ -452,10 +452,10 @@ merge_keeps roles f₀ f g a t t' first row m rowin one =
         let grows : f.nregs ≤ g.nregs = rw e omega in
         let R : Rewrite f g b last row (plain Inst.Nop) (stored (twice_of w) ad word) = rw e (
           Rewrite-of f f (Frame-same f) refl last row Inst.Nop (Inst.Store (twice_of w) ad word)
-            pr.apart long b _ _ good (rw e at good') near omega low within.1 refl refl) in
+            pr.apart long b _ _ god (rw e at god') near omega low within.1 refl refl) in
         let (keeps, scoped) =
           no_shift f₀ f g a t roles m b last row w ad ad₂ s s₂ word shift inside pr R z in
-        Merging-of f₀ f g a t t' m b last R.frame grows good' writers' near inside in_b moved keeps
+        Merging-of f₀ f g a t t' m b last R.frame grows god' writers' near inside in_b moved keeps
           scoped)
       (λ u.
         let (z, e) = u in
@@ -466,9 +466,9 @@ merge_keeps roles f₀ f g a t t' first row m rowin one =
           rw e (
             Rewrite-of f h (Frame-fresh f Class.Int) refl last row (upper f.nregs word shift)
               (Inst.Store (twice_of w) ad (Operand.Reg (record { id = f.nregs }))) pr.apart long b _
-              _ good (rw e at good') near omega low within.1 refl refl) in
+              _ god (rw e at god') near omega low within.1 refl refl) in
         let (keeps, scoped) =
           shifted_in f₀ f g a t roles m b last row w ad ad₂ s s₂ word shift inside pr R z in
-        Merging-of f₀ f g a t t' m b last R.frame grows good' writers' near inside in_b moved keeps
+        Merging-of f₀ f g a t t' m b last R.frame grows god' writers' near inside in_b moved keeps
           scoped)
       rep

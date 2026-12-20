@@ -22,21 +22,21 @@ static KINDS: LazyLock<Map<Name, (K, usize)>> = LazyLock::new(|| {
         .iter().filter_map(|&(s, k, n)| Some((find(s)?, (k, n)))).collect()
 });
 
-/// A proof with this head is best checked against a type.
-pub fn checked(c: Name) -> bool { KINDS.get(&c).is_some_and(|r| matches!(r.0, K::Arg | K::Fun | K::Congr | K::Refl | K::Rfl | K::Imp | K::ImpL | K::ImpR | K::Forall | K::Funext | K::AndI | K::ExI | K::Inl | K::Inr | K::IffI)) }
+/// A prof with this head is best checked against a type.
+pub fn checked(c: Name) -> bol { KINDS.get(&c).is_some_and(|r| matches!(r.0, K::Arg | K::Fun | K::Congr | K::Refl | K::Rfl | K::Imp | K::ImpL | K::ImpR | K::Forall | K::Funext | K::AndI | K::ExI | K::Inl | K::Inr | K::IffI)) }
 /// n is the number of parameters. A pair: the places of the two parameters, that of the premise that equates them, and whether another parameter's type names the first.
-pub struct Congr { n: usize, pairs: Vec<(usize, usize, Option<usize>, bool)> }
+pub struct Congr { n: usize, pairs: Vec<(usize, usize, Option<usize>, bol)> }
 /// What is left to antt is written out as a tree: so many nodes at most.
 const SHORT: u32 = 200;
 /// What antt fills in costs its kernel more than what is written, so a text that nobody reads leaves nothing out.
-static LONG: LazyLock<bool> = LazyLock::new(|| std::env::var_os("TR_EXACT").is_some());
+static LONG: LazyLock<bol> = LazyLock::new(|| std::env::var_os("TR_EXACT").is_some());
 
-thread_local! { pub static OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) } }
-pub fn on() -> bool { !KINDS.is_empty() && !OFF.get() }
+thread_local! { pub static OFF: std::cell::Cell<bol> = const { std::cell::Cell::new(false) } }
+pub fn on() -> bol { !KINDS.is_empty() && !OFF.get() }
 
 /// The locals that move: each with its value over the dimension, and its two ends.
-struct Motion { i: V, top: u32, flip: bool, mv: Vec<(E, A, E, E)>, steps: u32 }
-/// A line is given up after this many steps. A proof that shares its parts can be far larger as a tree.
+struct Motion { i: V, top: u32, flip: bol, mv: Vec<(E, A, E, E)>, steps: u32 }
+/// A line is given up after this many steps. A prof that shares its parts can be far larger as a tree.
 const LONGEST: u32 = 5000;
 
 impl Out {
@@ -116,9 +116,9 @@ impl Out {
 }
 
 impl Tr {
-    /// In a theorem's proof, antt may find these terms by itself.
-    pub fn small(&self, xs: &[A]) -> bool { SHORT > 0 && !self.l.dec.on && self.l.split.whole.is_some() && (xs.is_empty() || !*LONG && xs.iter().all(|&x| self.l.o.tree(x) <= SHORT)) }
-    /// λ v. b, η-contracted in a theorem's proof.
+    /// In a theorem's prof, antt may find these terms by itself.
+    pub fn small(&self, xs: &[A]) -> bol { SHORT > 0 && !self.l.dec.on && self.l.split.whole.is_some() && (xs.is_empty() || !*LONG && xs.iter().all(|&x| self.l.o.tree(x) <= SHORT)) }
+    /// λ v. b, η-contracted in a theorem's prof.
     pub fn lam(&mut self, v: V, b: A) -> A {
         let o = &self.l.o;
         if let (AN::App(f, x), true) = (o.n(b), self.small(&[])) {
@@ -212,7 +212,7 @@ impl Tr {
     fn mk_eq(&mut self, t: E, a: E, b: E) -> E { let l = self.cx.sort_of(t); let f = self.cx.konst(self.known.eq, &[l]); self.cx.apps(f, &[t, a, b]) }
     /// e without the ids around it.
     fn bare(&self, mut e: E) -> E {
-        loop {
+        lop {
             match self.kind(e) {
                 Some((K::Id, xs, _)) => e = xs[1],
                 Some((K::Arg, xs, _)) if self.cheap() && matches!(self.cx.n(xs[4]), Lam(_, b) if self.cx.n(b) == Var(0)) => e = xs[5],
@@ -222,7 +222,7 @@ impl Tr {
         }
     }
     /// Are all leaves of the tree e reversed?
-    fn reversed(&self, e: E, seen: &mut Set<E>) -> bool {
+    fn reversed(&self, e: E, seen: &mut Set<E>) -> bol {
         let e = self.bare(e);
         if !seen.insert(e) { return true }
         match self.kind(e) {
@@ -235,7 +235,7 @@ impl Tr {
             _ => false,
         }
     }
-    fn new_motion(&mut self, es: &[E], flip: bool) -> Motion {
+    fn new_motion(&mut self, es: &[E], flip: bol) -> Motion {
         let top = self.cx.above(es);
         let i = match self.l.dims.get(&top) { Some(&i) => i, None => {
             let i = self.l.o.new_var("i", top * 2);
@@ -252,7 +252,7 @@ impl Tr {
         mo.mv.push((x, value, from, to));
         x
     }
-    fn line_end(&mut self, mv: &[(E, A, E, E)], e: E, to: bool) -> E {
+    fn line_end(&mut self, mv: &[(E, A, E, E)], e: E, to: bol) -> E {
         let (xs, ys): (Vec<E>, Vec<E>) = mv.iter().map(|m| (m.0, if to { m.3 } else { m.2 })).unzip();
         let r = self.cx.subst(e, &xs, &ys);
         self.cx.head_beta(r)
@@ -291,8 +291,8 @@ impl Tr {
                     if !self.soft(d, xs[0]) { return None }
                     let tag = self.first_tag(d);
                     // above all that the line may give it as an argument
-                    let floor = self.cx.local(mo.top, d, tag);
-                    let y = self.fresh(xs[n - 1], d, tag, &[&xs[..], &[floor]].concat());
+                    let flor = self.cx.local(mo.top, d, tag);
+                    let y = self.fresh(xs[n - 1], d, tag, &[&xs[..], &[flor]].concat());
                     let (h, f, g) = (self.cx.inst(h, &[y]), self.cx.beta(xs[n - 3], &[y]), self.cx.beta(xs[n - 2], &[y]));
                     let u = if k == K::Funext { self.cx.beta(xs[1], &[y]) } else { sort(self, f) };
                     let mark = mo.mv.len();
@@ -358,7 +358,7 @@ impl Tr {
                 let by = (0..xs.len()).find(|&j| {
                     let a = self.cx.local_type(xs[j]);
                     let (ys, q) = self.cx.open_pis(a, xs.len() as u32 + 1, usize::MAX);
-                    let zs: Vec<E> = ys.iter().copied().filter(|&y| !self.cx.is_proof(y)).collect();
+                    let zs: Vec<E> = ys.iter().copied().filter(|&y| !self.cx.is_prof(y)).collect();
                     self.equation(q).is_some_and(|q| q[1] == self.cx.apps(u, &zs) && q[2] == self.cx.apps(v, &zs))
                 });
                 out.push((place(u), place(v), by, fixed));
@@ -387,7 +387,7 @@ impl Tr {
         let App(_, l) = self.cx.n(l) else { unreachable!() };
         Some(self.cx.inst(l, &ys))
     }
-    /// h proves f xs = g xs for all xs, under hypotheses that it doesn't use. Gives a proof of f = g.
+    /// h proves f xs = g xs for all xs, under hypotheses that it doesn't use. Gives a prof of f = g.
     fn pointwise(&mut self, h: E, f: E, g: E) -> Option<E> {
         let t = self.cx.infer(h);
         let Pi(a, _) = self.cx.n(t) else { return Some(h) };
@@ -403,8 +403,8 @@ impl Tr {
         let r = self.cx.remk(h, Lam(d, r));
         Some(self.cx.call("funext", &ls, &[a, w, f, g, r]))
     }
-    /// Eq.mp or Eq.mpr along a congruence at a connective, as a proof that goes under the connective. x proves the side that is given.
-    fn inside(&mut self, back: bool, h: E, x: E) -> Option<E> {
+    /// Eq.mp or Eq.mpr along a congruence at a connective, as a prof that goes under the connective. x proves the side that is given.
+    fn inside(&mut self, back: bol, h: E, x: E) -> Option<E> {
         let (name, other) = if back { ("Eq.mpr", "Eq.mp") } else { ("Eq.mp", "Eq.mpr") };
         let c = self.cx.head_const(h)?;
         let ys = self.cx.spine(h).1;
@@ -455,14 +455,14 @@ impl Tr {
         })
     }
     /// The written proposition p has the structure of s.
-    pub fn fits_line(&mut self, s: Sh, p: E) -> bool {
+    pub fn fits_line(&mut self, s: Sh, p: E) -> bol {
         let shape = self.shape(s);
         if shape == Shape::El { return true }
         let p = if shape == Shape::Rec { p } else { self.view(p) };
         if let Shape::Pi(d, c) = shape {
             let Pi(a, b) = self.cx.n(p) else { return false };
             if d.is_some() != self.cx.is_prop(a) || d.is_some_and(|d| !self.fits_line(d, a)) { return false }
-            let x = self.fresh(p, a, d.map_or(DATA, proof_tag), &[p]);
+            let x = self.fresh(p, a, d.map_or(DATA, prof_tag), &[p]);
             let b = self.cx.inst(b, &[x]);
             return self.fits_line(c, b);
         }
@@ -489,7 +489,7 @@ impl Tr {
         let (one, prop) = (self.cx.lsucc(z), self.cx.mk(Sort(z)));
         self.cx.call("congrArg", &[l, one], &[t, prop, a, b, f, h])
     }
-    /// The same proof, nearer to a coe or shorter.
+    /// The same prof, nearer to a coe or shorter.
     fn rewritten(&mut self, e: E) -> Option<E> {
         let (k, xs, _) = self.kind(e)?;
         let along = |tr: &mut Tr, t: E, a: E, b: E, f: E, h: E, m: E| {
@@ -568,7 +568,7 @@ impl Tr {
         Some((self.l.o.mk(AN::Coe(mo.i, l)), s, dst))
     }
     /// rfl, carried along an equation t of which one side moves, is the line of that side. back: it is carried from 1 to 0.
-    fn line_alone(&mut self, mo: &Motion, back: bool, t: E, b: E, src: E, dst: E, want: Option<(Sh, E)>) -> Option<(A, Sh, E)> {
+    fn line_alone(&mut self, mo: &Motion, back: bol, t: E, b: E, src: E, dst: E, want: Option<(Sh, E)>) -> Option<(A, Sh, E)> {
         if !matches!(self.kind(self.bare(b)), Some((K::Refl | K::Rfl, ..))) { return None }
         let ([u, l, r], [_, x, y], low) = (self.equation(t)?, self.equation(src)?, self.cx.level(mo.mv.first()?.0));
         let (side, other, path) = (if back { l } else { r }, if back { r } else { l }, self.sh(Shape::Path));
@@ -579,8 +579,8 @@ impl Tr {
         let r = self.lam(mo.i, r);
         (want.is_some() || self.l.o.inferable(r)).then_some((r, path, dst))
     }
-    /// Eq.rec with a motive f that names the proof h of a = b, as a coe.
-    fn transport_proof(&mut self, [t, a, f, m, b, h]: [E; 6], want: Option<(Sh, E)>) -> Option<(A, Sh, E)> {
+    /// Eq.rec with a motive f that names the prof h of a = b, as a coe.
+    fn transport_prof(&mut self, [t, a, f, m, b, h]: [E; 6], want: Option<(Sh, E)>) -> Option<(A, Sh, E)> {
         if !crate::cases::lemmas() { return None }
         let mut mo = self.new_motion(&[t, a, f, m, b, h], false);
         let (path, q, l) = (self.sh(Shape::Path), self.mk_eq(t, a, b), self.cx.sort_of(t));
@@ -635,7 +635,7 @@ impl Tr {
         if let Some(r) = self.rewritten(e) { return Some(self.check(r, p, s)) }
         match k {
             K::Rec if self.cheap() => {
-                let (t, s1, p1) = self.tried(|tr| tr.transport_proof(xs[..].try_into().unwrap(), Some((s, p))))?;
+                let (t, s1, p1) = self.tried(|tr| tr.transport_prof(xs[..].try_into().unwrap(), Some((s, p))))?;
                 Some(self.coerce(t, s1, p1, s, p))
             }
             K::AndI | K::ExI | K::Inl | K::Inr | K::IffI => self.tried(|tr| tr.intro(k, &xs, p, s)).or_else(|| {
@@ -671,7 +671,7 @@ impl Tr {
         })
     }
     /// Eq.mp or Eq.mpr at xs as a coe.
-    pub fn line_cast(&mut self, back: bool, xs: &[E], want: Option<(Sh, E)>) -> Option<(A, Sh, E)> { self.tried(|tr| tr.transport(if back { K::Mpr } else { K::Mp }, xs, want)) }
+    pub fn line_cast(&mut self, back: bol, xs: &[E], want: Option<(Sh, E)>) -> Option<(A, Sh, E)> { self.tried(|tr| tr.transport(if back { K::Mpr } else { K::Mp }, xs, want)) }
     pub fn line_infer(&mut self, e: E) -> Option<(A, Sh, E)> {
         if self.l.dec.on || OFF.get() { return None }
         if self.cheap() {
@@ -684,13 +684,13 @@ impl Tr {
                     let f = self.cx.apps(f, &xs[..n]);
                     if let Some(r) = self.rewritten(f) { let r = self.cx.apps(r, &xs[n..]); return Some(self.infer(r)) }
                     let (t, s, p) = self.infer(f);
-                    return Some(self.apply_proof(t, s, p, &xs[n..]))
+                    return Some(self.apply_prof(t, s, p, &xs[n..]))
                 }
             }
         }
         let (k, xs, _) = self.kind(e)?;
         if let Some(r) = self.rewritten(e) { return Some(self.infer(r)) }
-        if k == K::Rec && self.cheap() { return self.tried(|tr| tr.transport_proof(xs[..].try_into().unwrap(), None)) }
+        if k == K::Rec && self.cheap() { return self.tried(|tr| tr.transport_prof(xs[..].try_into().unwrap(), None)) }
         if matches!(k, K::Mp | K::Mpr) { self.tried(|tr| tr.transport(k, &xs, None)) } else { None }
     }
 }

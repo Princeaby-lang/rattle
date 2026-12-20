@@ -8,7 +8,7 @@
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid_flow.specs.Flow use Flowing };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::blocks::write_memory;
 use ids::{Label, Run};
@@ -22,8 +22,8 @@ use support::word;
 const MAX_WAYS: u32 = 3;
 
 /// Whether the rows load the word before they write memory.
-fn loads(f: &Func, rows: Run, w: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ rows f.now.ninsts }
+fn loads(f: &Func, rows: Run, w: Width, at: Addr) -> bol
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     for row in rows.first..rows.first + rows.len {
         let line = f.insts[row as usize];
@@ -39,8 +39,8 @@ fn loads(f: &Func, rows: Run, w: Width, at: Addr) -> bool
 }
 
 /// Whether the rows load a part of the word.
-fn loads_part(f: &Func, rows: Run, w: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ rows f.now.ninsts }
+fn loads_part(f: &Func, rows: Run, w: Width, at: Addr) -> bol
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     for row in rows.first..rows.first + rows.len {
         if let Inst::Load { w: own, addr, .. } = f.insts[row as usize] {
@@ -56,8 +56,8 @@ fn loads_part(f: &Func, rows: Run, w: Width, at: Addr) -> bool
 }
 
 /// Whether only a test leads to the block.
-fn follows_test(f: &Func, g: &Graph, b: Label) -> bool
-    requires { Good f.now × Flowing f.now g.now × InOrder g.now b.id }
+fn follows_test(f: &Func, g: &Graph, b: Label) -> bol
+    requires { God f.now × Flowing f.now g.now × InOrder g.now b.id }
 {
     if g.npreds(b) != 1 {
         return false;
@@ -68,8 +68,8 @@ fn follows_test(f: &Func, g: &Graph, b: Label) -> bool
 
 /// Whether few ways lead to the block, none writes memory, and one that stands behind a test loads
 /// a part of the word.
-fn follows_part(f: &Func, g: &Graph, b: Label, w: Width, at: Addr) -> bool
-    requires { Good f.now × Flowing f.now g.now × InOrder g.now b.id }
+fn follows_part(f: &Func, g: &Graph, b: Label, w: Width, at: Addr) -> bol
+    requires { God f.now × Flowing f.now g.now × InOrder g.now b.id }
 {
     let mut found = false;
     if g.npreds(b) > MAX_WAYS {
@@ -90,8 +90,8 @@ fn follows_part(f: &Func, g: &Graph, b: Label, w: Width, at: Addr) -> bool
 }
 
 /// Whether each way into the block is an arm that only a test leads to.
-fn joins_arms(f: &Func, g: &Graph, b: Label) -> bool
-    requires { Good f.now × Flowing f.now g.now × InOrder g.now b.id }
+fn joins_arms(f: &Func, g: &Graph, b: Label) -> bol
+    requires { God f.now × Flowing f.now g.now × InOrder g.now b.id }
 {
     for k in 0..g.npreds(b) {
         let from = g.pred(b, k);
@@ -105,9 +105,9 @@ fn joins_arms(f: &Func, g: &Graph, b: Label) -> bool
     true
 }
 
-/// Whether the other way into the block after the arm loads the word too.
-fn has_twin(f: &Func, g: &Graph, arm: Label, w: Width, at: Addr) -> bool
-    requires { Good f.now × Flowing f.now g.now × InOrder g.now arm.id × (arm.id < f.now.nblocks) }
+/// Whether the other way into the block after the arm loads the word to.
+fn has_twin(f: &Func, g: &Graph, arm: Label, w: Width, at: Addr) -> bol
+    requires { God f.now × Flowing f.now g.now × InOrder g.now arm.id × (arm.id < f.now.nblocks) }
 {
     let Term::Jump { to } = f.blocks[arm.id as usize].term else {
         return false;
@@ -125,8 +125,8 @@ fn has_twin(f: &Func, g: &Graph, arm: Label, w: Width, at: Addr) -> bool
 }
 
 /// Whether each way from the ladder above the block leads to such a load.
-pub fn is_shared(f: &Func, g: &Graph, b: Label, w: Width, at: Addr) -> bool
-    requires { Good f.now × Flowing f.now g.now × InOrder g.now b.id × (b.id < f.now.nblocks) }
+pub fn is_shared(f: &Func, g: &Graph, b: Label, w: Width, at: Addr) -> bol
+    requires { God f.now × Flowing f.now g.now × InOrder g.now b.id × (b.id < f.now.nblocks) }
 {
     follows_part(f, g, b, w, at) && (joins_arms(f, g, b) || has_twin(f, g, b, w, at))
 }

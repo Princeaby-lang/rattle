@@ -28,17 +28,17 @@ from RattleSep.Statements.Steps {𝓁} use by_names
 from RattleSep.Statements.Symbolic use Assigned, Frame
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Mode, Proof, held, remove
+from RattleSpecs.Profs.SepAssertion {𝓁} use forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Mode, Prof, held, remove
 from RattleTriples.Fold use Fold
 from RattleTyping.Context.Pieces {𝓁} use half_portion
 from RattleTyping.Context.Reserves {𝓁} use reserves, tally
-from RattleTyping.Holder {𝓁} use Cell, Form, fholding, tools
+from RattleTyping.Holder {𝓁} use Cell, Form, fholding, tols
 from RattleTyping.Loans {𝓁} use Atoms, Key, Live, Loans
 from RattleTyping.Skeleton {𝓁} use Skeleton
 from RattleTyping.Values {𝓁} use Later, Scope, fforeseen, fvalued
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -56,7 +56,7 @@ foperands [] = ftrue
 foperands (e ∷ rest) = fevaluated e ⋆ foperands rest
 
 abbrev pub outermost : Scope
-outermost = record { bound = []; age = 0; floor = 0 }
+outermost = record { bound = []; age = 0; flor = 0 }
 
 -- What is in hand: half of the caller's token, and half of each atom's.
 abbrev pub with_atoms : List Live → Token → Token
@@ -171,13 +171,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   abbrev pub hypotheses : Typing → Context → (ended : List ℕ) → Hypotheses
   hypotheses X Γ ended =
       let E = atoms_of Γ ended in
-      ("tools", tools E (with_atoms Γ.live Γ.token))
+      ("tols", tols E (with_atoms Γ.live Γ.token))
       ∷ ("variables", mean (fvariables E Γ.variables))
       ∷ besides_variables X Γ
 
-  -- A proof by hand starts from the field, and returns to the rules with `going_on`.
+  -- A prof by hand starts from the field, and returns to the rules with `going_on`.
   pub record Derivation (X : Typing) (Γ : Context) (g : Assigned × Position) : Type (𝓁 + 2) where
-    pub it : (ended : List ℕ) → Proof (executing (activation X)) (hypotheses X Γ ended) g
+    pub it : (ended : List ℕ) → Prof (executing (activation X)) (hypotheses X Γ ended) g
 
   abbrev pub Before : Typing → Context → Assigned → Statement → Stack → Type (𝓁 + 2)
   Before X Γ A statement s = Derivation X Γ (A, about (to_run statement) s)
@@ -186,9 +186,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   Past X Γ A s = Derivation X Γ (A, settled to_go_on s)
 
   pub going_by_names : {M : Mode} {Δ Θ : Hypotheses} {g : M.judgment.Goal}
-      → Proof M Θ g
+      → Prof M Θ g
       → by_names Θ Δ ⊢ held Θ
-      → Proof M Δ g
+      → Prof M Δ g
   going_by_names {M} {Δ} {Θ} {g} next e = record {
     it = M.laws.weaken _ _ g (picked Θ Δ ⨾ e) next.it;
   }
@@ -201,5 +201,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub going_on : {X : Typing} {Γ : Context} {g : Assigned × Position} {Δ : Hypotheses}
       → Derivation X Γ g
       → (ended : List ℕ) → by_names (hypotheses X Γ ended) Δ ⊢ held (hypotheses X Γ ended)
-      → Proof (executing (activation X)) Δ g
+      → Prof (executing (activation X)) Δ g
   going_on next ended e = going_by_names (next.it ended) e

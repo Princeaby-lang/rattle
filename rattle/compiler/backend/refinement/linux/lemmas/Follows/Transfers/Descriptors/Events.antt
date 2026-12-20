@@ -23,12 +23,12 @@ from Rattle.linux.specs.Lemmas.Follows.Waiters use is_waiting
 from Rattle.linux.specs.Observe use waits_after
 from RattleDenotation.Platform use Event, Exchange, SystemRequest, replied, requested
 from RattleIntegers.Integer use negsuc
-from RattleLinuxDescriptors.Proofs.Steps use times_in
+from RattleLinuxDescriptors.Profs.Steps use times_in
 from RattleLinuxDescriptors.Table use Descriptors, IsRunFrom
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86User.Linux.State use FdTable, FdWork
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], foldl-append, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -143,8 +143,8 @@ mod _ {inherited : Descriptors} {held : Option FdTable × Option ℕ} {trace : L
   waits_later event thread = foldl-append (waits_after thread) false trace [ event ]
 
   after_event :
-      (after : Duty) (event : Event) (request : SystemRequest) (waits : Bool) (own : List FdWork)
-      → ((thread : ℕ) (was : Bool)
+      (after : Duty) (event : Event) (request : SystemRequest) (waits : Bol) (own : List FdWork)
+      → ((thread : ℕ) (was : Bol)
           → waits_after thread was event ≡ cond (eqb slot thread) waits was)
       → ((other : ℕ) → eqb slot other ≡ false → work_of other it.table ≡ work_of other new)
       → work_of slot new ≡ own
@@ -157,7 +157,7 @@ mod _ {inherited : Descriptors} {held : Option FdTable × Option ℕ} {trace : L
       → Balances inherited (some new, none) (trace ++ [ event ]) (assign_duty slot after others)
   after_event after event request waits own changes spares is_own backed works does undoes =
       let later = trace ++ [ event ] in
-      let for_each : (Holds : Duty → Bool → SystemRequest → List FdWork → Type 0)
+      let for_each : (Holds : Duty → Bol → SystemRequest → List FdWork → Type 0)
           → Holds after waits request own
           → ((thread : ℕ)
               → Holds (assign_duty slot before others thread) (is_waiting thread trace)
@@ -321,7 +321,7 @@ mod _ {inherited : Descriptors} {held : Option FdTable × Option ℕ} {trace : L
                   (λ _ is. is) (λ _ _. grind_qf only tt) (λ _ _ _ is. is) λ _ _ _. grind_qf only tt;
           }
     where
-      with_request : {does_wait : Bool} {first second : SystemRequest}
+      with_request : {does_wait : Bol} {first second : SystemRequest}
           → (does_wait ≡ true → first ≡ second)
           → (own : List FdWork) → IsAtWork does_wait first own
           → IsAtWork does_wait second own

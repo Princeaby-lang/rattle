@@ -107,7 +107,7 @@ kF φ = zero
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 """
     + "".join(pre_sort(s) for s in "NPUVS")
     + """
@@ -311,7 +311,7 @@ FILLS = {
     "S": ["XW", "nw", "XE"],
 }
 
-KFORM = {"N": "suc ox", "P": "(ox.1 , ox.0)", "S": "loop oi"}
+KFORM = {"N": "suc ox", "P": "(ox.1 , ox.0)", "S": "lop oi"}
 
 
 def fill_term(s, c, place0):
@@ -351,7 +351,7 @@ def fill_term(s, c, place0):
     if c == "P":
         return (
             "hs nn ox" if s == "S" else None
-        )  # an outer point of the circle beneath a function that is stuck on an own binder at 'loop'
+        )  # an outer point of the circle beneath a function that is stuck on an own binder at 'lop'
 
 
 def par(t):
@@ -408,7 +408,7 @@ def mk_decl(s, fam, fill, goal, form):  # noqa: C901 (a branch for each goal and
     elif goal in "oq":
         G = f"{H} {par(ot)}"
     elif goal == "e":
-        G = "(j3 : 𝕀) → S1 [ j3 = 0 ↦ loop oi ]"
+        G = "(j3 : 𝕀) → S1 [ j3 = 0 ↦ lop oi ]"
     elif goal == "f":
         G = "[ oφ ] → ℕ"
     elif goal == "g":
@@ -488,7 +488,7 @@ def mk_decl(s, fam, fill, goal, form):  # noqa: C901 (a branch for each goal and
         if goal == "q":
             return rec or "q"
         if goal == "e":
-            return rec or "λ j3. loop oi"
+            return rec or "λ j3. lop oi"
         if goal == "f":
             return rec or "[ oφ ↦ zero ]"
         if goal == "g":
@@ -639,7 +639,7 @@ INST = {
     "V": [("n1", "ngv ny", [("ngv", "ℕ → oA"), ("ny", "ℕ")])],
     "S": [
         ("c1", "base", []),
-        ("k1", "loop ni", [("ni", "𝕀")]),
+        ("k1", "lop ni", [("ni", "𝕀")]),
         ("n1", "ngs ny", [("ngs", "ℕ → S1"), ("ny", "ℕ")]),
     ],
     "W": [
@@ -867,7 +867,7 @@ def main():
     random.Random(seed).shuffle(shapes)
     if limit:
         shapes = shapes[:limit]
-    cub = lambda sh: sh[0] == "S" or bool(set(words(sh[6])) & {"oi", "oj", "oφ"})
+    cub = lambda sh: sh[0] == "S" or bol(set(words(sh[6])) & {"oi", "oj", "oφ"})
     shapes.sort(
         key=lambda sh: (cub(sh),)
     )  # a stable sort: the cubical families in files of their own

@@ -17,34 +17,34 @@ from Rattle.layout.specs.Shape use as_extent
 from Rattle.layout.specs.Types.Plan use Plan
 from Rattle.layout.specs.Types.PlanTagging use Tagging
 from Rattle.layout.types use variant-Field as Field, variant-Variant as Variant
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 use RattleLanguage.Layout.Rules
 from RattleLanguage.Layout.Rules use
     Case, Extent, cases_align, cases_from, discriminants, fields_end, largest, last_best, present,
     round_up, smallest, tag_size, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Options use without
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Usable.Cases use
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Usable.Cases use
     AreCases, IsCase, are_cases, case_divides, case_niche_is_proper, cases_align_is_power,
     cases_found, in_larger, placed
-from RattleLanguage.Proofs.Usable.Fields use placed_end_shifted, slot_ends
-from RattleLanguage.Proofs.Usable.Lists use
-    each_map, in_map, largest_is_least, smallest_at, split_bool, split_option
-from RattleLanguage.Proofs.Usable.Numbers use
+from RattleLanguage.Profs.Usable.Fields use placed_end_shifted, slot_ends
+from RattleLanguage.Profs.Usable.Lists use
+    each_map, in_map, largest_is_least, smallest_at, split_bol, split_option
+from RattleLanguage.Profs.Usable.Numbers use
     int_size_is_power, power-max, power_divides, power_is_positive, round_up_is_least,
     round_up_is_multiple, small_power, tag_size_is_power, tag_size_is_small
-from RattleLanguage.Proofs.Usable.TagInNiche use tag_in_niche_works
+from RattleLanguage.Profs.Usable.TagInNiche use tag_in_niche_works
 from RattleLanguage.Syntax use IntTy, Repr
 from RattleLanguage.Target use max_align, max_type_size, x86_64
 from RattleLanguage.Value use width
 from RattleLemmas.Options use IfSome
 from RattleUsable.Conditions use
     Each, In, IsPowerOfTwo, IsProper, IsProperNiche, IsTagSize, is_supported_repr
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use dec_le, ℕ_discrete
 from native.List use get_elem?, length, length-map
 from native.Nat use dvd-mul_left_of_dvd, dvd_of_mod-eq-zero, le_of_dvd, mod-lt, pow-le-pow_right
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 use std.Option as maybe
@@ -74,7 +74,7 @@ least_is_aligned repr supported =
     let divides : max_align x86_64 % repr.align ≡ 0 = grind_qf only supported in
     le_of_dvd omega (dvd_of_mod-eq-zero repr.align divides)
 
-abbrev better : maybe.Option Rules.Plan → Rules.Plan → (Rules.Plan → Bool) → Rules.Plan
+abbrev better : maybe.Option Rules.Plan → Rules.Plan → (Rules.Plan → Bol) → Rules.Plan
 better found plain P = elim found [ some other ↦ cond (P other) other plain | none ↦ plain ]
 
 mod _ (repr : Repr) (extents : List (List Extent)) (least : repr.align ≤ max_align x86_64)
@@ -95,7 +95,7 @@ mod _ (repr : Repr) (extents : List (List Extent)) (least : repr.align ≤ max_a
       largest_is_least (λ (case : Case). case.align) (max_align x86_64) all_cases cases_are_aligned)
 
   in_niche_is_aligned :
-      (found : maybe.Option Rules.Plan) (plain : Rules.Plan) (P : Rules.Plan → Bool)
+      (found : maybe.Option Rules.Plan) (plain : Rules.Plan) (P : Rules.Plan → Bol)
       → with_tag_in_niche x86_64 all_cases ≡ found
       → plain.align ≤ max_align x86_64
       → (better found plain P).align ≤ max_align x86_64
@@ -149,7 +149,7 @@ narrow_count size narrow =
     omega (pow-le-pow_right {n = 256} omega {i = size} {j = 8} (omega only narrow))
 
 pub fewer_without :
-    {A : Type 0} (test : A → Bool) (list : List A) → length (without test list) ≤ length list
+    {A : Type 0} (test : A → Bol) (list : List A) → length (without test list) ≤ length list
 fewer_without _ [] = omega
 fewer_without test (first ∷ rest) = grind_qf (fewer_without test rest)
 
@@ -165,7 +165,7 @@ pub guests_are_in_order : (host : ℕ) (cases : List Case)
 guests_are_in_order host cases = smallest_is_within (length cases) (guests_of host cases)
 
 -- Cases that are numbered in order have at most one host among them.
-mod _ (is_absent : Case → Bool) (host : ℕ) where
+mod _ (is_absent : Case → Bol) (host : ℕ) where
   abbrev others : List Case → List Case
   others cases = without (λ (case : Case). eqb case.index host) (without is_absent cases)
 
@@ -179,9 +179,9 @@ mod _ (is_absent : Case → Bool) (host : ℕ) where
         one_host (start + 1) rest
           λ index case found. omega only (numbered (suc index) case found) in
       let own : first.index ≡ start + 0 = numbered 0 first refl in
-      elim (split_bool (is_absent first)) [
+      elim (split_bol (is_absent first)) [
         | inl absent ↦ rw absent (at_most_one, λ earlier. none_later (omega only earlier))
-        | inr there ↦ elim (split_bool (eqb first.index host)) [
+        | inr there ↦ elim (split_bol (eqb first.index host)) [
           | inl hosts ↦
               let same : host ≡ start = grind_qf only (hosts, own) in
               rw (there, hosts) (omega only (none_later (omega only same)),
@@ -221,7 +221,7 @@ mod _ (fields : List Field) (proper : Each IsProper (field_extents fields)) wher
   niche_is_inside field member = omega only ((field_is_proper field member).niche.inside,
       slot_ends (map as_slot fields) (as_slot field) (in_map as_slot fields field member))
 
--- A variant with a large alignment takes no room, or it would be too large.
+-- A variant with a large alignment takes no rom, or it would be to large.
 end_after_tag : (case : Case)
     → IsCase case
     → case.size ≤ max_type_size x86_64

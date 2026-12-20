@@ -12,7 +12,7 @@ use types::proved::Inference;
 use types::{Head, Item, ItemKind, Items, LangItem, Lifetime, Parameter, Ty};
 
 /// Whether the impl is for every instance of the type `of`, with no bound but that type's own.
-pub(crate) fn is_unconditional(items: &Items, header: &Item, of: &Item) -> bool {
+pub(crate) fn is_unconditional(items: &Items, header: &Item, of: &Item) -> bol {
     let ItemKind::Impl(it) = header.kind() else {
         return false;
     };
@@ -58,7 +58,7 @@ fn heads_of(types: &Inference, terms: &[Ty]) -> Vec<Head>
     heads
 }
 
-fn are_general_lifetimes(lifetimes: &[Lifetime]) -> bool {
+fn are_general_lifetimes(lifetimes: &[Lifetime]) -> bol {
     for index in 0..lifetimes.len() {
         if lifetimes[index] == Lifetime::Static || lifetimes[..index].contains(&lifetimes[index]) {
             return false;
@@ -68,7 +68,7 @@ fn are_general_lifetimes(lifetimes: &[Lifetime]) -> bool {
 }
 
 /// Whether each argument but the witnesses is a parameter, and no two are the same.
-fn are_general_types(heads: &[Head], declared: &[Parameter]) -> bool {
+fn are_general_types(heads: &[Head], declared: &[Parameter]) -> bol {
     for index in 0..heads.len() {
         let is_general = matches!(heads[index], Head::Parameter(_))
             && !heads[..index].contains(&heads[index]);
@@ -80,12 +80,12 @@ fn are_general_types(heads: &[Head], declared: &[Parameter]) -> bool {
 }
 
 /// A dialect can give every impl these bounds.
-fn is_implicit(items: &Items, bound: Head) -> bool {
+fn is_implicit(items: &Items, bound: Head) -> bol {
     let id = trait_of(bound);
     id == items.lang(LangItem::Drop) || id == items.lang(LangItem::Unconditional)
 }
 
-fn is_declared(types: &mut Inference, of: &Item, arguments: &Arguments, bound: Ty) -> bool
+fn is_declared(types: &mut Inference, of: &Item, arguments: &Arguments, bound: Ty) -> bol
     requires arguments { HasAll types.old.table arguments.now.terms }
     requires bound { Has types.old.table bound }
     ensures { Grows types.old.table types.new.table }

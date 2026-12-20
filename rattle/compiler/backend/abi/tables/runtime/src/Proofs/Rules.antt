@@ -1,18 +1,18 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The rules for calls and loops, and the form of a contract.
+-- The rules for calls and lops, and the form of a contract.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌
 from RattleTableRuntime.Language use Name, Variable
 from RattleTableRuntime.Meaning use
-    Assertion, Caller, Loops, Memory, Postcondition, Repeats, Variables, value_of, with_value
+    Assertion, Caller, Lops, Memory, Postcondition, Repeats, Variables, value_of, with_value
 from RattleTableRuntime.Procedures use procedure_named
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls, Enters, Nested, Tries
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable
-from RattleTables.Proofs.View use ◌then◌
+from RattleTables.Profs.View use ◌then◌
 from RattleTables.View use Extends, View
 from std.List use List, [], ◌∷◌
 from std.Path use refl, subst, subst⁻¹, ◌≡◌
@@ -45,7 +45,7 @@ pub counts :
             → Again (with_value counter i (state (suc i) next).0) (state (suc i) next).1)
         → Body Again (with_value counter i (state i it).0) (state i it).1)
     → ((it : At count) → Next (with_value counter count (state count it).0) (state count it).1)
-    → Loops counter Limit Body Next (state 0 first).0 (state 0 first).1
+    → Lops counter Limit Body Next (state 0 first).0 (state 0 first).1
 counts {counter} {Limit} {Body} {Next} count At state first limit step last = record {
   count = count;
   repeats = from count 0 omega first (state 0 first).0 refl;
@@ -102,30 +102,30 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
 
 mod _ (caller : Caller) where
   pub enter :
-      {room : ℕ} {name : Name} {arguments : List ℕ} {memory : Memory} {Return : Postcondition}
-      → 0 < room
+      {rom : ℕ} {name : Name} {arguments : List ℕ} {memory : Memory} {Return : Postcondition}
+      → 0 < rom
       → Enters caller
-          (Calls caller (room - 1))
-          (Tries caller (room - 1))
+          (Calls caller (rom - 1))
+          (Tries caller (rom - 1))
           (procedure_named name)
           arguments memory Return
-      → Calls caller room name arguments memory Return
+      → Calls caller rom name arguments memory Return
   unfolding Nested
-  enter {room} {name} {arguments} {memory} {Return} has_room runs =
-      let same : suc (room - 1) ≡ room = omega in
+  enter {rom} {name} {arguments} {memory} {Return} has_rom runs =
+      let same : suc (rom - 1) ≡ rom = omega in
       subst (λ n. Calls caller n name arguments memory Return) same (record { runs = runs })
 
-  -- The call aborts for a good reason, or returns with this true.
-  abbrev pub Returns : (room : ℕ) → Name → List ℕ → Memory → Postcondition → Type 1
-  Returns room name arguments memory Ensures =
+  -- The call aborts for a god reason, or returns with this true.
+  abbrev pub Returns : (rom : ℕ) → Name → List ℕ → Memory → Postcondition → Type 1
+  Returns rom name arguments memory Ensures =
       (Then : Postcondition)
       → ((result : ℕ) (after : Memory)
           → Since caller.is_linked memory.tables.view after
           → Ensures result after
           → Then result after)
-      → Calls caller room name arguments memory Then
+      → Calls caller rom name arguments memory Then
 
   -- It gives this, and changes nothing.
-  abbrev pub Yields : (room : ℕ) → Name → List ℕ → Memory → (result : ℕ) → Type 1
-  Yields room name arguments memory result =
-      (Then : Postcondition) → Then result memory → Calls caller room name arguments memory Then
+  abbrev pub Yields : (rom : ℕ) → Name → List ℕ → Memory → (result : ℕ) → Type 1
+  Yields rom name arguments memory result =
+      (Then : Postcondition) → Then result memory → Calls caller rom name arguments memory Then

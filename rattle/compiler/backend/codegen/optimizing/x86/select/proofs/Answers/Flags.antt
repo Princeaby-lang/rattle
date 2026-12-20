@@ -12,7 +12,7 @@ pub mod Kept
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.specs.Tests use eq→eqb, passes
 from Rattle.ids.types use Signatures
 from Rattle.machine.types use Reg, Reg as XReg, Width
@@ -45,13 +45,13 @@ from Rattle.x64_select_theory.specs.Swept use
     Answered, Covers, Follows, Known, Reads, Says, Swept, Walk, added, compared, constant, copied,
     done, end_reads, held, in_reg, nothing, raised, reads as lines_read, subtracted, tested, these,
     unknown
-from RattleLemmas.Proofs.Memory use update_other
-from RattleLemmas.Proofs.Rules use bounds
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb, not_both_pass, true_of_not
+from RattleLemmas.Profs.Memory use update_other
+from RattleLemmas.Profs.Rules use bounds
+from RattleLemmas.Profs.Tests use le_of_Passes-leb, not_both_pass, true_of_not
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, length-set, set, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -180,14 +180,14 @@ finish f₀ f x entry knowledge row left s past says table =
 block_in : (f f₀ : Func) (l : ℕ) → f ≡ with_insts f₀ f.insts → BlockIn f₀ l → BlockIn f l
 block_in f f₀ l e h = rw e h
 
-pub flags-block-loop-row-preserved : goal.flags-block-loop-row-preserved-goal
-flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
+pub flags-block-lop-row-preserved : goal.flags-block-lop-row-preserved-goal
+flags-block-lop-row-preserved known = elim known.if-is_redundant.branch [
   | inl way ↦
-      let row-loop = known.loop-row.invariant in
-      let row-holds = row-loop.holds in
-      let row-starts = row-loop.starts in
-      let row-stays = row-loop.stays in
-      loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+      let row-lop = known.lop-row.invariant in
+      let row-holds = row-lop.holds in
+      let row-starts = row-lop.starts in
+      let row-stays = row-lop.stays in
+      lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
@@ -201,7 +201,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                 })
                 known.element-f-blocks.is) in
             let same_1 = sym (
-              bridge.element_is known.loop-row.f-insts known.loop-row.row way.element-f-insts.value
+              bridge.element_is known.lop-row.f-insts known.lop-row.row way.element-f-insts.value
                 wide_low-types.Nop way.element-f-insts.is) in
             let f₀ = known.args.f.old in
             let i =
@@ -210,7 +210,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
             let b = get_or f₀.blocks known.args.label.id no_block in
             let below =
               (simp (same_0, same_1, way.list-is, way.known-is) at
-                (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0 in
+                (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0 in
             let got =
               known.is_redundant.ensures.value
                 (passes known.is_redundant.result way.if-is_redundant.is) in
@@ -222,7 +222,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                         id = known.args.f.old.id;
                         blocks = known.args.f.old.blocks;
                         nblocks = known.args.f.old.nblocks;
-                        insts = known.loop-row.f-insts;
+                        insts = known.lop-row.f-insts;
                         ninsts = known.args.f.old.ninsts;
                         cases = known.args.f.old.cases;
                         ncases = known.args.f.old.ncases;
@@ -232,25 +232,25 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                         area = known.args.f.old.area;
                         full = known.args.f.old.full;
                       })
-                      b known.args.entry known.loop-row.known known.loop-row.row got.0
+                      b known.args.entry known.lop-row.known known.lop-row.row got.0
                       known.requires.0 i below known.requires.1.1 got.1
-                      (answer_back f₀ known.loop-row.f-insts known.args.label.id known.loop-row.row
-                        (known_of known.loop-row.known) got.0 known.requires.0.insts i.0.insts omega
+                      (answer_back f₀ known.lop-row.f-insts known.args.label.id known.lop-row.row
+                        (known_of known.lop-row.known) got.0 known.requires.0.insts i.0.insts omega
                         omega (λ r u. i.4 r (inr omega))
                         (subst
-                          (λ (g : Func). Answered (known_of known.loop-row.known) got.0 (
-                            lines_read (rows_from g known.args.label.id (known.loop-row.row + 1))
+                          (λ (g : Func). Answered (known_of known.lop-row.known) got.0 (
+                            lines_read (rows_from g known.args.label.id (known.lop-row.row + 1))
                               (end_at g known.args.label.id)))
                           i.1 got.2))),
                   refl));
       })
   | inr way ↦ elim way.match-of_pair.branch [
     | inl way_2 ↦
-        let row-loop = known.loop-row.invariant in
-        let row-holds = row-loop.holds in
-        let row-starts = row-loop.starts in
-        let row-stays = row-loop.stays in
-        loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+        let row-lop = known.lop-row.invariant in
+        let row-holds = row-lop.holds in
+        let row-starts = row-lop.starts in
+        let row-stays = row-lop.stays in
+        lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
           starts = omega;
           stays = grind_qf;
           holds =
@@ -264,7 +264,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                   })
                   known.element-f-blocks.is) in
               let same_1 = sym (
-                bridge.element_is known.loop-row.f-insts known.loop-row.row
+                bridge.element_is known.lop-row.f-insts known.lop-row.row
                   way.element-f-insts.value wide_low-types.Nop way.element-f-insts.is) in
               let f₀ = known.args.f.old in
               let i =
@@ -273,8 +273,8 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
               let b = get_or f₀.blocks known.args.label.id no_block in
               let below =
                 (simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is, way_2.value-is) at
-                  (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0 in
-              let inst = get_or known.loop-row.f-insts known.loop-row.row Inst.Nop in
+                  (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0 in
+              let inst = get_or known.lop-row.f-insts known.lop-row.row Inst.Nop in
               bridge.but known.element-f-blocks.value (
                 simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is, way_2.value-is)
                   (rw way.f-insts-is (
@@ -283,7 +283,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                           id = known.args.f.old.id;
                           blocks = known.args.f.old.blocks;
                           nblocks = known.args.f.old.nblocks;
-                          insts = known.loop-row.f-insts;
+                          insts = known.lop-row.f-insts;
                           ninsts = known.args.f.old.ninsts;
                           cases = known.args.f.old.cases;
                           ncases = known.args.f.old.ncases;
@@ -293,8 +293,8 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                           area = known.args.f.old.area;
                           full = known.args.f.old.full;
                         })
-                        b known.args.entry known.loop-row.known way_2.in-Some.field-0
-                        known.loop-row.row inst known.requires.0 i below known.requires.1.1 refl
+                        b known.args.entry known.lop-row.known way_2.in-Some.field-0
+                        known.lop-row.row inst known.requires.0 i below known.requires.1.1 refl
                         (rw way_2.in-Some.is at (
                           (simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is,
                               way_2.value-is)
@@ -304,11 +304,11 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                     refl));
         })
     | inr way_2 ↦
-        let row-loop = known.loop-row.invariant in
-        let row-holds = row-loop.holds in
-        let row-starts = row-loop.starts in
-        let row-stays = row-loop.stays in
-        loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+        let row-lop = known.lop-row.invariant in
+        let row-holds = row-lop.holds in
+        let row-starts = row-lop.starts in
+        let row-stays = row-lop.stays in
+        lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
           starts = omega;
           stays = grind_qf;
           holds =
@@ -322,7 +322,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                   })
                   known.element-f-blocks.is) in
               let same_1 = sym (
-                bridge.element_is known.loop-row.f-insts known.loop-row.row
+                bridge.element_is known.lop-row.f-insts known.lop-row.row
                   way.element-f-insts.value wide_low-types.Nop way.element-f-insts.is) in
               let f₀ = known.args.f.old in
               let i =
@@ -331,13 +331,13 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
               let b = get_or f₀.blocks known.args.label.id no_block in
               let below =
                 (simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is, way_2.value-is) at
-                  (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0 in
-              let inst = get_or known.loop-row.f-insts known.loop-row.row Inst.Nop in
+                  (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0 in
+              let inst = get_or known.lop-row.f-insts known.lop-row.row Inst.Nop in
               let less = known_of way_2.left_by.result in
               let k =
                 (simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is, way_2.value-is) at
                   (bridge.beside known.element-f-blocks.value way_2.left_by.ensures.value)).0 in
-              let follows = Follows-more (known_of known.loop-row.known) less _ inst k.0 (
+              let follows = Follows-more (known_of known.lop-row.known) less _ inst k.0 (
                 ((simp (same_0, same_1, way.list-is, way_2.list-is, way.known-is, way_2.value-is) at
                     (bridge.beside known.element-f-blocks.value way_2.after-known.ensures.value)).0)
                   k.1) in
@@ -349,7 +349,7 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                           id = known.args.f.old.id;
                           blocks = known.args.f.old.blocks;
                           nblocks = known.args.f.old.nblocks;
-                          insts = known.loop-row.f-insts;
+                          insts = known.lop-row.f-insts;
                           ninsts = known.args.f.old.ninsts;
                           cases = known.args.f.old.cases;
                           ncases = known.args.f.old.ncases;
@@ -359,8 +359,8 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
                           area = known.args.f.old.area;
                           full = known.args.f.old.full;
                         })
-                        b known.args.entry known.loop-row.known way_2.after-known.result
-                        known.loop-row.row inst known.requires.0 i below known.requires.1.1 refl
+                        b known.args.entry known.lop-row.known way_2.after-known.result
+                        known.lop-row.row inst known.requires.0 i below known.requires.1.1 refl
                         follows),
                     refl));
         })
@@ -370,10 +370,10 @@ flags-block-loop-row-preserved known = elim known.if-is_redundant.branch [
 pub flags-block-returns : goal.flags-block-returns-goal
 flags-block-returns known = elim known.match-term.branch [
   | inl way ↦
-      let row-loop = known.loop-row.invariant in
-      let row-holds = row-loop.holds in
-      let row-starts = row-loop.starts in
-      let row-stays = row-loop.stays in
+      let row-lop = known.lop-row.invariant in
+      let row-holds = row-lop.holds in
+      let row-starts = row-lop.starts in
+      let row-stays = row-lop.stays in
       let same_0 = sym (
         bridge.element_is known.args.f.old.blocks known.args.label.id known.element-f-blocks.value
           (record {
@@ -392,7 +392,7 @@ flags-block-returns known = elim known.match-term.branch [
                   id = known.args.f.old.id;
                   blocks = known.args.f.old.blocks;
                   nblocks = known.args.f.old.nblocks;
-                  insts = known.loop-row.f-insts;
+                  insts = known.lop-row.f-insts;
                   ninsts = known.args.f.old.ninsts;
                   cases = known.args.f.old.cases;
                   ncases = known.args.f.old.ncases;
@@ -402,18 +402,18 @@ flags-block-returns known = elim known.match-term.branch [
                   area = known.args.f.old.area;
                   full = known.args.f.old.full;
                 })
-                known.args.label.id known.args.entry known.loop-row.known known.loop-row.row unknown
+                known.args.label.id known.args.entry known.lop-row.known known.lop-row.row unknown
                 ((simp (same_0, known.end-list, known.end-f, way.value-is) at
                   (bridge.beside known.element-f-blocks.value row-holds)).0)
                 ((simp (same_0, known.end-list, known.end-f, way.value-is) at
-                  (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0)
+                  (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0)
                 (λ t u. tt) λ h. refl),
             refl))
   | inr way ↦
-      let row-loop = known.loop-row.invariant in
-      let row-holds = row-loop.holds in
-      let row-starts = row-loop.starts in
-      let row-stays = row-loop.stays in
+      let row-lop = known.lop-row.invariant in
+      let row-holds = row-lop.holds in
+      let row-starts = row-lop.starts in
+      let row-stays = row-lop.stays in
       let same_0 = sym (
         bridge.element_is known.args.f.old.blocks known.args.label.id known.element-f-blocks.value
           (record {
@@ -432,7 +432,7 @@ flags-block-returns known = elim known.match-term.branch [
                   id = known.args.f.old.id;
                   blocks = known.args.f.old.blocks;
                   nblocks = known.args.f.old.nblocks;
-                  insts = known.loop-row.f-insts;
+                  insts = known.lop-row.f-insts;
                   ninsts = known.args.f.old.ninsts;
                   cases = known.args.f.old.cases;
                   ncases = known.args.f.old.ncases;
@@ -442,12 +442,12 @@ flags-block-returns known = elim known.match-term.branch [
                   area = known.args.f.old.area;
                   full = known.args.f.old.full;
                 })
-                known.args.label.id known.args.entry known.loop-row.known known.loop-row.row
-                (known_of known.loop-row.known)
+                known.args.label.id known.args.entry known.lop-row.known known.lop-row.row
+                (known_of known.lop-row.known)
                 ((simp (same_0, known.end-list, known.end-f, way.value-is) at
                   (bridge.beside known.element-f-blocks.value row-holds)).0)
                 ((simp (same_0, known.end-list, known.end-f, way.value-is) at
-                  (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0)
+                  (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0)
                 (λ t u. u)
                 λ h. absurd (
                   grind_qf only (h,
@@ -463,10 +463,10 @@ Ended f n end =
     → (get_or f.blocks j no_block).insts.first + (get_or f.blocks j no_block).insts.len ≤ end
 
 -- what the test of what a block reads leaves
-yes_of : (b : Bool) → b ≡ true → Passes b
+yes_of : (b : Bol) → b ≡ true → Passes b
 yes_of b e = subst Passes (sym e) tt
 
-unset : (b : Bool) → (Passes b → ⊥) → b ≡ false
+unset : (b : Bol) → (Passes b → ⊥) → b ≡ false
 unset true h = absurd (h tt)
 unset false h = refl
 
@@ -477,16 +477,16 @@ starts_clean r x e h =
       rw (unset _ k.0, unset _ k.1, unset _ k.2, unset _ k.3) in
     same
 
-pub flags-can_sweep-loop-b-preserved : goal.flags-can_sweep-loop-b-preserved-goal
-flags-can_sweep-loop-b-preserved known =
-    let b-loop = known.loop-b.invariant in
-    let b-holds = b-loop.holds in
-    loops.ranged_at (known.loop-b.b + 1) grind_qf (record {
+pub flags-can_sweep-lop-b-preserved : goal.flags-can_sweep-lop-b-preserved-goal
+flags-can_sweep-lop-b-preserved known =
+    let b-lop = known.lop-b.invariant in
+    let b-holds = b-lop.holds in
+    lops.ranged_at (known.lop-b.b + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.f.now.blocks known.loop-b.b known.element-f-blocks.value
+            bridge.element_is known.args.f.now.blocks known.lop-b.b known.element-f-blocks.value
               (record {
                 insts = record { first = 0; len = 0 };
                 term = wide_low-types.Jmp (record { id = 0 });
@@ -494,7 +494,7 @@ flags-can_sweep-loop-b-preserved known =
               })
               known.element-f-blocks.is) in
           let f = known.args.f.now in
-          let B = get_or f.blocks known.loop-b.b no_block in
+          let B = get_or f.blocks known.lop-b.b no_block in
           let in_table : B.insts.first + B.insts.len ≤ f.ninsts = le_of_Passes-leb _ _ (
             rw
               ((simp (same_0, known.end.is) at
@@ -505,7 +505,7 @@ flags-can_sweep-loop-b-preserved known =
               (bridge.beside known.element-f-blocks.value b-holds)).0 in
           let start =
             starts_clean (reads_of known.flags_read.result)
-              (lines_read (rows_from f known.loop-b.b B.insts.first) (end_at f known.loop-b.b))
+              (lines_read (rows_from f known.lop-b.b B.insts.first) (end_at f known.lop-b.b))
               ((rw known.if-not-is_nothing.is at known.is_nothing.ensures.value) tt)
               ((simp (same_0, known.end.is) at
                 (bridge.beside known.element-f-blocks.value known.flags_read.ensures.value)).0) in
@@ -518,12 +518,12 @@ flags-can_sweep-loop-b-preserved known =
               (passes known.calls_fit.result (true_of_not known.calls_fit.result grind_qf)) in
           bridge.but known.element-f-blocks.value (
             simp (same_0, known.end.is)
-              ((Clear-next f _ _ known.loop-b.b i.0 (λ j l. grind (usual, i.1 j l)) in_table start
+              ((Clear-next f _ _ known.lop-b.b i.0 (λ j l. grind (usual, i.1 j l)) in_table start
                     go call,
                   λ j l.
                     ⊎_elim (λ e. rw e omega) (λ e. let u = i.1 j omega in grind usual)
-                      (decide_eq j known.loop-b.b),
-                  omega (known.loop-b-test.is,
+                      (decide_eq j known.lop-b.b),
+                  omega (known.lop-b-test.is,
                     ((simp (same_0, known.end.is) at
                         (bridge.beside known.element-f-blocks.value b-holds)).0
                       ).3),
@@ -531,22 +531,22 @@ flags-can_sweep-loop-b-preserved known =
                 refl));
     })
 
-pub flags-cases_agree-loop-k-preserved : goal.flags-cases_agree-loop-k-preserved-goal
-flags-cases_agree-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub flags-cases_agree-lop-k-preserved : goal.flags-cases_agree-lop-k-preserved-goal
+flags-cases_agree-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.f.now.cases (known.args.cases.first + known.loop-k.k)
+            bridge.element_is known.args.f.now.cases (known.args.cases.first + known.lop-k.k)
               known.element-f-cases.value (record { key = 0; to = record { id = 0 } })
               known.element-f-cases.is) in
           bridge.but known.element-f-cases.value (
             simp same_0
               (λ j l x e.
-                  let k = known.loop-k.k in
+                  let k = known.lop-k.k in
                   ⊎_elim
                     (λ q.
                       let got =
@@ -568,35 +568,35 @@ flags-cases_agree-loop-k-preserved known =
 one_more : (k : ℕ) → k + 1 ≡ suc k
 one_more k = omega
 
-pub flags-clobbers-loop-k-preserved : goal.flags-clobbers-loop-k-preserved-goal
-flags-clobbers-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub flags-clobbers-lop-k-preserved : goal.flags-clobbers-lop-k-preserved-goal
+flags-clobbers-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.written.now.locs known.loop-k.k
+            bridge.element_is known.args.written.now.locs known.lop-k.k
               known.element-written-locs.value (wide_low-types.Gpr (record { n = 0 }))
               known.element-written-locs.is) in
           let i = (simp same_0 at (bridge.beside known.element-written-locs.value k-holds)).0 in
           let locs = known.args.written.now.locs in
-          let x = get_or locs known.loop-k.k (Loc.Gpr (record { n = 0 })) in
+          let x = get_or locs known.lop-k.k (Loc.Gpr (record { n = 0 })) in
           bridge.but known.element-written-locs.value (
             simp same_0
               (let split : (r : XReg)
-                      → Passes (is_one_of (gprs_of (take (known.loop-k.k + 1) locs)) r.n)
-                      → Passes (is_one_of (gprs_of (take known.loop-k.k locs)) r.n)
+                      → Passes (is_one_of (gprs_of (take (known.lop-k.k + 1) locs)) r.n)
+                      → Passes (is_one_of (gprs_of (take known.lop-k.k locs)) r.n)
                         ⊎ Passes (is_one_of (gprs_of [ x ]) r.n) =
                     λ r t.
                       ⊎_elim
                         (λ e.
-                          gprs_one (take known.loop-k.k locs) x r.n
-                            (rw e at (rw (one_more known.loop-k.k) at t)))
-                        (λ e. inl (rw e at (rw (one_more known.loop-k.k) at t)))
-                        (take_step locs known.loop-k.k (Loc.Gpr (record { n = 0 }))) in
-                  (omega known.loop-k-test.is,
+                          gprs_one (take known.lop-k.k locs) x r.n
+                            (rw e at (rw (one_more known.lop-k.k) at t)))
+                        (λ e. inl (rw e at (rw (one_more known.lop-k.k) at t)))
+                        (take_step locs known.lop-k.k (Loc.Gpr (record { n = 0 }))) in
+                  (omega known.lop-k-test.is,
                     λ r t.
                       ⊎_elim (i.1 r)
                         (λ u. elim (known).after-match-locs.branch [
@@ -630,7 +630,7 @@ Tail-step :
     → Sized f'
     → BlockSwept f f' x (known_of knowledge) (known_of res)
     → Tail f₀ sigs g f' (record { left = set s.left x res; list = s.list }) (i + 1)
-Tail-step f₀ f f' g sigs s i x knowledge res t room less rank from sized swept =
+Tail-step f₀ f f' g sigs s i x knowledge res t rom less rank from sized swept =
     let lx : x < f₀.nblocks = rw (ap (λ (h : Func). h.nblocks) t.2) at less in
     let e' : f' ≡ with_insts f₀ f'.insts =
       swept.others ∙ ap (λ (h : Func). with_insts h f'.insts) t.2 in
@@ -641,16 +641,16 @@ Tail-step f₀ f f' g sigs s i x knowledge res t room less rank from sized swept
         (sized.insts ∙ sym t.5.insts),
       t.4, t.5)
 
-pub flags-drop_redundant_compares-loop-b-preserved :
-    goal.flags-drop_redundant_compares-loop-b-preserved-goal
-flags-drop_redundant_compares-loop-b-preserved known =
-    loops.ranged_at (known.loop-b.b + 1) (grind usual)
+pub flags-drop_redundant_compares-lop-b-preserved :
+    goal.flags-drop_redundant_compares-lop-b-preserved-goal
+flags-drop_redundant_compares-lop-b-preserved known =
+    lops.ranged_at (known.lop-b.b + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = search bounds })
 
-pub flags-drop_redundant_compares-loop-i-init : goal.flags-drop_redundant_compares-loop-i-init-goal
-flags-drop_redundant_compares-loop-i-init known =
-    let b-loop = known.loop-b.invariant in
-    let b-holds = b-loop.holds in
+pub flags-drop_redundant_compares-lop-i-init : goal.flags-drop_redundant_compares-lop-i-init-goal
+flags-drop_redundant_compares-lop-i-init known =
+    let b-lop = known.lop-b.invariant in
+    let b-holds = b-lop.holds in
     record {
       starts = omega;
       stays = grind_qf;
@@ -661,43 +661,43 @@ flags-drop_redundant_compares-loop-i-init known =
             known.can_sweep.ensures.value
               (passes known.can_sweep.result (true_of_not known.can_sweep.result grind_qf)) in
           (known.requires.0, i.0, refl,
-            Progress-start known.args.f.old known.args.g.now known.loop-b.s-left
-              (λ j l. i.2 j (omega known.loop-b-test.is)) known.requires.0,
+            Progress-start known.args.f.old known.args.g.now known.lop-b.s-left
+              (λ j l. i.2 j (omega known.lop-b-test.is)) known.requires.0,
             clear, known.requires.0);
     }
 
-pub flags-drop_redundant_compares-loop-i-preserved :
-    goal.flags-drop_redundant_compares-loop-i-preserved-goal
-flags-drop_redundant_compares-loop-i-preserved known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    loops.ranged_at (known.loop-i.i + 1) grind_qf (record {
+pub flags-drop_redundant_compares-lop-i-preserved :
+    goal.flags-drop_redundant_compares-lop-i-preserved-goal
+flags-drop_redundant_compares-lop-i-preserved known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    lops.ranged_at (known.lop-i.i + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.g.now.order known.loop-i.i known.element-g-order.value
+            bridge.element_is known.args.g.now.order known.lop-i.i known.element-g-order.value
               (record { id = 0 }) known.element-g-order.is) in
           let same_1 = sym (
-            bridge.element_is known.loop-i.s-left known.element-g-order.value.id
+            bridge.element_is known.lop-i.s-left known.element-g-order.value.id
               known.element-s-left.value x64_select-types.Nothing known.element-s-left.is) in
           let linked = known.requires.2.0 in
           bridge.but known.element-g-order.value (
             simp (same_0, same_1)
-              (Tail-step known.args.f.old known.loop-i.f _ known.args.g.now known.args.sigs.now
+              (Tail-step known.args.f.old known.lop-i.f _ known.args.g.now known.args.sigs.now
                   (record known.args.s.old {
-                    left = known.loop-i.s-left;
-                    list = known.loop-i.s-list;
+                    left = known.lop-i.s-left;
+                    list = known.lop-i.s-list;
                   })
-                  known.loop-i.i _ known.known_from-known.result known.block-left.result
+                  known.lop-i.i _ known.known_from-known.result known.block-left.result
                   ((simp (same_0, same_1) at (bridge.beside known.element-g-order.value i-holds)).0)
-                  (omega (known.loop-i-test.is, linked.few))
+                  (omega (known.lop-i-test.is, linked.few))
                   (rw
                     ((simp (same_0, same_1) at
                         (bridge.beside known.element-g-order.value i-holds)).0
                       ).2
-                    (known.requires.2.1 known.loop-i.i known.loop-i-test.is))
-                  (linked.rows known.loop-i.i known.loop-i-test.is).1
+                    (known.requires.2.1 known.lop-i.i known.lop-i-test.is))
+                  (linked.rows known.lop-i.i known.lop-i-test.is).1
                   ((simp (same_0, same_1) at
                     (bridge.beside known.element-g-order.value
                       known.known_from-known.ensures.value)).0)
@@ -711,19 +711,19 @@ flags-drop_redundant_compares-loop-i-preserved known =
 
 pub flags-drop_redundant_compares-returns : goal.flags-drop_redundant_compares-returns-goal
 flags-drop_redundant_compares-returns known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
     let i = (simp (known.end-s, known.end-f) at (bridge.beside known.args.s.new i-holds)).0 in
     bridge.but known.args.s.new (
       simp (known.end-s, known.end-f) ((i.0, i.1,
             inr (
               subst (λ (h : Func). Swept (graph known.args.f.old) (graph h)) (sym i.2)
-                (Swept-of known.args.f.old known.loop-i.f.insts known.args.g.now known.args.sigs.now
-                  known.loop-i.s-left known.loop-i.i i.4 i.3))),
+                (Swept-of known.args.f.old known.lop-i.f.insts known.args.g.now known.args.sigs.now
+                  known.lop-i.s-left known.lop-i.i i.4 i.3))),
           refl))
 
 -- what is knowledge of a register tested at the width asked for
-same_test : (knowledge : FlagState) (w w' : Width) (r r' : Reg) (wholly written : Bool) (n : Reads)
+same_test : (knowledge : FlagState) (w w' : Width) (r r' : Reg) (wholly written : Bol) (n : Reads)
     → knowledge ≡ FlagState.Tested w' r' wholly written
     → r'.n ≡ r.n
     → w ≡ w'
@@ -732,20 +732,20 @@ same_test : (knowledge : FlagState) (w w' : Width) (r r' : Reg) (wholly written 
 same_test knowledge w w' r r' wholly written n e a b h =
     rw (e, a, b) (Answered-test w' r wholly written n h)
 
-none_of : (x y z : Bool) → Passes (not ((x || y) || z)) → (x ≡ false) × (y ≡ false) × (z ≡ false)
+none_of : (x y z : Bol) → Passes (not ((x || y) || z)) → (x ≡ false) × (y ≡ false) × (z ≡ false)
 none_of false false false h = (refl, refl, refl)
 none_of false false true h = absurd h
 none_of false true z h = absurd h
 none_of true y z h = absurd h
 
-neither : (x y : Bool) → Passes (not (x || y)) → Passes x ⊎ Passes y → ⊥
+neither : (x y : Bol) → Passes (not (x || y)) → Passes x ⊎ Passes y → ⊥
 neither true y h u = h
 neither false true h u = h
 neither false false h (inl t) = t
 neither false false h (inr t) = t
 
 -- a register that a 32-bit line wrote, tested at 64 bits
-wide_test : (knowledge : FlagState) (w w' : Width) (r r' : Reg) (wholly written : Bool) (n : Reads)
+wide_test : (knowledge : FlagState) (w w' : Width) (r r' : Reg) (wholly written : Bol) (n : Reads)
     → knowledge ≡ FlagState.Tested w' r' wholly written
     → r'.n ≡ r.n
     → written ≡ true
@@ -805,7 +805,7 @@ Reg-and_constant : (knowledge : FlagState) (w : Width) (a r : Reg) (side : Side)
 Reg-and_constant knowledge w a r side v e f h =
     rw (e, f) (unsaid (compared w a.n (constant v)) r λ x n q. no_eq _ _ h (sym n ∙ q))
 
-one_Reg : (knowledge : FlagState) (w : Width) (a r : Reg) (x y : Bool)
+one_Reg : (knowledge : FlagState) (w : Width) (a r : Reg) (x y : Bol)
     → knowledge ≡ FlagState.Tested w a x y
     → Passes (not (eqb a.n r.n))
     → Unsaid (known_of knowledge) r

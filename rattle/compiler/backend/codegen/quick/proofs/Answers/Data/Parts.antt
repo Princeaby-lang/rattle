@@ -39,19 +39,19 @@ from Rattle.flat.types use builder-Builder as Builder, data-Form as Form
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use covers_itself, moves_less
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Cases use by_test
 from RattleLists.Elements use or_is
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, get_or-set-ne, get_or-set_same, length, length-set, set
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub data-parts-add_field-loop-_turn-init : goal.data-parts-add_field-loop-_turn-init-goal
-data-parts-add_field-loop-_turn-init known = record {
+pub data-parts-add_field-lop-_turn-init : goal.data-parts-add_field-lop-_turn-init-goal
+data-parts-add_field-lop-_turn-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -65,20 +65,20 @@ data-parts-add_field-loop-_turn-init known = record {
         });
 }
 
-pub data-parts-add_field-loop-_turn-preserved : goal.data-parts-add_field-loop-_turn-preserved-goal
-data-parts-add_field-loop-_turn-preserved known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
-    loops.ranged_at (known.loop-_turn._turn + 1) grind_qf (record {
+pub data-parts-add_field-lop-_turn-preserved : goal.data-parts-add_field-lop-_turn-preserved-goal
+data-parts-add_field-lop-_turn-preserved known =
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
+    lops.ranged_at (known.lop-_turn._turn + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let was = _turn-holds in
-          let fields = known.loop-_turn.l-fields in
+          let fields = known.lop-_turn.l-fields in
           let l = record known.args.l.old { fields = fields } in
-          let gap = known.loop-_turn.position - 1 in
-          let next : known.loop-_turn.position ≡ suc gap =
-            omega only (was.counts, known.loop-_turn-test.is) in
+          let gap = known.lop-_turn.position - 1 in
+          let next : known.lop-_turn.position ≡ suc gap =
+            omega only (was.counts, known.lop-_turn-test.is) in
           let has = rw next at was.gap in
           rw known.position.is (record {
             keeps = refl;
@@ -99,17 +99,17 @@ data-parts-add_field-loop-_turn-preserved known =
 pub data-parts-add_field-returns-clause-meaning :
     goal.data-parts-add_field-returns-clause-meaning-goal
 data-parts-add_field-returns-clause-meaning known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
     let was = _turn-holds in
-    let gap = known.loop-_turn.position in
+    let gap = known.lop-_turn.position in
     let earlier : IsAfterEarlier known.args.l.old.fields known.args.offset gap =
-      elim known.after-loop-_turn.branch [
+      elim known.after-lop-_turn.branch [
         | inl w ↦ inr (w.item.result,
-            sym (was.gap.below (gap - 1) (omega only (was.counts, w.loop-_turn-test.is)))
-              ∙ got known.loop-_turn.l-fields (gap - 1) w.item.ensures.value,
+            sym (was.gap.below (gap - 1) (omega only (was.counts, w.lop-_turn-test.is)))
+              ∙ got known.lop-_turn.l-fields (gap - 1) w.item.ensures.value,
             w.if-item-offset.is)
-        | inr w ↦ inl (omega only (was.counts, w.loop-_turn-test.is))
+        | inr w ↦ inl (omega only (was.counts, w.lop-_turn-test.is))
       ] in
     let (filled, there) = gap_filled (known.args.offset, known.args.field) was.gap in
     rw known.end-l (refl,
@@ -120,12 +120,12 @@ data-parts-add_field-returns-clause-meaning known =
 pub data-parts-add_field-returns-clause-exists :
     goal.data-parts-add_field-returns-clause-exists-goal
 data-parts-add_field-returns-clause-exists known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
-    let l = record known.args.l.old { fields = known.loop-_turn.l-fields } in
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
+    let l = record known.args.l.old { fields = known.lop-_turn.l-fields } in
     let held =
       holds_put l _turn-holds.exists (known.args.offset, known.args.field) known.requires.1
-        known.loop-_turn.position in
+        known.lop-_turn.position in
     rw (known.end-l, known.put-2.ensures.items)
       ((held, (held.0, omega only), omega only, omega only), refl, refl)
 
@@ -426,8 +426,8 @@ data-parts-put-returns-then-start-eq0-clause-meaning known =
               same_count = length-set words index _;
               others = λ other fits apart.
                   get_or-set-ne words index other _ 0 (omega only (fits, apart));
-              writes = λ _ fits room (side, _).
-                  rw (get_or-set_same words index known.args.value 0 (omega only (fits, room)))
+              writes = λ _ fits rom (side, _).
+                  rw (get_or-set_same words index known.args.value 0 (omega only (fits, rom)))
                     (side, λ never. absurd (omega only (never, first, fits)),
                       puts_first known.args.l.old (get_or words index 0) _ _ known.args.value
                         (get_or (set words index known.args.value) (index + 1) 0) (first, fits.1));
@@ -484,7 +484,7 @@ data-parts-put-returns-clause-meaning known = elim known.if-start-gt8.branch [
                     ((simp (known.end-l, way.l-b-is, way.l-words-is) at
                       (bridge.beside known.args.l.new known.put-2.ensures.items)).0)
                     (get_or-set-ne l.words index other _ 0 (omega only (fits, apart)));
-            writes = λ fit fits room (side, whole).
+            writes = λ fit fits rom (side, whole).
                 let across : (0 < start) × (start < 8) × (width ≤ 8) × (8 < start + width) =
                   omega only (fits, known.if-start-eq0.is, way.if-start-gt8.is) in
                 let part : known.min.result ≡ 8 - start = grind_qf in
@@ -495,14 +495,14 @@ data-parts-put-returns-clause-meaning known = elim known.if-start-gt8.branch [
                   way.extract-rest.ensures.fine makes.0.are_fine (still, omega only across) in
                 rw (get_or-set-ne once (index + 1) index high 0 (omega only),
                     get_or-set_same once (index + 1) high 0 (
-                      omega only (across, room,
+                      omega only (across, rom,
                         ap length (
                           (simp (known.end-l, way.l-b-is, way.l-words-is) at
                             (bridge.beside known.args.l.new known.put-2.ensures.items)).0),
                         length-set l.words index low)),
                     (simp (known.end-l, way.l-b-is, way.l-words-is) at
                       (bridge.beside known.args.l.new known.put-2.ensures.items)).0,
-                    get_or-set_same l.words index low 0 (omega only (fits, room)))
+                    get_or-set_same l.words index low 0 (omega only (fits, rom)))
                   (side_stays made.0 makes.1, λ _. made.1,
                     puts_across l _ _ _ _ _ _ low high
                       ((inserted.meaning (has_value l.b _ whole.is_there)
@@ -533,7 +533,7 @@ data-parts-put-returns-clause-meaning known = elim known.if-start-gt8.branch [
                 same_count = length-set l.words index _;
                 others = λ other fits apart.
                     get_or-set-ne l.words index other _ 0 (omega only (fits, apart));
-                writes = λ fit fits room (side, whole).
+                writes = λ fit fits rom (side, whole).
                     let inside : (0 < start)
                         × (0 < known.args.width)
                         × (start + known.args.width ≤ 8) =
@@ -543,7 +543,7 @@ data-parts-put-returns-clause-meaning known = elim known.if-start-gt8.branch [
                     let makes = inserted.fine fit.1 ((whole, side), (inside.1, inside.2)) in
                     rw
                       (get_or-set_same l.words index known.insert-word.result 0
-                        (omega only (fits, room)))
+                        (omega only (fits, rom)))
                       (makes.1, λ never. absurd (omega only (never, inside)),
                         puts_within l _ _ _ _ _ _
                           (get_or (set l.words index known.insert-word.result) (index + 1) 0)

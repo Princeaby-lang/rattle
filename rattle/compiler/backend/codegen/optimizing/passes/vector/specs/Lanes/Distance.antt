@@ -9,14 +9,14 @@ from Rattle.mid.specs.Meaning use Regs, operand, test
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Cond, Func, Operand, Test-Type as Test
 from Rattle.vector.specs.Turns.Bounds use Small
-from Rattle.vector.specs.View use len_of, loop_of
+from Rattle.vector.specs.View use len_of, lop_of
 from Rattle.vector.types use bounds-Bounds as Bounds, bounds-distance-Two as Two, turn-Turn as Turn
 from Rattle.vector_theory.specs.Stepping use From
 from Rattle.vector_theory.specs.Turns use Files, Upto
 from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
-from std.Bool use cond
+from std.Bol use cond
 from std.Option use Option
 from std.Path use ◌≡◌
 
@@ -37,7 +37,7 @@ mod _ (f : Func) (t : Turn) where
   -- at the end of each turn a is x less y
   abbrev pub Differs : Operand → Operand → Operand → Type 0
   Differs a x y =
-      (s : Size) × From (loop_of f t) (len_of f t) λ area F j.
+      (s : Size) × From (lop_of f t) (len_of f t) λ area F j.
         operand (F (suc j)) a
         ≡ bin BinOp.Sub (size s) (truncate (size s) (operand (F (suc j)) x))
             (truncate (size s) (operand (F (suc j)) y))
@@ -46,7 +46,7 @@ mod _ (f : Func) (t : Turn) where
   Between c p₁ p₂ Option.none = Unit {0}
   Between c p₁ p₂ (Option.some two) =
       (o : Cond) × (w : Width) × (c ≡ Test.Int o w two.x two.y)
-      × From (loop_of f t) (len_of f t) λ area F j.
+      × From (lop_of f t) (len_of f t) λ area F j.
         Fits w (word_of (F (suc j)) two.x)
         → Fits w (word_of (F (suc j)) two.y)
         → picked (F (suc j)) c p₁ p₂ ≡ apart (word_of (F (suc j)) two.x) (word_of (F (suc j)) two.y)
@@ -56,7 +56,7 @@ mod _ (f : Func) (t : Turn) where
   Turned b P =
       (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ)
       → AreBytes m₀.at
-      → Upto (loop_of f t) area m₀ F (suc j) 0
+      → Upto (lop_of f t) area m₀ F (suc j) 0
       → Small b (F 0)
       → P (F (suc j))
 
@@ -72,13 +72,13 @@ mod _ (f : Func) (t : Turn) where
   -- a is at most the product of the two
   abbrev pub Product : Operand → Two → Type 0
   Product a p =
-      From (loop_of f t) (len_of f t)
+      From (lop_of f t) (len_of f t)
         λ area F j. word_of (F (suc j)) a ≤ word_of (F (suc j)) p.x * word_of (F (suc j)) p.y
 
   -- where x is a byte, a is what it lacks of 255
   abbrev pub Rest : Operand → Operand → Type 0
   Rest a x =
-      From (loop_of f t) (len_of f t) λ area F j.
+      From (lop_of f t) (len_of f t) λ area F j.
         word_of (F (suc j)) x ≤ 255 → word_of (F (suc j)) a + word_of (F (suc j)) x ≡ 255
 
   abbrev pub Mixed : Bounds → Two → Two → ℕ → Type 0

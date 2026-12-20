@@ -122,7 +122,7 @@ impl El<'_, '_> {
         shown.extend(params.iter().map(|it| it.1));
         self.shows_nothing_hidden(d, (&shown, &private), None)?;
         let (whole, levels) = (self.decls.first.clone(), self.level_names());
-        let wire = self.looks.new_item(Table::Record, &whole).0;
+        let wire = self.loks.new_item(Table::Record, &whole).0;
         let bytes = (self.items.writer).record(self.m, wire, (&levels, universe), &params, &fields);
         self.put_part(What::Record, &whole, bytes, at)?;
         let head = (levels.len() as u32, universe);
@@ -185,8 +185,8 @@ impl El<'_, '_> {
         if let Some((at, told)) = line.star {
             let fields = 0..self.m.terms.labels(self.m.labels(head)).len() as u32;
             let first = fields
-                .filter(|&k| !self.looks.field_is_hidden(r, k))
-                .find_map(|k| self.looks.field(r, k));
+                .filter(|&k| !self.loks.field_is_hidden(r, k))
+                .find_map(|k| self.loks.field(r, k));
             untold = untold.or((told != first).then_some(at));
         }
         let first = Step {
@@ -223,7 +223,7 @@ impl El<'_, '_> {
             return Ok(());
         };
         let thing = |el: &Self, r| {
-            el.looks
+            el.loks
                 .row_of(Kernel::Record(r))
                 .map_or(Thing::None, Thing::Item)
         };
@@ -264,13 +264,13 @@ impl El<'_, '_> {
     }
 
     /// Walks the fields to which an `open` line leads from the end of the way, a value of the record type `id`. If `seen` (the names are
-    /// asked for, and this module looks through all the way), each goes to `brought`, with the record that has or lends it.
+    /// asked for, and this module loks through all the way), each goes to `brought`, with the record that has or lends it.
     /// Err: a name that was met before, its record, and where it was met.
     fn walk_opened(
         &mut self,
         id: RecId,
         listed: &[Name],
-        seen: bool,
+        seen: bol,
         way: &mut Vec<Step>,
         met: &mut Met,
         brought: &mut Vec<(Vec<u32>, Name, (Out, Val))>,
@@ -286,7 +286,7 @@ impl El<'_, '_> {
             .zip(0..)
         {
             let opened = if listed.is_empty() {
-                self.looks.line_under(r, k)
+                self.loks.line_under(r, k)
             } else {
                 None
             };
@@ -296,7 +296,7 @@ impl El<'_, '_> {
                 Some(&first) => clash = clash.and(Err((name, r, first))),
                 None => _ = met.insert(name, Some(r)),
             }
-            let seen = seen && !(listed.is_empty() && self.looks.field_is_hidden(r, k));
+            let seen = seen && !(listed.is_empty() && self.loks.field_is_hidden(r, k));
             if seen && !(again && brought.iter().any(|it| it.1 == name)) {
                 let lender = way.len() - usize::from(!listed.is_empty());
                 let from = self.reached(&mut way[..lender]);

@@ -71,7 +71,7 @@ impl<'a> In<'a> {
         self.table
     }
 
-    pub fn is_scope(self) -> bool
+    pub fn is_scope(self) -> bol
         ensures {
             IsTrue result
             ↔ IsScope (seen self.view) self.table.now self.generics.now
@@ -82,7 +82,7 @@ impl<'a> In<'a> {
 
     /// What is left to test once each entry has passed.
     #[inline(always)]
-    pub(super) fn has_generics(self) -> bool
+    pub(super) fn has_generics(self) -> bol
         requires { AreEntries (seen self.view) self.table.now self.generics.now }
         ensures {
             IsTrue result
@@ -93,7 +93,7 @@ impl<'a> In<'a> {
     }
 
     /// They are the first entries, and each bound names only earlier witnesses.
-    fn has_parameters(self) -> bool
+    fn has_parameters(self) -> bol
         ensures first {
             IsTrue result
             → (ty : Ty) → ty.index < length self.generics.now.parameters
@@ -128,7 +128,7 @@ impl<'a> In<'a> {
         true
     }
 
-    fn is_at(self, needs: &mut Vec<u64>, index: u32, parameter: &Parameter) -> bool
+    fn is_at(self, needs: &mut Vec<u64>, index: u32, parameter: &Parameter) -> bol
         requires { AreNeeded (seen self.view) self.table.now self.generics.now needs.old }
         ensures needs {
             AreNeeded
@@ -156,7 +156,7 @@ impl<'a> In<'a> {
         }
     }
 
-    fn has_kinded_entries(self) -> bool
+    fn has_kinded_entries(self) -> bol
         ensures {
             IsTrue result
             ↔ AreEntries (seen self.view) self.table.now self.generics.now
@@ -173,7 +173,7 @@ impl<'a> In<'a> {
 
     /// `named` is the item that its head names.
     #[inline(always)]
-    pub(super) fn is_entry(self, ty: Ty, named: Option<&Item>) -> bool
+    pub(super) fn is_entry(self, ty: Ty, named: Option<&Item>) -> bol
         requires has { Has self.table.now ty }
         requires named {
             option_copied named
@@ -208,10 +208,10 @@ impl<'a> In<'a> {
         }
     {
         let Some(outer) = self.outer_of(ty) else {
-            return self.root_shows(ty);
+            return self.rot_shows(ty);
         };
         if self.outer_of(outer).is_none() {
-            return self.part_shows(ty, outer, self.root_shows(outer));
+            return self.part_shows(ty, outer, self.rot_shows(outer));
         }
         self.shows_by_path(ty)
     }
@@ -232,9 +232,9 @@ impl<'a> In<'a> {
     }
 
     #[inline]
-    fn root_shows(self, ty: Ty) -> Option<ItemId>
+    fn rot_shows(self, ty: Ty) -> Option<ItemId>
         requires has { Has self.table.now ty }
-        requires root { outer_of self.table.now ty ≡ None }
+        requires rot { outer_of self.table.now ty ≡ None }
         ensures {
             ShowsAtAll (seen self.view) self.table.now self.generics.now ty result
         }
@@ -268,22 +268,22 @@ impl<'a> In<'a> {
             ShowsAtAll (seen self.view) self.table.now self.generics.now ty result
         }
     {
-        let (mut path, mut root) = (Vec::new(), ty);
-        while let Some(outer) = self.outer_of(root) {
-            path.push(root);
-            root = outer;
+        let (mut path, mut rot) = (Vec::new(), ty);
+        while let Some(outer) = self.outer_of(rot) {
+            path.push(rot);
+            rot = outer;
         }
-        self.shows_along(&path, root, ty)
+        self.shows_along(&path, rot, ty)
     }
 
-    fn shows_along(self, path: &[Ty], root: Ty, ty: Ty) -> Option<ItemId>
-        requires path { IsPath self.table.now ty path.now root }
-        requires root { Has self.table.now root × (outer_of self.table.now root ≡ None) }
+    fn shows_along(self, path: &[Ty], rot: Ty, ty: Ty) -> Option<ItemId>
+        requires path { IsPath self.table.now ty path.now rot }
+        requires rot { Has self.table.now rot × (outer_of self.table.now rot ≡ None) }
         ensures {
             ShowsAtAll (seen self.view) self.table.now self.generics.now ty result
         }
     {
-        let (mut shown, mut outer, mut left) = (self.root_shows(root), root, path.len());
+        let (mut shown, mut outer, mut left) = (self.rot_shows(rot), rot, path.len());
         while left > 0 {
             left -= 1;
             shown = self.part_shows(path[left], outer, shown);
@@ -312,7 +312,7 @@ impl<'a> In<'a> {
         if terms.is_empty() { terms } else { &terms[1..] }
     }
 
-    pub fn shows_this(self, ty: Ty, wanted: ItemId) -> bool
+    pub fn shows_this(self, ty: Ty, wanted: ItemId) -> bol
         requires { Has self.table.now ty }
         ensures {
             IsTrue result
@@ -323,7 +323,7 @@ impl<'a> In<'a> {
         matches!(self.shows(ty), Some(id) if id == wanted)
     }
 
-    fn are_witnesses(self, terms: &[Ty]) -> bool
+    fn are_witnesses(self, terms: &[Ty]) -> bol
         requires { All (Has self.table.now) terms.now }
         ensures {
             IsTrue result
@@ -343,7 +343,7 @@ impl<'a> In<'a> {
     // Arguments
 
     #[inline(always)]
-    pub fn are_arguments(self, item: &Item, first: u64, terms: &[Ty], left: u64) -> bool
+    pub fn are_arguments(self, item: &Item, first: u64, terms: &[Ty], left: u64) -> bol
         requires {
             All (Has self.table.now) terms.now
             × (first + length terms.now + left < 18446744073709551616)
@@ -367,7 +367,7 @@ impl<'a> In<'a> {
     }
 
     #[inline]
-    fn suits(self, item: &Item, index: usize, ty: Ty) -> bool
+    fn suits(self, item: &Item, index: usize, ty: Ty) -> bol
         requires { Has self.table.now ty }
         ensures {
             IsTrue result
@@ -382,7 +382,7 @@ impl<'a> In<'a> {
         }
     }
 
-    /// It counts the children too, so that one match serves both.
+    /// It counts the children to, so that one match serves both.
     #[inline]
     fn has_arguments(
         self,
@@ -390,7 +390,7 @@ impl<'a> In<'a> {
         named: Option<&Item>,
         lifetimes: &[Lifetime],
         children: &[Ty],
-    ) -> bool
+    ) -> bol
         requires named { option_copied named ≡ option_and_then (seen self.view) (id_in head) }
         requires few {
             All (Has self.table.now) children.now
@@ -457,7 +457,7 @@ impl<'a> In<'a> {
         }
     }
 
-    fn applies(self, index: u32, lifetimes: &[Lifetime], children: &[Ty]) -> bool
+    fn applies(self, index: u32, lifetimes: &[Lifetime], children: &[Ty]) -> bol
         requires {
             All (Has self.table.now) children.now
             × (length children.now ≤ 4294967295)
@@ -488,7 +488,7 @@ impl<'a> In<'a> {
         false
     }
 
-    fn is_built_in(self, item: &Item, terms: &[Ty]) -> bool
+    fn is_built_in(self, item: &Item, terms: &[Ty]) -> bol
         requires { All (Has self.table.now) terms.now }
         ensures {
             IsTrue result
@@ -509,7 +509,7 @@ impl<'a> In<'a> {
 
     // Bounds
 
-    pub fn is_bound(self, ty: Ty) -> bool
+    pub fn is_bound(self, ty: Ty) -> bol
         ensures {
             IsTrue result
             ↔ Has self.table.now ty
@@ -521,7 +521,7 @@ impl<'a> In<'a> {
         self.table.has(ty) && self.is_bound_without(0, ty)
     }
 
-    fn are_object_bounds(self, bounds: &[Ty]) -> bool
+    fn are_object_bounds(self, bounds: &[Ty]) -> bol
         requires { All (Has self.table.now) bounds.now }
         ensures {
             IsTrue result
@@ -542,7 +542,7 @@ impl<'a> In<'a> {
         true
     }
 
-    pub fn is_of_plain(self, bound: Ty) -> bool
+    pub fn is_of_plain(self, bound: Ty) -> bol
         ensures {
             IsTrue result
             ↔ IfSome (trait_in self.table.now bound) (IsPlain (seen self.view))
@@ -554,7 +554,7 @@ impl<'a> In<'a> {
         }
     }
 
-    fn is_bound_without(self, missing: u64, ty: Ty) -> bool
+    fn is_bound_without(self, missing: u64, ty: Ty) -> bol
         requires { Has self.table.now ty × (missing ≤ 1) }
         ensures {
             IsTrue result
@@ -579,7 +579,7 @@ impl<'a> In<'a> {
         false
     }
 
-    fn bind_nothing(self, terms: &[Ty]) -> bool
+    fn bind_nothing(self, terms: &[Ty]) -> bol
         requires { All (Has self.table.now) terms.now }
         ensures {
             IsTrue result
@@ -595,14 +595,14 @@ impl<'a> In<'a> {
     }
 
     #[inline]
-    fn is_binding(self, ty: Ty) -> bool
+    fn is_binding(self, ty: Ty) -> bol
         requires { Has self.table.now ty }
         ensures { result ≡ is_binding (node_at self.table.now ty).head }
     {
         matches!(self.table.head_at(ty), Head::Binding(_))
     }
 
-    pub fn asks_plainly(self, count: u64) -> bool
+    pub fn asks_plainly(self, count: u64) -> bol
         ensures {
             IsTrue result
             ↔ AsksPlainly (seen self.view) self.table.now self.generics.now count
@@ -621,7 +621,7 @@ impl<'a> In<'a> {
     // Lifetimes
 
     #[inline]
-    fn is_declared(self, lifetime: Lifetime) -> bool
+    fn is_declared(self, lifetime: Lifetime) -> bol
         ensures {
             IsTrue result
             ↔ IsDeclared
@@ -635,7 +635,7 @@ impl<'a> In<'a> {
         }
     }
 
-    pub fn are_declared(self, lifetimes: &[Lifetime]) -> bool
+    pub fn are_declared(self, lifetimes: &[Lifetime]) -> bol
         ensures {
             IsTrue result
             ↔ All
@@ -651,7 +651,7 @@ impl<'a> In<'a> {
         true
     }
 
-    fn are_stated(self, bounds: &[Outlives]) -> bool
+    fn are_stated(self, bounds: &[Outlives]) -> bol
         ensures {
             IsTrue result
             ↔ All
@@ -667,7 +667,7 @@ impl<'a> In<'a> {
         true
     }
 
-    fn is_stated(self, bound: Outlives) -> bool
+    fn is_stated(self, bound: Outlives) -> bol
         ensures {
             IsTrue result
             ↔ IsStated (seen self.view) self.table.now self.generics.now bound

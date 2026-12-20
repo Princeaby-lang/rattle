@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
 -- Near jumps, calls and returns.
-use X86.Arith.Scalar.{Cond-holds, LoopOp-continues}
+use X86.Arith.Scalar.{Cond-holds, LopOp-continues}
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Size.{
@@ -14,7 +14,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, Nat, [], addBits, divNat, eqBits, eqNat, false, max, subBits, true, !◌, if◌then◌else◌, ◌!=◌,
+  Bol, Nat, [], addBits, divNat, eqBits, eqNat, false, max, subBits, true, !◌, if◌then◌else◌, ◌!=◌,
   ◌#◌, ◌&&◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{RegMem-read, readGpr, writeGpr}
@@ -34,7 +34,7 @@ use X86.State.Regs.Gpr.{rcx}
 use X86.State.Translation.{AccessKind}
 use X86.Std.BitVec
 use X86.Syntax.General.{Branch, Tracking, eqTracking}
-use X86.Syntax.General.Branch.{call, callIndirect, jcc, jmp, jmpIndirect, jmpabs, jrcxz, loop, ret}
+use X86.Syntax.General.Branch.{call, callIndirect, jcc, jmp, jmpIndirect, jmpabs, jrcxz, lop, ret}
 
 unfoldable pub relativeTarget : (size : Size) (offset : Bits 64) → Sem (Bits (Size-bits size))
 relativeTarget size offset = do pure (Bits.zext (Size-bits size) ((← regs).rip + offset))
@@ -42,7 +42,7 @@ relativeTarget size offset = do pure (Bits.zext (Size-bits size) ((← regs).rip
 unfoldable pub jumpTo : (size : Size) (target : Bits (Size-bits size)) → Sem Unit
 jumpTo size target = jump (Bits.zext 64 target)
 
-unfoldable pub jumpIf : (taken : Bool) (size : Size) (offset : Bits 64) → Sem Unit
+unfoldable pub jumpIf : (taken : Bol) (size : Size) (offset : Bits 64) → Sem Unit
 jumpIf taken size offset = do
   r ← regs
   when taken do
@@ -55,7 +55,7 @@ unfoldable pub shadowBits : (size : Size) → Nat
 shadowBits size = max 32 (Size-bits size)
 
 -- `guard` runs before the ordinary push, perhaps after the push to the shadow stack.
-unfoldable pub pushReturn : (size : Size) (shadowed : Bool) (guard : Sem Unit) → Sem Unit
+unfoldable pub pushReturn : (size : Size) (shadowed : Bol) (guard : Sem Unit) → Sem Unit
 pushReturn size shadowed guard = do
   r ← regs
   let next = Bits.zext (Size-bits size) r.rip
@@ -104,7 +104,7 @@ popAtFault size check = do
           persist λ s. record s { ssp = ssp }))
 
 -- A bad target faults before or after the push, or once the stack slot is checked.
-unfoldable pub callTo : (size : Size) (target : Bits (Size-bits size)) (shadowed : Bool) → Sem Unit
+unfoldable pub callTo : (size : Size) (target : Bits (Size-bits size)) (shadowed : Bol) → Sem Unit
 callTo size target shadowed = do
   let check = checkTarget (Bits.zext 64 target)
   let early = beforeFault check (whenShown badCallChecksStack (void (stackSlot (Size-bits size) 1)))
@@ -116,19 +116,19 @@ unfoldable pub Tracking-apply : (t : Tracking) → Sem Unit
 Tracking-apply t = do
   when (t == Tracking.tracked || ! (Regs-cetControl (← regs)).noTrackEn) waitUnlessSuppressed
 
-unfoldable pub conditional : Branch → Bool
+unfoldable pub conditional : Branch → Bol
 conditional (jcc _ _ _) = true
 conditional (jrcxz _ _ _) = true
-conditional (loop _ _ _ _) = true
+conditional (lop _ _ _ _) = true
 conditional _ = false
 
--- Whether the instruction branches. A loop has already counted down.
-unfoldable pub taken : Branch → Sem Bool
+-- Whether the instruction branches. A lop has already counted down.
+unfoldable pub taken : Branch → Sem Bol
 taken (jcc cond _ _) = do pure (Cond-holds (← regs).flags cond)
 taken (jrcxz counter _ _) = do pure (Bits.toNat (← readGpr (Size16Up-size counter) rcx) == 0)
-taken (loop op counter _ _) = do
+taken (lop op counter _ _) = do
   pure (
-      Bits.toNat (← readGpr (Size16Up-size counter) rcx) != 0 && LoopOp-continues (← regs).flags op)
+      Bits.toNat (← readGpr (Size16Up-size counter) rcx) != 0 && LopOp-continues (← regs).flags op)
 taken (jmp _ _) = pure true
 taken (jmpabs _) = pure true
 taken (jmpIndirect _ _ _) = pure true
@@ -140,7 +140,7 @@ unfoldable pub run : (i : Branch) → Sem Unit
 run i = elim i as (λ _. Sem Unit) [
   | jcc _ size offset ↦ do jumpIf (← taken i) (Size16Up-size size) offset
   | jrcxz _ size offset ↦ do jumpIf (← taken i) (Size16Up-size size) offset
-  | loop _ counter size offset ↦ do
+  | lop _ counter size offset ↦ do
     writeGpr (Size16Up-size counter) rcx
         ((← readGpr (Size16Up-size counter) rcx) - 1 # Size16Up-bits counter)
     jumpIf (← taken i) (Size16Up-size size) offset

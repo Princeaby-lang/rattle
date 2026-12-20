@@ -135,23 +135,23 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Derivative.Polynomial use
       coeff-derivative, derivative-X, derivative-eval₂-C, derivative-pow, derivative·
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
-      dvd_iff_IsRoot, exists_eq-pow-root_multiplicity-mul-and-not-dvd, root_multiplicity,
-      root_multiplicity-eq-zero, root_multiplicity-zero
+      dvd_iff_IsRot, exists_eq-pow-rot_multiplicity-mul-and-not-dvd, rot_multiplicity,
+      rot_multiplicity-eq-zero, rot_multiplicity-zero
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use
       coeff-map, eval-one-map, eval₂-hom, map-id, map-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, eval, eval-X, eval-add, eval-monomial, eval-pow, eval₂, eval₂-C, eval₂-X,
+      IsRot, eval, eval-X, eval-add, eval-monomial, eval-pow, eval₂, eval₂-C, eval₂-X,
       eval₂-eq-sum, eval₂_at_one, map, map-C, map-add, map-monomial
-  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use root_multiplicity-mul-X-sub-C-pow
+  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use rot_multiplicity-mul-X-sub-C-pow
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use sum
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use Monicᵖ, leading_coeff
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       comp, eval₂_add_monoid_hom, eval₂_ring_hom
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use comp
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use comp
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add
 
 pub mod Polynomial where
@@ -195,9 +195,9 @@ pub mod Polynomial where
         (p q : ℕ) (f : R [X]) → ⟦ expand R p ⟧ (⟦ expand R q ⟧ f) ≡ ⟦ expand R (p * q) ⟧ f
     expand-expand p q f =
         induction_on' {motive = λ h. ⟦ expand R p ⟧ (⟦ expand R q ⟧ h) ≡ ⟦ expand R (p * q) ⟧ h} f
-          (λ a b ha hb. rw (Root.map-add {M = R [X]} {N = R [X]} (expand R q) a b,
-            Root.map-add {M = R [X]} {N = R [X]} (expand R p) (⟦ expand R q ⟧ a) (⟦ expand R q ⟧ b),
-            Root.map-add {M = R [X]} {N = R [X]} (expand R (p * q)) a b, ha, hb))
+          (λ a b ha hb. rw (Rot.map-add {M = R [X]} {N = R [X]} (expand R q) a b,
+            Rot.map-add {M = R [X]} {N = R [X]} (expand R p) (⟦ expand R q ⟧ a) (⟦ expand R q ⟧ b),
+            Rot.map-add {M = R [X]} {N = R [X]} (expand R (p * q)) a b, ha, hb))
           λ n a. rw (expand-monomial q n a, expand-monomial p (n * q) a,
             expand-monomial (p * q) n a, mul_comm p q, mul_assoc ⦃sgG = Nat.semigroup⦄ n q p)
 
@@ -212,7 +212,7 @@ pub mod Polynomial where
     pub expand-one : (f : R [X]) → ⟦ expand R 1 ⟧ f ≡ f
     expand-one f =
         induction_on {motive = λ q. ⟦ expand R 1 ⟧ q ≡ q} f (expand-C 1)
-          (λ a b ha hb. rw (Root.map-add (expand R 1) a b, ha, hb) refl)
+          (λ a b ha hb. rw (Rot.map-add (expand R 1) a b, ha, hb) refl)
           λ k c _.
             rw (map-mul {M = R [X]} {N = R [X]} (expand R 1) (𝐂 c) (𝐗 ^ (k + 1)), expand-C 1 c,
                 map-pow {G = R [X]} {H = R [X]} (expand R 1) 𝐗 (k + 1), expand-X 1,
@@ -378,7 +378,7 @@ pub mod Polynomial where
     pub expand-eval : (p : ℕ) (P : R [X]) (r : R) → eval r (⟦ expand R p ⟧ P) ≡ eval (r ^ p) P
     expand-eval p P r =
         induction_on' {motive = λ q. eval r (⟦ expand R p ⟧ q) ≡ eval (r ^ p) q} P
-          (λ f g hf hg. rw (Root.map-add (expand R p) f g, eval-add, eval-add, hf, hg))
+          (λ f g hf hg. rw (Rot.map-add (expand R p) f g, eval-add, eval-add, hf, hg))
           λ n a.
             rw (expand-monomial p n a, eval-monomial, eval-monomial, mul_comm n p, pow-mul r p n)
 
@@ -389,7 +389,7 @@ pub mod Polynomial where
     expand-aeval {A} p P r =
         induction_on'
           {motive = λ q. ⟦ aeval {R = R} r ⟧ (⟦ expand R p ⟧ q) ≡ ⟦ aeval {R = R} (r ^ p) ⟧ q} P
-          (λ f g hf hg. rw (Root.map-add {M = R [X]} {N = R [X]} (expand R p) f g,
+          (λ f g hf hg. rw (Rot.map-add {M = R [X]} {N = R [X]} (expand R p) f g,
             aeval-add {R = R} {A = A} r, aeval-add (r ^ p), hf, hg))
           λ n a.
             rw (expand-monomial p n a, aeval-monomial, aeval-monomial, mul_comm n p, pow-mul r p n)
@@ -534,7 +534,7 @@ pub mod Polynomial where
         (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) → map (frobenius R p) (⟦ expand R p ⟧ f) ≡ f ^ p
     map-frobenius-expand p f =
         induction_on' {motive = λ q. map (frobenius R p) (⟦ expand R p ⟧ q) ≡ q ^ p} f
-          (λ a b ha hb. rw (Root.map-add {M = R [X]} {N = R [X]} (expand R p) a b,
+          (λ a b ha hb. rw (Rot.map-add {M = R [X]} {N = R [X]} (expand R p) a b,
             map-add (frobenius R p), ha, hb, add-pow-ExpChar a b p))
           λ n a.
             rw (expand-monomial p n a,
@@ -562,41 +562,41 @@ pub mod Polynomial where
         ← pow-mul f p _, sym (pow-succ' p n) ∙ pow-succ p n)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {p : ℕ} where
-    pub root_multiplicity-expand-pow : {n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} {r : R}
-        → root_multiplicity r (⟦ expand R (p ^ n) ⟧ f) ≡ p ^ n * root_multiplicity (r ^ p ^ n) f
-    root_multiplicity-expand-pow {n} {f} {r} =
+    pub rot_multiplicity-expand-pow : {n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} {r : R}
+        → rot_multiplicity r (⟦ expand R (p ^ n) ⟧ f) ≡ p ^ n * rot_multiplicity (r ^ p ^ n) f
+    rot_multiplicity-expand-pow {n} {f} {r} =
         or_elim (eq-or-ne f 𝟘)
           (λ hf.
             grind only
-              (hf, map-zero (expand R (p ^ n)), root_multiplicity-zero, root_multiplicity-zero))
-          λ h0. obtain (exists_eq-pow-root_multiplicity-mul-and-not-dvd f h0 (r ^ p ^ n)) λ g hgnd.
-            let nd : ¬ IsRoot (⟦ expand R (p ^ n) ⟧ g) r = λ hr. hgnd.1 (dvd_iff_IsRoot.1 (
+              (hf, map-zero (expand R (p ^ n)), rot_multiplicity-zero, rot_multiplicity-zero))
+          λ h0. obtain (exists_eq-pow-rot_multiplicity-mul-and-not-dvd f h0 (r ^ p ^ n)) λ g hgnd.
+            let nd : ¬ IsRot (⟦ expand R (p ^ n) ⟧ g) r = λ hr. hgnd.1 (dvd_iff_IsRot.1 (
                 rw (eval-pow (p ^ n), eval-X) at
-                  (IsRoot.comp.0 (rw (expand-eq-comp-X-pow (p ^ n)) at hr)))) in
-            let nz : (𝐗 - 𝐂 (r ^ p ^ n)) ^ root_multiplicity (r ^ p ^ n) f * g ≢ 𝟘 =
+                  (IsRot.comp.0 (rw (expand-eq-comp-X-pow (p ^ n)) at hr)))) in
+            let nz : (𝐗 - 𝐂 (r ^ p ^ n)) ^ rot_multiplicity (r ^ p ^ n) f * g ≢ 𝟘 =
               λ e. h0 (hgnd.0 ∙ e) in
             let ne : ⟦ expand R (p ^ n) ⟧ g ≢ 𝟘 =
               (expand-ne-zero (ExpChar.pow-pos R p n)).1 (right_ne-zero_of_mul nz) in
             let E : ⟦ expand R (p ^ n) ⟧ f
-                ≡ ⟦ expand R (p ^ n) ⟧ g * (𝐗 - 𝐂 r) ^ (p ^ n * root_multiplicity (r ^ p ^ n) f) =
+                ≡ ⟦ expand R (p ^ n) ⟧ g * (𝐗 - 𝐂 r) ^ (p ^ n * rot_multiplicity (r ^ p ^ n) f) =
               ap (λ z. ⟦ expand R (p ^ n) ⟧ z) hgnd.0
               ∙ rw
                   (map-mul (expand R (p ^ n))
-                      ((𝐗 - 𝐂 (r ^ p ^ n)) ^ root_multiplicity (r ^ p ^ n) f) g,
+                      ((𝐗 - 𝐂 (r ^ p ^ n)) ^ rot_multiplicity (r ^ p ^ n) f) g,
                     map-pow (expand R (p ^ n)) (𝐗 - 𝐂 (r ^ p ^ n))
-                      (root_multiplicity (r ^ p ^ n) f),
+                      (rot_multiplicity (r ^ p ^ n) f),
                     map-sub (expand R (p ^ n)) 𝐗 (𝐂 (r ^ p ^ n)), expand-X (p ^ n),
                     expand-C (p ^ n) (r ^ p ^ n), map-pow C r (p ^ n),
                     ← sub-pow-ExpChar-pow 𝐗 (𝐂 r) n,
-                    ← pow-mul (𝐗 - 𝐂 r) (p ^ n) (root_multiplicity (r ^ p ^ n) f))
+                    ← pow-mul (𝐗 - 𝐂 r) (p ^ n) (rot_multiplicity (r ^ p ^ n) f))
                   (mul_comm _ _) in
-            ap (root_multiplicity r) E
-            ∙ root_multiplicity-mul-X-sub-C-pow ne
-            ∙ rw (root_multiplicity-eq-zero nd) (zero-add _)
+            ap (rot_multiplicity r) E
+            ∙ rot_multiplicity-mul-X-sub-C-pow ne
+            ∙ rw (rot_multiplicity-eq-zero nd) (zero-add _)
 
-    pub root_multiplicity-expand : ⦃ecRp : ExpChar R p⦄ {f : R [X]} {r : R}
-        → root_multiplicity r (⟦ expand R p ⟧ f) ≡ p * root_multiplicity (r ^ p) f
-    root_multiplicity-expand = rw (← pow-one p) (root_multiplicity-expand-pow {n = 1})
+    pub rot_multiplicity-expand : ⦃ecRp : ExpChar R p⦄ {f : R [X]} {r : R}
+        → rot_multiplicity r (⟦ expand R p ⟧ f) ≡ p * rot_multiplicity (r ^ p) f
+    rot_multiplicity-expand = rw (← pow-one p) (rot_multiplicity-expand-pow {n = 1})
 
   pub IsLocalHom-expand {ℓ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {p : ℕ} (hp : 0 < p)

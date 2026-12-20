@@ -46,7 +46,7 @@ pub(crate) fn grow_vec<T>(v: &mut Vec<T>, needed: usize) {
 }
 
 /// End the task with the located [`super::Resource::Memory`] refusal instead of letting the
-/// allocator abort the process. `held` is the bytes the refused structure had room for (for a
+/// allocator abort the process. `held` is the bytes the refused structure had rom for (for a
 /// vector refused at creation, what it asked for; for a hash table an estimate: the entries it
 /// could hold times an entry's size, its control bytes not counted).
 #[cold]
@@ -65,7 +65,7 @@ pub(crate) fn push_growing<T>(v: &mut Vec<T>, x: T) {
     v.push(x);
 }
 
-/// `Vec::reserve(additional)`, or the task's refusal where the allocator has no room.
+/// `Vec::reserve(additional)`, or the task's refusal where the allocator has no rom.
 #[cold]
 pub(crate) fn reserve_more<T>(v: &mut Vec<T>, additional: usize) {
     if v.try_reserve(additional).is_err() {
@@ -73,8 +73,8 @@ pub(crate) fn reserve_more<T>(v: &mut Vec<T>, additional: usize) {
     }
 }
 
-/// A vector with room for `cap` elements, or the task's refusal where the allocator has none.
-pub(crate) fn vec_with_room<T>(cap: usize) -> Vec<T> {
+/// A vector with rom for `cap` elements, or the task's refusal where the allocator has none.
+pub(crate) fn vec_with_rom<T>(cap: usize) -> Vec<T> {
     let mut v = Vec::new();
     if v.try_reserve_exact(cap).is_err() {
         refuse_growth(cap.saturating_mul(std::mem::size_of::<T>()));
@@ -82,34 +82,34 @@ pub(crate) fn vec_with_room<T>(cap: usize) -> Vec<T> {
     v
 }
 
-/// Room for one more entry in `m`, asked for before the insert: a hash map grows by rehashing
+/// Rom for one more entry in `m`, asked for before the insert: a hash map grows by rehashing
 /// into a larger table, and where the allocator refuses that the task ends
 /// ([`refuse_growth`]) with the map as it was.
 #[inline]
-pub(crate) fn room_in_map<K: Eq + std::hash::Hash, V, S: std::hash::BuildHasher>(
+pub(crate) fn rom_in_map<K: Eq + std::hash::Hash, V, S: std::hash::BuildHasher>(
     m: &mut std::collections::HashMap<K, V, S>,
 ) {
     if m.len() == m.capacity()
-        && m.try_reserve(more_room(m.len())).is_err()
+        && m.try_reserve(more_rom(m.len())).is_err()
         && m.try_reserve(1).is_err()
     {
         refuse_growth(m.capacity().saturating_mul(std::mem::size_of::<(K, V)>()));
     }
 }
 
-/// How many entries a full map of `len` makes room for: growing writes every entry again, so a small one grows fourfold.
+/// How many entries a full map of `len` makes rom for: growing writes every entry again, so a small one grows fourfold.
 /// The last such step makes 131,072 places for 28,673 entries. Where an entry is charged twice its size, 74,000 of them are not charged.
-fn more_room(len: usize) -> usize {
+fn more_rom(len: usize) -> usize {
     if len < 1 << 16 { (3 * len).max(28) } else { 1 }
 }
 
-/// [`room_in_map`] for a set.
+/// [`rom_in_map`] for a set.
 #[inline]
-pub(crate) fn room_in_set<K: Eq + std::hash::Hash, S: std::hash::BuildHasher>(
+pub(crate) fn rom_in_set<K: Eq + std::hash::Hash, S: std::hash::BuildHasher>(
     s: &mut std::collections::HashSet<K, S>,
 ) {
     if s.len() == s.capacity()
-        && s.try_reserve(more_room(s.len())).is_err()
+        && s.try_reserve(more_rom(s.len())).is_err()
         && s.try_reserve(1).is_err()
     {
         refuse_growth(s.capacity().saturating_mul(std::mem::size_of::<K>()));

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that compares bytes.
+-- The lop that compares bytes.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use Label
@@ -12,8 +12,8 @@ from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use
     Addr, Cond, Inst, Operand as Word, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.o3_tracking.specs.Builtins.Bulk use AreSameBelow, greater, less, same
-from Rattle.to_mid.specs.Internal.Builtins.Loops use
-    BeginsLoop, ComparesBytes, EndsLoop, LoadsByte, SetsTo, StartsAtZero
+from Rattle.to_mid.specs.Internal.Builtins.Lops use
+    BeginsLop, ComparesBytes, EndsLop, LoadsByte, SetsTo, StartsAtZero
 from Rattle.to_mid.specs.Internal.Code use Binds, EndsWith, Instructions, SkipsUnless, Writes, ◌▹◌
 from Rattle.to_mid.specs.Internal.Moves use AddressesIn, CanRead, Nowhere, nothing, with_bytes
 from Rattle.to_mid.specs.Internal.Places use Addresses
@@ -22,16 +22,16 @@ from Rattle.to_mid.specs.Internal.Temporaries use
 use Rattle.to_mid.specs.Internal.Words
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use always, in_any_area, then_when, when_of_in
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Counters use begins_fresh, is_allowed, sets
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use MovesOrLeaves, leaves_if, moves_by_loop
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use MovesOrLeaves, leaves_if, moves_by_lop
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     computing_advances, kept_word, moves_by_computing, moves_less, moves_then
 from Rattle.to_mid.specs.Lemmas.Moving.Values use allows_part
 from Rattle.to_mid.types use
     builder-Builder as Builder, place-bulk-Counted as Counted, value-Piece as Piece
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Memory use can_read, load_bytes
-from native.Bool use eqb, ltb
-from std.Bool use Bool, not, true, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -81,7 +81,7 @@ unfolding compare
 differs x y small = grind_qf only small
 
 mod _ (left right : Word) (ordering index : Reg) where
-  abbrev are_counters : List Piece → ℕ → Bool
+  abbrev are_counters : List Piece → ℕ → Bol
   are_counters _ register = eqb index.id register || eqb ordering.id register
 
   abbrev byte : World → Regs → (pointer : Word) → ℕ
@@ -213,22 +213,22 @@ mod _ (left right : Word) (ordering index : Reg) where
                 gave.2 ∙ rw (kept index.id early.2.0))))
 
 mod _ {a a1 c c1 c2 c3 c4 c5 c7 g : Builder} (left right size : Word) (ordering : Reg)
-    (loop : Counted) (first second found : Word) (stay : Label) where
+    (lop : Counted) (first second found : Word) (stay : Label) where
   pub compares_bytes :
       (is_earlier (count a) left ≡ true)
         × (is_earlier (count a) right ≡ true)
         × (is_earlier (count a) size ≡ true)
       → StartsAtZero a a1 ordering
-      → BeginsLoop a1 c size loop
-      → LoadsByte c c1 left loop.index first
-      → LoadsByte c1 c2 right loop.index second
+      → BeginsLop a1 c size lop
+      → LoadsByte c c1 left lop.index first
+      → LoadsByte c1 c2 right lop.index second
       → Writes c2 c3 (SkipsUnless (Test.Int Cond.Ne Width.W8 first second) stay)
       → (is_earlier (count c3) first ≡ true) × (is_earlier (count c3) second ≡ true)
       → Gives c3 c4 found
           (λ regs. Words.three_way Words.u8 (operand regs first) (operand regs second))
       → Writes c4 c5 (Instructions [ Inst.Move ordering found ])
-      → Writes c5 c7 (EndsWith (Term.Jump loop.done) ▹ Binds stay)
-      → EndsLoop c7 g loop
+      → Writes c5 c7 (EndsWith (Term.Jump lop.done) ▹ Binds stay)
+      → EndsLop c7 g lop
       → ComparesBytes a g left right size (Word.Reg ordering)
   compares_bytes early starts (b, begins, opens) loads_first loads_second tests known decides
         records jumps (f, steps, closes) =
@@ -241,14 +241,14 @@ mod _ {a a1 c c1 c2 c3 c4 c5 c7 g : Builder} (left right size : Word) (ordering 
           | Word.Imm _ ↦ λ _. refl
         ] in
       let turn =
-        compares_one left right ordering loop.index {c = c} {f = f} first second found stay
-          loop.done
+        compares_one left right ordering lop.index {c = c} {f = f} first second found stay
+          lop.done
           (later left early.0, later right early.1, omega only (starts.0, begins.0, opens.grows))
           loads_first loads_second tests known decides records jumps steps in
       let zeroed =
-        moves_then (λ _ _ new_regs _. (new_regs ordering.id ≡ 0) × (new_regs loop.index.id ≡ 0))
+        moves_then (λ _ _ new_regs _. (new_regs ordering.id ≡ 0) × (new_regs lop.index.id ≡ 0))
           (begins_fresh ordering Nowhere _ starts)
-          (begins_fresh loop.index Nowhere (λ _ _. Unit) begins)
+          (begins_fresh lop.index Nowhere (λ _ _. Unit) begins)
           λ _ _ _ _ _ _ _ was_zero. record {
             needs = tt;
             may = λ _ never. never;
@@ -261,9 +261,9 @@ mod _ {a a1 c c1 c2 c3 c4 c5 c7 g : Builder} (left right size : Word) (ordering 
         (computing_advances (always _ decides)).1, records.keeps.1, jumps.keeps.1, steps.0,
         closes.keeps.1) in
       (same_depth,
-        moves_by_loop (λ _ regs. operand regs size)
+        moves_by_lop (λ _ regs. operand regs size)
           (λ done world regs now _.
-            (now loop.index.id ≡ done)
+            (now lop.index.id ≡ done)
             × (now ordering.id ≡ 0)
             × AreSameBelow (λ i. world.memory.at (operand regs left + i))
                 (λ i. world.memory.at (operand regs right + i)) done)
@@ -287,11 +287,11 @@ mod _ {a a1 c c1 c2 c3 c4 c5 c7 g : Builder} (left right size : Word) (ordering 
                   let at : (pointer : Word)
                       → is_earlier (count a) pointer ≡ true
                       → CanRead world (operand regs pointer) (operand regs size)
-                      → let place = (operand now pointer + now loop.index.id) % 2 ^ 64 in
+                      → let place = (operand now pointer + now lop.index.id) % 2 ^ 64 in
                         (can_load (with_bytes world bytes) now 1 place ≡ true)
                         × (bytes place ≡ world.memory.at (operand regs pointer + done)) =
                     λ pointer is_known reads.
-                      let is_place : (operand now pointer + now loop.index.id) % 2 ^ 64
+                      let is_place : (operand now pointer + now lop.index.id) % 2 ^ 64
                           ≡ operand regs pointer + done =
                         rw (kept_word (count a) regs now pointer is_known kept, is_done)
                           (omega only (reads.0, is_early)) in

@@ -15,7 +15,7 @@ use crate::Definitions;
 use crate::steps::is_derivable;
 use base::ItemId;
 use parallel::{cheap_cuts, concat};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use traits::{Impls, check_derived};
 use types::{Head, Inference, ItemKind, LangItem, Origin, Table, Ty};
@@ -51,15 +51,15 @@ impl<'s> Resolver<'s> {
         self.definitions.bounded.types = self.with_holders(earlier, short);
     }
 
-    pub(super) fn bound_derives(&mut self, pool: &Pool)
+    pub(super) fn bound_derives(&mut self, pol: &Pol)
         ensures { KeepsItems self.old self.new }
     {
         let Some(impls) = &self.impls else {
             return;
         };
         let (definitions, all) = (&self.definitions, self.locations.as_slice());
-        let short = concat(pool.map(
-            &cheap_cuts(pool, all.len()),
+        let short = concat(pol.map(
+            &cheap_cuts(pol, all.len()),
             |cut|
                 requires { cut.now.end ≤ length all.now }
             { with_failing_derive(definitions, impls, cut.within(all)) },
@@ -92,7 +92,7 @@ impl<'s> Resolver<'s> {
     }
 }
 
-fn is_holder(definitions: &Definitions, id: ItemId, held: &HashSet<ItemId>) -> bool {
+fn is_holder(definitions: &Definitions, id: ItemId, held: &HashSet<ItemId>) -> bol {
     match definitions.items().find(id) {
         Some(item) => {
             matches!(item.kind(), ItemKind::Type(_))
@@ -103,7 +103,7 @@ fn is_holder(definitions: &Definitions, id: ItemId, held: &HashSet<ItemId>) -> b
     }
 }
 
-fn passes_parameter_to(table: &Table, ids: &HashSet<ItemId>) -> bool {
+fn passes_parameter_to(table: &Table, ids: &HashSet<ItemId>) -> bol {
     for index in 0..table.len() {
         let ty = Ty::from_index(index);
         if matches!(table.head_at(ty), Head::Named(id) if ids.contains(&id))
@@ -115,7 +115,7 @@ fn passes_parameter_to(table: &Table, ids: &HashSet<ItemId>) -> bool {
     false
 }
 
-fn has_parameter(table: &Table, ty: Ty) -> bool
+fn has_parameter(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     table.any_part(ty, |part| matches!(table.head_at(part), Head::Parameter(_)))

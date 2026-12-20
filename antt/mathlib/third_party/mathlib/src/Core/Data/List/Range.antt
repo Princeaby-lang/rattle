@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Lemmas about `List.range` and `List.zip_idx`
@@ -19,7 +19,7 @@ from mathlib.Core.Prelude use
     Nat-dec_lt, Nat-decidable_eq, id, of_decide-eq-true, if◌then◌else◌, （◌，◌）
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Coded, List, Option, ap, ap_proof, by_em, dec, eqv, fun_ext, in_eq, in_refl, law,
+    Coded, List, Option, ap, ap_prof, by_em, dec, eqv, fun_ext, in_eq, in_refl, law,
     no_confusion_of_nat, none, obtain, or_elim, or_inl, or_inr, out_eq, out_false, refl, some, suc,
     sym, zero, ℕ, ∃, ∃ᵖ, ∥∥₁_map, ⊥ᵖ, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌,
     ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⊆ₗᵖ◌, ◌⊆ₗ◌
@@ -42,7 +42,7 @@ pub mod List where
   pub from mathlib.Core.GetElem.List use get_elem?-eq-get_elem
   pub from mathlib.Core.Prelude.List use length, map
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      get_last, get_last?, head?, range, range'_by, range-loop, tail, zip_idx_from
+      get_last, get_last?, head?, range, range'_by, range-lop, tail, zip_idx_from
   unfoldable pub from mathlib.Core.Prelude.List use ctor_idx
 
   pub mod Sublist where
@@ -245,25 +245,25 @@ pub mod List where
   -- ### range
 
   pub range-one : range 1 ≡ 0 ∷ []
-  unfolding range range-loop
+  unfolding range range-lop
   range-one = refl
 
-  pub range-loop-range' : (s n : ℕ) → range-loop s (range'_by s n 1) ≡ range'_by 0 (n + s) 1
-  unfolding range'_by range-loop
-  range-loop-range' zero n = refl
-  range-loop-range' (suc s) n =
+  pub range-lop-range' : (s n : ℕ) → range-lop s (range'_by s n 1) ≡ range'_by 0 (n + s) 1
+  unfolding range'_by range-lop
+  range-lop-range' zero n = refl
+  range-lop-range' (suc s) n =
       let e : suc n + s ≡ n + suc s = omega nat_arith in
-      range-loop-range' s (suc n) ∙ ap (λ k. range'_by 0 k 1) e
+      range-lop-range' s (suc n) ∙ ap (λ k. range'_by 0 k 1) e
 
   pub range-eq-range' : {n : ℕ} → range n ≡ range'_by 0 n 1
   unfolding range range'_by
-  range-eq-range' {n} = range-loop-range' n 0 ∙ ap (λ k. range'_by 0 k 1) (Nat.zero-add n)
+  range-eq-range' {n} = range-lop-range' n 0 ∙ ap (λ k. range'_by 0 k 1) (Nat.zero-add n)
 
   pub get_elem?-range : {i n : ℕ} (h : i < n) → range n ⟬ i ⟭? ≡ some i
   get_elem?-range h = rw (range-eq-range', get_elem?-range' h, Nat.one-mul, Nat.zero-add)
 
   pub get_elem-range : {j n : ℕ} (h : j < length (range n)) → range n ⟬ j ⟭' h ≡ j
-  get_elem-range {j} h = simp (ap_proof (λ (x : List ℕ) x'. x ⟬ j ⟭' x') range-eq-range' h,
+  get_elem-range {j} h = simp (ap_prof (λ (x : List ℕ) x'. x ⟬ j ⟭' x') range-eq-range' h,
       get_elem-range', Nat.one-mul, Nat.zero-add)
 
   pub range-succ-eq-map : {n : ℕ} → range (n + 1) ≡ 0 ∷ map suc (range n)
@@ -310,7 +310,7 @@ pub mod List where
         (sym (rw (Nat.add_comm 0 n) at (range'-append_1 {s = 0} {m = n} {n = m})))
 
   pub head?-range : {n : ℕ} → head? (range n) ≡ (if n ≡ᵖ 0 then none else some 0)
-  unfolding head? range range-loop
+  unfolding head? range range-lop
   head?-range {n = zero} = refl
   head?-range {n = suc n'} =
       simp (range-succ, head?-append, head?-range {n = n'})
@@ -323,7 +323,7 @@ pub mod List where
         (rw (head?-range, ite-eq_right λ e. h (range-eq-nil.1 (dec e))) refl)
 
   pub get_last?-range : {n : ℕ} → get_last? (range n) ≡ (if n ≡ᵖ 0 then none else some (n - 1))
-  unfolding get_last get_last? range range-loop Nat.sub Option.or
+  unfolding get_last get_last? range range-lop Nat.sub Option.or
   get_last?-range {n = zero} = rw (ite-eq_left in_refl) refl
   get_last?-range {n = suc n} =
       rw (range-succ, get_last?-append,
@@ -331,7 +331,7 @@ pub mod List where
         refl
 
   pub get_last-range : {n : ℕ} (h : range n ≢ []) → get_last (range n) h ≡ n - 1
-  unfolding range range-loop
+  unfolding range range-lop
   get_last-range {n = zero} h = absurd (h refl)
   get_last-range {n = suc n} h = (get_last-eq_iff_get_last?-eq-some h).1 (
       get_last?-range {n = suc n}

@@ -28,11 +28,11 @@ from RattleAssembly.Mnemonics use
     vpunpcklqdq, vshufi64x2, vsqrtps, vsubps, vzeroupper, xmm0, xmm1, xmm11, xmm12, xmm2, ymm0
 from RattleAssembly.Mnemonics.Places use mask, vector
 from RattleAssembly.Vector use bits256, bits512
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use List, [], ◌++◌, ◌∷◌
 
--- ---- Labels. Some are only there to cut the proof into steps.
+-- ---- Labels. Some are only there to cut the prof into steps.
 
 abbrev pub AHEAD : ℕ
 AHEAD = 0
@@ -229,7 +229,7 @@ stopping = [ label LEAF, mov r14d r11d, and r14d (imm 7), cmp r14 (imm 5), jb RO
     vpbroadcastd (v 12) (field TIME), mov (field CAUSE) r11d, label STOP, vmovd eax xmm12,
     mov (field END) eax, cmp rax (at rsp 40), jb NEXT, jmp POP ]
 
--- Each lane keeps its soonest end in vector 12, and the cause in vector 11.
+-- Each lane keeps its sonest end in vector 12, and the cause in vector 11.
 abbrev rows : List Instruction
 rows = [ label ROWS, shr r11 3, lea rax (indexed r11 r14 1 0), cmp rax (at rsp 32), ja NEXT,
     imul3 rax r11 (4 * BYTES), add rax (at rsp 24), shl r11 (by_width 4 5),
@@ -252,8 +252,8 @@ abbrev pair_up : Shuffle → (order : ℕ) → List Instruction
 pair_up swap order = [ swap (v 0) (v 12) order, swap (v 1) (v 11) order,
     vcmpltps (flags 2) (v 0) (v 12), vminps (v 12) (v 0) (v 12), blend 11 1 2 ]
 
-abbrev soonest : List Instruction
-soonest =
+abbrev sonest : List Instruction
+sonest =
     [ label SOONEST ]
     ++ pair_up quarters 0x4e
     ++ by_width [] (pair_up quarters 0xb1)
@@ -265,4 +265,4 @@ soonest =
 abbrev pub body : Body
 body = machine_code (
     starting ++ prefetching ++ turning ++ pushing ++ popping ++ ending ++ prefetching_rows
-    ++ stopping ++ rows ++ soonest)
+    ++ stopping ++ rows ++ sonest)

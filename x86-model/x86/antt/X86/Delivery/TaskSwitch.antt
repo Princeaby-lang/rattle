@@ -22,7 +22,7 @@ use X86.Delivery.TaskState.{
 use X86.Delivery.Tss
 use X86.Delivery.Tss.{Selector-refused, markTaskBusy}
 use X86.Init.{
-  Bool, List, Nat, Option, [], divNat, eqBits, eqNat, false, id, min, modNat, none, some, true, !◌,
+  Bol, List, Nat, Option, [], divNat, eqBits, eqNat, false, id, min, modNat, none, some, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌++◌, ◌/◌, ◌==◌, ◌>>>◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.GuestNotice.{TaskRequest, TaskSource}
@@ -39,7 +39,7 @@ use X86.Sem.Registers.{setSystemFlags}
 use X86.Sem.SegmentLoad.{SystemTable-locate, dropSegment, findDescriptor, markBusy, readDescriptor}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyOf, ask, attempt, commit, lift, maySkip, maybe, modifyRegs, notifyHost,
+  Sem, anyBits, anyBol, anyOf, ask, attempt, commit, lift, maySkip, maybe, modifyRegs, notifyHost,
   onFault, parModify, persist, pure, quirk, raise, raiseIf, regs, scratch, shows, showsBare,
   startRegs, void, when, ◌>>=◌, ◌>>◌,
 }
@@ -70,12 +70,12 @@ pub data TaskSwitch : Type 0 where
   jump call resume : TaskSwitch
   interrupt : (e : Interrupt) (errorCode : Option (Bits 64)) → TaskSwitch
 
-unfoldable pub external : TaskSwitch → Bool
+unfoldable pub external : TaskSwitch → Bol
 external (interrupt e _) = Interrupt-setsExt e
 external _ = false
 
 -- INT1 is an instruction, though its faults are marked external.
-unfoldable pub byInstruction : TaskSwitch → Bool
+unfoldable pub byInstruction : TaskSwitch → Bol
 byInstruction (interrupt (exception (debug int1)) _) = true
 byInstruction how = ! external how
 
@@ -106,7 +106,7 @@ refuse code resume = do
   raise (invalidTss code)
 refuse code _ = raise (generalProtection code)
 
-unfoldable pub popsShadow : (r : Regs) → TaskSwitch → Bool
+unfoldable pub popsShadow : (r : Regs) → TaskSwitch → Bol
 popsShadow r resume = Regs-shadowActive r
 popsShadow r _ = false
 
@@ -124,13 +124,13 @@ admit how s = do
           r.cr4.cet
           && Descriptor.hasType d r (expected how)
           && (← quirk Quirk.taskSwitchBreaksShadow))
-      let checks : List (Bool × Sem Unit) = [
+      let checks : List (Bol × Sem Unit) = [
         (! Descriptor.hasType d r (expected how), refuse code how),
         (! Descriptor.present d, raise (segmentNotPresent code)),
         (Bits.toNat (Descriptor.limit d) <ᵇ (← leastLimit (Descriptor.systemSize d)),
             raise (invalidTss code)),
       ]
-      let shadow : List (Bool × Sem Unit) = [
+      let shadow : List (Bol × Sem Unit) = [
         (r.cr4.cet && Descriptor.systemSize d == b16, raise (invalidTss code)),
         (popsShadow r how && Bits.toNat r.ssp % 8 != 0, raise (Tss.invalidTss r.tr)),
       ]
@@ -199,12 +199,12 @@ leaveShadow how old new = do
 -- The accesses may come in any order, and CR3 changes among them (SDM 3B 25.28.3). For both
 -- vendors they are listed in AMD's order, which reads the first field (CR3 in a 32-bit task) once
 -- early and again last. Returns the trap bit.
-unfoldable pub exchange : (how : TaskSwitch) (old new : Tss) → Sem Bool
+unfoldable pub exchange : (how : TaskSwitch) (old new : Tss) → Sem Bol
 exchange how old new = do
   let reads =
       List.map (λ x. Tss-restore new x.0 x.1)
         (List.drop 1 (Tss-slots new) ++ List.take 1 (Tss-slots new))
-  early ← anyBool
+  early ← anyBol
   trap ← if early then Tss-trapsOnEntry new 32 else pure false
   parModifyLocking
       (List.map unchanged (writes how old new ++ [ void (Tss.read new Tss-firstField) ]) ++ reads)
@@ -261,7 +261,7 @@ loseRegisters how new = do
   Tss-forgetSegments
   r ← regs
   persist λ saved. record r { cr3 = saved.cr3 }
-  maybe do let root = Bits.zext 64 (← anyBits 32); persist λ s. record s { cr3 = Cr3-ofBits root }
+  maybe do let rot = Bits.zext 64 (← anyBits 32); persist λ s. record s { cr3 = Cr3-ofBits rot }
 
 -- Let the trap wait for the handler of a fault, as it does after a load of SS.
 unfoldable pub postponeTrap : Sem Unit
@@ -271,12 +271,12 @@ postponeTrap = do
       λ r. record (setDue PendingBreakpoint.perhaps r) { interruptShadow = InterruptShadow.movSs }
 
 unfoldable pub marked : (how : TaskSwitch) (e : Exception) → Sem Exception
-marked how e = do pure (Exception-withExternal (external how && (← anyBool)) e)
+marked how e = do pure (Exception-withExternal (external how && (← anyBol)) e)
 
 -- A fault in the new task. The manuals do not say whether the delivery that asked for the
 -- switch, even of a double fault, has ended. A benign delivery escalates nothing, and marks the
 -- switch for `mayBeInNewTask`.
-unfoldable pub fail : {α : Type 0} (how : TaskSwitch) (trap : Bool) (e : Exception) → Sem α
+unfoldable pub fail : {α : Type 0} (how : TaskSwitch) (trap : Bol) (e : Exception) → Sem α
 fail how trap e = do
   when trap (maybe postponeTrap)
   maybe (persist λ r. record r { delivering = some ExceptionClass.benign })
@@ -284,7 +284,7 @@ fail how trap e = do
 
 -- The local breakpoints may not have been cleared yet.
 unfoldable pub failLate :
-    {α : Type 0} (how : TaskSwitch) (before : Regs) (trap : Bool) (e : Exception) → Sem α
+    {α : Type 0} (how : TaskSwitch) (before : Regs) (trap : Bol) (e : Exception) → Sem α
 failLate how before trap e = do
   maybe (persist λ r. record r { debug.dr7 = before.debug.dr7 })
   fail how trap e
@@ -296,7 +296,7 @@ loseGpr g = do v ← anyBits 64; persist λ r. record r { gpr = Table.set r.gpr 
 -- without its selector, or as an invalid task, and may lose R8 to R11.
 unfoldable pub failEarly : {α : Type 0} (how : TaskSwitch) (old new : Tss) (e : Exception) → Sem α
 failEarly how old new e = do
-  trap ← if (← anyBool) then onFault (Tss-trapsOnEntry new 32) (λ _. pure false) else pure false
+  trap ← if (← anyBol) then onFault (Tss-trapsOnEntry new 32) (λ _. pure false) else pure false
   fault ← anyOf (Exception-inTask e) [ e, Exception-withoutIndex e ]
   abandon how old new
   when (Option.isSome (Exception-protectionIndex e)) (Sem.forM loseGpr [ r8, r9, r10, r11 ])
@@ -310,7 +310,7 @@ unfoldable pub pushErrorCode : (new : Tss) → TaskSwitch → Sem Unit
 pushErrorCode new (interrupt _ (some code)) = do
   r ← regs
   n ← anyOf (Tss.bits new) [ stackBits r, if Regs-mode r == Mode.protected32 then 32 else 16 ]
-  store (← frameSlot (← anyBool) n 1) (Bits.zext n code)
+  store (← frameSlot (← anyBol) n 1) (Bits.zext n code)
   moveStack (BitVec.neg (Bits.ofNat 64 (n / 8)))
 pushErrorCode new _ = pure tt
 
@@ -327,7 +327,7 @@ startShadow how new before frame = do
 
 -- A bad target faults before the push, after it, or when it is fetched. The trap bit may be
 -- read again last.
-unfoldable pub start : (how : TaskSwitch) (new : Tss) (trap : Bool) → Sem Bool
+unfoldable pub start : (how : TaskSwitch) (new : Tss) (trap : Bol) → Sem Bol
 start how new trap = do
   let target = maybe (checkTarget (← regs).rip)
   target
@@ -335,7 +335,7 @@ start how new trap = do
   pushErrorCode new how
   maybe commit
   target
-  if (← anyBool) then Tss-trapsOnEntry new 16 else pure trap
+  if (← anyBol) then Tss-trapsOnEntry new 16 else pure trap
 
 -- The trap on entry may also report a single step. Single-stepping a switch from a task to
 -- itself is not modelled.

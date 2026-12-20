@@ -28,7 +28,7 @@ structure Writing where
   dispUnit : Nat
   /-- The least value of `mod`. -/
   least : Nat
-  sib : Bool
+  sib : Bol
 
 /-- The shortest displacement from a base. -/
 def displaced (rm : Nat) (sib : List Byte) (least unit bits : Nat) (disp : Bits 64) :
@@ -71,7 +71,7 @@ def withSib (how : Writing) (scale : Scale) (index : Nat) (disp : Bits 64) :
       (max how.least (flag (low == 5))) how.dispUnit 32 disp
 
 /-- A SIB index of 4 means no index, so RSP cannot be one. -/
-def address32 (long : Bool) (how : Writing) (disp : Bits 64) : AddrOrigin → Option RmBytes
+def address32 (long : Bol) (how : Writing) (disp : Bits 64) : AddrOrigin → Option RmBytes
   | .rip => if long && !how.sib then baseless 5 [] 32 disp else none
   | .regs base (some i) =>
     if i.reg == .rsp then none else withSib how i.scale i.reg.number disp base
@@ -82,7 +82,7 @@ def address32 (long : Bool) (how : Writing) (disp : Bits 64) : AddrOrigin → Op
     if low == 4 || how.sib then withSib how .x1 4 disp (some base)
     else displaced low [] (max how.least (flag (low == 5))) how.dispUnit 32 disp
 
-def addressBytes (long : Bool) (size : Size16Up) (how : Writing) (disp : Bits 64)
+def addressBytes (long : Bol) (size : Size16Up) (how : Writing) (disp : Bits 64)
     (origin : AddrOrigin) : Option RmBytes :=
   if size == .b16 then address16 how disp origin else address32 long how disp origin
 

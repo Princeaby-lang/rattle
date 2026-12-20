@@ -17,14 +17,14 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word, to_word-lt
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-bit_and, fits-bit_xor, fits-wrap
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Operators use bitwise, clamp, wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-from_bits
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-from_bits
 from RattleLanguage.Syntax use IntTy, i64
 from RattleLanguage.Value use fits, from_bits, is_signed, max_value, min_value, width
 from native.Bits use
     bit_and-div-two-pow, bit_and-le_left, bit_and-two-pow-sub-one, bit_and-zero,
     bit_xor-div-two-pow, bit_xor-lt-two-pow, bit_xor-zero, bit_xor_cancel_left
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
@@ -55,10 +55,10 @@ tells_apart a b left right =
 abbrev top : ℤ → ℕ
 top n = to_word n / 2 ^ 63
 
-abbrev filled : Bool → ℤ
+abbrev filled : Bol → ℤ
 filled test = cond test (negsuc 0) (pos 0)
 
-has_sign : (n : ℤ) (test : Bool) → fits i64 n ≡ true → top n ≡ bit test → sign n ≡ filled test
+has_sign : (n : ℤ) (test : Bol) → fits i64 n ≡ true → top n ≡ bit test → sign n ≡ filled test
 has_sign (pos _) true has never = absurd (grind_qf only (has, never))
 has_sign (pos _) false has _ = ap pos (grind_qf only has)
 has_sign (negsuc _) true has _ = ap negsuc (grind_qf only has)
@@ -74,7 +74,7 @@ top_of_two : (a b c d : ℤ)
 top_of_two a b c d = rw (word_of_both (apart a b) (apart c d), word_of_apart a b, word_of_apart c d,
     bit_and-div-two-pow 63, bit_xor-div-two-pow 63 (to_word a), bit_xor-div-two-pow 63 (to_word c))
 
-stands_alone : (p q r : Bool)
+stands_alone : (p q r : Bol)
     → bit_and (bit_xor (bit p) (bit q)) (bit_xor (bit p) (bit r))
       ≡ bit (cond p (cond q false (not r)) (cond q r false))
 stands_alone true true true = refl
@@ -87,7 +87,7 @@ stands_alone false false true = refl
 stands_alone false false false = refl
 
 -- The first number's sign differs from both others'.
-abbrev is_alone : (a b c : ℤ) → Bool
+abbrev is_alone : (a b c : ℤ) → Bol
 is_alone a b c =
     cond (is_negative a) (cond (is_negative b) false (not (is_negative c)))
       (cond (is_negative b) (is_negative c) false)
@@ -104,11 +104,11 @@ abbrev limit : ℤ → ℤ
 limit m = cond (is_negative m) (min_value i64) (max_value i64)
 
 is_limit :
-    (test : Bool) → apart (filled test) (max_value i64) ≡ cond test (min_value i64) (max_value i64)
+    (test : Bol) → apart (filled test) (max_value i64) ≡ cond test (min_value i64) (max_value i64)
 is_limit true = refl
 is_limit false = refl
 
-gives_way : (low other : ℤ) (test : Bool)
+gives_way : (low other : ℤ) (test : Bol)
     → (fits i64 low ≡ true) × (fits i64 other ≡ true)
     → apart low (both (apart low other) (filled test)) ≡ cond test other low
 gives_way low other true fit =
@@ -126,23 +126,23 @@ gives_way low other false fit =
     ∙ ap (from_bits i64) (bit_xor-zero (to_word low))
     ∙ from_bits-to_bits i64 low fit.0
 
-has_limit : (test : Bool) → fits i64 (cond test (min_value i64) (max_value i64)) ≡ true
+has_limit : (test : Bol) → fits i64 (cond test (min_value i64) (max_value i64)) ≡ true
 has_limit true = refl
 has_limit false = refl
 
-either_fits : (test : Bool) (a b : ℤ)
+either_fits : (test : Bol) (a b : ℤ)
     → (fits i64 a ≡ true) × (fits i64 b ≡ true)
     → fits i64 (cond test a b) ≡ true
 either_fits true _ _ fit = fit.0
 either_fits false _ _ fit = fit.1
 
-takes_limit : (m n low one other : ℤ) (over : Bool)
+takes_limit : (m n low one other : ℤ) (over : Bol)
     → (fits i64 m ≡ true) × (fits i64 low ≡ true) × (fits i64 one ≡ true) × (fits i64 other ≡ true)
     → top (both one other) ≡ bit over
     → evaluate i64 [ m, n, low, one, other ] other or_limit ≡ some (cond over (limit m) low)
 takes_limit m _ low one other over (has_m, has_low, has_one, has_other) is_over =
     let joined = fits-bit_and i64 one other in
-    let has_filled = λ (test : Bool). either_fits test (negsuc 0) (pos 0) (refl, refl) in
+    let has_filled = λ (test : Bol). either_fits test (negsuc 0) (pos 0) (refl, refl) in
     let change = apart low (limit m) in
     rw (keeps_both i64 one other has_one has_other, takes_sign (both one other) joined,
       has_sign (both one other) over joined is_over, takes_sign m has_m,
@@ -155,10 +155,10 @@ takes_limit m _ low one other over (has_m, has_low, has_one, has_other) is_over 
 
 -- ## The programs
 
-abbrev Clamps : (over : Bool) (m exact : ℤ) → Type 0
+abbrev Clamps : (over : Bol) (m exact : ℤ) → Type 0
 Clamps over m exact = cond over (limit m) (wrap i64 exact) ≡ clamp i64 exact
 
-clamps : (over : Bool) (m exact : ℤ)
+clamps : (over : Bol) (m exact : ℤ)
     → (over ≡ not (fits i64 exact)) × (over ≡ true → is_negative m ≡ is_negative exact)
     → Clamps over m exact
 clamps true _ exact (over, same) =

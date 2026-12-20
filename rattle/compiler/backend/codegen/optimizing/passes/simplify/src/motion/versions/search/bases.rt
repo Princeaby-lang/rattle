@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The words that a loop loads in order to reach others, as a closure's captures or a borrowed
+//! The words that a lop loads in order to reach others, as a closure's captures or a borrowed
 //! field.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Checks.Versions use Few, Listed };
 
 use crate::motion::versions::search::blocks::{Blocks, has};
@@ -20,7 +20,7 @@ const MAX_MOVES: u32 = 2;
 
 /// The line that makes the value.
 fn source(f: &Func, blocks: &Blocks, x: Operand) -> Option<Inst>
-    requires { Good f.now × Listed f.now blocks.now }
+    requires { God f.now × Listed f.now blocks.now }
 {
     let mut line = writer(f, blocks, x)?;
     for counter in 0..MAX_MOVES {
@@ -33,7 +33,7 @@ fn source(f: &Func, blocks: &Blocks, x: Operand) -> Option<Inst>
 
 /// The word that gives the address its base, if the address lies at a fixed distance from it.
 fn base_of(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> u32
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let (Base::Reg { reg: base }, Index::None) = (at.base, at.index) else {
         return 0;
@@ -49,7 +49,7 @@ fn base_of(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> u32
 
 /// The base of a word at this distance from it, of which `x` is one step on, as a length is.
 fn stepped(f: &Func, blocks: &Blocks, words: &Words, x: Operand, disp: i32) -> u32
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let Some(
         Inst::Bin {
@@ -68,8 +68,8 @@ fn stepped(f: &Func, blocks: &Blocks, words: &Words, x: Operand, disp: i32) -> u
     }
 }
 
-fn is_counter(f: &Func, blocks: &Blocks, r: Reg) -> bool
-    requires { Good f.now × Listed f.now blocks.now }
+fn is_counter(f: &Func, blocks: &Blocks, r: Reg) -> bol
+    requires { God f.now × Listed f.now blocks.now }
 {
     let Some(Inst::Move { .. }) = writer(f, blocks, reg(r)) else {
         return false;
@@ -79,7 +79,7 @@ fn is_counter(f: &Func, blocks: &Blocks, r: Reg) -> bool
 
 /// The base of the word that points to the items, if a counter goes along them.
 fn walked(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> u32
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let (Base::Reg { reg: items }, Index::Scaled { reg: index, .. }) = (at.base, at.index) else {
         return 0;
@@ -95,7 +95,7 @@ fn walked(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> u32
 
 fn bases_in(f: &Func, blocks: &Blocks, words: &Words, rows: Run) -> u32
     requires {
-        Good f.now × Listed f.now blocks.now × Few words.now × (rows.first + rows.len ≤ INSTS)
+        God f.now × Listed f.now blocks.now × Few words.now × (rows.first + rows.len ≤ INSTS)
     }
 {
     let mut set = 0;
@@ -110,7 +110,7 @@ fn bases_in(f: &Func, blocks: &Blocks, words: &Words, rows: Run) -> u32
 
 /// The words behind which each turn counts, or goes along items.
 fn counted_behind(f: &Func, blocks: &Blocks, words: &Words) -> u32
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let mut set = 0;
     for k in 0..blocks.len {
@@ -123,7 +123,7 @@ fn counted_behind(f: &Func, blocks: &Blocks, words: &Words) -> u32
 
 /// Those words, the words that lead to them, and the words beside either, which ask no more tests.
 pub fn among(f: &Func, blocks: &Blocks, words: &Words) -> u32
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let mut set = counted_behind(f, blocks, words);
     for back in 0..words.len {
@@ -141,8 +141,8 @@ pub fn among(f: &Func, blocks: &Blocks, words: &Words) -> u32
 }
 
 /// Whether the register counts, or holds a word behind a base, as a length is.
-fn goes_along(f: &Func, blocks: &Blocks, words: &Words, r: Reg) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+fn goes_along(f: &Func, blocks: &Blocks, words: &Words, r: Reg) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     if let Some(Inst::Load { addr, .. }) = source(f, blocks, reg(r)) {
         return base_of(f, blocks, words, addr) != 0;
@@ -151,9 +151,9 @@ fn goes_along(f: &Func, blocks: &Blocks, words: &Words, r: Reg) -> bool
 }
 
 /// Whether a row writes at a place that data gives: its test would stay in each turn.
-fn strays_in(f: &Func, blocks: &Blocks, words: &Words, rows: Run) -> bool
+fn strays_in(f: &Func, blocks: &Blocks, words: &Words, rows: Run) -> bol
     requires {
-        Good f.now × Listed f.now blocks.now × Few words.now × (rows.first + rows.len ≤ INSTS)
+        God f.now × Listed f.now blocks.now × Few words.now × (rows.first + rows.len ≤ INSTS)
     }
 {
     for row in rows.first..rows.first + rows.len {
@@ -170,8 +170,8 @@ fn strays_in(f: &Func, blocks: &Blocks, words: &Words, rows: Run) -> bool
     false
 }
 
-pub fn has_stray(f: &Func, blocks: &Blocks, words: &Words) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+pub fn has_stray(f: &Func, blocks: &Blocks, words: &Words) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     for k in 0..blocks.len {
         if has(blocks.copied, k) && strays_in(f, blocks, words, blocks.rows(f, k)) {
@@ -181,9 +181,9 @@ pub fn has_stray(f: &Func, blocks: &Blocks, words: &Words) -> bool
     false
 }
 
-/// Whether the loop ends by a count. One that ends by data may make too few turns to gain.
-pub fn ends_by_count(f: &Func, blocks: &Blocks, words: &Words) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+/// Whether the lop ends by a count. One that ends by data may make to few turns to gain.
+pub fn ends_by_count(f: &Func, blocks: &Blocks, words: &Words) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     for k in 0..blocks.len {
         if leaves_by_count(f, blocks, words, blocks.list[k]) {
@@ -193,8 +193,8 @@ pub fn ends_by_count(f: &Func, blocks: &Blocks, words: &Words) -> bool
     false
 }
 
-fn leaves_by_count(f: &Func, blocks: &Blocks, words: &Words, from: Label) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now × (from.id < f.now.nblocks) }
+fn leaves_by_count(f: &Func, blocks: &Blocks, words: &Words, from: Label) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now × (from.id < f.now.nblocks) }
 {
     let term = f.blocks[from.id as usize].term;
     let Term::Branch {
@@ -214,15 +214,15 @@ fn leaves_by_count(f: &Func, blocks: &Blocks, words: &Words, from: Label) -> boo
     counts(f, blocks, words, rhs)
 }
 
-fn goes_on_outside(f: &Func, blocks: &Blocks, to: Label) -> bool
-    requires { Good f.now × Listed f.now blocks.now × (to.id < f.now.nblocks) }
+fn goes_on_outside(f: &Func, blocks: &Blocks, to: Label) -> bol
+    requires { God f.now × Listed f.now blocks.now × (to.id < f.now.nblocks) }
 {
     let term = &f.blocks[to.id as usize].term;
     blocks.only(to) == 0 && !matches!(*term, Term::Stuck)
 }
 
-fn counts(f: &Func, blocks: &Blocks, words: &Words, x: Operand) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+fn counts(f: &Func, blocks: &Blocks, words: &Words, x: Operand) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     match x {
         Operand::Reg { reg } => goes_along(f, blocks, words, reg),
@@ -230,8 +230,8 @@ fn counts(f: &Func, blocks: &Blocks, words: &Words, x: Operand) -> bool
     }
 }
 
-pub fn has_counted(f: &Func, blocks: &Blocks, words: &Words) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+pub fn has_counted(f: &Func, blocks: &Blocks, words: &Words) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     counted_behind(f, blocks, words) != 0
 }

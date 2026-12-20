@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Switches for a build that tests antt (`tools/cfg/second-reading.toml`). Each turns the other way
+//! Switches for a build that tests antt (`tols/cfg/second-reading.toml`). Each turns the other way
 //! something on which no meaning may depend. The variable `ANTT_FLIP` names those that are on, with commas between.
 //!
 //! They stand here because antt-elab can name this crate, and this crate names no other. No program for users has this file, so its
@@ -20,7 +20,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread::LocalKey;
 
-/// What is turned. `tools/second-reading/README.md` says what each does.
+/// What is turned. `tols/second-reading/README.md` says what each does.
 #[derive(Clone, Copy)]
 #[allow(missing_docs)]
 pub enum Flip {
@@ -45,7 +45,7 @@ const IN_A_RUN: u32 = !0 << Flip::Cases as u32;
 static ACTED: [AtomicU32; NAMES.len()] = [const { AtomicU32::new(0) }; NAMES.len()];
 
 thread_local! {
-    static OFF: Cell<bool> = const { Cell::new(false) };
+    static OFF: Cell<bol> = const { Cell::new(false) };
 }
 
 /// The flips as bits, and the number after `nodes=`.
@@ -69,19 +69,19 @@ fn on_now() -> u32 {
 }
 
 /// Whether `flip` is on.
-pub fn on(flip: Flip) -> bool {
+pub fn on(flip: Flip) -> bol {
     on_now() & 1 << flip as u32 != 0
 }
 
 /// [`on`], and a yes is counted.
-pub fn acts(flip: Flip) -> bool {
+pub fn acts(flip: Flip) -> bol {
     let on = on(flip);
     ACTED[flip as usize].fetch_add(on.into(), Ordering::Relaxed);
     on
 }
 
 /// Whether a flip is on that a run can be made [`without`].
-pub fn some_act_in_a_run() -> bool {
+pub fn some_act_in_a_run() -> bol {
     on_now() & IN_A_RUN != 0
 }
 
@@ -94,11 +94,11 @@ pub fn acted() -> impl Iterator<Item = (&'static str, u32)> {
 }
 
 /// A switch of this thread that is set until this is dropped.
-pub struct Set(&'static LocalKey<Cell<bool>>, bool);
+pub struct Set(&'static LocalKey<Cell<bol>>, bol);
 
 impl Set {
     /// Sets `switch` to `now`.
-    pub fn new(switch: &'static LocalKey<Cell<bool>>, now: bool) -> Set {
+    pub fn new(switch: &'static LocalKey<Cell<bol>>, now: bol) -> Set {
         Set(switch, switch.replace(now))
     }
 }
@@ -142,7 +142,7 @@ pub fn idle_nodes(arena: u32) -> u32 {
 }
 
 /// Makes the methods of a split from the last to the first, if the flip is on. The motive stands in for the methods before a case: with no
-/// path constructor, no method's type looks into them.
+/// path constructor, no method's type loks into them.
 pub(crate) fn last_case_first<S: Sem>(
     s: &mut S,
     (f, st): (&Function<S::T>, &State<S::T>),

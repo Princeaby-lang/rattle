@@ -35,7 +35,7 @@ pub fn functions() -> Vec<(&'static str, Function)> {
 fn flags() -> Function {
     let mut it = Sketch::new(0);
     let (unit, loud) = (it.unit(), it.named("Loud", &[]));
-    let test = it.ty(Head::Scalar(Scalar::Bool), &[]);
+    let test = it.ty(Head::Scalar(Scalar::Bol), &[]);
     let pair = it.ty(Head::Tuple, &[loud, loud]);
     let drop = it.ty(Head::Impl(id("LoudDrop")), &[]);
     let (given, moves) = (
@@ -121,8 +121,8 @@ fn elements() -> Function {
         it.declare(to_array, Home::InLocal),
         it.declare(slices, Home::InLocal),
     );
-    let root = it.place(given);
-    let first = it.builder.step(root, Step::Element(index), array);
+    let rot = it.place(given);
+    let first = it.builder.step(rot, Step::Element(index), array);
     let second = it.builder.step(first, Step::Element(index), bytes);
     let third = it.builder.step(second, Step::Element(index), byte);
 
@@ -304,7 +304,7 @@ fn exits() -> Function {
 
     it.builder.begin_block(site());
     it.builder.begin_scope(site());
-    it.builder.begin_loop(site());
+    it.builder.begin_lop(site());
     it.builder.begin_scope(site());
     it.builder.begin_switch(site(), tested, &[0]);
     it.push(Statement::Exit(0));
@@ -334,8 +334,8 @@ fn casts() -> Function {
         it.declare(byte, Home::InLocal),
         it.declare(raw, Home::InLocal),
     );
-    let root = it.place(pointer);
-    let once = it.builder.step(root, Step::Deref, raw);
+    let rot = it.place(pointer);
+    let once = it.builder.step(rot, Step::Deref, raw);
     let twice = it.builder.step(once, Step::Deref, byte);
 
     it.assign(number, Rvalue::Cast(Operand::Copy(pointer)));
@@ -350,8 +350,8 @@ fn casts() -> Function {
         let value = Rvalue::Binary(op, Operand::Copy(small), Operand::Constant(byte, 1));
         it.assign(small, value);
     }
-    it.assign(other, Rvalue::BorrowStatic(ItemId::root("a")));
-    it.assign(other, Rvalue::ThreadLocal(ItemId::root("b")));
+    it.assign(other, Rvalue::BorrowStatic(ItemId::rot("a")));
+    it.assign(other, Rvalue::ThreadLocal(ItemId::rot("b")));
     it.push(Statement::Return(Operand::Copy(number)));
     it.finish(no_generics(), 1, word)
 }
@@ -403,7 +403,7 @@ fn rare_intrinsics() -> Function {
     let mut it = Sketch::new(0);
     let (unit, loud) = (it.unit(), it.named("Loud", &[]));
     let (byte, word) = (it.int(IntTy::U8), it.int(IntTy::Isize));
-    let test = it.ty(Head::Scalar(Scalar::Bool), &[]);
+    let test = it.ty(Head::Scalar(Scalar::Bol), &[]);
     let float = it.ty(Head::Scalar(Scalar::Float(FloatTy::Binary64)), &[]);
     let raw = it.ty(Head::Pointer { is_mutable: true }, &[byte]);
     let shape = it.ty(Head::Impl(id("LoudShape")), &[]);
@@ -443,7 +443,7 @@ fn rare_intrinsics() -> Function {
         &[Operand::Copy(apart)],
     );
     it.call_named(pointer, "offset", &[byte], &[address, Operand::Copy(apart)]);
-    it.call_named(nothing, "spin_loop", &[], &[]);
+    it.call_named(nothing, "spin_lop", &[], &[]);
     it.call_named(nothing, "fence", &[], &[]);
     it.push(Statement::Return(Operand::Copy(same)));
     it.finish(no_generics(), 2, test)
@@ -498,7 +498,7 @@ pub fn pointer_to_intrinsic() -> Function {
 }
 
 /// `async fn<T: Drop, F: Future>(value: T, count: u8)`, which keeps a flagged value in its frame.
-pub fn coroutine(is_linear: bool) -> Coroutine {
+pub fn coroutine(is_linear: bol) -> Coroutine {
     let mut it = Sketch::new(4);
     let (own, waited) = (Ty::from_index(0), Ty::from_index(1));
     let (drop, future) = (Ty::from_index(2), Ty::from_index(3));

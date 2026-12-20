@@ -6,21 +6,21 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use
     AreBetween, IsOperand, IsShaped, Program, find_target, gives_value, has_right_sides,
-    has_true_class, is_jump_to, is_label, is_loop, is_loop_end, is_silent, is_valid, key_of,
+    has_true_class, is_jump_to, is_label, is_lop, is_lop_end, is_silent, is_valid, key_of,
     kind_at, nothing, object_size, op_at, target, third
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_tests.specs.Samples use aborting, promoted, storing_forever, subtracting, swapped
 from RattleLanguage.Options use is_some, ◌>>=◌
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from native.Decide use dec_le, dec_lt, ℕ_discrete
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- ## Searching for proofs
+-- ## Searching for profs
 
 mod _ {A : Type 0} where
   abbrev decided : Dec A → Option A
@@ -58,11 +58,11 @@ mod _ {A B : Type 0} where
   either (some it) _ = some (inl it)
   either none second = second >>= λ it. some (inr it)
 
-abbrev is_set : (test : Bool) → Dec (test ≡ true)
+abbrev is_set : (test : Bol) → Dec (test ≡ true)
 is_set true = yes refl
 is_set false = no false≢true
 
-abbrev passes : (test : Bool) → Option (test ≡ true)
+abbrev passes : (test : Bol) → Option (test ≡ true)
 passes test = decided (is_set test)
 
 abbrev below : (low high : ℕ) → Option (low < high)
@@ -95,7 +95,7 @@ mod _ {P : ℕ → Type 0} where
 same_kind : Discrete Kind
 same_kind = hlevel
 
-abbrev is_nothing : Kind → Bool
+abbrev is_nothing : Kind → Bol
 is_nothing Kind.Nothing = true
 is_nothing _ = false
 
@@ -107,18 +107,18 @@ past_the_end (_ ∷ _) _ zero never = absurd (omega only never)
 past_the_end (_ ∷ rest) default (suc index) late = past_the_end rest default index (omega only late)
 
 -- Only an operation's own label passes.
-record IsByLabel (test : (label : ℕ) → Op → Bool) : Type 0 where
+record IsByLabel (test : (label : ℕ) → Op → Bol) : Type 0 where
   own : (label : ℕ) (op : Op) → test label op ≡ true → label ≡ op.c
   not_nothing : (label : ℕ) → test label nothing ≡ false
 
-abbrev binds : (label : ℕ) → Op → Bool
-binds label op = is_label label op || is_loop label op
+abbrev binds : (label : ℕ) → Op → Bol
+binds label op = is_label label op || is_lop label op
 
-loops : IsByLabel is_loop
-loops = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
+lops : IsByLabel is_lop
+lops = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
 
-loop_ends : IsByLabel is_loop_end
-loop_ends = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
+lop_ends : IsByLabel is_lop_end
+lop_ends = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
 
 labels : IsByLabel is_label
 labels = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
@@ -129,7 +129,7 @@ jumps = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. 
 binders : IsByLabel binds
 binders = record { own = λ _ _ passed. grind_qf only passed; not_nothing = λ _. refl }
 
-in_either : (first second : Bool) → (first ≡ true) ⊎ (second ≡ true) → first || second ≡ true
+in_either : (first second : Bol) → (first ≡ true) ⊎ (second ≡ true) → first || second ≡ true
 in_either _ _ one = grind_qf only one
 
 mod _ (program : Program) where
@@ -164,7 +164,7 @@ mod _ (program : Program) where
         (λ _ same. absurd (false≢true (sym differs ∙ ap is_nothing (sym same))))
         λ position op. assuming (same_kind op.kind kind) (each position)
 
-  mod _ {test : ℕ → Op → Bool} (by_label : IsByLabel test) where
+  mod _ {test : ℕ → Op → Bol} (by_label : IsByLabel test) where
     abbrev with_label : {P : ℕ → Type 0} (label : ℕ)
         → ((position : ℕ) → Option (P position))
         → Option ((position : ℕ) → test label (op_at program position) ≡ true → P position)
@@ -194,15 +194,15 @@ mod _ (program : Program) where
           (λ position op. assuming (is_set (test op.c op)) (each op.c position))
         >>= λ all. some (any_label P all)
 
-  abbrev each_room : {P : ℕ → Room → Type 0}
-      → ((object : ℕ) (room : Room) → Option (P object room))
+  abbrev each_rom : {P : ℕ → Rom → Type 0}
+      → ((object : ℕ) (rom : Rom) → Option (P object rom))
       → Option (
-          (object : ℕ) (room : Room) → get_elem? program.objects object ≡ some room → P object room)
-  each_room each =
+          (object : ℕ) (rom : Rom) → get_elem? program.objects object ≡ some rom → P object rom)
+  each_rom each =
       every (length program.objects)
         (λ object. if_some (get_elem? program.objects object) (each object))
-      >>= λ all. some λ object room is_there.
-        all object (index_in_bounds program.objects object room is_there) room is_there
+      >>= λ all. some λ object rom is_there.
+        all object (index_in_bounds program.objects object rom is_there) rom is_there
 
   abbrev has_kind : (position : ℕ) (kind : Kind) → Option (kind_at program position ≡ kind)
   has_kind position kind = decided (same_kind (kind_at program position) kind)
@@ -292,8 +292,8 @@ mod _ (program : Program) where
                                             labeled jumps
                                               (λ label from. which (target program from label))
                                             >>= λ jumps_land.
-                                                labeled loops (λ outer start.
-                                                  with_label loop_ends outer λ end.
+                                                labeled lops (λ outer start.
+                                                  with_label lop_ends outer λ end.
                                                     labeled jumps λ label from.
                                                       with_label labels label λ to.
                                                         assuming (dec_lt start to) (
@@ -303,31 +303,31 @@ mod _ (program : Program) where
                                                     labeled binders (λ label first.
                                                       with_label binders label (equal first))
                                                     >>= λ binds_once.
-                                                        labeled loops (λ label _.
+                                                        labeled lops (λ label _.
                                                           any_below count λ end.
                                                             passes
-                                                            (is_loop_end label (op_at program end)))
-                                                        >>= λ loops_end.
-                                                            labeled loop_ends (λ label end.
+                                                            (is_lop_end label (op_at program end)))
+                                                        >>= λ lops_end.
+                                                            labeled lop_ends (λ label end.
                                                             both
                                                             (any_below count λ start.
                                                             both
                                                             (passes
-                                                            (is_loop label (op_at program start)))
+                                                            (is_lop label (op_at program start)))
                                                             (below start end))
-                                                            (with_label loop_ends label
+                                                            (with_label lop_ends label
                                                             λ other. equal other end))
                                                             >>= λ ends_once.
-                                                            labeled loops (λ outer start.
-                                                            with_label loop_ends outer λ end.
-                                                            labeled loops λ inner inner_start.
-                                                            with_label loop_ends inner λ inner_end.
+                                                            labeled lops (λ outer start.
+                                                            with_label lop_ends outer λ end.
+                                                            labeled lops λ inner inner_start.
+                                                            with_label lop_ends inner λ inner_end.
                                                             assuming (dec_lt start inner_start) (
                                                             either (below end inner_start)
                                                             (below inner_end end)))
-                                                            >>= λ loops_nest.
-                                                            labeled loops (λ label start.
-                                                            with_label loop_ends label λ end.
+                                                            >>= λ lops_nest.
+                                                            labeled lops (λ label start.
+                                                            with_label lop_ends label λ end.
                                                             with_label jumps label λ from.
                                                             both (below start from)
                                                             (below from end))
@@ -335,21 +335,21 @@ mod _ (program : Program) where
                                                             labeled jumps (λ label from.
                                                             with_label labels label (below from))
                                                             >>= λ go_forward.
-                                                            each_room (λ object room.
-                                                            either (below room.outer object) (
+                                                            each_rom (λ object rom.
+                                                            either (below rom.outer object) (
                                                             decided
-                                                            (dec_le (2 ^ 32 - 3) room.outer)))
+                                                            (dec_le (2 ^ 32 - 3) rom.outer)))
                                                             >>= λ scopes.
-                                                            each_room (λ _ room.
+                                                            each_rom (λ _ rom.
                                                             both
-                                                            (both (below 0 room.align)
-                                                            (equal (64 % room.align) 0))
+                                                            (both (below 0 rom.align)
+                                                            (equal (64 % rom.align) 0))
                                                             (both
-                                                            (decided (dec_le room.size (2 ^ 25)))
+                                                            (decided (dec_le rom.size (2 ^ 25)))
                                                             (assuming
-                                                            (ℕ_discrete room.outer (2 ^ 32 - 2))
-                                                            (both (decided (dec_le room.align 8))
-                                                            (equal (room.size % 8) 0)))))
+                                                            (ℕ_discrete rom.outer (2 ^ 32 - 2))
+                                                            (both (decided (dec_le rom.align 8))
+                                                            (equal (rom.size % 8) 0)))))
                                                             >>= λ aligned. some (record {
                                                             is_small = (is_small.0, is_small.1.0,
                                                             is_small.1.1);
@@ -380,20 +380,20 @@ mod _ (program : Program) where
                                                             keys_differ first are.0 second are.1
                                                             order;
                                                             jumps_land = jumps_land;
-                                                            loops_have_one_way_in =
-                                                            λ outer start end label from to loop
+                                                            lops_have_one_way_in =
+                                                            λ outer start end label from to lop
                                                             jumps_to is_label inside.
-                                                            one_way_in outer start loop.starts end
-                                                            loop.ends label from jumps_to to
+                                                            one_way_in outer start lop.starts end
+                                                            lop.ends label from jumps_to to
                                                             is_label inside.0 inside.1;
                                                             binds_once =
                                                             λ label first second one other.
                                                             binds_once label first
                                                             (in_either _ _ one) second
                                                             (in_either _ _ other);
-                                                            loops_end = λ label start is_start.
+                                                            lops_end = λ label start is_start.
                                                             let (end, is_end) =
-                                                            loops_end label start is_start in
+                                                            lops_end label start is_start in
                                                             (end,
                                                             record {
                                                             starts = is_start;
@@ -405,22 +405,22 @@ mod _ (program : Program) where
                                                             (start,
                                                             record { starts = it.0; ends = is_end },
                                                             it.1, alone);
-                                                            loops_nest =
+                                                            lops_nest =
                                                             λ outer inner start end inner_start
-                                                            inner_end loop other.
-                                                            loops_nest outer start loop.starts end
-                                                            loop.ends inner inner_start other.starts
+                                                            inner_end lop other.
+                                                            lops_nest outer start lop.starts end
+                                                            lop.ends inner inner_start other.starts
                                                             inner_end other.ends;
                                                             jumps_stay_inside =
-                                                            λ label start end from loop.
-                                                            stay_inside label start loop.starts end
-                                                            loop.ends from;
+                                                            λ label start end from lop.
+                                                            stay_inside label start lop.starts end
+                                                            lop.ends from;
                                                             jumps_go_forward =
                                                             λ label from to jumps_to.
                                                             go_forward label from jumps_to to;
                                                             scopes_come_first = scopes;
-                                                            are_aligned = λ object room is_there.
-                                                            let it = aligned object room is_there in
+                                                            are_aligned = λ object rom is_there.
+                                                            let it = aligned object rom is_there in
                                                             (it.0.0, it.0.1, it.1.0, it.1.1);
                                                             })
 

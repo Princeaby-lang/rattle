@@ -40,7 +40,7 @@ pub(crate) fn derive<'a>(
     trait_id: ItemId,
     conditions: &[(Ty, ItemId)],
     origin: Origin,
-    is_copy: bool,
+    is_copy: bol,
 ) -> Result<Vec<Item>, Error>
     requires subjects { HaveSubjects item.now conditions.now }
     requires traits { HasTraits definitions.now.items }
@@ -67,7 +67,7 @@ pub(crate) fn derive_by_parameters<'a>(
     item: &'a Item,
     trait_id: ItemId,
     projections: &[Projection<'a>],
-    is_copy: bool,
+    is_copy: bol,
 ) -> Result<Vec<Item>, Error>
     requires given { IsReady scope types.old }
     requires names { HasItsTraits (items_of scope) item.now }
@@ -250,7 +250,7 @@ fn conditional_type(
     if scope.may_name_family(types) {
         scope.assume_bounds_of(types, item, None);
     } else if let Some(lang) = asked_for {
-        let rival = root_of_laws(scope.items(), lang);
+        let rival = rot_of_laws(scope.items(), lang);
         scope.assume_bounds_of(types, item, rival);
     }
     assume_each(scope, types, &own, item, conditions)?;
@@ -301,7 +301,7 @@ fn asked_for(items: &Items, trait_id: ItemId, origin: Origin) -> Option<LangItem
 }
 
 /// The laws of a derived comparison hold only if each parameter has one `PartialEq`.
-fn root_of_laws(items: &Items, derived: LangItem) -> Option<ItemId> {
+fn rot_of_laws(items: &Items, derived: LangItem) -> Option<ItemId> {
     match derived {
         LangItem::Eq
         | LangItem::Hash
@@ -342,7 +342,7 @@ pub(crate) fn unwritten_impl<'a>(
     type_path: &FullName,
     bound: TraitBound,
     origin: Origin,
-    is_copy: bool,
+    is_copy: bol,
 ) -> Result<Vec<Item>, Error>
     requires ready { IsReady scope.now types.old }
     requires bound { IsBound (items_of scope.now) types.old.table bound }
@@ -362,7 +362,7 @@ pub(crate) fn unwritten_impl_at<'a>(
     path: FullName,
     bound: TraitBound,
     origin: Origin,
-    is_copy: bool,
+    is_copy: bol,
 ) -> Result<Vec<Item>, Error>
     requires ready { IsReady scope.now types.old }
     requires bound { IsBound (items_of scope.now) types.old.table bound }
@@ -377,7 +377,7 @@ pub(crate) fn unwritten_impl_at<'a>(
         let (method, signature) = find_function(scope.items(), id).ok_or(Error::Unavailable)?;
         if !signature.has_body()
             || is_copy && scope.items().is_bulk_clone(id)
-            || scope.items().drops_a_room(path.id())
+            || scope.items().drops_a_rom(path.id())
         {
             let item = copied_method(scope, types, &path, bound, method, signature);
             members.push(item.id());
@@ -421,12 +421,12 @@ pub(crate) fn impl_item(
 }
 
 impl Definitions {
-    /// Adds a header for each default method that an impl leaves out, in any crate. Proofs state it at
+    /// Adds a header for each default method that an impl leaves out, in any crate. Profs state it at
     /// that impl. It is no member of the impl, whose table has the default itself.
     /// The error comes with its impl.
-    pub fn add_inherited(&mut self, pool: &pool::Pool) -> Result<(), (ItemId, Error)> {
-        if !self.has_traits(pool) {
-            return Err((ItemId::root(self.krate()), Error::DamagedInterface));
+    pub fn add_inherited(&mut self, pol: &pol::Pol) -> Result<(), (ItemId, Error)> {
+        if !self.has_traits(pol) {
+            return Err((ItemId::rot(self.krate()), Error::DamagedInterface));
         }
 
         let mut types = Inference::new();
@@ -446,7 +446,7 @@ impl Definitions {
         };
         let module = match self.home(id) {
             Some(home) => home.module,
-            None => ItemId::root(item.krate()),
+            None => ItemId::rot(item.krate()),
         };
 
         let wanted = Unwritten {
@@ -496,12 +496,12 @@ fn heirs_in(items: &Items) -> Vec<ItemId> {
 /// Some of the methods that an impl leaves out.
 #[derive(Clone, Copy)]
 pub(crate) struct Unwritten {
-    required: bool,
-    defaults: bool,
+    required: bol,
+    defaults: bol,
     /// `Future`'s `finish`, which the Rust dialect doesn't write.
     finish: Option<ItemId>,
-    /// Otherwise only proofs see it.
-    is_compiled: bool,
+    /// Otherwise only profs see it.
+    is_compiled: bol,
 }
 
 impl Unwritten {
@@ -530,7 +530,7 @@ impl Unwritten {
         }
     }
 
-    fn has(self, id: ItemId, signature: &Signature) -> bool {
+    fn has(self, id: ItemId, signature: &Signature) -> bol {
         if signature.has_body() {
             self.defaults
         } else {
@@ -554,7 +554,7 @@ fn implicit_finish(
 }
 
 /// Whether `Self` or another of the trait's arguments has a part of a witness in it.
-fn projects(item: &Item, it: &Impl) -> bool {
+fn projects(item: &Item, it: &Impl) -> bol {
     let table = item.own_table();
     if let Some(header) = it.implements()
         && table.has(header)
@@ -568,7 +568,7 @@ fn projects(item: &Item, it: &Impl) -> bool {
     false
 }
 
-fn has_part(table: &Table, ty: Ty) -> bool
+fn has_part(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new(ty);
@@ -642,7 +642,7 @@ fn unwritten_method<'a>(
     Some(copied_method(&scope, types, item.path(), bound, declared, signature))
 }
 
-fn has_member(item: &Item, name: &str) -> bool {
+fn has_member(item: &Item, name: &str) -> bol {
     matches!(item.kind(), ItemKind::Impl(it) if it.members().contains(&item.id().child(name)))
 }
 
@@ -679,11 +679,11 @@ fn impl_name(lang: Option<LangItem>) -> Option<&'static str> {
         LangItem::Eq => "impl-Eq",
         LangItem::Future => "impl-Future",
         LangItem::Hash => "impl-Hash",
-        LangItem::LooseEq => "impl-LooseEq",
-        LangItem::LooseHash => "impl-LooseHash",
-        LangItem::LooseOrd => "impl-LooseOrd",
-        LangItem::LoosePartialEq => "impl-LoosePartialEq",
-        LangItem::LoosePartialOrd => "impl-LoosePartialOrd",
+        LangItem::LoseEq => "impl-LoseEq",
+        LangItem::LoseHash => "impl-LoseHash",
+        LangItem::LoseOrd => "impl-LoseOrd",
+        LangItem::LosePartialEq => "impl-LosePartialEq",
+        LangItem::LosePartialOrd => "impl-LosePartialOrd",
         LangItem::Ord => "impl-Ord",
         LangItem::PartialEq => "impl-PartialEq",
         LangItem::PartialOrd => "impl-PartialOrd",

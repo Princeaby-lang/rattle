@@ -39,10 +39,10 @@ impl Deref for Titled<u8> {
     }
 }
 
-impl<T> Index<bool> for Titled<T> {
+impl<T> Index<bol> for Titled<T> {
     type Output = T;
 
-    fn index(&self, _: bool) -> &T {
+    fn index(&self, _: bol) -> &T {
         &self.0
     }
 }

@@ -6,9 +6,9 @@ from Rattle.machine.types use Float
 from Rattle.x64.types use
     Op-Type as Op, vector-FloatLaneOp as FloatLaneOp, vector-LaneOp as LaneOp,
     vector-PackedOp as PackedOp, vector-Whole as Whole
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 
-abbrev pub is_vector : Op → Bool
+abbrev pub is_vector : Op → Bol
 is_vector (Op.Mov s d p) = false
 is_vector (Op.Const d v) = false
 is_vector (Op.Store w m r) = false
@@ -57,7 +57,7 @@ is_vector (Op.TestImm p i) = false
 is_vector (Op.Bit op s d r) = false
 is_vector (Op.Long op) = true
 
-abbrev pub is_of : FloatLaneOp → Bool
+abbrev pub is_of : FloatLaneOp → Bol
 is_of FloatLaneOp.Add = false
 is_of FloatLaneOp.Mul = false
 is_of FloatLaneOp.Sub = false
@@ -70,7 +70,7 @@ is_of FloatLaneOp.Ne = false
 is_of FloatLaneOp.Min = false
 is_of FloatLaneOp.Max = false
 
-abbrev pub is_convert : PackedOp → Bool
+abbrev pub is_convert : PackedOp → Bol
 is_convert PackedOp.Andps = false
 is_convert PackedOp.Andnps = false
 is_convert PackedOp.Orps = false
@@ -94,7 +94,7 @@ is_convert PackedOp.Cvtdq2pd = true
 is_convert PackedOp.Cvttpd2dq = true
 is_convert PackedOp.Pmaddubsw = false
 
-abbrev pub is_extend : LaneOp → Bool
+abbrev pub is_extend : LaneOp → Bol
 is_extend LaneOp.Add = false
 is_extend LaneOp.Sub = false
 is_extend LaneOp.Mul = false
@@ -114,7 +114,7 @@ is_extend LaneOp.Magnitude = false
 is_extend LaneOp.Extend = true
 
 -- those that read their second operand alone and keep the width
-abbrev pub reads_second : LaneOp → Bool
+abbrev pub reads_second : LaneOp → Bol
 reads_second LaneOp.Add = false
 reads_second LaneOp.Sub = false
 reads_second LaneOp.Mul = false
@@ -133,7 +133,7 @@ reads_second LaneOp.SubClampedSigned = false
 reads_second LaneOp.Magnitude = true
 reads_second LaneOp.Extend = false
 
-abbrev pub is_unary : Whole → Bool
+abbrev pub is_unary : Whole → Bol
 is_unary (Whole.Lanes o w) = reads_second o || is_extend o
 is_unary (Whole.Floats o f) = is_of o
 is_unary (Whole.Packed o) = is_convert o
@@ -143,7 +143,7 @@ is_unary (Whole.ShiftAll o w) = false
 is_unary (Whole.Spread w) = true
 
 -- those of 64 bits to 128 or of 128 to 64
-abbrev pub halves_or_doubles : PackedOp → Bool
+abbrev pub halves_or_doubles : PackedOp → Bol
 halves_or_doubles PackedOp.Andps = false
 halves_or_doubles PackedOp.Andnps = false
 halves_or_doubles PackedOp.Orps = false
@@ -168,7 +168,7 @@ halves_or_doubles PackedOp.Cvttpd2dq = true
 halves_or_doubles PackedOp.Pmaddubsw = false
 
 -- no form above 128 bits and none on memory: it makes 128 bits of 64 or 64 of 128, or takes one count for all its lanes
-abbrev pub changes_size : Whole → Bool
+abbrev pub changes_size : Whole → Bol
 changes_size (Whole.Lanes o w) = is_extend o
 changes_size (Whole.Floats o f) = false
 changes_size (Whole.Packed o) = halves_or_doubles o
@@ -177,10 +177,10 @@ changes_size (Whole.ShiftBy o w) = false
 changes_size (Whole.ShiftAll o w) = true
 changes_size (Whole.Spread w) = true
 
-abbrev pub to_doubles : Bool → PackedOp
+abbrev pub to_doubles : Bol → PackedOp
 to_doubles true = PackedOp.Cvtdq2pd
 to_doubles false = PackedOp.Cvtps2pd
 
-abbrev pub is_f64 : Float → Bool
+abbrev pub is_f64 : Float → Bol
 is_f64 Float.F32 = false
 is_f64 Float.F64 = true

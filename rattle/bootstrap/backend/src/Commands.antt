@@ -17,8 +17,8 @@ from RattleMini.Words use
     Command, Word, binary, branch, copy, fill_bytes, move_bytes, number, skip, spread, store,
     store_long, ◌⨾◌
 from RattleMini.X64 use displacement, frame_address, into, is_chain, jump_if_zero, reload, spill
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, false, true
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌ as append, ◌∷◌
 from std.Option use Option, none, some
 
@@ -110,7 +110,7 @@ jump_over (suc less) = jump (suc less)
 mod _ (places : Places) where
   -- A chain needs only its own register, so it waits for the others.
   unfoldable pub in_order :
-      (is_simple : Bool) → Register → Word → (rest : Option (ℕ → Code)) (depth : ℕ) → Code
+      (is_simple : Bol) → Register → Word → (rest : Option (ℕ → Code)) (depth : ℕ) → Code
   in_order true r word none depth = into places word r depth
   in_order true r word (some rest) depth = rest depth ++ into places word r depth
   in_order false r word none depth = into places word Rax depth ++ from_rax r
@@ -123,7 +123,7 @@ mod _ (places : Places) where
   in_registers (it ∷ next ∷ rest) depth =
       in_order (is_chain it.1) it.0 it.1 (some (in_registers (next ∷ rest))) depth
 
-  unfoldable pub copying : (is_short : Bool) (size : ℕ) (to from : Word) → Code
+  unfoldable pub copying : (is_short : Bol) (size : ℕ) (to from : Word) → Code
   copying true size to from =
       let target = locate Rdi to in
       let origin = locate Rsi from in

@@ -11,7 +11,7 @@ use crate::ops::{Range, RangeFrom, RangeInclusive};
 
 /// A type whose values come in a row.
 pub trait Step: Copy {
-    ghost is_before_gives: { Self → Self → Bool → Type 0 };
+    ghost is_before_gives: { Self → Self → Bol → Type 0 };
     ghost follows: { Self → Self → Type 0 };
     ghost precedes: { Self → Self → Type 0 };
     ghost rises: { Self → Self → ℕ → Self → Type 0 };
@@ -25,7 +25,7 @@ pub trait Step: Copy {
 
     fn greatest() -> Self;
 
-    fn is_before(first: Self, second: Self) -> bool
+    fn is_before(first: Self, second: Self) -> bol
         ensures { is_before_gives first second result };
 
     /// The next value, if `value` is before `end`.
@@ -35,7 +35,7 @@ pub trait Step: Copy {
     fn predecessor(value: Self, start: Self) -> Option<Self>
         ensures { specs.iter.StepsOnce (is_before_gives start value) (precedes value) result };
 
-    /// Takes `count` steps, but stops at `end`. It returns where it got to, and how many it took.
+    /// Takes `count` steps, but stops at `end`. It returns where it got to, and how many it tok.
     fn forward(value: Self, end: Self, count: usize) -> (Self, usize)
         ensures moves { rises end value result.1 result.0 }
         ensures at_most { result.1 ≤ count }
@@ -62,7 +62,7 @@ fn hint_between<T: Step>(start: T, end: T) -> (usize, Option<usize>) {
     if T::is_before(reached, end) { hints::endless() } else { hints::exactly(count) }
 }
 
-fn has_none<T: Step>(range: &RangeInclusive<T>) -> bool
+fn has_none<T: Step>(range: &RangeInclusive<T>) -> bol
     ensures yes {
         result ≡ true → (range.now.is_exhausted ≡ true) ⊎ T-Step.is_before_gives range.now.end range.now.start true
     }
@@ -154,7 +154,7 @@ impl<T: CountedStep> ExactSizeIterator for Range<T> {
 }
 
 /// `next` and `next_back` test the flag in each arm, after the step. So the optimizer sees that the flag stays clear
-/// until the last turn, and can run the turns before it as a counted loop, as for `..`.
+/// until the last turn, and can run the turns before it as a counted lop, as for `..`.
 impl<T: Step> Iterator for RangeInclusive<T> {
     type Item = T;
 
@@ -329,7 +329,7 @@ impl Step for char {
     }
 
     #[inline]
-    fn is_before(first: char, second: char) -> bool {
+    fn is_before(first: char, second: char) -> bol {
         first < second
     }
 

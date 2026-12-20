@@ -1,23 +1,23 @@
-# Proof terms
+# Prof terms
 
-This crate turns a function's derivation into its goals, and a proof of the function from their answers. AnTT checks that proof, so nothing here is trusted.
+This crate turns a function's derivation into its goals, and a prof of the function from their answers. AnTT checks that prof, so nothing here is trusted.
 
 ## What it writes
 
 | | |
 |---|---|
-| `NAME-given` | What the author states: each loop's invariant and measure. A `for` needs no measure (`flow/loops/items_left.rt`). |
-| `NAME-LOOP-measure-given` | The measure of a loop under a lock, in a function that needn't end. Giving `NAME-LOOP-measure` is what asks for it. |
-| `NAME-LOOP-bound-given` | A number that a loop's measure starts within, so that it may read a last value. Giving `NAME-LOOP-bound` is what asks for it. |
+| `NAME-given` | What the author states: each lop's invariant and measure. A `for` needs no measure (`flow/lops/items_left.rt`). |
+| `NAME-LOOP-measure-given` | The measure of a lop under a lock, in a function that needn't end. Giving `NAME-LOOP-measure` is what asks for it. |
+| `NAME-LOOP-bound-given` | A number that a lop's measure starts within, so that it may read a last value. Giving `NAME-LOOP-bound` is what asks for it. |
 | `NAME-needs` | What the author proves. Each goal takes a record of what is known on the way to it. |
 | `NAME-LABEL-given` | The clauses of a statement that is proved by hand. Giving them for a labeled block is what asks for that. |
 | `NAME-LABEL-goal` | A statement that is proved by hand, in the separation logic (`resources/hands.rt`). |
 | `NAME-drop_at_exit-goal` | For a thread local's accessor, that the value's `drop` ends and doesn't panic. It has a default answer if each `drop` that it reaches is `#[total]`. |
 | `NAME-lemma` | The function's theorem, from the answers. |
 
-A definition that doesn't depend on the function is shared. The crate gets it once, from the first proof that has it. So a static that has a name is checked once (`callees/statics/shared.rt`), and so are the laws of usual types (`certificate/rows.rt`), a type's facts (`ownership/facts/reading.rt`), own bounds (`callees/bounds/own.rt`) and calls within an allowance (`callees/bounds/allowances.rt`).
+A definition that doesn't depend on the function is shared. The crate gets it once, from the first prof that has it. So a static that has a name is checked once (`callees/statics/shared.rt`), and so are the laws of usual types (`certificate/rows.rt`), a type's facts (`ownership/facts/reading.rt`), own bounds (`callees/bounds/own.rt`) and calls within an allowance (`callees/bounds/allowances.rt`).
 
-An `#[unconfined]` function with clauses about IO has two contracts, and so two proofs. The one about IO has `NAME-io` in place of `NAME`.
+An `#[unconfined]` function with clauses about IO has two contracts, and so two profs. The one about IO has `NAME-io` in place of `NAME`.
 
 The lemma has two halves. `logic/checker` accepts the derivation by computing, which settles ownership. It leaves goals about models, which this crate restates as the author's.
 
@@ -25,30 +25,30 @@ The lemma has two halves. `logic/checker` accepts the derivation by computing, w
 
 1. **A value has two terms.** The checker speaks of a model, and a goal of what that decodes to. Each value carries both, and a path between them, so restating a fact is one transport (`ownership/values.rt`).
 2. **A goal's record has one entry for each named step** (`certificate/known.rt`). A temporary has none: goals see its expression. If an operator makes that large, or a literal by repeating a part, it gets the entry `large_term` (`operators/large.rt`).
-3. **No lemma grows with the function.** The proof is cut at each join, at each loop's head, and after a few statements (`certificate/cuts.rt`). A cut cites what it says of unchanged variables by name (`certificate/bundles.rt`), though AnTT still compares each of them. What no proof uses and no author sees is left out at the end (`certificate/unused.rt`).
-4. **A join needs no invariant.** It gives a new name to each place that differs, and a sum of what each way learned (`flow/joins.rt`). A sum with deeply nested joins in it is cited by name (`flow/ways.rt`). A sum over many variants has a definition, which a proof by hand shouldn't name, since its name can change (`flow/variant_sums.rt`).
-5. **A value comes with its type's facts:** that each `char` is a Unicode scalar value, each number's range, sequence's length and invariant, a vector's length and its lanes' ranges, and that a `&mut [T]` ends as long as it is (`ownership/facts.rt`). Joins and loops keep that length (`ownership/lengths.rt`). A sequence has its elements' facts too, and the length of a slice of integers, floats, `bool`s or `char`s fits an `isize`. An enum has `x-variants`, which gives each variant's fields theirs, apart from invariants. If it is recursive, has an empty variant or only one, or is inside a sequence or another enum, it waits until the code binds that part. A function that asks its author for nothing leaves the facts out. The laws behind them are proved once for a type that several parts or functions have (`ownership/facts/repeated.rt`, `shared.rt`).
-6. **An `async fn` is walked once.** That gives the certificates of its four functions, and the type that they hide. Its `canceled` clause is a goal at the start and at each `await` (`futures.rt`). A loop with a bound or an iterator assumes the `total_if` of some poll, as a pair (`flow/loops/ending.rt`).
-7. **Only what runs under a lock with a level has to end.** Under any lock, even in a partial function, a call has an `-ends` goal, which may assume `IsOwing`: that a held lock has a level. A callee that is partial, recursive or needs the function's own bounds has the goal `-owes_nothing` instead, and so does a loop that is given no measure (`resources/locks.rt`).
+3. **No lemma grows with the function.** The prof is cut at each join, at each lop's head, and after a few statements (`certificate/cuts.rt`). A cut cites what it says of unchanged variables by name (`certificate/bundles.rt`), though AnTT still compares each of them. What no prof uses and no author sees is left out at the end (`certificate/unused.rt`).
+4. **A join needs no invariant.** It gives a new name to each place that differs, and a sum of what each way learned (`flow/joins.rt`). A sum with deeply nested joins in it is cited by name (`flow/ways.rt`). A sum over many variants has a definition, which a prof by hand shouldn't name, since its name can change (`flow/variant_sums.rt`).
+5. **A value comes with its type's facts:** that each `char` is a Unicode scalar value, each number's range, sequence's length and invariant, a vector's length and its lanes' ranges, and that a `&mut [T]` ends as long as it is (`ownership/facts.rt`). Joins and lops keep that length (`ownership/lengths.rt`). A sequence has its elements' facts to, and the length of a slice of integers, floats, `bol`s or `char`s fits an `isize`. An enum has `x-variants`, which gives each variant's fields theirs, apart from invariants. If it is recursive, has an empty variant or only one, or is inside a sequence or another enum, it waits until the code binds that part. A function that asks its author for nothing leaves the facts out. The laws behind them are proved once for a type that several parts or functions have (`ownership/facts/repeated.rt`, `shared.rt`).
+6. **An `async fn` is walked once.** That gives the certificates of its four functions, and the type that they hide. Its `canceled` clause is a goal at the start and at each `await` (`futures.rt`). A lop with a bound or an iterator assumes the `total_if` of some poll, as a pair (`flow/lops/ending.rt`).
+7. **Only what runs under a lock with a level has to end.** Under any lock, even in a partial function, a call has an `-ends` goal, which may assume `IsOwing`: that a held lock has a level. A callee that is partial, recursive or needs the function's own bounds has the goal `-owes_nothing` instead, and so does a lop that is given no measure (`resources/locks.rt`).
 8. **A lock follows its guard.** Dropping the guard or unlocking it pays the debt, with a `-releases` goal. A join ties the debt to the guard's drop flag, or else names it `CALL-debt`. A call whose spec binds the account pays the debt of a guard that it is given, and takes its result's if that has the guard's type (`resources/swaps.rt`). A lock whose guard goes anywhere else has `CALL-owes_nothing`, which holds only if it has no level (`resources/held.rt`). So does unlocking a guard that the function has no debt for, if that has to end (`resources/unowed.rt`).
 9. **No goal mentions a `dyn`'s hidden type.** Goals see its values as they see the `dyn`'s. So facts leave its scope as they leave a block, and only the lemmas inside take the type (`flow/openings.rt`). A total function shows `CallsEnd` once, as it opens the `dyn`, and each of the hidden type's methods then returns.
 10. **Plain clauses owe only panics.** A call's goal `-allowed` then says that the callee's panic implies the caller's. In a function with a `spec` it says that the callee does no more than the caller may, and every call has one (`callees/calls/allowed.rt`). A boxed `dyn` that is called by value counts as doing anything.
-11. **A large term that is repeated gets a `let`** (`terms/repeats.rt`). Nested impls repeat their witnesses exponentially often, as nested structs do the proofs that they are `Copy`. A wrong name can only make AnTT refuse the proof, or change a goal into another that the proof must then use. In a definition that no author reads, small terms get one too. Goals name the sums of large enums by terms' numbers (`flow/variant_sums.rt`), so where `keeps_numbers` is set, a walk must make the same terms in the same order.
+11. **A large term that is repeated gets a `let`** (`terms/repeats.rt`). Nested impls repeat their witnesses exponentially often, as nested structs do the profs that they are `Copy`. A wrong name can only make AnTT refuse the prof, or change a goal into another that the prof must then use. In a definition that no author reads, small terms get one to. Goals name the sums of large enums by terms' numbers (`flow/variant_sums.rt`), so where `keeps_numbers` is set, a walk must make the same terms in the same order.
 12. **A call shows each impl's bounds once,** innermost first (`callees/bounds/sharing.rt`), and leaves AnTT no constraint to infer (`callees/bounds/evidence.rt`). That an impl's methods end, or don't panic, is a lemma if it is used again (`callees/bounds/lemmas.rt`), and so are bounds that several calls need, in whole or in part (`callees/bounds/reused.rt`). So its cost is about linear in how deeply they nest. It still doubles at each level of a trait with only generic methods, or of `for<'a>` bounds that leave a type open. Past about five levels, so does a trait with several supertraits.
 
 ## Where things are
 
-Start at `builder.rt`, and then `statements.rt`. Throughout, `x` is the arena that terms are built in (`terms/expr.rt`). A walk over nested input keeps its state on the heap, mostly by `walks.rt`. Each folder of `tests/examples` is a small crate with its proofs.
+Start at `builder.rt`, and then `statements.rt`. Throughout, `x` is the arena that terms are built in (`terms/expr.rt`). A walk over nested input keeps its state on the heap, mostly by `walks.rt`. Each folder of `tests/examples` is a small crate with its profs.
 
 | | |
 |---|---|
 | `handles/`, `items.rt` | The body, its derivation and the items that they name, by handles that can't be out of range. |
-| `terms/` | Terms while they are built, and how they cite types. `recalled.rt`, `stated.rt` and `scopes.rt` keep what has been worked out about a type or a callee. `findings.rt` proves once what several definitions look up among the function's uses. |
+| `terms/` | Terms while they are built, and how they cite types. `recalled.rt`, `stated.rt` and `scopes.rt` keep what has been worked out about a type or a callee. `findings.rt` proves once what several definitions lok up among the function's uses. |
 | `certificate/` | The parts of a certificate besides its steps. Small ones end up inside `NAME-lemma` (`builder/merging.rt`). |
-| `flow/` | Branches, tags, joins, loops and drop flags. |
+| `flow/` | Branches, tags, joins, lops and drop flags. |
 | `ownership/` | Places, and the loans and values in them. |
 | `callees/` | Calls, and what they need of their callees. `calls/paths.rt` has a function that is passed by name, and `calls/inherited.rt` a method that is its trait's default body. |
-| `resources/` | IO, locks, starred clauses and proofs by hand. |
+| `resources/` | IO, locks, starred clauses and profs by hand. |
 | `futures/` | `async fn`s. |
 | `inferred/` | A closure's contract, where it is read off the body. |
 
@@ -58,7 +58,7 @@ Some facts about other passes' output are tested and not proved. If one fails, t
 
 ## Checked operators
 
-The dialect's `a + b` is a few statements that test and call a function that panics, in a scope of their own. They are proved with no join, and `operators/checked.rt` relies on exactly which they are. A function that restricts its panics has the goal `-allowed`, whose premise is the `panics_only_if` of `core`'s method. A word's has the terms of the plain operator's goal, as in `address_space target ≤ a + b`. A proof by hand sees the branch, so one that covers an operator needs a labeled block.
+The dialect's `a + b` is a few statements that test and call a function that panics, in a scope of their own. They are proved with no join, and `operators/checked.rt` relies on exactly which they are. A function that restricts its panics has the goal `-allowed`, whose premise is the `panics_only_if` of `core`'s method. A word's has the terms of the plain operator's goal, as in `address_space target ≤ a + b`. A prof by hand sees the branch, so one that covers an operator needs a labeled block.
 
 Goals see the result as they see a plain operator's. After a test they also know that operator's goal, as `add-sum.passed`. One on 128 bits is a call, so it has its method's contract instead. A truncating cast that loses nothing on any target is seen as the exact one, as a shift's unsigned amount is. `tests/examples/scalars/checked` and `results` are examples.
 
@@ -66,7 +66,7 @@ Goals see the result as they see a plain operator's. After a test they also know
 
 A slice of a zero-sized type can have any length. For `a.len() + b.len()` on slices of anything but numbers, `Invariants.antt` gives `NAME-short_slices : Unit {0}`. Then in that function a slice's length fits an `isize` if its elements are references, or are structs, enums or tuples that hold a number or a reference (`ownership/facts/short.rt`). A `&str`, a `String` or a `Vec` doesn't count, so for those take a `&Vec`, or require the bound. `tests/examples/elements/short` is an example.
 
-That doesn't look into an array, a slice, a type with an `impl Owns`, or another crate's hidden type, since a proof is for any layout of that. Another crate's private field counts only if it is a number or a reference itself.
+That doesn't lok into an array, a slice, a type with an `impl Owns`, or another crate's hidden type, since a prof is for any layout of that. Another crate's private field counts only if it is a number or a reference itself.
 
 ## A static that holds a cell
 
@@ -82,15 +82,15 @@ Another crate can borrow a public one, by a law that its own crate proves. Goals
 
 ## A struct of one integer
 
-Such a struct with an `impl Owns` can be in any constant or static, and goals know its value. Its crate's `specs/Lib.antt` exports `X-integers`, a test of which integers it may hold, and its `definition` is the logic's `one_integer` of that. The proof computes the test on each value, so AnTT rejects it if one fails. `library/core/specs/Numbers/NonZero.antt` has such tests, and `tests/examples/constants/ports` is an example.
+Such a struct with an `impl Owns` can be in any constant or static, and goals know its value. Its crate's `specs/Lib.antt` exports `X-integers`, a test of which integers it may hold, and its `definition` is the logic's `one_integer` of that. The prof computes the test on each value, so AnTT rejects it if one fails. `library/core/specs/Numbers/NonZero.antt` has such tests, and `tests/examples/constants/ports` is an example.
 
 ## Specs that change the account
 
-A caller's `-requires` is told `HoldsDebt`: that the debt is owed, and which levels it may wait for before and after paying. If a loop with a measure puts another guard in a variable, the head owes that variable's debt, and `LOOP-preserved-debt` says that the turn does too.
+A caller's `-requires` is told `HoldsDebt`: that the debt is owed, and which levels it may wait for before and after paying. If a lop with a measure puts another guard in a variable, the head owes that variable's debt, and `LOOP-preserved-debt` says that the turn does to.
 
-A function that is `releasing`, or whose own triple binds the account, sees `CALL.account` after each call that may change it. An invariant reads `first-account` and `this-account`. `logic/checker/src/Proofs/Locking/Paying.antt` has lemmas for its goals, and `tests/examples/resources/swaps` uses them.
+A function that is `releasing`, or whose own triple binds the account, sees `CALL.account` after each call that may change it. An invariant reads `first-account` and `this-account`. `logic/checker/src/Profs/Locking/Paying.antt` has lemmas for its goals, and `tests/examples/resources/swaps` uses them.
 
-A closure with such a triple is proved the same way, and can only be passed as a type that is `OnAccount` (`callees/bounds/rules.rt`). A function with that bound can pass it on. One that calls it needs a proof by hand.
+A closure with such a triple is proved the same way, and can only be passed as a type that is `OnAccount` (`callees/bounds/rules.rt`). A function with that bound can pass it on. One that calls it needs a prof by hand.
 
 ## Where a lock can't have a level
 
@@ -98,7 +98,7 @@ A plain `Mutex` has no goals. With a `Leveled` one, these have an `-owes_nothing
 
 - One that is taken in a function that does IO, has starred clauses or a statement by hand, or is both `async` and total.
 - One whose guard is returned, or is dropped by a function with a plain contract or as part of another value. So write `guard.unlock()` for `drop(guard)`, as a note under the goal says (`resources/passed_guards.rt`).
-- One that a loop takes in one turn and releases in the next, or that it releases without having taken it and then goes on. It may still replace the newest guard, if that is a variable.
+- One that a lop takes in one turn and releases in the next, or that it releases without having taken it and then goes on. It may still replace the newest guard, if that is a variable.
 - One that is held during a call that uses the function's own bounds, such as the drop of a `T`, or of an `Option<T>` that is `None`. A partial caller may pass a method that never ends, even to a total function. Move the value out, and drop it after the guard.
 
 ## What is unsupported
@@ -109,10 +109,10 @@ The limits that we expect programs to meet most come first. Each line has a case
 
 ### Bounds and closures
 
-- A closure that needs `'a: 'r` from a parameter `&'r X<'a>` at a fixed `'a`, if it is returned or becomes a `dyn` or a pointer. Let each call pick `'a` too. A closure in a `let` always counts as needing that if its annotation elides both lifetimes and has the reference inside another type, as `Option<&X<'_>>` does. Write that closure in place.
+- A closure that needs `'a: 'r` from a parameter `&'r X<'a>` at a fixed `'a`, if it is returned or becomes a `dyn` or a pointer. Let each call pick `'a` to. A closure in a `let` always counts as needing that if its annotation elides both lifetimes and has the reference inside another type, as `Option<&X<'_>>` does. Write that closure in place.
 - A method that needs that bound, if its trait has `&'r Self::Item<'a>` there. Write the bound in the trait.
 - Giving a bound like `K: Borrow<Q>` to a function that writes `K: 'a`, if `Q` ends before `'a`. Leave out the `K: 'a` where a reference implies it.
-- A call that needs `T: 'a`, where the caller has `I: Iterator<Item = T>` and the callee only `I: Iterator`. It needs that if `I` has to outlive `'a`, or for a trait with type arguments, the last of those. Write `T: 'a`, or use `I::Item`. A generic method's own bound counts as one that fixes its types. A `#[derive(Drop)]` under `I: Iterator<Item = T>` has no proof either, if a field that takes `I` has a `drop` with no body. Write `fn drop(&mut self);` in place of the derive.
+- A call that needs `T: 'a`, where the caller has `I: Iterator<Item = T>` and the callee only `I: Iterator`. It needs that if `I` has to outlive `'a`, or for a trait with type arguments, the last of those. Write `T: 'a`, or use `I::Item`. A generic method's own bound counts as one that fixes its types. A `#[derive(Drop)]` under `I: Iterator<Item = T>` has no prof either, if a field that takes `I` has a `drop` with no body. Write `fn drop(&mut self);` in place of the derive.
 - Keeping an associated type for `'a` only because several arguments of its trait outlive that. It is fine if a bound on that type returns a borrow of `self`. Otherwise write `A::Output: 'a`.
 - Giving a bound like `F: Fn(&T) -> &u8` to a trait's generic method. Write `T: 'static`.
 - A trait's method that needs `T: 'a`, where both are its own and one of its bounds names `'a`. Write `T: 'static`.
@@ -125,28 +125,28 @@ The limits that we expect programs to meet most come first. Each line has a case
 - Calling a method that says `where Self: 'static`, on a `dyn` or a type that is `'static` only by another lifetime. It isn't enough that the header implies `'static`, as a `&'static T` parameter does. In a method's own bound, a supertrait doesn't count either. Write `T: 'static`.
 - Using a `where Self: 'static` method of a bound like `for<'a> &'a T: Trait`, if the method takes `self` by value, has no receiver or has `Self` in its result. The same goes for passing that bound on as `U: Trait + 'static`. Write `&'static T: Trait` first, or alone.
 - Inheriting a default that says `where Self: Weigh + 'a` and uses that bound. Make both supertraits, or write the method in the impl.
-- Passing a parameter's closure as `Unconditional`, unless it has that bound too.
+- Passing a parameter's closure as `Unconditional`, unless it has that bound to.
 - The same for one in a struct's field, as in an `AssertUnwindSafe`, even with that bound.
-- A closure for `map` or `filter` that needs a fact about the items. Use a `for` loop or `fold`.
+- A closure for `map` or `filter` that needs a fact about the items. Use a `for` lop or `fold`.
 - Using an impl for a bound or a `dyn`, if a method's lifetimes differ from its trait's. Write them as the trait does. A method that isn't generic can usually have more of its own.
 - Two traits whose generic methods call each other through their bounds. An example is `serialize<S: Sink>` and `put<T: Serialize>`.
 - Giving a bound's generic method a type that is keyed by one of the method's own bounds, if that trait keeps its default members there. `Deref` is such a trait.
 - Meeting a bound like `for<'a> &'a T: Hash` by an impl, if its trait has a generic method.
-- Passing on such a bound at a fixed lifetime. Write the `for<'a>` in the callee's bound too.
+- Passing on such a bound at a fixed lifetime. Write the `for<'a>` in the callee's bound to.
 - Passing a `for<'a, 'b>` bound with an associated type for one that fixes just one of them. Bind both in the callee.
 - An `Any` bound on `char` or on a type with arguments, such as `Option<u8>`. `&'static str` is fine.
 - In a trait's method, giving a bound like `T: Lasting`, where `trait Lasting: 'static`, a type that only a `where` or an associated type bounds. Name it by a parameter, as in `I: Lasting, H: Has<Item = I>`, or make `Lasting` a supertrait.
 - A total recursive call that is given an impl other than the caller's own bounds.
-- A total generic method that passes on its own impl. `Iterator`'s `count` is such a method, since it has its own `where`. Write the loop in the method.
+- A total generic method that passes on its own impl. `Iterator`'s `count` is such a method, since it has its own `where`. Write the lop in the method.
 - A total method and its trait's total default body that call each other. Write both in the impl.
-- In a total function, giving a bound's generic method a bound that has a generic method too.
+- In a total function, giving a bound's generic method a bound that has a generic method to.
 - Passing on a closure whose captures can be dropped or cloned only at some lifetimes. An example is one that owns an `X<'static>`, with `impl Drop for X<'static>`.
-- Passing `X<T>`'s impl of an `unsafe trait` with ghost members, unless `T` has such a bound too.
+- Passing `X<T>`'s impl of an `unsafe trait` with ghost members, unless `T` has such a bound to.
 
 ### Constants and statics
 
 - A static with a cell that starts with a reference in it. A `Vec`, a `String` or another collection counts as a cell. Start with `None`, or use a `LazyLock`.
-- A constant that holds a cell, if it loops or calls a function that isn't the library's. The same goes for one with a closure, a promoted borrow or a call of a trait's method. One that is private and that only statics use is fine. Write the value out, with a constant for each computed part.
+- A constant that holds a cell, if it lops or calls a function that isn't the library's. The same goes for one with a closure, a promoted borrow or a call of a trait's method. One that is private and that only statics use is fine. Write the value out, with a constant for each computed part.
 - A repeat like `[const { Vec::new() }; 4]` in a function, if some value of its type owns anything. An atomic is fine, and so is `None` if it is written in place or is a constant with a value. Otherwise use `array::from_fn`.
 - A `dyn` or a generic function in a static, at a pointer, a float, a `char`, a `u32`, a `usize` or an `isize`. Call the function from a closure, as in `LazyLock::new(|| Vec::new())`. The `dyn`'s impl can't be built in or have a bound between lifetimes either, nor its trait starred clauses. A closure or a function as a `dyn Fn` is fine, unless its signature has a `usize` or an `isize`.
 - A raw pointer in a constant or a static. A static's `Vec` or `String` is fine, but with no cell only in its own crate.
@@ -189,7 +189,7 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 
 ### Making a `dyn`
 
-- A `dyn` that may outlive a type whose bounds its impl uses. Write `T: 'static`. A default `fn boxed(self) -> Box<dyn Parser<T>>` needs that too.
+- A `dyn` that may outlive a type whose bounds its impl uses. Write `T: 'static`. A default `fn boxed(self) -> Box<dyn Parser<T>>` needs that to.
 - A `dyn` that outlives a lifetime in its trait's arguments, as `dyn Fn(&'a u8) + 'static` does. Write `+ 'a`.
 - A `dyn` of a type that isn't `'static`, if one method lends from `self` and one returns `Self`. `clone` is such a method.
 - A `dyn` with an `async` method, of a type that is generic or isn't `'static`.
@@ -216,7 +216,7 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 - An invariant or partly lent variable that is returned early, and later borrows a local in only one arm. Use a second variable.
 - Using a type that is invariant in one lifetime at another, where each outlives the other. Write them as one, or `'static` for an `'a: 'static`.
 - A `drop` that uses a lifetime which it marks `#[may_dangle]`. Calling a method of `self` uses it, and so does dropping a value whose `drop` doesn't mark it.
-- Passing a type that is marked `#[may_dangle]` for a parameter that isn't. Mark the callee's too. A trait's mark doesn't count in a call through a bound, since an impl may lack it.
+- Passing a type that is marked `#[may_dangle]` for a parameter that isn't. Mark the callee's to. A trait's mark doesn't count in a call through a bound, since an impl may lack it.
 - A `drop` that uses a bound which mentions what it marks `#[may_dangle]`. `T: Drop` is the exception, so write that in place of `Vec<T>: Drop`. If the drop needs a supertrait of such a bound, write that as a bound of its own.
 - A call through a pointer or a `dyn` that mentions a type which is marked `#[may_dangle]`.
 - A guard that matches the same enum again, if its arm binds a field of an enum in an array inside it. An example is `Some([Some(n)]) if matches!(all, Some(_))`.
@@ -230,7 +230,7 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 - A pointer to a function with ghost parameters, starred clauses, or clauses about IO or locks. If it has no `requires*`, as `size_of` hasn't, point to a closure that calls it.
 - A pointer to a generic method of a type parameter. Write `|| T::run::<u8>()`.
 - A pointer to a function that needs a bound with a lifetime, such as `T: Parse<'a>`.
-- A pointer to a function that needs one of the pointer's free lifetimes to outlive a reference that each call picks. An example is `for<'a> fn(&'a &'b u8) -> &'a u8`. Bind `'b` too. Such a pointer then can't become a `dyn Fn` that fixes `'b`.
+- A pointer to a function that needs one of the pointer's free lifetimes to outlive a reference that each call picks. An example is `for<'a> fn(&'a &'b u8) -> &'a u8`. Bind `'b` to. Such a pointer then can't become a `dyn Fn` that fixes `'b`.
 - A total call of a pointer that is passed as an `Fn`. Its goals are false.
 - A pointer that a total function makes to itself, or to another total function in its cycle.
 - A pointer to a function that has over 16 parameters and a `requires` or an `ensures`.
@@ -239,7 +239,7 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 
 - Changing a lifetime that a type's fields put in a function pointer. An example is from `S<&'static u8>` to `S<&'a u8>`, for `struct S<T>(PhantomData<fn() -> T>)`. Write `fn() -> *const T`.
 - Changing a lifetime inside a function pointer, as from `fn(&'a u8)` to `fn(&'static u8)`.
-- Passing a struct through a pointer or a `dyn`, if the function uses its fields and one has a lifetime only by a bound. A raw pointer to it or a repeat of it counts too. Declare the bound on the struct, as in `Parser<'a, I: Iterator<Item = &'a u8>>`.
+- Passing a struct through a pointer or a `dyn`, if the function uses its fields and one has a lifetime only by a bound. A raw pointer to it or a repeat of it counts to. Declare the bound on the struct, as in `Parser<'a, I: Iterator<Item = &'a u8>>`.
 - Passing a generic struct with a field like `T::Item` as `Copy`, if no variable or slice parameter holds one.
 - Copying another crate's generic struct, if a private field holds one with a field like `T::Item`.
 - Using a field like `T::Item` in a function that opens a `dyn`.
@@ -249,7 +249,7 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 - A cast from a number to a raw pointer.
 - An invariant that compares values of a type parameter.
 - A const argument of more than 32 bits in a field, an impl's header, a closure or a static. It is the same for an array's length. Make the type or the function generic in it.
-- A constant index of about 100 million into `[x; N]`. Its proof exceeds AnTT's limits.
+- A constant index of about 100 million into `[x; N]`. Its prof exceeds AnTT's limits.
 - Ending a `&mut` inside a value with tens of thousands of nested fields.
 
 ### Async functions
@@ -258,10 +258,10 @@ A call *opens* a `dyn` if it needs the hidden type: the method is `final`, takes
 - Using a field with a `dyn Future` at a type parameter that can be opened, or any other field of that type. An example is `dyn Future<Output = T> + Clone`. Moving one whole is fine.
 - An `async fn` whose `requires` reads more of `this-call` than `ends`. Its polls are other calls.
 - Two `async fn`s that call each other. Box one of the futures in the same way.
-- An `await` in a branch or a loop, between a `&mut` variable's last use and its next assignment. Move that loop or branch into an `async fn` of its own.
+- An `await` in a branch or a lop, between a `&mut` variable's last use and its next assignment. Move that lop or branch into an `async fn` of its own.
 - An early exit between two `await`s, while a partly moved variable has a `&mut` that is used later.
 - Sharing a future that holds a type which is `Sync` and isn't `Send`. Examples are a `MutexGuard` and a `Box<dyn Sync>`. A type parameter needs only `Sync`.
-- Sending a future that awaits a bound's `async` method. Declare it as `-> impl Future + Send`. Any associated type that takes a lifetime needs that bound too.
+- Sending a future that awaits a bound's `async` method. Declare it as `-> impl Future + Send`. Any associated type that takes a lifetime needs that bound to.
 
 What a starred call or a statement by hand leaves is lost at the next `await`. Its `-rest` is an `AsyncRestAfterCall` or an `AsyncRestOf`, which sees no argument.
 
@@ -279,7 +279,7 @@ What is said of `unlock()` holds for any function whose spec is `releasing`.
 
 - In a total function, calling `unlock()` on a parameter's guard that has a level. Its `-owes_nothing` goal is false. Give the function the spec `releasing`.
 - Taking locks in order of rising level, even if every thread does. Give the first lock the higher level.
-- Inferring a closure's `total_if`. If it calls a function whose `total_if` reads `this-call.lock_limit`, write that clause on the closure too.
+- Inferring a closure's `total_if`. If it calls a function whose `total_if` reads `this-call.lock_limit`, write that clause on the closure to.
 - Holding a lock with a level across an `await`. Its `-owes_nothing` goal is false.
 - Branches that assign two guards with levels in opposite orders. An `-owes_nothing` goal is false. Put the first lock's guard in the same variable on each branch. A branch that takes both should also come before those that take one.
 - Calling `unlock()` in a total `async fn`, or in a function with clauses about IO. Drop a plain `Mutex`'s guard instead.
@@ -290,7 +290,7 @@ What is said of `unlock()` holds for any function whose spec is `releasing`.
 
 ### Invariants
 
-- A branch or a loop that ends with a `&mut` to a field of an array's element, if that has an invariant. An example is `if c { &mut all[0].x } else { &mut all[1].x }`. Choose between the elements instead.
+- A branch or a lop that ends with a `&mut` to a field of an array's element, if that has an invariant. An example is `if c { &mut all[0].x } else { &mut all[1].x }`. Chose between the elements instead.
 - A `&mut` to a field through an index, if its invariant is behind a reference or in a type with a model. An example is `&mut all[i].x` of a `[&mut S; N]`. Borrow `*all[i]` first.
 - Writing such a field through two more indices, as in `all[i].grid[j][k] = 1`.
 - Writing such a field while part of any element is borrowed.
@@ -313,7 +313,7 @@ One that only sheds markers, such as `Sync`, has none of these limits.
 
 - A closure that returns `F::Of<u8>`, or an impl that gives it as a type, where `F` is a parameter.
 - Calling a generic method, such as `hash`, of the bound on `F::Of<X>`.
-- Keeping its bound past the call, if its trait has several arguments that may end. An example is `L: Lend<T>`. Each type parameter or lifetime inside `Self` counts too, as in `(T, U): Lock`. Write `T: 'static`.
+- Keeping its bound past the call, if its trait has several arguments that may end. An example is `L: Lend<T>`. Each type parameter or lifetime inside `Self` counts to, as in `(T, U): Lock`. Write `T: 'static`.
 - A `dyn` whose hidden type has an `L::Item<'a>` among its arguments, or is one. Return an `impl Trait` instead.
 - Passing an `L::Item<'a>` through a `dyn` or a function pointer.
 - Passing an impl that wraps a parameter's, as `type Of<X> = Option<F::Of<X>>` does. So does `type Of<X> = (X, L::Item<'a>)`.
@@ -354,7 +354,7 @@ Most of these apply only to a type that isn't `Unpin`.
 - Using a `&pin mut dyn` from behind a `&`.
 - Calling a `dyn`'s method that returns `Self`, in a function that uses a pinned struct's fields.
 
-### Starred clauses and proofs by hand
+### Starred clauses and profs by hand
 
 - A call of a function whose starred clauses read a raw pointer, such as `ptr::write`. Its goal doesn't know which pointer is passed, so prove the statement by hand.
 - A statement by hand that uses a variable which is moved on only some paths.
@@ -373,7 +373,7 @@ Most of these apply only to a type that isn't `Unpin`.
 
 ## What gets "compiler bug"
 
-Some valid code has no generated proof, and the compiler doesn't name the reason. These are among the known forms:
+Some valid code has no generated prof, and the compiler doesn't name the reason. These are among the known forms:
 
 - Using a variable while a `Vec`, a `Box` or an iterator holds a closure that borrowed it mutably. The same goes for assigning one that the closure only reads, if it also owns a value with a destructor. Drop the holder first.
 - Meeting `for<'b> G::Key<'b>: Keep<'b, G>` by an impl whose `Key<'b>` ignores `'b`, if `Keep`'s method returns a `&'b`.

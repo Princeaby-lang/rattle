@@ -58,7 +58,7 @@ from mathlib.Prelude.Algebra use
     Ring-to_add_comm_group, SMulZeroClass-to_smul, Semifield-to_comm_semiring, Semigroup-to_mul,
     SemigroupWithZero-to_semigroup, Semiring-to_add_comm_monoid, SubNegMonoid-to_add_monoid,
     SubNegMonoid-to_sub, Submodule-set_like, add-sub_cancel_right, algebra_map-coe-pow, conj,
-    map-one, map-sum, map-zero, mul_assoc, mul_boole, mul_comm, neg-eq-zero, neg-neg, one-ne-zero,
+    map-one, map-sum, map-zero, mul_assoc, mul_bole, mul_comm, neg-eq-zero, neg-neg, one-ne-zero,
     one-pow, pow_nonneg, sq-eq-sq₀, sub-add, sub_nonneg, two-mul, zero-le-one, ∑∈, #◌, ∑◌, ◌→ₗ⟨◌⟩◌,
     ◌≃ₗ⟨◌⟩◌
 from mathlib.Prelude.Analysis use
@@ -156,7 +156,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use decidable_eq
   pub from mathlib.Core.Data.Subtype.Basic.Subtype use forall
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Analysis use inner-sum
 
 mod _ {ℓ κ μ} (𝕜 : Type ℓ) ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃rc𝕜 : RcLike 𝕜⦄
@@ -278,7 +278,7 @@ pub mod Orthonormal where
               fun_ext λ j. fun_ext λ a.
                 inner-smul_right (v i) (v j) a
                 ∙ ap (a *◌) ((iff_ite {v = v}).0 hv i j)
-                ∙ mul_boole (i ≡ᵖ j) ⦃dP = classical⦄ a)
+                ∙ mul_bole (i ≡ᵖ j) ⦃dP = classical⦄ a)
           ∙ Finsupp.sum-ite-eq l i (λ _ a. a)
           ∙ by_em (El (i ∈ᵖ l.support))
               (λ h. ite-eq_left {h = Finset.decidable_mem i l.support} h {e = 𝟘})
@@ -294,8 +294,8 @@ pub mod Orthonormal where
           → ⟪ v i ， ∑∈ s (λ i. l i • v i) ⟫_⟨ 𝕜 ⟩ ≡ l i
       inner_right_sum hv l {s} {i} hi =
           let instance iι = classical_eq {α = ι} in
-          simp (Root.inner-sum {𝕜 = 𝕜} {E = E} {ι = ι}, inner-smul_right {𝕜 = 𝕜} {E = E},
-            λ (x : ι). (iff_ite).0 hv i x, λ (x : ι). mul_boole (i ≡ᵖ x) (l x),
+          simp (Rot.inner-sum {𝕜 = 𝕜} {E = E} {ι = ι}, inner-smul_right {𝕜 = 𝕜} {E = E},
+            λ (x : ι). (iff_ite).0 hv i x, λ (x : ι). mul_bole (i ≡ᵖ x) (l x),
             Finset.sum-ite-eq {ι = ι} _, ite-eq_left hi)
 
       -- The inner product of a linear combination of a set of orthonormal vectors with one of those
@@ -322,7 +322,7 @@ pub mod Orthonormal where
           ∙ Finset.sum_congr refl (λ x _.
             inner-smul_left (v x) (v i) (l x)
             ∙ ap (⟦ conj 𝕜 ⟧ (l x) *◌) ((iff_ite {v = v}).0 hv x i)
-            ∙ mul_boole (x ≡ᵖ i) ⦃dP = classical⦄ (⟦ conj 𝕜 ⟧ (l x)))
+            ∙ mul_bole (x ≡ᵖ i) ⦃dP = classical⦄ (⟦ conj 𝕜 ⟧ (l x)))
           ∙ Finset.sum-ite-eq' s i (λ x. ⟦ conj 𝕜 ⟧ (l x))
           ∙ ite-eq_left {h = Finset.decidable_mem i s} hi {α = 𝕜}
 
@@ -378,7 +378,7 @@ pub mod Orthonormal where
       inner_left_right_Finset hv {a} =
           let instance iι = classical_eq {α = ι} in
           simp (λ (x x' : ι). (iff_ite).0 hv x' x,
-            λ (x x' : ι). mul_boole (x' ≡ᵖ x) ⦃dP = classical⦄ (a x x'),
+            λ (x x' : ι). mul_bole (x' ≡ᵖ x) ⦃dP = classical⦄ (a x x'),
             Finset.sum-ite-eq' {ι = ι} {M = 𝕜} _, Finset.sum-ite-mem {ι = ι} {M = 𝕜} _,
             Finset.inter_self {α = ι} _)
 
@@ -727,13 +727,13 @@ pub mod Orthonormal where
             (RcLike.mul-conj z, ← algebra_map-coe-pow {R = ℝ} {A = 𝕜} ‖ z ‖ 2, RcLike.of_real-re) in
         let a1 : ⟪ x ， ∑∈ s (λ i. ⟪ v i ， x ⟫_⟨ 𝕜 ⟩ • v i) ⟫_⟨ 𝕜 ⟩
             ≡ ∑∈ s (λ i. ⟪ v i ， x ⟫_⟨ 𝕜 ⟩ * ⟦ conj 𝕜 ⟧ ⟪ v i ， x ⟫_⟨ 𝕜 ⟩) =
-          Root.inner-sum s _ x
+          Rot.inner-sum s _ x
           ∙ Finset.sum_congr refl λ i _.
             inner-smul_right x (v i) ⟪ v i ， x ⟫_⟨ 𝕜 ⟩
             ∙ ap (⟪ v i ， x ⟫_⟨ 𝕜 ⟩ *◌) (sym (inner-conj_symm x (v i))) in
         let a2 : ⟪ ∑∈ s (λ i. ⟪ v i ， x ⟫_⟨ 𝕜 ⟩ • v i) ， ∑∈ s (λ i. ⟪ v i ， x ⟫_⟨ 𝕜 ⟩ • v i) ⟫_⟨ 𝕜 ⟩
             ≡ ∑∈ s (λ i. ⟪ v i ， x ⟫_⟨ 𝕜 ⟩ * ⟦ conj 𝕜 ⟧ ⟪ v i ， x ⟫_⟨ 𝕜 ⟩) =
-          Root.inner-sum {E = E} s _ _
+          Rot.inner-sum {E = E} s _ _
           ∙ Finset.sum_congr refl (λ i _.
             sum-inner {E = E} s _ _
             ∙ Finset.sum_congr refl λ j _.

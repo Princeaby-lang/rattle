@@ -33,7 +33,7 @@
 -- family over `Set.Iic (Order.succ i)`, but at a limit node, recursion stops working: we have
 -- natural families over all `Set.Iic j` for each `j < i`, but we need to know that they glue
 -- together to form a natural family over all `l < i` (`Set.Iio i`). This intricacy did not occur to
--- the author when he thought he had a proof and set out to formalize it. Fortunately he was able to
+-- the author when he thought he had a prof and set out to formalize it. Fortunately he was able to
 -- figure out an additional `compat` condition (compatibility with the bijections
 -- `F (Order.succ i) ≃ F i × X i` in the `X` component) that guarantees uniqueness
 -- (`InverseSystem.unique_PEquivOn`) and hence gluability (well-definedness): see
@@ -88,14 +88,14 @@ from mathlib.Prelude.Base use
     Coded, El, Enc, H, Mere, Nonempty, Subtype, ap, ap₂, back, by_prf, code_of, codes, dec, enc,
     eq_self, fun_ext, fun_ext⁻, heq_of_eq, in_all, in_all₃, in_and, in_eq, in_ex, in_not, in_refl,
     obtain, obtain₃, or_elim, out_all, out_eq, out_ex, out_not, path_j, recode, refl, subst,
-    subst⁻¹, sym, witness₃, Π_coded, Π_encodes, Π_proof_encodes, Π_reads, Ω, ↔_mpr, ↔_symm, ∀ᵖ, ∀₂ᵖ,
+    subst⁻¹, sym, witness₃, Π_coded, Π_encodes, Π_prof_encodes, Π_reads, Ω, ↔_mpr, ↔_symm, ∀ᵖ, ∀₂ᵖ,
     ∀₃ᵖ, ∃ᵖ, ∃₂, ∃₃, ∃₃ᵖ, ∃₄, ≡_reads, ¬ᵖ◌, ↥◌, ◌<ᵖ◌, ◌<◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌∩◌,
     ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟦◌⟧, ⟪◌⟫
 from std.Equiv use ◌≃◌
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
   pub from mathlib.Basic.Nonempty.Classical use arbitrary
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use rec, rec_refl
 mod Equiv where
@@ -129,7 +129,7 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use ext
   pub from mathlib.Order.Interval.Set.Defs.Set use mem-Iic
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ, inter, wrap
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iic, Iio, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iic, Iio, Io
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
@@ -138,7 +138,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Core.Prelude.Subtype use coded
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- A directed system is a functor from a category (directed poset) to another category.
@@ -505,8 +505,8 @@ pub mod DirectLimit where
           (⟦ f₁ z.fst i hzi ⟧⟨ flT₁ z.fst i hzi ⟩ z.snd)
           (⟦ f₂ w.fst i hwi ⟧⟨ flT₂ w.fst i hwi ⟩ w.snd)
   lift₂_aux {F₁} {F₂} f₁ ⦃flT₁⦄ f₂ ⦃flT₂⦄ ih compat z w =
-      let j = Classical.choose (enc (exists_ge-ge z.fst w.fst)) in
-      let p = Classical.choose_spec (enc (exists_ge-ge z.fst w.fst)) in
+      let j = Classical.chose (enc (exists_ge-ge z.fst w.fst)) in
+      let p = Classical.chose_spec (enc (exists_ge-ge z.fst w.fst)) in
       (ih j (⟦ f₁ z.fst j (p ⬝₀) ⟧⟨ flT₁ z.fst j (p ⬝₀) ⟩ z.snd)
           (⟦ f₂ w.fst j (p ⬝₁) ⟧⟨ flT₂ w.fst j (p ⬝₁) ⟩ w.snd),
         in_all₃ λ k hzk hwk. obtain (exists_ge-ge j k) λ i (hji, hki). in_eq (
@@ -687,7 +687,7 @@ pub mod InverseSystem where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {f : (i j : ι) → i ≤ j → F j → F i} → Mere (InverseSystem f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     mod _ ⦃cF : (a : ι) → Coded (F a)⦄ {f : (i j : ι) → i ≤ j → F j → F i} where
       pub intro :
@@ -766,7 +766,7 @@ pub mod InverseSystem where
       -- If `i` is a limit in a well-ordered type indexing a family of types,
       -- then `PiLt X i` is the limit of all `PiLt X j` for `j < i`.
       unfoldable pub pi_lt_lim : PiLt X i ≃ ↥ (limit {F = PiLt X} (λ _ _. pi_lt_proj) i)
-      unfolding limit Set Set.Iio Set.Ioo ◌∈ᵖ◌ ◌≤ᵖ◌
+      unfolding limit Set Set.Iio Set.Io ◌∈ᵖ◌ ◌≤ᵖ◌
       pi_lt_lim =
           Equiv.mk (λ f. (λ j. pi_lt_proj {X = X} (le_of_lt j.1) f, in_all₃ λ _ _ _. in_refl))
             (λ f l.
@@ -930,7 +930,7 @@ pub mod InverseSystem where
             ⦃d = Π_encodes
               ⦃a = λ _.
                 Π_encodes
-                  ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄⦄
+                  ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄⦄
             h
 
       pub «unfold» : (h : IsNatEquiv f equiv)
@@ -942,7 +942,7 @@ pub mod InverseSystem where
             ⦃d = Π_encodes
               ⦃a = λ _.
                 Π_encodes
-                  ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes ⦃a = λ _. Π_proof_encodes⦄⦄⦄⦄⦄
+                  ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes ⦃a = λ _. Π_prof_encodes⦄⦄⦄⦄⦄
             h
 
     pub pi_equiv_succ {ℓ κ μ} :
@@ -1241,7 +1241,7 @@ pub mod InverseSystem where
           (λ a lim ih. in_all₃ λ h x l.
             let m = Order.IsSuccPrelimit.mid lim (oi l.1) in
             let hm : El (l.0 <ᵖ m.0 ∧ᵖ m.0 <ᵖ a) =
-              unfold Set.Ioo Set.Unwrapᵖ Set.wrap ◌∈ᵖ◌ in m.1 in
+              unfold Set.Io Set.Unwrapᵖ Set.wrap ◌∈ᵖ◌ in m.1 in
             let le = le_of_lt (hm ⬝₁) in
             let hk = IsLowerSet.unfold hs a m.0 le h in
             in_eq (g le h hk x l (hm ⬝₀) λ y l'. out_eq (ih m.0 (hm ⬝₁) ⬝ hk ⬝ y ⬝ l')))
@@ -1353,7 +1353,7 @@ pub mod InverseSystem where
         (hi : Order.IsSuccPrelimit i)
         (e : (j : ↥ (Set.Iio i)) → PEquivOn f equiv_succ (Set.Iic j.0))
         → PEquivOn f equiv_succ (Set.Iio i)
-    unfolding PEquivOn.restrict limit Set Set.Iic Set.Iio Set.Ioo Set.Subsetᵖ ◌∈ᵖ◌ ◌∧ᵖ◌ ◌≤ᵖ◌
+    unfolding PEquivOn.restrict limit Set Set.Iic Set.Iio Set.Io Set.Subsetᵖ ◌∈ᵖ◌ ◌∧ᵖ◌ ◌≤ᵖ◌
     p_equiv_on_glue {F} {X} {i} {f} hi e = record {
       equiv =
           ⟦ Equiv.symm (pi_lt_lim {X = λ j. F j ≃ PiLt X j} hi) ⟧

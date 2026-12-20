@@ -17,7 +17,7 @@ use RattleAssembly.State as Regs
 from RattleAssembly.State use Registers
 from RattleFunction.Processor use Cpu, Image, plain
 from RattleLanguage.Bytes use in_range
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -43,7 +43,7 @@ ours R15 = Regs.r15
 -- The next instruction keeps to its rights, and leaves this memory.
 abbrev pub Leads : (chip : Chip)
     → Image
-    → (readable writable : ℕ → Bool) → Cpu chip.Registers
+    → (readable writable : ℕ → Bol) → Cpu chip.Registers
     → (Then : chip.Registers → Type 0) → Asm.Memory
     → Type 0
 Leads chip image readable writable cpu Then m =
@@ -83,14 +83,14 @@ pub record Obeys (chip : Chip) (image : Image) (start : ℕ) (code : List Instru
       → Before (label n ∷ rest) s real
       → Before rest s real
   pub jumps :
-      (readable writable : ℕ → Bool) (cpu : Cpu chip.Registers) (rest : List Instruction)
+      (readable writable : ℕ → Bol) (cpu : Cpu chip.Registers) (rest : List Instruction)
       (s : Registers) (n : ℕ)
       → AreBytes image
       → Before (jump n ∷ rest) s cpu.registers
       → Leads chip image readable writable cpu (Before (after_label n code) s) cpu.bytes
   pub branches :
-      (readable writable : ℕ → Bool) (cpu : Cpu chip.Registers) (rest : List Instruction)
-      (s : Registers) (c : Condition) (n : ℕ) (is_taken : Bool)
+      (readable writable : ℕ → Bol) (cpu : Cpu chip.Registers) (rest : List Instruction)
+      (s : Registers) (c : Condition) (n : ℕ) (is_taken : Bol)
       → AreBytes image
       → Before (jump_if c n ∷ rest) s cpu.registers
       → Operations.test c s.flags ≡ some is_taken
@@ -98,7 +98,7 @@ pub record Obeys (chip : Chip) (image : Image) (start : ℕ) (code : List Instru
           (Before (cond is_taken (after_label n code) rest) s)
           cpu.bytes
   pub performs :
-      (readable writable : ℕ → Bool) (cpu : Cpu chip.Registers) (rest : List Instruction)
+      (readable writable : ℕ → Bol) (cpu : Cpu chip.Registers) (rest : List Instruction)
       (s : Registers) (it : Operation) (rights : Asm.Rights) (next : Registers) (m : Asm.Memory)
       → AreBytes image
       → Before (perform it ∷ rest) s cpu.registers

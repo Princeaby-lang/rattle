@@ -45,7 +45,7 @@ fn places(
         }
         (_, Node::Def(d, _)) => {
             let row = tc.row_of_def(d)?;
-            let passed = row.shared_with(&tc.looks.around().blocks);
+            let passed = row.shared_with(&tc.loks.around().blocks);
             let passed = passed.filter(|_| matches!(tree[text], syntax::Tm::Global(..)));
             Some((names(&row.telescope), passed.map_or(0, |it| it.1 as usize)))
         }
@@ -58,8 +58,8 @@ fn places(
             let labels = tc.m.labels(ty);
             let k = (tc.m.terms.labels(labels).iter()).position(|&it| it == label)?;
             let row = tc
-                .looks
-                .row(tc.looks.field(tc.m.outer_id(r.0).1, k as u32)?);
+                .loks
+                .row(tc.loks.field(tc.m.outer_id(r.0).1, k as u32)?);
             matches!(row.kind, Kind::Field { .. }).then_some(())?;
             Some((names(row.telescope.get(params.len() + 1..)?), 0))
         }
@@ -75,7 +75,7 @@ pub fn implicit_name<'a>(tc: &Tc<'a, '_>, head: Tm, j: usize) -> Option<&'a str>
 
 /// Whether the side shows its blanks only in arguments of the head that the text leaves out or writes as `_`, and for which a comparison
 /// has found a term, as in `sym (l _)`. `entry` is applied to `off` blanks that its text leaves off; `right`: the side is the right one.
-pub fn shows_what_was_compared(tc: &mut Tc, entry: &Opened, off: usize, right: bool) -> bool {
+pub fn shows_what_was_compared(tc: &mut Tc, entry: &Opened, off: usize, right: bol) -> bol {
     let tree = tc.tree;
     let syntax::Tm::App(text, written) = tree[entry.text] else {
         return false;

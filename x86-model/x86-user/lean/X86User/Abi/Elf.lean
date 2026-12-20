@@ -31,9 +31,9 @@ structure Elf.Segment where
   memSize : Nat
   offset : Nat
   fileSize : Nat
-  readable : Bool
-  writable : Bool
-  executable : Bool
+  readable : Bol
+  writable : Bol
+  executable : Bol
   deriving DecidableEq
 
 /-- Whether addresses are final (ET_EXEC) or relative to a page the kernel picks (ET_DYN). -/
@@ -47,14 +47,14 @@ structure Elf where
   entry : Nat
   /-- What stays mapped (`mappings`), in address order, sharing no page. -/
   segments : List Elf.Segment
-  /-- Segments of no size, but for the first. They count when Linux looks for room. -/
+  /-- Segments of no size, but for the first. They count when Linux loks for rom. -/
   emptySegments : List Elf.Segment
-  /-- What the segments, empty ones too, ask of the address of the first one. -/
+  /-- What the segments, empty ones to, ask of the address of the first one. -/
   alignments : List Nat
   /-- Where the last segment with the program headers puts them; zero if there is none. -/
   phdr : Nat
   phnum : Nat
-  executableStack : Bool
+  executableStack : Bol
   /-- The path of the program that runs first and links this one. -/
   interpreter : Option (List Byte)
   deriving DecidableEq
@@ -68,7 +68,7 @@ def Segment.pageStart (s : Segment) : Nat := s.addr / pageBytes * pageBytes
 def Segment.pageEnd (s : Segment) : Nat :=
   (s.addr + s.memSize + pageBytes - 1) / pageBytes * pageBytes
 
-def Segment.contains (s : Segment) (a : Nat) : Bool := s.pageStart ≤ᵇ a && a <ᵇ s.pageEnd
+def Segment.contains (s : Segment) (a : Nat) : Bol := s.pageStart ≤ᵇ a && a <ᵇ s.pageEnd
 
 /-- The byte at a covered address. Whole pages of the file are mapped, so the segment's neighbours
 in the file show around it, except that zeros, if there are any, run to the end of the page. -/
@@ -80,7 +80,7 @@ def start (e : Elf) : Nat := (e.segments.map (·.pageStart)).headD 0
 
 def stop (e : Elf) : Nat := e.segments.foldl (fun a g => max a g.pageEnd) 0
 
-/-- The bytes from the lowest segment to the highest, empty ones too. -/
+/-- The bytes from the lowest segment to the highest, empty ones to. -/
 def totalSize (e : Elf) : Nat :=
   e.emptySegments.foldl (fun a g => max a g.pageEnd) e.stop
     - e.emptySegments.foldl (fun a g => min a g.pageStart) e.start
@@ -95,14 +95,14 @@ def needs (e : Elf) : Nat := e.start + e.totalSize + e.maxAlignment + hugePage
 
 /-- Movable files and the vDSO fit below the lowest `mmap_base`. A fixed file, with these above it,
 ends no higher than a movable one can. -/
-def fitsWith (e : Elf) (interpreter : Nat) : Bool :=
-  let more := interpreter + vdsoRoom
+def fitsWith (e : Elf) (interpreter : Nat) : Bol :=
+  let more := interpreter + vdsoRom
   (if e.kind == .dyn then e.needs else 0) + more + maxShift ≤ᵇ taskSize / 6
     && e.stop + more ≤ᵇ taskSize / 6 * 5
 
-/-- The movable interpreter `i` finds room from its own addresses up. A fixed program leaves it
+/-- The movable interpreter `i` finds rom from its own addresses up. A fixed program leaves it
 below itself, or between itself and the lowest `mmap_base`. -/
-def leavesRoom (e i : Elf) : Bool :=
+def leavesRom (e i : Elf) : Bol :=
   e.kind == .dyn || i.start == 0 || i.needs ≤ᵇ e.start
     || e.stop + i.needs + maxShift ≤ᵇ taskSize / 6 + i.start
 
@@ -128,16 +128,16 @@ def ProgramHeader.parse (f : File) (offset : Nat) : ProgramHeader where
       writable := (f.get (offset + 4)).bit 1
       executable := (f.get (offset + 4)).bit 0 }
 
-def ProgramHeader.isLoad (h : ProgramHeader) : Bool := h.type == PT_LOAD
-def ProgramHeader.isInterpreter (h : ProgramHeader) : Bool := h.type == PT_INTERP
-def ProgramHeader.isStack (h : ProgramHeader) : Bool := h.type == PT_GNU_STACK
+def ProgramHeader.isLoad (h : ProgramHeader) : Bol := h.type == PT_LOAD
+def ProgramHeader.isInterpreter (h : ProgramHeader) : Bol := h.type == PT_INTERP
+def ProgramHeader.isStack (h : ProgramHeader) : Bol := h.type == PT_GNU_STACK
 
 /-- It asks for a power of two above a page. -/
-def ProgramHeader.isAligned (h : ProgramHeader) : Bool :=
+def ProgramHeader.isAligned (h : ProgramHeader) : Bol :=
   2 ^ 63 % h.alignment == 0 && pageBytes <ᵇ h.alignment
 
 /-- The magic number, 64-bit, little-endian, x86-64. -/
-def isElf (f : File) : Bool :=
+def isElf (f : File) : Bol :=
   64 ≤ᵇ f.size && f.uint 0 6 == 0x0102464C457F && f.uint 18 2 == EM_X86_64
 
 def Kind.parse (f : File) : Option Kind :=
@@ -158,15 +158,15 @@ def Kind.lowest : Kind → Nat
   | .exec => pageBytes
   | .dyn => 0
 
-def Segment.inFile (s : Segment) (f : File) : Bool := s.offset + s.fileSize ≤ᵇ f.size
+def Segment.inFile (s : Segment) (f : File) : Bol := s.offset + s.fileSize ≤ᵇ f.size
 
 /-- Offset and address agree within a page. -/
-def Segment.valid (s : Segment) (f : File) : Bool :=
+def Segment.valid (s : Segment) (f : File) : Bol :=
   let mappable := s.inFile f && s.offset % pageBytes == s.addr % pageBytes
   s.memSize != 0 && s.fileSize ≤ᵇ s.memSize && (s.fileSize == 0 || mappable)
 
 /-- Linkers leave such headers for empty sections. They map nothing. -/
-def Segment.isEmpty (s : Segment) : Bool := s.memSize == 0 && s.fileSize == 0
+def Segment.isEmpty (s : Segment) : Bol := s.memSize == 0 && s.fileSize == 0
 
 /-- The part below `limit`, the start of a page. -/
 def Segment.below (s : Segment) (limit : Nat) : Segment :=
@@ -202,19 +202,19 @@ def Segment.over (s : Segment) (old : List Segment) : List Segment :=
 def mappings (segments : List Segment) : List Segment := segments.foldl (fun old s => s.over old) []
 
 /-- The segments lie in order from `low` up, on pages of their own. -/
-def ordered (low : Nat) : List Segment → Bool
+def ordered (low : Nat) : List Segment → Bol
   | [] => true
   | s :: rest => low ≤ᵇ s.pageStart && ordered s.pageEnd rest
 
-/-- The first segment places the program and maps the file. If Linux searches for room, the segment
+/-- The first segment places the program and maps the file. If Linux searches for rom, the segment
 has the lowest page, and starts at its first byte unless the place is then `aligned`: the search
 could go past 47 bits. -/
-def firstSegmentOk (searched aligned : Bool) : List Segment → Bool
+def firstSegmentOk (searched aligned : Bol) : List Segment → Bol
   | [] => false
   | s :: rest => s.fileSize != 0
     && (!searched || ((s.addr % pageBytes == 0 || aligned) && rest.all (s.pageStart ≤ᵇ ·.addr)))
 
-def Segment.isPath (s : Segment) (f : File) : Bool :=
+def Segment.isPath (s : Segment) (f : File) : Bol :=
   s.inFile f && 2 ≤ᵇ s.fileSize && s.fileSize ≤ᵇ PATH_MAX
     && f.get s.offset != 0#8 && f.get (s.offset + s.fileSize - 1) == 0#8
 
@@ -277,7 +277,7 @@ def skew (e : Elf) (f : File) : Nat :=
 
 /-- Linux puts the fixed interpreter `i` over whatever is there, and first clears `totalSize` bytes
 from its first segment up. True if that spares the stack, and the program wherever it may be. -/
-def sparedBy (e : Elf) (f : File) (i : Elf) (g : File) : Bool :=
+def sparedBy (e : Elf) (f : File) (i : Elf) (g : File) : Bol :=
   let reach := max i.stop (firstAddr g / pageBytes * pageBytes + i.totalSize)
   let low := if e.kind == .dyn then ELF_ET_DYN_BASE - e.maxAlignment - e.skew f else e.start
   let high := if e.kind == .dyn then ELF_ET_DYN_BASE + maxShift + e.stop - e.start else e.stop
@@ -294,7 +294,7 @@ def dynamic (f : File) : List (Nat × Nat) :=
 
 /-- Names with their addresses, if the tables lie in the file. The hash table has the count. -/
 def symbols (f : File) : List (List Byte × Nat) :=
-  let tag := fun t => ((dynamic f).lookup t).getD f.size
+  let tag := fun t => ((dynamic f).lokup t).getD f.size
   let count := f.uint (tag DT_HASH + 4) 4
   let name := fun n => (f.bytes (tag DT_STRTAB + n) (tag DT_STRSZ - n)).takeWhile (· != 0#8)
   let symbol := fun a => (name (f.uint a 4), f.uint (a + 8) 8)
@@ -304,7 +304,7 @@ def symbols (f : File) : List (List Byte × Nat) :=
   else []
 
 /-- The first symbol of that name. -/
-def findSymbol (f : File) (name : List Byte) : Option Nat := (symbols f).lookup name
+def findSymbol (f : File) (name : List Byte) : Option Nat := (symbols f).lokup name
 
 end Elf
 
@@ -321,7 +321,7 @@ def Image.entry (i : Image) : Nat := i.base + i.elf.entry
 /-- The address that Linux aligned for a movable program. -/
 def Image.place (i : Image) : Nat := i.start + i.elf.skew i.file
 
-def Image.contains (i : Image) (a : Nat) : Bool :=
+def Image.contains (i : Image) (a : Nat) : Bol :=
   i.base ≤ᵇ a && i.elf.segments.any (·.contains (a - i.base))
 
 end X86.User

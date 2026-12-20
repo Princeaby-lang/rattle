@@ -10,9 +10,9 @@ from Rattle.object.types use contents-Contents as Kinds, contents-Pointer as Poi
 from RattleLanguage.Options use all, bind, only_if, repeat
 from RattleMini.Item use Item, Places
 from RattleMini.Symbols use symbol_for
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -30,7 +30,7 @@ abbrev pub total : List Chunk → ℕ
 total [] = 0
 total (first ∷ rest) = size_of first + total rest
 
-abbrev pub is_zero : Chunk → Bool
+abbrev pub is_zero : Chunk → Bol
 is_zero (literal bytes) = all (eqb 0) bytes
 is_zero (zeros _) = true
 is_zero (pointer _ _) = false
@@ -79,7 +79,7 @@ lay from end (first ∷ rest) = elim (leb from first.0) [
 pub record Datum : Type 0 where
   pub chunks : List Chunk
   pub align : ℕ
-  pub is_writable : Bool
+  pub is_writable : Bol
 
 abbrev pub needs_in : List Chunk → List Item
 needs_in [] = []
@@ -98,7 +98,7 @@ pointers_in places offset (pointer item addend ∷ rest) = bind (symbol_for plac
       λ later. some (record { offset = offset; target = symbol; addend = addend } ∷ later)
 pointers_in places offset (other ∷ rest) = pointers_in places (offset + size_of other) rest
 
-abbrev pub kind_for : (is_writable : Bool) → Data → Contents
+abbrev pub kind_for : (is_writable : Bol) → Data → Contents
 kind_for true = Kinds.Variable
 kind_for false = Kinds.Constant
 

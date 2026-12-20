@@ -12,7 +12,7 @@ namespace X86.Sem
 
 /-- The low bits of CR3 that count without context identifiers: two cache controls, and under PAE
 paging part of the address. -/
-def usedRootBits (r : Paging) : Bits 12 := if Walk.topLevel r == .paePdpt then 0xFF8#12 else 0x18#12
+def usedRotBits (r : Paging) : Bits 12 := if Walk.topLevel r == .paePdpt then 0xFF8#12 else 0x18#12
 
 /-- The physical address of a guest-physical one. Without nested paging they are equal. -/
 def hostAddress (a : PAddr) (kind : AccessKind) : Sem PAddr := do
@@ -27,9 +27,9 @@ def pdptes (r : Paging) : Sem (List PageEntry) :=
     parAll ((List.range 4).map fun i => load 64 (List.range' (table + 8 * i) 8))
 
 /-- 32-bit paging with the upper half of CR3 set is not modelled where that half may count. -/
-def checkShortRoot (r : Paging) : Sem Unit := do
+def checkShortRot (r : Paging) : Sem Unit := do
   let wide := r.cr0.pg && !r.cr4.pae && r.cr3.frame >>> 20 != 0#40
-  stuckIf (wide && (← quirk .shortPagingWideRoot))
+  stuckIf (wide && (← quirk .shortPagingWideRot))
 
 /-- The top entries with reserved bits. -/
 def badPdptes (r : Paging) (top : List PageEntry) : Sem (List PageEntry) := do

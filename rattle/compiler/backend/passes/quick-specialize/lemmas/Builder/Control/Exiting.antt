@@ -40,12 +40,12 @@ from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use AreAmong, Ready
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
-abbrev rewritten : Builder → List Instruction → Bool → Builder
+abbrev rewritten : Builder → List Instruction → Bol → Builder
 rewritten old out is_reachable = record old { out = out; is_reachable = is_reachable }
 
 abbrev IsNearly : (old now : State) (target : ℕ) → Type 1
@@ -64,7 +64,7 @@ StillNests old new target =
     → IsNesting (map instruction_of old) scopes
     → IsNesting (map instruction_of new) scopes
 
-pub record IsExiting (old : Builder) (out : List Instruction) (is_reachable : Bool) (target : ℕ)
+pub record IsExiting (old : Builder) (out : List Instruction) (is_reachable : Bol) (target : ℕ)
     : Type 1 where
   pub leaving : IsLeaving (state_of old) (state_of (rewritten old out is_reachable)) target
   pub moves : OnlyMoves old.out out none
@@ -96,7 +96,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
     nests = λ _ _ p. p;
   }
 
-  pub can_redirect : (front : List Instruction) (end : Instruction) (was : Bool)
+  pub can_redirect : (front : List Instruction) (end : Instruction) (was : Bol)
       → (op_of end.op ≡ Op.end_block) × (length (front ++ [ end ]) ≤ no_index)
       → IsExiting old (front ++ [ end ]) was target
       → CanRedirect front end.c target
@@ -118,7 +118,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
               (moves_then old.out _ front none it.moves (moves_by_pop front end)) sound.has_flags;
       }
 
-  pub block_goes : (front new : List Instruction) (end : Instruction) (was is_reachable : Bool)
+  pub block_goes : (front new : List Instruction) (end : Instruction) (was is_reachable : Bol)
       → (op_of end.op ≡ Op.end_block) × (length (front ++ [ end ]) ≤ no_index)
       → (end.a ≡ 0 → is_reachable ≡ false) × (is_reachable ≡ false → end.a ≡ 0)
       → Redirects front new end.c target
@@ -187,7 +187,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
                 sees.foresees.expects),
           gains)
 
-  pub has_target : (out : List Instruction) (is_reachable : Bool)
+  pub has_target : (out : List Instruction) (is_reachable : Bol)
       → IsExiting old out is_reachable target
       → target < length out
   has_target out _ it =
@@ -195,7 +195,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
       let inside = op_is_inside (map instruction_of out) target λ p. false≢true (rw p at is_one) in
       omega only (inside, length-map out instruction_of)
 
-  pub last_has_block : (out : List Instruction) (is_reachable : Bool)
+  pub last_has_block : (out : List Instruction) (is_reachable : Bol)
       → IsExiting old out is_reachable target
       → LastHasBlock out
   last_has_block out _ it last small found is_end =
@@ -205,7 +205,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
         rw is at (links.needed (length out - 1) (rw is is_end)).2 in
       omega only earlier
 
-  pub can_link_last : (out : List Instruction) (is_reachable : Bool)
+  pub can_link_last : (out : List Instruction) (is_reachable : Bol)
       → length out ≤ no_index
       → IsExiting old out is_reachable target
       → CanLink (out ++ [ row_of Kind.Exit 0 0 0 0 target ]) (length out) target

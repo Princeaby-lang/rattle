@@ -56,16 +56,16 @@ mod Even where
 mod Fin where
   pub from mathlib.Algebra.Arithmetic.FinPrelude use is_lt
   pub from mathlib.Data.Fintype.BigOperators.Fin use sum-univ-eq-sum-range
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum_congr
   pub from mathlib.Algebra.BigOperators.Group.Finset.Lemmas.Finset use Even-sum
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
   pub from mathlib.Algebra.Order.BigOperators.Group.LocallyFinite.Finset use
-      sum-Ioc-add-eq-sum-Icc, sum-Ioo-add-eq-sum-Ioc
+      sum-Ioc-add-eq-sum-Icc, sum-Io-add-eq-sum-Ioc
   pub from mathlib.Algebra.Order.Interval.Finset.SuccPred.Finset use Iio-add-one-eq-Iic
   pub from mathlib.Order.Interval.Finset.Basic.Finset use Icc-bot
-  pub from mathlib.Order.Interval.Finset.Defs.Finset use Iic, Ioo, mem-Iic, mem-Ioo
+  pub from mathlib.Order.Interval.Finset.Defs.Finset use Iic, Io, mem-Iic, mem-Io
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum
   unfoldable pub from mathlib.Data.Fintype.Defs.Finset use univ
 mod List where
@@ -84,7 +84,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Even use Even
 
   pub mod Even where
@@ -121,12 +121,12 @@ pub mod Nat where
   large_schroder-zero = refl
 
   pub large_schroder-one : large_schroder 1 ≡ 2
-  unfolding Fin.foldr Fin.foldr-loop Finset.sum Finset.univ List.foldr List.of_fn Multiset.foldr
+  unfolding Fin.foldr Fin.foldr-lop Finset.sum Finset.univ List.foldr List.of_fn Multiset.foldr
       Multiset.map Multiset.sum large_schroder sub
   large_schroder-one = refl
 
   pub large_schroder-two : large_schroder 2 ≡ 6
-  unfolding Fin.foldr Fin.foldr-loop Finset.sum Finset.univ List.foldr List.of_fn Multiset.foldr
+  unfolding Fin.foldr Fin.foldr-lop Finset.sum Finset.univ List.foldr List.of_fn Multiset.foldr
       Multiset.map Multiset.sum large_schroder sub
   large_schroder-two = refl
 
@@ -139,27 +139,27 @@ pub mod Nat where
       ← Iio-eq-range (suc n), Finset.Iio-add-one-eq-Iic n)
 
   pub mod Even where
-    pub large_schroder : {n : ℕ} → n ≢ 0 → Root.Even (Nat.large_schroder n)
+    pub large_schroder : {n : ℕ} → n ≢ 0 → Rot.Even (Nat.large_schroder n)
     unfolding sub
     large_schroder {n = zero} h = absurd (h refl)
     large_schroder {n = suc m} h = B m m le_rfl
       where
         G : (i : ℕ)
-            → ((a : ℕ) → a ≤ i → Root.Even (Nat.large_schroder (suc a)))
+            → ((a : ℕ) → a ≤ i → Rot.Even (Nat.large_schroder (suc a)))
             → (k : ℕ) → k ∈ Finset.Iic (suc i)
-            → Root.Even (Nat.large_schroder k * Nat.large_schroder (suc i - k))
+            → Rot.Even (Nat.large_schroder k * Nat.large_schroder (suc i - k))
         G i ih zero hk = rw (large_schroder-zero, one-mul) (enc (ih i le_rfl))
         G i ih (suc a) hk =
             let h2 : suc a ≤ suc i = Finset.mem-Iic.0 hk in
-            Root.Even.mul_right (ih a (omega nat_arith)) _
+            Rot.Even.mul_right (ih a (omega nat_arith)) _
 
-        B : (j i : ℕ) → i ≤ j → Root.Even (Nat.large_schroder (suc i))
-        B j zero le = rw large_schroder-one (Root.Even.fold (∣ (1, refl) ∣₁))
+        B : (j i : ℕ) → i ≤ j → Rot.Even (Nat.large_schroder (suc i))
+        B j zero le = rw large_schroder-one (Rot.Even.fold (∣ (1, refl) ∣₁))
         B zero (suc i) le = absurd (omega nat_arith)
         B (suc j) (suc i) le =
             let le' : i ≤ j = omega nat_arith in
             rw (large_schroder-succ (suc i))
-              (Root.Even.add (B j i le') (Finset.Even-sum _ (G i λ a ha. B j a (omega nat_arith))))
+              (Rot.Even.add (B j i le') (Finset.Even-sum _ (G i λ a ha. B j a (omega nat_arith))))
 
   abbrev pub small_schroder-cases {ℓ} :
       (motive : ℕ → Type ℓ) (x : ℕ) (h₁ : Unit {0} → motive 0) (h₂ : Unit {0} → motive 1)
@@ -193,12 +193,12 @@ pub mod Nat where
       {n : ℕ} (hn : n ≢ 0) → 2 * small_schroder (n + 1) ≡ large_schroder n
   two-mul-small_schroder-succ hn =
       rw (small_schroder-succ-eq-large_schroder-div-two hn)
-        (mul-div_cancel_left' (Root.Even.two-dvd (Nat.Even.large_schroder hn)))
+        (mul-div_cancel_left' (Rot.Even.two-dvd (Nat.Even.large_schroder hn)))
 
   pub small_schroder-succ : {n : ℕ} (hn : 1 < n)
       → small_schroder (n + 1)
         ≡ 3 * small_schroder n
-          + 2 * ∑∈ (Finset.Ioo 0 (n - 1)) λ i. small_schroder (i + 1) * small_schroder (n - i)
+          + 2 * ∑∈ (Finset.Io 0 (n - 1)) λ i. small_schroder (i + 1) * small_schroder (n - i)
   unfolding Finset.sum Multiset.sum large_schroder sub
   small_schroder-succ {n = zero} hn = absurd (simp (↔-false not-lt-zero) at hn)
   small_schroder-succ {n = suc zero} hn = absurd (simp (lt_self_iff_false {α = ℕ} _) at hn)
@@ -206,15 +206,15 @@ pub mod Nat where
       _
       ≡⟨ rw (two-mul-small_schroder-succ {n = n + 2} (omega nat_arith), large_schroder-succ,
             ← Finset.Icc-bot {α = ℕ}, ← Finset.sum-Ioc-add-eq-sum-Icc {M = ℕ} (zero-le {a = n + 1}),
-            ← Finset.sum-Ioo-add-eq-sum-Ioc {M = ℕ} {a = ⊥ₒ} {b = n + 1}
+            ← Finset.sum-Io-add-eq-sum-Ioc {M = ℕ} {a = ⊥ₒ} {b = n + 1}
               (simp (Order.lt-add-one_iff {x = 𝟘} {y = n}) zero-le))
           (simp (tsub_self {α = ℕ} _, large_schroder-zero, mul-one {M = ℕ} _, one-mul {M = ℕ} _)
             (omega only nat_arith)) ⟩
         3 * large_schroder (n + 1)
-        + ∑∈ (Finset.Ioo 0 (n + 1)) (λ i. large_schroder i * large_schroder (n + 1 - i))
+        + ∑∈ (Finset.Io 0 (n + 1)) (λ i. large_schroder i * large_schroder (n + 1 - i))
       ≡⟨ ap₂ ◌+◌ refl (
           Finset.sum_congr refl λ i hi.
-            let hmem = enc (Finset.mem-Ioo.0 hi) in
+            let hmem = enc (Finset.mem-Io.0 hi) in
             rw
               (← two-mul-small_schroder-succ {n = i} (
                   dec (
@@ -227,19 +227,19 @@ pub mod Nat where
               (dec
                 (by_cases_on hmem (reify atomₛ) (grind only (nat_arith, atoms, out_eq {A = ℕ}))))) ⟩
         3 * large_schroder (n + 1)
-        + ∑∈ (Finset.Ioo 0 (n + 1))
+        + ∑∈ (Finset.Io 0 (n + 1))
             (λ i. 2 * small_schroder (i + 1) * (2 * small_schroder (n + 2 - i)))
       ≡⟨ rw (← two-mul-small_schroder-succ (omega only nat_arith)) (
           simp
             (mul-mul-mul_comm {G = ℕ} _, ← Finset.mul-sum {ι = ℕ} {R = ℕ} _, add_right_cancel_iff)
             (omega only nat_arith)) ⟩
         6 * small_schroder (n + 2)
-        + 4 * ∑∈ (Finset.Ioo 0 (n + 1)) (λ i. small_schroder (i + 1) * small_schroder (n + 2 - i))
+        + 4 * ∑∈ (Finset.Io 0 (n + 1)) (λ i. small_schroder (i + 1) * small_schroder (n + 2 - i))
       ≡⟨ (omega only nat_arith) ⟩
         # 2
         * (3 * small_schroder (n + 1 + 1)
             + 2
-              * ∑∈ (Finset.Ioo 0 (n + 1 + 1 - 1))
+              * ∑∈ (Finset.Io 0 (n + 1 + 1 - 1))
                   λ i. small_schroder (i + 1) * small_schroder (n + 1 + 1 - i)) ∎)
 
 -- ── rulesets

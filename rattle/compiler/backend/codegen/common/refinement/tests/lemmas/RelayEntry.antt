@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- From `relay`'s entry to the head of its loop.
+-- From `relay`'s entry to the head of its lop.
 
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.o3_interface.specs.Boundary use HasOpened, entry_words
@@ -15,7 +15,7 @@ from Rattle.o3_refinement_tests.specs.Lemmas.Entering use
     after_prologue, checking, has_faulted, past_prologue, typed_or_faults, whole_body
 from Rattle.o3_refinement_tests.specs.Lemmas.Following use more_points
 from Rattle.o3_refinement_tests.specs.Lemmas.Places use one_differs
-use Rattle.o3_refinement_tests.specs.Lemmas.RelayLowered as Loop
+use Rattle.o3_refinement_tests.specs.Lemmas.RelayLowered as Lop
 from Rattle.o3_refinement_tests.specs.Lemmas.RelayLowered use site_for
 use Rattle.o3_refinement_tests.specs.Lemmas.RelayTrees as Trees
 from Rattle.o3_refinement_tests.specs.Lemmas.Syncing use Describes
@@ -36,16 +36,16 @@ from RattleFunction.Cache use no_updates
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use resumed
 from RattleFunction.Simulation use IsValid, State, arrives, assumes, encoding
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use FunctionId, Ty, u64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleMachine.Thread use Caller
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some, some-injective
@@ -74,7 +74,7 @@ one_pointer _ (_ ∷ _) never = absurd (cc only never)
 
 mod _ (own : Scene) (other : FunctionId) (start : State (processor_of own)) where
   abbrev scene : Scene
-  scene = Loop.scene own other
+  scene = Lop.scene own other
 
   abbrev declarations : Declarations
   declarations = own.host.setting.program.declarations
@@ -135,7 +135,7 @@ mod _ (own : Scene) (other : FunctionId) (start : State (processor_of own)) wher
     same_top = rw own.host.is_linked.is_for_x86
 
     abbrev points_at : ℕ → Points relaying
-    points_at = Loop.points own other id callers pointer start starts same_top
+    points_at = Lop.points own other id callers pointer start starts same_top
 
     abbrev points : Frame scene → Points relaying
     points frame = record {
@@ -242,7 +242,7 @@ mod _ (own : Scene) (other : FunctionId) (start : State (processor_of own)) wher
             (λ _.
               more_points (points_at frame.base) (points (frame_at scene start.cpu frame.base))
                 (λ _ it. ((refl, it), λ _ _ related. related))
-                (Loop.is_kept own other id callers pointer start starts same_top frame.base now
+                (Lop.is_kept own other id callers pointer start starts same_top frame.base now
                   point))
             same;
     }

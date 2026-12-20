@@ -82,8 +82,8 @@ not_imported() {
   fi
 }
 
-# An import names no crate's proofs, by any spelling, and only the generics that are bound where it stands.
-not_imported 'ghost { use Rattle.app.crate.proofs };' 'an import can name only `Rattle'
+# An import names no crate's profs, by any spelling, and only the generics that are bound where it stands.
+not_imported 'ghost { use Rattle.app.crate.profs };' 'an import can name only `Rattle'
 not_imported 'ghost { use «Rattle».app.contracts };' 'an import can name only `Rattle'
 not_imported 'ghost { use Rattle-app-contracts as it };' 'expected one import'
 not_imported 'trait T { ghost size: { ℕ }; ghost { use M size as it }; }' 'no member or field'
@@ -147,7 +147,7 @@ echo "${rules/'$n:literal) => {'/'#[$doc:meta] $n:literal) => { #[$doc]'} m!(/**
 step expand
 grep -qF '{ result ≡ $n } /* $n = 7 */' "$work/expand"
 
-# A rename changes the program, so the last run's files and caches don't prove it. Only a .rs root is unconfined.
+# A rename changes the program, so the last run's files and caches don't prove it. Only a .rs rot is unconfined.
 echo 'mod io; fn main() -> u8 { io::anything() }' > "$work/main.rs"
 echo '#[unconfined] pub fn anything() -> u8 { 7 }' > "$work/io.rt"
 run contracts "$work/main.rs"
@@ -170,8 +170,8 @@ same_in_one_step() {
 told() {
   echo "$1" > "$work/main.rt"
   step contracts
-  refused "$2" "${proofs[@]}"
-  same_in_one_step "${proofs[@]}"
+  refused "$2" "${profs[@]}"
+  same_in_one_step "${profs[@]}"
   for words in "${@:3}"; do
     if ! grep -qF -- "$words" "$work/errors"; then
       echo "expected an error with: $words"
@@ -181,7 +181,7 @@ told() {
   done
 }
 
-proofs=()
+profs=()
 told 'trait T { fn go(&self, f: fn(u8) -> u8); }
   fn new<X: T>(x: &X, f: &fn(u8) -> u8) {}' \
   "with the default contract" "main.rt:2"
@@ -189,27 +189,27 @@ told 'trait T { fn go(&self, f: fn(u8) -> u8); }
 told 'fn f(a: u8) -> u8 ensures { a < result } { if a == 0 { return 1; }
   a + 1
 }' \
-  "has goals that proofs/ doesn't answer" \
+  "has goals that profs/ doesn't answer" \
   "no longer known: if-a-eq0" \
   "goal returns-then-a-eq0, line 1" \
   "goal returns, line 2 : ⟦a < result⟧ where a = args.a, result = args.a + 1"
 
-told 'fn f(a: u8) -> u8 { a / 2 + 1 }' "has goals that proofs/" "found 1 error"
+told 'fn f(a: u8) -> u8 { a / 2 + 1 }' "has goals that profs/" "found 1 error"
 
-echo 'mod Hidden' > "$work/Root.antt"
+echo 'mod Hidden' > "$work/Rot.antt"
 printf 'pub f : Unit {0}\nf = tt\n' > "$work/Below.antt"
-refused 'pub f. in proofs.* export it' --antt "Lib.antt=$work/Root.antt" --antt "Hidden.antt=$work/Below.antt"
+refused 'pub f. in profs.* export it' --antt "Lib.antt=$work/Rot.antt" --antt "Hidden.antt=$work/Below.antt"
 
-echo 'pub mod Invariants' > "$work/Root.antt"
+echo 'pub mod Invariants' > "$work/Rot.antt"
 echo > "$work/Below.antt"
-refused 'take no .mod. line' --antt "Lib.antt=$work/Root.antt" --antt "Invariants.antt=$work/Below.antt"
+refused 'take no .mod. line' --antt "Lib.antt=$work/Rot.antt" --antt "Invariants.antt=$work/Below.antt"
 
 told 'pub const HALF: f64 = 0.5; fn f() ensures { types.HALF ≡ types.HALF } {}' 'lacks .HALF., since'
 
 told '#[total] fn f(a: u8) { if a > 0 { f(a - 1) } }
   mod f { fn size() {} }' 'use the name .f-size. for both' "main.rt:1" "main.rt:2"
 
-# Each use builds this constant anew, and no proof shows that it gets the value that was computed.
+# Each use builds this constant anew, and no prof shows that it gets the value that was computed.
 told 'static N: u8 = 1; const A: [u8; 1] = [unsafe { *(&N as *const u8) }];
   fn f() ensures { types.A ≡ [ 1 ] } {}' "lacks .A., since"
 
@@ -221,7 +221,7 @@ told 'trait T { fn a(&self); fn b(&self) { self.a() } } impl T for u8 { #[unconf
 told 'trait T { fn a(&self); } impl T for u8 { #[unconfined] fn a(&self) {} } fn keep<X: T>(_: &X) {}
   #[unconfined] fn f(x: u8) always io { io.log ≡ io.log } { keep(&x) }' "under clauses about IO" "found 1 error"
 
-# A clause can't call a tactic that chooses a value, even under a name that specs/ gives it.
+# A clause can't call a tactic that choses a value, even under a name that specs/ gives it.
 for passed in 'search as wanted' 'assumption as wanted' 'search as ◌!◌' 'simp as wanted'; do
   echo "pub from Prim use $passed" > "$work/Specs.antt"
   for path in specs Rattle.app.specs; do
@@ -231,12 +231,12 @@ for passed in 'search as wanted' 'assumption as wanted' 'search as ◌!◌' 'sim
   done
 done
 
-# Rewriting chooses one too, for a lemma's side condition.
+# Rewriting choses one to, for a lemma's side condition.
 echo 'fn f() -> u8 ensures { let e : ℕ → (ℕ ↔ ⊤) = λ p. ((λ _. tt), (λ _. p)) in result ≡ simp e tt } { 9 }' > "$work/main.rt"
 fails step theorem
 grep -qF "not in scope" "$work/errors"
 
-# A derived method that has no generated proof is reported at its type.
+# A derived method that has no generated prof is reported at its type.
 printf 'pub from RattleOwnership.Formula use ftrue\n' > "$work/Specs.antt"
 echo '#[lang = "prelude"] mod prelude {} #[lang = "copy"] trait Copy {} #[lang = "owns"] unsafe trait Owns {}
 #[lang = "drop"] trait Drop { fn drop(&mut self); }
@@ -279,11 +279,11 @@ told "fn g<'a>(_: fn() -> &'a u8, _: &'a u8) {} fn f(get: fn() -> &'static u8) {
 told 'struct S<T>(pin T); fn g<T>(_: &pin mut T) {} fn f<T>(s: &pin mut S<S<T>>) { g(&pin mut s.0.0) }' \
   "to the field first"
 
-# The arithmetic of a macro from the Rust dialect needs a proof where plain Rattle calls it.
+# The arithmetic of a macro from the Rust dialect needs a prof where plain Rattle calls it.
 told 'mod m { #![dialect(Rust)] #[macro_export] macro_rules! next { ($a:expr) => { $a + 1 } } }
-fn f(a: u8) -> u8 { crate::next!(a) }' "has goals that proofs/" "goal next!overflow_add-result"
+fn f(a: u8) -> u8 { crate::next!(a) }' "has goals that profs/" "goal next!overflow_add-result"
 
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"
 told 'fn f(a: u8) -> u8 { let half = a / 2 + 1; half + a }' \
   "has goals that its tactic doesn't prove" "goal overflow_add-result, line 1" "found 1 error" \
@@ -291,21 +291,21 @@ told 'fn f(a: u8) -> u8 { let half = a / 2 + 1; half + a }' \
 
 echo 'pub from native.List use lengths as m-default_tactic' > "$work/Lib.antt"
 told 'mod m { fn f(a: u8) -> u8 { a / 2 + 1 } } fn g(a: u8) -> u8 { a / 2 + 1 }' \
-  '`g` has goals that proofs/' "found 1 error"
+  '`g` has goals that profs/' "found 1 error"
 
-# proofs/ may answer a function that `--only` skips. That answer is checked, but no other is asked for.
+# profs/ may answer a function that `--only` skips. That answer is checked, but no other is asked for.
 answer_g() {
-  printf 'from RattleGenerated.Prelude use ThisTarget\nmod proofs ⦃this_target : ThisTarget⦄ where\nuse Rattle.app.crate.needs as needs\n%s\n' \
+  printf 'from RattleGenerated.Prelude use ThisTarget\nmod profs ⦃this_target : ThisTarget⦄ where\nuse Rattle.app.crate.needs as needs\n%s\n' \
     "pub g-$1 {𝓁} : needs.g-$1-goal {𝓁}"$'\n'"g-$1 = λ known. omega" > "$work/Lib.antt"
 }
 
 answer_g overflow_add-half
 told 'fn f() {} fn g(a: u8) -> u8 { let half = a / 2 + 1; half + a }' "goal overflow_add-result"
-step theorem --contracts "$work/contracts" "${proofs[@]}" --only f
+step theorem --contracts "$work/contracts" "${profs[@]}" --only f
 
 answer_g overflow_add-result
-refused "omega" "${proofs[@]}" --only f
-proofs=()
+refused "omega" "${profs[@]}" --only f
+profs=()
 
 # It may also answer the goal of a type that only skipped functions use.
 echo 'struct Pair<T> { item: T, n: u8, ghost small: { n < 10 } }
@@ -342,7 +342,7 @@ fn f() { hidden!();
   prove! { b ≡ 1 }; }' \
   "main.rt:3:12"
 
-told 'fn f(a: u8) -> (u8, u8) { (a, a) }' "its proof needs .core."
+told 'fn f(a: u8) -> (u8, u8) { (a, a) }' "its prof needs .core."
 
 # The same, for an error in the contracts step. It also takes the crate's specs.
 told_early() {
@@ -359,7 +359,7 @@ told_early() {
 told_early 'pub fn f(a: u8) requires { a ≡ true } {} fn g() { f(1) }' "is not a constructor"
 told_early 'pub fn f() ensures { specs.P } {}' "the numeral" 'pub P : Type 0\nP = 3\n'
 told_early 'fn f() {}' "this hole needs" 'P : Type 0\nP = ?\n'
-told_early 'pub unsafe trait Pool { ghost id: { ℕ }; }' "each ghost member of an .unsafe trait."
+told_early 'pub unsafe trait Pol { ghost id: { ℕ }; }' "each ghost member of an .unsafe trait."
 
 # An operator from the specs can't rewrite `main`'s triple.
 echo 'from RattleGenerated.Logic.OneTriple use MainRule
@@ -439,14 +439,14 @@ told "$closures"'
   "is not in scope" "main.rt:7"
 
 told 'fn f(mut n: u8) -> u8 ensures { result < 9 } { while n > 9 { n = n / 2; } n }' \
-  "each loop's invariant is ⊤ until Invariants.antt gives these" \
-  "given loop-n" "goal returns"
+  "each lop's invariant is ⊤ until Invariants.antt gives these" \
+  "given lop-n" "goal returns"
 
-told '#[total] fn f(again: bool) { if again { g() } } #[total] fn g() { f(false) }' \
+told '#[total] fn f(again: bol) { if again { g() } } #[total] fn g() { f(false) }' \
   "so it needs a size" 'may call `g`, which leads back' "abbrev pub f-size" "abbrev pub g-size"
 
 told 'fn f(n: usize) -> *const u16 { n as *const u16 }' \
-  "no proof can be generated yet for a cast from a number to a pointer" \
+  "no prof can be generated yet for a cast from a number to a pointer" \
   "main.rt:1:32" "f-by_hand"
 
 for used in 'self.1 = *self.0' 'self.clear()'; do
@@ -464,7 +464,7 @@ told 'fn f(p: *const u8) -> u8 { unsafe { *p } }' \
   "main.rt:1:38" "f-read-p {𝓁} : f-read-p-given {𝓁, _}"
 
 told '#[thread_local] static N: u8; fn f() -> u8 { unsafe { N } }' \
-  "no proof can be generated yet for a use of a thread local" "f-by_hand" "N {𝓁} : ThreadLocalItem {𝓁}"
+  "no prof can be generated yet for a use of a thread local" "f-by_hand" "N {𝓁} : ThreadLocalItem {𝓁}"
 
 told '#[thread_local] static N: u8;' "a thread local needs a description" "main.rt:1:1"
 
@@ -484,7 +484,7 @@ from Rattle.app.crate.given use f-step-given
 abbrev pub f-step {𝓁} : f-step-given {𝓁, _}
 f-step = record { requires = λ _. Unit {0}; ensures = λ _ _. Unit {0} }
 END
-proofs=(--antt "Invariants.antt=$work/Invariants.antt")
+profs=(--antt "Invariants.antt=$work/Invariants.antt")
 told "fn f(n: u8) -> u8 { let mut m = 0; 'step: { m = n; } m }" \
   "by hand f-step :"
 told "fn f(n: u8) -> u8 { let mut m = 0; 'step: { match n { 1 => m = 2, 2 => m = 1, _ => {} } } m }" \
@@ -498,20 +498,20 @@ from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
 from Rattle.app.crate.given use f-given
 abbrev pub f {𝓁} : f-given {𝓁, _}
-f = record { loop-n = λ _. (A : Type 0) → A → A }
+f = record { lop-n = λ _. (A : Type 0) → A → A }
 END
 told 'fn f(mut n: u8) -> u8 { while n > 9 { n = n / 2; } n }' "in a universe above the logic's level"
 
-# No proof may rest on an axiom of its own.
+# No prof may rest on an axiom of its own.
 cat > "$work/Lib.antt" << 'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 from Rattle.app.crate.needs use main-needs
 axiom anything : ⊥
 pub main {𝓁} : main-needs {𝓁}
 main = record { returns = λ _. absurd anything }
 END
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 told 'fn main() -> u8 ensures { result ≡ 3 } { 7 }' "rests on the axiom"
 
 # Takes a step, the words that its error has, and then its arguments.
@@ -733,7 +733,7 @@ step theorem --contracts "$work/contracts" --max-type-depth 1
 refuses typing "type check with .*depth 1" "$work/theorem" --max-type-depth 1
 refuses verdict "type check with .*depth 1" "$work/theorem" --max-type-depth 1
 
-# Each thread gets room for the proved thread locals alone.
+# Each thread gets rom for the proved thread locals alone.
 echo 'mod rest { #[thread_local] static COUNT: u8; pub fn count() -> u8 { unsafe { *&COUNT } } }
 fn main() -> u8 { 7 }' > "$work/main.rt"
 step contracts
@@ -802,7 +802,7 @@ compile link --unproved "$work/object"
 refuses verdict "wrong kind of file" "$work/link"
 [[ ! -e $work/verdict ]]
 
-# A foreign function has no proof, so a program that calls one gets no verdict.
+# A foreign function has no prof, so a program that calls one gets no verdict.
 echo 'unsafe extern "C" { safe fn getpid(); } fn main() -> u8 { getpid(); 7 }' > "$work/main.rt"
 step contracts
 step theorem --contracts "$work/contracts"
@@ -820,7 +820,7 @@ echo "unsafe extern \"C\" { fn close(it: u32) requires { 2 < it }; } $calls" > "
 step contracts
 refused "2 < it"
 
-# Only layouts show that this type contains itself, and no step of a proof makes them.
+# Only layouts show that this type contains itself, and no step of a prof makes them.
 echo 'trait Family { type Member; } struct Holder<T: Family>(T::Member);
 struct Grows<T>(Holder<Next<T>>); struct Next<T>(T);
 impl<T> Family for Next<T> { type Member = Grows<Next<T>>; }
@@ -897,9 +897,9 @@ from Prim.Native.Nat use ℕ
 abbrev pub status : ℕ
 status = 7
 END
-cat > "$work/Proofs.antt" << 'END'
+cat > "$work/Profs.antt" << 'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 from Rattle.app.crate.needs use main-needs
 from std.Path use refl
 pub main {𝓁} : main-needs {𝓁}
@@ -907,10 +907,10 @@ main = record { returns = λ _. refl }
 END
 
 step contracts --antt "Lib.antt=$work/Specs.antt"
-step theorem --contracts "$work/contracts" --antt "Lib.antt=$work/Proofs.antt"
+step theorem --contracts "$work/contracts" --antt "Lib.antt=$work/Profs.antt"
 run typing "$work/theorem"
 
-for file in main.rt other.rt Specs.antt Proofs.antt; do
+for file in main.rt other.rt Specs.antt Profs.antt; do
   mv "$work/$file" "$work/original"
   refuses verdict "out of date, since .*$file" "$work/typing"
   { cat "$work/original"; echo; } > "$work/$file"
@@ -919,14 +919,14 @@ for file in main.rt other.rt Specs.antt Proofs.antt; do
 done
 run verdict "$work/typing"
 
-files=(--spec "Lib.antt=$work/Specs.antt" --antt "Lib.antt=$work/Proofs.antt")
+files=(--spec "Lib.antt=$work/Specs.antt" --antt "Lib.antt=$work/Profs.antt")
 refused "and not both" "${files[@]}"
 step theorem "${files[@]}"
 run verdict "$work/theorem"
 echo >> "$work/Specs.antt"
 refuses verdict "out of date, since .*Specs.antt" "$work/theorem"
 
-# A proof also rests on its dependencies' specs, even once their contracts are made again.
+# A prof also rests on its dependencies' specs, even once their contracts are made again.
 echo 'fn main() -> u8 { 7 }' > "$work/main.rt"
 dependency interface ''
 dependency contracts '' --antt "Lib.antt=$work/Specs.antt"
@@ -938,7 +938,7 @@ echo >> "$work/Specs.antt"
 dependency contracts '' --antt "Lib.antt=$work/Specs.antt"
 refuses typing "theorem is out of date, since .*Specs.antt" --contracts "$work/lib.contracts" "$work/theorem"
 
-# No depth helps a proof that cites what the logic lacks, so that error still blames the generator.
+# No depth helps a prof that cites what the logic lacks, so that error still blames the generator.
 echo 'fn main() -> u8 { 7 }' > "$work/main.rt"
 edit_library RattleChecker
 sed -i 's/by_entry,//' "$work/RattleChecker/Terms.antt"

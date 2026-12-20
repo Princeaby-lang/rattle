@@ -13,7 +13,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, Nat, eqBits, eqNat, max, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌|||◌, ◌||◌,
+  Bol, Nat, eqBits, eqNat, max, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌|||◌, ◌||◌,
 }
 use X86.Insn.ReadWrite.{linearPart, readMem, requireAligned}
 use X86.Insn.Simd.VecMemory.{
@@ -46,7 +46,7 @@ requireSimd encoding = do
   r ← regs
   let sse = r.cr4.osfxsr && ! r.cr0.em
   let avx = r.cr4.osxsave && r.xcr0.sse && r.xcr0.avx
-  let enabled : Bool = elim encoding [
+  let enabled : Bol = elim encoding [
     | legacy ↦ sse
     | vex ↦ avx
     | evex ↦ avx && r.xcr0.opmask && r.xcr0.zmmHi256 && r.xcr0.hi16Zmm
@@ -92,7 +92,7 @@ writeOrRestart encoding finish = do
       then do
         let kept =
             Mxcsr.toBits start.mxcsr ||| (Mxcsr.toBits r.mxcsr &&& Bits.zext 32 (← anyBits 6))
-        -- If `kept` has no new exception, all are kept, so MXCSR soon stops changing.
+        -- If `kept` has no new exception, all are kept, so MXCSR son stops changing.
         when (kept != Mxcsr.toBits start.mxcsr)
             (modifyRegs λ s. record s { mxcsr = Mxcsr.ofBits kept })
         when start.systemFlags.rf setResumeFlag
@@ -163,7 +163,7 @@ unfoldable pub VecDest-write : {n : Nat} (s : Shape) (x : Bits n) → VecDest �
 VecDest-write s x (VecDest.reg _ dst _) = writeLanes s dst x
 VecDest-write s x (VecDest.mem _ dst _) = storeVec s ordinary dst x
 
-unfoldable pub writeBits : (s : Shape) (dst : KReg) (bit : Nat → Bool) → Sem Unit
+unfoldable pub writeBits : (s : Shape) (dst : KReg) (bit : Nat → Bol) → Sem Unit
 writeBits s dst bit = do
   writeMask dst (Bits.ofFlags 64 (List.map (λ i. (i, bit i)) (← activeLanes s)))
 

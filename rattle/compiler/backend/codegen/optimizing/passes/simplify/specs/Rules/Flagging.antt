@@ -12,7 +12,7 @@ from Rattle.mid.types use Addr, BinOp, Cond, Func, Operand, Test-Type as Test, V
 from Rattle.simplify.specs.Rules.Addressing use AddrHas, AddrLive
 from Rattle.simplify.specs.Rules.Gathering use Always, Cell, Standing, byte_of, or_of
 from Rattle.simplify.specs.Walk.Conditions use TestHas
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Table use Finds
 from Rattle.simplify.specs.Walk.Told use Both, Has, Knows, Live, ToldAt, dom_of, out_of, table_of
 from Rattle.simplify.specs.Walk.Told.Units use Wherever
@@ -32,17 +32,17 @@ from RattleLanguage.Bits use bit_at
 from RattleLemmas.Tests use differ
 from RattleLemmas.Widths use bits, bytes, w8
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
 -- ---- bits
-abbrev pub bit_in : Regs → Operand → ℕ → Bool
+abbrev pub bit_in : Regs → Operand → ℕ → Bol
 bit_in ρ o nth = bit_at (operand ρ o) nth
 
-abbrev pub bit_of : Regs → Bit → Bool
+abbrev pub bit_of : Regs → Bit → Bol
 bit_of ρ b = differ b.flipped (bit_in ρ b.word b.nth)
 
 abbrev pub Stands : Func → Bit → Type 0
@@ -53,9 +53,9 @@ abbrev pub IsAll : Values → Bit → Type 0
 IsAll v b = (b.nth ≡ 0) × (k : Known) × KnownIs k v b.word × (k.hi ≤ 1)
 
 -- the bit is known to have this value
-abbrev pub BitIs : Func → Values → Operand → ℕ → Bool → Type 0
+abbrev pub BitIs : Func → Values → Operand → ℕ → Bol → Type 0
 BitIs out v o nth x =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc o
     → Always fs λ ρ. bit_in ρ o nth ≡ x
@@ -65,7 +65,7 @@ IsClear v o nth = (out : Func) → BitIs out v o nth false
 
 abbrev pub Shares : Func → Values → Operand → Operand → ℕ → Type 0
 Shares out v a b nth =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Always fs λ ρ. bit_in ρ a nth ≡ bit_in ρ b nth
@@ -75,7 +75,7 @@ abbrev pub SharedBy : Func → Values → Operand → Operand → ℕ → Option
 SharedBy out v with other nth Option.none = Unit {0}
 SharedBy out v with other nth (Option.some z) =
     Live out z
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc with
         → Has sc other
@@ -84,10 +84,10 @@ SharedBy out v with other nth (Option.some z) =
           × Always fs λ ρ. bit_in ρ other nth ≡ bit_in ρ z nth)
 
 -- where the premise holds, b is at hand and holds what f gives
-abbrev pub BitFor : Func → Values → ((ℕ → Bool) → Type 0) → (Regs → Bool) → Bit → Type 0
+abbrev pub BitFor : Func → Values → ((ℕ → Bol) → Type 0) → (Regs → Bol) → Bit → Type 0
 BitFor out v Q f b =
     Stands out b
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q sc
         → Has sc b.word × Always fs λ ρ. f ρ ≡ bit_of ρ b)
@@ -112,32 +112,32 @@ MovedBit b op s x by (Option.some e) =
     × ((ρ : Regs) → differ b.flipped (bit_at (On s op x by ρ) b.nth) ≡ bit_of ρ e)
 
 -- ---- flags
-abbrev pub holds : Regs → Flag → Bool
+abbrev pub holds : Regs → Flag → Bol
 holds ρ g = differ g.flipped (compare g.cond w8 (byte_of ρ g.lhs) (byte_of ρ g.rhs))
 
 -- the flag is the test of a and b, in some order
-abbrev pub Orders : Cond → Byte → Byte → Bool → Flag → Type 0
+abbrev pub Orders : Cond → Byte → Byte → Bol → Flag → Type 0
 Orders c a b flipped g =
     (((g.lhs ≡ a) × (g.rhs ≡ b)) ⊎ ((g.lhs ≡ b) × (g.rhs ≡ a)))
     × ((ρ : Regs) → differ flipped (compare c w8 (byte_of ρ a) (byte_of ρ b)) ≡ holds ρ g)
 
 -- where the premise holds, the bytes of g are at hand and it holds just where f does
-abbrev pub FlagFor : Func → Values → ((ℕ → Bool) → Type 0) → (Regs → Bool) → Flag → Type 0
+abbrev pub FlagFor : Func → Values → ((ℕ → Bol) → Type 0) → (Regs → Bol) → Flag → Type 0
 FlagFor out v Q f g =
     Standing out g.lhs
     × Standing out g.rhs
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q sc
         → Has sc g.lhs.word × Has sc g.rhs.word × Always fs λ ρ. f ρ ≡ holds ρ g)
 
-abbrev pub OfTest : Func → Values → Test → Bool → Option Flag → Type 0
+abbrev pub OfTest : Func → Values → Test → Bol → Option Flag → Type 0
 OfTest out v t flipped Option.none = Unit {0}
 OfTest out v t flipped (Option.some g) =
     FlagFor out v (λ sc. TestHas sc t) (λ ρ. differ flipped (test ρ t)) g
 
 -- the top bit of a byte
-abbrev pub OfLane : Func → Values → Operand → ℕ → Bool → Flag → Type 0
+abbrev pub OfLane : Func → Values → Operand → ℕ → Bol → Flag → Type 0
 OfLane out v mask nth flipped g =
     FlagFor out v (λ sc. Has sc mask)
       (λ ρ. differ flipped (bit_at (byte_of ρ (record { word = mask; nth = nth })) 7)) g
@@ -150,7 +150,7 @@ abbrev pub SameByte : Walk → Byte → Byte → Type 0
 SameByte w a b = Wherever w (Both a.word b.word) λ area ρ m. byte_of ρ a ≡ byte_of ρ b
 
 -- ---- links
-abbrev pub rest_of : Regs → Option Bit → Bool
+abbrev pub rest_of : Regs → Option Bit → Bol
 rest_of ρ Option.none = false
 rest_of ρ (Option.some b) = bit_of ρ b
 
@@ -158,22 +158,22 @@ abbrev pub RestStands : Func → Option Bit → Type 0
 RestStands out Option.none = Unit {0}
 RestStands out (Option.some b) = Stands out b
 
-abbrev pub RestHas : (ℕ → Bool) → Option Bit → Type 0
+abbrev pub RestHas : (ℕ → Bol) → Option Bit → Type 0
 RestHas sc Option.none = Unit {0}
 RestHas sc (Option.some b) = Has sc b.word
 
 abbrev pub LinkStands : Func → Link → Type 0
 LinkStands out l = Standing out l.flag.lhs × Standing out l.flag.rhs × RestStands out l.rest
 
-abbrev pub LinkHas : (ℕ → Bool) → Link → Type 0
+abbrev pub LinkHas : (ℕ → Bol) → Link → Type 0
 LinkHas sc l = Has sc l.flag.lhs.word × Has sc l.flag.rhs.word × RestHas sc l.rest
 
 -- where the premise holds, the link is at hand and is set just where f holds
-abbrev pub LinkFor : Func → Values → ((ℕ → Bool) → Type 0) → (Regs → Bool) → Option Link → Type 0
+abbrev pub LinkFor : Func → Values → ((ℕ → Bol) → Type 0) → (Regs → Bol) → Option Link → Type 0
 LinkFor out v Q f Option.none = Unit {0}
 LinkFor out v Q f (Option.some l) =
     LinkStands out l
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q sc
         → LinkHas sc l × Always fs λ ρ. f ρ ≡ (holds ρ l.flag || rest_of ρ l.rest))
@@ -190,7 +190,7 @@ abbrev pub LeafOf : Func → Values → Bit → Option Link → Type 0
 LeafOf out v b Option.none = Unit {0}
 LeafOf out v b (Option.some l) =
     LinkStands out l
-    × ((fs : List Fact) (sc : ℕ → Bool) → Knows fs sc out v → Has sc b.word → LinkHas sc l)
+    × ((fs : List Fact) (sc : ℕ → Bol) → Knows fs sc out v → Has sc b.word → LinkHas sc l)
 
 abbrev pub SameFlag : Walk → Flag → Flag → Type 0
 SameFlag w x y =
@@ -201,7 +201,7 @@ abbrev pub Left : Walk → Operand → Operand → ℕ → Bit → Bit → Type 
 Left w a b nth x y =
     Stands (out_of w) x
     × Stands (out_of w) y
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Both a b fs sc
         → Has sc x.word × Has sc y.word)
@@ -217,7 +217,7 @@ Agree w a b = Wherever w (Both a b) λ area ρ m. operand ρ a ≡ operand ρ b
 abbrev pub SameAs : Walk → Byte → Byte → Type 0
 SameAs w b b' =
     Standing (out_of w) b'
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc b.word
         → Has sc b'.word × Always fs λ ρ. byte_of ρ b ≡ byte_of ρ b')
@@ -232,7 +232,7 @@ abbrev pub StepOf : Walk → Byte → Option Step → Type 0
 StepOf w b Option.none = Unit {0}
 StepOf w b (Option.some s) =
     Standing (out_of w) s.of
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc b.word
         → Has sc s.of.word
@@ -241,7 +241,7 @@ StepOf w b (Option.some s) =
 abbrev pub NumberIs : Walk → Byte → Option ℕ → Type 0
 NumberIs w b Option.none = Unit {0}
 NumberIs w b (Option.some n) =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc b.word
     → Always fs λ ρ. byte_of ρ b ≡ n
@@ -260,7 +260,7 @@ LoadedFrom w b (Option.some a) = AddrLive (out_of w) a × (u : Width) × HeldAt 
 -- the byte so far above start may be read, and P holds of it
 abbrev pub Above : Walk → Addr → ℕ → (Regs → ℕ → Type 0) → Type 0
 Above w start past P =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → AddrHas sc start
       × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -282,13 +282,13 @@ abbrev pub Beside : Walk → Operand → Option Byte → Type 0
 Beside w mask Option.none = Unit {0}
 Beside w mask (Option.some b) =
     Standing (out_of w) b
-    × ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc mask → Has sc b.word)
+    × ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc mask → Has sc b.word)
 
 abbrev pub LinkBeside : Walk → Operand → Option Link → Type 0
 LinkBeside w mask Option.none = Unit {0}
 LinkBeside w mask (Option.some l) =
     LinkStands (out_of w) l
-    × ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc mask → LinkHas sc l)
+    × ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc mask → LinkHas sc l)
 
 abbrev pub Proposes : Walk → Walk → Operand → Option Operand → Type 0
 Proposes w w' mask Option.none = Emits w w' [ mask ] []

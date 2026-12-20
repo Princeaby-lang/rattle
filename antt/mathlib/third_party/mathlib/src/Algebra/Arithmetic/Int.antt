@@ -25,7 +25,7 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
     has_add as Nat-has_add, has_le as Nat-has_le, has_lt as Nat-has_lt, has_mul as Nat-has_mul,
     has_sub as Nat-has_sub
 from mathlib.Algebra.Arithmetic.NatSizeOf use has_size_of as Nat-has_size_of
-from mathlib.Base.Nat.Laws use drop_proof, mod_steps
+from mathlib.Base.Nat.Laws use drop_prof, mod_steps
 use mathlib.Base.Notation
 from mathlib.Base.Steps use in_all₂
 from mathlib.Core.Core use LawfulBEq, ite-eq_right, ite_induction
@@ -43,14 +43,14 @@ from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Core.SizeOf use SizeOf, size_of
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, Dvd, El, IntCast, Le, Max, Mere, Min, Mul, NatCast, Neg, OfNat, One, Option,
+    Add, Bol, Coded, Dvd, El, IntCast, Le, Max, Mere, Min, Mul, NatCast, Neg, OfNat, One, Option,
     Pow, SMul, Sub, U, Zero, ap, dec, dec_iff, enc_iff, false, in_all, in_not, in_refl, int_cast,
     int_code, law, no_confusion_of_nat, none, of_nat-inj, out_false, prf, propext, refl, subst, suc,
     sym, true, unbox, zero, Ω, ℕ, ℕ_inj, ℤ, ∃ᵖ, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌^◌, ◌→ᵖ◌, ◌↔◌, ◌∙◌,
     ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟨◌⟩, ⟪◌⟫
 from std.Logic use ◌≢◌
-pub mod Bool where
-  pub from mathlib.Core.Prelude.Bool use Reflects, Reflectsᵖ
+pub mod Bol where
+  pub from mathlib.Core.Prelude.Bol use Reflects, Reflectsᵖ
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use ndrec
 mod Id where
@@ -70,14 +70,14 @@ pub mod Nat where
 mod Prf where
   pub from mathlib.Base.Codes.Inductive.Prf use ind
   pub from mathlib.Base.Mere.Prf use «open»
-mod Root where
+mod Rot where
   pub from mathlib.Core.SizeOf use size_of
 
 instance abbrev pub has_le : Le ℤ
 has_le = record { le = Int.Leᵖ }
 
-pub mod Bool where
-  pub reflects_of_iff : {b : Bool} {p : Ω} (h : b ≡ true ↔ El p) → Reflects b p
+pub mod Bol where
+  pub reflects_of_iff : {b : Bol} {p : Ω} (h : b ≡ true ↔ El p) → Reflects b p
   reflects_of_iff {b = false} h =
       dec
         (in_not λ hp. subst (λ c. elim c as (λ _. Type 0) [ false ↦ Unit | true ↦ ⊥ ]) (h.1 hp) tt)
@@ -87,7 +87,7 @@ pub mod Bool where
 instance abbrev pub dec_le : (a b : ℤ) → Decidable (a ≤ᵖ b)
 dec_le a b = record {
   decide = Int.ble' a b;
-  reflects_decide' = unfold ◌≤ᵖ◌ in Bool.reflects_of_iff (Int.ble'_iff a b);
+  reflects_decide' = unfold ◌≤ᵖ◌ in Bol.reflects_of_iff (Int.ble'_iff a b);
 }
 
 unfoldable pub lesser : ℤ → (b : ℤ) → ℤ
@@ -123,7 +123,7 @@ pub mod Nat where
   pub mod_core-eq : (x y : ℕ) → mod_core x y ≡ (if 0 <ᵖ y ∧ᵖ y ≤ᵖ x then mod_core (x - y) y else x)
   mod_core-eq x y =
       mod_steps x y
-      ∙ drop_proof (λ b. Bool.Reflectsᵖ b (0 <ᵖ y ∧ᵖ y ≤ᵖ x)) x (mod_core (sub x y) y)
+      ∙ drop_prof (λ b. Bol.Reflectsᵖ b (0 <ᵖ y ∧ᵖ y ≤ᵖ x)) x (mod_core (sub x y) y)
           (decide (0 <ᵖ y ∧ᵖ y ≤ᵖ x)) (And.decidable {p = 0 <ᵖ y} {q = y ≤ᵖ x}).reflects_decide'
 
   pub mod_core-eq-mod : (n m : ℕ) → mod_core n m ≡ n % m
@@ -341,9 +341,9 @@ pub decide_rec_eq-ite : {p : Ω} (d : Decidable p) (a b : ℤ)
     → elim (decide p ⦃i = d⦄) as (λ _. ℤ) [ false ↦ b | true ↦ a ] ≡ if◌then◌else◌ p ⦃dc = d⦄ a b
 decide_rec_eq-ite {p} d a b = go d.decide d.reflects_decide'
   where
-    go : (c : Bool) (r : Bool.Reflects c p)
+    go : (c : Bol) (r : Bol.Reflects c p)
         → (elim c as (λ _. ℤ) [ false ↦ b | true ↦ a ])
-          ≡ (elim c as (λ y. Bool.Reflects y p → ℤ) [ false ↦ λ _. b | true ↦ λ _. a ]) r
+          ≡ (elim c as (λ y. Bol.Reflects y p → ℤ) [ false ↦ λ _. b | true ↦ λ _. a ]) r
     go false r = refl
     go true r = refl
 
@@ -384,7 +384,7 @@ dec_eq a b = record {
   decide = Int.beq' a b;
   reflects_decide' =
       unfold law in
-      Bool.reflects_of_iff {b = Int.beq' a b} {p = a ≡ᵖ b} (dec_iff (enc_iff (Int.beq'-iff a b)));
+      Bol.reflects_of_iff {b = Int.beq' a b} {p = a ≡ᵖ b} (dec_iff (enc_iff (Int.beq'-iff a b)));
 }
 
 instance abbrev pub decidable_eq : DecidableEq ℤ
@@ -413,7 +413,7 @@ dec_nonneg m =
 instance abbrev pub dec_lt : (a b : ℤ) → Decidable (a <ᵖ b)
 dec_lt a b = record {
   decide = Int.blt' a b;
-  reflects_decide' = unfold Ltᵖ ◌<ᵖ◌ ◌≤ᵖ◌ in Bool.reflects_of_iff (Int.blt'_iff a b);
+  reflects_decide' = unfold Ltᵖ ◌<ᵖ◌ ◌≤ᵖ◌ in Bol.reflects_of_iff (Int.blt'_iff a b);
 }
 
 -- ## Conversion
@@ -510,7 +510,7 @@ of_nat-no_confusion eq k = of_nat-cast (no_confusion eq) k
 
 pub mod Int where
   abbrev pub size_of : (t : ℤ) → ℕ
-  size_of t = rec {motive = λ _. ℕ} (λ a. 1 + Root.size_of a) (λ a. 1 + Root.size_of a) t
+  size_of t = rec {motive = λ _. ℕ} (λ a. 1 + Rot.size_of a) (λ a. 1 + Rot.size_of a) t
 
 instance abbrev pub has_size_of : SizeOf ℤ
 has_size_of = record { size_of = Int.size_of }

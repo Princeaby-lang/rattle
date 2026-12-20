@@ -104,7 +104,7 @@ from mathlib.Order.RelClasses use WellFoundedGt, WellFoundedLt, is_trans_lt
 from mathlib.Order.RelIso.Basic use RelHom-fun_like-coe
 use mathlib.Order.WellFounded.WellFounded
 from mathlib.Prelude.Base use
-    #', Coded, El, Enc, Fin, List, Membership, Mere, Nonempty, Subtype, any_proof, ap, back, by_em,
+    #', Coded, El, Enc, Fin, List, Membership, Mere, Nonempty, Subtype, any_prof, ap, back, by_em,
     by_prf, codes, dec, enc, eq-false, fun_ext, fun_ext⁻, in_all, in_all₃, in_and, in_eq, in_ex,
     in_not, in_refl, law, mere, obtain, obtain₂, of_eq-true, of_false, or_elim, or_inl, or_inr,
     out_eq, path_j, recode, refl, subst, suc, suppose_not, sym, witness₂, zero, Ω, ℕ, ℤ, ↔_mpr, ∀ᵖ,
@@ -218,7 +218,7 @@ mod Subtype where
   pub from mathlib.Core.Ext.Subtype use ext_iff
   pub from mathlib.Data.Fintype.Sets.Subtype use fintype
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- Let `r` be a relation on `α`, a relation series of `r` of length `n` is a series
@@ -546,7 +546,7 @@ pub mod SetRel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (FiniteDimensional r)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (exists_longest_rel_series : El
@@ -591,7 +591,7 @@ pub mod SetRel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (InfiniteDimensional r)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (exists_rel_series_with_length : (n : ℕ) → El (∃ᵖ λ (x : RelSeries r). x.length ≡ᵖ n))
@@ -627,26 +627,26 @@ pub mod RelSeries where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (r : SetRel α α) where
     -- The longest relational series when a relation is finite dimensional
     unfoldable pub longest_of : ⦃fdr : SetRel.FiniteDimensional r⦄ → RelSeries r
-    longest_of = Exists.choose (enc (SetRel.FiniteDimensional.exists_longest_RelSeries {r = r}))
+    longest_of = Exists.chose (enc (SetRel.FiniteDimensional.exists_longest_RelSeries {r = r}))
 
     pub length-le-length-longest_of :
         ⦃fdr : SetRel.FiniteDimensional r⦄ (x : RelSeries r) → x.length ≤ longest_of.length
     unfolding longest_of
     length-le-length-longest_of ⦃fdr⦄ x =
-        Exists.choose_spec {α = RelSeries r} {p = λ z. ∀ᵖ λ y. y.length ≤ᵖ z.length}
+        Exists.chose_spec {α = RelSeries r} {p = λ z. ∀ᵖ λ y. y.length ≤ᵖ z.length}
           (dec fdr.exists_longest_rel_series')
         ⬝ x
 
     -- A relation series with length `n` if the relation is infinite dimensional
     unfoldable pub with_length : ⦃idr : SetRel.InfiniteDimensional r⦄ (n : ℕ) → RelSeries r
     with_length n =
-        Exists.choose (enc (SetRel.InfiniteDimensional.exists_RelSeries_with_length {r = r} n))
+        Exists.chose (enc (SetRel.InfiniteDimensional.exists_RelSeries_with_length {r = r} n))
 
     pub length-with_length :
         ⦃idr : SetRel.InfiniteDimensional r⦄ (n : ℕ) → (with_length n).length ≡ n
     unfolding with_length
     length-with_length ⦃idr⦄ n = out_eq (
-        Exists.choose_spec {α = RelSeries r} {p = λ z. z.length ≡ᵖ n}
+        Exists.chose_spec {α = RelSeries r} {p = λ z. z.length ≡ᵖ n}
           (dec (∀ᵖ_elim ℕ (λ n. ∃ᵖ λ x. x.length ≡ᵖ n) (enc idr.exists_rel_series_with_length') n)))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {r : SetRel α α} where
@@ -1943,13 +1943,13 @@ pub mod LtSeries where
       (surjective : Surjective f)
       → LtSeries α
   comap p f comap' surjective =
-      LtSeries.mk p.length (λ i. Exists.choose (LtSeries.comap-exists_preimage p f surjective i))
+      LtSeries.mk p.length (λ i. Exists.chose (LtSeries.comap-exists_preimage p f surjective i))
         (StrictMono.fold λ i j h. comap' _ _ (
           simp
-            (any_proof (λ x. f (Exists.choose x))
-                (out_eq (Exists.choose_spec (enc (Surjective.unfold surjective (p.to_fun i))))),
-              any_proof (λ x. f (Exists.choose x))
-                (out_eq (Exists.choose_spec (enc (Surjective.unfold surjective (p.to_fun j))))))
+            (any_prof (λ x. f (Exists.chose x))
+                (out_eq (Exists.chose_spec (enc (Surjective.unfold surjective (p.to_fun i))))),
+              any_prof (λ x. f (Exists.chose x))
+                (out_eq (Exists.chose_spec (enc (Surjective.unfold surjective (p.to_fun j))))))
             (StrictMono.unfold (LtSeries.strict_mono p) i j h)))
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : Preorder α⦄
@@ -1957,7 +1957,7 @@ pub mod LtSeries where
       (surjective : Surjective f) where
     pub comap-to_fun : (i : Fin (p.length + 1))
         → (LtSeries.comap p f comap surjective).to_fun i
-          ≡ Exists.choose (enc (Surjective.unfold surjective (p.to_fun i)))
+          ≡ Exists.chose (enc (Surjective.unfold surjective (p.to_fun i)))
     comap-to_fun i = refl
 
     pub comap-length : (LtSeries.comap p f comap surjective).length ≡ p.length

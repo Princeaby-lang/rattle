@@ -6,12 +6,12 @@
 from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌*◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use is_null_word
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use success_is_uncut
-from RattleX86Words.Proofs.Words use toNat-and, toNat-not
+from RattleX86Words.Profs.Words use toNat-and, toNat-not
 use X86.Base.Bits
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Init use eqBits, eqNat, ~~~◌, ◌&&&◌, ◌==◌
-from X86.Proofs.Basics use and_right, by_cases, eq_of_beq
-from X86.Proofs.Encode.Address use ofBytes_toBytes, zext_self
+from X86.Profs.Basics use and_right, by_cases, eq_of_beq
+from X86.Profs.Encode.Address use ofBytes_toBytes, zext_self
 use X86.Std.BitVec
 from X86.Std.BitVec use toNat_lt
 use X86.Std.List
@@ -24,22 +24,22 @@ from X86User.Linux.External.Signature use Check, Param, Result, Signature
 from X86User.Linux.Interface use Arg
 from X86User.Linux.Monad use isErrno, negErrno, u64At
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use all_append, all_of_mem, mem_of_any
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from X86User.Profs.Basics use all_append, all_of_mem, mem_of_any
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
 from native.Bits use bit_and_step
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
-abbrev are_failures : List (ℕ × Bool) → Bool
+abbrev are_failures : List (ℕ × Bol) → Bol
 are_failures refused = List.all refused λ it. isErrno (negErrno it.0)
 
 usual_failures : (isErrno (negErrno EFAULT) ≡ true) × (isErrno (negErrno EINVAL) ≡ true)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 usual_failures = (refl, refl)
 
-if_unsure : (refused : List (ℕ × Bool))
-    → are_failures (List.map (λ (it : ℕ × Bool). (it.0, false)) refused) ≡ are_failures refused
+if_unsure : (refused : List (ℕ × Bol))
+    → are_failures (List.map (λ (it : ℕ × Bol). (it.0, false)) refused) ≡ are_failures refused
 if_unsure [] = refl
 if_unsure (_ ∷ rest) = rw (if_unsure rest)
 
@@ -58,7 +58,7 @@ mod _ (words : List U64) where
   refuse (first ∷ rest) = rw (all_append, refuses first.1 first.0) (refuse rest)
 
   pub success_was_allowed :
-      (row : Signature) (args : List Marshalled) (allowed : U64 → Bool) (result : U64)
+      (row : Signature) (args : List Marshalled) (allowed : U64 → Bol) (result : U64)
       → Signature-admits row words args allowed result ≡ true
       → isErrno result ≡ false
       → allowed result ≡ true

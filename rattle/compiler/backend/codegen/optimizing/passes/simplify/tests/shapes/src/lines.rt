@@ -8,7 +8,7 @@ use machine::{Size, Width};
 use mid::{Addr, BLOCKS, Base, BinOp, Cond, Func, Index, Inst, Operand, Reg, Term, Test};
 use mid_flow::dom::Dom;
 use mid_flow::graph::Graph;
-use mid_flow::loops::{Loops, Within};
+use mid_flow::lops::{Lops, Within};
 use mid_func::build;
 use mid_func::operand::reg;
 use mid_func::regs::{edge, edges};
@@ -130,7 +130,7 @@ fn mark_heads(f: &Func, b: Label, marks: &mut [u8; BLOCKS]) {
 }
 
 /// How many blocks an edge leads back to.
-pub fn loops(f: &Func) -> u32 {
+pub fn lops(f: &Func) -> u32 {
     let mut marks = [0; BLOCKS];
     mark_heads(f, Label { id: 0 }, &mut marks);
     let mut count = 0;
@@ -142,7 +142,7 @@ pub fn loops(f: &Func) -> u32 {
 
 /// Whether each edge that goes back in the order goes to a block that dominates its source, so that
 /// no cycle has two entries.
-pub fn is_reducible(f: &Func, g: &mut Graph, d: &mut Dom) -> bool {
+pub fn is_reducible(f: &Func, g: &mut Graph, d: &mut Dom) -> bol {
     g.fill(f);
     d.fill(g);
     for i in 0..g.norder {
@@ -172,7 +172,7 @@ pub fn stores_before_loads(f: &Func) -> u32 {
 }
 
 /// How many branches compare with the number, and whether the entry is one of them.
-pub fn tests_of(f: &Func, bits: u64) -> (u32, bool) {
+pub fn tests_of(f: &Func, bits: u64) -> (u32, bol) {
     let mut count = 0;
     let mut at_entry = false;
     for b in 0..f.nblocks {
@@ -229,15 +229,15 @@ pub fn loads(f: &Func, width: Width) -> (u32, u32) {
     counts
 }
 
-/// How many rows of a loop load at this distance from their base.
-pub fn loop_loads(f: &Func, g: &mut Graph, d: &mut Dom, l: &mut Loops, disp: i32) -> u32 {
+/// How many rows of a lop load at this distance from their base.
+pub fn lop_loads(f: &Func, g: &mut Graph, d: &mut Dom, l: &mut Lops, disp: i32) -> u32 {
     g.fill(f);
     d.fill(g);
     l.fill(g, d);
     let mut count = 0;
     for i in 0..g.norder {
         let b = g.order[i];
-        if let Within::Loop { .. } = l.innermost(b) {
+        if let Within::Lop { .. } = l.innermost(b) {
             let insts = f.blocks[b.id as usize].insts;
             for k in insts.first..insts.first + insts.len {
                 if let Inst::Load { addr, .. } = f.insts[k as usize] {
@@ -283,7 +283,7 @@ pub fn selects(f: &Func) -> u32 {
 }
 
 /// Whether a row stores the number.
-pub fn stores_number(f: &Func, bits: u64) -> bool {
+pub fn stores_number(f: &Func, bits: u64) -> bol {
     for k in 0..f.ninsts {
         if let Inst::Store {
             src: Operand::Imm { bits: stored },

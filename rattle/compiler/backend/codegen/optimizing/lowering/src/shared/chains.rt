@@ -46,7 +46,7 @@ fn in_body(layouts: &Layouts<'_>, body: Body<'_>, chains: &mut Vec<Chain>)
 {
     let mut given = Chain { terms: Vec::new() };
     let mut walk = Walk::new(body);
-    'walk: loop {
+    'walk: lop {
         if let Some(statement) = walk.next() {
             enter(layouts, statement, &mut given, &mut walk);
             continue;
@@ -87,7 +87,7 @@ fn enter<'a>(
             walk.enter(otherwise, Scope::Nothing);
             enter_arm(arms, walk);
         }
-        Statement::Block(body) | Statement::Loop(body) => walk.enter(body, Scope::Nothing),
+        Statement::Block(body) | Statement::Lop(body) => walk.enter(body, Scope::Nothing),
         _ => {}
     }
 }
@@ -100,7 +100,7 @@ fn enter_arm<'a>(mut arms: List<'a, Arm<'a>>, walk: &mut Walk<'a, Scope<'a>>)
     }
 }
 
-/// A chain that goes deeper has room for this one. A function with too many is declined.
+/// A chain that goes deeper has rom for this one. A function with to many is declined.
 fn add(chains: &mut Vec<Chain>, chain: Chain)
     ensures {
         0 < length chain.terms
@@ -112,8 +112,8 @@ fn add(chains: &mut Vec<Chain>, chain: Chain)
     }
 }
 
-/// Whether they have at most `MAX_SHARED_BUFFERS` terms in all, and none is too deep.
-pub(super) fn are_few(chains: &[Chain]) -> bool
+/// Whether they have at most `MAX_SHARED_BUFFERS` terms in all, and none is to deep.
+pub(super) fn are_few(chains: &[Chain]) -> bol
     ensures count { IsTrue result → AreFilled chains.now → length chains.now ≤ MAX_SHARED_BUFFERS }
     ensures weight { IsTrue result → AreFilled chains.now → AreLight chains.now }
 {
@@ -133,7 +133,7 @@ pub(super) fn are_few(chains: &[Chain]) -> bool
 /// Each storage measures those around it again, so the code grows with the square of the depth.
 const MAX_DEPTH: usize = 512;
 
-fn are_shallow(chains: &[Chain]) -> bool {
+fn are_shallow(chains: &[Chain]) -> bol {
     for chain in chains {
         if chain.terms.len() > MAX_DEPTH {
             return false;
@@ -142,7 +142,7 @@ fn are_shallow(chains: &[Chain]) -> bool {
     true
 }
 
-fn is_covered(chains: &[Chain], chain: &[TermIndex]) -> bool
+fn is_covered(chains: &[Chain], chain: &[TermIndex]) -> bol
     ensures { IsTrue result → IsCovered (chains_of chains.now) chain.now }
 {
     for other in chains {
@@ -153,7 +153,7 @@ fn is_covered(chains: &[Chain], chain: &[TermIndex]) -> bool
     false
 }
 
-fn is_outer_part(part: &[TermIndex], whole: &[TermIndex]) -> bool
+fn is_outer_part(part: &[TermIndex], whole: &[TermIndex]) -> bol
     ensures { IsTrue result → IsOuterPart part.now whole.now }
 {
     whole.ends_with(part)

@@ -15,21 +15,21 @@ from RattleThreads.Machine use
     asleep, begins, by_kernel, by_user, grants_thread, in_kernel, ready, replies, sends, sleeps_at,
     wakes_some, with_task, woken_up
 from RattleThreads.Runs use ProcessSteps, stays, then_steps
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], foldl, foldl-append, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_waiting : ThreadId → List Event → Bool
+abbrev pub is_waiting : ThreadId → List Event → Bol
 is_waiting id = foldl (waits_after id) false
 
 mod _ {processor : Processor} where
-  abbrev pub awaits_reply : Task processor → Bool
+  abbrev pub awaits_reply : Task processor → Bol
   awaits_reply (in_kernel _ _ (asking _)) = true
   awaits_reply (in_kernel _ _ abandoned) = true
   awaits_reply _ = false
 
-  abbrev pub is_present : Task processor → Bool
+  abbrev pub is_present : Task processor → Bol
   is_present absent = false
   is_present _ = true
 
@@ -74,7 +74,7 @@ mod _ {processor : Processor} where
 
     after_event : (id : ThreadId) (new : Task processor) (event : Event)
         → is_present (tasks id) ≡ true
-        → ((other : ThreadId) (was_waiting : Bool)
+        → ((other : ThreadId) (was_waiting : Bol)
             → waits_after other was_waiting event
               ≡ cond (eqb other id) (awaits_reply new) was_waiting)
         → AreWaiters (trace ++ [ event ]) (assigned tasks id new) count
@@ -96,7 +96,7 @@ mod _ {processor : Processor} where
         idle_unless absent _ = refl
         idle_unless _ never = absurd (never refl)
 
-  waking_keeps : (address : ℕ) (is_woken : Bool) (task : Task processor)
+  waking_keeps : (address : ℕ) (is_woken : Bol) (task : Task processor)
       → (is_woken ≡ true → sleeps_at address task ≡ true)
       → (awaits_reply (cond is_woken (woken_up task) task) ≡ awaits_reply task)
         × (is_present (cond is_woken (woken_up task) task) ≡ is_present task)

@@ -49,9 +49,9 @@ use mathlib.Algebra.GroupWithZero.NeZero.NeZero
 from mathlib.Algebra.GroupWithZero.Units.Basic use div-mul_cancel₀
 from mathlib.Algebra.Module.Defs use Module-to_distrib_mul_action, add-smul, neg-smul, sub-smul
 use mathlib.Algebra.Order as Up
-from mathlib.Algebra.Order.Archimedean.Basic use FloorRing-archimedean
+from mathlib.Algebra.Order.Archimedean.Basic use FlorRing-archimedean
 from mathlib.Algebra.Order.Archimedean.Defs use Archimedean
-from mathlib.Algebra.Order.Floor.Defs use FloorRing, FloorSemiring-zero_le_one_class, ⌊◌⌋
+from mathlib.Algebra.Order.Flor.Defs use FlorRing, FlorSemiring-zero_le_one_class, ⌊◌⌋
 from mathlib.Algebra.Order.Group.Basic use zsmul_left_StrictMono, zsmul_left_inj, zsmul_left_mono
 from mathlib.Algebra.Order.Group.Unbundled.Basic use
     le-sub_iff_add-le, lt-sub_iff_add-lt, neg-le-neg_iff, neg-lt-neg_iff, sub-le-sub_iff_left,
@@ -148,9 +148,9 @@ mod ExistsUnique where
 
 mod Int where
   pub from mathlib.Algebra.Arithmetic.Int use has_nat_cast
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use sub-floor-div-mul-lt, sub-floor-div-mul_nonneg
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use sub-flor-div-mul-lt, sub-flor-div-mul_nonneg
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-add, cast-nat_cast, cast-neg, cast-one
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Int use fract
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Int use fract
   unfoldable pub from mathlib.Data.Int.Init.Int use succ
 
 mod List where
@@ -179,7 +179,7 @@ pub mod QuotientAddGroup where
 
 mod Set where
   pub from mathlib.Algebra.Order.Interval.Set.Group.Set use
-      sub-mem-Ico_iff_left, sub-mem-Ioc_iff_left, sub-mem-Ioo_iff_left
+      sub-mem-Ico_iff_left, sub-mem-Ioc_iff_left, sub-mem-Io_iff_left
   pub from mathlib.Data.Set.Basic.Set use eq-univ_iff_forall, univ-subset_iff
   pub from mathlib.Data.Set.Defs.Set use ext, univ
   pub from mathlib.Data.Set.Lattice.Indexed.Set use i_union_mono
@@ -188,13 +188,13 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use Icc, mem-Ico, mem-Ioc
   pub from mathlib.Order.SetNotation.Set use mem-i_union
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, Io
 
   pub mod Ioc where
     pub from mathlib.Order.Interval.Set.Basic.Set.Ioc use subset-Icc_self
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Ico_self, subset-Ioc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Ico_self, subset-Ioc_self
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use «unfold»
@@ -897,26 +897,26 @@ pub mod AddCommGroup where
   pub Tfae-ModEq {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃gα : AddCommGroup α⦄ ⦃oα : LinearOrder α⦄
       ⦃oamα : IsOrderedAddMonoid α⦄ ⦃hα : Archimedean α⦄ {p : α} (hp : 𝟘 < p) (a b : α)
-      → List.Tfae [ ModEqᵖ p a b, ∀ᵖ λ (z : ℤ). b - z • p ∉ᵖ Set.Ioo a (a + p),
+      → List.Tfae [ ModEqᵖ p a b, ∀ᵖ λ (z : ℤ). b - z • p ∉ᵖ Set.Io a (a + p),
           to_ico_mod hp a b ≢ᵖ to_ioc_mod hp a b, to_ico_mod hp a b + p ≡ᵖ to_ioc_mod hp a b ]
-  unfolding List.get_last List.get_last_d Set Set.Ico Set.Ioo to_ico_mod ◌∈ᵖ◌ ◌≤ᵖ◌
+  unfolding List.get_last List.get_last_d Set Set.Ico Set.Io to_ico_mod ◌∈ᵖ◌ ◌≤ᵖ◌
   Tfae-ModEq {α} {p} hp a b =
       let l = AddGroup.add_left_reflect_le_of_add_left_mono {N = α} in
       let c = is_left_cancel_add_of_add_left_reflect_le ⦃alrlα = l⦄ in
       let I = to_ico_mod hp a b in
       let J = to_ioc_mod hp a b in
       let q = a + p in
-      let P = (z : ℤ) → b - z • p ∉ Set.Ioo a q in
-      let S = ∃ λ (x : ℤ). b - x • p ∈ Set.Ioo a q in
+      let P = (z : ℤ) → b - z • p ∉ Set.Io a q in
+      let S = ∃ λ (x : ℤ). b - x • p ∈ Set.Io a q in
       let E = I + p ≡ J in
       let t3 : I ≢ J → P = simp (← not_exists) (
         (not_imp_not {a = I ≡ J} {b = S}).1 λ x. obtain x λ i hi.
           (to_ico_mod-eq_iff hp).1
-            (Set.Subset.unfold (Set.Ioo.subset-Ico_self {a = a} {b = q}) (b - i • p) hi,
+            (Set.Subset.unfold (Set.Io.subset-Ico_self {a = a} {b = q}) (b - i • p) hi,
               ∣ (i, sym (sub-add_cancel b (i • p))) ∣₁)
           ∙ sym {a = J} (
               (to_ioc_mod-eq_iff hp).1
-                (Set.Subset.unfold (Set.Ioo.subset-Ioc_self {a = q} {b = a}) (b - i • p) hi,
+                (Set.Subset.unfold (Set.Io.subset-Ioc_self {a = q} {b = a}) (b - i • p) hi,
                   ∣ (i, sym (sub-add_cancel b (i • p))) ∣₁))) in
       let t4 : E → I ≢ J = λ x.
         rw (← x)
@@ -948,9 +948,9 @@ pub mod AddCommGroup where
   pub mod ModEq where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃gα : AddCommGroup α⦄ ⦃oα : LinearOrder α⦄
         ⦃oamα : IsOrderedAddMonoid α⦄ ⦃hα : Archimedean α⦄ {p : α} (hp : 𝟘 < p) {a b : α} where
-      pub iff_forall_not_mem-Ioo-mod : ModEq p a b ↔ ((z : ℤ) → b - z • p ∉ Set.Ioo a (a + p))
+      pub iff_forall_not_mem-Io-mod : ModEq p a b ↔ ((z : ℤ) → b - z • p ∉ Set.Io a (a + p))
       unfolding Nat.sub
-      iff_forall_not_mem-Ioo-mod =
+      iff_forall_not_mem-Io-mod =
           let h =
             List.Tfae.out (Tfae-ModEq hp a b) 1 2 refl refl (λ e. subst P e tt) λ e. subst P e tt in
           (λ m. dec (h.0 (enc m)), λ x. dec (h.1 (enc x)))
@@ -1029,14 +1029,14 @@ pub mod AddCommGroup where
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃gα : AddCommGroup α⦄ ⦃oα : LinearOrder α⦄
     ⦃oamα : IsOrderedAddMonoid α⦄ ⦃hα : Archimedean α⦄ {p : α} (hp : 𝟘 < p) where
-  pub Ico-eq_locus_Ioc-eq-i_union-Ioo : {a : α}
+  pub Ico-eq_locus_Ioc-eq-i_union-Io : {a : α}
       → set_of (λ b. to_ico_mod hp a b ≡ᵖ to_ioc_mod hp a b)
-        ≡ ⋃ λ (z : ℤ). Set.Ioo (a + z • p) (a + p + z • p)
-  Ico-eq_locus_Ioc-eq-i_union-Ioo = Set.ext λ _. simp Set.mem-of_pred (
+        ≡ ⋃ λ (z : ℤ). Set.Io (a + z • p) (a + p + z • p)
+  Ico-eq_locus_Ioc-eq-i_union-Io = Set.ext λ _. simp Set.mem-of_pred (
       simp Set.mem-i_union (
-        simp (← Set.sub-mem-Ioo_iff_left, ∥∥₁_congr)
+        simp (← Set.sub-mem-Io_iff_left, ∥∥₁_congr)
           (simp (← AddCommGroup.not-ModEq_iff_to_ico_mod-eq-to_ioc_mod, decode)
-            (simp (AddCommGroup.ModEq.iff_forall_not_mem-Ioo-mod hp)
+            (simp (AddCommGroup.ModEq.iff_forall_not_mem-Io-mod hp)
               (simp not_forall (simp (not-not, ∥∥₁_congr) Iff.rfl))))))
 
   pub to_ioc_div-WCovBy-to_ico_div : (a b : α) → to_ioc_div hp a b ⩿ to_ico_div hp a b
@@ -1788,39 +1788,39 @@ mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : NonAssocRing R⦄ ⦃oR : 
   to_ioc_mod-sub-of_nat-mul' m = simp Up.ToIntervalMod.to_ioc_mod-sub-nat_cast-mul'
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : LinearOrder α⦄
-    ⦃sorα : IsStrictOrderedRing α⦄ ⦃rα : FloorRing α⦄ where
-  -- ### Connections to `Int.floor` and `Int.fract`
+    ⦃sorα : IsStrictOrderedRing α⦄ ⦃rα : FlorRing α⦄ where
+  -- ### Connections to `Int.flor` and `Int.fract`
 
-  pub to_ico_div-eq-floor : {p : α} (hp : 𝟘 < p) (a b : α) → to_ico_div hp a b ≡ ⌊ (b - a) / p ⌋
-  to_ico_div-eq-floor {p} hp a b = to_ico_div-eq_of_sub-zsmul-mem-Ico hp (
+  pub to_ico_div-eq-flor : {p : α} (hp : 𝟘 < p) (a b : α) → to_ico_div hp a b ≡ ⌊ (b - a) / p ⌋
+  to_ico_div-eq-flor {p} hp a b = to_ico_div-eq_of_sub-zsmul-mem-Ico hp (
       rw zsmul-eq-mul (
         Set.mem-Ico.1
-          (sub_nonneg.0 (rw (sub_right_comm b a) at (Int.sub-floor-div-mul_nonneg (b - a) hp)),
+          (sub_nonneg.0 (rw (sub_right_comm b a) at (Int.sub-flor-div-mul_nonneg (b - a) hp)),
             rw (add_comm a p) (
               (sub-lt_iff_lt-add
                   ⦃arsmα = IsRightCancelAdd.add_right_strict_mono_of_add_right_mono α
                     ⦃rcaN = is_right_cancel_add_of_add_right_reflect_le
                       ⦃arrlα = mathlib.Algebra.Order.Monoid.Unbundled.Defs.AddGroup.to_add_right_reflect_le⦄⦄⦄).0
-                (rw (sub_right_comm b a) at (Int.sub-floor-div-mul-lt (b - a) hp))))))
+                (rw (sub_right_comm b a) at (Int.sub-flor-div-mul-lt (b - a) hp))))))
 
-  pub to_ioc_div-eq-neg-floor :
+  pub to_ioc_div-eq-neg-flor :
       {p : α} (hp : 𝟘 < p) (a b : α) → to_ioc_div hp a b ≡ - ⌊ (a + p - b) / p ⌋
-  to_ioc_div-eq-neg-floor {p} hp a b = to_ioc_div-eq_of_sub-zsmul-mem-Ioc hp (
+  to_ioc_div-eq-neg-flor {p} hp a b = to_ioc_div-eq_of_sub-zsmul-mem-Ioc hp (
       rw (zsmul-eq-mul {α = α}, Int.cast-neg {R = α})
         (Set.mem-Ioc.1
-          (linarith (over_field α ⨾ Int.sub-floor-div-mul-lt (a + p - b) hp) (reify terms) found tt,
-            linarith (over_field α ⨾ Int.sub-floor-div-mul_nonneg (a + p - b) hp) (reify terms)
+          (linarith (over_field α ⨾ Int.sub-flor-div-mul-lt (a + p - b) hp) (reify terms) found tt,
+            linarith (over_field α ⨾ Int.sub-flor-div-mul_nonneg (a + p - b) hp) (reify terms)
               found tt)))
 
   pub to_ico_div-zero-one : (b : α) → to_ico_div (zero-lt-one' α ⦃h = NeZero.one⦄) 𝟘 b ≡ ⌊ b ⌋
   to_ico_div-zero-one b =
-      to_ico_div-eq-floor (zero-lt-one' α ⦃h = _⦄) 𝟘 b ∙ rw (sub-zero b, div-one b)
+      to_ico_div-eq-flor (zero-lt-one' α ⦃h = _⦄) 𝟘 b ∙ rw (sub-zero b, div-one b)
 
   pub to_ico_mod-eq-add-fract-mul :
       {p : α} (hp : 𝟘 < p) (a b : α) → to_ico_mod hp a b ≡ a + Int.fract ((b - a) / p) * p
   unfolding Int.fract to_ico_mod
   to_ico_mod-eq-add-fract-mul {p} hp a b =
-      ap (λ z. b - z • p) (to_ico_div-eq-floor hp a b)
+      ap (λ z. b - z • p) (to_ico_div-eq-flor hp a b)
       ∙ rw (zsmul-eq-mul {α = α}, sub-mul {α = α},
           div-mul_cancel₀ ⦃gG₀ = CommGroupWithZero.to_group_with_zero⦄ (b - a) (ne_of_gt hp),
           sub_right_comm b a, add-sub_cancel {G = α} a (b - ℤ↑ ⌊ (b - a) / p ⌋ * p))
@@ -1834,7 +1834,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : L
       {p : α} (hp : 𝟘 < p) (a b : α) → to_ioc_mod hp a b ≡ a + p - Int.fract ((a + p - b) / p) * p
   unfolding Int.fract to_ioc_mod
   to_ioc_mod-eq-sub-fract-mul {p} hp a b =
-      ap (λ z. b - z • p) (to_ioc_div-eq-neg-floor hp a b)
+      ap (λ z. b - z • p) (to_ioc_div-eq-neg-flor hp a b)
       ∙ rw (zsmul-eq-mul {α = α}, Int.cast-neg {R = α}, neg-mul (ℤ↑ ⌊ (a + p - b) / p ⌋) p,
           sub-neg-eq-add {α = α}, sub-mul {α = α},
           div-mul_cancel₀ ⦃gG₀ = CommGroupWithZero.to_group_with_zero⦄ (a + p - b) (ne_of_gt hp),

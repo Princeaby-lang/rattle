@@ -23,7 +23,7 @@ from mathlib.Core.Prelude use
     And-decidable, BEq, DecidableLe, Trans, decide, max_of_le, min_of_le, if◌then◌else◌, ◌==◌
 use mathlib.Core.Prelude.And
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
-use mathlib.Core.SimpLemmas.Bool
+use mathlib.Core.SimpLemmas.Bol
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
     Coded, El, Le, Lt, Max, Min, Subtype, by_em, dec, enc, eq-false, eq-true, eqv, iff_by, in_all₃,
@@ -105,7 +105,7 @@ pub mod Std where
   pub mod Trichotomous where
     pub from mathlib.Core.Core.Std.Trichotomous use mk, trichotomous
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
 
   pub mod Or where
@@ -177,7 +177,7 @@ pub mod Std where
     instance pub asymm_of_total_not {ℓ} :
         {α : Type ℓ} {r : α → α → Ω} ⦃i : Total λ (x₁ x₂ : α). ¬ᵖ r x₁ x₂⦄ → Asymm r
     asymm_of_total_not ⦃i⦄ =
-        Asymm.mk λ a b h. out_not (Root.Or.resolve_left (out_or (i.total' a b)) λ n. out_not n h)
+        Asymm.mk λ a b h. out_not (Rot.Or.resolve_left (out_or (i.total' a b)) λ n. out_not n h)
 
   from Total use asymm_of_total_not as Total-asymm_of_total_not
 
@@ -409,15 +409,15 @@ pub mod Std where
     pub beq_iff_le-and-ge : {a b : α} → a == b ≡ true ↔ a ≤ b × b ≤ a
     beq_iff_le-and-ge = LawfulOrderBEq.beq_iff_le-and-ge _ _
 
-    instance pub symm_eq_bool_beq_true : Symm λ (x₁ x₂ : α). (x₁ == x₂) ≡ᵖ true
-    symm_eq_bool_beq_true = Symm.mk λ a b h.
+    instance pub symm_eq_bol_beq_true : Symm λ (x₁ x₂ : α). (x₁ == x₂) ≡ᵖ true
+    symm_eq_bol_beq_true = Symm.mk λ a b h.
         let p = (beq_iff_le-and-ge {b = b}).0 (out_eq h) in in_eq (beq_iff_le-and-ge.1 (p.1, p.0))
 
     instance pub equiv_beq : ⦃preα : IsPreorder α⦄ → EquivBEq α
     equiv_beq =
         EquivBEq.mk
           ⦃to_partial_equiv_beq = PartialEquivBEq.mk
-            (λ a b h. symm_eq_bool_beq_true.symm' a b (in_eq h))
+            (λ a b h. symm_eq_bol_beq_true.symm' a b (in_eq h))
             λ a b c h k.
               let p = (beq_iff_le-and-ge {b = b}).0 h in
               let q = beq_iff_le-and-ge.0 k in
@@ -430,7 +430,7 @@ pub mod Std where
           λ a b h. let p = beq_iff_le-and-ge.0 h in le_antisymm ⦃antα = antisymm_le⦄ p.0 p.1
 
 pub from Std use
-    symm_eq_bool_beq_true as Std-symm_eq_bool_beq_true, equiv_beq as Std-equiv_beq,
+    symm_eq_bol_beq_true as Std-symm_eq_bol_beq_true, equiv_beq as Std-equiv_beq,
     lawful_beq as Std-lawful_beq
 
 pub mod Classical where
@@ -443,7 +443,7 @@ pub mod Classical where
 
     instance pub lawful_order_beq {ℓ} : {α : Type ℓ} ⦃leα : Le α⦄ → Std.LawfulOrderBEq α
     lawful_order_beq =
-        Std.LawfulOrderBEq.mk λ a b. iff_by (simp (Bool.and-eq-true, decide-eq-true-eq) refl)
+        Std.LawfulOrderBEq.mk λ a b. iff_by (simp (Bol.and-eq-true, decide-eq-true-eq) refl)
 
   from Order use has_beq as Order-has_beq, lawful_order_beq as Order-lawful_order_beq
 
@@ -622,7 +622,7 @@ pub mod Std where
 
     pub min-eq_of_min_of_le :
         ⦃dα : DecidableLe α⦄ {a b : α} → a ⊓⟬ min_of_le ⟭ b ≡ (if a ≤ᵖ b then a else b)
-    min-eq_of_min_of_le = Root.refl
+    min-eq_of_min_of_le = Rot.refl
 
     instance pub lawful_order_left_leaning_min_min_of_le :
         ⦃dα : DecidableLe α⦄ → LawfulOrderLeftLeaningMin α ⦃minα = min_of_le⦄
@@ -792,7 +792,7 @@ pub mod Std where
     instance pub lawful_order_left_leaning_max_of_le :
         ⦃dα : DecidableLe α⦄ → LawfulOrderLeftLeaningMax α ⦃maxα = Max.left_leaning_of_le α⦄
     lawful_order_left_leaning_max_of_le =
-        LawfulOrderLeftLeaningMax.of_eq ⦃maxα = _⦄ λ a b. Root.refl
+        LawfulOrderLeftLeaningMax.of_eq ⦃maxα = _⦄ λ a b. Rot.refl
 
     instance pub max_eq_or_of_left_leaning :
         ⦃maxα : Max α⦄ ⦃lollmα : LawfulOrderLeftLeaningMax α⦄ → MaxEqOr α
@@ -816,7 +816,7 @@ pub mod Std where
 
     pub max-eq_of_max_of_le :
         ⦃dα : DecidableLe α⦄ {a b : α} → a ⊔⟬ max_of_le ⟭ b ≡ (if a ≤ᵖ b then b else a)
-    max-eq_of_max_of_le = Root.refl
+    max-eq_of_max_of_le = Rot.refl
 
     instance pub lawful_order_sup_max_of_le :
         ⦃dα : DecidableLe α⦄ ⦃transα : Trans (λ (x₁ x₂ : α). x₁ ≤ x₂) (λ (x₁ x₂ : α). x₁ ≤ x₂) ◌≤◌⦄

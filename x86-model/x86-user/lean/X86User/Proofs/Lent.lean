@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Bytes
+public import X86.Profs.Bytes
 public import X86User.Machine.Step
-public import X86User.Proofs.Threads
+public import X86User.Profs.Threads
 
 /-! Threads, buffers, and bytes pinned to the kernel or outside the space. -/
 
@@ -32,10 +32,10 @@ theorem Memory.Serve.fewer {π : Type} [DecidableEq π] {p} {m m' : Memory π} {
     m.Serve p i (.load few) m' := by
   cases served with
   | load _ ready current =>
-    have ⟨unfenced, whole⟩ := Bool.and_eq_true_iff.1 ready
-    refine .load _ (Bool.and_eq_true_iff.2 ⟨unfenced, Bool.or_eq_true_iff.2 ?_⟩)
+    have ⟨unfenced, whole⟩ := Bol.and_eq_true_iff.1 ready
+    refine .load _ (Bol.and_eq_true_iff.2 ⟨unfenced, Bol.or_eq_true_iff.2 ?_⟩)
       (List.all_eq_true.2 fun x e => List.all_eq_true.1 current x (within x e))
-    exact (Bool.or_eq_true_iff.1 whole).imp_right (forwards_fewer
+    exact (Bol.or_eq_true_iff.1 whole).imp_right (forwards_fewer
       (List.forall_mem_map.2 fun x e => List.mem_map_of_mem (within x e)) _)
 
 end X86
@@ -64,7 +64,7 @@ theorem Buffer.pin_intact {x : Buffer} {space} :
 
 theorem Pin.covers {x : Pin} {space} (same : x.intact space = true) :
     space.Permits x.buffer.kind x.loc :=
-  eq_of_beq (Bool.and_eq_true_iff.1 same).2 ▸ Buffer.covers
+  eq_of_beq (Bol.and_eq_true_iff.1 same).2 ▸ Buffer.covers
 
 theorem mem_of_zip {loc : Loc} {bytes} (inside : a ∈ Bytes.loc (loc.zip bytes)) : a ∈ loc := by
   have ⟨x, inZip, e⟩ := List.mem_map.1 inside
@@ -78,13 +78,13 @@ theorem UserMachine.mem_lent : a ∈ s.pinnedForWrite ↔ s.Pins a := by
   simp [Thread.pinnedForWrite, Pins, and_assoc]
 
 theorem UserMachine.yields_iff {x : Pin} :
-    s.yields x = true ↔ x.isLooseInput = true ∨ x.loose = true ∧
+    s.yields x = true ↔ x.isLoseInput = true ∨ x.lose = true ∧
     ∀ j, s.threads.get j ≠ .absent → ∀ y ∈ s.mem.prefetched.get (.processor j),
       overlap x.loc y.bytes.loc = false := by
   have absent {t : Thread I κ} : t.isAbsent = true ↔ t = .absent := by
     cases t <;> simp [Thread.isAbsent]
-  simp only [yields, Bool.or_eq_true, Bool.and_eq_true, List.all_eq_true, List.mem_range, absent,
-    Bool.not_eq_true']
+  simp only [yields, Bol.or_eq_true, Bol.and_eq_true, List.all_eq_true, List.mem_range, absent,
+    Bol.not_eq_true']
   exact or_congr_right (and_congr_right fun _ => forall_congr' fun j =>
     ⟨fun all here => (all (Threads.lt_length here)).resolve_left here,
       fun all _ => Classical.or_iff_not_imp_left.2 all⟩)
@@ -123,7 +123,7 @@ theorem UserMachine.fills_within {loc : Loc} {whole parts : Bytes}
     (∃ loan, loan ∈ (s.threads.get i).pinned ∧ loan.buffer.kind = .write ∧ a ∈ loan.loc) ∧
       a ∈ loc := by
   have := List.all_eq_true.1 fills a (List.mem_append_right _ inside)
-  simp only [Bool.and_eq_true, List.contains_iff_mem] at this
+  simp only [Bol.and_eq_true, List.contains_iff_mem] at this
   exact ⟨by simpa [Thread.pinnedForWrite, and_assoc] using this.1.1, this.1.2⟩
 
 theorem UserMachine.input_one {junk x loc} (free : ∀ y ∈ junk, ¬ (s.setThread i .absent).Pins y.1) :
@@ -132,18 +132,18 @@ theorem UserMachine.input_one {junk x loc} (free : ∀ y ∈ junk, ¬ (s.setThre
   have : junk.filter ((s.setThread i .absent).pinnedForWrite.contains ·.1) = [] :=
     List.filter_eq_nil_iff.2 fun y e p => free y e (mem_lent.1 (List.contains_iff_mem.1 p))
   rw [input, this]
-  cases e : x.kind == .read <;> simp [Pin.isLooseInput, Contents.write, e]
+  cases e : x.kind == .read <;> simp [Pin.isLoseInput, Contents.write, e]
 
 theorem UserMachine.input_length {junk x loc} :
     (s.input i junk [⟨x, loc, true⟩]).length = if x.kind == .read then loc.length else 0 := by
-  cases e : x.kind == .read <;> simp [input, Pin.isLooseInput, e]
+  cases e : x.kind == .read <;> simp [input, Pin.isLoseInput, e]
 
 theorem Thread.contest_nil (t : Thread I κ) : t.contest [] = t := by cases t <;> rfl
 
 theorem Thread.contest_unpinned {t : Thread I κ} {loc} (none : t.pinned = []) :
     t.contest loc = t ∧ t.contested = [] := by
   rcases t with _ | _ | _ | ⟨⟨_, _, _⟩⟩ <;> cases none <;>
-    simp [contest, contested, Pins.underLoose]
+    simp [contest, contested, Pins.underLose]
 
 theorem Thread.contest_absent {t : Thread I κ} {loc} : t.contest loc = .absent ↔ t = .absent := by
   cases t <;> simp [contest]
@@ -154,7 +154,7 @@ theorem Threads.get_contest (t : Threads I κ) (loc j) :
 
 theorem UserMachine.next_of_accepts {a} (ok : s.accepts K a) :
     ∃ x, x ∈ (K.effectOf s.kernel a).next :=
-  List.exists_mem_of_ne_nil _ (by simpa using (Bool.and_eq_true_iff.1 ok).2)
+  List.exists_mem_of_ne_nil _ (by simpa using (Bol.and_eq_true_iff.1 ok).2)
 
 theorem Step.threads {isa} {h : UserConfig} {e t} (step : Step isa h K s (.background, e) t)
     (j) : ∃ loc, t.threads.get j = (s.threads.get j).contest loc := by

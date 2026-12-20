@@ -31,12 +31,12 @@ from Rattle.simplify_theory.specs.Uses use All, inputs
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use known, mask_of
 from Rattle.walk_theory.specs.Facts use Fact, Stable, within
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from RattleOwnership.References use RefValue as Bor
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
@@ -54,7 +54,7 @@ rowfits_more fs gs (Key.Moved c a) o h = tt
 
 -- narrowing
 pub Told-Narrowed :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v v' : Values) (t : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v v' : Values) (t : Table) (d : Dom) (b : Label)
     (o : Operand) (k : Known)
     → Told fs sc out v t d b
     → Narrowed v v' o k
@@ -75,7 +75,7 @@ Told-Narrowed fs sc out v v' t d b o k h n has = record {
 
 -- a new row, in this block
 pub told_row :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t t' : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t t' : Table) (d : Dom) (b : Label)
     (key : Key) (value : Operand)
     → Told fs sc out v t d b
     → Grows t t' key value b
@@ -111,7 +111,7 @@ told_row fs sc out v t t' d b key value h g tells speaks has fits = record {
 }
 
 -- a scope with one more register
-abbrev pub Joins : (ℕ → Bool) → (ℕ → Bool) → ℕ → Type 0
+abbrev pub Joins : (ℕ → Bol) → (ℕ → Bol) → ℕ → Type 0
 Joins sc sc' d = Inside sc sc' × ((x : ℕ) → Passes (sc' x) → Passes (sc x) ⊎ (x ≡ d))
 
 Link-row : (a b : ℕ) → Link.Row a ≡ Link.Row b → a ≡ b
@@ -119,7 +119,7 @@ Link-row a b e = ap (λ (l : Link). elim l [ Link.End ↦ a | Link.Row n ↦ n ]
 
 -- a row of the output writes dst, which was out of the scope
 pub Knows-wrote :
-    (fs gs : List Fact) (sc sc' : ℕ → Bool) (out : Func) (v v' : Values) (inst : Inst) (dst : Reg)
+    (fs gs : List Fact) (sc sc' : ℕ → Bol) (out : Func) (v v' : Values) (inst : Inst) (dst : Reg)
     (k : Known) (b : Label)
     → Knows fs sc out v
     → Wrote v v' dst out.ninsts k b
@@ -132,7 +132,7 @@ pub Knows-wrote :
     → Tells (gs ++ fs) (within (Operand.Reg dst) (k_of k))
     → Defined (gs ++ fs) sc' dst.id inst
     → Knows (gs ++ fs) sc' (push_row out inst) v'
-Knows-wrote fs gs sc sc' out v v' inst dst k b h wr joins clear low room speaks stable tells
+Knows-wrote fs gs sc sc' out v v' inst dst k b h wr joins clear low rom speaks stable tells
       defined =
     let apart : (x : ℕ) → Passes (sc x) → ¬ (x ≡ dst.id) =
       λ x t e. clear (subst (λ (n : ℕ). Passes (sc n)) e t) in
@@ -162,12 +162,12 @@ Knows-wrote fs gs sc sc' out v v' inst dst k b h wr joins clear low room speaks 
               (Defined-more fs gs sc sc' x _ joins.0 (h.defs x r a w₀))
         | inr q ↦
             let same_row : out.ninsts ≡ r = Link-row _ _ (sym wr.writer ∙ (rw (sym q) e)) in
-            rw (q, sym same_row, get_or-set_same out.insts out.ninsts inst Inst.Nop room) defined
+            rw (q, sym same_row, get_or-set_same out.insts out.ninsts inst Inst.Nop rom) defined
       ];
     }
 
 pub Told-Wrote :
-    (fs gs : List Fact) (sc sc' : ℕ → Bool) (out : Func) (v v' : Values) (t : Table) (d : Dom)
+    (fs gs : List Fact) (sc sc' : ℕ → Bol) (out : Func) (v v' : Values) (t : Table) (d : Dom)
     (c : Label) (inst : Inst) (dst : Reg) (k : Known) (b : Label)
     → Told fs sc out v t d c
     → Wrote v v' dst out.ninsts k b
@@ -180,11 +180,11 @@ pub Told-Wrote :
     → Tells (gs ++ fs) (within (Operand.Reg dst) (k_of k))
     → Defined (gs ++ fs) sc' dst.id inst
     → Told (gs ++ fs) sc' (push_row out inst) v' t d c
-Told-Wrote fs gs sc sc' out v v' t d c inst dst k b h wr joins clear low room speaks stable tells
+Told-Wrote fs gs sc sc' out v v' t d c inst dst k b h wr joins clear low rom speaks stable tells
       defined =
     record {
       knows =
-          Knows-wrote fs gs sc sc' out v v' inst dst k b h.knows wr joins clear low room speaks
+          Knows-wrote fs gs sc sc' out v v' inst dst k b h.knows wr joins clear low rom speaks
             stable tells defined;
       rows = λ i l a. Tells-more fs gs (fact_of (row t i).key (row t i).value) (h.rows i l a);
       spoken = λ i l a.
@@ -198,7 +198,7 @@ Told-Wrote fs gs sc sc' out v v' t d c inst dst k b h wr joins clear low room sp
 
 -- a new register, which no fact names
 pub Knows-fresh :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v v' : Values) (r : Reg) (c : Class)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v v' : Values) (r : Reg) (c : Class)
     → Knows fs sc out v
     → Reset v v' r
     → ¬ Passes (sc r.id)
@@ -216,7 +216,7 @@ Knows-fresh fs sc out v v' r c h rs clear =
     }
 
 pub Told-fresh :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v v' : Values) (t : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v v' : Values) (t : Table) (d : Dom) (b : Label)
     (r : Reg) (c : Class)
     → Told fs sc out v t d b
     → Reset v v' r
@@ -254,7 +254,7 @@ Walk-ok_Tabled w w' ok fx eo er rd homes names tabled spans₁ keys_fit₁ found
       keys_fit = keys_fit₁;
       analyzed = rw (fx.analyses, fx.source) ok.analyzed;
       block = rw (fx.analyses, fx.block) ok.block;
-      root = rw fx.analyses ok.root;
+      rot = rw fx.analyses ok.rot;
       homes = λ r l.
           let low : r < (out_of w).nregs = rw eo at l in
           rw (fx.analyses, homes r low) (ok.homes r low);
@@ -349,7 +349,7 @@ Walk-ok_parts w w' ok fx et rd more homes roles names kept blocks =
       keys_fit = rw et ok.keys_fit;
       analyzed = rw (fx.analyses, fx.source) ok.analyzed;
       block = rw (fx.analyses, fx.block) ok.block;
-      root = rw fx.analyses ok.root;
+      rot = rw fx.analyses ok.rot;
       homes = λ r l. rw fx.analyses (homes r l);
       found = λ i l.
           let low : i < (table_of w).nentries = rw et at l in
@@ -392,8 +392,8 @@ below_old out out' r x s s' more at grows l q = elim (dec_lt x out.nregs) [
   | yes low ↦ low
   | no high ↦
       let most = s'.nregs in
-      let room : out.nregs < REGS = omega in
-      let here = at room in let next = grows room in absurd (q omega)
+      let rom : out.nregs < REGS = omega in
+      let here = at rom in let next = grows rom in absurd (q omega)
 ]
 
 -- the runs of a line turn on the counts of operands and results alone
@@ -491,13 +491,13 @@ pub homes_fresh : (a : Analyses) (out out' : Func) (v v' : Values) (r : Reg)
     → ((x : ℕ) → x < out.nregs → Placed a (home_at v x))
     → (x : ℕ) → x < out'.nregs
     → Placed a (home_at v' x)
-homes_fresh a out out' v v' r s s' more at grows rs root homes x l = elim (dec_eq x r.id) [
-  | yes q ↦ rw (q, rs.home) root
+homes_fresh a out out' v v' r s s' more at grows rs rot homes x l = elim (dec_eq x r.id) [
+  | yes q ↦ rw (q, rs.home) rot
   | no q ↦ rw (rs.others x q).3 (homes x (below_old out out' r x s s' more at grows l q))
 ]
 
 -- more facts, of the same scope
-pub Knows-with : (fs gs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values)
+pub Knows-with : (fs gs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values)
     → Knows fs sc out v
     → All (Speaks sc) gs
     → All Stable gs
@@ -513,7 +513,7 @@ Knows-with fs gs sc out v h speaks stable = record {
 }
 
 pub Told-with :
-    (fs gs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
+    (fs gs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
     → Told fs sc out v t d b
     → All (Speaks sc) gs
     → All Stable gs

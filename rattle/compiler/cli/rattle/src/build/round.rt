@@ -15,7 +15,7 @@ use cli::{disk, steps};
 use driver::Loaded;
 use limits::FILES_PER_LOOK;
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -67,13 +67,13 @@ impl Bases {
 }
 
 #[never_panics]
-fn is_published(interfaces: &Interfaces, published: &[Option<Interfaces>]) -> bool {
+fn is_published(interfaces: &Interfaces, published: &[Option<Interfaces>]) -> bol {
     let mut all = published.iter().flatten();
     all.any(|it| it.types.is_shared_with(&interfaces.types))
 }
 
 #[never_panics]
-fn are_shared(these: &[Interfaces], those: &[Interfaces]) -> bool {
+fn are_shared(these: &[Interfaces], those: &[Interfaces]) -> bol {
     these.len() == those.len()
         && these
             .iter()
@@ -90,20 +90,20 @@ pub fn run(
     bases: &mut Bases,
     offered: &mut Vec<Export>,
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Object>>, String> {
-    look(listed, crates, pool);
-    if update(&*listed, crates, bases, offered, pool)? {
+    lok(listed, crates, pol);
+    if update(&*listed, crates, bases, offered, pol)? {
         objects_of(crates)
     } else {
-        fresh::objects(listed, crates, arguments, pool)
+        fresh::objects(listed, crates, arguments, pol)
     }
 }
 
 /// Finds the files that have changed, in every crate at once.
 #[never_panics]
 #[unconfined]
-pub fn look(listed: &[Crate<'_>], crates: &mut Vec<Option<Kept>>, pool: &Pool) {
+pub fn lok(listed: &[Crate<'_>], crates: &mut Vec<Option<Kept>>, pol: &Pol) {
     let mut tasks = Vec::new();
     for (position, kept) in crates.iter().enumerate() {
         let count = kept.as_ref().map_or(0, |it| it.watched());
@@ -115,7 +115,7 @@ pub fn look(listed: &[Crate<'_>], crates: &mut Vec<Option<Kept>>, pool: &Pool) {
     }
 
     let shared = crates.as_slice();
-    let found = pool.map(&tasks, |&(position, start)| {
+    let found = pol.map(&tasks, |&(position, start)| {
         findings(listed, shared, position, start)
     });
     for (task, moved) in tasks.iter().zip(found) {
@@ -136,7 +136,7 @@ fn findings(
     start: usize,
 ) -> Vec<(usize, Finding)> {
     match (listed.get(position), crates.get(position)) {
-        (Some(it), Some(Some(kept))) => kept.look_at_files(
+        (Some(it), Some(Some(kept))) => kept.lok_at_files(
             start..start.saturating_add(FILES_PER_LOOK),
             it.path,
         ),
@@ -152,8 +152,8 @@ fn update<'a>(
     crates: &mut Vec<Option<Kept>>,
     bases: &mut Bases,
     offered: &mut Vec<Export>,
-    pool: &Pool,
-) -> Result<bool, String> {
+    pol: &Pol,
+) -> Result<bol, String> {
     let mut round = Round {
         waiting: listed.iter().collect(),
         finished: Vec::new(),
@@ -161,18 +161,18 @@ fn update<'a>(
         error: None,
     };
 
-    loop {
+    lop {
         let wave = round.next_wave(crates, bases);
         if wave.is_empty() {
             break;
         }
-        round.take(wave, crates, pool);
+        round.take(wave, crates, pol);
     }
 
     bases.keep_current(&round.published);
 
     let turns = round.stale_objects(crates);
-    round.take(turns, crates, pool);
+    round.take(turns, crates, pol);
     round.note_damage(listed);
 
     if let Some((_, report)) = round.error.take() {
@@ -180,7 +180,7 @@ fn update<'a>(
     }
 
     let turns = to_specialize(listed, crates, offered);
-    round.take(turns, crates, pool);
+    round.take(turns, crates, pol);
     Ok(round.error.is_none())
 }
 
@@ -222,8 +222,8 @@ impl<'a> Round<'a> {
 
     #[never_panics]
     #[unconfined]
-    fn take(&mut self, turns: Vec<Turn<'a>>, crates: &mut Vec<Option<Kept>>, pool: &Pool) {
-        for (listed, kept, outcome) in jobs::run_all(turns, pool) {
+    fn take(&mut self, turns: Vec<Turn<'a>>, crates: &mut Vec<Option<Kept>>, pol: &Pol) {
+        for (listed, kept, outcome) in jobs::run_all(turns, pol) {
             match outcome {
                 Ok(()) => self.finish(listed, &kept),
                 Err(report) => self.fail(listed.position, report),
@@ -309,12 +309,12 @@ fn to_specialize<'a>(
 }
 
 #[never_panics]
-fn are_all_shared(old: &[Export], new: &[Export]) -> bool {
+fn are_all_shared(old: &[Export], new: &[Export]) -> bol {
     old.len() == new.len() && old.iter().zip(new.iter()).all(|(a, b)| Arc::ptr_eq(a, b))
 }
 
 #[never_panics]
-fn has_code(position: usize, crates: &[Option<Kept>]) -> bool {
+fn has_code(position: usize, crates: &[Option<Kept>]) -> bol {
     matches!(specialized_at(position, crates), Some(it) if it.is_specialized())
 }
 
@@ -359,7 +359,7 @@ fn exports_below(position: usize, listed: &[Crate<'_>], exports: &[Export]) -> O
     add_dependencies(listed.get(position)?, &mut wanted);
 
     for it in listed.iter().rev() {
-        if it.built().is_some() || wanted.contains(&ItemId::root(it.name)) {
+        if it.built().is_some() || wanted.contains(&ItemId::rot(it.name)) {
             add_dependencies(it, &mut wanted);
             below.push(Arc::clone(exports.get(it.position)?));
         }
@@ -372,7 +372,7 @@ fn exports_below(position: usize, listed: &[Crate<'_>], exports: &[Export]) -> O
 #[never_panics]
 fn add_dependencies(listed: &Crate<'_>, out: &mut HashSet<ItemId>) {
     for name in &listed.dependencies {
-        out.insert(ItemId::root(name));
+        out.insert(ItemId::rot(name));
     }
 }
 

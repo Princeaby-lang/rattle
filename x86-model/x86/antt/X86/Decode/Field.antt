@@ -18,7 +18,7 @@ use X86.Decode.Head
 use X86.Decode.Head.{Dialect-apx, MandatoryPrefix, eqMandatoryPrefix, regOf, rmOf}
 use X86.Decode.Parser
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqNat, false, min, modNat, mulNat, none, some, true,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqNat, false, min, modNat, mulNat, none, some, true,
   !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌, ◌>>>◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Mxcsr.{RoundMode, RoundMode-ofBits}
@@ -75,7 +75,7 @@ unfoldable pub register : (sz : Size) → DecodeM Nat → DecodeM (Reg sz)
 register Size.b8 number = do
   n ← number
   let highBytes : List (Nat × HighByte) = [ (4, ah), (5, ch), (6, dh), (7, bh) ]
-  let high = if (← head).rex then none else List.lookup n highBytes
+  let high = if (← head).rex then none else List.lokup n highBytes
   pure (Option.getD (Option.map Reg.high high) (Reg.low (Gpr-ofNumber n)))
 register _ number = do pure (Reg.low (← gpr number))
 
@@ -196,17 +196,17 @@ cond = do pure (condOf (Bits.field (← head).opcode 0 4))
 
 -- ## The two bits of APX: a new destination (ND) and no flags (NF)
 
-unfoldable pub apxBit : (f : PrefixField) (on : Bool) → DecodeM Bool
+unfoldable pub apxBit : (f : PrefixField) (on : Bol) → DecodeM Bol
 apxBit f on = do
   if on
       then do require (← has Feature.apxNciNddNf); consume f; pure true
       else pure false
 
-unfoldable pub nd : DecodeM Bool
+unfoldable pub nd : DecodeM Bol
 nd = do apxBit PrefixField.nd (← head).nd
 
 -- The top bit of the mask field.
-unfoldable pub nf : DecodeM Bool
+unfoldable pub nf : DecodeM Bol
 nf = do apxBit PrefixField.aaa ((← head).aaa == 4 # 3)
 
 unfoldable pub flagEffect : DecodeM FlagEffect
@@ -299,7 +299,7 @@ maskField = do
   consume PrefixField.aaa
   let masks : List (Nat × Writemask) =
       [ (1, k1), (2, k2), (3, k3), (4, k4), (5, k5), (6, k6), (7, k7) ]
-  pure (List.lookup (Bits.toNat (← head).aaa) masks)
+  pure (List.lokup (Bits.toNat (← head).aaa) masks)
 
 unfoldable pub mergeMask : DecodeM (Option Writemask)
 mergeMask = do require (! (← head).z); maskField
@@ -425,7 +425,7 @@ merged mask dst src =
 unfoldable pub mergeInto : {β : Type 0} (src : DecodeM β) → DecodeM (Merged Unit β)
 mergeInto src = merged (pure tt) vecReg src
 
-unfoldable pub isMmx : DecodeM Bool
+unfoldable pub isMmx : DecodeM Bol
 isMmx = do
   pure ((← head).encoding == Encoding.legacy && Head.mandatory (← head) == MandatoryPrefix.np)
 

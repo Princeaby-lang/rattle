@@ -18,13 +18,13 @@ from RattleMachine.World use
     needs_a_number, perform, perform_atomic, reads, skips_nothing_fenced, written
 from RattleMemory.Memory use Memory, ThreadId, block_id, load_bytes, store_bytes
 from RattleMemory.Result use Result, assume, done, impossible, require, required, undefined, ◌>>=◌
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Landing.Facts use
     IsAmong, Recorded, Succeeds, both_true, either_true, eqb_same, found_after, is_false, learned,
     learns_nothing, record_succeeds, remembered
-from RattleThreads.Proofs.Landing.Ledger use atomic_at, location_at
-from native.Bool use eqb, eqb-eq-true_iff
+from RattleThreads.Profs.Landing.Ledger use atomic_at, location_at
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use drop_left, get_elem?, length, take, take_left
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -55,7 +55,7 @@ unless_impossible (done _) _ = refl
 unless_impossible undefined _ = tt
 unless_impossible impossible never = never refl
 
-require_succeeds : (holds : Bool) → Succeeds (require holds) λ _. Unit {0}
+require_succeeds : (holds : Bol) → Succeeds (require holds) λ _. Unit {0}
 require_succeeds true = tt
 require_succeeds false = tt
 
@@ -66,7 +66,7 @@ store_succeeds : (memory : Memory) (pointer : Pointer) (size : ℕ) (bytes : Byt
 store_succeeds memory pointer size bytes = unless_impossible _ λ never. grind_qf only never
 
 mod _ {A : Type 0} where
-  all_among : (test : A → Bool) (list : List A)
+  all_among : (test : A → Bol) (list : List A)
       → ((it : A) → IsAmong it list → test it ≡ true)
       → all test list ≡ true
   all_among _ [] _ = refl
@@ -434,7 +434,7 @@ mod _ {landed : View} {id : ThreadId} (world : World) (pointer : Pointer) (block
 mod _ {landed : View} {id : ThreadId} (world : World) (pointer : Pointer) (block : BlockId)
     {current : Bytes}
     (choice : Pick landed id world.history (location_at block (range pointer.address 4)) current)
-    (expected : ℕ) (has_timeout : Bool) where
+    (expected : ℕ) (has_timeout : Bol) where
   abbrev pub WaitOutcome : Unit {0} × World → Type 0
   WaitOutcome result =
       HasPerformed landed id world pointer block 4 current choice atomic_load none result.1

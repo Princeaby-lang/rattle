@@ -41,7 +41,7 @@ from Rattle.to_mid.types use
 from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Denotation use Flow
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Memory use update_other
+from RattleLemmas.Profs.Memory use update_other
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Path use refl, subst⁻¹, ◌∙◌, ◌≡◌
@@ -82,18 +82,18 @@ havocs any fresh makes writes =
         },
           tt)
 
-pub scribbles_word : {old reserved made set new : Builder} (room : Addr) (any : Reg)
-    → Reserves old reserved 8 room
+pub scribbles_word : {old reserved made set new : Builder} (rom : Addr) (any : Reg)
+    → Reserves old reserved 8 rom
     → (any.id ≡ count reserved) × (count made ≡ count reserved + 1)
     → Writes reserved made Nothing
     → Writes made set (Instructions [ Inst.Havoc any ])
-    → StoresWord set new Width.W64 room (Word.Reg any)
+    → StoresWord set new Width.W64 rom (Word.Reg any)
     → Scribbles old new
-scribbles_word {old} {reserved} {new} room any ((in_area, plain), reserves) fresh makes writes
+scribbles_word {old} {reserved} {new} rom any ((in_area, plain), reserves) fresh makes writes
       (depth, stores) =
     let level = depth ∙ writes.keeps.1 ∙ makes.keeps.1 in
     let first =
-      moves_then (λ world regs _ _. IsScratch old reserved world (address_at world regs room) 8)
+      moves_then (λ world regs _ _. IsScratch old reserved world (address_at world regs rom) 8)
         (moves_less nothing (InScratch old new) (λ _ _. Unit) _ reserves
           λ _ _ _ _. (tt, λ _ same. same, λ _ never. absurd never, λ _ _ _ given. given))
         (havocs any fresh makes writes)
@@ -104,9 +104,9 @@ scribbles_word {old} {reserved} {new} room any ((in_area, plain), reserves) fres
         } in
     moves_in_scratch (
       moves_then _ first stores λ world regs later_regs _ _ _ _ scratch.
-        let place : address_at world later_regs room ≡ address_at world regs room =
-          same_address world.area regs later_regs room λ register uses.
-            absurd (cc only (uses, names_no_register room register in_area plain)) in
+        let place : address_at world later_regs rom ≡ address_at world regs rom =
+          same_address world.area regs later_regs rom λ register uses.
+            absurd (cc only (uses, names_no_register rom register in_area plain)) in
         record {
           needs = rw place scratch.can_write;
           may = λ _ may. grind_qf only (rw place at may, scratch.is_above, scratch.is_below, level);

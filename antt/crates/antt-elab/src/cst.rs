@@ -30,7 +30,7 @@ pub struct Cst {
     exprs: Vec<Expr>,
     /// the first and last token of `exprs[i]`, recorded when it was pushed — every node a
     /// node refers to is pushed before it and none is changed afterward, so this is final and
-    /// a span is a lookup, not a walk down the right spine of nested binders
+    /// a span is a lokup, not a walk down the right spine of nested binders
     ends: Vec<(TokIx, TokIx)>,
     pub decls: Vec<Decl>,
     pub file: Vec<DeclId>,
@@ -46,7 +46,7 @@ pub struct Cst {
 #[derive(Clone, Debug, Default)]
 struct Adopted(crate::appended::Appended<Cst>);
 
-/// Freed by a loop, whichever tree adopted which. (The scope checker has one tree adopt them all.)
+/// Freed by a lop, whichever tree adopted which. (The scope checker has one tree adopt them all.)
 impl Drop for Adopted {
     fn drop(&mut self) {
         let mut trees = self.0.take();
@@ -220,7 +220,7 @@ pub enum Item {
         cof: Cof,
         close: TokIx,
     },
-    /// `[ φ ]` — a bracket group that is neither system nor list: the type of a cofibration's proofs
+    /// `[ φ ]` — a bracket group that is neither system nor list: the type of a cofibration's profs
     CofBrack {
         open: TokIx,
         cof: Cof,
@@ -406,7 +406,7 @@ pub enum Cof {
     Var(TokIx),
 }
 
-/// Copied by a loop, as [`Level`] is.
+/// Copied by a lop, as [`Level`] is.
 impl Clone for Cof {
     fn clone(&self) -> Cof {
         enum Step<'a> {
@@ -447,11 +447,11 @@ impl Clone for Cof {
                 Up(Cof::Eq(..) | Cof::Var(_)) => unreachable!("a leaf has no way up"),
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
-/// Printed by a loop, as [`Level`] is.
+/// Printed by a lop, as [`Level`] is.
 impl fmt::Debug for Cof {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         deep::write(f, self, |c, out| match c {
@@ -487,7 +487,7 @@ impl fmt::Debug for Cof {
     }
 }
 
-/// Freed by a loop, as [`Level`] is.
+/// Freed by a lop, as [`Level`] is.
 impl Drop for Cof {
     fn drop(&mut self) {
         fn take(c: &mut Cof, todo: &mut Vec<Cof>) {
@@ -535,7 +535,7 @@ pub enum Level {
     },
 }
 
-/// Copied by a loop, for the reason that it is freed by one (below): the derived `Clone` recurses.
+/// Copied by a lop, for the reason that it is freed by one (below): the derived `Clone` recurses.
 impl Clone for Level {
     fn clone(&self) -> Level {
         enum Step<'a> {
@@ -569,11 +569,11 @@ impl Clone for Level {
                 Up(Level::Num(_) | Level::Var(_)) => unreachable!("a leaf has no way up"),
             }
         }
-        done.pop().expect("the root's copy")
+        done.pop().expect("the rot's copy")
     }
 }
 
-/// Printed by a loop, for the same reason ([`deep`]).
+/// Printed by a lop, for the same reason ([`deep`]).
 impl fmt::Debug for Level {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         deep::write(f, self, |l, out| match l {
@@ -595,7 +595,7 @@ impl fmt::Debug for Level {
     }
 }
 
-/// Freed by a loop. A `+` chain `ℓ + m + n …` is the grammar's one left recursion, read by a loop
+/// Freed by a lop. A `+` chain `ℓ + m + n …` is the grammar's one left recursion, read by a lop
 /// (`parse::level_plus`), so it can be longer than any stack is deep. Whatever else nests was followed by
 /// the parser from the top of its stack, and the tree may be let go of far lower, or on a smaller one.
 impl Drop for Level {
@@ -780,10 +780,10 @@ pub enum Decl {
         underscore: Option<TokIx>,
         /// of the header's line, the name behind `mod`
         own: Option<TokIx>,
-        /// `X`, which `underscore` is too
+        /// `X`, which `underscore` is to
         name: Option<TokIx>,
         /// it has a name and no parameters, holds `use` lines alone, and only such blocks stand between it and the header
-        in_the_header: bool,
+        in_the_header: bol,
         /// of a named block that is opened again: the names of its parameters, but for a first group in braces, which is `levels`
         again: Vec<LamBinder>,
         levels: Option<LevelParams>,
@@ -828,14 +828,14 @@ pub enum Decl {
 
 impl Decl {
     /// A `use` or `mod` line of the header.
-    pub fn is_of_the_header(&self) -> bool {
+    pub fn is_of_the_header(&self) -> bol {
         match self {
             Decl::Use(line) => !line.in_the_body,
             _ => matches!(self, Decl::Mod { .. }),
         }
     }
 
-    pub fn is_the_module_line(&self) -> bool {
+    pub fn is_the_module_line(&self) -> bol {
         matches!(self, Decl::Module { underscore, .. } if underscore.is_none())
     }
 }
@@ -968,7 +968,7 @@ pub struct FieldOpen {
 }
 
 /// A name: where, behind the names of its blocks (`X.f`; with a blank behind it if a line brings it), and whether it is a block's, is `pub`, is a constructor's.
-pub(crate) type InABlock = (TokIx, Box<str>, (bool, bool, bool));
+pub(crate) type InABlock = (TokIx, Box<str>, (bol, bol, bol));
 
 impl Cst {
     /// The first token of a declaration, or of the marks in front of it.
@@ -993,8 +993,8 @@ impl Cst {
 
     /// The last token of a declaration, or of the blocks inside it.
     pub fn last_of_a_decl(&self, mut d: DeclId) -> TokIx {
-        // (a loop and not recursion: blocks nest as deep as the text does)
-        loop {
+        // (a lop and not recursion: blocks nest as deep as the text does)
+        lop {
             let block = match self.decl(d) {
                 Decl::Marked { inner, .. } => {
                     d = *inner;
@@ -1049,10 +1049,10 @@ pub struct UseDecl {
     /// ([`UseDecl::item`]). (So no tree holds a tree, and a line whose groups nest deep is freed, copied and shown
     /// without recursion.)
     pub below: Vec<UseTree>,
-    /// `use (a.b {ℓ̄}).{…}`: the module at the tree's root is applied
+    /// `use (a.b {ℓ̄}).{…}`: the module at the tree's rot is applied
     pub applied: Option<Applied>,
     /// the line stands among the declarations, and is no line of the header
-    pub in_the_body: bool,
+    pub in_the_body: bol,
     /// of a line that begins with `from`, its `use`
     pub from: Option<TokIx>,
 }
@@ -1078,17 +1078,17 @@ impl Applied {
     }
 
     /// Whether its arguments can stand between `from` and `use`, and before `as`.
-    pub(crate) fn fits_a_from_line(&self, toks: &Tokens) -> bool {
+    pub(crate) fn fits_a_from_line(&self, toks: &Tokens) -> bol {
         let mut open = 0;
         (self.open.0 + 1..=self.close.0).all(|k| {
             let kind = toks.kind(TokIx(k));
             open += i32::from(kind.opens_bracket()) - i32::from(kind.closes_bracket());
-            open != 0 || !crate::token::ends_the_look_for_a_use(kind) && kind != TokKind::Rw(Rw::As)
+            open != 0 || !crate::token::ends_the_lok_for_a_use(kind) && kind != TokKind::Rw(Rw::As)
         })
     }
 
     /// Whether it gives nothing but numbers, as levels.
-    pub(crate) fn names_nothing(&self) -> bool {
+    pub(crate) fn names_nothing(&self) -> bol {
         let mut todo = Vec::from_iter(self.levels.iter().flatten());
         while let Some(level) = todo.pop() {
             match level {
@@ -1132,11 +1132,11 @@ pub enum UseTree {
 #[derive(Clone, Debug)]
 pub struct UseLeaf {
     /// the line is marked `pub`, `unfoldable`
-    pub public: bool,
-    pub unfoldable: bool,
+    pub public: bol,
+    pub unfoldable: bol,
     /// the paths of the groups around the leaf, outermost first
     pub groups: Vec<TokIx>,
-    pub syntax: bool,
+    pub syntax: bol,
     pub path: TokIx,
     pub alias: Option<TokIx>,
 }
@@ -1184,9 +1184,9 @@ impl UseLeaf {
     }
 
     /// Whether the leaf is a glob, `a.b.*`: it brings every name that the file may see of the module `a.b`. That is asked of the
-    /// text as it is written, as [`UseLeaf::rooted`] is: the leaf's own part ends in a dot and a bare `*`. An item that is itself named `*` is written
+    /// text as it is written, as [`UseLeaf::roted`] is: the leaf's own part ends in a dot and a bare `*`. An item that is itself named `*` is written
     /// in braces, `a.b.{*}`, and behind a dot there escaped, `a.{b.«*»}`. On a `from` line it is escaped, and `from a.b use *` is the glob.
-    pub fn glob(&self, src: &str, toks: &Tokens) -> bool {
+    pub fn glob(&self, src: &str, toks: &Tokens) -> bol {
         toks.written(src, self.path).ends_with(".*") || self.star_apart(src, toks).is_some()
     }
 
@@ -1197,7 +1197,7 @@ impl UseLeaf {
     }
 
     /// Whether the leaf's line has `package.` before its first path, so that the whole path begins at the libraries ([`crate::token::behind_package`]).
-    pub fn rooted(&self, src: &str, toks: &Tokens) -> bool {
+    pub fn roted(&self, src: &str, toks: &Tokens) -> bol {
         let first = self.groups.first().unwrap_or(&self.path);
         crate::token::behind_package(src, toks.span(*first))
     }
@@ -1236,7 +1236,7 @@ impl UseDecl {
     }
 
     /// The line's leaves in written order. (By a worklist: groups nest as deep as the text likes.)
-    pub fn leaves(&self, public: bool, unfoldable: bool) -> Vec<UseLeaf> {
+    pub fn leaves(&self, public: bol, unfoldable: bol) -> Vec<UseLeaf> {
         self.ends((public, unfoldable), false)
     }
 
@@ -1251,7 +1251,7 @@ impl UseDecl {
     }
 
     /// The leaves, or with `empty_groups` the empty groups instead.
-    fn ends(&self, (public, unfoldable): (bool, bool), empty_groups: bool) -> Vec<UseLeaf> {
+    fn ends(&self, (public, unfoldable): (bol, bol), empty_groups: bol) -> Vec<UseLeaf> {
         let mut out = Vec::new();
         let mut work: Vec<(Vec<TokIx>, &UseTree)> = vec![(Vec::new(), &self.tree)];
         while let Some((groups, tree)) = work.pop() {
@@ -1302,7 +1302,7 @@ pub struct UsingList {
     pub kw: TokIx,
     /// where the outer braces are not written, this is `kw`, and `close` is the list's last token
     pub open: TokIx,
-    /// the names that the line brings, those in groups too, in written order: at least one
+    /// the names that the line brings, those in groups to, in written order: at least one
     pub items: Vec<UsingItem>,
     pub groups: Vec<FieldGroup>,
     pub close: TokIx,
@@ -1427,7 +1427,7 @@ impl Cst {
     }
 
     /// Whether a line of the header has the form `use (a.b ..)`.
-    pub(crate) fn takes_anothers_parameters(&self) -> bool {
+    pub(crate) fn takes_anothers_parameters(&self) -> bol {
         (self.use_lines()).any(|line| line.applied.as_ref().is_some_and(|it| it.rest.is_some()))
     }
 
@@ -1437,9 +1437,9 @@ impl Cst {
         last.is_the_module_line().then_some(last)
     }
 
-    /// Every `mod` line in the file, found where [`Cst::uses`] looks: the child's name, and whether the line is
+    /// Every `mod` line in the file, found where [`Cst::uses`] loks: the child's name, and whether the line is
     /// marked `pub`.
-    pub fn mods(&self) -> Vec<(TokIx, bool)> {
+    pub fn mods(&self) -> Vec<(TokIx, bol)> {
         let mut out = Vec::new();
         self.each_header_line(|public, _, d| {
             if let Decl::Mod { name, .. } = d {
@@ -1451,7 +1451,7 @@ impl Cst {
 
     /// The named blocks whose lines the loader reads with the header: each one's name, and its lines with their marks, `pub` and `unfoldable`.
     #[allow(clippy::type_complexity)]
-    pub fn blocks_of_the_header(&self) -> Vec<(TokIx, Vec<(bool, bool, &UseDecl)>)> {
+    pub fn blocks_of_the_header(&self) -> Vec<(TokIx, Vec<(bol, bol, &UseDecl)>)> {
         let line = |d: &DeclId| {
             let (mut d, mut marks) = (self.decl(*d), (false, false));
             while let Decl::Marked { mark, inner, .. } = d {
@@ -1474,7 +1474,7 @@ impl Cst {
     }
 
     /// Whether `d` is such a block.
-    pub(crate) fn is_scanned(&self, mut d: DeclId) -> bool {
+    pub(crate) fn is_scanned(&self, mut d: DeclId) -> bol {
         while let Decl::Marked { inner, .. } = self.decl(d) {
             d = *inner;
         }
@@ -1574,9 +1574,9 @@ impl Cst {
 
     /// Call `f` on every `use` and `mod` of the file in source order, with whether it is marked `pub` and
     /// `unfoldable`.
-    pub(crate) fn each_header_line<'c>(&'c self, mut f: impl FnMut(bool, bool, &'c Decl)) {
+    pub(crate) fn each_header_line<'c>(&'c self, mut f: impl FnMut(bol, bol, &'c Decl)) {
         // (a worklist: blocks nest as deep as the text likes)
-        let mut work: Vec<(bool, bool, DeclId)> = (self.file.iter().rev())
+        let mut work: Vec<(bol, bol, DeclId)> = (self.file.iter().rev())
             .map(|d| (false, false, *d))
             .collect();
         while let Some((public, unfoldable, d)) = work.pop() {
@@ -1619,9 +1619,9 @@ impl Cst {
         toks.span(a).join(toks.span(b))
     }
 
-    /// Whether an [`Item::Action`], `(← t)`, stands in `e`, at any depth, under binders too. That is a nested action, or the one-entry list of a tactic's call,
+    /// Whether an [`Item::Action`], `(← t)`, stands in `e`, at any depth, under binders to. That is a nested action, or the one-entry list of a tactic's call,
     /// `rw (← e) t`: the tree does not tell the two apart. (It goes through the whole tree once, and not down `e`: an expression's tokens lie together.)
-    pub fn holds_an_action(&self, e: ExprId) -> bool {
+    pub fn holds_an_action(&self, e: ExprId) -> bol {
         let (first, last) = self.expr_toks(e);
         let within =
             |it: &Item| matches!(it, Item::Action { open, .. } if first <= *open && *open <= last);
@@ -1711,7 +1711,7 @@ impl Cst {
 
 impl Cst {
     /// Does a record that the tree declares have a field for whose name `is` holds?
-    pub(crate) fn has_a_field(&self, is: impl Fn(TokIx) -> bool) -> bool {
+    pub(crate) fn has_a_field(&self, is: impl Fn(TokIx) -> bol) -> bol {
         (self.decls.iter()).any(|d| match d {
             Decl::Record(record) => (record.fields.items.iter())
                 .any(|f| matches!(f, FieldDecl::Field { name, .. } if is(*name))),
@@ -1722,13 +1722,13 @@ impl Cst {
     /// Does the tree somewhere bind a variable, or declare a name, for which `is` holds? Every binder and declaration of a term's name
     /// counts, except a `use` line's, which is in scope everywhere, and a record's field, which only the later fields see.
     /// A pattern is kept as an expression, so every token of a clause's left side, a case's pattern or a tuple pattern counts.
-    pub(crate) fn binds(&self, is: impl Fn(TokIx) -> bool) -> bool {
+    pub(crate) fn binds(&self, is: impl Fn(TokIx) -> bol) -> bol {
         let is = |t: &TokIx| is(*t);
         let holds = |e: &ExprId| {
             let (first, last) = self.expr_toks(*e);
             (first.0..=last.0).any(|t| is(&TokIx(t)))
         };
-        // (by a loop: a formula can be deeper than the stack)
+        // (by a lop: a formula can be deeper than the stack)
         let cof = |c: &Cof| {
             let mut todo = vec![c];
             while let Some(c) = todo.pop() {
@@ -1816,17 +1816,17 @@ pub fn binder_toks(b: &Binder) -> (TokIx, TokIx) {
 }
 
 /// First and last token of a level expression. Two walks down its outer spines, not a
-/// recursion: asked for at arbitrary depth (an error's location), of a `+` chain a loop built.
+/// recursion: asked for at arbitrary depth (an error's location), of a `+` chain a lop built.
 pub fn level_toks(l: &Level) -> (TokIx, TokIx) {
     let (mut first, mut last) = (l, l);
-    let first = loop {
+    let first = lop {
         match first {
             Level::Num(t) | Level::Var(t) => break *t,
             Level::Plus(a, _, _) | Level::Max(a, _, _) => first = a,
             Level::Paren { open, .. } => break *open,
         }
     };
-    let last = loop {
+    let last = lop {
         match last {
             Level::Num(t) | Level::Var(t) | Level::Plus(_, _, t) => break *t,
             Level::Max(_, _, b) => last = b,
@@ -1839,7 +1839,7 @@ pub fn level_toks(l: &Level) -> (TokIx, TokIx) {
 /// First and last token of a formula; two walks down its outer spines, as [`level_toks`].
 pub fn cof_toks(c: &Cof) -> (TokIx, TokIx) {
     let (mut first, mut last) = (c, c);
-    let first = loop {
+    let first = lop {
         match first {
             Cof::Eq(a, _, _) => break dim_tok(*a),
             Cof::Joined(a, _, _) => first = a,
@@ -1848,7 +1848,7 @@ pub fn cof_toks(c: &Cof) -> (TokIx, TokIx) {
             Cof::Var(t) => break *t,
         }
     };
-    let last = loop {
+    let last = lop {
         match last {
             Cof::Eq(_, _, b) => break dim_tok(*b),
             Cof::Joined(_, _, b) | Cof::Forall { body: b, .. } => last = b,

@@ -147,7 +147,7 @@ mod Set where
     pub from mathlib.Data.Set.Basic.Set.Subset use antisymm
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
   pub from mathlib.Prelude.Topology use ball, eball, closed_ball, closed_eball
   unfoldable pub from mathlib.Prelude.Topology use dist
@@ -157,17 +157,17 @@ pub mod ConvexOn where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : SeminormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ where
     -- The norm on a real normed space is convex on any convex set. See also `Seminorm.convex_on`
     -- and `ConvexOn.univ-norm`.
-    pub norm : {s : Set E} (hs : Convex ℝ s) → ConvexOn ℝ s Root.norm
+    pub norm : {s : Set E} (hs : Convex ℝ s) → ConvexOn ℝ s Rot.norm
     norm hs = fold (hs,
         λ x _ y _ a b ha hb _. le_trans (norm-add-le (a • x) (b • y)) (
           rw (norm-smul a x, norm-smul b y, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb) le_rfl))
 
     -- The norm on a real normed space is convex on the whole space. See also `Seminorm.convex_on`
     -- and `norm`.
-    pub univ-norm : ConvexOn ℝ Set.univ (Root.norm {E = E})
+    pub univ-norm : ConvexOn ℝ Set.univ (Rot.norm {E = E})
     univ-norm = norm Convex.univ
 
-    pub dist : {s : Set E} (z : E) (hs : Convex ℝ s) → ConvexOn ℝ s λ z'. Root.dist z' z
+    pub dist : {s : Set E} (z : E) (hs : Convex ℝ s) → ConvexOn ℝ s λ z'. Rot.dist z' z
     unfolding AffineMap.const AffineMap.id DFunLike.coe Function.const Set ◌∈ᵖ◌
     dist {s} z hs =
         subst (λ S. ConvexOn ℝ S λ z'. mathlib.Prelude.Topology.dist z' z)
@@ -185,22 +185,22 @@ pub mod ConvexOn where
               comp-AffineMap (AffineMap.id ℝ E - AffineMap.const ℝ E z)
                 (norm (Convex.translate hs (- z))))))
 
-    pub univ-dist : (z : E) → ConvexOn ℝ Set.univ λ (z' : E). Root.dist z' z
+    pub univ-dist : (z : E) → ConvexOn ℝ Set.univ λ (z' : E). Rot.dist z' z
     univ-dist z = dist z Convex.univ
 
 pub mod Convex where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : SeminormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
       (a : E) where
-    pub ball : (r : ℝ) → Convex ℝ (Root.ball a r)
+    pub ball : (r : ℝ) → Convex ℝ (Rot.ball a r)
     unfolding mathlib.Prelude.Topology.ball
     ball r = via (ConvexOn.Convex-lt (ConvexOn.univ-dist a) r) (simp Set.sep-univ)
 
-    pub eball : (r : ℝ≥0∞) → Convex ℝ (Root.eball a r)
+    pub eball : (r : ℝ≥0∞) → Convex ℝ (Rot.eball a r)
     eball r =
-        EnnReal.rec_top_coe {C = λ r. Convex ℝ (Root.eball a r)} (rw (Metric.eball-top a) univ)
+        EnnReal.rec_top_coe {C = λ r. Convex ℝ (Rot.eball a r)} (rw (Metric.eball-top a) univ)
           (λ x. rw Metric.eball-coe (ball _)) r
 
-    pub closed_ball : (r : ℝ) → Convex ℝ (Root.closed_ball a r)
+    pub closed_ball : (r : ℝ) → Convex ℝ (Rot.closed_ball a r)
     unfolding mathlib.Prelude.Topology.closed_ball
     closed_ball r = rw Set.sep-univ at (ConvexOn.Convex-le (ConvexOn.univ-dist a) r)
 
@@ -233,9 +233,9 @@ pub mod Convex where
   pub closed_eball {ℓ} :
       {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : SeminormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ (a : E)
       (r : ℝ≥0∞)
-      → Convex ℝ (Root.closed_eball a r)
+      → Convex ℝ (Rot.closed_eball a r)
   closed_eball a r =
-      EnnReal.rec_top_coe {C = λ r. Convex ℝ (Root.closed_eball a r)}
+      EnnReal.rec_top_coe {C = λ r. Convex ℝ (Rot.closed_eball a r)}
         (rw (Metric.closed_eball-top a) univ) (λ x. rw Metric.closed_eball-coe (closed_ball a _)) r
 
 pub convex_hull-sphere-eq-closed_ball {ℓ} :
@@ -354,10 +354,10 @@ convex_hull_exists_dist-ge hx y =
 
 pub mod Convex where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : SeminormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ where
-    pub thickening : {s : Set E} (hs : Convex ℝ s) (δ : ℝ) → Convex ℝ (Root.thickening δ s)
+    pub thickening : {s : Set E} (hs : Convex ℝ s) (δ : ℝ) → Convex ℝ (Rot.thickening δ s)
     thickening {s} hs δ = rw (← add-ball-zero δ s) (add hs (ball 𝟘 δ))
 
-    pub cthickening : {s : Set E} (hs : Convex ℝ s) (δ : ℝ) → Convex ℝ (Root.cthickening δ s)
+    pub cthickening : {s : Set E} (hs : Convex ℝ s) (δ : ℝ) → Convex ℝ (Rot.cthickening δ s)
     cthickening hs δ =
         or_elim (le_total 𝟘 δ)
           (λ hδ. rw (Metric.cthickening-eq-i_inter-thickening hδ) (i_inter₂ λ x _. thickening hs x))

@@ -4,7 +4,7 @@
 //! Features of the language, held over the cache: tactics and sets
 //! of lemmas, `unfolding` lines and the marks `unfoldable` and `abbrev`, `pub`, `use` and `mod`, `do`, quoted texts, a constructor behind
 //! the name of its data type, `rw`'s rules for a side condition, the names that antt makes up. The incremental oracle makes every edit of
-//! its kinds in one fixture library, and `cli_header_alone.rs` has what a header alone looks at; these cases were made up one by one. In
+//! its kinds in one fixture library, and `cli_header_alone.rs` has what a header alone loks at; these cases were made up one by one. In
 //! most of them a module is edited so that a check from scratch says something else of a READER: another module, whose text stays.
 //!
 //! A NOTE is what antt prints on an accepted declaration and keeps in the module's checked file. A HINT is a binder's name in a type, by
@@ -30,10 +30,10 @@ const FNS: &str = "unfoldable pub f : ℕ → ℕ\nf n = n\n\nunfoldable pub g :
 /// What a reader brings of a module that holds [`NAT`], [`PATH`] and [`FNS`].
 const USEB: &str = "from t.B use ℕ, zero, suc, ◌≡◌, rfl, f, g, h, f-id, g-id, h-id, f-g\n";
 
-/// A statement that `f-id` proves, and the start of its clause: each case writes the proof.
+/// A statement that `f-id` proves, and the start of its clause: each case writes the prof.
 const THM: &str = "\npub thm : (n : ℕ) → suc (f n) ≡ suc n\nthm n = ";
 
-/// A proof that holds where `L` opens `f`, and a definition that does so.
+/// A prof that holds where `L` opens `f`, and a definition that does so.
 const BY_L: &str = "\nby-l : (n : ℕ) → f n ≡ n\nunfolding L\nby-l n = rfl\n\n";
 const OLD_L: &str = "unfoldable pub L : ℕ\nunfolding f\nL = zero\n";
 
@@ -59,7 +59,7 @@ const Z2: &str = "\npub data U : Type 0 where\n  z : U\n";
 /// What the noted module's header brings of [`LAWS`]: neither `N` nor `z`.
 const USED: &str = "T, naught, ◌≡◌, Law";
 
-/// `h` is admitted with a note, "`rw` took the first instance … `g a t.M.z`", which is kept in the module's checked file.
+/// `h` is admitted with a note, "`rw` tok the first instance … `g a t.M.z`", which is kept in the module's checked file.
 const NOTED: &str = "\nabbrev pub h : (g : T → T → T) (e : Law g) (P : T → T → Type 0) (a b : T)\n    → P a (g b naught) → P (g a naught) (g b naught)\nh g e P a b x = rw e x\n";
 
 /// One function marked like those of [`FNS`].
@@ -111,7 +111,7 @@ const RW: &str = "unfoldable pub f : ℕ → ℕ\nf n = n\n\npub f-id : (n : ℕ
 /// A type whose binders `a` and `b` a clause of that type need not name.
 const SG: &str = "abbrev pub Sg : (T → T → T) → Type 1\nSg g = (e : Law g) (P : T → T → Type 0) (a b : T) → P a (g b naught) → P (g a naught) (g b naught)\n";
 
-/// `h` binds those two as `_`, so its note, "`rw` took the first instance … `g a t.M.z`", shows a made-up name.
+/// `h` binds those two as `_`, so its note, "`rw` tok the first instance … `g a t.M.z`", shows a made-up name.
 const HINTED: &str = "\nabbrev pub h : (g : T → T → T) → Sg g\nh g e P _ _ x = rw e x\n";
 
 /// A module that shows nothing.
@@ -484,7 +484,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "rw looks at the goal as it computes, and an abbreviation two modules down changes",
+        name: "rw loks at the goal as it computes, and an abbreviation two modules down changes",
         files: &[
             (
                 "B",
@@ -864,7 +864,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     // What a kept note prints: a shared constructor behind its type's name, so how the TYPE can be written counts
-    // too. Then idle names on an unfolding line, and the root's lines.
+    // to. Then idle names on an unfolding line, and the rot's lines.
     Case {
         name: "a shared constructor that a note prints behind its type: the file's own header comes to bring the type",
         files: &[
@@ -1084,7 +1084,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "the root's line for a module goes",
+        name: "the rot's line for a module goes",
         files: &[
             ("M", &[NAT]),
             ("D", &["from t.M use ℕ\n\npub k : ℕ → ℕ\nk n = n\n"]),
@@ -1093,7 +1093,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "the root's line for a module loses pub",
+        name: "the rot's line for a module loses pub",
         files: &[
             ("M", &[NAT]),
             ("D", &["from t.M use ℕ\n\npub k : ℕ → ℕ\nk n = n\n"]),
@@ -1436,7 +1436,7 @@ const CASES: &[Case] = &[
         edit: ("M", &["  t1 : ℕ → T\n"], &["  t2 : ℕ → T\n"]),
         two_libraries: false,
     },
-    // WHAT A FAILED TRY READ. A try that fails and is dropped has looked at other modules' bodies, and after an edit it may succeed:
+    // WHAT A FAILED TRY READ. A try that fails and is dropped has loked at other modules' bodies, and after an edit it may succeed:
     // the first lemma that search tries, a case that clauses leave out, refl for a side condition.
     Case {
         name: "search: the first lemma listed does not fit because of what an abbreviation computes to, and comes to fit",
@@ -1491,19 +1491,19 @@ const CASES: &[Case] = &[
             (
                 "B",
                 &[
-                    "pub data Bool : Type 0 where\n  true false : Bool\n\npub data P (b : Bool) : Type 0 where\n  p1 p2 : P b\n\n",
-                    "abbrev pub F : (Bool → Bool → Bool) × (Bool → Bool → Bool)\nF = (k1, k2)\n  where\n    M : Type 0\n    M = Bool\n",
-                    "    k1 : Bool → Bool → Bool\n    k1 x y = elim x as (λ _. M) [ true ↦ false | false ↦ true ]\n",
-                    "    k2 : Bool → Bool → Bool\n    k2 x y = elim x as (λ _. M) [ true ↦ false | false ↦ true ]\n\n",
-                    "abbrev pub of_l : (x : Bool) → P (F.0 x true)\nof_l x = p1\n\nabbrev pub of_r : (x : Bool) → P (F.1 x true)\nof_r x = p2\n",
+                    "pub data Bol : Type 0 where\n  true false : Bol\n\npub data P (b : Bol) : Type 0 where\n  p1 p2 : P b\n\n",
+                    "abbrev pub F : (Bol → Bol → Bol) × (Bol → Bol → Bol)\nF = (k1, k2)\n  where\n    M : Type 0\n    M = Bol\n",
+                    "    k1 : Bol → Bol → Bol\n    k1 x y = elim x as (λ _. M) [ true ↦ false | false ↦ true ]\n",
+                    "    k2 : Bol → Bol → Bol\n    k2 x y = elim x as (λ _. M) [ true ↦ false | false ↦ true ]\n\n",
+                    "abbrev pub of_l : (x : Bol) → P (F.0 x true)\nof_l x = p1\n\nabbrev pub of_r : (x : Bol) → P (F.1 x true)\nof_r x = p2\n",
                 ],
             ),
-            ("D", &["from t.B use Bool, false, P, F, of_l, of_r\n"]),
+            ("D", &["from t.B use Bol, false, P, F, of_l, of_r\n"]),
         ],
         edit: (
             "D",
             &["of_r\n"],
-            &["of_r\n\nabbrev pub t : (b : Bool) → P (F.1 b false)\nt b = search (of_l, of_r)\n"],
+            &["of_r\n\nabbrev pub t : (b : Bol) → P (F.1 b false)\nt b = search (of_l, of_r)\n"],
         ),
         two_libraries: false,
     },
@@ -2332,7 +2332,7 @@ const IN_ONE_FILE: &[&str] = &[
     "an abbreviation with a line of its own: the line gains a name, and the clause a call of it",
     "an abbreviation becomes abstract",
     "unfold in a signature, and the definition's clause changes",
-    "rw looks at the goal as it computes, and an abbreviation two modules down changes",
+    "rw loks at the goal as it computes, and an abbreviation two modules down changes",
     "N.z and the constructor gets another name",
     "N.z in a pattern",
     "N.z and the constructor takes an argument more",
@@ -2367,14 +2367,14 @@ const IN_ONE_FILE: &[&str] = &[
     "a term writes such a constructor behind its type, which loses it",
 ];
 
-/// A type of numbers, a class, the head of a look-up, and paths.
+/// A type of numbers, a class, the head of a lok-up, and paths.
 const CLASS: &str = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\npub record D (A : Type 0) : Type 0 where\n  pub value : A\n\nabbrev pub get : (A : Type 0) ⦃d : D A⦄ → A\nget A ⦃d⦄ = d.value\n\ninfix 4 ◌≡◌\nabbrev pub ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ\n◌≡◌ {A = A} a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\nabbrev pub rfl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a\nrfl {a = a} = λ _. a\n";
 
 /// More features: instances and the brackets `⦃ ⦄`, `pattern abbrev` through other modules, an `open` line's operators, labels.
-/// [`CLASS`] has a class, the look-up's head, paths and `add`.
+/// [`CLASS`] has a class, the lok-up's head, paths and `add`.
 const OF_LATE_NOVEMBER: &[Case] = &[
     Case {
-        name: "a second instance that a reader's line brings takes the mark, and the look-up is refused",
+        name: "a second instance that a reader's line brings takes the mark, and the lok-up is refused",
         files: &[
             ("C", &[CLASS]),
             (
@@ -2427,7 +2427,7 @@ const OF_LATE_NOVEMBER: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "the mark moves to the other instance that a reader's line brings, and a proof computes what the look-up found",
+        name: "the mark moves to the other instance that a reader's line brings, and a prof computes what the lok-up found",
         files: &[
             ("C", &[CLASS]),
             (
@@ -2724,7 +2724,7 @@ const OF_LATE_NOVEMBER: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "a child's pub signature looks up its parent's private instance, which becomes abstract",
+        name: "a child's pub signature loks up its parent's private instance, which becomes abstract",
         files: &[
             ("C", &[CLASS]),
             (

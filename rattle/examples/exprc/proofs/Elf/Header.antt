@@ -4,17 +4,17 @@
 -- How Linux reads the file's header.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.exprc.crate.proofs.Lists use get_of_list
+from Rattle.exprc.crate.profs.Lists use get_of_list
 from Rattle.exprc.specs.Assembler use bytes_of
 from Rattle.exprc.specs.Elf use Fits, image
 from Rattle.exprc.specs.Process use as_bytes
 from Rattle.exprc.types use elf-BASE, elf-STACK_TOP
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use Byte
 from X86.Base.Prelude use leb_iff
-from X86.Init use Bool, List, [], eqNat, false, none, refl, some, true, ◌#◌, ◌++◌, ◌||◌, ◌∷◌, ◌≡◌
-from X86.Proofs.Basics use beq_false_of_ne, or_true
+from X86.Init use Bol, List, [], eqNat, false, none, refl, some, true, ◌#◌, ◌++◌, ◌||◌, ◌∷◌, ◌≡◌
+from X86.Profs.Basics use beq_false_of_ne, or_true
 use X86.Std.BitVec
 use X86.Std.List
 use X86.Std.Nat
@@ -48,7 +48,7 @@ stack_segment size = record {
 
 -- ---- From the header's numbers to the found image
 
-record Numbers (f : File) (room : ℕ) : Type 0 where
+record Numbers (f : File) (rom : ℕ) : Type 0 where
   magic : File-uint f 0 6 ≡ 0x0102464C457F
   kind : File-uint f 16 2 ≡ 2
   machine : File-uint f 18 2 ≡ 62
@@ -60,7 +60,7 @@ record Numbers (f : File) (room : ℕ) : Type 0 where
       Elf.ProgramHeader-parse f 64 ≡ record { type = 1; alignment = 4096; segment = code_segment f }
   stack :
       Elf.ProgramHeader-parse f 120
-      ≡ record { type = 1; alignment = 4096; segment = stack_segment room }
+      ≡ record { type = 1; alignment = 4096; segment = stack_segment rom }
 
 is_le : (a b : ℕ) → a ≤ b → Nat.ble a b ≡ true
 is_le a b = (leb_iff a b).1
@@ -68,18 +68,18 @@ is_le a b = (leb_iff a b).1
 not_zero : (a : ℕ) → 0 < a → Nat.beq a 0 ≡ false
 not_zero a positive = beq_false_of_ne {α = ℕ} a 0 omega
 
-mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room) where
+mod _ (f : File) (rom : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size rom) where
   found : Elf
-  found = record (image f.size room) { segments = [ code_segment f, stack_segment room ] }
+  found = record (image f.size rom) { segments = [ code_segment f, stack_segment rom ] }
 
   abbrev both : List Segment
-  both = [ code_segment f, stack_segment room ]
+  both = [ code_segment f, stack_segment rom ]
 
-  apart : Elf.Segment-pageEnd (code_segment f) ≤ Elf.Segment-pageStart (stack_segment room)
+  apart : Elf.Segment-pageEnd (code_segment f) ≤ Elf.Segment-pageStart (stack_segment rom)
   unfolding Elf.Segment-pageEnd Elf.Segment-pageStart code_segment stack_segment
   apart = omega
 
-  ends : Elf.Segment-pageEnd (stack_segment room) ≡ elf-STACK_TOP
+  ends : Elf.Segment-pageEnd (stack_segment rom) ≡ elf-STACK_TOP
   unfolding Elf.Segment-pageEnd stack_segment
   ends = omega
 
@@ -97,10 +97,10 @@ mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room)
   unfolding Elf.Segment-above code_segment
   nothing_above = omega
 
-  second_joins : Elf.Segment-over (stack_segment room) [ code_segment f ] ≡ both
+  second_joins : Elf.Segment-over (stack_segment rom) [ code_segment f ] ≡ both
   unfolding Elf.Segment-over Elf.Segment-parts Elf.Segment-below stack_segment code_segment
   second_joins =
-      rw (is_le _ _ apart, ends, not_zero f.size omega, not_zero room omega, nothing_above)
+      rw (is_le _ _ apart, ends, not_zero f.size omega, not_zero rom omega, nothing_above)
 
   mapped : Elf.mappings both ≡ both
   unfolding Elf.mappings
@@ -115,15 +115,15 @@ mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room)
   code_valid =
       rw (not_zero f.size omega, is_le f.size f.size omega, is_le (0 + f.size) f.size omega)
 
-  stack_valid : Elf.Segment-valid (stack_segment room) f ≡ true
+  stack_valid : Elf.Segment-valid (stack_segment rom) f ≡ true
   unfolding Elf.Segment-valid stack_segment
-  stack_valid = rw (not_zero room omega, is_le 0 room omega)
+  stack_valid = rw (not_zero rom omega, is_le 0 rom omega)
 
-  filled : Elf.Segment-isEmpty (stack_segment room) ≡ false
+  filled : Elf.Segment-isEmpty (stack_segment rom) ≡ false
   unfolding Elf.Segment-isEmpty stack_segment
-  filled = rw (not_zero room omega)
+  filled = rw (not_zero rom omega)
 
-  first_ok : (aligned : Bool) → Elf.firstSegmentOk false aligned both ≡ true
+  first_ok : (aligned : Bol) → Elf.firstSegmentOk false aligned both ≡ true
   unfolding Elf.firstSegmentOk code_segment
   first_ok aligned = rw (not_zero f.size omega)
 
@@ -131,7 +131,7 @@ mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room)
   unfolding Elf.Segment-addrOfOffset code_segment
   in_code = rw (is_le 65 (0 + f.size) omega)
 
-  not_in_stack : Elf.Segment-addrOfOffset (stack_segment room) 64 ≡ none
+  not_in_stack : Elf.Segment-addrOfOffset (stack_segment rom) 64 ≡ none
   unfolding Elf.Segment-addrOfOffset stack_segment
   not_in_stack = refl
 
@@ -139,17 +139,17 @@ mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room)
   unfolding Elf.stop found image
   stops = omega (ends, code_ends.1)
 
-  has_room : Elf.fitsWith found 0 ≡ true
+  has_rom : Elf.fitsWith found 0 ≡ true
   unfolding Elf.fitsWith Limits.taskSize found image
-  has_room = rw stops
+  has_rom = rw stops
 
   abbrev headers : List ProgramHeader
   headers = [
     record { type = 1; alignment = 4096; segment = code_segment f },
-    record { type = 1; alignment = 4096; segment = stack_segment room },
+    record { type = 1; alignment = 4096; segment = stack_segment rom },
   ]
 
-  mod _ (n : Numbers f room) where
+  mod _ (n : Numbers f rom) where
     listed : Elf.programHeaders f ≡ some headers
     unfolding Elf.programHeaders Elf.phoff
     listed = rw (n.count, n.width, n.table, is_le 176 f.size large, n.code, n.stack)
@@ -163,7 +163,7 @@ mod _ (f : File) (room : ℕ) (large : 176 ≤ f.size) (fits : Fits f.size room)
 
     parsed : Elf.parse f ≡ some found
     unfolding Elf.parse Elf.isElf Elf.Kind-parse
-    parsed = rw (is_le 64 f.size omega, n.magic, n.machine, n.kind, listed, from_headers, has_room)
+    parsed = rw (is_le 64 f.size omega, n.magic, n.machine, n.kind, listed, from_headers, has_rom)
 
 -- ---- The numbers in the compiler's header
 
@@ -183,8 +183,8 @@ read_back v small = omega
 abbrev pub fields : (width : ℕ) → List ℕ → List Byte
 fields width = List.flatMap (bytes_of width)
 
-abbrev pub layout : (size room : ℕ) → List Byte
-layout size room =
+abbrev pub layout : (size rom : ℕ) → List Byte
+layout size rom =
     as_bytes [ 127, 69, 76, 70, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 ]
     ++ fields 2 [ 2, 62 ]
     ++ fields 4 [ 1 ]
@@ -194,18 +194,18 @@ layout size room =
     ++ fields 4 [ 1, 5 ]
     ++ fields 8 [ 0, 0x400000, 0x400000, size, size, 4096 ]
     ++ fields 4 [ 1, 6 ]
-    ++ fields 8 [ 0, elf-STACK_TOP - room, elf-STACK_TOP - room, 0, room, 4096 ]
+    ++ fields 8 [ 0, elf-STACK_TOP - rom, elf-STACK_TOP - rom, 0, rom, 4096 ]
 
-pub length-layout : (size room : ℕ) → List.length (layout size room) ≡ 176
+pub length-layout : (size rom : ℕ) → List.length (layout size rom) ≡ 176
 unfolding Bits.toBytes
-length-layout size room = refl
+length-layout size rom = refl
 
-mod _ (size room : ℕ) (code : List Byte)
-    (whole : (File-ofList (layout size room ++ code)).size ≡ size) (fits : Fits size room) where
+mod _ (size rom : ℕ) (code : List Byte)
+    (whole : (File-ofList (layout size rom ++ code)).size ≡ size) (fits : Fits size rom) where
   abbrev all : List Byte
-  all = layout size room ++ code
+  all = layout size rom ++ code
 
-  numbers : Numbers (File-ofList all) room
+  numbers : Numbers (File-ofList all) rom
   unfolding Bits.ofBytes Bits.ofList Bits.toBytes Bits.lane word_arithmetic Elf.ProgramHeader-parse
       code_segment stack_segment Bits.bit BitVec.getLsbD
   numbers = record {
@@ -233,8 +233,8 @@ mod _ (size room : ℕ) (code : List Byte)
       type = uint_of_list all 120 4 i;
       alignment = uint_of_list all 168 8 i;
       segment = record {
-        addr = (uint_of_list all 136 8 ∙ read_back (elf-STACK_TOP - room) omega) i;
-        memSize = (uint_of_list all 160 8 ∙ read_back room omega) i;
+        addr = (uint_of_list all 136 8 ∙ read_back (elf-STACK_TOP - rom) omega) i;
+        memSize = (uint_of_list all 160 8 ∙ read_back rom omega) i;
         offset = uint_of_list all 128 8 i;
         fileSize = uint_of_list all 152 8 i;
         readable = Bits.bit (get_of_list all 124 i) 2 || Bits.bit (get_of_list all 124 i) 1;
@@ -245,7 +245,7 @@ mod _ (size room : ℕ) (code : List Byte)
   }
 
   pub parses :
-      176 ≤ size → Elf.parse (File-ofList (layout size room ++ code)) ≡ some (image size room)
+      176 ≤ size → Elf.parse (File-ofList (layout size rom ++ code)) ≡ some (image size rom)
   unfolding found image code_segment stack_segment
   parses large =
-      parsed _ room (rw whole large) (rw whole fits) numbers ∙ ap (λ n. some (image n room)) whole
+      parsed _ rom (rw whole large) (rw whole fits) numbers ∙ ap (λ n. some (image n rom)) whole

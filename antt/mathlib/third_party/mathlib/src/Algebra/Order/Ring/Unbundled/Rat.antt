@@ -42,7 +42,7 @@ from mathlib.Core.Data.OfScientific.Basic use OfScientific, OfScientific-of_scie
 from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
 from mathlib.Core.Grind.Ordered.Rat use Grind-lawful_order_lt_rat
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Nat-dec_lt, Nat-nat_pow, has_pow_nat, of_decide-eq-true
+    Bol-decidable_eq, Nat-dec_lt, Nat-nat_pow, has_pow_nat, of_decide-eq-true
 from mathlib.Core.PropLemmas use and_congr
 from mathlib.Core.SimpLemmas use ite-eq_left_of_eq-true
 from mathlib.Data.Int.Order.Basic use Int-linear_order, Int-partial_order, Int-preorder
@@ -58,7 +58,7 @@ from mathlib.Order.Defs.PartialOrder use PartialOrder, Preorder, le_antisymm, le
 from mathlib.Order.Lattice use LinearOrder-to_lattice, distrib_lattice_of_linear_order
 use mathlib.Order.Lattice.LinearOrder
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Max, Min, by_em, dec, enc, false, in_eq, in_or, in_refl, in_true, law, or_elim,
+    Bol, Coded, El, Max, Min, by_em, dec, enc, false, in_eq, in_or, in_refl, in_true, law, or_elim,
     out_eq, propext, recode, refl, subst, subst⁻¹, sym, true, ℕ, ℤ, ⇑, 𝟘, ◌*◌, ◌+◌, ◌<ᵖ◌, ◌<◌, ◌^◌,
     ◌↔◌, ◌∣◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌
 from mathlib.Solve.Int use int_arith
@@ -100,7 +100,7 @@ mod Std where
   pub mod LawfulOrderLt where
     pub from mathlib.Core.Data.Order.Classes.Std.LawfulOrderLt use lt_iff
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.LinearOrder use le_total
   pub from mathlib.Order.Defs.PartialOrder use le_antisymm
 
@@ -108,7 +108,7 @@ pub mod Rat where
   pub mk_rat_nonneg : {a : ℤ} (ha : 𝟘 ≤ a) (b : ℕ) → 𝟘 ≤ mk_rat a b
   mk_rat_nonneg ha b = grind (div_int_nonneg, div_int-of_nat, Int.nat_cast_nonneg)
 
-  pub of_scientific_nonneg : (m : ℕ) (s : Bool) (e : ℕ) → 𝟘 ≤ of_scientific m s e
+  pub of_scientific_nonneg : (m : ℕ) (s : Bol) (e : ℕ) → 𝟘 ≤ of_scientific m s e
   unfolding of_scientific
   of_scientific_nonneg m false e =
       rw (ite-eq_right λ x. subst (λ b. elim b [ false ↦ Unit | true ↦ ⊥ ]) (out_eq x) tt)
@@ -130,7 +130,7 @@ pub mod NnRatCast where
   }
 
   pub to_of_scientific_def {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃nrcK : NnRatCast K⦄ (m : ℕ) (b : Bool) (d : ℕ)
+      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃nrcK : NnRatCast K⦄ (m : ℕ) (b : Bol) (d : ℕ)
       → OfScientific-of_scientific {α = K} m b d
         ≡ ℚ≥0↑ (⇑ (OfScientific-of_scientific m b d, Rat.of_scientific_nonneg m b d))
   to_of_scientific_def m b d = refl
@@ -140,7 +140,7 @@ pub from NnRatCast use to_of_scientific as NnRatCast-to_of_scientific
 pub mod NnRat where
   -- Casting a scientific literal via `ℚ≥0` is the same as casting directly.
   pub cast-of_scientific {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃nrcK : NnRatCast K⦄ (m : ℕ) (s : Bool) (e : ℕ)
+      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃nrcK : NnRatCast K⦄ (m : ℕ) (s : Bol) (e : ℕ)
       → ℚ≥0↑ {R = K} (OfScientific-of_scientific m s e) ≡ OfScientific-of_scientific m s e
   cast-of_scientific m s e = refl
 
@@ -260,11 +260,11 @@ pub mod Rat where
   pub num_nonpos : {a : ℚ} → num a ≤ 𝟘 ↔ a ≤ 𝟘
   num_nonpos {a} =
       (λ h.
-          or_elim (Root.le_total a (# 0)) (λ x. x)
-            λ h2. le_of_eq (num-eq-zero.0 (Root.le_antisymm h (num_nonneg.1 h2))),
+          or_elim (Rot.le_total a (# 0)) (λ x. x)
+            λ h2. le_of_eq (num-eq-zero.0 (Rot.le_antisymm h (num_nonneg.1 h2))),
         λ h.
-          or_elim (Root.le_total (num a) (# 0)) (λ x. x)
-            λ h2. le_of_eq (num-eq-zero.1 (Root.le_antisymm h (num_nonneg.0 h2))))
+          or_elim (Rot.le_total (num a) (# 0)) (λ x. x)
+            λ h2. le_of_eq (num-eq-zero.1 (Rot.le_antisymm h (num_nonneg.0 h2))))
 
   pub num-pos : {a : ℚ} → 𝟘 < num a ↔ 𝟘 < a
   num-pos = grind (num_nonpos, lt_iff_lt_of_le_iff_le)

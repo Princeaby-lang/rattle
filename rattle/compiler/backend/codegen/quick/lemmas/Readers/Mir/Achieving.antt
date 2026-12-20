@@ -4,7 +4,7 @@
 -- Putting together what the reader's functions achieve.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.flat.specs.Internal.Control use ClosesLoops, Retains, Steers
+from Rattle.flat.specs.Internal.Control use ClosesLops, Retains, Steers
 from Rattle.flat.specs.Internal.Data use ExtendsFrom, IsEndOf, KeepsLists, made_of
 from Rattle.flat.specs.Internal.Mir use
     AchievesFrom, AreAimed, Fits, IsReady, IsScope, Keeps, KeepsFinal, owned_in, place_of, plain
@@ -21,7 +21,7 @@ from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, data-Lowerer as Lowerer, from_mir-Home as Home,
     from_mir-Reader as Reader
-from Rattle.flat_ir.specs.Program use IsLoop, Program, is_loop, is_loop_end, nothing, op_at
+from Rattle.flat_ir.specs.Program use IsLop, Program, is_lop, is_lop_end, nothing, op_at
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use still_within
 from Rattle.flat_rules.specs.Reading.Known use Run
@@ -30,9 +30,9 @@ from Rattle.recipes.specs.Lemmas.Asking use grows_refl, grows_trans, stays_plain
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, is_below, mapped_at, mapped_from, or_is
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-map
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -231,15 +231,15 @@ achieves_then {first} {second} {third} are_old (kept, early) (keeps, late) both 
         was_final = λ whole is_end final.
             early.was_final whole (late.builds.back whole is_end)
               (late.was_final whole is_end final);
-        spares_final = λ whole local position home is_end in_loop found final range.
+        spares_final = λ whole local position home is_end in_lop found final range.
             let (later, is, alike) =
               same_home first.homes second.homes local home kept.homes found in
             by_test (ltb position (count second.l.b))
               (λ below.
-                early.spares_final whole local position home (late.builds.back whole is_end) in_loop
+                early.spares_final whole local position home (late.builds.back whole is_end) in_lop
                   found final (grind_qf only (range, below)))
               λ above. rw (← ap (λ (it : Home). it.variable) alike) (
-                late.spares_final whole local position later is_end (rw kept.nesting.1 in_loop) is
+                late.spares_final whole local position later is_end (rw kept.nesting.1 in_lop) is
                   (kept.stay_final local home later found is final) (grind_qf only (range, above)));
         does = λ it landing scope is_end is_open final fits aimed is_scope.
             let before : Context first second it landing scope = record {
@@ -294,17 +294,17 @@ ready_again r l ready (extends, is_idle, follows) = record {
   is_idle = is_idle;
   has_word = rw extends.result.1 (side_if_lasting follows (ready.has_word, ready.word_lasts));
   word_lasts = rw extends.result.1 (still_lasts _ follows ready.word_lasts);
-  rooms_last = λ local home found.
-      variable_lasts r.l l follows home.variable (ready.rooms_last local home found);
+  roms_last = λ local home found.
+      variable_lasts r.l l follows home.variable (ready.roms_last local home found);
   are_made = λ local home found.
       (lasting_variable r.l l follows home.variable
-          ((ready.are_made local home found).0, ready.rooms_last local home found),
+          ((ready.are_made local home found).0, ready.roms_last local home found),
         (ready.are_made local home found).1);
   are_right = ready.are_right;
   are_in_order = ready.are_in_order;
   has_targets = λ label listed. omega only (ready.has_targets label listed, extends.targets);
   is_scoped = grind_qf only (ready.is_scoped, extends.numbers.0, extends.objects);
-  loops_are_few = omega only (ready.loops_are_few, extends.ops);
+  lops_are_few = omega only (ready.lops_are_few, extends.ops);
 }
 
 pub ready_after : {fresh : ℕ} (r : Reader) (l : Lowerer)
@@ -330,37 +330,37 @@ unset_in_whole b whole variable position is_end below unset =
       | inr (_, _, dropped) ↦ rw dropped refl
     ]
 
--- A loop whose end is written by now ends there.
+-- A lop whose end is written by now ends there.
 pub closed_by : (b : Builder) (whole : Program) (label start end : ℕ)
     → IsEnd b whole
-    → IsLoop whole label start end
+    → IsLop whole label start end
     → start < count b
-    → (is_loop label (op_at (program_of b) start) ≡ true
-        → (own : ℕ) × (is_loop_end label (op_at (program_of b) own) ≡ true) × (start < own))
+    → (is_lop label (op_at (program_of b) start) ≡ true
+        → (own : ℕ) × (is_lop_end label (op_at (program_of b) own) ≡ true) × (start < own))
     → end < count b
-closed_by b whole label start end is_end loop below closes =
+closed_by b whole label start end is_end lop below closes =
     let (op, found) = at_below b.ops start below in
-    let starts : is_loop label (op_at (program_of b) start) ≡ true =
+    let starts : is_lop label (op_at (program_of b) start) ≡ true =
       elim (is_end.begins.ops start op found) [
         | inl same ↦
             rw (or_is b.ops start nothing found)
-              (rw (or_is whole.ops start nothing same) at loop.starts)
-        | inr (_, _, dropped) ↦ absurd (false≢true (rw dropped at loop.starts))
+              (rw (or_is whole.ops start nothing same) at lop.starts)
+        | inr (_, _, dropped) ↦ absurd (false≢true (rw dropped at lop.starts))
       ] in
     let (own, ends, _) = closes starts in
     let inside : own < count b =
       by_test (ltb own (count b)) (λ it. grind_qf only it)
         λ past. absurd (false≢true (rw (past_end b own (grind_qf only past)) at ends)) in
     let (last, is_last) = at_below b.ops own inside in
-    let is_end_op : is_loop_end label last ≡ true = rw (or_is b.ops own nothing is_last) at ends in
+    let is_end_op : is_lop_end label last ≡ true = rw (or_is b.ops own nothing is_last) at ends in
     elim (is_end.begins.ops own last is_last) [
       | inl same ↦
-          let (_, _, _, only) = is_end.is_shaped.ends_once label end loop.ends in
+          let (_, _, _, only) = is_end.is_shaped.ends_once label end lop.ends in
           rw (← only own (rw (or_is whole.ops own nothing same) is_end_op)) inside
       | inr (_, is_jump, _) ↦ absurd (false≢true (rw is_jump at is_end_op))
     ]
 
--- The code sets no final variable, and ends the loops that it starts.
+-- The code sets no final variable, and ends the lops that it starts.
 pub achieves_idly : {fresh : ℕ} (r : Reader) (l : Lowerer) {Wanted : Deed}
     → IsReady (with_lowerer r l)
     → ExtendsFrom r.l l fresh
@@ -371,7 +371,7 @@ pub achieves_idly : {fresh : ℕ} (r : Reader) (l : Lowerer) {Wanted : Deed}
         → home.is_final ≡ true
         → count r.l.b ≤ position
         → is_set_of home.variable.at (op_at (program_of l.b) position) ≡ false)
-    → ClosesLoops r.l.b l.b
+    → ClosesLops r.l.b l.b
     → ((it : Run) (landing : ℕ → ℕ) (scope : Scope)
         → Context r (with_lowerer r l) it landing scope
         → Wanted it landing scope)
@@ -388,16 +388,16 @@ achieves_idly r l ready extends retains builds spares closes does = (keeps_itsel
         on = λ whole is_end is_open _. builds.on whole is_end is_open tt;
       };
       was_final =
-          λ whole is_end final local home found is_final label start end position loop range.
+          λ whole is_end final local home found is_final label start end position lop range.
             by_test (ltb start (count l.b))
               (λ below.
                 let inside =
-                  closed_by l.b whole label start end is_end loop (grind_qf only below)
+                  closed_by l.b whole label start end is_end lop (grind_qf only below)
                     (closes label start range.0) in
                 unset_in_whole l.b whole _ position is_end (omega only (range, inside))
                   (spares local position home found is_final (omega only range)))
               λ above.
-                final local home found is_final label start end position loop
+                final local home found is_final label start end position lop
                   (grind_qf only above, range.1, range.2);
       spares_final = λ whole local position home is_end _ found is_final range.
           unset_in_whole l.b whole _ position is_end range.1
@@ -424,7 +424,7 @@ pub achieves_quietly : {fresh : ℕ} (r : Reader) (l : Lowerer) {Wanted : Deed}
         → home.is_final ≡ true
         → count r.l.b ≤ position
         → is_set_of home.variable.at (op_at (program_of l.b) position) ≡ false)
-    → ClosesLoops r.l.b l.b
+    → ClosesLops r.l.b l.b
     → ((it : Run) (landing : ℕ → ℕ) (scope : Scope)
         → Context r (with_lowerer r l) it landing scope
         → Wanted it landing scope)

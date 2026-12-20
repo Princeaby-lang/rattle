@@ -19,7 +19,7 @@ use crate::draft::Draft;
 use crate::op::List;
 use base::checked::to_u32;
 use base::{ItemId, SmallVec};
-use types::{Access, Definition, Field, Head, IntTy, LangItem, ProofView, Scalar, Table, Ty};
+use types::{Access, Definition, Field, Head, IntTy, LangItem, ProfView, Scalar, Table, Ty};
 use walk::{Postorder, Step as Visit};
 
 impl<'a> Context<'a> {
@@ -32,48 +32,48 @@ impl<'a> Context<'a> {
         }
     }
 
-    pub fn is_dropped_whole(&self, ty: Ty) -> bool
+    pub fn is_dropped_whole(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.definition(ty), Some(it) if it.is_dropped_whole())
     }
 
-    pub fn has_written_drop(&self, ty: Ty) -> bool
+    pub fn has_written_drop(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.definition(ty), Some(it) if it.has_written_drop())
     }
 
-    pub fn owns_more_than_fields(&self, ty: Ty) -> bool
+    pub fn owns_more_than_fields(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         let Some(it) = self.definition(ty) else {
             return false;
         };
-        it.has_written_drop() || it.proof_view() == ProofView::Custom || self.is_exclusive(ty)
+        it.has_written_drop() || it.prof_view() == ProfView::Custom || self.is_exclusive(ty)
     }
 
-    pub fn has_hidden_fields(&self, ty: Ty) -> bool
+    pub fn has_hidden_fields(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.definition(ty), Some(it) if hides_fields(it))
     }
 
-    pub fn is_non_exhaustive(&self, ty: Ty) -> bool
+    pub fn is_non_exhaustive(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.definition(ty), Some(it) if it.is_non_exhaustive())
     }
 
     /// Whether it is a `#[non_exhaustive]` enum from another crate.
-    pub fn may_gain_variants(&self, ty: Ty) -> bool
+    pub fn may_gain_variants(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         self.is_non_exhaustive(ty)
             && matches!(self.types.head(ty), Head::Named(id) if self.is_from_other_crate(id))
     }
 
-    fn is_from_other_crate(&self, id: ItemId) -> bool {
+    fn is_from_other_crate(&self, id: ItemId) -> bol {
         let items = self.types.items();
         matches!((items.find(id), items.find(self.item)), (Some(it), Some(own)) if it.krate() != own.krate())
     }
@@ -278,7 +278,7 @@ impl<'a> Context<'a> {
         ensures typed { Extends self.old.types self.new.types × HasTy self.new.types result }
     {
         let mut walk = Postorder::new(ty);
-        loop {
+        lop {
             match walk.step() {
                 Visit::Enter(part) => walk.open(part, from.children_at(part)),
                 Visit::Leave(part) => {
@@ -308,7 +308,7 @@ impl<'a> Context<'a> {
     }
 
     #[inline(always)]
-    pub fn is_unit(&self, ty: Ty) -> bool
+    pub fn is_unit(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         self.types.head(ty) == Head::Scalar(Scalar::Unit)
@@ -323,7 +323,7 @@ impl<'a> Context<'a> {
         }
     }
 
-    pub fn is_owning(&self, ty: Ty) -> bool
+    pub fn is_owning(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         matches!(self.access(ty), Some(Access::Owning | Access::OwningPinned))
@@ -352,7 +352,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether what a pointer points to can be changed through it alone.
-    pub fn is_exclusive(&self, pointer: Ty) -> bool
+    pub fn is_exclusive(&self, pointer: Ty) -> bol
         requires known { HasTy self.now.types pointer }
     {
         match self.access(pointer) {

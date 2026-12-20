@@ -10,14 +10,14 @@ use antt_elab::session::{
 };
 use antt_terms::Globals;
 use antt_terms::trust::TrustedAdmission;
-use antt_text::door::client::Client;
+use antt_text::dor::client::Client;
 
 fn behind(g: Globals) -> Globals {
     g.before(TrustedAdmission::granted_by_the_user(), Client::of(judge()))
 }
 
 /// Whether anything came from the cache, and whether the session is clean.
-fn check(cache: Option<&std::path::Path>, name: Option<&'static str>) -> (bool, bool) {
+fn check(cache: Option<&std::path::Path>, name: Option<&'static str>) -> (bol, bol) {
     let cache = cache.map(|dir| Cache {
         dir: dir.into(),
         threads: 0,

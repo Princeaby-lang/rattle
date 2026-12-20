@@ -17,19 +17,19 @@ from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsEvent use 
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsFact use Fact as Recorded
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsPlaceBuf use PlaceBuf
 from Rattle.mir_optimizer.types use passes-propagate-facts-Fact as Recorded-variants
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Local, Operand, Place, copy, deref, element_of, field_of, further, unaligned
 from RattleLists.Cases use by_test
-from RattleMirOptimizer.Proofs.Locals.Numbers use and_true
+from RattleMirOptimizer.Profs.Locals.Numbers use and_true
 from RattleMirOptimizer.Propagate use
     Assigned, Fact, Facts, Implies, IsBuilt, Knows, has_field, ignores, operand_ignores,
     place_ignores
-from native.Bool use eqb, eqb-eq-false_iff
+from native.Bol use eqb, eqb-eq-false_iff
 from native.List use
     get_elem?, get_elem? as slice_get, get_or, get_or-set-ne, get_or-set_same, length, length-map,
     length-set, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none as None, none-ne-some, some, some as Some, some-injective
@@ -129,11 +129,11 @@ mod _ (events : List Event) (times : List ℕ) (latest : List (Maybe ℕ)) (last
           (last ∷ events)
           (set times last.local (cond last.is_assignment (length events + 1) last.previous.0))
           (set latest last.local (Some (length events)))
-  times_after_push old room previous =
+  times_after_push old rom previous =
       let time = cond last.is_assignment (length events + 1) last.previous.0 in
       let same = length-set times last.local time in
       record {
-        counts = (length-set latest last.local _ ∙ old.counts.0 ∙ sym same, omega only room);
+        counts = (length-set latest last.local _ ∙ old.counts.0 ∙ sym same, omega only rom);
         is_chained = rw same (λ inside. rw previous (old.each last.local inside), old.is_chained);
         each = λ x below.
             let inside : x < length times = omega only (below, same) in
@@ -199,22 +199,22 @@ among_of_knows {facts} {x} {fact} knows = by_position facts knows.position knows
     by_position (_ ∷ _) zero found = inl (some-injective _ _ found)
     by_position (_ ∷ rest) (suc position) found = inr (by_position rest position found)
 
-abbrev pub spares : Local → Local × Fact → Bool
+abbrev pub spares : Local → Local × Fact → Bol
 spares x it = not (eqb it.0 x) && ignores x it.1
 
-among_if : {A : Type 0} (a first : A) (rest : List A) (test : Bool)
+among_if : {A : Type 0} (a first : A) (rest : List A) (test : Bol)
     → Among a (cond test (first ∷ rest) rest)
     → ((test ≡ true) × (first ≡ a)) ⊎ Among a rest
 among_if _ _ _ true (inl same) = inl (refl, same)
 among_if _ _ _ true (inr h) = inr h
 among_if _ _ _ false h = inr h
 
-if_among : {A : Type 0} (a first : A) (rest : List A) (test : Bool)
+if_among : {A : Type 0} (a first : A) (rest : List A) (test : Bol)
     → ((test ≡ true) × (first ≡ a)) ⊎ Among a rest
     → Among a (cond test (first ∷ rest) rest)
 if_among _ _ _ true (inl h) = inl h.1
 if_among _ _ _ true (inr h) = inr h
-if_among _ _ _ false (inl h) = absurd (std.Bool.false≢true h.0)
+if_among _ _ _ false (inl h) = absurd (std.Bol.false≢true h.0)
 if_among _ _ _ false (inr h) = h
 
 mod _ (x : Local) (it : Local × Fact) where
@@ -236,7 +236,7 @@ mod _ (x : Local) (it : Local × Fact) where
   forget_keeps passes (first ∷ rest) (inr h) =
       if_among it first (forget x rest) (spares x first) (inr (forget_keeps passes rest h))
 
-  mod _ (test : Fact → Bool) (facts : Facts) where
+  mod _ (test : Fact → Bol) (facts : Facts) where
     abbrev pub IsLearned : List Fact → Type 0
     IsLearned list = ((x ≡ it.0) × (test it.1 ≡ true) × Among it.1 list) ⊎ Among it facts
 
@@ -396,7 +396,7 @@ claim_lasts _ _ _ _ [] h _ _ = h
 claim_lasts time event claim is_claimed (last ∷ earlier) (inl (is_now, same)) _ fresh =
     by_cases last.is_assignment (fresh last.local)
   where
-    learned : (test : Fact → Bool) (facts : Facts)
+    learned : (test : Fact → Bol) (facts : Facts)
         → test claim ≡ true
         → Among {A = Local × Fact}
             (event.local, claim)
@@ -406,7 +406,7 @@ claim_lasts time event claim is_claimed (last ∷ earlier) (inl (is_now, same)) 
           (inl (ap (λ (it : Event). it.local) same, passes,
             subst (λ (it : Event). Among claim (claims it.fact)) (sym same) is_claimed))
 
-    by_cases : (it : Bool)
+    by_cases : (it : Bol)
         → (time < assigned_at (record last { is_assignment = it } ∷ earlier) last.local
             → ignores last.local claim ≡ true)
         → Among {A = Local × Fact}
@@ -424,7 +424,7 @@ claim_lasts time event claim is_claimed (last ∷ earlier) (inr is_at) is_latest
         (assigned_at earlier event.local ≤ suc time
           → ((y : Local) → time < assigned_at earlier y → ignores y claim ≡ true)
           → Among {A = Local × Fact} (event.local, claim) (facts_of earlier))
-        → (it : Bool)
+        → (it : Bol)
         → assigned_at (record last { is_assignment = it } ∷ earlier) event.local ≤ suc time
         → ((y : Local)
             → time < assigned_at (record last { is_assignment = it } ∷ earlier) y

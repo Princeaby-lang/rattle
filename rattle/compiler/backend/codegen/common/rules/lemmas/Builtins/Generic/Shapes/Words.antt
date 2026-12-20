@@ -12,10 +12,10 @@ from Rattle.o3_tracking.specs.Operations use test, whole
 from Rattle.o3_tracking.specs.Scalars use takes_word
 from Rattle.x64_refinement.specs.Convention use type_size
 from Rattle.x64_refinement.specs.Lemmas.Values use size_of_layout
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc, ℤ
 from RattleLanguage.Types use Concrete, compare_concrete
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use displace
 from RattleTables.Executable use Executable
 from RattleTables.Format use info_at, size_at
@@ -25,8 +25,8 @@ from RattleTables.Reads use AreTables
 from RattleTables.Table use Table, slot_at, value_table
 from RattleTables.View use Represents, View
 from native.Bits use bit_and-two-pow, test_bit_def, two-pow-le-two-pow
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -58,8 +58,8 @@ keeps_flag flags position small =
       (bit_and-two-pow position flags
         ∙ ap (λ b. cond b (2 ^ position) 0) (test_bit_def flags position))
 
-both_set : (first second : Bool)
-    → whole BinOp.And (of_bool first) (of_bool second) ≡ of_bool (first && second)
+both_set : (first second : Bol)
+    → whole BinOp.And (of_bol first) (of_bol second) ≡ of_bol (first && second)
 unfolding bin
 both_set true true = refl
 both_set true false = refl
@@ -115,7 +115,7 @@ mod _ {executable : Executable} {view : View} (tables : AreTables executable vie
     is_digit = refl;
   }
 
-  -- So a proof can name a type's table before it knows the register that holds it.
+  -- So a prof can name a type's table before it knows the register that holds it.
   pub table_or_none : (ty : Concrete)
       → ((table : ℕ) × Represents view table ty) ⊎ ((table : ℕ) → ¬ Represents view table ty)
   table_or_none ty = elim (search_below view ty (2 ^ 47)) [
@@ -152,16 +152,16 @@ mod _ {executable : Executable} {view : View} (tables : AreTables executable vie
         let bit = whole BinOp.And (digit_of it.1.info 24 8) 2 in
         let last = whole BinOp.Sub (type_size executable.program.declarations ty) 1 in
         whole BinOp.And
-          (of_bool (test Cond.Ne Width.W64 bit 0))
-          (of_bool (test Cond.Ult Width.W64 last 8))
-        ≡ of_bool (takes_word executable.program.declarations ty)
+          (of_bol (test Cond.Ne Width.W64 bit 0))
+          (of_bol (test Cond.Ult Width.W64 last 8))
+        ≡ of_bol (takes_word executable.program.declarations ty)
     unfolding bin compare
     tells_scalar =
         let size = type_size executable.program.declarations ty in
         let bit = whole BinOp.And (digit_of it.1.info 24 8) 2 in
         let is_bit : bit ≡ cond (is_scalar_type ty) 2 0 =
           keeps_flag (digit_of it.1.info 24 8) 1 (omega only) ∙ ap (λ b. cond b 2 0) it.1.flags.0 in
-        let by_flag : (b : Bool) → test Cond.Ne Width.W64 (cond b 2 0) 0 ≡ b = elim [
+        let by_flag : (b : Bol) → test Cond.Ne Width.W64 (cond b 2 0) 0 ≡ b = elim [
           | true ↦ refl
           | false ↦ refl
         ] in
@@ -169,11 +169,11 @@ mod _ {executable : Executable} {view : View} (tables : AreTables executable vie
         let small : size < 2 ^ 63 = omega only (same_size, it.1.is_small.0) in
         let fits : test Cond.Ult Width.W64 (whole BinOp.Sub size 1) 8 ≡ leb 1 size && leb size 8 =
           grind_qf only small in
-        let regroup : (a b c : Bool) → a && (b && c) ≡ a && b && c = elim [
+        let regroup : (a b c : Bol) → a && (b && c) ≡ a && b && c = elim [
           | true ↦ λ _ _. refl
           | false ↦ λ _ _. refl
         ] in
         both_set (test Cond.Ne Width.W64 bit 0) (test Cond.Ult Width.W64 (whole BinOp.Sub size 1) 8)
-        ∙ ap of_bool (
+        ∙ ap of_bol (
             ap₂ (λ a b. a && b) is_scalar fits
             ∙ regroup (is_scalar_type ty) (leb 1 size) (leb size 8))

@@ -38,8 +38,8 @@ pub fn label(el: &El, f: Name) -> FieldLabel<K> {
     numeral.map_or(FieldLabel::Word(f), FieldLabel::Place)
 }
 
-/// Whether the pattern binds the variable; the names of hypotheses are not looked at.
-pub fn binds(p: &Pat<K>, x: Var) -> bool {
+/// Whether the pattern binds the variable; the names of hypotheses are not loked at.
+pub fn binds(p: &Pat<K>, x: Var) -> bol {
     let mut todo = vec![p];
     while let Some(p) = todo.pop() {
         match p {
@@ -58,7 +58,7 @@ pub fn binds(p: &Pat<K>, x: Var) -> bool {
 impl El<'_, '_> {
     /// The admitted constructors for which a name stands.
     pub fn candidates(&mut self, items: &[Item]) -> (Vec<Item>, Vec<ConId>) {
-        let each = |&item: &Item| match self.looks.row(item).kernel {
+        let each = |&item: &Item| match self.loks.row(item).kernel {
             Kernel::Con(c) => Some((item, self.m.con_id(c.data, c.con))),
             _ => None,
         };
@@ -85,16 +85,16 @@ impl El<'_, '_> {
         };
         items
             .iter()
-            .map(|&c| self.looks.row(c).telescope.iter().position(fits))
+            .map(|&c| self.loks.row(c).telescope.iter().position(fits))
             .collect()
     }
 
     /// Of an implicit field: whether it is an instance.
-    pub fn hidden_field(&self, c: ConId, k: usize) -> Option<bool> {
+    pub fn hidden_field(&self, c: ConId, k: usize) -> Option<bol> {
         let con = self.m.con_ref(c);
         let (data, con) = (self.m.outer_id(con.data.0).1, con.at);
-        let row = (self.looks).row_of(Kernel::Con(antt_tree::ids::Con { data, con }))?;
-        Some(self.looks.row(row).telescope.get(k)?.as_ref()?.instance)
+        let row = (self.loks).row_of(Kernel::Con(antt_tree::ids::Con { data, con }))?;
+        Some(self.loks.row(row).telescope.get(k)?.as_ref()?.instance)
     }
 
     pub fn pattern(&mut self, w: &mut Uses, p: PatId) -> Res<Pat<K>> {

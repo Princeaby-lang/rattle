@@ -13,16 +13,16 @@ from RattleChecker.Lowering {𝓁} use Location, at_place, place_of, seen_locati
 from RattleChecker.Meaning {𝓁} use
     Laws, Scene, SliceLaws, concrete_for, lifetime_of, meaning_of, name_of
 from RattleChecker.Places {𝓁} use forgetting, is_alive, may_take_words
-from RattleChecker.Proofs.Invariant {𝓁} use standing
-from RattleChecker.Proofs.Paths.Words {𝓁} use into_field, same_place, with_words
-from RattleChecker.Proofs.Regions {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use standing
+from RattleChecker.Profs.Paths.Words {𝓁} use into_field, same_place, with_words
+from RattleChecker.Profs.Regions {𝓁} use
     address_local, alive_means, count_local, slice_law, within_means
-from RattleChecker.Proofs.Steps.Moves {𝓁} use erased
-from RattleChecker.Proofs.Steps.Shared {𝓁} use
-    Sighted, looking_over, seen_lifetime, sight_of, world_after
-from RattleChecker.Proofs.Steps.Slices {𝓁} use name_as_slice, slice_name
-from RattleChecker.Proofs.Steps.Slices.Lent {𝓁} use GivesWords
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Steps.Moves {𝓁} use erased
+from RattleChecker.Profs.Steps.Shared {𝓁} use
+    Sighted, loking_over, seen_lifetime, sight_of, world_after
+from RattleChecker.Profs.Steps.Slices {𝓁} use name_as_slice, slice_name
+from RattleChecker.Profs.Steps.Slices.Lent {𝓁} use GivesWords
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Rules {𝓁} use own_region, seen_kind, seen_rule
 from RattleChecker.Rules.StepRules {𝓁} use is_seen_for, may_see_elements
 from RattleChecker.Steps {𝓁} use
@@ -30,7 +30,7 @@ from RattleChecker.Steps {𝓁} use
     of_struct, of_variant, under_loan
 from RattleChecker.Tables {𝓁} use Region, info, referent_kind
 from RattleChecker.Tests use Passes, always, nth, ◌&◌
-from RattleContracts.Proofs.Slices {𝓁} use ref_slice_copies
+from RattleContracts.Profs.Slices {𝓁} use ref_slice_copies
 from RattleDenotation.Vectors use loads
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
@@ -50,19 +50,19 @@ from RattleSep.Ghost {𝓁} use apart
 from RattleSep.Statements.Control {𝓁} use Stack, before_body, settled, to_go_on
 from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first
+from RattleSpecs.Profs.SepAssertion {𝓁} use first
 from RattleTypes.Lifetime use ⊑_meet
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Slice.References {𝓁} use sub_ref_slice
 from RattleTyping.Context {𝓁} use Derivation, Evaluated, Past, Variables, with_operand
 from RattleTyping.Holders.Data {𝓁} use has_plain_variants
-from RattleTyping.Rules.Shared {𝓁} use Looking
+from RattleTyping.Rules.Shared {𝓁} use Loking
 from RattleTyping.Rules.Slices {𝓁} use
     load_word, no_more_words, shared_mut_slice, shared_words, word_of
 from RattleTyping.Rules.Stated {𝓁} use by_coerce_to
 from RattleTyping.Values {𝓁} use Later
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌
@@ -111,7 +111,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   mod _ {Z : Scene} (laws : Laws Z) (around : Around) (W : World) (operands : List Evaluated)
       (s : State) (region : Region) where
-    abbrev pub seen_elements : (is_mut : Bool) → Seen → Later
+    abbrev pub seen_elements : (is_mut : Bol) → Seen → Later
     seen_elements is_mut seen π =
         let m = model_of (seen_where seen) (W.models π) in cond is_mut (mut_now m) m
 
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     seen_for (behind_shared y _ _) h = within_means laws W.atoms region (own_region Z.tables s y) h
     seen_for (under_loan _ _) e = never_both refl e
 
-    pub gives_slice : (is_mut : Bool) (seen : Seen) (variables : Variables) (p : Pointer)
+    pub gives_slice : (is_mut : Bol) (seen : Seen) (variables : Variables) (p : Pointer)
         → let now = (seen_rule Z.tables seen s).after in
           let from = seen_kind Z.tables s seen in
           let c = concrete_for Z.types from.type in
@@ -154,7 +154,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         let Γ = context_of Z now around (record W { variables = variables }) operands in
         let is_shorter = within_means laws W.atoms region own shorter in
         let P = λ (U : Name).
-          Looking Z.typing Γ U
+          Loking Z.typing Γ U
             (sight_of laws around W (seen_lifetime laws around W s seen) p
               (seen_elements false seen))
             (A, first) in
@@ -190,7 +190,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             law if_mut go_on)
 
     pub seeing_words :
-        (is_mut : Bool) (seen : Seen) (count cursor : ℕ) (rest : Mir.Body) (stack : Stack) (n : ℕ)
+        (is_mut : Bol) (seen : Seen) (count cursor : ℕ) (rest : Mir.Body) (stack : Stack) (n : ℕ)
         (Rest : Ends → Type 𝓁)
         → let now = (seen_rule Z.tables seen s).after in
           let act = λ (l : Location).
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           Mir.seq (Mir.assign count (word_at (at_place (place_of l)) 1))
             (Mir.seq (Mir.assign cursor (word_at (at_place (place_of l)) 0)) rest) in
         let position = settled to_go_on (before_body (act (seen_location Z.tables seen)) stack) in
-        looking_over laws around W operands s seen n stack act Rest holds test exist λ later there.
+        loking_over laws around W operands s seen n stack act Rest holds test exist λ later there.
           let A = there.assigned in
           let p = there.pointer in
           let is_word = λ (i : ℕ).
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               (there.is_there ∙ λ j. some ((sym (erased laws W.atoms from) j, p), true))
             ∙ ap
                 (λ o.
-                  bind {B = (Concrete × Pointer) × Bool}
+                  bind {B = (Concrete × Pointer) × Bol}
                     (bind o λ (all : List Concrete). get_elem? all i)
                     λ (field : Concrete). some ((field, field_pointer c 0 i p), true))
                 ((has_plain_variants F.known c _
@@ -244,7 +244,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   0) in
           standing
             (λ here.
-              Looking Z.typing
+              Loking Z.typing
                 (context_of Z (seen_rule Z.tables seen s).after around
                   (world_after laws around W there) operands)
                 (name_of Z W.atoms from)

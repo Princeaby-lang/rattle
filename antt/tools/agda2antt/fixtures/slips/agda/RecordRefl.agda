@@ -19,7 +19,7 @@ double : ℕ → ℕ
 double zero    = zero
 double (suc n) = suc (suc (double n))
 
--- a pair of a number, a second number and a proof that the double of the first is y
+-- a pair of a number, a second number and a prof that the double of the first is y
 Inv : ℕ → Set
 Inv y = Σ′ ℕ (λ x → Σ′ ℕ (λ _ → double x ≡ y))
 

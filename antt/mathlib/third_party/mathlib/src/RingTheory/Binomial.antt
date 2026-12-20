@@ -5,8 +5,8 @@
 --
 -- # Binomial rings
 --
--- In this file we introduce the binomial property as a mixin, and define the `Ring.multichoose` and
--- `Ring.choose` functions generalizing binomial coefficients.
+-- In this file we introduce the binomial property as a mixin, and define the `Ring.multichose` and
+-- `Ring.chose` functions generalizing binomial coefficients.
 --
 -- According to our main reference [elliott2006binomial] (which lists many equivalent conditions), a
 -- binomial ring is a torsion-free commutative ring `R` such that for any `x ∈ R` and any `k ∈ ℕ`,
@@ -17,22 +17,22 @@
 -- essentially the same power by replacing subtraction with addition. Thus, we consider any additive
 -- commutative monoid with a notion of natural number exponents in which multiplication by positive
 -- integers is injective, and demand that the evaluation of the ascending Pochhammer polynomial
--- X(X+1)⋯(X+(k-1)) at any element is divisible by `k !`. The quotient is called `multichoose r k`,
+-- X(X+1)⋯(X+(k-1)) at any element is divisible by `k !`. The quotient is called `multichose r k`,
 -- because for `r` a natural number, it is the number of multisets of cardinality `k` taken from a
 -- type of cardinality `n`.
 --
 -- ## Definitions
 --
--- * `BinomialRing`: a mixin class specifying a suitable `multichoose` function.
--- * `Ring.multichoose`: the quotient of an ascending Pochhammer evaluation by a factorial.
--- * `Ring.choose`: the quotient of a descending Pochhammer evaluation by a factorial.
+-- * `BinomialRing`: a mixin class specifying a suitable `multichose` function.
+-- * `Ring.multichose`: the quotient of an ascending Pochhammer evaluation by a factorial.
+-- * `Ring.chose`: the quotient of a descending Pochhammer evaluation by a factorial.
 --
 -- ## Results
 --
--- * Basic results with choose and multichoose, e.g., `Ring.choose-zero_right`
--- * Relations between choose and multichoose, negated input.
--- * Fundamental recursion: `Ring.choose-succ-succ`
--- * Chu-Vandermonde identity: `Ring.add-choose-eq`
+-- * Basic results with chose and multichose, e.g., `Ring.chose-zero_right`
+-- * Relations between chose and multichose, negated input.
+-- * Fundamental recursion: `Ring.chose-succ-succ`
+-- * Chu-Vandermonde identity: `Ring.add-chose-eq`
 -- * Pochhammer API
 --
 -- ## References
@@ -121,7 +121,7 @@ mod Finset where
       sum-add_distrib, sum-singleton, sum_congr
   pub from mathlib.Algebra.BigOperators.GroupWithZero.Action.Finset use smul-sum
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
-  pub from mathlib.Data.Nat.Choose.Sum.Finset use sum-antidiagonal-choose-succ-mul
+  pub from mathlib.Data.Nat.Chose.Sum.Finset use sum-antidiagonal-chose-succ-mul
 pub mod Int where
   pub from mathlib.Algebra.Arithmetic.Int use cases_on, cast
   pub from mathlib.Algebra.Arithmetic.IntLemmas use nat_cast-add, nat_cast-one, neg-of_nat-succ
@@ -142,9 +142,9 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Cast.Commute.Nat use cast_comm
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-succ, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-pos'
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-mul-factorial-mul-factorial, choose_self, choose_symm_of_eq-add,
-      desc_factorial-eq-factorial-mul-choose, multichoose, multichoose-eq
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-mul-factorial-mul-factorial, chose_self, chose_symm_of_eq-add,
+      desc_factorial-eq-factorial-mul-chose, multichose, multichose-eq
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       desc_factorial, desc_factorial-eq-zero_iff_lt, desc_factorial-succ, desc_factorial-zero,
       factorial-ne-zero, factorial-one, factorial-pos, factorial-succ
@@ -164,17 +164,17 @@ mod Units where
 
 -- A binomial ring is a ring for which ascending Pochhammer evaluations are uniquely divisible by
 -- suitable factorials. We define this notion as a mixin for additive commutative monoids with
--- natural number powers, but retain the ring name. We introduce `Ring.multichoose` as the uniquely
+-- natural number powers, but retain the ring name. We introduce `Ring.multichose` as the uniquely
 -- defined quotient.
 pub record BinomialRing {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃mR : AddCommMonoid R⦄ ⦃powR : Pow R ℕ⦄
     : Type ℓ where
   pub to_has_unique_div' : HasUniqueDiv R
   pub open to_has_unique_div' use *
-  -- A multichoose function, giving the quotient of Pochhammer evaluations by factorials.
-  pub multichoose : R → ℕ → R
+  -- A multichose function, giving the quotient of Pochhammer evaluations by factorials.
+  pub multichose : R → ℕ → R
   -- The `n`th ascending Pochhammer polynomial evaluated at any element is divisible by `n !`
-  pub factorial_nsmul_multichoose' :
-      (r : R) (n : ℕ) → n ! • multichoose r n ≐ Polynomial.smeval (asc_pochhammer ℕ n) r
+  pub factorial_nsmul_multichose' :
+      (r : R) (n : ℕ) → n ! • multichose r n ≐ Polynomial.smeval (asc_pochhammer ℕ n) r
 
 pub mod BinomialRing where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : AddCommMonoid R⦄ ⦃powR : Pow R ℕ⦄ where
@@ -187,70 +187,70 @@ pub mod BinomialRing where
 pub from BinomialRing use
     coded as BinomialRing-coded, to_has_unique_div as BinomialRing-to_has_unique_div
 
-abbrev pub BinomialRing-multichoose {ℓ} :
+abbrev pub BinomialRing-multichose {ℓ} :
     {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : AddCommMonoid R⦄ ⦃powR : Pow R ℕ⦄ ⦃i : BinomialRing R⦄
     → R
     → ℕ
     → R
-BinomialRing-multichoose ⦃i⦄ a n = i.multichoose a n
+BinomialRing-multichose ⦃i⦄ a n = i.multichose a n
 
 pub mod BinomialRing where
-  pub factorial-nsmul-multichoose {ℓ} :
+  pub factorial-nsmul-multichose {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : AddCommMonoid R⦄ ⦃powR : Pow R ℕ⦄ ⦃i : BinomialRing R⦄
       (r : R) (n : ℕ)
-      → n ! • BinomialRing-multichoose r n ≡ Polynomial.smeval (asc_pochhammer ℕ n) r
-  factorial-nsmul-multichoose ⦃i⦄ = dec (enc i.factorial_nsmul_multichoose')
+      → n ! • BinomialRing-multichose r n ≡ Polynomial.smeval (asc_pochhammer ℕ n) r
+  factorial-nsmul-multichose ⦃i⦄ = dec (enc i.factorial_nsmul_multichose')
 
 pub mod Ring where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : AddCommMonoid R⦄ ⦃powR : Pow R ℕ⦄
       ⦃rR : BinomialRing R⦄ where
-    -- The multichoose function is the quotient of ascending Pochhammer evaluation by the
-    -- corresponding factorial. When applied to natural numbers, `multichoose k n` describes
-    -- choosing a multiset of `n` items from a type of size `k`, i.e., choosing with replacement.
-    unfoldable pub multichoose : (r : R) (n : ℕ) → R
-    multichoose r n = BinomialRing-multichoose r n
+    -- The multichose function is the quotient of ascending Pochhammer evaluation by the
+    -- corresponding factorial. When applied to natural numbers, `multichose k n` describes
+    -- chosing a multiset of `n` items from a type of size `k`, i.e., chosing with replacement.
+    unfoldable pub multichose : (r : R) (n : ℕ) → R
+    multichose r n = BinomialRing-multichose r n
 
-    pub multichoose-eq-multichoose :
-        (r : R) (n : ℕ) → BinomialRing-multichoose r n ≡ multichoose r n
-    unfolding multichoose
-    multichoose-eq-multichoose r n = refl
+    pub multichose-eq-multichose :
+        (r : R) (n : ℕ) → BinomialRing-multichose r n ≡ multichose r n
+    unfolding multichose
+    multichose-eq-multichose r n = refl
 
-    pub factorial-nsmul-multichoose-eq-asc_pochhammer :
-        (r : R) (n : ℕ) → n ! • multichoose r n ≡ Polynomial.smeval (asc_pochhammer ℕ n) r
-    unfolding Polynomial.smeval multichoose
-    factorial-nsmul-multichoose-eq-asc_pochhammer r n =
-        simp (BinomialRing.factorial-nsmul-multichoose {R = R})
+    pub factorial-nsmul-multichose-eq-asc_pochhammer :
+        (r : R) (n : ℕ) → n ! • multichose r n ≡ Polynomial.smeval (asc_pochhammer ℕ n) r
+    unfolding Polynomial.smeval multichose
+    factorial-nsmul-multichose-eq-asc_pochhammer r n =
+        simp (BinomialRing.factorial-nsmul-multichose {R = R})
 
-    pub multichoose-zero_right' : (r : R) → multichoose r 0 ≡ r ^ₙ 0
+    pub multichose-zero_right' : (r : R) → multichose r 0 ≡ r ^ₙ 0
     unfolding Nat.factorial
-    multichoose-zero_right' r = (nsmul_right_inj (Nat.factorial-ne-zero 0)).0 (
-        rw (factorial-nsmul-multichoose-eq-asc_pochhammer r 0, asc_pochhammer-zero ℕ,
+    multichose-zero_right' r = (nsmul_right_inj (Nat.factorial-ne-zero 0)).0 (
+        rw (factorial-nsmul-multichose-eq-asc_pochhammer r 0, asc_pochhammer-zero ℕ,
             Polynomial.smeval-one ℕ r)
           refl)
 
-    pub multichoose-zero_right :
-        ⦃moR : MulOneClass R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → multichoose r 0 ≡ 𝟙
-    multichoose-zero_right r = multichoose-zero_right' r ∙ npow-zero r
+    pub multichose-zero_right :
+        ⦃moR : MulOneClass R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → multichose r 0 ≡ 𝟙
+    multichose-zero_right r = multichose-zero_right' r ∙ npow-zero r
 
-    pub multichoose-one_right' : (r : R) → multichoose r 1 ≡ r ^ₙ 1
-    multichoose-one_right' r = (nsmul_right_inj (Nat.factorial-ne-zero 1)).0 (
-        rw (factorial-nsmul-multichoose-eq-asc_pochhammer, asc_pochhammer-one, Polynomial.smeval-X,
+    pub multichose-one_right' : (r : R) → multichose r 1 ≡ r ^ₙ 1
+    multichose-one_right' r = (nsmul_right_inj (Nat.factorial-ne-zero 1)).0 (
+        rw (factorial-nsmul-multichose-eq-asc_pochhammer, asc_pochhammer-one, Polynomial.smeval-X,
           Nat.factorial-one, one-smul ℕ))
 
-    pub multichoose-one_right :
-        ⦃moR : MulOneClass R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → multichoose r 1 ≡ r
-    multichoose-one_right r = multichoose-one_right' r ∙ npow-one r
+    pub multichose-one_right :
+        ⦃moR : MulOneClass R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → multichose r 1 ≡ r
+    multichose-one_right r = multichose-one_right' r ∙ npow-one r
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : NonAssocSemiring R⦄ ⦃powR : Pow R ℕ⦄
       ⦃npaR : NatPowAssoc R⦄ ⦃rR : BinomialRing R⦄ where
-    pub multichoose-zero-succ : (k : ℕ) → multichoose {R = R} 𝟘 (k + 1) ≡ 𝟘
-    multichoose-zero-succ k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
-        rw (factorial-nsmul-multichoose-eq-asc_pochhammer {R = R}, asc_pochhammer-succ_left,
+    pub multichose-zero-succ : (k : ℕ) → multichose {R = R} 𝟘 (k + 1) ≡ 𝟘
+    multichose-zero-succ k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
+        rw (factorial-nsmul-multichose-eq-asc_pochhammer {R = R}, asc_pochhammer-succ_left,
           Polynomial.smeval-X-mul, zero-mul {M₀ = R}, nsmul-eq-mul {α = R}, mul-zero {M₀ = R}))
 
     pub asc_pochhammer-succ-succ : (r : R) (k : ℕ)
         → Polynomial.smeval (asc_pochhammer ℕ (k + 1)) (r + 𝟙)
-          ≡ (k + 1) ! • multichoose (r + 𝟙) k + Polynomial.smeval (asc_pochhammer ℕ (k + 1)) r
+          ≡ (k + 1) ! • multichose (r + 𝟙) k + Polynomial.smeval (asc_pochhammer ℕ (k + 1)) r
     unfolding Nat.factorial
     asc_pochhammer-succ-succ r k =
         lhs
@@ -285,11 +285,11 @@ pub mod Ring where
             ∙ ap (λ y. y + r * Q) (sym (succ-nsmul Q k))
 
         rh1 :
-            (k + 1) ! • multichoose (r + 𝟙) k
+            (k + 1) ! • multichose (r + 𝟙) k
             ≡ (k + 1) • Polynomial.smeval (asc_pochhammer ℕ k) (r + 𝟙)
         rh1 =
             mul-smul (k + 1) (k !) _
-            ∙ ap (λ y. (k + 1) • y) (factorial-nsmul-multichoose-eq-asc_pochhammer (r + 𝟙) k)
+            ∙ ap (λ y. (k + 1) • y) (factorial-nsmul-multichose-eq-asc_pochhammer (r + 𝟙) k)
 
         o : Polynomial.smeval {R = ℕ} 𝟙 r ≡ 𝟙
         o = rw (Polynomial.smeval-one ℕ, npow-zero, one-smul ℕ (𝟙 {α = R})) refl
@@ -306,50 +306,50 @@ pub mod Ring where
                       Polynomial.smeval-add ℕ 𝐗 𝟙 r
                       ∙ ap₂ (λ a b. a + b) (Polynomial.smeval-X ℕ r ∙ npow-one r) o))
 
-    pub multichoose-succ-succ : (r : R) (k : ℕ)
-        → multichoose (r + 𝟙) (k + 1) ≡ multichoose r (k + 1) + multichoose (r + 𝟙) k
-    multichoose-succ-succ r k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
-        factorial-nsmul-multichoose-eq-asc_pochhammer (r + 𝟙) (k + 1)
+    pub multichose-succ-succ : (r : R) (k : ℕ)
+        → multichose (r + 𝟙) (k + 1) ≡ multichose r (k + 1) + multichose (r + 𝟙) k
+    multichose-succ-succ r k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
+        factorial-nsmul-multichose-eq-asc_pochhammer (r + 𝟙) (k + 1)
         ∙ asc_pochhammer-succ-succ r k
         ∙ add_comm _ _
-        ∙ ap₂ ◌+◌ (sym (factorial-nsmul-multichoose-eq-asc_pochhammer r (k + 1))) refl
+        ∙ ap₂ ◌+◌ (sym (factorial-nsmul-multichose-eq-asc_pochhammer r (k + 1))) refl
         ∙ sym (smul-add ((k + 1) !) _ _))
 
-  pub multichoose-one {ℓ} :
+  pub multichose-one {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : NonAssocSemiring R⦄ ⦃powR : Pow R ℕ⦄ ⦃npaR : NatPowAssoc R⦄
       ⦃rR : BinomialRing R⦄ (k : ℕ)
-      → multichoose {R = R} 𝟙 k ≡ 𝟙
-  multichoose-one zero = multichoose-zero_right 𝟙
-  multichoose-one {R} (suc n) = rw (← zero-add {M = R} 𝟙, multichoose-succ-succ,
-      multichoose-zero-succ, zero-add {M = R}, zero-add {M = R}, multichoose-one n)
+      → multichose {R = R} 𝟙 k ≡ 𝟙
+  multichose-one zero = multichose-zero_right 𝟙
+  multichose-one {R} (suc n) = rw (← zero-add {M = R} 𝟙, multichose-succ-succ,
+      multichose-zero-succ, zero-add {M = R}, zero-add {M = R}, multichose-one n)
 
-  pub multichoose-two {ℓ} :
+  pub multichose-two {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : NonAssocSemiring R⦄ ⦃powR : Pow R ℕ⦄ ⦃npaR : NatPowAssoc R⦄
       ⦃rR : BinomialRing R⦄ (k : ℕ)
-      → multichoose (#⟨ R ⟩ 2) k ≡ ℕ↑ k + 𝟙
-  multichoose-two zero = rw (multichoose-zero_right, Nat.cast-zero, zero-add)
-  multichoose-two {R} (suc n) =
-      let ih' = rw (Nat.cast-succ 1, Nat.cast-one) at (multichoose-two {R = R} n) in
-      rw (Nat.cast-succ {R = R} 1, Nat.cast-one {R = R}, multichoose-succ-succ,
-        multichoose-one {R = R}, ih', Nat.cast-succ {R = R} n, add_comm {G = R} 𝟙)
+      → multichose (#⟨ R ⟩ 2) k ≡ ℕ↑ k + 𝟙
+  multichose-two zero = rw (multichose-zero_right, Nat.cast-zero, zero-add)
+  multichose-two {R} (suc n) =
+      let ih' = rw (Nat.cast-succ 1, Nat.cast-one) at (multichose-two {R = R} n) in
+      rw (Nat.cast-succ {R = R} 1, Nat.cast-one {R = R}, multichose-succ-succ,
+        multichose-one {R = R}, ih', Nat.cast-succ {R = R} n, add_comm {G = R} 𝟙)
 
-  pub map-multichoose {ℓ κ μ} :
+  pub map-multichose {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ {F : Type μ} ⦃cF : Coded F⦄
       ⦃rR : Ring R⦄ ⦃rS : Ring S⦄ ⦃rR' : BinomialRing R⦄ ⦃rS' : BinomialRing S⦄
       ⦃flF : FunLike F R S⦄ ⦃rhF : RingHomClass F R S⦄ (f : F) (a : R) (n : ℕ)
-      → ⟦ f ⟧⟨ flF ⟩ (multichoose a n) ≡ multichoose (⟦ f ⟧⟨ flF ⟩ a) n
+      → ⟦ f ⟧⟨ flF ⟩ (multichose a n) ≡ multichose (⟦ f ⟧⟨ flF ⟩ a) n
   unfolding DFunLike.coe RingHomClass.to_ring_hom
-  map-multichoose ⦃flF⦄ f a n =
+  map-multichose ⦃flF⦄ f a n =
       Injective.unfold (nsmul_right_Injective (Nat.factorial-ne-zero n)) _ _ (
-        sym (map-nsmul f _ (multichoose a n))
+        sym (map-nsmul f _ (multichose a n))
         ∙ ap (λ x. ⟦ f ⟧⟨ flF ⟩ x)
-            (factorial-nsmul-multichoose-eq-asc_pochhammer a n
+            (factorial-nsmul-multichose-eq-asc_pochhammer a n
               ∙ sym (Polynomial.eval₂-smul_one_hom-eq-smeval ℕ (asc_pochhammer ℕ n) a))
         ∙ Polynomial.hom-eval₂ (asc_pochhammer ℕ n) RingHom.smul_one_hom
             (RingHomClass.to_ring_hom f) a
         ∙ ap (λ g. Polynomial.eval₂ g (⟦ f ⟧⟨ flF ⟩ a) (asc_pochhammer ℕ n)) (Subsingleton.elim _ _)
         ∙ Polynomial.eval₂-smul_one_hom-eq-smeval ℕ (asc_pochhammer ℕ n) (⟦ f ⟧⟨ flF ⟩ a)
-        ∙ sym (factorial-nsmul-multichoose-eq-asc_pochhammer (⟦ f ⟧⟨ flF ⟩ a) n))
+        ∙ sym (factorial-nsmul-multichose-eq-asc_pochhammer (⟦ f ⟧⟨ flF ⟩ a) n))
 
 pub mod Polynomial where
   pub asc_pochhammer-smeval-cast {ℓ κ} :
@@ -508,42 +508,42 @@ pub mod Polynomial where
       ∙ sym e
 
 pub mod Nat where
-  pub binomial_ring-factorial-nsmul-multichoose :
-      (r n : ℕ) → n ! • multichoose r n ≐ Polynomial.smeval (asc_pochhammer ℕ n) r
-  binomial_ring-factorial-nsmul-multichoose _ _ =
-      rw (multichoose-eq, ← desc_factorial-eq-factorial-mul-choose, ← Polynomial.eval-eq-smeval,
+  pub binomial_ring-factorial-nsmul-multichose :
+      (r n : ℕ) → n ! • multichose r n ≐ Polynomial.smeval (asc_pochhammer ℕ n) r
+  binomial_ring-factorial-nsmul-multichose _ _ =
+      rw (multichose-eq, ← desc_factorial-eq-factorial-mul-chose, ← Polynomial.eval-eq-smeval,
           asc_pochhammer-Nat-eq-desc_factorial)
         in_refl
 
   instance abbrev pub binomial_ring : BinomialRing ℕ
   binomial_ring = record {
     to_has_unique_div' = has_unique_div;
-    multichoose = multichoose;
-    factorial_nsmul_multichoose' = binomial_ring-factorial-nsmul-multichoose;
+    multichose = multichose;
+    factorial_nsmul_multichose' = binomial_ring-factorial-nsmul-multichose;
   }
 
 pub from Nat use binomial_ring as Nat-binomial_ring
 
 pub mod Int where
-  -- The multichoose function for integers.
-  unfoldable pub multichoose : (n : ℤ) (k : ℕ) → ℤ
-  multichoose n k =
-      cases_on {motive = λ _. ℤ} n (λ a. ↑ℤ (Nat.choose (a + k - 1) k))
-        λ a. (neg_one_pow (↑ℤ k)).val * ↑ℤ (Nat.choose (a + 1) k)
+  -- The multichose function for integers.
+  unfoldable pub multichose : (n : ℤ) (k : ℕ) → ℤ
+  multichose n k =
+      cases_on {motive = λ _. ℤ} n (λ a. ↑ℤ (Nat.chose (a + k - 1) k))
+        λ a. (neg_one_pow (↑ℤ k)).val * ↑ℤ (Nat.chose (a + 1) k)
 
   instance abbrev pub binomial_ring : BinomialRing ℤ
   binomial_ring = record {
     to_has_unique_div' = has_unique_div;
-    multichoose = multichoose;
-    factorial_nsmul_multichoose' =
-        unfold multichoose computes in
+    multichose = multichose;
+    factorial_nsmul_multichose' =
+        unfold multichose computes in
         λ r k. in_eq (
-          rec {motive = λ r. k ! • multichoose r k ≡ Polynomial.smeval (asc_pochhammer ℕ k) r}
+          rec {motive = λ r. k ! • multichose r k ≡ Polynomial.smeval (asc_pochhammer ℕ k) r}
             (λ n.
-              nsmul-eq-mul (k !) (Nat.cast (Nat.choose (n + k - 1) k))
-              ∙ sym (Nat.cast-mul (k !) (Nat.choose (n + k - 1) k))
+              nsmul-eq-mul (k !) (Nat.cast (Nat.chose (n + k - 1) k))
+              ∙ sym (Nat.cast-mul (k !) (Nat.chose (n + k - 1) k))
               ∙ ap Nat.cast (
-                  sym (Nat.desc_factorial-eq-factorial-mul-choose (n + k - 1) k)
+                  sym (Nat.desc_factorial-eq-factorial-mul-chose (n + k - 1) k)
                   ∙ sym (asc_pochhammer-Nat-eq-desc_factorial n k)
                   ∙ Polynomial.eval-eq-smeval n (asc_pochhammer ℕ k))
               ∙ sym (Polynomial.smeval_at_nat_cast (asc_pochhammer ℕ k) n))
@@ -553,16 +553,16 @@ pub mod Int where
                 ∙ Polynomial.asc_pochhammer-smeval-neg-eq-desc_pochhammer (ℕ↑ (suc n)) k
                 ∙ ap (neg_one_pow (↑ℤ k) •◌) (
                     Polynomial.desc_pochhammer-smeval-eq-desc_factorial (suc n) k
-                    ∙ ap Nat.cast (Nat.desc_factorial-eq-factorial-mul-choose (suc n) k)
-                    ∙ Nat.cast-mul (k !) (Nat.choose (suc n) k)) in
-              nsmul-eq-mul (k !) ((neg_one_pow (↑ℤ k)).val * Nat.cast (Nat.choose (suc n) k))
+                    ∙ ap Nat.cast (Nat.desc_factorial-eq-factorial-mul-chose (suc n) k)
+                    ∙ Nat.cast-mul (k !) (Nat.chose (suc n) k)) in
+              nsmul-eq-mul (k !) ((neg_one_pow (↑ℤ k)).val * Nat.cast (Nat.chose (suc n) k))
               ∙ sym (
                   mul_assoc (Nat.cast (k !)) (neg_one_pow (↑ℤ k)).val
-                    (Nat.cast (Nat.choose (suc n) k)))
-              ∙ ap (◌* Nat.cast (Nat.choose (suc n) k))
+                    (Nat.cast (Nat.chose (suc n) k)))
+              ∙ ap (◌* Nat.cast (Nat.chose (suc n) k))
                   (mul_comm (Nat.cast (k !)) (neg_one_pow (↑ℤ k)).val)
               ∙ mul_assoc (neg_one_pow (↑ℤ k)).val (Nat.cast (k !))
-                  (Nat.cast (Nat.choose (suc n) k))
+                  (Nat.cast (Nat.chose (suc n) k))
               ∙ sym q)
             r);
   }
@@ -574,8 +574,8 @@ instance abbrev pub binomial_ring_of_module_nn_rat {ℓ} :
     → BinomialRing R
 binomial_ring_of_module_nn_rat {R} = record {
   to_has_unique_div' = HasUniqueDiv.of_Module_nn_rat R;
-  multichoose = λ r n. (ℕ↑ {R = ℚ≥0} (n !)) ⁻¹ • Polynomial.smeval (asc_pochhammer ℕ n) r;
-  factorial_nsmul_multichoose' =
+  multichose = λ r n. (ℕ↑ {R = ℚ≥0} (n !)) ⁻¹ • Polynomial.smeval (asc_pochhammer ℕ n) r;
+  factorial_nsmul_multichose' =
       unfold law in
       λ r n. in_eq (
         rw (← Nat.cast-smul-eq-nsmul ℚ≥0 {M = R}, smul-smul,
@@ -641,37 +641,37 @@ pub mod Ring where
         ≡ ℕ↑ (Polynomial.smeval (asc_pochhammer ℕ k) n)
   smeval-asc_pochhammer-Nat-cast n k = Polynomial.smeval_at_nat_cast _ _
 
-  pub multichoose-neg_self : (n : ℕ) → multichoose (- ↑ℤ n) n ≡ (-# 1) ^ n
-  multichoose-neg_self n = (nsmul_right_inj (Nat.factorial-ne-zero n)).0 (
-      factorial-nsmul-multichoose-eq-asc_pochhammer _ _
+  pub multichose-neg_self : (n : ℕ) → multichose (- ↑ℤ n) n ≡ (-# 1) ^ n
+  multichose-neg_self n = (nsmul_right_inj (Nat.factorial-ne-zero n)).0 (
+      factorial-nsmul-multichose-eq-asc_pochhammer _ _
       ∙ smeval-asc_pochhammer_self_neg n
       ∙ sym (Nat.cast_comm _ _)
       ∙ sym (nsmul-eq-mul _ _))
 
-  pub multichoose-neg-succ : (n : ℕ) → multichoose (- ↑ℤ n) (n + 1) ≡ 𝟘
-  multichoose-neg-succ n = (nsmul_right_inj (Nat.factorial-ne-zero (n + 1))).0 (
-      factorial-nsmul-multichoose-eq-asc_pochhammer _ _
+  pub multichose-neg-succ : (n : ℕ) → multichose (- ↑ℤ n) (n + 1) ≡ 𝟘
+  multichose-neg-succ n = (nsmul_right_inj (Nat.factorial-ne-zero (n + 1))).0 (
+      factorial-nsmul-multichose-eq-asc_pochhammer _ _
       ∙ smeval-asc_pochhammer-succ-neg n
       ∙ sym (smul-zero {M = ℕ} _))
 
-  pub multichoose-neg-add : (n k : ℕ) → multichoose (- ↑ℤ n) (n + k + 1) ≡ 𝟘
-  multichoose-neg-add n k = (nsmul_right_inj (Nat.factorial-ne-zero (n + k + 1))).0 (
-      factorial-nsmul-multichoose-eq-asc_pochhammer _ _
+  pub multichose-neg-add : (n k : ℕ) → multichose (- ↑ℤ n) (n + k + 1) ≡ 𝟘
+  multichose-neg-add n k = (nsmul_right_inj (Nat.factorial-ne-zero (n + k + 1))).0 (
+      factorial-nsmul-multichose-eq-asc_pochhammer _ _
       ∙ smeval-asc_pochhammer-neg-add n k
       ∙ sym (smul-zero {M = ℕ} _))
 
-  pub multichoose-neg_of_lt : (n k : ℕ) (h : n < k) → multichoose (- ↑ℤ n) k ≡ 𝟘
-  multichoose-neg_of_lt n k h = (nsmul_right_inj (Nat.factorial-ne-zero k)).0 (
-      factorial-nsmul-multichoose-eq-asc_pochhammer _ _
+  pub multichose-neg_of_lt : (n k : ℕ) (h : n < k) → multichose (- ↑ℤ n) k ≡ 𝟘
+  multichose-neg_of_lt n k h = (nsmul_right_inj (Nat.factorial-ne-zero k)).0 (
+      factorial-nsmul-multichose-eq-asc_pochhammer _ _
       ∙ smeval-asc_pochhammer-neg_of_lt h
       ∙ sym (smul-zero {M = ℕ} _))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
     mod _ ⦃rR : NonAssocRing R⦄ ⦃powR : Pow R ℕ⦄ where
-      pub multichoose-succ-neg-nat_cast : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (n : ℕ)
-          → multichoose (- ℕ↑ {R = R} n) (n + 1) ≡ 𝟘
-      multichoose-succ-neg-nat_cast n = (nsmul_right_inj (Nat.factorial-ne-zero (n + 1))).0 (
-          factorial-nsmul-multichoose-eq-asc_pochhammer _ _
+      pub multichose-succ-neg-nat_cast : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (n : ℕ)
+          → multichose (- ℕ↑ {R = R} n) (n + 1) ≡ 𝟘
+      multichose-succ-neg-nat_cast n = (nsmul_right_inj (Nat.factorial-ne-zero (n + 1))).0 (
+          factorial-nsmul-multichose-eq-asc_pochhammer _ _
           ∙ Polynomial.smeval-neg_nat R _ n
           ∙ ap (Int.cast ⦃icR = mathlib.Data.Int.Cast.Defs.AddGroupWithOne-to_int_cast⦄)
               (smeval-asc_pochhammer-succ-neg n)
@@ -689,20 +689,20 @@ pub mod Ring where
                 Polynomial.smeval-X _, Polynomial.smeval-C _, nat_cast-zsmul {G = R} _,
                 nsmul-eq-mul {α = R} _, Polynomial.smeval-add ℕ _ _ {S = R} _)))
 
-    -- The binomial coefficient `choose r n` generalizes the natural number `Nat.choose`
-    -- function, interpreted in terms of choosing without replacement.
-    unfoldable pub choose :
+    -- The binomial coefficient `chose r n` generalizes the natural number `Nat.chose`
+    -- function, interpreted in terms of chosing without replacement.
+    unfoldable pub chose :
         ⦃gR : AddCommGroupWithOne R⦄ ⦃powR : Pow R ℕ⦄ ⦃rR : BinomialRing R⦄ (r : R) (n : ℕ) → R
-    choose r n = multichoose (r - ℕ↑ n + 𝟙) n
+    chose r n = multichose (r - ℕ↑ n + 𝟙) n
 
     mod _ ⦃rR : NonAssocRing R⦄ ⦃powR : Pow R ℕ⦄ ⦃rR' : BinomialRing R⦄ where
-      pub multichoose-eq : (r : R) (n : ℕ) → multichoose r n ≡ choose (r + ℕ↑ n - 𝟙) n
-      unfolding choose
-      multichoose-eq r n = ap (λ x. multichoose x n) (by_abel (reify vectors) tt)
+      pub multichose-eq : (r : R) (n : ℕ) → multichose r n ≡ chose (r + ℕ↑ n - 𝟙) n
+      unfolding chose
+      multichose-eq r n = ap (λ x. multichose x n) (by_abel (reify vectors) tt)
 
-      pub desc_pochhammer-eq-factorial-smul-choose : ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
-          → Polynomial.smeval (desc_pochhammer ℤ n) r ≡ n ! • choose r n
-      desc_pochhammer-eq-factorial-smul-choose r n =
+      pub desc_pochhammer-eq-factorial-smul-chose : ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
+          → Polynomial.smeval (desc_pochhammer ℤ n) r ≡ n ! • chose r n
+      desc_pochhammer-eq-factorial-smul-chose r n =
           let h : Polynomial.smeval (𝐗 {R = ℤ} - ℕ↑ n + 𝟙) r ≡ r - ℕ↑ n + 𝟙 =
             rw (Polynomial.smeval-add ℤ (𝐗 - ℕ↑ n) 𝟙 r, Polynomial.smeval-sub ℤ 𝐗 (ℕ↑ n) r,
               Polynomial.smeval-X ℤ r, npow-one r, ← Polynomial.C-eq-nat_cast {R = ℤ} n,
@@ -711,64 +711,64 @@ pub mod Ring where
           rw (desc_pochhammer-eq-asc_pochhammer n,
               Polynomial.smeval-comp ℤ (asc_pochhammer ℤ n) (𝐗 - ℕ↑ n + 𝟙) r, h,
               smeval-asc_pochhammer-Int-of_nat (r - ℕ↑ n + 𝟙) n,
-              ← factorial-nsmul-multichoose-eq-asc_pochhammer (r - ℕ↑ n + 𝟙) n)
-            unfold choose in refl
+              ← factorial-nsmul-multichose-eq-asc_pochhammer (r - ℕ↑ n + 𝟙) n)
+            unfold chose in refl
 
-      pub choose-nat_cast :
-          ⦃npaR : NatPowAssoc R⦄ (n k : ℕ) → choose (ℕ↑ {R = R} n) k ≡ ℕ↑ (Nat.choose n k)
-      choose-nat_cast n k =
+      pub chose-nat_cast :
+          ⦃npaR : NatPowAssoc R⦄ (n k : ℕ) → chose (ℕ↑ {R = R} n) k ≡ ℕ↑ (Nat.chose n k)
+      chose-nat_cast n k =
           (nsmul_right_inj {M = R} ⦃udM = BinomialRing.to_has_unique_div ⦃i = rR'⦄⦄
               (Nat.factorial-ne-zero k)).0
-            (sym (desc_pochhammer-eq-factorial-smul-choose (ℕ↑ n) k)
+            (sym (desc_pochhammer-eq-factorial-smul-chose (ℕ↑ n) k)
               ∙ Polynomial.desc_pochhammer-smeval-eq-desc_factorial n k
-              ∙ rw (Nat.desc_factorial-eq-factorial-mul-choose n k,
-                    Nat.cast-mul {α = R} (k !) (Nat.choose n k),
-                    nsmul-eq-mul {α = R} (k !) (ℕ↑ (Nat.choose n k)))
+              ∙ rw (Nat.desc_factorial-eq-factorial-mul-chose n k,
+                    Nat.cast-mul {α = R} (k !) (Nat.chose n k),
+                    nsmul-eq-mul {α = R} (k !) (ℕ↑ (Nat.chose n k)))
                   refl)
 
-      pub choose-zero_right' : (r : R) → choose r 0 ≡ (r + 𝟙) ^ₙ 0
-      unfolding Nat.factorial choose
-      choose-zero_right' r =
+      pub chose-zero_right' : (r : R) → chose r 0 ≡ (r + 𝟙) ^ₙ 0
+      unfolding Nat.factorial chose
+      chose-zero_right' r =
           (nsmul_right_inj (Nat.factorial-ne-zero 0)).0
-            (rw (multichoose-zero_right', Nat.cast-zero {R = R}, sub-zero {G = R}))
+            (rw (multichose-zero_right', Nat.cast-zero {R = R}, sub-zero {G = R}))
 
-      pub choose-zero_right : ⦃npaR : NatPowAssoc R⦄ (r : R) → choose r 0 ≡ 𝟙
-      choose-zero_right r = rw (choose-zero_right', npow-zero)
+      pub chose-zero_right : ⦃npaR : NatPowAssoc R⦄ (r : R) → chose r 0 ≡ 𝟙
+      chose-zero_right r = rw (chose-zero_right', npow-zero)
 
   mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : NonAssocRing R⦄ ⦃powR : Pow R ℕ⦄
       ⦃npaR : NatPowAssoc R⦄ ⦃rR' : BinomialRing R⦄ where
-    pub choose-zero-succ : (n : ℕ) → choose {R = R} 𝟘 (n + 1) ≡ 𝟘
-    unfolding choose
-    choose-zero-succ n = rw (Nat.cast-succ {R = R}, zero-sub {G = R}, neg-add {α = R},
-        neg-add_cancel_right {G = R}, multichoose-succ-neg-nat_cast {R = R})
+    pub chose-zero-succ : (n : ℕ) → chose {R = R} 𝟘 (n + 1) ≡ 𝟘
+    unfolding chose
+    chose-zero-succ n = rw (Nat.cast-succ {R = R}, zero-sub {G = R}, neg-add {α = R},
+        neg-add_cancel_right {G = R}, multichose-succ-neg-nat_cast {R = R})
 
-    pub choose-zero-pos : {k : ℕ} (h_pos : 0 < k) → choose {R = R} 𝟘 k ≡ 𝟘
-    choose-zero-pos h_pos = rw (← Nat.succ-pred-eq_of_pos h_pos, choose-zero-succ)
+    pub chose-zero-pos : {k : ℕ} (h_pos : 0 < k) → chose {R = R} 𝟘 k ≡ 𝟘
+    chose-zero-pos h_pos = rw (← Nat.succ-pred-eq_of_pos h_pos, chose-zero-succ)
 
-    pub choose-zero-ite : (k : ℕ) → choose {R = R} 𝟘 k ≡ (if k ≡ᵖ 0 then 𝟙 else 𝟘)
-    choose-zero-ite zero = choose-zero_right 𝟘
-    choose-zero-ite (suc k) = choose-zero-succ k
+    pub chose-zero-ite : (k : ℕ) → chose {R = R} 𝟘 k ≡ (if k ≡ᵖ 0 then 𝟙 else 𝟘)
+    chose-zero-ite zero = chose-zero_right 𝟘
+    chose-zero-ite (suc k) = chose-zero-succ k
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : NonAssocRing R⦄ ⦃powR : Pow R ℕ⦄ where
-    pub choose-one_right' : ⦃rR' : BinomialRing R⦄ (r : R) → choose r 1 ≡ r ^ₙ 1
-    unfolding choose
-    choose-one_right' r = rw (Nat.cast-one, sub-add_cancel, multichoose-one_right')
+    pub chose-one_right' : ⦃rR' : BinomialRing R⦄ (r : R) → chose r 1 ≡ r ^ₙ 1
+    unfolding chose
+    chose-one_right' r = rw (Nat.cast-one, sub-add_cancel, multichose-one_right')
 
-    pub choose-one_right : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → choose r 1 ≡ r
-    choose-one_right r = rw (choose-one_right', npow-one)
+    pub chose-one_right : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) → chose r 1 ≡ r
+    chose-one_right r = rw (chose-one_right', npow-one)
 
-    pub choose-neg : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
-        → choose (- r) n ≡ Int.neg_one_pow (↑ℤ n) • choose (r + ℕ↑ n - 𝟙) n
-    choose-neg r n = (nsmul_right_inj (Nat.factorial-ne-zero n)).0 (
-        rw (← desc_pochhammer-eq-factorial-smul-choose {R = R},
-          smul_comm {M = ℕ} {N = ℤ ˣ} {α = R} _, ← desc_pochhammer-eq-factorial-smul-choose {R = R},
+    pub chose-neg : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
+        → chose (- r) n ≡ Int.neg_one_pow (↑ℤ n) • chose (r + ℕ↑ n - 𝟙) n
+    chose-neg r n = (nsmul_right_inj (Nat.factorial-ne-zero n)).0 (
+        rw (← desc_pochhammer-eq-factorial-smul-chose {R = R},
+          smul_comm {M = ℕ} {N = ℤ ˣ} {α = R} _, ← desc_pochhammer-eq-factorial-smul-chose {R = R},
           Polynomial.desc_pochhammer-smeval-eq-asc_pochhammer (- r) n,
           by_abel {M = R} {s = - r - ℕ↑ n + 𝟙} {t = - (r + ℕ↑ n - 𝟙)} (reify vectors) tt,
           Polynomial.asc_pochhammer-smeval-neg-eq-desc_pochhammer {R = R}))
 
-    pub choose-neg' : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
-        → choose (- r) n ≡ Int.neg_one_pow (↑ℤ n) • multichoose r n
-    choose-neg' r n = rw (choose-neg, multichoose-eq)
+    pub chose-neg' : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n : ℕ)
+        → chose (- r) n ≡ Int.neg_one_pow (↑ℤ n) • multichose r n
+    chose-neg' r n = rw (chose-neg, multichose-eq)
 
     pub desc_pochhammer-succ-succ-smeval : ⦃npaR : NatPowAssoc R⦄ (r : R) (k : ℕ)
         → Polynomial.smeval (desc_pochhammer ℤ (k + 1)) (r + 𝟙)
@@ -795,23 +795,23 @@ pub mod Ring where
         rw (hA, hB, add-mul r 𝟙 s, one-mul s, add-smul k 1 s, one-smul ℕ s, nsmul-eq-mul k s)
           (by_abel (reify vectors) tt)
 
-    pub choose-succ-succ : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (k : ℕ)
-        → choose (r + 𝟙) (k + 1) ≡ choose r k + choose r (k + 1)
-    choose-succ-succ r k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
-        simp (← desc_pochhammer-eq-factorial-smul-choose {R = R}, smul-add {M = ℕ} {A = R} _)
+    pub chose-succ-succ : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (k : ℕ)
+        → chose (r + 𝟙) (k + 1) ≡ chose r k + chose r (k + 1)
+    chose-succ-succ r k = (nsmul_right_inj (Nat.factorial-ne-zero (k + 1))).0 (
+        simp (← desc_pochhammer-eq-factorial-smul-chose {R = R}, smul-add {M = ℕ} {A = R} _)
           (rw (Nat.factorial-succ, mul-smul {α = ℕ} {β = R} _,
-            ← desc_pochhammer-eq-factorial-smul-choose {R = R}, desc_pochhammer-succ-succ-smeval)))
+            ← desc_pochhammer-eq-factorial-smul-chose {R = R}, desc_pochhammer-succ-succ-smeval)))
 
-    pub choose-smul-choose :
+    pub chose-smul-chose :
         ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) {n k : ℕ} (hkn : k ≤ n)
-        → Nat.choose n k • choose r n ≡ choose r k * choose (r - ℕ↑ k) (n - k)
-    choose-smul-choose r {n} {k} hkn =
-        let d = desc_pochhammer-eq-factorial-smul-choose {R = R} in
+        → Nat.chose n k • chose r n ≡ chose r k * chose (r - ℕ↑ k) (n - k)
+    chose-smul-chose r {n} {k} hkn =
+        let d = desc_pochhammer-eq-factorial-smul-chose {R = R} in
         (nsmul_right_inj (Nat.factorial-ne-zero n)).0 (
-          rw (nsmul_left_comm {M = R}, ← d, ← Nat.choose-mul-factorial-mul-factorial hkn,
+          rw (nsmul_left_comm {M = R}, ← d, ← Nat.chose-mul-factorial-mul-factorial hkn,
               ← smul-mul-smul_comm {α = ℕ} {β = R}, ← d, mul-nsmul' {M = R}, ← d,
               smul-mul_assoc {α = ℕ} {β = R})
-            (ap (Nat.choose n k •◌) (
+            (ap (Nat.chose n k •◌) (
               subst
                 (λ x.
                   Polynomial.smeval (desc_pochhammer ℤ x) r
@@ -826,27 +826,27 @@ pub mod Ring where
                   npow-one {M = R} r, npow-zero {M = R} r, zsmul-one {R = R} (ℕ↑ k),
                   Int.cast-nat_cast {R = R} k)))))
 
-    pub choose-add-smul-choose : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n k : ℕ)
-        → Nat.choose (n + k) k • choose (r + ℕ↑ k) (n + k) ≡ choose (r + ℕ↑ k) k * choose r n
-    choose-add-smul-choose r n k = rw (choose-smul-choose (r + ℕ↑ k) (Nat.le-add_left k n),
+    pub chose-add-smul-chose : ⦃rR' : BinomialRing R⦄ ⦃npaR : NatPowAssoc R⦄ (r : R) (n k : ℕ)
+        → Nat.chose (n + k) k • chose (r + ℕ↑ k) (n + k) ≡ chose (r + ℕ↑ k) k * chose r n
+    chose-add-smul-chose r n k = rw (chose-smul-chose (r + ℕ↑ k) (Nat.le-add_left k n),
         Nat.add-sub_cancel, add-sub_cancel_right {G = R})
 
-  pub choose-eq-smul {ℓ} :
+  pub chose-eq-smul {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Field R⦄ ⦃czR : CharZero R⦄ {a : R} {n : ℕ}
-      → choose a n ≡ (ℕ↑ {R = R} (n !)) ⁻¹ • Polynomial.smeval (desc_pochhammer ℤ n) a
-  choose-eq-smul {R} {a} {n} =
+      → chose a n ≡ (ℕ↑ {R = R} (n !)) ⁻¹ • Polynomial.smeval (desc_pochhammer ℤ n) a
+  chose-eq-smul {R} {a} {n} =
       sym (
-        inv-smul-smul₀ (λ e. Nat.factorial-ne-zero n ((Nat.cast-eq-zero {R = R}).0 e)) (choose a n))
+        inv-smul-smul₀ (λ e. Nat.factorial-ne-zero n ((Nat.cast-eq-zero {R = R}).0 e)) (chose a n))
       ∙ ap (λ x. ℕ↑ {R = R} (n !) ⁻¹ • x)
-          (Nat.cast-smul-eq-nsmul R (n !) (choose a n)
-            ∙ sym (desc_pochhammer-eq-factorial-smul-choose a n))
+          (Nat.cast-smul-eq-nsmul R (n !) (chose a n)
+            ∙ sym (desc_pochhammer-eq-factorial-smul-chose a n))
 
   -- Pochhammer version of Chu-Vandermonde identity
   pub desc_pochhammer-smeval-add {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {r s : R} (k : ℕ) (h : Commute r s)
       → Polynomial.smeval (desc_pochhammer ℤ k) (r + s)
         ≡ ∑∈ (antidiagonal k) λ ij.
-          ℕ↑ (Nat.choose k ij.0)
+          ℕ↑ (Nat.chose k ij.0)
           * (Polynomial.smeval (desc_pochhammer ℤ ij.0) r
               * Polynomial.smeval (desc_pochhammer ℤ ij.1) s)
   desc_pochhammer-smeval-add {R} {r} {s} zero h =
@@ -854,7 +854,7 @@ pub mod Ring where
       ∙ sym (
           ap
             (λ t. ∑∈ t λ ij.
-              ℕ↑ (Nat.choose 0 ij.0)
+              ℕ↑ (Nat.chose 0 ij.0)
               * (Polynomial.smeval (desc_pochhammer ℤ ij.0) r
                   * Polynomial.smeval (desc_pochhammer ℤ ij.1) s))
             e
@@ -872,14 +872,14 @@ pub mod Ring where
 
       z :
           Polynomial.smeval (desc_pochhammer ℤ 0) (r + s)
-          ≡ ℕ↑ (Nat.choose 0 0)
+          ≡ ℕ↑ (Nat.chose 0 0)
             * (Polynomial.smeval (desc_pochhammer ℤ 0) r
                 * Polynomial.smeval (desc_pochhammer ℤ 0) s)
       z =
           e0 (r + s)
           ∙ sym (
-              ap₂ (λ a b. ℕ↑ (Nat.choose 0 0) * (a * b)) (e0 r) (e0 s)
-              ∙ ap (λ m. ℕ↑ m * (𝟙 * 𝟙)) (Nat.choose_self 0)
+              ap₂ (λ a b. ℕ↑ (Nat.chose 0 0) * (a * b)) (e0 r) (e0 s)
+              ∙ ap (λ m. ℕ↑ m * (𝟙 * 𝟙)) (Nat.chose_self 0)
               ∙ ap (λ y. y * (𝟙 * 𝟙)) Nat.cast-one
               ∙ one-mul _
               ∙ mul-one 𝟙)
@@ -890,7 +890,7 @@ pub mod Ring where
       ∙ Finset.sum_congr refl (λ ij hij. term ij.0 ij.1 (HasAntidiagonal.mem-antidiagonal.0 hij))
       ∙ Finset.sum-add_distrib
       ∙ sym (
-          Finset.sum-antidiagonal-choose-succ-mul
+          Finset.sum-antidiagonal-chose-succ-mul
             (λ i j.
               Polynomial.smeval (desc_pochhammer ℤ i) r * Polynomial.smeval (desc_pochhammer ℤ j) s)
             k)
@@ -930,18 +930,18 @@ pub mod Ring where
 
       hl : (i j : ℕ)
           → i + j ≡ k
-          → Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ k) (r + s) * ℕ↑ (Nat.choose k i)
-            ≡ ℕ↑ (Nat.choose k i) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ j) s
-              + ℕ↑ (Nat.choose k j) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ i) r
+          → Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ k) (r + s) * ℕ↑ (Nat.chose k i)
+            ≡ ℕ↑ (Nat.chose k i) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ j) s
+              + ℕ↑ (Nat.chose k j) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ i) r
       hl i j e =
-          sym (Nat.cast_comm (Nat.choose k i) (Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ k) (r + s)))
-          ∙ ap (λ x. ℕ↑ (Nat.choose k i) * x) (ts i j e)
+          sym (Nat.cast_comm (Nat.chose k i) (Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ k) (r + s)))
+          ∙ ap (λ x. ℕ↑ (Nat.chose k i) * x) (ts i j e)
           ∙ mul-add _ _ _
           ∙ ap
               (λ m.
-                ℕ↑ (Nat.choose k i) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ j) s
+                ℕ↑ (Nat.chose k i) * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ j) s
                 + ℕ↑ m * Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ i) r)
-              (Nat.choose_symm_of_eq-add (sym e))
+              (Nat.chose_symm_of_eq-add (sym e))
 
       alg : (T C D A B Sj Ri B' A' : R)
           → A * Sj ≡ Sj * A
@@ -965,35 +965,35 @@ pub mod Ring where
       term : (i j : ℕ)
           → i + j ≡ k
           → Polynomial.smeval {R = ℤ} (𝐗 - ℕ↑ k) (r + s)
-              * (ℕ↑ (Nat.choose k i)
+              * (ℕ↑ (Nat.chose k i)
                   * (Polynomial.smeval (desc_pochhammer ℤ i) r
                       * Polynomial.smeval (desc_pochhammer ℤ j) s))
-            ≡ ℕ↑ (Nat.choose k i)
+            ≡ ℕ↑ (Nat.chose k i)
                 * (Polynomial.smeval (desc_pochhammer ℤ i) r
                     * Polynomial.smeval (desc_pochhammer ℤ (j + 1)) s)
-              + ℕ↑ (Nat.choose k j)
+              + ℕ↑ (Nat.chose k j)
                 * (Polynomial.smeval (desc_pochhammer ℤ (i + 1)) r
                     * Polynomial.smeval (desc_pochhammer ℤ j) s)
       term i j e = alg _ _ _ _ _ _ _ _ _ (hdx i j) (hl i j e) (sm j s) (sm i r)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
     -- The Chu-Vandermonde identity for binomial rings
-    pub add-choose-eq : ⦃rR : Ring R⦄ ⦃rR' : BinomialRing R⦄ {r s : R} (k : ℕ) (h : Commute r s)
-        → choose (r + s) k ≡ ∑∈ (antidiagonal k) λ ij. choose r ij.0 * choose s ij.1
-    add-choose-eq {r} {s} k h =
+    pub add-chose-eq : ⦃rR : Ring R⦄ ⦃rR' : BinomialRing R⦄ {r s : R} (k : ℕ) (h : Commute r s)
+        → chose (r + s) k ≡ ∑∈ (antidiagonal k) λ ij. chose r ij.0 * chose s ij.1
+    add-chose-eq {r} {s} k h =
         (nsmul_right_inj ⦃udM = BinomialRing.to_has_unique_div⦄ (Nat.factorial-ne-zero k)).0 (
-          sym (desc_pochhammer-eq-factorial-smul-choose {R = R} (r + s) k)
+          sym (desc_pochhammer-eq-factorial-smul-chose {R = R} (r + s) k)
           ∙ desc_pochhammer-smeval-add k h
           ∙ Finset.sum_congr refl (λ x hx.
             let m : x.0 + x.1 ≡ k = HasAntidiagonal.mem-antidiagonal.0 hx in
             let e : k - x.0 ≡ x.1 = rw (← m) (omega nat_arith) in
-            ap₂ (λ a b. ℕ↑ (Nat.choose k x.0) * (a * b))
-              (desc_pochhammer-eq-factorial-smul-choose {R = R} r x.0)
-              (desc_pochhammer-eq-factorial-smul-choose {R = R} s x.1)
-            ∙ alg (Nat.choose k x.0) (x.0 !) (x.1 !) (choose r x.0) (choose s x.1)
-            ∙ ap (λ n. n • (choose r x.0 * choose s x.1))
-                (ap (λ t. Nat.choose k x.0 * x.0 ! * t !) (sym e)
-                  ∙ Nat.choose-mul-factorial-mul-factorial
+            ap₂ (λ a b. ℕ↑ (Nat.chose k x.0) * (a * b))
+              (desc_pochhammer-eq-factorial-smul-chose {R = R} r x.0)
+              (desc_pochhammer-eq-factorial-smul-chose {R = R} s x.1)
+            ∙ alg (Nat.chose k x.0) (x.0 !) (x.1 !) (chose r x.0) (chose s x.1)
+            ∙ ap (λ n. n • (chose r x.0 * chose s x.1))
+                (ap (λ t. Nat.chose k x.0 * x.0 ! * t !) (sym e)
+                  ∙ Nat.chose-mul-factorial-mul-factorial
                       (HasAntidiagonal.antidiagonal-fst-le hx)))
           ∙ sym (Finset.smul-sum {M = ℕ}))
       where
@@ -1004,22 +1004,22 @@ pub mod Ring where
               (simp (mul_assoc {G = R})
                 (rw (← mul_assoc A (ℕ↑ b) B, ← Nat.cast_comm b A, mul_assoc (ℕ↑ {R = R} b) A B)))
 
-    pub map-choose {κ μ} :
+    pub map-chose {κ μ} :
         {S : Type κ} ⦃cS : Coded S⦄ {F : Type μ} ⦃cF : Coded F⦄ ⦃rR : Ring R⦄ ⦃rS : Ring S⦄
         ⦃rR' : BinomialRing R⦄ ⦃rS' : BinomialRing S⦄ ⦃flF : FunLike F R S⦄
         ⦃rhF : RingHomClass F R S⦄ (f : F) (a : R) (n : ℕ)
-        → ⟦ f ⟧⟨ flF ⟩ (choose a n) ≡ choose (⟦ f ⟧⟨ flF ⟩ a) n
-    unfolding choose
-    map-choose f a n =
-        map-multichoose f (a - ℕ↑ n + 𝟙) n
-        ∙ ap (λ x. multichoose x n)
+        → ⟦ f ⟧⟨ flF ⟩ (chose a n) ≡ chose (⟦ f ⟧⟨ flF ⟩ a) n
+    unfolding chose
+    map-chose f a n =
+        map-multichose f (a - ℕ↑ n + 𝟙) n
+        ∙ ap (λ x. multichose x n)
             (map-add f (a - ℕ↑ n) 𝟙
               ∙ ap₂ ◌+◌ (map-sub f a (ℕ↑ n) ∙ ap (λ y. DFunLike.coe f a - y) (map-nat_cast f n))
                   (map-one f))
 
 -- ── rulesets
 pub ruleset simps = (Polynomial.asc_pochhammer-smeval-cast, Ring.smeval-asc_pochhammer-succ-neg,
-    Ring.smeval-asc_pochhammer_self_neg, Ring.multichoose-one_right', Ring.choose-zero-succ,
-    Ring.multichoose-eq-multichoose, Ring.multichoose-zero_right', Ring.multichoose-zero-succ,
-    Ring.multichoose-one, Ring.smeval-asc_pochhammer-neg_of_lt, Ring.multichoose-neg_of_lt,
-    Ring.choose-one_right', Ring.multichoose-neg-succ, Ring.choose-zero_right')
+    Ring.smeval-asc_pochhammer_self_neg, Ring.multichose-one_right', Ring.chose-zero-succ,
+    Ring.multichose-eq-multichose, Ring.multichose-zero_right', Ring.multichose-zero-succ,
+    Ring.multichose-one, Ring.smeval-asc_pochhammer-neg_of_lt, Ring.multichose-neg_of_lt,
+    Ring.chose-one_right', Ring.multichose-neg-succ, Ring.chose-zero_right')

@@ -192,7 +192,7 @@ notations!(Binary Octal LowerHex UpperHex LowerExp UpperExp);
 #[lang = "fmt_write"]
 pub trait Write {
     /// Whether a write has failed, if the impl says. Otherwise it says nothing at all.
-    ghost failed: { Self → Option Bool } = { λ _. None };
+    ghost failed: { Self → Option Bol } = { λ _. None };
     /// The text that it holds or has passed on, if the impl says.
     ghost written: { Self → Option (List ℕ) } = { λ _. None };
 
@@ -224,7 +224,7 @@ pub trait Write {
     }
 
     /// Whether nothing shows how its text was cut into pieces, so that padding may come in long ones.
-    fn joins_pieces(&self) -> bool {
+    fn joins_pieces(&self) -> bol {
         false
     }
 
@@ -290,7 +290,7 @@ impl Write for String {
     }
 
     #[inline]
-    fn joins_pieces(&self) -> bool {
+    fn joins_pieces(&self) -> bol {
         true
     }
 }
@@ -308,7 +308,7 @@ impl<W: Write> Write for &mut W {
         W::string_for_fmt(*self)
     }
 
-    fn joins_pieces(&self) -> bool {
+    fn joins_pieces(&self) -> bol {
         W::joins_pieces(&**self)
     }
 }
@@ -428,7 +428,7 @@ impl Display for CaseMapping {
     }
 }
 
-impl Display for bool {
+impl Display for bol {
     ghost shows = {
         λ it. Some (specs.fmt.exactly (cond it [ 116, 114, 117, 101 ] [ 102, 97, 108, 115, 101 ]))
     };
@@ -438,7 +438,7 @@ impl Display for bool {
     }
 }
 
-impl Debug for bool {
+impl Debug for bol {
     ghost fmt_gives = { specs.debug.Gives specs.debug.truth };
     ghost shows = { specs.debug.stated specs.debug.truth };
 
@@ -515,7 +515,7 @@ macro_rules! atomics {
 atomics! {
     Atomic<u8>, Atomic<u16>, Atomic<u32>, Atomic<u64>, Atomic<usize>,
     Atomic<i8>, Atomic<i16>, Atomic<i32>, Atomic<i64>, Atomic<isize>,
-    Atomic<bool>,
+    Atomic<bol>,
 }
 
 impl Debug for atomic::Ordering {
@@ -539,14 +539,14 @@ impl<T: Debug> Debug for Reverse<T> {
 
 /// Lets a long tuple show its later fields beside the others.
 trait DebugFields {
-    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result;
+    fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bol) -> Result;
 }
 
 macro_rules! shown_by_field {
     ([$($mark:tt)*] [$($field:tt $ty:ident)*] $end:ident $($last:tt $rest:ident)?) => {
         $($mark)*
         impl<$($ty: Debug,)* $($rest: DebugFields)?> DebugFields for ($($ty,)* $($rest)?) {
-            fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bool) -> Result {
+            fn fmt_fields(&self, f: &mut Formatter<'_>, is_start: bol) -> Result {
                 f.debug_fields(is_start)$(.field(&self.$field))*.$end()?;
                 $(self.$last.fmt_fields(f, false)?;)?
                 Ok(())

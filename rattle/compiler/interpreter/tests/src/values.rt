@@ -15,11 +15,11 @@ const INNER: Ty = Ty::Term(1);
 
 const OUTER: Ty = Ty::Term(2);
 
-/// A function in which `INNER` is `Option<bool>` and `OUTER` is `Option<Option<bool>>`.
+/// A function in which `INNER` is `Option<bol>` and `OUTER` is `Option<Option<bol>>`.
 fn with_options() -> Code {
     let mut f = Code::new("main", U32);
-    let boolean = f.term(Term::Type(Ty::Bool));
-    let inner = f.named("Option", &[boolean]);
+    let bolean = f.term(Term::Type(Ty::Bol));
+    let inner = f.named("Option", &[bolean]);
     f.named("Option", &[inner]);
     f
 }
@@ -57,7 +57,7 @@ fn options_share_a_niche() {
 fn extracting(variant: u32) -> Program {
     let mut f = with_options();
     let x = f.storage(OUTER);
-    let inner = f.construct(INNER, 1, &[constant(Ty::Bool, 1)]);
+    let inner = f.construct(INNER, 1, &[constant(Ty::Bol, 1)]);
     let outer = f.construct(OUTER, 1, &[inner]);
     f.store(x, OUTER, outer);
 
@@ -87,7 +87,7 @@ fn repeating(length: u64, index: u32) -> Program {
 
 #[test]
 #[unconfined]
-fn a_repeat_takes_no_room() {
+fn a_repeat_takes_no_rom() {
     gives(&repeating(1 << 40, u32::MAX), 7);
     gives(&repeating(1, 0), 7);
     faults(&repeating(5, 5), Fault::IndexOutOfRange);
@@ -143,7 +143,7 @@ fn a_scalar_has_no_fields() {
 }
 
 /// Makes a `NonZeroU8` from this number, directly or through memory.
-fn non_zero(number: u64, is_loaded: bool) -> Program {
+fn non_zero(number: u64, is_loaded: bol) -> Program {
     let mut f = Code::new("main", Ty::Unit);
     let ty = Ty::Term(f.named("NonZero", &[]));
     let x = f.storage(U8);
@@ -174,7 +174,7 @@ fn a_range_limits_values() {
 #[test]
 #[unconfined]
 fn a_variant_takes_just_its_fields() {
-    let yes = constant(Ty::Bool, 1);
+    let yes = constant(Ty::Bol, 1);
     for count in [0, 2] {
         let mut f = with_options();
         f.construct(INNER, 1, &vec![yes; count]);
@@ -252,7 +252,7 @@ fn only_a_nan_has_its_bits_chosen() {
     gives(&stored_quotient(1), 0x7ff0 << 48);
     gives_any_nan(&stored_quotient(0));
     gives_any_nan(&returning_float(Rvalue::Binary(BinaryOp::Div(Mode::AnyNan), F64, zero, zero)));
-    gives_any_nan(&returning_float(Rvalue::ChooseBits(
+    gives_any_nan(&returning_float(Rvalue::ChoseBits(
         Format::Binary64,
         constant(MAYBE, u64::MAX),
     )));

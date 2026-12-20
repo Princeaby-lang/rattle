@@ -4,7 +4,7 @@
 -- Where the code and the stack are in memory.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.exprc.crate.proofs.Lists use length-as_bytes
+from Rattle.exprc.crate.profs.Lists use length-as_bytes
 from Rattle.exprc.specs.Assembler use Encodes, Instr
 from Rattle.exprc.specs.Machine use Code, HasFile, HasStack, Setting, U64, layout, pointer, unsigned
 from Rattle.exprc.specs.Numbers use bits
@@ -12,7 +12,7 @@ from Rattle.exprc.specs.Process use as_bytes
 from Rattle.exprc.types use elf-BASE, elf-STACK_TOP
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌
 from RattleLemmas.Memory use Permission, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     load_bytes-store_bytes, load_bytes-store_bytes_apart, store_bytes_outside
 from RattleX86Thread.Instructions use IsCode
 use X86.Base.Bits
@@ -20,7 +20,7 @@ from X86.Base.Bits use Byte
 from X86.Init use List, [], inl, inr, refl, some, ◌#◌, ◌++◌, ◌∷◌, ◌≡◌
 use X86.Std.BitVec
 from X86.Std.List use get?
-from X86User.Proofs.Basics use ofNat_add
+from X86User.Profs.Basics use ofNat_add
 from native.List use length, length-append
 from std.List use append_assoc
 from std.Path use ap, sym, ◌∙◌
@@ -135,14 +135,14 @@ HasStack-store_below memory place value (top ∷ rest) below (has_top, has_rest)
       HasStack-store_below memory place value rest
         (omega only (below, toNat-pointer (top ∷ rest), toNat-pointer rest)) has_rest)
 
-mod _ (x : Setting) (top : U64) (stack : List U64) (room : length stack < length x.file) where
+mod _ (x : Setting) (top : U64) (stack : List U64) (rom : length stack < length x.file) where
   abbrev place : ℕ
   place = unsigned (pointer (top ∷ stack))
 
   pub pointer_above : pointer stack ≡ BitVec.add (pointer (top ∷ stack)) (8 # 64)
   unfolding pointer
   pointer_above =
-      ap (Bits.ofNat 64) (omega only (x.fits, room))
+      ap (Bits.ofNat 64) (omega only (x.fits, rom))
       ∙ ofNat_add (elf-STACK_TOP - 8 * suc (length stack)) 8
 
   pub slot_is_writable : (it : ℕ)
@@ -154,7 +154,7 @@ mod _ (x : Setting) (top : U64) (stack : List U64) (room : length stack < length
       let inside : (elf-BASE + length x.file ≤ it)
           × (elf-STACK_TOP - 8 * length x.file ≤ it)
           × (it < elf-STACK_TOP) =
-        omega only (x.fits, room, above, below, toNat-pointer (top ∷ stack)) in
+        omega only (x.fits, rom, above, below, toNat-pointer (top ∷ stack)) in
       rw x.laid_out (grind_qf only inside)
 
   abbrev pub pushed : (memory : ℕ → ℕ) → ℕ → ℕ
@@ -164,7 +164,7 @@ mod _ (x : Setting) (top : U64) (stack : List U64) (room : length stack < length
   HasFile-pushed memory has_file index byte found =
       let inside = found_inside x.file index byte found in
       store_bytes_outside memory 8 place (unsigned top) _
-        (inl (omega only (x.fits, room, inside, toNat-pointer (top ∷ stack))))
+        (inl (omega only (x.fits, rom, inside, toNat-pointer (top ∷ stack))))
       ∙ has_file index byte found
 
   pub HasStack-pushed :
@@ -172,4 +172,4 @@ mod _ (x : Setting) (top : U64) (stack : List U64) (room : length stack < length
   HasStack-pushed memory has_stack =
       (load_bytes-store_bytes memory 8 place (unsigned top) (omega only (BitVec.toNat_lt top)),
         HasStack-store_below memory place (unsigned top) stack
-          (omega only (x.fits, room, toNat-pointer (top ∷ stack), toNat-pointer stack)) has_stack)
+          (omega only (x.fits, rom, toNat-pointer (top ∷ stack), toNat-pointer stack)) has_stack)

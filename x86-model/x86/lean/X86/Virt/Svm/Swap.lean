@@ -16,7 +16,7 @@ open Insn Sem
 namespace Vmcb
 open Virt
 
-def slotsIf (b : Bool) (xs : List Slot) : List Slot := if b then xs else []
+def slotsIf (b : Bol) (xs : List Slot) : List Slot := if b then xs else []
 
 def speculation : Sem (List Slot) := do
   if !(← cpu).has .specCtrlVirt then pure [] else do
@@ -128,7 +128,7 @@ def afterReturn (seg : Seg) : Sem Unit := do
     if Bits.ule r.cpl (x.slice 5 2) || x.field 2 2 == 3 then maybe (setSegment seg old)
     else when (old.usable && (r.segment seg).selector.isNull) (maybe (dropSegment seg))
 
-def hasBadPdpte (r : Paging) : Sem Bool := do pure !(← badPdptes r (← pdptes r)).isEmpty
+def hasBadPdpte (r : Paging) : Sem Bol := do pure !(← badPdptes r (← pdptes r)).isEmpty
 
 def restoreSpeculation (s : Vmcb) : Sem Unit := do
   when ((← cpu).has .specCtrlVirt)
@@ -157,7 +157,7 @@ def held (c : CpuModel) (x : Bits 64) : SyscallMsr → Bits 64
   | _ => x &&& ~~~high32
 
 /-- A segment that VMLOAD takes has a type that its register cannot hold. -/
-def mistyped (v : Vmcb) : Bool :=
+def mistyped (v : Vmcb) : Bol :=
   let table := v.descriptor Save.ldtr
   let task := v.descriptor Save.tr
   v.namesSystem Save.fs || v.namesSystem Save.gs ||

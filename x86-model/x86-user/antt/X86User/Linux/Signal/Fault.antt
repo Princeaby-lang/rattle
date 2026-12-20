@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, [], addBits, eqBits, eqList, eqNat, false, max, none, some, true, !◌,
+  Bol, List, Nat, [], addBits, eqBits, eqList, eqNat, false, max, none, some, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Interrupt.{Exception, Exception-vector}
@@ -21,7 +21,7 @@ use X86User.Abi.Signal.{
   BUS_ADRERR, FPE_FLTDIV, FPE_FLTINV, FPE_FLTOVF, FPE_FLTRES, FPE_FLTUND, ILL_ILLOPC, SEGV_ACCERR,
   SEGV_MAPERR, SIGBUS, SIGFPE, SIGILL, SIGSEGV, SIGTRAP, SI_KERNEL, Signo,
 }
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{Chance, KernelChoice}
 use X86User.Linux.Mm.PageRange.{pageOf}
 use X86User.Linux.Mm.Pages.{MmState-pastEof}
@@ -52,7 +52,7 @@ unfoldable pub signalPageFault :
     (i : Nat) (u : UserRegs) (la : U64) (kind : AccessKind) (x : MmState) → M UserRegs
 signalPageFault i u la kind x = do
   let access = Bits.ofFlags 64 [ (2, true), (1, kind == write), (4, kind == execute) ]
-  let reason = access ||| ((← choose (KernelChoice.faultCode la)) &&& 0x29 # 64)
+  let reason = access ||| ((← chose (KernelChoice.faultCode la)) &&& 0x29 # 64)
   let page = pageOf la
   counts ← chance Chance.countsAsMapped
   let mapped = Option.any (λ m. m.state != PageState.guard || counts) (Table.get x.pages page)
@@ -105,7 +105,7 @@ demandNotEmulated rip = do
   let size : AccessKind → Nat = λ kind. List.length (
       List.takeWhile Option.isSome
         (Buffer-addresses (record { start = rip; size = 15; kind = kind }) space))
-  let isPrefix : Byte → Bool = λ b.
+  let isPrefix : Byte → Bol = λ b.
       Bits.field b 4 4 == 4
       || List.contains [ 0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x66, 0x67, 0xF0, 0xF2, 0xF3 ]
           (Bits.toNat b)

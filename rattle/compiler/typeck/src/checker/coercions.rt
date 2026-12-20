@@ -187,7 +187,7 @@ impl Checker<'_> {
 
         let mut place = self.pointee(reference, pointee);
         let mut derefs = Derefs::new();
-        loop {
+        lop {
             if self.cx.may_unify(self.cx.ty(place), target) {
                 self.expect(span, self.cx.ty(place), target);
                 return self.borrow(access, place);
@@ -304,7 +304,7 @@ impl Checker<'_> {
     }
 
     /// As `&Mutex<dyn Trait>` is for a `Mutex<T>`.
-    fn is_tail_reference(&mut self, reference: Ty, pointee: Ty) -> bool
+    fn is_tail_reference(&mut self, reference: Ty, pointee: Ty) -> bol
         requires { HasTy self.old.cx reference × HasTy self.old.cx pointee }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -320,7 +320,7 @@ impl Checker<'_> {
     }
 
     /// Whether it is a pointer to a `dyn`, other than a reference.
-    pub(super) fn owns_dyn(&self, ty: Ty) -> bool
+    pub(super) fn owns_dyn(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.dyn_argument(ty).is_some()
@@ -401,7 +401,7 @@ impl Checker<'_> {
     {
         let span = self.cx.span(place);
         let mut derefs = Derefs::new();
-        loop {
+        lop {
             if let Some(contents) = self.unsized_target(place) {
                 let lent = self.lend(span, contents, access)?;
                 return if self.cx.unify(self.cx.ty(lent), to) {
@@ -523,7 +523,7 @@ impl Checker<'_> {
     }
 }
 
-fn can_reborrow(has: Access, needs: Access) -> bool {
+fn can_reborrow(has: Access, needs: Access) -> bol {
     needs == Access::Shared || (has == needs && matches!(needs, Access::Unique | Access::Pinned))
 }
 
@@ -544,7 +544,7 @@ pub(super) fn lent_as(owner: LangItem, access: Access) -> Option<LangItem>
 }
 
 /// Whether one coerces to the other. A box has to be borrowed first.
-fn lends(found: LangItem, wanted: LangItem) -> bool {
+fn lends(found: LangItem, wanted: LangItem) -> bol {
     found != LangItem::BoxDyn
         && (lent_as(found, Access::Shared) == Some(wanted)
             || lent_as(found, Access::Unique) == Some(wanted)

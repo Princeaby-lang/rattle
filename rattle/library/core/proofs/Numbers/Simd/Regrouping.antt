@@ -5,8 +5,8 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Regrouping {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Sequences.Slice.Loading {𝓁} use number_found, number_read
-from Rattle.core.crate.proofs.Unsafe.Memory.Rereading {𝓁} use typed_from
+from Rattle.core.crate.profs.Sequences.Slice.Loading {𝓁} use number_found, number_read
+from Rattle.core.crate.profs.Unsafe.Memory.Rereading {𝓁} use typed_from
 from Rattle.core.specs.Numbers.Simd use HasBytes
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes, byte_number, from_offset, read_number
@@ -14,7 +14,7 @@ from RattleLanguage.Layout use Layout, if_small, is_vector, layout_within
 from RattleLanguage.Layout.Scalars use int_layout, scalar_layout
 from RattleLanguage.Layout.Shapes use aggregate_layout, array_shape, decode_fields, elements
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Ty, u8
 from RattleLanguage.Target use Endianness, big_endian, little_endian
 from RattleLanguage.Types use Concrete, Declarations, scalar, simd_of
@@ -30,10 +30,10 @@ from RattleSep.Places.Restricted {𝓁} use read_small
 from RattleSep.Places.Typing use layout_found
 from RattleTypes.Model use unlisted_listed
 from RattleTypes.Slice.Buffers {𝓁} use byte_models, byte_value
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, get_or, get_or-drop, length, length-drop, length-map, take
 from native.Nat use mul-suc
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -66,7 +66,7 @@ start_is (suc count) (n ∷ rest) xs inside each =
 
 -- ---- Lanes
 
--- What proofs need of an unsigned type's size.
+-- What profs need of an unsigned type's size.
 pub record IsLaneType (ty : IntTy) : Type 0 where
   pub fit : (n : ℕ) → n < 256 ^ (width ty / 8) → fits ty (pos n) ≡ true
   pub inside :
@@ -249,7 +249,7 @@ mod _ ⦃D : Declarations⦄ where
     spelled _ all holds (is_long, parts) is_little i early =
         let at = width ty / 8 * i in
         let own = from_offset (0 + at) bytes in
-        let room : width ty / 8 ≤ length (drop at all) =
+        let rom : width ty / 8 ≤ length (drop at all) =
           let wide = it.fit in
           elim (width ty / 8) as (λ s. (s ≡ width ty / 8) → s ≤ length (drop at all)) [
             | zero ↦ λ _. omega only
@@ -258,7 +258,7 @@ mod _ ⦃D : Declarations⦄ where
                   (is, length-drop at all, is_long, size, it.inside count i k early (omega only is))
           ]
             refl in
-        start_is _ (drop at all) own room
+        start_is _ (drop at all) own rom
           (λ k late. byte_in all parts i k early late ∙ ap some (sym (get_or-drop at all k 0)))
         ∙ (number_found order _ own _ (λ k. valid (0 + at + k)) (holds i early)).1 is_little
 

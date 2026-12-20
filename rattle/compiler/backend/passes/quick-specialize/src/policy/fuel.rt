@@ -6,7 +6,7 @@
 //! It pays once for each, whether or not another function has. So what it buys depends only on its
 //! own code and on what that calls.
 //!
-//! An instance's claim on the fuel is split among its calls, most of it going to those in loops. So
+//! An instance's claim on the fuel is split among its calls, most of it going to those in lops. So
 //! a large tree of cold code thins out its own claim, and leaves its neighbors theirs.
 //!
 //! Where a callee reaches more than the fuel buys, or a cycle does, its claim is rounded down to a
@@ -36,10 +36,10 @@ use offers::{keeps_growing, offer_callees};
 const HALVING: u32 = 4;
 
 #[never_panics]
-fn allowance(terms: &Terms<'_>, g: &Graph<'_>, root: RecordId) -> u32
-    requires { (root < length g.now.records) × IsIndexed terms.now g.now }
+fn allowance(terms: &Terms<'_>, g: &Graph<'_>, rot: RecordId) -> u32
+    requires { (rot < length g.now.records) × IsIndexed terms.now g.now }
 {
-    g.policy.allowance(graph::template_of(terms, g, root).price)
+    g.policy.allowance(graph::template_of(terms, g, rot).price)
 }
 
 /// Says whether the function gets everything that it reaches.
@@ -47,43 +47,43 @@ fn allowance(terms: &Terms<'_>, g: &Graph<'_>, root: RecordId) -> u32
 pub(crate) fn affords<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
-    root: RecordId,
-) -> bool
+    rot: RecordId,
+) -> bol
 where
     l >= 1,
     logic l
-    requires { (root < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
+    requires { (rot < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
     ensures went { Went lender.old lender.new (core_of s.old) (core_of s.new) }
     ensures valid { IsValidLender lender.new }
 {
-    let allowance = allowance(&s.b.terms, &s.graph, root);
-    if affords_all(s, lender, root, allowance, true) {
+    let allowance = allowance(&s.b.terms, &s.graph, rot);
+    if affords_all(s, lender, rot, allowance, true) {
         return true;
     }
-    affords_all(s, lender, root, allowance, false)
+    affords_all(s, lender, rot, allowance, false)
 }
 
 /// Whether it is known to reach more.
 #[never_panics]
-fn exceeds(g: &Graph<'_>, id: RecordId, price: u32) -> bool {
+fn exceeds(g: &Graph<'_>, id: RecordId, price: u32) -> bol {
     g.survey.exceeds(id, price)
 }
 
 /// With ceilings it is faster, and says yes only where it would without. Without them, the first
 /// copies of functions have some fuel of their own. It goes depth first, and
-/// so soon finds the arguments that polymorphic recursion makes too deep.
+/// so son finds the arguments that polymorphic recursion makes to deep.
 #[never_panics]
 fn affords_all<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
-    root: RecordId,
+    rot: RecordId,
     allowance: u32,
-    has_ceilings: bool,
-) -> bool
+    has_ceilings: bol,
+) -> bol
 where
     l >= 1,
     logic l
-    requires { (root < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
+    requires { (rot < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
     ensures went { Went lender.old lender.new (core_of s.old) (core_of s.new) }
     ensures valid { IsValidLender lender.new }
     ensures accounts { length s.new.ledger.accounts ≡ length s.new.graph.records }
@@ -95,7 +95,7 @@ where
     } else {
         allowance.saturating_add(s.graph.policy.first_copies())
     };
-    let mut total = add_callees(&s.graph, &mut s.ledger, root, has_ceilings);
+    let mut total = add_callees(&s.graph, &mut s.ledger, rot, has_ceilings);
     let mut repeated = 0u32;
     while let Some(id) = s.ledger.next_pending() {
         if total > most || exceeds(&s.graph, id, most) {
@@ -103,7 +103,7 @@ where
         }
         let again = price_of_another(&s.b.terms, &s.graph, &mut s.ledger, id);
         repeated = repeated.saturating_add(again);
-        if repeated > allowance || graph::is_too_deep(&s.b.terms, &s.graph, id) {
+        if repeated > allowance || graph::is_to_deep(&s.b.terms, &s.graph, id) {
             return false;
         }
         graph::explore(s, lender, id);
@@ -135,7 +135,7 @@ fn price_of_another(terms: &Terms<'_>, g: &Graph<'_>, ledger: &mut Ledger, id: R
 
 /// Gives at least what they add to the total.
 #[never_panics]
-fn add_callees(g: &Graph<'_>, ledger: &mut Ledger, caller: RecordId, has_ceilings: bool) -> u32
+fn add_callees(g: &Graph<'_>, ledger: &mut Ledger, caller: RecordId, has_ceilings: bol) -> u32
     requires caller { caller < length g.now.records }
     requires accounts { length ledger.old.accounts ≡ length g.now.records }
     ensures { length ledger.new.accounts ≡ length g.now.records }
@@ -196,7 +196,7 @@ struct Budget {
     total: u32,
     left: u32,
     /// Whether the cycles among all that it may buy are known.
-    knows_cycles: bool,
+    knows_cycles: bol,
 }
 
 /// Leaves what it gets in the ledger's `bought` and `shares`, and says whether it is a cycle's.
@@ -205,7 +205,7 @@ pub(crate) fn buy<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     purchase: Purchase,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -325,7 +325,7 @@ where
 
 /// Whether its own code costs more than the claim's class, whose purchase would then buy nothing.
 #[never_panics]
-fn is_above_class(g: &Graph<'_>, id: RecordId, claim: u32) -> bool
+fn is_above_class(g: &Graph<'_>, id: RecordId, claim: u32) -> bol
     requires { id < length g.now.records }
 {
     claim == 0 || 1u32.wrapping_shl(claim.ilog2()) < g.plan(id).price
@@ -372,7 +372,7 @@ where
 }
 
 #[never_panics]
-fn is_below_small(g: &Graph<'_>, ledger: &Ledger, offer: Offer, fuel: u32) -> bool
+fn is_below_small(g: &Graph<'_>, ledger: &Ledger, offer: Offer, fuel: u32) -> bol
     requires { IsLink offer.caller (length ledger.now.offers) }
 {
     offer.caller != NONE && !exceeds(g, ledger.offer(offer.caller).instance, fuel)
@@ -387,7 +387,7 @@ fn is_wrapper<'s, level l>(
     id: RecordId,
     fuel: u32,
     most: u32,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -453,7 +453,7 @@ where
 }
 
 #[never_panics]
-fn is_in_other_cycle(g: &mut Graph<'_>, id: RecordId, leader: RecordId) -> bool
+fn is_in_other_cycle(g: &mut Graph<'_>, id: RecordId, leader: RecordId) -> bol
     requires { id < length g.old.records }
     ensures { Surveys g.old g.new }
 {
@@ -468,7 +468,7 @@ fn buy_one<'s, level l>(
     left: u32,
     offer: Offer,
     index: u32,
-    is_large: bool,
+    is_large: bol,
 ) -> u32
 where
     l >= 1,
@@ -529,7 +529,7 @@ fn share<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     id: RecordId,
-    knows_cycle: bool,
+    knows_cycle: bol,
     claim: u32,
 ) -> u32
 where
@@ -543,7 +543,7 @@ where
     ensures price { result ≤ claim }
 {
     let payer = s.ledger.search();
-    let class = choose_class(&mut s.graph, id, knows_cycle, claim, payer);
+    let class = chose_class(&mut s.graph, id, knows_cycle, claim, payer);
     if class == NONE {
         let count = s.graph.records.len();
         s.ledger.open_accounts(count);
@@ -566,7 +566,7 @@ where
 
 /// The members of a cycle get the class that has been paid for.
 #[never_panics]
-fn choose_class(g: &mut Graph<'_>, id: RecordId, knows_cycle: bool, claim: u32, payer: u32) -> u32
+fn chose_class(g: &mut Graph<'_>, id: RecordId, knows_cycle: bol, claim: u32, payer: u32) -> u32
     requires { id < length g.old.records }
     ensures { Surveys g.old g.new }
 {
@@ -581,14 +581,14 @@ fn choose_class(g: &mut Graph<'_>, id: RecordId, knows_cycle: bool, claim: u32, 
 }
 
 #[never_panics]
-fn leader_if(g: &Graph<'_>, knows_cycle: bool, id: RecordId) -> RecordId
+fn leader_if(g: &Graph<'_>, knows_cycle: bol, id: RecordId) -> RecordId
     requires { id < length g.now.survey.marks }
     ensures { result < length g.now.records }
 {
     g.survey.leader_if(knows_cycle, id)
 }
 
-/// `None` if the claim is too small.
+/// `None` if the claim is to small.
 #[never_panics]
 fn pay(g: &mut Graph<'_>, purchase: Purchase, claim: u32, payer: u32) -> Option<u32>
     requires { purchase.buyer < length g.old.records }
@@ -700,7 +700,7 @@ where
     let mut total = s.graph.plan(first).price;
     while let Some(id) = next_reached(&mut s.graph) {
         let is_over = (total > limit) | exceeds(&s.graph, id, limit);
-        if is_over || graph::is_too_deep(&s.b.terms, &s.graph, id) {
+        if is_over || graph::is_to_deep(&s.b.terms, &s.graph, id) {
             total = NONE;
             break;
         }
@@ -713,7 +713,7 @@ where
 
 /// Says whether it is worth it.
 #[never_panics]
-fn start_search(g: &mut Graph<'_>, first: RecordId, limit: u32) -> bool
+fn start_search(g: &mut Graph<'_>, first: RecordId, limit: u32) -> bol
     requires { first < length g.old.records }
     ensures { Surveys g.old g.new }
 {

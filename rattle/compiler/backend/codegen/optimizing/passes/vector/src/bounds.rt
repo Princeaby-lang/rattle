@@ -17,7 +17,7 @@ ghost {
 };
 ghost { from Rattle.vector.specs.Lanes.Distance use Distant, PicksAtMost };
 ghost { from Rattle.vector.specs.Turns.Roles use Wf };
-ghost { from Rattle.vector.specs.View use Found, InTable, len_of, loop_of, rows_of };
+ghost { from Rattle.vector.specs.View use Found, InTable, len_of, lop_of, rows_of };
 ghost { from Rattle.vector_theory.specs.Turns use Orderly };
 ghost { from RattleLemmas.Tests use Passes as T };
 ghost { from RattleLemmas.Widths use bits };
@@ -53,7 +53,7 @@ pub struct Handed {
     pub most: u64,
 }
 
-/// Each register taken to be small costs a test before the wide loop.
+/// Each register taken to be small costs a test before the wide lop.
 pub const LISTED: usize = 4;
 
 /// The most of the width if `most` lies within it, and else the most of a word.
@@ -90,7 +90,7 @@ fn of_bin(op: BinOp, s: Size, a: u64, b: u64, rhs: Operand) -> u64
 }
 
 /// Whether a row of the turn reads `phi`, and each turn leaves the sum's tip in it.
-pub fn takes_tip(f: &Func, t: &Turn, sum: Sum) -> bool
+pub fn takes_tip(f: &Func, t: &Turn, sum: Sum) -> bol
     requires { Found f.now t.now }
     ensures { T result → TakesTip f.now t.now sum.prior sum.tip sum.phi }
 {
@@ -142,7 +142,7 @@ fn of_float(f: Float) -> u64
 /// The most that the register can be, by the rows that stop the run unless it fits.
 fn assumed(f: &Func, t: &Turn, r: Reg) -> u64
     requires { InTable f.now t.now }
-    ensures { Always (loop_of f.now t.now) r result }
+    ensures { Always (lop_of f.now t.now) r result }
 {
     let mut most = u64::MAX;
     for row in 0..t.len() {
@@ -155,7 +155,7 @@ fn assumed(f: &Func, t: &Turn, r: Reg) -> u64
     most
 }
 
-fn shifts_product(f: &Func, t: &Turn) -> bool
+fn shifts_product(f: &Func, t: &Turn) -> bol
     requires { InTable f.now t.now }
 {
     for row in 0..t.len() {
@@ -176,7 +176,7 @@ fn shifts_product(f: &Func, t: &Turn) -> bool
     false
 }
 
-fn is_half(f: &Func, lines: &Lines, r: Reg) -> bool {
+fn is_half(f: &Func, lines: &Lines, r: Reg) -> bol {
     matches!(lines.width(f, r), Some(Width::W8 | Width::W16))
 }
 
@@ -198,7 +198,7 @@ impl Bounds {
         }
     }
 
-    fn is_listed(&self, r: Reg) -> bool
+    fn is_listed(&self, r: Reg) -> bol
         requires { Shapely self.now }
         ensures { result ≡ true → ListedIn self.now r.id }
     {
@@ -258,7 +258,7 @@ impl Bounds {
 
     /// Whether the turn shifts a product down by 16 bits or more, and the line that writes each
     /// listed register gives 16 bits at most.
-    pub fn seem_halves(&self, f: &Func, lines: &Lines, t: &Turn) -> bool
+    pub fn seem_halves(&self, f: &Func, lines: &Lines, t: &Turn) -> bol
         requires { Shapely self.now × InTable f.now t.now }
     {
         if self.nlisted == 0 || !shifts_product(f, t) {
@@ -302,7 +302,7 @@ impl Bounds {
 
     /// Whether the row of the tip keeps to the bound, by what it is or by the bound of what it
     /// takes.
-    fn is_settled(&self, f: &Func, t: &Turn, h: Handed) -> bool
+    fn is_settled(&self, f: &Func, t: &Turn, h: Handed) -> bol
         requires { Shapely self.now × Found f.now t.now }
         ensures { T result → Settled self.now f.now t.now h }
     {
@@ -330,7 +330,7 @@ impl Bounds {
 
     pub fn of(&self, f: &Func, t: &Turn, a: Operand) -> u64
         requires { Shapely self.now × InTable f.now t.now × Known self.now f.now t.now a }
-        ensures { Most (loop_of f.now t.now) (Small self.now) a result }
+        ensures { Most (lop_of f.now t.now) (Small self.now) a result }
     {
         match a {
             Operand::Imm { bits } => bits,
@@ -368,7 +368,7 @@ impl Bounds {
     /// What `of` gives, for an operand that a row before this one writes, if any does.
     pub fn of_before(&self, f: &Func, t: &Turn, row: usize, a: Operand) -> u64
         requires { Shapely self.now × InTable f.now t.now × FilledTo self.now f.now t.now row }
-        ensures { Most (loop_of f.now t.now) (Small self.now) a result }
+        ensures { Most (lop_of f.now t.now) (Small self.now) a result }
     {
         let Operand::Reg { reg } = a else {
             return self.of(f, t, a);
@@ -550,6 +550,6 @@ impl Bounds {
                 self.most[row] = self.most[row].min(assumed(f, t, dst));
             }
         }
-        let _kept = row_end; // The loop's invariant reads this.
+        let _kept = row_end; // The lop's invariant reads this.
     }
 }

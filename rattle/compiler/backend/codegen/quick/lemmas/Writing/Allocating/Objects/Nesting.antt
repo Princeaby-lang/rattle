@@ -1,28 +1,28 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that places the objects of one area by their scopes.
+-- The lop that places the objects of one area by their scopes.
 
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Objects use
-    AreNested, AreTidy, IsArea, IsNested, LeavesNone, is_aside, is_hidden_in, offset_in, room_at
+    AreNested, AreTidy, IsArea, IsNested, LeavesNone, is_aside, is_hidden_in, offset_in, rom_at
 from Rattle.flat.specs.Internal.Writing.Scan use Changes
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Objects.Scopes use
     by_enclosure, scope_is_earlier, side_inside, side_outside
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Objects.Stacking use sets_offset
 from Rattle.flat_ir.specs.Program use Encloses, lasting, shared
-from Rattle.flat_ir.types use Room
-from RattleLemmas.Proofs.Lists.Appending use get_or-push, length-push
-from RattleLemmas.Proofs.Tests use not-eqb_of_ne
+from Rattle.flat_ir.types use Rom
+from RattleLemmas.Profs.Lists.Appending use get_or-push, length-push
+from RattleLemmas.Profs.Tests use not-eqb_of_ne
 from RattleLists.Cases use same_or_not, test_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, get_or-append, length, length-set, set
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-same_or_other : (one other : Bool) → (one ≡ other) ⊎ ¬ (one ≡ other)
+same_or_other : (one other : Bol) → (one ≡ other) ⊎ ¬ (one ≡ other)
 same_or_other true true = inl refl
 same_or_other false false = inl refl
 same_or_other true false = inr λ never. grind_qf only never
@@ -38,16 +38,16 @@ old_or_new {count} P old here object below = elim (same_or_not object count) [
   | inr other ↦ old object (omega only (below, other))
 ]
 
-mod _ (objects : List Room) (marks : List ℕ) where
-  pub leaves_none : {aside : Bool} {count : ℕ}
+mod _ (objects : List Rom) (marks : List ℕ) where
+  pub leaves_none : {aside : Bol} {count : ℕ}
       → LeavesNone objects marks aside count
       → (is_hidden_in marks count ≡ false
-          → ¬ ((room_at objects count).outer ≡ lasting)
+          → ¬ ((rom_at objects count).outer ≡ lasting)
           → is_aside objects count ≡ aside)
       → LeavesNone objects marks aside (count + 1)
   leaves_none = old_or_new _
 
-  mod _ {aside : Bool} {first size count : ℕ} {offsets ends : List ℕ}
+  mod _ {aside : Bol} {first size count : ℕ} {offsets ends : List ℕ}
       (are : AreNested objects marks aside first size offsets ends count) where
     pub end_is_small : (object : ℕ) → object < count → get_or ends object 0 < 2 ^ 32
     end_is_small object below = elim (same_or_other (is_aside objects object) aside) [
@@ -58,12 +58,12 @@ mod _ (objects : List Room) (marks : List ℕ) where
     -- Where the next object may start.
     pub record IsBase (base : ℕ) : Type 0 where
       follows :
-          (room_at objects count).outer < count → get_or ends (room_at objects count).outer 0 ≡ base
+          (rom_at objects count).outer < count → get_or ends (rom_at objects count).outer 0 ≡ base
       tells : ¬ (is_aside objects count ≡ aside) → base ≡ 0xffffffff
       fits : is_aside objects count ≡ aside → (first ≤ base) × (base ≤ size)
 
     pub after_scope :
-        (room_at objects count).outer < count → IsBase (get_or ends (room_at objects count).outer 0)
+        (rom_at objects count).outer < count → IsBase (get_or ends (rom_at objects count).outer 0)
     after_scope earlier =
         let same = side_inside objects count earlier in
         record {
@@ -72,15 +72,15 @@ mod _ (objects : List Room) (marks : List ℕ) where
           fits = λ is. are.ends_fit _ earlier (rw same at is);
         }
 
-    mod _ (later : count ≤ (room_at objects count).outer) where
-      pub at_first : eqb (room_at objects count).outer shared ≡ aside → IsBase first
+    mod _ (later : count ≤ (rom_at objects count).outer) where
+      pub at_first : eqb (rom_at objects count).outer shared ≡ aside → IsBase first
       at_first is = record {
         follows = λ never. absurd (omega only (never, later));
         tells = λ other. absurd (other (side_outside objects count later ∙ is));
         fits = λ _. (omega only, are.bounds.0);
       }
 
-      pub in_other_area : ¬ (eqb (room_at objects count).outer shared ≡ aside) → IsBase 0xffffffff
+      pub in_other_area : ¬ (eqb (rom_at objects count).outer shared ≡ aside) → IsBase 0xffffffff
       in_other_area other = record {
         follows = λ never. absurd (omega only (never, later));
         tells = λ _. refl;
@@ -117,8 +117,8 @@ mod _ (objects : List Room) (marks : List ℕ) where
                 → (value ≡ offset_in offsets count) × (end ≡ base))
             → (IsNested objects marks aside count
                 → (base ≤ value)
-                  × (value % (room_at objects count).align ≡ 0)
-                  × (value + max 1 (room_at objects count).size ≡ end))
+                  × (value % (rom_at objects count).align ≡ 0)
+                  × (value + max 1 (rom_at objects count).size ≡ end))
             → AreNested objects marks aside first more new (ends ++ [ end ]) (count + 1)
         nests_more value more as_long (here, elsewhere) (larger, small) (grows, fits) stays placed =
             let same =
@@ -185,8 +185,8 @@ mod _ (objects : List Room) (marks : List ℕ) where
       pub nests_one : (offset end : ℕ)
           → IsNested objects marks aside count
           → count < length offsets
-          → (base ≤ offset) × (offset % (room_at objects count).align ≡ 0)
-          → (offset + max 1 (room_at objects count).size ≡ end) × (end < 2 ^ 31)
+          → (base ≤ offset) × (offset % (rom_at objects count).align ≡ 0)
+          → (offset + max 1 (rom_at objects count).size ≡ end) × (end < 2 ^ 31)
           → AreNested objects marks aside first
               (max size end)
               (set offsets count offset)
@@ -198,7 +198,7 @@ mod _ (objects : List Room) (marks : List ℕ) where
             (omega only (above, ends_there), omega only) (λ other. absurd (other nested))
             λ _. (above, even, ends_there)
 
-  mod _ (tidy : AreTidy objects) {aside : Bool} {first size : ℕ} {offsets ends : List ℕ}
+  mod _ (tidy : AreTidy objects) {aside : Bol} {first size : ℕ} {offsets ends : List ℕ}
       (are : AreNested objects marks aside first size offsets ends (length objects)) where
     abbrev Follows : (outer inner : ℕ) → Type 0
     Follows outer inner =
@@ -230,8 +230,8 @@ mod _ (objects : List Room) (marks : List ℕ) where
       };
     }
 
-mod _ (objects : List Room) {marks offsets : List ℕ} {from least to : ℕ} where
-  pub still_hides : {aside : Bool}
+mod _ (objects : List Rom) {marks offsets : List ℕ} {from least to : ℕ} where
+  pub still_hides : {aside : Bol}
       → IsArea objects marks aside from least to offsets
       → (object : ℕ) → object < length objects
       → is_hidden_in offsets object ≡ is_hidden_in marks object

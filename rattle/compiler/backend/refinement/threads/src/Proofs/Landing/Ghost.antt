@@ -19,16 +19,16 @@ from RattleMemory.Result use done
 from RattleThreads.Buffers use
     Action, Buffered, CanAct, Holds, Permits, after_action, patched, seen_by, written_by
 from RattleThreads.Machine use word_at
-from RattleThreads.Proofs.Foresight use Retags, Tags
-from RattleThreads.Proofs.Landing.Facts use IsAmong, IsSorted, not_both
-from RattleThreads.Proofs.Landing.Invariant use IsCoherent, Release, Scene
-from RattleThreads.Proofs.Landing.Ledger use
+from RattleThreads.Profs.Foresight use Retags, Tags
+from RattleThreads.Profs.Landing.Facts use IsAmong, IsSorted, not_both
+from RattleThreads.Profs.Landing.Invariant use IsCoherent, Release, Scene
+from RattleThreads.Profs.Landing.Ledger use
     Appends, CanPerform, Ledger, MeansAt, atomic_at, location_at
-from RattleThreads.Proofs.Landing.Queue use IsQueue, Queue, QueueFirm, QueuePuts
-from RattleThreads.Proofs.Landing.Stores use coherent_restated
-from RattleThreads.Proofs.Landing.Views use with_access
+from RattleThreads.Profs.Landing.Queue use IsQueue, Queue, QueueFirm, QueuePuts
+from RattleThreads.Profs.Landing.Stores use coherent_restated
+from RattleThreads.Profs.Landing.Views use with_access
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -97,7 +97,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (id : ThreadId) (world :
     (pointer : Pointer) (block : BlockId) where
   -- MIR's wait sleeps if the kernel's does. The agreement of `current` is asked for only once it is
   -- known that nobody holds a write.
-  abbrev pub MatchesWait : (expected : ℕ) (has_timeout : Bool) (current : Bytes) → Type 0
+  abbrev pub MatchesWait : (expected : ℕ) (has_timeout : Bol) (current : Bytes) → Type 0
   MatchesWait expected has_timeout current =
       let part = range pointer.address 4 in
       let new = atomic_at (location_at block part) false in
@@ -121,7 +121,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (id : ThreadId) (world :
 
   -- `old` is what MIR reads, whatever the instruction goes on to write.
   abbrev pub MatchesAtomic :
-      Setting → Ordering → AtomicOp → (size : ℕ) (is_locked : Bool) (current : Bytes) → Type 0
+      Setting → Ordering → AtomicOp → (size : ℕ) (is_locked : Bol) (current : Bytes) → Type 0
   MatchesAtomic setting order o size is_locked current =
       let part = range pointer.address size in
       (old : Bytes) × ((i : ℕ) → size ≤ i → old i ≡ uninit)
@@ -184,12 +184,12 @@ mail_spared {messages} {mail} holds new _ same = record {
 }
 
 mod _ {A : Type 0} (Fact : List A → Type 0) (list : List A) where
-  if_spared : (clears : Bool) → Fact list × (clears ≡ false) → Fact (cond clears [] list)
+  if_spared : (clears : Bol) → Fact list × (clears ≡ false) → Fact (cond clears [] list)
   if_spared true it = absurd (true≢false it.1)
   if_spared false it = it.0
 
   was_spared :
-      (clears : Bool) → ¬ (Fact []) → Fact (cond clears [] list) → Fact list × (clears ≡ false)
+      (clears : Bol) → ¬ (Fact []) → Fact (cond clears [] list) → Fact list × (clears ≡ false)
   was_spared true never it = absurd (never it)
   was_spared false _ it = (it, refl)
 
@@ -203,7 +203,7 @@ pub coherent_spared :
       Settled = MailSettled (spared_by new ghost.mail);
     })
 coherent_spared _ ghost _ _ new _ holds =
-    let clears : Location → Bool = λ location. conflict new (atomic_at location false) in
+    let clears : Location → Bol = λ location. conflict new (atomic_at location false) in
     coherent_restated _ holds (QueuePuts ghost.queue) (QueueFirm ghost.queue)
       (MailListed (spared_by new ghost.mail)) (MailSettled (spared_by new ghost.mail))
       (λ _ _ _ _ it. it) (λ _ _ _ _ it. it) (λ _ _ _ it. it)

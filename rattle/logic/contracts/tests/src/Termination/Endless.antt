@@ -3,22 +3,22 @@
 
 -- A program whose calls never stop has no total guarantee.
 from Prim.Native.Nat use suc, zero, ℕ
-from RattleDenotation.Operations use Call, Invocation, Op, Room, reserve
+from RattleDenotation.Operations use Call, Invocation, Op, Rom, reserve
 from RattleDenotation.Program use Program, enter
 from RattleLanguage.Value use Value
 from RattleMachine.Fairness use missed_writes, mover
 from RattleMachine.Machine use Starts, Step, has_returned, is_asleep, moves, running, schedules
-from RattleMachine.Proofs.Fairness use EndlessRun, as_run
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Fairness use EndlessRun, as_run
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMachine.Thread use Caller, Thread, ThreadStep, at_node, calls, new_thread, reserves
 from RattleMachine.World use World
 from RattleSep.Conclusion use EndsFairly, Guarantee, Guarantees, sets_back
-from RattleTrees.Proofs.Tree use pure-bind, root-bind, root-node
-from RattleTrees.Tree use Node, Tree, graft, node, op, pure, root, trigger, ◌>>=◌, ◌⊕◌
+from RattleTrees.Profs.Tree use pure-bind, rot-bind, rot-node
+from RattleTrees.Tree use Node, Tree, graft, node, op, pure, rot, trigger, ◌>>=◌, ◌⊕◌
 from RattleTriples.Fold use may_deadlock
 from RattleTriples.Outside use Outside
 from native.List use length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -27,40 +27,40 @@ from std.Path use ap, refl, subst, sym, ◌≡◌
 pub data LeadsTo {A : Type 0} (callee : Invocation)
     : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A) → Type 0 where
   at_call : (next : Value → Tree (Op ⊕ Call) A) → LeadsTo callee (op (inr callee) next)
-  at_reserve : (room : Room) (next : Unit {0} → Tree (Op ⊕ Call) A)
-      → LeadsTo callee (root (next tt))
-      → LeadsTo callee (op (inl (reserve room)) next)
+  at_reserve : (rom : Rom) (next : Unit {0} → Tree (Op ⊕ Call) A)
+      → LeadsTo callee (rot (next tt))
+      → LeadsTo callee (op (inl (reserve rom)) next)
 
--- Apart from reserving room, the first thing that the tree does is this call.
+-- Apart from reserving rom, the first thing that the tree does is this call.
 pub record FirstCalls {A : Type 0} (t : Tree (Op ⊕ Call) A) (callee : Invocation) : Type 0 where
-  pub leads : LeadsTo callee (root t)
+  pub leads : LeadsTo callee (rot t)
 
 pub calls_now : (callee : Invocation) → FirstCalls (trigger {E = Op ⊕ Call} (inr callee)) callee
-calls_now callee = record { leads = subst (LeadsTo callee) (sym (root-node _)) (at_call pure) }
+calls_now callee = record { leads = subst (LeadsTo callee) (sym (rot-node _)) (at_call pure) }
 
-pub calls_later : {A : Type 0} {callee : Invocation} (room : Room) (t : Tree (Op ⊕ Call) A)
+pub calls_later : {A : Type 0} {callee : Invocation} (rom : Rom) (t : Tree (Op ⊕ Call) A)
     → FirstCalls t callee
-    → FirstCalls (node (op (inl (reserve room)) λ _. t)) callee
-calls_later {callee} room t h = record {
-  leads = subst (LeadsTo callee) (sym (root-node _)) (at_reserve room (λ _. t) h.leads);
+    → FirstCalls (node (op (inl (reserve rom)) λ _. t)) callee
+calls_later {callee} rom t h = record {
+  leads = subst (LeadsTo callee) (sym (rot-node _)) (at_reserve rom (λ _. t) h.leads);
 }
 
 grafted :
     {A B : Type 0} {callee : Invocation} (k : A → Tree (Op ⊕ Call) B)
     (n : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A))
     → LeadsTo callee n
-    → LeadsTo callee (graft (λ a. root (k a)) (λ u. u >>= k) n)
+    → LeadsTo callee (graft (λ a. rot (k a)) (λ u. u >>= k) n)
 grafted k _ (at_call next) = at_call λ v. next v >>= k
-grafted {callee} k _ (at_reserve room next rest) =
-    at_reserve room (λ a. next a >>= k)
-      (subst (LeadsTo callee) (sym (root-bind (next tt) k)) (grafted k (root (next tt)) rest))
+grafted {callee} k _ (at_reserve rom next rest) =
+    at_reserve rom (λ a. next a >>= k)
+      (subst (LeadsTo callee) (sym (rot-bind (next tt) k)) (grafted k (rot (next tt)) rest))
 
 pub calls_first :
     {A B : Type 0} {t : Tree (Op ⊕ Call) A} {callee : Invocation} (k : A → Tree (Op ⊕ Call) B)
     → FirstCalls t callee
     → FirstCalls (t >>= k) callee
 calls_first {t} {callee} k h = record {
-  leads = subst (LeadsTo callee) (sym (root-bind t k)) (grafted k (root t) h.leads);
+  leads = subst (LeadsTo callee) (sym (rot-bind t k)) (grafted k (rot t) h.leads);
 }
 
 pub calls_next : {A B : Type 0} {callee : Invocation} (a : A) (k : A → Tree (Op ⊕ Call) B)
@@ -83,11 +83,11 @@ mod _ {I : Type 0} (program : Program) (call_of : I → Invocation) (after : I �
       (i : I) (top : Node (Op ⊕ Call) Value (Tree (Op ⊕ Call) Value)) (callers : List Caller)
       → LeadsTo (call_of i) top
       → (later : Stage) × ThreadStep program (at_node top callers) (thread_of later)
-  advance_from i _ callers (at_call next) = ((after i, root (enter program (call_of i)),
+  advance_from i _ callers (at_call next) = ((after i, rot (enter program (call_of i)),
         next ∷ callers, (goes_on i).leads),
       calls (call_of i) next callers)
-  advance_from i _ callers (at_reserve room next rest) =
-      ((i, root (next tt), callers, rest), reserves room next callers)
+  advance_from i _ callers (at_reserve rom next rest) =
+      ((i, rot (next tt), callers, rest), reserves rom next callers)
 
   abbrev advance :
       (now : Stage) → (later : Stage) × ThreadStep program (thread_of now) (thread_of later)

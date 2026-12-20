@@ -12,27 +12,27 @@ namespace X86.User.Linux
 
 variable {α : Type}
 
-abbrev FutexKey.malformed (key : FutexKey) : Bool := key.mask == 0#32 || key.address.field 0 2 != 0
+abbrev FutexKey.malformed (key : FutexKey) : Bol := key.mask == 0#32 || key.address.field 0 2 != 0
 
 /-- A key that is not private to the process and matches any bitset. -/
 abbrev FutexKey.shared (a : U64) : FutexKey := ⟨a, false, FUTEX_BITSET_MATCH_ANY⟩
 
-def State.queued (x : State) (i : Nat) : Bool := x.futexQueue.any (·.1 == i)
+def State.queued (x : State) (i : Nat) : Bol := x.futexQueue.any (·.1 == i)
 
 def unqueue (threads : List Nat) (x : State) : State :=
   { x with futexQueue := x.futexQueue.filter fun y => !threads.contains y.1 }
 
 /-- A wait that was not woken fails if it is `late`, or for a signal that may be gone. -/
-def finishWait (i : Nat) (code : Errno) (late : Bool) : M Unit := do
+def finishWait (i : Nat) (code : Errno) (late : Bol) : M Unit := do
   let x ← getModifyState (unqueue [i])
   failIf (x.queued i && late) ETIMEDOUT
   when (x.queued i && (x.signalPending i || x.spuriouslyWoken.contains i)) (failInterrupted i code)
 
-def wakesSpuriously (i : Nat) : M Bool := do
+def wakesSpuriously (i : Nat) : M Bol := do
   if (← get).spuriouslyWoken.contains i then chance .spuriousWake else pure false
 
 /-- Wait for `ready`, a signal or the limit, unless woken for nothing. True if the time is up. -/
-def sleepUntil (i : Nat) (time : Option TimeLimit) (ready : State → Bool) : M Bool := do
+def sleepUntil (i : Nat) (time : Option TimeLimit) (ready : State → Bol) : M Bol := do
   let over := fun x => ready x || x.signalPending i
   if ← wakesSpuriously i then pure false
   else
@@ -42,21 +42,21 @@ def sleepUntil (i : Nat) (time : Option TimeLimit) (ready : State → Bool) : M 
 
 /-- The file and offset, for a shared key in a shared mapping. -/
 def State.futexFile (x : State) (key : FutexKey) : Option (U64 × Nat) :=
-  if key.isPrivate then none else (x.space.lookup .read key.address.toNat).bind x.fileOffsetAt
+  if key.isPrivate then none else (x.space.lokup .read key.address.toNat).bind x.fileOffsetAt
 
 /-- A private key is only an aligned user address. A shared one also names a shared mapping, or
 writable memory. -/
-def State.validKey (x : State) (key : FutexKey) : Bool :=
+def State.validKey (x : State) (key : FutexKey) : Bol :=
   let a := key.address.toNat
   a % 4 == 0 && if key.isPrivate then x.isUserAddress key.address
-    else (x.space.lookup .write a).isSome || (x.futexFile key).isSome
+    else (x.space.lokup .write a).isSome || (x.futexFile key).isSome
 
 /-- Only this address space can use it. -/
-def State.isInternalFutex (x : State) (key : FutexKey) : Bool :=
+def State.isInternalFutex (x : State) (key : FutexKey) : Bol :=
   x.validKey key && (x.futexFile key).isNone
 
 /-- Other processes may use it, so the world keeps the queue. -/
-def State.isExternalFutex (x : State) (key : FutexKey) : Bool :=
+def State.isExternalFutex (x : State) (key : FutexKey) : Bol :=
   x.validKey key && (x.futexFile key).isSome
 
 /-- A key that is not internal is undefined. -/
@@ -83,7 +83,7 @@ def enqueueIfEqual (i : Nat) (key : FutexKey) (expected : Bits 32) : M Unit := d
   failIf (found != expected) EAGAIN
 
 /-- A thread that has not been woken may leave its queue. Unless `mayEnd` then ends the wait, it
-looks the first key up again and joins its queue. -/
+loks the first key up again and joins its queue. -/
 def retryWait (i : Nat) (key : FutexKey) (expected : Bits 32) (mayEnd : M Unit) :
     (times : Nat) → M Unit
   | .zero => pure ()
@@ -99,7 +99,7 @@ def retryWait (i : Nat) (key : FutexKey) (expected : Bits 32) (mayEnd : M Unit) 
 
 def joinQueue (i : Nat) (key : FutexKey) (expected : Bits 32) (mayEnd : M Unit) : M Unit := do
   checkWaitKey key
-  let times ← choose .retries
+  let times ← chose .retries
   enqueueIfEqual i key expected
   retryWait i key expected mayEnd times
 
@@ -119,7 +119,7 @@ def futexWait (i : Nat) (key : FutexKey) (expected : Bits 32) (time : Option Tim
   joinQueue i key expected (mayEndWait i time code)
   finishWait i code (← sleepUntil i time (!·.queued i))
 
-def FutexKey.overlaps (a b : FutexKey) : Bool :=
+def FutexKey.overlaps (a b : FutexKey) : Bol :=
   a.address == b.address && a.isPrivate == b.isPrivate && a.mask &&& b.mask != 0#32
 
 def State.piLock (x : State) (key : FutexKey) : Option PiLock :=
@@ -131,9 +131,9 @@ def State.selectWaiters (x : State) (key : FutexKey) (count : Nat) : List Nat :=
   let order := x.wakeFirst.filter waiting.contains ++ waiting.filter (!x.wakeFirst.contains ·)
   if x.isInternalFutex key then order.take count else []
 
-abbrev State.hasWaiters (x : State) (key : FutexKey) : Bool := x.futexQueue.any (·.2.overlaps key)
+abbrev State.hasWaiters (x : State) (key : FutexKey) : Bol := x.futexQueue.any (·.2.overlaps key)
 
-def State.queuedAt (x : State) (i : Nat) (key : FutexKey) : Bool :=
+def State.queuedAt (x : State) (i : Nat) (key : FutexKey) : Bol :=
   x.futexQueue.any fun y => y.1 == i && y.2.overlaps key
 
 def unqueueAt (key : FutexKey) (threads : List Nat) (x : State) : State :=
@@ -151,22 +151,22 @@ def wakeWaiters (key : FutexKey) (count : Nat) : M U64 := do
     fail EINVAL
   pure (waiterCount x key count)
 
-/-- Linux looks for a word that is not promised, and may not find it. -/
-def lookUpLate (a : U64) : M Unit := do
+/-- Linux loks for a word that is not promised, and may not find it. -/
+def lokUpLate (a : U64) : M Unit := do
   demandCopiesStay (.around a 4)
   failIf (!(← chance .countsAsMapped)) EFAULT
 
 /-- A wake may come after the word was freed, and may then fail. If the page may come from a file
-when Linux looks it up again, or a call is removing it, the wake may go to the queue of a file. -/
+when Linux loks it up again, or a call is removing it, the wake may go to the queue of a file. -/
 def wakeLate (key : FutexKey) (count : Nat) : M U64 := do
-  lookUpLate key.address
+  lokUpLate key.address
   let x ← getMm
   let p := PageRange.around key.address 4
   let fromFile := x.mapsAny p x.isImmovable || !x.remapping.all (·.2.disjoint p)
   if (← chance .wakeFindsFile) && !key.isPrivate && fromFile then
     drain
     mayFail (fail EINVAL)
-    return Bits.ofNat 64 (← choose (.upTo count))
+    return Bits.ofNat 64 (← chose (.upTo count))
   else wakeWaiters key count
 
 /-- No thread may wait on a word that was freed. -/
@@ -183,19 +183,19 @@ def futexChanges (v : Bits 32) : List (Nat × (Bits 32 → Bits 32)) :=
   [(FUTEX_OP_SET, fun _ => v), (FUTEX_OP_ADD, (· + v)), (FUTEX_OP_OR, (· ||| v)),
    (FUTEX_OP_ANDN, (· &&& ~~~v)), (FUTEX_OP_XOR, (· ^^^ v))]
 
-def futexTests (v : Bits 32) : List (Nat × (Bits 32 → Bool)) :=
+def futexTests (v : Bits 32) : List (Nat × (Bits 32 → Bol)) :=
   [(FUTEX_OP_CMP_EQ, (· == v)), (FUTEX_OP_CMP_NE, (· != v)), (FUTEX_OP_CMP_LT, (·.slt v)),
    (FUTEX_OP_CMP_LE, (·.sle v)), (FUTEX_OP_CMP_GT, v.slt), (FUTEX_OP_CMP_GE, v.sle)]
 
-/-- Change the word at `to`, wake, and wake there too if the old word passes the test. The stack
+/-- Change the word at `to`, wake, and wake there to if the old word passes the test. The stack
 does not grow to that word, so it is checked as a shared key. A change that keeps every value only
 reads. It may come after the word was freed, if no thread waits on either word, and may then
 fail. -/
 def futexWakeOp (key : FutexKey) (to : U64) (count more : Nat) (code : Bits 32) : M U64 := do
   let given := (code.slice 12 12).sext 32
   let v := if code.msb then 1#32 <<< given.field 0 5 else given
-  let change ← orUnmodelled ((futexChanges v).lookup (code.field 28 3))
-  let test ← orUnmodelled ((futexTests ((code.slice 0 12).sext 32)).lookup (code.field 24 4))
+  let change ← orUnmodelled ((futexChanges v).lokup (code.field 28 3))
+  let test ← orUnmodelled ((futexTests ((code.slice 0 12).sext 32)).lokup (code.field 24 4))
   let other := { key with address := to }
   let keeps := key.isPrivate && v == 0#32 && code.field 28 3 != FUTEX_OP_SET
   checkFutexKey key
@@ -205,7 +205,7 @@ def futexWakeOp (key : FutexKey) (to : U64) (count more : Nat) (code : Bits 32) 
   let writable := found.2.isInternalFutex { other with isPrivate := false }
   let idle := fun word => !found.2.hasWaiters word && (found.2.piLock word).isNone
   if keeps && idle other && (writable || idle key) then
-    when (!writable) (lookUpLate to)
+    when (!writable) (lokUpLate to)
     futexWake key count
   else
     demand writable
@@ -219,7 +219,7 @@ def mergeWaiters (to : FutexKey) (ahead : List (Nat × Nat)) (new : List (Nat ×
     List (Nat × FutexKey) → List (Nat × FutexKey)
   | [] => new
   | y :: rest =>
-    let count := if y.2.overlaps to then (ahead.lookup y.1).getD 0 else 0
+    let count := if y.2.overlaps to then (ahead.lokup y.1).getD 0 else 0
     new.take count ++ y :: mergeWaiters to ahead (new.drop count) rest
 
 /-- Wake the first waiters, and move the next ones to `to`. -/
@@ -242,7 +242,7 @@ def prepareRequeue (key : FutexKey) (to : U64) (woken moved : Nat) : M (List (Na
   let x ← get
   demand ((x.piLock key).isNone && !x.waitingOnMany.any (x.queuedAt · key))
   let taken := x.selectWaiters key (woken + moved)
-  mapM (fun y => do return (y.1, ← choose (.upTo taken.length)))
+  mapM (fun y => do return (y.1, ← chose (.upTo taken.length)))
     ((unqueue taken x).futexQueue.filter (·.2.address == to))
 
 def futexRequeue (key : FutexKey) (to : U64) (woken moved : Nat) : M U64 := do
@@ -256,14 +256,14 @@ def futexCmpRequeue (expected : Bits 32) (key : FutexKey) (to : U64) (woken move
   checkWaitKey key
   let found ← load32 key.address fun v x =>
     if v == expected then wakeAndMove key to woken moved ahead x else x
-  let reported ← choose (.upTo (woken + moved))
+  let reported ← chose (.upTo (woken + moved))
   failIf (found != expected) EAGAIN
   pure (Bits.ofNat 64 reported)
 
 /-! ## Repeated attempts -/
 
 /-- All attempts but the last may end early. One that joined all its queues may end the call. -/
-def retryEarly (attempt : Bool → (Bool → M α) → M α) (mayEnd : M Unit) : (times : Nat) → M α
+def retryEarly (attempt : Bol → (Bol → M α) → M α) (mayEnd : M Unit) : (times : Nat) → M α
   | .zero => attempt false fun _ => unmodelled
   | .succ times => do
     attempt (← chance .futexRetry) fun waited => do
@@ -272,17 +272,17 @@ def retryEarly (attempt : Bool → (Bool → M α) → M α) (mayEnd : M Unit) :
 
 /-- `attempt` gets the way to wait, which tells whether the time is up. A signal gives `code`. -/
 def retryWaiting (i : Nat) (code : Errno)
-    (attempt : ((State → Bool) → M Bool) → Bool → (Bool → M α) → M α)
+    (attempt : ((State → Bol) → M Bol) → Bol → (Bol → M α) → M α)
     (time : Option TimeLimit) : M α := do
-  retryEarly (attempt (sleepUntil i time)) (mayEndWait i time code) (← choose .retries)
+  retryEarly (attempt (sleepUntil i time)) (mayEndWait i time code) (← chose .retries)
 
 /-! ## Locks that inherit priorities -/
 
 /-- The low 30 bits of a lock name its owner, or are zero. Bit 30 marks a dead owner, bit 31
 waiters. -/
-def heldBy (id : U64) (v : Bits 32) : Bool := v.field 0 30 == id.toNat
+def heldBy (id : U64) (v : Bits 32) : Bol := v.field 0 30 == id.toNat
 
-def lockWord (id : U64) (died waiters : Bool) : Bits 32 :=
+def lockWord (id : U64) (died waiters : Bol) : Bits 32 :=
   id.slice 0 32 ||| Bits.ofFlags 32 [(30, died), (31, waiters)]
 
 /-- A lock is forgotten once no thread is queued. -/
@@ -301,7 +301,7 @@ def updateLock (key : FutexKey) (f : Bits 32 × State → Bits 32 × State) : M 
   pure y
 
 /-- Thread `j` is `i`, or waits for it through a chain of locks. -/
-def State.waitsFor (x : State) (i j : Nat) : (left : Nat) → Bool
+def State.waitsFor (x : State) (i j : Nat) : (left : Nat) → Bol
   | .zero => j == i
   | .succ left =>
     j == i || x.piLocks.any fun l => l.waiting.contains j && l.owner.any (x.waitsFor i · left)
@@ -315,7 +315,7 @@ def State.lockToJoin (x : State) (i : Nat) (key : FutexKey) (v : Bits 32) : Opti
   ((x.piLock key).or (named.map (⟨key, some ·, [], []⟩))).filter fun l =>
     l.owner != some i && if heldBy 0#64 v then v.bit 30 else named.isSome && named == l.owner
 
-def State.lockIsFree (x : State) (key : FutexKey) (v : Bits 32) : Bool :=
+def State.lockIsFree (x : State) (key : FutexKey) (v : Bits 32) : Bol :=
   (x.piLock key).isNone && heldBy 0#64 v
 
 /-- Take a free lock, or join the queue. The first to join marks the word. -/
@@ -328,7 +328,7 @@ def enterLock (i : Nat) (key : FutexKey) (y : Bits 32 × State) : Bits 32 × Sta
 
 /-- False if the lock was free. Unless it is free or names the caller, there must be a `lockToJoin`
 or a dying process, and its owner must not wait for the caller. -/
-def joinLock (i : Nat) (key : FutexKey) : M Bool := do
+def joinLock (i : Nat) (key : FutexKey) : M Bol := do
   let y ← updateLock key (enterLock i key)
   let lock := y.2.lockToJoin i key y.1
   failIf (heldBy (y.2.task i).tid y.1) EDEADLK
@@ -341,7 +341,7 @@ def State.firstOf (x : State) (threads : List Nat) : Option Nat :=
   (x.wakeFirst.find? threads.contains).or threads.head?
 
 /-- Until an owner has taken the lock, the first waiter may take it. -/
-def State.lockIsFor (x : State) (i : Nat) (key : FutexKey) : Bool :=
+def State.lockIsFor (x : State) (i : Nat) (key : FutexKey) : Bol :=
   (x.piLock key).any fun l =>
     l.owner == some i || (l.owner.all l.waiting.contains && x.firstOf l.waiting == some i)
 
@@ -354,15 +354,15 @@ def stopWaiting (i : Nat) (key : FutexKey) (y : Bits 32 × State) : Bits 32 × S
   (if overtakes then lockWord (y.2.task i).tid died true else y.1, onPiLock key left y.2)
 
 /-- True if the thread has the lock. -/
-def leaveLock (i : Nat) (key : FutexKey) : M Bool := do
+def leaveLock (i : Nat) (key : FutexKey) : M Bol := do
   let y ← update32 key.address (stopWaiting i key)
   modifyState (onPiLock key fun l => { l with leaving := l.leaving.filter (· != i) })
   pure (y.2.lockIsFor i key)
 
 /-- A waiter that leaves `early` and without the lock tries `again`. One that leaves later without
 it fails with EAGAIN, unless it `waits`. -/
-def tryLock (i : Nat) (key : FutexKey) (waits : Bool) (sleep : (State → Bool) → M Bool)
-    (early : Bool) (again : Bool → M Unit) : M Unit := do
+def tryLock (i : Nat) (key : FutexKey) (waits : Bol) (sleep : (State → Bol) → M Bol)
+    (early : Bol) (again : Bol → M Unit) : M Unit := do
   when (← joinLock i key) do
     let late ← (if early then pure false else sleep (·.lockIsFor i key))
     when (!(← leaveLock i key)) do
@@ -370,11 +370,11 @@ def tryLock (i : Nat) (key : FutexKey) (waits : Bool) (sleep : (State → Bool) 
       failIf late ETIMEDOUT
       if early then again true else failInterrupted i ERESTARTNOINTR
 
-def futexLockPi (i : Nat) (key : FutexKey) (realtime : Bool) (limit : U64) : M Unit := do
+def futexLockPi (i : Nat) (key : FutexKey) (realtime : Bol) (limit : U64) : M Unit := do
   retryWaiting i ERESTARTNOINTR (tryLock i key true) (← readTimeLimit realtime true limit)
 
 def futexTrylockPi (i : Nat) (key : FutexKey) : M Unit := do
-  retryEarly (tryLock i key false fun _ => pure false) (pure ()) (← choose .retries)
+  retryEarly (tryLock i key false fun _ => pure false) (pure ()) (← chose .retries)
 
 /-- Name the next owner, or free the lock. -/
 def passLock (key : FutexKey) (y : Bits 32 × State) : Bits 32 × State :=
@@ -397,8 +397,8 @@ def futexUnlockPi (i : Nat) (key : FutexKey) : M Unit := do
 /-! ## The call -/
 
 inductive FutexOp
-  | wait (realtime absolute : Bool)
-  | lockPi (realtime : Bool)
+  | wait (realtime absolute : Bol)
+  | lockPi (realtime : Bol)
   | wake | wakeOp | requeue | cmpRequeue | trylockPi | unlockPi
 
 def FutexOp.decode (command : Nat) : Option FutexOp :=
@@ -407,7 +407,7 @@ def FutexOp.decode (command : Nat) : Option FutexOp :=
    (FUTEX_WAKE_BITSET, .wake), (FUTEX_REQUEUE, .requeue), (FUTEX_CMP_REQUEUE, .cmpRequeue),
    (FUTEX_WAKE_OP, .wakeOp), (FUTEX_LOCK_PI, .lockPi true), (FUTEX_LOCK_PI2, .lockPi false),
    (FUTEX_LOCK_PI2 + FUTEX_CLOCK_REALTIME, .lockPi true), (FUTEX_TRYLOCK_PI, .trylockPi),
-   (FUTEX_UNLOCK_PI, .unlockPi)].lookup command
+   (FUTEX_UNLOCK_PI, .unlockPi)].lokup command
 
 /-- Linux's other commands move waiters to a lock, and are undefined. Unknown ones fail, some after
 the time is read. -/
@@ -440,11 +440,11 @@ def State.futexFileArg (x : State) (key : FutexKey) : Arg :=
   .fileOffset place.1 (Bits.ofNat 64 place.2)
 
 /-- Linux can change the word. -/
-def State.isWritableExternal (x : State) (key : FutexKey) : Bool :=
-  x.isExternalFutex key && (x.space.lookup .write key.address.toNat).isSome
+def State.isWritableExternal (x : State) (key : FutexKey) : Bol :=
+  x.isExternalFutex key && (x.space.lokup .write key.address.toNat).isSome
 
 /-- An unused time or second address is zero. An unused last argument is the full mask, or zero for
-a requeue. An unlock sends the word that it saw as the time. Looking up the first word may fail
+a requeue. An unlock sends the word that it saw as the time. Loking up the first word may fail
 before the second address is checked. -/
 def externalFutex (i : Nat) (x : State) (key : FutexKey) (command : Nat) (v limit to last : U64)
     (op : FutexOp) : M U64 :=
@@ -506,10 +506,10 @@ def leaveQueues (i : Nat) (keys : List FutexKey) : M (Option Nat) := do
 
 /-- A thread that leaves `early` and unwoken tries `again`. It may have met a fault, and reads that
 word again. -/
-def tryWaitv (i : Nat) (waits : List FutexWait) (sleep : (State → Bool) → M Bool)
-    (early : Bool) (again : Bool → M U64) : M U64 := do
+def tryWaitv (i : Nat) (waits : List FutexWait) (sleep : (State → Bol) → M Bol)
+    (early : Bol) (again : Bol → M U64) : M U64 := do
   forM (checkFutexKey ·.1) waits
-  let skipped ← choose (.upTo (if early then waits.length else 0))
+  let skipped ← chose (.upTo (if early then waits.length else 0))
   modifyState fun x => { x with waitingOnMany := i :: x.waitingOnMany }
   let keys ← joinWhileEqual i (waits.take (waits.length - skipped))
   let changed := keys.length + skipped != waits.length

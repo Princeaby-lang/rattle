@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌<◌, ◌^◌
 from RattleFunction.Agreement use Agree, Encodes, has_byte, is_real, is_visible
 from RattleFunction.Cache use Purpose, Updates, no_updates, then_update
 from RattleFunction.Processor use Processor, Setting
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use any
 from RattleLanguage.Value use BlockId, Byte, Provenance, uninit
@@ -15,25 +15,25 @@ from RattleMachine.History use Access
 from RattleMemory.Memory use Block, Memory, ThreadId, holds_static, new_block, pages
 from RattleThreads.Buffers use assigned
 from RattleThreads.Build use Build, Region, setting_of
-from RattleThreads.Proofs.Landing.Laws use lands_reshaped
-from RattleThreads.Proofs.Landing.Ledger use Misses
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Landing.Laws use lands_reshaped
+from RattleThreads.Profs.Landing.Ledger use Misses
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Blocks use
     Becomes, KeepsReal, SameShape, agree_at, agree_each, becomes_each, becomes_place, becomes_real,
     becomes_then, block_at, block_cases, block_mapped, encodes_grows, in_holes, own_view, real_at,
     same_own_view, shape_has, some_has, which_has
-from RattleThreads.Proofs.Sharing.Effect use
+from RattleThreads.Profs.Sharing.Effect use
     Effect, held_write_is_taken, is_untouched, others_stay, write_touches
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Invariant use
     Core, Ghost, Global, IsCurrent, Others, Present, Settled, Shared, ghost_of, global_of,
     ledger_of, shared_with, touches, writes_to
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Sharing.Space use
     Space, owns_own_stack, space_is_well_formed, space_reshaped
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.SharingLaws use
     Agrees, HoldsMapping, Local, OnceMapped, OnceRenewed, Whole, cache_of, with_local
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none-ne-some, some
@@ -183,7 +183,7 @@ mod _ {processor : Processor} (build : Build processor) where
             λ _ _ _ _ missed. missed)
           locals
 
-  pub still_described : {by : Purpose → Bool} {old new : processor.Tables}
+  pub still_described : {by : Purpose → Bol} {old new : processor.Tables}
       → Updates (cache_of build) by old new
       → (it : Provenance) → (cache_of build).Describes old it
       → (cache_of build).Describes new it
@@ -275,7 +275,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
   mod _ (g : Global processor) (core : Core build g) where
     sort_byte : (address : ℕ)
-        → (is_clean : Bool) × ((block : BlockId)
+        → (is_clean : Bol) × ((block : BlockId)
             → has_byte address (block_at g.memory block) ≡ true
             → cond is_clean
                 (Encodes
@@ -357,7 +357,7 @@ mod _ {processor : Processor} (build : Build processor) where
         by_cases (sort_byte address).0 ((λ i. (picture_at block i).contents address) ∙ rw real)
           ((sort_byte address).1 block has)
       where
-        by_cases : {Clean : Type 0} (is_clean : Bool)
+        by_cases : {Clean : Type 0} (is_clean : Bol)
             → (block_at picture_of block).contents address
               ≡ cond is_clean ((block_at g.memory block).contents address) uninit
             → cond is_clean Clean ((id : ThreadId) × (writes_to (g.held id) block address ≡ true))

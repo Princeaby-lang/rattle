@@ -30,8 +30,8 @@ from RattleOwnership.Name {𝓁} use
 from RattleOwnership.Setting {𝓁} use the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use
-    IsPlace, bool_type, field_pointer, int_type, non_null_type, pointer_of, unit_type
-from RattleSep.Statements.Scalars use bool_of
+    IsPlace, bol_type, field_pointer, int_type, non_null_type, pointer_of, unit_type
+from RattleSep.Statements.Scalars use bol_of
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use frunning, the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
@@ -39,13 +39,13 @@ from RattleSpecs.Forms.Needs use AllFrom
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Termination use returns
 from RattleTriples.Measure use Measure
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], map, ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
 
 -- What its lock's invariant is about.
-pub record Books : Type (𝓁 + 1) where
+pub record Boks : Type (𝓁 + 1) where
   pub address : Pointer
   -- It starts with `initial` permits, and never has more than `slack` beyond that.
   pub initial : ℕ
@@ -63,7 +63,7 @@ pub record Books : Type (𝓁 + 1) where
   pub payload : Name
 
 pub record Semaphore : Type (𝓁 + 1) where
-  pub books : Books
+  pub boks : Boks
   pub start : View
   pub lock_level : ℕ
   -- Its lock and its condition variable count the credits below this.
@@ -90,8 +90,8 @@ number_at a i = nth_number i (datum_model a)
 abbrev pub pointer_in : Name → Pointer
 pointer_in a = pointer_of (elim (datum_of a) [ a_value v ↦ v | _ ↦ unit ])
 
-abbrev pub books_name : Books → Name
-books_name b = fixed (
+abbrev pub boks_name : Boks → Name
+boks_name b = fixed (
     args (datum (a_value (ptr b.address))) (
       args
         (datum (a_model (listed (
@@ -99,8 +99,8 @@ books_name b = fixed (
               b.released, b.unaware ]))))
         b.payload))
 
-abbrev pub books_of : Name → Books
-books_of a =
+abbrev pub boks_of : Name → Boks
+boks_of a =
     let n = number_at (arg_0 (arg_1 (unmarked a))) in
     record {
       address = pointer_in (arg_0 (unmarked a));
@@ -116,8 +116,8 @@ books_of a =
       payload = arg_1 (arg_1 (unmarked a));
     }
 
-abbrev pub Kept : Books → Name
-Kept b = item unit_type 1770 (books_name b)
+abbrev pub Kept : Boks → Name
+Kept b = item unit_type 1770 (boks_name b)
 
 abbrev pub Nothing : Name
 Nothing = Scalar Ty.unit
@@ -127,7 +127,7 @@ abbrev pub fpermits : (payload : Name) (count first : ℕ) → Formula
 fpermits payload zero _ = ftrue
 fpermits payload (suc n) k = fown payload (number k) unit ⋆ fpermits payload n (suc k)
 
-abbrev pub fstatus : Books → (released : ℕ) (is_closed : Bool) → Formula
+abbrev pub fstatus : Boks → (released : ℕ) (is_closed : Bol) → Formula
 fstatus b j false =
     fsome ℕ
       λ name. fhalf b.released j ⋆ fhalf b.turn j ⋆ fcounted b.log j ⋆ fentry b.promises j name
@@ -136,86 +136,86 @@ fstatus b j true =
     ⋆ feither (fown b.payload (closed_at j) unit) (fright b.unaware)
 
 -- One half of "k permits have been acquired".
-abbrev pub ftaken : Books → ℕ → Formula
+abbrev pub ftaken : Boks → ℕ → Formula
 ftaken b k = fhalf b.acquired k ⋆ fblank b.ceiling (half whole) (suc (b.slack + k))
 
-abbrev pub Balances : Books → (acquired released count : ℕ) → Type 0
+abbrev pub Balances : Boks → (acquired released count : ℕ) → Type 0
 Balances b k j count = (k + count ≡ b.initial + j) × j ≤ b.slack + k
 
 mod _ ⦃D : Declarations⦄ where
-  abbrev pub field_in : Books → (index : ℕ) → Pointer
+  abbrev pub field_in : Boks → (index : ℕ) → Pointer
   field_in b index = field_pointer semaphore_of 0 index b.address
 
-  abbrev pub fbooks : Books → (acquired released count : ℕ) (is_closed : Bool) → Formula
-  fbooks b k j count is_closed =
+  abbrev pub fboks : Boks → (acquired released count : ℕ) (is_closed : Bol) → Formula
+  fboks b k j count is_closed =
       fpoints (int_type u32) whole (field_in b 1) (a_u32 count)
-      ⋆ fpoints bool_type whole (field_in b 2) (Value.bool is_closed)
+      ⋆ fpoints bol_type whole (field_in b 2) (Value.bol is_closed)
       ⋆ ftaken b k
       ⋆ fpermits b.payload count k
       ⋆ fstatus b j is_closed
 
-  abbrev pub fkept : Books → Formula
-  fkept b = fsome ((k j count : ℕ) × Bool × Balances b k j count) λ z. fbooks b z.0 z.1 z.2 z.3
+  abbrev pub fkept : Boks → Formula
+  fkept b = fsome ((k j count : ℕ) × Bol × Balances b k j count) λ z. fboks b z.0 z.1 z.2 z.3
 
   abbrev pub kept_definition : Name → Definition
   kept_definition a = record {
-    owned = λ _ _. fkept (books_of a);
+    owned = λ _ _. fkept (boks_of a);
     lent = λ _ _ _. ftrue;
     pinned = none;
   }
 
   abbrev pub changed_in : Semaphore → Condvar
   changed_in s = record {
-    word = field_in s.books 3;
+    word = field_in s.boks 3;
     start = s.start;
     level = s.level;
     credits = s.credits;
-    log = s.books.log;
-    promises = s.books.promises;
-    ceiling = s.books.ceiling;
-    turn = s.books.turn;
+    log = s.boks.log;
+    promises = s.boks.promises;
+    ceiling = s.boks.ceiling;
+    turn = s.boks.turn;
   }
 
   -- A `&'static Semaphore`.
   abbrev pub fsemaphore : Semaphore → Formula
   fsemaphore s =
-      fgiven (IsPlace semaphore_of s.books.address × s.books.initial + s.books.slack < 4294967295) (
-        fshared (LeveledMutex (lock_rank s) (Kept s.books) Nothing) [] nil (field_in s.books 0)
+      fgiven (IsPlace semaphore_of s.boks.address × s.boks.initial + s.boks.slack < 4294967295) (
+        fshared (LeveledMutex (lock_rank s) (Kept s.boks) Nothing) [] nil (field_in s.boks 0)
         ⋆ fcondvar (changed_in s))
 
   abbrev pub facquirer : Semaphore → (acquired : ℕ) → Formula
-  facquirer s k = fsemaphore s ⋆ ftaken s.books k ⋆ fright s.books.unaware
+  facquirer s k = fsemaphore s ⋆ ftaken s.boks k ⋆ fright s.boks.unaware
 
   -- Its thread owes the next release, or a close.
   abbrev pub freleaser : Semaphore → (released name : ℕ) → Formula
   freleaser s j name =
       fsemaphore s
-      ⋆ fhalf s.books.released j
-      ⋆ fentry s.books.promises j name
-      ⋆ freaches s.books.ceiling j
+      ⋆ fhalf s.boks.released j
+      ⋆ fentry s.boks.promises j name
+      ⋆ freaches s.boks.ceiling j
 
-  abbrev pub facquired : Semaphore → (k : ℕ) → Bool → Formula
+  abbrev pub facquired : Semaphore → (k : ℕ) → Bol → Formula
   facquired s k true =
       facquirer s (suc k)
-      ⋆ freaches s.books.ceiling (suc (s.books.slack + k))
-      ⋆ fown s.books.payload (number k) unit
+      ⋆ freaches s.boks.ceiling (suc (s.boks.slack + k))
+      ⋆ fown s.boks.payload (number k) unit
   facquired s k false =
-      fsome ((j : ℕ) × (s.books.initial + j ≡ k)) λ z. fown s.books.payload (closed_at z.0) unit
+      fsome ((j : ℕ) × (s.boks.initial + j ≡ k)) λ z. fown s.boks.payload (closed_at z.0) unit
 
   -- The caller owes nothing at or below the release that it may have to wait for.
   abbrev pub acquire_contract : Semaphore → Measure → Contract
   acquire_contract s measure = record {
     parameters = [ non_null_type ];
-    result = bool_type;
+    result = bol_type;
     Ghost = ℕ;
-    arguments = λ _. [ ptr s.books.address ];
+    arguments = λ _. [ ptr s.boks.address ];
     fold = λ _. returns measure;
     during = λ _. [];
     Suits = λ k t.
         AllFrom (suc s.lock_level) t.owes
-        × ((j : ℕ) → s.books.initial + j ≡ k → AllFrom (suc (s.level j)) t.owes);
+        × ((j : ℕ) → s.boks.initial + j ≡ k → AllFrom (suc (s.level j)) t.owes);
     pre = λ k. facquirer s k ⋆ fcredits s.credits 3;
-    post = λ k v. facquired s k (bool_of v);
+    post = λ k v. facquired s k (bol_of v);
   }
 
   pub record Releasing (s : Semaphore) : Type 𝓁 where
@@ -231,7 +231,7 @@ mod _ ⦃D : Declarations⦄ where
     claim = λ z. record { thread = z.thread.id; fold = returns measure };
     parameters = [ non_null_type ];
     result = unit_type;
-    pre = λ z arguments. fgiven ([ ptr s.books.address ] ≡ arguments) (
+    pre = λ z arguments. fgiven ([ ptr s.boks.address ] ≡ arguments) (
         frunning z.token (owing_notice (changed_in s) z.index z.name z.thread)
           (freleaser s z.index z.name ⋆ fcredits s.credits 3 ⋆ pre z));
     post = λ z _. post z;
@@ -241,15 +241,15 @@ mod _ ⦃D : Declarations⦄ where
   release_spec s measure =
       signal_spec s measure
         (λ z.
-          freaches s.books.ceiling (suc z.index)
-          ⋆ fown s.books.payload (number (s.books.initial + z.index)) unit)
+          freaches s.boks.ceiling (suc z.index)
+          ⋆ fown s.boks.payload (number (s.boks.initial + z.index)) unit)
         λ z. fsome ℕ λ name.
           frunning z.token (owing_notice (changed_in s) (suc z.index) name z.thread)
             (freleaser s (suc z.index) name)
 
   abbrev pub close_spec : Semaphore → Measure → Row
   close_spec s measure =
-      signal_spec s measure (λ z. fown s.books.payload (closed_at z.index) unit)
+      signal_spec s measure (λ z. fown s.boks.payload (closed_at z.index) unit)
         λ z. frunning z.token z.thread ftrue
 
 mod _ ⦃D : Declarations⦄ where
@@ -268,7 +268,7 @@ semaphore_exports measure = record no_exports {
     (semaphore_type,
         record {
           generics = terms;
-          variants = [ [ generic 2, Ty.int u32, Ty.bool, Ty.int u32 ] ];
+          variants = [ [ generic 2, Ty.int u32, Ty.bol, Ty.int u32 ] ];
           repr = default_repr;
           hides_niche = false;
         }),
@@ -280,7 +280,7 @@ semaphore_exports measure = record no_exports {
 abbrev pub semaphore_value : (count : ℕ) → Value
 semaphore_value count =
     Value.aggregate semaphore_of 0
-      (to_values [ mutex_value unit_type (a_u32 0) unit, a_u32 count, Value.bool false, a_u32 0 ])
+      (to_values [ mutex_value unit_type (a_u32 0) unit, a_u32 count, Value.bol false, a_u32 0 ])
 
 -- The ghost names that sharing a semaphore picks.
 abbrev pub Picked : Type 0
@@ -291,7 +291,7 @@ abbrev pub semaphore_at :
     → (initial slack ceiling : ℕ) (payload : Name) (lock_level credits : ℕ) (level : ℕ → ℕ) → Picked
     → Semaphore
 semaphore_at p initial slack ceiling payload lock_level credits level z = record {
-  books = record {
+  boks = record {
     address = p;
     initial = initial;
     slack = slack;

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Context use has_type
 from RattleLanguage.Options use all, bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Ty
 from RattleLanguage.Types use
     Concrete, GenericArgs, concrete_type, from_args, instance_of, next_arg, no_args, to_args
@@ -14,26 +14,26 @@ from RattleTableRuntime.Contents use Plays, Stands, depth_limit, lists_for, list
 from RattleTableRuntime.Keys use head_for
 from RattleTableRuntime.Language use force_terms
 from RattleTableRuntime.Meaning use Caller, Memory
-from RattleTableRuntime.Proofs.Rules use Returns, Since, counts, enter, since
-from RattleTableRuntime.Proofs.Steps.Applying use found_value
-from RattleTableRuntime.Proofs.Steps.Constructing use fetches_value
-from RattleTableRuntime.Proofs.Steps.Decoding use as_numbers, decode, first_opcode, same_inside
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Rules use Returns, Since, counts, enter, since
+from RattleTableRuntime.Profs.Steps.Applying use found_value
+from RattleTableRuntime.Profs.Steps.Constructing use fetches_value
+from RattleTableRuntime.Profs.Steps.Decoding use as_numbers, decode, first_opcode, same_inside
+from RattleTableRuntime.Profs.Steps.Frames use
     HasFrame, Keeps, MayUse, keeps_all, keeps_both, keeps_less, still_framed, unchanged
-from RattleTableRuntime.Proofs.Steps.Lists use
+from RattleTableRuntime.Profs.Steps.Lists use
     Agrees, CanPut, IsStepSlot, after_action, agrees, either_way
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     TypeAt, counts_of, has_arguments, to_args-from_args, type_header_at, type_words_at, unit_fits
-from RattleTableRuntime.Proofs.Steps.Resolving use KeepsOthers, ended, resolve_spec
-from RattleTableRuntime.Proofs.Steps.Running use Cursor, from_depth, run_terms_spec, then_steps
-from RattleTableRuntime.Proofs.Steps.Witnesses use IsRow, as_row, slot_position, terms_within
+from RattleTableRuntime.Profs.Steps.Resolving use KeepsOthers, ended, resolve_spec
+from RattleTableRuntime.Profs.Steps.Running use Cursor, from_depth, run_terms_spec, then_steps
+from RattleTableRuntime.Profs.Steps.Witnesses use IsRow, as_row, slot_position, terms_within
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Scratch use function_frame, item_frame, part_ring, type_ring
 from RattleTables.Encoding use Entry, HasEntries, HasSteps, past
 from RattleTables.Format use argument_step, end_step, layout_slots
 from RattleTables.Metadata use all_fields
-from RattleTables.Proofs.Lists use inspect, traverse_at, value_in, with_nothing_after
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use inspect, traverse_at, value_in, with_nothing_after
+from RattleTables.Profs.View use same_view
 from RattleTables.Recipe use AreDestinations, Row, is_enum, slots_owner
 from RattleTables.Steps use
     Found, HaveValues, Progress, Source, Step, a_plain_type, a_scalar, a_value, after_steps,
@@ -41,9 +41,9 @@ from RattleTables.Steps use
     lays_out, no_progress, result_of, value_at
 from RattleTables.Table use IsIn, Table, fields_of, or_zero, type_item, value_table
 from RattleTables.View use Extends, Represents, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -95,7 +95,7 @@ mod _ (caller : Caller) where
       pub at_fits : at < 2 ^ 47
       pub kept : KeepsAround frame before.scratch_word memory.scratch_word
 
-    mod _ {room : ℕ} (before : Memory) (has_room : 12 ≤ room) (may_run_out : caller.MayRunOut)
+    mod _ {rom : ℕ} (before : Memory) (has_rom : 12 ≤ rom) (may_run_out : caller.MayRunOut)
         (is_outer : frame ≤ item_frame) (may_use : MayUse caller frame)
         (is_cache : IsCache caller.is_linked before.tables) where
       pub force_terms_spec :
@@ -108,11 +108,11 @@ mod _ (caller : Caller) where
                   table steps first
                 ≡ none
               → caller.MayAbort)
-          → Returns caller room force_terms [ frame, at ] before λ result memory.
+          → Returns caller rom force_terms [ frame, at ] before λ result memory.
             (it : Forced Last steps first before result memory) × ((first_opcode it.rest ≡ end_step)
               ⊎ argument_step < first_opcode it.rest)
       force_terms_spec {Last} {steps} {first} {at} framed cursor may_abort _ goes_on =
-          enter caller (omega only has_room) (refl,
+          enter caller (omega only has_rom) (refl,
             λ turn junk.
               counts 0x4000_0000_0000_0000
                 (λ _.
@@ -135,7 +135,7 @@ mod _ (caller : Caller) where
                 (λ _ state _ _ again.
                   let it = state.4 in
                   run_terms_spec caller table frame address recipe after Last it.rest it.now state.2
-                    (omega only has_room) may_run_out may_use
+                    (omega only has_rom) may_run_out may_use
                     (λ never. may_abort (it.passes ∙ never (depth_limit caller.executable))) state.0
                     state.3.is_cache it.framed it.cursor _
                     λ next memory later stopped.
@@ -181,11 +181,11 @@ mod _ (caller : Caller) where
                               ]),
                         λ is_part.
                           let child = stopped.if_part (sym step.has_opcode ∙ is_part) in
-                          fetches_value caller memory (omega only has_room) may_run_out
+                          fetches_value caller memory (omega only has_rom) may_run_out
                             later.is_cache walked.framed _ child.source child.witness child.listed.0
                             child.has_witness
                             λ own is_table. (child.index, child.listed.1,
-                              resolve_spec caller memory (omega only has_room) may_run_out own
+                              resolve_spec caller memory (omega only has_rom) may_run_out own
                                 child.index child.witness
                                 (λ lacks. may_abort (
                                   it.passes
@@ -207,7 +207,7 @@ mod _ (caller : Caller) where
           → IsRow caller table steps sources values
           → HasSteps caller.executable recipe steps after at
           → (values (depth_limit caller.executable) ≡ none → caller.MayAbort)
-          → Returns caller room force_terms
+          → Returns caller rom force_terms
               [ frame, at ]
               before
               (RowEnd sources (values (depth_limit caller.executable)) before)

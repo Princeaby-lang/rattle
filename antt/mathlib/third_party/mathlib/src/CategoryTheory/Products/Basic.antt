@@ -34,7 +34,7 @@ use mathlib.Combinatorics.Quiver.Basic.Quiver
 use mathlib.Core.Ext.Prod
 from mathlib.Instances.Parts.Base use basics, class_codes
 from mathlib.Prelude.Base use
-    Coded, ap, ap_left, ap_proof, ap₂, dec, enc, eq_self, fun_ext, in_and, in_eq, in_ex, in_refl,
+    Coded, ap, ap_left, ap_prof, ap₂, dec, enc, eq_self, fun_ext, in_and, in_eq, in_ex, in_refl,
     law, obtain, of_true, out_eq, refl, sym, ⇑, ⇓, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ⟨◌⟩
 from mathlib.Prelude.Basic use Opposite-coded, ◌ᵒᵖ, ◌ᵒᵖ₀, （◌，◌）
 use mathlib.Tactic.CategoryTheory.Reassoc.Reassoc
@@ -65,7 +65,7 @@ pub mod NatTrans where
   pub from mathlib.CategoryTheory.Functor.Category.NatTrans use comp-app, ext', id-app
   pub from mathlib.CategoryTheory.NatTrans.NatTrans use mk, naturality, naturality_assoc
 
-mod Root where
+mod Rot where
   pub mod Iso where
     pub from mathlib.CategoryTheory.Iso.Iso use refl
 
@@ -131,7 +131,7 @@ pub mod CategoryTheory where
           {X Y : C × D} {f g : X ⟶ˢ⟨ prod C ⦃catC = catC⦄ D ⦃catD = catD⦄ ⟩ Y}
           (h₁ : (⇓ f).0 ≡ (⇓ g).0) (h₂ : (⇓ f).1 ≡ (⇓ g).1)
           → f ≡ g
-      hom_ext h₁ h₂ = grind Root.Prod.ext
+      hom_ext h₁ h₂ = grind Rot.Prod.ext
 
       pub hom_ext_iff : {X Y : C × D} {f g : X ⟶ˢ⟨ prod C ⦃catC = catC⦄ D ⦃catD = catD⦄ ⟩ Y}
           → f ≡ g ↔ (⇓ f).0 ≡ (⇓ g).0 × (⇓ f).1 ≡ (⇓ g).1
@@ -560,8 +560,8 @@ pub mod CategoryTheory where
       pub braiding-functor-unit_iso-comp :
           let instance i𝒟 = 𝒟 ×ᶜ 𝒞 in
           (X : C × D)
-          → swap 𝒞 𝒟 $₁ (⇓ (Root.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟))).hom).app X
-              ≫ (⇓ (Root.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟)).hom).app
+          → swap 𝒞 𝒟 $₁ (⇓ (Rot.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟))).hom).app X
+              ≫ (⇓ (Rot.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟)).hom).app
                   ((swap 𝒞 𝒟).obj X)
             ≐ 𝟙⟨ 𝒟 ×ᶜ 𝒞 ⟩ ((swap 𝒞 𝒟).obj X)
       braiding-functor-unit_iso-comp X =
@@ -576,22 +576,22 @@ pub mod CategoryTheory where
     braiding {C} 𝒞 {D} 𝒟 = record {
       functor = swap 𝒞 𝒟;
       inverse = swap 𝒟 𝒞;
-      unit_iso = Root.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟));
-      counit_iso = Root.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟);
+      unit_iso = Rot.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟));
+      counit_iso = Rot.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟);
       functor_unit_iso_comp' = braiding-functor-unit_iso-comp C ⦃𝒞 = 𝒞⦄ D ⦃𝒟 = 𝒟⦄;
     }
 
     mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
         ⦃𝒟 : Category {μ, ν} D⦄ where
       pub braiding-unit_iso :
-          (braiding 𝒞 𝒟).unit_iso ≡ Root.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟))
+          (braiding 𝒞 𝒟).unit_iso ≡ Rot.Iso.refl (𝒞 ×ᶜ 𝒟 ⥤ᶜ 𝒞 ×ᶜ 𝒟) (𝟭 (𝒞 ×ᶜ 𝒟))
       braiding-unit_iso = refl
 
       pub braiding-functor : (braiding 𝒞 𝒟).functor ≡ swap 𝒞 𝒟
       braiding-functor = refl
 
       pub braiding-counit_iso :
-          (braiding 𝒞 𝒟).counit_iso ≡ Root.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟)
+          (braiding 𝒞 𝒟).counit_iso ≡ Rot.Iso.refl (𝒟 ×ᶜ 𝒞 ⥤ᶜ 𝒟 ×ᶜ 𝒞) (swap 𝒟 𝒞 ⋙ swap 𝒞 𝒟)
       braiding-counit_iso = refl
 
       pub braiding-inverse : (braiding 𝒞 𝒟).inverse ≡ swap 𝒟 𝒞
@@ -688,7 +688,7 @@ mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, 
       Eq.mpr⁰
         (ap_left ◌≡ᵖ◌ (
           ap Quiver.Hom-wrap (
-            ap_proof NatTrans.mk (fun_ext λ (F : 𝒞 ⥤ 𝒟). Functor.map-id F X)
+            ap_prof NatTrans.mk (fun_ext λ (F : 𝒞 ⥤ 𝒟). Functor.map-id F X)
               (enc (evaluation-naturality C D ⦃𝒟 = 𝒟⦄ (𝟙⟨ 𝒞 ⟩ X))))))
         in_refl
 
@@ -722,7 +722,7 @@ mod _ {ℓ κ μ ν} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, 
           ≫ ⇑ (record { app = ◌$₁ g; naturality' = enc (evaluation-naturality C D ⦃𝒟 = 𝒟⦄ g) })
   unfolding CategoryStruct-comp
   evaluation-functor_map-comp X Y Z f g =
-      in_eq (ap ⇑ (ap_proof NatTrans.mk (fun_ext λ F. Functor.map-comp F f g) _))
+      in_eq (ap ⇑ (ap_prof NatTrans.mk (fun_ext λ F. Functor.map-comp F f g) _))
 
 -- The "evaluation at `X`" functor, such that `((evaluation 𝒞 𝒟).obj X).obj F ≡ F.obj X`, which is
 -- functorial in both `X` and `F`.
@@ -801,7 +801,7 @@ pub mod Functor where
       → const 𝒞 𝒟 ⋙ (evaluation 𝒞 𝒟).obj X ≅ᶠ 𝟭 𝒟
   const_comp_evaluation_obj 𝒞 𝒟 X =
       let instance i𝒟 = 𝒟 in
-      NatIso.of_components (λ x. Root.Iso.refl 𝒟 ((const 𝒞 𝒟 ⋙ (evaluation 𝒞 𝒟).obj X).obj x))
+      NatIso.of_components (λ x. Rot.Iso.refl 𝒟 ((const 𝒞 𝒟 ⋙ (evaluation 𝒞 𝒟).obj X).obj x))
         λ _ _ _. in_eq (simp (Category.comp-id, Category.id-comp))
 
   mod _ {ℓ κ μ ν} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : Type μ) ⦃cD : Coded D⦄
@@ -860,14 +860,14 @@ pub mod Functor where
 
     pub prod'_comp_fst-naturality : (X Y : A) (f : X ⟶⟨ 𝒜 ⟩ Y)
         → (prod' ⋙ CategoryTheory.Prod.fst ℬ 𝒞) $₁ f
-            ≫ (Root.Iso.refl ℬ ((prod' ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj Y)).hom
-          ≐ (Root.Iso.refl ℬ ((prod' ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj X)).hom ≫ F $₁ f
+            ≫ (Rot.Iso.refl ℬ ((prod' ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj Y)).hom
+          ≐ (Rot.Iso.refl ℬ ((prod' ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj X)).hom ≫ F $₁ f
     prod'_comp_fst-naturality _ _ _ = in_eq (simp (Category.comp-id, Category.id-comp))
 
     pub prod'_comp_snd-naturality : (X Y : A) (f : X ⟶⟨ 𝒜 ⟩ Y)
         → (prod' ⋙ CategoryTheory.Prod.snd ℬ 𝒞) $₁ f
-            ≫ (Root.Iso.refl 𝒞 ((prod' ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj Y)).hom
-          ≐ (Root.Iso.refl 𝒞 ((prod' ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj X)).hom ≫ G $₁ f
+            ≫ (Rot.Iso.refl 𝒞 ((prod' ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj Y)).hom
+          ≐ (Rot.Iso.refl 𝒞 ((prod' ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj X)).hom ≫ G $₁ f
     prod'_comp_snd-naturality _ _ _ = in_eq (simp (Category.comp-id, Category.id-comp))
 
   mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆} {A : Type ℓ₁} ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ₁, ℓ₂} A⦄ {B : Type ℓ₃}
@@ -884,7 +884,7 @@ pub mod Functor where
     abbrev pub prod'_comp_fst : prod' F G ⋙ CategoryTheory.Prod.fst ℬ 𝒞 ≅ᶠ F
     prod'_comp_fst =
         NatIso.of_components
-          (λ x. Root.Iso.refl ℬ ((prod' F G ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj x))
+          (λ x. Rot.Iso.refl ℬ ((prod' F G ⋙ CategoryTheory.Prod.fst ℬ 𝒞).obj x))
           (prod'_comp_fst-naturality F G)
 
     pub prod'_comp_fst-inv-app : (X : A) → (⇓ prod'_comp_fst.inv).app X ≡ 𝟙⟨ ℬ ⟩ (F.obj X)
@@ -898,7 +898,7 @@ pub mod Functor where
     abbrev pub prod'_comp_snd : prod' F G ⋙ CategoryTheory.Prod.snd ℬ 𝒞 ≅ᶠ G
     prod'_comp_snd =
         NatIso.of_components
-          (λ x. Root.Iso.refl 𝒞 ((prod' F G ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj x))
+          (λ x. Rot.Iso.refl 𝒞 ((prod' F G ⋙ CategoryTheory.Prod.snd ℬ 𝒞).obj x))
           (prod'_comp_snd-naturality F G)
 
     pub prod'_comp_snd-hom-app : (X : A) → (⇓ prod'_comp_snd.hom).app X ≡ 𝟙⟨ 𝒞 ⟩ (G.obj X)
@@ -1073,7 +1073,7 @@ mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} {A : Type ℓ₁} ⦃cA : Coded A⦄ 
     abbrev pub flip_comp_evaluation : (a : A) → Functor.flip F ⋙ (evaluation 𝒜 𝒞).obj a ≅ᶠ F.obj a
     flip_comp_evaluation a =
         NatIso.of_components
-          (λ b. Root.Iso.refl 𝒞 ((Functor.flip F ⋙ (evaluation 𝒜 𝒞).obj a).obj b))
+          (λ b. Rot.Iso.refl 𝒞 ((Functor.flip F ⋙ (evaluation 𝒜 𝒞).obj a).obj b))
           λ _ _ _. in_eq (simp (Category.comp-id, Category.id-comp))
 
     pub flip_comp_evaluation-inv-app :
@@ -1090,7 +1090,7 @@ mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} {A : Type ℓ₁} ⦃cA : Coded A⦄ 
     -- `F` composed with evaluation is the same as evaluating `Functor.flip F`.
     abbrev pub comp_evaluation : (b : B) → F ⋙ (evaluation ℬ 𝒞).obj b ≅ᶠ (Functor.flip F).obj b
     comp_evaluation b =
-        NatIso.of_components (λ a. Root.Iso.refl 𝒞 ((F ⋙ (evaluation ℬ 𝒞).obj b).obj a))
+        NatIso.of_components (λ a. Rot.Iso.refl 𝒞 ((F ⋙ (evaluation ℬ 𝒞).obj b).obj a))
           λ _ _ _. in_eq (simp (Category.comp-id, Category.id-comp))
 
     pub comp_evaluation-hom-app :
@@ -1109,7 +1109,7 @@ mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} {A : Type ℓ₁} ⦃cA : Coded A⦄ 
       → (Functor.whiskering_left 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a
         ≅ᶠ (evaluation ℬ 𝒞).obj (F.obj a)
   whiskering_left_comp_evaluation 𝒞 F a =
-      Root.Iso.refl ((ℬ ⥤ᶜ 𝒞) ⥤ᶜ 𝒞) ((Functor.whiskering_left 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a)
+      Rot.Iso.refl ((ℬ ⥤ᶜ 𝒞) ⥤ᶜ 𝒞) ((Functor.whiskering_left 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a)
 
   pub whiskering_left_comp_evaluation-inv-app {ℓ₆} :
       ⦃𝒞 : Category {ℓ₅, ℓ₆} C⦄ (F : 𝒜 ⥤ ℬ) (a : A) (X : ℬ ⥤ 𝒞)
@@ -1137,7 +1137,7 @@ abbrev pub whiskering_right_comp_evaluation {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ 
     (a : A)
     → (Functor.whiskering_right 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a ≅ᶠ (evaluation 𝒜 ℬ).obj a ⋙ F
 whiskering_right_comp_evaluation 𝒜 ⦃ℬ⦄ ⦃𝒞⦄ F a =
-    Root.Iso.refl ((𝒜 ⥤ᶜ ℬ) ⥤ᶜ 𝒞) ((Functor.whiskering_right 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a)
+    Rot.Iso.refl ((𝒜 ⥤ᶜ ℬ) ⥤ᶜ 𝒞) ((Functor.whiskering_right 𝒜 ℬ 𝒞).obj F ⋙ (evaluation 𝒜 𝒞).obj a)
 
 mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆} {A : Type ℓ₁} ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ₁, ℓ₂} A⦄ {B : Type ℓ₃}
     ⦃cB : Coded B⦄ ⦃ℬ : Category {ℓ₃, ℓ₄} B⦄ {C : Type ℓ₅} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₅, ℓ₆} C⦄
@@ -1438,8 +1438,8 @@ prod_op_equiv 𝒞 𝒟 = record {
     map_id' = unfold CategoryStruct-id in λ _. in_refl;
     map_comp' = unfold CategoryStruct-comp in λ _ _ _ _ _. in_refl;
   };
-  unit_iso = Root.Iso.refl _ _;
-  counit_iso = Root.Iso.refl _ _;
+  unit_iso = Rot.Iso.refl _ _;
+  counit_iso = Rot.Iso.refl _ _;
   functor_unit_iso_comp' =
       unfold CategoryStruct-comp CategoryStruct-id in λ X. in_eq (simp Category.comp-id refl);
 }

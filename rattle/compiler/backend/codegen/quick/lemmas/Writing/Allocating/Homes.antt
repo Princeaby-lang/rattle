@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Writing.Scan use
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Kept use
     same_end, start_of_value, value_needs, variable_needs
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Liveness use
-    IsHoused, IsNeeded, is_later, is_live, is_liveness, is_loop_at, is_needed, live_at_start,
+    IsHoused, IsNeeded, is_later, is_live, is_liveness, is_lop_at, is_needed, live_at_start,
     live_is_housed, needs_home, same_side, used_is_housed, used_value, written_is_computed,
     written_is_inside, written_is_later
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Sets use is_crossed, was_listed
@@ -18,21 +18,21 @@ from Rattle.flat.specs.Swept use IsSwept, count, homeless, life_of, swept
 from Rattle.flat.specs.Types.SweepSweeper use Sweeper
 from Rattle.flat.types use allocate-Allocator as Allocator, builder-Builder as Builder
 from Rattle.flat_ir.specs.Program use
-    IsShaped, Placement, Program, gives_value, is_among, is_loop, is_silent, kind_at, op_at
+    IsShaped, Placement, Program, gives_value, is_among, is_lop, is_silent, kind_at, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use
     AreHomes, HasHome, Homes, IsJustAfter, IsWantedAt, Occurs, Outlasts, Spares, is_incoming,
     is_kept, overwrites_rdx
 from Rattle.flat_machine.specs.Live use Item, defines, is_float, returns_here, uses, value, variable
-from RattleFunction.Proofs.Blocks use any_at, any_found
+from RattleFunction.Profs.Blocks use any_at, any_found
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLists.Cases use below_or_beyond, either_true, same_or_not
 from RattleLists.Members use at_in, in_at
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use false, not, true, ◌&&◌, ◌||◌
+from std.Bol use false, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -65,9 +65,9 @@ incoming_kind op is = grind_qf only is
 call_kind : (op : Op) → returns_here op ≡ true → op.kind ≡ Kind.Call
 call_kind op is = grind_qf only is
 
-loop_loses_nothing :
-    (op : Op) → is_loop op.c op ≡ true → (returns_here op ≡ false) × (overwrites_rdx op ≡ false)
-loop_loses_nothing op is = (grind_qf only is, grind_qf only is)
+lop_loses_nothing :
+    (op : Op) → is_lop op.c op ≡ true → (returns_here op ≡ false) × (overwrites_rdx op ≡ false)
+lop_loses_nothing op is = (grind_qf only is, grind_qf only is)
 
 passed_value_came_in : (op : Op)
     → is_silent op || is_incoming op ≡ true
@@ -230,8 +230,8 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
       λ register found also.
         let (has, is) = is_present _ _ register found in
         let alike = is ∙ sym (is_present _ _ register also).1 in
-        let (needed, too, not_before, not_after) = overlap has alike in
-        elim (scan.are_apart it (life item) (all _ needed) (all _ too) has alike) [
+        let (needed, to, not_before, not_after) = overlap has alike in
+        elim (scan.are_apart it (life item) (all _ needed) (all _ to) has alike) [
           | inl one ↦ differ (sym one)
           | inr (inl before) ↦ not_before before
           | inr (inr after) ↦ not_after after
@@ -263,8 +263,8 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
         → plan.start (life it) < position
     began_earlier loses = elim needed_before.begun [
       | inl earlier ↦ earlier
-      | inr loops ↦
-          absurd (grind_qf only (loses, loop_loses_nothing (op_at program position) loops))
+      | inr lops ↦
+          absurd (grind_qf only (loses, lop_loses_nothing (op_at program position) lops))
     ]
 
   mod _ (call : ℕ) (is_call : (call ≡ 0) ⊎ (kind_at program call ≡ Kind.Call)) (position it : ℕ)
@@ -274,7 +274,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
         plan.end it ≤ position
         → (plan.end it ≡ position)
           × (is_incoming (op_at program position) ≡ false)
-          × (is_loop_at b origin shaped is_swept position ≡ false)
+          × (is_lop_at b origin shaped is_swept position ≡ false)
     ends_here ended =
         let solid =
           is_swept.end_elsewhere call it is_call
@@ -291,8 +291,8 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
     not_before_needed : (item : Item) → Needed position item → ¬ (IsBefore plan it (life item))
     not_before_needed item needed (_, ended) =
         let started = (is_swept.lasts.covers position item needed.was_live).0 in
-        let (here, _, no_loop) = ends_here (omega only (ended, started)) in
-        elim needed.begun [ inl earlier ↦ omega only (earlier, here, ended) | inr loops ↦ cc ]
+        let (here, _, no_lop) = ends_here (omega only (ended, started)) in
+        elim needed.begun [ inl earlier ↦ omega only (earlier, here, ended) | inr lops ↦ cc ]
 
   incoming_is_alone :
       (index : ℕ) → is_incoming (op_at program index) ≡ true → life (value index) ≡ index
@@ -485,7 +485,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
           (λ (_, _, ended, begun). omega only (ended, begun, own, theirs))
           λ (_, _, ended, begun). omega only (ended, begun, own, theirs) in
       elim wanted [
-        | inl too ↦ at_call (omega only (reloaded_means call other too).spans)
+        | inl to ↦ at_call (omega only (reloaded_means call other to).spans)
         | inr (item, same, inl live) ↦
             at_call (rw (← same) (reaches call item (omega only own) (rw live refl)))
         | inr (item, same, inr (index, before, used, between)) ↦

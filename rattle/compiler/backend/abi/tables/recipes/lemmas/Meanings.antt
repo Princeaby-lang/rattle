@@ -16,14 +16,14 @@ from Rattle.recipes.specs.Lemmas.Results use
     AreResults, GiveValues, Gives, IsAllowed, IsResult, Keeps, Results, World, computed, computes,
     is_argument, is_node, is_plain_table, is_scalar_table, keeps_all, lacks_input, lifted,
     one_more_result, takes_argument
-from Rattle.recipes.specs.Loops use Pairs, no_pairs, one_more
+from Rattle.recipes.specs.Lops use Pairs, no_pairs, one_more
 from Rattle.recipes.types use
     form-Shape as Shape, graph-Operation as Operation, graph-Value as Value
 from RattleLanguage.Options use all, bind, is_some, traverse
 from RattleLanguage.Syntax use Ty
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
-    Concrete, Environment, a_const, concrete_type, instance_of, lookup, maybe_uninit_of, no_args,
+    Concrete, Environment, a_const, concrete_type, instance_of, lokup, maybe_uninit_of, no_args,
     scalar
 from RattleLists.Cases use is_there, not_none, same_some
 from RattleLists.Members use in_at, in_front, in_front_or_last, last_is_in
@@ -32,7 +32,7 @@ from RattleTables.Requests use FieldPath
 from RattleTables.Steps use Found, a_value
 from RattleTables.Table use IsIn, value_table
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -68,7 +68,7 @@ mod _ (world : World) where
       (terms : AreTermsOf results graph.terms environment) where
     pub term_gives : (index : ℕ) (it : Value)
         → get_elem? graph.terms index ≡ some it
-        → Gives world results it (lifted (lookup environment index))
+        → Gives world results it (lifted (lokup environment index))
     term_gives index it found =
         let (_, is_there, gives) = second_at terms index found in
         subst⁻¹
@@ -88,7 +88,7 @@ mod _ (world : World) where
         → Gives world results it (lifted (concrete_type x86_64 environment (ty_of ty)))
     type_gives (mir_ty-Ty.Term index) it found = term_gives index it found
     type_gives mir_ty-Ty.Unit _ found = as_found found (is_scalar_table (refl, refl))
-    type_gives mir_ty-Ty.Bool _ found = as_found found (is_scalar_table (refl, refl))
+    type_gives mir_ty-Ty.Bol _ found = as_found found (is_scalar_table (refl, refl))
     type_gives mir_ty-Ty.RawPointer _ found = as_found found (is_scalar_table (refl, refl))
     type_gives mir_ty-Ty.NonNull _ found = as_found found (is_scalar_table (refl, refl))
     type_gives mir_ty-Ty.Usize _ found = as_found found (is_scalar_table (refl, refl))
@@ -284,8 +284,8 @@ mod _ (world : World) where
     pub still_sure : (all is_some environment ≡ true) ⊎ LacksOne world it.results new.0.risky
     still_sure = elim knows.is_sure [
       | inl fine ↦ inl fine
-      | inr (root, among, lacks) ↦
-          inr (root, subst⁻¹ (IsIn root) it.same.1 among, it.keeps root _ lacks)
+      | inr (rot, among, lacks) ↦
+          inr (rot, subst⁻¹ (IsIn rot) it.same.1 among, it.keeps rot _ lacks)
     ]
 
     pub still_knows :
@@ -302,7 +302,7 @@ mod _ (world : World) where
 
   pub knows_term :
       {old : Values} {results : Results} {new : Values × Value} {environment : Environment}
-      (may_fail : Bool) (value : Option Concrete) (knows : Knows old environment results)
+      (may_fail : Bol) (value : Option Concrete) (knows : Knows old environment results)
       (it : Yields old results new (lifted value))
       → (may_fail ≡ false → lifted value ≡ none → all is_some environment ≡ false)
       → Knows
@@ -316,7 +316,7 @@ mod _ (world : World) where
         (still_knows knows it λ wrong. absurd (not_none (sym wrong))).fails among);
     is_sure = elim (still_sure knows it) [
       | inl fine ↦ inl (grind_qf only (fine, all_of_both is_some environment [ some own ]))
-      | inr (root, among, lacks) ↦ inr (root, in_front _ [ new.1 ] root among, lacks)
+      | inr (rot, among, lacks) ↦ inr (rot, in_front _ [ new.1 ] rot among, lacks)
     ];
   }
   knows_term {new = new} {environment = environment} false (some own) knows it _ = record {
@@ -326,7 +326,7 @@ mod _ (world : World) where
         (still_knows knows it λ wrong. absurd (not_none (sym wrong))).fails among);
     is_sure = elim (still_sure knows it) [
       | inl fine ↦ inl (grind_qf only (fine, all_of_both is_some environment [ some own ]))
-      | inr (root, among, lacks) ↦ inr (root, among, lacks)
+      | inr (rot, among, lacks) ↦ inr (rot, among, lacks)
     ];
   }
   knows_term {new = new} {environment = environment} true none knows it _ = record {
@@ -341,7 +341,7 @@ mod _ (world : World) where
     fails = λ _. grind_qf only (all_of_both is_some environment [ none ]);
     is_sure = elim (still_sure knows it) [
       | inl fine ↦ absurd (cc only (fine, fails refl refl))
-      | inr (root, among, lacks) ↦ inr (root, among, lacks)
+      | inr (rot, among, lacks) ↦ inr (rot, among, lacks)
     ];
   }
 
@@ -351,7 +351,7 @@ mod _ (world : World) where
 
     abbrev pub meaning_in : Option Found
     meaning_in =
-        meaning_of it.shape it.operation subject_in (traverse (lookup environment) it.terms) it.path
+        meaning_of it.shape it.operation subject_in (traverse (lokup environment) it.terms) it.path
 
   abbrev pub IsTotal : Formula → Type 0
   IsTotal it =
@@ -364,14 +364,14 @@ mod _ (world : World) where
     has_subject : Gives world results does.subject (lifted (subject_in environment it))
     has_subject = type_gives old knows.terms it.subject _ does.has_subject
 
-    has_inputs : GiveAll results does.inputs (traverse (lookup environment) it.terms)
+    has_inputs : GiveAll results does.inputs (traverse (lokup environment) it.terms)
     has_inputs =
-        give_all (lookup environment)
+        give_all (lokup environment)
           (each_pair (term_gives old knows.terms) (traversed_pairs _ it.terms does.has_inputs))
 
     pub evaluates :
         ((all : List Concrete)
-          → (it.shape ≡ Shape.Node → traverse (lookup environment) it.terms ≡ some all)
+          → (it.shape ≡ Shape.Node → traverse (lokup environment) it.terms ≡ some all)
           → IsAllowed world it.operation all)
         → Yields old results (new, value) (meaning_in environment it)
     evaluates allowed =
@@ -390,6 +390,6 @@ mod _ (world : World) where
             → meaning_of it.shape it.operation subject values it.path ≡ none
             → all is_some environment ≡ false
         by_cases none _ lacks _ _ = lacks_term does.subject knows lacks
-        by_cases (some _) none _ (root, _, lacks) _ = lacks_term root knows lacks
+        by_cases (some _) none _ (rot, _, lacks) _ = lacks_term rot knows lacks
         by_cases (some subject) (some values) _ _ lacks =
             absurd (cc only (ap is_some lacks, total subject values))

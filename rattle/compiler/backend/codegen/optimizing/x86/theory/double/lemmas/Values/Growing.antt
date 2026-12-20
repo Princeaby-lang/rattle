@@ -21,34 +21,34 @@ from Rattle.x64_double_theory.specs.Table use Table
 from Rattle.x64_halves.types use Name, Value
 from Rattle.x64_theory.specs.Lemmas.Packed use extend_law
 from Rattle.x64_theory.specs.Lemmas.Runs use grown_lanes, long-grow
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLemmas.Digits use of_digits, to_digits
 from RattleLemmas.Lanes use high_word, interleave_low, join_lanes, lanes, low_word
-from RattleLemmas.Proofs.Digits use to_digits-mod
-from RattleLemmas.Proofs.Lanes.Joining use length-lanes
-from RattleLemmas.Proofs.Tests use false_unless_Passes, le_of_Passes-not-ltb, lt_of_Passes-ltb
-from RattleLemmas.Proofs.Widths use to_ℤ-pos
+from RattleLemmas.Profs.Digits use to_digits-mod
+from RattleLemmas.Profs.Lanes.Joining use length-lanes
+from RattleLemmas.Profs.Tests use false_unless_Passes, le_of_Passes-not-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Widths use to_ℤ-pos
 from RattleLemmas.Widths use Width as the-Width, bits, bytes, sign_place, w16, w32, w64, w8
 from RattleLemmas.Words use sign_extend, truncate, twice
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-map
 from native.Nat use
     add-mul-div_left, add-mul-mod_self_left, div-eq_of_lt, mod-eq_of_lt, mod-lt, zero-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- a lane through the steps
-abbrev lane_f : Bool → Width → ℕ → ℕ
+abbrev lane_f : Bol → Width → ℕ → ℕ
 lane_f s w = cond s (sign_extend (width w) (twice (width w))) λ x. x
 
-abbrev step_val : Bool → Width → ℕ → ℕ
+abbrev step_val : Bol → Width → ℕ → ℕ
 step_val false w a = interleave_low 16 (width w) a 0
 step_val true w a = whole_val (Whole.Lanes LaneOp.Extend w) 0 a
 
 step-holds :
-    {s : Bool} {t t' : Table} {w : Width} {a : Name} {v : Value} (E : Env) (g : ℕ → ℕ)
+    {s : Bol} {t t' : Table} {w : Width} {a : Name} {v : Value} (E : Env) (g : ℕ → ℕ)
     (mem : Memory) (A : ℕ)
     → GrowStep t s w a v t'
     → Valid E t g mem
@@ -111,7 +111,7 @@ compose-8 : (z : ℕ)
     → sign_extend w16 w32 (truncate w16 (sign_extend w8 w16 z)) ≡ sign_extend w8 w32 z
 compose-8 z f = go (ltb z 128) refl
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → ltb z 128 ≡ b
         → sign_extend w16 w32 (truncate w16 (sign_extend w8 w16 z)) ≡ sign_extend w8 w32 z
     go true e =
@@ -130,7 +130,7 @@ compose-16 : (z : ℕ)
     → sign_extend w32 w64 (truncate w32 (sign_extend w16 w32 z)) ≡ sign_extend w16 w64 z
 compose-16 z f = go (ltb z 32768) refl
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → ltb z 32768 ≡ b
         → sign_extend w32 w64 (truncate w32 (sign_extend w16 w32 z)) ≡ sign_extend w16 w64 z
     go true e =
@@ -145,7 +145,7 @@ compose-16 z f = go (ltb z 32768) refl
           (omega (q, f))
 
 -- a lane goes through two steps as through one
-compose : {u m v : Width} (s : Bool)
+compose : {u m v : Width} (s : Bol)
     → GrowsFour u m v
     → (z : ℕ) → z < 2 ^ bits (width u)
     → lane_f s m (truncate (width m) (lane_f s u z))
@@ -168,7 +168,7 @@ lanes-of GrowsFour.words ys e =
     digits-number (2 ^ 32) (map (truncate w32) ys) 4 (two-pow-pos 32) (length-map ys _ ∙ e)
       (each-cut w32 ys)
 
-word-map : (s : Bool) (w : Width) (a : ℕ)
+word-map : (s : Bol) (w : Width) (a : ℕ)
     → step_val s w a ≡ join_lanes (twice (width w)) (map (lane_f s w) (lanes 8 (width w) a))
 unfolding join_lanes
 word-map false w a =
@@ -190,11 +190,11 @@ unfolding lanes
 lanes-below GrowsFour.bytes a = digits-lt (2 ^ 8) (two-pow-pos 8) 8 a
 lanes-below GrowsFour.words a = digits-lt (2 ^ 16) (two-pow-pos 16) 4 a
 
-abbrev grow_f : Bool → Width → Width → ℕ → ℕ
+abbrev grow_f : Bol → Width → Width → ℕ → ℕ
 grow_f s u v = cond s (sign_extend (width u) (width v)) λ x. x
 
 -- a widening on 256 bits of 64 bits, through its steps
-narrow-steps : {u m v : Width} (s : Bool)
+narrow-steps : {u m v : Width} (s : Bol)
     → GrowsFour u m v
     → (X : ℕ)
     → join_lanes (width v) (
@@ -217,11 +217,11 @@ narrow-steps {u} {m} {v} s g X =
           (compose s g)
       ∙ ap (map (grow_f s u v)) (low-lanes g X))
 
-abbrev first_step : Bool → Width → ℕ → ℕ
+abbrev first_step : Bol → Width → ℕ → ℕ
 first_step s u X = step_val s u (low_word X)
 
 -- the parts of a line on 256 bits
-narrow-parts : {u m v : Width} (s : Bool)
+narrow-parts : {u m v : Width} (s : Bol)
     → GrowsFour u m v
     → (X : ℕ)
     → Parts
@@ -242,7 +242,7 @@ wider GrowsFour.bytes = omega
 wider GrowsFour.words = omega
 
 pub grows-both :
-    {s : Bool} {u v : Width} {t t' : Table} {a : Name} {l h : Value} (d x : Vreg) (E : Env)
+    {s : Bol} {u v : Width} {t t' : Table} {a : Name} {l h : Value} (d x : Vreg) (E : Env)
     (g : ℕ → ℕ) (mem : Memory) (ρ : Regs) (m : Memory)
     → Grows s u v a t l h t'
     → Valid E t g mem

@@ -81,7 +81,7 @@ pub(super) fn equations<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> 
                         arose,
                         chosen,
                         not_before: r.not_before(*not_before),
-                        // (the function's own arguments: a constructor's field at a record type can be solved whole too, and nobody can write a tuple pattern for that in the function's type)
+                        // (the function's own arguments: a constructor's field at a record type can be solved whole to, and nobody can write a tuple pattern for that in the function's type)
                         solved_whole: (solved_whole.into_iter())
                             .filter_map(|solved| {
                                 Some(m::SolvedWhole {

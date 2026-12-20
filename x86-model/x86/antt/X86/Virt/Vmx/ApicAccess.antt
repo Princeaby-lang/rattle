@@ -10,7 +10,7 @@ use X86.Base.Size.{Size32Down-size}
 use X86.Config.Choice.{Choice}
 use X86.Config.Choice.Choice.{apicExitsOptional, debugTrapsInexact, repProbesTarget}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, eqBool, eqNat, eqOption, false, max, modNat,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, eqBol, eqNat, eqOption, false, max, modNat,
   mulNat, none, ofDiscrete, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
   ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
@@ -43,7 +43,7 @@ use X86.Virt.VirtualApic.{
 }
 use X86.Virt.Vmx.Exit.{VmxGuest-apic, VmxGuest-delivers}
 
-unfoldable pub Virt-ApicUse-touch : (x : Virt-ApicUse) (reads : Bool) (loc : Loc) → Virt-ApicUse
+unfoldable pub Virt-ApicUse-touch : (x : Virt-ApicUse) (reads : Bol) (loc : Loc) → Virt-ApicUse
 Virt-ApicUse-touch x reads loc =
     let size = List.foldl (λ n a. max n (a + 1 - (Virt-apicWindow + x.offset))) x.size loc in
     record x { size = size; reads = x.reads || (reads && x.size == 0 && size != 0) }
@@ -51,7 +51,7 @@ Virt-ApicUse-touch x reads loc =
 -- What the program does in the window, on a path where memory is zero and no page faults.
 -- A fault tells nothing once a value was `guessed`.
 unfoldable pub Prog-apicUse :
-    {α : Type 0} (guessed : Bool) (x : Virt-ApicUse) → Prog α → Option Virt-ApicUse
+    {α : Type 0} (guessed : Bol) (x : Virt-ApicUse) → Prog α → Option Virt-ApicUse
 Prog-apicUse guessed x (ask (translate la _) k) = Prog-apicUse guessed x (k (ok (Bits.toNat la)))
 Prog-apicUse guessed x (ask (load loc) k) =
     Prog-apicUse true (Virt-ApicUse-touch x true loc) (k (Bits.ofNat (8 * List.length loc) 0))
@@ -77,7 +77,7 @@ Translation-apicOffset (pageFault (nested f)) =
     if NestedFault-reachesApic f then some (f.target.address % pageBytes) else none
 Translation-apicOffset _ = none
 
-unfoldable pub Exception-reachesApic : Exception → Bool
+unfoldable pub Exception-reachesApic : Exception → Bol
 Exception-reachesApic (pageFault _ _ cause) =
     Option.isSome (Translation-apicOffset (pageFault cause))
 Exception-reachesApic _ = false
@@ -98,7 +98,7 @@ Exception-asWrite (pageFault la acc (nested f)) =
     pageFault la acc (nested (record f { target.access = write }))
 Exception-asWrite e = e
 
-unfoldable pub Choice-isProbe : Choice → Bool
+unfoldable pub Choice-isProbe : Choice → Bol
 Choice-isProbe repProbesTarget = true
 Choice-isProbe _ = false
 
@@ -132,14 +132,14 @@ unfoldable pub VmxGuest-readableRegisters : List Nat
 VmxGuest-readableRegisters =
     version ∷ VmxGuest-writableRegisters ++ List.map (λ x. isr + 16 * x) (List.range 24)
 
-unfoldable pub VmxGuest-offers : (g : VmxGuest) (registers : List Nat) (offset : Nat) → Bool
+unfoldable pub VmxGuest-offers : (g : VmxGuest) (registers : List Nat) (offset : Nat) → Bol
 VmxGuest-offers g registers offset =
     offset == tpr
     || (VmxGuest-delivers g && List.contains [ eoi, icrLow ] offset)
     || (Vmcs-has g.vmcs VmxControl.apicRegisters && List.contains registers (offset - offset % 16))
 
--- Either answer. Unlike `anyBool`, the first choice gives `true`.
-unfoldable pub VmxGuest-either : Prog Bool
+-- Either answer. Unlike `anyBol`, the first choice gives `true`.
+unfoldable pub VmxGuest-either : Prog Bol
 VmxGuest-either = Prog.bind (Prog.anyUpTo 1) λ k. ret (k == 0)
 
 -- `numeric` ones use x87, vector, mask or tile registers. SDM 3C 32.4.4.
@@ -149,11 +149,11 @@ pub data VmxGuest-Operation : Type 0 where
 instance abbrev pub eqVmxGuest-Operation : DecidableEq VmxGuest-Operation
 eqVmxGuest-Operation = ofDiscrete hlevel
 
-unfoldable pub VmxGuest-readable : (g : VmxGuest) (x : Virt-ApicUse) → Bool
+unfoldable pub VmxGuest-readable : (g : VmxGuest) (x : Virt-ApicUse) → Bol
 VmxGuest-readable g x = ! x.reads || VmxGuest-offers g VmxGuest-readableRegisters x.offset
 
 -- IPI virtualization may let the command register be read (Intel erratum SPR164).
-unfoldable pub VmxGuest-fits : (g : VmxGuest) (x : Virt-ApicUse) → Bool
+unfoldable pub VmxGuest-fits : (g : VmxGuest) (x : Virt-ApicUse) → Bol
 VmxGuest-fits g x =
     let sends = Vmcs-has g.vmcs VmxControl.ipiVirtualization in
     let leaks = sends && List.contains [ icrLow, icrHigh ] (x.offset - x.offset % 16) in
@@ -165,11 +165,11 @@ VmxGuest-fits g x =
 
 -- A read of the place just written need not exit, and a lock may, against SDM 3C 32.4.
 unfoldable pub VmxGuest-virtualizes :
-    (g : VmxGuest) (kind : VmxGuest-Operation) (doubtful : Bool) (write : Option Virt-ApicUse)
+    (g : VmxGuest) (kind : VmxGuest-Operation) (doubtful : Bol) (write : Option Virt-ApicUse)
     (x : Virt-ApicUse)
-    → Prog Bool
+    → Prog Bol
 VmxGuest-virtualizes g kind doubtful write x =
-    let sameSize : Virt-ApicUse → Bool = λ y. x.size == y.size || x.size == 0 || y.size == 0 in
+    let sameSize : Virt-ApicUse → Bol = λ y. x.size == y.size || x.size == 0 || y.size == 0 in
     let usual = VmxGuest-fits g x && Option.all (λ y. x.offset == y.offset && sameSize y) write in
     let unsure =
       doubtful || ! VmxGuest-readable g x || x.locks || (! x.writes && Option.isSome write) in
@@ -210,7 +210,7 @@ VmxGuest-noteWrite x = Prog.request (virt (VirtReq.notify (GuestNotice.writesApi
 -- An unseen use that turns out not to fit exits now.
 unfoldable pub VmxGuest-beforeRequest : (g : VmxGuest) (s : Redirected) (q : Req) → Prog Unit
 VmxGuest-beforeRequest g s q =
-    let misfit : Virt-ApicUse → Bool = λ x.
+    let misfit : Virt-ApicUse → Bol = λ x.
       List.contains (Req-touched q) (VmxGuest-apic g + x.offset)
       && ! (
           List.head? (Req-touched q) == some (VmxGuest-apic g + x.offset)

@@ -29,7 +29,7 @@ from RattlePruning.Pruned use MayReplace, starting_at
 from RattlePruning.Selections use Selection, a_method, a_static, by_body
 from RattleTables.Table use IsIn, gather
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -47,7 +47,7 @@ abbrev mutual
 
 -- As `Covers`, where only the statics that are `shown` count, and a run finds no other.
 pub record Shows (program : Program) (instance : Instances) (main : FunctionId)
-    (Used : Name → Type 0) (Selected : Selection → Type 0) (shown : StaticId → Bool) : Type 0 where
+    (Used : Name → Type 0) (Selected : Selection → Type 0) (shown : StaticId → Bol) : Type 0 where
   pub has_main : Used main
   pub has_inputs :
       (shown input_bytes_id ≡ true)
@@ -117,45 +117,45 @@ static_layout declarations it =
     bind (instantiate declarations (record { parameter_count = 0; terms = it.terms }) [])
       λ terms. type_layout (record { declarations = declarations; environment = terms }) it.type
 
--- It has room to be aligned, wherever the hole is.
-abbrev pub room_in : Option Layout → ℕ
-room_in (some layout) = layout.size + layout.align
-room_in none = 0
+-- It has rom to be aligned, wherever the hole is.
+abbrev pub rom_in : Option Layout → ℕ
+rom_in (some layout) = layout.size + layout.align
+rom_in none = 0
 
 abbrev pub CanAlign : Option Layout → Type 0
 CanAlign (some layout) = 0 < layout.align
 CanAlign none = Unit
 
-mod _ (declarations : Declarations) (shown : StaticId → Bool) where
-  abbrev pub room_for : List Static → ℕ
-  room_for [] = 0
-  room_for (it ∷ rest) =
-      cond (shown it.id) 0 (room_in (static_layout declarations it)) + room_for rest
+mod _ (declarations : Declarations) (shown : StaticId → Bol) where
+  abbrev pub rom_for : List Static → ℕ
+  rom_for [] = 0
+  rom_for (it ∷ rest) =
+      cond (shown it.id) 0 (rom_in (static_layout declarations it)) + rom_for rest
 
   pub record MayGo (it : Static) : Type 0 where
     pub is_hidden : shown it.id ≡ false
     pub can_align : CanAlign (static_layout declarations it)
     pub has_arrays : 0 < declarations.limits.max_type_depth
 
-  pub data Vacates : (has_hole : Bool) (old new : List Static) → Type 0 where
-    none_left : {has_hole : Bool} → Vacates has_hole [] []
-    keeps : {has_hole : Bool} {old new : List Static} (it : Static)
+  pub data Vacates : (has_hole : Bol) (old new : List Static) → Type 0 where
+    none_left : {has_hole : Bol} → Vacates has_hole [] []
+    keeps : {has_hole : Bol} {old new : List Static} (it : Static)
         → shown it.id ≡ true
         → Vacates has_hole old new
         → Vacates has_hole (it ∷ old) (it ∷ new)
-    opens : {old new : List Static} (it : Static) (room : ℕ)
+    opens : {old new : List Static} (it : Static) (rom : ℕ)
         → MayGo it
-        → room_for (it ∷ old) ≤ room
-        → room ≤ max_type_size declarations.target
+        → rom_for (it ∷ old) ≤ rom
+        → rom ≤ max_type_size declarations.target
         → Vacates true old new
-        → Vacates false (it ∷ old) (zeros it.id room ∷ new)
+        → Vacates false (it ∷ old) (zeros it.id rom ∷ new)
     empties : {old new : List Static} (it : Static)
         → MayGo it
         → Vacates true old new
         → Vacates true (it ∷ old) (zeros it.id 0 ∷ new)
 
 -- A static's block has the static's position.
-abbrev pub is_hidden : List Static → (shown : StaticId → Bool) → BlockId → Bool
+abbrev pub is_hidden : List Static → (shown : StaticId → Bol) → BlockId → Bol
 is_hidden statics shown position = elim (get_elem? statics position) [
   | some it ↦ not (shown it.id)
   | none ↦ false
@@ -164,7 +164,7 @@ is_hidden statics shown position = elim (get_elem? statics position) [
 abbrev pub with_statics : Program → List Static → Program
 with_statics program statics = record program { statics = statics }
 
-abbrev pub may_select : (used : Name → Bool) → Selection → Bool
+abbrev pub may_select : (used : Name → Bol) → Selection → Bol
 may_select _ (a_method _ _) = true
 may_select used (a_static id) = used id
 
@@ -172,7 +172,7 @@ pub record IsVacated (source : Program) (instance : Instances) (main : FunctionI
     (statics : List Static) : Type 0 where
   pub is_tame : IsTame source.foreign
   pub ignore_ids : CallsIgnoreIds source.system_calls
-  pub used : Name → Bool
+  pub used : Name → Bol
   pub shows :
       Shows source instance main (λ id. used id ≡ true) (λ it. may_select used it ≡ true) used
   pub vacates : Vacates source.declarations used false source.statics statics

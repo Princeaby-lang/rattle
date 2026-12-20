@@ -11,7 +11,7 @@ from Rattle.check_alloc.specs.Walked use
     Adds, Did, Frees, Moved, Ready, Whole, between, equations_of, names_of, side_of
 from Rattle.equation.types use Equation, Pair
 from Rattle.equation_func.types use equations-Entries as Entries, state-State as State
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.types use Run
 from Rattle.wide_low.specs.Func use Func
 from Rattle.wide_low.types use Loc
@@ -21,7 +21,7 @@ from std.Path use ◌≡◌
 
 abbrev pub walk-body : (generics : _) → goal.walk-body-given {0} generics
 walk-body generics = record {
-  loop-x = λ now.
+  lop-x = λ now.
       (now.x ≤ now.x_end)
       × (now.l ≤ now.l_end)
       × (now.l-initial ≤ now.l)
@@ -32,7 +32,7 @@ walk-body generics = record {
             (between now.after.now.insts now.l-initial now.l_end)
             (between now.before.now.insts now.x now.x_end)
             (between now.after.now.insts now.l now.l_end));
-  loop-x-measure = λ now. now.x_end - now.x;
+  lop-x-measure = λ now. now.x_end - now.x;
 }
 
 abbrev pub blank : Pair
@@ -40,8 +40,8 @@ blank = record { before = Loc.Gpr (record { n = 0 }); after = Loc.Gpr (record { 
 
 abbrev pub walk-conds : (generics : _) → goal.walk-conds-given {0} generics
 walk-conds generics = record {
-  loop-k = λ now.
-      loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
+  lop-k = λ now.
+      lops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-at.
           (k-at ≤ now.p.nreads)
           × Ready now.st.old
@@ -54,8 +54,8 @@ walk-conds generics = record {
 
 abbrev pub walk-op : (generics : _) → goal.walk-op-given {0} generics
 walk-op generics = record {
-  loop-k = λ now.
-      loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
+  lop-k = λ now.
+      lops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-at.
           (k-at ≤ now.p.nreads)
           × Ready now.st.old
@@ -64,8 +64,8 @@ walk-op generics = record {
             × ((j : ℕ)
                 → j < k-at
                 → Read here (names_of now.st-initial.old) (get_or now.p.reads j blank));
-  loop-k-2 = λ now.
-      loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
+  lop-k-2 = λ now.
+      lops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-2-at.
           (k-2-at ≤ now.p.nwrites)
           × Ready now.st.old
@@ -76,19 +76,19 @@ walk-op generics = record {
 
 abbrev pub walk-skip : (generics : _) → goal.walk-skip-given {0} generics
 walk-skip generics = record {
-  loop-row = λ now.
+  lop-row = λ now.
       Moved now.side-initial.old now.side.old
       × (now.from ≤ now.row)
       × (now.row ≤ now.end)
       × (Whole now.side.old
           → Frees generics.M-Machine.target (side_of now.side-initial.old)
               (between now.f.now.insts now.from now.row) (side_of now.side.old));
-  loop-row-measure = λ now. now.end - now.row;
+  lop-row-measure = λ now. now.end - now.row;
 }
 
 abbrev pub walk-skip_after : (generics : _) → goal.walk-skip_after-given {0} generics
 walk-skip_after generics = record {
-  loop-row = λ now.
+  lop-row = λ now.
       (now.from ≤ now.row)
       × (now.row ≤ now.end)
       × Ready now.st.old
@@ -96,7 +96,7 @@ walk-skip_after generics = record {
           Adds generics.M-Machine.target now.args.st.old now.st.old
             (between now.after.now.insts now.from now.end)
             (between now.after.now.insts now.row now.end));
-  loop-row-measure = λ now. now.end - now.row;
+  lop-row-measure = λ now. now.end - now.row;
 }
 
 abbrev pub target : {O C : Type 0} → Func O C → Run → ℕ → ℕ
@@ -109,8 +109,8 @@ Meets t st f g r s here j =
 
 abbrev pub walk-table : (generics : _) → goal.walk-table-given {0} generics
 walk-table generics = record {
-  loop-k = λ now.
-      loops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
+  lop-k = λ now.
+      lops.Ranged now.k-initial (λ at. now.k-initial ≤ now.k-end → at ≤ now.k-end) now.k
         λ k-at.
           (k-at ≤ now.cases.len)
           × Ready now.st.old

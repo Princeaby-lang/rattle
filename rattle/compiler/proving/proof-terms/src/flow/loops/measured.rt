@@ -14,7 +14,7 @@ use crate::terms::refusals::Flaw;
 use derivation::State;
 
 /// Whether no part of it may be lent, moved or pinned at the head.
-pub(super) fn is_all_at_hand<'a>(variable: Variable<'a>, head: &Join<'a>) -> bool {
+pub(super) fn is_all_at_hand<'a>(variable: Variable<'a>, head: &Join<'a>) -> bol {
     for (part, state) in head.may_be() {
         if part.variable == variable
             && !matches!(*state, State::NeedsDrop | State::InvariantBroken)
@@ -25,7 +25,7 @@ pub(super) fn is_all_at_hand<'a>(variable: Variable<'a>, head: &Join<'a>) -> boo
     true
 }
 
-pub(super) fn may_be_broken<'a>(variable: Variable<'a>, head: &Join<'a>) -> bool {
+pub(super) fn may_be_broken<'a>(variable: Variable<'a>, head: &Join<'a>) -> bol {
     for (part, state) in head.may_be() {
         if part.variable == variable && *state == State::InvariantBroken {
             return true;
@@ -76,7 +76,7 @@ impl<'a> Builder<'a> {
         }
         for (name, place) in &measure.opened {
             for ((_, declared), model) in measure.variables.iter().zip(models) {
-                if declared.variable == self.function.places().root(*place) {
+                if declared.variable == self.function.places().rot(*place) {
                     values.push((name.clone(), self.fields_from(*place, *model)));
                 }
             }
@@ -86,7 +86,7 @@ impl<'a> Builder<'a> {
 
     fn fields_from(&mut self, place: Place<'a>, of_variable: Expr<'a>) -> Typed<'a> {
         let (x, places) = (self.exprs, self.function.places());
-        let mut value = self.value_of(&self.state, places.root(place));
+        let mut value = self.value_of(&self.state, places.rot(place));
         value.model = of_variable;
         for link in Climb::to_variable(places, place).links().iter().rev() {
             value = self.part_of(&self.state, value, link.parent, link.step);

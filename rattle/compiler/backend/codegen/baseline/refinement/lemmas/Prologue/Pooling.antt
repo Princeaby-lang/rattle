@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Setting up a pool, and where every buffer is once the prologue ends.
+-- Setting up a pol, and where every buffer is once the prologue ends.
 
 from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use ForEach, Placement
@@ -16,7 +16,7 @@ from Rattle.x64_refinement.specs.Convention use type_size
 from Rattle.x64_refinement.specs.Instructions use Rax, Rbp, Rdx, Register, Rsp
 from Rattle.x64_refinement.specs.Internal.Codegen use StoreWord, size_in
 from Rattle.x64_refinement.specs.Internal.Frame use
-    IsMate, home, home_size, is_lent, is_pooled, local_repr, pool_of, pool_size, rank
+    IsMate, home, home_size, is_lent, is_poled, local_repr, pol_of, pol_size, rank
 from Rattle.x64_refinement.specs.Internal.Prologue use
     SetUp, SetUpByRank, SetUpFirst, SetUpSecond, is_open
 from Rattle.x64_refinement.specs.Lemmas.Activation use
@@ -24,7 +24,7 @@ from Rattle.x64_refinement.specs.Lemmas.Activation use
     the_declarations
 from Rattle.x64_refinement.specs.Lemmas.Control.Alignment use layout_is_bounded, masks
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
-    Kept, buffer_size, home_address, kept, open_is_unlent, room_size
+    Kept, buffer_size, home_address, kept, open_is_unlent, rom_size
 from Rattle.x64_refinement.specs.Lemmas.Operands use effective-below, run_load_word, run_lower_stack
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Loans use one_lent
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Locals use
@@ -32,21 +32,21 @@ from Rattle.x64_refinement.specs.Lemmas.Prologue.Locals use
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
     home_bounds, is_free, read_private, stored_or_same, write_private
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use ◌&◌
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pools use
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Pols use
     IsMember, in_order, mate, member, same_mate, same_size, second_is_mate, second_of, shares
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Received use HasStarted, is_argument
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Sizes use
-    IsWordFor, buffer_at, buffer_room, room_cases, same_buffer_size, size_of_buffer, stack_after,
+    IsWordFor, buffer_at, buffer_rom, rom_cases, same_buffer_size, size_of_buffer, stack_after,
     stack_grows, taken, taken_alone, taken_by_other, taken_by_second
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use reading_layout, run_own_local_table
 from RattleFunction.Processor use overflow
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Syntax use Local, local_types
 from RattleMachine.Thread use Computation
 from RattleTables.Stored use Tables
 from native.List use length
 from native.Nat use div-le_self, div-mul-le_self, mul-le-mul_right, mul_comm, suc-mul
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -55,83 +55,83 @@ is_further : (a b stride : ℕ) → a < b → a * stride + stride ≤ b * stride
 is_further a b stride is_less = omega only (mul-le-mul_right stride is_less, suc-mul a stride)
 
 mod _ {linked : Linked} (this : Activation linked) where
-  same_room : {local other place : ℕ}
+  same_rom : {local other place : ℕ}
       → IsMember this.plan local
       → IsMate this.plan local other place
       → buffer_size this other ≡ buffer_size this local
-  same_room {local} {other} it is_mate =
+  same_rom {local} {other} it is_mate =
       same_buffer_size this other local (
-        (shares this.plan other _ (is_mate.same_pool ∙ it.is_in)).is_open
+        (shares this.plan other _ (is_mate.same_pol ∙ it.is_in)).is_open
         ∙ sym it.is_shared.is_open)
 
   -- The local whose set-up takes the stack for this one's buffer.
   owner : Local → Local
-  owner local = cond (is_pooled this.plan local) (second_of this.plan local) local
+  owner local = cond (is_poled this.plan local) (second_of this.plan local) local
 
   pub buffer_of : Local → ℕ
   buffer_of local =
-      cond (is_pooled this.plan local)
+      cond (is_poled this.plan local)
         (frame_base this
           - stack_after this (suc (second_of this.plan local))
-          + rank this.plan local * buffer_room this local)
+          + rank this.plan local * buffer_rom this local)
         (buffer_at this local)
 
   pub buffer_alone :
-      (local : Local) → is_pooled this.plan local ≡ false → buffer_of local ≡ buffer_at this local
+      (local : Local) → is_poled this.plan local ≡ false → buffer_of local ≡ buffer_at this local
   unfolding buffer_of
   buffer_alone _ alone = rw alone
 
-  owns_itself : (local : Local) → is_pooled this.plan local ≡ false → owner local ≡ local
+  owns_itself : (local : Local) → is_poled this.plan local ≡ false → owner local ≡ local
   unfolding owner
   owns_itself _ alone = rw alone
 
   owned_by_second :
-      (local : Local) → is_pooled this.plan local ≡ true → owner local ≡ second_of this.plan local
+      (local : Local) → is_poled this.plan local ≡ true → owner local ≡ second_of this.plan local
   unfolding owner
-  owned_by_second _ pooled = rw pooled
+  owned_by_second _ poled = rw poled
 
-  buffer_pooled : (local : Local)
-      → is_pooled this.plan local ≡ true
+  buffer_poled : (local : Local)
+      → is_poled this.plan local ≡ true
       → buffer_of local
         ≡ frame_base this
           - stack_after this (suc (owner local))
-          + rank this.plan local * buffer_room this local
+          + rank this.plan local * buffer_rom this local
   unfolding buffer_of owner
-  buffer_pooled _ pooled = rw pooled
+  buffer_poled _ poled = rw poled
 
   owner_is_mate :
       {local : Local} → IsMember this.plan local → IsMate this.plan local (owner local) 1
   owner_is_mate {local} it =
-      subst (λ other. IsMate this.plan local other 1) (sym (owned_by_second local it.is_pooled))
+      subst (λ other. IsMate this.plan local other 1) (sym (owned_by_second local it.is_poled))
         (second_is_mate this.plan it)
 
   mod _ (fits : stack_after this (length (local_types this.plan.f)) ≤ frame_base this) where
     abbrev IsInShare : Local → Type 0
     IsInShare local =
         (owner local < length (local_types this.plan.f))
-        × (frame_base this + room_size this local
+        × (frame_base this + rom_size this local
             ≤ buffer_of local + stack_after this (suc (owner local)))
         × (buffer_of local + buffer_size this local + stack_after this (owner local)
             ≤ frame_base this)
 
     in_share : (local : Local) → local < length (local_types this.plan.f) → IsInShare local
     in_share local exists =
-        by_test (is_pooled this.plan local)
-          (λ pooled.
-            let it = member this.plan local pooled in
+        by_test (is_poled this.plan local)
+          (λ poled.
+            let it = member this.plan local poled in
             let is_mate = owner_is_mate it in
             let second = mate this.plan it is_mate in
             let is_own = second.is_shared.is_variable.1 in
-            let size = pool_size this.plan local in
-            let stride = buffer_room this local in
+            let size = pol_size this.plan local in
+            let stride = buffer_rom this local in
             let takes : taken this (owner local) ≡ stride * size =
-              taken_by_second this _ second.is_pooled is_mate.has_rank
-              ∙ rw (same_room it is_mate, same_size this.plan _ local is_mate.same_pool) in
-            let no_room : room_size this local ≡ 0 =
-              grind_qf only (room_cases this local, it.is_shared.no_spare) in
+              taken_by_second this _ second.is_poled is_mate.has_rank
+              ∙ rw (same_rom it is_mate, same_size this.plan _ local is_mate.same_pol) in
+            let no_rom : rom_size this local ≡ 0 =
+              grind_qf only (rom_cases this local, it.is_shared.no_spare) in
             (is_own,
-              omega only (buffer_pooled local pooled, no_room, fits, stack_grows this _ _ is_own),
-              omega only (buffer_pooled local pooled, takes, fits, stack_grows this _ _ is_own,
+              omega only (buffer_poled local poled, no_rom, fits, stack_grows this _ _ is_own),
+              omega only (buffer_poled local poled, takes, fits, stack_grows this _ _ is_own,
                 is_further (rank this.plan local) size stride it.is_counted.0,
                 mul_comm stride size)))
           λ alone.
@@ -144,7 +144,7 @@ mod _ {linked : Linked} (this : Activation linked) where
 
     pub buffer_is_inside : (local : Local)
         → local < length (local_types this.plan.f)
-        → (frame_base this + room_size this local
+        → (frame_base this + rom_size this local
             ≤ buffer_of local + stack_after this (length (local_types this.plan.f)))
           × (buffer_of local + buffer_size this local + stack_after this 0 ≤ frame_base this)
     buffer_is_inside local exists =
@@ -152,58 +152,58 @@ mod _ {linked : Linked} (this : Activation linked) where
         omega only (it, stack_grows this _ _ it.0, stack_grows this 0 (owner local) omega)
 
     not_shared : (a b : Local)
-        → is_pooled this.plan a ≡ false
-        → is_pooled this.plan b ≡ true
+        → is_poled this.plan a ≡ false
+        → is_poled this.plan b ≡ true
         → ¬ (owner a ≡ owner b)
-    not_shared a b alone pooled same =
-        let it = member this.plan b pooled in
-        cc only (alone, (mate this.plan it (owner_is_mate it)).is_pooled, same, owns_itself a alone)
+    not_shared a b alone poled same =
+        let it = member this.plan b poled in
+        cc only (alone, (mate this.plan it (owner_is_mate it)).is_poled, same, owns_itself a alone)
 
-    in_one_pool : (a b : Local)
+    in_one_pol : (a b : Local)
         → a < b
         → IsMember this.plan a
         → IsMember this.plan b
         → owner a ≡ owner b
-        → buffer_of a + buffer_size this a + room_size this b ≤ buffer_of b
-    in_one_pool a b is_before first second same =
-        let is_in : pool_of this.plan b ≡ pool_of this.plan a =
-          cc only (same, (owner_is_mate first).same_pool, (owner_is_mate second).same_pool) in
+        → buffer_of a + buffer_size this a + rom_size this b ≤ buffer_of b
+    in_one_pol a b is_before first second same =
+        let is_in : pol_of this.plan b ≡ pol_of this.plan a =
+          cc only (same, (owner_is_mate first).same_pol, (owner_is_mate second).same_pol) in
         let is_mate : IsMate this.plan a b (rank this.plan b) = record {
-          same_pool = is_in;
+          same_pol = is_in;
           has_rank = refl;
         } in
         let is_earlier : rank this.plan a < rank this.plan b =
           omega only
             (is_before, in_order this.plan a b first.term first.is_in (is_in ∙ first.is_in)) in
-        let no_room : room_size this b ≡ 0 =
-          grind_qf only (room_cases this b, second.is_shared.no_spare) in
-        let stride = buffer_room this a in
+        let no_rom : rom_size this b ≡ 0 =
+          grind_qf only (rom_cases this b, second.is_shared.no_spare) in
+        let stride = buffer_rom this a in
         let is_later : buffer_of b
             ≡ frame_base this - stack_after this (suc (owner a)) + rank this.plan b * stride =
-          buffer_pooled b second.is_pooled ∙ rw (← same, same_room first is_mate) in
-        omega only (buffer_pooled a first.is_pooled, is_later, no_room,
+          buffer_poled b second.is_poled ∙ rw (← same, same_rom first is_mate) in
+        omega only (buffer_poled a first.is_poled, is_later, no_rom,
           is_further (rank this.plan a) (rank this.plan b) stride is_earlier)
 
     pub buffers_are_apart : (a b : Local)
         → a < b
         → b < length (local_types this.plan.f)
-        → (buffer_of b + buffer_size this b + room_size this a ≤ buffer_of a)
-          ⊎ (buffer_of a + buffer_size this a + room_size this b ≤ buffer_of b)
+        → (buffer_of b + buffer_size this b + rom_size this a ≤ buffer_of a)
+          ⊎ (buffer_of a + buffer_size this a + rom_size this b ≤ buffer_of b)
     buffers_are_apart a b is_before exists =
         let first = in_share a (omega only (is_before, exists)) in
         let second = in_share b exists in
         by_equality (owner a) (owner b)
           (λ same.
-            by_test (is_pooled this.plan a)
-              (λ a_is_pooled.
-                by_test (is_pooled this.plan b)
-                  (λ b_is_pooled. inr (
-                    in_one_pool a b is_before (member this.plan a a_is_pooled)
-                      (member this.plan b b_is_pooled) same))
-                  λ b_is_alone. absurd (not_shared b a b_is_alone a_is_pooled (sym same)))
+            by_test (is_poled this.plan a)
+              (λ a_is_poled.
+                by_test (is_poled this.plan b)
+                  (λ b_is_poled. inr (
+                    in_one_pol a b is_before (member this.plan a a_is_poled)
+                      (member this.plan b b_is_poled) same))
+                  λ b_is_alone. absurd (not_shared b a b_is_alone a_is_poled (sym same)))
               λ a_is_alone.
-                by_test (is_pooled this.plan b)
-                  (λ b_is_pooled. absurd (not_shared a b a_is_alone b_is_pooled same))
+                by_test (is_poled this.plan b)
+                  (λ b_is_poled. absurd (not_shared a b a_is_alone b_is_poled same))
                   λ b_is_alone. absurd (
                     omega only
                       (same, is_before, owns_itself a a_is_alone, owns_itself b b_is_alone)))
@@ -215,19 +215,19 @@ mod _ {linked : Linked} (this : Activation linked) where
             ]
 
   pub finds_member : (local first second stride lowest : ℕ)
-      → is_pooled this.plan local ≡ true
+      → is_poled this.plan local ≡ true
       → IsMate this.plan local first 0 × IsMate this.plan local second 1
       → IsWordFor this first stride × IsWordFor this second lowest
       → lowest + rank this.plan local * stride ≡ buffer_of local
-  finds_member local first second stride lowest pooled mates words =
-      let it = member this.plan local pooled in
-      let is_stride : stride ≡ buffer_room this local =
-        words.0.if_first (mate this.plan it mates.0).is_pooled mates.0.has_rank
-        ∙ rw (same_room it mates.0) in
+  finds_member local first second stride lowest poled mates words =
+      let it = member this.plan local poled in
+      let is_stride : stride ≡ buffer_rom this local =
+        words.0.if_first (mate this.plan it mates.0).is_poled mates.0.has_rank
+        ∙ rw (same_rom it mates.0) in
       let is_owner = same_mate this.plan it (owner_is_mate it) mates.1 in
-      omega only (rw is_owner at (buffer_pooled local pooled),
+      omega only (rw is_owner at (buffer_poled local poled),
         ap (λ n. rank this.plan local * n) is_stride,
-        words.1.if_second (mate this.plan it mates.1).is_pooled mates.1.has_rank)
+        words.1.if_second (mate this.plan it mates.1).is_poled mates.1.has_rank)
 
 rounds_up : (size : ℕ) → size < 2 ^ 63 → wrap (size + 16 + 0) / 16 * 16 ≡ (size + 16) / 16 * 16
 rounds_up _ is_small = omega only is_small
@@ -309,7 +309,7 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                     this.host.is_linked.is_for_x86 shown.has_layout).0 in
               let raised = add_with Rax 16 0 (set_register Rax size with_table) in
               let stride = bit_and (raised.register Rax) (2 ^ 64 - 16) in
-              let is_stride : stride % 2 ^ 64 ≡ buffer_room this local = omega only (sizes,
+              let is_stride : stride % 2 ^ 64 ≡ buffer_rom this local = omega only (sizes,
                 masks (raised.register Rax) 4 (omega only) omega
                   ∙ rounds_up size (omega only sizes)) in
               go code.rest.first tt shown.size.can_read refl (
@@ -319,13 +319,13 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                       code.rest.rest.rest.rest
                       (record {
                         has_registers = omega only (limits,
-                            taken_by_other this local it.is_pooled
+                            taken_by_other this local it.is_poled
                               λ never. omega only (never, is_first));
                         keeps_others = refl;
                         writes = λ _. inl refl;
                       })
                       (record {
-                        if_alone = λ alone. absurd (cc only (alone, it.is_pooled));
+                        if_alone = λ alone. absurd (cc only (alone, it.is_poled));
                         if_first = λ _ _. is_stride;
                         if_second = λ _ never. absurd (omega only (never, is_first));
                       }))))
@@ -337,14 +337,14 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
         let first = second.first in
         let leader = mate this.plan it second.is_first in
         let is_before : first < local = omega only (is_second, second.is_first.has_rank,
-          in_order this.plan first local _ (second.is_first.same_pool ∙ it.is_in) it.is_in) in
+          in_order this.plan first local _ (second.is_first.same_pol ∙ it.is_in) it.is_in) in
         let limits =
           home_limits this set_up exists
           & home_bounds this this.plan set_up.fits_stack first leader.is_shared.is_variable.1
           & set_up.fits_stack
           & ap home_size leader.is_shared.is_open in
-        let size = pool_size this.plan local in
-        let stride = buffer_room this local in
+        let size = pol_size this.plan local in
+        let stride = buffer_rom this local in
         let limit = 2 ^ 62 / size in
         let address = effective (home this.plan first) s in
         let is_home : address ≡ home_address this first =
@@ -355,15 +355,15 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
             (ap is_open leader.is_shared.is_open) in
         let is_stride : load 8 address s.bytes ≡ stride =
           ap (λ a. load 8 a s.bytes) is_home
-          ∙ has_word.if_first leader.is_pooled second.is_first.has_rank
-          ∙ rw (same_room this it second.is_first) in
+          ∙ has_word.if_first leader.is_poled second.is_first.has_rank
+          ∙ rw (same_rom this it second.is_first) in
         let loaded = set_register Rdx limit (set_register Rax stride s) in
         let tested = set_flags (compared stride limit) loaded in
         let may_stop : MayStop (record { goal = goal; frames = this.start.frames }) tree
             (heap at goal tree started tables) =
           frame_overflows refl in
         let steps = code.rest.rest.rest in
-        let takes = taken_by_second this local it.is_pooled is_second in
+        let takes = taken_by_second this local it.is_poled is_second in
         go code.first tt
           (read_private this (heap at goal tree started tables) _ 8
             λ a inside. is_free this a (omega only (limits, is_home, inside)))
@@ -395,8 +395,8 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                                 (cc only set_up.keeps_others, omega only limits,
                                   omega only is_small, is_rsp)
                                 (λ _. may_stop)
-                                λ flags has_room.
-                                  let facts = limits & is_rsp & has_room & takes in
+                                λ flags has_rom.
+                                  let facts = limits & is_rsp & has_rom & takes in
                                   run_store_home Rsp _
                                     (set_register Rsp (lowered.register Rdx)
                                       (set_flags flags lowered))
@@ -407,7 +407,7 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
                                       writes = λ _. inl refl;
                                     })
                                     (record {
-                                      if_alone = λ alone. absurd (cc only (alone, it.is_pooled));
+                                      if_alone = λ alone. absurd (cc only (alone, it.is_poled));
                                       if_first = λ _ never. absurd (omega only (never, is_second));
                                       if_second = λ _ _. omega only facts;
                                     })))) in
@@ -424,12 +424,12 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
         is_set_up s
           (record {
             has_registers = omega only (set_up.has_registers,
-                taken_by_other this local it.is_pooled λ never. omega only (never, is_later));
+                taken_by_other this local it.is_poled λ never. omega only (never, is_later));
             keeps_others = refl;
             writes = λ _. inl refl;
           })
           (record {
-            if_alone = λ alone. absurd (cc only (alone, it.is_pooled));
+            if_alone = λ alone. absurd (cc only (alone, it.is_poled));
             if_first = λ _ never. absurd (omega only (never, is_later));
             if_second = λ _ never. absurd (omega only (never, is_later));
           }))
@@ -441,10 +441,10 @@ mod _ (at : Placement) {this : Activation at.image} (goal : Goal (runner_of this
       → ((t : Core) → AreSetUp this tables (suc local) (kept t) → Goes to t)
       → Goes from s
   run_set_up local from to s exists set_up code rest =
-      by_test (is_pooled this.plan local)
-        (λ pooled.
-          run_member local (member this.plan local pooled) to s set_up rest from _ refl
-            (rw pooled at code))
+      by_test (is_poled this.plan local)
+        (λ poled.
+          run_member local (member this.plan local poled) to s set_up rest from _ refl
+            (rw poled at code))
         λ alone.
           by_test (is_lent this.plan local)
             (λ lent.

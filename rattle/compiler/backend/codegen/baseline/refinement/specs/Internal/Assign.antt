@@ -24,7 +24,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, Local, Operand, Rvalue, Ty, c_function_pointer, static_pointer, thread_local_pointer
 from RattleTables.Requests use vtable_request
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 
 mod _ (plan : Plan) where
   -- These leave a scalar in `rax`.
@@ -36,7 +36,7 @@ mod _ (plan : Plan) where
   ValueCode _ (Mir.rounding_cast _ from to source) = CastValue plan from to source
   ValueCode _ (Mir.truncating_cast from to source) = TruncatedValue plan from to source
   ValueCode _ (Mir.bit_cast _ _ source) = LoadScalar plan Rax source
-  ValueCode _ (Mir.choose_bits _ source) = LoadScalar plan Rax source
+  ValueCode _ (Mir.chose_bits _ source) = LoadScalar plan Rax source
   ValueCode _ (c_function_pointer id) = CFunctionPointer id
   ValueCode _ (static_pointer id) = StaticPointer id
   ValueCode _ (thread_local_pointer id) = ThreadLocalPointer id
@@ -53,10 +53,10 @@ mod _ (plan : Plan) where
   ValueCode _ (Mir.variant_at place) = VariantAt plan place
   ValueCode _ _ = Never
 
-  abbrev pub is_long_type : Ty → Bool
+  abbrev pub is_long_type : Ty → Bol
   is_long_type ty = is_long plan.shapes (repr_of plan.shapes ty)
 
-  abbrev pub needs_long : Rvalue → Bool
+  abbrev pub needs_long : Rvalue → Bol
   needs_long (Mir.saturating_cast _ _ _) = true
   needs_long (Mir.unary _ ty _) = is_long_type ty
   needs_long (Mir.binary _ ty _ _) = is_long_type ty

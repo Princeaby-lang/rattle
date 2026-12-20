@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `ownership/src/Builtin/Simd.antt`.
+-- What profs need about `ownership/src/Builtin/Simd.antt`.
 mod Simd {𝓁} where
 from Prim.Native.Nat use zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -23,13 +23,13 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Tokens use Token
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Shared {𝓁} use borrow_peek, freeze_bytes, readable, some_twice
 from RattleTypes.Rules.Borrows {𝓁} use fractured_included, fractured_twice
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, unpack
 from std.List use [], ◌∷◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -95,19 +95,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             borrow_peek _ _ _ (fown (item c id a) m v) lasts
               (simd_twice m v ⨾ mono itself (simd_out_at m v)))
         it ← obtain "fact" itself
-        finish [ "bytes", "alive" ] (mono (choosing _ (v, it) itself) itself);
+        finish [ "bytes", "alive" ] (mono (chosing _ (v, it) itself) itself);
       begins_pinned = tt;
       twice = some_twice λ z. fractured_twice _ _;
       shortens =
-          comm _ _ ⨾ for_each_beside _ _ λ z. choosing _ z (comm _ _ ⨾ fractured_included _ _ _);
+          comm _ _ ⨾ for_each_beside _ _ λ z. chosing _ z (comm _ _ ⨾ fractured_included _ _ _);
     }
 
   mod _ {id : ℕ} (defines : Defines id simd_type) (c : Concrete) (T : Name) where
-    pub look_simd_at : {κ : Lifetime} (a : Name)
+    pub lok_simd_at : {κ : Lifetime} (a : Name)
         → simd_type a ≡ simd_definition c T
         → (τ : Token) (m : Model) (p : Pointer) → τ.lifetime ⊑ κ
         → shared (item c id a) κ m p ∗ alive τ ⇛ simd_view c T κ m p ∗ alive τ
-    look_simd_at {κ} a is τ m p live = look _ _ _ _ _ defines a live λ b β below.
+    lok_simd_at {κ} a is τ m p live = lok _ _ _ _ _ defines a live λ b β below.
         let same = same_type below ∙ is in
         subst (λ d. Shares (item c id b) d τ.lifetime κ β m p (simd_view c T κ m p)) (sym same)
           (simd_shares defines c T b same τ.lifetime κ β m p)
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub simd_out : (m : Model) (v : Value) → own (Simd id c T) m v ⊢ truth (HasLanes c T m v)
     simd_out = simd_out_at defines c T (simd_arguments c T) refl
 
-    pub look_simd : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer)
+    pub lok_simd : {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ κ
         → shared (Simd id c T) κ m p ∗ alive τ ⇛ simd_view c T κ m p ∗ alive τ
-    look_simd = look_simd_at (simd_arguments c T) refl
+    lok_simd = lok_simd_at (simd_arguments c T) refl

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A shared function finds its table before it looks at its arguments.
+-- A shared function finds its table before it loks at its arguments.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Follows use core_of
@@ -31,7 +31,7 @@ from Rattle.o3_tracking.specs.Homes use
     Home, IsHome, IsPlan, Plan, address_of, at_register, in_area, is_for_open, is_overlaid, nowhere,
     pointed, uses
 from Rattle.o3_tracking.specs.Known use
-    IsPlaced, IsSettled, IsUnshared, Run, Scope, Shows, base, over, result_room, room_of
+    IsPlaced, IsSettled, IsUnshared, Run, Scope, Shows, base, over, result_rom, rom_of
 from Rattle.o3_tracking.specs.Parameters use waiting
 from Rattle.o3_tracking.specs.Shared.Loans use Loans
 from Rattle.o3_tracking.specs.Statements use At, Facts, reader_of
@@ -48,9 +48,9 @@ from RattleLanguage.Bytes use end_of
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use Value, uninit
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other
+from RattleLemmas.Profs.Memory use update_other
 from RattleMachine.Thread use Computation
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Option use none, some, some-injective
@@ -58,11 +58,11 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Plans for the code that finds the table
 
-abbrev pub held : Bool → Local → Home
+abbrev pub held : Bol → Local → Home
 held is_lent local = cond is_lent (pointed local none) nowhere
 
 -- Only the arguments in memory matter, and their callers lend them.
-abbrev pub holding : (is_lent : Local → Bool) → Plan
+abbrev pub holding : (is_lent : Local → Bol) → Plan
 holding is_lent = record {
   home = λ local. held (is_lent local) local;
   is_open = is_lent;
@@ -73,13 +73,13 @@ holding is_lent = record {
   mirrors = λ _. none;
 }
 
-uses_own : (is_lent : Bool) (local register : ℕ)
+uses_own : (is_lent : Bol) (local register : ℕ)
     → uses (held is_lent local) register ≡ true
     → local ≡ register
 uses_own true _ _ used = grind_qf only used
 uses_own false _ _ never = absurd (false≢true never)
 
-pub is_holding : (is_lent : Local → Bool) → IsPlan (holding is_lent)
+pub is_holding : (is_lent : Local → Bol) → IsPlan (holding is_lent)
 is_holding is_lent = record {
   homes = λ local. elim (is_lent local) as (λ b. IsHome (λ _. false) (held b local)) [
     | true ↦ refl
@@ -95,7 +95,7 @@ is_holding is_lent = record {
   pins_result = λ _ never. absurd (cc only never);
 }
 
-mod _ (it : Run) (is_lent : Local → Bool) (is_it : it.plan ≡ holding is_lent) where
+mod _ (it : Run) (is_lent : Local → Bol) (is_it : it.plan ≡ holding is_lent) where
   has_no_start : (local : Local) → start_of it local ≡ none
   has_no_start local =
       rw is_it (elim (is_lent local) as (λ b. address_of (base it) it.pin (held b local) ≡ none) [
@@ -120,8 +120,8 @@ mod _ (it : Run) (is_lent : Local → Bool) (is_it : it.plan ≡ holding is_lent
   placed_holding :
       ((address : ℕ) → it.kept address ≡ none)
       → (it.result_passing ≡ by_address
-          → ((the_start it.call).top ≤ (result_room it).start)
-            × (end_of (result_room it) ≤ end_of (setting it.call).stack))
+          → ((the_start it.call).top ≤ (result_rom it).start)
+            × (end_of (result_rom it) ≤ end_of (setting it.call).stack))
       → IsPlaced it × IsUnshared it
   placed_holding keeps_none result = (placed, holds_unshared)
     where
@@ -304,7 +304,7 @@ mod _ (call : Activation) (graph : Mid.Graph) (is_direct : call.frame.start ≡ 
       result = result_is_inside call typed;
     }
 
-    mod _ (total : ℕ) (arrival : ℕ → Arrival) (is_lent : Local → Bool) where
+    mod _ (total : ℕ) (arrival : ℕ → Arrival) (is_lent : Local → Bol) where
       abbrev pub holding_run : Run
       holding_run =
           direct_run call graph is_direct typed (holding is_lent) (is_holding is_lent) (λ _. 0)
@@ -344,7 +344,7 @@ mod _ (call : Activation) (graph : Mid.Graph) (is_direct : call.frame.start ≡ 
         pub has_depth : scope.depth ≤ call.scene.area
         pub homes_are_taken : (local offset : ℕ)
             → plan.home local ≡ in_area offset
-            → offset + room_of run local ≤ scope.depth
+            → offset + rom_of run local ≤ scope.depth
         pub is_unshared : IsUnshared run
         pub has_no_table : plan.table ≡ none
 

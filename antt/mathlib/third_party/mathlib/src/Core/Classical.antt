@@ -9,7 +9,7 @@ from mathlib.Core.Core use decidable_of_decidable_of_iff, not-not_intro
 from mathlib.Core.Prelude use
     Decidable, DecidableEq, DecidablePred, DecidableRel, Inhabited, Not-decidable, decide,
     decide-eq-false, decide-eq-true, default, dite, ite, if◌then◌else◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Subtype
 from mathlib.Core.PropLemmas use dite-not, not_exists
 from mathlib.Instances.Parts.Base use basics
@@ -35,7 +35,7 @@ mod Nonempty where
   pub from mathlib.Base.Primitives.Nonempty use intro
 mod PSum where
   pub from mathlib.Base.Std.Types.PSum use inl, inr
-mod Root where
+mod Rot where
   pub from mathlib.Core.PropLemmas use dite-not
 
 pub mod Classical where
@@ -47,13 +47,13 @@ pub mod Classical where
     --
     -- This is a straightforward consequence of, and equivalent to, `Classical.choice`.
     --
-    -- See also `Classical.choose_spec`, which asserts that the returned value has property `p`.
-    unfoldable pub choose : {p : α → Ω} (h : El (∃ᵖ λ (x : α). p x)) → α
-    choose {p} h = (indefinite_description p h).0
+    -- See also `Classical.chose_spec`, which asserts that the returned value has property `p`.
+    unfoldable pub chose : {p : α → Ω} (h : El (∃ᵖ λ (x : α). p x)) → α
+    chose {p} h = (indefinite_description p h).0
 
-    pub choose_spec : {p : α → Ω} (h : El (∃ᵖ λ (x : α). p x)) → El (p (choose h))
-    unfolding choose
-    choose_spec h = grind Subtype.property
+    pub chose_spec : {p : α → Ω} (h : El (∃ᵖ λ (x : α). p x)) → El (p (chose h))
+    unfolding chose
+    chose_spec h = grind Subtype.property
 
     pub exists_true_of_Nonempty : Nonempty α → ∃ λ (_ : α). Unit {0}
     exists_true_of_Nonempty h = nonempty_elim h λ x. ∣ (x, tt) ∣₁
@@ -124,8 +124,8 @@ pub mod Classical where
         ⦃mr : (x : α) (a : β x) → Mere (r x a)⦄ (h : (x : α) → ∃ λ (y : β x). r x y)
         → ∃ λ (f : (x : α) → β x). (x : α) → r x (f x)
     axiom_of_choice' {β} {r} h =
-        ∣ (λ x. choose (∃ᵖ_intro (β x) (λ y. ⟪ r x y ⟫) (r x) (λ _. prf) (h x)),
-          λ x. unbox (choose_spec (in_exists (∃_imp (λ _. prf) (h x))))) ∣₁
+        ∣ (λ x. chose (∃ᵖ_intro (β x) (λ y. ⟪ r x y ⟫) (r x) (λ _. prf) (h x)),
+          λ x. unbox (chose_spec (in_exists (∃_imp (λ _. prf) (h x))))) ∣₁
 
     pub skolem {κ μ} :
         {b : α → Type κ} ⦃cb : (a : α) → Coded (b a)⦄ {p : (x : α) → b x → Type μ}
@@ -176,10 +176,10 @@ pub mod Classical where
     -- Negation of the condition `P : Ω` in an if-then-else is the same as swapping the branches.
     pub ite-not : (p : Ω) ⦃dp : Decidable (¬ᵖ p)⦄ (x y : α)
         → (if ¬ᵖ p then x else y) ≡ if◌then◌else◌ p ⦃dc = decidable_of_decidable_not p⦄ y x
-    ite-not p x y = search Root.dite-not
+    ite-not p x y = search Rot.dite-not
 
   pub decide-not : (p : Ω) ⦃dp : Decidable (¬ᵖ p)⦄
-      → decide (¬ᵖ p) ≡ Bool.not (decide p ⦃i = decidable_of_decidable_not p⦄)
+      → decide (¬ᵖ p) ≡ Bol.not (decide p ⦃i = decidable_of_decidable_not p⦄)
   decide-not p =
       by_em (El p) (λ h. rw (decide-eq-false λ n. out_not n h)) λ h. rw (decide-eq-true (in_not h))
 
@@ -295,17 +295,17 @@ imp_and-neg_imp_iff p = (λ a. by_em p a.0 a.1, λ a. (λ _. a, λ _. a))
 
 pub mod Exists where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Ω} (P : El (∃ᵖ λ (a : α). p a)) where
-    -- Extract an element from an existential statement, using `Classical.choose`.
-    abbrev pub choose : α
-    choose = Classical.choose P
+    -- Extract an element from an existential statement, using `Classical.chose`.
+    abbrev pub chose : α
+    chose = Classical.chose P
 
-    -- Show that an element extracted from `P : ∃ λ a. El (p a)` using `choose (in_exists P)`
+    -- Show that an element extracted from `P : ∃ λ a. El (p a)` using `chose (in_exists P)`
     -- satisfies `p`.
-    pub choose_spec : El (p choose)
-    choose_spec = grind Classical.choose_spec
+    pub chose_spec : El (p chose)
+    chose_spec = grind Classical.chose_spec
 
-    pub choose_specᵖ : p choose ≡ ⊤ᵖ
-    choose_specᵖ = eq-true choose_spec
+    pub chose_specᵖ : p chose ≡ ⊤ᵖ
+    chose_specᵖ = eq-true chose_spec
 
 abbrev pub classical_rel {ℓ κ} : {α : Type ℓ} {β : Type κ} {r : α → β → Ω} → DecidableRel r
 classical_rel = λ _. classical_pred

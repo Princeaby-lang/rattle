@@ -25,38 +25,38 @@ from Rattle.x64_refinement.specs.Lemmas.Tables.Slots use run_overflow_if, will_s
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use
-    Locals, as_witness, holds_of, impl_of, part_too_deep, read_generic
+    Locals, as_witness, holds_of, impl_of, part_to_deep, read_generic
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use is_inside
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use GenericArg, Impl, Operand, from_table, known, table_part
-from RattleLanguage.Types use Concrete, Declarations, lookup, part_of, witness_of
+from RattleLanguage.Types use Concrete, Declarations, lokup, part_of, witness_of
 from RattleLanguage.Value use Value, ptr, to_table
 from RattleMachine.Thread use Computation
 from RattleTables.Format use first_part
 from RattleTables.Prepared use HasMethods, IsDyn, IsPart
-use RattleTables.Proofs.Lists as TableLists
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Reads use AreTables
 from RattleTables.Table use or_zero, value_table, vtable, word_at
 from RattleTables.View use View
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- MIR aborts if the argument is too deep, and otherwise finds it.
+-- MIR aborts if the argument is to deep, and otherwise finds it.
 pub record IsFoundOrAborts {linked : Linked} (this : Activation linked) (tree : Computation)
     (locals : Locals) (argument : GenericArg) : Type 0 where
-  pub if_too_deep :
-      part_too_deep (the_context this) locals argument ≡ true
+  pub if_to_deep :
+      part_to_deep (the_context this) locals argument ≡ true
       → IsOverflowing (resumed tree this.site.callers)
   pub is_found :
-      part_too_deep (the_context this) locals argument ≡ false
+      part_to_deep (the_context this) locals argument ≡ false
       → is_some (read_generic (the_context this) locals argument) ≡ true
 
 -- What `TableOf` finds.
@@ -68,7 +68,7 @@ IsArgument this view (from_table _) table value =
 IsArgument this view (table_part _ _) table value =
     IsPart this.host.linking.executable view table value
 
-abbrev pub is_term : GenericArg → Bool
+abbrev pub is_term : GenericArg → Bol
 is_term (known _) = true
 is_term _ = false
 
@@ -84,7 +84,7 @@ as_vtable _ _ (from_table _) _ _ _ _ it = it
 as_vtable _ _ (table_part _ _) _ (witness_of _ _) _ _ it = it
 as_vtable _ _ (table_part _ _) _ _ _ never _ = absurd (cc only never)
 
-pub held : {A : Type 0} (option : Option A) (test : A → Bool)
+pub held : {A : Type 0} (option : Option A) (test : A → Bol)
     → holds_of option test ≡ true
     → (a : A) × (option ≡ some a) × (test a ≡ true)
 held (some a) _ holds = (a, refl, holds)
@@ -154,7 +154,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         let is_empty =
           λ (view : View) (all : AreTables this.host.linking.executable view)
               (is_at : view.table_at word ≡ some (vtable witness)).
-            (all.tables word (vtable witness) is_at).2.too_deep impl index
+            (all.tables word (vtable witness) is_at).2.to_deep impl index
               (ap (λ it. impl_of it witness) (same_declarations this) ∙ is_declared.0) is_declared.1
               (ap (λ (it : Declarations). part_of it it.limits.max_type_depth witness index)
                   (same_declarations this)
@@ -181,14 +181,14 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → IsFoundOrAborts this tree locals argument
       → ((value : Concrete) (t : Core)
           → kept t ≡ kept s
-          → (part_too_deep (the_context this) locals argument ≡ false)
+          → (part_to_deep (the_context this) locals argument ≡ false)
             × (read_generic (the_context this) locals argument ≡ some value)
           → IsArgument this h.shared.tables.view argument (t.register Rax) value
           → At aim tree h to t)
       → At aim tree h from s
   run_table_of (known term) code mir rest =
       let (value, has_value) =
-        TableLists.value_in (lookup this.environment term) (mir.is_found refl) in
+        TableLists.value_in (lokup this.environment term) (mir.is_found refl) in
       run_load_table at to ready Rax term value code has_value
         λ table. rest value (set_register Rax table s) refl (refl, has_value)
   run_table_of (from_table source) code mir rest =
@@ -220,7 +220,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             run_load_pointer at _ ready source witness code.first has_witness λ word it.
               elim (TableLists.inspect (part_in (the_declarations this) witness)) [
                 | inl missing ↦
-                    by_test (part_too_deep (the_context this) locals (table_part source index))
+                    by_test (part_to_deep (the_context this) locals (table_part source index))
                       (λ holds.
                         let (impl, has_impl, is_inside) =
                           held (impl_of (the_declarations this) witness)
@@ -228,7 +228,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                             (sym (is_deep none missing) ∙ holds) in
                         run_missing_part at to s ready is_running word witness impl index _
                           code.rest it.own.is_vtable (has_impl, grind_qf only is_inside) missing
-                          (mir.if_too_deep holds))
+                          (mir.if_to_deep holds))
                       λ is_shallow.
                         let wrong : false ≡ true =
                           sym (ap is_some (is_part ∙ missing)) ∙ mir.is_found is_shallow in
@@ -256,7 +256,7 @@ mod _ {linked : Linked} {this : Activation linked} (aim : Aim this) (tree : Comp
   TakesWitness argument =
       (value : Concrete) (t : Core)
       → kept t ≡ kept s
-      → (part_too_deep (the_context this) locals argument ≡ false)
+      → (part_to_deep (the_context this) locals argument ≡ false)
         × (read_generic (the_context this) locals argument ≡ some value)
       → IsTable h.shared (t.register Rax) value
       → At aim tree h to t
@@ -265,7 +265,7 @@ mod _ {linked : Linked} (this : Activation linked) (locals : Locals) where
   abbrev pub IsWitness : GenericArg → Type 0
   IsWitness argument =
       (value : Concrete)
-      → (part_too_deep (the_context this) locals argument ≡ false)
+      → (part_to_deep (the_context this) locals argument ≡ false)
         × (read_generic (the_context this) locals argument ≡ some value)
       → is_some (impl_of (the_declarations this) value) ≡ true
 

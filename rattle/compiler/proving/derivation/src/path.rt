@@ -18,7 +18,7 @@ use crate::step::Reason;
 use base::{Id, IdVec};
 use body::{Place, Variable};
 use std::marker::Model;
-use types::{Access, ProofView};
+use types::{Access, ProfView};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Path(u32);
@@ -46,7 +46,7 @@ pub(crate) enum Route {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Entry {
-    pub(crate) root: Variable,
+    pub(crate) rot: Variable,
     /// The place that it is, but for its indices. A variant or an invariant counts as the value that has
     /// it, and what a slice points to as the slice.
     pub(crate) place: Place,
@@ -59,8 +59,8 @@ pub(crate) struct Entry {
 
     /// How many references it follows that don't own what they point to.
     borrows: u32,
-    pub(crate) is_read_only: bool,
-    pub(crate) has_index: bool,
+    pub(crate) is_read_only: bol,
+    pub(crate) has_index: bol,
 }
 
 /// A path's number is greater than its parent's.
@@ -104,7 +104,7 @@ impl Paths {
         self.entries.len()
     }
 
-    /// There is none for a place that needs a proof by hand.
+    /// There is none for a place that needs a prof by hand.
     pub(crate) fn of(&self, place: Place) -> Option<Path>
         requires { place.field-0 < self.now.routes }
         ensures { IfSome result (HasPath self.now) }
@@ -134,7 +134,7 @@ impl Paths {
 
     /// Whether `inner` is `outer` or is reached from it, if their indices are equal.
     #[inline]
-    pub(crate) fn may_contain(&self, outer: Path, inner: Path) -> bool
+    pub(crate) fn may_contain(&self, outer: Path, inner: Path) -> bol
         requires outer { HasPath self.now outer }
         requires inner { HasPath self.now inner }
     {
@@ -148,14 +148,14 @@ impl Paths {
         path == wanted
     }
 
-    pub(crate) fn must_contain(&self, outer: Path, inner: Path) -> bool
+    pub(crate) fn must_contain(&self, outer: Path, inner: Path) -> bol
         requires outer { HasPath self.now outer }
         requires inner { HasPath self.now inner }
     {
         !self.at(outer).has_index && self.may_contain(outer, inner)
     }
 
-    pub(crate) fn strictly_contains(&self, outer: Path, inner: Path) -> bool
+    pub(crate) fn strictly_contains(&self, outer: Path, inner: Path) -> bol
         requires outer { HasPath self.now outer }
         requires inner { HasPath self.now inner }
     {
@@ -163,14 +163,14 @@ impl Paths {
     }
 
     /// For a path that `outer` contains. Overwriting `outer` leaves such a place alone.
-    pub(crate) fn is_behind_reference_in(&self, outer: Path, inner: Path) -> bool
+    pub(crate) fn is_behind_reference_in(&self, outer: Path, inner: Path) -> bol
         requires outer { HasPath self.now outer }
         requires inner { HasPath self.now inner }
     {
         self.at(inner).borrows > self.at(outer).borrows
     }
 
-    pub(crate) fn is_borrowed(&self, path: Path) -> bool
+    pub(crate) fn is_borrowed(&self, path: Path) -> bol
         requires { HasPath self.now path }
     {
         self.at(path).borrows > 0
@@ -203,7 +203,7 @@ impl Paths {
         prefix
     }
 
-    pub(crate) fn is_indexed_by(&self, variable: Variable, path: Path) -> bool
+    pub(crate) fn is_indexed_by(&self, variable: Variable, path: Path) -> bol
         requires { HasPath self.now path }
     {
         let mut rest = path;
@@ -237,7 +237,7 @@ impl Paths {
         let mut entries = IdVec::with_capacity(count as usize + 8);
         for index in 0..variable_count {
             entries.push(Entry {
-                root: Variable::from_index(index),
+                rot: Variable::from_index(index),
                 place: source.whole(Variable::from_index(index)),
                 from: None,
                 last_child: None,
@@ -294,7 +294,7 @@ impl Paths {
         Path(self.entries.push(entry).index())
     }
 
-    fn has_own_place(&self, path: Path) -> bool
+    fn has_own_place(&self, path: Path) -> bol
         requires { HasPath self.now path }
     {
         match self.at(path).from {
@@ -320,7 +320,7 @@ impl Paths {
         ensures route { HasRoute self.new result }
     {
         let Some((parent, step)) = source.function().places().split(place) else {
-            return Route::Exact(self.whole(source.function().places().root(place)));
+            return Route::Exact(self.whole(source.function().places().rot(place)));
         };
 
         let (outer, last) = match step {
@@ -367,8 +367,8 @@ impl Paths {
     {
         let outer = self.route(whole);
         let inner = match (outer, source.meaning_of(whole)) {
-            (Route::Exact(path), ProofView::Custom) => Route::Inside(path),
-            (_, ProofView::Modeled) => self.extend(outer, Projection::UnderInvariant),
+            (Route::Exact(path), ProfView::Custom) => Route::Inside(path),
+            (_, ProfView::Modeled) => self.extend(outer, Projection::UnderInvariant),
             _ => outer,
         };
         if source.variant_count(whole).unwrap_or(1) == 1 {
@@ -446,7 +446,7 @@ impl Paths {
         };
         let is_borrow = matches!(projection, Projection::Behind(access) if !is_owning(access));
         let path = self.push(Entry {
-            root: above.root,
+            rot: above.rot,
             place: above.place,
             from: Some((parent, projection)),
             last_child: None,

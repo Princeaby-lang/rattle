@@ -21,7 +21,7 @@ fn outlives_its_variable() -> &'static &'static str {
     &text
 }
 
-fn written_for_good() -> &'static mut &'static str {
+fn written_for_god() -> &'static mut &'static str {
     &mut "k"
 }
 

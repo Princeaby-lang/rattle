@@ -12,15 +12,15 @@ from Rattle.base.specs.Text use Text
 from Rattle.codegen.specs.Crate use Crate
 from Rattle.core.specs.Text.Utf8 use encode_all
 from Rattle.prover.specs.Code {𝓁} use Quotes
-from Rattle.quote.specs.Basic use item, quote_bool, quote_list, record_of
+from Rattle.quote.specs.Basic use item, quote_bol, quote_list, record_of
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Limits use CompilationConfig
 from RattleLemmas.Quantifiers use All, AllZip
 from RattleLemmas.Text use codes
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -58,13 +58,13 @@ statement routines limits paths main_crate = for_the_build (
 
 abbrev pub IsStated : List Definition → (type : Term) → Type 0
 IsStated program type =
-    (proof : Term) × IsIn (record { name = codes "theorem"; type = type; body = proof }) program
+    (prof : Term) × IsIn (record { name = codes "theorem"; type = type; body = prof }) program
 
-abbrev pub assembles : (has_avx512 : Bool) (routine : Term) (bytes : List ℕ) → Term
+abbrev pub assembles : (has_avx512 : Bol) (routine : Term) (bytes : List ℕ) → Term
 assembles has_avx512 routine bytes = for_the_build (
     global [ codes "std", codes "Path" ] (encode_all (codes "◌≡◌"))
     · (item "RattleAssembly" "Encoding" "assemble"
-        · quote_bool has_avx512
+        · quote_bol has_avx512
         · project routine (codes "code"))
     · (item "std" "Option" "some" · quote_list number bytes))
 
@@ -79,19 +79,19 @@ Routine = (Path × Text) × Code
 abbrev pub cite_routine : Routine → Term
 cite_routine it = pair (number it.1.0) (global it.0.0 it.0.1)
 
-abbrev pub IsAssembledIn : (has_avx512 : Bool) → List Definition → Routine → Type 0
+abbrev pub IsAssembledIn : (has_avx512 : Bol) → List Definition → Routine → Type 0
 IsAssembledIn has_avx512 program it =
-    (name : Text) × (proof : Term) × IsIn
+    (name : Text) × (prof : Term) × IsIn
       (record {
         name = name;
         type = assembles has_avx512 (global it.0.0 it.0.1) it.1.1;
-        body = proof;
+        body = prof;
       })
       program
 
 -- `routines` lists one for each, which assembles to its bytes. The theorem doesn't mention an
 -- `asm fn`'s own body, so nothing here does.
-pub record HasRoutines (has_avx512 : Bool) (program : List Definition) (assembly : List Code)
+pub record HasRoutines (has_avx512 : Bol) (program : List Definition) (assembly : List Code)
     : Type 0 where
   pub routines : List Routine
   pub are_its : map (λ (it : Routine). it.1) routines ≡ assembly
@@ -116,7 +116,7 @@ IsQuotedIn libraries path unit =
 
 -- The program's library is the last, so it finds the others.
 pub record WasChecked (crates : List Crate) (main : ℕ) (limits : CompilationConfig)
-    (uses_avx512 : Bool) (assembly : List Code) (axioms : List Text) : Type 0 where
+    (uses_avx512 : Bol) (assembly : List Code) (axioms : List Text) : Type 0 where
   pub below : Libraries
   pub program : List Definition
   pub accepted : Accepted axioms (below ++ [ ([ codes "Program" ], generated program) ])

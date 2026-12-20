@@ -39,7 +39,7 @@ pub struct Rewritten {
 impl Item {
     /// Whether it is a returned `impl Trait` or one of its impls. Neither is in MIR.
     #[inline]
-    pub fn is_hidden(&self) -> bool {
+    pub fn is_hidden(&self) -> bol {
         match self.kind() {
             ItemKind::Type(it) => matches!(it.origin(), Origin::Opaque(_)),
             ItemKind::Impl(it) => matches!(it.origin(), Origin::Opaque(_)),
@@ -47,7 +47,7 @@ impl Item {
         }
     }
 
-    /// What stands for a lifetime that a real witness leaves out. An impl's own witnesses leave them out too.
+    /// What stands for a lifetime that a real witness leaves out. An impl's own witnesses leave them out to.
     pub fn blank_lifetime(&self) -> Lifetime {
         match self.kind() {
             ItemKind::Impl(_) => Lifetime::Inferred,
@@ -82,7 +82,7 @@ impl Item {
 
 impl Items {
     /// Whether the table mentions a hidden item.
-    pub fn hides_in(&self, table: &Table) -> bool {
+    pub fn hides_in(&self, table: &Table) -> bol {
         for index in 0..table.len() {
             if let Head::Named(id) | Head::Impl(id) = table.head_at(Ty::from_index(index))
                 && matches!(self.find(id), Some(item) if item.is_hidden())
@@ -121,7 +121,7 @@ impl Rewritten {
         let mut whole = Rewritten::unchanged(from);
         let mut passes_left = limits::MAX_NORMALIZING_PASSES;
         let written = written_parts(items, from);
-        loop {
+        lop {
             let pass = Pass {
                 items,
                 blank,
@@ -244,7 +244,7 @@ struct Pass<'a> {
     items: &'a Items,
     blank: Lifetime,
     /// Whether to replace a part of an impl. A real type has one once its witnesses are given.
-    normalizes: bool,
+    normalizes: bol,
     /// Those that stay all the same.
     written: Vec<Ty>,
 }
@@ -278,7 +278,7 @@ impl Pass<'_> {
         })
     }
 
-    fn may_replace(&self, from: &Table) -> bool {
+    fn may_replace(&self, from: &Table) -> bol {
         for index in 0..from.len() {
             if self.may_stand_for_another(from, Ty::from_index(index)) {
                 return true;
@@ -287,7 +287,7 @@ impl Pass<'_> {
         false
     }
 
-    fn may_stand_for_another(&self, from: &Table, ty: Ty) -> bool
+    fn may_stand_for_another(&self, from: &Table, ty: Ty) -> bol
         requires { Has from.now ty }
     {
         match from.head_at(ty) {
@@ -300,7 +300,7 @@ impl Pass<'_> {
         }
     }
 
-    fn is_marker(&self, item: &Item) -> bool {
+    fn is_marker(&self, item: &Item) -> bol {
         matches!(item.self_head(), Some(Head::Named(ty)) if self.items.is_returned(ty))
     }
 

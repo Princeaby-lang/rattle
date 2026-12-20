@@ -31,7 +31,7 @@ from Rattle.x64_refinement.specs.Interface use Interface, abi_for
 from RattleBehavior.Behavior use exited
 from RattleDenotation.Operations use call
 from RattleFunction.Processor use Cpu, Encoding, Image, Routine, Setting, in_cache
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Range, end_of, range
 from RattleLanguage.Options use is_some
@@ -45,7 +45,7 @@ from RattleThreads.Stubs use
     Begins, Condition, Finishes, HasImage, IsAtLock, IsPublicIn, Knowledge, Leaves, Offers,
     UnmapsOwn, stack_below
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -113,7 +113,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
     -- The registers are as the convention wants them, for a function that takes and gives at most a word.
     is_start :
         {entry pc : ℕ} {Afterwards : Goal} {s : Core} (signature : Signature) (Stands : Encoding)
-        (is_own : ℕ → Bool) (view : View) (callee : Callee) (arguments : List Value)
+        (is_own : ℕ → Bol) (view : View) (callee : Callee) (arguments : List Value)
         (result : Concrete)
         → IsFirstCall linked (stack_of region) entry Afterwards pc s
         → let top = s.register Rsp + 8 + 8 * 0 in
@@ -158,7 +158,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
     abbrev region : Region
     region = region_in build pages
 
-    abbrev scratch : ℕ → Bool
+    abbrev scratch : ℕ → Bol
     scratch = stack_below build region (end_of region.stack)
 
     then_leaves : (cpu : Cpu chip.Registers)
@@ -207,7 +207,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
             (λ is_empty. (grind_qf only (is_left, is_empty), done.0 is_empty),
               λ is_full. (grind_qf only (is_left, is_full), done.1 is_full)))
 
-    child_ends : (pc : ℕ) (s : Core) (may_offer : Bool)
+    child_ends : (pc : ℕ) (s : Core) (may_offer : Bol)
         → has_default_size build.host.image linked (defaults built) (stack_of region) ≡ may_offer
         → ChildEnds build.host.image linked (defaults built) (stack_of region) pc s
         → At chip (Finishes build 1 region unit) pc s
@@ -270,7 +270,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
         _ (core_of chip first) (λ _ wanted. grind_qf only wanted)
         (λ has_image.
           let it = descriptor has_image in
-          begins readable scratch (it.has_room, it.is_readable) (may_push region usable)
+          begins readable scratch (it.has_rom, it.is_readable) (may_push region usable)
             (rw it.has_code (symbol_is_low linked it.symbol)))
         (λ _ last has_image (is_call, has_argument, has_descriptor) registers shows.
           let now = same_call shows is_call in
@@ -295,7 +295,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
                 final.registers (shows_itself built.follows final))))
         first.registers (shows_itself built.follows first)
 
-  same_both : (test : Bool) (passing : Convention.Passing) → cond test passing passing ≡ passing
+  same_both : (test : Bol) (passing : Convention.Passing) → cond test passing passing ≡ passing
   same_both true _ = refl
   same_both false _ = refl
 
@@ -318,7 +318,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
       (first : Cpu chip.Registers) (region : Region)
       → interface.way_in (record { id = id; generic_args = [] }) way ≡ some entry
       → IsUsable region
-      → ((readable writable : ℕ → Bool)
+      → ((readable writable : ℕ → Bol)
           → AllPass writable (range ((stack_of region).top - 8) 8)
           → Runs build.host.image readable writable
               (IsFirstCall linked

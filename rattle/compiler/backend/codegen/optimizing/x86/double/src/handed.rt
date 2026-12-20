@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Bytes that one function stores and another loads soon after. A load that is wider than the
+//! Bytes that one function stores and another loads son after. A load that is wider than the
 //! stores before it waits until they are done, so such bytes are loaded by 16. Their stores show
 //! which registers are halves, so pairs start there.
 
@@ -30,7 +30,7 @@ const MAX_RUN: usize = 16;
 const MIN_FOR_CALL: u32 = 4;
 
 /// Whether rows compute on the lanes of vectors, and enough of them for the calls.
-pub fn works_on_lanes(f: &Func) -> bool {
+pub fn works_on_lanes(f: &Func) -> bol {
     let (mut works, mut calls): (u32, u32) = (0, 0);
     for row in 0..f.ninsts {
         match at_row(f, row) {
@@ -81,7 +81,7 @@ fn moved_from(f: &Func, x: Reg) -> Option<Loc> {
 }
 
 /// Whether only stores, vector loads and rows that set registers stand between the row and a call.
-fn precedes_call(f: &Func, row: usize, end: usize) -> bool {
+fn precedes_call(f: &Func, row: usize, end: usize) -> bol {
     for k in row..row.saturating_add(MAX_TO_CALL) {
         if k >= end {
             return false;
@@ -105,7 +105,7 @@ fn precedes_call(f: &Func, row: usize, end: usize) -> bool {
 }
 
 /// The place that the row loads 16 bytes from, or with `stores` stores them to.
-fn piece_at(f: &Func, row: usize, stores: bool) -> Option<Mem> {
+fn piece_at(f: &Func, row: usize, stores: bol) -> Option<Mem> {
     match at_row(f, row) {
         Inst::Op {
             op: Op::VecStore { dst, .. },
@@ -118,7 +118,7 @@ fn piece_at(f: &Func, row: usize, stores: bool) -> Option<Mem> {
 }
 
 /// The stored piece that follows `at`, or with `down` goes before it, among the rows near `row`.
-fn next_piece(f: &Func, b: usize, row: usize, at: Mem, down: bool) -> Option<Mem> {
+fn next_piece(f: &Func, b: usize, row: usize, at: Mem, down: bol) -> Option<Mem> {
     let insts = insts_of(f, b);
     let first = insts.first as usize;
     for k in row.saturating_sub(MAX_NEAR)..row.saturating_add(MAX_NEAR) {
@@ -156,9 +156,9 @@ fn run_at(f: &Func, b: usize, row: usize) -> u32 {
     pieces
 }
 
-/// Whether the row stores 16 bytes for a callee, or outside loops through a pointer of the
+/// Whether the row stores 16 bytes for a callee, or outside lops through a pointer of the
 /// caller's. A value of an odd number of pieces is not made of vectors of 32 bytes.
-pub fn is_handed_on(f: &Func, b: usize, row: usize) -> bool {
+pub fn is_handed_on(f: &Func, b: usize, row: usize) -> bol {
     let Inst::Op {
         op: Op::VecStore {
             dst: Mem::Base { base, .. },
@@ -178,7 +178,7 @@ pub fn is_handed_on(f: &Func, b: usize, row: usize) -> bool {
 }
 
 /// Whether the block calls.
-fn calls(f: &Func, b: usize) -> bool {
+fn calls(f: &Func, b: usize) -> bol {
     let insts = insts_of(f, b);
     for row in insts.first as usize..insts.first as usize + insts.len as usize {
         if let Inst::Call { .. } = at_row(f, row) {
@@ -189,13 +189,13 @@ fn calls(f: &Func, b: usize) -> bool {
 }
 
 /// Whether every load of the block stays single, if pairs may not start all over it: it calls, or
-/// lies outside loops.
-pub fn holds_loads(f: &Func, b: usize) -> bool {
+/// lies outside lops.
+pub fn holds_loads(f: &Func, b: usize) -> bol {
     depth_of(f, b) == 0 || calls(f, b)
 }
 
 /// Whether the row loads 16 bytes of the frame.
-pub fn loads_frame(f: &Func, row: usize) -> bool {
+pub fn loads_frame(f: &Func, row: usize) -> bol {
     match piece_at(f, row, false) {
         Some(Mem::Base { base, .. }) => base.n == RSP.n,
         _ => false,
@@ -203,7 +203,7 @@ pub fn loads_frame(f: &Func, row: usize) -> bool {
 }
 
 /// Whether the function hands on 32 bytes or more.
-pub fn hands_vectors(f: &Func) -> bool {
+pub fn hands_vectors(f: &Func) -> bol {
     for b in 0..f.nblocks {
         let insts = insts_of(f, b);
         for row in insts.first as usize..insts.first as usize + insts.len as usize {

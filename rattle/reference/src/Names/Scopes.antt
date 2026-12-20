@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a name or a path means in a module. A lookup gives every candidate, and two are ambiguous.
+-- What a name or a path means in a module. A lokup gives every candidate, and two are ambiguous.
 
 from Rattle.syntax.specs.Ast use Ast, Sort
 from RattleReference.Macros.Hygiene use crate_named
@@ -14,7 +14,7 @@ from RattleReference.Names.Items use
     is_trait, is_within, item, lang, macros, no_item, to_item, to_type, types
 from RattleReference.Names.Outlines use Segment, is_bare, unqualified
 from RattleReference.Prelude use
-    Bool, List, Result, String, Text, [], any, distinct, false, filter, find, flat_map, is_empty,
+    Bol, List, Result, String, Text, [], any, distinct, false, filter, find, flat_map, is_empty,
     last_or, length, map, none, not, pure, require, some, spells, suc, take, text, true, without,
     zero, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌∷◌
 mod Scopes (items : Items) where
@@ -26,7 +26,7 @@ item_of binding = elim binding.target [ to_item id ↦ item items id | _ ↦ no_
 -- A glob's names are no more visible than the glob, so one that leads back to a module on the way
 -- brings nothing new.
 abbrev seen_in :
-    (depth : ℕ) (passed : List Id) (wanted : NameBinding → Bool) (viewer scope : Item)
+    (depth : ℕ) (passed : List Id) (wanted : NameBinding → Bol) (viewer scope : Item)
     → List NameBinding
 seen_in zero _ _ _ _ = []
 seen_in (suc depth) passed wanted viewer scope =
@@ -46,7 +46,7 @@ seen_in (suc depth) passed wanted viewer scope =
     filter visible (own ++ without shadowed (flat_map brought scope.globs))
 
 -- Several globs may bring the same thing. No chain of them has more modules than there are items.
-abbrev pub names_in : (viewer scope : Item) (wanted : NameBinding → Bool) → List NameBinding
+abbrev pub names_in : (viewer scope : Item) (wanted : NameBinding → Bol) → List NameBinding
 names_in viewer scope wanted =
     distinct (λ a b. clashes a b && same_target a.target b.target)
       (seen_in items.count [ scope.id ] wanted viewer scope)
@@ -60,7 +60,7 @@ inner_names name among =
 
 abbrev crate_names : (crate : Id) → List NameBinding
 crate_names crate =
-    map (λ root. name_binding (item items root).name [] (to_item root) types)
+    map (λ rot. name_binding (item items rot).name [] (to_item rot) types)
       (item items crate).dependencies
 
 -- Earlier ones shadow later ones. `std`'s panics print, so only an unconfined crate has those.
@@ -84,8 +84,8 @@ names_outside crate =
     ++ crate_names crate
     ++ prelude crate
 
-abbrev pub lookup_outside : (here : Item) → Namespace → Text → List NameBinding
-lookup_outside here namespace name =
+abbrev pub lokup_outside : (here : Item) → Namespace → Text → List NameBinding
+lokup_outside here namespace name =
     elim (find (is_named namespace name) (names_outside here.crate)) [
       | some it ↦ [ it ]
       | none ↦ []
@@ -94,24 +94,24 @@ lookup_outside here namespace name =
 abbrev pub scopes_of : (here : Item) → List Item
 scopes_of here = map (item items) here.blocks ++ [ module_of here ]
 
-abbrev lookup_among : (here : Item) → Namespace → Text → (scopes : List Item) → List NameBinding
-lookup_among here namespace name [] = lookup_outside here namespace name
-lookup_among here namespace name (scope ∷ outer) =
+abbrev lokup_among : (here : Item) → Namespace → Text → (scopes : List Item) → List NameBinding
+lokup_among here namespace name [] = lokup_outside here namespace name
+lokup_among here namespace name (scope ∷ outer) =
     elim (names_in here scope (is_named namespace name)) [
-      | [] ↦ lookup_among here namespace name outer
+      | [] ↦ lokup_among here namespace name outer
       | found ↦ found
     ]
 
 -- A scope's names, even those of its globs, shadow the ones outside.
-abbrev pub lookup_here : (here : Item) → Namespace → Text → List NameBinding
-lookup_here here namespace name = lookup_among here namespace name (scopes_of here)
+abbrev pub lokup_here : (here : Item) → Namespace → Text → List NameBinding
+lokup_here here namespace name = lokup_among here namespace name (scopes_of here)
 
 abbrev as_self : (scope : Item) → NameBinding
 as_self scope = name_binding (text "self") scope.visibility (to_item scope.id) types
 
 -- `prefix::name`. `super` may only follow `self` or `super`.
-abbrev lookup_in : (here : Item) (prefix : NameBinding) → Namespace → Text → List NameBinding
-lookup_in here prefix namespace name =
+abbrev lokup_in : (here : Item) (prefix : NameBinding) → Namespace → Text → List NameBinding
+lokup_in here prefix namespace name =
     let scope = item_of prefix in
     let may_go_up = is_named namespace (text "self") prefix && not (scope.id == scope.crate) in
     if spells "super" name && may_go_up then [ as_self (item items scope.parent) ]
@@ -127,7 +127,7 @@ mod _ (here : Item) (of_last_name : Namespace) where
   abbrev resolve_rest :
       (candidates : List NameBinding) → Segment → (rest : List Segment) → List Found
   resolve_rest [ prefix ] segment (next ∷ rest) =
-      let candidates = lookup_in here prefix (namespace_before rest) next.name in
+      let candidates = lokup_in here prefix (namespace_before rest) next.name in
       if is_bare segment && not (is_empty candidates)
       then resolve_rest candidates next rest
       else [ record { binding = prefix; segment = segment; rest = next ∷ rest } ]
@@ -142,22 +142,22 @@ mod _ (here : Item) (of_last_name : Namespace) where
       resolve_rest (filter is_first (crate_names here.crate)) first rest
 
   abbrev pub resolve_with :
-      (lookup_first : Namespace → Text → List NameBinding) → List Segment → List Found
+      (lokup_first : Namespace → Text → List NameBinding) → List Segment → List Found
   resolve_with _ [] = []
-  resolve_with lookup_first (first ∷ rest) =
+  resolve_with lokup_first (first ∷ rest) =
       let namespace = namespace_before rest in
       let self = as_self (module_of here) in
       let candidates =
         if is_named namespace first.name self then [ self ]
-        else if spells "super" first.name then lookup_in here self namespace first.name
+        else if spells "super" first.name then lokup_in here self namespace first.name
         else elim (crate_named first.name) [
-          | some root ↦ [ name_binding first.name [] (to_item root) types ]
-          | none ↦ lookup_first namespace first.name
+          | some rot ↦ [ name_binding first.name [] (to_item rot) types ]
+          | none ↦ lokup_first namespace first.name
         ] in
       if spells "::" first.name then resolve_global rest else resolve_rest candidates first rest
 
   abbrev pub resolve_path : List Segment → Result Found
-  resolve_path path = the_one (resolve_with (lookup_here here) path)
+  resolve_path path = the_one (resolve_with (lokup_here here) path)
 
 abbrev pub trait_named : (here : Item) → Ast Sort.path → Result (Item × Segment)
 trait_named here path = do

@@ -45,14 +45,14 @@ from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
 from RattleLemmas.Integers use leb_by_signs
 from RattleLemmas.Widths use FitsSigned, bits, bytes, of_ℤ, w32, w64
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
 -- the operand that a store may write in place of src: they agree in the width that is stored
-pub record StoredAs (fs : List Fact) (sc : ℕ → Bool) (w : Width) (src r : Operand) : Type 0 where
+pub record StoredAs (fs : List Fact) (sc : ℕ → Bol) (w : Width) (src r : Operand) : Type 0 where
   pub has : Has sc r
   pub same : (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
       → Under fs area ρ ρ' ε m
@@ -66,10 +66,10 @@ pub record GivenFor (w w' : Walk) (wd : Width) (src r : Operand) : Type 0 where
   pub indexes : Live (out_of w') r
   pub held :
       (out_of w').full ≡ false
-      → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+      → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
       → Has sc src
       → (g : Held fs sc w w') × Has (widen sc g.lines) r
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc (out_of w') (values_of w')
       → Has sc src
       → Has sc r
@@ -80,13 +80,13 @@ pub record GivenFor (w w' : Walk) (wd : Width) (src r : Operand) : Type 0 where
 abbrev pub StoredPart : Func → Values → Width → Operand → Operand → Type 0
 StoredPart f v w src r =
     Live f r
-    × ((fs : List Fact) (sc : ℕ → Bool) → Knows fs sc f v → Has sc src → StoredAs fs sc w src r)
+    × ((fs : List Fact) (sc : ℕ → Bol) → Knows fs sc f v → Has sc src → StoredAs fs sc w src r)
 
 -- to_store: a store may write r in the place of a, for all facts told at w
 abbrev pub ToStore : Walk → Width → Operand → Operand → Type 0
 ToStore w u a r =
     Live (out_of w) r
-    × ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc a → StoredAs fs sc u a r)
+    × ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc a → StoredAs fs sc u a r)
 
 -- What store and copy write, read by the target's registers: they take the instruction already
 -- renamed, and the caller makes Writes of this and of its renaming.
@@ -98,7 +98,7 @@ StoreLike w a v fs y =
         → (address area ρ' a ≡ address area ρ' a')
           × (truncate (width w) (operand ρ' v) ≡ truncate (width w) (operand ρ' v')))
 
-abbrev pub CopyLike : Addr → Addr → ℕ → Bool → List Fact → Inst → Type 0
+abbrev pub CopyLike : Addr → Addr → ℕ → Bol → List Fact → Inst → Type 0
 CopyLike d s n p fs y =
     (d' s' : Addr) × (y ≡ Inst.Copy d' s' n p)
     × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -198,8 +198,8 @@ StayApart v w a x b =
     → (address area ρ b + bytes (width x) ≤ address area ρ a)
       ⊎ (address area ρ a + bytes (width w) ≤ address area ρ b)
 
--- A step that adds rows to the table alone. Each new row stands in this block, and meets good.
-pub record Lasted (w w' : Walk) (good : Entry → Type 0) : Type 0 where
+-- A step that adds rows to the table alone. Each new row stands in this block, and meets god.
+pub record Lasted (w w' : Walk) (god : Entry → Type 0) : Type 0 where
   pub fixed : Fixed w w'
   pub out : out_of w' ≡ out_of w
   pub values : values_of w' ≡ values_of w
@@ -209,7 +209,7 @@ pub record Lasted (w w' : Walk) (good : Entry → Type 0) : Type 0 where
   pub added : (i : ℕ)
       → (table_of w).nentries ≤ i
       → i < (table_of w').nentries
-      → ((row (table_of w') i).block ≡ w.block) × good (row (table_of w') i)
+      → ((row (table_of w') i).block ≡ w.block) × god (row (table_of w') i)
 
 -- a row of this version that says what a row of the version before says, of a range that the store
 -- did not touch
@@ -245,22 +245,22 @@ pub record AsLoaded (w w' : Walk) (wd : Width) (o r : Operand) : Type 0 where
   pub ok : WalkOk w'
   pub stepped : Stepped w w'
   pub indexes : Live (out_of w') r
-  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc o
       → Held fs sc w w'
   pub has :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : Has sc o)
       → Has (widen sc (held whole fs sc told pre).lines) r
   pub same :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : Has sc o) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
       → Under ((held whole fs sc told pre).facts ++ fs) area ρ ρ' ε m
       → truncate (width wd) (operand ρ' r) ≡ truncate (width wd) (operand ρ' o)
 
 -- What a new row comes to: a load of the new version, which the store y leaves true.
-pub record Lasts (fs : List Fact) (sc : ℕ → Bool) (old n : ℕ) (y : Inst) (e : Entry) : Type 0 where
+pub record Lasts (fs : List Fact) (sc : ℕ → Bol) (old n : ℕ) (y : Inst) (e : Entry) : Type 0 where
   pub read : Width
   pub addr : Addr
   pub class : Class
@@ -279,7 +279,7 @@ row_facts t i zero = []
 row_facts t i (suc k) = fact_of (row t i).key (row t i).value ∷ row_facts t (suc i) k
 
 -- The source's x became the held lines, then y, and memory has a new name.
-pub record Stored (keep : ℕ → Type 0) (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk)
+pub record Stored (keep : ℕ → Type 0) (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk)
     (like : List Fact → Inst → Type 0) : Type 0 where
   pub mid : Walk
   pub held : Held fs sc w mid
@@ -302,19 +302,19 @@ pub record Stored (keep : ℕ → Type 0) (fs : List Fact) (sc : ℕ → Bool) (
   pub told : ToldAt (new ++ (held.facts ++ fs)) (widen sc held.lines) w'
 
 -- copy and bulk: for all facts told of the first walk
-abbrev pub Stores : Walk → Walk → ((ℕ → Bool) → Type 0) → (List Fact → Inst → Type 0) → Type 0
+abbrev pub Stores : Walk → Walk → ((ℕ → Bol) → Type 0) → (List Fact → Inst → Type 0) → Type 0
 Stores w w' has like =
     (out_of w').full ≡ false
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → has sc
     → Stored (λ r. Unit {0}) fs sc w w' like
 
-abbrev pub ShortHas : Reg → Reg → Reg → (ℕ → Bool) → Type 0
+abbrev pub ShortHas : Reg → Reg → Reg → (ℕ → Bol) → Type 0
 ShortHas d a c sc = Has sc (Operand.Reg d) × Has sc (Operand.Reg a) × Has sc (Operand.Reg c)
 
 -- The word lies there already: the held lines stand for the store y, which would leave memory as it
 -- is.
-pub record AlreadyThere (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk)
+pub record AlreadyThere (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk)
     (like : List Fact → Inst → Type 0) : Type 0 where
   pub held : Held fs sc w w'
   pub stepped : Stepped w w'
@@ -326,17 +326,17 @@ pub record AlreadyThere (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk)
       → m' ≡ m
 
 -- store: it writes, or the word lies there already
-abbrev pub StoresAnew : Walk → Walk → ((ℕ → Bool) → Type 0) → (List Fact → Inst → Type 0) → Type 0
+abbrev pub StoresAnew : Walk → Walk → ((ℕ → Bol) → Type 0) → (List Fact → Inst → Type 0) → Type 0
 StoresAnew w w' has like =
     (out_of w').full ≡ false
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → has sc
     → Stored (λ r. Unit {0}) fs sc w w' like ⊎ AlreadyThere fs sc w w' like
 
-abbrev pub StoreHas : Addr → Operand → (ℕ → Bool) → Type 0
+abbrev pub StoreHas : Addr → Operand → (ℕ → Bol) → Type 0
 StoreHas a v sc = AddrHas sc a × Has sc v
 
-abbrev pub CopyHas : Addr → Addr → (ℕ → Bool) → Type 0
+abbrev pub CopyHas : Addr → Addr → (ℕ → Bol) → Type 0
 CopyHas d s sc = AddrHas sc d × AddrHas sc s
 
 -- One arm of rewrite: the arm takes the instruction after with_reads_renamed, and the source's x is
@@ -356,7 +356,7 @@ RewritesAs w w' read =
 -- the load gives n, where the tables of w are told
 abbrev pub Loads : Walk → Width → Addr → ℕ → Type 0
 Loads w u a n =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
     → Under (current w.version.nth ∷ fs) area ρ ρ' ε m
@@ -403,7 +403,7 @@ OffsetIs a by (Option.some b) =
     (b.base ≡ a.base) × (b.index ≡ a.index) × Near (of_ℤ w64 b.disp) (of_ℤ w64 a.disp + by)
 
 -- the low word first
-abbrev pub Ordered : Bool → Operand → Operand → Sides → Type 0
+abbrev pub Ordered : Bol → Operand → Operand → Sides → Type 0
 Ordered true own other s = (s.own ≡ own) × (s.mate ≡ other)
 Ordered false own other s = (s.own ≡ other) × (s.mate ≡ own)
 
@@ -462,7 +462,7 @@ MateOf w own (Option.some b) =
 -- the rows that a store's patch finds
 pub record Patches (w : Walk) (wd : Width) (a : Addr) (part : Operand) (p : Patch) : Type 0 where
   pub by : ℕ
-  pub room : by + bytes (width wd) ≤ 8
+  pub rom : by + bytes (width wd) ≤ 8
   pub base : p.own.at.base ≡ a.base
   pub index : p.own.at.index ≡ a.index
   pub near : Near (of_ℤ w64 a.disp) (of_ℤ w64 p.own.at.disp + by)
@@ -548,7 +548,7 @@ PicksPlace out v at (Option.some c) =
     LiveTest out c.test
     × Live out c.yes
     × Live out c.no
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → AddrHas sc at
         → TestHas sc c.test
@@ -565,7 +565,7 @@ pub record PlaceWith (w w' : Walk) (at : Addr) (side : Operand) (b : Addr) : Typ
   pub indexes : AddrLive (out_of w') b
   pub gave :
       (out_of w').full ≡ false
-      → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+      → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
       → AddrHas sc at
       → Has sc side
       → (G : Held fs sc w w') × AddrHas (widen sc G.lines) b

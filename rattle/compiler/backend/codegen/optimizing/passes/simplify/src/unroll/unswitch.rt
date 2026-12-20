@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Copies a small loop that tests values which it does not change, and makes the test once, before
-//! the two loops. The next walk then decides the test in each.
+//! Copies a small lop that tests values which it does not change, and makes the test once, before
+//! the two lops. The next walk then decides the test in each.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Below as Below_, operand_regs, test_regs };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
 ghost { from Rattle.simplify.specs.View use Analyzed };
@@ -17,11 +17,11 @@ ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::analyses::Analyses;
 use crate::blocks::{in_order, way_to, write_memory};
-use crate::branches::copies::{has_room, may_grow, redirect};
+use crate::branches::copies::{has_rom, may_grow, redirect};
 use crate::motion::hoist;
 use crate::ssa::roles::Roles;
 use crate::unroll::copying::set_end;
-use crate::unroll::peel::{Loop, Twins, code_in};
+use crate::unroll::peel::{Lop, Twins, code_in};
 use check_reshape::Origin;
 use ids::{ENTRY, Label, Run};
 use machine::Width;
@@ -36,8 +36,8 @@ pub struct Writers<'a> {
     pub hoisted: &'a hoist::Tables,
 }
 
-/// Whether the loop leaves the operand as it found it.
-pub fn keeps(turns: &Loop, writers: &Writers, a: Operand) -> bool
+/// Whether the lop leaves the operand as it found it.
+pub fn keeps(turns: &Lop, writers: &Writers, a: Operand) -> bol
     requires { Turns turns.now × Below_ REGS (operand_regs a) }
 {
     let Operand::Reg { reg: r } = a else {
@@ -49,7 +49,7 @@ pub fn keeps(turns: &Loop, writers: &Writers, a: Operand) -> bool
     !writers.roles.is_phi(r) && in_order(&turns.analyses.graph, home) && !turns.has(home)
 }
 
-fn keeps_both(turns: &Loop, writers: &Writers, test: Test) -> bool
+fn keeps_both(turns: &Lop, writers: &Writers, test: Test) -> bol
     requires { Turns turns.now × Below_ REGS (test_regs test) }
 {
     match test {
@@ -60,30 +60,30 @@ fn keeps_both(turns: &Loop, writers: &Writers, test: Test) -> bool
     }
 }
 
-/// How many tests leave one loop. Each costs a copy of the loop.
+/// How many tests leave one lop. Each costs a copy of the lop.
 pub const MAX_TESTS: usize = 4;
 
-/// The most blocks and instructions of a loop that is copied for a second test that stays in it.
+/// The most blocks and instructions of a lop that is copied for a second test that stays in it.
 const MAX_AGAIN_COST: u32 = 48;
 
-/// A test to make before the loop. The loop itself takes one outcome, and goes on to lose further
+/// A test to make before the lop. The lop itself takes one outcome, and goes on to lose further
 /// tests. Its copy takes the other.
 #[derive(Clone, Copy)]
 struct Kept {
     test: Test,
-    takes_yes: bool,
-    /// The other outcome leaves the loop, so that little is left of the copy.
-    leaves: bool,
+    takes_yes: bol,
+    /// The other outcome leaves the lop, so that little is left of the copy.
+    leaves: bol,
 }
 
-/// The tests of one loop, those that leave it first.
+/// The tests of one lop, those that leave it first.
 #[derive(Drop)]
 struct Tests {
     all: [Option<Kept>; MAX_TESTS],
 }
 
 /// Whether the outcome of one test is likely to give the other's.
-fn are_alike(a: Test, b: Test) -> bool {
+fn are_alike(a: Test, b: Test) -> bol {
     match (a, b) {
         (Test::Int { lhs, rhs, .. }, Test::Int { lhs: x, rhs: y, .. }) => {
             (same(lhs, x) && same(rhs, y)) || (same(lhs, y) && same(rhs, x))
@@ -109,7 +109,7 @@ impl Tests {
         }
     }
 
-    /// Where a value equals a number little is left to ask, so the loop takes the other outcome.
+    /// Where a value equals a number little is left to ask, so the lop takes the other outcome.
     fn add_staying(&mut self, test: Test) {
         let takes_yes = !matches!(test, Test::Int { cond: Cond::Eq, .. });
         self.add(Kept {
@@ -119,8 +119,8 @@ impl Tests {
         });
     }
 
-    /// Whether a test before the `nth` stays in the loop.
-    fn one_stays_before(&self, nth: usize) -> bool {
+    /// Whether a test before the `nth` stays in the lop.
+    fn one_stays_before(&self, nth: usize) -> bol {
         for k in 0..MAX_TESTS {
             if let Some(kept) = self.all[k] {
                 if k < nth && !kept.leaves {
@@ -149,9 +149,9 @@ fn add_keys(f: &Func, on: Reg, cases: Run, otherwise: Otherwise, found: &mut Tes
     }
 }
 
-/// Adds the tests of values that the loop keeps, by a select, a switch or a branch whose arms both
-/// stay in the loop.
-fn add_staying(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
+/// Adds the tests of values that the lop keeps, by a select, a switch or a branch whose arms both
+/// stay in the lop.
+fn add_staying(turns: &Lop, writers: &Writers, b: Label, found: &mut Tests)
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let block = &turns.f.blocks[b.id as usize];
@@ -198,15 +198,15 @@ fn add_rung(f: &Func, test: Test, rung: Label, found: &mut Tests) {
     }
 }
 
-/// Whether a loop inside begins in what the block dominates.
-fn opens_loop(turns: &Loop, b: Label) -> bool
+/// Whether a lop inside begins in what the block dominates.
+fn opens_lop(turns: &Lop, b: Label) -> bol
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let a = turns.analyses;
     let (mut i, end) = (turns.first(), turns.end());
     while i < end {
         let head = a.graph.order[i];
-        if a.loops.is_head[head.id as usize] && a.dom.dominates(b, head) {
+        if a.lops.is_head[head.id as usize] && a.dom.dominates(b, head) {
             return true;
         }
         i = turns.after(i);
@@ -215,8 +215,8 @@ fn opens_loop(turns: &Loop, b: Label) -> bool
 }
 
 /// Adds the test that ends the block, if it asks whether such a value reaches a number and leads to
-/// a loop for long runs. Short runs then go by a copy that lacks that loop and what it crowds out.
-fn add_choice(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
+/// a lop for long runs. Short runs then go by a copy that lacks that lop and what it crowds out.
+fn add_choice(turns: &Lop, writers: &Writers, b: Label, found: &mut Tests)
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let Term::Branch { test, yes, no } = turns.f.blocks[b.id as usize].term else {
@@ -231,7 +231,7 @@ fn add_choice(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
         return;
     };
     if bits > 1 && turns.has(yes) && turns.has(no) && keeps_both(turns, writers, test) {
-        if opens_loop(turns, yes) {
+        if opens_lop(turns, yes) {
             found.add_staying(test);
         }
     }
@@ -241,7 +241,7 @@ fn add_choice(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
 const MAX_SKIPPING: u32 = 96;
 
 /// Whether the nest is short, and only reads.
-fn is_search(turns: &Loop) -> bool
+fn is_search(turns: &Lop) -> bol
     requires { Turns turns.now }
 {
     let mut lines = 0u32;
@@ -259,8 +259,8 @@ fn is_search(turns: &Loop) -> bool
 }
 
 /// Adds the test that ends the block, if each turn asks whether such a value is 0, and one answer
-/// skips the loops inside, as for an empty table. Little is left of the copy that skips them.
-fn add_skip(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
+/// skips the lops inside, as for an empty table. Little is left of the copy that skips them.
+fn add_skip(turns: &Lop, writers: &Writers, b: Label, found: &mut Tests)
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let Term::Branch { test, yes, no } = turns.f.blocks[b.id as usize].term else {
@@ -275,14 +275,14 @@ fn add_skip(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
         return;
     };
     if turns.has(yes) && turns.has(no) && keeps_both(turns, writers, test) && is_passed(turns, b) {
-        if opens_loop(turns, yes) != opens_loop(turns, no) && is_search(turns) {
+        if opens_lop(turns, yes) != opens_lop(turns, no) && is_search(turns) {
             found.add_staying(test);
         }
     }
 }
 
-/// Adds the test that ends the block, if it is of such values and one arm leaves the loop.
-fn add_leaving(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
+/// Adds the test that ends the block, if it is of such values and one arm leaves the lop.
+fn add_leaving(turns: &Lop, writers: &Writers, b: Label, found: &mut Tests)
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     if let Term::Branch { test, yes, no } = turns.f.blocks[b.id as usize].term {
@@ -298,7 +298,7 @@ fn add_leaving(turns: &Loop, writers: &Writers, b: Label, found: &mut Tests)
 }
 
 /// Whether each turn that comes round passes the block.
-pub fn is_passed(turns: &Loop, b: Label) -> bool
+pub fn is_passed(turns: &Lop, b: Label) -> bol
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let a = turns.analyses;
@@ -311,15 +311,15 @@ pub fn is_passed(turns: &Loop, b: Label) -> bool
     true
 }
 
-/// Whether the loop holds no other loop.
-pub fn is_innermost(turns: &Loop) -> bool
+/// Whether the lop holds no other lop.
+pub fn is_innermost(turns: &Lop) -> bol
     requires { Turns turns.now }
 {
     let a = turns.analyses;
     let (mut i, end) = (turns.first(), turns.end());
     while i < end {
         let b = a.graph.order[i];
-        if !a.loops.is_in(turns.head, b) {
+        if !a.lops.is_in(turns.head, b) {
             return false;
         }
         i = turns.after(i);
@@ -327,8 +327,8 @@ pub fn is_innermost(turns: &Loop) -> bool
     true
 }
 
-/// The tests that each turn makes or, in a loop that holds others, those that choose among them.
-fn kept_tests(turns: &Loop, writers: &Writers) -> Tests
+/// The tests that each turn makes or, in a lop that holds others, those that chose among them.
+fn kept_tests(turns: &Lop, writers: &Writers) -> Tests
     requires { Turns turns.now }
 {
     let a = turns.analyses;
@@ -339,7 +339,7 @@ fn kept_tests(turns: &Loop, writers: &Writers) -> Tests
         let (mut i, end) = (turns.first(), turns.end());
         while i < end {
             let b = a.graph.order[i];
-            if a.loops.is_in(turns.head, b) {
+            if a.lops.is_in(turns.head, b) {
                 add_choice(turns, writers, b, &mut found);
                 add_skip(turns, writers, b, &mut found);
             }
@@ -366,8 +366,8 @@ fn kept_tests(turns: &Loop, writers: &Writers) -> Tests
     found
 }
 
-/// Turns the copy of a turn into a loop of its own.
-pub fn close(turns: &Loop, out: &mut Func, twins: &Twins)
+/// Turns the copy of a turn into a lop of its own.
+pub fn close(turns: &Lop, out: &mut Func, twins: &Twins)
     requires { Turns turns.now × Sized out.old × EndsIn out.old }
     ensures { Grew out.old out.new }
 {
@@ -382,7 +382,7 @@ pub fn close(turns: &Loop, out: &mut Func, twins: &Twins)
     }
 }
 
-fn split(turns: &Loop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins, kept: Kept)
+fn split(turns: &Lop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins, kept: Kept)
     requires {
         Turns turns.now
         × (0 < turns.now.head.id)
@@ -406,12 +406,12 @@ fn split(turns: &Loop, out: &mut Func, origins: &mut [Origin], twins: &mut Twins
     set_end(out, entry, Term::Branch { test, yes, no });
 }
 
-/// Whether the block heads a loop that one jump enters.
-pub fn is_entered_by_jump(f: &Func, a: &Analyses, head: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
+/// Whether the block heads a lop that one jump enters.
+pub fn is_entered_by_jump(f: &Func, a: &Analyses, head: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
     ensures { T result → 0 < head.id }
 {
-    if !a.loops.is_head[head.id as usize] || head.id == ENTRY.id {
+    if !a.lops.is_head[head.id as usize] || head.id == ENTRY.id {
         return false;
     }
     match f.blocks[a.dom.idom[head.id as usize].id as usize].term {
@@ -420,11 +420,11 @@ pub fn is_entered_by_jump(f: &Func, a: &Analyses, head: Label) -> bool
     }
 }
 
-/// Whether some loop has such a test, which may yet be too long to copy.
-pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, hoisted: &hoist::Tables) -> bool
-    requires { Good f.now × Analyzed analyses.now f.now }
+/// Whether some lop has such a test, which may yet be to long to copy.
+pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, hoisted: &hoist::Tables) -> bol
+    requires { God f.now × Analyzed analyses.now f.now }
 {
-    // The copies of a larger function have no room.
+    // The copies of a larger function have no rom.
     if !may_grow(f) {
         return false;
     }
@@ -432,7 +432,7 @@ pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, hoisted: &hoist::Tabl
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
         if is_entered_by_jump(f, analyses, head) {
-            let turns = Loop { f, analyses, head };
+            let turns = Lop { f, analyses, head };
             if kept_tests(&turns, &writers).all[0].is_some() {
                 return true;
             }
@@ -441,7 +441,7 @@ pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, hoisted: &hoist::Tabl
     false
 }
 
-/// Which test of each loop is to go, and how many blocks the function had when it was hoisted. The
+/// Which test of each lop is to go, and how many blocks the function had when it was hoisted. The
 /// later blocks are copies, of which the tables of the hoisting say nothing.
 #[derive(Clone, Copy)]
 pub struct Round {
@@ -449,7 +449,7 @@ pub struct Round {
     pub hoisted: usize,
 }
 
-/// Copies loops in `out`, a copy of `f`. Returns whether it copied any.
+/// Copies lops in `out`, a copy of `f`. Returns whether it copied any.
 pub fn unswitch<'a>(
     f: &'a Func,
     out: &mut Func,
@@ -458,9 +458,9 @@ pub fn unswitch<'a>(
     writers: &Writers,
     round: Round,
     twins: &mut Twins,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -472,11 +472,11 @@ pub fn unswitch<'a>(
     let mut any = false;
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        let fits = has_room(out);
+        let fits = has_rom(out);
         if !fits || head.id as usize >= round.hoisted || !is_entered_by_jump(f, analyses, head) {
             continue;
         }
-        let turns = Loop { f, analyses, head };
+        let turns = Lop { f, analyses, head };
         if !turns.may_be_copied(twins) {
             continue;
         }

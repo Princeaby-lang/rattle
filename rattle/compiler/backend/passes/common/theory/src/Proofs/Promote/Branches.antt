@@ -4,7 +4,7 @@
 -- Which arm a branch runs, whether or not it is left out.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
-from RattleDenotation.Context use Context, as_bits, as_bool
+from RattleDenotation.Context use Context, as_bits, as_bol
 from RattleDenotation.Denotation use Flow, and_then, normally, run_arms, run_body, run_statement
 from RattleDenotation.Expressions use Locals, read
 from RattleIntegers.Integer use pos
@@ -14,11 +14,11 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Value use int
 from RattleMirOptimizer.Copying use are_empty, is_skip
 from RattleMirOptimizer.Promote.Parts use arm_for, new_cond, new_switch
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
-from RattleTrees.Proofs.Tree use bind-pure, pure-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
+from RattleTrees.Profs.Tree use bind-pure, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List
 from std.Option use some
 from std.Path use ap, ap₂, fun_ext, refl, ◌∙◌, ◌≡◌
@@ -68,18 +68,18 @@ mod _ (context : Context) (types : List Ty) (locals : Locals) where
     pub new_switch_runs : run (new_switch test arms) ≡ run (arm_for arms bits)
     new_switch_runs = go (are_empty arms) refl
       where
-        go : (b : Bool)
+        go : (b : Bol)
             → are_empty arms ≡ b
             → run (cond b skip (switch test arms ⨾ skip)) ≡ run (arm_for arms bits)
         go true empty = ap run (no_arm arms bits empty)
         go false _ = one_switch_runs
 
-  pub new_cond_runs : (test : Operand) (a b : Body) (holds : Bool)
-      → bind (read context locals test) as_bool ≡ some holds
+  pub new_cond_runs : (test : Operand) (a b : Body) (holds : Bol)
+      → bind (read context locals test) as_bol ≡ some holds
       → run (new_cond test a b) ≡ cond holds (run a) (run b)
   new_cond_runs test a b holds reads = go (is_skip a && is_skip b) refl
     where
-      go : (empty : Bool)
+      go : (empty : Bol)
           → is_skip a && is_skip b ≡ empty
           → run (cond empty skip (Statement.cond test a b ⨾ skip)) ≡ cond holds (run a) (run b)
       go true e =

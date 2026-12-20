@@ -21,7 +21,7 @@ from Rattle.x64_refinement.specs.Internal.Call use
 from Rattle.x64_refinement.specs.Internal.Codegen use
     Extend, IsScalar, JumpWhen, Never, Read, StoreScalar, StoreWord, as_scalar, local_address, small
 from Rattle.x64_refinement.specs.Internal.Frame use
-    IsHoused, Repr, Scalar, a_bool, below, depth_after, fixed_repr, home, local_repr, no_repr,
+    IsHoused, Repr, Scalar, a_bol, below, depth_after, fixed_repr, home, local_repr, no_repr,
     open_repr, plus, scalar_repr, unit_repr
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, CanWrite, DescribedIn, Heap, HoldsIn, assuming, at_address, at_core, go,
@@ -41,7 +41,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     local_place, stays_in, without
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     can_read_private, can_write_private, effective-home, found_is_housed, local_place-as,
-    place_has_room, place_is_inside, run_extend, run_store_scalar
+    place_has_rom, place_is_inside, run_extend, run_store_scalar
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_find_local
 from Rattle.x64_refinement.specs.Lemmas.Reprs use HasRepr
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use has_open_type
@@ -49,14 +49,14 @@ from Rattle.x64_refinement.specs.Lemmas.Transfers use run_read
 from Rattle.x64_refinement.specs.Lemmas.Values use
     extend, holds_moves, represents_of_holds, value_size, word_bytes-load, word_bytes-stored
 from RattleDenotation.Expressions use Locals, update
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Syntax use Local, TermIndex
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from native.Bool use leb, ltb
-from std.Bool use ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use ◌&&◌
 from std.List use ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -162,7 +162,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → t.bytes ≡ stored 8 (destination_of r + offset) (s.register Rax) s.bytes
           → At aim tree r.heap to t)
       → At aim tree r.heap from s
-  receive_bytes offset code is_not_scalar has_room rest = assuming λ well_formed _.
+  receive_bytes offset code is_not_scalar has_rom rest = assuming λ well_formed _.
       at_address (no_extension (local_repr this.plan r.target) is_not_scalar code.first) (
         run_find_local at code.rest.middle ready R11 r.target code.rest.first (λ same. cc only same)
           λ junk flags is_start.
@@ -174,11 +174,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (local_has_base r.scope R11 r.target)
               ∙ ap (λ start. wrap (start + offset)) is_start
               ∙ omega only
-                  ((place_is_inside r.scope r.target).1, has_room, (frame_order ready).5) in
+                  ((place_is_inside r.scope r.target).1, has_rom, (frame_order ready).5) in
             let new = stored 8 address (s.register Rax) s.bytes in
             let frame = with_local_written ready.frame well_formed r.target new λ a.
               by_test (leb address a && ltb a (address + 8))
-                (λ inside. inr (inr (grind_qf only (inside, has_room))))
+                (λ inside. inr (inr (grind_qf only (inside, has_rom))))
                 λ outside. inl (
                   (stored_writes 8 address (s.register Rax) s.bytes).keeps a
                     (grind_qf only outside)) in
@@ -186,7 +186,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (subst⁻¹ (λ a. CanWrite this r.heap a 8) is_address
                 (can_write_private this r.heap address 8 λ a low high.
                   is_unreachable ready.frame well_formed a (
-                    inl (local_is_own r.scope r.target a (grind_qf only (low, high, has_room))).0)))
+                    inl (local_is_own r.scope r.target a (grind_qf only (low, high, has_rom))).0)))
               refl
               (at_core (ap (λ a. set_bytes 8 a (s.register Rax) t) (sym is_address)) (
                 rest (record t { bytes = new })
@@ -277,7 +277,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → 8 * index + 8 ≤ (local_place r.scope r.target).size
       → ((new : ℕ → ℕ) → HasStored (suc index) new → At aim tree r.heap to (now new flags))
       → At aim tree r.heap from (now bytes flags)
-  store_result index from to bytes flags code so_far has_room rest = assuming λ well_formed _.
+  store_result index from to bytes flags code so_far has_rom rest = assuming λ well_formed _.
       let t = now bytes flags in
       let ready = so_far.waits in
       let address = destination_of r + 8 * index in
@@ -287,18 +287,18 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         effective-plus R11 (local_address this.plan R11 r.target) (8 * index) t
           (local_has_base r.scope R11 r.target)
         ∙ ap (λ start. wrap (start + 8 * index)) has_found
-        ∙ omega only ((place_is_inside r.scope r.target).1, has_room, (frame_order ready).5) in
+        ∙ omega only ((place_is_inside r.scope r.target).1, has_rom, (frame_order ready).5) in
       let new = stored 8 address word bytes in
       let keeps = (stored_writes 8 address word bytes).keeps in
       let frame = with_local_written ready.frame well_formed r.target new λ a.
         by_test (leb address a && ltb a (address + 8))
-          (λ inside. inr (inr (grind_qf only (inside, has_room))))
+          (λ inside. inr (inr (grind_qf only (inside, has_rom))))
           λ outside. inl (keeps a (grind_qf only outside)) in
       go code tt
         (subst⁻¹ (λ a. CanWrite this r.heap a 8) is_address
           (can_write_private this r.heap address 8 λ a low high.
             is_unreachable ready.frame well_formed a
-              (inl (local_is_own r.scope r.target a (grind_qf only (low, high, has_room))).0)))
+              (inl (local_is_own r.scope r.target a (grind_qf only (low, high, has_rom))).0)))
         refl
         (at_core (ap (λ a. set_bytes 8 a word t) (sym is_address)) (
           rest new (record {
@@ -330,10 +330,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → ((new : ℕ → ℕ) → HasStored count new → At aim tree r.heap to (now new flags))
       → At aim tree r.heap from (now bytes flags)
   store_results zero _ _ bytes _ code start _ rest = at_address code (rest bytes start)
-  store_results (suc count) from to bytes flags code start has_room rest =
-      store_results count from code.middle bytes flags code.first start (omega only has_room)
+  store_results (suc count) from to bytes flags code start has_rom rest =
+      store_results count from code.middle bytes flags code.first start (omega only has_rom)
         λ new so_far.
-          store_result count code.middle to new flags code.rest so_far (omega only has_room) rest
+          store_result count code.middle to new flags code.rest so_far (omega only has_rom) rest
 
   -- `r10` has the value's size, and the code leaves for the label once it has stored that much.
   store_while_more : (label : Label) (count from to : ℕ) (bytes : ℕ → ℕ) (flags : Flags)
@@ -401,7 +401,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         effective-home r.scope r.target s ready.has_rbp
         ∙ sym (ap (λ (it : Range). it.start) (local_place-as r.scope r.target _ is_repr)) in
       let sizes =
-        place_has_room ready.frame r.target r.value r.can_hold λ never. cc only (is_repr, never) in
+        place_has_rom ready.frame r.target r.value r.can_hold λ never. cc only (is_repr, never) in
       let reading : Read this.plan r.target source at from to =
         subst
           (λ (repr : Repr).
@@ -443,7 +443,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       stays _ is_repr (λ same. cc only same, λ same. cc only same) is_empty
         (holds_moves _ holds
           λ i is_byte. absurd (grind_qf only (suits, is_byte, (result_repr r _ is_repr).1)))
-  take_nothing (scalar_repr a_bool) _ suits _ _ _ = absurd (grind_qf only suits)
+  take_nothing (scalar_repr a_bol) _ suits _ _ _ = absurd (grind_qf only suits)
   take_nothing _ _ suits _ _ _ = absurd (grind_qf only suits)
 
   take_few : (passing : Passing)
@@ -463,7 +463,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     | inr (size, shape, is_repr, has_size) ↦
         receive_one at r to s ready rest code (λ is_scalar. cc only (is_scalar, is_repr))
           (omega only
-            ((place_has_room ready.frame r.target r.value r.can_hold
+            ((place_has_rom ready.frame r.target r.value r.can_hold
                 λ never. cc only (is_repr, never)).0,
               (result_repr r _ is_repr).1, has_size))
           holds
@@ -472,7 +472,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let (size, shape, is_repr, has_size) = two_words_repr (local_repr this.plan r.target) suits in
       receive_two at r to s ready rest code (λ is_scalar. cc only (is_scalar, is_repr))
         (omega only
-          ((place_has_room ready.frame r.target r.value r.can_hold
+          ((place_has_rom ready.frame r.target r.value r.can_hold
               λ never. cc only (is_repr, never)).0,
             (result_repr r _ is_repr).1, has_size))
         holds
@@ -489,7 +489,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let is_housed = found_is_housed code.first in
       let sizes : (8 * min count 7 ≤ (local_place r.scope r.target).size)
           × (value_size (the_declarations this) r.value ≤ 8 * min count 7) =
-        omega only ((place_has_room ready.frame r.target r.value r.can_hold is_housed).0,
+        omega only ((place_has_rom ready.frame r.target r.value r.can_hold is_housed).0,
           (result_repr r _ is_repr).1, has_size) in
       run_find_local at code.middle ready R11 r.target code.first (λ same. cc only same)
         λ junk flags is_start.
@@ -514,7 +514,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 
   take_if_small : (term : TermIndex) (ty : Concrete)
       → local_repr this.plan r.target ≡ open_repr term
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → TakeBySizeAs this.plan (open_repr term) r.target at from to
       → IsResult r (
           result_in (returning_by_size (type_size (the_declarations this) ty)) (destination_of r) s)
@@ -527,7 +527,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let kind : ¬ (IsScalar (local_repr this.plan r.target)) × IsHoused this.plan r.target =
         (λ is_scalar. cc only (is_scalar, is_repr), λ never. cc only (is_repr, never)) in
       let has_size = (open_value this term ty r.value is_term (result_repr r _ is_repr)).0 in
-      let has_room = (place_has_room ready.frame r.target r.value r.can_hold kind.1).0 in
+      let has_rom = (place_has_rom ready.frame r.target r.value r.can_hold kind.1).0 in
       run_load_size at code.rest.middle s ready r.target term ty code.middle code.first
         code.rest.first
         (has_open_type this.plan r.target term r.scope.places.spares_are_closed is_repr) is_term
@@ -564,7 +564,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     λ first stored_first.
                       store_while_more at r u is_start labeled.label 6 tail.rest.middle
                         tail.rest.rest.middle first flags tail.rest.rest.first stored_first
-                        (omega only, omega only (has_room, has_size))
+                        (omega only, omega only (has_rom, has_size))
                         (λ count new last stored_it fits.
                           at_address (ends ∙ sym is_label)
                             (done count new last stored_it (omega only (fits, has_size))))

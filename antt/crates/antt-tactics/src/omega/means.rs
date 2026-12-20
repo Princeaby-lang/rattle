@@ -5,7 +5,7 @@
 
 use super::hand::{Id, Laid};
 use super::lemmas::{Ask, Round, Taken};
-use super::proof::Pf;
+use super::prof::Pf;
 use super::read::{Atom, Stated};
 use super::rules::Lemma;
 use super::solve::{Came, FIRST, How, Hyp, Seen, Stop};
@@ -25,21 +25,21 @@ pub const FUNCTIONS: u64 = 250_000;
 #[derive(Default)]
 pub struct Later {
     /// functions at hand turn a goal
-    pub turns: bool,
+    pub turns: bol,
     wide: u8,
     /// an attempt has met what each of the wider readings serves
-    pub met_for_wide: [bool; 3],
+    pub met_for_wide: [bol; 3],
     /// a sum was not proved from which a side had been dropped
-    pub dropped_a_side: bool,
+    pub dropped_a_side: bol,
     /// the steps that are left past the counts, for the listed lemmas, and for the functions at hand
     pub past: u64,
     pub lemmas: u64,
     pub functions: u64,
     /// lemmas and rules are used
-    pub by_lemmas: bool,
+    pub by_lemmas: bol,
 }
 
-/// How an attempt ended with no proof.
+/// How an attempt ended with no prof.
 #[derive(Clone)]
 pub enum Ended {
     Fails(Vec<(Atom, Int)>),
@@ -54,26 +54,26 @@ pub struct Refusal {
     pub multiplying: Option<usize>,
     pub splitting: Option<Stop>,
     pub at_atoms: Option<AtAtoms>,
-    pub gave_up: bool,
+    pub gave_up: bol,
     pub sums_left_out: usize,
     /// a count has left something out, or the solver has stopped
-    cut: bool,
+    cut: bol,
 }
 
 #[derive(Clone, Default)]
 pub struct AtAtoms {
     pub wanted: Vec<Val>,
-    pub fitted: bool,
-    pub cut: bool,
+    pub fitted: bol,
+    pub cut: bol,
     pub stopped: Option<Stop>,
     pub no_levels: Vec<u32>,
-    pub no_instance: bool,
+    pub no_instance: bol,
     /// the functions at hand have served in the attempt that is told
-    pub by_functions: bool,
+    pub by_functions: bol,
 }
 
 impl Refusal {
-    pub fn wants_a_premise(&self) -> bool {
+    pub fn wants_a_premise(&self) -> bol {
         (self.at_atoms.as_ref()).is_some_and(|it| !it.wanted.is_empty())
     }
 }
@@ -92,7 +92,7 @@ impl Call<'_, '_, '_> {
     /// The passes of a call. After a later step the earlier refusal stands, but for one of a part that was not read.
     pub fn all_passes(&mut self) -> Res<Tm> {
         let mut no = match self.pass() {
-            Err(no) if no.looked() || no.code == told::NOT_READ => no,
+            Err(no) if no.loked() || no.code == told::NOT_READ => no,
             done => return done,
         };
         self.tc.has_refused(&no);
@@ -170,12 +170,12 @@ impl Call<'_, '_, '_> {
 
     /// Within the counts; and if they have left something out, past them.
     pub fn by_all_means(&mut self, cx: Cx, says: Stated, ty: Val) -> Result<Pf, Box<Refusal>> {
-        if let Some(proof) = self.at_sight(cx, says) {
-            return Ok(proof);
+        if let Some(prof) = self.at_sight(cx, says) {
+            return Ok(prof);
         }
         let mut no = match self.ladder(cx, (says, ty), true) {
             Ok(no) => no,
-            Err(proof) => return Ok(proof),
+            Err(prof) => return Ok(prof),
         };
         if !no.cut || self.for_search || self.later.wide > 0 {
             return Err(no.into());
@@ -184,7 +184,7 @@ impl Call<'_, '_, '_> {
         let past = self.within(left, |it| it.ladder(cx, (says, ty), false));
         self.later.past = left.saturating_sub(self.tc.steps() - from);
         match past {
-            Some(Err(proof)) => return Ok(proof),
+            Some(Err(prof)) => return Ok(prof),
             Some(Ok(
                 its @ Refusal {
                     ended: Ended::Fails(_),
@@ -204,7 +204,7 @@ impl Call<'_, '_, '_> {
         how: How,
     ) -> Tried<(Ended, Rc<Seen>)> {
         let (ended, seen) = match self.attempt(cx, it.0, hyps, how) {
-            Came::Proof(proof) => return Err(proof),
+            Came::Prof(prof) => return Err(prof),
             Came::Fails(values, seen) => (Ended::Fails(values), seen),
             Came::Stopped(stop, seen) => (Ended::Stopped(stop), seen),
         };
@@ -228,7 +228,7 @@ impl Call<'_, '_, '_> {
         Ok(None)
     }
 
-    fn ladder(&mut self, cx: Cx, it: (Stated, Val), counted: bool) -> Tried<Refusal> {
+    fn ladder(&mut self, cx: Cx, it: (Stated, Val), counted: bol) -> Tried<Refusal> {
         let key = (cx.env.list, it.1, self.later.wide, counted);
         let mut base = match self.bases.get(&key).cloned() {
             // (search's second question brings rules)
@@ -246,7 +246,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// What is at hand, fields, products, sums.
-    fn base(&mut self, cx: Cx, it: (Stated, Val), counted: bool) -> Tried<Base> {
+    fn base(&mut self, cx: Cx, it: (Stated, Val), counted: bol) -> Tried<Base> {
         let (wide, past_the_counts) = (self.later.wide, !counted);
         let mut how = How {
             wide,
@@ -257,7 +257,7 @@ impl Call<'_, '_, '_> {
         let mut hyps = self.facts(&laid.items);
         let mut last = self.tried(cx, it, &hyps, how)?;
         let mut cut = is_cut(&last.0, &last.1);
-        // (first the rules, which a proof may do without; then the fields)
+        // (first the rules, which a prof may do without; then the fields)
         for fields in [false, true] {
             if fields {
                 self.add_fields(cx, counted, &mut laid);
@@ -365,7 +365,7 @@ impl Call<'_, '_, '_> {
         &mut self,
         cx: Cx,
         it: (Stated, Val),
-        (round, lemmas, functions): (Round, &[Rc<Lemma>], bool),
+        (round, lemmas, functions): (Round, &[Rc<Lemma>], bol),
         base: &mut Base,
         taken: &mut Taken,
     ) -> Tried<()> {
@@ -419,6 +419,6 @@ impl Call<'_, '_, '_> {
     }
 }
 
-fn is_cut(ended: &Ended, seen: &Seen) -> bool {
+fn is_cut(ended: &Ended, seen: &Seen) -> bol {
     matches!(ended, Ended::Stopped(_)) || seen.beyond > 0 || seen.untried > 0
 }

@@ -11,13 +11,13 @@ from Rattle.x64_layout.specs.Fits use Encodes, ItemOk, ItemsNamed, Marked, marke
 from Rattle.x64_layout_theory.specs.Lemmas.Building use
     Below-up, get_or-set-false, get_or_of, label_of, listed_back, listed_here, listed_more, take_at
 from Rattle.x64_layout_theory.specs.Lemmas.Finishing use in_count
-from Rattle.x64_layout_theory.specs.Running use Names, Room, Stand, items_of
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
+from Rattle.x64_layout_theory.specs.Running use Names, Rom, Stand, items_of
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -26,7 +26,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 split : (x b : ℕ) → x < b + 1 → (x < b) ⊎ (x ≡ b)
 split x b l = by (ltb x b) refl
   where
-    by : (t : Bool) → ltb x b ≡ t → (x < b) ⊎ (x ≡ b)
+    by : (t : Bol) → ltb x b ≡ t → (x < b) ⊎ (x ≡ b)
     by true t = inl (lt_of_Passes-ltb x b (rw t tt))
     by false t = inr (omega (le_of_Passes-not-ltb x b (rw t tt)))
 
@@ -35,27 +35,27 @@ one_Label {a} {b} e = ap label_of (some-injective (Item.Here a) (Item.Here b) e)
 
 -- a row below the count is read as it stands
 pub row_of : (c : Code) (k : ℕ) (x : Item)
-    → Room c
+    → Rom c
     → k < c.nitems
     → item_at c k ≡ x
     → get_elem? c.items k ≡ some x
-row_of c k x room lt e = get_or_of c.items k _ (omega (room.1, room.0)) ∙ ap some e
+row_of c k x rom lt e = get_or_of c.items k _ (omega (rom.1, rom.0)) ∙ ap some e
 
 pub Label-small : (c : Code) (k : ℕ) (l : Label)
-    → Room c
+    → Rom c
     → ItemsNamed c
     → k < c.nitems
     → item_at c k ≡ Item.Here l
     → l.id < LABELS
-Label-small c k l room named lt e =
-    let b : l.id < c.nlabels = named k (Item.Here l) lt (row_of c k (Item.Here l) room lt e) in
-    omega room.2
+Label-small c k l rom named lt e =
+    let b : l.id < c.nlabels = named k (Item.Here l) lt (row_of c k (Item.Here l) rom lt e) in
+    omega rom.2
 
 -- no label below k is marked
-abbrev pub Clear : List Bool → ℕ → Type 0
+abbrev pub Clear : List Bol → ℕ → Type 0
 Clear d k = (x : ℕ) → x < k → marked d x ≡ false
 
-pub Clear-step : (d : List Bool) (k : ℕ) → k < length d → Clear d k → Clear (set d k false) (k + 1)
+pub Clear-step : (d : List Bol) (k : ℕ) → k < length d → Clear d k → Clear (set d k false) (k + 1)
 Clear-step d k long old x h = by (split x k h)
   where
     by : (x < k) ⊎ (x ≡ k) → marked (set d k false) x ≡ false
@@ -63,7 +63,7 @@ Clear-step d k long old x h = by (split x k h)
     by (inr s) = rw s (get_or-set-false d k)
 
 -- the rows below k are marked, once each
-pub record Seen (c : Code) (d : List Bool) (k : ℕ) : Type 0 where
+pub record Seen (c : Code) (d : List Bol) (k : ℕ) : Type 0 where
   pub once : (l : Label) (i j : ℕ)
       → i < k
       → j < k
@@ -79,14 +79,14 @@ pub record Seen (c : Code) (d : List Bool) (k : ℕ) : Type 0 where
       → get_elem? c.items i ≡ some (Item.Here l)
       → Passes (marked d l.id)
 
-pub Seen-start : (c : Code) (d : List Bool) → Clear d c.nlabels → Seen c d 0
+pub Seen-start : (c : Code) (d : List Bol) → Clear d c.nlabels → Seen c d 0
 Seen-start c d clear = record {
   once = λ l i j a b e f. absurd omega;
   stands = λ l lt t. absurd (rw (clear l lt) at t);
   marks = λ l i a e. absurd omega;
 }
 
-pub Seen-Here : (c : Code) (d : List Bool) (k : ℕ) (l : Label)
+pub Seen-Here : (c : Code) (d : List Bol) (k : ℕ) (l : Label)
     → l.id < length d
     → ¬ Passes (marked d l.id)
     → get_elem? c.items k ≡ some (Item.Here l)
@@ -123,7 +123,7 @@ Seen-Here c d k l long fresh row old = record {
     stands_at : (x : ℕ)
         → x < c.nlabels
         → Passes (marked (set d l.id true) x)
-        → (s u : Bool) → ltb x l.id ≡ s
+        → (s u : Bol) → ltb x l.id ≡ s
         → ltb l.id x ≡ u
         → (j : ℕ) × (j < k + 1) × (get_elem? c.items j ≡ some (Item.Here record { id = x }))
     stands_at x lt t true u ts tu =
@@ -148,7 +148,7 @@ Seen-Here c d k l long fresh row old = record {
         let same : l ≡ x = one_Label (sym row ∙ rw a at e) in rw (← same) (listed_here d l.id long)
 
 -- a row that is no label
-pub seen_other : (c : Code) (d : List Bool) (k : ℕ) (y : Item)
+pub seen_other : (c : Code) (d : List Bol) (k : ℕ) (y : Item)
     → get_elem? c.items k ≡ some y
     → ((l : Label) → y ≡ Item.Here l → ⊥)
     → Seen c d k
@@ -180,7 +180,7 @@ seen_other c d k y row none old = record {
     marks_at x i e (inr a) = absurd (not-here x i e a)
 
 pub Seen-end :
-    (c : Code) (d : List Bool) (k : ℕ) → c.nitems ≤ k → k ≤ c.nitems → Seen c d k → Marked c d
+    (c : Code) (d : List Bol) (k : ℕ) → c.nitems ≤ k → k ≤ c.nitems → Seen c d k → Marked c d
 Seen-end c d k a b s = record {
   once = λ l i j p q e f. s.once l i j omega omega e f;
   stands = λ l lt t. let (j, u, e) = s.stands l lt t in (j, omega, e);
@@ -201,7 +201,7 @@ names-below n (Item.Entry t y) l b (inl h) = omega b.0
 names-below n (Item.Entry t y) l b (inr h) = omega b.1
 
 Names-marked :
-    (d : List Bool) (w : Bool) (x : Item) (l : ℕ) → ItemOk d w x → Names x l → Passes (marked d l)
+    (d : List Bol) (w : Bol) (x : Item) (l : ℕ) → ItemOk d w x → Names x l → Passes (marked d l)
 Names-marked d w (Item.Inst i) l b h = absurd h
 Names-marked d w (Item.Here y) l b h = absurd h
 Names-marked d w (Item.Jmp y) l b h = rw h b
@@ -215,7 +215,7 @@ Names-marked d w (Item.Entry t y) l b (inl h) = rw h b.0
 Names-marked d w (Item.Entry t y) l b (inr h) = rw h b.1
 
 -- the finished code, from the marks and from what verify found of each row
-pub Stand-of : (c : Code) (d : List Bool) (w : Bool)
+pub Stand-of : (c : Code) (d : List Bol) (w : Bol)
     → ItemsNamed c
     → Marked c d
     → ((i : ℕ) (x : Item) → i < c.nitems → get_elem? c.items i ≡ some x → ItemOk d w x)
@@ -235,26 +235,26 @@ Stand-of c d w named m ok =
       λ i r to a. let (p, e) = in_count c i (Item.Address r to) a in ok i (Item.Address r to) p e))
 
 -- one more row that verify found well formed
-pub ok_step : (c : Code) (d : List Bool) (w : Bool) (k : ℕ)
-    → Room c
+pub ok_step : (c : Code) (d : List Bol) (w : Bol) (k : ℕ)
+    → Rom c
     → k < c.nitems
     → ((i : ℕ) (x : Item) → i < k → get_elem? c.items i ≡ some x → ItemOk d w x)
     → ItemOk d w (item_at c k)
     → (i : ℕ) (x : Item) → i < k + 1
     → get_elem? c.items i ≡ some x
     → ItemOk d w x
-ok_step c d w k room lt old p i x h e = by (split i k h)
+ok_step c d w k rom lt old p i x h e = by (split i k h)
   where
     by : (i < k) ⊎ (i ≡ k) → ItemOk d w x
     by (inl s) = old i x s e
     by (inr s) =
         let same : item_at c k ≡ x =
           some-injective (item_at c k) x
-            (sym (row_of c k (item_at c k) room lt refl) ∙ rw s at e) in
+            (sym (row_of c k (item_at c k) rom lt refl) ∙ rw s at e) in
         subst (ItemOk d w) same p
 
 -- what a row names is below the array of marks
 pub row_small :
-    (c : Code) (k : ℕ) → Room c → ItemsNamed c → k < c.nitems → Below LABELS (item_at c k)
-row_small c k room named lt =
-    Below-up (item_at c k) room.2 (named k (item_at c k) lt (row_of c k (item_at c k) room lt refl))
+    (c : Code) (k : ℕ) → Rom c → ItemsNamed c → k < c.nitems → Below LABELS (item_at c k)
+row_small c k rom named lt =
+    Below-up (item_at c k) rom.2 (named k (item_at c k) lt (row_of c k (item_at c k) rom lt refl))

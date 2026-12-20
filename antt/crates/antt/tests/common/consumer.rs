@@ -132,7 +132,7 @@ impl Consumer<'_> {
         assert!(
             out.status.code() == Some(0) && not_admitted == Some(0),
             "antt does not admit all of {what}: it ended with {} and {counted}. What it said, 60 lines at most:\n{}\n\
-             To see it by hand: copy {} to a new folder, put a link `antt` to {} where its project file looks for antt, and run `{} check --no-cache .` in \
+             To see it by hand: copy {} to a new folder, put a link `antt` to {} where its project file loks for antt, and run `{} check --no-cache .` in \
              the copy.\n\
              {advice}",
             out.status,

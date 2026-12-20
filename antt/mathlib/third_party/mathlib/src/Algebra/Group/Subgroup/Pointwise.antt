@@ -279,7 +279,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Core.Prelude.Subtype use property
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Subgroup.Defs use inv-mem_iff, neg-mem_iff, inv-mem
   pub from mathlib.Algebra.Group.Subsemigroup.Defs use mul-mem, add-mem
   pub from mathlib.Algebra.Group.Submonoid.Defs use one-mem, zero-mem
@@ -476,14 +476,14 @@ pub mod Subgroup where
       → H.to_submonoid ⁻¹ ≡ H.to_submonoid
   to_submonoid-inv H = Submonoid.ext λ x. Iff.trans Submonoid.mem-inv (
       Iff.trans (mem-to_submonoid H (x ⁻¹))
-        (Iff.trans Root.inv-mem_iff (Iff.symm (mem-to_submonoid H x))))
+        (Iff.trans Rot.inv-mem_iff (Iff.symm (mem-to_submonoid H x))))
 
 pub mod AddSubgroup where
   pub to_add_submonoid-neg {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : AddGroup G⦄ (H : AddSubgroup G)
       → - H.to_add_submonoid ≡ H.to_add_submonoid
   to_add_submonoid-neg H = AddSubmonoid.ext λ x. Iff.trans AddSubmonoid.mem-neg (
       Iff.trans (mem-to_add_submonoid H (- x))
-        (Iff.trans Root.neg-mem_iff (Iff.symm (mem-to_add_submonoid H x))))
+        (Iff.trans Rot.neg-mem_iff (Iff.symm (mem-to_add_submonoid H x))))
 
 pub mod Subgroup where
   pub closure-to_submonoid {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ (S : Set G)
@@ -559,10 +559,10 @@ pub mod Subgroup where
       (one : p 𝟙 (subgroup_class.one_mem' (closure s)))
       (mul_left : (x : G) (hx : x ∈ s) (y : G) (hy : y ∈ closure s)
         → p y hy
-        → p (x * y) (Root.mul-mem (mem-closure_of_mem hx) hy))
+        → p (x * y) (Rot.mul-mem (mem-closure_of_mem hx) hy))
       (inv_mul_cancel : (x : G) (hx : x ∈ s) (y : G) (hy : y ∈ closure s)
         → p y hy
-        → p (x ⁻¹ * y) (Root.mul-mem (Root.inv-mem (mem-closure_of_mem hx)) hy))
+        → p (x ⁻¹ * y) (Rot.mul-mem (Rot.inv-mem (mem-closure_of_mem hx)) hy))
       {x : G} (h : x ∈ closure s)
       → p x h
   closure_induction_left {G} {s} {p} one mul_left inv_mul_cancel {x} h =
@@ -589,10 +589,10 @@ pub mod AddSubgroup where
       (zero' : p 𝟘 (add_subgroup_class.zero_mem' (closure s)))
       (add_left : (x : G) (hx : x ∈ s) (y : G) (hy : y ∈ closure s)
         → p y hy
-        → p (x + y) (Root.add-mem (mem-closure_of_mem hx) hy))
+        → p (x + y) (Rot.add-mem (mem-closure_of_mem hx) hy))
       (neg_add_cancel : (x : G) (hx : x ∈ s) (y : G) (hy : y ∈ closure s)
         → p y hy
-        → p (- x + y) (Root.add-mem (neg-mem (mem-closure_of_mem hx)) hy))
+        → p (- x + y) (Rot.add-mem (neg-mem (mem-closure_of_mem hx)) hy))
       {x : G} (h : x ∈ closure s)
       → p x h
   closure_induction_left {G} {s} {p} zero' add_left neg_add_cancel {x} h =
@@ -622,10 +622,10 @@ pub mod Subgroup where
       (one : p 𝟙 (subgroup_class.one_mem' (closure s)))
       (mul_right : (x : G) (hx : x ∈ closure s) (y : G) (hy : y ∈ s)
         → p x hx
-        → p (x * y) (Root.mul-mem hx (mem-closure_of_mem hy)))
+        → p (x * y) (Rot.mul-mem hx (mem-closure_of_mem hy)))
       (mul_inv_cancel : (x : G) (hx : x ∈ closure s) (y : G) (hy : y ∈ s)
         → p x hx
-        → p (x * y ⁻¹) (Root.mul-mem hx (Root.inv-mem (mem-closure_of_mem hy))))
+        → p (x * y ⁻¹) (Rot.mul-mem hx (Rot.inv-mem (mem-closure_of_mem hy))))
       {x : G} (h : x ∈ closure s)
       → p x h
   unfolding MulOpposite Set SetLike.coe op ◌∈ᵖ◌
@@ -647,10 +647,10 @@ pub mod AddSubgroup where
         (zero' : p 𝟘 (add_subgroup_class.zero_mem' (closure s)))
         (add_right : (x : G) (hx : x ∈ closure s) (y : G) (hy : y ∈ s)
           → p x hx
-          → p (x + y) (Root.add-mem hx (mem-closure_of_mem hy)))
+          → p (x + y) (Rot.add-mem hx (mem-closure_of_mem hy)))
         (add_neg_cancel : (x : G) (hx : x ∈ closure s) (y : G) (hy : y ∈ s)
           → p x hx
-          → p (x + - y) (Root.add-mem hx (neg-mem (mem-closure_of_mem hy))))
+          → p (x + - y) (Rot.add-mem hx (neg-mem (mem-closure_of_mem hy))))
         {x : G} (h : x ∈ closure s)
         → p x h
     unfolding AddOpposite.op AddOpposite.unop op Set SetLike.coe ◌∈ᵖ◌
@@ -691,12 +691,12 @@ pub mod Subgroup where
         {s : Set G} {p : (g : G) → g ∈ closure s → Type κ}
         ⦃mp : (g : G) (a : g ∈ closure s) → Mere (p g a)⦄
         (mem : (x : G) (hx : x ∈ s) → p x (mem-closure_of_mem hx))
-        (inv_mem : (x : G) (hx : x ∈ s) → p (x ⁻¹) (Root.inv-mem (mem-closure_of_mem hx)))
+        (inv_mem : (x : G) (hx : x ∈ s) → p (x ⁻¹) (Rot.inv-mem (mem-closure_of_mem hx)))
         (one : p 𝟙 (subgroup_class.one_mem' (closure s)))
         (mul : (x y : G) (hx : x ∈ closure s) (hy : y ∈ closure s)
           → p x hx
           → p y hy
-          → p (x * y) (Root.mul-mem hx hy))
+          → p (x * y) (Rot.mul-mem hx hy))
         {x : G} (h : x ∈ closure s)
         → p x h
     unfolding ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -722,7 +722,7 @@ pub mod AddSubgroup where
       (add : (x y : G) (hx : x ∈ closure s) (hy : y ∈ closure s)
         → p x hx
         → p y hy
-        → p (x + y) (Root.add-mem hx hy))
+        → p (x + y) (Rot.add-mem hx hy))
       {x : G} (h : x ∈ closure s)
       → p x h
   unfolding ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -746,7 +746,7 @@ pub mod Subgroup where
       closure_induction''
         (λ y hy. obtain (Set.mem-i_union.0 hy) λ i hi. mem i y (SetLike.mem-coe.0 hi))
         (λ y hy.
-          obtain (Set.mem-i_union.0 hy) λ i hi. mem i (y ⁻¹) (Root.inv-mem (SetLike.mem-coe.0 hi)))
+          obtain (Set.mem-i_union.0 hy) λ i hi. mem i (y ⁻¹) (Rot.inv-mem (SetLike.mem-coe.0 hi)))
         one (λ a b _ _. mul a b) (rw i_sup-eq-closure at hx)
 
 pub mod AddSubgroup where
@@ -775,16 +775,16 @@ pub mod Subgroup where
       (hmul : (x y : G) (hx : x ∈ ⨆ S) (hy : y ∈ ⨆ S)
         → C x hx
         → C y hy
-        → C (x * y) (Root.mul-mem hx hy))
+        → C (x * y) (Rot.mul-mem hx hy))
       {x : G} (hx : x ∈ ⨆ S)
       → C x hx
   i_sup_induction' {G} S {C} hp h1 hmul hx =
       let this =
         i_sup_induction S {C = λ x. ∃ λ (h : x ∈ ⨆ S). C x h} hx
           (λ i x hx. ∣ (mem-i_sup_of_mem i hx, hp i x hx) ∣₁)
-          (∣ (Root.one-mem {M = G} (⨆ S), h1) ∣₁)
+          (∣ (Rot.one-mem {M = G} (⨆ S), h1) ∣₁)
           λ x y a.
-            obtain a λ w Cx a. obtain a λ w' Cy. ∣ (Root.mul-mem w w', hmul x y w w' Cx Cy) ∣₁ in
+            obtain a λ w Cx a. obtain a λ w' Cy. ∣ (Rot.mul-mem w w', hmul x y w w' Cx Cy) ∣₁ in
       unbox (Exists.snd (∃_imp (λ _. prf) this))
 
 pub mod AddSubgroup where
@@ -798,14 +798,14 @@ pub mod AddSubgroup where
       (hadd : (x y : G) (hx : x ∈ ⨆ S) (hy : y ∈ ⨆ S)
         → C x hx
         → C y hy
-        → C (x + y) (Root.add-mem hx hy))
+        → C (x + y) (Rot.add-mem hx hy))
       {x : G} (hx : x ∈ ⨆ S)
       → C x hx
   i_sup_induction' S hp h1 hadd hx =
       obtain
         (i_sup_induction S hx (λ i y hy. ∣ (mem-i_sup_of_mem i hy, hp i y hy) ∣₁)
-          (∣ (Root.zero-mem (⨆ S), h1) ∣₁)
-          λ a b u v. obtain u λ p c. obtain v λ q d. ∣ (Root.add-mem p q, hadd a b p q c d) ∣₁)
+          (∣ (Rot.zero-mem (⨆ S), h1) ∣₁)
+          λ a b u v. obtain u λ p c. obtain v λ q d. ∣ (Rot.add-mem p q, hadd a b p q c d) ∣₁)
         λ _ c. c
 
 pub mod Subgroup where
@@ -854,7 +854,7 @@ pub mod Subgroup where
   pow-subset {s} {H} {n} hs = go n
     where
       go : (m : ℕ) → s ^ m ⊆ ⟦ H ⟧
-      go zero = rw (pow-zero s) (Set.one-subset.1 (SetLike.mem-coe.1 (Root.one-mem H)))
+      go zero = rw (pow-zero s) (Set.one-subset.1 (SetLike.mem-coe.1 (Rot.one-mem H)))
       go (suc m) = rw (pow-succ s m) (mul-subset (go m) hs)
 
 pub mod AddSubgroup where
@@ -863,7 +863,7 @@ pub mod AddSubgroup where
     nsmul-subset {s} {H} {n} hs = go n
       where
         go : (m : ℕ) → m • s ⊆ ⟦ H ⟧
-        go zero = rw (zero-nsmul s) (Set.zero-subset.1 (SetLike.mem-coe.1 (Root.zero-mem H)))
+        go zero = rw (zero-nsmul s) (Set.zero-subset.1 (SetLike.mem-coe.1 (Rot.zero-mem H)))
         go (suc m) = rw (succ-nsmul s m) (add-subset (go m) hs)
 
     pub closure-add-le : (S T : Set G) → closure (S + T) ≤ closure S ⊔ closure T
@@ -1011,17 +1011,17 @@ pub mod Subgroup where
             closure_induction'' {s = ⟦ H ⟧ * ⟦ N ⟧} {p = λ x _. x ∈ ⟦ H ⟧ * ⟦ N ⟧} (λ _ h. h)
               (λ x h. obtain (O h) λ a (ha, r). obtain r λ b (hb, e). rw (← e) (
                 via
-                  (W (Root.inv-mem ha) (
+                  (W (Rot.inv-mem ha) (
                     ((mem-normalizer_iff {H = N} {g = a}).0 (dec (hLE ⬝ a ⬝ ha)) (b ⁻¹)).0
-                      (Root.inv-mem hb)))
+                      (Rot.inv-mem hb)))
                   (simp (mul-inv_rev {G = G} _, mul_assoc {G = G} _, inv-mul_cancel_left))))
-              (rw (mul-one {M = G} 𝟙) at (W (Root.one-mem {M = G} H) (Root.one-mem {M = G} N)))
+              (rw (mul-one {M = G} 𝟙) at (W (Rot.one-mem {M = G} H) (Rot.one-mem {M = G} N)))
               (λ _ _ _ _ h h'. obtain (O h) λ a (ha, r). obtain r λ b (hb, e).
                 obtain (O h') λ c (hc, r'). obtain r' λ d (hd, e').
                   rw (← e, ← e')
                     (via
-                      (W (Root.mul-mem ha hc) (
-                        Root.mul-mem
+                      (W (Rot.mul-mem ha hc) (
+                        Rot.mul-mem
                           (((mem-normalizer_iff'' {H = N} {g = c}).0 (dec (hLE ⬝ c ⬝ hc)) b).0 hb)
                           hd))
                       (simp (mul_assoc {G = G} _, mul-inv_cancel_left {G = G}))))
@@ -1051,7 +1051,7 @@ pub mod AddSubgroup where
             (λ y hy.
               obtain (Set.mem-add.0 hy) λ a p. obtain p.1 λ b q. rw (sym q.1) (negk a b p.0 q.0))
             (rw (add-zero {M = G} 𝟘) at
-              (Set.add-mem-add {t = ⟦ N ⟧} (Root.zero-mem H) (Root.zero-mem N)))
+              (Set.add-mem-add {t = ⟦ N ⟧} (Rot.zero-mem H) (Rot.zero-mem N)))
             λ y z _ _ hy hz. obtain (Set.mem-add.0 hy) λ a p. obtain p.1 λ b q.
               obtain (Set.mem-add.0 hz)
                 λ c r. obtain r.1 λ d t. rw (sym q.1, sym t.1) (addk a b c d p.0 q.0 r.0 t.0)))
@@ -1075,8 +1075,8 @@ pub mod AddSubgroup where
           let e : a + c + (- c + b + c + d) ≡ a + b + (c + d) =
             simp (add_assoc {G = G}, add-neg_cancel_left {G = G}) in
           rw e at (
-            Set.add-mem-add {t = ⟦ N ⟧} (Root.add-mem ha hc)
-              (Root.add-mem ((mem-normalizer_iff''.0 (hLE ⬝ c ⬝ hc) b).0 hb) hd))
+            Set.add-mem-add {t = ⟦ N ⟧} (Rot.add-mem ha hc)
+              (Rot.add-mem ((mem-normalizer_iff''.0 (hLE ⬝ c ⬝ hc) b).0 hb) hd))
 
 pub mod Subgroup where
   -- The carrier of `N ⊔ H` is just `⟦ N ⟧ * ⟦ H ⟧` (pointwise set product) when `H` is a subgroup
@@ -1136,14 +1136,14 @@ pub mod Subgroup where
   mul-inf_assoc A B C h = Set.ext λ _.
       simp (coe-inf, Set.mem-mul, Set.mem-inter_iff, ∥∥₁_congr)
         (λ a. obtain a λ y (hy, right). obtain right λ z ((hzB, hzC), right').
-            rw (← right') (∣ (y, (hy, ∣ (z, (hzB, refl)) ∣₁)) ∣₁, Root.mul-mem (h ⬝ y ⬝ hy) hzC),
+            rw (← right') (∣ (y, (hy, ∣ (z, (hzB, refl)) ∣₁)) ∣₁, Rot.mul-mem (h ⬝ y ⬝ hy) hzC),
           λ (left, hyz). obtain left λ y (hy, right). obtain right λ z (hz, right').
             rw (← right')
               let hyz' = rw (← right') at hyz in
                 ∣ (y, (hy,
                   ∣ (z,
                     ((hz,
-                      let this = Root.mul-mem (Root.inv-mem (h ⬝ y ⬝ hy)) hyz' in
+                      let this = Rot.mul-mem (Rot.inv-mem (h ⬝ y ⬝ hy)) hyz' in
                         simp inv-mul_cancel_left at this),
                     refl)) ∣₁)) ∣₁)
 
@@ -1155,14 +1155,14 @@ pub mod AddSubgroup where
   add-inf_assoc A B C h = Set.ext λ _.
       simp (coe-inf, Set.mem-add, Set.mem-inter_iff, ∥∥₁_congr)
         (λ a. obtain a λ y (hy, right). obtain right λ z ((hzB, hzC), right').
-            rw (← right') (∣ (y, (hy, ∣ (z, (hzB, refl)) ∣₁)) ∣₁, Root.add-mem (h ⬝ y ⬝ hy) hzC),
+            rw (← right') (∣ (y, (hy, ∣ (z, (hzB, refl)) ∣₁)) ∣₁, Rot.add-mem (h ⬝ y ⬝ hy) hzC),
           λ (left, hyz). obtain left λ y (hy, right). obtain right λ z (hz, right').
             rw (← right')
               let hyz' = rw (← right') at hyz in
                 ∣ (y, (hy,
                   ∣ (z,
                     ((hz,
-                      let this = Root.add-mem (neg-mem (h ⬝ y ⬝ hy)) hyz' in
+                      let this = Rot.add-mem (neg-mem (h ⬝ y ⬝ hy)) hyz' in
                         simp neg-add_cancel_left at this),
                     refl)) ∣₁)) ∣₁)
 
@@ -1179,7 +1179,7 @@ pub mod Subgroup where
             rw (← right'')
               let hyz' = rw (← right'') at hyz in
                 ∣ (y,
-                  ((let this = Root.mul-mem hyz' (Root.inv-mem (h ⬝ z ⬝ hz)) in
+                  ((let this = Rot.mul-mem hyz' (Rot.inv-mem (h ⬝ z ⬝ hz)) in
                       simp mul-inv_cancel_right at this,
                     hy),
                   ∣ (z, (hz, refl)) ∣₁)) ∣₁)
@@ -1604,14 +1604,14 @@ pub mod Subgroup where
         rw (Set.mul-singleton, Set.image-mul_right)
           (Set.ext λ x. Iff.trans Set.mem-preimage (
             Iff.trans SetLike.mem-coe
-              (Iff.trans (mul-mem_cancel_right (Root.inv-mem hh)) (Iff.symm SetLike.mem-coe))))
+              (Iff.trans (mul-mem_cancel_right (Rot.inv-mem hh)) (Iff.symm SetLike.mem-coe))))
 
     pub singleton-mul-Subgroup : ｛ h ｝ˢ * ⟦ H ⟧ ≡ ⟦ H ⟧
     singleton-mul-Subgroup =
         rw (Set.singleton-mul, Set.image-mul_left)
           (Set.ext λ x. Iff.trans Set.mem-preimage (
             Iff.trans SetLike.mem-coe
-              (Iff.trans (mul-mem_cancel_left (Root.inv-mem hh)) (Iff.symm SetLike.mem-coe))))
+              (Iff.trans (mul-mem_cancel_left (Rot.inv-mem hh)) (Iff.symm SetLike.mem-coe))))
 
   pub mod Normal where
     mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ where

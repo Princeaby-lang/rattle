@@ -23,7 +23,7 @@ earliest t = min t.x (min t.y t.z)
 abbrev pub During : (enter exit t : ℝ) → Type 0
 During enter exit t = In 𝟘 (whole 16) t × In enter exit t
 
--- ---- One coordinate
+-- ---- One cordinate
 
 mod _ (ε low high from speed : ℝ) where
   abbrev place : (t : ℝ) → ℝ
@@ -32,7 +32,7 @@ mod _ (ε low high from speed : ℝ) where
   abbrev Within : (margin x : ℝ) → Type 0
   Within margin = In (low - margin) (high + margin)
 
-  -- This coordinate's part in a strike at p with normal n. It is on one face and within 7ε/8 of
+  -- This cordinate's part in a strike at p with normal n. It is on one face and within 7ε/8 of
   -- the ray, or on none and within ε/8.
   pub record Rests (faces : ℕ) (t p n : ℝ) : Type 1 where
     pub 0 : Within ε p × (speed * n ≤ 𝟘) × (n * n - whole faces ≤± 𝟘)
@@ -68,14 +68,14 @@ mod _ {ε low high from speed enter exit : ℝ} where
       let slack = h.0 & small.0.0 in
       record {
         small = small;
-        bare = λ s soon inside.
-            let facts = h & slack & soon ✕ slack & inside in
+        bare = λ s son inside.
+            let facts = h & slack & son ✕ slack & inside in
             (λ k. linear (facts & signs.0 ✕ k) (reify atom),
               λ k. linear (facts & signs.0 ✕ k) (reify atom));
         skin = λ s started k. linear (h & started ✕ slack & signs.0 ✕ k) (reify atom);
-        on_face = λ (soon, k).
+        on_face = λ (son, k).
             let gap : low - ε - (from + speed * enter) ≤± ε - ε / 8 =
-              linear (h & soon ✕ slack) (reify atom) in
+              linear (h & son ✕ slack) (reify atom) in
             (linear (h & signs & signs.0 ✕ k) (reify atom), linear (gap.0 ✕ gap.1) (reify atom),
               λ q. linear tt (reify atom));
       }
@@ -89,14 +89,14 @@ mod _ {ε low high from speed enter exit : ℝ} where
       let slack = h.0 & small.0.0 in
       record {
         small = small;
-        bare = λ s soon inside.
-            let facts = h & slack & soon ✕ slack & inside in
+        bare = λ s son inside.
+            let facts = h & slack & son ✕ slack & inside in
             (λ k. linear (facts & signs.0 ✕ k) (reify atom),
               λ k. linear (facts & signs.0 ✕ k) (reify atom));
         skin = λ s started k. linear (h & started ✕ slack & signs.0 ✕ k) (reify atom);
-        on_face = λ (soon, k).
+        on_face = λ (son, k).
             let gap : high + ε - (from + speed * enter) ≤± ε - ε / 8 =
-              linear (h & soon ✕ slack) (reify atom) in
+              linear (h & son ✕ slack) (reify atom) in
             (linear (h & signs & signs.0 ✕ k) (reify atom), linear (gap.0 ✕ gap.1) (reify atom),
               λ q. linear tt (reify atom));
       }
@@ -106,8 +106,8 @@ mod _ {ε low high from speed enter exit : ℝ} where
       → During enter exit t
       → (p : ℝ) → p - (from + speed * t) ≤± ε / 8
       → Rests ε low high from speed 0 t p 𝟘
-  off_face {t} it (soon, k) p gap =
-      (linear (it.skin t soon.0 k & gap & soon ✕ it.small.0.0) (reify atom),
+  off_face {t} it (son, k) p gap =
+      (linear (it.skin t son.0 k & gap & son ✕ it.small.0.0) (reify atom),
         linear (gap.0 ✕ gap.1) (reify atom), λ q. linear tt (reify atom))
 
 -- ---- All three
@@ -129,11 +129,11 @@ mod _ {ε : ℝ} (ray : Ray) (low high : Point) (unit : length ray.toward ≡ �
   unfolding follows grown
 
   -- By time 16 a ray has left the scene, so an error in its speed can't grow large.
-  is_soon : (s : ℝ)
+  is_son : (s : ℝ)
       → along ray s
         ∈ block (point low ⊖ vec 𝟙 𝟙 𝟙 ⊛ (𝟙 + s / 16)) (point high ⊕ vec 𝟙 𝟙 𝟙 ⊛ (𝟙 + s / 16))
       → s ≤ whole 16
-  is_soon s inside =
+  is_son s inside =
       let Short = λ (speed : ℝ). speed * s ≤± whole 5 + s / 16 in
       let h : Short ray.toward.x × Short ray.toward.y × Short ray.toward.z =
         linear (inside & x.small & y.small & z.small) (reify atom) in
@@ -153,16 +153,16 @@ mod _ {ε : ℝ} (ray : Ray) (low high : Point) (unit : length ray.toward ≡ �
       let k : In enter.x exit.x s × In enter.y exit.y s × In enter.z exit.z s =
         linear ends (reify atom) in
       let skins = x.skin s started k.0 & y.skin s started k.1 & z.skin s started k.2 in
-      let soon =
-        started & is_soon s (linear (skins & x.small.0 & started ✕ x.small.0) (reify atom)) in
-      ((soon, k.0), (soon, k.1), (soon, k.2))
+      let son =
+        started & is_son s (linear (skins & x.small.0 & started ✕ x.small.0) (reify atom)) in
+      ((son, k.0), (son, k.1), (son, k.2))
 
   pub block_spans : Spans ε ray (Block low high) (latest enter) (earliest exit)
   block_spans = record {
     bare = λ s started inside.
-        let soon = started & is_soon s (linear (inside & started) (reify atom)) in
+        let son = started & is_son s (linear (inside & started) (reify atom)) in
         let (a, (b, c)) =
-          x.bare s soon inside.0 & y.bare s soon inside.1 & z.bare s soon inside.2 in
+          x.bare s son inside.0 & y.bare s son inside.1 & z.bare s son inside.2 in
         (max-≺ a.0 (max-≺ b.0 c.0), ≺-min a.1 (≺-min b.1 c.1));
     skin = λ s started k.
         let (a, b, c) = block_during s started k in

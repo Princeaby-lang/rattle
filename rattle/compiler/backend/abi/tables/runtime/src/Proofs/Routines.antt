@@ -10,22 +10,22 @@ from RattleTableRuntime.Contents use is_witness_value
 from RattleTableRuntime.Language use Name, enter_scope, start
 from RattleTableRuntime.Meaning use Caller, Memory, in_cache, in_caller
 from RattleTableRuntime.Procedures use max_calls
-from RattleTableRuntime.Proofs.Methods use HasMore, find_constant_spec, find_method_spec, is_callee
-from RattleTableRuntime.Proofs.Peeking use peek_method_spec
-from RattleTableRuntime.Proofs.Rules use Returns, enter, since
-from RattleTableRuntime.Proofs.Steps.Frames use keeps_all, keeps_both, unchanged
-from RattleTableRuntime.Proofs.Steps.Recipes use argument_word, before_map
-from RattleTableRuntime.Proofs.Steps.Scopes use enter_scope_spec
-from RattleTableRuntime.Proofs.Steps.Starting use start_spec
+from RattleTableRuntime.Profs.Methods use HasMore, find_constant_spec, find_method_spec, is_callee
+from RattleTableRuntime.Profs.Peeking use peek_method_spec
+from RattleTableRuntime.Profs.Rules use Returns, enter, since
+from RattleTableRuntime.Profs.Steps.Frames use keeps_all, keeps_both, unchanged
+from RattleTableRuntime.Profs.Steps.Recipes use argument_word, before_map
+from RattleTableRuntime.Profs.Steps.Scopes use enter_scope_spec
+from RattleTableRuntime.Profs.Steps.Starting use start_spec
 from RattleTableRuntime.Protocol use IsCache
-from RattleTables.Proofs.Lists use value_in
-from RattleTables.Proofs.View use ◌then◌
+from RattleTables.Profs.Lists use value_in
+from RattleTables.Profs.View use ◌then◌
 from RattleTables.Queries use
     Asker, IsAnswer, MayAsk, Query, constant_query, method_query, scope_query, start_query
 from RattleTables.Requests use has_method
 from RattleTables.Table use value_table, vtable
 from native.List use length-map
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use some
@@ -55,23 +55,23 @@ asker_of caller = record {
   MayAbort = caller.MayAbort;
 }
 
-mod _ (caller : Caller) {room : ℕ} (memory : Memory) (has_room : max_calls ≤ room)
+mod _ (caller : Caller) {rom : ℕ} (memory : Memory) (has_rom : max_calls ≤ rom)
     (is_outermost : caller.is_trying ≡ false)
     (is_cache : IsCache caller.is_linked memory.tables) where
   pub answers : (query : Query) (a b c d : ℕ)
       → MayAsk caller.executable memory.tables.view (asker_of caller) query a b c d
-      → Returns caller room
+      → Returns caller rom
           (name_for query)
           (arguments_for query a b c d)
           memory
           λ result after. IsAnswer caller.executable after.tables.view query b result
   answers (start_query table needs environment) recipe address _ _ asks =
-      start_spec caller (omega only has_room) asks.0.may_run_out is_outermost table address recipe
+      start_spec caller (omega only has_rom) asks.0.may_run_out is_outermost table address recipe
         needs environment memory is_cache asks.1 asks.0.has_recipe asks.0.has_needs
         asks.0.has_environment asks.0.may_abort
   answers (scope_query id witness enclosing needs environment) recipe outer address _ asks =
       enter_scope_spec caller id witness memory enclosing needs environment recipe outer address
-        has_room asks.0.may_run_out is_outermost is_cache asks.0.is_nested asks.0.has_recipe
+        has_rom asks.0.may_run_out is_outermost is_cache asks.0.is_nested asks.0.has_recipe
         asks.0.has_needs asks.0.has_environment asks.0.may_abort asks.1 asks.2
   answers (constant_query witness trait) _ index _ _ asks = λ Then goes_on.
       let own =
@@ -79,9 +79,9 @@ mod _ (caller : Caller) {room : ℕ} (memory : Memory) (has_room : max_calls ≤
           refl in
       let held =
         value_in (constant_of caller.executable.program.declarations witness trait index) asks.1 in
-      enter caller (omega only has_room) (refl,
+      enter caller (omega only has_rom) (refl,
         λ _. (own.0, in_cache own.1,
-          find_constant_spec caller memory own.0 index witness (omega only has_room) is_cache own.2
+          find_constant_spec caller memory own.0 index witness (omega only has_rom) is_cache own.2
             (λ never. absurd (never trait held.0 held.1)) Then
             λ n _. goes_on n memory (unchanged caller memory is_cache)))
   answers (method_query witness trait more) _ index list count asks = λ Then goes_on.
@@ -99,9 +99,9 @@ mod _ (caller : Caller) {room : ℕ} (memory : Memory) (has_room : max_calls ≤
               inl (refl, word.0, in_caller word.1, grows.table_at _ _ word.2 ∙ ap some value.2);
         };
       } in
-      enter caller (omega only has_room) (refl,
+      enter caller (omega only has_rom) (refl,
         λ _. (own.0, in_cache own.1,
-          peek_method_spec caller memory own.0 index witness (omega only has_room) is_cache own.2
+          peek_method_spec caller memory own.0 index witness (omega only has_rom) is_cache own.2
             (has_methods caller.executable.program.declarations trait index witness asks.2) has_more
             _
             λ found next first peeked.
@@ -109,7 +109,7 @@ mod _ (caller : Caller) {room : ℕ} (memory : Memory) (has_room : max_calls ≤
                   let it = peeked.1 is_set in
                   goes_on found next first (it.0, sym same ∙ it.1, inl it.2),
                 λ _. (own.0, in_cache (first.extends.word _ _ own.1),
-                  find_method_spec caller next own.0 index witness (omega only has_room) asks.0
+                  find_method_spec caller next own.0 index witness (omega only has_rom) asks.0
                     first.is_cache (first.extends.table_at _ _ own.2)
                     (record {
                       as_many = has_more.as_many;

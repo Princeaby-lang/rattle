@@ -11,7 +11,7 @@ from RattleAssertions.Quantifiers use exists, for_any, truth
 from RattleAssertions.Shares use whole
 from RattleDenotation.Operations use Call as Calls, Op, abort, await_reply, system_call
 from RattleDenotation.Platform use
-    Event, Exchange, Footprint, SystemCall, SystemRequest, replied, requested
+    Event, Exchange, Fotprint, SystemCall, SystemRequest, replied, requested
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use u8, user_abort
@@ -28,22 +28,22 @@ pub from RattleSep.State.Buffers {𝓁} use
 from RattleSep.State.Calls {𝓁} use
     by_reply, by_request, holds_within, open_call, reply_post, CallableAs
 pub from RattleSep.State.Calls {𝓁} use
-    Callable, HasFootprint, HoldsList, Logs, MayGive, buffers_after, buffers_before, call_made,
+    Callable, HasFotprint, HoldsList, Logs, MayGive, buffers_after, buffers_before, call_made,
     includes_by, includes_first, includes_within, no_loads, request_made, setback_bound,
     setback_bound_after
 from RattleSep.State.Trace {𝓁} use log_freely, log_reply, log_request, logged_objective, trace_is
 from RattleSep.Triple {𝓁} use trigger_rule
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono,
     rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepRule {𝓁} use acts_mono
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepRule {𝓁} use acts_mono
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
 from RattleSpecs.SystemCalls use
-    Argument, CallSignature, HasCallAs, LoadsList, MayLend, footprint_of, is_defined, operands_of,
+    Argument, CallSignature, HasCallAs, LoadsList, MayLend, fotprint_of, is_defined, operands_of,
     parameter_of, parameters_of, stops_program, takes_attribute, takes_buffers, takes_header,
     with_u8
 from RattleTrees.Tree use trigger, ◌⊕◌
@@ -55,7 +55,7 @@ from RattleTriples.Rule {𝓁} use Claim, Code, Logic, acts, performs, rests_in_
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Trace {𝓁} use log_state, trace_state
 from RattleTriples.Triple {𝓁} use Triple
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -76,7 +76,7 @@ with_frame _ _ _ _ _ step = by do
   finish [ "state", "right", "frame" ] itself
 
 pub loads_nothing :
-    (target : Target) (row : SystemCall) (signature : CallSignature) (it : Footprint)
+    (target : Target) (row : SystemCall) (signature : CallSignature) (it : Fotprint)
     → is_defined signature it ≡ true
     → LoadsList target row signature
     → (header : Bytes) (operands : List Value)
@@ -165,24 +165,24 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   CanCall ⦃D⦄ = HasCall D.target M.system_calls
 
   abbrev pub called_with :
-      ⦃D : Declarations⦄ {name : String} {signature : CallSignature} {reports : Bool}
+      ⦃D : Declarations⦄ {name : String} {signature : CallSignature} {reports : Bol}
       → HasCallAs reports D.target M.system_calls name signature
       → (arguments : List Argument) → map parameter_of arguments ≡ parameters_of signature
       → MayLend arguments
-      → is_defined signature (footprint_of arguments) ≡ true
-      → CallableAs reports name (operands_of D.target arguments) (footprint_of arguments)
+      → is_defined signature (fotprint_of arguments) ≡ true
+      → CallableAs reports name (operands_of D.target arguments) (fotprint_of arguments)
   called_with ⦃D⦄ {name} {signature} can arguments fits none_empty passed = record {
     row = can.row;
     listed = can.listed;
     kind = can.kind;
     list = no_loads;
-    has_footprint =
+    has_fotprint =
         let are_empty = λ (header : Bytes).
-          loads_nothing D.target can.row signature (footprint_of arguments) passed can.loads header
+          loads_nothing D.target can.row signature (fotprint_of arguments) passed can.loads header
             (operands_of D.target arguments) in
         ((are_empty λ _. uninit).0,
           λ header.
-            ((are_empty header).1, can.has_footprint arguments fits none_empty passed header));
+            ((are_empty header).1, can.has_fotprint arguments fits none_empty passed header));
   }
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ where
@@ -226,7 +226,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   as_any_other fold {name} operands kind =
       subst (λ b. Allows fold (cond b (abort user_abort) (system_call name operands))) (sym kind)
 
-  mod _ {name : String} {operands : List Value} {it : Footprint} {reports : Bool}
+  mod _ {name : String} {operands : List Value} {it : Fotprint} {reports : Bol}
       (callable : CallableAs reports name operands it) (sent : ℕ → Sent) where
     -- T is the right to log the request. That leaves U, the right to log any reply.
     pub record MayRecord (thread : ℕ) (T U : Assertion) (T' : Exchange → Assertion)
@@ -297,7 +297,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                           have [ "after" ] [ "filled", "right", "kept", "frame" ] itself
                           have [ "kept", "filled" ] [ "buffers" ] itself
                           have [ "buffers", "right", "bound" ] [ "post" ] itself
-                          exact [ "post", "frame" ] (mono (choosing _ z itself) itself))
+                          exact [ "post", "frame" ] (mono (chosing _ z itself) itself))
               in let waits : O ∗ U ∗ Rest ⊢ performs c (await_reply call) Φ = for_all (elim [
                 | none ↦ replies
                 | some must ↦ second _ ⨾ mono itself (second _ ⨾ second _) ⨾ rests must
@@ -341,7 +341,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             (may.reply earlier received code valid);
     }
 
-  mod _ {name : String} {operands : List Value} {it : Footprint}
+  mod _ {name : String} {operands : List Value} {it : Fotprint}
       (callable : Callable name operands it) (sent : ℕ → Sent) where
     -- If the call loads a list of buffers, T also has a share of that list.
     pub by_updating :

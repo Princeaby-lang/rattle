@@ -5,27 +5,27 @@ from RattleGenerated.Prelude use ThisTarget
 mod InitialValue {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Scene use typed
 from Rattle.lower.specs.Lemmas.Erasing.Terms use by_option
 from Rattle.lower.specs.Lemmas.Folding.Held use starts_empty
 from Rattle.lower.specs.Lemmas.Folding.Stored use all_statements, variable_count
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use length
 from std.Path use ◌≡◌
 
-pub statics-initial_value-loop-values-preserved :
-    goal.statics-initial_value-loop-values-preserved-goal
-statics-initial_value-loop-values-preserved known =
-    loops.ranged_at (known.loop-values.for-counter + 1) (grind usual)
+pub statics-initial_value-lop-values-preserved :
+    goal.statics-initial_value-lop-values-preserved-goal
+statics-initial_value-lop-values-preserved known =
+    lops.ranged_at (known.lop-values.for-counter + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, common_steps) })
 
 pub statics-initial_value-run-requires-clause-folding :
     goal.statics-initial_value-run-requires-clause-folding-goal
 statics-initial_value-run-requires-clause-folding known =
-    let values-loop = known.loop-values.invariant in
-    let values-holds = values-loop.holds in
+    let values-lop = known.lop-values.invariant in
+    let values-holds = values-lop.holds in
     record {
       knows = known.requires;
       values = omega (values-holds.0, known.variable_count.ensures.value);
@@ -35,14 +35,14 @@ statics-initial_value-run-requires-clause-folding known =
 pub statics-initial_value-returns-clause-folds :
     goal.statics-initial_value-returns-clause-folds-goal
 statics-initial_value-returns-clause-folds known =
-    let values-loop = known.loop-values.invariant in
-    let values-holds = values-loop.holds in
+    let values-lop = known.lop-values.invariant in
+    let values-holds = values-lop.holds in
     by_option known.in_ok-run.field-0
       (λ buffer found.
         rw (known.ok_or.ensures.value, found)
           λ s sees.
             let declared = rw sees.erasure.0 at known.variable_count.ensures.value in
-            let count : known.loop-values.for-counter ≡ length (typed s).variables =
+            let count : known.lop-values.for-counter ≡ length (typed s).variables =
               omega (declared, variable_count s) in
             let body : known.body.result ≡ s.function.body =
               rw (← sees.erasure.0) known.body.ensures.value in

@@ -38,7 +38,7 @@ pub struct Blank {
     age: u32,
     pub ty: Val,
     /// it stands in for a value whose check waits: no reading that solves goes past it
-    pub guard: bool,
+    pub guard: bol,
     /// words of the elaborator's own
     pub origin: u32,
     pub waiting: u32,
@@ -49,29 +49,29 @@ pub struct Blank {
     /// what it costs to write that (share.rs), and the move up to which this holds
     pub(crate) cost: (u64, u32),
     /// it was made by a trial that failed
-    pub(crate) void: bool,
+    pub(crate) void: bol,
     /// it only names the value of a let
-    pub(crate) of_a_let: bool,
+    pub(crate) of_a_let: bol,
     /// that let's entry, by which it is written where the let is not given
     pub(crate) entry: Val,
     /// it is among those that have hidden a type
-    hides: bool,
+    hides: bol,
     /// the levels of its context that it may not read, ascending
     dead: Vec<u32>,
     /// the move that last pruned it; 0: none
     pub(crate) pruned: u32,
     /// it stands in a solution
-    named: bool,
+    named: bol,
     /// for each kind of walk that is inside its solution, how deep; else 0
     entered: [u32; 5],
     /// those whose supports rest on it
     users: Vec<BlankId>,
     /// something that takes it apart was stuck on it
-    pub(crate) taken_apart: bool,
+    pub(crate) taken_apart: bol,
     /// it was made as a name for its value
-    pub(crate) a_name: bool,
+    pub(crate) a_name: bol,
     /// its term is being read, so that nothing in that is written by it
-    pub(crate) busy: bool,
+    pub(crate) busy: bol,
     /// its place among what is lacking, if it stands there
     lacked: u32,
 }
@@ -82,7 +82,7 @@ impl Blank {
     }
 
     /// A place may give what it does not read.
-    fn is_narrow(&self) -> bool {
+    fn is_narrow(&self) -> bol {
         self.pruned != 0 || !self.dead.is_empty()
     }
 
@@ -116,7 +116,7 @@ pub struct Blanks {
     /// of each level blank, as of a blank
     ages: Vec<u32>,
     /// a solution hands its blank's age on
-    hands_on: bool,
+    hands_on: bol,
     aged: Map<u64, Aged>,
     /// of solved blanks, blanks through which they name all that is open in them, if those are few
     behind: Map<BlankId, Option<Vec<BlankId>>>,
@@ -142,7 +142,7 @@ pub struct Blanks {
     scanned: Exact<1>,
     pub(crate) sorts: Exact<2>,
     /// the levels that solutions name
-    pub(crate) supports: Map<(BlankId, bool), Rc<[u32]>>,
+    pub(crate) supports: Map<(BlankId, bol), Rc<[u32]>>,
     pub(crate) lacking: Exact<2>,
     /// the levels that a blank may read, and for which one of its places gives nothing
     pub(crate) short: Set<(BlankId, u32)>,
@@ -157,9 +157,9 @@ pub struct Blanks {
     stamp: u32,
     guards: Vec<BlankId>,
     /// an `@` or an `out_s` was put on what had no type yet, so that a solution may let its face fire
-    pub(crate) hidden: bool,
+    pub(crate) hidden: bol,
     lacked: Vec<Lacked>,
-    /// solutions that took long to write, with the steps
+    /// solutions that tok long to write, with the steps
     large: Vec<(BlankId, u64)>,
 }
 
@@ -174,7 +174,7 @@ impl Blanks {
         tables + self.sorts.words() + self.rows.len() * size_of::<Blank>() / 8
     }
 
-    pub(crate) fn holds_much(&self) -> bool {
+    pub(crate) fn holds_much(&self) -> bol {
         self.rows.len() > 16 * FEW
     }
 
@@ -234,7 +234,7 @@ pub type Opening = Result<BlankId, u32>;
 #[derive(Clone, Copy)]
 pub struct Frozen([u32; 2]);
 
-/// In the place of the blank that `names_open` looks for: all that are named are listed.
+/// In the place of the blank that `names_open` loks for: all that are named are listed.
 const LISTS: BlankId = BlankId(u32::MAX);
 const FEW_OPEN: usize = 8;
 
@@ -369,7 +369,7 @@ impl<'h> Machine<'h> {
 
     /// It has neither been solved nor given up.
     #[inline]
-    pub fn is_wanted(&self, id: BlankId) -> bool {
+    pub fn is_wanted(&self, id: BlankId) -> bol {
         self.row(id).value == Val::NONE
     }
 
@@ -403,12 +403,12 @@ impl<'h> Machine<'h> {
     pub(crate) fn lacks_no_more(&mut self, from: usize) {
         let (now, all) = (self.meter.spent(), &mut self.blanks.lacked);
         let ended = self.conv.lacking.drain(from..);
-        let room = MOST_LACKED.saturating_sub(all.len());
+        let rom = MOST_LACKED.saturating_sub(all.len());
         let some = ended.map(|(b, since, until)| (b, since / A_STEP, until.min(now) / A_STEP));
-        all.extend(some.filter(|it| it.1 + 16 <= it.2).take(room));
+        all.extend(some.filter(|it| it.1 + 16 <= it.2).take(rom));
     }
 
-    /// Notes a solution that took long to write: `since` is the count of steps when the writing began.
+    /// Notes a solution that tok long to write: `since` is the count of steps when the writing began.
     pub fn was_written(&mut self, id: BlankId, since: u64) {
         let steps = self.meter.steps().saturating_sub(since);
         if steps >= LARGE_SOLUTION {
@@ -602,11 +602,11 @@ impl<'h> Machine<'h> {
     }
 
     #[inline]
-    pub fn is_frozen(&self, id: BlankId) -> bool {
+    pub fn is_frozen(&self, id: BlankId) -> bol {
         self.row(id).age < self.blanks.frozen[0] || self.row(id).value == Val::DEAD
     }
 
-    pub fn level_is_frozen(&self, p: u32) -> bool {
+    pub fn level_is_frozen(&self, p: u32) -> bol {
         self.age(Err(p)) < self.blanks.frozen[1]
     }
 
@@ -626,7 +626,7 @@ impl<'h> Machine<'h> {
         self.blanks.moves += 1;
     }
 
-    pub fn is_given_up(&self, id: BlankId) -> bool {
+    pub fn is_given_up(&self, id: BlankId) -> bol {
         self.row(id).void || self.row(id).value == Val::DEAD
     }
 
@@ -953,7 +953,7 @@ impl<'h> Machine<'h> {
     }
 
     /// What `f` finds, and whether that is all: it met no solution again that was entered before `f` began.
-    pub(crate) fn all_the_way<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, bool) {
+    pub(crate) fn all_the_way<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, bol) {
         let outer = std::mem::replace(&mut self.blanks.ring.1, u32::MAX);
         let found = f(self);
         let (depth, low) = (self.blanks.ring.0.len() as u32, self.blanks.ring.1);
@@ -982,7 +982,7 @@ impl<'h> Machine<'h> {
         found
     }
 
-    fn keep_scanned(&mut self, key: [u64; 1], now: u64, found: Open, whole: bool) {
+    fn keep_scanned(&mut self, key: [u64; 1], now: u64, found: Open, whole: bol) {
         match found {
             Open::Nothing | Open::Levels if !whole => {}
             Open::Nothing => self.blanks.scanned.put(key, 1),
@@ -1053,14 +1053,14 @@ impl<'h> Machine<'h> {
 
     /// The values that an object names: its parts; of a closure over blanks, what its text names with solutions put in.
     fn named_by(&mut self, v: Val) -> Run<'h> {
-        if !self.is_closure(v) || !self.terms.rooted(self.text_in(v)) {
+        if !self.is_closure(v) || !self.terms.roted(self.text_in(v)) {
             return self.parts(v);
         }
         let (t, under) = (self.text_in(v), self.kind(v) == Kind::Line);
         let at = self.scope_of(v);
         let all = if self.part(v, 1).meta() && self.open_in_term(t) < Open::Terms {
             let (named, around) = (
-                self.levels_named(t, self.terms.loose(t), true),
+                self.levels_named(t, self.terms.lose(t), true),
                 self.count(at.list),
             );
             let named = named.into_iter().take_while(|&l| l < around);
@@ -1073,14 +1073,14 @@ impl<'h> Machine<'h> {
 
     /// Of a closure over blanks: the entries that they share, as far as these differ from those of their own contexts.
     fn read_by_blanks(&mut self, v: Val) -> Vec<Val> {
-        if !self.is_closure(v) || !self.terms.rooted(self.text_in(v)) || !self.part(v, 1).meta() {
+        if !self.is_closure(v) || !self.terms.roted(self.text_in(v)) || !self.part(v, 1).meta() {
             return Vec::new();
         }
         let t = self.text_in(v);
         let (list, mut work, mut seen) = (self.part(v, 1), vec![t], Set::default());
         let (mut from, mut to) = (u32::MAX, 0);
         while let Some(t) = work.pop() {
-            if self.terms.rooted(t) && seen.insert(t) {
+            if self.terms.roted(t) && seen.insert(t) {
                 self.meter.walk(1);
                 work.extend(self.terms.children(t));
                 if let Node::Blank(id) = self.node(t) {
@@ -1094,7 +1094,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The levels, ascending, that its solution names.
-    pub fn support(&mut self, id: BlankId, open: bool) -> Rc<[u32]> {
+    pub fn support(&mut self, id: BlankId, open: bol) -> Rc<[u32]> {
         if let Some(known) = self.blanks.supports.get(&(id, open)) {
             return known.clone();
         }
@@ -1122,7 +1122,7 @@ impl<'h> Machine<'h> {
 
     /// The same of a text of this depth, when the solutions are put in.
     /// `open`: with what an open blank may read, which is no let.
-    pub(crate) fn levels_named(&mut self, t: Tm, depth: u32, open: bool) -> Vec<u32> {
+    pub(crate) fn levels_named(&mut self, t: Tm, depth: u32, open: bol) -> Vec<u32> {
         self.levels_named_for(None, t, depth, open)
     }
 
@@ -1132,11 +1132,11 @@ impl<'h> Machine<'h> {
         user: Option<BlankId>,
         t: Tm,
         depth: u32,
-        open: bool,
+        open: bol,
     ) -> Vec<u32> {
         let (mut all, mut work, mut seen) = (Vec::new(), vec![(t, depth)], Set::default());
         while let Some((t, d)) = work.pop() {
-            if self.terms.loose(t) <= d - depth || !seen.insert((t, d)) {
+            if self.terms.lose(t) <= d - depth || !seen.insert((t, d)) {
                 continue;
             }
             self.deeper();
@@ -1144,7 +1144,7 @@ impl<'h> Machine<'h> {
                 self.row_mut(id).users.extend(user);
             }
             match self.node(t) {
-                _ if !self.terms.rooted(t) && !self.terms.hole(t) => {
+                _ if !self.terms.roted(t) && !self.terms.hole(t) => {
                     let free = self.free(t, false).filter(|&x| x >= d - depth);
                     all.extend(free.map(|x| d - 1 - x));
                 }
@@ -1176,7 +1176,7 @@ impl<'h> Machine<'h> {
         all
     }
 
-    /// The same of a term, whose variables are not looked into.
+    /// The same of a term, whose variables are not loked into.
     pub fn open_in_term(&mut self, t: Tm) -> Open {
         if !self.terms.hole(t) {
             return Open::Nothing;
@@ -1252,8 +1252,8 @@ impl<'h> Machine<'h> {
     fn what_is_open(
         &mut self,
         it: Result<Val, Tm>,
-        (least, first): (Open, bool),
-        new: &mut dyn FnMut(u64) -> bool,
+        (least, first): (Open, bol),
+        new: &mut dyn FnMut(u64) -> bol,
         found: &mut Vec<Opening>,
     ) {
         self.meter.probe();
@@ -1285,7 +1285,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The parts in which something may be open, and its own levels. `found`: takes it, if it is an open blank.
-    fn open_parts(&mut self, it: Result<Val, Tm>, first: bool, found: &mut Vec<Opening>) -> Parts {
+    fn open_parts(&mut self, it: Result<Val, Tm>, first: bol, found: &mut Vec<Opening>) -> Parts {
         let (mut levels, mut one, mut more) = (Levels::NONE, None, Vec::new());
         match it {
             Ok(v) if let Some((id, at)) = self.away(v) => {
@@ -1329,7 +1329,7 @@ impl<'h> Machine<'h> {
         (more, (levels, one))
     }
 
-    pub fn level_is_open(&self, p: u32) -> bool {
+    pub fn level_is_open(&self, p: u32) -> bol {
         self.blanks.levels[(p - FIRST_BLANK) as usize] == UNKNOWN
     }
 
@@ -1359,7 +1359,7 @@ impl<'h> Machine<'h> {
     }
 
     /// No solution so far names the blank, nor a guard that is open.
-    pub fn in_no_solution(&mut self, id: BlankId) -> bool {
+    pub fn in_no_solution(&mut self, id: BlankId) -> bol {
         while let Some(&next) = self.blanks.solved.get(self.blanks.walked) {
             self.solution_names_open(None, next);
             self.blanks.walked += 1;
@@ -1375,7 +1375,7 @@ impl<'h> Machine<'h> {
 
     /// The value names, through solutions, this blank or a guard that is open; a stamp goes with it. With none, the open blanks
     /// that it names itself are marked. A let counts where it is written.
-    pub(crate) fn names_open(&mut self, it: Option<(BlankId, u32)>, v: Val) -> bool {
+    pub(crate) fn names_open(&mut self, it: Option<(BlankId, u32)>, v: Val) -> bol {
         self.meter.probe();
         if !v.meta() || v.tag() <= Tag::Lit {
             return false;
@@ -1405,8 +1405,8 @@ impl<'h> Machine<'h> {
             }
             _ if m.is_closure(v) => {
                 let (t, under) = (m.text_in(v), m.kind(v) == Kind::Line);
-                let (at, rooted) = (m.scope_of(v), m.terms.rooted(t));
-                let mut written = rooted.then(|| m.written(t, under)).into_iter().flatten();
+                let (at, roted) = (m.scope_of(v), m.terms.roted(t));
+                let mut written = roted.then(|| m.written(t, under)).into_iter().flatten();
                 m.text_names_open(it, t)
                     || written.any(|x| m.names_open(it, m.at_index(at, x)))
                     || m.parts(v).iter().any(|x| m.names_open(it, x))
@@ -1415,7 +1415,7 @@ impl<'h> Machine<'h> {
         })
     }
 
-    pub(crate) fn text_names_open(&mut self, it: Option<(BlankId, u32)>, t: Tm) -> bool {
+    pub(crate) fn text_names_open(&mut self, it: Option<(BlankId, u32)>, t: Tm) -> bol {
         self.meter.probe();
         self.terms.hole(t)
             && self.names_once(it, u64::from(t.0) << 1 | 1, |m| {
@@ -1432,8 +1432,8 @@ impl<'h> Machine<'h> {
         &mut self,
         it: Option<(BlankId, u32)>,
         key: u64,
-        f: impl FnOnce(&mut Self) -> bool,
-    ) -> bool {
+        f: impl FnOnce(&mut Self) -> bol,
+    ) -> bol {
         let (stamp, now) = it.map_or((0, 0), |it| (it.1, self.blanks.moves + 1));
         // (what was kept under other stamps is not asked for again)
         if std::mem::replace(&mut self.blanks.stamp, stamp) != stamp
@@ -1463,7 +1463,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    fn is_named(&mut self, it: Option<(BlankId, u32)>, id: BlankId) -> bool {
+    fn is_named(&mut self, it: Option<(BlankId, u32)>, id: BlankId) -> bol {
         self.meter.probe();
         self.blanks.met_open += u64::from(self.is_wanted(id));
         let row = self.row_mut(id);

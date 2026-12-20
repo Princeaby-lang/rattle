@@ -14,7 +14,7 @@ from RattleLanguage.Options use any
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌, ◌≤ᵇ◌
 use X86.Base.Table
 from X86.Init use eqNat, max, ◌!=◌, ◌==◌
-from X86.Proofs.Basics use by_cases, by_option
+from X86.Profs.Basics use by_cases, by_option
 use X86.Std.List
 use X86.Std.Option
 from X86User.Linux.Descriptors use
@@ -24,8 +24,8 @@ from X86User.Linux.Descriptors use
     FdTable-overtake, FdTable-replace, FdTable-touch, FdWork-fillsAny, FdWork-firstSeen,
     FdWork-mayInstall, passesOver
 from X86User.Linux.State use FdCall, FdState, FdTable, FdWork, eqFdState
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -85,7 +85,7 @@ unfolding FdWork-fillsAny
 fills_any FdWork.returns = refl
 fills_any _ = refl
 
-pub jobs_if_overtaken : (first count : ℕ) (gone : ℕ → Bool) (old : FdTable)
+pub jobs_if_overtaken : (first count : ℕ) (gone : ℕ → Bol) (old : FdTable)
     → jobs_in (FdTable-overtake first count gone old).calls ≡ jobs_in old.calls
 unfolding FdTable-overtake
 jobs_if_overtaken _ _ _ old =
@@ -94,7 +94,7 @@ jobs_if_overtaken _ _ _ old =
 abbrev pub excused : (own times : ℕ) → FdTable → FdTable
 excused own times old = record old { calls = List.map (FdCall-excuse own times) old.calls }
 
-abbrev is_excused : (own times : ℕ) → FdCall → Bool
+abbrev is_excused : (own times : ℕ) → FdCall → Bol
 is_excused own times it = FdWork-fillsAny it.work && times ≤ᵇ Table.get it.overtaken own
 
 jobs_if_excused :
@@ -104,7 +104,7 @@ jobs_if_excused own times old =
     keeps_jobs _ (λ call. by_cases (is_excused own times call) (λ it. rw it) λ it. rw it) old.calls
 
 mod _ (slot number depth : ℕ) where
-  new_marks : (f : FdCall → FdCall) (earlier : ℕ) (is_gone : Bool) (test : FdWork → Bool)
+  new_marks : (f : FdCall → FdCall) (earlier : ℕ) (is_gone : Bol) (test : FdWork → Bol)
       → ((it : FdCall)
           → marks_in [ f it ] slot number depth ≡ true
           → marks_in [ it ] slot number earlier || is_gone && (it.thread == slot && test it.work)
@@ -118,7 +118,7 @@ mod _ (slot number depth : ℕ) where
       by_cases (first.thread == slot) (λ it. rw it (grind_qf only (it, marked, later, each first)))
         λ it. rw it (grind_qf only (it, marked, later, each first))
 
-  mod _ (first count : ℕ) (gone : ℕ → Bool) (old : FdTable) where
+  mod _ (first count : ℕ) (gone : ℕ → Bol) (old : FdTable) where
     unfolding FdTable-overtake Table.get Table.cover
 
     pub overtakes :
@@ -165,7 +165,7 @@ mod _ (slot number depth : ℕ) where
             λ it. rw it (grind_qf only (it, is_near, fills_any call.work)))
         old.calls
 
-  pub marks_left : (test : FdCall → Bool) (calls : List FdCall)
+  pub marks_left : (test : FdCall → Bol) (calls : List FdCall)
       → marks_in calls slot number depth ≡ false
       → marks_in (List.filter test calls) slot number depth ≡ false
   marks_left _ [] _ = refl
@@ -269,7 +269,7 @@ unfolding FdState-unless
 stays_live FdState.live = refl
 stays_live _ = refl
 
-pub record Gains (added : ℕ → Bool) (old new : FdTable) : Type 0 where
+pub record Gains (added : ℕ → Bol) (old new : FdTable) : Type 0 where
   pub alike : AreAlike old.calls new.calls
   pub same_reuses : new.reused ≡ old.reused
   pub live : (number : ℕ) → is_live number new ≡ (added number || is_live number old)
@@ -410,7 +410,7 @@ mod _ (slot : ℕ) (old : FdTable) where
           rw it (gains.alike.same_jobs ∙ jobs_if_overtaken own 1 (λ _. true) old,
             unfold FdTable-overtake in gains.same_reuses)
 
-  pub jobs_if_closed : (first count : ℕ) (done : Bool) (call : FdCall)
+  pub jobs_if_closed : (first count : ℕ) (done : Bol) (call : FdCall)
       → jobs_in (FdTable-close slot first count done old call).calls ≡ jobs_in old.calls
   unfolding FdTable-close
   jobs_if_closed first count _ _ =
@@ -454,7 +454,7 @@ mod _ (slot : ℕ) (old : FdTable) (backed : IsBacked old) where
       let it = when_installed old own in still_backed new it.alike.same_jobs it.same_reuses
   gives_one {own} (if_closing _ may) = λ number.
       let closers = ap (closers_in number) (when_touched old own).alike.same_jobs in
-      let has_room : own == number ≡ true
+      let has_rom : own == number ≡ true
           → (FdTable-closers old own ≡ closers_of number old)
             × reuses_in number old.reused < how_many (closers_of number old) =
         λ it.
@@ -470,13 +470,13 @@ mod _ (slot : ℕ) (old : FdTable) (backed : IsBacked old) where
       subst (λ it. AreBacked number it (old.reused ++ [ (own, FdTable-closers old own) ]) 0)
         (sym closers)
         (with_reuse number (closers_of number old) (own, FdTable-closers old own) old.reused 0
-          (λ it. rw (has_room it).0 (omega only (has_room it).1, λ _. omega)) (backed number)).0
+          (λ it. rw (has_rom it).0 (omega only (has_rom it).1, λ _. omega)) (backed number)).0
 
   pub starts_it : (work : FdWork) (holds : ℕ) → IsBacked (FdTable-begin slot work holds old)
   starts_it work holds number =
       let new = FdTable-begin slot work holds old in
       let reuses : old.reused ≡ new.reused = unfold FdTable-begin in refl in
-      let grows : (test : ℕ → Bool)
+      let grows : (test : ℕ → Bol)
           → weigh test (closers_of number old) ≤ weigh test (closers_of number new) =
         λ test.
           rw (begins slot work holds old).0
@@ -485,7 +485,7 @@ mod _ (slot : ℕ) (old : FdTable) (backed : IsBacked old) where
         (with_more number (closers_of number old) (closers_of number new) grows old.reused 0
           (backed number))
 
-  pub closes_it : (first count : ℕ) (done : Bool) (call : FdCall)
+  pub closes_it : (first count : ℕ) (done : Bol) (call : FdCall)
       → work_of slot old ≡ [ FdWork.closes first count ]
       → IsBacked (FdTable-finish slot (FdTable-close slot first count done old call))
   unfolding FdTable-finish FdTable-close

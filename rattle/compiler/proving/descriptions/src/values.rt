@@ -36,7 +36,7 @@ pub struct Value<'a> {
     node: Arc<Node<'a>>,
 }
 
-/// A loop, so that a deep value doesn't run out of stack.
+/// A lop, so that a deep value doesn't run out of stack.
 impl<'a> Drop for Value<'a> {
     fn drop(&mut self) {
         fn detach<'v>(value: &mut Value<'v>, waiting: &mut Vec<Value<'v>>) {
@@ -65,7 +65,7 @@ impl<'a> Value<'a> {
         &self.node
     }
 
-    /// The same, after looking through each `Node::Given` around it.
+    /// The same, after loking through each `Node::Given` around it.
     pub fn ungiven(&self) -> &Node<'a> {
         let mut node = self.as_added();
         while let Node::Given(inner, _) = node {
@@ -74,8 +74,8 @@ impl<'a> Value<'a> {
         node
     }
 
-    /// Two values that were added apart differ, even if they look alike.
-    pub fn is(&self, other: &Value<'a>) -> bool {
+    /// Two values that were added apart differ, even if they lok alike.
+    pub fn is(&self, other: &Value<'a>) -> bol {
         self.id == other.id
     }
 
@@ -83,7 +83,7 @@ impl<'a> Value<'a> {
         self.id
     }
 
-    pub fn is_among(&self, others: &[Value<'a>]) -> bool {
+    pub fn is_among(&self, others: &[Value<'a>]) -> bol {
         for other in others {
             if self.is(other) {
                 return true;
@@ -192,9 +192,9 @@ pub struct Values<'a> {
     pub shared: Vec<(Value<'a>, Value<'a>)>,
     /// The impls that bounds may take their members from.
     pub known: Vec<Value<'a>>,
-    /// The lifetimes of the item's type variables and bounds, which a pick is given too.
+    /// The lifetimes of the item's type variables and bounds, which a pick is given to.
     pub lives: Vec<String>,
-    /// The variables for its types that take lifetimes, which a pick is passed too.
+    /// The variables for its types that take lifetimes, which a pick is passed to.
     pub wholes: Vec<String>,
     /// The bounds whose names stand for their default members.
     pub defaulted: Vec<Value<'a>>,
@@ -289,19 +289,19 @@ impl<'a> Values<'a> {
         }
     }
 
-    pub fn is_constant(&self, value: &Value<'a>) -> bool {
+    pub fn is_constant(&self, value: &Value<'a>) -> bol {
         matches!(
             self.node(value),
             Node::Constant(_) | Node::Built(HeadRef::Plain(Head::Number(_)), _)
         )
     }
 
-    pub fn is_witness_of(&self, value: &Value<'a>, lang: LangItem) -> bool {
+    pub fn is_witness_of(&self, value: &Value<'a>, lang: LangItem) -> bol {
         self.trait_of(value)
             .is_some_and(|of| of.item().lang() == Some(lang))
     }
 
-    pub fn is_marker(&self, value: &Value<'a>) -> bool {
+    pub fn is_marker(&self, value: &Value<'a>) -> bol {
         self.trait_of(value).is_some_and(|of| of.get().is_marker())
     }
 
@@ -366,11 +366,11 @@ impl<'a> Values<'a> {
                         .apply(list(regions)),
                 );
             }
-            Head::Never => return Ok(draft_tuple(ItemId::root("{never}"), parts)),
+            Head::Never => return Ok(draft_tuple(ItemId::rot("{never}"), parts)),
             Head::Tuple => {
                 let id = parts
                     .iter()
-                    .fold(ItemId::root("{tuple}"), |id, _| id.child("_"));
+                    .fold(ItemId::rot("{tuple}"), |id, _| id.child("_"));
                 return Ok(draft_tuple(id, parts));
             }
             // An error in a part comes first.
@@ -569,7 +569,7 @@ fn describe_scalar(scalar: Scalar) -> Term {
     };
     let (sign, size) = match scalar {
         Scalar::Unit => return word("unit"),
-        Scalar::Bool => return word("bool"),
+        Scalar::Bol => return word("bol"),
         Scalar::Char => return word("char"),
         Scalar::Float(it) => return word("float").apply(format(it)),
         Scalar::MaybeNan(it) => return word("maybe_nan").apply(format(it)),
@@ -607,7 +607,7 @@ impl Trail {
     }
 
     /// Moves to a bound that `depth` others lead to, and returns the depth of the bounds in its trait. It
-    /// fails if one of the others has the same trait, since the walk would never end, or after too many.
+    /// fails if one of the others has the same trait, since the walk would never end, or after to many.
     pub fn enter(&mut self, depth: usize, of: TraitRef<'_>) -> Result<usize, Error> {
         self.traits.truncate(depth);
         if self.traits.contains(&of.id()) {

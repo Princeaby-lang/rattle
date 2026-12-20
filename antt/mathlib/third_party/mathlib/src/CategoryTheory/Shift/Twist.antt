@@ -60,7 +60,7 @@ mod NatTrans where
   pub from mathlib.CategoryTheory.NatTrans.NatTrans use naturality
   pub from mathlib.CategoryTheory.Shift.CommShift.NatTrans use CommShift, shift-app_comm
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Category use Category
 
   pub mod Category where
@@ -78,12 +78,12 @@ pub record TwistShiftData {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : 
 
 pub mod TwistShiftData where
   instance pub coded {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Root.Category {ℓ, κ} C} {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Rot.Category {ℓ, κ} C} {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄
       → Coded (TwistShiftData 𝒞 A)
   coded = hlevel (codes, Functor.coded, End.coded, Units.coded)
 
-  mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+  mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ where
     pub assoc :
         (s : TwistShiftData 𝒞 A) (a b c : A) → s.z (a + b) c * s.z a b ≡ s.z a (b + c) * s.z b c
@@ -110,7 +110,7 @@ pub mod TwistShiftData where
         → shift_functor 𝒞 c $₁ CatCenter.app (t.z a b).val X
           ≡ CatCenter.app (t.z a b).val (X ⇧⟨ shiftCA ⟩ c)
     shift-z-app t a b c X =
-        simp (Functor.comm_shift_iso-id-hom-app C, Root.Category.id-comp, Root.Category.comp-id) at
+        simp (Functor.comm_shift_iso-id-hom-app C, Rot.Category.id-comp, Rot.Category.comp-id) at
           (NatTrans.shift-app_comm (t.z a b).val.as_hom
             ⦃csτA = TwistShiftData.TwistShiftData-comm_shift t a b⦄ c X)
 
@@ -121,7 +121,7 @@ pub mod TwistShiftData where
     Category x = C
 
   pub mod Category where
-    mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Root.Category {ℓ, κ} C} {A : Type μ}
+    mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Rot.Category {ℓ, κ} C} {A : Type μ}
         ⦃cA : Coded A⦄ {mA : AddMonoid A} {shiftCA : HasShift A 𝒞 ⦃mA = mA⦄}
         {x : TwistShiftData 𝒞 A ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄} where
       instance unfoldable abbrev pub coded : Coded (Category ⦃𝒞 = _⦄ ⦃mA = _⦄ ⦃shiftCA = _⦄ x)
@@ -133,7 +133,7 @@ pub mod TwistShiftData where
       unwrap y = y
 
     instance abbrev pub unwrap-cast {ℓ κ μ} :
-        {C : Type ℓ} {cC : Coded C} {𝒞 : Root.Category {ℓ, κ} C} {A : Type μ} {cA : Coded A}
+        {C : Type ℓ} {cC : Coded C} {𝒞 : Rot.Category {ℓ, κ} C} {A : Type μ} {cA : Coded A}
         {mA : AddMonoid A} {shiftCA : HasShift ⦃cC = cC⦄ A ⦃cA = cA⦄ 𝒞 ⦃mA = mA⦄}
         {x : TwistShiftData ⦃cC = cC⦄ 𝒞 A ⦃cA = cA⦄ ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄}
         → Unwrap (Category ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄ ⦃cA = cA⦄ ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄ x)
@@ -168,9 +168,9 @@ pub mod CategoryStruct where
 pub mod TwistShiftData where
   pub mod Category where
     instance abbrev pub category {ℓ κ μ} :
-        {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+        {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
         ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A)
-        → Root.Category {ℓ, κ} (Category t)
+        → Rot.Category {ℓ, κ} (Category t)
     category ⦃𝒞⦄ t = record {
       to_category_struct = CategoryStruct.via_twist_shift_category (𝒞 ˢᵗ);
       id_comp' = unfold Category in 𝒞.id_comp';
@@ -192,7 +192,7 @@ pub mod Functor where
   cast_twist_shift_endofunctor x = x
 
 pub mod TwistShiftData where
-  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Root.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
+  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Rot.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
       ⦃cα₂ : Coded α₂⦄ ⦃mα₂ : AddMonoid α₂⦄ ⦃shiftα₁α₂ : HasShift α₂ catα₁⦄
       {a : TwistShiftData catα₁ α₂} where
     unfoldable abbrev pub shift_mk_core-cast_functor :
@@ -232,7 +232,7 @@ pub mod TwistShiftData where
     unfolding Category
     shift_mk_core-cast_shift_zero_iso x = x
 
-  mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+  mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ where
     pub shift_mk_core-naturality : (t : TwistShiftData 𝒞 A) (a b : A) (X Y : C) (f : X ⟶⟨ 𝒞 ⟩ Y)
         → shift_functor 𝒞 (a + b) $₁ f
@@ -253,7 +253,7 @@ pub mod TwistShiftData where
           ap ((F $₁ f) ≫◌) (CatCenter.smul-iso-hom-eq' z (Iso.app α Y))
           ∙ CatCenter.naturality_assoc z.val (F $₁ f) ((⇓ α.hom).app Y)
           ∙ ap (CatCenter.app z.val (F.obj X) ≫◌) (NatTrans.naturality (⇓ α.hom) f)
-          ∙ sym (Root.Category.assoc (CatCenter.app z.val (F.obj X)) ((⇓ α.hom).app X) (G $₁ f))
+          ∙ sym (Rot.Category.assoc (CatCenter.app z.val (F.obj X)) ((⇓ α.hom).app X) (G $₁ f))
           ∙ ap (◌≫ (G $₁ f)) (sym (CatCenter.smul-iso-hom-eq' z (Iso.app α X))) in
         in_eq
           unfold Functor.cast_twist_shift_endofunctor Category shift_mk_core-cast_functor
@@ -320,10 +320,10 @@ pub mod TwistShiftData where
                 ≫ (t.z m₂ m₃ • Iso.app (shift_functor_add 𝒞 m₂ m₃) ((shift_functor 𝒞 m₁).obj Y)).hom
         key Y =
             simp (CatCenter.smul-iso-hom-eq, Functor.map-comp (shift_functor 𝒞 m₃),
-                Root.Category.assoc)
+                Rot.Category.assoc)
               (rw (shift-z-app t, ← CatCenter.naturality_assoc (t.z (m₁ + m₂) m₃).val,
                   ← CatCenter.naturality_assoc (t.z m₁ (m₂ + m₃)).val, zapp)
-                (simp (← Root.Category.assoc) (
+                (simp (← Rot.Category.assoc) (
                   rw (shift_functor_add_assoc_hom-app m₁ m₂ m₃ Y, Iso.trans_hom, NatTrans.comp-app,
                       eq_to_hom-app)
                     refl)))
@@ -349,7 +349,7 @@ pub mod TwistShiftData where
             shift_mk_core-cast_shift_add_iso_app shift_mk_core-cast_shift_zero_iso in
           λ n X. in_eq (
             rw (z-zero_left ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄ ⦃cA = cA⦄ t n, CatCenter.app-one ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄)
-              (Root.Category.comp-id ⦃c_obj = cC⦄ ⦃i = 𝒞⦄ _
+              (Rot.Category.comp-id ⦃c_obj = cC⦄ ⦃i = 𝒞⦄ _
                 ∙ shift_functor_add-zero-add-hom-app ⦃cC = cC⦄ ⦃cA = cA⦄ ⦃𝒞 = 𝒞⦄ n X));
       add_zero_hom_app' =
           unfold CategoryStruct-id Functor.cast_twist_shift_endofunctor Category
@@ -357,7 +357,7 @@ pub mod TwistShiftData where
             shift_mk_core-cast_shift_add_iso_app shift_mk_core-cast_shift_zero_iso in
           λ n X. in_eq (
             rw (z-zero_right ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄ ⦃cA = cA⦄ t n, CatCenter.app-one ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄)
-              (Root.Category.comp-id ⦃c_obj = cC⦄ ⦃i = 𝒞⦄ _
+              (Rot.Category.comp-id ⦃c_obj = cC⦄ ⦃i = 𝒞⦄ _
                 ∙ shift_functor_add-add-zero-hom-app ⦃cC = cC⦄ ⦃cA = cA⦄ ⦃𝒞 = 𝒞⦄ n X));
     }
 
@@ -376,7 +376,7 @@ pub mod TwistShiftData where
 
   pub mod Category where
     unfoldable abbrev pub wrap {ℓ κ μ} :
-        {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Root.Category {ℓ, κ} C} {A : Type μ} ⦃cA : Coded A⦄
+        {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Rot.Category {ℓ, κ} C} {A : Type μ} ⦃cA : Coded A⦄
         {mA : AddMonoid A} {shiftCA : HasShift A 𝒞 ⦃mA = mA⦄}
         {x : TwistShiftData 𝒞 A ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄} (y : C)
         → Category ⦃𝒞 = 𝒞⦄ ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄ x
@@ -384,7 +384,7 @@ pub mod TwistShiftData where
     wrap y = y
 
     instance abbrev pub wrap-cast {ℓ κ μ} :
-        {C : Type ℓ} {cC : Coded C} {𝒞 : Root.Category {ℓ, κ} C} {A : Type μ} {cA : Coded A}
+        {C : Type ℓ} {cC : Coded C} {𝒞 : Rot.Category {ℓ, κ} C} {A : Type μ} {cA : Coded A}
         {mA : AddMonoid A} {shiftCA : HasShift ⦃cC = cC⦄ A ⦃cA = cA⦄ 𝒞 ⦃mA = mA⦄}
         {x : TwistShiftData ⦃cC = cC⦄ 𝒞 A ⦃cA = cA⦄ ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄}
         → Wrap (Category ⦃cC = cC⦄ ⦃𝒞 = 𝒞⦄ ⦃cA = cA⦄ ⦃mA = mA⦄ ⦃shiftCA = shiftCA⦄ x)
@@ -392,7 +392,7 @@ pub mod TwistShiftData where
 
   from Category use wrap-cast as Category-wrap-cast
 
-  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Root.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
+  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Rot.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
       ⦃cα₂ : Coded α₂⦄ ⦃mα₂ : AddMonoid α₂⦄ ⦃shiftα₁α₂ : HasShift α₂ catα₁⦄
       {a : TwistShiftData catα₁ α₂} {b : Category a} where
     unfoldable abbrev pub shift_functor-map-cast :
@@ -424,7 +424,7 @@ pub mod TwistShiftData where
     shift_functor_zero-hom-app-cast_to_id_obj x = x
 
   pub shift_functor-map {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A) {X Y : Category t}
       (f : X ⟶⟨ Category.category t ⟩ Y) (m : A)
       → shift_functor (Category.category t) m $₁ f
@@ -441,7 +441,7 @@ pub mod TwistShiftData where
       h
 
   pub shift_functor_zero-hom-app {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A) (X : Category t)
       → (⇓ (shift_functor_zero A (Category.category t)).hom).app X
         ≡ shift_functor_zero-hom-app-cast_to_id_obj (
@@ -449,10 +449,10 @@ pub mod TwistShiftData where
             ≫ shift_functor_zero-hom-app-cast
                 ((⇓ (shift_functor_zero A 𝒞).hom).app (Category.unwrap X)))
   unfolding CategoryStruct-id shift_functor_zero-hom-app-cast_to_id_obj shift_iso shift_functor_zero
-  shift_functor_zero-hom-app t X = simp Root.Category.id-comp
+  shift_functor_zero-hom-app t X = simp Rot.Category.id-comp
 
   unfoldable abbrev pub shift_functor_zero-inv-app-cast {ℓ κ μ} :
-      {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Root.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
+      {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Rot.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
       ⦃cα₂ : Coded α₂⦄ ⦃mα₂ : AddMonoid α₂⦄ ⦃shiftα₁α₂ : HasShift α₂ catα₁⦄
       {a : TwistShiftData catα₁ α₂} {b : Category a}
       (x : (Functor.cast_twist_shift_endofunctor (shift_functor {A = α₂} catα₁ 𝟘)).obj b
@@ -462,7 +462,7 @@ pub mod TwistShiftData where
   shift_functor_zero-inv-app-cast x = x
 
   pub shift_functor_zero-inv-app {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A) (X : Category t)
       → (⇓ (shift_functor_zero A (Category.category t)).inv).app X
         ≡ ⇑ (⇓ (
@@ -470,10 +470,10 @@ pub mod TwistShiftData where
             ≫ shift_functor_zero-inv-app-cast ((⇓ (shift_iso t 𝟘).inv).app X)))
   unfolding CategoryStruct-id shift_iso shift_functor_zero
   shift_functor_zero-inv-app ⦃𝒞⦄ {A} t X =
-      let h = Root.Category.comp-id ((⇓ (shift_functor_zero A 𝒞).inv).app (Category.unwrap X)) in
+      let h = Rot.Category.comp-id ((⇓ (shift_functor_zero A 𝒞).inv).app (Category.unwrap X)) in
       unfold Category.unwrap in sym h
 
-  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Root.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
+  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Rot.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
       ⦃cα₂ : Coded α₂⦄ ⦃mα₂ : AddMonoid α₂⦄ ⦃shiftα₁α₂ : HasShift α₂ catα₁⦄ where
     unfoldable abbrev pub shift_functor_add'-hom-app-cast :
         {a : TwistShiftData catα₁ α₂} {b : α₂} {c : Category a}
@@ -530,7 +530,7 @@ pub mod SMul where
 
 pub mod TwistShiftData where
   pub shift_functor_add'-hom-app {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A) (i j k : A)
       (h : i + j ≐ k) (X : Category t)
       → (⇓ (shift_functor_add' (Category.category t) i j k h).hom).app X
@@ -556,15 +556,15 @@ pub mod TwistShiftData where
             ≫ ((⇓ (shift_functor_add 𝒞 i j).hom).app Y ≫ CatCenter.app z W)
           ≡ (𝟙⟨ 𝒞 ⟩ ((G k).obj Y) ≫ f ≫ (G j $₁ 𝟙⟨ 𝒞 ⟩ ((G i).obj Y)) ≫ 𝟙⟨ 𝒞 ⟩ W)
             ≫ CatCenter.app z W =
-        sym (Root.Category.assoc _ _ _)
+        sym (Rot.Category.assoc _ _ _)
         ∙ ap (◌≫ CatCenter.app z W) (
             sym (
-              Root.Category.id-comp _
-              ∙ ap (f ≫◌) (Root.Category.comp-id _ ∙ Functor.map-id (G j) _)
-              ∙ Root.Category.comp-id f)) in
+              Rot.Category.id-comp _
+              ∙ ap (f ≫◌) (Rot.Category.comp-id _ ∙ Functor.map-id (G j) _)
+              ∙ Rot.Category.comp-id f)) in
       unfold shift_mk_core-cast_shift_add_iso in P
 
-  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Root.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
+  mod _ {ℓ κ μ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃catα₁ : Rot.Category {ℓ, κ} α₁⦄ {α₂ : Type μ}
       ⦃cα₂ : Coded α₂⦄ ⦃mα₂ : AddMonoid α₂⦄ ⦃shiftα₁α₂ : HasShift α₂ catα₁⦄ where
     unfoldable abbrev pub shift_functor_add'-inv-app-cast :
         {a : TwistShiftData catα₁ α₂} {b c : α₂} {d : Category a}
@@ -614,7 +614,7 @@ pub mod SMul where
 
 pub mod TwistShiftData where
   pub shift_functor_add'-inv-app {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Root.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Rot.Category {ℓ, κ} C⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃mA : AddMonoid A⦄ ⦃shiftCA : HasShift A 𝒞⦄ (t : TwistShiftData 𝒞 A) (i j k : A)
       (h : i + j ≐ k) (X : Category t)
       → (⇓ (shift_functor_add' (Category.category t) i j k h).inv).app X
@@ -644,8 +644,8 @@ pub mod TwistShiftData where
       let b = (shift_functor_add 𝒞 i j).inv.out.app X' in
       let e1 : eq_to_hom FC in_refl ≡ 𝟙ᶜ (T (i + j)) = eq_to_hom_refl (T (i + j)) _ in
       let e2 : eq_to_hom FD in_refl ≡ 𝟙ᶜ (S (i + j)) = eq_to_hom_refl (S (i + j)) _ in
-      let mD : a ≫ (𝟙ᶜ ⦃catC = FD⦄ (S (i + j))).out.app X ≡ a = Root.Category.comp-id a in
-      let mC : b ≫ (𝟙ᶜ ⦃catC = FC⦄ (T (i + j))).out.app X' ≡ b = Root.Category.comp-id b in
+      let mD : a ≫ (𝟙ᶜ ⦃catC = FD⦄ (S (i + j))).out.app X ≡ a = Rot.Category.comp-id a in
+      let mC : b ≫ (𝟙ᶜ ⦃catC = FC⦄ (T (i + j))).out.app X' ≡ b = Rot.Category.comp-id b in
       let L = λ (k' : A) (h' : i + j ≡ k'). a ≫ (eq_to_hom FD (in_eq (ap S h'))).out.app X in
       let R = λ (k' : A) (h' : i + j ≡ k').
         (b ≫ (eq_to_hom FC (in_eq (ap T h'))).out.app X') ≫ c ((T k').obj X') in
@@ -657,11 +657,11 @@ pub mod TwistShiftData where
       let fin =
         ap (λ x. ((t.z i j) ⁻¹).val • x)
           (sym (
-            Root.Category.id-comp _
+            Rot.Category.id-comp _
             ∙ ap (λ x. x ≫ ((shift_functor_add' 𝒞 i j k h).inv.out.app X' ≫ 𝟙⟨ 𝒞 ⟩ ((T k).obj X')))
                 (Functor.map-id (T j) ((T i).obj X'))
-            ∙ Root.Category.id-comp _
-            ∙ Root.Category.comp-id _)) in
+            ∙ Rot.Category.id-comp _
+            ∙ Rot.Category.comp-id _)) in
       let hh = out_eq h in
       unfold Functor.cast_twist_shift_endofunctor Category Category.unwrap in
       path_j (λ k' h'. L k' h' ≡ R k' h') (lD ∙ sym rC) hh ∙ fin

@@ -11,15 +11,15 @@ from RattleAssertions.Quantifiers use given, truth
 from RattleAssertions.Shares use Piece, half, whole
 from RattleSep.Ghost {𝓁} use apart, change, halve
 from RattleSep.Obtaining use learn
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', comm, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', comm, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, setbacks_at_most
 from RattleTriples.State {𝓁} use setbacks_left
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_le
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, ◌≡◌
@@ -28,14 +28,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   pub at_most_twice : (n : ℕ) → setbacks_at_most n ⊢ setbacks_at_most n ∗ setbacks_at_most n
   unfolding setbacks_at_most
   at_most_twice n =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   pub setbacks_now : (n : ℕ) → setbacks_left n ⊢ setbacks_left n ∗ setbacks_at_most n
   unfolding setbacks_left setbacks_at_most
   setbacks_now n =
       mono itself (
         for_each
-          λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself))
+          λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself))
       ⨾ assoc' _ _ _
 
   setbacks_bound : (n bound : ℕ) → setbacks_left n ∗ setbacks_at_most bound ⊢ truth (n ≤ bound)
@@ -47,12 +47,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         for_each_beside _ _ λ q.
           comm _ _
           ⨾ M.setbacks.agree _ _ bound 0 0 whole q false true
-              (ap {B = Piece Bool} (λ b. cond b (some (whole, false)) none) inside.0)
-              (ap {B = Piece Bool} (λ b. cond b (some (q, true)) none) inside.1)
+              (ap {B = Piece Bol} (λ b. cond b (some (whole, false)) none) inside.0)
+              (ap {B = Piece Bol} (λ b. cond b (some (q, true)) none) inside.1)
           ⨾ for_each λ clash. absurd (clash.1 refl)
   ]
 
-  spend : {W : Assertion} (counts : Bool) (n left : ℕ)
+  spend : {W : Assertion} (counts : Bol) (n left : ℕ)
       → n ≡ cond counts (suc left) left
       → Update W (setbacks_left n) (setbacks_left left)
   unfolding setbacks_left variable named
@@ -67,16 +67,16 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             λ i _ _.
               apart (some (whole, false)) (ltb i left) (eqb i left) (ltb i (suc left)) grind grind)
     update [ "last" ] [ "last" ] (basic (change M.setbacks left false true))
-    finish [ "rest", "last" ] (mono itself (choosing _ whole itself))
+    finish [ "rest", "last" ] (mono itself (chosing _ whole itself))
 
   -- The state's count after a reply, which was a setback or not.
-  pub spend_setback : {W : Assertion} (setback : Bool) (n left : ℕ)
+  pub spend_setback : {W : Assertion} (setback : Bol) (n left : ℕ)
       → n ≡ cond setback (suc left) left
       → Update W (setbacks_left n) (setbacks_left left)
   spend_setback setback = spend setback
 
   -- The same, for a thread that knew a bound. It learns a new one, which is less after a setback.
-  pub count_setback : {W : Assertion} (bound : ℕ) (setback : Bool) (n left : ℕ)
+  pub count_setback : {W : Assertion} (bound : ℕ) (setback : Bol) (n left : ℕ)
       → n ≡ cond setback (suc left) left
       → Update W (setbacks_left n ∗ setbacks_at_most bound) (
           setbacks_left left ∗ given (cond setback (suc left) left ≤ bound) (setbacks_at_most left))

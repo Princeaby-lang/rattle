@@ -17,7 +17,7 @@ from Rattle.specializer_rules.specs.Lemmas.Building.Listing use exit_is_inside
 from Rattle.specializer_rules.specs.Lemmas.Building.Places use
     LandsOn, arrives_either, arrives_once, arrives_or_faults, faults_either
 from Rattle.specializer_rules.specs.Lemmas.Building.Reading use has_one, not_later
-from Rattle.specializer_rules.specs.Lemmas.Memory use by_remembered_store, source_chooses_no_bits
+from Rattle.specializer_rules.specs.Lemmas.Memory use by_remembered_store, source_choses_no_bits
 from Rattle.specializer_rules.specs.Lemmas.Open.Drafting use among_also, like_itself
 from Rattle.specializer_rules.specs.Lemmas.Reloading.Parts use has_fields, remembered_aggregate
 from Rattle.specializer_rules.specs.Lemmas.Sharing use aborts
@@ -28,39 +28,39 @@ from Rattle.specializer_rules.specs.Remembering use Remembers
 from Rattle.specializer_rules.specs.Shifting use Stops
 from RattleDenotation.Context use
     Action, Context, as_pointer, concrete, gives, has_type, with_layout
-from RattleDenotation.Denotation use Flow, choose_nans, normally, run_action
+from RattleDenotation.Denotation use Flow, chose_nans, normally, run_action
 from RattleDenotation.Expressions use Locals, holds_of, read, store_action
 use RattleDenotation.Operations
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Options use bind, find, is_some
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Syntax use Operand, Place, Ty, abort, deref, loop, skip, store, ◌⨾◌
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Syntax use Operand, Place, Ty, abort, deref, lop, skip, store, ◌⨾◌
 from RattleLanguage.Types use Concrete
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, Values, aggregate, has_nan, ptr
 from RattleLists.Cases use same_or_not
 from RattleLists.Elements use at_end, or_is
 from RattleMirOptimizer.Promote.Parts use variant_count
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_bind, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Known, Relation, Secrets, knowing
-use RattleMirOptimizer.Proofs.Locals.Places
-from RattleMirOptimizer.Proofs.Locals.Places use arrived, place_arrives, stopped
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_bind, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Known, Relation, Secrets, knowing
+use RattleMirOptimizer.Profs.Locals.Places
+from RattleMirOptimizer.Profs.Locals.Places use arrived, place_arrives, stopped
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleSpecializer.Code use Instruction, Op, Span, Store, slice
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Frame, PointsTo, Ready, aligned_as, also, at, stored_to
 use RattleTrees.Node
 from RattleTrees.Node use Node
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -152,7 +152,7 @@ unless_stored :
 unless_stored none _ = refl
 unless_stored (some action) never = absurd (never action refl)
 
-lands_either : (it : Frame) (l : Locals) (kind : Bool) {address term : ℕ} (place : Place)
+lands_either : (it : Frame) (l : Locals) (kind : Bol) {address term : ℕ} (place : Place)
     → PointsTo it address term place
     → LandsOn it.context l (aligned_as kind place) (IsSized it)
 lands_either it l kind place points = elim (arrives_or_faults it l points) [
@@ -202,7 +202,7 @@ store_alike {setting} {After} it old place own value source now l m used lands k
           run_action (store_action old.context m own source nans) >>= λ _. pure (normally m) in
         hides_at refl
           (run_single old.context old.types (store own source) m
-            ∙ ap (λ found. choose_nans found >>= last) unread
+            ∙ ap (λ found. chose_nans found >>= last) unread
             ∙ pure-bind 0 last
             ∙ ap (λ found. run_action found >>= λ _. pure (normally m)) is
             ∙ fault-bind _)
@@ -219,7 +219,7 @@ store_alike {setting} {After} it old place own value source now l m used lands k
           let last = λ (nans : ℕ).
             run_action (store_action old.context m own source nans) >>= λ _. pure (normally m) in
           hides_at refl (run_single old.context old.types (store own source) m) (
-            source_chooses_no_bits (holds_of (read old.context m source) has_nan) last (
+            source_choses_no_bits (holds_of (read old.context m source) has_nan) last (
               hides_at refl
                 (ap (λ found. run_action found >>= λ _. pure (normally m))
                     (unless_stored _
@@ -266,7 +266,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (old : State) (row : Inst
   pub row_stored : (held ≡ unknown) ⊎ FillsStorage → Stored scene old stored row
   row_stored how ready next own place source value (way, alive, _) (points, is_value, all) like =
       let here = length old.out in
-      let lasts : (is_lasting row.op ≡ true) × ¬ (row.op ≡ Op.loop) =
+      let lasts : (is_lasting row.op ≡ true) × ¬ (row.op ≡ Op.lop) =
         (rw is_store.0 refl, λ p. cc only (p, is_store.0)) in
       let (stands, _) = stands_at old row expects lasts.0 lasts.1 in
       let grown =
@@ -369,7 +369,7 @@ takes_by_key _ _ (suc zero) _ _ _ never _ _ _ = absurd (omega only never)
 takes_by_key all first (suc (suc _)) zero key keys _ found _ is =
     let here : first + 0 ≡ first = omega only in by_test _ _ (rw (rw here at found) at is)
   where
-    by_test : (other : ℕ) (test : Bool) → cond test 0 (suc other) ≡ 0 → test ≡ true
+    by_test : (other : ℕ) (test : Bol) → cond test 0 (suc other) ≡ 0 → test ≡ true
     by_test _ true _ = refl
     by_test _ false never = absurd (omega only never)
 takes_by_key all first (suc (suc count)) (suc index) key keys p found listed is =
@@ -382,7 +382,7 @@ takes_by_key all first (suc (suc count)) (suc index) key keys p found listed is 
       (λ earlier q. rw (later earlier) at (listed (suc earlier) (omega only q)))
       (by_test _ _ (rw has_own at is))
   where
-    by_test : (other : ℕ) (test : Bool) → cond test 0 (suc other) ≡ suc index → other ≡ index
+    by_test : (other : ℕ) (test : Bol) → cond test 0 (suc other) ≡ suc index → other ≡ index
     by_test _ true never = absurd (omega only never)
     by_test _ false same = omega only same
 

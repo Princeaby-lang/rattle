@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The rules for statements that leave memory alone: moves, matches, calls, drops and loops.
+-- The rules for statements that leave memory alone: moves, matches, calls, drops and lops.
 --
 -- An equation about the frame or the locals is proved by `refl`.
 mod Control {𝓁} where
@@ -18,7 +18,7 @@ from RattleContracts.Thread {𝓁} use MayEnter
 from RattleContracts.Witness {𝓁} use drop_contract, drops, fended
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Syntax use
-    AbortKind, Arms, Body, FunctionRef, IntTy, Operand, Rvalue, Statement, Ty, assign, loop, return,
+    AbortKind, Arms, Body, FunctionRef, IntTy, Operand, Rvalue, Statement, Ty, assign, lop, return,
     switch
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Pointer, Value, aggregate, to_bits
@@ -40,11 +40,11 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use int_type, integer_of, unit_type, values_in
 from RattleSep.Places.Typing use is_int
 from RattleSep.Statements.Control {𝓁} use
-    Cut, Position, Stack, about, before_body, before_join, executing, in_function, in_loop, settled,
+    Cut, Position, Stack, about, before_body, before_join, executing, in_function, in_lop, settled,
     to_go_on, to_return, to_run
 from RattleSep.Statements.Rules {𝓁} use HasValues
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, aborting, arriving, computing, deciding, finishing, joining, looping, repeating,
+    Invariant, aborting, arriving, computing, deciding, finishing, joining, loping, repeating,
     returning, rewriting, switching, typing
 from RattleSep.Statements.Symbolic use
     Assigned, CallTarget, Frame, Resolves, a_method, assignment, by_witness, chosen_arm, local_type,
@@ -54,15 +54,15 @@ from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use Offers
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use Plain, Proof, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use Plain, Prof, have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use fthread
-from RattleSpecs.Witness {𝓁} use froom
+from RattleSpecs.Witness {𝓁} use from
 from RattleTriples.Fold use MayAbort, MayCall
 from RattleTypes.Builtin.Owned {𝓁} use data_unpack, scalar_out
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,15 +74,15 @@ modeled_by t _ n e =
       (subst (λ (m : Model). elim m as (λ _. Type 0) [ number _ ↦ ⊥ | pair _ _ ↦ Unit {0} ]) e tt)
 
 -- `prove!`, whose body reaches `unreachable` if the condition is false. A build isn't `checking`.
-abbrev pub prove : (checking : Bool) → Body → Statement
-prove checking body = Statement.cond (Operand.constant Ty.bool (cond checking 1 0)) body Body.skip
+abbrev pub prove : (checking : Bol) → Body → Statement
+prove checking body = Statement.cond (Operand.constant Ty.bol (cond checking 1 0)) body Body.skip
 
--- What holds at the top of a loop, or where paths join.
+-- What holds at the top of a lop, or where paths join.
 pub record RowsAt : Type (𝓁 + 1) where
   pub Ghost : Type 0
   pub locals : Ghost → List (ℕ × Value)
   pub rows : Ghost → Formula
-  -- A loop has to shrink it.
+  -- A lop has to shrink it.
   pub size : Ghost → ℕ
 
 abbrev pub same_as : Formula → RowsAt
@@ -151,8 +151,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   mod _ {X : Typing} {τ : Token} {O : List Opened} {Δ : Rows} where
     same_rows : {g h : Assigned × Position}
         → Plain
-            (Proof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) h)
-            (Proof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) g)
+            (Prof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) h)
+            (Prof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) g)
         → Plain (Derivation X τ O Δ h) (Derivation X τ O Δ g)
     same_rows step = record { run = λ next. record { it = step.run next.it } }
 
@@ -272,27 +272,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             going_on (next v) itself;
         }
 
-    -- ---- Loops and joins
+    -- ---- Lops and joins
 
     pub iterating : {Θ : Rows} {body : Body} (I : RowsAt) (g : I.Ghost)
-        → HasValues A (with_types X.frame (I.locals g) ++ untouched_by (loop body) A)
+        → HasValues A (with_types X.frame (I.locals g) ++ untouched_by (lop body) A)
         → Supplies Δ (I.rows g) Θ
         → (outs : List String)
         → ((h : I.Ghost)
             → Past X τ O
                 (with_rows outs (I.rows h) [])
-                (with_types X.frame (I.locals h) ++ untouched_by (loop body) A)
+                (with_types X.frame (I.locals h) ++ untouched_by (lop body) A)
                 (before_body body (
-                  in_loop
+                  in_lop
                     (cut_of X τ O I
                       (λ k. I.size k < I.size h)
-                      λ k. with_types X.frame (I.locals k) ++ untouched_by (loop body) A)
+                      λ k. with_types X.frame (I.locals k) ++ untouched_by (lop body) A)
                     s)))
-        → Before X τ O Δ A (loop body) s
+        → Before X τ O Δ A (lop body) s
     iterating I g values ins outs next = record {
       it = do
         h ←
-            looping (invariant_of X τ O I) g [ "alive", "thread", "open", "rows" ] "all" values
+            loping (invariant_of X τ O I) g [ "alive", "thread", "open", "rows" ] "all" values
               (mono itself (mono itself (mono itself (supplied ins ⨾ first _))))
         have [ "all" ] [ "alive", "thread", "open", "rows" ]
             (mono itself (mono itself (mono itself (alone ⨾ rows_added outs (I.rows h) []))))
@@ -305,7 +305,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → HasValues A (assigned g)
         → Supplies Δ (I.rows g) Θ
         → Allowed g
-        → Derivation X τ O Δ (A, about to_go_on (in_loop (cut_of X τ O I Allowed assigned) s))
+        → Derivation X τ O Δ (A, about to_go_on (in_lop (cut_of X τ O I Allowed assigned) s))
     iterating_again I g values ins shrinks = record {
       it =
           repeating g [ "alive", "thread", "open", "rows" ] values
@@ -349,7 +349,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- diverges or runs out of space, and one derivation proves the function with and without it.
   pub proving :
       {X : Typing} {τ : Token} {O : List Opened} {Δ Θ : Rows} {A : Assigned} {s : Stack}
-      {body : Body} {P : Formula} (checking : Bool)
+      {body : Body} {P : Formula} (checking : Bol)
       → Supplies Δ P Θ
       → let kept = untouched_by (prove true body) A in
         HasValues A kept
@@ -382,7 +382,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → (outs : List String)
       → ((v : Value)
           → Past X τ O
-              (with_rows outs (froom T p ⋆ fended (d.ends m)) Θ)
+              (with_rows outs (from T p ⋆ fended (d.ends m)) Θ)
               ((x, (unit_type, v)) ∷ A)
               s)
       → Before X τ O Δ A (Statement.call x name sources) s

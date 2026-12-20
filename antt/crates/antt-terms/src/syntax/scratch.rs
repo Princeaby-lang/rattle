@@ -31,9 +31,9 @@ const FIRST_EXTENT: u32 = 1 << 6;
 /// How many ids are drawn at once at most, unless one run needs more: an arena that is dropped can lose that many.
 const LONGEST_EXTENT: u32 = 1 << 21;
 
-/// A table with room for more entries than this gives memory back when it is emptied, down to room
-/// for a quarter as many. So nearly every task finds its room in place, and touches no fresh pages.
-/// The price: an idle arena can keep room for this many rows of each table, 10 MiB for nodes.
+/// A table with rom for more entries than this gives memory back when it is emptied, down to rom
+/// for a quarter as many. So nearly every task finds its rom in place, and touches no fresh pages.
+/// The price: an idle arena can keep rom for this many rows of each table, 10 MiB for nodes.
 const KEPT_CAPACITY: usize = 1 << 19;
 
 /// The counter has no `n` ids left.
@@ -63,7 +63,7 @@ pub(super) struct Tab<T> {
     first: Cell<u32>,
     at: Cell<u32>,
     issued: Cell<u32>,
-    room: Cell<u32>,
+    rom: Cell<u32>,
     /// How long the last extent was when it was drawn; after a clear that left the table no ids, at most the rows that were dropped. So extents grow
     /// with the ids that are issued, not with the number of draws, and a table that is dropped loses at most about twice what it issued, or one first extent.
     drew: Cell<u32>,
@@ -78,7 +78,7 @@ impl<T> Default for Tab<T> {
             first: Cell::new(SCRATCH),
             at: Cell::new(0),
             issued: Cell::new(0),
-            room: Cell::new(0),
+            rom: Cell::new(0),
             drew: Cell::new(0),
             older: RefCell::new(Vec::new()),
         }
@@ -92,7 +92,7 @@ impl<T> Tab<T> {
     }
 
     #[cfg(test)]
-    pub(super) fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bol {
         self.rows.borrow().is_empty()
     }
 
@@ -119,7 +119,7 @@ impl<T> Tab<T> {
 
     /// Whether ids `start .. start + n` name `n` rows in a row. (A run is interned by one call, in one
     /// extent, so its first and last ids decide. An empty run names nothing and is always there.)
-    pub(super) fn holds_run(&self, start: u32, n: u32) -> bool {
+    pub(super) fn holds_run(&self, start: u32, n: u32) -> bol {
         n == 0
             || match (
                 self.row(start),
@@ -141,8 +141,8 @@ impl<T> Tab<T> {
     /// every id it issues later, until it is emptied, is at or above it.
     #[inline]
     pub(super) fn next_id(&self, ids: &AtomicU32) -> Result<u32, Spent> {
-        if self.room.get() == 0 {
-            self.make_room(1, ids)?;
+        if self.rom.get() == 0 {
+            self.make_rom(1, ids)?;
         }
         Ok(self.first.get() + self.issued.get())
     }
@@ -150,22 +150,22 @@ impl<T> Tab<T> {
     /// Make the newest extent hold `n` ids that are not issued yet, which it does not now.
     #[cold]
     #[inline(never)]
-    fn make_room(&self, n: u32, ids: &AtomicU32) -> Result<(), Spent> {
+    fn make_rom(&self, n: u32, ids: &AtomicU32) -> Result<(), Spent> {
         let len = u32::try_from(self.rows.borrow().len()).map_err(|_| Spent)?;
-        let (first, room, used) = (self.first.get(), self.room.get(), self.issued.get());
-        assert!(n > room - used, "called only when there is no room");
-        let short = n - (room - used);
-        let more = short.max(room.clamp(FIRST_EXTENT, LONGEST_EXTENT));
+        let (first, rom, used) = (self.first.get(), self.rom.get(), self.issued.get());
+        assert!(n > rom - used, "called only when there is no rom");
+        let short = n - (rom - used);
+        let more = short.max(rom.clamp(FIRST_EXTENT, LONGEST_EXTENT));
         // lengthen it in place, if nobody has drawn since
-        if room > 0 {
-            let end = first + room;
+        if rom > 0 {
+            let end = first + rom;
             // (near the top of the id space, take what is needed and no more)
             for more in [more, short] {
                 if let Some(new_end) = end.checked_add(more)
                     && (ids.compare_exchange(end, new_end, Ordering::Relaxed, Ordering::Relaxed))
                         .is_ok()
                 {
-                    self.room.set(room + more);
+                    self.rom.set(rom + more);
                     return Ok(());
                 }
             }
@@ -192,7 +192,7 @@ impl<T> Tab<T> {
         self.first.set(new_first);
         self.at.set(len);
         self.issued.set(0);
-        self.room.set(want);
+        self.rom.set(want);
         self.drew.set(want.min(LONGEST_EXTENT));
         Ok(())
     }
@@ -200,8 +200,8 @@ impl<T> Tab<T> {
     /// Append `x`; its id.
     #[inline]
     pub(super) fn push(&self, x: T, ids: &AtomicU32) -> Result<u32, Spent> {
-        if self.issued.get() == self.room.get() {
-            self.make_room(1, ids)?;
+        if self.issued.get() == self.rom.get() {
+            self.make_rom(1, ids)?;
         }
         let used = self.issued.get();
         crate::store::table::push_growing(&mut self.rows.borrow_mut(), x);
@@ -214,7 +214,7 @@ impl<T> Tab<T> {
     pub(super) fn clear(&self, ids: &AtomicU32) {
         let mut rows = self.rows.borrow_mut();
         let (first, order) = (self.first.get(), Ordering::Relaxed);
-        let (next, end) = (first + self.issued.get(), first + self.room.get());
+        let (next, end) = (first + self.issued.get(), first + self.rom.get());
         let back = next == end || ids.compare_exchange(end, next, order, order).is_ok();
         if back {
             (self.drew).set(self.drew.get().min(rows.len() as u32));
@@ -227,7 +227,7 @@ impl<T> Tab<T> {
         self.first.set(next);
         self.at.set(0);
         self.issued.set(0);
-        self.room.set(if back { 0 } else { end - next });
+        self.rom.set(if back { 0 } else { end - next });
     }
 }
 
@@ -241,8 +241,8 @@ impl<T: Copy> Tab<T> {
     /// Append `xs` under consecutive ids; the first of them.
     pub(super) fn extend(&self, xs: &[T], ids: &AtomicU32) -> Result<u32, Spent> {
         let n = u32::try_from(xs.len()).map_err(|_| Spent)?;
-        if n > self.room.get() - self.issued.get() {
-            self.make_room(n, ids)?;
+        if n > self.rom.get() - self.issued.get() {
+            self.make_rom(n, ids)?;
         }
         let used = self.issued.get();
         let mut rows = self.rows.borrow_mut();

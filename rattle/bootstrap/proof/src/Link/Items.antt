@@ -7,32 +7,32 @@ from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.link.specs.Internal.Bytes use HasAt
 from Rattle.link.specs.Internal.Sections use section_of
 from Rattle.link.specs.Lemmas.Bytes use HasAt-move, HasAt-trans
-from Rattle.link.specs.Link use footprint, is_thread_local, locals_footprint, name_size, slot_size
+from Rattle.link.specs.Link use fotprint, is_thread_local, locals_fotprint, name_size, slot_size
 from Rattle.link.types use Bss, Data, Rodata, Text, ThreadLocals, section-Section as Section
 from Rattle.object.specs.Contents use pointers_of
 from Rattle.object.specs.Object use Definition, symbol_of
 from Rattle.object.specs.Types.Contents use Contents
 from Rattle.object.types use Constant, ThreadLocal, Variable, contents-Pointer as Pointer
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Digits use to_le_bytes
 from RattleLemmas.Lists use flat_map, sum_by
-from RattleLemmas.Proofs.Lists.Maps use flat_map-append
-from RattleLemmas.Proofs.Lists.Sums use sum_by-append, sum_by-cons
-from RattleLemmas.Proofs.Quantifiers use All-append, All-head, All-tail
+from RattleLemmas.Profs.Lists.Maps use flat_map-append
+from RattleLemmas.Profs.Lists.Sums use sum_by-append, sum_by-cons
+from RattleLemmas.Profs.Quantifiers use All-append, All-head, All-tail
 from RattleLemmas.Quantifiers use All, AllPairs
 from RattleLemmas.Widths use w64
 from RattleMini.Item use Item
 from RattleMini.Linker.Directory use Entry, Hints, end_of_image, offset_of, start_of
 from RattleMini.Linker.Slots use file_bytes, is_in_file, pointers_in, slot_for
-from RattleMiniProof.Link.Claim use definition_for
-from RattleMiniProof.Link.Entries use all_entries, entries_in
-from RattleMiniProof.Link.Pieces use pointers_at
-from RattleMiniProof.Link.Sections use Fills, HasSections
-from RattleMiniProof.Link.Slots use
+from RattleMiniProf.Link.Claim use definition_for
+from RattleMiniProf.Link.Entries use all_entries, entries_in
+from RattleMiniProf.Link.Pieces use pointers_at
+from RattleMiniProf.Link.Sections use Fills, HasSections
+from RattleMiniProf.Link.Slots use
     IsFine, IsWithin, Precedes, contents_at, in_order_append, size_at, slot_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, length-append
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], append-nil, map, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option
@@ -166,8 +166,8 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
             offset_of hints pointer.target + pointer.addend ])
         (λ _. refl) (pointers_of it.contents)
 
-  abbrev local_room : Entry → ℕ
-  local_room at =
+  abbrev local_rom : Entry → ℕ
+  local_rom at =
       let contents = contents_at hints runtime define at in
       cond (is_thread_local contents) (slot_size contents) 0
 
@@ -187,10 +187,10 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
   has_no_locals : (section : Section) (entries : List Entry)
       → section ≢ ThreadLocals
       → All (IsFine hints runtime define section) entries
-      → sum_by local_room entries ≡ 0
+      → sum_by local_rom entries ≡ 0
   has_no_locals section entries differs each =
       omega only
-        (sum_is_less local_room (λ _. 0) entries
+        (sum_is_less local_rom (λ _. 0) entries
             λ k d inside. omega only (
               not_local (contents_at hints runtime define (get_or entries k d))
                 λ same. differs ((each k d inside).in_section ∙ same)),
@@ -244,16 +244,16 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
           both (entries_in hints Text) _, both (entries_in hints Data) _,
           both (entries_in hints Bss) (entries_in hints ThreadLocals))
 
-    pub footprints_fit : sum_by (λ d. footprint d.contents) definitions ≤ end_of_image hints.sizes
+    pub fotprints_fit : sum_by (λ d. fotprint d.contents) definitions ≤ end_of_image hints.sizes
     unfolding slot_for
-    footprints_fit =
+    fotprints_fit =
         let pointed = λ (at : Entry). length (pointers_at hints runtime define at) in
         omega only (slots_fit, it.has_pointers.1, ap length pointers_are_in_data,
-          sum_of_map (λ (d : Definition). footprint d.contents)
+          sum_of_map (λ (d : Definition). fotprint d.contents)
             (definition_for hints runtime define) (all_entries hints),
           length_of_flat_map (pointers_at hints runtime define) (all_entries hints),
           sum_of_sums (slot_at hints runtime define) pointed (all_entries hints),
-          sum_is_less (λ at. footprint (contents_at hints runtime define at))
+          sum_is_less (λ at. fotprint (contents_at hints runtime define at))
             (λ at. slot_at hints runtime define at + pointed at) (all_entries hints)
             λ k d _.
               omega only (
@@ -268,12 +268,12 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
           (slot_at hints runtime define) (all_entries hints)
           λ k d inside. grind_qf only (are_laid k d inside).is_fine.has_no_name)
 
-    pub locals_are_counted : locals_footprint definitions ≡ hints.sizes.locals
+    pub locals_are_counted : locals_fotprint definitions ≡ hints.sizes.locals
     locals_are_counted =
-        let both = sum_by-append local_room in
+        let both = sum_by-append local_rom in
         let exact = λ (k : ℕ) (d : Entry) (inside : k < length (entries_in hints ThreadLocals)).
           let fine = it.locals.are_fine k d inside in
-          let same : local_room (get_or (entries_in hints ThreadLocals) k d)
+          let same : local_rom (get_or (entries_in hints ThreadLocals) k d)
               ≡ slot_at hints runtime define (get_or (entries_in hints ThreadLocals) k d) =
             is_local _ fine.in_section ∙ grind_qf only fine.suits_it in
           same in
@@ -288,7 +288,7 @@ mod _ (hints : Hints) (runtime : Unit {0} → List Definition)
           has_no_locals Text _ (λ never. cc only never) it.is_text.0.are_fine,
           has_no_locals Data _ (λ never. cc only never) it.are_variables.0.are_fine,
           has_no_locals Bss _ (λ never. cc only never) it.bss.are_fine,
-          sum_is_less local_room (slot_at hints runtime define) (entries_in hints ThreadLocals)
+          sum_is_less local_rom (slot_at hints runtime define) (entries_in hints ThreadLocals)
             λ k d inside. omega only (exact k d inside),
-          sum_is_less (slot_at hints runtime define) local_room (entries_in hints ThreadLocals)
+          sum_is_less (slot_at hints runtime define) local_rom (entries_in hints ThreadLocals)
             λ k d inside. omega only (exact k d inside))

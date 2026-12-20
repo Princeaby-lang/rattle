@@ -10,14 +10,14 @@ use crate::util::*;
 use std::sync::OnceLock;
 
 /// The modules of base whose names translated text may use.
-pub fn open_module(m: &str) -> bool {
+pub fn open_module(m: &str) -> bol {
     m.strip_prefix("ml.Base.").is_some_and(|m| "Codes.Fields Codes.Inductive Data Encode Exact.Aliases Exact.Cases Exact.Explicit Exact.Paths Exact.Short Given Lemmas Mere Nat Nat.Laws Notation.Classes Plain Primitives Quot Rat Reads Real Solve Steps".split(' ').any(|x| x == m))
 }
 pub struct Row {
-    pub pattern: Vec<bool>, pub part: String, pub antt: String, pub module: String,
+    pub pattern: Vec<bol>, pub part: String, pub antt: String, pub module: String,
     /// mode, name, and the name of its code if that follows
     pub binders: Vec<(Mode, String, Option<(Mode, String)>)>,
-    pub native: bool, pub open: String,
+    pub native: bol, pub open: String,
 }
 static ROWS: OnceLock<Map<Name, Vec<Row>>> = OnceLock::new();
 /// Rows of the part twin: a type that antt's libraries have. The row's module gives its name and its constructors' names, and the rest is generated over it.
@@ -25,16 +25,16 @@ static ROWS: OnceLock<Map<Name, Vec<Row>>> = OnceLock::new();
 pub struct Twin { pub module: String, pub labels: Vec<String>, pub line: Vec<String> }
 static TWINS: OnceLock<Map<Name, Twin>> = OnceLock::new();
 pub fn twin(item: ItemId) -> Option<&'static Twin> { let (c, z) = level::item_mask(item); if z == 0 { TWINS.get()?.get(&c).filter(|_| !matches!(decl(c).kind, Kind::Thm(_)) || level::plain(c).is_empty()) } else { None } }
-pub fn twins() -> bool { TWINS.get().is_some_and(|t| !t.is_empty()) }
+pub fn twins() -> bol { TWINS.get().is_some_and(|t| !t.is_empty()) }
 /// A structure whose twin has no η: its module has mk, the fields by their labels, eta, iota and coded.
 pub fn made(item: ItemId) -> Option<&'static Twin> { TWINS.get()?.get(&item).filter(|t| t.line.first().is_some_and(|w| w == "made")) }
 /// A pair of a datum and a law that is stored in another form (Stored, store, law), with η. The rest of the line opens the law.
-pub fn view(s: ItemId) -> bool { made(s).is_some_and(|t| t.line.get(1).is_some_and(|w| w == "view")) }
+pub fn view(s: ItemId) -> bol { made(s).is_some_and(|t| t.line.get(1).is_some_and(|w| w == "view")) }
 /// The labels of its datum and of what it stores, if it is a record.
 pub fn view_labels(s: ItemId) -> Option<[&'static str; 2]> { made(s).filter(|t| view(s) && t.labels.len() > 2).map(|t| [&t.labels[0][..], &t.labels[2][..]]) }
 pub fn made_name(s: Name, part: &str) -> String { if part.starts_with(char::is_uppercase) { format!("{}-{part}", show(s)) } else { format!("{}_{part}", show(s).to_lowercase()) } }
 /// It needs no use line.
-pub fn whole_path(name: &str) -> bool { name.starts_with("std.") || name.starts_with("native.") || name.starts_with("Prim.") || name.starts_with("ml.") }
+pub fn whole_path(name: &str) -> bol { name.starts_with("std.") || name.starts_with("native.") || name.starts_with("Prim.") || name.starts_with("ml.") }
 const TYPES: &str = "ml.Base.Std.Types";
 /// For each twin of a type: its module, and the names there of the type and its constructors with the names that the translation gives them.
 fn aliases() -> Vec<(&'static str, Vec<(String, String)>)> {
@@ -84,10 +84,10 @@ pub fn row(item: ItemId, part: &str) -> Option<&'static Row> {
     let part = if part == "code" { "main" } else { part };
     all(c).iter().find(|r| r.part == part && r.pattern == p)
 }
-pub fn is_base(item: ItemId) -> bool { row(item, "main").is_some() }
+pub fn is_base(item: ItemId) -> bol { row(item, "main").is_some() }
 /// Its Lean value is not translated: the base has it, or it is a theorem with a twin.
-pub fn valueless(item: ItemId) -> bool { is_base(item) || twin(item).is_some() && matches!(decl(level::item_mask(item).0).kind, Kind::Thm(_)) }
-pub fn pattern_text(p: &[bool]) -> String { if p.contains(&true) { p.iter().map(|&z| if z { '0' } else { '_' }).collect() } else { String::new() } }
+pub fn valueless(item: ItemId) -> bol { is_base(item) || twin(item).is_some() && matches!(decl(level::item_mask(item).0).kind, Kind::Thm(_)) }
+pub fn pattern_text(p: &[bol]) -> String { if p.contains(&true) { p.iter().map(|&z| if z { '0' } else { '_' }).collect() } else { String::new() } }
 pub fn item_name(item: ItemId, part: &str) -> String {
     if let Some(r) = row(item, part) { return r.antt.clone() }
     if let Some(n) = crate::note::name(item, part) { return n }

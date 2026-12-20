@@ -24,15 +24,15 @@ from Rattle.wide_run.specs.Lemmas.Lending use writes_reads
 from Rattle.wide_run.specs.Run use Mem, load, refill, store
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     load_bytes-lt, load_bytes-store_bytes, load_bytes-store_bytes_apart, update_same
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, Passes-ltb, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-eqb_self, Passes-ltb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-eq_of_lt, mod-lt, mod-mod
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, get_or, none, none-ne-some, some, some-injective
@@ -81,7 +81,7 @@ stored_effect area ρ m w a v e p =
       made = Bytes.stored m m' _ _ _ q;
     }
 
-    checked : (t : Bool)
+    checked : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → (only_if t (address area ρ a) >>= λ x.
             store m (bytes (width w)) x (operand ρ v) >>= λ m'. some (write m'))
@@ -146,7 +146,7 @@ loaded_effect area ρ m w d a r v p =
     by none q s = absurd (none-ne-some _ s)
     by (some u) q s = q ∙ ap some (ap word_set (some-injective _ _ s))
 
-    checked : (t : Bool)
+    checked : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → (only_if t (address area ρ a) >>= λ x. load m (bytes (width w)) x >>= to area ρ d)
           ≡ some (set r v)
@@ -213,7 +213,7 @@ pub record Copied (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (e :
   pub read : load m n (address area ρ a) ≡ some word
   pub made : Stored m n (address area ρ d) word after
 
-pub Copied-effect : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bool) (e : Effect)
+pub Copied-effect : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bol) (e : Effect)
     → effect area ρ m (Inst.Copy d a n apart) ≡ some e
     → Copied area ρ m d a n e
 unfolding effect
@@ -258,7 +258,7 @@ Copied-effect area ρ m d a n apart e p =
     checked (some k) s = read (load m n (address area ρ a)) refl s
 
 -- Both sides copy, between the same places.
-pub same_copy : (fs gs : List Fact) (n₀ : ℕ) (d a d' a' : Addr) (n : ℕ) (apart : Bool)
+pub same_copy : (fs gs : List Fact) (n₀ : ℕ) (d a d' a' : Addr) (n : ℕ) (apart : Bol)
     → shape (Inst.Copy d a n apart) ≡ shape (Inst.Copy d' a' n apart)
     → Passes fs (inputs (Inst.Copy d a n apart)) (inputs (Inst.Copy d' a' n apart))
     → ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m m' : Mem) (v : ℕ)
@@ -284,7 +284,7 @@ same_copy fs gs n₀ d a d' a' n apart alike passes after area ρ ρ' ε m under
         (subst (λ z. Stored m n (address area ρ' d') c'.word z) (sym one) c'.made))
 
 -- Both sides copy between the same places, whatever registers name them.
-pub same_Copy_at : (fs gs : List Fact) (n₀ : ℕ) (d a d' a' : Addr) (n : ℕ) (apart : Bool)
+pub same_Copy_at : (fs gs : List Fact) (n₀ : ℕ) (d a d' a' : Addr) (n : ℕ) (apart : Bol)
     → ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
         → Under fs area ρ ρ' ε m
         → (address area ρ d ≡ address area ρ' d') × (address area ρ a ≡ address area ρ' a'))

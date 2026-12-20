@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The room's own noise.
+//! The rom's own noise.
 
-use crate::tools::curves::wrap;
-use crate::tools::random::{hash, smooth};
-use crate::tools::vector::{V, v};
+use crate::tols::curves::wrap;
+use crate::tols::random::{hash, smoth};
+use crate::tols::vector::{V, v};
 
 const ROW: i64 = 1_000_003;
 
@@ -16,7 +16,7 @@ pub fn speck(a: f64, b: f64) -> f64 {
 
 /// From -1 to 1.
 pub fn noise(p: V) -> f64 {
-    2.0 * smooth(p, ROW, 7919 * ROW, |n| hash(n + 77)) - 1.0
+    2.0 * smoth(p, ROW, 7919 * ROW, |n| hash(n + 77)) - 1.0
 }
 
 /// Blotches of this size and smaller.
@@ -25,7 +25,7 @@ pub fn mottle(p: V, size: f64) -> f64 {
     0.6 * noise(q) + 0.4 * noise(p * (2.3 / size)) + 0.3 * noise(q * 5.1) + 0.2 * noise(q * 11.7)
 }
 
-/// How bright wood is.
+/// How bright wod is.
 pub fn grain(along: f64, across: f64, seed: f64) -> f64 {
     let rings = across / 11.0 + 2.6 * noise(v(along / 330.0, across / 55.0, seed));
     1.16 - 0.34 * wrap(rings, 1.0)

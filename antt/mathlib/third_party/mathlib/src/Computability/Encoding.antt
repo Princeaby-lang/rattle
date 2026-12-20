@@ -11,17 +11,17 @@
 --
 -- ## Examples
 --
--- - `encoding_nat_bool`  : a binary encoding of `ℕ` in a simple alphabet.
+-- - `encoding_nat_bol`  : a binary encoding of `ℕ` in a simple alphabet.
 -- - `encoding_nat_Γ'`    : a binary encoding of `ℕ` in the alphabet used for TM's.
 -- - `unary_encoding_nat` : a unary encoding of `ℕ`
--- - `encoding_bool_bool` : an encoding of `Bool`.
+-- - `encoding_bol_bol` : an encoding of `Bol`.
 -- - `encoding_list`     : an encoding of `List α` in the alphabet `α`.
 -- - `encoding_prod`     : an encoding of `α × β` from encodings of `α` and `β`.
 
 from mathlib.Base.Codes.Inductive use ind_nil, ind_tag, leaf, leaf_inj, tags_apart, untag
 from mathlib.Base.Notation use ◌≢◌
 use mathlib.Core.Data.Function.HasLeftInverse
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.PUnit
 use mathlib.Data.Fintype.OfMap.Fintype
 from mathlib.Data.Fintype.Sum use Sum-fintype
@@ -38,10 +38,10 @@ from mathlib.Prelude.Algebra use
     AddMonoidWithOne-to_nat_cast, MulZeroClass-to_zero, Nat-has_add, Nat-has_one,
     Nat-mul_zero_class, ℕ↑
 from mathlib.Prelude.Base use
-    Bool, Coded, List, Option, Prf, V⁰, ap, codes, dec, false, in_all, in_eq, in_ex, in_refl,
+    Bol, Coded, List, Option, Prf, V⁰, ap, codes, dec, false, in_all, in_eq, in_ex, in_refl,
     out_eq, refl, some, suc, sym, true, zero, ℕ, ◌++◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⊎◌
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Bool-fintype, Bool-inhabited, Countable, Decidable, DecidableEq, Fintype,
+    Bol-decidable_eq, Bol-fintype, Bol-inhabited, Countable, Decidable, DecidableEq, Fintype,
     HasLeftInverseᵖ, Inhabited, Injective, LeftInverse, List-decidable_eq_nil, List-has_append,
     PUnit-fintype, Unit', default, id, ite-eq_right, some-at, if◌then◌else◌, pure⟨◌⟩, （◌，◌）
 from mathlib.SetTheory.Cardinal.Defs use ℵ₀, ♯ᶜ◌
@@ -74,7 +74,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use get_left?, get_right?
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong
 
@@ -108,7 +108,7 @@ pub from Encoding use coded as Encoding-coded
 -- A standard Turing machine alphabet, consisting of blank,bit0,bit1,bra,ket,comma.
 pub data Γ' : Type 0 where
   blank : Γ'
-  bit : Bool → Γ'
+  bit : Bol → Γ'
   bra : Γ'
   ket : Γ'
   comma : Γ'
@@ -122,7 +122,7 @@ abbrev pub Γ'-code : Γ' → V⁰ {0}
 
 abbrev pub Γ'-code_inj : (x y : Γ') → Prf (Γ'-code x ≡ Γ'-code y) → Id {0} Γ' x y
 Γ'-code_inj Γ'.blank Γ'.blank _ = Id.refl
-Γ'-code_inj (Γ'.bit _) (Γ'.bit _) p = Root.Id.cong Γ'.bit (leaf_inj (untag p))
+Γ'-code_inj (Γ'.bit _) (Γ'.bit _) p = Rot.Id.cong Γ'.bit (leaf_inj (untag p))
 Γ'-code_inj Γ'.bra Γ'.bra _ = Id.refl
 Γ'-code_inj Γ'.ket Γ'.ket _ = Id.refl
 Γ'-code_inj Γ'.comma Γ'.comma _ = Id.refl
@@ -133,7 +133,7 @@ instance abbrev pub Γ'-coded : Coded Γ'
 
 abbrev pub Γ'-fintype-cases {ℓ} :
     (motive : Γ' → Type ℓ) (x : Γ') (h₁ : Unit {0} → motive Γ'.blank)
-    (h₂ : (a : Bool) → motive (Γ'.bit a)) (h₃ : Unit {0} → motive Γ'.bra)
+    (h₂ : (a : Bol) → motive (Γ'.bit a)) (h₃ : Unit {0} → motive Γ'.bra)
     (h₄ : Unit {0} → motive Γ'.ket) (h₅ : Unit {0} → motive Γ'.comma)
     → motive x
 Γ'-fintype-cases motive x h₁ h₂ h₃ h₄ h₅ = elim x as motive [
@@ -145,9 +145,9 @@ abbrev pub Γ'-fintype-cases {ℓ} :
 ]
 
 abbrev pub Γ'-fintype-cases_sum {ℓ} :
-    (motive : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0} → Type ℓ)
-    (x : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0})
-    (h₁ : Unit {0} → motive (Sum.inl PUnit.unit)) (h₂ : (a : Bool) → motive (Sum.inr (Sum.inl a)))
+    (motive : Unit {0} ⊎ Bol ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0} → Type ℓ)
+    (x : Unit {0} ⊎ Bol ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0})
+    (h₁ : Unit {0} → motive (Sum.inl PUnit.unit)) (h₂ : (a : Bol) → motive (Sum.inr (Sum.inl a)))
     (h₃ : Unit {0} → motive (Sum.inr (Sum.inr (Sum.inl PUnit.unit))))
     (h₄ : Unit {0} → motive (Sum.inr (Sum.inr (Sum.inr (Sum.inl PUnit.unit)))))
     (h₅ : Unit {0} → motive (Sum.inr (Sum.inr (Sum.inr (Sum.inr PUnit.unit)))))
@@ -168,7 +168,7 @@ abbrev pub Γ'-fintype-cases_sum {ℓ} :
 
 pub Γ'-fintype-left_inverse :
     LeftInverse
-      (λ (x : Γ'). elim x as (λ _. Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0}) [
+      (λ (x : Γ'). elim x as (λ _. Unit {0} ⊎ Bol ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0}) [
         | Γ'.blank ↦ Sum.inl tt
         | Γ'.bit a ↦ Sum.inr (Sum.inl a)
         | Γ'.bra ↦ Sum.inr (Sum.inr (Sum.inl tt))
@@ -188,12 +188,12 @@ pub Γ'-fintype-left_inverse :
 Γ'-fintype-left_inverse = dec (
     in_all λ x. in_eq (
       go
-        (λ x. elim x as (λ _. Unit' ⊎ Bool ⊎ Unit' ⊎ Unit' ⊎ Unit') [
-          | Γ'.blank ↦ Sum.inl Root.Unit.unit
+        (λ x. elim x as (λ _. Unit' ⊎ Bol ⊎ Unit' ⊎ Unit' ⊎ Unit') [
+          | Γ'.blank ↦ Sum.inl Rot.Unit.unit
           | Γ'.bit a ↦ Sum.inr (Sum.inl a)
-          | Γ'.bra ↦ Sum.inr (Sum.inr (Sum.inl Root.Unit.unit))
-          | Γ'.ket ↦ Sum.inr (Sum.inr (Sum.inr (Sum.inl Root.Unit.unit)))
-          | Γ'.comma ↦ Sum.inr (Sum.inr (Sum.inr (Sum.inr Root.Unit.unit)))
+          | Γ'.bra ↦ Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit))
+          | Γ'.ket ↦ Sum.inr (Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit)))
+          | Γ'.comma ↦ Sum.inr (Sum.inr (Sum.inr (Sum.inr Rot.Unit.unit)))
         ])
         (λ x. elim x as (λ _. Γ') [
           | Sum.inl _ ↦ Γ'.blank
@@ -208,24 +208,24 @@ pub Γ'-fintype-left_inverse :
         refl (λ _. refl) refl refl refl x))
   where
     go :
-        (g : Γ' → Unit' ⊎ Bool ⊎ Unit' ⊎ Unit' ⊎ Unit')
-        (f : Unit' ⊎ Bool ⊎ Unit' ⊎ Unit' ⊎ Unit' → Γ')
-        → g (f (Sum.inl Root.Unit.unit)) ≡ Sum.inl Root.Unit.unit
-        → ((t : Bool) → g (f (Sum.inr (Sum.inl t))) ≡ Sum.inr (Sum.inl t))
-        → g (f (Sum.inr (Sum.inr (Sum.inl Root.Unit.unit))))
-          ≡ Sum.inr (Sum.inr (Sum.inl Root.Unit.unit))
-        → g (f (Sum.inr (Sum.inr (Sum.inr (Sum.inl Root.Unit.unit)))))
-          ≡ Sum.inr (Sum.inr (Sum.inr (Sum.inl Root.Unit.unit)))
-        → g (f (Sum.inr (Sum.inr (Sum.inr (Sum.inr Root.Unit.unit)))))
-          ≡ Sum.inr (Sum.inr (Sum.inr (Sum.inr Root.Unit.unit)))
-        → (x : Unit' ⊎ Bool ⊎ Unit' ⊎ Unit' ⊎ Unit') → g (f x) ≡ x
+        (g : Γ' → Unit' ⊎ Bol ⊎ Unit' ⊎ Unit' ⊎ Unit')
+        (f : Unit' ⊎ Bol ⊎ Unit' ⊎ Unit' ⊎ Unit' → Γ')
+        → g (f (Sum.inl Rot.Unit.unit)) ≡ Sum.inl Rot.Unit.unit
+        → ((t : Bol) → g (f (Sum.inr (Sum.inl t))) ≡ Sum.inr (Sum.inl t))
+        → g (f (Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit))))
+          ≡ Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit))
+        → g (f (Sum.inr (Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit)))))
+          ≡ Sum.inr (Sum.inr (Sum.inr (Sum.inl Rot.Unit.unit)))
+        → g (f (Sum.inr (Sum.inr (Sum.inr (Sum.inr Rot.Unit.unit)))))
+          ≡ Sum.inr (Sum.inr (Sum.inr (Sum.inr Rot.Unit.unit)))
+        → (x : Unit' ⊎ Bol ⊎ Unit' ⊎ Unit' ⊎ Unit') → g (f x) ≡ x
     go g f a b c d e (Sum.inl _) = a
     go g f a b c d e (Sum.inr (Sum.inl t)) = b t
     go g f a b c d e (Sum.inr (Sum.inr (Sum.inl _))) = c
     go g f a b c d e (Sum.inr (Sum.inr (Sum.inr (Sum.inl _)))) = d
     go g f a b c d e (Sum.inr (Sum.inr (Sum.inr (Sum.inr _)))) = e
 
-abbrev pub Γ'-proxy_type_equiv : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0} ≃ Γ'
+abbrev pub Γ'-proxy_type_equiv : Unit {0} ⊎ Bol ⊎ Unit {0} ⊎ Unit {0} ⊎ Unit {0} ≃ Γ'
 Γ'-proxy_type_equiv =
     Equiv.mk
       (λ x. elim x as (λ _. Γ') [
@@ -238,7 +238,7 @@ abbrev pub Γ'-proxy_type_equiv : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} �
           ]
         ]
       ])
-      (λ x. elim x as (λ _. Unit ⊎ Bool ⊎ Unit ⊎ Unit ⊎ Unit) [
+      (λ x. elim x as (λ _. Unit ⊎ Bol ⊎ Unit ⊎ Unit ⊎ Unit) [
         | Γ'.blank ↦ Sum.inl tt
         | Γ'.bit a ↦ Sum.inr (Sum.inl a)
         | Γ'.bra ↦ Sum.inr (Sum.inr (Sum.inl tt))
@@ -251,7 +251,7 @@ abbrev pub Γ'-proxy_type_equiv : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} �
           (elim x
             as (λ x.
               Γ'-fintype-cases_sum (λ _. Γ')
-                (Γ'-fintype-cases (λ _. Unit ⊎ Bool ⊎ Unit ⊎ Unit ⊎ Unit) x (λ _. Sum.inl tt)
+                (Γ'-fintype-cases (λ _. Unit ⊎ Bol ⊎ Unit ⊎ Unit ⊎ Unit) x (λ _. Sum.inl tt)
                   (λ a. Sum.inr (Sum.inl a)) (λ _. Sum.inr (Sum.inr (Sum.inl tt)))
                   (λ _. Sum.inr (Sum.inr (Sum.inr (Sum.inl tt))))
                   λ _. Sum.inr (Sum.inr (Sum.inr (Sum.inr tt))))
@@ -266,7 +266,7 @@ abbrev pub Γ'-proxy_type_equiv : Unit {0} ⊎ Bool ⊎ Unit {0} ⊎ Unit {0} �
 
 unfoldable pub Γ'-decidable_eq-dec_eq : (x y : Γ') → Decidable (x ≡ᵖ y)
 Γ'-decidable_eq-dec_eq x y =
-    DecidableEq.of_discrete (hlevel (DecidableEq.discrete Bool.decidable_eq)) x y
+    DecidableEq.of_discrete (hlevel (DecidableEq.discrete Bol.decidable_eq)) x y
 
 instance abbrev pub Γ'-decidable_eq : DecidableEq Γ'
 Γ'-decidable_eq = Γ'-decidable_eq-dec_eq
@@ -280,49 +280,49 @@ pub mod Computability where
 
 pub from Computability use inhabited_Γ' as Computability-inhabited_Γ'
 
--- The natural inclusion of `Bool` in `Γ'`.
-unfoldable pub inclusion_bool_Γ' : Bool → Γ'
-inclusion_bool_Γ' a = Γ'.bit a
+-- The natural inclusion of `Bol` in `Γ'`.
+unfoldable pub inclusion_bol_Γ' : Bol → Γ'
+inclusion_bol_Γ' a = Γ'.bit a
 
--- An arbitrary section of the natural inclusion of `Bool` in `Γ'`.
-unfoldable pub section_Γ'_bool : Γ' → Bool
-section_Γ'_bool a = elim a [ Γ'.bit b ↦ b | _ ↦ default ]
+-- An arbitrary section of the natural inclusion of `Bol` in `Γ'`.
+unfoldable pub section_Γ'_bol : Γ' → Bol
+section_Γ'_bol a = elim a [ Γ'.bit b ↦ b | _ ↦ default ]
 
-pub section_Γ'_bool-inclusion_bool_Γ' : {b : Bool} → section_Γ'_bool (inclusion_bool_Γ' b) ≡ b
-unfolding inclusion_bool_Γ' section_Γ'_bool
-section_Γ'_bool-inclusion_bool_Γ' = refl
+pub section_Γ'_bol-inclusion_bol_Γ' : {b : Bol} → section_Γ'_bol (inclusion_bol_Γ' b) ≡ b
+unfolding inclusion_bol_Γ' section_Γ'_bol
+section_Γ'_bol-inclusion_bol_Γ' = refl
 
-pub inclusion_bool_Γ'-Injective : Injective inclusion_bool_Γ'
+pub inclusion_bol_Γ'-Injective : Injective inclusion_bol_Γ'
 unfolding HasLeftInverseᵖ
-inclusion_bool_Γ'-Injective = HasLeftInverse.injective (dec
-      (in_ex section_Γ'_bool (in_all λ b. in_eq section_Γ'_bool-inclusion_bool_Γ')))
+inclusion_bol_Γ'-Injective = HasLeftInverse.injective (dec
+      (in_ex section_Γ'_bol (in_all λ b. in_eq section_Γ'_bol-inclusion_bol_Γ')))
 
--- An encoding function of the positive binary numbers in `Bool`.
-unfoldable pub encode_pos_num : PosNum → List Bool
+-- An encoding function of the positive binary numbers in `Bol`.
+unfoldable pub encode_pos_num : PosNum → List Bol
 encode_pos_num PosNum.one = [ true ]
 encode_pos_num (PosNum.bit1 n) = true ∷ encode_pos_num n
 encode_pos_num (PosNum.bit0 n) = false ∷ encode_pos_num n
 
--- An encoding function of the binary numbers in `Bool`.
-unfoldable pub encode_num : Num → List Bool
+-- An encoding function of the binary numbers in `Bol`.
+unfoldable pub encode_num : Num → List Bol
 encode_num a = elim a [ Num.zero ↦ [] | Num.pos n ↦ encode_pos_num n ]
 
--- An encoding function of `ℕ` in `Bool`.
-unfoldable pub encode_nat : (n : ℕ) → List Bool
+-- An encoding function of `ℕ` in `Bol`.
+unfoldable pub encode_nat : (n : ℕ) → List Bol
 encode_nat n = encode_num (ℕ↑ n)
 
--- A decoding function from `List Bool` to the positive binary numbers.
-unfoldable pub decode_pos_num : List Bool → PosNum
+-- A decoding function from `List Bol` to the positive binary numbers.
+unfoldable pub decode_pos_num : List Bol → PosNum
 decode_pos_num [] = PosNum.one
 decode_pos_num (false ∷ l') = PosNum.bit0 (decode_pos_num l')
 decode_pos_num (true ∷ l') = if l' ≡ᵖ [] then PosNum.one else PosNum.bit1 (decode_pos_num l')
 
--- A decoding function from `List Bool` to the binary numbers.
-unfoldable pub decode_num : List Bool → Num
+-- A decoding function from `List Bol` to the binary numbers.
+unfoldable pub decode_num : List Bol → Num
 decode_num l = if l ≡ᵖ [] then Num.zero else cast_pos_num (decode_pos_num l)
 
--- A decoding function from `List Bool` to `ℕ`.
-unfoldable pub decode_nat : List Bool → ℕ
+-- A decoding function from `List Bol` to `ℕ`.
+unfoldable pub decode_nat : List Bol → ℕ
 decode_nat l = cast_num (decode_num l)
 
 pub encode_pos_num_nonempty : (n : PosNum) → encode_pos_num n ≢ []
@@ -355,35 +355,35 @@ pub decode-encode_nat : (n : ℕ) → decode_nat (encode_nat n) ≡ n
 unfolding decode_nat encode_nat
 decode-encode_nat n = ap cast_num (decode-encode_num (ℕ↑ n)) ∙ Num.to_of_nat n
 
--- A binary `Encoding` of `ℕ` in `Bool`.
-unfoldable pub encoding_nat_bool : Encoding ℕ Bool
-encoding_nat_bool = record {
+-- A binary `Encoding` of `ℕ` in `Bol`.
+unfoldable pub encoding_nat_bol : Encoding ℕ Bol
+encoding_nat_bol = record {
   encode = encode_nat;
   decode = λ n. some (decode_nat n);
   decode_encode' = λ n. in_eq (ap some-at (decode-encode_nat n));
 }
 
 pub encoding_nat_Γ'-decode-encode_nat :
-    (x : ℕ) → decode_nat (List.map section_Γ'_bool (List.map inclusion_bool_Γ' (encode_nat x))) ≐ x
+    (x : ℕ) → decode_nat (List.map section_Γ'_bol (List.map inclusion_bol_Γ' (encode_nat x))) ≐ x
 encoding_nat_Γ'-decode-encode_nat x =
     in_eq
-      (simp (List.map-map, section_Γ'_bool-inclusion_bool_Γ', List.map-id-fun', decode-encode_nat))
+      (simp (List.map-map, section_Γ'_bol-inclusion_bol_Γ', List.map-id-fun', decode-encode_nat))
 
 -- A binary `Encoding` of `ℕ` in `Γ'`.
 unfoldable pub encoding_nat_Γ' : Encoding ℕ Γ'
 encoding_nat_Γ' = record {
-  encode = λ x. List.map inclusion_bool_Γ' (encode_nat x);
-  decode = λ x. some (decode_nat (List.map section_Γ'_bool x));
+  encode = λ x. List.map inclusion_bol_Γ' (encode_nat x);
+  decode = λ x. some (decode_nat (List.map section_Γ'_bol x));
   decode_encode' = λ x. in_eq λ i. some (out_eq (encoding_nat_Γ'-decode-encode_nat x) i);
 }
 
--- A unary encoding function of `ℕ` in `Bool`.
-unfoldable pub unary_encode_nat : ℕ → List Bool
+-- A unary encoding function of `ℕ` in `Bol`.
+unfoldable pub unary_encode_nat : ℕ → List Bol
 unary_encode_nat zero = []
 unary_encode_nat (suc n') = true ∷ unary_encode_nat n'
 
--- A unary decoding function from `List Bool` to `ℕ`.
-unfoldable pub unary_decode_nat : List Bool → ℕ
+-- A unary decoding function from `List Bol` to `ℕ`.
+unfoldable pub unary_decode_nat : List Bol → ℕ
 unary_decode_nat l = List.length l
 
 pub unary-decode-encode_nat : (n : ℕ) → unary_decode_nat (unary_encode_nat n) ≡ n
@@ -391,37 +391,37 @@ unfolding unary_decode_nat unary_encode_nat
 unary-decode-encode_nat zero = refl
 unary-decode-encode_nat (suc n) = ap suc (unary-decode-encode_nat n)
 
--- A unary `Encoding` of `ℕ` in `Bool`.
-unfoldable pub unary_encoding_nat : Encoding ℕ Bool
+-- A unary `Encoding` of `ℕ` in `Bol`.
+unfoldable pub unary_encoding_nat : Encoding ℕ Bol
 unary_encoding_nat = record {
   encode = unary_encode_nat;
   decode = λ n. some (unary_decode_nat n);
   decode_encode' = λ n. in_eq (ap some-at (unary-decode-encode_nat n));
 }
 
--- An encoding function of `Bool` in `Bool`.
-abbrev pub encode_bool : Bool → List Bool
-encode_bool a = pure⟨ List.alternative_monad.to_pure ⟩ a
+-- An encoding function of `Bol` in `Bol`.
+abbrev pub encode_bol : Bol → List Bol
+encode_bol a = pure⟨ List.alternative_monad.to_pure ⟩ a
 
 pub mod Computability where
-  -- A decoding function from `List Bool` to `Bool`.
-  unfoldable pub decode_bool : List Bool → Bool
-  decode_bool l = elim l [ [] ↦ default | b ∷ _ ↦ b ]
+  -- A decoding function from `List Bol` to `Bol`.
+  unfoldable pub decode_bol : List Bol → Bol
+  decode_bol l = elim l [ [] ↦ default | b ∷ _ ↦ b ]
 
-pub decode-encode_bool : (b : Bool) → Computability.decode_bool (encode_bool b) ≡ b
-unfolding Computability.decode_bool
-decode-encode_bool b = refl
+pub decode-encode_bol : (b : Bol) → Computability.decode_bol (encode_bol b) ≡ b
+unfolding Computability.decode_bol
+decode-encode_bol b = refl
 
--- An `Encoding` of `Bool` in `Bool`.
-unfoldable pub encoding_bool_bool : Encoding Bool Bool
-encoding_bool_bool = record {
-  encode = encode_bool;
-  decode = λ x. some (Computability.decode_bool x);
-  decode_encode' = λ x. in_eq (ap some-at (decode-encode_bool x));
+-- An `Encoding` of `Bol` in `Bol`.
+unfoldable pub encoding_bol_bol : Encoding Bol Bol
+encoding_bol_bol = record {
+  encode = encode_bol;
+  decode = λ x. some (Computability.decode_bol x);
+  decode_encode' = λ x. in_eq (ap some-at (decode-encode_bol x));
 }
 
-instance abbrev pub inhabited_encoding : Inhabited (Encoding Bool Bool)
-inhabited_encoding = record { default = encoding_bool_bool }
+instance abbrev pub inhabited_encoding : Inhabited (Encoding Bol Bol)
+inhabited_encoding = record { default = encoding_bol_bol }
 
 pub mod Encoding where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {Γ : Type κ} ⦃cΓ : Coded Γ⦄ (e : Encoding α Γ) where
@@ -458,4 +458,4 @@ encoding_prod {Γ₁} {Γ₂} ea eb = record {
 
 -- ── rulesets
 pub ruleset simps = (Encoding.decode-encode, unary-decode-encode_nat, decode-encode_pos_num,
-    decode-encode_num, section_Γ'_bool-inclusion_bool_Γ', decode-encode_nat, decode-encode_bool)
+    decode-encode_num, section_Γ'_bol-inclusion_bol_Γ', decode-encode_nat, decode-encode_bol)

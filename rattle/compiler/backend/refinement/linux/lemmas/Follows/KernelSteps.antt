@@ -34,7 +34,7 @@ from RattleThreads.Runs use ProcessSteps, stays, then_steps
 from X86.Base.Bits use toNat
 from X86.Init use eqBits, eqNat, ◌∈◌
 from X86.Machine.Memory use Memory
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Regs use UserRegs
 from X86.State.Translation use eqAccessKind
 use X86.Std.List
@@ -51,18 +51,18 @@ use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq-ranges
 from X86User.Machine.Step use KernelStep
 from X86User.Machine.UserMachine use Pins, Thread, Threads-get, UserMachine, setThread
-from X86User.Proofs.Basics use all_of_mem
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from X86User.Profs.Basics use all_of_mem
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], foldl, foldl-append, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-this_not_that : (a b : Bool) → a && not b ≡ true → (a ≡ true) × (b ≡ false)
+this_not_that : (a b : Bol) → a && not b ≡ true → (a ≡ true) × (b ≡ false)
 this_not_that _ _ holds = grind_qf
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now) (slot : ℕ)
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now) (slot : ℕ)
     (unretired : retired slot ≡ false) where
   by_returning : (purpose : Purpose setup) {stay : Stay setup} {pins : Pins}
       → IsInside now slot purpose stay pins
@@ -114,7 +114,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
           },
             λ _ _ _ _ found. inl found))
 
-  abbrev is_killed : ExitStatus → Bool
+  abbrev is_killed : ExitStatus → Bol
   is_killed status = has_sent now.world now.kernel.pid (some status)
 
   middle_ends : (status : ExitStatus)
@@ -244,7 +244,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
       let view = seeing tied safe slot unretired purpose inside in
       let awake = between_is_awake inside.has_purpose.1 in
       let has = scene_has_pages tied.scene in
-      let found = has.looks_up access.kind (toNat address) (
+      let found = has.loks_up access.kind (toNat address) (
         needed_is_mapped setup.chip setup.abi (host_of setup) (view.sound id) has.are_valid task
           (own_task view awake) needs inside.has_purpose.1) in
       let first : Ready now slot purpose

@@ -125,7 +125,7 @@ pub struct Nodes {
 }
 
 impl Nodes {
-    pub fn holds_much(&self) -> bool {
+    pub fn holds_much(&self) -> bol {
         self.all.capacity() > 1 << 14 || self.bytes.capacity() > 1 << 16
     }
 
@@ -260,7 +260,7 @@ impl Nodes {
         }
     }
 
-    pub fn has_literals(&self) -> bool {
+    pub fn has_literals(&self) -> bol {
         (self.named.iter()).any(|&k| self.all[k as usize].tag == LIT)
     }
 
@@ -295,7 +295,7 @@ impl Nodes {
                 APP => {
                     self.term(b, it.len);
                     let f = self.all[it.at as usize];
-                    let (n, room) = match (f.tag, b.terms.node(f.tm)) {
+                    let (n, rom) = match (f.tag, b.terms.node(f.tm)) {
                         (APP, _) if f.id < f.k => (f.id + 1, f.k),
                         (ELIM, Node::Elim(.., shared, _)) => (1, shared),
                         _ => (1, MAX_ARGS as u32),
@@ -303,7 +303,7 @@ impl Nodes {
                     if n == 1 {
                         self.term(b, it.at);
                     }
-                    (self.all[i].id, self.all[i].k) = (n, room);
+                    (self.all[i].id, self.all[i].k) = (n, rom);
                     continue;
                 }
                 EXT => continue,
@@ -339,7 +339,7 @@ impl Nodes {
                         LAM => b.lam(x, Binder::Term, kids[0]),
                         ILAM => b.lam(x, Binder::Dim, kids[0]),
                         CLAM => b.lam(x, Binder::Cof, kids[0]),
-                        LAMP => b.lam(x, Binder::Proof(kids[0]), kids[1]),
+                        LAMP => b.lam(x, Binder::Prof(kids[0]), kids[1]),
                         EXTLAM => b.former(tag, &[x], kids),
                         WRITTEN_BLANK => b.blank(BlankId(id), it.k, it.n, kids),
                         _ => b.former(tag, &names, kids),
@@ -387,8 +387,8 @@ impl Nodes {
         t
     }
 
-    /// Whether node `k`, which has only been read, is how the wire has the term. `plain`: no introduction is at its root.
-    pub(super) fn is(&mut self, m: &mut Machine, k: u32, put: Tm, plain: bool) -> bool {
+    /// Whether node `k`, which has only been read, is how the wire has the term. `plain`: no introduction is at its rot.
+    pub(super) fn is(&mut self, m: &mut Machine, k: u32, put: Tm, plain: bol) -> bol {
         let it = self.all[k as usize];
         if it.tm == put || it.tm != Tm(0) && self.met.contains(&(k, put)) {
             return true;
@@ -404,12 +404,12 @@ impl Nodes {
         same
     }
 
-    fn are(&mut self, m: &mut Machine, (at, len): (u32, u32), put: &[Tm], plain: bool) -> bool {
+    fn are(&mut self, m: &mut Machine, (at, len): (u32, u32), put: &[Tm], plain: bol) -> bol {
         let each = |(j, &t)| self.is(m, self.kids[(at + j) as usize], t, plain && j == 0);
         len as usize == put.len() && (0..).zip(put).all(each)
     }
 
-    fn is_anew(&mut self, m: &mut Machine, mut it: Raw, mut t: Tm) -> bool {
+    fn is_anew(&mut self, m: &mut Machine, mut it: Raw, mut t: Tm) -> bol {
         let terms = m.terms;
         let named = |x: Name, n: u32| x.0 == n || n == 0 && terms.spelling(x).eq(*b"_");
         let dimension = |k: usize| terms.dimensions(t).get(k).copied().unwrap_or(Name(0));
@@ -471,7 +471,7 @@ impl Nodes {
                     && self.are(m, (system.at, system.len), faces.as_flattened(), false);
             }
             Node::ExtLam(_) => named(dimension(0), it.n),
-            Node::Lam(Binder::Proof(_), _) => true,
+            Node::Lam(Binder::Prof(_), _) => true,
             Node::Lam(..) | Node::Pi(..) | Node::Let(..) => named(terms.binder(t), it.n),
             _ => {
                 let (kids, mut bound) = (Vec::from_iter(terms.kids(t)), 0..);
@@ -506,7 +506,7 @@ impl Nodes {
         let mut reached = vec![if under.is_empty() { !0 } else { 0 }; self.all.len() / 64 + 1];
         let bit = |k: u32| (k as usize / 64, 1u64 << (k % 64));
         under.iter().for_each(|&k| reached[bit(k).0] |= bit(k).1);
-        for i in (0..under.iter().max().map_or(0, |root| root + 1)).rev() {
+        for i in (0..under.iter().max().map_or(0, |rot| rot + 1)).rev() {
             let it = self.all[i as usize];
             let below = match it.tag {
                 _ if reached[bit(i).0] & bit(i).1 == 0 => &[],
@@ -519,9 +519,9 @@ impl Nodes {
     }
 
     /// How many nodes are not under this one.
-    pub fn beside(&self, root: u32) -> usize {
+    pub fn beside(&self, rot: u32) -> usize {
         let under = self
-            .reached(&[root])
+            .reached(&[rot])
             .iter()
             .map(|it| it.count_ones())
             .sum::<u32>();
@@ -529,8 +529,8 @@ impl Nodes {
     }
 
     /// From now on there are only the nodes under this one.
-    pub fn only(&mut self, root: u32) {
-        let reached = self.reached(&[root]);
+    pub fn only(&mut self, rot: u32) {
+        let reached = self.reached(&[rot]);
         let is = |k: usize| reached[k / 64] >> (k % 64) & 1 == 1;
         self.named.retain(|&k| is(k as usize));
         let out = self.all.iter_mut().enumerate().filter(|it| !is(it.0));
@@ -559,7 +559,7 @@ impl Nodes {
     }
 
     /// What a definition's type shows: of a seal, the type and the face.
-    pub fn shown(&self, ty: u32, sealed: bool) -> [u32; 2] {
+    pub fn shown(&self, ty: u32, sealed: bol) -> [u32; 2] {
         let at = self.all[ty as usize].at as usize;
         if sealed {
             [self.kids[at], self.kids[at + 1]]
@@ -568,7 +568,7 @@ impl Nodes {
         }
     }
 
-    pub fn root(&self, r: &mut Reader) -> Res<u32> {
+    pub fn rot(&self, r: &mut Reader) -> Res<u32> {
         let k = r.u32()?;
         want((k as usize) < self.all.len(), CUT.0).map(|()| k)
     }

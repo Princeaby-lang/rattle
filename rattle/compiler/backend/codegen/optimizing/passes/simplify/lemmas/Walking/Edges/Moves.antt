@@ -58,7 +58,7 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes as T
 from native.Bits use bit_and-zero
 from native.List use get_elem?, get_or, get_or-set_same, length, length-map
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr
@@ -144,14 +144,14 @@ pub lines_pushed :
     → (out_of w).ninsts < length (out_of w).insts
     → ((h : Func) → line_of h j ≡ plain j)
     → g.out ++ plain j ∷ [] ≡ open_lines (out_of w₁) (block_at S i)
-lines_pushed S i k w w₁ g A ok j e ok₁ room plain_j =
-    let grown : Extended (out_of w) (out_of w₁) = rw e (Extended-push (out_of w) j room) in
+lines_pushed S i k w w₁ g A ok j e ok₁ rom plain_j =
+    let grown : Extended (out_of w) (out_of w₁) = rw e (Extended-push (out_of w) j rom) in
     let ap₀ : Appended (out_of w) (out_of w₁) [ plain j ] = rw e (omega,
       λ q l.
         let z : q ≡ 0 = omega l in
         let idx : (out_of w).ninsts + q ≡ (out_of w).ninsts = omega z in
         let row_is : get_or (push_row (out_of w) j).insts ((out_of w).ninsts + q) Inst.Nop ≡ j =
-          rw idx (get_or-set_same (out_of w).insts (out_of w).ninsts j Inst.Nop room) in
+          rw idx (get_or-set_same (out_of w).insts (out_of w).ninsts j Inst.Nop rom) in
         rw (row_is, z) (refl, plain_j)) in
     let more =
       open_lines_more (out_of w) (out_of w₁) (block_at S i) [ plain j ] grown ap₀ A.low
@@ -180,7 +180,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w : Walker) (g : Point)
   x = Inst.Move d s
 
   near₂ : b₂ < S.f.nblocks
-  near₂ = ready.ssa.1.tree.rooted.inside i small
+  near₂ = ready.ssa.1.tree.roted.inside i small
 
   in_walk₂ : b₂ ∈ order_in S
   in_walk₂ = has-mem (order_in S) b₂ (Listed-has S ready (block_Listed S ready i small))
@@ -194,11 +194,11 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w : Walker) (g : Point)
   Line-is : (k < (block_row S.f b₂).insts.len) → line_at S.f S.roles b₂ k ≡ plain x
   Line-is l =
       row_Line (source_of S) (join_of S) (order_in S) (parent_raw S) b₂ code₂.0 in_walk₂ code₂.1 k _
-        (plain x) (line_at_lem S.f S.roles ready.good b₂ k near₂ l) code₂.2
+        (plain x) (line_at_lem S.f S.roles ready.god b₂ k near₂ l) code₂.2
 
   row_len : k < (block_row S.f b₂).insts.len
   row_len =
-      let code = has_code S.f S.roles ready.good b₂ near₂ in
+      let code = has_code S.f S.roles ready.god b₂ near₂ in
       let run = (block_row S.f b₂).insts in
       let in_lines = row_in (block_lines (source_of S) b₂) k (plain x) row in
       let short : length (block_lines (source_of S) b₂) ≤ run.len =
@@ -333,7 +333,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w : Walker) (g : Point)
         member _ (g.log.entry b₃) f
           (member _ (said_of r.id (g.inputs n)) f (rw same_in at m) on_entry) (O₃.opening ops)
 
-  -- what is claimed of a phi at a loop head
+  -- what is claimed of a phi at a lop head
   open_said :
       (tables_of w).edges.open ≡ true
       → ¬ (w.block.id ≡ 0)
@@ -389,9 +389,9 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w : Walker) (g : Point)
       → (g' : Point) × At S i (k + 1) w₂ g'
   keeps w₁ w₂ k₁ extra ok₁ extra_in bound P whole₁ N =
       let row₁ = P.row whole₁ in
-      let room : (out_of w).ninsts < length (out_of w).insts =
+      let rom : (out_of w).ninsts < length (out_of w).insts =
         omega (ok.readable.sized.insts, row₁.1) in
-      let lines₁ = lines_pushed S i k w w₁ g A ok x₃ row₁.0 ok₁ room λ h. refl in
+      let lines₁ = lines_pushed S i k w w₁ g A ok x₃ row₁.0 ok₁ rom λ h. refl in
       let lines₂ = lines₁ ∙ sym (ap (λ (f : Func). open_lines f b₃) N.out) in
       (_,
         at_moved S ready i k w w₁ w₂ ok ok₁ g small A d r k₁ extra row join_r free extra_in bound P

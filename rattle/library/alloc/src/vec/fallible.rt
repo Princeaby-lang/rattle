@@ -73,7 +73,7 @@ impl<T, A: Allocator> Vec<T, A> {
         has_grown(self.len() - old_len, count)
     }
 
-    /// Gives the value back if there is no room for it.
+    /// Gives the value back if there is no rom for it.
     #[track_caller]
     pub fn try_insert(&mut self, index: usize, value: T) -> Result<(), T>
         ensures {
@@ -103,9 +103,9 @@ fn has_grown(added: usize, wanted: usize) -> Result<(), AllocError>
     if added == wanted { Ok(()) } else { Err(AllocError) }
 }
 
-/// No contract shows a capacity, so this tests that it has the room.
+/// No contract shows a capacity, so this tests that it has the rom.
 #[inline]
-fn with_room<T, A: Allocator>(elements: Vec<T, A>, count: usize) -> Result<Vec<Slot<T>, A>, Vec<T, A>>
+fn with_rom<T, A: Allocator>(elements: Vec<T, A>, count: usize) -> Result<Vec<Slot<T>, A>, Vec<T, A>>
     ensures {
         (result ≡ Ok (specs.slot.filled elements ++ specs.slot.vacant count)) ⊎ (result ≡ Err elements)
     }
@@ -128,7 +128,7 @@ fn with_copies<T: Copy, A: Allocator>(elements: Vec<T, A>, values: &[T]) -> Vec<
     if values.len() == 0 {
         return elements;
     }
-    let mut slots = match with_room(elements, values.len()) {
+    let mut slots = match with_rom(elements, values.len()) {
         Ok(slots) => slots,
         Err(elements) => return elements,
     };
@@ -141,7 +141,7 @@ fn with_clones<T: Clone, A: Allocator>(elements: Vec<T, A>, other: &[T]) -> Vec<
     ensures { specs.clone.Appends T-Clone.is_clone elements other.now result ⊎ (result ≡ elements) }
 {
     let len = elements.len();
-    let mut slots = match with_room(elements, other.len()) {
+    let mut slots = match with_rom(elements, other.len()) {
         Ok(slots) => slots,
         Err(elements) => return elements,
     };
@@ -168,7 +168,7 @@ fn with_repeats<T: Clone + Drop, A: Allocator>(elements: Vec<T, A>, count: usize
     ensures { specs.runs.Fills T-Clone.is_clone elements count value result ⊎ (result ≡ elements) }
 {
     let len = elements.len();
-    let mut slots = match with_room(elements, count) {
+    let mut slots = match with_rom(elements, count) {
         Ok(slots) => slots,
         Err(elements) => return elements,
     };

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A run of the process with one step or pause at each time. A finite path is one too.
+-- A run of the process with one step or pause at each time. A finite path is one to.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from RattleBehavior.Behavior use HangingCalls
@@ -18,13 +18,13 @@ from RattleThreads.Machine use
     asleep, begins, by_kernel, by_user, clobbers, clobbers_early, copies, ends, entered, enters,
     executing, flushes, flushes_early, grants_thread, in_kernel, landing, leaves, moves_pages,
     ready, resumes, retires, retries, sleeps, uses_stack, wakes_some, woken_up
-from RattleThreads.Proofs.Endless.Flatten use Eventually, Flat, Route, flatten, forwards
-from RattleThreads.Proofs.Foresight use phase_of
+from RattleThreads.Profs.Endless.Flatten use Eventually, Flat, Route, flatten, forwards
+from RattleThreads.Profs.Foresight use phase_of
 from RattleThreads.Runs use
     FairRun, ProcessSteps, is_advance_of, is_landing_of, may_stay, stays, then_steps
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append, length-map
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -119,7 +119,7 @@ mod _ {processor : Processor} where
   follows_itself : (task : Task processor) → MayFollow task task
   follows_itself task = firm_stays (sleep_of (phase_of task))
 
-  follows_waking : (wakes_it : Bool) (task : Task processor)
+  follows_waking : (wakes_it : Bol) (task : Task processor)
       → MayFollow task (cond wakes_it (woken_up task) task)
   follows_waking false task = follows_itself task
   follows_waking true (in_kernel _ _ _) = λ _. tt
@@ -268,7 +268,7 @@ mod _ {processor : Processor} (host : Host processor) (now : Process processor)
         stays_firm = λ other. follows_itself (now.tasks other);
       }
 
-abbrev pub is_marked : (Label → Bool) → Option Label → Bool
+abbrev pub is_marked : (Label → Bol) → Option Label → Bol
 is_marked test (some label) = test label
 is_marked _ none = false
 
@@ -337,7 +337,7 @@ mod _ {processor : Processor} (host : Host processor) where
   route_of stays = refl
   route_of (then_steps {next} id goes_on step rest) = (next, (id, goes_on, step), route_of rest)
 
-  any_marked : (test : Label → Bool) (labels : List Label)
+  any_marked : (test : Label → Bol) (labels : List Label)
       → any (is_marked test) (map some labels) ≡ any test labels
   any_marked _ [] = refl
   any_marked test (first ∷ rest) = ap (λ it. test first || it) (any_marked test rest)
@@ -392,12 +392,12 @@ mod _ {processor : Processor} (host : Host processor) where
     pub clock_rises : (k : ℕ) → clock k ≤ clock (suc k)
     pub clock_is_late : (k : ℕ) → k ≤ clock k
 
-  one_of_three : (a b c : Bool) → a || b || c ≡ true → (a ≡ true) ⊎ (b ≡ true) ⊎ (c ≡ true)
+  one_of_three : (a b c : Bol) → a || b || c ≡ true → (a ≡ true) ⊎ (b ≡ true) ⊎ (c ≡ true)
   one_of_three true _ _ _ = inl refl
   one_of_three false true _ _ = inr (inl refl)
   one_of_three false false _ holds = inr (inr holds)
 
-  either_one : (a b : Bool) → (a ≡ true) ⊎ (b ≡ true) → a || b ≡ true
+  either_one : (a b : Bol) → (a ≡ true) ⊎ (b ≡ true) → a || b ≡ true
   either_one true _ _ = refl
   either_one false _ (inl never) = absurd (false≢true never)
   either_one false _ (inr holds) = holds
@@ -423,7 +423,7 @@ mod _ {processor : Processor} (host : Host processor) where
             later ordered)).0
 
     -- What each fairness clause of the run says of its timeline.
-    fairly : (Goal : ℕ → Type 0) (test : Label → Bool) (holds : Process processor → Bool) (now : ℕ)
+    fairly : (Goal : ℕ → Type 0) (test : Label → Bol) (holds : Process processor → Bol) (now : ℕ)
         → Eventually
             (λ k.
               is_some (run.state k).ended || any test (run.labels k) || holds (run.state k) ≡ true)

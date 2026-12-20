@@ -10,8 +10,8 @@ from X86.Base.Size use Size16Up
 from X86.Config.Config use CpuModel
 from X86.Decode.Head use Head, MandatoryPrefix-ofBits, empty, parse
 from X86.Init use
-    Bool, List, Option, [], eqNat, false, none, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌∷◌, ◌≡◌, ◌≢◌
-from X86.Proofs.Encode.Feed use Parser-feed
+    Bol, List, Option, [], eqNat, false, none, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌∷◌, ◌≡◌, ◌≢◌
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.Std.List use contains
 from X86.Syntax.Operand use Encoding
 
@@ -19,14 +19,14 @@ abbrev pub byte : ℕ → Byte
 byte n = ofNat 8 n
 
 -- The byte is a whole opcode, and not a REX prefix, another prefix or an escape.
-abbrev pub is_short_opcode : ℕ → Bool
+abbrev pub is_short_opcode : ℕ → Bol
 is_short_opcode n =
     n / 16 != 4
     && ! contains [ 0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0x66, 0x67, 0xF0, 0xF2, 0xF3 ] n
     && ! contains [ 0x0F, 0x62, 0xC4, 0xC5, 0xD5 ] n
 
 -- The fields have the manual's names. Each of `r`, `x` and `b` is 0 or 8.
-abbrev pub head_of_vex : (map : ℕ) (w : Bool) (r x b vvvv pp l : ℕ) (opcode : Byte) → Head
+abbrev pub head_of_vex : (map : ℕ) (w : Bol) (r x b vvvv pp l : ℕ) (opcode : Byte) → Head
 head_of_vex map w r x b vvvv pp l opcode = record empty {
   encoding = Encoding.vex;
   pp = MandatoryPrefix-ofBits (ofNat 2 pp);
@@ -40,9 +40,9 @@ head_of_vex map w r x b vvvv pp l opcode = record empty {
   opcode = opcode;
 }
 
--- Here `r` has a fifth bit too, and `v4` is 0 or 16.
+-- Here `r` has a fifth bit to, and `v4` is 0 or 16.
 abbrev pub head_of_evex :
-    (map : ℕ) (w : Bool) (r x b vvvv v4 pp l aaa : ℕ) (z : Bool) (opcode : Byte) → Head
+    (map : ℕ) (w : Bol) (r x b vvvv v4 pp l aaa : ℕ) (z : Bol) (opcode : Byte) → Head
 head_of_evex map w r x b vvvv v4 pp l aaa z opcode =
     record (head_of_vex map w r x b vvvv pp l opcode) {
       encoding = Encoding.evex;
@@ -71,5 +71,5 @@ pub record IsPlain (head : Head) : Type 0 where
 
 -- Adds prefixes to a head, and then the opcode. The limit counts both.
 abbrev pub parse_head :
-    CpuModel → (has_apx : Bool) (limit : ℕ) → Head → List Byte → Option (Head × List Byte)
+    CpuModel → (has_apx : Bol) (limit : ℕ) → Head → List Byte → Option (Head × List Byte)
 parse_head cpu has_apx limit head = Parser-feed (parse (user_dialect cpu has_apx) limit head)

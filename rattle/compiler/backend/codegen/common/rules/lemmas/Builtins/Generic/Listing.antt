@@ -26,12 +26,12 @@ from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Expressions use read_known
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use GenericArg, TermIndex, known
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleMachine.Thread use Computation
-use RattleTables.Proofs.Lists as TableLists
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.View use Represents
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -39,11 +39,11 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {locals : Known} {now : MirSta
     {tree : Computation} {Given : Facts} {Answer : Type 0} {onward : Answer → Computation}
     {IsAnswer : Answer → MirState → Type 0} {Gives : Answer → MirState → Facts} where
   -- Code that spares more than it has to.
-  pub finds_sooner : (more : Taken)
+  pub finds_soner : (more : Taken)
       → IsMore it taken more
       → Finds it more from to locals now tree Given onward IsAnswer Gives
       → Finds it taken from to locals now tree Given onward IsAnswer Gives
-  finds_sooner _ grows finds points scope Extra fits lasts =
+  finds_soner _ grows finds points scope Extra fits lasts =
       finds points scope Extra (omega only (fits, grows.depth))
         (lasts_longer (grows.registers, grows.depth.0) lasts)
 
@@ -78,21 +78,21 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {locals : Known} {now : MirSta
                   ((shows, extra), both answer later regs bytes found gave))
                 (rest answer later (later_again is_later further) settles is_answer))
 
-early_above : (floor : ℕ) (taken : Taken) (word : Operand)
+early_above : (flor : ℕ) (taken : Taken) (word : Operand)
     → IsEarly taken word
-    → IsEarly (above floor taken) word
+    → IsEarly (above flor taken) word
 early_above _ _ (Operand.Reg _) early = early
 early_above _ _ (Operand.Imm _) _ = tt
 
-pub stores_sooner :
+pub stores_soner :
     {it : Run} {taken more : Taken} {from to : Code} {offset : ℕ} {arguments : List GenericArg}
     → taken.registers ≤ more.registers
     → StoresTables it more from to offset arguments
     → StoresTables it taken from to offset arguments
-stores_sooner grows storing = record {
+stores_soner grows storing = record {
   have_values = storing.have_values;
-  stores = λ locals now tree values floor below found points scope Extra fits lasts.
-      storing.stores locals now tree values floor below found points scope Extra fits
+  stores = λ locals now tree values flor below found points scope Extra fits lasts.
+      storing.stores locals now tree values flor below found points scope Extra fits
         (lasts_longer (grows, omega only) lasts);
 }
 
@@ -126,20 +126,20 @@ first_lasts it _ _ offset _ _ inside _ _ bytes _ _ new leaves has =
 stores_table :
     {it : Run} {taken : Taken} {from to : Code} {offset : ℕ} {table : Operand} {term : TermIndex}
     → StoresWord it taken from to offset table
-    → (locals : Known) (now : MirState) (tree : Computation) (floor word : ℕ) (value : Concrete)
-    → floor ≤ offset
+    → (locals : Known) (now : MirState) (tree : Computation) (flor word : ℕ) (value : Concrete)
+    → flor ≤ offset
     → Finds it
-        (above floor taken)
+        (above flor taken)
         from to locals now tree
         (λ regs bytes. Unit {0} × HasWord table word (IsTermTable it term value) now regs bytes)
         (λ (_ : Unit {0}). tree)
         (λ _ _. Unit)
         λ _. IsFirst it offset word value
-stores_table storing locals now tree floor word value below points scope Extra fits lasts settled
+stores_table storing locals now tree flor word value below points scope Extra fits lasts settled
       given rest =
     let Kept : MirState → Facts = λ s _ _. Represents s.tables.view word value in
     knowing _ (λ regs bytes shows. (shows.0, (shows.1, (given regs bytes shows).1.2.0)))
-      (storing.stores locals now tree floor word below points scope
+      (storing.stores locals now tree flor word below points scope
         (λ s regs bytes. Extra s regs bytes × Kept s regs bytes) fits
         (both_last Extra Kept lasts λ _ _ _ _ _ _ leaves. leaves.tables.table_at _ _) settled
         (λ regs bytes shows. let has = (given regs bytes (shows.0, shows.1.0)).1 in (has.0, has.1))
@@ -153,7 +153,7 @@ pub stores_next :
     → IsMore it taken second × IsMore it second third
     → offset + 8 ≤ taken.depth
     → IsEarly second table
-    → is_some (lookup it.context.environment term) ≡ true
+    → is_some (lokup it.context.environment term) ≡ true
     → FindsTerm it taken from found term table
     → StoresWord it second found stored offset table
     → StoresTables it third stored to (offset + 8) rest
@@ -165,24 +165,24 @@ stores_next {it} {taken} {second} {third} {found} {stored} {table} {rest} term o
           let (_, is_value) = TableLists.value_in _ has_value in
           let (_, are_values) = TableLists.value_in _ (others.have_values locals) in
           rw (is_value, are_values);
-      stores = λ locals now tree values floor below have_values.
+      stores = λ locals now tree values flor below have_values.
           let (value, later_values, is_value, are_later, same) =
             TableLists.traverse_first (read_known it.context locals.locals) (known term) rest values
               have_values in
           let area = grows.0.depth in
-          finds_next (above floor second) found (λ _ _ _. Unit)
+          finds_next (above flor second) found (λ _ _ _. Unit)
             (record { registers = grows.0.registers; depth = omega only (below, inside, area) })
-            (finds_sooner taken
+            (finds_soner taken
               (record { registers = omega only; depth = omega only (below, inside, area) })
               (finding.finds locals now tree value is_value).finds)
             (λ _ _ _. tt) (λ scope _. nothing_to_keep it scope _)
             (λ scope word _.
               word_lasts it scope _ table word (IsTermTable it term value)
-                (early_above floor second table early) (stays_term_table (reader_of it) term value))
+                (early_above flor second table early) (stays_term_table (reader_of it) term value))
             λ _ word one _ _ _ _.
               finds_both {First = IsFirst it offset word value} (above (offset + 8) third) stored
                 (record { registers = grows.1.registers; depth = omega only (below, inside, area) })
-                (stores_table {term = term} storing locals one tree floor word value below)
+                (stores_table {term = term} storing locals one tree flor word value below)
                 (λ scope fits. first_lasts it scope _ offset word value (omega only (fits, below)))
                 (λ two.
                   others.stores locals two tree later_values (offset + 8) (omega only) are_later)

@@ -13,7 +13,7 @@ from Rattle.o3_rules.specs.Lemmas.Calls.Places use word_for-word_in
 from Rattle.o3_tracking.specs.Activation use Activation, Agrees, IsOwn, Sees, setting
 from Rattle.o3_tracking.specs.Reading.Invoking use
     AreReady, Reaches, by_descriptor, by_pointer, by_symbol, result_passing, way_to
-from Rattle.o3_tracking.specs.Words use AreArguments, IsAboveCallee, Sent, is_lent, room_at, word_in
+from Rattle.o3_tracking.specs.Words use AreArguments, IsAboveCallee, Sent, is_lent, rom_at, word_in
 from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Convention use
     HasDescriptor, Passing, after_arguments, by_address, none_taken, padded, type_size
@@ -24,7 +24,7 @@ from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -32,10 +32,10 @@ from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
 
 mod _ (call : Activation) (now : MirState) (bytes : Bytes) (ty : Concrete) (address size : ℕ)
     (has_size : size ≡ type_size (setting call).program.declarations ty) where
-  pub room_is_above :
+  pub rom_is_above :
       IsAboveCallee call now bytes (range address (padded size))
-      → IsAboveCallee call now bytes (room_at call now bytes ty address)
-  room_is_above = subst (λ own. IsAboveCallee call now bytes (range address (padded own))) has_size
+      → IsAboveCallee call now bytes (rom_at call now bytes ty address)
+  rom_is_above = subst (λ own. IsAboveCallee call now bytes (range address (padded own))) has_size
 
   pub lent_is_inside :
       (callee : Callee) (way : ℕ) (values : List Value) (passing : Passing) (other : ℕ)
@@ -50,7 +50,7 @@ mod _ (call : Activation) (now : MirState) (bytes : Bytes) (ty : Concrete) (addr
 
 mod _ (call : Activation) {now : MirState} (sees : Sees call now) (bytes : Bytes)
     (agrees : Agrees call now bytes) (row : Names.Callee) (words : List ℕ) (callee : Callee)
-    (ty : Concrete) (way : ℕ) (has_pointer : Bool) (pointer : ℕ)
+    (ty : Concrete) (way : ℕ) (has_pointer : Bol) (pointer : ℕ)
     (sends_pointer : has_pointer ≡ true
       → word_in row.parameters words (in_register R10) ≡ some pointer) where
   has_sent : has_pointer ≡ true → word_for R10 row.parameters words ≡ some pointer
@@ -102,7 +102,7 @@ mod _ (call : Activation) {now : MirState} (sees : Sees call now) (bytes : Bytes
         → AreArguments call now bytes (Sent row.parameters words) passings values none_taken
         → (result_passing call routine values ≡ by_address
             → (word_in row.parameters words (in_register R11) ≡ some address)
-              × IsAboveCallee call now bytes (room_at call now bytes ty address))
+              × IsAboveCallee call now bytes (rom_at call now bytes ty address))
         → ((other : ℕ)
             → is_lent call now bytes routine values address other ≡ true
             → IsOwn call now other)

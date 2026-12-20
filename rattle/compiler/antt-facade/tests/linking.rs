@@ -49,8 +49,8 @@ fn refused(below: &[&[u8]], text: &str, reason: &str) {
     assert!(error.message().contains(reason), "{error:?}");
 }
 
-fn lemma(proof: &str) -> String {
-    format!("pub lemma : 1 ≤ 2\nlemma = {proof}")
+fn lemma(prof: &str) -> String {
+    format!("pub lemma : 1 ≤ 2\nlemma = {prof}")
 }
 
 fn lemma_from(library: &str) -> String {
@@ -58,7 +58,7 @@ fn lemma_from(library: &str) -> String {
 }
 
 #[test]
-fn a_new_proof_changes_no_interface() {
+fn a_new_prof_changes_no_interface() {
     let first = step("A", &[], &lemma("omega")).unwrap();
     let above = step("B", &[&first], &lemma_from("A")).unwrap();
 
@@ -111,7 +111,7 @@ fn rejects_two_states_of_an_opaque_definition() {
 }
 
 /// Adds the interface from the middle of a file.
-fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) {
+fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bol) {
     static FILES: AtomicUsize = AtomicUsize::new(0);
     let file = (std::process::id(), FILES.fetch_add(1, Ordering::Relaxed));
     let file = std::env::temp_dir().join(format!("antt-facade-{file:?}.stored"));
@@ -122,7 +122,7 @@ fn add_stored(project: &mut Project, interface: &[u8], is_passed_on: bool) {
     project.add_stored_interface(records, path, 6, length, &rest[..16], true, is_passed_on);
 }
 
-fn step_over_stored(library: &str, below: &[(&[u8], bool)], text: &str) -> Result<Vec<u8>, Error> {
+fn step_over_stored(library: &str, below: &[(&[u8], bol)], text: &str) -> Result<Vec<u8>, Error> {
     let mut project = Project::default();
     for (interface, is_passed_on) in below {
         add_stored(&mut project, interface, *is_passed_on);
@@ -204,7 +204,7 @@ fn damaged_after(interface: &[u8], marker: &str, text: &str) -> Vec<u8> {
     damaged
 }
 
-/// It is too large to be read at once.
+/// It is to large to be read at once.
 fn large_library() -> Vec<u8> {
     let number = |name: String| format!("abbrev pub {name} : ℕ\n{name} = 7\n");
     let others = (0..2000).map(|index| number(format!("n{index}")));

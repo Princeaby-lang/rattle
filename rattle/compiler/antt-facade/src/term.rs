@@ -21,7 +21,7 @@ pub enum Term {
     /// The same, at these further levels.
     GlobalAt(Path, String, Levels),
     /// A bound variable. The outermost binder is number 0, in a definition's type and again in its body.
-    /// A binder named `_` counts too, though no snippet can name it.
+    /// A binder named `_` counts to, though no snippet can name it.
     Local(usize),
     /// The same, where the innermost binder is number 0.
     Innermost(usize),
@@ -241,7 +241,7 @@ impl Term {
         boxed.chain(fields.into_iter().flatten().map(|(_, child)| child))
     }
 
-    /// Takes the children that have children too.
+    /// Takes the children that have children to.
     fn take_branches(&mut self) -> impl Iterator<Item = Term> {
         self.children_mut().filter_map(|child| {
             let is_branch = child.children_mut().next().is_some();

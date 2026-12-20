@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits}
 use X86.Config.Config.{CpuModel, CpuModel-asReported}
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
+  Bol, List, Nat, Option, [], eqBits, eqNat, false, none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌,
   ◌++◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Prog.{Unmodelled}
@@ -107,7 +107,7 @@ unfoldable pub held : (index : Bits 32) → Sem (Option (Bits 64))
 held index = askPlatform (PlatformReq.readMsr index)
 
 -- Bit 15 of IA32_PERF_CAPABILITIES lists Intel's metrics.
-unfoldable pub hasMetrics : Sem Bool
+unfoldable pub hasMetrics : Sem Bol
 hasMetrics = do
   let index = Bits.ofNat 32 IntelMsr.perfCapabilities
   pure (! (← cpu).lacksMsr index && Bits.bit (← MsrRule.observe constant (← held index)) 15)
@@ -165,8 +165,8 @@ setting reg = do
     | none ↦ pure none
   ]
 
-unfoldable pub isSet : (reg bit : Nat) → Sem Bool
+unfoldable pub isSet : (reg bit : Nat) → Sem Bol
 isSet reg bit = do pure (Option.any (λ x. Bits.bit x bit) (← setting reg))
 
-unfoldable pub freezesInSmm : Sem Bool
+unfoldable pub freezesInSmm : Sem Bol
 freezesInSmm = isSet IntelMsr.perfCapabilities 12

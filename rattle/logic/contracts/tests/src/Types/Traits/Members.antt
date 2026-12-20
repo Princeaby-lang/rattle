@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A struct whose invariant is a bound's ghost member, and a function pointer whose contract is too.
+-- A struct whose invariant is a bound's ghost member, and a function pointer whose contract is to.
 -- Both carry the predicate in their names.
 --
 --     trait Source { ghost valid; fn make() -> u8 ensures { valid result }; }
@@ -20,13 +20,13 @@ from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌⊢◌
 from RattleAssertions.Quantifiers use truth
 from RattleContracts.Bounds {𝓁} use has_method, impl_method, satisfying, the_method
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, known_from, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Objects {𝓁} use
     FnPointer, argument, arrow, arrow_below, pointer_in, pointer_out
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_by, invoking_method, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof, portable
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof, portable
 from RattleContractsTests.Support.Targets use ValidTarget, as_target
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
 from RattleContractsTests.Types.Traits.Library {𝓁} use simple
@@ -45,7 +45,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, nil, number, number_of, pair
 from RattleOwnership.Name {𝓁} use Name, Subtype, a_predicate, datum, item, predicate_of, sub_datum
 from RattleOwnership.Needs use CallShape
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use reference, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -61,16 +61,16 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Objects {𝓁} use bundled, fn_pointer_type, named_contract
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Observing use observed_always, observed_possible
 from RattleTypes.Rules.Ownership {𝓁} use pack, subtype, unpack
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Logic use Lift
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -216,7 +216,7 @@ app =
       })
       [ (0, main_code), (392, make_code), (393, keep_code) ]
 
--- ---- Proofs
+-- ---- Profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   invariance : (F : Valid → Value → Formula) (P : Valid) (m : Model) (v : Value) (b : Name)
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (checks : Sees library.exports) where
   checked_in : (P : Valid) (n : Value) → mean (fvalid P n) ⊢ own (Checked P) nil (wrapping n)
   checked_in P n =
-      choosing _ (n, refl) itself
+      chosing _ (n, refl) itself
       ⨾ same (mean (fchecked P (wrapping n)))
       ⨾ pack nil (wrapping n) (checks.defines {id = 390} {d = owning fchecked} refl) checked_type
           (datum (a_predicate P))
@@ -338,11 +338,11 @@ abbrev linked : ValidTarget → Executable
 linked target =
     portable target [ library, app ] 0 (int_type u8) partial_fold λ v. scalar_model v ≡ number 7
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (linked target)
-    → ExecutableProof (linked target)
-proof target inside =
-    plain_proof inside refl
+    → ExecutableProf (linked target)
+prof target inside =
+    plain_prof inside refl
       (apart (inside.sees.0 & no_more)
           λ R S runtime checks. library_proved ⦃R = R⦄ ⦃S = S⦄ checks runtime.fn_pointers,
         (apart (inside.sees.0 & inside.sees.1.0 & no_more)
@@ -352,7 +352,7 @@ proof target inside =
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub stays_valid : (target : ValidTarget) → IsAdequate (linked target)
-stays_valid target = passes (linked target) (record { checks = refl; proof = proof target })
+stays_valid target = passes (linked target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. linked (as_target chip)
 it_runs = refl

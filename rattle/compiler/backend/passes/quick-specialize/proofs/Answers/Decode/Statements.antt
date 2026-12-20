@@ -14,25 +14,25 @@ pub mod AfterBody
 from Prim.Native.Nat use ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Decoding use Extended, Step
 from Rattle.specializer.specs.Internal.Nested.Reading use ReadsAll
 from Rattle.specializer.specs.Lemmas.Building use forgets_no_variable
 from Rattle.specializer.specs.Lemmas.Decoding.Enclosing use
-    can_read_inside, ends_block, ends_loop, exits, goes_on_inside, is_block, opens_block,
-    opens_loop, popped
+    can_read_inside, ends_block, ends_lop, exits, goes_on_inside, is_block, opens_block,
+    opens_lop, popped
 from Rattle.specializer.specs.Lemmas.Decoding.Extending use no_value, stays
 from Rattle.specializer.specs.Lemmas.Decoding.Keys use adds_arm, adds_last, adds_none
 from Rattle.specializer.specs.Lemmas.Decoding.Leaving use
     declined, reads_exit, reads_none, reads_to_the_end
-from Rattle.specializer.specs.Lemmas.Decoding.Nesting use reads_block, reads_loop
+from Rattle.specializer.specs.Lemmas.Decoding.Nesting use reads_block, reads_lop
 from Rattle.specializer.specs.Lemmas.Decoding.Owing use
     by_the_rest, can_read_on, in_place, one_more, resumes, starts, stops
 from Rattle.specializer.specs.Lemmas.Terms.Lists use found
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Members use in_at
 from native.List use length
 from std.List use [], ◌∷◌
@@ -83,12 +83,12 @@ decode-statements-after_last_arm-returns known =
       stored = closes.stored;
     })
 
-pub decode-statements-after_loop-returns : goal.decode-statements-after_loop-returns-goal
-decode-statements-after_loop-returns known =
+pub decode-statements-after_lop-returns : goal.decode-statements-after_lop-returns-goal
+decode-statements-after_lop-returns known =
     rw (ended_at known.args.d known.end-d, ended_at known.args.b known.end-b)
       λ _ _ (outer, pushed, ends).
         rw (popped _ _ outer known.pop.result _ pushed known.pop.ensures.value,
-            known.close_loop.ensures.value)
+            known.close_lop.ensures.value)
           (ends _)
 
 pub decode-statements-go_on-returns : goal.decode-statements-go_on-returns-goal
@@ -164,44 +164,44 @@ decode-statements-open_block-returns known =
                     closes.does (closes.adds, closes.no_leaf, closes.shape);
             }))
 
-pub decode-statements-open_loop-returns : goal.decode-statements-open_loop-returns-goal
-decode-statements-open_loop-returns known =
-    let opens = known.open_loop.ensures in
+pub decode-statements-open_lop-returns : goal.decode-statements-open_lop-returns-goal
+decode-statements-open_lop-returns known =
+    let opens = known.open_lop.ensures in
     let ready = known.requires in
     let targets = known.args.d.old.targets in
-    let floor = known.len-floor.result in
-    let opened = opens_loop targets known.args.b.old ready.can.0 _ floor refl in
+    let flor = known.len-flor.result in
+    let opened = opens_lop targets known.args.b.old ready.can.0 _ flor refl in
     rw (known.end-b, known.end-d, known.push.ensures.items, opens.position, opens.is)
       (record { can = can_read_inside ready.can (opened, refl) refl; marks = ready.marks },
         λ _ inner. (targets, inner.targets,
-          λ loops. record {
-            whole = ends_loop _ (goes_on_inside opened refl inner.whole);
+          λ lops. record {
+            whole = ends_lop _ (goes_on_inside opened refl inner.whole);
             targets = refl;
             counts = inner.counts;
             step =
-                reads_loop known.args.b.old known.args.d.old _ floor _ _ _ _ loops
-                  (rw (← opens.position) known.open_loop.range,
-                    rw opens.is at known.len-floor.ensures.value)
+                reads_lop known.args.b.old known.args.d.old _ flor _ _ _ _ lops
+                  (rw (← opens.position) known.open_lop.range,
+                    rw opens.is at known.len-flor.ensures.value)
                   inner.step refl;
           }))
 
-pub decode-statements-read_all_keys-loop-keyed-init :
-    goal.decode-statements-read_all_keys-loop-keyed-init-goal
-decode-statements-read_all_keys-loop-keyed-init known = λ _. adds_none _ _
+pub decode-statements-read_all_keys-lop-keyed-init :
+    goal.decode-statements-read_all_keys-lop-keyed-init-goal
+decode-statements-read_all_keys-lop-keyed-init known = λ _. adds_none _ _
 
-pub decode-statements-read_all_keys-loop-keyed-preserved :
-    goal.decode-statements-read_all_keys-loop-keyed-preserved-goal
-decode-statements-read_all_keys-loop-keyed-preserved known = λ otherwise.
+pub decode-statements-read_all_keys-lop-keyed-preserved :
+    goal.decode-statements-read_all_keys-lop-keyed-preserved-goal
+decode-statements-read_all_keys-lop-keyed-preserved known = λ otherwise.
     adds_arm _ _ _
       (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        (known.loop-keyed.invariant otherwise))
+        (known.lop-keyed.invariant otherwise))
       (rw known.clone.ensures.value at known.read_keys.ensures.value)
 
 pub decode-statements-read_all_keys-returns : goal.decode-statements-read_all_keys-returns-goal
 decode-statements-read_all_keys-returns known = λ otherwise.
     adds_last _
       (rw (rw known.in-None.is at known.next.ensures.value.lower).0 at
-        (known.loop-keyed.invariant otherwise))
+        (known.lop-keyed.invariant otherwise))
       (rw known.empty.ensures.value at known.read_keys-2.ensures.value)
 
 pub decode-statements-read_body-returns-clause-whole :
@@ -218,15 +218,15 @@ decode-statements-read_body-returns-clause-step known =
       (grind_qf known.run.ensures.value.0) (grind_qf known.run.ensures.value.0)
       known.run.ensures.value.1.step
 
-pub decode-statements-read_covering_keys-loop-rest-init :
-    goal.decode-statements-read_covering_keys-loop-rest-init-goal
-decode-statements-read_covering_keys-loop-rest-init known =
+pub decode-statements-read_covering_keys-lop-rest-init :
+    goal.decode-statements-read_covering_keys-lop-rest-init-goal
+decode-statements-read_covering_keys-lop-rest-init known =
     (known.args.first.now, known.clone-keys.ensures.value, adds_none _ _)
 
-pub decode-statements-read_covering_keys-loop-rest-preserved :
-    goal.decode-statements-read_covering_keys-loop-rest-preserved-goal
-decode-statements-read_covering_keys-loop-rest-preserved known =
-    let (_, is, so_far) = known.loop-rest.invariant in
+pub decode-statements-read_covering_keys-lop-rest-preserved :
+    goal.decode-statements-read_covering_keys-lop-rest-preserved-goal
+decode-statements-read_covering_keys-lop-rest-preserved known =
+    let (_, is, so_far) = known.lop-rest.invariant in
     (known.in-Some.field-0, known.clone-keys-in-Some.ensures.value,
       adds_arm _ _ _ (rw (rw known.in-Some.is at known.next.ensures.value.lower) at so_far)
         (rw is at known.read_keys.ensures.value))
@@ -234,7 +234,7 @@ decode-statements-read_covering_keys-loop-rest-preserved known =
 pub decode-statements-read_covering_keys-returns :
     goal.decode-statements-read_covering_keys-returns-goal
 decode-statements-read_covering_keys-returns known =
-    let (_, _, so_far) = known.loop-rest.invariant in
+    let (_, _, so_far) = known.lop-rest.invariant in
     adds_last _ (rw (rw known.in-None.is at known.next.ensures.value.lower).0 at so_far)
       (rw known.empty.ensures.value at known.read_keys-2.ensures.value)
 
@@ -284,20 +284,20 @@ decode-statements-read_exit-returns-clause-step known = elim known.if-depth-len.
         (declined _ _ _, refl))
 ]
 
-pub decode-statements-read_keys-loop-keys-init :
-    goal.decode-statements-read_keys-loop-keys-init-goal
-decode-statements-read_keys-loop-keys-init known = search bounds
+pub decode-statements-read_keys-lop-keys-init :
+    goal.decode-statements-read_keys-lop-keys-init-goal
+decode-statements-read_keys-lop-keys-init known = search bounds
 
-pub decode-statements-read_keys-loop-keys-preserved :
-    goal.decode-statements-read_keys-loop-keys-preserved-goal
-decode-statements-read_keys-loop-keys-preserved known = grind (usual, common_steps)
+pub decode-statements-read_keys-lop-keys-preserved :
+    goal.decode-statements-read_keys-lop-keys-preserved-goal
+decode-statements-read_keys-lop-keys-preserved known = grind (usual, common_steps)
 
 pub decode-statements-read_keys-returns : goal.decode-statements-read_keys-returns-goal
 decode-statements-read_keys-returns known = grind (usual, common_steps)
 
-pub decode-statements-read_statements-loop-body-init :
-    goal.decode-statements-read_statements-loop-body-init-goal
-decode-statements-read_statements-loop-body-init known =
+pub decode-statements-read_statements-lop-body-init :
+    goal.decode-statements-read_statements-lop-body-init-goal
+decode-statements-read_statements-lop-body-init known =
     (λ p. p, in_place known.requires (refl, refl) (reads_none _ _ _))
 
 pub decode-statements-read_statements-returns-else-next :
@@ -305,7 +305,7 @@ pub decode-statements-read_statements-returns-else-next :
 decode-statements-read_statements-returns-else-next known =
     let so_far =
       (simp (known.end-d, known.end-b) at
-        (bridge.beside known.args.d.new known.loop-body.invariant.1)).0 in
+        (bridge.beside known.args.d.new known.lop-body.invariant.1)).0 in
     bridge.but known.args.d.new (
       simp (known.end-d, known.end-b)
         (record {
@@ -322,7 +322,7 @@ pub decode-statements-read_statements-open_statement-inside-requires :
     goal.decode-statements-read_statements-open_statement-inside-requires-goal
 decode-statements-read_statements-open_statement-inside-requires known =
     let (same_b, same_d) = known.read_leaf.ensures.left (grind_qf only known.if-not-read_leaf) in
-    rw (same_b, same_d) (can_read_on known.requires known.loop-body.invariant.1)
+    rw (same_b, same_d) (can_read_on known.requires known.lop-body.invariant.1)
 
 pub decode-statements-read_statements-returns-then-not-read_leaf :
     goal.decode-statements-read_statements-returns-then-not-read_leaf-goal
@@ -342,9 +342,9 @@ decode-statements-read_statements-returns-then-not-read_leaf known =
                         one_more _ _
                           (rw (rw known.in-Some.is at known.next-statement.ensures.value.lower) at (
                             (simp known.end-b at
-                              (bridge.beside known.args.b.new known.loop-body.invariant.1)).0))
+                              (bridge.beside known.args.b.new known.lop-body.invariant.1)).0))
                           ((simp known.end-b at
-                            (bridge.beside known.args.b.new known.loop-body.invariant.0)).0)
+                            (bridge.beside known.args.b.new known.lop-body.invariant.0)).0)
                           read in
                       (by_the_rest _ so_far known.requires, stops _ so_far);
             })
@@ -358,18 +358,18 @@ decode-statements-read_statements-returns-then-not-is_reachable known =
       stops _
         (one_more _ _
           (rw (rw known.in-Some.is at known.next-statement.ensures.value.lower) at
-            known.loop-body.invariant.1)
-          known.loop-body.invariant.0
+            known.lop-body.invariant.1)
+          known.lop-body.invariant.0
           (known.read_leaf.ensures.read (grind (usual, known.if-not-read_leaf))))
         (grind (usual, known.if-not-read_leaf)) in
     grind_qf
 
-pub decode-statements-read_statements-loop-body-preserved :
-    goal.decode-statements-read_statements-loop-body-preserved-goal
-decode-statements-read_statements-loop-body-preserved known =
+pub decode-statements-read_statements-lop-body-preserved :
+    goal.decode-statements-read_statements-lop-body-preserved-goal
+decode-statements-read_statements-lop-body-preserved known =
     (λ _. grind (usual, known.if-not-read_leaf),
       one_more _ _
         (rw (rw known.in-Some.is at known.next-statement.ensures.value.lower) at
-          known.loop-body.invariant.1)
-        known.loop-body.invariant.0
+          known.lop-body.invariant.1)
+        known.lop-body.invariant.0
         (known.read_leaf.ensures.read (grind (usual, known.if-not-read_leaf))))

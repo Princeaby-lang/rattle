@@ -8,8 +8,8 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from RattleLanguage.Options use is_some
-from native.Bool use all_below, eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, ◌||◌
+from native.Bol use all_below, eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, ◌||◌
 from std.Option use Option, none, some
 
 pub record Byte : Type 0 where
@@ -44,16 +44,16 @@ settled (suc width) word fill =
     settled width word fill
     + 256 ^ width * (elim (word width).bits [ some n ↦ n % 256 | none ↦ digit fill width ])
 
-abbrev pub is_known : (width : ℕ) → Word → Bool
+abbrev pub is_known : (width : ℕ) → Word → Bol
 is_known width word = all_below width λ index. is_some (word index).bits
 
 abbrev pub number_in : (width : ℕ) → Word → Option ℕ
 number_in width word = cond (is_known width word) (some (settled width word 0)) none
 
-abbrev pub is_marked : (width : ℕ) → Word → Bool
+abbrev pub is_marked : (width : ℕ) → Word → Bol
 is_marked width word = not (all_below width λ index. not (is_some (word index).mark))
 
-abbrev pub has_mark : (object : ℕ) → Byte → Bool
+abbrev pub has_mark : (object : ℕ) → Byte → Bol
 has_mark object it = elim it.mark [ some own ↦ eqb own object | none ↦ false ]
 
 -- The object that the whole word points into.
@@ -63,14 +63,14 @@ target_of word = elim (word 0).mark [
   | none ↦ none
 ]
 
-abbrev pub is_zero : Byte → Bool
+abbrev pub is_zero : Byte → Bol
 is_zero it = elim it.bits [ some n ↦ eqb (n % 256) 0 | none ↦ false ]
 
 -- The bytes from this one on are zero.
-abbrev pub ends_at : (width : ℕ) → Word → Bool
+abbrev pub ends_at : (width : ℕ) → Word → Bol
 ends_at width word = all_below 8 λ index. ltb index width || is_zero (word index)
 
-abbrev pub is_blank : (width : ℕ) → Word → Bool
+abbrev pub is_blank : (width : ℕ) → Word → Bol
 is_blank width word =
     all_below width λ index. not (is_some (word index).bits || is_some (word index).mark)
 

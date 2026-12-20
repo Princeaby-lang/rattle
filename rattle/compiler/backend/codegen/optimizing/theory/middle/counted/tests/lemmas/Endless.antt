@@ -1,9 +1,9 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Loops that may go on forever. Dropping one is no refinement, whatever the pass checks.
+-- Lops that may go on forever. Dropping one is no refinement, whatever the pass checks.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌-◌, ◌^◌
-from Rattle.counted_tests.specs.Lemmas.Loops use bound, counting, with_loop, without_loop
+from Rattle.counted_tests.specs.Lemmas.Lops use bound, counting, with_lop, without_lop
 from Rattle.mid.specs.Graph use Code, jump, return
 from Rattle.mid.specs.Meaning use Regs, State, effect, finish, meaning, state, step
 from Rattle.mid.specs.Ops use bin, compare
@@ -11,8 +11,8 @@ from Rattle.mid.types use Cond, Operand
 from Rattle.wide_run.specs.Run use
     Act, AreWords, Comes, Fresh, Fun, Junk, Mem, comes_later, comes_now, go, grant, ret, ◌⊑◌
 from RattleLemmas.Memory use unmapped, update
-from native.Bool use eqb, leb
-from std.Bool use false, not, true
+from native.Bol use eqb, leb
+from std.Bol use false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, ◌≡◌
@@ -47,12 +47,12 @@ words zero = omega
 words (suc zero) = omega
 words (suc (suc _)) = omega
 
-mod _ (loop : Code) (Inside : State → Type 0) where
+mod _ (lop : Code) (Inside : State → Type 0) where
   abbrev source : Fun
-  source = meaning (with_loop loop (return []))
+  source = meaning (with_lop lop (return []))
 
   abbrev target : Fun
-  target = meaning (without_loop (return []))
+  target = meaning (without_lop (return []))
 
   abbrev Stays : Act State → Type 0
   Stays (go next _) = (junk : Junk) → Inside (next junk)
@@ -84,22 +84,22 @@ mod _ (loop : Code) (Inside : State → Type 0) where
         ]
 
 -- The places that a run passes, with registers of which P holds.
-data Round (loop : Code) (P : Regs → Type 0) : State → Type 0 where
-  entering : {ρ : Regs} {area : ℕ} → P ρ → Round loop P (state ([], jump 0) ρ area)
-  at_entry : {ρ : Regs} {area : ℕ} → P ρ → Round loop P (state ([], jump 1) ρ area)
-  at_head : {ρ : Regs} {area : ℕ} → P ρ → Round loop P (state loop ρ area)
-  at_end : {ρ : Regs} {area : ℕ} → P ρ → Round loop P (state ([], loop.1) ρ area)
+data Round (lop : Code) (P : Regs → Type 0) : State → Type 0 where
+  entering : {ρ : Regs} {area : ℕ} → P ρ → Round lop P (state ([], jump 0) ρ area)
+  at_entry : {ρ : Regs} {area : ℕ} → P ρ → Round lop P (state ([], jump 1) ρ area)
+  at_head : {ρ : Regs} {area : ℕ} → P ρ → Round lop P (state lop ρ area)
+  at_end : {ρ : Regs} {area : ℕ} → P ρ → Round lop P (state ([], lop.1) ρ area)
 
 abbrev MustStay : Code → Type 1
-MustStay loop = ¬ (meaning (with_loop loop (return [])) ⊑ meaning (without_loop (return [])))
+MustStay lop = ¬ (meaning (with_lop lop (return [])) ⊑ meaning (without_lop (return [])))
 
 abbrev Keeps : Code → (Regs → Type 0) → Type 0
-Keeps loop P =
+Keeps lop P =
     (s : State) (m : Mem)
-    → Round loop P s
-    → Stays loop (Round loop P) ((source loop (Round loop P)).act s m)
+    → Round lop P s
+    → Stays lop (Round lop P) ((source lop (Round lop P)).act s m)
 
--- ---- loop {}
+-- ---- lop {}
 abbrev spin : Code
 spin = ([], jump 1)
 
@@ -110,8 +110,8 @@ spins _ _ (at_entry _) = λ _. at_head tt
 spins _ _ (at_head _) = λ _. at_head tt
 spins _ _ (at_end _) = λ _. at_head tt
 
-pub an_empty_loop_stays : MustStay spin
-an_empty_loop_stays = must_stay spin _ (λ _. entering tt) spins
+pub an_empty_lop_stays : MustStay spin
+an_empty_lop_stays = must_stay spin _ (λ _. entering tt) spins
 
 -- ---- every word is at most the largest
 abbrev to_most : Code

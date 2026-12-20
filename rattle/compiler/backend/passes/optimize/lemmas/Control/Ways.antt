@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir_optimizer.specs.Control.Cursors use Follows, Takes
 from Rattle.mir_optimizer.specs.Control.Leaving use
-    LeafObeys, MayCopy, Obeys, ObeysInside, Rule, Split, any_exit, has_shape, in_block, in_loop,
+    LeafObeys, MayCopy, Obeys, ObeysInside, Rule, Split, any_exit, has_shape, in_block, in_lop,
     in_storage, is_tail, last_if, no_exit
 from Rattle.mir_optimizer.specs.Control.Points use Grows
 from Rattle.mir_optimizer.specs.Control.Ways use
@@ -20,7 +20,7 @@ from Rattle.mir_optimizer.specs.Lemmas.Control.Charts use
     still_follows, still_found, still_jumps, still_lands, still_open, still_plain, still_reaches,
     still_targets, with_live
 from Rattle.mir_optimizer.specs.Lemmas.Control.Leaving use
-    Implies, at_compound, at_leaf, inside_more, is_shaped, loop_more, obeys_more
+    Implies, at_compound, at_leaf, inside_more, is_shaped, lop_more, obeys_more
 from Rattle.mir_optimizer.specs.Lemmas.Control.Points use found_in_range
 from Rattle.mir_optimizer.specs.Traversal.Walking use IsLeaf
 from Rattle.mir_optimizer.specs.Types.Control.PassesControl use Control
@@ -34,7 +34,7 @@ from RattleLanguage.Syntax use Body, Statement, exit, skip, ◌⨾◌
 from RattleLists.Cases use by_test
 from RattleMirOptimizer.Control use ends_function, is_straight
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use some as Some
@@ -165,7 +165,7 @@ mod _ (chart : Chart) where
         ])
 
   -- An exit that isn't last doesn't rely on what comes next.
-  anywhere : (around : Around) (next : ℕ) (test : Bool)
+  anywhere : (around : Around) (next : ℕ) (test : Bol)
       → test ≡ false
       → Implies (last_if test (way chart around)) (way chart (record around { next = next }))
   anywhere _ _ _ never _ _ _ it = record {
@@ -178,7 +178,7 @@ mod _ (chart : Chart) where
     ];
   }
 
-  if_last : (around : Around) (next : ℕ) (test : Bool)
+  if_last : (around : Around) (next : ℕ) (test : Bol)
       → next ≡ around.next
       → Implies (last_if test (way chart around)) (way chart (record around { next = next }))
   if_last _ _ _ same _ _ _ it = record {
@@ -207,7 +207,7 @@ mod _ (control : Control) (live : List ℕ) where
       let it = (at_leaf _ (exit depth) rest shapes refl h).0 in (it.target, it.found)
   first_target _ _ _ _ = tt
 
-  pub jumps_if_told : (storages id fall : ℕ) (answer : Bool)
+  pub jumps_if_told : (storages id fall : ℕ) (answer : Bol)
       → IsClosed (chart_of control live)
       → TellsJump control id answer
       → answer ≡ true
@@ -222,7 +222,7 @@ mod _ (control : Control) (live : List ℕ) where
           | inr leads ↦ inl ((reached_is_there chart storages id fall reaches, plain), leads)
         ]
 
-  pub plain_if_told : (storages id fall : ℕ) (answer : Bool)
+  pub plain_if_told : (storages id fall : ℕ) (answer : Bol)
       → TellsJump control id answer
       → answer ≡ false
       → Reaches (chart_of control live) storages id fall
@@ -419,7 +419,7 @@ mod _ {around : Around} {it : Statement} {shapes : Measured} {first count : ℕ}
             numbered = inner.numbered;
             shaped = inner.shaped;
             others = λ i late short.
-                by_test (native.Bool.eqb i fewer)
+                by_test (native.Bol.eqb i fewer)
                   (λ same.
                     let here : last ≡ first + i = grind_qf only (same, is_last) in
                     subst (Lands (opened chart last)) here (lands_once_open chart last plain))
@@ -469,10 +469,10 @@ mod _ {chart : Chart} {storages id : ℕ} (can : CanRun chart storages id) (copy
       by_route _ _ (next, follows) =
           rw same.0 (inl next, follows_copy _ can.code.at copy.at same.2 same.3 follows)
 
--- ## Blocks, loops and storages
+-- ## Blocks, lops and storages
 
 mod _ {a b : Chart} (more : Extends a b) (around : Around) where
-  deeper : (scope top next depth : ℕ) (l h last here : Bool)
+  deeper : (scope top next depth : ℕ) (l h last here : Bol)
       → get_elem? b.nodes scope ≡ Some (Node.Scope top around.scope)
       → ((id : ℕ)
           → Arrives b around id l h
@@ -496,7 +496,7 @@ mod _ {a b : Chart} (more : Extends a b) (around : Around) where
     keeps_pinned own end pinned plain follows = (plain,
         obeys_more (body_of inner.body) _ _ inner.shapes.now (rule own.is_pinned refl) follows)
       where
-        rule : (flag : Bool)
+        rule : (flag : Bol)
             → own.is_pinned ≡ flag
             → Implies (in_block own (way a around)) (in_kept (way b (record around { next = end })))
         rule _ _ zero _ _ _ = tt
@@ -527,7 +527,7 @@ mod _ {a b : Chart} (more : Extends a b) (around : Around) where
         → (own.needs_block ≡ true → Jumps a around.storages around.next)
         → CanDrop around own inner fall a
         → CanWrite (record around { scope = scope }) inner fall b
-    writes_dropped own scope fall found loose jumps (next, follows) =
+    writes_dropped own scope fall found lose jumps (next, follows) =
         (still_reaches more around.storages around.next fall next,
           obeys_more (body_of inner.body) _ _ inner.shapes.now rule follows)
       where
@@ -538,27 +538,27 @@ mod _ {a b : Chart} (more : Extends a b) (around : Around) where
           arrives =
               by_test l (λ last. inr (inr (last, refl)))
                 λ early. inr (
-                  inl (by_test h (λ here. here) λ away. absurd (false≢true (sym loose ∙ pins away)),
+                  inl (by_test h (λ here. here) λ away. absurd (false≢true (sym lose ∙ pins away)),
                     still_jumps more around.storages around.next (jumps (needs early))));
         }
         rule (suc depth) l h it =
-            deeper scope around.next around.next depth l h l h found (λ _ p. p) (rw loose at it)
+            deeper scope around.next around.next depth l h l h found (λ _ p. p) (rw lose at it)
 
-    pub loop_later : Follows (in_loop (way a around)) inner → Follows (in_loop (way b around)) inner
-    loop_later =
+    pub lop_later : Follows (in_lop (way a around)) inner → Follows (in_lop (way b around)) inner
+    lop_later =
         obeys_more (body_of inner.body) _ _ inner.shapes.now
-          (loop_more (way a around) (way b around) (still_a_way more around))
+          (lop_more (way a around) (way b around) (still_a_way more around))
 
-    pub writes_loop : (top scope : ℕ)
+    pub writes_lop : (top scope : ℕ)
         → get_elem? b.nodes scope ≡ Some (Node.Scope top around.scope)
         → Lands b top
-        → Follows (in_loop (way a around)) inner
+        → Follows (in_lop (way a around)) inner
         → CanWrite (record around { next = top; scope = scope }) inner top b
-    writes_loop top scope found lands follows =
+    writes_lop top scope found lands follows =
         (inl (inl lands), obeys_more (body_of inner.body) _ _ inner.shapes.now rule follows)
       where
         rule :
-            Implies (in_loop (way a around)) (way b (record around { next = top; scope = scope }))
+            Implies (in_lop (way a around)) (way b (record around { next = top; scope = scope }))
         rule zero _ _ _ = record {
           target = top;
           found = innermost around.scope found;

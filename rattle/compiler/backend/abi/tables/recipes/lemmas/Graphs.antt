@@ -23,7 +23,7 @@ from Rattle.recipes.specs.Lemmas.Meanings use
 from Rattle.recipes.specs.Lemmas.Results use
     AreResults, AreTerms, Gives, IsAllowed, Keeps, Results, World, is_argument, lifted, makes_term,
     takes_argument
-from Rattle.recipes.specs.Loops use Pairs, Repeats, again, never, no_pairs, times
+from Rattle.recipes.specs.Lops use Pairs, Repeats, again, never, no_pairs, times
 from Rattle.recipes.specs.Slots use is_plain, is_risky, request_for
 from Rattle.recipes.specs.Types.SlotsAsk use Ask
 from Rattle.recipes.types use
@@ -34,7 +34,7 @@ from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use Term
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
-    Concrete, Environment, a_const, add_terms, concrete_term, environment_by, fits_usize, lookup,
+    Concrete, Environment, a_const, add_terms, concrete_term, environment_by, fits_usize, lokup,
     part_of
 from RattleLists.Cases use not_none, same_found, same_some
 from RattleLists.Elements use at_below, at_front, front_or_end, is_below, mapped_at
@@ -43,9 +43,9 @@ from RattleTables.Recipe use Meets, is_offset
 from RattleTables.Requests use FieldPath, Request
 from RattleTables.Steps use Found, a_table, a_value, arguments_of
 from RattleTables.Table use IsIn, Table, value_table
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -358,13 +358,13 @@ mod _ (world : World) where
               still_outer next.keeps (same_outer (is_risky term) ∙ next.same.4) known.has_outer;
         })
     where
-      same_answers : (test : Bool)
+      same_answers : (test : Bol)
           → (cond test (with_risky does.between does.value) does.between).answers
             ≡ does.between.answers
       same_answers true = refl
       same_answers false = refl
 
-      same_outer : (test : Bool)
+      same_outer : (test : Bol)
           → (cond test (with_risky does.between does.value) does.between).outer ≡ does.between.outer
       same_outer true = refl
       same_outer false = refl
@@ -443,7 +443,7 @@ mod _ (world : World) where
 
   -- ## Slots
 
-  abbrev formula_for : Wanted → Bool → List ℕ → FieldPath → Formula
+  abbrev formula_for : Wanted → Bol → List ℕ → FieldPath → Formula
   formula_for wanted is_free terms path = record {
     shape = wanted_shape wanted is_free;
     operation = wanted_operation wanted;
@@ -452,7 +452,7 @@ mod _ (world : World) where
     path = path;
   }
 
-  ask_is_fine : (wanted : Wanted) (is_free : Bool) (terms : List ℕ) (path : FieldPath)
+  ask_is_fine : (wanted : Wanted) (is_free : Bol) (terms : List ℕ) (path : FieldPath)
       → IsTotal world (formula_for wanted is_free terms path)
         × ((values : List Concrete) → IsAllowed world (wanted_operation wanted) values)
   ask_is_fine Wanted.Nothing _ _ _ = (λ _ _. refl, λ _. tt)
@@ -478,7 +478,7 @@ mod _ (world : World) where
       ap (is_offset world.declarations) (sym (same_some same)))
 
   pub meets :
-      (wanted : Wanted) (is_free : Bool) (terms : List ℕ) (path : FieldPath)
+      (wanted : Wanted) (is_free : Bol) (terms : List ℕ) (path : FieldPath)
       (environment : Environment) {found : Found}
       → meaning_in world environment (formula_for wanted is_free terms path) ≡ some found
       → MeetsIfAny environment found (request_for wanted terms path)
@@ -486,33 +486,33 @@ mod _ (world : World) where
   meets Wanted.Nothing _ _ _ _ same =
       (tt, λ _. ap (is_offset world.declarations) (sym (same_some same)))
   meets (Wanted.Term term) true _ _ environment same =
-      let (is_it, is_plain) = is_value (lookup environment term) same in
+      let (is_it, is_plain) = is_value (lokup environment term) same in
       (λ value found. inl (is_it value found), λ _. is_plain)
   meets (Wanted.Term term) false _ _ environment same =
-      let (is_it, is_plain) = is_value (lookup environment term) same in
+      let (is_it, is_plain) = is_value (lokup environment term) same in
       (λ value found. inl (is_it value found), λ _. is_plain)
   meets (Wanted.Offset term) _ terms path environment same =
-      let (_, one, later) = bound_from (lookup environment term) _ same in
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ later in
+      let (_, one, later) = bound_from (lokup environment term) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ later in
       (rw one is_it, λ wrong. absurd (cc only wrong))
   meets (Wanted.Field term) _ terms path environment same =
-      let (_, one, later) = bound_from (lookup environment term) _ same in
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ later in
+      let (_, one, later) = bound_from (lokup environment term) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ later in
       (rw one is_it, λ _. ap (is_offset world.declarations) (sym (same_some is_it)))
   meets (Wanted.Callee id) _ terms path environment same =
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ same in
       (rw two is_it, λ _. ap (is_offset world.declarations) (sym (same_some is_it)))
   meets (Wanted.Method term index) _ terms path environment same =
-      let (_, one, later) = bound_from (lookup environment term) _ same in
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ later in
+      let (_, one, later) = bound_from (lokup environment term) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ later in
       (rw (one, two) is_it, λ _. ap (is_offset world.declarations) (sym (same_some is_it)))
   meets (Wanted.Vtable term) _ terms path environment same =
-      let (_, one, later) = bound_from (lookup environment term) _ same in
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ later in
+      let (_, one, later) = bound_from (lokup environment term) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ later in
       (rw one is_it, λ _. ap (is_offset world.declarations) (sym (same_some is_it)))
   meets (Wanted.Constant term index) _ terms path environment same =
-      let (_, one, later) = bound_from (lookup environment term) _ same in
-      let (_, two, is_it) = bound_from (traverse (lookup environment) terms) _ later in
+      let (_, one, later) = bound_from (lokup environment term) _ same in
+      let (_, two, is_it) = bound_from (traverse (lokup environment) terms) _ later in
       (rw one is_it, λ _. ap (is_offset world.declarations) (sym (same_some is_it)))
 
   pub record HasAnswers (graph : Values) (environment : Environment) (asks : List Ask)
@@ -522,7 +522,7 @@ mod _ (world : World) where
     pub each :
         Pairs
           (λ ask it.
-            (is_free : Bool) × Gives world results it
+            (is_free : Bol) × Gives world results it
               (meaning_in world environment (ask_formula ask is_free)))
           asks graph.answers
 
@@ -531,7 +531,7 @@ mod _ (world : World) where
       → Knows world old environment results
       → (does : AddsAnswer old it new) → IsTotal world it
       → ((all : List Concrete)
-          → (it.shape ≡ Shape.Node → traverse (lookup environment) it.terms ≡ some all)
+          → (it.shape ≡ Shape.Node → traverse (lokup environment) it.terms ≡ some all)
           → IsAllowed world it.operation all)
       → (more : Results) × Knows world new environment more
         × Keeps world results more
@@ -550,7 +550,7 @@ mod _ (world : World) where
   AreUsable environment uses =
       (it : Use) (values : List Concrete)
       → IsIn it uses
-      → traverse (lookup environment) it.terms ≡ some values
+      → traverse (lokup environment) it.terms ≡ some values
       → IsAllowed world (Operation.WithCode it.callee it.copy) values
 
   pub adds_asks : {uses : List Use} {old new : Values} {environment : Environment} {asks : List Ask}
@@ -650,7 +650,7 @@ has_only_terms generics = along_it (at_start generics.parameter_count)
             ∙ (own_arguments (suc count)).1)
           refl
 
-    same_nodes : (test : Bool) (it : Values) (value : Value)
+    same_nodes : (test : Bol) (it : Values) (value : Value)
         → (cond test (with_risky it value) it).nodes ≡ it.nodes
     same_nodes true _ _ = refl
     same_nodes false _ _ = refl

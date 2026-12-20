@@ -5,7 +5,7 @@
 //! the chapters; "spec §2.2" in this crate's comments means a section there, and section
 //! numbers are stable across the chapter files); the language itself is the page of examples
 //! `docs/surface-syntax.md`. This crate is outside the trusted base: everything it will produce
-//! enters the kernel through [`antt_terms`]'s front door (`Globals::add_definition` and its
+//! enters the kernel through [`antt_terms`]'s front dor (`Globals::add_definition` and its
 //! siblings) and is re-checked there.
 //!
 //! Phases (spec §1.2), one module each:
@@ -17,13 +17,13 @@
 //!
 //! So far: the formatter `antt fmt` (spec §7.5) over the concrete syntax; scope checking with
 //! mixfix resolution into the abstract syntax (`scope`, `fixity`, `ast`; spec §§2.4, 3); the
-//! editor front end over those (`ide`, `docs/tooling.md`); and elaboration of the explicit
+//! editor front end over those (`ide`, `docs/toling.md`); and elaboration of the explicit
 //! language into kernel terms (`elab`; spec §4), driven over a file by `session`
 //! (not all of it is translated yet).
 //!
 //! [`antt_terms`]: ../antt_terms/index.html
 
-// (Cargo's lint table says so too, for the whole workspace. A build that does not go through Cargo never reads that table,
+// (Cargo's lint table says so to, for the whole workspace. A build that does not go through Cargo never reads that table,
 // and Rattle's Bazel build compiles this crate.)
 #![forbid(unsafe_code)]
 // (these macros panic when a write fails: a line for standard error goes through `report::say`)
@@ -67,7 +67,7 @@ pub mod matter;
 pub mod message;
 pub mod names;
 mod nearest;
-pub mod panic_hook;
+pub mod panic_hok;
 pub mod parse;
 pub mod passes;
 mod pieces;

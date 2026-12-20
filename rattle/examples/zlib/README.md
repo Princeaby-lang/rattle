@@ -24,13 +24,13 @@ pub fn decode(stream: &[u8]) -> Option<Vec<u8>>
 }
 ```
 
-The core of the format is the loop in [`format/src/deflate.rt`](format/src/deflate.rt), where each symbol is a byte, the end of a block, or a copy of earlier output.
+The core of the format is the lop in [`format/src/deflate.rt`](format/src/deflate.rt), where each symbol is a byte, the end of a block, or a copy of earlier output.
 
 ```rattle
 fn symbols(literals: &Code, distances: &Code, mut out: Vec<u8>, input: &mut Bits) -> Option<Vec<u8>>
     ensures { result leaving input.new ≡ twin.symbols literals.now distances.now out input.old }
 {
-    loop {
+    lop {
         let s = literals.symbol(input)?;
         if s < 256 {
             out.push(s as u8);
@@ -46,7 +46,7 @@ fn symbols(literals: &Code, distances: &Code, mut out: Vec<u8>, input: &mut Bits
 }
 ```
 
-The correctness theorem is then the contracts of `compress` and `decompress` in [`zip/src/lib.rt`](zip/src/lib.rt). As in zlib, both write into a buffer provided by the caller. `compress` writes a stream that the reference decodes to the input. `decompress` writes what the reference returns whenever that fits in the buffer, and returns an error otherwise: `TooSmall` if the buffer filled up before the stream ended, or `Invalid` if the stream is malformed. The contract also allows `TooSmall` for any malformed stream. The crate is marked `#![total]`, so both functions are additionally proven to terminate and to never panic. The only way for them to fail is to run out of heap or stack memory.
+The correctness theorem is then the contracts of `compress` and `decompress` in [`zip/src/lib.rt`](zip/src/lib.rt). As in zlib, both write into a buffer provided by the caller. `compress` writes a stream that the reference decodes to the input. `decompress` writes what the reference returns whenever that fits in the buffer, and returns an error otherwise: `ToSmall` if the buffer filled up before the stream ended, or `Invalid` if the stream is malformed. The contract also allows `ToSmall` for any malformed stream. The crate is marked `#![total]`, so both functions are additionally proven to terminate and to never panic. The only way for them to fail is to run out of heap or stack memory.
 
 ```rattle
 pub fn compress(data: &[u8], level: u8, out: &mut [u8]) -> usize
@@ -60,12 +60,12 @@ pub fn decompress(stream: &[u8], out: &mut [u8]) -> Result<usize, Error>
         elim result [
           | Ok n ↦ (n ≤ length out.new) × (twin.decode stream.now ≡ Some (take n out.new))
           | Err Error.Invalid ↦ twin.decode stream.now ≡ None
-          | Err Error.TooSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
+          | Err Error.ToSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new < length all
         ]
     }
 ```
 
-The round-trip theorem in [`round_trip/src/main.rt`](round_trip/src/main.rt) follows from these two contracts, and needs no hand-written proof.
+The round-trip theorem in [`round_trip/src/main.rt`](round_trip/src/main.rt) follows from these two contracts, and needs no hand-written prof.
 
 ```rattle
 fn round_trip(data: &[u8], level: u8) -> Option<Vec<u8>>
@@ -102,13 +102,13 @@ abbrev pub Inflates : (input out : List ℕ) → Result (ℕ × ℕ) Error → T
 Inflates input out (Ok n) =
     (inflate input ≡ some (take n.0 out, drop n.1 input)) × n.0 ≤ length out × n.1 ≤ length input
 Inflates input out (Err Error.Invalid) = inflate input ≡ none
-Inflates input out (Err Error.TooSmall) =
+Inflates input out (Err Error.ToSmall) =
     (all : List ℕ × List ℕ) → inflate input ≡ some all → length out < length all.0
 ```
 
 Each implementation declares these two functions with the same contracts.
 
-**1. lean-zip's algorithm.** [`variants/lean_zip`](variants/lean_zip/src/lib.rt) calls our Rattle version of lean-zip's [encoder](../../third_party/lean-zip/lean_deflate/src/lib.rt) ([proof](../../third_party/lean-zip/lean_deflate/proofs/Lib.antt)) and [decoder](../../third_party/lean-zip/lean_inflate/src/lib.rt) ([proof](../../third_party/lean-zip/lean_inflate/proofs/Blocks.antt)).
+**1. lean-zip's algorithm.** [`variants/lean_zip`](variants/lean_zip/src/lib.rt) calls our Rattle version of lean-zip's [encoder](../../third_party/lean-zip/lean_deflate/src/lib.rt) ([prof](../../third_party/lean-zip/lean_deflate/profs/Lib.antt)) and [decoder](../../third_party/lean-zip/lean_inflate/src/lib.rt) ([prof](../../third_party/lean-zip/lean_inflate/profs/Blocks.antt)).
 
 ```rattle
 pub fn deflate(data: &[u8], level: u8, out: &mut [u8]) -> usize
@@ -125,7 +125,7 @@ pub fn inflate(input: &[u8], out: &mut [u8]) -> Result<(usize, usize), Error>
 }
 ```
 
-**2. A faster algorithm.** [`variants/faster`](variants/faster/src/lib.rt) calls the faster [encoder](deflate/src/lib.rt) ([proof](deflate/proofs/Lib.antt)) and [decoder](inflate/src/lib.rt) ([proof](inflate/proofs/Blocks.antt)) that use a different algorithm than lean-zip, tuned mainly on lean-zip's benchmark set (Silesia and Canterbury).
+**2. A faster algorithm.** [`variants/faster`](variants/faster/src/lib.rt) calls the faster [encoder](deflate/src/lib.rt) ([prof](deflate/profs/Lib.antt)) and [decoder](inflate/src/lib.rt) ([prof](inflate/profs/Blocks.antt)) that use a different algorithm than lean-zip, tuned mainly on lean-zip's benchmark set (Silesia and Canterbury).
 
 ```rattle
 pub fn deflate(data: &[u8], level: u8, out: &mut [u8]) -> usize
@@ -159,21 +159,21 @@ pub fn inflate(input: &[u8], out: &mut [u8]) -> Result<(usize, usize), Error>
 }
 ```
 
-A caller only sees these contracts, so swapping implementations is a choice in [`BUILD.bazel`](BUILD.bazel), and no proof above them changes.
+A caller only sees these contracts, so swapping implementations is a choice in [`BUILD.bazel`](BUILD.bazel), and no prof above them changes.
 
 ## The Algorithms
 
-**Compression.** Most of a compressor is heuristics for finding repeated data, and these need no functional specification. The search can only emit output through [`Blocks`](blocks/src/lib.rt), whose contracts require each token to describe the next bytes of the input. A poor heuristic can then produce a larger stream, but never a wrong one.
+**Compression.** Most of a compressor is heuristics for finding repeated data, and these need no functional specification. The search can only emit output through [`Blocks`](blocks/src/lib.rt), whose contracts require each token to describe the next bytes of the input. A por heuristic can then produce a larger stream, but never a wrong one.
 
 ```rattle
 pub fn repeat(&mut self, distance: usize, len: usize)
-    requires room { 0 < self.old.room }
+    requires rom { 0 < self.old.rom }
     requires next { specs.IsMatch self.old.input self.old.at distance len }
     ensures kept { specs.Keeps self.old self.new }
-    ensures moves { (self.new.at ≡ self.old.at + len) × (self.new.room + 1 ≡ self.old.room) }
+    ensures moves { (self.new.at ≡ self.old.at + len) × (self.new.rom + 1 ≡ self.old.rom) }
 ```
 
-lean-zip follows zlib at its middle levels: it [walks a chain](../../third_party/lean-zip/lean_matches/src/chains.rt) of earlier positions with the same hash, and [takes a match](../../third_party/lean-zip/lean_matches/src/lazy.rt) unless a better one starts just after it. From level 6 on, the faster algorithm instead works on 4 KiB of input at a time. It [links](deflate/src/links.rt) each position to an earlier candidate, and [`plan`](deflate/src/planned.rt) then walks backward, choosing at each position the step that makes the rest cheapest under [estimated prices](deflate/src/prices.rt). `plan` has no `ensures` clause at all. A final pass follows the plan and compares each match against the input, which is what the contract of `repeat` requires.
+lean-zip follows zlib at its middle levels: it [walks a chain](../../third_party/lean-zip/lean_matches/src/chains.rt) of earlier positions with the same hash, and [takes a match](../../third_party/lean-zip/lean_matches/src/lazy.rt) unless a better one starts just after it. From level 6 on, the faster algorithm instead works on 4 KiB of input at a time. It [links](deflate/src/links.rt) each position to an earlier candidate, and [`plan`](deflate/src/planned.rt) then walks backward, chosing at each position the step that makes the rest cheapest under [estimated prices](deflate/src/prices.rt). `plan` has no `ensures` clause at all. A final pass follows the plan and compares each match against the input, which is what the contract of `repeat` requires.
 
 ```rattle
 'steps: while at < stop {
@@ -192,11 +192,11 @@ lean-zip follows zlib at its middle levels: it [walks a chain](../../third_party
 }
 ```
 
-**Decompression.** The reference decoder reads one symbol at a time. The faster decoder builds [tables](inflate/src/tables.rt) in which one entry can hold two literals or an entire match, and [its inner loop](inflate/src/symbols.rt) applies either kind without branching on which it is. Here nothing can be checked after the fact, so the proof is a simulation: [every entry](inflate/specs/Entries.antt) is shown to advance the reference decoder by the same bits and to produce the same bytes.
+**Decompression.** The reference decoder reads one symbol at a time. The faster decoder builds [tables](inflate/src/tables.rt) in which one entry can hold two literals or an entire match, and [its inner lop](inflate/src/symbols.rt) applies either kind without branching on which it is. Here nothing can be checked after the fact, so the prof is a simulation: [every entry](inflate/specs/Entries.antt) is shown to advance the reference decoder by the same bits and to produce the same bytes.
 
 ## Inline Assembly
 
-The `assembly` variant adds six kernels written as [`asm fn`s](../../logic/assembly/README.md). It also restructures the search at levels 1, 2, 6 and 7 to suit them. Each kernel has a contract, machine code and a Rattle body, and both the machine code and the body are proven equal to [a twin](deflate/specs/Passes.antt). Callers only see the contract, so the theorems above cover the executable with the assembly linked in. The shortest kernel (abridged) hashes eight positions of the input per iteration, and its proof is in [`HashPass.antt`](deflate/proofs/HashPass.antt).
+The `assembly` variant adds six kernels written as [`asm fn`s](../../logic/assembly/README.md). It also restructures the search at levels 1, 2, 6 and 7 to suit them. Each kernel has a contract, machine code and a Rattle body, and both the machine code and the body are proven equal to [a twin](deflate/specs/Passes.antt). Callers only see the contract, so the theorems above cover the executable with the assembly linked in. The shortest kernel (abridged) hashes eight positions of the input per iteration, and its prof is in [`HashPass.antt`](deflate/profs/HashPass.antt).
 
 ```rattle
 asm fn hash_pass(data: &[u8], from: usize, key: u64, hashes: &mut [u64; STRETCH])

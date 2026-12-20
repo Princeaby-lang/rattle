@@ -7,8 +7,8 @@ from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌≤◌
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private, lies_on, own_part
 from RattleFunction.Operations use is_readable, is_writable
 from RattleFunction.Processor use Cpu, Processor, Setting, in_cache
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from RattleFunction.Proofs.Frame use private_unless_owned
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from RattleFunction.Profs.Frame use private_unless_owned
 from RattleFunction.Simulation use InSync, State, encoding, plain_rights, the_cache
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Options use any, is_some
@@ -16,14 +16,14 @@ from RattleLanguage.Value use BlockId
 use RattleMachine.History
 from RattleMemory.Memory use Block, Memory, ThreadId
 from RattleThreads.Build use Build, Region, setting_of
-from RattleThreads.Proofs.Protocol use Spare, plainly
-from RattleThreads.Proofs.Solo.Plans use Given, Plan, after_code, assuming
-from RattleThreads.Proofs.Solo.Ranks use if_stepped
+from RattleThreads.Profs.Protocol use Spare, plainly
+from RattleThreads.Profs.Solo.Plans use Given, Plan, after_code, assuming
+from RattleThreads.Profs.Solo.Ranks use if_stepped
 from RattleThreads.Stubs use
     Condition, RunsTo, RunsWithin, has_run, knows_image, runs_one, stack_below
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -41,7 +41,7 @@ IsFreeBelow setting top memory =
     → own_part setting memory id ≡ some block
     → lies_on (range top (end_of setting.stack - top)) block.addresses ≡ true
 
-pub both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_hold : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold true _ holds = (refl, holds)
 both_hold false _ never = absurd (false≢true never)
 
@@ -72,7 +72,7 @@ private_is_in_no_block setting memory id block address private found has =
         private).1 in
     false≢true (sym (ap not (any_at (has_byte address) memory id block found has)) ∙ unused)
 
-writable_is_readable : (private live written touched constant imaged fixed also : Bool)
+writable_is_readable : (private live written touched constant imaged fixed also : Bol)
     → (written ≡ true → touched ≡ true)
     → (also ≡ true → fixed ≡ true)
     → (private || live && written) || imaged || also ≡ true
@@ -92,9 +92,9 @@ written_is_touched touched address holds =
       found.2 (both_hold found.1.writes (in_range found.1.location.addresses address) found.3).1
 
 mod _ {processor : Processor} {build : Build processor} {given : Given build} {id : ThreadId}
-    {region : Region} {Both : (spare : Spare) → State processor → Type 0} {mir : Bool}
+    {region : Region} {Both : (spare : Spare) → State processor → Type 0} {mir : Bol}
     {spare : Spare} where
-  pub by_plain_instruction : {code : Bool} (now : State processor)
+  pub by_plain_instruction : {code : Bol} (now : State processor)
       → processor.MayRun build.host.image
           (plain_rights processor (setting_of build region) now)
           now.cpu
@@ -115,7 +115,7 @@ mod _ {processor : Processor} {build : Build processor} {given : Given build} {i
       → ((last : Cpu processor.Registers) (n : ℕ)
           → Then last
           → Plan given id region Both mir true spare (moved now last n))
-      → (code : Bool)
+      → (code : Bol)
       → ((last : Cpu processor.Registers) (n : ℕ)
           → Then last
           → Plan given id region Both mir code spare (moved now last n))
@@ -129,7 +129,7 @@ mod _ {processor : Processor} {build : Build processor} {given : Given build} {i
 
   -- The stretch may have no instruction, so what follows it can't count on one.
   pub after_stretch :
-      (now : State processor) (Then : Condition build) (code : Bool) (top : ℕ) (also : ℕ → Bool)
+      (now : State processor) (Then : Condition build) (code : Bol) (top : ℕ) (also : ℕ → Bol)
       → IsFreeBelow (setting_of build region) top now.memory
       → InSync processor (setting_of build region) now
       → ((address : ℕ)

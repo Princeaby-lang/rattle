@@ -8,7 +8,7 @@ from RattleTableRuntime.Language use Name, Procedure
 from RattleTableRuntime.Meaning use Caller, Memory, Postcondition, Runs, Variables
 from RattleTableRuntime.Procedures use procedure_named
 from native.List use length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -21,15 +21,15 @@ abbrev pub followed_by : Variables → Variables → Variables
 followed_by [] others = others
 followed_by (first ∷ rest) others = first ∷ followed_by rest others
 
--- This only keeps a call from unfolding in its caller's proof.
-pub record Called (room : ℕ) (Call : Name → List ℕ → Memory → Postcondition → Type 0) (name : Name)
+-- This only keeps a call from unfolding in its caller's prof.
+pub record Called (rom : ℕ) (Call : Name → List ℕ → Memory → Postcondition → Type 0) (name : Name)
     (arguments : List ℕ) (memory : Memory) (Return : Postcondition) : Type 0 where
   pub runs : Call name arguments memory Return
 
 abbrev pub Enters :
     Caller
     → (Call : Name → List ℕ → Memory → Postcondition → Type 0)
-      (Try : Bool → Name → List ℕ → Memory → Postcondition → Type 0)
+      (Try : Bol → Name → List ℕ → Memory → Postcondition → Type 0)
     → Procedure
     → List ℕ
     → Memory
@@ -41,18 +41,18 @@ Enters caller Call Try it arguments memory Return =
         λ rest. Runs caller Call Try Return it.body (λ _ _. ⊥) (followed_by arguments rest) memory
 
 -- The caller, as the inside of an `attempt` sees it.
-abbrev pub trying : Caller → (may_fail : Bool) → Caller
+abbrev pub trying : Caller → (may_fail : Bol) → Caller
 trying caller may_fail = record caller { MayAbort = may_fail ≡ true; is_trying = true }
 
-unfoldable pub Nested : (room : ℕ) → Caller → Name → List ℕ → Memory → Postcondition → Type 0
+unfoldable pub Nested : (rom : ℕ) → Caller → Name → List ℕ → Memory → Postcondition → Type 0
 Nested zero = λ _ _ _ _ _. ⊥
-Nested (suc room) = λ caller name.
-    Enters caller (Called room (Nested room caller))
-      (λ may_fail. Called room (Nested room (trying caller may_fail))) (procedure_named name)
+Nested (suc rom) = λ caller name.
+    Enters caller (Called rom (Nested rom caller))
+      (λ may_fail. Called rom (Nested rom (trying caller may_fail))) (procedure_named name)
 
--- There is `room` on the stack for that many calls.
-abbrev pub Calls : Caller → (room : ℕ) → Name → List ℕ → Memory → Postcondition → Type 0
-Calls caller room = Called room (Nested room caller)
+-- There is `rom` on the stack for that many calls.
+abbrev pub Calls : Caller → (rom : ℕ) → Name → List ℕ → Memory → Postcondition → Type 0
+Calls caller rom = Called rom (Nested rom caller)
 
-abbrev pub Tries : Caller → (room : ℕ) → Bool → Name → List ℕ → Memory → Postcondition → Type 0
-Tries caller room may_fail = Calls (trying caller may_fail) room
+abbrev pub Tries : Caller → (rom : ℕ) → Bol → Name → List ℕ → Memory → Postcondition → Type 0
+Tries caller rom may_fail = Calls (trying caller may_fail) rom

@@ -1,38 +1,38 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Where keys are distinct, a look-up finds the only match, and a part that is as large as the whole is all of it.
+-- Where keys are distinct, a lok-up finds the only match, and a part that is as large as the whole is all of it.
 mod Counting {𝓁} where
 from Prim.Native.Nat use ◌+◌, ◌≤◌
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Traits.Cmp use IsEquivalence, IsPartialEquivalence
 from Rattle.std.specs.Collections.Hashed use AreDistinct, includes, is_entry, value_of
 from Rattle.std.specs.Lemmas.Distinct use equal_keys
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌∙◌, ◌≡◌
 
-abbrev pub matches : {V : Type 0} (same : V → V → Bool) → V → Option V → Bool
+abbrev pub matches : {V : Type 0} (same : V → V → Bol) → V → Option V → Bol
 matches _ _ none = false
 matches same value (some own) = same value own
 
-mod _ {K V : Type 0} {eq : K → K → Bool} (keys : IsEquivalence eq) (same : V → V → Bool) where
+mod _ {K V : Type 0} {eq : K → K → Bol} (keys : IsEquivalence eq) (same : V → V → Bol) where
   no_entry : (entry : K × V) (list : List (K × V))
       → value_of (eq entry.0) list ≡ none
       → is_entry eq same entry list ≡ false
   no_entry _ [] _ = refl
   no_entry entry (_ ∷ rest) lacks = grind only (lacks, no_entry entry rest)
 
-  pub by_lookup : (entry : K × V) (list : List (K × V))
+  pub by_lokup : (entry : K × V) (list : List (K × V))
       → AreDistinct eq list
       → is_entry eq same entry list ≡ matches same entry.1 (value_of (eq entry.0) list)
-  by_lookup _ [] _ = refl
-  by_lookup entry (own ∷ rest) (absent, distinct) =
-      by_bool (eq entry.0 own.0)
+  by_lokup _ [] _ = refl
+  by_lokup entry (own ∷ rest) (absent, distinct) =
+      by_bol (eq entry.0 own.0)
         (λ e. grind only (e, no_entry entry rest (equal_keys keys rest entry.0 own.0 e ∙ absent)))
-        λ e. grind only (e, by_lookup entry rest distinct)
+        λ e. grind only (e, by_lokup entry rest distinct)
 
   widened : (first : K × V) (whole part : List (K × V))
       → includes eq same whole part ≡ true
@@ -62,7 +62,7 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (keys : IsEquivalence eq) (same : V
         → Without entry list
     without _ [] e = absurd (grind only e)
     without entry (own ∷ rest) e =
-        by_bool (is_entry eq same entry rest)
+        by_bol (is_entry eq same entry rest)
           (λ is_later.
             let it = without entry rest is_later in
             record {

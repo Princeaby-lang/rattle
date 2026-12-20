@@ -15,9 +15,9 @@ pub(super) struct UsedHere {
     means: OpenedFrom,
     fixity: Option<Fixity>,
     /// its line was read here, and not with the header
-    late: bool,
+    late: bol,
     /// it is told with the others of its kind ([`Scoper::plain_names_in_force`])
-    plain: bool,
+    plain: bol,
 }
 
 /// What is told with each group, until a block or a line begins or ends, or a name is bound that a line brings.
@@ -25,12 +25,12 @@ pub(super) struct UsedHere {
 pub(super) struct InForce {
     /// [`Scoper::used_in_force`]
     used: std::cell::OnceCell<Vec<OpenedHere>>,
-    /// [`Scoper::covered_for_good`]
+    /// [`Scoper::covered_for_god`]
     covered: std::cell::OnceCell<Vec<String>>,
 }
 
 /// Whether it is a block's table behind a name that has arguments, so that a line gives it the rest of its terms.
-fn takes_the_rest(table: &ModuleExports) -> bool {
+fn takes_the_rest(table: &ModuleExports) -> bol {
     let given = &table.taken_at;
     table.block_in > 0 && !given.is_empty() && !given.is_same() && given.all_given()
 }
@@ -40,7 +40,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn make_the_parameters(
         &mut self,
         admit: &mut dyn Admit,
-        (hint, public): (&str, bool),
+        (hint, public): (&str, bol),
         at: Span,
     ) -> SResult<(Option<Scoped>, Import)> {
         let mut g = self.new_group(None, true);
@@ -56,7 +56,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         admit: &mut dyn Admit,
         built: Result<crate::session::entry::Built<'t>, b::Misuse>,
-        public: bool,
+        public: bol,
     ) -> SResult<(Option<Scoped>, Import)> {
         let built = built.unwrap_or_else(|m| crate::build::scope_checker_misused_the_builder(&m));
         let mut g = built.into_scoped();
@@ -115,10 +115,10 @@ impl<'a, 't> Scoper<'a, 't> {
             TextSet::from_iter(waiting.filter_map(|it| self.text(it.local()).rsplit('.').next()));
         for group in std::mem::take(&mut self.empty_groups) {
             let (path, at) = (group.whole(self.src, self.toks), self.span(group.path));
-            let rooted = group.rooted(self.src, self.toks);
-            if !rooted && later.contains(antt_text::show::first_name(&path)) {
+            let roted = group.roted(self.src, self.toks);
+            if !roted && later.contains(antt_text::show::first_name(&path)) {
                 self.empty_groups.push(group);
-            } else if let Err(e) = self.module_at_the_end_of(&path, rooted, at) {
+            } else if let Err(e) = self.module_at_the_end_of(&path, roted, at) {
                 let e = self.or_for_a_refused_leaf(e);
                 if e.kind != ScopeErrorKind::NotChecked {
                     self.empty_groups_refused.push(e);
@@ -131,24 +131,24 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn module_at_the_end_of(
         &self,
         path: &str,
-        rooted: bool,
+        roted: bol,
         at: Span,
     ) -> SResult<Arc<ModuleExports>> {
         // (`_` is no item's name, so the walk ends at the module)
         let names = &format!("{path}._");
-        if let Some((table, "_")) = self.module_path_read(Dotted { rooted, names }, at)
+        if let Some((table, "_")) = self.module_path_read(Dotted { roted, names }, at)
             && let Some(table) = self.for_a_line(table)
         {
             return Ok(table);
         }
         let first = antt_text::show::first_name(path);
-        let past = |e| self.or_past_what_hides(e, (first, rooted));
-        let block = self.block_named(first).filter(|_| !rooted);
+        let past = |e| self.or_past_what_hides(e, (first, roted));
+        let block = self.block_named(first).filter(|_| !roted);
         if let Some((k, _)) = block.filter(|it| self.is_below(it.0).is_some()) {
             let line = self.line_below(k, at)?;
             return (self.finds(at, Finding::LineBeginsAtABlockBelow { line })).map_err(past);
         }
-        let begins = || self.path_begins(Dotted { rooted, names });
+        let begins = || self.path_begins(Dotted { roted, names });
         let bars = match self.asked.for_what_only_a_refusal_tells(begins) {
             it if matches!(it, Begins::Own(_)) || self.named.by_the_own_path.get() => {
                 return self.finds(at, Finding::UseOfTheFilesOwnPath);
@@ -157,22 +157,22 @@ impl<'a, 't> Scoper<'a, 't> {
                 let whole = format!("{module}.{rest}");
                 self.not_had_on_the_way(whole.trim_end_matches("._"), "_", true)
             }
-            _ => self.not_had_on_the_way(path, "_", rooted),
+            _ => self.not_had_on_the_way(path, "_", roted),
         };
         let names = path;
         match bars {
-            Some(bars) => self.err(at, Self::barred(Dotted { rooted, names }, bars)),
+            Some(bars) => self.err(at, Self::barred(Dotted { roted, names }, bars)),
             None => {
-                let path = Self::dotted_name(Dotted { rooted, names });
+                let path = Self::dotted_name(Dotted { roted, names });
                 (self.finds(at, Finding::PathOfAUseLeadsToNoModule { path })).map_err(past)
             }
         }
     }
 
     /// `e`, with the way to the child or library `first`, if a name of a named block hides it.
-    fn or_past_what_hides(&self, mut e: ScopeError, (first, rooted): (&str, bool)) -> ScopeError {
+    fn or_past_what_hides(&self, mut e: ScopeError, (first, roted): (&str, bol)) -> ScopeError {
         let library = || self.leads_on(first).then(|| first.to_string());
-        let hidden = (!rooted && self.frames.a_table_has(first))
+        let hidden = (!roted && self.frames.a_table_has(first))
             .then(|| self.own_child_named(first).or_else(library));
         if let Some(it) = hidden.flatten() {
             let it = crate::names::written_behind_package(&self.mounts.written(&it));
@@ -186,7 +186,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn late_line(
         &mut self,
         u: &'a cst::UseDecl,
-        marks: (bool, bool),
+        marks: (bol, bol),
         admit: &mut dyn Admit,
     ) -> SResult<Vec<Scoped>> {
         self.known = None;
@@ -214,7 +214,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the ids are of rows that the line asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         let lines = self.lines_in_hand();
         let brought = (lines.used[had.0..].iter()).map(|row| UsedHere {
             plain: in_the_body
@@ -278,7 +278,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// What the rows pass that `leaves` have made or marked.
     fn passed_by_the_rows_of(&self, leaves: &[cst::UseLeaf]) -> impl Iterator<Item = &Passes> {
-        let named = move |row: &str, module: bool| {
+        let named = move |row: &str, module: bol| {
             (leaves.iter().filter(|it| it.groups.is_empty() == module))
                 .any(|it| self.last_name(it.local()) == row)
         };
@@ -367,7 +367,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     fn late_leaves(
         &mut self,
-        (u, marks): (&'a cst::UseDecl, (bool, bool)),
+        (u, marks): (&'a cst::UseDecl, (bol, bol)),
         leaves: &[cst::UseLeaf],
         (back, admit): (&mut Vec<Scoped>, &mut dyn Admit),
     ) -> SResult<()> {
@@ -396,12 +396,12 @@ impl<'a, 't> Scoper<'a, 't> {
                 return self.finds(at, Finding::ModulePassedOnAmongDeclarations);
             }
         }
-        let (rooted, first) = (
-            some.rooted(self.src, self.toks),
+        let (roted, first) = (
+            some.roted(self.src, self.toks),
             antt_text::show::first_name(path),
         );
         // (`use T.{T}` further down leaves the module in sight, if `T` is a type)
-        let held = (plain || self.in_a_named_block()) && !rooted;
+        let held = (plain || self.in_a_named_block()) && !roted;
         let taken = self.covered_before_a_dot(path).filter(|_| held);
         let itself =
             |it: &(_, Takes)| matches!(it.1, Takes::Line(_, true) | Takes::Applied(_, true));
@@ -409,12 +409,12 @@ impl<'a, 't> Scoper<'a, 't> {
         let read = (|| {
             if taken.is_some() && self.covered_before_a_dot(path).is_some() {
                 (self.refuse_hidden_as((first, path, at), false, taken))
-                    .map_err(|e| self.or_past_what_hides(e, (first, rooted)))?;
+                    .map_err(|e| self.or_past_what_hides(e, (first, roted)))?;
             }
             let brought = (self.frames.qualifier(first)).is_some_and(|it| self.holds_the_block(it));
-            let a_block = !rooted && (brought || self.block_named(first).is_some());
+            let a_block = !roted && (brought || self.block_named(first).is_some());
             if plain && self.lines_of == FILE && !a_block {
-                if !rooted && self.a_block_that_has(first, false).is_some() {
+                if !roted && self.a_block_that_has(first, false).is_some() {
                     return self.err(at, self.is_not_in_scope(first));
                 }
                 return self.err(
@@ -428,9 +428,9 @@ impl<'a, 't> Scoper<'a, 't> {
             // (all paths are read before a leaf hides their first name)
             Ok(match plain {
                 true => {
-                    Vec::from_iter(leaves.iter().map(|it| self.path_of_a_late_leaf(it, rooted)))
+                    Vec::from_iter(leaves.iter().map(|it| self.path_of_a_late_leaf(it, roted)))
                 }
-                false => vec![Ok((self.module_at_the_end_of(path, rooted, at)?, None, at))],
+                false => vec![Ok((self.module_at_the_end_of(path, roted, at)?, None, at))],
             })
         })();
         (below.into_iter()).for_each(|(at, it)| self.frames.cover(at, it));
@@ -445,7 +445,7 @@ impl<'a, 't> Scoper<'a, 't> {
         }
         if plain {
             for (leaf, from) in leaves.iter().zip(read) {
-                match from.and_then(|it| self.plain_late_leaf((u, leaf), it, rooted, admit)) {
+                match from.and_then(|it| self.plain_late_leaf((u, leaf), it, roted, admit)) {
                     Err(e) if !leaf.public => {
                         self.refuse_leaves(admit, std::slice::from_ref(leaf), e);
                     }
@@ -489,14 +489,14 @@ impl<'a, 't> Scoper<'a, 't> {
             (it, whole.get(path.len() + 1..).map(String::from))
         };
         let leaves = Vec::from_iter(leaves.iter().map(item));
-        self.late_leaves_from((table, at), (&leaves, [in_the_body, false, rooted]), admit)
+        self.late_leaves_from((table, at), (&leaves, [in_the_body, false, roted]), admit)
     }
 
     /// The table from which a leaf of a line among declarations takes, if the line applies nothing; with what is taken, and the place of the path to it, which is read as a term's is.
     fn path_of_a_late_leaf(
         &self,
         leaf: &cst::UseLeaf,
-        rooted: bool,
+        roted: bol,
     ) -> SResult<(Arc<ModuleExports>, Option<String>, Span)> {
         let whole = leaf.whole(self.src, self.toks);
         let path = match whole.rsplit_once('.') {
@@ -504,13 +504,13 @@ impl<'a, 't> Scoper<'a, 't> {
             _ => &whole,
         };
         let at = leaf.place_of(self.src, self.toks, path.split('.').count());
-        let mut from = (self.module_at_the_end_of(path, rooted, at), path);
+        let mut from = (self.module_at_the_end_of(path, roted, at), path);
         let an_item = whole.len() > path.len();
         // (the last name may be a type's, whose members come first; or its module is still to be fetched)
         if let (true, Some((before, last))) = (an_item, path.rsplit_once('.'))
             && (from.0.is_err() || self.named.came_by_a_row.get())
             && let was = (self.asked.after_a_refusal).replace(from.0.is_err())
-            && let above = self.module_at_the_end_of(before, rooted, at)
+            && let above = self.module_at_the_end_of(before, roted, at)
             && let (Ok(above), ()) = (above, self.asked.after_a_refusal.set(was))
             && match from.0 {
                 Ok(_) => self.is_a_member_behind_a_row(&above, last, &whole[path.len() + 1..]),
@@ -520,14 +520,14 @@ impl<'a, 't> Scoper<'a, 't> {
             from = (Ok(above), before);
         }
         // (or the first, if a line has brought it)
-        if let (Err(_), true, false) = (&from.0, an_item, rooted)
-            && let (Some(of), None) = (self.type_named(path), self.lookup_local(path))
+        if let (Err(_), true, false) = (&from.0, an_item, roted)
+            && let (Some(of), None) = (self.type_named(path), self.lokup_local(path))
             && let member = &whole[path.len() + 1..]
             && (self.block_named(path).is_none() || self.has_member(of, member))
             && let Some(it) = self.frames.means(path)
         {
             // (a member alone, from a table that shows it under its own name)
-            let con = self.globals.looks().con_of(of, member);
+            let con = self.globals.loks().con_of(of, member);
             let shows = |(table, spelling): &(Arc<ModuleExports>, String)| {
                 let rows = self.asked.named(table, con.map_or(spelling, |_| member));
                 Some(
@@ -543,11 +543,11 @@ impl<'a, 't> Scoper<'a, 't> {
                 let (name, member) = (crate::names::shown(path), crate::names::shown(member));
                 return self.err(at, format!("`{name}` is a type here, and no line has brought it from a module that shows a member `{member}` of it: write the member behind the type's name, or begin at its module"));
             };
-            self.lookup_frames(path);
+            self.lokup_frames(path);
             return Ok((Arc::clone(table), Some(format!("{spelling}.{member}")), at));
         }
         let table = from.0?;
-        if an_item && !rooted && !path.contains('.') {
+        if an_item && !roted && !path.contains('.') {
             self.is_not_covered(path, &whole[path.len() + 1..], &table, self.span(leaf.path))?;
         }
         Ok((table, whole.get(from.1.len() + 1..).map(String::from), at))
@@ -557,7 +557,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         (u, leaf): (&'a cst::UseDecl, &cst::UseLeaf),
         (table, item, at): (Arc<ModuleExports>, Option<String>, Span),
-        rooted: bool,
+        roted: bol,
         admit: &mut dyn Admit,
     ) -> SResult<()> {
         // (not one that begins at a type: its path does not name the module)
@@ -566,14 +566,14 @@ impl<'a, 't> Scoper<'a, 't> {
             (self.frames.lines_mut(self.lines_of).read).push((u, Arc::clone(&table)));
         }
         let (from, leaves) = ((table, at), [(leaf, item)]);
-        self.late_leaves_from(from, (&leaves, [true, true, rooted]), admit)
+        self.late_leaves_from(from, (&leaves, [true, true, roted]), admit)
     }
 
     /// `leaves`, each with the item that it takes from `table`, to which the path at `at` leads.
     fn late_leaves_from(
         &mut self,
         (table, at): (Arc<ModuleExports>, Span),
-        (leaves, [in_the_body, plain, rooted]): (&[(&cst::UseLeaf, Option<String>)], [bool; 3]),
+        (leaves, [in_the_body, plain, roted]): (&[(&cst::UseLeaf, Option<String>)], [bol; 3]),
         admit: &mut dyn Admit,
     ) -> SResult<()> {
         let module = table.module.clone();
@@ -596,7 +596,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     true => LeafForm::Module,
                     false => LeafForm::Item,
                 }),
-                written: Some(if rooted { "package." } else { "" }),
+                written: Some(if roted { "package." } else { "" }),
                 applied: Vec::new(),
             };
             if item.is_none() && self.is_open(&table) {
@@ -654,7 +654,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
             let a_type = self.type_named(local);
             let through = item.map_or(local.into(), |it| format!("{local}.{}", it.name.text));
-            if (leaf.whole(self.src, self.toks) == through && !rooted && self.in_a_named_block())
+            if (leaf.whole(self.src, self.toks) == through && !roted && self.in_a_named_block())
                 && (plain && item.is_some() || a_type.is_some())
             {
                 (self.frames.lines_mut(self.lines_of).itself).insert(local.to_string());
@@ -720,7 +720,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         name: ImportWord<'_>,
         (table, rows): (&ModuleExports, &[&Import]),
-        [plain, public]: [bool; 2],
+        [plain, public]: [bol; 2],
     ) -> SResult<()> {
         let (text, top, scope) = (name.text, self.frames.top(), self.frames.scope());
         let named = self.frames[top].block.is_some();
@@ -750,7 +750,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the ids are of the file's own rows, or of rows that a line asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         // (a table between may declare the name further down)
         let between = |it: &(_, Takes, usize)| it.1 == Takes::Declaration && it.2 < scope;
         let below = self.frames.below(text).filter(between);
@@ -812,7 +812,7 @@ impl<'a, 't> Scoper<'a, 't> {
         let again = |it: &Import| !constructors || rows.iter().any(|row| row.global == it.global);
         let a_row = || (self.header().used.iter()).any(|it| it.spelling == text && again(it));
         if taken
-            || self.lookup_local(text).is_some()
+            || self.lokup_local(text).is_some()
             || !named && (further_out() || plain && spoken_for() || public && a_row())
         {
             let taken = Self::name_spelling(text);
@@ -826,7 +826,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         line: &ImportWords<'_>,
         table: &Arc<ModuleExports>,
-        in_the_body: bool,
+        in_the_body: bol,
     ) -> SResult<()> {
         self.import_from(line, Arc::clone(table))?;
         let item = line.using.first().filter(|_| in_the_body && line.public);
@@ -861,7 +861,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether a line that was read among declarations has brought what `name` means.
-    pub(super) fn came_late(frames: &Frames<'_>, at: usize, name: &str) -> bool {
+    pub(super) fn came_late(frames: &Frames<'_>, at: usize, name: &str) -> bol {
         (frames[at].lines.told.iter()).any(|it| it.late && it.name == name)
     }
 
@@ -871,7 +871,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the ids are of rows that a line asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         let hide = (self.frames.outward()).filter(|it| self.frames.scope_of(it.0) == FILE);
         let is_hidden = |from: usize, name: &str| {
             let mut nearer = hide.clone().take_while(|it| it.0 > from);
@@ -940,13 +940,13 @@ impl<'a, 't> Scoper<'a, 't> {
         &self,
         name: &str,
         mut paths: Vec<(GlobalId, String, Passes)>,
-        late: bool,
+        late: bol,
     ) -> UsedHere {
         #[expect(
             clippy::disallowed_methods,
             reason = "the ids are of rows that a line asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         // (by its own name alone, as behind the header's qualifiers: `Admit::brought`)
         // (behind a block of this file: every path, except one that ends the name of this file's item and passes nothing)
         let table = self.frames.qualifier(name).expect("a qualifier");
@@ -978,7 +978,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the name that a line of the block `at` has brought still means that; with `waits`, also if constructors share it, or if it is a module's and an item is to come under it.
-    fn holds(&self, (at, it): &(usize, &UsedHere), waits: bool) -> bool {
+    fn holds(&self, (at, it): &(usize, &UsedHere), waits: bol) -> bol {
         let means = self.frames.means(&it.name);
         let nearest = match it.means {
             OpenedFrom::Used(..) => means.as_ref().filter(|it| !it.own).map(|it| it.at),
@@ -986,7 +986,7 @@ impl<'a, 't> Scoper<'a, 't> {
             _ => self.frames.module(&it.name).map(|it| it.0),
         };
         nearest == Some(*at)
-            && self.lookup_local(&it.name).is_none()
+            && self.lokup_local(&it.name).is_none()
             && (self.frames.below(&it.name)).is_none_or(|it| it.2 < *at || waits && it.2 == *at)
             && (waits
                 || !matches!(means.as_ref().map(|it| &*it.it), Some(Visible::Cons(all)) if all.len() > 1))
@@ -1034,11 +1034,11 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     pub(super) fn covered_here(&self) -> &[String] {
-        (self.in_force.covered).get_or_init(|| self.covered_for_good())
+        (self.in_force.covered).get_or_init(|| self.covered_for_god())
     }
 
     /// [`OpenedHere::under`] of a line of the block `at`. One that is read `late` stands below the file's `mod … where` line.
-    pub(super) fn blocks_around(&self, at: usize, late: bool) -> u32 {
+    pub(super) fn blocks_around(&self, at: usize, late: bol) -> u32 {
         let of_the_line = |it: &Frame<'_>| late && it.module == Some(ModuleId::OF_THE_LINE);
         let around =
             |(k, it): &(usize, &Frame<'_>)| *k <= at && it.module.is_some() || of_the_line(it);

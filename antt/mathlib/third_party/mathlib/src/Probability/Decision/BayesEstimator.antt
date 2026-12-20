@@ -21,7 +21,7 @@
 -- * `IsArgminEstimator`: a measurable function `f : 𝓧 → 𝓨` is an argmin estimator
 --   if for `(P ∘ₘ π)`-almost every `x` the value `f x` belongs to argmin_y P†π(x)[θ ↦ ℓ θ y].
 -- * `HasArgminEstimator`: the estimation problem admits an argmin estimator.
---   That is, we can choose the argmin of the posterior expected loss in a measurable way.
+--   That is, we can chose the argmin of the posterior expected loss in a measurable way.
 --
 -- ## Main statements
 --
@@ -96,7 +96,7 @@ mod Measure where
   pub from mathlib.Probability.Kernel.Composition.MeasureComp.Measure use comp_assoc
   pub from mathlib.Probability.Kernel.Composition.MeasureCompProd.Measure use lintegral-comp_prod
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 mod _ {ℓ₁ ℓ₂ ℓ₃} {Θ : Type ℓ₁} ⦃cΘ : Coded Θ⦄ {𝓧 : Type ℓ₂} ⦃c𝓧 : Coded 𝓧⦄ {𝓨 : Type ℓ₃}
@@ -219,7 +219,7 @@ pub mod IsArgminEstimator where
         {P : Kernel Θ 𝓧 ⦃msα = mΘ⦄ ⦃msβ = m𝓧⦄} ⦃fkP : IsFiniteKernel P⦄ {π : Measure⟬ mΘ ⟭}
         ⦃fmπ : IsFiniteMeasure π⦄ {f : 𝓧 → 𝓨}
         → Mere (IsArgminEstimator ℓ P π f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     -- Given an argmin estimator `f`, we can define a deterministic kernel.
     abbrev pub kernel {ℓ₃} :
@@ -298,7 +298,7 @@ pub mod IsArgminEstimator where
 pub from IsArgminEstimator use encodes as IsArgminEstimator-encodes, mere as IsArgminEstimator-mere
 
 -- The estimation problem admits an argmin estimator with respect to the prior `π`.
--- That is, we can choose the argmin of the posterior expected loss in a measurable way.
+-- That is, we can chose the argmin of the posterior expected loss in a measurable way.
 pub record HasArgminEstimator {ℓ₁ ℓ₂ ℓ₃} {Θ : Type ℓ₁} ⦃cΘ : Coded Θ⦄ {𝓧 : Type ℓ₂} ⦃c𝓧 : Coded 𝓧⦄
     {mΘ : MeasurableSpace Θ} {m𝓧 : MeasurableSpace 𝓧} ⦃sbΘ : StandardBorelSpace Θ ⦃msα = mΘ⦄⦄
     ⦃neΘ : Nonempty Θ⦄ {𝓨 : Type ℓ₃} ⦃ms𝓨 : MeasurableSpace 𝓨⦄ (ℓ : Θ → 𝓨 → ℝ≥0∞)
@@ -331,7 +331,7 @@ pub mod HasArgminEstimator where
         {P : Kernel Θ 𝓧 ⦃msα = mΘ⦄ ⦃msβ = m𝓧⦄} ⦃fkP : IsFiniteKernel P⦄ {π : Measure⟬ mΘ ⟭}
         ⦃fmπ : IsFiniteMeasure π⦄
         → Mere (HasArgminEstimator ℓ P π)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     -- An estimator for an estimation problem that for `(P ∘ₘ π)`-almost every `x` is of
     -- the form x ↦ argmin_y P†π(x)[θ ↦ ℓ θ y].
@@ -344,7 +344,7 @@ pub mod HasArgminEstimator where
         → 𝓨
     argmin_estimator {𝓨} {mΘ} {m𝓧} {m𝓨} {ℓ} {P} {π} h a =
         let instance im𝓨 = m𝓨 in
-        Exists.choose
+        Exists.chose
           (enc {P = ∃ λ (f : 𝓧 → 𝓨). IsArgminEstimator ℓ P π f} (dec h.exists_is_argmin_estimator'))
           a
 
@@ -356,7 +356,7 @@ pub mod HasArgminEstimator where
       unfolding argmin_estimator
       IsArgminEstimator-argmin_estimator h =
           dec
-            (Exists.choose_spec {p = IsArgminEstimatorᵖ ℓ P π} (dec h.exists_is_argmin_estimator'))
+            (Exists.chose_spec {p = IsArgminEstimatorᵖ ℓ P π} (dec h.exists_is_argmin_estimator'))
 
       -- If the estimation problem admits an argmin estimator, then the Bayesian risk attains the
       -- risk lower bound `∫⁻∂ (⟦ P ⟧ ∘ₘ π) λ x. ⨅ λ (y : 𝓨). ∫⁻∂ (⟦ posterior P π ⟧ x) λ θ. ℓ θ y`.

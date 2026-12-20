@@ -17,9 +17,9 @@ from RattleTables.Requests use
     FieldPath, Home, Needs, Request, callee_request, constant_request, field_request, in_argument,
     in_slot, method_request, offset_request, term_request, vtable_request
 from RattleTables.Table use IsIn, Item, function_item, scope_item
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -38,7 +38,7 @@ request_for (Wanted.Constant witness index) _ _ = some (constant_request witness
 abbrev pub request_of : Ask → Option Request
 request_of it = request_for it.wanted it.arguments.items it.path
 
-abbrev pub is_risky : mir_term-Term → Bool
+abbrev pub is_risky : mir_term-Term → Bol
 is_risky (mir_term-Term-variants.Part _ _) = true
 is_risky (mir_term-Term-variants.Apply _ _) = true
 is_risky (mir_term-Term-variants.Array _ _) = true
@@ -65,11 +65,11 @@ asked_by it = in_arguments it.parameter_count ++ in_slots 0 (map request_of it.a
 abbrev pub slot_count_of : Wants → ℕ
 slot_count_of it = max (length it.asks) (cond (it.must_start || ltb 0 (length it.required)) 1 0)
 
-abbrev pub is_function : Owner → Bool
+abbrev pub is_function : Owner → Bol
 is_function Owner.Function = true
 is_function _ = false
 
-abbrev pub counts_up : Wants → Bool
+abbrev pub counts_up : Wants → Bol
 counts_up it = is_function it.owner && eqb it.parameter_count 0
 
 abbrev pub item_for : (function : ℕ) → Owner → Item
@@ -97,7 +97,7 @@ required slots = slots.own.required
 abbrev pub slot_count : Slots → ℕ
 slot_count slots = slot_count_of slots.own
 
-abbrev pub is_plain : Slots → Bool
+abbrev pub is_plain : Slots → Bol
 is_plain slots = counts_up slots.own
 
 abbrev pub needs_for : Generics → Slots → Needs
@@ -114,7 +114,7 @@ abbrev pub index_of : Home → ℕ
 index_of (in_argument index) = index
 index_of (in_slot index) = index
 
-abbrev pub offset_of : (counts_up : Bool) → Home → ℤ
+abbrev pub offset_of : (counts_up : Bol) → Home → ℤ
 offset_of _ (in_argument index) = pos (24 + 8 * index)
 offset_of up (in_slot index) = cond up (pos (8 * index)) (negsuc (15 + 8 * index))
 

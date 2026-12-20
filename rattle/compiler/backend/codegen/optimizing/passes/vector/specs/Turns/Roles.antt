@@ -12,7 +12,7 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, of_addr
 from Rattle.vector.specs.Sizes use RolesSized
 from Rattle.vector.specs.Turns.Tied use Outer, Reads, Tied
 from Rattle.vector.specs.View use
-    Found, Free, Writer, carried_of, len_of, loop_of, row_at, row_of, rows_of, written_by
+    Found, Free, Writer, carried_of, len_of, lop_of, row_at, row_of, rows_of, written_by
 from Rattle.vector.types use
     roles-Based as Based, roles-Fold as Fold, roles-Indexed as Indexed, roles-Role as Role,
     roles-Roles as Roles, roles-Sum as Sum, turn-Turn as Turn
@@ -25,7 +25,7 @@ from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Widths use bytes, w64
 from RattleLemmas.Words use truncate
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use []
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -76,13 +76,13 @@ abbrev pub pace : Regs → Reg → ℕ
 pace ρ₀ per = ρ₀ per.id + 2 ^ 64
 
 -- what a word that moves by per holds in the first turn
-abbrev pub paced_from : Regs → Reg → Reg → Bool → ℕ
+abbrev pub paced_from : Regs → Reg → Reg → Bol → ℕ
 paced_from ρ₀ phi per ahead = ρ₀ phi.id + cond ahead (pace ρ₀ per) 0
 
 -- the register to which each turn adds another
 abbrev pub Paces : Func → Turn → Roles → Regs → ℕ → ℕ → Type 0
 Paces f t r ρ₀ p by =
-    (u : ℕ) × (phi start per : Reg) × (ahead : Bool) × (carried_of (row_of f t u)
+    (u : ℕ) × (phi start per : Reg) × (ahead : Bol) × (carried_of (row_of f t u)
       ≡ Option.some record { id = p })
     × (u < len_of f t)
     × (role_at r u ≡ Role.Paced phi start per ahead)
@@ -213,8 +213,8 @@ StartUnder n (Role.Paced phi start per ahead) = (start.id < n) × (per.id < n)
 mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
   abbrev pub Holds : Regs → ℕ → Operand → Role → Type 0
   Holds ρ n o (Role.Step start by) =
-      Goes (loop_of f t) S N area ρ₀ n o (operand ρ start) by
-      × ((by ≡ 0) → Fixed (loop_of f t) S N area ρ₀ n o (operand ρ start))
+      Goes (lop_of f t) S N area ρ₀ n o (operand ρ start) by
+      × ((by ≡ 0) → Fixed (lop_of f t) S N area ρ₀ n o (operand ρ start))
   Holds ρ n o Role.Lane = Unit {0}
   Holds ρ n o (Role.Sum nth of) = Unit {0}
   Holds ρ n o Role.Other = Unit {0}
@@ -222,7 +222,7 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       (ρ start.id % 2 ^ 64 ≡ paced_from ρ₀ phi per ahead % 2 ^ 64)
       × (ρ per.id ≡ ρ₀ per.id)
       × Unwritten (rows_of f t) per.id
-      × Goes (loop_of f t) S N area ρ₀ n o (paced_from ρ₀ phi per ahead) (pace ρ₀ per)
+      × Goes (lop_of f t) S N area ρ₀ n o (paced_from ρ₀ phi per ahead) (pace ρ₀ per)
 
   -- each row below n holds what its role says
   abbrev pub StartedTo : Roles → ℕ → Regs → Type 0
@@ -267,7 +267,7 @@ Yields f t r r' m n x area ρ ρ' =
 
 abbrev pub AimHolds : Func → Turn → Stepper → ℕ → ℕ → Regs → Regs → ℕ → Addr → Role → Type 0
 AimHolds f t S N area ρ₀ ρ n a (Role.Step start by) =
-    Aims (loop_of f t) S N area ρ₀ n (no_disp a) (operand ρ start) by
+    Aims (lop_of f t) S N area ρ₀ n (no_disp a) (operand ρ start) by
 AimHolds f t S N area ρ₀ ρ n a Role.Lane = Unit {0}
 AimHolds f t S N area ρ₀ ρ n a (Role.Sum nth of) = Unit {0}
 AimHolds f t S N area ρ₀ ρ n a Role.Other = Unit {0}
@@ -295,13 +295,13 @@ abbrev pub BaseHolds :
     Func → Turn → Stepper → ℕ → ℕ → Regs → Regs → ℕ → Base → Option Based → Type 0
 BaseHolds f t S N area ρ₀ ρ n a Option.none = Unit {0}
 BaseHolds f t S N area ρ₀ ρ n a (Option.some b) =
-    BasePart (loop_of f t) S N area ρ₀ n a (base_of area ρ b.base) b.by
+    BasePart (lop_of f t) S N area ρ₀ n a (base_of area ρ b.base) b.by
 
 abbrev pub IndexHolds :
     Func → Turn → Stepper → ℕ → ℕ → Regs → Regs → ℕ → Index → Option Indexed → Type 0
 IndexHolds f t S N area ρ₀ ρ n a Option.none = Unit {0}
 IndexHolds f t S N area ρ₀ ρ n a (Option.some i) =
-    IndexPart (loop_of f t) S N area ρ₀ n a (index_of area ρ i.index) i.by
+    IndexPart (lop_of f t) S N area ρ₀ n a (index_of area ρ i.index) i.by
 
 abbrev pub BaseYields : Func → Turn → Roles → ℕ → Base → Option Based → ℕ → Regs → Regs → Type 0
 BaseYields f t r m a x area ρ ρ' =
@@ -371,7 +371,7 @@ RowCloses f t r u =
       → carried_of (row_of f t u) ≡ Option.some p
       → role_at r u ≡ Role.Step a by
       → (b : Operand) × RoleOf f t r (Operand.Reg p) (Role.Step b by))
-    × ((p phi start per : Reg) (ahead : Bool)
+    × ((p phi start per : Reg) (ahead : Bol)
         → carried_of (row_of f t u) ≡ Option.some p
         → role_at r u ≡ Role.Paced phi start per ahead
         → (next : Reg) × RoleOf f t r (Operand.Reg p) (Role.Paced p next per true))
@@ -406,7 +406,7 @@ SumsIn f r = (nth : ℕ) → nth < r.nsums → (sum_at r nth).phi.id < f.nregs
 abbrev pub RowStands : Func → Turn → Roles → ℕ → Type 0
 RowStands f t r u =
     ((a : Operand) (by : ℕ) → role_at r u ≡ Role.Step a by → OfReg (Unwritten (rows_of f t)) a)
-    × ((phi start per : Reg) (ahead : Bool)
+    × ((phi start per : Reg) (ahead : Bol)
         → role_at r u ≡ Role.Paced phi start per ahead
         → Unwritten (rows_of f t) start.id × Unwritten (rows_of f t) per.id)
 
@@ -420,7 +420,7 @@ pub record RolesOk (f : Func) (t : Turn) (r : Roles) (n : ℕ) : Type 0 where
       → u < len_of f t
       → role_at r u ≡ Role.Step a by
       → OfReg (λ x. x < n) a
-  pub paced : (u : ℕ) (phi start per : Reg) (ahead : Bool)
+  pub paced : (u : ℕ) (phi start per : Reg) (ahead : Bol)
       → u < len_of f t
       → role_at r u ≡ Role.Paced phi start per ahead
       → (start.id < n) × (per.id < n)

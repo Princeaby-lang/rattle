@@ -5,7 +5,7 @@
 
 pub mod foreign;
 pub(crate) mod lasting;
-pub mod lookup;
+pub mod lokup;
 pub mod mentions;
 pub(crate) mod own_mir;
 pub mod pieces;
@@ -22,7 +22,7 @@ ghost { from RattleLemmas.Quantifiers use All };
 ghost { from RattleLemmas.Results use IfErr, IfOk };
 
 use crate::back::foreign::ForeignHeaders;
-use crate::back::lookup::{Lookup, record_reads};
+use crate::back::lokup::{Lokup, record_reads};
 use crate::checked::{Checked, name_of};
 use crate::error::{Error, Failure};
 use crate::imports::Outside;
@@ -117,9 +117,9 @@ pub fn layout(context: &Passes, db: &mut Db<'_>, id: ItemId) -> Read<Option<Box<
     };
     let mut item = layout::Item::from_packed(id, declaration.item().clone());
 
-    let mut lookup = Lookup::new(db, context.limits, None);
-    let outcome = item.lay_out(&mut lookup);
-    let keys = lookup.into_keys();
+    let mut lokup = Lokup::new(db, context.limits, None);
+    let outcome = item.lay_out(&mut lokup);
+    let keys = lokup.into_keys();
     record_reads(db, &keys)?;
     Ok(if outcome.is_ok() {
         Some(Box::new(item))
@@ -147,9 +147,9 @@ pub fn header(
         Err(IllFormed) => return Ok(Err(IllFormed)),
     };
 
-    let mut lookup = Lookup::new(db, context.limits, None);
-    let outcome = Header::new(function, &mut lookup);
-    let keys = lookup.into_keys();
+    let mut lokup = Lokup::new(db, context.limits, None);
+    let outcome = Header::new(function, &mut lokup);
+    let keys = lokup.into_keys();
     record_reads(db, &keys)?;
     Ok(Ok(outcome.ok().map(|header| Box::new(header))))
 }
@@ -168,15 +168,15 @@ pub fn code(
     let checked = read(db, Key::Mir(id))?.mir();
     let mut definitions = codegen::Definitions::new();
 
-    let mut lookup = Lookup::new(db, context.limits, Some(checked));
+    let mut lokup = Lokup::new(db, context.limits, Some(checked));
     let outcome = codegen::compile(
         &checked.items(),
         &checked.callees,
-        &mut lookup,
+        &mut lokup,
         scratch,
         &mut definitions,
     );
-    let keys = lookup.into_keys();
+    let keys = lokup.into_keys();
     record_reads(db, &keys)?;
 
     let failures = failures_of(context, id, checked, outcome);
@@ -225,7 +225,7 @@ fn failures_of(
         Ok(refused) => {
             for (position, refusal) in refused {
                 let error = match refusal {
-                    codegen::Refusal::LargeType => Error::TypeTooLarge,
+                    codegen::Refusal::LargeType => Error::TypeToLarge,
                     other => Error::Refused(other),
                 };
                 failures.push(failure_at(checked, position, error));

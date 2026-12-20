@@ -29,20 +29,20 @@ from Rattle.flat_ir.specs.Lemmas.Positions use op_found
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use
     covers_itself, moves_learning, moves_when_ready
-from Rattle.flat_rules.specs.Lemmas.Reading.Setting use stores_in_room
+from Rattle.flat_rules.specs.Lemmas.Reading.Setting use stores_in_rom
 from Rattle.flat_rules.specs.Reading.Data use memory, vector
 from Rattle.flat_rules.specs.Reading.Known use IsSettled, Run, start_of, stored
 from Rattle.flat_rules.specs.Reading.Moving use home_of, nothing
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known, Scope
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some, some as Some, some-injective
@@ -63,20 +63,20 @@ pub is_none : {A : Type 0} (it : Option A) → is_some it ≡ false → it ≡ N
 is_none None _ = refl
 is_none (Some _) never = absurd (cc only never)
 
-pub is_in_room : (it : Run) (l : Lowerer) (variable : Datum)
+pub is_in_rom : (it : Run) (l : Lowerer) (variable : Datum)
     → IsEndOf l it.program × IsVariable l variable
     → variable.ty.form ≡ Form.Memory
     → variable_of variable ≡ memory variable.at
-is_in_room it _ variable (ends, is_variable) in_memory =
-    let (_, room) = is_variable.room in_memory in
-    let found = has_op variable.at _ ends.is_end room.op λ never. cc only never in
+is_in_rom it _ variable (ends, is_variable) in_memory =
+    let (_, rom) = is_variable.rom in_memory in
+    let found = has_op variable.at _ ends.is_end rom.op λ never. cc only never in
     let is_set : eqb variable.at (2 ^ 32 - 1) ≡ false =
       grind_qf only
         (index_in_bounds it.program.ops variable.at _ found, ends.is_end.is_shaped.is_small.0) in
     rw (in_memory, is_set)
 
--- A variable in memory has the room that its local owns.
-pub owns_room :
+-- A variable in memory has the rom that its local owns.
+pub owns_rom :
     {it : Run} {scope : Scope} {known : Known} {now : MirState} (l : Lowerer) (local : ℕ)
     (variable : Datum)
     → IsSettled it scope known now
@@ -84,9 +84,9 @@ pub owns_room :
     → it.home local ≡ stored (variable_of variable)
     → variable.ty.form ≡ Form.Memory
     → it.owner (object_of l l it variable) ≡ some local
-owns_room {it} l local variable settled made is_home in_memory =
-    (settled.rest.is_placed.rooms local variable.at
-      (is_home ∙ ap stored (is_in_room it l variable made in_memory))).is_owned
+owns_rom {it} l local variable settled made is_home in_memory =
+    (settled.rest.is_placed.roms local variable.at
+      (is_home ∙ ap stored (is_in_rom it l variable made in_memory))).is_owned
 
 mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
     (found : get_elem? r.homes local ≡ some home) where
@@ -124,7 +124,7 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                   moves_when_ready it λ is_ready.
                     goes_less it (covers_itself it (made_of r.l) nothing)
                       (λ regs bytes _ shows. rw size at (
-                        stores_in_room it is_ready.well_formed is_ready.is_settled regs bytes
+                        stores_in_rom it is_ready.well_formed is_ready.is_settled regs bytes
                           shows.1 local value _ 0 is_read is_home
                           λ _ never. absurd (cc only never)))
                       (did known now (0, known.images local)) λ _ _ _ holds. holds));
@@ -160,13 +160,13 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                     has.has_image),
                   start_of it object,
                   λ form. inr (local, object, refl,
-                    owns_room l local home.variable settled (context.is_end, still.0) is_home
+                    owns_rom l local home.variable settled (context.is_end, still.0) is_home
                       (rw same at form),
                     refl),
                   moves_when_ready it λ is_ready.
                     goes_less it (covers_itself it (made_of r.l) nothing)
                       (λ regs bytes _ shows. rw (← size) (
-                        stores_in_room it is_ready.well_formed is_ready.is_settled regs bytes
+                        stores_in_rom it is_ready.well_formed is_ready.is_settled regs bytes
                           shows.1 local value _ home.variable.at is_read is_home
                           λ own. only_pointer _ _ own _))
                       (did known now (start_of it object, known.images local))
@@ -178,15 +178,15 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
       → (home.is_vector ≡ false) × IsPair home
       → GetsPair r.l l home.variable result
       → ReadsOperand r (with_lowerer r l) (Mir.copy local) result
-  reads_pair result (plain, (four, room)) gets = record {
+  reads_pair result (plain, (four, rom)) gets = record {
     keeps = keeps_itself r l;
     lowers = record {
       was_supported = gets.was_supported;
       claim = λ supported fit ready.
           let (lists, typed, finds) =
-            gets.claim supported fit ((ready.are_made local home found).0, inl room) in
-          let same = rw room at typed in
-          let used : 32 ≡ used_size home.variable.ty.size = rw room in
+            gets.claim supported fit ((ready.are_made local home found).0, inl rom) in
+          let same = rw rom at typed in
+          let used : 32 ≡ used_size home.variable.ty.size = rw rom in
           ((finds.is_there, rw same),
             runs_straight r l ready lists finds.runs
               λ it _ _ context did known now value settled is_read.
@@ -202,14 +202,14 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                   moves_when_ready it λ is_ready.
                     goes_less it (covers_itself it (made_of r.l) nothing)
                       (λ regs bytes _ shows. rw size at (
-                        stores_in_room it is_ready.well_formed is_ready.is_settled regs bytes
+                        stores_in_rom it is_ready.well_formed is_ready.is_settled regs bytes
                           shows.1 local value _ home.variable.at is_read is_home
                           λ own. only_pointer _ _ own _))
                       (did known now (start, known.images local)) λ _ _ _ holds. holds));
     };
   }
 
-  abbrev is_clear : (source target size other : ℕ) → Bool
+  abbrev is_clear : (source target size other : ℕ) → Bol
   is_clear source target size other =
       (eqb source target && eqb size other)
       || leb (source + size) target
@@ -267,11 +267,11 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
     };
   }
 
-  -- Outside loops, a final variable may be set again.
+  -- Outside lops, a final variable may be set again.
   runs_assigning :
       {Did : Run → Known → MirState → Type 1} {Wanted : Run → Scope → Type 1} (value : Datum)
       → IsReady r
-      → (home.is_final ≡ false) ⊎ (r.loops ≡ 0)
+      → (home.is_final ≡ false) ⊎ (r.lops ≡ 0)
       → KeepsLists r.l l
       → (is_scalar home.variable.ty.form ≡ true
           → Pushes r.l.b l.b [ record (marker Kind.Set home.variable.at) { a = value.at } ])
@@ -283,9 +283,9 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
       → Runs r (with_lowerer r l) Wanted
   runs_assigning {Wanted} value ready may lists pushes runs implies = by home.is_final refl may
     where
-      by : (final : Bool)
+      by : (final : Bol)
           → home.is_final ≡ final
-          → (home.is_final ≡ false) ⊎ (r.loops ≡ 0)
+          → (home.is_final ≡ false) ⊎ (r.lops ≡ 0)
           → Runs r (with_lowerer r l) Wanted
       by false is_not _ =
           runs_setting r l ready lists
@@ -295,7 +295,7 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
               cc only (is_not, rw alike at final))
             runs implies
       by true final (inl is_not) = absurd (cc only (final, is_not))
-      by true final (inr no_loop) =
+      by true final (inr no_lop) =
           let writes = runs.writes in
           let set = record (marker Kind.Set home.variable.at) { a = value.at } in
           let pushed = pushes ((ready.are_made local home found).1 final) in
@@ -311,7 +311,7 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                 on = λ whole is_end is_open _. writes.builds.on whole is_end is_open tt;
               };
               was_final =
-                  λ whole is_end kept other later is_later is_final label start end position loop
+                  λ whole is_end kept other later is_later is_final label start end position lop
                       range.
                     let is_set =
                       has_op (count r.l.b) set is_end (rw pushed (at_end r.l.b.ops set))
@@ -320,13 +320,13 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                       by_test (eqb start (count r.l.b))
                         (λ here.
                           let same : start ≡ count r.l.b = grind_qf only here in
-                          absurd (cc only (rw (same, op_found whole _ _ is_set) at loop.starts)))
+                          absurd (cc only (rw (same, op_found whole _ _ is_set) at lop.starts)))
                         λ later.
                           grind_qf only
                             (later, range.0, ap length pushed, length-append r.l.b.ops [ set ]) in
-                    kept other later is_later is_final label start end position loop
+                    kept other later is_later is_final label start end position lop
                       (is_past, range.1, range.2);
-              spares_final = λ _ _ _ _ _ in_loop. absurd (omega only (in_loop, no_loop));
+              spares_final = λ _ _ _ _ _ in_lop. absurd (omega only (in_lop, no_lop));
               does = λ it landing scope is_end is_open kept fits aimed is_scope.
                   implies it landing scope
                     (record {
@@ -344,7 +344,7 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
 
   pub assigns : (value : Datum)
       → (home.is_vector ≡ false) × ¬ (IsPair home)
-      → (home.storage ≡ None) × ((home.is_final ≡ false) ⊎ (r.loops ≡ 0))
+      → (home.storage ≡ None) × ((home.is_final ≡ false) ⊎ (r.lops ≡ 0))
       → Sets r.l l home.variable value
       → Assigns r (with_lowerer r l) local value
   assigns value (plain, unpaired) (is_free, may) sets = record {
@@ -380,13 +380,13 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
                 elim (is_memory value.ty.form) [
                   | inr other ↦ setting λ form. absurd (other form)
                   | inl form ↦
-                      let in_room =
+                      let in_rom =
                         is_home
                         ∙ ap stored (
-                            is_in_room it l home.variable (context.is_end, still.0)
+                            is_in_rom it l home.variable (context.is_end, still.0)
                               (rw same at form)) in
                       moves_learning it (is_clear address start value.ty.size value.ty.size)
-                        (λ _ _ ready_to. grind_qf only (ready_to.1 _ in_room form))
+                        (λ _ _ ready_to. grind_qf only (ready_to.1 _ in_rom form))
                         λ clear. setting λ _. grind_qf only clear
                 ]);
     };
@@ -394,20 +394,20 @@ mod _ (r : Reader) (l : Lowerer) (local : ℕ) (home : Home)
 
   pub assigns_pair : (value : Datum)
       → (home.is_vector ≡ false) × IsPair home
-      → (home.storage ≡ None) × ((home.is_final ≡ false) ⊎ (r.loops ≡ 0))
+      → (home.storage ≡ None) × ((home.is_final ≡ false) ⊎ (r.lops ≡ 0))
       → SetsPair r.l l home.variable value
       → Assigns r (with_lowerer r l) local value
-  assigns_pair value (plain, (four, room)) (is_free, may) sets = record {
+  assigns_pair value (plain, (four, rom)) (is_free, may) sets = record {
     keeps = keeps_itself r l;
     lowers = record {
       was_supported = sets.was_supported;
       claim = λ supported fit ready there.
           let (lists, typed, runs) =
-            sets.claim supported fit ((ready.are_made local home found).0, inl room, there) in
-          let same = rw room at typed in
-          let used : 32 ≡ used_size home.variable.ty.size = rw room in
+            sets.claim supported fit ((ready.are_made local home found).0, inl rom, there) in
+          let same = rw rom at typed in
+          let used : 32 ≡ used_size home.variable.ty.size = rw rom in
           (rw (found, is_free), (home, found, same ∙ sym four),
-            runs_assigning value ready may lists (λ never. absurd (cc only (rw room at never))) runs
+            runs_assigning value ready may lists (λ never. absurd (cc only (rw rom at never))) runs
               λ it _ _ context did known now address image.
                 let is_home = rw plain at (context.fits.has_homes local home found).0 in
                 let size = (rw four at (size_of_home context.fits local home found)) ∙ used in

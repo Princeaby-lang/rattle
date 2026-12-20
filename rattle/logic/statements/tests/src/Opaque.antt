@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A crate whose proof says what its opaque type hides, linked with a caller that never finds out.
+-- A crate whose prof says what its opaque type hides, linked with a caller that never finds out.
 --
 --     #[total] pub fn hide(x: u8) -> Opaque ensures { value result ≡ x } { x }
 --     #[total] pub fn reveal(it: Opaque) -> u8 ensures { result ≡ value it } { it }
@@ -38,16 +38,16 @@ from RattleOwnership.Source {𝓁} use SourceType, unsigned_source
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleStatements.Goal {𝓁} use own_floor, Goal, at_height
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleStatements.Goal {𝓁} use own_flor, Goal, at_height
 from RattleStatements.Linking.Closing {0, 0, 𝓁} use code_of
 from RattleStatements.Linking.Crates {𝓁} use crate_is_proved
-from RattleStatements.Proofs.Calls {𝓁} use called, declared_at, goal_contract
-from RattleStatements.Proofs.Floors {𝓁} use may_enter_at, covers_height
-from RattleStatements.Proofs.Goals {𝓁} use by_goal
+from RattleStatements.Profs.Calls {𝓁} use called, declared_at, goal_contract
+from RattleStatements.Profs.Flors {𝓁} use may_enter_at, covers_height
+from RattleStatements.Profs.Goals {𝓁} use by_goal
 from RattleStatements.Use {𝓁} use calls_function
 from RattleStatementsTests.Hosts {𝓁} use
     ProgramIsCorrect, known_test_host, only_functions, ranked, test_host
@@ -55,7 +55,7 @@ from RattleStatementsTests.InStages {𝓁} use linked_correctly, staged
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Observing use observed_always, observed_both, observed_mono
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use none
@@ -140,25 +140,25 @@ abbrev own_uses : List Use
 own_uses = [ ownership opaque_id just_a_byte.definition ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  hide-proof : Goal own_uses identity-mir (hide-contract ⦃hidden = just_a_byte⦄) none
-  hide-proof _ B g uses _ _ =
+  hide-prof : Goal own_uses identity-mir (hide-contract ⦃hidden = just_a_byte⦄) none
+  hide-prof _ B g uses _ _ =
       implementing identity-mir [] (goal_contract (hide-contract ⦃hidden = just_a_byte⦄) none B g)
         nothing_known refl refl
         λ a _ _ _ _. do
           returning refl
           leaving [ "pre" ] refl (
-              choosing _ (left_of a.0.models) (
+              chosing _ (left_of a.0.models) (
                 mono (first _ ⨾ pack _ _ uses.0 (scalar byte) (fixed nothing))
                   (observed_mono λ _ _. record { lower = refl })))
 
-  reveal-proof : Goal own_uses identity-mir (reveal-contract ⦃hidden = just_a_byte⦄) none
-  reveal-proof _ B g uses _ _ =
+  reveal-prof : Goal own_uses identity-mir (reveal-contract ⦃hidden = just_a_byte⦄) none
+  reveal-prof _ B g uses _ _ =
       implementing identity-mir [] (goal_contract (reveal-contract ⦃hidden = just_a_byte⦄) none B g)
         nothing_known refl refl
         λ a _ _ _ _. do
           returning refl
           leaving [ "pre" ] refl (
-              choosing _ (left_of a.0.models) (
+              chosing _ (left_of a.0.models) (
                 mono (first _ ⨾ unpack (scalar byte) _ _ uses.0 (fixed nothing) λ _ _. itself)
                   (observed_mono λ _ _. record { lower = refl })))
 
@@ -167,10 +167,10 @@ library_is_proved =
     let instance hidden = just_a_byte in
     let functions =
       [ ranked 0
-          (by_goal own_uses identity-mir hide-contract none λ R S. hide-proof ⦃R = R⦄ ⦃S = S⦄),
+          (by_goal own_uses identity-mir hide-contract none λ R S. hide-prof ⦃R = R⦄ ⦃S = S⦄),
         ranked 0 (
           by_goal own_uses identity-mir reveal-contract none
-            λ R S. reveal-proof ⦃R = R⦄ ⦃S = S⦄) ] in
+            λ R S. reveal-prof ⦃R = R⦄ ⦃S = S⦄) ] in
     (just_a_byte, crate_is_proved library [] exports (only_functions 1 functions) refl)
 
 -- ---- The caller's theorem, for anything that the type may hide
@@ -196,21 +196,21 @@ abbrev only_argument : Model → Value → Arguments (Regions × Unit {𝓁}) ×
 only_argument m v =
     (record { ghost = (λ _. [], tt); models = pair m nil; values = next_value v no_values }, tt)
 
-main-proof :
+main-prof :
     ⦃hidden : Hidden⦄ ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal exports main-mir main-contract none
-main-proof G B g uses _ _ =
+main-prof G B g uses _ _ =
     implementing main-mir [] (goal_contract main-contract none B g) nothing_known refl refl
       λ a τ t lasts offers. do
         let ϝ = B.witnesses.during
-        let floor = at_height B ϝ B.witnesses.level 0
-        let hide = called {is_total = B.wanted.is_total} G hide-contract tt floor uses.0 tt tt
+        let flor = at_height B ϝ B.witnesses.level 0
+        let hide = called {is_total = B.wanted.is_total} G hide-contract tt flor uses.0 tt tt
         let reveal =
-            called {is_total = B.wanted.is_total} G reveal-contract tt floor (uses.1).0 tt tt
+            called {is_total = B.wanted.is_total} G reveal-contract tt flor (uses.1).0 tt tt
         let may = covers_height B ϝ 1
         let seven = Value.int u8 (pos 7)
         v ←
             invoking τ t (declared_at B.wanted hide) (only_argument (number 7) seven)
-              ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [] "post" refl lasts
+              ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [] "post" refl lasts
               (may.offers t offers) may.fold
               (add_emp
                 ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ byte seven ⨾ alone)
@@ -219,14 +219,14 @@ main-proof G B g uses _ _ =
         have [ "post" ] [ "it", "first" ] itself
         _ ←
             invoking τ t (declared_at B.wanted reveal) (only_argument m v)
-              ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [ "it" ] "post" refl lasts
+              ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [ "it" ] "post" refl lasts
               (may.offers t offers) may.fold
               (alone ⨾ mono alone (observed_always λ _. (tt, λ _. tt, λ _ h. absurd h.lower, tt)))
         result ← obtain "post" itself
         have [ "post" ] [ "result", "second" ] itself
         returning refl
         leaving [ "result", "second", "first" ] refl (
-            choosing _ result (
+            chosing _ result (
               mono itself (
                 observed_both _ _ ⨾ observed_mono λ _ h. record { lower = h.0.lower ∙ h.1.lower })))
 
@@ -238,7 +238,7 @@ app_is_proved =
     crate_is_proved _ _ _
       (only_functions 1
         [ ranked 0
-            (by_goal exports main-mir main-contract none λ R S. main-proof ⦃R = R⦄ ⦃S = S⦄) ])
+            (by_goal exports main-mir main-contract none λ R S. main-prof ⦃R = R⦄ ⦃S = S⦄) ])
       refl
 
 -- ---- The link, whose claim mentions nothing hidden

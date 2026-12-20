@@ -36,8 +36,8 @@ use refusal::{Outcome, Refusal};
 use simplify::skipped;
 pub use tables::{Back, Middle, Tables};
 
-/// Leaves the result in `tables.back.allocated`, and gives the constant pool that it loads from.
-/// On failure, gives the pass that ran out of room or whose checker rejected its search.
+/// Leaves the result in `tables.back.allocated`, and gives the constant pol that it loads from.
+/// On failure, gives the pass that ran out of rom or whose checker rejected its search.
 /// A later pass may refuse what `simplify` made, or left half way and larger than it was. The function
 /// is then compiled without vectors, if those may be the cause, and at last as it was.
 pub fn run<level l>(graph: &Graph, options: Options, tables: &mut Tables) -> Result<Vec<u64>, Pass>
@@ -47,8 +47,8 @@ where
     requires { Ready_ tables.old }
     ensures ready { Ready_ tables.new }
     ensures refines {
-        IfOk result λ pool.
-          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pool
+        IfOk result λ pol.
+          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pol
     }
 {
     tables.middle.skipped = skipped::NONE;
@@ -69,8 +69,8 @@ where
     run_plain(graph, options, tables)
 }
 
-/// Allocation has no more room for code that isn't simplified.
-fn may_take_plainer_code(pass: Pass, outcome: Outcome) -> bool {
+/// Allocation has no more rom for code that isn't simplified.
+fn may_take_plainer_code(pass: Pass, outcome: Outcome) -> bol {
     match pass {
         Pass::Lower | Pass::Simplify => false,
         Pass::Expand | Pass::Select => true,
@@ -95,8 +95,8 @@ where
     requires { Ready_ tables.old }
     ensures ready { Ready_ tables.new }
     ensures refines {
-        IfOk result λ pool.
-          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pool
+        IfOk result λ pol.
+          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pol
     }
 {
     let scalar = Options {
@@ -122,8 +122,8 @@ where
     requires { Ready_ tables.old }
     ensures ready { Ready_ tables.new }
     ensures refines {
-        IfOk result λ pool.
-          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pool
+        IfOk result λ pol.
+          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pol
     }
 {
     let plain = Options {
@@ -140,11 +140,11 @@ where
     requires { Ready_ tables.old }
     ensures ready { Ready_ tables.new }
     ensures refines {
-        IfOk result λ pool.
-          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pool
+        IfOk result λ pol.
+          Refines graph.now tables.new.signatures.old tables.new.back.allocated.old pol
     }
 {
-    let pool = expand(graph, options, tables)?;
+    let pol = expand(graph, options, tables)?;
     select(
         tables.middle.spare,
         tables.function,
@@ -158,7 +158,7 @@ where
         &mut tables.back,
         tables.equations,
     )?;
-    Ok(pool)
+    Ok(pol)
 }
 
 fn expand<level l>(graph: &Graph, options: Options, tables: &mut Tables) -> Result<Vec<u64>, Pass>
@@ -169,8 +169,8 @@ where
     ensures ready { Ready_ tables.new }
     ensures sized { IfOk result λ _. Sized tables.new.function.old }
     ensures expanded {
-        IfOk result λ pool.
-          IsExpandedFrom (mid (func_of graph.now)) pool (mid tables.new.middle.spare.old)
+        IfOk result λ pol.
+          IsExpandedFrom (mid (func_of graph.now)) pol (mid tables.new.middle.spare.old)
     }
 {
     if !load::load(graph, tables.function, tables.signatures) {

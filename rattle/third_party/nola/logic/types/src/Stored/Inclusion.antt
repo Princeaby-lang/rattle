@@ -12,7 +12,7 @@ from RattleOwnership.Alive {𝓁} use alive, atom_alive
 from RattleOwnership.Atom {𝓁} use is_atom_alive
 from RattleOwnership.Formula {𝓁} use Formula, fatom
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
 from RattleOwnership.Stored.Meaning {𝓁} use mean
 from RattleOwnership.Stored.Setting {𝓁} use
     Setting, fractured_loan, immortal, included, included_by, loan, share_of, the_declarations,
@@ -24,14 +24,14 @@ from RattleSep.Derived {𝓁} use acquire, seen_twice
 from RattleSep.Ghost {𝓁} use slots_add, slots_close, slots_open
 from RattleSep.Script {𝓁} use
     both_twice, in_right, putting_off, resuming, update_at, using_layer, using_world, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, applied, assoc, at_join, at_later, at_split, comm, emp_objective, itself, mono,
     same, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use loan_world_objective
+from RattleSpecs.Profs.SepDerived {𝓁} use release
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use loan_world_objective
 from RattleTypes.Alive {𝓁} use alive_anywhere, alive_join, alive_split, atom_join, atom_split
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_append, ⊑_child, ⊑_meet, ⊑_refl
 from RattleTypes.Stored.Loans {𝓁} use
@@ -64,7 +64,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding fractured_loan
   fraction_twice κ Φ = for_each λ t.
       both_twice (S.fractions.twice _ _) (seen_twice _)
-      ⨾ mono (choosing _ t itself) (choosing _ t itself)
+      ⨾ mono (chosing _ t itself) (chosing _ t itself)
 
   pub fracture_loan : (κ : Lifetime) (Φ : Share → Formula) (r : Share)
       → Update borrow_world (loan κ (Φ r)) (fractured_loan κ Φ)
@@ -79,7 +79,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           update [ "slots", "loan" ] [ "slots", "entry" ]
               (slots_add _ _ S.fractions fraction_slot (κ, Φ, V))
           finish [ "slots", "entry", "seen" ]
-              (mono (choosing _ (suc n) itself) (choosing _ (n, V) itself))))
+              (mono (chosing _ (suc n) itself) (chosing _ (n, V) itself))))
 
   pub record Fractional (Φ : Share → Formula) : Type (𝓁 + 1) where
     pub split : (r : Share) → mean (Φ r) ⊢ mean (Φ (half r)) ∗ mean (Φ (half r))
@@ -104,7 +104,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ eventually_mono _ _ (laws.join r))
     update [ "owed", "back" ] [ "_", "alive" ] (loan_close_late _ _ _ (⊑_refl {α = κ}))
     finish [ "a", "b", "alive" ]
-        (mono (choosing _ (half r) itself) (mono (choosing _ (half r) itself) itself))
+        (mono (chosing _ (half r) itself) (mono (chosing _ (half r) itself) itself))
 
   pub carve : {κ : Lifetime} {Φ : Share → Formula} (τ : Token)
       → Fractional Φ
@@ -123,7 +123,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             at_old_view (exists λ r. loan κ (Φ r)) (exists λ r. loan κ (Φ r)) τ t.1
               loan_world_objective emp_objective λ r. halve_loan (record τ { portions = r }) laws h)
         have [ "slots", "body" ] [ "slots" ] (slots_close _ _ _ _)
-        finish [ "slots", "rest" ] (mono (choosing _ n itself) itself))
+        finish [ "slots", "rest" ] (mono (chosing _ n itself) itself))
 
   -- ---- Inclusion
 
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → included_by reasons κ β ⊢ included_by reasons α β
   by_shorter [] β h = for_each λ l. give (⊑_trans h l)
   by_shorter (a ∷ rest) β h =
-      mono (for_each λ t. choosing _ (t.0, t.1, ⊑_trans h t.2) itself)
+      mono (for_each λ t. chosing _ (t.0, t.1, ⊑_trans h t.2) itself)
         (by_shorter rest β (⊑_child h))
 
   by_twice : (reasons : List ℕ) (κ β : Lifetime)
@@ -140,18 +140,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   by_twice [] κ β = for_each λ l. add_emp ⨾ mono (give l) (give l)
   by_twice (a ∷ rest) κ β =
       both_twice
-        (for_each λ t. fraction_twice _ _ ⨾ mono (choosing _ t itself) (choosing _ t itself))
+        (for_each λ t. fraction_twice _ _ ⨾ mono (chosing _ t itself) (chosing _ t itself))
         (by_twice rest (a ∷ κ) β)
 
   by_trans : (one two : List ℕ) (κ β γ : Lifetime)
       → included_by one κ β ∗ included_by two β γ ⊢ included κ γ
   unfolding included
-  by_trans [] two κ β γ = for_each_beside _ _ λ l. second _ ⨾ choosing _ two (by_shorter two γ l)
+  by_trans [] two κ β γ = for_each_beside _ _ λ l. second _ ⨾ chosing _ two (by_shorter two γ l)
   by_trans (a ∷ rest) two κ β γ =
       assoc _ _ _
       ⨾ mono itself (by_trans rest two (a ∷ κ) β γ)
       ⨾ comm _ _
-      ⨾ for_each_beside _ _ λ all. choosing _ (a ∷ all) (comm _ _)
+      ⨾ for_each_beside _ _ λ all. chosing _ (a ∷ all) (comm _ _)
 
   by_meet : {κ α : Lifetime} (reasons : List ℕ) (β : Lifetime)
       → κ ⊑ α
@@ -161,17 +161,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub included_statically : {κ β : Lifetime} → κ ⊑ β → emp ⊢ included κ β
   unfolding included
-  included_statically h = choosing _ [] (give h)
+  included_statically h = chosing _ [] (give h)
 
   pub included_shorter : {α κ : Lifetime} (β : Lifetime) → α ⊑ κ → included κ β ⊢ included α β
   unfolding included
-  included_shorter β h = for_each λ reasons. choosing _ reasons (by_shorter reasons β h)
+  included_shorter β h = for_each λ reasons. chosing _ reasons (by_shorter reasons β h)
 
   pub included_twice : (κ β : Lifetime) → included κ β ⊢ included κ β ∗ included κ β
   unfolding included
   included_twice κ β =
       for_each λ reasons.
-        by_twice reasons κ β ⨾ mono (choosing _ reasons itself) (choosing _ reasons itself)
+        by_twice reasons κ β ⨾ mono (chosing _ reasons itself) (chosing _ reasons itself)
 
   pub included_trans : (κ β γ : Lifetime) → included κ β ∗ included β γ ⊢ included κ γ
   unfolding included
@@ -181,7 +181,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub included_meet : (κ β : Lifetime) → included κ β ⊢ included κ (meet κ β)
   unfolding included
-  included_meet κ β = for_each λ reasons. choosing _ reasons (by_meet reasons β ⊑_refl)
+  included_meet κ β = for_each λ reasons. chosing _ reasons (by_meet reasons β ⊑_refl)
 
   pub lasts_as_long : (Δ κ : Lifetime) → immortal Δ ⊢ included κ (Δ ++ κ)
   lasts_as_long Δ κ =
@@ -203,7 +203,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding included
   prop_up κ a q =
       fracture_loan _ (λ r. fatom (is_atom_alive a (share_of r q))) whole
-      ▸ entailed (choosing _ [ a ] (alone ⨾ mono (choosing _ (κ, q, ⊑_refl) itself) (give ⊑_refl)))
+      ▸ entailed (chosing _ [ a ] (alone ⨾ mono (chosing _ (κ, q, ⊑_refl) itself) (give ⊑_refl)))
 
   -- A token for β as well, until it is handed back.
   abbrev pub extended : Token → Lifetime → Assertion
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding alive
   extend_by [] κ β τ h = entailed (
       for_each_beside _ _ λ l.
-        choosing _ (τ, ⊑_trans h l, ⊑_refl)
+        chosing _ (τ, ⊑_trans h l, ⊑_refl)
           (comm _ _ ⨾ mono itself (putting_off _ _ (entailed (second _)))))
   extend_by (a ∷ rest) κ β τ h = by do
     begin [ "reasons", "alive" ]
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (extend_by rest (a ∷ κ) β wider (⊑_child h))
     t ← obtain "extended" itself
     finish [ "extended", "owed" ] (
-        choosing _ (t.0, t.1, ⊑_trans t.2 ⊑_parent)
+        chosing _ (t.0, t.1, ⊑_trans t.2 ⊑_parent)
           (assoc _ _ _
             ⨾ mono itself (
                 putting_off _ _ (

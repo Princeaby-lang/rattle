@@ -5,17 +5,17 @@
 from Prim.Native.Nat use ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, canonicalize, fin, fits, inf, nan
-from RattleFloats.Proofs.Exact use //_same, fl-val, fl_scaled
-from RattleFloats.Proofs.ExactSteps use
+from RattleFloats.Profs.Exact use //_same, fl-val, fl_scaled
+from RattleFloats.Profs.ExactSteps use
     Leads, Leads-of_≤, exact_sum, fast_step_held, product_error_held_large, sum_error_held
-from RattleFloats.Proofs.FloatOps use InRange, add_val, mul_add_val, mul_val, neg_val, sub_val
-from RattleFloats.Proofs.Held use Held, Held-power, fl_stays, full
-from RattleFloats.Proofs.Scaling use fl_error_scaled
+from RattleFloats.Profs.FloatOps use InRange, add_val, mul_add_val, mul_val, neg_val, sub_val
+from RattleFloats.Profs.Held use Held, Held-power, fl_stays, full
+from RattleFloats.Profs.Scaling use fl_error_scaled
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌
 from RattleFloats.Support.Numbers use T, pow_pos
 from RattleFloats.Value use IsFinite, fl, step, val
-from RattleSep.Proofs.Ieee.Fits use nan-fits
-pub from RattleSep.Proofs.Ieee.Fits use
+from RattleSep.Profs.Ieee.Fits use nan-fits
+pub from RattleSep.Profs.Ieee.Fits use
     add-fits, div-fits, mul-fits, mul_add-fits, neg-fits, of_int-fits, rounded-fits, sqrt-fits,
     sub-fits, to_whole-fits, with_sign-fits
 from reals.Rational.Rat use abs, computes, nat, neg, ℚ, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌//◌, ◌≤◌
@@ -24,8 +24,8 @@ from reals.Solver.Order use abs-add, abs-neg, abs-≤, neg-≤-abs, ≤-abs
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Good : Float → Type 0
-Good x = IsFinite x × T (fits binary64 x)
+abbrev pub God : Float → Type 0
+God x = IsFinite x × T (fits binary64 x)
 
 abbrev pub big : ℚ
 big = nat (2 ^ 1000)
@@ -39,10 +39,10 @@ pub canonicalize_finite : (x : Float) → IsFinite x → canonicalize x ≡ x
 canonicalize_finite (fin s m e) h = std.Path.refl
 canonicalize_finite _ h = absurd h
 
-pub Good-neg : (x : Float) → Good x → Good (F.neg x) × (val (F.neg x) ≡ neg (val x))
-Good-neg x h = (((neg_val x h.0).0, neg-fits binary64 x h.1), (neg_val x h.0).1)
+pub God-neg : (x : Float) → God x → God (F.neg x) × (val (F.neg x) ≡ neg (val x))
+God-neg x h = (((neg_val x h.0).0, neg-fits binary64 x h.1), (neg_val x h.0).1)
 
-pub Held-val : (x : Float) → Good x → Held binary64 (val x)
+pub Held-val : (x : Float) → God x → Held binary64 (val x)
 Held-val x h = fl-val binary64 x h.1 h.0
 
 pub Held-two^ : (n : ℕ) → Held binary64 (nat (2 ^ n))
@@ -58,38 +58,38 @@ pub in_range : (q : ℚ) → abs q ≤ nat (2 ^ 1020) → InRange binary64 q
 in_range q h = lin (h & sizes q) (reify atom) unfold follows in tt
 
 -- ---- one operation, rounded
-pub add_good : (x y : Float)
-    → Good x
-    → Good y
+pub add_god : (x y : Float)
+    → God x
+    → God y
     → abs (val x + val y) ≤ nat (2 ^ 1020)
-    → Good (F.add binary64 x y) × (val (F.add binary64 x y) ≡ fl binary64 (val x + val y))
-add_good x y X Y h =
+    → God (F.add binary64 x y) × (val (F.add binary64 x y) ≡ fl binary64 (val x + val y))
+add_god x y X Y h =
     let (p, v) = add_val binary64 x y X.0 Y.0 (in_range _ h) in ((p, add-fits binary64 x y), v)
 
-pub sub_good : (x y : Float)
-    → Good x
-    → Good y
+pub sub_god : (x y : Float)
+    → God x
+    → God y
     → abs (val x - val y) ≤ nat (2 ^ 1020)
-    → Good (F.sub binary64 x y) × (val (F.sub binary64 x y) ≡ fl binary64 (val x - val y))
-sub_good x y X Y h =
+    → God (F.sub binary64 x y) × (val (F.sub binary64 x y) ≡ fl binary64 (val x - val y))
+sub_god x y X Y h =
     let (p, v) = sub_val binary64 x y X.0 Y.0 (in_range _ h) in ((p, sub-fits binary64 x y), v)
 
-pub mul_good : (x y : Float)
-    → Good x
-    → Good y
+pub mul_god : (x y : Float)
+    → God x
+    → God y
     → abs (val x * val y) ≤ nat (2 ^ 1020)
-    → Good (F.mul binary64 x y) × (val (F.mul binary64 x y) ≡ fl binary64 (val x * val y))
-mul_good x y X Y h =
+    → God (F.mul binary64 x y) × (val (F.mul binary64 x y) ≡ fl binary64 (val x * val y))
+mul_god x y X Y h =
     let (p, v) = mul_val binary64 x y X.0 Y.0 (in_range _ h) in ((p, mul-fits binary64 x y), v)
 
-pub mul_add_good : (x y z : Float)
-    → Good x
-    → Good y
-    → Good z
+pub mul_add_god : (x y z : Float)
+    → God x
+    → God y
+    → God z
     → abs (val x * val y + val z) ≤ nat (2 ^ 1020)
-    → Good (F.mul_add binary64 x y z)
+    → God (F.mul_add binary64 x y z)
       × (val (F.mul_add binary64 x y z) ≡ fl binary64 (val x * val y + val z))
-mul_add_good x y z X Y Z h =
+mul_add_god x y z X Y Z h =
     let (p, v) = mul_add_val binary64 x y z X.0 Y.0 Z.0 (in_range _ h) in
     ((p, mul_add-fits binary64 x y z), v)
 
@@ -111,38 +111,38 @@ doubles n = reals.Solver.Linear.≤_of_≡ ℚ_algebra _ _ (sym (reals.Rational.
 
 -- the sum or the difference of two values up to 2 ^ n is a value up to 2 ^ (n + 1)
 added : (x y : Float) (n : ℕ)
-    → Good x
-    → Good y
+    → God x
+    → God y
     → abs (val x) ≤ nat n
     → abs (val y) ≤ nat n
     → Held binary64 (nat (Prim.Native.Nat.◌+◌ n n))
     → Prim.Native.Nat.◌≤◌ (Prim.Native.Nat.◌+◌ n n) (2 ^ 1020)
-    → (Good (F.add binary64 x y)
+    → (God (F.add binary64 x y)
         × (val (F.add binary64 x y) ≡ fl binary64 (val x + val y))
         × (abs (val (F.add binary64 x y)) ≤ nat (Prim.Native.Nat.◌+◌ n n)))
-      × (Good (F.sub binary64 x y)
+      × (God (F.sub binary64 x y)
           × (val (F.sub binary64 x y) ≡ fl binary64 (val x - val y))
           × (abs (val (F.sub binary64 x y)) ≤ nat (Prim.Native.Nat.◌+◌ n n)))
 added x y n X Y p q H l =
     let (s, d) = sum_size _ _ n n _ p q (doubles n) in
-    let (a, u) = add_good x y X Y (more _ _ _ s l) in
-    let (b, v) = sub_good x y X Y (more _ _ _ d l) in
+    let (a, u) = add_god x y X Y (more _ _ _ s l) in
+    let (b, v) = sub_god x y X Y (more _ _ _ d l) in
     ((a, u, subst (λ z. abs z ≤ nat (Prim.Native.Nat.◌+◌ n n)) (sym u) (fl_stays binary64 _ _ H s)),
       (b, v,
       subst (λ z. abs z ≤ nat (Prim.Native.Nat.◌+◌ n n)) (sym v) (fl_stays binary64 _ _ H d)))
 
 -- ---- the fast sum: s = a + b, and (a - s) + b
 pub fast_sum_leads : (a b : Float)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → Leads binary64 (val a) (val b)
     → abs (val a) ≤ big
     → abs (val b) ≤ big
     → let h = F.add binary64 a b in
       let e = F.add binary64 (F.sub binary64 a h) b in
-      Good h
+      God h
       × (val h ≡ fl binary64 (val a + val b))
-      × Good e
+      × God e
       × (val e ≡ val a + val b + neg (val h))
 fast_sum_leads a b A B L p q =
     let h = F.add binary64 a b in
@@ -160,13 +160,13 @@ fast_sum_leads a b A B L p q =
     (H, hv, E, ev ∙ ap (fl binary64) (lin first (reify atom) unfold follows in tt) ∙ last)
 
 pub fast_sum_exact : (a b : Float)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → abs (val b) ≤ abs (val a)
     → abs (val a) ≤ big
     → let h = F.add binary64 a b in
       let e = F.add binary64 (F.sub binary64 a h) b in
-      Good e × (val e ≡ val a + val b + neg (val h))
+      God e × (val e ≡ val a + val b + neg (val h))
 fast_sum_exact a b A B l p =
     let r =
       fast_sum_leads a b A B (Leads-of_≤ binary64 _ _ (Held-val a A) (Held-val b B) l) p
@@ -175,14 +175,14 @@ fast_sum_exact a b A B l p =
 
 -- ---- the general sum
 pub two_sum_exact : (a b : Float)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → abs (val a) ≤ big
     → abs (val b) ≤ big
     → let h = F.add binary64 a b in
       let f = F.sub binary64 h a in
       let e = F.add binary64 (F.sub binary64 a (F.sub binary64 h f)) (F.sub binary64 b f) in
-      Good e × (val e ≡ val a + val b + neg (val h))
+      God e × (val e ≡ val a + val b + neg (val h))
 two_sum_exact a b A B p q =
     let h = F.add binary64 a b in
     let f = F.sub binary64 h a in
@@ -216,25 +216,25 @@ two_sum_exact a b A B p q =
 
 -- ---- the product: p = a b, and a b - p by one fused step
 pub product_exact : (a b : Float)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → 1 // (2 ^ 968) ≤ abs (val a * val b)
     → abs (val a * val b) ≤ big
     → let p = F.mul binary64 a b in
       let e = F.mul_add binary64 a b (F.neg p) in
-      Good p
+      God p
       × (val p ≡ fl binary64 (val a * val b))
-      × Good e
+      × God e
       × (val e ≡ val a * val b + neg (val p))
 product_exact a b A B least most =
     let p = F.mul binary64 a b in
-    let (P, pv) = mul_good a b A B (more _ _ _ most omega) in
-    let (M, mv) = Good-neg p P in
+    let (P, pv) = mul_god a b A B (more _ _ _ most omega) in
+    let (M, mv) = God-neg p P in
     let ps : abs (val p) ≤ big =
       subst (λ z. abs z ≤ big) (sym pv) (fl_stays binary64 _ _ (Held-two^ 1000) most) in
     let size = (sum_size _ _ _ _ (2 ^ 1001) most ps (doubles (2 ^ 1000))).1 in
     let (E, ev) =
-      mul_add_good a b (F.neg p) A B M
+      mul_add_god a b (F.neg p) A B M
         (subst (λ z. abs (val a * val b + z) ≤ nat (2 ^ 1020)) (sym mv) (more _ _ _ size omega)) in
     let edge : full binary64 * (full binary64 * step binary64 0) ≤ 1 // (2 ^ 968) =
       unfold computes in tt in
@@ -247,24 +247,24 @@ product_exact a b A B least most =
 
 -- ---- doubling, and powers of two
 pub twice_exact : (a : Float)
-    → Good a
+    → God a
     → abs (val a + val a) ≤ big
-    → Good (F.add binary64 a a) × (val (F.add binary64 a a) ≡ val a + val a)
+    → God (F.add binary64 a a) × (val (F.add binary64 a a) ≡ val a + val a)
 twice_exact a A h =
-    let (G, v) = add_good a a A A (more _ _ _ h omega) in
+    let (G, v) = add_god a a A A (more _ _ _ h omega) in
     (G,
       v
         ∙ subst (Held binary64) (ring (reify atom) unfold alike in tt)
             (fl_scaled binary64 a A.1 A.0 1))
 
 pub scale_near : (a b : Float) (k : ℕ)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → (val b ≡ nat (2 ^ k)) ⊎ (val b ≡ 1 // (2 ^ k))
     → abs (val a * val b) ≤ big
-    → Good (F.mul binary64 a b) × (abs (val (F.mul binary64 a b) - val a * val b) ≤ 1 // (2 ^ 1075))
+    → God (F.mul binary64 a b) × (abs (val (F.mul binary64 a b) - val a * val b) ≤ 1 // (2 ^ 1075))
 scale_near a b k A B power h =
-    let (G, v) = mul_good a b A B (more _ _ _ h omega) in
+    let (G, v) = mul_god a b A B (more _ _ _ h omega) in
     let near : (q : ℚ)
         → val b ≡ q
         → (fl binary64 (val a * q) ≤ val a * q + 1 // (2 ^ 1075))

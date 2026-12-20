@@ -11,7 +11,7 @@ from Rattle.core.specs.Derive.Shapes {𝓁} use
 from Rattle.core.specs.Traits.Hash use State, unsigned
 from Rattle.core.specs.Lemmas.Traits.Hash use Respects, both
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -34,7 +34,7 @@ mod _ {Has : Type 0 → Type 0} (member : (A : Type 0) → Has A → A → State
       cond (has_one_variant shape) (its_fields shape x)
         (unsigned 8 (get_or positions (rank shape x) 0) ∷ its_fields shape x)
 
-  -- Like the method, this doesn't look at `x` if no variant has fields.
+  -- Like the method, this doesn't lok at `x` if no variant has fields.
   abbrev pub parts_at : (shape : Shape Has) (position : ℕ) → Variants shape → List (State → State)
   parts_at shape position x =
       cond (has_one_variant shape) (its_fields shape x)
@@ -45,7 +45,7 @@ mod _ {Has : Type 0 → Type 0} (member : (A : Type 0) → Has A → A → State
   unless_bare [] _ = refl
   unless_bare ([] ∷ rest) (inl _) = either_way (has_fields rest)
     where
-      either_way : (b : Bool) → let nothing : List (State → State) = [] in cond b nothing nothing ≡ nothing
+      either_way : (b : Bol) → let nothing : List (State → State) = [] in cond b nothing nothing ≡ nothing
       either_way true = refl
       either_way false = refl
   unless_bare ([] ∷ rest) (inr x) = unless_bare rest x
@@ -57,7 +57,7 @@ mod _ {Has : Type 0 → Type 0} (member : (A : Type 0) → Has A → A → State
       cond (has_one_variant shape) (its_fields shape x)
         (unsigned 8 (get_or positions (rank shape x) 0) ∷ unless_bare shape x i)
 
-  mod _ (eq : (A : Type 0) → Has A → A → A → Bool)
+  mod _ (eq : (A : Type 0) → Has A → A → A → Bol)
       (each : (A : Type 0) (has : Has A) → Respects (eq A has) (member A has)) where
     fields_respect : (all : List (Field Has)) (x y : Fields all)
         → first_unequal equalities (of_fields equalities eq all x y) ≡ true
@@ -83,7 +83,7 @@ mod _ {Has : Type 0 → Type 0} (member : (A : Type 0) → Has A → A → State
     variants_respect (_ ∷ rest) (inr x) (inr y) equal =
         let same = variants_respect rest x y equal in (ap suc same.0, same.1)
 
-    with_position : (is_alone : Bool) (m n : ℕ) (one other : List (State → State))
+    with_position : (is_alone : Bol) (m n : ℕ) (one other : List (State → State))
         → m ≡ n
         → ((state : State) → feed one state ≡ feed other state)
         → (state : State)
@@ -101,7 +101,7 @@ mod _ {Has : Type 0 → Type 0} (member : (A : Type 0) → Has A → A → State
           (get_or positions (rank shape y) 0) (its_fields shape x) (its_fields shape y)
           (ap (λ n. get_or positions n 0) same.0) same.1
 
--- ---- The method's proof takes one of these for each fact on its path.
+-- ---- The method's prof takes one of these for each fact on its path.
 
 pub record Steps (Self : Type 0) : Type 0 where
   pub parts_of : Self → List (State → State)
@@ -133,7 +133,7 @@ mod _ {Self : Type 0} (it : Steps Self) where
   pub hashes : {H : Type 0} (state : H → State) (x : Self) (before after : H)
       → Hashes state x before after
       → state after ≡ feed (it.parts_of x) (state before)
-  hashes _ _ _ _ proof = proof.is
+  hashes _ _ _ _ prof = prof.is
 
   pub has_tag :
       {x variant : Self} {tag n : ℕ} → x ≡ variant → tag ≡ n → it.tag_of variant ≡ n → HasTag x tag

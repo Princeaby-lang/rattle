@@ -47,7 +47,7 @@ fn find_variant(
     ensures typed { All (HasExpr tree.now) fields.new }
 {
     let mut part = value;
-    loop {
+    lop {
         let ty = tree.ty(part);
         match tree.kind(part) {
             ExprKind::Const(id, _) => return cx.types.item(id).variant(),
@@ -66,7 +66,7 @@ fn find_variant(
 }
 
 /// Whether a type has one variant, and its derives can see no named impl.
-fn is_plain_wrapper(cx: &Context<'_>, ty: Ty) -> bool
+fn is_plain_wrapper(cx: &Context<'_>, ty: Ty) -> bol
     requires known { HasTy cx.now.types ty }
 {
     let Head::Named(id) = cx.types.head(ty) else {
@@ -82,7 +82,7 @@ fn most_variants(cx: &Context<'_>, ty: Ty) -> u32
         .saturating_add(cx.is_non_exhaustive(ty) as u32)
 }
 
-fn derives_equality(cx: &mut Context<'_>, span: Span, ty: Ty) -> bool
+fn derives_equality(cx: &mut Context<'_>, span: Span, ty: Ty) -> bol
     requires known { HasTy cx.old.types ty }
     ensures typed { Extends cx.old.types cx.new.types }
 {
@@ -92,7 +92,7 @@ fn derives_equality(cx: &mut Context<'_>, span: Span, ty: Ty) -> bool
     matches!(cx.types.head(witness), Head::Impl(id) if cx.types.impl_of(id).origin() == Origin::Derived)
 }
 
-/// The witness of its lawful `==`, or else of its loose one.
+/// The witness of its lawful `==`, or else of its lose one.
 fn equality_of(cx: &mut Context<'_>, span: Span, ty: Ty) -> Option<Ty>
     requires known { HasTy cx.old.types ty }
     ensures typed { Extends cx.old.types cx.new.types × HasAnyTy cx.new.types result }
@@ -100,8 +100,8 @@ fn equality_of(cx: &mut Context<'_>, span: Span, ty: Ty) -> Option<Ty>
     if let Some(lawful) = cx.witness(LangItem::PartialEq, ty) {
         return Some(lawful);
     }
-    let loose = cx.types.lang(LangItem::LoosePartialEq)?;
-    let equals = cx.method_of(span, loose)?;
+    let lose = cx.types.lang(LangItem::LosePartialEq)?;
+    let equals = cx.method_of(span, lose)?;
     let arguments = cx.method_arguments(equals.id, ty, Some(ty))?;
     Some(*arguments.as_slice().last()?)
 }

@@ -63,7 +63,7 @@ from mathlib.Computability.TuringMachine.Tape use
     Turing-ListBlank-coded, Turing-ListBlank-has_emptyc, Turing-Tape-coded
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 from mathlib.Core.GetElem use ◌⟬◌⟭?
-use mathlib.Data.Bool.Basic.Bool
+use mathlib.Data.Bol.Basic.Bol
 from mathlib.Data.Fintype.Option use Option-fintype
 from mathlib.Data.Fintype.Pi use Pi-fintype
 from mathlib.Data.Fintype.Prod use Prod-fintype
@@ -73,13 +73,13 @@ from mathlib.Instances.Parts.Data use basics, equivs, finsets, lists, naturals, 
 from mathlib.Logic.Function.Iterate use ◌^⟨◌⟩
 use mathlib.Logic.Relation.Relation
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Mere, Option, Prf, Unwrap, V⁰, ap, ap₂, by_em, code_of, codes, dec, enc,
+    Bol, Coded, El, List, Mere, Option, Prf, Unwrap, V⁰, ap, ap₂, by_em, code_of, codes, dec, enc,
     eqv, false, fun_ext⁻, iff_by, in_all, in_and, in_eq, in_ex, in_refl, in_true, insert,
     no_confusion_of_nat, none, obtain, or_elim, out_eq, out_false, prf, props, refl, some, subst,
     suc, sym, true, unbox, via, zero, Π_coded, Σ_coded, Ω, ℕ, ⇓, ∀ᵖ, ∃, ∃ᵖ, ∃₂, ∅, ⊤ᵖ, ◌++◌, ◌+◌,
     ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌∪◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟦◌⟧, ⟪◌⟫
 from mathlib.Prelude.Basic use
-    Bool-fintype, DecidableEq, Finset, Fintype, Inhabited, List-inhabited, Option-inhabited,
+    Bol-fintype, DecidableEq, Finset, Fintype, Inhabited, List-inhabited, Option-inhabited,
     Pi-inhabited, Quotient, classical_eq, cond, default, ite-eq_left, ite-eq_right, le_of_eq,
     le_of_lt, le_refl, le_rfl, lt-or-gt_of_ne, ◌⊆◌, （◌，◌）, ｛◌，◌｝ᶠ, ｛◌｝ᶠ
 from std.List use [], ◌∷◌
@@ -158,7 +158,7 @@ pub mod Turing where
     pub mod Supports where
       pub from mathlib.Computability.TuringMachine.PostTuringMachine.Turing.Tm1.Supports use fold
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong
 
@@ -174,7 +174,7 @@ mod Root where
 -- * peek k f q, with f : σ → Option (Γ k) → σ, changes the state to `f a (S k).head`, where `S k`
 --   is the value of the `k`-th stack, then does `q`.
 -- * load f q, with f : σ → σ, reads nothing but applies `f` to the internal state, then does `q`.
--- * branch f qtrue qfalse, with f : σ → Bool, does `qtrue` or `qfalse` according to `f a`.
+-- * branch f qtrue qfalse, with f : σ → Bol, does `qtrue` or `qfalse` according to `f a`.
 -- * goto f, with f : σ → Λ, jumps to label `f a`.
 -- * `halt` halts on the next step.
 --
@@ -202,7 +202,7 @@ pub mod Turing where
       peek : (k : K) → (σ → Option (Γ k) → σ) → Stmt Γ Λ σ → Stmt Γ Λ σ
       pop : (k : K) → (σ → Option (Γ k) → σ) → Stmt Γ Λ σ → Stmt Γ Λ σ
       load : (σ → σ) → Stmt Γ Λ σ → Stmt Γ Λ σ
-      branch : (σ → Bool) → Stmt Γ Λ σ → Stmt Γ Λ σ → Stmt Γ Λ σ
+      branch : (σ → Bol) → Stmt Γ Λ σ → Stmt Γ Λ σ → Stmt Γ Λ σ
       goto : (σ → Λ) → Stmt Γ Λ σ
       halt : Stmt Γ Λ σ
 
@@ -226,7 +226,7 @@ pub mod Turing where
         code (Stmt.load a a') =
             ind_tag 3 (ind_pair (ind_field {ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → σ) Π_coded a) (code a'))
         code (Stmt.branch a a' a'') = ind_tag 4 (
-            ind_pair (ind_field {ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → Bool) Π_coded a)
+            ind_pair (ind_field {ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → Bol) Π_coded a)
               (ind_pair (code a') (code a'')))
         code (Stmt.goto a) = ind_tag 5 (ind_field {μ ⊔ ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → Λ) Π_coded a)
         code Stmt.halt = ind_tag 6 ind_nil
@@ -268,7 +268,7 @@ pub mod Turing where
         code_inj (Stmt.branch a a' a'') (Stmt.branch a₃ a₄ a₅) p =
             let p' = untag p in
             let p'' = rest_of p' in
-            J {ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → Bool) a
+            J {ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (σ → Bol) a
               (λ w _. Id {ℓ ⊔ κ ⊔ μ ⊔ ν} (Stmt Γ Λ σ) (Stmt.branch a a' a'') (Stmt.branch w a₄ a₅))
               (J {ℓ ⊔ κ ⊔ μ ⊔ ν, ℓ ⊔ κ ⊔ μ ⊔ ν} (Stmt Γ Λ σ) a'
                 (λ u _. Id {ℓ ⊔ κ ⊔ μ ⊔ ν} (Stmt Γ Λ σ) (Stmt.branch a a' a'') (Stmt.branch a u a₅))
@@ -572,7 +572,7 @@ pub mod Turing where
   -- to a TM1 program. So suppose a TM2 program is given. This program has to maintain a whole
   -- collection of stacks, but we have only one tape, so we must "multiplex" them all together.
   -- Pictorially, if stack 1 contains `a ∷ b ∷ []` and stack 2 contains `c ∷ d ∷ e ∷ f ∷ []` then
-  -- the tape looks like this:
+  -- the tape loks like this:
   --
   -- ```
   -- bottom:  ... | _ | T | _ | _ | _ | _ | ...
@@ -581,9 +581,9 @@ pub mod Turing where
   -- ```
   --
   -- where a tape element is a vertical slice through the diagram. Here the alphabet is
-  -- `Γ' = Bool × ((k : _) → Option (Γ k))`, where:
+  -- `Γ' = Bol × ((k : _) → Option (Γ k))`, where:
   --
-  -- * `bottom : Bool` is marked only in one place, the initial position of the TM, and represents
+  -- * `bottom : Bol` is marked only in one place, the initial position of the TM, and represents
   --   the tail of all stacks. It is never modified.
   -- * `stk k : Option (Γ k)` is the value of the `k`-th stack, if in range, otherwise `none` (which
   --   is the blank value). Note that the head of the stack is at the far end; this is so that push
@@ -623,15 +623,15 @@ pub mod Turing where
     -- plus a vector of stack elements for each stack, or none if the stack does not extend this
     -- far.
     unfoldable pub Γ' {ℓ κ} : (K : Type ℓ) (Γ : K → Type κ) → Type (ℓ ⊔ κ)
-    Γ' K Γ = Bool × ((k : K) → Option (Γ k))
+    Γ' K Γ = Bol × ((k : K) → Option (Γ k))
 
     instance unfoldable abbrev pub Γ'-coded {ℓ κ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ {Γ : K → Type κ} ⦃cΓ : (a : K) → Coded (Γ a)⦄ → Coded (Γ' K Γ)
     unfolding Γ'
-    Γ'-coded {K} {Γ} = Prod.coded Bool ((k : K) → Option (Γ k))
+    Γ'-coded {K} {Γ} = Prod.coded Bol ((k : K) → Option (Γ k))
 
     mod _ {ℓ κ} {K : Type ℓ} {Γ : K → Type κ} where
-      unfoldable abbrev pub Γ'-wrap : (x : Bool × ((k : K) → Option (Γ k))) → Γ' K Γ
+      unfoldable abbrev pub Γ'-wrap : (x : Bol × ((k : K) → Option (Γ k))) → Γ' K Γ
       unfolding Γ'
       Γ'-wrap x = x
 
@@ -647,7 +647,7 @@ pub from Turing.Tm2to1 use Γ'-inhabited as Turing-Tm2to1-Γ'-inhabited
 
 pub mod Fintype where
   unfoldable abbrev pub cast_tm2to1_gamma {ℓ κ} :
-      {α₁ : Type ℓ} {α₂ : α₁ → Type κ} (x : Finset (Bool × ((k : α₁) → Option (α₂ k))))
+      {α₁ : Type ℓ} {α₂ : α₁ → Type κ} (x : Finset (Bol × ((k : α₁) → Option (α₂ k))))
       → Finset (Turing.Tm2to1.Γ' α₁ α₂)
   unfolding Turing.Tm2to1.Γ'
   cast_tm2to1_gamma x = x
@@ -658,8 +658,8 @@ pub mod Turing where
       instance abbrev pub Γ'-fintype :
           ⦃dK : DecidableEq K⦄ ⦃ftK : Fintype K⦄ ⦃ftΓ : (k : K) → Fintype (Γ k)⦄ → Fintype (Γ' K Γ)
       Γ'-fintype = record {
-        elems = Fintype.cast_tm2to1_gamma (Prod.fintype Bool ((k : K) → Option (Γ k))).elems;
-        complete' = unfold Γ' in (Prod.fintype Bool ((k : K) → Option (Γ k))).complete';
+        elems = Fintype.cast_tm2to1_gamma (Prod.fintype Bol ((k : K) → Option (Γ k))).elems;
+        complete' = unfold Γ' in (Prod.fintype Bol ((k : K) → Option (Γ k))).complete';
       }
 
       -- The bottom marker is fixed throughout the calculation, so we use the `add_bottom`
@@ -671,16 +671,16 @@ pub mod Turing where
             (ListBlank.map (record { f = （◌，◌） false; map_pt'' = in_refl }) (ListBlank.tail L))
 
     mod _ {ℓ κ} {K : Type ℓ} {Γ : K → Type κ} where
-      unfoldable abbrev pub Γ'-unwrap : (x : Γ' K Γ) → Bool × ((k : K) → Option (Γ k))
+      unfoldable abbrev pub Γ'-unwrap : (x : Γ' K Γ) → Bol × ((k : K) → Option (Γ k))
       unfolding Γ'
       Γ'-unwrap x = x
 
       instance abbrev pub Γ'-unwrap-cast : Unwrap (Γ' K Γ)
-      Γ'-unwrap-cast = record { Inner = Bool × ((k : K) → Option (Γ k)); fn = Γ'-unwrap }
+      Γ'-unwrap-cast = record { Inner = Bol × ((k : K) → Option (Γ k)); fn = Γ'-unwrap }
 
     mod _ {ℓ κ} {K : Type ℓ} {Γ : K → Type κ} where
       instance abbrev pub Γ'-wrap-cast : Wrap (Γ' K Γ)
-      Γ'-wrap-cast = record { Inner = Bool × ((k : K) → Option (Γ k)); fn = Γ'-wrap }
+      Γ'-wrap-cast = record { Inner = Bol × ((k : K) → Option (Γ k)); fn = Γ'-wrap }
 
   from Tm2to1 use Γ'-fintype as Tm2to1-Γ'-fintype, Γ'-unwrap-cast as Tm2to1-Γ'-unwrap-cast
 
@@ -690,7 +690,7 @@ pub from Turing.Tm2to1 use
 
 pub mod Inhabited where
   abbrev pub via_Γ {ℓ κ} : {α₁ : Type ℓ} {α₂ : α₁ → Type κ} (x : Inhabited (Turing.Tm2to1.Γ' α₁ α₂))
-      → Inhabited (Bool × ((k : α₁) → Option (α₂ k)))
+      → Inhabited (Bol × ((k : α₁) → Option (α₂ k)))
   via_Γ x = record { default = ⇓ (default ⦃i = x⦄) }
 
 pub mod Turing where
@@ -698,7 +698,7 @@ pub mod Turing where
     unfoldable abbrev pub cast_Γ {ℓ κ} :
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ {α₂ : α₁ → Type κ} ⦃cα₂ : (a : α₁) → Coded (α₂ a)⦄
         (x : ListBlank (Tm2to1.Γ' α₁ α₂))
-        → ListBlank (Bool × ((k : α₁) → Option (α₂ k))) ⦃inhΓ = Inhabited.via_Γ Tm2to1.Γ'-inhabited⦄
+        → ListBlank (Bol × ((k : α₁) → Option (α₂ k))) ⦃inhΓ = Inhabited.via_Γ Tm2to1.Γ'-inhabited⦄
     unfolding Tm2to1.Γ'
     cast_Γ x = x
 
@@ -770,9 +770,9 @@ pub mod Turing where
 
         abbrev pub code_inj :
             (x y : StAct K Γ σ k) → Prf (code x ≡ code y) → Id {κ ⊔ μ} (StAct K Γ σ k) x y
-        code_inj (StAct.push _) (StAct.push _) p = Root.Id.cong StAct.push (leaf_inj (untag p))
-        code_inj (StAct.peek _) (StAct.peek _) p = Root.Id.cong StAct.peek (leaf_inj (untag p))
-        code_inj (StAct.pop _) (StAct.pop _) p = Root.Id.cong StAct.pop (leaf_inj (untag p))
+        code_inj (StAct.push _) (StAct.push _) p = Rot.Id.cong StAct.push (leaf_inj (untag p))
+        code_inj (StAct.peek _) (StAct.peek _) p = Rot.Id.cong StAct.peek (leaf_inj (untag p))
+        code_inj (StAct.pop _) (StAct.pop _) p = Rot.Id.cong StAct.pop (leaf_inj (untag p))
         code_inj _ _ p = tags_apart p tt
 
         instance abbrev pub coded : Coded (StAct K Γ σ k)
@@ -816,7 +816,7 @@ pub mod Turing where
         {motive : Tm2.Stmt Γ Λ σ → Type ℓ₅}
         (run : (k : K) (s : StAct K Γ σ k) (q : Tm2.Stmt Γ Λ σ) → motive q → motive (st_run s q))
         (load' : (a : σ → σ) (q : Tm2.Stmt Γ Λ σ) → motive q → motive (Tm2.Stmt.load a q))
-        (branch' : (p : σ → Bool) (q₁ q₂ : Tm2.Stmt Γ Λ σ)
+        (branch' : (p : σ → Bol) (q₁ q₂ : Tm2.Stmt Γ Λ σ)
           → motive q₁
           → motive q₂
           → motive (Tm2.Stmt.branch p q₁ q₂))
@@ -1606,7 +1606,7 @@ pub mod Turing where
           H =
               stmt_st_rec (λ k s q IH v S T h. tr_respects_aux h s IH) (λ a q IH v. IH (a v))
                 (λ p q₁ q₂ A B v S T h.
-                  or_elim (Bool.dichotomy (p v)) (λ e. rw e (B v S T h)) λ e. rw e (A v S T h))
+                  or_elim (Bol.dichotomy (p v)) (λ e. rw e (B v S T h)) λ e. rw e (A v S T h))
                 (λ l v S T h. ∣ (_, (TrCfg.mk T h, Relation.ReflTransGen.refl)) ∣₁)
                 λ v S T h. ∣ (_, (TrCfg.mk T h, Relation.ReflTransGen.refl)) ∣₁
 

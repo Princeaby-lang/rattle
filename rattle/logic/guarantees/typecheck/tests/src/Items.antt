@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use
-    GenericArg, Impl, Repr, Term, Ty, TypeDefinition, aggregate_constant, array, bool, call, copy,
+    GenericArg, Impl, Repr, Term, Ty, TypeDefinition, aggregate_constant, array, bol, call, copy,
     default_repr, forwarded, from_table, generic, impl_term, in_static, int, known, method, named,
     named_term, next_constant, no_constants, part_term, raw_pointer, repeat_constant,
     scalar_constant, skip, static_constant, type_term, u8, unit, usize, ◌⨾◌
@@ -21,14 +21,14 @@ from RattleTypeCheckTests.Bodies use OnlyFirst
 from RattleTypeCheckTests.Library use
     counting, declarations, enum, fixing, headers, impls, options, over, signature, signatures,
     traits, types
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl, ◌≡◌
 
-abbrev each : {A : Type 0} → (Declarations → Headers → ℕ → A → Bool) → List A → Bool
+abbrev each : {A : Type 0} → (Declarations → Headers → ℕ → A → Bol) → List A → Bol
 each check items = pairwise (check declarations headers) (count_from 0 (length items)) items
 
 the_library_passes :
@@ -43,7 +43,7 @@ a_family_belongs_to_one_impl : OnlyFirst {A = ℕ} 2 4 λ id.
     impl_ok (record declarations { impls = get_elem? (impls ++ [ options ]) }) headers id options
 a_family_belongs_to_one_impl = (refl, refl)
 
-abbrev is_counting : Impl → Bool
+abbrev is_counting : Impl → Bol
 is_counting it =
     impl_ok
       (record declarations { impls = λ id. cond (eqb id 1) (some it) (declarations.impls id) })
@@ -66,14 +66,14 @@ a_constant_in_no_static : is_counting (record counting { constants = [ in_static
 a_constant_in_no_static = refl
 
 -- Checks it in place of `Counter`.
-abbrev is_counter : TypeDefinition → Bool
+abbrev is_counter : TypeDefinition → Bol
 is_counter it =
     type_ok
       (record declarations { types = λ id. cond (eqb id 1) (some it) (declarations.types id) })
       headers 1 it
 
 an_option_in_a_struct :
-    is_counter (enum (over 0 [ type_term bool, named_term 0 [ 0 ] ]) [ [ generic 1 ] ]) ≡ true
+    is_counter (enum (over 0 [ type_term bol, named_term 0 [ 0 ] ]) [ [ generic 1 ] ]) ≡ true
 an_option_in_a_struct = refl
 
 an_option_of_the_struct_itself :
@@ -86,12 +86,12 @@ a_type_without_its_argument = refl
 an_undeclared_type : is_counter (enum (over 0 []) [ [ named 9 ] ]) ≡ false
 an_undeclared_type = refl
 
-abbrev with_repr : List (List Ty) → Repr → Bool
+abbrev with_repr : List (List Ty) → Repr → Bol
 with_repr variants repr = is_counter (record (enum (over 0 []) variants) { repr = repr })
 
 an_order_has_each_field_once :
     OnlyFirst {A = ℕ} 0 1
-      λ n. with_repr [ [ bool, named 2 ] ] (record default_repr { orders = [ [ 1, n ] ] })
+      λ n. with_repr [ [ bol, named 2 ] ] (record default_repr { orders = [ [ 1, n ] ] })
 an_order_has_each_field_once = (refl, refl)
 
 discriminants_differ :
@@ -100,7 +100,7 @@ discriminants_differ :
 discriminants_differ = (refl, refl)
 
 an_alignment_is_a_power_of_two :
-    OnlyFirst {A = ℕ} 16 24 λ n. with_repr [ [ bool ] ] (record default_repr { align = n })
+    OnlyFirst {A = ℕ} 16 24 λ n. with_repr [ [ bol ] ] (record default_repr { align = n })
 an_alignment_is_a_power_of_two = (refl, refl)
 
 only_an_integer_has_a_range :
@@ -111,7 +111,7 @@ only_an_integer_has_a_range = (refl, refl)
 
 a_thread_local_has_terms : OnlyFirst {A = ℕ} 1 2 λ n.
     thread_local_ok declarations headers
-      (record { terms = [ type_term bool, named_term 0 [ 0 ] ]; type = generic n })
+      (record { terms = [ type_term bol, named_term 0 [ 0 ] ]; type = generic n })
 a_thread_local_has_terms = (refl, refl)
 
 a_type_may_be_as_deep_as_the_limit : OnlyFirst {A = ℕ} 1 0 λ most.
@@ -119,11 +119,11 @@ a_type_may_be_as_deep_as_the_limit : OnlyFirst {A = ℕ} 1 0 λ most.
     thread_local_ok
       (record declarations { limits = limits })
       headers
-      (record { terms = [ type_term bool, named_term 0 [ 0 ] ]; type = generic 1 })
+      (record { terms = [ type_term bol, named_term 0 [ 0 ] ]; type = generic 1 })
 a_type_may_be_as_deep_as_the_limit = (refl, refl)
 
 -- `fn f<I: Iterator, const N: usize>()`, with one part of the bound fixed.
-abbrev with_bound : (path : List ℕ) (term : ℕ) → Bool
+abbrev with_bound : (path : List ℕ) (term : ℕ) → Bol
 with_bound path term =
     signature_ok declarations headers
       (signature [ a_type, a_constant, a_witness 1 [ fixing path term ] ] [] [] unit)
@@ -142,7 +142,7 @@ a_part_that_is_fixed_twice : with_bound [ 2, 0 ] 0 ≡ false
 a_part_that_is_fixed_twice = refl
 
 -- A signature with these terms over one `any_witness`, which impl 3 now takes.
-abbrev over_any_witness : List Term → Bool
+abbrev over_any_witness : List Term → Bol
 over_any_witness terms =
     signature_ok declarations
       (record headers { impl_kinds = λ id. cond (eqb id 3) [ any_witness ] [] })
@@ -160,7 +160,7 @@ and_has_no_parts :
 and_has_no_parts = (refl, refl)
 
 -- Calls `fn m<I: Iterator<Item = X>>()` at `Counter`, where `X` is a part of the receiver's witness.
-abbrev calls_with_a_bound : (receiver : GenericArg) (part : ℕ) → Bool
+abbrev calls_with_a_bound : (receiver : GenericArg) (part : ℕ) → Bol
 calls_with_a_bound receiver part =
     let bounded =
       signature [ a_witness 1 [], a_witness 1 [ fixing [ 1 ] 2 ] ] [ part_term 0 part ] [] unit in
@@ -193,7 +193,7 @@ only_a_witness_can_be_forwarded_from : OnlyFirst {A = ℕ} 1 0 λ index.
       (forwarded index 0 0)
 only_a_witness_can_be_forwarded_from = (refl, refl)
 
-abbrev holding : (field : Ty) → Bool
+abbrev holding : (field : Ty) → Bol
 holding field = static_ok declarations headers (record {
   id = 0;
   terms = [];
@@ -217,10 +217,10 @@ its_pointers_offsets_are_bounded : OnlyFirst {A = ℕ} 0x7fffffffffffffff 0x8000
       })
 its_pointers_offsets_are_bounded = (refl, refl)
 
-with_the_wrong_field : holding bool ≡ false
+with_the_wrong_field : holding bol ≡ false
 with_the_wrong_field = refl
 
-abbrev repeating : (count : ℕ) (element : Ty) → Bool
+abbrev repeating : (count : ℕ) (element : Ty) → Bol
 repeating count element = static_ok declarations headers (record {
   id = 0;
   terms = [];
@@ -232,5 +232,5 @@ repeating count element = static_ok declarations headers (record {
 a_repeat_has_its_types_length : OnlyFirst {A = ℕ} 0x4000_0000 3 λ count. repeating count (int u8)
 a_repeat_has_its_types_length = (refl, refl)
 
-and_its_element : OnlyFirst {A = Ty} (int u8) bool (repeating 0x4000_0000)
+and_its_element : OnlyFirst {A = Ty} (int u8) bol (repeating 0x4000_0000)
 and_its_element = (refl, refl)

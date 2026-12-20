@@ -14,7 +14,7 @@ from Rattle.mid_func.specs.Fits use some_in_map
 from Rattle.pipeline_theory.specs.Keeps use Keeps
 from Rattle.pipeline_theory.specs.Lemmas.Stages use Walked-step
 from Rattle.simplify.specs.Checks.Forming use PhisNumbered, depth_of, idom
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Blocks use finishes, parent_live
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Start use begun
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Wording use Wordy-of
@@ -36,7 +36,7 @@ from Rattle.simplify.types use
     walk-tables-values-Values as Values, walk-threading-Copies as Threading
 from Rattle.walk_theory.specs.Running use Log
 from native.List use get_or, length
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use map
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -62,7 +62,7 @@ ok_at w b h p = record {
   keys_fit = h.keys_fit;
   analyzed = h.analyzed;
   block = p;
-  root = h.root;
+  rot = h.rot;
   homes = h.homes;
   found = h.found;
   roles = h.roles;
@@ -108,7 +108,7 @@ stays_at S e a w b h s = record {
 
 tied_at :
     (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w : Walker) (b : Label) (L : Log)
-    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever : ℕ → Bool)
+    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever : ℕ → Bol)
     → Tied S i k live marked w L E h ever
     → Tied S i k live marked (at_block w b) L E h ever
 tied_at S i k live marked w b L E h ever T = record {
@@ -135,7 +135,7 @@ tied_at S i k live marked w b L E h ever T = record {
   join_names = T.join_names;
   inputs_in = T.inputs_in;
   homes_in = T.homes_in;
-  books = T.books;
+  boks = T.boks;
   fresh = T.fresh;
   unborn = T.unborn;
   value_role = T.value_role;
@@ -154,9 +154,9 @@ Gone-at S i w b g = record {
   entered_only = g.entered_only;
   homes_settled = g.homes_settled;
   empty = g.empty;
-  root_names_lem = g.root_names_lem;
-  root_inputs = g.root_inputs;
-  root_kept = g.root_kept;
+  rot_names_lem = g.rot_names_lem;
+  rot_inputs = g.rot_inputs;
+  rot_kept = g.rot_kept;
   rows_walked = g.rows_walked;
   counted = g.counted;
 }
@@ -227,7 +227,7 @@ mod _ (w₀ w₁ w₂ w₃ : Walker) (C : Cleared w₀ w₁) (P : PhisCleared w�
             × ((block_row (out_of w₀) x).insts.len ≡ 0))
       → w₀.version.nth ≡ 0
       → Started (setting_of w₀ (roles_of w₃)) w₃
-  Started-of root some K blocks v0 =
+  Started-of rot some K blocks v0 =
       let at_f : (z : ℕ) → z < w₀.f.now.nblocks → z < w₂.f.now.nblocks = λ z l.
         subst (λ (v : Func). z < v.nblocks) (sym (P.0.source ∙ ap (λ x. x.now) C.fixed.source)) l in
       record {
@@ -258,7 +258,7 @@ mod _ (w₀ w₁ w₂ w₃ : Walker) (C : Cleared w₀ w₁) (P : PhisCleared w�
             (ap (λ (v : Entered). v.kept) e, ap (λ (v : Entered). v.passed) e,
               ap (λ (v : Entered). v.version.nth) e, ap (λ (v : Entered). v.version.home.id) e,
               ap (λ (v : Entered). v.from.id) e);
-        root = root;
+        rot = rot;
         some = some;
         inputs = λ r n q.
             let (l, b, h, role) = q in
@@ -284,8 +284,8 @@ mod _ (w₀ w₁ w₂ w₃ : Walker) (C : Cleared w₀ w₁) (P : PhisCleared w�
       → w₀.version.nth ≡ 0
       → Whole w₃
       → Gone (setting_of w₀ (roles_of w₃)) 0 w₃
-  start_of_lem root some ready K blocks v0 wh =
-      begun w₃ (setting_of w₀ (roles_of w₃)) ready (Started-of root some (K wh) (blocks wh) v0)
+  start_of_lem rot some ready K blocks v0 wh =
+      begun w₃ (setting_of w₀ (roles_of w₃)) ready (Started-of rot some (K wh) (blocks wh) v0)
 
   pub Clean-of : Clean w₀ → Clean w₃
   Clean-of h =
@@ -377,9 +377,9 @@ mark_of S ready zero small w gone pos =
     let w₀ =
       some_in_map (λ (l : Label). l.id) S.a.graph.norder S.a.dom.preorder 0 0 (record { id = 0 })
         first in
-    let root = ready.ssa.1.root in
+    let rot = ready.ssa.1.rot in
     let zero_d : depth_of S.a.dom (block_at S 0) ≡ 0 =
-      subst (λ (z : ℕ). depth_of S.a.dom z ≡ 0) w₀.2 root in
+      subst (λ (z : ℕ). depth_of S.a.dom z ≡ 0) w₀.2 rot in
     absurd omega
 mark_of S ready (suc j) small w gone pos =
     let i = suc j in
@@ -402,7 +402,7 @@ pub ready_at : (S : Setting) (ready : Ready S) (A : Analyzed S.a S.f) (w : Walke
     → Gone S i w
     → BlockReady (at_block w (get_or S.a.dom.preorder i (record { id = 0 })))
 ready_at S ready A w i less src ana wh copies counts gone =
-    let most = ready.good.0.nblocks in
+    let most = ready.god.0.nblocks in
     let few = A.0.0.few in
     let (u, ul, same) = A.1.preorder i less in
     let deep = A.1.depths u ul in
@@ -418,8 +418,8 @@ ready_at S ready A w i less src ana wh copies counts gone =
       };
       copies = copies;
       whole = wh;
-      good = subst Good (sym src) ready.good;
-      room = λ l m.
+      god = subst God (sym src) ready.god;
+      rom = λ l m.
           let (p, k) = counts l (subst (λ (v : Func). l < v.nblocks) src m) in
           let small : i < BLOCKS = omega in (omega, omega);
       depth = rw ana depth_lt;
@@ -456,11 +456,11 @@ Framed-at w b = record {
   whole = λ h. h;
 }
 
-pub not_set : (b : Bool) → not b ≡ true → b ≡ false
+pub not_set : (b : Bol) → not b ≡ true → b ≡ false
 not_set true e = absurd (true≢false (sym e))
 not_set false e = refl
 
-pub not_unset : (b : Bool) → not b ≡ false → b ≡ true
+pub not_unset : (b : Bol) → not b ≡ false → b ≡ true
 not_unset true e = refl
 not_unset false e = absurd (true≢false e)
 
@@ -469,12 +469,12 @@ pub built_of : (S : Setting) (ready : Ready S) (w : Walker) (z : Func)
     → z ≡ out_of w
     → (i : ℕ) → i ≡ S.a.graph.norder
     → (Whole w → Gone S i w)
-    → Good z
+    → God z
     → Keeps (graph S.f) (graph z)
-built_of S ready w z is_z i all gone good =
-    let good₂ : Good (out_of w) = subst Good is_z good in
-    let wh : Whole w = good₂.1.whole in
+built_of S ready w z is_z i all gone god =
+    let god₂ : God (out_of w) = subst God is_z god in
+    let wh : Whole w = god₂.1.whole in
     let g₂ : Gone S S.a.graph.norder w = subst (λ (n : ℕ). Gone S n w) all (gone wh) in
     subst (λ (v : Func). Keeps (graph S.f) (graph v)) (sym is_z)
       (Walked-step (graph S.f) (graph (out_of w))
-        (finishes w S ready good₂ (λ b c' at. Wordy-of (out_of w) good₂.0 good₂.1 b c' at) g₂))
+        (finishes w S ready god₂ (λ b c' at. Wordy-of (out_of w) god₂.0 god₂.1 b c' at) g₂))

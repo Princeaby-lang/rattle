@@ -13,8 +13,8 @@ ghost { from RattleLemmas.Quantifiers use All, Contains };
 
 mod table;
 
-use crate::paged::{Finder, Lookup, Pages, Place};
-use std::sync::atomic::AtomicBool;
+use crate::paged::{Finder, Lokup, Pages, Place};
+use std::sync::atomic::AtomicBol;
 use std::sync::atomic::Ordering::Relaxed;
 use table::Table;
 
@@ -32,7 +32,7 @@ pub struct Catalog<'a> {
 #[derive(Drop)]
 struct File<'a> {
     finder: &'a Finder,
-    are_taken: Vec<AtomicBool>,
+    are_taken: Vec<AtomicBol>,
     ghost has_flags: { length are_taken ≡ length finder.now.keys.keys },
 }
 
@@ -67,8 +67,8 @@ impl<'a> Catalog<'a> {
             pages.push(Pages::new(finders[number]));
         }
 
-        let (longest, room) = longest_of(finders);
-        let mut others = Table::with_room(room);
+        let (longest, rom) = longest_of(finders);
+        let mut others = Table::with_rom(rom);
         'others: for number in 0..files.len() {
             if number != longest.0 && number != longest.1 {
                 others.add_file(number, files[number].finder);
@@ -282,7 +282,7 @@ impl<'a> Catalog<'a> {
     }
 
     #[inline]
-    pub fn record(&self, entry: Entry) -> Lookup<'_>
+    pub fn record(&self, entry: Entry) -> Lokup<'_>
         ensures {
             (contents : ℕ → List ℕ) (words : List ℕ)
             → spec.MirrorsAll contents self.now
@@ -292,7 +292,7 @@ impl<'a> Catalog<'a> {
     {
         match self.pages.get(entry.0) {
             Some(pages) => pages.record(entry.1),
-            None => Lookup::Damaged,
+            None => Lokup::Damaged,
         }
     }
 
@@ -305,7 +305,7 @@ impl<'a> Catalog<'a> {
                 self.add_runs(last, std::mem::replace(&mut pages, Vec::new()), &mut runs);
                 last = entry.0;
             }
-            if let Lookup::Unread(page) = self.record(entry) {
+            if let Lokup::Unread(page) = self.record(entry) {
                 pages.push(page);
             }
         }
@@ -321,13 +321,13 @@ impl<'a> Catalog<'a> {
         }
     }
 
-    /// Where the run starts among its file's pages, and room for it, unless it ends after `limit`.
-    pub fn room(&mut self, run: Run, limit: u64) -> Option<(u64, &mut [u8])>
+    /// Where the run starts among its file's pages, and rom for it, unless it ends after `limit`.
+    pub fn rom(&mut self, run: Run, limit: u64) -> Option<(u64, &mut [u8])>
         ensures files { self.new.files ≡ self.old.files }
         ensures mirrors {
             (contents : ℕ → List ℕ) → spec.MirrorsAll contents self.old → spec.MirrorsAll contents self.new
         }
-        ensures room { IfSome result λ it. spec.IsRoom self.new run it.0 it.1.new }
+        ensures rom { IfSome result λ it. spec.IsRom self.new run it.0 it.1.new }
     {
         let finder = self.files.get(run.file)?.finder;
         let (start, end) = (finder.start_of(run.first)?, finder.start_of(run.end)?);
@@ -335,10 +335,10 @@ impl<'a> Catalog<'a> {
         if end > limit || run.file >= self.pages.len() {
             return None;
         }
-        Some((start, self.pages[run.file].room(len as usize)?))
+        Some((start, self.pages[run.file].rom(len as usize)?))
     }
 
-    /// The room has the run. It fails if a page is damaged.
+    /// The rom has the run. It fails if a page is damaged.
     pub fn add(&mut self, run: Run) -> Option<()>
         ensures files { self.new.files ≡ self.old.files }
         ensures mirrors {
@@ -378,7 +378,7 @@ impl<'a> File<'a> {
     {
         let mut are_taken = Vec::with_capacity(finder.len());
         for _row in 0..finder.len() {
-            are_taken.push(AtomicBool::new(false));
+            are_taken.push(AtomicBol::new(false));
         }
         File { finder, are_taken }
     }
@@ -414,13 +414,13 @@ impl<'a> Row<'a> {
     }
 
     #[inline]
-    pub fn is_taken(&self) -> bool {
+    pub fn is_taken(&self) -> bol {
         self.file.are_taken[self.row].load(Relaxed)
     }
 
     /// Only the first call gives `true`. The load spares the cache lines of popular rows from writes.
     #[inline]
-    pub fn take(&self) -> bool {
+    pub fn take(&self) -> bol {
         !self.is_taken() && !self.file.are_taken[self.row].swap(true, Relaxed)
     }
 }

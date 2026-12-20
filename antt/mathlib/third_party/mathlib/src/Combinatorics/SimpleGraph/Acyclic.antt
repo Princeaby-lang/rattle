@@ -23,7 +23,7 @@
 --
 -- ## References
 --
--- The structure of the proofs for `SimpleGraph.IsAcyclic` and `SimpleGraph.IsTree`, including
+-- The structure of the profs for `SimpleGraph.IsAcyclic` and `SimpleGraph.IsTree`, including
 -- supporting lemmas about `SimpleGraph.IsBridge`, generally follows the high-level description
 -- for these theorems for multigraphs from [Chou1994].
 --
@@ -71,7 +71,7 @@ from mathlib.Instances.Parts.Ring use
     basics, complete_lattices, equivs, extended_naturals, finiteness, finsets, graphs,
     linear_ordered_monoids, lists, naturals, sets, subtypes
 use mathlib.Logic.Pairwise.Pairwise
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_top, Prop-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_top, Prop-bolean_algebra
 from mathlib.Order.Bounds.Basic use s_sup-empty
 use mathlib.Order.Defs.PartialOrder.CovBy
 use mathlib.Order.Defs.Unbundled.Maximal
@@ -109,7 +109,7 @@ use mathlib.Tactic.Nontriviality.Core.Nontriviality
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 mod Classical where
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec, prop_decidable
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec, prop_decidable
   pub from mathlib.Core.Prelude.Classical use of_nonempty
 mod Fin where
   pub from mathlib.Algebra.Arithmetic.FinPrelude use val
@@ -121,7 +121,7 @@ mod Finite where
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum-const
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use sum-le-sum
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use mem-compl
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use mem-compl
   pub from mathlib.Data.Finset.Card.Finset use card-lt-card, card-singleton, card_bij, card_mono
   pub from mathlib.Data.Finset.Insert.Finset use mem-singleton
   pub from mathlib.Data.Fintype.Card.Finset use card-compl, card-univ
@@ -193,7 +193,7 @@ mod Set where
   pub from mathlib.Data.Set.Insert.Set use
       inter-singleton-Nonempty, inter-singleton-Nonemptyᵖ, mem-singleton_iff, mem-singleton_iffᵖ
   pub from mathlib.Data.Set.Operations.Set use mem-compl_iff, mem-of_pred-eq, mem-sdiff
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use sdiff-ssubset_left_iff, sdiff-ssubset_left_iffᵖ
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use sdiff-ssubset_left_iff, sdiff-ssubset_left_iffᵖ
   pub from mathlib.Order.Interval.Set.Basic.Set use self_not_mem-Iio
   pub from mathlib.Order.Interval.Set.Defs.Set use Iio, mem-Iio
   unfoldable pub from mathlib.Data.Set.Defs.Set use singleton
@@ -379,7 +379,7 @@ mod Subtype where
   pub from mathlib.Data.Fintype.EquivFin.Subtype use finite
   pub from mathlib.Data.Subtype.Subtype use val-Injective
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod SimpleGraph where
@@ -406,7 +406,7 @@ pub mod SimpleGraph where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsTree G)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (connected : Connected G) (is_acyclic : IsAcyclic G) → IsTree G
       mk connected is_acyclic = record { connected' = connected; is_acyclic' = is_acyclic }
@@ -838,10 +838,10 @@ pub mod SimpleGraph where
                 (Nat.sub-add_cancel (Fintype.card-pos ⦃h = hne⦄))
 
           f : (w : V) → Walk G w v0
-          f w = Classical.choose (ExistsUnique-IsPath hG w v0)
+          f w = Classical.chose (ExistsUnique-IsPath hG w v0)
 
           hf : (w : V) → Walk.IsPath (f w)
-          hf w = dec ((Classical.choose_spec (ExistsUnique-IsPath hG w v0)) ⬝₀)
+          hf w = dec ((Classical.chose_spec (ExistsUnique-IsPath hG w v0)) ⬝₀)
 
           upath : {a b : V} (p q : Walk G a b) → Walk.IsPath p → Walk.IsPath q → p ≡ q
           upath {a} {b} p q hp hq =
@@ -907,9 +907,9 @@ pub mod SimpleGraph where
               rw e
                 (ap Walk.length (upath (f v0) Walk.nil (hf v0) Walk.IsPath.nil) ∙ Walk.length-nil)
 
-          good_w :
+          god_w :
               (w z : V) (hadj : SimpleGraph-Adj G w z) → f w ≡ Walk.cons hadj (f z) → Hit s⟨ w ， z ⟩
-          good_w w z hadj e =
+          god_w w z hadj e =
               let hw = mem_sc w λ h.
                 let k = sym (nz w h) ∙ ap Walk.length e ∙ Walk.length-cons hadj (f z) in
                 omega nat_arith in
@@ -923,7 +923,7 @@ pub mod SimpleGraph where
               by_em (y ∈ Walk.support (f x))
                 (λ hy.
                   let instance d = classical_eq {α = V} in
-                  good_w x y hadj (
+                  god_w x y hadj (
                     sym (Walk.take_spec (f x) hy)
                     ∙ ap₂ Walk.append
                         (upath _ (Walk.cons hadj Walk.nil) (Walk.IsPath.take_until (hf x) hy) (
@@ -933,7 +933,7 @@ pub mod SimpleGraph where
                 λ hy.
                   let s = Adj-symm {G = G} hadj in
                   subst Hit (Sym2.eq-swap {a = y} {b = x}) (
-                    good_w y x s
+                    god_w y x s
                       (upath (f y) (Walk.cons s (f x)) (hf y) (Walk.IsPath.cons (hf x) hy)))
 
       -- A minimally connected graph is a tree.

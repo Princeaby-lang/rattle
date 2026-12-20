@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The block that jumps to the loop: the lines that plan, the tries, and the jump that is left where
+-- The block that jumps to the lop: the lines that plan, the tries, and the jump that is left where
 -- none works.
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand.specs.Lemmas.Wording use Wordy-of
@@ -27,7 +27,7 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs, of_addr
 from Rattle.vector.specs.Lemmas.Source.Inputs use of_map
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Outer-old, Tied-of
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_at_lem
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use
+from Rattle.vector.specs.Lemmas.WideLop.Counting use
     Ranged-Below, Ranges-more, Started-Below, Tied-Below, operand-Below, role_same, role_under,
     roles_more, start_under, test_below
 from Rattle.vector.specs.Readers use old_of
@@ -36,7 +36,7 @@ from Rattle.vector.specs.Turns.Roles use
     Filled, HeldIn, KeptIn, KeptTo, Loaded, NarrowOk, NarrowStart, Narrowed, RoleOf, RolesOk,
     Setting, Stepping, Stuck
 from Rattle.vector.specs.Turns.Tied use Tied
-from Rattle.vector.specs.View use Found, as_row, len_of, loop_of, row_at, rows_of, writes_after
+from Rattle.vector.specs.View use Found, as_row, len_of, lop_of, row_at, rows_of, writes_after
 from Rattle.vector.specs.Wide use Between, Counts, Enters, FoundWay, Planned, Tried, Under, left_of
 from Rattle.vector.types use
     ranges-Ranges as Ranges, roles-Role as Role, roles-Roles as Roles, turn-Turn as Turn,
@@ -53,7 +53,7 @@ from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use truncate
 from native.List use get_or
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, some, some-injective
@@ -68,7 +68,7 @@ Gives-more o o₁ o₂ P Q a b =
       (λ whole. (omega, (gives_Whole _ o o₁ P a (gives_Whole _ o₁ o₂ Q b whole).0).1))
       λ whole area ρ ρ₁ ρ₂ x y p q. tt
 
-pub way_now : (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (o o' : Func) (way : ℕ) (b : Bool)
+pub way_now : (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (o o' : Func) (way : ℕ) (b : Bol)
     → b ≡ true
     → Gives o o' (λ area ρ ρ'. b ≡ true → Starting f t r o.nregs rs way area ρ ρ')
     → (b ≡ true → Whole o' → RangesOk f t rs o'.nregs)
@@ -115,7 +115,7 @@ start_of (Role.Paced phi start per ahead) = Operand.Imm 0
 mod _ (f : Func) (t : Turn) (found : Found f t) where
   abbrev Goes_on : Graph → Code → ℕ → Regs → Regs → Mem → Type 0
   Goes_on G' c area ρ₀ ρ m =
-      Ahead (old_of f) (graph f) G' (state c ρ area) m (state (turn (loop_of f t)) ρ₀ area) m
+      Ahead (old_of f) (graph f) G' (state c ρ area) m (state (turn (lop_of f t)) ρ₀ area) m
 
   Leaves-after :
       (o o₁ o₂ : Func) (h : ℕ) (B : ℕ → Regs → Mem → Type 0) (P : ℕ → Regs → Regs → Mem → Type 0)
@@ -142,7 +142,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
             let (c, hand, (c₁, is, q)) = p.1 G' ext in
             (c, hand,
               λ area ρ₀ ρ m b agree bytes words at.
-                let same : b ≡ turn (loop_of f t) = some-injective _ _ (sym at ∙ found.here) in
+                let same : b ≡ turn (lop_of f t) = some-injective _ _ (sym at ∙ found.here) in
                 elim (lines.2 (closing whole).0 area ρ m) [
                   | inl bad ↦ rw (is, same) (stuck G' _ area ρ₀ ρ m agree bad)
                   | inr (ρ', ran, below, gave) ↦
@@ -185,7 +185,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
       → Goes_on G' c area ρ₀ ρ m
   stuck_at r G' c area ρ₀ ρ m agree (u, w, d, a, h, row, none_is) =
       let same = addr_same area ρ₀ ρ u w d a row.0 row.1 row.3 (Tied-of f t found ρ₀ ρ agree) in
-      load_stuck (old_of f) (graph f) G' (state c ρ area) m (loop_of f t) area u w d a ρ₀ m
+      load_stuck (old_of f) (graph f) G' (state c ρ area) m (lop_of f t) area u w d a ρ₀ m
         found.orderly
         (row_at_lem f t u row.0 ∙ ap (λ (x : Inst). some (as_row (writes_after f t u) x)) row.1)
         row.3 (load_none area ρ ρ₀ m w h d a same none_is)

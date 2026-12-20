@@ -29,7 +29,7 @@ def setCountdown (f : Countdown → Countdown) : Sem Unit :=
   writeApic fun a => { a with timer.countdown := f a.timer.countdown }
 
 /-- Entering or leaving deadline mode disarms the timer. -/
-def changeMode (periodic toDeadline : Bool) : Countdown → Countdown
+def changeMode (periodic toDeadline : Bol) : Countdown → Countdown
   | .counting _ initial current =>
     if toDeadline then .deadline 0#64 else .counting periodic initial current
   | .deadline time => if toDeadline then .deadline time else .counting periodic 0#32 0#32
@@ -41,7 +41,7 @@ def writeTimer (v : Bits 64) : Sem Unit := do
   let periodic := v.bit 17
   let tscDeadline := v.bit 18
   stuckUnless (entry.mode == .fixed && !(periodic && tscDeadline))
-  let follows ← anyBool
+  let follows ← anyBol
   writeApic fun a =>
     let alarm := a.timerPending.map fun old => if follows then entry.vector else old
     { a with timer.vector := entry.vector, timerPending := alarm.filter legalVector }
@@ -50,7 +50,7 @@ def writeTimer (v : Bits 64) : Sem Unit := do
   checkVector v
 
 /-- Bit 12 reports whether an interrupt is on its way. -/
-def timerBits (a : Apic) (periodic isDeadline : Bool) : Bits 64 :=
+def timerBits (a : Apic) (periodic isDeadline : Bol) : Bits 64 :=
   Bits.zext 64 a.timer.vector ||| Bits.ofFlags 64
     [(12, a.timerPending.isSome), (16, a.timer.masked), (17, periodic), (18, isDeadline)]
 
@@ -85,12 +85,12 @@ def writeDivider (v : Bits 4) : Sem Unit := do
 
 /-- A count may be seen at zero before it reloads. On AMD the initial value may read as one more,
 against APM 2 16.4.1. -/
-def readCount (periodic : Bool) (initial current : Bits 32) : Sem (Bits 64) := do
-  let idle ← anyBoolIf (periodic && current == initial)
-  let over ← anyBoolIf ((← quirk .amdApic) && current == initial && current != 0#32)
+def readCount (periodic : Bol) (initial current : Bits 32) : Sem (Bits 64) := do
+  let idle ← anyBolIf (periodic && current == initial)
+  let over ← anyBolIf ((← quirk .amdApic) && current == initial && current != 0#32)
   if ← showsIf .lastCountFree (current == 1#32) then do
     anyOf ((← anyWithin (bitsBelow 32)).setBit 31 true) [0#64, 2#64]
-  else pure (if idle then 0#64 else Bits.zext 64 (current + Bits.ofBool 32 over))
+  else pure (if idle then 0#64 else Bits.zext 64 (current + Bits.ofBol 32 over))
 
 /-- Deadline mode may leave any initial count behind, so a zero count reads as anything. -/
 def readInitial : Countdown → Sem (Bits 64)
@@ -104,7 +104,7 @@ def statusBits (s : LvtSource) : Bits 64 :=
   Bits.ofFlags 64 [(12, true), (14, s == .lint0 || s == .lint1), (16, s == .counters)]
 
 /-- When the mask was lost is not tracked. -/
-def losesMask (s : LvtSource) : Sem Bool := showsIf .pinsLoseMask (s == .lint0 || s == .lint1)
+def losesMask (s : LvtSource) : Sem Bol := showsIf .pinsLoseMask (s == .lint0 || s == .lint1)
 
 def read (a : Apic) (s : LvtSource) : Sem (Bits 64) := do
   let entry := a.lvt.get s
@@ -112,7 +112,7 @@ def read (a : Apic) (s : LvtSource) : Sem (Bits 64) := do
   let seen := { entry with masked := entry.masked && !lost }
   pure (seen.toBits ||| (← anyWithin (statusBits s)))
 
-def maskIf (off : Bool) (e : LvtEntry) : LvtEntry := { e with masked := e.masked || off }
+def maskIf (off : Bol) (e : LvtEntry) : LvtEntry := { e with masked := e.masked || off }
 
 def extraModes (c : CpuModel) : LvtSource → List DeliveryMode
   | .lint0 | .lint1 => if c.hasQuirk .amdApic then [.extInt] else [.init, .extInt]

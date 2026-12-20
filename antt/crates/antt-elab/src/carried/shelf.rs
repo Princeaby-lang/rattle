@@ -7,7 +7,7 @@
 //! fixed width, so each is read where it lies: where a cluster begins, with a checksum of its bytes and the clusters that must enter with it; the names of the items, sorted, with what each rests on;
 //! and the part's list, each entry once. Whoever opens a part holds the head and the index to their checksums, and a cluster to its own when it is read.
 //!
-//! The rows of definitions and of records stay ON THE SHELF. They have their ids from the opening on. A row is read when it is first looked at, on any thread, and waits for its
+//! The rows of definitions and of records stay ON THE SHELF. They have their ids from the opening on. A row is read when it is first loked at, on any thread, and waits for its
 //! cluster as a cached definition's row does ([`KernelRef::Waiting`]). So do the rows of the shown table that name them. All other rows enter at the opening.
 
 use crate::artifact::{HeadAlone, Header, head_of};
@@ -20,7 +20,7 @@ pub(crate) use antt_formats::parts::index::*;
 use antt_text::hash::Digest;
 use serde_json::Value;
 use std::io::Read;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBol, Ordering::Relaxed};
 use std::sync::{Arc, OnceLock};
 
 impl<'b> From<&'b Lent> for Held<'b> {
@@ -35,7 +35,7 @@ pub(crate) struct Afar {
     module: String,
     /// to be told of a read that fails, but not while the part is only read ahead
     below: Lower,
-    tells: AtomicBool,
+    tells: AtomicBol,
     /// where the clusters lie in the file, and how long that is
     body: std::ops::Range<usize>,
     length: usize,
@@ -46,7 +46,7 @@ pub(crate) struct Afar {
 pub(crate) const UNREAD: &str = "the rest can no longer be read";
 
 impl Afar {
-    /// The part as a file with no clusters and an empty interface line, which the index holds too. `None`: it is to be read whole.
+    /// The part as a file with no clusters and an empty interface line, which the index holds to. `None`: it is to be read whole.
     pub(crate) fn part(archive: &Arc<dyn Archive>, module: &str, below: &Lower) -> Option<Lent> {
         const DIGEST_LINE: usize = "--@ digest xxh64:0123456789abcdef\n".len();
         archive.begins_anywhere().then_some(())?;
@@ -142,10 +142,10 @@ fn stretch(
     }
 }
 
-/// Cells by number, each written once. Room is made for 64 of them when the first is written.
-struct Cells<T>(Box<[OnceLock<Room<T>>]>);
+/// Cells by number, each written once. Rom is made for 64 of them when the first is written.
+struct Cells<T>(Box<[OnceLock<Rom<T>>]>);
 
-type Room<T> = Box<[OnceLock<T>; 64]>;
+type Rom<T> = Box<[OnceLock<T>; 64]>;
 
 impl<T> Cells<T> {
     fn new(n: usize) -> Cells<T> {
@@ -208,7 +208,7 @@ impl antt_text::show::Many for Shown {
         self.0.first + place as u32
     }
 
-    fn takes(&self, place: usize, passes: &crate::ast::Passes) -> bool {
+    fn takes(&self, place: usize, passes: &crate::ast::Passes) -> bol {
         let row = || &self.0.row(GlobalId(self.number(place))).row;
         !passes.all_given() || row().module.take(passes)
     }
@@ -216,7 +216,7 @@ impl antt_text::show::Many for Shown {
 
 impl Shown {
     /// The row of that spelling.
-    pub(crate) fn spelled(&self, spelling: &str, own: bool) -> Option<&Import> {
+    pub(crate) fn spelled(&self, spelling: &str, own: bol) -> Option<&Import> {
         let index = self.0.index();
         let place = match self.1.is_empty() {
             true => index.place(spelling.as_bytes(), &mut 0),
@@ -228,8 +228,8 @@ impl Shown {
     /// All of them, in the order of their spellings; with `sealed`, those alone that name a sealed definition, and with `unfold`, those alone that may unfold it.
     pub(crate) fn all(
         &self,
-        own: bool,
-        (sealed, unfold): (bool, bool),
+        own: bol,
+        (sealed, unfold): (bol, bol),
     ) -> impl Iterator<Item = &Import> {
         let index = self.0.index();
         let marks = SHOWN | if sealed { SEALED } else { 0 } | if unfold { UNFOLDS } else { 0 };
@@ -319,23 +319,23 @@ impl Shelf {
         }
     }
 
-    pub(crate) fn is_a_field(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_a_field(&self, g: GlobalId) -> bol {
         self.is(g, FIELD)
     }
 
-    fn is(&self, g: GlobalId, mark: u32) -> bool {
+    fn is(&self, g: GlobalId, mark: u32) -> bol {
         self.index().marks((g.0 - self.first) as usize) & mark != 0
     }
 
-    pub(crate) fn is_a_record(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_a_record(&self, g: GlobalId) -> bol {
         self.ids().contains(&g.0) && self.is(g, RECORD)
     }
 
-    pub(crate) fn is_a_definition(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_a_definition(&self, g: GlobalId) -> bol {
         !self.is(g, RECORD | FIELD)
     }
 
-    pub(crate) fn is_sealed(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_sealed(&self, g: GlobalId) -> bol {
         self.is(g, SEALED)
     }
 
@@ -343,11 +343,11 @@ impl Shelf {
         self.index().marks((g.0 - self.first) as usize) >> LEVELS_AT
     }
 
-    pub(crate) fn is_a_pattern(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_a_pattern(&self, g: GlobalId) -> bol {
         self.is(g, PATTERN)
     }
 
-    pub(crate) fn is_an_instance(&self, g: GlobalId) -> bool {
+    pub(crate) fn is_an_instance(&self, g: GlobalId) -> bol {
         self.is(g, INSTANCE)
     }
 
@@ -435,7 +435,7 @@ impl Shelf {
         self.at.shown as usize
     }
 
-    fn shown_row(&self, index: &Index<'_>, place: usize, own: bool) -> Option<&Import> {
+    fn shown_row(&self, index: &Index<'_>, place: usize, own: bol) -> Option<&Import> {
         let row = (index.row_at(place)).filter(|row| index.marks(*row) & SHOWN != 0)?;
         let made = || {
             Box::new(Import {

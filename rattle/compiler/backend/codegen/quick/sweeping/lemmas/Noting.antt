@@ -4,10 +4,10 @@
 -- The other operations that have code.
 
 from Prim.Native.Nat use max, suc, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, lop_fields
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use
-    Program, gives_value, has_third, is_jump_to, is_loop, is_static, is_valid
+    Program, gives_value, has_third, is_jump_to, is_lop, is_static, is_valid
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use goes_on, jumps, returns_here
@@ -27,10 +27,10 @@ from Rattle.flat_sweeping.specs.Midway use IsMidway
 from Rattle.flat_sweeping.specs.Steps use
     Extent, Fixed, IsUsed, Row, View, absent, is_noted, is_pure_kind, is_set, kept, noted, nowhere,
     stretched, without_last
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -41,12 +41,12 @@ record IsPlainCode (fixed : Fixed) (position : ℕ) (op : Op) : Type 0 where
   names_nothing : (number : ℕ) → (sets number op ≡ false) × (gets number op ≡ false)
   is_no_set : (is_set op.kind ≡ false) × (jumps op ≡ false)
   has_code : (is_static op.kind ≡ false) × ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.Jump)
-  is_other : ¬ (op.kind ≡ Kind.Get) × ¬ (op.kind ≡ Kind.Set) × ¬ (op.kind ≡ Kind.EndLoop)
+  is_other : ¬ (op.kind ≡ Kind.Get) × ¬ (op.kind ≡ Kind.Set) × ¬ (op.kind ≡ Kind.EndLop)
   is_solid : is_pure_kind op.kind ≡ false → is_solid op ≡ true
   is_firm :
       is_valid op ≡ true
       → ¬ (op.a ≡ 0) ⊎ ¬ (op.b ≡ 0) ⊎ (has_third op.kind ≡ true)
-      → (is_firm op ≡ true) × ¬ (op.kind ≡ Kind.Loop)
+      → (is_firm op ≡ true) × ¬ (op.kind ≡ Kind.Lop)
 
 plain_code : (fixed : Fixed) (position : ℕ) (op : Op)
     → is_noted op.kind ≡ true
@@ -58,7 +58,7 @@ plain_code _ _ record { kind = Kind.Get; .. } never = absurd (cc only never)
 plain_code _ _ record { kind = Kind.Set; .. } never = absurd (cc only never)
 plain_code _ _ record { kind = Kind.Unreachable; .. } never = absurd (cc only never)
 plain_code _ _ record { kind = Kind.Label; .. } never = absurd (cc only never)
-plain_code _ _ record { kind = Kind.EndLoop; .. } never = absurd (cc only never)
+plain_code _ _ record { kind = Kind.EndLop; .. } never = absurd (cc only never)
 plain_code _ _ record { kind = Kind.Jump; .. } never = absurd (cc only never)
 plain_code _ _ record { kind = Kind.Branch; .. } never = absurd (cc only never)
 plain_code _ _ _ _ = record {
@@ -72,23 +72,23 @@ plain_code _ _ _ _ = record {
   is_firm = λ valid reads. grind_qf only (valid, reads);
 }
 
-in_shorter : (it : Extent) (loops : List Extent) → IsIn it (without_last loops) → IsIn it loops
+in_shorter : (it : Extent) (lops : List Extent) → IsIn it (without_last lops) → IsIn it lops
 in_shorter _ [] never = never
 in_shorter _ [ _ ] never = absurd never
 in_shorter _ (_ ∷ _ ∷ _) (inl same) = inl same
 in_shorter it (_ ∷ second ∷ rest) (inr later) = inr (in_shorter it (second ∷ rest) later)
 
-ascends_shorter : (loops : List Extent) → Ascend loops → Ascend (without_last loops)
+ascends_shorter : (lops : List Extent) → Ascend lops → Ascend (without_last lops)
 ascends_shorter [] _ = tt
 ascends_shorter [ _ ] _ = tt
 ascends_shorter (_ ∷ second ∷ rest) (order, ascend) =
     (λ later found. order later (in_shorter later (second ∷ rest) found),
       ascends_shorter (second ∷ rest) ascend)
 
-has_later : (it : Extent) (loops : List Extent)
-    → Ascend loops
-    → IsIn it (without_last loops)
-    → (other : Extent) × IsIn other loops × (it.start < other.start)
+has_later : (it : Extent) (lops : List Extent)
+    → Ascend lops
+    → IsIn it (without_last lops)
+    → (other : Extent) × IsIn other lops × (it.start < other.start)
 has_later _ [] _ never = absurd never
 has_later _ [ _ ] _ never = absurd never
 has_later _ (_ ∷ second ∷ _) (order, _) (inl same) =
@@ -97,11 +97,11 @@ has_later it (_ ∷ second ∷ rest) (_, ascend) (inr later) =
     let (other, is_in, after) = has_later it (second ∷ rest) ascend later in
     (other, inr is_in, after)
 
-stays_in : (it other : Extent) (loops : List Extent)
-    → Ascend loops
-    → IsIn it loops × IsIn other loops
+stays_in : (it other : Extent) (lops : List Extent)
+    → Ascend lops
+    → IsIn it lops × IsIn other lops
     → it.start < other.start
-    → IsIn it (without_last loops)
+    → IsIn it (without_last lops)
 stays_in _ _ [] _ never _ = absurd never.0
 stays_in _ _ [ _ ] _ (inl first, inl second) order =
     absurd (omega only (order, ap (λ (own : Extent). own.start) (first ∙ sym second)))
@@ -138,8 +138,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
     longer : (number : ℕ) → v.end (fixed.count + number) ≤ u.end (fixed.count + number)
     own_end : u.end position ≡ v.end position
     starts : (number : ℕ) → (u.start number ≡ v.start number) ⊎ (u.start number ≡ position)
-    loop_starts :
-        (number : ℕ) → op.kind ≡ Kind.Loop → v.live number ≡ true → u.start number ≤ position
+    lop_starts :
+        (number : ℕ) → op.kind ≡ Kind.Lop → v.live number ≡ true → u.start number ≤ position
     registers : (value : ℕ) → (u.register value ≡ v.register value) ⊎ (value ≡ op.a)
     calls : MayCall position v u (returns_here op ≡ true) (returns_here op ≡ false)
     divisions : MayAdd position v.divisions u.divisions Unit (overwrites_rdx op ≡ false)
@@ -147,31 +147,31 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         (v.stack_slots ≤ u.stack_slots)
         × (u.stack_slots ≤ 2 ^ 28)
         × (is_outgoing op && eqb op.x 32 ≡ true → op.d < u.stack_slots)
-    loops :
-        (¬ (op.kind ≡ Kind.Loop) × (u.loops ≡ v.loops))
-        ⊎ ((op.kind ≡ Kind.Loop) × (u.loops ≡ without_last v.loops))
+    lops :
+        (¬ (op.kind ≡ Kind.Lop) × (u.lops ≡ v.lops))
+        ⊎ ((op.kind ≡ Kind.Lop) × (u.lops ≡ without_last v.lops))
 
   only_lists : (u : View)
       → u ≡ record v { live = u.live; calls = u.calls; divisions = u.divisions }
       → u.live ≡ cond (goes_on op) v.live (λ _. false)
       → MayCall position v u (returns_here op ≡ true) (returns_here op ≡ false)
       → MayAdd position v.divisions u.divisions Unit (overwrites_rdx op ≡ false)
-      → (is_outgoing op ≡ false) × ¬ (op.kind ≡ Kind.Loop)
+      → (is_outgoing op ≡ false) × ¬ (op.kind ≡ Kind.Lop)
       → IsNoted u
-  only_lists u same live calls divisions (stays_in_place, no_loop) = subst⁻¹ IsNoted same (record {
+  only_lists u same live calls divisions (stays_in_place, no_lop) = subst⁻¹ IsNoted same (record {
     same = refl;
     live = live;
     rises = λ new _. stays old fixed.count position new v.end;
     longer = λ _. omega only;
     own_end = refl;
     starts = λ _. inl refl;
-    loop_starts = λ _ never. absurd (no_loop never);
+    lop_starts = λ _ never. absurd (no_lop never);
     registers = λ _. inl refl;
     calls = calls;
     divisions = divisions;
     stack_slots =
         (omega only, at.lists.few_slots, λ never. absurd (grind_qf only (never, stays_in_place)));
-    loops = inl (no_loop, refl);
+    lops = inl (no_lop, refl);
   })
 
   noted_by :
@@ -190,7 +190,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         longer = λ _. omega only;
         own_end = refl;
         starts = λ _. inl refl;
-        loop_starts = λ _ never. absurd (cc only (never, is_it));
+        lop_starts = λ _ never. absurd (cc only (never, is_it));
         registers = λ value.
             by_test (eqb op.x 32) (λ stack. inl (rw stack refl))
               λ register.
@@ -199,11 +199,11 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         calls = inl (refl, rw is_it refl);
         divisions = inl (refl, rw is_it refl);
         stack_slots = rw is_it (grind_qf only (valid, at.lists.few_slots));
-        loops = inl (rw is_it (cc only), refl);
+        lops = inl (rw is_it (cc only), refl);
       })
-  noted_by Kind.Loop is_it _ =
+  noted_by Kind.Lop is_it _ =
       let shape : noted fixed position op v
-          ≡ record (stretched fixed.count position v) { loops = without_last v.loops } =
+          ≡ record (stretched fixed.count position v) { lops = without_last v.lops } =
         rw is_it refl in
       subst⁻¹ IsNoted shape (record {
         same = refl;
@@ -212,19 +212,19 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         longer = λ _. grind_qf only;
         own_end = grind_qf only at.place.1;
         starts = λ _. grind_qf only;
-        loop_starts = λ _ _ is_live. rw is_live (omega only);
+        lop_starts = λ _ _ is_live. rw is_live (omega only);
         registers = λ _. inl refl;
         calls = inl (refl, rw is_it refl);
         divisions = inl (refl, rw is_it refl);
         stack_slots =
             (omega only, at.lists.few_slots, λ never. absurd (cc only (rw is_it at never)));
-        loops = inr (is_it, refl);
+        lops = inr (is_it, refl);
       })
   noted_by Kind.Call is_it _ =
       by_test (eqb op.x 3)
-        (λ for_good.
-          only_lists _ (rw is_it refl) (rw (is_it, for_good) refl)
-            (inl (rw (is_it, for_good) (refl, refl))) (inl (rw is_it (refl, refl)))
+        (λ for_god.
+          only_lists _ (rw is_it refl) (rw (is_it, for_god) refl)
+            (inl (rw (is_it, for_god) (refl, refl))) (inl (rw is_it (refl, refl)))
             (rw is_it (refl, cc only)))
         λ returns.
           only_lists _ (rw is_it refl) (rw (is_it, returns) refl)
@@ -269,8 +269,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         is_like_it = refl;
         operands = (rw own refl, refl);
         is_firm = λ reads.
-            let (firm, no_loop) = code.is_firm valid reads in
-            (firm, elim facts.loops [ inl same ↦ same.1 | inr loop ↦ absurd (no_loop loop.0) ]);
+            let (firm, no_lop) = code.is_firm valid reads in
+            (firm, elim facts.lops [ inl same ↦ same.1 | inr lop ↦ absurd (no_lop lop.0) ]);
         is_solid = λ unused.
             by_test (is_pure_kind op.kind) (λ pure. absurd (used pure unused)) code.is_solid;
         has_code = (code.has_code.0, code.has_code.1, rw own code.has_code.2);
@@ -287,11 +287,11 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
       let was_live : u.live ⊆ v.live = rw facts.live λ _ found. grind_qf only found in
       let was_needed : needs ⊆ v.live =
         λ number found. at.course.is_within.0 number (grind_qf only found) in
-      let at_loop : (label : ℕ) → is_loop label op ≡ true → needs ⊆ at.trace.aim label =
-        λ label loop number found.
-          let kind = (loop_fields label op loop).0 in
-          (at.course.loops label position loop).2 number (
-            at.course.are_settled.at_loop label position loop number (
+      let at_lop : (label : ℕ) → is_lop label op ≡ true → needs ⊆ at.trace.aim label =
+        λ label lop number found.
+          let kind = (lop_fields label op lop).0 in
+          (at.course.lops label position lop).2 number (
+            at.course.are_settled.at_lop label position lop number (
               falls_within at way (rw kind refl) code.is_other.1 number
                 (was_needed number found))) in
       holds at u op ready needs (record {
@@ -301,7 +301,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                   (λ goes. (enters_next at u op ready needs way,
                     λ number found.
                       rw (own_needs, goes) (wanted_is_needed at way new absent needs number found)))
-                  (rw own_needs at_loop),
+                  (rw own_needs at_lop),
               λ never. absurd (never (at_changed at.trace.way position absent)));
         is_tidy =
             is_like op op.x op.c op.d refl same code.is_like_itself
@@ -319,7 +319,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
               rw (same, own_needs)
                 (elim [
                   | inl never ↦ absurd (code.has_code.1 (label_fields label op never).0)
-                  | inr loop ↦ at_loop label loop
+                  | inr lop ↦ at_lop label lop
                 ]);
         };
         is_within =
@@ -331,7 +331,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         live_lasts = λ number found.
             inl
               (omega only (facts.longer number, live_lasts at way number (was_live number found)));
-        loop_starts = λ number kind found. facts.loop_starts number kind (was_needed number found);
+        lop_starts = λ number kind found. facts.lop_starts number kind (was_needed number found);
         has_started = λ number never. absurd (grind_qf only (never, code.names_nothing number));
         set_lasts = λ number never. absurd (cc only (never, (code.names_nothing number).0));
         has_user = λ never. absurd (cc only (rw own at never, code.is_no_set.0));
@@ -339,32 +339,32 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         calls = facts.calls;
         divisions = facts.divisions;
         stack_slots = facts.stack_slots;
-        ascend = elim facts.loops [
-          | inl kept_loops ↦ rw kept_loops.1 at.lists.ascend
-          | inr popped ↦ rw popped.1 (ascends_shorter v.loops at.lists.ascend)
+        ascend = elim facts.lops [
+          | inl kept_lops ↦ rw kept_lops.1 at.lists.ascend
+          | inr popped ↦ rw popped.1 (ascends_shorter v.lops at.lists.ascend)
         ];
-        are_open = elim facts.loops [
-          | inl kept_loops ↦ rw kept_loops.1 (still_open at kept_loops.0)
-          | inr popped ↦ rw popped.1 λ loop found.
-              let (label, is_loop_there, _, inside) =
-                at.lists.are_open loop (in_shorter loop v.loops found) in
-              let (other, is_in, after) = has_later loop v.loops at.lists.ascend found in
-              (label, is_loop_there, omega only (after, (at.lists.are_open other is_in).2),
+        are_open = elim facts.lops [
+          | inl kept_lops ↦ rw kept_lops.1 (still_open at kept_lops.0)
+          | inr popped ↦ rw popped.1 λ lop found.
+              let (label, is_lop_there, _, inside) =
+                at.lists.are_open lop (in_shorter lop v.lops found) in
+              let (other, is_in, after) = has_later lop v.lops at.lists.ascend found in
+              (label, is_lop_there, omega only (after, (at.lists.are_open other is_in).2),
                 omega only inside)
         ];
-        has_open = elim facts.loops [
-          | inl kept_loops ↦ rw kept_loops.1 (still_listed at code.is_other.2)
-          | inr popped ↦ rw popped.1 λ label start end loop inside.
-              let is_own : is_loop op.c op ≡ true = rw popped.0 (grind_qf only) in
-              let (last, own_loop) = at.given.is_shaped.loops_end op.c position is_own in
-              let (first, same_loop, order, _) =
-                at.given.is_shaped.ends_once op.c last own_loop.ends in
+        has_open = elim facts.lops [
+          | inl kept_lops ↦ rw kept_lops.1 (still_listed at code.is_other.2)
+          | inr popped ↦ rw popped.1 λ label start end lop inside.
+              let is_own : is_lop op.c op ≡ true = rw popped.0 (grind_qf only) in
+              let (last, own_lop) = at.given.is_shaped.lops_end op.c position is_own in
+              let (first, same_lop, order, _) =
+                at.given.is_shaped.ends_once op.c last own_lop.ends in
               let is_first =
-                at.given.is_shaped.binds_once op.c first position (inr same_loop.starts)
+                at.given.is_shaped.binds_once op.c first position (inr same_lop.starts)
                   (inr is_own) in
-              stays_in _ (record { start = position; end = last }) v.loops at.lists.ascend
-                (still_listed at code.is_other.2 label start end loop inside,
-                  at.lists.has_open op.c position last own_loop (omega only (order, is_first)))
+              stays_in _ (record { start = position; end = last }) v.lops at.lists.ascend
+                (still_listed at code.is_other.2 label start end lop inside,
+                  at.lists.has_open op.c position last own_lop (omega only (order, is_first)))
                 inside.0
         ];
       })

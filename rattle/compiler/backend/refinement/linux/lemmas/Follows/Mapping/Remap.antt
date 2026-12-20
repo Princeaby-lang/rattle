@@ -39,7 +39,7 @@ from RattleBehavior.Budget use bytes_for
 from RattleIntegers.Integer use negsuc, pos
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use assigned, moved_memory, moved_store, seen_by
 from RattleThreads.Kernel use Service, remaps, whole_pages
@@ -61,7 +61,7 @@ use X86.Std.Option
 from X86User.Abi.Errno use EINVAL, ENOMEM
 from X86User.Abi.Flags use MREMAP_DONTUNMAP, MREMAP_FIXED, MREMAP_MAYMOVE, hasFlags
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.External.Marshal use argNat
 from X86User.Linux.Interface use AllocVerdict, KernelChoice, KernelChoice-allows
 from X86User.Linux.Mm.Allocator use AllocResult, allocateIn, failRefused
@@ -74,16 +74,16 @@ from X86User.Linux.Mm.Pages use
     MmState-allPages, MmState-isImmovable, MmState-mapsAny, MmState-movable, State-inSpace,
     State-isPageRange, State-spacePages, inDoubt
 from X86User.Linux.Mm.Placement use
-    AllocRequest-fits, AllocRequest-inRoom, AllocRequest-outcome, AllocRequest-place, State-fits
+    AllocRequest-fits, AllocRequest-inRom, AllocRequest-outcome, AllocRequest-place, State-fits
 from X86User.Linux.Monad use M, fail, failAmong, getMm, negErrno, syscallArgs, when
 from X86User.Linux.State use
     AllocRequest, MmState, PageRange, Scope-alone, State, SyscallArgs, UserPage
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelProg use KernelReq, pure, ◌>>◌
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some
@@ -103,7 +103,7 @@ error_among code (first ∷ rest) each listed =
       λ differs. error_among code rest each.1 (grind_qf only (listed, differs))
 
 is_remap_error : (code : ℕ) → List.contains remapErrors code ≡ true → IsError code
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_remap_error code listed =
     error_among code [ 1, 11, 12, 13, 14, 22 ]
       ((0, refl), ((10, refl), ((11, refl), ((12, refl), ((13, refl), ((21, refl), tt))))))
@@ -116,7 +116,7 @@ given_is_error : (code : Option ℕ) → IsError (error_given code)
 unfolding remapErrors
 given_is_error code = is_remap_error (error_given code) grind_qf
 
-all_between : (passes fails : ℕ → Bool) (count first : ℕ)
+all_between : (passes fails : ℕ → Bol) (count first : ℕ)
     → ((page : ℕ) → first ≤ page × page < first + count → passes page && not (fails page) ≡ true)
     → List.all (List.range' first count) passes && not (List.any (List.range' first count) fails)
       ≡ true
@@ -125,7 +125,7 @@ all_between passes fails (suc count) first each =
     grind_qf only
       (each first omega, all_between passes fails count (first + 1) λ page inside. each page omega)
 
-has_frame : (found : Option UserPage) (frame : ℕ) (test : ℕ → Bool)
+has_frame : (found : Option UserPage) (frame : ℕ) (test : ℕ → Bol)
     → frame_for AccessKind.read found ≡ some frame
     → test frame ≡ false
     → Option.isSome found && not (Option.any (λ (it : UserPage). test it.frame) found) ≡ true
@@ -134,22 +134,22 @@ has_frame none _ _ never _ = absurd (none-ne-some _ never)
 has_frame (some _) _ _ granted fails = grind_qf only (granted, fails)
 
 -- How high the new pages may end.
-abbrev IsRoomFor : (stay : PageRange) → Option PageRange → Type 0
-IsRoomFor stay (some room) = PageRange.stop room ≤ max (2 ^ 35 - 1) (PageRange.stop stay)
-IsRoomFor _ none = Unit
+abbrev IsRomFor : (stay : PageRange) → Option PageRange → Type 0
+IsRomFor stay (some rom) = PageRange.stop rom ≤ max (2 ^ 35 - 1) (PageRange.stop stay)
+IsRomFor _ none = Unit
 
-abbrev room_for : (stay : PageRange) (moves is_clear : Bool) → Option PageRange
-room_for stay moves is_clear =
+abbrev rom_for : (stay : PageRange) (moves is_clear : Bol) → Option PageRange
+rom_for stay moves is_clear =
     if moves
     then some (
         PageRange.span 1
           (max (PageRange.stop anywhere) (if is_clear then PageRange.stop stay else 0)))
     else none
 
-is_room : (stay : PageRange) (moves is_clear : Bool) → IsRoomFor stay (room_for stay moves is_clear)
+is_rom : (stay : PageRange) (moves is_clear : Bol) → IsRomFor stay (rom_for stay moves is_clear)
 unfolding anywhere
-is_room _ true _ = grind_qf
-is_room _ false _ = tt
+is_rom _ true _ = grind_qf
+is_rom _ false _ = tt
 
 mod _ (kernel : State) (source stay target : PageRange) where
   abbrev Fits : Type 0
@@ -157,16 +157,16 @@ mod _ (kernel : State) (source stay target : PageRange) where
       State-fits kernel (if target.first == stay.first then [ source, nowhere ] else []) target
       ≡ true
 
-  was_placed : (cause : SyscallArgs) (room : Option PageRange) (first : ℕ)
-      → IsRoomFor stay room
+  was_placed : (cause : SyscallArgs) (rom : Option PageRange) (first : ℕ)
+      → IsRomFor stay rom
       → AllocRequest-outcome kernel
-          (AllocRequest.map cause source nowhere stay room)
+          (AllocRequest.map cause source nowhere stay rom)
           (AllocVerdict.allow first)
         ≡ some target
       → Fits
         × (target.count ≡ stay.count)
         × PageRange.stop target ≤ max (2 ^ 35 - 1) (PageRange.stop stay)
-  unfolding AllocRequest-outcome AllocRequest-place AllocRequest-fits AllocRequest-inRoom
+  unfolding AllocRequest-outcome AllocRequest-place AllocRequest-fits AllocRequest-inRom
   was_placed _ (some _) _ is_low found =
       (grind_qf only found, grind_qf only found, grind_qf only (found, is_low))
   was_placed _ none _ _ found = (grind_qf only found, grind_qf only found, grind_qf only found)
@@ -182,7 +182,7 @@ mod _ (kernel : State) (source stay target : PageRange) where
       → (target.first ≡ stay.first) × (has_page source page ≡ true)
   unfolding State-fits PageRange.contains nowhere
   was_free fitting page inside exists =
-      let test : ℕ → Bool = λ it.
+      let test : ℕ → Bol = λ it.
         List.any (if target.first == stay.first then [ source, nowhere ] else [])
           (λ old. PageRange.contains old it)
         || Option.isNone (Table.get kernel.pages it) in
@@ -200,7 +200,7 @@ record FlagFacts : Type 0 where
   is_known : hasFlags may_move (0 # 64) MREMAP_MAYMOVE ≡ true
 
 flag_facts : FlagFacts
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 flag_facts = record { is_given = refl; is_not_fixed = refl; does_not_keep = refl; is_known = refl }
 
 low_bits : (word : U64) → Bits.field word 0 12 ≡ toNat word % 4096
@@ -209,12 +209,12 @@ low_bits _ = omega
 
 abbrev IsPlainCause : SyscallArgs → Type 0
 IsPlainCause cause =
-    (source stay : PageRange) (room found : Option PageRange)
-    → is_plain_allocation (AllocRequest.map cause source nowhere stay room, found) ≡ true
+    (source stay : PageRange) (rom found : Option PageRange)
+    → is_plain_allocation (AllocRequest.map cause source nowhere stay rom, found) ≡ true
 
 wp_else :
     {setup : Setup} {slot : ℕ} {Returns : U64 → Stay setup → Type 0}
-    {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup} {test : Bool} {skipped taken : M U64}
+    {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup} {test : Bol} {skipped taken : M U64}
     → test ≡ false
     → Wp slot Returns Fails taken stay
     → Wp slot Returns Fails (if test then skipped else taken) stay
@@ -309,17 +309,17 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
               }),
             (λ i. in_kernel registers service (answered (sym same i)), refl))))
 
-  may_fail : {Returns : Unit {0} → Stay setup → Type 0} (test : Bool) (usual : ℕ) (others : List ℕ)
+  may_fail : {Returns : Unit {0} → Stay setup → Type 0} (test : Bol) (usual : ℕ) (others : List ℕ)
       → ((code : ℕ)
           → List.contains (usual ∷ others) code ≡ true
           → List.contains remapErrors code ≡ true)
       → Returns tt (at_phase entered)
       → Wp slot Returns Fails (when test (failAmong usual others)) (at_phase entered)
-  unfolding failAmong choose KernelChoice-allows
+  unfolding failAmong chose KernelChoice-allows
   may_fail _ usual others among next =
       wp_when _ _
         (λ _. wp_bind _ _ (
-          wp_request (KernelReq.choose (KernelChoice.errno usual others))
+          wp_request (KernelReq.chose (KernelChoice.errno usual others))
             λ code listed. wp_fail code (fails_early code (among code listed))))
         λ _. next
 
@@ -409,7 +409,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
             × (target.count ≡ stay.count)
             × PageRange.stop target ≤ max (2 ^ 35 - 1) (PageRange.stop stay)
           → MayGoTo mm.pages source target
-      may_go target (fitting, same_count, in_room) =
+      may_go target (fitting, same_count, in_rom) =
           let free = was_free now.kernel source stay target fitting in
           let grows : 0 < source.count × source.count ≤ target.count =
             omega only (sizes, in_pages, same_count) in
@@ -417,7 +417,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
           let stays_put : 2 ^ 35 ≤ target.first + target.count → target.first ≡ source.first =
             λ is_high.
               (free source.first
-                (grind_qf only (is_high, in_room, same_count, same_first, in_bounds))
+                (grind_qf only (is_high, in_rom, same_count, same_first, in_bounds))
                 (is_there _ (grind_qf only grows))).0
               ∙ same_first in
           record {
@@ -436,9 +436,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
                 λ page inside exists. let it = free page inside exists in (it.0 ∙ same_first, it.1);
           }
 
-      mod _ (room : Option PageRange) where
+      mod _ (rom : Option PageRange) where
         abbrev wanted : AllocRequest
-        wanted = AllocRequest.map cause source nowhere stay room
+        wanted = AllocRequest.map cause source nowhere stay rom
 
         abbrev settled : Option PageRange → MmState
         settled = handed_over wanted (movePages source) mm
@@ -566,7 +566,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
                   | inl it ↦ inl (same ∙ it)
                   | inr it ↦ inr (it.0, same ∙ it.1)
                 ];
-                mood = knows.mood;
+                mod = knows.mod;
                 reserved =
                     still_reserves (layout_of now.kernel) (layout_of later.kernel) now.reserved
                       later.reserved other theirs.reserved (λ _ it. it) knows.reserved;
@@ -617,7 +617,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
             knows = record {
               seat = sees.knows.seat;
               task = inl (assigned_own now.process.tasks id done.local.task);
-              mood = sees.knows.mood;
+              mod = sees.knows.mod;
               reserved = tt;
               drained = λ never. absurd (false≢true never);
               seen = (λ _ never. absurd (false≢true never),
@@ -647,12 +647,12 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
               wp_fail _ (gives slot id registers service false _ _ same refl))
 
         is_settled : (verdict : AllocVerdict) (found : Option PageRange)
-            → IsRoomFor stay room
+            → IsRomFor stay rom
             → AllocRequest-outcome now.kernel wanted verdict ≡ found
             → Settles found (allocation mm verdict found)
         unfolding demandMovable
         is_settled (AllocVerdict.allow first) (some target) is_low same =
-            let placed = was_placed now.kernel source stay target cause room first is_low same in
+            let placed = was_placed now.kernel source stay target cause rom first is_low same in
             let may = may_go target placed in
             (_, moves_them target placed.1 may,
               wp_bind _ _ (
@@ -665,18 +665,18 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
         is_settled (AllocVerdict.refuse code) (some target) _ same =
             absurd (none-ne-some target (sym (refused_has_no_place now.kernel wanted code) ∙ same))
 
-    resizes : (moves is_clear : Bool)
+    resizes : (moves is_clear : Bol)
         → Remaps
-            (resize (allocator_of setup) cause (room_for stay moves is_clear) source stay)
+            (resize (allocator_of setup) cause (rom_for stay moves is_clear) source stay)
             (at_phase entered)
     unfolding resize resizeAnonymous demandMovable allocateIn failRefused getMm
     resizes moves is_clear =
-        let room = room_for stay moves is_clear in
+        let rom = rom_for stay moves is_clear in
         let allocates =
           wp_allocate {Fails = Fails} {stay = at_phase entered} {Returns = RemapsAfter} stay
-            (Option.map (λ it. PageRange.stop it) room)
-            (λ _. AllocRequest.map cause source nowhere stay room) (movePages source)
-            λ _ sees verdict. is_settled sees room verdict _ (is_room stay moves is_clear) refl in
+            (Option.map (λ it. PageRange.stop it) rom)
+            (λ _. AllocRequest.map cause source nowhere stay rom) (movePages source)
+            λ _ sees verdict. is_settled sees rom verdict _ (is_rom stay moves is_clear) refl in
         wp_bind _ _ (
           wp_bind _ _ (
             wp_get λ now first. wp_pure (
@@ -699,7 +699,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
         → Remaps
             (mremapRange (allocator_of setup) cause slot start size new_size may_move place)
             (at_phase entered)
-    unfolding mremapRange State-isPageRange tryPlace choose remapErrors
+    unfolding mremapRange State-isPageRange tryPlace chose remapErrors
     remaps_range _ = wp_bind _ _ (
         wp_get λ _ sees. wp_bind _ _ (
           wp_demand _ (grind_qf only (in_space sees, has_size, is_aligned, low_bits start)) (
@@ -711,10 +711,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (caus
                       may_fail _ _ _ (λ _ listed. grind_qf only listed)
                         (wp_bind _ _ (
                           wp_bind _ _ (
-                            wp_request (KernelReq.choose (KernelChoice.verdict _ _ _))
+                            wp_request (KernelReq.chose (KernelChoice.verdict _ _ _))
                               λ _ _. doubts _ (resizes _ _))))))))))))
 
-  abbrev is_pinned_down : MmState → State → Bool
+  abbrev is_pinned_down : MmState → State → Bol
   is_pinned_down before kernel =
       not (State-inSpace kernel source && MmState-movable before source)
       && not (List.any before.files (MmState-stillMapsIn before source))
@@ -749,7 +749,7 @@ pub provides_mremap : (setup : Setup) → Provides setup Sysno.mremap
 unfolding doSyscall syscallArgs
 provides_mremap setup slot id registers context service is_context is_number is_service _ =
     let value = register registers in
-    let number : value rax ≡ 25 = is_number ∙ unfold x86_user-specs-Proofs-Unfold-all in refl in
+    let number : value rax ≡ 25 = is_number ∙ unfold x86_user-specs-Profs-Unfold-all in refl in
     let (fit, same) =
       only_if_found
         (ltb 0 (value rsi)

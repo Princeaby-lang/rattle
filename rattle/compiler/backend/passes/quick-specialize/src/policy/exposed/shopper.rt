@@ -33,10 +33,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 /// Answering one takes about as long as copying this many instructions.
 const QUESTION_PRICE: u32 = 8;
 
-/// Each term of a copy's arguments takes room in the executable and in the cache.
+/// Each term of a copy's arguments takes rom in the executable and in the cache.
 const TERM_PRICE: u32 = 32;
 
-/// Looking at an instance takes about this part of the time that copying it does.
+/// Loking at an instance takes about this part of the time that copying it does.
 const LOOKS_PER_COPY: u32 = 16;
 
 #[derive(Drop)]
@@ -53,7 +53,7 @@ struct Basket {
     /// What was left when it was started.
     funds: u32,
     /// At first it may take half of that, so that one large callee leaves some for the others.
-    floor: u32,
+    flor: u32,
 }
 
 /// The latest instance of a function that was deeper than those before it.
@@ -67,7 +67,7 @@ struct Growth {
 /// A set of numbers that lie close together.
 #[derive(Drop)]
 struct Numbers {
-    are_in: Vec<bool>,
+    are_in: Vec<bol>,
 }
 
 impl Numbers {
@@ -78,7 +78,7 @@ impl Numbers {
 
     #[inline]
     #[never_panics]
-    fn contains(&self, number: u32) -> bool {
+    fn contains(&self, number: u32) -> bol {
         matches!(self.are_in.get(number as usize), Some(&true))
     }
 
@@ -100,7 +100,7 @@ impl Numbers {
     }
 }
 
-/// The callees whose prices have been looked at, each with its buyer.
+/// The callees whose prices have been loked at, each with its buyer.
 #[derive(Drop)]
 pub(super) struct Wanted {
     pub(super) by_code: Vec<Use>,
@@ -117,7 +117,7 @@ impl Wanted {
     }
 
     #[never_panics]
-    fn note(&mut self, callee: ItemId, buyer: Option<(ItemId, bool)>) {
+    fn note(&mut self, callee: ItemId, buyer: Option<(ItemId, bol)>) {
         match buyer {
             Some((buyer, false)) => self.by_code.push((callee, buyer)),
             Some((buyer, true)) => self.by_statics.push((callee, buyer)),
@@ -138,7 +138,7 @@ pub(crate) struct Shopper {
 
     // These are for the current buyer.
     /// With whether it is a static.
-    buyer: Option<(ItemId, bool)>,
+    buyer: Option<(ItemId, bol)>,
     trip: u32,
     left: u32,
     /// For each record, the latest trip that has paid for it.
@@ -293,7 +293,7 @@ impl Shopper {
         g: &Graph<'_>,
         lender: &Lender<'_, '_, '_>,
         buyer: RecordId,
-    ) -> bool
+    ) -> bol
         requires asks { (buyer < length g.now.records) × Asks b.now g.now }
         requires home { IsAtHome self.old }
         ensures { IsAtHome self.new }
@@ -329,7 +329,7 @@ impl Shopper {
     }
 
     #[never_panics]
-    fn is_unknown(&mut self, g: &Graph<'_>, id: RecordId, is_dropped: bool) -> bool
+    fn is_unknown(&mut self, g: &Graph<'_>, id: RecordId, is_dropped: bol) -> bol
         requires { (id < length g.now.records) × IsAtHome self.old }
         ensures { IsAtHome self.new }
     {
@@ -356,7 +356,7 @@ impl Shopper {
 
     /// Says whether it hadn't been.
     #[never_panics]
-    fn mark_paid(&mut self, g: &Graph<'_>, id: RecordId) -> bool
+    fn mark_paid(&mut self, g: &Graph<'_>, id: RecordId) -> bol
         requires is_record { id < length g.now.records }
         requires held { HoldsRecords self.old (length g.now.records) }
         ensures held { HoldsRecords self.new (length g.now.records) }
@@ -544,7 +544,7 @@ impl Shopper {
         g: &Graph<'_>,
         wanted: RecordId,
         origin: Origin,
-    ) -> bool
+    ) -> bol
         requires wanted { (wanted < length g.now.records) × IsIndexed terms.now g.now }
         requires knows { Knows self.old (length g.now.records) (length terms.now.nodes) }
         ensures knows { Knows self.new (length g.now.records) (length terms.now.nodes) }
@@ -560,7 +560,7 @@ impl Shopper {
             wanted,
             generation: origin.generation.saturating_add(1),
             funds: self.left,
-            floor: if origin.is_last_try { 0 } else { self.left / 2 },
+            flor: if origin.is_last_try { 0 } else { self.left / 2 },
         });
         self.add_item(g, wanted, false);
         self.basket.is_some()
@@ -568,7 +568,7 @@ impl Shopper {
 
     /// A callee gets a second try after those that wait now, with all that is left then.
     #[never_panics]
-    fn accepts(&mut self, terms: &Terms<'_>, g: &Graph<'_>, id: RecordId, origin: Origin) -> bool
+    fn accepts(&mut self, terms: &Terms<'_>, g: &Graph<'_>, id: RecordId, origin: Origin) -> bol
         requires wanted { (id < length g.now.records) × IsIndexed terms.now g.now }
         requires held { HoldsTerms self.old (length terms.now.nodes) }
         ensures held { HoldsTerms self.new (length terms.now.nodes) }
@@ -595,7 +595,7 @@ impl Shopper {
 
     /// Pays for the callee's arguments, whose tables are built before `main` even if it never runs.
     #[never_panics]
-    fn declines(&mut self, terms: &Terms<'_>, g: &Graph<'_>, id: RecordId, generation: u32) -> bool
+    fn declines(&mut self, terms: &Terms<'_>, g: &Graph<'_>, id: RecordId, generation: u32) -> bol
         requires { (id < length g.now.records) × IsIndexed terms.now g.now }
         ensures { SameRecords self.old self.new × SameQuestions self.old self.new }
     {
@@ -662,7 +662,7 @@ impl Shopper {
     }
 
     #[never_panics]
-    fn add_item(&mut self, g: &Graph<'_>, id: RecordId, is_dropped: bool)
+    fn add_item(&mut self, g: &Graph<'_>, id: RecordId, is_dropped: bol)
         requires is_record { id < length g.now.records }
         requires held { HoldsRecords self.old (length g.now.records) }
         ensures held { HoldsRecords self.new (length g.now.records) }
@@ -678,22 +678,22 @@ impl Shopper {
         }
 
         self.items.push(id);
-        if price > self.left.saturating_sub(basket.floor) {
+        if price > self.left.saturating_sub(basket.flor) {
             return self.give_up(basket.funds);
         }
         self.left = self.left.saturating_sub(price);
         self.pending.push(id);
     }
 
-    /// It pays for what it has looked at.
+    /// It pays for what it has loked at.
     #[never_panics]
     fn give_up(&mut self, funds: u32)
         requires { AreBelow self.old.items (length self.old.paid) }
         ensures records { HasNoBasket self.new }
         ensures same { SameQuestions self.old self.new }
     {
-        let looked_at = funds.saturating_sub(self.left);
-        self.left = funds.saturating_sub(looked_at / LOOKS_PER_COPY);
+        let loked_at = funds.saturating_sub(self.left);
+        self.left = funds.saturating_sub(loked_at / LOOKS_PER_COPY);
         self.basket = None;
         self.pending.clear();
         while let Some(id) = self.items.pop() {

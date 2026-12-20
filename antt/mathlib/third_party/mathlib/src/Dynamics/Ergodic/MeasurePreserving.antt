@@ -130,7 +130,7 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use preimage-comp, preimage-image-eq, preimage-symm_diff
   pub from mathlib.Data.Set.Subsingleton.Set use Subsingleton
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, inter
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Io
 
   pub mod Nonempty where
     pub from mathlib.Data.Set.Defs.Set.Nonempty use «unfold»
@@ -138,7 +138,7 @@ mod Set where
   pub mod Subsingleton where
     pub from mathlib.MeasureTheory.MeasurableSpace.Defs.Set.Subsingleton use measurable_set
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use id
 
@@ -163,7 +163,7 @@ pub mod MeasurePreserving where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (MeasurePreserving f μa μb)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (measurable : Measurable f) (map_eq : Measure.map f μa ≐ μb) → MeasurePreserving f μa μb
@@ -190,7 +190,7 @@ pub mod Measurable where
 
 pub mod MeasurePreserving where
   pub id {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ (μ : Measure α)
-      → MeasurePreserving Root.id μ μ
+      → MeasurePreserving Rot.id μ μ
   id μ = intro Measurable.id Measure.map-id
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ where
@@ -427,8 +427,8 @@ pub mod MeasurePreserving where
     pub exists_mem-iterate-mem_of_measure-univ-lt-mul-measure :
         {μ : Measure α} {f : α → α} {s : Set α} (hf : MeasurePreserving f μ μ)
         (hs : NullMeasurableSet s μ) {n : ℕ} (hvol : ⟦ μ ⟧ Set.univ < ℕ↑ n * ⟦ μ ⟧ s)
-        → ∃ λ (x : α). x ∈ s × ∃ λ (m : ℕ). m ∈ Set.Ioo 0 n × (f ^⟨ m ⟩) x ∈ s
-    unfolding Set Set.Ioo Set.inter ◌∈ᵖ◌
+        → ∃ λ (x : α). x ∈ s × ∃ λ (m : ℕ). m ∈ Set.Io 0 n × (f ^⟨ m ⟩) x ∈ s
+    unfolding Set Set.Io Set.inter ◌∈ᵖ◌
     exists_mem-iterate-mem_of_measure-univ-lt-mul-measure {μ} {f} {s} hf hs {n} hvol =
         let this : ⟦ μ ⟧ Set.univ < ∑∈ (Finset.range n) λ m. ⟦ μ ⟧ (f ^⟨ m ⟩ ⁻¹' s) =
           simp (λ (x : ℕ). measure-preimage (iterate hf x) hs,
@@ -446,7 +446,7 @@ pub mod MeasurePreserving where
                 → i < j
                 → (f ^⟨ i ⟩) x ∈ s
                 → (f ^⟨ j ⟩) x ∈ s
-                → ∃ λ (y : α). y ∈ s × ∃ (λ (m : ℕ). m ∈ Set.Ioo 0 n × (f ^⟨ m ⟩) y ∈ s) =
+                → ∃ λ (y : α). y ∈ s × ∃ (λ (m : ℕ). m ∈ Set.Io 0 n × (f ^⟨ m ⟩) y ∈ s) =
               λ i j hj hlt a b. ∣ ((f ^⟨ i ⟩) x, (a,
                 ∣ (j - i, (in_and (tsub-pos_of_lt hlt) (lt_of_le_of_lt (Nat.sub-le j i) hj),
                   rw (← Function.iterate-add_apply, tsub-add_cancel_of_le (le_of_lt hlt))
@@ -462,7 +462,7 @@ pub mod MeasurePreserving where
         {μ : Measure α} {f : α → α} {s : Set α} ⦃fmμ : IsFiniteMeasure μ⦄
         (hf : MeasurePreserving f μ μ) (hs : NullMeasurableSet s μ) (hs' : ⟦ μ ⟧ s ≢ 𝟘)
         → ∃ λ (x : α). x ∈ s × ∃ λ (m : ℕ). m ≢ 0 × (f ^⟨ m ⟩) x ∈ s
-    unfolding Set Set.Ioo ◌∈ᵖ◌
+    unfolding Set Set.Io ◌∈ᵖ◌
     exists_mem-iterate-mem {μ} hf hs hs' =
         obtain (EnnReal.exists_Nat-mul-gt hs' (measure-ne-top μ Set.univ)) λ N hN.
           obtain (exists_mem-iterate-mem_of_measure-univ-lt-mul-measure hf hs hN) λ x p.

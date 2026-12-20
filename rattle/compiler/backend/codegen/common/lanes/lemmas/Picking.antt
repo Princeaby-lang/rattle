@@ -19,16 +19,16 @@ from RattleDenotation.Vectors use as_index, fold_from, lane_of
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Operand, Ty
 from RattleLanguage.Types use same_type, scalar, simd_of
 from RattleLanguage.Value use Value, int
 from RattleLists.Elements use at_below, front_or_back, is_below, or_is
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or, length, take
 from native.Nat use div-add-mod', div-lt_iff_lt-mul
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -60,7 +60,7 @@ past_the_end (_ ∷ rest) (suc index) other past = past_the_end rest index other
 
 entry :
     (Is : Fact) (size : ℕ) (table : Bits) (values : List Value) (nothing : Value) (index : ℕ)
-    (test : Bool)
+    (test : Bol)
     → AreLanes Is size table values
     → Is 0 nothing
     → ltb index size ≡ test
@@ -89,10 +89,10 @@ taken : (Is : Fact) (count size : ℕ) (table : Bits) (values : List Value)
     → AreLanes Is count table values
     → AreLanes Is size table (take size values)
 taken _ _ zero _ _ _ _ = (refl, λ _ _ never. absurd (cc only never))
-taken _ _ (suc _) _ [] room (counted, _) = absurd (omega only (room, counted))
-taken Is _ (suc size) table (_ ∷ rest) room (counted, each) =
+taken _ _ (suc _) _ [] rom (counted, _) = absurd (omega only (rom, counted))
+taken Is _ (suc size) table (_ ∷ rest) rom (counted, each) =
     let (left, later) =
-      taken Is (length rest) size (λ index. table (suc index)) rest (omega only (room, counted))
+      taken Is (length rest) size (λ index. table (suc index)) rest (omega only (rom, counted))
         (refl, λ index. each (suc index)) in
     (ap suc left, elim [ zero ↦ each 0 | suc index ↦ later index ])
 
@@ -194,9 +194,9 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) where
                     λ entries listed.
                       let (suits, same) = only_if_found test _ listed in
                       let counted : size ≡ count = grind_qf only (suits, lanes.0) in
-                      let room = block_fits count part lane (grind_qf only suits) inside in
+                      let rom = block_fits count part lane (grind_qf only suits) inside in
                       rw (each lane inside, ← (placed lane index inside has_index), ← same)
                         (entry Is part (λ at. table (start + at)) _ _ index _
-                          (taken Is _ part _ _ (rw counted room)
+                          (taken Is _ part _ _ (rw counted rom)
                             (dropped Is size start table values lanes))
                           is_zero refl)))

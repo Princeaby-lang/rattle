@@ -8,10 +8,10 @@ from Rattle.o3_interface.specs.Compiled use IsVersion3
 from Rattle.o3_witness.specs.Witness use IsLive
 from Rattle.x86_processor.specs.Instruction use
     Attempt, GetsTo, Host, IsAllowed, IsOrdinary, IsSafe, MayRun, Progress, Registers, Translates,
-    at_first, begins, chooses, continues, control_state, fences, fetches, flushes, grants,
+    at_first, begins, choses, continues, control_state, fences, fetches, flushes, grants,
     grants_write, loads, modifies, physical, picks, retires, saves, stores, translates
 from RattleFunction.Processor use Cpu, Image, Rights, plain
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, ofNat, toNat
 use X86.Base.Table
@@ -19,7 +19,7 @@ from X86.Chip.Claim.Evidence use manual
 use X86.Config.Feature
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req
-use X86.Proofs.Unfold
+use X86.Profs.Unfold
 from X86.State.Control use SystemFlags-ofBits
 from X86.State.Interrupt use Exception
 use X86.State.Mxcsr
@@ -36,8 +36,8 @@ from X86User.Exec.PlainHost use plainCpu, plainHost, plainLeaves, plainModel, pl
 from X86User.Exec.SystemRegs use UserConfig-systemRegs
 from X86User.Machine.Entry use inBreakpointGate, nullDataSegments, readsBreakpointGate
 from X86User.Machine.UserConfig use Supports, idtBase
-from X86User.Proofs.Interp use UserConfig-userMode
-from std.Bool use Bool, cond, false, false≢true, true
+from X86User.Profs.Interp use UserConfig-userMode
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -172,7 +172,7 @@ translates_beside_gate attempt address
       record { kind = AccessKind.read; privilege = Privilege.implicit; width = width } found same =
     by_gate (inBreakpointGate address) refl
   where
-    by_gate : (is_gate : Bool)
+    by_gate : (is_gate : Bol)
         → inBreakpointGate address ≡ is_gate
         → Translates attempt address
             (record { kind = AccessKind.read; privilege = Privilege.implicit; width = width })
@@ -186,7 +186,7 @@ translates_beside_gate _ _ _ _ same = (λ _. same, λ reads. cc only reads.1)
 
 -- ## Retiring
 
-abbrev pub under_way : Prog Regs → Regs → Contents → Bool → Progress
+abbrev pub under_way : Prog Regs → Regs → Contents → Bol → Progress
 under_way rest saved contents has_accessed = record {
   rest = rest;
   saved = saved;
@@ -200,7 +200,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   abbrev Ends : Type 0
   Ends = (now : Progress) × (last : Regs) × GetsTo attempt now × (now.rest ≡ Prog.ret last)
 
-  ends : (rest : Prog Regs) (saved : Regs) (contents : Contents) (has_accessed : Bool)
+  ends : (rest : Prog Regs) (saved : Regs) (contents : Contents) (has_accessed : Bol)
       → GetsTo attempt (under_way rest saved contents has_accessed)
       → IsAllowed attempt rest
       → Ends
@@ -211,7 +211,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
       let later = continues gets (picks {n = 0} omega) in
       ends (next 0) _ _ _ later (is_safe _ later).1
   ends (Prog.ask (Req.choice _) next) _ _ _ gets _ =
-      let later = continues gets (chooses {taken = false} λ never. absurd (cc only never)) in
+      let later = continues gets (choses {taken = false} λ never. absurd (cc only never)) in
       ends (next false) _ _ _ later (is_safe _ later).1
   ends (Prog.ask (Req.translate address access) next) _ _ _ gets _ =
       let later =

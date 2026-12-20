@@ -13,7 +13,7 @@
 -- ## Main declarations
 --
 -- * `LinearMap.mk₂`: a constructor for bilinear maps,
---   taking an unbundled function together with proof witnesses of bilinearity
+--   taking an unbundled function together with prof witnesses of bilinearity
 -- * `LinearMap.flip`: turns a bilinear map `M × N → P` into `N × M → P`
 -- * `LinearMap.lflip`: given a linear map from `M` to `N →ₗ⟨ R ⟩ P`, i.e., a bilinear map
 --   `M → N → P`, change the order of variables and get a linear map from `N` to `M →ₗ⟨ R ⟩ P`.
@@ -118,7 +118,7 @@ mod Submodule where
 mod Surjective where
   pub from mathlib.Algebra.Module.LinearMap.Defs.Surjective use Injective-linear_map_comp_right
   pub from mathlib.Core.Data.Function.Surjective use comp, «unfold»
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-zero
   pub from mathlib.GroupTheory.GroupAction.Hom use map-smul
   pub from mathlib.Prelude.Base use mere
@@ -354,8 +354,8 @@ pub mod LinearMap where
     to_add_hom = record {
       to_fun = λ a. ⟦ lcompₛₗ R₅ P σ₂₃ {σ₁₃ = σ₄₃} g ⟧ (⟦ h ⟧ a);
       map_add'' = λ x x'. in_eq (
-          ap (λ y. ⟦ lcompₛₗ R₅ P σ₂₃ {σ₁₃ = σ₄₃} g ⟧ y) (Root.map-add h x x')
-          ∙ Root.map-add
+          ap (λ y. ⟦ lcompₛₗ R₅ P σ₂₃ {σ₁₃ = σ₄₃} g ⟧ y) (Rot.map-add h x x')
+          ∙ Rot.map-add
               ⦃flF = fun_like {M = N →ₛₗ⟨ σ₂₃ ⟩ P} {M₃ = Q →ₛₗ⟨ σ₄₃ ⟩ P} {σ = RingHom.id R₅}⦄
               (lcompₛₗ R₅ P σ₂₃ {σ₁₃ = σ₄₃} g) _ _);
     };
@@ -363,7 +363,7 @@ pub mod LinearMap where
         unfold DFunLike.coe lcompₛₗ in
         in_all₂ λ x x'. in_eq (
           rw (out_eq (h.map_smul'' ⬝ x ⬝ x')) (
-            Root.map-smul
+            Rot.map-smul
               ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id R₅}⦄
               (lcompₛₗ R₅ P σ₂₃ {σ₁₃ = σ₄₃} g) (⟦ σ₁₅ ⟧ x) (⟦ h ⟧ x')));
   }
@@ -533,7 +533,7 @@ pub mod LinearMap where
                 unfold DFunLike.coe dom_restrict Submodule.subtype in
                 λ m₁ m₂. in_eq (
                   ext λ x.
-                    ap (λ g. ⟦ g ⟧ x.0) (Root.map-add {N = N →ₛₗ⟨ σ₁₂ ⟩ P} f m₁ m₂)
+                    ap (λ g. ⟦ g ⟧ x.0) (Rot.map-add {N = N →ₛₗ⟨ σ₁₂ ⟩ P} f m₁ m₂)
                     ∙ fun_ext⁻ (coe-add (⟦ f ⟧ m₁) (⟦ f ⟧ m₂)) x.0
                     ∙ sym (
                         fun_ext⁻ (coe-add (dom_restrict (⟦ f ⟧ m₁) q) (dom_restrict (⟦ f ⟧ m₂) q))
@@ -585,7 +585,7 @@ pub mod LinearMap where
               rw (← smul-one-smul R r' m, map-smul₂ {S = S} {S₂ = S} {M₂ = M} {N₂ = N} {P₂ = Pₗ},
                   smul-one-smul {M = R'})
                 in_refl)
-            (λ x. recode (Root.map-add {M = N} {N = Pₗ} (⟦ B ⟧ x)))
+            (λ x. recode (Rot.map-add {M = N} {N = Pₗ} (⟦ B ⟧ x)))
             λ x x'. recode (map-smul_of_tower (⟦ B ⟧ x') x)
 
       pub restrict_scalars₁₂_apply_apply : (B : M →ₗ⟨ R ⟩ N →ₗ⟨ S ⟩ Pₗ) (m : M) (x2 : N)
@@ -825,7 +825,7 @@ pub mod LinearMap where
       compr₂ = record {
         to_add_hom = record {
           to_fun = λ x. restrict_scalars R g ∘ₗ ⟦ f ⟧ x;
-          map_add'' = λ x x'. in_eq (rw (Root.map-add {N = Nₗ →ₗ⟨ R ⟩ Pₗ} f x x', comp-add));
+          map_add'' = λ x x'. in_eq (rw (Rot.map-add {N = Nₗ →ₗ⟨ R ⟩ Pₗ} f x x', comp-add));
         };
         map_smul'' = enc compr₂-map-smul';
       }
@@ -1148,7 +1148,7 @@ pub mod LinearMap where
           (m : M') → ⟦ restrict_scalars_range ⟧ m ≡ 𝟘 ↔ ⟦ f ⟧ (⟦ i ⟧ m) ≡ 𝟘
       restrict_scalars_range_apply_eq-zero_iff m =
           simp (← Injective.eq_iff hk, Up.BilinearMap.LinearMap.restrict_scalars_range_apply,
-              Root.map-zero)
+              Rot.map-zero)
             Iff.rfl
 
     mod _ {ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} {N : Type ℓ₄} ⦃cN : Coded N⦄ {P : Type ℓ₅} ⦃cP : Coded P⦄ {M' : Type ℓ₆}
@@ -1198,7 +1198,7 @@ pub mod LinearMap where
           → ⟦ restrict_scalars_range₂ hk B hB ⟧₂ m n ≡ 𝟘 ↔ ⟦ B ⟧₂ (⟦ i ⟧ m) (⟦ j ⟧ n) ≡ 𝟘
       restrict_scalars_range₂_apply_eq-zero_iff hk B hB m n =
           simp (← Injective.eq_iff hk, Up.BilinearMap.LinearMap.restrict_scalars_range₂_apply,
-              Root.map-zero)
+              Rot.map-zero)
             Iff.rfl
 
 -- Bundled statement of bilinearity for a function.
@@ -1229,7 +1229,7 @@ pub mod IsBilinearMap where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsBilinearMap R f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (add_left : (x₁ x₂ : E) (y : F) → f (x₁ + x₂) y ≐ f x₁ y + f x₂ y)

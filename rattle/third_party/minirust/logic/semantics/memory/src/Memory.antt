@@ -14,9 +14,9 @@ from RattleLanguage.Syntax use StaticId
 from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Value use BlockId, Byte, Pointer, byte, no_provenance, to_block, uninit
 from RattleMemory.Result use Result, assume, done, require, required, ◌>>=◌, ◌>>◌
-from native.Bool use all_below, eqb, ltb
+from native.Bol use all_below, eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -28,15 +28,15 @@ pub data BlockKind : Type 0 where
   static : StaticId → BlockKind
   thread_local : StaticId → (owner : ThreadId) → BlockKind
 
-abbrev pub is_stack : BlockKind → Bool
+abbrev pub is_stack : BlockKind → Bol
 is_stack stack = true
 is_stack _ = false
 
-abbrev pub is_pages : BlockKind → Bool
+abbrev pub is_pages : BlockKind → Bol
 is_pages pages = true
 is_pages _ = false
 
-abbrev pub is_thread_local : BlockKind → Bool
+abbrev pub is_thread_local : BlockKind → Bol
 is_thread_local (thread_local _ _) = true
 is_thread_local _ = false
 
@@ -45,9 +45,9 @@ pub record Block : Type 0 where
   pub addresses : Range
   pub contents : (address : ℕ) → Byte
   pub holes : List Range  -- the parts of a mapping that have been unmapped
-  pub live : Bool
-  pub exposed : Bool
-  pub writable : Bool
+  pub live : Bol
+  pub exposed : Bol
+  pub writable : Bol
 
 -- A block's id is its position. A freed block stays in the list, so that its id isn't reused.
 abbrev pub Memory : Type 0
@@ -64,13 +64,13 @@ new_block kind addresses contents = record {
   writable = true;
 }
 
-abbrev pub has_address : Block → ℕ → Bool
+abbrev pub has_address : Block → ℕ → Bol
 has_address block address =
     block.live
     && in_range block.addresses address
     && not (any (λ hole. in_range hole address) block.holes)
 
-abbrev pub is_clear_of : Range → Block → Bool
+abbrev pub is_clear_of : Range → Block → Bol
 is_clear_of new old = elim (old.live && overlap old.addresses new) [
   | true ↦ all_below new.size λ i. not (has_address old (new.start + i))
   | false ↦ true
@@ -125,7 +125,7 @@ mod _ (memory : Memory) (pointer : Pointer) where
       >> cond (eqb size 0) (done memory) (access size >>= write_block size bytes)
 
   -- Only a whole block can be freed, and only in the way that it was allocated.
-  abbrev pub deallocate : (size : ℕ) (may_free : BlockKind → Bool) → Result Memory
+  abbrev pub deallocate : (size : ℕ) (may_free : BlockKind → Bol) → Result Memory
   deallocate size may_free = do
     found ← access size
     let (id, block) = found
@@ -153,14 +153,14 @@ mark_exposed (some id) memory = elim (get_elem? memory id) [
   | none ↦ memory
 ]
 
-abbrev pub exposes : (address : ℕ) → Block → Bool
+abbrev pub exposes : (address : ℕ) → Block → Bol
 exposes address block = block.exposed && has_address block address
 
-abbrev pub holds_static : StaticId → Block → Bool
+abbrev pub holds_static : StaticId → Block → Bol
 holds_static id block = elim block.kind [ static own ↦ eqb own id | _ ↦ false ]
 
 -- The first block from id `first` on that passes a test.
-abbrev pub find_block : (Block → Bool) → (first : BlockId) → Memory → Option (BlockId × Block)
+abbrev pub find_block : (Block → Bol) → (first : BlockId) → Memory → Option (BlockId × Block)
 find_block test id [] = none
 find_block test id (block ∷ rest) =
     let later = find_block test (id + 1) rest in cond (test block) (some (id, block)) later
@@ -171,7 +171,7 @@ abbrev pub cast_pointer : (address : ℕ) → Option (BlockId × Block) → Poin
 cast_pointer address (some found) = pointer_into found.0 address
 cast_pointer address none = record { address = address; provenance = no_provenance }
 
--- What the machine chooses at each operation: an address, or `none` to run out of memory.
+-- What the machine choses at each operation: an address, or `none` to run out of memory.
 abbrev pub MemoryChoice : MemoryOp → Type 0
 MemoryChoice (allocate_stack _ _) = ℕ
 MemoryChoice (map_pages _) = Option ℕ

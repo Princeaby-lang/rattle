@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the proof assumes of the tables and their routines, whether a cache or the linker builds them.
+-- What the prof assumes of the tables and their routines, whether a cache or the linker builds them.
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use HasLabels, Is, Label
@@ -47,7 +47,7 @@ from RattleTables.Reads use AreTables, IsAwaited
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn, function_item, or_zero
 from native.List use get_elem?
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -69,7 +69,7 @@ ArePrivate setting memory start end =
 
 -- A call has just been made, and the stack below it is free.
 pub record HasCalled (setting : Setting) (memory : Memory) (back : ℕ) (s : Core) : Type 0 where
-  pub has_room :
+  pub has_rom :
       (setting.stack.start + reserved_stack setting.program ≤ s.register Rsp + 8)
       × (s.register Rsp + 8 ≤ end_of setting.stack)
   pub is_free : ArePrivate setting memory setting.stack.start (s.register Rsp + 8)
@@ -88,15 +88,15 @@ IsRunningOut thread =
     (runs_out thread ≡ some stack_overflow) ⊎ (runs_out thread ≡ some table_overflow)
 
 -- If the routine builds tables, MIR is waiting to reserve some. `later` is the thread after that.
-pub record WaitsToBuild (builds : Bool) (thread later : Thread) : Type 0 where
+pub record WaitsToBuild (builds : Bol) (thread later : Thread) : Type 0 where
   pub may_run_out : builds ≡ true → AfterReserves IsRunningOut thread
   pub may_abort : WillStop later → WillStop thread
 
 -- Before `main` no table is reserved, so a full cache counts as `main`'s frame overflowing.
-abbrev pub WaitsForFrame : (builds : Bool) (thread later : Thread) → Type 0
+abbrev pub WaitsForFrame : (builds : Bol) (thread later : Thread) → Type 0
 WaitsForFrame _ thread later = (runs_out thread ≡ some stack_overflow) × (later ≡ thread)
 
-abbrev pub asker_for : (word : ℕ → Option ℕ) (builds : Bool) (later : Thread) → Asker
+abbrev pub asker_for : (word : ℕ → Option ℕ) (builds : Bol) (later : Thread) → Asker
 asker_for word builds later = record {
   word = word;
   MayRunOut = builds ≡ true;
@@ -193,14 +193,14 @@ mod _ (linked : Linked) (chip : Chip) (follows : Follows chip) (linking : Linkin
   }
 
   -- A routine may read the words that `word` gives.
-  abbrev pub AnswersIf : (Waits : (builds : Bool) (thread later : Thread) → Type 0) → Type 1
+  abbrev pub AnswersIf : (Waits : (builds : Bol) (thread later : Thread) → Type 0) → Type 1
   AnswersIf Waits =
       (goal : Goal table_runner) (w : World table_runner) (back : ℕ) (s : Core) (query : Query)
       (routine : TableRoutine) (word : ℕ → Option ℕ)
       → HasCalled setting w.memory back s
       → IsInCall w.frames
       → routine_for query ≡ some routine
-      → (builds : Bool) (later : Thread) → Waits builds w.thread later
+      → (builds : Bol) (later : Thread) → Waits builds w.thread later
       → ((address n : ℕ)
           → word address ≡ some n
           → (s.register Rsp + 8 ≤ address)

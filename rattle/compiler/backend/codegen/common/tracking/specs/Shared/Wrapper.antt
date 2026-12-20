@@ -35,7 +35,7 @@ from Rattle.x64_refinement.specs.Linking use signature_in
 from RattleDenotation.Context use Context, has_type, type_layout
 from RattleDenotation.Denotation use can_start
 from RattleFunction.Function use routine_of
-from RattleFunction.Proofs.Frame use no_slots
+from RattleFunction.Profs.Frame use no_slots
 from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Options use only_if
 from RattleLanguage.Syntax use FunctionId, TermIndex, generic
@@ -45,9 +45,9 @@ from RattleTables.Executable use Executable
 from RattleTables.Requests use Home, field_request, in_argument, in_slot, term_request
 from RattleTables.Table use IsIn
 use RattleTrees.Node
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -59,7 +59,7 @@ Chain = List TermIndex
 
 pub record Wrapper : Type 0 where
   pub id : FunctionId
-  pub has_slots : Bool
+  pub has_slots : Bol
   pub saved : List Place  -- the registers that bring arguments
   pub stack_words : ℕ
   pub buffers : List TermIndex
@@ -86,7 +86,7 @@ mod _ (executable : Executable) (id : FunctionId) where
   AreEachAsked _ _ = ⊥
 
 -- The registers that may bring arguments, but for `r10`.
-abbrev pub can_save : Place → Bool
+abbrev pub can_save : Place → Bol
 can_save (in_register Rdi) = true
 can_save (in_register Rsi) = true
 can_save (in_register Rdx) = true
@@ -122,7 +122,7 @@ mod _ (it : Wrapper) where
   abbrev pub list_size : ℕ
   list_size = deeper (descriptor_depth + 8 + 8 * length it.saved) 0 16
 
-  abbrev pub has_storage : Bool
+  abbrev pub has_storage : Bol
   has_storage = ltb 0 (length it.chains)
 
 -- ## The code
@@ -149,8 +149,8 @@ EachWord each depth (first ∷ rest) = each depth first ▹ EachWord each (depth
 abbrev pub CloseFrame : Fragment
 CloseFrame = Is (Lea Rsp (above Rbp 8)) ▹ Is (Mov Rbp (Mem (above Rbp 0)))
 
-abbrev pub MakeRoom : (words : ℕ) → Fragment
-MakeRoom words = When (ltb 0 words) (Is (Alu Sub Rsp (small (8 * words))))
+abbrev pub MakeRom : (words : ℕ) → Fragment
+MakeRom words = When (ltb 0 words) (Is (Alu Sub Rsp (small (8 * words))))
 
 mod _ (it : Wrapper) where
   abbrev pub OpenList : Fragment
@@ -187,7 +187,7 @@ mod _ (it : Wrapper) where
   TakeBuffers _ [] = Nothing
   TakeBuffers position (home ∷ rest) = TakeBuffer position home ▹ TakeBuffers (position + 1) rest
 
-  -- Lowers `r11` to where the storage starts. A type with no layout takes no room.
+  -- Lowers `r11` to where the storage starts. A type with no layout takes no rom.
   abbrev pub Lower : Home → Fragment
   Lower home = WithLabel λ finished.
       Is (Mov Rax (Mem (below Rbp table_depth)))
@@ -232,7 +232,7 @@ mod _ (it : Wrapper) where
 
   abbrev pub ForwardAll : Fragment
   ForwardAll = Given (it.stack_words < 256) (
-      MakeRoom it.stack_words
+      MakeRom it.stack_words
       ▹ Is (Alu And Rsp (Imm (minus 16)))
       ▹ CheckStack
       ▹ ForEach it.stack_words Forward)
@@ -343,13 +343,13 @@ mod _ (this : Activation) (it : Wrapper) (context : Context) where
         → get_elem? (buffer_starts context buffers_top it.buffers) position ≡ some start
         → load 8 (list - buffer_depth position) bytes ≡ start
     pub has_storage_top : has_storage it ≡ true → load 8 (list - storage_depth) bytes ≡ storage_top
-    pub has_room : top this.frame + buffers_size context it.buffers + list_size it ≤ list
+    pub has_rom : top this.frame + buffers_size context it.buffers + list_size it ≤ list
     pub has_chains : (chain : Chain)
         → IsIn chain it.chains
         → top this.frame ≤ chain_start context storage_top chain
     -- The wrapper's other half.
     pub returns :
-        (points : Points this.mid) (mir : Bool) (later : MirState) (last : Bytes) (words : List ℕ)
+        (points : Points this.mid) (mir : Bol) (later : MirState) (last : Bytes) (words : List ℕ)
         (result : Value)
         → later.thread ≡ at_node (Node.ret result) this.site.callers
         → later.frames ≡ this.start.frames

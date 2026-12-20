@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a tree gives on every path that doesn't fault or lack room, and what it leaves in memory.
+-- What a tree gives on every path that doesn't fault or lack rom, and what it leaves in memory.
 
 from Rattle.body.specs.Lowering use single, ◌+++◌, ◌≔◌
 from Rattle.lower.specs.Lemmas.Folding.Ending use IsSilent, Next, Settles, Watch, by_step
@@ -11,13 +11,13 @@ from RattleDenotation.Denotation use
     Flow, aborting, and_then, finish_with, normally, or_fault, reserving, run_action, run_body,
     run_rvalue, run_statement, write
 from RattleDenotation.Expressions use Locals, evaluate, update
-from RattleDenotation.Operations use Call, Invocation, Op, Room, abort, for_tables, on_world, plain
+from RattleDenotation.Operations use Call, Invocation, Op, Rom, abort, for_tables, on_world, plain
 from RattleDenotation.Program use enter
 from RattleDenotation.Tables use late_method
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use MemoryAnswer
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Body, Local, Rvalue, Statement, Ty, assign, skip, type_overflow, ◌⨾◌
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
@@ -25,11 +25,11 @@ from RattleLists.Cases use same_some
 from RattleMachine.Thread use Caller, Computation, at_node, new_thread
 from RattleMemory.Memory use Memory, MemoryChoice, perform_memory
 from RattleMemory.Result use done
-from RattleTrees.Node use Arity, Choice, Node, choose, fault, graft, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, fault-bind, pure-bind, root-bind, root-node
-from RattleTrees.Tree use Tree, node, pure, root, trigger, ◌>>=◌
+from RattleTrees.Node use Arity, Choice, Node, chose, fault, graft, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, fault-bind, pure-bind, rot-bind, rot-node
+from RattleTrees.Tree use Tree, node, pure, rot, trigger, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -70,48 +70,48 @@ mod _ (watch : Watch) where
     pub then : (next : A → Computation) (callers : List Caller)
         → ((a : A) (later : Memory)
             → Post a later
-            → Settles watch (at_node (root (next a)) callers) later)
-        → Settles watch (at_node (root (tree >>= next)) callers) memory
+            → Settles watch (at_node (rot (next a)) callers) later)
+        → Settles watch (at_node (rot (tree >>= next)) callers) memory
 
   mod _ {A : Type 0} {memory : Memory} {Post : Claim A} where
-    by_root : (n : Node (Op ⊕ Call) A (Run A))
+    by_rot : (n : Node (Op ⊕ Call) A (Run A))
         → ((next : A → Computation) (callers : List Caller)
             → ((a : A) (later : Memory)
                 → Post a later
-                → Settles watch (at_node (root (next a)) callers) later)
-            → Next watch (at_node (graft (λ a. root (next a)) (λ u. u >>= next) n) callers) memory)
+                → Settles watch (at_node (rot (next a)) callers) later)
+            → Next watch (at_node (graft (λ a. rot (next a)) (λ u. u >>= next) n) callers) memory)
         → Gives (node n) memory Post
-    by_root n steps = record {
+    by_rot n steps = record {
       then = λ next callers rest.
-          let at = graft (λ a. root (next a)) λ u. u >>= next in
+          let at = graft (λ a. rot (next a)) λ u. u >>= next in
           subst⁻¹ (λ it. Settles watch (at_node it callers) memory)
-            (root-bind (node n) next ∙ ap at (root-node n))
+            (rot-bind (node n) next ∙ ap at (rot-node n))
             (by_step watch _ memory (steps next callers rest));
     }
 
     pub at_once : (a : A) → Post a memory → Gives (pure a) memory Post
     at_once a post = record {
       then = λ next callers rest.
-          subst⁻¹ (λ it. Settles watch (at_node (root it) callers) memory) (pure-bind a next)
+          subst⁻¹ (λ it. Settles watch (at_node (rot it) callers) memory) (pure-bind a next)
             (rest a memory post);
     }
 
     pub faulting : Gives (node fault) memory Post
-    faulting = by_root fault λ _ _ _. tt
+    faulting = by_rot fault λ _ _ _. tt
 
     pub overflowing : Gives (aborting type_overflow) memory Post
-    overflowing = by_root _ λ _ _ _. tt
+    overflowing = by_rot _ λ _ _ _. tt
 
-    pub with_room : (needed : Bool) (room : Room) {tree : Run A}
+    pub with_rom : (needed : Bol) (rom : Rom) {tree : Run A}
         → Gives tree memory Post
-        → Gives (reserving needed room tree) memory Post
-    with_room true _ it = by_root _ λ next callers rest. it.then next callers rest
-    with_room false _ it = it
+        → Gives (reserving needed rom tree) memory Post
+    with_rom true _ it = by_rot _ λ next callers rest. it.then next callers rest
+    with_rom false _ it = it
 
-    pub choosing : (arity : Arity) (next : Choice arity → Run A)
+    pub chosing : (arity : Arity) (next : Choice arity → Run A)
         → ((choice : Choice arity) → Gives (next choice) memory Post)
-        → Gives (node (choose arity next)) memory Post
-    choosing _ _ each = by_root _ λ next callers rest choice. (each choice).then next callers rest
+        → Gives (node (chose arity next)) memory Post
+    chosing _ _ each = by_rot _ λ next callers rest choice. (each choice).then next callers rest
 
     pub if_found : (found : Option A)
         → ((a : A) → found ≡ some a → Post a memory)
@@ -119,11 +119,11 @@ mod _ (watch : Watch) where
     if_found (some a) post = at_once a (post a refl)
     if_found none _ = faulting
 
-    pub unless_too_deep : (test : Bool) {tree : Run A}
+    pub unless_to_deep : (test : Bol) {tree : Run A}
         → Gives tree memory Post
         → Gives (cond test (aborting type_overflow) tree) memory Post
-    unless_too_deep true _ = overflowing
-    unless_too_deep false it = it
+    unless_to_deep true _ = overflowing
+    unless_to_deep false it = it
 
     pub weaker : {tree : Run A} {Was : Claim A}
         → Gives tree memory Was
@@ -139,7 +139,7 @@ mod _ (watch : Watch) where
         → Gives (first >>= second) memory Post
     in_turn {first} {second} it = record {
       then = λ next callers rest.
-          subst⁻¹ (λ tree. Settles watch (at_node (root tree) callers) memory)
+          subst⁻¹ (λ tree. Settles watch (at_node (rot tree) callers) memory)
             (bind_assoc first second next)
             (it.then (λ b. second b >>= next) callers λ b later its. its.then next callers rest);
     }
@@ -158,8 +158,8 @@ mod _ (watch : Watch) where
       {value : Value} {tree : Computation} (caller : Caller) (callers : List Caller)
       (memory : Memory)
       → OnlyGives value tree
-      → Settles watch (at_node (root (caller value)) callers) memory
-      → Settles watch (at_node (root tree) (caller ∷ callers)) memory
+      → Settles watch (at_node (rot (caller value)) callers) memory
+      → Settles watch (at_node (rot tree) (caller ∷ callers)) memory
   returns_to caller callers memory (gives is) rest = rw is (by_step watch _ memory rest)
   returns_to caller callers memory (faults is) _ = rw is (by_step watch _ memory tt)
   returns_to caller callers memory (overflows _ is) _ = rw is (by_step watch _ memory tt)
@@ -170,17 +170,17 @@ mod _ (watch : Watch) where
       → OnlyGives value (enter watch.program invocation)
       → Post value memory
       → Gives (trigger {E = Op ⊕ Call} (inr invocation)) memory Post
-  calling invocation {value} {memory} only post = by_root _ λ next callers rest.
+  calling invocation {value} {memory} only post = by_rot _ λ next callers rest.
       returns_to _ callers memory only ((at_once value post).then next callers rest)
 
   pub as_main : (invocation : Invocation) (memory : Memory)
       → Gives (enter watch.program invocation) memory (λ value _. watch.Returns value)
       → Settles watch (new_thread invocation) memory
   as_main invocation memory it = by_step watch _ memory (
-      subst (λ tree. Settles watch (at_node (root tree) [ pure ]) memory)
+      subst (λ tree. Settles watch (at_node (rot tree) [ pure ]) memory)
         (bind-pure (enter watch.program invocation))
         (it.then pure [ pure ] λ value later post.
-          let is_back = root-node {E = Op ⊕ Call} (ret value) in
+          let is_back = rot-node {E = Op ⊕ Call} (ret value) in
           rw is_back (by_step watch _ later (rw is_back (by_step watch _ later post)))))
 
   -- ## Expressions
@@ -189,7 +189,7 @@ mod _ (watch : Watch) where
   Does none _ _ = Unit
   Does (some (ret value)) memory Post = Post value memory
   Does (some fault) _ _ = Unit
-  Does (some (choose arity next)) memory Post =
+  Does (some (chose arity next)) memory Post =
       (choice : Choice arity) (value : Value) → next choice ≡ some value → Post value memory
   Does (some (op (inl (abort type_overflow)) _)) _ _ = Unit
   Does (some (op (inl (on_world (plain o))) result)) memory Post =
@@ -211,12 +211,12 @@ mod _ (watch : Watch) where
     by_node none _ = faulting
     by_node (some (ret value)) post = at_once value post
     by_node (some fault) _ = faulting
-    by_node (some (choose _ result)) each =
-        by_root _ λ next callers rest choice.
+    by_node (some (chose _ result)) each =
+        by_rot _ λ next callers rest choice.
           (if_found (result choice) (each choice)).then next callers rest
-    by_node (some (op (inl (abort type_overflow)) _)) _ = by_root _ λ _ _ _. tt
+    by_node (some (op (inl (abort type_overflow)) _)) _ = by_rot _ λ _ _ _. tt
     by_node (some (op (inl (on_world (plain _))) result)) (is_silent, each) =
-        by_root _ λ next callers rest. (is_silent,
+        by_rot _ λ next callers rest. (is_silent,
           λ choice answer later is.
             let (kept, post) = each choice answer later is in
             (kept, (if_found (result answer) post).then next callers rest))
@@ -299,7 +299,7 @@ mod _ (watch : Watch) where
       pub runs_one : (statement : Statement)
           → Gives (run_statement context types statement locals) memory Post
           → Runs (single statement) locals memory Post
-      runs_one _ it = record { gives = in_turn (with_room _ _ (weaker it last)) }
+      runs_one _ it = record { gives = in_turn (with_rom _ _ (weaker it last)) }
         where
           last : (flow : Flow) (later : Memory)
               → Post flow later

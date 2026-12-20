@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Existing use IsIndexed
 from Rattle.flat.specs.Lemmas.Deciding.Inserting use earlier_item, is_numbered, last_item
 from Rattle.flat.specs.Lemmas.Existing.Linking use no_links
 from Rattle.flat.specs.Lemmas.Passes.Dropping use
-    is_gone, is_kept, is_shaped, same_label, same_loop, was_jump
+    is_gone, is_kept, is_shaped, same_label, same_lop, was_jump
 from Rattle.flat.specs.Lemmas.Passes.Pruning use improves
 from Rattle.flat.specs.Passes.Pruning use Drops, is_idle, may_go
 from Rattle.flat.specs.Pruning use
@@ -22,15 +22,15 @@ from Rattle.flat_ir.specs.Program use is_jump_to, is_label, kind_at, nothing, op
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLists.Members use in_front, in_front_or_last, last_is_in
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     get_or, get_or-eq_default, get_or-replicate, get_or-set-ne, get_or-set_same, get_or_irrel,
     length, length-append, length-replicate, length-set, replicate, set
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -44,7 +44,7 @@ none_yet count label =
           rw (length-replicate {A = ℕ} count 0) (grind_qf only past) in
         rw (get_or-eq_default {A = ℕ} (replicate count 0) 0 late) (omega only)
 
-pub marks_one : (marks : List Bool) (label other : ℕ)
+pub marks_one : (marks : List Bol) (label other : ℕ)
     → label < length marks
     → (is_marked marks other ≡ true) ⊎ (other ≡ label)
     → is_marked (set marks label true) other ≡ true
@@ -57,15 +57,15 @@ marks_one marks label other inside why =
         get_or-set-ne marks label other true false (grind_qf only apart)
         ∙ grind_qf only (why, apart)
 
-mod _ (b : Builder) (old new : Marks) (falls : Bool) (passed position : ℕ) (entered dropped : Bool)
+mod _ (b : Builder) (old new : Marks) (falls : Bol) (passed position : ℕ) (entered dropped : Bol)
     (here : ℕ) (so_far : AreRight b old falls passed position) where
   abbrev op : Op
   op = op_at (program_of b) position
 
-  abbrev reached : Bool
+  abbrev reached : Bol
   reached = falls || entered
 
-  abbrev goes_on : Bool
+  abbrev goes_on : Bol
   goes_on = reached && falls_through op
 
   abbrev next : ℕ
@@ -199,8 +199,8 @@ mod _ (b : Builder) (old new : Marks) (falls : Bool) (passed position : ℕ) (en
                 let is_entered : entered ≡ true = enters.0 fields.0 ∙ rw fields.1 is_aimed in
                 rw (same, reached_here, is_entered) (grind_qf only)
           ];
-      loops = λ other inside kind. elim (cases other inside) [
-        | inl early ↦ reached_before other early ∙ so_far.loops other early kind
+      lops = λ other inside kind. elim (cases other inside) [
+        | inl early ↦ reached_before other early ∙ so_far.lops other early kind
         | inr same ↦ rw (same, reached_here, enters.1 (rw same at kind)) (grind_qf only)
       ];
       why = λ other inside is. elim (cases other inside) [
@@ -271,8 +271,8 @@ mod _ (b : Builder) (old new : Marks) (falls : Bool) (passed position : ℕ) (en
                 rw (same, taken_here, is_test)
                   (so_far.are_tests other label early from (rw is_test at some_test))
           ];
-      none_at_loops = λ other inside kind. elim (cases other inside) [
-        | inl early ↦ taken_before other early ∙ so_far.none_at_loops other early kind
+      none_at_lops = λ other inside kind. elim (cases other inside) [
+        | inl early ↦ taken_before other early ∙ so_far.none_at_lops other early kind
         | inr same ↦ rw (same, taken_here) (passes.1 (rw same at kind))
       ];
     }
@@ -293,13 +293,13 @@ mod _ (b : Builder) (old new : Marks) (falls : Bool) (passed position : ℕ) (en
                     inr (named, rw (← named) (tests.2 kept (rw (← named) at jumps))))
                   λ other. inl (tests.1 label (inr other))
 
-listed_before : (is : Bool) (listed : List ℕ) (position other : ℕ)
+listed_before : (is : Bol) (listed : List ℕ) (position other : ℕ)
     → IsIn other listed
     → IsIn other (listed_if is listed position)
 listed_before true listed position other was = in_front listed [ position ] other was
 listed_before false _ _ _ was = was
 
-listed_how : (is : Bool) (listed : List ℕ) (position other : ℕ)
+listed_how : (is : Bol) (listed : List ℕ) (position other : ℕ)
     → IsIn other (listed_if is listed position)
     → IsIn other listed ⊎ ((other ≡ position) × (is ≡ true))
 listed_how true listed position other now = elim (in_front_or_last listed position other now) [
@@ -309,7 +309,7 @@ listed_how true listed position other now = elim (in_front_or_last listed positi
 listed_how false _ _ _ now = inl now
 
 marked_below :
-    (marks : List Bool) (position : ℕ) → is_marked marks position ≡ true → position < length marks
+    (marks : List Bol) (position : ℕ) → is_marked marks position ≡ true → position < length marks
 marked_below marks position is =
     by_test (ltb position (length marks)) (λ inside. grind_qf only inside)
       λ past.
@@ -317,7 +317,7 @@ marked_below marks position is =
         absurd (cc only (is, get_or-eq_default marks false late))
 
 pub marks_next :
-    (b : Builder) (old new : Pruner) (falls : Bool) (passed position : ℕ) (entered dropped : Bool)
+    (b : Builder) (old new : Pruner) (falls : Bol) (passed position : ℕ) (entered dropped : Bol)
     (taken_here : ℕ)
     → let op = op_at (program_of b) position in
       HasMarked b old falls passed position
@@ -390,7 +390,7 @@ passes_next b it position so_far (does, no_jump) =
             λ _ never. absurd (cc only (never, no_jump op.c))),
           (refl, λ _ _. refl, λ _ never. absurd (cc only (never, no_jump op.c)))))
 
-pub inside_of_marked : (b : Builder) (it : Pruner) (falls : Bool) (passed count : ℕ)
+pub inside_of_marked : (b : Builder) (it : Pruner) (falls : Bol) (passed count : ℕ)
     → HasMarked b it falls passed count
     → (position : ℕ) → IsIn position it.dropped
     → position < count
@@ -423,7 +423,7 @@ mod _ (old middle : Builder) (done : List ℕ) (so_far : HasDroppedListed old mi
         ∙ so_far.kept other λ was. unlisted (in_front done [ position ] other was);
   }
 
-mod _ (old middle : Builder) (marks : List Bool) (position : ℕ)
+mod _ (old middle : Builder) (marks : List Bol) (position : ℕ)
     (so_far : HasDropped old middle marks position) where
   pub keeps_next : is_marked marks position ≡ false → HasDropped old middle marks (position + 1)
   keeps_next kept = record {
@@ -461,7 +461,7 @@ mod _ (old middle : Builder) (marks : List Bool) (position : ℕ)
               ∙ so_far.ops other);
   }
 
-mod _ (old new : Builder) (marks : List Bool) (size : length marks ≡ length old.ops)
+mod _ (old new : Builder) (marks : List Bol) (size : length marks ≡ length old.ops)
     (it : HasDropped old new marks (length old.ops))
     (kinds : (position : ℕ)
       → position < length old.ops
@@ -505,7 +505,7 @@ mod _ (old new : Builder) (marks : List Bool) (size : length marks ≡ length ol
                       (listed_at (program_of old) position (rw (← it.size) inside)));
           known = rw it.size indexed.known;
           logged = rw it.size indexed.logged;
-          rooms = indexed.rooms;
+          roms = indexed.roms;
           reads_are_few = rw it.size indexed.reads_are_few;
           jumps_are_few = rw it.size indexed.jumps_are_few;
           is_short = rw it.size indexed.is_short;
@@ -521,9 +521,9 @@ mod _ (old new : Builder) (marks : List Bool) (size : length marks ≡ length ol
           reads_are_numbered = is_numbered new (still_indexed ready);
           numbers_fit = rw it.rest numbered.numbers_fit;
           numbers_differ = rw it.rest numbered.numbers_differ;
-          loops_are_known = λ label position is_it. rw it.rest (
-              numbered.loops_are_known label position
-                (sym (same_loop drops label position) ∙ is_it));
+          lops_are_known = λ label position is_it. rw it.rest (
+              numbered.lops_are_known label position
+                (sym (same_lop drops label position) ∙ is_it));
           labels_exist = λ label position names. rw it.rest (
               numbered.labels_exist label position (elim names [
                 | inl is_it ↦ inl (sym (same_label drops label position) ∙ is_it)
@@ -533,7 +533,7 @@ mod _ (old new : Builder) (marks : List Bool) (size : length marks ≡ length ol
           rw it.rest variables, rw it.rest labels),
         still_indexed ready, rw it.rest unlinked)
 
-pub prunes : (old new : Builder) (it : Pruner) (falls : Bool) (passed : ℕ)
+pub prunes : (old new : Builder) (it : Pruner) (falls : Bol) (passed : ℕ)
     → IsReady old
     → HasMarked old it falls passed (length old.ops)
     → HasDroppedListed old new it.dropped
@@ -572,8 +572,8 @@ prunes old new pruner falls passed ready has_marked listed =
                   (ahead.0, is_inside (program_of old) to λ never. cc only (rw never at ahead.1))
                   (kept, is_jump) ahead.1
             | inr behind ↦
-                let kind : kind_at (program_of old) to ≡ Kind.Loop = grind_qf only behind.1 in
-                marked.loops to (is_inside (program_of old) to λ never. cc only (never, kind)) kind
+                let kind : kind_at (program_of old) to ≡ Kind.Lop = grind_qf only behind.1 in
+                marked.lops to (is_inside (program_of old) to λ never. cc only (never, kind)) kind
           ];
       taken = taken old it falls passed;
       none_at_first = marked.none_at_first;
@@ -585,10 +585,10 @@ prunes old new pruner falls passed ready has_marked listed =
                   (ahead.0, is_inside (program_of old) to λ never. cc only (rw never at ahead.1))
                   (kept, is_jump) ahead.1 positive
             | inr behind ↦
-                let kind : kind_at (program_of old) to ≡ Kind.Loop = grind_qf only behind.1 in
+                let kind : kind_at (program_of old) to ≡ Kind.Lop = grind_qf only behind.1 in
                 absurd (
                   omega only (positive,
-                    marked.none_at_loops to
+                    marked.none_at_lops to
                       (is_inside (program_of old) to λ never. cc only (never, kind)) kind))
           ];
       why = λ position is.

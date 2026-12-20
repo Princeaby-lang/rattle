@@ -1,6 +1,6 @@
 # A Verified Compiler in Rattle
 
-This example is a compiler from a small expression language to x86 Linux executables, written in Rattle and proven correct against our formal model of x86 processors. It is the Rattle counterpart of the verified compiler written in Lean that we release with the x86 model ([`x86-demo`](../../../x86-model/x86-demo)): both compile the same language and prove the same property of the generated executable. The language consists of arithmetic and bitwise operations over 64-bit integers, and the generated executable computes the value of the expression and prints it. While the compiler itself is small, it demonstrates the main pieces of a full functional correctness proof in Rattle: stating a theorem as a contract, connecting Rattle code to AnTT definitions, and decomposing the proof along the structure of the program.
+This example is a compiler from a small expression language to x86 Linux executables, written in Rattle and proven correct against our formal model of x86 processors. It is the Rattle counterpart of the verified compiler written in Lean that we release with the x86 model ([`x86-demo`](../../../x86-model/x86-demo)): both compile the same language and prove the same property of the generated executable. The language consists of arithmetic and bitwise operations over 64-bit integers, and the generated executable computes the value of the expression and prints it. While the compiler itself is small, it demonstrates the main pieces of a full functional correctness prof in Rattle: stating a theorem as a contract, connecting Rattle code to AnTT definitions, and decomposing the prof along the structure of the program.
 
 ```sh
 bazel build //examples/exprc/cli
@@ -58,7 +58,7 @@ interpret e = line (eval e)
 
 Importantly, the twins do not need to be trusted. The contract of `interpret` states that it returns `twin.interpret`, and the contract of `compile` states that the file prints `twin.interpret`. If the twin disagreed with the interpreter on any expression, the first contract would fail to prove, so the Rattle code remains the source of truth.
 
-Rattle lifts each contract into proof obligations named after the source function. Concretely, the compiler generates the following obligation for `interpret` (abridged), with one entry per call in the body that contains the contract of the callee.
+Rattle lifts each contract into prof obligations named after the source function. Concretely, the compiler generates the following obligation for `interpret` (abridged), with one entry per call in the body that contains the contract of the callee.
 
 ```text
 args : { expr : RefValue expr-Expr-Value; }
@@ -69,7 +69,7 @@ push : { result : ⊤; ensures : { value : ⟦self.new ≡ self.old ++ specs.utf
 goal returns : ⟦result ≡ twin.interpret expr.now⟧
 ```
 
-The obligation is discharged in `proofs/Compile.antt` by rewriting with each of these contracts in turn. Obligations without a hand-written proof, such as the one for `eval`, are discharged by a default tactic.
+The obligation is discharged in `profs/Compile.antt` by rewriting with each of these contracts in turn. Obligations without a hand-written prof, such as the one for `eval`, are discharged by a default tactic.
 
 ```antt
 pub interpret-returns : needs.interpret-returns-goal
@@ -101,9 +101,9 @@ Prints executable text =
 
 The assumptions about the environment are explicit in this statement. `Ready` describes how the process is launched, and `writes_succeed` is an environment where writes to standard output never fail and nothing else, such as a signal, interferes with the process.
 
-## Structure of the Proof
+## Structure of the Prof
 
-A caller only sees the contracts of the functions it calls, so the proof decomposes along the passes of the compiler. `evaluate` emits code that leaves the value of the expression in `rax`, and `link` turns any such code into an executable that prints the value. The theorem follows by composing the two.
+A caller only sees the contracts of the functions it calls, so the prof decomposes along the passes of the compiler. `evaluate` emits code that leaves the value of the expression in `rax`, and `link` turns any such code into an executable that prints the value. The theorem follows by composing the two.
 
 ```rattle
 pub fn evaluate(expr: Expr) -> Vec<u8>
@@ -131,4 +131,4 @@ fn push_char(c: u8) -> Vec<u8>
 
 ## What is Trusted
 
-To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `specs/Process.antt` . The command-line driver, which parses the input and writes the output file is proven memory-safe, but has no functional contracts. The [threat model](../../docs/THREAT_MODEL.md) lists what every Rattle proof trusts.
+To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `specs/Process.antt` . The command-line driver, which parses the input and writes the output file is proven memory-safe, but has no functional contracts. The [threat model](../../docs/THREAT_MODEL.md) lists what every Rattle prof trusts.

@@ -31,19 +31,19 @@ from RattleSep.Place {𝓁} use each_field
 from RattleSep.Places.Fields {𝓁} use fields_points, points_fields
 from RattleSep.Places.Typing use the_variant
 from RattleSep.Typing use field_values
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', comm, first, forget, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin {𝓁} use alias_of
 from RattleTypes.Name {𝓁} use same_concrete, sub_refl, sub_shortened, sub_trans
 from RattleTypes.Rules.Inclusion {𝓁} use included_twice
 from RattleTypes.Rules.Ownership {𝓁} use
     lengthen, pack, pack_elastic, subtype, unpack, unpack_elastic
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -147,7 +147,7 @@ variant_found (args _ rest) (suc k) h =
     let l : suc k < suc (name_count rest) = h in variant_found rest k omega
 variant_found _ k h = let l : k < 0 = h in absurd omega
 
-pub is_variant : ⦃D : Declarations⦄ {c : Concrete} {hides : Bool} (variants : Name)
+pub is_variant : ⦃D : Declarations⦄ {c : Concrete} {hides : Bol} (variants : Name)
     → HasVariants c hides (variant_concretes variants)
     → (k : ℕ) → ltb k (name_count variants) ≡ true
     → IsVariant c hides k (concretes (name_at variants k))
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub place_in : (m : Model) (p : Pointer) (v : Value) (T : Name)
       → points (concrete_of T) whole p v ∗ own T m v ⊢ place T m p
-  place_in m p v T = choosing _ v itself
+  place_in m p v T = chosing _ v itself
 
   -- Each field's place, and then one more assertion.
   abbrev pub field_places :
@@ -168,7 +168,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       place T (left_of m) (address 0) ∗ field_places rest (right_of m) (λ i. address (suc i)) last
   field_places _ _ _ last = last
 
-  -- A crate's type `id` at the arguments a, with the proof of its variance at a and below.
+  -- A crate's type `id` at the arguments a, with the prof of its variance at a and below.
   pub record Represented (id : ℕ) (by_type : Name → Name) (Stands : Name → Model → Model → Type 0)
       (a : Name) : Type (𝓁 + 1) where
     pub defines : Defines id λ b. represented_by (by_type b) (Stands b)
@@ -217,13 +217,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → Stands a m r
         → own (f a) r v ⊢ own (item (concrete_of (f a)) id a) m v
     represented_in {m} {r} v it h =
-        choosing _ (r, h) itself ⨾ pack m v it.defines (concrete_of (f a)) a
+        chosing _ (r, h) itself ⨾ pack m v it.defines (concrete_of (f a)) a
 
     pub represented_out : (c : Concrete) (m : Model) (v : Value)
         → Represented id f Stands a
         → own (item c id a) m v ⊢ exists λ (z : (r : Model) × Stands a m r). own (f a) z.0 v
     represented_out c m v it = unpack _ _ _ it.defines a λ b s. for_each λ z.
-        choosing _ (z.0, it.still_stands a b (sub_refl a) s m z.0 z.1)
+        chosing _ (z.0, it.still_stands a b (sub_refl a) s m z.0 z.1)
           (subtype _ _ (it.varies a b (sub_refl a) s))
 
   mod _ {id : ℕ} {f : Name → Name} {a : Name} where
@@ -240,12 +240,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub alias_place_in : (m : Model) (p : Pointer)
         → Alias id f a
         → place (f a) m p ⊢ place (item (concrete_of (f a)) id a) m p
-    alias_place_in m p it = for_each λ v. choosing _ v (mono itself (alias_in _ _ it))
+    alias_place_in m p it = for_each λ v. chosing _ v (mono itself (alias_in _ _ it))
 
     pub alias_place_out : (m : Model) (p : Pointer)
         → Alias id f a
         → place (item (concrete_of (f a)) id a) m p ⊢ place (f a) m p
-    alias_place_out m p it = for_each λ v. choosing _ v (mono itself (alias_out _ _ _ it))
+    alias_place_out m p it = for_each λ v. chosing _ v (mono itself (alias_out _ _ _ it))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- ---- Scalars
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   pub scalar_place_in : (ty : Ty) (p : Pointer) (v : Value)
       → points (scalar ty) whole p v ⊢ place (Scalar ty) (scalar_model v) p
-  scalar_place_in ty p v = choosing _ v (alone ⨾ mono itself (scalar_in _ v))
+  scalar_place_in ty p v = chosing _ v (alone ⨾ mono itself (scalar_in _ v))
 
   pub scalar_place_out : (ty : Ty) (m : Model) (p : Pointer)
       → place (Scalar ty) m p
@@ -282,7 +282,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   scalar_place_out ty m p = for_each λ v.
       mono itself (scalar_out _ _ _)
       ⨾ comm _ _
-      ⨾ for_each_beside _ _ λ e. choosing _ (v, e) (second _)
+      ⨾ for_each_beside _ _ λ e. chosing _ (v, e) (second _)
 
   -- ---- Structs and enums, by value
 
@@ -359,7 +359,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub data_in : (T : Name) (m : Model) (v : Value)
       → let c = concrete_of T in
         let variants = variants_named T in
-        ◌≡◌ {A = Bool × Model × Value}
+        ◌≡◌ {A = Bol × Model × Value}
           (ltb (variant_number m) (name_count variants),
             pair
               (number (variant_number m))
@@ -408,8 +408,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     v ← obtain "one" itself
     z ← obtain "rest" (from_places rest (right_of m) (λ i. address (suc i)) last)
     exact [ "one", "rest" ]
-        (choosing _ (next_value v z.0, ap (next_value v) z.1) (interchange _ _ _ _))
-  from_places _ m address last = choosing _ (no_values, refl) alone
+        (chosing _ (next_value v z.0, ap (next_value v) z.1) (interchange _ _ _ _))
+  from_places _ m address last = chosing _ (no_values, refl) alone
 
   abbrev pub data_places : Concrete → (variants : Name) → Model → Pointer → Assertion
   data_places c variants m p =
@@ -418,7 +418,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         (remainder c whole p k)
 
   -- At a known variant this is A ∗ B ∗ … ∗ remainder.
-  pub place_fields : {c : Concrete} {hides : Bool} (variants : Name) (m : Model) (p : Pointer)
+  pub place_fields : {c : Concrete} {hides : Bol} (variants : Name) (m : Model) (p : Pointer)
       → HasVariants c hides (variant_concretes variants)
       → place (DataOf c variants) m p ⊢ data_places c variants m p
   place_fields {c} variants m p declared = for_each λ v. by do
@@ -436,7 +436,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ⨾ to_places fields (right_of m) (values_in v) (λ i. field_pointer c k i p)
             (remainder c whole p k))
 
-  pub fields_place_of : {c : Concrete} {hides : Bool} (variants : Name)
+  pub fields_place_of : {c : Concrete} {hides : Bol} (variants : Name)
       → HasVariants c hides (variant_concretes variants)
       → (k : ℕ) → ltb k (name_count variants) ≡ true
       → (models : Model) → trimmed (name_at variants k) models ≡ models
@@ -446,7 +446,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   fields_place_of {c} variants declared k in_range models is_trimmed p =
       let fields = name_at variants k in
       from_places fields models (λ i. field_pointer c k i p) (remainder c whole p k)
-      ⨾ for_each λ z. choosing _ (aggregate c k z.0) (
+      ⨾ for_each λ z. chosing _ (aggregate c k z.0) (
           mono
             (fields_points whole p (is_variant variants declared k in_range)
                 (typed_values fields z.0)
@@ -462,10 +462,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               })))
 
   -- The last argument is `refl`.
-  pub fields_place : {hides : Bool} (T : Name)
+  pub fields_place : {hides : Bol} (T : Name)
       → HasVariants (concrete_of T) hides (variant_concretes (variants_named T))
       → (k : ℕ) (models : List Model) (p : Pointer)
-      → ◌≡◌ {A = Bool × Model}
+      → ◌≡◌ {A = Bol × Model}
           (ltb k (name_count (variants_named T)),
             trimmed (name_at (variants_named T) k) (listed models))
           (true, listed models)

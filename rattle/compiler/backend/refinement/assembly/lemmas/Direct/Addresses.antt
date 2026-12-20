@@ -23,20 +23,20 @@ from RattleLemmas.Widths use FitsSigned, of_ℤ, to_ℤ, w32, w64
 from RattleX86Decoding.Addresses use
     ReadsAddress, address_of, address_parts, decoder_state, displacement_parser, scale_of
 from RattleX86Decoding.Heads use IsPlain
-from RattleX86Decoding.Proofs.Addresses use finds_with_sib, finds_without_sib
-from RattleX86Decoding.Proofs.Decoding use byte_fields
-from RattleX86Instructions.Proofs.Registers use Gpr-ofNumber_injective
+from RattleX86Decoding.Profs.Addresses use finds_with_sib, finds_without_sib
+from RattleX86Decoding.Profs.Decoding use byte_fields
+from RattleX86Instructions.Profs.Registers use Gpr-ofNumber_injective
 from X86.Base.Bits use Byte, field
 from X86.Config.Config use CpuModel
 from X86.Decode.DecodeM use DecodeState, ModrmAddress, PrefixField, TupleType, TupleType-unscaled
 from X86.Decode.Head use Head
 from X86.Init use eqOption, ◌==◌
-from X86.Proofs.Basics use beq_false_of_ne
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Profs.Basics use beq_false_of_ne
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.State.Regs use Gpr, Gpr-ofBits, Gpr-ofNumber, eqGpr
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -129,7 +129,7 @@ mod _ (r : ℕ) (a : Address) where
   unfolding after far_mode
   is_short rest = by_shape a.index (eqb (mode a) 0) (eqb (base % 8) 4) refl refl
     where
-      by_shape : (index : Index) (is_none has_byte : Bool)
+      by_shape : (index : Index) (is_none has_byte : Bol)
           → eqb (mode a) 0 ≡ is_none
           → eqb (base % 8) 4 ≡ has_byte
           → length (map byte (after_for index rest)) ≤ 5 + length (map byte rest)
@@ -147,7 +147,7 @@ mod _ (r : ℕ) (a : Address) where
   has_fields = (rw (top a.index) (is_far_mode a).0, middle_field (far_mode a) r (last a.index))
 
   mod _ (h : Head) where
-    abbrev with : Index → (has_index_byte : Bool) → Byte → ModrmAddress
+    abbrev with : Index → (has_index_byte : Bol) → Byte → ModrmAddress
     with index has it = address_parts h (first_for index) has it (word (to_ℤ w64 a.offset))
 
     abbrev parts_for : Index → ModrmAddress
@@ -186,7 +186,7 @@ mod _ (r : ℕ) (a : Address) where
           λ it. rw (is_wide, it, top none, low_field (far_mode a) r base, (is_far_mode a).2,
             whole_base, is_some (Gpr-ofNumber base) Gpr.rsp, is_some (Gpr-ofNumber base) Gpr.rbp)
 
-    mod _ (c : CpuModel) (apx : Bool) (plain : IsPlain h) (t : TupleType)
+    mod _ (c : CpuModel) (apx : Bol) (plain : IsPlain h) (t : TupleType)
         (unused : List PrefixField) (rest : List ℕ) (is_valid : is_address a ≡ true) where
       abbrev state : Byte → DecodeState
       state modrm = record (decoder_state c apx h (some modrm) none unused) { tuple = t }

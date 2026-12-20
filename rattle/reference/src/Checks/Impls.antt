@@ -15,7 +15,7 @@ from RattleReference.Names.Queries use
     header_of, is_among, is_fallback, is_for_fn_ptr, lang_bound, member, parameter_types,
     structural_traits, trait_of
 from RattleReference.Prelude use
-    Bool, List, Result, [], any, attempt, done, expect, false, filter, flat_map, for_each, get_or,
+    Bol, List, Result, [], any, attempt, done, expect, false, filter, flat_map, for_each, get_or,
     is_empty, is_some, length, map, no_fuel, not, require, same_list, skip, some, starting_from,
     suc, true, try_map, undecided, when, without, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌<◌, ◌==◌,
     ◌>>=◌, ◌>>◌, ◌||◌, ◌∷◌
@@ -30,8 +30,8 @@ from RattleReference.Types use
     parts, same, shape, substitute
 mod Impls (items : Items) where
 
-abbrev same_bool : Bool → Bool → Bool
-same_bool a b = if a then b else not b
+abbrev same_bol : Bol → Bol → Bol
+same_bol a b = if a then b else not b
 
 abbrev own_bounds : Item → List Bound
 own_bounds this = skip (length (item items this.parent).generics.bounds) this.generics.bounds
@@ -48,7 +48,7 @@ signature this = shape of_tuple (
     ])
 
 -- What a member and its declaration in the trait have to share, besides types.
-abbrev outline : Item → List Bool
+abbrev outline : Item → List Bol
 outline this = elim this.kind [
   | a_function f ↦
       let own = skip this.generics.inherited this.generics.parameters in
@@ -69,7 +69,7 @@ constrained_by = fold λ top below. elim top [
 ]
 
 -- An equation constrains its value once its projection is constrained.
-abbrev is_constrained : (equations : List Bound) (rounds : ℕ) (known : List Ty) → Ty → Bool
+abbrev is_constrained : (equations : List Bound) (rounds : ℕ) (known : List Ty) → Ty → Bol
 is_constrained _ zero known τ =
     not (mentions (λ top. has_parameter (leaf top) && not (any (has_head top) known)) τ)
 is_constrained equations (suc rounds) known τ =
@@ -103,7 +103,7 @@ check_member header own = do
       expect "the trait has no such member" (member items (trait_of items header).id own.name)
   env ← param_env items own.generics
   let arguments = parts header ++ skip own.generics.inherited (own_arguments own)
-  require (same_list same_bool (outline own) (outline declared)) "a member isn't as declared"
+  require (same_list same_bol (outline own) (outline declared)) "a member isn't as declared"
   expected ← normalize_fully env (substitute arguments (signature declared))
   require (same expected (← normalize_fully env (signature own))) "a member isn't as declared"
   elim own.kind [ an_alias (some τ) ↦ normalize_fully env τ >> done | _ ↦ done ]
@@ -111,7 +111,7 @@ check_member header own = do
 abbrev check_trait_impl : ParamEnv → Item → Impl → (header : Bound) → Result Unit
 check_trait_impl env this impl header = do
   let trait = trait_of items header
-  require (same_bool this.is_unsafe (may_dangle this || trait.is_unsafe && not impl.is_negative))
+  require (same_bol this.is_unsafe (may_dangle this || trait.is_unsafe && not impl.is_negative))
       "an impl and its trait differ in safety"
   require (is_among auto_traits trait || not impl.is_negative) "this trait has no negative impls"
   for_each (without has_written_body (members items trait.id))
@@ -141,7 +141,7 @@ check_not_orphan this impl = when (not (this.crate == (item items (lang items "c
       ((trait_of items (header_of impl)).crate == this.crate
         || not (has_parameter (leaf (head impl.self))))
       "another crate's trait has a blanket impl"
-  let is_named : Bool = elim (head impl.self) [ of_named _ ↦ true | _ ↦ false ]
+  let is_named : Bol = elim (head impl.self) [ of_named _ ↦ true | _ ↦ false ]
   let is_built_in = is_among structural_traits (trait_of items (header_of impl))
   require (is_named || is_some impl.implements && not is_built_in)
       "only a struct or an enum may have this impl"
@@ -191,7 +191,7 @@ check_definition env this = do
   declared ← defined_by items this
   expected ← normalize_fully env (signature declared)
   require
-      (same_list same_bool (outline this) (outline declared)
+      (same_list same_bol (outline this) (outline declared)
         && same expected (← normalize_fully env (signature this)))
       "a definition isn't as declared"
   all_defined ← try_map (oldest_first items items.definers) (defined_by items)

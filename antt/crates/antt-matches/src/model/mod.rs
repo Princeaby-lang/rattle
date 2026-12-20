@@ -5,7 +5,7 @@
 //!
 //! **What it has.** Typed terms over variables of Γ ([`Model::outer`]) and of Δ ([`Sem::fresh`]); data
 //! types with parameters and indices from a table that is easy to add to ([`Model::declare_data`];
-//! [`prelude`] has ℕ, Bool, ⊥, Vec, Fin, Le and Id); record types with η, the unit type ⊤ among them;
+//! [`prelude`] has ℕ, Bol, ⊥, Vec, Fin, Le and Id); record types with η, the unit type ⊤ among them;
 //! Π types with η, λ and neutral applications (`g a`); J and J', which compute at `refl`, and
 //! eliminators, which compute at a constructor; universes,
 //! and one pretype; metavariables that block. Conversion is type-directed, on normal forms. Values
@@ -17,7 +17,7 @@
 //! ([`Prim`]), so a test can ask of an emitted term that each clause holds by `refl`.
 //!
 //! **Dimensions** ([`cube`]): 𝕀 with 0, 1 and variables; faces, 𝔽 and `[φ]`; a context restricted to a face;
-//! extension types, with their boundary met at a neutral too; path constructors, which compute to a
+//! extension types, with their boundary met at a neutral to; path constructors, which compute to a
 //! declared face's value where the face holds, and the eliminator at them (14.2). **No Kan operation:**
 //! no `coe`, no `hcom`, no `V`; a declared face whose value is none of a constructor applied or a recursive
 //! field is opaque, and of the kind Composite, at which section 14 only ever refuses. **Cubical subtypes**
@@ -89,7 +89,7 @@ pub const NO_DECLARATION: RecId = RecId(u32::MAX);
 /// A metavariable.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MetaId(pub u32);
-/// A span of text: a number that a test chooses.
+/// A span of text: a number that a test choses.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Span(pub u32);
 /// A value under one binder.
@@ -146,15 +146,15 @@ enum Node {
     /// 𝕀.
     Interval,
     /// 0 (`false`) or 1 (`true`).
-    Dim(bool),
+    Dim(bol),
     /// 𝔽.
     Cofibrations,
     /// A cofibration as a value: what is put for a cofibration variable.
     Cof(Face),
     /// `[φ]`.
-    Proofs(Face),
-    /// `*`, the proof.
-    Proof,
+    Profs(Face),
+    /// `*`, the prof.
+    Prof,
     /// `(ī : 𝕀) → A [ φₖ ↦ uₖ ]`: the family and each face with its value stand over the dimensions.
     Ext {
         dims: Vec<VarId>,
@@ -266,7 +266,7 @@ struct ConInfo {
     name: String,
     sort: SortId,
     fields: Vec<VarId>,
-    implicit: Vec<bool>,
+    implicit: Vec<bol>,
     target: Vec<Val>,
     /// A path constructor's dimensions, bound after its fields; none at a point constructor.
     dims: Vec<VarId>,
@@ -314,20 +314,20 @@ pub struct Model {
     pub probes: u32,
     /// Whether a hole is written in the declaration's text (16.6 (b)): then a face check that waits is
     /// forgotten and counted ([`Sem::a_face_check_waits`]).
-    pub sketch: bool,
+    pub sketch: bol,
     /// The face checks that are owed so.
     pub owed_face_checks: u32,
-    /// How often a term was stood for because a face check on which its type rests is owed
+    /// How often a term was stod for because a face check on which its type rests is owed
     /// ([`Sem::stands_for_what_is_owed`]). The model hands the term itself back: it has no metavariable to solve later.
-    pub stood_for: u32,
+    pub stod_for: u32,
     /// Whether [`Model::show`] writes each variable's number after its name: two variables of one name
     /// can then be told apart.
-    pub numbered: bool,
+    pub numbered: bol,
     /// What [`Sem::seeking`] answers.
-    pub second_run: bool,
+    pub second_run: bol,
     /// Whether [`Sem::seeking`] has answered `false`: the note without which there is no second run
     /// (19.4).
-    pub unsought: Cell<bool>,
+    pub unsought: Cell<bol>,
     /// The binders of the matches whose bodies are being read, outermost first.
     shelved: Vec<Vec<VarId>>,
     /// The word that stands at each span that [`Model::span`] made: a binder is named after it.
@@ -339,18 +339,18 @@ pub struct Model {
     /// The clauses' bodies; a clause with none gets [`Term::Body`].
     pub bodies: Vec<(ClauseId, BodyOf)>,
     /// What [`Sem::states_clauses`] answers: whether each clause is stated (section 13).
-    pub states: bool,
+    pub states: bol,
     /// The functions that are being defined, each as 13.6's opaque variable: a variable of Γ at the declared
     /// type, by the function's place in its block ([`Sem::the_function`]). A test that sets `states` fills it.
     pub opaque: Vec<(VarId, Val)>,
     /// Whether a body is being read by [`Sem::read_opaque`]: a call in it is then that variable applied.
-    pub reading_opaque: bool,
+    pub reading_opaque: bol,
     /// The questions that [`Sem::to_confirm`] was handed, in order: the clause; `Π Λ. Id …`, closed over all of Λ; how many
     /// binders Λ has; and which check asks.
     pub questions: Vec<(ClauseId, Rc<Term>, usize, Check)>,
     /// What [`Sem::tests_leaves`] answers: whether 20.7's test is made at each leaf.
-    pub tests_leaves: bool,
-    /// What [`Sem::silent`] was told, in order: the check, the clause, and the name of what was met (`TooLong` where Λ was).
+    pub tests_leaves: bol,
+    /// What [`Sem::silent`] was told, in order: the check, the clause, and the name of what was met (`ToLong` where Λ was).
     pub silent: Vec<(Check, ClauseId, String)>,
 }
 
@@ -409,15 +409,15 @@ pub enum Term {
     /// 𝕀.
     Interval,
     /// 0 or 1.
-    Dim(bool),
+    Dim(bol),
     /// 𝔽.
     Cofibrations,
     /// A cofibration.
     Cof(Face),
     /// `[φ]`.
-    Proofs(Face),
+    Profs(Face),
     /// `*`.
-    Proof,
+    Prof,
     /// `(ī : 𝕀) → A [ φₖ ↦ uₖ ]`.
     Ext(Vec<VarId>, Rc<Term>, Vec<(Face, Rc<Term>)>),
     /// `⟨ī⟩ t`.
@@ -467,7 +467,7 @@ impl Model {
             probes: 0,
             sketch: false,
             owed_face_checks: 0,
-            stood_for: 0,
+            stod_for: 0,
             numbered: false,
             second_run: false,
             unsought: Cell::new(false),
@@ -505,8 +505,8 @@ impl Model {
     }
 
     /// The variables that a term names which are the crate's own binders, and which no λ, Π or × ABOVE the
-    /// occurrence binds, each once, in the order in which they are met; an ascription's type is looked
-    /// into too. **An emitted definition has none:** the model evaluates a term that names a binder
+    /// occurrence binds, each once, in the order in which they are met; an ascription's type is loked
+    /// into to. **An emitted definition has none:** the model evaluates a term that names a binder
     /// whose scope has ended without a murmur, and the real judge refuses it ("names the variable at
     /// level 3, which nothing above it binds").
     pub fn unbound(&self, t: &Term) -> Vec<VarId> {
@@ -577,7 +577,7 @@ impl Model {
                     go(m, ty, bound, out);
                     go(m, t, bound, out);
                 }
-                Term::Cof(face) | Term::Proofs(face) => names(m, *face, bound, out),
+                Term::Cof(face) | Term::Profs(face) => names(m, *face, bound, out),
                 Term::Ext(dims, family, faces) => {
                     bound.extend(dims);
                     go(m, family, bound, out);
@@ -604,7 +604,7 @@ impl Model {
                     }
                 }
                 Term::InS(t) | Term::OutS(t) => go(m, t, bound, out),
-                Term::Interval | Term::Dim(_) | Term::Cofibrations | Term::Proof => {}
+                Term::Interval | Term::Dim(_) | Term::Cofibrations | Term::Prof => {}
                 Term::Refl
                 | Term::Universe(_)
                 | Term::Unit(_)
@@ -649,7 +649,7 @@ impl Model {
         (x, self.var_value(x))
     }
 
-    /// A metavariable, as a type or as a value: every judgment that must look at it waits.
+    /// A metavariable, as a type or as a value: every judgment that must lok at it waits.
     pub fn meta(&mut self, m: MetaId) -> Val {
         self.put(Node::Meta(m))
     }
@@ -670,7 +670,7 @@ impl Model {
     }
 
     /// 0 or 1.
-    pub fn end(&mut self, one: bool) -> Val {
+    pub fn end(&mut self, one: bol) -> Val {
         self.put(Node::Dim(one))
     }
 
@@ -685,8 +685,8 @@ impl Model {
     }
 
     /// `[φ]`.
-    pub fn proofs(&mut self, face: Face) -> Val {
-        self.put(Node::Proofs(face))
+    pub fn profs(&mut self, face: Face) -> Val {
+        self.put(Node::Profs(face))
     }
 
     /// `(ī : 𝕀) → family [ face ↦ value … ]`, ī generic variables at 𝕀 over which the rest stands.
@@ -782,7 +782,7 @@ impl Model {
         &mut self,
         sort: SortId,
         name: &str,
-        fields: Vec<(VarId, bool)>,
+        fields: Vec<(VarId, bol)>,
         target: Vec<Val>,
     ) -> ConId {
         let (fields, implicit) = fields.into_iter().unzip();
@@ -891,7 +891,7 @@ impl Model {
 
     /// A value at an instance of OUTER variables: σ on Γ (Law 2). **A variable of Γ whose own TYPE names what σ
     /// replaces keeps the type that it was declared at:** σ is to put a fresh variable, at the type's instance, for
-    /// it too. (It matters at a cubical subtype alone, whose element is its boundary's value where a face holds.)
+    /// it to. (It matters at a cubical subtype alone, whose element is its boundary's value where a face holds.)
     pub fn instance(&mut self, v: Val, sigma: &[(VarId, Val)]) -> Ask<Val> {
         debug_assert!(
             sigma
@@ -1023,9 +1023,9 @@ impl Model {
                 let face = self.face_under(face, map);
                 self.put(Node::Cof(face))
             }
-            Node::Proofs(face) => {
+            Node::Profs(face) => {
                 let face = self.face_under(face, map);
-                self.put(Node::Proofs(face))
+                self.put(Node::Profs(face))
             }
             Node::Ext {
                 dims,
@@ -1131,7 +1131,7 @@ impl Model {
             | Node::Interval
             | Node::Dim(_)
             | Node::Cofibrations
-            | Node::Proof
+            | Node::Prof
             | Node::Meta(_)
             | Node::Opaque(_) => v,
         })
@@ -1144,7 +1144,7 @@ impl Model {
             .collect()
     }
 
-    /// A constructor applied. **A path constructor computes where a declared face holds:** `loop 0` IS `base`.
+    /// A constructor applied. **A path constructor computes where a declared face holds:** `lop 0` IS `base`.
     fn con_at(&mut self, c: ConId, args: Vec<Val>) -> Ask<Val> {
         let info = &self.cons[c.0 as usize];
         if info.dims.is_empty() {
@@ -1218,12 +1218,12 @@ impl Model {
         }
     }
 
-    fn is_refl(&self, v: Val) -> bool {
+    fn is_refl(&self, v: Val) -> bol {
         matches!(self.node(v), Node::Con(..))
     }
 
     /// A derived definition at arguments: it computes by 9.6's equations where it has all its
-    /// arguments and the one that it looks at has a head; otherwise it stands as it is.
+    /// arguments and the one that it loks at has a head; otherwise it stands as it is.
     fn prim_value(&mut self, prim: Prim, s: SortId, args: Vec<Val>) -> Ask<Val> {
         self.tick()?;
         if args.len() < self.arity(prim, s) {
@@ -1423,7 +1423,7 @@ impl Model {
     /// Whether a field's type ends in X, after its own binders: the field is recursive (11.2). **It is
     /// asked of the DECLARED type:** at `Vec (Vec A m) n` the field `x : A` has a type that ends in
     /// `Vec`, and is not recursive.
-    fn ends_in(&self, ty: Val, sort: SortId) -> bool {
+    fn ends_in(&self, ty: Val, sort: SortId) -> bol {
         self.end_of(ty, sort).is_some()
     }
 
@@ -1528,7 +1528,7 @@ impl Model {
         part: Val,
         ty: Val,
         at_the_end: &mut dyn FnMut(&mut Model, Vec<Val>, Val) -> Ask<Val>,
-        as_a_type: bool,
+        as_a_type: bol,
     ) -> Ask<Val> {
         match self.node(ty).clone() {
             Node::Pi { dom, var, cod, .. } => {
@@ -1923,7 +1923,7 @@ impl Model {
         &mut self,
         v: Val,
         parts: &mut Vec<Typed<Val>>,
-        projections_only: &mut bool,
+        projections_only: &mut bol,
     ) -> Ask<Option<Option<VarId>>> {
         Ok(match self.node(v).clone() {
             Node::Var(x) if self.alive.contains(&x) => Some(Some(x)),
@@ -1942,7 +1942,7 @@ impl Model {
                 };
                 let no_term = matches!(
                     self.node(dom),
-                    Node::Interval | Node::Cofibrations | Node::Proofs(_)
+                    Node::Interval | Node::Cofibrations | Node::Profs(_)
                 );
                 if !no_term {
                     parts.push(Typed { value: a, ty: dom });
@@ -2008,7 +2008,7 @@ impl Model {
         self.generic("probe", ty).1
     }
 
-    fn conv(&mut self, a: Val, b: Val, ty: Val) -> Ask<bool> {
+    fn conv(&mut self, a: Val, b: Val, ty: Val) -> Ask<bol> {
         self.tick()?;
         if a == b {
             return Ok(true);
@@ -2046,7 +2046,7 @@ impl Model {
                 }
                 Ok(true)
             }
-            Node::Unit(_) | Node::Proofs(_) => Ok(true),
+            Node::Unit(_) | Node::Profs(_) => Ok(true),
             Node::Universe(_) => self.conv_types(a, b),
             Node::Interval => Ok(self.one_dimension(a, b)),
             Node::Cofibrations => {
@@ -2088,7 +2088,7 @@ impl Model {
     }
 
     /// Whether two dimensions are one: both in normal form, so 0, 1 or a variable.
-    fn one_dimension(&self, r: Val, s: Val) -> bool {
+    fn one_dimension(&self, r: Val, s: Val) -> bol {
         match (self.node(r), self.node(s)) {
             (Node::Dim(a), Node::Dim(b)) => a == b,
             (Node::Var(i), Node::Var(j)) => i == j,
@@ -2119,8 +2119,8 @@ impl Model {
     fn under_each_disjunct(
         &mut self,
         face: Face,
-        f: &mut dyn FnMut(&mut Model) -> Ask<bool>,
-    ) -> Ask<bool> {
+        f: &mut dyn FnMut(&mut Model) -> Ask<bol>,
+    ) -> Ask<bol> {
         for disjunct in self.disjuncts(face).clone() {
             let before = self.restricted.clone();
             let more = self.as_a_substitution(&disjunct);
@@ -2140,7 +2140,7 @@ impl Model {
         base: &[(VarId, Val)],
         xs: &[Val],
         ys: &[Val],
-    ) -> Ask<bool> {
+    ) -> Ask<bol> {
         for k in 0..xs.len() {
             let ty = self.entry_type(tele, base, &xs[..k])?;
             if !self.conv(xs[k], ys[k], ty)? {
@@ -2150,11 +2150,11 @@ impl Model {
         Ok(true)
     }
 
-    fn conv_neutral_or_not(&mut self, a: Val, b: Val) -> Ask<bool> {
+    fn conv_neutral_or_not(&mut self, a: Val, b: Val) -> Ask<bol> {
         Ok(matches!(self.conv_neutrals(a, b)?, Neutrals::Convert(_)))
     }
 
-    fn conv_types(&mut self, a: Val, b: Val) -> Ask<bool> {
+    fn conv_types(&mut self, a: Val, b: Val) -> Ask<bol> {
         self.tick()?;
         if a == b {
             return Ok(true);
@@ -2218,7 +2218,7 @@ impl Model {
             (Node::Pretype, Node::Pretype)
             | (Node::Interval, Node::Interval)
             | (Node::Cofibrations, Node::Cofibrations) => Ok(true),
-            (Node::Proofs(phi), Node::Proofs(psi)) => Ok(self.faces_are_one(phi, psi)),
+            (Node::Profs(phi), Node::Profs(psi)) => Ok(self.faces_are_one(phi, psi)),
             (
                 Node::Sub { ty, faces },
                 Node::Sub {
@@ -2330,7 +2330,7 @@ impl Model {
                 Neutrals::Convert(_) => Neutrals::Convert(self.type_of_neutral(a)?),
             },
             (Node::Dim(r), Node::Dim(s)) if r == s => Neutrals::Convert(None),
-            (Node::Proof, Node::Proof) => Neutrals::Convert(None),
+            (Node::Prof, Node::Prof) => Neutrals::Convert(None),
             (
                 Node::J {
                     solved,
@@ -2467,7 +2467,7 @@ impl Model {
 
     /// Two values whose type the model does not know (an argument of a stuck derived definition):
     /// the same up to the names of binders, with no η.
-    fn same(&mut self, a: Val, b: Val) -> Ask<bool> {
+    fn same(&mut self, a: Val, b: Val) -> Ask<bol> {
         self.tick()?;
         if a == b {
             return Ok(true);
@@ -2498,7 +2498,7 @@ impl Model {
                 | Node::Pretype
                 | Node::Interval
                 | Node::Cofibrations
-                | Node::Proofs(_)
+                | Node::Profs(_)
                 | Node::Ext { .. }
                 | Node::Sub { .. },
                 _,
@@ -2516,7 +2516,7 @@ impl Model {
         }
     }
 
-    fn same_all(&mut self, xs: &[Val], ys: &[Val]) -> Ask<bool> {
+    fn same_all(&mut self, xs: &[Val], ys: &[Val]) -> Ask<bol> {
         if xs.len() != ys.len() {
             return Ok(false);
         }
@@ -2528,9 +2528,9 @@ impl Model {
         Ok(true)
     }
 
-    /// Whether `v` mentions one of `xs`: a look at a spelling, for 6.4's fast yes, the witness's W1
+    /// Whether `v` mentions one of `xs`: a lok at a spelling, for 6.4's fast yes, the witness's W1
     /// and the declared facts alone.
-    fn mentions(&self, v: Val, xs: &[VarId]) -> bool {
+    fn mentions(&self, v: Val, xs: &[VarId]) -> bol {
         let any = |vs: &[Val]| vs.iter().any(|v| self.mentions(*v, xs));
         let named = |face: Face| self.face_names(face).iter().any(|x| xs.contains(x));
         match self.node(v) {
@@ -2545,7 +2545,7 @@ impl Model {
             | Node::Prim(_, _, fields) => any(fields),
             Node::Sigma(fields) => fields.iter().any(|(_, ty)| self.mentions(*ty, xs)),
             Node::Proj(p, _) => self.mentions(*p, xs),
-            Node::Cof(face) | Node::Proofs(face) => named(*face),
+            Node::Cof(face) | Node::Profs(face) => named(*face),
             Node::Ext { family, faces, .. } => {
                 self.mentions(*family, xs)
                     || faces
@@ -2582,7 +2582,7 @@ impl Model {
             | Node::Interval
             | Node::Dim(_)
             | Node::Cofibrations
-            | Node::Proof
+            | Node::Prof
             | Node::Meta(_)
             | Node::Opaque(_) => false,
         }
@@ -2607,7 +2607,7 @@ impl Model {
         at: Val,
         at_ty: Val,
         path: &mut Vec<FieldId>,
-    ) -> Ask<bool> {
+    ) -> Ask<bol> {
         if self.conv_types(at_ty, ty)? && self.conv(v, at, ty)? {
             return Ok(true);
         }
@@ -2651,7 +2651,7 @@ impl Model {
                 Some(self.put(Node::Tuple(fields)))
             }
             Node::Unit(_) => Some(self.put(Node::Tuple(Vec::new()))),
-            Node::Proofs(_) => Some(self.put(Node::Proof)),
+            Node::Profs(_) => Some(self.put(Node::Prof)),
             Node::Sigma(types) => {
                 let mut fields = Vec::new();
                 for _ in 0..types.len() {
@@ -2813,13 +2813,13 @@ impl Sem for Model {
                 dom: match *self.node(dom) {
                     Node::Interval => Dom::Dimension,
                     Node::Cofibrations => Dom::Cofibration(dom),
-                    Node::Proofs(face) => Dom::Proof(dom, face),
+                    Node::Profs(face) => Dom::Prof(dom, face),
                     _ => Dom::Term(dom),
                 },
                 cod: Clo { var, body: cod },
             },
             Node::Ext { dims, .. } => TypeHead::Ext { dims: dims.len() },
-            Node::Interval | Node::Cofibrations | Node::Proofs(_) => TypeHead::Former,
+            Node::Interval | Node::Cofibrations | Node::Profs(_) => TypeHead::Former,
             Node::Sigma(fields) => TypeHead::Record {
                 fields: (0..fields.len())
                     .map(|index| FieldId {
@@ -2909,7 +2909,7 @@ impl Sem for Model {
         }))
     }
 
-    fn type_is_inert_plainly(&mut self, ty: Val, _key: Key) -> Ask<bool> {
+    fn type_is_inert_plainly(&mut self, ty: Val, _key: Key) -> Ask<bol> {
         self.tick()?;
         let ty = self.forced(ty)?;
         if let Some(m) = self.blocked(ty) {
@@ -2919,12 +2919,12 @@ impl Sem for Model {
         Ok(head.is_some())
     }
 
-    fn converts_plainly(&mut self, a: Val, b: Val, ty: Val) -> Ask<bool> {
+    fn converts_plainly(&mut self, a: Val, b: Val, ty: Val) -> Ask<bol> {
         let (a, b, ty) = (self.forced(a)?, self.forced(b)?, self.forced(ty)?);
         self.conv(a, b, ty)
     }
 
-    fn types_convert_plainly(&mut self, a: Val, b: Val) -> Ask<bool> {
+    fn types_convert_plainly(&mut self, a: Val, b: Val) -> Ask<bol> {
         let (a, b) = (self.forced(a)?, self.forced(b)?);
         self.conv_types(a, b)
     }
@@ -2936,7 +2936,7 @@ impl Sem for Model {
             Node::Pretype
             | Node::Interval
             | Node::Cofibrations
-            | Node::Proofs(_)
+            | Node::Profs(_)
             | Node::Sub { .. } => SortOf::Pretype,
             // an extension type stands where its family does
             Node::Ext { dims, family, .. } => {
@@ -2985,24 +2985,24 @@ impl Sem for Model {
         })
     }
 
-    fn one_element_plainly(&mut self, ty: Val) -> Ask<bool> {
+    fn one_element_plainly(&mut self, ty: Val) -> Ask<bol> {
         let ty = self.forced(ty)?;
         let (x, y) = (self.probe(ty), self.probe(ty));
         self.conv(x, y, ty)
     }
 
-    fn lv_absorbs(&mut self, big: u8, small: u8) -> Ask<bool> {
+    fn lv_absorbs(&mut self, big: u8, small: u8) -> Ask<bol> {
         self.tick()?;
         Ok(big.max(small) == big)
     }
 
-    fn dims_equal(&mut self, a: Val, b: Val) -> Ask<bool> {
+    fn dims_equal(&mut self, a: Val, b: Val) -> Ask<bol> {
         self.tick()?;
         let (a, b) = (self.forced(a)?, self.forced(b)?);
         Ok(self.one_dimension(a, b))
     }
 
-    fn surely_free_of(&mut self, v: Val, seg: &Segment<M>, _key: Key) -> bool {
+    fn surely_free_of(&mut self, v: Val, seg: &Segment<M>, _key: Key) -> bol {
         !self.mentions(v, &Model::vars_of(seg))
     }
 
@@ -3035,7 +3035,7 @@ impl Sem for Model {
 
     /// One disjunct (14.9: a disjunction is the crate's to visit): the context is restricted to it until the
     /// scope ends. `false`: it cannot hold under what is assumed already, and nothing is assumed.
-    fn assume(&mut self, face: Face) -> Ask<bool> {
+    fn assume(&mut self, face: Face) -> Ask<bol> {
         self.tick()?;
         let face = self.forced_face(face);
         let disjuncts = self.disjuncts(face).clone();
@@ -3266,14 +3266,14 @@ impl Sem for Model {
         subject: Subject<Val>,
         _before: VarId,
         from: &Segment<M>,
-        yes: bool,
+        yes: bol,
     ) -> Ask<()> {
         let (value, ty) = match subject {
             Subject::Type(ty) => (ty, None),
             Subject::Value(t) => (t.value, Some(t.ty)),
         };
         let stopped_before = self.halted;
-        // (6.2 asks of a value's type first: so a value lives before w only if its type does too)
+        // (6.2 asks of a value's type first: so a value lives before w only if its type does to)
         let both = self.walk(value, ty).and_then(|found| match ty {
             Some(ty) => Ok((found, Some(self.walk(ty, None)?))),
             None => Ok((found, None)),
@@ -3311,7 +3311,7 @@ impl Sem for Model {
         Waited::Owed
     }
 
-    fn the_faces_of_a_node<R>(&mut self, checks: impl FnOnce(&mut Self) -> R) -> (R, bool) {
+    fn the_faces_of_a_node<R>(&mut self, checks: impl FnOnce(&mut Self) -> R) -> (R, bol) {
         let before = self.owed_face_checks;
         let answer = checks(self);
         (answer, self.owed_face_checks > before)
@@ -3324,7 +3324,7 @@ impl Sem for Model {
         _above: (&[VarId], &crate::state::Trail<M>),
         _at: Span,
     ) -> Ask<Rc<Term>> {
-        self.stood_for += 1;
+        self.stod_for += 1;
         Ok(whole)
     }
 
@@ -3334,7 +3334,7 @@ impl Sem for Model {
 
     fn here(&self) {}
 
-    fn seeking(&self) -> bool {
+    fn seeking(&self) -> bol {
         if !self.second_run {
             self.unsought.set(true);
         }
@@ -3355,10 +3355,10 @@ impl Sem for Model {
         Ok(self.read_back(v))
     }
 
-    /// (A proof's binder is never named: at one this is `*`.)
+    /// (A prof's binder is never named: at one this is `*`.)
     fn var(&mut self, x: VarId) -> Rc<Term> {
         Rc::new(match self.node(self.vars[x.0 as usize].ty) {
-            Node::Proofs(_) => Term::Proof,
+            Node::Profs(_) => Term::Prof,
             _ => Term::Var(x),
         })
     }
@@ -3601,11 +3601,11 @@ impl Sem for Model {
         }
     }
 
-    fn states_clauses(&self) -> bool {
+    fn states_clauses(&self) -> bol {
         self.states
     }
 
-    fn tests_leaves(&self) -> bool {
+    fn tests_leaves(&self) -> bol {
         self.tests_leaves
     }
 
@@ -3620,7 +3620,7 @@ impl Sem for Model {
     fn silent(&mut self, check: Check, clause: ClauseId, why: Silent<Failed<M, ()>>) {
         let name = match why {
             Silent::Met(failed) => failed.into_parts().0.name().to_owned(),
-            Silent::TooLong(_) => "TooLong".to_owned(),
+            Silent::ToLong(_) => "ToLong".to_owned(),
         };
         self.silent.push((check, clause, name));
     }
@@ -3690,7 +3690,7 @@ impl Sem for Model {
 
 impl Model {
     /// Whether either check of a clause is on ([`Sem::states_clauses`], [`Sem::tests_leaves`]).
-    fn a_check_is_made(&self) -> bool {
+    fn a_check_is_made(&self) -> bol {
         self.states || self.tests_leaves
     }
 
@@ -3955,8 +3955,8 @@ impl Model {
             Node::Dim(end) => Term::Dim(*end),
             Node::Cofibrations => Term::Cofibrations,
             Node::Cof(face) => Term::Cof(*face),
-            Node::Proofs(face) => Term::Proofs(*face),
-            Node::Proof => Term::Proof,
+            Node::Profs(face) => Term::Profs(*face),
+            Node::Prof => Term::Prof,
             Node::Ext {
                 dims,
                 family,
@@ -4067,8 +4067,8 @@ impl Model {
             Term::Dim(end) => self.put(Node::Dim(*end)),
             Term::Cofibrations => self.put(Node::Cofibrations),
             Term::Cof(face) => self.put(Node::Cof(*face)),
-            Term::Proofs(face) => self.put(Node::Proofs(*face)),
-            Term::Proof => self.put(Node::Proof),
+            Term::Profs(face) => self.put(Node::Profs(*face)),
+            Term::Prof => self.put(Node::Prof),
             Term::Ext(dims, family, faces) => {
                 let family = self.eval_term(family)?;
                 let mut rows = Vec::new();
@@ -4226,8 +4226,8 @@ impl Model {
             Term::Dim(end) => u8::from(*end).to_string(),
             Term::Cofibrations => "𝔽".to_owned(),
             Term::Cof(face) => format!("({})", self.show_face(*face)),
-            Term::Proofs(face) => format!("[ {} ]", self.show_face(*face)),
-            Term::Proof => "*".to_owned(),
+            Term::Profs(face) => format!("[ {} ]", self.show_face(*face)),
+            Term::Prof => "*".to_owned(),
             Term::Ext(dims, family, faces) => {
                 let rows: Vec<String> = (faces.iter())
                     .map(|(face, value)| {

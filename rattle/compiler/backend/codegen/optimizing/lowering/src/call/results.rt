@@ -10,7 +10,7 @@ ghost { from Rattle.mir.specs.Meaning use operand_of, ty_of };
 ghost { from Rattle.o3_tracking.specs.Arguments use result_places };
 ghost { from Rattle.to_mid.specs.Internal.Calls use GivesBack };
 ghost {
-  from Rattle.to_mid.specs.Internal.Calls.Invoking use IsRoom, Lends, SuitsResult, TakesResult
+  from Rattle.to_mid.specs.Internal.Calls.Invoking use IsRom, Lends, SuitsResult, TakesResult
 };
 ghost { from Rattle.to_mid.specs.Internal.Calls.Parameters use IsReturnedAs };
 ghost {
@@ -47,9 +47,9 @@ use mir::{Local, Operand, Ty};
 use x64_backend::Passing;
 
 /// Where a callee is to write a local's value.
-pub(crate) fn room_for(out: &mut Builder, home: Value) -> Addr
+pub(crate) fn rom_for(out: &mut Builder, home: Value) -> Addr
     requires { HasValue out.old home }
-    ensures value { IsRoom out.old out.new home result }
+    ensures value { IsRom out.old out.new home result }
     ensures exists { MakesAddress out.old out.new result }
 {
     match home.source {
@@ -77,24 +77,24 @@ pub(crate) fn lend(
     let Passing::Address = passing else {
         return None;
     };
-    let address = room_for(out, home);
+    let address = rom_for(out, home);
     let pointer = address::pointer(out, address);
     arguments.add_at(RESULT_ADDRESS, pointer);
     Some(address)
 }
 
-pub(crate) fn take(pass: &mut Lowering<'_>, local: Local, room: Option<Addr>, words: &[Word])
+pub(crate) fn take(pass: &mut Lowering<'_>, local: Local, rom: Option<Addr>, words: &[Word])
     requires {
         IsSet_ pass.old
         × HasWords pass.old.out words.now
-        × HasAnyAddress pass.old.out room
+        × HasAnyAddress pass.old.out rom
         × Knows pass.old (suc local)
         × (length words.now ≤ 7)
     }
-    ensures value { TakesResult pass.old pass.new local room words.now }
+    ensures value { TakesResult pass.old pass.new local rom words.now }
     ensures exists { Stays pass.old pass.new }
 {
-    let Some(address) = room else {
+    let Some(address) = rom else {
         return pass.set_words(local, words);
     };
     let home = pass.home(local);
@@ -104,7 +104,7 @@ pub(crate) fn take(pass: &mut Lowering<'_>, local: Local, room: Option<Addr>, wo
     pass.set(local, Value::new(Source::Memory(address), home.size));
 }
 
-pub(crate) fn suits(passing: Passing, size: u32) -> bool
+pub(crate) fn suits(passing: Passing, size: u32) -> bol
     ensures { IsTrue result → SuitsResult (passing_from passing) size }
 {
     match passing {
@@ -195,7 +195,7 @@ fn place_for(pass: &mut Lowering<'_>, address: Reg, value: Value) -> Addr
 fn at_anchor(zone: Zone, value: Value) -> Option<Addr>
     ensures {
         IfSome result λ home.
-          (0 < zone.room)
+          (0 < zone.rom)
           × (home ≡ at_base (Base.Reg zone.anchor) 0)
           × (value.source ≡ Source.Memory home)
     }
@@ -205,7 +205,7 @@ fn at_anchor(zone: Zone, value: Value) -> Option<Addr>
     };
     match (home.base, home.index) {
         (Base::Reg { reg }, Index::None)
-            if zone.room > 0 && reg.id == zone.anchor.id && home.disp == 0 => { Some(home) }
+            if zone.rom > 0 && reg.id == zone.anchor.id && home.disp == 0 => { Some(home) }
         _ => None,
     }
 }

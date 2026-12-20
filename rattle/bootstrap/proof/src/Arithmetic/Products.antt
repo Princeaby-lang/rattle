@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Machine use bit
 from RattleIntegers.Integer use
-    floor_div, magnitude as size_of, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+    flor_div, magnitude as size_of, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Operators use clamp, wrap
 from RattleLanguage.Syntax use IntTy, i128, i16, i32, i64, i8, u128, u64, u8
 from RattleLanguage.Value use fits, int, is_signed, max_value, min_value, to_bits, width
@@ -17,20 +17,20 @@ from RattleMini.Arithmetic.Terms use
     differ, difference, either, is_before, product, product_is_long, sum
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Words use Word, is_below, multiply_high, shift_right
-from RattleMiniProof.Arithmetic.Operands use
+from RattleMiniProf.Arithmetic.Operands use
     GivesValue, Means, differ_by, gives_int, is_before_is, is_below_zero, is_negative_is, low_bits,
     magnitude_is, signs_differ_is
-from RattleMiniProof.Arithmetic.Sums use
+from RattleMiniProf.Arithmetic.Sums use
     IsNear, add_overflows_is, as_wrapped, both_by, difference_means, either_by, fits-wrap,
     is_outside_is, largest_is, product_means, saturates, sub_overflows_is, sum_is_near, sum_means,
     wrapped_means
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, are_equal_is, binary_is, is_also, number_is, opposite_is, plus_is, product_is, times_is,
     word_is_long
-from RattleMiniProof.Machine.Scene use Is, Scene
-from native.Bool use eqb, leb, ltb
+from RattleMiniProf.Machine.Scene use Is, Scene
+from native.Bol use eqb, leb, ltb
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, not, true, xor, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, xor, ◌&&◌, ◌||◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 magnitude-mul : (x y : ℤ) → size_of (x *ℤ y) ≡ size_of x * size_of y
@@ -74,7 +74,7 @@ unfolding xor
 signs_agree u8 _ _ _ p q = grind_qf only (p, q)
 signs_agree _ _ _ unsigned p q = grind_qf only (unsigned, p, q)
 
-signed_is_near : (ty : IntTy) (flips : Bool) (n : ℕ)
+signed_is_near : (ty : IntTy) (flips : Bol) (n : ℕ)
     → n ≤ greatest ty * greatest ty
     → (is_signed ty ≡ false → flips ≡ false)
     → IsNear ty (cond flips (neg_ℤ (pos n)) (pos n))
@@ -131,7 +131,7 @@ long_by_parts p q r s p_small r_small =
     by_atoms (suc _) (suc _) pr ps qr qs low facts =
         let it = facts.2 omega omega in grind_qf only it
 
-long_mul : (ty : IntTy) (flips : Bool) (n : ℕ)
+long_mul : (ty : IntTy) (flips : Bol) (n : ℕ)
     → is_long ty ≡ true
     → (is_signed ty ≡ false → flips ≡ false)
     → leb (2 ^ 128) n || ltb (to_bits ty (cond flips (min_value ty) (max_value ty))) (n % 2 ^ 128)
@@ -148,7 +148,7 @@ pub product_goes_down : (ty : IntTy) (x y : ℤ)
 product_goes_down ty x y fails =
     rw (product_sign x y) (by_sign ty _ _ (rw (product_sign x y) at fails))
   where
-    by_sign : (own : IntTy) (flips : Bool) (n : ℕ)
+    by_sign : (own : IntTy) (flips : Bol) (n : ℕ)
         → fits own (cond flips (neg_ℤ (pos n)) (pos n)) ≡ false
         → flips ≡ is_below_zero (cond flips (neg_ℤ (pos n)) (pos n))
     by_sign _ false _ _ = grind_qf
@@ -211,7 +211,7 @@ mod _ {scene : Scene} where
     mul_overflows_is ty p q =
         is_outside_is ty (x *ℤ y) refl (product_is_near ty x y p q) (product_means x y first second)
 
-    mod _ {c : Number} (carry : Bool) (third : Means scene c (pos (cond carry 1 0))) where
+    mod _ {c : Number} (carry : Bol) (third : Means scene c (pos (cond carry 1 0))) where
       abbrev z : ℤ
       z = pos (cond carry 1 0)
 
@@ -274,16 +274,16 @@ mod _ {scene : Scene} where
   pub high_half_gives : (ty : IntTy) {a : Number} (n : ℤ)
       → is_long ty ≡ false
       → Means scene a n
-      → GivesValue scene (of_word (high_half ty a)) (int ty (floor_div n (2 ^ width ty)))
+      → GivesValue scene (of_word (high_half ty a)) (int ty (flor_div n (2 ^ width ty)))
   unfolding high_half
   high_half_gives u128 _ never _ = absurd (cc only never)
   high_half_gives i128 _ never _ = absurd (cc only never)
   high_half_gives u64 n _ it =
-      gives_int u64 (floor_div n (2 ^ 64)) (word_is_long it.high) (grind_qf only tt)
+      gives_int u64 (flor_div n (2 ^ 64)) (word_is_long it.high) (grind_qf only tt)
   high_half_gives i64 n _ it =
-      gives_int i64 (floor_div n (2 ^ 64)) (word_is_long it.high) (grind_qf only tt)
+      gives_int i64 (flor_div n (2 ^ 64)) (word_is_long it.high) (grind_qf only tt)
   high_half_gives ty n _ it =
-      gives_int ty (floor_div n (2 ^ width ty))
+      gives_int ty (flor_div n (2 ^ width ty))
         (word_is_long (binary_is shift_right tt it.low (number_is (width ty)))) (grind_qf only tt)
 
   pub saturating_cast_gives : (from to : IntTy) {a : Number} (x : ℤ)

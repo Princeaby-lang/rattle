@@ -5,9 +5,9 @@
 
 ghost { from Rattle.mid.specs.Graph use graph };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
 ghost { from Rattle.packs_theory.specs.Merged use Merged };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Checks.Sharing use
     AllStand, Handed, HandsOn, MergedAt, Ready as Ready_, RowHolds, Scratch, SeenFit
@@ -22,7 +22,7 @@ use mid::{Func, Inst};
 use mid_func::regs::{Regs, edge, edges};
 
 /// A line that can't fail, on a register of the target's own.
-fn is_scratch(inst: Inst, n: usize) -> bool
+fn is_scratch(inst: Inst, n: usize) -> bol
     ensures { T result → Scratch inst n }
 {
     match inst {
@@ -33,7 +33,7 @@ fn is_scratch(inst: Inst, n: usize) -> bool
 }
 
 impl Here<'_> {
-    fn is_handed(&self, next: usize, fact: usize) -> bool
+    fn is_handed(&self, next: usize, fact: usize) -> bol
         requires { Ready_ self.now × (next < BLOCKS) × (fact < 64) }
         ensures { T result → Handed self.now next fact }
     {
@@ -47,7 +47,7 @@ impl Here<'_> {
     }
 
     /// Whether the facts that block `next` starts with stand here.
-    fn all_stand(&self, next: usize) -> bool
+    fn all_stand(&self, next: usize) -> bol
         requires { Ready_ self.now × (next < BLOCKS) }
         ensures { T result → AllStand self.now next 64 }
     {
@@ -59,7 +59,7 @@ impl Here<'_> {
         true
     }
 
-    fn hands_on(&self) -> bool
+    fn hands_on(&self) -> bol
         requires { Ready_ self.now × (self.now.at.block < self.now.g.now.nblocks) }
         ensures { T result → HandsOn self.now }
     {
@@ -76,12 +76,12 @@ impl Here<'_> {
     fn row_holds(&self, f: &Func, x: usize, end: usize, list: &mut Regs) -> Option<usize>
         requires {
             Ready_ self.now
-            × Good f.now
+            × God f.now
             × (self.now.at.row < self.now.g.now.ninsts)
             × (end ≤ f.now.ninsts)
-            × Room_ list.old
+            × Rom_ list.old
         }
-        ensures { Room_ list.new × RowHolds self.now f.now x end result }
+        ensures { Rom_ list.new × RowHolds self.now f.now x end result }
     {
         let holds = match self.plan.roles[self.at.row] {
             Role::Kept => {
@@ -101,16 +101,16 @@ impl Here<'_> {
     }
 }
 
-fn block_holds(f: &Func, g: &Func, plan: &Plan, seen: &mut Seen, b: usize, list: &mut Regs) -> bool
+fn block_holds(f: &Func, g: &Func, plan: &Plan, seen: &mut Seen, b: usize, list: &mut Regs) -> bol
     requires {
-        Good f.now
-        × Good g.now
+        God f.now
+        × God g.now
         × SeenFit seen.old
-        × Room_ list.old
+        × Rom_ list.old
         × (b < f.now.nblocks)
         × (b < g.now.nblocks)
     }
-    ensures { SeenFit seen.new × Room_ list.new × (T result → MergedAt f.now g.now plan.now b) }
+    ensures { SeenFit seen.new × Rom_ list.new × (T result → MergedAt f.now g.now plan.now b) }
 {
     let (code, code2) = (&f.blocks[b], &g.blocks[b]);
     if !same_term(f, g, &code.term, &code2.term) {
@@ -146,8 +146,8 @@ fn block_holds(f: &Func, g: &Func, plan: &Plan, seen: &mut Seen, b: usize, list:
 }
 
 /// Whether `g` is `f` with lines on words added.
-pub fn holds(f: &Func, g: &Func, plan: &Plan, seen: &mut Seen) -> bool
-    requires { Good f.now × Good g.now }
+pub fn holds(f: &Func, g: &Func, plan: &Plan, seen: &mut Seen) -> bol
+    requires { God f.now × God g.now }
     ensures { T result → Merged (graph f.now) (graph g.now) }
 {
     let mut list = Regs::new();

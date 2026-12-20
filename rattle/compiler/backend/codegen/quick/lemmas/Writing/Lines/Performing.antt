@@ -36,15 +36,15 @@ from RattleLemmas.Instructions use mem, perform, read
 from RattleLemmas.Memory use
     Permission, allowed, can_read, can_write, load_bytes, store_bytes, update
 from RattleLemmas.Processor use IsWellFormed, set_flags, set_gpr, set_high, set_mem
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-eqb_of_ne, not-ltb_of_le, true_of_Passes
-from RattleLemmas.Widths use Width as W, bits, bytes, of_bool, of_ℤ, w128, w16, w32, w64, w8
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-eqb_of_ne, not-ltb_of_le, true_of_Passes
+from RattleLemmas.Widths use Width as W, bits, bytes, of_bol, of_ℤ, w128, w16, w32, w64, w8
 from RattleLemmas.Words use low_part, truncate
 from RattleLists.Cases use below_or_beyond
 from X86.Syntax.General use Sign
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -89,7 +89,7 @@ few_bytes : (w : W) → bits w < 65 → bytes w ≤ 8
 few_bytes w128 never = absurd omega
 few_bytes _ _ = omega
 
-pub allows_fewer : (can : Permission → Bool) (rights : ℕ → Permission) (fewer more at : ℕ)
+pub allows_fewer : (can : Permission → Bol) (rights : ℕ → Permission) (fewer more at : ℕ)
     → fewer ≤ more
     → allowed can rights more at ≡ true
     → allowed can rights fewer at ≡ true
@@ -353,7 +353,7 @@ mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) where
     unfolding perform meaning
     takes_address_quietly _ = sets_quietly _ to _ is_word refl
 
-    pub moves_if : (condition : Cond) (answer : Bool) (from : Rm) {word : ℕ}
+    pub moves_if : (condition : Cond) (answer : Bol) (from : Rm) {word : ℕ}
         → holds condition core.flags ≡ some answer
         → Finds core w64 (rm w64 from) word
         → Reaches place
@@ -439,16 +439,16 @@ mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) where
           (alu_flags op 0 w (low_part w (core.gpr to)) (low_part w (imm_val constant))) is_word
           (rw (plain_writes op is_plain, plain_carry op is_plain core.flags))
 
-    pub adds_carry : (answer : Bool)
+    pub adds_carry : (answer : Bol)
         → core.flags.cf ≡ some answer
         → let left = low_part w64 (core.gpr to) in
           Reaches place
             [ instruction (Op.AluImm AluOp.Adc (Rm.Reg (register to)) (imm_of 8 0)) ]
             core
-            (Sets to (alu_val AluOp.Adc (of_bool answer) w64 left 0) core)
+            (Sets to (alu_val AluOp.Adc (of_bol answer) w64 left 0) core)
     unfolding perform meaning
     adds_carry answer known =
-        sets_word _ to _ (alu_flags AluOp.Adc (of_bool answer) w64 (low_part w64 (core.gpr to)) 0)
+        sets_word _ to _ (alu_flags AluOp.Adc (of_bol answer) w64 (low_part w64 (core.gpr to)) 0)
           is_word (rw known)
 
     pub shifts : (op : ShiftOp) (s : Size) (count : ℕ)
@@ -538,12 +538,12 @@ mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) where
         sets_word _ to _ (imul_flags (size s) (low_part (size s) word) (of_ℤ (size s) factor))
           is_word (rw (finds.reads, finds.same_low))
 
-    pub sets_byte : (condition : Cond) (answer : Bool)
+    pub sets_byte : (condition : Cond) (answer : Bol)
         → holds condition core.flags ≡ some answer
         → Reaches place
             [ instruction (Op.Set condition (Rm.Reg (register to))) ]
             core
-            (Sets to (put w8 (core.gpr to) (of_bool answer)) core)
+            (Sets to (put w8 (core.gpr to) (of_bol answer)) core)
     unfolding perform meaning
     sets_byte _ _ known = sets_word _ to _ core.flags is_word (rw known)
 

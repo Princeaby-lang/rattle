@@ -16,7 +16,7 @@ fn cells<T: Default>(n: usize) -> Box<[T]> {
     std::iter::repeat_with(T::default).take(n).collect()
 }
 
-/// A cell for every number. Room is made for 1,024 of them when the first is written.
+/// A cell for every number. Rom is made for 1,024 of them when the first is written.
 pub(crate) struct Sparse<T>(Cells<Cells<Cells<T>>>);
 
 impl<T> Default for Sparse<T> {

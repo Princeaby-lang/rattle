@@ -1,20 +1,20 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Checks that a loop ends. Every way on from a block leaves the loop or comes to one test, and two
+//! Checks that a lop ends. Every way on from a block leaves the lop or comes to one test, and two
 //! counters that differ while the test stays come closer by 1 on every way round.
 
 ghost { from Rattle.counted_theory.specs.Counted use Counted, Ways };
 ghost { from Rattle.counted_theory.specs.Sums use parts };
 ghost { from Rattle.idle_theory.specs.Escapes use AlwaysEscapes };
 ghost {
-  from Rattle.loops.specs.Counting use
+  from Rattle.lops.specs.Counting use
     CanWalk, Closes, ClosesIn, Continues, Followed, Gains, along, walked, walking
 };
 ghost { from Rattle.mid.specs.Graph use graph };
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Shaped };
-ghost { from Rattle.mid_func.specs.Filled use Room };
+ghost { from Rattle.mid_func.specs.Filled use Rom };
 ghost { from Rattle.shallow.specs.Levels use Descends };
 ghost { from Rattle.stack.specs.Machine use lifted };
 ghost { from RattleLemmas.Tests use Passes as T };
@@ -56,7 +56,7 @@ pub enum Goal {
 }
 
 /// Whether the two sides differ where the comparison gives this answer.
-fn sides_differ(cond: Cond, answer: bool) -> bool
+fn sides_differ(cond: Cond, answer: bol) -> bol
     ensures { result ≡ parts cond answer }
 {
     match cond {
@@ -74,8 +74,8 @@ fn back_along(
     after: Sum,
     list: &mut Regs,
 ) -> Option<Sum>
-    requires { Room list.old × Sized f.now × Shaped f.now × (count ≤ 8) }
-    ensures { Room list.new × Followed w (along f.now path.now.blocks count) after result }
+    requires { Rom list.old × Sized f.now × Shaped f.now × (count ≤ 8) }
+    ensures { Rom list.new × Followed w (along f.now path.now.blocks count) after result }
 {
     let mut sum = after;
     'back: while count > 0 {
@@ -91,8 +91,8 @@ fn back_along(
 
 /// What the path adds to the operand, if it only adds a constant.
 fn gain(f: &Func, w: Width, path: &Path, a: Operand, list: &mut Regs) -> Option<u64>
-    requires { Room list.old × Sized f.now × Shaped f.now × (path.now.len ≤ 8) }
-    ensures { Room list.new × Gains w (along f.now path.now.blocks path.now.len) a result }
+    requires { Rom list.old × Sized f.now × Shaped f.now × (path.now.len ≤ 8) }
+    ensures { Rom list.new × Gains w (along f.now path.now.blocks path.now.len) a result }
 {
     let sum = back_along(f, w, path, path.len, Sum { base: a, by: 0 }, list)?;
     if same(sum.base, a) {
@@ -102,9 +102,9 @@ fn gain(f: &Func, w: Width, path: &Path, a: Operand, list: &mut Regs) -> Option<
     }
 }
 
-fn meets(f: &Func, path: &Path, goal: Goal, list: &mut Regs) -> bool
-    requires { Room list.old × Sized f.now × Shaped f.now × (path.now.len ≤ 8) }
-    ensures { Room list.new × (T result → Closes goal (along f.now path.now.blocks path.now.len)) }
+fn meets(f: &Func, path: &Path, goal: Goal, list: &mut Regs) -> bol
+    requires { Rom list.old × Sized f.now × Shaped f.now × (path.now.len ≤ 8) }
+    ensures { Rom list.new × (T result → Closes goal (along f.now path.now.blocks path.now.len)) }
 {
     match goal {
         Goal::Nothing => true,
@@ -149,13 +149,13 @@ pub struct Edges {
 impl Nested<Way> for Walk<'_, '_> {
     type Frame = Edges;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { lifted walking };
 
     ghost levels = { walked };
 
-    fn start(&mut self, task: Way) -> Step<Way, Edges, bool> {
+    fn start(&mut self, task: Way) -> Step<Way, Edges, bol> {
         if task.path.len == MAX_DEPTH || self.visits == 0 {
             return Step::Done(false);
         }
@@ -174,7 +174,7 @@ impl Nested<Way> for Walk<'_, '_> {
         next_edge(self.f, self.exit, edges)
     }
 
-    fn resume(&mut self, frame: Edges, holds: bool) -> Step<Way, Edges, bool> {
+    fn resume(&mut self, frame: Edges, holds: bol) -> Step<Way, Edges, bol> {
         if !holds {
             return Step::Done(false);
         }
@@ -182,7 +182,7 @@ impl Nested<Way> for Walk<'_, '_> {
     }
 }
 
-fn next_edge<level l>(f: &Func, exit: Label, at: Edges) -> Step<Way, Edges, bool>
+fn next_edge<level l>(f: &Func, exit: Label, at: Edges) -> Step<Way, Edges, bol>
 where
     l >= 1,
     logic l
@@ -204,10 +204,10 @@ where
     Step::Done(true)
 }
 
-fn ways_from(f: &Func, block: Label, exit: Label, test: Label, goal: Goal, list: &mut Regs) -> bool
-    requires { Room list.old × Sized f.now × Shaped f.now × (block.id < f.now.nblocks) }
+fn ways_from(f: &Func, block: Label, exit: Label, test: Label, goal: Goal, list: &mut Regs) -> bol
+    requires { Rom list.old × Sized f.now × Shaped f.now × (block.id < f.now.nblocks) }
     ensures {
-        Room list.new × (T result → Ways (graph f.now) exit.id test.id (Closes goal) [] block.id)
+        Rom list.new × (T result → Ways (graph f.now) exit.id test.id (Closes goal) [] block.id)
     }
 {
     let mut walk = Walk {
@@ -239,9 +239,9 @@ fn closes_in(
     a: Operand,
     b: Operand,
     list: &mut Regs,
-) -> bool
-    requires { Room list.old × Sized f.now × Shaped f.now × (stay.id < f.now.nblocks) }
-    ensures { Room list.new × (T result → ClosesIn f.now stay.id exit.id test.id w a b) }
+) -> bol
+    requires { Rom list.old × Sized f.now × Shaped f.now × (stay.id < f.now.nblocks) }
+    ensures { Rom list.new × (T result → ClosesIn f.now stay.id exit.id test.id w a b) }
 {
     ways_from(
         f,
@@ -260,9 +260,9 @@ fn closes_in(
     )
 }
 
-fn is_counted(f: &Func, exit: Label, test: Label, list: &mut Regs) -> bool
-    requires { Room list.old × Sized f.now × Shaped f.now × (test.id < f.now.nblocks) }
-    ensures { Room list.new × (T result → Counted (graph f.now) exit.id test.id) }
+fn is_counted(f: &Func, exit: Label, test: Label, list: &mut Regs) -> bol
+    requires { Rom list.old × Sized f.now × Shaped f.now × (test.id < f.now.nblocks) }
+    ensures { Rom list.new × (T result → Counted (graph f.now) exit.id test.id) }
 {
     let term = &f.blocks[test.id as usize].term;
     let Term::Branch {
@@ -283,9 +283,9 @@ fn is_counted(f: &Func, exit: Label, test: Label, list: &mut Regs) -> bool
 }
 
 /// Whether a run from the block surely comes to the exit, by the test at the end of `test`.
-pub fn surely_leaves(f: &Func, block: Label, exit: Label, test: Label, list: &mut Regs) -> bool
-    requires { Room list.old × Sized f.now × Shaped f.now × (block.id < f.now.nblocks) }
-    ensures { Room list.new × (T result → AlwaysEscapes (graph f.now) exit.id block.id) }
+pub fn surely_leaves(f: &Func, block: Label, exit: Label, test: Label, list: &mut Regs) -> bol
+    requires { Rom list.old × Sized f.now × Shaped f.now × (block.id < f.now.nblocks) }
+    ensures { Rom list.new × (T result → AlwaysEscapes (graph f.now) exit.id block.id) }
 {
     (test.id as usize) < f.nblocks
         && is_counted(f, exit, test, list)

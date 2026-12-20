@@ -58,11 +58,11 @@ from RattleLists.Naming use with_value
 from RattleSpecializer.Code use Instruction, Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Frame, at, local_of, operands_of
-from RattleSpecializer.Proofs.Spans use slice_at
+from RattleSpecializer.Profs.Spans use slice_at
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length, length-set, set
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none as None
@@ -201,7 +201,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
     pub record AreBound (count : ℕ) (v : Walker) : Type 0 where
       pub only :
           v ≡ record w { values = v.values; value_count = w.value_count + code.instructions.len }
-      pub room : v.value_count ≤ length v.values
+      pub rom : v.value_count ≤ length v.values
       pub earlier : (index : ℕ)
           → index < w.value_count
           → get_or v.values index no_index ≡ get_or w.values index no_index
@@ -211,15 +211,15 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
 
     pub none_is_bound : AreBound 0 fresh
     none_is_bound =
-        let (only, room, earlier) = opens.walker called.has_room in
+        let (only, rom, earlier) = opens.walker called.has_rom in
         record {
           only = only;
-          room = room;
-          earlier = λ index p. earlier index (omega only (p, placed.written.room.0));
+          rom = rom;
+          earlier = λ index p. earlier index (omega only (p, placed.written.rom.0));
           each = λ _ never. absurd (omega only never);
         }
 
-    -- What is looked up for the next parameter.
+    -- What is loked up for the next parameter.
     pub record IsNext (count : ℕ) (v : Walker) : Type 0 where
       pub is_listed : mine.a + count < length opened.store.lists
       pub is_operand : IsIn (argument count) (operands_of it mine)
@@ -256,14 +256,14 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
               rw grown.is
                 (read_below it.store.lists grown.more _ _ (omega only (inside_lists, is_one)) refl);
           has_slot = λ small. omega only (below small, in_listing, placed.has_values,
-              placed.written.room.1, total, so_far.room);
+              placed.written.rom.1, total, so_far.rom);
           same =
               by_test (ltb (argument count) (2 ^ 31))
                 (λ small.
                   let early = below (grind_qf only small) in
                   rw small (so_far.earlier _ (omega only (early, in_listing, placed.has_values))))
                 λ large. rw large refl;
-          slot = omega only (opens.values, is_short, called.has_room, so_far.room, total);
+          slot = omega only (opens.values, is_short, called.has_rom, so_far.rom, total);
         }
 
     pub binds_next : (count found : ℕ) (v : Walker)
@@ -282,7 +282,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         rw (slot, same)
           (record {
             only = rw so_far.only refl;
-            room = omega only (so_far.room, length-set v.values (shaped.values + count) _);
+            rom = omega only (so_far.rom, length-set v.values (shaped.values + count) _);
             earlier = λ index p.
                 bound_elsewhere job inner shaped first v count _ index (λ q. omega only (p, q))
                 ∙ so_far.earlier index p;
@@ -307,8 +307,8 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
             store = written.store;
             instructions = written.instructions;
             first_list = written.first_list;
-            floor = written.floor;
-            room = (bound_all.room, rw bound_all.only called.has_room);
+            flor = written.flor;
+            rom = (bound_all.rom, rw bound_all.only called.has_rom);
             variables = written.variables;
             rows = rw bound_all.only written.rows;
             are_few = written.are_few;
@@ -458,8 +458,8 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
               store = inside.store;
               instructions = inside.instructions;
               first_list = inside.first_list;
-              floor = inside.floor;
-              room = omega only (inside.room, total, opens.values);
+              flor = inside.flor;
+              rom = omega only (inside.rom, total, opens.values);
               variables = inside.variables;
               rows = inside.rows;
               are_few = inside.are_few;

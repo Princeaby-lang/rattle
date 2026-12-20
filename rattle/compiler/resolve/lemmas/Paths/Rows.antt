@@ -10,11 +10,11 @@ from Rattle.resolve.specs.Paths use
     AddsAbove, AreRowsOf, HasNoParent, HasRow, IsAbove, IsKnown, IsParentOf, IsRowOf, is_parent
 from Rattle.resolve.types use definitions-paths-stored-Row as Row
 from RattleLemmas.Options use IfSome, MatchOption
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     Contains-append_left, Contains-head, Contains-push, Contains-push_cases
 from RattleLemmas.Quantifiers use Contains
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some, some-injective
@@ -103,7 +103,7 @@ has_climbed _ _ _ _ _ so_far ended = record {
 
 pub first_row : (row : Row) (krate : Text) → IsRowOf row krate true → AreRowsOf [ row ] krate []
 first_row row _ is_row = record {
-  root = (row, Contains-head row [], is_row);
+  rot = (row, Contains-head row [], is_row);
   each = λ _ (_, never, _). absurd (omega only never);
   only = λ it has. elim (Contains-push_cases [] row it has) [
     | inl (_, never, _) ↦ absurd (omega only never)
@@ -114,7 +114,7 @@ first_row row _ is_row = record {
 still_known : (krate : Text) (done : List Text) (next path : Text)
     → IsKnown krate done path
     → IsKnown krate (done ++ [ next ]) path
-still_known _ _ _ _ (inl root) = inl root
+still_known _ _ _ _ (inl rot) = inl rot
 still_known _ done _ _ (inr (it, has, how)) = inr (it, Contains-append_left done _ it has, how)
 
 pub more_rows : (old new : List Row) (krate : Text) (done : List Text) (path : Text) (row : Row)
@@ -126,7 +126,7 @@ more_rows old new krate done path row so_far (is_row, adds) =
       λ _ _ (it, has, is_it). (it, adds.keeps it (Contains-append_left old _ it has), is_it) in
     let listed = Contains-push done path in
     record {
-      root = kept krate true so_far.root;
+      rot = kept krate true so_far.rot;
       each = λ own has. elim (Contains-push_cases done path own has) [
         | inl earlier ↦ (kept own false (so_far.each own earlier).0,
             λ above is. kept above true ((so_far.each own earlier).1 above is))

@@ -17,12 +17,12 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Implements, Proved, crate, declares, no_exports
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, main_call, program_for
+    Executable, ExecutableProf, InExecutable, IsAdequate, main_call, program_for
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more
 from RattleContractsTests.Basics.App {𝓁} use main_contract
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, executable, passes, plain_main, plain_proof
+    HasARun, executable, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Targets use Chip
 from RattleContractsTests.Support.Twins use EndsWith
 from RattleIeee.Float use binary64
@@ -31,10 +31,10 @@ from RattleLanguage.Floats use forget_nan
 from RattleLanguage.Operators use wrap
 from RattleLanguage.Syntax use
     Function, Ty, VectorOp, add, binary, constant, copy, each_lane, first_lanes, lane_indices, load,
-    masked_load, masked_store, mul, return, select, set_bits, simd, skip, store, strict, to_bools,
+    masked_load, masked_store, mul, return, select, set_bits, simd, skip, store, strict, to_bols,
     true_lanes, type_overflow, u32, u64, vector, with_storage, wrapping, ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Types use Concrete
-from RattleLanguage.Value use Callee, Value, bool, int
+from RattleLanguage.Value use Callee, Value, bol, int
 from RattleMachine.Machine use Outcome
 from RattleMachineTests.Build use at, fn, ◌≔◌
 from RattleOwnership.Formula {𝓁} use Row, ftrue
@@ -43,8 +43,8 @@ from RattleOwnership.Place {𝓁} use points
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use HasType, int_type, integer_of
-from RattleSep.Places.Laws {𝓁} use points_room
-from RattleSep.Places.Typing use bool_typed, int_typed
+from RattleSep.Places.Laws {𝓁} use points_rom
+from RattleSep.Places.Typing use bol_typed, int_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.LaneAccesses {𝓁} use
@@ -52,15 +52,15 @@ from RattleSep.Statements.LaneAccesses {𝓁} use
 from RattleSep.Statements.Lanes {𝓁} use lane_in, listed, vector_of, vector_type, vector_typed
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSep.Statements.Vectors {𝓁} use
-    bool_mask, in_each_lane, prefix_mask, rearranging, selecting
+    bol_mask, in_each_lane, prefix_mask, rearranging, selecting
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
-from native.Bool use eqb
-from std.Bool use cond
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -79,11 +79,11 @@ four_lanes _ _ _ _ _ (suc (suc (suc (suc _)))) below = absurd (omega only below)
 
 abbrev main_with : (bitmask addend : ℕ) → Function
 main_with bitmask addend =
-    fn [] lane [ Ty.raw_pointer, simd Ty.bool 4, simd lane 4, simd lane 4, Ty.unit, lane ]
+    fn [] lane [ Ty.raw_pointer, simd Ty.bol 4, simd lane 4, simd lane 4, Ty.unit, lane ]
       λ p mask indices v done sum.
         with_storage p lane (
           store (at p lane) (constant lane 7)
-          ⨟ vector mask (to_bools (set_bits (constant (Ty.int u64) bitmask)))
+          ⨟ vector mask (to_bols (set_bits (constant (Ty.int u64) bitmask)))
           ⨟ vector indices lane_indices
           ⨟ vector v (masked_load (true_lanes (copy mask)) (copy p) (copy indices))
           ⨟ vector v (each_lane (binary (add strict) lane (copy v) (constant lane addend)))
@@ -141,14 +141,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   app_proved : Proved (app (main_with 1 10))
   app_proved _ _ sum_declared =
       implementing (main_with 1 10) [] sum_contract nothing_known refl refl λ _ τ t _ _. do
-        let mask = λ (i : ℕ). bool (eqb i 0)
+        let mask = λ (i : ℕ). bol (eqb i 0)
         p ← reserving "x" "block" refl
         storing "x" refl itself
-        rearranging (listed 4 mask) (vector_of Ty.bool 4 mask) refl (λ _ _. refl)
-            λ laid. vector_typed mask laid λ _ _. bool_typed _
+        rearranging (listed 4 mask) (vector_of Ty.bol 4 mask) refl (λ _ _. refl)
+            λ laid. vector_typed mask laid λ _ _. bol_typed _
         rearranging (listed 4 a_u32) (vector_of lane 4 a_u32) refl (λ _ _. refl)
             λ laid. vector_typed a_u32 laid index_typed
-        loading_lanes a_masked_load whole (λ _. a_u32 7) "x" refl (bool_mask refl)
+        loading_lanes a_masked_load whole (λ _. a_u32 7) "x" refl (bol_mask refl)
             (side_by_side refl) (λ _ _ _. int_typed u32 (pos 7) refl)
             (along (λ q. points (int_type u32) whole q (a_u32 7)) (sym (first_lane lane p))
               ⨾ alone
@@ -156,11 +156,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         in_each_lane {types = [ int_type u32, int_type u32 ]}
             (λ i. a_u32 (cond (eqb i 0) 17 (i + 10))) refl (four_lanes _ refl refl refl refl)
         storing_lanes a_masked_store "x" refl (prefix_mask refl) (side_by_side refl)
-            (mono (points_room _ _ _) itself)
+            (mono (points_rom _ _ _) itself)
         loading whole (a_u32 17) "x" refl
             (first _ ⨾ along (λ q. points (int_type u32) whole q (a_u32 17)) (first_lane lane p))
-        releasing "x" "block" refl (mono (points_room _ _ _) itself)
-        selecting refl (bool_mask refl)
+        releasing "x" "block" refl (mono (points_rom _ _ _) itself)
+        selecting refl (bol_mask refl)
         rearranging [ a_u32 53 ] (a_u32 53) refl (λ _ _. refl) λ _. int_typed u32 (pos 53) refl
         returning refl
         leaving [] refl (give refl)
@@ -173,17 +173,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     leaving [] refl (give refl)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  proof : (chip : Chip)
+  prof : (chip : Chip)
       → InExecutable (summing (main_with 1 10) chip)
-      → ExecutableProof (summing (main_with 1 10) chip)
-  proof _ inside =
-      plain_proof inside refl (apart no_more λ R S _. app_proved ⦃R = R⦄ ⦃S = S⦄, tt)
+      → ExecutableProf (summing (main_with 1 10) chip)
+  prof _ inside =
+      plain_prof inside refl (apart no_more λ R S _. app_proved ⦃R = R⦄ ⦃S = S⦄, tt)
         (plain_main (declares inside.sees.0 sum_declared) (λ _. tt) (λ _. refl) (λ _. (tt, itself))
           λ _ _. itself)
 
 pub sums_the_lanes : (chip : Chip) → IsAdequate (summing (main_with 1 10) chip)
 sums_the_lanes chip =
-    passes (summing (main_with 1 10) chip) (record { checks = refl; proof = λ ⦃R⦄ ⦃S⦄. proof chip })
+    passes (summing (main_with 1 10) chip) (record { checks = refl; prof = λ ⦃R⦄ ⦃S⦄. prof chip })
 
 it_runs : HasARun (summing (main_with 1 10))
 it_runs = refl

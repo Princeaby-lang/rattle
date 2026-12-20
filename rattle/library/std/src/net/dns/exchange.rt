@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sending the questions, over UDP and then over TCP if an answer is too long.
+//! Sending the questions, over UDP and then over TCP if an answer is to long.
 
 use core::time::Duration;
 use crate::io::{self, ErrorKind, Read, Write};
@@ -34,9 +34,9 @@ pub(super) enum Outcome {
 struct Question {
     message: Vec<u8>,
     addresses: Option<Vec<IpAddr>>,
-    had_server_failure: bool,
+    had_server_failure: bol,
     /// For the server that is being asked.
-    is_waiting: bool,
+    is_waiting: bol,
 }
 
 /// An error here is this machine's own. A server that refuses or can't be reached only counts as silent.
@@ -70,7 +70,7 @@ fn ask_each(resolver: &Resolver, questions: &mut [Question; 2]) -> io::Result<()
 /// Some servers drop one of the two questions, so what one has found doesn't wait for the others.
 #[partial]
 #[never_panics]
-fn is_answered(questions: &[Question; 2]) -> bool {
+fn is_answered(questions: &[Question; 2]) -> bol {
     questions.iter().all(|it| it.addresses.is_some()) || questions.iter().any(|it| it.has_found())
 }
 
@@ -97,7 +97,7 @@ fn outcome(mut first: Question, mut second: Question) -> Outcome {
 #[unconfined]
 fn random_bytes() -> io::Result<[u8; 4]> {
     let mut bytes = [0; 4];
-    loop {
+    lop {
         match checked(linux::getrandom(&mut bytes, 0)) {
             Ok(4) => return Ok(bytes),
             Ok(_) => {}
@@ -144,7 +144,7 @@ fn ask_server(socket: &UdpSocket, server: SocketAddr, deadline: Instant, questio
 #[never_panics]
 #[unconfined]
 fn receive<'a>(socket: &UdpSocket, buffer: &'a mut [u8], deadline: Instant) -> Option<&'a [u8]> {
-    loop {
+    lop {
         socket.set_read_timeout(Some(time_left(deadline)?)).ok()?;
         match socket.recv(buffer) {
             Ok(count) => return buffer.get(..count),
@@ -167,7 +167,7 @@ impl Question {
         Question { message, addresses: None, had_server_failure: false, is_waiting: false }
     }
 
-    fn has_found(&self) -> bool {
+    fn has_found(&self) -> bol {
         matches!(&self.addresses, Some(addresses) if !addresses.is_empty())
     }
 

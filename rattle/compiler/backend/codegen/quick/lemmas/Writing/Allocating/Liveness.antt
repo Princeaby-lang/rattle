@@ -11,17 +11,17 @@ from Rattle.flat.specs.Lemmas.Writing.Allocating.Turns use first_is_any
 from Rattle.flat.specs.Swept use IsSwept, count, life_at, life_of, start_of, swept
 from Rattle.flat.specs.Types.SweepSweeper use Sweeper
 from Rattle.flat.types use builder-Builder as Builder
-from Rattle.flat_ir.specs.Lemmas.Positions use loop_fields, target_is_bound
+from Rattle.flat_ir.specs.Lemmas.Positions use lop_fields, target_is_bound
 from Rattle.flat_ir.specs.Program use
-    IsOperand, IsShaped, Program, gives_value, is_loop, is_static, is_target, kind_at, nothing,
+    IsOperand, IsShaped, Program, gives_value, is_lop, is_static, is_target, kind_at, nothing,
     op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use
     AreUnset, IsLaterBy, IsLiveness, Item, defines, is_float, jumps, uses, value, variable
-from RattleLemmas.Proofs.Tests use or_of_left
+from RattleLemmas.Profs.Tests use or_of_left
 from RattleLists.Cases use below_or_beyond, either_true, test_of
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -39,24 +39,24 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
   abbrev pub end : Item → ℕ
   end it = (life_at b origin (life_of b origin it)).end
 
-  abbrev pub is_computed : Item → Bool
+  abbrev pub is_computed : Item → Bol
   is_computed (value index) = gives_value (kind_at program index)
   is_computed (variable _) = true
 
-  abbrev pub is_loop_at : (position : ℕ) → Bool
-  is_loop_at position = is_loop (op_at program position).c (op_at program position)
+  abbrev pub is_lop_at : (position : ℕ) → Bol
+  is_lop_at position = is_lop (op_at program position).c (op_at program position)
 
-  -- Only a loop needs a variable where its life starts. Elsewhere no run has set it by then.
-  abbrev has_begun : (position : ℕ) → Item → Bool
-  has_begun position it = ltb (start it) position || is_loop_at position
+  -- Only a lop needs a variable where its life starts. Elsewhere no run has set it by then.
+  abbrev has_begun : (position : ℕ) → Item → Bol
+  has_begun position it = ltb (start it) position || is_lop_at position
 
   -- Nothing jumps to the start, so every variable that is placed may count as live there.
-  abbrev is_at_start : (position : ℕ) → Item → Bool
+  abbrev is_at_start : (position : ℕ) → Item → Bol
   is_at_start _ (value _) = false
   is_at_start position (variable number) =
       eqb position 0 && ltb (start (variable number)) (count b origin)
 
-  pub is_live : (position : ℕ) → Item → Bool
+  pub is_live : (position : ℕ) → Item → Bol
   is_live position it =
       is_at_start position it
       || is_swept.is_live position it
@@ -68,7 +68,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
     pub was_live : is_swept.is_live position it ≡ true
     pub is_inside : position < count b origin
     pub computed : is_computed it ≡ true
-    pub begun : (start it < position) ⊎ (is_loop_at position ≡ true)
+    pub begun : (start it < position) ⊎ (is_lop_at position ≡ true)
 
   live_cases : (position : ℕ) (it : Item)
       → is_live position it ≡ true
@@ -107,7 +107,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
 
   -- ## Positions
 
-  pub is_inside : (test : Op → Bool) (position : ℕ)
+  pub is_inside : (test : Op → Bol) (position : ℕ)
       → test nothing ≡ false
       → test (op_at program position) ≡ true
       → position < count b origin
@@ -116,7 +116,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
     | inr after ↦ absurd (cc (ap test (nothing_after b origin position after)))
   ]
 
-  pub is_later : (test : Op → Bool) (position : ℕ)
+  pub is_later : (test : Op → Bol) (position : ℕ)
       → test (record nothing { kind = Kind.Constant; class = 0 }) ≡ false
       → test (op_at program position) ≡ true
       → 0 < position
@@ -191,7 +191,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
 
   -- ## It is still a liveness
 
-  is_unset : (position number : ℕ) → Bool
+  is_unset : (position number : ℕ) → Bol
   is_unset position number =
       is_swept.lasts.is_liveness.is_unset position number
       || is_swept.is_live position (variable number) && not (has_begun position (variable number))
@@ -237,7 +237,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
       → (is_swept.lasts.is_liveness.is_unset position number ≡ true)
         ⊎ ((is_swept.is_live position (variable number) ≡ true)
             × (position ≤ start (variable number))
-            × (is_loop_at position ≡ false))
+            × (is_lop_at position ≡ false))
   unfolding is_unset
   unset_cases position number unset = elim (either_true _ _ unset) [
     | inl was ↦ inl was
@@ -267,15 +267,15 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
           | inl was ↦
               still_later position (variable number)
                 (old.are_unset.follows position to number jump found was)
-          | inr (live, early, no_loop) ↦
+          | inr (live, early, no_lop) ↦
               let forward : position < to = elim (below_or_beyond position to) [
                 | inl is ↦ is
                 | inr back ↦
-                    let loops : is_loop (op_at program position).c (op_at program to) ≡ true =
+                    let lops : is_lop (op_at program position).c (op_at program to) ≡ true =
                       grind_qf only (back, target_is_bound program position _ to found) in
                     let label =
-                      (loop_fields (op_at program position).c (op_at program to) loops).1 in
-                    absurd (cc (rw (← label) at loops))
+                      (lop_fields (op_at program position).c (op_at program to) lops).1 in
+                    absurd (cc (rw (← label) at lops))
               ] in
               elim (old.follows position to (variable number) jump found live) [
                 | inl was ↦

@@ -6,7 +6,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.mid.specs.Graph use Code, Graph, Line, call, graph, line_of, plain
 from Rattle.mid.types use Func, Inst, Operand
 from Rattle.simplify.specs.Flattening use Flat, Flattening, rows_of, speculated, writes_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatMid use Flat-near, arm_is_lem, from_view
 from Rattle.simplify.specs.Lemmas.Flattening.FlatOnce use
     Arm-rows, Fd, P₁, arm_row, back, no_arm_none, own, place_of, same_params
@@ -24,16 +24,16 @@ from Rattle.walk_theory.specs.Defined use
     regs_of_all, sames, start_of, target_names, unjoined
 from Rattle.walk_theory.specs.Facts use Fact, is
 from Rattle.walk_theory.specs.Formed use LineAt, Names, WrittenAt, line, param, skeleton
-from Rattle.walk_theory.specs.Lemmas.Defined use Above-then, All-with, Bool-cases, all_of
+from Rattle.walk_theory.specs.Lemmas.Defined use Above-then, All-with, Bol-cases, all_of
 from Rattle.walk_theory.specs.Lemmas.Lines use
     Line-is, Pure-of, in_either, sames_row, told_row, unjoined_sub, writes_one
 from Rattle.walk_theory.specs.Lemmas.Started use params_at_lem
 from Rattle.walk_theory.specs.Lemmas.Whole use Before-stands, in_sames_inv, lines_Code, only_Fact
 from Rattle.walk_theory.specs.Walked use Above, Strict, here, up, writes, ◌∈◌
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -68,13 +68,13 @@ regs_of_lem (Operand.Reg q ∷ os) r m = elim (Memᴰ.cases_cons m) [
 ]
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) where
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) where
   abbrev where₁ : ℕ → ℕ → ℕ × ℕ
-  where₁ = place_of f₀ f a roles i H good A S
+  where₁ = place_of f₀ f a roles i H god A S
 
   arm_low : (p y j : ℕ) (F : Flat f₀ f a.graph roles p)
-      → length (P₁ f₀ f a roles i H good A S p) ≤ arm_row f₀ f a roles i H good A S p y j F
-  arm_low p y j F = elim (Bool-cases (eqb y F.is.yes.id)) [
+      → length (P₁ f₀ f a roles i H god A S p) ≤ arm_row f₀ f a roles i H god A S p y j F
+  arm_low p y j F = elim (Bol-cases (eqb y F.is.yes.id)) [
     | inl t ↦ rw (arm_row, t) omega
     | inr u ↦ rw (arm_row, u) omega
   ]
@@ -83,89 +83,89 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   -- rows
   pub place_view : (b₀ j₀ b k : ℕ)
       → where₁ b₀ j₀ ≡ (b, k)
-      → ((af f₀ f a roles i H good A b₀ ≡ none) × (b ≡ b₀))
-        ⊎ ((F : Flat f₀ f a.graph roles b) × (fa f₀ f a roles i H good A b ≡ some F)
-            × (af f₀ f a roles i H good A b₀ ≡ some b)
-            × (length (P₁ f₀ f a roles i H good A S b) ≤ k))
-  place_view b₀ j₀ b k e = go (af f₀ f a roles i H good A b₀) refl
+      → ((af f₀ f a roles i H god A b₀ ≡ none) × (b ≡ b₀))
+        ⊎ ((F : Flat f₀ f a.graph roles b) × (fa f₀ f a roles i H god A b ≡ some F)
+            × (af f₀ f a roles i H god A b₀ ≡ some b)
+            × (length (P₁ f₀ f a roles i H god A S b) ≤ k))
+  place_view b₀ j₀ b k e = go (af f₀ f a roles i H god A b₀) refl
     where
       go₂ : (o : Option (Flat f₀ f a.graph roles b₀))
-          → fa f₀ f a roles i H good A b₀ ≡ o
-          → af f₀ f a roles i H good A b₀ ≡ none
+          → fa f₀ f a roles i H god A b₀ ≡ o
+          → af f₀ f a roles i H god A b₀ ≡ none
           → b ≡ b₀
       go₂ none v u = sym (ap (λ (z : ℕ × ℕ). z.0) (rw (place_of, u, v) at e))
       go₂ (some F) v u = sym (ap (λ (z : ℕ × ℕ). z.0) (rw (place_of, u, v) at e))
 
       go : (o : Option ℕ)
-          → af f₀ f a roles i H good A b₀ ≡ o
-          → ((af f₀ f a roles i H good A b₀ ≡ none) × (b ≡ b₀))
-            ⊎ ((F : Flat f₀ f a.graph roles b) × (fa f₀ f a roles i H good A b ≡ some F)
-                × (af f₀ f a roles i H good A b₀ ≡ some b)
-                × (length (P₁ f₀ f a roles i H good A S b) ≤ k))
-      go none u = inl (u, go₂ (fa f₀ f a roles i H good A b₀) refl u)
+          → af f₀ f a roles i H god A b₀ ≡ o
+          → ((af f₀ f a roles i H god A b₀ ≡ none) × (b ≡ b₀))
+            ⊎ ((F : Flat f₀ f a.graph roles b) × (fa f₀ f a roles i H god A b ≡ some F)
+                × (af f₀ f a roles i H god A b₀ ≡ some b)
+                × (length (P₁ f₀ f a roles i H god A S b) ≤ k))
+      go none u = inl (u, go₂ (fa f₀ f a roles i H god A b₀) refl u)
       go (some p) u =
           let (F, isf, is_arm, s) = from_view f₀ f a roles i H b₀ p u in
-          let e₂ : ◌≡◌ {A = ℕ × ℕ} (p, arm_row f₀ f a roles i H good A S p b₀ j₀ F) (b, k) =
+          let e₂ : ◌≡◌ {A = ℕ × ℕ} (p, arm_row f₀ f a roles i H god A S p b₀ j₀ F) (b, k) =
             rw (place_of, u, isf) at e in
           let q : p ≡ b = ap (λ (z : ℕ × ℕ). z.0) e₂ in
-          let row : arm_row f₀ f a roles i H good A S p b₀ j₀ F ≡ k = ap (λ (z : ℕ × ℕ). z.1) e₂ in
-          let low : length (P₁ f₀ f a roles i H good A S p) ≤ k = rw (← row) (arm_low p b₀ j₀ F) in
+          let row : arm_row f₀ f a roles i H god A S p b₀ j₀ F ≡ k = ap (λ (z : ℕ × ℕ). z.1) e₂ in
+          let low : length (P₁ f₀ f a roles i H god A S p) ≤ k = rw (← row) (arm_low p b₀ j₀ F) in
           inr (
             subst
               (λ (z : ℕ).
-                (F₃ : Flat f₀ f a.graph roles z) × (fa f₀ f a roles i H good A z ≡ some F₃)
-                × (af f₀ f a roles i H good A b₀ ≡ some z)
-                × (length (P₁ f₀ f a roles i H good A S z) ≤ k))
+                (F₃ : Flat f₀ f a.graph roles z) × (fa f₀ f a roles i H god A z ≡ some F₃)
+                × (af f₀ f a roles i H god A b₀ ≡ some z)
+                × (length (P₁ f₀ f a roles i H god A S z) ≤ k))
               q (F, isf, u, low))
 
   -- two rows of a block keep their order in the function between
   pub place_mono : (b₀ j j' : ℕ) (x : Inst)
-      → get_elem? (own f₀ f a roles i H good A S b₀) j ≡ some x
+      → get_elem? (own f₀ f a roles i H god A S b₀) j ≡ some x
       → j < j'
-      → j' < length (own f₀ f a roles i H good A S b₀)
+      → j' < length (own f₀ f a roles i H god A S b₀)
       → writes_phi roles x ≡ false
       → ((where₁ b₀ j).0 ≡ (where₁ b₀ j').0) × ((where₁ b₀ j).1 < (where₁ b₀ j').1)
-  place_mono b₀ j j' x at l m w = go (af f₀ f a roles i H good A b₀) refl
+  place_mono b₀ j j' x at l m w = go (af f₀ f a roles i H god A b₀) refl
     where
       go₂ : (o : Option (Flat f₀ f a.graph roles b₀))
-          → fa f₀ f a roles i H good A b₀ ≡ o
-          → af f₀ f a roles i H good A b₀ ≡ none
+          → fa f₀ f a roles i H god A b₀ ≡ o
+          → af f₀ f a roles i H god A b₀ ≡ none
           → ((where₁ b₀ j).0 ≡ (where₁ b₀ j').0) × ((where₁ b₀ j).1 < (where₁ b₀ j').1)
       go₂ none v u = rw (place_of, u, v) (refl, l)
       go₂ (some F) v u =
           rw (place_of, u, v)
-            (refl, Kept-less roles (λ z. z) (own f₀ f a roles i H good A S b₀) j j' x l m at w)
+            (refl, Kept-less roles (λ z. z) (own f₀ f a roles i H god A S b₀) j j' x l m at w)
 
       yes_way : (p : ℕ) (F : Flat f₀ f a.graph roles p)
           → ¬ (F.is.yes.id ≡ F.diamond.merge.id)
-          → get_elem? (own f₀ f a roles i H good A S F.is.yes.id) j ≡ some x
-          → j' < length (own f₀ f a roles i H good A S F.is.yes.id)
+          → get_elem? (own f₀ f a roles i H god A S F.is.yes.id) j ≡ some x
+          → j' < length (own f₀ f a roles i H god A S F.is.yes.id)
           → kept_to roles speculated (rows_of f₀ F.diamond.yes.body) j
             < kept_to roles speculated (rows_of f₀ F.diamond.yes.body) j'
       yes_way p F other at₂ m₂ =
           let d = F.diamond in
           let v = Arm-block f₀ a.graph d.from.id F.is.yes d.merge d.yes F.is.yes_arm other in
-          let rows_y = Arm-rows f₀ f a roles i H good A S d.yes F.is.yes.id v.0 in
+          let rows_y = Arm-rows f₀ f a roles i H god A S d.yes F.is.yes.id v.0 in
           Kept-less roles speculated (rows_of f₀ d.yes.body) j j' x l (rw rows_y m₂) (rw rows_y at₂)
-            (spec_free f₀ f a roles i H good A S x w)
+            (spec_free f₀ f a roles i H god A S x w)
 
       no_way : (p : ℕ) (F : Flat f₀ f a.graph roles p)
           → ¬ (F.is.no.id ≡ F.diamond.merge.id)
-          → get_elem? (own f₀ f a roles i H good A S F.is.no.id) j ≡ some x
-          → j' < length (own f₀ f a roles i H good A S F.is.no.id)
+          → get_elem? (own f₀ f a roles i H god A S F.is.no.id) j ≡ some x
+          → j' < length (own f₀ f a roles i H god A S F.is.no.id)
           → kept_to roles speculated (rows_of f₀ F.diamond.no.body) j
             < kept_to roles speculated (rows_of f₀ F.diamond.no.body) j'
       no_way p F other at₂ m₂ =
           let d = F.diamond in
           let v = Arm-block f₀ a.graph d.from.id F.is.no d.merge d.no F.is.no_arm other in
-          let rows_n = Arm-rows f₀ f a roles i H good A S d.no F.is.no.id v.0 in
+          let rows_n = Arm-rows f₀ f a roles i H god A S d.no F.is.no.id v.0 in
           Kept-less roles speculated (rows_of f₀ d.no.body) j j' x l (rw rows_n m₂) (rw rows_n at₂)
-            (spec_free f₀ f a roles i H good A S x w)
+            (spec_free f₀ f a roles i H god A S x w)
 
       go : (o : Option ℕ)
-          → af f₀ f a roles i H good A b₀ ≡ o
+          → af f₀ f a roles i H god A b₀ ≡ o
           → ((where₁ b₀ j).0 ≡ (where₁ b₀ j').0) × ((where₁ b₀ j).1 < (where₁ b₀ j').1)
-      go none u = go₂ (fa f₀ f a roles i H good A b₀) refl u
+      go none u = go₂ (fa f₀ f a roles i H god A b₀) refl u
       go (some p) u =
           let (F, isf, is_arm, s) = from_view f₀ f a roles i H b₀ p u in
           let (other, way) = arm_is_lem f₀ f a roles i H p b₀ F is_arm in
@@ -175,9 +175,9 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
                   subst (λ (v : ℕ). eqb v F.is.yes.id ≡ true) (sym is_y) (eqb_same F.is.yes.id) in
                 let less =
                   yes_way p F (subst (λ (v : ℕ). ¬ (v ≡ F.diamond.merge.id)) is_y other)
-                    (subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H good A S v) j ≡ some x) is_y
+                    (subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H god A S v) j ≡ some x) is_y
                       at)
-                    (subst (λ (v : ℕ). j' < length (own f₀ f a roles i H good A S v)) is_y m) in
+                    (subst (λ (v : ℕ). j' < length (own f₀ f a roles i H god A S v)) is_y m) in
                 rw (place_of, u, isf, arm_row, t) (refl, omega)
             | inr is_n ↦
                 let apart : eqb b₀ F.is.yes.id ≡ false =
@@ -185,18 +185,18 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
                     λ h. F.is.apart (sym (eq_of_Passes-eqb b₀ F.is.yes.id h) ∙ is_n) in
                 let less =
                   no_way p F (subst (λ (v : ℕ). ¬ (v ≡ F.diamond.merge.id)) is_n other)
-                    (subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H good A S v) j ≡ some x) is_n
+                    (subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H god A S v) j ≡ some x) is_n
                       at)
-                    (subst (λ (v : ℕ). j' < length (own f₀ f a roles i H good A S v)) is_n m) in
+                    (subst (λ (v : ℕ). j' < length (own f₀ f a roles i H god A S v)) is_n m) in
                 rw (place_of, u, isf, arm_row, apart) (refl, omega)
           ]
 
   pub own_row : (b j : ℕ) (x : Line)
       → LineAt (graph f₀) b j x
-      → (z : Inst) × (get_elem? (own f₀ f a roles i H good A S b) j ≡ some z) × (x ≡ line_of f₀ z)
+      → (z : Inst) × (get_elem? (own f₀ f a roles i H god A S b) j ≡ some z) × (x ≡ line_of f₀ z)
   own_row b j x (c, at, row) =
-      let (l, is_c) = code_is f₀ roles good b c at in
-      map_back (line_of f₀) (own f₀ f a roles i H good A S b) j x (rw is_c at row)
+      let (l, is_c) = code_is f₀ roles god b c at in
+      map_back (line_of f₀) (own f₀ f a roles i H god A S b) j x (rw is_c at row)
 
   -- what a row reads stands before it, in the function between
   Stands-from : (b k r b₀ j₀ : ℕ) (x₀ : Line)
@@ -206,10 +206,10 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → Above (skeleton (parent_of a)) a₀ b₀
       → (a₀ ≡ b₀ → (q : ℕ) → w₀ ≡ some q → q < j₀)
       → phi_of roles r ≡ none
-      → Before (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) b k r
+      → Before (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) b k r
   Stands-from b k r b₀ j₀ x₀ place line₀ a₀ w₀ (param m₀) ab lt free =
-      let W : WrittenAt (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) r 0 none =
-        param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H good A S)) m₀) in
+      let W : WrittenAt (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) r 0 none =
+        param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H god A S)) m₀) in
       elim (place_view b₀ j₀ b k place) [
         | inl v ↦ elim (Above-view ab) [
           | inl e ↦ (free, (0, none, W, inr (e ∙ sym v.1, λ n u. absurd (none-ne-some n u))))
@@ -217,7 +217,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         ]
         | inr v ↦
             let (F, isf, afb, low) = v in
-            let (pos, par) = arm_parent f₀ f a roles i H good A S b₀ b afb in
+            let (pos, par) = arm_parent f₀ f a roles i H god A S b₀ b afb in
             elim (Above-view ab) [
               | inl e ↦ absurd (omega e)
               | inr st ↦
@@ -230,8 +230,8 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       ]
   Stands-from b k r b₀ j₀ x₀ place line₀ a₀ w₀ (line {b = a₁} {i = q} {x = x} m₀ row₀ wrote) ab lt
         free =
-      let L = land f₀ f a roles i H good A S a₁ q r x m₀ row₀ wrote free in
-      let W : WrittenAt (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) r (where₁ a₁ q).0
+      let L = land f₀ f a roles i H god A S a₁ q r x m₀ row₀ wrote free in
+      let W : WrittenAt (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) r (where₁ a₁ q).0
           (some (where₁ a₁ q).1) =
         line L.inside L.line L.wrote in
       elim (Above-view ab) [
@@ -240,10 +240,10 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
             let (z₁, at₁, is_x₁) = own_row a₁ q x row₀ in
             let (z₂, at₂, is_x₂) = own_row b₀ j₀ x₀ line₀ in
             let at₃ =
-              subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H good A S v) q ≡ some z₁) e at₁ in
+              subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H god A S v) q ≡ some z₁) e at₁ in
             let w = phi_free roles f₀ z₁ r (rw (← is_x₁) wrote) free in
             let (same, lt₂) =
-              place_mono b₀ q j₀ z₁ at₃ less (at_less (own f₀ f a roles i H good A S b₀) j₀ z₂ at₂)
+              place_mono b₀ q j₀ z₁ at₃ less (at_less (own f₀ f a roles i H god A S b₀) j₀ z₂ at₂)
                 w in
             let p₀ : (where₁ a₁ q).0 ≡ b =
               subst (λ (v : ℕ). (where₁ v q).0 ≡ b) (sym e)
@@ -258,27 +258,27 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
               inl (Strict-up L.above (rw v.1 st))))
           | inr v ↦
               let (F, isf, afb, low) = v in
-              let (pos, par) = arm_parent f₀ f a roles i H good A S b₀ b afb in
+              let (pos, par) = arm_parent f₀ f a roles i H god A S b₀ b afb in
               let same_p : st.parent ≡ b = some-injective _ b (sym st.of ∙ par) in
               elim (Above-view (rw same_p at st.above)) [
                 | inl e ↦
                     let near = Flat-near f₀ f a roles i H b F isf in
                     let free_b =
-                      no_arm_none f₀ f a roles i H good A S b
-                        (Flat-no_arm f₀ f a roles i H good A S b F near isf) in
+                      no_arm_none f₀ f a roles i H god A S b
+                        (Flat-no_arm f₀ f a roles i H god A S b F near isf) in
                     let (z₁, at₁, is_x₁) = own_row a₁ q x row₀ in
                     let at₃ =
-                      subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H good A S v) q ≡ some z₁) e
+                      subst (λ (v : ℕ). get_elem? (own f₀ f a roles i H god A S v) q ≡ some z₁) e
                         at₁ in
                     let w = phi_free roles f₀ z₁ r (rw (← is_x₁) wrote) free in
                     let at₄ =
-                      pushed_of roles (λ z. z) (own f₀ f a roles i H good A S b) q z₁ at₃ w in
-                    let in_P : kept_to roles (λ z. z) (own f₀ f a roles i H good A S b) q
-                        < length (P₁ f₀ f a roles i H good A S b) =
-                      at_less (P₁ f₀ f a roles i H good A S b)
-                        (kept_to roles (λ z. z) (own f₀ f a roles i H good A S b) q) z₁ at₄ in
+                      pushed_of roles (λ z. z) (own f₀ f a roles i H god A S b) q z₁ at₃ w in
+                    let in_P : kept_to roles (λ z. z) (own f₀ f a roles i H god A S b) q
+                        < length (P₁ f₀ f a roles i H god A S b) =
+                      at_less (P₁ f₀ f a roles i H god A S b)
+                        (kept_to roles (λ z. z) (own f₀ f a roles i H god A S b) q) z₁ at₄ in
                     let where_b : where₁ b q
-                        ≡ (b, kept_to roles (λ z. z) (own f₀ f a roles i H good A S b) q) =
+                        ≡ (b, kept_to roles (λ z. z) (own f₀ f a roles i H god A S b) q) =
                       rw (place_of, free_b, isf) refl in
                     let p₀ : (where₁ a₁ q).0 ≡ b =
                       subst (λ (v : ℕ). (where₁ v q).0 ≡ b) (sym e)
@@ -295,29 +295,29 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
 
   pub reads₁ : (b k d : ℕ) (x : Line) (o : Operand) (r : ℕ)
       → b ∈ order_of a
-      → LineAt (Gm f₀ f a roles i H good A) b k x
+      → LineAt (Gm f₀ f a roles i H god A) b k x
       → d ∈ writes x
       → phi_of roles d ≡ none
       → start_of (phi_of roles) b x ≡ []
       → o ∈ line_inputs x
       → Names o r
-      → Before (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) b k r
+      → Before (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) b k r
   reads₁ b k d x o r inside row wrote free s m nm =
-      let og = back f₀ f a roles i H good A S b k d x inside row wrote free in
+      let og = back f₀ f a roles i H god A S b k d x inside row wrote free in
       let (rfree, w) =
-        (Fd f₀ f a roles i H good A S).reads og.b₀ og.j₀ r og.x₀ o og.inside og.line (og.no_start s)
+        (Fd f₀ f a roles i H god A S).reads og.b₀ og.j₀ r og.x₀ o og.inside og.line (og.no_start s)
           (rw (← og.reads) m) nm in
       let (a₀, w₀, W, ab, lt) = w in
       Stands-from b k r og.b₀ og.j₀ og.x₀ og.place og.line a₀ w₀ W ab lt rfree
 
   pub line_reads_lem : (b k d : ℕ) (x : Inst)
       → b ∈ order_of a
-      → LineAt (Gm f₀ f a roles i H good A) b k (plain x)
+      → LineAt (Gm f₀ f a roles i H god A) b k (plain x)
       → d ∈ writes (plain x)
       → phi_of roles d ≡ none
       → start_of (phi_of roles) b (plain x) ≡ []
       → All
-          (Before (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) b k)
+          (Before (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) b k)
           (regs_of_all (inputs x))
   line_reads_lem b k d x inside row wrote free s = all_of _ (regs_of_all (inputs x)) λ r m.
       let (o, k₂, nm) = regs_of_lem (inputs x) r m in
@@ -326,19 +326,19 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   -- what stands above a block in the source stands above it here
   pub mirror₁ : (b r : ℕ)
       → Before (graph f₀) (phi_of roles) (order_of a) (parent_of a) b 0 r
-      → Before (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) b 0 r
+      → Before (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) b 0 r
   mirror₁ b r h = let (a₀, j, W, place) = h.1 in by a₀ j W place h.0
     where
       by : (a₀ : ℕ) (j : Option ℕ)
           → WrittenAt (graph f₀) (phi_of roles) (order_of a) r a₀ j
           → (Strict (skeleton (parent_of a)) a₀ b ⊎ ((a₀ ≡ b) × ((q : ℕ) → j ≡ some q → q < 0)))
           → phi_of roles r ≡ none
-          → Before (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) b 0 r
+          → Before (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) b 0 r
       by a₀ j (param m₀) place free = (free, (0, none,
-          param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H good A S)) m₀),
+          param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H god A S)) m₀),
           place))
       by a₀ j (line {b = a₁} {i = q} {x = x} m₀ row₀ wrote) (inl s) free =
-          let L = land f₀ f a roles i H good A S a₁ q r x m₀ row₀ wrote free in
+          let L = land f₀ f a roles i H god A S a₁ q r x m₀ row₀ wrote free in
           (free, ((where₁ a₁ q).0, some (where₁ a₁ q).1, line L.inside L.line L.wrote,
             inl (Strict-up L.above s)))
       by a₀ j (line {b = a₁} {i = q} {x = x} m₀ row₀ wrote) (inr p) free =
@@ -348,19 +348,19 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   pub written_stands : (a₁ r : ℕ) (j : Option ℕ)
       → phi_of roles r ≡ none
       → WrittenAt (graph f₀) (phi_of roles) (order_of a) r a₁ j
-      → Standing (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) a₁ r
+      → Standing (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) a₁ r
   written_stands a₁ r j free (param m₀) = (free, (0, none,
-      param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H good A S)) m₀),
+      param (subst (λ (l₂ : List ℕ). r ∈ l₂) (sym (same_params f₀ f a roles i H god A S)) m₀),
       here))
   written_stands a₁ r j free (line {b = a₂} {i = q} {x = x} m₀ row₀ wrote) =
-      let L = land f₀ f a roles i H good A S a₂ q r x m₀ row₀ wrote free in
+      let L = land f₀ f a roles i H god A S a₂ q r x m₀ row₀ wrote free in
       (free, ((where₁ a₂ q).0, some (where₁ a₂ q).1, line L.inside L.line L.wrote, L.above))
 
   abbrev G : Graph
   G = graph f₀
 
   abbrev Gt : Graph
-  Gt = Gm f₀ f a roles i H good A
+  Gt = Gm f₀ f a roles i H god A
 
   abbrev J : ℕ → Option (ℕ × ℕ)
   J = phi_of roles
@@ -389,9 +389,9 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   -- what a block lists names, on the target's side, what stands there
   pub told₁ : (a₁ : ℕ) (f₁ : Fact)
       → a₁ ∈ order_of a
-      → f₁ ∈ listed_of (graph f₀) (Gm f₀ f a roles i H good A) (phi_of roles) a₁
+      → f₁ ∈ listed_of (graph f₀) (Gm f₀ f a roles i H god A) (phi_of roles) a₁
       → All
-          (Standing (Gm f₀ f a roles i H good A) (phi_of roles) (order_of a) (parent_of a) a₁)
+          (Standing (Gm f₀ f a roles i H god A) (phi_of roles) (order_of a) (parent_of a) a₁)
           (target_names f₁)
   told₁ a₁ f₁ inside m =
       elim (in_either (sames (unjoined J (params_at G a₁)))

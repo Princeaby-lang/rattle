@@ -70,7 +70,7 @@ forty = ten+ (ten+ (ten+ (ten+ zero)))
     ten+ n = suc (suc (suc (suc (suc (suc (suc (suc (suc (suc n)))))))))
 ";
 
-/// A second `leaf`, so that the bare name says too little.
+/// A second `leaf`, so that the bare name says to little.
 const OTHER: &str = "\
 pub data Twig : Type 0 where
   leaf : Twig
@@ -321,7 +321,7 @@ fn a_made_name_keeps_off_a_declared_one() {
     assert!(p.round_trip("big", "Data.Tree").contains("big··37"));
 }
 
-/// A value of a type with parameters gets a definition too, at its type as the walk found it.
+/// A value of a type with parameters gets a definition to, at its type as the walk found it.
 #[test]
 fn a_value_of_a_type_with_parameters_is_defined_at_its_type() {
     let p = Project::new("parameters");
@@ -340,7 +340,7 @@ fn a_value_of_a_type_with_parameters_is_defined_at_its_type() {
     assert_eq!(named.count(), 10, "{text}");
 }
 
-/// The root's type is written from its value: an implicit argument by its name, and the module of
+/// The rot's type is written from its value: an implicit argument by its name, and the module of
 /// whatever stands in it imported.
 #[test]
 fn the_type_is_written_so_that_it_reads_back() {
@@ -370,8 +370,8 @@ fn a_large_value_in_the_type_is_named_there() {
 /// Equal values are one node. One that is met at two types has no one type, so it gets no definition;
 /// where the sharing lies in such nodes, the text is refused and not written.
 #[test]
-fn a_text_that_would_be_too_large_is_refused() {
-    let p = Project::new("too-large");
+fn a_text_that_would_be_to_large_is_refused() {
+    let p = Project::new("to-large");
     let (code, out, err) = p.antt(&["nf", "--shared", "src/Values.antt", "twice"]);
     assert_eq!((code, out.as_str()), (1, ""), "{err}");
     assert!(

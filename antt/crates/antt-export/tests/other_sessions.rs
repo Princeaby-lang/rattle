@@ -124,7 +124,7 @@ fn a_native_literal_is_written_as_the_kernel_hashes_it() {
     let (a, b) = (lit(b"\x01\x02\x03"), lit(b""));
     for t in [a, b, ts.add(Tm::App(a, b))] {
         let mut m = Vec::new();
-        stream::root(ts, &OnlyExtensions, t, &mut m);
+        stream::rot(ts, &OnlyExtensions, t, &mut m);
         let mut h = Sha256::new();
         h.update(&m);
         assert_eq!(
@@ -155,13 +155,13 @@ fn an_admitted_item_with_a_literal_mentions_the_literals_sort() {
     ))
     .expect("admitted");
     let mut g = s.into_globals();
-    let sort = |g: &antt_terms::Globals, name: &str| match g.lookup_data(name) {
+    let sort = |g: &antt_terms::Globals, name: &str| match g.lokup_data(name) {
         Some(DataName::Sort(s)) => s,
         _ => panic!("{name} is a sort"),
     };
     let (m, u) = (sort(&g, M), sort(&g, "U"));
     g.bind_native_literals(nat, m).expect("bound");
-    let function = g.lookup("g").expect("admitted");
+    let function = g.lokup("g").expect("admitted");
     let (ty, body) = {
         let ts = g.terms();
         let none = ts.level_args(&[]);
@@ -186,7 +186,7 @@ fn an_admitted_item_with_a_literal_mentions_the_literals_sort() {
         mentions.contains(&antt_terms::globals::ItemRef::Data(m.data)),
         "{mentions:?}"
     );
-    // (a part names the sort too, and its header the extension)
+    // (a part names the sort to, and its header the extension)
     let (whole, mut part) = ([antt_terms::globals::ItemRef::Def(item)], Vec::new());
     (antt_export::part::Part::of(&g, &whole, &|_| false).expect("it has its body"))
         .write(&common::HEADER, &|_| Vec::new(), &mut part)

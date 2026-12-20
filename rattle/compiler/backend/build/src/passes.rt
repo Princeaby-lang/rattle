@@ -12,7 +12,7 @@ use base::ItemId;
 use codegen::BuildError;
 use mir_library::Bodies;
 use object::{Definition, Symbol};
-use pool::Pool;
+use pol::Pol;
 use static_loads::fold_loads_before;
 use std::collections::HashSet;
 
@@ -31,7 +31,7 @@ pub(crate) enum Pass {
 pub(crate) fn run<'a, level l>(
     passes: &[Pass],
     program: Program<'a>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Units<'a>, BuildError>
 where
     l >= 1,
@@ -40,7 +40,7 @@ where
 {
     let mut units = Units::Given(program.crates);
     for pass in passes {
-        units = run_pass(*pass, units, program, pool)?;
+        units = run_pass(*pass, units, program, pol)?;
     }
     Ok(units)
 }
@@ -49,7 +49,7 @@ fn run_pass<'a, level l>(
     pass: Pass,
     units: Units<'a>,
     program: Program<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Units<'a>, BuildError>
 where
     l >= 1,
@@ -57,24 +57,24 @@ where
     ensures { IfOk result (StandsBeside program.limits units program.main) }
 {
     match pass {
-        Pass::Prune => prune(units, program, pool),
-        Pass::PruneMethods => prune_methods(units, program, pool),
-        Pass::FoldStatics => Ok(fold_statics(units, program, pool)),
-        Pass::EmptyStatics => empty_statics(units, program, pool),
+        Pass::Prune => prune(units, program, pol),
+        Pass::PruneMethods => prune_methods(units, program, pol),
+        Pass::FoldStatics => Ok(fold_statics(units, program, pol)),
+        Pass::EmptyStatics => empty_statics(units, program, pol),
     }
 }
 
 fn prune<'a, level l>(
     units: Units<'a>,
     program: Program<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Units<'a>, BuildError>
 where
     l >= 1,
     logic l
     ensures { IfOk result (StandsBeside program.limits units program.main) }
 {
-    match pruning::prune(units.as_slice(), program.main, pool) {
+    match pruning::prune(units.as_slice(), program.main, pol) {
         Ok(kept) => Ok(Units::Changed(kept)),
         Err(same) => return Err(BuildError::SameId(same.0)),
     }
@@ -83,33 +83,33 @@ where
 fn prune_methods<'a, level l>(
     units: Units<'a>,
     program: Program<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Units<'a>, BuildError>
 where
     l >= 1,
     logic l
     ensures { IfOk result (StandsBeside program.limits units program.main) }
 {
-    let Some(hollowed) = pruning::hollow(units.as_slice(), program.main, &[], pool) else {
+    let Some(hollowed) = pruning::hollow(units.as_slice(), program.main, &[], pol) else {
         return Ok(units);
     };
-    let kept = prune(Units::Changed(hollowed), program, pool)?;
+    let kept = prune(Units::Changed(hollowed), program, pol)?;
     Ok(kept)
 }
 
-fn fold_statics<'a, level l>(units: Units<'a>, program: Program<'_>, pool: &Pool) -> Units<'a>
+fn fold_statics<'a, level l>(units: Units<'a>, program: Program<'_>, pol: &Pol) -> Units<'a>
 where
     l >= 1,
     logic l
     ensures { StandsBeside program.limits units program.main result }
 {
-    Units::Changed(fold_loads_before(units.as_slice(), marked_inline(program.hints), pool))
+    Units::Changed(fold_loads_before(units.as_slice(), marked_inline(program.hints), pol))
 }
 
 fn empty_statics<'a, level l>(
     units: Units<'a>,
     program: Program<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Units<'a>, BuildError>
 where
     l >= 1,
@@ -122,11 +122,11 @@ where
         program.main,
         &named,
         program.limits,
-        pool,
+        pol,
     ) else {
         return Ok(units);
     };
-    let kept = prune(Units::Changed(vacated), program, pool)?;
+    let kept = prune(Units::Changed(vacated), program, pol)?;
     Ok(kept)
 }
 

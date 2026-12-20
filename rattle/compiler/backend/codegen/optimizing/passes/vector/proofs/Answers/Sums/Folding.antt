@@ -8,7 +8,7 @@ pub mod TotalOfBits
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.lanes_theory.specs.Lane use per
 from Rattle.lower_build.specs.Emits use Whole
 from Rattle.machine.specs.Sizes use width
@@ -37,11 +37,11 @@ from Rattle.vector.specs.Turns.Tied use Tied
 use Rattle.vector.types as vector-types
 from Rattle.vector.types use groups-Group as Row, roles-Fold as Fold
 from Rattle.vector_theory.specs.Carries use word_of
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Rules use elements
 from RattleLemmas.Tests use OneOf
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -100,8 +100,8 @@ sums-folding-join_halves-returns known =
                   (rw (len, known.words_by-len.ensures.value) at kept)),
           refl))
 
-pub sums-folding-join_in_turn-loop-q-init : goal.sums-folding-join_in_turn-loop-q-init-goal
-sums-folding-join_in_turn-loop-q-init known = record {
+pub sums-folding-join_in_turn-lop-q-init : goal.sums-folding-join_in_turn-lop-q-init-goal
+sums-folding-join_in_turn-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -144,8 +144,8 @@ sums-folding-join_in_turn-loop-q-init known = record {
 pub sums-folding-join_in_turn-returns-then-id-ge2097152 :
     goal.sums-folding-join_in_turn-returns-then-id-ge2097152-goal
 sums-folding-join_in_turn-returns-then-id-ge2097152 known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.held.now.lanes known.args.nth known.element-held-lanes.value
         (record { first = record { id = 0 }; step = 0; w = machine-types.W8 })
@@ -155,16 +155,16 @@ sums-folding-join_in_turn-returns-then-id-ge2097152 known =
     let added = known.need.ensures.value.0 in
     bridge.but known.element-held-lanes.value (
       simp (same_0, known.end-b)
-        ((Keeps-then b₀ known.loop-q.b (with known.loop-q.b e)
+        ((Keeps-then b₀ known.lop-q.b (with known.lop-q.b e)
               ((simp (same_0, known.end-b) at
                   (bridge.beside known.element-held-lanes.value q-holds)).0
                 ).0
-              (Keeps-on known.loop-q.b e _
+              (Keeps-on known.lop-q.b e _
                 ((simp (same_0, known.end-b) at
                     (bridge.beside known.element-held-lanes.value q-holds)).0
                   ).0.0
                 added),
-            (held_on known.loop-q.b.e e _ added _
+            (held_on known.lop-q.b.e e _ added _
                 ((simp (same_0, known.end-b) at
                     (bridge.beside known.element-held-lanes.value q-holds)).0
                   ).3.0,
@@ -172,7 +172,7 @@ sums-folding-join_in_turn-returns-then-id-ge2097152 known =
                   (bridge.beside known.element-held-lanes.value q-holds)).0
                 ).3.1),
             (_,
-            Added-then b₀.e known.loop-q.b.e e _ _
+            Added-then b₀.e known.lop-q.b.e e _ _
               ((simp (same_0, known.end-b) at
                   (bridge.beside known.element-held-lanes.value q-holds)).0
                 ).4.1
@@ -183,8 +183,8 @@ sums-folding-join_in_turn-returns-then-id-ge2097152 known =
 pub sums-folding-join_in_turn-join-all-requires :
     goal.sums-folding-join_in_turn-join-all-requires-goal
 sums-folding-join_in_turn-join-all-requires known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let b = known.args.b.old in
     let held = known.args.held.now in
     let nth = known.args.nth in
@@ -195,21 +195,21 @@ sums-folding-join_in_turn-join-all-requires known =
     let is : known.element-held-lanes.value ≡ lanes =
       sym (bridge.element_is held.lanes nth _ _ known.element-held-lanes.is) in
     let first =
-      Within-on b.e known.loop-q.b.e _ q-holds.4.1 (own-first_of lanes count)
+      Within-on b.e known.lop-q.b.e _ q-holds.4.1 (own-first_of lanes count)
         (ok.start nth inside) in
     let one =
-      word_Row known.loop-q.b.e lanes known.loop-q.q count first
-        (omega (known.loop-q-test.is, known.count.ensures.value)) (ok.flat nth inside)
+      word_Row known.lop-q.b.e lanes known.lop-q.q count first
+        (omega (known.lop-q-test.is, known.count.ensures.value)) (ok.flat nth inside)
         (omega (known.if-id-ge2097152.is, ap (λ (it : Row). it.first.id) is)) in
     (q-holds.0.0, omega (inside, ok.few), q-holds.3.0, (rw (known.word_of.ensures.value, is) one,
       rw known.word_of.ensures.value (sym q-holds.3.1)))
 
-pub sums-folding-join_in_turn-loop-q-preserved :
-    goal.sums-folding-join_in_turn-loop-q-preserved-goal
-sums-folding-join_in_turn-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub sums-folding-join_in_turn-lop-q-preserved :
+    goal.sums-folding-join_in_turn-lop-q-preserved-goal
+sums-folding-join_in_turn-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -225,26 +225,26 @@ sums-folding-join_in_turn-loop-q-preserved known =
           let ok = known.requires.1 in
           let lanes = row_of h.lanes nth in
           let y = known.word_of in
-          let inside : known.loop-q.q < len_for b₀ h nth =
-            omega (known.loop-q-test.is, known.count.ensures.value) in
+          let inside : known.lop-q.q < len_for b₀ h nth =
+            omega (known.lop-q-test.is, known.count.ensures.value) in
           let is_fold =
             ap (λ (x : Scene). (sum_at x nth).fold)
               ((simp same_0 at (bridge.beside known.element-held-lanes.value q-holds)).0).0.1 in
-          let at : y.result.first.id ≡ word_of (group_of lanes) known.loop-q.q =
+          let at : y.result.first.id ≡ word_of (group_of lanes) known.lop-q.q =
             rw (y.ensures.value, ok.flat nth l) (grind usual) in
           bridge.but known.element-held-lanes.value (
             simp same_0
-              ((Keeps-then b₀ known.loop-q.b known.borrow-join.new
+              ((Keeps-then b₀ known.lop-q.b known.borrow-join.new
                     ((simp same_0 at (bridge.beside known.element-held-lanes.value q-holds)).0).0
                     known.join-all.ensures.value.1,
-                  omega, omega known.loop-q-test.is, (known.join-all.ensures.value.0.0,
+                  omega, omega known.lop-q-test.is, (known.join-all.ensures.value.0.0,
                     known.join-all.ensures.value.0.1
                       ∙ ((simp same_0 at (bridge.beside known.element-held-lanes.value q-holds)).0
                         ).3.1),
-                  words_step b₀.e known.loop-q.b.e known.borrow-join.new.e
-                    (sum_at (scene_of b₀) nth).fold (whole_of h nth) lanes known.loop-q.all y.result
-                    known.join-all.result known.loop-q.q
-                    (λ whole. (ok.start nth l).3 whole known.loop-q.q inside) at
+                  words_step b₀.e known.lop-q.b.e known.borrow-join.new.e
+                    (sum_at (scene_of b₀) nth).fold (whole_of h nth) lanes known.lop-q.all y.result
+                    known.join-all.result known.lop-q.q
+                    (λ whole. (ok.start nth l).3 whole known.lop-q.q inside) at
                     ((simp same_0 at (bridge.beside known.element-held-lanes.value q-holds)).0).3.1
                     ((simp same_0 at (bridge.beside known.element-held-lanes.value q-holds)).0).4
                     (rw is_fold at known.join-all.ensures.value.2)),
@@ -253,8 +253,8 @@ sums-folding-join_in_turn-loop-q-preserved known =
 
 pub sums-folding-join_in_turn-returns : goal.sums-folding-join_in_turn-returns-goal
 sums-folding-join_in_turn-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.held.now.lanes known.args.nth known.element-held-lanes.value
         (record { first = record { id = 0 }; step = 0; w = machine-types.W8 })
@@ -262,11 +262,11 @@ sums-folding-join_in_turn-returns known =
     let b₀ = known.args.b.old in
     let h = known.args.held.now in
     let nth = known.args.nth in
-    let all : known.loop-q.q ≡ len_for b₀ h nth =
+    let all : known.lop-q.q ≡ len_for b₀ h nth =
       omega
         (((simp (same_0, known.end-b) at (bridge.beside known.element-held-lanes.value q-holds)).0
             ).2,
-          known.loop-q-test.is,
+          known.lop-q-test.is,
           (simp (same_0, known.end-b) at
             (bridge.beside known.element-held-lanes.value known.count.ensures.value)).0) in
     bridge.but known.element-held-lanes.value (
@@ -276,7 +276,7 @@ sums-folding-join_in_turn-returns known =
             ((simp (same_0, known.end-b) at
                 (bridge.beside known.element-held-lanes.value q-holds)).0
               ).3,
-            Wrote-map b₀.e known.loop-q.b.e _ _
+            Wrote-map b₀.e known.lop-q.b.e _ _
               ((simp (same_0, known.end-b) at
                   (bridge.beside known.element-held-lanes.value q-holds)).0
                 ).4
@@ -284,12 +284,12 @@ sums-folding-join_in_turn-returns known =
                 subst
                   (λ (n : ℕ).
                     Worth (sum_at (scene_of b₀) nth).fold (whole_of h nth) ρ (row_of h.lanes nth) n
-                      (per (row_of h.lanes nth).w) (ρ' known.loop-q.all.first.id))
+                      (per (row_of h.lanes nth).w) (ρ' known.lop-q.all.first.id))
                   all (p fits)),
           refl))
 
-pub sums-folding-join_lanes-loop-span-init : goal.sums-folding-join_lanes-loop-span-init-goal
-sums-folding-join_lanes-loop-span-init known =
+pub sums-folding-join_lanes-lop-span-init : goal.sums-folding-join_lanes-lop-span-init-goal
+sums-folding-join_lanes-lop-span-init known =
     let b = known.args.b.old in
     let s = known.requires.0 in
     ((s, refl, refl, refl, refl, refl), (known.requires.2, refl), omega (at_most known.args.word.w),
@@ -306,40 +306,40 @@ sums-folding-join_lanes-join-all-requires known =
         (bridge.beside known.bits-2.result known.shift_lanes-upper.ensures.value.1.1)).0 in
     bridge.but known.bits-2.result (
       simp known.bits-2.is
-        ((set_on known.loop-span.b known.borrow-shift_lanes.new _ known.loop-span.invariant.0.0
+        ((set_on known.lop-span.b known.borrow-shift_lanes.new _ known.lop-span.invariant.0.0
               added,
             known.requires.1,
-            held_on known.loop-span.b.e known.borrow-shift_lanes.new _ added _
-              known.loop-span.invariant.1.0,
+            held_on known.lop-span.b.e known.borrow-shift_lanes.new _ added _
+              known.lop-span.invariant.1.0,
             (simp known.bits-2.is at
               (bridge.beside known.bits-2.result known.shift_lanes-upper.ensures.value.0)).0),
           refl))
 
-pub sums-folding-join_lanes-loop-span-preserved :
-    goal.sums-folding-join_lanes-loop-span-preserved-goal
-sums-folding-join_lanes-loop-span-preserved known =
+pub sums-folding-join_lanes-lop-span-preserved :
+    goal.sums-folding-join_lanes-lop-span-preserved-goal
+sums-folding-join_lanes-lop-span-preserved known =
     let b₀ = known.args.b.old in
     let word = known.args.word in
     let e₁ = known.borrow-shift_lanes.new in
     let H =
-      half_step known.loop-span.span word.w
-        (sym known.is_wider.ensures.value ∙ known.loop-span-test.is) in
+      half_step known.lop-span.span word.w
+        (sym known.is_wider.ensures.value ∙ known.lop-span-test.is) in
     let span = known.half-span.ensures.value in
     let added =
       (simp known.bits-2.is at
         (bridge.beside known.bits-2.result known.shift_lanes-upper.ensures.value.1.1)).0 in
-    let keeps₁ = Keeps-on known.loop-span.b e₁ _ known.loop-span.invariant.0.0 added in
-    let all_w = known.loop-span.invariant.1.1 in
-    let fold₁ = (sum_at (scene_of known.loop-span.b) known.args.nth).fold in
+    let keeps₁ = Keeps-on known.lop-span.b e₁ _ known.lop-span.invariant.0.0 added in
+    let all_w = known.lop-span.invariant.1.1 in
+    let fold₁ = (sum_at (scene_of known.lop-span.b) known.args.nth).fold in
     let is_fold : fold₁ ≡ (sum_at (scene_of b₀) known.args.nth).fold =
-      ap (λ (x : Scene). (sum_at x known.args.nth).fold) known.loop-span.invariant.0.1 in
+      ap (λ (x : Scene). (sum_at x known.args.nth).fold) known.lop-span.invariant.0.1 in
     let n = n_of known.half-span.result word.w in
     let at_count : known.bits.result ≡ n * bits (width word.w) =
       rw span (rw span at known.bits.ensures.value ∙ sym H.1) in
     let steps =
-      lanes_step known.loop-span.b.e e₁ known.borrow-join.new.e fold₁ known.loop-span.all
+      lanes_step known.lop-span.b.e e₁ known.borrow-join.new.e fold₁ known.lop-span.all
         known.shift_lanes-upper.result known.join-all.result word n _ at_count all_w
-        known.loop-span.invariant.0.0.ready known.loop-span.invariant.1.0
+        known.lop-span.invariant.0.0.ready known.lop-span.invariant.1.0
         ((simp known.bits-2.is at
           (bridge.beside known.bits-2.result known.shift_lanes-upper.ensures.value.1)).0)
         (((simp known.bits-2.is at
@@ -348,22 +348,22 @@ sums-folding-join_lanes-loop-span-preserved known =
         known.join-all.ensures.value.2 in
     bridge.but known.bits-2.result (
       simp known.bits-2.is
-        ((Keeps-then b₀ known.loop-span.b known.borrow-join.new known.loop-span.invariant.0 (
-              Keeps-then known.loop-span.b (with known.loop-span.b e₁) known.borrow-join.new keeps₁
+        ((Keeps-then b₀ known.lop-span.b known.borrow-join.new known.lop-span.invariant.0 (
+              Keeps-then known.lop-span.b (with known.lop-span.b e₁) known.borrow-join.new keeps₁
                 known.join-all.ensures.value.1),
             (known.join-all.ensures.value.0.0, known.join-all.ensures.value.0.1 ∙ all_w),
             rw span H.2,
-            Wrote-then b₀.e known.loop-span.b.e known.borrow-join.new.e _ _ _
-              known.loop-span.invariant.3 steps
+            Wrote-then b₀.e known.lop-span.b.e known.borrow-join.new.e _ _ _
+              known.lop-span.invariant.3 steps
               λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q x ρ₀ g z same fits worth.
                 let few : 2 * n ≤ per g.w = rw (same, span) (omega (H.0, H.4)) in
-                let before : Worth fold₁ x ρ₀ g z (2 * n) (ρ₁ known.loop-span.all.first.id) =
+                let before : Worth fold₁ x ρ₀ g z (2 * n) (ρ₁ known.lop-span.all.first.id) =
                   rw is_fold (
                     rw span (
                       subst
                         (λ (m : ℕ).
                           Worth (sum_at (scene_of b₀) known.args.nth).fold x ρ₀ g z m
-                            (ρ₁ known.loop-span.all.first.id))
+                            (ρ₁ known.lop-span.all.first.id))
                         H.0 (p x ρ₀ g z same fits worth))) in
                 rw is_fold at (q x ρ₀ g z same (rw is_fold fits) few before)),
           refl))
@@ -373,20 +373,20 @@ sums-folding-join_lanes-returns known =
     let word = known.args.word in
     let b₀ = known.args.b.old in
     let one =
-      one_left known.loop-span.span word.w
-        ((simp known.end-b at (bridge.beside known.args.b.new known.loop-span.invariant.2)).0)
-        (sym known.is_wider.ensures.value ∙ known.loop-span-test.is) in
+      one_left known.lop-span.span word.w
+        ((simp known.end-b at (bridge.beside known.args.b.new known.lop-span.invariant.2)).0)
+        (sym known.is_wider.ensures.value ∙ known.lop-span-test.is) in
     bridge.but known.args.b.new (
       simp known.end-b
-        (((simp known.end-b at (bridge.beside known.args.b.new known.loop-span.invariant.0)).0,
-            (simp known.end-b at (bridge.beside known.args.b.new known.loop-span.invariant.1)).0,
-            Wrote-map b₀.e known.loop-span.b.e _ _
-              ((simp known.end-b at (bridge.beside known.args.b.new known.loop-span.invariant.3)).0)
+        (((simp known.end-b at (bridge.beside known.args.b.new known.lop-span.invariant.0)).0,
+            (simp known.end-b at (bridge.beside known.args.b.new known.lop-span.invariant.1)).0,
+            Wrote-map b₀.e known.lop-span.b.e _ _
+              ((simp known.end-b at (bridge.beside known.args.b.new known.lop-span.invariant.3)).0)
               λ fine φ ρ ρ' below p x ρ₀ g z same fits worth.
                 subst
                   (λ (m : ℕ).
                     Worth (sum_at (scene_of b₀) known.args.nth).fold x ρ₀ g z m
-                      (ρ' known.loop-span.all.first.id))
+                      (ρ' known.lop-span.all.first.id))
                   one (p x ρ₀ g z same fits worth)),
           refl))
 

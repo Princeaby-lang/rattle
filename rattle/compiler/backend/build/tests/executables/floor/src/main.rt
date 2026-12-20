@@ -4,7 +4,7 @@
 //! Checks that a proved build really optimizes whole programs. It measures the executables, and the
 //! MIR that the optimizer gives, since what `build` counts has no contract. The bounds are on
 //! programs that don't use `std`, so a miss means the compiler. The library's are shown, and
-//! bounded loosely.
+//! bounded losely.
 
 mod calls;
 mod elf;
@@ -16,7 +16,7 @@ use limits::CompilationConfig;
 use mir_library::{Bodies, Library};
 use o3_worker::Worker;
 use backend::{Config, Scope, build, compile_crate, executable_from, rewrite_crate};
-use pool::Pool;
+use pol::Pol;
 use program_corpus::{
     CORE, Program, STANDARD, budget, fixed, fuzzed, input_of, larger, worker, written,
 };
@@ -46,26 +46,26 @@ const LIBRARY_FRAMED_O3: u64 = 200;
 /// The most calls of shared code from the functions of the apps that aren't generic.
 const SHARED_CALLS_O3: u64 = 15;
 
-/// How many of the fuzzer's programs are optimized too.
+/// How many of the fuzzer's programs are optimized to.
 const GENERATED: usize = 6;
 
 /// The fewest functions that the optimizer has to change or make, apart and as one program.
 const CHANGED_O3: (u64, u64) = (2413, 1862);
 
 fn main() {
-    let pool = Pool::new(1);
-    let (programs, fuzzed, mut workers) = (fixed(&pool), fuzzed(), vec![worker()]);
+    let pol = Pol::new(1);
+    let (programs, fuzzed, mut workers) = (fixed(&pol), fuzzed(), vec![worker()]);
     for (name, scope, bounds, inputs) in [
         ("whole O3", Scope::WholeProgram, WHOLE_O3, &programs),
         ("apart O3", Scope::EachCrate, APART_O3, &programs),
         ("fuzzed O3", Scope::WholeProgram, FUZZED_O3, &fuzzed),
     ] {
-        let (built, found) = at_once(inputs, &CORE, scope, &mut workers, &pool);
+        let (built, found) = at_once(inputs, &CORE, scope, &mut workers, &pol);
         check(name, built, found, bounds);
         at_most(name, "framed in core", found.library.framed, CORE_FRAMED_O3);
     }
 
-    let (built, found, calls) = in_steps(&programs, &CORE, &mut workers, &pool);
+    let (built, found, calls) = in_steps(&programs, &CORE, &mut workers, &pol);
     check("steps O3", built, found, STEPS_O3);
     eprint!("calls in the apps {}; ", calls.all);
     let shared = calls.shared;
@@ -75,19 +75,19 @@ fn main() {
         shared,
         SHARED_CALLS_O3,
     );
-    check_changed(&pool);
+    check_changed(&pol);
 
-    let with_std = sources(&pool);
+    let with_std = sources(&pol);
     for (name, scope) in [
         ("whole O3 with std", Scope::WholeProgram),
         ("apart O3 with std", Scope::EachCrate),
     ] {
-        let (built, found) = at_once(&with_std, &STANDARD, scope, &mut workers, &pool);
+        let (built, found) = at_once(&with_std, &STANDARD, scope, &mut workers, &pol);
         show(name, built, found);
     }
     // Each such build compiles all of the library, so one is enough.
     let last = with_std.split_at(with_std.len().saturating_sub(1)).1;
-    let (built, found, _) = in_steps(last, &STANDARD, &mut workers, &pool);
+    let (built, found, _) = in_steps(last, &STANDARD, &mut workers, &pol);
     show("steps O3 with std", built, found);
 }
 
@@ -97,11 +97,11 @@ fn at_once(
     library: &[&str],
     scope: Scope,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> (u64, Split) {
     let (mut built, mut measures) = (0, Split::NONE);
     for program in programs {
-        if let Ok(it) = build(input_of(program), Config::o3(scope), workers, pool) {
+        if let Ok(it) = build(input_of(program), Config::o3(scope), workers, pol) {
             built += 1;
             measures.add(&it.bytes.to_vec(), library);
         }
@@ -113,12 +113,12 @@ fn in_steps(
     programs: &[Program],
     library: &[&str],
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> (u64, Split, Calls) {
     let (mut built, mut measures) = (0, Split::NONE);
     let mut calls = Calls { all: 0, shared: 0 };
     for program in programs {
-        if let Some(bytes) = by_steps(program, workers, pool, &mut calls) {
+        if let Some(bytes) = by_steps(program, workers, pol, &mut calls) {
             built += 1;
             measures.add(&bytes, library);
         }
@@ -127,37 +127,37 @@ fn in_steps(
 }
 
 /// Apart, `core`'s own rewrite doesn't count.
-fn check_changed(pool: &Pool) {
+fn check_changed(pol: &Pol) {
     let (mut apart, mut whole) = (0, 0);
-    let mut all = fixed(pool);
+    let mut all = fixed(pol);
     all.append(&mut generated(FIRST_O3_SEED, GENERATED));
     for program in all {
         for (index, id) in program.crates.iter().enumerate() {
-            if *id != ItemId::root("core") {
+            if *id != ItemId::rot("core") {
                 let crates = program.bodies.get(index..).expect("the crate is there");
-                apart += really_changed(*id, crates, pool);
+                apart += really_changed(*id, crates, pol);
             }
         }
         let Program { bodies, main, .. } = program;
         let one = Bodies::program(bodies, vec![main])
             .ok()
             .expect("ids are distinct");
-        whole += really_changed(ItemId::root("app"), &[one], pool);
+        whole += really_changed(ItemId::rot("app"), &[one], pol);
     }
     eprint!("\nchanged O3: ");
     at_least("changed O3", "apart", apart, CHANGED_O3.0);
     at_least("changed O3", "whole", whole, CHANGED_O3.1);
 }
 
-fn sources(pool: &Pool) -> Vec<Program> {
-    let mut programs = written(pool);
-    programs.append(&mut larger(pool));
+fn sources(pol: &Pol) -> Vec<Program> {
+    let mut programs = written(pol);
+    programs.append(&mut larger(pol));
     programs
 }
 
 /// A function counts if it is new, or differs from the one that it replaces.
-fn really_changed(id: ItemId, crates: &[Bodies], pool: &Pool) -> u64 {
-    let Some(rewrite) = rewrite_crate(id, crates, CompilationConfig::default(), budget(), pool)
+fn really_changed(id: ItemId, crates: &[Bodies], pol: &Pol) -> u64 {
+    let Some(rewrite) = rewrite_crate(id, crates, CompilationConfig::default(), budget(), pol)
     else {
         return 0;
     };
@@ -180,17 +180,17 @@ fn at_least(name: &str, what: &str, found: u64, bound: u64) {
 fn by_steps(
     program: &Program,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
     calls: &mut Calls,
 ) -> Option<Vec<u8>> {
     let (mut rewrites, mut pieces) = (Vec::new(), Vec::new());
     for (index, id) in program.crates.iter().enumerate() {
         let crates = program.bodies.get(index..).expect("the crate is there");
-        let Some(rewrite) = rewrite_crate(*id, crates, CompilationConfig::default(), budget(), pool)
+        let Some(rewrite) = rewrite_crate(*id, crates, CompilationConfig::default(), budget(), pol)
         else {
             return None;
         };
-        let Ok(own) = compile_crate(crates, &rewrite, workers, pool) else {
+        let Ok(own) = compile_crate(crates, &rewrite, workers, pol) else {
             return None;
         };
         pieces.append(&mut own.into_vec());
@@ -203,7 +203,7 @@ fn by_steps(
         program.main,
         CompilationConfig::default(),
         config,
-        pool,
+        pol,
     ) else {
         return None;
     };

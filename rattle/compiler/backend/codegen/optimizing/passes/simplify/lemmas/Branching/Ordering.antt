@@ -21,12 +21,12 @@ from Rattle.mid.types use
 from Rattle.mid_func.specs.Fits use EndFits, ends_Below
 from Rattle.pipeline_theory.specs.Lemmas.Stages use Ordered-step
 from Rattle.simplify.specs.Flattening use Frame
-from Rattle.simplify.specs.Kept use Good, Kept
+from Rattle.simplify.specs.Kept use God, Kept
 from Rattle.simplify.specs.Lemmas.Branching.Joining use Branch-edges, edge_id, nops_of, or-false
 from Rattle.simplify.specs.Lemmas.Branching.Searching use run_in
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of, code_lines
 from Rattle.simplify.specs.Lemmas.Editing.Pushing use get_other, get_set_at
-from Rattle.simplify.specs.Lemmas.Flattening.ArmGood use cases_same, respliced_Good
+from Rattle.simplify.specs.Lemmas.Flattening.ArmGod use cases_same, respliced_God
 from Rattle.simplify.specs.Lemmas.Flattening.FlatMid use end_Frame, line_Frame, rows-Frame
 from Rattle.simplify.specs.Walk.Conditions.Spans use Empties, Orders, Pairs, or_equal
 from Rattle.simplify_theory.specs.Blocks use next
@@ -36,17 +36,17 @@ from Rattle.walk_rules.specs.Lemmas.Signs use half, to_neg, to_pos
 from RattleIeee.Compare use eq, le, level
 from RattleIeee.Float use Float as Ieee-Float, fin, inf, nan
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Widths use Width as W, bits, to_ℤ
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.List use get_elem?, length, length-set, set
 from native.Nat use mod-lt
-from std.Bool use Bool, beq, false, true, true≢false, ◌||◌
+from std.Bol use Bol, beq, false, true, true≢false, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, Option as Opt, none, none-ne-some, some
@@ -158,13 +158,13 @@ ints_order c d w a b x y e p = record {
 }
 
 -- ---- floats
-beq_flip : (s t : Bool) → beq s t ≡ beq t s
+beq_flip : (s t : Bol) → beq s t ≡ beq t s
 beq_flip true true = refl
 beq_flip true false = refl
 beq_flip false true = refl
 beq_flip false false = refl
 
-level_flip : (s t : Bool) (a b : ℕ) → level s a t b ≡ level t b s a
+level_flip : (s t : Bol) (a b : ℕ) → level s a t b ≡ level t b s a
 level_flip s t a b = elim (dec_eq a b) [
   | yes e ↦ rw (e, beq_flip s t) refl
   | no ne ↦ rw (eq-false a b ne, eq-false b a λ e. ne (sym e)) refl
@@ -225,7 +225,7 @@ Frame-retermed f b t = record {
   rows = λ row l. refl;
 }
 
-Holds-by : (less equal : Test) (m s r : ℕ) (ρ : Regs) (u v : Bool)
+Holds-by : (less equal : Test) (m s r : ℕ) (ρ : Regs) (u v : Bol)
     → test ρ less ≡ u
     → test ρ equal ≡ v
     → (u || v) ≡ true
@@ -235,7 +235,7 @@ Holds-by less equal m s r ρ true v p q h = inl (rw p refl)
 Holds-by less equal m s r ρ false true p q h = inr (rw p refl, rw q refl)
 Holds-by less equal m s r ρ false false p q h = absurd (true≢false (sym h))
 
-fails_by : (less equal : Test) (m s r : ℕ) (ρ : Regs) (u v : Bool)
+fails_by : (less equal : Test) (m s r : ℕ) (ρ : Regs) (u v : Bol)
     → test ρ less ≡ u
     → test ρ equal ≡ v
     → (u || v) ≡ false
@@ -244,7 +244,7 @@ fails_by less equal m s r ρ u v p q h =
     let parts = or-false u v h in (rw (p, parts.0) refl, rw (q, parts.1) refl)
 
 -- a new end's rows of a switch are all that the block adds to the count
-mod _ (f : Func) (b : ℕ) (t : Term) (good : Good f) (near : b < f.nblocks) where
+mod _ (f : Func) (b : ℕ) (t : Term) (god : God f) (near : b < f.nblocks) where
   before : (n : ℕ) → n ≤ b → cases_up_to (retermed f b t) n ≡ cases_up_to f n
   before n l =
       cases_same f (retermed f b t) n
@@ -256,7 +256,7 @@ mod _ (f : Func) (b : ℕ) (t : Term) (good : Good f) (near : b < f.nblocks) whe
     | yes e ↦
         let at : case_count (block_row (retermed f b t) b).term ≡ case_count t =
           ap (λ (k : Block). case_count k.term)
-            (get_set_at f.blocks b _ no_block (omega (good.0.blocks, good.0.nblocks))) in
+            (get_set_at f.blocks b _ no_block (omega (god.0.blocks, god.0.nblocks))) in
         rw e (omega (before b omega, at))
     | no ne ↦
         let at : case_count (block_row (retermed f b t) n).term ≡ case_count (block_row f n).term =
@@ -269,14 +269,14 @@ mod _ (f : Func) (b : ℕ) (t : Term) (good : Good f) (near : b < f.nblocks) whe
 
 -- a new end with no table of cases keeps the count under the table's rows
 pub no_new_cases : (f : Func) (b : ℕ) (t : Term)
-    → Good f
+    → God f
     → b < f.nblocks
     → case_count t ≡ 0
     → cases_up_to (retermed f b t) f.nblocks ≤ f.ncases
-no_new_cases f b t good near no_rows = omega (few_cases f b t good near, good.1.switches)
+no_new_cases f b t god near no_rows = omega (few_cases f b t god near, god.1.switches)
 
--- a block of a good function with a new end
-mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
+-- a block of a god function with a new end
+mod _ (f : Func) (b : ℕ) (new : Term) (god : God f) (near : b < f.nblocks)
     (few : cases_up_to (retermed f b new) f.nblocks ≤ f.ncases)
     (end_fits : EndFits (retermed f b new) new) (words : TermWords new) where
   abbrev gr : Func
@@ -286,7 +286,7 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
   frame₀ = Frame-retermed f b new
 
   sized₀ : Sized f
-  sized₀ = good.0
+  sized₀ = god.0
 
   in_table₀ : b < length f.blocks
   in_table₀ = omega (sized₀.blocks, sized₀.nblocks)
@@ -313,10 +313,10 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
     nregs = sized₀.nregs;
   }
 
-  pub retermed_Good : Good (retermed f b new)
-  retermed_Good =
-      let run = run_in f b good near in
-      respliced_Good f gr b (block_row f b).insts new good sized₃ frame₀ row₀ others₀ near few
+  pub retermed_God : God (retermed f b new)
+  retermed_God =
+      let run = run_in f b god near in
+      respliced_God f gr b (block_row f b).insts new god sized₃ frame₀ row₀ others₀ near few
         end_fits words run λ i low high. absurd omega
 
   line_gr : (x : Inst) → line_of gr x ≡ line_of f x
@@ -332,7 +332,7 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
       → x < f.nblocks
       → (code_at gr x).0 ≡ (code_at f x).0
   same_rows x e l =
-      let run = run_in f x good l in
+      let run = run_in f x god l in
       let r = rows-Frame frame₀ sized₀ sized₃ (block_row f x).insts run in rw (e, r) (map_gr _)
 
   same_block : (x : ℕ) → ¬ (x ≡ b) → x < f.nblocks → code_at gr x ≡ code_at f x
@@ -344,10 +344,10 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
       rw (lines₁, end₁) refl
 
   known₀ : Known f
-  known₀ = Known-of f good
+  known₀ = Known-of f god
 
   known₃ : Known gr
-  known₃ = Known-of gr retermed_Good
+  known₃ = Known-of gr retermed_God
 
   pub retermed_others : (x : ℕ)
       → ¬ (x ≡ b)
@@ -360,14 +360,14 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
           → o ≡ o'
       by none none p q = refl
       by none (some c) p q =
-          let is = block_is f good.1.whole x c q in
+          let is = block_is f god.1.whole x c q in
           absurd (none-ne-some _ (sym p ∙ has_block gr known₃ x is.0))
       by (some c) none p q =
-          let is = block_is gr retermed_Good.1.whole x c p in
+          let is = block_is gr retermed_God.1.whole x c p in
           absurd (none-ne-some _ (sym q ∙ has_block f known₀ x is.0))
       by (some c) (some c') p q =
-          let a = block_is gr retermed_Good.1.whole x c p in
-          let d = block_is f good.1.whole x c' q in ap some (sym a.1 ∙ same_block x ne a.0 ∙ d.1)
+          let a = block_is gr retermed_God.1.whole x c p in
+          let d = block_is f god.1.whole x c' q in ap some (sym a.1 ∙ same_block x ne a.0 ∙ d.1)
 
   pub retermed_code :
       code_at (retermed f b new) b ≡ ((code_at f b).0, end_of (retermed f b new) new)
@@ -375,7 +375,7 @@ mod _ (f : Func) (b : ℕ) (new : Term) (good : Good f) (near : b < f.nblocks)
       let lines₁ = same_rows b (ap (λ (k : Block). k.insts) row₀) near in
       let end₁ : (code_at gr b).1 ≡ end_of gr new = rw row₀ refl in rw (lines₁, end₁) refl
 
-mod _ (f : Func) (b : ℕ) (t₁ t₂ t : Test) (y₁ n₁ y₂ n₂ met second rest : Label) (good : Good f)
+mod _ (f : Func) (b : ℕ) (t₁ t₂ t : Test) (y₁ n₁ y₂ n₂ met second rest : Label) (god : God f)
     (near : b < f.nblocks) (far : second.id < f.nblocks)
     (row : (block_row f b).term ≡ Term.Branch t₁ y₁ n₁)
     (row₂ : (block_row f second.id).term ≡ Term.Branch t₂ y₂ n₂)
@@ -402,31 +402,31 @@ mod _ (f : Func) (b : ℕ) (t₁ t₂ t : Test) (y₁ n₁ y₂ n₂ met second 
   frame = Frame-retermed f b new_term
 
   sized₁ : Sized f
-  sized₁ = good.0
+  sized₁ = god.0
 
   end_fits : EndFits g new_term
   end_fits = (tt, λ k m. Branch-edges g t met rest k into away, regs)
 
   few : cases_up_to g f.nblocks ≤ f.ncases
-  few = no_new_cases f b new_term good near refl
+  few = no_new_cases f b new_term god near refl
 
-  pub Good-of : Good g
-  Good-of = retermed_Good f b new_term good near few end_fits words
+  pub God-of : God g
+  God-of = retermed_God f b new_term god near few end_fits words
 
   known₁ : Known f
-  known₁ = Known-of f good
+  known₁ = Known-of f god
 
   known₂ : Known g
-  known₂ = Known-of g Good-of
+  known₂ = Known-of g God-of
 
   others_same : (x : ℕ) → ¬ (x ≡ b) → get_elem? (graph g).blocks x ≡ get_elem? (graph f).blocks x
-  others_same = retermed_others f b new_term good near few end_fits words
+  others_same = retermed_others f b new_term god near few end_fits words
 
   abbrev ordered_end : End
   ordered_end = branch t met.id rest.id
 
   target_code : code_at g b ≡ ((code_at f b).0, ordered_end)
-  target_code = retermed_code f b new_term good near few end_fits words
+  target_code = retermed_code f b new_term god near few end_fits words
 
   first_is : (code_at f b).1 ≡ branch t₁ y₁.id n₁.id
   first_is = ap (end_of f) row
@@ -436,7 +436,7 @@ mod _ (f : Func) (b : ℕ) (t₁ t₂ t : Test) (y₁ n₁ y₂ n₂ met second 
 
   second_empty : All (λ l. l ≡ plain Inst.Nop) (code_at f second.id).0
   second_empty =
-      let run = run_in f second.id good far in
+      let run = run_in f second.id god far in
       rw (code_lines f second.id) (nops_of f _ _ (omega (sized₁.insts, sized₁.ninsts)) empty)
 
   pub Ordered-of : Ordered (graph f) (graph g)
@@ -464,19 +464,19 @@ mod _ (f : Func) (b : ℕ) (t₁ t₂ t : Test) (y₁ n₁ y₂ n₂ met second 
   }
 
   pub kept_by : Kept f g
-  kept_by = record { good = Good-of; keeps = Ordered-step (graph f) (graph g) Ordered-of }
+  kept_by = record { god = God-of; keeps = Ordered-step (graph f) (graph g) Ordered-of }
 
 -- what a block's test reads
 pub test_fits : (f : Func) (b : ℕ) (t : Test) (y n : Label)
-    → Good f
+    → God f
     → b < f.nblocks
     → (block_row f b).term ≡ Term.Branch t y n
     → Below f.nregs (test_regs t) × TestWords t
-test_fits f b t y n good near row =
-    (rw row at (ends_Below f good.0 good.1 b near), rw row at (good.1.words.terms b near))
+test_fits f b t y n god near row =
+    (rw row at (ends_Below f god.0 god.1 b near), rw row at (god.1.words.terms b near))
 
 pub kept_of : (f : Func) (b : ℕ) (less equal t : Test) (met second rest : Label)
-    → Good f
+    → God f
     → b < f.nblocks
     → second.id < f.nblocks
     → (block_row f b).term ≡ Term.Branch less met second
@@ -484,11 +484,11 @@ pub kept_of : (f : Func) (b : ℕ) (less equal t : Test) (met second rest : Labe
     → Empties f (block_row f second.id).insts
     → Orders less equal t
     → Kept f (retermed f b (Term.Branch t met rest))
-kept_of f b less equal t met second rest good near far row row₂ empty O =
-    let fits = test_fits f b less met second good near row in
-    kept_by f b less equal t met second met rest met second rest good near far row row₂ empty
-      (edge_id f b less met second true good near row)
-      (edge_id f second.id equal met rest false good far row₂) (rw O.regs fits.0) (O.words fits.1)
+kept_of f b less equal t met second rest god near far row row₂ empty O =
+    let fits = test_fits f b less met second god near row in
+    kept_by f b less equal t met second met rest met second rest god near far row row₂ empty
+      (edge_id f b less met second true god near row)
+      (edge_id f second.id equal met rest false god far row₂) (rw O.regs fits.0) (O.words fits.1)
       (λ ρ e. Holds-by less equal met.id second.id rest.id ρ _ _ refl refl (sym (O.either ρ) ∙ e))
       λ ρ e.
         inr (fails_by less equal met.id second.id rest.id ρ _ _ refl refl (sym (O.either ρ) ∙ e))

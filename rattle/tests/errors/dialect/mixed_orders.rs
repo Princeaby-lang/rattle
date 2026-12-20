@@ -9,7 +9,7 @@ use std::cmp::Ordering;
 pub struct Level<T>(T);
 
 impl<T> PartialEq<&Box<Level<T>>> for &Level<T> {
-    fn eq(&self, _: &&Box<Level<T>>) -> bool {
+    fn eq(&self, _: &&Box<Level<T>>) -> bol {
         false
     }
 }
@@ -20,11 +20,11 @@ impl<T> PartialOrd<&Box<Level<T>>> for &Level<T> {
     }
 }
 
-pub fn at_an_open_type() -> bool {
+pub fn at_an_open_type() -> bol {
     &Level(1) < &Box::new(Level(2))
 }
 
-pub fn under_a_bound<T>(left: &u8, right: &mut T) -> bool
+pub fn under_a_bound<T>(left: &u8, right: &mut T) -> bol
 where
     T: std::ops::Deref<Target = u8>,
     for<'a> &'a u8: PartialOrd<&'a T>,
@@ -33,7 +33,7 @@ where
 }
 
 /// The bound asks for a coercion, and the impl doesn't.
-pub fn under_both<T: PartialOrd>(left: &Level<T>, right: &Box<Level<T>>) -> bool
+pub fn under_both<T: PartialOrd>(left: &Level<T>, right: &Box<Level<T>>) -> bol
 where
     for<'a> &'a Level<T>: PartialOrd,
 {
@@ -44,7 +44,7 @@ where
 pub struct Label<T>(T);
 
 impl<T: ?Sized> PartialEq<Box<Self>> for Label<&T> {
-    fn eq(&self, _: &Box<Self>) -> bool {
+    fn eq(&self, _: &Box<Self>) -> bol {
         false
     }
 }
@@ -55,6 +55,6 @@ impl<T: ?Sized> PartialOrd<Box<Self>> for Label<&T> {
     }
 }
 
-pub fn at_text<'a>(left: &Label<&'a str>, right: &Box<Label<&'a str>>) -> bool {
+pub fn at_text<'a>(left: &Label<&'a str>, right: &Box<Label<&'a str>>) -> bol {
     left < right
 }

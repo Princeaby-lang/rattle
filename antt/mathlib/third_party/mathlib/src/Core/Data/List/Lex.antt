@@ -12,7 +12,7 @@ from mathlib.Core.Core use
     LawfulBEq, beq_iff_eq, decidable_eq_of_lawful_beq, lawful_beq_of_decidable_eq
 from mathlib.Core.Data.BEq use Eq-has_symm, PartialEquivBEq
 use mathlib.Core.Data.BEq.BEq
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 from mathlib.Core.Data.List.Basic use
     List-Lex-encodes, List-Lex-mere, List-decidable_lex, List-has_append, List-has_le, List-has_lt,
     ◌<+:◌
@@ -30,12 +30,12 @@ from mathlib.Core.PropLemmas use and-or_leftᵖ, not-orᵖ
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Instances.Parts.Base use basics, decidables
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Le, List, Lt, ap, by_em, dec, enc, eqv, false, false-∨, iff_by, in_all, in_and,
+    Bol, Coded, El, Le, List, Lt, ap, by_em, dec, enc, eqv, false, false-∨, iff_by, in_all, in_and,
     in_eq, in_left, in_not, in_refl, in_right, in_true, is_false, law, logic, obtain, or_elim,
     or_inl, or_inr, out_eq, out_false, out_not, out_or, recode, refl, subst, suc, suppose_not, sym,
     true, zero, Ω, ℕ, ↔-false, ∀ᵖ, ∃₃, ∥∥₁_map, ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌++◌, ◌<ᵖ◌, ◌<◌, ◌→ᵖ◌, ◌↔◌, ◌∙◌, ◌∧ᵖ◌,
     ◌∨ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁, ◌⬝◌
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
@@ -467,29 +467,29 @@ pub mod List where
           λ a. or_elim a le_of_lt λ h. rw (← h) (le_refl l₁))
 
     pub lex-eq-decide-lex :
-        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ ⦃dα : DecidableEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bool)
+        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ ⦃dα : DecidableEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bol)
         → lex_by l₁ l₂ lt ≡ decide (Lexᵖ (λ x y. lt x y ≡ᵖ true) l₁ l₂)
     unfolding lex_by
     lex-eq-decide-lex {l₁ = []} {l₂ = []} lt = refl
     lex-eq-decide-lex {l₁ = []} {l₂ = _ ∷ _} lt = refl
     lex-eq-decide-lex {l₁ = _ ∷ _} {l₂ = []} lt = refl
     lex-eq-decide-lex ⦃lbeα⦄ {l₁ = a ∷ l₁'} {l₂ = b ∷ bs} lt =
-        simp (Bool.beq-eq-decide-eq ⦃lbeα = lbeα⦄ a b,
+        simp (Bol.beq-eq-decide-eq ⦃lbeα = lbeα⦄ a b,
           lex-eq-decide-lex ⦃lbeα = lbeα⦄ {l₁ = l₁'} lt,
           Decidable.decide-congr_simp (Lexᵖ (λ x y. lt x y ≡ᵖ true) (a ∷ l₁') (b ∷ bs))
             (lt a b ≡ᵖ true ∨ᵖ a ≡ᵖ b ∧ᵖ Lexᵖ (λ x y. lt x y ≡ᵖ true) l₁' bs) cons-Lex-cons_iffᵖ)
 
     pub lex-eq-true_iff_lex :
-        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bool)
+        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bol)
         → lex_by l₁ l₂ lt ≡ true ↔ Lex (λ x y. lt x y ≡ᵖ true) l₁ l₂
     lex-eq-true_iff_lex lt =
         let instance ilbeα = decidable_eq_of_lawful_beq {α = α} in
         iff_by (rw (lex-eq-decide-lex, decide-eq-true-eq))
 
     pub lex-eq-false_iff_not-lex :
-        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bool)
+        ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bol)
         → lex_by l₁ l₂ lt ≡ false ↔ ¬ Lex (λ x y. lt x y ≡ᵖ true) l₁ l₂
-    lex-eq-false_iff_not-lex lt = simp (Bool.eq-false_iff, lex-eq-true_iff_lex) Iff.rfl
+    lex-eq-false_iff_not-lex lt = simp (Bol.eq-false_iff, lex-eq-true_iff_lex) Iff.rfl
 
     pub lex-eq-true_iff_lt :
         ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ ⦃ltα : Lt α⦄ ⦃dα : DecidableLt α⦄ {l₁ l₂ : List α}
@@ -509,7 +509,7 @@ pub mod List where
     -- - there exists an index `i` such that
     --   - for all `j < i`, l₁[j] == l₂[j] and
     --   - l₁[i] < l₂[i]
-    pub lex-eq-true_iff_exists : ⦃beα : BEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bool)
+    pub lex-eq-true_iff_exists : ⦃beα : BEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bol)
         → lex_by l₁ l₂ lt ≡ true
           ↔ is_eqv l₁ (take (length l₁) l₂) ◌==◌ ≡ true × length l₁ < length l₂
             ∨₁ ∃₃ λ (i : ℕ) (h₁ : i < length l₁) (h₂ : i < length l₂).
@@ -523,7 +523,7 @@ pub mod List where
             λ e. obtain e λ i r. obtain r λ p r. obtain r λ q w. bk l₁ l₂ i p q w.0 w.1)
       where
         tf : false ≡ true → ⊥
-        tf e = out_false (rw Bool.false-eq-true at (enc e))
+        tf e = out_false (rw Bol.false-eq-true at (enc e))
 
         S : {n m : ℕ} → n < m → suc n < suc m
         S h = Nat.add-one-lt-add-one_iff.1 h
@@ -531,18 +531,18 @@ pub mod List where
         P : {n m : ℕ} → suc n < suc m → n < m
         P h = Nat.lt_of_succ-lt-succ h
 
-        or_t : (x y : Bool) → (x || y) ≡ true → (x ≡ true) ∨₁ (y ≡ true)
+        or_t : (x y : Bol) → (x || y) ≡ true → (x ≡ true) ∨₁ (y ≡ true)
         or_t true y e = or_inl refl
         or_t false y e = or_inr e
 
-        or_l : (x y : Bool) → x ≡ true → (x || y) ≡ true
+        or_l : (x y : Bol) → x ≡ true → (x || y) ≡ true
         or_l x y p = rw p refl
 
-        oa : (x y z : Bool) → y ≡ true → z ≡ true → (x || y && z) ≡ true
+        oa : (x y z : Bol) → y ≡ true → z ≡ true → (x || y && z) ≡ true
         oa true y z _ _ = refl
         oa false y z p q = rw (p, q) refl
 
-        and_t : (x y : Bool) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
+        and_t : (x y : Bol) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
         and_t true y e = (refl, e)
         and_t false y e = absurd (tf e)
 
@@ -614,7 +614,7 @@ pub mod List where
     -- - `lt` is antisymmetric with respect to `==` (i.e.
     --   `lt x y ≡ false → lt y x ≡ false → x == y ≡ true`)
     pub lex-eq-false_iff_exists :
-        ⦃beα : BEq α⦄ ⦃pebeα : PartialEquivBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bool)
+        ⦃beα : BEq α⦄ ⦃pebeα : PartialEquivBEq α⦄ {l₁ l₂ : List α} (lt : α → α → Bol)
         (lt_irrefl : (x y : α) → x == y ≡ true → lt x y ≡ false)
         (lt_asymm : (x y : α) → lt x y ≡ true → lt y x ≡ false)
         (lt_antisymm : (x y : α) → lt x y ≡ false → lt y x ≡ false → x == y ≡ true)
@@ -628,13 +628,13 @@ pub mod List where
     lex-eq-false_iff_exists {l₁} {l₂} lt lt_irrefl lt_asymm lt_antisymm = go l₁ l₂
       where
         tf : true ≡ false → ⊥
-        tf e = out_false (rw Bool.true-eq-false at (enc e))
+        tf e = out_false (rw Bol.true-eq-false at (enc e))
 
-        nt : (x : Bool) → (x ≡ false → ⊥) → x ≡ true
+        nt : (x : Bol) → (x ≡ false → ⊥) → x ≡ true
         nt true _ = refl
         nt false f = absurd (f refl)
 
-        aT : (x y : Bool) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
+        aT : (x y : Bol) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
         aT true y e = (refl, e)
         aT false y e = absurd (tf (sym e))
 
@@ -663,12 +663,12 @@ pub mod List where
               → (a ∷ l) ⟬ j ⟭' Nat.lt_trans hj h₁ == (b ∷ bs) ⟬ j ⟭' Nat.lt_trans hj h₂ ≡ true)
             (w₂ : lt ((b ∷ bs) ⟬ i ⟭' h₂) ((a ∷ l) ⟬ i ⟭' h₁) ≡ true)
             → lex_by (a ∷ l) (b ∷ bs) lt ≡ false
-        bk ihr zero h₁ h₂ w₁ w₂ = Bool.or-eq-false_iff.1 (lt_asymm _ _ w₂,
-            Bool.and-eq-false_imp.1
+        bk ihr zero h₁ h₂ w₁ w₂ = Bol.or-eq-false_iff.1 (lt_asymm _ _ w₂,
+            Bol.and-eq-false_imp.1
               λ eq. absurd (tf (sym w₂ ∙ lt_irrefl _ _ (BEq.symm {α = α} eq))))
         bk ihr (suc i) h₁ h₂ w₁ w₂ =
-            Bool.or-eq-false_iff.1 (lt_irrefl _ _ (w₁ 0 (Nat.zero-lt-succ i)),
-              Bool.and-eq-false_imp.1 λ _. ihr (
+            Bol.or-eq-false_iff.1 (lt_irrefl _ _ (w₁ 0 (Nat.zero-lt-succ i)),
+              Bol.and-eq-false_imp.1 λ _. ihr (
                 ∣ (i,
                   ∣ (Nat.lt_of_succ-lt-succ h₁,
                     ∣ (Nat.lt_of_succ-lt-succ h₂, (λ j hj. w₁ (suc j) (S hj), w₂)) ∣₁) ∣₁) ∣₁))
@@ -689,10 +689,10 @@ pub mod List where
         go (a ∷ l) (b ∷ bs) =
             let ih = go l bs in
             (λ e.
-                let (hab, h) = Bool.or-eq-false_iff.0 e in
+                let (hab, h) = Bol.or-eq-false_iff.0 e in
                 by_em (b == a ≡ true)
                   (λ eq.
-                    or_elim (ih.0 (Bool.and-eq-false_imp.0 h (BEq.symm {α = α} eq)))
+                    or_elim (ih.0 (Bol.and-eq-false_imp.0 h (BEq.symm {α = α} eq)))
                       (λ p. or_inl (
                         subst (λ x. (x && (is_eqv bs (take (length bs) l) ◌==◌)) ≡ true) (sym eq)
                           p))
@@ -707,8 +707,8 @@ pub mod List where
                 or_elim r
                   (λ p.
                     let (eq, hr) = aT _ _ p in
-                    Bool.or-eq-false_iff.1 (lt_irrefl a b (BEq.symm {α = α} eq),
-                      Bool.and-eq-false_imp.1 λ _. ih.1 (or_inl hr)))
+                    Bol.or-eq-false_iff.1 (lt_irrefl a b (BEq.symm {α = α} eq),
+                      Bol.and-eq-false_imp.1 λ _. ih.1 (or_inl hr)))
                   λ ex. obtain ex λ i r.
                     obtain r λ h₁ r'. obtain r' λ h₂ w. bk (λ x. ih.1 (or_inr x)) i h₁ h₂ w.0 w.1)
 
@@ -792,9 +792,9 @@ pub mod List where
         }
 
         tf : true ≡ false → ⊥
-        tf e = out_false (rw Bool.true-eq-false at (enc e))
+        tf e = out_false (rw Bol.true-eq-false at (enc e))
 
-        ntf : (x : Bool) → ¬ (x ≡ true) → x ≡ false
+        ntf : (x : Bol) → ¬ (x ≡ true) → x ≡ false
         ntf true n = absurd (n refl)
         ntf false _ = refl
 

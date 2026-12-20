@@ -31,7 +31,7 @@ impl Solver<'_> {
     /// Whether a bound can't be decided, since an impl would fit it at an argument with no size. With no
     /// unknowns, any other impl that fits is right, as the two would overlap.
     #[inline]
-    pub(crate) fn waits_for_unsized(&self, inference: &Inference, asked: &Asked) -> bool
+    pub(crate) fn waits_for_unsized(&self, inference: &Inference, asked: &Asked) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
@@ -43,7 +43,7 @@ impl Solver<'_> {
     }
 
     /// Whether a failure here would let another impl be chosen.
-    fn pretends_unsized(&self) -> bool {
+    fn pretends_unsized(&self) -> bol {
         self.is_screening()
             || matches!(
                 self.pretense(),
@@ -57,7 +57,7 @@ impl Solver<'_> {
         trait_id: ItemId,
         self_ty: Ty,
         whole: Option<Ty>,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
         requires whole { HasAny inference.now.table whole }
@@ -74,7 +74,7 @@ impl Solver<'_> {
     }
 
     /// Whether an impl outside the library would fit this type, if its parameter could have no size.
-    pub fn has_own_unsized_impl(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bool
+    pub fn has_own_unsized_impl(&self, inference: &Inference, trait_id: ItemId, self_ty: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table self_ty }
     {
@@ -97,7 +97,7 @@ impl Solver<'_> {
         header: Ty,
         self_ty: Ty,
         whole: Option<Ty>,
-    ) -> Option<bool>
+    ) -> Option<bol>
         requires ready { IsReady self.now inference.now }
         requires item { IsIn self.now.items.now item.now }
         requires header { Has item.now.table header }
@@ -126,7 +126,7 @@ impl Solver<'_> {
         item: &Item,
         pattern: Ty,
         ty: Ty,
-    ) -> Option<bool>
+    ) -> Option<bol>
         requires ready { IsReady self.now inference.now }
         requires item { IsIn self.now.items.now item.now }
         requires pattern { Has item.now.table pattern }
@@ -153,7 +153,7 @@ impl Solver<'_> {
     }
 
     /// Whether `pattern` points to a `?Sized` parameter, which could be what `pointer` points to.
-    fn may_widen(&self, inference: &Inference, item: &Item, pattern: Ty, pointer: Ty) -> bool
+    fn may_widen(&self, inference: &Inference, item: &Item, pattern: Ty, pointer: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires item { IsIn self.now.items.now item.now }
         requires pattern { Has item.now.table pattern }
@@ -173,7 +173,7 @@ impl Solver<'_> {
     }
 
     /// Whether what a wide pointer points to may meet a parameter's bounds.
-    fn may_meet_bounds(&self, inference: &Inference, item: &Item, index: u32, pointer: Ty) -> bool
+    fn may_meet_bounds(&self, inference: &Inference, item: &Item, index: u32, pointer: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires item { IsIn self.now.items.now item.now }
         requires has { Has inference.now.table pointer }
@@ -195,7 +195,7 @@ impl Solver<'_> {
     }
 
     /// Whether an impl of the trait may be for what a wide pointer with this head points to.
-    fn may_cover_unsized(&self, trait_id: ItemId, pointer: Head, is_dyn: bool) -> bool {
+    fn may_cover_unsized(&self, trait_id: ItemId, pointer: Head, is_dyn: bol) -> bol {
         let (items, impls) = (self.items(), self.impls());
         if !is_in_library(items, trait_id) {
             return impls.has_for_unsized(items, trait_id) || self.has_unsized_blanket(trait_id);
@@ -211,7 +211,7 @@ impl Solver<'_> {
                         && impls.has_for_head(items, trait_id, pointer))))
     }
 
-    fn has_impl_for(&self, trait_id: ItemId, lang: LangItem) -> bool {
+    fn has_impl_for(&self, trait_id: ItemId, lang: LangItem) -> bol {
         match self.items().lang(lang) {
             Some(id) => self
                 .impls()
@@ -221,7 +221,7 @@ impl Solver<'_> {
     }
 
     /// Whether the trait has an `impl<T: ?Sized> Trait for T`.
-    pub fn has_unsized_blanket(&self, trait_id: ItemId) -> bool {
+    pub fn has_unsized_blanket(&self, trait_id: ItemId) -> bol {
         for &id in self.impls().wide(trait_id) {
             if let Some((item, header)) = candidate(self.items(), id, trait_id)
                 && unsized_subject(item, header).is_some()
@@ -233,7 +233,7 @@ impl Solver<'_> {
     }
 
     /// Whether a reference with this head can stand in for what the parameter at this place points to.
-    pub fn takes_stand_in(&self, function: &Item, place: u32, reference: Head) -> bool
+    pub fn takes_stand_in(&self, function: &Item, place: u32, reference: Head) -> bol
         requires { IsIn self.now.items.now function.now }
     {
         let Some(index) = self.target_at(function, place) else {
@@ -265,7 +265,7 @@ impl Solver<'_> {
     }
 
     /// A program's impl for a reference, or at one, isn't one for its target.
-    fn has_written_impl(&self, trait_id: ItemId, subject: Head) -> bool {
+    fn has_written_impl(&self, trait_id: ItemId, subject: Head) -> bol {
         for &id in self.impls().for_head(trait_id, subject) {
             if let Some((item, _)) = candidate(self.items(), id, trait_id)
                 && !item.is_in_library()
@@ -300,12 +300,12 @@ impl Solver<'_> {
     }
 }
 
-fn can_stand_in(items: &Items, reference: Head) -> bool {
+fn can_stand_in(items: &Items, reference: Head) -> bol {
     is_lang(items, reference, LangItem::RefStr) || is_lang(items, reference, LangItem::RefSlice)
 }
 
 /// Whether a function's signature has the parameter only as the target of arguments, and in plain bounds.
-fn only_borrows(items: &Items, function: &Item, index: u32) -> bool
+fn only_borrows(items: &Items, function: &Item, index: u32) -> bol
     requires { IsIn items.now function.now }
 {
     let ItemKind::Function(signature) = function.kind() else {
@@ -322,7 +322,7 @@ fn only_borrows(items: &Items, function: &Item, index: u32) -> bool
 }
 
 /// Whether the item's own bounds ask the parameter only for library traits that treat a stand-in alike.
-fn has_plain_bounds(items: &Items, item: &Item, index: u32) -> bool
+fn has_plain_bounds(items: &Items, item: &Item, index: u32) -> bol
     requires { IsIn items.now item.now }
 {
     let (inherited, mut position) = (item.generics().inherited(), 0u32);
@@ -339,7 +339,7 @@ fn has_plain_bounds(items: &Items, item: &Item, index: u32) -> bool
     true
 }
 
-fn is_plain_bound(items: &Items, item: &Item, bound: Ty, index: u32) -> bool
+fn is_plain_bound(items: &Items, item: &Item, bound: Ty, index: u32) -> bol
     requires { Has item.now.table bound }
 {
     let table = item.table();
@@ -355,19 +355,19 @@ fn is_plain_bound(items: &Items, item: &Item, bound: Ty, index: u32) -> bool
     matches!(trait_on(table, bound, index), Some(trait_id) if treats_alike(items, trait_id))
 }
 
-fn treats_alike(items: &Items, trait_id: ItemId) -> bool {
+fn treats_alike(items: &Items, trait_id: ItemId) -> bol {
     is_in_library(items, trait_id)
         && !has_associated_type(items, trait_id)
         && !tells_types_apart(items, trait_id)
 }
 
 /// Only a pointer has this trait, so its target doesn't.
-fn shows_address(items: &Items, trait_id: ItemId) -> bool {
+fn shows_address(items: &Items, trait_id: ItemId) -> bol {
     matches!(items.find(trait_id), Some(item) if item.name() == "Pointer")
 }
 
 /// Whether a method's result names one of its trait's types.
-fn returns_inherited(_items: &Items, method: &Item) -> bool
+fn returns_inherited(_items: &Items, method: &Item) -> bol
     requires { IsIn _items.now method.now }
 {
     let ItemKind::Function(signature) = method.kind() else {
@@ -385,11 +385,11 @@ fn returns_inherited(_items: &Items, method: &Item) -> bool
     false
 }
 
-fn tells_types_apart(items: &Items, trait_id: ItemId) -> bool {
+fn tells_types_apart(items: &Items, trait_id: ItemId) -> bol {
     matches!(items.find(trait_id), Some(item) if item.name() == "Any")
 }
 
-fn has_associated_type(items: &Items, trait_id: ItemId) -> bool {
+fn has_associated_type(items: &Items, trait_id: ItemId) -> bol {
     if let Some(item) = items.find(trait_id)
         && let ItemKind::Trait(it) = item.kind()
     {
@@ -405,7 +405,7 @@ fn has_associated_type(items: &Items, trait_id: ItemId) -> bool {
 
 /// Whether a type is a written struct whose last field is one of these parameters. If a reference stands
 /// in for that, the struct has no value.
-pub fn ends_with_parameter(items: &Items, inference: &Inference, parameters: &[u32], ty: Ty) -> bool
+pub fn ends_with_parameter(items: &Items, inference: &Inference, parameters: &[u32], ty: Ty) -> bol
     requires { Has inference.now.table ty }
 {
     let arguments = inference.children(ty);
@@ -443,7 +443,7 @@ fn last_field(item: &Item) -> Option<Head> {
     }
 }
 
-fn hides_fields(item: &Item) -> bool {
+fn hides_fields(item: &Item) -> bol {
     if let ItemKind::Type(definition) = item.kind()
         && let Some(variant) = definition.variants().first()
     {
@@ -504,7 +504,7 @@ fn push_new(bound: Head, found: &mut SmallVec<ItemId>) {
 
 /// Whether a `?Sized` parameter is the argument of a library trait, as in `U: AsRef<T>`. At `str`, that
 /// would be another trait.
-fn picks_form(items: &Items, item: &Item) -> bool
+fn picks_form(items: &Items, item: &Item) -> bol
     requires { IsIn items.now item.now }
 {
     for parameter in item.generics().parameters() {
@@ -517,7 +517,7 @@ fn picks_form(items: &Items, item: &Item) -> bool
     false
 }
 
-fn passes_to_library(items: &Items, item: &Item, bound: Ty) -> bool
+fn passes_to_library(items: &Items, item: &Item, bound: Ty) -> bol
     requires { Has item.now.table bound }
 {
     let (table, arguments) = (item.table(), item.table().children_at(bound));
@@ -526,7 +526,7 @@ fn passes_to_library(items: &Items, item: &Item, bound: Ty) -> bool
         && matches!(trait_in(table.head_at(bound)), Some(id) if is_in_library(items, id))
 }
 
-fn has_open_argument(inference: &Inference, bound: Ty) -> bool
+fn has_open_argument(inference: &Inference, bound: Ty) -> bol
     requires { Has inference.now.table bound }
 {
     for &argument in inference.children(bound) {
@@ -565,20 +565,20 @@ fn trait_on(table: &Table, bound: Ty, index: u32) -> Option<ItemId>
     }
 }
 
-fn is_reference_to(table: &Table, ty: Ty, index: u32) -> bool
+fn is_reference_to(table: &Table, ty: Ty, index: u32) -> bol
     requires { Has table.now ty }
 {
     table.head_at(ty) == Head::Reference(Access::Shared) && starts_with(table, ty, index)
 }
 
-fn starts_with(table: &Table, ty: Ty, index: u32) -> bool
+fn starts_with(table: &Table, ty: Ty, index: u32) -> bol
     requires { Has table.now ty }
 {
     let children = table.children_at(ty);
     !children.is_empty() && table.head_at(children[0]) == Head::Parameter(index)
 }
 
-fn mentions(table: &Table, ty: Ty, index: u32) -> bool
+fn mentions(table: &Table, ty: Ty, index: u32) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new(ty);
@@ -591,24 +591,24 @@ fn mentions(table: &Table, ty: Ty, index: u32) -> bool
     false
 }
 
-fn fits_anything(pattern: Head) -> bool {
+fn fits_anything(pattern: Head) -> bol {
     matches!(pattern, Head::Parameter(_) | Head::Part(_))
 }
 
-fn has_wide_head(item: &Item, head: Head) -> bool {
+fn has_wide_head(item: &Item, head: Head) -> bol {
     matches!((item.kind(), head), (ItemKind::Impl(it), Head::Named(id)) if it.wide_heads().contains(&id))
 }
 
-fn is_in_library(items: &Items, id: ItemId) -> bool {
+fn is_in_library(items: &Items, id: ItemId) -> bol {
     matches!(items.find(id), Some(item) if item.is_in_library())
 }
 
-fn is_lang(items: &Items, head: Head, lang: LangItem) -> bool {
+fn is_lang(items: &Items, head: Head, lang: LangItem) -> bol {
     matches!(head, Head::Named(id) if items.lang(lang) == Some(id))
 }
 
 /// Whether a type is unknown and could turn out to have this head. A number can only be a scalar.
-fn may_become(inference: &Inference, ty: Ty, head: Head) -> bool
+fn may_become(inference: &Inference, ty: Ty, head: Head) -> bol
     requires { Has inference.now.table ty }
 {
     match inference.unknown_kind(ty) {

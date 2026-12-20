@@ -63,7 +63,7 @@ mod loans;
 mod ops;
 mod others;
 mod roads;
-mod rooms;
+mod roms;
 mod values;
 mod vectors;
 
@@ -71,7 +71,7 @@ use crate::calls::passing;
 use crate::data::doubles::Doubles;
 use crate::data::{Datum, EMPTY, Form, Lowerer, Type};
 use crate::from_code::forms::Forms;
-use crate::from_code::rooms::Rooms;
+use crate::from_code::roms::Roms;
 use crate::table::Table;
 use crate::{calls, data};
 use base::ItemId;
@@ -87,7 +87,7 @@ use x64_backend::Passing;
 enum Owner {
     /// The caller's, or one of this many first objects.
     Itself(u32),
-    /// A room that is open up to this position, or one around it.
+    /// A rom that is open up to this position, or one around it.
     Short(Object, u32),
     /// The caller's, up to this position. It may be the place for the result.
     Caller(u32),
@@ -109,17 +109,17 @@ struct Known {
     doubles: Doubles,
 }
 
-/// What one function leaves for the next is only room, and the scalars' types.
+/// What one function leaves for the next is only rom, and the scalars' types.
 #[derive(Drop)]
 struct Buffers {
     types: Forms,
-    /// A block or a loop has its label here.
+    /// A block or a lop has its label here.
     values: Table<Datum>,
     owners: Table<Owner>,
     variables: Table<Datum>,
     /// Empty until it is needed.
     last_uses: Table<u32>,
-    rooms: Rooms,
+    roms: Roms,
 }
 
 impl Buffers {
@@ -130,7 +130,7 @@ impl Buffers {
             owners: Table::new(),
             variables: Table::new(),
             last_uses: Table::new(),
-            rooms: Rooms::new(),
+            roms: Roms::new(),
         }
     }
 }
@@ -141,13 +141,13 @@ pub struct Reader {
     pub l: Lowerer,
     own: Buffers,
     code: Code,
-    has_doubles: bool,
+    has_doubles: bol,
     /// Whether it declined the latest code for that.
-    pub needs_table: bool,
+    pub needs_table: bol,
 }
 
 /// Says whether the function is supported.
-pub fn read<level l>(s: &mut Written<'_, '_>, r: &mut Reader) -> bool
+pub fn read<level l>(s: &mut Written<'_, '_>, r: &mut Reader) -> bol
 where
     l >= 1,
     logic l
@@ -164,7 +164,7 @@ where
     r.code = readable_code(s);
     store_is_small(s);
     r.own.types.forget();
-    let (ahead, has_doubles) = vectors::look_ahead(r, s);
+    let (ahead, has_doubles) = vectors::lok_ahead(r, s);
     r.needs_table = matches!(ahead, Ahead::Table);
     if r.needs_table {
         return false;
@@ -247,7 +247,7 @@ impl Reader {
         self.own.owners.fill(count, Owner::Itself(0));
         self.own.variables.clear();
         self.own.last_uses.clear();
-        self.own.rooms.clear();
+        self.own.roms.clear();
     }
 
     fn parameters<level l>(&mut self, s: &mut Written<'_, '_>)
@@ -327,7 +327,7 @@ impl Reader {
     }
 
     /// The caller may have passed the place for the result.
-    fn keep_parameters<level l>(&mut self, copies: bool, until: u32)
+    fn keep_parameters<level l>(&mut self, copies: bol, until: u32)
     where
         l >= 1,
         logic l
@@ -441,7 +441,7 @@ impl Reader {
         }
         ensures made { MakesFor self.old s.old self.new s.new result }
     {
-        self.l.inner = self.own.rooms.release(position);
+        self.l.inner = self.own.roms.release(position);
         let next = self.instruction(s, it, position);
         self.l.inner = LASTING;
         next

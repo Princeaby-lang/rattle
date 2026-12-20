@@ -6,7 +6,7 @@
 
 use super::cases::{Step, WHOLE};
 use super::learn::Taught;
-use super::proof::{P, Under, V};
+use super::prof::{P, Under, V};
 use super::says::{Says, St};
 use super::splits::{Next, Split};
 use super::terms::N;
@@ -18,13 +18,13 @@ use antt_values::limit::{Limit, limit, stack_address};
 use antt_values::{Cx, Map, Tm};
 use std::rc::Rc;
 
-/// So many items of bookkeeping cost a step.
+/// So many items of bokkeeping cost a step.
 const ITEMS: u64 = 16;
 /// The bytes of stack that a search may fill.
 const STACK: usize = 256 << 20;
 /// How many goals may be closed one inside the other.
 const NESTED: u64 = 4_000;
-/// So many looks at a term cost a step.
+/// So many loks at a term cost a step.
 const LOOKS: u64 = 128;
 
 /// The stages of the late means, after stage 0.
@@ -100,10 +100,10 @@ undone! {
         pub path: Stack<Step>,
         /// values have been checked before the late means
         pub checked: Flag,
-        /// how many splits on terms that instances brought went ahead of an older one, and how many proofs in families were split
+        /// how many splits on terms that instances brought went ahead of an older one, and how many profs in families were split
         pub passed: Number,
         pub inverted: Number,
-        /// how often the late means have gone ahead of a split that stands too deep
+        /// how often the late means have gone ahead of a split that stands to deep
         pub put_off: Number,
         /// a split around this case runs on a share of the steps (`begun_anew`)
         pub on_a_share: Flag,
@@ -165,19 +165,19 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         self.changes += 1;
     }
 
-    /// Pays for so many items of bookkeeping.
+    /// Pays for so many items of bokkeeping.
     #[inline]
     pub fn toil(&mut self, items: u64) {
         self.owes(items);
         if self.toiled.get() >= LOOKS {
-            let (of_proofs, of_terms) = (&mut self.proofs.sets.owed, &mut self.terms.sets.owed);
-            let owed = std::mem::take(of_proofs) + std::mem::take(of_terms);
+            let (of_profs, of_terms) = (&mut self.profs.sets.owed, &mut self.terms.sets.owed);
+            let owed = std::mem::take(of_profs) + std::mem::take(of_terms);
             let all = self.toiled.get() + owed * (LOOKS / ITEMS);
             self.toiled.set(all % LOOKS);
             self.tc.spend(all / LOOKS);
             let bytes = [
                 self.terms.bytes(),
-                self.proofs.bytes(),
+                self.profs.bytes(),
                 self.statements.bytes(),
             ];
             let more = (bytes.iter().sum::<usize>() + self.equal.bytes()).saturating_sub(self.held);
@@ -193,9 +193,9 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         self.toiled.update(|it| it + items * (LOOKS / ITEMS));
     }
 
-    /// Each look at a term or at its class is counted, so that no walk over the graph is free.
+    /// Each lok at a term or at its class is counted, so that no walk over the graph is free.
     #[inline(always)]
-    pub fn looks(&self) {
+    pub fn loks(&self) {
         self.toiled.update(|it| it + 1);
     }
 
@@ -203,7 +203,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         self.tc.steps()
     }
 
-    /// Asked by whatever recurses: a search that fills more than `STACK` ends as nested too deep.
+    /// Asked by whatever recurses: a search that fills more than `STACK` ends as nested to deep.
     #[inline]
     pub fn probe(&self) {
         self.tc.m.meter.probe();
@@ -285,7 +285,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
 
     /// Runs equations, computation and arithmetic until none of them has anything to add.
     pub fn settle(&mut self) -> Try {
-        loop {
+        lop {
             self.follow()?;
             if self.clash().is_some()
                 || !(self.take_in_what_is_new()?
@@ -312,16 +312,16 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         }
         self.follow()?;
         if self.clash().is_none()
-            && let Taught::Proof(p) = self.taught(goal)
+            && let Taught::Prof(p) = self.taught(goal)
         {
             return Ok(p);
         }
         self.go_on(goal, None)
     }
 
-    /// Runs the means that come before the choice of a split. A proof; else the split for which the goal asks, if any.
+    /// Runs the means that come before the choice of a split. A prof; else the split for which the goal asks, if any.
     pub fn short_of_a_split(&mut self, goal: Goal) -> Try<Result<P, Option<Split>>> {
-        loop {
+        lop {
             self.has_steps()?;
             self.settle()?;
             self.note_the_whole();
@@ -403,7 +403,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
     /// `dry`: the means short of a split have nothing to add, and the goal asks for this split.
     fn go_on(&mut self, goal: Goal, mut dry: Option<Option<Split>>) -> Try<P> {
         self.tc.m.meter.probe();
-        loop {
+        lop {
             let asked = match dry
                 .take()
                 .map_or_else(|| self.short_of_a_split(goal), |it| Ok(Err(it)))?
@@ -421,11 +421,11 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
             if self.tries == 0 && !self.way.on_a_share.0 && self.learns(goal) {
                 return self.begun_anew(goal, asked);
             }
-            match self.choose_a_split(goal, asked)? {
+            match self.chose_a_split(goal, asked)? {
                 Next::More => continue,
                 Next::Proved(p) => return Ok(p),
                 Next::Split(_, true)
-                    if self.is_too_deep()
+                    if self.is_to_deep()
                         && self.way.put_off.0 < 8
                         && self.no_reader_can_tell(goal) =>
                 {
@@ -467,16 +467,16 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         due.then(|| self.a_try(LAST_KEYS, work).ok())?
     }
 
-    fn has_many_cases(&mut self, n: terms::N) -> bool {
+    fn has_many_cases(&mut self, n: terms::N) -> bol {
         let ty = self.type_head(n);
         self.data_of(ty)
             .is_some_and(|it| it.0.cons.len() > FEW_CASES)
     }
 
     /// What is tried once a count is met must not give a term where a refusal would leave the choice to another call.
-    fn no_reader_can_tell(&mut self, goal: Goal) -> bool {
-        let chooses = matches!(self.says(goal.is), Says::Sum | Says::Data | Says::Record);
-        let no_guess = self.tries == self.stages && !chooses;
+    fn no_reader_can_tell(&mut self, goal: Goal) -> bol {
+        let choses = matches!(self.says(goal.is), Says::Sum | Says::Data | Says::Record);
+        let no_guess = self.tries == self.stages && !choses;
         let (call, tc) = (self.call, &mut *self.tc);
         call.is_as_any_other(tc) && (no_guess || call.takes_any_term(tc))
     }
@@ -520,7 +520,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
     fn plain_means(&mut self, goal: Goal) -> Try<Late> {
         if let Some(no) = self.fails_by_now(goal) {
             return Err(no);
-        } else if let Some(p) = (self.a_look_inside(goal)).or_else(|| self.inverted_at_once(goal)) {
+        } else if let Some(p) = (self.a_lok_inside(goal)).or_else(|| self.inverted_at_once(goal)) {
             return Ok(Late::Proved(p));
         }
         if self.is_read_again() {
@@ -545,7 +545,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
             || self.two_arguments()?
             || self.asked_by_equal_terms()?
             || self.pointwise()?
-            || self.join_proofs()?
+            || self.join_profs()?
             || self.join_across(goal)?
             || self.tries_put_off(false)
             || self.ends_out_of_sight()?
@@ -571,7 +571,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
     }
 
     /// Where the cases have failed, a large record may tell the goal whole. Not one whose type is open, since another round of cases
-    /// may give a proof that names nothing open.
+    /// may give a prof that names nothing open.
     pub fn by_large_records(&mut self, goal: Goal) -> Option<P> {
         let work = |s: &mut Self| {
             s.far_laws_anew();
@@ -652,7 +652,7 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         if let Some(it) = self.above_zero()? {
             return self.more_or_cases(it, goal);
         }
-        if let Some(it) = self.a_proof_to_invert() {
+        if let Some(it) = self.a_prof_to_invert() {
             return self.split(it, goal).map(Late::Proved);
         }
         self.read_far_down().map(Late::from)
@@ -737,14 +737,14 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
                     Late::Nothing => s.at_a_dead_end(goal),
                 }
             });
-            let took = self.steps().saturating_sub(began);
+            let tok = self.steps().saturating_sub(began);
             // (what has served one case is not taken from the cases beside it)
-            self.spent_late[at] += if done.is_ok() { 0 } else { took };
+            self.spent_late[at] += if done.is_ok() { 0 } else { tok };
             let kept = &mut self.of_instances;
             let from = taken.min(kept.by_a_value.len());
             (kept.served).extend(kept.by_a_value.drain(from..).filter(|_| done.is_ok()));
             if next >= UNROLLS && done.is_err() && !self.ground {
-                self.tc.gives_back(took);
+                self.tc.gives_back(tok);
             }
             if done.is_ok() || free && matches!(done, Err(Stop::Count(_))) {
                 return done;
@@ -769,9 +769,9 @@ impl<'a, 'h> Search<'_, 'a, 'h> {
         };
         let done = (!self.ground).then(|| self.a_stage(left, work).ok())?;
         if done.is_none() {
-            let took = self.steps().saturating_sub(began);
-            self.spent_late[at] += took;
-            self.tc.gives_back(took);
+            let tok = self.steps().saturating_sub(began);
+            self.spent_late[at] += tok;
+            self.tc.gives_back(tok);
         }
         done
     }
@@ -791,8 +791,8 @@ enum Late {
     Nothing,
 }
 
-impl From<bool> for Late {
-    fn from(more: bool) -> Late {
+impl From<bol> for Late {
+    fn from(more: bol) -> Late {
         if more { Late::More } else { Late::Nothing }
     }
 }

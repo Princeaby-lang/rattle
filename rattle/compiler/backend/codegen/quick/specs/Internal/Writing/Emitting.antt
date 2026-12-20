@@ -17,7 +17,7 @@ from Rattle.flat.types use
     emit-Walk as Walk, encode-Encoder as Encoder, encode-Point as Point
 from Rattle.flat_ir.specs.Meaning use State
 from Rattle.flat_ir.specs.Program use
-    AreBetween, Binds, IsShaped, Program, is_jump_to, is_loop, is_silent, key_of, op_at, third
+    AreBetween, Binds, IsShaped, Program, is_jump_to, is_lop, is_silent, key_of, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use IsJustAfter
 from Rattle.flat_machine.specs.Internal.Selected use
@@ -32,9 +32,9 @@ from Rattle.wide_run.specs.Run use Mem
 from Rattle.x64.specs.State use Core
 from RattleLanguage.Options use all, only_if
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -47,10 +47,10 @@ factors_of left right = cond (eqb left 0) none (some (left, right))
 abbrev pub holding : (left right : ℕ) → Waiting
 holding left right = record settled { factors = factors_of left right }
 
-abbrev pub holding_if : (is_held : Bool) (index : ℕ) → Waiting
+abbrev pub holding_if : (is_held : Bol) (index : ℕ) → Waiting
 holding_if is_held index = holding (cond is_held index 0) 0xffffffff
 
-abbrev pub walking : (is_reached : Bool) (call : ℕ) → Walk
+abbrev pub walking : (is_reached : Bol) (call : ℕ) → Walk
 walking is_reached call = record { is_reached = is_reached; call = call; left = 0; right = 0 }
 
 abbrev pub IsLowHalf : Op → (left right : ℕ) → Type 0
@@ -99,7 +99,7 @@ pub record SameTables (old new : Emitter) : Type 0 where
 abbrev pub SameButCode : (old new : Emitter) → Type 0
 SameButCode old new = SameTables old new × (new.oldest ≡ old.oldest)
 
--- The builder has what the emitter looks up for this operation.
+-- The builder has what the emitter loks up for this operation.
 pub record IsGivenIn (program : Program) (b : Builder) (op : Op) (first second : Place)
     : Type 0 where
   pub is_given : Effects.IsGiven program op first second
@@ -225,7 +225,7 @@ HaveEnded e position =
 
 -- ## Lines
 
--- A label at the last byte would look unused.
+-- A label at the last byte would lok unused.
 abbrev pub IsShort : Encoder → Type 0
 IsShort out = length out.bytes < 0xffffffff
 
@@ -272,7 +272,7 @@ mod _ (it : Setup) (position : ℕ) where
           × Keeps it old new memory memory)
         λ _ _. Unit
 
-  -- One turn of `run`'s loop.
+  -- One turn of `run`'s lop.
   pub record Turned (old new : Emitter) (before after : Walk) : Type 1 where
     pub lines : List Line
     pub extends : Extends old.out.old new.out.old lines
@@ -290,7 +290,7 @@ mod _ (it : Setup) (position : ℕ) where
         → EndsWith it lines [ here label ] (λ _. Unit)
           × (IsShort new.out.old → is_used new.out.old label ≡ true)
           × (waiting_at it after new.moves.old ≡ settled)
-          × ((is_loop label (op_at it.program position) ≡ true) ⊎ (is_used old.out.old label ≡ true)
+          × ((is_lop label (op_at it.program position) ≡ true) ⊎ (is_used old.out.old label ≡ true)
               → after.is_reached ≡ true)
     pub falls :
         before.is_reached ≡ true
@@ -436,7 +436,7 @@ mod _ (it : Setup) (out : Encoder) (position : ℕ) (walk : Walk) (moves : List 
   pub record Walked : Type 1 where
     pub own : ℕ → List Line
     pub waiting : ℕ → Waiting
-    pub is_reached : ℕ → Bool
+    pub is_reached : ℕ → Bol
     pub starts : (is_reached 0 ≡ true) × (waiting 0 ≡ settled)
     pub is_at :
         (is_reached position ≡ walk.is_reached) × (waiting position ≡ waiting_at it walk moves)
@@ -485,7 +485,7 @@ mod _ (it : Setup) (out : Encoder) (position : ℕ) (walk : Walk) (moves : List 
         → EndsWith it (own earlier) [ here label ] (λ _. Unit)
           × (is_used out label ≡ true)
           × (waiting (suc earlier) ≡ settled)
-          × ((is_loop label (op_at it.program earlier) ≡ true)
+          × ((is_lop label (op_at it.program earlier) ≡ true)
                 ⊎ (from : ℕ) × (from < earlier)
                   × ((is_reached from ≡ true) × (is_jump_to label (op_at it.program from) ≡ true)
                       ⊎ IsIn (entry label) (own from))

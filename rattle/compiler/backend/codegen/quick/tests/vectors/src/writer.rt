@@ -109,14 +109,14 @@ impl Writer {
     }
 
     /// Gives the counter, which starts at zero. `Exit(1)` at the top level of a turn leaves.
-    pub fn open_loop(&mut self) -> Local {
+    pub fn open_lop(&mut self) -> Local {
         let index = self.variable(Ty::Usize, Constant(Ty::Usize, 0));
         self.open();
         self.open();
         index
     }
 
-    pub fn close_loop(&mut self, index: Local, turns: u64) {
+    pub fn close_lop(&mut self, index: Local, turns: u64) {
         let next = Rvalue::Binary(Add(Strict), Ty::Usize, Copy(index), Constant(Ty::Usize, 1));
         self.push(Statement::Assign(index, next));
         let is_last = self.test(Eq, Ty::Usize, Copy(index), Constant(Ty::Usize, turns));
@@ -125,7 +125,7 @@ impl Writer {
         self.close_if(is_last);
 
         let turn = self.close();
-        self.push(Statement::Loop(turn.as_body()));
+        self.push(Statement::Lop(turn.as_body()));
         let block = self.close();
         self.push(Statement::Block(block.as_body()));
     }
@@ -151,7 +151,7 @@ impl Writer {
     }
 
     pub fn test(&mut self, op: BinaryOp, ty: Ty, left: Operand, right: Operand) -> Operand {
-        self.compute(Ty::Bool, Rvalue::Binary(op, ty, left, right))
+        self.compute(Ty::Bol, Rvalue::Binary(op, ty, left, right))
     }
 
     pub fn truncated(&mut self, ty: Ty, word: Operand) -> Operand {

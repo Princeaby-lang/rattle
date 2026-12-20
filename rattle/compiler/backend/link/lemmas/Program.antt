@@ -12,7 +12,7 @@ from Rattle.link.specs.Internal.Elf use CanWrite, MapsBody, body_of, padded
 from Rattle.link.specs.Internal.Layout use IsLayoutOf, address_in, find
 from Rattle.link.specs.Internal.References use HasReferences, IsKnownBy
 from Rattle.link.specs.Internal.Sections use
-    end_of, in_pages, locals_end, padded_total, room_for_all, same_section, section_of, size_in,
+    end_of, in_pages, locals_end, padded_total, rom_for_all, same_section, section_of, size_in,
     slot_address, start_of
 from Rattle.link.specs.Lemmas.Addresses use
     Provides-iff, address_in-last, base_is_aligned, empty_code_labels, find-iff, fits_each_copy,
@@ -28,7 +28,7 @@ from Rattle.link.specs.Lemmas.Sections use
     is_thread_local-section, rights_in-own, same_section-iff, start_of-first
 from Rattle.link.specs.Link use
     CanLink, Defines, MayUse, all_relocations, declared_symbols, definitions_of, is_cache, is_code,
-    is_from_runtime, locals_footprint, name_size, slot_size
+    is_from_runtime, locals_fotprint, name_size, slot_size
 from Rattle.link.specs.Memory use HasProgram, bytes_at, initial_bytes
 from Rattle.link.specs.Placement use AreTogether, IsInRange
 from Rattle.link.specs.Types.Layout use Layout
@@ -45,9 +45,9 @@ from RattleLemmas.Lists use get_or_zero, sum_by
 from RattleLemmas.Options use IsSome
 from RattleLemmas.Quantifiers use All, Contains
 from X86User.Linux.Execve.Loaded use ProcessImage
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, get_or-eq_default, length, length-append, length-replicate, replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, ◌++◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -202,7 +202,7 @@ mod _ {layout : Layout} {pointers rodata text variables : Bytes} (objects : List
   in_body_or_zeros _ (Code _) = inl body_has_sections.2
   in_body_or_zeros _ (Constant value) = inl (either (eqb (length value.pointers) 0))
     where
-      either : (test : Bool) → IsInBody (cond test Rodata Data)
+      either : (test : Bol) → IsInBody (cond test Rodata Data)
       either true = body_has_sections.1
       either false = body_has_sections.3
   in_body_or_zeros _ (Variable _) = inl body_has_sections.3
@@ -240,7 +240,7 @@ mod _ {layout : Layout} {pointers rodata text variables : Bytes} (objects : List
               ∙ sym (zeros-index (size_of it.contents) i))
       ]
 
-  abbrev are_together : (test : Contents → Bool) (section : Section)
+  abbrev are_together : (test : Contents → Bol) (section : Section)
       → ((it : Contents) → test it ≡ same_section section (section_of it))
       → (address_in layout (Marker PointersEnd) ≤ start_of layout.sizes section)
         × (end_of layout.sizes section ≤ address_in layout (Marker LocalsStart))
@@ -319,8 +319,8 @@ mod _ {layout : Layout} {pointers rodata text variables : Bytes} (objects : List
           get_or-eq_default body 0 {n = start - 4096 + i} (omega only body_has_sections.4)
           ∙ sym (zeros-index size i);
     locals_are_tight =
-        let same : locals_footprint (definitions_of objects)
-            ≡ room_for_all ThreadLocals (definitions_of objects) =
+        let same : locals_fotprint (definitions_of objects)
+            ≡ rom_for_all ThreadLocals (definitions_of objects) =
           λ i.
             sum_by
               (λ (it : Definition).

@@ -22,7 +22,7 @@ from Rattle.specializer.specs.Lemmas.Walk.Control.Progress {𝓁} use
     InFolding, InForking, copies_next_arm, ends_by_skipping, folding_ends, folding_starts,
     forking_starts, sequence_goes_on, sequence_starts, skips_arms, takes_this_arm
 from Rattle.specializer.specs.Lemmas.Walk.Control.Statements use
-    copies_block, copies_by_op, copies_loop, copies_storage
+    copies_block, copies_by_op, copies_lop, copies_storage
 from Rattle.specializer.specs.Lemmas.Walk.Sequences use in_body
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Basics use stays_if_whole, steady_after, walks_to
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Bodies {𝓁} use stored_after
@@ -47,7 +47,7 @@ from Rattle.stack.specs.Machine use CanResume, Finishes, Goes
 from Rattle.stack.types use step-Step as Step
 from RattleSpecializer.Code use Op
 from native.List use length, set
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -324,19 +324,19 @@ mod _ {now : Spot} {end : ℕ} where
             (it.is, it.at_end.0, it.at_end.1, how.at.inside.1) (it.pushed, it.bound)
             (from_there refl refl it.inside how.copies) closes.does (closes.no_leaf, closes.knows))
 
-  pub loop_ends :
-      {head loops : ℕ} (how : Resumed (Waiting.Loop head loops) now end) {ended : Builder}
+  pub lop_ends :
+      {head lops : ℕ} (how : Resumed (Waiting.Lop head lops) now end) {ended : Builder}
       → ended ≡ record now.b {
-        out = now.b.out ++ [ row_of Kind.EndLoop 16 0 0 0 head ];
+        out = now.b.out ++ [ row_of Kind.EndLop 16 0 0 0 head ];
         is_reachable = false;
       }
-      → CopiesControl now.g now.own how.from ended (record now.w { loops = loops }) end
-  loop_ends how {ended} closes =
+      → CopiesControl now.g now.own how.from ended (record now.w { lops = lops }) end
+  lop_ends how {ended} closes =
       let it = how.waits in
-      subst (λ x. CopiesControl now.g now.own how.from ended (record now.w { loops = x }) end)
+      subst (λ x. CopiesControl now.g now.own how.from ended (record now.w { lops = x }) end)
         (sym it.was)
         (in_body (
-          copies_loop _ _ _ _ _ _ _ how.at.found _ _ _ _ _ _ _ _ _
+          copies_lop _ _ _ _ _ _ _ how.at.found _ _ _ _ _ _ _ _ _
             (it.is, it.at_end.0, it.at_end.1, how.at.inside.1) it.forgets (it.pushed, refl)
             (from_there refl it.bound it.inside how.copies) closes))
 
@@ -381,7 +381,7 @@ mod _ {now : Spot} {end : ℕ} where
           let it = how.waits.chosen in
           let back =
             is_after_call _
-              (can_inline_last (at_call how.at it.is) how.at.found it.finds it.chooses it.is_some
+              (can_inline_last (at_call how.at it.is) how.at.found it.finds it.choses it.is_some
                 how.waits.is_last)
               (how.waits.enters.inlines _ _ _ _ _ how.copies leaves)
               (intact_after_callee how.steady leaves) in
@@ -394,7 +394,7 @@ mod _ {now : Spot} {end : ℕ} where
       last_callee_ends binds =
           let it = how.waits.chosen in
           copies_by_op _ _ _ _ _ _ _ how.at.found Kind.Call it.is (
-            inlines_last _ _ _ _ _ _ _ _ _ _ how.at.found it.finds _ it.chooses _ it.is_some _ _ _
+            inlines_last _ _ _ _ _ _ _ _ _ _ how.at.found it.finds _ it.choses _ it.is_some _ _ _
               how.waits.is_last (how.waits.enters.inlines _ _ _ _ _ how.copies leaves) binds)
 
     mod _ {variable done : ℕ}
@@ -409,8 +409,8 @@ mod _ {now : Spot} {end : ℕ} where
           CanCopyFrom now.g caller how.waits.b chosen.w call caller.len
             (IsInlinable how.waits.b chosen.w row chosen.code (Returns.Joined variable done) call)
       could_join =
-          can_inline_joined (at_call how.at chosen.is) how.at.found chosen.finds chosen.chooses
-            chosen.is_some _ how.waits.looks how.waits.leaves how.waits.added how.waits.pushed
+          can_inline_joined (at_call how.at chosen.is) how.at.found chosen.finds chosen.choses
+            chosen.is_some _ how.waits.loks how.waits.leaves how.waits.added how.waits.pushed
 
       pub has_joined :
           Inlines now.g caller how.waits.b new chosen.w later row chosen.code
@@ -426,13 +426,13 @@ mod _ {now : Spot} {end : ℕ} where
             ended.is_reachable ≡ false
             → CopiesControl now.g caller (record how.from { position = call }) ended later call
         nothing_joins is_over = copies_by_op _ _ _ _ _ _ _ how.at.found Kind.Call chosen.is (
-            joins_nothing _ _ _ _ _ _ _ _ _ _ how.at.found chosen.finds _ chosen.chooses _
-              chosen.is_some _ _ how.waits.looks how.waits.leaves _ _ _ _ _ _ _ how.waits.added
+            joins_nothing _ _ _ _ _ _ _ _ _ _ how.at.found chosen.finds _ chosen.choses _
+              chosen.is_some _ _ how.waits.loks how.waits.leaves _ _ _ _ _ _ _ how.waits.added
               how.waits.pushed has_joined closes.does (closes.no_leaf, closes.knows) is_over)
 
         pub value_joins : {last : Builder} {final : Walker} {value : ℕ}
             → (final ≡ bound caller call later value) × (ended.is_reachable ≡ true)
-            → AddsNoLeaf ended last × Touches ended last (λ _. 0 < ended.floor)
+            → AddsNoLeaf ended last × Touches ended last (λ _. 0 < ended.flor)
             → DoesIf
                 (variable < length ended.variables)
                 ended last
@@ -440,8 +440,8 @@ mod _ {now : Spot} {end : ℕ} where
                 (λ scene a b. Gets scene a b variable value)
             → CopiesControl now.g caller (record how.from { position = call }) last final call
         value_joins binds moves gets = copies_by_op _ _ _ _ _ _ _ how.at.found Kind.Call chosen.is (
-            joins_value _ _ _ _ _ _ _ _ _ _ how.at.found chosen.finds _ chosen.chooses _
-              chosen.is_some _ _ how.waits.looks how.waits.leaves _ _ _ _ _ _ _ how.waits.added
+            joins_value _ _ _ _ _ _ _ _ _ _ how.at.found chosen.finds _ chosen.choses _
+              chosen.is_some _ _ how.waits.loks how.waits.leaves _ _ _ _ _ _ _ how.waits.added
               how.waits.pushed has_joined closes.does (closes.no_leaf, closes.knows) _ _ _ binds
               moves gets)
 

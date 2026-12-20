@@ -7,43 +7,43 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Target use max_type_size, x86_64
 from RattleLanguage.Types use Concrete, Declarations, a_const, from_args, scalar
 from RattleTableRuntime.Language use field_offset, field_type, follow_path
 from RattleTableRuntime.Meaning use Caller, InFunctionFrame, Memory, Postcondition, in_cache
-from RattleTableRuntime.Proofs.Layouts use lays_out
-from RattleTableRuntime.Proofs.Rules use Returns, counts, enter
-from RattleTableRuntime.Proofs.Shapes.BuiltIn use count_word, elements_fit
-from RattleTableRuntime.Proofs.Shapes.Definitions use is_among_all
-from RattleTableRuntime.Proofs.Shapes.Drafts use Words, with_words, ◌&◌
-from RattleTableRuntime.Proofs.Shapes.Headers use built_from
-from RattleTableRuntime.Proofs.Shapes.Opening use finds_slots, in_item, opens_one
-from RattleTableRuntime.Proofs.Shapes.Origins use
+from RattleTableRuntime.Profs.Layouts use lays_out
+from RattleTableRuntime.Profs.Rules use Returns, counts, enter
+from RattleTableRuntime.Profs.Shapes.BuiltIn use count_word, elements_fit
+from RattleTableRuntime.Profs.Shapes.Definitions use is_among_all
+from RattleTableRuntime.Profs.Shapes.Drafts use Words, with_words, ◌&◌
+from RattleTableRuntime.Profs.Shapes.Headers use built_from
+from RattleTableRuntime.Profs.Shapes.Opening use finds_slots, in_item, opens_one
+from RattleTableRuntime.Profs.Shapes.Origins use
     HasShape, IsNamed, has_own_shape, is_field, origin_of, recipe_of_type_spec, undeclared
-from RattleTableRuntime.Proofs.Shapes.Rows use has_header, has_variant
-from RattleTableRuntime.Proofs.Steps.Forcing use owns_its_slots
-from RattleTableRuntime.Proofs.Steps.Recipes use argument_word, type_header_at, unit_fits
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Shapes.Rows use has_header, has_variant
+from RattleTableRuntime.Profs.Steps.Forcing use owns_its_slots
+from RattleTableRuntime.Profs.Steps.Recipes use argument_word, type_header_at, unit_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTables.Encoding use HasUnit, past
 from RattleTables.Format use field_type_step, maybe_uninit_head, offset_step
 from RattleTables.Metadata use HasLayout, is_scalar_type
 from RattleTables.Prepared use IsLaidOut
-from RattleTables.Proofs.Growing use still_laid_out
-from RattleTables.Proofs.Lists use element_at, inspect, is_inside, value_in
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.Growing use still_laid_out
+from RattleTables.Profs.Lists use element_at, inspect, is_inside, value_in
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Recipe use slots_owner
 from RattleTables.Requests use FieldPath, along, field_in
 from RattleTables.Steps use arguments_of
 from RattleTables.Stored use Tables
 from RattleTables.Table use Table, value_table, word_at
 from RattleTables.View use Extends, Represents, View
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -141,8 +141,8 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
           (ap (layout_of caller.executable.program.declarations) (sym it.is_instance)
             ∙ laid_out.1.has_layout)
 
-    field_offset_spec : {room : ℕ} {Then : Postcondition}
-        → 16 < room
+    field_offset_spec : {rom : ℕ} {Then : Postcondition}
+        → 16 < rom
         → (field_in caller.executable.program.declarations ty variant number ≡ none
             → caller.MayAbort)
         → Continues tables words
@@ -151,7 +151,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                 ≡ some (n, own))
               × (is_some (layout_of caller.executable.program.declarations own) ≡ true))
             Then
-        → Calls caller room field_offset [ table, variant, number ] (with_words tables words) Then
+        → Calls caller rom field_offset [ table, variant, number ] (with_words tables words) Then
     field_offset_spec deep fails done = enter caller (omega only deep) (refl,
         λ _ _. (_, in_cache laid_out.1.words.1, (omega only, (omega only,
           (λ is_scalar. fails (
@@ -173,7 +173,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                       let counted =
                         count_word caller ty built.3 is_cache laid_out.0
                           (ap (λ (list : List Table). get_elem? list 1) it.arguments) in
-                      let given = λ (b : Bool) (test : ltb number (max 1 built.3) ≡ b).
+                      let given = λ (b : Bol) (test : ltb number (max 1 built.3) ≡ b).
                         it.field variant number
                         ∙ ap (λ c. only_if {A = ℕ × Concrete} c (number * it.layout.size, built.2))
                             test in
@@ -244,13 +244,13 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                                 done _ tables words is_cache (same_view _) (λ _ _. refl) (field.own,
                                     alike ∙ field.is_found, field.has_layout))))))))))))))))
 
-    field_type_spec : {room : ℕ} {Then : Postcondition} (offset : ℕ) (own : Concrete)
-        → 16 < room
+    field_type_spec : {rom : ℕ} {Then : Postcondition} (offset : ℕ) (own : Concrete)
+        → 16 < rom
         → field_in caller.executable.program.declarations ty variant number ≡ some (offset, own)
         → (layout_of caller.executable.program.declarations own ≡ none → caller.MayAbort)
         → Continues tables words (λ n later. IsLaidOut caller.executable later n own) Then
-        → Calls caller room field_type [ table, variant, number ] (with_words tables words) Then
-    field_type_spec {room} {Then} offset own deep found fails done =
+        → Calls caller rom field_type [ table, variant, number ] (with_words tables words) Then
+    field_type_spec {rom} {Then} offset own deep found fails done =
         let exists : ¬ (field_in caller.executable.program.declarations ty variant number ≡ none) =
           λ lacks. none-ne-some _ (sym lacks ∙ found) in
         let origin = origin_of caller is_cache laid_out (
@@ -312,7 +312,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                                 (is_owner : now.view.table_at owner
                                   ≡ some (slots_owner it.id (from_args it.arguments))).
                               opens_one caller it.at it.arguments it.right_count it.has_recipe
-                                may_run_out valid scratch owner is_owner (room - 1) _ declared own
+                                may_run_out valid scratch owner is_owner (rom - 1) _ declared own
                                 (omega only deep)
                                 (λ lacks. none-ne-some _ (
                                   sym lacks
@@ -332,7 +332,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                                   → InFunctionFrame index
                                   → opened index ≡ words index)
                                 (address : ℕ) (represents : Represents middle.view address own).
-                              lays_out caller may_run_out {words = opened} {room = room - 1}
+                              lays_out caller may_run_out {words = opened} {rom = rom - 1}
                                 {Then = Then} address own (omega only deep) valid represents fails
                                 λ later new later_cache grows result kept.
                                   done _ later new later_cache (step then grows)
@@ -343,7 +343,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                             (type_header_at caller.is_linked it.at).1,
                             (λ plain.
                               finds_slots caller it.at it.arguments it.right_count it.has_recipe
-                                may_run_out is_cache words table (room - 1) (omega only deep) plain
+                                may_run_out is_cache words table (rom - 1) (omega only deep) plain
                                 _
                                 λ owner after grown made.
                                   let (_, _, has_position, has_operand, fits, opens) =
@@ -373,7 +373,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                     ]
                   ]))
       where
-        is_second : (b : Bool) (n : ℕ) (inner : Concrete)
+        is_second : (b : Bol) (n : ℕ) (inner : Concrete)
             → only_if {A = ℕ × Concrete} b (n, inner) ≡ some (offset, own)
             → inner ≡ own
         is_second true _ _ same = λ j. (some-injective _ _ same j).1
@@ -448,8 +448,8 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
         lacks
 
   pub follow_path_spec :
-      {room : ℕ} {memory : Memory} (table at opcode : ℕ) (ty : Concrete) (path : FieldPath)
-      → 18 ≤ room
+      {rom : ℕ} {memory : Memory} (table at opcode : ℕ) (ty : Concrete) (path : FieldPath)
+      → 18 ≤ rom
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view table ty
       → (opcode ≡ offset_step) ⊎ (opcode ≡ field_type_step)
@@ -459,7 +459,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
           → HasUnit caller.executable (past at (i * 2 + 4)) pair.0
             × HasUnit caller.executable (past at (i * 2 + 5)) pair.1)
       → (along caller.executable.program.declarations path ty ≡ none → caller.MayAbort)
-      → Returns caller room follow_path [ table, at ] memory λ result after.
+      → Returns caller rom follow_path [ table, at ] memory λ result after.
         0 < result
         × ((is_some (layout_of caller.executable.program.declarations ty) ≡ true)
             × (is_some (along caller.executable.program.declarations path ty) ≡ true))
@@ -469,7 +469,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
               × (opcode ≡ field_type_step
                   → IsLaidOut caller.executable after.tables.view result last.1))
         × ((i : ℕ) → InFunctionFrame i → after.scratch_word i ≡ memory.scratch_word i)
-  follow_path_spec {room} {memory} table at opcode ty path deep is_cache represents is_opcode
+  follow_path_spec {rom} {memory} table at opcode ty path deep is_cache represents is_opcode
         has_head has_pair fails Then done =
       enter caller (omega only deep) (refl,
         λ _ any_index any_variant any_number _.
@@ -556,7 +556,7 @@ mod _ (caller : Caller) (may_run_out : caller.MayRunOut) where
                         let goes_on =
                           field_type_spec middle_cache other
                             (still_laid_out step caller.executable it.laid_out) pair.0 pair.1
-                            {room = room - 1}
+                            {rom = rom - 1}
                             {Then = λ result.
                               Again [ result, at, offset + n, i, pair.0, pair.1, n ]}
                             n own (omega only deep) found

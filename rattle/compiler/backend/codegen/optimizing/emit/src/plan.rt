@@ -28,7 +28,7 @@ use object::{Runtime, Symbol};
 use x64::{AluOp, Coding, Imm, Inst, Mem, Op, RSP, Rm};
 use x64_asm::Item;
 
-/// The stack has room below its limit for the runtime. A function may use this much before it
+/// The stack has rom below its limit for the runtime. A function may use this much before it
 /// checks.
 pub const UNCHECKED_SIZE: u32 = 3072;
 
@@ -39,9 +39,9 @@ pub enum Need {
     Nothing,
     /// It ends the process.
     Trap,
-    /// A function, which may find too little stack as it starts.
+    /// A function, which may find to little stack as it starts.
     Function,
-    /// A routine, which counts on the room below the limit.
+    /// A routine, which counts on the rom below the limit.
     Routine,
 }
 
@@ -54,14 +54,14 @@ pub enum Stance {
     Bare,
     Either,
     /// This far above its place below the frame, in a run of pushes or pops.
-    Stacking { is_popping: bool, height: u32 },
+    Stacking { is_popping: bol, height: u32 },
 }
 
 /// What holds on each way to an item.
 #[derive(Clone, Copy)]
 pub struct Mark {
     pub stance: Stance,
-    pub is_checked: bool,
+    pub is_checked: bol,
 }
 
 /// The marks of a label's item and of the next.
@@ -74,7 +74,7 @@ pub struct Marks {
 #[derive(Drop)]
 pub struct Plan {
     /// The function checks the stack as it starts.
-    pub is_checked: bool,
+    pub is_checked: bol,
     /// By item. The items after these are framed.
     pub marks: Vec<Mark>,
     /// By label.
@@ -131,7 +131,7 @@ pub fn need(graph: &Graph, id: FnId) -> Need
 
 /// Whether the first item takes the whole of a small frame. A larger one is checked before it is
 /// taken, so that `rsp` stays within a page of the limit, where a signal's handler would write.
-pub fn takes_frame(items: &[Item], size: u32) -> bool
+pub fn takes_frame(items: &[Item], size: u32) -> bol
     ensures { IsTrue result → spec.TakesFrame items.now size }
 {
     let Some(
@@ -152,7 +152,7 @@ pub fn takes_frame(items: &[Item], size: u32) -> bool
     size <= UNCHECKED_SIZE && reg.n == RSP.n && *value > 0 && *value as i64 + 8 == size as i64
 }
 
-pub fn raises_rsp(op: Op) -> bool
+pub fn raises_rsp(op: Op) -> bol
     ensures { result ≡ spec.raises_rsp op }
 {
     match op {
@@ -165,7 +165,7 @@ pub fn raises_rsp(op: Op) -> bool
     }
 }
 
-fn comes_back(graph: &Graph, item: &Item) -> bool
+fn comes_back(graph: &Graph, item: &Item) -> bol
     ensures { IsFalse result → NeverReturnsTo graph.now item.now }
 {
     match item {
@@ -192,7 +192,7 @@ pub fn prompt(graph: &Graph, items: &[Item], frame: Frame) -> Plan
     }
 }
 
-fn flows(from: Stance, to: Stance) -> bool
+fn flows(from: Stance, to: Stance) -> bol
     ensures { result ≡ spec_flows (stance_of from) (stance_of to) }
 {
     match (from, to) {
@@ -204,13 +204,13 @@ fn flows(from: Stance, to: Stance) -> bool
     }
 }
 
-fn follows(from: Mark, to: Mark) -> bool
+fn follows(from: Mark, to: Mark) -> bol
     ensures { IsTrue result → Follows from to }
 {
     flows(from.stance, to.stance) && (from.is_checked || !to.is_checked)
 }
 
-fn is_same(first: Mark, second: Mark) -> bool
+fn is_same(first: Mark, second: Mark) -> bol
     ensures { IsTrue result → first ≡ second }
 {
     let same_stance = matches!(
@@ -222,7 +222,7 @@ fn is_same(first: Mark, second: Mark) -> bool
     same_stance && first.is_checked == second.is_checked
 }
 
-fn may_switch(from: Stance, to: Stance, size: u32) -> bool
+fn may_switch(from: Stance, to: Stance, size: u32) -> bol
     ensures { IsTrue result → MaySwitch size from to }
 {
     match (from, to) {
@@ -232,7 +232,7 @@ fn may_switch(from: Stance, to: Stance, size: u32) -> bool
     }
 }
 
-fn reaches(plan: &Plan, from: Mark, to: Label) -> bool
+fn reaches(plan: &Plan, from: Mark, to: Label) -> bol
     ensures { IsTrue result → Follows from (label_at plan.now to.id).here }
 {
     match plan.label(to) {
@@ -241,7 +241,7 @@ fn reaches(plan: &Plan, from: Mark, to: Label) -> bool
     }
 }
 
-fn may_call(need: Need, here: Mark, next: Mark, size: u32) -> bool
+fn may_call(need: Need, here: Mark, next: Mark, size: u32) -> bol
     ensures { IsTrue result → MayCall size need here next }
 {
     let is_framed = matches!(here.stance, Stance::Framed);
@@ -253,7 +253,7 @@ fn may_call(need: Need, here: Mark, next: Mark, size: u32) -> bool
     }
 }
 
-fn closes(op: Op, size: u32) -> bool
+fn closes(op: Op, size: u32) -> bol
     ensures { IsTrue result → spec.Closes size op }
 {
     match op {
@@ -266,19 +266,19 @@ fn closes(op: Op, size: u32) -> bool
     }
 }
 
-fn leaves(item: &Item) -> bool
+fn leaves(item: &Item) -> bol
     ensures { result ≡ is_exit (some item.now) }
 {
     matches!(item, Item::Inst { inst: Inst::Ret } | Item::Tail { .. })
 }
 
-fn exits(items: &[Item], index: usize) -> bool
+fn exits(items: &[Item], index: usize) -> bol
     ensures { IsTrue result → is_exit (get_elem__ items.now index) ≡ true }
 {
     index < items.len() && leaves(&items[index])
 }
 
-fn unmakes(item: &Item) -> bool
+fn unmakes(item: &Item) -> bol
     ensures { result ≡ spec_is_closing (some item.now) }
 {
     match item {
@@ -289,13 +289,13 @@ fn unmakes(item: &Item) -> bool
     }
 }
 
-fn is_closing(items: &[Item], index: usize) -> bool
+fn is_closing(items: &[Item], index: usize) -> bol
     ensures { IsTrue result → spec_is_closing (get_elem__ items.now index) ≡ true }
 {
     index < items.len() && unmakes(&items[index])
 }
 
-fn clears(item: &Item) -> bool
+fn clears(item: &Item) -> bol
     ensures { result ≡ spec_is_clearing (some item.now) }
 {
     matches!(
@@ -306,14 +306,14 @@ fn clears(item: &Item) -> bool
     )
 }
 
-fn is_clearing(items: &[Item], index: usize) -> bool
+fn is_clearing(items: &[Item], index: usize) -> bol
     ensures { IsTrue result → spec_is_clearing (get_elem__ items.now index) ≡ true }
 {
     index < items.len() && clears(&items[index])
 }
 
 /// Whether the code unmakes the frame here, perhaps after it clears the upper halves.
-fn closes_from(items: &[Item], index: usize) -> bool
+fn closes_from(items: &[Item], index: usize) -> bol
     requires { index < 2 ^ 63 + 1 }
     ensures { IsTrue result → closes_at items.now index }
 {
@@ -352,7 +352,7 @@ pub fn stored_to(op: Op) -> Option<u32>
     }
 }
 
-fn may_pop(items: &[Item], index: usize, distance: u32, here: Mark, next: Mark, size: u32) -> bool
+fn may_pop(items: &[Item], index: usize, distance: u32, here: Mark, next: Mark, size: u32) -> bol
     requires { index < 2 ^ 63 × distance < 2 ^ 31 }
     ensures { IsTrue result → MayPop size distance here next (closes_at items.now (index + 1)) }
 {
@@ -369,7 +369,7 @@ fn may_pop(items: &[Item], index: usize, distance: u32, here: Mark, next: Mark, 
     }
 }
 
-fn may_push(op: Op, from: u32, here: Mark, next: Mark) -> bool
+fn may_push(op: Op, from: u32, here: Mark, next: Mark) -> bol
     ensures { IsTrue result → MayPush op from here next }
 {
     let Some(distance) = stored_to(op) else {
@@ -396,7 +396,7 @@ fn may_operate(
     next: Mark,
     size: u32,
     named: &mut Locs,
-) -> bool
+) -> bol
     requires { (8 < size × size < 2 ^ 31) × index < 2 ^ 63 }
     ensures {
         IsTrue result
@@ -449,7 +449,7 @@ fn fits(
     item: &Item,
     size: u32,
     named: &mut Locs,
-) -> bool
+) -> bol
     requires { (8 < size × size < 2 ^ 31) × index < 2 ^ 63 }
     ensures { IsTrue result → FitsHere graph.now items.now plan.now size index item.now }
 {
@@ -487,7 +487,7 @@ fn fits(
 }
 
 /// A trap pushes below the return address, which has to be no part of the area.
-pub fn may_wait(items: &[Item], frame: Frame) -> bool
+pub fn may_wait(items: &[Item], frame: Frame) -> bol
     ensures { IsTrue result → IsSound items.now frame }
 {
     let used = 8 * frame.outgoing as u64 + frame.area as u64;
@@ -495,7 +495,7 @@ pub fn may_wait(items: &[Item], frame: Frame) -> bool
 }
 
 /// Only operations stand in a run of pushes or pops.
-fn stacks_well(item: &Item, stance: Stance, size: u32) -> bool
+fn stacks_well(item: &Item, stance: Stance, size: u32) -> bol
     ensures { IsTrue result → StacksWell size stance (some item.now) }
 {
     match (stance, item) {
@@ -510,7 +510,7 @@ fn stacks_well(item: &Item, stance: Stance, size: u32) -> bool
     }
 }
 
-fn stacks_well_at(items: &[Item], index: usize, stance: Stance, size: u32) -> bool
+fn stacks_well_at(items: &[Item], index: usize, stance: Stance, size: u32) -> bol
     ensures { IsTrue result → StacksWell size stance (get_elem__ items.now index) }
 {
     if index < items.len() {
@@ -520,7 +520,7 @@ fn stacks_well_at(items: &[Item], index: usize, stance: Stance, size: u32) -> bo
     }
 }
 
-fn all_stack_well(items: &[Item], plan: &Plan, size: u32) -> bool
+fn all_stack_well(items: &[Item], plan: &Plan, size: u32) -> bol
     ensures {
         IsTrue result
         → (i : ℕ) → StacksWell size (mark_at plan.now i).stance (get_elem__ items.now i)
@@ -535,7 +535,7 @@ fn all_stack_well(items: &[Item], plan: &Plan, size: u32) -> bool
 }
 
 /// Whether the function may make its frame, check the stack, push and pop as the plan has it.
-pub fn is_right(graph: &Graph, items: &[Item], frame: Frame, plan: &Plan) -> bool
+pub fn is_right(graph: &Graph, items: &[Item], frame: Frame, plan: &Plan) -> bol
     requires is_sound { IsSound items.now frame }
     requires is_short { length items.now < 2 ^ 30 }
     ensures { IsTrue result → IsPlanned graph.now items.now frame plan.now }

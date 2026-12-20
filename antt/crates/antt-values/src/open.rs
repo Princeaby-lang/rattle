@@ -18,7 +18,7 @@ impl Val {
 }
 
 impl Machine<'_> {
-    pub fn is_op(&mut self, d: DefId) -> bool {
+    pub fn is_op(&mut self, d: DefId) -> bol {
         self.def_row(d).op != 0
     }
 }

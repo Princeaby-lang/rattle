@@ -7,32 +7,32 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleMachine.History use History, Location, Message, View, collide, conflict, same_location
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Buffered, Patch, after_action, assigned, patched, stores
-from RattleThreads.Proofs.Foresight use MayAppend, Tags
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Foresight use MayAppend, Tags
+from RattleThreads.Profs.Landing.Facts use
     IsAmong, IsSorted, among_back, among_front, among_parts, collide_commutes, either_true,
     found_after, joined_twice, map_joined, never_both, none_or_some, not_both, one_true, patched_at,
     patched_off, same_location_commutes, same_location_or_not, same_location_path,
     same_location_self, sorted_joined, sorted_parts, true_or_false
-from RattleThreads.Proofs.Landing.Ghost use
+from RattleThreads.Profs.Landing.Ghost use
     IsMail, Lands, LandsAfter, Mail, MailListed, MailSettled, mail_spared, message_of, scene_of,
     spared_by
-from RattleThreads.Proofs.Landing.Invariant use
+from RattleThreads.Profs.Landing.Invariant use
     AnyPuts, Final, IsCoherent, IsSettled, Release, Scene, Unseen, final_of_equal
-from RattleThreads.Proofs.Landing.Ledger use HoldsNothing, Ledger, atomic_at
-from RattleThreads.Proofs.Landing.Performing use Accessed
-from RattleThreads.Proofs.Landing.Plain use appended_puts, puts_appended
-from RattleThreads.Proofs.Landing.Queue use
+from RattleThreads.Profs.Landing.Ledger use HoldsNothing, Ledger, atomic_at
+from RattleThreads.Profs.Landing.Performing use Accessed
+from RattleThreads.Profs.Landing.Plain use appended_puts, puts_appended
+from RattleThreads.Profs.Landing.Queue use
     Entry, QueueFirm, QueuePuts, drained_puts_nothing, new_is_due_last, queue_appended, to_appended
-from RattleThreads.Proofs.Landing.Reading use accessed_views, no_held_conflict
-from RattleThreads.Proofs.Landing.Releases use
+from RattleThreads.Profs.Landing.Reading use accessed_views, no_held_conflict
+from RattleThreads.Profs.Landing.Releases use
     Carries, MayPublish, coherent_released, coherent_updated, final_hidden
-from RattleThreads.Proofs.Landing.Stores use
+from RattleThreads.Profs.Landing.Stores use
     AlsoPuts, coherent_restated, flat_is_patched, flat_off_patch
-from RattleThreads.Proofs.Landing.Views use
+from RattleThreads.Profs.Landing.Views use
     Spares, coherent_learned, coherent_recorded, coherent_reshaped, listed_puts, new_is_unseen,
     only_own_bars, with_access
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -95,7 +95,7 @@ spares_itself location other same =
     unless_same (collide location other) _
       (ap (same_location location) same ∙ same_location_self location)
   where
-    unless_same : (a b : Bool) → b ≡ true → a && true && not b ≡ false
+    unless_same : (a b : Bol) → b ≡ true → a && true && not b ≡ false
     unless_same a b it = grind_qf only it
 
 abbrev with_messages : Mail → Location → List Release → List Message → Mail
@@ -157,7 +157,7 @@ mail_rewritten before after {mail} holds location pending tail rewrites sorted =
             ];
     }
   where
-    if_different : (a b : Bool) → b ≡ false → a ≡ a && true && not b
+    if_different : (a b : Bol) → b ≡ false → a ≡ a && true && not b
     if_different a b it = grind_qf only it
 
 mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags ledger)
@@ -230,10 +230,10 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
     let_go = let_go;
   }
     where
-      must_be_same : (a b : Bool) → a ≡ true → a && true && not b ≡ false → b ≡ true
+      must_be_same : (a b : Bol) → a ≡ true → a && true && not b ≡ false → b ≡ true
       must_be_same a b one two = grind_qf only (one, two)
 
-      must_conflict : (a b c d : Bool)
+      must_conflict : (a b c d : Bol)
           → a ≡ true
           → c ≡ false
           → ¬ (a && (b || true) && not (c && true && d) ≡ false)

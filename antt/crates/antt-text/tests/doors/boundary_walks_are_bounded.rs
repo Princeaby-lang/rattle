@@ -6,7 +6,7 @@
 //! derivation of the eliminator. A Rust caller, like the reader of a cache artifact, builds terms
 //! with no parser in front, so a face can share subterms and be far larger as a tree than its
 //! nodes are many, or be nested deeper than the stack. Either is refused as a resource limit by
-//! the door the declaration is submitted to, and the session goes on.
+//! the dor the declaration is submitted to, and the session goes on.
 
 use crate::common;
 use crate::judged::judged;
@@ -86,7 +86,7 @@ fn with_face(g: &Globals, params: usize, face: impl FnOnce(&Terms, DataId) -> Tm
 type Face = dyn Fn(&Terms, DataId) -> TmId;
 
 /// What each way of submitting the declaration with `params` parameters and `face` answers, in a
-/// session of its own under `limits`: the one-shot door, then preparation and submission apart.
+/// session of its own under `limits`: the one-shot dor, then preparation and submission apart.
 /// After each answer the same session must still admit the declaration whose face is `leaf`.
 fn refusals(limits: Limits, params: usize, face: &Face) -> [Error; 2] {
     let goes_on = |g: &mut Globals| {
@@ -95,7 +95,7 @@ fn refusals(limits: Limits, params: usize, face: &Face) -> [Error; 2] {
     };
     let mut g = judged(Globals::with_limits(limits));
     let sig = with_face(&g, params, face);
-    let one_shot = g.add_data(&sig).expect_err("refused by the one-shot door");
+    let one_shot = g.add_data(&sig).expect_err("refused by the one-shot dor");
     goes_on(&mut g);
 
     let mut g = judged(Globals::with_limits(limits));
@@ -211,7 +211,7 @@ fn a_face_larger_as_a_tree_than_the_step_limit_is_refused() {
 }
 
 /// A front end acts on some kinds of error (the elaborator prunes dead positions and submits
-/// again), so a face too large to read must not hide what else is wrong with the signature.
+/// again), so a face to large to read must not hide what else is wrong with the signature.
 #[test]
 fn an_error_elsewhere_in_the_signature_is_reported_before_the_limit() {
     let answer = |levels| {
@@ -308,7 +308,7 @@ fn admission_on_trust_refuses_a_face_that_was_not_read_to_its_end() {
     let refusal = checking
         .worker(StackBudget::UNLIMITED)
         .admit_trusted(TrustedAdmission::granted_by_the_user(), item)
-        .expect_err("refused on trust too");
+        .expect_err("refused on trust to");
     assert_eq!(
         refusal.kind,
         ErrorKind::ResourceLimit,
@@ -348,10 +348,10 @@ fn a_load_of_several_items_installs_nothing_from_the_refused_one_on() {
     admits_an_honest_declaration(&mut g);
 }
 
-/// Preparation goes by the session's limits at that moment. If they are too small for the face, the
+/// Preparation goes by the session's limits at that moment. If they are to small for the face, the
 /// declaration is refused under any later limit.
 #[test]
-fn what_was_prepared_under_too_small_a_limit_is_never_admitted() {
+fn what_was_prepared_under_to_small_a_limit_is_never_admitted() {
     // the face is 2,047 nodes as a tree
     let (small, large) = (
         Limits::on(antt_terms::StackBudget::UNLIMITED).with_max_steps(1_000),

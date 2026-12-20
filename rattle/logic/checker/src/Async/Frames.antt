@@ -13,13 +13,13 @@ from RattleCoroutines.Frames {𝓁} use Slots, fframe, in_use, slot_address, tag
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Formula {𝓁} use Formula, fatom, fpoints, ftrue, fwand, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven
-from RattleOwnership.Values use bool_type, int_type, non_null_type, unit_type
+from RattleOwnership.Values use bol_type, int_type, non_null_type, unit_type
 from RattleTyping.Loans {𝓁} use has_key
 from native.List use length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
@@ -34,17 +34,17 @@ pub record FrameMemory : Type 0 where
 abbrev pub concrete_of_use : (concrete : ℕ → Concrete) → LocalUse → Concrete
 concrete_of_use concrete (a_value type) = concrete type
 concrete_of_use _ an_address = non_null_type
-concrete_of_use _ (a_flag _) = bool_type
+concrete_of_use _ (a_flag _) = bol_type
 concrete_of_use _ (a_scratch _) = unit_type
 
-abbrev pub vacancies : (concrete : ℕ → Concrete) → List LocalUse → (is_taken : ℕ → Bool) → Slots
+abbrev pub vacancies : (concrete : ℕ → Concrete) → List LocalUse → (is_taken : ℕ → Bol) → Slots
 vacancies _ [] _ = []
 vacancies concrete (it ∷ rest) is_taken =
     (concrete_of_use concrete it, cond (is_taken 0) in_use vacant)
     ∷ vacancies concrete rest λ i. is_taken (suc i)
 
 abbrev pub fgives_back : (inner outer : Concrete) → Pointer → Formula
-fgives_back inner outer p = fwand (fatom (has_room inner p)) (fatom (has_room outer p))
+fgives_back inner outer p = fwand (fatom (has_rom inner p)) (fatom (has_rom outer p))
 
 mod _ ⦃D : Declarations⦄ (M : FrameMemory) where
   abbrev pub slot_type : (slot : ℕ) → Concrete
@@ -79,7 +79,7 @@ mod _ ⦃D : Declarations⦄ (M : FrameMemory) where
       fpoints (slot_type slot) whole (slot_at slot) (value x) ⋆ fcopies value rest (slot ∷ taken)
 
   abbrev pub fany_state : Formula
-  fany_state = fatom (has_room (int_type Mir.u32) state_at)
+  fany_state = fatom (has_rom (int_type Mir.u32) state_at)
 
   -- A scene's `frame`. It has `lent` throughout, and the state is `at_end` once it has left the frame.
   abbrev pub task_frame :

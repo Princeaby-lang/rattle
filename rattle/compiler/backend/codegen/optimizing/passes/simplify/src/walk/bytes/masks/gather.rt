@@ -10,7 +10,7 @@ ghost {
   from Rattle.simplify.specs.Rules.Flagging use
     Beside, LinkBeside, Proposes, ProposesBoth, Reads, SideOk
 };
-ghost { from Rattle.simplify.specs.Walk.Lookup use Emits };
+ghost { from Rattle.simplify.specs.Walk.Lokup use Emits };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
 ghost { from RattleLemmas.Tests use Passes as T };
 ghost { from RattleLemmas.Widths use bytes };
@@ -20,7 +20,7 @@ use crate::walk::bytes::Byte;
 use crate::walk::bytes::masks::links::{Link, leaf};
 use crate::walk::bytes::masks::places::{lies_at, loaded_from, number, source, step_of};
 use crate::walk::bytes::masks::traced::{Bit, Flag, MAX_TESTS, TOP};
-use crate::walk::lanes::choosing::tops::fresh;
+use crate::walk::lanes::chosing::tops::fresh;
 use crate::walk::lanes::{moved, picks};
 use crate::walk::state::{Dest, Walk};
 use crate::walk::{arith, memory};
@@ -39,7 +39,7 @@ const TOPS: LaneOp = LaneOp::Vector { op: VectorOp::Tops };
 #[derive(Clone, Copy)]
 struct Tests {
     mask: Operand,
-    flipped: bool,
+    flipped: bol,
     after: u32,
 }
 
@@ -64,8 +64,8 @@ struct Side {
     of: Tests,
     first: u32,
     width: Width,
-    right: bool,
-    stepped: bool,
+    right: bol,
+    stepped: bol,
 }
 
 impl Side {
@@ -105,7 +105,7 @@ impl Side {
     }
 
     /// Whether memory holds the bytes in a row from `start` on.
-    fn lies_from(self, w: &Walk, start: Addr) -> bool
+    fn lies_from(self, w: &Walk, start: Addr) -> bol
         requires { WalkOk w.now × SideOk w.now self }
         ensures { T result → (k : ℕ) → k < bytes (width self.width) → Reads w.now start k }
     {
@@ -203,7 +203,7 @@ struct Words {
 
 /// One side of the tests for sixteen bits from `first` on. Where eight or fewer are left, both
 /// words are one.
-fn words(w: &mut Walk, of: Tests, first: u32, count: u32, right: bool) -> Option<Words>
+fn words(w: &mut Walk, of: Tests, first: u32, count: u32, right: bol) -> Option<Words>
     requires { WalkOk w.old × Live (out_of w.old) of.mask × (first ≤ 48) }
     ensures { ProposesBoth w.old w.new of.mask result }
 {
@@ -291,7 +291,7 @@ fn ones(count: u32) -> u64 {
     }
 }
 
-fn has_lines(w: &Walk, cond: Cond) -> bool {
+fn has_lines(w: &Walk, cond: Cond) -> bol {
     let spread = LaneOp::Vector {
         op: VectorOp::SpreadLow,
     };
@@ -312,7 +312,7 @@ fn cut_to(w: &mut Walk, found: Operand, count: u32) -> Operand
     arith::plain(w, Dest::Fresh, BinOp::And, size_for(count), found, low)
 }
 
-fn flip_if(w: &mut Walk, found: Operand, count: u32, flipped: bool) -> Operand
+fn flip_if(w: &mut Walk, found: Operand, count: u32, flipped: bol) -> Operand
     requires { WalkOk w.old × Live (out_of w.old) found }
     ensures { Emits w.old w.new (found ∷ []) (result ∷ []) }
 {
@@ -338,7 +338,7 @@ fn flags(w: &mut Walk, of: Tests, count: u32) -> Option<Operand>
 }
 
 /// How many tests come before the last in the lowest bit.
-fn before_last(w: &Walk, mask: Operand, flipped: bool) -> Option<u32>
+fn before_last(w: &Walk, mask: Operand, flipped: bol) -> Option<u32>
     requires { WalkOk w.now × Live (out_of w.now) mask }
 {
     for after in 0..MAX_TESTS {
@@ -355,14 +355,14 @@ fn before_last(w: &Walk, mask: Operand, flipped: bool) -> Option<u32>
 }
 
 /// Whether the bits join tests only when they are read the other way.
-pub fn is_flipped(w: &Walk, mask: Operand) -> bool
+pub fn is_flipped(w: &Walk, mask: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) mask }
 {
     before_last(w, mask, false).is_none()
 }
 
 /// A word that may be `mask`, whose low `count` bits are flags.
-pub fn mask(w: &mut Walk, mask: Operand, count: u32, flipped: bool) -> Option<Operand>
+pub fn mask(w: &mut Walk, mask: Operand, count: u32, flipped: bol) -> Option<Operand>
     requires { WalkOk w.old × Live (out_of w.old) mask }
     ensures { Proposes w.old w.new mask result }
 {

@@ -12,7 +12,7 @@ from RattleChecker.Tests use Test, always, for_every, is, isn't, passes, ◌&◌
 from RattleTyping.Loans {𝓁} use
     Key, Loans, Marks, after_end, behind, below, has_key, left, loans_fit, marks, node, only, right,
     shared_with
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -27,10 +27,10 @@ same_exact L (node m a b c) =
     & same_exact (below right L) b
     & same_exact (below behind L) c
 
-abbrev pub has_flags : (actual stated : List (ℕ × Bool)) → Test
+abbrev pub has_flags : (actual stated : List (ℕ × Bol)) → Test
 has_flags actual = for_every λ flag. is (has_flag actual flag)
 
-abbrev pub tie_fits : (known : List (ℕ × Bool)) (actual stated : Tie) → Test
+abbrev pub tie_fits : (known : List (ℕ × Bol)) (actual stated : Tie) → Test
 tie_fits known t u =
     is (damage_fits t.damage u.damage)
     & for_every (λ flag. is (has_key t.excluded flag || has_flag known (flag, false))) u.excluded
@@ -48,13 +48,13 @@ case_fits c d =
     & (is (loans_fit c.loans d.loans) & same_exact c.loans d.loans)
     & for_every (λ (u : Tie). meets_tie c (tie_on u.flag c.ties) u) d.ties
 
-abbrev pub fits_a_case : Case → List Case → Bool
+abbrev pub fits_a_case : Case → List Case → Bol
 fits_a_case _ [] = false
 fits_a_case c (d ∷ rest) = passes (case_fits c d) || fits_a_case c rest
 
 -- ---- Taking ties apart
 
-abbrev pub tells_more : Loans → Option Tie → Bool
+abbrev pub tells_more : Loans → Option Tie → Bol
 tells_more _ none = false
 tells_more L (some t) = not (damage_fits L t.damage)
 
@@ -69,7 +69,7 @@ abbrev pub split_each : List Case → List Case
 split_each [] = []
 split_each (c ∷ rest) = split_on c.ties c (split_each rest)
 
-abbrev pub split_unless : Bool → List Case → List Case
+abbrev pub split_unless : Bol → List Case → List Case
 split_unless true all = all
 split_unless false all = split_each all
 
@@ -101,14 +101,14 @@ either_loans (node m a b c) K =
     node (either_marks m (marks K)) (either_loans a (below left K)) (either_loans b (below right K))
       (either_loans c (below behind K))
 
--- The first list's flags that the second has too, or else those that it lacks.
-abbrev pub flags_among : (is_common : Bool) (these those : List (ℕ × Bool)) → List (ℕ × Bool)
+-- The first list's flags that the second has to, or else those that it lacks.
+abbrev pub flags_among : (is_common : Bol) (these those : List (ℕ × Bol)) → List (ℕ × Bol)
 flags_among _ [] _ = []
 flags_among is_common (it ∷ rest) those =
     let later = flags_among is_common rest those in
     cond (cond (has_flag those it) is_common (not is_common)) (it ∷ later) later
 
-abbrev pub flags_that_are : Bool → List (ℕ × Bool) → List ℕ
+abbrev pub flags_that_are : Bol → List (ℕ × Bol) → List ℕ
 flags_that_are _ [] = []
 flags_that_are b (it ∷ rest) =
     let later = flags_that_are b rest in cond (cond it.1 b (not b)) (it.0 ∷ later) later

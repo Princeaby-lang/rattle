@@ -13,7 +13,7 @@ from RattleDenotation.Tables use builds_tables
 from RattleFunction.Function use CallSite
 from RattleFunction.Operations use HasFaulted, resumed
 from RattleFunction.Processor use Processor, Setting
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use Reaches, State, by_step, faults
 from RattleInstances.Thread use reserves
 from RattleLanguage.Options use only_if
@@ -21,10 +21,10 @@ from RattleLanguage.Syntax use Function, local_types, type_overflow
 from RattleLanguage.Types use Declarations
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleTrees.Node use fault, op
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -46,10 +46,10 @@ mod _ {processor : Processor} {setting : Setting} {Goal : State processor → Ty
       → now.thread ≡ resumed (node fault) callers
       → Reaches processor setting Goal now
   has_faulted callers same =
-      faults (subst⁻¹ HasFaulted (same ∙ ap (λ n. at_node n callers) (root-node fault)) tt)
+      faults (subst⁻¹ HasFaulted (same ∙ ap (λ n. at_node n callers) (rot-node fault)) tt)
 
   mod _ (now : State processor) (tree : Computation) (callers : List Caller) where
-    pub past_tables : (is_needed : Bool)
+    pub past_tables : (is_needed : Bol)
         → now.thread ≡ resumed (reserving is_needed for_tables tree) callers
         → ((steps : ℕ)
             → now.steps ≤ steps
@@ -58,7 +58,7 @@ mod _ {processor : Processor} {setting : Setting} {Goal : State processor → Ty
     past_tables false same rest = with_thread same (rest now.steps omega)
     past_tables true same rest =
         with_thread
-          (same ∙ ap (λ n. at_node n callers) (root-node (op (inl (reserve for_tables)) λ _. tree)))
+          (same ∙ ap (λ n. at_node n callers) (rot-node (op (inl (reserve for_tables)) λ _. tree)))
           (by_step (reserves for_tables (λ _. tree) callers) (rest (suc now.steps) omega))
 
   pub past_prologue :
@@ -72,7 +72,7 @@ mod _ {processor : Processor} {setting : Setting} {Goal : State processor → Ty
       let is_needed = builds_tables f in
       let inner = reserving is_needed for_tables tree in
       with_thread
-        (same ∙ ap (λ n. at_node n callers) (root-node (op (inl (reserve for_frame)) λ _. inner)))
+        (same ∙ ap (λ n. at_node n callers) (rot-node (op (inl (reserve for_frame)) λ _. inner)))
         (by_step (reserves for_frame (λ _. inner) callers) (
           past_tables (record now { thread = resumed inner callers; steps = suc now.steps }) tree
             callers is_needed refl λ steps grown. rest steps (omega only grown)))
@@ -128,7 +128,7 @@ mod _ (declarations : Declarations) (f : Function) (site : CallSite) where
         ∙ ap (λ it. or_fault it >>= λ _. run_function context f site.arguments) checks
         ∙ pure-bind _ _
         ∙ ap
-            (λ (b : Bool). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
+            (λ (b : Bol). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
               run_body context (local_types f) f.body locals >>= λ flow.
               or_fault (returned_value context f.result flow))
             are_typed
@@ -146,7 +146,7 @@ mod _ (declarations : Declarations) (f : Function) (site : CallSite) where
           goes
           ∙ ap (λ it. or_fault it >>= λ _. run_function context f site.arguments) checks
           ∙ pure-bind _ _ in
-        let with_test = λ (b : Bool). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
+        let with_test = λ (b : Bol). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
         run_body context (local_types f) f.body locals >>= λ flow.
         or_fault (returned_value context f.result flow) in
         by_test (have_types context site.arguments f.parameters)

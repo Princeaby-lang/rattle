@@ -160,7 +160,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Applying it only substitutes.
-    pub(crate) fn is_line_of_values(&self, f: Val) -> bool {
+    pub(crate) fn is_line_of_values(&self, f: Val) -> bol {
         let kind = self.kind(f);
         kind == Kind::DimClo || kind == Kind::Delay && self.part(f, 0).tag() != Tag::Cell
     }

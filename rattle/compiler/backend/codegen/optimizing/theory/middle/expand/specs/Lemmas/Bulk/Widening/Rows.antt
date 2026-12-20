@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A block's rows, read as the lines of a loop.
+-- A block's rows, read as the lines of a lop.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.expand_theory.specs.Lemmas.Blocks use End-known, found_get, graph_block
 from Rattle.expand_theory.specs.Lemmas.Bulk.Sounding use known
-from Rattle.expand_theory.specs.Lemmas.Bulk.Widening use IsLoop, each_needed
+from Rattle.expand_theory.specs.Lemmas.Bulk.Widening use IsLop, each_needed
 from Rattle.expand_theory.specs.Running use old
-from Rattle.expand_theory.specs.Turning use Loop, Sound, Source, again, byte, loaded, size, turn
+from Rattle.expand_theory.specs.Turning use Lop, Sound, Source, again, byte, loaded, size, turn
 from Rattle.lower_build.specs.Written use lines_of
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Graph use End, Line, end_of, graph, line_of
@@ -16,12 +16,12 @@ from Rattle.mid.specs.Shape use Shaped
 from Rattle.mid.specs.TheConstants use INSTS
 from Rattle.mid.types use Addr, BinOp, Func, Inst, Operand
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
 
--- ---- a block's rows, as the lines of a loop
+-- ---- a block's rows, as the lines of a lop
 abbrev pub row : Func → ℕ → Inst
 row f i = get_or f.insts i Inst.Nop
 
@@ -51,7 +51,7 @@ StoredLines w to len second store (byte v) = (len ≡ 4) × (store ≡ Inst.Stor
 StoredLines w to len second store (again from d) =
     (len ≡ 5) × (second ≡ Inst.Load w d from) × (store ≡ Inst.Store w to (Operand.Reg d))
 
-pub turn_lines : (f : Func) (first len : ℕ) (l : Loop) (second store : Inst)
+pub turn_lines : (f : Func) (first len : ℕ) (l : Lop) (second store : Inst)
     → first + len ≤ length f.insts
     → row f first ≡ Inst.Move l.at (Operand.Reg l.phi)
     → row f (first + 1) ≡ second
@@ -60,7 +60,7 @@ pub turn_lines : (f : Func) (first len : ℕ) (l : Loop) (second store : Inst)
     → row f (first + len - 1) ≡ Inst.Move l.phi (Operand.Reg l.sum)
     → StoredLines l.w l.to len second store l.source
     → lines_of f first len ≡ (turn l).0
-turn_lines f first len l second store room r₀ r₁ r₂ r₃ r₄ stored = on l.source stored refl
+turn_lines f first len l second store rom r₀ r₁ r₂ r₃ r₄ stored = on l.source stored refl
   where
     on : (s : Source)
         → StoredLines l.w l.to len second store s
@@ -74,7 +74,7 @@ turn_lines f first len l second store room r₀ r₁ r₂ r₃ r₄ stored = on 
         let b = rw (is, i₂) at r₃ in
         let d = rw (is, i₃) at r₄ in
         let rows : rows_from f first 4 ≡ (turn l).0 = rw (r₀, a, b, d, e) refl in
-        rw is (lines_from f first 4 (rw is at room) ∙ rows)
+        rw is (lines_from f first 4 (rw is at rom) ∙ rows)
     on (loaded from x) (is, sec, st) e =
         let i₀ : first + 1 ≡ suc first = omega in
         let i₁ : first + 5 - 3 ≡ suc (suc first) = omega in
@@ -86,7 +86,7 @@ turn_lines f first len l second store room r₀ r₁ r₂ r₃ r₄ stored = on 
         let b = rw (is, i₂) at r₃ in
         let d = rw (is, i₃) at r₄ in
         let rows : rows_from f first 5 ≡ (turn l).0 = rw (r₀, z, a, b, d, e) refl in
-        rw is (lines_from f first 5 (rw is at room) ∙ rows)
+        rw is (lines_from f first 5 (rw is at rom) ∙ rows)
     on (again from x) (is, sec, st) e =
         let i₀ : first + 1 ≡ suc first = omega in
         let i₁ : first + 5 - 3 ≡ suc (suc first) = omega in
@@ -98,34 +98,34 @@ turn_lines f first len l second store room r₀ r₁ r₂ r₃ r₄ stored = on 
         let b = rw (is, i₂) at r₃ in
         let d = rw (is, i₃) at r₄ in
         let rows : rows_from f first 5 ≡ (turn l).0 = rw (r₀, z, a, b, d, e) refl in
-        rw is (lines_from f first 5 (rw is at room) ∙ rows)
+        rw is (lines_from f first 5 (rw is at rom) ∙ rows)
 
 -- the block with those lines
-pub turn_at : (f : Func) (h : ℕ) (l : Loop)
+pub turn_at : (f : Func) (h : ℕ) (l : Lop)
     → f.full ≡ false
     → h < f.nblocks
     → f.nblocks ≤ length f.blocks
     → lines_of f (block_row f h).insts.first (block_row f h).insts.len ≡ (turn l).0
     → end_of f (block_row f h).term ≡ (turn l).1
     → get_elem? (graph f).blocks h ≡ some (turn l)
-turn_at f h l whole near room lines end =
-    graph_block f h whole near room ∙ ap some (ap₂ (λ (x : List Line) (e : End). (x, e)) lines end)
+turn_at f h l whole near rom lines end =
+    graph_block f h whole near rom ∙ ap some (ap₂ (λ (x : List Line) (e : End). (x, e)) lines end)
 
 -- a block's rows stay below the end of the table
-pub block_room : (f : Func) (h : ℕ)
+pub block_rom : (f : Func) (h : ℕ)
     → Sized f
     → Shaped f
     → h < f.nblocks
     → (block_row f h).insts.first + (block_row f h).insts.len ≤ INSTS
-block_room f h sized shape near =
+block_rom f h sized shape near =
     let most = sized.ninsts in
     let many = sized.nblocks in
     let rows = sized.blocks in
     let fit = (shape.block_runs h (block_row f h) near (found_get f.blocks h no_block omega)).0 in
     omega
 
--- the block is a loop, by what each of its rows is
-pub is_Loop : (f : Func) (l : Loop) (second store : Inst)
+-- the block is a lop, by what each of its rows is
+pub is_Lop : (f : Func) (l : Lop) (second store : Inst)
     → Sized f
     → Shaped f
     → l.head < f.nblocks
@@ -139,10 +139,10 @@ pub is_Loop : (f : Func) (l : Loop) (second store : Inst)
     → StoredLines l.w l.to (block_row f l.head).insts.len second store l.source
     → end_of f (block_row f l.head).term ≡ (turn l).1
     → Sound l
-    → IsLoop f l
-is_Loop f l second store sized shape near r₀ r₁ r₂ r₃ r₄ stored end sound =
+    → IsLop f l
+is_Lop f l second store sized shape near r₀ r₁ r₂ r₃ r₄ stored end sound =
     let b = block_row f l.head in
-    let most = block_room f l.head sized shape near in
+    let most = block_rom f l.head sized shape near in
     let size = sized.insts in
     let many = sized.nblocks in
     let rows = sized.blocks in

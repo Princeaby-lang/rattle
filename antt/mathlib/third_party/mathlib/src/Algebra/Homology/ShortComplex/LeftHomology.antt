@@ -87,7 +87,7 @@ pub mod ShortComplex where
         comm₁₂, comm₁₂_assoc, comm₂₃
     unfoldable pub from mathlib.Algebra.Homology.ShortComplex.Basic.ShortComplex.Hom use id
 
-mod Root where
+mod Rot where
   pub mod ShortComplex where
     pub from mathlib.Algebra.Homology.ShortComplex.Basic.ShortComplex use zero
 
@@ -110,7 +110,7 @@ pub mod ShortComplex where
     -- `i : K ⟶ S.X₂` is a kernel of `g : S.X₂ ⟶ S.X₃`
     pub hi : IsLimit (KernelFork.of_ι i wi')
     -- the cokernel condition for `π`
-    pub wπ' : hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))) ≫ π ≐ 𝟘
+    pub wπ' : hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))) ≫ π ≐ 𝟘
     -- `π : K ⟶ H` is a cokernel of the induced morphism `S.f' : S.X₁ ⟶ K`
     pub hπ : IsColimit (CokernelCofork.of_π π wπ')
 
@@ -126,37 +126,37 @@ pub mod ShortComplex where
         wi s = dec s.wi'
 
         pub w_π : (s : LeftHomologyData S)
-            → s.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))) ≫ s.π ≡ 𝟘
+            → s.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))) ≫ s.π ≡ 𝟘
         w_π s = dec s.wπ'
 
       mod _ (S : ShortComplex 𝒞) ⦃kerS : HasKernel S.g⦄
-          ⦃cokS : HasCokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))⦄ where
+          ⦃cokS : HasCokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))⦄ where
         -- The chosen kernels and cokernels of the limits API give a `LeftHomologyData`
         abbrev pub of_has_kernel_of_has_cokernel : LeftHomologyData S
         of_has_kernel_of_has_cokernel = record {
           K = kernel S.g;
-          H = cokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)));
+          H = cokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)));
           i = kernel-ι S.g;
-          π = cokernel-π (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)));
+          π = cokernel-π (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)));
           wi' = unfold law in in_eq (kernel-condition S.g);
           hi = kernel_is_kernel S.g;
           wπ' =
               unfold law in
               in_eq (cokernel-condition (
                 (kernel_is_kernel S.g).lift
-                  (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))));
+                  (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))));
           hπ = cokernel_is_cokernel (
-              (kernel_is_kernel S.g).lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))));
+              (kernel_is_kernel S.g).lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))));
         }
 
         pub of_has_kernel_of_has_cokernel-π :
             of_has_kernel_of_has_cokernel.π ≡ cokernel-π
-              (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))
+              (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))
         of_has_kernel_of_has_cokernel-π = refl
 
         pub of_has_kernel_of_has_cokernel-H :
             of_has_kernel_of_has_cokernel.H ≡ cokernel
-              (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))
+              (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))
         of_has_kernel_of_has_cokernel-H = refl
 
         pub of_has_kernel_of_has_cokernel-i : of_has_kernel_of_has_cokernel.i ≡ kernel-ι S.g
@@ -167,7 +167,7 @@ pub mod ShortComplex where
 
       mod _ {S : ShortComplex 𝒞} where
         pub w_π_assoc : (s : LeftHomologyData S) {Z : C} (h : s.H ⟶⟨ 𝒞 ⟩ Z)
-            → s.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))) ≫ s.π ≫ h ≡ 𝟘 ≫ h
+            → s.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))) ≫ s.π ≫ h ≡ 𝟘 ≫ h
         w_π_assoc s h = rw (← Category.assoc) (Reassoc.eq-whisker' (dec s.wπ') h)
 
         pub wi_assoc : (s : LeftHomologyData S) {Z : C} (h : S.X₃ ⟶⟨ 𝒞 ⟩ Z) → s.i ≫ S.g ≫ h ≡ 𝟘 ≫ h
@@ -235,7 +235,7 @@ pub mod ShortComplex where
             (h : LeftHomologyData S) {A : C} (k : A ⟶⟨ 𝒞 ⟩ S.X₂) (x : A ⟶⟨ 𝒞 ⟩ S.X₁)
             (hx : k ≡ x ≫ S.f)
             → lift_k h k
-                  (unfold law in rw (hx, Category.assoc, Root.ShortComplex.zero, comp-zero) in_refl)
+                  (unfold law in rw (hx, Category.assoc, Rot.ShortComplex.zero, comp-zero) in_refl)
                 ≫ h.π
               ≡ 𝟘
         lift_k-π-eq-zero_of_boundary h k x hx =
@@ -245,7 +245,7 @@ pub mod ShortComplex where
             hk' =
                 ap (◌≫ S.g) hx
                 ∙ Category.assoc _ _ _
-                ∙ ap (x ≫◌) (Root.ShortComplex.zero S)
+                ∙ ap (x ≫◌) (Rot.ShortComplex.zero S)
                 ∙ comp-zero
 
             e2 : lift_k h k (in_eq hk') ≡ x ≫ f' h
@@ -259,7 +259,7 @@ pub mod ShortComplex where
           (h₁ : LeftHomologyData S) {A : C} (k : A ⟶⟨ 𝒞 ⟩ S.X₂) (x : A ⟶⟨ 𝒞 ⟩ S.X₁)
           (hx : k ≡ x ≫ S.f) {Z : C} (h₂ : h₁.H ⟶⟨ 𝒞 ⟩ Z)
           → lift_k h₁ k
-                (unfold law in rw (hx, Category.assoc, Root.ShortComplex.zero, comp-zero) in_refl)
+                (unfold law in rw (hx, Category.assoc, Rot.ShortComplex.zero, comp-zero) in_refl)
               ≫ h₁.π
               ≫ h₂
             ≡ 𝟘 ≫ h₂
@@ -394,7 +394,7 @@ pub mod ShortComplex where
                 (Fork.ext {g = 𝟘}
                   (Iso.refl 𝒞 c.pt)
                   unfold law in in_eq (simp Category.id-comp))).lift
-              (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))
+              (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))
             ≐ 𝟘
       unfolding Fork.ext Fork.mk_hom IsLimit.lift_cone_morphism IsLimit.mk_cone_morphism
           IsLimit.of_iso_limit
@@ -426,7 +426,7 @@ pub mod ShortComplex where
               in_eq (rw Category.comp-id (out_eq (of_is_limit_kernel_fork-f'-eq-zero S hf c hc)));
           hπ =
               CokernelCofork.IsColimit.of_id
-                (l.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                (l.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                 (of_is_limit_kernel_fork-f'-eq-zero S hf c hc);
         }
           where
@@ -463,7 +463,7 @@ pub mod ShortComplex where
 
         pub of_zeros-w_π : (hf : S.f ≐ 𝟘) (hg : S.g ≐ 𝟘)
             → (KernelFork.IsLimit.of_id S.g hg).lift
-                  (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))
+                  (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))
                 ≫ 𝟙⟨ 𝒞 ⟩ S.X₂
               ≐ 𝟘
         of_zeros-w_π hf hg = in_eq (rw (out_eq hf, zero-comp))
@@ -504,7 +504,7 @@ pub mod ShortComplex where
       mod _ {S : ShortComplex 𝒞} (h : LeftHomologyData S) {K' : C} where
         pub copy-w_π : {H' : C} (eK : K' ≅⟨ 𝒞 ⟩ h.K) (eH : H' ≅⟨ 𝒞 ⟩ h.H)
             → (IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                  (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))
+                  (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))
                 ≫ eK.hom
                 ≫ h.π
                 ≫ eH.inv
@@ -519,14 +519,14 @@ pub mod ShortComplex where
                   (in_eq (mathlib.Algebra.Homology.ShortComplex.Basic.ShortComplex.zero S))).pt}))
 
         pub copy-left : (eK : K' ≅⟨ 𝒞 ⟩ h.K)
-            → parallel_pair (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))) 𝟘
+            → parallel_pair (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))) 𝟘
                   $₁ ⇑ {F = WalkingParallelPair.zero ⟶ₛ WalkingParallelPair.one}
                       WalkingParallelPairHom.left
                 ≫ (Iso.symm eK).hom
               ≐ (Iso.refl 𝒞 S.X₁).hom
                 ≫ parallel_pair
                     ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                      (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                      (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                     𝟘
                   $₁ ⇑ {F = WalkingParallelPair.zero ⟶ₛ WalkingParallelPair.one}
                       WalkingParallelPairHom.left
@@ -535,21 +535,21 @@ pub mod ShortComplex where
         copy-left eK = in_eq (simp (Cone.category-comp-hom, Category.id-comp {obj = C} {X = S.X₁}))
 
         pub copy-right : (eK : K' ≅⟨ 𝒞 ⟩ h.K)
-            → parallel_pair (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))) 𝟘
+            → parallel_pair (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))) 𝟘
                   $₁ ⇑ {F = WalkingParallelPair.zero ⟶ₛ WalkingParallelPair.one}
                       WalkingParallelPairHom.right
                 ≫ (Iso.symm eK).hom
               ≐ (Iso.refl 𝒞 S.X₁).hom
                 ≫ parallel_pair
                     ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                      (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                      (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                     𝟘
                   $₁ ⇑ {F = WalkingParallelPair.zero ⟶ₛ WalkingParallelPair.one}
                       WalkingParallelPairHom.right
         copy-right eK = in_eq (simp (zero-comp, comp-zero))
 
         -- Given a left homology data `h` of a short complex `S`, we can construct another left
-        -- homology data by choosing another kernel and cokernel that are isomorphic to the ones in
+        -- homology data by chosing another kernel and cokernel that are isomorphic to the ones in
         -- `h`.
         abbrev pub copy : {H' : C} (eK : K' ≅⟨ 𝒞 ⟩ h.K) (eH : H' ≅⟨ 𝒞 ⟩ h.H) → LeftHomologyData S
         copy {H'} eK eH = record {
@@ -568,16 +568,16 @@ pub mod ShortComplex where
                   (Cocone.ext (Iso.symm eH) (
                     Cofork.mk_hom-w
                       {f = (IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                        (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))}
+                        (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))}
                       {g = 𝟘} {s = CokernelCofork.of_π (eK.hom ≫ h.π ≫ eH.inv) (copy-w_π eK eH)}
                       {t = (Cocone.precompose
                           (parallel_pair-ext
                             {F = parallel_pair
-                              (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                              (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                               𝟘}
                             {G = parallel_pair
                               ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                                (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                                (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                               𝟘}
                             (Iso.refl 𝒞 S.X₁) (Iso.symm eK) (copy-left eK) (copy-right eK)).inv).obj
                         (CokernelCofork.of_π h.π (in_eq (w_π h)))}
@@ -590,11 +590,11 @@ pub mod ShortComplex where
                       ((Cocone.precompose
                           (parallel_pair-ext
                             {F = parallel_pair
-                              (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                              (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                               𝟘}
                             {G = parallel_pair
                               ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                                (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                                (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                               𝟘}
                             (Iso.refl 𝒞 S.X₁)
                             (Iso.symm eK)
@@ -609,20 +609,20 @@ pub mod ShortComplex where
                 let e : (⇓
                         (parallel_pair-ext
                           {F = parallel_pair
-                            (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))) 𝟘}
+                            (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))) 𝟘}
                           {G = parallel_pair
                             ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                              (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                              (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                             𝟘}
                           (Iso.refl 𝒞 S.X₁) (Iso.symm eK) (copy-left eK) (copy-right eK)).inv).app
                       WalkingParallelPair.one
                     ≡ (Iso.symm eK).inv =
                   parallel_pair-ext_inv-app
                     {F = parallel_pair
-                      (h.hi.lift (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S)))) 𝟘}
+                      (h.hi.lift (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S)))) 𝟘}
                     {G = parallel_pair
                       ((IsKernel.iso_kernel S.g (eK.hom ≫ h.i) h.hi eK in_refl).lift
-                        (KernelFork.of_ι S.f (in_eq (Root.ShortComplex.zero S))))
+                        (KernelFork.of_ι S.f (in_eq (Rot.ShortComplex.zero S))))
                       𝟘}
                     (Iso.refl 𝒞 S.X₁) (Iso.symm eK) (copy-left eK) (copy-right eK)
                     WalkingParallelPair.one in
@@ -688,7 +688,7 @@ pub mod ShortComplex where
 
       instance pub of_has_kernel_of_has_cokernel :
           {S : ShortComplex 𝒞} ⦃kerS : HasKernel S.g⦄
-          ⦃cokS : HasCokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))⦄
+          ⦃cokS : HasCokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))⦄
           → HasLeftHomology S
       of_has_kernel_of_has_cokernel {S} = mk' (LeftHomologyData.of_has_kernel_of_has_cokernel S)
 
@@ -1672,7 +1672,7 @@ pub mod ShortComplex where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) ⦃zmC : HasZeroMorphisms 𝒞⦄
       ⦃kerC : HasKernels 𝒞⦄ ⦃cokC : HasCokernels 𝒞⦄ where
     -- The left homology functor `ShortComplex C ⥤ 𝒞`, where the left homology of a short complex
-    -- `S` is understood as a cokernel of the obvious map
+    -- `S` is understod as a cokernel of the obvious map
     -- `to_cycles S : S.X₁ ⟶ cycles S` where `cycles S` is a
     -- kernel of `S.g : S.X₂ ⟶ S.X₃`.
     abbrev pub left_homology_functor : ShortComplexᶜ 𝒞 ⥤ 𝒞
@@ -1682,36 +1682,36 @@ pub mod ShortComplex where
           obj = λ S.
               let instance iS =
                 cokC.has_colimit S.X₁ (kernel S.g)
-                  (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+                  (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
               left_homology S;
           map = λ X.
               let instance iX =
                 cokC.has_colimit X.X₁ (kernel X.g)
-                  (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                  (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
               λ Y.
                 let instance iY =
                   cokC.has_colimit Y.X₁ (kernel Y.g)
-                    (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                    (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                 left_homology_map;
           map_id' = λ X.
               let instance iX =
                 cokC.has_colimit X.X₁ (kernel X.g)
-                  (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                  (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
               in_eq (left_homology_map-id X);
           map_comp' =
               unfold law in
               λ X.
                 let instance iX =
                   cokC.has_colimit X.X₁ (kernel X.g)
-                    (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                    (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
                 λ Y.
                   let instance iY =
                     cokC.has_colimit Y.X₁ (kernel Y.g)
-                      (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                      (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                   λ Z.
                     let instance iZ =
                       cokC.has_colimit Z.X₁ (kernel Z.g)
-                        (kernel-lift Z.g Z.f (in_eq (Root.ShortComplex.zero Z))) in
+                        (kernel-lift Z.g Z.f (in_eq (Rot.ShortComplex.zero Z))) in
                     λ f g. in_eq (left_homology_map-comp f g);
         }
 
@@ -1724,38 +1724,38 @@ pub mod ShortComplex where
           obj = λ S.
               let instance iS =
                 cokC.has_colimit S.X₁ (kernel S.g)
-                  (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+                  (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
               cycles S;
           map = λ X.
               let instance iX =
                 cokC.has_colimit X.X₁ (kernel X.g)
-                  (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                  (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
               λ Y.
                 let instance iY =
                   cokC.has_colimit Y.X₁ (kernel Y.g)
-                    (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                    (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                 cycles_map;
           map_id' =
               unfold law in
               λ X.
                 let instance iX =
                   cokC.has_colimit X.X₁ (kernel X.g)
-                    (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                    (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
                 in_eq (cycles_map-id X);
           map_comp' =
               unfold law in
               λ X.
                 let instance iX =
                   cokC.has_colimit X.X₁ (kernel X.g)
-                    (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                    (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
                 λ Y.
                   let instance iY =
                     cokC.has_colimit Y.X₁ (kernel Y.g)
-                      (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                      (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                   λ Z.
                     let instance iZ =
                       cokC.has_colimit Z.X₁ (kernel Z.g)
-                        (kernel-lift Z.g Z.f (in_eq (Root.ShortComplex.zero Z))) in
+                        (kernel-lift Z.g Z.f (in_eq (Rot.ShortComplex.zero Z))) in
                     λ f g. in_eq (cycles_map-comp f g);
         }
 
@@ -1765,11 +1765,11 @@ pub mod ShortComplex where
         → let instance iX =
             cokC.has_colimit X.X₁
               (kernel X.g)
-              (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+              (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
           let instance iY =
             cokC.has_colimit Y.X₁
               (kernel Y.g)
-              (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+              (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
           left_homology_functor 𝒞 $₁ φ ≡ left_homology_map φ
     left_homology_functor-map φ = refl
 
@@ -1777,7 +1777,7 @@ pub mod ShortComplex where
         → let instance iS =
             cokC.has_colimit S.X₁
               (kernel S.g)
-              (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+              (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
           (left_homology_functor 𝒞).obj S ≡ left_homology S
     left_homology_functor-obj S = refl
 
@@ -1785,11 +1785,11 @@ pub mod ShortComplex where
         → let instance iX =
             cokC.has_colimit X.X₁
               (kernel X.g)
-              (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+              (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
           let instance iY =
             cokC.has_colimit Y.X₁
               (kernel Y.g)
-              (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+              (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
           cycles_functor 𝒞 $₁ φ ≡ cycles_map φ
     cycles_functor-map φ = refl
 
@@ -1797,7 +1797,7 @@ pub mod ShortComplex where
         → let instance iS =
             cokC.has_colimit S.X₁
               (kernel S.g)
-              (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+              (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
           (cycles_functor 𝒞).obj S ≡ cycles S
     cycles_functor-obj S = refl
 
@@ -1813,28 +1813,28 @@ pub mod ShortComplex where
         app = λ S.
             let instance iS =
               cokC.has_colimit S.X₁ (kernel S.g)
-                (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+                (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
             left_homology_π S;
         naturality' =
             enc
               {P = (x : ShortComplex 𝒞)
                 → let instance ix =
                     cokC.has_colimit x.X₁ (kernel x.g)
-                      (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                      (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                   (x' : ShortComplex 𝒞)
                   → let instance ix' =
                       cokC.has_colimit x'.X₁ (kernel x'.g)
-                        (kernel-lift x'.g x'.f (in_eq (Root.ShortComplex.zero x'))) in
+                        (kernel-lift x'.g x'.f (in_eq (Rot.ShortComplex.zero x'))) in
                     (φ : x ⟶⟨ ShortComplexᶜ 𝒞 ⟩ x')
                     → cycles_map φ ≫ left_homology_π x' ≐ left_homology_π x ≫ left_homology_map φ}
               λ x.
                 let instance ix =
                   cokC.has_colimit x.X₁ (kernel x.g)
-                    (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                    (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                 λ x.
                   let instance ix' =
                     cokC.has_colimit x.X₁ (kernel x.g)
-                      (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                      (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                   λ φ. in_eq (sym (left_homology_π_naturality φ));
       })
 
@@ -1844,7 +1844,7 @@ pub mod ShortComplex where
       → let instance iS =
           cokC.has_colimit S.X₁
             (kernel S.g)
-            (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+            (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
         (⇓ (left_homology_π_nat_trans 𝒞)).app S ≡ left_homology_π S
   unfolding left_homology_π_nat_trans
   left_homology_π_nat_trans-app C S = refl
@@ -1860,28 +1860,28 @@ pub mod ShortComplex where
         app = λ S.
             let instance iS =
               cokC.has_colimit S.X₁ (kernel S.g)
-                (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+                (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
             i_cycles S;
         naturality' =
             enc
               {P = (X : ShortComplex 𝒞)
                 → let instance iX =
                     cokC.has_colimit X.X₁ (kernel X.g)
-                      (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                      (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
                   (Y : ShortComplex 𝒞)
                   → let instance iY =
                       cokC.has_colimit Y.X₁ (kernel Y.g)
-                        (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                        (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                     (f : X ⟶⟨ ShortComplexᶜ 𝒞 ⟩ Y)
                     → cycles_functor 𝒞 $₁ f ≫ i_cycles Y ≐ i_cycles X ≫ π₂ 𝒞 $₁ f}
               λ X.
                 let instance iX =
                   cokC.has_colimit X.X₁ (kernel X.g)
-                    (kernel-lift X.g X.f (in_eq (Root.ShortComplex.zero X))) in
+                    (kernel-lift X.g X.f (in_eq (Rot.ShortComplex.zero X))) in
                 λ Y.
                   let instance iY =
                     cokC.has_colimit Y.X₁ (kernel Y.g)
-                      (kernel-lift Y.g Y.f (in_eq (Root.ShortComplex.zero Y))) in
+                      (kernel-lift Y.g Y.f (in_eq (Rot.ShortComplex.zero Y))) in
                   λ f. in_eq (cycles_map-i f);
       })
 
@@ -1891,7 +1891,7 @@ pub mod ShortComplex where
       → let instance iS =
           cokC.has_colimit S.X₁
             (kernel S.g)
-            (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+            (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
         (⇓ (i_cycles_nat_trans 𝒞)).app S ≡ i_cycles S
   unfolding i_cycles_nat_trans left_homology_data
   i_cycles_nat_trans-app C S = refl
@@ -1907,28 +1907,28 @@ pub mod ShortComplex where
         app = λ S.
             let instance iS =
               cokC.has_colimit S.X₁ (kernel S.g)
-                (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+                (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
             to_cycles S;
         naturality' =
             enc
               {P = (x : ShortComplex 𝒞)
                 → let instance ix =
                     cokC.has_colimit x.X₁ (kernel x.g)
-                      (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                      (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                   (x' : ShortComplex 𝒞)
                   → let instance ix' =
                       cokC.has_colimit x'.X₁ (kernel x'.g)
-                        (kernel-lift x'.g x'.f (in_eq (Root.ShortComplex.zero x'))) in
+                        (kernel-lift x'.g x'.f (in_eq (Rot.ShortComplex.zero x'))) in
                     (φ : x ⟶⟨ ShortComplexᶜ 𝒞 ⟩ x')
                     → (⇓ φ).τ₁ ≫ to_cycles x' ≐ to_cycles x ≫ cycles_map φ}
               λ x.
                 let instance ix =
                   cokC.has_colimit x.X₁ (kernel x.g)
-                    (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                    (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                 λ x.
                   let instance ix' =
                     cokC.has_colimit x.X₁ (kernel x.g)
-                      (kernel-lift x.g x.f (in_eq (Root.ShortComplex.zero x))) in
+                      (kernel-lift x.g x.f (in_eq (Rot.ShortComplex.zero x))) in
                   λ φ. in_eq (sym (to_cycles_naturality φ));
       })
 
@@ -1938,7 +1938,7 @@ pub mod ShortComplex where
       → let instance iS =
           cokC.has_colimit S.X₁
             (kernel S.g)
-            (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) in
+            (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) in
         (⇓ (to_cycles_nat_trans 𝒞)).app S ≡ to_cycles S
   unfolding left_homology_data to_cycles_nat_trans
   to_cycles_nat_trans-app C S = refl
@@ -1992,7 +1992,7 @@ pub mod ShortComplex where
         pub of_epi_of_is_iso_of_mono-τ₁-comp-lift-eq-f' :
             (h : LeftHomologyData S₁) ⦃isoφ : IsIso (⇓ φ).τ₂⦄ (wi : (h.i ≫ (⇓ φ).τ₂) ≫ S₂.g ≐ 𝟘)
             (hi : IsLimit (KernelFork.of_ι (h.i ≫ (⇓ φ).τ₂) wi))
-            → (⇓ φ).τ₁ ≫ hi.lift (KernelFork.of_ι S₂.f (in_eq (Root.ShortComplex.zero S₂))) ≐ f' h
+            → (⇓ φ).τ₁ ≫ hi.lift (KernelFork.of_ι S₂.f (in_eq (Rot.ShortComplex.zero S₂))) ≐ f' h
         of_epi_of_is_iso_of_mono-τ₁-comp-lift-eq-f' h wi hi =
             let eq = Fork.IsLimit.lift-ι hi in
             in_eq (
@@ -2121,13 +2121,13 @@ pub mod ShortComplex where
                         (Category.assoc b _ _ ∙ hb ∙ sym (f x hx) ∙ sym (Category.assoc _ _ _))))
 
             hf'' :
-                hi.lift (KernelFork.of_ι S₁.f (in_eq (Root.ShortComplex.zero S₁))) ≡ (⇓ φ).τ₁ ≫ f' h
+                hi.lift (KernelFork.of_ι S₁.f (in_eq (Rot.ShortComplex.zero S₁))) ≡ (⇓ φ).τ₁ ≫ f' h
             hf'' =
-                let hf' : hi.lift (KernelFork.of_ι S₁.f (in_eq (Root.ShortComplex.zero S₁)))
+                let hf' : hi.lift (KernelFork.of_ι S₁.f (in_eq (Rot.ShortComplex.zero S₁)))
                       ≫ h.i
                       ≫ CategoryTheory.inv (⇓ φ).τ₂
                     ≡ S₁.f =
-                  Fork.IsLimit.lift-ι {t = KernelFork.of_ι S₁.f (in_eq (Root.ShortComplex.zero S₁))}
+                  Fork.IsLimit.lift-ι {t = KernelFork.of_ι S₁.f (in_eq (Rot.ShortComplex.zero S₁))}
                     hi in
                 (cancel_Mono h.i ⦃monof = mono_i h⦄).0 (
                   (cancel_Mono (CategoryTheory.inv (⇓ φ).τ₂)).0 (
@@ -2142,7 +2142,7 @@ pub mod ShortComplex where
                         ∙ ap (S₁.f ≫◌) (IsIso.hom-inv-id _)
                         ∙ Category.comp-id S₁.f)))
 
-            wπ : hi.lift (KernelFork.of_ι S₁.f (in_eq (Root.ShortComplex.zero S₁))) ≫ h.π ≡ 𝟘
+            wπ : hi.lift (KernelFork.of_ι S₁.f (in_eq (Rot.ShortComplex.zero S₁))) ≫ h.π ≡ 𝟘
             wπ =
                 ap (◌≫ h.π) hf''
                 ∙ Category.assoc (⇓ φ).τ₁ _ h.π
@@ -2150,7 +2150,7 @@ pub mod ShortComplex where
                 ∙ comp-zero
 
             d : {Z : C} (x : h.K ⟶⟨ 𝒞 ⟩ Z)
-                → hi.lift (KernelFork.of_ι S₁.f (in_eq (Root.ShortComplex.zero S₁))) ≫ x ≡ 𝟘
+                → hi.lift (KernelFork.of_ι S₁.f (in_eq (Rot.ShortComplex.zero S₁))) ≫ x ≡ 𝟘
                 → f' h ≫ x ≡ 𝟘
             d x hx = (cancel_Epi (⇓ φ).τ₁).0 (rw (← Category.assoc, ← hf'', hx, comp-zero) refl)
 
@@ -2406,7 +2406,7 @@ pub mod ShortComplex where
       pub lift_cycles-left_homology_π-eq-zero_of_boundary :
           ⦃lhS : HasLeftHomology S⦄ (x : A ⟶⟨ 𝒞 ⟩ S.X₁) (hx : k ≡ x ≫ S.f)
           → lift_cycles S k
-                (unfold law in rw (hx, Category.assoc, Root.ShortComplex.zero, comp-zero) in_refl)
+                (unfold law in rw (hx, Category.assoc, Rot.ShortComplex.zero, comp-zero) in_refl)
               ≫ left_homology_π S
             ≡ 𝟘
       unfolding left_homology_π lift_cycles
@@ -2419,7 +2419,7 @@ pub mod ShortComplex where
         {A : C} (k : A ⟶⟨ 𝒞 ⟩ S.X₂) ⦃lhS : HasLeftHomology S⦄ (x : A ⟶⟨ 𝒞 ⟩ S.X₁) (hx : k ≡ x ≫ S.f)
         {Z : C} (h : left_homology S ⟶⟨ 𝒞 ⟩ Z)
         → lift_cycles S k
-              (unfold law in rw (hx, Category.assoc, Root.ShortComplex.zero, comp-zero) in_refl)
+              (unfold law in rw (hx, Category.assoc, Rot.ShortComplex.zero, comp-zero) in_refl)
             ≫ left_homology_π S
             ≫ h
           ≡ 𝟘 ≫ h
@@ -2542,7 +2542,7 @@ pub mod ShortComplex where
             }))
 
       pub has_cokernel : ⦃kerS : HasKernel S.g⦄
-          → HasCokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))
+          → HasCokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))
       has_cokernel =
           let h = left_homology_data S in
           let this = HasColimit.mk' (Nonempty.intro (record {
@@ -2551,7 +2551,7 @@ pub mod ShortComplex where
           })) in
           recode (
             HasColimit.of_iso
-              {G = parallel_pair (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S))) 𝟘}
+              {G = parallel_pair (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S))) 𝟘}
               ⦃colF = this⦄
               (parallel_pair-ext (Iso.refl 𝒞 S.X₁)
                 (IsLimit.cone_point_unique_up_to_iso (kernel_is_kernel S.g) h.hi)
@@ -2566,9 +2566,9 @@ pub mod ShortComplex where
       {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) ⦃zmC : HasZeroMorphisms 𝒞⦄
       {S : ShortComplex 𝒞} ⦃lhS : HasLeftHomology ⦃𝒞 = 𝒞⦄ S⦄ ⦃kerS : HasKernel ⦃𝒞 = 𝒞⦄ S.g⦄
       ⦃cokS : let instance i𝒞 = 𝒞 in
-        HasCokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))⦄
+        HasCokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))⦄
       → let instance i𝒞 = 𝒞 in
-        left_homology S ≅⟨ 𝒞 ⟩ cokernel (kernel-lift S.g S.f (in_eq (Root.ShortComplex.zero S)))
+        left_homology S ≅⟨ 𝒞 ⟩ cokernel (kernel-lift S.g S.f (in_eq (Rot.ShortComplex.zero S)))
   left_homology-Iso-cokernel_lift 𝒞 {S} =
       LeftHomologyData.left_homology_iso ⦃𝒞 = 𝒞⦄
         (LeftHomologyData.of_has_kernel_of_has_cokernel ⦃𝒞 = 𝒞⦄ S)

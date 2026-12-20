@@ -28,9 +28,9 @@ def requireMonitor : Sem Unit := do
     udIf (!(← shows .userMonitor))
 
 /-- A hypervisor may skip MONITOR or MWAIT and the checks of its operands. -/
-def skippedByHost : Sem Bool := do anyBoolIf ((← cpu).has .hypervisor)
+def skippedByHost : Sem Bol := do anyBolIf ((← cpu).has .hypervisor)
 
-def upperRcxSet : Sem Bool := do return (← regs).in64BitMode && (← gpr .rcx) &&& high32 != 0#64
+def upperRcxSet : Sem Bol := do return (← regs).in64BitMode && (← gpr .rcx) &&& high32 != 0#64
 
 def monitorOperand (seg : Seg) (addressSize : Size16Up) (address : Gpr) : Sem Loc := do
   let r ← regs
@@ -62,10 +62,10 @@ def armMonitor (seg : Seg) (addressSize : Size16Up) : Sem Unit := do
 /-- ECX of MWAIT and MWAITX. -/
 abbrev WaitOptions := Bits 32
 
-def WaitOptions.breaksWhenMasked (x : WaitOptions) : Bool := x.bit 0
+def WaitOptions.breaksWhenMasked (x : WaitOptions) : Bol := x.bit 0
 /-- Only MWAITX has a timer. -/
-def WaitOptions.timed (x : WaitOptions) : Bool := x.bit 1
-def WaitOptions.monitorless (x : WaitOptions) : Bool := x.bit 2
+def WaitOptions.timed (x : WaitOptions) : Bol := x.bit 1
+def WaitOptions.monitorless (x : WaitOptions) : Bol := x.bit 2
 
 /-- Each option needs a feature. -/
 def waitOptions (known : List (Nat × Feature)) : Sem WaitOptions := do
@@ -75,7 +75,7 @@ def waitOptions (known : List (Nat × Feature)) : Sem WaitOptions := do
   pure options
 
 /-- A hypervisor that performs the wait need not show `waitSkipsDebug`. -/
-def skipsDebug : Sem Bool := do return (← shows .waitSkipsDebug) && !(← skippedByHost)
+def skipsDebug : Sem Bol := do return (← shows .waitSkipsDebug) && !(← skippedByHost)
 
 /-- RF may stay set, and a pending trap may wait as after a load of SS. -/
 def maySkipDebug : Sem Unit := do
@@ -95,7 +95,7 @@ def untimedWait (options : WaitOptions) : Sem Unit := do
 def userWait (control : Gpr) : Sem Unit := do
   requireTsc
   gpIf ((← readGpr .b32 control) >>> 1 != 0#32)
-  setOnlyFlag .cf (← anyBool)
+  setOnlyFlag .cf (← anyBol)
 
 def WaitInstr.run : WaitInstr → Sem Unit
   | .monitor seg addressSize => do

@@ -41,13 +41,13 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Signed use high_lt, low_lt, pro
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Instructions use read
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-leb, false_unless_Passes, le_of_Passes-leb, true_of_Passes
 from RattleLemmas.Tests use differ
-from RattleLemmas.Widths use bits, of_bool, of_ℤ, to_ℤ
+from RattleLemmas.Widths use bits, of_bol, of_ℤ, to_ℤ
 from RattleLemmas.Words use low_part, sign_bit, truncate
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use mod-eq_of_lt, mul_comm
-from std.Bool use Bool, beq, cond, false, not, true
+from std.Bol use Bol, beq, cond, false, not, true
 from std.List use List
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -179,7 +179,7 @@ sets_tells o o' f ρ same e =
     rw e (over_flag o'.kind o'.s _ _ (cut-lt (size o'.s) _) (cut-lt (size o'.s) _) ∙ ap some same)
 
 -- ---- operands in the other order
-owed_lt : (m : Bool) (y n : ℕ) → y < n → cond m y 0 < n
+owed_lt : (m : Bol) (y n : ℕ) → y < n → cond m y 0 < n
 owed_lt true y n h = h
 owed_lt false y n h = omega
 
@@ -235,7 +235,7 @@ negative Size.S32 b =
 negative Size.S64 b =
     rw (zero_word (size Size.S64)) (signed_below (size Size.S64) _ (cut-lt (size Size.S64) b))
 
-abbrev pub less : Size → ℕ → ℕ → Bool
+abbrev pub less : Size → ℕ → ℕ → Bol
 less s x y =
     compare Cond.Slt (width (width_of s)) (truncate (width (width_of s)) x)
       (truncate (width (width_of s)) y)
@@ -269,7 +269,7 @@ difference_apart s r a b e =
           difference_more (size s) _ _ (cut-lt (size s) a) (cut-lt (size s) b) in
     rw (more, size_is s, negative s b) (apart_from_sign _ _)
 
-by_sign : (m v : Bool) → differ m v ≡ pick (not m) v
+by_sign : (m v : Bol) → differ m v ≡ pick (not m) v
 by_sign true true = refl
 by_sign true false = refl
 by_sign false true = refl
@@ -324,8 +324,8 @@ product_apart s h g l a b eh eg el =
       refl
 
 -- two flags differ as words where they differ
-pub flags_apart : (w : Width) (x y : Bool)
-    → compare Cond.Ne (width w) (truncate (width w) (of_bool x)) (truncate (width w) (of_bool y))
+pub flags_apart : (w : Width) (x y : Bol)
+    → compare Cond.Ne (width w) (truncate (width w) (of_bol x)) (truncate (width w) (of_bol y))
       ≡ differ x y
 unfolding compare
 flags_apart Width.W8 true true = refl
@@ -345,20 +345,20 @@ flags_apart Width.W64 true false = refl
 flags_apart Width.W64 false true = refl
 flags_apart Width.W64 false false = refl
 
-pub differ_turned : (x y : Bool) → differ x y ≡ differ y x
+pub differ_turned : (x y : Bol) → differ x y ≡ differ y x
 differ_turned true true = refl
 differ_turned true false = refl
 differ_turned false true = refl
 differ_turned false false = refl
 
-picked_twice : (k w v : Bool) → pick k (pick w v) ≡ pick (beq w k) v
+picked_twice : (k w v : Bol) → pick k (pick w v) ≡ pick (beq w k) v
 picked_twice true true v = refl
 picked_twice true false v = refl
 picked_twice false true v = refl
 picked_twice false false true = refl
 picked_twice false false false = refl
 
-pub pick_not : (k v : Bool) → pick k (not v) ≡ pick (not k) v
+pub pick_not : (k v : Bol) → pick k (not v) ≡ pick (not k) v
 pick_not true v = refl
 pick_not false true = refl
 pick_not false false = refl
@@ -368,7 +368,7 @@ pub list_back :
 list_back rs f h = rw (← f.same_point) h
 
 -- the same finding, of another test, at an earlier point of the line
-pub found_as : (c c₁ : Cx) (X Y : Words → Bool) (o : Over)
+pub found_as : (c c₁ : Cx) (X Y : Words → Bol) (o : Over)
     → SameFrame c c₁
     → ((area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m → Y ρ ≡ X ρ)
     → Found c₁ X o
@@ -378,11 +378,11 @@ found_as c c₁ X Y o f same h = ((list_back _ f h.0.0, list_back _ f h.0.1),
     λ area ρ m p. let q = h.2 area ρ m (rw (past_same c c₁ f) p) in (q.0, same area ρ m p ∙ q.1))
 
 pub found_on :
-    (c c₁ : Cx) (X : Words → Bool) (o : Over) → SameFrame c c₁ → Found c X o → Found c₁ X o
+    (c c₁ : Cx) (X : Words → Bol) (o : Over) → SameFrame c c₁ → Found c X o → Found c₁ X o
 found_on c c₁ X o f h = ((list_on _ f h.0.0, list_on _ f h.0.1), rw f.same_source h.1,
     λ area ρ m p. h.2 area ρ m (rw (← past_same c c₁ f) p))
 
-pub says_as : (c c₁ : Cx) (X Y : Words → Bool) (r : Option Over)
+pub says_as : (c c₁ : Cx) (X Y : Words → Bol) (r : Option Over)
     → SameFrame c c₁
     → ((area : ℕ) (ρ : Words) (m : Mem) → Past area (past_of c) ρ m → Y ρ ≡ X ρ)
     → Says c₁ X r
@@ -390,7 +390,7 @@ pub says_as : (c c₁ : Cx) (X Y : Words → Bool) (r : Option Over)
 says_as c c₁ X Y Option.none f same h = tt
 says_as c c₁ X Y (Option.some o) f same h = found_as c c₁ X Y o f same h
 
-pub found_kept : (c : Cx) (X : Words → Bool) (o : Over) (k : Bool)
+pub found_kept : (c : Cx) (X : Words → Bol) (o : Over) (k : Bol)
     → Found c X o
     → Found c (λ ρ. pick k (X ρ)) (kept o k)
 found_kept c X o k h = (h.0, h.1,
@@ -401,12 +401,12 @@ pub eq_not_ne : (w : Width) (a b : Operand) (ρ : Words)
 unfolding compare
 eq_not_ne w a b ρ = by (eqb _ _)
   where
-    by : (x : Bool) → x ≡ not (not x)
+    by : (x : Bol) → x ≡ not (not x)
     by true = refl
     by false = refl
 
 -- the move leaves the word that the select takes
-pub takes_no : (v : Bool) (a b : ℕ) → cond (not v) b a ≡ cond v a b
+pub takes_no : (v : Bol) (a b : ℕ) → cond (not v) b a ≡ cond v a b
 takes_no true a b = refl
 takes_no false a b = refl
 

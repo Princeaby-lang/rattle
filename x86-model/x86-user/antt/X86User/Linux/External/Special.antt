@@ -6,7 +6,7 @@ use X86.Base.Address.{pageBytes}
 use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, List, Nat, [], addBits, addNat, eqBits, eqNat, eqOption, max, min, mulBits, mulNat, none,
+  Bol, List, Nat, [], addBits, addNat, eqBits, eqNat, eqOption, max, min, mulBits, mulNat, none,
   some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.AccessKind.{read, write}
@@ -24,7 +24,7 @@ use X86User.Abi.Sysno.Sysno.{
 }
 use X86User.Linux.Descriptors.{ownFds}
 use X86User.Linux.External.Marshal.{expectAsIn, expectFaults, external}
-use X86User.Linux.External.Sockets.{ethtool, listInterfaces}
+use X86User.Linux.External.Sockets.{ethtol, listInterfaces}
 use X86User.Linux.Mm.PageRange.{pageOf}
 use X86User.Linux.Mm.Pages.{MmState-bufferMustFault, MmState-mayGrowTo, MmState-mustFault}
 use X86User.Linux.Mm.UserCopy.{copyFromUser, failIfFaults, splitByPage}
@@ -49,7 +49,7 @@ onlyFailing world = do void world; unmodelled
 
 -- The model has one table of descriptors for a process, so a thread that takes a copy must be
 -- alone.
-unfoldable pub unshareFds : (copies : Bool) (world : M U64) → M U64
+unfoldable pub unshareFds : (copies : Bol) (world : M U64) → M U64
 unshareFds copies world = do
   demand (! copies || List.length (← get).threads == 1)
   result ← world
@@ -83,7 +83,7 @@ queryMaps a world = do
 -- ## Results that depend on the state
 
 -- A process keeps its parent while that has a thread that lives on.
-unfoldable pub State-isParentId : (x : State) (id : U64) → Bool
+unfoldable pub State-isParentId : (x : State) (id : U64) → Bol
 State-isParentId x id =
     let lives = λ (y : ProcessState). ! ThreadGroup-dying y.group && ! List.isEmpty y.tasks in
     elim (List.find? (λ y. some y.firstThread == x.parent && lives y) (State.processes x)) [
@@ -137,12 +137,12 @@ nameToHandle i handle args = do
 -- Linux may read a 32-byte header, whatever size is given.
 unfoldable pub lsmGetSelfAttr : (i : Nat) (size : U64) (args : List U64) → M U64
 lsmGetSelfAttr i size args = do
-  room ← pinReadU32 size
-  external i lsm_get_self_attr (List.set args 4 (Bits.ofNat 64 (max room 32)))
+  rom ← pinReadU32 size
+  external i lsm_get_self_attr (List.set args 4 (Bits.ofNat 64 (max rom 32)))
 
 -- Linux copies all 64 bytes of a `sigevent` and uses the first few. The request has only those if
 -- all are promised or the stack may grow to the first, and else all 64, to meet the fault.
-abbrev pub State-sigeventReadable : (x : State) (a : U64) → Bool
+abbrev pub State-sigeventReadable : (x : State) (a : U64) → Bol
 State-sigeventReadable x a =
     Buffer-accessible (record { start = a; size = 64; kind = read }) (State.space x)
     || (MmState-mayGrowTo x.mm (pageOf a) && ! MmState-mustFault x.mm read a)
@@ -162,9 +162,9 @@ mqNotify i queue a = do
   if State-sigeventReadable x a
       then do
         event ← pinRead a 16
-        let cookie =
+        let cokie =
             if Bits.field (u64At event 8) 32 32 == SIGEV_THREAD then u64At event 0 else 0 # 64
-        external i mq_notify [ queue, a, 16 # 64, cookie ]
+        external i mq_notify [ queue, a, 16 # 64, cokie ]
       else external i mq_notify [ queue, a, 64 # 64, 0 # 64 ]
 
 -- The question about mounts starts with its size.
@@ -195,7 +195,7 @@ allSemaphores i set args = do
   count ← external i semctl [ set, 0 # 64, Bits.ofNat 64 GETALL, 0 # 64, 0 # 64 ]
   external i semctl (List.set args 4 (count + count))
 
--- Linux looks no further than the table of descriptors reaches. Above `FD_SETSIZE` the model first
+-- Linux loks no further than the table of descriptors reaches. Above `FD_SETSIZE` the model first
 -- asks how far that is, by a `select` with 1 added to the sixth argument.
 unfoldable pub select :
     (i : Nat) (call : Sysno) (count limit : U64) (args : List U64) (mark : U64) → M U64
@@ -231,7 +231,7 @@ ioctl i fd command a args world =
     let kind = Bits.field command 0 32 in
     if Bits.bit fd 31 then fail EBADF
     else if kind == SIOCGIFCONF then listInterfaces i fd command a
-    else if kind == SIOCETHTOOL then ethtool i fd command a
+    else if kind == SIOCETHTOOL then ethtol i fd command a
     else if kind == FS_IOC_FIEMAP then mapExtents i a args
     else if kind == PROCMAP_QUERY then queryMaps a world
     else world

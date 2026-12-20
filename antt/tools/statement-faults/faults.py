@@ -17,13 +17,13 @@ R, V = "crates/antt-refiner/src/", "crates/antt-values/src/"
 # Added at the end of this file of the copy. The product has no such function and reads no such variable.
 HELPER_FILE = V + "lib.rs"
 HELPER = """
-/// Planted by tools/statement-faults/run.py in a copy of the tree: is this planted fault switched on?
-pub fn planted(fault: &str) -> bool {
+/// Planted by tols/statement-faults/run.py in a copy of the tree: is this planted fault switched on?
+pub fn planted(fault: &str) -> bol {
     std::env::var("ANTT_STATEMENT_FAULTS").is_ok_and(|on| on.split(',').any(|f| f == fault))
 }
 
 /// For a fault under which antt's built-in texts would not check.
-pub static PAST_THE_PRELUDE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PAST_THE_PRELUDE: std::sync::atomic::AtomicBol = std::sync::atomic::AtomicBol::new(false);
 """
 
 # Planted beside the faults, and always on: it writes a line to standard error when the kernel says no, with
@@ -108,7 +108,7 @@ FAULTS = [
                 R + "lift.rs",
                 "    pub fn ask_dropped(&mut self) -> Res {\n",
                 """    pub fn ask_dropped(&mut self) -> Res {
-        if antt_values::planted("forget") && !self.looks.around().prefix.starts_with("Prim") {
+        if antt_values::planted("forget") && !self.loks.around().prefix.starts_with("Prim") {
             return Ok(());
         }
 """,
@@ -122,7 +122,7 @@ FAULTS = [
             (
                 R + "matches/clauses.rs",
                 "        for &(d, [f, ty]) in stands_for {\n",
-                """        if antt_values::planted("skip") && !self.looks.around().prefix.starts_with("Prim") {
+                """        if antt_values::planted("skip") && !self.loks.around().prefix.starts_with("Prim") {
             return Ok(());
         }
         for &(d, [f, ty]) in stands_for {
@@ -142,7 +142,7 @@ FAULTS = [
         if antt_values::planted("drop")
             && let antt_values::Node::App(f, args) = self.m.node(it.out.tm)
             && let (antt_values::Node::Def(d, _), 3) = (self.m.node(f), args.len())
-            && (self.looks.name_of(antt_tree::ids::Ref(antt_tree::ids::Table::Def, self.m.outer_id(d.0).1))).ends_with(".ign")
+            && (self.loks.name_of(antt_tree::ids::Ref(antt_tree::ids::Table::Def, self.m.outer_id(d.0).1))).ends_with(".ign")
         {
             it.out.tm = args[2];
         }
@@ -220,8 +220,8 @@ FAULTS = [
             ),
             (
                 R + "fit.rs",
-                "p: usize, v: Val, typed: bool) -> bool {\n",
-                """p: usize, v: Val, typed: bool) -> bool {
+                "p: usize, v: Val, typed: bol) -> bol {\n",
+                """p: usize, v: Val, typed: bol) -> bol {
         let v = self.m.twisted(v);
 """,
             ),
@@ -273,8 +273,8 @@ FAULTS = [
         [
             (
                 R + "items.rs",
-                "bytes: Vec<u8>, place: Place) -> Res<bool> {\n",
-                """bytes: Vec<u8>, place: Place) -> Res<bool> {
+                "bytes: Vec<u8>, place: Place) -> Res<bol> {\n",
+                """bytes: Vec<u8>, place: Place) -> Res<bol> {
         if what == What::Question(About::Clause) && antt_values::planted("noCl") {
             return Ok(true);
         }

@@ -19,17 +19,17 @@ from RattleDenotation.Denotation use
     aborting, can_start, check_result, context_of, goes_on, or_fault, returned_value, run_body,
     run_function
 from RattleFunction.Function use CallSite
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use State
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Syntax use Function, local_types, type_overflow
 from RattleLanguage.Types use Declarations, Environment, instantiate
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -73,7 +73,7 @@ mod _ (declarations : Declarations) (f : Function) (site : CallSite) where
     abbrev context : Context
     context = context_for declarations environment
 
-    abbrev running : Bool → Computation
+    abbrev running : Bol → Computation
     running is_going =
         cond is_going
           (or_fault (check_result context f site.result_type) >>= λ _.
@@ -96,7 +96,7 @@ mod _ (declarations : Declarations) (f : Function) (site : CallSite) where
         ∙ ap (λ it. or_fault it >>= λ _. run_function context f site.arguments) checks
         ∙ fault-bind _)
     by_result goes (some _) checks =
-        let with_test = λ (b : Bool). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
+        let with_test = λ (b : Bol). or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
         run_body context (local_types f) f.body locals >>= λ flow.
         or_fault (returned_value context f.result flow) in
         by_test (have_types context site.arguments f.parameters)

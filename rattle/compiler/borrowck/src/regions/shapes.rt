@@ -50,14 +50,14 @@ pub struct Position {
 pub struct Implied {
     pub longer: RegionId,
     pub shorter: RegionId,
-    /// This many positions after `longer` outlive `shorter` too. Other rows say that they outlive `longer`.
+    /// This many positions after `longer` outlive `shorter` to. Other rows say that they outlive `longer`.
     behind: u32,
     /// Whether it applies though `longer` isn't held, as a returned `impl Trait`'s own bounds do.
-    is_own: bool,
+    is_own: bol,
 }
 
 impl Implied {
-    pub fn has_more(self) -> bool {
+    pub fn has_more(self) -> bol {
         self.behind > 0
     }
 
@@ -104,8 +104,8 @@ pub struct Shape {
     positions: IdRange<key::Position>,
     /// These may begin with the rows of its last part.
     pub implied: IdRange<key::Implied>,
-    pub has_lifetimes: bool,
-    has_applied: bool,
+    pub has_lifetimes: bol,
+    has_applied: bol,
     shared: Shared,
 }
 
@@ -128,8 +128,8 @@ impl Shape {
     #[inline]
     fn without_bounds(
         positions: IdRange<key::Position>,
-        has_lifetimes: bool,
-        has_applied: bool,
+        has_lifetimes: bol,
+        has_applied: bol,
     ) -> Self
         ensures positions { result.positions ≡ positions }
         ensures implied { ImpliesNothing result }
@@ -407,7 +407,7 @@ pub fn subtype(relations: &mut Relations, shape: Shape, from: Regions, to: Regio
     subtype_under(relations, shape, from, to, 0)
 }
 
-/// A proof can vary a lifetime that is under at most this many binders.
+/// A prof can vary a lifetime that is under at most this many binders.
 #[inline]
 pub fn subtype_under(
     relations: &mut Relations,
@@ -566,7 +566,7 @@ pub fn require_droppable(relations: &mut Relations, shape: Shape, given: Regions
 /// Whether the positions behind the longer one need only flow into it. Searches go on through an
 /// inferred origin, and known bounds chain through a caller's. Only many positions are worth skipping.
 #[inline]
-fn can_skip_behind(relations: &Relations, row: Implied, regions: Regions) -> bool
+fn can_skip_behind(relations: &Relations, row: Implied, regions: Regions) -> bol
     requires { regions.end ≤ relations.now.tables.regions }
 {
     let (tables, position) = (&relations.tables, row.longer.index());

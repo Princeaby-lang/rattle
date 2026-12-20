@@ -15,12 +15,12 @@ from Rattle.x64_refinement.specs.Internal.Generic use WithRecipe, entering_scope
 from Rattle.x64_refinement.specs.Internal.Instance use IsPlainFunction
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanes use has_lane_spare
 from Rattle.x64_refinement.specs.Internal.Nesting use ExitCode, ExitTarget, Nesting
-from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRoom
+from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRom
 from RattleLanguage.Syntax use
     Body, Generics, Local, Operand, Term, TermIndex, Ty, generic, local_types, type_term
 from RattleTables.Table use IsIn, scope_item
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -53,7 +53,7 @@ scope_plan plan own terms variables body = record own {
   shapes = plan.shapes;
   signatures = plan.signatures;
   system_call_id = plan.system_call_id;
-  room = plan.room;
+  rom = plan.rom;
   nest = record own.nest { scopes = plan.nest.scopes };
   greatest_depth = plan.greatest_depth;
 }
@@ -125,7 +125,7 @@ pub record FindScopeTable (plan inner : Plan) (terms : List Term) (table : Opera
 abbrev pub AllocateFrom : Plan → (first count : ℕ) → Fragment
 AllocateFrom plan first count = ForEach count λ index.
     let repr = local_repr plan (first + index) in
-    AllocateIfOpen plan repr (first + index) ▹ ReserveRoom plan repr (first + index)
+    AllocateIfOpen plan repr (first + index) ▹ ReserveRom plan repr (first + index)
 
 abbrev pub EnterScope :
     (plan inner : Plan) → Nesting → List ExitTarget → List Term → (table : Operand) → Fragment
@@ -135,12 +135,12 @@ EnterScope plan inner nesting targets terms table =
     ▹ FindScopeTable plan inner terms table
     ▹ StoreWord tables_home Rax
 
--- The scope has spares of its own. It gives rooms only to its own variables.
+-- The scope has spares of its own. It gives roms only to its own variables.
 pub record FitsScope (plan inner : Plan) : Type 0 where
-  pub has_room : locals_depth inner ≤ plan.room
+  pub has_rom : locals_depth inner ≤ plan.rom
   pub has_reprs : (local : Local) → ¬ (type_repr inner local ≡ no_repr)
   pub spares_are_closed : SparesAreClosed inner
-  pub keeps_rooms : (local : Local)
+  pub keeps_roms : (local : Local)
       → local < length (local_types plan.f)
       → has_lane_spare inner local ≡ true
       → has_lane_spare plan local ≡ true

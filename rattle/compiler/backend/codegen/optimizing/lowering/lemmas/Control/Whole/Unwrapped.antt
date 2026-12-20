@@ -24,7 +24,7 @@ from Rattle.o3_rules.specs.Lemmas.Function.Sharing use
 from Rattle.o3_rules.specs.Lemmas.Function.Starting use direct_run, result_address
 from Rattle.o3_rules.specs.Lemmas.Function.Typed use may_run_out
 from Rattle.o3_rules.specs.Lemmas.Machine.Entering use IsTyped
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use knowing_more, tracked_is_lowered
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use knowing_more, tracked_is_lowered
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Generic.Suiting use suits_when_linked
 from Rattle.o3_rules.specs.Lemmas.Within use all_imply, operand_lasts
 from Rattle.o3_rules.specs.Lemmas.Wrapper.Starting use
@@ -33,7 +33,7 @@ from Rattle.o3_tracking.specs.Activation use Activation, Goes, setting, the_star
 from Rattle.o3_tracking.specs.Builtins.Finding use HasWord
 from Rattle.o3_tracking.specs.Builtins.Tables use IsDescriptor, Starts
 from Rattle.o3_tracking.specs.Homes use IsPlan, Plan, in_area, nowhere, pointed, uses
-from Rattle.o3_tracking.specs.Known use IsPlaced, Run, Scope, base, lending, over, room_of
+from Rattle.o3_tracking.specs.Known use IsPlaced, Run, Scope, base, lending, over, rom_of
 from Rattle.o3_tracking.specs.Parameters use waiting
 from Rattle.o3_tracking.specs.Statements use At, Facts, IsAtIn, jump_to
 from Rattle.o3_tracking.specs.Tracks use no_points
@@ -72,15 +72,15 @@ from RattleDenotation.Denotation use aborting, can_start, context_of, prologue, 
 from RattleDenotation.Operations use Call, Op, abort, for_frame, for_tables, reserve
 from RattleDenotation.Tables use builds_tables
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Syntax use Function, type_overflow
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Caller, Computation, at_node
 from RattleTrees.Node use Node, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from native.Bool use eqb, ltb
+from RattleTrees.Profs.Tree use rot-node
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-eq-zero_iff
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
@@ -94,22 +94,22 @@ will_abort : (f : Function) (callers : List Caller)
 will_abort f callers =
     let test = builds_tables f in
     let next = reserving test for_tables ends in
-    rw (root-node (op (inl (reserve for_frame)) λ _. next))
+    rw (rot-node (op (inl (reserve for_frame)) λ _. next))
       (past_frame (λ _. next) callers (past_tables test))
   where
     aborts : WillStop (resumed (aborting type_overflow) callers)
     aborts = already (inl (
           subst⁻¹ (λ (it : Node (Op ⊕ Call) Value Computation). IsOverflowing (at_node it callers))
-            (root-node (op (inl (abort type_overflow)) absurd)) tt))
+            (rot-node (op (inl (abort type_overflow)) absurd)) tt))
 
-    past_tables : (is_needed : Bool)
+    past_tables : (is_needed : Bol)
         → WillStop (resumed (reserving is_needed for_tables (aborting type_overflow)) callers)
     past_tables false = aborts
     past_tables true =
-        rw (root-node (op (inl (reserve for_tables)) λ _. ends))
+        rw (rot-node (op (inl (reserve for_tables)) λ _. ends))
           (past_table (λ _. aborting type_overflow) callers aborts)
 
-abbrev is_in_memory : Passing → Bool
+abbrev is_in_memory : Passing → Bol
 is_in_memory by_address = true
 is_in_memory _ = false
 
@@ -117,7 +117,7 @@ in_memory : (passing : Passing) → is_in_memory passing ≡ true → passing �
 in_memory by_address _ = refl
 in_memory _ never = absurd (cc only never)
 
-not_lent : (is_lent : Bool) (local register : ℕ)
+not_lent : (is_lent : Bol) (local register : ℕ)
     → (is_lent ≡ true → local < register)
     → uses (cond is_lent (pointed local none) nowhere) register ≡ false
 not_lent true _ _ early = grind_qf only (early refl)
@@ -348,11 +348,11 @@ mod _ {graph : Graph} {declared last : Lowering} {shared : Shared} (call : Activ
 
     homes_are_taken : (local offset : ℕ)
         → plan.home local ≡ in_area offset
-        → offset + room_of run local ≤ scope.depth
+        → offset + rom_of run local ≤ scope.depth
     homes_are_taken local offset is_home =
         omega only ((area.fit local offset is_home).0, body.is_plain.2)
 
-    abbrev is_lent : ℕ → Bool
+    abbrev is_lent : ℕ → Bol
     is_lent local = ltb local total && is_in_memory (come.arrival local).passing
 
     abbrev holding : Run
@@ -377,7 +377,7 @@ mod _ {graph : Graph} {declared last : Lowering} {shared : Shared} (call : Activ
               (omega only (ap (λ (it : Fixed). it.reserved) body.same_fixed,
                 body.has_pointer.has_reserved, finds.is_late))
               refl
-              (ap (λ (it : Fixed). it.zone.room) body.same_fixed ∙ body.has_pointer.has_no_zone.1)
+              (ap (λ (it : Fixed). it.zone.rom) body.same_fixed ∙ body.has_pointer.has_no_zone.1)
               (fits_without (record last { table = None }) body.same_fixed body.extends has_slots.0
                 refl)
 

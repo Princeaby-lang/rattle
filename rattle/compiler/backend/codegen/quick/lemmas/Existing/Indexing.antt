@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Choices use AreLinked
 from Rattle.flat.specs.Internal.Existing use
-    AreNoMore, GivesExisting, IsIndexed, MayAdd, NamesWithin, RoomsAreNested, ScopeExists,
+    AreNoMore, GivesExisting, IsIndexed, MayAdd, NamesWithin, RomsAreNested, ScopeExists,
     StaysIndexed, Totals, ValueExists, VariableExists, choices_for, needed_by_scope, number_in,
     reads_needed_by, totals_of
 from Rattle.flat.specs.Internal.Log use Learns, Numbers, Restores
@@ -16,13 +16,13 @@ from Rattle.flat.types use
     builder-Builder as Builder, builder-Change as Change, builder-Knowledge as Knowledge,
     builder-Target as Target
 from Rattle.flat_ir.specs.Program use nothing, op_at
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_front, at_other, at_set, front_or_end, is_below, same_or_set
 from RattleLists.Ends use length_next
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, length, length-set, set
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -129,8 +129,8 @@ mod _ (old new : Builder) (indexed : IsIndexed old) where
           | inr fits ↦ fits
         ];
         logged = step.changes;
-        rooms = λ object it found. elim (step.objects object it found) [
-          | inl was ↦ indexed.0.rooms object it was
+        roms = λ object it found. elim (step.objects object it found) [
+          | inl was ↦ indexed.0.roms object it was
           | inr fits ↦ fits
         ];
         reads_are_few = step.reads.1;
@@ -240,15 +240,15 @@ mod _ (b : Builder) (indexed : IsIndexed b) where
       }),
         longer)
 
-  pub adds_object : (objects : List Room) (room : Room)
-      → objects ≡ b.objects ++ [ room ]
-      → room.outer ≡ b.scope
+  pub adds_object : (objects : List Rom) (rom : Rom)
+      → objects ≡ b.objects ++ [ rom ]
+      → rom.outer ≡ b.scope
       → let new = record b { objects = objects; scope = length b.objects } in
         StaysIndexed b new × (length b.objects < length objects)
-  adds_object objects room same outer =
+  adds_object objects rom same outer =
       let new = record b { objects = objects; scope = length b.objects } in
       let longer : length objects ≡ suc (length b.objects) =
-        ap length same ∙ length_next b.objects room in
+        ap length same ∙ length_next b.objects rom in
       let within : AreNoMore (totals_of b) (totals_of new) = omega only longer in
       (grows_by b new indexed (record {
         within = within;
@@ -258,7 +258,7 @@ mod _ (b : Builder) (indexed : IsIndexed b) where
         ops = all_old _ _ _ refl;
         variables = all_old _ _ _ refl;
         changes = still_logged b new indexed within;
-        objects = one_more _ b.objects objects room same (rw outer indexed.1);
+        objects = one_more _ b.objects objects rom same (rw outer indexed.1);
         targets = all_old _ _ _ refl;
         scope = grind_qf only longer;
         links = indexed.2;
@@ -446,7 +446,7 @@ pub starts_indexed : (b : Builder)
         → get_elem? b.variables variable ≡ some it
         → (it.value ≡ 0) × (it.number ≡ 2 ^ 32 - 1))
     → ((label : ℕ) (it : Target) → get_elem? b.targets label ≡ some it → it.jumps ≡ 0)
-    → RoomsAreNested b.objects × ScopeExists b b.scope
+    → RomsAreNested b.objects × ScopeExists b b.scope
     → IsIndexed b
 starts_indexed b ops (changes, reads, links) unknown unaimed (nested, scope) =
     (rw (ops, changes, reads)
@@ -458,7 +458,7 @@ starts_indexed b ops (changes, reads, links) unknown unaimed (nested, scope) =
           ];
           known = λ variable it found. omega only (unknown variable it found);
           logged = λ _ _ never. absurd (cc only never);
-          rooms = nested;
+          roms = nested;
           reads_are_few = omega only;
           jumps_are_few = λ label it found. omega only (unaimed label it found);
           is_short = omega only;

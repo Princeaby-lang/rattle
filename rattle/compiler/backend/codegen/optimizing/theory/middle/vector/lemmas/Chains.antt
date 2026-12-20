@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A way round a loop, run many turns at a time: the target's block holds the lines of a whole turn
+-- A way round a lop, run many turns at a time: the target's block holds the lines of a whole turn
 -- and the count, and the source walks the way, test by test.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Ahead, halts, runs
@@ -26,15 +26,15 @@ from Rattle.vector_theory.specs.Lemmas.Exposed use
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.wide_run.specs.Run use AreBytes, Mem, go, stuck as halt
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use truncate, wrapping_add
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], append-nil, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -43,7 +43,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 not-zero : (a : ℕ) → a ≢ 0 → not (eqb a 0) ≡ true
 not-zero a ne = by (eqb a 0) refl
   where
-    by : (o : Bool) → eqb a 0 ≡ o → not o ≡ true
+    by : (o : Bol) → eqb a 0 ≡ o → not o ≡ true
     by true e = absurd (ne (eq_of_eqb _ _ e))
     by false e = refl
 
@@ -64,7 +64,7 @@ End-step G e ρ area m l b p found =
     on (return vs) q = absurd (none-ne-some l q)
     on stuck q = absurd (none-ne-some l q)
 
-mod _ (old : ℕ → Bool) (G G' : Graph) (t : State) (n : Mem) (area : ℕ) where
+mod _ (old : ℕ → Bol) (G G' : Graph) (t : State) (n : Mem) (area : ℕ) where
   -- what the source does at one line
   on_effect : (i : Inst) (ls : List Line) (e : End) (ρ : Regs) (m : Mem)
       → AreBytes m.at
@@ -115,7 +115,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (t : State) (n : Mem) (area : ℕ) whe
 mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → ℕ) (code : ℕ → Code)
     (way : Way G O n last at code) (first : Code)
     (at_first : get_elem? G.blocks (at 0) ≡ some first) where
-  abbrev pub old : ℕ → Bool
+  abbrev pub old : ℕ → Bol
   old = exposed G
 
   code_at : (j : ℕ) → j ≤ n → (b : Code) × (get_elem? G.blocks (at j) ≡ some b)
@@ -244,11 +244,11 @@ mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → 
         → AreBytes m.at
         → Ahead old G G' (state F σ area) m (state first ρ area) m
     unfolding straight
-    last_turn ρ σ m count room agree small =
+    last_turn ρ σ m count rom agree small =
         let c = code last in
         let inside = way.tested in
         links (state F σ area) m area σ last omega c (way.found last inside)
-          (λ j l σ₁ m₁ ran. way.decides j omega (λ e. omega) area σ σ₁ m m₁ ran room) last 0 omega
+          (λ j l σ₁ m₁ ran. way.decides j omega (λ e. omega) area σ σ₁ m m₁ ran rom) last 0 omega
           first at_first ρ σ m agree small refl
           λ ρ₁ σ₁ m₁ agree₁ small₁ ran₁.
             one_link (state F σ area) m area σ last inside ρ₁ σ₁ m₁ agree₁ small₁ ran₁
@@ -270,7 +270,7 @@ mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → 
                       (rw (no_more σ₂) refl) at_after
                       (rw ends (both m₂ ρ₂ σ₃ small₂ agree₃ inputs))))
 
-    -- a turn with more to come: the source goes round, and the target's test sends it round too
+    -- a turn with more to come: the source goes round, and the target's test sends it round to
     more_turn : (k : ℕ) (ρ σ : Regs) (m : Mem)
         → suc (suc k) < 2 ^ 64
         → value_of σ (Operand.Reg left) 0 ≡ suc (suc k)
@@ -285,8 +285,8 @@ mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → 
             → Ahead old G G' (state F σ₁ area) m₁ (state first ρ₁ area) m₁)
         → Ahead old G G' (state F σ area) m (state first ρ area) m
     unfolding straight
-    more_turn k ρ σ m short count room agree small again =
-        let two = counted.two k σ room in
+    more_turn k ρ σ m short count rom agree small again =
+        let two = counted.two k σ rom in
         links (state F σ area) m area σ n omega first (rw way.back at_first)
           (λ j l σ₁ m₁ ran. elim (equal_or-not j last) [
             | inl is ↦ rw is (way.passes area σ σ₁ m m₁ (rw (← is) ran) two)
@@ -304,7 +304,7 @@ mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → 
                 (Ahead-branch old G G' (more left) fast after fast F area σ₂ m₁ _ m₁
                   (rw (some_more σ₁ k omega) refl) at_fast
                   (again ρ₁ σ₂ m₁ (kept_new ρ₁ σ₁ (suc k) agree₁) small₁
-                    (counted.off (suc k) (suc k) σ₁ (counted.turn k area σ σ₁ m m₁ ran room))
+                    (counted.off (suc k) (suc k) σ₁ (counted.turn k area σ σ₁ m m₁ ran rom))
                     (update_same σ₁ left.id (suc k)))))
 
     -- each turn of the target's block is a way round in the source, and the last stops at the end
@@ -316,7 +316,7 @@ mod _ (G G' : Graph) (O : Regs → ℕ → Type 0) (n last : ℕ) (at : ℕ → 
         → Agree old ρ σ
         → AreBytes m.at
         → Ahead old G G' (state F σ area) m (state first ρ area) m
-    round zero ρ σ m short count room agree small = last_turn ρ σ m count room agree small
-    round (suc k) ρ σ m short count room agree small =
-        more_turn k ρ σ m short count room agree small
+    round zero ρ σ m short count rom agree small = last_turn ρ σ m count rom agree small
+    round (suc k) ρ σ m short count rom agree small =
+        more_turn k ρ σ m short count rom agree small
           λ ρ₁ σ₁ m₁ a b o is. round k ρ₁ σ₁ m₁ omega omega o a b

@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod WriteAccess {𝓁 ≥ 1} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Packing use mark
 from Rattle.specializer.specs.Internal.Tables use op_of
 from Rattle.specializer.specs.Lemmas.Packing.Acting use
@@ -13,7 +13,7 @@ from Rattle.specializer.specs.Lemmas.Packing.Acting use
 from Rattle.specializer.specs.Lemmas.Packing.Housing use
     access_is_housed, past_local, past_row, second_is_housed
 from Rattle.specializer.specs.Lemmas.Packing.Setting use
-    can_write_pointer, has_place, has_room, has_second, loaded_has_type, set_after
+    can_write_pointer, has_place, has_rom, has_second, loaded_has_type, set_after
 from Rattle.specializer.specs.Lemmas.Sweep.Rows use flags_tell
 from Rattle.specializer.types use code-Op as Own-Op
 from RattleSpecializer.Code use Op
@@ -48,7 +48,7 @@ pack-places-write_access-local_for-target-requires known =
     let (graph, set) = known.requires.set in
     let next =
       set_after set _ (known.write_place-pointer.ensures.value graph [] 0 (mark 0 0)).keeps refl in
-    (has_room set _ refl,
+    (has_rom set _ refl,
       elim (known).if-is_address.branch [
         | inl v11 ↦ rw v11.value-is (can_write_pointer next)
         | inr v11 ↦ rw v11.value-is (
@@ -84,7 +84,7 @@ pack-places-write_access-returns-clause-writes known = λ graph.
     let row = known.args.it in
     let own = known.args.own in
     let targets = reverse known.args.p.old.scopes in
-    let root = known.write_place-pointer.result in
+    let rot = known.write_place-pointer.result in
     let steps = known.borrow-write_place.new in
     let placed = rw known.clear.ensures.empties at known.write_place-pointer.ensures.value in
     let listed = known.new.ensures.value ∙ known.deref.ensures.value in
@@ -93,7 +93,7 @@ pack-places-write_access-returns-clause-writes known = λ graph.
       | inl v ↦ elim known.match-op.branch [
         | inl w ↦
             rw (v.p-writer-body-is, w.end-terms, w.p-homes-is, w.p-locals-is)
-              (store_row store code row own targets _ _ graph _ steps root plain placed _
+              (store_row store code row own targets _ _ graph _ steps rot plain placed _
                 (ap op_of w.in-Store.is) w.operand_of-stored.ensures.value
                 (rw (listed, aligned.store w.in-Store.is, w.stored-is) at v.push.ensures.value))
         | inr w ↦ absurd (grind_qf only (w.in_default.is, v.in-Store-op.is))
@@ -102,7 +102,7 @@ pack-places-write_access-returns-clause-writes known = λ graph.
         | inl w ↦ absurd (cc only (w.in-Store.is, v.in-Load.is))
         | inr w ↦
             rw (v.p-writer-body-is, w.p-homes-is, w.p-locals-is)
-              (load_row store code row own targets _ _ graph _ steps root plain placed _ _
+              (load_row store code row own targets _ _ graph _ steps rot plain placed _ _
                 (elim w.if-is_address.branch [
                   | inl u ↦ inl (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)
                   | inr u ↦ inr (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)
@@ -115,7 +115,7 @@ pack-places-write_access-returns-clause-writes known = λ graph.
         | inl w ↦ absurd (cc only (w.in-Store.is, v.in-VariantAt.is))
         | inr w ↦
             rw (v.p-writer-body-is, w.p-homes-is, w.p-locals-is)
-              (load_row store code row own targets _ _ graph _ steps root plain placed _ _
+              (load_row store code row own targets _ _ graph _ steps rot plain placed _ _
                 (elim w.if-is_address.branch [
                   | inl u ↦ inl (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)
                   | inr u ↦ inr (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)
@@ -129,7 +129,7 @@ pack-places-write_access-returns-clause-writes known = λ graph.
         | inr w ↦
             let other = v.in_default-op.is in
             rw (v.p-writer-body-is, w.p-homes-is, w.p-locals-is)
-              (address_row store code row own targets _ _ graph _ steps root plain placed _ _
+              (address_row store code row own targets _ _ graph _ steps rot plain placed _ _
                 (elim w.if-is_address.branch [
                   | inl u ↦ inl (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)
                   | inr u ↦ inr (sym w.is_address.ensures.value ∙ u.if-is_address.is, u.value-is)

@@ -10,34 +10,34 @@ from RattleTableRuntime.Contents use IsResolved, depth_limit, own_slots, resolve
 from RattleTableRuntime.Keys use a_slot
 from RattleTableRuntime.Language use fetch, fill, resolve
 from RattleTableRuntime.Meaning use Assertion, Caller, HasWord, Memory, in_cache, with_scratch
-from RattleTableRuntime.Proofs.Rules use Returns, Since, counts, enter, since, since_scratch
-from RattleTableRuntime.Proofs.Steps.Constructing use fetches_value, first_value
-from RattleTableRuntime.Proofs.Steps.Decoding use as_numbers, decode, first_opcode
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Rules use Returns, Since, counts, enter, since, since_scratch
+from RattleTableRuntime.Profs.Steps.Constructing use fetches_value, first_value
+from RattleTableRuntime.Profs.Steps.Decoding use as_numbers, decode, first_opcode
+from RattleTableRuntime.Profs.Steps.Frames use
     IsWordFor, Keeps, above_function, below_frames, fill_spec, grown, keeps_all, keeps_both,
     keeps_less, loads, new_frame, reads_word, still_framed, unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Lists use same_values, term_opcode
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Lists use same_values, term_opcode
+from RattleTableRuntime.Profs.Steps.Recipes use
     address_part, address_part_is, impl_units, unit_fits, witness_at
-from RattleTableRuntime.Proofs.Steps.Running use Awaits, Cursor, Walked, from_depth, run_terms_spec
-from RattleTableRuntime.Proofs.Steps.Witnesses use
+from RattleTableRuntime.Profs.Steps.Running use Awaits, Cursor, Walked, from_depth, run_terms_spec
+from RattleTableRuntime.Profs.Steps.Witnesses use
     PartRow, complete_is_witness, count_of_parts, impl_of_spec, is_complete, lacks_parts,
     no_such_part, part_row
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use
     function_frame, part_frame, part_ring, ring_size, scratch_words, type_ring
 from RattleTables.Encoding use Entry, HasEntries, HasUnit, an_operand, past
 from RattleTables.Format use argument_step, depth_unit, end_step, impl_kind, max_depth
-from RattleTables.Proofs.Lists use inspect
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use inspect
+from RattleTables.Profs.View use same_view
 from RattleTables.Steps use
     HaveValues, Progress, Step, after_steps, assigns, is_term, lays_out, no_progress, value_at
 from RattleTables.Table use Table, uncallable, value_table, word_at
 from RattleTables.View use Extends, Represents, Settles, View
 from native.Decide use ℕ_discrete
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -148,7 +148,7 @@ mod _ (caller : Caller) where
     pub frames : Keeps function_frame part_frame before after
     pub ring : Keeps type_ring part_ring before after
 
-  mod _ {room : ℕ} (before : Memory) (has_room : 11 ≤ room) (may_run_out : caller.MayRunOut)
+  mod _ {rom : ℕ} (before : Memory) (has_rom : 11 ≤ rom) (may_run_out : caller.MayRunOut)
       (top wanted : ℕ) (goal : Concrete)
       (may_abort : part_of caller.executable.program.declarations
             (depth_limit caller.executable)
@@ -270,14 +270,14 @@ mod _ (caller : Caller) where
           → (next : ℕ)
           → oldest ≤ next × next ≤ level × level + 1 ≤ next + ring_size × level + 1 ≤ max_depth
           → (n : ℕ) × HasUnit caller.executable (past at 2) n
-            × Calls caller (room - 1) fetch [ part_frame, n ] pushed λ own after.
+            × Calls caller (rom - 1) fetch [ part_frame, n ] pushed λ own after.
               (number : ℕ) × HasUnit caller.executable (past at 3) number
               × Again [ top, wanted, own, number, level + 1, next, i, at, ring_at level ] after
       goes_down child next bounds =
           let same : Keeps 0 part_ring memory.scratch_word pushed.scratch_word = record {
             same = λ _ _ low. grind_qf only low;
           } in
-          fetches_value caller pushed (omega only has_room) may_run_out it.later.is_cache
+          fetches_value caller pushed (omega only has_rom) may_run_out it.later.is_cache
             (still_framed caller.executable walked.framed (same_view _)
               (keeps_less same omega omega))
             _ child.source child.witness child.listed.0 child.has_witness
@@ -315,8 +315,8 @@ mod _ (caller : Caller) where
 
       mod _ (is_fresh : start.scratch_word 0 ≡ 0)
           (stops : (first_opcode rest ≡ end_step) ⊎ argument_step < first_opcode rest) where
-        too_deep : (depth_limit caller.executable) < memory.scratch_word 0 + 1 → caller.MayAbort
-        too_deep deep = may_abort (it.current.needs
+        to_deep : (depth_limit caller.executable) < memory.scratch_word 0 + 1 → caller.MayAbort
+        to_deep deep = may_abort (it.current.needs
               (elim (ℕ_discrete 0 ((depth_limit caller.executable) - level)) [
                 | yes none_left ↦
                     ap
@@ -335,11 +335,11 @@ mod _ (caller : Caller) where
             memory.scratch_word 0 + 1 ≤ (depth_limit caller.executable)
             → memory.scratch_word 0 + 1 ≤ max_depth
             → (n : ℕ) × HasUnit caller.executable (past at 1) n
-              × Calls caller (room - 1) fetch [ part_frame, n ] memory λ own after.
+              × Calls caller (rom - 1) fetch [ part_frame, n ] memory λ own after.
                 (deepest : ℕ) × HasWord caller after (word_at caller.scratch_address 0) deepest
                 × ((deepest + 1) * depth_unit + own < 2 ^ 64
                     × Calls caller
-                        (room - 1)
+                        (rom - 1)
                         fill
                         [ address, index, (deepest + 1) * depth_unit + own ]
                         after
@@ -357,11 +357,11 @@ mod _ (caller : Caller) where
                 has_position = row.word.has_position;
                 has_role = row.word.has_role;
               } in
-            fetches_value caller memory (omega only has_room) may_run_out it.later.is_cache
+            fetches_value caller memory (omega only has_rom) may_run_out it.later.is_cache
               walked.framed _ row.row.result value.0 end.listed.0 value.2
               λ own is_table. (_, loads caller memory 0 _ omega refl,
                 (omega only (small, (table_fits caller.is_linked it.later.is_cache is_table).1),
-                fill_spec caller word memory (omega only has_room)
+                fill_spec caller word memory (omega only has_rom)
                   (unchanged caller memory it.later.is_cache)
                   ((memory.scratch_word 0 + 1) * depth_unit + own)
                   (record {
@@ -389,16 +389,16 @@ mod _ (caller : Caller) where
     pub resolve_spec :
         IsCache caller.is_linked before.tables
         → Represents before.tables.view top goal
-        → Returns caller room resolve [ top, wanted ] before λ result after.
+        → Returns caller rom resolve [ top, wanted ] before λ result after.
           (value : Concrete) × (part_of caller.executable.program.declarations
               (depth_limit caller.executable)
               goal wanted
             ≡ some value)
           × Represents after.tables.view result value
           × KeepsOthers before.scratch_word after.scratch_word
-    resolve_spec is_cache is_goal Then goes_on = enter caller (omega only has_room) (refl,
+    resolve_spec is_cache is_goal Then goes_on = enter caller (omega only has_rom) (refl,
         λ _ _ _ _ turn _ junk.
-          impl_of_spec caller before is_cache top goal is_goal (omega only has_room)
+          impl_of_spec caller before is_cache top goal is_goal (omega only has_rom)
             (λ partial. may_abort (
               lacks_parts caller.executable.program.declarations (depth_limit caller.executable)
                 wanted goal partial))
@@ -525,7 +525,7 @@ mod _ (caller : Caller) where
                                   HaveValues caller.executable.program.declarations
                                     (depth_limit caller.executable) (value_table witness) last
                                     [ row.row.result ])
-                                row.row.steps no_progress start (omega only has_room) may_run_out
+                                row.row.steps no_progress start (omega only has_rom) may_run_out
                                 (λ wrong. absurd (omega only wrong))
                                 (λ never.
                                   may_abort (state.7.current.needs (lacks_part row _ (never _))))
@@ -599,7 +599,7 @@ mod _ (caller : Caller) where
                                             stopped.walked.is_shallow,
                                             caller.is_linked.depth_fits) in
                                       (_, loads caller after 0 _ omega refl, (fits,
-                                        (too_deep i Again again state.0 state.1 level state.3 at
+                                        (to_deep i Again again state.0 state.1 level state.3 at
                                           recipe after now row stopped.rest stopped.walked refl
                                           stops,
                                         λ shallow. (_, loads caller after 0 _ omega refl, (fits,

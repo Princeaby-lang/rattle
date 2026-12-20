@@ -68,7 +68,7 @@ fn every_subterm_of_a_definition_hashes_as_the_kernel_hashes_it() {
                     continue;
                 }
                 let mut m = Vec::new();
-                stream::root(ts, &g, t, &mut m);
+                stream::rot(ts, &g, t, &mut m);
                 let theirs = antt_text::digest::hash_term(ts, &g, t);
                 assert_eq!(sha256(&m), theirs, "{file}: in {}", d.name);
                 todo.extend(ts.children(t));
@@ -79,7 +79,7 @@ fn every_subterm_of_a_definition_hashes_as_the_kernel_hashes_it() {
     assert!(nodes > 10_000, "only {nodes} nodes");
 }
 
-/// The list is complete; each item's name, looked up in the kernel, gives that item; an item
+/// The list is complete; each item's name, loked up in the kernel, gives that item; an item
 /// mentions only items that stand before it; and no two begin at one place, so that the order does
 /// not depend on how a tie is settled.
 ///
@@ -95,15 +95,15 @@ fn the_list_is_whole_and_in_an_order_that_puts_an_item_after_what_it_mentions() 
         for (n, l) in items.iter().enumerate() {
             let (found, mentions) = match l.item {
                 ItemRef::Def(d) => (
-                    g.lookup(&l.name) == Some(d),
+                    g.lokup(&l.name) == Some(d),
                     &g.def(d).expect("listed").mentions,
                 ),
                 ItemRef::Data(x) => (
-                    matches!(g.lookup_data(&l.name), Some(DataName::Sort(s)) if s.data == x && s.sort == 0),
+                    matches!(g.lokup_data(&l.name), Some(DataName::Sort(s)) if s.data == x && s.sort == 0),
                     &g.data(x).expect("listed").mentions,
                 ),
                 ItemRef::Record(r) => (
-                    matches!(g.lookup_data(&l.name), Some(DataName::Record(q)) if q == r),
+                    matches!(g.lokup_data(&l.name), Some(DataName::Record(q)) if q == r),
                     &g.record(r).expect("listed").mentions,
                 ),
             };

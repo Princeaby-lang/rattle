@@ -11,7 +11,7 @@ use crate::generics::binding::{
     with_left_open, with_values, with_values_only,
 };
 use crate::generics::{Binder, Generics, lifetime_name, rules};
-use crate::terms::{boolean, call, variable, word};
+use crate::terms::{bolean, call, variable, word};
 use crate::values::{Arguments, Node, Region};
 use antt::Term;
 use types::ItemRef;
@@ -103,7 +103,7 @@ impl<'a> Generics<'a> {
                 Binder::Droppable(members, listed) => for_droppable(&name, members, listed, inside),
                 Binder::Lifetime | Binder::Life => call(
                     word("for_lifetime"),
-                    vec![boolean(!dangling.contains(&name)), inside],
+                    vec![bolean(!dangling.contains(&name)), inside],
                 ),
                 Binder::Outliving(ty, witness) => call(
                     word("where_outlives"),
@@ -120,7 +120,7 @@ impl<'a> Generics<'a> {
                 ),
                 Binder::Type { is_declared } => call(
                     word("for_type"),
-                    vec![boolean(is_declared), inside],
+                    vec![bolean(is_declared), inside],
                 ),
                 Binder::ByLifetimes(count) if cites_picks => for_type_by_lifetimes(
                     &name,
@@ -136,7 +136,7 @@ impl<'a> Generics<'a> {
                     ..
                 } => {
                     let asked = asked(bound, binds, arguments, said.pop().ok_or(Error::NoPlace)?);
-                    call(word(for_bound), vec![boolean(is_declared), asked, inside])
+                    call(word(for_bound), vec![bolean(is_declared), asked, inside])
                 }
                 Binder::Fixed | Binder::Passed(_) => inside,
                 Binder::Where(clause) => clause.apply(inside),
@@ -157,7 +157,7 @@ impl<'a> Generics<'a> {
 
         for name in self.names_of_lives().iter().rev() {
             let inside = under(name, &Binder::Life, header);
-            header = call(word("for_lifetime"), vec![boolean(false), inside]);
+            header = call(word("for_lifetime"), vec![bolean(false), inside]);
         }
         Ok(header)
     }
@@ -247,7 +247,7 @@ impl<'a> Generics<'a> {
         taking_wholes(&passed, "ByDeclarations", ty, body)
     }
 
-    fn cites_picks(&self) -> bool {
+    fn cites_picks(&self) -> bol {
         !self.values.wholes.is_empty() && !self.item.impl_results().is_empty()
     }
 

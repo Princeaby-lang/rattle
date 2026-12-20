@@ -20,7 +20,7 @@ another segment register, where only a host can put it. -/
 def checkLine (a : Address) : Sem Unit := do
   let r ← regs
   let s := r.segment a.seg
-  let code := a.seg == .cs || (← anyBoolIf (!r.in64BitMode && s.isCode && !s.readable))
+  let code := a.seg == .cs || (← anyBolIf (!r.in64BitMode && s.isCode && !s.readable))
   let la ← linearAddress a.seg (← effectiveAddress a) 1 (if code then .execute else .read)
   checkLass a.seg la 1 .read
   void (translateLinear la .read)

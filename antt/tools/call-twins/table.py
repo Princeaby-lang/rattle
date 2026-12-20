@@ -16,7 +16,7 @@ import resource
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPolExecutor
 
 sys.dont_write_bytecode = True
 try:
@@ -30,7 +30,7 @@ more = []
 if "--" in argv:
     more = argv[argv.index("--") + 1 :]
     argv = argv[: argv.index("--")]
-prog, out, roots = argv[0], argv[1], argv[2:]
+prog, out, rots = argv[0], argv[1], argv[2:]
 
 
 def one(p):
@@ -102,12 +102,12 @@ def one(p):
 
 files = sorted(
     os.path.join(d, f)
-    for root in roots
-    for d, _, fs in os.walk(root)
+    for rot in rots
+    for d, _, fs in os.walk(rot)
     for f in fs
     if f.endswith(".antt")
 )
-with ThreadPoolExecutor(int(os.environ.get("JOBS", "16"))) as ex:
+with ThreadPolExecutor(int(os.environ.get("JOBS", "16"))) as ex:
     rows = [r for rs in ex.map(one, files) for r in rs]
 open(out, "w", encoding="utf8").write("".join("\t".join(r) + "\n" for r in rows))
 print(

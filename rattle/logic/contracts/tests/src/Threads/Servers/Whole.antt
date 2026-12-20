@@ -9,14 +9,14 @@ from RattleContracts.Ambient {𝓁} use only_statics, with_no_statics
 from RattleContracts.AtomicSteps {𝓁} use HasAtomics
 from RattleContracts.Crate {𝓁} use Crate, declares
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, Verified, is_granted, main_call,
+    Executable, ExecutableProf, InExecutable, IsAdequate, Verified, is_granted, main_call,
     program_for, runtime, verified_correct
 from RattleContracts.Program {𝓁} use AnyDeclares, with_foreign
 from RattleContracts.Returning {𝓁} use AlwaysReturns, SuitsTotalCode, always_returns
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContractsTests.Support.Files use Event, file_events, has_file, idles_at, input, output
 from RattleContractsTests.Support.Harness {𝓁} use
-    call_as_on_linux, chip_has_atomics, executable, may_call_below, no_statics_load, plain_proof
+    call_as_on_linux, chip_has_atomics, executable, may_call_below, no_statics_load, plain_prof
 from RattleContractsTests.Support.Hosted {𝓁} use hosted_on, is_hosted
 from RattleContractsTests.Support.Inside use finds_stuck_call, stays_inside
 from RattleContractsTests.Support.Io {𝓁} use no_events_yet, on_calls
@@ -47,13 +47,13 @@ from RattleSep.Conclusion use Guarantee, may_hang
 from RattleSep.Derived {𝓁} use anything
 from RattleSpecs.Contract {𝓁} use Typed, the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use choosing₁, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use chosing₁, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, ◌>>=◌, ◌>>◌
 from RattleTriples.Outside use Outside
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -73,12 +73,12 @@ the_server chip = server_of chip server_crate
 is_apart : (file : ℕ) → has_file [ 3 ] file ≡ true → has_file [ 0, 1 ] file ≡ false
 is_apart _ h = grind only h
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
     → InExecutable (the_server chip)
-    → ExecutableProof (the_server chip)
-proof chip inside =
+    → ExecutableProf (the_server chip)
+prof chip inside =
     let (tickets, (server, _)) = inside.sees in
-    plain_proof inside refl (apart no_more λ R S _. ticket_proved ⦃R = R⦄ ⦃S = S⦄,
+    plain_prof inside refl (apart no_more λ R S _. ticket_proved ⦃R = R⦄ ⦃S = S⦄,
         (hosted_on (is_hosted inside refl)
           (λ D _ g table. HasAtomics ⦃D = D⦄ × (idles_at g.outside 1 ≡ false) × UsesFiles g table)
           (with_no_statics inside.ambient) (chip_has_atomics inside chip refl,
@@ -112,7 +112,7 @@ server_is_verified chip = record {
   no_clash = refl;
   loads = no_statics_load (program_for (the_server chip)) refl;
   may_be_silent = record { lower = ([], refl, omega) };
-  proof = proof chip;
+  prof = prof chip;
 }
 
 -- No run faults or panics, or reads a byte before it has answered the last one.
@@ -132,9 +132,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
         subst (Typed answer_contract.parameters) same (z.picked.typed.0, (z.picked.typed.1, tt))
     finish [ "granted", "pre" ] (
         mono itself (give same)
-        ⨾ choosing₁ _ (permitted side_channel (row_of answer_contract),
+        ⨾ chosing₁ _ (permitted side_channel (row_of answer_contract),
               declares inside.sees.1.0 answer_declared, z, refl, typed, S.home)
-            (choosing _ (tt, tt) (give refl)))
+            (chosing _ (tt, tt) (give refl)))
 
   -- No crate declares another spec for it.
   only_total : (f : Callee) (s : Row)
@@ -165,14 +165,14 @@ answers chip word slot =
         each_spec = λ inside s. only_total chip inside word slot (plain_callee answer_id) s refl;
       })
 
-abbrev seen_at : (program : Program) → Outside → Point program → List Bool × List Event
+abbrev seen_at : (program : Program) → Outside → Point program → List Bol × List Event
 seen_at program outside (live [ first, second ] w) =
     let rests = has_settled program outside w in
     ([ rests 0 (at_script first), rests 1 (at_script second) ], file_events w.trace)
 seen_at _ _ _ = ([], [])
 
 -- Which of two threads are idle after two requests each, and the trace.
-abbrev two_rounds : Executable → List Bool × List Event
+abbrev two_rounds : Executable → List Bol × List Event
 two_rounds e =
     let program = program_for e in
     seen_at program e.outside
@@ -215,7 +215,7 @@ mod _ (e : Executable) where
       stays_inside (program_for e) e.outside 0 (main_call e) up_to_the_call [ (0, 100), (1, 100) ] _
         found (answers it.0 it.1)
 
--- Its output may hang too.
+-- Its output may hang to.
 abbrev hanging : Executable
 hanging = record (the_server little64) { outside = idle_at [ 0, 1, 3 ] }
 

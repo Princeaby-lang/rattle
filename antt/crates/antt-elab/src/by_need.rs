@@ -44,11 +44,11 @@ use std::sync::Arc;
 #[cfg(test)]
 thread_local! {
     /// A fault for a test to plant: nothing enters before a group begins. So a group that refers to a definition which has not entered comes upon it in its run.
-    pub(crate) static NOTHING_ENTERS_AHEAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static NOTHING_ENTERS_AHEAD: std::cell::Cell<bol> = const { std::cell::Cell::new(false) };
     /// Another: no body comes before a group begins ([`Loader::open_under`]). So the group asks for one that is withheld.
-    pub(crate) static NO_BODY_COMES_AHEAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static NO_BODY_COMES_AHEAD: std::cell::Cell<bol> = const { std::cell::Cell::new(false) };
     /// Another: a module that was left for late cannot be opened.
-    pub(crate) static NOTHING_OPENS_LATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static NOTHING_OPENS_LATE: std::cell::Cell<bol> = const { std::cell::Cell::new(false) };
     /// Another: each group asks whether this name is taken.
     pub(crate) static LOOKS_UP: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
     /// Another: the loader panics when it comes to load the kernel item of this name.
@@ -123,7 +123,7 @@ pub(crate) fn entailed_by(g: &Globals, unfolded: &[DefId], kept: &Table) -> (Vec
 }
 
 /// Whether `sealed` unfolds where `symbol` is assumed.
-pub(crate) fn opens(g: &Globals, symbol: DefId, sealed: DefId) -> bool {
+pub(crate) fn opens(g: &Globals, symbol: DefId, sealed: DefId) -> bol {
     let assumed = entailed(g, vec![symbol], None).1;
     seal_of(g, sealed).is_some_and(|it| it.1.iter().all(|its| assumed.has(*its)))
 }
@@ -141,7 +141,7 @@ fn holder_of(g: &Globals, sealed: DefId) -> Option<(DefId, Vec<DefId>)> {
 pub(crate) fn shut_under(
     g: &Globals,
     unfolded: &[DefId],
-    spared: &dyn Fn(DefId, DefId) -> bool,
+    spared: &dyn Fn(DefId, DefId) -> bol,
 ) -> Vec<DefId> {
     let (_, open) = entailed(g, assumed_by(g, unfolded), None);
     let all = || (0..g.defs().len() as u32).map(DefId);
@@ -153,7 +153,7 @@ pub(crate) fn shut_under(
 
 /// Whether the two are of two libraries. (An `abbrev` with an `unfolding` line, or an `unfold … in`, opens with the names that it unfolds. Those of another library a step above
 /// can have by another way than through what is carried.)
-pub(crate) fn of_two_libraries(g: &Globals, holder: DefId, symbol: DefId) -> bool {
+pub(crate) fn of_two_libraries(g: &Globals, holder: DefId, symbol: DefId) -> bol {
     let library = |d| antt_text::show::first_name(crate::artifact::item_name(g, ItemRef::Def(d)));
     library(holder) != library(symbol)
 }
@@ -273,7 +273,7 @@ pub(crate) fn directory_of(m: &Making<'_>) -> Directory {
             crate::elab::twin::wrapper_name(name),
             Made::Unfolding.above(name),
         ] {
-            if let Some(partner) = found_from_it.and_then(|partner| g.lookup(partner)) {
+            if let Some(partner) = found_from_it.and_then(|partner| g.lokup(partner)) {
                 needs(*it, ItemRef::Def(partner));
             }
         }
@@ -384,13 +384,13 @@ pub(crate) struct Walk {
     /// items that are in by their statements, and whose bodies are to come: what those need is wanted
     bodies: Vec<(usize, u32)>,
     /// the items, or their bodies, that wait for a module to be opened
-    waiting: std::collections::BTreeSet<(usize, u32, bool)>,
+    waiting: std::collections::BTreeSet<(usize, u32, bol)>,
     /// the modules for which they wait
     late: Vec<usize>,
 }
 
 impl Walk {
-    /// For each module that has a share in what the walk took, the lower first, the items' numbers, rising. That is an order in which each item comes after all that it mentions.
+    /// For each module that has a share in what the walk tok, the lower first, the items' numbers, rising. That is an order in which each item comes after all that it mentions.
     /// And in that order, what each needs.
     fn shares(self) -> (Vec<Share>, Vec<Vec<(usize, u32)>>) {
         let (mut shares, mut needs): (Vec<Share>, _) = (Vec::new(), Vec::new());
@@ -410,12 +410,12 @@ struct OneModule {
     /// greater than the place of each module whose items its own can mention
     place: usize,
     listed: Listed,
-    /// for each entry of the directory's `outside`: where it was found, once it was looked for
+    /// for each entry of the directory's `outside`: where it was found, once it was loked for
     found: Vec<std::sync::OnceLock<Option<(usize, u32)>>>,
     /// by item: the load with which it came into the kernel, if it has ([`Table::this_load`])
     entered: Vec<Option<usize>>,
     /// by its file's head: none of its items is an axiom or a hole, or rests on one
-    rests_on_nothing: bool,
+    rests_on_nothing: bol,
 }
 
 #[derive(Debug)]
@@ -434,7 +434,7 @@ impl Listed {
         }
     }
 
-    fn waits_to_be_asked_for(&self, item: u32) -> bool {
+    fn waits_to_be_asked_for(&self, item: u32) -> bol {
         match self {
             Listed::File(it, _) => it.items[item as usize].kind != Kind::Data,
             Listed::Part(part) => part.index().holds(item as usize) != Holds::Types,
@@ -450,7 +450,7 @@ impl Listed {
 
     /// What an item needs of its own module, and of the list of others' items. `alone`: without its body, if it can.
     #[allow(clippy::type_complexity)]
-    fn needs(&self, item: u32, alone: bool) -> Result<(Cow<'_, [u32]>, Cow<'_, [u32]>), String> {
+    fn needs(&self, item: u32, alone: bol) -> Result<(Cow<'_, [u32]>, Cow<'_, [u32]>), String> {
         match self {
             Listed::File(it, _) => Ok(match &it.items[item as usize] {
                 Entry {
@@ -489,7 +489,7 @@ impl Listed {
 
 impl Entered {
     /// Whether a part left out the body of the abstract definition `sealed`; of a bundle, one that it opens.
-    pub(crate) fn left_out(&self, globals: &Globals, sealed: DefId) -> bool {
+    pub(crate) fn left_out(&self, globals: &Globals, sealed: DefId) -> bol {
         let is = |d| holder_of(globals, d).is_some_and(|it| self.left_out.contains(&it.0));
         let Some(DefBody::Symbol(_)) = globals.def(sealed).map(|it| it.body) else {
             return is(sealed);
@@ -497,7 +497,7 @@ impl Entered {
         let below = entailed(globals, vec![sealed], None).0.into_iter();
         let below = below.filter_map(|it| globals.def(it));
         (below.flat_map(|it| antt_text::names::symbol_members(&it.name)))
-            .any(|it| globals.lookup(&it).is_some_and(is))
+            .any(|it| globals.lokup(&it).is_some_and(is))
     }
 
     /// The module number `k`, called `name`, is opened, and nothing of it has entered.
@@ -529,7 +529,7 @@ impl Entered {
         (self.modules[k].iter_mut()).for_each(|it| it.rests_on_nothing = true);
     }
 
-    pub(crate) fn rests_on_nothing(&self, k: usize) -> bool {
+    pub(crate) fn rests_on_nothing(&self, k: usize) -> bol {
         (self.modules.get(k).and_then(Option::as_ref)).is_some_and(|it| it.rests_on_nothing)
     }
 
@@ -596,7 +596,7 @@ impl Entered {
     }
 
     /// Every item of the modules `of` that has not entered.
-    pub(crate) fn all_that_is_left(&self, of: impl Fn(usize) -> bool) -> Vec<(usize, u32)> {
+    pub(crate) fn all_that_is_left(&self, of: impl Fn(usize) -> bol) -> Vec<(usize, u32)> {
         let modules = self.modules.iter().enumerate().filter(|(k, _)| of(*k));
         modules
             .flat_map(|(k, m)| {
@@ -625,7 +625,7 @@ impl Entered {
             .collect()
     }
 
-    pub(crate) fn has_entered(&self, (k, item): (usize, u32)) -> bool {
+    pub(crate) fn has_entered(&self, (k, item): (usize, u32)) -> bol {
         self.entered_with((k, item)).is_some()
     }
 
@@ -634,7 +634,7 @@ impl Entered {
     }
 
     /// What enters when the module `k` is opened, with all that it needs: its data declarations, and a file's `records` if they are not to wait.
-    pub(crate) fn at_opening(&self, k: usize, records: bool) -> Vec<(usize, u32)> {
+    pub(crate) fn at_opening(&self, k: usize, records: bol) -> Vec<(usize, u32)> {
         match self.listed(k) {
             Listed::File(it, _) => (it.items.iter().zip(0..))
                 .filter(|(it, _)| it.kind == Kind::Data || records && it.kind == Kind::Record)
@@ -652,7 +652,7 @@ impl Entered {
     pub(crate) fn walk_on(
         &self,
         walk: &mut Walk,
-        by_statement: bool,
+        by_statement: bol,
     ) -> Result<Option<usize>, (usize, String)> {
         while let Some(((k, item), its_body)) =
             (walk.todo.pop().map(|it| (it, false))).or_else(|| Some((walk.bodies.pop()?, true)))
@@ -685,11 +685,11 @@ impl Entered {
             let left = here.iter().filter(|j| m.entered[**j as usize].is_none());
             walk.todo.extend(left.map(|j| (k, *j)));
             for &out in outside.iter() {
-                let look = || {
+                let lok = || {
                     let (module, name) = m.listed.outside(out);
                     self.item(module, &name)
                 };
-                if let Some(found) = m.found[out as usize].get_or_init(look) {
+                if let Some(found) = m.found[out as usize].get_or_init(lok) {
                     walk.todo
                         .extend((!self.has_entered(*found)).then_some(*found));
                     continue;
@@ -742,7 +742,7 @@ impl Entered {
     }
 
     /// Whether an item needs the item of another module that the kernel calls `whole`.
-    pub(crate) fn needs_from_outside(&self, (k, item): (usize, u32), whole: &str) -> bool {
+    pub(crate) fn needs_from_outside(&self, (k, item): (usize, u32), whole: &str) -> bol {
         let listed = self.listed(k);
         let is = |out: &u32| *listed.outside(*out).1 == *whole;
         (listed.needs(item, false)).is_ok_and(|it| it.1.iter().any(is))
@@ -773,24 +773,24 @@ pub(crate) struct Loader {
     in_hand: (Option<usize>, u128),
     /// how many items have entered, all told
     pub(crate) brought: usize,
-    /// how many nodes of the session's term arena those items took
+    /// how many nodes of the session's term arena those items tok
     pub(crate) nodes: usize,
     /// of the two counts above, what came as a module was opened: its data types, with what they need
     pub(crate) at_openings: (usize, usize),
-    /// how many bytes the opened files' items and the opened parts took as they were opened, which are held as long as this loader is
+    /// how many bytes the opened files' items and the opened parts tok as they were opened, which are held as long as this loader is
     pub(crate) held: usize,
     /// whether what can enter by its statement does
-    pub(crate) by_statement: bool,
+    pub(crate) by_statement: bol,
     /// Whether other hands may load ([`Loader::by_hands`]). Not for whoever prints items after the check, in the order in which they came.
-    pub(crate) has_hands: bool,
-    /// whether rows may be looked up late ([`crate::scope::NotLookedUp`])
-    pub(crate) looks_up_late: bool,
-    /// whether the members of sets may be looked up late ([`crate::elab::Members`])
-    pub(crate) sets_wait: bool,
+    pub(crate) has_hands: bol,
+    /// whether rows may be loked up late ([`crate::scope::NotLokedUp`])
+    pub(crate) loks_up_late: bol,
+    /// whether the members of sets may be loked up late ([`crate::elab::Members`])
+    pub(crate) sets_wait: bol,
     /// whether a table has been opened with such rows
-    pub(crate) some_rows_are_late: bool,
+    pub(crate) some_rows_are_late: bol,
     /// whether [`Loader::open_under`] is to bring all the bodies that are carried
-    pub(crate) for_those_above: bool,
+    pub(crate) for_those_above: bol,
     /// the definitions that are in by their statements, each with where it lies
     withheld: Map<DefId, (usize, u32)>,
     /// the sealed constants whose bodies those hold, under each symbol of their seals
@@ -798,7 +798,7 @@ pub(crate) struct Loader {
     /// those whose bodies are to come now: all that they need has entered ([`Loader::give_what_is_due`])
     due: Vec<(DefId, (usize, u32))>,
     /// Whether walks share it. Then whoever loads gives the bodies afterward, once all threads can read the rows that came for them.
-    pub(crate) is_shared: bool,
+    pub(crate) is_shared: bol,
     /// how many bodies have come
     pub(crate) given: usize,
     /// by module: its place in the order in which the modules were left unopened ([`Loader::was_left`])
@@ -814,7 +814,7 @@ pub(crate) struct Loader {
     /// of the part whose rows were left to the caller ([`Loader::enter_the_rows_left`])
     without_rows: Option<crate::carried::Tables>,
     /// whether one of those was wanted when bodies last came
-    pub(crate) none_to_be_had: bool,
+    pub(crate) none_to_be_had: bol,
     /// by module: what the step that checked it states of its items, to which they are held when their load is in
     stated: Map<usize, Arc<crate::session::Stated>>,
     /// by module: the content hash of its file and the hash of what is stated for it, until that is read from `below` ([`Loader::hold_late`])
@@ -822,15 +822,15 @@ pub(crate) struct Loader {
     /// the directories from which [`Loader::stated`] reads
     pub(crate) below: crate::session::Lower,
     /// whether the check holds items to what they rest on, or states that ([`crate::carried`])
-    pub(crate) hashes: bool,
+    pub(crate) hashes: bol,
     /// by module, when `hashes` is set: true if no hashed item can rest on an item of the module, so that its file may come by its statements
-    pub(crate) under_no_hash: Vec<bool>,
+    pub(crate) under_no_hash: Vec<bol>,
     /// the modules that were left unopened though something in them rests on a hole: no body of theirs is withheld, so that the kernel's mentions lead to the hole
     pub(crate) with_bodies: crate::hash::Set<usize>,
     /// Why the check is to start over. A load that was refused may have left a module open and without its rows, so nothing is to go by what is loaded from then on.
     pub(crate) given_up: Option<NotEntered>,
     /// whether this is a check over parts in which all that a module reaches enters before it
-    pub(crate) holds_all_it_can: bool,
+    pub(crate) holds_all_it_can: bol,
 }
 
 /// The tables that are wanted where the graph is not at hand. Each place is made while its module may still be shut, and filled when it is open.
@@ -894,7 +894,7 @@ pub(crate) struct LatePart {
     /// where it is read
     pub from: std::sync::Arc<crate::session::tree::Parts>,
     /// whether its rows are left to whoever has it opened ([`Loader::enter_the_rows_left`])
-    pub rows_wait: bool,
+    pub rows_wait: bol,
     pub loading: crate::session::Loading,
     /// the content hash that its line in the record of what was judged states, if it was not read at its turn
     pub content: Option<String>,
@@ -905,7 +905,7 @@ struct OpenPart {
     shelf: Arc<Shelf>,
     opened: crate::carried::Opened,
     /// whether two of its clusters have one name, once that was asked
-    repeats: std::cell::OnceCell<bool>,
+    repeats: std::cell::OnceCell<bol>,
 }
 
 type TablesForRows<'a> = (
@@ -924,7 +924,7 @@ pub(crate) type Rows<'a> = Option<(
     &'a mut OpenedLate,
 )>;
 
-/// The tables of the modules that were opened late, until the checking loop takes them in.
+/// The tables of the modules that were opened late, until the checking lop takes them in.
 #[derive(Default)]
 pub(crate) struct OpenedLate {
     pub tables: Vec<(usize, crate::scope::ModuleExports)>,
@@ -989,7 +989,7 @@ type Which = Vec<(usize, u128, antt_text::binary::Part)>;
 
 impl File {
     /// How these items of the module number `k` are read.
-    fn which(&self, by_need: &Entered, (k, items): &Share, by_statement: bool) -> Which {
+    fn which(&self, by_need: &Entered, (k, items): &Share, by_statement: bol) -> Which {
         use antt_text::binary::Part;
         let first = crate::session::numbered(self.rank).first;
         let lies = |axiom: &String| match by_need.definition(&self.name, axiom) {
@@ -1055,10 +1055,10 @@ enum Task<'l> {
 /// From this many items on, other threads help with a load.
 const A_LARGE_LOAD: usize = 256;
 const HELPERS: usize = 3;
-/// From this many clusters or items of files on, other hands give them to the kernel too.
+/// From this many clusters or items of files on, other hands give them to the kernel to.
 const FOR_HANDS: usize = if cfg!(test) { 2 } else { 128 };
 const HANDS: usize = 7;
-/// How many files' shares hands took.
+/// How many files' shares hands tok.
 #[cfg(test)]
 pub(crate) static FILES_BY_HANDS: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
@@ -1123,7 +1123,7 @@ impl ToTake {
     }
 
     /// Adds `more`, and gives one. `None`: none is left. `Some(None)`, unless the hand `waits`: none is ready.
-    fn next(&self, more: &mut Vec<(u32, usize)>, waits: bool) -> Option<Option<usize>> {
+    fn next(&self, more: &mut Vec<(u32, usize)>, waits: bol) -> Option<Option<usize>> {
         let mut ready = self.held();
         ready.all.extend(more.drain(..));
         while waits && ready.all.is_empty() && ready.left > 0 {
@@ -1202,7 +1202,7 @@ impl Loader {
     }
 
     /// Sets [`Loader::under_no_hash`]. Of a module that was opened by its statements and now needs its bodies, all comes whole from here on. Gives one of which a body is withheld already, if there is one.
-    pub(crate) fn set_under_no_hash(&mut self, table: &mut Table, now: Vec<bool>) -> Option<usize> {
+    pub(crate) fn set_under_no_hash(&mut self, table: &mut Table, now: Vec<bol>) -> Option<usize> {
         let was = std::mem::replace(&mut self.under_no_hash, now);
         let opened = |k: usize| self.files.get(k).is_some_and(Option::is_some);
         for k in (0..was.len()).filter(|&k| was[k] && !self.under_no_hash[k] && opened(k)) {
@@ -1284,7 +1284,7 @@ impl Loader {
         self.stated.get(&k).map(|it| &**it)
     }
 
-    pub(crate) fn is_late(&self, k: usize) -> bool {
+    pub(crate) fn is_late(&self, k: usize) -> bol {
         self.late.contains_key(&k) || self.late_parts.contains_key(&k)
     }
 
@@ -1346,7 +1346,7 @@ impl Loader {
         &mut self,
         globals: &mut Globals,
         table: &mut Table,
-        of: impl Fn(usize) -> bool,
+        of: impl Fn(usize) -> bol,
     ) -> Result<(), NotEntered> {
         let held = self.withheld.sorted().map(|(d, at)| (*d, *at));
         let bodies: Vec<DefId> = (held.filter(|(_, at)| of(at.0)).map(|(d, _)| d)).collect();
@@ -1385,12 +1385,12 @@ impl Loader {
         }
         let mut bodies = wanted.to_vec();
         // (a body that comes can name more that is sealed under the same symbols)
-        loop {
+        lop {
             for symbol in &all {
                 let Some(sealed) = self.sealed_under.get_mut(symbol) else {
                     continue;
                 };
-                // (one whose body comes now, or has come, is not looked at again)
+                // (one whose body comes now, or has come, is not loked at again)
                 sealed.retain(|d| {
                     let open = |(_, seal): &(_, Vec<_>)| seal.iter().all(|s| assumed.has(*s));
                     let holder = seal_of(globals, *d).filter(open).map(|(holder, _)| holder);
@@ -1430,7 +1430,7 @@ impl Loader {
         globals: &mut Globals,
         table: &mut Table,
         wanted: (impl IntoIterator<Item = (usize, u32)>, &[DefId], Vec<usize>),
-        by_statement: bool,
+        by_statement: bol,
         rows: Rows<'_>,
     ) -> Result<(), NotEntered> {
         let brought = self.bring_in(globals, table, wanted, by_statement, rows);
@@ -1456,7 +1456,7 @@ impl Loader {
             &[DefId],
             Vec<usize>,
         ),
-        by_statement: bool,
+        by_statement: bol,
         rows: Rows<'_>,
     ) -> Result<(), NotEntered> {
         use crate::artifact::Refused;
@@ -1480,13 +1480,13 @@ impl Loader {
             return Ok(());
         }
         let load = table.this_load();
-        // (the modules that are opened on the way: their types are wanted too, and their rows come last)
+        // (the modules that are opened on the way: their types are wanted to, and their rows come last)
         let mut opened = Vec::new();
         let mut parts: Map<usize, crate::carried::Tables> = Map::default();
         self.wish(&modules, modules.len());
         // (in the order in which they are fetched)
         let mut next = 0;
-        loop {
+        lop {
             while let Some(&k) = modules.get(next) {
                 next += 1;
                 let Some((scope, ..)) = &mut rows else {
@@ -1779,7 +1779,7 @@ impl Loader {
     #[allow(clippy::type_complexity)]
     fn by_hands(
         &mut self,
-        (shares, needs, by_statement): (&[Share], &[Vec<(usize, u32)>], bool),
+        (shares, needs, by_statement): (&[Share], &[Vec<(usize, u32)>], bol),
         after: u128,
         globals: &mut Globals,
         table: &Table,
@@ -1791,8 +1791,8 @@ impl Loader {
         };
         // (their stacks stand beside those of the check's threads)
         let threads = self.below.helpers;
-        let room = antt_text::Pool::new(threads + HANDS).helpers();
-        let hands = ahead.room_for(threads.min(room.saturating_sub(threads)));
+        let rom = antt_text::Pol::new(threads + HANDS).helpers();
+        let hands = ahead.rom_for(threads.min(rom.saturating_sub(threads)));
         if hands == 0 || self.may_share_a_name(shares, &table.by_need()) {
             return Vec::new();
         }
@@ -1896,7 +1896,7 @@ impl Loader {
             }
             Vec::from_iter(came.into_iter().map(|(at, it)| (at, Ok(it))).chain(last))
         };
-        // (This thread takes another hand too: after a panic on that one, the caller's goes on in order.)
+        // (This thread takes another hand to: after a panic on that one, the caller's goes on in order.)
         let (like, mut own) = (globals.limits().stack, globals.hand());
         let bytes = like.is_limited().then(|| like.bytes());
         let others = Vec::from_iter((0..hands).map(|_| globals.hand()));
@@ -1927,7 +1927,7 @@ impl Loader {
     }
 
     /// Whether two clusters or files may declare one name. No two modules have items of one name ([`crate::session::tree::Tree::has_no_place`]); the names of constructors and of further sorts are read.
-    fn may_share_a_name(&self, shares: &[Share], by_need: &Entered) -> bool {
+    fn may_share_a_name(&self, shares: &[Share], by_need: &Entered) -> bol {
         let named: crate::hash::TextMap<_, _> =
             (shares.iter().map(|it| (self.name_of(it.0), it.0))).collect();
         let begin = |name: &'_ str| {
@@ -1978,7 +1978,7 @@ impl Loader {
             crate::artifact::give_on_trust(globals, d, body, &file.name)
                 .map_err(|why| (k, Refused::PartWay(why)))?;
             self.given += 1;
-            let holds = |name: &str| globals.lookup(Made::Unfolding.above(name)?);
+            let holds = |name: &str| globals.lokup(Made::Unfolding.above(name)?);
             let sealed = globals.def(d).and_then(|def| holds(&def.name));
             table.body_came(d, sealed.expect("it enters with its holder"));
             if let Some(stated) = self.stated.get(&k) {
@@ -2037,7 +2037,7 @@ mod tests {
         session.walk_on(&mut walk, true).map(|_| walk.shares().0)
     }
 
-    /// What enters with an item is what it needs, through other modules too, less what is in already; each module's share stands in the order
+    /// What enters with an item is what it needs, through other modules to, less what is in already; each module's share stands in the order
     /// of its file, the lower module first. Needs may run in a circle. A need that its owner's file lacks is an error.
     #[test]
     fn an_item_enters_with_what_it_needs() {
@@ -2115,7 +2115,7 @@ mod tests {
         assert!(needs(&session, [(3, 0)].to_vec()).is_err());
     }
 
-    /// What may rest on a marked definition of another module: whoever needs it, and whoever needs one of those, round a circle of needs too; and nobody else.
+    /// What may rest on a marked definition of another module: whoever needs it, and whoever needs one of those, round a circle of needs to; and nobody else.
     #[test]
     fn what_may_rest_on_a_marked_definition_is_what_needs_it_at_any_remove() {
         let entry = |name: &str, kind, here: &[u32], outside: &[u32]| Entry {

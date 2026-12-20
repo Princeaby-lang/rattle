@@ -1,17 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Two loops that wait for another thread and never sleep.
+-- Two lops that wait for another thread and never sleep.
 --
 --     fn is_set(done) -> u32 { done.load() }
---     fn increment(count) { loop { let old = count.load(); if count.compare_exchange(old, old + 1) == old { return } } }
+--     fn increment(count) { lop { let old = count.load(); if count.compare_exchange(old, old + 1) == old { return } } }
 --     fn child(both) { increment(&both.count); both.done.store(1) }
 --     fn main() -> u32 { spawn(child, &both); increment(&both.count); while is_set(&both.done) == 0 {} both.count }
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
     AbortKind, BinaryOp, Function, Intrinsic, Rvalue, Statement, Ty, acquire_release, address_of,
     arm, binary, block, constant, construct, copy, exit, field_of, function, function_pointer, int,
-    intrinsic, loop, non_null, otherwise, raw_pointer, return, skip, strict, switch, u32, u64,
+    intrinsic, lop, non_null, otherwise, raw_pointer, return, skip, strict, switch, u32, u64,
     with_storage, ◌⨾◌
 from RattleMachineTests.Build use at as place_at, fn, ◌≔◌
 from std.List use [], ◌∷◌
@@ -29,8 +29,8 @@ is_set = fn [ non_null ] word [ word ] λ flag found.
     ⨾ skip
 
 abbrev pub increment : Function
-increment = fn [ non_null ] Ty.unit [ word, word, word, Ty.bool ] λ count old new found won.
-    loop (
+increment = fn [ non_null ] Ty.unit [ word, word, word, Ty.bol ] λ count old new found won.
+    lop (
       old ≔ intrinsic (Intrinsic.atomic_load acquire_release word) [ copy count ]
       ⨾ new ≔ binary (BinaryOp.add strict) word (copy old) (constant word 1)
       ⨾ found ≔ intrinsic (Intrinsic.compare_exchange acquire_release word)
@@ -52,7 +52,7 @@ child = fn [ raw_pointer ] Ty.unit [ non_null, non_null, Ty.unit ] λ both flag 
 abbrev pub parent : Function
 parent =
     fn [] word
-      [ raw_pointer, Ty.named both_id, non_null, non_null, non_null, Ty.bool, Ty.unit, word ]
+      [ raw_pointer, Ty.named both_id, non_null, non_null, non_null, Ty.bol, Ty.unit, word ]
       λ both zeroes flag count entry started done found.
         with_storage both (Ty.named both_id) (
           zeroes ≔ construct (Ty.named both_id) 0 [ constant word 0, constant word 0 ]
@@ -64,7 +64,7 @@ parent =
           ⨾ Statement.cond (copy started) skip (Statement.abort AbortKind.user_abort ⨾ skip)
           ⨾ Statement.call done (function 3 []) [ copy count ]
           ⨾ block (
-              loop (
+              lop (
                 Statement.call found (function 2 []) [ copy flag ]
                 ⨾ switch (copy found) (arm [ 0 ] skip (otherwise (exit 1 ⨾ skip)))
                 ⨾ skip)

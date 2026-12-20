@@ -16,13 +16,13 @@ from Rattle.simplify_theory.specs.Carried use Low, Reads
 from Rattle.simplify_theory.specs.Joined use Joined
 from Rattle.simplify_theory.specs.Uses use All, end_inputs
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Memory use update_same
-from RattleLemmas.Proofs.Tests use Passes-leb, le_of_Passes-leb, lt_of_Passes-not-leb
+from RattleLemmas.Profs.Memory use update_same
+from RattleLemmas.Profs.Tests use Passes-leb, le_of_Passes-leb, lt_of_Passes-not-leb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Words use truncate
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -69,14 +69,14 @@ abbrev value : Regs → ℕ
 value ρ =
     bin BinOp.Sub (size Size.S64) (truncate (size Size.S64) (ρ 0)) (truncate (size Size.S64) 2)
 
-abbrev picks : Regs → Bool
+abbrev picks : Regs → Bol
 picks ρ = leb (truncate (width Width.W64) (value ρ)) (truncate (width Width.W64) 3)
 
-true_of : (b : Bool) → Passes b → b ≡ true
+true_of : (b : Bol) → Passes b → b ≡ true
 true_of true t = refl
 true_of false t = absurd t
 
-t_of : (b : Bool) → b ≡ true → Passes b
+t_of : (b : Bol) → b ≡ true → Passes b
 t_of b e = rw e tt
 
 Low-rows : (b : ℕ) (c : Code)
@@ -98,14 +98,14 @@ false-lt a b e = lt_of_Passes-not-leb a b (rw e tt)
 false_of : (a b : ℕ) → ¬ (a ≤ b) → leb a b ≡ false
 false_of a b n = by (leb a b) refl
   where
-    by : (v : Bool) → leb a b ≡ v → leb a b ≡ false
+    by : (v : Bol) → leb a b ≡ v → leb a b ≡ false
     by true e = absurd (n (le_of_Passes-leb a b (t_of _ e)))
     by false e = e
 
 -- the register below the lower bound, or above the upper one
 outside : (ρ : Regs)
     → truncate (width Width.W64) 3 < truncate (width Width.W64) (value ρ)
-    → (v : Bool) → leb (truncate (width Width.W64) 2) (low_bits ρ) ≡ v
+    → (v : Bol) → leb (truncate (width Width.W64) 2) (low_bits ρ) ≡ v
     → (next (branch at_least_lem 1 2) ρ ≡ some 2)
       ⊎ ((next (branch at_least_lem 1 2) ρ ≡ some 1) × (next (branch at_most 3 2) ρ ≡ some 2))
 unfolding compare bin
@@ -151,7 +151,7 @@ joined = record {
   outer = λ ρ e. outside ρ (false-lt _ _ e) (leb (truncate (width Width.W64) 2) (low_bits ρ)) refl;
 }
 
--- ---- a bound that is one too low: at 5 the source goes inside and the test says outside
+-- ---- a bound that is one to low: at 5 the source goes inside and the test says outside
 not_empty : (l : List Line) (x : Line) → [] ≡ l ++ x ∷ [] → ⊥
 not_empty [] x e = let n = ap length e in omega
 not_empty (y ∷ ys) x e = let n = ap length e in omega

@@ -5,24 +5,24 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Internal.Placing use
-    HasEntry, HasPlaces, IsFlagged, IsListed, IsPlace, IsRoot, Leads, ListsNone, Placing, fresh,
+    HasEntry, HasPlaces, IsFlagged, IsListed, IsPlace, IsRot, Leads, ListsNone, Placing, fresh,
     place_at, placing
 from Rattle.body.specs.Storage use
-    Stored, all_from, has_its_flag, is_flagged, is_place, is_reached_by, is_root, same_step
+    Stored, all_from, has_its_flag, is_flagged, is_place, is_reached_by, is_rot, same_step
 from Rattle.body.types use
     function-Declaration as Declaration, handle-Variable as Variable, place-Entry as Entry,
     place-Place as Place, place-Step as Step
 from Rattle.types.types use table-Ty as Ty
 from RattleLanguage.Options use any
-from RattleLemmas.Proofs.Lists.Appending use get_elem?-push
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Appending use get_elem?-push
+from RattleLemmas.Profs.Tests use
     and_of_both, eq_of_eqb, eqb_of_eq, ltb_of_lt, not-eqb_of_ne, or_of_neither
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use below_or_beyond, both_true, same_or_not, same_some, test_of
 from RattleLists.Elements use at_front, at_other, at_set, is_below, still_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, length, length-append, length-set, set, take
-from std.Bool use Bool, false, ◌&&◌
+from std.Bol use Bol, false, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -46,7 +46,7 @@ mod _ {A : Type 0} where
       (at,
         same_some {a = last} {b = found} (sym (get_elem?-push entries last index (sym at)) ∙ there))
 
-  all_from_each : (start : ℕ) (test : ℕ → A → Bool) (entries : List A)
+  all_from_each : (start : ℕ) (test : ℕ → A → Bol) (entries : List A)
       → ((index : ℕ) (found : A)
           → get_elem? entries index ≡ Some found
           → IsTrue (test (index + start) found))
@@ -60,14 +60,14 @@ mod _ {A : Type 0} where
           let further : suc index + start ≡ index + (start + 1) = omega in
           rw further at (each (suc index) found there))
 
-  pub all_of_each : (test : ℕ → A → Bool) (entries : List A)
+  pub all_of_each : (test : ℕ → A → Bol) (entries : List A)
       → ((index : ℕ) (found : A) → get_elem? entries index ≡ Some found → IsTrue (test index found))
       → IsTrue (all_from 0 test entries)
   all_of_each test entries each =
       all_from_each 0 test entries λ index found there.
         let here : index + 0 ≡ index = omega in rw here (each index found there)
 
-  none_below : (test : A → Bool) (count : ℕ) (entries : List A)
+  none_below : (test : A → Bol) (count : ℕ) (entries : List A)
       → ((index : ℕ) (found : A)
           → index < count
           → get_elem? entries index ≡ Some found
@@ -83,35 +83,35 @@ mod _ {A : Type 0} where
 
 mod _ (it : Stored) (has : HasPlaces (placing it)) where
   place_passes :
-      (place : ℕ) (root : Variable) (ty : Ty) (from : Option (Place × Step))
+      (place : ℕ) (rot : Variable) (ty : Ty) (from : Option (Place × Step))
       (last_child earlier_sibling : Option Place) (flag : Option ℕ)
-      → IsPlace (placing it) place root ty from
+      → IsPlace (placing it) place rot ty from
       → IsTrue (
           is_place it place (record {
-            root = root;
+            rot = rot;
             ty = ty;
             from = from;
             last_child = last_child;
             earlier_sibling = earlier_sibling;
             flag = flag;
           }))
-  place_passes place root ty None _ _ _ is =
-      rw (is.is_root, is.is_declared, is.has_type, eqb_of_eq place place refl)
+  place_passes place rot ty None _ _ _ is =
+      rw (is.is_rot, is.is_declared, is.has_type, eqb_of_eq place place refl)
         (eqb_of_eq ty.index ty.index refl)
-  place_passes place root _ (Some (parent, step)) _ _ _ is =
-      rw (ltb_of_lt parent.field-0 place is.is_later, is.has_parent, is.same_root,
-        eqb_of_eq root.field-0 root.field-0 refl,
+  place_passes place rot _ (Some (parent, step)) _ _ _ is =
+      rw (ltb_of_lt parent.field-0 place is.is_later, is.has_parent, is.same_rot,
+        eqb_of_eq rot.field-0 rot.field-0 refl,
         none_below (is_reached_by parent step) place it.places is.is_first)
 
   pub places_pass : IsTrue (all_from 0 (is_place it) it.places)
   places_pass = all_of_each (is_place it) it.places λ place entry there.
-      place_passes place entry.root entry.ty entry.from entry.last_child entry.earlier_sibling
+      place_passes place entry.rot entry.ty entry.from entry.last_child entry.earlier_sibling
         entry.flag (has.places place entry there)
 
-  pub roots_pass : IsTrue (all_from 0 (is_root it) it.roots)
-  roots_pass = all_of_each (is_root it) it.roots λ variable place there.
-      let (entry, found, (root, from)) = has.roots variable place there in
-      rw (found, from, eqb_of_eq entry.root.field-0 variable root)
+  pub rots_pass : IsTrue (all_from 0 (is_rot it) it.rots)
+  rots_pass = all_of_each (is_rot it) it.rots λ variable place there.
+      let (entry, found, (rot, from)) = has.rots variable place there in
+      rw (found, from, eqb_of_eq entry.rot.field-0 variable rot)
 
   pub flags_pass : IsTrue (all_from 0 (has_its_flag it) it.places)
   flags_pass =
@@ -140,7 +140,7 @@ IsPushedBefore places first later =
 
 -- An entry keeps all but its last child, and a flag that it lacked.
 record IsKept (places : List Entry) (old new : Entry) : Type 0 where
-  root : new.root ≡ old.root
+  rot : new.rot ≡ old.rot
   ty : new.ty ≡ old.ty
   from : new.from ≡ old.from
   earlier_sibling : new.earlier_sibling ≡ old.earlier_sibling
@@ -150,7 +150,7 @@ record IsKept (places : List Entry) (old new : Entry) : Type 0 where
 
 kept_whole : (places : List Entry) (entry : Entry) → IsKept places entry entry
 kept_whole _ _ = record {
-  root = refl;
+  rot = refl;
   ty = refl;
   from = refl;
   earlier_sibling = refl;
@@ -170,21 +170,21 @@ Stay {A} old new =
 
 record Grows (old new : Placing) : Type 0 where
   places : AreKept old.places new.places
-  roots : Stay old.roots new.roots
+  rots : Stay old.rots new.rots
   flagged : Stay old.flagged new.flagged
   declarations : (variable : ℕ) (declared : Declaration)
       → get_elem? old.declarations variable ≡ Some declared
       → (now : Declaration) × (get_elem? new.declarations variable ≡ Some now)
         × (now.ty ≡ declared.ty)
-  root_count : length new.roots ≡ length new.declarations
+  rot_count : length new.rots ≡ length new.declarations
   new_place : (place : ℕ) (entry : Entry)
       → length old.places ≤ place
       → get_elem? new.places place ≡ Some entry
-      → IsPlace new place entry.root entry.ty entry.from
-  new_root : (variable : ℕ) (place : Place)
-      → length old.roots ≤ variable
-      → get_elem? new.roots variable ≡ Some place
-      → IsRoot new variable place
+      → IsPlace new place entry.rot entry.ty entry.from
+  new_rot : (variable : ℕ) (place : Place)
+      → length old.rots ≤ variable
+      → get_elem? new.rots variable ≡ Some place
+      → IsRot new variable place
   new_flag : (place : ℕ) (entry : Entry) (flag : ℕ)
       → get_elem? new.places place ≡ Some entry
       → entry.flag ≡ Some flag
@@ -230,14 +230,14 @@ mod _ (old new : List Entry) (kept : AreKept old new) where
       (_, was, subst (IsKept new _) (same_some {a = now} {b = entry} (sym there ∙ found)) is)
 
 mod _ (old new : Placing) (grows : Grows old new) where
-  place_stays : (place : ℕ) (root : Variable) (ty : Ty) (from : Option (Place × Step))
+  place_stays : (place : ℕ) (rot : Variable) (ty : Ty) (from : Option (Place × Step))
       → place < length old.places
-      → IsPlace old place root ty from
-      → IsPlace new place root ty from
-  place_stays place root _ None _ is =
-      let (now, there, same) = grows.declarations root.field-0 is.declared is.is_declared in
+      → IsPlace old place rot ty from
+      → IsPlace new place rot ty from
+  place_stays place rot _ None _ is =
+      let (now, there, same) = grows.declarations rot.field-0 is.declared is.is_declared in
       record {
-        is_root = grows.roots root.field-0 (place_at place) is.is_root;
+        is_rot = grows.rots rot.field-0 (place_at place) is.is_rot;
         declared = now;
         is_declared = there;
         has_type = same ∙ is.has_type;
@@ -248,7 +248,7 @@ mod _ (old new : Placing) (grows : Grows old new) where
         is_later = is.is_later;
         above = now;
         has_parent = there;
-        same_root = kept.root ∙ is.same_root;
+        same_rot = kept.rot ∙ is.same_rot;
         is_listed =
             still_listed old.places new.places grows.places is.above now place kept is.is_listed;
         is_first = λ earlier other below found.
@@ -273,19 +273,19 @@ mod _ (old new : Placing) (grows : Grows old new) where
       | inl inside ↦
           let (was, also, same) =
             was_there old.places new.places grows.places place entry inside found in
-          rw (same.root, same.ty, same.from)
-            (place_stays place was.root was.ty was.from inside (has.places place was also))
+          rw (same.rot, same.ty, same.from)
+            (place_stays place was.rot was.ty was.from inside (has.places place was also))
     ];
-    roots = λ variable place found. elim (below_or_beyond variable (length old.roots)) [
-      | inr past ↦ grows.new_root variable place past found
+    rots = λ variable place found. elim (below_or_beyond variable (length old.rots)) [
+      | inr past ↦ grows.new_rot variable place past found
       | inl inside ↦
-          let (was, also, (root, from)) =
-            has.roots variable place
-              (was_among old.roots new.roots variable place grows.roots inside found) in
+          let (was, also, (rot, from)) =
+            has.rots variable place
+              (was_among old.rots new.rots variable place grows.rots inside found) in
           let (now, there, same) = grows.places place.field-0 was also in
-          (now, there, (ap (λ (it : Variable). it.field-0) same.root ∙ root, same.from ∙ from))
+          (now, there, (ap (λ (it : Variable). it.field-0) same.rot ∙ rot, same.from ∙ from))
     ];
-    root_count = grows.root_count;
+    rot_count = grows.rot_count;
     flags = λ place entry flag found is. elim (grows.new_flag place entry flag found is) [
       | inl (was, also, its) ↦
           grows.flagged flag (place_at place) (has.flags place was flag also its)
@@ -302,11 +302,11 @@ mod _ (old new : Placing) (grows : Grows old new) where
     ];
   }
 
-pub no_places : HasPlaces (record { declarations = []; places = []; roots = []; flagged = [] })
+pub no_places : HasPlaces (record { declarations = []; places = []; rots = []; flagged = [] })
 no_places = record {
   places = λ _ _ found. absurd cc;
-  roots = λ _ _ found. absurd cc;
-  root_count = refl;
+  rots = λ _ _ found. absurd cc;
+  rot_count = refl;
   flags = λ _ _ _ found _. absurd cc;
   flagged = λ _ _ found. absurd cc;
 }
@@ -326,44 +326,44 @@ flag_was_there places last place entry flag none found is =
 mod _ (old : Placing) (has : HasPlaces old) where
   -- `declare`
   pub variable_is_added : (declared : Declaration)
-      → let root : Variable = record { field-0 = length old.roots } in
+      → let rot : Variable = record { field-0 = length old.rots } in
         HasPlaces (record old {
           declarations = old.declarations ++ [ declared ];
-          places = old.places ++ [ fresh root declared.ty None None ];
-          roots = old.roots ++ [ place_at (length old.places) ];
+          places = old.places ++ [ fresh rot declared.ty None None ];
+          rots = old.rots ++ [ place_at (length old.places) ];
         })
   variable_is_added declared =
-      let root : Variable = record { field-0 = length old.roots } in
-      let entry = fresh root declared.ty None None in
+      let rot : Variable = record { field-0 = length old.rots } in
+      let entry = fresh rot declared.ty None None in
       let place = place_at (length old.places) in
       let new = record old {
         declarations = old.declarations ++ [ declared ];
         places = old.places ++ [ entry ];
-        roots = old.roots ++ [ place ];
+        rots = old.rots ++ [ place ];
       } in
       places_grow old new
         (record {
           places = λ at was found.
               (was, still_at old.places [ entry ] at {a = was} found, kept_whole new.places was);
-          roots = λ i' x'. still_at old.roots [ place ] i' {a = x'};
+          rots = λ i' x'. still_at old.rots [ place ] i' {a = x'};
           flagged = λ _ _ found. found;
           declarations = λ at was found.
               (was, still_at old.declarations [ declared ] at {a = was} found, refl);
-          root_count = omega (has.root_count, length-append old.roots [ place ],
+          rot_count = omega (has.rot_count, length-append old.rots [ place ],
               length-append old.declarations [ declared ]);
           new_place = λ at its past found.
               let (index, same) = only_last old.places entry at its past found in
               rw (index, ← same)
                 (record {
-                  is_root = get_elem?-push old.roots place root.field-0 refl;
+                  is_rot = get_elem?-push old.rots place rot.field-0 refl;
                   declared = declared;
                   is_declared =
-                      get_elem?-push old.declarations declared root.field-0 (sym has.root_count);
+                      get_elem?-push old.declarations declared rot.field-0 (sym has.rot_count);
                   has_type = refl;
                 });
-          new_root = λ at its past found.
-              let (index, same) = only_last old.roots place at its past found in
-              subst (IsRoot new at) same
+          new_rot = λ at its past found.
+              let (index, same) = only_last old.rots place at its past found in
+              subst (IsRot new at) same
                 (entry, get_elem?-push old.places entry place.field-0 refl, (sym index, refl));
           new_flag = λ at its flag found is.
               inl (flag_was_there old.places entry at its flag refl found is);
@@ -395,7 +395,7 @@ mod _ (old : Placing) (has : HasPlaces old) where
                 (now, rw here is_set,
                   subst (λ it. IsKept new.places it now) same
                     (record {
-                      root = refl;
+                      rot = refl;
                       ty = refl;
                       from = refl;
                       earlier_sibling = refl;
@@ -405,15 +405,15 @@ mod _ (old : Placing) (has : HasPlaces old) where
             | inr apart ↦ (its, at_other old.places place.field-0 at now apart ∙ found,
                 kept_whole new.places its)
           ];
-          roots = λ _ _ found. found;
+          rots = λ _ _ found. found;
           flagged = λ i' x'. still_at old.flagged [ place ] i' {a = x'};
           declarations = λ _ its found. (its, found, refl);
-          root_count = has.root_count;
+          rot_count = has.rot_count;
           new_place = λ at its past found.
               absurd (
                 none_past new.places at its (omega (length-set old.places place.field-0 now))
                   found);
-          new_root = λ at its past found. absurd (none_past old.roots at its past found);
+          new_rot = λ at its past found. absurd (none_past old.rots at its past found);
           new_flag = λ at its other found is. elim (same_or_not at place.field-0) [
             | inl here ↦
                 let same = same_some {a = now} {b = its} (sym is_set ∙ rw here at found) in
@@ -440,7 +440,7 @@ mod _ (old : Placing) (has : HasPlaces old) where
     where
       by_origin : (from : Option (Place × Step))
           → entry.from ≡ from
-          → IsPlace old place entry.root entry.ty from
+          → IsPlace old place entry.rot entry.ty from
           → is_reached_by parent step entry ≡ false
       by_origin None is _ = rw is
       by_origin (Some (its_parent, its_step)) is child =
@@ -462,13 +462,13 @@ mod _ (old : Placing) (has : HasPlaces old) where
       → HasPlaces (record old {
         places =
             set
-              (old.places ++ [ fresh above.root ty (Some (parent, step)) above.last_child ])
+              (old.places ++ [ fresh above.rot ty (Some (parent, step)) above.last_child ])
               parent.field-0
               (record above { last_child = Some (place_at (length old.places)) });
       })
   child_is_added parent above step ty there none =
       let place = place_at (length old.places) in
-      let entry = fresh above.root ty (Some (parent, step)) above.last_child in
+      let entry = fresh above.rot ty (Some (parent, step)) above.last_child in
       let longer = old.places ++ [ entry ] in
       let now = record above { last_child = Some place } in
       let new = record old { places = set longer parent.field-0 now } in
@@ -484,7 +484,7 @@ mod _ (old : Placing) (has : HasPlaces old) where
               (now, rw here is_set,
                 subst (λ it. IsKept new.places it now) same
                   (record {
-                    root = refl;
+                    rot = refl;
                     ty = refl;
                     from = refl;
                     earlier_sibling = refl;
@@ -499,10 +499,10 @@ mod _ (old : Placing) (has : HasPlaces old) where
       places_grow old new
         (record {
           places = kept;
-          roots = λ _ _ found. found;
+          rots = λ _ _ found. found;
           flagged = λ _ _ found. found;
           declarations = λ _ its found. (its, found, refl);
-          root_count = has.root_count;
+          rot_count = has.rot_count;
           new_place = λ at its past found.
               let (index, same) =
                 only_last old.places entry at its past
@@ -512,7 +512,7 @@ mod _ (old : Placing) (has : HasPlaces old) where
                   is_later = inside;
                   above = now;
                   has_parent = is_set;
-                  same_root = refl;
+                  same_rot = refl;
                   is_listed = (0, refl);
                   is_first = λ earlier other below also.
                       let (was, was_found, is) =
@@ -520,7 +520,7 @@ mod _ (old : Placing) (has : HasPlaces old) where
                       rw is.from
                         (none_is_reached parent above step there none earlier was was_found);
                 });
-          new_root = λ at its past found. absurd (none_past old.roots at its past found);
+          new_rot = λ at its past found. absurd (none_past old.rots at its past found);
           new_flag = λ at its flag found is. inl (elim (same_or_not at parent.field-0) [
             | inl here ↦
                 let same = same_some {a = now} {b = its} (sym is_set ∙ rw here at found) in

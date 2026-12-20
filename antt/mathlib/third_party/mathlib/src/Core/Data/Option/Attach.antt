@@ -28,12 +28,12 @@ from mathlib.Core.Data.Option.Basic use Option-monad
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 use mathlib.Core.Prelude
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Inhabited, Monad, Monad-to_bind, cond, default, dite, id, ite, pure,
+    Bol-decidable_eq, Inhabited, Monad, Monad-to_bind, cond, default, dite, id, ite, pure,
     if◌then◌else◌, pure⟨◌⟩, ◌<$>◌, ◌>>=◌, ◌>>=⟨◌⟩◌, ◌∘◌
 from mathlib.Core.PropLemmas use forall_eq'ᵖ
 from mathlib.Instances.Parts.Base use basics, class_codes
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Option, Subtype, U, ap, ap_proof, by_em, dec, enc, eqv, false, fun_ext⁻,
+    Bol, Coded, El, Option, Subtype, U, ap, ap_prof, by_em, dec, enc, eqv, false, fun_ext⁻,
     in_and, in_eq, in_exists, in_refl, law, logic, no_confusion_of_nat, none, obtain, out_eq,
     out_false, path_j, recode, refl, some, subst, sym, true, via, Ω, ↔_mpr, ∀ᵖ, ∃, ∃ᵖ_elim, ◌→ᵖ◌,
     ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌⬝₀, ◌⬝₁, ◌⬝◌
@@ -43,10 +43,10 @@ mod And where
 mod Array where
   pub from mathlib.Core.Data.Array.Attach.Array use attach, unattach
   pub from mathlib.Core.Data.Array.Basic.Array use filter_between, map
-  pub from mathlib.Core.Data.Array.Bootstrap.Array use empty-append
+  pub from mathlib.Core.Data.Array.Botstrap.Array use empty-append
   pub from mathlib.Core.Prelude.Array use size
   unfoldable pub from mathlib.Core.Data.Array.Basic.Array use
-      flat_map, foldl_between, foldl_m-loop, foldl_m_between
+      flat_map, foldl_between, foldl_m-lop, foldl_m_between
 mod Exists where
   pub from mathlib.Base.Primitives.Exists use intro
 mod LawfulMonadAttach where
@@ -91,7 +91,7 @@ pub mod Option where
         let p : o ≡ some a.0 = dec a.1 in
         let q : o ≡ some b.0 = dec b.1 in in_eq (Subtype.ext (some_inj.0 (sym p ∙ q)))
 
-    -- “Attaches” a proof that some predicate holds for an optional value, if present, returning a
+    -- “Attaches” a prof that some predicate holds for an optional value, if present, returning a
     -- subtype that expresses this fact.
     --
     -- This function is primarily used to implement `Option.attach`, which allows definitions by
@@ -106,7 +106,7 @@ pub mod Option where
         ])
           (enc H)
 
-    -- “Attaches” a proof that an optional value, if present, is indeed this value, returning a
+    -- “Attaches” a prof that an optional value, if present, is indeed this value, returning a
     -- subtype that expresses this fact.
     --
     -- This function is primarily used to allow definitions by well-founded recursion that use
@@ -426,7 +426,7 @@ pub mod Option where
         {o : Option α} {x : Subtype λ (x : α). o ≡ᵖ some x} → attach o ≡ᵖ some x ≡ o ≡ᵖ some x.0
     attach-eq-some_iffᵖ {x} = eqv (attach-eq-some_iff {x = x})
 
-    pub attach-filter : {o : Option α} {p : α → Bool}
+    pub attach-filter : {o : Option α} {p : α → Bol}
         → attach (filter p o)
           ≡ bind (attach o) λ x.
             dite
@@ -438,14 +438,14 @@ pub mod Option where
     attach-filter {o = none} = refl
     attach-filter {o = some a} {p} = go (p a)
       where
-        go : (b : Bool)
+        go : (b : Bol)
             → attach (ite (b ≡ᵖ true) (some a) none)
               ≡ dite (b ≡ᵖ true) (λ h'. some (a, in_eq (rw (out_eq h') refl))) λ _. none
         go false = refl
         go true = refl
 
     pub filter-attach_with :
-        {P : α → Ω} {o : Option α} {h : (x : α) → o ≡ some x → El (P x)} {q : α → Bool}
+        {P : α → Ω} {o : Option α} {h : (x : α) → o ≡ some x → El (P x)} {q : α → Bol}
         → filter q
             (attach_with o P h >>=⟨ monad.to_bind ⟩ λ (a : Subtype P). pure⟨ monad.to_pure ⟩ a.0)
           ≡ (attach_with (filter q o) P λ x h'. h x (eq-some_of_filter-eq-some h'))
@@ -462,7 +462,7 @@ pub mod Option where
         go none H = refl
         go (some x) H = refl
 
-    pub filter-attach : {o : Option α} {p : Subtype (λ (x : α). o ≡ᵖ some x) → Bool}
+    pub filter-attach : {o : Option α} {p : Subtype (λ (x : α). o ≡ᵖ some x) → Bol}
         → filter p (attach o) ≡ pbind o λ a h. if p (a, h) ≡ᵖ true then some (a, h) else none
     unfolding attach attach_with pbind
     filter-attach {o = none} = refl
@@ -478,12 +478,12 @@ pub mod Option where
     pub to_array-pbind {κ} :
         {β : Type κ} ⦃cβ : Coded β⦄ {o : Option α} {f : (a : α) → o ≐ some a → Option β}
         → to_array (pbind o f) ≡ Array.flat_map (λ x. to_array (f x.0 x.1)) (to_array (attach o))
-    unfolding Array.flat_map Array.foldl_between Array.foldl_m_between Array.foldl_m-loop Nat.sub
+    unfolding Array.flat_map Array.foldl_between Array.foldl_m_between Array.foldl_m-lop Nat.sub
         attach attach_with pbind to_array
     to_array-pbind {o = none} = refl
     to_array-pbind {o = some a} = sym Array.empty-append
 
-    pub to_list-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bool}
+    pub to_list-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bol}
         → to_list (pfilter o p)
           ≡ List.unattach (
               List.filter
@@ -493,13 +493,13 @@ pub mod Option where
     to_list-pfilter {o = none} = refl
     to_list-pfilter {o = some a} {p} = go (p a in_refl)
       where
-        go : (b : Bool)
+        go : (b : Bol)
             → to_list (cond b (some a) none)
               ≡ List.unattach (elim b [ false ↦ [] | true ↦ List.attach (to_list (some a)) ])
         go false = refl
         go true = refl
 
-    pub to_array-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bool}
+    pub to_array-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bol}
         → to_array (pfilter o p)
           ≡ Array.unattach (
               Array.filter_between
@@ -514,7 +514,7 @@ pub mod Option where
         rw (List.attach-to_array, List.filter-to_array' refl, List.unattach-to_array)
           (go (p a in_refl))
       where
-        go : (b : Bool)
+        go : (b : Bol)
             → to_array (cond b (some a) none)
               ≡ List.to_array (
                   List.map
@@ -546,7 +546,7 @@ pub mod Option where
         {o : Option α} (x : Subtype λ (x : α). o ≡ᵖ some x) (h : attach o ≐ some x) → o ≐ some x.0
     attach-pfilter-eq-some_of_attach x h = via h (simp attach-eq-some_iffᵖ)
 
-    pub attach-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bool}
+    pub attach-pfilter : {o : Option α} {p : (a : α) → o ≐ some a → Bol}
         → attach (pfilter o p)
           ≡ pbind (attach o) λ x h.
             dite
@@ -559,13 +559,13 @@ pub mod Option where
     attach-pfilter {o = none} = refl
     attach-pfilter {o = some a} {p} = go (p a in_refl)
       where
-        go : (b : Bool)
+        go : (b : Bol)
             → attach (cond b (some a) none)
               ≡ dite (b ≡ᵖ true) (λ h'. some (a, in_eq (rw (out_eq h') refl))) λ _. none
         go false = refl
         go true = refl
 
-  pub attach-guard {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {x : α}
+  pub attach-guard {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {x : α}
       → attach (guard p x)
         ≡ dite
             (p x ≡ᵖ true)
@@ -579,7 +579,7 @@ pub mod Option where
         λ h. simp (dite-eq_right λ x. h (dec x)) (simp attach-eq-none_iff)
 
   pub attach_with-guard {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {q : α → Bool} {x : α} {P : α → Ω}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {q : α → Bol} {x : α} {P : α → Ω}
       {h : (a : α) → guard q x ≡ some a → El (P a)}
       → attach_with (guard q x) P h
         ≡ dite
@@ -591,17 +591,17 @@ pub mod Option where
       by_em (q x ≡ true)
         (λ h'.
           simp
-            (ap_proof (λ (x : Option α). attach_with x P)
+            (ap_prof (λ (x : Option α). attach_with x P)
                 (ite-eq_left (in_eq h') {t = some x} {e = none}) h,
               dite-eq_left (in_eq h'))
             refl)
         λ h'.
           simp
-            (ap_proof (λ (x : Option α). attach_with x P)
+            (ap_prof (λ (x : Option α). attach_with x P)
                 (ite-eq_right (λ x. h' (dec x)) {t = some x} {e = none}) h,
               dite-eq_right λ x. h' (dec x))
 
-  -- Remove an attached proof that the value in an `Option` is indeed that value.
+  -- Remove an attached prof that the value in an `Option` is indeed that value.
   --
   -- It is a synonym for `Option.map (λ x. x.0)`.
   abbrev pub unattach {ℓ} : {α : Type ℓ} {p : α → Ω} (o : Option (Subtype p)) → Option α
@@ -691,33 +691,33 @@ pub mod Option where
     bind-Subtype {o = some a} hf = hf a.0 a.1
 
     pub unattach-filter :
-        {p : α → Ω} {o : Option (Subtype p)} {f : Subtype p → Bool} {g : α → Bool}
+        {p : α → Ω} {o : Option (Subtype p)} {f : Subtype p → Bol} {g : α → Bol}
         (hf : (x : α) (h : El (p x)) → f (x, h) ≡ g x)
         → unattach (filter f o) ≡ filter g (unattach o)
     unattach-filter {o = none} hf = refl
     unattach-filter {o = some a} {g = g} hf = rw (hf a.0 a.1) (k (g a.0))
       where
-        k : (c : Bool)
+        k : (c : Bol)
             → map (λ x. x.0) (if c ≡ᵖ true then some a else none)
               ≡ (if c ≡ᵖ true then some a.0 else none)
         k false = refl
         k true = refl
 
     pub unattach-guard :
-        {p : α → Ω} {q : Subtype p → Bool} {r : α → Bool}
+        {p : α → Ω} {q : Subtype p → Bol} {r : α → Bol}
         (hq : (x : α) (h : El (p x)) → q (x, h) ≡ r x) {x : Subtype p}
         → unattach (guard q x) ≡ guard r x.0
     unattach-guard {r} hq {x} = rw (hq x.0 x.1) (k (r x.0))
       where
-        k : (c : Bool)
+        k : (c : Bol)
             → map (λ y. y.0) (if c ≡ᵖ true then some x else none)
               ≡ (if c ≡ᵖ true then some x.0 else none)
         k false = refl
         k true = refl
 
     pub unattach-pfilter :
-        {p : α → Ω} {o : Option (Subtype p)} {f : (a : Subtype p) → o ≐ some a → Bool}
-        {g : (a : α) → unattach o ≐ some a → Bool}
+        {p : α → Ω} {o : Option (Subtype p)} {f : (a : Subtype p) → o ≐ some a → Bol}
+        {g : (a : α) → unattach o ≐ some a → Bol}
         (hf : (x : α) (h : El (p x)) (h' : o ≡ some (x, h))
           → f (x, h) (in_eq h') ≡ g x unfold law in in_eq (simp h'))
         → unattach (pfilter o f) ≡ pfilter (unattach o) g
@@ -725,7 +725,7 @@ pub mod Option where
     unattach-pfilter {o = some a} hf =
         ap (λ c. map (λ x. x.0) (cond c (some a) none)) (hf a.0 a.1 refl) ∙ k _
       where
-        k : (c : Bool) → map (λ x. x.0) (cond c (some a) none) ≡ cond c (some a.0) none
+        k : (c : Bol) → map (λ x. x.0) (cond c (some a) none) ≡ cond c (some a.0) none
         k false = refl
         k true = refl
 
@@ -741,7 +741,7 @@ pub mod Option where
     unattach-merge hf {o = some a} {o' = some b} = ap some (hf a.0 a.1 b.0 b.1)
 
     pub any-attach :
-        {p : α → Bool} {o : Option α} {q : Subtype (λ (x : α). o ≡ᵖ some x) → Bool}
+        {p : α → Bol} {o : Option α} {q : Subtype (λ (x : α). o ≡ᵖ some x) → Bol}
         (h : (x : α) (h : o ≡ some x) → q (x, in_eq h) ≡ p x)
         → any q (attach o) ≡ any p o
     unfolding attach attach_with
@@ -749,20 +749,20 @@ pub mod Option where
     any-attach {o = some x} h = h x refl
 
     pub any-attach_with :
-        {p : α → Bool} {o : Option α} {r : α → Ω} (hr : (x : α) → o ≡ some x → El (r x))
-        {q : Subtype r → Bool} (h : (x : α) (h : El (r x)) → q (x, h) ≡ p x)
+        {p : α → Bol} {o : Option α} {r : α → Ω} (hr : (x : α) → o ≡ some x → El (r x))
+        {q : Subtype r → Bol} (h : (x : α) (h : El (r x)) → q (x, h) ≡ p x)
         → any q (attach_with o r hr) ≡ any p o
     unfolding attach_with
     any-attach_with {o = none} hr h = refl
     any-attach_with {o = some x} hr h = h x (hr x refl)
 
-    pub any-unattach : {p : α → Ω} {o : Option (Subtype p)} {q : α → Bool}
+    pub any-unattach : {p : α → Ω} {o : Option (Subtype p)} {q : α → Bol}
         → any q (unattach o) ≡ any (q ∘ λ a. a.0) o
     any-unattach {o = none} = refl
     any-unattach {o = some x} = refl
 
     pub all-attach :
-        {p : α → Bool} {o : Option α} {q : Subtype (λ (x : α). o ≡ᵖ some x) → Bool}
+        {p : α → Bol} {o : Option α} {q : Subtype (λ (x : α). o ≡ᵖ some x) → Bol}
         (h : (x : α) (h : o ≡ some x) → q (x, in_eq h) ≡ p x)
         → all q (attach o) ≡ all p o
     unfolding attach attach_with
@@ -770,14 +770,14 @@ pub mod Option where
     all-attach {o = some x} h = h x refl
 
     pub all-attach_with :
-        {p : α → Bool} {o : Option α} {r : α → Ω} (hr : (x : α) → o ≡ some x → El (r x))
-        {q : Subtype r → Bool} (h : (x : α) (h : El (r x)) → q (x, h) ≡ p x)
+        {p : α → Bol} {o : Option α} {r : α → Ω} (hr : (x : α) → o ≡ some x → El (r x))
+        {q : Subtype r → Bol} (h : (x : α) (h : El (r x)) → q (x, h) ≡ p x)
         → all q (attach_with o r hr) ≡ all p o
     unfolding attach_with
     all-attach_with {o = none} hr h = refl
     all-attach_with {o = some x} hr h = h x (hr x refl)
 
-    pub all-unattach : {p : α → Ω} {o : Option (Subtype p)} {q : α → Bool}
+    pub all-unattach : {p : α → Ω} {o : Option (Subtype p)} {q : α → Bol}
         → all q (unattach o) ≡ all (q ∘ λ a. a.0) o
     all-unattach {o = none} = refl
     all-unattach {o = some x} = refl

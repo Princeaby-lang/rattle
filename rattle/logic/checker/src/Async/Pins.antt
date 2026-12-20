@@ -25,16 +25,16 @@ from RattleTyping.Holders.Pinned {𝓁} use as_pin_mut, pin_field_form, pinned_c
 from RattleTyping.Holders.Reference {𝓁} use borrowing_form
 from RattleTyping.Holders.Shell {𝓁} use leaf_form
 from RattleTyping.Loans {𝓁} use Loans, behind, below
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 
 mod _ ⦃D : Declarations⦄ (N : Naming) (part : Outliner) where
-  abbrev pub field_outline : Regions → Scheme → Pointer → (is_pin : Bool) → Outline
+  abbrev pub field_outline : Regions → Scheme → Pointer → (is_pin : Bol) → Outline
   field_outline κ it p true = outline (pin_field_form (part_name N κ it) p)
   field_outline κ it p false = part it.type (picked κ it) (at_pointer p)
 
   abbrev pub fields_outline :
-      Regions → List Scheme → (is_pin : ℕ → Bool) (address : ℕ → Pointer) → Outline
+      Regions → List Scheme → (is_pin : ℕ → Bol) (address : ℕ → Pointer) → Outline
   fields_outline _ [] _ _ = outline (leaf_form no_fields)
   fields_outline κ (it ∷ rest) is_pin address = outline (
       pair_form (field_outline κ it (address 0) (is_pin 0)).form
@@ -46,7 +46,7 @@ mod _ ⦃D : Declarations⦄ (N : Naming) (part : Outliner) where
         part_form (pinned_part (named_datatype N type κ) p) {inner = λ k. (each k).cell}
           (λ k. (each k).form) (pinned_cell (N.name type κ) p))
 
-    abbrev pub outline_showing : (is_apart : Bool) → Outline
+    abbrev pub outline_showing : (is_apart : Bol) → Outline
     outline_showing false = outline (leaf_form (pinned_cell (N.name type κ) p))
     outline_showing true = variants_outline λ k.
         fields_outline κ (nth [] (N.info type).variants k)
@@ -69,13 +69,13 @@ mod _ ⦃D : Declarations⦄ (N : Naming) (part : Outliner) where
 -- ---- Sending them
 
 mod _ (info_of : ℕ → TypeInfo) where
-  abbrev pub sends_pinned : (part : Sender) (type : ℕ) → Loans → Bool
+  abbrev pub sends_pinned : (part : Sender) (type : ℕ) → Loans → Bol
   sends_pinned part type L =
       part type true L
       && cond (shows_pins (info_of type).pinning)
           (sends_variants part true (info_of type).variants L) true
 
-  abbrev pub sends_projecting : (part : Sender) (type : ℕ) → Loans → Bool
+  abbrev pub sends_projecting : (part : Sender) (type : ℕ) → Loans → Bol
   sends_projecting part type L =
       part type false L && sends_pinned part (info_of type).referent.type (below behind L)
 

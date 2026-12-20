@@ -17,7 +17,7 @@ from Rattle.x64.specs.State use isa
 from Rattle.x64_performs.specs.Lemmas.General.Scalar use addr_is_64_bit
 from Rattle.x64_performs.specs.Lemmas.Performs use view
 from RattleAssembly.Forms use are_far, is_far_source
-from RattleAssembly.Proofs.Lanes use joined-lt
+from RattleAssembly.Profs.Lanes use joined-lt
 from RattleAssembly.State use Flags, Registers, Size, Step, bits, done, joined, lane, set_vector
 use RattleAssembly.Vector as V
 use RattleLemmas.Instructions as Row
@@ -25,16 +25,16 @@ from RattleLemmas.Instructions use Destination, Source, gives, reading3
 use RattleLemmas.Processor as Core
 from RattleLists.Cases use same_some
 from RattleX86Execution.Environment use CanFault, Environment, Wp
-from RattleX86Execution.Proofs.Representation use Executes_restartably
+from RattleX86Execution.Profs.Representation use Executes_restartably
 from RattleX86Execution.Representation use Represents
 from RattleX86Execution.User use IsEnabled
-from RattleX86Instructions.Proofs.Vectors.AnyLength use Wp-readSource_any, widest
-from RattleX86Instructions.Proofs.Vectors.Operations use Executes_of_PerformsVector, ternary_ran
+from RattleX86Instructions.Profs.Vectors.AnyLength use Wp-readSource_any, widest
+from RattleX86Instructions.Profs.Vectors.Operations use Executes_of_PerformsVector, ternary_ran
 from RattleX86Instructions.Vectors use
     IsAccessSize, IsRegisterSource, IsVectorSource, MayBeUnaligned, PerformsVector, all_bits,
     as_encoded, vector_meaning
-from RattleX86Words.Proofs.Numbers use mod-two-pow-mod_of_le
-from RattleX86Words.Proofs.Words use toNat-mod
+from RattleX86Words.Profs.Numbers use mod-two-pow-mod_of_le
+from RattleX86Words.Profs.Words use toNat-mod
 from X86.Base.Address use Contents
 use X86.Base.Bits
 from X86.Base.Bits use Bits, ofLanes, toNat
@@ -45,9 +45,9 @@ from X86.State.Regs use Regs
 from X86.Syntax.Instr use Instr
 use X86.Syntax.Operand as O
 use X86.Syntax.VecShape as Shape
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use pow-le-pow_right
-from std.Bool use Bool, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -75,7 +75,7 @@ held c index = Core.get_whole c index 64
 -- ## Lanes
 
 -- The model's `n` bits, in lanes of `width`, are our `count` lanes.
-abbrev pub is_layout : (n width : ℕ) → Size → (count : ℕ) → Bool
+abbrev pub is_layout : (n width : ℕ) → Size → (count : ℕ) → Bol
 is_layout n width size count =
     eqb width (bits size) && eqb n (bits size * count) && eqb (n / width) count && leb n 512
 
@@ -126,7 +126,7 @@ place_of _ (V.vreg index) = Source.whole index 64
 place_of count (V.vaddress a) = Source.mem (to_mem a) count
 
 -- An instruction of this length can read `n` bits, which are `count` bytes.
-abbrev pub can_take : V.Length → (n count : ℕ) → Bool
+abbrev pub can_take : V.Length → (n count : ℕ) → Bol
 can_take length n count =
     eqb (8 * count) n && leb 1 n && leb n (widest (encoding_of length)) && (leb n 256 || eqb n 512)
 
@@ -134,9 +134,9 @@ pub takes_all : (length : V.Length) → can_take length (bits_in length) (V.byte
 takes_all V.bits512 = refl
 takes_all _ = refl
 
-is_loose : (length : V.Length) (n : ℕ) → MayBeUnaligned (encoding_of length) n
-is_loose V.bits512 _ = tt
-is_loose _ _ = tt
+is_lose : (length : V.Length) (n : ℕ) → MayBeUnaligned (encoding_of length) n
+is_lose V.bits512 _ = tt
+is_lose _ _ = tt
 
 is_size : (n : ℕ) → leb n 256 || eqb n 512 ≡ true → IsAccessSize n
 is_size n _given = by_cases (leb n 256) (λ _is_short. inl grind_qf) λ _is_long. inr grind_qf
@@ -187,7 +187,7 @@ mod _ (length : V.Length) (n : ℕ) where
         Wp-readSource_any (encoding_of length) (length_of length) size related can_fault on
           (grind_qf only can) (grind_qf only can) (is_size n (grind_qf only can))
           (IsVectorSource.mem {count = count} (names_address a is_valid)
-            (λ _. addr_is_64_bit (to_mem a)) (grind_qf only can) (is_loose length n))
+            (λ _. addr_is_64_bit (to_mem a)) (grind_qf only can) (is_lose length n))
           reads λ x same. goes_on x (wraps x same)
 
     fetching :

@@ -6,10 +6,10 @@ mod Spawning {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌
 from Rattle.alloc.specs.Heap use allocation
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use allocation_defining
-from Rattle.std.crate.proofs.Concurrency.Thread.Children {𝓁} use
+from Rattle.std.crate.profs.Concurrency.Thread.Children {𝓁} use
     MayStart, child_begins, child_ends, child_enrolls
-from Rattle.std.crate.proofs.Concurrency.Thread.Passing {𝓁} use IsSendable, job_passes
-from Rattle.std.crate.proofs.Concurrency.Thread.Signals {𝓁} use signal_begins
+from Rattle.std.crate.profs.Concurrency.Thread.Passing {𝓁} use IsSendable, job_passes
+from Rattle.std.crate.profs.Concurrency.Thread.Signals {𝓁} use signal_begins
 from Rattle.std.specs.Concurrency.Latch use latch_debts
 from Rattle.std.specs.Lemmas.Promises {𝓁} use promise_made
 from Rattle.std.specs.Concurrency.Spawning use
@@ -26,7 +26,7 @@ from RattleDescriptions.Callable {𝓁} use Stated
 from RattleDescriptions.Calls use Asked
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use exact
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Target use PointerSize, address_space, bits32, bits64
 from RattleLanguage.Types use Concrete
@@ -50,12 +50,12 @@ from RattleSep.Places.Typing use place_raw_pointer
 from RattleSep.Statements.Scalars use in_range_if, of_size, typed_usize, usize_type
 from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use on_home, the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    along, assoc, assuming, choosing₁, comm, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Witness {𝓁} use froom
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    along, assoc, assuming, chosing₁, comm, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Witness {𝓁} use from
 from RattleTrees.Node use ◌⊕◌
 from RattleTrees.Tree use trigger
 from RattleTriples.Fold use Allows, Includes
@@ -64,7 +64,7 @@ from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Rules.Invariants {𝓁} use invariant_twice
 from RattleTypes.World {𝓁} use on_invariants
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, some
@@ -87,7 +87,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- A type may own it.
   pub joinable_defining : (T : Name) (h : Handle) (ρ : Token) (v : Value)
       → mean (joinable T h ρ v) ⊢ defining (joinable T h ρ v)
-  joinable_defining T h ρ v = for_each λ child. choosing _ child (
+  joinable_defining T h ρ v = for_each λ child. chosing _ child (
       mono itself (
         mono (allocation_defining Flag child.signal.latch.flag 1)
           (allocation_defining T child.result 1)))
@@ -105,7 +105,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     prepared =
         points (int_type u32) whole flag (int u32 (pos 0))
         ∗ mean (allocation Flag flag 1)
-        ∗ mean (froom work.result result ⋆ allocation work.result result 1)
+        ∗ mean (from work.result result ⋆ allocation work.result result 1)
         ∗ points (concrete_of J) whole job (
             aggregate (concrete_of J) 0 (to_values [ closure.value, child_value type flag result ]))
         ∗ mean (allocation J job 1)
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "flag's block" ] [ "flag's block" ]
                     (along (λ p. mean (allocation Flag p 1)) z.1)
                 have [ "waiter", "flag's block", "result's block" ] [ "mine" ] (
-                    choosing _ child itself
+                    chosing _ child itself
                     ⨾ same (mean
                         (joinable work.result h closure.token (child_value type flag result))))
                 have [ "job", "job's block", "work", "ready", "result", "their promise", "setter" ]
@@ -189,11 +189,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                         (job_passes J work asked picked sends returns) S.home home)
                 have [ "alive", "thread", "job" ] [ "theirs" ] itself
                 have [ "theirs", "left" ] [ "child" ] (
-                    choosing₁ _ (run_row J work asked, declared,
+                    chosing₁ _ (run_row J work asked, declared,
                         (picked, id, home, anywhere, farewell.0, farewell.1), refl,
                         (place_raw_pointer is_place, tt), home)
-                      (choosing _ may (
-                        mono (choosing _ refl (give refl)) (
+                      (chosing _ may (
+                        mono (chosing _ refl (give refl)) (
                           for_all λ v. assuming _ _ _ (
                             comm _ _
                             ⨾ for_each_beside _ _ λ _.
@@ -202,4 +202,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                                   farewell.0 c.fold v is_child))))
                     ⨾ same (child_starts c (Invocation.call f [ ptr job ] unit_type) id))
                 have [ "receipt", "child" ] [ "child" ] itself
-                finish [ "child", "mine", "promise" ] (mono itself (choosing _ outcome itself))))
+                finish [ "child", "mine", "promise" ] (mono itself (chosing _ outcome itself))))

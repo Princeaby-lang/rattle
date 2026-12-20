@@ -45,11 +45,11 @@ from RattleLists.Elements use is_below, mapped_at, still_at
 from RattleSpecializer.Code use
     Constant, Instruction, Op, Other, Store, constant_at, reads_a, reads_b, slice
 from RattleSpecializer.Meaning use Each as Pairs, Frame, at
-from RattleSpecializer.Proofs.Pairs use each_long, each_more
-from RattleSpecializer.Proofs.Spans use length-slice, slice_added
-from native.Bool use eqb, ltb
+from RattleSpecializer.Profs.Pairs use each_long, each_more
+from RattleSpecializer.Profs.Spans use length-slice, slice_added
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append, length-map
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none as None, some, some as Some
@@ -118,11 +118,11 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {it : Row-Instr
     same_folds = ap (λ (x : Instruction). x.folds) given.is_for.is
 
     pub first_is :
-        (test : Bool) → reads_a row.op ≡ test → it.a ≡ cond test (value_for w own row.a) row.a
+        (test : Bol) → reads_a row.op ≡ test → it.a ≡ cond test (value_for w own row.a) row.a
     first_is _ is = rw (← is) (ap (λ (x : Instruction). x.a) given.is_for.is)
 
     pub second_is :
-        (test : Bool) → reads_b row.op ≡ test → it.b ≡ cond test (value_for w own row.b) row.b
+        (test : Bol) → reads_b row.op ≡ test → it.b ≡ cond test (value_for w own row.b) row.b
     second_is _ is = rw (← is) (ap (λ (x : Instruction). x.b) given.is_for.is)
 
     pub mentions : Mentions frame.store (CanClose given.job given.source own) row
@@ -194,7 +194,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
           old new
           (2 ^ 32)
           (λ scene a b. Gets scene a b (own.variables + it.c) value)
-      → AddsNoLeaf old new × Touches old new (λ _. 0 < old.floor)
+      → AddsNoLeaf old new × Touches old new (λ _. 0 < old.flor)
       → Copies new value
   copies_get {new} {value} is does (no_leaf, touches) = copies_row λ given.
       let written = given.can_go.0.written in
@@ -213,7 +213,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
           trail = touches.trail;
           count = touches.count;
           spares = λ mark number entry p _.
-              touches.spares mark number entry p λ q. omega only (q, written.floor);
+              touches.spares mark number entry p λ q. omega only (q, written.flor);
           leaves = λ x listed q. inl (no_leaf x listed q);
         })
         (rw (← same_c given) each)
@@ -346,8 +346,8 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
         abbrev lists : List ℕ
         lists = old.store.lists
 
-        typed_too : Prepared old closed
-        typed_too = then given (with_mentions has) (closing given (with_mentions has) closes).0
+        typed_to : Prepared old closed
+        typed_to = then given (with_mentions has) (closing given (with_mentions has) closes).0
 
         long : length front ≡ it.b
         long = length-map (slice all.lists it.a it.b) _ ∙ length-slice all.lists it.a it.b
@@ -369,7 +369,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
         end = omega only (next, many, ap length whole, length-append (lists ++ front) has.values)
 
         leaf_operands :
-            HasOperands job source own given.route closed w given.from typed_too.can_go given.is_row
+            HasOperands job source own given.route closed w given.from typed_to.can_go given.is_row
               closed.store.lists
               (instruction_of (record it { a = first; ty = ty }))
         leaf_operands = record {
@@ -397,13 +397,13 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
             let (two, _, _, means_type) = closing given (with_mentions has) closes in
             let copy = record it { a = first; ty = ty } in
             let there : get_elem? (tables_of closed.store).others it.c ≡ some has.leaf =
-              (store_begins typed_too.can_go.0.written.store).others it.c has.leaf
+              (store_begins typed_to.can_go.0.written.store).others it.c has.leaf
                 (rw (same_c given) has.has_leaf) in
             let terms : slice closed.store.lists (first + it.b) has.leaf.term_count ≡ has.values =
               (λ i. slice (whole i) (next i) (sym many i))
               ∙ slice_added (lists ++ front) has.values in
-            typed_too.back (
-              by_other job source own given.route closed w given.from typed_too.can_go given.is_row
+            typed_to.back (
+              by_other job source own given.route closed w given.from typed_to.can_go given.is_row
                 new value copy
                 (record {
                   op = sym (same_op given);
@@ -416,8 +416,8 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
                 })
                 (given.is_for.is_row.0, same_folds given ∙ has.kept)
                 (lists_last job old closed (instruction_of copy)
-                  (given.can_go.0.written, typed_too.can_go.0.written)
-                  (typed_too.out, typed_too.store)
+                  (given.can_go.0.written, typed_to.can_go.0.written)
+                  (typed_to.out, typed_to.store)
                   (has.is_last, rw (is, there) (omega only end), λ _. is_below _ it.c there))
                 performed op (same_c given, position, given.is_for.is_row)
                 λ other is_other.
@@ -431,7 +431,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (it : Row-Instr
           → (prepared : Prepared old closed) × HasOperands job source own given.route closed w
               given.from prepared.can_go given.is_row closed.store.lists
               (instruction_of (record it { a = first; ty = ty }))
-      other_is_ready mentioned closes = (typed_too (has_mentioned mentioned) closes,
+      other_is_ready mentioned closes = (typed_to (has_mentioned mentioned) closes,
           leaf_operands (has_mentioned mentioned) closes)
 
     -- All that `emit` and `measure` need is ready, but perhaps for the row's type.

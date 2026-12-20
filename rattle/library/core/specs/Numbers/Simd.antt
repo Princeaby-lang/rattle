@@ -14,15 +14,15 @@ pub from RattleIeee.Convert use rounded
 pub from RattleIeee.Float use Float, canonicalize as forget_nan_bits
 from RattleIeee.Float use Format, binary32, binary64, neg as negated, with_sign
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, magnitude, modulo, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+    eqb_ℤ, flor_div, leb_ℤ, ltb_ℤ, magnitude, modulo, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Operators use bitwise, clamp, wrap
 from RattleLanguage.Syntax use IntTy
 from RattleLanguage.Value use from_bits, max_value, min_value, to_bits, width
 unfoldable pub from RattleOwnership.Slice.Masks use low_bits, select_lanes
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, length, take
 pub from native.List use get_elem?, get_or, replicate, set
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 pub from std.List use foldl, map, zip_with
 from std.Option use some
@@ -42,7 +42,7 @@ mod _ {A : Type 0} (count : ℕ) (lanes : List A) where
 
   -- A lane that isn't enabled, or whose index is past the source's end, is the fallback's.
   abbrev pub Gathers :
-      (source : List A) (is_enabled : ℕ → Bool) (index : ℕ → ℕ) (fallback : List A) → Type 0
+      (source : List A) (is_enabled : ℕ → Bol) (index : ℕ → ℕ) (fallback : List A) → Type 0
   Gathers source is_enabled index fallback =
       (i : ℕ)
       → i < count
@@ -55,7 +55,7 @@ mod _ {A : Type 0} (count : ℕ) (lanes : List A) where
 abbrev pub in_turn : (count turn : ℕ) → ℕ
 in_turn count turn = cond (eqb (turn % 2) 0) (turn / 2) (count + turn / 2)
 
-abbrev pub are_below : (limit : ℕ) (indices : List ℕ) → Bool
+abbrev pub are_below : (limit : ℕ) (indices : List ℕ) → Bol
 are_below _ [] = true
 are_below limit (first ∷ rest) = ltb first limit && are_below limit rest
 
@@ -85,9 +85,9 @@ pub record Lane (A : Type 0) : Type 0 where
   -- A cast goes through the number, and keeps its low bits.
   pub to_number : A → ℤ
   pub from_number : ℤ → A
-  pub eq : A → A → Bool
-  pub lt : A → A → Bool
-  pub le : A → A → Bool
+  pub eq : A → A → Bol
+  pub lt : A → A → Bol
+  pub le : A → A → Bol
   pub zero : A
   pub one : A
   pub all_ones : A
@@ -135,7 +135,7 @@ signed ty = record {
   or = bitwise bit_or ty;
   xor = bitwise bit_xor ty;
   shl = λ x y. wrap ty (x *ℤ pos (2 ^ modulo y (width ty)));
-  shr = λ x y. floor_div x (2 ^ modulo y (width ty));
+  shr = λ x y. flor_div x (2 ^ modulo y (width ty));
   not = λ x. from_bits ty (2 ^ width ty - 1 - to_bits ty x);
   abs = λ x. wrap ty (pos (magnitude x));
   to_number = λ x. x;
@@ -189,13 +189,13 @@ pub record FloatLane : Type 0 where
   pub neg : Float → Float
   pub abs : Float → Float
   pub sqrt : Float → Float
-  pub floor : Float → Float
+  pub flor : Float → Float
   pub ceil : Float → Float
   pub trunc : Float → Float
   pub round : Float → Float
-  pub eq : Float → Float → Bool
-  pub lt : Float → Float → Bool
-  pub le : Float → Float → Bool
+  pub eq : Float → Float → Bol
+  pub lt : Float → Float → Bol
+  pub le : Float → Float → Bol
   pub minus_zero : Float
   pub one : Float
 
@@ -209,7 +209,7 @@ float format = record {
   neg = negated;
   abs = with_sign false;
   sqrt = Arithmetic.sqrt format;
-  floor = Arithmetic.to_whole Arithmetic.toward_negative format;
+  flor = Arithmetic.to_whole Arithmetic.toward_negative format;
   ceil = Arithmetic.to_whole Arithmetic.toward_positive format;
   trunc = Arithmetic.to_whole Arithmetic.toward_zero format;
   round = Arithmetic.to_whole Arithmetic.ties_away format;
@@ -236,30 +236,30 @@ nearest_to_signed = of_int
 -- ---- Masks
 
 -- Which of a mask's lanes are set.
-abbrev pub bools : List ℤ → List Bool
-bools = map λ lane. ltb_ℤ lane (pos 0)
+abbrev pub bols : List ℤ → List Bol
+bols = map λ lane. ltb_ℤ lane (pos 0)
 
-abbrev pub is_set : List Bool → (lane : ℕ) → Bool
+abbrev pub is_set : List Bol → (lane : ℕ) → Bol
 is_set mask lane = get_or mask lane false
 
-abbrev pub both : Bool → Bool → Bool
+abbrev pub both : Bol → Bol → Bol
 both x y = x && y
 
-abbrev pub either : Bool → Bool → Bool
+abbrev pub either : Bol → Bol → Bol
 either x y = x || y
 
-abbrev pub differ : Bool → Bool → Bool
+abbrev pub differ : Bol → Bol → Bol
 differ x y = not (beq x y)
 
-abbrev pub any : List Bool → Bool
+abbrev pub any : List Bol → Bol
 any [] = false
 any (first ∷ rest) = first || any rest
 
-abbrev pub all : List Bool → Bool
+abbrev pub all : List Bol → Bol
 all [] = true
 all (first ∷ rest) = first && all rest
 
 -- How many come before the first that is set.
-abbrev pub leading_unset : List Bool → ℕ
+abbrev pub leading_unset : List Bol → ℕ
 leading_unset (false ∷ rest) = suc (leading_unset rest)
 leading_unset _ = 0

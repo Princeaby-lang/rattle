@@ -8,17 +8,17 @@ from RattleFunction.Agreement use
     Agree, Encodes, IsPublic, IsWellFormed, MayBecome, block_is, has_byte, is_own, is_private,
     is_real, is_visible, lies_on, own_part, shadow
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     Changes, any_at, any_found, by_equality, by_test, unknown_block
 from RattleIeee.Compare use below
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Options use any, bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Value use BlockId, Byte, Provenance, byte, to_block, uninit
 from RattleMemory.Memory use Block, Memory
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -34,7 +34,7 @@ pub record Grows (setting : Setting) (memory after : Memory) : Type 0 where
         × (new.kind ≡ block.kind)
         × (new.addresses ≡ block.addresses)
 
-pub block_found : (test : Block → Bool) (memory : Memory) (id : BlockId)
+pub block_found : (test : Block → Bol) (memory : Memory) (id : BlockId)
     → block_is test memory id ≡ true
     → (block : Block) × (get_elem? memory id ≡ some block) × (test block ≡ true)
 block_found test memory id passes = grind_qf
@@ -158,7 +158,7 @@ mod _ (setting : Setting) where
           found.2 in
       (found.0, found.1, kept.0, kept.1)
 
-  pub same_place : (test : Bool) (block part : Block)
+  pub same_place : (test : Bol) (block part : Block)
       → cond test (record block { contents = λ _. uninit; exposed = false }) block ≡ part
       → (block.addresses ≡ part.addresses)
         × ((address : ℕ) → has_byte address block ≡ has_byte address part)
@@ -209,7 +209,7 @@ mod _ (setting : Setting) where
 -- Memory as a function found it.
 pub record Start (setting : Setting) : Type 0 where
   pub top : ℕ
-  pub is_lent : (address : ℕ) → Bool
+  pub is_lent : (address : ℕ) → Bol
   pub memory : Memory
   pub bytes : ℕ → ℕ
   pub stack_is_free : (id : BlockId) (block : Block)
@@ -230,7 +230,7 @@ abbrev pub or_else : Option Block → Option Block → Option Block
 or_else (some block) _ = some block
 or_else none other = other
 
-abbrev pub is_callers : {setting : Setting} → Start setting → (address : ℕ) → Bool
+abbrev pub is_callers : {setting : Setting} → Start setting → (address : ℕ) → Bol
 is_callers {setting} start address =
     not (start.is_lent address) && is_private setting start.memory address
 
@@ -347,7 +347,7 @@ mod _ {setting : Setting} {start : Start setting} {Describes : Provenance → Ty
 
     -- The thread synchronizes, or a callee returns.
     pub frame_after_others :
-        {kept : ℕ → Bool} {after : Memory} {new_bytes : ℕ → ℕ} (NowDescribes : Provenance → Type 0)
+        {kept : ℕ → Bol} {after : Memory} {new_bytes : ℕ → ℕ} (NowDescribes : Provenance → Type 0)
         → ((address : ℕ)
             → start.top ≤ address
             → is_callers start address ≡ true
@@ -359,13 +359,13 @@ mod _ {setting : Setting} {start : Start setting} {Describes : Provenance → Ty
             → kept address ≡ true)
         → Agree NowDescribes after new_bytes
         → InFrame start NowDescribes slots after new_bytes
-    frame_after_others _ still_private becomes is_kept_too agree = record {
+    frame_after_others _ still_private becomes is_kept_to agree = record {
       agree = agree;
       grows = grows_transitive frame.grows (record { keeps = becomes.same_addresses });
       blocks = λ id. becomes.same_stack_blocks id ∙ frame.blocks id;
       are_new = frame.are_new;
       keeps_callers = λ address above was_private.
-          becomes.same_private_bytes address (is_kept_too address above (grind_qf only was_private))
+          becomes.same_private_bytes address (is_kept_to address above (grind_qf only was_private))
             (still_private address above was_private)
           ∙ frame.keeps_callers address above was_private;
     }

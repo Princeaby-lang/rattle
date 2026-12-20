@@ -27,11 +27,11 @@ from Rattle.wide_run.specs.Lemmas.Lagging use
 from Rattle.wide_run.specs.Run use
     AreBytes, AreWords, Around, Bytes, Junk, Mem, call as calling, go, load, refill, ret, store, ◌⊑◌
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -96,7 +96,7 @@ mod _ (area : ℕ) (ρ : Regs) (low : area < 2 ^ 63) where
         ])
 
 -- ---- a copy, taken apart
-abbrev may_copy : ℕ → Regs → Addr → Addr → ℕ → Bool → Bool
+abbrev may_copy : ℕ → Regs → Addr → Addr → ℕ → Bol → Bol
 may_copy area ρ d a n apart =
     ltb (address area ρ a + n) (2 ^ 64)
     && ltb (address area ρ d + n) (2 ^ 64)
@@ -104,21 +104,21 @@ may_copy area ρ d a n apart =
         || leb (address area ρ d + n) (address area ρ a)
         || leb (address area ρ a + n) (address area ρ d))
 
-either_way : (s t u v : Bool) → (s && t && (not true || u || v)) ≡ true → Passes u ⊎ Passes v
+either_way : (s t u v : Bol) → (s && t && (not true || u || v)) ≡ true → Passes u ⊎ Passes v
 either_way true true true v e = inl tt
 either_way true true false true e = inr tt
 either_way true true false false e = absurd (grind_qf only e)
 either_way true false u v e = absurd (grind_qf only e)
 either_way false t u v e = absurd (grind_qf only e)
 
-abbrev Seen : ℕ → Regs → Mem → Addr → Addr → ℕ → Bool → Effect → Type 0
+abbrev Seen : ℕ → Regs → Mem → Addr → Addr → ℕ → Bol → Effect → Type 0
 Seen area ρ m d a n apart ef =
     (v : ℕ) × (m₁ : Mem) × (ef ≡ write m₁)
     × (may_copy area ρ d a n apart ≡ true)
     × (load m n (address area ρ a) ≡ some v)
     × (store m n (address area ρ d) v ≡ some m₁)
 
-copy_view : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bool) (ef : Effect)
+copy_view : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bol) (ef : Effect)
     → effect area ρ m (Inst.Copy d a n apart) ≡ some ef
     → Seen area ρ m d a n apart ef
 unfolding effect
@@ -141,11 +141,11 @@ copy_view area ρ m d a n apart ef p = by (may_copy area ρ d a n apart) refl
     loaded none may q r = absurd (none-ne-some ef r)
     loaded (some v) may q r = stored v (store m n (address area ρ d) v) may q refl r
 
-    by : (t : Bool) → may_copy area ρ d a n apart ≡ t → Seen area ρ m d a n apart ef
+    by : (t : Bol) → may_copy area ρ d a n apart ≡ t → Seen area ρ m d a n apart ef
     by false is = absurd (none-ne-some ef (rw is at p))
     by true is = loaded (load m n (address area ρ a)) is refl (rw is at p)
 
-copy-effect : (area : ℕ) (ρ : Regs) (m m₁ : Mem) (d a : Addr) (n v : ℕ) (apart : Bool)
+copy-effect : (area : ℕ) (ρ : Regs) (m m₁ : Mem) (d a : Addr) (n v : ℕ) (apart : Bol)
     → may_copy area ρ d a n apart ≡ true
     → load m n (address area ρ a) ≡ some v
     → store m n (address area ρ d) v ≡ some m₁

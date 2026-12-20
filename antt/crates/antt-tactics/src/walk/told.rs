@@ -14,7 +14,7 @@ use antt_values::{ConId, Cx, DefId, Kind, Name, Val, View};
 pub(crate) enum Step {
     /// a part that needs no more than its name, such as `domain` or `under in_s`
     Word(&'static str),
-    /// `face` or `tube`, of what, and its number from 1 among all clauses, those that are left out too
+    /// `face` or `tube`, of what, and its number from 1 among all clauses, those that are left out to
     Clause(&'static str, &'static str, u32),
     /// `type of field`, `field`, or `projection` for a field that η shows; and the label
     Field(&'static str, Name),

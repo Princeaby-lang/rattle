@@ -136,7 +136,7 @@ from mathlib.Data.Finset.NatAntidiagonal use Finset-Nat-has_antidiagonal
 from mathlib.Data.Int.Cast.Defs use
     AddGroupWithOne-to_add_group, AddGroupWithOne-to_add_monoid_with_one
 from mathlib.Data.Nat.Cast.Defs use AddMonoidWithOne-to_add_monoid
-use mathlib.Data.Nat.Choose.Basic.Nat
+use mathlib.Data.Nat.Chose.Basic.Nat
 use mathlib.Data.Set.Defs.Set
 use mathlib.Data.Subtype.Subtype
 from mathlib.Instances.Parts.Ring use
@@ -161,7 +161,7 @@ pub mod AlgHom where
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use
       sum-add_distrib, sum-singleton, sum_congr
-  pub from mathlib.Data.Nat.Choose.Sum.Finset use sum-antidiagonal-choose-succ-nsmul
+  pub from mathlib.Data.Nat.Chose.Sum.Finset use sum-antidiagonal-chose-succ-nsmul
 pub mod LieModule where
   pub from mathlib.Algebra.Lie.Basic.LieModule use mk
 pub mod LieSubalgebra where
@@ -201,7 +201,7 @@ mod Submodule where
   unfoldable pub from mathlib.Algebra.Module.Submodule.LinearMap.Submodule use subtype
   unfoldable pub from mathlib.Algebra.Module.Submodule.Map.Submodule use map
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod LieRing where
@@ -454,7 +454,7 @@ pub mod LieModule where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsFaithful R L M)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (injective_to_end : Injective ⟦ to_end R L M ⟧) → IsFaithful R L M
       mk injective_to_end = record { injective_to_end' = injective_to_end }
@@ -616,7 +616,7 @@ pub mod LieModule where
       (n : ℕ)
       → ⟦ ⟦ to_end R L M ⟧ x ^ n ⟧ ⁅ y ， z ⁆
         ≡ ∑∈ (antidiagonal n) λ ij.
-          Nat.choose n ij.0
+          Nat.chose n ij.0
           • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ ij.0 ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ ij.1 ⟧ z ⁆
   unfolding DFunLike.coe npow_rec
   to_end-pow-lie R {L} {M} x y z n = go n
@@ -633,31 +633,31 @@ pub mod LieModule where
 
       pt : (k i j : ℕ)
           → ⟦ ⟦ to_end R L M ⟧ x ⟧ (
-              Nat.choose k i • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆)
-            ≡ Nat.choose k i
+              Nat.chose k i • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆)
+            ≡ Nat.chose k i
                 • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ (i + 1) ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆
-              + Nat.choose k i
+              + Nat.chose k i
                 • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ (j + 1) ⟧ z ⁆
       pt k i j =
-          map-nsmul (⟦ to_end R L M ⟧ x) (Nat.choose k i)
+          map-nsmul (⟦ to_end R L M ⟧ x) (Nat.chose k i)
             ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆
-          ∙ ap (λ w. Nat.choose k i • w)
+          ∙ ap (λ w. Nat.chose k i • w)
               (to_end-lie R x (⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y) (⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z))
-          ∙ nsmul-add _ _ (Nat.choose k i)
+          ∙ nsmul-add _ _ (Nat.chose k i)
           ∙ ap₂
               (λ u' v'.
-                Nat.choose k i • ⁅ u' ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆
-                + Nat.choose k i • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， v' ⁆)
+                Nat.chose k i • ⁅ u' ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆
+                + Nat.chose k i • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， v' ⁆)
               (sym (pd i y)) (sym (pw j z))
 
       go : (k : ℕ)
           → ⟦ ⟦ to_end R L M ⟧ x ^ k ⟧ ⁅ y ， z ⁆
             ≡ ∑∈ (antidiagonal k) λ ij.
-              Nat.choose k ij.0
+              Nat.chose k ij.0
               • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ ij.0 ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ ij.1 ⟧ z ⁆
       go zero =
           rw (HasAntidiagonal.antidiagonal-zero {A = ℕ},
-              Finset.sum-singleton {ι = ℕ × ℕ} {M = M} _ (𝟘, 𝟘), Nat.choose_self 0,
+              Finset.sum-singleton {ι = ℕ × ℕ} {M = M} _ (𝟘, 𝟘), Nat.chose_self 0,
               one-smul ℕ {α = M})
             refl
       go (suc k) =
@@ -665,7 +665,7 @@ pub mod LieModule where
           ∙ ap (λ v'. ⟦ ⟦ to_end R L M ⟧ x ⟧ v') (go k)
           ∙ map-sum (⟦ to_end R L M ⟧ x)
               (λ ij.
-                Nat.choose k ij.0
+                Nat.chose k ij.0
                 • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ ij.0 ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ ij.1 ⟧ z ⁆)
               (antidiagonal k)
           ∙ Finset.sum_congr refl (λ ij _. pt k ij.0 ij.1)
@@ -678,9 +678,9 @@ pub mod LieModule where
                     c
                     • ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ (ij.0 + 1) ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ ij.1 ⟧
                         z ⁆)
-                  (Nat.choose_symm_of_eq-add (sym (HasAntidiagonal.mem-antidiagonal.0 h))))
+                  (Nat.chose_symm_of_eq-add (sym (HasAntidiagonal.mem-antidiagonal.0 h))))
           ∙ sym (
-              Finset.sum-antidiagonal-choose-succ-nsmul
+              Finset.sum-antidiagonal-chose-succ-nsmul
                 (λ i j. ⁅ ⟦ ⟦ LieAlgebra.ad R L ⟧ x ^ i ⟧ y ， ⟦ ⟦ to_end R L M ⟧ x ^ j ⟧ z ⁆) k)
 
 pub mod LieAlgebra where
@@ -690,7 +690,7 @@ pub mod LieAlgebra where
       → ⟦ ⟦ ad R L ⟧ x ^ n ⟧ ⁅ y ， z ⁆
         ≡ ∑∈
             (antidiagonal n)
-            λ ij. Nat.choose n ij.0 • ⁅ ⟦ ⟦ ad R L ⟧ x ^ ij.0 ⟧ y ， ⟦ ⟦ ad R L ⟧ x ^ ij.1 ⟧ z ⁆
+            λ ij. Nat.chose n ij.0 • ⁅ ⟦ ⟦ ad R L ⟧ x ^ ij.0 ⟧ y ， ⟦ ⟦ ad R L ⟧ x ^ ij.1 ⟧ z ⁆
   unfolding ad
   ad-pow-lie R x y z n = LieModule.to_end-pow-lie R x y z n
 

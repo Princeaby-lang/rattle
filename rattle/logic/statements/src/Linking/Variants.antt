@@ -13,7 +13,7 @@ from RattleLanguage.Layout.Rules use
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Layout.Shapes use is_number, tags_differ
 from RattleLanguage.Options use all, any, bind, is_some, only_if, traverse
-from RattleLanguage.Syntax use Repr, TypeDefinition, TypeId, bool, u32, u64
+from RattleLanguage.Syntax use Repr, TypeDefinition, TypeId, bol, u32, u64
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use width
@@ -22,36 +22,36 @@ from RattleTypeCheck.Items use type_ok, within
 from RattleTypeCheck.Kinds use checked_type
 from RattleTypeCheck.OpenTerms use Open, holds_of, scalar
 from RattleTypeCheck.Scalars use on_target
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- Whether tags differ
 
-abbrev pub rise_from : (least : ℕ) → List (Option ℕ) → Bool
+abbrev pub rise_from : (least : ℕ) → List (Option ℕ) → Bol
 rise_from _ [] = true
 rise_from least (none ∷ rest) = rise_from least rest
 rise_from least (some n ∷ rest) = leb least n && rise_from (n + 1) rest
 
-abbrev pub keep_if : Bool → ℕ → List (Option ℕ) → List (Option ℕ)
+abbrev pub keep_if : Bol → ℕ → List (Option ℕ) → List (Option ℕ)
 keep_if true n rest = some n ∷ rest
 keep_if false _ rest = rest
 
-abbrev pub those : (ℕ → Bool) → List (Option ℕ) → List (Option ℕ)
+abbrev pub those : (ℕ → Bol) → List (Option ℕ) → List (Option ℕ)
 those _ [] = []
 those test (none ∷ rest) = those test rest
 those test (some n ∷ rest) = keep_if (test n) n (those test rest)
 
 -- Unlike `||`, it evaluates the second only if it has to.
-abbrev pub or_else : Bool → (Unit {0} → Bool) → Bool
+abbrev pub or_else : Bol → (Unit {0} → Bol) → Bol
 or_else true _ = true
 or_else false second = second tt
 
 -- Tags that don't rise are split by one bit at a time, the lowest first.
-abbrev pub surely_differ : (bits unit : ℕ) → List (Option ℕ) → Bool
+abbrev pub surely_differ : (bits unit : ℕ) → List (Option ℕ) → Bol
 surely_differ zero _ tags = rise_from 0 tags
 surely_differ (suc bits) unit tags =
     let is_clear = λ (n : ℕ). eqb (n / unit % 2) 0 in
@@ -80,14 +80,14 @@ rising_differ least (some n ∷ rest) rises =
     let later : rise_from (n + 1) rest ≡ true = grind_qf only both in
     λ i. not (none_is_below n (n + 1) rest omega later i) && rising_differ (n + 1) rest later i
 
-stays_among : (test : ℕ → Bool) (n : ℕ) (tags : List (Option ℕ))
+stays_among : (test : ℕ → Bol) (n : ℕ) (tags : List (Option ℕ))
     → test n ≡ true
     → any (is_number n) (those test tags) ≡ any (is_number n) tags
 stays_among _ _ [] _ = refl
 stays_among test n (none ∷ rest) passes = stays_among test n rest passes
 stays_among test n (some m ∷ rest) passes =
     let later = stays_among test n rest passes in
-    let by : (kept : Bool)
+    let by : (kept : Bol)
         → test m ≡ kept
         → any (is_number n) (keep_if kept m (those test rest))
           ≡ (eqb m n || any (is_number n) rest) =
@@ -97,7 +97,7 @@ stays_among test n (some m ∷ rest) passes =
       ] in
     by (test m) refl
 
-halves_differ : (test : ℕ → Bool) (tags : List (Option ℕ))
+halves_differ : (test : ℕ → Bol) (tags : List (Option ℕ))
     → tags_differ (those test tags) ≡ true
     → tags_differ (those (λ n. not (test n)) tags) ≡ true
     → tags_differ tags ≡ true
@@ -107,7 +107,7 @@ halves_differ test (some n ∷ rest) some_do others_do =
     let fails = λ (m : ℕ). not (test m) in
     let later = halves_differ test rest in
     let with_it =
-      λ (its : ℕ → Bool) (passes : its n ≡ true)
+      λ (its : ℕ → Bol) (passes : its n ≡ true)
           (differ : (not (any (is_number n) (those its rest)) && tags_differ (those its rest))
             ≡ true)
           (then : tags_differ (those its rest) ≡ true → tags_differ rest ≡ true).
@@ -116,7 +116,7 @@ halves_differ test (some n ∷ rest) some_do others_do =
         let shown : (not (any (is_number n) rest) && tags_differ rest) ≡ true =
           grind_qf only (same, differ, others) in
         shown in
-    let by : (kept : Bool)
+    let by : (kept : Bol)
         → test n ≡ kept
         → tags_differ (keep_if kept n (those test rest)) ≡ true
         → tags_differ (keep_if (not kept) n (those fails rest)) ≡ true
@@ -137,7 +137,7 @@ surely (suc bits) unit tags =
     let right = those (λ n. not (is_clear n)) tags in
     let of_left = surely bits (unit * 2) left in
     let of_right = surely bits (unit * 2) right in
-    let by : (rises : Bool)
+    let by : (rises : Bol)
         → rise_from 0 tags ≡ rises
         → or_else rises
             (λ _. surely_differ bits (unit * 2) left && surely_differ bits (unit * 2) right)
@@ -154,12 +154,12 @@ surely (suc bits) unit tags =
       ] in
     by (rise_from 0 tags) refl
 
-abbrev pub quickly_differ : List (Option ℕ) → Bool
+abbrev pub quickly_differ : List (Option ℕ) → Bol
 quickly_differ tags = or_else (surely_differ 64 1 tags) λ _. tags_differ tags
 
 differ_alike : (tags : List (Option ℕ)) → quickly_differ tags ≡ tags_differ tags
 differ_alike tags =
-    let by : (sure : Bool)
+    let by : (sure : Bol)
         → surely_differ 64 1 tags ≡ sure
         → or_else sure (λ _. tags_differ tags) ≡ tags_differ tags =
       elim [ true ↦ λ is. sym (surely 64 1 tags is) | false ↦ λ _. refl ] in
@@ -239,17 +239,17 @@ arrangement_with target repr cases =
 
 mod _ (declarations : Declarations) (headers : Headers) where
   abbrev pub type_ok_by :
-      (differ : List (Option ℕ) → Bool) (cases : Repr → List (List Extent) → List Case)
+      (differ : List (Option ℕ) → Bol) (cases : Repr → List (List Extent) → List Case)
       → TypeId
       → TypeDefinition
-      → Bool
+      → Bol
   type_ok_by differ cases id it =
       within declarations headers it.generics (headers.type_kinds id) λ site terms.
         leb (length it.variants) (2 ^ width u32)
         && holds_of (traverse (traverse (checked_type site terms)) it.variants) λ variants.
           let stand_in : Open → Concrete = elim [
             | scalar ty ↦ Concrete.scalar (on_target declarations.target ty)
-            | _ ↦ Concrete.scalar bool
+            | _ ↦ Concrete.scalar bol
           ] in
           let types = map (map stand_in) variants in
           let arranged = λ (repr : Repr) (layouts : List (List Layout)).
@@ -265,7 +265,7 @@ mod _ (declarations : Declarations) (headers : Headers) where
               is_some (bind (traverse (traverse (layout_of declarations)) types) (arranged repr)))
             [ it.repr, record it.repr { tag = some u64; valid = none } ]
 
-  abbrev pub quick_type_ok : TypeId → TypeDefinition → Bool
+  abbrev pub quick_type_ok : TypeId → TypeDefinition → Bol
   quick_type_ok = type_ok_by quickly_differ λ repr. cases_along repr 0
 
   pub checks_alike :

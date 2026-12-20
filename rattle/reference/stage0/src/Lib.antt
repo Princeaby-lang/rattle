@@ -11,7 +11,7 @@ from RattleMini.Source use Source
 from RattleReference.Encoding.BuiltIn use
     Definition, built_ins_at, of_code, of_impl, of_static, of_thread_local, of_type
 from RattleReference.Macros.Expansion use derive_input, static_input
-from RattleReference.Names.Crates use Crate, add_headers, main_of, resolve_all, root_of
+from RattleReference.Names.Crates use Crate, add_headers, main_of, resolve_all, rot_of
 from RattleReference.Names.Declarations use
     Files, Pending, Written, declare_file, derive_macros, parse_items
 from RattleReference.Names.Externs use defined_by
@@ -21,7 +21,7 @@ from RattleReference.Names.Items use
     lang, listed, no_item, no_items, push, put, since, written
 from RattleReference.Names.Queries use call_traits, contents_of
 from RattleReference.Prelude use
-    Bool, List, Option, Result, String, Text, [], accepted, count_from, false, filter, find,
+    Bol, List, Option, Result, String, Text, [], accepted, count_from, false, filter, find,
     flat_map, get_or, invalid, is_empty, is_some, length, list_of, map, none, not, only_if,
     owner_id, pure, refused, same_list, same_text, skip, some, spells, starting_from, suc, text,
     true, try_map, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<◌, ◌==◌, ◌>>=◌, ◌^◌, ◌||◌,
@@ -101,10 +101,10 @@ with_parts (first ∷ rest) (_, pending, items) =
 
 abbrev restored : Items → Crate → List Part → Result Naming
 restored earlier crate parts = do
-  root ← root_of earlier crate
-  pure (with_parts parts (some root.id, [], push earlier root))
+  rot ← rot_of earlier crate
+  pure (with_parts parts (some rot.id, [], push earlier rot))
 
-abbrev has_file : Item → Bool
+abbrev has_file : Item → Bol
 has_file it = elim it.syntax [ Ast.module_item _ Ast.none ↦ true | _ ↦ false ]
 
 abbrev read_until : Files → (modules : ℕ) (last : Id) → Naming → Result Naming
@@ -165,7 +165,7 @@ saved earlier result = elim (result tt) [
   }
 ]
 
-abbrev is_function : Item → Bool
+abbrev is_function : Item → Bol
 is_function it = elim it.syntax [ Ast.function_item _ _ _ _ _ _ _ _ ↦ true | _ ↦ false ]
 
 -- An item whose header is refused keeps only its name, so nothing can use it. In the dialect that is
@@ -232,7 +232,7 @@ pub record Translated : Type 0 where
 
 -- The backend stops if it needs one of these and finds none, except that a function which calls through
 -- an impl overflows.
-abbrev is_code_or_data : Item → Bool
+abbrev is_code_or_data : Item → Bol
 is_code_or_data it = elim it.kind [
   | a_function _ ↦ true
   | a_constant _ _ ↦ true
@@ -250,7 +250,7 @@ path_of items (suc depth) id =
     let own = if is_empty it.name then text "_" else it.name in
     if id == it.crate then it.name else above ++ text "::" ++ own
 
-abbrev is_refused : Item → Bool
+abbrev is_refused : Item → Bol
 is_refused it = is_some (attribute it "refused")
 
 abbrev translate_if_read : Items → Item → Result (List Definition)
@@ -292,7 +292,7 @@ main_id items =
       | _ ↦ 0
     ]
   where
-    is_exit_code : Ty → Bool
+    is_exit_code : Ty → Bol
     is_exit_code (node (of_named id) _) = spells "ExitCode" (item items id).name
     is_exit_code _ = false
 

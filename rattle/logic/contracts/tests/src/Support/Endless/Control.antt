@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A running function as data. Unlike its tree it computes, and a loop comes back to the same term.
+-- A running function as data. Unlike its tree it computes, and a lop comes back to the same term.
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use Context, have_types
 from RattleDenotation.Denotation use
@@ -9,21 +9,21 @@ from RattleDenotation.Denotation use
     normally, or_fault, reserving, returned_value, run_body, run_function, run_statement
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use
-    Call, Invocation, Op, Room, call, for_frame, for_tables, reserve
+    Call, Invocation, Op, Rom, call, for_frame, for_tables, reserve
 from RattleDenotation.Program use Program, enter, tree_for
 from RattleDenotation.Tables use builds_tables, late_method
 from RattleLanguage.Options use bind, is_some, only_if
 from RattleLanguage.Syntax use
-    Body, Function, Statement, block, local_types, loop, seq, skip, type_overflow
+    Body, Function, Statement, block, local_types, lop, seq, skip, type_overflow
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from RattleMachineTests.Script use
-    Script, choose_script, op_script, ret_script, scripted_statement, tree_of
-from RattleTrees.Proofs.Tree use again, bind_assoc, iterate_unfold, node-bind, pure-bind, root-node
+    Script, chose_script, op_script, ret_script, scripted_statement, tree_of
+from RattleTrees.Profs.Tree use again, bind_assoc, iterate_unfold, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use
-    Node, Tree, choose, fin, iterate, map_children, node, op, pure, ret, root, step, ◌>>=◌, ◌⊕◌
+    Node, Tree, chose, fin, iterate, map_children, node, op, pure, ret, rot, step, ◌>>=◌, ◌⊕◌
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -59,7 +59,7 @@ tidy_same (suc n) l zero = refl
 tidy_same (suc n) l (suc x) = tidy_same n (λ y. l (suc y)) x
 
 pub data Frame : Type 0 where
-  before in_loop : Body → Frame
+  before in_lop : Body → Frame
   in_block : Frame
 
 pub record Activation : Type 0 where
@@ -69,8 +69,8 @@ pub record Activation : Type 0 where
   pub script : Script Flow
   pub frames : List Frame
 
-abbrev pub after_reserving : (needed : Bool) → Room → Script Flow → Script Flow
-after_reserving true room script = op_script (inl (reserve room)) λ _. script
+abbrev pub after_reserving : (needed : Bol) → Rom → Script Flow → Script Flow
+after_reserving true rom script = op_script (inl (reserve rom)) λ _. script
 after_reserving false _ script = script
 
 mod _ (context : Context) (f : Function) where
@@ -81,23 +81,23 @@ mod _ (context : Context) (f : Function) where
   resume [] flow = or_fault (returned_value context f.result flow)
   resume (before body ∷ frames) flow =
       and_then (run_body context (local_types f) body) flow >>= resume frames
-  resume (in_loop body ∷ frames) flow =
+  resume (in_lop body ∷ frames) flow =
       again (iteration body) (after_iteration flow) >>= resume frames
   resume (in_block ∷ frames) flow = resume frames (after_block flow)
 
   abbrev pub rest_of : Script Flow × List Frame → Computation
   rest_of c = tree_of c.0 >>= resume c.1
 
-  -- A loop may lie in blocks and loops, but not in a switch or a scope with storage.
+  -- A lop may lie in blocks and lops, but not in a switch or a scope with storage.
   abbrev pub begin : Statement → Locals → List Frame → Script Flow × List Frame
-  begin (loop body) l frames = (ret_script (normally l), before body ∷ in_loop body ∷ frames)
+  begin (lop body) l frames = (ret_script (normally l), before body ∷ in_lop body ∷ frames)
   begin (block body) l frames = (ret_script (normally l), before body ∷ in_block ∷ frames)
   begin s l frames = ((scripted_statement context (local_types f) s l).script, frames)
 
   abbrev pub round_ends : Body → List Frame → Locals ⊎ Flow → Script Flow × List Frame
   round_ends body frames (inl l) =
-      (choose_script (fin 0) λ _. ret_script (normally (tidy (length (local_types f)) l)),
-        before body ∷ in_loop body ∷ frames)
+      (chose_script (fin 0) λ _. ret_script (normally (tidy (length (local_types f)) l)),
+        before body ∷ in_lop body ∷ frames)
   round_ends body frames (inr flow) = (ret_script flow, frames)
 
   abbrev pub unwind : Frame → Flow → List Frame → Script Flow × List Frame
@@ -105,13 +105,13 @@ mod _ (context : Context) (f : Function) where
       let c = begin s l (before rest ∷ frames) in
       (after_reserving (is_some (late_method s)) for_tables c.0, c.1)
   unwind (before _) flow frames = (ret_script flow, frames)
-  unwind (in_loop body) flow frames = round_ends body frames (after_iteration flow)
+  unwind (in_lop body) flow frames = round_ends body frames (after_iteration flow)
   unwind in_block flow frames = (ret_script (after_block flow), frames)
 
-  loop_begins : (body : Body) (l : Locals) (frames : List Frame)
-      → rest_of (ret_script (normally l), before body ∷ in_loop body ∷ frames)
+  lop_begins : (body : Body) (l : Locals) (frames : List Frame)
+      → rest_of (ret_script (normally l), before body ∷ in_lop body ∷ frames)
         ≡ (iterate (iteration body) l >>= resume frames)
-  loop_begins body l frames =
+  lop_begins body l frames =
       let run = run_body context (local_types f) body l in
       let later = λ (r : Locals ⊎ Flow). again (iteration body) r >>= resume frames in
       pure-bind (normally l) _
@@ -124,7 +124,7 @@ mod _ (context : Context) (f : Function) where
 
   begins : (s : Statement) (l : Locals) (frames : List Frame)
       → rest_of (begin s l frames) ≡ (run_statement context (local_types f) s l >>= resume frames)
-  begins (loop body) l frames = loop_begins body l frames
+  begins (lop body) l frames = lop_begins body l frames
   begins (block body) l frames =
       let run = run_body context (local_types f) body l in
       pure-bind (normally l) _
@@ -140,19 +140,19 @@ mod _ (context : Context) (f : Function) where
   round_ended body frames (inl l) =
       node-bind _ _
       ∙ ap step (
-          loop_begins body _ frames ∙ λ i.
+          lop_begins body _ frames ∙ λ i.
           iterate (iteration body) (λ x. tidy_same (length (local_types f)) l x i)
           >>= resume frames)
       ∙ sym (node-bind _ _)
   round_ended body frames (inr flow) = refl
 
   reserves_first :
-      (needed : Bool) (room : Room) (c : Script Flow × List Frame) (t : Tree (Op ⊕ Call) Flow)
+      (needed : Bol) (rom : Rom) (c : Script Flow × List Frame) (t : Tree (Op ⊕ Call) Flow)
       (k : Flow → Computation)
       → rest_of c ≡ (t >>= k)
-      → rest_of (after_reserving needed room c.0, c.1) ≡ (reserving needed room t >>= k)
-  reserves_first true room c t k e =
-      node-bind _ _ ∙ (λ i. node (op (inl (reserve room)) λ _. e i)) ∙ sym (node-bind _ _)
+      → rest_of (after_reserving needed rom c.0, c.1) ≡ (reserving needed rom t >>= k)
+  reserves_first true rom c t k e =
+      node-bind _ _ ∙ (λ i. node (op (inl (reserve rom)) λ _. e i)) ∙ sym (node-bind _ _)
   reserves_first false _ _ _ _ e = e
 
   unwinds : (frame : Frame) (flow : Flow) (frames : List Frame)
@@ -164,7 +164,7 @@ mod _ (context : Context) (f : Function) where
       ∙ sym (bind_assoc _ _ _)
   unwinds (before skip) (normally l) frames = refl
   unwinds (before _) flow frames = refl
-  unwinds (in_loop body) flow frames = round_ended body frames (after_iteration flow)
+  unwinds (in_lop body) flow frames = round_ended body frames (after_iteration flow)
   unwinds in_block flow frames = pure-bind _ _
 
   abbrev pub activation : Script Flow → List Frame → Activation
@@ -182,8 +182,8 @@ mod _ (context : Context) (f : Function) where
       bind (returned_value context f.result flow) λ v. some (ret v)
   next_node (suc fuel) (ret_script flow) (frame ∷ frames) =
       let c = unwind frame flow frames in next_node fuel c.0 c.1
-  next_node (suc fuel) (choose_script arity next) frames =
-      some (choose arity λ x. activation (next x) frames)
+  next_node (suc fuel) (chose_script arity next) frames =
+      some (chose arity λ x. activation (next x) frames)
   next_node (suc fuel) (op_script o next) frames = some (op o λ x. activation (next x) frames)
   next_node (suc fuel) _ _ = none
 
@@ -193,31 +193,31 @@ tree_at a = rest_of a.context a.function (a.script, a.frames)
 abbrev pub node_at : Activation → Option (Node (Op ⊕ Call) Value Activation)
 node_at a = next_node a.context a.function 100 a.script a.frames
 
-abbrev pub IsRoot : Computation → Node (Op ⊕ Call) Value Activation → Type 0
-IsRoot t n = map_children tree_at n ≡ root t
+abbrev pub IsRot : Computation → Node (Op ⊕ Call) Value Activation → Type 0
+IsRot t n = map_children tree_at n ≡ rot t
 
-pub next_is_root :
+pub next_is_rot :
     (context : Context) (f : Function) (fuel : ℕ) (script : Script Flow) (frames : List Frame)
-    → IfSome (IsRoot (rest_of context f (script, frames))) (next_node context f fuel script frames)
-next_is_root context f zero _ _ = tt
-next_is_root context f (suc fuel) (ret_script flow) [] =
-    binding (IsRoot (rest_of context f (ret_script flow, [])))
+    → IfSome (IsRot (rest_of context f (script, frames))) (next_node context f fuel script frames)
+next_is_rot context f zero _ _ = tt
+next_is_rot context f (suc fuel) (ret_script flow) [] =
+    binding (IsRot (rest_of context f (ret_script flow, [])))
       (returned_value context f.result flow) (λ v. some (ret v))
       λ v e.
-        sym (ap root (pure-bind flow (resume context f []) ∙ ap or_fault e) ∙ root-node (ret v))
-next_is_root context f (suc fuel) (ret_script flow) (frame ∷ frames) =
+        sym (ap rot (pure-bind flow (resume context f []) ∙ ap or_fault e) ∙ rot-node (ret v))
+next_is_rot context f (suc fuel) (ret_script flow) (frame ∷ frames) =
     let c = unwind context f frame flow frames in
-    subst (λ t. IfSome (IsRoot t) (next_node context f fuel c.0 c.1))
+    subst (λ t. IfSome (IsRot t) (next_node context f fuel c.0 c.1))
       (unwinds context f frame flow frames
         ∙ sym (pure-bind flow (resume context f (frame ∷ frames))))
-      (next_is_root context f fuel c.0 c.1)
-next_is_root context f (suc fuel) (choose_script arity next) frames = sym (
-    ap root (node-bind (choose arity λ x. tree_of (next x)) (resume context f frames))
-    ∙ root-node (choose arity λ x. rest_of context f (next x, frames)))
-next_is_root context f (suc fuel) (op_script o next) frames = sym (
-    ap root (node-bind (op o λ x. tree_of (next x)) (resume context f frames))
-    ∙ root-node (op o λ x. rest_of context f (next x, frames)))
-next_is_root context f (suc fuel) _ _ = tt
+      (next_is_rot context f fuel c.0 c.1)
+next_is_rot context f (suc fuel) (chose_script arity next) frames = sym (
+    ap rot (node-bind (chose arity λ x. tree_of (next x)) (resume context f frames))
+    ∙ rot-node (chose arity λ x. rest_of context f (next x, frames)))
+next_is_rot context f (suc fuel) (op_script o next) frames = sym (
+    ap rot (node-bind (op o λ x. tree_of (next x)) (resume context f frames))
+    ∙ rot-node (op o λ x. rest_of context f (next x, frames)))
+next_is_rot context f (suc fuel) _ _ = tt
 
 -- ---- Calls
 
@@ -232,14 +232,14 @@ after_prologue program f (call callee arguments result) =
       cond (goes_on context f arguments result)
         (begin_in context f arguments (check_result context f result)) none
 
-abbrev pub with_room : (needed : Bool) → Room → Option Activation → Option Activation
-with_room needed room found =
-    bind found λ a. some (record a { script = after_reserving needed room a.script })
+abbrev pub with_rom : (needed : Bol) → Rom → Option Activation → Option Activation
+with_rom needed rom found =
+    bind found λ a. some (record a { script = after_reserving needed rom a.script })
 
 abbrev pub entry_of : Program → Invocation → Option Activation
 entry_of program (call callee arguments result) = bind (program.functions callee.id) λ f.
-    with_room true for_frame (
-      with_room (builds_tables f) for_tables
+    with_rom true for_frame (
+      with_rom (builds_tables f) for_tables
         (after_prologue program f (call callee arguments result)))
 
 abbrev Denotes : Computation → Option Activation → Type 0
@@ -251,12 +251,12 @@ or_faults : {A : Type 0} (o : Option A) (k : A → Computation) (l : A → Optio
 or_faults (some a) k l h = subst (λ t. Denotes t (l a)) (sym (pure-bind a k)) (h a)
 or_faults none k l h = tt
 
-makes_room : (needed : Bool) (room : Room) (t : Computation) (found : Option Activation)
+makes_rom : (needed : Bol) (rom : Rom) (t : Computation) (found : Option Activation)
     → Denotes t found
-    → Denotes (reserving needed room t) (with_room needed room found)
-makes_room _ _ _ none _ = tt
-makes_room true room t (some a) e = node-bind _ _ ∙ λ i. node (op (inl (reserve room)) λ _. e i)
-makes_room false _ _ (some _) e = e
+    → Denotes (reserving needed rom t) (with_rom needed rom found)
+makes_rom _ _ _ none _ = tt
+makes_rom true rom t (some a) e = node-bind _ _ ∙ λ i. node (op (inl (reserve rom)) λ _. e i)
+makes_rom false _ _ (some _) e = e
 
 pub enters : (program : Program) (i : Invocation)
     → IfSome (λ a. tree_at a ≡ enter program i) (entry_of program i)
@@ -266,14 +266,14 @@ enters program (call callee arguments result) =
       cond (goes_on context f arguments result)
         (begin_in context f arguments (check_result context f result)) none in
     let with_function = λ (f : Function).
-      with_room true for_frame
-        (with_room (builds_tables f) for_tables (after_prologue program f i)) in
+      with_rom true for_frame
+        (with_rom (builds_tables f) for_tables (after_prologue program f i)) in
     binding (λ a. tree_at a ≡ enter program i) (program.functions callee.id) with_function
       λ f found.
         subst (λ o. Denotes (tree_for program o i) (with_function f)) (sym found)
-          (makes_room true for_frame _
-            (with_room (builds_tables f) for_tables (after_prologue program f i))
-            (makes_room (builds_tables f) for_tables _ (after_prologue program f i) (
+          (makes_rom true for_frame _
+            (with_rom (builds_tables f) for_tables (after_prologue program f i))
+            (makes_rom (builds_tables f) for_tables _ (after_prologue program f i) (
               or_faults (context_of program.declarations f callee.generic_args) _ (with_context f)
                 λ context.
                   let checked = check_result context f result in

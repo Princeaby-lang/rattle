@@ -56,7 +56,7 @@ pub(crate) struct Machine<'a> {
     threads: Vec<Thread<'a>>,
     steps_left: u64,
     max_call_depth: usize,
-    has_inputs: bool,
+    has_inputs: bol,
 }
 
 impl<'a> Machine<'a> {
@@ -89,7 +89,7 @@ impl<'a> Machine<'a> {
         mut self,
         entry: ItemId,
         id: ItemId,
-        writable: bool,
+        writable: bol,
         statics: &mut LazyStatics,
     ) -> Computation
         requires { self.threads ≡ [] }
@@ -126,7 +126,7 @@ impl<'a> Machine<'a> {
         &mut self,
         entry: ItemId,
         id: ItemId,
-        writable: bool,
+        writable: bol,
     ) -> Result<PackedDeclaration, Outcome>
         requires { self.old.threads ≡ [] }
     {
@@ -152,7 +152,7 @@ impl<'a> Machine<'a> {
         requires { self.old.threads ≡ [] }
     {
         let mut state = self.start(entry, arguments);
-        loop {
+        lop {
             match state {
                 Ok(()) => state = self.take_turn(),
                 Err(outcome) => return outcome,
@@ -241,7 +241,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Any thread that hasn't ended, even one that is asleep.
-    fn choose_thread(&mut self) -> Result<ThreadId, Outcome>
+    fn chose_thread(&mut self) -> Result<ThreadId, Outcome>
         ensures main { IfOk result (λ id. id < length self.new.threads) }
         ensures holds {
             (self.new.threads ≡ self.old.threads)
@@ -272,7 +272,7 @@ impl<'a> Machine<'a> {
         requires { All ((CanResume {l}) self.old.evaluator.types) self.old.threads }
         ensures { OnOk result (All ((CanResume {l}) self.new.evaluator.types) self.new.threads) }
     {
-        let me = self.choose_thread()?;
+        let me = self.chose_thread()?;
         self.evaluator.world.switch_to(me);
 
         let choices = &mut self.evaluator.world.choices;
@@ -359,8 +359,8 @@ impl<'a> Machine<'a> {
         match outcome {
             _ if self.evaluator.world.memory.has_refused() => Some(Limit::InterpretedBlockBytes),
             Outcome::OutOfSteps => Some(on_steps),
-            Outcome::NoRoomForArray => Some(Limit::InterpretedElements),
-            Outcome::TooComplex | Outcome::Aborted(AbortKind::TableOverflow) => Some(
+            Outcome::NoRomForArray => Some(Limit::InterpretedElements),
+            Outcome::ToComplex | Outcome::Aborted(AbortKind::TableOverflow) => Some(
                 Limit::HeldTypes,
             ),
             Outcome::Aborted(AbortKind::StackOverflow) if me?.frames.len() >= self.max_call_depth =>
@@ -372,7 +372,7 @@ impl<'a> Machine<'a> {
 
 fn returned(value: &Value, choices: &mut Choices) -> Outcome {
     match value {
-        Value::Float(float) => Outcome::Returned(float.choose_bits(choices) as u128),
+        Value::Float(float) => Outcome::Returned(float.chose_bits(choices) as u128),
         _ => match value.bits() {
             Some(bits) => Outcome::Returned(bits),
             None => Outcome::ReturnedNonScalar,

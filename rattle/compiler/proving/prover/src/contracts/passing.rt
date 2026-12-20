@@ -19,12 +19,12 @@ use crate::select::among;
 use antt::{Module, Project};
 use base::{IdVec, ItemId, ItemPath, Name};
 use codegen::{Named, Unit};
-use pool::Pool;
+use pol::Pol;
 use statements::{Library, name_of};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A definition's name, with the id of the item that it is about, and whether it is a description.
-pub(crate) type Owned = Named<bool>;
+pub(crate) type Owned = Named<bol>;
 
 /// The libraries that are passed on in part.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -73,7 +73,7 @@ fn kind_of(definition: &Owned) -> Kind {
 /// Two libraries may use one name, so each is passed on by a module of its own.
 #[never_panics]
 fn passing_module(passer: &str, krate: &str, kind: Kind) -> ItemPath {
-    ItemPath::root("RattlePassed")
+    ItemPath::rot("RattlePassed")
         .child(passer)
         .child(krate)
         .child(kind.name())
@@ -84,7 +84,7 @@ fn passing_module(passer: &str, krate: &str, kind: Kind) -> ItemPath {
 pub(crate) fn list_definitions(
     headers: &Headers,
     generated: &mut Module,
-    is_description: bool,
+    is_description: bol,
     owned: &mut Vec<Owned>,
 ) {
     let mut ids = BTreeMap::new();
@@ -104,7 +104,7 @@ pub(crate) fn list_definitions(
 
 #[never_panics]
 fn owner(ids: &BTreeMap<String, ItemId>, mut name: &str) -> Option<ItemId> {
-    loop {
+    lop {
         if let Some(id) = ids.get(&String::from(name)) {
             return Some(*id);
         }
@@ -119,11 +119,11 @@ pub(crate) fn pass_on(
     own: &Unit,
     below: &[Contracts],
     library: &[Name],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Contracts>
     panics_only_if { AnttMayPanic }
 {
-    let kept = reached(headers, own, below, pool);
+    let kept = reached(headers, own, below, pol);
     let summarized = with_used(&kept, headers, below);
 
     let mut passed = Vec::new();
@@ -140,9 +140,9 @@ pub(crate) fn pass_on(
 /// The items in the crate's interface, the hidden types, and all that the MIR of those or of its own names.
 /// An impl brings the default methods that it leaves out, which no interface has.
 #[never_panics]
-fn reached(headers: &Headers, own: &Unit, below: &[Contracts], pool: &Pool) -> BTreeSet<ItemId> {
+fn reached(headers: &Headers, own: &Unit, below: &[Contracts], pol: &Pol) -> BTreeSet<ItemId> {
     let mut pending = Vec::new();
-    for item in resolve::Interface::new(&headers.definitions, pool).items() {
+    for item in resolve::Interface::new(&headers.definitions, pol).items() {
         pending.push(item.id());
         if item.constant().is_some() {
             pending.push(lower::value_id(item.id()));
@@ -208,7 +208,7 @@ impl Contracts {
     }
 
     #[never_panics]
-    pub(crate) fn is_whole(&self) -> bool {
+    pub(crate) fn is_whole(&self) -> bol {
         !self.fingerprints.is_empty()
     }
 

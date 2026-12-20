@@ -7,12 +7,12 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Aggregates use IsGiven, filling
 from Rattle.flat.specs.Internal.Calls use Brings, BringsWords, IsLodged, Lodges
 from Rattle.flat.specs.Internal.Data use
-    Finds, Goes, Holds, IsEndOf, IsFree, IsMade, IsRoom, IsWhole, NoVariable, Runs
+    Finds, Goes, Holds, IsEndOf, IsFree, IsMade, IsRom, IsWhole, NoVariable, Runs
 from Rattle.flat.specs.Internal.Invoking use IsHome
 from Rattle.flat.specs.Lemmas.Readers.Calls.Arriving use brought_in_words
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use goes_less
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use
-    put_part, room_has, room_is_free, room_object
+    put_part, rom_has, rom_is_free, rom_object
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as
 from Rattle.flat.types use
     calls-Callee as Written-Callee, data-Datum as Datum, data-Lowerer as Lowerer,
@@ -34,22 +34,22 @@ from Rattle.x64_refinement.specs.Convention use padded
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use Value
 from RattleLists.Cases use by_test
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
 from native.Nat use add-zero
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (result : Datum) where
+mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer rom : ℕ) (result : Datum) where
   abbrev pub lodging : (it : Run) (mark : Option ℕ) (target : ℕ) → Allowed
   lodging it mark target =
-      let fills = filling old new ty room it mark target in
+      let fills = filling old new ty rom it mark target in
       record fills {
         Hidden = λ object offset. IsLodged ty way × fills.Hidden object offset;
         Address = λ address. IsLodged ty way × fills.Address address;
@@ -60,19 +60,19 @@ mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (
     pub how :
         ¬ (IsLodged ty way)
         ⊎ (IsLodged ty way
-            × (((room ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
-                ⊎ ¬ (room ≡ 0)))
+            × (((rom ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
+                ⊎ ¬ (rom ≡ 0)))
     pub runs : Runs old new NoVariable λ it known now.
         (mark : Option ℕ) (address : ℕ) (image : Mir.Bytes) (given : Option ℕ) (target : ℕ)
         → (¬ (IsLodged ty way) → target ≡ address)
-          × (IsLodged ty way → room ≡ 0 → target ≡ start_of it (length old.b.objects))
+          × (IsLodged ty way → rom ≡ 0 → target ≡ start_of it (length old.b.objects))
         → Goes old new it known now
             (lodging it given target)
             (λ regs bytes.
               (Brings it now ty way answer mark address image regs bytes
                 × IsWhole ty.form ty.size image)
-              × (IsLodged ty way × IsGiven ty room
-                  → IsFree it now room given target ty.size regs bytes))
+              × (IsLodged ty way × IsGiven ty rom
+                  → IsFree it now rom given target ty.size regs bytes))
             (Holds it now new result target image)
 
   pub takes_plainly :
@@ -94,7 +94,7 @@ mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (
 
   pub takes_lodged :
       IsLodged ty way
-      → Lodges old new ty room result (λ it now image. BringsWords it now ty.size answer image)
+      → Lodges old new ty rom result (λ it now image. BringsWords it now ty.size answer image)
       → Takes
   takes_lodged lodged lodges = record {
     how = inr (lodged, elim lodges.place [ inl made ↦ inl made | inr (given, _) ↦ inr given ]);
@@ -117,8 +117,8 @@ mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (
   pub may_lodge :
       (it : Run) {first last : Lowerer} {callee : Written-Callee} {made : Made} (known : Known)
       {now : MirState} (local : Local) (mark : Option ℕ) (target : ℕ)
-      → (IsLodged ty way × IsGiven ty room
-          → IsHome first last callee it ty way room result known local mark target)
+      → (IsLodged ty way × IsGiven ty rom
+          → IsHome first last callee it ty way rom result known local mark target)
       → IsReady it made (without known local) now
       → Avoids it (without known local) (lodging it mark target) (without known local).locals
         × ((address : ℕ)
@@ -126,29 +126,29 @@ mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (
             → (lodging it mark target).Address address
             → IsOwn (this it) now address)
   may_lodge it known local mark target is_home ready =
-      let object = (op_at it.program room).c in
+      let object = (op_at it.program rom).c in
       let inside =
-        λ (how : IsLodged ty way × IsGiven ty room) (address : ℕ)
+        λ (how : IsLodged ty way × IsGiven ty rom) (address : ℕ)
             (within : in_range (range target ty.size) address ≡ true).
           let (found, exists, above, below) = (is_home how).fits in
           let it_is : IsInside it (range address 1) object =
             (found, exists, grind_qf only (above, within), grind_qf only (below, within)) in
           it_is in
-      let others = λ (how : IsLodged ty way × IsGiven ty room).
+      let others = λ (how : IsLodged ty way × IsGiven ty rom).
         avoids_others it ready.well_formed ready.is_settled local 0 (is_home how).apart in
       let is_own_object =
-        λ (how : IsLodged ty way × IsGiven ty room) (other : ℕ) (marked : mark ≡ some other).
+        λ (how : IsLodged ty way × IsGiven ty rom) (other : ℕ) (marked : mark ≡ some other).
           sym (only_if_found _ object (sym (is_home how).is_it.0 ∙ marked)).1 in
       let unhidden =
         λ (address : ℕ)
-            (was : IsLodged ty way × IsGiven ty room → IsSpared it (home_of it local 0) address).
+            (was : IsLodged ty way × IsGiven ty rom → IsSpared it (home_of it local 0) address).
           let it_is : IsSpared it (lodging it mark target) address =
             (λ low (lodged, (given, within)).
                 (was (lodged, given)).0 low
-                  (room, (is_home (lodged, given)).home, inside (lodged, given) address within),
+                  (rom, (is_home (lodged, given)).home, inside (lodged, given) address within),
               λ other offset (lodged, (given, (marked, within))).
                 let same = is_own_object (lodged, given) other marked in
-                (was (lodged, given)).1 other offset (room, (is_home (lodged, given)).home, same,
+                (was (lodged, given)).1 other offset (rom, (is_home (lodged, given)).home, same,
                   rw same (inside (lodged, given) _ (rw same at within)))) in
           it_is in
       let still =
@@ -159,39 +159,39 @@ mod _ (old new : Lowerer) (ty : Data-Type) (way : Passing) (answer room : ℕ) (
       (record {
         are_known = λ _ _ found. found;
         variables = λ _ _ _ _ _ never. never;
-        rooms = λ other value pointer address (found, kept) has. unhidden address λ how.
-            (others how).rooms other value pointer address (still other value found, kept) has;
+        roms = λ other value pointer address (found, kept) has. unhidden address λ how.
+            (others how).roms other value pointer address (still other value found, kept) has;
         lent = λ loan pointer i is_lent early.
             unhidden _ λ how. (others how).lent loan pointer i is_lent early;
         slots = λ id part address found within other offset (lodged, (given, (marked, is_in))).
             let same = is_own_object (lodged, given) other marked in
-            (others (lodged, given)).slots id part address found within other offset (room,
+            (others (lodged, given)).slots id part address found within other offset (rom,
               (is_home (lodged, given)).home, same,
               rw same (inside (lodged, given) _ (rw same at is_in)));
       },
         λ address low (lodged, (given, within)).
           home_is_own it ready.well_formed ready.is_settled local 0 address low
-            (room, (is_home (lodged, given)).home, inside (lodged, given) address within))
+            (rom, (is_home (lodged, given)).home, inside (lodged, given) address within))
 
-pub room_is_home :
+pub rom_is_home :
     (it : Run) {old new : Lowerer} {callee : Written-Callee} {ty : Data-Type} {way : Passing}
-    {result : Datum} {known : Known} (last : Lowerer) (room object : ℕ) (local : Local)
-    → IsEndOf last it.program × IsRoom last.b room object ty.size
-    → it.home local ≡ stored (memory room)
+    {result : Datum} {known : Known} (last : Lowerer) (rom object : ℕ) (local : Local)
+    → IsEndOf last it.program × IsRom last.b rom object ty.size
+    → it.home local ≡ stored (memory rom)
     → AreApartFrom known.loans local
-    → IsHome old new callee it ty way room result known local
+    → IsHome old new callee it ty way rom result known local
         (only_if (it.placement.is_hidden object) object)
         (start_of it object)
-room_is_home it {ty = ty} _ _ object _ (ends, has) home apart =
-    let same = room_object it ends.is_end has in
+rom_is_home it {ty = ty} _ _ object _ (ends, has) home apart =
+    let same = rom_object it ends.is_end has in
     record {
       home = home;
       apart = apart;
       is_it = rw same (refl, refl);
-      fits = rw same (room_has it ends.is_end has _ (omega only));
+      fits = rw same (rom_has it ends.is_end has _ (omega only));
       is_free = λ _ _ _ later _ regs bytes (within, settled) valid has_base.
           let (points, may) =
-            room_is_free it ends.is_end has regs bytes (is_ready it within settled valid)
+            rom_is_free it ends.is_end has regs bytes (is_ready it within settled valid)
               has_base in
           (points,
             rw (add-zero (start_of it object)) at (

@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Follows scopes, branches, loops and awaits. A statement with a body inside it leaves a frame,
+//! Follows scopes, branches, lops and awaits. A statement with a body inside it leaves a frame,
 //! which says what to do when that body ends.
 
 ghost { use Rattle.body.specs.Ranges as body };
 ghost { from Rattle.body.specs.Ranges use AwaitIn, CanWalk, IsInside };
-ghost { from Rattle.borrowck.specs.Ids.Body use CanChoose, body_of };
+ghost { from Rattle.borrowck.specs.Ids.Body use CanChose, body_of };
 ghost { from Rattle.borrowck.specs.Ids.Facts use Counts, HasLabel, IsControl };
 ghost { from Rattle.borrowck.specs.Ids.Flow use Enters, HasBegun, IsOpen, IsWithin, Waits, around };
 ghost { from Rattle.borrowck.specs.Ids.Rows use IsBelow };
@@ -52,7 +52,7 @@ pub enum Waiting {
     /// What runs if every arm is skipped.
     Otherwise { end: LabelId },
     Block { end: LabelId },
-    Loop { head: LabelId },
+    Lop { head: LabelId },
     OnCancel { resumed: LabelId },
 }
 
@@ -65,7 +65,7 @@ impl Walk {
     {
         let mut bodies = std::mem::replace(&mut self.spare, body::Walk::new());
         bodies.start(body);
-        loop {
+        lop {
             if self.is_reachable
                 && let Some((point, statement)) = context.function.advance(&mut bodies)
             {
@@ -156,7 +156,7 @@ impl Walk {
             }
             Waiting::Otherwise { end } => self.land(end),
             Waiting::Block { end } => self.close_block(end),
-            Waiting::Loop { head } => self.close_loop(head),
+            Waiting::Lop { head } => self.close_lop(head),
             Waiting::OnCancel { resumed } => self.close_cancel(point, resumed),
         }
         None
@@ -214,7 +214,7 @@ impl Walk {
         end: LabelId,
     ) -> (Body, Waiting)
         requires ready { IsWalk self.old }
-        requires arms { CanChoose (body_of context.now) self.old.facts.targets arms otherwise }
+        requires arms { CanChose (body_of context.now) self.old.facts.targets arms otherwise }
         requires end { HasLabel self.old.facts end }
         ensures goes_on { GoesOn self.old self.new }
         ensures enters { Enters context.now self.old.facts.targets self.new.facts (Some result) }
@@ -254,7 +254,7 @@ impl Walk {
         label
     }
 
-    // Blocks and loops
+    // Blocks and lops
 
     pub(super) fn open_block(&mut self) -> LabelId
         requires { IsWalk self.old }
@@ -277,7 +277,7 @@ impl Walk {
         self.land(end);
     }
 
-    pub(super) fn open_loop(&mut self) -> LabelId
+    pub(super) fn open_lop(&mut self) -> LabelId
         requires { IsWalk self.old }
         ensures advances { Advances self.old self.new }
         ensures targets { self.new.facts.targets ≡ self.old.facts.targets + 1 }
@@ -289,7 +289,7 @@ impl Walk {
         head
     }
 
-    fn close_loop(&mut self, head: LabelId)
+    fn close_lop(&mut self, head: LabelId)
         requires ready { IsWalk self.old }
         requires head { HasLabel self.old.facts head }
         ensures advances { Advances self.old self.new }
@@ -330,7 +330,7 @@ impl Walk {
     {
         self.forget_all_but(context, context.function.variables(it.kept));
 
-        // A canceled future has been polled too, even if nothing can follow the `await`.
+        // A canceled future has been polled to, even if nothing can follow the `await`.
         self.poll(context, it);
         if on_cancel.is_empty() {
             return None;
@@ -350,9 +350,9 @@ impl Walk {
             let variable = context
                 .function
                 .places()
-                .root(self.facts.place(local.root).source);
+                .rot(self.facts.place(local.rot).source);
             if !kept.contains(&variable) {
-                self.facts.add_access(Action::EndStorage, local.root);
+                self.facts.add_access(Action::EndStorage, local.rot);
             }
             next = local.outer;
         }

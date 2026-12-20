@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Copy {𝓁} use FieldsCopy, VariantsCopy, data_copies, read_parts, start_reading
 from RattleContracts.Markers {𝓁} use ImplsAreSound
-from RattleContracts.Proofs.Markers {𝓁} use renamed
+from RattleContracts.Profs.Markers {𝓁} use renamed
 from RattleLanguage.Types use Concrete
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Formula {𝓁} use fpoints
@@ -21,15 +21,15 @@ from RattleSep.Places.Laws {𝓁} use points_join, points_split
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use
     CopyLaws, Markers, Preserves, array_impl, ref_slice_impl, slice_impls
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Pin {𝓁} use never_pinned, never_pinned_elastic
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Arrays {𝓁} use
-    array_declared, array_fields, array_pack, array_unpack, array_variant, look_array
-from RattleTypes.Slice.References {𝓁} use look_ref_slice, ref_slice_twice
+    array_declared, array_fields, array_pack, array_unpack, array_variant, lok_array
+from RattleTypes.Slice.References {𝓁} use lok_ref_slice, ref_slice_twice
 from std.List use [], ◌∷◌
 from std.Path use refl
 
@@ -52,14 +52,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
               ⨾ mono (array_pack T count v z.1) (array_pack T count v z.1);
         read = λ κ τ m p lasts. by do
           begin [ "both" ]
-          update [ "both" ] [ "elements", "alive" ] (look_array T count τ m p lasts)
+          update [ "both" ] [ "elements", "alive" ] (lok_array T count τ m p lasts)
           is ← obtain "elements" itself
           fits ← obtain "elements" itself
           update [ "elements" ] [ "padding", "fields" ] (array_fields T count κ m p is fits.0)
           update [ "padding", "fields", "alive" ] [ "all" ]
               (read_parts variants (array_declared T count) each κ τ (pair (number 0) m) p lasts)
           finish [ "all" ]
-              (for_each λ v. choosing _ v (mono itself (array_pack T count v (fits.0, refl))));
+              (for_each λ v. chosing _ v (mono itself (array_pack T count v (fits.0, refl))));
       }
 
   pub ref_slice_copies : (c : Concrete) (α : Lifetime) (T : Name) → CopyLaws (RefSlice c α T)
@@ -68,13 +68,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
     twice = λ m v. ref_slice_twice c α T m v;
     read = λ κ τ m p lasts. by do
       begin [ "both" ]
-      update [ "both" ] [ "view", "alive" ] (look_ref_slice c α T τ m p lasts)
+      update [ "both" ] [ "view", "alive" ] (lok_ref_slice c α T τ m p lasts)
       v ← obtain "view" itself
       have [ "view" ] [ "bytes", "slice" ] itself
       update [ "bytes", "alive" ] [ "bytes" ] (
           start_reading (λ q. fpoints c q p v) τ
             (record { split = λ q. points_split c q p v; join = λ q. points_join c q p v v }) lasts)
-      finish [ "bytes", "slice" ] (choosing _ v itself);
+      finish [ "bytes", "slice" ] (chosing _ v itself);
   }
 
   arrays_copy : Preserves CopyLaws array_impl

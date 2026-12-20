@@ -9,7 +9,7 @@ from RattleLanguage.Options use all, bind, traverse
 from RattleLanguage.Syntax use Generics, Impl, Ty, generic
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, a_const, add_terms, array_of, concrete_type,
-    environment_by, from_args, instance_of, lookup, maybe_uninit_of, part_of, scalar, simd_of,
+    environment_by, from_args, instance_of, lokup, maybe_uninit_of, part_of, scalar, simd_of,
     to_args, witness_of
 from RattleLanguage.Value use fits
 from RattleTableRuntime.Contents use
@@ -17,11 +17,11 @@ from RattleTableRuntime.Contents use
 from RattleTableRuntime.Keys use a_slot, head_for
 from RattleTableRuntime.Language use Name, is_witness
 from RattleTableRuntime.Meaning use Caller, Memory, Postcondition, in_cache
-from RattleTableRuntime.Proofs.Rules use Yields, enter
-from RattleTableRuntime.Proofs.Steps.Decoding use as_numbers, indexed
-from RattleTableRuntime.Proofs.Steps.Frames use IsWordFor
-from RattleTableRuntime.Proofs.Steps.Lists use Agrees, agrees, either_way
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Rules use Yields, enter
+from RattleTableRuntime.Profs.Steps.Decoding use as_numbers, indexed
+from RattleTableRuntime.Profs.Steps.Frames use IsWordFor
+from RattleTableRuntime.Profs.Steps.Lists use Agrees, agrees, either_way
+from RattleTableRuntime.Profs.Steps.Recipes use
     WitnessAt, address_part, counts_of, element_of_map, head_at, impl_units, to_args-from_args,
     witness_at
 from RattleTableRuntime.Protocol use HasPosition, IsCache, has_code, in_block
@@ -29,15 +29,15 @@ from RattleTableRuntime.Runtime use Calls
 from RattleTables.Encoding use HasEntries, HasRow, HasUnit, number_entries, past
 from RattleTables.Format use impl_header
 from RattleTables.Metadata use all_fields
-from RattleTables.Proofs.Lists use element_at, inspect, is_in_at
+from RattleTables.Profs.Lists use element_at, inspect, is_in_at
 from RattleTables.Recipe use AreDestinations, Computes, MethodRow, Row, of_impl
 from RattleTables.Steps use
     CanFollow, HaveValues, Source, Step, destinations, is_term, no_progress, values_after
 from RattleTables.Table use IsIn, Item, Table, impl_item, or_zero, value_table
 from RattleTables.View use Represents, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-none, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -45,7 +45,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 mod _ (declarations : Declarations) where
   -- It is a witness, and has all its arguments.
-  abbrev pub is_complete : Concrete → Bool
+  abbrev pub is_complete : Concrete → Bol
   is_complete (witness_of id arguments) =
       holds_of (declarations.impls id)
         λ impl. eqb (length (from_args arguments)) impl.generics.parameter_count
@@ -249,7 +249,7 @@ mod _ (caller : Caller) where
       part_is_term : (depth index : ℕ)
           → part_of caller.executable.program.declarations (suc depth) witness index
             ≡ bind (get_elem? it.at.impl.parts index) (
-                lookup (
+                lokup (
                   terms_within caller.executable.program.declarations it.at.impl.generics
                     (from_args it.arguments)
                     depth))
@@ -262,9 +262,9 @@ mod _ (caller : Caller) where
                   (environment_by caller.executable.program.declarations.target
                     (part_of caller.executable.program.declarations depth) impl.generics
                     (from_args it.arguments))
-                  λ all. bind (get_elem? impl.parts index) (lookup all))
+                  λ all. bind (get_elem? impl.parts index) (lokup all))
               it.at.is_declared
-          ∙ ap (λ own. bind own λ all. bind (get_elem? it.at.impl.parts index) (lookup all))
+          ∙ ap (λ own. bind own λ all. bind (get_elem? it.at.impl.parts index) (lokup all))
               (has_terms caller.executable.program.declarations it.at.impl.generics
                 (from_args it.arguments) depth has_all_arguments)
 
@@ -276,7 +276,7 @@ mod _ (caller : Caller) where
           part_is_term depth index
           ∙ ap
               (λ own. bind own (
-                lookup (
+                lokup (
                   terms_within caller.executable.program.declarations it.at.impl.generics
                     (from_args it.arguments) depth)))
               (get_elem?-eq-none it.at.impl.parts outside)
@@ -309,7 +309,7 @@ mod _ (caller : Caller) where
             is_part = λ depth.
                 ap (λ own. bind own λ (value : Concrete). some [ value ])
                   (sym (
-                    part_is_term depth index ∙ ap (λ own. bind own (lookup (terms depth))) term.1));
+                    part_is_term depth index ∙ ap (λ own. bind own (lokup (terms depth))) term.1));
             word = record {
               is_table = is_table;
               has_position =
@@ -320,29 +320,29 @@ mod _ (caller : Caller) where
             };
           }
 
-  pub number_at_spec : {room : ℕ} (memory : Memory) (recipe at n : ℕ)
-      → 0 < room
+  pub number_at_spec : {rom : ℕ} (memory : Memory) (recipe at n : ℕ)
+      → 0 < rom
       → HasEntries caller.executable recipe (number_entries n) at
       → n < 2 ^ 64
-      → Yields caller room Name.number_at [ at ] memory n
-  number_at_spec memory recipe at n has_room listed fits Then goes_on =
+      → Yields caller rom Name.number_at [ at ] memory n
+  number_at_spec memory recipe at n has_rom listed fits Then goes_on =
       let it = indexed caller.executable recipe at (number_entries n) (λ _. Unit) listed in
       let same : n ≡ ((n / 2 ^ 48 * 0x10000 + n / 2 ^ 32 % 2 ^ 16) * 0x10000 + n / 2 ^ 16 % 2 ^ 16)
               * 0x10000
             + n % 2 ^ 16 =
         omega in
-      enter caller has_room (refl, (_, it.1.1.1.0, (_, it.1.1.0, (_, it.1.0, (_, it.0,
+      enter caller has_rom (refl, (_, it.1.1.1.0, (_, it.1.1.0, (_, it.1.0, (_, it.0,
         (omega only (same, fits), subst (λ own. Then own memory) same goes_on))))))
 
   mod _ (memory : Memory) (is_cache : IsCache caller.is_linked memory.tables) (address : ℕ)
       (value : Concrete) (is_table : Represents memory.tables.view address value) where
-    pub is_witness_spec : {room : ℕ}
-        → 0 < room
+    pub is_witness_spec : {rom : ℕ}
+        → 0 < rom
         → {Then : Postcondition} → ((n : ℕ) → n ≡ cond (is_witness_value value) 1 0 → Then n memory)
-        → Calls caller room is_witness [ address ] memory Then
-    is_witness_spec has_room goes_on =
+        → Calls caller rom is_witness [ address ] memory Then
+    is_witness_spec has_rom goes_on =
         let it = head_at caller.is_linked is_cache value is_table in
-        enter caller has_room (refl,
+        enter caller has_rom (refl,
           λ _. (it.n, in_cache it.has_word,
             (λ small. goes_on 0 (grind_qf only (it.tells.if_small small)),
             λ large.
@@ -350,16 +350,16 @@ mod _ (caller : Caller) where
               (kind.0, kind.1, (λ other. goes_on 0 (grind_qf only (kind.2, other)),
                 λ same. goes_on 1 (grind_qf only (kind.2, same)))))))
 
-    pub impl_of_spec : {room : ℕ}
-        → 2 ≤ room
+    pub impl_of_spec : {rom : ℕ}
+        → 2 ≤ rom
         → (is_complete caller.executable.program.declarations value ≡ false → caller.MayAbort)
         → {Then : Postcondition}
         → ((it : WitnessAt caller.is_linked memory.tables.view address value)
             → is_complete caller.executable.program.declarations value ≡ true
             → Then (address_part it.n) memory)
-        → Calls caller room Name.impl_of [ address ] memory Then
-    impl_of_spec has_room may_abort goes_on = enter caller (omega only has_room) (refl,
-        λ _ _. is_witness_spec (omega only has_room) λ _ tells.
+        → Calls caller rom Name.impl_of [ address ] memory Then
+    impl_of_spec has_rom may_abort goes_on = enter caller (omega only has_rom) (refl,
+        λ _ _. is_witness_spec (omega only has_rom) λ _ tells.
           (λ no.
               may_abort
                 (elim (either_way (is_complete caller.executable.program.declarations value)) [

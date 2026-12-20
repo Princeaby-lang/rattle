@@ -39,7 +39,7 @@ def authorize (p : Port) : Sem Unit := do
   let r ← regs
   when (!r.ioPrivileged || r.inV86Mode) p.checkMap
 
-def aligned (p : Port) : Bool := p.number.toNat % p.bytes == 0
+def aligned (p : Port) : Bol := p.number.toNat % p.bytes == 0
 
 /-- The offset and width of the largest aligned parts of a misaligned access. -/
 def alignedParts (p : Port) : List (Nat × Size32Down) :=
@@ -140,8 +140,8 @@ def writeString (p : Port) (permit : Sem Unit) (seg : Seg) (addressSize : Size16
 
 end Port
 
-/-- The permission is not looked up again if it was `granted` already. -/
-def Insn.PortInstr.runAfter (granted : Bool) : PortInstr → Sem Unit
+/-- The permission is not loked up again if it was `granted` already. -/
+def Insn.PortInstr.runAfter (granted : Bol) : PortInstr → Sem Unit
   | .inPort size number => do
     let port : Port := ⟨← Port.numbered number, size⟩
     Port.reading (when (!granted) port.authorize) do writeGpr size.size .rax (← port.read)

@@ -9,9 +9,9 @@ from RattleChecker.Invariant {𝓁} use Keeps
 from RattleChecker.Lowering {𝓁} use Location, bounds_code
 from RattleChecker.Meaning {𝓁} use Laws, Scene
 from RattleChecker.Places {𝓁} use may_take_words
-from RattleChecker.Proofs.Invariant {𝓁} use keeps_spare, other_local, this_local
-from RattleChecker.Proofs.Paths.Words {𝓁} use with_words
-from RattleChecker.Proofs.Regions {𝓁} use count_local
+from RattleChecker.Profs.Invariant {𝓁} use keeps_spare, other_local, this_local
+from RattleChecker.Profs.Paths.Words {𝓁} use with_words
+from RattleChecker.Profs.Regions {𝓁} use count_local
 from RattleChecker.Steps {𝓁} use State
 from RattleChecker.Tests use Passes, isn't, ◌&◌
 from RattleIntegers.Integer use pos, ◌-ℤ◌
@@ -32,12 +32,12 @@ from RattleSep.Statements.Steps {𝓁} use After, At, computing, typing
 from RattleSep.Statements.Symbolic use
     Assigned, Typed, assignment, local_type, local_value, operand_in, outcome_of, types_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, second
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, ◌>>=◌, ◌>>◌
 from RattleTyping.Context {𝓁} use Context, Past, Typing, activation
 from RattleTyping.Rules.Slices {𝓁} use word_of
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -78,20 +78,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       (may_take : Passes (may_take_words Z.tables s count cursor l)) where
     abbrev pub after_bounds : Assigned
     after_bounds =
-        let room_left = slice_length words - number_in r in
-        (count, (usize_type, a_usize (room_left - 1)))
-        ∷ (count, (usize_type, a_usize room_left))
+        let rom_left = slice_length words - number_in r in
+        (count, (usize_type, a_usize (rom_left - 1)))
+        ∷ (count, (usize_type, a_usize rom_left))
         ∷ with_words laws count cursor words A
 
     past_bounds : (y : ℕ)
         → eqb y count ≡ false
         → local_value after_bounds y ≡ local_value (with_words laws count cursor words A) y
     past_bounds y differs =
-        let room_left = slice_length words - number_in r in
+        let rom_left = slice_length words - number_in r in
         let earlier = with_words laws count cursor words A in
-        other_local ((count, (usize_type, a_usize room_left)) ∷ earlier) count y
-          (usize_type, a_usize (room_left - 1)) differs
-        ∙ other_local earlier count y (usize_type, a_usize room_left) differs
+        other_local ((count, (usize_type, a_usize rom_left)) ∷ earlier) count y
+          (usize_type, a_usize (rom_left - 1)) differs
+        ∙ other_local earlier count y (usize_type, a_usize rom_left) differs
 
     abbrev with_count : Assigned
     with_count = (count, (usize_type, word_of true words)) ∷ A
@@ -112,11 +112,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
     pub bounds_keep : Keeps Z s A after_bounds
     bounds_keep =
-        let room_left = slice_length words - number_in r in
+        let rom_left = slice_length words - number_in r in
         let earlier = with_words laws count cursor words A in
         let is_free_local = may_take.1.0.1.1 in
-        keeps_spare laws s A ((count, (usize_type, a_usize room_left)) ∷ earlier) count _
-          (keeps_spare laws s A earlier count (usize_type, a_usize room_left)
+        keeps_spare laws s A ((count, (usize_type, a_usize rom_left)) ∷ earlier) count _
+          (keeps_spare laws s A earlier count (usize_type, a_usize rom_left)
             (keeps_spare laws s A with_count cursor (non_null_type, word_of false words)
               (keeps_spare laws s A A count (usize_type, word_of true words) (λ _ _. refl)
                 is_free_local)
@@ -147,7 +147,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               (before_body (bounds_code Z.tables index count rest) stack)
       passing_bounds _ _ _ inside go_on =
           let earlier = with_words laws count cursor words A in
-          let room_left = slice_length words - number_in r in
+          let rom_left = slice_length words - number_in r in
           let is_local = count_local laws s count may_take.1.0 in
           let is_count =
             other_local with_count cursor count (non_null_type, word_of false words) may_take.0.1
@@ -160,9 +160,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             subtracting Z.typing earlier count (Mir.copy index) (slice_length words) (number_in r)
                 is_local (is_count ∙ λ i. some (usize_type, (typed_usize is_typed).0 i))
                 (index_is_there ∙ λ i. some (usize_type, (typed_usize typed).0 i)) omega small
-                (subtracting Z.typing ((count, (usize_type, a_usize room_left)) ∷ earlier) count
-                  (Mir.constant Mir.usize 1) room_left 1 is_local
-                  (this_local earlier count (usize_type, a_usize room_left)) refl omega omega
+                (subtracting Z.typing ((count, (usize_type, a_usize rom_left)) ∷ earlier) count
+                  (Mir.constant Mir.usize 1) rom_left 1 is_local
+                  (this_local earlier count (usize_type, a_usize rom_left)) refl omega omega
                   (go_on typed))
 
       pub checking_bounds : (rest : Mir.Body) (stack : Stack) (Γ : Context)

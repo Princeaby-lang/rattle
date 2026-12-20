@@ -27,20 +27,20 @@ from mathlib.Prelude.Algebra use
     NonAssocSemiring-to_non_unital_non_assoc_semiring, Semiring-to_monoid,
     Semiring-to_non_assoc_semiring, map-add, map-mul, map-one, map-zero, pow-succ
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, El, List, Mul, One, Pow, Prf, V⁰, Zero, ap, ap₂, by_em, dec, eqv, false,
+    Add, Bol, Coded, El, List, Mul, One, Pow, Prf, V⁰, Zero, ap, ap₂, by_em, dec, eqv, false,
     iff_by, in_eq, in_refl, in_true, obtain, obtain₂, or_elim, or_inl, or_inr, out_eq, out_false,
     refl, subst, suc, sym, true, witness₂, zero, Ω, ℕ, ↔_refl, ∃, ∃₂, ∥∥₁_congr, ∨_congr, ⊤ᵖ, ⊥ᵖ, 𝟘,
     𝟙, ◌*◌, ◌++◌, ◌+◌, ◌^◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∨ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ⟦◌⟧, ｛◌｝
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, DecidableEq, DecidablePred, Inhabited, Set, and_comm, decidable_of_iff, id,
+    Bol-decidable_eq, DecidableEq, DecidablePred, Inhabited, Set, and_comm, decidable_of_iff, id,
     ite-eq_left, ite-eq_right, if◌then◌else◌, ◌∘◌
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 use std.Logic.Iff
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Data.Bool.Bool use and-eq-true_iff, or-eq-true_iff
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Data.Bol.Bol use and-eq-true_iff, or-eq-true_iff
 
 mod List where
   pub from mathlib.Core.Data.List.Basic.List use length-append, length-cons
@@ -60,7 +60,7 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use image-singleton
   unfoldable pub from mathlib.Data.Set.Defs.Set use singleton, union
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₂
 
@@ -95,15 +95,15 @@ pub mod RegularExpression where
     code_inj RegularExpression.zero RegularExpression.zero _ = Id.refl
     code_inj RegularExpression.epsilon RegularExpression.epsilon _ = Id.refl
     code_inj (RegularExpression.char _) (RegularExpression.char _) p =
-        Root.Id.cong RegularExpression.char (leaf_inj (untag p))
+        Rot.Id.cong RegularExpression.char (leaf_inj (untag p))
     code_inj (RegularExpression.plus a a') (RegularExpression.plus a'' a''') p =
-        Root.Id.cong₂ RegularExpression.plus (code_inj a a'' (first_of (untag p)))
+        Rot.Id.cong₂ RegularExpression.plus (code_inj a a'' (first_of (untag p)))
           (code_inj a' a''' (rest_of (untag p)))
     code_inj (RegularExpression.comp a a') (RegularExpression.comp a'' a''') p =
-        Root.Id.cong₂ RegularExpression.comp (code_inj a a'' (first_of (untag p)))
+        Rot.Id.cong₂ RegularExpression.comp (code_inj a a'' (first_of (untag p)))
           (code_inj a' a''' (rest_of (untag p)))
     code_inj (RegularExpression.star a) (RegularExpression.star a') p =
-        Root.Id.cong RegularExpression.star (code_inj a a' (untag p))
+        Rot.Id.cong RegularExpression.star (code_inj a a' (untag p))
     code_inj _ _ p = tags_apart p tt
 
     instance abbrev pub coded : Coded (RegularExpression α)
@@ -188,7 +188,7 @@ pub mod RegularExpression where
   matches'-star P = refl
 
   -- `match_epsilon P` is true if and only if `P` matches the empty string
-  unfoldable pub match_epsilon {ℓ} : {α : Type ℓ} → RegularExpression α → Bool
+  unfoldable pub match_epsilon {ℓ} : {α : Type ℓ} → RegularExpression α → Bol
   match_epsilon RegularExpression.zero = false
   match_epsilon RegularExpression.epsilon = true
   match_epsilon (RegularExpression.char _) = false
@@ -237,7 +237,7 @@ pub mod RegularExpression where
   -- `rmatch P x` is true if and only if `P` matches `x`. This definition is
   -- equivalent to `matches'`.
   unfoldable pub rmatch {ℓ} :
-      {α : Type ℓ} ⦃dα : DecidableEq α⦄ → RegularExpression α → List α → Bool
+      {α : Type ℓ} ⦃dα : DecidableEq α⦄ → RegularExpression α → List α → Bol
   rmatch a' [] = match_epsilon a'
   rmatch a' (a'' ∷ as') = rmatch (deriv a' a'') as'
 
@@ -254,7 +254,7 @@ pub mod RegularExpression where
     one-rmatch_iff (a ∷ l) =
         (λ e. absurd (subst f (sym (zero-rmatch l) ∙ e) tt), λ e. absurd (subst g e tt))
       where
-        f : Bool → Type 0
+        f : Bol → Type 0
         f false = Unit
         f true = ⊥
 
@@ -271,7 +271,7 @@ pub mod RegularExpression where
     char-rmatch_iff a x = g x
       where
         nb : false ≡ true → ⊥
-        nb e = out_false (subst (λ b. El (Bool.rec ⊤ᵖ ⊥ᵖ b)) e in_true)
+        nb e = out_false (subst (λ b. El (Bol.rec ⊤ᵖ ⊥ᵖ b)) e in_true)
 
         g : (x : List α) → rmatch (RegularExpression.char a) x ≡ true ↔ x ≡ a ∷ []
         g [] = (λ e. absurd (nb e),
@@ -301,7 +301,7 @@ pub mod RegularExpression where
       where
         go : (l : List α) (P Q : RegularExpression α)
             → rmatch (P + Q) l ≡ true ↔ rmatch P l ≡ true ∨₁ rmatch Q l ≡ true
-        go [] P Q = Bool.or-eq-true_iff
+        go [] P Q = Bol.or-eq-true_iff
         go (a ∷ l) P Q = rw (deriv-add P Q a) (go l _ _)
 
   pub mul-rmatch_iff {ℓ} :
@@ -309,10 +309,10 @@ pub mod RegularExpression where
       → rmatch (P * Q) x ≡ true
         ↔ ∃₂ λ (t u : List α). x ≡ t ++ u × (rmatch P t ≡ true × rmatch Q u ≡ true)
   unfolding deriv match_epsilon rmatch
-  mul-rmatch_iff {α} P Q [] = (λ h. witness₂ [] [] (refl, Bool.and-eq-true_iff.0 h),
+  mul-rmatch_iff {α} P Q [] = (λ h. witness₂ [] [] (refl, Bol.and-eq-true_iff.0 h),
       λ h. obtain₂ h λ t u (e, (p, q)).
         let (et, eu) = (List.append-eq-nil_iff {q = u}).0 (sym e) in
-        Bool.and-eq-true_iff.1 (rw et at p, rw eu at q))
+        Bol.and-eq-true_iff.1 (rw et at p, rw eu at q))
   mul-rmatch_iff {α} P Q (a ∷ x) =
       by_em (El (match_epsilon P ≡ᵖ true))
         (λ hc. rw (ite-eq_left hc) (

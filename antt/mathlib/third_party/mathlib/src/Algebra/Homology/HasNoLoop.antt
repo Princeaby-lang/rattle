@@ -3,9 +3,9 @@
 -- Authors: Joël Riou
 -- Modified by Anthropic, 2026-12-13
 --
--- # Complex shapes with no loop
+-- # Complex shapes with no lop
 --
--- Let `c : ComplexShape ι`. We define a class `ComplexShape.HasNoLoop c` which expresses that
+-- Let `c : ComplexShape ι`. We define a class `ComplexShape.HasNoLop c` which expresses that
 -- `¬ El (c.Rel i i)` for all `i : ι`.
 
 from mathlib.Algebra.Arithmetic.Int use has_add as Int-has_add
@@ -29,44 +29,44 @@ from mathlib.Solve.Omega use nat_arith
 from std.Logic use ◌≢◌
 pub mod ComplexShape where
   pub from mathlib.Algebra.Homology.ComplexShape.ComplexShape use down, down', symm, up, up'
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod ComplexShape where
   -- The condition that `c.Rel i i` does not hold for any `i`.
-  pub record HasNoLoop {ℓ} {ι : Type ℓ} (c : ComplexShape ι) : Type ℓ where
+  pub record HasNoLop {ℓ} {ι : Type ℓ} (c : ComplexShape ι) : Type ℓ where
     pub not_rel_self' : (i : ι) → ¬ ComplexShape-Rel c i i
 
-  abbrev pub HasNoLoopᵖ {ℓ} : {ι : Type ℓ} (c : ComplexShape ι) → Ω
-  HasNoLoopᵖ c = ⟪ HasNoLoop c ⟫
+  abbrev pub HasNoLopᵖ {ℓ} : {ι : Type ℓ} (c : ComplexShape ι) → Ω
+  HasNoLopᵖ c = ⟪ HasNoLop c ⟫
 
-  pub mod HasNoLoop where
+  pub mod HasNoLop where
     mod _ {ℓ} {ι : Type ℓ} {c : ComplexShape ι} where
-      instance abbrev pub encodes : Enc (HasNoLoop c)
+      instance abbrev pub encodes : Enc (HasNoLop c)
       encodes = by_prf λ x _ _. x
 
-      instance pub mere : Mere (HasNoLoop c)
-      mere = Root.mere λ x _ _. x
+      instance pub mere : Mere (HasNoLop c)
+      mere = Rot.mere λ x _ _. x
 
-      pub mk : (not_rel_self : (i : ι) → ¬ ComplexShape-Rel c i i) → HasNoLoop c
+      pub mk : (not_rel_self : (i : ι) → ¬ ComplexShape-Rel c i i) → HasNoLop c
       mk not_rel_self = record { not_rel_self' = not_rel_self }
 
     pub not-Rel_self {ℓ} :
-        {ι : Type ℓ} ⦃cι : Coded ι⦄ {c : ComplexShape ι} ⦃nlc : HasNoLoop c⦄ (i : ι)
+        {ι : Type ℓ} ⦃cι : Coded ι⦄ {c : ComplexShape ι} ⦃nlc : HasNoLop c⦄ (i : ι)
         → ¬ ComplexShape-Rel c i i
     not-Rel_self ⦃nlc⦄ = nlc.not_rel_self'
 
-  from HasNoLoop use encodes as HasNoLoop-encodes, mere as HasNoLoop-mere
+  from HasNoLop use encodes as HasNoLop-encodes, mere as HasNoLop-mere
 
-  mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ (c : ComplexShape ι) ⦃nlc : HasNoLoop c⦄ where
+  mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ (c : ComplexShape ι) ⦃nlc : HasNoLop c⦄ where
     pub not-Rel_self : (j : ι) → ¬ ComplexShape-Rel c j j
     not-Rel_self j = nlc.not_rel_self' j
 
     pub not-Rel_of_eq : {j j' : ι} (h : j ≡ j') → ¬ ComplexShape-Rel c j j'
     not-Rel_of_eq {j} h = subst (λ k. ¬ ComplexShape-Rel c j k) h (not-Rel_self j)
 
-    pub has_no_loop_symm : HasNoLoop (symm c)
-    has_no_loop_symm = HasNoLoop.mk not-Rel_self
+    pub has_no_lop_symm : HasNoLop (symm c)
+    has_no_lop_symm = HasNoLop.mk not-Rel_self
 
     pub exists_distinct_prev-or : (j : ι)
         → ∃ (λ (k : ι). ComplexShape-Rel c j k × j ≢ k) ∨₁ ((k : ι) → ¬ ComplexShape-Rel c j k)
@@ -80,43 +80,43 @@ pub mod ComplexShape where
         by_em (∃ λ (i : ι). ComplexShape-Rel c i j × i ≢ j) or_inl
           λ n. or_inr λ i r. by_em (i ≡ j) (λ e. not-Rel_of_eq e r) λ ne. n (∣ (i, (r, ne)) ∣₁)
 
-  pub mod HasNoLoop where
+  pub mod HasNoLop where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃azα : AddZeroClass α⦄ ⦃rcaα : IsRightCancelAdd α⦄
         ⦃lcaα : IsLeftCancelAdd α⦄ where
-      pub up' : (a : α) (ha : a ≢ 𝟘) → HasNoLoop (ComplexShape.up' a)
+      pub up' : (a : α) (ha : a ≢ 𝟘) → HasNoLop (ComplexShape.up' a)
       up' a ha =
           mk (dec (in_all λ i. in_not λ hi. ha (add_left_cancel (out_eq hi ∙ sym (add-zero i)))))
 
-      pub down' : (a : α) (ha : a ≢ 𝟘) → HasNoLoop (ComplexShape.down' a)
-      down' a ha = has_no_loop_symm (ComplexShape.up' a) ⦃nlc = up' a ha⦄
+      pub down' : (a : α) (ha : a ≢ 𝟘) → HasNoLop (ComplexShape.down' a)
+      down' a ha = has_no_lop_symm (ComplexShape.up' a) ⦃nlc = up' a ha⦄
 
-      pub up : ⦃oneα : One α⦄ (ha : 𝟙 {α = α} ≢ 𝟘) → HasNoLoop (ComplexShape.up α)
+      pub up : ⦃oneα : One α⦄ (ha : 𝟙 {α = α} ≢ 𝟘) → HasNoLop (ComplexShape.up α)
       up ha = search up'
 
-      pub down : ⦃oneα : One α⦄ (ha : 𝟙 {α = α} ≢ 𝟘) → HasNoLoop (ComplexShape.down α)
+      pub down : ⦃oneα : One α⦄ (ha : 𝟙 {α = α} ≢ 𝟘) → HasNoLop (ComplexShape.down α)
       down ha = search down'
 
-  instance pub has_no_loop_int_up : HasNoLoop (up ℤ)
-  has_no_loop_int_up =
-      grind (nat_arith, int_arith, eq-false_of_decide, not-false-eq-true, HasNoLoop.up)
+  instance pub has_no_lop_int_up : HasNoLop (up ℤ)
+  has_no_lop_int_up =
+      grind (nat_arith, int_arith, eq-false_of_decide, not-false-eq-true, HasNoLop.up)
 
-  instance pub has_no_loop_nat_up : HasNoLoop (up ℕ)
-  has_no_loop_nat_up = grind (nat_arith, no_confusion_of_nat, not-false-eq-true, HasNoLoop.up)
+  instance pub has_no_lop_nat_up : HasNoLop (up ℕ)
+  has_no_lop_nat_up = grind (nat_arith, no_confusion_of_nat, not-false-eq-true, HasNoLop.up)
 
-  instance pub has_no_loop_int_down : HasNoLoop (down ℤ)
-  has_no_loop_int_down =
-      grind (nat_arith, int_arith, eq-false_of_decide, not-false-eq-true, HasNoLoop.down)
+  instance pub has_no_lop_int_down : HasNoLop (down ℤ)
+  has_no_lop_int_down =
+      grind (nat_arith, int_arith, eq-false_of_decide, not-false-eq-true, HasNoLop.down)
 
-  instance pub has_no_loop_nat_down : HasNoLoop (down ℕ)
-  has_no_loop_nat_down = grind (nat_arith, no_confusion_of_nat, not-false-eq-true, HasNoLoop.down)
+  instance pub has_no_lop_nat_down : HasNoLop (down ℕ)
+  has_no_lop_nat_down = grind (nat_arith, no_confusion_of_nat, not-false-eq-true, HasNoLop.down)
 
-pub from ComplexShape.HasNoLoop use
-    encodes as ComplexShape-HasNoLoop-encodes, mere as ComplexShape-HasNoLoop-mere
+pub from ComplexShape.HasNoLop use
+    encodes as ComplexShape-HasNoLop-encodes, mere as ComplexShape-HasNoLop-mere
 pub from ComplexShape use
-    has_no_loop_int_up as ComplexShape-has_no_loop_int_up,
-    has_no_loop_nat_up as ComplexShape-has_no_loop_nat_up,
-    has_no_loop_int_down as ComplexShape-has_no_loop_int_down,
-    has_no_loop_nat_down as ComplexShape-has_no_loop_nat_down
+    has_no_lop_int_up as ComplexShape-has_no_lop_int_up,
+    has_no_lop_nat_up as ComplexShape-has_no_lop_nat_up,
+    has_no_lop_int_down as ComplexShape-has_no_lop_int_down,
+    has_no_lop_nat_down as ComplexShape-has_no_lop_nat_down
 
 -- ── rulesets
-pub ruleset unmarked = (ComplexShape.has_no_loop_symm)
+pub ruleset unmarked = (ComplexShape.has_no_lop_symm)

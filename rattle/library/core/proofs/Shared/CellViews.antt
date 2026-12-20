@@ -8,8 +8,8 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Shared.Flagged {𝓁} use fany_place
-from Rattle.core.crate.proofs.Unsafe.Slot.Views {𝓁} use open_elements
+from Rattle.core.crate.profs.Shared.Flagged {𝓁} use fany_place
+from Rattle.core.crate.profs.Unsafe.Slot.Views {𝓁} use open_elements
 use Rattle.core.crate.src
 from Rattle.core.specs.Cells.PlainCell {𝓁} use definition
 from Rattle.core.specs.Lemmas.Objects.ObjectSteps {𝓁} use past_words
@@ -39,7 +39,7 @@ from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean, place, shared
 from RattleOwnership.Model use Model, left_of, listed, nil, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -56,11 +56,11 @@ from RattleSep.Places.Typing use alignment_of, declared_variants, regular_for
 from RattleSep.Script {𝓁} use without_world
 from RattleSep.Statements.Steps {𝓁} use returning, rewriting, sizing, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Mutable {𝓁} use opened_mut
 from RattleTypes.Lifetime use meet_left, ⊑_refl
@@ -107,16 +107,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     forget_models : (p : Pointer) (ms : List Model) → places T p ms ⊢ mean (fany_places p (length ms))
     forget_models _ [] = itself
-    forget_models p (m ∷ ms) = mono (choosing _ m itself) (forget_models (next_element T p) ms)
+    forget_models p (m ∷ ms) = mono (chosing _ m itself) (forget_models (next_element T p) ms)
 
     some_models : (p : Pointer) (count : ℕ)
         → mean (fany_places p count) ⊢ exists λ (z : (ms : List Model) × (length ms ≡ count)). places T p z.0
-    some_models _ zero = choosing _ ([], refl) itself
+    some_models _ zero = chosing _ ([], refl) itself
     some_models p (suc count) = by do
       from [ "first", "rest" ]
       m ← obtain "first" itself
       z ← obtain "rest" (some_models (next_element T p) count)
-      exact [ "first", "rest" ] (choosing _ (m ∷ z.0, ap suc z.1) itself)
+      exact [ "first", "rest" ] (chosing _ (m ∷ z.0, ap suc z.1) itself)
 
     lend_any : (κ : Lifetime) (τ : Token) (γ n : ℕ) (m : Model) (p : Pointer) → HasLength n m → IsArrayAt T n p
         → opened_mut κ (Array T n) γ (ptr p) τ ∗ place (Array T n) m p ⇛ borrow κ (fany_places p n) ∗ alive τ
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               begin [ "_", "places", "name" ]
               z ← obtain "places" (first _ ⨾ some_models p n)
               update [ "name" ] [ "name", "_" ] (tracks_set γ x x (listed z.0))
-              finish [ "places", "name" ] (choosing _ (listed z.0) (mono (places_array T z.0 is_array z.1) itself)))))
+              finish [ "places", "name" ] (chosing _ (listed z.0) (mono (places_array T z.0 is_array z.1) itself)))))
       finish [ "borrow", "alive" ] itself
 
     mod _
@@ -163,7 +163,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         }
         have [ "both" ] [ "borrow", "alive" ] (mono (along (λ r. borrow κ (fany_place T r)) (sym (at_start p))) itself)
         update [ "borrow" ] [ "cell" ] (thread_cell_new emp S.home q.address (fborrow κ (fany_place T q)))
-        have [ "cell" ] [ "cell" ] (choosing _ is_place itself ⨾ same (mean ((definition c T).lent κ nil p)))
+        have [ "cell" ] [ "cell" ] (chosing _ is_place itself ⨾ same (mean ((definition c T).lent κ nil p)))
         update [ "cell" ] [ "cell" ] (pack_shared emp defined c (arguments_of (Cell T)) κ nil p is_place)
         finish [ "cell", "alive" ] itself
 
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let c = instance_of types.slice-RefSlice-head.id (to_args [ concrete_of (Cell T) ])
           past_words refl
           returning refl
-          leaving [ "cells" ] refl (choosing _ (listed cells) (
+          leaving [ "cells" ] refl (chosing _ (listed cells) (
               along (shared_places (Cell T) κ p) (sym (unlisted_listed cells))
               ⨾ give (has_length,
                   subst (λ k. (offset_by p (n * k)).address < space) size (array_end T is.1),

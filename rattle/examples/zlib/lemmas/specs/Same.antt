@@ -10,9 +10,9 @@ from Rattle.format.specs.Deflate use
     symbols
 from Rattle.format.specs.Huffman use symbol, symbol_from, word
 from Rattle.format.specs.Parser use
-    again, and_then, at_most, expect, loop, next, pure, times, ◌<|>◌, ◌>>◌
+    again, and_then, at_most, expect, lop, next, pure, times, ◌<|>◌, ◌>>◌
 from Rattle.lemmas.specs.Base use
-    Bool, List, Option, [], add-suc, ap, by_bool, cases_lt, drop, eqb_no, eqb_yes, false, get_or,
+    Bol, List, Option, [], add-suc, ap, by_bol, cases_lt, drop, eqb_no, eqb_yes, false, get_or,
     inl, inr, leb, leb_yes, length, lengths, ltb, none, refl, replicate, some, suc, suc-add, sym,
     take, true, yes_ltb, zero, zero-add, ℕ, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<◌, ◌==◌, ◌∙◌, ◌∷◌,
     ◌≡◌, ◌≤◌
@@ -24,7 +24,7 @@ from Rattle.lemmas.specs.Chained.Deflate use
 from Rattle.lemmas.specs.Chained.Huffman use after, decode_from, or_else, whole, with_code, words
 from Rattle.lemmas.specs.HuffmanLaws use get_or-words, length-words
 from Rattle.lemmas.specs.Kraft use used_same
-from Rattle.lemmas.specs.Look use length-word
+from Rattle.lemmas.specs.Lok use length-word
 from Rattle.lemmas.specs.Monad use runs, then-pure, turn-again
 from Rattle.lemmas.specs.Readers use code_both, number_both, run_both, test_both
 from Rattle.lemmas.specs.TableLaws use run_least_pos
@@ -138,7 +138,7 @@ stored_same out bs =
 
 -- ---- a header
 
-repeats : {X : Type 0} (b c : Bool) (last : ℕ) (before bs : List ℕ) (K : List ℕ → List ℕ → Option X)
+repeats : {X : Type 0} (b c : Bol) (last : ℕ) (before bs : List ℕ) (K : List ℕ → List ℕ → Option X)
     → pick b
         (pick (ltb 0 (length before)) (with_number 2 bs λ x. K (replicate (3 + x) last)) none)
         (pick c
@@ -201,7 +201,7 @@ lengths_same code total (suc f) (suc g) before bs more hf hg =
                 let long : length before < length all = omega (lengths, run_least_pos s) in
                 test_both ◌≡◌ (leb (length all) total)
                   (λ t.
-                    by_bool (length all == total)
+                    by_bol (length all == total)
                       (λ e. pick_yes _ _ _ e ∙ sym (all_read g all u omega (omega (eqb_yes e))))
                       λ n.
                         pick_no _ _ _ n
@@ -221,7 +221,7 @@ lengths_same code total (suc f) (suc g) before bs more hf hg =
 mod _ (out : List ℕ) where
   unfolding and_then pick under_header
 
-  under-pick : (c : Bool) (h : Option (List ℕ × List ℕ × List ℕ))
+  under-pick : (c : Bol) (h : Option (List ℕ × List ℕ × List ℕ))
       → under_header (pick c h none) out ≡ pick c (under_header h out) none
   under-pick true h = refl
   under-pick false h = refl
@@ -233,7 +233,7 @@ mod _ (out : List ℕ) where
   under-then (some p) K = refl
 
 pub both_do :
-    {X : Type 0} (a b : Bool) (x : Option X) → pick a (pick b x none) none ≡ pick (a && b) x none
+    {X : Type 0} (a b : Bol) (x : Option X) → pick a (pick b x none) none ≡ pick (a && b) x none
 unfolding pick
 both_do true b x = refl
 both_do false b x = refl
@@ -266,7 +266,7 @@ unfolding header
 header_is bs = refl
 
 all_lengths : (code : List ℕ) (literals hdist : ℕ) (bs : List ℕ)
-    → loop (next_run code (literals + (hdist + 1))) [] bs
+    → lop (next_run code (literals + (hdist + 1))) [] bs
       ≡ read_lengths (words code) (literals + (hdist + 1)) bs
 unfolding read_lengths
 all_lengths code literals hdist bs =

@@ -32,14 +32,14 @@ from mathlib.Core.Data.Order.Classes use
     Std-IsLinearOrder-to_is_linear_preorder, Std-IsLinearPreorder-to_is_preorder
 from mathlib.Core.Data.Order.Lemmas use Std-refl_le
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Nat-decidable_eq, Nat-nat_pow, dite, has_pow_nat, of_decide-eq-true,
+    Bol-decidable_eq, Nat-decidable_eq, Nat-nat_pow, dite, has_pow_nat, of_decide-eq-true,
     if◌then◌else◌
 from mathlib.Core.PropLemmas use and_congr
 from mathlib.Core.SimpLemmas use ite_congr
-use mathlib.Core.SimpLemmas.Bool
+use mathlib.Core.SimpLemmas.Bol
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    #', Bool, El, ap, ap_left, ap₂, by_em, dec, enc, eq_comm, eqv, false, iff_by, in_eq, in_refl,
+    #', Bol, El, ap, ap_left, ap₂, by_em, dec, enc, eq_comm, eqv, false, iff_by, in_eq, in_refl,
     law, logic, max, min, obtain, or_elim, or_inl, or_inr, out_eq, recode, refl, subst, subst⁻¹,
     suc, suppose_not, sym, true, via, zero, ℕ, ℤ, ↔-false, ↔_mpr, ↔_symm, ↔_trans, ∃, ∨_congr,
     ≡_encodes, -◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌>◌, ◌^ₙ◌, ◌^◌, ◌⁻¹, ◌↔◌, ◌∎, ◌∙◌, ◌∣◌, ◌∨₁◌, ◌≐◌,
@@ -76,7 +76,7 @@ mod Int where
       add-mul, add-zero, add_assoc, add_comm, ediv-one, mul-neg, mul-one, mul-zero, mul_assoc,
       mul_comm, mul_left_comm, mul_right_comm, nat_abs-neg, neg-mul, neg-neg, one-mul, zero-add,
       zero-ediv, zero-mul
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       dvd-mul_left, dvd_trans, ediv-mul_cancel, ediv_nonneg_iff_of_pos, mul-ediv_assoc,
       mul-ediv_assoc', of_nat-dvd, of_nat-dvd_left
   pub from mathlib.Core.Data.Int.Gcd.Int use zero-gcd
@@ -106,7 +106,7 @@ mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
 mod Rat where
   pub from mathlib.Base.Rat.Rat use
-      add, add-neg_cancel, add-zero, add_assoc, add_comm, blt, ceil, den, floor, inv-zero, mul-add,
+      add, add-neg_cancel, add-zero, add_assoc, add_comm, blt, ceil, den, flor, inv-zero, mul-add,
       mul-inv_cancel, mul-one, mul_assoc, mul_comm, neg, num, of_int
   unfoldable pub from mathlib.Base.Rat.Rat use computes
 
@@ -1113,14 +1113,14 @@ pub of_scientific-false_def : {m e : ℕ} → of_scientific m false e ≡ ℕ↑
 unfolding of_scientific
 of_scientific-false_def = refl
 
-pub of_scientific_def : {m : ℕ} {s : Bool} {e : ℕ}
+pub of_scientific_def : {m : ℕ} {s : Bol} {e : ℕ}
     → of_scientific m s e ≡ (if s ≡ᵖ true then mk_rat (↑ℤ m) (10 ^ e) else ℕ↑ (m * 10 ^ e))
 of_scientific_def {s = false} = of_scientific-false_def
 of_scientific_def {s = true} = of_scientific-true_def
 
 -- `of_scientific` applied to numeric literals is the same as a scientific literal.
 pub of_scientific-of_nat-of_nat :
-    {m : ℕ} {s : Bool} {e : ℕ} → of_scientific (#' m) s (#' e) ≡ OfScientific-of_scientific m s e
+    {m : ℕ} {s : Bol} {e : ℕ} → of_scientific (#' m) s (#' e) ≡ OfScientific-of_scientific m s e
 of_scientific-of_nat-of_nat = refl
 
 -- ### `≤` and `<`
@@ -1199,12 +1199,12 @@ mul_nonneg h₁ h₂ = simp mathlib.Base.Std.ThmsRat.plain (
 pub not-le : {a b : ℚ} → ¬ a ≤ b ↔ b < a
 unfolding ◌<ᵖ◌ ◌≤ᵖ◌
 not-le {a} {b} =
-    iff_by (dec (via (in_eq (Bool.not-eq-false (Rat.blt b a))) (simp (le-eq a b, lt-eq b a))))
+    iff_by (dec (via (in_eq (Bol.not-eq-false (Rat.blt b a))) (simp (le-eq a b, lt-eq b a))))
 
 pub not-lt : {a b : ℚ} → ¬ a < b ↔ b ≤ a
 unfolding ◌<ᵖ◌ ◌≤ᵖ◌
 not-lt {a} {b} =
-    iff_by (dec (via (in_eq (Bool.not-eq-true (Rat.blt a b))) (simp (lt-eq a b, le-eq b a))))
+    iff_by (dec (via (in_eq (Bol.not-eq-true (Rat.blt a b))) (simp (lt-eq a b, le-eq b a))))
 
 pub lt_iff : (a b : ℚ) → a < b ↔ Rat.num a * ↑ℤ (Rat.den b) < Rat.num b * ↑ℤ (Rat.den a)
 unfolding ◌<ᵖ◌
@@ -1593,7 +1593,7 @@ unfolding Rat.computes
 int_cast-neg_iff = int_cast-lt-int_cast
 
 -- Alternative statement of `of_scientific_def`.
-pub of_scientific_def' : {m : ℕ} {s : Bool} {e : ℕ}
+pub of_scientific_def' : {m : ℕ} {s : Bol} {e : ℕ}
     → OfScientific-of_scientific {α = ℚ} m s e ≡ ℕ↑ m * # 10 ^ (if s ≡ᵖ true then - ↑ℤ e else ↑ℤ e)
 of_scientific_def' {s} = rw of_scientific_def (
     by_em (El (s ≡ᵖ true))
@@ -1603,7 +1603,7 @@ of_scientific_def' {s} = rw of_scientific_def (
           refl)
       λ n. rw (ite-eq_right n, ite-eq_right n, zpow-nat_cast, nat_cast-mul, nat_cast-pow) refl)
 
-pub of_scientific_def_eq-ite : {m : ℕ} {s : Bool} {e : ℕ}
+pub of_scientific_def_eq-ite : {m : ℕ} {s : Bol} {e : ℕ}
     → OfScientific-of_scientific {α = ℚ} m s e
       ≡ (if s ≡ᵖ true then ℕ↑ m / # 10 ^ e else ℕ↑ m * # 10 ^ e)
 of_scientific_def_eq-ite {s} = rw of_scientific_def' (
@@ -1621,39 +1621,39 @@ pub min_def : {n m : ℚ} → min n m ≡ (if n ≤ᵖ m then n else m)
 unfolding ◌≤ᵖ◌
 min_def {n} {m} = min-eq n m
 
--- # floor
+-- # flor
 
-pub floor_def : (a : ℚ) → Rat.floor a ≡ Rat.num a / ↑ℤ (Rat.den a)
-floor_def a = native.Rat.floor-eq-num-div-den a
+pub flor_def : (a : ℚ) → Rat.flor a ≡ Rat.num a / ↑ℤ (Rat.den a)
+flor_def a = native.Rat.flor-eq-num-div-den a
 
-pub floor-int_cast : (a : ℤ) → Rat.floor (ℤ↑ a) ≡ a
-floor-int_cast a = native.Rat.floor-of_int a
+pub flor-int_cast : (a : ℤ) → Rat.flor (ℤ↑ a) ≡ a
+flor-int_cast a = native.Rat.flor-of_int a
 
-pub floor_monotone : {a b : ℚ} (h : a ≤ b) → Rat.floor a ≤ Rat.floor b
+pub flor_monotone : {a b : ℚ} (h : a ≤ b) → Rat.flor a ≤ Rat.flor b
 unfolding ◌≤ᵖ◌
-floor_monotone h =
+flor_monotone h =
     simp mathlib.Base.Std.ThmsRat.plain
-      (native.Rat.floor_mono (simp mathlib.Base.Std.ThmsRat.plain at h))
+      (native.Rat.flor_mono (simp mathlib.Base.Std.ThmsRat.plain at h))
 
-pub floor-le : (a : ℚ) → ℤ↑ (Rat.floor a) ≤ a
+pub flor-le : (a : ℚ) → ℤ↑ (Rat.flor a) ≤ a
 unfolding ◌≤ᵖ◌
-floor-le a = simp mathlib.Base.Std.ThmsRat.plain (native.Rat.floor-≤ a)
+flor-le a = simp mathlib.Base.Std.ThmsRat.plain (native.Rat.flor-≤ a)
 
-pub lt-floor-add-one : (a : ℚ) → a < ℤ↑ (Rat.floor a + # 1)
+pub lt-flor-add-one : (a : ℚ) → a < ℤ↑ (Rat.flor a + # 1)
 unfolding ◌<ᵖ◌
-lt-floor-add-one a = simp mathlib.Base.Std.ThmsRat.plain (native.Rat.<-floor-add-one a)
+lt-flor-add-one a = simp mathlib.Base.Std.ThmsRat.plain (native.Rat.<-flor-add-one a)
 
-pub le-floor_iff : {x : ℤ} {a : ℚ} → x ≤ Rat.floor a ↔ ℤ↑ x ≤ a
-le-floor_iff {x} {a} = (λ h. le_trans (int_cast-le-int_cast.1 h) (floor-le a),
-    λ h. rw (floor-int_cast x) at (floor_monotone h))
+pub le-flor_iff : {x : ℤ} {a : ℚ} → x ≤ Rat.flor a ↔ ℤ↑ x ≤ a
+le-flor_iff {x} {a} = (λ h. le_trans (int_cast-le-int_cast.1 h) (flor-le a),
+    λ h. rw (flor-int_cast x) at (flor_monotone h))
 
-pub floor-lt_iff : {a : ℚ} {x : ℤ} → Rat.floor a < x ↔ a < ℤ↑ x
-floor-lt_iff = (λ h. suppose_not λ n. Int.not-lt.1 (le-floor_iff.1 (not-lt.0 n)) h,
-    λ h. suppose_not λ n. not-lt.1 (le-floor_iff.0 (Int.not-lt.0 n)) h)
+pub flor-lt_iff : {a : ℚ} {x : ℤ} → Rat.flor a < x ↔ a < ℤ↑ x
+flor-lt_iff = (λ h. suppose_not λ n. Int.not-lt.1 (le-flor_iff.1 (not-lt.0 n)) h,
+    λ h. suppose_not λ n. not-lt.1 (le-flor_iff.0 (Int.not-lt.0 n)) h)
 
-pub floor-add-le-floor-add-int_cast : {x : ℚ} {y : ℤ} → Rat.floor x + y ≤ Rat.floor (x + ℤ↑ y)
-floor-add-le-floor-add-int_cast {x} =
-    le-floor_iff.1 (rw int_cast-add (add-le-add_right.1 (floor-le x)))
+pub flor-add-le-flor-add-int_cast : {x : ℚ} {y : ℤ} → Rat.flor x + y ≤ Rat.flor (x + ℤ↑ y)
+flor-add-le-flor-add-int_cast {x} =
+    le-flor_iff.1 (rw int_cast-add (add-le-add_right.1 (flor-le x)))
 
 pub add-le_iff_le-sub : {a b c : ℚ} → a + b ≤ c ↔ a ≤ c - b
 add-le_iff_le-sub {a} {b} {c} = rw sub-add_cancel at (add-le-add_right {a = a} {b = c - b} {c = b})
@@ -1675,31 +1675,31 @@ pub sub-lt_iff : {a b c : ℚ} → a - c < b ↔ a < b + c
 sub-lt_iff {a} {b} {c} =
     Iff.symm (rw sub-add_cancel at (add-lt-add_right {a = a - c} {b = b} {c = c}))
 
-pub floor-add-int_cast : {x : ℚ} {y : ℤ} → Rat.floor (x + ℤ↑ y) ≡ Rat.floor x + y
-floor-add-int_cast {x} {y} =
+pub flor-add-int_cast : {x : ℚ} {y : ℤ} → Rat.flor (x + ℤ↑ y) ≡ Rat.flor x + y
+flor-add-int_cast {x} {y} =
     Std.le_antisymm ⦃antα = Std.antisymm_le ⦃poα = Std.IsLinearOrder-to_is_partial_order⦄⦄
       (Int.le-add_iff_sub-le.1 (
         rw Int.sub-eq-add-neg (
           rw (int_cast-neg, ← sub-eq-add-neg, add-sub_cancel) at
-            (floor-add-le-floor-add-int_cast {x = x + ℤ↑ y} {y = - y}))))
-      floor-add-le-floor-add-int_cast
+            (flor-add-le-flor-add-int_cast {x = x + ℤ↑ y} {y = - y}))))
+      flor-add-le-flor-add-int_cast
 
-pub floor-add-one : {x : ℚ} → Rat.floor (x + # 1) ≡ Rat.floor x + # 1
+pub flor-add-one : {x : ℚ} → Rat.flor (x + # 1) ≡ Rat.flor x + # 1
 unfolding Rat.computes
-floor-add-one {x} = floor-add-int_cast {x = x} {y = # 1}
+flor-add-one {x} = flor-add-int_cast {x = x} {y = # 1}
 
-pub floor-sub-one : {x : ℚ} → Rat.floor (x - # 1) ≡ Rat.floor x - # 1
+pub flor-sub-one : {x : ℚ} → Rat.flor (x - # 1) ≡ Rat.flor x - # 1
 unfolding Int.sub Rat.computes
-floor-sub-one {x} = rw (sub-eq-add-neg x (# 1)) (floor-add-int_cast {x = x} {y = - # 1})
+flor-sub-one {x} = rw (sub-eq-add-neg x (# 1)) (flor-add-int_cast {x = x} {y = - # 1})
 
-pub lt-floor : {x : ℚ} → x - # 1 < ℤ↑ (Rat.floor x)
-lt-floor =
-    floor-lt_iff.0 (rw floor-sub-one (Int.sub-lt_iff.1 (Int.lt-add-one_iff.1 (Std.le_refl _))))
+pub lt-flor : {x : ℚ} → x - # 1 < ℤ↑ (Rat.flor x)
+lt-flor =
+    flor-lt_iff.0 (rw flor-sub-one (Int.sub-lt_iff.1 (Int.lt-add-one_iff.1 (Std.le_refl _))))
 
 -- # ceil
 
-pub ceil-eq-neg-floor-neg : (a : ℚ) → Rat.ceil a ≡ - Rat.floor (- a)
-ceil-eq-neg-floor-neg a = Frac.ceil-eq a
+pub ceil-eq-neg-flor-neg : (a : ℚ) → Rat.ceil a ≡ - Rat.flor (- a)
+ceil-eq-neg-flor-neg a = Frac.ceil-eq a
 
 pub ceil-int_cast : (a : ℤ) → Rat.ceil (ℤ↑ a) ≡ a
 ceil-int_cast a =
@@ -1712,22 +1712,22 @@ unfolding ◌≤ᵖ◌
 ceil-le_iff = simp mathlib.Base.Std.ThmsRat.plain (native.Rat.ceil-≤ _ _)
 
 pub lt-ceil_iff : {x : ℚ} {y : ℤ} → y < Rat.ceil x ↔ ℤ↑ y < x
-lt-ceil_iff {x} = rw (ceil-eq-neg-floor-neg x) (
-    Iff.trans Int.lt-neg_iff (Iff.trans floor-lt_iff (simp (int_cast-neg, neg-lt-neg_iff) Iff.rfl)))
+lt-ceil_iff {x} = rw (ceil-eq-neg-flor-neg x) (
+    Iff.trans Int.lt-neg_iff (Iff.trans flor-lt_iff (simp (int_cast-neg, neg-lt-neg_iff) Iff.rfl)))
 
 pub le-ceil : {x : ℚ} → x ≤ ℤ↑ (Rat.ceil x)
 le-ceil {x} =
-    rw (ceil-eq-neg-floor-neg x, int_cast-neg (Rat.floor (- x))) (le-neg_iff.1 (floor-le (- x)))
+    rw (ceil-eq-neg-flor-neg x, int_cast-neg (Rat.flor (- x))) (le-neg_iff.1 (flor-le (- x)))
 
 pub ceil-add-int_cast-le-ceil-add : {x : ℚ} {y : ℤ} → Rat.ceil (x + ℤ↑ y) ≤ Rat.ceil x + y
 ceil-add-int_cast-le-ceil-add {x} {y} =
-    rw (ceil-eq-neg-floor-neg (x + ℤ↑ y), ceil-eq-neg-floor-neg x, neg-add, ← int_cast-neg y)
-      let h = floor-add-le-floor-add-int_cast {x = - x} {y = - y} in omega int_arith
+    rw (ceil-eq-neg-flor-neg (x + ℤ↑ y), ceil-eq-neg-flor-neg x, neg-add, ← int_cast-neg y)
+      let h = flor-add-le-flor-add-int_cast {x = - x} {y = - y} in omega int_arith
 
 pub ceil-add-int_cast : {x : ℚ} {y : ℤ} → Rat.ceil (x + ℤ↑ y) ≡ Rat.ceil x + y
 ceil-add-int_cast {x} {y} =
-    rw (ceil-eq-neg-floor-neg (x + ℤ↑ y), ceil-eq-neg-floor-neg x, neg-add, ← int_cast-neg y,
-        floor-add-int_cast)
+    rw (ceil-eq-neg-flor-neg (x + ℤ↑ y), ceil-eq-neg-flor-neg x, neg-add, ← int_cast-neg y,
+        flor-add-int_cast)
       (omega (nat_arith, int_arith))
 
 pub ceil-add-one : {x : ℚ} → Rat.ceil (x + # 1) ≡ Rat.ceil x + # 1
@@ -1740,8 +1740,8 @@ ceil-sub-one {x} = rw (sub-eq-add-neg x (# 1)) (ceil-add-int_cast {x = x} {y = -
 
 pub ceil-lt : {x : ℚ} → ℤ↑ (Rat.ceil x) < x + # 1
 ceil-lt {x} =
-    rw (ceil-eq-neg-floor-neg x, int_cast-neg (Rat.floor (- x)))
-      (neg-lt_iff.1 (rw neg-add (rw (sub-eq-add-neg (- x) (# 1)) at (lt-floor {x = - x}))))
+    rw (ceil-eq-neg-flor-neg x, int_cast-neg (Rat.flor (- x)))
+      (neg-lt_iff.1 (rw neg-add (rw (sub-eq-add-neg (- x) (# 1)) at (lt-flor {x = - x}))))
 
 -- # abs
 
@@ -1825,7 +1825,7 @@ pub ruleset simps = (maybe_normalize-eq, normalize-zero, zero-mk_rat, zero-div_i
     mk_rat_self, mk_rat-zero, mul-zero, mk_rat-mul-mk_rat, div_int-zero,
     div_int_nonneg_iff_of_pos_right, inv-div_int, normalize-eq-zero, mk_rat-eq-zero, num-int_cast,
     den-int_cast, pow-zero, zpow-zero, den-normalize, one-mul, pow-one, zpow-one, neg-den,
-    nat_cast_inj, den-pow, floor-int_cast, int_cast_inj, int_cast-neg, num-normalize, int_cast-add,
+    nat_cast_inj, den-pow, flor-int_cast, int_cast_inj, int_cast-neg, num-normalize, int_cast-add,
     int_cast-mul, int_cast-pow, nat_cast-pow, div_int_nonneg, int_cast-eq-zero_iff, den-inv,
     num-inv, of_nat-eq-of_nat, neg-div_int, num-pow, neg-lt-neg_iff, neg-le-neg_iff,
     nat_cast-eq-zero_iff, neg-zero, neg-neg, abs-neg, div_int-sub-div_int, of_int-num, int_cast-sub,

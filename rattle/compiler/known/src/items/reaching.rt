@@ -8,7 +8,7 @@
 
 ghost { from Rattle.body.specs.Internal.Testing use AreStructured };
 ghost { from Rattle.body.specs.Reading use read };
-ghost { from Rattle.known.specs.Admissible use IsGoodWorld, reach_within };
+ghost { from Rattle.known.specs.Admissible use IsGodWorld, reach_within };
 ghost { from Rattle.known.specs.Admitting use IsAdmitted };
 ghost { from Rattle.known.specs.Bodies use AllStart, AreReady, bodies_of };
 ghost { from Rattle.known.specs.Calls use IsReached, SeesCallee, SeesMethod, method_id };
@@ -20,7 +20,7 @@ ghost { from Rattle.types.specs.Internal.LocalIndex use IsIndexOf };
 ghost { from Rattle.types.specs.Internal.Marks use marks_of };
 ghost { from Rattle.types.specs.Internal.Viewing use seen };
 ghost { from Rattle.types.specs.Items use lang_id };
-ghost { from Rattle.types.specs.Checks.Reachable use IsGood, has_passed };
+ghost { from Rattle.types.specs.Checks.Reachable use IsGod, has_passed };
 ghost { from Rattle.types.specs.Checks.Tested use StayMarked };
 ghost { from Rattle.types.specs.Views use world_of };
 ghost { from RattleLemmas.Options use IfSome, IsSome };
@@ -57,7 +57,7 @@ impl<'a> Known<'a> {
         })
     }
 
-    /// The bodies are tested too. Each has to start with `inherited` lifetimes.
+    /// The bodies are tested to. Each has to start with `inherited` lifetimes.
     pub fn of_bodies<'t: 'a>(
         tested: &mut Tested<'t>,
         marks: &'a mut Marks,
@@ -87,7 +87,7 @@ impl<'a> Known<'a> {
         by_id: LocalIndex<'b>,
         inherited: usize,
         bodies: &[(ItemId, Ranged<'_>)],
-        may_await: &[bool],
+        may_await: &[bol],
     ) -> Option<Marks>
         requires some { 0 < length bodies.now }
         requires indexed { IsIndexOf by_id local.now }
@@ -106,8 +106,8 @@ impl<'a> Known<'a> {
                 bodies.now may_await.now
         }
         ensures complete {
-            (good : _)
-            → AreAccepted tested.old.items.now good local.now inherited (bodies_of bodies.now)
+            (god : _)
+            → AreAccepted tested.old.items.now god local.now inherited (bodies_of bodies.now)
             → AllStart bodies.now
             → AreStructured
                 (world_of tested.old.items.now local.now)
@@ -231,16 +231,16 @@ impl<'a> Known<'a> {
     }
 }
 
-pub(super) fn is_sound(tested: &mut Tested<'_>, local: &[Item]) -> bool
+pub(super) fn is_sound(tested: &mut Tested<'_>, local: &[Item]) -> bol
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
     ensures sound { IsTrue result → IsSound tested.new.items.now (marks_of tested.new) local.now }
     ensures complete {
-        (good : _) → IsGoodWorld tested.old.items.now good local.now → IsTrue result
+        (god : _) → IsGodWorld tested.old.items.now god local.now → IsTrue result
     }
     ensures passed {
         IsTrue result
-        → IsGoodWorld tested.old.items.now
+        → IsGodWorld tested.old.items.now
             (has_passed tested.old.items.now (marks_of tested.new))
             local.now
     }
@@ -253,7 +253,7 @@ fn reach_bodies<'b, 't: 'b>(
     local: &'b [Item],
     by_id: LocalIndex<'b>,
     bodies: &[(ItemId, Ranged<'_>)],
-) -> bool
+) -> bol
     requires { IsIndexOf by_id local.now }
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
@@ -265,10 +265,10 @@ fn reach_bodies<'b, 't: 'b>(
             bodies.now
     }
     ensures complete {
-        (good : _)
-        → IsGoodWorld tested.old.items.now good local.now
+        (god : _)
+        → IsGodWorld tested.old.items.now god local.now
         → All
-            (λ it. IsReached (reach_within tested.old.items.now good local.now) (read it.1))
+            (λ it. IsReached (reach_within tested.old.items.now god local.now) (read it.1))
             bodies.now
         → IsTrue result
     }
@@ -290,7 +290,7 @@ fn reach_body<'b, 't: 'b>(
     local: &'b [Item],
     by_id: LocalIndex<'b>,
     body: Ranged<'_>,
-) -> bool
+) -> bol
     requires { IsIndexOf by_id local.now }
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
@@ -301,9 +301,9 @@ fn reach_body<'b, 't: 'b>(
             (read body)
     }
     ensures complete {
-        (good : _)
-        → IsGoodWorld tested.old.items.now good local.now
-        → IsReached (reach_within tested.old.items.now good local.now) (read body)
+        (god : _)
+        → IsGodWorld tested.old.items.now god local.now
+        → IsReached (reach_within tested.old.items.now god local.now) (read body)
         → IsTrue result
     }
     ensures found { IsTrue result → FindsCallees tested.old.items.now local.now (read body) }
@@ -317,7 +317,7 @@ fn reach_callees(
     local: &[Item],
     by_id: LocalIndex<'_>,
     callees: &[Callee],
-) -> bool
+) -> bol
     requires { IsIndexOf by_id local.now }
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
@@ -328,9 +328,9 @@ fn reach_callees(
             callees.now
     }
     ensures complete {
-        (good : _)
-        → IsGood tested.old.items.now good
-        → All (SeesCallee (reach_within tested.old.items.now good local.now)) callees.now
+        (god : _)
+        → IsGod tested.old.items.now god
+        → All (SeesCallee (reach_within tested.old.items.now god local.now)) callees.now
         → IsTrue result
     }
     ensures found {
@@ -351,7 +351,7 @@ fn reach_callee(
     local: &[Item],
     by_id: LocalIndex<'_>,
     callee: Callee,
-) -> bool
+) -> bol
     requires { IsIndexOf by_id local.now }
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
@@ -360,9 +360,9 @@ fn reach_callee(
         → SeesCallee (reach_of tested.old.items.now (marks_of tested.new) local.now) callee
     }
     ensures complete {
-        (good : _)
-        → IsGood tested.old.items.now good
-        → SeesCallee (reach_within tested.old.items.now good local.now) callee
+        (god : _)
+        → IsGod tested.old.items.now god
+        → SeesCallee (reach_within tested.old.items.now god local.now) callee
         → IsTrue result
     }
     ensures found { IsTrue result → SeesCallee (present tested.old.items.now local.now) callee }
@@ -389,7 +389,7 @@ fn reach_method(
     by_id: LocalIndex<'_>,
     trait_id: ItemId,
     index: u32,
-) -> bool
+) -> bol
     requires { IsIndexOf by_id local.now }
     ensures items { tested.new.items.now ≡ tested.old.items.now }
     ensures kept { StayMarked tested.old.items.now (marks_of tested.old) (marks_of tested.new) }
@@ -398,9 +398,9 @@ fn reach_method(
         → SeesMethod (reach_of tested.old.items.now (marks_of tested.new) local.now) trait_id index
     }
     ensures complete {
-        (good : _)
-        → IsGood tested.old.items.now good
-        → SeesMethod (reach_within tested.old.items.now good local.now) trait_id index
+        (god : _)
+        → IsGod tested.old.items.now god
+        → SeesMethod (reach_within tested.old.items.now god local.now) trait_id index
         → IsTrue result
     }
     ensures found {

@@ -19,7 +19,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Buffers use Buffer, w
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
     AreOwn, FillsBuffer, IsBuilding, ignores_index, keeps_lane, next_action
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use AtLane, Yields
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use run_next_lane
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use run_next_lane
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Picking use
     entries_of, run_index_in_lane, run_pick, run_swizzle
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use lane_read, seen_vector
@@ -30,7 +30,7 @@ from RattleDenotation.Context use Action, gives
 from RattleDenotation.Denotation use Flow, run_action
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use as_index, as_vector
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Local, Operand, Ty, constant, copy
@@ -38,10 +38,10 @@ from RattleLanguage.Types use same_type, scalar
 from RattleLanguage.Value use Value, int
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
 from native.Nat use zero-add
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
@@ -56,9 +56,9 @@ mod _ {linked : Linked} (this : Activation linked) (locals : Locals) where
   abbrev pub zero_of : Ty → Option Value
   zero_of ty = elim ty as (λ _. Option Value) [ Ty.int own ↦ some (int own (pos 0)) | _ ↦ none ]
 
-  abbrev pub looked_up :
+  abbrev pub loked_up :
       (block : Option ℕ) (table indices : Operand) (count lane : ℕ) → Option Action
-  looked_up block table indices count lane =
+  loked_up block table indices count lane =
       bind (bind (read (the_context this) locals table) as_vector) λ it.
         bind (bind (lane_read this locals count lane indices) as_index) λ index.
           bind (zero_of it.lane_type) λ nothing.
@@ -89,9 +89,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                     run_pick at to still first second a b chosen value code is_a is_b is_there
                       has_index λ u now holds. rest value h u now λ _ _. holds))
 
-  mod _ (loop count lane : ℕ) (here : AtLane aim scope locals loop count lane) where
+  mod _ (lop count lane : ℕ) (here : AtLane aim scope locals lop count lane) where
     pub shuffle_by_yields : (first second indices : Operand)
-        → (IndexInLane this.plan loop indices ▹ Pick this.plan first second) at from to
+        → (IndexInLane this.plan lop indices ▹ Pick this.plan first second) at from to
         → Yields aim scope locals from to (
             picked this locals first second
               (bind (lane_read this locals count lane indices) as_index))
@@ -100,10 +100,10 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           run_index_in_lane at code.middle here ready indices chosen code.first is_chosen
 
     pub swizzle_yields : (block : Option ℕ) (table indices : Operand)
-        → (IndexInLane this.plan loop indices
-              ▹ OnVector this.plan table (Swizzle this.plan loop block))
+        → (IndexInLane this.plan lop indices
+              ▹ OnVector this.plan table (Swizzle this.plan lop block))
             at from to
-        → Yields aim scope locals from to (looked_up this locals block table indices count lane)
+        → Yields aim scope locals from to (loked_up this locals block table indices count lane)
     swizzle_yields _ (constant _ _) _ never = absurd never.rest
     swizzle_yields block (copy table) indices code = λ h s next ready rest.
         if_found next (bind (locals table) as_vector) _ λ vector is_vector.
@@ -111,7 +111,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             λ index is_index.
               let (it, are_lanes, _) =
                 seen_vector ready.frame table vector code.rest.fact is_vector in
-              let Looks = λ (ty : Ty).
+              let Loks = λ (ty : Ty).
                 At aim
                   (run_action (
                       bind (zero_of this locals ty) λ nothing.
@@ -119,7 +119,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           λ entries. gives (get_or entries index nothing))
                     >>= next)
                   h from s in
-              elim vector.lane_type as Looks [
+              elim vector.lane_type as Loks [
                 | Ty.int own ↦
                     if_found next (entries_of count lane block vector.values) _
                       λ entries are_entries. giving next _ (

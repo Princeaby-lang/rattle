@@ -75,9 +75,9 @@ from mathlib.Prelude.Basic use
     DecidableEq, Equiv-equiv_like-coe, EquivLike-to_fun_like, Finite, Finite-of_fintype, Fintype,
     classical, classical_eq, ite-eq_left, ite_congr, smul_of_mul, ⊥ₒ, ifᶜ◌then◌else◌, if◌then◌else◌,
     ◌*⟨◌⟩◌, ◌•⟨◌⟩◌, ⟦◌⟧⟨◌⟩, ｛◌｝ˢ
-from mathlib.RingTheory.AdjoinRoot use
-    AdjoinRoot, AdjoinRoot-algebra, AdjoinRoot-coded, AdjoinRoot-comm_ring
-use mathlib.RingTheory.AdjoinRoot.AdjoinRoot
+from mathlib.RingTheory.AdjoinRot use
+    AdjoinRot, AdjoinRot-algebra, AdjoinRot-coded, AdjoinRot-comm_ring
+use mathlib.RingTheory.AdjoinRot.AdjoinRot
 from mathlib.RingTheory.Ideal.Quotient.Defs use Ideal-Quotient-comm_ring_to_ring, Ideal-has_quotient
 from mathlib.RingTheory.Ideal.Quotient.Operations use Ideal-algebra_quotient
 from mathlib.RingTheory.Ideal.Span use IsPrincipalIdealRing
@@ -119,7 +119,7 @@ mod LinearEquiv where
   pub from mathlib.Algebra.Module.Equiv.Basic.LinearEquiv use
       restrict_scalars, restrict_scalars_apply
   pub from mathlib.Algebra.Module.Equiv.Defs.LinearEquiv use equiv_like
-  pub from mathlib.LinearAlgebra.Span.Basic.LinearEquiv use coord, coord_apply_smul
+  pub from mathlib.LinearAlgebra.Span.Basic.LinearEquiv use cord, cord_apply_smul
   unfoldable pub from mathlib.Algebra.Module.Equiv.Defs.LinearEquiv use trans
 
 mod LinearMap where
@@ -159,7 +159,7 @@ mod Submodule where
       add_comm_monoid, has_module, is_scalar_tower', module', set_like
   pub from mathlib.Algebra.Module.Submodule.Lattice.Submodule use has_bot
 
-mod Root where
+mod Rot where
   pub mod Iff where
     pub from mathlib.Basic.Logic.Basic.Iff use not
 
@@ -191,38 +191,38 @@ pub mod Associated where
         ~ᵤ ∏ λ (i : ι).
           Ideal.smith_coeffs b
             (Ideal.span ｛ f ｝ˢ)
-            ((Root.Iff.not Ideal.span-singleton-eq-bot).1 hf)
+            ((Rot.Iff.not Ideal.span-singleton-eq-bot).1 hf)
             i
     unfolding Algebra.lmul Algebra.norm DFunLike.coe LinearEquiv.trans LinearMap.mk₂ LinearMap.mk₂'
         LinearMap.mk₂'ₛₗ NonUnitalAlgHom.lmul
     norm-prod_smith =
         let instance dι = classical_eq {α = ι} in
         let I = Ideal.span ｛ f ｝ˢ in
-        let hI = (Root.Iff.not Ideal.span-singleton-eq-bot).1 hf in
+        let hI = (Rot.Iff.not Ideal.span-singleton-eq-bot).1 hf in
         let b' = Ideal.ring_basis b I hI in
         let d = Ideal.smith_coeffs b I hI in
-        let coord = LinearEquiv.coord S S f hf in
+        let cord = LinearEquiv.cord S S f hf in
         let e =
           Basis.equiv b' (Ideal.self_basis b I hI) (Equiv.refl ι)
-          ≪≫ₗ LinearEquiv.restrict_scalars R coord in
+          ≪≫ₗ LinearEquiv.restrict_scalars R cord in
         let mulf = ⟦ (Algebra.lmul R S).to_monoid_hom ⟧⟨ MonoidHom.fun_like ⟩ f in
         -- multiplication by f after e sends b' i to d i • b' i
         let on_basis : (i : ι)
             → d i • ⟦ b' ⟧ᵇ i ≡ ⟦ mulf ⟧ (DFunLike.coe {β = λ _. S} e (⟦ b' ⟧ᵇ i)) =
           λ i.
             let y = ⟦ Ideal.self_basis b I hI ⟧ᵇ (⟦ Equiv.refl ι ⟧ i) in
-            let c = DFunLike.coe {β = λ _. S} coord y in
+            let c = DFunLike.coe {β = λ _. S} cord y in
             let comm : f * c ≡ c * f =
               by_ring ⦃md = mathlib.SolverAdapter.Plain.by_default⦄ (reify terms) tt in
-            let key : f * c ≡ y.0 = comm ∙ LinearEquiv.coord_apply_smul S S f hf y in
+            let key : f * c ≡ y.0 = comm ∙ LinearEquiv.cord_apply_smul S S f hf y in
             sym (Ideal.self_basis_def b I hI i)
             ∙ ap (λ k. (⟦ Ideal.self_basis b I hI ⟧ᵇ k).0) (sym (Equiv.refl_apply i))
             ∙ sym key
-            ∙ ap (λ z. f * DFunLike.coe {β = λ _. S} coord z)
+            ∙ ap (λ z. f * DFunLike.coe {β = λ _. S} cord z)
                 (sym (Basis.equiv_apply b' i (Ideal.self_basis b I hI) (Equiv.refl ι)))
             ∙ ap (λ z. f * z)
                 (sym (
-                  LinearEquiv.restrict_scalars_apply R coord (
+                  LinearEquiv.restrict_scalars_apply R cord (
                     DFunLike.coe {β = λ _. ↥ I}
                       (Basis.equiv b' (Ideal.self_basis b I hI) (Equiv.refl ι)) (⟦ b' ⟧ᵇ i)))) in
         let maps_eq : DFunLike.coe {β = λ _. S →ₗ⟨ R ⟩ S} (Matrix.to_lin b' b') (Matrix.diagonal d)
@@ -238,9 +238,9 @@ pub mod HasQuotient where
       {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algFS : Algebra (F [X]) S⦄ ⦃finι : Finite ι⦄
       (b : Basis ι (F [X]) S) {I : Ideal S} (hI : I ≢ ⊥ₒ) (i : ι)
       → FiniteDimensional F (F [X] ⧸ Ideal.span ｛ Ideal.smith_coeffs b I hI i ｝ˢ)
-  unfolding AdjoinRoot
+  unfolding AdjoinRot
   Quotient-finite_dimensional b {I} hI i =
-      PowerBasis.finite ⦃cS = _⦄ (AdjoinRoot.power_basis (Ideal.smith_coeffs-ne-zero b I hI i))
+      PowerBasis.finite ⦃cS = _⦄ (AdjoinRot.power_basis (Ideal.smith_coeffs-ne-zero b I hI i))
 
 pub from HasQuotient use Quotient-finite_dimensional as HasQuotient-Quotient-finite_dimensional
 
@@ -252,7 +252,7 @@ pub finrank-quotient-span-eq-nat_degree-norm {ℓ κ μ} :
     ⦃algFS' : Algebra F S⦄ ⦃stF : IsScalarTower F (F [X]) S⦄ (b : Basis ι (F [X]) S) {f : S}
     (hf : f ≢ 𝟘)
     → finrank F (S ⧸ Ideal.span ｛ f ｝ˢ) ≡ Polynomial.nat_degree (⟦ Algebra.norm (F [X]) {S = S} ⟧ f)
-unfolding AdjoinRoot.power_basis
+unfolding AdjoinRot.power_basis
 finrank-quotient-span-eq-nat_degree-norm {ι} {F} b {f} hf =
     let instance fι = Fintype.of_finite ι in
     let h = (Iff.not Ideal.span-singleton-eq-bot).1 hf in
@@ -262,7 +262,7 @@ finrank-quotient-span-eq-nat_degree-norm {ι} {F} b {f} hf =
       ∙ Polynomial.nat_degree-prod _ _ (λ i _. Ideal.smith_coeffs-ne-zero b _ h i)
       ∙ Finset.sum_congr refl (λ i _.
         sym
-          unfold AdjoinRoot in
+          unfold AdjoinRot in
             PowerBasis.finrank ⦃cS = _⦄
-              (AdjoinRoot.power_basis (Ideal.smith_coeffs-ne-zero b _ h i)))
+              (AdjoinRot.power_basis (Ideal.smith_coeffs-ne-zero b _ h i)))
       ∙ sym (Ideal.finrank-quotient-eq-sum F h b))

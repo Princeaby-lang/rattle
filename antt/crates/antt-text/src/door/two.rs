@@ -24,7 +24,7 @@ pub struct Two<A: ?Sized, B: ?Sized> {
 const MORE: [u64; 2] = [100, 4];
 
 impl<A: Kernel + ?Sized, B: Kernel + ?Sized> Two<A, B> {
-    /// A yes of the first counts only if the second says yes too. That of an [`Asked::Written`], which admits nothing, also counts if the second meets a limit.
+    /// A yes of the first counts only if the second says yes to. That of an [`Asked::Written`], which admits nothing, also counts if the second meets a limit.
     pub fn seconded(first: Client<A>, second: Client<B>, names: [&'static str; 2]) -> Self {
         let agreed = Some(Default::default());
         Two {
@@ -79,7 +79,7 @@ impl<A: ?Sized, B: ?Sized> std::fmt::Debug for Two<A, B> {
 }
 
 impl<A: Kernel + ?Sized, B: Kernel + ?Sized> Copies for Two<A, B> {
-    fn part(&self, over: Showing<'_>, item: (ItemRef, bool)) -> Vec<u8> {
+    fn part(&self, over: Showing<'_>, item: (ItemRef, bol)) -> Vec<u8> {
         self.first.part(over, item)
     }
 
@@ -155,7 +155,7 @@ impl<A: Kernel + ?Sized, B: Kernel + ?Sized> Behind for Two<A, B> {
         self.second.given(over, d);
     }
 
-    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bool {
+    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bol {
         self.first.binds(over, ext, op, to) && self.second.binds(over, ext, op, to)
     }
 }

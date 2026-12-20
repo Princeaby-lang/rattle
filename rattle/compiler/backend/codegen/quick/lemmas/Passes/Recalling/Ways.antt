@@ -10,12 +10,12 @@ from Rattle.flat_ir.specs.Program use Placement, Program, kind_at, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Lemmas.Sound use After
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    AreSame, Changes, Makes, ends, gives, jumps, loops, passes, sets, waits
+    AreSame, Changes, Makes, ends, gives, jumps, lops, passes, sets, waits
 from Rattle.flat_stages.specs.Building use falls_through
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌≡◌
 
@@ -24,21 +24,21 @@ mod _ (program : Program) where
   is_earlier (falls next _) = omega only next
   is_earlier (lands kind _ _) = kind.1
 
-  pub is_no_loop : {from at : ℕ} → IsBefore program from at → ¬ (kind_at program at ≡ Kind.Loop)
-  is_no_loop (falls _ kinds) = kinds.1
-  is_no_loop (lands kind _ _) = λ never. cc only (never, kind.0)
+  pub is_no_lop : {from at : ℕ} → IsBefore program from at → ¬ (kind_at program at ≡ Kind.Lop)
+  is_no_lop (falls _ kinds) = kinds.1
+  is_no_lop (lands kind _ _) = λ never. cc only (never, kind.0)
 
-  mod _ {may : Kind → Bool} where
+  mod _ {may : Kind → Bol} where
     pub goes_forward : {start at : ℕ} → Leads program may start at → start ≤ at
     goes_forward here = omega only
     goes_forward (onward leads before _) = omega only (goes_forward leads, is_earlier before)
 
-    pub meets_no_loop : {from start at : ℕ}
+    pub meets_no_lop : {from start at : ℕ}
         → IsBefore program from start
         → Leads program may start at
-        → ¬ (kind_at program at ≡ Kind.Loop)
-    meets_no_loop first here = is_no_loop first
-    meets_no_loop _ (onward _ before _) = is_no_loop before
+        → ¬ (kind_at program at ≡ Kind.Lop)
+    meets_no_lop first here = is_no_lop first
+    meets_no_lop _ (onward _ before _) = is_no_lop before
 
     last_step : {start at : ℕ}
         → Leads program may start at
@@ -79,7 +79,7 @@ mod _ (program : Program) where
     came_from before _ (passes kind place _) = inr (fell before place kind.1)
     came_from before _ (jumps is_jump found _) =
         elim (lands_on program now.position _ later.position found) [
-          | inr back ↦ absurd (is_no_loop before (grind_qf only back.1))
+          | inr back ↦ absurd (is_no_lop before (grind_qf only back.1))
           | inl ahead ↦
               let kind : kind_at program later.position ≡ Kind.Label = grind_qf only ahead.1 in
               let name : (op_at program later.position).c ≡ (op_at program now.position).c =
@@ -92,10 +92,10 @@ mod _ (program : Program) where
     came_from _ inside (ends _ place _) = absurd (omega only (inside, place))
     came_from before _ (gives place it) = inr (fell before place (grind_qf only it.gives_value))
     came_from before _ (sets place it) = inr (fell before place (rw it.is_set refl))
-    came_from before _ (loops place it) = inr (fell before place (rw it.is_loop refl))
+    came_from before _ (lops place it) = inr (fell before place (rw it.is_lop refl))
 
     -- Either the run was on the way already, or it has just entered it.
-    pub by_way : {may : Kind → Bool} {from at : ℕ} {Then : Type 0}
+    pub by_way : {may : Kind → Bol} {from at : ℕ} {Then : Type 0}
         → IsBefore program from at
         → Leads program may at later.position
         → later.position < length program.ops
@@ -124,7 +124,7 @@ mod _ (program : Program) where
 
     pub keeps_earlier :
         Changes program placement symbol now later
-        → ¬ (kind_at program now.position ≡ Kind.Loop)
+        → ¬ (kind_at program now.position ≡ Kind.Lop)
         → (index : ℕ) → index < now.position
         → (later.values index ≡ now.values index)
           × (value program placement later index ≡ value program placement now index)
@@ -136,7 +136,7 @@ mod _ (program : Program) where
         let other : eqb index now.position ≡ false = grind_qf only below in
         rw (it.base, it.values, other) (refl, refl)
     keeps_earlier (sets _ it) _ _ _ = rw (it.base, it.values) (refl, refl)
-    keeps_earlier (loops _ it) other _ _ = absurd (other it.is_loop)
+    keeps_earlier (lops _ it) other _ _ = absurd (other it.is_lop)
 
     pub keeps_base : Changes program placement symbol now later → later.base ≡ now.base
     keeps_base (waits _ _ same) = same.base
@@ -145,7 +145,7 @@ mod _ (program : Program) where
     keeps_base (ends _ _ same) = same.base
     keeps_base (gives _ same) = same.base
     keeps_base (sets _ same) = same.base
-    keeps_base (loops _ same) = same.base
+    keeps_base (lops _ same) = same.base
 
     pub leaves_store :
         Changes program placement symbol now later
@@ -159,7 +159,7 @@ mod _ (program : Program) where
     leaves_store (ends _ place _) _ _ inside = absurd (omega only (place, inside))
     leaves_store (gives place _) _ _ _ = place
     leaves_store (sets place _) _ _ _ = place
-    leaves_store (loops place _) _ _ _ = place
+    leaves_store (lops place _) _ _ _ = place
 
   mod _ (placement : Placement) (symbol : ℕ → ℕ) (now : State) where
     abbrev pub CameTo : State → Type 0

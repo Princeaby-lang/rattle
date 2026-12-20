@@ -150,45 +150,45 @@ mod _ ⦃D : Declarations⦄ where
         (λ _. κ) (λ g. fown (Mut κ (Box T)) (mut g.0 g.1) (ptr g.2))
         λ g v. fsome ℕ λ ε. fown (Mut κ T) (mut ε g.1) v ⋆ ffollows g.0 [ ε ] λ xs. model_at xs 0
 
-  -- A client is proved for any floor and cost, so it can't tell what these bodies call.
-  pub data BoxDeclares (floor : Needs) (cost : Cost) : Callee → Row → Type (𝓁 + 1) where
+  -- A client is proved for any flor and cost, so it can't tell what these bodies call.
+  pub data BoxDeclares (flor : Needs) (cost : Cost) : Callee → Row → Type (𝓁 + 1) where
     box_new_declared : (T : Name) (glue : Concrete) (needs : Needs)
-        → MakesBoxes floor needs
-        → BoxDeclares floor cost
+        → MakesBoxes flor needs
+        → BoxDeclares flor cost
             (box_callee box_new_id T [ glue ])
             (row_of (box_new_contract T needs))
     into_inner_declared : (T : Name) (glue : Concrete) (needs : Needs)
-        → Covers needs floor
-        → BoxDeclares floor cost
+        → Covers needs flor
+        → BoxDeclares flor cost
             (box_callee box_into_inner_id T [ glue ])
             (row_of (into_inner_contract T needs))
     box_get_declared : (T : Name) (glue : Concrete) (κ : Lifetime) (needs : Needs)
-        → Covers needs floor
-        → BoxDeclares floor cost
+        → Covers needs flor
+        → BoxDeclares flor cost
             (box_callee box_get_id T [ glue ])
             (row_of (box_get_contract T κ needs))
     box_get_mut_declared : (T : Name) (glue : Concrete) (κ : Lifetime) (needs : Needs)
-        → Covers needs floor
-        → BoxDeclares floor cost
+        → Covers needs flor
+        → BoxDeclares flor cost
             (box_callee box_get_id T [ glue ])
             (row_of (box_get_mut_contract T κ needs))
     box_drop_declared :
         (T : Name) (glue : Concrete) (β : Lifetime) (d : Dropping) (needs : Model → Needs)
-        → ((m : Model) → Supports cost (needs m) (d.needs m) × Covers (needs m) floor)
-        → BoxDeclares floor cost (box_callee box_drop_id T [ glue ]) (
+        → ((m : Model) → Supports cost (needs m) (d.needs m) × Covers (needs m) flor)
+        → BoxDeclares flor cost (box_callee box_drop_id T [ glue ]) (
             provided
               [ drops glue T β d ]
               (row_of (drop_contract (Box T) β (record d { needs = needs }))))
     box_clone_declared : (T : Name) (glue w : Concrete) (β : Lifetime) (inner needs : Model → Needs)
-        → ((m : Model) → Supports cost (needs m) (inner m) × Covers (needs m) floor)
-        → BoxDeclares floor cost
+        → ((m : Model) → Supports cost (needs m) (inner m) × Covers (needs m) flor)
+        → BoxDeclares flor cost
             (box_callee box_clone_id T [ glue, w ])
             (provided [ clones w T β inner ] (row_of (clone_contract (Box T) β needs)))
 
 -- It has the box's layout, but not what a box owns. `BoxLemmas.antt` has that.
-abbrev pub box_exports : (floor : Needs) → Cost → Exports
-box_exports floor cost = record no_exports {
+abbrev pub box_exports : (flor : Needs) → Cost → Exports
+box_exports flor cost = record no_exports {
   types = [ (box_type, box_definition) ];
   impls = [ (drop_for_box_id, drop_for_box), (clone_for_box_id, clone_for_box) ];
-  specs = one_triple_each (BoxDeclares floor cost);
+  specs = one_triple_each (BoxDeclares flor cost);
 }

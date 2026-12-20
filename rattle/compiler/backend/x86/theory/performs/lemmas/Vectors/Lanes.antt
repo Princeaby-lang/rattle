@@ -30,17 +30,17 @@ from RattleLemmas.Lanes use map_lanes
 from RattleLemmas.Widths use bits, w128, w16, w32, w64, w8
 from RattleLemmas.Words use twice
 from RattleX86Arithmetic.Blocks use IsBlockwise, blockwise, blockwise as over
-from RattleX86Arithmetic.Proofs.Lanes use map_lanes-eq-lanewise
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure
-from RattleX86Instructions.Proofs.Vectors.Operations use
+from RattleX86Arithmetic.Profs.Lanes use map_lanes-eq-lanewise
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure
+from RattleX86Instructions.Profs.Vectors.Operations use
     PerformsVector-widen, PerformsVector-widen_right, PerformsVector_binary,
     PerformsVector_binary as row_two, PerformsVector_of_eq, PerformsVector_of_right,
     PerformsVector_unary
-from RattleX86Instructions.Proofs.Vectors.Shapes use max_bits_at_least
+from RattleX86Instructions.Profs.Vectors.Shapes use max_bits_at_least
 from RattleX86Instructions.Vectors use
     IsPartialSource, IsVectorSource, PerformsVector, unmasked_operands, vector_destination,
     widen_lanes
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt
 from X86.Arith.Lanes use mapLanes
 use X86.Arith.Packed
 from X86.Arith.Packed use PackedUnaryOp-apply, shiftLanes
@@ -66,7 +66,7 @@ use X86.Syntax.Operand as O
 from X86.Syntax.Operand use Encoding, Length
 from X86.Syntax.VecShape use
     Length-bits, Operands, Packed-operands, Shape, Shape-whole, Unary-operands, VecMem-source
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use ◌≢◌
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
 
@@ -390,7 +390,7 @@ extend_128 Coding.Plain w d x y n a b =
 extend_128 k w d x y n a b =
     extend_with w (encoding k) _ d x y a b n λ s. unary_ops VecMem-source s (at128 k) d (Xm.Xmm y)
 
-widen_at : (s : Bool) (wi : S.Widths) (f : Form) (d : Vreg) (p : Xm) (q : Src) (g : ℕ → ℕ)
+widen_at : (s : Bol) (wi : S.Widths) (f : Form) (d : Vreg) (p : Xm) (q : Src) (g : ℕ → ℕ)
     → d.n < 16
     → IsPartialSource isa (enc f) (Widths-narrowBits wi (Length-bits (len f))) q (lanes p)
     → ((a : ℕ) (x : Bits (Widths-narrowBits wi (Length-bits (len f))))
@@ -405,7 +405,7 @@ widen_at s wi f d p q g a t =
     PerformsVector-widen (enc f) (len f) (sign s) wi (unary f d p)
       (λ z. unary_ops VecMem-source z f d p) (fits f) (takes (len f) d a) t g
 
-pub widen_256 : (k : Coding) (s : Bool) (w : Width) (d : Vreg) (p : Xm)
+pub widen_256 : (k : Coding) (s : Bol) (w : Width) (d : Vreg) (p : Xm)
     → k ≢ Coding.Plain
     → w ≢ Width.W64
     → d.n < 16
@@ -423,7 +423,7 @@ pub data Fourfold : Width → Width → Type 0 where
   from8 : Fourfold Width.W8 Width.W32
   from16 : Fourfold Width.W16 Width.W64
 
-pub grow_256 : (k : Coding) (s : Bool) {u v : Width} (d x : Vreg)
+pub grow_256 : (k : Coding) (s : Bol) {u v : Width} (d x : Vreg)
     → k ≢ Coding.Plain
     → Fourfold u v
     → d.n < 16

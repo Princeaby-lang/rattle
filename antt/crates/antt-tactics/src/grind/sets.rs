@@ -55,7 +55,7 @@ impl Sets {
     pub fn both(&mut self, a: u32, b: u32) -> u32 {
         let (whole, mut above) = (pair(a.min(b), a.max(b)), Vec::new());
         let (mut a, mut b) = (a, b);
-        let rest = loop {
+        let rest = lop {
             let (Some(x), Some(y)) = (self.cell(a), self.cell(b)) else {
                 break a.max(b);
             };

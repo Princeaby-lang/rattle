@@ -5,20 +5,20 @@
 --
 -- # Arborescences
 --
--- A quiver `V` is an arborescence (or directed rooted tree) when we have a root vertex `root : V`
--- such that for every `b : V` there is a unique path from `root` to `b`.
+-- A quiver `V` is an arborescence (or directed roted tree) when we have a rot vertex `rot : V`
+-- such that for every `b : V` there is a unique path from `rot` to `b`.
 --
 -- ## Main definitions
 --
 -- - `Quiver.Arborescence V`: a class asserting that `V` is an arborescence
 -- - `Quiver.arborescence_mk`: a convenient way of proving that a quiver is an arborescence
--- - `Quiver.RootedConnected r`: a class asserting that there is at least one path from `r` to `b`
+-- - `Quiver.RotedConnected r`: a class asserting that there is at least one path from `r` to `b`
 --   for every `b`.
--- - `Quiver.geodesic_subtree r`: given `Quiver.RootedConnected r`, this is a subquiver of `V` which
+-- - `Quiver.geodesic_subtree r`: given `Quiver.RotedConnected r`, this is a subquiver of `V` which
 --   contains just enough edges to include a shortest path from `r` to `b` for every `b`.
--- - `Quiver.geodesic_arborescence : Arborescence (Quiver.geodesic_subtree r)`: a proof that the
+-- - `Quiver.geodesic_arborescence : Arborescence (Quiver.geodesic_subtree r)`: a prof that the
 --   geodesic subtree is an arborescence. This proves the directed analog of 'every connected graph
---   has a spanning tree'. This proof avoids the use of Zorn's lemma.
+--   has a spanning tree'. This prof avoids the use of Zorn's lemma.
 
 from mathlib.Algebra.Arithmetic.NatPrelude use
     has_add as Nat-has_add, has_le as Nat-has_le, has_lt as Nat-has_lt
@@ -61,19 +61,19 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use has_membership
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, univ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Quiver where
     pub from mathlib.Combinatorics.Quiver.Path.Quiver use Path
 
 pub mod Quiver where
-  -- A quiver is an arborescence when there is a unique path from the root to every other vertex.
+  -- A quiver is an arborescence when there is a unique path from the rot to every other vertex.
   pub record Arborescence {ℓ κ} {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) : Type (ℓ ⊔ κ) where
-    -- The root of the arborescence.
-    pub root : V
-    -- There is a unique path from the root to any other vertex.
-    pub unique_path : (b : V) → Unique (Root.Quiver.Path quiV root b)
+    -- The rot of the arborescence.
+    pub rot : V
+    -- There is a unique path from the rot to any other vertex.
+    pub unique_path : (b : V) → Unique (Rot.Quiver.Path quiV rot b)
 
   pub mod Arborescence where
     instance pub coded {ℓ κ} :
@@ -83,26 +83,26 @@ pub mod Quiver where
   from Arborescence use coded as Arborescence-coded
 
   mod _ {ℓ κ} {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) where
-    abbrev pub Arborescence-root : ⦃i : Arborescence quiV⦄ → V
-    Arborescence-root ⦃i⦄ = i.root
+    abbrev pub Arborescence-rot : ⦃i : Arborescence quiV⦄ → V
+    Arborescence-rot ⦃i⦄ = i.rot
 
     abbrev pub Arborescence-unique_path :
-        ⦃i : Arborescence quiV⦄ (b : V) → Unique (Root.Quiver.Path quiV Arborescence-root b)
+        ⦃i : Arborescence quiV⦄ (b : V) → Unique (Rot.Quiver.Path quiV Arborescence-rot b)
     Arborescence-unique_path ⦃i⦄ b = i.unique_path b
 
-    -- The root of an arborescence.
-    abbrev pub root : ⦃arbV : Arborescence quiV⦄ → V
-    root = Arborescence-root
+    -- The rot of an arborescence.
+    abbrev pub rot : ⦃arbV : Arborescence quiV⦄ → V
+    rot = Arborescence-rot
 
   pub mod Path where
     instance abbrev pub unique {ℓ κ} :
         {V : Type ℓ} ⦃quiV : Quiver {ℓ, κ} V⦄ ⦃arbV : Arborescence quiV⦄ (b : V)
-        → Unique (Root.Quiver.Path quiV (root quiV) b)
+        → Unique (Rot.Quiver.Path quiV (rot quiV) b)
     unique ⦃quiV⦄ b = Arborescence-unique_path quiV b
 
   from Path use unique as Path-unique
 
-  -- To show that a quiver on `V` is an arborescence with root `r : V`, it suffices to
+  -- To show that a quiver on `V` is an arborescence with rot `r : V`, it suffices to
   -- - provide a height function `V → ℕ` such that every arrow goes from a
   --   lower vertex to a higher vertex,
   -- - show that every vertex has at most one arrow to it, and
@@ -111,10 +111,10 @@ pub mod Quiver where
       {V : Type ℓ} ⦃cV : Coded V⦄ ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) (height : V → ℕ)
       (height_lt : (a b : V) → (a ⟶q⟨ quiV ⟩ b) → height a < height b)
       (unique_arrow : (a b c : V) (e : a ⟶q⟨ quiV ⟩ c) (f : b ⟶q⟨ quiV ⟩ c) → a ≐ b × e ≍ f)
-      (root_or_arrow : (b : V) → El (b ≡ᵖ r ∨ᵖ ∃ᵖ λ (a : V). Nonemptyᵖ (a ⟶q⟨ quiV ⟩ b)))
+      (rot_or_arrow : (b : V) → El (b ≡ᵖ r ∨ᵖ ∃ᵖ λ (a : V). Nonemptyᵖ (a ⟶q⟨ quiV ⟩ b)))
       → Arborescence quiV
-  arborescence_mk {V} ⦃quiV⦄ r height height_lt unique_arrow root_or_arrow = record {
-    root = r;
+  arborescence_mk {V} ⦃quiV⦄ r height height_lt unique_arrow rot_or_arrow = record {
+    rot = r;
     unique_path = λ b. record {
       to_inhabited =
           Classical.inhabited_of_nonempty (ne (suc (height b)) b (Nat.lt-add-one (height b)));
@@ -122,79 +122,79 @@ pub mod Quiver where
     };
   }
     where
-      ne : (n : ℕ) (x : V) → height x < n → Nonempty (Root.Quiver.Path quiV r x)
+      ne : (n : ℕ) (x : V) → height x < n → Nonempty (Rot.Quiver.Path quiV r x)
       ne zero x hn = absurd (Nat.not-lt-zero (height x) hn)
       ne (suc n) x hn =
-          or_elim (out_or (root_or_arrow x))
-            (λ h. rw (out_eq h) (Nonempty.intro Root.Quiver.Path.nil))
+          or_elim (out_or (rot_or_arrow x))
+            (λ h. rw (out_eq h) (Nonempty.intro Rot.Quiver.Path.nil))
             λ h. obtain (out_ex h) λ a h. nonempty_elim h λ e.
               nonempty_elim (ne n a (lt_of_lt_of_le (height_lt a x e) (Nat.lt-succ_iff.0 hn)))
-                λ p. Nonempty.intro (Root.Quiver.Path.cons p e)
+                λ p. Nonempty.intro (Rot.Quiver.Path.cons p e)
 
-      le : {a c : V} → Root.Quiver.Path quiV a c → height a ≤ height c
-      le Root.Quiver.Path.nil = le_refl _
-      le (Root.Quiver.Path.cons p e) = le_of_lt (lt_of_le_of_lt (le p) (height_lt _ _ e))
+      le : {a c : V} → Rot.Quiver.Path quiV a c → height a ≤ height c
+      le Rot.Quiver.Path.nil = le_refl _
+      le (Rot.Quiver.Path.cons p e) = le_of_lt (lt_of_le_of_lt (le p) (height_lt _ _ e))
 
-      hl : {c : V} (q : Root.Quiver.Path quiV r c) → height r + Path.length q ≤ height c
-      hl Root.Quiver.Path.nil = rw Path.length-nil (le_refl _)
-      hl (Root.Quiver.Path.cons p e) =
+      hl : {c : V} (q : Rot.Quiver.Path quiV r c) → height r + Path.length q ≤ height c
+      hl Rot.Quiver.Path.nil = rw Path.length-nil (le_refl _)
+      hl (Rot.Quiver.Path.cons p e) =
           rw Path.length-cons (Nat.succ-le_of_lt (lt_of_le_of_lt (hl p) (height_lt _ _ e)))
 
-      cc : {b c : V} (p : Root.Quiver.Path quiV r b) (e : b ⟶q⟨ quiV ⟩ c)
-          → ((q : Root.Quiver.Path quiV r b) → p ≡ q)
-          → (q : Root.Quiver.Path quiV r c) → Root.Quiver.Path.cons p e ≡ q
-      cc p e ih Root.Quiver.Path.nil =
+      cc : {b c : V} (p : Rot.Quiver.Path quiV r b) (e : b ⟶q⟨ quiV ⟩ c)
+          → ((q : Rot.Quiver.Path quiV r b) → p ≡ q)
+          → (q : Rot.Quiver.Path quiV r c) → Rot.Quiver.Path.cons p e ≡ q
+      cc p e ih Rot.Quiver.Path.nil =
           absurd (lt_irrefl _ (lt_of_le_of_lt (le p) (height_lt _ _ e)))
-      cc {c = c} p e ih (Root.Quiver.Path.cons q f) =
+      cc {c = c} p e ih (Rot.Quiver.Path.cons q f) =
           let (h, hh) = unique_arrow _ _ _ e f in
           subst
             (λ x.
-              (q : Root.Quiver.Path quiV r x) (f : x ⟶q⟨ quiV ⟩ c)
+              (q : Rot.Quiver.Path quiV r x) (f : x ⟶q⟨ quiV ⟩ c)
               → e ≍ f
-              → Root.Quiver.Path.cons p e ≡ Root.Quiver.Path.cons q f)
-            (out_eq h) (λ q f hh. ap₂ Root.Quiver.Path.cons (ih q) (eq_of_heq hh)) q f hh
+              → Rot.Quiver.Path.cons p e ≡ Rot.Quiver.Path.cons q f)
+            (out_eq h) (λ q f hh. ap₂ Rot.Quiver.Path.cons (ih q) (eq_of_heq hh)) q f hh
 
-      eq : {c : V} (p q : Root.Quiver.Path quiV r c) → p ≡ q
-      eq Root.Quiver.Path.nil q =
+      eq : {c : V} (p q : Rot.Quiver.Path quiV r c) → p ≡ q
+      eq Rot.Quiver.Path.nil q =
           sym (
             Path.eq-nil_of_length-zero q
               (Nat.eq-zero_of_le-zero (Nat.le_of_add-le-add_left (hl q))))
-      eq (Root.Quiver.Path.cons p e) q = cc p e (eq p) q
+      eq (Rot.Quiver.Path.cons p e) q = cc p e (eq p) q
 
-  -- `RootedConnected r` means that there is a path from `r` to any other vertex.
-  pub record RootedConnected {ℓ κ} {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) (r : V) : Type ℓ where
-    pub nonempty_path : (b : V) → Nonempty (Root.Quiver.Path quiV r b)
+  -- `RotedConnected r` means that there is a path from `r` to any other vertex.
+  pub record RotedConnected {ℓ κ} {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) (r : V) : Type ℓ where
+    pub nonempty_path : (b : V) → Nonempty (Rot.Quiver.Path quiV r b)
 
-  abbrev pub RootedConnectedᵖ {ℓ κ} : {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) (r : V) → Ω
-  RootedConnectedᵖ quiV r = ⟪ RootedConnected quiV r ⟫
+  abbrev pub RotedConnectedᵖ {ℓ κ} : {V : Type ℓ} (quiV : Quiver {ℓ, κ} V) (r : V) → Ω
+  RotedConnectedᵖ quiV r = ⟪ RotedConnected quiV r ⟫
 
-  pub mod RootedConnected where
+  pub mod RotedConnected where
     instance abbrev pub encodes {ℓ κ} :
-        {V : Type ℓ} {quiV : Quiver {ℓ, κ} V} {r : V} → Enc (RootedConnected quiV r)
+        {V : Type ℓ} {quiV : Quiver {ℓ, κ} V} {r : V} → Enc (RotedConnected quiV r)
     encodes = by_prf λ x _ _. x
 
     instance pub mere {ℓ κ} :
-        {V : Type ℓ} {quiV : Quiver {ℓ, κ} V} {r : V} → Mere (RootedConnected quiV r)
-    mere = Root.mere λ x _ _. x
+        {V : Type ℓ} {quiV : Quiver {ℓ, κ} V} {r : V} → Mere (RotedConnected quiV r)
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ} :
         {V : Type ℓ} ⦃quiV : Quiver {ℓ, κ} V⦄ {r : V}
-        (nonempty_path : (b : V) → Nonempty (Root.Quiver.Path quiV r b))
-        → RootedConnected quiV r
+        (nonempty_path : (b : V) → Nonempty (Rot.Quiver.Path quiV r b))
+        → RotedConnected quiV r
     mk nonempty_path = record { nonempty_path = nonempty_path }
 
-  from RootedConnected use encodes as RootedConnected-encodes, mere as RootedConnected-mere
+  from RotedConnected use encodes as RotedConnected-encodes, mere as RotedConnected-mere
 
-  instance pub RootedConnected-nonempty_path {ℓ κ} :
-      {V : Type ℓ} ⦃quiV : Quiver {ℓ, κ} V⦄ {r : V} ⦃i : RootedConnected quiV r⦄ (b : V)
-      → Nonempty (Root.Quiver.Path quiV r b)
-  RootedConnected-nonempty_path ⦃i⦄ = i.nonempty_path
+  instance pub RotedConnected-nonempty_path {ℓ κ} :
+      {V : Type ℓ} ⦃quiV : Quiver {ℓ, κ} V⦄ {r : V} ⦃i : RotedConnected quiV r⦄ (b : V)
+      → Nonempty (Rot.Quiver.Path quiV r b)
+  RotedConnected-nonempty_path ⦃i⦄ = i.nonempty_path
 
   mod _ {ℓ} {V : Type ℓ} ⦃cV : Coded V⦄ where
     -- A path from `r` of minimal length.
     unfoldable pub shortest_path {κ} :
-        (quiV : Quiver {ℓ, κ} V) (r : V) ⦃rcr : RootedConnected quiV r⦄ (b : V)
-        → Root.Quiver.Path quiV r b
+        (quiV : Quiver {ℓ, κ} V) (r : V) ⦃rcr : RotedConnected quiV r⦄ (b : V)
+        → Rot.Quiver.Path quiV r b
     shortest_path quiV r ⦃rcr⦄ b =
         let instance ib = measure (Path.length ⦃quiV = quiV⦄ {a = r} {b = b}) in
         WellFounded.min WellFoundedRelation.wf Set.univ
@@ -202,8 +202,8 @@ pub mod Quiver where
 
     -- The length of a path is at least the length of the shortest path
     pub shortest_Path_spec {κ} :
-        ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RootedConnected quiV r⦄ {a : V}
-        (p : Root.Quiver.Path quiV r a)
+        ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RotedConnected quiV r⦄ {a : V}
+        (p : Rot.Quiver.Path quiV r a)
         → Path.length (shortest_path quiV r a) ≤ Path.length p
     unfolding shortest_path Set Set.univ ◌∈ᵖ◌
     shortest_Path_spec r p =
@@ -213,20 +213,20 @@ pub mod Quiver where
 
     -- A subquiver which by construction is an arborescence.
     unfoldable pub geodesic_subtree {κ} :
-        (quiV : Quiver {ℓ, κ} V) (r : V) ⦃rcr : RootedConnected quiV r⦄ → WideSubquiver quiV
+        (quiV : Quiver {ℓ, κ} V) (r : V) ⦃rcr : RotedConnected quiV r⦄ → WideSubquiver quiV
     geodesic_subtree quiV r = ⇑ λ a b. set_of λ e.
-        ∃ᵖ λ (p : Root.Quiver.Path quiV r a).
+        ∃ᵖ λ (p : Rot.Quiver.Path quiV r a).
           shortest_path quiV r b ≡ᵖ Path.cons-at ⦃quiV = quiV⦄ p e
 
-    mod _ {κ} ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RootedConnected quiV r⦄ where
-      pub geodesic_arborescence-root-or-arrow :
+    mod _ {κ} ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RotedConnected quiV r⦄ where
+      pub geodesic_arborescence-rot-or-arrow :
           (b : WideSubquiver.ToType V (geodesic_subtree quiV r))
           → El (
               b ≡ᵖ ⇑ r
               ∨ᵖ ∃ᵖ λ (a : WideSubquiver.ToType V (geodesic_subtree quiV r)).
                 Nonemptyᵖ (a ⟶q⟨ WideSubquiver.quiver (geodesic_subtree quiV r) ⟩ b))
       unfolding geodesic_subtree ◌∈ᵖ◌
-      geodesic_arborescence-root-or-arrow b =
+      geodesic_arborescence-rot-or-arrow b =
           let eb : Path (WideSubquiver.ToType V G)
               (WideSubquiver.ToType.wrap (WideSubquiver.ToType.unwrap b)) b =
             unfold WideSubquiver.ToType.unwrap in refl in
@@ -285,7 +285,7 @@ pub mod Quiver where
               → mathlib.Combinatorics.Quiver.Path.Quiver.Path quiV r y
               → (z : V) × (z ⟶q⟨ quiV ⟩ y)
           l d mathlib.Combinatorics.Quiver.Path.Quiver.Path.nil = d
-          l d (Root.Quiver.Path.cons p g) = (_, g)
+          l d (Rot.Quiver.Path.cons p g) = (_, g)
 
           m : (x : V) (g : x ⟶q⟨ quiV ⟩ WideSubquiver.ToType.unwrap c)
               → El (
@@ -298,17 +298,17 @@ pub mod Quiver where
           m x g q = unfold WideSubquiver.ToType in record { out = (g, q) }
 
     instance abbrev pub geodesic_arborescence {κ} :
-        ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RootedConnected quiV r⦄
+        ⦃quiV : Quiver {ℓ, κ} V⦄ (r : V) ⦃rcr : RotedConnected quiV r⦄
         → Arborescence (WideSubquiver.quiver (geodesic_subtree quiV r))
     geodesic_arborescence ⦃quiV⦄ r =
         arborescence_mk (⇑ r) (λ a. Path.length (shortest_path quiV r (⇓ a)))
           (geodesic_arborescence-height-lt r) (geodesic_arborescence-unique_arrow r)
-          (geodesic_arborescence-root-or-arrow r)
+          (geodesic_arborescence-rot-or-arrow r)
 
 pub from Quiver.Arborescence use coded as Quiver-Arborescence-coded
 pub from Quiver.Path use unique as Quiver-Path-unique
 pub from Quiver use
-    RootedConnected-nonempty_path as Quiver-RootedConnected-nonempty_path,
+    RotedConnected-nonempty_path as Quiver-RotedConnected-nonempty_path,
     geodesic_arborescence as Quiver-geodesic_arborescence
-pub from Quiver.RootedConnected use
-    encodes as Quiver-RootedConnected-encodes, mere as Quiver-RootedConnected-mere
+pub from Quiver.RotedConnected use
+    encodes as Quiver-RotedConnected-encodes, mere as Quiver-RotedConnected-mere

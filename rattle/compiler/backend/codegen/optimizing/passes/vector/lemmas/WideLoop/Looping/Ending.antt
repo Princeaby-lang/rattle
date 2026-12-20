@@ -14,14 +14,14 @@ from Rattle.mid.types use Addr, BinOp, Cond, Func, Operand, Reg-Type as Reg
 from Rattle.vector.specs.Lemmas.Planning.Handing use Handed-after
 from Rattle.vector.specs.Lemmas.Source.Rows use is_true
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_back, rows-length
-from Rattle.vector.specs.Lemmas.WideLoop.Checking use differs
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use rows_Wordy
-from Rattle.vector.specs.Lemmas.WideLoop.Lapping use
+from Rattle.vector.specs.Lemmas.WideLop.Checking use differs
+from Rattle.vector.specs.Lemmas.WideLop.Counting use rows_Wordy
+from Rattle.vector.specs.Lemmas.WideLop.Lapping use
     Painted-tail, Ran-after, Ran-again, Ran-first, quiet_same
-from Rattle.vector.specs.Lemmas.WideLoop.Looping use Built
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Numbers use
+from Rattle.vector.specs.Lemmas.WideLop.Loping use Built
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Numbers use
     Either, back, not_below, not_same, quiet_rows, same
-from Rattle.vector.specs.Lemmas.WideLoop.Tails use
+from Rattle.vector.specs.Lemmas.WideLop.Tails use
     tail_cases, tail_lines, tail_move_does, tail_start, tail_sub_does
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Sums use Summed
@@ -30,7 +30,7 @@ from Rattle.vector.specs.Turns.Bounds use HandedSmall, Hands, Listed
 from Rattle.vector.specs.Turns.Moment use Moment
 from Rattle.vector.specs.Turns.Ranged use is_store
 from Rattle.vector.specs.Turns.Roles use Stepping, SumsFew
-from Rattle.vector.specs.View use Found, loop_of
+from Rattle.vector.specs.View use Found, lop_of
 from Rattle.vector.specs.Wide use
     Entered, Planned, Three, Turns, Under, asks, scene_for, tail_move, tail_sub
 from Rattle.vector.types use
@@ -46,13 +46,13 @@ from Rattle.vector_theory.specs.Turns use
     Clears, Files, Located, Painted, Ran, Unwritten, access, loads, stores, turn
 from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-ltb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-ltb
 from RattleLemmas.Widths use bytes, w64
 from RattleLemmas.Words use truncate
 from native.List use get_elem?, length
 from native.Nat use add-zero
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use some
@@ -65,7 +65,7 @@ mod Ending (f : Func) (t : Turn) (p : Plan) (h : Held) (w : Wide) (y : Try) (G' 
     (H ρ₀ ρ₁ : Regs) (agree : Agree (old_of f) ρ₀ ρ₁) (count : ρ₁ y.all.id ≡ N)
     (planned : Planned f t p.roles p.ranges y area H ρ₀ ρ₁)
     (entered : Entered f t p h w N area H ρ₀ ρ₁) (first₀ : (r : ℕ) → ρ₀ r < 2 ^ 64) where
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Turning f t p h w y G' built found few listed hands
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Turning f t p h w y G' built found few listed hands
     turns either way under three N area H ρ₀ ρ₁ agree count planned entered first₀ use
       Small-at, Stands, Went, after_code, again, ended_at, files_of, fits_reach, in_span, kept_on,
       knows, leaves_at, leaving, many, more, top_code, wide_turn
@@ -81,9 +81,9 @@ A = ρ₁ w.trip.all.id
 
 abbrev pub Runs : Regs → Regs → Mem → Type 0
 Runs ρ ρ' m =
-    Ahead (old_of f) (graph f) G' (state top_code ρ' area) m (state (turn (loop_of f t)) ρ area) m
+    Ahead (old_of f) (graph f) G' (state top_code ρ' area) m (state (turn (lop_of f t)) ρ area) m
 
--- the target's lines, up to the loop's test
+-- the target's lines, up to the lop's test
 pub lines_first : (ρ' ρ'' : Regs) (m m' : Mem) (s : State) (n : Mem)
     → straight area (built.rows ++ built.bump) ρ' m ≡ some (ρ'', m')
     → Ahead (old_of f) (graph f) G' (state ([], top_code.1) ρ'' area) m' s n
@@ -102,7 +102,7 @@ round_again ρ'' m s n goes rest =
     Ahead-branch (old_of f) (graph f) G' more w.top.id w.after.id w.top.id top_code area ρ'' m s n
       (rw goes refl) built.at_top rest
 
--- out of the loop, to the wide turn that follows it, and on to where the ways meet
+-- out of the lop, to the wide turn that follows it, and on to where the ways meet
 tail_exit : (on : w.has_tail ≡ true) (ρ₂ ρ₅ : Regs) (m₂ m₃ : Mem) (s : State) (n : Mem)
     → test ρ₂ more ≡ false
     → test ρ₂ (asks Cond.Ne w.trip.all (Operand.Reg y.all)) ≡ true
@@ -127,13 +127,13 @@ tail_exit on ρ₂ ρ₅ m₂ m₃ s n stops goes line rest =
             (Ahead-jump (old_of f) (graph f) G' w.join.id after_code area ρ₅ m₃ s n built.at_join
               rest))))
 
--- out of the loop, where no turn is left
-pub out_of_loop : (ρ'' : Regs) (m : Mem) (s : State) (n : Mem)
+-- out of the lop, where no turn is left
+pub out_of_lop : (ρ'' : Regs) (m : Mem) (s : State) (n : Mem)
     → test ρ'' more ≡ false
     → (w.has_tail ≡ true → test ρ'' (asks Cond.Ne w.trip.all (Operand.Reg y.all)) ≡ false)
     → Ahead (old_of f) (graph f) G' (state after_code ρ'' area) m s n
     → Ahead (old_of f) (graph f) G' (state ([], top_code.1) ρ'' area) m s n
-out_of_loop ρ'' m s n stops over rest = elim (tail_cases w) [
+out_of_lop ρ'' m s n stops over rest = elim (tail_cases w) [
   | inl off ↦
       Ahead-branch (old_of f) (graph f) G' more w.top.id w.after.id w.after.id after_code area ρ'' m
         s n (rw stops refl) (rw (built.no_tail off) at built.at_join) rest
@@ -157,13 +157,13 @@ pub last_two : (e : ℕ)
     → Stands (e + k) 0 ρ ρ' m
     → Runs ρ ρ' m
 last_two e over few laps ρ ρ' m bytes s =
-    let l = loop_of f t in
+    let l = lop_of f t in
     let (one, none_store, idems) = built.laps laps in
     let quiet = quiet_rows f t none_store in
     let whole : s.ran + (e + k) ≡ A = omega s.rest in
     let four = many in
     let inside = entered.inside in
-    let room : s.ran + k ≤ A = omega in
+    let rom : s.ran + k ≤ A = omega in
     let short₁ : s.ran + k < A = omega in
     let past : A ≤ s.ran + e + k = omega in
     let (place, located, parted, clears) =
@@ -183,7 +183,7 @@ last_two e over few laps ρ ρ' m bytes s =
           All-words l area m F (e + k) found.orderly (rows_Wordy f t found) bytes from ran.upto in
         let first_turn = Ran-first l area m (e + k) k F omega ran in
         let (ρ₂, m₂, line₁, painted₁, went₁, small₁) =
-          wide_turn s.ran 0 ρ' m F first_turn start handed from room (s.done room) s.older s.limit
+          wide_turn s.ran 0 ρ' m F first_turn start handed from rom (s.done rom) s.older s.limit
             s.all omega (inl refl) (rw first s.summed) in
         let d = s.ran + e in
         let moved : Advanced l S d ρ₀ (F e) m =
@@ -231,7 +231,7 @@ last_two e over few laps ρ ρ' m bytes s =
               round_again ρ₂ m _ m goes (
                 lines_first ρ₂ ρ₃ m m₃ _ m line₂ (
                   rw same₃ (
-                    out_of_loop ρ₃ m _ m stops
+                    out_of_lop ρ₃ m _ m stops
                       (λ on. absurd (true≢false (sym laps ∙ (built.the_tail on).alone)))
                       (leaving 0 0 (F (e + k)) ρ₃ m bytes
                         (ended_at A (e + k) s.ran m F entered.inside positive_all ran.upto
@@ -239,7 +239,7 @@ last_two e over few laps ρ ρ' m bytes s =
                           bytes from)
                         last)))))))
 
--- the wide turn that follows the loop, from the memory that the last of the loop left
+-- the wide turn that follows the lop, from the memory that the last of the lop left
 tail_rest :
     w.has_tail ≡ true
     → (e b : ℕ) (ρ ρ₂ : Regs) (F : Files) (m m₁ m₂ : Mem) (place : ℕ → ℕ → ℕ) → 0 < e
@@ -249,32 +249,32 @@ tail_rest :
     → A < N
     → AreBytes m.at
     → F 0 ≡ ρ
-    → Located (loop_of f t) area m (e + k) ρ place S.reads
-    → Clears (loop_of f t) area m (e + k) place (Stayed f t p.roles p.ranges entered.first)
-    → Ran (loop_of f t) area m (e + k) F
-    → Painted (loop_of f t) area m (e + k) F (length (loop_of f t).rows) m₁
-    → Advanced (loop_of f t) S b ρ₀ (F 0) m
+    → Located (lop_of f t) area m (e + k) ρ place S.reads
+    → Clears (lop_of f t) area m (e + k) place (Stayed f t p.roles p.ranges entered.first)
+    → Ran (lop_of f t) area m (e + k) F
+    → Painted (lop_of f t) area m (e + k) F (length (lop_of f t).rows) m₁
+    → Advanced (lop_of f t) S b ρ₀ (F 0) m
     → HandedSmall p.bounds (F 0)
     → ((r : ℕ) → F 0 r < 2 ^ 64)
-    → Painted (loop_of f t) area m k F (length (loop_of f t).rows) m₂
+    → Painted (lop_of f t) area m k F (length (lop_of f t).rows) m₂
     → Went b (F k) ρ₂
-    → ((r : ℕ) → Unwritten (loop_of f t).rows r → ρ r ≡ ρ₀ r)
+    → ((r : ℕ) → Unwritten (lop_of f t).rows r → ρ r ≡ ρ₀ r)
     → Ahead
         (old_of f)
         (graph f)
         G'
         (state ([], top_code.1) ρ₂ area)
         m₂
-        (state ([], (turn (loop_of f t)).1) (F (e + k)) area)
+        (state ([], (turn (lop_of f t)).1) (F (e + k)) area)
         m₁
 tail_rest on e b ρ ρ₂ F m m₁ m₂ place some_e few_e rest whole short fit first located clears ran
       painted start handed from painted₁ went₁ stands =
-    let l = loop_of f t in
+    let l = lop_of f t in
     let tailing = built.the_tail on in
     let (at_reach, at_span, unordered) = entered.reaches.1 on in
     let four = many in
     let inside = entered.inside in
-    let room : b + k ≤ A = omega in
+    let rom : b + k ≤ A = omega in
     let words =
       All-words l area m F (e + k) found.orderly (rows_Wordy f t found) fit from ran.upto in
     let first_turn = Ran-first l area m (e + k) k F omega ran in
@@ -322,7 +322,7 @@ tail_rest on e b ρ ρ₂ F m m₁ m₂ place some_e few_e rest whole short fit 
         omega omega in
     let moved₂ : Advanced l S d ρ₀ (F (e + 0)) m₂ =
       rw (add-zero e)
-        (moved₀.0, moved₀.1, kept_on b F m m₂ first_turn start room painted₁ from, moved₀.3) in
+        (moved₀.0, moved₀.1, kept_on b F m m₂ first_turn start rom painted₁ from, moved₀.3) in
     let handed₂ : HandedSmall p.bounds (F (e + 0)) = rw (add-zero e) (
       Handed-after p.bounds f t hands area m F e fit
         (omega only (some_e, few_e, rest, whole, short, four))
@@ -393,7 +393,7 @@ tail_rest on e b ρ ρ₂ F m m₁ m₂ place some_e few_e rest whole short fit 
         λ nth low. absurd (omega only (no_sums, low)) in
     rw same (tail_exit on ρ₂ ρ₅ m₂ m₃ _ m₃ stops goes line₂ left)
 
--- the last wide turn of the loop, and the turn after it, which ends with the loop: the source runs
+-- the last wide turn of the lop, and the turn after it, which ends with the lop: the source runs
 -- e + k turns more, of which the second turn runs some again
 pub last_tail :
     w.has_tail ≡ true
@@ -403,7 +403,7 @@ pub last_tail :
     → Stands tail (suc n) ρ ρ' m
     → Runs ρ ρ' m
 last_tail on n tail none short ρ ρ' m fit s =
-    let l = loop_of f t in
+    let l = lop_of f t in
     let (at_reach, at_span, unordered) = entered.reaches.1 on in
     let near : N < A + k = entered.near_end on in
     let zero_n : n ≡ 0 = omega in
@@ -416,7 +416,7 @@ last_tail on n tail none short ρ ρ' m fit s =
     let few_e : e < k = omega in
     let whole : s.ran + (e + k) ≡ N = omega in
     let inside = entered.inside in
-    let room : s.ran + k ≤ A = omega in
+    let rom : s.ran + k ≤ A = omega in
     let (place, located, parted, clears) =
       entered.spread (e + k) omega m s.ran ρ first₀ (files_of m ρ fit s.words) omega s.moved in
     let located_all = located (e + k) omega in
@@ -430,7 +430,7 @@ last_tail on n tail none short ρ ρ' m fit s =
         let handed : HandedSmall p.bounds (F 0) = rw first s.small in
         let first_turn = Ran-first l area m (e + k) k F omega ran in
         let (ρ₂, m₂, line₁, painted₁, went₁, small₁) =
-          wide_turn s.ran 0 ρ' m F first_turn start handed from room (s.done room) s.older s.limit
+          wide_turn s.ran 0 ρ' m F first_turn start handed from rom (s.done rom) s.older s.limit
             s.all omega (inl refl) (rw first s.summed) in
         lines_first ρ' ρ₂ m m₂ _ m₁ line₁ (
           tail_rest on e s.ran ρ ρ₂ F m m₁ m₂ place some_e few_e rest whole short fit first

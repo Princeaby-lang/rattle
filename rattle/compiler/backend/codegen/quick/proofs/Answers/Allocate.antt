@@ -42,25 +42,25 @@ from Rattle.flat_machine.specs.Allocated use may_hold
 from Rattle.flat_machine.specs.Live use may_jump
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.specializer.contracts {𝓁} use table-Table-read-Hidden
-from RattleLemmas.Proofs.Bits.Masks use bit_or_shifted_within
-from RattleLemmas.Proofs.Bits.Sets use HasBit-bit_and, HasBit-bit_or, HasBit-lt
-from RattleLemmas.Proofs.Rules use common_steps, elements
-from RattleLemmas.Proofs.Sorting use IsPermutation-refl
+from RattleLemmas.Profs.Bits.Masks use bit_or_shifted_within
+from RattleLemmas.Profs.Bits.Sets use HasBit-bit_and, HasBit-bit_or, HasBit-lt
+from RattleLemmas.Profs.Rules use common_steps, elements
+from RattleLemmas.Profs.Sorting use IsPermutation-refl
 from RattleLists.Cases use same_or_not
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Members use last_is_in
 from native.Bits use bit_and-le_left, bit_xor-zero
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-set
-from std.Bool use cond, false, false≢true, true
+from std.Bol use cond, false, false≢true, true
 from std.List use [], append_assoc, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub allocate-choose-returns : goal.allocate-choose-returns-goal
-allocate-choose-returns known = elim known.if-is_among.branch [
+pub allocate-chose-returns : goal.allocate-chose-returns-goal
+allocate-chose-returns known = elim known.if-is_among.branch [
   | inl way ↦ grind_qf
   | inr way ↦ elim way.if-is_among-else-is_among.branch [
     | inl way_2 ↦ grind_qf
@@ -154,14 +154,14 @@ allocate-impl-Allocator-evict-returns-clause-vacates known =
                   chosen known.if-chosen-eq255.is refl)),
           refl))
 
-pub allocate-impl-Allocator-expire-loop-left-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
-    → goal.allocate-impl-Allocator-expire-loop-left-preserved-goal
-allocate-impl-Allocator-expire-loop-left-preserved known =
-    let busy = known.loop-left.self-busy in
-    let left = known.loop-left.left in
+pub allocate-impl-Allocator-expire-lop-left-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
+    → goal.allocate-impl-Allocator-expire-lop-left-preserved-goal
+allocate-impl-Allocator-expire-lop-left-preserved known =
+    let busy = known.lop-left.self-busy in
+    let left = known.lop-left.left in
     let fits : left < 2 ^ 32 = omega in
-    let some = known.loop-left-test.is in
-    let (so_far, within) = known.loop-left.invariant in
+    let some = known.lop-left-test.is in
+    let (so_far, within) = known.lop-left.invariant in
     let at = lowest left fits some in
     let is_lowest : known.trailing_zeros-register.result ≡ at =
       bridge.trailing known.trailing_zeros-register.ensures.value in
@@ -219,13 +219,13 @@ allocate-impl-Allocator-hold-returns-clause-holds known =
         (holds plan placed _ (same_slots plan placed _ (rw starts scan) same) _ known.args.index
           needed known.args.register changes refl (rw starts vacant) suits exists)
 
-pub allocate-impl-Allocator-least_used-loop-left-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
-    → goal.allocate-impl-Allocator-least_used-loop-left-preserved-goal
-allocate-impl-Allocator-least_used-loop-left-preserved known =
-    let left = known.loop-left.left in
+pub allocate-impl-Allocator-least_used-lop-left-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
+    → goal.allocate-impl-Allocator-least_used-lop-left-preserved-goal
+allocate-impl-Allocator-least_used-lop-left-preserved known =
+    let left = known.lop-left.left in
     let fits : left < 2 ^ 32 = omega in
-    let some = known.loop-left-test.is in
-    let (chosen, allowed) = known.loop-left.invariant in
+    let some = known.lop-left-test.is in
+    let (chosen, allowed) = known.lop-left.invariant in
     let is_lowest : known.trailing_zeros-register.result ≡ lowest left fits some =
       bridge.trailing known.trailing_zeros-register.ensures.value in
     (elim known.if-own-least.branch [
@@ -238,16 +238,16 @@ allocate-impl-Allocator-least_used-loop-left-preserved known =
     ],
       rw known.left.is λ it has. allowed it (without_lowest left fits some it has).1)
 
-pub allocate-impl-Allocator-line_up-loop-number-preserved :
-    goal.allocate-impl-Allocator-line_up-loop-number-preserved-goal
-allocate-impl-Allocator-line_up-loop-number-preserved known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    loops.ranged_at (known.loop-number.number + 1) grind_qf (record {
+pub allocate-impl-Allocator-line_up-lop-number-preserved :
+    goal.allocate-impl-Allocator-line_up-lop-number-preserved-goal
+allocate-impl-Allocator-line_up-lop-number-preserved known =
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    lops.ranged_at (known.lop-number.number + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let number = known.loop-number.number in
+          let number = known.lop-number.number in
           let it = known.item.result in
           let fits : it.start < 2 ^ 32 = omega in
           let small : number < 2 ^ 32 = omega in
@@ -272,15 +272,15 @@ pub allocate-impl-Allocator-line_up-returns-clause-lines_up :
     goal.allocate-impl-Allocator-line_up-returns-clause-lines_up-goal
 allocate-impl-Allocator-line_up-returns-clause-lines_up known = elim known.if-len-gt1.branch [
   | inl way ↦
-      let number-loop = known.loop-number.invariant in
-      let number-holds = number-loop.holds in
-      let number-starts = number-loop.starts in
-      let number-stays = number-loop.stays in
+      let number-lop = known.lop-number.invariant in
+      let number-holds = number-lop.holds in
+      let number-starts = number-lop.starts in
+      let number-stays = number-lop.stays in
       bridge.but known.len.result (
         simp
           (known.len.ensures.value, known.len-2.ensures.value, known.end-self, way.self-waiting-is)
           (λ b is_swept.
-              let all : known.loop-number.number ≡ length known.args.s.now.assigned = omega in
+              let all : known.lop-number.number ≡ length known.args.s.now.assigned = omega in
               lined_up b known.args.s.now is_swept _
                 (rw all at (
                   ((simp (known.len.ensures.value, known.len-2.ensures.value, known.end-self,
@@ -291,15 +291,15 @@ allocate-impl-Allocator-line_up-returns-clause-lines_up known = elim known.if-le
                 _ way.sort_descending.ensures.same way.sort_descending.ensures.sorted,
             refl))
   | inr way ↦
-      let number-loop = known.loop-number.invariant in
-      let number-holds = number-loop.holds in
-      let number-starts = number-loop.starts in
-      let number-stays = number-loop.stays in
+      let number-lop = known.lop-number.invariant in
+      let number-holds = number-lop.holds in
+      let number-starts = number-lop.starts in
+      let number-stays = number-lop.stays in
       bridge.but known.len.result (
         simp
           (known.len.ensures.value, known.len-2.ensures.value, known.end-self, way.self-waiting-is)
           (λ b is_swept.
-              let all : known.loop-number.number ≡ length known.args.s.now.assigned = omega in
+              let all : known.lop-number.number ≡ length known.args.s.now.assigned = omega in
               let keys = rw all at (
                 ((simp (known.len.ensures.value, known.len-2.ensures.value, known.end-self,
                     way.self-waiting-is)
@@ -311,16 +311,16 @@ allocate-impl-Allocator-line_up-returns-clause-lines_up known = elim known.if-le
             refl))
 ]
 
-pub allocate-impl-Allocator-list_calls-loop-index-preserved :
-    goal.allocate-impl-Allocator-list_calls-loop-index-preserved-goal
-allocate-impl-Allocator-list_calls-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub allocate-impl-Allocator-list_calls-lop-index-preserved :
+    goal.allocate-impl-Allocator-list_calls-lop-index-preserved-goal
+allocate-impl-Allocator-list_calls-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let (rest, listed) =
             (simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0 in
           let next : index + 1 ≡ suc index = omega only in
@@ -360,18 +360,18 @@ allocate-impl-Allocator-next_call-returns-then-call-position-clause-passes known
                 (bridge.beside known.args.self.new known.item-call.ensures.value)).0) in
             let still =
               ((simp known.end-self at
-                  (bridge.beside known.args.self.new known.loop-self.invariant.2)).0)
+                  (bridge.beside known.args.self.new known.lop-self.invariant.2)).0)
                 gone in
             (still, rw (← same) (none_before_last _ _ _ still down inside)),
           refl))
 
-pub allocate-impl-Allocator-next_call-loop-self-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
-    → goal.allocate-impl-Allocator-next_call-loop-self-preserved-goal
-allocate-impl-Allocator-next_call-loop-self-preserved known = (refl,
-    omega only known.loop-self.invariant.1,
+pub allocate-impl-Allocator-next_call-lop-self-preserved : ⦃hidden-0 : table-Table-read-Hidden⦄
+    → goal.allocate-impl-Allocator-next_call-lop-self-preserved-goal
+allocate-impl-Allocator-next_call-lop-self-preserved known = (refl,
+    omega only known.lop-self.invariant.1,
     λ gone.
       let (inside, same) = call_at known.args.self.old.calls _ _ known.item-call.ensures.value in
-      one_more_gone _ _ _ (known.loop-self.invariant.2 gone) (rw same known.if-call-position.is))
+      one_more_gone _ _ _ (known.lop-self.invariant.2 gone) (rw same known.if-call-position.is))
 
 pub allocate-impl-Allocator-next_call-returns-clause-passes : ⦃hidden-0 : table-Table-read-Hidden⦄
     → goal.allocate-impl-Allocator-next_call-returns-clause-passes-goal
@@ -380,9 +380,9 @@ allocate-impl-Allocator-next_call-returns-clause-passes known = bridge.but known
       (λ _ gone.
           let still =
             ((simp known.end-self at
-                (bridge.beside known.args.self.new known.loop-self.invariant.2)).0)
+                (bridge.beside known.args.self.new known.lop-self.invariant.2)).0)
               gone in
-          (still, none_left _ _ _ still (omega only known.loop-self-test.is) _),
+          (still, none_left _ _ _ still (omega only known.lop-self-test.is) _),
         refl))
 
 pub allocate-impl-Allocator-next_division-returns-then-division-position-clause-passes :
@@ -393,12 +393,12 @@ allocate-impl-Allocator-next_division-returns-then-division-position-clause-pass
       simp known.end-self
         (λ down gone.
             let list = known.args.s.now.divisions in
-            let last = known.loop-self.self-divisions_left - 1 in
+            let last = known.lop-self.self-divisions_left - 1 in
             let inside = is_below list last known.item-division.ensures.value in
             let same = or_is list last 0 known.item-division.ensures.value in
             let still =
               ((simp known.end-self at
-                  (bridge.beside known.args.self.new known.loop-self.invariant.2)).0)
+                  (bridge.beside known.args.self.new known.lop-self.invariant.2)).0)
                 gone in
             (still, rw (← same) (none_before_last _ _ _ still down inside)),
           refl))
@@ -411,15 +411,15 @@ allocate-impl-Allocator-next_division-returns-clause-passes known = bridge.but k
       (λ _ gone.
           let still =
             ((simp known.end-self at
-                (bridge.beside known.args.self.new known.loop-self.invariant.2)).0)
+                (bridge.beside known.args.self.new known.lop-self.invariant.2)).0)
               gone in
-          (still, none_left _ _ _ still (omega only known.loop-self-test.is) _),
+          (still, none_left _ _ _ still (omega only known.lop-self-test.is) _),
         refl))
 
 pub allocate-impl-Allocator-pick-evict-requires :
     goal.allocate-impl-Allocator-pick-evict-requires-goal
 allocate-impl-Allocator-pick-evict-requires known =
-    let (held, _, _, _, room) = known.requires in
+    let (held, _, _, _, rom) = known.requires in
     let busy = known.args.self.old.busy in
     let fits : busy < 2 ^ 32 = omega in
     bridge.but known.free.result (
@@ -429,7 +429,7 @@ allocate-impl-Allocator-pick-evict-requires known =
                 fits
                 ((simp known.free.is at (bridge.beside known.free.result known.if-free-eq0.is)).0)
                 it allowed),
-            room),
+            rom),
           refl))
 
 pub allocate-impl-Allocator-pick-returns-then-free-eq0-clause-allowed :
@@ -472,7 +472,7 @@ allocate-impl-Allocator-pick-returns-clause-allowed known =
               (free_member known.args.lost known.args.kept busy (known).ranges.lost
                 (known).ranges.kept fits _
                 (((simp (known.free.is, known.end-s, known.end-self) at
-                    (bridge.beside known.free.result known.choose.ensures.value)).0)
+                    (bridge.beside known.free.result known.chose.ensures.value)).0)
                   ((simp (known.free.is, known.end-s, known.end-self) at
                     (bridge.beside known.free.result known.if-free-eq0.is)).0))).0),
           refl))
@@ -488,7 +488,7 @@ allocate-impl-Allocator-pick-returns-clause-vacates known = bridge.but known.fre
             free_member known.args.lost known.args.kept busy (known).ranges.lost (known).ranges.kept
               fits _
               (((simp (known.free.is, known.end-s, known.end-self) at
-                  (bridge.beside known.free.result known.choose.ensures.value)).0)
+                  (bridge.beside known.free.result known.chose.ensures.value)).0)
                 ((simp (known.free.is, known.end-s, known.end-self) at
                   (bridge.beside known.free.result known.if-free-eq0.is)).0)) in
           (scan, inr (free_is_vacant plan placed now scan _ (omega only small) idle)),
@@ -497,11 +497,11 @@ allocate-impl-Allocator-pick-returns-clause-vacates known = bridge.but known.fre
 pub allocate-impl-Allocator-place-pick-register-requires :
     goal.allocate-impl-Allocator-place-pick-register-requires-goal
 allocate-impl-Allocator-place-pick-register-requires known =
-    let (_, (shares, partners), _, operand, room) = known.requires in
+    let (_, (shares, partners), _, operand, rom) = known.requires in
     let index = known.args.index in
     let read = or_is known.args.s.old.lives index no_life known.item-life.ensures.value in
     (known.advance-call.ensures.within.2, shares, rw read at (partners index), operand,
-      omega only (room, known.advance-call.ensures.leaves.size))
+      omega only (rom, known.advance-call.ensures.leaves.size))
 
 pub allocate-impl-Allocator-place-returns-then-register-eq255-clause-places :
     goal.allocate-impl-Allocator-place-returns-then-register-eq255-clause-places-goal

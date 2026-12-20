@@ -17,7 +17,7 @@ use encoding::{Encode, Keys, SharedBytes, Splicer, Words};
 const IDS_PER_BUCKET: usize = 2;
 
 /// Splicing halves the file and takes time, so it is for one that many builds read.
-pub fn to_bytes(unit: &Unit, splices: bool) -> Vec<u8>
+pub fn to_bytes(unit: &Unit, splices: bol) -> Vec<u8>
     ensures {
         IsSomeAnd (read_file format_of_File result) λ read.
           length read.1.1 < 2 ^ 32
@@ -47,7 +47,7 @@ fn texts_of<T: Encode>(items: &[Named<T>]) -> Vec<Vec<u8>> {
     texts
 }
 
-fn add_all<T: Encode>(items: &[Named<T>], splices: bool, out: &mut Splicer) -> Directory
+fn add_all<T: Encode>(items: &[Named<T>], splices: bol, out: &mut Splicer) -> Directory
     ensures keeps { Keeps out.old.bytes out.new.bytes }
     ensures lists {
         length out.new.bytes < 2 ^ 32 → Lists T-Encode.format items.now result out.new.bytes
@@ -62,7 +62,7 @@ fn add_all<T: Encode>(items: &[Named<T>], splices: bool, out: &mut Splicer) -> D
 }
 
 /// Gives where its pieces start and end.
-fn add<T: Encode>(item: &Named<T>, splices: bool, out: &mut Splicer) -> u64
+fn add<T: Encode>(item: &Named<T>, splices: bol, out: &mut Splicer) -> u64
     ensures keeps { Keeps out.old.bytes out.new.bytes }
     ensures gives {
         item.now.id < 2 ^ 64

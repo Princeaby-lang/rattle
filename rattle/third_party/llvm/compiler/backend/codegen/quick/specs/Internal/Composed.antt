@@ -31,9 +31,9 @@ from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLanguage.Syntax use IntTy, i64, u64, u8
 from RattleLanguage.Value use Value, fits, is_signed, max_value, min_value, unsigned_of, width
 from RattleLemmas.Widths use w64
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, Option as Maybe, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -171,7 +171,7 @@ for_either BinaryOp.RotateLeft = Some round_to_left
 for_either BinaryOp.RotateRight = Some round_to_right
 for_either _ = None
 
-abbrev pub for_signed : BinaryOp → (is_narrow : Bool) → Maybe (List Step)
+abbrev pub for_signed : BinaryOp → (is_narrow : Bol) → Maybe (List Step)
 for_signed (BinaryOp.Add Mode.Saturating) is_narrow = Some (cond is_narrow narrow_sum signed_sum)
 for_signed (BinaryOp.Sub Mode.Saturating) is_narrow =
     Some (cond is_narrow narrow_difference signed_difference)
@@ -179,7 +179,7 @@ for_signed (BinaryOp.Mul Mode.Saturating) is_narrow =
     Some (cond is_narrow narrow_product signed_product)
 for_signed operator _ = for_either operator
 
-abbrev pub for_unsigned : BinaryOp → (is_narrow : Bool) → Maybe (List Step)
+abbrev pub for_unsigned : BinaryOp → (is_narrow : Bol) → Maybe (List Step)
 for_unsigned (BinaryOp.Add Mode.Saturating) _ = Some unsigned_sum
 for_unsigned (BinaryOp.Sub Mode.Saturating) _ = Some unsigned_difference
 for_unsigned (BinaryOp.Mul Mode.Saturating) is_narrow =
@@ -197,7 +197,7 @@ abbrev pub absolute_for : Mode → List Step
 absolute_for Mode.Saturating = saturating_size
 absolute_for _ = wrapping_size
 
-abbrev pub reads_below : (count : ℕ) → Step → Bool
+abbrev pub reads_below : (count : ℕ) → Step → Bol
 reads_below count (Step.Constant _) = ltb 0 count
 reads_below count (Step.Wrap _ from) = ltb from count
 reads_below count (Step.Apply _ _ left right) = ltb left count && ltb right count
@@ -205,7 +205,7 @@ reads_below count (Step.Exchange _ from) = ltb from count
 reads_below count (Step.Turn from) = ltb from count
 reads_below count (Step.High left right) = ltb left count && ltb right count
 
-abbrev pub are_in_order : (count : ℕ) → List Step → Bool
+abbrev pub are_in_order : (count : ℕ) → List Step → Bol
 are_in_order _ [] = true
 are_in_order count (first ∷ rest) = reads_below count first && are_in_order (count + 1) rest
 
@@ -225,12 +225,12 @@ word_for ty Number.Largest = (256 ^ min ty.size 8 - 1) / cond (has_sign ty.form)
 word_for ty Number.Least = cond (has_sign ty.form) (2 ^ 64 - 1 - (256 ^ min ty.size 8 - 1) / 2) 0
 word_for ty Number.LastBit = min ty.size 8 * 8 - 1
 
-abbrev pub is_extreme : BinaryOp → Bool
+abbrev pub is_extreme : BinaryOp → Bol
 is_extreme (BinaryOp.Min Mode.Strict) = true
 is_extreme (BinaryOp.Max Mode.Strict) = true
 is_extreme _ = false
 
-abbrev pub condition_for : BinaryOp → (is_signed : Bool) → ℕ
+abbrev pub condition_for : BinaryOp → (is_signed : Bol) → ℕ
 condition_for (BinaryOp.Min _) signed = cond signed 15 7
 condition_for _ signed = cond signed 12 2
 
@@ -265,7 +265,7 @@ turn_for _ _ _ = 0
 abbrev pub turned : (bytes x turn : ℕ) → ℕ
 turned bytes x turn = bin BinOp.Rol (width_of bytes) (x % 256 ^ bytes) turn
 
-abbrev pub turns : BinaryOp → Bool
+abbrev pub turns : BinaryOp → Bol
 turns BinaryOp.RotateLeft = true
 turns BinaryOp.RotateRight = true
 turns _ = false
@@ -288,7 +288,7 @@ turned_by operator bytes x count =
 -- ## On integers
 
 abbrev pub as_number : IntTy → Value → Option ℤ
-as_number _ (Value.bool answer) = some (pos (cond answer 1 0))
+as_number _ (Value.bol answer) = some (pos (cond answer 1 0))
 as_number ty value = as_integer ty value
 
 unfoldable pub applied : BinaryOp → IntTy → (m n : ℤ) → Option ℤ

@@ -19,7 +19,7 @@ from Rattle.select_base.specs.Lemmas.Places.Placed use
     Each-app, Each-tail, Leaves-all, between_next, drop_of, get_or_at, key_left, key_right,
     line_at_lem, lines_keep, names_key, none_app, none_tail
 from Rattle.select_base.specs.Views use
-    AddrIn, Defined, Emitted, Fine, NoneWrites, OperandIn, OperandOk, OperandStood, SameFrame,
+    AddrIn, Defined, Emitted, Fine, NoneWrites, OperandIn, OperandOk, OperandStod, SameFrame,
     WritesNoMemory, after_of, block_of, code_of, graph_of, lines_between, mid_block, out, past_of,
     reading_of, source
 from Rattle.select_base.types use defs-Found as Found
@@ -41,7 +41,7 @@ from Rattle.x64.specs.Places use imm_val, imm_width
 from Rattle.x64.types use AluOp, Imm, Mem-Type as Address, Op-Type as Op, Rm
 from Rattle.x64_select.specs.At use Cx, Did, LineSelected, Ready, frame_of
 from Rattle.x64_select.specs.Lemmas.BlockRows.Lines use
-    Spelled-live, after_dead, held_back, held_word, stood_back, with_code
+    Spelled-live, after_dead, held_back, held_word, stod_back, with_code
 from Rattle.x64_select.specs.Lemmas.BlockRows.Stages use in_memory_back, low_of
 from Rattle.x64_select.specs.Steps use Applied
 from Rattle.x64_select.specs.Views use InMemory, RowReads, Short, Spelled, immediate_of
@@ -53,13 +53,13 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use Pairs, alu_answer
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Stores use
     Reads, right_operand, update_Line, update_found, update_imm_Line
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use low_part, truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use
     List, [], append_assoc, reverse, reverse-append, reverse-reverse, tail-eq_of_cons-eq, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
@@ -120,14 +120,14 @@ Each-right P (x ∷ xs) b h = Each-right P xs b h.1
 pub not_written : (d q : ℕ) → Passes (not (is_one_of [ d ] q)) → q ≢ d
 not_written d q t e = by (eqb d q) (rw e (Passes-eqb_self d)) t
   where
-    by : (x : Bool) → Passes x → Passes (not (x || false)) → ⊥
+    by : (x : Bol) → Passes x → Passes (not (x || false)) → ⊥
     by true a b = b
     by false a b = a
 
 first_key : (n : ℕ) → Passes (is_one_of [ n ] n)
 first_key n = key (eqb n n) (Passes-eqb_self n)
   where
-    key : (x : Bool) → Passes x → Passes (x || false)
+    key : (x : Bol) → Passes x → Passes (x || false)
     key true t = tt
     key false t = t
 
@@ -165,14 +165,14 @@ pub fold_word :
     → get_elem? (source c).insts at ≡ some (MidInst.Bin o s d a b)
     → NoneWrites d.id (lines_between c (at + 1) c.at)
     → InMemory c w held at (Option.some addr)
-    → OperandStood c by at
+    → OperandStod c by at
     → (area : ℕ) (ρ : Words) (m : Mem) (g : ℕ) → Past area (past_of c) ρ m
     → AreBytes m.at
     → low_part (width w) g ≡ truncate (width w) (operand ρ by)
     → alu_answer op (width w) (load_bytes m.at (bytes (width w)) (mid_address area ρ addr)) g
         % 256 ^ bytes (width w)
       ≡ ρ d.id % 256 ^ bytes (width w)
-fold_word c at o s d a b held by w addr op ready pair order wide first before row none_d found stood
+fold_word c at o s d a b held by w addr op ready pair order wide first before row none_d found stod
       area ρ m g p fit low_g =
     let ls = (code_of c).0 in
     let f = c.first in
@@ -231,7 +231,7 @@ fold_word c at o s d a b held by w addr op ready pair order wide first before ro
     let operand_last : (q : ℕ)
         → Names by q
         → NoneWrites q later × Passes (not (is_one_of (line_writes (Mid.plain v)) q)) =
-      λ q n. none_tail q ls k to (Mid.plain v) here.0 below here.1 (stood q (Names-regs by q n)) in
+      λ q n. none_tail q ls k to (Mid.plain v) here.0 below here.1 (stod q (Names-regs by q n)) in
     let R = Reads addr by in
     let stays : (q : ℕ) → R q → NoneWrites q later × Passes (not (is_one_of [ d.id ] q)) =
       λ q n. ⊎_elim (addr_last q) (operand_last q) n in
@@ -397,18 +397,18 @@ select_Reads c at k w d a b y n e =
         key_right (operand_regs a ++ operand_regs b) _ r
           (key_right (operand_regs y) (operand_regs n) r t)))
 
--- an operand that a row read and that has stood since stands here
-pub stood_ok : (c : Cx) (a : Operand) (point : ℕ)
+-- an operand that a row read and that has stod since stands here
+pub stod_ok : (c : Cx) (a : Operand) (point : ℕ)
     → Ready c
     → c.first ≤ point
     → point < c.at
     → OperandIn c a
     → RowReads c point a
-    → OperandStood c a point
+    → OperandStod c a point
     → OperandOk c a
-stood_ok c a point ready l h below reads stood = record {
+stod_ok c a point ready l h below reads stod = record {
   below = below;
-  reads = λ r t. inl (point, l, omega, omega ready.to_end, reads r t, stood r t);
+  reads = λ r t. inl (point, l, omega, omega ready.to_end, reads r t, stod r t);
 }
 
 -- the low bits of a word that a width cuts
@@ -510,7 +510,7 @@ update_reg_at π G L κ past live after e o op w addr from by dst code g y pair 
 key_is : (d q : ℕ) → Passes (is_one_of [ d ] q) → d ≡ q
 key_is d q t = by (eqb d q) refl t
   where
-    by : (x : Bool) → eqb d q ≡ x → Passes (x || false) → d ≡ q
+    by : (x : Bol) → eqb d q ≡ x → Passes (x || false) → d ≡ q
     by true e u = eq_of_Passes-eqb d q (rw e tt)
     by false e u = absurd u
 
@@ -532,7 +532,7 @@ pub fold_line :
             × (code : List LowInst) × Emitted c₁ c' code
             × Applied c₁ c' code op w (Rm.Mem (spell (out c₁).outgoing addr)) by
             × InMemory c₁ w held at (Option.some addr)
-            × OperandStood c₁ by at
+            × OperandStod c₁ by at
             × Spelled c₁ c' addr 0 (move_on (spell (out c₁).outgoing addr) 0))
     → LineSelected c₀ c' (MidInst.Store w addr from)
 fold_line c₀ c₁ c' w addr from r at o s d a b held by op ready is pair order wide did def up =
@@ -554,7 +554,7 @@ fold_line c₀ c₁ c' w addr from r at o s d a b held by op ready is pair order
           let is_d : d.id ≡ r.id = key_is d.id r.id def.3 in
           let none_d : NoneWrites d.id (lines_between c₀ (at + 1) c₀.at) = rw is_d def.4 in
           let found = in_memory_back c₀ c₁ w held at (Option.some addr) first z.4 in
-          let stood = stood_back c₀ c₁ by at first z.5 in
+          let stod = stod_back c₀ c₁ by at first z.5 in
           let word : (area : ℕ) (ρ : Words) (m : Mem) (v : ℕ)
               → Past area past ρ m
               → AreBytes m.at
@@ -566,7 +566,7 @@ fold_line c₀ c₁ c' w addr from r at o s d a b held by op ready is pair order
             λ area ρ m v p fit l.
               rw (is, ← is_d)
                 (fold_word c₀ at o s d a b held by w addr op ready pair order wide def.0 def.1 def.2
-                  none_d found stood area ρ m v p fit l) in
+                  none_d found stod area ρ m v p fit l) in
           let grown : (out c₁).outgoing ≡ (graph g).outgoing = y.1.rows.outgoing ∙ sym same in
           let place : spell (out c₁).outgoing addr ≡ spell (graph g).outgoing addr =
             ap (λ (q : ℕ). spell q addr) grown in

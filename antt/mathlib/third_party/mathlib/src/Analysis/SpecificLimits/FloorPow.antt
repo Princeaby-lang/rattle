@@ -7,10 +7,10 @@
 --
 -- We state several auxiliary results pertaining to sequences of the form `⌊ c ^ n ⌋₊`.
 --
--- * `Tendsto.div_of_Monotone_of_Tendsto-div-floor-pow`: If a monotone sequence `u` is such that
+-- * `Tendsto.div_of_Monotone_of_Tendsto-div-flor-pow`: If a monotone sequence `u` is such that
 --   `u ⌊ c ^ n ⌋₊ / ⌊ c ^ n ⌋₊` converges to a limit `l` for all `c > 𝟙`, then `u n / n` tends to
 --   `l`.
--- * `sum-div-Nat-floor-pow-sq-le-div-sq`: The sum of `𝟙 / ℕ↑ ⌊ c ^ i ⌋₊ ^ₙ 2` above a threshold `j`
+-- * `sum-div-Nat-flor-pow-sq-le-div-sq`: The sum of `𝟙 / ℕ↑ ⌊ c ^ i ⌋₊ ^ₙ 2` above a threshold `j`
 --   is comparable to `𝟙 / j ^ₙ 2`, up to a multiplicative constant.
 
 use mathlib.Algebra.GroupWithZero.NeZero.NeZero
@@ -75,8 +75,8 @@ mod Finset where
   pub from mathlib.Data.Finset.Range.Finset use mem-range, range
   pub from mathlib.Order.Interval.Finset.Defs.Finset use Ico, mem-Ico
 mod Nat where
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use
-      floor-le, floor-le_of_le, floor-one, one-le-floor_iff, sub-one-lt-floor
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use
+      flor-le, flor-le_of_le, flor-one, one-le-flor_iff, sub-one-lt-flor
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-pos', cast_nonneg', mono_cast, one-le-cast
   pub from mathlib.Data.Nat.Init.Nat use succ-pos'
@@ -87,7 +87,7 @@ mod Real where
       log-rpow, rpow-le-rpow_of_exponent-ge, rpow-nat_cast, rpow-one, rpow-pos_of_pos, rpow-sub
 pub mod Tendsto where
   pub from mathlib.Analysis.SpecificLimits.Basic.Tendsto use
-      Nat-floor-at_top, nat_floor-div-at_top, pow-at_top-at_top_of_one-lt
+      Nat-flor-at_top, nat_flor-div-at_top, pow-at_top-at_top_of_one-lt
   pub from mathlib.Order.Filter.AtTopBot.Archimedean.Tendsto use nat_cast-at_top_iff
   pub from mathlib.Order.Filter.AtTopBot.Basic.Tendsto use add-at_top_nat
   pub from mathlib.Order.Filter.AtTopBot.Tendsto.Tendsto use at_top
@@ -95,9 +95,9 @@ pub mod Tendsto where
   pub from mathlib.Topology.Algebra.GroupWithZero.Tendsto use div
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use mul
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use div-at_top
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Order.Basic.Tendsto use order
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use at_top
 
 pub mod Tendsto where
@@ -108,10 +108,10 @@ pub mod Tendsto where
       (hlim : (a : ℝ)
         → 𝟙 < a
         → ∃ λ (c : ℕ → ℕ).
-          ∀ᶠ Root.at_top (λ (n : ℕ). ℕ↑ (c (n + 1)) ≤ᵖ a * ℕ↑ (c n))
-          × (Tendsto c Root.at_top Root.at_top
-              × Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Root.at_top (𝓝 l)))
-      → Tendsto (λ (n : ℕ). u n / ℕ↑ n) Root.at_top (𝓝 l)
+          ∀ᶠ Rot.at_top (λ (n : ℕ). ℕ↑ (c (n + 1)) ≤ᵖ a * ℕ↑ (c n))
+          × (Tendsto c Rot.at_top Rot.at_top
+              × Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Rot.at_top (𝓝 l)))
+      → Tendsto (λ (n : ℕ). u n / ℕ↑ n) Rot.at_top (𝓝 l)
   div_of_Monotone_of_exists_subseq_Tendsto-div u l hmono hlim = order.1 (lower, upper)
     where
       pos : (k : ℕ) → 0 < k → 𝟘 < ℕ↑ {R = ℝ} k
@@ -133,15 +133,15 @@ pub mod Tendsto where
               div-le-div_of_nonneg_right {G₀ = ℝ} (Monotone.unfold hmono 0 (c n) zero-le)
                 (Nat.cast_nonneg' (c n))
 
-      ev_n : {p : ℕ → Ω} (a : ℕ) → ((b : ℕ) → a ≤ b → El (p b)) → ∀ᶠ Root.at_top p
+      ev_n : {p : ℕ → Ω} (a : ℕ) → ((b : ℕ) → a ≤ b → El (p b)) → ∀ᶠ Rot.at_top p
       ev_n a h = Eventually.at_top.1 (∣ (a, h) ∣₁)
 
-      thr : {p : ℕ → Ω} → ∀ᶠ Root.at_top p → ∃ λ (a : ℕ). (b : ℕ) → a ≤ b → El (p b)
+      thr : {p : ℕ → Ω} → ∀ᶠ Rot.at_top p → ∃ λ (a : ℕ). (b : ℕ) → a ≤ b → El (p b)
       thr h = Eventually.at_top.0 h
 
       ev2 : {p q : ℕ → Ω}
-          → ∀ᶠ Root.at_top p
-          → ∀ᶠ Root.at_top q
+          → ∀ᶠ Rot.at_top p
+          → ∀ᶠ Rot.at_top q
           → ∃ λ (a : ℕ). (b : ℕ) → a ≤ b → El (p b) × El (q b)
       ev2 hp hq = obtain (thr hp) λ a₁ h₁.
           obtain (thr hq)
@@ -151,10 +151,10 @@ pub mod Tendsto where
       subpos a b h = linarith (over_field ℝ ⨾ h) (reify terms) found tt
 
       Lup : (c : ℕ → ℕ)
-          → Tendsto c Root.at_top Root.at_top
-          → Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Root.at_top (𝓝 l)
+          → Tendsto c Rot.at_top Rot.at_top
+          → Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Rot.at_top (𝓝 l)
           → (ε : ℝ) → 𝟘 < ε
-          → ∀ᶠ Root.at_top λ (b : ℕ). u (c b) - ℕ↑ (c b) * l ≤ᵖ ε * ℕ↑ (c b)
+          → ∀ᶠ Rot.at_top λ (b : ℕ). u (c b) - ℕ↑ (c b) * l ≤ᵖ ε * ℕ↑ (c b)
       Lup c ctop clim ε εpos =
           obtain (ev2 ((order.0 clim).1 (l + ε) (ltp l ε εpos)) (at_top.0 ctop 1)) λ a h.
             ev_n a λ b hb.
@@ -164,10 +164,10 @@ pub mod Tendsto where
                 (reify terms) found tt
 
       Ldown : (c : ℕ → ℕ)
-          → Tendsto c Root.at_top Root.at_top
-          → Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Root.at_top (𝓝 l)
+          → Tendsto c Rot.at_top Rot.at_top
+          → Tendsto (λ (n : ℕ). u (c n) / ℕ↑ (c n)) Rot.at_top (𝓝 l)
           → (ε : ℝ) → 𝟘 < ε
-          → ∀ᶠ Root.at_top λ (b : ℕ). ℕ↑ (c b) * l - u (c b) ≤ᵖ ε * ℕ↑ (c b)
+          → ∀ᶠ Rot.at_top λ (b : ℕ). ℕ↑ (c b) * l - u (c b) ≤ᵖ ε * ℕ↑ (c b)
       Ldown c ctop clim ε εpos =
           obtain
             (ev2 ((order.0 clim).0 (l - ε) (linarith (over_field ℝ ⨾ εpos) (reify terms) found tt))
@@ -188,14 +188,14 @@ pub mod Tendsto where
             λ h'. ∣ (a + j, (omega nat_arith, le_of_not-gt {α = ℕ} h', h)) ∣₁
 
       bracket : (c : ℕ → ℕ)
-          → Tendsto c Root.at_top Root.at_top
+          → Tendsto c Rot.at_top Rot.at_top
           → (a n : ℕ) → c a ≤ n
           → ∃ λ (m : ℕ). (a ≤ m) × (c m ≤ n) × (n < c (m + 1))
       bracket c ctop a n hn = obtain (thr (at_top.0 ctop (n + 1))) λ a' h.
           sandwich c a n hn a'
             (subst El (sym (Grind.Nat-lt-eq n (c (a + a')))) (h (a + a') (omega nat_arith)))
 
-      A : (ε : ℝ) → 𝟘 < ε → ∀ᶠ Root.at_top λ (n : ℕ). u n - ℕ↑ n * l ≤ᵖ ε * (𝟙 + ε + l) * ℕ↑ n
+      A : (ε : ℝ) → 𝟘 < ε → ∀ᶠ Rot.at_top λ (n : ℕ). u n - ℕ↑ n * l ≤ᵖ ε * (𝟙 + ε + l) * ℕ↑ n
       A ε εpos = obtain (hlim (𝟙 + ε) (ltp 𝟙 ε εpos)) λ c hc.
           obtain (ev2 hc.0 (Lup c hc.1.0 hc.1.1 ε εpos)) λ a h. ev_n (c a) λ n hn.
             obtain (bracket c hc.1.0 a n hn) λ m hm.
@@ -212,7 +212,7 @@ pub mod Tendsto where
                   ⨾ q ✕ hxz)
                 (reify terms) found tt
 
-      B : (ε : ℝ) → 𝟘 < ε → ∀ᶠ Root.at_top λ (n : ℕ). ℕ↑ n * l - u n ≤ᵖ ε * (𝟙 + l) * ℕ↑ n
+      B : (ε : ℝ) → 𝟘 < ε → ∀ᶠ Rot.at_top λ (n : ℕ). ℕ↑ n * l - u n ≤ᵖ ε * (𝟙 + l) * ℕ↑ n
       B ε εpos = obtain (hlim (𝟙 + ε) (ltp 𝟙 ε εpos)) λ c hc.
           obtain (ev2 hc.0 (Ldown c hc.1.0 hc.1.1 ε εpos)) λ a h. ev_n (c a) λ n hn.
             obtain (bracket c hc.1.0 a n hn) λ m hm.
@@ -233,7 +233,7 @@ pub mod Tendsto where
       eps_of s k hs hk = ∣ (k ⁻¹ * s, (mul-pos (inv-pos.1 hk) hs,
           mul_right_comm (k ⁻¹) s k ∙ ap (◌* s) (inv-mul_cancel₀ (ne_of_gt hk)) ∙ one-mul s)) ∣₁
 
-      lower : (d : ℝ) → d < l → ∀ᶠ Root.at_top λ (n : ℕ). d <ᵖ u n / ℕ↑ n
+      lower : (d : ℝ) → d < l → ∀ᶠ Rot.at_top λ (n : ℕ). d <ᵖ u n / ℕ↑ n
       lower d hd =
           obtain
             (eps_of (l - d) (𝟙 + l + 𝟙) (subpos d l hd)
@@ -245,7 +245,7 @@ pub mod Tendsto where
               (lt-div_iff₀ pn).1
                 (linarith (over_field ℝ ⨾ hb ⨾ eN ⨾ mul-pos hε.0 pn) (reify terms) found tt)
 
-      upper : (d : ℝ) → d > l → ∀ᶠ Root.at_top λ (n : ℕ). u n / ℕ↑ n <ᵖ d
+      upper : (d : ℝ) → d > l → ∀ᶠ Rot.at_top λ (n : ℕ). u n / ℕ↑ n <ᵖ d
       upper d hd =
           let dpos : 𝟘 < d = lt_of_le_of_lt lnonneg hd in
           obtain
@@ -269,22 +269,22 @@ pub mod Tendsto where
   -- If a monotone sequence `u` is such that `u ⌊ c ^ n ⌋₊ / ⌊ c ^ n ⌋₊` converges to a limit `l`
   -- for all `c > 𝟙`, then `u n / n` tends to `l`. It is even enough to have the assumption for a
   -- sequence of `c`s converging to `𝟙`.
-  pub div_of_Monotone_of_Tendsto-div-floor-pow :
+  pub div_of_Monotone_of_Tendsto-div-flor-pow :
       (u : ℕ → ℝ) (l : ℝ) (hmono : Monotone u) (c : ℕ → ℝ) (cone : (k : ℕ) → 𝟙 < c k)
-      (clim : Tendsto c Root.at_top (𝓝 𝟙))
-      (hc : (k : ℕ) → Tendsto (λ (n : ℕ). u ⌊ c k ^ n ⌋₊ / ℕ↑ ⌊ c k ^ n ⌋₊) Root.at_top (𝓝 l))
-      → Tendsto (λ (n : ℕ). u n / ℕ↑ n) Root.at_top (𝓝 l)
-  div_of_Monotone_of_Tendsto-div-floor-pow u l hmono c cone clim hc =
+      (clim : Tendsto c Rot.at_top (𝓝 𝟙))
+      (hc : (k : ℕ) → Tendsto (λ (n : ℕ). u ⌊ c k ^ n ⌋₊ / ℕ↑ ⌊ c k ^ n ⌋₊) Rot.at_top (𝓝 l))
+      → Tendsto (λ (n : ℕ). u n / ℕ↑ n) Rot.at_top (𝓝 l)
+  div_of_Monotone_of_Tendsto-div-flor-pow u l hmono c cone clim hc =
       div_of_Monotone_of_exists_subseq_Tendsto-div u l hmono λ a ha.
         obtain (Eventually.exists ((order.0 clim).1 a ha)) λ k hk. ∣ (λ n. ⌊ c k ^ n ⌋₊,
           (Eventually.mono ((order.0 (B k)).1 a hk) λ n hn. (div-le_iff₀ (H k n)).0 (le_of_lt hn),
-          (comp Nat-floor-at_top (pow-at_top-at_top_of_one-lt (cone k)), hc k))) ∣₁
+          (comp Nat-flor-at_top (pow-at_top-at_top_of_one-lt (cone k)), hc k))) ∣₁
     where
       H : (k n : ℕ) → 𝟘 {α = ℝ} < ℕ↑ ⌊ c k ^ n ⌋₊
       H k n =
           lt_of_lt_of_le (zero-lt-one ⦃h = NeZero.one⦄) (
             Nat.one-le-cast.1
-              ((Nat.one-le-floor_iff (c k ^ n)).1 (one-le-pow₀ (le_of_lt (cone k)))))
+              ((Nat.one-le-flor_iff (c k ^ n)).1 (one-le-pow₀ (le_of_lt (cone k)))))
 
       ne : (k : ℕ) → c k ≢ 𝟘
       ne k = ne_of_gt (lt_trans (zero-lt-one ⦃h = NeZero.one⦄) (cone k))
@@ -295,21 +295,21 @@ pub mod Tendsto where
       A : (k : ℕ)
           → Tendsto
               (λ (n : ℕ). ℕ↑ ⌊ c k ^ (n + 1) ⌋₊ / c k ^ (n + 1) * c k / (ℕ↑ ⌊ c k ^ n ⌋₊ / c k ^ n))
-              Root.at_top
+              Rot.at_top
               (𝓝 (𝟙 * c k / 𝟙))
       A k =
           div
             (mul
-              (comp nat_floor-div-at_top
+              (comp nat_flor-div-at_top
                 (comp (pow-at_top-at_top_of_one-lt (cone k)) (add-at_top_nat 1)))
               const-nhds)
-            (comp nat_floor-div-at_top (pow-at_top-at_top_of_one-lt (cone k)))
+            (comp nat_flor-div-at_top (pow-at_top-at_top_of_one-lt (cone k)))
             (one-ne-zero ⦃h = NeZero.one⦄)
 
       B : (k : ℕ)
-          → Tendsto (λ (n : ℕ). ℕ↑ ⌊ c k ^ (n + 1) ⌋₊ / ℕ↑ ⌊ c k ^ n ⌋₊) Root.at_top (𝓝 (c k))
+          → Tendsto (λ (n : ℕ). ℕ↑ ⌊ c k ^ (n + 1) ⌋₊ / ℕ↑ ⌊ c k ^ n ⌋₊) Rot.at_top (𝓝 (c k))
       B k =
-          subst (λ G. Tendsto G Root.at_top (𝓝 (c k)))
+          subst (λ G. Tendsto G Rot.at_top (𝓝 (c k)))
             (fun_ext λ n.
               F (ℕ↑ ⌊ c k ^ (n + 1) ⌋₊) (ℕ↑ ⌊ c k ^ n ⌋₊) (c k ^ n) (c k ^ (n + 1)) (c k)
                 (pow-succ (c k) n) (ne_of_gt (H k n)) (pow-ne-zero n (ne k)) (ne k))
@@ -327,7 +327,7 @@ sum-div-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (
           (div-le-div_of_nonneg_right
             (rw (Real.rpow-nat_cast (c ⁻¹ ^ₙ 2) ⌊ Real.log j / Real.log c ⌋₊) at (
               Real.rpow-le-rpow_of_exponent-ge x0 (le_of_lt C)
-                (le_of_lt (Nat.sub-one-lt-floor (Real.log j / Real.log c)))))
+                (le_of_lt (Nat.sub-one-lt-flor (Real.log j / Real.log c)))))
             (le_of_lt D))
           (rw (Real.rpow-sub x0 (Real.log j / Real.log c) 𝟙, Real.rpow-one, I)
             (linarith (over_field ℝ ⨾ E ⨾ (le_of_lt (div-pos (div-pos cpos D) (sq-pos_of_pos hj))))
@@ -365,7 +365,7 @@ sum-div-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (
           (Finset.subset_iff.1 λ i hi.
             let (h1, h2) = Finset.mem-filter.0 hi in
             Finset.mem-Ico.1
-              (Nat.floor-le_of_le (le_of_lt (
+              (Nat.flor-le_of_le (le_of_lt (
                     (div-lt_iff₀ (Real.log-pos hc)).1
                       (rw (Real.log-pow c i) at (Real.log-lt-log hj h2)))),
                 Finset.mem-range.0 h1))
@@ -403,13 +403,13 @@ sum-div-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (
         field_simp (in_field ℝ ⨾ (ne_of_gt cpos) ⨾ (ne_of_gt D) ⨾ (ne_of_gt c1) ⨾ (ne_of_gt hj))
           (reify terms) found tt
 
-pub mul-pow-le-Nat-floor-pow : {c : ℝ} (hc : 𝟙 < c) (i : ℕ) → (𝟙 - c ⁻¹) * c ^ i ≤ ℕ↑ ⌊ c ^ i ⌋₊
-mul-pow-le-Nat-floor-pow {c} hc zero =
-    rw (pow-zero c, Nat.floor-one, Nat.cast-one, mul-one)
+pub mul-pow-le-Nat-flor-pow : {c : ℝ} (hc : 𝟙 < c) (i : ℕ) → (𝟙 - c ⁻¹) * c ^ i ≤ ℕ↑ ⌊ c ^ i ⌋₊
+mul-pow-le-Nat-flor-pow {c} hc zero =
+    rw (pow-zero c, Nat.flor-one, Nat.cast-one, mul-one)
       ((sub-le_self_iff 𝟙).1 (inv_nonneg.1 (le_of_lt (lt_trans (zero-lt-one ⦃h = NeZero.one⦄) hc))))
-mul-pow-le-Nat-floor-pow {c} hc (suc n) =
+mul-pow-le-Nat-flor-pow {c} hc (suc n) =
     let cq = lt_trans (zero-lt-one ⦃h = NeZero.one⦄) hc in
-    let h1 = Nat.sub-one-lt-floor (c ^ suc n) in
+    let h1 = Nat.sub-one-lt-flor (c ^ suc n) in
     let h2 =
       mul-le-mul_of_nonneg_right (le_self_pow₀ (le_of_lt hc) (ne_of_gt (Nat.succ-pos' {n = n})))
         (inv_nonneg.1 (le_of_lt cq)) in
@@ -418,10 +418,10 @@ mul-pow-le-Nat-floor-pow {c} hc (suc n) =
 
 -- The sum of `𝟙 / ℕ↑ ⌊ c ^ i ⌋₊ ^ₙ 2` above a threshold `j` is comparable to `𝟙 / j ^ₙ 2`, up to a
 -- multiplicative constant.
-pub sum-div-Nat-floor-pow-sq-le-div-sq : (N : ℕ) {j : ℝ} (hj : 𝟘 < j) {c : ℝ} (hc : 𝟙 < c)
+pub sum-div-Nat-flor-pow-sq-le-div-sq : (N : ℕ) {j : ℝ} (hj : 𝟘 < j) {c : ℝ} (hc : 𝟙 < c)
     → ∑∈ (Finset.filter (λ i. j <ᵖ ℕ↑ ⌊ c ^ i ⌋₊) (Finset.range N)) (λ i. 𝟙 / ℕ↑ ⌊ c ^ i ⌋₊ ^ₙ 2)
       ≤ c ^ₙ 5 * (c - 𝟙) ⁻¹ ^ₙ 3 / j ^ₙ 2
-sum-div-Nat-floor-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (le_trans s2 s3')
+sum-div-Nat-flor-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (le_trans s2 s3')
   where
     cpos : 𝟘 < c
     cpos = lt_trans (zero-lt-one ⦃h = NeZero.one⦄) hc
@@ -447,11 +447,11 @@ sum-div-Nat-floor-pow-sq-le-div-sq N {j} hj {c} hc = le_trans s1 (le_trans s2 s3
                   (subst (λ z. c ^ i ≤ z) (div-eq-inv-mul (ℕ↑ ⌊ c ^ i ⌋₊) (𝟙 - c ⁻¹))
                     ((le-div_iff₀ A).1 (
                       subst (λ z. z ≤ ℕ↑ ⌊ c ^ i ⌋₊) (mul_comm (𝟙 - c ⁻¹) (c ^ i))
-                        (mul-pow-le-Nat-floor-pow hc i))))
+                        (mul-pow-le-Nat-flor-pow hc i))))
                   2))))
 
     sub : (i : ℕ) → j < ℕ↑ ⌊ c ^ i ⌋₊ → j < c ^ i
-    sub i h = lt_of_lt_of_le h (Nat.floor-le (le_of_lt (pow-pos cpos i)))
+    sub i h = lt_of_lt_of_le h (Nat.flor-le (le_of_lt (pow-pos cpos i)))
 
     gnn : (i : ℕ) → 𝟘 ≤ (𝟙 - c ⁻¹) ⁻¹ ^ₙ 2 * (𝟙 / (c ^ i) ^ₙ 2)
     gnn i =

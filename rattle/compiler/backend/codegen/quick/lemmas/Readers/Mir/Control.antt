@@ -10,7 +10,7 @@ from Rattle.flat.specs.Internal.Mir use
     ReadsStatement
 from Rattle.flat.specs.Lemmas.Fine.Adding use marker_may_follow
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Flow use
-    Survives, exits_or_dead, extends_by_loop, idles_by_binding, idles_over_marker, landing_here,
+    Survives, exits_or_dead, extends_by_lop, idles_by_binding, idles_over_marker, landing_here,
     lands_here, last_op, passes_dead, reaches_here, reaches_top, stays_in_whole
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Steering use
     jump_is_inside, steers_by_adding, steers_by_binding, steers_by_jump, steers_by_label,
@@ -22,11 +22,11 @@ from Rattle.flat.specs.Lemmas.Readers.Mir.Achieving use
 from Rattle.flat.specs.Lemmas.Readers.Mir.Straight use fit_after
 from Rattle.flat.specs.Lemmas.Tables.Building use as_promised, follows_then
 from Rattle.flat.specs.Open use
-    Adds, AddsLabel, BindsHere, EndsLoop, IsEnd, Jumps, StartsLoop, Stops, count, marker
+    Adds, AddsLabel, BindsHere, EndsLop, IsEnd, Jumps, StartsLop, Stops, count, marker
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     builder-Builder as Builder, from_mir-Home as Home, from_mir-Reader as Reader
-from Rattle.flat_ir.specs.Program use IsLoop, Program, is_jump_to, nothing, op_at
+from Rattle.flat_ir.specs.Program use IsLop, Program, is_jump_to, nothing, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Knowing use is_set_of
 use Rattle.flat_rules.specs.Lemmas.Reading.Jumping
@@ -34,7 +34,7 @@ from Rattle.flat_rules.specs.Lemmas.Reading.Jumping use AreBefore
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use flat_obeys
 from Rattle.flat_rules.specs.Reading.Known use Run, reader_of
 from Rattle.o3_rules.specs.Lemmas.Reading.Control use
-    Lands, after_idling, block_rule, exit_rule, label_rule, loop_from_top, sequence_rule, skip_rule,
+    Lands, after_idling, block_rule, exit_rule, label_rule, lop_from_top, sequence_rule, skip_rule,
     unreachable_rule
 from Rattle.o3_tracking.specs.Known use Scope
 from Rattle.o3_tracking.specs.Reading.Statements use DoesStatement, target_at
@@ -45,9 +45,9 @@ from RattleLists.Cases use by_test
 from RattleLists.Elements use mapped_at, or_is, still_at
 from RattleLists.Members use in_at, in_back, in_front, in_front_or_last, map_alike
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -188,11 +188,11 @@ reads_then old _ _ first rest is_reached early late = record {
 
 -- ## Nesting
 
-abbrev pub nested : Reader → (targets : List ℕ) (loops : ℕ) → Reader
-nested r targets loops = record r { targets = targets; loops = loops }
+abbrev pub nested : Reader → (targets : List ℕ) (lops : ℕ) → Reader
+nested r targets lops = record r { targets = targets; lops = lops }
 
-mod _ (r : Reader) (targets : List ℕ) (loops : ℕ) where
-  fits_nested : {it : Run} → Fits it r → Fits it (nested r targets loops)
+mod _ (r : Reader) (targets : List ℕ) (lops : ℕ) where
+  fits_nested : {it : Run} → Fits it r → Fits it (nested r targets lops)
   fits_nested fits = record {
     input = fits.input;
     needs = fits.needs;
@@ -212,7 +212,7 @@ mod _ (r : Reader) (targets : List ℕ) (loops : ℕ) where
   }
 
   scope_nested :
-      {it : Run} {scope : Scope} → IsScope it r scope → IsScope it (nested r targets loops) scope
+      {it : Run} {scope : Scope} → IsScope it r scope → IsScope it (nested r targets lops) scope
   scope_nested is_scope = record {
     is_within = is_scope.is_within;
     owned = is_scope.owned;
@@ -221,25 +221,25 @@ mod _ (r : Reader) (targets : List ℕ) (loops : ℕ) where
 
   ready_nested :
       IsReady r
-      → ((label : ℕ) → IsIn label targets → label < length r.l.b.targets) × (loops < count r.l.b)
-      → IsReady (nested r targets loops)
+      → ((label : ℕ) → IsIn label targets → label < length r.l.b.targets) × (lops < count r.l.b)
+      → IsReady (nested r targets lops)
   ready_nested ready (has_targets, are_few) = record {
     is_idle = ready.is_idle;
     has_word = ready.has_word;
     are_made = ready.are_made;
     are_right = ready.are_right;
     word_lasts = ready.word_lasts;
-    rooms_last = ready.rooms_last;
+    roms_last = ready.roms_last;
     are_in_order = ready.are_in_order;
     has_targets = has_targets;
     is_scoped = ready.is_scoped;
-    loops_are_few = are_few;
+    lops_are_few = are_few;
   }
 
--- The same work, seen from outside a block or a loop.
-keeps_nested : (old new : Reader) (targets : List ℕ) (loops : ℕ)
-    → Keeps (nested old targets loops) new
-    → Keeps old (nested new old.targets old.loops)
+-- The same work, seen from outside a block or a lop.
+keeps_nested : (old new : Reader) (targets : List ℕ) (lops : ℕ)
+    → Keeps (nested old targets lops) new
+    → Keeps old (nested new old.targets old.lops)
 keeps_nested _ _ _ _ keeps = record {
   inputs = keeps.inputs;
   homes = keeps.homes;
@@ -250,36 +250,36 @@ keeps_nested _ _ _ _ keeps = record {
   slots = keeps.slots;
 }
 
-achieves_nested : {fresh : ℕ} (old new : Reader) (targets : List ℕ) (loops : ℕ) {Inner Outer : Deed}
+achieves_nested : {fresh : ℕ} (old new : Reader) (targets : List ℕ) (lops : ℕ) {Inner Outer : Deed}
     → IsReady old
-    → ((whole : Program) → IsEnd new.l.b whole → 0 < old.loops → 0 < loops)
-    → AchievesFrom fresh (nested old targets loops) new Inner
+    → ((whole : Program) → IsEnd new.l.b whole → 0 < old.lops → 0 < lops)
+    → AchievesFrom fresh (nested old targets lops) new Inner
     → ((it : Run) (landing : ℕ → ℕ) (scope : Scope)
-        → AreAimed (nested new old.targets old.loops) it.program landing
+        → AreAimed (nested new old.targets old.lops) it.program landing
         → ((inner : ℕ → ℕ) → AreAimed new it.program inner → Inner it inner scope)
         → Outer it landing scope)
-    → AchievesFrom fresh old (nested new old.targets old.loops) Outer
-achieves_nested old new targets loops ready in_loop inner outer = record {
+    → AchievesFrom fresh old (nested new old.targets old.lops) Outer
+achieves_nested old new targets lops ready in_lop inner outer = record {
   extends = inner.extends;
   retains = inner.retains;
   is_ready =
-      ready_nested new old.targets old.loops inner.is_ready
+      ready_nested new old.targets old.lops inner.is_ready
         (λ label listed. omega only (ready.has_targets label listed, inner.extends.targets),
-          omega only (ready.loops_are_few, inner.extends.ops));
+          omega only (ready.lops_are_few, inner.extends.ops));
   builds = inner.builds;
   was_final = inner.was_final;
   spares_final = λ whole local position home is_end is_inside.
-      inner.spares_final whole local position home is_end (in_loop whole is_end is_inside);
+      inner.spares_final whole local position home is_end (in_lop whole is_end is_inside);
   does = λ it landing scope is_end is_open final fits aimed is_scope.
       outer it landing scope aimed λ own aims.
         inner.does it own scope is_end is_open final
-          (fits_nested (nested new old.targets old.loops) new.targets new.loops fits) aims
-          (scope_nested old targets loops is_scope);
+          (fits_nested (nested new old.targets old.lops) new.targets new.lops fits) aims
+          (scope_nested old targets lops is_scope);
 }
 
 pub reads_inside : (old middle : Reader) (label : ℕ) (body : Mir.Body)
-    → ReadsBody (nested old (old.targets ++ [ label ]) old.loops) middle body
-    → ReadsInside old (nested middle old.targets old.loops) label body
+    → ReadsBody (nested old (old.targets ++ [ label ]) old.lops) middle body
+    → ReadsInside old (nested middle old.targets old.lops) label body
 reads_inside old middle label body inner = record {
   keeps = keeps_nested old middle _ _ inner.keeps;
   lowers = record {
@@ -291,9 +291,9 @@ reads_inside old middle label body inner = record {
             | inl before ↦ ready.has_targets other before
             | inr same ↦ rw same exists
           ] in
-        achieves_nested old middle all old.loops ready (λ _ _ has. has)
+        achieves_nested old middle all old.lops ready (λ _ _ has. has)
           (inner.lowers.claim is fit
-            (ready_nested old all old.loops ready (listed, ready.loops_are_few)))
+            (ready_nested old all old.lops ready (listed, ready.lops_are_few)))
           λ it landing scope aimed does there used aims.
             let own : ℕ → ℕ = λ other. cond (eqb other label) there (landing other) in
             let elsewhere : (other : ℕ) → IsIn other old.targets → own other ≡ landing other =
@@ -355,24 +355,24 @@ reads_block old middle first last done body adds inside binds = record {
   };
 }
 
--- ## Loops
+-- ## Lops
 
 mod _ (old : Reader) (top : Builder) (start : ℕ) (small : start < 2 ^ 32)
-    (starts : Adds old.l.b top (marker Kind.Loop start) λ _. Unit) where
+    (starts : Adds old.l.b top (marker Kind.Lop start) λ _. Unit) where
   extends : Extends old.l (with_builder old.l top)
-  extends = extends_by_loop old.l top start small starts
+  extends = extends_by_lop old.l top start small starts
 
-  ready_in_loop : IsReady old → IsReady (building old top)
-  ready_in_loop ready =
+  ready_in_lop : IsReady old → IsReady (building old top)
+  ready_in_lop ready =
       ready_after old _ ready (extends, record { fields = refl; arguments = refl; outgoing = refl },
         starts.builds.follows)
 
-  -- The loop is all that the statement has, and sets no final variable.
-  achieves_loop : {fresh : ℕ} (new : Reader) {Inner Outer : Deed}
+  -- The lop is all that the statement has, and sets no final variable.
+  achieves_lop : {fresh : ℕ} (new : Reader) {Inner Outer : Deed}
       → Step fresh (building old top) new Inner
       → ((whole : Program) (label end : ℕ)
           → IsEnd new.l.b whole
-          → IsLoop whole label (count old.l.b) end
+          → IsLop whole label (count old.l.b) end
           → end < count new.l.b)
       → ((whole : Program) (local position : ℕ) (home : Home)
           → IsEnd new.l.b whole
@@ -385,7 +385,7 @@ mod _ (old : Reader) (top : Builder) (start : ℕ) (small : start < 2 ^ 32)
           → Inner it landing scope
           → Outer it landing scope)
       → AchievesFrom fresh old new Outer
-  achieves_loop new (keeps, rest) closes spares outer =
+  achieves_lop new (keeps, rest) closes spares outer =
       let (found, longer) = last_op starts in
       record {
         extends = extends_from_then omega (extends_from _ (inr omega) extends) rest.extends;
@@ -400,16 +400,16 @@ mod _ (old : Reader) (top : Builder) (start : ℕ) (small : start < 2 ^ 32)
               rest.builds.on whole is_end
                 (starts.builds.on whole (rest.builds.back whole is_end) is_open tt).0;
         };
-        was_final = λ whole is_end final local home is is_final label first end position loop range.
+        was_final = λ whole is_end final local home is is_final label first end position lop range.
             by_test (eqb first (count old.l.b))
               (λ here.
                 let same : first ≡ count old.l.b = grind_qf only here in
                 spares whole local position home is_end is is_final (
                   omega only
-                    (range, same, longer, closes whole label end is_end (rw (← same) loop))))
+                    (range, same, longer, closes whole label end is_end (rw (← same) lop))))
               λ later.
                 rest.was_final whole is_end final local home is is_final label first end position
-                  loop (grind_qf only (range, later, longer), range.1, range.2);
+                  lop (grind_qf only (range, later, longer), range.1, range.2);
         spares_final = λ whole local position home is_end _ is is_final range.
             by_test (eqb position (count old.l.b))
               (λ here.
@@ -438,16 +438,16 @@ mod _ (old : Reader) (top : Builder) (start : ℕ) (small : start < 2 ^ 32)
                 (scope_after (keeps_itself old _) extends is_scope));
       }
 
-pub reads_loop :
-    (old middle : Reader) (first top back last : Builder) (start loops : ℕ) (body : Mir.Body)
+pub reads_lop :
+    (old middle : Reader) (first top back last : Builder) (start lops : ℕ) (body : Mir.Body)
     → AddsLabel old.l.b first start × (start < 2 ^ 32)
-    → StartsLoop first top start
-    → loops ≡ old.loops + 1
-    → ReadsInside (nested (building old top) old.targets loops) middle start body
+    → StartsLop first top start
+    → lops ≡ old.lops + 1
+    → ReadsInside (nested (building old top) old.targets lops) middle start body
     → Jumps middle.l.b back start
-    → EndsLoop back last start
-    → ReadsStatement old (nested (building middle last) old.targets old.loops) (Mir.loop body)
-reads_loop old middle first top back last start loops body (adds, small) (starts, is_live) counted
+    → EndsLop back last start
+    → ReadsStatement old (nested (building middle last) old.targets old.lops) (Mir.lop body)
+reads_lop old middle first top back last start lops body (adds, small) (starts, is_live) counted
       inside jumps (ends, stays) =
     record {
       keeps =
@@ -465,22 +465,22 @@ reads_loop old middle first top back last start loops body (adds, small) (starts
             let (exists, is_new) = is_fresh old first start adds ready in
             let (found, longer) = last_op starts in
             let begins = as_promised starts λ _. exists in
-            let ready_top = ready_in_loop labeled top start small begins one.1.is_ready in
+            let ready_top = ready_in_lop labeled top start small begins one.1.is_ready in
             let fit_first = fit_after one.1 fit in
             let fit_top : IsFit top = (starts.builds.values fit_first.0,
-              ((extends_by_loop labeled.l top start small starts).refines fit_first.1).are_fine) in
-            let few : loops < count top =
-              omega only (counted, longer, one.1.is_ready.loops_are_few) in
+              ((extends_by_lop labeled.l top start small starts).refines fit_first.1).are_fine) in
+            let few : lops < count top =
+              omega only (counted, longer, one.1.is_ready.lops_are_few) in
             let two =
               inside.lowers.claim is fit_top
-                (ready_nested begun old.targets loops ready_top (ready_top.has_targets, few))
+                (ready_nested begun old.targets lops ready_top (ready_top.has_targets, few))
                 (rw starts.header.counts.1 exists, is_new) in
             let goes_back = λ (from : ℕ).
               steers_by_jump from middle.l back start
                 (small, omega only (exists, starts.header.counts.1, two.extends.targets)) jumps in
             let leaves = steers_then omega (goes_back fresh) (
               steers_by_adding fresh (with_builder middle.l back) last _ (λ _. (refl, refl))
-                (λ fine. marker_may_follow back start fine Kind.EndLoop (refl, refl) small,
+                (λ fine. marker_may_follow back start fine Kind.EndLop (refl, refl) small,
                   (λ never. cc only never, λ never. cc only never))
                 ends) in
             let (is_last, ended) = last_op ends in
@@ -489,7 +489,7 @@ reads_loop old middle first top back last start loops body (adds, small) (starts
                 {Wanted = λ it landing scope.
                   Lands (reader_of it) scope (suc (count first)) (some (suc (count first)))
                   → AreUsed (reader_of it) (body_uses body)
-                  → DoesStatement (reader_of it) scope (map landing old.targets) (Mir.loop body)
+                  → DoesStatement (reader_of it) scope (map landing old.targets) (Mir.lop body)
                       (some (count top)) (code_of (with_builder middle.l last))}
                 ready.has_targets
                 (from_earlier fresh (omega only (one.1.extends.targets, starts.header.counts))
@@ -510,7 +510,7 @@ reads_loop old middle first top back last start loops body (adds, small) (starts
                           omega is_jump)
                         (omega only (ended, jump_is_inside back start from is_jump)) in
                   rw longer (
-                    loop_from_top (reader_of it) scope _ body (suc (count first)) _
+                    lop_from_top (reader_of it) scope _ body (suc (count first)) _
                       (code_of middle.l) _ lands
                       (rw (← longer) (
                         rw is_live at (
@@ -523,42 +523,42 @@ reads_loop old middle first top back last start loops body (adds, small) (starts
                           | inl dead ↦ rw dead λ _ _ _ _ _ (_, never, _, _). absurd (cc only never)
                           | inr exits ↦ λ known now. lands _ known now exits
                         ])) in
-            let in_loop : (whole : Program) → IsEnd last whole → 0 < loops =
+            let in_lop : (whole : Program) → IsEnd last whole → 0 < lops =
               λ _ _. omega only counted in
             let outside =
-              achieves_nested begun (building middle last) old.targets loops ready_top
-                (λ whole is_end _. in_loop whole is_end) rest.1
+              achieves_nested begun (building middle last) old.targets lops ready_top
+                (λ whole is_end _. in_lop whole is_end) rest.1
                 λ _ landing _ aimed does.
                   does landing
                     λ label from listed. aimed label from (rw (← inside.keeps.nesting.0) listed) in
             (achieves_then
               {Late = λ it landing scope.
                 AreUsed (reader_of it) (body_uses body)
-                → DoesStatement (reader_of it) scope (map landing old.targets) (Mir.loop body)
+                → DoesStatement (reader_of it) scope (map landing old.targets) (Mir.lop body)
                     (some (count first)) (code_of (with_builder middle.l last))}
               ready.has_targets one
               (keeps_then (keeps_itself labeled begun.l) (keeps_nested begun _ _ _ rest.0),
-                achieves_loop labeled top start small begins _
+                achieves_lop labeled top start small begins _
                   (keeps_nested begun _ _ _ rest.0, outside)
-                  (λ whole label end is_end loop.
+                  (λ whole label end is_end lop.
                     let kept =
                       stays_in_whole top whole _ _ (rest.1.builds.back whole is_end) found
                         λ never. cc only never in
                     let same : label ≡ start =
                       grind_qf only
-                        (rw (or_is whole.ops (count first) nothing kept) at loop.starts) in
-                    closed_by last whole label (count first) end is_end loop
+                        (rw (or_is whole.ops (count first) nothing kept) at lop.starts) in
+                    closed_by last whole label (count first) end is_end lop
                       (omega only (longer, rest.1.extends.ops))
                       λ _. (count back,
                         rw (or_is last.ops (count back) nothing is_last) (grind_qf only same),
                         omega only (longer, ended, rest.1.extends.ops, two.extends.ops,
                           leaves.extends.ops, (goes_back fresh).extends.ops)))
                   (λ whole local position home is_end.
-                    rest.1.spares_final whole local position home is_end (in_loop whole is_end))
+                    rest.1.spares_final whole local position home is_end (in_lop whole is_end))
                   λ it _ _ context deed used.
                     after_idling
                       (idles_over_marker it labeled.l (survives context) top
-                        (rest.1.builds.back it.program context.is_end.is_end) Kind.Loop start
+                        (rest.1.builds.back it.program context.is_end.is_end) Kind.Lop start
                         (inr (inr (inr refl)), λ never. cc only never) (found, longer))
                       (deed
                         ((survives context).lands (count first)

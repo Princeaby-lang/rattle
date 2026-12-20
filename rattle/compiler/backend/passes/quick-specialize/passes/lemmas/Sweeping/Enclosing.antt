@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Blocks, loops and storage.
+-- Blocks, lops and storage.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from Rattle.specializer_passes.specs.Compacts use IsNoneOr
@@ -23,7 +23,7 @@ from Rattle.specializer_passes.specs.Lemmas.Sweeping.Swept use
     both_return, new_exits, new_falls, old_exits, old_falls, side_of
 from Rattle.specializer_rules.specs.Following use Follows
 from Rattle.specializer_rules.specs.Lemmas.Control use
-    by_loop, by_new_block, by_old_block, by_weakening
+    by_lop, by_new_block, by_old_block, by_weakening
 from Rattle.specializer_rules.specs.Lemmas.Memory use by_hidden_storage, by_storage
 from Rattle.specializer_rules.specs.Source use closes
 from RattleDenotation.Coroutine use append
@@ -33,20 +33,20 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Body, Local, Ty, skip, ◌⨾◌
 from RattleLanguage.Types use compare_numbers
 from RattleLanguage.Value use ptr
-from RattleMirOptimizer.Proofs.Hiding.Known use joined, joined_left, value_within, with_block
-from RattleMirOptimizer.Proofs.Hiding.Laws use Either
-from RattleMirOptimizer.Proofs.Hiding.Relation use Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Known use joined, joined_left, value_within, with_block
+from RattleMirOptimizer.Profs.Hiding.Laws use Either
+from RattleMirOptimizer.Profs.Hiding.Relation use Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use
     AreAmong, Closes, HasType, IsType, Ready, Says, Spells, Target, allocates, also, at, encloses,
     ends, local_of, repeats
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -163,7 +163,7 @@ mod _ (s : Sweep) (around : List Target) where
         old_exits depth place there found leads
     old_passes other (old_falls p) = old_falls (falls_out _ other (sym ending.next ∙ p))
 
-    abbrev leaving : Bool → Flow → Flow
+    abbrev leaving : Bol → Flow → Flow
     leaving true = after_block
     leaving false = λ x. x
 
@@ -345,25 +345,25 @@ mod _ (s : Sweep) (around : List Target) where
       pub swept_block : Swept s around before here (suc end) (Mir.block old ⨾ skip) after
       swept_block = by_cases (kept s here) kept_block dropped_block
 
-  -- ## Loops
+  -- ## Lops
 
   mod _ (head : Ready) (here end : ℕ) (scope : IsScope s around here)
-      (is : (at s.old here).op ≡ Op.loop) (closed : Closes s.old Op.end_loop here end) where
+      (is : (at s.old here).op ≡ Op.lop) (closed : Closes s.old Op.end_lop here end) where
     abbrev round : List Target
     round = (here, head) ∷ around
 
     repeating : (s.plan.next end ≡ some here) × (s.plan.leads here ≡ some here)
     repeating = rw closed.1 at (suits s end closed.0 refl)
 
-    pub loop_scope : IsScope s round (suc here)
-    loop_scope = one_more here scope omega repeating.1 (lands_here s around here head)
+    pub lop_scope : IsScope s round (suc here)
+    lop_scope = one_more here scope omega repeating.1 (lands_here s around here head)
 
-    pub loop_lands : Lands s round (s.plan.next end) head
-    loop_lands =
+    pub lop_lands : Lands s round (s.plan.next end) head
+    lop_lands =
         subst (λ goal. Lands s round goal head) (sym repeating.0) (lands_here s around here head)
 
-    loop_stays : kept s here ≡ true
-    loop_stays = used_is_kept s here (suits s here is refl).0
+    lop_stays : kept s here ≡ true
+    lop_stays = used_is_kept s here (suits s here is refl).0
 
     abbrev Again : Relation (Locals ⊎ Flow) (Locals ⊎ Flow)
     Again = Either (InStep s (suc here)) (Ends s around (suc end))
@@ -397,7 +397,7 @@ mod _ (s : Sweep) (around : List Target) where
             (sym leads ∙ sym (is_own here head scope place there found) ∙ repeating.1)))
     both_break {target} other (new_exits p) (old_exits (suc depth) place there found leads) h =
         let apart : eqb here target ≡ false = grind_qf only other in
-        rw (apart, loop_stays)
+        rw (apart, lop_stays)
           (both_head target (new_exits p) (old_exits depth place there found leads)
             (later_on s omega h))
 
@@ -413,21 +413,21 @@ mod _ (s : Sweep) (around : List Target) where
       | no other ↦ both_break other p q h
     ]
 
-    pub swept_loop : {before after : Ready} {old : Body}
+    pub swept_lop : {before after : Ready} {old : Body}
         → (at s.old here).folds ≡ false
         → here < end
         → AreAmong head before × ((value : ℕ) → head value ≡ true → value < here)
         → Swept s round head (suc here) end old head
-        → Swept s around before here (suc end) (Mir.loop old ⨾ skip) after
-    swept_loop {before} {after} plain order (among, below) inner =
+        → Swept s around before here (suc end) (Mir.lop old ⨾ skip) after
+    swept_lop {before} {after} plain order (among, below) inner =
         let nowhere = (suits s here is refl).1 in
         let needed = base s round (s.plan.leads here) head in
         let found : eqb here here ≡ true = grind_qf in
         let same : needed ≡ head = rw (repeating.1, found) in
-        let end_stays = ends_as_start s here end closed refl (ap closes is) ∙ loop_stays in
+        let end_stays = ends_as_start s here end closed refl (ap closes is) ∙ lop_stays in
         let beyond = image s (base s around (s.plan.next (suc end)) after) in
         record {
-          body = Mir.loop inner.body ⨾ skip;
+          body = Mir.lop inner.body ⨾ skip;
           lands = lands_nowhere s around _ before nowhere;
           spells = λ _ wider last final rest covers later.
               let spelled =
@@ -438,26 +438,26 @@ mod _ (s : Sweep) (around : List Target) where
                     image_among s needed needed middle (λ _ _ p. p)
                       (subst (λ goal. Covers s (base s round goal head) middle)
                         (repeating.0 ∙ sym repeating.1) has)) in
-              says_alone s here loop_stays is refl plain refl
+              says_alone s here lop_stays is refl plain refl
                 (repeats
-                  (as_moved s (λ i. i.op ≡ Op.loop) loop_stays (is_inside s here is refl) is refl)
+                  (as_moved s (λ i. i.op ≡ Op.lop) lop_stays (is_inside s here is refl) is refl)
                   (rw same
                     (image_among s head before wider (λ value _ p. among value p)
                         (from_nowhere s around _ before wider nowhere covers),
                       image_below s head here below))
-                  (rw (loop_stays, append-skip inner.body) at spelled)
+                  (rw (lop_stays, append-skip inner.body) at spelled)
                   (closes_again s here end closed (refl, refl) refl end_stays))
                 (subst (λ n. Spells (new s) (kept_around s around) beyond n final rest last)
                   (rank_steps (kept s) end end_stays)
                   (later beyond (covers_image s (base s around (s.plan.next (suc end)) after))));
           follows = λ setting.
               by_weakening setting _ _ _ _ (λ _ _ _. later_on s omega) (λ _ _ _ h. h)
-                (by_loop setting _ _ _ _ (
+                (by_lop setting _ _ _ _ (
                   by_weakening setting _ _ _ _ (λ _ _ _ h. h) both_iterate
                     (inner.follows setting)));
           new_idles = λ _ _ p. goes_nowhere s nowhere p;
           old_idles = λ _ _ _ p. goes_nowhere s nowhere p;
-          is_empty = is_counted s here (suc end) loop_stays (omega order);
+          is_empty = is_counted s here (suc end) lop_stays (omega order);
           keeps_to = λ may p. grind_qf only (inner.keeps_to may (grind_qf only p));
         }
 

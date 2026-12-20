@@ -22,7 +22,7 @@ pub struct Nat;
 /// The module's name, as a file imports it. Named from outside antt: see [`Nat`].
 pub const MODULE_NAME: &str = "Prim.Native.Nat";
 /// The module's text: ℕ and its arithmetic, every definition checked by the kernel like a user's. Named from outside
-/// antt (see [`Nat`]), where a hash of it may be pinned: their owners are told before the file's bytes change too.
+/// antt (see [`Nat`]), where a hash of it may be pinned: their owners are told before the file's bytes change to.
 pub const MODULE: &str = include_str!("../modules/Nat.antt");
 /// The module's children, in the order in which they are checked: one for each operation whose clauses are a family of lemmas, `layers`, and `Arith`, the theorems of the tactics for arithmetic, with its core text.
 pub const CHILDREN: [NativeModule; 12] = [
@@ -130,7 +130,7 @@ impl NativeExtension for Nat {
     fn name(&self) -> &'static str {
         "nat"
     }
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         true
     }
     fn summary(&self) -> &'static str {
@@ -199,7 +199,7 @@ impl ScalarLiterals for Nat {
         }
     }
     /// No trailing zero byte (zero is the empty string).
-    fn is_canonical(&self, bytes: &[u8]) -> bool {
+    fn is_canonical(&self, bytes: &[u8]) -> bol {
         bytes.last() != Some(&0)
     }
     /// Decimal.
@@ -291,11 +291,11 @@ impl ScalarLiterals for Nat {
         }
     }
     /// Steps charged: one per 8 bytes of operand (and, for multiplication and division, of the
-    /// schoolbook product of the operand sizes), at least 1 — no less than the library's work
+    /// scholbok product of the operand sizes), at least 1 — no less than the library's work
     /// up to a constant, and a function of the numerals alone. A multiplication or a division by a power of two is a shift or a mask, charged the sum of the operand sizes where that is less. A power is charged
     /// for its operands and as `reduce` computes it: the factors of two are taken out of the
     /// base and come back as a shift. The power of the odd part that is left is charged by its size
-    /// ([`PowerBits::of_the_odd_part`]): a third of that size's schoolbook square, which is what the
+    /// ([`PowerBits::of_the_odd_part`]): a third of that size's scholbok square, which is what the
     /// multiplications of a repeated squaring would be charged together. The shift is charged one step per 8
     /// bytes that it brings in. So `2 ^ k` costs `k / 64` steps beside its operands.
     ///
@@ -303,7 +303,7 @@ impl ScalarLiterals for Nat {
     /// whole size, shift and all. The square has a second job: it keeps a numeral small enough for antt's printing,
     /// which counts no steps of its own.
     ///
-    /// The kernel charges before it calls `reduce`, so a power too dear for the step limit is never
+    /// The kernel charges before it calls `reduce`, so a power to dear for the step limit is never
     /// computed. A power whose bound passes [`MAX_POWER_BITS`] costs `u64::MAX`: more than any
     /// limit leaves, since the kernel has by then counted a step for the unfolding.
     ///
@@ -512,7 +512,7 @@ fn encode(n: &BigUint) -> Vec<u8> {
     payload(n.iter_u64_digits())
 }
 
-/// By 32-bit words, the widest that the library takes in: by bytes a check that computes with numbers of some kilobytes took a tenth longer.
+/// By 32-bit words, the widest that the library takes in: by bytes a check that computes with numbers of some kilobytes tok a tenth longer.
 fn decode(bytes: &[u8]) -> BigUint {
     // (the last word is 0 if the bytes end on a word, and the library drops it)
     let (whole, rest) = bytes.as_chunks::<4>();
@@ -805,7 +805,7 @@ mod tests {
         assert_eq!(nat.cost(POW, &[&[2], &encode_u64(1 << 31)]), u64::MAX);
         assert_eq!(nat.cost(POW, &[&huge, &encode_u64(1 << 23)]), u64::MAX);
         // within it, by the size of the odd part's power: against the default limit of fifty million steps, 3 ^ 32768 (at most
-        // 8 KiB) is cheap and 3 ^ 500000 (at most 122 KiB) too dear
+        // 8 KiB) is cheap and 3 ^ 500000 (at most 122 KiB) to dear
         assert!(nat.cost(POW, &[&[3], &encode_u64(1 << 15)]) < 2_000_000);
         assert!(nat.cost(POW, &[&[3], &encode_u64(500_000)]) > 50_000_000);
         // the largest admitted costs no more than u64 holds
@@ -813,7 +813,7 @@ mod tests {
         // a power of two is a shift: a step for each word
         assert_eq!(nat.cost(POW, &[&[2], &encode_u64(19_200)]), 2 + 300);
         assert_eq!(nat.cost(POW, &[&[0, 1], &encode_u64(2_400)]), 2 + 300);
-        // the factors of two in a base are a shift too: 12 is 3 * 2 ^ 2
+        // the factors of two in a base are a shift to: 12 is 3 * 2 ^ 2
         assert_eq!(
             nat.cost(POW, &[&[12], &encode_u64(6_400)]),
             nat.cost(POW, &[&[3], &encode_u64(6_400)]) + 200
@@ -828,7 +828,7 @@ mod tests {
         assert!(nat.cost(POW, &[&[10], &encode_u64(1 << 28)]) < u64::MAX);
         assert!(nat.cost(POW, &[&[2], &encode_u64((1 << 30) - 1)]) < u64::MAX);
         assert_eq!(nat.cost(POW, &[&[2], &encode_u64(1 << 30)]), u64::MAX);
-        // No power is dearer than by the rule that stood before: a third of the square of the base's bits times the exponent, in words.
+        // No power is dearer than by the rule that stod before: a third of the square of the base's bits times the exponent, in words.
         for x in corpus().into_iter().filter(|n| n.bits() > 1) {
             for y in [0u64, 1, 2, 3, 31, 64, 65, 1_000, 100_000, 1 << 18] {
                 let (a, b) = (encode(&x), encode_u64(y));

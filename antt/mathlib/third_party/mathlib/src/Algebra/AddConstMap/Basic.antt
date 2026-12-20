@@ -51,7 +51,7 @@ use mathlib.Algebra.Group.TypeTags.Basic.Multiplicative
 from mathlib.Algebra.GroupWithZero.Action.Defs use DistribSMul, SMulZeroClass-to_smul, smul-add
 from mathlib.Algebra.Module.NatInt use mul_action_nat_of_add_monoid
 from mathlib.Algebra.Order.Archimedean.Defs use Archimedean
-from mathlib.Algebra.Order.Floor.Defs use FloorRing, ⌊◌⌋
+from mathlib.Algebra.Order.Flor.Defs use FlorRing, ⌊◌⌋
 from mathlib.Algebra.Order.Group.Basic use zsmul-le-zsmul_left
 use mathlib.Algebra.Order.Group.Defs.IsOrderedAddMonoid
 from mathlib.Algebra.Order.Group.Unbundled.Basic use sub-le_iff_le-add, sub-lt-sub_iff_right
@@ -142,11 +142,11 @@ mod Injective where
 
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use add-one-le_iff
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      floor-add-one, floor-eq-zero_iff, fract-add-one, fract-eq_self, fract-lt-one, fract_nonneg
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      flor-add-one, flor-eq-zero_iff, fract-add-one, fract-eq_self, fract-lt-one, fract_nonneg
   pub from mathlib.Base.Int.Int use rec
   pub from mathlib.Order.Monotone.Basic.Int use rel_of_forall_rel-succ_of_lt
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Int use floor, fract
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Int use flor, fract
 
 mod Involutive where
   pub from mathlib.Logic.Function.Basic.Involutive use fold
@@ -160,7 +160,7 @@ mod Semiconj where
   pub from mathlib.Logic.Function.Conjugate.Semiconj use «unfold»
   pub from mathlib.Logic.Function.Iterate.Semiconj use iterate_right
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use id
   pub from mathlib.Prelude.Base use mere
 
@@ -215,7 +215,7 @@ pub mod AddConstMapClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {a : G} {b : H} ⦃flF : FunLike F G H⦄ → Mere (AddConstMapClass F G H a b)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃flF : FunLike F G H⦄ {a : G} {b : H}
@@ -474,17 +474,17 @@ pub mod AddConstMapClass where
 
   pub map-fract {ℓ κ μ} :
       {F : Type ℓ} ⦃cF : Coded F⦄ {H : Type κ} ⦃cH : Coded H⦄ {R : Type μ} ⦃cR : Coded R⦄
-      ⦃rR : Ring R⦄ ⦃oR : LinearOrder R⦄ ⦃rR' : FloorRing R⦄ ⦃gH : AddGroup H⦄ ⦃flF : FunLike F R H⦄
+      ⦃rR : Ring R⦄ ⦃oR : LinearOrder R⦄ ⦃rR' : FlorRing R⦄ ⦃gH : AddGroup H⦄ ⦃flF : FunLike F R H⦄
       {b : H} ⦃acmF : AddConstMapClass F R H 𝟙 b⦄ (f : F) (x : R)
       → ⟦ f ⟧⟨ flF ⟩ (Int.fract x) ≡ ⟦ f ⟧⟨ flF ⟩ x - ⌊ x ⌋ • b
-  unfolding Int.floor Int.fract
+  unfolding Int.flor Int.fract
   map-fract f x = search map-sub_int'
 
   mod _ {ℓ κ} {F : Type ℓ} ⦃cF : Coded F⦄ {G : Type κ} ⦃cG : Coded G⦄ where
     mod _ {μ} {H : Type μ} ⦃cH : Coded H⦄ ⦃flF : FunLike F G H⦄ ⦃gG : AddCommGroup G⦄
         ⦃oG : LinearOrder G⦄ ⦃oamG : IsOrderedAddMonoid G⦄ ⦃arcG : Archimedean G⦄ where
       -- Auxiliary lemmas for the "monotonicity on a fundamental interval implies monotonicity"
-      -- lemmas. We formulate it for any relation so that the proof works both for `Monotone` and
+      -- lemmas. We formulate it for any relation so that the prof works both for `Monotone` and
       -- `StrictMono`.
       pub rel-map_of_Icc :
           ⦃gH : AddGroup H⦄ {a : G} {b : H} ⦃acmF : AddConstMapClass F G H a b⦄ {f : F}
@@ -673,9 +673,9 @@ pub mod AddConstMap where
 
   -- The identity map as `AddConstMap G G a a`.
   unfoldable pub id {ℓ} : {G : Type ℓ} ⦃addG : Add G⦄ {a : G} → AddConstMap G G a a
-  id = record { to_fun = Root.id; map_add_const'' = λ _. in_refl }
+  id = record { to_fun = Rot.id; map_add_const'' = λ _. in_refl }
 
-  pub coe-id {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃addG : Add G⦄ {a : G} → ⟦ id {a = a} ⟧ ≡ Root.id
+  pub coe-id {ℓ} : {G : Type ℓ} ⦃cG : Coded G⦄ ⦃addG : Add G⦄ {a : G} → ⟦ id {a = a} ⟧ ≡ Rot.id
   unfolding id DFunLike.coe
   coe-id = refl
 
@@ -813,7 +813,7 @@ pub mod AddConstMap where
     pub one_def : 𝟙 {α = AddConstMap G G a a} ≡ id
     one_def = refl
 
-    pub coe-one : ⟦ 𝟙 {α = AddConstMap G G a a} ⟧ ≡ Root.id
+    pub coe-one : ⟦ 𝟙 {α = AddConstMap G G a a} ⟧ ≡ Rot.id
     unfolding id DFunLike.coe
     coe-one = refl
 
@@ -879,7 +879,7 @@ pub mod AddConstMap where
     }
 
     pub coe-add_left_hom_apply : ⦃mG : AddMonoid G⦄ {a : G} (c : Multiplicative G)
-        → ⟦ ⟦ add_left_hom {a = a} ⟧ c ⟧ ≡ Multiplicative.to_add· c +ᵥ Root.id
+        → ⟦ ⟦ add_left_hom {a = a} ⟧ c ⟧ ≡ Multiplicative.to_add· c +ᵥ Rot.id
     unfolding add_left_hom id DFunLike.coe
     coe-add_left_hom_apply c = refl
 
@@ -914,7 +914,7 @@ pub mod AddConstMap where
   -- A map `f : AddConstMap R G 𝟙 a` is defined by its values on `Set.Ico 𝟘 𝟙`.
   unfoldable pub mk_fract {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃rR : Ring R⦄ ⦃oR : LinearOrder R⦄
-      ⦃sorR : IsStrictOrderedRing R⦄ ⦃rR' : FloorRing R⦄ ⦃gG : AddGroup G⦄ (a : G)
+      ⦃sorR : IsStrictOrderedRing R⦄ ⦃rR' : FlorRing R⦄ ⦃gG : AddGroup G⦄ (a : G)
       → (↥ (Set.Ico (𝟘 {α = R}) 𝟙) → G) ≃ AddConstMap R G 𝟙 a
   unfolding DFunLike.coe Set Set.Ico ◌∈ᵖ◌
   mk_fract {R} {G} a =
@@ -926,7 +926,7 @@ pub mod AddConstMap where
               ap₂ (λ p (n : ℤ). f p + n • a)
                 (Subtype.ext {a2 = (Int.fract x, in_and (Int.fract_nonneg x) (Int.fract-lt-one x))}
                   (Int.fract-add-one x))
-                (Int.floor-add-one x)
+                (Int.flor-add-one x)
               ∙ rw (add-one-zsmul {G = G}, add_assoc {G = G}) refl);
         })
         (λ f x. ⟦ f ⟧ x.0)
@@ -934,7 +934,7 @@ pub mod AddConstMap where
           fun_ext λ x.
             ap₂ (λ p (n : ℤ). f p + n • a)
               (Subtype.ext {a2 = x} (↔_mpr Int.fract-eq_self (out_and x.1)))
-              (↔_mpr Int.floor-eq-zero_iff x.1)
+              (↔_mpr Int.flor-eq-zero_iff x.1)
             ∙ rw (zero-zsmul a, add-zero) refl))
         (in_all λ F. in_eq (
           ext λ x. ap (◌+ ⌊ x ⌋ • a) (AddConstMapClass.map-fract {b = a} F x) ∙ sub-add_cancel _ _))

@@ -8,29 +8,29 @@ from Rattle.core.specs.Numbers.Elementary.Models.Ops use mul_add, ◌*◌, ◌+�
 from RattleFloats.Ieee use
     Float, Format, binary64, canonical_nan, canonicalize, down, fin, inf, nan, neg, round, sum,
     unlike, up, with_sign
-from RattleFloats.Proofs.Shapes use neg-round
+from RattleFloats.Profs.Shapes use neg-round
 from RattleIntegers.Integer use pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use zero-div, zero-mod, zero-mul
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Flips : Float → Bool → Type 0
+abbrev pub Flips : Float → Bol → Type 0
 Flips (nan _ _ _) _ = Unit
 Flips (inf s) u = u ≡ not s
 Flips (fin s m _) u = 0 < m → u ≡ not s
 
 pub record Opposite (a b : Float) : Type 0 where
-  pub sign : Bool
+  pub sign : Bol
   pub flips : Flips a sign
   pub is : with_sign sign a ≡ b
 
-pub flipped : (a : Float) (u : Bool) → Flips a u → Opposite a (with_sign u a)
+pub flipped : (a : Float) (u : Bol) → Flips a u → Opposite a (with_sign u a)
 flipped a u h = record { sign = u; flips = h; is = refl }
 
 pub by_sign : {a b : Float} (P : Float → Type 0)
     → Opposite a b
-    → ((u : Bool) → Flips a u → P (with_sign u a))
+    → ((u : Bol) → Flips a u → P (with_sign u a))
     → P b
 by_sign P h go = subst P h.is (go h.sign h.flips)
 
@@ -43,14 +43,14 @@ pub nans : Opposite canonical_nan canonical_nan
 nans = flipped canonical_nan false tt
 
 pub either :
-    (t : Bool) {a b c d : Float} → Opposite a b → Opposite c d → Opposite (cond t a c) (cond t b d)
+    (t : Bol) {a b c d : Float} → Opposite a b → Opposite c d → Opposite (cond t a c) (cond t b d)
 either true h _ = h
 either false _ k = k
 
 pub canonical : {a b : Float} → Opposite a b → Opposite (canonicalize a) (canonicalize b)
 canonical {a} h = by_sign (λ z. Opposite (canonicalize a) (canonicalize z)) h (go a)
   where
-    go : (a : Float) (u : Bool)
+    go : (a : Float) (u : Bol)
         → Flips a u
         → Opposite (canonicalize a) (canonicalize (with_sign u a))
     go (nan _ _ _) _ _ = nans
@@ -60,17 +60,17 @@ canonical {a} h = by_sign (λ z. Opposite (canonicalize a) (canonicalize z)) h (
 both_negated : {a b : Float} → Opposite a b → Opposite (neg a) (neg b)
 both_negated {a} h = by_sign (λ z. Opposite (neg a) (neg z)) h (go a)
   where
-    go : (a : Float) (u : Bool) → Flips a u → Opposite (neg a) (neg (with_sign u a))
+    go : (a : Float) (u : Bol) → Flips a u → Opposite (neg a) (neg (with_sign u a))
     go (nan s q p) u _ = flipped (nan (not s) q p) (not u) tt
     go (inf s) u k = flipped (inf (not s)) (not u) (ap not k)
     go (fin s m e) u k = flipped (fin (not s) m e) (not u) λ some. ap not (k some)
 
 -- ---- Rounding
 
-pub round_zero : (f : Format) (s : Bool) (c : ℕ) → round f s 0 c ≡ fin s 0 (pos 0)
+pub round_zero : (f : Format) (s : Bol) (c : ℕ) → round f s 0 c ≡ fin s 0 (pos 0)
 round_zero f s c = grind (zero-div, zero-mod)
 
-rounds : (s u : Bool) (a c : ℕ)
+rounds : (s u : Bol) (a c : ℕ)
     → (0 < a → u ≡ not s)
     → Opposite (round binary64 s a c) (round binary64 u a c)
 rounds s u zero c h =
@@ -81,26 +81,26 @@ rounds s u (suc a) c h =
       (neg-round binary64 s (suc a) c ∙ ap (λ t. round binary64 t (suc a) c) (sym (h omega)))
       (negated _)
 
-abbrev sum_sign : Bool → ℕ → Bool → ℕ → Bool
+abbrev sum_sign : Bol → ℕ → Bol → ℕ → Bol
 sum_sign s a t b = cond (beq s t) s (cond (ltb a b) t (s && ltb b a))
 
-abbrev sum_size : Bool → ℕ → Bool → ℕ → ℕ
+abbrev sum_size : Bol → ℕ → Bol → ℕ → ℕ
 sum_size s a t b = cond (beq s t) (Nat.◌+◌ a b) (cond (ltb a b) (Nat.◌-◌ b a) (Nat.◌-◌ a b))
 
-one_rounding : (s : Bool) (a : ℕ) (t : Bool) (b c : ℕ)
+one_rounding : (s : Bol) (a : ℕ) (t : Bol) (b c : ℕ)
     → round binary64 (sum_sign s a t b) (sum_size s a t b) c ≡ sum binary64 s a t b c
 one_rounding s a t b c =
     go (λ u n. round binary64 u n c) (beq s t) (ltb a b) s t (s && ltb b a) (Nat.◌+◌ a b)
       (Nat.◌-◌ b a) (Nat.◌-◌ a b)
   where
-    go : (f : Bool → ℕ → Float) (p q u v w : Bool) (k m n : ℕ)
+    go : (f : Bol → ℕ → Float) (p q u v w : Bol) (k m n : ℕ)
         → f (cond p u (cond q v w)) (cond p k (cond q m n))
           ≡ cond p (f u k) (cond q (f v m) (f w n))
     go _ true _ _ _ _ _ _ _ = refl
     go _ false true _ _ _ _ _ _ = refl
     go _ false false _ _ _ _ _ _ = refl
 
-sums : (s u t v : Bool) (a b c : ℕ)
+sums : (s u t v : Bol) (a b c : ℕ)
     → (0 < a → u ≡ not s)
     → (0 < b → v ≡ not t)
     → Opposite (sum binary64 s a t b c) (sum binary64 u a v b c)
@@ -116,7 +116,7 @@ factor (suc _) _ _ = omega
 
 -- ---- The operations
 
-add_signs : (a c : Float) (u v : Bool)
+add_signs : (a c : Float) (u v : Bol)
     → Flips a u
     → Flips c v
     → Opposite (a + c) (with_sign u a + with_sign v c)
@@ -141,10 +141,10 @@ plus {a} {b} {c} {d} h k =
 pub minus : {a b c d : Float} → Opposite a b → Opposite c d → Opposite (a - c) (b - d)
 minus h k = plus h (both_negated k)
 
-unlike_flips : {s u : Bool} (t : Bool) → u ≡ not s → unlike u t ≡ not (unlike s t)
+unlike_flips : {s u : Bol} (t : Bol) → u ≡ not s → unlike u t ≡ not (unlike s t)
 unlike_flips t h = grind_qf
 
-mul_signs : (a c : Float) (u : Bool) → Flips a u → Opposite (a * c) (with_sign u a * c)
+mul_signs : (a c : Float) (u : Bol) → Flips a u → Opposite (a * c) (with_sign u a * c)
 mul_signs (nan _ _ _) _ _ _ = nans
 mul_signs (inf _) (nan _ _ _) _ _ = nans
 mul_signs (inf s) (inf t) u h = flipped (inf (unlike s t)) (unlike u t) (unlike_flips t h)
@@ -161,7 +161,7 @@ mul_signs (fin s m e) (fin t n d) u h =
 pub times : {a b : Float} → Opposite a b → (c : Float) → Opposite (a * c) (b * c)
 times {a} h c = by_sign (λ z. Opposite (a * c) (z * c)) h (mul_signs a c)
 
-div_signs : (a c : Float) (u : Bool) → Flips a u → Opposite (a / c) (with_sign u a / c)
+div_signs : (a c : Float) (u : Bol) → Flips a u → Opposite (a / c) (with_sign u a / c)
 div_signs (nan _ _ _) _ _ _ = nans
 div_signs (inf _) (nan _ _ _) _ _ = nans
 div_signs (inf _) (inf _) _ _ = nans
@@ -182,7 +182,7 @@ div_signs (fin s (suc m) e) (fin t n d) u h =
 pub divided : {a b : Float} → Opposite a b → (c : Float) → Opposite (a / c) (b / c)
 divided {a} h c = by_sign (λ z. Opposite (a / c) (z / c)) h (div_signs a c)
 
-mul_add_signs : (a y c : Float) (u v : Bool)
+mul_add_signs : (a y c : Float) (u v : Bol)
     → Flips a u
     → Flips c v
     → Opposite (mul_add a y c) (mul_add (with_sign u a) y (with_sign v c))
@@ -211,7 +211,7 @@ fused {a} {b} {c} {d} h y k =
         by_sign (λ z. Opposite (mul_add a y c) (mul_add (with_sign u a) y z)) k
           λ v q. mul_add_signs a y c u v p q
 
-unlike_comm : (s t : Bool) → unlike s t ≡ unlike t s
+unlike_comm : (s t : Bol) → unlike s t ≡ unlike t s
 unlike_comm s t = grind_qf
 
 mul_comm : (x y : Float) → x * y ≡ y * x
@@ -219,7 +219,7 @@ mul_comm (fin s m e) (fin t n d) =
     go (unlike_comm s t) (native.Nat.mul_comm (Nat.◌*◌ m (up e)) (Nat.◌*◌ n (up d)))
       (native.Nat.mul_comm (down e) (down d))
   where
-    go : {u v : Bool} {a b c d : ℕ}
+    go : {u v : Bol} {a b c d : ℕ}
         → u ≡ v
         → a ≡ b
         → c ≡ d

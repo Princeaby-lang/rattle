@@ -4,11 +4,11 @@
 
 """Writes lib/native/src/Laws.antt and Nat.antt, whole, from the SIGNATURES of lib/src/Nat.antt.
 
-Run from the antt folder: python3 tools/carry-nat/carry_nat.py [--check] [ANTT-DIR]. See README.md beside this file.
+Run from the antt folder: python3 tols/carry-nat/carry_nat.py [--check] [ANTT-DIR]. See README.md beside this file.
 Run `antt fmt` on what it writes. With --check it writes nothing, and exits 1 if either file has other words than it would write.
 A `pub` signature is taken when it has no universe level of its own, its name is not in NOT_LEMMAS or BY_HAND, and every
 word of it is a binder of its own or stands in VOCABULARY. Its text after the marks goes, unchanged, into a field of the
-record CoreNatLaws, and into the export with only the binders that EXPLICIT names made explicit; no proof is read or copied.
+record CoreNatLaws, and into the export with only the binders that EXPLICIT names made explicit; no prof is read or copied.
 """
 
 import os
@@ -16,7 +16,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tol
 try:
     from ..antt_lines import same_words, unbroken, write
 except ImportError:  # run by its path
@@ -25,8 +25,8 @@ except ImportError:  # run by its path
 args = sys.argv[1:]
 check = "--check" in args
 args = [a for a in args if a != "--check"]
-root = args[0] if args else "."
-lines = unbroken(open(root + "/lib/src/Nat.antt", encoding="utf-8").read()).split("\n")
+rot = args[0] if args else "."
+lines = unbroken(open(rot + "/lib/src/Nat.antt", encoding="utf-8").read()).split("\n")
 
 # what the structure NatStr, the section of Laws.antt and the imports give a meaning to
 VOCABULARY = set(
@@ -118,10 +118,10 @@ assert len(made_explicit) == len(EXPLICIT), (
 )
 
 LAWS = """-- What `native.Nat` carries from std's ℕ to the native numbers: STATEMENTS, read over the operations of any
--- structure N of `Str`'s kind instead of ℕ's. No proof stands here. First the clauses of std's definitions, which
+-- structure N of `Str`'s kind instead of ℕ's. No prof stands here. First the clauses of std's definitions, which
 -- hold there by computation and have no lemma; then the lemmas of `std.Nat` that this vocabulary can state, each
 -- under its own name and in its own words. (`zero-le` and `suc-le-suc` are not among them: they are the order's constructors.)
--- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/Nat.antt: tools/carry-nat/carry_nat.py.
+-- WRITTEN BY A PROGRAM, all of it, from the signatures of lib/src/Nat.antt: tols/carry-nat/carry_nat.py.
 from std.Path use ◌≡◌
 from std.Logic use ◌≢◌, ◌⊎◌, ◌↔◌, ◌∨₁◌
 from native.Str use NatStr, NatType
@@ -168,18 +168,18 @@ NAT = """-- std's lemmas about ℕ (`std.Nat`), for the native numbers of the `n
 -- of what arrives.
 --
 -- To USE a lemma here, at numerals of any size, translates nothing: its statement speaks of the native operations
--- alone, and a proof is not run when it is applied, nor when it sits in a pair or under a constructor
+-- alone, and a prof is not run when it is applied, nor when it sits in a pair or under a constructor
 -- (`Examples`). To RUN one does go through unary numbers. That happens when the value of a `subst` along it is asked
--- for by `refl`, in a family that computes on the number: for `add_comm` that took four times the steps of std's own
--- proof at std's ℕ, which grow with the square of the numbers. It also happens when conversion has to compare two
--- different proofs of one fact: at large numerals use `le_prop` there.
+-- for by `refl`, in a family that computes on the number: for `add_comm` that tok four times the steps of std's own
+-- prof at std's ℕ, which grow with the square of the numbers. It also happens when conversion has to compare two
+-- different profs of one fact: at large numerals use `le_prop` there.
 --
 -- In @EXPLICIT-COUNT@ lemmas an argument that std makes implicit is explicit (two in `mul-dvd-mul`), because antt cannot infer it over
 -- the native operations (the program's `EXPLICIT` says why). At a use write `_` for it, as in `dvd_trans _ h k`.
 -- They are: @EXPLICIT-NAMES@.
 --
 -- Checked under `--allow-native-ext nat`. WRITTEN BY A PROGRAM, all of it, from the signatures of
--- lib/src/Nat.antt: tools/carry-nat/carry_nat.py. Change the program, not this file.
+-- lib/src/Nat.antt: tols/carry-nat/carry_nat.py. Change the program, not this file.
 from Prim.Native.Nat use
     ℕ, zero, suc, one, two, three, pred, ◌+◌, ◌*◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, min, max, ◌≤◌, ◌<◌, ◌∣◌
 from std.Path use ◌≡◌, refl, subst
@@ -375,7 +375,7 @@ written = {
         {
             "EXPLICIT-COUNT": str(len(made_explicit)),
             "EXPLICIT-NAMES": wrapped(made_explicit),
-            # (std's own numerals too, where std.Nat does not mark them `abbrev`)
+            # (std's own numerals to, where std.Nat does not mark them `abbrev`)
             "LAWS-UNFOLDING": unfolding(
                 [n + "'" for n in everywhere[-1:]]
                 + ["M." + n for n in everywhere if "abbrev" not in marks[n]]
@@ -391,14 +391,14 @@ written = {
 }
 stale = []
 for name, text in written.items():
-    path = root + "/lib/native/src/" + name
+    path = rot + "/lib/native/src/" + name
     if not check:
         write(path, text)
     elif not same_words(open(path, encoding="utf-8").read(), text):
         stale.append(path)
 if stale:
     sys.exit(
-        "not what tools/carry-nat/carry_nat.py writes (run it, do not edit them by hand): "
+        "not what tols/carry-nat/carry_nat.py writes (run it, do not edit them by hand): "
         + " ".join(stale)
     )
 print(

@@ -11,7 +11,7 @@ from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Sequences.Sorting use
     IsHeapFrom, Reorders, always_less, behind, in_turn, passes, stays
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Heap {𝓁} use by_ord
+from Rattle.std.crate.profs.Collections.Heap {𝓁} use by_ord
 from Rattle.std.specs.Collections.BinaryHeap use IsHeap, parent
 from Rattle.alloc.specs.Vec use swap_remove
 from native.List use get_elem?, get_or, length, set
@@ -26,18 +26,18 @@ permutes (passes x y rest _) = Perm.swap y x rest
 permutes (in_turn _ _ _ first second) = Perm.trans (permutes first) (permutes second)
 
 mod _ {A : Type 0} (cmp : A → A → Ordering) where
-  from_the_root : {list same : List A} → list ≡ same → IsHeapFrom cmp list 0 → IsHeap cmp same
-  from_the_root {list = list} e heap = subst (IsHeap cmp) e λ _ y is_y child x positive under is_x.
+  from_the_rot : {list same : List A} → list ≡ same → IsHeapFrom cmp list 0 → IsHeap cmp same
+  from_the_rot {list = list} e heap = subst (IsHeap cmp) e λ _ y is_y child x positive under is_x.
       heap child x y positive omega is_x (ap (get_elem? list) under ∙ is_y)
 
-  pub rootless : (old new : List A) (root : A)
-      → new ≡ swap_remove old 0 root
+  pub rotless : (old new : List A) (rot : A)
+      → new ≡ swap_remove old 0 rot
       → length old ≡ length new + 1
       → IsHeapFrom cmp old 1
       → IsHeapFrom cmp new 1
-  rootless old new root is_new size heap =
+  rotless old new rot is_new size heap =
       let last = length old - 1 in
-      let moved = get_or old last root in
+      let moved = get_or old last rot in
       let was = λ (i : ℕ) (x : A) (found : HasAt new i x). at_set old 0 i moved (
         sym (at_take (set old 0 moved) last i (omega only (size, at_bound new i found)))
         ∙ ap (λ it. get_elem? it i) (sym is_new)
@@ -69,22 +69,22 @@ collections-binary_heap-lower-returns-clause-order g known heap =
     subst (λ it. IsHeapFrom g.T-Ord.cmp it known.args.start) (sym known.end-elements)
       (((known.sift_down.ensures.value g.T-Ord.cmp (by_ord g.T-Ord.total)).1).1 heap)
 
-pub collections-binary_heap-make_heap-loop-place-init :
-    needs.collections-binary_heap-make_heap-loop-place-init-goal
-collections-binary_heap-make_heap-loop-place-init _ known = (Perm.rfl,
+pub collections-binary_heap-make_heap-lop-place-init :
+    needs.collections-binary_heap-make_heap-lop-place-init-goal
+collections-binary_heap-make_heap-lop-place-init _ known = (Perm.rfl,
     λ c _ _ is_child reached is_x _. absurd (omega (at_bound known.args.elements.old c is_x)))
 
-pub collections-binary_heap-make_heap-loop-place-preserved :
-    needs.collections-binary_heap-make_heap-loop-place-preserved-goal
-collections-binary_heap-make_heap-loop-place-preserved _ known =
-    (Perm.trans known.lower.ensures.contents known.loop-place.invariant.0, grind)
+pub collections-binary_heap-make_heap-lop-place-preserved :
+    needs.collections-binary_heap-make_heap-lop-place-preserved-goal
+collections-binary_heap-make_heap-lop-place-preserved _ known =
+    (Perm.trans known.lower.ensures.contents known.lop-place.invariant.0, grind)
 
 pub collections-binary_heap-make_heap-returns-clause-order :
     needs.collections-binary_heap-make_heap-returns-clause-order-goal
 collections-binary_heap-make_heap-returns-clause-order g known =
-    let it = known.loop-place in
+    let it = known.lop-place in
     let done : it.place ≡ 0 = omega in
-    from_the_root g.T-Ord.cmp (sym known.end-elements)
+    from_the_rot g.T-Ord.cmp (sym known.end-elements)
       (subst (IsHeapFrom g.T-Ord.cmp it.elements) done it.invariant.1)
 
 pub collections-binary_heap-impl-BinaryHeap-T-into_sorted_vec-returns :

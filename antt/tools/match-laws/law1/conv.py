@@ -79,8 +79,8 @@ def judge(p, r):
     return "UNDECIDED", v[1] or v[0]
 
 
-def tally(root, s, label, write=True):
-    R = os.path.join(root, "%s.conv.%s" % (s, label))
+def tally(rot, s, label, write=True):
+    R = os.path.join(rot, "%s.conv.%s" % (s, label))
     c = collections.Counter()
     why = collections.Counter()
     kinds = collections.Counter()
@@ -103,7 +103,7 @@ def tally(root, s, label, write=True):
             g = p["g"]
             per[g].append((p["k"], v, w))
             q = r.get(p["q"], ("?", "")) if r else ("?", "")
-            # LETTER: one text (binders' names in the bodies too), same regime, the same binders, whole types convert (lawq). GAMMA: the same but that one member has module parameters which the other lacks, own binders alike:
+            # LETTER: one text (binders' names in the bodies to), same regime, the same binders, whole types convert (lawq). GAMMA: the same but that one member has module parameters which the other lacks, own binders alike:
             # to the letter after weakening Γ. OPEN: the members' OWN binders differ: two texts at two types, and 1.5's first bullet: NO LAW; it measures what is bound again.
             cls = (
                 "text"
@@ -168,7 +168,7 @@ def tally(root, s, label, write=True):
             )
             rows[g] = (st, [x for x in v if x[1] != "CONVERT"])
     if write:
-        with open(os.path.join(root, "conv-%s-%s.txt" % (s, label)), "w") as o:
+        with open(os.path.join(rot, "conv-%s-%s.txt" % (s, label)), "w") as o:
             for g in sorted(rows):
                 o.write(
                     "%s %s %s\n"
@@ -181,19 +181,19 @@ def tally(root, s, label, write=True):
                         ),
                     )
                 )
-        with open(os.path.join(root, "pairs-%s-%s.tsv" % (s, label)), "w") as o:
+        with open(os.path.join(rot, "pairs-%s-%s.tsv" % (s, label)), "w") as o:
             for p in prs:
                 o.write("\t".join(str(x) for x in p) + "\n")
     return c, why, kinds, rows, prs
 
 
 if __name__ == "__main__":
-    root, label = sys.argv[1:3]
+    rot, label = sys.argv[1:3]
     sets = sys.argv[3:] or SETS
     tot = collections.Counter()
     wh = collections.Counter()
     for s in sets:
-        c, why, kinds, rows, prs = tally(root, s, label)
+        c, why, kinds, rows, prs = tally(rot, s, label)
         gd = sum(1 for v in rows.values() if v[0] == "DIFFER")
         print(
             "%-6s pairs convert %6d differ %5d undecided %4d void %5d notasked %5d lost %4d groups differ %4d"

@@ -23,13 +23,13 @@ from X86User.Machine.Interface use U64, act, notice
 from X86User.Machine.Pins use Thread-contest
 from X86User.Machine.Step use Step, background
 use X86User.Machine.World
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, true
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
--- rt_sigprocmask(SIG_BLOCK, set); loop {}
+-- rt_sigprocmask(SIG_BLOCK, set); lop {}
 abbrev blocks : (set : ℕ) → List ℕ
 blocks set =
     [ 0xb8, 14, 0, 0, 0, 0xbe, 0x8c, 0, 0x40, 0, 0x41, 0xba, 8, 0, 0, 0, 0x0f, 0x05, 0xeb, 0xfe ]
@@ -66,13 +66,13 @@ pub is_a_step : (may_hang : HangingCalls) (pid : U64) (details : SigInfo) (now :
         now
         (record { activity = background; task = some 0 })
         (once_sent (WorldAction.signal pid details) now)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_a_step _ pid details _ goes_on may =
     Closed.Step.sync (Step.act {a = WorldAction.signal pid details} ◌∈◌.head goes_on refl [])
       (World.Step.act (may, refl))
 
 -- Whether the world may send it, what would become of the process, and how many signals would wait.
-abbrev outcome : Machine → Bool × Status × ℕ
+abbrev outcome : Machine → Bol × Status × ℕ
 outcome first =
     let before = later (in_world first) 200 in
     let after = later (once_sent resize before) 40 in
@@ -80,28 +80,28 @@ outcome first =
 
 waits :
     WhenLoaded (loaded (elf_with (blocks 0x800_0000))) λ first. outcome first ≡ (true, running, 1)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 waits = refl
 
 needs_its_own_bit : WhenLoaded (loaded (elf_with (blocks 1))) λ first. (outcome first).0 ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 needs_its_own_bit = refl
 
 may_come_at_once :
     may_act (subscription_at (record launch { blocked = ofNat 64 0x800_0000 })) (some resize) ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 may_come_at_once = refl
 
 -- The other thread would still take it.
-comes_too_late :
+comes_to_late :
     may_act
       (hear
         (hear no_subscription (notice 0 (Notice.started 1 (ofNat 64 3))))
         (notice 0 (Notice.sigprocmask 0 (ofNat 64 0x800_0000))))
       (some resize)
     ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
-comes_too_late = refl
+unfolding x86_user-specs-Profs-Unfold-all
+comes_to_late = refl
 
 abbrev PassesTheOldest : Machine → Type 0
 PassesTheOldest first =
@@ -114,5 +114,5 @@ PassesTheOldest first =
     × (State-selectWaiters (once_sent order two_wait).kernel key 1 ≡ [ 2 ])
 
 a_wake_may_pass_the_oldest : WhenLoaded (loaded (elf_with (blocks 0))) PassesTheOldest
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 a_wake_may_pass_the_oldest = (refl, refl, refl)

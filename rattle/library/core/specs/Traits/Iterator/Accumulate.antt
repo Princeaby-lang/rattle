@@ -7,14 +7,14 @@ from Rattle.core.specs.Traits.Iterator use
     Collects, Drains, Folds, IsOffered, Steps, Takes, Turn, Yields
 from Rattle.core.specs.Lemmas.Traits.Iterator use then_drains, yields_one_more
 from RattleIntegers.Integer use pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], foldl, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 -- It takes every item, and this is exactly what it becomes.
-abbrev pub Becomes : {C A : Type 0} (with : C → A → C) → C → A → (wants_more : Bool) → C → Type 0
+abbrev pub Becomes : {C A : Type 0} (with : C → A → C) → C → A → (wants_more : Bol) → C → Type 0
 Becomes with before x wants_more after = (after ≡ with before x) × (wants_more ≡ true)
 
 abbrev pub naught : ℕ
@@ -53,7 +53,7 @@ mod _ {L R : Type 0} where
       → L × R → A × B → L × R → Type 0
   ExtendsBoth left right before x after = left before.0 x.0 after.0 × right before.1 x.1 after.1
 
-abbrev pub AlwaysTakes : {C A : Type 0} (adds : C → A → C → Type 0) → C → A → (wants_more : Bool) → C → Type 0
+abbrev pub AlwaysTakes : {C A : Type 0} (adds : C → A → C → Type 0) → C → A → (wants_more : Bol) → C → Type 0
 AlwaysTakes adds before x wants_more after = adds before x after × (wants_more ≡ true)
 
 abbrev pub Unzips {ℓ} : {L R A B S : Type 0} (left : L → A → L → Type 0) (right : R → B → R → Type 0)
@@ -62,11 +62,11 @@ abbrev pub Unzips {ℓ} : {L R A B S : Type 0} (left : L → A → L → Type 0)
 Unzips left right is_left is_right steps =
     Collects (AlwaysTakes (ExtendsBoth left right)) steps (StartsBoth is_left is_right)
 
-mod _ {ℓ} {F C A : Type 0} (post : F → A → Bool → F → Type ℓ) (adds : C → A → C → Type 0) where
+mod _ {ℓ} {F C A : Type 0} (post : F → A → Bol → F → Type ℓ) (adds : C → A → C → Type 0) where
   -- The item goes to the first collection if the function says so, and otherwise to the second.
   abbrev pub Sorts : Turn {ℓ} F (C × C) A
   Sorts f kept x next g =
-      (is_first : Bool) × post f x is_first g
+      (is_first : Bol) × post f x is_first g
       × cond is_first (adds kept.0 x next.0 × (next.1 ≡ kept.1)) (adds kept.1 x next.1 × (next.0 ≡ kept.0))
 
   abbrev pub Partitions : {S : Type 0} (steps : Steps {ℓ} S A) (is_empty : C → Type 0)

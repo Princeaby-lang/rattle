@@ -32,23 +32,23 @@ from RattleSep.Outside use Exchange, only_calls
 from RattleSep.Script {𝓁} use in_left, refute, ◌▸◌
 from RattleSep.State.Trace {𝓁} use log_reply, log_request, logged_objective, trace_is
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, both_objective, emp_objective, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use named_objective, variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use named_objective, variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world
 from RattleTriples.Memory {𝓁} use Protocol, trace
 from RattleTriples.State.Trace {𝓁} use log_state
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Invariants {𝓁} use invariant_access, invariant_new, invariant_twice
 from RattleTypes.Rules.Loans {𝓁} use new_variable
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -64,7 +64,7 @@ descriptor call =
       (some (get_or call.request.arguments 0 no_file))
 
 pub record FileState : Type 0 where
-  pub is_open : Bool
+  pub is_open : Bol
   -- Its calls since it was last opened, starting with that one.
   pub session : List Exchange
 
@@ -76,7 +76,7 @@ changed_by call old =
         session = old.session ++ [ call ];
       })
 
-abbrev pub is_file : (file : ℕ) → Option ℕ → Bool
+abbrev pub is_file : (file : ℕ) → Option ℕ → Bol
 is_file file (some own) = eqb file own
 is_file _ none = false
 
@@ -133,7 +133,7 @@ funtil_done it γ users = feither (fowns_log it γ) (fuser users whole)
 abbrev pub fnetwork : Sessions → (γ users : ℕ) → Share → Formula
 fnetwork it γ users q = finvariant (funtil_done it γ users) ⋆ fuser users q
 
--- ---- Proofs
+-- ---- Profs
 
 at_last : (file : ℕ) (call : Exchange) (calls : List Exchange) (old : FileState)
     → state_from file [ call ] (state_from file calls old) ≡ state_from file (calls ++ [ call ]) old
@@ -144,7 +144,7 @@ keeps_all : (calls : List Exchange) → calls ≡ only_calls (λ _. true) calls
 keeps_all [] = refl
 keeps_all (head ∷ rest) = λ i. head ∷ keeps_all rest i
 
-by_file : (P : (other : ℕ) (is_it : Bool) → Type 0) (file : ℕ)
+by_file : (P : (other : ℕ) (is_it : Bol) → Type 0) (file : ℕ)
     → P file true
     → ((other : ℕ) → P other false)
     → (other : ℕ) → P other (eqb other file)
@@ -179,7 +179,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (one_cell file (half whole) phase other k)
             (one_cell file (half whole) phase other k)
     halves phase other _ =
-        let piece = λ (b : Bool) (q : Share). cond {A = Piece Model} b (some (q, phase)) none in
+        let piece = λ (b : Bol) (q : Share). cond {A = Piece Model} b (some (q, phase)) none in
         elim (eqb other file)
           as (λ b. Splits (piece b whole) (piece b (half whole)) (piece b (half whole))) [
             | true ↦ in_halves
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     set_cell : {W : Assertion} (old new : Model) → Update W (cell whole old) (cell whole new)
     set_cell old new =
         let piece =
-          λ (b : Bool) (phase : Model). cond {A = Piece Model} b (some (whole, phase)) none in
+          λ (b : Bol) (phase : Model). cond {A = Piece Model} b (some (whole, phase)) none in
         basic (
           named_change S.cells γ _ _ λ other _.
             elim (eqb other file) as (λ b. Changes (piece b old) (piece b new)) [
@@ -206,7 +206,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (ap (λ b. cond {A = Piece Model} b (some (q, y)) none) here)
 
     -- A token shows that its descriptor is open.
-    with_token : (is_open : Bool) (x y : Model)
+    with_token : (is_open : Bol) (x y : Model)
         → cell (cond is_open (half whole) whole) x ∗ cell (half whole) y
           ⊢ given ((x ≡ y) × (true ≡ is_open)) (cell whole y)
     with_token true x y = by do
@@ -230,10 +230,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       users ← obtain "user" itself
       update [ "log", "cells" ] [ "shared" ] (
           entailed {Q = mean (fowns_log it γ)}
-            (choosing _ [] (mono itself (choosing _ (λ _. nil, it.at_first) itself)))
+            (chosing _ [] (mono itself (chosing _ (λ _. nil, it.at_first) itself)))
           ▸ entailed (on_left _)
           ▸ invariant_new emp (funtil_done it γ users))
-      finish [ "shared", "user" ] (choosing _ (γ, users) itself)
+      finish [ "shared", "user" ] (chosing _ (γ, users) itself)
 
     -- A user of the network finds the log there.
     with_the_log : (γ users : ℕ) (q : Share) (P Q : Assertion)
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           by do
             begin [ "body", "user", "_" ]
             calls ← obtain "body" itself
-            finish [ "user", "body" ] (mono (on_right _) (first _ ⨾ choosing _ calls itself)))
+            finish [ "user", "body" ] (mono (on_right _) (first _ ⨾ chosing _ calls itself)))
         ▸ entailed (second _)
 
     -- A request changes no session.
@@ -295,7 +295,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   have [ "log", "phases" ] [ "body" ] itself
                   finish [ "body", "user", "state" ] (
                       mono
-                        (choosing
+                        (chosing
                             (λ own.
                               trace (each_session it) own ∗ mean (fphases it γ (state_after own)))
                             so_far itself
@@ -346,7 +346,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (log_reply (each_session it) thread call earlier calls refl allowed)
         have [ "log", "phases" ] [ "body" ] itself
         have [ "body" ] [ "body" ] (
-            choosing (λ own. trace (each_session it) own ∗ mean (fphases it γ (state_after own)))
+            chosing (λ own. trace (each_session it) own ∗ mean (fphases it γ (state_after own)))
               (calls ++ [ call ]) itself)
         finish [ "body", "user", "state", "mine" ] (mono (on_left _) itself)
 
@@ -390,9 +390,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let piece : FileState → Model → Piece Model =
               λ state phase. some (kept_share state, phase)
           let old = λ (other : ℕ). piece (state_after calls other) (z.0 other)
-          let states = λ (b : Bool) (other : ℕ).
+          let states = λ (b : Bol) (other : ℕ).
               cond b (changed_by call (state_after calls other)) (state_after calls other)
-          let phases = λ (b : Bool) (other : ℕ). cond b next (z.0 other)
+          let phases = λ (b : Bol) (other : ℕ). cond b next (z.0 other)
           have [ "phases" ] [ "others", "cell" ] (
               named_split S.cells γ _ (λ other _. cond (eqb other file) none (old other))
                 (one_cell file (kept_share before) (z.0 file))
@@ -414,7 +414,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     file to_second (λ _. to_first) other)
           finish [ "phases", "mine" ] (
               mono
-                (choosing _ (λ other. phases (eqb other file) other,
+                (chosing _ (λ other. phases (eqb other file) other,
                       by_file (λ f b. it.IsIn (phases b f) f (states b f).session) file is_in z.1)
                     itself
                   ⨾ along {x = λ other. states (eqb other file) other}
@@ -447,7 +447,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (follows : (session : List Exchange)
               → it.IsIn phase file session
               → it.IsIn next file (session ++ [ call ])) where
-          by_its_token : (closing : Bool) (B : Assertion)
+          by_its_token : (closing : Bol) (B : Assertion)
               → is_named "close" call.request.name ≡ closing
               → cell γ file whole next
                 ⊢ cell γ file (cond (not closing && true) (half whole) whole) next ∗ B

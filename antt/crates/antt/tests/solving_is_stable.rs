@@ -18,8 +18,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 data Eq (A : Type 0) (a : A) : A → Type 0 where
   rfl : Eq A a a
@@ -35,7 +35,7 @@ const a b = a
 
 abbrev H : ℕ → Type 0
 H zero = ℕ
-H (suc n) = Bool
+H (suc n) = Bol
 
 abbrev plus : ℕ → ℕ → ℕ
 plus zero m = m
@@ -67,7 +67,7 @@ enum Let {
         name: String,
         a: String,
         c: String,
-        by_mk: bool,
+        by_mk: bol,
     },
 }
 
@@ -247,7 +247,7 @@ fn what_a_definition_computes_away_does_not_change_which_blanks_are_solved() {
                 String::from_utf8_lossy(&out.stderr)
             )
         });
-        let is_admitted: Vec<bool> = (0..members.len())
+        let is_admitted: Vec<bol> = (0..members.len())
             .map(|v| {
                 let d = (doc["declarations"].as_array().expect("declarations").iter())
                     .find(|d| d["name"] == format!("f{v}"))

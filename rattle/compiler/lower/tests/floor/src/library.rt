@@ -7,12 +7,12 @@ use base::{ItemId, Name};
 use expecting::{ExpectInInterner, new_item};
 use types::{
     Definition, DropUse, FAMILY_TYPE, Field, Form, FullName, Generics, Head, Impl, Implementation,
-    Inline, Interner, ItemKind, Items, LangItem, Origin, Owner, Parameter, Part, ProofView, Scalar,
+    Inline, Interner, ItemKind, Items, LangItem, Origin, Owner, Parameter, Part, ProfView, Scalar,
     Signature, Trait, Ty, Variance, Variant, Visibility,
 };
 
 pub fn id(name: &str) -> ItemId {
-    ItemId::root("core").child(name)
+    ItemId::rot("core").child(name)
 }
 
 pub fn no_generics() -> Generics {
@@ -109,7 +109,7 @@ fn add_function(
 ) {
     let mut scope = scope(0, asked, 0);
     let kind = signature(&mut scope, Owner::Module, operands, how);
-    add(items, FullName::root("core").child(name), lang, scope, kind);
+    add(items, FullName::rot("core").child(name), lang, scope, kind);
 }
 
 fn add_type(
@@ -126,7 +126,7 @@ fn add_type(
         .saturating_add(generics.parameters().len());
     let definition = Definition::new(
         Origin::Written,
-        ProofView::Plain,
+        ProfView::Plain,
         variants.len() != 1,
         false,
         None,
@@ -134,7 +134,7 @@ fn add_type(
         vec![DropUse::Uses; count],
         variants,
     );
-    let path = FullName::root("core").child(name);
+    let path = FullName::rot("core").child(name);
     add(items, path, lang, scope, ItemKind::Type(definition));
 }
 
@@ -181,7 +181,7 @@ fn add_trait_over(
     asked: &[Asks],
     methods: &[(&str, usize)],
 ) {
-    let path = FullName::root("core").child(name);
+    let path = FullName::rot("core").child(name);
     let mut ids = Vec::new();
     for &(method, operands) in methods {
         let (mut scope, owner) = (
@@ -219,7 +219,7 @@ fn family_scope(family: ItemId) -> Scope {
 
 /// `trait Lend { type Of<T: Copy>: Shape + Copy + Drop + Future; }`
 fn add_families(items: &mut Items) {
-    let path = FullName::root("core").child("Lend");
+    let path = FullName::rot("core").child("Lend");
     let (of, bounds) = (path.child("Of"), path.child("Of-bounds"));
 
     let parts = vec![
@@ -250,7 +250,7 @@ fn add_families(items: &mut Items) {
 
 /// Each member takes only `self`.
 fn add_impl(items: &mut Items, name: &str, of: &str, on: &str, members: &[&str]) {
-    let path = FullName::root("core").child(name);
+    let path = FullName::rot("core").child(name);
     let mut ids = Vec::new();
     for member in members {
         let (mut scope, owner) = (scope(0, &[], 0), Owner::Impl(path.id()));
@@ -326,7 +326,7 @@ fn add_intrinsics(items: &mut Items) {
         ("truncating_cast", &two, 1),
         ("offset", &one, 2),
         ("distance", &one, 2),
-        ("spin_loop", &[], 0),
+        ("spin_lop", &[], 0),
         ("fence", &[], 0),
     ];
     for (name, asked, operands) in intrinsics {
@@ -369,7 +369,7 @@ pub fn items() -> Items {
     if let ItemKind::Function(it) = &mut kind {
         it.make_extern_c(None);
     }
-    let path = FullName::root("core").child("exported");
+    let path = FullName::rot("core").child("exported");
     add(&mut items, path, None, scope, kind);
 
     assert!(items.close().is_ok(), "each item that is named is here");

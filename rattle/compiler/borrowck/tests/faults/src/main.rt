@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Gives each entry of the borrow checker something ill formed, and then something good.
+//! Gives each entry of the borrow checker something ill formed, and then something god.
 
 mod hidden;
 mod made;
@@ -15,14 +15,14 @@ use expecting::{ExpectInItems, ExpectInTable};
 use files::Disk;
 use hidden::Hidden;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 use scribe::Scribe;
 use types::{
     Generics, Head, Interner, Item, ItemKind, Items, LangItem, Lifetime, Outlives, Tested, Ty,
 };
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let mut core = Session::new(
         Mode::OneShot,
         "core",
@@ -32,11 +32,11 @@ fn main() {
         &[],
     );
     assert!(
-        core.load(&Disk, "../../../../library/core/src/lib.rt", &pool)
+        core.load(&Disk, "../../../../library/core/src/lib.rt", &pol)
             .is_ok()
     );
-    let interface = core.interface(&pool).expect("core compiles");
-    let layouts = vec![core.codegen_interface(&pool).expect("core compiles")];
+    let interface = core.interface(&pol).expect("core compiles");
+    let layouts = vec![core.codegen_interface(&pol).expect("core compiles")];
 
     let mut session = Session::new(
         Mode::OneShot,
@@ -48,10 +48,10 @@ fn main() {
     );
     assert!(
         session
-            .load(&Disk, "../../../borrowck/tests/faults/program.rt", &pool)
+            .load(&Disk, "../../../borrowck/tests/faults/program.rt", &pol)
             .is_ok()
     );
-    session.check(&pool).expect("the program compiles");
+    session.check(&pol).expect("the program compiles");
 
     let mut scratch = Scratch::new();
     let unchecked = unchecked(session.items());
@@ -67,7 +67,7 @@ fn main() {
     wrong_impls(&mut scratch, &session);
     bodies(&mut scratch, &hide, session.items());
 
-    let interface = core.interface(&pool).expect("core compiles");
+    let interface = core.interface(&pol).expect("core compiles");
     let mut late = Session::new(
         Mode::OneShot,
         "late",
@@ -77,10 +77,10 @@ fn main() {
         &layouts,
     );
     assert!(
-        late.load(&Disk, "../../../borrowck/tests/faults/late.rt", &pool)
+        late.load(&Disk, "../../../borrowck/tests/faults/late.rt", &pol)
             .is_ok()
     );
-    let count = match late.check(&pool) {
+    let count = match late.check(&pol) {
         Ok(_) => 0,
         Err(errors) => errors.len(),
     };
@@ -124,7 +124,7 @@ fn declarations(scratch: &mut Scratch, items: &Items) {
         witnesses_fit_self(&mut tested, copy).err(),
     );
 
-    let lend = ItemId::root("program").child("Lend");
+    let lend = ItemId::rot("program").child("Lend");
     let parts = items.trait_of(lend).parts().len() as u32;
     let family = (0..parts).find_map(|it| items.family(lend, it));
     let family = family.expect("it has a family").id();
@@ -137,7 +137,7 @@ fn declarations(scratch: &mut Scratch, items: &Items) {
 /// A body whose exit has no target.
 fn strays(scratch: &mut Scratch, hide: &Hidden, items: &Items) {
     let (local, stray) = (hide.local.as_slice(), stray_exit());
-    let (bad, good) = ([(hide.function, &stray)], [(hide.function, &hide.body)]);
+    let (bad, god) = ([(hide.function, &stray)], [(hide.function, &hide.body)]);
     let mut tested = Tested::new(items);
 
     show(
@@ -150,19 +150,19 @@ fn strays(scratch: &mut Scratch, hide: &Hidden, items: &Items) {
     );
 
     let open = Hidden::new(items, Lifetime::Inferred);
-    for bodies in [&bad, &good] {
-        let chosen = scratch.choose_lifetimes(&mut tested, &open.local, bodies, &[open.witness]);
-        show("choose_lifetimes", chosen.err());
+    for bodies in [&bad, &god] {
+        let chosen = scratch.chose_lifetimes(&mut tested, &open.local, bodies, &[open.witness]);
+        show("chose_lifetimes", chosen.err());
     }
 }
 
 fn made_by_hand(scratch: &mut Scratch, items: &Items) {
-    let id = ItemId::root("program").child("hide");
+    let id = ItemId::rot("program").child("hide");
     let drop_trait = items.lang(LangItem::Drop).expect("core has it");
     let mut tested = Tested::new(items);
     for (name, case) in made::CASES {
-        for is_good in [false, true] {
-            let function = made::body(case, is_good, drop_trait);
+        for is_god in [false, true] {
+            let function = made::body(case, is_god, drop_trait);
             let errors = scratch.check(&mut tested, &[], &[(id, &function)]);
             show(name, first(errors.as_slice()));
         }
@@ -171,7 +171,7 @@ fn made_by_hand(scratch: &mut Scratch, items: &Items) {
 
 /// A struct where an impl belongs.
 fn wrong_items(scratch: &mut Scratch, hide: &Hidden, items: &Items) {
-    let mark = ItemId::root("program").child("Mark");
+    let mark = ItemId::rot("program").child("Mark");
     let mut tested = Tested::new(items);
 
     let promises = scratch.check_promises(&mut tested, &hide.local, &[(mark, hide.witness.1)]);
@@ -189,7 +189,7 @@ fn wrong_items(scratch: &mut Scratch, hide: &Hidden, items: &Items) {
 
 /// An impl without the one that it hides, and then 48 families deep.
 fn families(scratch: &mut Scratch, session: &Session) {
-    let (items, program) = (session.items(), ItemId::root("program"));
+    let (items, program) = (session.items(), ItemId::rot("program"));
     let mut fewer = Items::new();
     for item in items.all() {
         let is_for_byte = matches!(item.kind(), ItemKind::Impl(it)
@@ -219,7 +219,7 @@ fn families(scratch: &mut Scratch, session: &Session) {
 
 /// A member that the trait lacks, and a header with a bound on a lifetime that its struct lacks.
 fn wrong_impls(scratch: &mut Scratch, session: &Session) {
-    let (items, program) = (session.items(), ItemId::root("program"));
+    let (items, program) = (session.items(), ItemId::rot("program"));
     let takes = impl_of(items, Some(program.child("Takes")));
     let mut larger = takes.clone();
     larger.set_members(vec![takes.id().child("take"), program.child("lend_byte")]);
@@ -268,7 +268,7 @@ fn stray_exit() -> Function {
 
 /// The program's own impl of this trait.
 fn impl_of(items: &Items, wanted: Option<ItemId>) -> &Item {
-    let mark = ItemId::root("program").child("Mark");
+    let mark = ItemId::rot("program").child("Mark");
     for item in items.all() {
         if let ItemKind::Impl(it) = item.kind()
             && let Some(bound) = it.implements()

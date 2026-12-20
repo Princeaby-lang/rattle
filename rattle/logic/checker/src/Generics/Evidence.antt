@@ -12,9 +12,9 @@ from RattleChecker.Contracts {𝓁} use method_in
 from RattleChecker.Generics.GenericImpls {𝓁} use AreSame, HasHeight, Implementation, by_generic_impl
 from RattleChecker.Generics.GenericRules {𝓁} use IsGeneric
 from RattleContracts.Forms.Facts use by_fact
-from RattleContracts.Proofs.Parts {𝓁} use within_depth
+from RattleContracts.Profs.Parts {𝓁} use within_depth
 from RattleDenotation.Expressions use method_of
-from RattleDescriptions.Calls use Floor
+from RattleDescriptions.Calls use Flor
 from RattleDescriptions.Function {𝓁} use
     Constraint, FunctionContract, callee_at, method_is, part_is, relaxed
 from RattleDescriptions.Mode {𝓁} use IsBelow, Relaxation, relax
@@ -24,14 +24,14 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Known use known_part, known_parts
 from RattleStatements.Goal {𝓁} use IsMet, MayRoam
-from RattleStatements.Proofs.Calls {𝓁} use met_above
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
+from RattleStatements.Profs.Calls {𝓁} use met_above
+from RattleStatements.Profs.Flors {𝓁} use same_flor
 from RattleStatements.Use {𝓁} use calls_function, calls_partially
 from RattleTyping.Givens {𝓁} use
-    Calls, Givens, IsWantedTotal, Shown, and_constraints, constraint_at, floor_at, instance_at,
+    Calls, Givens, IsWantedTotal, Shown, and_constraints, constraint_at, flor_at, instance_at,
     known_items, met_at, no_constraints
 from RattleTyping.Relaxed {𝓁} use
-    ShownAs, as_stated, during_in, floor_as_stated, from_stated, relaxed_method, relaxed_partially,
+    ShownAs, as_stated, during_in, flor_as_stated, from_stated, relaxed_method, relaxed_partially,
     unrelaxed
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
@@ -66,15 +66,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   IsKnownPart G (relaxed _ c) = IsKnownPart G c
   IsKnownPart _ _ = ⊥
 
-  pub part_is_met : (G : Givens) (floor : Floor) (c : Constraint)
+  pub part_is_met : (G : Givens) (flor : Flor) (c : Constraint)
       → IsKnownPart G c
-      → IsMet G.basics G.budget.wanted.is_total floor c
+      → IsMet G.basics G.budget.wanted.is_total flor c
   part_is_met G _ (part_is w index part) same = record {
     satisfied =
         by_fact (within_depth w index (known_parts (known_items G) w index part (same refl)));
   }
-  part_is_met G floor (relaxed how c) has = record {
-    satisfied = (part_is_met G (relax how floor) c has).satisfied;
+  part_is_met G flor (relaxed how c) has = record {
+    satisfied = (part_is_met G (relax how flor) c has).satisfied;
   }
   part_is_met _ _ _ never = absurd never
 
@@ -91,19 +91,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ (G : Givens) (α : Lifetime) (c : Constraint) (kept : Kept G) (i : ℕ) where
     abbrev pub EndsInTime : Type 0
     EndsInTime =
-        during_in c (floor_at G α 0).during
-        ⊑ during_in (constraint_at kept.constraints i) (floor_at G kept.during 0).during
+        during_in c (flor_at G α 0).during
+        ⊑ during_in (constraint_at kept.constraints i) (flor_at G kept.during 0).during
 
     pub kept_is_met : unrelaxed (constraint_at kept.constraints i) ≡ unrelaxed c
         → EndsInTime
-        → IsMet G.basics G.budget.wanted.is_total (floor_at G α kept.shown.height) c
+        → IsMet G.basics G.budget.wanted.is_total (flor_at G α kept.shown.height) c
     kept_is_met same ends =
         let is_total = G.budget.wanted.is_total in
         let own = constraint_at kept.constraints i in
-        let long = floor_at G kept.during kept.shown.height in
-        let short = floor_at G α kept.shown.height in
-        let rest = same_floor long in
-        let below : IsBelow (floor_as_stated own long) (floor_as_stated c short) = record {
+        let long = flor_at G kept.during kept.shown.height in
+        let short = flor_at G α kept.shown.height in
+        let rest = same_flor long in
+        let below : IsBelow (flor_as_stated own long) (flor_as_stated c short) = record {
           measure = rest.measure;
           generic = rest.generic;
           during = ends;

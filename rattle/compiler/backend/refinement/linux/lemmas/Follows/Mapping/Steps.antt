@@ -39,7 +39,7 @@ from RattleThreads.Runs use ProcessSteps, is_being_filled, is_pinned, service_of
 from X86.Base.Bits use toNat
 from X86.State.Translation use AccessKind
 use X86.Std.Option
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use AllocVerdict, KernelChoice
 use X86User.Linux.Mm.Allocator
 from X86User.Linux.Mm.Allocator use
@@ -57,7 +57,7 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, ask, exit, ret
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -86,7 +86,7 @@ pub record Retasks {setup : Setup} (now : Scene setup) (id : ThreadId)
 
 -- Pages may come and go, but no byte that stays is changed.
 pub record KeepsBytes (old new : Pages) (before after : ℕ → ℕ)
-    (was_stable is_stable : ThreadId → ℕ → Bool) : Type 0 where
+    (was_stable is_stable : ThreadId → ℕ → Bol) : Type 0 where
   pub same_bytes : (address : ℕ) → old.is_present address ≡ true → after address ≡ before address
   pub same_frames : (address : ℕ)
       → old.is_present address ≡ true
@@ -100,7 +100,7 @@ pub record KeepsBytes (old new : Pages) (before after : ℕ → ℕ)
   pub less_stable :
       (id : ThreadId) (address : ℕ) → is_stable id address ≡ true → was_stable id address ≡ true
 
-pub bytes_unchanged : (pages : Pages) (ram : ℕ → ℕ) (stable : ThreadId → ℕ → Bool)
+pub bytes_unchanged : (pages : Pages) (ram : ℕ → ℕ) (stable : ThreadId → ℕ → Bol)
     → KeepsBytes pages pages ram ram stable stable
 bytes_unchanged _ _ _ = record {
   same_bytes = λ _ _. refl;
@@ -111,7 +111,7 @@ bytes_unchanged _ _ _ = record {
 }
 
 kept_in_place :
-    {old new : Pages} {ram : ℕ → ℕ} {was_stable is_stable : ThreadId → ℕ → Bool} (memory : Buffered)
+    {old new : Pages} {ram : ℕ → ℕ} {was_stable is_stable : ThreadId → ℕ → Bol} (memory : Buffered)
     → new.image ≡ old.image
     → KeepsBytes old new memory.ram ram was_stable is_stable
     → KeepsMemory old new memory (record memory { ram = ram }) was_stable is_stable
@@ -126,12 +126,12 @@ kept_in_place {new} {ram} _ same_image kept = record {
 -- What a step does to the middle machine, and to the ghost state.
 pub record Change (setup : Setup) : Type 0 where
   pub tasks : ThreadId → Task (processor_of setup)
-  pub mapped : ℕ → Bool
-  pub leaving : ℕ → Bool
-  pub stable : ThreadId → ℕ → Bool
+  pub mapped : ℕ → Bol
+  pub leaving : ℕ → Bol
+  pub stable : ThreadId → ℕ → Bol
   pub ram : ℕ → ℕ
   pub ledger : Ledger
-  pub has_stack : Bool
+  pub has_stack : Bol
   pub main_stack : Range
   pub reserved : Reservations
 
@@ -167,7 +167,7 @@ mod _ {setup : Setup} where
 
   -- The part of a step that is about pages.
   pub record Repages (slot : ℕ) (now : Scene setup) (layout : Layout) (reserved : Reservations)
-      (mapped gone : ℕ → Bool) (stable : ThreadId → ℕ → Bool) (ram : ℕ → ℕ) (has_stack : Bool)
+      (mapped gone : ℕ → Bol) (stable : ThreadId → ℕ → Bol) (ram : ℕ → ℕ) (has_stack : Bol)
       (stack : Range) (growth : Growth) : Type 0 where
     pub is_layout : IsLayout setup.loading layout reserved mapped has_stack growth
     pub movable : AreMovable layout reserved mapped has_stack stack
@@ -285,7 +285,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
                   | inl it ↦ inl (same ∙ it)
                   | inr it ↦ inr (it.0, same ∙ it.1)
                 ];
-                mood = knows.mood;
+                mod = knows.mod;
                 reserved =
                     still_reserves (layout_of now.kernel) (layout_with now.kernel.vdsoMap mm)
                       now.reserved change.reserved other theirs.reserved
@@ -298,7 +298,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
         knows = record {
           seat = sees.knows.seat;
           task = own;
-          mood = sees.knows.mood;
+          mod = sees.knows.mod;
           reserved = reserves;
           drained = sees.knows.drained;
           seen = (subst (IsWithin stay.local.seen) same_pins.1 sees.knows.seen.0,
@@ -311,7 +311,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
         guards = λ _ _ guarded. (same_pins.2 ∙ guarded.0,
             λ address inside. elim (guarded.1 address inside) [
               | inl it ↦ inl (it.0,
-                  grind_qf only (ap (λ (pinned : ℕ → Bool). pinned address) same_pins.0, it.1))
+                  grind_qf only (ap (λ (pinned : ℕ → Bol). pinned address) same_pins.0, it.1))
               | inr it ↦ inr (it.0, sym (λ i. same_pins.1 i address) ∙ it.1)
             ]);
       }
@@ -397,7 +397,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
 
 pub gives :
     {setup : Setup} (slot : ℕ) (id : ThreadId) (registers : Registers) (service : Service)
-    (is_drained : Bool) (word : U64) (result : ℤ)
+    (is_drained : Bol) (word : U64) (result : ℤ)
     → from_bits i64 (toNat word) ≡ result
     → sleeps_on {processor = processor_of setup} (in_kernel registers service (answered result))
       ≡ none
@@ -534,9 +534,9 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
               now.events
               (Returns (allocation now.kernel.mm verdict found)))
       → Wp slot Returns Fails (allocate (allocator_of setup) hint limit want give) stay
-  unfolding allocate choose onMm Allocator.settle
+  unfolding allocate chose onMm Allocator.settle
   wp_allocate {stay} {Returns} hint limit want give h = wp_bind _ _ (
-      wp_request (KernelReq.choose (KernelChoice.verdict hint.first hint.count limit)) λ picked _.
+      wp_request (KernelReq.chose (KernelChoice.verdict hint.first hint.count limit)) λ picked _.
         wp_bind _ _ (
           wp_get_modify _ λ now sees.
             let mm = now.kernel.mm in

@@ -25,7 +25,7 @@ from RattleGenerated.Prelude use ⊤
 from RattleLemmas.Options use IsSome
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Option use Option, some as Some
 from std.Path use ◌≡◌
 
@@ -41,7 +41,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   FindsValue (Rvalue.Reborrow place) = IsWritable world lang it place
   FindsValue _ = ⊤
 
-  abbrev pub FindsPlace : (may_await : Bool) → Statement → Type 0
+  abbrev pub FindsPlace : (may_await : Bol) → Statement → Type 0
   FindsPlace _ (Statement.Assign _ value) = FindsValue value
   FindsPlace _ (Statement.Write place _) = IsWritable world lang it place
   FindsPlace _ (Statement.Replace place _ _) = IsStored world lang it place
@@ -53,7 +53,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
       IsTrue may_await × IsTrue (is_in_memory world lang it its.future)
   FindsPlace _ _ = ⊤
 
-  pub record IsLocated (may_await : Bool) : Type 0 where
+  pub record IsLocated (may_await : Bol) : Type 0 where
     pub flags : All (λ place. is_indexed world lang it place ≡ false) it.tables.flagged
     pub statements : All (λ (node : Node). FindsPlace may_await node.statement) it.tables.nodes
 
@@ -81,7 +81,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
   HasTerms (Statement.Await its _) = ShowsLang world lang it LangItem.Future 2 its.witness
   HasTerms _ = ⊤
 
-  pub record IsErasable (may_await : Bool) : Type 0 where
+  pub record IsErasable (may_await : Bol) : Type 0 where
     pub settled : IsSettled world it.table it.generics (lang LangItem.Drop)
     pub families : FitsFamilies world it.table it.generics false
     pub drops : HasDrops world lang it
@@ -97,7 +97,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) where
     pub layouts :
         All (λ (node : Node). IsTrue (is_laid_out world lang it node.statement)) it.tables.nodes
 
-  -- What the typed body's table calls a slice is one here too.
+  -- What the typed body's table calls a slice is one here to.
   abbrev pub KeepsSlices : LangItems → Types.Table → (number : Ty → Types.Ty) → Type 0
   KeepsSlices known table number =
       (place : Place) (entry : Entry)

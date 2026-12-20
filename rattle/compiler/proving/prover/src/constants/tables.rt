@@ -15,10 +15,10 @@ use types::{ClosedItems, Initializer, Item, ItemRef, KindRef, Lifetime, Owner, T
 pub(super) struct Held {
     pub(super) id: ItemId,
     model: Option<Term>,
-    pub(super) is_proved: bool,
+    pub(super) is_proved: bol,
 }
 
-/// A trait's constant is read by a function like a `final` one. An impl's has its own too, unless it is a scalar.
+/// A trait's constant is read by a function like a `final` one. An impl's has its own to, unless it is a scalar.
 /// So does an inherent constant that forwards a trait's.
 #[never_panics]
 pub(super) fn function_for(item: ItemRef<'_>) -> Option<Item> {
@@ -41,7 +41,7 @@ pub(super) fn function_for(item: ItemRef<'_>) -> Option<Item> {
 
 /// Whether it is an impl's value of a stated constant, or the default, and doesn't come from a parameter.
 #[never_panics]
-pub(super) fn is_in_static(item: ItemRef<'_>) -> bool {
+pub(super) fn is_in_static(item: ItemRef<'_>) -> bol {
     let Some((owner, initializer)) = item.get().constant() else {
         return false;
     };
@@ -56,7 +56,7 @@ pub(super) fn is_in_static(item: ItemRef<'_>) -> bool {
 
 /// Other than `'static`.
 #[never_panics]
-fn has_lifetime(ty: TypeRef<'_>) -> bool {
+fn has_lifetime(ty: TypeRef<'_>) -> bol {
     let mut pending = vec![ty];
     while let Some(part) = pending.pop() {
         if part
@@ -156,7 +156,7 @@ pub fn add_held(plan: &mut Plan<'_>) {
     }
 }
 
-/// The proof of such a static's goal.
+/// The prof of such a static's goal.
 #[never_panics]
 pub fn prove_static(plan: &Plan<'_>, it: &Declared) -> Option<Term> {
     let variable = |name: &str| Term::Variable(base::Name::new(name));
@@ -167,7 +167,7 @@ pub fn prove_static(plan: &Plan<'_>, it: &Declared) -> Option<Term> {
         .apply(variable("hold"));
 
     let is_wide = plan.has_negative_word(it.id());
-    let mut proof = of_holding(if is_wide {
+    let mut prof = of_holding(if is_wide {
         "holds_it_if_wide"
     } else {
         "holds_it"
@@ -179,25 +179,25 @@ pub fn prove_static(plan: &Plan<'_>, it: &Declared) -> Option<Term> {
     .apply(linking("refl"))
     .apply(linking("refl"));
     if is_wide {
-        proof = proof.apply(linking("refl"));
+        prof = prof.apply(linking("refl"));
     }
-    proof = proof.apply(Term::lambda("_", linking("refl")));
+    prof = prof.apply(Term::lambda("_", linking("refl")));
 
     let builtins = Term::project(Term::project(variable("basics"), "runtime"), "builtins");
-    proof = Term::LetInstance(Box::new(builtins), Box::new(proof));
+    prof = Term::LetInstance(Box::new(builtins), Box::new(prof));
     for name in ["hold", "callees", "basics"] {
-        proof = Term::lambda(name, proof);
+        prof = Term::lambda(name, prof);
     }
-    Some(proof)
+    Some(prof)
 }
 
-/// The proof of the goal of a function that reads a table.
+/// The prof of the goal of a function that reads a table.
 #[never_panics]
 pub fn prove_reader(function: &Planned, callee: &Callee<'_>) -> Term {
-    let proofs = base::ItemPath::root("RattleChecker").child("Proofs");
+    let profs = base::ItemPath::rot("RattleChecker").child("Profs");
     let fits = Term::pair(linking("refl"), linking("refl"));
     let computes = Term::lambda("_", Term::lambda("_", linking("refl")));
-    Term::global(&proofs.child("Constants").child("Tables"), "reader_holds")
+    Term::global(&profs.child("Constants").child("Tables"), "reader_holds")
         .apply(function.cite(Library::Goals, "uses"))
         .apply(function.cite(Library::Src, ""))
         .apply(callee.summary.library().cite(callee.item(), "contract"))

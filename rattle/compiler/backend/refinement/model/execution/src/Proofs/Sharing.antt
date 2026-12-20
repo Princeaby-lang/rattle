@@ -5,14 +5,14 @@
 
 from Prim.Native.Nat use ℕ
 from RattleX86Execution.Environment use Environment, IsPaging, Post, Wp
-from RattleX86Execution.Proofs.Rules use Wp-lift
-from RattleX86Execution.Proofs.Trees use TreeWp-ask, TreeWp-raise, TreeWp-ret
+from RattleX86Execution.Profs.Rules use Wp-lift
+from RattleX86Execution.Profs.Trees use TreeWp-ask, TreeWp-raise, TreeWp-ret
 from RattleX86Execution.Sharing use
     Becomes, Finds, FromNowOn, PagesOr, Rely, SharedWp, asks, pages, read_only, returns
 from RattleX86Execution.Trees use TreeWp
 from X86.Base.Address use Contents
 from X86.Config.Choice use Choice
-from X86.Init use Bool, List, [], false, refl, true, if◌then◌else◌, ◌∷◌, ◌≡◌
+from X86.Init use Bol, List, [], false, refl, true, if◌then◌else◌, ◌∷◌, ◌≡◌
 use X86.Machine.Prog
 from X86.Machine.Prog use Prog
 from X86.Sem.Interleave use
@@ -20,7 +20,7 @@ from X86.Sem.Interleave use
 use X86.Sem.Sem
 from X86.State.Regs use Regs
 from X86.Std.List use length, map
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from std.Path use subst
 
 mod _ {rely : Rely} where
@@ -96,7 +96,7 @@ mod _ {env : Environment} {rely : Rely} {A : Type 0} {Then : A → Contents → 
       SharedWp-bind finds λ found later step lasts.
         SharedWp_later (rest found (lasts later (Becomes_refl later))) step
 
-  pub SharedWp-if : (test : Bool) {yes no : Prog A}
+  pub SharedWp-if : (test : Bol) {yes no : Prog A}
       → (test ≡ true → SharedWp env rely Then yes now)
       → (test ≡ false → SharedWp env rely Then no now)
       → SharedWp env rely Then (if test then yes else no) now
@@ -115,7 +115,7 @@ mod _ {env : Environment} {rely : Rely} {now : Contents} where
   unfolding Prog.shows Prog.request
   Finds-shows _ = asks tt Becomes_refl λ _ _ _ _. returns λ _ _. tt
 
-  pub Finds-showsIf : (choice : Choice) (matters : Bool)
+  pub Finds-showsIf : (choice : Choice) (matters : Bol)
       → Finds env rely now (Prog.showsIf choice matters) λ _. Unit
   Finds-showsIf choice true = Finds-shows choice
   Finds-showsIf _ false = Finds-ret tt
@@ -126,9 +126,9 @@ mod _ {env : Environment} {rely : Rely} {now : Contents} where
       SharedWp-if (eqb bound 0) (λ _. Finds-ret tt)
         λ _. asks tt Becomes_refl λ _ _ _ _. returns λ _ _. tt
 
-  pub Finds-anyBool : Finds env rely now Prog.anyBool λ _. Unit
-  unfolding Prog.anyBool
-  Finds-anyBool = SharedWp-Finds (Finds-anyUpTo 1) λ _ _. Finds-ret tt
+  pub Finds-anyBol : Finds env rely now Prog.anyBol λ _. Unit
+  unfolding Prog.anyBol
+  Finds-anyBol = SharedWp-Finds (Finds-anyUpTo 1) λ _ _. Finds-ret tt
 
   pub Finds-reorders : {A : Type 0} (choice : Choice) (items : List A)
       → Finds env rely now (Prog-reorders choice items) λ _. Unit
@@ -137,13 +137,13 @@ mod _ {env : Environment} {rely : Rely} {now : Contents} where
       SharedWp-if (leb (length items) 1) (λ _. Finds-ret tt) λ _. Finds-shows choice
 
   pub SharedWp_either_way :
-      {A : Type 0} {Then : A → Contents → Type 0} {choose : Prog Bool} {next : Bool → Prog A}
-      → Finds env rely now choose (λ _. Unit)
+      {A : Type 0} {Then : A → Contents → Type 0} {chose : Prog Bol} {next : Bol → Prog A}
+      → Finds env rely now chose (λ _. Unit)
       → SharedWp env rely Then (next true) now
       → SharedWp env rely Then (next false) now
-      → SharedWp env rely Then (Prog.bind choose next) now
-  SharedWp_either_way chooses on_true on_false =
-      SharedWp-Finds chooses (elim [ true ↦ λ _. on_true | false ↦ λ _. on_false ])
+      → SharedWp env rely Then (Prog.bind chose next) now
+  SharedWp_either_way choses on_true on_false =
+      SharedWp-Finds choses (elim [ true ↦ λ _. on_true | false ↦ λ _. on_false ])
 
 -- ## Interleaving
 
@@ -158,10 +158,10 @@ mod _ {env : Environment} {rely : Rely} {A B : Type 0} {Second : B → Contents 
   unfolding Prog-overtake
   SharedWp-overtake {now} (returns holds) resumes = resumes _ now (Becomes_refl now) (returns holds)
   SharedWp-overtake {now} (pages holds) resumes =
-      SharedWp_either_way Finds-anyBool (pages holds)
+      SharedWp_either_way Finds-anyBol (pages holds)
         (resumes _ now (Becomes_refl now) (pages holds))
   SharedWp-overtake {now} (asks allowed guarantee rest) resumes =
-      SharedWp_either_way Finds-anyBool
+      SharedWp_either_way Finds-anyBol
         (asks allowed guarantee λ later step answer fits.
           SharedWp-overtake (rest later step answer fits) λ left last more.
             resumes left last (Becomes_trans step (Becomes_trans (guarantee later) more)))

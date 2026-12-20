@@ -41,7 +41,7 @@ pub const fn null_mut<T>() -> *mut T
 
 /// Whether the two have one address.
 #[inline]
-pub fn eq<T>(one: *const T, other: *const T) -> bool
+pub fn eq<T>(one: *const T, other: *const T) -> bol
     ensures { result ≡ true ↔ (one.address ≡ other.address) }
 {
     one.addr() == other.addr()
@@ -49,7 +49,7 @@ pub fn eq<T>(one: *const T, other: *const T) -> bool
 
 /// The same, for pointers to two types.
 #[inline]
-pub fn addr_eq<T, U>(one: *const T, other: *const U) -> bool
+pub fn addr_eq<T, U>(one: *const T, other: *const U) -> bol
     ensures { result ≡ true ↔ (one.address ≡ other.address) }
 {
     one.addr() == other.addr()
@@ -86,7 +86,7 @@ impl<T> *mut T {
     }
 
     #[inline]
-    pub fn is_null(self) -> bool
+    pub fn is_null(self) -> bol
         ensures { result ≡ true ↔ self.address ≡ 0 }
     {
         intrinsics::addr(self) == 0
@@ -114,7 +114,7 @@ pub const unsafe fn read<T>(source: *const T) -> T
     ghost model: { specs.Model }
     requires* { specs.value_at T-name source model }
     ensures* { specs.fact (result-model ≡ model) }
-    ensures* { specs.room_at T-name source }
+    ensures* { specs.rom_at T-name source }
 {
     unsafe { intrinsics::load(source) }
 }
@@ -122,7 +122,7 @@ pub const unsafe fn read<T>(source: *const T) -> T
 /// Moves a value into memory, without dropping what was there.
 #[inline]
 pub const unsafe fn write<T>(target: *mut T, value: T)
-    requires* { specs.room_at T-name target }
+    requires* { specs.rom_at T-name target }
     ensures* { specs.value_at T-name target value-model }
 {
     unsafe { intrinsics::store(target, value) }
@@ -134,8 +134,8 @@ pub unsafe fn copy_nonoverlapping<T>(source: *const T, target: *mut T, count: us
     ghost models: { List specs.Model }
     requires { length models ≡ count }
     requires* { specs.values_at T-name source models }
-    requires* { specs.rooms_at T-name target count }
-    ensures* { specs.rooms_at T-name source count }
+    requires* { specs.roms_at T-name target count }
+    ensures* { specs.roms_at T-name source count }
     ensures* { specs.values_at T-name target models }
     spec { λ run. limited_to (λ _ _ _ _. no_effects) this-clauses run }
 {
@@ -162,7 +162,7 @@ pub unsafe fn drop_in_place<T: Drop>(target: *mut T)
     ghost value: { specs.Ends → T }
     requires* { specs.value_at T-name target model }
     requires* { specs.fact (value ≡ λ ends. T-decode ends model) }
-    ensures* { specs.room_at T-name target }
+    ensures* { specs.rom_at T-name target }
     ensures { T-Drop.dropped (value this-call.ends) }
     total_if { T-Drop.drop-total_if this-call (value this-call.ends) }
     panics_only_if { T-Drop.drop-allows this-call (value this-call.ends) panic }

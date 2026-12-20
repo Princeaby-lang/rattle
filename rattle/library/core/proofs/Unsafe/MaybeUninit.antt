@@ -8,13 +8,13 @@ from Prim.Native.Nat use ℕ
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Unsafe.Slot.Borrowing {𝓁} use closing, opening
+from Rattle.core.crate.profs.Unsafe.Slot.Borrowing {𝓁} use closing, opening
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, scalar_owned
-from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use room_lends, room_owns
-from Rattle.core.specs.Lemmas.Unsafe.Memory.Rooms {𝓁} use
-    IsLaid, empty_owned, filled_in, filled_out, inner, inner_below, laid_above, outer, read_as_room,
-    room_id, room_in, room_meaning, room_out, same_outer, value_in, value_out
+from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use rom_lends, rom_owns
+from Rattle.core.specs.Lemmas.Unsafe.Memory.Roms {𝓁} use
+    IsLaid, empty_owned, filled_in, filled_out, inner, inner_below, laid_above, outer, read_as_rom,
+    rom_id, rom_in, rom_meaning, rom_out, same_outer, value_in, value_out
 from Rattle.core.specs.Lemmas.Unsafe.Memory.SlotLayout {𝓁} use is_slot_for
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Slots {𝓁} use
     AreSlots, Slot, any_out, are_slots, empty_in, full_by_clause, full_in, full_out, slots_agree
@@ -42,7 +42,7 @@ from RattleOwnership.Meaning {𝓁} use own, place, shared
 from RattleOwnership.Model use Model, left_of, nil, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, Subtype, concrete_of, elastic, item
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -52,7 +52,7 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use IsPlace, first_value, pointer_of
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use
-    lent_typed, lent_without_niche, points_join, points_room, points_split, points_without_niche
+    lent_typed, lent_without_niche, points_join, points_rom, points_split, points_without_niche
 from RattleSep.Places.Padding {𝓁} use any_smaller, pick_share, share_then
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Statements.Accesses {𝓁} use leaving_blank
@@ -61,19 +61,19 @@ from RattleSep.Statements.Scalars use as_raw
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc', comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTypes.Builtin.Shared {𝓁} use
     freeze_bytes, lent_place, place_lent, readable, ref_in, ref_out, some_twice
 from RattleTypes.Lifetime use meet_left
 from RattleTypes.Pin {𝓁} use never_pinned
 from RattleTypes.Rules.Borrows {𝓁} use borrow_iff, fractured_included, fractured_twice
 from RattleTypes.Rules.Ownership {𝓁} use
-    Converts, Shares, from_borrow, look, share, shared_included, shared_subtype, shared_twice
+    Converts, Shares, from_borrow, lok, share, shared_included, shared_subtype, shared_twice
 from RattleTypes.Slice.References {𝓁} use mut_onto
 from RattleTyping.Givens {𝓁} use use_among
 from std.List use [], ◌∷◌
@@ -83,24 +83,24 @@ from std.Path use ap, refl, subst, sym, ◌≡◌
 pub mem-maybe_uninit-MaybeUninit-agrees-by_hand : goals.mem-maybe_uninit-MaybeUninit-agrees
 mem-maybe_uninit-MaybeUninit-agrees-by_hand _ _ π _ _ _ each = slots_agree π each
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_meaning) where
-  abbrev Room : (arguments : Name) → Name
-  Room a = item (outer a) room_id a
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines rom_id rom_meaning) where
+  abbrev Rom : (arguments : Name) → Name
+  Rom a = item (outer a) rom_id a
 
   -- ---- What a reference gives
 
   begins : (ϝ β : Lifetime) (b : Name) (m : Model) (p : Pointer) (q : Share)
-      → Converts ϝ β (flent_place (Room b) q m p) (lent (outer b) (inner b) β m p)
+      → Converts ϝ β (flent_place (Rom b) q m p) (lent (outer b) (inner b) β m p)
   begins _ β b (number n) p q W σ lasts _ = by do
     begin [ "both" ]
-    update [ "both" ] [ "all" ] (freeze_bytes W σ (Room b) q (number n) p lasts)
+    update [ "both" ] [ "all" ] (freeze_bytes W σ (Rom b) q (number n) p lasts)
     v ← obtain "all" itself
     _ ← obtain "all" itself
     have [ "all" ] [ "bytes", "_", "alive" ] itself
-    finish [ "bytes", "alive" ] (mono (choosing _ v itself) itself)
+    finish [ "bytes", "alive" ] (mono (chosing _ v itself) itself)
   begins _ β b (pair m r) p q W σ lasts _ = by do
     let c = outer b
-    let P = flent_place (Room b) q (pair m r) p
+    let P = flent_place (Rom b) q (pair m r) p
     begin [ "both" ]
     update [ "both" ] [ "both" ] (
         from_borrow W σ P lasts (for_each λ v. first _ ⨾ lent_typed c q p v ⨾ for_each λ z. give z.1))
@@ -112,13 +112,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
     update [ "both" ] [ "borrow", "alive" ] (
         borrow_iff W σ P (flent_place (inner b) whole m p) lasts
           (for_each
-              (λ v. choosing _ v (mono (lent_without_niche c q p v λ _. laid.has_no_niche) itself))
+              (λ v. chosing _ v (mono (lent_without_niche c q p v λ _. laid.has_no_niche) itself))
             ⨾ filled_out defined b laid m r p
             ⨾ place_lent m p (inner b))
           (lent_place m p (inner b)
             ⨾ filled_in defined b laid m r p
             ⨾ for_each λ v.
-              choosing _ v (mono (points_without_niche c q p v λ _. laid.has_no_niche) itself)))
+              chosing _ v (mono (points_without_niche c q p v λ _. laid.has_no_niche) itself)))
     update [ "borrow" ] [ "shared" ] (share W β (inner b) whole m p)
     finish [ "shared", "alive" ] (mono (give (laid, is_place)) itself)
 
@@ -126,23 +126,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
   view a κ (pair m _) p = given (IsLaid a × IsPlace (outer a) p) (shared (inner a) κ m p)
   view a κ (number _) p = exists λ v. readable (outer a) κ p v
 
-  room_shares : (ϝ κ : Lifetime) (a : Name) (m : Model) (p : Pointer) (b : Name) (β : Lifetime)
+  rom_shares : (ϝ κ : Lifetime) (a : Name) (m : Model) (p : Pointer) (b : Name) (β : Lifetime)
       → Subtype b a
-      → Shares (item (outer a) room_id b) (room_meaning b) ϝ κ β m p (view a κ m p)
-  room_shares ϝ κ a (number n) p b β below = record {
+      → Shares (item (outer a) rom_id b) (rom_meaning b) ϝ κ β m p (view a κ m p)
+  rom_shares ϝ κ a (number n) p b β below = record {
     begins = λ q.
         subst
-          (λ c. Converts ϝ β (flent_place (item c room_id b) q (number n) p) (lent (outer b) (inner b) β (number n) p))
+          (λ c. Converts ϝ β (flent_place (item c rom_id b) q (number n) p) (lent (outer b) (inner b) β (number n) p))
           (same_outer below) (begins ϝ β b (number n) p q);
     begins_pinned = tt;
     twice = some_twice λ _. fractured_twice _ _;
-    shortens = comm _ _ ⨾ for_each_beside _ _ λ v. choosing _ v (
+    shortens = comm _ _ ⨾ for_each_beside _ _ λ v. chosing _ v (
         comm _ _ ⨾ fractured_included _ _ _ ⨾ along (λ c. readable c κ p v) (same_outer below));
   }
-  room_shares ϝ κ a (pair m r) p b β below = record {
+  rom_shares ϝ κ a (pair m r) p b β below = record {
     begins = λ q.
         subst
-          (λ c. Converts ϝ β (flent_place (item c room_id b) q (pair m r) p) (lent (outer b) (inner b) β (pair m r) p))
+          (λ c. Converts ϝ β (flent_place (item c rom_id b) q (pair m r) p) (lent (outer b) (inner b) β (pair m r) p))
           (same_outer below) (begins ϝ β b (pair m r) p q);
     begins_pinned = tt;
     twice = some_twice λ _. shared_twice (inner b) β m p;
@@ -153,16 +153,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
         ⨾ give (laid_above below z.0, subst (λ c. IsPlace c p) (same_outer below) z.1);
   }
 
-  look_room : {κ : Lifetime} (a : Name) (τ : Token) (m : Model) (p : Pointer)
+  lok_rom : {κ : Lifetime} (a : Name) (τ : Token) (m : Model) (p : Pointer)
       → τ.lifetime ⊑ κ
-      → shared (Room a) κ m p ∗ alive τ ⇛ view a κ m p ∗ alive τ
-  look_room {κ} a τ m p lasts =
-      look (outer a) τ m p _ defined a lasts (room_shares τ.lifetime κ a m p)
+      → shared (Rom a) κ m p ∗ alive τ ⇛ view a κ m p ∗ alive τ
+  lok_rom {κ} a τ m p lasts =
+      lok (outer a) τ m p _ defined a lasts (rom_shares τ.lifetime κ a m p)
 
   -- ---- Copying
 
-  room_copies : (a : Name) → CopyLaws (inner a) → CopyLaws (Room a)
-  room_copies a laws = record {
+  rom_copies : (a : Name) → CopyLaws (inner a) → CopyLaws (Rom a)
+  rom_copies a laws = record {
     is_unpin = never_pinned defined (λ _. refl) _ _;
     twice = elim [
       | number n ↦ λ v. forget ⨾ add_emp ⨾ mono (empty_owned defined a n v) (empty_owned defined a n v)
@@ -172,22 +172,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
     read = λ κ τ. elim [
       | number n ↦ λ p live. by do
           begin [ "both" ]
-          update [ "both" ] [ "bytes", "alive" ] (look_room a τ (number n) p live)
+          update [ "both" ] [ "bytes", "alive" ] (lok_rom a τ (number n) p live)
           v ← obtain "bytes" itself
           update [ "bytes", "alive" ] [ "bytes" ] (
               start_reading (λ q. fpoints (outer a) q p v) τ
                 (record { split = λ q. points_split _ _ _ _; join = λ q. points_join _ _ _ _ _ }) live)
-          finish [ "bytes" ] (choosing _ v (alone ⨾ mono itself (empty_owned defined a n v)))
+          finish [ "bytes" ] (chosing _ v (alone ⨾ mono itself (empty_owned defined a n v)))
       | pair m r ↦ λ p live. by do
           begin [ "both" ]
-          update [ "both" ] [ "shared", "alive" ] (look_room a τ (pair m r) p live)
+          update [ "both" ] [ "shared", "alive" ] (lok_rom a τ (pair m r) p live)
           facts ← obtain "shared" itself
           update [ "shared", "alive" ] [ "all" ] (laws.read κ τ m p live)
           w ← obtain "all" itself
           have [ "all" ] [ "reading", "value" ] (mono (pick_share _ _) itself)
           q ← obtain "reading" itself
           have [ "reading" ] [ "bytes", "back" ]
-              (mono (read_as_room defined a facts.0 q p w facts.1) itself)
+              (mono (read_as_rom defined a facts.0 q p w facts.1) itself)
           v ← obtain "bytes" itself
           reads ← obtain "bytes" itself
           have [ "bytes" ] [ "bytes", "undo" ] itself
@@ -200,18 +200,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
               ⨾ share_then Φ _ _ _
                   (assoc' _ _ _ ⨾ mono (comm _ _ ⨾ applied _) itself ⨾ comm _ _ ⨾ applied _))
           finish [ "reading", "value" ]
-              (choosing _ v (mono itself (value_in defined a m r v (w, reads, facts.0))))
+              (chosing _ v (mono itself (value_in defined a m r v (w, reads, facts.0))))
     ];
   }
 
-  each_room_copies : (U : Name)
+  each_rom_copies : (U : Name)
       → HasHead types.mem-maybe_uninit-MaybeUninit-head U
       → CopyLaws (inner (arguments_of U))
       → CopyLaws U
-  each_room_copies (item _ _ a) e laws =
-      subst CopyLaws (λ i. item (e.1 i) (e.2 i) a) (room_copies a laws)
-  each_room_copies (elastic _ _ _) e _ = absurd (cc only e.0)
-  each_room_copies _ e _ = absurd e
+  each_rom_copies (item _ _ a) e laws =
+      subst CopyLaws (λ i. item (e.1 i) (e.2 i) a) (rom_copies a laws)
+  each_rom_copies (elastic _ _ _) e _ = absurd (cc only e.0)
+  each_rom_copies _ e _ = absurd e
 
   -- ---- As a slot
 
@@ -220,13 +220,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (defined : Defines room_id room_mean
   as_slot (number _) = nil
 
   mod _ (a : Name) (laid : IsLaid a) (slots : AreSlots (inner a)) (p : Pointer) where
-    to_slot : (m : Model) → place (Room a) m p ⊢ place (Slot (inner a)) (as_slot m) p
+    to_slot : (m : Model) → place (Rom a) m p ⊢ place (Slot (inner a)) (as_slot m) p
     to_slot (pair m r) = filled_out defined a laid m r p ⨾ full_in slots m r p
-    to_slot (number n) = room_out defined a laid (number n) p ⨾ empty_in slots p
+    to_slot (number n) = rom_out defined a laid (number n) p ⨾ empty_in slots p
 
-    from_slot : (m : Model) → place (Slot (inner a)) m p ⊢ place (Room a) m p
+    from_slot : (m : Model) → place (Slot (inner a)) m p ⊢ place (Rom a) m p
     from_slot (pair m r) = full_out slots m r p ⨾ filled_in defined a laid m r p
-    from_slot (number n) = any_out slots (number n) p ⨾ room_in defined a laid n p
+    from_slot (number n) = any_out slots (number n) p ⨾ rom_in defined a laid n p
 
 seen_as_slot : {A : Type 0} (f : Ends → Model → A) (π : Ends) (m : Model)
     → decode f π (elim m [ pair x r ↦ pair x r | number _ ↦ nil ]) ≡ decode f π m
@@ -236,13 +236,13 @@ seen_as_slot _ _ (number _) = refl
 pub mem-maybe_uninit-MaybeUninit-threads-by_hand : goals.mem-maybe_uninit-MaybeUninit-threads
 mem-maybe_uninit-MaybeUninit-threads-by_hand D K a =
     let instance declarations = D in
-    (room_owns _, room_lends _, λ is_sync sends. room_owns _ (sends.each _ is_sync))
+    (rom_owns _, rom_lends _, λ is_sync sends. rom_owns _ (sends.each _ is_sync))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub mem-maybe_uninit-impl-Copy-for-MaybeUninit-T-by_hand :
       goals.mem-maybe_uninit-impl-Copy-for-MaybeUninit-T
   mem-maybe_uninit-impl-Copy-for-MaybeUninit-T-by_hand _ _ _ has U is_it parts =
-      each_room_copies has.0 U is_it.lower (parts 0)
+      each_rom_copies has.0 U is_it.lower (parts 0)
 
   pub mem-maybe_uninit-MaybeUninit-impl-Drop-drop-by_hand :
       goals.mem-maybe_uninit-MaybeUninit-impl-Drop-drop
@@ -265,8 +265,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "pre" ] refl (
-              choosing _ nil (
-                points_room _ _ _
+              chosing _ nil (
+                points_rom _ _ _
                 ⨾ alone
                 ⨾ mono itself (scalar_owned G Ty.unit Value.unit)
                 ⨾ with_clause λ _. tt))
@@ -289,7 +289,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [] refl (
-              choosing _ nil (empty_owned defined (arguments_of U) 0 _ ⨾ with_clause λ _. refl))
+              chosing _ nil (empty_owned defined (arguments_of U) 0 _ ⨾ with_clause λ _. refl))
 
   pub mem-maybe_uninit-impl-MaybeUninit-T-as_mut_ptr-by_hand :
       goals.mem-maybe_uninit-impl-MaybeUninit-T-as_mut_ptr
@@ -314,7 +314,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "ended" ] refl (
-              choosing _ _ (
+              chosing _ _ (
                 add_emp
                 ⨾ mono (scalar_owned G Ty.raw_pointer (ptr (pointer_of v)))
                     (to_clause λ π e. ap (decode x.T.decode π) e)))
@@ -343,14 +343,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "pre" ] [ "self" ]
               (first _ ⨾ first _ ⨾ ref_out κ U self v ⨾ along (λ y. shared U κ y p) (sym is_full))
           update [ "self", "alive" ] [ "self", "alive" ] (
-              look_room defined (arguments_of U) τ (pair m (right_of self)) p
+              lok_rom defined (arguments_of U) τ (pair m (right_of self)) p
                 (⊑_trans lasts (meet_left κ B.witnesses.during)))
           _ ← obtain "self" itself
           naming_pointer 0 refl as_raw
           past_copies refl
           returning refl
           leaving [ "self" ] refl (
-              choosing _ m (
+              chosing _ m (
                 ref_in κ T m (ptr p)
                 ⨾ with_clause λ π. ap (decode x.T.decode π) (sym is_full)))
 
@@ -364,7 +364,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let slots =
         are_slots x.T.name (has contracts.slot-Slot-ownership refl)
           (K.has_types types.slot-Slot-head.id _ refl) refl in
-      let declared = K.has_types room_id _ refl in
+      let declared = K.has_types rom_id _ refl in
       implementing src.mem-maybe_uninit-impl-MaybeUninit-T-as_slot [ concrete_of x.T.name ]
         (goal_contract private.mem-maybe_uninit-impl-MaybeUninit-T-as_slot-contract none B x) K refl
         refl
@@ -399,7 +399,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "result", "ends" ] refl (
-              choosing _ (mut ε (as_slot defined m)) (
+              chosing _ (mut ε (as_slot defined m)) (
                 mono itself (
                   to_clause λ π e. record {
                     value = seen_as_slot x.T.decode π m;

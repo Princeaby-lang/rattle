@@ -42,18 +42,18 @@ from Rattle.walk_rules.specs.Words use at, low
 from Rattle.walk_theory.specs.Facts use Fact, Holds, Meets, Names, is
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from native.Nat use
     add-mod, add-mul, add-mul-mod_self_left, mod-add-div, mod-add-mod, mod-eq_of_lt, mod-lt,
     mul_assoc, mul_comm
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- an operand that the scope has is a word
-pub operand-word : (sc : ℕ → Bool) (ρ : Regs) (o : Operand)
+pub operand-word : (sc : ℕ → Bol) (ρ : Regs) (o : Operand)
     → ((r : ℕ) → ρ r < 2 ^ 64)
     → Has sc o
     → operand ρ o < 2 ^ 64
@@ -81,11 +81,11 @@ Follows-of out v a b p P e₁ e₂ fs sc kn has =
         e₂ q)
 
 -- a word and the next, picked by a test, are the lower word plus the test's byte
-next_word : (x : Bool) (u y : ℕ)
+next_word : (x : Bol) (u y : ℕ)
     → u < 2 ^ 64
     → y < 2 ^ 64
     → low Size.S64 u ≡ at Size.S64 BinOp.Add y 1
-    → at Size.S64 BinOp.Add y (of_bool x) ≡ cond x u y
+    → at Size.S64 BinOp.Add y (of_bol x) ≡ cond x u y
 next_word true u y hu hy e = sym e ∙ mod-eq_of_lt hu
 next_word false u y hu hy e = add-zero_word Size.S64 y ∙ mod-eq_of_lt hy
 
@@ -105,7 +105,7 @@ Valued-Select_next w w₁ w₂ dst t t' yt nt a b bit r chosen follows hs hp =
         let hb = q.0.2 in
         (q.0.0,
           λ g. ((Has-more sc (widen sc g.lines) (widen-Inside sc g.lines) b hb, g.result),
-            λ area ρ ρ' ε m under v e. (of_bool (test ρ' t'),
+            λ area ρ ρ' ε m under v e. (of_bol (test ρ' t'),
               rw (Makes-set t' no_reg area ρ' m) refl,
               λ τ agrees word₀ facts.
                 let u₀ : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
@@ -273,7 +273,7 @@ Excess-word BinOp.MulHighSigned s b u v x y m n r lu lv e nz num = absurd (nz e)
 
 -- what a found row says: the operation on the two words, with the number, is the result
 found_word :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (op : BinOp) (s : Size) (a b from : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (op : BinOp) (s : Size) (a b from : Operand)
     (by : ℕ) (e : Expr)
     → ToldAt fs sc w
     → Has sc a
@@ -305,7 +305,7 @@ pub Valued-Nearby :
     → FoundNear (dom_of w) (table_of w) w.block want (Nearby.Sum from by)
     → Valued w w₁ dest (Holding from) (word_of (On s BinOp.Add from (Operand.Imm by))) r
     → Narrows w₁ w₂ r k
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Both a b fs sc
         → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -409,7 +409,7 @@ pub both_Meet : (w : Walk) (op : BinOp) (s : Size) (a b : Operand) (ka kb k : Kn
     → KnownIs ka (values_of w) a
     → KnownIs kb (values_of w) b
     → Sound₂ (at s op) (k_of ka) (k_of kb) (k_of k)
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → Both a b fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
     → Meets (k_of k) (On s op a b ρ')

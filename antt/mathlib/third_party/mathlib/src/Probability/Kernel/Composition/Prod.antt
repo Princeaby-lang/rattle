@@ -128,7 +128,7 @@ mod Prod where
   pub from mathlib.Core.Data.Prod.Prod use swap
   pub from mathlib.MeasureTheory.MeasurableSpace.Constructions.Prod use measurable_space
 
-mod Root where
+mod Rot where
   pub from mathlib.Probability.Kernel.Defs use
       IsSFiniteKernel, IsMarkovKernel, IsZeroOrMarkovKernel, IsFiniteKernel
   pub from mathlib.MeasureTheory.Measure.Prod use lintegral-prod_symm
@@ -184,20 +184,20 @@ pub mod Kernel where
     prod-zero κ = rw (parallel_comp-zero_right κ, zero-comp)
 
     pub prod_of_not-IsSFiniteKernel_left :
-        {κ : Kernel α β} (η : Kernel α γ) (h : ¬ Root.IsSFiniteKernel κ) → κ ×ₖ η ≡ 𝟘
+        {κ : Kernel α β} (η : Kernel α γ) (h : ¬ Rot.IsSFiniteKernel κ) → κ ×ₖ η ≡ 𝟘
     unfolding prod
     prod_of_not-IsSFiniteKernel_left η h =
         rw (parallel_comp_of_not-IsSFiniteKernel_left η h, zero-comp)
 
     pub prod_of_not-IsSFiniteKernel_right :
-        (κ : Kernel α β) {η : Kernel α γ} (h : ¬ Root.IsSFiniteKernel η) → κ ×ₖ η ≡ 𝟘
+        (κ : Kernel α β) {η : Kernel α γ} (h : ¬ Rot.IsSFiniteKernel η) → κ ×ₖ η ≡ 𝟘
     unfolding prod
     prod_of_not-IsSFiniteKernel_right κ h =
         rw (parallel_comp_of_not-IsSFiniteKernel_right κ h, zero-comp)
 
     pub prod_apply' :
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α) {s : Set (β × γ)} (hs : MeasurableSet s)
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α) {s : Set (β × γ)} (hs : MeasurableSet s)
         → ⟦ κ ×ₖ η ⟧ᵏ a s ≡ ∫⁻∂ (⟦ κ ⟧ a) λ b. ⟦ η ⟧ᵏ a (（◌，◌） b ⁻¹' s)
     unfolding DFunLike.coe prod comp
     prod_apply' κ η a hs =
@@ -208,14 +208,14 @@ pub mod Kernel where
                 hs)))
 
     pub prod_apply :
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α)
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α)
         → ⟦ κ ×ₖ η ⟧ a ≡ Measure.prod (⟦ κ ⟧ a) (⟦ η ⟧ a)
     prod_apply _ η a = Measure.ext λ _ h. rw (prod_apply' _ _ _ h, Measure.prod_apply h)
 
     pub prod_apply_prod :
-        {κ : Kernel α β} {η : Kernel α γ} ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ {s : Set β} {t : Set γ} {a : α}
+        {κ : Kernel α β} {η : Kernel α γ} ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ {s : Set β} {t : Set γ} {a : α}
         → ⟦ κ ×ₖ η ⟧ᵏ a (s ×ˢ t) ≡ ⟦ κ ⟧ᵏ a s * ⟦ η ⟧ᵏ a t
     prod_apply_prod = rw (prod_apply, Measure.prod-prod)
 
@@ -225,8 +225,8 @@ pub mod Kernel where
         const_apply ν x, const_apply (Measure.prod μ ν) x)
 
     pub lintegral-prod :
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α) {g : β × γ → ℝ≥0∞} (hg : Measurable g)
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α) {g : β × γ → ℝ≥0∞} (hg : Measurable g)
         → ∫⁻∂ (⟦ κ ×ₖ η ⟧ a) g ≡ ∫⁻∂ (⟦ κ ⟧ a) λ b. ∫⁻∂ (⟦ η ⟧ a) λ c. g (b, c)
     unfolding prod
     lintegral-prod κ η a {g} hg = simp (lintegral-comp _ _ _ hg) (
@@ -235,14 +235,14 @@ pub mod Kernel where
             (mathlib.MeasureTheory.Measure.Prod.lintegral-prod g (Measurable.aemeasurable hg))))
 
     pub lintegral-prod_symm :
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α) {g : β × γ → ℝ≥0∞} (hg : Measurable g)
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α) {g : β × γ → ℝ≥0∞} (hg : Measurable g)
         → ∫⁻∂ (⟦ κ ×ₖ η ⟧ a) g ≡ ∫⁻∂ (⟦ η ⟧ a) λ c. ∫⁻∂ (⟦ κ ⟧ a) λ b. g (b, c)
     lintegral-prod_symm κ η a {g} hg =
-        rw (prod_apply κ η a, Root.lintegral-prod_symm g (Measurable.aemeasurable hg))
+        rw (prod_apply κ η a, Rot.lintegral-prod_symm g (Measurable.aemeasurable hg))
 
     pub lintegral-deterministic-prod :
-        {f : α → β} (hf : Measurable f) (κ : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (a : α)
+        {f : α → β} (hf : Measurable f) (κ : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (a : α)
         {g : β × γ → ℝ≥0∞} (hg : Measurable g)
         → ∫⁻∂ (⟦ deterministic f hf ×ₖ κ ⟧ a) g ≡ ∫⁻∂ (⟦ κ ⟧ a) λ c. g (f a, c)
     lintegral-deterministic-prod hf κ a hg =
@@ -250,7 +250,7 @@ pub mod Kernel where
           lintegral-deterministic' hf (Measurable.lintegral-prod_right' hg))
 
     pub lintegral-prod-deterministic :
-        {f : α → γ} (hf : Measurable f) (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (a : α)
+        {f : α → γ} (hf : Measurable f) (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (a : α)
         {g : β × γ → ℝ≥0∞} (hg : Measurable g)
         → ∫⁻∂ (⟦ κ ×ₖ deterministic f hf ⟧ a) g ≡ ∫⁻∂ (⟦ κ ⟧ a) λ b. g (b, f a)
     lintegral-prod-deterministic hf κ a hg = rw (lintegral-prod_symm κ _ a hg,
@@ -259,14 +259,14 @@ pub mod Kernel where
   mod _ {ℓ₁ ℓ₂} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
       ⦃mβ : MeasurableSpace β⦄ where
     pub lintegral-id-prod :
-        {f : α × β → ℝ≥0∞} (hf : Measurable f) (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
+        {f : α × β → ℝ≥0∞} (hf : Measurable f) (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
         (a : α)
         → ∫⁻∂ (⟦ id ×ₖ κ ⟧ a) f ≡ ∫⁻∂ (⟦ κ ⟧ a) λ b. f (a, b)
     unfolding id
     lintegral-id-prod hf κ a = lintegral-deterministic-prod Measurable.id κ a hf
 
     pub lintegral-prod-id :
-        {f : α × β → ℝ≥0∞} (hf : Measurable f) (κ : Kernel β α) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
+        {f : α × β → ℝ≥0∞} (hf : Measurable f) (κ : Kernel β α) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
         (b : β)
         → ∫⁻∂ (⟦ κ ×ₖ id ⟧ b) f ≡ ∫⁻∂ (⟦ κ ⟧ b) λ a. f (a, b)
     unfolding id
@@ -274,7 +274,7 @@ pub mod Kernel where
 
     pub deterministic-prod_apply' {ℓ₃} :
         {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄ {f : α → β} (mf : Measurable f)
-        (κ : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (a : α) {s : Set (β × γ)}
+        (κ : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (a : α) {s : Set (β × γ)}
         (hs : MeasurableSet s)
         → ⟦ deterministic f mf ×ₖ κ ⟧ᵏ a s ≡ ⟦ κ ⟧ᵏ a (（◌，◌） (f a) ⁻¹' s)
     deterministic-prod_apply' mf κ a hs =
@@ -282,7 +282,7 @@ pub mod Kernel where
 
   pub id-prod_apply' {ℓ₁ ℓ₂} :
       {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
-      ⦃mβ : MeasurableSpace β⦄ (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (a : α)
+      ⦃mβ : MeasurableSpace β⦄ (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (a : α)
       {s : Set (α × β)} (hs : MeasurableSet s)
       → ⟦ id ×ₖ κ ⟧ᵏ a s ≡ ⟦ κ ⟧ᵏ a (（◌，◌） a ⁻¹' s)
   unfolding id
@@ -292,9 +292,9 @@ pub mod Kernel where
     instance pub prod {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄ (η : Kernel α γ)
-        ⦃mkη : Root.IsMarkovKernel η⦄
-        → Root.IsMarkovKernel (κ ×ₖ η)
+        (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄ (η : Kernel α γ)
+        ⦃mkη : Rot.IsMarkovKernel η⦄
+        → Rot.IsMarkovKernel (κ ×ₖ η)
     unfolding Kernel.prod
     prod κ η = comp _ _
 
@@ -304,9 +304,9 @@ pub mod Kernel where
     instance pub prod {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃h : Root.IsZeroOrMarkovKernel κ⦄ (η : Kernel α γ)
-        ⦃zomkη : Root.IsZeroOrMarkovKernel η⦄
-        → Root.IsZeroOrMarkovKernel (κ ×ₖ η)
+        (κ : Kernel α β) ⦃h : Rot.IsZeroOrMarkovKernel κ⦄ (η : Kernel α γ)
+        ⦃zomkη : Rot.IsZeroOrMarkovKernel η⦄
+        → Rot.IsZeroOrMarkovKernel (κ ×ₖ η)
     unfolding Kernel.prod
     prod κ η = comp _ _
 
@@ -316,14 +316,14 @@ pub mod Kernel where
     instance pub prod {ℓ₁ ℓ₂ ℓ₃} :
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
-        (κ : Kernel α β) ⦃fkκ : Root.IsFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃fkη : Root.IsFiniteKernel η⦄
-        → Root.IsFiniteKernel (κ ×ₖ η)
+        (κ : Kernel α β) ⦃fkκ : Rot.IsFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃fkη : Rot.IsFiniteKernel η⦄
+        → Rot.IsFiniteKernel (κ ×ₖ η)
     unfolding Kernel.prod Kernel.comp
     prod {α} κ η =
         comp (κ ∥ₖ η) ⦃fkη = is_finite_kernel_prod_parallel_comp⦄ (copy α)
-          ⦃fkκ = Root.IsZeroOrMarkovKernel.is_finite_kernel
-            ⦃h = Root.IsMarkovKernel.is_zero_or_markov_kernel⦄⦄
+          ⦃fkκ = Rot.IsZeroOrMarkovKernel.is_finite_kernel
+            ⦃h = Rot.IsMarkovKernel.is_zero_or_markov_kernel⦄⦄
 
   from IsFiniteKernel use prod as IsFiniteKernel-prod
 
@@ -332,7 +332,7 @@ pub mod Kernel where
         {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄ ⦃mα : MeasurableSpace α⦄
         ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ ⦃mγ : MeasurableSpace γ⦄
         (κ : Kernel α β) (η : Kernel α γ)
-        → Root.IsSFiniteKernel (κ ×ₖ η)
+        → Rot.IsSFiniteKernel (κ ×ₖ η)
     unfolding Kernel.prod
     prod κ η = comp _ ⦃sfkη = is_sfinite_kernel_prod_parallel_comp⦄ _
 
@@ -342,8 +342,8 @@ pub mod Kernel where
       ⦃mβ : MeasurableSpace β⦄ where
     mod _ {ℓ₃} {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ where
       pub fst-prod :
-          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-          ⦃mkη : Root.IsMarkovKernel η⦄
+          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+          ⦃mkη : Rot.IsMarkovKernel η⦄
           → fst (κ ×ₖ η) ≡ κ
       unfolding prod
       fst-prod κ η =
@@ -354,8 +354,8 @@ pub mod Kernel where
               refl
 
       pub snd-prod :
-          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) ⦃mkκ : Root.IsMarkovKernel κ⦄ (η : Kernel α γ)
-          ⦃sfkη : Root.IsSFiniteKernel η⦄
+          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) ⦃mkκ : Rot.IsMarkovKernel κ⦄ (η : Kernel α γ)
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → snd (κ ×ₖ η) ≡ η
       unfolding map_of_measurable snd
       snd-prod κ η = ext λ _. Measure.ext λ _ _.
@@ -364,8 +364,8 @@ pub mod Kernel where
 
       pub comap-prod {ℓ₄} :
           {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mγ : MeasurableSpace γ⦄ ⦃mδ : MeasurableSpace δ⦄
-          (κ : Kernel β γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel β δ)
-          ⦃sfkη : Root.IsSFiniteKernel η⦄ {f : α → β} (hf : Measurable f)
+          (κ : Kernel β γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel β δ)
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄ {f : α → β} (hf : Measurable f)
           → comap (κ ×ₖ η) f hf ≡ comap κ f hf ×ₖ comap η f hf
       comap-prod κ η {f} hf =
           ext
@@ -374,7 +374,7 @@ pub mod Kernel where
       pub map-prod-map {ℓ₄ ℓ₅} :
           {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mγ : MeasurableSpace γ⦄ ⦃mδ : MeasurableSpace δ⦄
           {ε : Type ℓ₅} ⦃cε : Coded ε⦄ ⦃mε : MeasurableSpace ε⦄ (κ : Kernel α β)
-          ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α δ) ⦃sfkη : Root.IsSFiniteKernel η⦄
+          ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α δ) ⦃sfkη : Rot.IsSFiniteKernel η⦄
           {f : β → γ} (hf : Measurable f) {g : δ → ε} (hg : Measurable g)
           → map κ f ×ₖ map η g ≡ map (κ ×ₖ η) (Prod.map f g)
       map-prod-map κ η hf hg = ext λ x. rw (map_apply _ (Measurable.prod_map hf hg),
@@ -384,15 +384,15 @@ pub mod Kernel where
     mod _ {ℓ₃} {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ where
       pub map-prod-eq {ℓ₄} :
           {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mγ : MeasurableSpace γ⦄ ⦃mδ : MeasurableSpace δ⦄
-          (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-          ⦃sfkη : Root.IsSFiniteKernel η⦄ {f : β → δ} (hf : Measurable f)
-          → map κ f ×ₖ η ≡ map (κ ×ₖ η) (Prod.map f Root.id)
+          (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄ {f : β → δ} (hf : Measurable f)
+          → map κ f ×ₖ η ≡ map (κ ×ₖ η) (Prod.map f Rot.id)
       map-prod-eq κ η hf = rw (← map-prod-map κ η hf Measurable.id, map-id) refl
 
       pub comap-prod-swap {ℓ₄} :
           {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mγ : MeasurableSpace γ⦄ ⦃mδ : MeasurableSpace δ⦄
-          (κ : Kernel α β) (η : Kernel γ δ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-          ⦃sfkη : Root.IsSFiniteKernel η⦄
+          (κ : Kernel α β) (η : Kernel γ δ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → comap (prod_mk_right α η ×ₖ prod_mk_left γ κ) Prod.swap Measurable.swap
             ≡ map (prod_mk_right γ κ ×ₖ prod_mk_left α η) Prod.swap
       unfolding DFunLike.coe Function.uncurry prod_mk_left prod_mk_right
@@ -413,8 +413,8 @@ pub mod Kernel where
                       (AeMeasurable.fst AeMeasurable.id))))
 
       pub map-prod-swap :
-          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) (η : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-          ⦃sfkη : Root.IsSFiniteKernel η⦄
+          ⦃mγ : MeasurableSpace γ⦄ (κ : Kernel α β) (η : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → map (κ ×ₖ η) Prod.swap ≡ η ×ₖ κ
       unfolding Function.uncurry
       map-prod-swap κ η = ext_fun_iff.1 λ x f hf.
@@ -427,15 +427,15 @@ pub mod Kernel where
                   (AeMeasurable.fst AeMeasurable.id))))
 
       pub prod_comm-prod :
-          ⦃mγ : MeasurableSpace γ⦄ {κ : Kernel α β} ⦃sfkκ : Root.IsSFiniteKernel κ⦄ {η : Kernel α γ}
-          ⦃sfkη : Root.IsSFiniteKernel η⦄
+          ⦃mγ : MeasurableSpace γ⦄ {κ : Kernel α β} ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ {η : Kernel α γ}
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → map (κ ×ₖ η) ⟦ MeasurableEquiv.prod_comm {α = β} {β = γ} ⟧ ≡ η ×ₖ κ
       unfolding DFunLike.coe Equiv.prod_comm MeasurableEquiv.prod_comm
       prod_comm-prod {κ} {η} = map-prod-swap κ η
 
       pub swap-prod :
-          ⦃mγ : MeasurableSpace γ⦄ {κ : Kernel α β} ⦃sfkκ : Root.IsSFiniteKernel κ⦄ {η : Kernel α γ}
-          ⦃sfkη : Root.IsSFiniteKernel η⦄
+          ⦃mγ : MeasurableSpace γ⦄ {κ : Kernel α β} ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ {η : Kernel α γ}
+          ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → swap β γ ∘ₖ (κ ×ₖ η) ≡ η ×ₖ κ
       swap-prod {κ} {η} = rw (swap-comp-eq-map, map-prod-swap κ η)
 
@@ -459,8 +459,8 @@ pub mod Kernel where
   mod _ {ℓ₁ ℓ₂ ℓ₃} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄
       ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ {γ : Type ℓ₃} ⦃cγ : Coded γ⦄ where
     mod _ {ℓ₄} {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mγ : MeasurableSpace γ⦄ ⦃mδ : MeasurableSpace δ⦄
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ (η : Kernel α γ)
-        ⦃sfkη : Root.IsSFiniteKernel η⦄ (ξ : Kernel α δ) ⦃sfkξ : Root.IsSFiniteKernel ξ⦄ where
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ (η : Kernel α γ)
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄ (ξ : Kernel α δ) ⦃sfkξ : Rot.IsSFiniteKernel ξ⦄ where
       pub prod_assoc-prod :
           map (κ ×ₖ ξ ×ₖ η) ⟦ MeasurableEquiv.prod_assoc {α = β} {β = δ} {γ = γ} ⟧ ≡ κ ×ₖ (ξ ×ₖ η)
       prod_assoc-prod = ext λ a.
@@ -484,9 +484,9 @@ pub mod Kernel where
           map-id)
 
     mod _ {ℓ₄} ⦃mγ : MeasurableSpace γ⦄ {δ : Type ℓ₄} ⦃cδ : Coded δ⦄ ⦃mδ : MeasurableSpace δ⦄
-        (κ : Kernel α β) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ where
+        (κ : Kernel α β) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ where
       pub prod-const-comp :
-          (η : Kernel β γ) ⦃sfkη : Root.IsSFiniteKernel η⦄ (μ : Measure δ) ⦃sfμ : SFinite μ⦄
+          (η : Kernel β γ) ⦃sfkη : Rot.IsSFiniteKernel η⦄ (μ : Measure δ) ⦃sfμ : SFinite μ⦄
           → η ×ₖ const β μ ∘ₖ κ ≡ η ∘ₖ κ ×ₖ const α μ
       unfolding DFunLike.coe const
       prod-const-comp η μ ⦃sfμ⦄ = ext λ _. Measure.ext λ _ ms. simp (comp_apply' _ _ _ ms) (
@@ -495,7 +495,7 @@ pub mod Kernel where
             (rw (lintegral-comp _ _ _ (Measurable.measure-prod_mk_left ⦃sfν = sfμ⦄ ms))))
 
       pub const-prod-comp :
-          (μ : Measure γ) ⦃sfμ : SFinite μ⦄ (η : Kernel β δ) ⦃sfkη : Root.IsSFiniteKernel η⦄
+          (μ : Measure γ) ⦃sfμ : SFinite μ⦄ (η : Kernel β δ) ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → const β μ ×ₖ η ∘ₖ κ ≡ const α μ ×ₖ (η ∘ₖ κ)
       unfolding DFunLike.coe const
       const-prod-comp μ ⦃sfμ⦄ η ⦃sfkη⦄ = ext λ x. Measure.ext λ s ms.

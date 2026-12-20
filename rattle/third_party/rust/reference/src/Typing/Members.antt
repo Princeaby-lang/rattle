@@ -7,7 +7,7 @@ from RattleReference.Names.Dialect use has_second_versions
 from RattleReference.Names.Items use
     Id, Item, a_function, an_impl, attribute, is_trait, is_visible, item, lang, maybe_named
 from RattleReference.Prelude use
-    Bool, List, Option, Text, [], any, attempt, expect, false, filter, filter_map, first_some,
+    Bol, List, Option, Text, [], any, attempt, expect, false, filter, filter_map, first_some,
     for_each, invalid, is_empty, is_some, length, map, none, not, only_if, pure, require, same_text,
     skip, some, spells, take, true, try_filter, try_map, undecided, when, without, if◌then◌else◌,
     ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌||◌, ◌∷◌
@@ -18,7 +18,7 @@ from RattleReference.Types use
 from RattleReference.Typing.Literals use is_unsized
 from RattleReference.Typing.Tree use Expr, adjusted, deref, to_const, type_of
 mod Members (env : ParamEnv) (here : Id) where
-from RattleReference.Names.Lookups env.items here use traits_in_scope
+from RattleReference.Names.Lokups env.items here use traits_in_scope
 from RattleReference.Typing.Coercions env use
     adjust, as_reference, autoderef, borrow, borrow_as_slice, reference
 from RattleReference.Typing.Rules env use
@@ -57,15 +57,15 @@ as_inherent method self = elim (item env.items method.parent).kind [
     let is_own = not (is_some impl.implements) && has_head (head impl.self) self
     pure (only_if is_own (with_arguments [] method))
   | _ ↦ do
-    let has_bounds : Bool = elim (head self) [ of_parameter _ ↦ true | of_dyn ↦ true | _ ↦ false ]
+    let has_bounds : Bol = elim (head self) [ of_parameter _ ↦ true | of_dyn ↦ true | _ ↦ false ]
     bounds ← if has_bounds then solver (assumed_of env self) else pure []
     pure (only_if (any (has_head (of_trait method.parent)) bounds) (with_arguments [ self ] method))
 ]
 
--- The library's `lang` modules have twins of some methods for the loose comparisons, which the
+-- The library's `lang` modules have twins of some methods for the lose comparisons, which the
 -- reference doesn't use.
-abbrev is_loose : Item → Bool
-is_loose it = elim (map (λ id. (item env.items id).name) it.address) [
+abbrev is_lose : Item → Bol
+is_lose it = elim (map (λ id. (item env.items id).name) it.address) [
   | crate ∷ first ∷ _ ↦
       spells "lang" first && (spells "alloc" crate || spells "core" crate || spells "std" crate)
   | _ ↦ false
@@ -73,9 +73,9 @@ is_loose it = elim (map (λ id. (item env.items id).name) it.address) [
 
 abbrev without_twins : List Instance → List Instance
 without_twins found =
-    let is_twin = λ (it : Instance). is_loose it.definition in
+    let is_twin = λ (it : Instance). is_lose it.definition in
     if not (any (λ it. not (is_twin it)) found) then found
-    else if is_loose (item env.items here) && any is_twin found then filter is_twin found
+    else if is_lose (item env.items here) && any is_twin found then filter is_twin found
     else without is_twin found
 
 abbrev for_dialect : List Instance → List Instance
@@ -154,7 +154,7 @@ receivers τ place = as_it_is ++ borrowed ++ as_const_pointer τ ++ as_slice τ
     as_slice _ = []
 
 -- Like `Box`. The library gives each a form for a `dyn`.
-abbrev is_owning_pointer : Ty → Bool
+abbrev is_owning_pointer : Ty → Bol
 is_owning_pointer τ = elim (head τ) [
   | of_named id ↦ is_some (attribute (item env.items id) "dyn_form")
   | _ ↦ false

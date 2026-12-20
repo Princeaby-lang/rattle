@@ -1,4 +1,4 @@
--- Why `fetch_or` is a loop in MIR: on the model, it can lose every try of a fair run.
+-- Why `fetch_or` is a lop in MIR: on the model, it can lose every try of a fair run.
 --
 -- Two threads take an instruction each in turn. The second flips bit 1 of a byte between every two
 -- tries of the first.
@@ -19,14 +19,14 @@ use X86.Machine.Memory
 from X86.Machine.Memory use Agent, processor
 from X86.Machine.Prog.Prog use ask
 from X86.Machine.Request.Req use rmw
-from X86.Proofs.Basics use get_set_other, get_set_same
+from X86.Profs.Basics use get_set_other, get_set_same
 from X86.State.Control use Flags-ofBits
 from X86.State.Regs use Gpr, rax, rbx, rcx
 from X86.Std.List use drop
 use X86User.Abi.Elf
 from X86User.Abi.Elf use File-ofList
 from X86User.Exec.Load use regs
-from X86User.Linux.Host use boot
+from X86User.Linux.Host use bot
 from X86User.Linux.Interface use interface
 from X86User.Linux.Kernel use linux
 from X86User.Linux.State use State, normal
@@ -34,10 +34,10 @@ use X86User.Machine.Closed
 from X86User.Machine.Properties use Closed-blocked, Run, Run-Fair
 from X86User.Machine.Step use Activity
 from X86User.Machine.UserMachine use Thread, Threads-get, UserMachine, ready, running, seenBy
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -56,16 +56,16 @@ fetch_or = [ 0x88, 0xc1, 0x80, 0xc9, 4, 0xf0, 0x0f, 0xb0, 0x0b, 0x75, 0xf5 ]
 abbrev Pair : Type 0
 Pair = UserMachine interface State
 
-abbrev slot_for : (is_second : Bool) → ℕ
+abbrev slot_for : (is_second : Bol) → ℕ
 slot_for false = 0
 slot_for true = 1
 
-abbrev next_turn : (is_second : Bool) → Activity → Bool
+abbrev next_turn : (is_second : Bol) → Activity → Bol
 next_turn is_second (Activity.commit _) = not is_second
 next_turn is_second _ = is_second
 
 abbrev Point : Type 0
-Point = (is_second : Bool) × Pair
+Point = (is_second : Bol) × Pair
 
 abbrev take_turn : Point → Activity × Point
 take_turn now =
@@ -156,7 +156,7 @@ no_file = record {
 abbrev about_to_run : (rip al cl : ℕ) → Thread interface State
 about_to_run rip al cl =
     let at_entry =
-      regs no_file none (boot plain_host) launch
+      regs no_file none (bot plain_host) launch
         (record { random = ofNat 128 0; pid = ofNat 64 2 }) in
     ready (record at_entry {
       gpr =
@@ -170,7 +170,7 @@ about_to_run rip al cl =
       flags = Flags-ofBits (ofNat 64 0);
     })
 
--- One page holds the byte, which starts at 1, and both loops. The rest of the kernel may be
+-- One page holds the byte, which starts at 1, and both lops. The rest of the kernel may be
 -- anything.
 mod _ (kernel : State) where
   abbrev first : Pair
@@ -260,11 +260,11 @@ mod _ (kernel : State) where
 
   -- The first thread expects 1 and then 3.
   both_tries_fail : tries 124 (point 0) ≡ [ 3, 1 ]
-  unfolding x86_user-specs-Proofs-Unfold-all advance
+  unfolding x86_user-specs-Profs-Unfold-all advance
   both_tries_fail = refl
 
   losing_repeats : IsBack (point 124)
-  unfolding x86_user-specs-Proofs-Unfold-all advance
+  unfolding x86_user-specs-Profs-Unfold-all advance
   losing_repeats = refl
 
   stays_alike : (base : ℕ)
@@ -314,19 +314,19 @@ mod _ (kernel : State) where
       ≡ true
 
   both_commit : At (Commits 0) 5 × At (Commits 1) 18
-  unfolding x86_user-specs-Proofs-Unfold-all advance
+  unfolding x86_user-specs-Profs-Unfold-all advance
   both_commit = (refl, refl)
 
   nothing_is_queued : (agent : Agent ℕ) → At (Drains agent) 0
-  unfolding x86_user-specs-Proofs-Unfold-all advance Memory-ordered
+  unfolding x86_user-specs-Profs-Unfold-all advance Memory-ordered
   nothing_is_queued _ = refl
 
   no_signals : At (HasNoSignal 0) 0 × At (HasNoSignal 1) 0
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   no_signals = (refl, refl)
 
   no_others : (n : ℕ) → At (IsBlocked (suc (suc n))) 0
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   no_others _ = refl
 
   abbrev OrBlocked : (ℕ → (now next : Point) → Type 0) → ℕ → (now next : Point) → Type 0

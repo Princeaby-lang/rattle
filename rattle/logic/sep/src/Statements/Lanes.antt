@@ -4,7 +4,7 @@
 -- A vector's lanes, as a function of the lane's index, and what the semantics reads of them.
 mod Lanes {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌
-from RattleDenotation.Context use Action, as_bool, gives, has_type, type_layout
+from RattleDenotation.Context use Action, as_bol, gives, has_type, type_layout
 from RattleDenotation.Denotation use run_action, run_actions
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use
@@ -26,15 +26,15 @@ from RattleSep.Places.Typing use
 from RattleSep.Statements.Control {𝓁} use Knows, context_for
 from RattleSep.Statements.Operands {𝓁} use ReadsAs, bind_as, operand_reads, passes
 from RattleSep.Statements.Rules {𝓁} use knows_more, knows_nothing
-from RattleSep.Statements.Scalars use bool_of, typed_bool
+from RattleSep.Statements.Scalars use bol_of, typed_bol
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, constant_in, int_constant_in, local_value, operand_in, type_in
 from RattleSep.Typing use HaveTypes, field_values
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -208,7 +208,7 @@ mod _ ⦃D : Declarations⦄ where
   IsNoVector (some (simd_of _ _, _)) = ⊥
   IsNoVector _ = Unit {0}
 
-  scalar_or : (test : Bool) (ty : Ty) (v : Value) (other : Option Typed)
+  scalar_or : (test : Bol) (ty : Ty) (v : Value) (other : Option Typed)
       → IsNoVector other
       → IsNoVector (cond test (some (scalar ty, v)) other)
   scalar_or true _ _ _ _ = tt
@@ -220,7 +220,7 @@ mod _ ⦃D : Declarations⦄ where
 
   no_constant : (ty : Ty) (bits : ℕ) → IsNoVector (constant_in ty bits)
   no_constant Ty.unit zero = tt
-  no_constant Ty.bool bits = scalar_or (ltb bits 2) Ty.bool (Value.bool (eqb bits 1)) none tt
+  no_constant Ty.bol bits = scalar_or (ltb bits 2) Ty.bol (Value.bol (eqb bits 1)) none tt
   no_constant (Ty.int t) bits = no_integer t bits
   no_constant (Ty.float f) bits =
       scalar_or (is_pattern f bits) (Ty.float f) (Value.float f bits) none tt
@@ -310,7 +310,7 @@ mod _ ⦃D : Declarations⦄ where
   mod _ (F : Frame) where
     pub lane_type : (ty : Ty) → HasLayout (scalar ty) → type_in F ty ≡ some (scalar ty)
     lane_type Ty.unit _ = refl
-    lane_type Ty.bool _ = refl
+    lane_type Ty.bol _ = refl
     lane_type (Ty.int _) _ = refl
     lane_type (Ty.float _) _ = refl
     lane_type (Ty.maybe_nan _) _ = refl
@@ -348,13 +348,13 @@ mod _ ⦃D : Declarations⦄ where
               (passes F ty (scalar ty) (lane_in v i) (lane_type ty typed.has_layout) typed)
 
       pub mask_read :
-          ReadsAs F l source (vector_type Ty.bool count, v)
+          ReadsAs F l source (vector_type Ty.bol count, v)
           → (i : ℕ) → i < count
           → is_active (context_for F) l Ty.unit 0 (true_lanes source) count i
-            ≡ some (bool_of (lane_in v i))
-      mask_read reads i below = bind_as as_bool (
-          lane_read Ty.bool reads i below
-          ∙ ap some (typed_bool ((is_vector reads.1).each i below).1))
+            ≡ some (bol_of (lane_in v i))
+      mask_read reads i below = bind_as as_bol (
+          lane_read Ty.bol reads i below
+          ∙ ap some (typed_bol ((is_vector reads.1).each i below).1))
 
     -- What a scalar operator reads of a vector in one lane.
     pub lane_operand : {A : Assigned} {lane : Ty} {count : ℕ} {v : Value} (l : Locals)

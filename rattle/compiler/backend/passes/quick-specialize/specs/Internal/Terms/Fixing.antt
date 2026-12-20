@@ -36,7 +36,7 @@ from RattleLemmas.Options use IfSome, MatchOption
 from RattleMirOptimizer.Constants use HoldsConstant
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, none as None, some, some as Some
@@ -81,7 +81,7 @@ pub record Fetches (old new : Graph) (held : Held) (result : Maybe Value) : Type
   pub value : IfSome result (IsValueFor (bodies_of new) held)
 
 pub record IsReturn (old new : Store) (ty bits : ℕ) (code : Code) : Type 0 where
-  pub has_room : length old.constants < 2 ^ 31
+  pub has_rom : length old.constants < 2 ^ 31
   pub is : new ≡ record old {
     constants = old.constants ++ [ record { bits = bits; ty = ty; size_of = no_index } ];
     instructions = old.instructions ++ [
@@ -109,7 +109,7 @@ CanFix it program id values =
     → get_elem? it.records id ≡ some own
     → HasValues it program.declarations (record own { values = values })
 
-abbrev pub CanSettle : Lender → Core → (id : ℕ) (has_values : Bool) → Span → Type 0
+abbrev pub CanSettle : Lender → Core → (id : ℕ) (has_values : Bol) → Span → Type 0
 CanSettle lender it id has_values values =
     has_values ≡ true → CanFix it (own_program lender) id values
 
@@ -133,7 +133,7 @@ pub record Fixes (old new : Core) (id : ℕ) (result : Maybe ℕ) (program : Pro
       → get_elem? old.records id ≡ some own
       → IfSome result λ code. HasCode new program (record own { code = code }) × ¬ (code ≡ no_index)
 
-pub record Settles (old new : Core) (id : ℕ) (has_values : Bool) (it : Settled) (program : Program)
+pub record Settles (old new : Core) (id : ℕ) (has_values : Bol) (it : Settled) (program : Program)
     : Type 1 where
   pub evaluated : new.evaluated ≡ old.evaluated
   pub usable : it.is_usable ≡ true → has_values ≡ true

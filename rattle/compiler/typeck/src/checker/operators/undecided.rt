@@ -15,7 +15,7 @@ use base::Span;
 impl Checker<'_> {
     /// The left operand may have turned out to be overloaded while the right one was checked.
     #[inline]
-    pub(super) fn is_undecided(&mut self, left: Expr, right: Expr) -> bool
+    pub(super) fn is_undecided(&mut self, left: Expr, right: Expr) -> bol
         requires { HasExpr self.old.cx left × HasExpr self.old.cx right }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -26,7 +26,7 @@ impl Checker<'_> {
     }
 
     #[inline]
-    fn has_open_operand(&self, left: Expr, right: Expr) -> bool
+    fn has_open_operand(&self, left: Expr, right: Expr) -> bol
         requires { HasExpr self.now.cx left × HasExpr self.now.cx right }
     {
         self.is_open_target(self.cx.ty(left)) || self.is_open_target(self.cx.ty(right))
@@ -55,7 +55,7 @@ impl Checker<'_> {
     }
 
     /// Returns whether any was decided.
-    pub(crate) fn decide_operators(&mut self) -> bool
+    pub(crate) fn decide_operators(&mut self) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let (mut start, mut has_decided) = (0, false);
@@ -68,7 +68,7 @@ impl Checker<'_> {
         has_decided
     }
 
-    fn decide_or_sleep(&mut self, id: usize) -> bool
+    fn decide_or_sleep(&mut self, id: usize) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let Some(node) = self.undecided_at(id) else {
@@ -129,7 +129,7 @@ impl Checker<'_> {
     }
 
     /// Returns false if the operator still has to wait.
-    fn decide(&mut self, node: Expr) -> bool
+    fn decide(&mut self, node: Expr) -> bol
         requires { HasExpr self.old.cx node }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -145,7 +145,7 @@ impl Checker<'_> {
             return false;
         }
 
-        // Linking these numbers any sooner would let one of them find another method.
+        // Linking these numbers any soner would let one of them find another method.
         let (is_left_open, is_right_open) = (
             self.is_open_number(written),
             self.is_open_number(right),
@@ -177,7 +177,7 @@ impl Checker<'_> {
         true
     }
 
-    fn is_open_number(&self, operand: Expr) -> bool
+    fn is_open_number(&self, operand: Expr) -> bol
         requires { HasExpr self.now.cx operand }
     {
         let ty = self.borrowed_number(operand).unwrap_or(self.cx.ty(operand));
@@ -194,7 +194,7 @@ impl Checker<'_> {
         None
     }
 
-    fn is_contested_operator(&self, node: Expr) -> bool
+    fn is_contested_operator(&self, node: Expr) -> bol
         requires { HasExpr self.now.cx node }
     {
         let lang = match self.cx.kind(node) {

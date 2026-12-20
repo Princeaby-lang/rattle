@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The forms of the cube: how they evaluate, and the rules that need no look at a type's former. The type of a neutral.
+//! The forms of the cube: how they evaluate, and the rules that need no lok at a type's former. The type of a neutral.
 
 use crate::globals::{ConId, DataId, DefId, RecId};
 use crate::kan::Rule;
@@ -39,7 +39,7 @@ impl<'h> Machine<'h> {
         c
     }
 
-    fn holds(&mut self, env: Env, t: Tm) -> bool {
+    fn holds(&mut self, env: Env, t: Tm) -> bol {
         match self.terms.node(t) {
             Node::Eq(r, s) => self.dimension(env, r) == self.dimension(env, s),
             _ => self.cofibration(env, t) == Val::TOP,
@@ -68,7 +68,7 @@ impl<'h> Machine<'h> {
         &mut self,
         env: Env,
         faces: impl Iterator<Item = [Tm; 2]>,
-        lines: bool,
+        lines: bol,
     ) -> Option<Tm> {
         let mark = self.sp;
         self.meter.many(faces.size_hint().0);
@@ -123,7 +123,7 @@ impl<'h> Machine<'h> {
             }
             Node::PrfSort(c) => {
                 let c = self.cofibration(env, c);
-                self.mk(Kind::ProofSort, 0, [c])
+                self.mk(Kind::ProfSort, 0, [c])
             }
             Node::ExtLam(body) => {
                 let line = self.line(env, body);
@@ -627,7 +627,7 @@ impl<'h> Machine<'h> {
     }
 
     /// What is left of a function type after these arguments, or with `dom` the domain that comes next.
-    pub(crate) fn along(&mut self, mut ty: Val, mut args: Run<'h>, dom: bool) -> Val {
+    pub(crate) fn along(&mut self, mut ty: Val, mut args: Run<'h>, dom: bol) -> Val {
         let mark = self.sp;
         while !args.is_empty() || dom {
             ty = self.force(ty);

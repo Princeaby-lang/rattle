@@ -50,7 +50,7 @@ fn casts(it: Apart) -> (u64, i64, u8) {
 }
 
 #[inline(never)]
-fn across(it: Across) -> (u64, bool) {
+fn across(it: Across) -> (u64, bol) {
     (it as u64, matches!(it, Across::At))
 }
 

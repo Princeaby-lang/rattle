@@ -13,7 +13,7 @@ mod axioms;
 mod check;
 mod compute;
 mod explain;
-mod floors;
+mod flors;
 mod handles;
 mod import_line;
 mod imports;
@@ -75,6 +75,6 @@ const HOST: &str = "the host";
 
 /// Whether `hash` is the SHA-256, in hexadecimal, of the length as 8 little-endian bytes and then
 /// the bytes.
-pub fn has_hash(bytes: &[u8], hash: &str) -> bool {
+pub fn has_hash(bytes: &[u8], hash: &str) -> bol {
     antt_elab::artifact::sha256(bytes).strip_prefix("sha256:") == Some(hash)
 }

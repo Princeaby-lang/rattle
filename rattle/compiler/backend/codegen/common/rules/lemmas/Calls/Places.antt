@@ -18,11 +18,11 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Instructions use R10, R11, R8, R9, Rcx, Rdi, Rdx, Register, Rsi
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Slots use IsNext, slot_is_next
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use All, all_at
+from RattleLanguage.Profs.Options use All, all_at
 from RattleLists.Cases use both_true
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -38,7 +38,7 @@ word_index R8 = 4
 word_index R9 = 5
 word_index _ = 6
 
-unfoldable pub is_taken : Taken → Place → Bool
+unfoldable pub is_taken : Taken → Place → Bol
 is_taken taken (in_register r) = ltb (word_index r) (min 6 taken.words)
 is_taken taken (in_xmm x) = ltb (xmm_number x) taken.floats
 is_taken taken (on_stack index) = ltb index taken.stack
@@ -200,7 +200,7 @@ pointers_are_free _ = grind_qf
 
 mod _ (passings : List Passing) (words : List ℕ)
     (count : length words ≡ length (places_of passings none_taken)) (address pointer : ℕ) where
-  pub result_place_found : (has_pointer : Bool)
+  pub result_place_found : (has_pointer : Bol)
       → word_in
           (places_of passings none_taken ++ last_places true has_pointer)
           (words ++ last_words true has_pointer address pointer)
@@ -210,7 +210,7 @@ mod _ (passings : List Passing) (words : List ℕ)
       past_next none_taken _ _ _ words _ _ (arguments_are_next passings none_taken) count
         (pointers_are_free _).1
 
-  pub pointer_found : (has_result_place : Bool)
+  pub pointer_found : (has_result_place : Bol)
       → word_in
           (places_of passings none_taken ++ last_places has_result_place true)
           (words ++ last_words has_result_place true address pointer)
@@ -275,7 +275,7 @@ two_differ : (a b : Place) → ¬ (b ≡ a) → AreDistinct [ a, b ]
 two_differ a b differ = distinct-cons a [ b ] (differ, tt) (one_differs b)
 
 last_are_spare :
-    (has_result_place has_pointer : Bool) → AreSpare (last_places has_result_place has_pointer)
+    (has_result_place has_pointer : Bol) → AreSpare (last_places has_result_place has_pointer)
 last_are_spare true true = record {
   are_free = λ taken. ((pointers_are_free taken).1, ((pointers_are_free taken).0, tt));
   are_distinct = two_differ _ _ λ never. cc only never;
@@ -351,7 +351,7 @@ mod _ (last : List Place) (spare : AreSpare last) (after : Taken) where
         (omega only (is_next, next_on_stack (take_slot (stack_slot index) taken) places rest))
 
 -- By a test that runs.
-abbrev are_unlike : List Place → Bool
+abbrev are_unlike : List Place → Bol
 are_unlike [] = true
 are_unlike (place ∷ rest) = all (λ other. not (is_same_place other place)) rest && are_unlike rest
 
@@ -392,7 +392,7 @@ results_are_usable in_word = (refl, one_differs _)
 results_are_usable in_float = (refl, one_differs _)
 results_are_usable _ = (refl, none_differ)
 
-mod _ (passings : List Passing) (has_result_place has_pointer : Bool) where
+mod _ (passings : List Passing) (has_result_place has_pointer : Bol) where
   pub stack_count :
       (after_arguments passings none_taken).stack
       ≡ stack_words (places_of passings none_taken ++ last_places has_result_place has_pointer)

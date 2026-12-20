@@ -26,7 +26,7 @@ from RattleLemmas.Widths use Width as W, bits, bytes, w128, w32, w64, w8
 from RattleLemmas.Words use replace_low, sign_extend, twice
 from X86.Syntax.Operand use Length
 from native.Nat use mod-lt, one-le-pow
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use map
 from std.Option use some
 from std.Path use ap, fun_ext, refl, ◌≡◌
@@ -41,7 +41,7 @@ mixed_is n Mix.Singles a b c h = fused_lanes_is n binary32 a b c h
 mixed_is n Mix.Doubles a b c h = fused_lanes_is n binary64 a b c h
 mixed_is n Mix.Tops a b c h = refl
 
-abbrev pub grown_lanes : ℕ → Bool → W → W → ℕ → ℕ
+abbrev pub grown_lanes : ℕ → Bol → W → W → ℕ → ℕ
 grown_lanes n s w v a = join_lanes v (map (cond s (sign_extend w v) λ x. x) (lanes n w a))
 
 pub doubles : (w : Width) → bits (width w) ≤ bits (twice (width w))
@@ -91,7 +91,7 @@ mod _ (c : Core) where
   unfolding perform meaning longer
   long-fma t d x y = ap (λ (v : ℕ). some (set_whole c d.n v)) (mixed_is 32 t _ _ _ refl)
 
-  pub long-grow : (s : Bool) (u v : Width) (d x : Vreg)
+  pub long-grow : (s : Bol) (u v : Width) (d x : Vreg)
       → bits (width u) ≤ bits (width v)
       → Whole
           (Op.Long (Long.Grow s u v d x))
@@ -101,7 +101,7 @@ mod _ (c : Core) where
   long-grow s u v d x h =
       ap (λ (v : ℕ). some (set_whole c d.n v)) (grown_law _ s (width u) (width v) _ h)
 
-  pub long-widen : (s : Bool) (w : Width) (d : Vreg) (p : Xm)
+  pub long-widen : (s : Bol) (w : Width) (d : Vreg) (p : Xm)
       → Moves
           (Op.Long (Long.Widen s w d p))
           (xm_of w128 p)
@@ -119,7 +119,7 @@ mod _ (c : Core) where
       ap (λ (g : ℕ → ℕ). perform (move (lane_of (width w) p) (to_whole d.n) g) c)
         (fun_ext (broadcast_law Length.v256 (width w)))
 
-  pub long-insert : (d x y : Vreg) (up : Bool)
+  pub long-insert : (d x y : Vreg) (up : Bol)
       → c.vec y.n < 2 ^ 128
       → Whole (Op.Long (Long.Insert d x y up)) d.n (
           cond up
@@ -144,7 +144,7 @@ mod _ (c : Core) where
   unfolding perform meaning longer
   long-vpermq d x k = ap (λ (v : ℕ). some (set_whole c d.n v)) (vpermq_law k _)
 
-  pub long-floats : (ints : Bool) (d x : Vreg)
+  pub long-floats : (ints : Bol) (d x : Vreg)
       → Whole (Op.Long (Long.WidenFloats ints d (Xm.Xmm x))) d.n (
           join_lanes w64
             (map (cond ints (from_int binary64 w32) (convert binary64)) (lanes 16 w32 (c.vec x.n))))

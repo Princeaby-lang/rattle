@@ -27,25 +27,25 @@ from Rattle.flat_ir.specs.Program use
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use Homes, IsAllocated, IsLaidOut
 from Rattle.flat_machine.specs.Live use returns_here
-from RattleFunction.Proofs.Blocks use any_at, any_found
+from RattleFunction.Profs.Blocks use any_at, any_found
 from RattleLanguage.Options use any, without
 from RattleLists.Cases use below_or_beyond, test_of
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?-eq-get_or, get_elem?-eq-none, length, take_of_length-le
-from std.Bool use Bool, not, true
+from std.Bol use Bol, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-fewer_left : (test : ℕ → Bool) (list : List ℕ) → length (without test list) ≤ length list
+fewer_left : (test : ℕ → Bol) (list : List ℕ) → length (without test list) ≤ length list
 fewer_left _ [] = omega
 fewer_left test (first ∷ rest) = elim (test_of (test first)) [
   | inl drops ↦ rw drops (omega only (fewer_left test rest))
   | inr stays ↦ rw stays (omega only (fewer_left test rest))
 ]
 
-left_was_there : (test : ℕ → Bool) (list : List ℕ) (it : ℕ)
+left_was_there : (test : ℕ → Bol) (list : List ℕ) (it : ℕ)
     → is_among (without test list) it ≡ true
     → is_among list it ≡ true
 left_was_there _ [] _ left = left
@@ -98,8 +98,8 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
           let found = listed_at program first.0 (rw (swept_count b origin) inside) in
           grind_qf only (any_at returns_here program.ops first.0 _ found returns)
 
-  mod _ {soonest : ℕ} {s : Sweeper} {scanned : Allocator} (keeps : Keeps origin s)
-      (turn : IsTurn b origin (count b origin) (count b origin) soonest s scanned) where
+  mod _ {sonest : ℕ} {s : Sweeper} {scanned : Allocator} (keeps : Keeps origin s)
+      (turn : IsTurn b origin (count b origin) (count b origin) sonest s scanned) where
     all_placed : (life : ℕ) → (plan_of b origin).needs_home life ≡ true → IsIn life turn.placed
     all_placed life needed = elim (below_or_beyond life (count b origin)) [
       | inl inside ↦ turn.values life inside needed
@@ -149,7 +149,7 @@ mod _ (b : Builder) (origin : Sweeper) (shaped : IsShaped (swept b origin))
               ]);
         }
 
-    mod _ (calls : Bool) (has_calls : calls ≡ ltb 0 (length s.calls)) (a : Allocator)
+    mod _ (calls : Bol) (has_calls : calls ≡ ltb 0 (length s.calls)) (a : Allocator)
         (laid : AreLaid b.objects calls scanned a)
         (reached : a.frame_size + 55 + 8 * b.stack_parameters < 2 ^ 31) where
       may_call : laid.placement.may_call ≡ ltb 0 (length s.calls)

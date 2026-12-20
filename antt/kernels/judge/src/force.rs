@@ -142,7 +142,7 @@ impl<'h> Machine<'h> {
     }
 
     /// A cell that stands for a value which no one has asked for yet.
-    pub(crate) fn is_put_off(&self, cell: Val) -> bool {
+    pub(crate) fn is_put_off(&self, cell: Val) -> bol {
         matches!(self.kind(cell), Kind::Thunk | Kind::Put) && self.cell(cell) == Val::NONE
     }
 
@@ -228,7 +228,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// The constructor and the fields of a head form, a literal too.
+    /// The constructor and the fields of a head form, a literal to.
     #[inline(always)]
     pub fn as_con(&mut self, v: Val) -> Option<(ConId, Run<'h>)> {
         match v.tag() {
@@ -316,7 +316,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Is it a numeral, or a short run of constructors of one field that is seen to end?
-    pub(crate) fn ends(&self, on: Val) -> bool {
+    pub(crate) fn ends(&self, on: Val) -> bol {
         let below =
             |&v: &Val| (v.tag() == Tag::Con && self.header(v).len() == 1).then(|| self.part(v, 0));
         let last = std::iter::successors(Some(on), below).take(64).last();
@@ -396,7 +396,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The same of cases, field and arguments, which have been pushed from `mark` on, or else their application.
-    pub(crate) fn try_unroll(&mut self, sort: u32, mark: usize, due: bool) -> Val {
+    pub(crate) fn try_unroll(&mut self, sort: u32, mark: usize, due: bol) -> Val {
         // trials take no more than four times the other work, and one that fails doubles the next
         let (began, (spent, failed)) = (self.meter.spent(), self.unrolled);
         let (work, all) = (TRIAL << failed.min(40), self.pushed(mark));
@@ -472,7 +472,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The method of constructor `c` at its fields and hypotheses. `cases` is `NONE` until it is made from `text`.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::to_many_arguments)]
     fn iota(
         &mut self,
         shared: Shared<'h>,

@@ -19,14 +19,14 @@ from Rattle.core.specs.Numbers.F64 use NotNan
 from Rattle.core.specs.Numbers.Simd use u32, u64
 from RattleFloats.Ieee use
     Float, binary32, binary64, canonicalize, fin, fits, le, lt, neg, of_bits, rounded
-from RattleFloats.Proofs.ErrorFree use Good
+from RattleFloats.Profs.ErrorFree use God
 from RattleFloats.Rounds use bit
 from RattleFloats.Value use IsFinite, val
 from RattleIntegers.Integer use ℤ
 from reals.Rational.Dec use T
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ, ◌≤◌
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -120,7 +120,7 @@ ln_of x =
     let it = Log.split (to_bits x) Log.usual in
     mul_add it.0 (lit 0x3fe62e42fefa39ef) (small_ln it.1)
 
-abbrev pub Unless : (test : Bool) (instead result : Float) → Type 0 → Type 0
+abbrev pub Unless : (test : Bol) (instead result : Float) → Type 0 → Type 0
 Unless test instead result Otherwise = (test ≡ true → result ≡ instead) × (test ≡ false → Otherwise)
 
 abbrev pub small : Float
@@ -170,7 +170,7 @@ sine_terms = [ lit 0x3ff0000000001083, lit 0x3fc5555554103fc1, lit 0x3fb333343ac
 abbrev pub over_sine : Float → Float
 over_sine square = by_pairs square sine_terms
 
-abbrev pub asin_by : (is_small : Bool) → Float → Float
+abbrev pub asin_by : (is_small : Bol) → Float → Float
 asin_by is_small x =
     let lack = mul_add x (lit 0xbfe0000000000000) half in
     let angle = cond is_small x (sqrt lack) * over_sine (cond is_small (x * x) lack) in
@@ -183,7 +183,7 @@ abbrev pub acos : Float → Float
 acos x =
     Arc.any_acos (abs x) (cond (lt x (lit 0)) (lit 0xbff921fb54442d18) (lit 0x3ff921fb54442d18))
 
-abbrev pub turn : (is_below is_left : Bool) → Float
+abbrev pub turn : (is_below is_left : Bol) → Float
 turn is_below is_left = cond is_below minus_one one * cond is_left (lit 0x400921fb54442d18) (lit 0)
 
 abbrev pub atan2 : (y x : Float) → Float
@@ -197,7 +197,7 @@ hypot x y = sqrt (x * x + y * y)
 
 -- ---- From an `f32` to an estimate, and back
 
-abbrev pub is_between : (by_size : Bool) (low high : Float) → Test
+abbrev pub is_between : (by_size : Bol) (low high : Float) → Test
 is_between by_size low high x =
     let size = abs (canonicalize x) in
     let it = cond by_size size (canonicalize x) in
@@ -206,7 +206,7 @@ is_between by_size low high x =
 abbrev pub signed : ℕ → Float
 signed bits = widened (u64.and (u64.add bits 0x380000000) 0x47fffffff)
 
-unfoldable pub narrowed_if_moderate : ℕ → ℕ × Bool
+unfoldable pub narrowed_if_moderate : ℕ → ℕ × Bol
 narrowed_if_moderate bits =
     let high = N.◌/◌ (u64.add bits 0x0800000010040000) (2 ^ 32) in
     ((narrowed bits).0,
@@ -214,7 +214,7 @@ narrowed_if_moderate bits =
 
 pub record Inside (low high : ℚ) (x : Float) : Type 0 where
   pub fit : T (fits binary32 x)
-  pub good : Good x
+  pub god : God x
   pub range : (bit 97 ≤ Q.abs (val x)) × (low ≤ val x) × (val x ≤ high)
 
 abbrev pub largest : ℚ
@@ -224,13 +224,13 @@ abbrev pub AreLimits : (low high : Float) → Type 0
 AreLimits low high = IsFinite low × IsFinite high × (Q.neg largest ≤ val low) × (val high ≤ largest)
 
 abbrev pub IsSure : Float → Type 0
-IsSure y = Good y × (bit 125 ≤ Q.abs (val y)) × (is_clear y ≡ true)
+IsSure y = God y × (bit 125 ≤ Q.abs (val y)) × (is_clear y ≡ true)
 
 -- It is neither 0 nor a NaN.
 abbrev pub IsProper : Float → Type 0
-IsProper r = (s : Bool) × (m : ℕ) × (e : ℤ) × (fin s (N.suc m) e ≡ r)
+IsProper r = (s : Bol) × (m : ℕ) × (e : ℤ) × (fin s (N.suc m) e ≡ r)
 
-unfoldable pub Serves : (is_odd : Bool) (low high : Float) → Relation → Relation
+unfoldable pub Serves : (is_odd : Bol) (low high : Float) → Relation → Relation
 Serves is_odd low high Gives x y =
     let r = rounded binary32 y in
     AreLimits low high
@@ -247,7 +247,7 @@ ServesTwo low Gives x y z =
         → IsSure z
         → Gives x y (rounded binary32 z))
 
-abbrev pub OnBits : (is_odd : Bool) (low high : Float) → Relation → (x bits : ℕ) → Type 0
+abbrev pub OnBits : (is_odd : Bol) (low high : Float) → Relation → (x bits : ℕ) → Type 0
 OnBits is_odd low high Gives x bits =
     (y : Float) × T (fits binary64 y)
     × (to_bits y ≡ bits)

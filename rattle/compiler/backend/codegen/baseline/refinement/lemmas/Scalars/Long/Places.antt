@@ -6,22 +6,22 @@
 from Prim.Native.Nat use bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.x64_refinement.specs.Lemmas.Scalars.BitPlaces use same_count
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Counts use few_places, from_lowest
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Bits use
     bit_at, carryless_product, count_places, deposited, extracted, from_places, sum_places
 from RattleLemmas.Bits use count_low_ones
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc
+from RattleLemmas.Profs.Numbers use div-two-pow-suc
 from native.Bits use
     bit_or-div-two-pow, bit_or-mod-two-pow, bit_or-zero, digit_laws, eq_of_test_bit-eq,
     eq_of_test_bit-eq_of_lt, mul-two-pow-bit_or, mul-two-pow-bit_xor, test_bit, test_bit-bit_xor,
     test_bit-mul-two-pow, test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt,
     test_bit_def, test_bit_of_lt-two-pow, two-pow-le-two-pow
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use add-suc, mod-eq_of_lt, pow-add, pow-suc
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-pub from_places-lt : (count : ℕ) (is_set : ℕ → Bool) → from_places count is_set < 2 ^ count
+pub from_places-lt : (count : ℕ) (is_set : ℕ → Bol) → from_places count is_set < 2 ^ count
 from_places-lt zero _ = omega only
 from_places-lt (suc count) is_set = grind_qf only (from_places-lt count is_set, pow-suc 2 count)
 
@@ -47,7 +47,7 @@ scaled_sum : (count factor : ℕ) (term : ℕ → ℕ)
 scaled_sum zero _ _ = omega only
 scaled_sum (suc count) factor term = omega only (scaled_sum count factor term)
 
-no_count : (count : ℕ) (test : ℕ → Bool)
+no_count : (count : ℕ) (test : ℕ → Bol)
     → ((place : ℕ) → place < count → test place ≡ false)
     → count_places count test ≡ 0
 no_count zero _ _ = refl
@@ -55,7 +55,7 @@ no_count (suc count) test never = grind_qf only (never count (omega only),
     no_count count test λ place is_inside. never place (omega only is_inside))
 
 -- A sum of powers, whose upper terms all have a factor.
-split_powers : (low more shift : ℕ) (is_set high_is_set : ℕ → Bool) (power high_power : ℕ → ℕ)
+split_powers : (low more shift : ℕ) (is_set high_is_set : ℕ → Bol) (power high_power : ℕ → ℕ)
     → ((place : ℕ)
         → place < more
         → (is_set (low + place) ≡ high_is_set place)
@@ -65,7 +65,7 @@ split_powers : (low more shift : ℕ) (is_set high_is_set : ℕ → Bool) (power
         + sum_places low λ place. cond (is_set place) (2 ^ power place) 0
 split_powers low more shift is_set high_is_set power high_power same =
     let high = λ (place : ℕ). cond (high_is_set place) (2 ^ high_power place) 0 in
-    let scaled : (it : Bool) (n : ℕ) → cond it (2 ^ (n + shift)) 0 ≡ cond it (2 ^ n) 0 * 2 ^ shift =
+    let scaled : (it : Bol) (n : ℕ) → cond it (2 ^ (n + shift)) 0 ≡ cond it (2 ^ n) 0 * 2 ^ shift =
       elim [ true ↦ λ n. pow-add 2 n shift | false ↦ λ _. omega only ] in
     split_sum low more (λ place. cond (is_set place) (2 ^ power place) 0)
     ∙ ap (λ it. it + sum_places low λ place. cond (is_set place) (2 ^ power place) 0)
@@ -186,7 +186,7 @@ pub extracted-lt :
 extracted-lt zero _ _ = omega only
 extracted-lt (suc count) x mask =
     let rank = count_places count (bit_at mask) in
-    let step : (is_set has : Bool)
+    let step : (is_set has : Bol)
         → cond (is_set && has) (2 ^ rank) 0 + extracted count x mask
           < 2 ^ (cond is_set 1 0 + rank) =
       elim [
@@ -212,18 +212,18 @@ joined_by_or high low shift is_small =
 
 -- ## Products without carries
 
-bit_of_places : (count place : ℕ) (is_set : ℕ → Bool)
+bit_of_places : (count place : ℕ) (is_set : ℕ → Bol)
     → place < count
     → test_bit (from_places count is_set) place ≡ is_set place
 bit_of_places zero _ _ never = absurd (omega only never)
 bit_of_places (suc count) place is_set is_inside =
     let rest = from_places count is_set in
     let top : ℕ = cond (is_set count) 1 0 in
-    let as_product : (it : Bool) → cond it (2 ^ count) 0 ≡ cond it 1 0 * 2 ^ count = elim [
+    let as_product : (it : Bol) → cond it (2 ^ count) 0 ≡ cond it 1 0 * 2 ^ count = elim [
       | true ↦ omega only
       | false ↦ omega only
     ] in
-    let lowest : (it : Bool) → test_bit (cond it 1 0) 0 ≡ it = elim [
+    let lowest : (it : Bol) → test_bit (cond it 1 0) 0 ≡ it = elim [
       | true ↦ test_bit_def 1 0
       | false ↦ test_bit_def 0 0
     ] in
@@ -240,19 +240,19 @@ bit_of_places (suc count) place is_set is_inside =
           test_bit-mul-two-pow-add_of_lt count top rest place below
           ∙ bit_of_places count place is_set below
 
-abbrev differ : Bool → Bool → Bool
+abbrev differ : Bol → Bol → Bol
 differ a b = not (beq a b)
 
-abbrev is_odd : (count : ℕ) (test : ℕ → Bool) → Bool
+abbrev is_odd : (count : ℕ) (test : ℕ → Bol) → Bol
 is_odd count test = eqb (count_places count test % 2) 1
 
-odd_of_both : (count : ℕ) (first second : ℕ → Bool)
+odd_of_both : (count : ℕ) (first second : ℕ → Bol)
     → is_odd count (λ i. differ (first i) (second i))
       ≡ differ (is_odd count first) (is_odd count second)
 odd_of_both zero _ _ = refl
 odd_of_both (suc count) first second = grind_qf only (odd_of_both count first second)
 
-abbrev product_bit : (a b place : ℕ) → Bool
+abbrev product_bit : (a b place : ℕ) → Bol
 product_bit a b place = is_odd (place + 1) λ i. test_bit a i && test_bit b (place - i)
 
 is_product_bit : (count a b place : ℕ)
@@ -394,7 +394,7 @@ carryless_halves a b c d are_words =
           ∙ ap (λ it. leb 64 place && it) (raised_right 64 b d (place - 64)))
       ∙ sym (is_product_bit 128 left right place is_inside ∙ split_product a b c d place are_words)
   where
-    by_cases : (u v w x place : ℕ) (p q r s t : Bool)
+    by_cases : (u v w x place : ℕ) (p q r s t : Bol)
         → place < 128
         → test_bit u place ≡ (leb 0 place && p)
         → test_bit v place ≡ q
@@ -405,11 +405,11 @@ carryless_halves a b c d are_words =
     by_cases _ _ _ _ _ _ _ _ _ _ is_inside first second third fourth =
         simp digit_laws (grind_qf only (is_inside, first, second, third, fourth))
 
--- With room for twice the factors' bits, nothing is cut off.
+-- With rom for twice the factors' bits, nothing is cut off.
 whole_product_bit : (count size a b place : ℕ)
     → (a < 2 ^ size) × (b < 2 ^ size) × (size + size ≤ count)
     → test_bit (carryless_product count a b) place ≡ product_bit a b place
-whole_product_bit count size a b place has_room =
+whole_product_bit count size a b place has_rom =
     by_test (leb count place)
       (λ is_above.
         let above : count ≤ place = grind_qf only is_above in
@@ -418,17 +418,17 @@ whole_product_bit count size a b place has_room =
         ∙ sym (
             ap (λ it. eqb (it % 2) 1)
               (no_count (place + 1) (λ i. test_bit a i && test_bit b (place - i))
-                λ i _. grind_qf only (above, has_room.2, test_bit_of_lt-two-pow size a i has_room.0,
-                  test_bit_of_lt-two-pow size b (place - i) has_room.1))))
+                λ i _. grind_qf only (above, has_rom.2, test_bit_of_lt-two-pow size a i has_rom.0,
+                  test_bit_of_lt-two-pow size b (place - i) has_rom.1))))
       λ is_below. is_product_bit count a b place (grind_qf only is_below)
 
 pub same_whole_product : (count other size a b : ℕ)
     → (a < 2 ^ size) × (b < 2 ^ size)
     → (size + size ≤ count) × (size + size ≤ other)
     → carryless_product count a b ≡ carryless_product other a b
-same_whole_product count other size a b are_small has_room = eq_of_test_bit-eq _ _ λ place.
-    whole_product_bit count size a b place (are_small.0, are_small.1, has_room.0)
-    ∙ sym (whole_product_bit other size a b place (are_small.0, are_small.1, has_room.1))
+same_whole_product count other size a b are_small has_rom = eq_of_test_bit-eq _ _ λ place.
+    whole_product_bit count size a b place (are_small.0, are_small.1, has_rom.0)
+    ∙ sym (whole_product_bit other size a b place (are_small.0, are_small.1, has_rom.1))
 
 pub carryless_quarters : (a b c d : ℕ)
     → (a < 2 ^ 64) × (b < 2 ^ 64) × (c < 2 ^ 64) × (d < 2 ^ 64)
@@ -459,11 +459,11 @@ carryless_quarters a b c d are_words = eq_of_test_bit-eq _ _ λ place.
         → (x < 2 ^ 64) × (y < 2 ^ 64) × (64 + 64 ≤ 128)
         → test_bit (carryless_product 128 x y * 2 ^ shift) place
           ≡ (leb shift place && product_bit x y (place - shift))
-    raised shift x y place has_room =
+    raised shift x y place has_rom =
         test_bit-mul-two-pow shift _ place
-        ∙ ap (λ it. leb shift place && it) (whole_product_bit 128 64 x y (place - shift) has_room)
+        ∙ ap (λ it. leb shift place && it) (whole_product_bit 128 64 x y (place - shift) has_rom)
 
-    by_cases : (u v w x place : ℕ) (p q r s t : Bool)
+    by_cases : (u v w x place : ℕ) (p q r s t : Bol)
         → test_bit u place ≡ (leb 0 place && p)
         → test_bit v place ≡ q
         → test_bit w place ≡ r

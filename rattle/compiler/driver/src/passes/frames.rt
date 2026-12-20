@@ -13,16 +13,16 @@ use crate::outputs::{Errors, errors_of};
 use crate::{Session, results};
 use base::ItemId;
 use mir::{Declaration, Term, TermIndex, Ty, TypeDefinition};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-pub fn check_frames(session: &mut Session, pool: &Pool) -> Result<(), Errors>
+pub fn check_frames(session: &mut Session, pol: &Pol) -> Result<(), Errors>
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
-    let made_up = results::made_up(session, pool)?;
+    let made_up = results::made_up(session, pol)?;
     let ids = session.batches_of(&[Kind::AsyncFunctions]);
-    let batches = results::mir(session, &ids, pool)?;
+    let batches = results::mir(session, &ids, pol)?;
 
     let mut opened = HashSet::new();
     let outcome = check_all(&OwnMir::new(session, made_up), &batches, &mut opened);
@@ -30,7 +30,7 @@ pub fn check_frames(session: &mut Session, pool: &Pool) -> Result<(), Errors>
     outcome.map_err(|failure| errors_of(session, failure))
 }
 
-/// `opened` gets each type that this looks into.
+/// `opened` gets each type that this loks into.
 fn check_all(
     own: &OwnMir<'_>,
     batches: &[Arc<Checked>],
@@ -47,7 +47,7 @@ fn check_all(
     Ok(())
 }
 
-fn is_generic_type(declaration: &Declaration<'_>) -> bool {
+fn is_generic_type(declaration: &Declaration<'_>) -> bol {
     matches!(declaration, Declaration::Type(it) if it.generics.parameter_count > 0)
 }
 
@@ -73,7 +73,7 @@ fn check(
             open.push(last);
             open.push(Open::new(own, inner));
         } else if last.held.levels > own.session.passes.limits.max_type_depth() {
-            return Err(Failure::at_item(id, Error::TypeTooLarge));
+            return Err(Failure::at_item(id, Error::TypeToLarge));
         } else {
             let Open { id: done, held, .. } = last;
             finished.insert(done, held);

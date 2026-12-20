@@ -13,16 +13,16 @@ from RattleAssertions.Shares use
     Changes, Piece, Share, Splits, becomes, half, in_halves, stays, to_first, to_second, whole
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use learn₁, using_world
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, along, applied, assoc, assoc', assuming, choosing₁, comm, first, for_each₁, forget,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    alone, along, applied, assoc, assoc', assuming, chosing₁, comm, first, for_each₁, forget,
     itself, mono, rotate, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -30,7 +30,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ ⦃R : Resources⦄ where
   -- ---- A ghost name is all the cells that have one first number.
 
-  splits_if : {X : Type 0} {t r s : Piece X} (b : Bool)
+  splits_if : {X : Type 0} {t r s : Piece X} (b : Bol)
       → Splits t r s
       → Splits (cond b t none) (cond b r none) (cond b s none)
   splits_if true h = h
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ where
     update [ "x" ] [ "x" ] (basic (change _ _ _ z))
     finish [ "x" ] (halve _ _ _ _)
 
-  pub apart : {X : Type 0} (p : Piece X) (a b c : Bool)
+  pub apart : {X : Type 0} (p : Piece X) (a b c : Bol)
       → (a && b) ≡ false
       → (a || b) ≡ c
       → Splits (cond c p none) (cond a p none) (cond b p none)
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ where
         n ← obtain "names" itself
         have [ "names" ] [ "name", "names" ] (next_name _ _ _)
         update [ "name" ] [ "name" ] (basic (change _ _ _ x))
-        finish [ "names", "name" ] (mono (choosing _ (suc n) itself) (choosing _ n itself)))
+        finish [ "names", "name" ] (mono (chosing _ (suc n) itself) (chosing _ n itself)))
 
   -- ---- Slots. Each entry of a registry has an assertion, which one user at a time can take out.
 
@@ -174,7 +174,7 @@ mod _ ⦃R : Resources⦄ where
       assuming _ _ _ (
         applied _
         ⨾ each_mono n (slot T B) (slot T C)
-            λ i _. for_each₁ λ x. choosing₁ _ x (mono itself (e i x))))
+            λ i _. for_each₁ λ x. chosing₁ _ x (mono itself (e i x))))
 
   pub slots_bound :
       {X : Type (𝓁 + 1)} (B : ℕ → X → Assertion) (G : Assertion) (n : ℕ) (T : Registry X) (i : ℕ)
@@ -197,14 +197,14 @@ mod _ ⦃R : Resources⦄ where
           alone
           ⨾ applied _
           ⨾ each_out n i (slot T B) (slot T C) inside
-              λ j differs. for_each₁ λ y. choosing₁ _ y (mono itself (others j y differs))))
+              λ j differs. for_each₁ λ y. chosing₁ _ y (mono itself (others j y differs))))
     y ← obtain₁ "slot" itself
     have [ "slot" ] [ "label", "body" ] itself
     e ← learn₁ [ "label", "entry" ] (T.agree i y x)
     have [ "rest", "label" ] [ "rest" ] (
         assuming _ (C i x) _ (
           assoc _ _ _
-          ⨾ mono itself (choosing₁ _ y (mono itself (along (C i) (sym e))))
+          ⨾ mono itself (chosing₁ _ y (mono itself (along (C i) (sym e))))
           ⨾ applied _))
     have [ "body" ] [ "body" ] (along (B i) e)
     exact [ "unused", "rest", "entry", "body" ] (assoc' _ _ _)
@@ -230,6 +230,6 @@ mod _ ⦃R : Resources⦄ where
     have [ "slots" ] [ "unused", "rest" ] itself
     update [ "unused" ] [ "entry", "unused" ] (basic (T.add n x))
     have [ "entry" ] [ "label", "entry" ] (T.twice n x)
-    have [ "label", "body" ] [ "slot" ] (choosing₁ _ x itself ⨾ same (slot T B n))
+    have [ "label", "body" ] [ "slot" ] (chosing₁ _ x itself ⨾ same (slot T B n))
     have [ "slot", "rest" ] [ "rest" ] (assuming _ G _ (assoc _ _ _ ⨾ mono itself (applied _)))
     finish [ "unused", "rest", "entry" ] (assoc' _ _ _)

@@ -21,15 +21,15 @@ from Rattle.parts.types use Operands
 from Rattle.std_lemmas.specs.Tagged use tag_of
 use Rattle.x64_encode.crate.needs {𝓁} as goal
 from RattleLanguage.Syntax use u8
-from RattleLemmas.Proofs.Rules use common_steps
-from RattleLemmas.Proofs.Tests use not_listed
+from RattleLemmas.Profs.Rules use common_steps
+from RattleLemmas.Profs.Tests use not_listed
 from RattleLemmas.Tests use OneOf
-from RattleLemmas.Widths use of_bool, of_ℤ, w32
-from RattleTyping.Scalars {𝓁} use booleans, converted, exactly, int_sort
+from RattleLemmas.Widths use of_bol, of_ℤ, w32
+from RattleTyping.Scalars {𝓁} use boleans, converted, exactly, int_sort
 from native.Bits use bit_and-two-pow-sub-one, bit_and-two-pow-sub-one as and_mask
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -95,12 +95,12 @@ emit-displacement_len-returns-clause-len known = elim known.match-mode.branch [
 ]
 
 pub emit-emit-put_operands-end-requires : goal.emit-emit-put_operands-end-requires-goal
-emit-emit-put_operands-end-requires known = omega (known.requires.room,
+emit-emit-put_operands-end-requires known = omega (known.requires.rom,
     sizes known.args.parts.now known.requires.short_tail, known.put_head-end.ensures.value.ends,
     known.borrow-put_head.length)
 
 pub emit-emit-put_tail-requires : goal.emit-emit-put_tail-requires-goal
-emit-emit-put_tail-requires known = omega (known.requires.room,
+emit-emit-put_tail-requires known = omega (known.requires.rom,
     sizes known.args.parts.now known.requires.short_tail, known.put_head-end.ensures.value.ends,
     known.borrow-put_head.length, known.put_operands-end.ensures.value.ends,
     known.borrow-put_operands.length)
@@ -153,13 +153,13 @@ emit-len-returns known =
     omega (all, length-append ops tail, known.head_len.ensures.len, known.operands_len.ensures.len,
       known.tail_len.ensures.len)
 
-pub emit-little-loop-end-preserved : goal.emit-little-loop-end-preserved-goal
-emit-little-loop-end-preserved known =
-    let one : known.put-end.result ≡ known.loop-end.end + 1 =
+pub emit-little-lop-end-preserved : goal.emit-little-lop-end-preserved-goal
+emit-little-lop-end-preserved known =
+    let one : known.put-end.result ≡ known.lop-end.end + 1 =
       (simp known.rest.is at
         (bridge.beside known.rest.result known.put-end.ensures.value.ends)).0 in
-    let left : known.args.at + known.args.count - (known.loop-end.end + 1)
-        ≡ known.args.at + known.args.count - known.loop-end.end - 1 =
+    let left : known.args.at + known.args.count - (known.lop-end.end + 1)
+        ≡ known.args.at + known.args.count - known.lop-end.end - 1 =
       omega in
     bridge.but known.rest.result (
       simp known.rest.is ((omega, omega,
@@ -168,18 +168,18 @@ emit-little-loop-end-preserved known =
                 (bridge.beside known.rest.result known.put-end.ensures.value.holds)).0,
               one, left)
             (sym (
-                little_step known.loop-end.out known.loop-end.end
-                  (known.args.at + known.args.count - known.loop-end.end) known.loop-end.rest omega)
-              ∙ known.loop-end.invariant.2)),
+                little_step known.lop-end.out known.lop-end.end
+                  (known.args.at + known.args.count - known.lop-end.end) known.lop-end.rest omega)
+              ∙ known.lop-end.invariant.2)),
         refl))
 
 pub emit-little-returns : goal.emit-little-returns-goal
 unfolding little
 emit-little-returns known =
-    let none : known.args.at + known.args.count - known.loop-end.end ≡ 0 = omega in
+    let none : known.args.at + known.args.count - known.lop-end.end ≡ 0 = omega in
     rw known.end-out (record {
       ends = omega (little-length known.args.count known.args.bits);
-      holds = rw none at known.loop-end.invariant.2;
+      holds = rw none at known.lop-end.invariant.2;
     })
 
 pub emit-mem_len-returns-clause-len : goal.emit-mem_len-returns-clause-len-goal
@@ -225,7 +225,7 @@ emit-modrm-returns known = elim known.match-rm.branch [
       rw (known.end-out, way.out-is, way.value-is) (rw way.in-Mem.is way.address.ensures.value)
 ]
 
-optional-length : (t : Bool) (b : ℕ) → length (optionally t b []) ≡ of_bool t
+optional-length : (t : Bol) (b : ℕ) → length (optionally t b []) ≡ of_bol t
 optional-length true b = refl
 optional-length false b = refl
 
@@ -242,7 +242,7 @@ emit-plain_len-returns-clause-len known =
     rw (← known.full_opcode.ensures.value) (
       grind (usual, all, length-append mid (opcode_bytes o),
         optional-length (has_rex p.force_rex p.rex_w n) (0x40 + rex_bits p.rex_w n),
-        ap of_bool known.has_rex.ensures.value, known.prefix_len.ensures.len,
+        ap of_bol known.has_rex.ensures.value, known.prefix_len.ensures.len,
         known.opcode_len.ensures.len))
 
 pub emit-put_head-returns : goal.emit-put_head-returns-goal
@@ -279,7 +279,7 @@ pub emit-put_tail-little-in-Eight-requires : goal.emit-put_tail-little-in-Eight-
 emit-put_tail-little-in-Eight-requires known =
     omega (rw known.in-Eight.is at known.requires, little-length 8 known.in-Eight.bits)
 
-as_byte : (b : Bool) → (converted exactly booleans (int_sort u8) b).result ≡ of_bool b
+as_byte : (b : Bol) → (converted exactly boleans (int_sort u8) b).result ≡ of_bol b
 as_byte false = refl
 as_byte true = refl
 
@@ -311,7 +311,7 @@ emit-put_vex-returns known = elim known.after-if-map-eq1.branch [
                   p.opcode,
                 ← known.rex_rxb.ensures.value, ← known.prefix_bits.ensures.value, eqb_yes m,
                 eqb_yes e, way.if-not-rex_w.is,
-                ← vex_last ((7 - r) / 4) known.args.second (of_bool known.args.long) k omega
+                ← vex_last ((7 - r) / 4) known.args.second (of_bol known.args.long) k omega
                   (omega (byte_small known.args.long)) known.requires.1 s,
                 ← bit_and-two-pow-sub-one 8 p.opcode, ← as_byte known.args.long)
               done,
@@ -349,7 +349,7 @@ emit-put_vex-returns known = elim known.after-if-map-eq1.branch [
                     p.opcode,
                   no, ← known.rex_rxb.ensures.value, ← vex_map r p.opcode h,
                   ← known.prefix_bits.ensures.value,
-                  ← vex_last (of_bool p.rex_w) known.args.second (of_bool known.args.long) k
+                  ← vex_last (of_bol p.rex_w) known.args.second (of_bol known.args.long) k
                     (omega (byte_small p.rex_w)) (omega (byte_small known.args.long))
                     known.requires.1 s,
                   ← bit_and-two-pow-sub-one 8 p.opcode, ← as_byte known.args.long,
@@ -388,7 +388,7 @@ emit-put_vex-returns known = elim known.after-if-map-eq1.branch [
                     p.opcode,
                   no, ← known.rex_rxb.ensures.value, ← vex_map r p.opcode h,
                   ← known.prefix_bits.ensures.value,
-                  ← vex_last (of_bool p.rex_w) known.args.second (of_bool known.args.long) k
+                  ← vex_last (of_bol p.rex_w) known.args.second (of_bol known.args.long) k
                     (omega (byte_small p.rex_w)) (omega (byte_small known.args.long))
                     known.requires.1 s,
                   ← bit_and-two-pow-sub-one 8 p.opcode, ← as_byte known.args.long,
@@ -427,7 +427,7 @@ emit-put_vex-returns known = elim known.after-if-map-eq1.branch [
                     p.opcode,
                   no, ← known.rex_rxb.ensures.value, ← vex_map r p.opcode h,
                   ← known.prefix_bits.ensures.value,
-                  ← vex_last (of_bool p.rex_w) known.args.second (of_bool known.args.long) k
+                  ← vex_last (of_bol p.rex_w) known.args.second (of_bol known.args.long) k
                     (omega (byte_small p.rex_w)) (omega (byte_small known.args.long))
                     known.requires.1 s,
                   ← bit_and-two-pow-sub-one 8 p.opcode, ← as_byte known.args.long,

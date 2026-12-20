@@ -29,7 +29,7 @@ use support::word;
 pub struct Bit {
     pub word: Operand,
     pub nth: u32,
-    pub flipped: bool,
+    pub flipped: bol,
 }
 
 /// Whether a test of two bytes holds, or with `flipped` fails. The condition is one that lanes have.
@@ -38,11 +38,11 @@ pub struct Flag {
     pub cond: Cond,
     pub lhs: Byte,
     pub rhs: Byte,
-    pub flipped: bool,
+    pub flipped: bol,
 }
 
 impl Flag {
-    fn of(cond: Cond, lhs: Byte, rhs: Byte, flipped: bool) -> Flag
+    fn of(cond: Cond, lhs: Byte, rhs: Byte, flipped: bol) -> Flag
         ensures { result ≡ record { cond = cond; lhs = lhs; rhs = rhs; flipped = flipped } }
     {
         Flag {
@@ -54,14 +54,14 @@ impl Flag {
     }
 }
 
-fn has_bit(bits: u64, nth: u32) -> bool
+fn has_bit(bits: u64, nth: u32) -> bol
     requires { nth < 64 }
     ensures { result ≡ bit bits nth }
 {
     (bits >> nth) & 1 == 1
 }
 
-pub fn is_clear(v: &Values, word: Operand, nth: u32) -> bool
+pub fn is_clear(v: &Values, word: Operand, nth: u32) -> bol
     requires { InTable word × (nth < 64) }
     ensures { T result → IsClear v.now word nth }
 {
@@ -75,7 +75,7 @@ pub fn bits_of(s: Size) -> u32
 }
 
 /// Whether the word is a number with the bit, or an or with one.
-pub fn is_set(out: &Func, v: &Values, word: Operand, nth: u32) -> bool
+pub fn is_set(out: &Func, v: &Values, word: Operand, nth: u32) -> bol
     requires { Readable_ out.now v.now × Live out.now word × (nth < 64) }
     ensures { T result → BitIs out.now v.now word nth true }
 {
@@ -94,7 +94,7 @@ pub fn is_set(out: &Func, v: &Values, word: Operand, nth: u32) -> bool
 }
 
 /// Whether `with` is an or of `without` and a word that lacks the bit.
-fn shares(out: &Func, v: &Values, with: Operand, without: Operand, nth: u32) -> bool
+fn shares(out: &Func, v: &Values, with: Operand, without: Operand, nth: u32) -> bol
     requires { Readable_ out.now v.now × Live out.now with × (nth < 64) }
     ensures { T result → Shares out.now v.now with without nth }
 {
@@ -140,7 +140,7 @@ impl Bit {
     }
 
     /// Whether the word has no other bit.
-    fn is_all(self, v: &Values) -> bool
+    fn is_all(self, v: &Values) -> bol
         requires { InTable self.word }
         ensures { T result → IsAll v.now self }
     {
@@ -271,7 +271,7 @@ impl Bit {
 }
 
 /// The test as one that lanes have.
-fn ordered(cond: Cond, a: Byte, b: Byte, flipped: bool) -> Flag
+fn ordered(cond: Cond, a: Byte, b: Byte, flipped: bol) -> Flag
     ensures { Orders cond a b flipped result }
 {
     match cond {
@@ -286,7 +286,7 @@ fn ordered(cond: Cond, a: Byte, b: Byte, flipped: bool) -> Flag
     }
 }
 
-fn is_unsigned(cond: Cond) -> bool
+fn is_unsigned(cond: Cond) -> bol
     ensures { T result → Plain cond }
 {
     match cond {
@@ -296,7 +296,7 @@ fn is_unsigned(cond: Cond) -> bool
 }
 
 /// A test of bytes, or a wider one without signs of numbers that fit a byte.
-pub fn of_test(out: &Func, v: &Values, test: Test, flipped: bool) -> Option<Flag>
+pub fn of_test(out: &Func, v: &Values, test: Test, flipped: bol) -> Option<Flag>
     requires { Readable_ out.now v.now × LiveTest out.now test }
     ensures { OfTest out.now v.now test flipped result }
 {
@@ -321,7 +321,7 @@ pub fn of_test(out: &Func, v: &Values, test: Test, flipped: bool) -> Option<Flag
 pub const TOP: u64 = 0x80;
 
 /// What the top bit of lane `nth` tells: the test that made the lane, or else its own sign.
-fn of_lane(out: &Func, v: &Values, mask: Operand, nth: u32, flipped: bool) -> Flag
+fn of_lane(out: &Func, v: &Values, mask: Operand, nth: u32, flipped: bol) -> Flag
     requires { Readable_ out.now v.now × Live out.now mask × (nth < 8) }
     ensures { OfLane out.now v.now mask nth flipped result }
 {

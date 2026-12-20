@@ -28,8 +28,8 @@ super::shapes! {
         Cofibrations,
         /// `𝕀`, the interval
         Interval,
-        /// `[φ]`, the proofs of a cofibration
-        Proofs,
+        /// `[φ]`, the profs of a cofibration
+        Profs,
     }
 
     /// A case of an `elim` on a variable.
@@ -113,7 +113,7 @@ super::shapes! {
         /// the type of what the argument is given to; `𝕀` if that is not known
         ty: Shown,
         /// the check solved something
-        solved: bool,
+        solved: bol,
     }
 
     /// What a tube or a face was written under.
@@ -148,8 +148,8 @@ super::shapes! {
         Cofibration,
         /// a dimension: dimension arguments are always written
         Dimension,
-        /// the proof of a cofibration, which is never written either
-        ProofOfACofibration,
+        /// the prof of a cofibration, which is never written either
+        ProfOfACofibration,
         /// a recursive field of a constructor, which no later field's type nor the target can mention
         RecursiveField,
     }
@@ -196,7 +196,7 @@ super::shapes! {
         NotTheTwoEndpoints,
         /// the family's universe is compound, `Type (ℓ + 1)`, or the definition has a level parameter of its own beside the family's
         OtherLevels,
-        /// it, or a definition that it unfolds to, is sealed: antt looks through no sealed definition here, whatever stands behind it
+        /// it, or a definition that it unfolds to, is sealed: antt loks through no sealed definition here, whatever stands behind it
         Sealed,
         /// the extension type has several dimensions
         SeveralDimensions,
@@ -210,21 +210,21 @@ super::shapes! {
         Implicit,
         /// `⦃x : A⦄`
         Instance,
-        /// `[φ]`, the proofs of a cofibration
-        Proofs,
+        /// `[φ]`, the profs of a cofibration
+        Profs,
     }
 
-    /// Why a look-up fills nothing.
+    /// Why a lok-up fills nothing.
     enum NotFilled {
         /// the goal does not show every argument of the instance
         ArgumentLeftOpen { goal: Shown, instance: Thing },
-        /// the goal or the instance binds a dimension, a cofibration or a proof of one
+        /// the goal or the instance binds a dimension, a cofibration or a prof of one
         BindsADimension { goal: Shown },
         /// the goal is a function type, and the type of the instance is stuck on one of its arguments
         EndsInAnArgument { goal: Shown, instance: Thing },
         /// what the types say of the argument does not hold of the one instance that fits
         DiffersFromTheTypes { found: Shown },
-        /// the goal says what stands for a premise of the instance, and the look-up finds another or none
+        /// the goal says what stands for a premise of the instance, and the lok-up finds another or none
         GoalNamesAnother { instance: Thing, premise: Shown },
         /// what fits holds a private instance, and other modules read the text; `holds`: the instance unfolds, to text that names this private item
         IsPrivate { instance: Thing, holds: Option<Thing> },
@@ -232,7 +232,7 @@ super::shapes! {
         IsTakenApart { goal: Shown, instance: Thing },
         /// no instance fits; `premise`: one would, but nothing fits this premise of it
         NoneFits { premise: Option<Shown> },
-        /// the instance may fit a premise of `of` that can lead back to itself and need not get smaller, so its own premise is not looked up;
+        /// the instance may fit a premise of `of` that can lead back to itself and need not get smaller, so its own premise is not loked up;
         /// `ring`: the instances on that way, if none of them gets smaller, or else those on one shortest way from `premise` back to `of`; `fits`: another one fits the argument's type
         PremiseNotFollowed { instance: Thing, premise: Shown, of: Thing, ring: Vec<Thing>, fits: Option<Shown> },
         /// two fit, and they are not equal
@@ -248,7 +248,7 @@ super::shapes! {
 
     /// A refusal of the kernel's own.
     struct Refused {
-        /// the kernel's kind, which is the error's too
+        /// the kernel's kind, which is the error's to
         kind: KernelKind,
         /// the number of the kernel's answer
         sentence: Said,
@@ -273,7 +273,7 @@ super::shapes! {
         /// Two universe levels have no common solution.
         Levels { one: ShownLevel, other: ShownLevel },
         /// What was found for `subject` lies in no universe.
-        NoUniverse { subject: Blank, family: bool, found: Sortless },
+        NoUniverse { subject: Blank, family: bol, found: Sortless },
         /// The value of `subject` would have to contain itself.
         Occurs { subject: Blank },
         /// The only candidate for `subject`, a path, differs on a face from what the path's type states there.
@@ -281,7 +281,7 @@ super::shapes! {
         /// The value of `subject` would have to mention the variable of this level, which it cannot see.
         OutOfScope { subject: Blank, level: u32 },
         /// What was found for `subject` lies in another universe than the one that is wanted.
-        Universe { subject: Blank, family: bool, wants: ShownLevel, has: ShownLevel },
+        Universe { subject: Blank, family: bol, wants: ShownLevel, has: ShownLevel },
     }
 
     /// What lies in no universe.
@@ -292,14 +292,14 @@ super::shapes! {
         Interval,
         /// a pretype
         Pretype,
-        /// a proof sort `[φ]`
-        Proofs,
+        /// a prof sort `[φ]`
+        Profs,
     }
 
     /// In what a target's arguments differ from the declaration.
     enum TargetsFault {
         /// What stands after the parameters is not one plain term for each explicit index, with implicit ones by name among them.
-        Indices { given: u32, named: bool },
+        Indices { given: u32, named: bol },
         /// An explicit parameter is not written in its turn: nothing is left, or an argument given by a name stands there.
         Parameter { nth: u32 },
     }
@@ -320,7 +320,7 @@ super::shapes! {
     struct UnwrittenBinder {
         name: Thing,
         /// whether it is a dimension
-        dimension: bool,
+        dimension: bol,
     }
 
     /// Why a definition at the head of a pattern is none.

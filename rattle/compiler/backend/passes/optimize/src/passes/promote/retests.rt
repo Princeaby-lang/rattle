@@ -14,7 +14,7 @@ const MOST_GUESSES: u32 = 32;
 #[derive(Drop)]
 pub struct Retests {
     /// The variables that have been tested, and whether one arm alone went on from a test.
-    tested: HashMap<Local, bool>,
+    tested: HashMap<Local, bol>,
     guesses: u32,
     /// The statement before this one read a variant: its local, and the pointer.
     read: Option<(Local, Local)>,
@@ -66,12 +66,12 @@ impl Retests {
         }
     }
 
-    pub fn covers(&self, pointer: Operand) -> bool {
+    pub fn covers(&self, pointer: Operand) -> bol {
         self.left > 0 && matches!(pointer, Operand::Copy(it) if it == self.pointer)
     }
 }
 
-fn has_one_way_on<'b>(mut arms: List<'b, Arm<'b>>, last: Body<'b>) -> bool {
+fn has_one_way_on<'b>(mut arms: List<'b, Arm<'b>>, last: Body<'b>) -> bol {
     let mut ways = goes_on(last) as u32;
     while let Some(arm) = arms.next() {
         ways = ways.saturating_add(goes_on(arm.body) as u32);
@@ -80,7 +80,7 @@ fn has_one_way_on<'b>(mut arms: List<'b, Arm<'b>>, last: Body<'b>) -> bool {
 }
 
 /// An exit from the nearest block is how an arm of a `match` goes on.
-fn goes_on(mut body: Body<'_>) -> bool {
+fn goes_on(mut body: Body<'_>) -> bol {
     while let Some(statement) = body.next() {
         match statement {
             Statement::Exit(depth) => return depth == 0,

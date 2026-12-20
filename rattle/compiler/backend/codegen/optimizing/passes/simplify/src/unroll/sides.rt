@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops that several counters end, as `zip` makes: each side has a counter and a way out. Where
+//! Lops that several counters end, as `zip` makes: each side has a counter and a way out. Where
 //! the turn is one way through, `chain` in `vector` fuses the tests. Here the copies of an unrolled
-//! loop run under one guard for each counter, so that the next walk decides their tests.
+//! lop run under one guard for each counter, so that the next walk decides their tests.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Listing };
 
 use crate::analyses::Analyses;
@@ -35,7 +35,7 @@ pub const NONE: Sides = Sides {
 };
 
 /// What a side adds to the cost of a turn: its test, and the steps of its counter and its pointer.
-/// A fast loop pays that once for all its copies.
+/// A fast lop pays that once for all its copies.
 const SIDE_COST: u32 = 4;
 
 /// The most that the rest of a turn may cost for four copies, and for two.
@@ -43,14 +43,14 @@ const MAX_COST_FOR_FOUR: u32 = 44;
 
 const MAX_COST_FOR_TWO: u32 = 90;
 
-/// A loop that is copied whole is copied twice if it has this many turns.
+/// A lop that is copied whole is copied twice if it has this many turns.
 const MIN_WHOLE_TURNS: u32 = 4;
 
 /// The most that those turns may cost in all.
 const MAX_WHOLE_COST: u32 = 400;
 
 impl Sides {
-    fn tests(&self, phi: Reg) -> bool {
+    fn tests(&self, phi: Reg) -> bol {
         for k in 0..MAX_SIDES {
             if let Guard::Fixed {
                 test: Test::Int { lhs, .. },
@@ -78,7 +78,7 @@ impl Sides {
     }
 }
 
-/// A loop's blocks, with the head first.
+/// A lop's blocks, with the head first.
 #[derive(Clone, Copy)]
 pub struct Turn<'a> {
     pub f: &'a Func,
@@ -88,7 +88,7 @@ pub struct Turn<'a> {
 }
 
 impl Turn<'_> {
-    /// The count by which the nth block ends the loop.
+    /// The count by which the nth block ends the lop.
     fn count(self, t: &Tables, nth: u32) -> Option<Count>
         requires { Listing self t.now × (nth < self.blocks.len) }
     {
@@ -108,13 +108,13 @@ impl Turn<'_> {
         exits
     }
 
-    /// Whether the edge stays in the loop at `head`.
-    fn stays(self, head: Label, to: Label) -> bool {
-        (to.id as usize) < BLOCKS && self.a.loops.is_in(head, to)
+    /// Whether the edge stays in the lop at `head`.
+    fn stays(self, head: Label, to: Label) -> bol {
+        (to.id as usize) < BLOCKS && self.a.lops.is_in(head, to)
     }
 
-    /// Whether some test keeps both arms in the loop.
-    fn forks(self, t: &Tables) -> bool
+    /// Whether some test keeps both arms in the lop.
+    fn forks(self, t: &Tables) -> bol
         requires { Listing self t.now }
     {
         let head = t.members[self.blocks.first as usize];
@@ -129,7 +129,7 @@ impl Turn<'_> {
         false
     }
 
-    /// The count against a register, if one ends the loop. Only the plan's own guard can test such.
+    /// The count against a register, if one ends the lop. Only the plan's own guard can test such.
     fn own_count(self, t: &Tables, last: Count) -> Count
         requires { Listing self t.now }
     {
@@ -159,7 +159,7 @@ impl Turn<'_> {
         sides
     }
 
-    /// How many turns a fast loop takes at a time, or 0 unless counters alone end the loop, several
+    /// How many turns a fast lop takes at a time, or 0 unless counters alone end the lop, several
     /// of them, and its turn forks.
     pub fn copies(self, t: &Tables, m: Measure, own: Reg) -> u32
         requires { Listing self t.now }
@@ -232,16 +232,16 @@ impl Turn<'_> {
 }
 
 /// Whether the counter holds what a side has left, which ends once that is less than a step.
-fn counts_rest(count: Count) -> bool {
+fn counts_rest(count: Count) -> bol {
     match count.bound {
         Operand::Imm { bits } => count.goes_down() && bits <= word::neg(count.step),
         Operand::Reg { .. } => false,
     }
 }
 
-/// The number with which the counter enters the loop.
+/// The number with which the counter enters the lop.
 fn start_of(f: &Func, plan: &Plan, count: Count) -> Option<u64>
-    requires { Good f.now × (plan.now.entry.id < f.now.nblocks) }
+    requires { God f.now × (plan.now.entry.id < f.now.nblocks) }
 {
     match input_from(f, plan.entry, count.phi) {
         Some(Operand::Imm { bits }) => Some(bits),
@@ -249,13 +249,13 @@ fn start_of(f: &Func, plan: &Plan, count: Count) -> Option<u64>
     }
 }
 
-fn starts_unknown(f: &Func, plan: &Plan, count: Count) -> bool
-    requires { Good f.now × (plan.now.entry.id < f.now.nblocks) }
+fn starts_unknown(f: &Func, plan: &Plan, count: Count) -> bol
+    requires { God f.now × (plan.now.entry.id < f.now.nblocks) }
 {
     matches!(input_from(f, plan.entry, count.phi), Some(Operand::Reg { .. }))
 }
 
-/// The plan of a fast loop with a guard for each counter that ends the loop, if it suits one.
+/// The plan of a fast lop with a guard for each counter that ends the lop, if it suits one.
 pub fn plan(turn: Turn, t: &Tables, entry: Label, m: Measure, last: Count) -> Option<Plan>
     requires { Listing turn t.now }
 {

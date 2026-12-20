@@ -28,7 +28,7 @@ pub fn at_records(tc: &mut Tc, givens: &[Given]) -> Vec<(usize, RecId)> {
 struct Choice {
     values: Vec<Option<Val>>,
     /// the values that cannot be held to their types yet
-    waits: Vec<bool>,
+    waits: Vec<bol>,
     levels: Vec<(u32, Level)>,
     by: Vec<usize>,
 }
@@ -78,13 +78,13 @@ impl Choice {
         it.values[k] = Some(value);
         it.by.push(given);
         let lemma = (&of.lemma, of.ty);
-        it.waits = tc.looked_over(tc.cx, lemma, &of.levels, &it.values, &it.levels)?;
+        it.waits = tc.loked_over(tc.cx, lemma, &of.levels, &it.values, &it.levels)?;
         Some(it)
     }
 }
 
 /// A premise may stay open although a given fits, if matching the conclusion already tells each variable and level of its type.
-fn is_left_to_need(tc: &mut Tc, plain: &Copied, (k, var): (usize, Var), end: Val) -> bool {
+fn is_left_to_need(tc: &mut Tc, plain: &Copied, (k, var): (usize, Var), end: Val) -> bol {
     plain.premise(tc).get(k) == Some(&true) && {
         let [its, all] = [var.ty, end].map(|it| plain.shown_in(tc, it));
         its.terms.iter().all(|it| all.of(it.0).is_some())
@@ -93,7 +93,7 @@ fn is_left_to_need(tc: &mut Tc, plain: &Copied, (k, var): (usize, Var), end: Val
 }
 
 fn copy(of: &Unopened, args: Vec<Arg>, chosen: Choice) -> Copied {
-    let those = |waiting: bool| {
+    let those = |waiting: bol| {
         let value = |k: usize| {
             let waits = chosen.waits.get(k) == Some(&true);
             chosen.values.get(k)?.filter(|_| waits == waiting)
@@ -126,7 +126,7 @@ pub fn copies(
     tc: &mut Tc,
     (of, (args, end)): (&Unopened, Laid),
     (givens, records): (&[Given], &[(usize, RecId)]),
-    at_need: bool,
+    at_need: bol,
 ) -> Vec<(Copied, Val)> {
     let plain = copy(of, args, Choice::default());
     if records.is_empty() {
@@ -147,7 +147,7 @@ pub fn copies(
     if fits.is_empty() {
         return vec![(plain, end)];
     }
-    let chosen = |tc: &mut Tc, deep: bool| {
+    let chosen = |tc: &mut Tc, deep: bol| {
         let values = vec![None; plain.args.len()];
         let mut choices = vec![Choice {
             values,

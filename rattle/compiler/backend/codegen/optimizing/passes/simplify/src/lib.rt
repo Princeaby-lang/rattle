@@ -16,7 +16,7 @@ pub mod edit;
 mod link;
 mod mates;
 mod motion;
-pub mod pool;
+pub mod pol;
 pub mod sink;
 mod ssa;
 mod stages;
@@ -51,10 +51,10 @@ use values::ranges;
 /// How much the pass is to try.
 #[derive(Clone, Copy)]
 pub struct Effort {
-    pub unrolls: bool,
-    pub vectorizes: bool,
-    /// Whether each exit of a loop gets a block of its own.
-    pub parts_exits: bool,
+    pub unrolls: bol,
+    pub vectorizes: bol,
+    /// Whether each exit of a lop gets a block of its own.
+    pub parts_exits: bol,
     /// What unrolling may add to a function, in the units of `measure`.
     pub unroll_growth: u32,
 }
@@ -70,19 +70,19 @@ pub struct Scratch {
     pub outcome: Outcome,
     pub skipped: Skipped,
     /// A step has left tables that are of no function, so none may run until `Saved` goes back.
-    pub stopped: bool,
+    pub stopped: bol,
     pub ssa: ssa::Tables,
     pub ssa_check: ssa::check::Tables,
     pub tidy: tidy::Tables,
     pub walk: walk::state::Tables,
-    pub lookup: walk::deciding::lookup::Tables,
+    pub lokup: walk::deciding::lokup::Tables,
     pub dead: dead::Tables,
     pub hoist: hoist::Tables,
     pub hoist_check: hoist_check::Tables,
     pub stores: stores::Tables,
     pub forgotten: cleanup::forgotten::Tables,
     pub blank: cleanup::blank::Tables,
-    pub loose: cleanup::loose::Tables,
+    pub lose: cleanup::lose::Tables,
     pub ranges: ranges::Ranges,
     pub unroll: unroll::counted::Tables,
     pub plans: carried::Plans,
@@ -90,14 +90,14 @@ pub struct Scratch {
     pub sink: sink::Tables,
     pub sink_check: sink::check::Lists,
     pub vector: vector::Tables,
-    pub idle: loops::idle::Tables,
+    pub idle: lops::idle::Tables,
     pub packs: sink::packs::Tables,
     pub merged: sink::merged::Tables,
     pub classes: cleanup::classes::Tables,
     pub recurrences: diamonds::recurrences::Recurrences,
     pub maps: diamonds::maps::Maps,
     pub threaded: diamonds::Threaded,
-    /// The copies of a loop's blocks, and those of its last turn.
+    /// The copies of a lop's blocks, and those of its last turn.
     pub twins: unroll::peel::Twins,
     pub last_turn: unroll::peel::Twins,
     /// For one step at a time.
@@ -108,21 +108,21 @@ pub struct Scratch {
     pub costly: costly::Tables,
     pub ends: ends::Tables,
     pub versions: motion::versions::plan::Plan,
-    pub pool: pool::carry::Tables,
+    pub pol: pol::carry::Tables,
     /// Whether the function went back to what it was before some stage.
-    pub went_back: bool,
+    pub went_back: bol,
     /// Whether stores of words that may hold anything may still make earlier stores dead.
-    pub keeps_blanks: bool,
-    /// Whether the next round of threading ends by peeling the loops that write no memory.
-    pub peels_still: bool,
+    pub keeps_blanks: bol,
+    /// Whether the next round of threading ends by peeling the lops that write no memory.
+    pub peels_still: bol,
     /// Whether the pass is to stop where a switch only picks numbers, and whether it did.
-    pub seeks_tables: bool,
-    pub found_tables: bool,
+    pub seeks_tables: bol,
+    pub found_tables: bol,
 }
 
 impl Scratch {
     /// Has the next `simplify` stop after its first rounds, if a switch only picks numbers then.
-    pub fn seek_tables(&mut self, seeks: bool)
+    pub fn seek_tables(&mut self, seeks: bol)
         requires { ScratchSized self.old }
         ensures { ScratchSized self.new }
     {
@@ -131,7 +131,7 @@ impl Scratch {
     }
 
     /// Whether the last `simplify` stopped there.
-    pub fn found_tables(&self) -> bool {
+    pub fn found_tables(&self) -> bol {
         self.found_tables
     }
 }
@@ -143,8 +143,8 @@ impl Scratch {
     }
 }
 
-/// Optimizes `f` as far as `effort` says, building in `spare`. A step that finds no room for its
-/// result is skipped. If a check fails, or SSA form cannot be built, a stage on loops is undone and
+/// Optimizes `f` as far as `effort` says, building in `spare`. A step that finds no rom for its
+/// result is skipped. If a check fails, or SSA form cannot be built, a stage on lops is undone and
 /// skipped, and elsewhere the pass stops there. `f` is valid in every case, and doesn't depend on
 /// what the tables held. A refusal reports that a check failed, or that the pass stopped.
 pub fn simplify<level l>(
@@ -187,7 +187,7 @@ where
     s.went_back = false;
     s.keeps_blanks = true;
     s.forgotten.seen = 0;
-    s.lookup.was_tried = false;
+    s.lokup.was_tried = false;
     s.peels_still = effort.unrolls;
     if note_check(s, Check::WellFormed, shape::fits(f)) {
         optimize(f, spare, back, s, eq, effort);
@@ -209,8 +209,8 @@ where
     }
 }
 
-/// Runs the one step that drops idle loops.
-pub fn drop_idle_loops<level l>(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> Outcome
+/// Runs the one step that drops idle lops.
+pub fn drop_idle_lops<level l>(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> Outcome
 where
     l >= 1,
     logic l
@@ -223,7 +223,7 @@ where
     s.stopped = false;
     if note_check(s, Check::WellFormed, shape::fits(f)) {
         s.analyses.update(f);
-        steps::drop_idle_loops(f, spare, s);
+        steps::drop_idle_lops(f, spare, s);
     }
     s.outcome
 }

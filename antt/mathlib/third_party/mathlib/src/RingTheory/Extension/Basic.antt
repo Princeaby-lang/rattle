@@ -144,7 +144,7 @@ from mathlib.Prelude.Base use
     Coded, CoeFun, El, H, HEqᵖ, Mul, Subtype, U, U-coded, Unwrap, Wrap, ap, ap₂, back, codes, dec,
     enc, eq_of_heq, eq_self, fun_ext⁻, heq_of_eq, in_all, in_eq, in_ex, in_refl, law, max, min,
     no_confusion_of_nat, obtain, of_eq-true, out_eq, out_false, recode, refl, subst, subst⁻¹, sym,
-    via, Π_coded', Π_encodes, Π_proof_encodes, Ω, ↔_mp, ∀ᵖ, ∀ᵖ_elim, ∀ᵖ_intro, ∀₂ᵖ, ∃, ∃ᵖ, ∥∥₁_map,
+    via, Π_coded', Π_encodes, Π_prof_encodes, Ω, ↔_mp, ∀ᵖ, ∀ᵖ_elim, ∀ᵖ_intro, ∀₂ᵖ, ∃, ∃ᵖ, ∥∥₁_map,
     ≡ᵖ_elim, ≡ᵖ_intro, 𝟘, 𝟙, -◌, ↥◌, ◌*◌, ◌+◌, ◌-◌, ◌^ₙ◌, ◌•◌, ◌⁻¹, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∎, ◌∙◌, ◌≐◌,
     ◌≡ᵖ◌, ◌≡◌, ◌≡⟨◌⟩◌, ◌≤ᵖ◌, ◌≤◌, ◌⊓◌, ◌⊔◌, ◌⬝◌, ⟦◌⟧, ⟨◌⟩
 from mathlib.Prelude.Basic use
@@ -353,7 +353,7 @@ mod Units where
   unfoldable pub from mathlib.Algebra.Group.Units.Defs.Units use copy
   unfoldable pub from mathlib.Algebra.Group.Units.Hom.Units use lift_right
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id
 
   pub mod TensorProduct where
@@ -485,10 +485,10 @@ pub mod Algebra where
         ⦃algRS : Algebra R S⦄ {P : Type μ} ⦃cP : Coded P⦄ ⦃rP : CommRing P⦄ ⦃algRP : Algebra R P⦄
         (f : P →ₐ⟨ R ⟩ S) (h : Surjective ⟦ f ⟧) (x : S)
         → ⟦ algebra_map P S ⦃i = RingHom.to_algebra f.to_ring_hom⦄ ⟧
-            (Exists.choose (enc (Surjective.unfold h x)))
+            (Exists.chose (enc (Surjective.unfold h x)))
           ≐ x
     unfolding DFunLike.coe
-    of_surjective-algebra_map-σ f h = λ x. Exists.choose_spec (enc (Surjective.unfold h x))
+    of_surjective-algebra_map-σ f h = λ x. Exists.chose_spec (enc (Surjective.unfold h x))
 
     mod _ {ℓ κ μ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄
         ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ {P : Type μ} ⦃cP : Coded P⦄ ⦃rP : CommRing P⦄
@@ -501,7 +501,7 @@ pub mod Algebra where
         algebra₁ = algRP;
         algebra₂ = RingHom.to_algebra f.to_ring_hom;
         is_scalar_tower = of_surjective-is_scalar_tower f;
-        σ = λ x. Exists.choose (enc (Surjective.unfold h x));
+        σ = λ x. Exists.chose (enc (Surjective.unfold h x));
         algebra_map_σ' = of_surjective-algebra_map-σ f h;
       }
 
@@ -509,7 +509,7 @@ pub mod Algebra where
       of_surjective-Ring = refl
 
       pub of_surjective-σ : (x : S)
-          → of_surjective.σ x ≡ Exists.choose {p = λ a. ⟦ f ⟧ a ≡ᵖ x} unfold Surjectiveᵖ in h ⬝ x
+          → of_surjective.σ x ≡ Exists.chose {p = λ a. ⟦ f ⟧ a ≡ᵖ x} unfold Surjectiveᵖ in h ⬝ x
       of_surjective-σ x = refl
 
     mod _ {ℓ κ} (R : Type ℓ) ⦃cR : Coded R⦄ (S : Type κ) ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄
@@ -522,7 +522,7 @@ pub mod Algebra where
         algebra₁ = algRS;
         algebra₂ = id S;
         is_scalar_tower = IsScalarTower.right;
-        σ = Root.id;
+        σ = Rot.id;
         algebra_map_σ' = unfold DFunLike.coe in λ _. in_refl;
       }
 
@@ -609,7 +609,7 @@ pub mod Algebra where
                 λ s.
                   in_eq
                     let h₁ = (Subtype.forall {α = P.Ring.carrier}).1 (
-                        dec ⦃d = Π_encodes ⦃a = λ _. Π_proof_encodes⦄⦄ (
+                        dec ⦃d = Π_encodes ⦃a = λ _. Π_prof_encodes⦄⦄ (
                           coe 1 0
                             (i. El (
                               ∀ᵖ λ (a : P.Ring.carrier).
@@ -2370,7 +2370,7 @@ pub mod Algebra where
               ((Injective.iff_map-eq-zero _).1 λ x hx.
                   obtain
                     (Surjective.unfold
-                      (Root.TensorProduct.mk-Surjective P.Ring.carrier _ S
+                      (Rot.TensorProduct.mk-Surjective P.Ring.carrier _ S
                         (algebra_map-Surjective P))
                       x)
                     λ y e.
@@ -2388,17 +2388,17 @@ pub mod Algebra where
                               ⟦ LinearMap.lift_base_change S ⦃modAN = Cotangent.has_module_base⦄
                                   (Cotangent.mk {P = P}) ⟧
                                 t)
-                            (sym (Root.TensorProduct.mk_apply _ _) ∙ e)
+                            (sym (Rot.TensorProduct.mk_apply _ _) ∙ e)
                         ∙ hx in
                       let h2 = (Cotangent.mk-eq-zero_iff y).0 h in
                       sym e
-                      ∙ Root.TensorProduct.mk_apply _ _
+                      ∙ Rot.TensorProduct.mk_apply _ _
                       ∙ (key y.0 (
                             subst (λ I. y.0 ∈ I)
                               (pow-two (ker P) ∙ sym (Ideal.smul-eq-mul (ker P) (ker P))) h2)).1
                           y.1,
                 Surjective.fold λ y. obtain (Surjective.unfold Cotangent.mk-Surjective y) λ x e.
-                  ∣ (Root.TensorProduct.tmul P.Ring.carrier 𝟙 x,
+                  ∣ (Rot.TensorProduct.tmul P.Ring.carrier 𝟙 x,
                     LinearMap.lift_base_change-tmul {R = P.Ring.carrier} S
                         ⦃modAN = Cotangent.has_module_base⦄ (Cotangent.mk {P = P}) 𝟙 x
                       ∙ one-smul S
@@ -2414,7 +2414,7 @@ pub mod Algebra where
               → z ∈ ker P • ker P
               → (z ∈ ker P)
                 × ((w : z ∈ ker P)
-                    → Root.TensorProduct.tmul P.Ring.carrier {M = S} {N = ↥ (ker P)} 𝟙 (z, w) ≡ 𝟘)
+                    → Rot.TensorProduct.tmul P.Ring.carrier {M = S} {N = ↥ (ker P)} 𝟙 (z, w) ≡ 𝟘)
           key z hz =
               let instance code₁ = P.Ring.coded in
               let instance iP = Extension.comm_ring P in
@@ -2423,20 +2423,20 @@ pub mod Algebra where
                 {p = λ z _.
                   (z ∈ ker P)
                   × ((w : z ∈ ker P)
-                      → Root.TensorProduct.tmul P.Ring.carrier ⦃sR = _⦄ {M = S} {N = ↥ (ker P)}
+                      → Rot.TensorProduct.tmul P.Ring.carrier ⦃sR = _⦄ {M = S} {N = ↥ (ker P)}
                           ⦃mN = _⦄ 𝟙 (z, w)
                         ≡ 𝟘)}
                 (λ r hr n hn. (Submodule.smul-mem _ r hn,
                   λ w.
-                    sym (Root.TensorProduct.smul-tmul {M = S} {N = ↥ (ker P)} ⦃mN = _⦄ r 𝟙 (n, hn))
+                    sym (Rot.TensorProduct.smul-tmul {M = S} {N = ↥ (ker P)} ⦃mN = _⦄ r 𝟙 (n, hn))
                     ∙ ap
                         (λ s.
-                          Root.TensorProduct.tmul P.Ring.carrier {M = S} {N = ↥ (ker P)} s (n, hn))
+                          Rot.TensorProduct.tmul P.Ring.carrier {M = S} {N = ↥ (ker P)} s (n, hn))
                         (smul_def r 𝟙 ∙ mul-one _ ∙ RingHom.mem-ker.0 hr)
-                    ∙ Root.TensorProduct.zero-tmul S _))
+                    ∙ Rot.TensorProduct.zero-tmul S _))
                 λ a _ b _ ha hb. (add-mem ha.0 hb.0,
                   λ w.
-                    Root.TensorProduct.tmul-add {M = S} {N = ↥ (ker P)} 𝟙 (a, ha.0) (b, hb.0)
+                    Rot.TensorProduct.tmul-add {M = S} {N = ↥ (ker P)} 𝟙 (a, ha.0) (b, hb.0)
                     ∙ ap₂ ◌+◌ (ha.1 ha.0) (hb.1 hb.0)
                     ∙ add-zero _)
 

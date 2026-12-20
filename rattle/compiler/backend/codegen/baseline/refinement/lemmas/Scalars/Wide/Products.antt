@@ -11,14 +11,14 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Sums use taken
 from RattleIntegers.Integer use
     ltb_ℤ, magnitude, modulo, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
-from RattleIntegers.Proofs.Modulo use modulo-mul
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Modulo use modulo-mul
 from RattleLanguage.Operators use bitwise
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Value use to_bits-from_bits
 from RattleLanguage.Syntax use i128, i64, u128
 from RattleLanguage.Value use fits, from_bits, to_bits
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, sym, ◌∙◌, ◌≡◌
 
 -- ## Products
@@ -52,7 +52,7 @@ corrected : (product : ℤ) (x y first second both : ℕ)
 corrected (pos _) _ _ _ _ _ small parts = omega only (small, parts)
 corrected (negsuc _) _ _ _ _ _ small parts = omega only (small, parts)
 
--- A negative factor was read as 2 ^ 64 too large.
+-- A negative factor was read as 2 ^ 64 to large.
 pub signed_high_product : (a b : ℤ)
     → fits i64 a ≡ true
     → fits i64 b ≡ true
@@ -84,7 +84,7 @@ signed_high_product a b p q =
         → (x < 2 ^ 64) × (y < 2 ^ 64)
         → x + negative_part a ≡ positive_part a + bit (ltb_ℤ a (pos 0)) * 2 ^ 64
         → y + negative_part b ≡ positive_part b + bit (ltb_ℤ b (pos 0)) * 2 ^ 64
-        → (left right : Bool) → left ≡ ltb_ℤ a (pos 0)
+        → (left right : Bol) → left ≡ ltb_ℤ a (pos 0)
         → right ≡ ltb_ℤ b (pos 0)
         → word (a *ℤ b) 1
           ≡ taken
@@ -133,7 +133,7 @@ mod _ (base : ℕ) (has_digits : 0 < base) where
 
 -- ## Bits
 
-pub halves_from_bits : (signed : Bool) (bits : ℕ)
+pub halves_from_bits : (signed : Bol) (bits : ℕ)
     → bits < 2 ^ 128
     → (word (from_bits (long signed) bits) 0 ≡ bits % 2 ^ 64)
       × (word (from_bits (long signed) bits) 1 ≡ bits / 2 ^ 64)
@@ -150,7 +150,7 @@ mod _ (f : ℕ → ℕ → ℕ) (on_low : (k x y : ℕ) → f x y % 2 ^ k ≡ f 
   on_halves a b = (on_low 64 _ _ ∙ sym (ap₂ f (halves a).0 (halves b).0),
       on_high 64 _ _ ∙ sym (ap₂ f (halves a).1 (halves b).1))
 
-  pub bitwise_halves : (signed : Bool) (a b : ℤ)
+  pub bitwise_halves : (signed : Bol) (a b : ℤ)
       → f (to_bits (long signed) a) (to_bits (long signed) b) < 2 ^ 128
       → (word (bitwise f (long signed) a b) 0 ≡ f (word a 0) (word b 0))
         × (word (bitwise f (long signed) a b) 1 ≡ f (word a 1) (word b 1))

@@ -10,9 +10,9 @@ from RattleLanguage.Options use any, bind, only_if, ◌>>=◌
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Concrete, same_type
 from RattleLanguage.Value use Value, Values, aggregate, next_value, no_provenance, no_values, uninit
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -29,7 +29,7 @@ field_niche field = moved_niche field.offset field.layout.niche
 pub record Shape : Type 0 where
   pub size : ℕ
   pub align : ℕ
-  pub inhabited : Bool
+  pub inhabited : Bol
   pub variants : List (List Field)  -- each one's fields by number, wherever they lie
   pub tag : Range  -- the bytes that tell variants apart
   pub tags : List (Option ℕ)  -- the number that each variant puts there, if any
@@ -52,7 +52,7 @@ decode_fields (field ∷ fields) bytes = do
   values ← decode_fields fields bytes
   some (next_value value values)
 
-abbrev pub is_number : ℕ → Option ℕ → Bool
+abbrev pub is_number : ℕ → Option ℕ → Bol
 is_number n (some m) = eqb m n
 is_number _ none = false
 
@@ -125,7 +125,7 @@ array_shape element count = record {
   niche = elim count [ zero ↦ no_niche | suc _ ↦ element.niche ];
 }
 
-abbrev pub tags_differ : List (Option ℕ) → Bool
+abbrev pub tags_differ : List (Option ℕ) → Bol
 tags_differ [] = true
 tags_differ (none ∷ rest) = tags_differ rest
 tags_differ (some n ∷ rest) = not (any (is_number n) rest) && tags_differ rest

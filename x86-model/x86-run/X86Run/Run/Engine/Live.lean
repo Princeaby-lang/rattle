@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import X86User.Machine.Pins
-import X86User.Proofs.Threads
+import X86User.Profs.Threads
 
 /-! The list of threads, at a cost that does not grow with those that have ended. -/
 namespace X86.User.Runner

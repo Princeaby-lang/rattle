@@ -18,14 +18,14 @@ use base::ItemPath;
 use types::{FunctionRef, LangItem, OwnerRef, ParameterRef};
 
 impl<'a> Builder<'a> {
-    /// A proof of one of the function's own constraints, and then what its arguments have to meet.
+    /// A prof of one of the function's own constraints, and then what its arguments have to meet.
     pub(crate) fn show_with_given(
         &mut self,
         own: Expr<'a>,
         to: GivenTo,
         given: &[(Need<'a>, Span<'a>)],
         ranked: &[Option<Ranked<'a>>],
-        are_exact: &[bool],
+        are_exact: &[bol],
     ) -> Showing<'a> {
         let mut goals = Vec::new();
         for (index, (need, span)) in given.iter().enumerate() {
@@ -162,7 +162,7 @@ impl<'a> Builder<'a> {
         fixed: &[Expr<'a>],
         span: Span<'a>,
         to: GivenTo,
-        is_exact: bool,
+        is_exact: bol,
     ) -> Showing<'a> {
         let x = self.exprs;
         if let Some(method) = &self.method_of(witness, member)
@@ -173,7 +173,7 @@ impl<'a> Builder<'a> {
 
         let (need, mut first) = (Need::Method(witness.clone(), member), Vec::new());
         let is_of_family = self.position_of_need(&need).is_none()
-            && self.root_of(witness).is_some();
+            && self.rot_of(witness).is_some();
         let mut strong = if is_of_family {
             let (goal, method) = self.method_of_family(witness, member, span)?;
             // It is shown only for its checks.
@@ -228,7 +228,7 @@ impl<'a> Builder<'a> {
     /// What a supplied method of `Clone` ensures, where clones are only known to be equal, or not at all.
     fn cloned_in_bulk(&self, method: &Weakened<'a>) -> Result<Expr<'a>, Unsupported> {
         let (x, item) = (self.exprs, method.member.declared.item());
-        let lemmas = ItemPath::root("Rattle")
+        let lemmas = ItemPath::rot("Rattle")
             .child(item.krate())
             .child("specs")
             .child("Lemmas")
@@ -270,7 +270,7 @@ impl<'a> Builder<'a> {
                 x.the("required"),
                 self.equal_clone(&method.witness, self.callable(declared)?)?,
             ),
-            _ if let Some(proof) = empty => (x.the("required"), x.lifted(proof)),
+            _ if let Some(prof) = empty => (x.the("required"), x.lifted(prof)),
             _ => (x.the("required"), x.the("ensured")),
         };
         let to = if declared.is_supplied() {
@@ -316,7 +316,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn has_own_bounds(method: FunctionRef<'_>) -> bool {
+fn has_own_bounds(method: FunctionRef<'_>) -> bol {
     let inherited = method.item().generics().inherited() as usize;
     for parameter in method.item().parameters().iter().skip(inherited) {
         if matches!(parameter, ParameterRef::Witness(bound) if !bound.of.get().is_marker()) {

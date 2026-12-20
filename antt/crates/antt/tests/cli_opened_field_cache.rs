@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A record's `open` line and the cache: it comes back with a module's cached file, and whoever looked through a parent is looked at again
+//! A record's `open` line and the cache: it comes back with a module's cached file, and whoever loked through a parent is loked at again
 //! when it comes, moves, turns private or goes. One cache goes through a row of such edits, and after each what is said with the cache is held to what is said without.
 
 mod common;
@@ -21,7 +21,7 @@ const B: &str = "from p.A use N, R\n\npub record Q : Type 0 where\n  pub r : R\n
                  pub data Of (n : N) : Type 0 where\n\npub record Bare : Type 0 where\n  pub r : R\n  pub open r use *\n  pub bare : Of x\n  pub dotted : Of s.x\n";
 const C: &str = "from p.A use N\nfrom p.B use Q\n\ndata At (n : N) : Type 0 where\n\nfar : Q → N\nfar c = c.x\n\nshown : (c : Q) → At c.r.s.x\nshown c = ?\n";
 
-fn all_that_is_said(dir: &Path, file: &str, with_the_cache: bool) -> String {
+fn all_that_is_said(dir: &Path, file: &str, with_the_cache: bol) -> String {
     let mut antt = Command::new(common::antt_program());
     antt.env("ANTT_CACHE_DIR", dir.join("cache"));
     antt.args(["check", "--allow-holes"]);
@@ -33,7 +33,7 @@ fn all_that_is_said(dir: &Path, file: &str, with_the_cache: bool) -> String {
 }
 
 /// The goals and the refusals.
-fn said(dir: &Path, file: &str, with_the_cache: bool) -> String {
+fn said(dir: &Path, file: &str, with_the_cache: bol) -> String {
     let all = all_that_is_said(dir, file, with_the_cache);
     assert!(!all.contains("panicked"), "{all}");
     let kept = |l: &&str| l.contains('⊢') || l.contains("Mismatch") || l.contains("Scope");

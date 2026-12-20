@@ -1,15 +1,15 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A struct's one variant needs no tag, at any arguments, as `room_rooms` asks. The exception is a struct that has no
--- values and whose fields take no room, since the layout leaves its variant out.
+-- A struct's one variant needs no tag, at any arguments, as `rom_roms` asks. The exception is a struct that has no
+-- values and whose fields take no rom, since the layout leaves its variant out.
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleLanguage.Layout use Layout, arrange, extent_of, is_supported, layout_within
-from RattleLanguage.Layout.Rules use Case, Extent, Plan, case_of, takes_no_room
+from RattleLanguage.Layout.Rules use Case, Extent, Plan, case_of, takes_no_rom
 from RattleLanguage.Layout.Scalars use unit_layout
 from RattleLanguage.Layout.Shapes use tags_differ
 from RattleLanguage.Options use all, any, bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Repr, TypeDefinition
 from RattleLanguage.Target use PointerSize, bits32, bits64, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, instance_of
@@ -19,18 +19,18 @@ from RattleOwnership.Values use
 from RattleSep.Places.Aggregates use arranged
 from RattleSep.Places.Typing use structure_of
 from RattleSep.Places.Variants use deeper
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_left_out : (fields : List Extent) → Bool
+abbrev pub is_left_out : (fields : List Extent) → Bol
 is_left_out fields =
-    any (λ (field : Extent). not field.inhabited) fields && all takes_no_room fields
+    any (λ (field : Extent). not field.inhabited) fields && all takes_no_rom fields
 
-only_case : (is_absent : Bool) (case : Case) (plain other : Plan)
+only_case : (is_absent : Bol) (case : Case) (plain other : Plan)
     → plain.untagged ≡ bind
         (get_elem? (cond is_absent [] [ case ]) 0)
         (λ (it : Case). some it.index)
@@ -64,16 +64,16 @@ mod _ ⦃D : Declarations⦄ where
       (λ i. or_else unit_layout (is_first i) ∷ is_rest i)
       ∙ some-injective (first ∷ rest) layouts same
 
-  takes_room : (types : List Concrete) (index : ℕ) (field : Concrete)
+  takes_rom : (types : List Concrete) (index : ℕ) (field : Concrete)
       → get_elem? types index ≡ some field
       → 0 < type_size field
-      → all takes_no_room (extents_for types) ≡ false
-  takes_room [] _ _ found _ = absurd cc
-  takes_room (c ∷ types) zero field found has_size =
+      → all takes_no_rom (extents_for types) ≡ false
+  takes_rom [] _ _ found _ = absurd cc
+  takes_rom (c ∷ types) zero field found has_size =
       let same : type_size c ≡ type_size field = ap type_size (some-injective c field found) in
       grind_qf only (same, has_size)
-  takes_room (c ∷ types) (suc index) field found has_size =
-      let later = takes_room types index field found has_size in grind_qf only later
+  takes_rom (c ∷ types) (suc index) field found has_size =
+      let later = takes_rom types index field found has_size in grind_qf only later
 
   pub raw_pointer_has_size : 0 < type_size raw_pointer_type
   unfolding layout_for layout_if_any
@@ -83,7 +83,7 @@ mod _ ⦃D : Declarations⦄ where
       by_size bits32 = omega
       by_size bits64 = omega
 
-  mod _ {id : ℕ} {definition : TypeDefinition} {arguments : GenericArgs} {hides : Bool}
+  mod _ {id : ℕ} {definition : TypeDefinition} {arguments : GenericArgs} {hides : Bol}
       {types : List Concrete} (declared : D.types id ≡ some definition)
       (no_tag : definition.repr.tag ≡ none)
       (variants : HasVariants (instance_of id arguments) hides [ types ])
@@ -121,6 +121,6 @@ mod _ ⦃D : Declarations⦄ where
         → 0 < type_size field
         → (shape_for (instance_of id arguments)).untagged ≡ some 0
     struct_untagged {field} index found has_size =
-        let some_room = takes_room types index field found has_size in
-        let is_present : is_left_out (extents_for types) ≡ false = grind_qf only some_room in
+        let some_rom = takes_rom types index field found has_size in
+        let is_present : is_left_out (extents_for types) ≡ false = grind_qf only some_rom in
         struct_untagged_is ∙ λ i. cond (is_present i) none (some 0)

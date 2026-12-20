@@ -5,8 +5,8 @@
 -- the other goes on, so it isn't total.
 --
 --     fn hog(both: &'static Both) { forget(both.high.lock()); spin() }
---     fn hog(both: &'static Both) { forget(both.high.lock()); loop { read(3, ..) } }
---     fn hog(both: &'static Both) { forget(both.high.lock()); loop { wait(&7, 7) } }
+--     fn hog(both: &'static Both) { forget(both.high.lock()); lop { read(3, ..) } }
+--     fn hog(both: &'static Both) { forget(both.high.lock()); lop { wait(&7, 7) } }
 --     fn main() { let both = ..; spawn(hog, &both); forget(both.high.lock()); exit(0) }
 mod Forgotten {𝓁} where
 from Prim.Native.Nat use ℕ
@@ -27,7 +27,7 @@ from RattleContractsTests.Threads.Servers.Idling {𝓁} use idle_at, plain_calle
 from RattleDenotation.Operations use Invocation
 from RattleLanguage.Syntax use
     Body, Function, Intrinsic, Statement, Ty, address_of, call, constant, copy, field_of, function,
-    generic, intrinsic, isize, known, loop, non_null, raw_pointer, return, skip, u32, usize,
+    generic, intrinsic, isize, known, lop, non_null, raw_pointer, return, skip, u32, usize,
     with_storage, ◌⨾◌ as ◌⨟◌
 from RattleMachineTests.Build use at as place_at, generic_fn, over, ◌≔◌
 from RattleOwnership.Setting {𝓁} use the_declarations, the_lifetimes, the_machine, the_notes
@@ -35,7 +35,7 @@ from RattleOwnership.Values use unit_type
 from RattleSep.Conclusion use Guarantee, Guarantees
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleTriples.Fold use may_deadlock
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -43,7 +43,7 @@ abbrev pub spin_id : ℕ
 spin_id = 753
 
 abbrev pub spin : Function
-spin = generic_fn (over 0 []) [] Ty.unit [] (loop skip ⨟ skip)
+spin = generic_fn (over 0 []) [] Ty.unit [] (lop skip ⨟ skip)
 
 -- `rest` is given the locals `both`, `count` and `done`.
 abbrev locking : (rest : ℕ → ℕ → ℕ → Body) → Function
@@ -108,7 +108,7 @@ spinning_deadlocks g =
 
 abbrev pub idle_owner : Executable
 idle_owner = hogs λ both count _.
-    loop (
+    lop (
       count ≔ intrinsic (Intrinsic.system_call "read")
           [ constant (Ty.int u32) 3, copy both, constant usize 1 ]
       ⨟ skip)
@@ -123,7 +123,7 @@ abbrev pub parked_owner : Executable
 parked_owner = hogs λ word _ done.
     with_storage word (Ty.int u32) (
       Statement.store (place_at word (Ty.int u32)) (constant (Ty.int u32) 7)
-      ⨟ loop (done ≔ intrinsic Intrinsic.wait [ copy word, constant (Ty.int u32) 7 ] ⨟ skip)
+      ⨟ lop (done ≔ intrinsic Intrinsic.wait [ copy word, constant (Ty.int u32) 7 ] ⨟ skip)
       ⨟ skip)
     ⨟ skip
 

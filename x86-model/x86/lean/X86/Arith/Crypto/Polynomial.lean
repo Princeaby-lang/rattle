@@ -21,7 +21,7 @@ def timesX (low a : Bits d) : Bits d := (a <<< 1) ^^^ (if Bits.msb a then low el
 
 /-- The remainder, by Horner's rule. -/
 def reduce (low : Bits d) (a : Bits n) : Bits d :=
-  (List.range n).foldr (fun i r => timesX low r ^^^ Bits.ofBool d (a.bit i)) 0#d
+  (List.range n).foldr (fun i r => timesX low r ^^^ Bits.ofBol d (a.bit i)) 0#d
 
 def mulReduce (low a b : Bits d) : Bits d := reduce low (mul a b)
 

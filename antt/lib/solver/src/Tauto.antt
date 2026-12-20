@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- `tauto (over L & h & k) (reify atoms) tt` proves what follows from the listed facts by classical propositional logic, in `L : Logic Ω`.
--- It reads the connectives of L under `El`, and around it `¬`, `×`, `→`, `↔`, `⊎`, `∨₁`, `∥ ∥₁` and `Unit`. All else is an atom, a product of four or more parts too.
+-- It reads the connectives of L under `El`, and around it `¬`, `×`, `→`, `↔`, `⊎`, `∨₁`, `∥ ∥₁` and `Unit`. All else is an atom, a product of four or more parts to.
 -- Facts and goal lie in the universe of `El`, or are ⊥.
 -- The goal has to end in `El`, `¬` or ⊥. `not_not` proves the double negation of any goal that follows; where there is no Ω, take `types {κ}` for L.
 from Prim.Native.Nat use Ordering, compare, suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌
@@ -10,7 +10,7 @@ from solver.Algebra use Holds
 from solver.Exponent use at, by_order_ind, of_compare
 from solver.Facts use Facts, Passes, of_Passes
 pub from solver.Facts use ◌&◌
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌↔◌, ◌⊎◌
@@ -42,7 +42,7 @@ Known = List ℕ × List ℕ
 
 -- the cases that wait
 abbrev pub Later : Type 0
-Later = Known → Bool
+Later = Known → Bol
 
 -- what is still to be assumed
 abbrev pub Rest : Type 0
@@ -50,9 +50,9 @@ Rest = Later → Later
 
 -- how to assume a statement, or its denial
 abbrev pub Step : Type 0
-Step = Bool → Rest → Rest
+Step = Bol → Rest → Rest
 
-abbrev pub member : ℕ → List ℕ → Bool
+abbrev pub member : ℕ → List ℕ → Bol
 member i [] = false
 member i (j ∷ l) = elim (compare i j) [
   | Ordering.lt ↦ member i l
@@ -91,11 +91,11 @@ equiv a b true rest later = rest λ k. a true (b true done) later k && a false (
 equiv a b false rest later =
     rest λ k. a true (b false done) later k && a false (b true done) later k
 
-pub halves : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+pub halves : (a b : Bol) → Holds (a && b) → Holds a × Holds b
 halves true b t = (tt, t)
 halves false b t = absurd t
 
-pub second : (a b : Bool) → Holds (a || b) → ¬ Holds a → Holds b
+pub second : (a b : Bol) → Holds (a || b) → ¬ Holds a → Holds b
 second true b t n = absurd (n tt)
 second false b t n = t
 
@@ -248,11 +248,11 @@ claims none = verum
 claims (absurdity c) = negated verum
 claims (claim c s) = conj (claims c) (statement s)
 
-abbrev pub follows : Claims → Claims → Bool
+abbrev pub follows : Claims → Claims → Bol
 follows f g = claims f true (claims g false done) (λ k. false) ([], [])
 
 -- it follows from its double negation
-abbrev pub is_stable : Statement → Bool
+abbrev pub is_stable : Statement → Bol
 is_stable (holds a) = true
 is_stable trivial = true
 is_stable (never s) = true
@@ -262,7 +262,7 @@ is_stable (implies s t) = is_stable t
 is_stable (three s t u) = is_stable s && (is_stable t && is_stable u)
 is_stable s = false
 
-abbrev pub all_stable : Claims → Bool
+abbrev pub all_stable : Claims → Bol
 all_stable none = true
 all_stable (absurdity c) = true
 all_stable (claim c s) = all_stable c && is_stable s
@@ -270,11 +270,11 @@ all_stable (claim c s) = all_stable c && is_stable s
 -- No term has this type.
 pub data GoalNotStable : Type 0 where
 
-abbrev pub IfStable : Bool → Type 0 → Type 0
+abbrev pub IfStable : Bol → Type 0 → Type 0
 IfStable true A = A
 IfStable false A = GoalNotStable
 
-pub of_IfStable : (b : Bool) (A : Type 0) → IfStable b A → Holds b × A
+pub of_IfStable : (b : Bol) (A : Type 0) → IfStable b A → Holds b × A
 of_IfStable true A t = (tt, t)
 of_IfStable false A t = elim t [ ]
 

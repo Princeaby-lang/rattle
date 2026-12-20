@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Lines that a loop does not change, in an arm of the loop.
+//! Lines that a lop does not change, in an arm of the lop.
 
 use crate::Run;
 use crate::lines::{at, bin, branch, branches, done, jump, load, local, open, set, store, words};
@@ -49,9 +49,9 @@ fn work(f: &mut Func, kept: Reg) {
     store(f, Width::W64, at(PLACE, 32), reg(all));
 }
 
-/// A loop that asks for the bytes at a loaded word, or at a `fixed` place, where that word is not
+/// A lop that asks for the bytes at a loaded word, or at a `fixed` place, where that word is not
 /// 0.
-fn guarded_prefetch(f: &mut Func, fixed: bool) {
+fn guarded_prefetch(f: &mut Func, fixed: bol) {
     let entry = open(f, 2);
     let (body, asks) = (build::label(f), build::label(f));
     let (latch, exit) = (build::label(f), build::label(f));
@@ -72,7 +72,7 @@ fn guarded_prefetch(f: &mut Func, fixed: bool) {
     done(f, exit);
 }
 
-/// The test stays, also in a loop that `vector` might take.
+/// The test stays, also in a lop that `vector` might take.
 pub fn guarded_prefetches(r: &mut Run) {
     lanes::add(&mut r.lanes, LaneOp::Each { op: BinOp::Or }, Width::W8);
     for (fixed, vectorizes) in [(false, false), (false, true), (true, false)] {
@@ -95,7 +95,7 @@ fn chain(f: &mut Func, first: Label, exit: Label, blocks: i32) -> Label {
     last
 }
 
-/// A loop that calls, and does the work where a loaded word is not 0. It ends in a chain of
+/// A lop that calls, and does the work where a loaded word is not 0. It ends in a chain of
 /// `padding` blocks.
 pub fn turns(f: &mut Func, padding: i32) {
     let entry = open(f, 2);
@@ -127,7 +127,7 @@ pub fn turns(f: &mut Func, padding: i32) {
 
 /// Of the blocks that store: whether one moves the number, and how many products of floats they
 /// hold.
-pub fn in_place(f: &Func, number: u64) -> (bool, u32) {
+pub fn in_place(f: &Func, number: u64) -> (bol, u32) {
     let mut found = (false, 0);
     for b in 0..f.nblocks {
         let insts = f.blocks[b].insts;

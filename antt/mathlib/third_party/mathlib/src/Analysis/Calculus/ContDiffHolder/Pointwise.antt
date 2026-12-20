@@ -14,7 +14,7 @@
 -- Note that the Hölder condition used in this definition fixes one of the points at `a`.
 -- In different sources, it is called *pointwise*, *local*, or *weak* Hölder condition,
 -- though the term "local" may also mean a stronger condition
--- saying that a function is Hölder continuous on a neighborhood of `a`.
+-- saying that a function is Hölder continuous on a neighborhod of `a`.
 --
 -- The immediate reason for adding this definition to the library
 -- is its use in [Moreira2001], where Moreira proves a version of the Morse-Sard theorem
@@ -190,7 +190,7 @@ mod DifferentiableAt where
   pub from mathlib.Analysis.Calculus.FDeriv.Prod.DifferentiableAt use fst, prod_mk, snd
 mod Eventually where
   pub from mathlib.Order.Filter.Basic.Eventually use mono, mp, of_forall
-  pub from mathlib.Topology.Neighborhoods.Eventually use self_of_nhds
+  pub from mathlib.Topology.Neighborhods.Eventually use self_of_nhds
 mod EventuallyEq where
   pub from mathlib.Analysis.Asymptotics.Basic.EventuallyEq use trans_IsBigO
   pub from mathlib.Analysis.Calculus.ContDiff.FTaylorSeries.EventuallyEq use iterated_fderiv
@@ -234,7 +234,7 @@ mod Tendsto where
   pub from mathlib.Topology.Algebra.Group.ContinuousDiv.Tendsto use sub-const
   pub from mathlib.Topology.Order.LiminfLimsup.Tendsto use IsBoundedUnder-le
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Analysis.Calculus.ContDiff.FTaylorSeries use iterated_fderiv
   pub from mathlib.Prelude.Basic use id
@@ -273,11 +273,11 @@ pub mod ContDiffPointwiseHolderAt where
 
     instance pub mere :
         {k : ℕ} {α : ↥ unit_interval} {f : E → F} {a : E} → Mere (ContDiffPointwiseHolderAt k α f a)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         {k : ℕ} {α : ↥ unit_interval} {f : E → F} {a : E} (cont_diff_at : ContDiffAt ℝ (ℕ↑ k) f a)
-        (is_big_o : (λ x. Root.iterated_fderiv ℝ k f x - Root.iterated_fderiv ℝ k f a)
+        (is_big_o : (λ x. Rot.iterated_fderiv ℝ k f x - Rot.iterated_fderiv ℝ k f a)
           =O⟨ 𝓝 a ⟩ λ x. ‖ x - a ‖ ^ α.0)
         → ContDiffPointwiseHolderAt k α f a
     mk cont_diff_at is_big_o = record { cont_diff_at' = cont_diff_at; is_big_o' = is_big_o }
@@ -285,7 +285,7 @@ pub mod ContDiffPointwiseHolderAt where
     pub iff : (k : ℕ) (α : ↥ unit_interval) (f : E → F) (a : E)
         → ContDiffPointwiseHolderAt k α f a
           ↔ ContDiffAt ℝ (ℕ↑ k) f a
-            × (λ x. Root.iterated_fderiv ℝ k f x - Root.iterated_fderiv ℝ k f a)
+            × (λ x. Rot.iterated_fderiv ℝ k f x - Rot.iterated_fderiv ℝ k f a)
               =O⟨ 𝓝 a ⟩ λ x. ‖ x - a ‖ ^ α.0
     iff k α f a = (λ h. (h.cont_diff_at', h.is_big_o'), λ (x, y). mk x y)
 
@@ -296,7 +296,7 @@ pub mod ContDiffPointwiseHolderAt where
 
     pub is_big_o :
         {k : ℕ} {α : ↥ unit_interval} {f : E → F} {a : E} (h : ContDiffPointwiseHolderAt k α f a)
-        → (λ x. Root.iterated_fderiv ℝ k f x - Root.iterated_fderiv ℝ k f a)
+        → (λ x. Rot.iterated_fderiv ℝ k f x - Rot.iterated_fderiv ℝ k f a)
           =O⟨ 𝓝 a ⟩ λ x. ‖ x - a ‖ ^ α.0
     is_big_o h = dec h.is_big_o'
 
@@ -351,7 +351,7 @@ pub mod ContDiffPointwiseHolderAt where
                 (Tendsto.sub-const (ContDiffAt.ContinuousAt-iterated_fderiv h le_rfl) _))))))
 
     -- A function is C^(0+(α)) at a point if and only if
-    -- it is C⁰ at the point (i.e., it is continuous on a neighborhood of the point)
+    -- it is C⁰ at the point (i.e., it is continuous on a neighborhod of the point)
     -- and f(x) - f(a) = O(‖x - a‖^α).
     pub zero-order_iff : {α : ↥ unit_interval} {f : E → F} {a : E}
         → ContDiffPointwiseHolderAt 0 α f a
@@ -368,7 +368,7 @@ pub mod ContDiffPointwiseHolderAt where
               (sym (fun_ext nz)) is_big_o-norm_left)))
       where
         nz : (x : E)
-            → ‖ Root.iterated_fderiv ℝ 0 f x - Root.iterated_fderiv ℝ 0 f a ‖ ≡ ‖ f x - f a ‖
+            → ‖ Rot.iterated_fderiv ℝ 0 f x - Rot.iterated_fderiv ℝ 0 f a ‖ ≡ ‖ f x - f a ‖
         nz x =
             ap (λ u. ‖ u ‖)
               (ap₂ ◌-◌ (fun_ext⁻ (iterated_fderiv-zero-eq-comp {𝕜 = ℝ} {f = f}) x)
@@ -417,15 +417,15 @@ pub mod ContDiffPointwiseHolderAt where
         of_to_lex-le hf
           (Monotone.unfold Prod.Lex.to_lex_mono (l, α) (k, α) (Prod.mk-le-mk_iff_left.1 hl))
 
-    -- If a function is C^(k+α) on a neighborhood of a point `a`,
-    -- i.e., it is Cᵏ on this neighborhood and Dᵏ f is Hölder continuous on it,
+    -- If a function is C^(k+α) on a neighborhod of a point `a`,
+    -- i.e., it is Cᵏ on this neighborhod and Dᵏ f is Hölder continuous on it,
     -- then the function is C^(k+(α)) at `a`.
     pub of_ContDiffOn-HolderOnWith :
         {k : ℕ} {α : ↥ unit_interval} {f : E → F} {a : E} {s : Set E} {C : ℝ≥0}
         (hf : ContDiffOn ℝ (ℕ↑ k) f s) (hs : s ∈ 𝓝 a)
         (hd : HolderOnWith C
           (⇑ (α.0, unfold Set Set.Icc ◌∈ᵖ◌ in α.1 ⬝₀))
-          (Root.iterated_fderiv ℝ k f)
+          (Rot.iterated_fderiv ℝ k f)
           s)
         → ContDiffPointwiseHolderAt k α f a
     unfolding Eventuallyᵖ NnReal.to_real Set ◌∈ᵖ◌ ◌≤ᵖ◌ dist norm
@@ -484,15 +484,15 @@ pub mod ContDiffPointwiseHolderAt where
                             x))
                         (ContinuousMultilinearMap.prod
                           (mathlib.Analysis.Calculus.ContDiff.FTaylorSeries.iterated_fderiv ℝ k f a)
-                          (Root.iterated_fderiv ℝ k g a))
+                          (Rot.iterated_fderiv ℝ k g a))
                         y
                     ∙ ap₂ (λ p q. (p, q))
                         (sym (
                           sub_apply ⦃i = ContinuousMultilinearMap.is_sub_apply⦄
-                            (Root.iterated_fderiv ℝ k f x) (Root.iterated_fderiv ℝ k f a) y))
+                            (Rot.iterated_fderiv ℝ k f x) (Rot.iterated_fderiv ℝ k f a) y))
                         (sym (
                           sub_apply ⦃i = ContinuousMultilinearMap.is_sub_apply⦄
-                            (Root.iterated_fderiv ℝ k g x) (Root.iterated_fderiv ℝ k g a) y)))))
+                            (Rot.iterated_fderiv ℝ k g x) (Rot.iterated_fderiv ℝ k g a) y)))))
             (IsBigO.of_norm_left (
               subst (λ h. h =O⟨ 𝓝 a ⟩ λ x. ‖ x - a ‖ ^ α.0)
                 (fun_ext λ x. sym (ContinuousMultilinearMap.op_norm-prod _ _))
@@ -533,7 +533,7 @@ pub mod ContDiffPointwiseHolderAt where
         cst i hi = Nat.cast-le.1 hi
 
         n0 : (x : E)
-            → ‖ Root.iterated_fderiv ℝ 0 g (f x) - Root.iterated_fderiv ℝ 0 g (f a) ‖
+            → ‖ Rot.iterated_fderiv ℝ 0 g (f x) - Rot.iterated_fderiv ℝ 0 g (f a) ‖
               ≡ ‖ g (f x) - g (f a) ‖
         n0 x =
             ap (λ u. ‖ u ‖)
@@ -568,11 +568,11 @@ pub mod ContDiffPointwiseHolderAt where
                       (is_big_o-norm_left.1 (
                         IsBigO.trans
                           (IsBigO.comp-Tendsto
-                            (DifferentiableAt.IsBigO-sub (Root.Or.resolve_right hd hfd)) ht)
+                            (DifferentiableAt.IsBigO-sub (Rot.Or.resolve_right hd hfd)) ht)
                           (zero-order_iff.0 (of_order-le hf (subst (λ j. j ≤ k) h0 hi))).1))))
 
         hEq :
-            (λ x. Root.iterated_fderiv ℝ k (g ∘ f) x - Root.iterated_fderiv ℝ k (g ∘ f) a)
+            (λ x. Rot.iterated_fderiv ℝ k (g ∘ f) x - Rot.iterated_fderiv ℝ k (g ∘ f) a)
             =ᶠ⟨ 𝓝 a ⟩ λ x.
                 FormalMultilinearSeries.taylor_comp
                   (ftaylor_series ℝ g (f x))
@@ -676,7 +676,7 @@ pub mod ContDiffPointwiseHolderAt where
   pub id {ℓ} :
       {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄ {k : ℕ}
       {α : ↥ unit_interval} {a : E}
-      → ContDiffPointwiseHolderAt k α Root.id a
+      → ContDiffPointwiseHolderAt k α Rot.id a
   unfolding ContinuousLinearMap.id DFunLike.coe
   id {E} = ContinuousLinearMap.cont_diff_pointwise_holder_at (ContinuousLinearMap.id ℝ E)
 
@@ -691,7 +691,7 @@ pub mod ContDiffPointwiseHolderAt where
     pub fderiv :
         {l : ℕ} {α : ↥ unit_interval} {f : E → F} {a : E} (hf : ContDiffPointwiseHolderAt k α f a)
         (hl : l < k)
-        → ContDiffPointwiseHolderAt l α (Root.fderiv ℝ f) a
+        → ContDiffPointwiseHolderAt l α (Rot.fderiv ℝ f) a
     fderiv {l} {α} {f} {a} hf hl = record {
       cont_diff_at' = ContDiffAt.fderiv_right (cont_diff_at hf) (
           rw (← Nat.cast-one {R = WithTop ℕ∞}, ← Nat.cast-add)
@@ -700,16 +700,16 @@ pub mod ContDiffPointwiseHolderAt where
           subst (λ g. g =O⟨ 𝓝 a ⟩ λ x. ‖ x - a ‖ ^ α.0)
             (fun_ext λ x.
               sym (
-                dist-eq-norm-sub (Root.iterated_fderiv ℝ (l + 1) f x)
-                  (Root.iterated_fderiv ℝ (l + 1) f a))
+                dist-eq-norm-sub (Rot.iterated_fderiv ℝ (l + 1) f x)
+                  (Rot.iterated_fderiv ℝ (l + 1) f a))
               ∙ ap₂ dist (iterated_fderiv-succ-eq-comp_right {𝕜 = ℝ} {f = f} {x = x} {n = l})
                   (iterated_fderiv-succ-eq-comp_right {𝕜 = ℝ} {f = f} {x = a} {n = l})
               ∙ LinearIsometryEquiv.dist-map
                   (LinearIsometryEquiv.symm (continuous_multilinear_curry_right_equiv' ℝ l E F))
-                  (Root.iterated_fderiv ℝ l (Root.fderiv ℝ f) x)
-                  (Root.iterated_fderiv ℝ l (Root.fderiv ℝ f) a)
-              ∙ dist-eq-norm-sub (Root.iterated_fderiv ℝ l (Root.fderiv ℝ f) x)
-                  (Root.iterated_fderiv ℝ l (Root.fderiv ℝ f) a))
+                  (Rot.iterated_fderiv ℝ l (Rot.fderiv ℝ f) x)
+                  (Rot.iterated_fderiv ℝ l (Rot.fderiv ℝ f) a)
+              ∙ dist-eq-norm-sub (Rot.iterated_fderiv ℝ l (Rot.fderiv ℝ f) x)
+                  (Rot.iterated_fderiv ℝ l (Rot.fderiv ℝ f) a))
             (IsBigO.norm_left (is_big_o (of_order-le hf (Nat.add-one-le_iff.1 hl)))));
     }
 
@@ -719,7 +719,7 @@ pub mod ContDiffPointwiseHolderAt where
       ⦃nE : NormedSpace ℝ E⦄ ⦃gF : NormedAddCommGroup F⦄ ⦃nF : NormedSpace ℝ F⦄ {k l m : ℕ}
       {α : ↥ unit_interval} {f : E → F} {a : E} (hf : ContDiffPointwiseHolderAt k α f a)
       (hl : l + m ≤ k)
-      → ContDiffPointwiseHolderAt l α (Root.iterated_fderiv ℝ m f) a
+      → ContDiffPointwiseHolderAt l α (Rot.iterated_fderiv ℝ m f) a
   iterated_fderiv {l} {m = zero} {α} {f} {a} hf hl =
       subst (λ g. ContDiffPointwiseHolderAt l α g a)
         (sym (iterated_fderiv-zero-eq-comp {𝕜 = ℝ} {f = f}))

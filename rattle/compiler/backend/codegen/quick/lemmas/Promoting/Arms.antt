@@ -14,7 +14,7 @@ use Rattle.flat.specs.Lemmas.Promoting.Again
 from Rattle.flat.specs.Lemmas.Promoting.Again use gives_between, in_whole
 from Rattle.flat.specs.Lemmas.Tables.Building use adds_plain
 from Rattle.flat.specs.Open use
-    Adds, Gets, IsEnd, Jumps, Pushes, Sets, StartsLoop, Stops, count, get_op, is_plain, marker
+    Adds, Gets, IsEnd, Jumps, Pushes, Sets, StartsLop, Stops, count, get_op, is_plain, marker
 from Rattle.flat.specs.Parts use
     Branches, Tests, always_jumps, is_unreached, may_branch, never_jumps
 from Rattle.flat.specs.Passes.Weaving use Weaves
@@ -36,13 +36,13 @@ from Rattle.flat_rules.specs.Rebuilt use
     branches, computes, copies, copies_third, gets, if_so, jumps, keeps_second, marks,
     may_be_copied, never, weaves as weaves_rebuilt
 from Rattle.flat_stages.specs.Building use Extends, falls_through, is_pure, result_of, the_value_as
-from RattleFunction.Proofs.Blocks use any_at, by_test
+from RattleFunction.Profs.Blocks use any_at, by_test
 from RattleLanguage.Options use all, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLists.Elements use at_below, at_end
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length, length-append
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], append-nil, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -86,11 +86,11 @@ pub is_copied_kind : (kind : Kind)
     → ¬ (kind ≡ Kind.Compare)
     → ¬ (kind ≡ Kind.ToFloat)
     → ¬ (kind ≡ Kind.FromFloat)
-    → ¬ (kind ≡ Kind.Loop)
+    → ¬ (kind ≡ Kind.Lop)
     → ¬ (kind ≡ Kind.Jump)
     → ¬ (kind ≡ Kind.Branch)
     → ¬ (kind ≡ Kind.Label)
-    → ¬ (kind ≡ Kind.EndLoop)
+    → ¬ (kind ≡ Kind.EndLop)
     → may_be_copied kind ≡ true
 is_copied_kind Kind.Get other _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd (other refl)
 is_copied_kind Kind.Set _ other _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = absurd (other refl)
@@ -106,11 +106,11 @@ is_copied_kind Kind.Insert _ _ _ _ _ _ _ _ _ _ other _ _ _ _ _ _ _ _ = absurd (o
 is_copied_kind Kind.Compare _ _ _ _ _ _ _ _ _ _ _ other _ _ _ _ _ _ _ = absurd (other refl)
 is_copied_kind Kind.ToFloat _ _ _ _ _ _ _ _ _ _ _ _ other _ _ _ _ _ _ = absurd (other refl)
 is_copied_kind Kind.FromFloat _ _ _ _ _ _ _ _ _ _ _ _ _ other _ _ _ _ _ = absurd (other refl)
-is_copied_kind Kind.Loop _ _ _ _ _ _ _ _ _ _ _ _ _ _ other _ _ _ _ = absurd (other refl)
+is_copied_kind Kind.Lop _ _ _ _ _ _ _ _ _ _ _ _ _ _ other _ _ _ _ = absurd (other refl)
 is_copied_kind Kind.Jump _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ other _ _ _ = absurd (other refl)
 is_copied_kind Kind.Branch _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ other _ _ = absurd (other refl)
 is_copied_kind Kind.Label _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ other _ = absurd (other refl)
-is_copied_kind Kind.EndLoop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ other = absurd (other refl)
+is_copied_kind Kind.EndLop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ other = absurd (other refl)
 is_copied_kind _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ = refl
 
 abbrev pub copy_of : (values : List ℕ) → Op → (x y : ℕ) → Op
@@ -333,7 +333,7 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
               ]))
             (seen.goes_on ∙ got.same_reach ∙ due.is_reached)
     where
-      is_get : Op → Bool
+      is_get : Op → Bol
       is_get own = elim own.kind [ Kind.Get ↦ true | Kind.Nothing ↦ true | _ ↦ false ]
 
       names_none : (own : Op) → is_get own ≡ true → has_label own.kind ≡ false
@@ -375,9 +375,9 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
 
   -- ## Control
 
-  pub again_loop :
-      HasNames job.old job.accesses old → op.kind ≡ Kind.Loop → StartsLoop old new op.c → Goal
-  again_loop names is_it (adds, reached_now) =
+  pub again_lop :
+      HasNames job.old job.accesses old → op.kind ≡ Kind.Lop → StartsLop old new op.c → Goal
+  again_lop names is_it (adds, reached_now) =
       let matter = all_matter _ is_it (cc only, cc only, cc only) in
       let unread : op.a ≡ 0 = grind_qf only (rw is_it at is_fine) in
       Again.again_adding job values old new position result due old _ as_it_was adds (λ _ _. refl)
@@ -576,7 +576,7 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
                 → (elim own.kind [ Kind.Set ↦ eqb copy.c variable | _ ↦ false ]) ≡ false)
       of_copied record { kind = Kind.Jump; .. } impossible = absurd (cc only impossible)
       of_copied record { kind = Kind.Label; .. } impossible = absurd (cc only impossible)
-      of_copied record { kind = Kind.Loop; .. } impossible = absurd (cc only impossible)
+      of_copied record { kind = Kind.Lop; .. } impossible = absurd (cc only impossible)
       of_copied record { kind = Kind.Set; .. } impossible = absurd (cc only impossible)
       of_copied _ _ = (cc only, refl, λ _. refl)
 
@@ -639,8 +639,8 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
       plainly Kind.Get impossible = impossible
       plainly Kind.Set impossible = impossible
       plainly Kind.Label impossible = impossible
-      plainly Kind.Loop impossible = impossible
-      plainly Kind.EndLoop impossible = impossible
+      plainly Kind.Lop impossible = impossible
+      plainly Kind.EndLop impossible = impossible
       plainly Kind.Jump impossible = impossible
       plainly Kind.Branch impossible = impossible
       plainly _ _ = refl
@@ -683,7 +683,7 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
 
   -- ## Folds
 
-  again_computed : (is_float : Bool)
+  again_computed : (is_float : Bol)
       → ((is_pure op.kind ≡ true) × (may_be_copied op.kind ≡ false))
         × (copies_third op.kind ≡ false)
         × (eqb op.class 16 ≡ is_float)

@@ -24,7 +24,7 @@ from Rattle.o3_interface.specs.Boundary use
     HasJumped, HasReturned, HasStopped, IsAfter, IsAt, IsReadyFor, callee_top, destination
 from Rattle.o3_interface.specs.Frame use CpuOf, Scene, Shows, core, is_spill, processor_of, top
 from Rattle.o3_interface.specs.Lowered use
-    GoesOn, IsFrom, MirState, Points, Resumes, Soon, beside, may_read, mir_of
+    GoesOn, IsFrom, MirState, Points, Resumes, Son, beside, may_read, mir_of
 from Rattle.o3_interface.specs.Names use
     Action, Callee, Place, gives_up, in_register, in_xmm, is_jump, is_trap, may_overflow, on_stack,
     to_descriptor, to_pointer, to_symbol, word_at
@@ -40,7 +40,7 @@ from Rattle.o3_tracking.specs.Tracks use Halts
 from Rattle.o3_tracking.specs.Words use
     AreArguments, AreDirect, Asks, Continues, IsAboveCallee, IsArgument, IsDirect, IsResult,
     Received, Sends, Sent, Some, for_builtin, for_call, is_given_up, is_lent, is_same_place,
-    many_bytes, may_change, place_for_slot, room_at, the_signature, word_in
+    many_bytes, may_change, place_for_slot, rom_at, the_signature, word_in
 from Rattle.object.types use symbol-Runtime as Runtime, symbol-Symbol as Symbol
 from Rattle.wide_run.specs.Run use AreWords, Bytes, Junk, call
 from Rattle.x64_refinement.specs.Convention use
@@ -62,8 +62,8 @@ from RattleFunction.Operations use
     unmaps, waits, wakes
 use RattleFunction.Processor as Processors
 from RattleFunction.Processor use Routine, program_in
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use Slots, whose_block
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use Slots, whose_block
 from RattleFunction.Simulation use IsCall, IsReturn, Reaches, State
 from RattleInstances.Program use enter, or_instance, own_tree, picked
 from RattleInstances.Thread use ThreadStep
@@ -75,23 +75,23 @@ from RattleLanguage.Value use Value
 use RattleMachine.History
 from RattleMachine.Machine use runs_out
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
-from RattleTrees.Node use choose, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Node use chose, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use Tree
 from native.List use drop, length, length-map
-from std.Bool use Bool, false, false≢true, or-false, or-true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, or-false, or-true, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, fun_ext, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub or_true : (b : Bool) → b || true ≡ true
+pub or_true : (b : Bol) → b || true ≡ true
 or_true = or-true
 
-unless : (b : Bool) → ¬ (b ≡ true) → b ≡ false
+unless : (b : Bol) → ¬ (b ≡ true) → b ≡ false
 unless _ never = grind_qf only never
 
-neither : (a b : Bool) → a || b ≡ false → (a ≡ false) × (b ≡ false)
+neither : (a b : Bol) → a || b ≡ false → (a ≡ false) × (b ≡ false)
 neither _ _ both = (grind_qf only both, grind_qf only both)
 
 pub only_if_it_leaves : (callee : Callee) → gives_up callee ≡ true → callee.leaves ≡ true
@@ -263,7 +263,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (callee : Callee) (wo
         let (above, holds) =
           sent_in (next_word taken)
             (λ at.
-              IsAboveCallee this now bytes (room_at this now bytes (type_of value) at)
+              IsAboveCallee this now bytes (rom_at this now bytes (type_of value) at)
               × Holds (setting this).program.declarations (Stands this now) value
                   (bytes_from at bytes))
             it in
@@ -296,7 +296,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (callee : Callee) (wo
         passing ≡ by_address
         → Sent callee.parameters words (in_register R11) λ address.
           (address ≡ result_address)
-          × IsAboveCallee this now bytes (room_at this now bytes ty address)
+          × IsAboveCallee this now bytes (rom_at this now bytes ty address)
 
     has_result_place : (passing : Passing)
         → arguments_end (setting this) (giving passing) here
@@ -315,7 +315,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (callee : Callee) (wo
           (sent (in_register R11)
             (λ address.
               (address ≡ result_address)
-              × IsAboveCallee this now bytes (room_at this now bytes ty address))
+              × IsAboveCallee this now bytes (rom_at this now bytes ty address))
             (place refl)).1
     has_result_place _ same_top _ _ = record {
       is_above = omega only (same_top, jumped.is_below.0, this.is_at_entry.is_on_stack);
@@ -326,14 +326,14 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (callee : Callee) (wo
         → HasPlace passing
         → (address : ℕ)
         → in_range (result_place (setting this) (giving passing) here ty) address ≡ elim passing [
-          | by_address ↦ in_range (room_at this now bytes ty result_address) address
+          | by_address ↦ in_range (rom_at this now bytes ty result_address) address
           | _ ↦ false
         ]
     same_lent by_address place address =
-        ap (λ at. in_range (room_at this now bytes ty at) address)
+        ap (λ at. in_range (rom_at this now bytes ty at) address)
           (sent (in_register R11)
             (λ at.
-              (at ≡ result_address) × IsAboveCallee this now bytes (room_at this now bytes ty at))
+              (at ≡ result_address) × IsAboveCallee this now bytes (rom_at this now bytes ty at))
             (place refl)).0
     same_lent _ _ _ = grind_qf
 
@@ -354,7 +354,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (callee : Callee) (wo
               (bytes_from at after.bytes))
           (sent (in_register R11)
             (λ at.
-              (at ≡ result_address) × IsAboveCallee this now bytes (room_at this now bytes ty at))
+              (at ≡ result_address) × IsAboveCallee this now bytes (rom_at this now bytes ty at))
             (place refl)).0
           holds
     is_result in_float later after result _ holds = λ n found.
@@ -493,7 +493,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
             result later
         → Continues asks result thread
         → frames ≡ now.frames
-        → Soon this.scene (Resumes this.frame number words Back now cpu) (record later {
+        → Son this.scene (Resumes this.frame number words Back now cpu) (record later {
           thread = thread;
           frames = frames;
           touched = touched;
@@ -583,7 +583,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
         → (cpu : CpuOf this.scene) (count : ℕ) → Shows this.frame bytes cpu
         → HasJumped this.frame it words bytes cpu
         → IsWellFormed (setting this) now.memory cpu.bytes
-        → Soon this.scene
+        → Son this.scene
             (GoesOn this.frame number words
               (Back this now bytes slots number words routine arguments result_address asks)
               now cpu true)
@@ -596,7 +596,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
           are_in_frame yields agrees jumps has_entry sends cpu count shows jumped well_formed
           now.thread now.frames now.steps)
         λ answer later is_return.
-          RattleFunction.Proofs.Compose.reaches_then (ℕ.suc now.steps) 0
+          RattleFunction.Profs.Compose.reaches_then (ℕ.suc now.steps) 0
             (λ _ stepped _ resumed_it. Reaches.arrives (inl (λ _. stepped, resumed_it)))
             (resumes this now bytes slots number words routine arguments result_address asks
               laid_out are_in_frame yields agrees jumps has_entry sends cpu count shows jumped
@@ -650,7 +650,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
                   (ap (λ it. frames_after it after.frames) exit.is_returning
                     ∙ ap (drop 1) (exit.same_frames ∙ pushed)))))))
 
-mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirState} {bytes : Bytes}
+mod _ (this : Activation) {points : Points this.mid} {mir : Bol} {now : MirState} {bytes : Bytes}
     {slots : Slots} {number : ℕ} {words : List ℕ} {next : List ℕ → Junk → this.mid.S} where
   abbrev pub MayStop : {routine : Routine} {arguments : List Value}
       → Asks now.thread routine arguments
@@ -663,7 +663,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirStat
       → let callee = this.scene.names.callee number in
         MayStop asks callee.action
         → (cpu : CpuOf this.scene) (count : ℕ) → HasStopped this.frame callee words bytes cpu
-        → Soon this.scene (λ _. ⊥) (beside this.scene now cpu count)
+        → Son this.scene (λ _. ⊥) (beside this.scene now cpu count)
   stops _ _ (for_builtin _ _ _ _ _) (fits, goes_on) _ _ stopped =
       absurd (never_stops stopped fits goes_on)
   stops _ arguments (for_call {callee = target} {ty} _ _ _ is_at) goes_on cpu count stopped =
@@ -708,7 +708,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirStat
         (λ _ cpu count same at_call.
           subst⁻¹
             (λ ready.
-              Soon this.scene (GoesOn this.frame number words Then ready cpu true)
+              Son this.scene (GoesOn this.frame number words Then ready cpu true)
                 (beside this.scene ready cpu count))
             same
             (Reaches.assumes λ valid.
@@ -716,7 +716,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir : Bool} {now : MirStat
                 laid_out are_in_frame yields agrees jumps has_entry sends cpu count at_call.0
                 (has_jumped this it words it.action bytes cpu jumps at_call.1) valid.0))
         (λ _ cpu count same stopped.
-          subst⁻¹ (λ ready. Soon this.scene (λ _. ⊥) (beside this.scene ready cpu count)) same
+          subst⁻¹ (λ ready. Son this.scene (λ _. ⊥) (beside this.scene ready cpu count)) same
             (stops routine arguments asks may_stop cpu count stopped))
         λ results later (result, continues, has_passed, small, given).
           subst⁻¹

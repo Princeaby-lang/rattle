@@ -23,7 +23,7 @@ use std::rc::Rc;
 /// Lists, each time that they are read.
 pub struct Lists {
     /// they go into no term
-    pub dropped: bool,
+    pub dropped: bol,
     /// the notes of inner calls, which are told only if the lists matter
     pub notes: Vec<u32>,
     /// entries that a tactic which reads on demand has had checked, or that are passed over
@@ -35,8 +35,8 @@ pub struct Lists {
     cx: Cx,
     goal: Option<Val>,
     /// the call was to be made; it is written in a row inside the row
-    tried: bool,
-    nested: bool,
+    tried: bol,
+    nested: bol,
     begun: Before,
     /// the number under which the text is watched, if it may decide something that was open before it
     watched: Option<usize>,
@@ -46,7 +46,7 @@ pub struct Lists {
     /// what was open in the entries' types when the lists were dropped
     shown: Vec<crate::wait::On>,
     /// term 4 of R4.13.8 fails for an inner call
-    unsettled: bool,
+    unsettled: bol,
 }
 
 /// How much there was when a reading of lists began.
@@ -86,11 +86,11 @@ pub struct Passed {
     met: Rc<Met>,
     heard: Heard,
     /// a form had been lifted before it
-    lifted: bool,
+    lifted: bol,
     /// all text of the lists has to be read
-    whole: bool,
-    /// it might turn, but the row is in a proof
-    in_a_proof: bool,
+    whole: bol,
+    /// it might turn, but the row is in a prof
+    in_a_prof: bol,
 }
 
 impl El<'_, '_> {
@@ -120,7 +120,7 @@ impl El<'_, '_> {
     pub fn keep_with<T>(&mut self, trial: Trial, found: Res<T>) -> Res<T> {
         match (self.keep_trial(trial), found) {
             (Err(late), Ok(_)) => Err(late),
-            (Err(late), Err(no)) if self.has_looked_in_vain(&no) => Err(late),
+            (Err(late), Err(no)) if self.has_loked_in_vain(&no) => Err(late),
             (_, found) => found,
         }
     }
@@ -151,14 +151,14 @@ impl El<'_, '_> {
             .collect()
     }
 
-    fn is_a_bare_name(&self, t: TmId) -> bool {
+    fn is_a_bare_name(&self, t: TmId) -> bol {
         matches!(
             self.tree[t],
             Text::Global(..) | Text::FromOutside(_) | Text::Con(_)
         )
     }
 
-    fn holds_text(&self, whole: TmId, part: TmId) -> bool {
+    fn holds_text(&self, whole: TmId, part: TmId) -> bol {
         self.find_text(whole, |t| t == part).is_some()
     }
 
@@ -179,8 +179,8 @@ impl El<'_, '_> {
         Vec::new()
     }
 
-    /// The no may turn, or a row or a try has stopped at it. Only the terms of a proof (R4.13.8) pass it.
-    fn is_final(&self, answer: u32) -> bool {
+    /// The no may turn, or a row or a try has stopped at it. Only the terms of a prof (R4.13.8) pass it.
+    fn is_final(&self, answer: u32) -> bol {
         !self.sketch && self.tasks.for_now.contains_key(&answer)
     }
 
@@ -189,26 +189,26 @@ impl El<'_, '_> {
     }
 
     /// The refusal, which outside a sketch nothing goes past.
-    fn for_good(&mut self, met: &Met, heard: Heard) -> Finding {
+    fn for_god(&mut self, met: &Met, heard: Heard) -> Finding {
         self.make_final(heard.answer);
         self.refused(met, heard)
     }
 
     /// The refusal is a tactic's no that a row would go past, at a ceiling only if one has.
-    fn has_looked_in_vain(&self, found: &Finding) -> bool {
+    fn has_loked_in_vain(&self, found: &Finding) -> bol {
         let Matter::ByATactic { answer, .. } = found.matter else {
             return false;
         };
         let no = &self.tasks.nos[answer as usize].0;
-        no.looked
+        no.loked
             && no.open.is_none()
             && no.says_little != No::STANDS
             && !self.is_final(answer)
             && (!no.broke_off() || self.tasks.ceilings_passed.contains(&answer))
     }
 
-    /// Which proof is found does not matter: the type, and each that the group declares, is a proposition at sight.
-    pub(super) fn no_value_turns_on(&mut self, cx: Cx, ty: Val) -> bool {
+    /// Which prof is found does not matter: the type, and each that the group declares, is a proposition at sight.
+    pub(super) fn no_value_turns_on(&mut self, cx: Cx, ty: Val) -> bol {
         let (m, typed) = (&mut *self.m, &self.decls.typed);
         let all = || {
             typed

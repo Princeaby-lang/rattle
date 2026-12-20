@@ -23,7 +23,7 @@ use crate::sem::{
     Asked, At, Bound, Declared, Hint, Premise, Rule, Sem, SortOf, Typed, Types, V, Var,
 };
 use crate::state::{
-    CaseInHand, Cube, CubeOrigin, Entry, Equation, FieldNow, NodeKind, NodeRecord, Role, RootSorts,
+    CaseInHand, Cube, CubeOrigin, Entry, Equation, FieldNow, NodeKind, NodeRecord, Role, RotSorts,
     Slot, State, TargetPlace, Variable,
 };
 use crate::text::{ClauseId, Form, Function, Pat, PatPlace, PatStep};
@@ -34,7 +34,7 @@ use crate::why::{HeadKind, Invariant, Made, Why};
 /// How the function is applied to its columns (14.1): what the left side of a statement goes by.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Applied {
-    /// One column: an argument, a dimension argument too, by the plain application.
+    /// One column: an argument, a dimension argument to, by the plain application.
     Plainly,
     /// This many columns: the dimensions of an extension type in the declared type itself (14.1 (b)), which are
     /// applied together, by that type's application.
@@ -77,40 +77,40 @@ pub(super) enum End<T: Types> {
     /// An equation was refuted: the clause states nothing.
     NoInstance,
     /// Λ has grown to this many binders, past [`LONGEST`]: the walk is given up.
-    TooLong(usize),
+    ToLong(usize),
 }
 
 fn by(premise: Premise) -> Asked {
     Asked::new(Rule::Statement, premise)
 }
 
-/// The walk of a clause (13.3). `met` is the tree's order; `root`, what 3.8 asked at the tree's root, if it ran there. The binders of Λ are made in the scope in which this is
+/// The walk of a clause (13.3). `met` is the tree's order; `rot`, what 3.8 asked at the tree's rot, if it ran there. The binders of Λ are made in the scope in which this is
 /// called.
 pub(super) fn walk<S: Sem>(
     s: &mut S,
     f: &Function<S::T>,
     clause: ClauseId,
     met: &[PatPlace<S::T>],
-    root: Option<&Rc<RootSorts<S::T>>>,
+    rot: Option<&Rc<RotSorts<S::T>>>,
 ) -> Made<S, End<S::T>> {
     // 1. One binder for each column, in order, at Θ's types; then Λᵍ. It is 3.8's rule, and the tree's columns. (The sorts
-    // that the rule asks were asked at the tree's root.)
-    let mut st = State::initial_knowing(s, Form::Statement, f, root)?;
+    // that the rule asks were asked at the tree's rot.)
+    let mut st = State::initial_knowing(s, Form::Statement, f, rot)?;
     for entry in &mut st.delta {
         if let Entry::Cube(c) = entry {
             // Λ has no cube with a face: the faces are no part of the statement (13.4, 7).
             c.faces.clear();
         }
     }
-    let mut one = tree::at_the_root(&st, f)
+    let mut one = tree::at_the_rot(&st, f)
         .into_iter()
         .find(|a| a.clause == clause)
         .expect("the clause is one of the function's");
     let at = tree::clause(f, clause).at;
-    loop {
+    lop {
         // Met from right to left, k columns give 2^(k+1) − 2 binders (13.4): a walk that grows so is given up.
         if st.delta.len() > LONGEST {
-            return Ok(End::TooLong(st.delta.len()));
+            return Ok(End::ToLong(st.delta.len()));
         }
         // 5. A pattern at a place whose value is no live binder: 4.7, applied as the tree applies it at each node.
         let mut alone = vec![one];
@@ -325,7 +325,7 @@ fn constructor_pattern<S: Sem>(
 
     // The parts' slots are made before the equations are taken, so that their values are carried through the steps
     // (4.6). The slot of the pattern holds `c` at the fields from now on, at c's target, as a tree's does (3.9,
-    // (iii)), and so that value is carried too; b is still its own variable, and stays live.
+    // (iii)), and so that value is carried to; b is still its own variable, and stays live.
     let here = tree::sort(s, &mut st, slot, decl, &fields, &dims, slice::from_ref(one))?;
     let Some(sorted) = here.into_iter().next() else {
         return Err(st.broken(s, Invariant::Slots, at).into());

@@ -176,7 +176,7 @@ pub mod Units where
   unfoldable pub from mathlib.Algebra.Group.Units.Equiv.Units use mul_left, mul_right
   unfoldable pub from mathlib.Algebra.GroupWithZero.Units.Basic.Units use mk0
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
   pub from mathlib.Algebra.Group.Hom.Defs use map-add
   pub from mathlib.Core.Prelude use id
@@ -237,15 +237,15 @@ pub mod Module where
       pub iff {ℓ κ} :
           {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄
           ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ (f : End R M)
-          → Root.IsUnit f ↔ Bijective ⟦ f ⟧
+          → Rot.IsUnit f ↔ Bijective ⟦ f ⟧
       unfolding DFunLike.coe
       iff {R} f =
           (λ h. Bijective.iff_has_inverse.1 (
-              ∣ (⟦ (Root.IsUnit.unit h).inv ⟧, (in_all λ x. in_eq (inv_apply_apply_of_IsUnit h x),
+              ∣ (⟦ (Rot.IsUnit.unit h).inv ⟧, (in_all λ x. in_eq (inv_apply_apply_of_IsUnit h x),
                 in_all λ x. in_eq (apply_inv_apply_of_IsUnit h x))) ∣₁),
             λ H. obtain (Bijective.iff_has_inverse.0 H) λ g hg.
               let gi = LinearMap.inverse f g hg.0 hg.1 in
-              Root.IsUnit.fold (
+              Rot.IsUnit.fold (
                 ∣ (Units.mk f gi
                     (in_eq (
                       LinearMap.ext
@@ -258,16 +258,16 @@ pub mod Module where
 pub mod LinearEquiv where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄
       ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ where
-    pub automorphism_group-one-mul : (x : M ≃ₗ⟨ R ⟩ M) → x ≪≫ₗ Root.LinearEquiv.refl R M ≐ x
+    pub automorphism_group-one-mul : (x : M ≃ₗ⟨ R ⟩ M) → x ≪≫ₗ Rot.LinearEquiv.refl R M ≐ x
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe trans
     automorphism_group-one-mul = λ _. in_eq (ext λ _. refl)
 
-    pub automorphism_group-mul-one : (x : M ≃ₗ⟨ R ⟩ M) → Root.LinearEquiv.refl R M ≪≫ₗ x ≐ x
+    pub automorphism_group-mul-one : (x : M ≃ₗ⟨ R ⟩ M) → Rot.LinearEquiv.refl R M ≪≫ₗ x ≐ x
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe trans
     automorphism_group-mul-one = λ _. in_eq (ext λ _. refl)
 
     pub automorphism_group-inv-mul_cancel :
-        (f : M ≃ₗ⟨ R ⟩ M) → f ≪≫ₗ symm f ≐ Root.LinearEquiv.refl R M
+        (f : M ≃ₗ⟨ R ⟩ M) → f ≪≫ₗ symm f ≐ Rot.LinearEquiv.refl R M
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe trans
     automorphism_group-inv-mul_cancel = λ f. in_eq (ext (dec f.left_inv'))
 
@@ -277,13 +277,13 @@ pub mod LinearEquiv where
 
     instance abbrev pub automorphism_group : Group (M ≃ₗ⟨ R ⟩ M)
     automorphism_group =
-        Group.of_defaults ⦃oneG = record { one = Root.LinearEquiv.refl R M }⦄
+        Group.of_defaults ⦃oneG = record { one = Rot.LinearEquiv.refl R M }⦄
           ⦃mulG = record { mul = λ f g. g ≪≫ₗ f }⦄ automorphism_group-mul_assoc
           automorphism_group-one-mul automorphism_group-mul-one
           ⦃invG = record { inv = symm {M = M} {M₂ = M} ⦃re₂ = RingHomInvPair.ids {R₁ = R}⦄ }⦄
           automorphism_group-inv-mul_cancel
 
-    pub one-eq_refl : 𝟙 ≡ Root.LinearEquiv.refl R M
+    pub one-eq_refl : 𝟙 ≡ Rot.LinearEquiv.refl R M
     one-eq_refl = refl
 
     pub mul-eq_trans : (f g : M ≃ₗ⟨ R ⟩ M) → f * g ≡ g ≪≫ₗ f
@@ -396,7 +396,7 @@ pub mod LinearEquiv where
 
     pub of_subsingleton_self :
         ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃ssM : Subsingleton M⦄
-        → of_subsingleton M ≡ Root.LinearEquiv.refl R M
+        → of_subsingleton M ≡ Rot.LinearEquiv.refl R M
     of_subsingleton_self = ext λ x. (eq_iff_true_of_Subsingleton _ _).1 tt
 
 pub from LinearEquiv use
@@ -497,7 +497,7 @@ pub mod LinearEquiv where
       ⦃sR : Semiring R⦄ ⦃sS : Semiring S⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
       ⦃modSM : Module S M⦄ ⦃scR : SMulCommClass R S M⦄ ⦃smulSR : SMul S R⦄
       ⦃stS : IsScalarTower S R M⦄ (α : S ˣ)
-      → α • Root.LinearEquiv.refl R M
+      → α • Rot.LinearEquiv.refl R M
         ≡ DistribMulAction.to_linear_equiv R M ⦃scS = SMulCommClass.symm R (S ˣ) M⦄ α
   unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe
       DistribMulAction.to_linear_equiv MulAction.to_perm MulAction.to_perm_hom
@@ -587,7 +587,7 @@ pub mod AddEquiv where
     to_nat_linear_equiv_symm e = refl
 
     pub to_nat_linear_equiv_refl : ⦃mM : AddCommMonoid M⦄
-        → to_nat_linear_equiv (Root.AddEquiv.refl M) ≡ Root.LinearEquiv.refl ℕ M
+        → to_nat_linear_equiv (Rot.AddEquiv.refl M) ≡ Rot.LinearEquiv.refl ℕ M
     unfolding mathlib.Algebra.Group.Equiv.Defs.AddEquiv.refl
         mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl to_linear_equiv to_nat_linear_equiv
     to_nat_linear_equiv_refl = refl
@@ -667,8 +667,8 @@ pub mod AddEquiv where
     to_int_linear_equiv_symm e = refl
 
     pub to_int_linear_equiv_refl : ⦃gM : AddCommGroup M⦄ ⦃modM : Module ℤ M⦄
-        → to_int_linear_equiv ⦃modM = modM⦄ ⦃modM₂ = modM⦄ (Root.AddEquiv.refl M)
-          ≡ Root.LinearEquiv.refl ℤ M ⦃modRM = modM⦄
+        → to_int_linear_equiv ⦃modM = modM⦄ ⦃modM₂ = modM⦄ (Rot.AddEquiv.refl M)
+          ≡ Rot.LinearEquiv.refl ℤ M ⦃modRM = modM⦄
     unfolding mathlib.Algebra.Group.Equiv.Defs.AddEquiv.refl
         mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl to_int_linear_equiv to_linear_equiv
     to_int_linear_equiv_refl = refl
@@ -1076,7 +1076,7 @@ pub mod LinearEquiv where
           unfold DFunLike.coe in
           λ _ _. in_eq (
             LinearMap.ext λ _. simp (
-              Root.map-add {M = M₁'} {N = M₂'}
+              Rot.map-add {M = M₁'} {N = M₂'}
                 ⦃ahF = SemilinearMapClass-to_add_hom_class {σ = σ₁'₂'}
                   ⦃i = SemilinearEquivClass.semilinear_map_class (M₁' ≃ₛₗ⟨ σ₁'₂' ， σ₂'₁' ⟩ M₂')
                     {σ' = σ₂'₁'}⦄⦄));
@@ -1156,7 +1156,7 @@ pub mod LinearEquiv where
         ⦃rhctσ₁₂' : RingHomCompTriple σ₁₂' σ₂'₁' σ₁₁'⦄ (e₂ : M₁' ≃ₛₗ⟨ σ₁'₂' ， σ₂'₁' ⟩ M₂')
         → ◌≃ₗ⟨◌⟩◌ (M₁ →ₛₗ⟨ σ₁₁' ⟩ M₁') (S ᵈᵐᵃ) ⦃sR = DomMulAct.semiring⦄ (M₁ →ₛₗ⟨ σ₁₂' ⟩ M₂')
     dom_mul_act_congr_right {σ₁₁'} {σ₁₂'} ⦃rhctσ₁₁'⦄ ⦃rhctσ₁₂'⦄ e₂ =
-        let x = arrow_congr_add_equiv σ₁₁' σ₁₂' (Root.LinearEquiv.refl R₁ M₁) e₂ in
+        let x = arrow_congr_add_equiv σ₁₁' σ₁₂' (Rot.LinearEquiv.refl R₁ M₁) e₂ in
         record {
           to_linear_map = record {
             to_add_hom = record { to_fun = x.to_equiv.0; map_add'' = x.map_add'' };
@@ -1176,7 +1176,7 @@ pub mod LinearEquiv where
         ⦃rhctσ₁₂' : RingHomCompTriple σ₁₂' σ₂'₁' σ₁₁'⦄ (e₂ : M₁' ≃ₛₗ⟨ σ₁'₂' ， σ₂'₁' ⟩ M₂')
         (a : M₁ →ₛₗ⟨ σ₁₁' ⟩ M₁')
         → ⟦ dom_mul_act_congr_right ⦃rhctσ₁₂' = rhctσ₁₂'⦄ e₂ ⟧ a
-          ≡ (arrow_congr_add_equiv σ₁₁' σ₁₂' (Root.LinearEquiv.refl R₁ M₁) e₂).to_equiv.0 a
+          ≡ (arrow_congr_add_equiv σ₁₁' σ₁₂' (Rot.LinearEquiv.refl R₁ M₁) e₂).to_equiv.0 a
     unfolding DFunLike.coe dom_mul_act_congr_right
     dom_mul_act_congr_right_apply e₂ a = refl
 
@@ -1188,7 +1188,7 @@ pub mod LinearEquiv where
         (a : M₁ →ₛₗ⟨ σ₁₂' ⟩ M₂')
         → ⟦ symm ⦃sR = _⦄ ⦃sS = _⦄ (dom_mul_act_congr_right ⦃rhctσ₁₂' = rhctσ₁₂'⦄ e₂) ⟧ a
           ≡ Equiv.inv_fun
-              (arrow_congr_add_equiv σ₁₁' σ₁₂' (Root.LinearEquiv.refl R₁ M₁) e₂).to_equiv
+              (arrow_congr_add_equiv σ₁₁' σ₁₂' (Rot.LinearEquiv.refl R₁ M₁) e₂).to_equiv
               a
     unfolding DFunLike.coe dom_mul_act_congr_right
     dom_mul_act_congr_right_symm_apply e₂ a = refl
@@ -1440,7 +1440,7 @@ pub mod LinearEquiv where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ where
     pub conj_refl :
         ⦃sR : CommSemiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ (f : Module.End R M)
-        → ⟦ conj (Root.LinearEquiv.refl R M) ⟧ f ≡ f
+        → ⟦ conj (Rot.LinearEquiv.refl R M) ⟧ f ≡ f
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe Equiv.refl arrow_congr
         arrow_congr_add_equiv conj
     conj_refl f = refl
@@ -1451,7 +1451,7 @@ pub mod LinearEquiv where
       -- If `M₂` and `M₃` are linearly isomorphic then the two spaces of linear maps from `M` into
       -- `M₂` and `M` into `M₃` are linearly isomorphic.
       unfoldable pub congr_right : (M →ₗ⟨ R ⟩ M₂) ≃ₗ⟨ R ⟩ (M →ₗ⟨ R ⟩ M₃)
-      congr_right = arrow_congr (RingHom.id R) (RingHom.id R) (Root.LinearEquiv.refl R M) f
+      congr_right = arrow_congr (RingHom.id R) (RingHom.id R) (Rot.LinearEquiv.refl R M) f
 
       pub congr_right_symm_apply_apply :
           (a : M →ₗ⟨ R ⟩ M₃) (x : M) → ⟦ ⟦ symm congr_right ⟧ a ⟧ x ≡ ⟦ symm f ⟧ (⟦ a ⟧ x)
@@ -1475,7 +1475,7 @@ pub mod LinearEquiv where
     -- `S`-module and their actions commute.
     unfoldable pub congr_left : (M₂ →ₗ⟨ R ⟩ M) ≃ₗ⟨ S ⟩ (M₃ →ₗ⟨ R ⟩ M)
     congr_left =
-        let b = arrow_congr_add_equiv (RingHom.id R) (RingHom.id R) e (Root.LinearEquiv.refl R M) in
+        let b = arrow_congr_add_equiv (RingHom.id R) (RingHom.id R) e (Rot.LinearEquiv.refl R M) in
         record {
           to_linear_map = record {
             to_add_hom = record {
@@ -1498,7 +1498,7 @@ pub mod LinearEquiv where
                 (RingHom.id R)
                 (RingHom.id R)
                 e
-                (Root.LinearEquiv.refl R M)).to_equiv.0
+                (Rot.LinearEquiv.refl R M)).to_equiv.0
               a
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe arrow_congr_add_equiv
         congr_left
@@ -1511,7 +1511,7 @@ pub mod LinearEquiv where
                 (RingHom.id R)
                 (RingHom.id R)
                 e
-                (Root.LinearEquiv.refl R M)).to_equiv
+                (Rot.LinearEquiv.refl R M)).to_equiv
               a
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe arrow_congr_add_equiv
         congr_left
@@ -1577,7 +1577,7 @@ pub mod LinearMap where
     fun_left_apply f g i = refl
 
     pub fun_left-id {μ} :
-        {n : Type μ} ⦃cn : Coded n⦄ (g : n → M) → ⟦ fun_left (Root.id {α = n}) ⟧ g ≡ g
+        {n : Type μ} ⦃cn : Coded n⦄ (g : n → M) → ⟦ fun_left (Rot.id {α = n}) ⟧ g ≡ g
     unfolding DFunLike.coe fun_left
     fun_left-id g = refl
 
@@ -1631,7 +1631,7 @@ pub mod LinearEquiv where
       fun_congr_left_apply x = refl
 
     pub fun_congr_left-id {μ} : {n : Type μ} ⦃cn : Coded n⦄
-        → fun_congr_left (Equiv.refl n) ≡ Root.LinearEquiv.refl R (n → M)
+        → fun_congr_left (Equiv.refl n) ≡ Rot.LinearEquiv.refl R (n → M)
     unfolding mathlib.Algebra.Module.Equiv.Defs.LinearEquiv.refl DFunLike.coe fun_congr_left
         of_linear_map LinearMap.fun_left
     fun_congr_left-id = refl

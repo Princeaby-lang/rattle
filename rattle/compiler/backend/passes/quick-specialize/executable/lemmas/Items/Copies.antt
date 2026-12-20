@@ -23,12 +23,12 @@ from RattleLanguage.Options use traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Declarations, lookup
+from RattleLanguage.Types use Declarations, lokup
 from RattleLanguage.Value use Callee
 from RattleLists.Members use gathered_from, in_at
 from RattleSpecializer.Meaning use described, last_name
 from RattleTables.Table use IsIn
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, none, none as None, some, some as Some
@@ -40,7 +40,7 @@ pub record IsCopyIn (versions : List Version) (it : Body) : Type 0 where
   pub has_id : own.shown.id ≡ it.id
   pub is_described : own.description ≡ Some it.item
 
-only_if_true : {A : Type 0} (test : Bool) (one it : A) → IsIn it (cond test [ one ] []) → it ≡ one
+only_if_true : {A : Type 0} (test : Bol) (one it : A) → IsIn it (cond test [ one ] []) → it ≡ one
 only_if_true true _ _ (inl same) = same
 only_if_true true _ _ (inr nowhere) = absurd nowhere
 only_if_true false _ _ nowhere = absurd nowhere
@@ -92,7 +92,7 @@ same_last (_ ⨾ _ ⨾ _ ⨾ _) _ never = absurd (not_some never)
 
 reads_terms : (context : Context) (terms : List ℕ)
     → traverse (read_known context λ _. none) (map Mir.known terms)
-      ≡ traverse (lookup context.environment) terms
+      ≡ traverse (lokup context.environment) terms
 reads_terms _ [] = refl
 reads_terms context (_ ∷ rest) = rw (reads_terms context rest)
 
@@ -129,14 +129,14 @@ can_declare scene _ are_listed callee id (index, is_declared) =
 -- `compiled` also has the thunk that the link dropped.
 abbrev pub Enters : (main : ℕ)
     → List Body
-    → (ids : List ℕ) (compiled linked : List Definition) (by_thunk : Bool) → Type 0
+    → (ids : List ℕ) (compiled linked : List Definition) (by_thunk : Bol) → Type 0
 Enters _ _ _ compiled linked false = compiled ≡ linked
 Enters main copies ids compiled linked true =
     ¬ (copies ≡ []) × Drops main compiled linked × HasThunk main ids linked
 
 pub was_compiled :
     (main : ℕ) (copies : List Body) (ids : List ℕ) (compiled linked : List Definition)
-    (by_thunk : Bool)
+    (by_thunk : Bol)
     → Enters main copies ids compiled linked by_thunk
     → (it : Definition) → IsIn it linked
     → IsIn it compiled
@@ -147,7 +147,7 @@ pub entered :
     {main : ℕ} {copies : List Body} {old own whole : List Definition} {entry : Symbol}
     (it : StartsListed main copies old entry own)
     → IsPartOf own whole
-    → (by_thunk : Bool) × (compiled : List Definition) × IsPartOf it.declared compiled
+    → (by_thunk : Bol) × (compiled : List Definition) × IsPartOf it.declared compiled
       × (entry ≡ entry_of by_thunk main)
       × Enters main copies it.ids compiled whole by_thunk
 entered {main} {whole = whole} it has_own = elim it.enters [

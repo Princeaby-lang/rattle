@@ -9,9 +9,9 @@ from RattleDenotation.Context use
     Action, Context, as_number, as_pointer, as_usize, concrete, gives, performs, type_layout,
     usize_value, with_layout
 from RattleDenotation.Expressions use
-    Locals, as_witness, callee_too_deep, cast_by, evaluate, gives_in, holds_of, impl_of, offset_by,
-    part_too_deep, read, read_any, read_as, read_callee, read_generic, read_pointee, store_action,
-    unless_too_deep, with_field, with_place
+    Locals, as_witness, callee_to_deep, cast_by, evaluate, gives_in, holds_of, impl_of, offset_by,
+    part_to_deep, read, read_any, read_as, read_callee, read_generic, read_pointee, store_action,
+    unless_to_deep, with_field, with_place
 from RattleDenotation.Intrinsics use
     as_struct, as_word, atomic_layout, fetched, intrinsic_action, moved_by, updating
 from RattleDenotation.Operations use abort, find_thread_local, on_world
@@ -20,9 +20,9 @@ from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Layout use Layout, layout_of, scalar_layout, shape_of
 from RattleLanguage.Operators use binary_mode, binary_value, mul_add_value, unary_mode, unary_value
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Copying use stores_bytes
-from RattleLanguage.Proofs.Information use AreBytes, StoresBytes
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Copying use stores_bytes
+from RattleLanguage.Profs.Information use AreBytes, StoresBytes
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, BulkOp, FunctionRef, GenericArg, IntTy, Intrinsic, Mode, Operand, Ordering, Place,
@@ -30,13 +30,13 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use big_endian
 from RattleLanguage.Types use Concrete, array_of, instantiate, part_of, scalar, simd_of, variants_of
 from RattleLanguage.Value use
-    Pointer, Value, aggregate, bool, byte, eqb_IntTy, fits, int, maybe_nan, no_provenance, ptr,
+    Pointer, Value, aggregate, bol, byte, eqb_IntTy, fits, int, maybe_nan, no_provenance, ptr,
     uninit
-from RattleOneThread.Proofs.Following use WritesBytes, is_shared
+from RattleOneThread.Profs.Following use WritesBytes, is_shared
 from RattleTrees.Node use op
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -75,7 +75,7 @@ pub after : {A B : Type 0} {Q : B → Type 0} (first : Option A) (f g : A → Op
 after (some a) _ _ next = next a
 after none _ _ _ = was_none
 
-pub stays_cond : {A : Type 0} {P : A → Type 0} (test : Bool) (a a' b b' : Option A)
+pub stays_cond : {A : Type 0} {P : A → Type 0} (test : Bol) (a a' b b' : Option A)
     → Stays P a a'
     → Stays P b b'
     → Stays P (cond test a b) (cond test a' b')
@@ -104,11 +104,11 @@ giving :
     (old new : Option Value) → Stays Any old new → Stays Shared (bind old gives) (bind new gives)
 giving _ _ it = stays_bind _ _ _ _ it λ _ _. is_still _ tt
 
-abbrev pub is_spawn : Intrinsic → Bool
+abbrev pub is_spawn : Intrinsic → Bol
 is_spawn Mir.spawn = true
 is_spawn _ = false
 
-abbrev pub spawns : Rvalue → Bool
+abbrev pub spawns : Rvalue → Bol
 spawns (Mir.intrinsic name _) = is_spawn name
 spawns _ = false
 
@@ -202,7 +202,7 @@ mod _ (context : Context) where
         λ _. after _ _ _ λ _. is_still _ tt
   intrinsic_is_shared Mir.funnel_shl _ _ = after _ _ _ λ _. is_still _ tt
   intrinsic_is_shared Mir.funnel_shr _ _ = after _ _ _ λ _. is_still _ tt
-  intrinsic_is_shared (Intrinsic.select _) [ bool _, _, _ ] _ =
+  intrinsic_is_shared (Intrinsic.select _) [ bol _, _, _ ] _ =
       stays_cond _ _ _ _ _ (is_still _ tt) was_none
   intrinsic_is_shared (Intrinsic.repeat ty) [ _ ] _ = after (concrete context ty) _ _ (elim [
     | array_of element _ ↦
@@ -214,7 +214,7 @@ mod _ (context : Context) where
         λ _. stays_cond _ _ _ _ _ (is_still _ tt) (after _ _ _ λ _. is_still _ tt)
   intrinsic_is_shared (Mir.black_box _) [ _ ] _ = stays_cond _ _ _ _ _ (is_still _ tt) was_none
   intrinsic_is_shared Mir.prefetch [ ptr _ ] _ = is_still _ tt
-  intrinsic_is_shared Mir.spin_loop [] _ = is_still _ tt
+  intrinsic_is_shared Mir.spin_lop [] _ = is_still _ tt
   intrinsic_is_shared Mir.offset [ ptr _, int _ _ ] _ =
       stays_cond _ _ _ _ _ (is_still _ tt) was_none
   intrinsic_is_shared Mir.distance [ ptr _, ptr _ ] _ =
@@ -259,7 +259,7 @@ mod _ (context : Context) where
       → let it = only_if (eqb_IntTy own Mir.u8) n in Stays (λ m. ltb m 256 ≡ true) it it
   a_byte own n fitting = by_test _ refl
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → eqb_IntTy own Mir.u8 ≡ test
           → Stays (λ m. ltb m 256 ≡ true) (only_if test n) (only_if test n)
       by_test false _ = was_none
@@ -333,7 +333,7 @@ mod _ (context : Context) where
     pointees name = callees name
 
     -- Either both tests agree, or the old one fails and what it guards faults.
-    abbrev pub Guards : {A : Type 0} (was is : Bool) → Option A → Type 0
+    abbrev pub Guards : {A : Type 0} (was is : Bol) → Option A → Type 0
     Guards was is guarded = (was ≡ is) ⊎ ((was ≡ false) × (guarded ≡ none))
 
     part_guards : (index : ℕ) (a b : Option Concrete)
@@ -351,14 +351,14 @@ mod _ (context : Context) where
 
     pub part_deep : (source : GenericArg)
         → Guards
-            (part_too_deep context old source)
-            (part_too_deep context new source)
+            (part_to_deep context old source)
+            (part_to_deep context new source)
             (read_generic context old source)
     part_deep (Mir.table_part source index) = part_guards index _ _ (witnesses source)
     part_deep _ = inl refl
 
     method_guards :
-        (test : Concrete → Bool) (was is : Bool) (a b : Option Concrete) {A : Type 0}
+        (test : Concrete → Bol) (was is : Bol) (a b : Option Concrete) {A : Type 0}
         (rest : Concrete → Option A)
         → Stays Any a b
         → Guards was is a
@@ -371,29 +371,29 @@ mod _ (context : Context) where
 
     pub callee_deep : (name : FunctionRef)
         → Guards
-            (callee_too_deep context old name)
-            (callee_too_deep context new name)
+            (callee_to_deep context old name)
+            (callee_to_deep context new name)
             (read_callee context old name)
     callee_deep (Mir.method source _ _ _) =
         method_guards _ _ _ _ _ _ (generics source) (part_deep source)
     callee_deep _ = inl refl
 
     unless_deep :
-        {A : Type 0} (was is : Bool) (guarded : Option A) (f : A → Option Action)
+        {A : Type 0} (was is : Bol) (guarded : Option A) (f : A → Option Action)
         (new_action : Option Action)
         → Guards was is guarded
         → Stays Shared (bind guarded f) new_action
-        → Stays Shared (unless_too_deep was (bind guarded f)) (unless_too_deep is new_action)
+        → Stays Shared (unless_to_deep was (bind guarded f)) (unless_to_deep is new_action)
     unless_deep was _ guarded f action (inl same) it =
         subst
           (λ test.
-            Stays Shared (unless_too_deep was (bind guarded f)) (unless_too_deep test action))
+            Stays Shared (unless_to_deep was (bind guarded f)) (unless_to_deep test action))
           same (stays_cond was _ _ _ _ (is_still _ (refl, tt)) it)
     unless_deep _ is _ f action (inr (fails, faults)) _ =
         coe 1 0
           (i.
-            Stays Shared (unless_too_deep (fails i) (bind (faults i) f))
-              (unless_too_deep is action))
+            Stays Shared (unless_to_deep (fails i) (bind (faults i) f))
+              (unless_to_deep is action))
           was_none
 
     abbrev GoOn : (f g : Pointer → Concrete → Option Action) → Type 0
@@ -450,7 +450,7 @@ mod _ (context : Context) where
         → Stays Any (read_any context old source) (read_any context new source)
     any_witnesses source = then_same _ _ _ (generics source)
 
-    further : {A B : Type 0} (was is : Bool) (guarded : Option A) (f : A → Option B)
+    further : {A B : Type 0} (was is : Bol) (guarded : Option A) (f : A → Option B)
         → Guards was is guarded
         → Guards was is (bind guarded f)
     further _ _ _ _ (inl same) = inl same
@@ -458,11 +458,11 @@ mod _ (context : Context) where
 
     sized : (source : GenericArg) (number : Layout → ℕ)
         → Stays Shared
-            (unless_too_deep (part_too_deep context old source) (
+            (unless_to_deep (part_to_deep context old source) (
               bind
                 (bind (read_generic context old source) (layout_of context.declarations))
                 λ layout. gives (usize_value context (number layout))))
-            (unless_too_deep (part_too_deep context new source) (
+            (unless_to_deep (part_to_deep context new source) (
               bind
                 (bind (read_generic context new source) (layout_of context.declarations))
                 λ layout. gives (usize_value context (number layout))))
@@ -484,8 +484,8 @@ mod _ (context : Context) where
 
     pointee_deep : (name : FunctionRef)
         → Guards
-            (callee_too_deep context old name)
-            (callee_too_deep context new name)
+            (callee_to_deep context old name)
+            (callee_to_deep context new name)
             (read_pointee context old name)
     pointee_deep (Mir.indirect_c _) = inl refl
     pointee_deep name = callee_deep name
@@ -510,7 +510,7 @@ mod _ (context : Context) where
     rvalues (Mir.bit_cast from to source) _ = giving _ _ (casts _ from to source)
     rvalues (Mir.rounding_cast mode from to source) _ =
         stays_bind _ _ _ _ (casts _ from to source) λ value _. gives_in_is_shared mode value
-    rvalues (Mir.choose_bits format source) _ =
+    rvalues (Mir.chose_bits format source) _ =
         stays_bind _ _ _ _ (typed_reads (Ty.maybe_nan format) source)
           λ value _. gives_in_is_shared Mir.any_nan value
     rvalues (Mir.construct ty _ sources) _ =

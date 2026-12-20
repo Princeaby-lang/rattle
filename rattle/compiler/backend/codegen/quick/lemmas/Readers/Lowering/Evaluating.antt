@@ -27,7 +27,7 @@ from Rattle.flat.specs.Open use count
 from Rattle.flat.specs.Ready use IsFormOf
 from Rattle.flat.types use data-Datum as Datum, data-Lowerer as Lowerer
 from Rattle.flat_rules.specs.Lemmas.Reading.Giving use
-    Makes, Offers, at_once, choosing, evaluates_at_by_giving, evaluates_by_giving, faults,
+    Makes, Offers, at_once, chosing, evaluates_at_by_giving, evaluates_by_giving, faults,
     holds_later, offers_if
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use covers_itself, covers_nothing, moves_less
 from Rattle.flat_rules.specs.Lemmas.Reading.Places.Storing use Lasts
@@ -55,40 +55,40 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Floats use some_nan
 from RattleLanguage.Operators use binary_mode, binary_value, unary_mode, unary_value
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Floats use nans_are_choices
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Floats use nans_are_choices
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Mode, Operand, Rvalue, Ty, assign
 from RattleLanguage.Value use Value, no_provenance
 from RattleLists.Cases use by_test
 from RattleTrees.Node use ω
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
--- Where MIR chooses a NaN's bits, it can choose this number.
-pub offers_bits : {Good : Value → Type 1} (own : Format) (bits : Option ℕ) (n : ℕ)
+-- Where MIR choses a NaN's bits, it can chose this number.
+pub offers_bits : {God : Value → Type 1} (own : Format) (bits : Option ℕ) (n : ℕ)
     → IsNumberOf n (Value.maybe_nan own bits)
-    → ((given : ℕ) → IsNumberOf n (Value.float own given) → Good (Value.float own given))
-    → Offers Good (with_bits (Value.maybe_nan own bits))
-offers_bits _ (some bits) n (small, same) good =
-    let is_it : n ≡ bits = grind_qf only same in at_once _ (good bits (rw (← is_it) small, is_it))
-offers_bits own none n (small, same) good =
+    → ((given : ℕ) → IsNumberOf n (Value.float own given) → God (Value.float own given))
+    → Offers God (with_bits (Value.maybe_nan own bits))
+offers_bits _ (some bits) n (small, same) god =
+    let is_it : n ≡ bits = grind_qf only same in at_once _ (god bits (rw (← is_it) small, is_it))
+offers_bits own none n (small, same) god =
     let chosen = nans_are_choices own n small (grind_qf only same) in
-    choosing ω _ n (Value.float own (some_nan own n)) refl (good _ (rw chosen small, sym chosen))
+    chosing ω _ n (Value.float own (some_nan own n)) refl (god _ (rw chosen small, sym chosen))
 
-pub offers_number : {Good : Value → Type 1} (mode : Mode) (value : Value) (n : ℕ)
+pub offers_number : {God : Value → Type 1} (mode : Mode) (value : Value) (n : ℕ)
     → IsNumberOf n value
     → ((given : Value)
         → IsNumberOf n given × (provenance_of given ≡ provenance_of value)
-        → Good given)
-    → Offers Good (gives_in mode value)
-offers_number Syntax.any_nan (Value.maybe_nan own bits) n is_number good =
-    offers_bits own bits n is_number λ _ is_it. good _ (is_it, refl)
+        → God given)
+    → Offers God (gives_in mode value)
+offers_number Syntax.any_nan (Value.maybe_nan own bits) n is_number god =
+    offers_bits own bits n is_number λ _ is_it. god _ (is_it, refl)
 offers_number Syntax.any_nan _ _ _ _ = faults
-offers_number _ value _ is_number good = at_once value (good value (is_number, refl))
+offers_number _ value _ is_number god = at_once value (god value (is_number, refl))
 
 -- It faults, or gives the operand's value.
 pub data IsPassing : Rvalue → Operand → Type 0 where
@@ -97,15 +97,15 @@ pub data IsPassing : Rvalue → Operand → Type 0 where
       → IsPassing (Syntax.intrinsic (Syntax.black_box ty) (source ∷ rest)) source
 
 offers_hidden :
-    {Good : Value → Type 1} (context : Context) (ty : Ty) (first : Option Value)
+    {God : Value → Type 1} (context : Context) (ty : Ty) (first : Option Value)
     (others : Option (List Value))
-    → ((value : Value) → first ≡ some value → Good value)
-    → Offers Good (
+    → ((value : Value) → first ≡ some value → God value)
+    → Offers God (
         bind
           (bind first λ value. bind others λ values. some (value ∷ values))
           (intrinsic_action context (Syntax.black_box ty)))
-offers_hidden context ty (some value) (some []) good =
-    by_test (has_type context value ty) (λ typed. rw typed (at_once value (good value refl)))
+offers_hidden context ty (some value) (some []) god =
+    by_test (has_type context value ty) (λ typed. rw typed (at_once value (god value refl)))
       λ other. rw other faults
 offers_hidden _ _ _ _ _ = faults
 

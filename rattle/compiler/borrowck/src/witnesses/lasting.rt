@@ -26,7 +26,7 @@ enum Mark {
 pub struct Lasting {
     marks: Vec<Mark>,
     /// Then none lasts, since an opened `dyn`'s origins are the caller's only until the walk ends.
-    pub has_openings: bool,
+    pub has_openings: bol,
 }
 
 impl Lasting {
@@ -43,7 +43,7 @@ impl Lasting {
     }
 
     /// Whether this evidence lasts, with all that it leads to.
-    pub fn includes(&mut self, tables: &Tables, id: EvidenceId) -> bool
+    pub fn includes(&mut self, tables: &Tables, id: EvidenceId) -> bol
         requires { HasEvidence tables.now id }
     {
         let (mut pending, mut met) = (vec![id], Vec::new());
@@ -78,7 +78,7 @@ impl Lasting {
 }
 
 /// Whether it lasts if the evidence that it has does, which is added to `pending`.
-fn lasts_by_parts(tables: &Tables, id: EvidenceId, pending: &mut Vec<EvidenceId>) -> bool
+fn lasts_by_parts(tables: &Tables, id: EvidenceId, pending: &mut Vec<EvidenceId>) -> bol
     requires id { HasEvidence tables.now id }
     requires pending { All (HasEvidence tables.now) pending.old }
     ensures { All (HasEvidence tables.now) pending.new }
@@ -90,7 +90,7 @@ fn lasts_by_parts(tables: &Tables, id: EvidenceId, pending: &mut Vec<EvidenceId>
         && source_lasts(tables, it.source, pending)
 }
 
-fn source_lasts(tables: &Tables, source: Source, pending: &mut Vec<EvidenceId>) -> bool
+fn source_lasts(tables: &Tables, source: Source, pending: &mut Vec<EvidenceId>) -> bol
     requires source { IsSource tables.now source }
     requires pending { All (HasEvidence tables.now) pending.old }
     ensures { All (HasEvidence tables.now) pending.new }
@@ -103,7 +103,7 @@ fn source_lasts(tables: &Tables, source: Source, pending: &mut Vec<EvidenceId>) 
     }
 }
 
-fn instance_lasts(tables: &Tables, instance: Instance, pending: &mut Vec<EvidenceId>) -> bool
+fn instance_lasts(tables: &Tables, instance: Instance, pending: &mut Vec<EvidenceId>) -> bol
     requires instance { IsInstance tables.now instance }
     requires pending { All (HasEvidence tables.now) pending.old }
     ensures { All (HasEvidence tables.now) pending.new }
@@ -117,7 +117,7 @@ fn arguments_last(
     tables: &Tables,
     arguments: IdRange<key::Argument>,
     pending: &mut Vec<EvidenceId>,
-) -> bool
+) -> bol
     requires arguments { arguments.end ≤ tables.now.arguments }
     requires pending { All (HasEvidence tables.now) pending.old }
     ensures { All (HasEvidence tables.now) pending.new }
@@ -138,7 +138,7 @@ fn arguments_last(
     true
 }
 
-pub fn are_callers(tables: &Tables, regions: Regions) -> bool
+pub fn are_callers(tables: &Tables, regions: Regions) -> bol
     requires { regions.end ≤ tables.now.regions }
 {
     for index in 0..regions.len() {

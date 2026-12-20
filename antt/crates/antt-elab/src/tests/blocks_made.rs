@@ -140,9 +140,9 @@ after : X$add zero zero ≡ zero
 unfolding X$add
 after = refl
 
-too : X$odd zero (suc zero) ≡ zero
+to : X$odd zero (suc zero) ≡ zero
 unfolding X$even
-too = refl
+to = refl
 ",
     );
     for name in ["X.add.@where.step", "@{X.add}", "@{X.even,X.odd}", "@{add}"] {
@@ -167,7 +167,7 @@ fn what_is_derived_for_a_type_is_named_below_it() {
 
   pub data $C : Type 0 where
     $base : $C
-    $loop : (i : 𝕀) → $C [ i = 0 ↦ $base | i = 1 ↦ $base ]
+    $lop : (i : 𝕀) → $C [ i = 0 ↦ $base | i = 1 ↦ $base ]
 
   pub record $R : Type 0 where
     pub it : $L

@@ -9,26 +9,26 @@ from RattleReference.Names.Declarations use Import, glob_import, named_import, s
 from RattleReference.Names.Items use
     Item, Items, NameBinding, Namespace, Visibility, each, item, macros, put, to_item, types, values
 from RattleReference.Names.Outlines use bare_segment
-from RattleReference.Names.Scopes use item_of, lookup_here, lookup_outside, resolve_with
+from RattleReference.Names.Scopes use item_of, lokup_here, lokup_outside, resolve_with
 from RattleReference.Prelude use
-    Bool, List, Result, Text, [], distinct, false, filter, filter_map, flat_map, for_each, invalid,
+    Bol, List, Result, Text, [], distinct, false, filter, filter_map, flat_map, for_each, invalid,
     is_empty, length, map, none, numbered, only_if, pure, same_list, skip, some, suc, true, without,
     zero, zip, ℕ, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌
 from RattleReference.Tries use Trie, at, change, empty
 
 -- At the start of an import's path, a glob's name doesn't shadow one outside.
-abbrev lookup_first : Items → (here : Item) → Namespace → Text → List NameBinding
-lookup_first items here namespace name =
+abbrev lokup_first : Items → (here : Item) → Namespace → Text → List NameBinding
+lokup_first items here namespace name =
     let own = filter (is_named namespace name) here.bindings in
     let others =
-      lookup_outside items here namespace name ++ lookup_here items here namespace name in
+      lokup_outside items here namespace name ++ lokup_here items here namespace name in
     if is_empty own then distinct (λ a b. same_target a.target b.target) others else own
 
 abbrev sources : Items → Import → Namespace → List NameBinding
 sources items import namespace =
     let here = item items import.into in
     filter_map (λ found. only_if (is_empty found.rest) found.binding)
-      (resolve_with items here namespace (lookup_first items here) (map bare_segment import.path))
+      (resolve_with items here namespace (lokup_first items here) (map bare_segment import.path))
 
 -- An imported name is no more visible than its source. A glob brings its module.
 abbrev brought_by : Items → Import → List NameBinding
@@ -58,13 +58,13 @@ with_imported imported scope = record scope {
           imported;
 }
   where
-    is_glob : Import → Bool
+    is_glob : Import → Bol
     is_glob import = elim import.kind [ glob_import ↦ true | _ ↦ false ]
 
     ids : Visibility → List NameBinding → List (ℕ × Visibility)
     ids seen = filter_map λ it. elim it.target [ to_item id ↦ some (id, seen) | _ ↦ none ]
 
-abbrev same_binding : NameBinding → NameBinding → Bool
+abbrev same_binding : NameBinding → NameBinding → Bol
 same_binding a b =
     same_namespace a.namespace b.namespace
     && same_target a.target b.target
@@ -78,10 +78,10 @@ by_module (first ∷ rest) = change (first ∷◌) (by_module rest) first.1.0.in
 abbrev pub Resolved : Type 0
 Resolved = Items × List (List NameBinding) × Result Unit
 
--- Each round looks paths up among the names of the round before, until a whole round changes nothing.
+-- Each round loks paths up among the names of the round before, until a whole round changes nothing.
 -- The rounds in between take only the imports that have brought nothing yet. Only a glob sees what it
 -- brought itself.
-abbrev repeat_rounds : (rounds : ℕ) (is_whole : Bool) (declared : Items)
+abbrev repeat_rounds : (rounds : ℕ) (is_whole : Bol) (declared : Items)
     → List Import
     → (before : List (List NameBinding)) → Result Resolved
 repeat_rounds zero _ _ _ _ = invalid "imports depend on each other"

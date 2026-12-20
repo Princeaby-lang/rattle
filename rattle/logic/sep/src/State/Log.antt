@@ -11,27 +11,27 @@ from RattleAssertions.Quantifiers use truth
 from RattleAssertions.Shares use
     Changes, Piece, Share, Splits, becomes, stays, to_first, to_second, whole
 from RattleAssertions.Views use ⊆_trans
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleMachine.History use Access, History, Location, View, collide, join, learn as acquiring
 from RattleMemory.Memory use ThreadId
 from RattleSep.Ghost {𝓁} use each_mono, each_out, slots_add, slots_empty, slots_mono, slots_open
 from RattleSep.Quantifiers use for_all_facts
 from RattleSep.State.Cells {𝓁} use over_agree, over_change, over_objective, over_split
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, comm, emp_objective, first, forget, itself, mono, second, ⊆_refl, ◌⨾◌
-from RattleSpecs.Proofs.SepGhost {𝓁} use each_objective, slots_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepGhost {𝓁} use each_objective, slots_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use covers
 from RattleTriples.Memory {𝓁} use Machine, snapshot, unseen_pieces, untouched
 from RattleTriples.State.Bytes {𝓁} use
     Extends, extended_by, left_pieces, log_state, recorded, snapshots_state
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -95,7 +95,7 @@ accessed_extends me new h = record {
   woken = λ _. ⊆_refl;
 }
 
--- V has every write to l, and every read too if the share is whole.
+-- V has every write to l, and every read to if the share is whole.
 abbrev pub Sees : History → Share → Location → View → Type 0
 Sees h q l V =
     (k : ℕ) (a : Access)
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   one_access : (k : ℕ) (a : Access) (q : Share) (l : Location) (V : View)
       → collide a.location l ≡ true
       → (a.writes ≡ true) ⊎ (q ≡ whole)
-      → (t : Bool) → V k ≡ t
+      → (t : Bol) → V k ≡ t
       → recorded k (some a) ∗ untouched q l V ⊢ truth (V k ≡ true)
   one_access k a q l V touches conflicts true e = forget ⨾ give e
   one_access k a q l V touches conflicts false e = for_each_beside _ _ λ r.
@@ -133,8 +133,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         grind only touches in
       comm _ _
       ⨾ over_agree _ l a.location (unseen_pieces q V) (left_pieces k r a.writes) l.block x k
-          common.0 common.1 (ap {B = Piece Bool} (λ t. cond t none (some (q, false))) e)
-          (ap {B = Piece Bool} (λ t. cond t (some (r, a.writes)) none) common.2)
+          common.0 common.1 (ap {B = Piece Bol} (λ t. cond t none (some (q, false))) e)
+          (ap {B = Piece Bol} (λ t. cond t (some (r, a.writes)) none) common.2)
       ⨾ for_each λ h. absurd (elim conflicts as (λ _. ⊥) [
         | inl writes ↦ let clash = h.0 ∙ writes in cc
         | inr all ↦ h.1 all
@@ -161,21 +161,21 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           ⨾ one_access z.0 z.1 q l V z.3 z.4 (V z.0) refl)
       ⨾ for_each λ all. give λ k a found touches conflicts. all (k, a, found, touches, conflicts)
 
-  next_cell : (c : Piece Bool) (a b : Bool)
+  next_cell : (c : Piece Bol) (a b : Bol)
       → (a ≡ true → b ≡ false)
       → Splits (cond b none c) (cond a c none) (cond (a || b) none c)
   next_cell c false b h = to_second
   next_cell c true false h = to_first
   next_cell c true true h = let clash = h refl in absurd cc
 
-  marking : (q : Share) (writes : Bool)
+  marking : (q : Share) (writes : Bol)
       → (writes ≡ true → q ≡ whole)
-      → (t : Bool)
-      → Changes {X = Bool} (cond t (some (q, false)) none) (cond t (some (q, writes)) none)
+      → (t : Bol)
+      → Changes {X = Bol} (cond t (some (q, false)) none) (cond t (some (q, writes)) none)
   marking q writes h false = stays
   marking q false h true = stays
   marking q true h true =
-      subst (λ r. Changes {X = Bool} (some (r, false)) (some (r, true))) (sym (h refl)) becomes
+      subst (λ r. Changes {X = Bol} (some (r, false)) (some (r, true))) (sym (h refl)) becomes
 
   pub log_add : (accesses : List Access) (new : Access) (q : Share) (V : View)
       → (new.writes ≡ true → q ≡ whole)
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           over_change _ _ (left_pieces n q false) (left_pieces n q new.writes)
             λ _ k. marking q new.writes may (eqb n k)))
     have [ "left", "log" ] [ "log" ] (
-        mono (choosing _ q itself ⨾ along (recorded n) (sym (get_last new accesses))) (
+        mono (chosing _ q itself ⨾ along (recorded n) (sym (get_last new accesses))) (
           each_mono n (λ k. recorded k (get_elem? accesses k)) P
             λ k early. along (recorded k) (sym (get_earlier new accesses k early)))
         ⨾ along (λ m. each_below m P) (sym (length_snoc new accesses)))
@@ -215,11 +215,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   pub snapshots_empty : (h : History) → M.snapshots.unused 0 ⊢ snapshots_state h
   unfolding snapshots_state
-  snapshots_empty h = choosing _ 0 (slots_empty _ M.snapshots)
+  snapshots_empty h = chosing _ 0 (slots_empty _ M.snapshots)
 
   pub snapshots_later : {g h : History} → Extends g h → snapshots_state g ⊢ snapshots_state h
   unfolding snapshots_state
-  snapshots_later {g} {h} e = for_each λ n. choosing _ n (
+  snapshots_later {g} {h} e = for_each λ n. chosing _ n (
       slots_mono {B = extended_by g} {C = extended_by h} _ _ _
         λ _ _. for_each λ p. give (extends_trans p e))
 
@@ -232,7 +232,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [] [ "fact" ] (give (extends_refl h))
     update [ "slots", "fact" ] [ "slots", "entry" ]
         (slots_add _ _ M.snapshots (extended_by h) (record { lower = h }))
-    finish [ "slots", "entry" ] (mono (choosing _ (suc n) itself) (choosing _ n itself))
+    finish [ "slots", "entry" ] (mono (chosing _ (suc n) itself) (chosing _ n itself))
 
   pub snapshots_extend :
       (old h : History) → snapshots_state h ∗ snapshot old ⊢ truth (Extends old h)

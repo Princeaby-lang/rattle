@@ -47,7 +47,7 @@
 //!                              following →. So a product whose LAST component is named may not
 //!                              stand before an arrow: (a : A) × (b : B) → C is a Parse error,
 //!                              and brackets say which is meant, ((a : A) × (b : B)) → C or
-//!                              (a : A) × ((b : B) → C). Looser than ∨ ∧ = and application. This is
+//!                              (a : A) × ((b : B) → C). Loser than ∨ ∧ = and application. This is
 //!                              the surface language's Σ notation and the form `antt print`
 //!                              writes; {0 : A; 1 : B} spells the same type with braces (a
 //!                              numeral inside a field's type is an interval endpoint: a later
@@ -90,14 +90,14 @@
 //! Υ c                          the proposition symbol that `symbol c` declares: a cofibration. It
 //!                              binds as an application does, Υ c ∧ Υ d, g (Υ c), and like Type ℓ it
 //!                              ends the application that it begins: Υ c x is a Parse error
-//! [ φ ]   *                    the proof pretype of φ and its inhabitant
+//! [ φ ]   *                    the prof pretype of φ and its inhabitant
 //! (i : 𝕀) → A   (φ : 𝔽) → A   [φ] → A      lines, cofibration-generic types, partial elements
 //! λ x (i j : 𝕀) (φ : 𝔽). t     λ binders: bare = term variable, annotated with a sort otherwise
-//! λ [φ]. t                     λ over a proof of φ (the proof is `*` in t)
+//! λ [φ]. t                     λ over a prof of φ (the prof is `*` in t)
 //! Ext (i j. A) [φ ↦ u | …]          the extension type: n-cubes in A with the given faces; i j bind in A AND the faces
 //! PathP (i. A) a₀ a₁   Path A a₀ a₁     its path spelling: Ext (i. A) [i=0 ↦ a₀ | i=1 ↦ a₁]
 //! ⟨i j⟩ t                      dimension abstraction (distinct from λ (i : 𝕀) in the core)
-//! e @ r s                      extension application; binds looser than application. Every atom after @ is a
+//! e @ r s                      extension application; binds loser than application. Every atom after @ is a
 //!                              dimension, so what is applied further stands in parentheses: (e @ r s) x
 //! Sub A [φ ↦ u]   in_s t   out_s t   the cubical subtype, its introduction, its elimination
 //! [ φ₁ ↦ t₁ | φ₂ ↦ t₂ ]   []    a partial element by cases (checked where φ₁ ∨ φ₂ holds)
@@ -129,7 +129,7 @@
 //! A proposition symbol (`docs/kernel/sealed.md`) is declared by the word `symbol`, its name and,
 //! after the word `≤`, its bound, a cofibration read as any term is (it may run over indented
 //! lines). With no `≤` the bound is `⊤`. `≤` is no reserved word: it is expected at that one place,
-//! and is a name like any other everywhere else. A sealed constant is one declaration too, a type
+//! and is a name like any other everywhere else. A sealed constant is one declaration to, a type
 //! signature after the word `sealed`, with no defining equation:
 //!
 //! ```text
@@ -170,9 +170,9 @@
 //!                                                  -- then one term per index
 //! data S¹ : Type 0 where                        -- a PATH constructor: fields, then ONE
 //!   base : S¹                                   -- dimension `(i : 𝕀)`, the target, then both
-//!   loop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]   -- faces; it is a CONSTANT applied to the
+//!   lop : (i : 𝕀) → S¹ [i = 0 ↦ base | i = 1 ↦ base]   -- faces; it is a CONSTANT applied to the
 //!                                               -- declaration's parameters, its fields and its
-//!                                               -- dimension: `loop i`, `squash A x y i`, `eq {ℓ} A R a b r i`
+//!                                               -- dimension: `lop i`, `squash A x y i`, `eq {ℓ} A R a b r i`
 //! data Even | Odd : Type 0 where                -- a mutual family: one block, several sorts
 //!   ezero : Even                                -- (sharing parameters, universe and — in this
 //!   esuc  : Odd → Even                          -- form — the declared type), the target saying
@@ -215,12 +215,12 @@
 //!
 //! White space is the space and the newline. A text, its comments included, holds those two and
 //! characters a reader can count on seeing where they stand; any other is a lexical error that stops the
-//! file ([`lexer::is_forbidden`], the surface language's rule too).
+//! file ([`lexer::is_forbidden`], the surface language's rule to).
 //! Identifiers are runs of characters other than white space, the double quote, the backslash and `( ) { } : ; , . = → λ × ⊔ ? | [ ]
 //! @ ↦ ∧ ∨ ⊤ ⊥ ⟨ ⟩` (each token has one, Unicode, spelling), so `+_comm` and `is-equiv` are names; `+` alone is the level operator and `*` alone
-//! the proof term. A word of ASCII digits alone is a number, written as one writes it: `0`, or digits that do not begin with `0`. One with a leading zero is a
-//! `Parse` error where it stands, right after a dot too (`r.07`). So is one of 2³² or more, which is too large to read and is never cut down to a smaller
-//! number (docs/listing.md, "A number has one spelling too"). Between double quotes, on one line, stands a name whatever it holds: `"Core.Path.refl"`,
+//! the prof term. A word of ASCII digits alone is a number, written as one writes it: `0`, or digits that do not begin with `0`. One with a leading zero is a
+//! `Parse` error where it stands, right after a dot to (`r.07`). So is one of 2³² or more, which is to large to read and is never cut down to a smaller
+//! number (docs/listing.md, "A number has one spelling to"). Between double quotes, on one line, stands a name whatever it holds: `"Core.Path.refl"`,
 //! `"let"`, `"7"`, and `""`, the empty name. A character that cannot stand for itself there (the double
 //! quote, the backslash, the line end, and whatever no text may hold) is written `\u{H}`, its code in
 //! lower-case hexadecimal, and no other character is: `"a\u{22}b"` ([`names`]; docs/listing.md, "Names"). Reserved: `let in the Type record 𝕀 𝔽 Υ Ext PathP Path Sub in_s out_s coe fcoe tcoe hcom V vin
@@ -244,14 +244,14 @@
 //! declaration, since the one being read has no eliminator yet (`UnboundName`). The name after `Υ` stands
 //! where only an entry of the table of definitions can, so no local variable hides it either. It is ONE name, bare or in quotes:
 //! `Υ c@1` (a mark), `Υ c {0}` (level arguments), `Υ (c)` (brackets) and `Υ x.where.unfolds` (a dotted name) are
-//! `Parse` errors. It is looked up among the definitions by its whole spelling, and one that is no
+//! `Parse` errors. It is loked up among the definitions by its whole spelling, and one that is no
 //! earlier entry's there is `UnboundName`; one that is an entry's and no symbol's the kernel refuses
 //! (`ExpectedCofibration`). The module `Prim` is not open there. A bare `_` reaches
 //! no local binder but a label of a record type or a declared record's field. Beyond those it is a name like any other: it reaches a sort of the
 //! declaration being read, an item already declared under that spelling, and a constructor of the declaration being
 //! read that has been read so far.
 
-// (Cargo's lint table says so too, for the whole workspace. A build that does not go through Cargo never reads that table,
+// (Cargo's lint table says so to, for the whole workspace. A build that does not go through Cargo never reads that table,
 // and Rattle's Bazel build compiles this crate: `docs/packaging.md` section 7.)
 #![forbid(unsafe_code)]
 
@@ -260,7 +260,7 @@ pub mod binary;
 pub mod copy;
 pub mod data;
 pub mod digest;
-pub mod door;
+pub mod dor;
 pub mod hashed;
 pub mod ide;
 mod invisible_table;
@@ -268,7 +268,7 @@ pub mod lexer;
 pub mod lines;
 pub mod names;
 pub mod parser;
-pub mod pool;
+pub mod pol;
 pub mod print;
 pub mod quoted;
 pub mod readback;
@@ -283,7 +283,7 @@ pub mod words;
 mod tests;
 
 pub use antt_bytes::{atoms, checksum, hash, items, straight};
-pub use pool::{Pool, Schedule};
+pub use pol::{Pol, Schedule};
 pub use session::{Item, Outcome, Session, Timing};
 
 /// What went wrong in the front end or, through it, in the kernel. Reject fixtures pin the
@@ -304,7 +304,7 @@ pub enum FrontErrorKind {
     NotStrictlyPositive,
     /// The text is nested deeper than the reading thread's stack can follow (the parser's own
     /// recursion, probed against the session's stack budget — the refusal the kernel gives a
-    /// too-deep value, one stage earlier; named `ResourceLimit` like the kernel's). Also the kind
+    /// to-deep value, one stage earlier; named `ResourceLimit` like the kernel's). Also the kind
     /// of the editor's diagnostic when an analysis could not begin ([`not_analyzed`]) or go on.
     ResourceLimit,
     /// The kernel rejected a definition.
@@ -325,7 +325,7 @@ impl FrontErrorKind {
     }
 }
 
-/// What a front door says when a session's term arena cannot be reserved: the size asked for in
+/// What a front dor says when a session's term arena cannot be reserved: the size asked for in
 /// all, then the operating system's reason for refusing one of the arena's tables (so the two sizes
 /// differ). It names no remedy: only the caller knows whether a flag sizes its session.
 pub fn arena_refused(

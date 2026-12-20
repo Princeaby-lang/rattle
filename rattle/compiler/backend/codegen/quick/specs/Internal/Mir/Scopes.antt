@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Flow use Closes, JumpsTo, Leaves, Passes, Passes
 from Rattle.flat.specs.Internal.Holding use DatumExists
 from Rattle.flat.specs.Internal.Locals use GoesOn, HoldsExisting, IsLaidOut
 from Rattle.flat.specs.Internal.Mir use ReadsArms, ReadsBody, ReadsStatement
-from Rattle.flat.specs.Open use BindsHere, EndsLoop, Jumps
+from Rattle.flat.specs.Open use BindsHere, EndsLop, Jumps
 from Rattle.flat.types use
     builder-Builder as Builder, from_mir-Home as Home, from_mir-Reader as Reader,
     from_mir-Scope as Scope, from_mir-Switch as Switch
@@ -17,7 +17,7 @@ from Rattle.mir.specs.Bodies use Body, TakesStatement, arms_with, body_of
 from Rattle.mir.specs.Types.BodyStatement use Statement
 use RattleLanguage.Syntax as Mir
 from native.List use get_elem?, length, set
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -76,7 +76,7 @@ pub record Repeats (start : ℕ) (old new : Reader) : Type 1 where
   pub back : Builder
   pub last : Builder
   pub jumps : HasJumped old.l.b back start
-  pub meaning : EndsLoop back last start
+  pub meaning : EndsLop back last start
   pub exists : StaysIndexed back last
   pub flows : Leaves back last start
   pub is : new ≡ record old { l.b = last }
@@ -110,7 +110,7 @@ Resumes (Scope.OnTrue _ other done) r =
 Resumes (Scope.Arm next rest) r = LabelExists r.l.b next × MaySwitch rest r
 Resumes (Scope.LastBranch done) r = IsIndexed r.l.b × LabelExists r.l.b done
 Resumes (Scope.Block done) r = IsIndexed r.l.b × LabelExists r.l.b done
-Resumes (Scope.Loop start _) r = IsIndexed r.l.b × LabelExists r.l.b start
+Resumes (Scope.Lop start _) r = IsIndexed r.l.b × LabelExists r.l.b start
 
 -- What is written from the end of the body to the end of the statement.
 abbrev pub Finishes : Scope → (old new : Reader) → Type 1
@@ -125,10 +125,10 @@ Finishes (Scope.Block done) old new =
     (targets : List ℕ)
     → old.targets ≡ targets ++ [ done ]
     → Joins done (record old { targets = targets }) new
-Finishes (Scope.Loop start outer) old new =
+Finishes (Scope.Lop start outer) old new =
     (targets : List ℕ)
     → old.targets ≡ targets ++ [ start ]
-    → Repeats start (record old { targets = targets; loops = outer }) new
+    → Repeats start (record old { targets = targets; lops = outer }) new
 
 -- ## What is still to come
 

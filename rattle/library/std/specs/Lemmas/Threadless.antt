@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌/◌
 from Rattle.alloc.specs.Heap use block
 pub from Rattle.alloc.specs.Lemmas.Threadless {𝓁} use in_block, in_allocation
 from Rattle.core.specs.Threads.AtomicWord use as_number, only_seq_cst, written_by
-from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use Carries, in_counted, in_pool, in_word
+from Rattle.core.specs.Lemmas.Threads.Threadless {𝓁} use Carries, in_counted, in_pol, in_word
 from Rattle.core.specs.Objects.Tail {𝓁} use ftail
 from Rattle.std.specs.Owners.Arc {𝓁} use
     counting, ffor_observer, ffor_owner, fhandle, flasts, fowning, fpermit, observers_cargo,
@@ -37,7 +37,7 @@ from RattleTypes.Marking {𝓁} use is_threadless, threadless
 from RattleTypes.Rules.Threadless {𝓁} use
     as_send, by_shape, in_atom, in_atomic, in_below, in_both, in_either, in_messages, in_shared,
     in_some, in_some_name, in_true, in_free, in_view
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌∙◌
@@ -49,7 +49,7 @@ mod _ {relied_on : Rules} {K : Known relied_on} where
       → Threadless K Rest
       → Threadless K (with_count Φ γ Zero Rest count)
   in_with_count _ _ _ _ zero _ it _ = it
-  in_with_count _ _ _ _ (suc _) each _ rest = hlevel (by_shape, in_pool, each, rest)
+  in_with_count _ _ _ _ (suc _) each _ rest = hlevel (by_shape, in_pol, each, rest)
 
 mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ where
   pub in_latch : (l : Latch) (P : Formula) (set : Option Message)
@@ -110,11 +110,11 @@ mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ where
       let none_out = λ (γ : ℕ). in_counted {K = K} (λ _. ftrue) γ 0 λ _. in_true in
       in_both _ _
         (in_both _ _
-          (in_some_name _ _ λ z. as_send T z.0 _ is_send λ too. in_both _ _ (in_below _ _) (
+          (in_some_name _ _ λ z. as_send T z.0 _ is_send λ to. in_both _ _ (in_below _ _) (
             in_count_for _ _ (owners_cargo c z.0 m p s) (
               counts (fowning s) s.owners (arc.fzero s.value s.owners) (ffor_owner c z.0 m p s)
                 (hlevel by_shape) (in_both _ _ (none_out s.owners) (hlevel by_shape))
-                (hlevel (by_shape, too)))))
+                (hlevel (by_shape, to)))))
           (in_count_for _ _ (observers_cargo c p s) (
             claims
               (counting (flasts s.block) s.observers (arc.fzero s.block s.observers ⋆ fpermit s)
@@ -132,7 +132,7 @@ mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ where
   in_token _ (number _) _ _ = hlevel by_shape
   in_token _ (pair _ _) _ _ = hlevel by_shape
 
-  pub in_count : (it : scoped.Pool) → Threadless K (scoped.fcount it)
+  pub in_count : (it : scoped.Pol) → Threadless K (scoped.fcount it)
   in_count it =
       in_word _ _ _ (scoped.counting it)
         (λ _.
@@ -216,7 +216,7 @@ mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ {J : obje
   in_hidden has m p table each = in_some_name _ _ λ z. in_both _ _ (in_cell_table z.0 z.1.0 table) (
       let held = has (m, z.1.0) z.0 p in
       threadless K (fas_free (args J.1 J.2) z.0 held)
-        λ too. is_threadless K held (each z.1.0 z.0 (too send form_sends) (too sync form_syncs)))
+        λ to. is_threadless K held (each z.1.0 z.0 (to send form_sends) (to sync form_syncs)))
 
   pub hidden_owner_owns : OwnsThreadless K (object.hidden_owner Self J)
   hidden_owner_owns m _ _ =

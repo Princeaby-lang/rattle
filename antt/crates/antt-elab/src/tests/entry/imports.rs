@@ -23,7 +23,7 @@ fn run(
     lines: Option<&[&str]>,
     (first, text, at): Unit<'_>,
     earlier: &[&[u8]],
-    allow_holes: bool,
+    allow_holes: bol,
 ) -> Finished {
     let mut modules = MemoryModules(
         (library.iter())
@@ -60,7 +60,7 @@ fn run(
 }
 
 /// Everything that a run reports of each declaration, but for whether it was installed and how long
-/// it took by the clock.
+/// it tok by the clock.
 fn whole_reports(fin: &Finished) -> Vec<String> {
     (fin.report.decls.iter())
         .map(|d| {
@@ -486,7 +486,7 @@ fn a_type_named_as_an_imported_module_is_refused_from_records_as_from_nothing() 
     }
 }
 
-/// So too a type whose name stands in the marks of an escape, under the characters of an imported module's name, which has none.
+/// So to a type whose name stands in the marks of an escape, under the characters of an imported module's name, which has none.
 #[test]
 fn a_type_in_marks_named_as_an_imported_module_is_refused_as_a_plain_one_is() {
     let plain = "data Sub : Type 0 where\n  c : Sub\n\nabbrev x : Sub\nx = c\n";

@@ -34,7 +34,7 @@ tail (x ∷ xs) = xs
 consFn : ℕ → List → List
 consFn = _∷_
 
-v : Vec Bool (suc zero)
+v : Vec Bol (suc zero)
 v = cons zero true nil
 
 heads-v : Pair.snd (heads v) ≡ zero

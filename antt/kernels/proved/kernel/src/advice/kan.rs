@@ -22,13 +22,13 @@ impl State {
 }
 
 #[inline(always)]
-pub fn is_leaf(v: T) -> bool {
+pub fn is_leaf(v: T) -> bol {
     matches!(tag(v), NAT | BIG) || tag(v) == CON && len(v) == 0
 }
 
 /// Whether to compute a composite all the way down, which is a trial. After one that was in vain, as much other work is done first.
 #[inline(always)]
-pub fn begin_grounding(a: &mut Advice, cap: T) -> bool {
+pub fn begin_grounding(a: &mut Advice, cap: T) -> bol {
     if is_leaf(cap) {
         return true;
     }
@@ -43,7 +43,7 @@ pub fn begin_grounding(a: &mut Advice, cap: T) -> bool {
 }
 
 #[inline(always)]
-pub fn end_grounding(a: &mut Advice, cap: T, found: bool) {
+pub fn end_grounding(a: &mut Advice, cap: T, found: bol) {
     if is_leaf(cap) {
         return;
     }
@@ -57,7 +57,7 @@ pub fn end_grounding(a: &mut Advice, cap: T, found: bool) {
     }
 }
 
-pub fn not_ground(a: &mut Advice, cx: T, v: T) -> bool {
+pub fn not_ground(a: &mut Advice, cx: T, v: T) -> bol {
     tick(a, 1)
         || a.kan
             .not_ground
@@ -70,9 +70,9 @@ pub fn found_not_ground(a: &mut Advice, cx: T, v: T) {
     }
 }
 
-/// Whether an entry of the tuple looks like one of a tuple that a rule has written.
+/// Whether an entry of the tuple loks like one of a tuple that a rule has written.
 #[inline(always)]
-pub fn projects(tuple: T) -> bool {
+pub fn projects(tuple: T) -> bol {
     (0..len(tuple)).map(|k| kid(tuple, k)).any(|x| {
         tag(x) == PROJ
             && (tag(kid(x, 0)) == TUPLE

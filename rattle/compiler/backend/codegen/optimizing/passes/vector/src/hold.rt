@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A copy of a counted loop that holds cells in registers. A cell is some bytes at one address in
+//! A copy of a counted lop that holds cells in registers. A cell is some bytes at one address in
 //! all the turns. Tests at run time show that no other range meets a cell, where one of the two is
 //! written. The copy loads its cells before its first turn, reads and writes their registers in its
 //! turns, and stores them after its last. Its other rows stand as they are, and its test is the
-//! loop's own.
+//! lop's own.
 
 mod budget;
 pub mod scan;
@@ -25,7 +25,7 @@ ghost {
 ghost { from Rattle.vector.specs.Turns.Ranged use Tabled };
 ghost { from Rattle.vector.specs.Turns.Roles use KeptAt };
 ghost { from Rattle.vector.specs.Sizes use Near, RangesSized };
-ghost { from Rattle.vector.specs.View use Found, InTable, len_of, loop_of };
+ghost { from Rattle.vector.specs.View use Found, InTable, len_of, lop_of };
 ghost { from Rattle.vector.specs.Wide use Plain, Tried, Under };
 ghost { from Rattle.vector_theory.specs.Guards use Guards };
 ghost { from Rattle.vector_theory.specs.Held use Fits, loads_of, stores_of };
@@ -46,13 +46,13 @@ use mid_func::build;
 use mid_func::operand::{imm, reg};
 use support::word;
 
-/// The most cells that a loop has.
+/// The most cells that a lop has.
 const CELLS: usize = 128;
 
-/// A loop that needs more tests stays as it is.
+/// A lop that needs more tests stays as it is.
 const MAX_TESTS: u32 = 8;
 
-/// A loop of fewer turns does not pay for its tests.
+/// A lop of fewer turns does not pay for its tests.
 const LEAST_TURNS: u64 = 4;
 
 /// A budget for cells in general registers, where a cell that is stored counts three, since it
@@ -71,7 +71,7 @@ pub struct Cell {
     load: Option<usize>,
     store: Option<usize>,
     /// A store cuts the word to the cell's width by a line. Otherwise the word fits.
-    cuts: bool,
+    cuts: bol,
 }
 
 #[derive(Drop)]
@@ -107,21 +107,21 @@ fn class_in(f: &Func, inst: Inst) -> Option<Class>
     }
 }
 
-fn is_some(row: Option<usize>) -> bool
+fn is_some(row: Option<usize>) -> bol
     ensures { result ≡ is_stored row }
 {
     row.is_some()
 }
 
 /// Whether the bytes at two displacements of one start meet.
-fn overlap(a: i32, a_w: Width, b: i32, b_w: Width) -> bool
+fn overlap(a: i32, a_w: Width, b: i32, b_w: Width) -> bol
     ensures { result ≡ false → Beside a a_w b b_w }
 {
     (a as i64) < b as i64 + word::bytes(b_w) as i64
         && (b as i64) < a as i64 + word::bytes(a_w) as i64
 }
 
-fn float_fits(f: Float, w: Width) -> bool
+fn float_fits(f: Float, w: Width) -> bol
     ensures { result ≡ true → FloatFits f w }
 {
     match f {
@@ -131,7 +131,7 @@ fn float_fits(f: Float, w: Width) -> bool
 }
 
 /// Whether the line gives a word that fits the width.
-fn gives_within(inst: Inst, w: Width) -> bool
+fn gives_within(inst: Inst, w: Width) -> bol
     ensures { result ≡ true → GivesWithin inst w }
 {
     match inst {
@@ -149,9 +149,9 @@ fn gives_within(inst: Inst, w: Width) -> bool
 }
 
 /// Whether the register, which the row stores, holds a word that fits the width.
-fn fits_word(f: &Func, t: &Turn, row: usize, r: Reg, w: Width) -> bool
+fn fits_word(f: &Func, t: &Turn, row: usize, r: Reg, w: Width) -> bol
     requires { InTable f.now t.now × (row < len_of f.now t.now) }
-    ensures { result ≡ true → Fits (loop_of f.now t.now) row r w }
+    ensures { result ≡ true → Fits (lop_of f.now t.now) row r w }
 {
     if w == Width::W64 {
         return true;
@@ -202,7 +202,7 @@ fn held_line(inst: Inst, c: Cell, held: Reg) -> Inst
 }
 
 /// Whether what the row stores can go to the cell's register.
-fn puts(f: &Func, t: &Turn, row: usize, inst: Inst, c: Cell) -> bool
+fn puts(f: &Func, t: &Turn, row: usize, inst: Inst, c: Cell) -> bol
     requires { InTable f.now t.now × (row < len_of f.now t.now) }
     ensures { result ≡ true → Puts f.now t.now row inst c }
 {
@@ -218,14 +218,14 @@ fn puts(f: &Func, t: &Turn, row: usize, inst: Inst, c: Cell) -> bool
 }
 
 /// Whether a test must keep the two ranges apart: one stays, and one is written.
-fn needs_test(a: Range, b: Range) -> bool
+fn needs_test(a: Range, b: Range) -> bol
     ensures { Needs a b → result ≡ true }
 {
     (a.stride == 0 || b.stride == 0) && (a.stores || b.stores)
 }
 
 /// Whether at most `MAX_TESTS` pairs of ranges need a test.
-fn few_tests(r: &Ranges) -> bool
+fn few_tests(r: &Ranges) -> bol
     requires { RangesSized r.now }
 {
     let mut left = MAX_TESTS;
@@ -301,7 +301,7 @@ fn require_clear(r: &Ranges, out: &mut Func, block: Label, trip: Trip, head: Lab
 /// The test of the turn.
 fn again_of(f: &Func, t: &Turn) -> Test
     requires { InTable f.now t.now × (t.now.head.id < f.now.nblocks) }
-    ensures { result ≡ (loop_of f.now t.now).again }
+    ensures { result ≡ (lop_of f.now t.now).again }
 {
     match f.blocks[t.head.id as usize].term {
         Term::Branch { test, .. } => test,
@@ -375,7 +375,7 @@ impl Cells {
 
     /// Lists the cells of the rows of ranges that stay. False where two meet and are not the same,
     /// or a cell's rows differ in class.
-    fn fill(&mut self, f: &Func, t: &Turn, ranges: &Ranges) -> bool
+    fn fill(&mut self, f: &Func, t: &Turn, ranges: &Ranges) -> bol
         requires { CellsSized self.old × InTable f.now t.now × Tabled ranges.now }
         ensures { CellsSized self.new }
     {
@@ -411,7 +411,7 @@ impl Cells {
     }
 
     /// Whether each row of the cell can go to its register.
-    fn goes_to_register(&self, f: &Func, t: &Turn, k: usize) -> bool
+    fn goes_to_register(&self, f: &Func, t: &Turn, k: usize) -> bol
         requires { CellsSized self.now × InTable f.now t.now × (k < self.now.len) }
     {
         for row in 0..t.len() {
@@ -445,7 +445,7 @@ impl Cells {
 
     /// Takes from `from` the cells that are worth a register: stored ones first. False where a
     /// general cell that is stored finds no register, or no cell is left.
-    fn choose(&mut self, from: &Cells, f: &Func, t: &Turn) -> bool
+    fn chose(&mut self, from: &Cells, f: &Func, t: &Turn) -> bol
         requires { CellsSized self.old × CellsSized from.now × InTable f.now t.now }
         ensures { CellsSized self.new }
     {
@@ -507,7 +507,7 @@ impl Cells {
     }
 
     /// Whether the cell, of another range or not, lies clear of the access.
-    fn spares(&self, ranges: &Ranges, row: usize, a: Touch) -> bool
+    fn spares(&self, ranges: &Ranges, row: usize, a: Touch) -> bol
         requires { CellsSized self.now × Tabled ranges.now × (row < 512) }
         ensures { result ≡ true → SparedBy self.now ranges.now row a }
     {
@@ -521,7 +521,7 @@ impl Cells {
     }
 
     /// Whether the row touches just what the cell says, with a line for a store.
-    fn has_row(&self, f: &Func, t: &Turn, ranges: &Ranges, row: usize, a: Touch, k: usize) -> bool
+    fn has_row(&self, f: &Func, t: &Turn, ranges: &Ranges, row: usize, a: Touch, k: usize) -> bol
         requires {
             CellsSized self.now
             × InTable f.now t.now
@@ -541,7 +541,7 @@ impl Cells {
             && puts(f, t, row, t.row(f, row), c)
     }
 
-    fn row_is_sound(&self, f: &Func, t: &Turn, ranges: &Ranges, row: usize) -> bool
+    fn row_is_sound(&self, f: &Func, t: &Turn, ranges: &Ranges, row: usize) -> bol
         requires {
             CellsSized self.now
             × InTable f.now t.now
@@ -560,7 +560,7 @@ impl Cells {
         }
     }
 
-    fn is_loaded(&self, f: &Func, t: &Turn, k: usize) -> bool
+    fn is_loaded(&self, f: &Func, t: &Turn, k: usize) -> bol
         requires { CellsSized self.now × InTable f.now t.now × (k < self.now.len) }
         ensures { result ≡ true → (u : ℕ) × LoadRow f.now t.now self.now k u }
     {
@@ -574,7 +574,7 @@ impl Cells {
     }
 
     /// Whether the cell has a row that stores it if it says so, and else one that loads it.
-    fn cell_is_sound(&self, f: &Func, t: &Turn, k: usize) -> bool
+    fn cell_is_sound(&self, f: &Func, t: &Turn, k: usize) -> bol
         requires { CellsSized self.now × InTable f.now t.now × (k < self.now.len) }
         ensures { result ≡ true → CellSound f.now t.now self.now k }
     {
@@ -590,7 +590,7 @@ impl Cells {
         true
     }
 
-    fn is_row_of(&self, row: usize, k: usize) -> bool
+    fn is_row_of(&self, row: usize, k: usize) -> bol
         requires { CellsSized self.now × (row < 512) }
         ensures { result ≡ true → cell_of self.now row ≡ Option.some k }
     {
@@ -601,7 +601,7 @@ impl Cells {
     }
 
     /// Whether two cells of one range lie apart.
-    fn lie_apart(&self, i: usize, k: usize) -> bool
+    fn lie_apart(&self, i: usize, k: usize) -> bol
         requires { CellsSized self.now × (i < self.now.len) × (k < self.now.len) }
         ensures { result ≡ true → PairSound self.now i k }
     {
@@ -610,7 +610,7 @@ impl Cells {
     }
 
     /// Whether the cells are what the copy takes them to be.
-    fn is_sound(&self, f: &Func, t: &Turn, ranges: &Ranges) -> bool
+    fn is_sound(&self, f: &Func, t: &Turn, ranges: &Ranges) -> bol
         requires { CellsSized self.now × InTable f.now t.now × Tabled ranges.now }
         ensures { result ≡ true → Sound f.now t.now self.now ranges.now }
     {
@@ -666,7 +666,7 @@ impl Cells {
         for row in 0..row_end {
             build::push(out, self.line(t.row(f, row), row));
         }
-        let _kept = row_end; // The loop's invariant reads this.
+        let _kept = row_end; // The lop's invariant reads this.
     }
 
     fn addr(&self, k: usize) -> Addr
@@ -699,7 +699,7 @@ impl Cells {
         }
     }
 
-    /// Stores each cell that the loop writes.
+    /// Stores each cell that the lop writes.
     fn store_all(&self, out: &mut Func)
         requires { CellsSized self.now × Sized out.old }
         ensures {
@@ -720,7 +720,7 @@ impl Cells {
     }
 
     /// Finds the cells that are worth holding, if their tests are few, and checks them.
-    fn plan(&mut self, f: &Func, t: &Turn, ranges: &Ranges) -> bool
+    fn plan(&mut self, f: &Func, t: &Turn, ranges: &Ranges) -> bol
         requires { CellsSized self.old × InTable f.now t.now × RangesSized ranges.now }
         ensures { CellsSized self.new × (result ≡ true → Sound f.now t.now self.new ranges.now) }
     {
@@ -728,12 +728,12 @@ impl Cells {
         if !all.fill(f, t, ranges) || !few_tests(ranges) {
             return false;
         }
-        self.choose(&all, f, t) && self.is_sound(f, t, ranges)
+        self.chose(&all, f, t) && self.is_sound(f, t, ranges)
     }
 }
 
 /// Whether a row of the turn stores.
-pub fn has_store(f: &Func, t: &Turn) -> bool
+pub fn has_store(f: &Func, t: &Turn) -> bol
     requires { InTable f.now t.now }
 {
     for row in 0..t.len() {
@@ -746,7 +746,7 @@ pub fn has_store(f: &Func, t: &Turn) -> bool
 
 /// Fills the block of tests, and writes the copy if some cell is worth holding. Returns whether
 /// that leads to the copy.
-pub fn copy_loop(f: &Func, out: &mut Func, tables: &Tables, t: &Turn, y: Try) -> bool
+pub fn copy_lop(f: &Func, out: &mut Func, tables: &Tables, t: &Turn, y: Try) -> bol
     requires {
         Sized out.old
         × Plain f.now t.now tables.now y

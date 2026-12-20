@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- From the rows that the check reads to the ways round a loop.
+-- From the rows that the check reads to the ways round a lop.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.counted_theory.specs.Counted use Counted, Ways, back, on
 from Rattle.counted_theory.specs.Lemmas.Gaps use differ, gap_open
 from Rattle.counted_theory.specs.Lemmas.Tracking use tracks_append
 from Rattle.counted_theory.specs.Sums use Tracks, gap, parts
 from Rattle.ids.types use Label
-from Rattle.loops.specs.Counting use ClosesIn, Followed, along, lines_at
-from Rattle.loops.specs.Idling use code_of
-from Rattle.loops.types use sums-Sum as Sum
+from Rattle.lops.specs.Counting use ClosesIn, Followed, along, lines_at
+from Rattle.lops.specs.Idling use code_of
+from Rattle.lops.types use sums-Sum as Sum
 from Rattle.machine.specs.Sizes use size, width
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Edges use edge_at, edge_count
@@ -24,12 +24,12 @@ from Rattle.mid_func.specs.Fits use Successor-row
 from Rattle.simplify_theory.specs.Blocks use next
 from Rattle.simplify_theory.specs.Lemmas.Carried use next-Successor
 from Rattle.support.specs.Support use width_of
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.List use drop, get_elem?, get_or, get_or-set_same, length, set, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, some, some-injective
@@ -50,7 +50,7 @@ pub graph_block : (f : Func) (b : ℕ)
     → f.nblocks ≤ length f.blocks
     → get_elem? (graph f).blocks b ≡ some (code_of f (block_row f b))
 unfolding graph
-graph_block f b whole near room = rw whole (found_in_map _ f.blocks f.nblocks b no_block near room)
+graph_block f b whole near rom = rw whole (found_in_map _ f.blocks f.nblocks b no_block near rom)
 
 -- ---- the rows of a block, from its end
 abbrev pub between : Func → (first end : ℕ) → List Line
@@ -71,7 +71,7 @@ pub one_row_back : (f : Func) (w : Width) (row end : ℕ) {a b c : Operand} {i j
     → Tracks w [ line_of f (get_or f.insts (row - 1) Inst.Nop) ] b j c k
     → Tracks w (between f (row - 1) end) a i c k
 one_row_back f w zero _ never _ _ _ _ = absurd omega
-one_row_back f w (suc row) end _ within room later first =
+one_row_back f w (suc row) end _ within rom later first =
     let here : suc row - 1 ≡ row = omega in
     let count : end - row ≡ suc (end - suc row) = omega in
     rw (here, count, row_first f.insts row (end - suc row) Inst.Nop omega)
@@ -111,11 +111,11 @@ pub along-longer : (f : Func) (blocks : List Label) (count : ℕ) (b : Label)
     → count < length blocks
     → along f (set blocks count b) (count + 1) ≡ along f blocks count ++ lines_at f b.id
 unfolding along
-along-longer f blocks count b room =
+along-longer f blocks count b rom =
     let more : count + 1 ≡ suc count = omega in
     rw more (
       ap₂ (λ xs (l : Label). xs ++ lines_at f l.id) (along-set f blocks count b count omega)
-        (get_or-set_same blocks count b no_label room))
+        (get_or-set_same blocks count b no_label rom))
 
 pub along-last : (f : Func) (blocks : List Label) (count : ℕ)
     → 0 < count
@@ -163,7 +163,7 @@ mod _ (f : Func) (sized : Sized f) (shaped : Shaped f) (exit test : ℕ) where
 
   mod _ (c : Cond) (w : Width) (a b : Operand) (yes no : Label) (near : test < f.nblocks)
       (ends : (block_row f test).term ≡ Term.Branch (Test.Int c w a b) yes no) where
-    abbrev answer : Regs → Bool
+    abbrev answer : Regs → Bol
     answer ρ =
         compare c (width w) (truncate (width w) (operand ρ a)) (truncate (width w) (operand ρ b))
 
@@ -208,7 +208,7 @@ mod _ (f : Func) (sized : Sized f) (shaped : Shaped f) (exit test : ℕ) where
         → Counted (graph f) exit test
     stays_if_true out apart = counted yes.id λ ρ l. by ρ l (answer ρ) refl
       where
-        by : (ρ : Regs) (l : ℕ) (given : Bool)
+        by : (ρ : Regs) (l : ℕ) (given : Bol)
             → answer ρ ≡ given
             → cond given yes.id no.id ≡ l
             → ¬ (l ≡ exit)
@@ -223,7 +223,7 @@ mod _ (f : Func) (sized : Sized f) (shaped : Shaped f) (exit test : ℕ) where
         → Counted (graph f) exit test
     stays_if_false out apart = counted no.id λ ρ l. by ρ l (answer ρ) refl
       where
-        by : (ρ : Regs) (l : ℕ) (given : Bool)
+        by : (ρ : Regs) (l : ℕ) (given : Bol)
             → answer ρ ≡ given
             → cond given yes.id no.id ≡ l
             → ¬ (l ≡ exit)

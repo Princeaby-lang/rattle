@@ -43,7 +43,7 @@ fn line(graph: &mut Graph, op: BinOp, s: Size, lhs: Reg, rhs: Operand) -> Reg {
     dst
 }
 
-fn widened(graph: &mut Graph, signed: bool, from: Width, src: Reg) -> Reg {
+fn widened(graph: &mut Graph, signed: bol, from: Width, src: Reg) -> Reg {
     let (dst, to) = (fresh(graph), Size::S64);
     graph.instructions.push(if signed {
         Inst::Sext { from, to, dst, src }
@@ -54,7 +54,7 @@ fn widened(graph: &mut Graph, signed: bool, from: Width, src: Reg) -> Reg {
 }
 
 /// Triples each item, or stores 7 where the product doesn't fit `from`.
-fn picks(signed: bool, from: Width) -> Graph {
+fn picks(signed: bol, from: Width) -> Graph {
     let mut graph = Graph::new();
     graph.classes = vec![Class::Int; 4];
     graph.results = vec![ITEMS, OTHER, END];
@@ -118,7 +118,7 @@ fn picks(signed: bool, from: Width) -> Graph {
     graph
 }
 
-/// Whether the loop is wide, and whether some line tests words.
+/// Whether the lop is wide, and whether some line tests words.
 fn show(name: &str, graph: &Graph, tables: &mut Tables) {
     let is_ok = run(graph, Options::usual(), tables).is_ok();
     let f = &tables.middle.spare;
@@ -133,7 +133,7 @@ fn show(name: &str, graph: &Graph, tables: &mut Tables) {
 }
 
 fn main() {
-    let mut all = o3_worker::zeroed::tables().expect("room for the tables");
+    let mut all = o3_worker::zeroed::tables().expect("rom for the tables");
     show("unsigned", &picks(false, Width::W32), &mut all.passes);
     show("signed", &picks(true, Width::W32), &mut all.passes);
     show("a shorter part", &picks(false, Width::W16), &mut all.passes);

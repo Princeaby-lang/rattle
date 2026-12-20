@@ -38,11 +38,11 @@ pub const fn mismatch() -> !
     abort()
 }
 
-// A pattern that moves out of an array opens it in some room, and takes each element in turn. The lengths are
-// numbers there, so a generated proof meets each `requires` by computing.
+// A pattern that moves out of an array opens it in some rom, and takes each element in turn. The lengths are
+// numbers there, so a generated prof meets each `requires` by computing.
 
 /// Holds the elements meanwhile.
-pub struct Room<T, const N: usize>([Slot<T>; N]);
+pub struct Rom<T, const N: usize>([Slot<T>; N]);
 
 /// The elements that haven't been taken. It has no `Drop`, so none can be left behind.
 pub struct Left<'a, T, const N: usize> {
@@ -57,16 +57,16 @@ impl<'a, T, const N: usize> Model for Left<'a, T, N> {
 }
 
 #[inline(always)]
-pub fn room<T, const N: usize>() -> Room<T, N> {
-    Room(slot::empty_array())
+pub fn rom<T, const N: usize>() -> Rom<T, N> {
+    Rom(slot::empty_array())
 }
 
 #[inline(always)]
-pub fn open<'a, T, const N: usize>(room: &'a mut Room<T, N>, items: [T; N]) -> Left<'a, T, N>
+pub fn open<'a, T, const N: usize>(rom: &'a mut Rom<T, N>, items: [T; N]) -> Left<'a, T, N>
     ensures { result ≡ items }
 {
-    slot::fill_array(&mut room.0, items);
-    Left { slots: &mut room.0 }
+    slot::fill_array(&mut rom.0, items);
+    Left { slots: &mut rom.0 }
 }
 
 #[inline(always)]
@@ -99,8 +99,8 @@ pub fn finish<T>(left: Left<'_, T, 0>)
 }
 
 #[inline(always)]
-pub fn close<T, const N: usize>(room: Room<T, N>) {
-    let Room(slots) = room;
+pub fn close<T, const N: usize>(rom: Rom<T, N>) {
+    let Rom(slots) = rom;
     crate::mem::forget(slots)
 }
 

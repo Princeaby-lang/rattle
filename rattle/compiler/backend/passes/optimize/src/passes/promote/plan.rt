@@ -20,10 +20,10 @@ pub struct Part {
     pub ty: Ty,
     /// The `MaybeUninit` of it that a storage is declared as.
     pub cover: Option<Ty>,
-    pub is_enum: bool,
-    pub is_array: bool,
+    pub is_enum: bol,
+    pub is_array: bol,
     /// Whether fresh storage holds a value of the type.
-    pub is_blank: bool,
+    pub is_blank: bol,
     pub parent: PartId,
     pub variant: u32,
     pub index: u32,
@@ -31,20 +31,20 @@ pub struct Part {
     pub variants: Span,
     pub view: View,
     /// It is an array that stays in the storage.
-    pub stays: bool,
+    pub stays: bol,
     /// It stays, or a part of it does.
-    pub holds: bool,
+    pub holds: bol,
 }
 
 /// Whether a part that is split has locals for its fields.
 #[derive(Clone, Copy)]
 pub struct View {
     /// One local holds all of it.
-    pub is_viewed: bool,
+    pub is_viewed: bol,
     /// It is read out of such a local.
-    pub is_seen: bool,
+    pub is_seen: bol,
     /// Fresh storage holds no value of its type.
-    pub needs_bytes: bool,
+    pub needs_bytes: bol,
 }
 
 pub const NO_VIEW: View = View {
@@ -58,11 +58,11 @@ pub const NO_SPAN: Span = Span { start: 0, end: 0 };
 #[derive(Drop)]
 pub struct Plan {
     /// By the storage's pointer, for each local that there was before the pass.
-    pub roots: Table<Option<PartId>>,
+    pub rots: Table<Option<PartId>>,
     pub parts: Table<Part>,
     /// Each variant's fields, in `parts`.
     pub variants: Table<Span>,
-    ghost has_roots: { All (λ root. (id : ℕ) → root ≡ Some id → id < length parts) roots },
+    ghost has_rots: { All (λ rot. (id : ℕ) → rot ≡ Some id → id < length parts) rots },
     ghost has_variants: { All (λ part. part.variants.end ≤ length variants) parts },
     ghost has_fields: { All (λ fields. fields.end ≤ length parts) variants },
     ghost ordered_variants: { All (λ part. part.variants.start ≤ part.variants.end) parts },
@@ -71,7 +71,7 @@ pub struct Plan {
         (id : ℕ) (part : _)
         → slice_get parts id ≡ Some part
         → id ≤ part.parent
-        → part.index < length roots
+        → part.index < length rots
     },
 }
 
@@ -97,7 +97,7 @@ impl Plan {
       from Rattle.mir_optimizer.specs.Promote.Plans use
         AccessIn, AccessNames, AreNumbered, ArePartsIn, IfPartsIn, Has, HasLocal, HasVariant,
         IsAccess, IsOutside, IsPartAt, IsRight, after_step, after_steps, fields_in, id_of, no_span,
-        part_in, part_used, plan_of, root_in, span_in, within_step, within_steps
+        part_in, part_used, plan_of, rot_in, span_in, within_step, within_steps
     };
     ghost {
       from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, NamesOnly, PlaceNames
@@ -112,12 +112,12 @@ impl Plan {
     ghost { from RattlePlans.Plan use is_cleared, pieces };
 
     pub fn new(local_count: u32) -> Self
-        ensures roots { length result.roots ≡ local_count }
+        ensures rots { length result.rots ≡ local_count }
         ensures right { (c : Context) → IsRight result c }
         ensures typed { (count : ℕ) → ArePartsIn count result }
     {
         Plan {
-            roots: Table::filled(local_count, None),
+            rots: Table::filled(local_count, None),
             parts: Table::new(),
             variants: Table::new(),
         }
@@ -177,25 +177,25 @@ impl Plan {
         self.parts.put(id, Part { variants, ..part });
     }
 
-    pub fn set_root(&mut self, pointer: Local, id: PartId)
+    pub fn set_rot(&mut self, pointer: Local, id: PartId)
         requires pointer { HasLocal self.old pointer }
         requires part { Has self.old id }
-        requires root {
+        requires rot {
             ((part_in self.old id).parent ≡ id) × ((part_in self.old id).index ≡ pointer)
         }
-        ensures roots { length self.new.roots ≡ length self.old.roots }
+        ensures rots { length self.new.rots ≡ length self.old.rots }
         ensures right { (c : Context) → IsRight self.old c → IsRight self.new c }
         ensures typed { IfPartsIn self.old λ count. ArePartsIn count self.new }
     {
-        self.roots.put(pointer, Some(id));
+        self.rots.put(pointer, Some(id));
     }
 
-    pub fn clear_root(&mut self, pointer: Local)
+    pub fn clear_rot(&mut self, pointer: Local)
         requires { HasLocal self.old pointer }
-        ensures cleared { root_in self.new pointer ≡ None }
+        ensures cleared { rot_in self.new pointer ≡ None }
         ensures narrows { Narrows self.old self.new }
     {
-        self.roots.put(pointer, None);
+        self.rots.put(pointer, None);
     }
 
     pub fn set_view(&mut self, id: PartId, view: View)
@@ -208,9 +208,9 @@ impl Plan {
     }
 
     /// The part stays, or holds one that does.
-    pub fn set_holds(&mut self, id: PartId, stays: bool)
+    pub fn set_holds(&mut self, id: PartId, stays: bol)
         requires { Has self.old id }
-        ensures roots { self.new.roots ≡ self.old.roots }
+        ensures rots { self.new.rots ≡ self.old.rots }
         ensures size { length self.new.parts ≡ length self.old.parts }
         ensures right { (c : Context) → IsRight self.old c → IsRight self.new c }
         ensures typed { IfPartsIn self.old λ count. ArePartsIn count self.new }
@@ -254,7 +254,7 @@ impl Plan {
         requires fits { AreNumbered self.now (length self.now.parts) }
         ensures { result ≡ (plan_of self.now).locals + id }
     {
-        self.roots.len() + id
+        self.rots.len() + id
     }
 
     #[inline]
@@ -330,7 +330,7 @@ impl Plan {
         }
     }
 
-    fn is_element(&self, id: PartId) -> bool
+    fn is_element(&self, id: PartId) -> bol
         requires { Has self.now id }
         ensures { result ≡ Plans.is_element (plan_of self.now) id }
     {
@@ -368,12 +368,12 @@ impl Plan {
     }
 
     #[inline]
-    pub fn root(&self, pointer: Local) -> Option<PartId>
+    pub fn rot(&self, pointer: Local) -> Option<PartId>
         requires { HasLocal self.now pointer }
-        ensures root { result ≡ root_in self.now pointer }
+        ensures rot { result ≡ rot_in self.now pointer }
         ensures inside { IfSome result (Has self.now) }
     {
-        self.roots.item(pointer)
+        self.rots.item(pointer)
     }
 
     #[inline]
@@ -385,7 +385,7 @@ impl Plan {
         let Operand::Copy(pointer) = place.pointer else {
             return None;
         };
-        self.moved(self.follow(self.root(pointer), place.projections.clone()))
+        self.moved(self.follow(self.rot(pointer), place.projections.clone()))
     }
 
     #[inline]
@@ -410,7 +410,7 @@ impl Plan {
         let Operand::Copy(pointer) = place.pointer else {
             return None;
         };
-        self.follow_within(self.root(pointer), place.projections.clone())
+        self.follow_within(self.rot(pointer), place.projections.clone())
     }
 
     fn follow_within(
@@ -465,16 +465,16 @@ impl Plan {
         None
     }
 
-    fn is_kept(&self, operand: Operand) -> bool
+    fn is_kept(&self, operand: Operand) -> bol
         ensures { result ≡ Plans.is_kept (plan_of self.now) (operand_of operand) }
     {
         let Operand::Copy(local) = operand else {
             return true;
         };
-        if local >= self.roots.len() {
+        if local >= self.rots.len() {
             return false;
         }
-        let Some(_) = self.root(local) else {
+        let Some(_) = self.rot(local) else {
             return true;
         };
         false
@@ -494,7 +494,7 @@ impl Plan {
         match statement {
             Statement::Assign(target, rvalue) => self.read(*target, rvalue),
             Statement::Store(place, source) => self.write(place, *source),
-            Statement::WithStorage(pointer, _, _) => Some(Access::Begin(self.root(*pointer)?)),
+            Statement::WithStorage(pointer, _, _) => Some(Access::Begin(self.rot(*pointer)?)),
             _ => None,
         }
     }
@@ -522,7 +522,7 @@ impl Plan {
     }
 
     #[inline]
-    pub fn is_cleared(&self, source: Operand, id: PartId) -> bool
+    pub fn is_cleared(&self, source: Operand, id: PartId) -> bol
         requires { Has self.now id }
         ensures { result ≡ is_cleared (plan_of self.now) (operand_of source) id }
     {
@@ -544,7 +544,7 @@ impl Plan {
         }
     }
 
-    pub fn is_under(&self, inner: PartId, outer: PartId) -> bool
+    pub fn is_under(&self, inner: PartId, outer: PartId) -> bol
         requires { Has self.now inner }
         ensures { IsFalse result → IsOutside self.now outer inner }
     {
@@ -561,7 +561,7 @@ impl Plan {
 }
 
 /// Whether it is a constant of a composite type, as the uninitialized one is.
-pub fn is_composite(source: Operand) -> bool
+pub fn is_composite(source: Operand) -> bol
     ensures { result ≡ Plans.is_composite (operand_of source) }
 {
     match source {

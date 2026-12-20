@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A plan's steps work out its roots.
+-- A plan's steps work out its rots.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.recipes.specs.Graphs use Call
@@ -12,8 +12,8 @@ from Rattle.recipes.specs.Lemmas.Lying use Site, Spells, spells_none, spells_ste
 from Rattle.recipes.specs.Lemmas.Results use
     AreResults, AreTerms, GiveValues, Gives, IsResult, Results, World, action_of, computes,
     found_in, gives_only, is_argument, is_node, is_plain_table, is_scalar_table, lacks_input,
-    lifted, makes_term, root_fails, source_of, takes_argument, value_in
-from Rattle.recipes.specs.Loops use
+    lifted, makes_term, rot_fails, source_of, takes_argument, value_in
+from Rattle.recipes.specs.Lops use
     Reaches, Repeats, again, goes_on, never, no_pairs, one_more, stays
 from Rattle.recipes.specs.Plans use
     AreHeld, AreNeeded, IsHeld, IsNeeded, IsPlan, Marks, MayPlace, MaySpread, Places, PlacesNeeded,
@@ -36,10 +36,10 @@ from RattleTables.Steps use
     destinations, from_argument, from_register, from_slot, is_term, lays_out, no_progress,
     result_of, taking_argument
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, length, lengths, replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -216,23 +216,23 @@ mod _ (world : World) (results : Results) where
   ignores_copies _ _ (a_plain_type _) = refl
 
   abbrev pub LacksOne : List Value → Type 0
-  LacksOne roots = (root : Value) × IsIn root roots × Gives world results root none
+  LacksOne rots = (rot : Value) × IsIn rot rots × Gives world results rot none
 
   pub follows_one :
-      {nodes : List Call} {roots : List Value} {old new : Planned} {now : Progress} (index : ℕ)
+      {nodes : List Call} {rots : List Value} {old new : Planned} {now : Progress} (index : ℕ)
       (call : Call)
       → AreResults world nodes results
       → get_elem? nodes index ≡ some call
-      → IsNeeded nodes roots (Value.Node index)
+      → IsNeeded nodes rots (Value.Node index)
       → (places : Places call index old new) → Tracks old now
       → Follows world
-          (LacksOne roots)
+          (LacksOne rots)
           (Tracks new)
           [ step_of call.operation
               (cell_operand old.first places.cell)
               places.subject places.inputs call.path ]
           now
-  follows_one {roots = roots} {old = old} {new = new} {now = now} index call solved is_call needed
+  follows_one {rots = rots} {old = old} {new = new} {now = now} index call solved is_call needed
         places tracks =
       let (result, is_there, is_result) = second_at solved index is_call in
       let does = acts_as tracks places.subject is_result places.has_subject places.has_inputs in
@@ -248,7 +248,7 @@ mod _ (world : World) (results : Results) where
       elim (none_or_some result) [
         | inl lacks ↦
             takes_step world (does.can (cell_source old.first places.cell))
-              (λ _. root_fails world solved needed (is_node (is_there ∙ ap some lacks)))
+              (λ _. rot_fails world solved needed (is_node (is_there ∙ ap some lacks)))
               λ _ same. absurd (not_none (sym (moves _ lacks) ∙ same))
         | inr (found, has) ↦
             takes_step world (does.can (cell_source old.first places.cell))
@@ -257,7 +257,7 @@ mod _ (world : World) (results : Results) where
                 subst
                   (λ (next : Progress).
                     (AreAllowed world now.copies → AreAllowed world next.copies)
-                    × Follows world (LacksOne roots) (Tracks new) [] next)
+                    × Follows world (LacksOne rots) (Tracks new) [] next)
                   (same_found (moves _ has) same)
                   (λ allowed it among.
                       elim (in_parts (copies_in world now action found) now.copies it (
@@ -307,7 +307,7 @@ mod _ (world : World) (results : Results) where
       keeps_copies (a_scalar _) _ _ = refl
       keeps_copies (a_plain_type _) _ _ = refl
 
-pub record HasPlan (nodes : List Call) (roots : List Value) (first : ℕ) (plan : Planned)
+pub record HasPlan (nodes : List Call) (rots : List Value) (first : ℕ) (plan : Planned)
     (steps : List Step) : Type 0 where
   pub starts : plan.first ≡ first
   pub spells : (site : Site) → Spells site plan.steps steps
@@ -318,7 +318,7 @@ pub record HasPlan (nodes : List Call) (roots : List Value) (first : ℕ) (plan 
   pub are_terms : AreTerms nodes → all is_term steps ≡ true
   pub follows : (world : World) (results : Results)
       → AreResults world nodes results
-      → Follows world (LacksOne world results roots) (Tracks world results plan) steps no_progress
+      → Follows world (LacksOne world results rots) (Tracks world results plan) steps no_progress
 
 term_step :
     (operation : Operation) (destination subject : Operand) (inputs : List Operand)
@@ -380,11 +380,11 @@ slot_cell first cell slot (inl same) = elim (cell_cases first cell) [
 ]
 
 one_more_step :
-    {nodes : List Call} {roots : List Value} {first : ℕ} {old new : Planned} (steps : List Step)
-    → HasPlan nodes roots first old steps
-    → PlacesNeeded nodes roots old new
-    → (all : List Step) × HasPlan nodes roots first new all
-one_more_step {nodes} {roots} {first} {old} {new} steps before
+    {nodes : List Call} {rots : List Value} {first : ℕ} {old new : Planned} (steps : List Step)
+    → HasPlan nodes rots first old steps
+    → PlacesNeeded nodes rots old new
+    → (all : List Step) × HasPlan nodes rots first new all
+one_more_step {nodes} {rots} {first} {old} {new} steps before
       (index, call, is_call, needed, places) =
     let own = cell_source old.first places.cell in
     let step =
@@ -429,14 +429,14 @@ one_more_step {nodes} {roots} {first} {old} {new} steps before
               λ _ tracks. follows_one world results index call solved is_call needed places tracks;
       })
 
-pub steps_for : {nodes : List Call} {roots : List Value} {first : ℕ} {plan : Planned}
-    → IsPlan nodes roots first plan
-    → (steps : List Step) × HasPlan nodes roots first plan steps
-steps_for {nodes} {roots} {first} it = along_it it.reaches
+pub steps_for : {nodes : List Call} {rots : List Value} {first : ℕ} {plan : Planned}
+    → IsPlan nodes rots first plan
+    → (steps : List Step) × HasPlan nodes rots first plan steps
+steps_for {nodes} {rots} {first} it = along_it it.reaches
   where
     along_it : {own : Planned}
-        → Reaches (PlacesNeeded nodes roots) (unplanned first it.count) own
-        → (steps : List Step) × HasPlan nodes roots first own steps
+        → Reaches (PlacesNeeded nodes rots) (unplanned first it.count) own
+        → (steps : List Step) × HasPlan nodes rots first own steps
     along_it stays = ([],
         record {
           starts = refl;
@@ -453,29 +453,29 @@ steps_for {nodes} {roots} {first} it = along_it it.reaches
         let (steps, before) = along_it earlier in one_more_step steps before last
 
 pub same_plan :
-    {nodes other_nodes : List Call} {roots other_roots : List Value} {first other : ℕ}
+    {nodes other_nodes : List Call} {rots other_rots : List Value} {first other : ℕ}
     {plan : Planned}
-    → IsPlan nodes roots first plan
-    → (nodes ≡ other_nodes) × (roots ≡ other_roots) × (first ≡ other)
-    → IsPlan other_nodes other_roots other plan
+    → IsPlan nodes rots first plan
+    → (nodes ≡ other_nodes) × (rots ≡ other_rots) × (first ≡ other)
+    → IsPlan other_nodes other_rots other plan
 same_plan {plan = plan} it same =
     subst (λ (own : List Call × List Value × ℕ). IsPlan own.0 own.1 own.2 plan)
       (λ i. (same.0 i, same.1 i, same.2 i)) it
 
 -- ## Marks
 
-mod _ (nodes : List Call) (roots : List Value) where
-  abbrev Needed : List Bool → Type 0
-  Needed = AreNeeded nodes roots
+mod _ (nodes : List Call) (rots : List Value) where
+  abbrev Needed : List Bol → Type 0
+  Needed = AreNeeded nodes rots
 
   pub unmarked : (count : ℕ) → Needed (replicate count false)
   unmarked count = record {
     each = λ index found. absurd (cc only (is_filler count false index found));
   }
 
-  marks_one : {old new : List Bool} {it : Value}
+  marks_one : {old new : List Bol} {it : Value}
       → Needed old
-      → IsNeeded nodes roots it
+      → IsNeeded nodes rots it
       → Marks old it new
       → Needed new
   marks_one before _ (inl same) = subst⁻¹ Needed same before
@@ -483,38 +483,38 @@ mod _ (nodes : List Call) (roots : List Value) where
     each = λ other found.
         elim (same_or_set old index other true ((λ i. get_elem? (sym sets i) other) ∙ found)) [
           | inl (same, _) ↦
-              subst (IsNeeded nodes roots) (is_call ∙ λ i. Value.Node (sym same i)) needed
+              subst (IsNeeded nodes rots) (is_call ∙ λ i. Value.Node (sym same i)) needed
           | inr (_, was) ↦ before.each other was
         ];
   }
 
-  pub marks_all : {old new : List Bool} {values : List Value}
+  pub marks_all : {old new : List Bol} {values : List Value}
       → Needed old
       → Repeats Marks old values new
-      → ((it : Value) → IsIn it values → IsNeeded nodes roots it)
+      → ((it : Value) → IsIn it values → IsNeeded nodes rots it)
       → Needed new
   marks_all before never _ = before
   marks_all before (again {items} item earlier last) needed =
       marks_one (marks_all before earlier λ it among. needed it (in_front items [ item ] it among))
         (needed item (last_is_in items item)) last
 
-  pub spreads : {old new : List Bool} → Needed old → Reaches (MaySpread nodes) old new → Needed new
+  pub spreads : {old new : List Bol} → Needed old → Reaches (MaySpread nodes) old new → Needed new
   spreads before stays = before
   spreads before (goes_on earlier (inl same)) = subst⁻¹ Needed same (spreads before earlier)
   spreads before (goes_on earlier (inr (index, it, _, marked, subject, inputs))) =
       let now = spreads before earlier in
       let uses = λ (value : Value) (among : IsIn value (it.subject ∷ it.inputs)).
-        the (IsNeeded nodes roots value)
+        the (IsNeeded nodes rots value)
           (as_input index it (now.each index marked.1) marked.0 among) in
       marks_all (marks_one now (uses _ (inl refl)) subject) inputs
         λ value among. uses value (inr among)
 
-  pub only_needed : {marks : List Bool} {old new : Planned}
+  pub only_needed : {marks : List Bol} {old new : Planned}
       → Needed marks
       → Reaches (MayPlace nodes marks) old new
-      → Reaches (PlacesNeeded nodes roots) old new
+      → Reaches (PlacesNeeded nodes rots) old new
   only_needed _ stays = stays
   only_needed {old = old} needed (goes_on earlier (inl same)) =
-      subst⁻¹ (Reaches (PlacesNeeded nodes roots) old) same (only_needed needed earlier)
+      subst⁻¹ (Reaches (PlacesNeeded nodes rots) old) same (only_needed needed earlier)
   only_needed needed (goes_on earlier (inr (index, it, marked, places))) =
       goes_on (only_needed needed earlier) (index, it, marked.0, needed.each index marked.1, places)

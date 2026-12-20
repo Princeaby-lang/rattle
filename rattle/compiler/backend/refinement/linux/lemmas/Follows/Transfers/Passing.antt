@@ -19,16 +19,16 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Unseen use
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use offset_address, truncated, zero_succeeds
 from Rattle.linux.specs.Lemmas.Services use argument_register
 from RattleLanguage.Options use any, is_some
-from RattleLemmas.Proofs.Tests use not-eqb_of_ne
+from RattleLemmas.Profs.Tests use not-eqb_of_ne
 from RattleLinux.SystemCalls use has_flag, has_only, is_family
-from RattleLists.Cases use by_test as by_bool, either_true
-from RattleX86Words.Proofs.Numbers use test_bit_as_number
-from RattleX86Words.Proofs.Words use toNat-and, word_arithmetic
+from RattleLists.Cases use by_test as by_bol, either_true
+from RattleX86Words.Profs.Numbers use test_bit_as_number
+from RattleX86Words.Profs.Words use toNat-and, word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌!=◌, ◌&&&◌, ◌==◌
-from X86.Proofs.Basics use by_option
+from X86.Profs.Basics use by_option
 from X86.State.Regs use UserRegs
 from X86.State.Translation use AccessKind
 use X86.Std.BitVec
@@ -61,11 +61,11 @@ use X86User.Machine.AddressSpace
 from X86User.Machine.AddressSpace use Buffer, Buffer-accessible, Buffer-addresses
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
 from native.Bits use
     bit_and-two-pow-sub-one, bit_and-zero, bit_and_step, test_bit, test_bit-bit_and, zero-test_bit
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, get_or, none, some
@@ -78,7 +78,7 @@ abbrev pub six_words : (word : ℕ → U64) → List U64
 six_words word = map word [ 0, 1, 2, 3, 4, 5 ]
 
 -- Linux treats these calls apart, and passes them on as they are if the test holds.
-abbrev pub guard_of : Sysno → (low whole : ℕ → ℕ) → Option Bool
+abbrev pub guard_of : Sysno → (low whole : ℕ → ℕ) → Option Bol
 guard_of Sysno.socket low _ = some (is_family (low 0))
 guard_of Sysno.socketpair low _ = some (is_family (low 0))
 guard_of Sysno.accept4 _ whole = some (not (eqb (whole 1) 0) || eqb (whole 2) 0)
@@ -127,7 +127,7 @@ guard_of Sysno.flistxattr _ whole = some (ltb 0 (whole 2))
 guard_of Sysno.listxattrat _ whole = some (ltb 0 (whole 4))
 guard_of _ _ _ = none
 
-abbrev pub is_special : Sysno → Bool
+abbrev pub is_special : Sysno → Bol
 is_special Sysno.splice = true
 is_special Sysno.tee = true
 is_special Sysno.gettimeofday = true
@@ -178,7 +178,7 @@ is_zero_word word is_zero = BitVec.ext _ _ (grind_qf only (is_zero, zero_succeed
 
 no_page_is_shared : (found : Option UserPage)
     → Maybe.any (λ (it : UserPage). Table.get (Table.const false) it.frame) found ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 no_page_is_shared none = refl
 no_page_is_shared (some _) = refl
 
@@ -199,16 +199,16 @@ is_relative flags is_zero =
         ∙ ap (bit_and (toNat flags)) is_one
         ∙ bit_and-two-pow-sub-one 1 (toNat flags))
 
-abbrev are_four : List Param → Bool
+abbrev are_four : List Param → Bol
 are_four [ Param.int, _, _, _ ] = true
 are_four [ Param.const _, _, _, _ ] = true
 are_four _ = false
 
-abbrev takes_four : Signature → Bool
+abbrev takes_four : Signature → Bol
 takes_four row = not (row.call == Sysno.prlimit64) || are_four row.params
 
 all_take_four : List.all Signature-external takes_four ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 all_take_four = refl
 
 -- The model shows the calling process as zero, and drops the last two arguments.
@@ -216,7 +216,7 @@ mod _ (slot : ℕ) (word : ℕ → U64) (shown : U64) (same : low_half shown ≡
   abbrev four : List U64
   four = [ shown, word 1, word 2, word 3 ]
 
-  abbrev seen_by : List Param → List U64 → Bool × List U64
+  abbrev seen_by : List Param → List U64 → Bol × List U64
   seen_by params given = (List.all (List.zip params given) λ it. Param-accepts it.1 it.0,
       List.map (λ (it : Param × U64). Param-truncate it.1 it.0) (List.zip params given))
 
@@ -226,13 +226,13 @@ mod _ (slot : ℕ) (word : ℕ → U64) (shown : U64) (same : low_half shown ≡
   same_half = (BitVec.ext _ _ (truncated shown ∙ same ∙ sym (truncated (word 0))),
       is_low_half shown ∙ same ∙ sym (is_low_half (word 0)))
 
-  look_alike : (params : List Param)
+  lok_alike : (params : List Param)
       → are_four params ≡ true
       → seen_by params four ≡ seen_by params (six_words word)
   unfolding Param-accepts Param-truncate
-  look_alike [ Param.int, _, _, _ ] _ = rw same_half.0
-  look_alike [ Param.const _, _, _, _ ] _ = rw (same_half.0, same_half.1)
-  look_alike _ never = absurd (false≢true never)
+  lok_alike [ Param.int, _, _, _ ] _ = rw same_half.0
+  lok_alike [ Param.const _, _, _, _ ] _ = rw (same_half.0, same_half.1)
+  lok_alike _ never = absurd (false≢true never)
 
   abbrev by_rows : List Signature → List U64 → M U64
   by_rows rows given =
@@ -246,12 +246,12 @@ mod _ (slot : ℕ) (word : ℕ → U64) (shown : U64) (same : low_half shown ≡
   same_by_rows [] _ = refl
   same_by_rows (row ∷ rest) all_do =
       let later = same_by_rows rest (grind_qf only all_do) in
-      by_bool (row.call == Sysno.prlimit64)
+      by_bol (row.call == Sysno.prlimit64)
         (λ is_it.
-          let alike = look_alike row.params (grind_qf only (all_do, is_it)) in
-          let tests = ap (λ (it : Bool × List U64). it.0) alike in
-          let passed = ap (λ (it : Bool × List U64). it.1) alike in
-          by_bool (seen_by row.params (six_words word)).0 (λ fit. rw (is_it, tests, fit, passed))
+          let alike = lok_alike row.params (grind_qf only (all_do, is_it)) in
+          let tests = ap (λ (it : Bol × List U64). it.0) alike in
+          let passed = ap (λ (it : Bol × List U64). it.1) alike in
+          by_bol (seen_by row.params (six_words word)).0 (λ fit. rw (is_it, tests, fit, passed))
             λ unfit. rw (is_it, tests, unfit) later)
         λ other. rw other later
 
@@ -262,17 +262,17 @@ mod _ (slot : ℕ) (word : ℕ → U64) (shown : U64) (same : low_half shown ≡
 abbrev time_at : U64 → AccessKind → Buffer
 time_at start kind = record { start = start; size = 16; kind = kind }
 
-abbrev pub time_faults : State → (start : U64) → Bool
+abbrev pub time_faults : State → (start : U64) → Bol
 time_faults kernel start =
     not (start == ofNat 64 0) && MmState-bufferMustFault kernel.mm (time_at start AccessKind.write)
 
-abbrev pub limit_faults : State → (word : ℕ → U64) → Sysno → Bool
+abbrev pub limit_faults : State → (word : ℕ → U64) → Sysno → Bol
 limit_faults kernel word Sysno.ppoll = time_faults kernel (word 2)
 limit_faults kernel word Sysno.select = time_faults kernel (word 4)
 limit_faults kernel word Sysno.pselect6 = time_faults kernel (word 4)
 limit_faults _ _ _ = false
 
-abbrev is_read_only : State → (start : U64) → Bool
+abbrev is_read_only : State → (start : U64) → Bol
 is_read_only kernel start =
     Buffer-accessible (time_at start AccessKind.read) (State.space kernel)
     && List.all (splitByPage (time_at start AccessKind.write)) (MmState-bufferMustFault kernel.mm)
@@ -280,7 +280,7 @@ is_read_only kernel start =
 null_is_unmapped : (kernel : State)
     → (is_some (Table.get kernel.pages 0) ≡ true → 0 < 0)
     → Buffer-accessible (time_at (ofNat 64 0) AccessKind.read) (State.space kernel) ≡ false
-unfolding Buffer-accessible Buffer-addresses AddressSpace.lookup Table.get Table.ofFn
+unfolding Buffer-accessible Buffer-addresses AddressSpace.lokup Table.get Table.ofFn
     word_arithmetic
 null_is_unmapped kernel never =
     by_option (Table.get kernel.pages 0) (λ missing. rw missing)
@@ -307,13 +307,13 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
   abbrev Goes : M U64 → Type 0
   Goes program = Wp slot Returns Fails program stay
 
-  if_so : (test : Bool) (yes no : M U64) → test ≡ true → Goes yes → Goes (if test then yes else no)
+  if_so : (test : Bol) (yes no : M U64) → test ≡ true → Goes yes → Goes (if test then yes else no)
   if_so test _ _ holds goes = wp_if test _ _ (λ _. goes) λ never. absurd (cc only (holds, never))
 
-  if_not : (test : Bool) (yes no : M U64) → test ≡ false → Goes no → Goes (if test then yes else no)
+  if_not : (test : Bol) (yes no : M U64) → test ≡ false → Goes no → Goes (if test then yes else no)
   if_not test _ _ fails goes = wp_if test _ _ (λ never. absurd (cc only (fails, never))) λ _. goes
 
-  is_met : {Next : Unit {0} → Stay setup → Type 0} (test : Bool)
+  is_met : {Next : Unit {0} → Stay setup → Type 0} (test : Bol)
       → test ≡ true
       → Next tt stay
       → Wp slot Next Fails (demand test) stay
@@ -327,12 +327,12 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
         (wp_modify _ λ _ sees. (stay.local, ignores (forgets_restart _ _) (unchanged sees), goes))
 
   is_narrowed :
-      {world : M U64} (fits : State → U64 → Bool) → Goes world → Goes (narrowed fits world)
+      {world : M U64} (fits : State → U64 → Bol) → Goes world → Goes (narrowed fits world)
   unfolding narrowed
   is_narrowed _ goes = wp_bind _ _ (wp_get λ _ _. wp_on_reply _ (λ _ _. if_fits _ _ no_harm) goes)
 
   keeps_sharing :
-      (copies : Bool) (world : M U64) → copies ≡ false → Goes world → Goes (unshareFds copies world)
+      (copies : Bol) (world : M U64) → copies ≡ false → Goes world → Goes (unshareFds copies world)
   unfolding unshareFds
   keeps_sharing true _ never _ = absurd (cc only never)
   keeps_sharing false _ _ goes = wp_bind _ _ (
@@ -365,18 +365,18 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
   plain_option : (option : ℕ) (a b c : U64) (world : M U64)
       → any (eqb option) [ 3, 4, 15, 16, 38, 39 ] ≡ true
       → prctl slot option a b c world ≡ world
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   plain_option option a b c world is_plain =
       let with_it = λ (n : ℕ) (same : option ≡ n). ap (λ it. prctl slot it a b c world) same in
-      by_bool (eqb option 3) (λ is_it. with_it 3 grind_qf)
+      by_bol (eqb option 3) (λ is_it. with_it 3 grind_qf)
         λ not_first.
-          by_bool (eqb option 4) (λ is_it. with_it 4 grind_qf)
+          by_bol (eqb option 4) (λ is_it. with_it 4 grind_qf)
             λ not_second.
-              by_bool (eqb option 16) (λ is_it. with_it 16 grind_qf)
+              by_bol (eqb option 16) (λ is_it. with_it 16 grind_qf)
                 λ not_third.
-                  by_bool (eqb option 38) (λ is_it. with_it 38 grind_qf)
+                  by_bol (eqb option 38) (λ is_it. with_it 38 grind_qf)
                     λ not_fourth.
-                      by_bool (eqb option 15) (λ is_it. with_it 15 grind_qf)
+                      by_bol (eqb option 15) (λ is_it. with_it 15 grind_qf)
                         λ not_fifth. with_it 39 grind_qf
 
   not_the_stack : (world : M U64)
@@ -402,7 +402,7 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
         ≡ false
       → is_read_only now.kernel start ≡ false
   is_writable {now} sees start never =
-      by_bool (start == ofNat 64 0)
+      by_bol (start == ofNat 64 0)
         (λ is_null.
           ap (is_read_only now.kernel)
             (sym (is_zero_word start (sym (is_null_word start) ∙ is_null)))
@@ -419,7 +419,7 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
         if_not (is_read_only now.kernel limit) _ _ (is_writable sees limit (never now sees)) goes)
 
   pub passes_guard : (call : Sysno)
-      → (stay.local.mood ≡ calm) × (is_special call ≡ false)
+      → (stay.local.mod ≡ calm) × (is_special call ≡ false)
       → Always slot stay (λ now. limit_faults now.kernel (word_in context) call ≡ false)
       → get_or
           (guard_of call (λ i. low_half (word_in context i)) λ i. toNat (word_in context i))
@@ -437,12 +437,12 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
         (grind_qf only (holds, is_low_half (word_in context 0))) goes
   passes_guard Sysno.accept4 _ _ holds goes =
       let word = word_in context in
-      let by_test = λ (is_null : Bool).
+      let by_test = λ (is_null : Bol).
         external slot Sysno.accept4
           (cond is_null (List.set (six_words word) 2 (ofNat 64 0)) (six_words word)) in
       let with_size =
         λ (size : U64). external slot Sysno.accept4 (List.set (six_words word) 2 size) in
-      by_bool (word 1 == ofNat 64 0)
+      by_bol (word 1 == ofNat 64 0)
         (λ is_null.
           let no_size =
             BitVec.ext (ofNat 64 0) (word 2)
@@ -488,7 +488,7 @@ mod _ {setup : Setup} (Returns : U64 → Stay setup → Type 0) (Fails : ℕ →
       let word = word_in context in
       let given = six_words word in
       let is_absolute = has (word 1) (ofNat 64 1) in
-      let passed = λ (is_set : Bool). cond is_set (List.set given 3 (ofNat 64 0)) given in
+      let passed = λ (is_set : Bol). cond is_set (List.set given 3 (ofNat 64 0)) given in
       let same : passed is_absolute ≡ given =
         elim (either_true (eqb (low_half (word 1)) 0) (eqb (toNat (word 3)) 0) holds) [
           | inl no_flag ↦ ap passed (is_relative (word 1) no_flag)

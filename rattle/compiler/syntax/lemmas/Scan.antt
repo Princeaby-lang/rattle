@@ -19,9 +19,9 @@ from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLemmas.Lists use get_or_zero, prefix_length
 from RattleLemmas.Options use and_then
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, drop-drop, get_or-drop, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Option use Option, get_or, none as None, some as Some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -48,7 +48,7 @@ unfolding unit_len
 unit_len-by_index [] = grind_qf
 unit_len-by_index (byte ∷ rest) = grind_qf
 
--- Each loop's function, one byte further on.
+-- Each lop's function, one byte further on.
 
 starts_comment-cons : (marker byte : ℕ) (rest : Text)
     → 0 < marker
@@ -137,7 +137,7 @@ forbidden_step text at =
       grind get_or-drop in
     grind_qf (drop_step text at, slice_index-drop text (at + 1))
 
-pub quote_step : (quote : ℕ) (is_escaped : Bool) (text : Text) (index : ℕ)
+pub quote_step : (quote : ℕ) (is_escaped : Bol) (text : Text) (index : ℕ)
     → closing_quote quote is_escaped index (drop index text) ≡ (
         if leb (length text) index then None
         else if not is_escaped && get_or_zero text index == quote then Some index
@@ -148,7 +148,7 @@ pub quote_step : (quote : ℕ) (is_escaped : Bool) (text : Text) (index : ℕ)
 unfolding closing_quote
 quote_step quote is_escaped text index = grind_qf (drop_step text index)
 
-pub run_step : (test : ℕ → Bool) (text : Text) (index : ℕ)
+pub run_step : (test : ℕ → Bol) (text : Text) (index : ℕ)
     → prefix_length test (drop index text) ≡ (
         if ltb index (length text) && test (get_or_zero text index)
         then 1 + prefix_length test (drop (index + 1) text)
@@ -320,16 +320,16 @@ unfolding append_digits
 append_step radix so_far text index = grind_qf (drop_step text index)
 
 -- More digits make no number smaller.
-pub stays_too_large : (radix number : ℕ) (text : Text)
+pub stays_to_large : (radix number : ℕ) (text : Text)
     → 0 < radix
     → 2 ^ 128 ≤ number
     → and_then in_128_bits (append_digits radix (Some number) text) ≡ None
 unfolding append_digits
-stays_too_large radix number [] positive large = grind_qf
-stays_too_large radix number (it ∷ rest) positive large =
+stays_to_large radix number [] positive large = grind_qf
+stays_to_large radix number (it ∷ rest) positive large =
     let grows : number ≤ number * radix = grind in
-    grind_qf (stays_too_large radix number rest,
-      stays_too_large radix (number * radix + digit_value it) rest)
+    grind_qf (stays_to_large radix number rest,
+      stays_to_large radix (number * radix + digit_value it) rest)
 
 close_brackets-nil : (ignored depth index : ℕ) → close_brackets ignored depth index [] ≡ Err depth
 unfolding close_brackets

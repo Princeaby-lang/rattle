@@ -18,7 +18,7 @@ from Rattle.mid.specs.Meaning use Regs, operand, test
 from Rattle.mid.specs.Shape use Below, TestWords, Word, operand_regs, test_regs
 from Rattle.mid.types use
     Cond, FloatCond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
-from Rattle.simplify.specs.Kept use Good, Kept
+from Rattle.simplify.specs.Kept use God, Kept
 from Rattle.simplify.specs.Lemmas.Branching.Joining use edge_id
 from Rattle.simplify.specs.Lemmas.Branching.Ordering use kept_by, retermed, test_fits
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Reading use
@@ -31,7 +31,7 @@ from Rattle.simplify.specs.Rules.Ways use
     Forks, GivesOne, Met, Picked, Selects, Sides, Turned, WayAt, WayIs, WayOf
 from Rattle.simplify.specs.Walk.Conditions use Simplified
 from Rattle.simplify.specs.Walk.Conditions.Spans use Empties
-from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, looked
+from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, loked
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs, Resolved
 from Rattle.simplify.types use
     values-known-Known as Known, walk-deciding-ways-Way as Way, walk-tables-values-Values as Values
@@ -41,13 +41,13 @@ from Rattle.walk_rules.specs.Lemmas.Tests use ne_is_not-eq, tests
 from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes, differ
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -81,12 +81,12 @@ Way-Never out v x w b n res ne = record {
         rw is (false_unless_Passes _ λ t. ne (eq_of_Passes-eqb _ _ t)));
 }
 
-pub not_nop : (i : Inst) → Passes (looked i) → ¬ (i ≡ Inst.Nop)
-not_nop i l e = subst (λ (j : Inst). Passes (looked j)) e l
+pub not_nop : (i : Inst) → Passes (loked i) → ¬ (i ≡ Inst.Nop)
+not_nop i l e = subst (λ (j : Inst). Passes (loked j)) e l
 
 -- what a select or a set leaves, and that what it reads is in scope
 pub select_told :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (x : Operand) (t : Test) (d : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (x : Operand) (t : Test) (d : Reg)
     (y n : Operand)
     → Knows fs sc out v
     → Has sc x
@@ -104,14 +104,14 @@ select_told fs sc out v (Operand.Reg q) t d y n k has e =
         is_Makes area ρ ρ' ε m q.id d.id _ _ (Makes-Select t d y n) (sh.0 area ρ ρ' ε m under))
 
 pub set_told :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (x : Operand) (t : Test) (d : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (x : Operand) (t : Test) (d : Reg)
     → Knows fs sc out v
     → Has sc x
     → DefIs (Inst.Set t d) out v x
     → All (Has sc) (of_test t [])
       × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
           → Under fs area ρ ρ' ε m
-          → operand ρ' x ≡ of_bool (test ρ' t))
+          → operand ρ' x ≡ of_bol (test ρ' t))
 set_told fs sc out v (Operand.Imm b) t d k has e = absurd (not_nop (Inst.Set t d) tt e)
 set_told fs sc out v (Operand.Reg q) t d k has e =
     let sh = def_Shown fs sc out v q (Inst.Set t d) k has e tt in
@@ -120,11 +120,11 @@ set_told fs sc out v (Operand.Reg q) t d k has e =
         is_Makes area ρ ρ' ε m q.id d.id _ _ (Makes-set t d) (sh.0 area ρ ρ' ε m under))
 
 pub apply_cond :
-    {A B : Type 0} (P : A → B) (c : Bool) (a b : A) → cond c (P a) (P b) ≡ P (cond c a b)
+    {A B : Type 0} (P : A → B) (c : Bol) (a b : A) → cond c (P a) (P b) ≡ P (cond c a b)
 apply_cond P true a b = refl
 apply_cond P false a b = refl
 
-pub Selects-of : (out : Func) (v : Values) (P : ℕ → Bool) (t : Test) (y n : Operand) (o a b r : Way)
+pub Selects-of : (out : Func) (v : Values) (P : ℕ → Bol) (t : Test) (y n : Operand) (o a b r : Way)
     → WayOf out v t o
     → WayIs out v y P a
     → WayIs out v n P b
@@ -144,7 +144,7 @@ Selects-of out v P t y n o a b r wo wa wb picked = record {
 }
 
 pub Way-Select :
-    (out : Func) (v : Values) (x : Operand) (P : ℕ → Bool) (t : Test) (d : Reg) (y n : Operand)
+    (out : Func) (v : Values) (x : Operand) (P : ℕ → Bol) (t : Test) (d : Reg) (y n : Operand)
     (r : Way)
     → DefIs (Inst.Select t d y n) out v x
     → Selects out v t y n P r
@@ -167,7 +167,7 @@ WayOf-asked out v c w x n r h = record {
   same = λ fs sc k has. h.same fs sc k has.0;
 }
 
-pub cut-byte : (w : Width) (b : Bool) → truncate (width w) (of_bool b) ≡ of_bool b
+pub cut-byte : (w : Width) (b : Bol) → truncate (width w) (of_bol b) ≡ of_bol b
 cut-byte Width.W8 true = refl
 cut-byte Width.W8 false = refl
 cut-byte Width.W16 true = refl
@@ -183,9 +183,9 @@ cut_again Width.W16 x = omega
 cut_again Width.W32 x = omega
 cut_again Width.W64 x = omega
 
-pub too_wide :
+pub to_wide :
     (w : Width) (x n : ℕ) → ¬ (truncate (width w) n ≡ n) → eqb (truncate (width w) x) n ≡ false
-too_wide w x n ne =
+to_wide w x n ne =
     false_unless_Passes _ λ t.
       let e = eq_of_Passes-eqb _ _ t in ne (ap (truncate (width w)) (sym e) ∙ cut_again w x ∙ e)
 
@@ -209,7 +209,7 @@ pub Way-set :
     → Live out x
     → DefIs (Inst.Set t d) out v x
     → Sides [ Way.When t ] r
-    → ((ρ : Regs) → WayAt r ρ (eqb (of_bool (test ρ t)) n))
+    → ((ρ : Regs) → WayAt r ρ (eqb (of_bol (test ρ t)) n))
     → WayIs out v x (λ y. eqb (truncate (width w) y) n) r
 Way-set out v x w n t d r ok live e sides says = record {
   indexes = Sides-All (Live out) [ Way.When t ] r (def_Live out v _ x ok live e, tt) sides;
@@ -223,7 +223,7 @@ Way-set out v x w n t d r ok live e sides says = record {
             (says ρ'));
 }
 
-Way-by : (out : Func) (v : Values) (x : Operand) (P Q : ℕ → Bool) (r : Way)
+Way-by : (out : Func) (v : Values) (x : Operand) (P Q : ℕ → Bol) (r : Way)
     → ((y : ℕ) → P y ≡ Q y)
     → WayIs out v x P r
     → WayIs out v x Q r
@@ -271,7 +271,7 @@ Simplified-opposite out v c w a n o d f x y h turned = record {
         λ area ρ ρ' ε m under. back _ _ (turned.1 ρ' _ (s.1 area ρ ρ' ε m under)));
 }
   where
-    back : (p q : Bool) → q ≡ not p → p ≡ differ true q
+    back : (p q : Bol) → q ≡ not p → p ≡ differ true q
     back true q e = rw e refl
     back false q e = rw e refl
 
@@ -290,61 +290,61 @@ gives_flags out v t one y n a b ka kb small₁ small₂ h = (h.indexes,
         λ area ρ ρ' ε m under.
           let p = (Known-Tells fs sc out v y a k pre.1 ka area ρ ρ' ε m under).1 in
           let q = (Known-Tells fs sc out v n b k pre.2 kb area ρ ρ' ε m under).1 in
-          flag _ (most (test ρ' t) _ _ omega omega) ∙ ap of_bool (sym (s.1 area ρ ρ' ε m under))))
+          flag _ (most (test ρ' t) _ _ omega omega) ∙ ap of_bol (sym (s.1 area ρ ρ' ε m under))))
   where
-    most : (c : Bool) (p q : ℕ) → p ≤ 1 → q ≤ 1 → cond c p q ≤ 1
+    most : (c : Bol) (p q : ℕ) → p ≤ 1 → q ≤ 1 → cond c p q ≤ 1
     most true p q l r = l
     most false p q l r = r
 
-    flag : (z : ℕ) → z ≤ 1 → z ≡ of_bool (eqb (truncate (width Width.W64) z) 1)
+    flag : (z : ℕ) → z ≤ 1 → z ≡ of_bol (eqb (truncate (width Width.W64) z) 1)
     flag zero l = refl
     flag (suc zero) l = refl
     flag (suc (suc z)) l = absurd omega
 
 -- ---- two branches as one
 pub fork_ends : (f : Func) (b : Label) (on : Way) (met second : Label)
-    → Good f
+    → God f
     → b.id < f.nblocks
     → Forks f b on met second
     → ((0 < met.id) × (met.id < f.nblocks)) × ((0 < second.id) × (second.id < f.nblocks))
-fork_ends f b on met second good near F = at F.flipped F.row
+fork_ends f b on met second god near F = at F.flipped F.row
   where
-    at : (x : Bool)
+    at : (x : Bol)
         → (block_row f b.id).term ≡ Term.Branch F.t (cond x met second) (cond x second met)
         → ((0 < met.id) × (met.id < f.nblocks)) × ((0 < second.id) × (second.id < f.nblocks))
-    at true row = (edge_id f b.id _ met second true good near row,
-        edge_id f b.id _ met second false good near row)
-    at false row = (edge_id f b.id _ second met false good near row,
-        edge_id f b.id _ second met true good near row)
+    at true row = (edge_id f b.id _ met second true god near row,
+        edge_id f b.id _ met second false god near row)
+    at false row = (edge_id f b.id _ second met false god near row,
+        edge_id f b.id _ second met true god near row)
 
 -- where a branch goes, by whether it takes the way to `a`
-goes : (t : Test) (x : Bool) (a c : Label) (ρ : Regs)
+goes : (t : Test) (x : Bol) (a c : Label) (ρ : Regs)
     → next (branch t (cond x c a).id (cond x a c).id) ρ
       ≡ some (cond (cond x (not (test ρ t)) (test ρ t)) a.id c.id)
 goes t true a c ρ = at (test ρ t) refl
   where
-    at : (u : Bool)
+    at : (u : Bol)
         → test ρ t ≡ u
         → next (branch t c.id a.id) ρ ≡ some (cond (not (test ρ t)) a.id c.id)
     at true e = rw e refl
     at false e = rw e refl
 goes t false a c ρ = at (test ρ t) refl
   where
-    at : (u : Bool) → test ρ t ≡ u → next (branch t a.id c.id) ρ ≡ some (cond (test ρ t) a.id c.id)
+    at : (u : Bol) → test ρ t ≡ u → next (branch t a.id c.id) ρ ≡ some (cond (test ρ t) a.id c.id)
     at true e = rw e refl
     at false e = rw e refl
 
-nand_true : (x y : Bool) → true ≡ not (x && y) → (x ≡ false) ⊎ ((x ≡ true) × (y ≡ false))
+nand_true : (x y : Bol) → true ≡ not (x && y) → (x ≡ false) ⊎ ((x ≡ true) × (y ≡ false))
 nand_true false y e = inl refl
 nand_true true false e = inr (refl, refl)
 nand_true true true e = absurd (true≢false e)
 
-nand_false : (x y : Bool) → false ≡ not (x && y) → (x ≡ true) × (y ≡ true)
+nand_false : (x y : Bol) → false ≡ not (x && y) → (x ≡ true) × (y ≡ true)
 nand_false true true e = (refl, refl)
 nand_false true false e = absurd (true≢false (sym e))
 nand_false false y e = absurd (true≢false (sym e))
 
-abbrev way : Bool → Test → Regs → Bool
+abbrev way : Bol → Test → Regs → Bol
 way x u ρ = cond x (not (test ρ u)) (test ρ u)
 
 -- an operand that a test may read
@@ -367,7 +367,7 @@ Fit-test n (Test.Int c w (Operand.Imm i) (Operand.Imm j)) h = (tt, (h.0.1, h.1.0
 Fit-test n (Test.Float c g x y) h = ((h.0.0.0, (h.1.0.0.0, tt)), tt)
 
 pub Kept-pair : (f : Func) (b : Label) (on leaves both : Way) (t : Test) (met second rest : Label)
-    → Good f
+    → God f
     → b.id < f.nblocks
     → Forks f b on met second
     → Forks f second leaves met rest
@@ -375,8 +375,8 @@ pub Kept-pair : (f : Func) (b : Label) (on leaves both : Way) (t : Test) (met se
     → Met on leaves both
     → Turned both (Way.When t)
     → Kept f (retermed f b.id (Term.Branch t met rest))
-Kept-pair f b on leaves both t met second rest good near F G empty m n =
-    let ends = fork_ends f b on met second good near F in
+Kept-pair f b on leaves both t met second rest god near F G empty m n =
+    let ends = fork_ends f b on met second god near F in
     let far = ends.1.1 in
     let ws = [ Way.When F.t, Way.When G.t ] in
     let s_on : Sides ws on = Sides-first (Way.When F.t) (Way.When G.t) on F.sides in
@@ -384,63 +384,63 @@ Kept-pair f b on leaves both t met second rest good near F G empty m n =
     let among : Sides ws (Way.When t) =
       Sides-then ws [ both ] (Way.When t)
         (Sides-then ws [ on, leaves ] both (s_on, (s_leaves, tt)) m.0, tt) n.0 in
-    let f₁ = test_Fit f.nregs F.t (test_fits f b.id _ _ _ good near F.row) in
-    let f₂ = test_Fit f.nregs G.t (test_fits f second.id _ _ _ good far G.row) in
+    let f₁ = test_Fit f.nregs F.t (test_fits f b.id _ _ _ god near F.row) in
+    let f₂ = test_Fit f.nregs G.t (test_fits f second.id _ _ _ god far G.row) in
     let fits = Fit-test f.nregs t (Sides-All (Fit f.nregs) ws (Way.When t) (f₁, (f₂, tt)) among) in
     let says : (ρ : Regs) → test ρ t ≡ not (way F.flipped F.t ρ && way G.flipped G.t ρ) =
       λ ρ. n.1 ρ _ (m.1 ρ _ _ (F.says ρ) (G.says ρ)) in
-    kept_by f b.id F.t G.t t _ _ _ _ met second rest good near far F.row G.row empty ends.0
-      (fork_ends f second leaves met rest good far G).1 fits.0 fits.1
+    kept_by f b.id F.t G.t t _ _ _ _ met second rest god near far F.row G.row empty ends.0
+      (fork_ends f second leaves met rest god far G).1 fits.0 fits.1
       (λ ρ e.
         let g₁ = goes F.t F.flipped second met ρ in
         let g₂ = goes G.t G.flipped rest met ρ in
         elim (nand_true _ _ (sym e ∙ says ρ)) [
-          | inl p ↦ inl (g₁ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p)
-          | inr p ↦ inr (g₁ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p.0,
-              g₂ ∙ ap (λ (x : Bool). some (cond x rest.id met.id)) p.1)
+          | inl p ↦ inl (g₁ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p)
+          | inr p ↦ inr (g₁ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p.0,
+              g₂ ∙ ap (λ (x : Bol). some (cond x rest.id met.id)) p.1)
         ])
       λ ρ e.
         let p = nand_false _ _ (sym e ∙ says ρ) in
         inr
-          (goes F.t F.flipped second met ρ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p.0,
-            goes G.t G.flipped rest met ρ ∙ ap (λ (x : Bool). some (cond x rest.id met.id)) p.1)
+          (goes F.t F.flipped second met ρ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p.0,
+            goes G.t G.flipped rest met ρ ∙ ap (λ (x : Bol). some (cond x rest.id met.id)) p.1)
 
 -- the same, by the test that both pass
 pub Kept-both : (f : Func) (b : Label) (on leaves : Way) (t : Test) (met second rest : Label)
-    → Good f
+    → God f
     → b.id < f.nblocks
     → Forks f b on met second
     → Forks f second leaves met rest
     → Empties f (block_row f second.id).insts
     → Met on leaves (Way.When t)
     → Kept f (retermed f b.id (Term.Branch t rest met))
-Kept-both f b on leaves t met second rest good near F G empty m =
-    let ends = fork_ends f b on met second good near F in
+Kept-both f b on leaves t met second rest god near F G empty m =
+    let ends = fork_ends f b on met second god near F in
     let far = ends.1.1 in
     let ws = [ Way.When F.t, Way.When G.t ] in
     let s_on : Sides ws on = Sides-first (Way.When F.t) (Way.When G.t) on F.sides in
     let s_leaves : Sides ws leaves = Sides-tail (Way.When F.t) leaves [ Way.When G.t ] G.sides in
     let among : Sides ws (Way.When t) =
       Sides-then ws [ on, leaves ] (Way.When t) (s_on, (s_leaves, tt)) m.0 in
-    let f₁ = test_Fit f.nregs F.t (test_fits f b.id _ _ _ good near F.row) in
-    let f₂ = test_Fit f.nregs G.t (test_fits f second.id _ _ _ good far G.row) in
+    let f₁ = test_Fit f.nregs F.t (test_fits f b.id _ _ _ god near F.row) in
+    let f₂ = test_Fit f.nregs G.t (test_fits f second.id _ _ _ god far G.row) in
     let fits = Fit-test f.nregs t (Sides-All (Fit f.nregs) ws (Way.When t) (f₁, (f₂, tt)) among) in
     let says : (ρ : Regs) → not (test ρ t) ≡ not (way F.flipped F.t ρ && way G.flipped G.t ρ) =
       λ ρ. ap not (m.1 ρ _ _ (F.says ρ) (G.says ρ)) in
-    kept_by f b.id F.t G.t t _ _ _ _ rest second met good near far F.row G.row empty
-      (fork_ends f second leaves met rest good far G).1 ends.0 fits.0 fits.1
+    kept_by f b.id F.t G.t t _ _ _ _ rest second met god near far F.row G.row empty
+      (fork_ends f second leaves met rest god far G).1 ends.0 fits.0 fits.1
       (λ ρ e.
         let p = nand_false _ _ (sym (ap not e) ∙ says ρ) in
         inr
-          (goes F.t F.flipped second met ρ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p.0,
-            goes G.t G.flipped rest met ρ ∙ ap (λ (x : Bool). some (cond x rest.id met.id)) p.1))
+          (goes F.t F.flipped second met ρ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p.0,
+            goes G.t G.flipped rest met ρ ∙ ap (λ (x : Bol). some (cond x rest.id met.id)) p.1))
       λ ρ e.
         let g₁ = goes F.t F.flipped second met ρ in
         let g₂ = goes G.t G.flipped rest met ρ in
         elim (nand_true _ _ (sym (ap not e) ∙ says ρ)) [
-          | inl p ↦ inl (g₁ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p)
-          | inr p ↦ inr (g₁ ∙ ap (λ (x : Bool). some (cond x second.id met.id)) p.0,
-              g₂ ∙ ap (λ (x : Bool). some (cond x rest.id met.id)) p.1)
+          | inl p ↦ inl (g₁ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p)
+          | inr p ↦ inr (g₁ ∙ ap (λ (x : Bol). some (cond x second.id met.id)) p.0,
+              g₂ ∙ ap (λ (x : Bol). some (cond x rest.id met.id)) p.1)
         ]
 
 pub Forks-holds : (f : Func) (b : Label) (t : Test) (met second : Label)

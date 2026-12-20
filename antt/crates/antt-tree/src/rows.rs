@@ -25,13 +25,13 @@ pub struct Row {
     /// of a `ruleset`: its members as written
     pub set: Vec<Member>,
     /// whoever can name it may unfold it; else its own module and those below it alone
-    pub unfoldable: bool,
+    pub unfoldable: bol,
     /// not marked `pub`
-    pub private: bool,
-    pub axiom: bool,
+    pub private: bol,
+    pub axiom: bol,
     /// an `abbrev` whose name may head a pattern
-    pub pattern: bool,
-    pub instance: bool,
+    pub pattern: bol,
+    pub instance: bol,
     /// of a field with an `open` line under it: the names listed; empty for `*`
     pub lends: Vec<Listed>,
 }
@@ -49,9 +49,9 @@ pub enum Kind {
         record: Item,
         index: u32,
         fixity: Option<Fixity>,
-        public: bool,
+        public: bol,
         /// an `open` line stands under it; whether that is `pub`
-        opened: Option<bool>,
+        opened: Option<bol>,
     },
     Lifted,
     Set,
@@ -82,7 +82,7 @@ pub enum Kernel {
 pub struct Implicit {
     pub name: String,
     /// `⦃x⦄`
-    pub instance: bool,
+    pub instance: bol,
 }
 
 /// How an implicit place is determined (s4 §4.11). `None` in a row: it is not, or the place is explicit or an instance.
@@ -144,7 +144,7 @@ pub struct Listed {
 pub struct Member {
     pub member: Item,
     /// marked `←`
-    pub back: bool,
+    pub back: bol,
     pub passes: Vec<Pass>,
 }
 

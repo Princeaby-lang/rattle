@@ -15,18 +15,18 @@ from Rattle.x86_processor.specs.Lemmas.User.Memory use
     same_slot, store_matches, view_matches
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use by_equality, cond_of_false, cond_of_true
+from RattleLemmas.Profs.Tests use by_equality, cond_of_false, cond_of_true
 from RattleLists.Cases use both_true, by_test, unless_true
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Buffered, CanAct, IsWithin, Store, after_action, seen_by, stores
 from RattleThreads.Kernel use bytes_in, filled_with
 from RattleThreads.Machine use word_at
-from RattleThreads.Proofs.Solo.Systems use by_option
+from RattleThreads.Profs.Solo.Systems use by_option
 from RattleThreads.Runs use is_buffered
-from RattleX86Process.Proofs.Memory use AllPrefetched-markMissed, view-enqueue, write_of_copyingTo
-from RattleX86Words.Proofs.Equality use beq_of_eq
-from RattleX86Words.Proofs.Lanes use ofBytes-eq-ofNat
-from RattleX86Words.Proofs.Lists use
+from RattleX86Process.Profs.Memory use AllPrefetched-markMissed, view-enqueue, write_of_copyingTo
+from RattleX86Words.Profs.Equality use beq_of_eq
+from RattleX86Words.Profs.Lanes use ofBytes-eq-ofNat
+from RattleX86Words.Profs.Lists use
     map_source, mem-flatten, mem-zip, mem_of_contains, not-any, passes_of_all, range'_bounds
 from X86.Base.Address use
     Bytes, Bytes-loc, Contents, Contents-holds, Contents-read, Contents-write, Loc, Loc-place,
@@ -42,15 +42,15 @@ from X86.Machine.Memory use
     noteWrites, pending, setPrefetched, view
 from X86.Machine.Processor use Isa
 from X86.Machine.Request use Req, Req-Ans
-from X86.Proofs.Basics use beq_false_of_ne, map_mem
-from X86.Proofs.Bytes use Contents-get_write, Contents-holds_place, drained_empty
+from X86.Profs.Basics use beq_false_of_ne, map_mem
+from X86.Profs.Bytes use Contents-get_write, Contents-holds_place, drained_empty
 from X86.State.Regs use Regs, UserRegs
 from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt, toNat_ofNat
 use X86.Std.List as L
 use X86.Std.Option
 from X86User.Machine.AddressSpace use
-    AddressSpace, Buffer, Buffer-accessible, Buffer-addresses, Buffer-loc, lookup
+    AddressSpace, Buffer, Buffer-accessible, Buffer-addresses, Buffer-loc, lokup
 from X86User.Machine.Interface use Event, Interface
 from X86User.Machine.Kernel use Kernel
 from X86User.Machine.KernelProg use KernelProg, KernelReq, KernelReq-Ans
@@ -60,10 +60,10 @@ from X86User.Machine.Step use
     UserMachine-copyingTo, UserStep, dropPrefetched, enqueueAll, fillFrames, isCopy
 from X86User.Machine.UserConfig use UserConfig
 from X86User.Machine.UserMachine use Pins, Thread, Threads-get, UserMachine, setThread
-from X86User.Proofs.Basics use forall_mem_map, mem_right
-from X86User.Proofs.Lent use fills_at
+from X86User.Profs.Basics use forall_mem_map, mem_right
+from X86User.Profs.Lent use fills_at
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -71,7 +71,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub places : Pages → (start size : ℕ) → Loc
 places pages start size = L.map (place_of pages) (L.range' start size)
 
-abbrev pub Throughout : (start size : ℕ) → (ℕ → Bool) → Type 0
+abbrev pub Throughout : (start size : ℕ) → (ℕ → Bol) → Type 0
 Throughout start size test =
     (address : ℕ) → start ≤ address → address < start + size → test address ≡ true
 
@@ -86,7 +86,7 @@ place_is_listed pages start size it listed =
     let inside = range'_bounds start size found.1 in (found.0, found.2, inside.0, inside.1)
 
 -- The stores that a thread buffers, all within an area.
-pub data Buffers (id : ThreadId) (area : ℕ → Bool) : (before after : Buffered) → Type 0 where
+pub data Buffers (id : ThreadId) (area : ℕ → Bol) : (before after : Buffered) → Type 0 where
   no_more : {now : Buffered} → Buffers id area now now
   first_piece : {before after : Buffered} (piece : Store)
       → CanAct before id (stores piece)
@@ -95,15 +95,15 @@ pub data Buffers (id : ThreadId) (area : ℕ → Bool) : (before after : Buffere
       → Buffers id area before after
 
 mod _ {space : AddressSpace} {pages : Pages} (has_pages : HasPages space pages) where
-  looked_up : (kind : AccessKind) (size start : ℕ)
+  loked_up : (kind : AccessKind) (size start : ℕ)
       → Throughout start size (has_right pages kind)
-      → let found = L.map (lookup space kind) (L.range' start size) in
+      → let found = L.map (lokup space kind) (L.range' start size) in
         (L.filterMap (λ it. it) found ≡ places pages start size)
         × (L.all found Option.isSome ≡ true)
-  looked_up _ zero _ _ = (refl, refl)
-  looked_up kind (suc size) start may =
-      let rest = looked_up kind size (suc start) λ address low high. may address omega omega in
-      rw (has_pages.looks_up kind start (may start omega omega))
+  loked_up _ zero _ _ = (refl, refl)
+  loked_up kind (suc size) start may =
+      let rest = loked_up kind size (suc start) λ address low high. may address omega omega in
+      rw (has_pages.loks_up kind start (may start omega omega))
         (ap (place_of pages start ∷◌) rest.0, rest.1)
 
   pub buffer_is_placed : (buffer : Buffer)
@@ -111,7 +111,7 @@ mod _ {space : AddressSpace} {pages : Pages} (has_pages : HasPages space pages) 
       → (Buffer-loc buffer space ≡ places pages (toNat buffer.start) buffer.size)
         × (Buffer-accessible buffer space ≡ true)
   unfolding Buffer-loc Buffer-accessible Buffer-addresses
-  buffer_is_placed buffer = looked_up buffer.kind buffer.size (toNat buffer.start)
+  buffer_is_placed buffer = loked_up buffer.kind buffer.size (toNat buffer.start)
 
 copy_is_ordered : (entry : BufferEntry)
     → BufferEntry-isWrite StoreKind.plain entry
@@ -248,7 +248,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
                   λ outside.
                     cond_of_false _ _ _ outside ∙ sym (cond_of_false _ _ _ (same_test ∙ outside)))
 
-  mod _ (id : ThreadId) (area : ℕ → Bool)
+  mod _ (id : ThreadId) (area : ℕ → Bol)
       (is_writable : (address : ℕ) → area address ≡ true → pages.is_writable address ≡ true) where
     abbrev IsInArea : Bytes → Type 0
     IsInArea bytes =
@@ -283,7 +283,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
             patch = right;
             is_writable = λ address written. is_writable address (within address written);
             is_ordered = is_ordered;
-            is_unordered = λ loose. loose;
+            is_unordered = λ lose. lose;
           },
           within,
           λ _. record {
@@ -361,7 +361,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
 
     mod _ (start : ℕ) (bytes : List Byte)
         (writable : Throughout start (L.length bytes) pages.is_writable) where
-      abbrev pub HasStored : (area : ℕ → Bool) (after : Memory ℕ) → Type 0
+      abbrev pub HasStored : (area : ℕ → Bol) (after : Memory ℕ) → Type 0
       HasStored area after =
           (new : Buffered) × Buffers id area middle new
           × MemoryMatches pages seat after new
@@ -388,7 +388,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
           let found = place_is_listed pages start _ it listed in
           (found.0, found.1, grind_qf only (found.2, found.3))
 
-      has_stored : (area : ℕ → Bool) (after : Memory ℕ)
+      has_stored : (area : ℕ → Bol) (after : Memory ℕ)
           → view after (Agent.processor slot)
             ≡ Contents-write (view real (Agent.processor slot)) whole
           → (new : Buffered) × Buffers id area middle new × MemoryMatches pages seat after new
@@ -430,7 +430,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
       {I : Interface} {κ : Type 0} (machine : UserMachine I κ) {seat : ℕ → Option ThreadId}
       {middle : Buffered} (matches : MemoryMatches pages seat machine.mem middle) (slot : ℕ)
       (id : ThreadId) (seated : seat slot ≡ some id) (start : ℕ) (bytes : List Byte)
-      (writable : Throughout start (L.length bytes) pages.is_writable) (area : ℕ → Bool) (loc : Loc)
+      (writable : Throughout start (L.length bytes) pages.is_writable) (area : ℕ → Bol) (loc : Loc)
       → ((address : ℕ) → area address ≡ true → pages.is_writable address ≡ true)
       → ((it : PAddr)
           → it ∈ Thread-pinnedForWrite (Threads-get machine.threads slot)

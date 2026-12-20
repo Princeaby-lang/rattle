@@ -17,9 +17,9 @@ from Rattle.flat_ir.specs.Meaning use State, number
 from Rattle.flat_ir.specs.Program use Placement, Program, is_jump_to, is_label, kind_at, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use IsSound
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -116,16 +116,16 @@ mod _ (program : Program) (position : ℕ) where
       → n ≤ limit
 
   -- It compares words, and gives this if the first is small enough.
-  abbrev pub Splits : (most : ℕ) (holds : Bool) → Type 0
+  abbrev pub Splits : (most : ℕ) (holds : Bol) → Type 0
   Splits most holds =
       ((op_at program op.a).class ≤ 8)
-      × ((placement : Placement) (now : State) (found : Bool)
+      × ((placement : Placement) (now : State) (found : Bol)
           → ((n : ℕ) → number program placement now op.width op.a ≡ some n → n ≤ most)
           → Gives program placement now position found
           → found ≡ holds)
 
   -- Where the test gave this, its first operand is no less.
-  abbrev pub IsAtLeast : (held : Bool) (least : ℕ) → Type 0
+  abbrev pub IsAtLeast : (held : Bol) (least : ℕ) → Type 0
   IsAtLeast held least =
       (placement : Placement) (now : State) (n : ℕ)
       → Gives program placement now position held
@@ -133,9 +133,9 @@ mod _ (program : Program) (position : ℕ) where
       → least ≤ n
 
   -- It gives this if the first is large enough.
-  abbrev pub Clears : (least : ℕ) (holds : Bool) → Type 0
+  abbrev pub Clears : (least : ℕ) (holds : Bol) → Type 0
   Clears least holds =
-      (placement : Placement) (now : State) (found : Bool)
+      (placement : Placement) (now : State) (found : Bol)
       → ((n : ℕ) → number program placement now op.width op.a ≡ some n → least ≤ n)
       → Gives program placement now position found
       → found ≡ holds
@@ -152,12 +152,12 @@ MaySettle old new = IsReady new × ((new ≡ old) ⊎ Settles (program_of old) (
 
 -- ## Merging
 
-abbrev pub flag_in : List Bool → (index : ℕ) → Bool
+abbrev pub flag_in : List Bol → (index : ℕ) → Bol
 flag_in flags index = get_or flags index false
 
-abbrev pub HasMarked : (is_clean : Bool) (old new old_variables new_variables : List Bool)
+abbrev pub HasMarked : (is_clean : Bol) (old new old_variables new_variables : List Bol)
     → Op
-    → (are_kept : Bool) → Type 0
+    → (are_kept : Bol) → Type 0
 HasMarked is_clean old new old_variables new_variables op are_kept =
     (new ≡ old ++ [ may_be_plain is_clean (flag_in old) (flag_in old_variables) op ])
     × (are_kept ≡ true

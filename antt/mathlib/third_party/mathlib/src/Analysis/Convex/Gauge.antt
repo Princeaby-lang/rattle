@@ -125,7 +125,7 @@ from mathlib.Prelude.Basic use
     set_of, upper_bounds, ⋃∈, ⋂◌, ⋃◌, ◌ᶜ, ◌≤⟨◌⟩◌, ◌⊆◌, ｛◌｝ˢ
 from mathlib.Prelude.Topology use
     Continuous, ContinuousAt, ContinuousAtᵖ, EMetricSpace-to_pseudo_emetric_space, Eventually,
-    Eventuallyᵖ, Filter-coded, Filter-complete_lattice, Ico-mem-nhds_lt, Ioo-mem-nhds_lt, IsOpen,
+    Eventuallyᵖ, Filter-coded, Filter-complete_lattice, Ico-mem-nhds_lt, Io-mem-nhds_lt, IsOpen,
     IsTopologicalAddGroup, T1Space, Tendsto, Tendstoᵖ, TopologicalSpace, UniformContinuous, ball,
     closed_ball, closure, frontier, gt-mem-nhds, interior, le_of_Tendsto, le_on_closure,
     mem-closure_of_Tendsto, mem-interior_iff_mem-nhds, mem_of_mem-nhds, nhds_within, ∀ᶠ, 𝓝<◌, 𝓝≥◌,
@@ -137,7 +137,7 @@ from mathlib.SolverAdapter.Reading use found, terms, ◌⨾◌
 from mathlib.SolverAdapter.Ring use by_ring
 use mathlib.Tactic.Linarith.Lemmas.Linarith
 from mathlib.Topology.Algebra.Group.Basic use neg-mem-nhds-zero
-from mathlib.Topology.Algebra.Group.Neighborhood use map-add_left_nhds-zero
+from mathlib.Topology.Algebra.Group.Neighborhod use map-add_left_nhds-zero
 from mathlib.Topology.Algebra.MulAction use ContinuousSMul, ContinuousSMul-continuous_const_smul
 from mathlib.Topology.Bornology.Absorbs use Absorbent, Absorbs
 from mathlib.Topology.Bornology.Real use Real-is_order_bornology
@@ -176,7 +176,7 @@ mod Filter where
 
 mod IsOpen where
   pub from mathlib.Topology.Closure.IsOpen use interior-eq
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.Separation.Basic.IsOpen use compl-singleton
 
 mod LipschitzWith where
@@ -220,12 +220,12 @@ mod Set where
   pub from mathlib.Data.Set.Insert.Set use
       mem-singleton_iff, singleton-subset_iff, subset-singleton_iff_eq
   pub from mathlib.Data.Set.Operations.Set use mem-of_pred, preimage
-  pub from mathlib.Order.Interval.Set.Defs.Set use Iio, mem-Ioi, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Iio, mem-Ioi, mem-Io
   pub from mathlib.Order.SetNotation.Set use mem-i_inter, mem-i_union
   pub from mathlib.Topology.Algebra.ConstMulAction.Set use smul-mem-nhds-zero_iff
   unfoldable pub from mathlib.Data.Set.Defs.Set use
       Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, diff, image, inter, singleton
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ico, Ioi, Io
 
   pub mod Nonempty where
     pub from mathlib.Data.Set.Defs.Set.Nonempty use fold
@@ -238,7 +238,7 @@ pub mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use id, le-comap, mono_left, mono_right
   pub from mathlib.Topology.Algebra.GroupWithZero.Tendsto use div, inv₀
   pub from mathlib.Topology.Algebra.MulAction.Tendsto use smul
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
 
 -- The Minkowski functional. Given a set `s` in a real vector space, `gauge s` is the functional
 -- which sends `x : E` to the smallest `r : ℝ` such that `x` is in `s` scaled by `r`.
@@ -434,14 +434,14 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : AddCommGroup E⦄ ⦃modE 
             λ q hx. Set.mem-of_pred.1 (lt_of_le_of_lt (gauge-le_of_mem (le_of_lt p) hx) q))
 
   pub set_of_pred-gauge-lt-eq : {s : Set E} (absorbs : Absorbent ℝ s) (a : ℝ)
-      → set_of (λ x. gauge s x <ᵖ a) ≡ ⋃∈ (Set.Ioo 𝟘 a) λ (r : ℝ). r • s
+      → set_of (λ x. gauge s x <ᵖ a) ≡ ⋃∈ (Set.Io 𝟘 a) λ (r : ℝ). r • s
   set_of_pred-gauge-lt-eq absorbs a = Set.ext λ x.
       (λ hx. Set.mem-i_union.1 (
           ∥∥₁_map (exists_lt_of_gauge-lt absorbs (Set.mem-of_pred.0 hx))
-            λ (b, (h0, (h1, hb))). (b, Set.mem-i_union.1 (∣ (Set.mem-Ioo.1 (h0, h1), hb) ∣₁))),
+            λ (b, (h0, (h1, hb))). (b, Set.mem-i_union.1 (∣ (Set.mem-Io.1 (h0, h1), hb) ∣₁))),
         λ h. obtain (Set.mem-i_union.0 h) λ r h1. obtain (Set.mem-i_union.0 h1) λ p hx.
           Set.mem-of_pred.1 (
-            lt_of_le_of_lt (gauge-le_of_mem (le_of_lt (Set.mem-Ioo.0 p).0) hx) (Set.mem-Ioo.0 p).1))
+            lt_of_le_of_lt (gauge-le_of_mem (le_of_lt (Set.mem-Io.0 p).0) hx) (Set.mem-Io.0 p).1))
 
   pub mem-open_segment_of_gauge-lt-one :
       {s : Set E} {x : E} (absorbs : Absorbent ℝ s) (hgauge : gauge s x < 𝟙)
@@ -741,9 +741,9 @@ mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : AddCommGroup E⦄ ⦃modE 
           → x ∈ interior s
           → Eventually (λ (r : ℝ). x ∈ᵖ r • s ∧ᵖ (𝟘 <ᵖ r ∧ᵖ r <ᵖ 𝟙)) (𝓝<◌ {α = ℝ} 𝟙)
       H₂ x hx = Filter.mp_mem (A x hx) (
-          Filter.mp_mem (Ioo-mem-nhds_lt (one-pos ⦃h = NeZero.char_zero_one⦄)) (
+          Filter.mp_mem (Io-mem-nhds_lt (one-pos ⦃h = NeZero.char_zero_one⦄)) (
             Filter.univ-mem' λ r.
-              unfold Set Set.Ioo ◌∈ᵖ◌ in
+              unfold Set Set.Io ◌∈ᵖ◌ in
               in_all₂ λ h1 h2.
                 in_and ((Set.mem-smul-Set_iff_inv-smul-mem₀ (ne_of_gt (h1 ⬝₀)) s x).1 h2) h1))
 
@@ -823,7 +823,7 @@ pub mod ContinuousAt where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : AddCommGroup E⦄ ⦃modE : Module ℝ E⦄
       ⦃tE : TopologicalSpace E⦄ where
     mod _ ⦃tagE : IsTopologicalAddGroup E⦄ ⦃csmE : ContinuousSMul ℝ E⦄ {s : Set E} where
-      -- If `s` is a convex neighborhood of the origin in a topological real vector space, then
+      -- If `s` is a convex neighborhod of the origin in a topological real vector space, then
       -- `gauge s` is continuous. If the ambient space is a normed space, then `gauge s` is
       -- Lipschitz continuous, see `Convex.lipschitz_gauge`.
       pub gauge :
@@ -858,7 +858,7 @@ pub mod Continuous where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : AddCommGroup E⦄ ⦃modE : Module ℝ E⦄
       ⦃tE : TopologicalSpace E⦄ where
     mod _ ⦃tagE : IsTopologicalAddGroup E⦄ ⦃csmE : ContinuousSMul ℝ E⦄ {s : Set E} where
-      -- If `s` is a convex neighborhood of the origin in a topological real vector space, then
+      -- If `s` is a convex neighborhod of the origin in a topological real vector space, then
       -- `gauge s` is continuous. If the ambient space is a normed space, then `gauge s` is
       -- Lipschitz continuous, see `Convex.lipschitz_gauge`.
       pub gauge : (hc : Convex ℝ s) (hs₀ : s ∈ 𝓝 (𝟘 {α = E})) → Continuous (Up.Gauge.gauge s)
@@ -909,7 +909,7 @@ pub mod ContinuousAt where
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : AddCommGroup E⦄ ⦃modE : Module ℝ E⦄
       ⦃tE : TopologicalSpace E⦄ where
     mod _ ⦃csmE : ContinuousSMul ℝ E⦄ {s : Set E} where
-      -- If `s` is a neighborhood of the origin, then `gauge s` is continuous at the origin.
+      -- If `s` is a neighborhod of the origin, then `gauge s` is continuous at the origin.
       -- See also `ContinuousAt.gauge`.
       pub gauge-zero : (hs : s ∈ 𝓝 (𝟘 {α = E})) → ContinuousAt (Up.Gauge.gauge s) 𝟘
       unfolding ContinuousAtᵖ

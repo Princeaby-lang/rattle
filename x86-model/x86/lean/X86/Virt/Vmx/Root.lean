@@ -4,12 +4,12 @@ module
 
 public import X86.Virt.Vmx.Msr
 
-/-! Instructions that are restricted in VMX root operation. SDM 3C 26.8. -/
+/-! Instructions that are restricted in VMX rot operation. SDM 3C 26.8. -/
 
 @[expose] public section
 namespace X86
 open Insn Sem
-namespace VmxRoot
+namespace VmxRot
 open Insn.SystemAccess
 
 def access : SystemAccess :=
@@ -30,5 +30,5 @@ def dispatch (i : Instr) : Sem Unit :=
   | .confidential .tdcall => ud
   | _ => i.dispatch
 
-end VmxRoot
+end VmxRot
 end X86

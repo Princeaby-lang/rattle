@@ -25,7 +25,7 @@ from Rattle.flat_rules.specs.Reading.Moving use Allowed, Facts, nothing
 from Rattle.o3_interface.specs.Lowered use IsFrom, MirState, Points, held_at
 from Rattle.o3_interface.specs.Names use gives_up, is_jump
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use assuming
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved, knowing_more
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved, knowing_more
 from Rattle.o3_tracking.specs.Activation use AreInFrame, Ends, Goes, Passed, setting
 from Rattle.o3_tracking.specs.Known use KeepsBlocksIn, Known, Scope, lending, with_loans, without
 from Rattle.o3_tracking.specs.Reading.Calling use IsCall, IsReply
@@ -37,11 +37,11 @@ from Rattle.o3_tracking.specs.Reading.Statements use IsAt
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, AreHidden, Loans
 from Rattle.wide_run.specs.Run use Bytes, call
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleLanguage.Syntax use Local
 from RattleLists.Cases use unless_true
-from RattleTables.Proofs.View use same_view
-from std.Bool use Bool, false, true
+from RattleTables.Profs.View use same_view
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -50,24 +50,24 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ (it : Run) where
   -- What a run has computed is earlier than where it is.
   pub gains_stay : {from : ℕ} {old new : State}
-      → ¬ (kind_at it.program from ≡ Kind.Loop)
+      → ¬ (kind_at it.program from ≡ Kind.Lop)
       → IsHere it from old
       → OnlyGains it from old new
       → (index : ℕ) → Stays it old new index
-  gains_stay {old} is_no_loop here gains index = λ word found.
+  gains_stay {old} is_no_lop here gains index = λ word found.
       let earlier =
         are_before it.program it.placement (symbol it) it.is_shaped old here.is_sound
-          (rw here.position is_no_loop) index word found in
+          (rw here.position is_no_lop) index word found in
       gains.values index (rw here.position at earlier) ∙ found
 
   pub has_after_gains :
       {from to : ℕ} (known : Known) (now : MirState) (regs : Regs) (new : State) (bytes : Bytes)
-      → ¬ (kind_at it.program from ≡ Kind.Loop)
+      → ¬ (kind_at it.program from ≡ Kind.Lop)
       → IsHere it from regs.state × IsHere it to new
       → OnlyGains it from regs.state new
       → HasLocals it known now regs bytes
       → HasLocals it known now (in_state it regs new) bytes
-  has_after_gains known _ _ _ bytes is_no_loop (here, there) gains =
+  has_after_gains known _ _ _ bytes is_no_lop (here, there) gains =
       has_after_values it known bytes
         (record {
           memory = grows_reflexive;
@@ -75,9 +75,9 @@ mod _ (it : Run) where
           hiding = λ _ _ hides. hides;
           bases = (here.base, there.base);
         })
-        (gains_stay is_no_loop here gains) (gains.variables, gains.hidden, refl)
+        (gains_stay is_no_lop here gains) (gains.variables, gains.hidden, refl)
 
-  grown : {known : Known} {may_change : ℕ → Bool} {now later : MirState} {bytes new : Bytes}
+  grown : {known : Known} {may_change : ℕ → Bol} {now later : MirState} {bytes new : Bytes}
       → Passed (this it) known.slots may_change now bytes later new
       → KeepsBlocksIn (this it) known now later
       → HasGrown (this it) known now later
@@ -96,11 +96,11 @@ mod _ (it : Run) where
     pub slots_are_in_frame : it.placement.may_call ≡ true → AreInFrame (this it) known.slots
     slots_are_in_frame may id part is_slot =
         let object = known.named id in
-        let (_, _, (room, found, above, below)) = settled.rest.slots_are_open id part is_slot in
-        part_is_in_frame it.is_running object room found valid _ _ (above, below) may
+        let (_, _, (rom, found, above, below)) = settled.rest.slots_are_open id part is_slot in
+        part_is_in_frame it.is_running object rom found valid _ _ (above, below) may
 
     pub leaves_after_call :
-        {from : ℕ} (taken : Taken) (may_change : ℕ → Bool) (regs : Regs) (bytes : Bytes)
+        {from : ℕ} (taken : Taken) (may_change : ℕ → Bol) (regs : Regs) (bytes : Bytes)
         (later : MirState) (back : State) (new : Bytes)
         → taken.registers ≤ from
         → back.base ≡ regs.state.base
@@ -129,7 +129,7 @@ mod _ (it : Run) where
       {points : Points (this it).mid} where
     -- It takes the words that came back.
     pub came_back :
-        {later : MirState} {regs : Regs} {ready : State} (mir : Bool) (results : List ℕ)
+        {later : MirState} {regs : Regs} {ready : State} (mir : Bol) (results : List ℕ)
         (new : Bytes) (Holds : Facts) (poised : IsPoised it from to number Sends Got regs ready)
         → IsReply (it.call.scene.names.callee number) results
         → ((back : State)
@@ -183,7 +183,7 @@ mod _ (it : Run) where
             (_, poised.is_next, ends regs bytes ready holds poised))
 
     pub after_line :
-        {later : MirState} {regs : Regs} {ready : State} (mir : Bool) (results : List ℕ)
+        {later : MirState} {regs : Regs} {ready : State} (mir : Bol) (results : List ℕ)
         (new : Bytes) (Holds : Facts) (poised : IsPoised it from to number Sends Got regs ready)
         → IsReply (it.call.scene.names.callee number) results
         → ((back : State)
@@ -211,7 +211,7 @@ mod _ (it : Run) where
       {from to number : ℕ} {Needs : Regs → Type 0} {Sends : Regs → List ℕ → Type 0}
       {Got : List ℕ → State → Type 0} (taken : Taken)
       → GetsPoised from to number Sends Got Needs
-      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Loop)
+      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Lop)
       → IsCall
           (reader_of it)
           taken
@@ -219,7 +219,7 @@ mod _ (it : Run) where
           (some to)
           number Needs Sends
           λ old results new. OnlyGains it from old.state new.state × Got results new.state
-  call_once_poised taken reaches (early, is_no_loop) = record {
+  call_once_poised taken reaches (early, is_no_lop) = record {
     finds = λ known now _ _ _ _ _ _ needs ends points scope _ fits lasts settled given rest.
         record {
           goes = λ is_running. assuming (this it) settled.steady.is_laid_out λ any_bytes valid.
@@ -254,7 +254,7 @@ mod _ (it : Run) where
                                 keeps.1 shows.0.1 in
                             came_back mir results new _ poised reply
                               (λ back (there, gains, got). (((passed.agrees,
-                                    has_after_gains known later regs back new is_no_loop
+                                    has_after_gains known later regs back new is_no_lop
                                       (here, there) gains has),
                                   lasts now regs bytes later _ new
                                     (leaves_after_call valid settled taken may_change regs bytes
@@ -279,7 +279,7 @@ mod _ (it : Run) where
       {from to number : ℕ} {Needs : Regs → Type 0} {Sends : Regs → List ℕ → Type 0}
       {Got : List ℕ → State → Type 0} (taken : Taken)
       → IsLine it from to number Sends Got Needs
-      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Loop)
+      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Lop)
       → IsCall
           (reader_of it)
           taken
@@ -301,15 +301,15 @@ mod _ (it : Run) where
         (OnlyGains it from old.state new.state × (new.hiding ≡ old.hiding)) × Got results new.state;
   }
 
-  abbrev pub lending_only : (lent : ℕ → Bool) → Allowed
+  abbrev pub lending_only : (lent : ℕ → Bol) → Allowed
   lending_only lent = record nothing { Address = λ address. lent address ≡ true }
 
   pub line_invokes :
       {from to number : ℕ} {Needs : Regs → Type 0} {Sends : Regs → List ℕ → Type 0}
       {Got : List ℕ → State → Type 0} (scope : Scope) (target : Local) (fewer : Loans)
-      (known : Known) (now : MirState) (lent : ℕ → Bool) (Given : Facts)
+      (known : Known) (now : MirState) (lent : ℕ → Bol) (Given : Facts)
       → IsLine it from to number Sends Got Needs
-      → ¬ (kind_at it.program from ≡ Kind.Loop)
+      → ¬ (kind_at it.program from ≡ Kind.Lop)
         × (is_jump (it.call.scene.names.callee number).action ≡ true)
         × (gives_up (it.call.scene.names.callee number) ≡ false)
       → ((regs : Regs) (bytes : Bytes) → Given regs bytes → Needs regs)
@@ -323,7 +323,7 @@ mod _ (it : Run) where
           scope target fewer
           (line_of from to number Sends Got)
           known now lent Given
-  line_invokes scope target fewer known now lent _ line (is_no_loop, jumps, stays) needs
+  line_invokes scope target fewer known now lent _ line (is_no_lop, jumps, stays) needs
         (is_free, among, hidden) avoids =
       record {
         calls = λ _ _ any_bytes settled valid ends. record {
@@ -348,13 +348,13 @@ mod _ (it : Run) where
                           (inl hidden) avoided.are_known
                           (λ local value pointer address is_home held low.
                             spared address
-                              ((avoided.rooms local value pointer address is_home held).0 low))
+                              ((avoided.roms local value pointer address is_home held).0 low))
                           (λ loan pointer i is_lent inside low.
                             spared _ ((avoided.lent loan pointer i is_lent inside).0 low))
                           (flat_obeys.has_with_fewer known now fewer regs bytes among shows.0.1) in
                       after_line line true results new _ poised (are_words.0, λ _. are_words.1)
                         (λ back (there, gains, got). ((passed.agrees,
-                            has_after_gains _ later regs back new is_no_loop (here, there) gains
+                            has_after_gains _ later regs back new is_no_lop (here, there) gains
                               has),
                           (((gains, refl), got), refl)))
                         ((rest

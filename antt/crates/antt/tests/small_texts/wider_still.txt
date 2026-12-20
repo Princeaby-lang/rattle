@@ -152,8 +152,8 @@ c6 m _ (cons n x v) = let k : ℕ = _ in let e : I k = mk n in c6 (id m) (id k) 
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Sing : ℕ → Type 0 where
   sing : (n : ℕ) → Sing n
 abbrev the {ℓ} : (A : Type ℓ) → A → A
@@ -173,14 +173,14 @@ k2 : ℕ → ℕ
 k2 zero = let g : (x y : (u v : Sing (elim ℕ.zero [ zero ↦ _ | suc k ↦ 0 ])) → ℕ) → ℕ = G in 0
 k2 (suc n) = let g : ((u v w : Sing (elim ℕ.zero [ zero ↦ _ | suc k ↦ k2 n ])) → ℕ) → ℕ = G3 in k2 n
 
-k3 : Bool → ℕ
+k3 : Bol → ℕ
 k3 b = suc (elim b [ true ↦ let g : (x y : (u v : Sing (elim ℕ.zero [ zero ↦ _ | suc k ↦ 0 ])) → ℕ) → ℕ = G in 0 | false ↦ 1 ])
 
 k4 : ℕ → (i j : 𝕀) → hcom 0 1 ℕ [ i = 0 ↦ _. ℕ | j = 0 ↦ _. ℕ | i = 1 ↦ _. ℕ ]
 k4 zero i j = (zero, zero)
 k4 (suc n) i j = (let y : ℕ = unfold one in one in n, n)
 
-k5 : (L : 𝕀 → Type 0) (u : (i : 𝕀) → L i) → Bool → Bool → (i : 𝕀) → hcom 0 1 (L i) [ i = 0 ↦ _. L i | i = 1 ↦ _. L i ]
+k5 : (L : 𝕀 → Type 0) (u : (i : 𝕀) → L i) → Bol → Bol → (i : 𝕀) → hcom 0 1 (L i) [ i = 0 ↦ _. L i | i = 1 ↦ _. L i ]
 k5 L u true c = λ i. (let y : L i = elim c [ true ↦ u i | false ↦ u i ] in u i, coe 1 0 (_. L i) (u i))
 k5 L u false c = λ j. (let y : L j = elim c [ true ↦ u j | _ ↦ u j ] in u j, coe 1 0 (_. L j) (u j))
 
@@ -243,7 +243,7 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 ◌≡◌ {A = A} a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
 data S : Type 0 where
   base : S
-  loop : base ≡ base
+  lop : base ≡ base
 lq : {a b : ℕ} → a ≡ b → ℕ
 lq {a} p = a
 li : (𝕀 → ℕ) → ℕ
@@ -252,9 +252,9 @@ two : ℕ → ℕ → ℕ
 two a b = a
 
 fine : (x : ℕ) (s : S) → ℕ
-fine x s = let m : ℕ = _ in two (li (λ j. let r : ℕ = elim s [ base ↦ m | loop i ↦ x ] in r)) (let e : Id ℕ m x = Id.refl in x)
+fine x s = let m : ℕ = _ in two (li (λ j. let r : ℕ = elim s [ base ↦ m | lop i ↦ x ] in r)) (let e : Id ℕ m x = Id.refl in x)
 g : (x : ℕ) (s : S) → ℕ
-g x s = let m : ℕ = _ in two (lq (λ j. let r : ℕ = elim s [ base ↦ m | loop i ↦ x ] in r)) (let e : Id ℕ m x = Id.refl in x)
+g x s = let m : ℕ = _ in two (lq (λ j. let r : ℕ = elim s [ base ↦ m | lop i ↦ x ] in r)) (let e : Id ℕ m x = Id.refl in x)
 === 26/Faces.antt
 data B : Type 0 where
   t f : B
@@ -315,57 +315,57 @@ open1 : S → B
 open1 s = let z : B = _ in (elim s as (λ _. B × B) [ pt k ↦ (t, z) | l i ↦ (t, t) ]).0
 data C : Type 0 where
   base : C
-  loop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
 open2 : C → B
-open2 s = let z : B = _ in (elim s as (λ _. B × B) [ base ↦ (_, z) | loop i ↦ (t, t) ]).0
+open2 s = let z : B = _ in (elim s as (λ _. B × B) [ base ↦ (_, z) | lop i ↦ (t, t) ]).0
 open3 : C → B
-open3 s = let z : B = _ in let y : B × B = elim s [ base ↦ (_, z) | loop i ↦ (t, t) ] in y.0
+open3 s = let z : B = _ in let y : B × B = elim s [ base ↦ (_, z) | lop i ↦ (t, t) ] in y.0
 -- unsolved
 open4 : C → B
-open4 s = let z : B = _ in let y : B × B = elim s [ base ↦ (t, t) | loop i ↦ (_, z) ] in y.0
+open4 s = let z : B = _ in let y : B × B = elim s [ base ↦ (t, t) | lop i ↦ (_, z) ] in y.0
 open5 : C → B
-open5 s = let z : B = _ in let y : B × B = elim s [ base ↦ (id _, z) | loop i ↦ (t, t) ] in y.0
+open5 s = let z : B = _ in let y : B × B = elim s [ base ↦ (id _, z) | lop i ↦ (t, t) ] in y.0
 open6 : C → C → B
-open6 s u = let z : B = _ in let y : B × B = elim s [ base ↦ (elim u [ base ↦ _ | loop j ↦ t ], z) | loop i ↦ (elim u [ base ↦ t | loop j ↦ t ], t) ] in y.0
+open6 s u = let z : B = _ in let y : B × B = elim s [ base ↦ (elim u [ base ↦ _ | lop j ↦ t ], z) | lop i ↦ (elim u [ base ↦ t | lop j ↦ t ], t) ] in y.0
 abbrev the : (A : Type 0) → A → A
 the A x = x
 after1 : C → B
-after1 s = let a : B = elim s [ base ↦ _ | loop j ↦ t ] in let z : B = _ in elim s [ base ↦ z | loop i ↦ t ]
+after1 s = let a : B = elim s [ base ↦ _ | lop j ↦ t ] in let z : B = _ in elim s [ base ↦ z | lop i ↦ t ]
 after2 : C → B
-after2 s = let z : B = _ in two (elim s [ base ↦ z | loop i ↦ t ]) (the B (elim s [ base ↦ _ | loop j ↦ t ]))
+after2 s = let z : B = _ in two (elim s [ base ↦ z | lop i ↦ t ]) (the B (elim s [ base ↦ _ | lop j ↦ t ]))
 -- rejected CannotInfer
 after3 : C → B → B
-after3 s t = elim s [ base ↦ _ | loop j ↦ t ]
-after3 s f = let z : B = _ in elim s [ base ↦ z | loop i ↦ t ]
+after3 s t = elim s [ base ↦ _ | lop j ↦ t ]
+after3 s f = let z : B = _ in elim s [ base ↦ z | lop i ↦ t ]
 after4 : C → B
-after4 s = let z : B = _ in two (elim s [ base ↦ _ | loop j ↦ t ]) (the B (elim s [ base ↦ z | loop i ↦ t ]))
+after4 s = let z : B = _ in two (elim s [ base ↦ _ | lop j ↦ t ]) (the B (elim s [ base ↦ z | lop i ↦ t ]))
 after5 : C → C → B
-after5 s u = let z : B = _ in elim s [ base ↦ two z (the B (elim u [ base ↦ _ | loop j ↦ t ])) | loop i ↦ t ]
+after5 s u = let z : B = _ in elim s [ base ↦ two z (the B (elim u [ base ↦ _ | lop j ↦ t ])) | lop i ↦ t ]
 after6 : C → B → B
-after6 s u = let z : B = _ in elim u [ t ↦ elim s [ base ↦ _ | loop j ↦ t ] | f ↦ elim s [ base ↦ z | loop i ↦ t ] ]
+after6 s u = let z : B = _ in elim u [ t ↦ elim s [ base ↦ _ | lop j ↦ t ] | f ↦ elim s [ base ↦ z | lop i ↦ t ] ]
 -- rejected CannotInfer
 after7 : C → B
-after7 s = let y : B = _ in let a : B = elim t [ t ↦ y | f ↦ t ] in let e : Eq y t = rfl in let z : B = _ in elim s [ base ↦ z | loop i ↦ t ]
+after7 s = let y : B = _ in let a : B = elim t [ t ↦ y | f ↦ t ] in let e : Eq y t = rfl in let z : B = _ in elim s [ base ↦ z | lop i ↦ t ]
 after8 : C → B
-after8 s = let z : B = _ in let r : B = elim s [ base ↦ z | loop i ↦ t ] in let a : B = elim s [ base ↦ _ | loop j ↦ t ] in r
+after8 s = let z : B = _ in let r : B = elim s [ base ↦ z | lop i ↦ t ] in let a : B = elim s [ base ↦ _ | lop j ↦ t ] in r
 -- rejected CannotInfer
 behind1 : C → B
-behind1 s = let z : B = _ in id (elim s [ base ↦ z | loop i ↦ t ])
+behind1 s = let z : B = _ in id (elim s [ base ↦ z | lop i ↦ t ])
 behind2 : C → B
-behind2 s = let z : B = _ in two {A = Eq z t} (elim s [ base ↦ z | loop i ↦ t ]) rfl
+behind2 s = let z : B = _ in two {A = Eq z t} (elim s [ base ↦ z | lop i ↦ t ]) rfl
 -- rejected BoundaryMismatch
 behind3 : C → B
-behind3 s = let z : B = _ in two {A = Eq z f} (elim s [ base ↦ z | loop i ↦ t ]) rfl
+behind3 s = let z : B = _ in two {A = Eq z f} (elim s [ base ↦ z | lop i ↦ t ]) rfl
 -- rejected CannotInfer
 behind4 : C → B
-behind4 s = let z : B = _ in let y : B = _ in two {A = Eq z t} (elim s [ base ↦ sel z y | loop i ↦ t ]) rfl
+behind4 s = let z : B = _ in let y : B = _ in two {A = Eq z t} (elim s [ base ↦ sel z y | lop i ↦ t ]) rfl
 === 26/FacesAndParts.antt
 data N : Type 0 where
   z : N
   s : N → N
 data C : Type 0 where
   base : C
-  loop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
 data Eq {A : Type 0} (a : A) : A → Type 0 where
   rfl : Eq a a
 abbrev two : {A : Type 0} → N → A → N
@@ -373,26 +373,26 @@ two a b = a
 
 -- rejected CannotInfer
 p1 : C → N
-p1 c = let a : N = _ in let r : N = elim c [ base ↦ a | loop i ↦ s z ] in let e : Eq a (s _) = rfl in r
+p1 c = let a : N = _ in let r : N = elim c [ base ↦ a | lop i ↦ s z ] in let e : Eq a (s _) = rfl in r
 -- rejected CannotInfer
 p2 : C → N
-p2 c = let a : N = _ in two {A = Eq a (s _)} (elim c [ base ↦ a | loop i ↦ s z ]) rfl
+p2 c = let a : N = _ in two {A = Eq a (s _)} (elim c [ base ↦ a | lop i ↦ s z ]) rfl
 -- rejected CannotInfer
 p3 : C → N
-p3 c = let a : N × N = _ in let r : N = elim c [ base ↦ a.1 | loop i ↦ z ] in let e : Eq a.0 z = rfl in r
+p3 c = let a : N × N = _ in let r : N = elim c [ base ↦ a.1 | lop i ↦ z ] in let e : Eq a.0 z = rfl in r
 -- rejected CannotInfer
 p4 : C → N
-p4 c = let a : N × N = _ in elim c [ base ↦ let e : Eq a.0 z = rfl in a.1 | loop i ↦ z ]
+p4 c = let a : N × N = _ in elim c [ base ↦ let e : Eq a.0 z = rfl in a.1 | lop i ↦ z ]
 p5 : C → N
-p5 c = let a : N = _ in let r : N = elim c [ base ↦ a | loop i ↦ s z ] in let b : N = _ in let e : Eq a (s b) = rfl in let f : Eq b z = rfl in r
+p5 c = let a : N = _ in let r : N = elim c [ base ↦ a | lop i ↦ s z ] in let b : N = _ in let e : Eq a (s b) = rfl in let f : Eq b z = rfl in r
 p6 : C → N
-p6 c = let a : N = _ in elim c [ base ↦ let e : Eq a (s _) = rfl in a | loop i ↦ s z ]
+p6 c = let a : N = _ in elim c [ base ↦ let e : Eq a (s _) = rfl in a | lop i ↦ s z ]
 -- rejected CannotInfer
 p7 : C → N → N
-p7 c n = let a : N → N = _ in let r : N = elim c [ base ↦ a n | loop i ↦ s n ] in let e : Eq a (λ x. s _) = rfl in r
+p7 c n = let a : N → N = _ in let r : N = elim c [ base ↦ a n | lop i ↦ s n ] in let e : Eq a (λ x. s _) = rfl in r
 -- rejected CannotInfer
 p8 : C → N
-p8 c = let a : N = _ in let r : N = elim c [ base ↦ a | loop i ↦ s z ] in let b : N = _ in let e : Eq a b = rfl in r
+p8 c = let a : N = _ in let r : N = elim c [ base ↦ a | lop i ↦ s z ] in let b : N = _ in let e : Eq a b = rfl in r
 === 26/FacesAndRows.antt
 data N : Type 0 where
   z : N
@@ -481,22 +481,22 @@ data E : T → Type 0 where
   e : (s : S) (q : IsT _) → E (two (elim s [ pa ↦ valT q | pb ↦ valT q | ln x ↦ valT q ]) q)
 data C : Type 0 where
   base : C
-  loop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]
 -- rejected CannotInfer
 n1 : C → C → ℕ
-n1 x w = let y : ℕ = _ in elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | loop j ↦ zero ] in zero) | loop i ↦ y ]
+n1 x w = let y : ℕ = _ in elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | lop j ↦ zero ] in zero) | lop i ↦ y ]
 -- rejected CannotInfer
 n2 : C → C → ℕ
-n2 x w = elim x [ base ↦ (let z : ℕ = _ in elim w [ base ↦ z | loop j ↦ zero ]) | loop i ↦ elim w [ base ↦ zero | loop j ↦ zero ] ]
+n2 x w = elim x [ base ↦ (let z : ℕ = _ in elim w [ base ↦ z | lop j ↦ zero ]) | lop i ↦ elim w [ base ↦ zero | lop j ↦ zero ] ]
 -- rejected CannotInfer
 n3 : C → C → ℕ
-n3 x w = let y : ℕ = _ in elim x [ base ↦ zero | loop i ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | loop j ↦ zero ] in y) ]
+n3 x w = let y : ℕ = _ in elim x [ base ↦ zero | lop i ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | lop j ↦ zero ] in y) ]
 -- rejected CannotInfer
 n4 : C → C → ℕ
-n4 x w = let y : ℕ = _ in elim x [ base ↦ (let z : ℕ = _ in let u : ℕ = _ in let r : ℕ = elim w [ base ↦ z | loop j ↦ zero ] in u) | loop i ↦ y ]
+n4 x w = let y : ℕ = _ in elim x [ base ↦ (let z : ℕ = _ in let u : ℕ = _ in let r : ℕ = elim w [ base ↦ z | lop j ↦ zero ] in u) | lop i ↦ y ]
 -- rejected CannotInfer
 n5 : C → C → ℕ
-n5 x w = elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | loop j ↦ zero ] in z) | loop i ↦ zero ]
+n5 x w = elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | lop j ↦ zero ] in z) | lop i ↦ zero ]
 data Eq (a : ℕ) : ℕ → Type 0 where
   rfl : Eq a a
 abbrev sel : ℕ → ℕ → ℕ
@@ -504,14 +504,14 @@ sel zero x = x
 sel (suc n) x = n
 -- rejected CannotInfer
 n6 : C → C → ℕ
-n6 x w = let y : ℕ = _ in let r : ℕ = elim x [ base ↦ (let z : ℕ = _ in let e : Eq (sel y z) zero = rfl in elim w [ base ↦ z | loop j ↦ zero ]) | loop i ↦ elim w [ base ↦ zero | loop j ↦ zero ] ] in let e : Eq y zero = rfl in r
+n6 x w = let y : ℕ = _ in let r : ℕ = elim x [ base ↦ (let z : ℕ = _ in let e : Eq (sel y z) zero = rfl in elim w [ base ↦ z | lop j ↦ zero ]) | lop i ↦ elim w [ base ↦ zero | lop j ↦ zero ] ] in let e : Eq y zero = rfl in r
 n7 : C → C → ℕ
-n7 x w = elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | loop j ↦ zero ] in let e : Eq z zero = rfl in r) | loop i ↦ elim w [ base ↦ zero | loop j ↦ zero ] ]
+n7 x w = elim x [ base ↦ (let z : ℕ = _ in let r : ℕ = elim w [ base ↦ z | lop j ↦ zero ] in let e : Eq z zero = rfl in r) | lop i ↦ elim w [ base ↦ zero | lop j ↦ zero ] ]
 n8 : ℕ → C → ℕ
-n8 x w = let a : ℕ = elim w [ base ↦ _ | loop j ↦ zero ] in elim x [ zero ↦ (let z : ℕ = _ in elim w [ base ↦ z | loop j ↦ zero ]) | suc i ↦ i ]
+n8 x w = let a : ℕ = elim w [ base ↦ _ | lop j ↦ zero ] in elim x [ zero ↦ (let z : ℕ = _ in elim w [ base ↦ z | lop j ↦ zero ]) | suc i ↦ i ]
 -- rejected CannotInfer
 n9 : ℕ → C → ℕ
-n9 x w = elim x [ zero ↦ (let z : ℕ = _ in elim w [ base ↦ z | loop j ↦ zero ]) | suc i ↦ elim w [ base ↦ _ | loop j ↦ zero ] ]
+n9 x w = elim x [ zero ↦ (let z : ℕ = _ in elim w [ base ↦ z | lop j ↦ zero ]) | suc i ↦ elim w [ base ↦ _ | lop j ↦ zero ] ]
 abbrev id : ℕ → ℕ
 id x = x
 -- rejected ConstructorOfWrongType
@@ -520,19 +520,19 @@ both y r e = r
 
 -- rejected CannotInfer
 n11 : C → C → ℕ
-n11 x w = id (elim x [ base ↦ (let z : ℕ = _ in elim w [ base ↦ z | loop j ↦ zero ]) | loop i ↦ elim w [ base ↦ zero | loop j ↦ zero ] ])
+n11 x w = id (elim x [ base ↦ (let z : ℕ = _ in elim w [ base ↦ z | lop j ↦ zero ]) | lop i ↦ elim w [ base ↦ zero | lop j ↦ zero ] ])
 === 26/Flat.antt
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data V : ℕ → Type 0 where
   nil : V zero
   cons : {n : ℕ} → ℕ → V n → V (suc n)
 data S : Type 0 where
   base : S
-  loop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
 data W : Type 0 where
   leaf : W
   node : (ℕ → W) → W
@@ -555,7 +555,7 @@ h1 : (n : ℕ) → V n → ℕ
 h1 n v = suc (elim v as (λ k _. ℕ) [ nil ↦ zero | cons x (w → r) ↦ add x r ])
 
 h2 : S → ℕ → ℕ
-h2 s n = suc (elim s as (λ _. ℕ) [ base ↦ n | loop i ↦ n ])
+h2 s n = suc (elim s as (λ _. ℕ) [ base ↦ n | lop i ↦ n ])
 
 h3 : W → ℕ
 h3 w = suc (elim w as (λ _. ℕ) [ leaf ↦ zero | node (f → r) ↦ r (suc zero) ])
@@ -566,15 +566,15 @@ h4 h = suc (elim h [ has n ↦ tg n ])
 h5 : (n : ℕ) → add n zero ≡ n
 h5 n = let p : add n zero ≡ n = elim n as (λ k. add k zero ≡ k) [ zero ↦ λ _. zero | suc (k → r) ↦ rw (r) ] in p
 
-h6 : (a0 b0 c0 d0 e0 f0 g0 h0 i0 j0 : Bool) → ℕ
+h6 : (a0 b0 c0 d0 e0 f0 g0 h0 i0 j0 : Bol) → ℕ
 h6 a0 b0 c0 d0 e0 f0 g0 h0 i0 j0 = suc (elim a0 [ false ↦ zero | true ↦ elim b0 [ false ↦ zero | true ↦ elim c0 [ false ↦ zero | true ↦ elim d0 [ false ↦ zero | true ↦ elim e0 [ false ↦ zero | true ↦ elim f0 [ false ↦ zero | true ↦ elim g0 [ false ↦ zero | true ↦ elim h0 [ false ↦ zero | true ↦ elim i0 [ false ↦ zero | true ↦ elim j0 [ false ↦ zero | true ↦ suc zero ] ] ] ] ] ] ] ] ] ])
 
-h7 : (b : Bool) (x : elim b [ true ↦ ℕ | false ↦ Bool ]) → ℕ
+h7 : (b : Bol) (x : elim b [ true ↦ ℕ | false ↦ Bol ]) → ℕ
 h7 true x = x
 h7 false x = let y : ℕ = _ in let e : y ≡ zero = λ _. zero in elim x [ true ↦ y | false ↦ suc y ]
 === 26/Groups.antt
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data T : Type 0 where
   o : T
   n : T → T → T
@@ -587,22 +587,22 @@ ix {t} _ = t
 K : T → T
 K x = x
 
-g1 : T → Bool → T
+g1 : T → Bol → T
 g1 o c = o
 g1 (n x y) c = let m = λ (a b d : I (let k : _ → _ → _ → T = λ (e f h : I (elim c [ true ↦ the T x | false ↦ y ])). the T x in k (mk _) (mk _) (mk _))). the T (g1 x c) in m (mk _) (mk _) (mk _)
 
-g2 : T → Bool → T
+g2 : T → Bol → T
 g2 o c = o
 g2 (n x y) c = let m = λ (a b : I (let k : _ → _ → T = λ (e f : I (g2 x c)). the T (g2 y c) in k (mk _) (mk _))). the T (ix a) in m (mk _) (mk _)
 
 g3 : T → T → T
 g3 x y = elim x [ o ↦ the T y | n u v ↦ let m = λ (a b d : I (let k : _ → _ → _ → T = λ (e f h : I (elim u [ o ↦ the T v | n p q ↦ p ])). the T v in k (mk _) (mk _) (mk _))). the T (ix b) in m (mk _) (mk _) (mk _) ]
 
-g4 : Bool → T → T
+g4 : Bol → T → T
 g4 true x = x
 g4 false x = let m = λ (a b : (e f : I (elim x [ o ↦ the T o | n p q ↦ q ])) → I (elim x [ o ↦ the T o | n p q ↦ p ])). the T o in m (λ _ _. mk _) (λ _ _. mk _)
 
-g5 : T → Bool → T
+g5 : T → Bol → T
 g5 o c = o
 g5 (n x y) c = let m = λ (a b d : I (let k : _ → _ → _ → T = λ (e f h : I (w x)). the T (w y) in k (mk _) (mk _) (mk _))). the T (w (g5 y c)) in m (mk _) (mk _) (mk _)
   where
@@ -621,7 +621,7 @@ data Is : N → Type 0 where
   is : (n : N) → Is n
 data S : Type 0 where
   base : S
-  loop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
 mk : N → R
 mk n = record { x = n }
 
@@ -634,7 +634,7 @@ module _ (a : N) (r : T (elim a as (λ _. N) [ z ↦ z | s (k → h) ↦ h ])) w
   d2 : N → N
   d2 z = u2
   d2 (s n) = d2 n
-module _ (c : S) (b : Is (elim c [ base ↦ z | loop i ↦ z ])) where
+module _ (c : S) (b : Is (elim c [ base ↦ z | lop i ↦ z ])) where
   module _ (a : N) (e : Is (elim a [ z ↦ z | _ ↦ s z ])) where
     open mk a use {x as u3}
     data D3 : Type 0 where
@@ -1076,12 +1076,12 @@ K : ℕ → ℕ
 K x = x
 abbrev num : ℕ → C
 num i = record { id = K i; args = K i }
-abbrev looker : ℕ → ℕ → L
-looker k i = record { callee = record { id = (num i).id; args = (num i).args }; k = k }
+abbrev loker : ℕ → ℕ → L
+loker k i = record { callee = record { id = (num i).id; args = (num i).args }; k = k }
 G : L → ℕ
 G l = zero
 data D : C → ℕ → Type 0 where
-  d : (i k : ℕ) → D (looker k i).callee (G (looker k i))
+  d : (i k : ℕ) → D (loker k i).callee (G (loker k i))
 P : C → ℕ → Type 0
 P c s = ℕ
 p : (c : C) (s : ℕ) → P c s
@@ -1096,7 +1096,7 @@ data E : ℕ → ℕ → Type 0 where
 g : (c s : ℕ) → E c s → ℕ
 g _ _ (e i k) = k
 data F : ℕ → ℕ → Type 0 where
-  e' : (i k : ℕ) → F (looker k i).callee.id (K k)
+  e' : (i k : ℕ) → F (loker k i).callee.id (K k)
 h : (c s : ℕ) → F c s → ℕ
 h _ _ (e' i k) = k
 abbrev rc : ℕ → ℕ → C
@@ -1197,14 +1197,14 @@ three (sw x y (bc z bn) i) = ?
 
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 
 -- rejected BoundaryMismatch
 u : S¹ → ℕ → ℕ
 u base zero = ?
 u base (suc n) = suc n
-u (loop i) zero = ?
-u (loop i) (suc n) = zero
+u (lop i) zero = ?
+u (lop i) (suc n) = zero
 === 28/antt-project.json
 {"name": "small", "src": "."}
 === 28/Lib.antt
@@ -1296,7 +1296,7 @@ module _ (c d k : ℕ) (l1 : (n : ℕ) (x : V n) → Path ℕ (len (vc n x)) c) 
   two : Path ℕ (len (rep 2)) d
   two = simp (l1, l2)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   one : Path ℕ (len (rep 1)) d
   one = simp (l1, l2)
 
@@ -1306,7 +1306,7 @@ module _ (c d k : ℕ) (l1 : (n : ℕ) (x : V n) → Path ℕ (len (vc n x)) c) 
   lists : Path ℕ (size (upto 2)) d
   lists = simp (m1, m2)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   open_end : Path ℕ (len (rep (suc (suc k)))) d
   open_end = simp (l1, l2)
 
@@ -1380,7 +1380,7 @@ by_simp_name h = let n : N = _ in let instance o = mk n in simp leq (tell n Id.r
 by_rw_back : C z → Path N (gg z) z
 by_rw_back h = let n : N = _ in let instance o = mk n in rw⁻¹ (← leq, h) (tell n Id.refl)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 in_a_row : C z → Path N (gg z) z
 in_a_row h = let n : N = _ in let instance o = mk n in first_of (hlevel, rw (leq, h))
 
@@ -1397,8 +1397,8 @@ written h = let n : N = z in let instance o = mk n in rw (leq, h) (tell n Id.ref
 told_later : C z → Path N (gg z) z
 told_later h = let n : N = _ in let instance o = mk n in let e : Path N (gg z) z = rw (leq, h) (tell z Id.refl) in let k : Path N z z = tell n Id.refl in e
 
-no_look_up : C z → Path N (gg z) z
-no_look_up h = let n : N = _ in let instance o = mk n in rw (leq ⦃c = h⦄) (tell n Id.refl)
+no_lok_up : C z → Path N (gg z) z
+no_lok_up h = let n : N = _ in let instance o = mk n in rw (leq ⦃c = h⦄) (tell n Id.refl)
 === 31/antt-project.json
 {"name": "small", "src": ".", "native-extensions": ["nat"]}
 === 31/Lib.antt
@@ -1504,9 +1504,9 @@ module _ (ev sum : (N → N) → N) (w abs c : N → N) (Lt Le Q : N → N → T
   bound_outside : (b : N → N) (h : Lt z k) → (ev (λ i. w (c (b i))) ≡ z → P z) → w (sum (λ i. c (b i))) ≡ z → P z
   bound_outside b h = search only (eq, lt, le, h)
 
-  -- rejected NoProofFound
-  no_proof : (b : N → N) → P (w (sum (λ i. c (b i)))) → P (ev (λ i. w (c (b i))))
-  no_proof = search only (eq, lt, le)
+  -- rejected NoProfFound
+  no_prof : (b : N → N) → P (w (sum (λ i. c (b i)))) → P (ev (λ i. w (c (b i))))
+  no_prof = search only (eq, lt, le)
 === 32/CarriedInABody.antt
 use Prim.Native.Nat.{ℕ}
 
@@ -1514,15 +1514,15 @@ infix 4 ◌≡◌
 abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 ◌≡◌ {A = A} a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 record R (a : ℕ) : Type 0 where
   x : ℕ
 
 record R2 (a : ℕ) : Type 0 where
   x : ℕ
-  y : Bool
+  y : Bol
 
 record Nest (a : ℕ) : Type 0 where
   inner : R a
@@ -1557,7 +1557,7 @@ getn-mkn : (a k : ℕ) → getn a (mkn a k) ≡ k
 unfolding getn mkn mk
 getn-mkn a k = λ i. k
 
-f : Bool → (a b c : ℕ) → a ≡ b → ℕ
+f : Bol → (a b c : ℕ) → a ≡ b → ℕ
 f true a b c e = get b (rw e at (mk a c))
 f false a b c e = 0
 
@@ -1615,7 +1615,7 @@ under : (P : ℕ → Type 0) (a b c : ℕ) (e : a ≡ b) → P c → P (f true a
 unfolding f
 under P a b c e h = search (← e, get-mk)
 
--- rejected NoProofFound
+-- rejected NoProfFound
 other : (a b c d : ℕ) (e : a ≡ b) → f true a b c e ≡ d
 unfolding f
 other a b c d e = search (← e, get-mk)
@@ -1673,7 +1673,7 @@ module _ (Q : (ℕ → ℕ) → Type 0) (P : List ℕ → Type 0) (R : ℕ → T
   an_equation : Q (twice (twice (reading at (codes xs)))) → ys ≡ xs → codes xs ≡ map (λ s. s.code) ys
   an_equation = grind
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   another_field : Q (twice (twice (reading at (codes xs)))) → ys ≡ xs → P (codes xs) → P (map (λ s. s.size) ys)
   another_field = grind
 === 32/Lib.antt
@@ -1698,8 +1698,8 @@ data List (A : Type 0) : Type 0 where
   nil : List A
   cons : A → List A → List A
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 at_0 : (u : ℕ → ℕ) (P : ℕ → Type 0) (n : List ℕ) (a : ℕ) → ((k : ℕ) → P k → Path ℕ (u k) a) → ((X : Type 0) → X) → ℕ
 at_0 u P n a l any = let p : (k : List ℕ) → P (w k) = any _ in let any : ℕ = 0 in let r : Path ℕ (u (w n)) a = l _ (search p) in 0
@@ -1803,16 +1803,16 @@ module _ (A : Type 0) (p : A ≡ ℕ) (z : ℕ → A) (P : ℕ → Type 0) (c : 
   by_rw : P (c (f (g2 a)) b) → P (c (last less (f (g1 a))) b)
   by_rw h = rw s1 h
 
-  -- rejected NoProofFound
-  no_proof : P (c (last less (named a)) b) → P (c (last less (f a)) b)
-  no_proof h = search (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12)
+  -- rejected NoProfFound
+  no_prof : P (c (last less (named a)) b) → P (c (last less (f a)) b)
+  no_prof h = search (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12)
 === 32/ManyBinders.antt
 use Prim.Native.Nat.{ℕ, zero, suc, ◌≤◌}
 abbrev Al : ℕ → ℕ → Type 0
 Al a zero = a ≤ 0
 Al a (suc n) = (b : ℕ) → b ≤ a → Al b n
 
--- rejected NoProofFound
+-- rejected NoProfFound
 x : (a : ℕ) → Al a 1500
 x a = search
 === 32/MotivesByOtherNames.antt
@@ -1872,11 +1872,11 @@ by_simp h Q e y t = simp e t
 an_applied_motive : (h : Two → Two) (Q : Two → Type 0) → ((x : Two) → Q (f h x)) → (y : Two) → Q (applied h y)
 an_applied_motive h Q at y = search at
 
--- rejected NoProofFound
+-- rejected NoProfFound
 apart : (h : Two → Two) (Q : Two → Type 0) → ((x : Two) → Q (f h x)) → (y : Two) → Q (other h y)
 apart h Q at y = search at
 
--- rejected NoProofFound
+-- rejected NoProfFound
 apart_at_sight : (Q : Two → Type 0) → ((x : Two) → Q (p x)) → (y : Two) → Q (r y)
 apart_at_sight Q at y = search at
 === 32/ShownAtAFamily.antt
@@ -1886,27 +1886,27 @@ data List (A : Type 0) : Type 0 where
   nil : List A
   cons : A → List A → List A
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev Fam : Bool → Type 0
+abbrev Fam : Bol → Type 0
 Fam true = ℕ
-Fam false = Bool
+Fam false = Bol
 
-g : (b : Bool) → Fam b → ℕ
+g : (b : Bol) → Fam b → ℕ
 g b x = 0
 
 f : ℕ → ℕ
 f h = 0
 
-abbrev ap : (Bool → ℕ) → Bool → ℕ
+abbrev ap : (Bol → ℕ) → Bol → ℕ
 ap h b = h b
 
-abbrev ap2 : (Bool → Bool → ℕ) → Bool → ℕ
+abbrev ap2 : (Bol → Bol → ℕ) → Bol → ℕ
 ap2 h b = h b b
 
 abbrev Len : ℕ → Type 0
-Len zero = Bool
+Len zero = Bol
 Len (suc n) = ℕ
 
 h : (n : ℕ) → Len n → ℕ
@@ -1915,11 +1915,11 @@ h n x = 0
 abbrev apn : (ℕ → ℕ) → ℕ → ℕ
 apn k n = k n
 
-l : (b : Bool) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0
+l : (b : Bol) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0
 unfolding g
 l b x = λ i. 0
 
-l2 : (b : Bool) (x : Fam b) → Path ℕ (ap2 (λ u v. g b x) b) 0
+l2 : (b : Bol) (x : Fam b) → Path ℕ (ap2 (λ u v. g b x) b) 0
 unfolding g
 l2 b x = λ i. 0
 
@@ -1927,21 +1927,21 @@ l3 : (n : ℕ) (x : Len n) → Path ℕ (apn (λ u. h n x) n) 0
 unfolding h
 l3 n x = λ i. 0
 
-l4 : (b : Bool) (x y : Fam b) → Path ℕ (ap (λ u. g b x + g b y) b) 0
+l4 : (b : Bol) (x y : Fam b) → Path ℕ (ap (λ u. g b x + g b y) b) 0
 unfolding g
 l4 b x y = λ i. 0
 
-back : (b : Bool) (x : Fam b) → Path ℕ 0 (ap (λ u. g b x) b)
+back : (b : Bol) (x : Fam b) → Path ℕ 0 (ap (λ u. g b x) b)
 unfolding g
 back b x = λ i. 0
 
 t : (k : ℕ) → Path ℕ (f (g true k)) (f 0)
 t k = search l
 
-t_false : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+t_false : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 t_false k = search l
 
-t_variable : (b : Bool) (k : Fam b) → Path ℕ (f (g b k)) (f 0)
+t_variable : (b : Bol) (k : Fam b) → Path ℕ (f (g b k)) (f 0)
 t_variable b k = search l
 
 t2 : (k : ℕ) → Path ℕ (f (g true k)) (f 0)
@@ -1964,60 +1964,60 @@ use Prim.Native.Nat.{ℕ, zero, suc, ◌+◌}
 data List (A : Type 0) : Type 0 where
   nil : List A
   cons : A → List A → List A
-data Bool : Type 0 where
-  true false : Bool
-abbrev Fam : Bool → Type 0
+data Bol : Type 0 where
+  true false : Bol
+abbrev Fam : Bol → Type 0
 Fam true = ℕ
-Fam false = Bool
-Shut : Bool → Type 0
+Fam false = Bol
+Shut : Bol → Type 0
 Shut true = ℕ
-Shut false = Bool
+Shut false = Bol
 record R : Type 1 where
   car : Type 0
   pt : car
-g : (b : Bool) → Fam b → ℕ
+g : (b : Bol) → Fam b → ℕ
 g b x = 0
-gs : (b : Bool) → Shut b → ℕ
+gs : (b : Bol) → Shut b → ℕ
 gs b x = 0
 gr : (r : R) → r.car → ℕ
 gr r x = 0
-gf : (b : Bool) → (Fam b → ℕ) → ℕ
+gf : (b : Bol) → (Fam b → ℕ) → ℕ
 gf b k = 0
-gp : (b : Bool) → Fam b × ℕ → ℕ
+gp : (b : Bol) → Fam b × ℕ → ℕ
 gp b x = 0
 f : ℕ → ℕ
 f h = 0
-abbrev ap : (Bool → ℕ) → Bool → ℕ
+abbrev ap : (Bol → ℕ) → Bol → ℕ
 ap h b = h b
 abbrev line : (𝕀 → ℕ) → ℕ
 line h = h 0
 abbrev nat : R
 nat = record { car = ℕ; pt = 0 }
-l1 : (b : Bool) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0
+l1 : (b : Bol) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0
 unfolding g
 l1 b x = λ i. 0
-l2 : {b : Bool} {x : Fam b} → Path ℕ (ap (λ u. g b x) b) 0
+l2 : {b : Bol} {x : Fam b} → Path ℕ (ap (λ u. g b x) b) 0
 unfolding g
 l2 = λ i. 0
-l3 : (b : Bool) (x : Shut b) → Path ℕ (ap (λ u. gs b x) b) 0
+l3 : (b : Bol) (x : Shut b) → Path ℕ (ap (λ u. gs b x) b) 0
 unfolding gs
 l3 b x = λ i. 0
 l4 : (r : R) (x : r.car) → Path ℕ (ap (λ u. gr r x) true) 0
 unfolding gr
 l4 r x = λ i. 0
-l5 : (b : Bool) (k : Fam b → ℕ) → Path ℕ (ap (λ u. gf b k) b) 0
+l5 : (b : Bol) (k : Fam b → ℕ) → Path ℕ (ap (λ u. gf b k) b) 0
 unfolding gf
 l5 b k = λ i. 0
-l6 : (b : Bool) (x : Fam b × ℕ) → Path ℕ (line (λ u. gp b x)) 0
+l6 : (b : Bol) (x : Fam b × ℕ) → Path ℕ (line (λ u. gp b x)) 0
 unfolding gp
 l6 b x = λ i. 0
-l7 : (b : Bool) (x : Fam b) → Path ℕ (let y : ℕ = ap (λ u. g b x) b in y) 0
+l7 : (b : Bol) (x : Fam b) → Path ℕ (let y : ℕ = ap (λ u. g b x) b in y) 0
 unfolding g
 l7 b x = λ i. 0
-l8 : (b : Bool) (x : let T : Type 0 = Fam b in T) → Path ℕ (ap (λ u. g b x) b) 0
+l8 : (b : Bol) (x : let T : Type 0 = Fam b in T) → Path ℕ (ap (λ u. g b x) b) 0
 unfolding g
 l8 b x = λ i. 0
-l9 : (b : Bool) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0 → Path ℕ (ap (λ u. g b x) b) 0
+l9 : (b : Bol) (x : Fam b) → Path ℕ (ap (λ u. g b x) b) 0 → Path ℕ (ap (λ u. g b x) b) 0
 l9 b x p = p
 
 search0_q : (k : ℕ) → Path ℕ (f (g true k)) (f 0)
@@ -2030,9 +2030,9 @@ search1_q k = search l2
 search1b_q : (k : ℕ) → Path ℕ (g true k) 0
 search1b_q k = search l2
 
-search2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+search2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 search2_q k = search l2
-search2b_q : (k : Bool) → Path ℕ (g false k) 0
+search2b_q : (k : Bol) → Path ℕ (g false k) 0
 search2b_q k = search l2
 
 search3_q : (k : Shut true) → Path ℕ (f (gs true k)) (f 0)
@@ -2095,9 +2095,9 @@ simp1_q k = simp l2
 simp1b_q : (k : ℕ) → Path ℕ (g true k) 0
 simp1b_q k = simp l2
 
-simp2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+simp2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 simp2_q k = simp l2
-simp2b_q : (k : Bool) → Path ℕ (g false k) 0
+simp2b_q : (k : Bol) → Path ℕ (g false k) 0
 simp2b_q k = simp l2
 
 simp3_q : (k : Shut true) → Path ℕ (f (gs true k)) (f 0)
@@ -2160,9 +2160,9 @@ rw1_q k = rw l2
 rw1b_q : (k : ℕ) → Path ℕ (g true k) 0
 rw1b_q k = rw l2
 
-rw2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+rw2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 rw2_q k = rw l2
-rw2b_q : (k : Bool) → Path ℕ (g false k) 0
+rw2b_q : (k : Bol) → Path ℕ (g false k) 0
 rw2b_q k = rw l2
 
 rw3_q : (k : Shut true) → Path ℕ (f (gs true k)) (f 0)
@@ -2229,9 +2229,9 @@ cc1_q k = cc l2
 cc1b_q : (k : ℕ) → Path ℕ (g true k) 0
 cc1b_q k = cc l2
 
-cc2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+cc2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 cc2_q k = cc l2
-cc2b_q : (k : Bool) → Path ℕ (g false k) 0
+cc2b_q : (k : Bol) → Path ℕ (g false k) 0
 cc2b_q k = cc l2
 
 -- rejected RewriteNeedsPath
@@ -2314,9 +2314,9 @@ grind1_q k = grind l2
 grind1b_q : (k : ℕ) → Path ℕ (g true k) 0
 grind1b_q k = grind l2
 
-grind2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+grind2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 grind2_q k = grind l2
-grind2b_q : (k : Bool) → Path ℕ (g false k) 0
+grind2b_q : (k : Bol) → Path ℕ (g false k) 0
 grind2b_q k = grind l2
 
 grind3_q : (k : Shut true) → Path ℕ (f (gs true k)) (f 0)
@@ -2382,9 +2382,9 @@ omega1b_q : (k : ℕ) → Path ℕ (g true k) 0
 omega1b_q k = omega l2
 
 -- rejected TacticRefused
-omega2_q : (k : Bool) → Path ℕ (f (g false k)) (f 0)
+omega2_q : (k : Bol) → Path ℕ (f (g false k)) (f 0)
 omega2_q k = omega l2
-omega2b_q : (k : Bool) → Path ℕ (g false k) 0
+omega2b_q : (k : Bol) → Path ℕ (g false k) 0
 omega2b_q k = omega l2
 
 -- rejected TacticRefused
@@ -2650,8 +2650,8 @@ abbrev bind : {A B : Type 0} → Option A → (A → Option B) → Option B
 bind none f = none
 bind (some a) f = f a
 
-look : (n : ℕ) → (Fin n → ℕ) → ℕ → ℕ
-look n t i = dite (i < n) (λ h. t (record { val = i; ok = h })) (λ _. 0)
+lok : (n : ℕ) → (Fin n → ℕ) → ℕ → ℕ
+lok n t i = dite (i < n) (λ h. t (record { val = i; ok = h })) (λ _. 0)
 
 at? : (n : ℕ) → ℕ → Option (Fin n)
 at? n i = dite (i < n) (λ h. some (record { val = i; ok = h })) (λ _. none)
@@ -2660,30 +2660,30 @@ size : ℕ → ℕ → ℕ
 size a b = a * b + 1
 
 word : (a b : ℕ) → (Fin (size a b) → ℕ) → ℕ → ℕ
-word a b t i = look (size a b) t (i + a) + look (size a b) t (i * b)
+word a b t i = lok (size a b) t (i + a) + lok (size a b) t (i * b)
 
 vals : (a b i : ℕ) → Option ℕ
 vals a b i = map (λ (x : Fin (size a b)). x.val) (at? (size a b) (i + a))
 
 module _ (a b c d i j : ℕ) (f : ℕ → ℕ) (P : ℕ → Type 0) (Q : Option ℕ → Type 0) (T : (n : ℕ) → Fin n → ℕ) where
   r1 : i ≡ j → a ≡ c → word a b (T (size a b)) i ≡ word c b (T (size c b)) j
-  unfolding word look
-  r1 e g = rw (word, look, e, g)
+  unfolding word lok
+  r1 e g = rw (word, lok, e, g)
   r2 : i ≡ j → a ≡ c → word a b (T (size a b)) i ≡ word c b (T (size c b)) j
-  unfolding word look size
-  r2 e g = rw (word, look, e, g)
-  r3 : i + a ≡ j → i * b ≡ d → word a b (T (size a b)) i ≡ look (size a b) (T (size a b)) j + look (size a b) (T (size a b)) d
-  unfolding word look
-  r3 e g = rw (word, look, e, g)
-  r4 : (t : Fin (size a b) → ℕ) → i + a ≡ j → i * b ≡ d → word a b t i ≡ look (size a b) t j + look (size a b) t d
-  unfolding word look size
-  r4 t e g = rw (word, look, e, g)
-  r5 : (t : Fin (size a b) → ℕ) → i + a ≡ 3 → i * b ≡ 5 → word a b t i ≡ look (size a b) t 3 + look (size a b) t 5
-  unfolding word look size choice
-  r5 t e g = rw (word, look, e, g)
-  r6 : (t : Fin (size a b) → ℕ) → f i ≡ j → f a ≡ c → look (size a b) t (f i + f a) ≡ look (size a b) t (j + c)
-  unfolding word look
-  r6 t e g = rw (word, look, e, g)
+  unfolding word lok size
+  r2 e g = rw (word, lok, e, g)
+  r3 : i + a ≡ j → i * b ≡ d → word a b (T (size a b)) i ≡ lok (size a b) (T (size a b)) j + lok (size a b) (T (size a b)) d
+  unfolding word lok
+  r3 e g = rw (word, lok, e, g)
+  r4 : (t : Fin (size a b) → ℕ) → i + a ≡ j → i * b ≡ d → word a b t i ≡ lok (size a b) t j + lok (size a b) t d
+  unfolding word lok size
+  r4 t e g = rw (word, lok, e, g)
+  r5 : (t : Fin (size a b) → ℕ) → i + a ≡ 3 → i * b ≡ 5 → word a b t i ≡ lok (size a b) t 3 + lok (size a b) t 5
+  unfolding word lok size choice
+  r5 t e g = rw (word, lok, e, g)
+  r6 : (t : Fin (size a b) → ℕ) → f i ≡ j → f a ≡ c → lok (size a b) t (f i + f a) ≡ lok (size a b) t (j + c)
+  unfolding word lok
+  r6 t e g = rw (word, lok, e, g)
   o1 : size a b ≡ c → Q (map (λ (x : Fin c). x.val) (at? c (i + a))) → Q (vals a b i)
   unfolding vals
   o1 e h = rw e h
@@ -2722,9 +2722,9 @@ abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 abbrev refl {ℓ} : {A : Type ℓ} {a : A} → a ≡ a
 refl {a = a} = λ _. a
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 record R (a : ℕ) : Type 0 where
   x : ℕ
@@ -2740,7 +2740,7 @@ get-x : (a : ℕ) (r : R a) → get a r ≡ r.x
 unfolding get
 get-x a r = refl
 
-f : Bool → (a b c : ℕ) → a ≡ b → (ℕ → R a) → ℕ
+f : Bol → (a b c : ℕ) → a ≡ b → (ℕ → R a) → ℕ
 f true a b c e y = get b (rw e at (y (((((((((((((((((((((((((((((((((((((((((((((c + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0)))
 f false a b c e y = 0
 
@@ -2752,7 +2752,7 @@ f-eq2 : (a b c : ℕ) (e : a ≡ b) (y : ℕ → R a) → f true a b c e y ≡ g
 unfolding f
 f-eq2 a b c e y = simp (← e)
 
-g : Bool → (a b c : ℕ) → a ≡ b → (ℕ → R b) → ℕ
+g : Bol → (a b c : ℕ) → a ≡ b → (ℕ → R b) → ℕ
 g true a b c e y = get a (rw e (y (((((((((((((((((((((((((((((((((((((((((((((c + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0) + 0)))
 g false a b c e y = 0
 
@@ -2774,7 +2774,7 @@ f-last : (P : ℕ → Type 0) (a b c : ℕ) (e : a ≡ b) (y : ℕ → R a) → 
 unfolding f
 f-last P a b c e y h = rw (← e) h
 
-s : Bool → (a b c : ℕ) → a ≡ b → (ℕ → R a) → ℕ
+s : Bol → (a b c : ℕ) → a ≡ b → (ℕ → R a) → ℕ
 s true a b c e y = get b (rw e at (y (c + 0)))
 s false a b c e y = 0
 
@@ -2789,9 +2789,9 @@ use Prim.{Id, refl as irefl}
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 data R : ℕ → ℕ → Type 0 where
   r : (a b n : ℕ) → R a b
 abbrev num : {a b : ℕ} → R a b → ℕ
@@ -2802,42 +2802,42 @@ neg : ℕ → ℕ
 neg a = a
 anti : (a b : ℕ) → R a b → R (neg b) (neg a)
 anti a b p = r (neg b) (neg a) (num p)
-abbrev F : ℕ → Bool → ℕ
+abbrev F : ℕ → Bol → ℕ
 F x true = x
 F x false = x
-tell : {A : Type 0} (b : Bool) → Id Bool b true → A → A
+tell : {A : Type 0} (b : Bol) → Id Bol b true → A → A
 tell _ _ a = a
 any : {a b : ℕ} → R a b
 any = r _ _ zero
 -- rejected RewriteUndetermined
-stuck : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-stuck x y g h = let m : Bool = _ in let k : R (F x m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+stuck : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+stuck x y g h = let m : Bol = _ in let k : R (F x m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-stuck_right : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-stuck_right x y g h = let m : Bool = _ in let k : R (x) (F x m) = grw (tr, anti, h) (tell m irefl any) in num k
+stuck_right : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+stuck_right x y g h = let m : Bol = _ in let k : R (x) (F x m) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-under_suc : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-under_suc x y g h = let m : Bool = _ in let k : R (suc (F x m)) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+under_suc : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+under_suc x y g h = let m : Bol = _ in let k : R (suc (F x m)) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-twice : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-twice x y g h = let m : Bool = _ in let k : R (F (F x m) m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+twice : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+twice x y g h = let m : Bol = _ in let k : R (F (F x m) m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-written_elim : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-written_elim x y g h = let m : Bool = _ in let k : R (elim m as (λ _. ℕ) [ true ↦ x | false ↦ x ]) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+written_elim : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+written_elim x y g h = let m : Bol = _ in let k : R (elim m as (λ _. ℕ) [ true ↦ x | false ↦ x ]) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-rigid : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-rigid x y g h = let m : Bool = _ in let k : R (g m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+rigid : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+rigid x y g h = let m : Bol = _ in let k : R (g m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-sealed : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-sealed x y g h = let m : Bool = _ in let k : R (neg (F x m)) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+sealed : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+sealed x y g h = let m : Bol = _ in let k : R (neg (F x m)) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
-both : (x y : ℕ) (g : Bool → ℕ) → R x y → ℕ
-both x y g h = let m : Bool = _ in let k : R (F x m) (F y m) = grw (tr, anti, h) (tell m irefl any) in num k
+both : (x y : ℕ) (g : Bol → ℕ) → R x y → ℕ
+both x y g h = let m : Bol = _ in let k : R (F x m) (F y m) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
 bare : (x y : ℕ) → R x y → R y y → ℕ
 bare x y h j = let n : ℕ = _ in let k : R x n = grw (tr, anti, h) j in num k
 written : (x y : ℕ) → R x y → ℕ
-written x y h = let m : Bool = true in let k : R (F x m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
+written x y h = let m : Bol = true in let k : R (F x m) (neg x) = grw (tr, anti, h) (tell m irefl any) in num k
 -- rejected RewriteUndetermined
 over_bare : (x y : ℕ) → R x y → R y (suc y) → ℕ
 over_bare x y h j = let n : ℕ = _ in let k : R x (suc n) = grw (tr, anti, h) j in num k
@@ -2886,7 +2886,7 @@ data O (A : Type 0) : Type 0 where
   some : A → O A
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Le : N → N → Type 0 where
   lz : {n : N} → Le z n
   ls : {n m : N} → Le n m → Le (s n) (s m)
@@ -3343,7 +3343,7 @@ hz' : Path N (H ff) z
 unfolding H
 hz' = rfl
 
--- rejected NoProofFound
+-- rejected NoProfFound
 solved_at_the_lists_end : N × N → N × N
 solved_at_the_lists_end r = let p : N × N = _ in let e : Path N (H tt) z = first_of (search only ((let i : Ix p.0 = ix r.0 in i), (let j : Ix p.1 = ix r.1 in j)), search only hz) in p
 
@@ -3396,7 +3396,7 @@ at f a = f a
 dropped_text_decides : (e0 : Path N z z) → N
 dropped_text_decides e0 = let x : N = _ in let r : Path N (G1 (s z)) (s z) = first_of (search only (snd (no (pin x rfl)) (cc only e0)), rw gid) in x
 
--- rejected NoProofFound
+-- rejected NoProfFound
 the_row_waits_after_its_list : (e0 : Path N z z) → N
 the_row_waits_after_its_list e0 = let x : N = _ in let r : Path N (G1 (s z)) (s z) = at (λ h. first_of (cc only (no (pin x rfl), h), rw gid)) e0 in x
 
@@ -3411,11 +3411,11 @@ module _ (no5 : Qq → Path N (G1 z) (s (s z))) (pinP : (n : N) → P n → Qq) 
   abbrev a_row_and_a_call : N
   a_row_and_a_call = let x : N = _ in let r : Path N (G1 (s z)) (s z) = snd {A = P x} (assumption p1) (first_of (cc only (no5 (pinP x (assumption p1))), rw gid)) in let e : Path N x (s z) = rfl in x
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   two_rows_untold : N
   two_rows_untold = let x : N = _ in let r : Path N (G1 (s z)) (s z) = snd {A = Path N (G1 (s z)) (s z)} (first_of (cc only (no5 (pinP x p1)), rw gid)) (first_of (cc only (no5 (pinP x p1)), rw gid)) in x
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   woken_and_moved : N
   woken_and_moved = let x : N = _ in let y : N = _ in let a : P y = assumption p1 in let r : Path N (G1 (s z)) (s z) = first_of (cc only (no5 (pinP x p1)), rw gid) in let e : Path N y (s z) = rfl in x
 
@@ -3456,7 +3456,7 @@ module _ (f : N → N → N) (a : N) (p : P a) (l : (n : N) → Path N n z → P
   forced_for_assumption : N
   forced_for_assumption = assumption only (ppa {A = P _} (λ u. sel _ (f (idx u) a) rfl a), a)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   in_the_type_of_a_binder : N
   in_the_type_of_a_binder = search only (ppa {A = P _ → N} (λ u. ppa {A = P a} (λ (v : P _). a) p), p)
 
@@ -3519,9 +3519,9 @@ raised_never A z = use1 (Same A (A × Type 0))
 raised_never A (s n) = z
 
 -- rejected TypeMismatch
-abbrev raised_too_low : (A : Type _) → N → N
-raised_too_low A z = use1 (Same A (A × Type 1))
-raised_too_low A (s n) = use2 {1} A
+abbrev raised_to_low : (A : Type _) → N → N
+raised_to_low A z = use1 (Same A (A × Type 1))
+raised_to_low A (s n) = use2 {1} A
 
 abbrev raised_in_a_case : (A : Type _) → N → B → N
 raised_in_a_case A z b = elim b [ tt ↦ use1 (Same A (A × Type 0)) | ff ↦ z ]
@@ -4024,7 +4024,7 @@ data Vec (A : Type 0) : T → Type 0 where
   vs : {n : T} → A → Vec A n → Vec A (nd n lf)
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Box {ℓ} (A : Type ℓ) : Type ℓ where
   box : A → Box A
 data Rose {ℓ} (A : Type ℓ) : Type ℓ where
@@ -4059,11 +4059,11 @@ abbrev indexed : (a b : T) (v : Vec T lf) → Is (elim (vs a v) as (λ n _. T) [
 indexed a b v p = keep p
 abbrev indexed_motive : (a : T) (v : Vec T lf) → Is (elim (vs a v) as (λ n _. Vec T n) [ vz ↦ vz | vs x (r → h) ↦ vs x h ]) → T
 indexed_motive a v p = keep p
-abbrev higher : (a : T) (q : Path T a a) → Is (elim base as (λ _. T) [ base ↦ a | loop i ↦ q i ]) → T
+abbrev higher : (a : T) (q : Path T a a) → Is (elim base as (λ _. T) [ base ↦ a | lop i ↦ q i ]) → T
 higher a q p = keep p
-abbrev higher_path : (a : T) (q : Path T a a) (j : 𝕀) → Is (elim (loop j) as (λ _. T) [ base ↦ a | loop i ↦ q i ]) → T
+abbrev higher_path : (a : T) (q : Path T a a) (j : 𝕀) → Is (elim (lop j) as (λ _. T) [ base ↦ a | lop i ↦ q i ]) → T
 higher_path a q j p = keep p
-abbrev higher_end : (a : T) (q : Path T a a) → Is (elim (loop 0) as (λ _. T) [ base ↦ a | loop i ↦ q i ]) → T
+abbrev higher_end : (a : T) (q : Path T a a) → Is (elim (lop 0) as (λ _. T) [ base ↦ a | lop i ↦ q i ]) → T
 higher_end a q p = keep p
 abbrev leveled {ℓ} : (A : Type ℓ) (a : A) → Is (elim (box a) as (λ _. A) [ box x ↦ x ]) → T
 leveled A a p = keep p
@@ -4926,7 +4926,7 @@ by_cc n = cc lem
 -- rejected RewriteNoOccurrence
 by_simp : (n : N) → Tag (f {1} n) → Tag (ab n)
 by_simp n t = simp lem t
--- rejected NoProofFound
+-- rejected NoProfFound
 in_a_row : (n : N) → Path N (ab n) (f {1} n)
 in_a_row n = first_of (assumption, rw lem)
 -- unsolved
@@ -4992,7 +4992,7 @@ by_the_goal m = const_p (λ y q. let r = q in seen r)
 data T (a : N) : Type 0 where
   c1 : N → T a
   c2 : N → P a → T a
-  loop : (n : N) (i : 𝕀) → T a [ i = 0 ↦ c1 n | i = 1 ↦ c1 n ]
+  lop : (n : N) (i : 𝕀) → T a [ i = 0 ↦ c1 n | i = 1 ↦ c1 n ]
 abbrev short : (m : N) → (w : N) → T (s (K m w))
 short m = c1
 abbrev short_two : (m : N) → (w : N) → P (s m) → T (s (K m w))
@@ -5000,7 +5000,7 @@ short_two m = c2
 abbrev short_applied : (m : N) → (q : P (s m)) → T (s (K m q))
 short_applied m = c2 z
 abbrev short_path : (m : N) → (w : N) → Path (T (s (K m w))) (c1 w) (c1 w)
-short_path m = loop
+short_path m = lop
 -- rejected TypeMismatch type-of-a-term
 abbrev short_dependent : (w : N) → T (s w)
 short_dependent = c1
@@ -5503,8 +5503,8 @@ successor_inside = let h : N → N = _ in let e : (x : N) → Id N (h x) (add x 
 in_a_case : N
 in_a_case = let h : B → N = _ in let e : (x : B) → Id N (h x) (pick x z (h tt)) = λ x. refl in let d : (x : B) → Id N (h x) (pick x z z) = λ x. refl in z
 -- rejected TypeMismatch
-in_a_case_loops : N
-in_a_case_loops = let h : B → N = _ in let e : (x : B) → Id N (h x) (pick x z (s (h ff))) = λ x. refl in z
+in_a_case_lops : N
+in_a_case_lops = let h : B → N = _ in let e : (x : B) → Id N (h x) (pick x z (s (h ff))) = λ x. refl in z
 -- rejected TypeMismatch
 written_cases : N
 written_cases = let h : N → N = _ in let e : (x : N) → Id N (h x) (elim x as (λ _. N) [ z ↦ z | s k ↦ h z ]) = λ x. refl in let d : (x : N) → Id N (h x) (elim x as (λ _. N) [ z ↦ z | s k ↦ z ]) = λ x. refl in z
@@ -5716,7 +5716,7 @@ module _ (f : N → N) (a b : N) (e : f a ≡ a) (e' : f b ≡ b) (l : (n : N) �
   -- rejected RewriteUndetermined
   outer_in_a_try : N
   outer_in_a_try = let n : N = _ in let r : f a ≡ a = first_of (rw (l n (p n), e'), assumption) in n
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   outer_woken_in_a_try : N
   outer_woken_in_a_try = let n : N = _ in let r : f a ≡ a = first_of (cc only (app (λ w. keep e' (tell n w)) pa), assumption) in n
   outer_by_the_rest : N
@@ -6008,8 +6008,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -6056,16 +6056,16 @@ k p n = lw n
 -- rejected RewriteUndetermined
 hole_own_no : (a b : ℕ) → a ≡ b → a ≡ b
 hole_own_no a b h = first_of (cc only (lw ?), assumption)
--- rejected NoProofFound
+-- rejected NoProfFound
 hole_inner_no : (a b : ℕ) → a ≡ b → a ≡ b
 hole_inner_no a b h = first_of (cc only (k {a = b} {b = a} (assumption only) ?), assumption)
--- rejected NoProofFound
+-- rejected NoProfFound
 hole_inner_no_other_entry : (a b : ℕ) → a ≡ b → a ≡ b
 hole_inner_no_other_entry a b h = first_of (cc only (k {a = b} {b = a} (assumption only) a, lw ?), assumption)
 -- has-holes
 hole_later : (a b : ℕ) → a ≡ b → a ≡ b
 hole_later a b h = first_of (assumption, cc only (lw ?))
--- rejected NoProofFound
+-- rejected NoProfFound
 hole_later_inner_no : (a b : ℕ) → a ≡ b → a ≡ b
 hole_later_inner_no a b h = first_of (assumption, cc only (k {a = b} {b = a} (assumption only) ?))
 -- has-holes
@@ -6076,8 +6076,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : ℕ → ℕ → Type 0
@@ -6123,12 +6123,12 @@ k p n = lw n
 
 abbrev G : ℕ → Type 0
 G zero = ℕ
-G (suc n) = Bool
+G (suc n) = Bol
 
 l3 : (n : ℕ) → G n → (m : ℕ) → w m ≡ m
 l3 n p m = lw m
 
-k3 : {a b : ℕ} → a ≡ b → Bool → (n : ℕ) → w n ≡ n
+k3 : {a b : ℕ} → a ≡ b → Bol → (n : ℕ) → w n ≡ n
 k3 p x n = lw n
 
 two : ℕ
@@ -6161,7 +6161,7 @@ go_call_in_the_list_at_its_ceiling a b h = first_of (cc only (k {a = b} {b = a} 
 
 go_call_in_a_let : (a b : ℕ) → a ≡ b → a ≡ b
 go_call_in_a_let a b h = first_of (cc only (let u : b ≡ a = assumption only in k u a), assumption)
-go_goal_fails_but_terms_follow : (a b : ℕ) → (Bool → zero ≡ suc zero) → zero ≡ suc zero
+go_goal_fails_but_terms_follow : (a b : ℕ) → (Bol → zero ≡ suc zero) → zero ≡ suc zero
 go_goal_fails_but_terms_follow a b h = first_of (grind only, assumption only (h true))
 
 -- rejected ConstructorOfWrongType
@@ -6172,7 +6172,7 @@ stop_ill_typed_later_entry_of_a_dropped_call : (a b : ℕ) → a ≡ b → a ≡
 stop_ill_typed_later_entry_of_a_dropped_call a b h = first_of (cc only (k {a = b} {b = a} (assumption only) a, lw true), assumption)
 -- rejected ConstructorOfWrongType
 stop_ill_typed_before_the_inner_call : (a b : ℕ) → a ≡ b → a ≡ b
-stop_ill_typed_before_the_inner_call a b h = first_of (cc only (let v : Bool = zero in k {a = b} {b = a} (assumption only) a), assumption)
+stop_ill_typed_before_the_inner_call a b h = first_of (cc only (let v : Bol = zero in k {a = b} {b = a} (assumption only) a), assumption)
 -- rejected CannotInfer
 stop_entry_cannot_be_bound : (a b : ℕ) → a ≡ b → a ≡ b
 stop_entry_cannot_be_bound a b h = first_of (search only (λ (y : ℕ). lw _), assumption)
@@ -6185,13 +6185,13 @@ stop_outer_blank_named a b h = let x : ℕ = _ in sel {B = a ≡ b} x (first_of 
 -- rejected CannotInfer
 stop_outer_level_named : (n : ℕ) → pick {P = ℕ × One {1}} n ≡ n → pick {P = ℕ × One {1}} n ≡ n
 stop_outer_level_named n h = let y : ℕ × One = (n, one) in first_of (simp (pick_is y), assumption)
--- rejected NoProofFound
+-- rejected NoProfFound
 stop_solved_outside : (a b : ℕ) → a ≡ b → ℕ
 stop_solved_outside a b h = let x : ℕ = _ in sel {B = a ≡ b} x (first_of (cc only (k {a = x} {b = a} rfl a), assumption only h))
--- rejected NoProofFound
+-- rejected NoProfFound
 stop_solved_outside_before_the_inner_call : (a b : ℕ) → a ≡ b → ℕ
 stop_solved_outside_before_the_inner_call a b h = let x : ℕ = _ in sel {B = a ≡ b} x (first_of (cc only (k {a = x} {b = a} rfl a, k {a = b} {b = a} (assumption only) a), assumption only h))
--- rejected NoProofFound
+-- rejected NoProfFound
 stop_solved_outside_after_the_inner_call : (a b : ℕ) → a ≡ b → ℕ
 stop_solved_outside_after_the_inner_call a b h = let x : ℕ = _ in sel {B = a ≡ b} x (first_of (cc only (k {a = b} {b = a} (assumption only) a, k {a = x} {b = a} rfl a), assumption only h))
 stop_a_form_was_lifted : (a b : ℕ) → a ≡ b → a ≡ b
@@ -6205,7 +6205,7 @@ stop_inner_call_with_lists_at_an_open_goal a b h = first_of (simp (k (cc only) a
 stop_recursive_call_waits : (n : ℕ) → w n ≡ n
 stop_recursive_call_waits zero = lw zero
 stop_recursive_call_waits (suc n) = first_of (simp (stop_recursive_call_waits _), rw lw)
--- rejected NoProofFound
+-- rejected NoProfFound
 stop_goal_fails_names_follow : (a b : ℕ) → zero ≡ suc zero
 stop_goal_fails_names_follow a b = first_of (grind only, search lw)
 -- rejected TacticRefused
@@ -6218,8 +6218,8 @@ stop_last_term_of_an_inner_call a b h = first_of (cc only (k {a = a} {b = b} (rw
 -- rejected ConstructorOfWrongType
 later_ill_typed : (a b : ℕ) → a ≡ b → a ≡ b
 later_ill_typed a b h = first_of (assumption, cc only (lw true))
-later_call_refused_for_good : (a b : ℕ) → a ≡ b → a ≡ b
-later_call_refused_for_good a b h = first_of (assumption, cc only (k {a = b} {b = a} (assumption only) a))
+later_call_refused_for_god : (a b : ℕ) → a ≡ b → a ≡ b
+later_call_refused_for_god a b h = first_of (assumption, cc only (k {a = b} {b = a} (assumption only) a))
 
 -- rejected ConstructorOfWrongType
 later_next_entry_is_read : (a b : ℕ) → a ≡ b → a ≡ b
@@ -6346,7 +6346,7 @@ module _ (f : N → N) (l : (n : N) → Q n → f n ≡ n) (k : (n : N) → No �
   nested = first_of (rw (l a (first_of (assumption, search q))), assumption)
   nested_no : f a ≡ a
   nested_no = first_of (rw (k a (first_of (assumption, search))), assumption)
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   all_fail : f (s a) ≡ s a
   all_fail = first_of (assumption, rw (k a assumption))
   older_blank : f a ≡ a
@@ -6415,14 +6415,14 @@ module _ (f : N → N) (k2 : (n : N) → No → N → f n ≡ n) (k3 : (n : N) (
   -- rejected TypeMismatch
   before_ill_typed : f a ≡ a
   before_ill_typed = first_of (rw (k2 p assumption a), assumption)
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   rest_with_a_hole : f a ≡ a
   rest_with_a_hole = first_of (rw (k2 a assumption ?), assumption)
   form_over_a_waiting_call : f a ≡ a
   form_over_a_waiting_call = first_of (assumption, rw (e _ (unfold g in cc)))
   form_over_a_waiting_call_made : f a ≡ a
   form_over_a_waiting_call_made = first_of (rw (e _ (unfold g in cc)), assumption)
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   checked_values : a ≡ z
   checked_values = first_of (grind, search)
   checked_values_then_a_term : (h : N → a ≡ z) → a ≡ z
@@ -6466,9 +6466,9 @@ ceiling_first m (s n) = first_of (search (ceiling_first _ n) steps 5, rw (ceilin
 binds_entries : (m n : N) → n + s m ≡ s (n + m)
 binds_entries m z = rf
 binds_entries m (s n) = first_of (search (binds_entries _ n), rw (binds_entries _ n))
-match_took_another : (m n : N) → n + s m ≡ s (n + m)
-match_took_another m z = rf
-match_took_another m (s n) = first_of (rw (← match_took_another _ n), rw (match_took_another m n))
+match_tok_another : (m n : N) → n + s m ≡ s (n + m)
+match_tok_another m z = rf
+match_tok_another m (s n) = first_of (rw (← match_tok_another _ n), rw (match_tok_another m n))
 === 51/Rows2.antt
 data N : Type 0 where
   z : N
@@ -6504,14 +6504,14 @@ module _ (f : N → N) (l : (n : N) → Q n → f n ≡ n) (k : (n : N) → No �
   let_type_ill_typed : f a ≡ a
   let_type_ill_typed = first_of (rw (let w : Q p = assumption in p), assumption)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   let_and_a_hole : f a ≡ a
   let_and_a_hole = first_of (rw (let w : No = assumption in k ? w), assumption)
 
   let_untyped_use : f a ≡ a
   let_untyped_use = first_of (cc (let w : No = search in keep p w), assumption)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   let_all_fail : f (s a) ≡ s a
   let_all_fail = first_of (rw (let w : No = assumption in k (s a) w), assumption)
 
@@ -6529,10 +6529,10 @@ module _ (f : N → N) (l : (n : N) → Q n → f n ≡ n) (k : (n : N) → No �
   -- rejected TypeMismatch
   let_solves_an_older : f a ≡ a
   let_solves_an_older = let n : N = _ in let r : f a ≡ a = first_of (rw (let u : Q n = q a in let w : No = assumption in k a w), assumption) in let e : Id N n (s a) = refl in r
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   let_solves_an_older_well : f a ≡ a
   let_solves_an_older_well = let n : N = _ in first_of (rw (let u : Q n = q a in let w : No = assumption in k a w), assumption)
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   after_solves_an_older : f a ≡ a
   after_solves_an_older = let n : N = _ in first_of (rw (keep (k a assumption) (let u : Q n = q a in u)), assumption)
   inner_goal_older : f a ≡ a
@@ -6592,7 +6592,7 @@ data N : Type 0 where
 infixl 6 ◌⊕◌
 data A : Type 0 where
   pt : A
-  loop : pt ≡ pt
+  lop : pt ≡ pt
   seg : (n : N) → pt ≡ pt
   sq : (i j : 𝕀) → A [ i = 0 ↦ pt | i = 1 ↦ pt | j = 0 ↦ pt | j = 1 ↦ pt ]
   c : N → A
@@ -6602,10 +6602,10 @@ data A : Type 0 where
 data G : Type 0 where
   g : G
   c : N → G
-  loop : g ≡ g
+  lop : g ≡ g
 -- rejected InvalidSignature
 data B : Type 0 where
-  loop : Type 0 → B
+  lop : Type 0 → B
   seg : N → B
   sq : B
   c : N → B
@@ -6620,22 +6620,22 @@ pam : {X Y : Type 0} → X → (X → Y) → Y
 pam x f = f x
 drop : {X : Type 0} → X → N
 drop x = z
-abbrev Loop : Type 0
-Loop = pt ≡ pt
+abbrev Lop : Type 0
+Lop = pt ≡ pt
 
-alias : Loop
-alias = sym loop
+alias : Lop
+alias = sym lop
 other_type : g ≡ g
-other_type = sym loop
+other_type = sym lop
 twice : pt ≡ pt
-twice = sym (sym loop)
+twice = sym (sym lop)
 composed : pt ≡ pt
-composed = trans loop (sym loop)
+composed = trans lop (sym lop)
 -- rejected CannotInfer
 composed_open : N
-composed_open = drop (trans loop loop)
+composed_open = drop (trans lop lop)
 told_later : (p : pt ≡ pt) → N
-told_later p = drop (trans loop p)
+told_later p = drop (trans lop p)
 with_a_field : pt ≡ pt
 with_a_field = sym (seg z)
 short_of_a_field : N → pt ≡ pt
@@ -6664,30 +6664,30 @@ section_open = drop (app (z ⊕◌) z)
 mapped : c z ≡ (let x : A = c z in x)
 mapped = ap c (λ _. z)
 in_a_let : pt ≡ pt
-in_a_let = let p : Loop = loop in sym p
+in_a_let = let p : Lop = lop in sym p
 -- skipped DependsOnUnadmitted
 bare_let : N
-bare_let = let p = loop in z
+bare_let = let p = lop in z
 -- skipped DependsOnUnadmitted
 blank_let : pt ≡ pt
-blank_let = let T : Type 0 = _ in let p : T = loop in let q : Loop = p in q
+blank_let = let T : Type 0 = _ in let p : T = lop in let q : Lop = p in q
 under_a_lambda : N → pt ≡ pt
-under_a_lambda = λ n. sym loop
+under_a_lambda = λ n. sym lop
 in_where : pt ≡ pt
 in_where = h
   where
     h : pt ≡ pt
-    h = sym loop
+    h = sym lop
 in_a_case : N → pt ≡ pt
-in_a_case n = elim n [ z ↦ sym loop | s m ↦ sym (seg m) ]
+in_a_case n = elim n [ z ↦ sym lop | s m ↦ sym (seg m) ]
 on_a_face : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → pt ≡ pt
-on_a_face i = sym loop
+on_a_face i = sym lop
 -- has-holes
 beside_a_hole : (pt ≡ pt) × N
-beside_a_hole = (sym loop, ?)
+beside_a_hole = (sym lop, ?)
 -- skipped DependsOnUnadmitted
 at_a_hole : N
-at_a_hole = let p : ? = loop in z
+at_a_hole = let p : ? = lop in z
 -- skipped DependsOnUnadmitted
 lone_refused : N
 lone_refused = drop (app lone z)
@@ -6699,12 +6699,12 @@ matched (c n) = n
 matched x = z
 -- rejected ConstructorOfWrongType
 no_such : N ≡ N
-no_such = sym loop
-in_a_signature : (P : Loop → Type 0) → P (sym loop) → N
+no_such = sym lop
+in_a_signature : (P : Lop → Type 0) → P (sym lop) → N
 in_a_signature P x = z
 module _ (p : pt ≡ pt) where
   in_a_block : pt ≡ pt
-  in_a_block = trans p (sym loop)
+  in_a_block = trans p (sym lop)
 === 51/States.antt
 data N : Type 0 where
   z : N
@@ -7547,7 +7547,7 @@ data O (A : Type 0) : Type 0 where
   some : A → O A
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 data Le : N → N → Type 0 where
   lz : {n : N} → Le z n
   ls : {n m : N} → Le n m → Le (s n) (s m)
@@ -7649,13 +7649,13 @@ t6 : N → N
 t6 n = let x : N × N = _ in K x.0 (the (Eq x (z, endq (the (z + endq (the (n ≡ n) cc) ≡ endq (the (n ≡ n) cc)) (rw (z_add (endq (the (n ≡ n) cc))))))) rf)
 t7 : N → N
 t7 n = let x : N × N = _ in K x.0 (the (Eq x (z, endq (the (z + endq (the (n ≡ n) (first_of (cc, simp z_add))) ≡ endq (the (n ≡ n) (first_of (cc, simp z_add)))) (rw (z_add (endq (the (n ≡ n) (first_of (cc, simp z_add))))))))) rf)
--- rejected NoProofFound
+-- rejected NoProfFound
 t8 : N → N
 t8 n = let x : N × N = _ in K x.0 (the (Eq x (z, endq (the (z + endq (the (z + n ≡ n) (first_of (cc, simp z_add))) ≡ endq (the (z + n ≡ n) (first_of (cc, simp z_add)))) (rw (z_add (endq (the (z + n ≡ n) (first_of (cc, simp z_add))))))))) rf)
--- rejected NoProofFound
+-- rejected NoProfFound
 t9 : N → N
 t9 n = let x : N = _ in K x (the (Eq x (endq (the (z + endq (the (z + n ≡ n) (first_of (cc, simp z_add))) ≡ endq (the (z + n ≡ n) (first_of (cc, simp z_add)))) (rw (z_add (endq (the (z + n ≡ n) (first_of (cc, simp z_add))))))))) rf)
--- rejected NoProofFound
+-- rejected NoProfFound
 t10 : N → N
 t10 n = let x : N = _ in K x (the (Eq x (endq (the (z + n ≡ n) (rw (z_add (endq (the (z + n ≡ n) (first_of (cc, simp z_add)))), z_add))))) rf)
 === 53/antt-project.json
@@ -7821,7 +7821,7 @@ under_a_let_unmade = first_of (assumption z, search (let u = t in any B (let m :
 idle_blank_unmade : N
 idle_blank_unmade = first_of (assumption z, search (any B (let m : N = _ in z)))
 
--- rejected NoProofFound
+-- rejected NoProfFound
 idle_blank_made : N
 idle_blank_made = search (any B (let m : N = _ in z))
 
@@ -7981,11 +7981,11 @@ a_level_in_a_list_that_is_not_tried n o = use_one (λ u. need n (first_of (cc, s
 a_level_with_no_refusal : One {1} → N
 a_level_with_no_refusal o = use_one (λ u. need z (first_of (cc, search (alike u (one0 z cc))))) o
 
--- rejected NoProofFound
+-- rejected NoProfFound
 a_blank_after_the_call : N → B
 a_blank_after_the_call n = let m : B = _ in second (first_of (search only (let w : B = assumption only in is m f rfl), assumption only n)) m
 
--- rejected NoProofFound
+-- rejected NoProfFound
 a_blank_that_other_text_tells : N → B
 a_blank_that_other_text_tells n = let m : B = _ in second (first_of (search only (let w : B = assumption only in is m f rfl), assumption only n)) (second (is m t rfl) m)
 
@@ -8037,7 +8037,7 @@ module _ (dep : (n : N) → Fn n → P (s z) (s z)) (A : Type 0) (a : A) where
   no_form_in_unread_text : Path A a a
   no_form_in_unread_text = first_of (rw (dep assumption (λ y. A)), cc)
 
-  -- rejected NoProofFound
+  -- rejected NoProfFound
   a_form_beside_unread_text : Path A a a
   a_form_beside_unread_text = first_of (rw (law {x = unfold shut in s z} rfl, dep assumption (λ y. A)), cc)
 
@@ -8194,8 +8194,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 data P (n : ℕ) : Type 0 where
   mk : P n
@@ -8205,41 +8205,41 @@ seen {n} _ = n
 
 dropped : ℕ → ℕ
 dropped m =
-  let G : Bool → ℕ = λ b. m in
+  let G : Bol → ℕ = λ b. m in
   let a : ℕ = _ in
-  let p : (z : Bool) → P (suc (G z)) → P a = λ z u. u in
+  let p : (z : Bol) → P (suc (G z)) → P a = λ z u. u in
   let k : ℕ → P a → ℕ = λ y q. let r = q in seen r in
   a
 
 under_two : ℕ → ℕ
 under_two m =
-  let G : Bool → Bool → ℕ = λ b c. m in
+  let G : Bol → Bol → ℕ = λ b c. m in
   let a : ℕ = _ in
-  let p : (z w : Bool) → P (suc (G z w)) → P a = λ z w u. u in
+  let p : (z w : Bol) → P (suc (G z w)) → P a = λ z w u. u in
   let k : ℕ → ℕ → P a → ℕ = λ x y q. let r = q in seen r in
   a
 
 in_a_pair : ℕ → ℕ × ℕ
 in_a_pair m =
-  let G : Bool → ℕ = λ b. m in
+  let G : Bol → ℕ = λ b. m in
   let a : ℕ × ℕ = _ in
-  let p : (z : Bool) → Id (ℕ × ℕ) a ((G z, suc (G z))) = λ z. refl in
+  let p : (z : Bol) → Id (ℕ × ℕ) a ((G z, suc (G z))) = λ z. refl in
   let k : ℕ → P a.0 → ℕ = λ y q. let r = q in seen r in
   a
 
 in_a_function : ℕ → ℕ → ℕ
 in_a_function m =
-  let G : Bool → ℕ = λ b. m in
+  let G : Bol → ℕ = λ b. m in
   let a : ℕ → ℕ = _ in
-  let p : (z : Bool) → Id (ℕ → ℕ) a (λ n. suc (G z)) = λ z. refl in
+  let p : (z : Bol) → Id (ℕ → ℕ) a (λ n. suc (G z)) = λ z. refl in
   let k : (y : ℕ) → P (a y) → ℕ = λ y q. let r = q in seen r in
   a
 
 -- rejected TypeMismatch
-not_dropped : (H : Bool → ℕ) → ℕ
+not_dropped : (H : Bol → ℕ) → ℕ
 not_dropped H =
   let a : ℕ = _ in
-  let p : (z : Bool) → P (suc (H z)) → P a = λ z u. u in
+  let p : (z : Bol) → P (suc (H z)) → P a = λ z u. u in
   a
 === 55/FieldPlaces.antt
 data ℕ : Type 0 where
@@ -8894,9 +8894,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data Tri : Type 0 where
   a0 : Tri
@@ -8925,7 +8925,7 @@ dbl (suc n) = suc (suc (dbl n))
 annotated_dimension : ℕ → ℕ
 annotated_dimension = λ (i : 𝕀). zero
 
-group_of_blanks : ℕ → Bool → ℕ
+group_of_blanks : ℕ → Bol → ℕ
 group_of_blanks = λ (x y : _). x
 
 face_solves : (i j : 𝕀) → [ i = 0 ] → ℕ
@@ -8946,9 +8946,9 @@ use_at p = zero
 found_vin : (i : 𝕀) (A B : Type 0) (e : Equiv A B) (a : A) → At {A = V i A B e} (vin i a (e.0 a)) → ℕ
 found_vin i A B e a p = use_at p
 
-abbrev F : Bool → Type 0
+abbrev F : Bol → Type 0
 F true = ℕ
-F false = Bool
+F false = Bol
 
 app3 : {B : Tri → Type 0} → ((x : Tri) → B x) → B (a2 zero zero) → ℕ
 app3 f b = zero
@@ -8969,21 +8969,21 @@ unfold_in_a_cube : (i : 𝕀) → ℕ [ i = 0 ↦ zero ]
 unfold_in_a_cube = λ i. unfold shut in shut
 
 -- rejected TypeMismatch
-domain_left4 : ((x : Bool) → F x) → ℕ
+domain_left4 : ((x : Bol) → F x) → ℕ
 domain_left4 f = app3 f 0
 
 record R (A : Type 0) : Type 0 where
   f : A → ℕ
 
-abbrev T : Bool → Type 0
-T true = Bool
+abbrev T : Bol → Type 0
+T true = Bol
 T false = Tri
 
-use_r : (r : (t : Bool) → R (T t)) {x : Bool} → At ((r true).f x) → F x → ℕ
+use_r : (r : (t : Bol) → R (T t)) {x : Bol} → At ((r true).f x) → F x → ℕ
 use_r r p n = zero
 
 -- rejected TypeMismatch
-principal_left : (r : (t : Bool) → R (T t)) → At ((r false).f (a2 zero zero)) → ℕ
+principal_left : (r : (t : Bol) → R (T t)) → At ((r false).f (a2 zero zero)) → ℕ
 principal_left r p = use_r r p 0
 
 empty_under_two : (i : 𝕀) → [ i = 0 ] → [ i = 1 ] → ℕ
@@ -9001,7 +9001,7 @@ level_of_a_dropped_reading (suc n) p = let X = Type (_ ⊔ 1) in let r = level_o
 
 abbrev Nth : ℕ → Type 0
 Nth zero = ℕ
-Nth (suc n) = Bool
+Nth (suc n) = Bol
 
 abbrev drop : ℕ → ℕ → ℕ → ℕ
 drop zero a b = a
@@ -9129,9 +9129,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data Vec : ℕ → Type 0 where
   vnil : Vec zero
@@ -9305,9 +9305,9 @@ solved_by_the_subject_in_a_clause (suc a) p = let b = add (suc a) (suc a) in eli
 wide_solution_where_a_let_is_left_out : (a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37 a38 a39 a40 a41 a42 a43 a44 a45 a46 a47 a48 a49 a50 a51 a52 a53 a54 a55 a56 a57 a58 a59 a60 a61 a62 a63 a64 a65 a66 a67 a68 a69 a70 a71 a72 a73 a74 a75 a76 a77 a78 a79 a80 a81 a82 a83 a84 a85 a86 a87 a88 a89 a90 a91 a92 a93 a94 a95 a96 a97 a98 a99 a100 a101 a102 a103 a104 a105 a106 a107 a108 a109 a110 a111 a112 a113 a114 a115 a116 a117 a118 a119 a120 a121 a122 a123 a124 a125 a126 a127 a128 a129 a130 a131 a132 a133 a134 a135 a136 a137 a138 a139 a140 a141 a142 a143 a144 a145 a146 a147 a148 a149 a150 a151 a152 a153 a154 a155 a156 a157 a158 a159 a160 a161 a162 a163 a164 a165 a166 a167 a168 a169 a170 a171 a172 a173 a174 a175 a176 a177 a178 a179 a180 a181 a182 a183 a184 a185 a186 a187 a188 a189 a190 a191 a192 a193 a194 a195 a196 a197 a198 a199 a200 a201 a202 a203 a204 a205 a206 a207 a208 a209 a210 a211 a212 a213 a214 a215 a216 a217 a218 a219 a220 a221 a222 a223 a224 a225 a226 a227 a228 a229 a230 a231 a232 a233 a234 a235 a236 a237 a238 a239 a240 a241 a242 a243 a244 a245 a246 a247 a248 a249 a250 a251 a252 a253 a254 a255 a256 a257 a258 a259 a260 a261 a262 a263 a264 a265 a266 a267 a268 a269 a270 a271 a272 a273 a274 a275 a276 a277 a278 a279 a280 a281 a282 a283 a284 a285 a286 a287 a288 a289 a290 a291 a292 a293 a294 a295 a296 a297 a298 a299 a300 a301 a302 a303 a304 a305 a306 a307 a308 a309 a310 a311 a312 a313 a314 a315 a316 a317 a318 a319 a320 a321 a322 a323 a324 a325 a326 a327 a328 a329 a330 a331 a332 a333 a334 a335 a336 a337 a338 a339 a340 a341 a342 a343 a344 a345 a346 a347 a348 a349 a350 a351 a352 a353 a354 a355 a356 a357 a358 a359 a360 a361 a362 a363 a364 a365 a366 a367 a368 a369 a370 a371 a372 a373 a374 a375 a376 a377 a378 a379 a380 a381 a382 a383 a384 a385 a386 a387 a388 a389 a390 a391 a392 a393 a394 a395 a396 a397 a398 a399 : ℕ) → ℕ
 wide_solution_where_a_let_is_left_out a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37 a38 a39 a40 a41 a42 a43 a44 a45 a46 a47 a48 a49 a50 a51 a52 a53 a54 a55 a56 a57 a58 a59 a60 a61 a62 a63 a64 a65 a66 a67 a68 a69 a70 a71 a72 a73 a74 a75 a76 a77 a78 a79 a80 a81 a82 a83 a84 a85 a86 a87 a88 a89 a90 a91 a92 a93 a94 a95 a96 a97 a98 a99 a100 a101 a102 a103 a104 a105 a106 a107 a108 a109 a110 a111 a112 a113 a114 a115 a116 a117 a118 a119 a120 a121 a122 a123 a124 a125 a126 a127 a128 a129 a130 a131 a132 a133 a134 a135 a136 a137 a138 a139 a140 a141 a142 a143 a144 a145 a146 a147 a148 a149 a150 a151 a152 a153 a154 a155 a156 a157 a158 a159 a160 a161 a162 a163 a164 a165 a166 a167 a168 a169 a170 a171 a172 a173 a174 a175 a176 a177 a178 a179 a180 a181 a182 a183 a184 a185 a186 a187 a188 a189 a190 a191 a192 a193 a194 a195 a196 a197 a198 a199 a200 a201 a202 a203 a204 a205 a206 a207 a208 a209 a210 a211 a212 a213 a214 a215 a216 a217 a218 a219 a220 a221 a222 a223 a224 a225 a226 a227 a228 a229 a230 a231 a232 a233 a234 a235 a236 a237 a238 a239 a240 a241 a242 a243 a244 a245 a246 a247 a248 a249 a250 a251 a252 a253 a254 a255 a256 a257 a258 a259 a260 a261 a262 a263 a264 a265 a266 a267 a268 a269 a270 a271 a272 a273 a274 a275 a276 a277 a278 a279 a280 a281 a282 a283 a284 a285 a286 a287 a288 a289 a290 a291 a292 a293 a294 a295 a296 a297 a298 a299 a300 a301 a302 a303 a304 a305 a306 a307 a308 a309 a310 a311 a312 a313 a314 a315 a316 a317 a318 a319 a320 a321 a322 a323 a324 a325 a326 a327 a328 a329 a330 a331 a332 a333 a334 a335 a336 a337 a338 a339 a340 a341 a342 a343 a344 a345 a346 a347 a348 a349 a350 a351 a352 a353 a354 a355 a356 a357 a358 a359 a360 a361 a362 a363 a364 a365 a366 a367 a368 a369 a370 a371 a372 a373 a374 a375 a376 a377 a378 a379 a380 a381 a382 a383 a384 a385 a386 a387 a388 a389 a390 a391 a392 a393 a394 a395 a396 a397 a398 a399 = let b = suc a0 in let f : ℕ → ℕ = λ x. _ in let k : ℕ → ℕ → ℕ = _ in let e : At {A = ℕ → ℕ → ℕ} (λ u v. suc (f v)) → At {A = ℕ → ℕ → ℕ} k = λ q. q in let s : (x : ℕ) → At {A = ℕ} (add x (add a0 (add a1 (add a2 (add a3 (add a4 (add a5 (add a6 (add a7 (add a8 (add a9 (add a10 (add a11 (add a12 (add a13 (add a14 (add a15 (add a16 (add a17 (add a18 (add a19 (add a20 (add a21 (add a22 (add a23 (add a24 (add a25 (add a26 (add a27 (add a28 (add a29 (add a30 (add a31 (add a32 (add a33 (add a34 (add a35 (add a36 (add a37 (add a38 (add a39 (add a40 (add a41 (add a42 (add a43 (add a44 (add a45 (add a46 (add a47 (add a48 (add a49 (add a50 (add a51 (add a52 (add a53 (add a54 (add a55 (add a56 (add a57 (add a58 (add a59 (add a60 (add a61 (add a62 (add a63 (add a64 (add a65 (add a66 (add a67 (add a68 (add a69 (add a70 (add a71 (add a72 (add a73 (add a74 (add a75 (add a76 (add a77 (add a78 (add a79 (add a80 (add a81 (add a82 (add a83 (add a84 (add a85 (add a86 (add a87 (add a88 (add a89 (add a90 (add a91 (add a92 (add a93 (add a94 (add a95 (add a96 (add a97 (add a98 (add a99 (add a100 (add a101 (add a102 (add a103 (add a104 (add a105 (add a106 (add a107 (add a108 (add a109 (add a110 (add a111 (add a112 (add a113 (add a114 (add a115 (add a116 (add a117 (add a118 (add a119 (add a120 (add a121 (add a122 (add a123 (add a124 (add a125 (add a126 (add a127 (add a128 (add a129 (add a130 (add a131 (add a132 (add a133 (add a134 (add a135 (add a136 (add a137 (add a138 (add a139 (add a140 (add a141 (add a142 (add a143 (add a144 (add a145 (add a146 (add a147 (add a148 (add a149 (add a150 (add a151 (add a152 (add a153 (add a154 (add a155 (add a156 (add a157 (add a158 (add a159 (add a160 (add a161 (add a162 (add a163 (add a164 (add a165 (add a166 (add a167 (add a168 (add a169 (add a170 (add a171 (add a172 (add a173 (add a174 (add a175 (add a176 (add a177 (add a178 (add a179 (add a180 (add a181 (add a182 (add a183 (add a184 (add a185 (add a186 (add a187 (add a188 (add a189 (add a190 (add a191 (add a192 (add a193 (add a194 (add a195 (add a196 (add a197 (add a198 (add a199 (add a200 (add a201 (add a202 (add a203 (add a204 (add a205 (add a206 (add a207 (add a208 (add a209 (add a210 (add a211 (add a212 (add a213 (add a214 (add a215 (add a216 (add a217 (add a218 (add a219 (add a220 (add a221 (add a222 (add a223 (add a224 (add a225 (add a226 (add a227 (add a228 (add a229 (add a230 (add a231 (add a232 (add a233 (add a234 (add a235 (add a236 (add a237 (add a238 (add a239 (add a240 (add a241 (add a242 (add a243 (add a244 (add a245 (add a246 (add a247 (add a248 (add a249 (add a250 (add a251 (add a252 (add a253 (add a254 (add a255 (add a256 (add a257 (add a258 (add a259 (add a260 (add a261 (add a262 (add a263 (add a264 (add a265 (add a266 (add a267 (add a268 (add a269 (add a270 (add a271 (add a272 (add a273 (add a274 (add a275 (add a276 (add a277 (add a278 (add a279 (add a280 (add a281 (add a282 (add a283 (add a284 (add a285 (add a286 (add a287 (add a288 (add a289 (add a290 (add a291 (add a292 (add a293 (add a294 (add a295 (add a296 (add a297 (add a298 (add a299 (add a300 (add a301 (add a302 (add a303 (add a304 (add a305 (add a306 (add a307 (add a308 (add a309 (add a310 (add a311 (add a312 (add a313 (add a314 (add a315 (add a316 (add a317 (add a318 (add a319 (add a320 (add a321 (add a322 (add a323 (add a324 (add a325 (add a326 (add a327 (add a328 (add a329 (add a330 (add a331 (add a332 (add a333 (add a334 (add a335 (add a336 (add a337 (add a338 (add a339 (add a340 (add a341 (add a342 (add a343 (add a344 (add a345 (add a346 (add a347 (add a348 (add a349 (add a350 (add a351 (add a352 (add a353 (add a354 (add a355 (add a356 (add a357 (add a358 (add a359 (add a360 (add a361 (add a362 (add a363 (add a364 (add a365 (add a366 (add a367 (add a368 (add a369 (add a370 (add a371 (add a372 (add a373 (add a374 (add a375 (add a376 (add a377 (add a378 (add a379 (add a380 (add a381 (add a382 (add a383 (add a384 (add a385 (add a386 (add a387 (add a388 (add a389 (add a390 (add a391 (add a392 (add a393 (add a394 (add a395 (add a396 (add a397 (add a398 (add a399 zero))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) → At {A = ℕ} (f x) = λ x q. q in let r : At {A = ℕ} (k a1 a2) → At {A = ℕ} (suc (f a2)) = λ q. q in k a3 a4
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 abbrev the : (T : Type 0) → T → T
 the T x = x
@@ -9321,7 +9321,7 @@ holdp φ u = zero
 get : (n : ℕ) → ℕ → Id ℕ n n → ℕ
 get n m p = m
 
-waiting_elim_under_a_face : (T : Type 0) (x : T) (c : Bool) (q : (i : 𝕀) → T) → ℕ
+waiting_elim_under_a_face : (T : Type 0) (x : T) (c : Bol) (q : (i : 𝕀) → T) → ℕ
 waiting_elim_under_a_face T x c q = get zero (let a = x in holdi (λ j. holdi (λ k. holdp {A = T} (k = 1) (let m : 𝕀 → _ = λ s. elim c [ true ↦ the T x | false ↦ q j ] in m 0)))) Id.refl
 
 sibling_of_a_let : ℕ
@@ -9333,13 +9333,13 @@ data R (A : Type 0) : Type 0 where
 data Q (f : ℕ → Type 0) : Type 0 where
   mq : Q f
 
-abbrev KB : Bool → Type 0
+abbrev KB : Bol → Type 0
 KB b = ℕ
 
 abbrev KN : ℕ → Type 0
 KN z = ℕ
 
-k1 : {A : Type 0} → R A → (Bool → R A → ℕ) → ℕ
+k1 : {A : Type 0} → R A → (Bol → R A → ℕ) → ℕ
 k1 p q = zero
 
 another_variable_at_a_lets_level : ℕ → ℕ
@@ -9365,26 +9365,26 @@ k4 : {G : ℕ → Type 0} → Q G → (f : (i : 𝕀) → [ i = 0 ] → [ i = 0 
 k4 q f e e2 = zero
 
 -- unsolved
-bound_at_a_proofs_level : ℕ
-bound_at_a_proofs_level = k4 (let s : Q (λ x. R _) = mq in s) (λ i. R _) (λ i z. same) same
+bound_at_a_profs_level : ℕ
+bound_at_a_profs_level = k4 (let s : Q (λ x. R _) = mq in s) (λ i. R _) (λ i z. same) same
 
 data P (n : ℕ) : Type 0 where
   mkp : P n
 
-k5 : {a : ℕ} → (Bool → P a) → (ℕ → P a → ℕ) → ℕ
+k5 : {a : ℕ} → (Bol → P a) → (ℕ → P a → ℕ) → ℕ
 k5 p q = zero
 
 a_value_leaves_the_match : ℕ → ℕ
-a_value_leaves_the_match m = let G : Bool → ℕ = λ b. m in let p : (z : Bool) → P (suc (G z)) = λ z. mkp in k5 p (λ y q. let r = q in zero)
+a_value_leaves_the_match m = let G : Bol → ℕ = λ b. m in let p : (z : Bol) → P (suc (G z)) = λ z. mkp in k5 p (λ y q. let r = q in zero)
 
-abbrev F6 : (Bool → ℕ) → Bool → ℕ → ℕ → Type 0
+abbrev F6 : (Bol → ℕ) → Bol → ℕ → ℕ → Type 0
 F6 G z u w = R (P (suc (G z)))
 
-k6 : (G : Bool → ℕ) {a : ℕ → Type 0} → Q a → ((z : Bool) (w : ℕ) → Same {1} (a w) (F6 G z zero w)) → ((u w : ℕ) → a w → ℕ) → ℕ
+k6 : (G : Bol → ℕ) {a : ℕ → Type 0} → Q a → ((z : Bol) (w : ℕ) → Same {1} (a w) (F6 G z zero w)) → ((u w : ℕ) → a w → ℕ) → ℕ
 k6 G p e f = zero
 
 a_value_leaves_the_comparison : ℕ → ℕ
-a_value_leaves_the_comparison m = let G : Bool → ℕ = λ b. m in k6 G (let y : ℕ = suc m in let r : Q (λ x. R _) = mq in r) (λ z w. same) (λ u w q. let s = q in zero)
+a_value_leaves_the_comparison m = let G : Bol → ℕ = λ b. m in k6 G (let y : ℕ = suc m in let r : Q (λ x. R _) = mq in r) (λ z w. same) (λ u w q. let s = q in zero)
 
 data H (n : ℕ) : Type 0 where
   pt : P n → H n
@@ -9404,13 +9404,13 @@ a_parameter_leaves_its_binder'' m = seg
 
 data H2 (n : ℕ) : Type 0 where
   pt2 : H2 n
-  seg2 : (a : Bool) (i : 𝕀) → H2 n [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ]
+  seg2 : (a : Bol) (i : 𝕀) → H2 n [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ]
 
-abbrev WH2 : (Bool → ℕ) → Type 0
-WH2 g = (z : Bool) (i : 𝕀) → H2 (suc (g z)) [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ]
+abbrev WH2 : (Bol → ℕ) → Type 0
+WH2 g = (z : Bol) (i : 𝕀) → H2 (suc (g z)) [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ]
 
 a_parameter_leaves_its_binder''' : (m : ℕ) → ℕ
-a_parameter_leaves_its_binder''' m = let G : Bool → ℕ = λ b. m in let s : (z : Bool) (i : 𝕀) → H2 (suc (G z)) [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ] = seg2 in let t : WH2 (λ b. m) = seg2 in zero
+a_parameter_leaves_its_binder''' m = let G : Bol → ℕ = λ b. m in let s : (z : Bol) (i : 𝕀) → H2 (suc (G z)) [ i = 0 ↦ pt2 | i = 1 ↦ pt2 ] = seg2 in let t : WH2 (λ b. m) = seg2 in zero
 
 data T : Type 0 where
   nd : T → T → T
@@ -9520,9 +9520,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data Vec : ℕ → Type 0 where
   vnil : Vec zero
@@ -9530,22 +9530,22 @@ data Vec : ℕ → Type 0 where
 data At {A : Type 0} (a : A) : Type 0 where
   at : At a
 
-abbrev not : Bool → Bool
+abbrev not : Bol → Bol
 not true = false
 not false = true
 
-abbrev K : Bool → Type 0
+abbrev K : Bol → Type 0
 K true = ℕ → ℕ
 K false = ℕ
 
-abbrev T : Bool → Type 0
-T true = (ℕ → ℕ) → Bool
-T false = ℕ → Bool
+abbrev T : Bol → Type 0
+T true = (ℕ → ℕ) → Bol
+T false = ℕ → Bol
 
 Chk : (X : Type 0) → X → Type 0
 Chk X a = ℕ
 
-abbrev f : (h : Bool) (p : (n : ℕ) × K h) (v : Vec p.0) → Type 0
+abbrev f : (h : Bol) (p : (n : ℕ) × K h) (v : Vec p.0) → Type 0
 f h p v = At {A = Vec p.0} v
 
 tried_past_an_unforced_place : f false (zero , zero) vnil → ℕ
@@ -9554,10 +9554,10 @@ tried_past_an_unforced_place q = let v : Vec zero = _ in let r : f true (zero , 
 tried_past_an_unforced_place' : f true (zero , λ x. x) vnil → ℕ
 tried_past_an_unforced_place' q = let v : Vec zero = _ in let r : f false (zero , zero) v = q in zero
 
-data E (h : Bool) (p : (n : ℕ) × K h) (v : Vec p.0) : Type 0 where
+data E (h : Bol) (p : (n : ℕ) × K h) (v : Vec p.0) : Type 0 where
   e : E h p v
 
-take : (k : Bool) (p : (n : ℕ) × K (not k)) (v : Vec p.0) → E (not k) p v → At k → ℕ
+take : (k : Bol) (p : (n : ℕ) × K (not k)) (v : Vec p.0) → E (not k) p v → At k → ℕ
 take k p v x y = zero
 
 transitive_in_a_former : E false (zero , zero) vnil → At true → ℕ
@@ -9565,71 +9565,71 @@ transitive_in_a_former q w = take _ _ _ q w
 
 -- unsolved
 transitive_never_told : E false (zero , zero) vnil → ℕ
-transitive_never_told q = let k : Bool = _ in let p : (n : ℕ) × K (not k) = _ in let v : Vec p.0 = _ in let r : E (not k) p v = q in zero
+transitive_never_told q = let k : Bol = _ in let p : (n : ℕ) × K (not k) = _ in let v : Vec p.0 = _ in let r : E (not k) p v = q in zero
 
-computed_of_a_variable : (g : (b : Bool) → T b) → At (g false zero) → At true → ℕ
-computed_of_a_variable g q w = let k : Bool = _ in let h : T (not k) = g (not k) in let y : ℕ = _ in let r : At {A = Bool} k = w in let s : At (g false y) = q in zero
+computed_of_a_variable : (g : (b : Bol) → T b) → At (g false zero) → At true → ℕ
+computed_of_a_variable g q w = let k : Bol = _ in let h : T (not k) = g (not k) in let y : ℕ = _ in let r : At {A = Bol} k = w in let s : At (g false y) = q in zero
 
 -- axiom
-axiom axt : (b : Bool) → T b
+axiom axt : (b : Bol) → T b
 
-abbrev Arg : Bool → Type 0
+abbrev Arg : Bol → Type 0
 Arg true = ℕ → ℕ
 Arg false = ℕ
 
 -- axiom
-axiom ax : (b : Bool) → let A : Type 0 = Arg b in (a : A) → ℕ
+axiom ax : (b : Bol) → let A : Type 0 = Arg b in (a : A) → ℕ
 
 -- rejected TypeMismatch
 behind_a_let : At (ax false zero) → At false → ℕ
-behind_a_let q w = let k : Bool = _ in let y : Arg (not k) = _ in let r : At (ax (not k) y) = q in let z : At {A = Bool} k = w in zero
+behind_a_let q w = let k : Bol = _ in let y : Arg (not k) = _ in let r : At (ax (not k) y) = q in let z : At {A = Bol} k = w in zero
 
 data Pk : Type 1 where
-  pk : (h : Bool) (p : (n : ℕ) × K h) (v : Vec p.0) → Pk
+  pk : (h : Bol) (p : (n : ℕ) × K h) (v : Vec p.0) → Pk
 
 data At1 (a : Pk) : Type 0 where
   at1 : At1 a
 
 -- rejected TypeMismatch
 transitive_in_a_constructor : At1 (pk false (zero , zero) vnil) → At false → ℕ
-transitive_in_a_constructor q w = let k : Bool = _ in let p : (n : ℕ) × K (not k) = _ in let v : Vec p.0 = _ in let r : At1 (pk (not k) p v) = q in let z : At {A = Bool} k = w in zero
+transitive_in_a_constructor q w = let k : Bol = _ in let p : (n : ℕ) × K (not k) = _ in let v : Vec p.0 = _ in let r : At1 (pk (not k) p v) = q in let z : At {A = Bol} k = w in zero
 
 -- rejected TypeMismatch
 pi_right : ((x : K false) (y : At x) → At y) → At false → ℕ
-pi_right q w = let k : Bool = _ in let r : (x : K (not k)) (y : _) → _ = q in let z : At {A = Bool} k = w in zero
+pi_right q w = let k : Bol = _ in let r : (x : K (not k)) (y : _) → _ = q in let z : At {A = Bol} k = w in zero
 
-under : {k : Bool} {B : Type 0} {b : B} → ((x : K (not k)) → At b) → At k → B → ℕ
+under : {k : Bol} {B : Type 0} {b : B} → ((x : K (not k)) → At b) → At k → B → ℕ
 under g w b = zero
 
 -- rejected TypeMismatch
 match_under_a_binder : ((x : ℕ) → At {A = ℕ} x) → At true → ℕ
 match_under_a_binder q w = under q w zero
 
-app2 : {k : Bool} {v : K (not k)} → ((x : K (not k)) × At {A = K (not k)} v) → At k → ℕ
+app2 : {k : Bol} {v : K (not k)} → ((x : K (not k)) × At {A = K (not k)} v) → At k → ℕ
 app2 g w = zero
 
 -- rejected TypeMismatch
 match_in_a_record : ((x : ℕ) × At {A = ℕ} zero) → At false → ℕ
 match_in_a_record q w = app2 q w
 
-data Two (k : Bool) (n : ℕ) : Type 0 where
+data Two (k : Bol) (n : ℕ) : Type 0 where
   two : Two k n
 
 -- unsolved
 only_the_wanted_names_it : ((x : ℕ) → Two true zero) → ℕ
-only_the_wanted_names_it q = let k : Bool = _ in let r : (x : K (not k)) → Two k _ = q in zero
+only_the_wanted_names_it q = let k : Bol = _ in let r : (x : K (not k)) → Two k _ = q in zero
 
-mk : (k : Bool) (g : K (not k) → ℕ) → (x : K (not k)) → Two k (g x)
+mk : (k : Bol) (g : K (not k) → ℕ) → (x : K (not k)) → Two k (g x)
 mk k g x = two
 
 only_the_found_names_it : ℕ
-only_the_found_names_it = let k : Bool = _ in let g : K (not k) → ℕ = _ in let m = mk k g in let r : (x : ℕ) → Two true zero = m in zero
+only_the_found_names_it = let k : Bol = _ in let g : K (not k) → ℕ = _ in let m = mk k g in let r : (x : ℕ) → Two true zero = m in zero
 
 -- unsolved
 field_only_the_wanted : ((x : ℕ) × Two true zero) → ℕ
-field_only_the_wanted q = let k : Bool = _ in let r : (x : K (not k)) × Two k _ = q in zero
+field_only_the_wanted q = let k : Bol = _ in let r : (x : K (not k)) × Two k _ = q in zero
 
-abbrev f2 : (h : Bool) (p : (n : ℕ) × K h) (w : At {A = ℕ} p.0) (v : Vec p.0) → Type 0
+abbrev f2 : (h : Bol) (p : (n : ℕ) × K h) (w : At {A = ℕ} p.0) (v : Vec p.0) → Type 0
 f2 h p w v = At {A = At {A = ℕ} p.0} w × At {A = Vec p.0} v
 
 two_forced_places : f2 true (zero , λ x. x) at vnil → ℕ
@@ -9665,17 +9665,17 @@ in_a_record g = zero
 read_behind_a_field_that_differs : ((x : ℕ) × D ℕ x) → ℕ
 read_behind_a_field_that_differs q = in_a_record q
 
-abbrev f3 : (h : Bool) (a : K h) → let B : Type 0 = ℕ in (v : B) → Type 0
+abbrev f3 : (h : Bol) (a : K h) → let B : Type 0 = ℕ in (v : B) → Type 0
 f3 h a v = At {A = ℕ} v
 
 behind_a_computed_telescope : f3 true (λ x. x) zero → ℕ
 behind_a_computed_telescope q = let v : ℕ = _ in let r : f3 false zero v = q in zero
 
 one_solution_at_two_places : ℕ
-one_solution_at_two_places = let g : (h : Bool) (p : (n : ℕ) × K h) → ℕ = λ h p. _ in let s : (h : Bool) (p : (n : ℕ) × K h) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in let r : At {A = ℕ} (g true (zero , λ x. x)) → At {A = ℕ} (g false (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g false (zero , zero)) → At {A = ℕ} (g true (zero , λ x. x)) = λ x. x in zero
+one_solution_at_two_places = let g : (h : Bol) (p : (n : ℕ) × K h) → ℕ = λ h p. _ in let s : (h : Bol) (p : (n : ℕ) × K h) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in let r : At {A = ℕ} (g true (zero , λ x. x)) → At {A = ℕ} (g false (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g false (zero , zero)) → At {A = ℕ} (g true (zero , λ x. x)) = λ x. x in zero
 
 one_solution_found_later : ℕ
-one_solution_found_later = let g : (h : Bool) (p : (n : ℕ) × K h) → ℕ = λ h p. _ in let r : At {A = ℕ} (g true (zero , λ x. x)) → At {A = ℕ} (g false (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g false (zero , zero)) → At {A = ℕ} (g true (zero , λ x. x)) = λ x. x in let s : (h : Bool) (p : (n : ℕ) × K h) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in zero
+one_solution_found_later = let g : (h : Bol) (p : (n : ℕ) × K h) → ℕ = λ h p. _ in let r : At {A = ℕ} (g true (zero , λ x. x)) → At {A = ℕ} (g false (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g false (zero , zero)) → At {A = ℕ} (g true (zero , λ x. x)) = λ x. x in let s : (h : Bol) (p : (n : ℕ) × K h) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in zero
 
 abbrev Path : (A : Type 0) → A → A → Type 0
 Path A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
@@ -9692,7 +9692,7 @@ beside_another_blank : (y : (h : Vec zero) × Path ((x : ℕ) × Vec x) (zero , 
 beside_another_blank y = let a : ℕ = w43 zero y in let b : ℕ = _ in a
 
 one_solution_behind_a_let : ℕ
-one_solution_behind_a_let = let g = λ (h : Bool). let m = not h in λ (p : (n : ℕ) × K m). let z : ℕ = _ in z in let r : At {A = ℕ} (g false (zero , λ x. x)) → At {A = ℕ} (g true (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g true (zero , zero)) → At {A = ℕ} (g false (zero , λ x. x)) = λ x. x in let s : (h : Bool) (p : (n : ℕ) × K (not h)) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in zero
+one_solution_behind_a_let = let g = λ (h : Bol). let m = not h in λ (p : (n : ℕ) × K m). let z : ℕ = _ in z in let r : At {A = ℕ} (g false (zero , λ x. x)) → At {A = ℕ} (g true (zero , zero)) = λ x. x in let r' : At {A = ℕ} (g true (zero , zero)) → At {A = ℕ} (g false (zero , λ x. x)) = λ x. x in let s : (h : Bol) (p : (n : ℕ) × K (not h)) → At {A = ℕ} (suc p.0) → At {A = ℕ} (g h p) = λ h p x. x in zero
 === 61/antt-project.json
 {"name": "small", "src": "src", "native-extensions": ["nat"], "axioms": ["small.Base.ax"]}
 === 61/src/Base.antt
@@ -9700,9 +9700,9 @@ pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 pub data List (A : Type 0) : Type 0 where
   nil : List A
@@ -9771,11 +9771,11 @@ abbrev pub add : ℕ → ℕ → ℕ
 add zero m = m
 add (suc n) m = suc (add n m)
 
-abbrev pub cond : Bool → ℕ → ℕ → ℕ
+abbrev pub cond : Bol → ℕ → ℕ → ℕ
 cond true a b = a
 cond false a b = b
 
-abbrev pub and : Bool → Bool → Bool
+abbrev pub and : Bol → Bol → Bol
 and true y = y
 and false y = false
 
@@ -9809,7 +9809,7 @@ abbrev pub F : ℕ → Type 0
 F zero = ℕ → ℕ
 F (suc n) = ℕ
 
-abbrev pub T : Bool → Type 0
+abbrev pub T : Bol → Type 0
 T true = U
 T false = ℕ
 
@@ -9837,11 +9837,11 @@ through g f a = g (f a)
 abbrev pub glued : ℕ → ℕ → 𝕀 → Quo
 glued a b i = glue a b i
 
-abbrev pub to_unit : Bool → U
+abbrev pub to_unit : Bol → U
 to_unit true = tt
 to_unit false = tt
 
-abbrev pub pick : Bool → ℕ → ℕ
+abbrev pub pick : Bol → ℕ → ℕ
 pick true = λ a. suc a
 pick false = λ a. zero
 
@@ -9875,7 +9875,7 @@ drop0 a = zero
 abbrev pub apply : {A B : Type 0} → (A → B) → A → B
 apply f a = f a
 === 61/src/BesideAHole.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 abbrev Fst : ℕ → ℕ → Type 0
 Fst a b = F a
@@ -9890,7 +9890,7 @@ in_a_pair_that_waits i =
     let u : Fst h _ → ℕ = λ v. ft v in
     zero
 === 61/src/Bounds.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 abbrev same {ℓ} : Type ℓ → Type ℓ → ℕ
 same A B = zero
@@ -9943,7 +9943,7 @@ between_bounded =
     let e = same (Type κ) (Join A (Type κ)) in
     zero
 === 61/src/Cycle.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 data Tg (A : Type 0) (x : A) : Type 0 where
   tg : Tg A x
@@ -9990,7 +9990,7 @@ through_a_guard =
     let q : Id ℕ k 1 = refl in
     zero
 === 61/src/Fit.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 abbrev from2 : {X Y : Type 0} → ((X → Y) → ℕ) → ℕ
 from2 f = zero
@@ -9999,7 +9999,7 @@ abbrev fam_i : {B : (i : 𝕀) → Type 0} → ((i : 𝕀) → B i) → ℕ
 fam_i f = zero
 
 -- rejected TypeMismatch
-off_its_face : (i : 𝕀) → (h : ([ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bool ]) → ℕ) → ℕ
+off_its_face : (i : 𝕀) → (h : ([ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bol ]) → ℕ) → ℕ
 off_its_face i h =
     let e : ℕ = from2 h in
     zero
@@ -10009,7 +10009,7 @@ family_over_a_dimension q h =
     let e : ℕ = fam_i h in
     zero
 === 61/src/FormBesideAHole.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 -- rejected CannotInfer
 its_own_blank : ℕ
@@ -10026,7 +10026,7 @@ a_later_blank =
     let e : Id ℕ m m = unfold shut in refl in
     zero
 === 61/src/FormNumber.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 unfoldable up : ℕ → ℕ
 unfolding shut
@@ -10037,7 +10037,7 @@ nested =
     let e : ℕ = unfold up in (let z : ℕ = unfold shut in shut 3 in suc z) in
     e
 === 61/src/Home.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 Ks : ℕ → ℕ
 Ks x = x
@@ -10064,7 +10064,7 @@ told_after_eta φ =
     let e : [ φ ] → Eq {A = ℕ → ℕ} (K h) n = rf in
     h
 === 61/src/LastWord.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 -- rejected CannotInfer
 along_a_line : ℕ
@@ -10094,7 +10094,7 @@ a_field =
     let e : Id p.0 p.1 ((1, 2)) = refl in
     zero
 === 61/src/LateUnderAForm.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 -- rejected TypeMismatch
 fails_late_under_a_form : ℕ
@@ -10105,7 +10105,7 @@ fails_late_under_a_form =
     zero
 === 61/src/Lib.antt
 mod Base
-mod PastAProof
+mod PastAProf
 mod Fit
 mod Shown
 mod Bounds
@@ -10120,11 +10120,11 @@ mod LateUnderAForm
 mod WherePlace
 mod SystemAtACofibration
 mod FormBesideAHole
-mod LookUpBesideAHole
+mod LokUpBesideAHole
 mod BesideAHole
 mod ReadAKanRule
-=== 61/src/LookUpBesideAHole.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+=== 61/src/LokUpBesideAHole.antt
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 record Cl (A : Type 0) : Type 0 where
   tag : ℕ
@@ -10149,7 +10149,7 @@ its_type_is_a_hole =
     let y = cl_at x in
     zero
 === 61/src/OneElement.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 line_into_unit : (g : ((i : 𝕀) → U [ ]) → ℕ) → (k : ℕ → (i : 𝕀) → U [ ]) → ℕ
 line_into_unit g k =
@@ -10180,8 +10180,8 @@ partial_unit φ g u =
     let m : ℕ = _ in
     let e : (x : ℕ) → Id ℕ m (g (u x)) = λ x. refl in
     zero
-=== 61/src/PastAProof.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+=== 61/src/PastAProf.antt
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 shp : (φ : 𝔽) → ℕ → ℕ → [ φ ] → ℕ
 shp φ n m = n
@@ -10210,7 +10210,7 @@ later φ u h =
     let q : Id ℕ n u = refl in
     zero
 === 61/src/ReadAKanRule.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 abbrev KT : Type 0 → ℕ → Type 0
 KT A n = A
@@ -10221,7 +10221,7 @@ along_a_composite_type k f =
     let q : (x : ℕ) → Id (hcom 0 1 ℕ [ k = 0 ↦ _. ℕ ]) m (coe 0 1 (i. KT (hcom 0 i ℕ [ k = 0 ↦ _. ℕ ]) x) f) = λ x. refl in
     zero
 === 61/src/Repeated.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 under_a_case : (b : ℕ) → (xs : List ℕ) → ℕ
 under_a_case b xs =
@@ -10229,7 +10229,7 @@ under_a_case b xs =
     let e : Id ℕ (len (m b)) (len xs) = refl in
     zero
 === 61/src/Shown.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 -- unsolved
 under_eta : ℕ
@@ -10238,7 +10238,7 @@ under_eta =
     let e : Id (ℕ → Type 0) (m 1) (λ z. U) = refl in
     zero
 === 61/src/Steps.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 second : (a : ℕ) → ℕ
 second a =
@@ -10250,7 +10250,7 @@ third a =
     let p : Vec ℕ 2 = vcons a (vcons a vnil) in
     zero
 === 61/src/SystemAtACofibration.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 G : 𝔽 → Type 0
 G _ = ℕ
@@ -10279,7 +10279,7 @@ in_a_let i j φ h =
     let z = g j in
     zero
 === 61/src/WherePlace.antt
-use small.Base.{ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
+use small.Base.{ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply}
 
 -- rejected CannotInfer
 two_open : ℕ
@@ -10306,12 +10306,12 @@ by s G f u b c = zero
 abbrev t : (s : ℕ → (ψ : 𝔽) → ℕ [ ψ ↦ zero ]) (G : (𝔽 → ℕ) → Type 0) → ℕ
 t s G = by s G (λ ψ. _) (λ y. _) (λ y ψ. hcom 0 0 rf [ ]) (λ y g. g)
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 abbrev H3 : ℕ → Type 0
-H3 zero = Bool
+H3 zero = Bol
 H3 (suc n) = ℕ
 
 let_in_a_motive : ℕ
@@ -10344,8 +10344,8 @@ idf a = a
 out_of_a_let : (a : ℕ) (φ : 𝔽) → ℕ
 out_of_a_let a φ = val (mkp (idf (let z : ℕ [ φ ↦ suc a ] = suc a in z)))
 
-at_the_proof_of_a_let : (a : ℕ) → ℕ
-at_the_proof_of_a_let a = val (mkp (idf (let u : [ 0 = 0 ] → ℕ = suc a in u)))
+at_the_prof_of_a_let : (a : ℕ) → ℕ
+at_the_prof_of_a_let a = val (mkp (idf (let u : [ 0 = 0 ] → ℕ = suc a in u)))
 === 62/Cons.antt
 data ℕ : Type 0 where
   zero : ℕ
@@ -10458,16 +10458,16 @@ operator_at_open_function : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → ℕ
 operator_at_open_function a ya r s = fun2 (a ⊗ ya)
 
 -- rejected CannotInfer
-operator_too_many : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → ℕ
-operator_too_many a ya r s = drop ((a ⊗ ya) a)
+operator_to_many : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → ℕ
+operator_to_many a ya r s = drop ((a ⊗ ya) a)
 
 -- rejected ExpectedFunctionType
-path_too_many : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → H
-path_too_many a ya r s = let z = h2 a r a in z
+path_to_many : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → H
+path_to_many a ya r s = let z = h2 a r a in z
 
 -- rejected ExpectedFunctionType
-path_too_many_checked : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → ℕ
-path_too_many_checked a ya r s = line (h1 r a)
+path_to_many_checked : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → ℕ
+path_to_many_checked a ya r s = line (h1 r a)
 
 -- rejected ExpectedFunctionType
 section_at_a_dimension : (a : ℕ) (ya : Y ℕ) (r s : 𝕀) → (i : 𝕀) → H [ ]
@@ -10493,12 +10493,12 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 abbrev H3 : ℕ → Type 0
-H3 zero = Bool
+H3 zero = Bol
 H3 (suc n) = ℕ
 
 record Bx (A : Type 0) : Type 0 where
@@ -10531,8 +10531,8 @@ abbrev par : (φ : 𝔽) {A : Type 0} → ([ φ ] → A) → [ φ ] → A
 par φ u = u
 
 -- rejected BoundaryMismatch
-behind_a_proof : (i : 𝕀) → ℕ
-behind_a_proof = λ i. let c : ℕ = _ in K3 (i ⊠ c) c (par (0 = 0) refl)
+behind_a_prof : (i : 𝕀) → ℕ
+behind_a_prof = λ i. let c : ℕ = _ in K3 (i ⊠ c) c (par (0 = 0) refl)
 
 abbrev K : ℕ → ℕ → ℕ
 K a b = a
@@ -10547,7 +10547,7 @@ solved_by_what_waits_for_it =
   let p : Pk n = pk (K 1 (get (C n)).tag) in
   n
 
-two_blanks : Bool → ℕ
+two_blanks : Bol → ℕ
 two_blanks b =
   let n : ℕ = _ in
   let m : ℕ = _ in
@@ -10557,8 +10557,8 @@ two_blanks b =
   let f : Id ℕ m zero = refl in
   n
 
-a_proof_beside_a_stand_in : ℕ → ℕ
-a_proof_beside_a_stand_in a =
+a_prof_beside_a_stand_in : ℕ → ℕ
+a_prof_beside_a_stand_in a =
   let n : ℕ = _ in
   let x : H3 n = a in
   let e : Id ℕ n 1 = par (0 = 0) refl in
@@ -10650,9 +10650,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -10679,7 +10679,7 @@ instance abbrev cb : {X : Type 0} ⦃c : C (List ℕ)⦄ → C (Box X)
 cb = record { tag = 0 }
 
 -- rejected ImplicitRequired
-inside_a_call : C (Box (KT Bool (List ℕ)))
+inside_a_call : C (Box (KT Bol (List ℕ)))
 inside_a_call = get _
 
 family_of_a_line : C (Box ((i : 𝕀) → List ℕ [ ]))
@@ -10803,9 +10803,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -10902,15 +10902,15 @@ use4 : (φ : 𝔽) {x : ℕ} → Q4 φ (g4 φ x) → ℕ
 use4 φ {x} q = x
 
 -- unsolved
-read_behind_a_proof : (a : ℕ) → Q4 (0 = 1) (g4 (0 = 1) a) → ℕ
-read_behind_a_proof a q = use4 (0 = 1) q
+read_behind_a_prof : (a : ℕ) → Q4 (0 = 1) (g4 (0 = 1) a) → ℕ
+read_behind_a_prof a q = use4 (0 = 1) q
 
 abbrev W15 : (φ : 𝔽) → ℕ → Type 0
 W15 φ n = Q4 φ (g4 φ n)
 
 -- unsolved
-read_behind_a_proof_forced : (f : (x : ℕ) → W15 (0 = 1) x → ℕ) (a : ℕ) → W15 (0 = 1) a → ℕ
-read_behind_a_proof_forced f a q = f _ q
+read_behind_a_prof_forced : (f : (x : ℕ) → W15 (0 = 1) x → ℕ) (a : ℕ) → W15 (0 = 1) a → ℕ
+read_behind_a_prof_forced f a q = f _ q
 
 shutl {ℓ} : ℕ → ℕ
 shutl n = n
@@ -11008,7 +11008,7 @@ apply : {A B : Type 0} → (A → B) → A → B
 apply f a = f a
 
 -- rejected CannotInfer
-pattern_at_a_stuck_coe : (p : ℕ × Bool) → ℕ
+pattern_at_a_stuck_coe : (p : ℕ × Bol) → ℕ
 pattern_at_a_stuck_coe p = let n : ℕ = apply (λ (a, b). a) (coe 0 0 (w. _) p) in zero
 
 module _ (X : Type 0) (n : ℕ) where
@@ -11034,7 +11034,7 @@ drop3 : {B : Type 0} → (ℕ → ℕ → B) → ℕ
 drop3 f = zero
 
 -- rejected TypeMismatch
-codomain_off_its_face : (i : 𝕀) (u : ℕ → [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bool ]) → ℕ
+codomain_off_its_face : (i : 𝕀) (u : ℕ → [ i = 0 ∨ i = 1 ] → [ i = 0 ↦ ℕ | i = 1 ↦ Bol ]) → ℕ
 codomain_off_its_face i u = drop3 u
 
 drop6 : {B : (i : 𝕀) → Type 0} → ((i : 𝕀) → B i) → ℕ
@@ -11109,7 +11109,7 @@ absorbed_clause_late i ψ = let T : Type 0 = _ in let f : ([ (i = 1 ∧ ψ) ∨ 
 absorbed_clause_2 : (i : 𝕀) (ψ : 𝔽) (k : (n : [ (i = 1 ∧ ψ) ∨ ψ ] → ℕ) → ([ ψ ] → P n) → ℕ) (x : [ ψ ] → P 0) → ℕ
 absorbed_clause_2 i ψ k x = k _ x
 
-elim_in_a_branch : (c : Bool) (i : 𝕀) → ([ i = 0 ∨ i = 1 ] → idf (elim c [ true ↦ ℕ | false ↦ Bool ])) → ℕ
+elim_in_a_branch : (c : Bol) (i : 𝕀) → ([ i = 0 ∨ i = 1 ] → idf (elim c [ true ↦ ℕ | false ↦ Bol ])) → ℕ
 elim_in_a_branch c i x = zero
 
 com_with_a_blank_line : ℕ
@@ -11128,10 +11128,10 @@ After (suc n) = ℕ × ℕ
 with' : {n : ℕ} → (After n → ℕ) → P n → ℕ
 with' f p = zero
 
-pattern_before_an_elim : (b : Bool) → P 1 → ℕ
+pattern_before_an_elim : (b : Bol) → P 1 → ℕ
 pattern_before_an_elim b p = with' (λ (x, y). x) (elim b [ true ↦ p | false ↦ p ])
 
-case_before_an_elim : (b c : Bool) → ℕ × ℕ → ℕ
+case_before_an_elim : (b c : Bol) → ℕ × ℕ → ℕ
 case_before_an_elim b c v = apply (λ p. elim c [ true ↦ p.0 | false ↦ zero ]) (elim b [ true ↦ v | false ↦ v ])
 
 step_in_a_face : Type 0
@@ -11172,7 +11172,7 @@ short_states a k = k (idf (pr _)) refl
 short_checked : (k : (f : ℕ → Pr) → Id (ℕ → Pr) f (λ x. pr x x) → ℕ) → ℕ
 short_checked k = k (idf (pr _)) refl
 
-elim_in_branches_that_meet : (A : Type 0) (c : Bool) (i : 𝕀) (φ : 𝔽) → ([ i = 1 ∨ φ ] → idf (elim c [ true ↦ idf A | false ↦ ℕ ])) → ℕ
+elim_in_branches_that_meet : (A : Type 0) (c : Bol) (i : 𝕀) (φ : 𝔽) → ([ i = 1 ∨ φ ] → idf (elim c [ true ↦ idf A | false ↦ ℕ ])) → ℕ
 elim_in_branches_that_meet A c i φ x = zero
 
 data T5 : ℕ → Type 0 where
@@ -11200,13 +11200,13 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data ⊥ : Type 0 where
 
-abbrev T : Bool → Type 0
+abbrev T : Bol → Type 0
 T true = Unit
 T false = ⊥
 
@@ -11218,11 +11218,11 @@ abbrev ex : ℕ → ℕ
 ex zero = suc zero
 ex (suc n) = dbl (ex n)
 
-abbrev ev : ℕ → Bool
+abbrev ev : ℕ → Bol
 ev zero = true
 ev (suc n) = elim (ev n) [ true ↦ false | false ↦ true ]
 
-abbrev q : ℕ → Bool
+abbrev q : ℕ → Bol
 q n = ev (ex n)
 
 abbrev idf : {A : Type 0} → A → A
@@ -11237,10 +11237,10 @@ behind_a_typed_lambda = (λ (w : ℕ). tt) zero
 in_a_pair : T (q 18) × ℕ
 in_a_pair = (tt, zero)
 
-in_a_case : Bool → T (q 18)
+in_a_case : Bol → T (q 18)
 in_a_case b = elim b [ true ↦ tt | false ↦ tt ]
 
-in_clauses : Bool → T (q 18)
+in_clauses : Bol → T (q 18)
 in_clauses true = tt
 in_clauses false = tt
 
@@ -11263,10 +11263,10 @@ a_blank : T (q 18)
 a_blank = _
 
 infix 4 ◌≡◌
-abbrev ◌≡◌ : Bool → Bool → Type 0
-◌≡◌ a b = (i : 𝕀) → Bool [ i = 0 ↦ a | i = 1 ↦ b ]
+abbrev ◌≡◌ : Bol → Bol → Type 0
+◌≡◌ a b = (i : 𝕀) → Bol [ i = 0 ↦ a | i = 1 ↦ b ]
 
-abbrev rfl : {a : Bool} → a ≡ a
+abbrev rfl : {a : Bol} → a ≡ a
 rfl {a = a} = λ i. a
 
 abbrev app : {A B : Type 0} → (A → B) → A → B
@@ -12274,8 +12274,8 @@ module _ (o : ℕ) where
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Vec (A : Type 0) : ℕ → Type 0 where
   vnil : Vec A zero
   vcons : {n : ℕ} → A → Vec A n → Vec A (suc n)
@@ -12285,43 +12285,43 @@ data Susp (A : Type 0) : Type 0 where
 data J : Type 0 where
 data S : Type 0 where
   base : S
-  loop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]
 -- has-holes
-q1 : (n : ℕ) → Vec ℕ n → Susp Bool → J
+q1 : (n : ℕ) → Vec ℕ n → Susp Bol → J
 q1 n vnil (merid true i) = _
 q1 n _ s = ?
 -- has-holes
-q2 : (n : ℕ) → Vec ℕ n → Susp Bool → J
+q2 : (n : ℕ) → Vec ℕ n → Susp Bol → J
 q2 n (vcons a v) (merid false i) = _
 q2 n _ s = ?
 -- has-holes
 q3 : (n : ℕ) → Vec ℕ n → S → J
-q3 n vnil (loop i) = _
+q3 n vnil (lop i) = _
 q3 n v s = ?
 -- has-holes
-q4 : (n m : ℕ) → Id ℕ n m → Susp Bool → J
+q4 : (n m : ℕ) → Id ℕ n m → Susp Bol → J
 q4 n m refl (merid true i) = _
 q4 n m e s = ?
 -- has-holes
-q5 : Susp Bool → (n : ℕ) → Vec ℕ n → J
+q5 : Susp Bol → (n : ℕ) → Vec ℕ n → J
 q5 (merid true i) n vnil = _
 q5 s n _ = ?
 -- has-holes
-q6 : (n : ℕ) → Vec ℕ n → Susp Bool → J
+q6 : (n : ℕ) → Vec ℕ n → Susp Bol → J
 q6 n vnil (merid true i) = ?
 q6 n _ s = _
 -- has-holes
 q7 : (n : ℕ) → Vec ℕ n → S → S → J
-q7 n vnil (loop i) (loop j) = _
+q7 n vnil (lop i) (lop j) = _
 q7 n _ s r = ?
 -- has-holes
-q8 : (n : ℕ) → Vec ℕ n → Susp Bool → J
+q8 : (n : ℕ) → Vec ℕ n → Susp Bol → J
 q8 n v s = elim v as (λ _ _. J) [ vnil ↦ elim s as (λ _. J) [ merid true i ↦ _ | x ↦ ? ] | vcons a w ↦ ? ]
 -- has-holes
 q9 : ℕ → J
 q9 k = g k ? north
   where
-    g : (n : ℕ) → Vec ℕ n → Susp Bool → J
+    g : (n : ℕ) → Vec ℕ n → Susp Bol → J
     g n vnil (merid true i) = _
     g n _ s = ?
 === 67/antt-project.json
@@ -12331,9 +12331,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -12349,7 +12349,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -12366,7 +12366,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -12393,7 +12393,7 @@ call_in_a_hole zero = zero
 call_in_a_hole (suc n) = {! call_in_a_hole (suc n) !}
 
 -- has-holes
-kept_blank_in_a_sketch : Bool → ℕ → ℕ
+kept_blank_in_a_sketch : Bol → ℕ → ℕ
 kept_blank_in_a_sketch b zero = ?
 kept_blank_in_a_sketch b (suc n) = kept_blank_in_a_sketch _ n
 
@@ -12431,16 +12431,16 @@ face_beside_a_hole : S1 → WB → ℕ → ℕ
 face_beside_a_hole base wleaf acc = acc
 face_beside_a_hole base (wsup g) (suc k) = face_beside_a_hole base (g zero) (suc (suc k))
 face_beside_a_hole base (wsup g) acc = face_beside_a_hole base (g zero) (suc acc)
-face_beside_a_hole (loop i) wleaf acc = id ?
-face_beside_a_hole (loop i) (wsup g) acc = face_beside_a_hole (loop i) (g zero) (suc acc)
+face_beside_a_hole (lop i) wleaf acc = id ?
+face_beside_a_hole (lop i) (wsup g) acc = face_beside_a_hole (lop i) (g zero) (suc acc)
 
 -- rejected BoundaryMismatch
 filled : S1 → WB → ℕ → ℕ
 filled base wleaf acc = acc
 filled base (wsup g) (suc k) = filled base (g zero) (suc (suc k))
 filled base (wsup g) acc = filled base (g zero) (suc acc)
-filled (loop i) wleaf acc = id acc
-filled (loop i) (wsup g) acc = filled (loop i) (g zero) (suc acc)
+filled (lop i) wleaf acc = id acc
+filled (lop i) (wsup g) acc = filled (lop i) (g zero) (suc acc)
 
 -- rejected NotStructural
 goal_before_a_refused_call : ℕ → ℕ
@@ -12459,10 +12459,10 @@ untyped_in_a_context base n ib fz = zero
 untyped_in_a_context base n ib (fs z) = kx (suc (untyped_in_a_context base _ ib z)) ?
 untyped_in_a_context base n (il k) fz = zero
 untyped_in_a_context base n (il k) (fs z) = suc (untyped_in_a_context base _ (il k) z)
-untyped_in_a_context (loop i) n ib fz = zero
-untyped_in_a_context (loop i) n ib (fs z) = suc (untyped_in_a_context (loop i) _ ib z)
-untyped_in_a_context (loop i) n (il k) fz = zero
-untyped_in_a_context (loop i) n (il k) (fs z) = suc (untyped_in_a_context (loop i) _ (il k) z)
+untyped_in_a_context (lop i) n ib fz = zero
+untyped_in_a_context (lop i) n ib (fs z) = suc (untyped_in_a_context (lop i) _ ib z)
+untyped_in_a_context (lop i) n (il k) fz = zero
+untyped_in_a_context (lop i) n (il k) (fs z) = suc (untyped_in_a_context (lop i) _ (il k) z)
 
 abbrev TT : ℕ → Type 0
 TT zero = ℕ
@@ -12492,7 +12492,7 @@ module _ {A : Type 0} {R : ? → A → Type 0} where
 served_late : (a : ℕ) → Vec ℕ a → S1 → (ℕ → ℕ) × ℕ
 served_late a vnil s = (suc, zero)
 served_late a (vcons {n = m} x t) base = let g : ℕ → ℕ = _ in (g, (served_late (g zero) t base).1)
-served_late a (vcons {n = m} x t) (loop i) = kx ((λ _. m), (served_late m t base).1) ?
+served_late a (vcons {n = m} x t) (lop i) = kx ((λ _. m), (served_late m t base).1) ?
 
 -- has-holes
 level_by_a_hole : (n m : ℕ) → Id ? n m → ℕ
@@ -12522,9 +12522,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -12540,7 +12540,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -12557,7 +12557,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -12601,10 +12601,10 @@ pre zero = zero
 pre (suc n) = n
 abbrev Fam : ℕ → Type 0
 Fam zero = ℕ
-Fam (suc n) = Bool
+Fam (suc n) = Bol
 data Q (n : ℕ) : Type 0 where
   q : Q n
-abbrev toB : ℕ → Bool
+abbrev toB : ℕ → Bol
 toB zero = true
 toB (suc n) = false
 mutual
@@ -12647,23 +12647,23 @@ k2 m zero = m
 k2 m (suc n) = k2 (K m (Prim.Axiom.lem {0})) n
 k3 : S1 → ℕ → ℕ
 k3 base zero = zero
-k3 (loop i) zero = zero
+k3 (lop i) zero = zero
 k3 base (suc n) = k3 base n
-k3 (loop i) (suc n) = k3 ((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in loop) i) n
+k3 (lop i) (suc n) = k3 ((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in lop) i) n
 k4 : S1 → ℕ → ℕ
 k4 base zero = zero
-k4 (loop i) zero = zero
+k4 (lop i) zero = zero
 k4 base (suc n) = k4 base n
-k4 (loop i) (suc n) = k4 (let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in loop i) n
+k4 (lop i) (suc n) = k4 (let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in lop i) n
 k5 : S1 → ℕ → ℕ
 k5 base zero = zero
-k5 (loop i) zero = zero
+k5 (lop i) zero = zero
 k5 base (suc n) = k5 (let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in base) n
-k5 (loop i) (suc n) = k5 (loop i) n
+k5 (lop i) (suc n) = k5 (lop i) n
 k6 : (n : ℕ) → Vec ℕ n → ℕ
 k6 n vnil = zero
 k6 n (vcons {n = m} a v) = k6 (let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in m) v
-k7 : Bool → ℕ → ℕ
+k7 : Bol → ℕ → ℕ
 k7 true zero = zero
 k7 false zero = zero
 k7 true (suc n) = k7 (let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in true) n
@@ -12673,14 +12673,14 @@ k8 (a, zero) = a
 k8 (a, suc n) = k8 ((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in a), n)
 k9 : S1 × ℕ → ℕ
 k9 (base, zero) = zero
-k9 (loop i, zero) = zero
+k9 (lop i, zero) = zero
 k9 (base, suc n) = k9 (base, n)
-k9 (loop i, suc n) = k9 ((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in loop i), n)
+k9 (lop i, suc n) = k9 ((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in lop i), n)
 k10 : S1 × ℕ → ℕ
 k10 (base, zero) = zero
-k10 (loop i, zero) = zero
+k10 (lop i, zero) = zero
 k10 (base, suc n) = k10 (base, n)
-k10 (loop i, suc n) = k10 (((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in loop) i), n)
+k10 (lop i, suc n) = k10 (((let q9 : Id _ _ (Prim.Axiom.lem {0}) = refl in lop) i), n)
 k11 : List ℕ → ℕ → ℕ
 k11 nil zero = zero
 k11 (cons a l) zero = a
@@ -12731,9 +12731,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -12749,7 +12749,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -12766,7 +12766,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -12810,10 +12810,10 @@ pre zero = zero
 pre (suc n) = n
 abbrev Fam : ℕ → Type 0
 Fam zero = ℕ
-Fam (suc n) = Bool
+Fam (suc n) = Bol
 data Q (n : ℕ) : Type 0 where
   q : Q n
-abbrev toB : ℕ → Bool
+abbrev toB : ℕ → Bol
 toB zero = true
 toB (suc n) = false
 mutual
@@ -13145,9 +13145,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -13163,7 +13163,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -13180,7 +13180,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -13550,9 +13550,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -13568,7 +13568,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -13585,7 +13585,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -13614,7 +13614,7 @@ pattern abbrev nn : Opt ℕ
 nn = none
 
 -- rejected Scope
-abbrev_in_absurd : Opt Bool → Fin zero → ℕ
+abbrev_in_absurd : Opt Bol → Fin zero → ℕ
 abbrev_in_absurd nn i = elim i [ ]
 abbrev_in_absurd (some b) i = zero
 
@@ -13641,14 +13641,14 @@ abbrev_under_path (merid _ i) = zero
 owed_face_under_a_binder : S1 → ℕ → ℕ
 owed_face_under_a_binder base zero = zero
 owed_face_under_a_binder base (suc k) = zero
-owed_face_under_a_binder (loop i) zero = zero
-owed_face_under_a_binder (loop i) (suc k) = _
+owed_face_under_a_binder (lop i) zero = zero
+owed_face_under_a_binder (lop i) (suc k) = _
 
 -- unsolved
 owed_face_under_a_binder2 : S1 → ℕ → ℕ
-owed_face_under_a_binder2 x = elim x as (λ _. ℕ → ℕ) [ base ↦ λ y. zero | loop i ↦ λ y. _ ]
+owed_face_under_a_binder2 x = elim x as (λ _. ℕ → ℕ) [ base ↦ λ y. zero | lop i ↦ λ y. _ ]
 
-blank_motive_inner_elim : ℕ → Bool → ℕ
+blank_motive_inner_elim : ℕ → Bol → ℕ
 blank_motive_inner_elim n v = elim n as (λ _. _) [ zero ↦ elim v [ true ↦ zero | false ↦ zero ] | suc k ↦ k ]
 
 seal : ℕ → ℕ
@@ -13678,7 +13678,7 @@ abbrev dn : {n : ℕ} → Q (suc n) → Q n
 dn v = q
 
 mutual
-  block_reading : Bool → {n : ℕ} → Q n → ℕ
+  block_reading : Bol → {n : ℕ} → Q n → ℕ
   block_reading true {n = zero} h = zero
   block_reading true {n = suc n} h = block_reading' (dn h)
   block_reading false h = zero
@@ -13708,7 +13708,7 @@ subject_is_defined : ℕ → ℕ → ℕ
 subject_is_defined zero h = zero
 subject_is_defined (suc v) h = let w = suc v in elim w [ zero ↦ subject_is_defined v (K zero w) | suc k ↦ k ]
 
-implicit_before_a_face : (i : 𝕀) {n : ℕ} → [ i = 0 ] → Bool → ℕ
+implicit_before_a_face : (i : 𝕀) {n : ℕ} → [ i = 0 ] → Bol → ℕ
 implicit_before_a_face i = elim [ true ↦ zero | false ↦ zero ]
 
 -- rejected ScrutineeInCase
@@ -13789,7 +13789,7 @@ same_name3 {n = suc m} = same_name3 {n = m} ⦃n = q⦄
 -- rejected BoundaryMismatch
 dear_to_tell : (a : ℕ) → Q a → S1 → ℕ → ℕ
 dear_to_tell a h s zero = zero
-dear_to_tell a h s (suc n) = let m : ℕ = _ in let g : Q m = q in let r : ℕ = elim s [ base ↦ dear_to_tell _ g base n | loop i ↦ dear_to_tell a h base n ] in K r (id {A = Id ℕ m a} refl)
+dear_to_tell a h s (suc n) = let m : ℕ = _ in let g : Q m = q in let r : ℕ = elim s [ base ↦ dear_to_tell _ g base n | lop i ↦ dear_to_tell a h base n ] in K r (id {A = Id ℕ m a} refl)
 
 -- rejected ScrutineeInCase
 subject_leaves_by_a_blank : ℕ → ℕ → ℕ
@@ -13799,7 +13799,7 @@ subject_leaves_by_a_blank h (suc v) = elim v [ zero ↦ zero | suc k ↦ let y :
 abbrev app2 : {A : Type 0} → (A → ℕ) → A → ℕ
 app2 f a = f a
 
-two_forms_wait : Bool → ℕ → ℕ
+two_forms_wait : Bol → ℕ → ℕ
 two_forms_wait b n = app2 (elim [ zero ↦ n | suc j ↦ j ]) (elim b [ true ↦ n | false ↦ n ])
 
 data Twice : Type 0 where
@@ -13821,13 +13821,13 @@ open_level_and_blank : ℕ → ℕ
 open_level_and_blank zero = kx zero refl
 open_level_and_blank (suc n) = n
 
-same_name4 : {n : Bool} → ⦃n : ℕ⦄ → ℕ
+same_name4 : {n : Bol} → ⦃n : ℕ⦄ → ℕ
 same_name4 ⦃n = zero⦄ = zero
 same_name4 ⦃n = suc m⦄ = same_name4 {n = true} ⦃n = m⦄
 
 mutual
-  whole_body_in_a_block : Bool → Type 0
-  whole_body_in_a_block = elim [ true ↦ ℕ | false ↦ Bool ]
+  whole_body_in_a_block : Bol → Type 0
+  whole_body_in_a_block = elim [ true ↦ ℕ | false ↦ Bol ]
 
 kept_beside_an_unfold : ℕ → ℕ
 kept_beside_an_unfold zero = zero
@@ -13851,7 +13851,7 @@ kept_when_wide (suc n) x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16
 module _ (d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10 d11 d12 d13 d14 d15 d16 d17 d18 d19 : 𝕀) where
   -- unsolved
   many_dimensions : ℕ → S1 → ℕ
-  many_dimensions n s = let T : Type 0 = _ in let t : T = coe 0 0 (_. _) n in elim (id s) [ base ↦ _ | loop i ↦ t ]
+  many_dimensions n s = let T : Type 0 = _ in let t : T = coe 0 0 (_. _) n in elim (id s) [ base ↦ _ | lop i ↦ t ]
 
 module _ (i : 𝕀) where
   whole_body_at_a_subtype : (ℕ → ℕ) [ i = 0 ↦ elim [ zero ↦ zero | suc n ↦ suc n ] ]
@@ -13879,11 +13879,11 @@ mutual
   unshown' (mb1 ma0) = unshown ma0
   unshown' (mb1 (ma1 v)) = suc (unshown' v)
 
-decided_in_an_inner_case : Bool → ℕ → ℕ
+decided_in_an_inner_case : Bol → ℕ → ℕ
 decided_in_an_inner_case true n = let T : Type _ → ℕ = λ _. zero in elim n [ zero ↦ zero | suc k ↦ T ℕ ]
 decided_in_an_inner_case false n = n
 
-kept_over_a_line : Bool → ((i : 𝕀) → ℕ) → ℕ → ℕ
+kept_over_a_line : Bol → ((i : 𝕀) → ℕ) → ℕ → ℕ
 kept_over_a_line true l zero = l 0
 kept_over_a_line true l (suc n) = kept_over_a_line true l n
 kept_over_a_line false l zero = l 0
@@ -13895,9 +13895,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data List (A : Type 0) : Type 0 where
   nil : List A
@@ -13913,7 +13913,7 @@ data Fin : ℕ → Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Susp (A : Type 0) : Type 0 where
   north : Susp A
@@ -13930,7 +13930,7 @@ data W : Type 0 where
 
 record R : Type 0 where
   a : ℕ
-  b : Bool
+  b : Bol
 
 abbrev P : (A : Type 0) → A → A → Type 0
 P A x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -13974,10 +13974,10 @@ pre zero = zero
 pre (suc n) = n
 abbrev Fam : ℕ → Type 0
 Fam zero = ℕ
-Fam (suc n) = Bool
+Fam (suc n) = Bol
 data Q (n : ℕ) : Type 0 where
   q : Q n
-abbrev toB : ℕ → Bool
+abbrev toB : ℕ → Bol
 toB zero = true
 toB (suc n) = false
 mutual
@@ -14017,17 +14017,17 @@ abbrev app3 : {A : Type 0} → A → (A → ℕ) → ℕ
 app3 a f = f a
 
 r1 : ℕ → S1 → ℕ
-r1 n s = let m : ℕ = _ in kx (let r : _ = elim (id n) [ zero ↦ elim (id s) [ base ↦ m | loop i ↦ m ] | suc j ↦ j ] in r) (id {A = Id ℕ m n} refl)
+r1 n s = let m : ℕ = _ in kx (let r : _ = elim (id n) [ zero ↦ elim (id s) [ base ↦ m | lop i ↦ m ] | suc j ↦ j ] in r) (id {A = Id ℕ m n} refl)
 r2 : ℕ → S1 → ℕ
-r2 n s = let m : ℕ = _ in kx (idx {A = ℕ} (let r : _ = elim (id n) [ zero ↦ elim (id s) [ base ↦ m | loop i ↦ m ] | suc j ↦ j ] in r)) (id {A = Id ℕ m n} refl)
+r2 n s = let m : ℕ = _ in kx (idx {A = ℕ} (let r : _ = elim (id n) [ zero ↦ elim (id s) [ base ↦ m | lop i ↦ m ] | suc j ↦ j ] in r)) (id {A = Id ℕ m n} refl)
 r3 : ℕ → S1 → ℕ
-r3 n s = let m : ℕ = _ in kx (elim (id n) [ zero ↦ elim (id s) [ base ↦ m | loop i ↦ m ] | suc j ↦ j ]) (id {A = Id ℕ m n} refl)
+r3 n s = let m : ℕ = _ in kx (elim (id n) [ zero ↦ elim (id s) [ base ↦ m | lop i ↦ m ] | suc j ↦ j ]) (id {A = Id ℕ m n} refl)
 r4 : ℕ → S1 → ℕ
-r4 n s = let m : ℕ = _ in let g : ℕ → ℕ = _ in kx (kx (elim (id n) [ zero ↦ elim (id s) [ base ↦ g n | loop i ↦ m ] | suc j ↦ j ]) (id {A = Id ℕ m (suc n)} refl)) (id {A = Id (ℕ → ℕ) g suc} refl)
+r4 n s = let m : ℕ = _ in let g : ℕ → ℕ = _ in kx (kx (elim (id n) [ zero ↦ elim (id s) [ base ↦ g n | lop i ↦ m ] | suc j ↦ j ]) (id {A = Id ℕ m (suc n)} refl)) (id {A = Id (ℕ → ℕ) g suc} refl)
 r5 : (n : ℕ) → Vec ℕ (suc n) → S1 → ℕ
-r5 n v s = let m : ℕ = _ in let g : ℕ → ℕ = _ in kx (kx (let p : Vec ℕ m → ℕ = elim [ vcons a z ↦ elim (id s) [ base ↦ g n | loop i ↦ m ] ] in p v) (id {A = Id (ℕ → ℕ) g suc} refl)) (id {A = Id ℕ m (suc n)} refl)
+r5 n v s = let m : ℕ = _ in let g : ℕ → ℕ = _ in kx (kx (let p : Vec ℕ m → ℕ = elim [ vcons a z ↦ elim (id s) [ base ↦ g n | lop i ↦ m ] ] in p v) (id {A = Id (ℕ → ℕ) g suc} refl)) (id {A = Id ℕ m (suc n)} refl)
 r6 : ℕ → ℕ
-r6 n = let m : ℕ = _ in kx (elim (id n) [ zero ↦ n | suc j ↦ let U : Type 0 = elim (id m) [ zero ↦ Bool | suc j ↦ ℕ ] in id {A = U} n ]) (id {A = Id ℕ m (suc n)} refl)
+r6 n = let m : ℕ = _ in kx (elim (id n) [ zero ↦ n | suc j ↦ let U : Type 0 = elim (id m) [ zero ↦ Bol | suc j ↦ ℕ ] in id {A = U} n ]) (id {A = Id ℕ m (suc n)} refl)
 r7 : ℕ → ℕ
 r7 n = let T : Type 0 = _ in let t0 : T = _ in kx (kx (app2 (elim [ zero ↦ elim (id t0) [ zero ↦ 2 | suc j ↦ j ] | suc j ↦ j ]) n) (idx {A = Id (Type 0) T ℕ} refl)) (idx {A = Id T t0 n} refl)
 r8 : ℕ → ℕ
@@ -14085,7 +14085,7 @@ behind_a_let' m = let x : N = _ in rw (lem z x)
 subject_waits : (n m : N) → P n m → N
 subject_waits n m p = let x : N = _ in let q = rw p at (rfl {x = x}) in at x n rfl
 
--- rejected LevelTooLarge
+-- rejected LevelToLarge
 entry_left_out : (m : N) → P m m → P m m
 entry_left_out m h = first_of (assumption, rw (never (let u : N = forget (Type 16777215) in assumption only)))
 

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
--- Delivering an interrupt is a forced call: look the vector up in the interrupt descriptor table
+-- Delivering an interrupt is a forced call: lok the vector up in the interrupt descriptor table
 -- (IDT), switch to the handler's privilege level and stack, save where to return to, and jump.
 -- Delivery reads and writes memory, so it can itself fault. SDM 3A 7.14 and 2A INT n, APM 2 8.9.
 use X86.Base.Bits
@@ -18,17 +18,17 @@ use X86.Delivery.EventKind.{Interrupt-isDoubleFault, Interrupt-setsExt}
 use X86.Delivery.FredDelivery.{Fred-enter}
 use X86.Delivery.LegacyDelivery.{Delivery-enterProtected, Delivery-enterReal}
 use X86.Delivery.LongDelivery.{Delivery-enterLong}
-use X86.Init.{Bool, false, none, some, true, !◌, if◌then◌else◌, ◌&&◌, ◌==◌, ◌||◌}
+use X86.Init.{Bol, false, none, some, true, !◌, if◌then◌else◌, ◌&&◌, ◌==◌, ◌||◌}
 use X86.Machine.Guest.GuestNotice.{GuestNotice}
 use X86.Machine.Memory.{Fence}
 use X86.Machine.Prog.{Stop, Unmodelled}
 use X86.Sem.Access.{discardPrefetch, fence}
 use X86.Sem.Breakpoint.{reportDebug, resetDue, setDue, singleStepTrap, watchingAccesses}
-use X86.Sem.PageRoot.{dropFaulted}
+use X86.Sem.PageRot.{dropFaulted}
 use X86.Sem.Progress.{persistResumeFlag}
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, cpu, maybe, modifyRegs, notifyHost, onFault, persist, pure, quirk, raise,
+  Sem, anyBits, anyBol, cpu, maybe, modifyRegs, notifyHost, onFault, persist, pure, quirk, raise,
   regs, showsIf, startRegs, stop, stuck, unlessShown, when, whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Debug.{PendingBreakpoint}
@@ -61,10 +61,10 @@ enterByMode e = do
 unfoldable pub raiseDuring : (e : Interrupt) → Exception → Sem Unit
 raiseDuring e (alignmentCheck _) = do
   when (Interrupt-isDoubleFault e) (maybe (stuck Unmodelled.system))
-  raise (alignmentCheck (Interrupt-setsExt e && (← anyBool)))
+  raise (alignmentCheck (Interrupt-setsExt e && (← anyBol)))
 raiseDuring e fault = raise fault
 
-unfoldable pub isDebug : Interrupt → Bool
+unfoldable pub isDebug : Interrupt → Bol
 isDebug (exception (debug _)) = true
 isDebug _ = false
 
@@ -78,7 +78,7 @@ enter e = do
 
 -- Whether a page fault shows any value in place of AMD's tag, as it may for an access that ran
 -- into the tag's bits. APM 2 5.10.3.
-unfoldable pub losesTag : (address : Bits 64) → Sem Bool
+unfoldable pub losesTag : (address : Bits 64) → Sem Bol
 losesTag address = do
   r ← regs
   pure ((← showsIf faultTagFree r.efer.uaie) || (r.efer.uaie && Segmentation.tagged r address))

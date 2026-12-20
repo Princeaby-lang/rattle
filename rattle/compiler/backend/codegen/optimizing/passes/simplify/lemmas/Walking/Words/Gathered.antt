@@ -51,20 +51,20 @@ from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
 from RattleLanguage.Options use only_if
 from RattleLemmas.Integers use extent
 from RattleLemmas.Memory use Permission, allowed, can_read, load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes_of_digits
-from RattleLemmas.Proofs.Tests use Passes-ltb, both_pass, both_pass as and_r, true_of_Passes
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
-from RattleLemmas.Proofs.Words use swap_bytes-lt
+from RattleLemmas.Profs.Memory use load_bytes_of_digits
+from RattleLemmas.Profs.Tests use Passes-ltb, both_pass, both_pass as and_r, true_of_Passes
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Words use swap_bytes-lt
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, bits, bytes, of_ℤ, to_ℤ, w32, w64
 from RattleLemmas.Words use swap_bytes, truncate
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_or-add-bit_and, bit_or-eq-add, bit_or-lt-two-pow,
     two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, true, true≢false, ◌&&◌
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -100,7 +100,7 @@ pub word_next : (out : Func) (v : Values) (j : Join) (first e : Byte) (n : ℕ)
     → SourceOf out v j n (Option.some e)
     → StandsFor v e first n
     → InWord out v j first (n + 1)
-word_next out v j first e n so_far src (inr (room, is_zero, also)) = (omega,
+word_next out v j first e n so_far src (inr (rom, is_zero, also)) = (omega,
     λ fs sc told h.
       let x = so_far.1 fs sc told h in
       let y = src.1 fs sc told h in
@@ -168,22 +168,22 @@ joined_word BinOp.Extract s x y j p q n = absurd j
 joined_word BinOp.MulHighSigned s x y j p q n = absurd j
 
 -- the registers of a row's address are in the scope of its fact
-pub Reg-spoken : (sc : ℕ → Bool) (q : Reg)
+pub Reg-spoken : (sc : ℕ → Bol) (q : Reg)
     → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (Operand.Reg q))
     → Passes (sc q.id)
 Reg-spoken sc q h = on (sc q.id) refl
   where
-    on : (b : Bool) → sc q.id ≡ b → Passes (sc q.id)
+    on : (b : Bol) → sc q.id ≡ b → Passes (sc q.id)
     on true e = rw e tt
     on false e = absurd (h q.id (λ t. rw e at t) refl)
 
 pub base_spoken :
-    (sc : ℕ → Bool) (b : Base) → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (base b)) → Has sc (base b)
+    (sc : ℕ → Bol) (b : Base) → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (base b)) → Has sc (base b)
 base_spoken sc (Base.Reg q) h = Reg-spoken sc q h
 base_spoken sc Base.Area h = omega
 
 pub index_spoken :
-    (sc : ℕ → Bool) (i : Index) → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (index i)) → Has sc (index i)
+    (sc : ℕ → Bol) (i : Index) → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (index i)) → Has sc (index i)
 index_spoken sc Index.None h = omega
 index_spoken sc (Index.Scaled q k) h = Reg-spoken sc q h
 
@@ -195,11 +195,11 @@ unfolding effect
 load_value area ρ m wd dst a x top e =
     rw (true_of_Passes (ltb (address area ρ a + bytes (width wd)) (2 ^ 64)) (Passes-ltb _ _ top), e)
 
-both_true : (a b : Bool) → Passes a → Passes b → Passes (a && b)
+both_true : (a b : Bol) → Passes a → Passes b → Passes (a && b)
 both_true true b p q = q
 both_true false b p q = p
 
-allowed_at : (can : Permission → Bool) (p : ℕ → Permission) (n a : ℕ)
+allowed_at : (can : Permission → Bol) (p : ℕ → Permission) (n a : ℕ)
     → Passes (allowed can p n a)
     → (i : ℕ) → i < n
     → Passes (can (p (a + i)))
@@ -212,7 +212,7 @@ allowed_at can p (suc n) a t (suc i) l =
     subst (λ (x : ℕ). Passes (can (p x))) omega
       (allowed_at can p n (suc a) ((and_r (can (p a)) (allowed can p n (suc a)) t).1) i omega)
 
-pub allowed_all : (can : Permission → Bool) (p : ℕ → Permission) (n a : ℕ)
+pub allowed_all : (can : Permission → Bol) (p : ℕ → Permission) (n a : ℕ)
     → ((i : ℕ) → i < n → Passes (can (p (a + i))))
     → Passes (allowed can p n a)
 unfolding allowed
@@ -223,7 +223,7 @@ allowed_all can p (suc n) a h =
       (allowed_all can p n (suc a)
         λ i l. subst (λ (x : ℕ). Passes (can (p x))) omega (h (suc i) omega))
 
-given_yes : {A : Type 0} (b : Bool) (x v : A) → only_if b x ≡ some v → Passes b × (x ≡ v)
+given_yes : {A : Type 0} (b : Bol) (x v : A) → only_if b x ≡ some v → Passes b × (x ≡ v)
 given_yes true x v e = (tt, some-injective _ _ e)
 given_yes false x v e = absurd (none-ne-some v e)
 
@@ -311,7 +311,7 @@ cells_load m first n x low small cells =
     below zero l = omega
     below (suc j) l =
         let before = below j omega in
-        let top = (cells j omega).room in
+        let top = (cells j omega).rom in
         let plain : (first + j) % W ≡ first + j = mod-eq_of_lt before in omega
 
 -- what a row of the table says of a load reaches its bytes
@@ -328,7 +328,7 @@ load-Cell m first n v nth are top e below =
       sym (rw (← got.1) (load_byte m.at are n first nth below)) in
     record {
       holds = holds;
-      room = omega;
+      rom = omega;
       reads = allowed_at can_read (perm_of m) n first got.0 nth below;
     }
 
@@ -336,7 +336,7 @@ pub word_fewer : (out : Func) (v : Values) (j : Join) (first : Byte) (n k : ℕ)
     → InWord out v j first k
     → n ≤ k
     → InWord out v j first n
-word_fewer out v j first n k word past = (let room = word.0 in omega,
+word_fewer out v j first n k word past = (let rom = word.0 in omega,
     λ fs sc told h.
       let x = word.1 fs sc told h in
       (x.0, λ area ρ ρ' ε m under i l. x.1 area ρ ρ' ε m under i omega))
@@ -484,7 +484,7 @@ value_shifted w w₁ w₂ dest j first word r from fit small v₁ v₂ =
       λ fs sc told pre area ρ ρ' ε m under.
         let got = from.1 fs sc told.knows pre in
         let W₀ = operand ρ' first.word in
-        let room = from.0 in
+        let rom = from.0 in
         sym (
           word_arranged j W₀ (or_of j.a j.b ρ') first.nth
             (λ (y : ℕ). at Size.S64 BinOp.Shr y (8 * first.nth))
@@ -534,7 +534,7 @@ under_flip x z wx wz apart =
     let sum = bit_or-eq-add x z apart in let word = bit_or-lt-two-pow 64 x z wx wz in omega
 
 pub operand-word :
-    (fs : List Fact) (sc : ℕ → Bool) (o : Operand) → Has sc o → Always fs λ ρ. operand ρ o < 2 ^ 64
+    (fs : List Fact) (sc : ℕ → Bol) (o : Operand) → Has sc o → Always fs λ ρ. operand ρ o < 2 ^ 64
 operand-word fs sc (Operand.Reg d) h area ρ ρ' ε m under = under.0.0 d.id
 operand-word fs sc (Operand.Imm n) h area ρ ρ' ε m under = h
 

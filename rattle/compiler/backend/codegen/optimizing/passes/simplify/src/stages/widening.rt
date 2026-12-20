@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The stage that unrolls loops and makes them wide.
+//! The stage that unrolls lops and makes them wide.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, SavedSized, Stepped };
@@ -10,12 +10,12 @@ ghost { from RattleLemmas.Results use IfOk };
 
 use crate::branches::{costly, either};
 use crate::motion::carried::Carrying;
-use crate::motion::versions::loops::Wanted;
+use crate::motion::versions::lops::Wanted;
 use crate::sink::packs::late;
 use crate::sink::packs::late::Late;
 use crate::stages::carrying::carry_and_peel;
 use crate::stages::holding;
-use crate::stages::maps::flatten_map_loops;
+use crate::stages::maps::flatten_map_lops;
 use crate::stages::optional::{Optional, attempt};
 use crate::stages::sharing::{delay_stores, share_early};
 use crate::steps::keep::{Stopped, note_size};
@@ -24,7 +24,7 @@ use crate::steps::numbering::{build_ssa, number_values, number_with_ranges};
 use crate::steps::rebuilding::{
     build_and_walk, build_with_preheaders, tidy_and_walk, walk_with_preheaders,
 };
-use crate::steps::reshaping::rotate_loops;
+use crate::steps::reshaping::rotate_lops;
 use crate::steps::round::flatten_unrolled;
 use crate::steps::tidying::tidy_graph;
 use crate::steps::vectors::Saved;
@@ -46,7 +46,7 @@ const BEFORE_HOLDING: [Optional; 6] = [
     Optional::UnrollAgain,
 ];
 
-pub fn optimize_loops(
+pub fn optimize_lops(
     f: &mut Func,
     spare: &mut Func,
     back: &mut Saved,
@@ -67,14 +67,14 @@ pub fn optimize_loops(
         × SavedSized back.new
     }
 {
-    if !s.analyses.has_loop() {
+    if !s.analyses.has_lop() {
         return Ok(());
     }
     note_size(f, s);
     for k in 0..BEFORE_HOLDING.len() {
         attempt(BEFORE_HOLDING[k], f, spare, back, s, eq, effort)?;
     }
-    holding::hold_loops(f, spare, back, s, eq, effort.vectorizes);
+    holding::hold_lops(f, spare, back, s, eq, effort.vectorizes);
     attempt(Optional::UnrollPartly, f, spare, back, s, eq, effort)
 }
 
@@ -95,15 +95,15 @@ pub fn rotate_and_hoist(
     hold_bases(f, spare, s, eq, effort)?;
     moving::raise_steps(f, spare, s);
     numbering::settle_phis(f, spare, s);
-    steps::drop_idle_loops(f, spare, s);
+    steps::drop_idle_lops(f, spare, s);
     carry_and_peel(f, spare, s, eq, effort.unrolls)?;
     steps::maps::find_maps(f, s, effort);
-    rotate_loops(f, spare, s);
+    rotate_lops(f, spare, s);
     tidy_graph(f, spare, s);
     moving::carry_loads(f, spare, s, Carrying::Turns);
     either::part(f, spare, s, either::Kind::Floats);
     build_with_preheaders(f, spare, s, eq)?;
-    simplify_loops(f, spare, s, eq);
+    simplify_lops(f, spare, s, eq);
     settle_counters(f, spare, s);
     Ok(())
 }
@@ -127,7 +127,7 @@ fn join_counters(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-pub fn simplify_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations)
+pub fn simplify_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations)
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state × Fresh f.old s.old }
     ensures {
         Stepped f.old f.new spare.new s.new × StateOk eq.new.state × Analyzed s.new.analyses f.new
@@ -138,8 +138,8 @@ pub fn simplify_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut 
     hoist_invariants(f, spare, s);
 }
 
-/// Brings the function back to SSA form, and simplifies its loops.
-pub fn settle_loops(
+/// Brings the function back to SSA form, and simplifies its lops.
+pub fn settle_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -155,11 +155,11 @@ pub fn settle_loops(
 {
     tidy_graph(f, spare, s);
     build_with_preheaders(f, spare, s, eq)?;
-    simplify_loops(f, spare, s, eq);
+    simplify_lops(f, spare, s, eq);
     Ok(())
 }
 
-fn version_loops(
+fn version_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -177,7 +177,7 @@ fn version_loops(
     if !moving::write_versions(f, spare, s, wanted) {
         return Ok(());
     }
-    settle_loops(f, spare, s, eq)
+    settle_lops(f, spare, s, eq)
 }
 
 /// Comes before loads are carried, so that they find what lies behind a base at one address.
@@ -198,11 +198,11 @@ fn hold_bases(
     if !effort.unrolls {
         return Ok(());
     }
-    version_loops(f, spare, s, eq, Wanted::Bases)
+    version_lops(f, spare, s, eq, Wanted::Bases)
 }
 
 /// What must come before unrolling.
-pub fn prepare_loops(
+pub fn prepare_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -219,16 +219,16 @@ pub fn prepare_loops(
 {
     tidying::sweep_inner(f, s);
     let before = f.nblocks;
-    version_loops(f, spare, s, eq, Wanted::Words)?;
+    version_lops(f, spare, s, eq, Wanted::Words)?;
     let had_none = f.nblocks == before;
-    flatten_map_loops(f, spare, s, eq, effort)?;
+    flatten_map_lops(f, spare, s, eq, effort)?;
     split_and_hold(f, spare, s, eq, had_none)?;
-    limit_loops(f, spare, s, eq)?;
+    limit_lops(f, spare, s, eq)?;
     moving::lower_counts(f, spare, s);
     copy_at_once(f, spare, s, eq)
 }
 
-fn limit_loops(
+fn limit_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -251,7 +251,7 @@ fn limit_loops(
     walk_and_tidy(f, spare, s, eq)
 }
 
-/// Decides the tests that were copied, and joins what is left of each loop's blocks.
+/// Decides the tests that were copied, and joins what is left of each lop's blocks.
 fn walk_and_tidy(
     f: &mut Func,
     spare: &mut Func,
@@ -267,20 +267,20 @@ fn walk_and_tidy(
     }
 {
     tidy_and_walk(f, spare, s, eq)?;
-    settle_loops(f, spare, s, eq)
+    settle_lops(f, spare, s, eq)
 }
 
-/// In a function of more blocks, the loops that were split get no more copies.
+/// In a function of more blocks, the lops that were split get no more copies.
 const MAX_HELD_BLOCKS: usize = 1024;
 
-/// An arm that ran on some turns runs on each once its loop is split, so that its words may be
-/// held. Without `again` a loop has its second version, which would get a third.
+/// An arm that ran on some turns runs on each once its lop is split, so that its words may be
+/// held. Without `again` a lop has its second version, which would get a third.
 fn split_and_hold(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
     eq: &mut Equations,
-    again: bool,
+    again: bol,
 ) -> Result<(), Stopped>
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state × Analyzed s.old.analyses f.old }
     ensures {
@@ -291,15 +291,15 @@ fn split_and_hold(
     }
 {
     let whole = f.nblocks;
-    split_loops(f, spare, s, eq)?;
+    split_lops(f, spare, s, eq)?;
     if !again || f.nblocks == whole || f.nblocks > MAX_HELD_BLOCKS {
         return Ok(());
     }
-    version_loops(f, spare, s, eq, Wanted::Words)
+    version_lops(f, spare, s, eq, Wanted::Words)
 }
 
-/// Unswitches, decides the tests, and joins what is left of each loop's blocks.
-pub fn split_loops(
+/// Unswitches, decides the tests, and joins what is left of each lop's blocks.
+pub fn split_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -313,11 +313,11 @@ pub fn split_loops(
         × IfOk result (λ _. Analyzed s.new.analyses f.new)
     }
 {
-    if !reshaping::unswitch_loops(f, spare, s) {
+    if !reshaping::unswitch_lops(f, spare, s) {
         return Ok(());
     }
     build_and_walk(f, spare, s, eq)?;
-    settle_loops(f, spare, s, eq)
+    settle_lops(f, spare, s, eq)
 }
 
 /// The walk decides the new tests that it can.
@@ -341,7 +341,7 @@ fn copy_at_once(
     walk_with_preheaders(f, spare, s, eq)
 }
 
-/// Unrolling a loop whole can leave the loop around it innermost, or make known the turns of one
+/// Unrolling a lop whole can leave the lop around it innermost, or make known the turns of one
 /// inside it, so it is tried this many times.
 pub const MAX_DEPTH: u32 = 3;
 
@@ -371,8 +371,8 @@ pub fn unroll_fully(
     Ok(())
 }
 
-/// The copies of a loop between two values lose their tests once the lower is seen not to wrap.
-/// The loop round them may then hold its words.
+/// The copies of a lop between two values lose their tests once the lower is seen not to wrap.
+/// The lop round them may then hold its words.
 fn settle_copies(
     f: &mut Func,
     spare: &mut Func,
@@ -392,12 +392,12 @@ fn settle_copies(
         return Ok(());
     }
     number_with_ranges(f, spare, s, Stage::Early, Phis::Walked);
-    settle_loops(f, spare, s, eq)?;
-    version_loops(f, spare, s, eq, Wanted::Words)
+    settle_lops(f, spare, s, eq)?;
+    version_lops(f, spare, s, eq, Wanted::Words)
 }
 
 /// What follows the first whole unrolling.
-pub fn fuse_loops(
+pub fn fuse_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -432,7 +432,7 @@ fn order_accesses(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-fn widen_loops(
+fn widen_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -457,8 +457,8 @@ fn widen_loops(
     walk_with_preheaders(f, spare, s, eq)
 }
 
-/// Loops that only test bytes get a second wide loop, for short runs.
-fn lap_loops(
+/// Lops that only test bytes get a second wide lop, for short runs.
+fn lap_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -492,8 +492,8 @@ pub fn widen_and_lap(
         × IfOk result (λ _. Analyzed s.new.analyses f.new)
     }
 {
-    widen_loops(f, spare, s, eq)?;
-    lap_loops(f, spare, s, eq)
+    widen_lops(f, spare, s, eq)?;
+    lap_lops(f, spare, s, eq)
 }
 
 pub fn unroll_partly(

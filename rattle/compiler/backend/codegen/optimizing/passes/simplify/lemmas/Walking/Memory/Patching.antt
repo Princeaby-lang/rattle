@@ -39,7 +39,7 @@ from Rattle.simplify.specs.Walk.Told.Units use Defined, MaskedIs
 from Rattle.simplify.specs.Walk.Values use KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line,
-    walk-lanes-choosing-masks-Masked as Masked, walk-lanes-sides-Sides as Sides,
+    walk-lanes-chosing-masks-Masked as Masked, walk-lanes-sides-Sides as Sides,
     walk-memory-patched-Patch as Patch, walk-memory-patched-Row as Row, walk-state-Dest as Dest,
     walk-state-Walk as Walk, walk-tables-value_table-Entry as Entry
 from Rattle.simplify_theory.specs.Lemmas.Uses use All-map
@@ -54,7 +54,7 @@ from RattleLemmas.Widths use bits, bytes, of_ℤ, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-le_left, bit_and-two-pow-sub-one, bit_or-zero, two-pow-pos
 from native.Nat use mod-eq_of_lt, mod-lt, mul-le-mul_left
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -171,7 +171,7 @@ at_start area ρ a start by same_base same_index near low =
 
 pub own_lasts :
     (w₅ wh : Walk) (old n : ℕ) (wd : Width) (a : Addr) (r word : Operand) (p : Patch)
-    (i : Patches wh wd a word p) (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bool) (e : Entry)
+    (i : Patches wh wd a word p) (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bol) (e : Entry)
     → old ≡ wh.version.nth
     → w₅.version.nth ≡ n
     → ToldAt fs₃ sc₃ wh
@@ -211,13 +211,13 @@ own_lasts w₅ wh old n wd a r word p i fs₃ fs₄ sc₃ sc₄ e ver ver₅ tol
         let xs : x < 2 ^ 64 = omega in
         let vs : v < 2 ^ bits (width wd) = omega (two-pow-pos (bits (width wd))) in
         (xs, vs, (said area ρ ρ' ε m u).0 xs vs) in
-    Lasts-own fs₄ sc₄ old n wd a p.own.at r p.own.value p.own.old i.by e i.room (rw ver₅ at row.0)
+    Lasts-own fs₄ sc₄ old n wd a p.own.at r p.own.value p.own.old i.by e i.rom (rw ver₅ at row.0)
       row.1 (beside_head _ p.own.value p.beside has)
       (rw (i.base, i.index) (has_a.0, (has_a.1.0, tt)))
       (λ area ρ ρ' ε m u.
         let q = parts area ρ ρ' ε m u in
         let big =
-          spliced_lt i.by (operand ρ' p.own.old) (operand ρ' word) wd i.room omega
+          spliced_lt i.by (operand ρ' p.own.old) (operand ρ' word) wd i.rom omega
             (rw (word_power wd) q.1) in
         rw q.2 omega)
       λ area ρ ρ' ε m u.
@@ -227,12 +227,12 @@ own_lasts w₅ wh old n wd a r word p i fs₃ fs₄ sc₃ sc₄ e ver ver₅ tol
         let q = parts area ρ ρ' ε m (u.0, u.1.1) in
         let keep : truncate w64 (operand ρ' p.own.old) ≡ operand ρ' p.own.old = mod-eq_of_lt q.0 in
         let part : truncate (width wd) (operand ρ' word) ≡ operand ρ' word = mod-eq_of_lt q.1 in
-        (L.0, L.1, at_start area ρ' a p.own.at i.by i.base i.index i.near (omega i.room),
+        (L.0, L.1, at_start area ρ' a p.own.at i.by i.base i.index i.near (omega i.rom),
           rw (keep, ← same area ρ ρ' ε m u, part) q.2)
 
 beside_lasts :
     (w₅ wh : Walk) (old n : ℕ) (wd : Width) (a start : Addr) (r value own_old : Operand) (by : ℕ)
-    (o : Row) (b : Option Row) (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bool) (e : Entry)
+    (o : Row) (b : Option Row) (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bol) (e : Entry)
     → o.at ≡ start
     → by + bytes (width wd) ≤ 8
     → start.base ≡ a.base
@@ -252,10 +252,10 @@ beside_lasts :
         → (address area ρ' start + 8 < 2 ^ 64) × (address area ρ' a ≡ address area ρ' start + by))
     → BesideRow w₅ b e
     → Lasts fs₄ sc₄ old n (Inst.Store wd a r) e
-beside_lasts w₅ wh old n wd a start r value own_old by o Option.none fs₃ fs₄ sc₃ sc₄ e same room
+beside_lasts w₅ wh old n wd a start r value own_old by o Option.none fs₃ fs₄ sc₃ sc₄ e same rom
       base index ver ver₅ mate told down has said has_a at row =
     absurd row
-beside_lasts w₅ wh old n wd a start r value own_old by o (Option.some b) fs₃ fs₄ sc₃ sc₄ e same room
+beside_lasts w₅ wh old n wd a start r value own_old by o (Option.some b) fs₃ fs₄ sc₃ sc₄ e same rom
       base index ver ver₅ mate told down has said has_a at row =
     let R = row_read wh Width.W64 b.at b.old fs₃ sc₃ told mate.0 in
     let bb : b.at.base ≡ a.base = mate.1.0 ∙ ap (λ (x : Addr). x.base) same ∙ base in
@@ -292,10 +292,10 @@ pub patch_cases :
     → w₅.version.nth ≡ n
     → Prepared wh w₂ wd a word patch
     → Lasted w₅ w' (PatchRow w₅ patch)
-    → ((rs : List Operand) (S : Regs → Mem → Type 0) (good : Entry → Type 0)
+    → ((rs : List Operand) (S : Regs → Mem → Type 0) (god : Entry → Type 0)
         → Stands wh w₂ (Reads [ word ]) rs S
-        → Lasted w₅ w' good
-        → RowsLast wh old n wd a r word rs S good
+        → Lasted w₅ w' god
+        → RowsLast wh old n wd a r word rs S god
         → T)
     → T
 patch_cases w₅ wh w₂ w' old n wd a r word Option.none ver ver₅ Q L k =
@@ -310,7 +310,7 @@ patch_cases w₅ wh w₂ w' old n wd a r word (Option.some p) ver ver₅ Q L k =
               (λ area ρ τ ε m u. said area ρ τ ε m u) has_a has_word same row
         | inr row ↦
             beside_lasts w₅ wh old n wd a p.own.at r p.own.value p.own.old i.by p.own p.beside fs₃
-              fs₄ sc₃ sc₄ e refl i.room i.base i.index ver ver₅ i.mate told down has
+              fs₄ sc₃ sc₄ e refl i.rom i.base i.index ver ver₅ i.mate told down has
               (λ area ρ τ ε m u. (said area ρ τ ε m u).1) has_a
               (λ area ρ ρ' ε m u.
                 let u₃ : Under (current wh.version.nth ∷ fs₃) area ρ ρ' ε m =
@@ -318,7 +318,7 @@ patch_cases w₅ wh w₂ w' old n wd a r word (Option.some p) ver ver₅ Q L k =
                 let L₀ =
                   (row_read wh Width.W64 p.own.at p.own.old fs₃ sc₃ told i.found).2 area ρ ρ' ε m
                     u₃ in
-                (L₀.0, at_start area ρ' a p.own.at i.by i.base i.index i.near (omega i.room)))
+                (L₀.0, at_start area ρ' a p.own.at i.by i.base i.index i.near (omega i.rom)))
               row
       ]
 
@@ -381,7 +381,7 @@ word_kept φ x xs =
 mask_small : (by : ℕ) (wd : Width) → kept_mask by wd < 2 ^ 64
 mask_small by wd = omega
 
-pair_reads : (sc : ℕ → Bool) (is_low : Bool) (a b c d e f : Operand) (words masks parts : Sides)
+pair_reads : (sc : ℕ → Bol) (is_low : Bol) (a b c d e f : Operand) (words masks parts : Sides)
     → Ordered is_low a b words
     → Ordered is_low c d masks
     → Ordered is_low e f parts
@@ -397,7 +397,7 @@ pair_reads sc true a b c d e f words masks parts ow om op ha hb hc hd he hf =
 pair_reads sc false a b c d e f words masks parts ow om op ha hb hc hd he hf =
     rw (ow.0, ow.1, om.0, om.1, op.0, op.1) (hb, (ha, (hd, (hc, (hf, (he, tt))))))
 
-got_live : (is_low : Bool) (both got : Sides)
+got_live : (is_low : Bol) (both got : Sides)
     → Ordered is_low both.own both.mate got
     → (P : Operand → Type 0) → P both.mate
     → P both.own
@@ -406,7 +406,7 @@ got_live true both got og P m o = rw (og.0, og.1) (o, (m, tt))
 got_live false both got og P m o = rw (og.0, og.1) (m, (o, tt))
 
 pair_says :
-    (is_low : Bool) (τ : Regs) (φ : Floats) (by : ℕ) (wd : Width)
+    (is_low : Bol) (τ : Regs) (φ : Floats) (by : ℕ) (wd : Width)
     (part old other kr ones new none : Operand) (words masks parts both got : Sides)
     → by + bytes (width wd) ≤ 8
     → Ordered is_low old other words
@@ -429,19 +429,19 @@ pair_says :
         → operand τ part < 2 ^ bits (width wd)
         → operand τ got.own ≡ spliced by wd (operand τ old) (operand τ part))
       × (operand τ other < 2 ^ 64 → operand τ got.mate ≡ operand τ other)
-pair_says true τ φ by wd part old other kr ones new none words masks parts both got room ow om op og
+pair_says true τ φ by wd part old other kr ones new none words masks parts both got rom ow om op og
       K N O Z T =
     (λ xs vs.
-        let big = raised_fits by (operand τ part) wd room (rw (word_power wd) vs) in
+        let big = raised_fits by (operand τ part) wd rom (rw (word_power wd) vs) in
         rw og.0 (
           T.0
           ∙ rw (ow.0, om.0, op.0, N big, K)
               (spliced_line φ by wd (operand τ old) (operand τ part) xs big)),
       λ xs. rw og.1 (T.1 ∙ rw (ow.1, om.1, op.1, O, Z) (word_kept φ (operand τ other) xs)))
-pair_says false τ φ by wd part old other kr ones new none words masks parts both got room ow om op
+pair_says false τ φ by wd part old other kr ones new none words masks parts both got rom ow om op
       og K N O Z T =
     (λ xs vs.
-        let big = raised_fits by (operand τ part) wd room (rw (word_power wd) vs) in
+        let big = raised_fits by (operand τ part) wd rom (rw (word_power wd) vs) in
         rw og.0 (
           T.1
           ∙ rw (ow.1, om.1, op.1, N big, K)
@@ -453,7 +453,7 @@ pub prepared_alone :
     {w w₁ w₂ w₃ w₄ : Walk} (wd : Width) (part old : Operand) (by : ℕ) (kr : Reg)
     (new cleared all : Operand)
     → by + bytes (width wd) ≤ 8
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc old)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc old)
     → HeldIn w w₁ Dest.Fresh (Operand.Imm (kept_mask by wd)) (Operand.Reg kr)
     → Placed w₁ w₂ part by new
     → LineOf w₂ w₃ Dest.Fresh
@@ -467,7 +467,7 @@ pub prepared_alone :
         → operand τ part < 2 ^ bits (width wd)
         → operand τ all ≡ spliced by wd (operand τ old) (operand τ part))
       × Unit {0}
-prepared_alone {w} {w₁} {w₂} {w₃} {w₄} wd part old by kr new cleared all room has_old K N Lc Lo =
+prepared_alone {w} {w₁} {w₂} {w₃} {w₄} wd part old by kr new cleared all rom has_old K N Lc Lo =
     let E₀ = Stands-under [ part, old ] (Stands-number (mask_small by wd) K) in
     let E₁ =
       Stands-then E₀ N λ fs fs₁ sc sc₁ pre inside has. (Has-more sc sc₁ inside part pre.0, tt) in
@@ -479,7 +479,7 @@ prepared_alone {w} {w₁} {w₂} {w₃} {w₄} wd part old by kr new cleared all
     Stands-by E₃ out (λ fs sc told pre. (pre.0, (has_old fs sc told, tt))) (λ sc' h. (h.0, tt))
       λ τ m sound s.
         (λ xs vs.
-            let big = raised_fits by (operand τ part) wd room (rw (word_power wd) vs) in
+            let big = raised_fits by (operand τ part) wd rom (rw (word_power wd) vs) in
             let φ = m.space.floats in
             s.1
             ∙ rw (s.0.1, s.0.0.1 big, s.0.0.0)
@@ -488,10 +488,10 @@ prepared_alone {w} {w₁} {w₂} {w₃} {w₄} wd part old by kr new cleared all
 
 -- two words of a register of lanes: the word of the store and the one beside it
 pub prepared_pair :
-    {w w₁ w₂ w₃ w₄ w₅ : Walk} (is_low : Bool) (wd : Width) (part old other : Operand) (by : ℕ)
+    {w w₁ w₂ w₃ w₄ w₅ : Walk} (is_low : Bol) (wd : Width) (part old other : Operand) (by : ℕ)
     (kr ones none : Reg) (new : Operand) (words masks parts both got : Sides)
     → by + bytes (width wd) ≤ 8
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc old × Has sc other)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc old × Has sc other)
     → HeldIn w w₁ Dest.Fresh (Operand.Imm (kept_mask by wd)) (Operand.Reg kr)
     → Placed w₁ w₂ part by new
     → HeldIn w₂ w₃ Dest.Fresh (Operand.Imm (2 ^ 64 - 1)) (Operand.Reg ones)
@@ -507,7 +507,7 @@ pub prepared_pair :
         → operand τ got.own ≡ spliced by wd (operand τ old) (operand τ part))
       × (operand τ other < 2 ^ 64 → operand τ got.mate ≡ operand τ other)
 prepared_pair {w} {w₁} {w₂} {w₃} {w₄} {w₅} is_low wd part old other by kr ones none new words masks
-      parts both got room has_rows K N O Z ow om op og T =
+      parts both got rom has_rows K N O Z ow om op og T =
     let E₀ = Stands-under [ part, old, other ] (Stands-number (mask_small by wd) K) in
     let E₁ =
       Stands-then E₀ N λ fs fs₁ sc sc₁ pre inside has. (Has-more sc sc₁ inside part pre.0, tt) in
@@ -523,14 +523,14 @@ prepared_pair {w} {w₁} {w₂} {w₃} {w₄} {w₅} is_low wd part old other by
       (λ sc' h. got_live is_low both got og (Has sc') h.1.0 h.0)
       λ τ m sound s.
         pair_says is_low τ m.space.floats by wd part old other (Operand.Reg kr) (Operand.Reg ones)
-          new (Operand.Reg none) words masks parts both got room ow om op og s.0.0.0.0 s.0.0.0.1
+          new (Operand.Reg none) words masks parts both got rom ow om op og s.0.0.0.0 s.0.0.0.1
           s.0.0.1 s.0.1 s.1
 
 -- the word round the store, from a displacement that a step down gave
 pub near_back : (x y by : ℕ) → by < 8 → Near x (y + (2 ^ 64 - by) % 2 ^ 64) → Near y (x + by)
 near_back x y by small near = omega
 
-pub ordered_both : (is_low : Bool) (P : Operand → Type 0) (a b : Operand) (s : Sides)
+pub ordered_both : (is_low : Bol) (P : Operand → Type 0) (a b : Operand) (s : Sides)
     → Ordered is_low a b s
     → P a
     → P b
@@ -588,7 +588,7 @@ Valued-held w w₁ w₂ dest l n r o is small H L =
       λ fs sc told pre. ((pre.0, tt), λ area ρ ρ' ε m under v e. rw is at e)
 
 -- a mask on a masked shift of bytes
-pub masked_of : (w : Walk) (l inner : Line) (left : Bool) (n : ℕ) (k k' : Known)
+pub masked_of : (w : Walk) (l inner : Line) (left : Bol) (n : ℕ) (k k' : Known)
     → l.op ≡ LaneOp.Each BinOp.And
     → Defined w l.lhs (Option.some inner)
     → inner.op ≡ LaneOp.ShiftAnd left n

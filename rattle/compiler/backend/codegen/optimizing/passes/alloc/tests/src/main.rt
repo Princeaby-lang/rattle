@@ -26,7 +26,7 @@ struct Bench {
 }
 
 impl Bench {
-    fn allocates(&mut self) -> bool {
+    fn allocates(&mut self) -> bol {
         let choices = Choices {
             splits: true,
             spared: 1 << x64::R14.n | 1 << x64::R15.n,
@@ -44,7 +44,7 @@ impl Bench {
         matches!(outcome, Outcome::Ok)
     }
 
-    fn passes_check(&mut self) -> bool {
+    fn passes_check(&mut self) -> bol {
         check_alloc::holds::<X64>(self.before, self.after, self.sigs, None, self.equations)
     }
 
@@ -70,15 +70,15 @@ impl Bench {
     }
 }
 
-fn is_same(dst: Loc, src: Loc) -> bool {
+fn is_same(dst: Loc, src: Loc) -> bol {
     matches!((dst, src), (Loc::Gpr { reg: a }, Loc::Gpr { reg: b }) if a.n == b.n)
 }
 
-fn is_slot(loc: Loc) -> bool {
+fn is_slot(loc: Loc) -> bol {
     matches!(loc, Loc::Gpr { reg } if reg.n >= FIRST_VIRTUAL)
 }
 
-fn names_slot(inst: Inst) -> bool {
+fn names_slot(inst: Inst) -> bol {
     match inst {
         Inst::Move { dst, src } => is_slot(dst) || is_slot(src),
         Inst::Op { op } => match X64::fold(op) {
@@ -99,7 +99,7 @@ fn main() {
         equations: zeroed(),
     };
     shapes::many_arms(b.before);
-    expect("a loop with many arms is allocated", b.allocates());
+    expect("a lop with many arms is allocated", b.allocates());
     expect("its head spills nothing", b.spills(shapes::HEAD) == 0);
 
     shapes::call_in_one_arm(b.before);
@@ -107,12 +107,12 @@ fn main() {
     expect("its arguments stay where they came", b.moves(0) == 0);
 
     shapes::slow_way(b.before);
-    expect("a slow way with two doors is allocated", b.allocates());
+    expect("a slow way with two dors is allocated", b.allocates());
     let before: usize = (0..shapes::SLOW).map(|block| b.spills(block)).sum();
     expect("only it spills", before == 0);
 
-    shapes::call_then_loop(b.before);
-    expect("an arm that calls and loops is allocated", b.allocates());
+    shapes::call_then_lop(b.before);
+    expect("an arm that calls and lops is allocated", b.allocates());
     expect("it is not rare", b.after.blocks[1].depth == 1);
 
     for (claim, tag, calls_first, work, depth) in [
@@ -152,10 +152,10 @@ fn signatures() -> &'static Signatures {
 }
 
 fn zeroed<T: Drop + 'static>() -> &'static mut T {
-    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("room for a table")
+    (unsafe { fresh_pages::zeroed(size_of::<T>()) }).expect("rom for a table")
 }
 
-fn expect(claim: &str, holds: bool) {
+fn expect(claim: &str, holds: bol) {
     assert!(holds, "{}", claim);
     println!("ok: {}", claim);
 }

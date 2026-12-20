@@ -20,14 +20,14 @@ pub enum ReadKind {
     /// Its interface: a definition's type and level arity; a data declaration's whole derived
     /// content (formation types, constructor telescopes, eliminator types, computation rules).
     Interface,
-    /// Its body was looked through (definitions only). Of a symbol: it was assumed, so the interfaces of all that it entails were read.
+    /// Its body was loked through (definitions only). Of a symbol: it was assumed, so the interfaces of all that it entails were read.
     Body,
     /// A native extension's code ANSWERED for it. Of a definition: `reduce` was taken in place of
     /// its body. Of a data declaration: the task met a literal of one of its sorts, written, evaluated,
     /// opened by `peel` or closed by `construct`. The ordinary read is recorded beside it.
     /// Listed by [`crate::globals::TrustReport::native_answers`].
     Answer,
-    /// Its rank was compared with another definition's, to choose which of the two to unfold
+    /// Its rank was compared with another definition's, to chose which of the two to unfold
     /// (definitions only).
     Rank,
 }
@@ -41,7 +41,7 @@ pub struct Read {
     pub kind: ReadKind,
 }
 
-/// One round of the hasher for the three fields: every traced read is looked up.
+/// One round of the hasher for the three fields: every traced read is loked up.
 impl std::hash::Hash for Read {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         h.write_u64((self.kind as u64) << 40 | u64::from(self.table) << 32 | u64::from(self.id));
@@ -92,7 +92,7 @@ pub(crate) struct TaskState {
     /// The reads already in `trace`, to record each once. Never iterated: its order must not reach a trace.
     seen: HashSet<Read, crate::store::FixedState>,
     /// Set by `keep_no_trace`: reads are not recorded.
-    untraced: bool,
+    untraced: bol,
 }
 
 impl TaskState {
@@ -112,7 +112,7 @@ impl TaskState {
     pub(crate) fn record(&mut self, item: ItemRef, kind: ReadKind) {
         let read = Read::of(item, kind);
         if !self.untraced && !self.seen.contains(&read) {
-            crate::store::table::room_in_set(&mut self.seen);
+            crate::store::table::rom_in_set(&mut self.seen);
             self.seen.insert(read);
             self.trace.reads.push(read);
         }

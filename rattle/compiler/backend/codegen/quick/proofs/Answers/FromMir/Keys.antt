@@ -12,9 +12,9 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Picking use
 from Rattle.flat.types use data-Lowerer as Lowerer
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
@@ -43,8 +43,8 @@ from_mir-keys-test_keys-label-taken-requires known = grind_qf
 pub from_mir-keys-test_keys-jump-requires : goal.from_mir-keys-test_keys-jump-requires-goal
 from_mir-keys-test_keys-jump-requires known = grind_qf
 
-pub from_mir-keys-test_keys-loop-key-init : goal.from_mir-keys-test_keys-loop-key-init-goal
-from_mir-keys-test_keys-loop-key-init known =
+pub from_mir-keys-test_keys-lop-key-init : goal.from_mir-keys-test_keys-lop-key-init-goal
+from_mir-keys-test_keys-lop-key-init known =
     let old = known.args.l.old in
     let labeled = known.if-left-gt1 in
     let jumped = known.if-left-eq0 in
@@ -117,12 +117,12 @@ from_mir-keys-test_keys-loop-key-init known =
 pub from_mir-keys-test_keys-test_key-requires : goal.from_mir-keys-test_keys-test_key-requires-goal
 from_mir-keys-test_keys-test_key-requires known = grind_qf
 
-pub from_mir-keys-test_keys-loop-key-preserved :
-    goal.from_mir-keys-test_keys-loop-key-preserved-goal
-from_mir-keys-test_keys-loop-key-preserved known =
-    let key-steps : known.loop-key.key-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
+pub from_mir-keys-test_keys-lop-key-preserved :
+    goal.from_mir-keys-test_keys-lop-key-preserved-goal
+from_mir-keys-test_keys-lop-key-preserved known =
+    let key-steps : known.lop-key.key-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let before = known.loop-key.invariant in
+    let before = known.lop-key.invariant in
     let rest = known.borrow-next.new in
     record {
       meaning =
@@ -132,11 +132,11 @@ from_mir-keys-test_keys-loop-key-preserved known =
           (fewer,
             λ last tests. before.meaning.1 last (
               rw key-steps (
-                tests_key known.args.tested _ known.args.next _ known.loop-key.l
+                tests_key known.args.tested _ known.args.next _ known.lop-key.l
                   known.borrow-test_key.new last known.in-Some.field-0 rest _
                   (tells_last _ rest fewer) known.test_key.ensures.meaning tests)));
       flows =
-          tries_more known.args.l.old.b known.loop-key.l.b known.borrow-test_key.new.b _
+          tries_more known.args.l.old.b known.lop-key.l.b known.borrow-test_key.new.b _
             known.args.next before.flows known.test_key.ensures.flows;
       exists = grind_qf only (before.exists, known.test_key.ensures.exists);
     }
@@ -148,28 +148,28 @@ pub from_mir-keys-test_keys-returns-clause-meaning :
     goal.from_mir-keys-test_keys-returns-clause-meaning-goal
 from_mir-keys-test_keys-returns-clause-meaning known = elim known.if-taken-next.branch [
   | inl way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
       bridge.but known.len-left.result (
         simp (known.len-left.ensures.value, known.end-l, way.l-b-is)
           (((simp (known.len-left.ensures.value, known.end-l, way.l-b-is) at
-                (bridge.beside known.len-left.result known.loop-key.invariant.meaning.1)).0)
+                (bridge.beside known.len-left.result known.lop-key.invariant.meaning.1)).0)
               _
               (rw (rw known.in-None.is at known.next.ensures.value.lower).0 (
-                binds_taken known.args.tested _ known.args.next _ known.loop-key.l
+                binds_taken known.args.tested _ known.args.next _ known.lop-key.l
                   way.borrow-bind.new (λ same. way.if-taken-next.is (sym same))
                   way.bind.ensures.meaning)),
             refl))
   | inr way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
       bridge.but known.len-left.result (
         simp (known.len-left.ensures.value, known.end-l, way.l-b-is)
           (((simp (known.len-left.ensures.value, known.end-l, way.l-b-is) at
-                (bridge.beside known.len-left.result known.loop-key.invariant.meaning.1)).0)
+                (bridge.beside known.len-left.result known.lop-key.invariant.meaning.1)).0)
               _
               (rw (rw known.in-None.is at known.next.ensures.value.lower).0 (
-                tests_no_more known.args.tested _ known.args.next _ known.loop-key.l
+                tests_no_more known.args.tested _ known.args.next _ known.lop-key.l
                   (sym way.if-taken-next.is))),
             refl))
 ]
@@ -178,35 +178,35 @@ pub from_mir-keys-test_keys-returns-clause-exists :
     goal.from_mir-keys-test_keys-returns-clause-exists-goal
 from_mir-keys-test_keys-returns-clause-exists known = elim known.if-taken-next.branch [
   | inl way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
       grind usual
   | inr way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
-      rw (known.end-l, way.l-b-is) known.loop-key.invariant.exists.0
+      rw (known.end-l, way.l-b-is) known.lop-key.invariant.exists.0
 ]
 
 pub from_mir-keys-test_keys-returns-clause-flows :
     goal.from_mir-keys-test_keys-returns-clause-flows-goal
 from_mir-keys-test_keys-returns-clause-flows known = elim known.if-taken-next.branch [
   | inl way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
       bridge.but known.len-left.result (
         simp (known.len-left.ensures.value, known.end-l, way.l-b-is)
-          (tried_all known.args.l.old.b known.loop-key.l.b way.borrow-bind.new _ known.args.next
+          (tried_all known.args.l.old.b known.lop-key.l.b way.borrow-bind.new _ known.args.next
               ((simp (known.len-left.ensures.value, known.end-l, way.l-b-is) at
-                (bridge.beside known.len-left.result known.loop-key.invariant.flows)).0)
+                (bridge.beside known.len-left.result known.lop-key.invariant.flows)).0)
               way.if-taken-next.is
               (grind_qf only
                 ((simp (known.len-left.ensures.value, known.end-l, way.l-b-is) at
-                    (bridge.beside known.len-left.result known.loop-key.invariant.exists)).0,
+                    (bridge.beside known.len-left.result known.lop-key.invariant.exists)).0,
                   way.bind.ensures.exists))
               way.bind.ensures.flows.0,
             refl))
   | inr way ↦
-      let key-steps : known.loop-key.key-iterator ≡ [] =
+      let key-steps : known.lop-key.key-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
       grind_qf
 ]

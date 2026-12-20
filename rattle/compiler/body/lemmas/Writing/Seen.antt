@@ -27,12 +27,12 @@ from Rattle.body.types use
     handle-Variable as Variable, place-Entry as Entry, place-Place as Place, place-Step as Step,
     statement-Statement as Statement
 from Rattle.types.specs.Checks.Kinds use World
-from RattleLemmas.Proofs.Quantifiers use All-nil
+from RattleLemmas.Profs.Quantifiers use All-nil
 from RattleLemmas.Quantifiers use All
 from RattleLists.Cases use same_or_not, same_some
 from RattleLists.Elements use at_other, at_set, is_below, still_at
 from native.List use drop, get_elem?, length, length-append, set, take_of_length-le
-from std.Bool use false
+from std.Bol use false
 from std.List use IsPrefix, List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -44,8 +44,8 @@ prefix_on : {A : Type 0} (first second third : List A)
     → IsPrefix first second
     → IsPrefix second third
     → IsPrefix first third
-prefix_on first _ _ (more, sooner) (most, later) =
-    (more ++ most, sym (append_assoc first more most) ∙ rw sooner later)
+prefix_on first _ _ (more, soner) (most, later) =
+    (more ++ most, sym (append_assoc first more most) ∙ rw soner later)
 
 pub same_prefix : {A : Type 0} (entries : List A) → IsPrefix entries entries
 same_prefix entries = ([], append-nil entries)
@@ -57,10 +57,10 @@ pub paths_on : (first second third : List Entry)
     → KeepsPaths first second
     → KeepsPaths second third
     → KeepsPaths first third
-paths_on _ _ _ sooner later place entry found =
-    let (middle, at_middle, (root, from)) = sooner place entry found in
-    let (last, at_last, (last_root, last_from)) = later place middle at_middle in
-    (last, at_last, (last_root ∙ root, last_from ∙ from))
+paths_on _ _ _ soner later place entry found =
+    let (middle, at_middle, (rot, from)) = soner place entry found in
+    let (last, at_last, (last_rot, last_from)) = later place middle at_middle in
+    (last, at_last, (last_rot ∙ rot, last_from ∙ from))
 
 pub more_paths : (entries more : List Entry) → KeepsPaths entries (entries ++ more)
 more_paths entries more place entry found =
@@ -68,14 +68,14 @@ more_paths entries more place entry found =
 
 pub set_keeps_paths : (entries : List Entry) (at : ℕ) (was new : Entry)
     → get_elem? entries at ≡ Some was
-    → (new.root ≡ was.root) × (new.from ≡ was.from)
+    → (new.rot ≡ was.rot) × (new.from ≡ was.from)
     → KeepsPaths entries (set entries at new)
-set_keeps_paths entries at was new there (root, from) place entry found =
+set_keeps_paths entries at was new there (rot, from) place entry found =
     elim (same_or_not place at) [
       | inl same ↦
           let is_it : was ≡ entry = same_some (sym there ∙ rw same at found) in
           (new, rw same (at_set entries at new (is_below entries at {a = was} there)),
-            rw (← is_it) (root, from))
+            rw (← is_it) (rot, from))
       | inr other ↦ (entry, at_other entries at place new other ∙ found, (refl, refl))
     ]
 
@@ -91,11 +91,11 @@ pub extends_on : {first second third : Stored}
     → Extends first second
     → Extends second third
     → Extends first third
-extends_on sooner later = record {
-  operands = prefix_on _ _ _ sooner.operands later.operands;
-  variables = prefix_on _ _ _ sooner.variables later.variables;
-  callees = prefix_on _ _ _ sooner.callees later.callees;
-  places = paths_on _ _ _ sooner.places later.places;
+extends_on soner later = record {
+  operands = prefix_on _ _ _ soner.operands later.operands;
+  variables = prefix_on _ _ _ soner.variables later.variables;
+  callees = prefix_on _ _ _ soner.callees later.callees;
+  places = paths_on _ _ _ soner.places later.places;
 }
 
 pub agrees_less : {it : Function} {old new : Stored} {parameters : ℕ}
@@ -179,12 +179,12 @@ mod _ (world : World) (it : Function) where
       by_entry _ None missing = rw missing
       by_entry shorter (Some entry) found = by_from shorter entry entry.from found refl
 
-  pub path_of_root : (place : Place) (entry : Entry)
+  pub path_of_rot : (place : Place) (entry : Entry)
       → entry_of world it place ≡ Some entry
       → entry.from ≡ None
-      → on_path world it place ≡ [ entry.root ]
+      → on_path world it place ≡ [ entry.rot ]
   unfolding on_path
-  path_of_root _ _ found is = rw (found, is)
+  path_of_rot _ _ found is = rw (found, is)
 
   pub path_of_part : (place parent : Place) (step : Step) (entry : Entry)
       → entry_of world it place ≡ Some entry
@@ -204,16 +204,16 @@ wider_on : (first second third : List (List Variable))
     → AreWider second third
     → AreWider first third
 wider_on [] [] [] _ _ = tt
-wider_on (_ ∷ first) (_ ∷ second) (_ ∷ third) sooner later =
-    (λ x found. later.0 x (sooner.0 x found), wider_on first second third sooner.1 later.1)
+wider_on (_ ∷ first) (_ ∷ second) (_ ∷ third) soner later =
+    (λ x found. later.0 x (soner.0 x found), wider_on first second third soner.1 later.1)
 wider_on [] [] (_ ∷ _) _ never = absurd never
 wider_on [] (_ ∷ _) _ never _ = absurd never
 wider_on (_ ∷ _) [] _ never _ = absurd never
 wider_on (_ ∷ _) (_ ∷ _) [] _ never = absurd never
 
-flattened_wider : (sooner later : List (List Variable))
-    → AreWider sooner later
-    → AreAmong (flattened sooner) (flattened later)
+flattened_wider : (soner later : List (List Variable))
+    → AreWider soner later
+    → AreAmong (flattened soner) (flattened later)
 flattened_wider [] [] _ = λ _ found. found
 flattened_wider (first ∷ outer) (more ∷ later) wider =
     among_both first _ more _ wider.0 (flattened_wider outer later wider.1)
@@ -236,13 +236,13 @@ mod _ (world : World) (it : Function) where
   is_innermost [] = refl
   is_innermost (_ ∷ _) = refl
 
-  still_visible : (sooner later : List (List Variable)) (named : List Variable)
-      → AreWider sooner later
-      → All (IsInScope world it (flattened sooner)) named
+  still_visible : (soner later : List (List Variable)) (named : List Variable)
+      → AreWider soner later
+      → All (IsInScope world it (flattened soner)) named
       → All (IsInScope world it (innermost (by_scopes world it) (scopes_inside later))) named
-  still_visible sooner later named wider visible =
+  still_visible soner later named wider visible =
       rw (is_innermost later)
-        (still_in_scope world it _ _ named (flattened_wider sooner later wider) visible)
+        (still_in_scope world it _ _ named (flattened_wider soner later wider) visible)
 
   declares_nothing :
       (statement : Statement) → has_body statement ≡ false → declared_by world it statement ≡ []
@@ -276,7 +276,7 @@ mod _ (world : World) (it : Function) where
               | inl (_, same) ↦ absurd (not_among_none x (rw (same, none) at here))
               | inr earlier ↦ elim (new_or_old nodes last other other_node other_found) [
                 | inl (_, same) ↦ absurd (not_among_none x (rw (same, none) at there))
-                | inr sooner ↦ once.apart point other node other_node x earlier sooner here there
+                | inr soner ↦ once.apart point other node other_node x earlier soner here there
               ]
             ];
       }
@@ -323,15 +323,15 @@ mod _ (world : World) (it : Function) where
               | inl (is_it, same) ↦
                   elim (set_or_old nodes at closed other other_node inside other_found) [
                     | inl (also, _) ↦ is_it ∙ sym also
-                    | inr sooner ↦
-                        absurd (clash x other other_node sooner (rw (same, declares) at here) there)
+                    | inr soner ↦
+                        absurd (clash x other other_node soner (rw (same, declares) at here) there)
                   ]
               | inr earlier ↦
                   elim (set_or_old nodes at closed other other_node inside other_found) [
                     | inl (_, same) ↦
                         absurd (clash x point node earlier (rw (same, declares) at there) here)
-                    | inr sooner ↦
-                        once.apart point other node other_node x earlier sooner here there
+                    | inr soner ↦
+                        once.apart point other node other_node x earlier soner here there
                   ]
             ];
       }

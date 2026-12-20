@@ -15,7 +15,7 @@ use crate::terms::refusals::Flaw;
 use crate::walks::{Fold, Visit};
 use base::ItemId;
 use statements::Library;
-use types::{Access, Head, HeadRef, ImplRef, KindRef, LangItem, Level, Origin, ProofView, Scalar};
+use types::{Access, Head, HeadRef, ImplRef, KindRef, LangItem, Level, Origin, ProfView, Scalar};
 
 const HOLDS_OPEN_FIELDS: &str =
     "a copy of another crate's struct, if a private field holds one with a field like `T::Item`";
@@ -31,7 +31,7 @@ enum Copied<'a> {
     Variant(Vec<Type<'a>>),
 }
 
-/// What waits for the proofs of its parts.
+/// What waits for the profs of its parts.
 #[derive(Drop)]
 enum Copying<'a> {
     Rule(Expr<'a>),
@@ -52,7 +52,7 @@ struct Tested<'a> {
     // One of each for the arguments so far.
     names: Vec<Expr<'a>>,
     marks: Vec<(Expr<'a>, Expr<'a>)>,
-    proofs: Vec<Expr<'a>>,
+    profs: Vec<Expr<'a>>,
 }
 
 /// Those that it passes to its type are the type's.
@@ -125,8 +125,8 @@ impl<'a> Builder<'a> {
         let (mut shown, mut lacks_bound) = (Vec::new(), false);
         for _ in 0..self.plan.items().limits().max_goal_types() {
             visit = match visit {
-                Visit::Enter(Copied::Type(ty)) => match self.earlier_proof(&ty, &shown) {
-                    Some(proof) => fold.value(proof),
+                Visit::Enter(Copied::Type(ty)) => match self.earlier_prof(&ty, &shown) {
+                    Some(prof) => fold.value(prof),
                     None => {
                         lacks_bound |= self.bound_elsewhere(&Need::IsCopy(ty.clone())).is_some();
                         match self.copy_of(&mut fold, ty) {
@@ -140,36 +140,36 @@ impl<'a> Builder<'a> {
                     Copying::Variant,
                 ),
                 Visit::Leave(Copying::Rule(rule), parts) => fold.value(x.apply(rule, &parts)),
-                Visit::Leave(Copying::Tested(mut tested), mut proofs) => {
-                    tested.proofs.append(&mut proofs);
+                Visit::Leave(Copying::Tested(mut tested), mut profs) => {
+                    tested.profs.append(&mut profs);
                     self.copy_by_test(&mut fold, tested)
                 }
                 Visit::Leave(Copying::Variant, fields) => fold.value(x.nested(&fields, x.unit())),
                 Visit::Leave(Copying::Data(ty), variants) => {
-                    let proof = self.copy_of_data(&ty, &variants);
-                    shown.push((self.source_type(&ty), proof));
-                    fold.value(proof)
+                    let prof = self.copy_of_data(&ty, &variants);
+                    shown.push((self.source_type(&ty), prof));
+                    fold.value(prof)
                 }
                 Visit::Leave(Copying::Law(ty, law, names), each) => fold.value(self.copy_by_own_law(
                     &ty, law, names, &each,
                 )),
-                Visit::Done(proof) if self.has_one_entry() => {
+                Visit::Done(prof) if self.has_one_entry() => {
                     let claim = ("RattleTyping.Items.Markers", "HasCopy");
                     let about = [self.own_givens(), self.type_name(ty)];
-                    return Ok(self.found_once(claim, &about, proof));
+                    return Ok(self.found_once(claim, &about, prof));
                 }
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
         }
-        self.unsupported("a copy of a type that is too large for `--search-depth`")
+        self.unsupported("a copy of a type that is to large for `--search-depth`")
     }
 
-    /// `shown` has each proof after its type's `SourceType`.
-    fn earlier_proof(&self, ty: &Type<'a>, shown: &[(Expr<'a>, Expr<'a>)]) -> Option<Expr<'a>> {
+    /// `shown` has each prof after its type's `SourceType`.
+    fn earlier_prof(&self, ty: &Type<'a>, shown: &[(Expr<'a>, Expr<'a>)]) -> Option<Expr<'a>> {
         let wanted = self.source_type(ty);
-        for (source, proof) in shown {
+        for (source, prof) in shown {
             if *source == wanted {
-                return Some(*proof);
+                return Some(*prof);
             }
         }
         None
@@ -262,7 +262,7 @@ impl<'a> Builder<'a> {
                     bounded,
                     names: Vec::new(),
                     marks: Vec::new(),
-                    proofs: Vec::new(),
+                    profs: Vec::new(),
                 };
                 self.copy_by_test(fold, tested)
             }
@@ -301,7 +301,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    fn is_stated_among(&self, ty: &Type<'a>, others: &[Type<'a>]) -> bool {
+    fn is_stated_among(&self, ty: &Type<'a>, others: &[Type<'a>]) -> bol {
         let wanted = self.source_type(ty);
         for other in others {
             if self.source_type(other) == wanted {
@@ -311,7 +311,7 @@ impl<'a> Builder<'a> {
         false
     }
 
-    /// Goes on with the next argument, or gives the proof after the last.
+    /// Goes on with the next argument, or gives the prof after the last.
     fn copy_by_test(
         &mut self,
         fold: &mut Fold<Copied<'a>, Copying<'a>, Expr<'a>>,
@@ -340,7 +340,7 @@ impl<'a> Builder<'a> {
                 self.import(&cite("held"), &[]),
                 self.import(&cite("held_laws"), &[]),
                 x.list(&tested.names),
-                x.nested(&tested.proofs, x.unit()),
+                x.nested(&tested.profs, x.unit()),
                 x.add(Node::Number(self.plan.unseen_nesting())),
             ],
         );
@@ -464,7 +464,7 @@ impl<'a> Builder<'a> {
         let is_built_in =
             matches!(ty.named, HeadRef::Named(it) if !statements::has_ownership(it.item()));
         match self.definition(ty.named) {
-            Some(definition) if definition.proof_view() != ProofView::Custom && !is_built_in => {
+            Some(definition) if definition.prof_view() != ProfView::Custom && !is_built_in => {
                 // With no impl, it is `Copy` only by a bound.
                 if matches!(definition.origin(), Origin::Written)
                     && matches!(ty.head, Head::Named(id) if self.plan.markers_of(id).is_empty())
@@ -476,7 +476,7 @@ impl<'a> Builder<'a> {
             None if matches!(ty.head, Head::Parameter(index) if self.is_opened(index)) => {
                 return self.unsupported("a copy of an opened `dyn`'s hidden type");
             }
-            None if self.root_of(ty).is_some() => {
+            None if self.rot_of(ty).is_some() => {
                 return self.unsupported("a copy of an associated type that takes types");
             }
             _ => {

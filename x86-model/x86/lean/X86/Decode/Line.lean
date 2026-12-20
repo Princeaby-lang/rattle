@@ -41,14 +41,14 @@ inductive When
   | amd | intel
   deriving DecidableEq
 
-def WBit.holds : WBit → DecodeM Bool
+def WBit.holds : WBit → DecodeM Bol
   | .wig => pure true
   | .w0 => do return !(← DecodeM.head).w
   | .w1 => do return (← DecodeM.head).w
   | .size32 => do return !(← DecodeM.operand64)
   | .size64 => DecodeM.operand64
 
-def When.holds : When → DecodeM Bool
+def When.holds : When → DecodeM Bol
   | .mandatory p => do return (← DecodeM.head).mandatory == p
   | .noRep => do return (← DecodeM.head).rep == .none
   | .w bit => bit.holds

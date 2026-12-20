@@ -3,10 +3,10 @@
 
 -- Two threads each get an `Rc` of their own from a `Send` closure, and from a `Send` `dyn` a plain one that hides another.
 --
---     trait Maker { fn make(&'static mut self, room: &'static mut MaybeUninit<Rc<u8>>) -> Box<dyn Job>; }
+--     trait Maker { fn make(&'static mut self, rom: &'static mut MaybeUninit<Rc<u8>>) -> Box<dyn Job>; }
 --     fn work<R, F: Fn() -> R + Send>(maker: *mut Box<dyn Maker + Send>) -> ! {
 --         F();
---         (*maker).make(&mut room).run();    // `run` clones the `Rc`
+--         (*maker).make(&mut rom).run();    // `run` clones the `Rc`
 --         panic!()
 --     }
 --     fn main() { spawn(work::<Rc<u8>, new_rc>, one); work::<Rc<u8>, new_rc>(other) }
@@ -22,9 +22,9 @@ from RattleContracts.Crate {𝓁} use
 from RattleContracts.Forms.RunsMain {0, 𝓁} use RunsMain
 from RattleContracts.Main {𝓁} use Executable, IsAdequate, main_call, program_for
 from RattleContracts.Objects {𝓁} use Dyn, FnPointer, no_markers, pointer_type, with_tag
-from RattleContracts.Proofs.Dyn {𝓁} use
+from RattleContracts.Profs.Dyn {𝓁} use
     IsDynPointer, bounds_twice, close_object, make_table, open_object, read_table, table_twice
-from RattleContracts.Proofs.Marking {𝓁} use alike_by, known_by_rules
+from RattleContracts.Profs.Marking {𝓁} use alike_by, known_by_rules
 from RattleContracts.Steps {0, 𝓁} use
     implementing, invoking, invoking_method, invoking_table, leaving
 from RattleContracts.Theorem {𝓁} use AllLinkable, Linkable, no_more, ◌&◌
@@ -65,14 +65,14 @@ from RattleOwnership.Marking {𝓁} use IsSend, Rules, by_rule, send, sync, to_l
 from RattleOwnership.Model use Model, nil, number, pair
 from RattleOwnership.Name {𝓁} use Name, concrete_of, nothing
 from RattleOwnership.Needs use CallShape, Mark
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Shift {𝓁} use IsAsFree
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Values use int_type, raw_pointer_type, unit_type
-from RattleSep.Places.Typing use bool_typed
+from RattleSep.Places.Typing use bol_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, reserving, storing
 from RattleSep.Statements.Effects {𝓁} use performing, pointing_to, pointing_to_table, starts_thread
 from RattleSep.Statements.Features use HasThreads
@@ -86,19 +86,19 @@ from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Marking {𝓁} use like_part
 from RattleSpecs.Objects {𝓁} use DynPointer, MarkedDyn, Pointing, Traits, by_box, dyn_type
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Witness {𝓁} use froom
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Witness {𝓁} use from
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_in
 from RattleTypes.Builtin.Shared {𝓁} use lend_shared
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Marking {𝓁} use FollowsEach
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -135,7 +135,7 @@ run_contract hidden =
 abbrev make_contract : Name → Contract
 make_contract hidden =
     simple [ reference, reference ] wide (Model × Pointer × Pointer) (λ g. [ ptr g.1, ptr g.2 ]) []
-      (λ g. fplace hidden g.0 g.1 ⋆ froom (Rc Byte) g.2) λ _. fown Job (pair nil (number 1))
+      (λ g. fplace hidden g.0 g.1 ⋆ from (Rc Byte) g.2) λ _. fown Job (pair nil (number 1))
 
 abbrev giving : Name → Contract
 giving T =
@@ -246,17 +246,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
             invoking _ _ (declares rcs (rc_new_declared Byte)) (number 1, int u8 (pos 1)) [] "rc"
               refl ⊑_static (calm, tt) partial_covers.fold (scalar_in _ (int u8 (pos 1)))
         returning refl
-        leaving [ "rc" ] refl (choosing _ (number 1) itself)
+        leaving [ "rc" ] refl (chosing _ (number 1) itself)
 
   make_meets : Implements make [] (row_of (make_contract Byte))
   make_meets = implementing make [] (make_contract Byte) seen refl refl λ g τ t _ offers. do
     let instance calm : t.owes ≡ [] = offers.0
-    have [ "pre" ] [ "_", "room" ] itself
+    have [ "pre" ] [ "_", "rom" ] itself
     _ ←
         invoking _ _ (declares rcs (rc_new_declared Byte)) (number 1, int u8 (pos 1)) [] "rc" refl
           ⊑_static (calm, tt) partial_covers.fold (scalar_in _ (int u8 (pos 1)))
-    storing "room" refl itself
-    have [ "room", "rc" ] [ "rc" ] (place_in _ _ _ (Rc Byte))
+    storing "rom" refl itself
+    have [ "rom", "rc" ] [ "rc" ] (place_in _ _ _ (Rc Byte))
     table ← pointing_to_table refl refl
     assigning refl
     returning refl
@@ -279,7 +279,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
   work_meets T witness closure =
       implementing work [ concrete_of T, witness ] work_contract seen refl refl λ p τ t _ offers. do
         let instance calm : t.owes ≡ [] = offers.0
-        room ← reserving "room" "_" refl
+        rom ← reserving "rom" "_" refl
         _ ←
             invoking_method τ t (the_method witness 29 0 (giving T) closure) tt [] "_" refl ⊑_static
               (calm, tt) partial_covers.fold itself
@@ -302,7 +302,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
         let making = the_method its.witness 28 0 (make_contract hidden.0) bounds.0
         job ←
             invoking_table _ _ 4 refl its.is_table (by_witness making.found) making.declared
-              (hidden.1.inner, z.address, room) [ "target", "room" ] "job" refl ⊑_static (calm, tt)
+              (hidden.1.inner, z.address, rom) [ "target", "rom" ] "job" refl ⊑_static (calm, tt)
               partial_covers.fold itself
         y ← obtain "job" (open_object boxes wide [] DynJob (pair nil (number 1)) job)
         inner ← obtain₁ "job" itself
@@ -372,7 +372,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
     started ←
         performing [ "statics", "theirs", "share" ] "_" refl (starts_thread entry.1)
           (spawn_unjoined working theirs (typed, tt) ⊑_refl tt 0 is_send (half q) λ _ _. (refl, tt))
-    receiving refl refl (bool_typed started)
+    receiving refl refl (bol_typed started)
     _ ←
         invoking τ (with_share t (half q)) working mine [ "mine" ] "_" refl ⊑_static (calm, tt)
           partial_covers.fold itself
@@ -416,11 +416,11 @@ may_erase ⦃R⦄ ⦃S⦄ each =
       maker = boxed.is;
     }
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄
     → OverHeap program
     → FollowsEach S.mark the_rules
     → AllLinkable program.crates × RunsMain (with_heap program)
-proof over marks =
+prof over marks =
     let (rcs, (top, _)) = over.sees in
     let of_app : Linkable app =
       apart_following the_rules marks (λ D. IsHosted D × HasDepth 1 D)
@@ -444,7 +444,7 @@ is_adequate = passes_with_heap program (record {
   chip = little64;
   checks = refl;
   loads = λ _. refl;
-  proof = proof;
+  prof = prof;
 })
 
 pub each_thread_has_its_own : claims.Gives (with_heap program) 1 true none
@@ -459,8 +459,8 @@ Reaches schedule =
 with_main_alone : Reaches []
 with_main_alone = refl
 
-with_the_child_too : Reaches [ (0, 0), (1, 0), (1, 0), (1, 0), (1, 0) ]
-with_the_child_too = refl
+with_the_child_to : Reaches [ (0, 0), (1, 0), (1, 0), (1, 0), (1, 0) ]
+with_the_child_to = refl
 
 -- `fn() -> Rc<u8>` and `fn(Rc<u8>)` go anywhere, though a plain `dyn` doesn't.
 pointers_are_free : (s : CallShape) (body : Name)

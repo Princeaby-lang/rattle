@@ -4,7 +4,7 @@
 cd "$(dirname "$0")" || exit
 . ../common.sh
 prepare
-usr=work/root/usr
+usr=work/rot/usr
 lib=$usr/lib/x86_64-linux-gnu
 
 echo "Compiling rays.c, which takes most of the time."

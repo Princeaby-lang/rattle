@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given, truth
 use RattleDenotation.Context as Contexts
-from RattleDenotation.Context use Action, as_bits, as_bool, gives, has_type, have_types, type_layout
+from RattleDenotation.Context use Action, as_bits, as_bol, gives, has_type, have_types, type_layout
 use RattleDenotation.Denotation
 from RattleDenotation.Denotation use
     Flow, aborting, after_iteration, can_start, check_result, denotation, finish_with, goes_on,
@@ -20,48 +20,48 @@ from RattleDenotation.Operations use
 from RattleDenotation.Tables use builds_tables
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use all, bind, find, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, Function, FunctionRef, IntTy, Operand, Rvalue, Statement, Ty, arm,
-    assign, local_types, loop, otherwise, return, switch, type_overflow
+    assign, local_types, lop, otherwise, return, switch, type_overflow
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, concrete_type, instantiate, same_type
 from RattleLanguage.Value use Callee, Value, to_bits
 from RattleOwnership.Values use
-    HasLayout, HasType, IsValidTarget, bool_type, int_type, integer_of, or_else
+    HasLayout, HasType, IsValidTarget, bol_type, int_type, integer_of, or_else
 pub from RattleOwnership.Values use argument
 from RattleSep.Places.Typing use has_layout_if, same_type_itself
-from RattleSep.Proofs.OneStep use IsOneStep, as_one_step
+from RattleSep.Profs.OneStep use IsOneStep, as_one_step
 from RattleSep.Statements.Control {𝓁} use
     Activation, Cut, Executes, Knows, Position, Stack, Started, about, at_cut, at_join, before_body,
-    before_join, context_for, from_settled, in_function, in_loop, lifted, past_reserve, post_of,
+    before_join, context_for, from_settled, in_function, in_lop, lifted, past_reserve, post_of,
     resume, same_code, settled, to_assign, to_go_on, to_return, to_run
 from RattleSep.Statements.Known use Known
-from RattleSep.Statements.Loops use absorb, iterate-bind
+from RattleSep.Statements.Lops use absorb, iterate-bind
 from RattleSep.Statements.Operands {𝓁} use
     ActsAs, IfSome, bind_as, callee_not_deep, if_bound, operand_reads, passes, running_out,
     when_some
-from RattleSep.Statements.Scalars use bool_of, typed_bool, typed_int
+from RattleSep.Statements.Scalars use bol_of, typed_bol, typed_int
 from RattleSep.Statements.Symbolic use
     AllTyped, Assigned, Frame, Typed, chosen_arm, local_type, local_value, operand_in, type_in
 from RattleSep.Triple {𝓁} use
     Descends, Progress, all_alike, bind_rule, every_next, op_rule, progress_rule, pure_rule,
     trigger_rule
-from RattleSpecs.Proofs.SepAssertion {𝓁} use forget, itself, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use held
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, node-bind, pure-bind, trigger-bind
+from RattleSpecs.Profs.SepAssertion {𝓁} use forget, itself, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use held
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, node-bind, pure-bind, trigger-bind
 from RattleTrees.Tree use iterate, node, op, pure, trigger, ◌>>=◌, ◌⊕◌
 from RattleTriples.Fold use Allows, IsTotal, MayAbort, counts_as
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Milestones {𝓁} use free
 from RattleTriples.Rule {𝓁} use Claim, Code, Logic, once_allowed
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -80,11 +80,11 @@ values_in A (entry ∷ rest) = local_value A entry.0 ∷ values_in A rest
 abbrev pub HasValues : (A wanted : Assigned) → Type 0
 HasValues A wanted = values_in A wanted ≡ values_in wanted wanted
 
-by_test : (b : Bool) (P : Bool → Type 0) → (b ≡ true → P true) → (b ≡ false → P false) → P b
+by_test : (b : Bol) (P : Bol → Type 0) → (b ≡ true → P true) → (b ≡ false → P false) → P b
 by_test true P yes_case no_case = yes_case refl
 by_test false P yes_case no_case = no_case refl
 
-both_hold : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both_hold : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_hold a b = grind_qf
 
 pub known_first : {A B : Type 0} {found : Option A} {a : A} (k : A → Code B)
@@ -114,7 +114,7 @@ rejoined : {B : Type 0} (k : Flow → Code B) (flow : Flow)
 rejoined k (Flow.normally l) = pure-bind (inl l) (after_join k)
 rejoined k flow = passed_on k (k flow)
 
-abbrev this_or : Bool → Typed → Option Typed → Option Typed
+abbrev this_or : Bol → Typed → Option Typed → Option Typed
 this_or b a rest = elim b [ true ↦ some a | false ↦ rest ]
 
 same_values : (A B locals : Assigned) (x : ℕ) (a : Typed)
@@ -219,7 +219,7 @@ mod _ ⦃D : Declarations⦄ where
                   && when_some (P tys) f (arguments_pass F tys) values typed.1 i
             ]
 
-  all_pass : {A : Type 0} (test : A → Bool) (list : List A) (i : ℕ)
+  all_pass : {A : Type 0} (test : A → Bol) (list : List A) (i : ℕ)
       → all test list ≡ true
       → IfSome (get_elem? list i) λ a. test a ≡ true
   all_pass test [] i h = tt
@@ -326,7 +326,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → Knows A l
       → cut.holds g ∗ held cut.kept ⊢ at_cut cut l
   arrive cut g allowed e knows =
-      choosing _ (g, allowed, knows_fewer (cut.assigned g) e knows) itself
+      chosing _ (g, allowed, knows_fewer (cut.assigned g) e knows) itself
 
   mod _ {X : Activation} {A : Assigned} {s : Stack} where
     pub receive_rule : {P : Assertion} {x : ℕ} {result : Option Value} (c : Concrete) (v : Value)
@@ -465,17 +465,17 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     }
 
     pub cond_rule :
-        {P : Assertion} {source : Operand} {on_true on_false : Body} (v : Value) (b : Bool)
-        → operand_in A source ≡ some (bool_type, v)
-        → bool_of v ≡ b
+        {P : Assertion} {source : Operand} {on_true on_false : Body} (v : Value) (b : Bol)
+        → operand_in A source ≡ some (bol_type, v)
+        → bol_of v ≡ b
         → Executes X P A (settled to_go_on (before_body (cond b on_true on_false) s))
         → Executes X P A (about (to_run (Statement.cond source on_true on_false)) s)
     cond_rule {source} {on_true} {on_false} v b e is_b =
         body_rule (cond b on_true on_false) λ l knows.
           let run = λ (body : Body). run_body (context_for X.frame) X.frame.locals body l in
-          let reads = operand_reads X.frame l knows source (bool_type, v) e in
+          let reads = operand_reads X.frame l knows source (bol_type, v) e in
           known_first (λ holds. cond holds (run on_true) (run on_false))
-            (bind_as as_bool (reads.0 ∙ ap some (typed_bool reads.1)) ∙ ap some is_b)
+            (bind_as as_bol (reads.0 ∙ ap some (typed_bol reads.1)) ∙ ap some is_b)
           ∙ elim b as (λ t. cond t (run on_true) (run on_false) ≡ run (cond t on_true on_false)) [
             | true ↦ refl
             | false ↦ refl
@@ -515,16 +515,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
     -- ---- Cuts
 
-    pub loop_with_progress : {body : Body} (cut : Cut) (Next : cut.Ghost → cut.Ghost → Type 0)
+    pub lop_with_progress : {body : Body} (cut : Cut) (Next : cut.Ghost → cut.Ghost → Type 0)
         → Progress X.claim (λ g. cut.holds g ∗ held cut.kept) Next
         → ((g : cut.Ghost)
             → Executes X
                 (cut.holds g ∗ held cut.kept)
                 (cut.assigned g)
-                (settled to_go_on (before_body body (in_loop (record cut { Allowed = Next g }) s))))
+                (settled to_go_on (before_body body (in_lop (record cut { Allowed = Next g }) s))))
         → (g : cut.Ghost) → HasValues A (cut.assigned g)
-        → Executes X (cut.holds g ∗ held cut.kept) A (about (to_run (loop body)) s)
-    loop_with_progress {body} cut Next progress each g e = record {
+        → Executes X (cut.holds g ∗ held cut.kept) A (about (to_run (lop body)) s)
+    lop_with_progress {body} cut Next progress each g e = record {
       it = λ begun l knows _.
           let run = run_body (context_for X.frame) X.frame.locals body in
           let round = λ (now : Locals).
@@ -546,12 +546,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                     l)
             (progress_rule {G = State} {Q = post_of X s} round (λ z. z.1.0) I Later
               (λ z.
-                let inner = in_loop (record cut { Allowed = Next z.0 }) s in
+                let inner = in_lop (record cut { Allowed = Next z.0 }) s in
                 weaken
                   ((from_settled to_go_on (before_body body inner) (each z.0)).it begun z.1.0 z.1.1
                     tt)
                   (elim [
-                    | inl now ↦ for_each λ y. choosing _ ((y.0, (now, y.2)), y.1, refl) itself
+                    | inl now ↦ for_each λ y. chosing _ ((y.0, (now, y.2)), y.1, refl) itself
                     | inr r ↦ itself
                   ]))
               (record {
@@ -564,7 +564,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (g, (l, knows_fewer (cut.assigned g) e knows)));
     }
 
-    pub loop_statement_rule : {body : Body} (cut : Cut) (Next : cut.Ghost → cut.Ghost → Type 0)
+    pub lop_statement_rule : {body : Body} (cut : Cut) (Next : cut.Ghost → cut.Ghost → Type 0)
         → ((g : cut.Ghost) → Descends Next g)
           ⊎ (¬ (IsTotal X.claim.fold)
               × ((g : cut.Ghost)
@@ -574,11 +574,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             → Executes X
                 (cut.holds g ∗ held cut.kept)
                 (cut.assigned g)
-                (settled to_go_on (before_body body (in_loop (record cut { Allowed = Next g }) s))))
+                (settled to_go_on (before_body body (in_lop (record cut { Allowed = Next g }) s))))
         → (g : cut.Ghost) → HasValues A (cut.assigned g)
-        → Executes X (cut.holds g ∗ held cut.kept) A (about (to_run (loop body)) s)
-    loop_statement_rule {body} cut Next kind =
-        loop_with_progress {body = body} cut Next
+        → Executes X (cut.holds g ∗ held cut.kept) A (about (to_run (lop body)) s)
+    lop_statement_rule {body} cut Next kind =
+        lop_with_progress {body = body} cut Next
           (all_alike X.claim (λ g. cut.holds g ∗ held cut.kept) Next kind)
 
     pub join_rule : {P : Assertion} {statement : Statement} (cut : Cut)
@@ -614,7 +614,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     result = result;
   }
 
-  when_well_typed : (starts has_terms result arguments : Bool)
+  when_well_typed : (starts has_terms result arguments : Bol)
       → result ≡ true
       → arguments ≡ true
       → (starts || has_terms && not (result && arguments)) ≡ true

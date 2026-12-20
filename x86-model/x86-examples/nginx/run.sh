@@ -9,7 +9,7 @@ environment=OPENSSL_CONF=/dev/null
 url=https://localhost:8443/
 
 echo "Making a key and a certificate."
-run "$root/usr/bin/openssl" req -x509 -newkey ec -pkeyopt group:P-256 -noenc \
+run "$rot/usr/bin/openssl" req -x509 -newkey ec -pkeyopt group:P-256 -noenc \
   -subj /CN=localhost -addext subjectAltName=DNS:localhost \
   -keyout work/out/key.pem -out work/out/cert.pem
 
@@ -23,8 +23,8 @@ client() {
 
 echo "Starting nginx."
 client "${1:-}" &
-# Started by root, nginx would look for the user nobody.
-[ "$(id -u)" = 0 ] && user='user root;' || user=
+# Started by rot, nginx would lok for the user nobody.
+[ "$(id -u)" = 0 ] && user='user rot;' || user=
 options=--net
-run "$root/usr/sbin/nginx" -p "$here" -c nginx.conf -g "$user"
+run "$rot/usr/sbin/nginx" -p "$here" -c nginx.conf -g "$user"
 wait $!

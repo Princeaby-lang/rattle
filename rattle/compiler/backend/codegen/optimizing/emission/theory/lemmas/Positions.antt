@@ -18,9 +18,9 @@ from Rattle.x64.specs.State use rsp
 from Rattle.x64.types use AluOp, Coding, Inst, Op-Type as Op, Rm
 from Rattle.x64_asm.types use Item
 from Rattle.x64_layout_theory.specs.Laid use Item_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length, length-append, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -133,7 +133,7 @@ kept_lines _ _ _ (stacking _ _) _ _ _ _ never = absurd (false≢true (sym never)
 kept_lines _ _ framed _ _ _ same _ _ = rw same refl
 kept_lines _ _ either _ _ _ _ _ _ = refl
 
-abbrev pub lowers_rsp : Item → Bool
+abbrev pub lowers_rsp : Item → Bol
 lowers_rsp (Item.Inst (Inst.Op _ (Op.AluImm AluOp.Sub (Rm.Reg to) _))) = eqb to.n rsp
 lowers_rsp _ = false
 
@@ -141,7 +141,7 @@ mod _ (it : Setup) where
   abbrev pub BehavesAt : (index : ℕ) → Line → Type 0
   BehavesAt index =
       LineBehaves it.x86.machine it.x86.setting.image it.address it.label
-        (place_in it.linked it.pool) (it.address index) (it.address (suc index))
+        (place_in it.linked it.pol) (it.address index) (it.address (suc index))
 
   -- The late check doesn't follow this item.
   abbrev pub IsAlone : (i : ℕ) → Item → Type 0
@@ -170,14 +170,14 @@ mod _ (it : Setup) where
       → in_frame i own ≡ own
   fresh_keeps i {own = own} fresh found = by _ refl
     where
-      by : (is_based : Bool) → (it.rewritten.known i).is_based ≡ is_based → in_frame i own ≡ own
+      by : (is_based : Bol) → (it.rewritten.known i).is_based ≡ is_based → in_frame i own ≡ own
       by false unbased = rw unbased refl
       by true is_based = rw (is_based, setting_is_own found (fresh is_based)) refl
 
   pub first_is_not_bare : is_bare (it.rewritten.known 0).stance ≡ false
   first_is_not_bare = by _ refl
     where
-      by : (answer : Bool) → is_bare (it.rewritten.known 0).stance ≡ answer → answer ≡ false
+      by : (answer : Bol) → is_bare (it.rewritten.known 0).stance ≡ answer → answer ≡ false
       by false _ = refl
       by true is_it = absurd (omega only (it.rewritten.may_be_bare 0 is_it).0)
 
@@ -194,7 +194,7 @@ mod _ (it : Setup) where
   late_is_before zero _ _ (inr (inl never)) = absurd omega
   late_is_before zero own found (inl stays) = by _ refl
     where
-      by : (is_late : Bool) → it.rewritten.is_late ≡ is_late → 0 ≡ length (checking_late is_late)
+      by : (is_late : Bol) → it.rewritten.is_late ≡ is_late → 0 ≡ length (checking_late is_late)
       by false _ = refl
       by true is_late =
           let same = some-injective _ _ (sym found ∙ (it.rewritten.may_wait is_late).1.1) in
@@ -252,7 +252,7 @@ mod _ (it : Setup) where
       → spelling it.rewritten i own ≡ [ line ]
       → IsAlone i own
       → LineBehaves it.x86.machine it.x86.setting.image it.address it.label
-          (place_in it.linked it.pool)
+          (place_in it.linked it.pol)
           (address_at it i)
           (address_at it (suc i))
           line
@@ -263,7 +263,7 @@ mod _ (it : Setup) where
       subst₂
         (λ from to.
           LineBehaves it.x86.machine it.x86.setting.image it.address it.label
-            (place_in it.linked it.pool) (it.address from) (it.address to) line)
+            (place_in it.linked it.pol) (it.address from) (it.address to) line)
         (sym here) (sym next) (line_behaves i 0 own line found (rw alone refl))
 
   pub item_behaves : (i : ℕ) (own : Item)
@@ -271,7 +271,7 @@ mod _ (it : Setup) where
       → spelling it.rewritten i own ≡ [ item own ]
       → IsAlone i own
       → ItemBehaves it.x86.machine it.x86.setting.image it.address it.label
-          (place_in it.linked it.pool)
+          (place_in it.linked it.pol)
           (address_at it i)
           (address_at it (suc i))
           own

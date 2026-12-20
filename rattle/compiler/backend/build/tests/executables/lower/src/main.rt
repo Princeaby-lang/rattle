@@ -16,12 +16,12 @@ use mir_library::{Bodies, Declared, Defined, Hint, Source, Visible};
 use mir_optimizer::Budget;
 use o3_worker::Worker;
 use backend::{compile_crate, executable_from, rewrite_crate};
-use pool::Pool;
+use pol::Pol;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
 fn main() {
-    let mut workers = vec![Worker::fresh().expect("room for the tables")];
+    let mut workers = vec![Worker::fresh().expect("rom for the tables")];
     println!("functions built in steps: {:?}", build(&mut workers).ok());
 }
 
@@ -38,20 +38,20 @@ fn build(workers: &mut Vec<Worker>) -> Result<usize, BuildError> {
         ("lower", vec![below]),
     ];
 
-    let (limits, pool) = (CompilationConfig::default(), Pool::new(1));
+    let (limits, pol) = (CompilationConfig::default(), Pol::new(1));
     let (mut rewrites, mut pieces) = (Vec::new(), Vec::new());
     for (name, crates) in &steps {
-        let id = ItemId::root(name);
-        let rewrite = rewrite_crate(id, crates, limits, Budget::large(), &pool).expect(
+        let id = ItemId::rot(name);
+        let rewrite = rewrite_crate(id, crates, limits, Budget::large(), &pol).expect(
             "it is small",
         );
-        let own = compile_crate(crates, &rewrite, workers, &pool)?;
+        let own = compile_crate(crates, &rewrite, workers, &pol)?;
         pieces.append(&mut own.into_vec());
         rewrites.push(rewrite);
     }
 
-    let main = ItemId::root("main");
-    let linked = link_pieces(pieces, main, limits, codegen::runtime_config(), &pool)?;
+    let main = ItemId::rot("main");
+    let linked = link_pieces(pieces, main, limits, codegen::runtime_config(), &pol)?;
     let proved = [Unit::new(upper, Vec::new()), Unit::new(lower, table)];
     executable_from(&proved, main, &rewrites, limits, &linked)?;
     Ok(linked.units().iter().map(|it| it.functions().len()).sum())
@@ -73,15 +73,15 @@ fn with_generics(name: &str, count: u32, terms: &TermBuf, body: &BodyBuf) -> Nam
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn calling(name: &str, callee: &str) -> Named<PackedFunction> {
     let (mut terms, mut body) = (TermBuf::new(), BodyBuf::new());
     let byte = [GenericArg::Known(terms.push(&Term::Type(BYTE)))];
-    let shared = FunctionRef::Function(ItemId::root("shared"), List::new(&byte));
+    let shared = FunctionRef::Function(ItemId::rot("shared"), List::new(&byte));
     body.push(&Statement::Call(0, shared, List::empty()));
-    let callee = FunctionRef::Function(ItemId::root(callee), List::empty());
+    let callee = FunctionRef::Function(ItemId::rot(callee), List::empty());
     body.push(&Statement::Call(0, callee, List::empty()));
     body.push(&Statement::Return(Operand::Copy(0)));
     with_generics(name, 0, &terms, &body)
@@ -100,7 +100,7 @@ fn reading(name: &str, table: &str) -> Named<PackedFunction> {
         projections: List::empty(),
     };
     let mut body = BodyBuf::new();
-    let pointer = Rvalue::StaticPointer(ItemId::root(table));
+    let pointer = Rvalue::StaticPointer(ItemId::rot(table));
     body.push(&Statement::Assign(1, pointer));
     body.push(&Statement::Assign(0, Rvalue::Load(place)));
     body.push(&Statement::Return(Operand::Copy(0)));
@@ -109,22 +109,22 @@ fn reading(name: &str, table: &str) -> Named<PackedFunction> {
 
 fn byte(name: &str, bits: u128) -> Named<PackedDeclaration> {
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
-        id: ItemId::root(name),
+        id: ItemId::rot(name),
         terms: List::empty(),
         ty: BYTE,
         initial: Constant::Scalar(BYTE, bits),
         writable: false,
     }));
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn bodies_of(
     functions: &[Named<PackedFunction>],
     declarations: &[Named<PackedDeclaration>],
 ) -> Bodies {
-    let (mut defined, mut declared, mut roots) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut defined, mut declared, mut rots) = (Vec::new(), Vec::new(), Vec::new());
     for named in functions {
-        roots.push(named.id());
+        rots.push(named.id());
         defined.push(Defined {
             id: named.id(),
             name: named.name().clone(),
@@ -139,5 +139,5 @@ fn bodies_of(
             declaration: named.item().clone(),
         });
     }
-    Bodies::new(defined, declared, roots)
+    Bodies::new(defined, declared, rots)
 }

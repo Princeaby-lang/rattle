@@ -5,7 +5,7 @@
 
 ghost { from Rattle.ids.types use Class };
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Rules.Addressing use AddrLive };
 ghost { from Rattle.simplify.specs.Variants use a_key_load };
 ghost { from Rattle.simplify.specs.Walk.Between use CanName, Framed, Onward };
@@ -95,7 +95,7 @@ fn run_length(f: &Func, own: u32, below: u32) -> u32
 /// Whether the word was loaded at another place of a vector than this load has in its own. To share
 /// it would part it from its neighbors. A run of odd length may have lost its first word to an
 /// earlier walk, and then its places count from one more.
-pub fn is_of_other_vector(w: &Walk, dst: mid::Reg, at: Addr) -> bool
+pub fn is_of_other_vector(w: &Walk, dst: mid::Reg, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     let key = key_of(w.version.nth, Class::Float, Width::W64, at);
@@ -121,12 +121,12 @@ pub fn is_of_other_vector(w: &Walk, dst: mid::Reg, at: Addr) -> bool
 }
 
 /// A vector register has no store of one or two bytes.
-fn is_storable(out: &Func, width: Width, word: Reg) -> bool {
+fn is_storable(out: &Func, width: Width, word: Reg) -> bol {
     let is_general = out.classes[word.id as usize % REGS] == Class::Int;
     is_general || matches!(width, Width::W32 | Width::W64)
 }
 
-/// Looks through a zero extension that the store ignores, and resolves a known value.
+/// Loks through a zero extension that the store ignores, and resolves a known value.
 fn stored_part(out: &Func, v: &Values, width: Width, src: Operand) -> Operand
     requires { Readable_ out.now v.now × Live out.now src }
     ensures { StoredPart out.now v.now width src result }
@@ -150,7 +150,7 @@ fn stored_part(out: &Func, v: &Values, width: Width, src: Operand) -> Operand
     unmasked(out, v, width, src)
 }
 
-/// Looks through a mask on lanes that keeps all that the store takes.
+/// Loks through a mask on lanes that keeps all that the store takes.
 pub fn unmasked(out: &Func, v: &Values, width: Width, src: Operand) -> Operand
     requires { Readable_ out.now v.now × Live out.now src }
     ensures { StoredPart out.now v.now width src result }
@@ -167,7 +167,7 @@ pub fn unmasked(out: &Func, v: &Values, width: Width, src: Operand) -> Operand
 }
 
 fn swapped_if_byte(w: &mut Walk, width: Width, addr: Addr, at: Addr, src: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) src × Good w.old.f.now }
+    requires { WalkOk w.old × Live (out_of w.old) src × God w.old.f.now }
     ensures { GivenFor w.old w.new width src result }
 {
     if width == Width::W8 && class_of(w.out, src) == Class::Int {
@@ -179,7 +179,7 @@ fn swapped_if_byte(w: &mut Walk, width: Width, addr: Addr, at: Addr, src: Operan
 }
 
 /// Whether a load from there would give the word already.
-fn is_there(w: &Walk, width: Width, at: Addr, word: Operand) -> bool
+fn is_there(w: &Walk, width: Width, at: Addr, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
     ensures {
         result ≡ true
@@ -204,7 +204,7 @@ pub fn store(w: &mut Walk, width: Width, addr: Addr, src: Operand, below: &[Inst
         WalkOk w.old
         × AddrLive (out_of w.old) addr
         × Live (out_of w.old) src
-        × Good w.old.f.now
+        × God w.old.f.now
         × CanName w.old 1
     }
     ensures {
@@ -250,11 +250,11 @@ fn held_to_store(w: &mut Walk, width: Width, word: Operand) -> Operand
     held_if_wide(w, word::size_for(width), word)
 }
 
-/// A loop that fills has four rows, and may have the extension of its word.
+/// A lop that fills has four rows, and may have the extension of its word.
 const FILL_ROWS: u32 = 5;
 
-/// Whether the block is a short loop that loads nothing. A row more would hide it from `expand`.
-fn only_fills(f: &Func, b: Label) -> bool {
+/// Whether the block is a short lop that loads nothing. A row more would hide it from `expand`.
+fn only_fills(f: &Func, b: Label) -> bol {
     let block = f.blocks[b.id as usize % BLOCKS];
     let repeats = matches!(block.term, Term::Branch { yes, .. } if yes.id == b.id);
     let loads = |k: u32| matches!(row_in(f, block.insts, k), Inst::Load { .. });

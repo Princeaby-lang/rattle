@@ -14,11 +14,11 @@ namespace X86.User.Linux
 /-- How requests for memory are answered. Answers may depend on the past, through `allocHistory`. -/
 structure Allocator where
   /-- The answers that stand if chosen. -/
-  allows : State → AllocRequest → AllocVerdict → Bool
+  allows : State → AllocRequest → AllocVerdict → Bol
   /-- What it gives in place of any other. -/
   usual : State → AllocRequest → AllocVerdict
   /-- Without this, `faultIn` is not asked, and `growStack` only for a probe. -/
-  demandPaged : Bool
+  demandPaged : Bol
 
 /-- An arbitrary `choice` stands if it is allowed. -/
 def Allocator.answer (A : Allocator) (x : State) (w : AllocRequest) (choice : AllocVerdict) :
@@ -66,26 +66,26 @@ def AllocRequest.refusal (x : MmState) (w : AllocRequest) (error : Errno) : Noti
 
 /-! ## Allocators -/
 
-/-- Any call may be refused, and any place chosen that Linux may choose. -/
+/-- Any call may be refused, and any place chosen that Linux may chose. -/
 def Allocator.any : Allocator where
   allows := linuxAllows
   usual := usualPlace
   demandPaged := false
 
 /-- A grant, at a place outside `p`. -/
-def grantsOutside (p : PageRange) : AllocVerdict → Bool
+def grantsOutside (p : PageRange) : AllocVerdict → Bol
   | .allow first => !p.contains first
   | .refuse _ => false
 
 def AllocRequest.withoutHint : AllocRequest → AllocRequest
-  | .map cause moved removed new room => .map cause moved removed ⟨0, new.count⟩ room
+  | .map cause moved removed new rom => .map cause moved removed ⟨0, new.count⟩ rom
   | w => w
 
-def AllocRequest.growsInDoubt (x : MmState) : AllocRequest → Bool
+def AllocRequest.growsInDoubt (x : MmState) : AllocRequest → Bol
   | .growStack gained => gained.count != 0 && !x.mustGrowTo gained.first
   | _ => false
 
-/-- Refuses only if a total would pass its limit, in pages, or room is not sure. It prefers places
+/-- Refuses only if a total would pass its limit, in pages, or rom is not sure. It prefers places
 away from the heap, even against a hint that Linux takes. Tables, caches and buffers of the kernel
 are not counted. -/
 def Allocator.limited (mapped resident : Nat) : Allocator :=
@@ -129,32 +129,32 @@ def endsAfter : AllocRequest × Option PageRange → List Nat → List Nat
   | (w, _), ends => addEnds (w.place 0) ends
 
 /-- It may change what is mapped at the page. -/
-def meets (page : Nat) : AllocRequest × Option PageRange → Bool
+def meets (page : Nat) : AllocRequest × Option PageRange → Bol
   | (.map cause _ removed _ _, pages) =>
     [cause.source, removed, pages.getD nowhere].any (·.contains page)
   | (w, _) => (w.place 0).contains page
 
 /-- It moves nothing, changes no locks elsewhere, and merges no used pages with ones that have no
 rights. -/
-def AllocRequest.calm : AllocRequest → Bool
+def AllocRequest.calm : AllocRequest → Bol
   | .map c _ _ _ _ => c.call == .brk || (c.call == .mmap && has (c.arg 2) PROT_READ)
   | .modify c _ => c.call == .mmap || (c.call == .mprotect && has (c.arg 2) PROT_READ)
   | _ => true
 
 /-- The page was granted to a call that passes the test. -/
-def gave (page : Nat) (test : SyscallArgs → Bool) : AllocRequest × Option PageRange → Bool
+def gave (page : Nat) (test : SyscallArgs → Bol) : AllocRequest × Option PageRange → Bol
   | (.map cause _ _ _ _, pages) | (.modify cause _, pages) =>
     pages.any (·.contains page) && test cause
   | _ => false
 
-def isPrivateZeros (flags : U64) : Bool := has flags MAP_ANONYMOUS && !has flags MAP_SHARED
+def isPrivateZeros (flags : U64) : Bol := has flags MAP_ANONYMOUS && !has flags MAP_SHARED
 
 /-- Private zeros that are not droppable. -/
-def SyscallArgs.mapsZeros (c : SyscallArgs) : Bool :=
+def SyscallArgs.mapsZeros (c : SyscallArgs) : Bol :=
   c.call == .mmap && isPrivateZeros (c.arg 3) && !has (c.arg 3) MAP_DROPPABLE
 
 /-- Both are `brk`, or give the same rights, by `mprotect` or to zeros with the same flags. -/
-def SyscallArgs.like (c d : SyscallArgs) : Bool :=
+def SyscallArgs.like (c d : SyscallArgs) : Bol :=
   c.call == d.call && (c.call == .brk
     || (c.arg 2 == d.arg 2 && (c.call == .mprotect || (c.mapsZeros && c.arg 3 == d.arg 3))))
 
@@ -162,7 +162,7 @@ def SyscallArgs.like (c d : SyscallArgs) : Bool :=
 `page` was a `like` grant and all since are `calm`. For `mprotect`, both pages were mapped together
 as zeros without rights, and nothing else has met them. -/
 def joins (page : Nat) (past : List (AllocRequest × Option PageRange)) (cause : SyscallArgs) :
-    Bool :=
+    Bol :=
   let since := past.dropWhile fun y => y.1.calm && !meets page y
   let reserves := fun (c : SyscallArgs) => c.mapsZeros && c.arg 2 == PROT_NONE
   since.head?.any (gave page cause.like) && (cause.call != .mprotect
@@ -179,31 +179,31 @@ def endsOf (loaded : List Nat) : List (AllocRequest × Option PageRange) → Lis
 def MmState.mappingEnds (x : MmState) : Nat :=
   (endsOf (x.bss.foldr addEnds []) x.allocHistory).countP (!x.surelyUnmapped ·)
 
-/-- Where Linux may choose, it surely finds room. A given place is from `lowestPage` up: a growing
+/-- Where Linux may chose, it surely finds rom. A given place is from `lowestPage` up: a growing
 heap has a page and the `guard` to spare, and a mapping replaces what is there or goes on free
 pages. -/
 def MmState.hasPlace (x : MmState) (cause : SyscallArgs) (removed new : PageRange) :
-    Option PageRange → Bool
-  | some room => room.isAnywhere && (x.takesHint cause nowhere new room
-    || x.roomBelowBase new.count || x.roomBetween x.stack.legacyBase userPages new.count)
+    Option PageRange → Bol
+  | some rom => rom.isAnywhere && (x.takesHint cause nowhere new rom
+    || x.romBelowBase new.count || x.romBetween x.stack.legacyBase userPages new.count)
   | none =>
     let free := fun count => (List.range' new.first count).all x.surelyUnmapped
-    x.boot.lowestPage ≤ᵇ new.first
+    x.bot.lowestPage ≤ᵇ new.first
       && if cause.call == .brk then
-        x.movable removed && (new.count == 0 || free (new.count + 1 + x.boot.guard))
+        x.movable removed && (new.count == 0 || free (new.count + 1 + x.bot.guard))
       else free (new.count - removed.count)
 
 /-- The pages that the call maps may be locked. -/
-def MmState.mapsLocked (x : MmState) (cause : SyscallArgs) : Bool :=
+def MmState.mapsLocked (x : MmState) (cause : SyscallArgs) : Bol :=
   x.locksNew || (cause.call == .mmap && has (cause.arg 3) MAP_LOCKED)
 
 /-- Mapping by `mmap` or `brk` that `hasPlace` and is not locked, unmapping other than by `mremap`,
 `mprotect` of `movable` pages or to read only, growing a whole stack, `clone`, or the first request
 of `replaceData`. -/
-def AllocRequest.needsOnlyRoom (x : MmState) : AllocRequest → Bool
-  | .map cause _ removed new room =>
+def AllocRequest.needsOnlyRom (x : MmState) : AllocRequest → Bol
+  | .map cause _ removed new rom =>
     (cause.call == .brk || cause.call == .mmap)
-      && !x.mapsLocked cause && x.hasPlace cause removed new room
+      && !x.mapsLocked cause && x.hasPlace cause removed new rom
   | .unmap cause _ => cause.call != .mremap
   | .modify cause p =>
     cause.call == .mmap || (cause.call == .mprotect
@@ -213,10 +213,10 @@ def AllocRequest.needsOnlyRoom (x : MmState) : AllocRequest → Bool
   | .thread _ _ => true
   | _ => false
 
-/-- Grants what `needsOnlyRoom` within bounds on the pages mapped, on what one call `commits` and
+/-- Grants what `needsOnlyRom` within bounds on the pages mapped, on what one call `commits` and
 on `mappingEnds`. -/
 def Allocator.grantingUpTo (mapped committed mappings : Nat) : Allocator where
-  allows x w v := linuxAllows x w v && (grantsOutside nowhere v || !w.needsOnlyRoom x.mm
+  allows x w v := linuxAllows x w v && (grantsOutside nowhere v || !w.needsOnlyRom x.mm
     || mapped <ᵇ (w.cost x.mm).1 + x.mapped || committed <ᵇ w.commits || mappings <ᵇ x.mappingEnds)
   usual := usualPlace
   demandPaged := false
@@ -247,7 +247,7 @@ def settle (want : MmState → AllocRequest) (choice : AllocVerdict) (x : State)
 /-- Ask, and hand over in the same step. What is granted but does not fit fails with no notice. -/
 def allocate (hint : PageRange) (limit : Option Nat) (want : MmState → AllocRequest)
     (give : PageRange → MmState → MmState) : M AllocResult := do
-  let settled := settle A want (← choose (.verdict hint.first hint.count limit))
+  let settled := settle A want (← chose (.verdict hint.first hint.count limit))
   let handOver := fun (s : Settlement) (x : MmState) =>
     let given := s.pages.map fun p => liftStack (want x).removed.contains (give p x)
     { splitStack (want x).splits (given.getD x) with
@@ -267,10 +267,10 @@ def allocate (hint : PageRange) (limit : Option Nat) (want : MmState → AllocRe
 def allocateAt (want : MmState → AllocRequest) (give : MmState → MmState) : M AllocResult :=
   allocate A nowhere none want fun _ => give
 
-/-- For pages that may go elsewhere in `room`, and remove none. -/
-def allocateIn (cause : SyscallArgs) (moved new : PageRange) (room : Option PageRange)
+/-- For pages that may go elsewhere in `rom`, and remove none. -/
+def allocateIn (cause : SyscallArgs) (moved new : PageRange) (rom : Option PageRange)
     (give : PageRange → MmState → MmState) : M AllocResult :=
-  allocate A new (room.map (·.stop)) (fun _ => .map cause moved nowhere new room) give
+  allocate A new (rom.map (·.stop)) (fun _ => .map cause moved nowhere new rom) give
 
 /-- Apply `give` if the allocator grants `w`, or fail. -/
 abbrev grantOrFail (w : AllocRequest) (usual : Errno) (others : List Errno)
@@ -301,7 +301,7 @@ def askAndVisit (cause : SyscallArgs) (usual : Errno) (others : List Errno) (p :
 
 /-- Remove the pages before some page, the first sealed one at the latest. -/
 def unmapPrefix (p : PageRange) : M Unit := do
-  let stop := p.stop - (← choose (.upTo p.count))
+  let stop := p.stop - (← chose (.upTo p.count))
   let q := PageRange.span p.first (min stop (p.find (← getMm).sealed.get))
   releaseFileMaps (← getModifyMm fun x => splitStack q (liftStack q.contains (unmap q x))) q
 

@@ -22,7 +22,7 @@ const LANES: usize = 32;
 
 impl BodyText<'_> {
     /// This is true of every body that has an item, and much faster than parsing one.
-    pub fn may_have_items(self) -> bool {
+    pub fn may_have_items(self) -> bol {
         let (mut pieces, mut may_start) = (self.input().pieces(), false);
         for _ in 0..self.as_str().len() {
             let Some((text, is_token)) = pieces.next() else {
@@ -49,7 +49,7 @@ impl BodyText<'_> {
 /// Whether a statement may follow the token that starts with this byte. A fragment's brackets are
 /// spelled as spaces.
 #[inline(always)]
-fn may_follow(first: u8, may_start: bool) -> bool {
+fn may_follow(first: u8, may_start: bol) -> bol {
     if first == b' ' {
         may_start
     } else {
@@ -58,7 +58,7 @@ fn may_follow(first: u8, may_start: bool) -> bool {
 }
 
 /// A statement comes after a brace or a semicolon, or else after a comment.
-fn may_start_item(text: &[u8], may_start: bool) -> bool {
+fn may_start_item(text: &[u8], may_start: bol) -> bol {
     let (mut may, mut index) = (may_start, 0);
     while index < text.len() {
         match text[index] {
@@ -138,7 +138,7 @@ fn spaces_len(text: &[u8]) -> usize
 
 /// It has no branch, since most bytes are in the middle of a statement.
 #[inline(always)]
-fn ends_statement(byte: u8) -> bool {
+fn ends_statement(byte: u8) -> bol {
     const LOW: u64 = 1 << b';' | 1 << b'\n' | 1 << b'/';
     const HIGH: u64 = 1 << (b'{' - 64) | 1 << (b'}' - 64);
     let half = if byte < 64 { LOW } else { HIGH };
@@ -147,7 +147,7 @@ fn ends_statement(byte: u8) -> bool {
 
 /// Most statements differ from every item in their first two bytes. Each word of `may_be_item` is listed here.
 #[inline(always)]
-fn starts_as_item(text: &[u8]) -> bool {
+fn starts_as_item(text: &[u8]) -> bol {
     match (byte_at(text, 0), byte_at(text, 1)) {
         (b'#', _) | (b'a', b's') | (b'c', b'o') | (b'e', b'n' | b'x') | (b'f', b'i' | b'n') => true,
         (b'g', b'h') | (b'i', b'm') | (b'm', b'a' | b'o') | (b'p', b'u') | (b's', b't') => true,
@@ -156,7 +156,7 @@ fn starts_as_item(text: &[u8]) -> bool {
     }
 }
 
-fn may_be_item(text: &[u8]) -> bool {
+fn may_be_item(text: &[u8]) -> bol {
     let (kind, len) = scan::token(text);
     match kind {
         Async | Unsafe => {
@@ -243,7 +243,7 @@ fn add_items<'a>(written: BodyText<'a>, items: &mut Vec<Input<'a>>) {
 
 impl Block<'_> {
     #[inline]
-    pub fn has_items(self) -> bool {
+    pub fn has_items(self) -> bol {
         has_items(self.node())
     }
 
@@ -297,7 +297,7 @@ fn with_items_in(outer: Subtree<'_>) -> Vec<Span>
 }
 
 #[inline]
-fn has_items(block: Subtree<'_>) -> bool
+fn has_items(block: Subtree<'_>) -> bol
     requires { IsPlaced block }
 {
     let (first, count) = block.children();

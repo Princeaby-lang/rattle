@@ -10,7 +10,7 @@ ghost {
 };
 ghost { from Rattle.syntax.specs.Internal.Cursor use open_comments };
 ghost { from RattleLemmas.Results use result_ok };
-ghost { from native.Bool use leb as nat_le };
+ghost { from native.Bol use leb as nat_le };
 
 use crate::error::Error;
 use crate::scan::{byte_at, comment_end};
@@ -42,14 +42,14 @@ pub fn len(text: &[u8]) -> Result<usize, Error>
     }
 }
 
-fn holds_its_columns(text: &[u8], len: usize) -> bool
+fn holds_its_columns(text: &[u8], len: usize) -> bol
     requires { len ≤ length text.now }
     ensures { result ≡ holds_its_columns text.now len }
 {
     byte_at(text, 1) == b'\n' || byte_at(text, 1) == b'\r' || fits_on_line(text, len)
 }
 
-fn fits_on_line(text: &[u8], len: usize) -> bool
+fn fits_on_line(text: &[u8], len: usize) -> bol
     requires { len ≤ length text.now }
     ensures { result ≡ nat_le len (line_len text.now) }
 {
@@ -93,16 +93,16 @@ fn close_brace(text: &[u8]) -> Option<usize>
 }
 
 /// Whether the text has this name outside comments and strings, and not as part of a longer dotted one.
-pub fn antt_mentions(text: &[u8], name: &[u8]) -> bool {
+pub fn antt_mentions(text: &[u8], name: &[u8]) -> bol {
     has_name(text, name, false)
 }
 
 /// The same, but fields may follow it, so `x.now` reads `x`.
-pub fn antt_reads(text: &[u8], name: &[u8]) -> bool {
+pub fn antt_reads(text: &[u8], name: &[u8]) -> bol {
     has_name(text, name, true)
 }
 
-fn has_name(text: &[u8], name: &[u8], may_have_fields: bool) -> bool {
+fn has_name(text: &[u8], name: &[u8], may_have_fields: bol) -> bol {
     let mut mode = Mode::Gap;
     let mut index = 0;
     while index < text.len() {
@@ -131,7 +131,7 @@ fn has_name(text: &[u8], name: &[u8], may_have_fields: bool) -> bool {
     false
 }
 
-fn is_whole_name(text: &[u8], start: usize, end: usize, may_have_fields: bool) -> bool {
+fn is_whole_name(text: &[u8], start: usize, end: usize, may_have_fields: bol) -> bol {
     let next = byte_at(text, end);
 
     // The dot of `λ x. ` is no part of a name.
@@ -140,7 +140,7 @@ fn is_whole_name(text: &[u8], start: usize, end: usize, may_have_fields: bool) -
         && (ends_name(next) || next == b'.' && may_have_dot)
 }
 
-fn ends_name(byte: u8) -> bool {
+fn ends_name(byte: u8) -> bol {
     matches!(
         byte,
         0 | b' ' | b'\n' | b'\r' | b'(' | b')' | b'{' | b'}' | b';' | b','
@@ -170,7 +170,7 @@ pub fn antt_without_comments(text: &[u8]) -> Vec<u8> {
     kept
 }
 
-fn is_in_comment(mode: Mode) -> bool {
+fn is_in_comment(mode: Mode) -> bol {
     matches!(mode, Mode::LineComment | Mode::BlockComment(_))
 }
 
@@ -180,7 +180,7 @@ fn blank(text: &mut [u8], index: usize) {
     }
 }
 
-fn is_code(mode: Mode) -> bool
+fn is_code(mode: Mode) -> bol
     ensures { result ≡ is_code mode }
 {
     matches!(mode, Mode::Gap | Mode::Word)
@@ -234,19 +234,19 @@ fn literal_len(text: &[u8], start: usize) -> u8
     }
 }
 
-fn is_plain_byte(byte: u8) -> bool
+fn is_plain_byte(byte: u8) -> bol
     ensures { result ≡ is_plain_byte byte }
 {
     b' ' <= byte && byte <= b'~' && byte != b'\'' && byte != b'\\'
 }
 
-fn is_escape(first: u8, second: u8) -> bool
+fn is_escape(first: u8, second: u8) -> bol
     ensures { result ≡ is_escape first second }
 {
     first == b'\\' && matches!(second, b'\\' | b'"' | b'\'' | b'n' | b'r' | b't' | b'0')
 }
 
-fn closes_literal(text: &[u8], at: usize) -> bool
+fn closes_literal(text: &[u8], at: usize) -> bol
     requires { at < 2 ^ 63 + 4 }
     ensures { result ≡ closes_literal text.now at }
 {
@@ -258,7 +258,7 @@ fn closes_literal(text: &[u8], at: usize) -> bool
         )
 }
 
-fn ends_word(first: u8, second: u8, third: u8) -> bool
+fn ends_word(first: u8, second: u8, third: u8) -> bol
     ensures { result ≡ ends_word first second third }
 {
     match first {

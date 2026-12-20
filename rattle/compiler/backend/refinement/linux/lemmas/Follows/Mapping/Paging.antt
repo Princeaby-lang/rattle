@@ -23,8 +23,8 @@ from X86User.Machine.AddressSpace use Buffer, Buffer-forStore, Buffer-word32
 from X86User.Machine.KernelOps use get, getModifyState, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, KernelReq-Ans, KernelReq-ranges, ask
-from X86User.Proofs.Reach use MmState-reached
-from std.Bool use false
+from X86User.Profs.Reach use MmState-reached
+from std.Bol use false
 from std.List use []
 from std.Path use ◌≡◌
 
@@ -43,36 +43,36 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
 
 mod _ {setup : Setup} (slot : ℕ) (Returns : UserRegs → Stay setup → Type 0)
     (Fails : ℕ → Stay setup → Type 0) where
-  only_looks :
+  only_loks :
       (asked : KernelReq interface State) (next : KernelReq-Ans asked → M UserRegs)
       (stay : Stay setup)
       → Folds slot Returns Fails (ask asked λ it. growingStack [] (next it)) stay
       → Folds slot Returns Fails (growingStack [] (ask asked next)) stay
   unfolding growingStack unreachedBuffers stillHeld KernelReq-ranges KernelProg.bind request get
       getModifyState getMm forM when
-  only_looks (KernelReq.peek it) _ stay h =
+  only_loks (KernelReq.peek it) _ stay h =
       λ now sees. (_, unchanged sees, rw (guarded_is_reached stay sees it (h now sees).0) h)
-  only_looks (KernelReq.pinRead it) _ stay h =
+  only_loks (KernelReq.pinRead it) _ stay h =
       λ _ sees. (_, unchanged sees, rw (guarded_is_reached stay sees it h.0) h)
-  only_looks (KernelReq.pin it) _ stay h =
+  only_loks (KernelReq.pin it) _ stay h =
       λ _ sees. (_, unchanged sees, rw (guarded_is_reached stay sees it h.0) h)
-  only_looks (KernelReq.pinLoose it) _ stay h =
+  only_loks (KernelReq.pinLose it) _ stay h =
       λ _ sees. (_, unchanged sees, rw (guarded_is_reached stay sees it h.0) h)
-  only_looks (KernelReq.store start bytes) _ stay h = λ _ sees.
+  only_loks (KernelReq.store start bytes) _ stay h = λ _ sees.
       (_, unchanged sees, rw (guarded_is_reached stay sees (Buffer-forStore start bytes) h.0) h)
-  only_looks (KernelReq.load start _) _ stay h = λ _ sees. (_, unchanged sees,
+  only_loks (KernelReq.load start _) _ stay h = λ _ sees. (_, unchanged sees,
       rw
         (is_reached stay sees (Buffer-word32 start AccessKind.read)
           (waits_on_present sees (toNat start) h.1))
         h)
-  only_looks (KernelReq.rmw _ _) _ _ never = absurd never
-  only_looks _ _ _ h = h
+  only_loks (KernelReq.rmw _ _) _ _ never = absurd never
+  only_loks _ _ _ h = h
 
   never_grows : (program : M UserRegs) (stay : Stay setup)
       → Folds slot Returns Fails program stay
       → Folds slot Returns Fails (growingStack [] program) stay
   unfolding growingStack
-  never_grows (ask asked next) stay h = only_looks asked next stay (
+  never_grows (ask asked next) stay h = only_loks asked next stay (
       asks_weaken slot stay asked (λ it. Folds slot Returns Fails (next it))
         (λ it. Folds slot Returns Fails (growingStack [] (next it))) (λ it. never_grows (next it))
         h)

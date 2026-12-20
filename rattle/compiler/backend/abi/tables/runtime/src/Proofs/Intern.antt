@@ -9,37 +9,37 @@ from RattleTableRuntime.Keys use
     IsCodeOf, IsKeyWord, Position, a_slot, count_below, head_for, is_global, key_count, location
 from RattleTableRuntime.Language use intern
 from RattleTableRuntime.Meaning use Caller, Exchanges, Memory, Reads
-from RattleTableRuntime.Proofs.Adopt use
+from RattleTableRuntime.Profs.Adopt use
     GivesKey, HasOuter, IsFoundAt, has_head_word, head_at, measure_key_spec, same_depth, same_hash,
     same_key_word, search_spec
-from RattleTableRuntime.Proofs.Blocks use memory_of, reads_first
-from RattleTableRuntime.Proofs.Changes use
+from RattleTableRuntime.Profs.Blocks use memory_of, reads_first
+from RattleTableRuntime.Profs.Changes use
     Adds, IsNamed, adds, changes_view, fill_extends, filled, grows_twice, name_extends, same_or_not,
     still_key, still_leads, still_matches, unchanged, with_name
-from RattleTableRuntime.Proofs.Heads use descriptor_has_room, head_range, same_table
-from RattleTableRuntime.Proofs.Links use is_now_filled
-from RattleTableRuntime.Proofs.Rules use Returns
-from RattleTableRuntime.Proofs.Slots use
+from RattleTableRuntime.Profs.Heads use descriptor_has_rom, head_range, same_table
+from RattleTableRuntime.Profs.Links use is_now_filled
+from RattleTableRuntime.Profs.Rules use Returns
+from RattleTableRuntime.Profs.Slots use
     IsPlain, begin, is_cache_word, not_counter, reads_plain, same_position, word_after_fill
-from RattleTableRuntime.Proofs.Tables use
+from RattleTableRuntime.Profs.Tables use
     cached, constant_head_word, depth_fits, depth_in, full_key_head, table_fits
-from RattleTableRuntime.Proofs.Words use block_word, fits_in_block, is_outside, not_in_both
+from RattleTableRuntime.Profs.Words use block_word, fits_in_block, is_outside, not_in_both
 from RattleTableRuntime.Protocol use
     Differs, Grows, HasPosition, IsCache, IsCached, IsKeyOf, IsWithin, IsWord, Key, LeadsTo,
-    Matches, depth_of, has_code, hash_of, in_block, in_globals, of_block, roots
+    Matches, depth_of, has_code, hash_of, in_block, in_globals, of_block, rots
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable, IsNested
 from RattleTables.Format use code_slot, const_head, depth_unit, first_link, max_nesting, vtable_flag
-from RattleTables.Proofs.Lists use inspect, value_in
-from RattleTables.Proofs.View use ◌then◌
+from RattleTables.Profs.Lists use inspect, value_in
+from RattleTables.Profs.View use ◌then◌
 from RattleTables.Stored use Tables
 from RattleTables.Table use
     Table, descriptor, fields_of, globals, or_zero, scope_table, slot_at, uncallable, value_table,
     vtable
 from RattleTables.View use Extends, View
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, ltb
-from std.Bool use cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -123,7 +123,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
       → IsCodeOf executable table code
       → ¬ (code ≡ 0)
       → 0 < count_below executable head
-  has_code_slot (descriptor callee) head _ has _ _ = descriptor_has_room linked callee head has
+  has_code_slot (descriptor callee) head _ has _ _ = descriptor_has_rom linked callee head has
   has_code_slot uncallable _ _ has _ _ =
       subst (λ head. 0 < count_below executable head) (ap or_zero has) omega
   has_code_slot (value_table _) _ _ _ is_none any = absurd (any is_none)
@@ -170,7 +170,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
     pub is_found :
         let hash = hash_of is_key.head key.word (key_count executable is_key.head) / 2 ^ 32 in
         LeadsTo executable tables.view key address passed
-          (executable.cache.start + 64 + 8 * (hash * roots executable / 2 ^ 32))
+          (executable.cache.start + 64 + 8 * (hash * rots executable / 2 ^ 32))
           hash
     pub is_nested : IsNested executable table
 
@@ -297,7 +297,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
           (subst⁻¹
             (λ hash.
               LeadsTo executable tables.view own.key other own.passed
-                (executable.cache.start + 64 + 8 * (hash / 2 ^ 32 * roots executable / 2 ^ 32))
+                (executable.cache.start + 64 + 8 * (hash / 2 ^ 32 * rots executable / 2 ^ 32))
                 (hash / 2 ^ 32))
             (same_hash it.is_key.head it.key.word own.key.word count same_words ∙ λ i.
               hash_of (same_head i) own.key.word (key_count executable (same_head i)))
@@ -414,12 +414,12 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
           (fits_in_block linked is_cache block.1 address it.key.head
               (omega only any, omega only any) it.matches.0).if_head
             refl in
-        let has_room : 0 < count_below executable block.0.head =
+        let has_rom : 0 < count_below executable block.0.head =
           subst (λ n. 0 < n)
             (sym (full_key_head linked it.is_key).below ∙ ap (count_below executable) is_head)
             (has_code_slot linked table it.is_key.head code it.is_key.has_head is_code any) in
         let within : IsWithin executable address block.0 at =
-          (omega only has_room, omega only any) in
+          (omega only has_rom, omega only any) in
         let is_below : at < address = omega only fits.0 in
         let is_plain : IsPlain caller tables at = λ _ grows.
           block_word linked grows.is_cache (grows.block_at _ _ block.1) at within
@@ -507,21 +507,21 @@ mod _ (caller : Caller) (own : ℕ → ℕ) where
 
 mod _ (caller : Caller) where
   pub intern_spec :
-      {room : ℕ} {memory : Memory} (table : Table) (head code : ℕ) ⦃has_outer : HasOuter table⦄
-      → 6 ≤ room
+      {rom : ℕ} {memory : Memory} (table : Table) (head code : ℕ) ⦃has_outer : HasOuter table⦄
+      → 6 ≤ rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → head_for caller.executable table ≡ some head
       → IsNested caller.executable table
       → IsCodeOf caller.executable table code
       → GivesKey caller memory table (key_count caller.executable head)
-      → Returns caller room intern
+      → Returns caller rom intern
           [ head, key_count caller.executable head, code ]
           memory
           λ result after.
             (after.tables.view.table_at result ≡ some table)
             × (after.scratch_word ≡ memory.scratch_word)
-  intern_spec {room} {memory} table head code ⦃has_outer⦄ has_room runs_out is_cache has_head
+  intern_spec {rom} {memory} table head code ⦃has_outer⦄ has_rom runs_out is_cache has_head
         is_nested is_code gives_key Then goes_on =
       let executable = caller.executable in
       let linked = caller.is_linked in
@@ -559,9 +559,9 @@ mod _ (caller : Caller) where
                     (high ∙ is_depth ∙ λ i. cond (ltb head vtable_flag) (it.is_depth i) 0);
             } in
             let full = full_key_head linked is_key in
-            (omega only has_room, (omega only full.is_head.fits.1,
+            (omega only has_rom, (omega only full.is_head.fits.1,
               search_spec caller own is_cache table head has_head gives_key key full it.are_words _
-                _ (omega only has_room) runs_out (omega only (low, it.fit.0)) _
+                _ (omega only has_rom) runs_out (omega only (low, it.fit.0)) _
                 λ address now before outcome.
                   let at =
                     subst (λ hash. IsFoundAt executable key now hash address)

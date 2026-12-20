@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proof of `num/float_values.rt`.
+-- The prof of `num/float_values.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod FloatValues {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_and, bit_xor, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Numbers.Floats.Patterns use sign_of_fields
+from Rattle.core.crate.profs.Numbers.Floats.Patterns use sign_of_fields
 from Rattle.core.specs.Traits.Cmp use by_tests, int_cmp, nat_cmp
 from Rattle.core.specs.Numbers.F64.Methods use one, rank, zero
 from RattleIeee.Arithmetic use add, div, rem, sub, to_whole, toward_zero
@@ -16,15 +16,15 @@ from RattleIeee.Float use
     Float, Format, binary32, binary64, canonical_nan, canonicalize, fin, inf, is_nan,
     is_sign_negative, nan, with_sign
 from RattleIntegers.Integer use ltb_ℤ, pos, ℤ, ◌+ℤ◌
-from RattleSep.Proofs.Floats use rounded_same
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is, of_bits-to_bits
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Fits use with_sign-fits
+from RattleSep.Profs.Floats use rounded_same
+from RattleSep.Profs.Ieee.Bits use nan_bits_is, of_bits-to_bits
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Fits use with_sign-fits
 from RattleTriples.Tests use T
 from native.Bits use bit_and-two-pow-sub-one, bit_xor-add-bit_and, bit_xor_comm, mul-two-pow-bit_xor
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -76,25 +76,25 @@ num-float_values-impl-f32-signum-returns it =
     let sign : is_sign_negative x ≡ leb (2 ^ 31) bits =
       sign_is binary32 x it.ranges.self!.0 ∙ ap (leb (2 ^ 31)) (sym it.bits!.is) in
     let gives = λ (n : ℕ). canonicalize (of_bits binary32 n) in
-    let wanted = λ (bad negative : Bool). cond bad canonical_nan (with_sign negative one) in
+    let wanted = λ (bad negative : Bol). cond bad canonical_nan (with_sign negative one) in
     elim it.if-size!-gt2139095040.branch [
       | inl way ↦
           let bad : nan_bits binary32 bits ≡ true = grind only (way.if-size!-gt2139095040.is, it.size!.is) in
           ap gives way.value-is ∙ ap (λ b. wanted b (is_sign_negative x)) (sym (is_nan_if ∙ bad))
       | inr way ↦
-          let good : nan_bits binary32 bits ≡ false = grind only (way.if-size!-gt2139095040.is, it.size!.is) in
+          let god : nan_bits binary32 bits ≡ false = grind only (way.if-size!-gt2139095040.is, it.size!.is) in
           let side : bits < 2 ^ 31 ⊎ 2 ^ 31 ≤ bits = omega in
           elim side [
             | inl plus ↦
                 let value : it.if-size!-gt2139095040.value ≡ 127 * 2 ^ 23 =
                   grind only (way.value-is, it.size!.is, plus) in
                 let signed : leb (2 ^ 31) bits ≡ false = grind only plus in
-                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ good) i) (sym (sign ∙ signed) i)
+                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ god) i) (sym (sign ∙ signed) i)
             | inr minus ↦
                 let value : it.if-size!-gt2139095040.value ≡ 2 ^ 31 + 127 * 2 ^ 23 =
                   grind only (way.value-is, it.size!.is, minus, most) in
                 let signed : leb (2 ^ 31) bits ≡ true = grind only minus in
-                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ good) i) (sym (sign ∙ signed) i)
+                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ god) i) (sym (sign ∙ signed) i)
           ]
     ]
 
@@ -133,13 +133,13 @@ pub num-float_values-impl-f32-rem_euclid-returns :
 num-float_values-impl-f32-rem_euclid-returns it =
     let rest = it.remainder_f32-rest! in
     let y = it.args.other! in
-    let wanted = λ (negative : Bool) (r : Float). cond negative (add binary32 r (with_sign false y)) r in
+    let wanted = λ (negative : Bol) (r : Float). cond negative (add binary32 r (with_sign false y)) r in
     let test = lt_canonical rest.result zero in
     let ends = ap (λ r. wanted (lt r zero) r) rest.ensures.value in
     elim it.if-rest!-lt0.branch [
       | inl way ↦
           ap canonicalize way.value-is
-          ∙ way.choose_bits.ensures.value
+          ∙ way.chose_bits.ensures.value
           ∙ (λ i. add binary32 (rounded_same binary32 rest.result rest.range.0 i)
               (rounded_same binary32 (with_sign false y) (with_sign-fits binary32 false y it.ranges.other!.0) i))
           ∙ add_canonical_right binary32 _ (with_sign false y)
@@ -166,9 +166,9 @@ num-float_values-impl-f32-div_euclid-returns it =
           ∙ div_canonical_both binary32 x y) in
     let test : lt (rem binary32 x y) zero ≡ lt rest.result zero =
       ap (λ r. lt r zero) (sym rest.ensures.value) ∙ lt_canonical rest.result zero in
-    let wanted = λ (negative positive : Bool) (q : Float).
+    let wanted = λ (negative positive : Bol) (q : Float).
       cond negative (cond positive (sub binary32 q one) (add binary32 q one)) q in
-    it.choose_bits.ensures.value
+    it.chose_bits.ensures.value
     ∙ elim chosen.branch [
       | inl way ↦
           way.value-is
@@ -196,25 +196,25 @@ num-float_values-impl-f64-signum-returns it =
     let sign : is_sign_negative x ≡ leb (2 ^ 63) bits =
       sign_is binary64 x it.ranges.self!.0 ∙ ap (leb (2 ^ 63)) (sym it.bits!.is) in
     let gives = λ (n : ℕ). canonicalize (of_bits binary64 n) in
-    let wanted = λ (bad negative : Bool). cond bad canonical_nan (with_sign negative one) in
+    let wanted = λ (bad negative : Bol). cond bad canonical_nan (with_sign negative one) in
     elim it.if-size!-gt9218868437227405312.branch [
       | inl way ↦
           let bad : nan_bits binary64 bits ≡ true = grind only (way.if-size!-gt9218868437227405312.is, it.size!.is) in
           ap gives way.value-is ∙ ap (λ b. wanted b (is_sign_negative x)) (sym (is_nan_if ∙ bad))
       | inr way ↦
-          let good : nan_bits binary64 bits ≡ false = grind only (way.if-size!-gt9218868437227405312.is, it.size!.is) in
+          let god : nan_bits binary64 bits ≡ false = grind only (way.if-size!-gt9218868437227405312.is, it.size!.is) in
           let side : bits < 2 ^ 63 ⊎ 2 ^ 63 ≤ bits = omega in
           elim side [
             | inl plus ↦
                 let value : it.if-size!-gt9218868437227405312.value ≡ 1023 * 2 ^ 52 =
                   grind only (way.value-is, it.size!.is, plus) in
                 let signed : leb (2 ^ 63) bits ≡ false = grind only plus in
-                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ good) i) (sym (sign ∙ signed) i)
+                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ god) i) (sym (sign ∙ signed) i)
             | inr minus ↦
                 let value : it.if-size!-gt9218868437227405312.value ≡ 2 ^ 63 + 1023 * 2 ^ 52 =
                   grind only (way.value-is, it.size!.is, minus, most) in
                 let signed : leb (2 ^ 63) bits ≡ true = grind only minus in
-                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ good) i) (sym (sign ∙ signed) i)
+                ap gives value ∙ λ i. wanted (sym (is_nan_if ∙ god) i) (sym (sign ∙ signed) i)
           ]
     ]
 
@@ -253,13 +253,13 @@ pub num-float_values-impl-f64-rem_euclid-returns :
 num-float_values-impl-f64-rem_euclid-returns it =
     let rest = it.remainder_f64-rest! in
     let y = it.args.other! in
-    let wanted = λ (negative : Bool) (r : Float). cond negative (add binary64 r (with_sign false y)) r in
+    let wanted = λ (negative : Bol) (r : Float). cond negative (add binary64 r (with_sign false y)) r in
     let test = lt_canonical rest.result zero in
     let ends = ap (λ r. wanted (lt r zero) r) rest.ensures.value in
     elim it.if-rest!-lt0.branch [
       | inl way ↦
           ap canonicalize way.value-is
-          ∙ way.choose_bits.ensures.value
+          ∙ way.chose_bits.ensures.value
           ∙ (λ i. add binary64 (rounded_same binary64 rest.result rest.range.0 i)
               (rounded_same binary64 (with_sign false y) (with_sign-fits binary64 false y it.ranges.other!.0) i))
           ∙ add_canonical_right binary64 _ (with_sign false y)
@@ -286,9 +286,9 @@ num-float_values-impl-f64-div_euclid-returns it =
           ∙ div_canonical_both binary64 x y) in
     let test : lt (rem binary64 x y) zero ≡ lt rest.result zero =
       ap (λ r. lt r zero) (sym rest.ensures.value) ∙ lt_canonical rest.result zero in
-    let wanted = λ (negative positive : Bool) (q : Float).
+    let wanted = λ (negative positive : Bol) (q : Float).
       cond negative (cond positive (sub binary64 q one) (add binary64 q one)) q in
-    it.choose_bits.ensures.value
+    it.chose_bits.ensures.value
     ∙ elim chosen.branch [
       | inl way ↦
           way.value-is

@@ -33,7 +33,7 @@ def leftBehind (r : Regs) : List Seg := if r.inV86Mode then [.gs, .fs, .ds, .es]
 
 /-- AMD loads a null selector. APM 3 INT. -/
 def clearSegment (seg : Seg) : Sem Unit := do
-  let loads := (← quirk .nullSelectorBaseLoose) || (← shows .leavingV86DropsBase)
+  let loads := (← quirk .nullSelectorBaseLose) || (← shows .leavingV86DropsBase)
   if loads then do setSegment seg (← loadData seg (.null ring0)) else dropSegment seg
 
 def framed (s : Selector) : Sem (Bits 64) := do

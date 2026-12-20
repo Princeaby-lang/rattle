@@ -20,26 +20,26 @@ structure UserConfig where
   lastCore : Nat
   cfg : Config (lastCore + 1)
   /-- XSAVE and the registers that need it, such as those of AVX, may be used. -/
-  osxsave : Bool
+  osxsave : Bol
   /-- RDTSC and RDTSCP may be used. -/
-  rdtsc : Bool
+  rdtsc : Bol
   /-- RDFSBASE and its relatives may be used. -/
-  fsgsbase : Bool
+  fsgsbase : Bol
   /-- Locking the bus may cause a debug trap. -/
-  busLockDetect : Bool
+  busLockDetect : Bol
   /-- Five-level paging is on. -/
-  la57 : Bool
+  la57 : Bol
   /-- Linear-address-space separation may be on. -/
-  lass : Bool
+  lass : Bol
   /-- The GDT lies where Linux puts it, with its descriptors for user code. False says nothing. -/
-  linuxGdt : Bool
+  linuxGdt : Bol
   /-- The register files that are enabled. -/
   xcr0 : Xcr0
   /-- The bits of platform MSRs known not to change, such as the one that permits CPUID. -/
   fixedMsr : Bits 32 → Option FixedBits
 
 /-- `v` may be read from the register. -/
-def UserConfig.admitsMsr (h : UserConfig) (index : Bits 32) (v : Option (Bits 64)) : Bool :=
+def UserConfig.admitsMsr (h : UserConfig) (index : Bits 32) (v : Option (Bits 64)) : Bol :=
   (h.fixedMsr index).all fun x => v.any fun w => w &&& x.mask == x.value &&& x.mask
 
 def UserConfig.Supports (h : UserConfig) (features : List Feature) : Prop :=
@@ -54,7 +54,7 @@ counts without EAX and EBX and leaf 80000008H without WBNOINVD, which may differ
 and leaf 14H only for PTWRITE. -/
 def featureLeaves (cpu : CpuModel) (subleaf : Nat) : List CpuidResult :=
   { cpu.modelLeaf with eax := 0#32, ebx := 0#32 } :: cpu.addressLeaf.without .wbnoinvd ::
-    ⟨0#32, Bits.ofBool 32 (cpu.reports .ptwrite), 0#32, 0#32⟩ ::
+    ⟨0#32, Bits.ofBol 32 (cpu.reports .ptwrite), 0#32, 0#32⟩ ::
     [0, 7, 0xD, 0x12, 0x19, 0x1D, 0x1E, 0x24, 0x29, 0x80000000, 0x80000001, 0x8000000A,
      0x8000001F, 0x80000021].map (cpu.cpuid · subleaf)
 
@@ -63,7 +63,7 @@ def coreType (cpu : CpuModel) : List (Bits 32) :=
   [cpu.modelLeaf.eax, (cpu.cpuid 0x1A 0).eax, (cpu.cpuid 0x80000026 0).ebx >>> 24]
 
 /-- Switch `x` is off on processor `j`: the MSR is missing, or known to hold the other value. -/
-def UserConfig.unrestricted (h : UserConfig) (j : Fin (h.lastCore + 1)) (x : MsrSwitch) : Bool :=
+def UserConfig.unrestricted (h : UserConfig) (j : Fin (h.lastCore + 1)) (x : MsrSwitch) : Bol :=
   let index := Bits.ofNat 32 x.reg
   (h.cfg.cpu j).lacksMsr index
     || (h.fixedMsr index).any fun y => y.mask.bit x.bit && y.value.bit x.bit != x.value
@@ -71,7 +71,7 @@ def UserConfig.unrestricted (h : UserConfig) (j : Fin (h.lastCore + 1)) (x : Msr
 /-- Where the tile configuration ends in an XSAVE area. -/
 abbrev tileConfigEnd : Nat := 2816
 
-/-- The setup could be a real machine as Linux sets it up, with processors that look alike. -/
+/-- The setup could be a real machine as Linux sets it up, with processors that lok alike. -/
 structure UserConfig.Valid (h : UserConfig) (e : Evidence) : Prop where
   config : h.cfg.Valid e
   features : h.Supports requiredFeatures
@@ -98,13 +98,13 @@ structure UserConfig.Valid (h : UserConfig) (e : Evidence) : Prop where
 def idtBase : Nat := 0xFFFFFE0000000000
 
 /-- A table of segment descriptors (GDT) starts a later page in the 512 GiB from there. -/
-def isGdtBase (a : Nat) : Bool := a % pageBytes == 0 && idtBase <ᵇ a && a <ᵇ idtBase + 2 ^ 39
+def isGdtBase (a : Nat) : Bol := a % pageBytes == 0 && idtBase <ᵇ a && a <ᵇ idtBase + 2 ^ 39
 
 /-- Protection, paging, caches, alignment checks and the floating-point unit are on. -/
 abbrev userCr0 : Cr0 := .ofBits 0x80050033#64
 
 /-- The value of XFD: tile data (component 18) is disabled for a thread that does not have it. -/
-abbrev UserConfig.xfdValue (h : UserConfig) (hasTiles : Bool) : Bits 64 :=
+abbrev UserConfig.xfdValue (h : UserConfig) (hasTiles : Bol) : Bits 64 :=
   Bits.ofFlags 64 [(18, h.xcr0.tiledata && !hasTiles)]
 
 /-- The kernel's registers while user code runs. Those not named may hold anything. -/
@@ -137,7 +137,7 @@ structure UserMode (h : UserConfig) (r : SystemRegs) : Prop where
   lstar : (r.lstar.field 47 17 == 0x1FFFF && r.lstar != r.sysenter.rip)
 
 /-- `UserMode` for a thread that has tile data or not, if that is known. -/
-abbrev ThreadMode (h : UserConfig) (hasTiles : Option Bool) (r : SystemRegs) : Prop :=
+abbrev ThreadMode (h : UserConfig) (hasTiles : Option Bol) (r : SystemRegs) : Prop :=
   UserMode h r ∧ hasTiles.all (r.xfd == h.xfdValue ·)
 
 end X86.User

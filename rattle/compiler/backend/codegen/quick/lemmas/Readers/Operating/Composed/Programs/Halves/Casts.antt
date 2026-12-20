@@ -15,7 +15,7 @@ from Rattle.flat.specs.Lemmas.Readers.Operating.Composed.Programs.Halves.Results
     IsLongOf, both_of, long_bits
 from Rattle.flat.types use data-Form as Form, data-Type as Data-Type
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf
-from Rattle.x64_refinement.specs.Internal.Frame use a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use to_bits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use long, word
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, cond_found, scalar_of_int
@@ -24,11 +24,11 @@ from RattleIeee.Float use is_nan
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
 from RattleLanguage.Floats use as_float
 from RattleLanguage.Operators use wrap
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 use RattleLanguage.Syntax as Mir
 use RattleLanguage.Value
-from RattleLanguage.Value use Value, bool, float, int, maybe_nan, ptr, to_bits, width
-from std.Bool use Bool, cond, false, not, true
+from RattleLanguage.Value use Value, bol, float, int, maybe_nan, ptr, to_bits, width
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some, some-injective
@@ -57,15 +57,15 @@ from_integer (Mir.Ty.maybe_nan format) _ n found plain (inl casts) =
 from_integer _ _ _ _ _ (inl never) = absurd (cc only never)
 from_integer _ _ _ _ _ (inr never) = absurd (cc only never)
 
-from_bool : (own : Mir.Ty) (holds : Bool) (found : Value)
-    → KeepsBits own (bool holds) found
+from_bol : (own : Mir.Ty) (holds : Bol) (found : Value)
+    → KeepsBits own (bol holds) found
     → HasBitsOf (pos (cond holds 1 0)) found
-from_bool (Mir.int to) holds found (inl casts) =
+from_bol (Mir.int to) holds found (inl casts) =
     (to, pos (cond holds 1 0), sym (some-injective _ found casts), refl)
-from_bool (Mir.int to) holds found (inr casts) =
+from_bol (Mir.int to) holds found (inr casts) =
     (to, pos (cond holds 1 0), sym (some-injective _ found casts), refl)
-from_bool _ _ _ (inl never) = absurd (cc only never)
-from_bool _ _ _ (inr never) = absurd (cc only never)
+from_bol _ _ _ (inl never) = absurd (cc only never)
+from_bol _ _ _ (inr never) = absurd (cc only never)
 
 from_pointer :
     (own : Mir.Ty) (pointer : Value.Pointer) (found : Value) → ¬ KeepsBits own (ptr pointer) found
@@ -76,7 +76,7 @@ from_pointer _ _ _ (inr never) = cc only never
 
 is_long_kind : (found : Value) → IsKindOf two_words found → IsLong found
 is_long_kind _ (inr it) = it.1
-is_long_kind _ (inl (a_bool, _, never)) = absurd (cc only never)
+is_long_kind _ (inl (a_bol, _, never)) = absurd (cc only never)
 is_long_kind _ (inl (a_float _, _, never)) = absurd (cc only never)
 is_long_kind _ (inl (an_int _, _, never)) =
     absurd (grind_qf only (ap (λ (ty : Data-Type). ty.form) never))
@@ -89,7 +89,7 @@ as_long : (n : ℤ) (number : ℕ) (found : Value)
     → IsLong found
     → HasBitsOf n found
     → number ≡ modulo n (2 ^ 128)
-    → (signed : Bool) × IsLongOf signed number found
+    → (signed : Bol) × IsLongOf signed number found
 as_long _ _ _ _ (Mir.u128, k, is, bits) same = (false, (k, is, same ∙ sym bits))
 as_long _ _ _ _ (Mir.i128, k, is, bits) same = (true, (k, is, same ∙ sym bits))
 as_long _ _ _ wide (_, _, is, _) _ = absurd (cc only (subst IsLong is wide))
@@ -107,21 +107,21 @@ pub casts_word : (from : Data-Type) (own : Mir.Ty) (a found : Value) (number : �
     → IsWordOf number a
     → IsKindOf two_words found
     → KeepsBits own a found
-    → (signed : Bool) × IsLongOf signed (both_of (widening (is_signed from.form)) [ number ]) found
+    → (signed : Bol) × IsLongOf signed (both_of (widening (is_signed from.form)) [ number ]) found
 casts_word _ own (int ty n) found _ ((kind, is_kind, same), _) (valid, is_word, sized) long_kind
       keeps =
     let wide = is_long_kind found long_kind in
     rw (same, ← (scalar_of_int ty n kind is_kind).1, is_word, sign_of_type ty)
       (as_long n _ found wide (from_integer own ty n found (long_is_no_float found wide) keeps)
         (widens ty n (is_short ty sized) valid))
-casts_word _ own (bool true) found _ ((kind, is_kind, same), _) is_word long_kind keeps =
-    let is_bool : kind ≡ a_bool = cc only is_kind in
-    rw (same, is_bool, is_word)
-      (as_long (pos 1) _ found (is_long_kind found long_kind) (from_bool own true found keeps) refl)
-casts_word _ own (bool false) found _ ((kind, is_kind, same), _) is_word long_kind keeps =
-    let is_bool : kind ≡ a_bool = cc only is_kind in
-    rw (same, is_bool, is_word)
-      (as_long (pos 0) _ found (is_long_kind found long_kind) (from_bool own false found keeps)
+casts_word _ own (bol true) found _ ((kind, is_kind, same), _) is_word long_kind keeps =
+    let is_bol : kind ≡ a_bol = cc only is_kind in
+    rw (same, is_bol, is_word)
+      (as_long (pos 1) _ found (is_long_kind found long_kind) (from_bol own true found keeps) refl)
+casts_word _ own (bol false) found _ ((kind, is_kind, same), _) is_word long_kind keeps =
+    let is_bol : kind ≡ a_bol = cc only is_kind in
+    rw (same, is_bol, is_word)
+      (as_long (pos 0) _ found (is_long_kind found long_kind) (from_bol own false found keeps)
         refl)
 casts_word _ own (ptr pointer) found _ _ _ _ keeps = absurd (from_pointer own pointer found keeps)
 casts_word _ _ (float format _) _ _ ((kind, is_kind, same), never) _ _ _ =
@@ -130,10 +130,10 @@ casts_word _ _ (maybe_nan format _) _ _ ((kind, is_kind, same), never) _ _ _ =
     let is_float : kind ≡ a_float format = cc only is_kind in absurd (never (rw (same, is_float)))
 casts_word _ _ _ _ _ _ never _ _ = absurd never
 
-pub casts_long : (signed : Bool) (own : Mir.Ty) (n : ℤ) (found : Value)
+pub casts_long : (signed : Bol) (own : Mir.Ty) (n : ℤ) (found : Value)
     → IsKindOf two_words found
     → KeepsBits own (int (long signed) n) found
-    → (other : Bool) × IsLongOf other (to_bits (long signed) n) found
+    → (other : Bol) × IsLongOf other (to_bits (long signed) n) found
 casts_long signed own n found long_kind keeps =
     let wide = is_long_kind found long_kind in
     as_long n _ found wide (from_integer own _ n found (long_is_no_float found wide) keeps)
@@ -158,7 +158,7 @@ integer_is_no_float _ (maybe_nan format _) (kind, is_kind, same) never =
     absurd (cc only (rw (same, is_float) at never))
 integer_is_no_float _ _ _ _ = refl
 
-pub casts_to_word : (signed : Bool) (to : Data-Type) (own : Mir.Ty) (n : ℤ) (found : Value)
+pub casts_to_word : (signed : Bol) (to : Data-Type) (own : Mir.Ty) (n : ℤ) (found : Value)
     → IsTypeOf to found × (is_integer to.form ≡ true)
     → KeepsBits own (int (long signed) n) found
     → IsNew to found × IsNumberOf (word n 0 % 256 ^ to.size) found

@@ -17,7 +17,7 @@ type Side = (Series, u64);
 /// Digits, and the power of two that they are multiplied by.
 type Weight = (u64, u64);
 
-pub(super) fn exceeds(t: u64, left: Side, right: Side) -> bool
+pub(super) fn exceeds(t: u64, left: Side, right: Side) -> bol
     requires marks { specs.series.AreMarks t left.1 right.1 }
     requires apart { specs.series.IsApart 16400 (specs.series.excess t left right) }
     ensures { specs.series.HasSign result (specs.series.excess t left right) }
@@ -34,7 +34,7 @@ pub(super) fn exceeds(t: u64, left: Side, right: Side) -> bool
     exceeds_at_last::<16400>(t, left, right)
 }
 
-fn compare<const LIMBS: usize>(t: u64, left: Side, right: Side) -> Option<bool>
+fn compare<const LIMBS: usize>(t: u64, left: Side, right: Side) -> Option<bol>
     requires { specs.series.AreMarks t left.1 right.1 × (LIMBS ≤ 250000) }
     ensures { specs.series.MayHaveSign result (specs.series.excess t left right) }
 {
@@ -49,7 +49,7 @@ fn compare<const LIMBS: usize>(t: u64, left: Side, right: Side) -> Option<bool>
 
 /// The sides are so far apart that this many limbs decide. No argument is known to get here.
 #[inline(never)]
-pub(super) fn exceeds_at_last<const LIMBS: usize>(t: u64, left: Side, right: Side) -> bool
+pub(super) fn exceeds_at_last<const LIMBS: usize>(t: u64, left: Side, right: Side) -> bol
     requires count { (68 ≤ LIMBS) × (LIMBS ≤ 250000) }
     requires marks { specs.series.AreMarks t left.1 right.1 }
     requires apart { specs.series.IsApart LIMBS (specs.series.excess t left right) }
@@ -58,10 +58,10 @@ pub(super) fn exceeds_at_last<const LIMBS: usize>(t: u64, left: Side, right: Sid
     surely_exceeds(&mut [0; LIMBS], t, left, right)
 }
 
-/// Each step rounds down, so it may miss an excess that is too small for the limbs. They start as 0.
-fn surely_exceeds(limbs: &mut [u64], t: u64, left: Side, right: Side) -> bool
+/// Each step rounds down, so it may miss an excess that is to small for the limbs. They start as 0.
+fn surely_exceeds(limbs: &mut [u64], t: u64, left: Side, right: Side) -> bol
     requires marks { specs.series.AreMarks t left.1 right.1 }
-    requires room { specs.limbs.AreZeros limbs.old × (length limbs.old ≤ 250000) }
+    requires rom { specs.limbs.AreZeros limbs.old × (length limbs.old ≤ 250000) }
     ensures { specs.series.IsSure result (length limbs.old) (specs.series.excess t left right) }
 {
     let Some((gain, loss)) = weights(limbs.len(), t, left.1, right.1) else {
@@ -82,7 +82,7 @@ fn surely_exceeds(limbs: &mut [u64], t: u64, left: Side, right: Side) -> bool
     false
 }
 
-/// The two marks' digits, and how far up the limbs they go. The greater leaves room for a factor of e^t, and
+/// The two marks' digits, and how far up the limbs they go. The greater leaves rom for a factor of e^t, and
 /// another of the digits of `t`.
 fn weights(limbs: usize, t: u64, left: u64, right: u64) -> Option<(Weight, Weight)>
     requires { specs.series.AreMarks t left right × (limbs ≤ 250000) }
@@ -102,13 +102,13 @@ fn weights(limbs: usize, t: u64, left: u64, right: u64) -> Option<(Weight, Weigh
 /// The limbs of a negative number hold its size less 1.
 fn add_term(
     limbs: &mut [u64],
-    is_negative: bool,
+    is_negative: bol,
     series: Series,
     k: u64,
-    is_opposite: bool,
+    is_opposite: bol,
     weight: Weight,
-) -> bool
-    requires { specs.series.HasRoom limbs.old weight }
+) -> bol
+    requires { specs.series.HasRom limbs.old weight }
     ensures { specs.series.Adds limbs.old is_negative series k is_opposite weight limbs.new result }
 {
     let (digits, twos) = weight;

@@ -19,11 +19,11 @@ fn hidden(step: Step) -> impl Fn(&u8) -> u8 {
     step
 }
 
-fn kept<'a, T: 'a>(items: Vec<T>, test: &'a dyn Fn(&T) -> bool) -> impl Iterator<Item = T> + 'a {
+fn kept<'a, T: 'a>(items: Vec<T>, test: &'a dyn Fn(&T) -> bol) -> impl Iterator<Item = T> + 'a {
     items.into_iter().filter(test)
 }
 
-fn count<'a, I: Iterator<Item = &'a u8>>(items: I, test: &dyn Fn(&u8) -> bool) -> usize {
+fn count<'a, I: Iterator<Item = &'a u8>>(items: I, test: &dyn Fn(&u8) -> bol) -> usize {
     items.copied().filter(test).count()
 }
 

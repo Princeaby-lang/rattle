@@ -125,7 +125,7 @@ mod Types where
     pub from mathlib.CategoryTheory.Limits.Types.Products.Types.Small use
         product_iso, product_iso-hom-comp-eval_apply
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.FintypeCat use FintypeCat
 
   pub mod FintypeCat where
@@ -140,8 +140,8 @@ pub mod Limits where
   pub mod FintypeCat where
     pub finite_obj_comp_fintype_cat_incl {ℓ} :
         {J : Type 0} ⦃𝒥 : SmallCategory J⦄ (K : 𝒥 ⥤ FintypeCatᶜ {ℓ}) (j : J)
-        → Finite ((K ⋙ Root.FintypeCat.incl).obj j).carrier
-    finite_obj_comp_fintype_cat_incl K j = Root.FintypeCat.finite_obj {X = K.obj j}
+        → Finite ((K ⋙ Rot.FintypeCat.incl).obj j).carrier
+    finite_obj_comp_fintype_cat_incl K j = Rot.FintypeCat.finite_obj {X = K.obj j}
 
     mod _ {J : Type 0} ⦃cJ : Coded J⦄ ⦃𝒥 : SmallCategory J⦄ ⦃finJ : FinCategory J⦄ where
       -- Any functor from a finite category to `Type ℓ` that only involves finite objects,
@@ -155,41 +155,41 @@ pub mod Limits where
           let instance cK' = Π_coded {β = λ j. (K.obj j).carrier} ⦃b = λ j. (K.obj j).coded⦄ in
           Fintype.of_equiv (↥ (Functor.sections K))
             ⦃ftα = Fintype.of_finite (↥ (Functor.sections K))
-              ⦃finα = Subtype.finite ⦃finα = Root.Pi.finite ⦃cβ = λ a. (K.obj a).coded⦄⦄⦄⦄
+              ⦃finα = Subtype.finite ⦃finα = Rot.Pi.finite ⦃cβ = λ a. (K.obj a).coded⦄⦄⦄⦄
             (Equiv.symm (Types.limit_equiv_sections K))
 
       instance abbrev pub inclusion_creates_finite_limits {ℓ} :
-          CreatesLimitsOfShape 𝒥 (Root.FintypeCat.incl {ℓ})
+          CreatesLimitsOfShape 𝒥 (Rot.FintypeCat.incl {ℓ})
       inclusion_creates_finite_limits =
           let instance i = univ_le_of_max {0, ℓ} in
           CreatesLimitsOfShape.of_defaults λ K.
-            let instance cK = (limit (K ⋙ Root.FintypeCat.incl)).coded in
+            let instance cK = (limit (K ⋙ Rot.FintypeCat.incl)).coded in
             let instance iK =
-              finite_limit_of_finite_diagram (K ⋙ Root.FintypeCat.incl)
+              finite_limit_of_finite_diagram (K ⋙ Rot.FintypeCat.incl)
                 ⦃finK = finite_obj_comp_fintype_cat_incl K⦄ in
             creates_limit_of_fully_faithful_of_iso
-              (Root.FintypeCat.of (limit (K ⋙ Root.FintypeCat.incl)).carrier)
+              (Rot.FintypeCat.of (limit (K ⋙ Rot.FintypeCat.incl)).carrier)
               (Iso.refl ⌜ U ⌝ (
-                Root.FintypeCat.incl.obj
-                  (Root.FintypeCat.of (limit (K ⋙ Root.FintypeCat.incl)).carrier)))
+                Rot.FintypeCat.incl.obj
+                  (Rot.FintypeCat.of (limit (K ⋙ Rot.FintypeCat.incl)).carrier)))
 
       -- The forgetful functor creates finite limits.
       instance abbrev pub creates_limits_of_shape_forget {ℓ} : CreatesLimitsOfShape 𝒥 (
           forget⟨◌⟩ ⦃cFC = λ X Y. TypeCat.Fun.coded ⦃cX = X.obj.coded⦄ ⦃cY = Y.obj.coded⦄⦄
             ⦃cCC = λ X. X.obj.coded⦄
-            (Root.FintypeCat.concrete_category {ℓ}))
+            (Rot.FintypeCat.concrete_category {ℓ}))
       creates_limits_of_shape_forget = CreatesLimitsOfShape.via_forget infer_instance
 
       instance pub has_limits_of_shape {ℓ} : HasLimitsOfShape 𝒥 (FintypeCatᶜ {ℓ})
       has_limits_of_shape =
           let instance i = univ_le_of_max {0, ℓ} in
-          HasLimitsOfShape.mk λ F. HasLimit.of_created F Root.FintypeCat.incl
+          HasLimitsOfShape.mk λ F. HasLimit.of_created F Rot.FintypeCat.incl
 
     instance pub has_finite_limits {ℓ} : HasFiniteLimits (FintypeCatᶜ {ℓ})
     has_finite_limits = HasFiniteLimits.mk λ J 𝒥 f. has_limits_of_shape ⦃cJ = _⦄ ⦃𝒥 = 𝒥⦄ ⦃finJ = f⦄
 
     instance pub inclusion_preserves_finite_limits {ℓ} :
-        PreservesFiniteLimits (Root.FintypeCat.incl {ℓ})
+        PreservesFiniteLimits (Rot.FintypeCat.incl {ℓ})
     inclusion_preserves_finite_limits =
         let instance u = univ_le_of_max {0, ℓ} in
         PreservesFiniteLimits.mk λ x.
@@ -197,17 +197,17 @@ pub mod Limits where
           λ i k.
             let instance j = inclusion_creates_finite_limits {ℓ} ⦃𝒥 = i⦄ ⦃finJ = k⦄ in
             preserves_limit_of_shape_of_creates_limits_of_shape_and_has_limits_of_shape ⦃𝒥 = i⦄
-              Root.FintypeCat.incl
+              Rot.FintypeCat.incl
 
     -- Preservation of finite limits for the forgetful functor.
     instance pub preserves_finite_limits_forget {ℓ} : PreservesFiniteLimits (
         forget⟨◌⟩ ⦃cFC = λ X Y. TypeCat.Fun.coded ⦃cX = X.obj.coded⦄ ⦃cY = Y.obj.coded⦄⦄
           ⦃cCC = λ X. X.obj.coded⦄
-          (Root.FintypeCat.concrete_category {ℓ}))
+          (Rot.FintypeCat.concrete_category {ℓ}))
     unfolding DFunLike.coe
     preserves_finite_limits_forget = inclusion_preserves_finite_limits
 
-    mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ ⦃finι : Finite ι⦄ (X : ι → Root.FintypeCat {κ}) where
+    mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ ⦃finι : Finite ι⦄ (X : ι → Rot.FintypeCat {κ}) where
       -- The categorical product of a finite family in `FintypeCat` is equivalent to the product
       -- as types.
       unfoldable pub product_equiv :
@@ -222,15 +222,15 @@ pub mod Limits where
             small_pi {ℓ, κ, κ} (λ (i : ι). (X i).obj.carrier) ⦃cβ = λ i. (X i).obj.coded⦄
               ⦃smallβ = λ a. let instance ca = (X a).obj.coded in UnivLe-small (X a).obj.carrier⦄ in
           let o =
-            Root.FintypeCat.incl.obj (∏ᶜ⟨ FullSubcategoryᶜ ⌜ U ⌝ (λ α. Finiteᵖ α.carrier) ⟩ X) in
+            Rot.FintypeCat.incl.obj (∏ᶜ⟨ FullSubcategoryᶜ ⌜ U ⌝ (λ α. Finiteᵖ α.carrier) ⟩ X) in
           let instance g = o.coded in
           let s =
             ∏ᶜ⟨◌⟩ ⌜ U ⌝ (λ (i : ι). (X i).obj)
               ⦃prof = recode (Types.has_limit (Discrete.functor ⌜ U ⌝ λ (i : ι). (X i).obj))⦄ in
           let p : o ≅ s =
-            PreservesProduct.iso Root.FintypeCat.incl X
+            PreservesProduct.iso Rot.FintypeCat.incl X
               ⦃proJG = recode (Types.has_limit
-                  (Discrete.functor ⌜ U ⌝ λ (j : ι). Root.FintypeCat.incl.obj (X j)))⦄ in
+                  (Discrete.functor ⌜ U ⌝ λ (j : ι). Rot.FintypeCat.incl.obj (X j)))⦄ in
           let S = Shrink ((i : ι) → (X i).obj.carrier) in
           let q : s ≅ ⟨ S ⟩ =
             Types.Small.product_iso (λ i. (X i).obj.carrier) ⦃cF = λ i. (X i).obj.coded⦄ in
@@ -248,7 +248,7 @@ pub mod Limits where
             let instance ci = (X i).obj.coded in
             let instance cX' = (∏ᶜ⟨ FintypeCatᶜ ⟩ X).obj.coded in
             ⟦ product_equiv ⟧ x i
-            ≡ ⟦ hom⟨ Root.FintypeCat.concrete_category ⟩ (Pi.π FintypeCatᶜ X i) ⟧ x
+            ≡ ⟦ hom⟨ Rot.FintypeCat.concrete_category ⟩ (Pi.π FintypeCatᶜ X i) ⟧ x
       unfolding DFunLike.coe Equiv.trans IsLimit.cone_point_unique_up_to_iso
           IsLimit.lift_cone_morphism IsLimit.unique_up_to_iso product_equiv PreservesProduct.iso
           equiv_equiv_iso equiv_iso_iso limit-lift pi_comparison
@@ -264,7 +264,7 @@ pub mod Limits where
           → let instance ci = (X i).obj.coded in
             let instance cX = Π_coded' ι (λ i. (X i).obj.carrier) cι λ i. (X i).obj.coded in
             let instance cX' = (∏ᶜ⟨ FintypeCatᶜ ⟩ X).obj.coded in
-            ⟦ hom⟨ Root.FintypeCat.concrete_category ⟩ (Pi.π FintypeCatᶜ X i) ⟧
+            ⟦ hom⟨ Rot.FintypeCat.concrete_category ⟩ (Pi.π FintypeCatᶜ X i) ⟧
               (⟦ Equiv.symm product_equiv ⟧ x)
             ≡ x i
       product_equiv_symm_comp-π_apply x i = rw (← product_equiv_apply, Equiv.apply_symm_apply)
@@ -275,7 +275,7 @@ pub mod Limits where
           (Equiv.Nonempty-congr
               ⦃cα = (∏ᶜ⟨ FullSubcategoryᶜ ⌜ U ⌝ (λ α. Finiteᵖ α.carrier) ⟩ X).obj.coded⦄
               ⦃cβ = Π_coded' ι (λ i. (X i).obj.carrier) cι λ i. (X i).obj.coded⦄ product_equiv).1
-            (Root.Pi.nonempty ⦃cβ = λ i. (X i).obj.coded⦄)
+            (Rot.Pi.nonempty ⦃cβ = λ i. (X i).obj.coded⦄)
 
     mod _ {ℓ} {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : SmallCategory J⦄ ⦃finJ : FinCategory J⦄ where
       -- The colimit type of a functor from a finite category to Types that only
@@ -312,39 +312,39 @@ pub mod Limits where
             ⦃finα = Finite-of_IsColimit (colimit-is_colimit K)⦄
 
       instance abbrev pub inclusion_creates_finite_colimits {ℓ} :
-          CreatesColimitsOfShape 𝒥 (Root.FintypeCat.incl {ℓ})
+          CreatesColimitsOfShape 𝒥 (Rot.FintypeCat.incl {ℓ})
       inclusion_creates_finite_colimits =
           let instance i = univ_le_of_max {0, ℓ} in
           CreatesColimitsOfShape.of_defaults λ K.
-            let instance cK = (colimit (K ⋙ Root.FintypeCat.incl)).coded in
+            let instance cK = (colimit (K ⋙ Rot.FintypeCat.incl)).coded in
             let instance iK =
-              finite_colimit_of_finite_diagram (K ⋙ Root.FintypeCat.incl)
+              finite_colimit_of_finite_diagram (K ⋙ Rot.FintypeCat.incl)
                 ⦃finK = finite_obj_comp_fintype_cat_incl K⦄ in
             creates_colimit_of_fully_faithful_of_iso
-              (Root.FintypeCat.of (colimit (K ⋙ Root.FintypeCat.incl)).carrier)
+              (Rot.FintypeCat.of (colimit (K ⋙ Rot.FintypeCat.incl)).carrier)
               (Iso.refl ⌜ U ⌝ (
-                Root.FintypeCat.incl.obj
-                  (Root.FintypeCat.of (colimit (K ⋙ Root.FintypeCat.incl)).carrier)))
+                Rot.FintypeCat.incl.obj
+                  (Rot.FintypeCat.of (colimit (K ⋙ Rot.FintypeCat.incl)).carrier)))
 
       -- The forgetful functor creates finite colimits.
       instance abbrev pub creates_colimits_of_shape_forget {ℓ} : CreatesColimitsOfShape 𝒥 (
           forget⟨◌⟩ ⦃cFC = λ X Y. TypeCat.Fun.coded ⦃cX = X.obj.coded⦄ ⦃cY = Y.obj.coded⦄⦄
             ⦃cCC = λ X. X.obj.coded⦄
-            (Root.FintypeCat.concrete_category {ℓ}))
+            (Rot.FintypeCat.concrete_category {ℓ}))
       creates_colimits_of_shape_forget =
           CreatesColimitsOfShape.via_forget inclusion_creates_finite_colimits
 
       instance pub has_colimits_of_shape {ℓ} : HasColimitsOfShape 𝒥 (FintypeCatᶜ {ℓ})
       has_colimits_of_shape =
           let instance i = univ_le_of_max {0, ℓ} in
-          HasColimitsOfShape.mk λ F. HasColimit.of_created F Root.FintypeCat.incl
+          HasColimitsOfShape.mk λ F. HasColimit.of_created F Rot.FintypeCat.incl
 
     instance pub has_finite_colimits {ℓ} : HasFiniteColimits (FintypeCatᶜ {ℓ})
     has_finite_colimits =
         HasFiniteColimits.mk λ J 𝒥 f. has_colimits_of_shape ⦃cJ = _⦄ ⦃𝒥 = 𝒥⦄ ⦃finJ = f⦄
 
     instance pub inclusion_preserves_finite_colimits {ℓ} :
-        PreservesFiniteColimits (Root.FintypeCat.incl {ℓ})
+        PreservesFiniteColimits (Rot.FintypeCat.incl {ℓ})
     inclusion_preserves_finite_colimits =
         let instance u = univ_le_of_max {0, ℓ} in
         PreservesFiniteColimits.mk λ x.
@@ -352,13 +352,13 @@ pub mod Limits where
           λ i k.
             let instance d = inclusion_creates_finite_colimits {ℓ} ⦃𝒥 = i⦄ ⦃finJ = k⦄ in
             preserves_colimit_of_shape_of_creates_colimits_of_shape_and_has_colimits_of_shape
-              ⦃𝒥 = i⦄ Root.FintypeCat.incl
+              ⦃𝒥 = i⦄ Rot.FintypeCat.incl
 
     -- Preservation of finite colimits for the forgetful functor.
     instance pub preserves_finite_colimits_forget {ℓ} : PreservesFiniteColimits (
         forget⟨◌⟩ ⦃cFC = λ X Y. TypeCat.Fun.coded ⦃cX = X.obj.coded⦄ ⦃cY = Y.obj.coded⦄⦄
           ⦃cCC = λ X. X.obj.coded⦄
-          (Root.FintypeCat.concrete_category {ℓ}))
+          (Rot.FintypeCat.concrete_category {ℓ}))
     unfolding DFunLike.coe
     preserves_finite_colimits_forget = inclusion_preserves_finite_colimits
 
@@ -369,10 +369,10 @@ pub mod Limits where
           let instance cj = (F.obj j).obj.coded in
           let instance cj' = (((Functor.const 𝒥 FintypeCatᶜ).obj t.pt).obj j).obj.coded in
           λ (y : (F.obj j).obj.carrier).
-            ⟦ hom⟨ Root.FintypeCat.concrete_category ⟩ ((⇓ t.ι).app j) ⟧ y ≡ x
+            ⟦ hom⟨ Rot.FintypeCat.concrete_category ⟩ ((⇓ t.ι).app j) ⟧ y ≡ x
     jointly_surjective F t h x =
-        Types.jointly_surjective (F ⋙ Root.FintypeCat.incl)
-          (is_colimit_of_preserves Root.FintypeCat.incl h) x
+        Types.jointly_surjective (F ⋙ Rot.FintypeCat.incl)
+          (is_colimit_of_preserves Rot.FintypeCat.incl h) x
 
   from FintypeCat use
       inclusion_creates_finite_limits as FintypeCat-inclusion_creates_finite_limits,

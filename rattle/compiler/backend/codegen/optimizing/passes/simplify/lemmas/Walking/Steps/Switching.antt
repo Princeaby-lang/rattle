@@ -24,12 +24,12 @@ from Rattle.walk_theory.specs.Walked use ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use is_some
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.List use drop, get_or, length, length-drop, length-map, length-take
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], map, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -53,14 +53,14 @@ Covered cs n lo next = (y : ℕ) → lo ≤ y → y < next → (j : ℕ) × (j <
 pub ne_false : (a b : ℕ) → ¬ (a ≡ b) → eqb a b ≡ false
 ne_false a b n = by (eqb a b) refl
   where
-    by : (t : Bool) → eqb a b ≡ t → eqb a b ≡ false
+    by : (t : Bol) → eqb a b ≡ t → eqb a b ≡ false
     by true e = absurd (n (eq_of_Passes-eqb a b (rw e tt)))
     by false e = e
 
 pub eq-true : (a b : ℕ) → a ≡ b → eqb a b ≡ true
 eq-true a b e = by (eqb a b) refl
   where
-    by : (t : Bool) → eqb a b ≡ t → eqb a b ≡ true
+    by : (t : Bol) → eqb a b ≡ t → eqb a b ≡ true
     by true q = q
     by false q = absurd (subst Passes q (rw e (Passes-eqb_self b)))
 
@@ -91,7 +91,7 @@ target_hit [] j o o' x small e = absurd omega
 target_hit (c ∷ cs) zero o o' x small e = rw (eq-true c.0 x e) refl
 target_hit (c ∷ cs) (suc j) o o' x small e = by (eqb c.0 x) refl (target_hit cs j o o' x omega e)
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → eqb c.0 x ≡ t
         → target cs o x ≡ target cs o' x
         → target (c ∷ cs) o x ≡ target (c ∷ cs) o' x
@@ -111,7 +111,7 @@ pub Covered-next : (cs : List (ℕ × ℕ)) (n lo next : ℕ)
     → Covered cs (n + 1) lo (next + 1)
 Covered-next cs n lo next h k y a b = by (eqb y next) refl
   where
-    by : (t : Bool) → eqb y next ≡ t → (j : ℕ) × (j < n + 1) × (key_at cs j ≡ y)
+    by : (t : Bol) → eqb y next ≡ t → (j : ℕ) × (j < n + 1) × (key_at cs j ≡ y)
     by true q = let same = eq_of_Passes-eqb y next (rw q tt) in (n, omega, k ∙ sym same)
     by false q =
         let other : ¬ (y ≡ next) = λ g. subst Passes q (rw g (Passes-eqb_self next)) in
@@ -127,7 +127,7 @@ case_row (c ∷ l) zero s = refl
 case_row (c ∷ l) (suc j) s = case_row l j omega
 
 -- the word of the register that the switch tests, under the facts
-word_on : (fs : List Fact) (sc : ℕ → Bool) (f : Func) (v : Values) (on : Reg)
+word_on : (fs : List Fact) (sc : ℕ → Bol) (f : Func) (v : Values) (on : Reg)
     → Knows fs sc f v
     → Passes (sc on.id)
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -161,7 +161,7 @@ pub edge_case : (g f : Func) (on : Reg) (cases : Run) (o : Otherwise) (n : ℕ)
 edge_case g f on cases Otherwise.Stuck n l h = h n l
 edge_case g f on cases (Otherwise.Goto to) n l h = by (ltb n cases.len) refl
   where
-    by : (c : Bool) → ltb n cases.len ≡ c → case_at f (cases.first + n) < g.nblocks
+    by : (c : Bol) → ltb n cases.len ≡ c → case_at f (cases.first + n) < g.nblocks
     by true q = rw q at (h n omega)
     by false q = absurd (subst Passes q (Passes-ltb n cases.len l))
 
@@ -171,7 +171,7 @@ pub edge_goto : (g f : Func) (on : Reg) (cases : Run) (to : Label)
     → to.id < g.nblocks
 edge_goto g f on cases to h = by (ltb cases.len cases.len) refl
   where
-    by : (c : Bool) → ltb cases.len cases.len ≡ c → to.id < g.nblocks
+    by : (c : Bol) → ltb cases.len cases.len ≡ c → to.id < g.nblocks
     by true q = absurd (omega (lt_of_Passes-ltb cases.len cases.len (rw q tt)))
     by false q = rw q at (h cases.len omega)
 
@@ -297,7 +297,7 @@ pub Missed-more :
     (cs : List (ℕ × ℕ)) (n x : ℕ) → Missed cs n x → ¬ (key_at cs n ≡ x) → Missed cs (n + 1) x
 Missed-more cs n x h other₀ j l e = by (eqb j n) refl
   where
-    by : (t : Bool) → eqb j n ≡ t → ⊥
+    by : (t : Bol) → eqb j n ≡ t → ⊥
     by true q = other₀ (rw (← eq_of_Passes-eqb j n (rw q tt)) e)
     by false q =
         let other : ¬ (j ≡ n) = λ g. subst Passes q (rw g (Passes-eqb_self n)) in h j omega e
@@ -342,7 +342,7 @@ target_case : (cs : List (ℕ × ℕ)) (x l : ℕ)
 target_case [] x l e = absurd (none-ne-some l e)
 target_case (c ∷ cs) x l e = by (eqb c.0 x) refl (target_case cs x l)
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → eqb c.0 x ≡ t
         → (target cs none x ≡ some l
             → (j : ℕ) × (j < length cs) × (key_at cs j ≡ x) × ((get_or cs j no_case₂).1 ≡ l))

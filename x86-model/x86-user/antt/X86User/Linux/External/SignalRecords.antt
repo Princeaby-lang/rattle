@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqBits, eqList, eqNat, eqOption, none, some, if◌then◌else◌, ◌!=◌,
+  Bol, List, Nat, Option, [], eqBits, eqList, eqNat, eqOption, none, some, if◌then◌else◌, ◌!=◌,
   ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -40,7 +40,7 @@ recordLayout signo code =
     else poll
 
 -- The bytes start with the 128 of `signalfd_siginfo`.
-unfoldable pub isRecord : (g : SigInfo) (bytes : List Byte) → Bool
+unfoldable pub isRecord : (g : SigInfo) (bytes : List Byte) → Bol
 isRecord g bytes =
     128 ≤ᵇ List.length bytes
     && List.take 12 bytes == List.take 12 (siginfoBytes g)
@@ -48,7 +48,7 @@ isRecord g bytes =
       List.take y.2 (List.drop y.0 bytes) == List.take y.2 (List.drop y.1 (Bits.toBytes g.fields))
 
 -- One record for each signal taken. That of a timer may be missing.
-unfoldable pub reports : (bytes : List Byte) (taken : List SigInfo) → Bool
+unfoldable pub reports : (bytes : List Byte) (taken : List SigInfo) → Bol
 reports bytes [] = List.isEmpty bytes
 reports bytes (g ∷ rest) =
     (isRecord g bytes && reports (List.drop 128 bytes) rest)
@@ -58,12 +58,12 @@ reports bytes (g ∷ rest) =
 unfoldable pub Reading-kind : (r : Reading) (x : State) → Option FileKind
 Reading-kind r x = (State-fdInfo (State-since x r.thread r.table) r.fd).kind
 
--- The thread may be reading a `signalfd`, and has room left.
-unfoldable pub State-mayTake : (x : State) (i : Nat) → Bool
+-- The thread may be reading a `signalfd`, and has rom left.
+unfoldable pub State-mayTake : (x : State) (i : Nat) → Bol
 State-mayTake x i = List.any x.readings λ r.
     r.thread == i
     && Option.all (λ k. k == FileKind.signalfd) (Reading-kind r x)
-    && Option.all (λ k. List.countP (λ g. timerOf g == none) r.taken <ᵇ k) r.room
+    && Option.all (λ k. List.countP (λ g. timerOf g == none) r.taken <ᵇ k) r.rom
 
 unfoldable pub noteTaken : (i : Nat) (taken : Option SigInfo) (x : State) → State
 noteTaken i taken x = record x {
@@ -78,7 +78,7 @@ unfoldable pub setReading : (i : Nat) (new : List Reading) (x : State) → State
 setReading i new x = record x { readings = new ++ List.filter (λ r. r.thread != i) x.readings }
 
 -- A read of a known `signalfd` gives the records of the signals taken.
-unfoldable pub Reading-fits : (r : Reading) (x : State) (a : SyscallReply) → Bool
+unfoldable pub Reading-fits : (r : Reading) (x : State) (a : SyscallReply) → Bol
 Reading-fits r x a =
     Reading-kind r x != some FileKind.signalfd
     || reports
@@ -86,12 +86,12 @@ Reading-fits r x a =
         r.taken
 
 unfoldable pub readingSignals :
-    (i fd : Nat) (x : State) (room : Option Nat) (c : M SyscallReply) → M SyscallReply
-readingSignals i fd x room c =
-    let new : Reading = record { thread = i; fd = fd; table = x.fds; room = room; taken = [] } in
-    let fits : State → SyscallReply → Bool = λ y a.
+    (i fd : Nat) (x : State) (rom : Option Nat) (c : M SyscallReply) → M SyscallReply
+readingSignals i fd x rom c =
+    let new : Reading = record { thread = i; fd = fd; table = x.fds; rom = rom; taken = [] } in
+    let fits : State → SyscallReply → Bol = λ y a.
       Reading-fits (Option.getD (List.find? (λ r. r.thread == i) y.readings) new) y a
-      || Option.isNone room
+      || Option.isNone rom
       || ThreadGroup-dying y.group
       || State-refuses y a.result in
     atRequest (setReading i [ new ])

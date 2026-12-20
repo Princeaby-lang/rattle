@@ -19,7 +19,7 @@ use x64_asm::{Code, ITEMS, Item, LABELS};
 #[derive(Clone, Copy)]
 pub struct ItemSize {
     pub len: u8,
-    pub short: bool,
+    pub short: bol,
 }
 
 #[derive(Drop)]
@@ -42,7 +42,7 @@ const MAX_ROUNDS: u32 = 3;
 
 impl Places {
     /// Whether the label is one of the function's, within its bytes.
-    pub fn is_placed(&self, label: Label) -> bool
+    pub fn is_placed(&self, label: Label) -> bol
         requires { self.now.nlabels ≤ LABELS }
         ensures { result ≡ is_placed self.now label.id }
     {
@@ -50,7 +50,7 @@ impl Places {
     }
 
     /// Whether a jump from `start` to `end` would reach the label if it were short.
-    fn reaches(&self, start: u32, end: u32, to: Label) -> bool
+    fn reaches(&self, start: u32, end: u32, to: Label) -> bol
         requires { (to.id < LABELS) × (start < 2 ^ 31) }
     {
         let target = self.labels[to.id as usize] as i64;
@@ -62,7 +62,7 @@ impl Places {
     }
 }
 
-pub fn is_short(distance: i64) -> bool
+pub fn is_short(distance: i64) -> bol
     ensures { T result → SFits w8 distance }
 {
     -128 <= distance && distance <= 127
@@ -115,7 +115,7 @@ fn place(code: &Code, p: &mut Places)
 }
 
 /// Answers whether any jump became short. Distances are judged on the places as they were.
-fn shrink(code: &Code, p: &mut Places) -> bool
+fn shrink(code: &Code, p: &mut Places) -> bol
     requires { Fine code.now }
     ensures { p.new.nlabels ≡ p.old.nlabels }
 {

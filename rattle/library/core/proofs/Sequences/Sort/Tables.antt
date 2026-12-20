@@ -4,15 +4,15 @@
 -- A list of exchanges sorts any items if it sorts all lists of bits. A number holds what one place has for
 -- each such list, as its binary digits, so that computing checks them all at once.
 from Prim.Native.Nat use bit_and, bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Sequences.Sort.Rising use IsPreorder, rises_from, weakly
+from Rattle.core.crate.profs.Sequences.Sort.Rising use IsPreorder, rises_from, weakly
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, IsAtMost, Less, Ordering
 from Rattle.core.specs.Sequences.Sorting use Answers, Rises
 from native.Bits use
     test_bit, test_bit-bit_and, test_bit-bit_or, test_bit-mod-two-pow, test_bit-mul-two-pow,
     test_bit-two-pow-sub-one
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, get_or, length, length-map, map-set, set, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -27,20 +27,20 @@ abbrev pub columns : (len : ℕ) → List ℕ
 columns zero = []
 columns (suc len) = let rows = 2 ^ len in ((2 ^ rows - 1) * 2 ^ rows) ∷ map (doubled rows) (columns len)
 
-abbrev pub row_of : List Bool → ℕ
+abbrev pub row_of : List Bol → ℕ
 row_of [] = 0
 row_of (bit ∷ rest) = row_of rest + cond bit (2 ^ length rest) 0
 
-abbrev pub read_row : (row : ℕ) → List ℕ → List Bool
+abbrev pub read_row : (row : ℕ) → List ℕ → List Bol
 read_row row table = map (λ column. test_bit column row) table
 
-row_fits : (bits : List Bool) → row_of bits < 2 ^ length bits
+row_fits : (bits : List Bol) → row_of bits < 2 ^ length bits
 row_fits [] = omega
 row_fits (bit ∷ rest) =
     let twice : 2 ^ suc (length rest) ≡ 2 ^ length rest + 2 ^ length rest = omega in
     grind only (twice, row_fits rest)
 
-read_doubled : (rows row : ℕ) (is_later : Bool) (table : List ℕ) → row < rows
+read_doubled : (rows row : ℕ) (is_later : Bol) (table : List ℕ) → row < rows
     → read_row (row + cond is_later rows 0) (map (doubled rows) table) ≡ read_row row table
 read_doubled _ _ _ [] _ = refl
 read_doubled rows row is_later (column ∷ rest) inside =
@@ -50,7 +50,7 @@ read_doubled rows row is_later (column ∷ rest) inside =
           test_bit-mod-two-pow rows column at, test_bit-mul-two-pow rows column at) in
     λ i. first i ∷ read_doubled rows row is_later rest inside i
 
-pub has_row : (bits : List Bool) → read_row (row_of bits) (columns (length bits)) ≡ bits
+pub has_row : (bits : List Bol) → read_row (row_of bits) (columns (length bits)) ≡ bits
 has_row [] = refl
 has_row (bit ∷ rest) =
     let rows = 2 ^ length rest in
@@ -69,23 +69,23 @@ exchanged table low high =
     let other = get_or table high 0 in
     set (set table low (bit_and one other)) high (bit_or one other)
 
-abbrev pub is_rising : List ℕ → Bool
+abbrev pub is_rising : List ℕ → Bol
 is_rising [] = true
 is_rising [ _ ] = true
 is_rising (one ∷ next ∷ rest) = eqb (bit_and one next) one && is_rising (next ∷ rest)
 
-abbrev pub is_sorting : (len : ℕ) (table exchanges : List ℕ) → Bool
+abbrev pub is_sorting : (len : ℕ) (table exchanges : List ℕ) → Bol
 is_sorting _ table [] = is_rising table
 is_sorting len table (places ∷ rest) =
     let later = is_sorting len (exchanged table (places / 16) (places % 16)) rest in
     (ltb (places / 16) (places % 16) && ltb (places % 16) len) && later
 
 mod _ (exchanges : List ℕ) where
-  abbrev pub is_network : (len start end : ℕ) → Bool
+  abbrev pub is_network : (len start end : ℕ) → Bol
   is_network len start end =
       leb end (length exchanges) && is_sorting len (columns len) (drop start (take end exchanges))
 
-  abbrev pub are_networks : (len : ℕ) (starts : List ℕ) → Bool
+  abbrev pub are_networks : (len : ℕ) (starts : List ℕ) → Bol
   are_networks _ [] = true
   are_networks _ [ _ ] = true
   are_networks len (start ∷ end ∷ rest) = is_network len start end && are_networks (suc len) (end ∷ rest)
@@ -107,7 +107,7 @@ mod _ (exchanges : List ℕ) where
 -- ---- Items, as bits that say which are above some other
 
 mod _ {A : Type 0} (cmp : A → A → Ordering) where
-  abbrev pub is_above : (mark x : A) → Bool
+  abbrev pub is_above : (mark x : A) → Bol
   is_above mark x = elim (cmp x mark) [ Less ↦ false | Equal ↦ false | Greater ↦ true ]
 
   -- Whatever the mark, the items are the row of the table that `old` picks.
@@ -119,7 +119,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
       → (is_above mark x ≡ true → cmp x mark ≡ Greater) × (is_above mark x ≡ false → IsAtMost cmp x mark)
   above_is mark x = grind
 
-  read_at : (f : A → Bool) (row : ℕ) (list : List A) (table : List ℕ) (i : ℕ) (x : A)
+  read_at : (f : A → Bol) (row : ℕ) (list : List A) (table : List ℕ) (i : ℕ) (x : A)
       → map f list ≡ read_row row table
       → get_elem? list i ≡ some x
       → f x ≡ test_bit (get_or table i 0) row
@@ -129,7 +129,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
   read_at f row (_ ∷ list) (_ ∷ table) (suc i) x same found =
       read_at f row list table i x (grind only same) found
 
-  ordered : (x y : A) (falls : Bool) → Answers cmp y x falls → IsAtMost cmp (cond falls y x) (cond falls x y)
+  ordered : (x y : A) (falls : Bol) → Answers cmp y x falls → IsAtMost cmp (cond falls y x) (cond falls x y)
   ordered x y true less = weakly cmp y x less
   ordered _ _ false at_most = at_most
 
@@ -144,7 +144,7 @@ mod _ {A : Type 0} (cmp : A → A → Ordering) where
     marks mark lesser greater below =
         grind only (below, above_is mark lesser, above_is mark greater, order.trans lesser greater mark)
 
-    pub shows_exchange : (old : List A) (table : List ℕ) (list : List A) (low high : ℕ) (x y : A) (falls : Bool)
+    pub shows_exchange : (old : List A) (table : List ℕ) (list : List A) (low high : ℕ) (x y : A) (falls : Bol)
         → Shows old table list
         → get_elem? list low ≡ some x
         → get_elem? list high ≡ some y

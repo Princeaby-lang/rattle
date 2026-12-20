@@ -8,28 +8,28 @@ from RattleLanguage.Bytes use Bytes, from_offset, overwrite, range
 from RattleLanguage.Value use BlockId, Pointer, uninit
 from RattleMachine.History use Access, History, Location, Message, View, conflict, messages_at
 from RattleMemory.Memory use Block, Memory, ThreadId, access, load_bytes
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, done, impossible, require, undefined, ◌>>=◌
 from RattleThreads.Buffers use Buffered, seen_by
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Forward use IsRecent
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Forward use IsRecent
+from RattleThreads.Profs.Landing.Facts use
     Has, IsAmong, IsSorted, StartsWith, among_back, among_front, among_parts, is_false,
     joined_twice, map_joined, never_both, not_both, plain_write_conflicts, same_or_not, sorted_parts
-from RattleThreads.Proofs.Landing.Ghost use
+from RattleThreads.Profs.Landing.Ghost use
     Ghost, Lands, LandsAfter, MailListed, MailSettled, coherent_spared, mail_spared, message_of,
     scene_of, spared_by
-from RattleThreads.Proofs.Landing.Invariant use
+from RattleThreads.Profs.Landing.Invariant use
     Final, IsCoherent, IsListed, IsListedAt, IsSettled, IsTrimmed, Release, Scene, UnlistedPuts,
     final_is_unique, final_of_same
-from RattleThreads.Proofs.Landing.Ledger use HoldsNothing, Ledger, MeansAt, atomic_at
-from RattleThreads.Proofs.Landing.Performing use Accessed, MayKnow, Pick
-from RattleThreads.Proofs.Landing.Queue use QueuePuts, has_tag, queue_is_orderly, seen_is_final
-from RattleThreads.Proofs.Landing.Views use
+from RattleThreads.Profs.Landing.Ledger use HoldsNothing, Ledger, MeansAt, atomic_at
+from RattleThreads.Profs.Landing.Performing use Accessed, MayKnow, Pick
+from RattleThreads.Profs.Landing.Queue use QueuePuts, has_tag, queue_is_orderly, seen_is_final
+from RattleThreads.Profs.Landing.Views use
     SeesConflicts, coherent_recorded, coherent_reshaped, listed_puts, only_own_bars, only_own_held
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length, take, take_left
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -48,7 +48,7 @@ loaded_is_trimmed memory pointer size current is_loaded i beyond =
     subst (λ it. IfDone it λ (bytes : Bytes). bytes i ≡ uninit) is_loaded
       (by_cases (eqb (pointer.address % size) 0) (eqb size 0) (access memory pointer size))
   where
-    by_cases : (aligned empty : Bool) (found : Result (BlockId × Block))
+    by_cases : (aligned empty : Bol) (found : Result (BlockId × Block))
         → IfDone
             (require aligned >>= λ _. cond empty (done λ _. uninit) (
               found >>= λ it.
@@ -277,7 +277,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
       }
 
     mod _ (placed : (address : ℕ) → Has location address → ledger.Place address location.block)
-        (is_write : Bool)
+        (is_write : Bol)
         (sees : SeesConflicts
           (scene_of real.ram holds.ghost ledger).known
           id

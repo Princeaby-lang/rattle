@@ -10,7 +10,7 @@ from Rattle.specializer.specs.Internal.Ready use AreBought, HasBought, IsBought
 from Rattle.specializer.specs.Internal.Results use AddsCopies, IsCopy
 from Rattle.specializer.specs.Lemmas.Lists use each_left
 from Rattle.specializer.specs.Lemmas.Sessions.Records use IsRecordAt, is_name_in
-from Rattle.specializer.specs.Lemmas.Terms.Growing use looked_up
+from Rattle.specializer.specs.Lemmas.Terms.Growing use loked_up
 from Rattle.specializer.specs.Lemmas.Terms.Lists use by_cases, is_below, same_found, same_some
 from Rattle.specializer.specs.Types.Graph use Graph
 from Rattle.specializer.specs.Types.Terms use Terms
@@ -21,7 +21,7 @@ from RattleLemmas.Options use option_to_list
 from RattleLists.Members use last_is_in
 from RattleSpecializer.Code use by_instance, by_itself
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, none as None, some, some as Some
@@ -61,10 +61,10 @@ mod _ (rest : Rest) (terms : Terms) (g : Graph) {program : Program}
     (held : Holds (core rest terms g) program) where
   is_bought : (copy : Exposed) → IsCopy terms g copy → IsBought (core rest terms g) copy
   is_bought copy it =
-      let (other, node, is_other, looked, has_id) = it.has_id in
+      let (other, node, is_other, loked, has_id) = it.has_id in
       let place = place_of copy.«record» it.own held it.is_listed in
       let found =
-        looked_up terms it.own.term (rw (same_found is_other it.is_listed) at looked)
+        loked_up terms it.own.term (rw (same_found is_other it.is_listed) at loked)
           place.has_node in
       record {
         term = it.own.term;
@@ -96,12 +96,12 @@ is_listed {it} {copy} bought = elim (by_cases (get_elem? it.records copy.«recor
   | inr (_, listed) ↦ is_below it.records copy.«record» listed
 ]
 
-named_for_good : (copied explored : Bool) (name id : ℕ)
+named_for_god : (copied explored : Bol) (name id : ℕ)
     → cond copied (only_if explored (by_instance name)) (some by_itself) ≡ some (by_instance id)
     → (copied ≡ true) × (explored ≡ true)
-named_for_good true true _ _ _ = (refl, refl)
-named_for_good true false _ _ never = absurd (cc only never)
-named_for_good false _ _ _ never = absurd (cc only never)
+named_for_god true true _ _ _ = (refl, refl)
+named_for_god true false _ _ never = absurd (cc only never)
+named_for_god false _ _ _ never = absurd (cc only never)
 
 pub can_wait : {it : Core} {program : Program} {copy : Exposed} (own : Record)
     → Holds it program
@@ -111,4 +111,4 @@ pub can_wait : {it : Core} {program : Program} {copy : Exposed} (own : Record)
 can_wait {copy = copy} own held listed bought =
     let same : own.term ≡ bought.term = same_some (rw listed at bought.has_term) in
     let place = place_of copy.«record» own held listed in
-    (same, named_for_good _ _ _ _ (sym (is_name_in place) ∙ rw (← same) at bought.has_name))
+    (same, named_for_god _ _ _ _ (sym (is_name_in place) ∙ rw (← same) at bought.has_name))

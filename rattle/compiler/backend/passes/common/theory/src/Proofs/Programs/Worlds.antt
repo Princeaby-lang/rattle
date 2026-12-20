@@ -23,14 +23,14 @@ from RattleMachine.World use
     skips_nothing_fenced, start_call, written
 from RattleMemory.Memory use MemoryChoice, load_bytes
 from RattleMemory.Result use Result, assume, assumed, impossible, require, required, ◌>>=◌, ◌>>◌
-from RattleMirOptimizer.Proofs.Programs.Histories use
+from RattleMirOptimizer.Profs.Programs.Histories use
     Agree, Mirrors, SameMessage, SameView, agree_fence, agree_fenced, agree_learn, agree_messages,
     agree_wake, all_newer, both_access, both_done, either_way, mirrors_after, mirrors_assume,
     mirrors_bind, next_number, renumber_messages, same_at_age, same_if, same_insert, same_join,
-    same_messages_at, same_place, source_undefined, target_impossible, with_floor
-from native.Bool use ltb, ltb-eq-false_iff, ltb-eq-true_iff
+    same_messages_at, same_place, source_undefined, target_impossible, with_flor
+from native.Bol use ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use drop, get_elem?-eq-none, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -38,38 +38,38 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub with_history : World → History → World
 with_history world history = record world { history = history }
 
-pub data Worlds (e : ℕ → ℕ) (floor : ℕ) : World → World → Type 0 where
+pub data Worlds (e : ℕ → ℕ) (flor : ℕ) : World → World → Type 0 where
   worlds :
-      (w : World) (k : History) → Agree e floor w.history k → Worlds e floor w (with_history w k)
+      (w : World) (k : History) → Agree e flor w.history k → Worlds e flor w (with_history w k)
 
-pub data Answers {A : Type 0} (e : ℕ → ℕ) (floor : ℕ) : A × World → A × World → Type 0 where
+pub data Answers {A : Type 0} (e : ℕ → ℕ) (flor : ℕ) : A × World → A × World → Type 0 where
   answers : (a : A) (w : World) (k : History)
-      → Agree e floor w.history k
-      → Answers e floor (a, w) (a, with_history w k)
+      → Agree e flor w.history k
+      → Answers e flor (a, w) (a, with_history w k)
 
 mod _ {C D : Type 0} {Q : C → D → Type 0} where
-  after_answer : {A : Type 0} {e : ℕ → ℕ} {floor : ℕ} {r r' : Result (A × World)}
-      → Mirrors (Answers e floor) r r'
+  after_answer : {A : Type 0} {e : ℕ → ℕ} {flor : ℕ} {r r' : Result (A × World)}
+      → Mirrors (Answers e flor) r r'
       → (f : A × World → Result C) (g : A × World → Result D)
       → ((a : A) (w : World) (k : History)
-          → Agree e floor w.history k
+          → Agree e flor w.history k
           → Mirrors Q (f (a, w)) (g (a, with_history w k)))
       → Mirrors Q (r >>= f) (r' >>= g)
-  after_answer {A} {e} {floor} first f g next = mirrors_bind first f g opened
+  after_answer {A} {e} {flor} first f g next = mirrors_bind first f g opened
     where
-      opened : (a b : A × World) → Answers e floor a b → Mirrors Q (f a) (g b)
+      opened : (a b : A × World) → Answers e flor a b → Mirrors Q (f a) (g b)
       opened _ _ (answers a w k agree) = next a w k agree
 
-  after_world : {e : ℕ → ℕ} {floor : ℕ} {r r' : Result World}
-      → Mirrors (Worlds e floor) r r'
+  after_world : {e : ℕ → ℕ} {flor : ℕ} {r r' : Result World}
+      → Mirrors (Worlds e flor) r r'
       → (f : World → Result C) (g : World → Result D)
       → ((w : World) (k : History)
-          → Agree e floor w.history k
+          → Agree e flor w.history k
           → Mirrors Q (f w) (g (with_history w k)))
       → Mirrors Q (r >>= f) (r' >>= g)
-  after_world {e} {floor} first f g next = mirrors_bind first f g opened
+  after_world {e} {flor} first f g next = mirrors_bind first f g opened
     where
-      opened : (a b : World) → Worlds e floor a b → Mirrors Q (f a) (g b)
+      opened : (a b : World) → Worlds e flor a b → Mirrors Q (f a) (g b)
       opened _ _ (worlds w k agree) = next w k agree
 
   after_message : {e : ℕ → ℕ} {count : ℕ} {r r' : Result Message}
@@ -106,33 +106,33 @@ mod _ {C D : Type 0} {Q : C → D → Type 0} where
   by_option (some a) _ _ _ _ first _ = first a
   by_option none _ _ _ _ _ second = second
 
-  too_old :
+  to_old :
       (view : View) (age : ℕ) (messages : List Message) (f : Message → Result C) (r : Result D)
       → length messages ≤ age
       → Mirrors Q (message_at_age view age messages >>= f) r
-  too_old view age messages f r old = rw (get_elem?-eq-none messages old) (never _)
+  to_old view age messages f r old = rw (get_elem?-eq-none messages old) (never _)
     where
-      never : (test : Bool) → Mirrors Q (assume test >> impossible >>= f) r
+      never : (test : Bol) → Mirrors Q (assume test >> impossible >>= f) r
       never true = target_impossible _
       never false = target_impossible _
 
-lower_floor : {e : ℕ → ℕ} {floor : ℕ} {r r' : Result History}
-    → Mirrors (Agree e (suc floor)) r r'
-    → Mirrors (Agree e floor) r r'
-lower_floor (source_undefined _) = source_undefined _
-lower_floor (target_impossible _) = target_impossible _
-lower_floor {floor} (both_done h k agree) =
-    both_done h k (with_floor agree floor (omega agree.enough))
+lower_flor : {e : ℕ → ℕ} {flor : ℕ} {r r' : Result History}
+    → Mirrors (Agree e (suc flor)) r r'
+    → Mirrors (Agree e flor) r r'
+lower_flor (source_undefined _) = source_undefined _
+lower_flor (target_impossible _) = target_impossible _
+lower_flor {flor} (both_done h k agree) =
+    both_done h k (with_flor agree flor (omega agree.enough))
 
 -- Whether a location has a message of this age.
-abbrev HasAge : History → Option Access → (age : ℕ) → Bool → Type 0
+abbrev HasAge : History → Option Access → (age : ℕ) → Bol → Type 0
 HasAge h found age answer =
     (it : Access) (current : Bytes)
     → found ≡ some it
     → ltb age (length (messages_at it.location current h)) ≡ answer
 
 abbrev Decided : History → Option Access → (age : ℕ) → Type 0
-Decided h found age = (answer : Bool) × HasAge h found age answer
+Decided h found age = (answer : Bol) × HasAge h found age answer
 
 decide_age : (h : History) (found : Option Access) (age : ℕ) → Decided h found age
 decide_age _ none _ = (true, λ it _ never. absurd (grind_qf only never))
@@ -151,7 +151,7 @@ decide_age h (some first) age = (ltb age (length (messages_at first.location (λ
     any_bytes _ [] = refl
     any_bytes _ _ = refl
 
-none_skipped : (w : World) (pointer : Pointer) (size : ℕ) (test : Message → Bool)
+none_skipped : (w : World) (pointer : Pointer) (size : ℕ) (test : Message → Bol)
     → all test (latest_writes w pointer size 0) ≡ true
 none_skipped w pointer size test = by_access (access_at pointer size false true)
   where
@@ -162,12 +162,12 @@ none_skipped w pointer size test = by_access (access_at pointer size false true)
 -- Whatever holds of the first writes' numbers holds of the second's.
 abbrev pub Renumbers : (ℕ → ℕ) → List Message → List Message → Type 0
 Renumbers e ms ns =
-    (p q : ℕ → Bool)
+    (p q : ℕ → Bol)
     → ((i : ℕ) → p i ≡ true → q (e i) ≡ true)
     → all (λ (m : Message). p m.access) ms ≡ true
     → all (λ (n : Message). q n.access) ns ≡ true
 
-mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e floor w.history k) where
+mod _ {e : ℕ → ℕ} {flor : ℕ} (w : World) (k : History) (agree : Agree e flor w.history k) where
   same_latest : (pointer : Pointer) (size age : ℕ)
       → HasAge w.history (access_at pointer size false true) age true
       → Renumbers e
@@ -206,19 +206,19 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
   mod _ (target : Target) (me : ℕ) where
     pub same_plain : (o : MemoryOp) (choice : MemoryChoice o)
         → Mirrors
-            (Answers e floor)
+            (Answers e flor)
             (perform_plain target me o choice w)
             (perform_plain target me o choice (with_history w k))
     same_plain o choice = mirrors_after _ _ _ λ result.
         mirrors_bind
           (by_option (plain_access o result.0) _ _ _ _
-            (λ new. lower_floor (both_access agree me new)) (both_done _ _ agree))
+            (λ new. lower_flor (both_access agree me new)) (both_done _ _ agree))
           _ _ λ h' k' after. both_done _ _ (answers _ _ k' after)
 
     same_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
         → HasAge w.history (access_at pointer size false true) age true
         → Mirrors
-            (Answers e floor)
+            (Answers e flor)
             (perform_atomic target me o pointer size age w)
             (perform_atomic target me o pointer size age (with_history w k))
     same_atomic o pointer size age has_age = mirrors_after _ _ _ λ current.
@@ -227,7 +227,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
           let ns = messages_at as_read.location current k in
           let same = same_messages_at as_read.location current agree.same in
           let young : age < length ms = (ltb-eq-true_iff _ _).0 (has_age as_read current found) in
-          let exact = with_floor agree (length k.accesses) (omega only agree.enough) in
+          let exact = with_flor agree (length k.accesses) (omega only agree.enough) in
           after_message (same_at_age age ms ns (agree.same.views me) same young) _ _
             λ m access view alike.
               let n = record m { access = access; view = view } in
@@ -258,32 +258,32 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (w : World) (k : History) (agree : Agree e
                             _ _
                             λ ms' ns' inserted. mirrors_after _ _ _ λ memory. both_done _ _ (
                               answers _ _ _ (
-                                with_floor
+                                with_flor
                                   (agree_messages after
                                     (λ other. same_location other as_read.location) ms' ns'
                                     inserted)
-                                  floor (omega only (agree.enough, after.enough)))))
+                                  flor (omega only (agree.enough, after.enough)))))
                     (mirrors_bind (both_access acquired me as_read) _ _ λ h' k' after.
                       both_done _ _ (
                         answers _ _ k'
-                          (with_floor after floor (omega only (agree.enough, after.enough)))))
+                          (with_flor after flor (omega only (agree.enough, after.enough)))))
 
     old_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ)
         → HasAge w.history (access_at pointer size false true) age false
         → Mirrors
-            (Answers e floor)
+            (Answers e flor)
             (perform_atomic target me o pointer size age w)
             (perform_atomic target me o pointer size 0 (with_history w k))
     old_atomic o pointer size age old = mirrors_after _ _ _ λ current.
         after_required _ _ _ λ as_read found.
-          too_old (w.history.views me) age (messages_at as_read.location current w.history) _ _
+          to_old (w.history.views me) age (messages_at as_read.location current w.history) _ _
             ((ltb-eq-false_iff _ _).0 (old as_read current found))
 
-mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
+mod _ {e : ℕ → ℕ} {flor : ℕ} (target : Target) (me : ℕ) where
   same_sent : (junk : ℕ → ℕ) (buffers : List Buffer) (w : World) (k : History)
-      → Agree e floor w.history k
+      → Agree e flor w.history k
       → Mirrors
-          (Answers e floor)
+          (Answers e flor)
           (send_buffers target me junk buffers w)
           (send_buffers target me junk buffers (with_history w k))
   same_sent _ [] w k agree = both_done _ _ (answers _ w k agree)
@@ -294,9 +294,9 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
             λ _ w k sent. both_done _ _ (answers _ w k sent)
 
   same_filled : (buffers : List Buffer) (received : List (List ℕ)) (w : World) (k : History)
-      → Agree e floor w.history k
+      → Agree e flor w.history k
       → Mirrors
-          (Worlds e floor)
+          (Worlds e flor)
           (fill_buffers target me buffers received w)
           (fill_buffers target me buffers received (with_history w k))
   same_filled [] _ w k agree = mirrors_after _ _ _ λ _. both_done _ _ (worlds w k agree)
@@ -314,9 +314,9 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
             λ _ w k stored. same_filled rest (drop 1 received) w k stored)
 
   same_remap : (pointer : Pointer) (size new_size : ℕ) (choice : Option ℕ) (w : World) (k : History)
-      → Agree e floor w.history k
+      → Agree e flor w.history k
       → Mirrors
-          (Answers e floor)
+          (Answers e flor)
           (perform target me (remap_pages pointer size new_size) choice w)
           (perform target me (remap_pages pointer size new_size) choice (with_history w k))
   same_remap _ _ _ none w k agree = both_done _ _ (answers _ w k agree)
@@ -332,9 +332,9 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
   pub same_call :
       (found : Option SystemCall) (name : String) (operands : List Value) (junk : ℕ → ℕ) (w : World)
       (k : History)
-      → Agree e floor w.history k
+      → Agree e flor w.history k
       → Mirrors
-          (Answers e floor)
+          (Answers e flor)
           (start_call target me found name operands junk w)
           (start_call target me found name operands junk (with_history w k))
   same_call found name operands junk w k agree = mirrors_after (required found) _ _ λ row.
@@ -344,15 +344,15 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
           let list = row.list header operands in
           after_answer (same_plain w k held target me (load list.start list.size 1) tt) _ _
             λ bytes w k loaded.
-              mirrors_after (required (row.footprint header bytes operands)) _ _ λ footprint.
-                after_answer (same_sent junk footprint.sent w k loaded) _ _
+              mirrors_after (required (row.fotprint header bytes operands)) _ _ λ fotprint.
+                after_answer (same_sent junk fotprint.sent w k loaded) _ _
                   λ _ w k sent. after_check _ _ _ (both_done _ _ (answers _ _ k sent))
 
-  mod _ (w : World) (k : History) (agree : Agree e floor w.history k) where
+  mod _ (w : World) (k : History) (agree : Agree e flor w.history k) where
     -- The source makes a choice that gets the same answer, and passes over the same writes.
     abbrev pub Answered : (request : Request) → RequestChoice request → Type 0
     Answered request choice =
-        (own : RequestChoice request) × Mirrors (Answers e floor)
+        (own : RequestChoice request) × Mirrors (Answers e flor)
           (perform target me request choice w) (perform target me request own (with_history w k))
         × Renumbers e (passed_over w request choice) (passed_over (with_history w k) request own)
 
@@ -362,14 +362,14 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
     seq_cst_atomic o pointer size age decided = by_age decided
       where
         before :
-            Agree e floor
+            Agree e flor
               (before_seq_cst target me o w).history
               (before_seq_cst target me o (with_history w k)).history
         before = agree_learn agree me (same_if (reads o) agree.same.fenced)
 
-        after : (wrote : Bool) (w : World) (k : History)
-            → Agree e floor w.history k
-            → Agree e floor
+        after : (wrote : Bol) (w : World) (k : History)
+            → Agree e flor w.history k
+            → Agree e flor
                 (after_seq_cst target me wrote w).history
                 (after_seq_cst target me wrote (with_history w k)).history
         after wrote _ _ it =
@@ -411,7 +411,7 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
           λ _ w k it. both_done _ _ (answers _ w k it),
         λ _ q _ _. none_skipped (with_history w k) pointer size _)
 
-    same_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool) (age : ℕ)
+    same_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol) (age : ℕ)
         → Decided w.history (access_at pointer 4 false true) age
         → Answered (wait pointer expected has_timeout) age
     same_wait pointer expected has_timeout age (true, young) = (age,
@@ -426,13 +426,13 @@ mod _ {e : ℕ → ℕ} {floor : ℕ} (target : Target) (me : ℕ) where
               _ _
               λ m n alike. rw (← alike.bytes) (
                 mirrors_after _ _ _ λ held.
-                  mirrors_bind (lower_floor (both_access agree me new)) _ _
+                  mirrors_bind (lower_flor (both_access agree me new)) _ _
                     λ h' k' after. both_done _ _ (answers _ _ k' after))),
         same_latest w k agree pointer 4 age young)
     same_wait pointer expected has_timeout age (false, old) = (0,
         mirrors_assume _ _ _ _ (λ _. none_skipped (with_history w k) pointer 4 _)
           (mirrors_after _ _ _ λ current. after_required _ _ _ λ new found.
-            too_old (join (w.history.views me) (w.history.woken pointer.address)) age
+            to_old (join (w.history.views me) (w.history.woken pointer.address)) age
               (messages_at new.location current w.history) _ _
               ((ltb-eq-false_iff _ _).0 (old new current found))),
         λ _ q _ _. none_skipped (with_history w k) pointer 4 _)

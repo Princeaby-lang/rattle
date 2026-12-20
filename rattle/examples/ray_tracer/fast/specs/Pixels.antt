@@ -6,19 +6,19 @@
 from Prim.Native.Nat use ℕ, ◌*◌, ◌<◌, ◌≤◌
 from Rattle.fast.specs.Casts use no_rays, packet
 from Rattle.fast.specs.Paths use
-    AreDone, AreFlying, AreSunward, HaveLanded, HaveLooked, IsColor, Packet, sunny
+    AreDone, AreFlying, AreSunward, HaveLanded, HaveLoked, IsColor, Packet, sunny
 from Rattle.fast.specs.Refines use Rays, started
 from Rattle.fast.specs.Surfaces use IsTableOf
 from Rattle.fast.specs.Trees use IsTree
 from Rattle.fast.types use
     paths-Paths as Paths, pixel-Pixel as Pixel, pixel-Tracer as Tracer, world-World as World
-from Rattle.lanes.specs.Loops use items
+from Rattle.lanes.specs.Lops use items
 from Rattle.lanes.specs.Sets use Set
 from Rattle.optics.types use Scene
 from RattleOwnership.References use MutValue
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.Path use ◌≡◌
 
 pub record IsWorld (scene : Scene) (world : World) : Type 1 where
@@ -62,21 +62,21 @@ pub record IsLive (Stage : Packet → ℕ → Paths → Rays → Type 1) (b : �
   pub 2 : Stage it b s.paths s.rays
 
 -- Its rays to the sun have started, and are all idle unless they are to be cast.
-abbrev pub Seeks : (is_cast : Bool) → Slot → Type 0
+abbrev pub Seeks : (is_cast : Bol) → Slot → Type 0
 Seeks is_cast s =
     (s.sun ≡ started s.sun s.rays.from (sunny s.paths s.sun.toward))
     × (is_cast ≡ false → (i : ℕ) → sunny s.paths s.sun.toward i ≡ false)
 
 abbrev pub Basks : (b : ℕ) → Packet → Slot → Type 1
-Basks b it s = IsLive HaveLanded b it s × HaveLooked it s.paths s.rays.from s.sun
+Basks b it s = IsLive HaveLanded b it s × HaveLoked it s.paths s.rays.from s.sun
 
 abbrev pub IsOver : Packet → Slot → Type 1
 IsOver it s = it.number < 32 → AreDone it s.paths
 
-abbrev pub Flies : (b : ℕ) (live : Bool) → Packet → Slot → Type 1
+abbrev pub Flies : (b : ℕ) (live : Bol) → Packet → Slot → Type 1
 Flies b live it s = cond (live && ltb b 4) (IsLive AreFlying b it s) (IsOver it s)
 
-abbrev pub Lingers : (b : ℕ) (landed is_cast : Bool) → Packet → Slot → Type 1
+abbrev pub Lingers : (b : ℕ) (landed is_cast : Bol) → Packet → Slot → Type 1
 Lingers b landed is_cast it s =
     cond landed (IsLive HaveLanded b it s × Seeks is_cast s) (IsOver it s × (is_cast ≡ false))
 

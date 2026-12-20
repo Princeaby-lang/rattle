@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! How much room the hidden statics take.
+//! How much rom the hidden statics take.
 
 ghost { from Rattle.layout.specs.Internal.Memos use Includes };
 ghost { from Rattle.mir.specs.Items use static_of };
-ghost { from Rattle.pruning.specs.Shown use AreDeclared, HasRoom, Measures, declarations_in };
+ghost { from Rattle.pruning.specs.Shown use AreDeclared, HasRom, Measures, declarations_in };
 ghost { from Rattle.pruning.specs.Walk use is_gone };
 ghost { from RattleLanguage.Types use Declarations };
 ghost { from RattleLemmas.Options use IfSome };
@@ -20,7 +20,7 @@ use mir::{Declaration, Generics, PackedDeclaration, Static};
 #[derive(Clone, Copy)]
 pub(crate) struct Hidden {
     pub count: u64,
-    pub room: u64,
+    pub rom: u64,
 }
 
 pub(crate) fn items_of(units: &[Unit], limits: CompilationConfig) -> ItemMap
@@ -70,10 +70,10 @@ fn add_item(items: &mut ItemMap, named: &Named<PackedDeclaration>)
 pub(crate) fn measure(units: &[Unit], waiting: &Waiting<'_>, items: &ItemMap) -> Option<Hidden>
     ensures {
         IfSome result λ it.
-          Measures items.now (is_gone waiting.now) 0 0 (declarations_in units.now) it.count it.room
+          Measures items.now (is_gone waiting.now) 0 0 (declarations_in units.now) it.count it.rom
     }
 {
-    let mut hidden = Hidden { count: 0, room: 0 };
+    let mut hidden = Hidden { count: 0, rom: 0 };
     for unit in units {
         hidden = measure_all(unit.declarations(), waiting, items, hidden)?;
     }
@@ -92,7 +92,7 @@ fn measure_all(
         IfSome result λ it.
           Measures items.now
             (is_gone waiting.now)
-            before.count before.room declarations.now it.count it.room
+            before.count before.rom declarations.now it.count it.rom
     }
 {
     let mut hidden = before;
@@ -114,9 +114,9 @@ fn measure_one(
         IfSome result λ it.
           Measures items.now
             (is_gone waiting.now)
-            before.count before.room
+            before.count before.rom
             [ named.now ]
-            it.count it.room
+            it.count it.rom
     }
 {
     let Declaration::Static(it) = named.item().get() else {
@@ -125,18 +125,18 @@ fn measure_one(
     if is_used(waiting, it.id) {
         return Some(before);
     }
-    let own = room_of(&it, items)?;
+    let own = rom_of(&it, items)?;
     Some(Hidden {
         count: before.count.checked_add(1)?,
-        room: before.room.checked_add(own)?,
+        rom: before.rom.checked_add(own)?,
     })
 }
 
-/// Its size, and room to align it.
+/// Its size, and rom to align it.
 #[partial]
 #[never_panics]
-fn room_of(item: &Static<'_>, items: &ItemMap) -> Option<u64>
-    ensures { IfSome result (HasRoom items.now (static_of item.now)) }
+fn rom_of(item: &Static<'_>, items: &ItemMap) -> Option<u64>
+    ensures { IfSome result (HasRom items.now (static_of item.now)) }
 {
     let generics = Generics {
         parameter_count: 0,

@@ -24,17 +24,17 @@ fn forged(module: &str, text: &str, lines: &str) -> Vec<u8> {
 #[test]
 fn a_false_item_is_refused_in_every_form() {
     let dir = Scratch::new("false");
-    let (good, bad) = (forged("M", TRUE, ""), forged("N", FALSE, ""));
-    dir.put("good/M.oantt", &good);
+    let (god, bad) = (forged("M", TRUE, ""), forged("N", FALSE, ""));
+    dir.put("god/M.oantt", &god);
     ends(
-        &[&dir.at("good")],
+        &[&dir.at("god")],
         0,
         &["1 module checked", "checked: 1 item\n"],
     );
     ends(&[&dir.put("f.core.antt", FALSE)], 1, &["\"N.f\": "]);
     for place in ["N.oantt", "long/N.oantt", "x.oantt"] {
         let folder = place.replace('/', "-");
-        dir.put(&format!("{folder}/M.oantt"), &good);
+        dir.put(&format!("{folder}/M.oantt"), &god);
         dir.put(&format!("{folder}/{place}"), &bad);
         ends(&[&dir.at(&folder)], 1, &["\"N.f\": "]);
     }
@@ -44,8 +44,8 @@ fn a_false_item_is_refused_in_every_form() {
     ends(&args, 1, &["was left out"]);
     // (names that an archive gives to what is not read)
     for name in ["N.oantt/", "// N.oantt", "//", "rests/N", "sum/all.oantt/"] {
-        let last = archive(&[("M.oantt/", &good), (name, &bad)]);
-        let first = archive(&[(name, &bad), ("M.oantt/", &good)]);
+        let last = archive(&[("M.oantt/", &god), (name, &bad)]);
+        let first = archive(&[(name, &bad), ("M.oantt/", &god)]);
         ends(&[&dir.put("last.a", last)], 1, &["\"N.f\": "]);
         ends(&[&dir.put("first.a", first)], 1, &["\"N.f\": "]);
     }
@@ -109,12 +109,12 @@ fn a_body_that_meets_a_limit_is_named_and_the_rest_is_checked() {
 #[test]
 fn a_damaged_file_is_not_passed_over() {
     let dir = Scratch::new("damaged");
-    let good = forged("M", TRUE, "");
+    let god = forged("M", TRUE, "");
     let beside = |tag: &str, bytes: &[u8], words: &str| {
-        dir.put(&format!("{tag}/M.oantt"), &good);
+        dir.put(&format!("{tag}/M.oantt"), &god);
         dir.put(&format!("{tag}/N.oantt"), bytes);
         ends(&[&dir.at(tag)], 1, &["N.oantt", words]);
-        let both = archive(&[("M.oantt/", &good), ("N.oantt/", bytes)]);
+        let both = archive(&[("M.oantt/", &god), ("N.oantt/", bytes)]);
         ends(&[&dir.put("both.a", both)], 1, &["N.oantt", words]);
     };
     let other = forged("N", &TRUE.replace('M', "N"), "");
@@ -155,12 +155,12 @@ fn a_damaged_file_is_not_passed_over() {
         beside("line", &forged("N", &TRUE.replace('M', "N"), lines), words);
     }
     beside("owner", &forged("N", &TRUE.replace('M', "O"), ""), "");
-    let whole = archive(&[("M.oantt/", &good)]);
+    let whole = archive(&[("M.oantt/", &god)]);
     let cut = dir.put("cut.a", &whole[..whole.len() - 9]);
     ends(&[&cut], 1, &["is cut short"]);
     let thin = dir.put("thin.a", [b"!<thin>\n", &whole[8..]].concat());
     ends(&[&thin], 1, &["is not a GNU archive"]);
-    let named_inside = dir.put("bsd.a", archive(&[("#1/20", &good)]));
+    let named_inside = dir.put("bsd.a", archive(&[("#1/20", &god)]));
     ends(&[&named_inside], 1, &["is not a GNU archive"]);
     let packed = dir.put("z.a", [&whole[..66], b"Z", &whole[67..]].concat());
     ends(&[&packed], 1, &["is not a GNU archive"]);
@@ -355,7 +355,7 @@ fn a_large_body_is_left_out_only_if_no_other_check_used_it() {
 }
 
 #[test]
-fn an_axiom_that_is_too_large_to_print_is_a_limit() {
+fn an_axiom_that_is_to_large_to_print_is_a_limit() {
     use antt_terms::level::Level;
     use antt_terms::syntax::{Ix, Tm};
     let body = antt_terms::with_large_stack(|stack| {

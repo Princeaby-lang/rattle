@@ -117,7 +117,7 @@ no-path P k h = rw +-zero
             let (status, kind, said) = verdict(c, n);
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {said}"
             );
             assert!(
@@ -145,8 +145,8 @@ simp-at P k h = simp +-zero at h
     });
 }
 
-/// Where nothing supplies a type, the refusal says of a call what is true of it: one that took its list alone was not given too much,
-/// and one that took a last term may have taken what was meant for the text around it.
+/// Where nothing supplies a type, the refusal says of a call what is true of it: one that tok its list alone was not given to much,
+/// and one that tok a last term may have taken what was meant for the text around it.
 #[test]
 fn where_there_is_no_goal() {
     let src = r#"the-list-alone : (k : ℕ) → k + zero ≡ k
@@ -165,7 +165,7 @@ with-a-term k = let q = rw +-zero refl in q
         assert!(
             said.contains("can only be checked against a known type")
                 && !said.contains("is it given more")
-                && !said.contains("this one took"),
+                && !said.contains("this one tok"),
             "{said}"
         );
         let (status, kind, said) = verdict(c, "with-a-term");
@@ -174,7 +174,7 @@ with-a-term k = let q = rw +-zero refl in q
             (Status::Rejected, Some(EK::CannotInfer)),
             "{said}"
         );
-        assert!(said.contains("this one took 2"), "{said}");
+        assert!(said.contains("this one tok 2"), "{said}");
     });
 }
 

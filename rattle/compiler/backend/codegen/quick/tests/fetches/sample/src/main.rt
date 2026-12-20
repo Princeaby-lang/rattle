@@ -29,10 +29,10 @@ unsafe fn fetch_xor_seq_cst<T>(target: *mut T, mask: T) -> T;
 unsafe fn atomic_load<T>(source: *const T) -> T;
 
 #[intrinsic = "spawn"]
-unsafe fn spawn<T>(entry: unsafe fn(*mut T), argument: *mut T, stack_size: u64) -> bool;
+unsafe fn spawn<T>(entry: unsafe fn(*mut T), argument: *mut T, stack_size: u64) -> bol;
 
-#[intrinsic = "spin_loop"]
-fn spin_loop();
+#[intrinsic = "spin_lop"]
+fn spin_lop();
 
 struct Row<T> {
     before: T,
@@ -44,7 +44,7 @@ struct Row<T> {
 macro_rules! agrees {
     ($name:ident, $ty:ty) => {
         #[inline(never)]
-        fn $name(first: $ty, mask: $ty, other: $ty) -> bool {
+        fn $name(first: $ty, mask: $ty, other: $ty) -> bol {
             let mut row = Row { before: other, own: first, after: other };
             let word = &raw mut row.own;
             let second = first & mask;
@@ -66,7 +66,7 @@ macro_rules! agrees {
     };
 }
 
-agrees!(on_bool, bool);
+agrees!(on_bol, bol);
 agrees!(on_u8, u8);
 agrees!(on_i8, i8);
 agrees!(on_u16, u16);
@@ -104,14 +104,14 @@ fn race() -> u16 {
     }
     unsafe { flip(word, 1) };
     while unsafe { atomic_load(word) } < DONE {
-        spin_loop();
+        spin_lop();
     }
     unsafe { fetch_and(word, 0) }
 }
 
 /// Gives the number of the first check that fails, or 42.
 fn main() -> u8 {
-    if !(on_bool(true, false, true) && on_bool(false, true, false) && on_bool(true, true, false)) {
+    if !(on_bol(true, false, true) && on_bol(false, true, false) && on_bol(true, true, false)) {
         1
     } else if !(on_u8(0xA5, 0xF1, 0x8E) && on_i8(-91, -15, 0x4E) && on_i8(7, 3, -128)) {
         2

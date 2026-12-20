@@ -33,7 +33,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Temporaries use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Masks use run_move_by_mask
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use
     Changes, HasOperand, HasOperands, HasWords, InPair, WithPair, run_sign_of, still_ready
-from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-floor_div, fits-wrap
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-flor_div, fits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Counts use few_places
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Digits use word-lt
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use
@@ -42,16 +42,16 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Products use halves_from_bits
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use
-    floor_div, ltb_ℤ, magnitude, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-neg
+    flor_div, ltb_ℤ, magnitude, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Profs.Modulo use modulo-lt, modulo-neg
 from RattleLanguage.Bits use
     bit_at, carryless_product, count_places, deposited, extracted, rotated_right
 from RattleLanguage.Operators use
     bitwise, int_binary, int_result, is_shift, rotated, shift, unary_value, wrap
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Value use fits-from_bits
+from RattleLanguage.Profs.Value use fits-from_bits
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, Operand, abs, add, bit_deposit, bit_extract, carryless_mul, mul,
     rotate_left, rotate_right, saturating, shl, shr, strict, sub, wrapping
@@ -59,9 +59,9 @@ from RattleLanguage.Value use Provenance, Value, fits, from_bits, int, width
 from RattleLemmas.Bits use count_low_ones
 from RattleMachine.Thread use Computation
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -79,13 +79,13 @@ IsByMask bit_extract = Unit
 IsByMask _ = ⊥
 
 -- The value is a 128-bit integer with the words of `n`.
-abbrev IsCutFrom : (signed : Bool) → Value → ℤ → Type 0
+abbrev IsCutFrom : (signed : Bol) → Value → ℤ → Type 0
 IsCutFrom signed result n =
     (it : ℤ) × (some (int (long signed) it) ≡ some result)
     × (fits (long signed) it ≡ true)
     × HasWords (word n 0) (word n 1) it
 
-cut_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bool) (result : Value) (n : ℤ)
+cut_in_pair : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bol) (result : Value) (n : ℤ)
     → IsCutFrom signed result n
     → HasWords low high n
     → InPair Public low high result
@@ -93,7 +93,7 @@ cut_in_pair Public low high signed result _ (it, same, does_fit, is_cut) has_wor
     gives_long Public low high signed it result same does_fit
       (has_words.0 ∙ is_cut.0, has_words.1 ∙ is_cut.1)
 
-cut_from_bits : (signed : Bool) (result : Value) (bits : ℕ)
+cut_from_bits : (signed : Bol) (result : Value) (bits : ℕ)
     → bits < 2 ^ 128
     → some (int (long signed) (from_bits (long signed) bits)) ≡ some result
     → IsCutFrom signed result (pos bits)
@@ -101,7 +101,7 @@ cut_from_bits signed _ bits is_small same = (from_bits (long signed) bits, same,
     fits-from_bits (long signed) bits (rw (long_width signed) is_small),
     omega only (is_small, halves_from_bits signed bits is_small))
 
-long_bitwise : (f : (count x y : ℕ) → ℕ) (signed : Bool) (a b : ℤ) (result : Value)
+long_bitwise : (f : (count x y : ℕ) → ℕ) (signed : Bol) (a b : ℤ) (result : Value)
     → let bits = f 128 (modulo a (2 ^ 128)) (modulo b (2 ^ 128)) in
       bits < 2 ^ 128
       → some (int (long signed) (bitwise (f (width (long signed))) (long signed) a b)) ≡ some result
@@ -132,14 +132,14 @@ shift_amount strict ty (pos amount) f result same =
       λ is_long. absurd (cc only (sym (ap (λ it. only_if it (int ty (f amount))) is_long) ∙ same))
 shift_amount _ _ _ _ _ never = absurd (cc only never)
 
-long_amount : (mode : Mode) (signed : Bool) (amount : ℤ) (f : ℕ → ℤ) (result : Value)
+long_amount : (mode : Mode) (signed : Bol) (amount : ℤ) (f : ℕ → ℤ) (result : Value)
     → shift mode (long signed) amount f ≡ some result
     → some (int (long signed) (f (modulo amount 128))) ≡ some result
 long_amount mode signed amount f result same =
     ap (λ it. some (int (long signed) (f (modulo amount it)))) (sym (long_width signed))
     ∙ shift_amount mode (long signed) amount f result same
 
-long_rotation : (signed : Bool) (a amount : ℤ) (result : Value)
+long_rotation : (signed : Bol) (a amount : ℤ) (result : Value)
     → some (rotated (long signed) a amount) ≡ some result
     → IsCutFrom signed result (pos (rotated_right 128 (modulo a (2 ^ 128)) (modulo amount 128)))
 long_rotation signed a amount result same =
@@ -152,7 +152,7 @@ long_rotation signed a amount result same =
         (sym (long_width signed))
       ∙ same)
 
-is_shifted : (operator : BinaryOp) (signed : Bool) (a b : ℤ) (result : Value)
+is_shifted : (operator : BinaryOp) (signed : Bol) (a b : ℤ) (result : Value)
     → is_shift operator ≡ true
     → fits (long signed) a ≡ true
     → int_binary operator (long signed) a b ≡ some result
@@ -162,8 +162,8 @@ is_shifted (shl mode) signed a b result _ _ applies =
     let (low, high) = wrapped_halves signed exact in
     (wrap (long signed) exact, long_amount mode signed b _ result applies,
       fits-wrap (long signed) exact, (sym low, sym high))
-is_shifted (shr mode) signed a b result _ does_fit applies = (floor_div a (2 ^ modulo b 128),
-    long_amount mode signed b _ result applies, fits-floor_div (long signed) a _ does_fit, (refl,
+is_shifted (shr mode) signed a b result _ does_fit applies = (flor_div a (2 ^ modulo b 128),
+    long_amount mode signed b _ result applies, fits-flor_div (long signed) a _ does_fit, (refl,
     refl))
 is_shifted rotate_right signed a b result _ _ applies = long_rotation signed a b result applies
 is_shifted rotate_left signed a b result _ _ applies =
@@ -179,7 +179,7 @@ low_amount b = bit_and-two-pow-sub-one 7 (word b 0) ∙ by_sign b
     by_sign (negsuc _) = omega only
 
 shifts_by_right :
-    (plan : Plan) (depth : ℕ) (operator : BinaryOp) (signed : Bool) (left right : Operand)
+    (plan : Plan) (depth : ℕ) (operator : BinaryOp) (signed : Bol) (left right : Operand)
     (at : Placement) (from to : ℕ)
     → is_shift operator ≡ true
     → PairBinary plan depth operator signed left right at from to
@@ -196,7 +196,7 @@ is_magnitude : (a : ℤ) → negated_if (ltb_ℤ a (pos 0)) a ≡ pos (magnitude
 is_magnitude (pos n) = ap (λ it. negated_if it (pos n)) {y = false} (grind_qf only)
 is_magnitude (negsuc n) = ap (λ it. negated_if it (negsuc n)) {y = true} (grind_qf only)
 
-long_magnitude : (signed : Bool) (a : ℤ)
+long_magnitude : (signed : Bol) (a : ℤ)
     → fits (long signed) a ≡ true
     → magnitude a ≤ cond signed (2 ^ 127) (2 ^ 128 - 1)
 long_magnitude true (pos _) does_fit = grind_qf only does_fit
@@ -266,7 +266,7 @@ few_ones x = omega only (counted_ones 64 x, few_places 64 (bit_at x))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_move_word_by : (mask target : Register) (deposits : Bool) (x y : ℕ)
+  run_move_word_by : (mask target : Register) (deposits : Bol) (x y : ℕ)
       → MoveWordBy mask deposits target at from to
       → (s.register Rax ≡ x) × (s.register mask ≡ y)
       → ((t : Core)
@@ -286,7 +286,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               ∙ ap₂ (λ x y. cond deposits (deposited 64 x y) (extracted 64 x y)) has.0 has.1)))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bool) (a : ℤ)
+    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bol) (a : ℤ)
     (result : Value) where
   pub run_long_abs : (mode : Mode) (source : Operand)
       → PairUnary this.plan scope.depth (abs mode) source at from to
@@ -296,7 +296,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → WithPair scope locals h aim tree to result
       → At aim tree h from s
   run_long_abs mode source code operand is_signed applies rest = assuming λ well_formed _.
-      let by_sign : (it : Bool)
+      let by_sign : (it : Bol)
           → fits (long it) a ≡ true
           → unary_value (abs mode) (int (long it) a) ≡ some result
           → EndsAt true 1 a × (int_result mode (long it) (pos (magnitude a)) ≡ some result) =
@@ -367,7 +367,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 run_narrow_long at to last _ (two_deeper scope.depth) saturating signed signed
                   (a *ℤ b) result code.rest
                   (record {
-                    has_room = has_rows.has_room;
+                    has_rom = has_rows.has_rom;
                     each = λ i is_inside. has_rows.each i is_inside ∙ product_words a b i is_inside;
                   })
                   (product_ends signed a b operands.first.does_fit operands.does_fit)

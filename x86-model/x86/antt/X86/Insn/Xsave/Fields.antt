@@ -13,7 +13,7 @@ use X86.Config.Config.{CpuModel, CpuModel-has}
 use X86.Config.Feature.{la57, misalignedSse, x87NoSelectors}
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, [], addNat, divNat, eqBits, mulNat, ofDiscrete, true, !◌,
+  Bol, DecidableEq, List, Nat, [], addNat, divNat, eqBits, mulNat, ofDiscrete, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Msr.CetMsr
@@ -189,7 +189,7 @@ XsaveField-vectors start first count lo len =
       (List.range count)
 
 -- Registers the model does not hold. Restoring a value that is not `modelled` is stuck.
-unfoldable pub XsaveField-absent : (bytes : Nat) (modelled : Bits 512 → Bool) → XsaveField
+unfoldable pub XsaveField-absent : (bytes : Nat) (modelled : Bits 512 → Bol) → XsaveField
 XsaveField-absent bytes modelled = record {
   offset = 0;
   bytes = bytes;
@@ -286,7 +286,7 @@ XsaveComponent-number tilecfg = 17
 XsaveComponent-number tiledata = 18
 XsaveComponent-number apx = 19
 
-unfoldable pub XsaveComponent-isIn : (k : XsaveComponent) (set : Bits 64) → Bool
+unfoldable pub XsaveComponent-isIn : (k : XsaveComponent) (set : Bits 64) → Bol
 XsaveComponent-isIn k set = Bits.bit set (XsaveComponent-number k)
 
 unfoldable pub XsaveComponent-among : (set : Bits 64) → List XsaveComponent
@@ -298,7 +298,7 @@ unfoldable pub XsaveComponent-toBits : (ks : List XsaveComponent) → Bits 64
 XsaveComponent-toBits ks = Bits.ofFlags 64 (List.map (λ k. (XsaveComponent-number k, true)) ks)
 
 -- The model keeps the component's state. It keeps none for monitoring and power controls.
-unfoldable pub XsaveComponent-tracked : (k : XsaveComponent) → Bool
+unfoldable pub XsaveComponent-tracked : (k : XsaveComponent) → Bol
 XsaveComponent-tracked k = ! List.contains [ pt, hdc, lbr, hwp ] k
 
 -- Offsets are from the start of the component. The x87 stack is restored after the word that
@@ -343,7 +343,7 @@ XsaveComponent-fields a k =
     List.map (λ (c : XsaveField). record c { offset = XsaveComponent-start a k + c.offset })
       (XsaveComponent-contents a k)
 
-unfoldable pub XsaveComponent-agrees : (a : XsaveView) (r s : Regs) (k : XsaveComponent) → Bool
+unfoldable pub XsaveComponent-agrees : (a : XsaveView) (r s : Regs) (k : XsaveComponent) → Bol
 XsaveComponent-agrees a r s k =
     List.all
       (XsaveComponent-contents (record a { pointers = b32 }) k
@@ -354,9 +354,9 @@ unfoldable pub XsaveView-extent : (a : XsaveView) (set : Bits 64) → Nat
 XsaveView-extent a set = XsaveFormat-extent a.format a.cpu set
 
 -- The standard layout moves MXCSR whenever SSE or AVX state is requested.
-unfoldable pub XsaveView-looseFields :
+unfoldable pub XsaveView-loseFields :
     (a : XsaveView) (requested : List XsaveComponent) → List XsaveField
-XsaveView-looseFields a requested =
+XsaveView-loseFields a requested =
     if ! XsaveFormat-isCompacted a.format && List.any requested (List.contains [ sse, avx ])
     then [ XsaveField-mxcsr a.cpu ]
     else []

@@ -26,7 +26,7 @@ const MOST_FINISHED: u32 = 1000;
 const COST_PER_CALL: u32 = 1500;
 
 impl<'p, 'l> Advisor<'p, 'l> {
-    /// For the calls in the loops of a function that has been optimized.
+    /// For the calls in the lops of a function that has been optimized.
     pub fn again(
         plan: &'p Plan<'l>,
         finished: &'p [Option<&'p Finished>],
@@ -48,7 +48,7 @@ impl<'p, 'l> Advisor<'p, 'l> {
     }
 
     /// The new locals are worth a whole run.
-    pub fn note_promoted(&mut self, has_promoted: bool) {
+    pub fn note_promoted(&mut self, has_promoted: bol) {
         if has_promoted {
             self.passes = self.passes.saturating_add(self.passes_held);
             self.passes_held = 0;
@@ -56,7 +56,7 @@ impl<'p, 'l> Advisor<'p, 'l> {
     }
 
     /// The passes go over the whole function again.
-    pub(super) fn is_worth_run(&self, offers: &[Offer], own: u32) -> bool {
+    pub(super) fn is_worth_run(&self, offers: &[Offer], own: u32) -> bol {
         if !self.is_again() {
             return true;
         }
@@ -69,7 +69,7 @@ impl<'p, 'l> Advisor<'p, 'l> {
         own <= paid
     }
 
-    pub(super) fn is_again(&self) -> bool {
+    pub(super) fn is_again(&self) -> bol {
         !self.callers.is_empty()
     }
 
@@ -100,7 +100,7 @@ impl<'p, 'l> Advisor<'p, 'l> {
     }
 
     /// A copy of a shared callee has to run on each turn, and mustn't be a slow way that was left.
-    pub(super) fn stays_again(&mut self, site: &Site, source: &Finished, price: u32) -> bool {
+    pub(super) fn stays_again(&mut self, site: &Site, source: &Finished, price: u32) -> bol {
         let Some(callee) = self.plan.find(site.callee) else {
             return true;
         };

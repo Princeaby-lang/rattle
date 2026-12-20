@@ -18,7 +18,7 @@ def relativeTarget (size : Size) (offset : Bits 64) : Sem (Bits size.bits) := do
 
 def jumpTo (size : Size) (target : Bits size.bits) : Sem Unit := jump (Bits.zext 64 target)
 
-def jumpIf (taken : Bool) (size : Size) (offset : Bits 64) : Sem Unit := do
+def jumpIf (taken : Bol) (size : Size) (offset : Bits 64) : Sem Unit := do
   let r ← regs
   when taken do
     whenShownIf .lastBranchFaults (!r.in64BitMode && r.rip == Bits.zext 64 r.cs.limit + 1#64) gp
@@ -28,7 +28,7 @@ def jumpIf (taken : Bool) (size : Size) (offset : Bits 64) : Sem Unit := do
 def shadowBits (size : Size) : Nat := max 32 size.bits
 
 /-- `guard` runs before the ordinary push, perhaps after the push to the shadow stack. -/
-def pushReturn (size : Size) (shadowed : Bool) (guard : Sem Unit) : Sem Unit := do
+def pushReturn (size : Size) (shadowed : Bol) (guard : Sem Unit) : Sem Unit := do
   let r ← regs
   let next := Bits.zext size.bits r.rip
   let slot := Bits.ofNat 64 (shadowBits size / 8)
@@ -70,7 +70,7 @@ def popAtFault (size : Size) (check : Sem Unit) : Sem Unit := do
     persist fun s => { s with ssp := ssp }))
 
 /-- A bad target faults before or after the push, or once the stack slot is checked. -/
-def callTo (size : Size) (target : Bits size.bits) (shadowed : Bool) : Sem Unit := do
+def callTo (size : Size) (target : Bits size.bits) (shadowed : Bol) : Sem Unit := do
   let check := checkTarget (Bits.zext 64 target)
   let early := beforeFault check (whenShown .badCallChecksStack (void (stackSlot size.bits 1)))
   pushReturn size shadowed (unlessShown .badCallPushes early)
@@ -80,15 +80,15 @@ def callTo (size : Size) (target : Bits size.bits) (shadowed : Bool) : Sem Unit 
 def Tracking.apply (t : Tracking) : Sem Unit := do
   when (t == .tracked || !(← regs).cetControl.noTrackEn) waitUnlessSuppressed
 
-def Branch.conditional : Branch → Bool
-  | .jcc _ _ _ | .jrcxz _ _ _ | .loop _ _ _ _ => true
+def Branch.conditional : Branch → Bol
+  | .jcc _ _ _ | .jrcxz _ _ _ | .lop _ _ _ _ => true
   | _ => false
 
-/-- Whether the instruction branches. A loop has already counted down. -/
-def Branch.taken : Branch → Sem Bool
+/-- Whether the instruction branches. A lop has already counted down. -/
+def Branch.taken : Branch → Sem Bol
   | .jcc cond _ _ => do return cond.holds (← regs).flags
   | .jrcxz counter _ _ => do return (← readGpr counter.size .rcx).toNat == 0
-  | .loop op counter _ _ => do
+  | .lop op counter _ _ => do
     pure ((← readGpr counter.size .rcx).toNat != 0 && op.continues (← regs).flags)
   | .jmp _ _ | .jmpabs _ | .jmpIndirect _ _ _ | .call _ _ | .callIndirect _ _ _ | .ret _ _ =>
     pure true
@@ -96,7 +96,7 @@ def Branch.taken : Branch → Sem Bool
 def Branch.run (i : Branch) : Sem Unit :=
   match i with
   | .jcc _ size offset | .jrcxz _ size offset => do jumpIf (← i.taken) size.size offset
-  | .loop _ counter size offset => do
+  | .lop _ counter size offset => do
     writeGpr counter.size .rcx ((← readGpr counter.size .rcx) - 1#counter.bits)
     jumpIf (← i.taken) size.size offset
   | .jmp size offset => do jumpTo size.size (← relativeTarget size.size offset)

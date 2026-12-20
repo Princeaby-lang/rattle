@@ -9,7 +9,7 @@ from RattleDenotation.Operations use
     AtomicOp, Request, RequestAnswer, atomic, atomic_store, await_reply, fence, find_thread_local,
     plain, remap_pages, wait, wake
 from RattleDenotation.Platform use
-    Buffer, Event, Exchange, Footprint, OpenCall, SystemCall, SystemRequest, requested
+    Buffer, Event, Exchange, Fotprint, OpenCall, SystemCall, SystemRequest, requested
 from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use
@@ -31,29 +31,29 @@ from RattleMemory.Memory use
     pointer_into, store_bytes
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
-from RattleMirOptimizer.BlockIds use CallsIgnoreIds, KeepsApart, in_byte, in_footprint, map_some
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use
+from RattleMirOptimizer.BlockIds use CallsIgnoreIds, KeepsApart, in_byte, in_fotprint, map_some
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use
     bytes_reply, memory_reply, no_reply, pointer_reply, request_reply
-from RattleMirOptimizer.Proofs.Hiding.Fixed use Fixes, fixed_buffers, known_bytes, known_list
-from RattleMirOptimizer.Proofs.Hiding.Known use
+from RattleMirOptimizer.Profs.Hiding.Fixed use Fixes, fixed_buffers, known_bytes, known_list
+from RattleMirOptimizer.Profs.Hiding.Known use
     bytes_within, named_within, overwrite_is_known, pointer_within, values_within
-from RattleMirOptimizer.Proofs.Hiding.Later use
+from RattleMirOptimizer.Profs.Hiding.Later use
     Answer, EndsBlock, Later, after_answer, both_store, later_still, unchanged, weaker, with_memory
-from RattleMirOptimizer.Proofs.Hiding.Memories use
+from RattleMirOptimizer.Profs.Hiding.Memories use
     After, Holds, KeepsPrivate, SameButPrivate, allocating, hidden_allocation, loading, same_find,
     same_operation
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     AreNamed, Known, KnowsAtomic, KnowsBytes, KnowsMemoryOp, KnowsPointer, KnowsReply, KnowsRequest,
     KnowsValues, ends_storage
-from RattleMirOptimizer.Proofs.Hiding.Tidy use
+from RattleMirOptimizer.Profs.Hiding.Tidy use
     AreKnown, StaysTidy, Tidy, after_same, both_insert, both_note, both_record, current_is_known,
     found_is_known, place_is_known, plain_bytes, replaced, same_messages, tidy_within, was_assumed,
     was_found, when_done, written_is_known
-from RattleMirOptimizer.Proofs.Programs.Histories use
+from RattleMirOptimizer.Profs.Programs.Histories use
     Mirrors, both_done, mirrors_after, mirrors_bind
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -281,7 +281,7 @@ mod _ (chip : Target) (me : ℕ) {known : Known} (w : World) (m : Memory)
   answered _ (atomic_store _) _ _ _ _ _ = tt
   answered _ _ _ _ _ _ p = p
 
-  hidden_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool) (age : ℕ)
+  hidden_wait : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol) (age : ℕ)
       → KnowsPointer known pointer
       → Mirrors
           (Answer (λ (_ : Unit {0}). no_reply) known m)
@@ -603,8 +603,8 @@ mod _ (chip : Target) (me : ℕ) {known : Known} (w : World) (m : Memory)
                 (load list.start list.size 1) tt (inl is_named.0))
               _ _
               λ bytes w' m' first is_known.
-                when_done (required (row.footprint header bytes operands)) _ _
-                  λ footprint has_footprint.
+                when_done (required (row.fotprint header bytes operands)) _ _
+                  λ fotprint has_fotprint.
                     let still_named =
                       values_within early.more first.more first.within (to_values operands)
                         early_named in
@@ -612,25 +612,25 @@ mod _ (chip : Target) (me : ℕ) {known : Known} (w : World) (m : Memory)
                       bytes_within early.more first.more first.within header header_is_known in
                     let fixed =
                       λ (f : BlockId → BlockId) (apart : KeepsApart f) (fixes : Fixes first.more f).
-                        some-injective footprint (in_footprint f footprint) (
-                          sym (was_found _ footprint has_footprint)
-                          ∙ ap (λ it. row.footprint it bytes operands)
+                        some-injective fotprint (in_fotprint f fotprint) (
+                          sym (was_found _ fotprint has_fotprint)
+                          ∙ ap (λ it. row.fotprint it bytes operands)
                               (known_bytes first.more f fixes header still_known)
-                          ∙ ap₂ (row.footprint λ i. in_byte f (header i))
+                          ∙ ap₂ (row.fotprint λ i. in_byte f (header i))
                               (known_bytes first.more f fixes bytes is_known)
                               (known_list first.more f fixes operands still_named)
                           ∙ (ignores f apart).2 header bytes
-                          ∙ ap (map_some (in_footprint f)) (was_found _ footprint has_footprint)) in
+                          ∙ ap (map_some (in_fotprint f)) (was_found _ fotprint has_fotprint)) in
                     after_answer (λ (_ : List (List ℕ)). no_reply)
-                      (hidden_sent chip me junk footprint.sent first.more w' m' first.same
+                      (hidden_sent chip me junk fotprint.sent first.more w' m' first.same
                         first.tidy
-                        (fixed_buffers first.more footprint.sent
-                          λ f a b. ap (λ (it : Footprint). it.sent) (fixed f a b)))
+                        (fixed_buffers first.more fotprint.sent
+                          λ f a b. ap (λ (it : Fotprint). it.sent) (fixed f a b)))
                       _ _
                       λ sent _ _ second _. mirrors_after (require (row.accepts sent)) _ _ λ _.
                         let request : SystemRequest = record {
                           name = name;
-                          arguments = footprint.arguments;
+                          arguments = fotprint.arguments;
                           sent = sent;
                         } in
                         let both = later_still early (later_still first second) in
@@ -646,6 +646,6 @@ mod _ (chip : Target) (me : ℕ) {known : Known} (w : World) (m : Memory)
                             keeps = both.keeps;
                             tidy = both.tidy;
                           },
-                          named_within first.more second.more second.within footprint.filled (
-                            fixed_buffers first.more footprint.filled
-                              λ f a b. ap (λ (it : Footprint). it.filled) (fixed f a b)))
+                          named_within first.more second.more second.within fotprint.filled (
+                            fixed_buffers first.more fotprint.filled
+                              λ f a b. ap (λ (it : Fotprint). it.filled) (fixed f a b)))

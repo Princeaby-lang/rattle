@@ -6,33 +6,33 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Meaning use State, value
-from Rattle.flat_ir.specs.Program use IsLoop, Placement, Program, is_jump_to, op_at, third
+from Rattle.flat_ir.specs.Program use IsLop, Placement, Program, is_jump_to, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
-abbrev pub is_set_of : (variable : ℕ) → Op → Bool
+abbrev pub is_set_of : (variable : ℕ) → Op → Bol
 is_set_of variable op = elim op.kind [ Kind.Set ↦ eqb op.c variable | _ ↦ false ]
 
 -- Jumps may land here.
-abbrev pub is_landing : Op → Bool
-is_landing op = elim op.kind [ Kind.Label ↦ true | Kind.Loop ↦ true | _ ↦ false ]
+abbrev pub is_landing : Op → Bol
+is_landing op = elim op.kind [ Kind.Label ↦ true | Kind.Lop ↦ true | _ ↦ false ]
 
 mod _ (program : Program) where
-  -- No loop that starts from here on sets the variable.
+  -- No lop that starts from here on sets the variable.
   abbrev pub IsNeverSet : (variable from : ℕ) → Type 0
   IsNeverSet variable from =
       (label start end position : ℕ)
-      → IsLoop program label start end
+      → IsLop program label start end
       → (from ≤ start) × (start < position) × (position ≤ end)
       → is_set_of variable (op_at program position) ≡ false
 
-  -- What a loop that starts from here on is trusted to leave alone.
-  abbrev pub Lasts : (is_checked : Bool) (variable from : ℕ) → Type 0
+  -- What a lop that starts from here on is trusted to leave alone.
+  abbrev pub Lasts : (is_checked : Bol) (variable from : ℕ) → Type 0
   Lasts true variable from = IsNeverSet variable from
   Lasts false _ _ = Unit
 
@@ -46,7 +46,7 @@ mod _ (program : Program) where
         → IsDead (suc position)
 
   -- Unchecked, it says only that every way here has set the variable to the value, or read it.
-  pub data IsTracked (is_checked : Bool) (variable known : ℕ) : (position : ℕ) → Type 0 where
+  pub data IsTracked (is_checked : Bol) (variable known : ℕ) : (position : ℕ) → Type 0 where
     unreached : {position : ℕ} → IsDead position → IsTracked is_checked variable known position
     was_set : {position : ℕ}
         → is_set_of variable (op_at program position) ≡ true
@@ -68,7 +68,7 @@ mod _ (program : Program) where
             → IsTracked is_checked variable known from)
         → IsTracked is_checked variable known (suc position)
     entered : {position : ℕ}
-        → (op_at program position).kind ≡ Kind.Loop
+        → (op_at program position).kind ≡ Kind.Lop
         → IsTracked is_checked variable known position
         → (known < position) × Lasts is_checked variable position
         → IsTracked is_checked variable known (suc position)
@@ -76,7 +76,7 @@ mod _ (program : Program) where
   abbrev pub IsKnown : (variable known position : ℕ) → Type 0
   IsKnown = IsTracked true
 
-  -- Every way to the position passes the operation that makes the value. A loop is entered from
+  -- Every way to the position passes the operation that makes the value. A lop is entered from
   -- above only, so a jump back adds no way.
   pub data IsAvailable (index : ℕ) : (position : ℕ) → Type 0 where
     is_any : {position : ℕ} → index ≡ 0 → IsAvailable index position
@@ -110,9 +110,9 @@ mod _ (program : Program) where
       pub are_earlier :
           (variable known : ℕ) → IsKnown variable known now.position → known < now.position
       pub is_live : ¬ (IsDead now.position)
-      -- What is known at the top of a loop holds throughout.
-      pub in_loops : (label start end variable known : ℕ)
-          → IsLoop program label start end
+      -- What is known at the top of a lop holds throughout.
+      pub in_lops : (label start end variable known : ℕ)
+          → IsLop program label start end
           → (start < now.position) × (now.position ≤ end)
           → IsKnown variable known (suc start)
           → Holds variable known

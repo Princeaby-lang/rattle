@@ -4,7 +4,7 @@
 //! Associated types that take types.
 //!
 //! The type, and the witness and members of each of its bounds, have a slot that is a function of the
-//! arguments. A family's witness at some arguments is a *root*, and each use makes a new one.
+//! arguments. A family's witness at some arguments is a *rot*, and each use makes a new one.
 
 use super::evaluating::{At, Frame, Next, Task, UseOfBound, start_bound};
 use super::{Ancestors, Arguments, Form, Scope, Slot, Sort, Value, fixed_part, then};
@@ -14,14 +14,14 @@ use base::checked;
 use stack::{Stack, Step, run};
 use types::{BoundRef, FAMILY_TYPE, FamilyRef, HeadRef, PartRef, TraitImplRef, TraitRef, TypeRef};
 
-/// A root, or something that comes from one.
+/// A rot, or something that comes from one.
 #[derive(Clone, Drop)]
 pub struct Applied<'a> {
     pub(super) value: Value<'a>,
-    pub root: Value<'a>,
-    /// That of its slots. The parts that lead to it from the root start at `from_root`.
+    pub rot: Value<'a>,
+    /// That of its slots. The parts that lead to it from the rot start at `from_rot`.
     pub path: Vec<u32>,
-    pub from_root: usize,
+    pub from_rot: usize,
 }
 
 /// A part of a witness that is such a family.
@@ -47,27 +47,27 @@ impl<'a> TypeFamily<'a> {
     }
 }
 
-/// A root whose parts from `index` on are still to be started.
+/// A rot whose parts from `index` on are still to be started.
 #[derive(Drop)]
-pub(crate) struct RootParts<'c, 'a> {
-    root: Applied<'a>,
+pub(crate) struct RotParts<'c, 'a> {
+    rot: Applied<'a>,
     own: Vec<Value<'a>>,
     inside: At<'c, 'a>,
     parts: Vec<PartRef<'a>>,
     index: usize,
 }
 
-/// A bound whose witness will come from a root.
+/// A bound whose witness will come from a rot.
 #[derive(Drop)]
-pub(crate) struct BoundOfRoot<'a> {
+pub(crate) struct BoundOfRot<'a> {
     bound: BoundRef<'a>,
-    root: Value<'a>,
+    rot: Value<'a>,
     path: Vec<u32>,
-    from_root: usize,
+    from_rot: usize,
     ghost has_path: { 0 < length path },
 }
 
-/// The witness of a `BoundOfRoot`, whose parts from `index` on are still to be started.
+/// The witness of a `BoundOfRot`, whose parts from `index` on are still to be started.
 #[derive(Drop)]
 pub(crate) struct AppliedParts<'c, 'a> {
     witness: Applied<'a>,
@@ -93,17 +93,17 @@ struct OpenBound<'a> {
 }
 
 impl<'a> Applied<'a> {
-    fn bound_of_part(&self, bound: BoundRef<'a>, index: usize) -> BoundOfRoot<'a> {
-        BoundOfRoot {
+    fn bound_of_part(&self, bound: BoundRef<'a>, index: usize) -> BoundOfRot<'a> {
+        BoundOfRot {
             bound,
-            root: self.root.clone(),
+            rot: self.rot.clone(),
             path: then(&self.path, checked::to_u32(index)),
-            from_root: self.from_root,
+            from_rot: self.from_rot,
         }
     }
 }
 
-impl<'a> BoundOfRoot<'a> {
+impl<'a> BoundOfRot<'a> {
     pub(super) fn start<'c>(self, at: At<'c, 'a>) -> Next<'c, 'a> {
         start_bound(self.bound, at, UseOfBound::Apply(self))
     }
@@ -169,13 +169,13 @@ impl<'a> Scope<'a> {
         self.applied.iter().find(|it| it.value.is(value)).cloned()
     }
 
-    /// A root's family, its outer witness, and then its own arguments.
-    pub fn arguments_of_root(
+    /// A rot's family, its outer witness, and then its own arguments.
+    pub fn arguments_of_rot(
         &mut self,
-        root: &Value<'a>,
+        rot: &Value<'a>,
     ) -> Result<(FamilyRef<'a>, Value<'a>, Vec<Value<'a>>), Error> {
-        let (of, at) = self.bound_of(root)?;
-        split_root(of, at)
+        let (of, at) = self.bound_of(rot)?;
+        split_rot(of, at)
     }
 
     pub(crate) fn slot_at(&self, sort: Sort, path: &[u32]) -> Result<Slot, Error> {
@@ -186,11 +186,11 @@ impl<'a> Scope<'a> {
             .ok_or(Error::BoundsOutOfOrder)
     }
 
-    pub fn root(&mut self, of: &TypeFamily<'a>, own: &[Value<'a>]) -> Result<Value<'a>, Error> {
-        run(self, Task::Root(of.clone(), own.to_vec()))
+    pub fn rot(&mut self, of: &TypeFamily<'a>, own: &[Value<'a>]) -> Result<Value<'a>, Error> {
+        run(self, Task::Rot(of.clone(), own.to_vec()))
     }
 
-    pub(super) fn start_root<'c>(
+    pub(super) fn start_rot<'c>(
         &mut self,
         of: TypeFamily<'a>,
         own: Vec<Value<'a>>,
@@ -221,19 +221,19 @@ impl<'a> Scope<'a> {
         at.values.push(outer);
         let self_type = at.values[0].clone();
         at.values.extend_from_slice(&own);
-        let root = self.add_node(Form::Assumed(family.as_trait()), at.clone(), &[]);
+        let rot = self.add_node(Form::Assumed(family.as_trait()), at.clone(), &[]);
         let applied = Applied {
-            value: root.clone(),
-            root: root.clone(),
-            from_root: path.len(),
+            value: rot.clone(),
+            rot: rot.clone(),
+            from_rot: path.len(),
             path,
         };
-        self.add_part(&root, self_type);
+        self.add_part(&rot, self_type);
         self.applied.push(applied.clone());
-        at.values.push(root);
+        at.values.push(rot);
 
-        self.next_part_of_root(RootParts {
-            root: applied,
+        self.next_part_of_rot(RotParts {
+            rot: applied,
             own,
             inside: At::made(at),
             parts: family.as_trait().parts(),
@@ -241,20 +241,20 @@ impl<'a> Scope<'a> {
         })
     }
 
-    fn next_part_of_root<'c>(&mut self, mut it: RootParts<'c, 'a>) -> Result<Next<'c, 'a>, Error> {
+    fn next_part_of_rot<'c>(&mut self, mut it: RotParts<'c, 'a>) -> Result<Next<'c, 'a>, Error> {
         while let Some(part) = it.parts.get(it.index).copied() {
             let index = it.index;
             it.index += 1;
 
             if let PartRef::Witness(bound) = part {
-                let inner = it.root.bound_of_part(bound, index);
+                let inner = it.rot.bound_of_part(bound, index);
                 return Ok(Step::Call(
                     Task::AppliedBound(inner, it.inside.clone()),
-                    Frame::PartOfRoot(it),
+                    Frame::PartOfRot(it),
                 ));
             }
 
-            let path = then(&it.root.path, checked::to_u32(index));
+            let path = then(&it.rot.path, checked::to_u32(index));
             let slot = self.slot_at(Sort::Family, &path)?;
             let value = self.add_node(
                 Form::Variable(slot),
@@ -267,39 +267,39 @@ impl<'a> Scope<'a> {
             );
             self.applied.push(Applied {
                 value: value.clone(),
-                root: it.root.value.clone(),
+                rot: it.rot.value.clone(),
                 path,
-                from_root: it.root.from_root,
+                from_rot: it.rot.from_rot,
             });
-            self.add_part(&it.root.value, value);
+            self.add_part(&it.rot.value, value);
         }
-        Ok(Step::Done(Ok(it.root.value.clone())))
+        Ok(Step::Done(Ok(it.rot.value.clone())))
     }
 
-    pub(super) fn after_part_of_root<'c>(
+    pub(super) fn after_part_of_rot<'c>(
         &mut self,
-        it: RootParts<'c, 'a>,
+        it: RotParts<'c, 'a>,
         part: Value<'a>,
     ) -> Result<Next<'c, 'a>, Error> {
-        self.add_part(&it.root.value, part);
-        self.next_part_of_root(it)
+        self.add_part(&it.rot.value, part);
+        self.next_part_of_rot(it)
     }
 
     pub(super) fn after_applied_bound<'c>(
         &mut self,
-        it: BoundOfRoot<'a>,
+        it: BoundOfRot<'a>,
         at: At<'c, 'a>,
         self_type: Value<'a>,
         mut inside: Arguments<'a>,
     ) -> Result<Next<'c, 'a>, Error> {
-        let BoundOfRoot {
+        let BoundOfRot {
             bound,
-            root,
+            rot,
             path,
-            from_root,
+            from_rot,
         } = it;
         // These witnesses get no slots, so the limit in `add_slot` doesn't cover them.
-        if self.applied.iter().filter(|it| it.root.is(&root)).count()
+        if self.applied.iter().filter(|it| it.rot.is(&rot)).count()
             >= self.items.get().limits().max_implied_bounds
         {
             return Err(Error::Reached(limits::Limit::ImpliedBounds));
@@ -307,9 +307,9 @@ impl<'a> Scope<'a> {
 
         let witness = Applied {
             value: self.add_node(Form::Assumed(bound.of), inside.clone(), &[]),
-            root,
+            rot,
             path,
-            from_root,
+            from_rot,
         };
         self.applied.push(witness.clone());
         inside.values.push(witness.value.clone());
@@ -338,7 +338,7 @@ impl<'a> Scope<'a> {
 
         let index = it.index;
         let Some(next) = it.parts.get(index).copied() else {
-            self.add_applied_route(&it.witness.value, &it.witness.root, &it.witness.path);
+            self.add_applied_route(&it.witness.value, &it.witness.rot, &it.witness.path);
             return Ok(Step::Done(Ok(it.witness.value.clone())));
         };
         it.index += 1;
@@ -358,7 +358,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether a witness comes from this part of another witness of its trait.
-    fn is_inside_part(&self, witness: &Applied<'a>, index: usize) -> bool {
+    fn is_inside_part(&self, witness: &Applied<'a>, index: usize) -> bol {
         for outer in &self.applied {
             if let (Form::Assumed(of), Form::Assumed(other)) = (
                 witness.value.form(),
@@ -367,7 +367,7 @@ impl<'a> Scope<'a> {
                 && let Some(part) = witness.path.get(outer.path.len())
                 && of.id() == other.id()
                 && *part as usize == index
-                && outer.root.is(&witness.root)
+                && outer.rot.is(&witness.rot)
                 && witness.path.starts_with(&outer.path)
             {
                 return true;
@@ -488,8 +488,8 @@ impl<'a> Scope<'a> {
     }
 }
 
-/// Takes apart the arguments of a root's trait.
-pub(crate) fn split_root<'a>(
+/// Takes apart the arguments of a rot's trait.
+pub(crate) fn split_rot<'a>(
     of: TraitRef<'a>,
     mut at: Arguments<'a>,
 ) -> Result<(FamilyRef<'a>, Value<'a>, Vec<Value<'a>>), Error> {

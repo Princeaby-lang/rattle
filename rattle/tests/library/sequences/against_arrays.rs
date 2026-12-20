@@ -4,13 +4,13 @@
 struct Meters(u8);
 
 impl PartialEq<u8> for Meters {
-    fn eq(&self, other: &u8) -> bool {
+    fn eq(&self, other: &u8) -> bol {
         self.0 == *other
     }
 }
 
 /// The bound needs an impl, where a bare `==` would coerce the array to a slice.
-fn answers<A: PartialEq<B>, B>(left: A, right: B) -> (bool, bool) {
+fn answers<A: PartialEq<B>, B>(left: A, right: B) -> (bol, bol) {
     (left == right, left != right)
 }
 

@@ -25,10 +25,10 @@ from Rattle.flat_rules.specs.Lockstep use
 from Rattle.flat_rules.specs.Rebuilt use Choice, IsRebuilding, Plan, Stays
 from Rattle.flat_stages.specs.Building use IsMore, IsSound, Slides, stays as at_once
 from Rattle.flat_stages.specs.Stages use HidesUnused
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -79,7 +79,7 @@ mod _ (it : Case) where
   Has index word t =
       HasMoreAs (is_float_value it.old it.placement index) word
         (value it.whole it.placement t (it.plan.value index))
-      × ((is_float : Bool)
+      × ((is_float : Bol)
           → is_as it.old it.placement is_float index ≡ true
           → is_as it.whole it.placement is_float (it.plan.value index) ≡ true)
 
@@ -304,7 +304,7 @@ mod _ (it : Case) where
 
   pub values_stay : {s t : State} (later ready : State)
       → Fell s t
-      → ¬ (kind_at it.old s.position ≡ Kind.Loop)
+      → ¬ (kind_at it.old s.position ≡ Kind.Lop)
       → ((index : ℕ) → ¬ (index ≡ s.position) → later.values index ≡ s.values index)
       → ((index : ℕ) → index < t.position → ready.values index ≡ t.values index)
         × (ready.base ≡ t.base)
@@ -313,7 +313,7 @@ mod _ (it : Case) where
           → later.values s.position ≡ some word
           → Has s.position word ready)
       → HasValues later ready
-  values_stay {s} {t} later ready it_fell no_loop same (kept, base) own index word stays found =
+  values_stay {s} {t} later ready it_fell no_lop same (kept, base) own index word stays found =
       by_test (eqb index s.position)
         (λ equal.
           let here : index ≡ s.position = grind_qf only equal in
@@ -322,7 +322,7 @@ mod _ (it : Case) where
           let was = sym (same index (grind_qf only differs)) ∙ found in
           let (more, sides) = it_fell.is_alike.values index word stays was in
           let early =
-            are_before it.old it.placement it.symbol it.are_shaped.0 s it_fell.is_sound no_loop
+            are_before it.old it.placement it.symbol it.are_shaped.0 s it_fell.is_sound no_lop
               index word was in
           let placed =
             it.is_rebuilding.are_early index s.position (stays.0, inl stays.1) early
@@ -333,7 +333,7 @@ mod _ (it : Case) where
               more,
             sides)
 
-  -- ## The top of a loop
+  -- ## The top of a lop
 
   pub values_before : (s t : State)
       → HasValues s t

@@ -19,8 +19,8 @@ use antt_terms::native::NativeRegistry;
 use antt_terms::trust::TrustedAdmission;
 use antt_terms::{Globals, StackBudget};
 use antt_text::binary::{NodeLists, Source, encode_with};
-use antt_text::door::client::Client;
-use antt_text::{Item, Pool, Session};
+use antt_text::dor::client::Client;
+use antt_text::{Item, Pol, Session};
 use common::*;
 
 /// What a body holds after its items. The program reads none of it, and the digest leaves out what the module shows.
@@ -43,7 +43,7 @@ fn session(how: Written, stack: StackBudget) -> Globals {
     let g = g.before(TrustedAdmission::granted_by_the_user(), judge);
     let mut g = Session::with_globals(g).into_globals();
     if how == Written::OverTheBuiltIn {
-        built_in::load(&mut g, &Pool::new(0)).expect("it is checked");
+        built_in::load(&mut g, &Pol::new(0)).expect("it is checked");
     }
     g
 }

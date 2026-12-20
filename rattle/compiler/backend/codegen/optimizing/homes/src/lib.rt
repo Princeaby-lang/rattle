@@ -37,17 +37,17 @@ pub struct Cut {
     pub size: u64,
     /// How many registers its scalars take.
     pub pieces: u64,
-    pub has_float: bool,
-    pub is_vector: bool,
+    pub has_float: bol,
+    pub is_vector: bol,
 }
 
 /// What is known of the storage that each local points to. A list may end early.
 #[derive(Clone, Copy)]
 pub struct Storages<'a> {
     /// Nothing names it.
-    pub unread: &'a [bool],
+    pub unread: &'a [bol],
     /// It may lie in the spot of this spare local.
-    pub roots: &'a [Option<Local>],
+    pub rots: &'a [Option<Local>],
     /// Its size, if its first statement fills it, and otherwise 0.
     pub filled: &'a [u64],
 }
@@ -80,7 +80,7 @@ pub enum Spot {
 pub struct Plan {
     pub spots: Vec<Spot>,
     /// The size of the part of the frame that locals share.
-    pub room: u64,
+    pub rom: u64,
     /// The locals that share memory and are needed where paths meet, with the first meeting last.
     pub lasting: Vec<Vec<Local>>,
 }
@@ -99,18 +99,18 @@ pub fn plain(cuts: &[Cut]) -> Plan
     }
     Plan {
         spots,
-        room: 0,
+        rom: 0,
         lasting: Vec::new(),
     }
 }
 
-/// The same, but the spare locals, which then have no use, take no room.
-pub fn plain_beside(cuts: &[Cut], roots: &[Option<Local>]) -> Plan
+/// The same, but the spare locals, which then have no use, take no rom.
+pub fn plain_beside(cuts: &[Cut], rots: &[Option<Local>]) -> Plan
     ensures { length result.spots ≡ length cuts.now }
 {
     let mut plan = plain(cuts);
-    for &root in roots {
-        if let Some(spare) = root
+    for &rot in rots {
+        if let Some(spare) = rot
             && (spare as usize) < cuts.len()
         {
             plan.spots[spare as usize] = Spot::Relay;
@@ -125,7 +125,7 @@ pub fn plan(function: &Function<'_>, layouts: &Layouts<'_>, cuts: &[Cut]) -> Pla
 {
     let storages = Storages {
         unread: &[],
-        roots: &[],
+        rots: &[],
         filled: &[],
     };
     plan_knowing(function, layouts, cuts, &storages)
@@ -152,7 +152,7 @@ pub fn plan_knowing(
     } = survey::examine(function, layouts, cuts, storages);
 
     lives::find(&mut rows, &flow);
-    choice::choose(&mut rows, &mut links, &calls);
+    choice::chose(&mut rows, &mut links, &calls);
     lending::lend(&mut rows, &mut links, &lending::in_order(louds));
     let mut classes = classes::unite(&rows, &mut links);
     if classes::mark_missed(&rows, &classes, &mut links) {
@@ -162,7 +162,7 @@ pub fn plan_knowing(
     packing::pack(&rows, &classes, flow.meetings)
 }
 
-pub fn has_large(cuts: &[Cut]) -> bool {
+pub fn has_large(cuts: &[Cut]) -> bol {
     for cut in cuts {
         if cut.size > LARGEST_PAIR {
             return true;

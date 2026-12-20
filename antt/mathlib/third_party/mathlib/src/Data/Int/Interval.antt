@@ -48,7 +48,7 @@ from mathlib.Order.Defs.LinearOrder use LinearOrder-to_partial_order, lt-or-ge
 from mathlib.Order.Defs.PartialOrder use ne_of_gt
 from mathlib.Order.Interval.Finset.Defs use
     LocallyFiniteOrder, Set-Elem-fintype_icc, Set-Elem-fintype_ico, Set-Elem-fintype_ioc,
-    Set-Elem-fintype_ioo, ⟦⟦◌，◌⟧⟧ᶠ
+    Set-Elem-fintype_io, ⟦⟦◌，◌⟧⟧ᶠ
 use mathlib.Order.Interval.Set.Defs.Set
 from mathlib.Order.MinMax use min-le-max
 from mathlib.Prelude.Base use
@@ -64,10 +64,10 @@ pub mod Finset where
   pub from mathlib.Data.Finset.Lattice.Lemmas.Finset use union-insert, union-singleton
   pub from mathlib.Data.Finset.Range.Finset use mem-range, range
   pub from mathlib.Order.Interval.Finset.Basic.Finset use Ico-eq-empty_of_le
-  pub from mathlib.Order.Interval.Finset.Defs.Finset use mem-Icc, mem-Ico, mem-Ioc, mem-Ioo
+  pub from mathlib.Order.Interval.Finset.Defs.Finset use mem-Icc, mem-Ico, mem-Ioc, mem-Io
   unfoldable pub from mathlib.Data.Finset.Empty.Finset use empty
   unfoldable pub from mathlib.Data.Finset.Image.Finset use image, map
-  unfoldable pub from mathlib.Order.Interval.Finset.Defs.Finset use Icc, Ico, Ioc, Ioo, u_icc
+  unfoldable pub from mathlib.Order.Interval.Finset.Defs.Finset use Icc, Ico, Ioc, Io, u_icc
 pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivModLemmas use emod-eq_of_lt
   pub from mathlib.Algebra.Arithmetic.IntLemmas use nat_cast-add
@@ -79,7 +79,7 @@ pub mod Int where
   pub from mathlib.Base.Int.Int use nat_abs, to_nat
   pub from mathlib.Base.Int.Facts.Int use emod-add-mul-ediv
   pub from mathlib.Base.Int.Laws.Int use add-mul-emod_self_left, emod-zero
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use emod-lt_of_pos, emod_nonneg
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use emod-lt_of_pos, emod_nonneg
   pub from mathlib.Data.Int.Init.Int use to_nat-pred-coe_of_pos
 mod List where
   unfoldable pub from mathlib.Batteries.Data.List.Basic.List use pw_filter
@@ -107,7 +107,7 @@ pub mod Int where
     finset_ioc = λ a b.
         Finset.map (Embedding.trans Nat.cast_embedding (add_left_embedding (a + # 1)))
           (Finset.range (to_nat (b - a)));
-    finset_ioo = λ a b.
+    finset_io = λ a b.
         Finset.map (Embedding.trans Nat.cast_embedding (add_left_embedding (a + # 1)))
           (Finset.range (to_nat (b - a - # 1)));
     finset_mem_Icc' =
@@ -125,7 +125,7 @@ pub mod Int where
         λ a b x.
           Iff.trans (mem (a + # 1) (b - a) x)
             (λ h. omega only (int_arith, h), λ h. omega only (int_arith, h));
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold law in
         λ a b x.
           Iff.trans (mem (a + # 1) (b - a - # 1) x)
@@ -167,13 +167,13 @@ pub mod Int where
   unfolding Finset.Ioc Finset.map
   Ioc-eq-Finset-map a b = refl
 
-  pub Ioo-eq-Finset-map : (a b : ℤ)
-      → Finset.Ioo a b
+  pub Io-eq-Finset-map : (a b : ℤ)
+      → Finset.Io a b
         ≡ Finset.map
             (Embedding.trans Nat.cast_embedding (add_left_embedding (a + # 1)))
             (Finset.range (to_nat (b - a - # 1)))
-  unfolding Finset.Ioo Finset.map
-  Ioo-eq-Finset-map a b = refl
+  unfolding Finset.Io Finset.map
+  Io-eq-Finset-map a b = refl
 
   pub u_icc-eq-Finset-map : (a b : ℤ)
       → ⟦⟦ a ， b ⟧⟧ᶠ
@@ -195,9 +195,9 @@ pub mod Int where
   unfolding Finset.Ioc
   card-Ioc a b = Finset.card-map _ ∙ Finset.card-range _
 
-  pub card-Ioo : (a b : ℤ) → ♯ (Finset.Ioo a b) ≡ to_nat (b - a - # 1)
-  unfolding Finset.Ioo
-  card-Ioo a b = Finset.card-map _ ∙ Finset.card-range _
+  pub card-Io : (a b : ℤ) → ♯ (Finset.Io a b) ≡ to_nat (b - a - # 1)
+  unfolding Finset.Io
+  card-Io a b = Finset.card-map _ ∙ Finset.card-range _
 
   pub card-u_icc : (a b : ℤ) → ♯ ⟦⟦ a ， b ⟧⟧ᶠ ≡ nat_abs (b - a) + 1
   unfolding Finset.Icc Finset.u_icc
@@ -217,8 +217,8 @@ pub mod Int where
   pub card-Ioc_of_le : (a b : ℤ) (h : a ≤ b) → ↑ℤ ♯ (Finset.Ioc a b) ≡ b - a
   card-Ioc_of_le a b h = rw (card-Ioc a b) (to_nat-sub_of_le h)
 
-  pub card-Ioo_of_lt : (a b : ℤ) (h : a < b) → ↑ℤ ♯ (Finset.Ioo a b) ≡ b - a - # 1
-  card-Ioo_of_lt a b h = rw (card-Ioo, sub-sub, to_nat-sub_of_le (add-one-le_of_lt h))
+  pub card-Io_of_lt : (a b : ℤ) (h : a < b) → ↑ℤ ♯ (Finset.Io a b) ≡ b - a - # 1
+  card-Io_of_lt a b h = rw (card-Io, sub-sub, to_nat-sub_of_le (add-one-le_of_lt h))
 
   pub Icc-eq-pair : (a : ℤ) → Finset.Icc a (a + # 1) ≡ ｛ a ， a + # 1 ｝ᶠ
   Icc-eq-pair a = Finset.ext λ x.
@@ -252,13 +252,13 @@ pub mod Int where
           λ x. Iff.trans Finset.mem-Ioc (Iff.symm Set.mem-Ioc))
       ∙ rw (card-Ioc, of_nat-to_nat, sup_of_le_left (sub_nonneg.1 h))
 
-  pub card_fintype_Ioo_of_lt :
-      (a b : ℤ) (h : a < b) → ↑ℤ (Fintype.card (↥ (Set.Ioo a b))) ≡ b - a - # 1
-  card_fintype_Ioo_of_lt a b h =
+  pub card_fintype_Io_of_lt :
+      (a b : ℤ) (h : a < b) → ↑ℤ (Fintype.card (↥ (Set.Io a b))) ≡ b - a - # 1
+  card_fintype_Io_of_lt a b h =
       ap Nat.cast (
-        Fintype.card-of_finset (Finset.Ioo a b)
-          λ x. Iff.trans Finset.mem-Ioo (Iff.symm Set.mem-Ioo))
-      ∙ rw (card-Ioo a b, pred-to_nat (b - a), to_nat-pred-coe_of_pos (sub-pos.1 h))
+        Fintype.card-of_finset (Finset.Io a b)
+          λ x. Iff.trans Finset.mem-Io (Iff.symm Set.mem-Io))
+      ∙ rw (card-Io a b, pred-to_nat (b - a), to_nat-pred-coe_of_pos (sub-pos.1 h))
 
   pub image-Ico-emod :
       (n a : ℤ) (h : 𝟘 ≤ a) → Finset.image (◌% a) (Finset.Ico n (n + a)) ≡ Finset.Ico 𝟘 a
@@ -306,11 +306,11 @@ pub mod Finset where
       simp (mem-Ioc, union-insert _, union-singleton _, mem-insert, ∨_congr)
         (dec_iff (by_denial (reify atomₛ) (omega only int_arith)))
 
-  pub Ioo-succ-succ :
-      (m n : ℕ) → Ioo (- (↑ℤ m + # 1)) (↑ℤ n + # 1) ≡ Ioo (- ↑ℤ m) (↑ℤ n) ∪ ｛ - ↑ℤ m ， ↑ℤ n ｝ᶠ
-  Ioo-succ-succ m n = ext λ _.
-      simp (mem-Ioo, union-insert _, union-singleton _, mem-insert, ∨_congr)
+  pub Io-succ-succ :
+      (m n : ℕ) → Io (- (↑ℤ m + # 1)) (↑ℤ n + # 1) ≡ Io (- ↑ℤ m) (↑ℤ n) ∪ ｛ - ↑ℤ m ， ↑ℤ n ｝ᶠ
+  Io-succ-succ m n = ext λ _.
+      simp (mem-Io, union-insert _, union-singleton _, mem-insert, ∨_congr)
         (dec_iff (by_denial (reify atomₛ) (omega only int_arith)))
 
 -- ── rulesets
-pub ruleset simps = (Int.card-Ioc, Int.card-Icc, Int.card-Ico, Int.card-Ioo, Int.card-u_icc)
+pub ruleset simps = (Int.card-Ioc, Int.card-Icc, Int.card-Ico, Int.card-Io, Int.card-u_icc)

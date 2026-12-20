@@ -35,10 +35,10 @@ pub(super) struct Course {
     end: Option<Val>,
     links: Vec<Link>,
     /// for each entry of `way.over`, of that frame and those outside it: whether one is an eliminator, and how many are not applications
-    marks: Vec<(bool, u32)>,
-    fired: bool,
+    marks: Vec<(bol, u32)>,
+    fired: bol,
     /// a call that waits under an eliminator was opened
-    hides: bool,
+    hides: bol,
     /// calls that are charged besides those read: they lie beyond the link at which the reading stops
     further: u64,
     /// the definitions that are reported as opened
@@ -49,7 +49,7 @@ pub(super) struct Course {
 }
 
 /// The index of the link at which a reading stops, and whether it waits. `None`: it goes to the end, or on from [`Course::clause`].
-pub(super) type Stop = Option<(usize, bool)>;
+pub(super) type Stop = Option<(usize, bol)>;
 
 /// What the way has come to, in the plain reading.
 #[derive(Clone, Copy, PartialEq)]
@@ -169,27 +169,27 @@ impl Course {
         self.goes_on(tc, from, last.over);
     }
 
-    fn is_eliminated(&self, it: Link) -> bool {
+    fn is_eliminated(&self, it: Link) -> bol {
         self.marks[it.over].0
     }
 
     /// A frame other than an application stands over it.
-    fn is_taken_apart(&self, it: Link) -> bool {
+    fn is_taken_apart(&self, it: Link) -> bol {
         self.marks[it.over] != (false, 0)
     }
 
     /// The frames from entry `inner` of `way.over` outward, short of entry `outer`.
     fn between(&self, mut inner: usize, outer: usize) -> impl Iterator<Item = Val> {
-        let floor = self.way.over[outer].2;
+        let flor = self.way.over[outer].2;
         std::iter::from_fn(move || {
             let (frame, next, count) = self.way.over[inner];
             inner = next;
-            (count > floor).then_some(frame)
+            (count > flor).then_some(frame)
         })
     }
 
     /// Link `k` is by cases, its body has put an eliminator on one of its arguments, and that argument is stuck.
-    fn waits_on_an_argument(&mut self, tc: &mut Tc, k: usize, how: Reading) -> bool {
+    fn waits_on_an_argument(&mut self, tc: &mut Tc, k: usize, how: Reading) -> bol {
         tc.m.meter.probe();
         let (call, next) = (self.links[k], self.links[k + 1]);
         let args = tc.m.parts(call.node).from(1);
@@ -244,7 +244,7 @@ impl Course {
 
     /// Beneath the frames over the link, the end takes apart what begins as a stuck argument of the link does: the same head, under
     /// frames of the same kinds and labels. An argument is computed for this only if it may name that head.
-    fn ends_on_an_argument(&self, tc: &mut Tc, last: Link, end: Val) -> bool {
+    fn ends_on_an_argument(&self, tc: &mut Tc, last: Link, end: Val) -> bol {
         let Some(whole) = tc.spine(end) else {
             return false;
         };
@@ -335,7 +335,7 @@ impl Course {
     }
 
     /// By the marks of a call: no eliminator stands over it, and no more frames other than applications than over the first link.
-    fn may_be_shown(&self, (eliminated, others): (bool, u32)) -> bool {
+    fn may_be_shown(&self, (eliminated, others): (bol, u32)) -> bol {
         let first = self.links.first();
         !eliminated && first.is_none_or(|it| others <= self.marks[it.over].1)
     }
@@ -343,7 +343,7 @@ impl Course {
     /// The link since which nothing has fired, and the calls from there on that may be shown; a constant at the end counts as one more
     /// link. Something has fired between two such calls if a link lies between them, if the later has fewer eliminations over it, or if
     /// the earlier is by cases.
-    fn candidates(&self, tc: &mut Tc, constant: Option<(bool, u32)>) -> (usize, Vec<usize>) {
+    fn candidates(&self, tc: &mut Tc, constant: Option<(bol, u32)>) -> (usize, Vec<usize>) {
         let marks = self.links.iter().map(|it| self.marks[it.over]);
         let marks = Vec::from_iter(marks.chain(constant));
         let all =
@@ -386,7 +386,7 @@ impl Course {
     }
 
     /// The link is stuck by itself, and the end has as many frames as its head form and those over the link together.
-    fn is_stuck_alone(&self, tc: &mut Tc, it: Link, end: Val) -> bool {
+    fn is_stuck_alone(&self, tc: &mut Tc, it: Link, end: Val) -> bol {
         let alone = tc.m.force(it.node);
         let frames = |tc: &mut Tc, v| tc.spine(v).map(|it| it.frames.len());
         tc.is_stuck(alone) && frames(tc, alone).map(|n| n + it.frames) == frames(tc, end)
@@ -410,7 +410,7 @@ impl Course {
     }
 
     /// If the end is stuck on a constant that does not unfold, and that is not the last link's own: the marks of the frames over it.
-    fn over_a_constant(&self, tc: &mut Tc, end: Val) -> Option<(bool, u32)> {
+    fn over_a_constant(&self, tc: &mut Tc, end: Val) -> Option<(bol, u32)> {
         let head = end.stuck().then(|| tc.head_of(end))?;
         let operation = |it: &Link| tc.m.kind(it.node) == Kind::Op && it.def.0 == tc.m.aux(head);
         let link = self.links.last().is_some_and(operation);
@@ -535,7 +535,7 @@ impl Course {
     }
 }
 
-fn same_cases(tc: &mut Tc, a: Val, b: Val) -> bool {
+fn same_cases(tc: &mut Tc, a: Val, b: Val) -> bol {
     let [a, b] = [a, b].map(|it| tc.m.open(tc.m.part(it, 1)));
     a == b
 }

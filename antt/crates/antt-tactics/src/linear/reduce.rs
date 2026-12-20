@@ -60,7 +60,7 @@ fn add(all: &mut [Vec<Int>], to: usize, q: &Int, from: usize, work: &mut Work) -
 }
 
 /// Reduces the independent vectors `basis`, whose places count in units of `widths`, within `share` of the work. `by` has the
-/// coordinates for the basis, as forms, and is changed with it.
+/// cordinates for the basis, as forms, and is changed with it.
 pub fn reduce(
     basis: &mut [Vec<Int>],
     by: &mut [Vec<Int>],

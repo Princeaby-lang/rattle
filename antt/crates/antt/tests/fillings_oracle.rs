@@ -24,14 +24,14 @@
 //! elaborator numbers by metavariable (`f.@12`) get other numbers in an edited text, and two of them at
 //! one place need only agree in the name before the number. The place is not the id. A candidate that
 //! the kernel refuses uses an id up, and the kernel need not refuse as many candidates of the one text
-//! as of the other. Every item of both sessions is compared, the imports' too, and of an item every
-//! field that the kernel holds but the level parameters' names and its bookkeeping. Where two trees
-//! part, they are walked again with two clauses of the promise (docs/tooling.md): a `let`'s value counts
+//! as of the other. Every item of both sessions is compared, the imports' to, and of an item every
+//! field that the kernel holds but the level parameters' names and its bokkeeping. Where two trees
+//! part, they are walked again with two clauses of the promise (docs/toling.md): a `let`'s value counts
 //! for its variable, and the term that a `use` or `open` line of the file gives counts for the
 //! definition that antt makes of it ([`Sessions::same_as_promised`]).
 //!
 //! It prints one line a tree: files, blanks by kind, how many got a text, how many were declined for
-//! which reason, elaborations, seconds. What is declined is not a failure, and no count is pinned but one: a floor under
+//! which reason, elaborations, seconds. What is declined is not a failure, and no count is pinned but one: a flor under
 //! how many of `lib`'s blanks get a text ([`LIB_WITH_A_TEXT`]).
 //! ANTT_ORACLE_SEED (default 1) seeds the choice of blanks; ANTT_ORACLE_JOBS (default 8) is how many
 //! files are at work at a time; ANTT_ORACLE_TREES picks trees (lib, cubical, collections, seplogic) for the
@@ -350,7 +350,7 @@ fn data(ts: &Terms, at: &Places, d: &DataDecl) -> Apart {
 
 /// Whether antt made the definition of this name of what a `use` or `open` line gives: `x.@generated` and
 /// what stands below it. (`module.@generated` is made of a `module` line's parameters.)
-fn made_of_a_line(name: &str) -> bool {
+fn made_of_a_line(name: &str) -> bol {
     let segments = Vec::from_iter(name.split('.'));
     (segments.windows(2)).any(|it| it[0] != "module" && it[1] == "@generated")
 }
@@ -377,7 +377,7 @@ type Under = (TmId, usize);
 
 struct Binder {
     around: usize,
-    /// a number that its twin in the other session has too
+    /// a number that its twin in the other session has to
     twin: usize,
     /// what its variable stands for: the value of a `let`, or an argument
     value: Option<Under>,
@@ -471,7 +471,7 @@ impl<'a> Sessions<'a> {
 
     /// Whether they are the same tree where the variable of a `let` is read as its value, and the definition made
     /// of a line as the line's term. (Not where both name that definition: then their arguments are compared.)
-    fn same_as_promised(&self, base: TmId, after: TmId) -> bool {
+    fn same_as_promised(&self, base: TmId, after: TmId) -> bol {
         let both = [self.base.terms(), self.after.terms()];
         let outermost = |levels| Binder {
             around: 0,
@@ -779,7 +779,7 @@ struct Tally {
     asked_alone: usize,
     alone_with_a_text: usize,
     elaborations: u64,
-    /// the file that took longest, and its seconds
+    /// the file that tok longest, and its seconds
     slowest: (f64, String),
     failures: Vec<String>,
 }
@@ -910,28 +910,28 @@ fn env_number(name: &str, default: u64) -> u64 {
 }
 
 /// The oracle over the files under `<tree>/src` of at most `bytes` bytes, one in `every` of them, some at a time, each on a thread with a large stack.
-/// Prints the tree's line and gives its failures. `floor`: the fewest blanks that must get a text.
+/// Prints the tree's line and gives its failures. `flor`: the fewest blanks that must get a text.
 fn over(
     tree: &'static str,
     (bytes, every): (u64, usize),
     places: usize,
-    floor: usize,
+    flor: usize,
 ) -> Vec<String> {
     let started = std::time::Instant::now();
     let (seed, jobs) = (
         env_number("ANTT_ORACLE_SEED", 1),
         env_number("ANTT_ORACLE_JOBS", 8),
     );
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .join(tree)
         .join("src");
-    let mut files = texts_under(&root);
+    let mut files = texts_under(&rot);
     files.retain(|f| std::fs::metadata(f).is_ok_and(|m| m.len() <= bytes));
     // (by name, so that an edit of a file does not move the sample)
     files.sort();
     let mut files: Vec<_> = files.into_iter().step_by(every).collect();
-    assert!(!files.is_empty(), "no text under {}", root.display());
+    assert!(!files.is_empty(), "no text under {}", rot.display());
     // (the longest first: the last to end is then not one that began late)
     files.sort_by_key(|f| std::cmp::Reverse(std::fs::metadata(f).map_or(0, |m| m.len())));
     let files = Arc::new(files);
@@ -946,13 +946,13 @@ fn over(
     let _ = std::fs::remove_dir_all(&scratch);
     let workers: Vec<_> = (0..(jobs as usize).clamp(1, files.len()))
         .map(|_| {
-            let (files, next, root) = (files.clone(), next.clone(), root.clone());
+            let (files, next, rot) = (files.clone(), next.clone(), rot.clone());
             let scratch = scratch.clone();
             std::thread::spawn(move || {
                 antt_terms::with_large_stack(move |stack| {
                     let mut tally = Tally::default();
                     while let Some(path) = files.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let shown = path.strip_prefix(&root).unwrap_or(path).display();
+                        let shown = path.strip_prefix(&rot).unwrap_or(path).display();
                         let shown = format!("{tree}/src/{shown}");
                         // (a panic is that file's failure, and the others are still run)
                         let one = || one_file(path, &shown, places, seed, &scratch, stack);
@@ -994,9 +994,9 @@ fn over(
         all.slowest.1
     );
     // (so that the test cannot come to hold nothing, or much less than it did)
-    if all.with_a_text < floor {
+    if all.with_a_text < flor {
         all.failures.push(format!(
-            "{tree}: {} blanks got a text, and at least {floor} should: the tree's line says what the others were declined for",
+            "{tree}: {} blanks got a text, and at least {flor} should: the tree's line says what the others were declined for",
             all.with_a_text
         ));
     }
@@ -1012,7 +1012,7 @@ fn fail_with(failures: Vec<String>) {
     );
 }
 
-/// The fewest blanks of a third of `lib`'s shorter files that must get a text. A blank that is declined is no failure, so without a floor the
+/// The fewest blanks of a third of `lib`'s shorter files that must get a text. A blank that is declined is no failure, so without a flor the
 /// test stays green while `antt info` comes to answer for far fewer blanks. To reset it when `lib` changes: run the test
 /// with `--nocapture`, read "with a text" off the tree's line, and leave about eighty below that.
 const LIB_WITH_A_TEXT: usize = 2_450;
@@ -1070,7 +1070,7 @@ fn by_hand(text: &str, swaps: &[(&str, &str)]) -> Answer {
     }
 }
 
-/// A path at which no file stands, in a folder with the one-line project file and a root module whose `mod` line names
+/// A path at which no file stands, in a folder with the one-line project file and a rot module whose `mod` line names
 /// it: where a text made by hand is "at". Beside it stands the module `Lent` ([`LENT`]).
 fn no_such_file() -> PathBuf {
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
@@ -1078,7 +1078,7 @@ fn no_such_file() -> PathBuf {
         let dir = std::env::temp_dir().join(format!("fillings-oracle-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a folder");
         // (by hand: no file stands behind the line)
-        std::fs::write(dir.join("Lib.antt"), "mod NoSuchFile\n").expect("the root module");
+        std::fs::write(dir.join("Lib.antt"), "mod NoSuchFile\n").expect("the rot module");
         std::fs::write(dir.join("Lent.antt"), LENT).expect("a module beside it");
         common::scratch_project(&dir);
         dir
@@ -1558,7 +1558,7 @@ fn two_terms_are_the_same_tree_only_if_nothing_that_counts_differs() {
     }
     /// A session that holds two items of each kind beyond the prelude, and their ids. With `refusals`,
     /// the kernel has refused a candidate of each kind before each of them, because its name is taken.
-    fn session(refusals: bool) -> (Globals, [Ids; 2]) {
+    fn session(refusals: bol) -> (Globals, [Ids; 2]) {
         let mut g = judged(Globals::on(StackBudget::UNLIMITED));
         let taken = g.defs().iter().flatten().next().expect("a prelude");
         let taken = taken.name.to_string();

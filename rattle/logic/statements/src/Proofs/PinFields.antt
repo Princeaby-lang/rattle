@@ -31,41 +31,41 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use HasVariants
 from RattleSep.Places.OwnTags {𝓁} use HasOwnTag
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc, assoc', itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use by, cases, entailed, exact, from, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc, assoc', itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use by, cases, entailed, exact, from, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.DataType {𝓁} use
     HasStates, IsMarked, OwnsJust, all_fields_below, all_fields_vary, elastic_owns, elastic_states,
     item_owns, item_states
-from RattleStatements.Proofs.Variance {𝓁} use each_true
+from RattleStatements.Profs.Variance {𝓁} use each_true
 from RattleTypes.Builtin.Pinned {𝓁} use
     AreEmpty, EachPin, EveryPin, data_is_empty, elastic_never_pinned, item_never_pinned,
     pinned_fields, pins_at, place_or_state, place_pinned_fields, state_fields, state_unpins
 from RattleTypes.Pin {𝓁} use HasPin, pin, pin_opened, pinned_close, pinned_open
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_listed : (positions : List ℕ) → ℕ → Bool
+abbrev pub is_listed : (positions : List ℕ) → ℕ → Bol
 is_listed [] _ = false
 is_listed (first ∷ rest) i = eqb first i || is_listed rest i
 
-abbrev pub is_one_of : (positions : List ℕ) (pattern : Name) → Bool
+abbrev pub is_one_of : (positions : List ℕ) (pattern : Name) → Bol
 is_one_of positions (item c id a) =
     eqb (declared_in c id a) hole_id && is_listed positions (hole_position a)
 is_one_of _ _ = false
 
 -- The type of each `pin` field is one of the parameters at these positions.
-abbrev pub pins_only : (positions : List ℕ) (pattern : Name) (is_pin : ℕ → Bool) → Bool
+abbrev pub pins_only : (positions : List ℕ) (pattern : Name) (is_pin : ℕ → Bol) → Bol
 pins_only positions (args field rest) is_pin =
     (not (is_pin 0) || is_one_of positions field) && pins_only positions rest λ i. is_pin (suc i)
 pins_only _ _ _ = true
 
-abbrev pub all_pin_only : (positions : List ℕ) (pattern : Name) (is_pin : ℕ → ℕ → Bool) → Bool
+abbrev pub all_pin_only : (positions : List ℕ) (pattern : Name) (is_pin : ℕ → ℕ → Bol) → Bol
 all_pin_only positions (args fields rest) is_pin =
     pins_only positions fields (is_pin 0) && all_pin_only positions rest λ k. is_pin (suc k)
 all_pin_only _ _ _ = true
@@ -103,7 +103,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (parameter : ℕ → Name) where
           (sym is_hole) (at_position positions each (hole_position a) is_in)
     one_parameter _ clash = absurd (cc only clash)
 
-    all_parameters : (fields : List Name) (is_pin : ℕ → Bool)
+    all_parameters : (fields : List Name) (is_pin : ℕ → Bol)
         → pins_only positions (field_names fields) is_pin ≡ true
         → EachPin NeverPinned (filled (field_names fields) parameter free) is_pin
     all_parameters [] _ _ = tt
@@ -115,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (parameter : ℕ → Name) where
         (λ e. one_parameter field (ap (λ b. not b || is_one_of positions field) (sym e) ∙ this),
           all_parameters rest later others)
 
-    pub all_variants : (variants : List (List Name)) (is_pin : ℕ → ℕ → Bool)
+    pub all_variants : (variants : List (List Name)) (is_pin : ℕ → ℕ → Bol)
         → all_pin_only positions (variant_names variants) is_pin ≡ true
         → EveryPin NeverPinned (filled (variant_names variants) parameter free) is_pin
     all_variants [] _ _ = tt
@@ -129,14 +129,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (parameter : ℕ → Name) where
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- A pinned T is the fields of one of these variants, and P is observed of it. Only the
   -- `pin` fields are pinned.
-  pub record PinsFields (T variants : Name) (is_pin : ℕ → ℕ → Bool) (P : Model → Ends → Type 𝓁)
+  pub record PinsFields (T variants : Name) (is_pin : ℕ → ℕ → Bol) (P : Model → Ends → Type 𝓁)
       : Type (𝓁 + 1) where
     pub opens : (m : Model) (p : Pointer)
         → pinned_place T m p ⊢ pinned_fields (concrete_of T) variants is_pin m p ∗ observed (P m)
     pub closes : (m : Model) (p : Pointer)
         → pinned_fields (concrete_of T) variants is_pin m p ∗ observed (P m) ⊢ pinned_place T m p
 
-  mod _ ⦃pins : HasPin⦄ {T variants : Name} {is_pin : ℕ → ℕ → Bool} {P : Model → Ends → Type 𝓁}
+  mod _ ⦃pins : HasPin⦄ {T variants : Name} {is_pin : ℕ → ℕ → Bol} {P : Model → Ends → Type 𝓁}
       (it : PinsFields T variants is_pin P) where
     -- Each field can then be lent: a `pin` one by `lend_pinned`, and any other as a `&mut`.
     pub open_pinned_fields : {κ : Lifetime} (τ : Token) (γ : ℕ) (x : Model) (p : Pointer)
@@ -178,7 +178,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (T : DataType)
                 mono (along (λ d. points d whole p v) (sym same)) (owns.opens m v)
                 ⨾ assoc' _ _ _
                 ⨾ mono
-                    (choosing _ v itself
+                    (chosing _ v itself
                       ⨾ place_pinned_fields c (fields_in T S.declarations a) is_pin m p declared
                           own_tag)
                     itself)
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (T : DataType)
               do
                 v ← obtain "fields" itself
                 exact [ "fields", "fact" ] (
-                    choosing _ v
+                    chosing _ v
                       (assoc _ _ _ ⨾ mono (along (λ d. points d whole p v) same) (owns.closes m v))
                     ⨾ pin U m p)
           exact [ "fields", "fact" ] (states.closes marked m p ⨾ on_right _);
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (T : DataType)
         states.opens m p
         ⨾ mono (state_unpins (fixed_in a).self variants (is_pin_in T.pins) m p declared each) itself
         ⨾ for_each_beside _ _ λ v.
-          choosing _ v
+          chosing _ v
             (assoc _ _ _ ⨾ mono (along (λ c. points c whole p v) same) (owns.closes m v)));
   }
 

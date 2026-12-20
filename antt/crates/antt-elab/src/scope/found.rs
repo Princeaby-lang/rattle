@@ -21,7 +21,7 @@ impl ScopeError {
         }
     }
 
-    /// [`ScopeError::of`] in a change that converts a place: `old` is the expression that made the message before ([`crate::elab::error::ElabError::of_checked`], which looks).
+    /// [`ScopeError::of`] in a change that converts a place: `old` is the expression that made the message before ([`crate::elab::error::ElabError::of_checked`], which loks).
     pub(crate) fn of_checked(
         span: Span,
         finding: Finding,
@@ -178,7 +178,7 @@ impl Scoper<'_, '_> {
     }
 
     /// The name that the author wrote at the token `tok`, by its spelling alone: a binder's, a label's, that of something which is being declared, or one that stands where another kind of
-    /// thing is read. What it names, if anything, is not looked at.
+    /// thing is read. What it names, if anything, is not loked at.
     pub(super) fn named_at(&self, tok: TokIx) -> NamedItem {
         match self.toks.kind(tok) {
             crate::token::TokKind::Name => Self::name_spelling(self.text(tok)),
@@ -195,13 +195,13 @@ impl Scoper<'_, '_> {
     pub(super) fn name_that_a_part_hides(&self, part: &str, visible: &Visible) -> NamedItem {
         match visible {
             Visible::Global(g) => self.item(*g, written(part)),
-            // (a constructor that shares its spelling with no other is held so too)
+            // (a constructor that shares its spelling with no other is held so to)
             Visible::Cons(one) if one.len() == 1 => self.item(one[0], written(part)),
             _ => Self::name_spelling(part),
         }
     }
 
-    /// The spelling `name` of one name, no path, which a sentence states and which is not looked up.
+    /// The spelling `name` of one name, no path, which a sentence states and which is not loked up.
     pub(super) fn name_spelling(name: &str) -> NamedItem {
         NamedItem::made(None, None, written(name), false)
     }
@@ -365,14 +365,14 @@ impl Scoper<'_, '_> {
         })
     }
 
-    /// How far the item `it` of the line `i` is read: the line takes it from the module whose table is `taken_from`, and the walk down its path has come to `stood_in`, which was
+    /// How far the item `it` of the line `i` is read: the line takes it from the module whose table is `taken_from`, and the walk down its path has come to `stod_in`, which was
     /// asked for `name`.
     pub(super) fn leaf_read(
         &self,
         i: &ImportWords<'_>,
         it: &ImportItem<'_>,
         taken_from: &ModuleExports,
-        stood_in: &ModuleExports,
+        stod_in: &ModuleExports,
         name: NamedItem,
     ) -> Box<home::Leaf> {
         // (behind the word `syntax` stand names of syntax)
@@ -396,21 +396,21 @@ impl Scoper<'_, '_> {
                 None => home::Came::AsData,
             },
             module_at: i.module.at,
-            stood_in: self.module_had(stood_in),
+            stod_in: self.module_had(stod_in),
             name,
         })
     }
 
     /// The line `i`, whose one leaf `it` stands in no list, as a text writes it with what the leaf brings in a list. It bears the marks of the line that was written, or it would
-    /// pass on less. `rooted`: [`Leaf::written`]. `table`: the module in whose table the path ended. `name`: what of the path is left there. With `member` that is a member of the item
+    /// pass on less. `roted`: [`Leaf::written`]. `table`: the module in whose table the path ended. `name`: what of the path is left there. With `member` that is a member of the item
     /// which the path names before it, and the list has both, `N.s`, so that what stands before the list is a module's path.
     pub(super) fn with_what_it_brings_in_braces(
         &self,
         i: &ImportWords<'_>,
         it: &ImportItem<'_>,
-        rooted: &str,
+        roted: &str,
         table: &ModuleExports,
-        (name, member): (&str, bool),
+        (name, member): (&str, bol),
     ) -> Box<crate::message::Import> {
         let whole = format!("{}.{}", i.module.name, it.name.text);
         let before = (whole.strip_suffix(name))
@@ -429,24 +429,24 @@ impl Scoper<'_, '_> {
             Some(new) => line.name_as(new.text),
             None => line,
         };
-        Box::new(self.by_a_leafs_path(line, path, rooted))
+        Box::new(self.by_a_leafs_path(line, path, roted))
     }
 
     /// The line that brings the module `module` itself, for a leaf of the line `i` that stands in braces and whose path `whole` ends at that module: the path with no braces, with the
-    /// line's `pub` and the leaf's new name `rename`. (An `unfoldable` has been refused by then.) `rooted`: [`Leaf::written`].
+    /// line's `pub` and the leaf's new name `rename`. (An `unfoldable` has been refused by then.) `roted`: [`Leaf::written`].
     pub(super) fn on_a_line_of_its_own(
         &self,
         i: &ImportWords<'_>,
         whole: &str,
         rename: Option<&str>,
-        rooted: &str,
+        roted: &str,
         module: &str,
     ) -> Box<crate::message::Import> {
         let line = crate::message::Import::module(module).marked(i.public, false);
         // (With no new name the line brings the module under the last name of its path, which is another than the module's own where a row passes the module on under one.)
         let under = rename.unwrap_or_else(|| whole.rsplit('.').next().unwrap_or(whole));
         let line = line.module_as(under);
-        Box::new(self.by_a_leafs_path(line, whole, rooted))
+        Box::new(self.by_a_leafs_path(line, whole, roted))
     }
 
     /// The `use` line for the item `name` of `module`; the rest as for [`Self::on_a_line_of_its_own`].
@@ -455,24 +455,24 @@ impl Scoper<'_, '_> {
         i: &ImportWords<'_>,
         (whole, name): (&str, &str),
         rename: Option<&str>,
-        rooted: &str,
+        roted: &str,
         module: &str,
     ) -> Box<crate::message::Import> {
         let mut line = crate::message::Import::of(module, name).marked(i.public, i.unfoldable);
         line.name_as = rename.map(str::to_string);
-        Box::new(self.by_a_leafs_path(line, whole, rooted))
+        Box::new(self.by_a_leafs_path(line, whole, roted))
     }
 
     /// `line`, naming its module by `path`, which is a leaf's path or the beginning of one. It begins at a library, also where the leaf goes through a name of the file's own scope,
-    /// so it is not the author's text, and is spelled as any line that antt advises, unless the author wrote `package.` ([`Self::behind_the_authors_package`]). `rooted`:
+    /// so it is not the author's text, and is spelled as any line that antt advises, unless the author wrote `package.` ([`Self::behind_the_authors_package`]). `roted`:
     /// [`Leaf::written`].
     fn by_a_leafs_path(
         &self,
         line: crate::message::Import,
         path: &str,
-        rooted: &str,
+        roted: &str,
     ) -> crate::message::Import {
-        match rooted.is_empty() {
+        match roted.is_empty() {
             true => self.spelled_for_now(line.by_the_path(path)),
             false => self.behind_the_authors_package(line, path),
         }
@@ -568,7 +568,7 @@ impl Scoper<'_, '_> {
         i: &Import,
         (earlier, clash): &(GlobalId, Clash),
     ) -> Box<home::Clash> {
-        // a constructor by a qualifier of this file's, or else after the module that a line of this file took it from,
+        // a constructor by a qualifier of this file's, or else after the module that a line of this file tok it from,
         // as that line writes the module
         let origin = |g: GlobalId| {
             let spelled = (self.frames.qualifiers().into_iter())

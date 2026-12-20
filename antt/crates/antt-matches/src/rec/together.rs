@@ -25,7 +25,7 @@ use crate::state::{
     Cube, CubeOrigin, Down, Entry, Label, Member, Present, Standing, State, Variable,
 };
 use crate::stop::{Asking, finish};
-use crate::text::{CallId, Form, Function, Pat, PatPlace, Pool, Unserved};
+use crate::text::{CallId, Form, Function, Pat, PatPlace, Pol, Unserved};
 use crate::tree::{self, Alive};
 use crate::why::{
     Across, Bar, Barred, CallAt, Column, Descent, Ended, Made, MutualWhy, Pulls, Why,
@@ -43,18 +43,18 @@ pub fn together<S: Sem>(s: &mut S, block: &[Function<S::T>]) -> Made<S, Vec<Tm<S
     for f in block {
         tree::held_to_the_grammar(s, Form::Clauses, f)?;
     }
-    with_every_root(s, block, Vec::new()).map_err(|ended| match ended {
-        // A stop that no rule beneath has settled is settled here, with the root for its rule (19.7).
+    with_every_rot(s, block, Vec::new()).map_err(|ended| match ended {
+        // A stop that no rule beneath has settled is settled here, with the rot for its rule (19.7).
         Ended::Stopped(stop) => {
-            let asking = Asking::of(Asked::new(Rule::Root, Premise::Guard), Vec::new());
+            let asking = Asking::of(Asked::new(Rule::Rot, Premise::Guard), Vec::new());
             finish(s, stop, asking, Label::empty(Form::Clauses), first.at).into()
         }
         refusal @ Ended::Refused(_) => refusal,
     })
 }
 
-/// A member at its root (3.8).
-struct Root<'f, T: Types> {
+/// A member at its rot (3.8).
+struct Rot<'f, T: Types> {
     f: &'f Function<T>,
     st: State<T>,
     /// Δᵢ as 3.8 made it: what the member's term binds.
@@ -62,28 +62,28 @@ struct Root<'f, T: Types> {
     alive: Vec<Alive<T>>,
 }
 
-/// Every member's root is made, each in a scope within the last one's: the motives are wanted before any
+/// Every member's rot is made, each in a scope within the last one's: the motives are wanted before any
 /// case is compiled, and each is stated over its own member's binders. To a member's term the other members'
 /// binders are a dead surplus of the context: it names none of them.
-fn with_every_root<'f, S: Sem>(
+fn with_every_rot<'f, S: Sem>(
     s: &mut S,
     block: &'f [Function<S::T>],
-    mut roots: Vec<Root<'f, S::T>>,
+    mut rots: Vec<Rot<'f, S::T>>,
 ) -> Made<S, Vec<Tm<S>>> {
     // The recursion goes as deep as the block has members.
     s.probe_stack();
-    let Some(f) = block.get(roots.len()) else {
-        return at_the_roots(s, roots);
+    let Some(f) = block.get(rots.len()) else {
+        return at_the_rots(s, rots);
     };
     s.scope(|s| {
         let st = State::initial(s, Form::Clauses, f)?;
-        roots.push(Root {
+        rots.push(Rot {
             f,
             telescope: st.delta.clone(),
-            alive: tree::at_the_root(&st, f),
+            alive: tree::at_the_rot(&st, f),
             st,
         });
-        with_every_root(s, block, roots)
+        with_every_rot(s, block, rots)
     })
 }
 
@@ -100,7 +100,7 @@ struct Eligible<T: Types> {
     place: PatPlace<T>,
     data: AtData<T>,
     /// It is the first at which every clause writes a constructor.
-    splits: bool,
+    splits: bol,
 }
 
 /// A column at which some clause of a member writes a constructor, and which 11.9.2, 1 leaves out. It is kept for the refusal's
@@ -119,7 +119,7 @@ struct LeftOut<T: Types> {
 /// 11.9.2, 1: first the leftmost column at which every clause of fᵢ writes a constructor and whose type
 /// has a head form at a data type; then, in Δᵢ's order, each other column at which some clause writes a
 /// constructor, whose type has such a head form, and whose X has a `Below`. Any other is passed over, as in
-/// 11.3, 3. A column of tuples is passed over too, and is opened beneath the node.
+/// 11.3, 3. A column of tuples is passed over to, and is opened beneath the node.
 ///
 /// The text is read before the type is asked: a column from which some call in fᵢ's clauses descends at no X (and,
 /// a call of fᵢ itself, does not repeat) can be in no tuple (11.9.2, 2), and its type is not asked.
@@ -129,9 +129,9 @@ struct LeftOut<T: Types> {
 /// With them: the other columns at which some clause writes a constructor, each with why it is left out.
 fn eligible<S: Sem>(
     s: &mut S,
-    root: &Root<'_, S::T>,
+    rot: &Rot<'_, S::T>,
 ) -> Made<S, (Vec<Eligible<S::T>>, Vec<LeftOut<S::T>>)> {
-    let (f, st) = (root.f, &root.st);
+    let (f, st) = (rot.f, &rot.st);
     let (mut first, mut others, mut left) = (None, Vec::new(), Vec::new());
     for (position, entry) in st.delta.iter().enumerate() {
         let Some((y, place)) = entry
@@ -160,7 +160,7 @@ fn eligible<S: Sem>(
                 bar,
             })
         };
-        if !every_call_may_descend_from(s, root, &place)? {
+        if !every_call_may_descend_from(s, rot, &place)? {
             leave_out(place, None, None);
             continue;
         }
@@ -168,7 +168,7 @@ fn eligible<S: Sem>(
             leave_out(place, None, Some(Bar::NoDataType));
             continue;
         };
-        held_to_its_type(s, root, y, data.sort, &data.declared)?;
+        held_to_its_type(s, rot, y, data.sort, &data.declared)?;
         let in_every_clause = writing == f.clauses.len();
         match data.declared.below {
             Open::ClosedByShape(closed_by) if first.is_some() || !in_every_clause => {
@@ -197,18 +197,18 @@ fn eligible<S: Sem>(
 }
 
 /// 4.6 and 18.7 at the column `y`, whose type is the data type `sort`. A lone function's column is held to them where 4.5 takes it. A block
-/// chooses its columns itself, and in the form `ind` it splits them itself (11.9.6).
+/// choses its columns itself, and in the form `ind` it splits them itself (11.9.6).
 fn held_to_its_type<S: Sem>(
     s: &mut S,
-    root: &Root<'_, S::T>,
+    rot: &Rot<'_, S::T>,
     y: &Variable<S::T>,
     sort: Sort<S>,
     declared: &Declared<S::T>,
 ) -> Made<S, ()> {
-    let (f, st, y) = (root.f, &root.st, y.bound);
-    let slot = (st.label.slot_of(y.var)).expect("at a root each column is its own variable");
+    let (f, st, y) = (rot.f, &rot.st, y.bound);
+    let slot = (st.label.slot_of(y.var)).expect("at a rot each column is its own variable");
     // (a tuple there is refused beneath the node, as a lone function's is)
-    for one in (root.alive.iter()).filter(|one| one.open_at(slot).all(tree::is_con)) {
+    for one in (rot.alive.iter()).filter(|one| one.open_at(slot).all(tree::is_con)) {
         let one = std::slice::from_ref(one);
         tree::held_to_the_declaration(s, f, st, slot, sort, y.ty, declared, one)?;
     }
@@ -219,10 +219,10 @@ fn held_to_its_type<S: Sem>(
 /// its callee's, at the data type of some candidate of the pattern there; or, a call of fᵢ itself, repeats at it.
 fn every_call_may_descend_from<S: Sem>(
     s: &mut S,
-    root: &Root<'_, S::T>,
+    rot: &Rot<'_, S::T>,
     place: &PatPlace<S::T>,
-) -> Made<S, bool> {
-    let (f, st) = (root.f, &root.st);
+) -> Made<S, bol> {
+    let (f, st) = (rot.f, &rot.st);
     for c in descent::all_calls(f) {
         let at = c.call.at;
         let to: Vec<Reads<'_, S::T>> = if c.call.of == f.id {
@@ -265,11 +265,11 @@ enum Does<T: Types> {
 /// A call of fₖ in a clause of fᵢ, held to yᵢ and yₖ. With k = i it is 11.2's "descends" and "repeats".
 fn does<S: Sem>(
     s: &mut S,
-    caller: &Root<'_, S::T>,
+    caller: &Rot<'_, S::T>,
     c: InClause<'_, S::T>,
     from: &Eligible<S::T>,
     to: &Eligible<S::T>,
-    own: bool,
+    own: bol,
 ) -> Made<S, Does<S::T>> {
     let (st, at) = (&caller.st, c.call.at);
     let reads = if own {
@@ -296,9 +296,9 @@ fn does<S: Sem>(
 /// yet: from then on the text's size does not bound the search, and `clash` is to count its steps.
 fn first_choice<E>(
     sizes: &[usize],
-    mut clash: impl FnMut(&[usize], bool) -> Result<Option<usize>, E>,
+    mut clash: impl FnMut(&[usize], bol) -> Result<Option<usize>, E>,
 ) -> Result<Option<Vec<usize>>, E> {
-    // A member with nothing to choose from: there is no choice, and nothing is asked.
+    // A member with nothing to chose from: there is no choice, and nothing is asked.
     if sizes.contains(&0) {
         return Ok(None);
     }
@@ -342,13 +342,13 @@ fn first_choice<E>(
 /// judgment moves it on.
 fn first_tuple<S: Sem>(
     s: &mut S,
-    roots: &[Root<'_, S::T>],
+    rots: &[Rot<'_, S::T>],
     columns: &[Vec<Eligible<S::T>>],
 ) -> Made<S, Option<Vec<usize>>> {
     // (each call, with its caller, at the later of its two members)
-    let mut calls = vec![Vec::new(); roots.len()];
-    for (i, root) in roots.iter().enumerate() {
-        for c in descent::all_calls(root.f) {
+    let mut calls = vec![Vec::new(); rots.len()];
+    for (i, rot) in rots.iter().enumerate() {
+        for c in descent::all_calls(rot.f) {
             calls[i.max(c.call.of.0 as usize)].push((i, c));
         }
     }
@@ -364,7 +364,7 @@ fn first_tuple<S: Sem>(
             let asked = (c.call.id, chosen[i], chosen[k]);
             if let hash_map::Entry::Vacant(answer) = served.entry(asked) {
                 let (from, to) = (&columns[i][chosen[i]], &columns[k][chosen[k]]);
-                answer.insert(match does(s, &roots[i], c, from, to, i == k)? {
+                answer.insert(match does(s, &rots[i], c, from, to, i == k)? {
                     Does::Descends(..) => true,
                     Does::Repeats => i == k,
                     Does::Neither => false,
@@ -429,12 +429,12 @@ impl<'f, T: Types> Read<'f, T> {
     /// By the text and the declarations, as [`does`] and [`every_call_may_descend_from`] read them.
     fn of<S: Sem<T = T>>(
         s: &mut S,
-        root: &Root<'_, T>,
+        rot: &Rot<'_, T>,
         candidates: &[Candidate<'_, T>],
         caller: usize,
         c: InClause<'f, T>,
     ) -> Made<S, Read<'f, T>> {
-        let (f, st, at) = (root.f, &root.st, c.call.at);
+        let (f, st, at) = (rot.f, &rot.st, c.call.at);
         let own = c.call.of == f.id;
         let (mut descends, mut repeats) = (Vec::new(), Vec::new());
         for (n, from) in candidates.iter().enumerate() {
@@ -474,7 +474,7 @@ impl<'f, T: Types> Read<'f, T> {
 
     /// 11.9.2, 2, of this call, under a choice of one candidate for each of the first members. While its caller or its callee has
     /// none yet: whether some candidate there could still serve it, so that a choice that cannot is given up at once.
-    fn may_be_served(&self, candidates: &[Vec<Candidate<'_, T>>], chosen: &[usize]) -> bool {
+    fn may_be_served(&self, candidates: &[Vec<Candidate<'_, T>>], chosen: &[usize]) -> bol {
         let from = chosen.get(self.caller);
         let to = chosen.get(self.callee());
         let to = to.map(|&to| candidates[self.callee()][to].place.column);
@@ -485,7 +485,7 @@ impl<'f, T: Types> Read<'f, T> {
     }
 
     /// The call as [`Why::NoChoiceServes`] tells it.
-    fn told(&self, roots: &[Root<'_, T>], candidates: &[Vec<Candidate<'_, T>>]) -> Pulls<T> {
+    fn told(&self, rots: &[Rot<'_, T>], candidates: &[Vec<Candidate<'_, T>>]) -> Pulls<T> {
         let bar_of_the_callees = |column: usize| {
             let candidate = (candidates[self.callee()].iter()).find(|c| c.place.column == column);
             candidate.map_or(Some(Bar::NoConstructor), |c| c.bar)
@@ -501,7 +501,7 @@ impl<'f, T: Types> Read<'f, T> {
         };
         Pulls {
             call: CallAt::of(self.c.call),
-            caller: roots[self.caller].f.id,
+            caller: rots[self.caller].f.id,
             descends: self.descends.iter().map(across).collect(),
         }
     }
@@ -512,7 +512,7 @@ fn some_choice_serves<S: Sem>(
     s: &mut S,
     candidates: &[Vec<Candidate<'_, S::T>>],
     calls: &[&Read<'_, S::T>],
-) -> bool {
+) -> bol {
     // (each call at both of its members)
     let mut at = vec![Vec::new(); candidates.len()];
     for call in calls {
@@ -566,7 +566,7 @@ fn a_smallest_set_that_none_serves<'r, 'f, S: Sem>(
 ///   that descends nowhere: [`Why::NotStructural`]. Any other set: [`Why::NoChoiceServes`]. Both stand at the set's first call.
 fn no_tuple<S: Sem>(
     s: &mut S,
-    roots: &[Root<'_, S::T>],
+    rots: &[Rot<'_, S::T>],
     columns: &[Vec<Eligible<S::T>>],
     left: &[Vec<LeftOut<S::T>>],
 ) -> Made<S, Ended<S::T, S::Here>> {
@@ -575,8 +575,8 @@ fn no_tuple<S: Sem>(
         .collect();
     let barred = |of: &Vec<Candidate<'_, S::T>>| of.iter().all(|column| column.bar.is_some());
     if let Some(i) = candidates.iter().position(barred) {
-        let (root, member) = (&roots[i], roots[i].f.id);
-        let others = || roots.iter().filter(|other| other.f.id != member);
+        let (rot, member) = (&rots[i], rots[i].f.id);
+        let others = || rots.iter().filter(|other| other.f.id != member);
         let why = Why::NoRecursionVariable {
             member,
             barred: (candidates[i].iter())
@@ -587,15 +587,15 @@ fn no_tuple<S: Sem>(
                     })
                 })
                 .collect(),
-            calls: descent::all_calls(root.f).any(|c| c.call.of != member),
+            calls: descent::all_calls(rot.f).any(|c| c.call.of != member),
             called: others().any(|other| descent::all_calls(other.f).any(|c| c.call.of == member)),
         };
-        return Ok(root.st.refused(s, why, root.f.at).into());
+        return Ok(rot.st.refused(s, why, rot.f.at).into());
     }
     let mut calls = Vec::new();
-    for (caller, root) in roots.iter().enumerate() {
-        for c in descent::all_calls(root.f) {
-            calls.push(Read::of(s, root, &candidates[caller], caller, c)?);
+    for (caller, rot) in rots.iter().enumerate() {
+        for c in descent::all_calls(rot.f) {
+            calls.push(Read::of(s, rot, &candidates[caller], caller, c)?);
         }
     }
     let set = a_smallest_set_that_none_serves(s, &candidates, &calls);
@@ -619,11 +619,11 @@ fn no_tuple<S: Sem>(
         _ => Why::NoChoiceServes {
             calls: set
                 .iter()
-                .map(|call| call.told(roots, &candidates))
+                .map(|call| call.told(rots, &candidates))
                 .collect(),
         },
     };
-    Ok(roots[first.caller]
+    Ok(rots[first.caller]
         .st
         .refused(s, why, first.c.call.at)
         .into())
@@ -631,7 +631,7 @@ fn no_tuple<S: Sem>(
 
 /// A member with its recursion variable.
 struct Chosen<'f, T: Types> {
-    root: Root<'f, T>,
+    rot: Rot<'f, T>,
     y: Eligible<T>,
     /// What the member's own term hands to the shared term, where the block has a parameter column (11.9.6).
     outer: Outer<T>,
@@ -642,19 +642,19 @@ struct Chosen<'f, T: Types> {
 struct Outer<T: Types> {
     /// The member's own parameter columns, in p̄'s order.
     columns: Vec<T::Var>,
-    /// ēᵢ as it stood over the member's own binders.
+    /// ēᵢ as it stod over the member's own binders.
     indices: Vec<Typed<T::V>>,
-    /// The root's state as it stood before the columns were moved. None: the block has no column, and nothing moved.
-    root: Option<State<T>>,
-    /// Each entry that the move bound again: its new key, and the entry as it stood.
-    stood: Vec<(T::Var, Entry<T>)>,
+    /// The rot's state as it stod before the columns were moved. None: the block has no column, and nothing moved.
+    rot: Option<State<T>>,
+    /// Each entry that the move bound again: its new key, and the entry as it stod.
+    stod: Vec<(T::Var, Entry<T>)>,
 }
 
 impl<T: Types> Outer<T> {
     /// An entry of the member's state, as the member's own term names it.
-    fn as_it_stood(&self, entry: &Entry<T>) -> Entry<T> {
-        let stood = self.stood.iter().find(|(new, _)| *new == entry.key());
-        stood.map_or_else(|| entry.clone(), |(_, old)| old.clone())
+    fn as_it_stod(&self, entry: &Entry<T>) -> Entry<T> {
+        let stod = self.stod.iter().find(|(new, _)| *new == entry.key());
+        stod.map_or_else(|| entry.clone(), |(_, old)| old.clone())
     }
 }
 
@@ -675,13 +675,13 @@ fn refused_at_a_member<S: Sem>(
     stands_at: usize,
 ) -> Ended<S::T, S::Here> {
     let why = Why::MutualBlock {
-        members: members.iter().map(|m| m.root.f.id).collect(),
+        members: members.iter().map(|m| m.rot.f.id).collect(),
         variables: (members.iter())
-            .map(|m| m.root.st.tell(&m.root.st.delta[m.y.position]))
+            .map(|m| m.rot.st.tell(&m.rot.st.delta[m.y.position]))
             .collect(),
         which,
     };
-    let member = &members[stands_at].root;
+    let member = &members[stands_at].rot;
     member.st.refused(s, why, member.f.at).into()
 }
 
@@ -700,11 +700,11 @@ enum Kind<T: Types> {
 /// The witness of a yes (17.3, 4), which was said of p or of a type on which it hangs.
 fn witness_in<S: Sem>(
     s: &mut S,
-    root: &Root<'_, S::T>,
+    rot: &Rot<'_, S::T>,
     yes: LivesBefore<S::T>,
     p: Typed<V<S>>,
 ) -> Made<S, V<S>> {
-    let (st, span) = (&root.st, root.f.at);
+    let (st, span) = (&rot.st, rot.f.at);
     let witness = judge::witness(s, yes, Client::Parameters);
     let by = Asked::new(Rule::Search, Premise::Witness);
     match st.asked(witness, s, by, &[p], span)? {
@@ -720,11 +720,11 @@ fn kinds<S: Sem>(
     m: &Chosen<'_, S::T>,
     mut columns: Vec<Var<S>>,
 ) -> Made<S, Result<Vec<Kind<S::T>>, u32>> {
-    let (st, span) = (&m.root.st, m.root.f.at);
+    let (st, span) = (&m.rot.st, m.rot.f.at);
     let first = st.delta[0].key();
     let whole = judge::whole_from(st, first);
     let parameters = Asked::new(Rule::Search, Premise::Parameters);
-    let witness_of = |s: &mut S, yes, p| witness_in(s, &m.root, yes, p);
+    let witness_of = |s: &mut S, yes, p| witness_in(s, &m.rot, yes, p);
     let mut kinds = Vec::new();
     for (position, p) in m.y.data.ps.iter().enumerate() {
         let of_no_kind = Ok(Err(position as u32));
@@ -783,24 +783,24 @@ fn kinds<S: Sem>(
 /// its position. They stay live, and each slot stays direct: the state is a lone function's, with p̄ for the
 /// entries before its reach. **All the rest of Δᵢ is bound again,** each entry at its type over p̄ and the new binders
 /// so far: an entry that is typed over a column would else keep a binder that was made at the old type, and the state
-/// would be no telescope (3.9). The member's own term is written over the binders as they stood ([`Outer`]).
+/// would be no telescope (3.9). The member's own term is written over the binders as they stod ([`Outer`]).
 fn under_the_shared_binders<S: Sem>(
     s: &mut S,
     m: &mut Chosen<'_, S::T>,
     shared: &[SegEntry<S::T>],
 ) -> Made<S, ()> {
-    let span = m.root.f.at;
-    let y = m.root.st.delta[m.y.position].key();
-    m.outer.root = Some(m.root.st.clone());
-    m.root.st.leaves_before(y, &[]);
-    m.root.st.label.reached = true;
+    let span = m.rot.f.at;
+    let y = m.rot.st.delta[m.y.position].key();
+    m.outer.rot = Some(m.rot.st.clone());
+    m.rot.st.leaves_before(y, &[]);
+    m.rot.st.label.reached = true;
     let (mut puts, mut front) = (Vec::new(), Vec::new());
     for (column, p) in m.outer.columns.iter().zip(shared) {
         let (var, value) = match p {
             SegEntry::Variable(p) => (p.var, p.value),
             SegEntry::Cube(dims) => dims[0],
         };
-        let was = m.root.st.take_out_to(*column, var);
+        let was = m.rot.st.take_out_to(*column, var);
         front.push(match (was.expect("a column is live"), p) {
             (Entry::Variable(was), SegEntry::Variable(p)) => {
                 Entry::Variable(Variable { bound: *p, ..was })
@@ -813,29 +813,29 @@ fn under_the_shared_binders<S: Sem>(
         });
         puts.push((*column, value));
     }
-    let rest: Vec<Var<S>> = m.root.st.delta.iter().map(Entry::key).collect();
+    let rest: Vec<Var<S>> = m.rot.st.delta.iter().map(Entry::key).collect();
     let by = Asked::new(Rule::Search, Premise::Carrying);
-    let again = m.root.st.bind_again(s, puts, &[], &rest, by);
-    let again = m.root.st.asked(again, s, by, &[], span)?;
-    m.root.st.insert(0, front);
+    let again = m.rot.st.bind_again(s, puts, &[], &rest, by);
+    let again = m.rot.st.asked(again, s, by, &[], span)?;
+    m.rot.st.insert(0, front);
     let new_keys = again.new.iter().map(Entry::key);
-    m.outer.stood = new_keys.zip(again.old).collect();
-    let (y, _) = (m.outer.stood.iter())
+    m.outer.stod = new_keys.zip(again.old).collect();
+    let (y, _) = (m.outer.stod.iter())
         .find(|(_, old)| old.key() == y)
         .expect("yᵢ is no parameter column");
     let y = *y;
-    m.y.position = m.root.st.position(y).expect("it was bound again just now");
-    let variable = (m.root.st.variable(y)).expect("yᵢ is a variable").clone();
+    m.y.position = m.rot.st.position(y).expect("it was bound again just now");
+    let variable = (m.rot.st.variable(y)).expect("yᵢ is a variable").clone();
     m.y.data =
-        at_data(s, &m.root.st, &variable, span)?.expect("a head form is kept by a substitution");
+        at_data(s, &m.rot.st, &variable, span)?.expect("a head form is kept by a substitution");
     Ok(())
 }
 
-/// The block with every member's root in scope: the recursion variables are chosen (11.9.2), the block's premises
+/// The block with every member's rot in scope: the recursion variables are chosen (11.9.2), the block's premises
 /// are asked (11.9.3), the parameter columns are bound once (11.9.4), each member's node and motive are made (11.9.5),
 /// and the terms are emitted (11.9.6).
-fn at_the_roots<S: Sem>(s: &mut S, roots: Vec<Root<'_, S::T>>) -> Made<S, Vec<Tm<S>>> {
-    let mut members = choose(s, roots)?;
+fn at_the_rots<S: Sem>(s: &mut S, rots: Vec<Rot<'_, S::T>>) -> Made<S, Vec<Tm<S>>> {
+    let mut members = chose(s, rots)?;
     let (shared, columns) = premises_on_the_variables(s, &members)?;
     for (m, columns) in members
         .iter_mut()
@@ -868,9 +868,9 @@ fn at_the_roots<S: Sem>(s: &mut S, roots: Vec<Root<'_, S::T>>) -> Made<S, Vec<Tm
 /// 11.9.6 (i): whether a block at one data type can do without `rec_below`. The type has no index; every call descends one constructor deep; and yᵢ is what
 /// each member matches first: every clause writes a constructor there, and a variable or a blank at each column before it.
 /// It reads the text and the declarations alone.
-fn one_deep_at_the_first_match<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Made<S, bool> {
+fn one_deep_at_the_first_match<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Made<S, bol> {
     for (i, m) in members.iter().enumerate() {
-        let (f, st) = (m.root.f, &m.root.st);
+        let (f, st) = (m.rot.f, &m.rot.st);
         if !m.y.data.indices.is_empty() {
             return Ok(false);
         }
@@ -897,7 +897,7 @@ fn one_deep_at_the_first_match<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) 
         }
         for c in descent::all_calls(f) {
             let k = c.call.of.0 as usize;
-            match does(s, &m.root, c, &m.y, &members[k].y, i == k)? {
+            match does(s, &m.rot, c, &m.y, &members[k].y, i == k)? {
                 Does::Descends(steps, _) if steps.len() == 1 => {}
                 _ => return Ok(false),
             }
@@ -907,11 +907,11 @@ fn one_deep_at_the_first_match<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) 
 }
 
 /// Whether no call descends more than one constructor deep.
-fn every_call_is_one_deep<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Made<S, bool> {
+fn every_call_is_one_deep<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Made<S, bol> {
     for (i, m) in members.iter().enumerate() {
-        for c in descent::all_calls(m.root.f) {
+        for c in descent::all_calls(m.rot.f) {
             let k = c.call.of.0 as usize;
-            let does = does(s, &m.root, c, &m.y, &members[k].y, i == k)?;
+            let does = does(s, &m.rot, c, &m.y, &members[k].y, i == k)?;
             if matches!(does, Does::Descends(steps, _) if steps.len() > 1) {
                 return Ok(false);
             }
@@ -921,29 +921,29 @@ fn every_call_is_one_deep<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Ma
 }
 
 /// 11.9.2: each member with its recursion variable.
-fn choose<'f, S: Sem>(s: &mut S, roots: Vec<Root<'f, S::T>>) -> Made<S, Vec<Chosen<'f, S::T>>> {
+fn chose<'f, S: Sem>(s: &mut S, rots: Vec<Rot<'f, S::T>>) -> Made<S, Vec<Chosen<'f, S::T>>> {
     let (mut columns, mut left) = (Vec::new(), Vec::new());
-    for root in &roots {
-        let (eligible, left_out) = eligible(s, root)?;
+    for rot in &rots {
+        let (eligible, left_out) = eligible(s, rot)?;
         columns.push(eligible);
         left.push(left_out);
     }
-    let Some(chosen) = first_tuple(s, &roots, &columns)? else {
-        for (root, left) in roots.iter().zip(&left) {
-            no_pattern_is_to_blame(s, root, left)?;
+    let Some(chosen) = first_tuple(s, &rots, &columns)? else {
+        for (rot, left) in rots.iter().zip(&left) {
+            no_pattern_is_to_blame(s, rot, left)?;
         }
-        return Err(no_tuple(s, &roots, &columns, &left)?);
+        return Err(no_tuple(s, &rots, &columns, &left)?);
     };
-    Ok((roots.into_iter().zip(columns).zip(chosen))
-        .map(|((root, mut columns), nth)| {
+    Ok((rots.into_iter().zip(columns).zip(chosen))
+        .map(|((rot, mut columns), nth)| {
             let y = columns.swap_remove(nth);
             Chosen {
-                root,
+                rot,
                 outer: Outer {
                     columns: Vec::new(),
                     indices: y.data.indices.clone(),
-                    root: None,
-                    stood: Vec::new(),
+                    rot: None,
+                    stod: Vec::new(),
                 },
                 y,
             }
@@ -955,10 +955,10 @@ fn choose<'f, S: Sem>(s: &mut S, roots: Vec<Root<'f, S::T>>) -> Made<S, Vec<Chos
 /// [`eligible`] has not asked are held to them now. Such a pattern refuses the block whatever the calls do.
 fn no_pattern_is_to_blame<S: Sem>(
     s: &mut S,
-    root: &Root<'_, S::T>,
+    rot: &Rot<'_, S::T>,
     left: &[LeftOut<S::T>],
 ) -> Made<S, ()> {
-    let (st, at) = (&root.st, root.f.at);
+    let (st, at) = (&rot.st, rot.f.at);
     for column in left.iter().filter(|column| column.bar.is_none()) {
         let y = (st.delta[column.position].as_variable()).expect("a column is a variable");
         let about = [y.bound.typed()];
@@ -968,7 +968,7 @@ fn no_pattern_is_to_blame<S: Sem>(
         if let (TypeHead::Data { sort, .. }, _) = st.asked(head, s, by, &about, at)? {
             let declared = s.declared(sort, at);
             let declared = st.asked(declared, s, TEXT, &about, at)?;
-            held_to_its_type(s, root, y, sort, &declared)?;
+            held_to_its_type(s, rot, y, sort, &declared)?;
         }
     }
     Ok(())
@@ -980,7 +980,7 @@ fn premises_on_the_variables<S: Sem>(
     s: &mut S,
     members: &[Chosen<'_, S::T>],
 ) -> Made<S, Shared<S::T>> {
-    let block_at = members[0].root.f.at;
+    let block_at = members[0].rot.f.at;
     let signature = &members[0].y.data.declared.signature;
     // 1: one data type, or sorts of one signature.
     // (told at the first member that recurses on another signature than the first member's)
@@ -994,7 +994,7 @@ fn premises_on_the_variables<S: Sem>(
     for m in &members[1..] {
         let same = one_list(s, &members[0].y.data.levels, &m.y.data.levels);
         let by = Asked::new(Rule::Search, Premise::Parameters);
-        if !m.root.st.asked(same, s, by, &[], block_at)? {
+        if !m.rot.st.asked(same, s, by, &[], block_at)? {
             return Err(refused_as_a_block(s, members, MutualWhy::LevelArguments));
         }
     }
@@ -1002,7 +1002,7 @@ fn premises_on_the_variables<S: Sem>(
     let read = parameters_read_alike(s, members)?;
     // 4: what else stays.
     for (m, columns) in members.iter().zip(&read.1) {
-        let st = &m.root.st;
+        let st = &m.rot.st;
         let unshared = |&i: &usize| !columns.contains(&st.delta[i].key());
         let mut stays = (0..st.delta.len()).filter(|&i| st.standing(i) == Standing::Stays);
         if let Some(i) = stays.find(unshared) {
@@ -1017,7 +1017,7 @@ fn premises_on_the_variables<S: Sem>(
 type Shared<T> = (Vec<SegEntry<T>>, Vec<Vec<<T as Types>::Var>>);
 
 /// For each member the columns that stay, its dimensions or its variables, in Δᵢ's order. The lists are empty unless all have one length.
-fn columns_that_stay<T: Types>(members: &[Chosen<'_, T>], dimensions: bool) -> Vec<Vec<T::Var>> {
+fn columns_that_stay<T: Types>(members: &[Chosen<'_, T>], dimensions: bol) -> Vec<Vec<T::Var>> {
     let of = |st: &State<T>| -> Vec<T::Var> {
         let stays = (0..st.delta.len()).filter(|&i| st.standing(i) == Standing::Stays);
         (stays.map(|i| &st.delta[i]))
@@ -1029,7 +1029,7 @@ fn columns_that_stay<T: Types>(members: &[Chosen<'_, T>], dimensions: bool) -> V
             .map(Entry::key)
             .collect()
     };
-    let all: Vec<Vec<T::Var>> = members.iter().map(|m| of(&m.root.st)).collect();
+    let all: Vec<Vec<T::Var>> = members.iter().map(|m| of(&m.rot.st)).collect();
     match all.iter().all(|its| its.len() == all[0].len()) {
         true => all,
         false => vec![Vec::new(); members.len()],
@@ -1054,7 +1054,7 @@ fn parameters_read_alike<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Mad
             }
         }
     }
-    let (first, data) = (&members[0].root, &members[0].y.data);
+    let (first, data) = (&members[0].rot, &members[0].y.data);
     let (st, at) = (&first.st, first.f.at);
     let tele = Tele {
         of: TeleOf::Parameters {
@@ -1095,7 +1095,7 @@ fn parameters_read_alike<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Mad
         }
         let declared = |s: &mut S| st.asked(s.tele_type(&tele, &earlier), s, carrying, &[], at);
         let new = match here[0] {
-            // (b): the binder stands at X's declared type, and no type of the match is looked into.
+            // (b): the binder stands at X's declared type, and no type of the match is loked into.
             Kind::Column(column) => {
                 let ty = declared(s)?;
                 let p = Bound::fresh(s, ty, Hint::Like(*column));
@@ -1152,7 +1152,7 @@ fn parameters_read_alike<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Mad
                 if here.iter().any(|kind| matches!(kind, Kind::Over(..))) {
                     return not_alike(s);
                 }
-                let which = MutualWhy::Parameters(differs, m.root.f.id);
+                let which = MutualWhy::Parameters(differs, m.rot.f.id);
                 return Err(refused_as_a_block(s, members, which));
             }
         }
@@ -1166,14 +1166,14 @@ fn parameters_read_alike<S: Sem>(s: &mut S, members: &[Chosen<'_, S::T>]) -> Mad
     'entries: for k in 0..at_pretypes.iter().map(Vec::len).min().unwrap_or(0) {
         let mut types = Vec::new();
         for ((m, its), puts) in members.iter().zip(&at_pretypes).zip(&puts) {
-            let x = m.root.st.variable(its[k]).expect("a live variable").bound;
+            let x = m.rot.st.variable(its[k]).expect("a live variable").bound;
             let columns: Vec<Var<S>> = puts.iter().map(|put| put.0).collect();
-            let under = judge::all_but(&m.root.st, &columns);
+            let under = judge::all_but(&m.rot.st, &columns);
             let lives = judge::type_lives_before(s, x.ty, under.before(), by, &under);
             let Ok(yes) = st.asked(lives, s, by, &[], at)? else {
                 break 'entries;
             };
-            let (ty, rho) = (witness_in(s, &m.root, yes, x.typed())?, s.bind(puts));
+            let (ty, rho) = (witness_in(s, &m.rot, yes, x.typed())?, s.bind(puts));
             types.push(st.asked(s.under_type(ty, &rho), s, carrying, &[], at)?);
         }
         for ty in &types[1..] {
@@ -1209,7 +1209,7 @@ fn nodes_of<S: Sem>(
     let shapes: Rc<Vec<Member<S::T>>> = Rc::new(
         (members.iter().enumerate())
             .map(|(i, m)| {
-                let st = &m.root.st;
+                let st = &m.rot.st;
                 let reach = &st.delta[shared..m.y.position];
                 let reach: Vec<Var<S>> = reach.iter().map(Entry::key).collect();
                 Member {
@@ -1234,12 +1234,12 @@ fn nodes_of<S: Sem>(
     let mut nodes = Vec::new();
     for (i, m) in members.iter().enumerate() {
         let (mut served, mut left) = (Vec::new(), Vec::new());
-        for c in descent::all_calls(m.root.f) {
+        for c in descent::all_calls(m.rot.f) {
             let k = c.call.of.0 as usize;
             let callee = members
                 .get(k)
                 .expect("a listed call is of a member of the block");
-            match does(s, &m.root, c, &m.y, &callee.y, i == k)? {
+            match does(s, &m.rot, c, &m.y, &callee.y, i == k)? {
                 Does::Descends(steps, applied) => served.push((c, steps, applied)),
                 Does::Repeats | Does::Neither => left.push(c),
             }
@@ -1254,7 +1254,7 @@ fn nodes_of<S: Sem>(
                 family: m.y.data.sort,
                 closed_by,
             };
-            return Err(m.root.st.refused(s, why, c.call.at).into());
+            return Err(m.rot.st.refused(s, why, c.call.at).into());
         }
         let calls_left: Vec<_> = left.iter().map(|c| c.call.id).collect();
         let node = reach::Node {
@@ -1267,9 +1267,9 @@ fn nodes_of<S: Sem>(
             left,
             beneath: Vec::new(),
             whole: Some(shared),
-            at: m.root.f.at,
+            at: m.rot.f.at,
         };
-        let mut node = reach::find(s, m.root.f, &m.root.st, &m.root.alive, node)?;
+        let mut node = reach::find(s, m.rot.f, &m.rot.st, &m.rot.alive, node)?;
         node.block = Some(shapes.clone());
         nodes.push((node, calls_left));
     }
@@ -1285,19 +1285,19 @@ fn at_their_nodes<'f, S: Sem>(
 ) -> Made<S, Vec<AtItsNode<'f, S::T>>> {
     let mut made: Vec<AtItsNode<'_, S::T>> = Vec::new();
     for (m, (node, left)) in members.into_iter().zip(nodes) {
-        let Chosen { mut root, y, outer } = m;
-        let variable = root.st.delta[y.position].key();
-        let span = root.f.at;
+        let Chosen { mut rot, y, outer } = m;
+        let variable = rot.st.delta[y.position].key();
+        let span = rot.f.at;
         let split = match form {
             reach::Form::Ind => {
-                split::premises(s, &mut root.st, variable, span, Some(node), Rule::Ind)?.0
+                split::premises(s, &mut rot.st, variable, span, Some(node), Rule::Ind)?.0
             }
-            reach::Form::Rec => super::premises(s, &mut root.st, variable, span, node)?,
+            reach::Form::Rec => super::premises(s, &mut rot.st, variable, span, node)?,
         };
         let head = lower::motive(s, &split);
-        let head = root.st.asked(head, s, super::EMISSION, &[], span)?;
+        let head = rot.st.asked(head, s, super::EMISSION, &[], span)?;
         made.push(AtItsNode {
-            root,
+            rot,
             sort: y.data.sort,
             split,
             declared: y.data.declared,
@@ -1310,16 +1310,16 @@ fn at_their_nodes<'f, S: Sem>(
     for m in &made[1..] {
         let same = one_list(s, &[first.head.motive_level], &[m.head.motive_level]);
         let by = Asked::new(Rule::Search, Premise::GoalSort);
-        if !m.root.st.asked(same, s, by, &[], first.root.f.at)? {
+        if !m.rot.st.asked(same, s, by, &[], first.rot.f.at)? {
             let why = Why::MutualBlock {
-                members: made.iter().map(|m| m.root.f.id).collect(),
+                members: made.iter().map(|m| m.rot.f.id).collect(),
                 variables: Vec::new(),
                 which: MutualWhy::Universes {
-                    differs: m.root.f.id,
-                    first: first.root.f.id,
+                    differs: m.rot.f.id,
+                    first: first.rot.f.id,
                 },
             };
-            return Err(m.root.st.refused(s, why, m.root.f.at).into());
+            return Err(m.rot.st.refused(s, why, m.rot.f.at).into());
         }
     }
     Ok(made)
@@ -1331,7 +1331,7 @@ fn motive_of_a_sort<S: Sem>(s: &mut S, here: &[&AtItsNode<'_, S::T>]) -> Made<S,
     if here.len() == 1 {
         return Ok(first.head.motive.clone());
     }
-    let (st, span) = (&first.root.st, first.root.f.at);
+    let (st, span) = (&first.rot.st, first.rot.f.at);
     s.scope(|s| {
         let made = lower::indices_and_scrutinee(s, &first.split);
         let (ys, scrutinee) =
@@ -1356,7 +1356,7 @@ fn case_of<'a, T: Types>(m: &'a AtItsNode<'_, T>, con: usize, earlier: &'a [T::T
         con,
         earlier,
         rule: Rule::Ind,
-        at: m.root.f.at,
+        at: m.rot.f.at,
     }
 }
 
@@ -1376,7 +1376,7 @@ fn with_the_motives_of_their_sorts<S: Sem>(
                 motive: motive_of_a_sort(s, &here)?,
                 ..first.head.clone()
             };
-            let (st, span) = (&first.root.st, first.root.f.at);
+            let (st, span) = (&first.rot.st, first.rot.f.at);
             let motive =
                 split::motive_admitted_once(s, &st.label, &first.split, &head, shared, span)?;
             motives.push((sort, motive));
@@ -1415,30 +1415,30 @@ fn by_the_eliminators<S: Sem>(
             let unserved_of = |m: &AtItsNode<'_, S::T>| {
                 let own = m.left.clone();
                 // As at any split at a type with a path constructor (11.3).
-                let pools = (m.declared.path_constructors).then(|| Pool {
+                let pols = (m.declared.path_constructors).then(|| Pol {
                     node: m.split.parts().node.0,
                     calls: own.clone(),
                 });
                 Unserved {
                     own,
-                    pools: pools.into_iter().collect(),
+                    pols: pols.into_iter().collect(),
                 }
             };
             let mut at_work = *first;
             let method = if let [m] = here[..] {
-                let (f, st) = (m.root.f, m.root.st.clone());
+                let (f, st) = (m.rot.f, m.rot.st.clone());
                 let case = case_of(m, con, &methods);
-                split::case(s, f, st, case, &m.root.alive, &unserved_of(m))
+                split::case(s, f, st, case, &m.rot.alive, &unserved_of(m))
             } else {
                 // λ Δc⁺. (rest₀ , …): Δc⁺ is bound once, and each member's part is compiled alone beneath it.
                 s.scope(|s| -> Made<S, Tm<S>> {
                     let case = case_of(first, con, &methods);
-                    let front = split::front(s, &first.root.st, &case, &first.root.alive)?;
+                    let front = split::front(s, &first.rot.st, &case, &first.rot.alive)?;
                     let mut rests = Vec::new();
                     for (j, m) in here.iter().enumerate() {
                         at_work = m;
-                        let (f, st) = (m.root.f, m.root.st.clone());
-                        let (case, alive) = (case_of(m, con, &methods), &m.root.alive);
+                        let (f, st) = (m.rot.f, m.rot.st.clone());
+                        let (case, alive) = (case_of(m, con, &methods), &m.rot.alive);
                         let unserved = unserved_of(m);
                         rests.push(split::case_beneath(
                             s,
@@ -1472,7 +1472,7 @@ fn by_the_eliminators<S: Sem>(
                 method => method?,
             };
             // Every B_X names every method: each is admitted once, at the kernel's own type for it.
-            let (st, span) = (&first.root.st, first.root.f.at);
+            let (st, span) = (&first.rot.st, first.rot.f.at);
             let ty = s.method_type(first.declared.cons[con].con, &first.head, &methods);
             let ty = st.asked(ty, s, super::EMISSION, &[], span)?;
             let ty = st.asked(s.quote(ty), s, super::EMISSION, &[], span)?;
@@ -1487,7 +1487,7 @@ fn by_the_eliminators<S: Sem>(
         if eliminations.iter().any(|(sort, _)| *sort == m.sort) {
             continue;
         }
-        let (st, span) = (&m.root.st, m.root.f.at);
+        let (st, span) = (&m.rot.st, m.rot.f.at);
         let ty = type_of_what_is_shared(s, m, &m.head.motive)?;
         // (applied to nothing, so that it is one value for all the calls at one p̄: 9.8a)
         let b = s.scope(|s| -> Ask<Tm<S>> {
@@ -1504,7 +1504,7 @@ fn by_the_eliminators<S: Sem>(
 }
 
 /// For a refusal's words alone: m's case of constructor number `failed` was refused as missing. Its cases after that one are compiled, and each
-/// that is missing is noted ([`Sem::is_missing`]). For each method a variable of its type stands in: the data type has no path constructor, so no later type looks into it.
+/// that is missing is noted ([`Sem::is_missing`]). For each method a variable of its type stands in: the data type has no path constructor, so no later type loks into it.
 fn its_later_cases<S: Sem>(
     s: &mut S,
     m: &AtItsNode<'_, S::T>,
@@ -1516,11 +1516,11 @@ fn its_later_cases<S: Sem>(
     for con in failed..m.declared.cons.len() {
         if con > failed {
             let gone_through = s.scope(|s| {
-                let (case, alive) = (case_of(m, con, &methods), &m.root.alive);
-                let front = split::front(s, &m.root.st, &case, alive)?;
-                let st = m.root.st.clone();
+                let (case, alive) = (case_of(m, con, &methods), &m.rot.alive);
+                let front = split::front(s, &m.rot.st, &case, alive)?;
+                let st = m.rot.st.clone();
                 // (the component is read at a path constructor alone)
-                split::case_beneath(s, m.root.f, st, case, (&front, 0), alive, unserved)
+                split::case_beneath(s, m.rot.f, st, case, (&front, 0), alive, unserved)
             });
             if let Err(Ended::Stopped(_)) = gone_through {
                 return;
@@ -1541,7 +1541,7 @@ fn type_of_what_is_shared<S: Sem>(
     m: &AtItsNode<'_, S::T>,
     motive: &Tm<S>,
 ) -> Made<S, Tm<S>> {
-    let (st, span) = (&m.root.st, m.root.f.at);
+    let (st, span) = (&m.rot.st, m.rot.f.at);
     s.scope(|s| -> Made<S, Tm<S>> {
         let made = lower::indices_and_scrutinee(s, &m.split);
         let (ys, scrutinee) =
@@ -1566,10 +1566,10 @@ fn the_members_term<S: Sem>(
     let columns = m.outer.columns.iter().map(|x| s.var(*x)).collect();
     let b = lower::apply(s, b, columns);
     let p = m.split.parts();
-    let as_they_stood =
-        |entries: &[Entry<S::T>]| entries.iter().map(|e| m.outer.as_it_stood(e)).collect();
-    let (reach, after): (Vec<_>, Vec<_>) = (as_they_stood(&p.reach), as_they_stood(&p.frame.xi));
-    let y = (m.outer.stood.iter()).find(|(new, _)| *new == p.x.var);
+    let as_they_stod =
+        |entries: &[Entry<S::T>]| entries.iter().map(|e| m.outer.as_it_stod(e)).collect();
+    let (reach, after): (Vec<_>, Vec<_>) = (as_they_stod(&p.reach), as_they_stod(&p.frame.xi));
+    let y = (m.outer.stod.iter()).find(|(new, _)| *new == p.x.var);
     let own = lower::OwnArguments {
         indices: &m.outer.indices,
         y: y.map_or(p.x.var, |(_, old)| old.key()),
@@ -1592,17 +1592,17 @@ fn the_members_term<S: Sem>(
         let term = lower::member(s, &m.split, named, component, Some(&own))?;
         Ok(s.let_in(e, ty, b, term))
     });
-    let term = (m.root.st).asked(term, s, super::EMISSION, &[], m.root.f.at)?;
+    let term = (m.rot.st).asked(term, s, super::EMISSION, &[], m.rot.f.at)?;
     closed(s, m, term)
 }
 
 /// `λ Δᵢ. term`, once the member's clauses have each come to a leaf and its goal's own boundary is met (14.5).
 fn closed<S: Sem>(s: &mut S, m: &AtItsNode<'_, S::T>, term: Tm<S>) -> Made<S, Tm<S>> {
-    tree::every_clause_has_its_leaf(s, Form::Clauses, m.root.f, &m.root.alive)?;
-    // (The term is written over the root's binders as they stood, so the check goes by the root's state as it stood.)
-    let root = m.outer.root.as_ref().unwrap_or(&m.root.st);
-    let term = faces::check_each(s, root, &root.delta, term, m.root.f.at)?;
-    Ok(tree::over_the_root(s, &m.root.telescope, term))
+    tree::every_clause_has_its_leaf(s, Form::Clauses, m.rot.f, &m.rot.alive)?;
+    // (The term is written over the rot's binders as they stod, so the check goes by the rot's state as it stod.)
+    let rot = m.outer.rot.as_ref().unwrap_or(&m.rot.st);
+    let term = faces::check_each(s, rot, &rot.delta, term, m.rot.f.at)?;
+    Ok(tree::over_the_rot(s, &m.rot.telescope, term))
 }
 
 /// 11.9.6, at any depth: `B_X = X.rec_below {ℓ̄ κ} ps P̄ step̄`, with `step_X = λ ȳ y' H. (rest₀ , … , rest_{r−1})` for X's members, and
@@ -1625,16 +1625,16 @@ fn by_one_recursion<S: Sem>(
         let Some(&first) = here.first() else {
             continue;
         };
-        let (st, span) = (&first.root.st, first.root.f.at);
+        let (st, span) = (&first.rot.st, first.rot.f.at);
         let step = s.scope(|s| -> Made<S, Tm<S>> {
             let front = super::front(s, st, &first.split, &first.head, span)?;
             let (mut rests, mut eliminators) = (Vec::new(), Vec::new());
             for m in &here {
                 let unserved = Unserved {
                     own: m.left.clone(),
-                    pools: Vec::new(),
+                    pols: Vec::new(),
                 };
-                let (f, state, alive) = (m.root.f, m.root.st.clone(), m.root.alive.clone());
+                let (f, state, alive) = (m.rot.f, m.rot.st.clone(), m.rot.alive.clone());
                 let super::Beneath { begun, rest, named } =
                     super::beneath(s, f, state, &m.split, &front, (f.at, true), alive, unserved)?;
                 eliminators.extend(named);
@@ -1657,7 +1657,7 @@ fn by_one_recursion<S: Sem>(
     }
     let mut recursions = Vec::new();
     for (first, (_, step)) in firsts.iter().zip(&steps) {
-        let (st, span) = (&first.root.st, first.root.f.at);
+        let (st, span) = (&first.rot.st, first.rot.f.at);
         let b = lower::rec_below(s, &first.head, (step.clone(), &steps), span);
         let b = st.asked(b, s, super::EMISSION, &[], span)?;
         let ty = type_of_what_is_shared(s, first, &first.head.motive)?;
@@ -1689,18 +1689,18 @@ fn the_members_terms<S: Sem>(
 
 /// A member with its node made.
 struct AtItsNode<'f, T: Types> {
-    root: Root<'f, T>,
+    rot: Rot<'f, T>,
     sort: T::Sort,
     split: Split<T>,
     declared: Rc<Declared<T>>,
     head: ElimHead<T>,
-    /// What is left of its own calls: S beneath its root (11.9.8).
+    /// What is left of its own calls: S beneath its rot (11.9.8).
     left: Vec<CallId>,
     outer: Outer<T>,
 }
 
 /// Two lists of levels are one: of one length, and each level absorbs the other (2.5).
-fn one_list<S: Sem>(s: &mut S, a: &[Lv<S>], b: &[Lv<S>]) -> Ask<bool> {
+fn one_list<S: Sem>(s: &mut S, a: &[Lv<S>], b: &[Lv<S>]) -> Ask<bol> {
     if a.len() != b.len() {
         return Ok(false);
     }

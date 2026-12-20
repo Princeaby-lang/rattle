@@ -5,7 +5,7 @@
 
 use super::keys::{Fit, Instance, Key, Lemma, Put, Source};
 use super::matching::{Lets, Top, Way};
-use super::proof::{Of, P, Pf};
+use super::prof::{Of, P, Pf};
 use super::terms::{Code, Head, N};
 use super::told::OrBroken;
 use super::trail::kept;
@@ -22,7 +22,7 @@ type Levels = Vec<(u32, Level)>;
 
 impl Search<'_, '_, '_> {
     /// Whether the case has what the key asks for beside its calls.
-    pub fn is_due(&mut self, key: &Key, lemma: &Lemma, fit: &Fit) -> bool {
+    pub fn is_due(&mut self, key: &Key, lemma: &Lemma, fit: &Fit) -> bol {
         let of = |x| self.place(lemma, x).map_or(Some(x), |k| fit.terms[k]);
         let known = key.known_equal.and_then(of);
         known.is_none_or(|x| self.same(fit.at[0], x) || self.of_one_value(x, fit.at[0]))
@@ -90,7 +90,7 @@ impl Search<'_, '_, '_> {
         Ok(Some(shown))
     }
 
-    /// A part of the lemma at these terms, if they have the right types and tell all that it names but for what the look-up finds.
+    /// A part of the lemma at these terms, if they have the right types and tell all that it names but for what the lok-up finds.
     pub fn part_at(
         &mut self,
         lemma: &Lemma,
@@ -201,9 +201,9 @@ impl Search<'_, '_, '_> {
                     }
                     Some(n) => self.type_of(n).some(),
                     None if !self.is_in_scope(v) => {
-                        (self.at_a_look(A_LOOK[1], |s| s.type_in(cx, v))).flatten()
+                        (self.at_a_lok(A_LOOK[1], |s| s.type_in(cx, v))).flatten()
                     }
-                    None => (self.tc.a_look(A_LOOK[1], |tc| tc.type_in(cx, v)))
+                    None => (self.tc.a_lok(A_LOOK[1], |tc| tc.type_in(cx, v)))
                         .or_broken(&self.broken)
                         .flatten(),
                 };
@@ -215,7 +215,7 @@ impl Search<'_, '_, '_> {
                         true
                     }
                 };
-                if self.tc.a_look(A_LOOK[0], fits).or_broken(&self.broken) == Some(true) {
+                if self.tc.a_lok(A_LOOK[0], fits).or_broken(&self.broken) == Some(true) {
                     *notes = more;
                 }
             }
@@ -229,7 +229,7 @@ impl Search<'_, '_, '_> {
         key: &Key,
         fit: &Fit,
         notes: &Binds,
-    ) -> Vec<(Levels, bool)> {
+    ) -> Vec<(Levels, bol)> {
         if notes.has_each_of(&lemma.levels) {
             return vec![(notes.levels.clone(), false)];
         }
@@ -316,7 +316,7 @@ impl Search<'_, '_, '_> {
     fn solved(
         &mut self,
         lemma: &Lemma,
-        (met, text): (&[(Level, Level)], bool),
+        (met, text): (&[(Level, Level)], bol),
         known: &Levels,
     ) -> Option<Levels> {
         let mut all = known.clone();
@@ -436,8 +436,8 @@ impl Search<'_, '_, '_> {
     fn an_instance_of(&mut self, ty: Val) -> Option<Val> {
         self.is_in_scope(ty).then_some(())?;
         match self.bound_in(ty).is_empty() {
-            true => self.tc.look_up(self.call.cx, ty),
-            false if self.call.takes_any_term(self.tc) => self.look_up_here(ty),
+            true => self.tc.lok_up(self.call.cx, ty),
+            false if self.call.takes_any_term(self.tc) => self.lok_up_here(ty),
             false => None,
         }
     }
@@ -494,7 +494,7 @@ impl Search<'_, '_, '_> {
             if arg.put == Put::Successor {
                 (term, value) = (term.map(|v| self.tc.m.con_value(self.kit.suc, &[v])), None);
             }
-            // (a record that the look-up gives is told by the types, and is not read)
+            // (a record that the lok-up gives is told by the types, and is not read)
             let told = |s: &mut Self, v| arg.in_brackets && s.force(v).tag() == Tag::Rec;
             if let Some(v) =
                 term.filter(|&v| value.is_none() && arg.premise.is_none() && !told(self, v))
@@ -505,7 +505,7 @@ impl Search<'_, '_, '_> {
             terms.push(term);
             values.push(value);
         }
-        let costly = (lemma.powers.iter()).any(|&it| self.would_cost_too_much(lemma, it, &values));
+        let costly = (lemma.powers.iter()).any(|&it| self.would_cost_to_much(lemma, it, &values));
         Ok((!costly).then_some(Instance {
             lemma: lemma.origin,
             head,
@@ -527,7 +527,7 @@ impl Search<'_, '_, '_> {
         Ok((most.map(|n| self.numeral_term(&n))).map(|n| self.node(n).val))
     }
 
-    fn has_the_type(&mut self, term: Option<N>, v: Val, dom: Val) -> bool {
+    fn has_the_type(&mut self, term: Option<N>, v: Val, dom: Val) -> bol {
         let tells = |n| {
             !matches!(
                 self.head(n),
@@ -561,7 +561,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// At these terms the power would be computed, and the steps that are left do not pay for it. Inner powers are asked first.
-    fn would_cost_too_much(&mut self, lemma: &Lemma, power: N, values: &[Option<N>]) -> bool {
+    fn would_cost_to_much(&mut self, lemma: &Lemma, power: N, values: &[Option<N>]) -> bol {
         let holes = self.holes_in(power);
         let value = |(l, hole): (u32, N)| {
             let it = (*values.get(l.wrapping_sub(lemma.first) as usize)?)?;
@@ -574,7 +574,7 @@ impl Search<'_, '_, '_> {
             self.tc.number(it)
         });
         let grows = self.operation(power).is_some();
-        (x.zip(y)).is_some_and(|(x, y)| self.costs_too_much(grows, &x, &y))
+        (x.zip(y)).is_some_and(|(x, y)| self.costs_to_much(grows, &x, &y))
     }
 }
 

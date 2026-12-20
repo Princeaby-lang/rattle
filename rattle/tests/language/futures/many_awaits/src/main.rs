@@ -32,7 +32,7 @@ macro_rules! often { ($($step:tt)*) => { fourfold! { fourfold! { fourfold! { $($
 macro_rules! shifts {
     ($numbers:tt) => { shifts!(short once $numbers); shifts!(long often $numbers); };
     ($name:ident $repeat:ident [$($weight:ident $number:literal)*]) => {
-        async fn $name(given: Ticket, is_early: bool) -> u32 {
+        async fn $name(given: Ticket, is_early: bol) -> u32 {
             let (mut total, moved, mut replaced, maybe) = (0, Ticket(1), Ticket(2), Ticket(3));
             let (mut refilled, mut unshared) = (Ticket(4), Ok(Rc::new(1000u32)));
             $(let (_held, $weight) = (Ticket($number), Weight($number));)*
@@ -58,7 +58,7 @@ shifts! {[
 fn run(future: impl Future<Output = u32> + Send, polls: u32) {
     let (mut future, mut outcome) = (Box::pin(future), Poll::Pending);
     for _ in 0..polls {
-        outcome = future.as_mut().poll(&mut Context::from_waker(Waker::noop()));
+        outcome = future.as_mut().poll(&mut Context::from_waker(Waker::nop()));
     }
     print!(" |");
     drop(future);

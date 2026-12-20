@@ -28,7 +28,7 @@ use limits::{FEWEST_SEARCHED_KEYS, FEWEST_SHARED_KEYS, MAX_JUMP_TABLE_KEYS, TEST
 use std::ops::Range;
 use x64_backend::rising;
 
-/// With more operations or labels than this, the function would be too large for later passes.
+/// With more operations or labels than this, the function would be to large for later passes.
 const ROOM: u32 = 1 << 30;
 
 /// A key, and the label of the tests among which it is, or `NONE` for the first ones.
@@ -48,7 +48,7 @@ struct Part {
 pub struct Head {
     pub offset: u32,
     pub len: u32,
-    /// The number that it looks up. After `end_at`, this is that end.
+    /// The number that it loks up. After `end_at`, this is that end.
     pub value: Value,
     pub width: u8,
 }
@@ -74,7 +74,7 @@ struct Writing {
     /// The last tests, which send on what they don't match.
     last: Label,
     /// No other number comes, so it may go anywhere.
-    is_complete: bool,
+    is_complete: bol,
 }
 
 #[derive(Drop)]
@@ -89,7 +89,7 @@ pub struct Plan {
     /// The start of each new label's search, and how far into it the label is.
     pub landings: Table<(u32, u32)>,
     /// The labels of chains that have been dealt with.
-    are_done: Table<bool>,
+    are_done: Table<bol>,
 }
 
 impl Plan {
@@ -149,7 +149,7 @@ impl Plan {
     }
 
     /// Says whether any chain is long enough.
-    pub fn make(&mut self, b: &Builder) -> bool
+    pub fn make(&mut self, b: &Builder) -> bol
         requires { IsReady b.now }
         ensures { IsTrue result → CanCheck b.now self.new }
     {
@@ -169,7 +169,7 @@ impl Plan {
     }
 
     /// Labels the tests of arms with many keys, so that a search can go to each.
-    pub fn label_tests(&mut self, b: &Builder) -> bool
+    pub fn label_tests(&mut self, b: &Builder) -> bol
         requires { IsReady b.now }
         ensures { IsTrue result → CanCheck b.now self.new }
     {
@@ -180,7 +180,7 @@ impl Plan {
         let mut last = b.at(0);
         for position in 0..b.position() {
             let op = b.at(position);
-            if tests_again(b, last, op) && self.has_room() {
+            if tests_again(b, last, op) && self.has_rom() {
                 self.label_test(position, op);
             }
             last = latest(last, op);
@@ -242,7 +242,7 @@ impl Plan {
     }
 
     #[inline(always)]
-    pub fn has_room(&self) -> bool
+    pub fn has_rom(&self) -> bol
         ensures { IsTrue result → IsWithin self.now 0 }
     {
         self.ops.len() <= ROOM && self.landings.len() <= ROOM
@@ -250,7 +250,7 @@ impl Plan {
 
     /// Says whether the next position is in a chain that has been dealt with.
     #[inline(always)]
-    fn visit(&mut self, b: &Builder, position: u32, is_in_chain: bool) -> bool
+    fn visit(&mut self, b: &Builder, position: u32, is_in_chain: bol) -> bol
         requires { CanPlan b.now self.old × (position < length b.now.ops) }
         ensures { OnlyWrites self.old self.new × IsWithin self.new 8 }
     {
@@ -265,11 +265,11 @@ impl Plan {
     }
 
     /// Says whether the chain that starts here is long enough.
-    fn add(&mut self, b: &Builder, start: u32) -> bool
+    fn add(&mut self, b: &Builder, start: u32) -> bol
         requires { CanPlan b.now self.old × (start < length b.now.ops) }
         ensures { OnlyWrites self.old self.new × IsWithin self.new 8 }
     {
-        if !self.has_room() || !is_long(b, &self.places, start) {
+        if !self.has_rom() || !is_long(b, &self.places, start) {
             return false;
         }
         let (cases, default) = cases(b, &self.places, &mut self.are_done, start);
@@ -316,7 +316,7 @@ impl Plan {
             least: 0,
             most: mask(writing.width) as u128,
         };
-        'parts: while self.has_room() {
+        'parts: while self.has_rom() {
             if let Some(keys) = dense(cases, part) {
                 self.count_up(writing, cases, part.first, keys);
             } else if let Some((lower, upper)) = halves(cases, part) {
@@ -344,7 +344,7 @@ impl Plan {
     {
         let (mut next, mut hint, mut other) = (first, STARTS_TABLE, writing.default);
         for key in keys {
-            if !self.has_room() {
+            if !self.has_rom() {
                 return;
             }
             let mut to = other;
@@ -453,7 +453,7 @@ fn or_out(writing: Writing, label: Label) -> Label {
 }
 
 #[inline(always)]
-fn may_be_key_test(b: &Builder, op: Op) -> bool
+fn may_be_key_test(b: &Builder, op: Op) -> bol
     requires { HasNamed b.now op }
 {
     if !matches!(op.x, EQUAL | NOT_EQUAL) || op.b == ANY {
@@ -472,7 +472,7 @@ fn jump_count(b: &Builder) -> u32 {
     count
 }
 
-fn leads_nowhere(b: &Builder, places: &Table<u32>, label: Label) -> bool
+fn leads_nowhere(b: &Builder, places: &Table<u32>, label: Label) -> bol
     requires { IsIndexed b.now }
 {
     let Some(place) = places.find(label) else {
@@ -487,7 +487,7 @@ fn leads_nowhere(b: &Builder, places: &Table<u32>, label: Label) -> bool
     false
 }
 
-/// No fewer than the tests of any one value, or zero if the function has too few for a chain.
+/// No fewer than the tests of any one value, or zero if the function has to few for a chain.
 pub fn most_tests(b: &Builder) -> u32
     requires { IsIndexed b.now }
 {
@@ -519,7 +519,7 @@ fn latest(last: Op, op: Op) -> Op {
 
 /// It tests for another key of the same arm.
 #[inline(always)]
-fn tests_again(b: &Builder, last: Op, op: Op) -> bool
+fn tests_again(b: &Builder, last: Op, op: Op) -> bol
     requires { HasNamed b.now op }
 {
     (last.kind, last.x, last.a, last.width) == (Kind::Branch, EQUAL, op.a, op.width)
@@ -527,7 +527,7 @@ fn tests_again(b: &Builder, last: Op, op: Op) -> bool
         && may_be_key_test(b, op)
 }
 
-fn has_arm_with_many_keys(b: &Builder) -> bool
+fn has_arm_with_many_keys(b: &Builder) -> bol
     requires { IsIndexed b.now }
 {
     let (mut last, mut left) = (b.at(0), FEWEST_SHARED_KEYS);
@@ -556,7 +556,7 @@ fn find_places(b: &Builder, places: &mut Table<u32>)
     }
 }
 
-fn has_long_chain(b: &Builder, places: &Table<u32>) -> bool
+fn has_long_chain(b: &Builder, places: &Table<u32>) -> bol
     requires { IsIndexed b.now × (length places.now ≡ length b.now.targets) }
 {
     for position in 0..b.position() {
@@ -636,7 +636,7 @@ fn next_in_chain(b: &Builder, places: &Table<u32>, first: Op, position: u32) -> 
     }
 }
 
-fn is_long(b: &Builder, places: &Table<u32>, start: u32) -> bool
+fn is_long(b: &Builder, places: &Table<u32>, start: u32) -> bol
     requires {
         IsIndexed b.now × (length places.now ≡ length b.now.targets) × (start < length b.now.ops)
     }
@@ -659,7 +659,7 @@ fn is_long(b: &Builder, places: &Table<u32>, start: u32) -> bool
 fn cases(
     b: &Builder,
     places: &Table<u32>,
-    are_done: &mut Table<bool>,
+    are_done: &mut Table<bol>,
     start: u32,
 ) -> (Vec<Case>, Label)
     requires {

@@ -23,7 +23,7 @@
 -- rings, one uses `FirstOrder.Ring.compatible_ring_of_ring K`. Theorems whose statement requires
 -- both a structure for the first-order language of rings and a `Field` structure will all be stated
 -- with the assumption `Field K`, `CharP K p`, `IsAlgClosed K` and
--- `FirstOrder.Ring.CompatibleRing K`, and there are proofs that these assumptions imply
+-- `FirstOrder.Ring.CompatibleRing K`, and there are profs that these assumptions imply
 -- `FirstOrder.Language.Theory.Model K FirstOrder.Language.Theory.field` and
 -- `FirstOrder.Language.Theory.Model K (FirstOrder.Language.Theory.acf p)`
 --
@@ -201,7 +201,7 @@ pub mod FirstOrder where
 
 mod IsAlgClosed where
   pub from mathlib.FieldTheory.IsAlgClosed.Basic.IsAlgClosed use
-      exists_root, infinite, of_exists_root
+      exists_rot, infinite, of_exists_rot
   pub from mathlib.FieldTheory.IsAlgClosed.Classification.IsAlgClosed use
       RingEquiv-of_equiv_of_char-eq
 
@@ -221,7 +221,7 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       eval, eval-X, eval-add, eval-finset_sum, eval-monomial, eval-pow
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use degree-pos_of_Irreducible
-  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRootᵖ
+  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRotᵖ
   unfoldable pub from mathlib.RingTheory.Polynomial.Basic.Polynomial use degree_lt_equiv
 
   pub mod Monic where
@@ -256,7 +256,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use Field
 
 pub mod FirstOrder where
@@ -299,19 +299,19 @@ pub mod FirstOrder where
                 Polynomial.eval-finset_sum _ _ _
                 ∙ Finset.sum_congr refl λ i _. Polynomial.eval-monomial))
 
-    -- A sentence saying every monic polynomial of degree `n` has a root.
-    unfoldable pub generic_monic_poly_has_root : (n : ℕ) → Language-Sentence Language.ring
-    generic_monic_poly_has_root n = Language.BoundedFormula.alls (Language.BoundedFormula.ex (
+    -- A sentence saying every monic polynomial of degree `n` has a rot.
+    unfoldable pub generic_monic_poly_has_rot : (n : ℕ) → Language-Sentence Language.ring
+    generic_monic_poly_has_rot n = Language.BoundedFormula.alls (Language.BoundedFormula.ex (
           Language.Term.bd_equal
             (Language.Term.relabel Sum.inr (Ring.term_of_free_comm_ring (generic_monic_poly n))) 𝟘))
 
-    pub Realize-generic_monic_poly_has_root {ℓ} :
-        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Root.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄ (n : ℕ)
-        → Language.Sentence.Realize K (generic_monic_poly_has_root n) ↔ (
+    pub Realize-generic_monic_poly_has_rot {ℓ} :
+        {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Rot.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄ (n : ℕ)
+        → Language.Sentence.Realize K (generic_monic_poly_has_rot n) ↔ (
             (p : Subtype λ (p : K [X]). Polynomial.Monicᵖ p ∧ᵖ Polynomial.nat_degree p ≡ᵖ n)
             → ∃ λ (x : K). Polynomial.eval x p.0 ≡ 𝟘)
-    unfolding generic_monic_poly_has_root Language.Sentence.Realizeᵖ Sum.elim
-    Realize-generic_monic_poly_has_root {K} n =
+    unfolding generic_monic_poly_has_rot Language.Sentence.Realizeᵖ Sum.elim
+    Realize-generic_monic_poly_has_rot {K} n =
         let e =
           Equiv.trans (Polynomial.Monic.Equiv-degree_lt n)
             (LinearEquiv.to_equiv ⦃mM = _⦄ (Polynomial.degree_lt_equiv K n)) in
@@ -338,7 +338,7 @@ pub mod FirstOrder where
       -- The theory of algebraically closed fields of characteristic `p` as a theory over
       -- the language of rings
       unfoldable pub acf : (p : ℕ) → Language-Theory ring
-      acf p = field_of_char p ∪ Field.generic_monic_poly_has_root '' set_of (0 <ᵖ◌)
+      acf p = field_of_char p ∪ Field.generic_monic_poly_has_rot '' set_of (0 <ᵖ◌)
 
   pub mod Field where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ where
@@ -350,16 +350,16 @@ pub mod FirstOrder where
       model_field_of_char p ⦃h⦄ = Language.Theory.Model.mono h Set.subset-union_left
 
       instance pub model_acf :
-          ⦃fK : Root.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄ ⦃acK : IsAlgClosed K⦄ {p : ℕ}
+          ⦃fK : Rot.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄ ⦃acK : IsAlgClosed K⦄ {p : ℕ}
           ⦃chKp : CharP K p⦄
           → Language.Theory.Model K (Language.Theory.acf p)
-      unfolding Language.Theory.acf Polynomial.IsRootᵖ Set ◌∈ᵖ◌
+      unfolding Language.Theory.acf Polynomial.IsRotᵖ Set ◌∈ᵖ◌
       model_acf = Language.Theory.Model.union_iff.1 (model_field_of_char_of_char_p,
           (Language.Theory.Model.iff _).1 λ φ hφ. obtain ((Set.mem-image _ _ _).0 hφ) λ n hn.
             rw (← hn.1) (
-              (Realize-generic_monic_poly_has_root n).1 λ pp.
+              (Realize-generic_monic_poly_has_rot n).1 λ pp.
                 ∥∥₁_map
-                  (IsAlgClosed.exists_root pp.0 (
+                  (IsAlgClosed.exists_rot pp.0 (
                     ne_of_gt (Polynomial.nat_degree-pos_iff_degree-pos.0
                       (rw (out_eq (Subtype.property pp ⬝₁)) hn.0))))
                   λ (x, hx). (x, out_eq hx)))
@@ -373,16 +373,16 @@ pub mod FirstOrder where
             Language.Theory.Model.mono h (Set.subset-union_of_subset_left Set.subset-union_left _)
 
         -- A model for the Theory of algebraically closed fields is a Field.
-        abbrev pub field_of_model_acf : Root.Field K
+        abbrev pub field_of_model_acf : Rot.Field K
         field_of_model_acf = field_of_model_field K ⦃modelK = model_field_of_model_acf⦄
 
       pub IsAlgClosed-of_Model-acf :
-          ⦃fK : Root.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄
+          ⦃fK : Rot.Field K⦄ ⦃rK : Ring.CompatibleRing K⦄
           ⦃h : Language.Theory.Model K (Language.Theory.acf p)⦄
           → IsAlgClosed K
       unfolding Language.Theory.acf Set ◌∈ᵖ◌
-      IsAlgClosed-of_Model-acf ⦃h⦄ = IsAlgClosed.of_exists_root K λ q hm hi.
-          (Realize-generic_monic_poly_has_root (Polynomial.nat_degree q)).0
+      IsAlgClosed-of_Model-acf ⦃h⦄ = IsAlgClosed.of_exists_rot K λ q hm hi.
+          (Realize-generic_monic_poly_has_rot (Polynomial.nat_degree q)).0
             ((Language.Theory.Model.iff _).0 (Language.Theory.Model.mono h Set.subset-union_right) _
               ((Set.mem-image _ _ _).1 (
                 ∣ (Polynomial.nat_degree q,

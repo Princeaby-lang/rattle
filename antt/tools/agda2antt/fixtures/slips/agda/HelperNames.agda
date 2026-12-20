@@ -41,7 +41,7 @@ g-it = refl
 -- A function that is itself called 'self', defined by copatterns into a record with a field
 -- called 'λ₀'. For a copattern definition the converter writes a where block that names each
 -- field's value by the word 'self' and the field: that would be 'self-λ₀' here, as the first
--- name of self's folded λ is (the λ stands in self's type too, where it gets its name before
+-- name of self's folded λ is (the λ stands in self's type to, where it gets its name before
 -- the where block is made), so the block's word is primed: 'self′-λ₀'.
 record Rec (f : ℕ → ℕ) : Set where
   field

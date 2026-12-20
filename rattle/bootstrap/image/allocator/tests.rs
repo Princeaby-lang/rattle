@@ -38,7 +38,7 @@ impl Marked {
     }
 }
 
-/// Makes, resizes and frees random blocks in slots that other threads use too.
+/// Makes, resizes and frees random blocks in slots that other threads use to.
 fn churn(slots: &[Mutex<Option<Marked>>], mut state: u64) {
     let mut random = |below: usize| {
         state = state.wrapping_mul(6364136223846793005).wrapping_add(1);

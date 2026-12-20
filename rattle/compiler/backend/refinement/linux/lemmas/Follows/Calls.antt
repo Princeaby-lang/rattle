@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ
 from Rattle.linux.specs.Lemmas.Clock use is_at_clock, service_in
 from Rattle.linux.specs.Lemmas.Follows.Follows use Always, Stay, Then, Wp, at_return
-from Rattle.linux.specs.Lemmas.Follows.Group use calm, is_doomed
+from Rattle.linux.specs.Lemmas.Follows.Group use calm, is_domed
 from Rattle.linux.specs.Lemmas.Follows.Scene use
     Knows, Local, Scene, Sees, Setup, allocator_of, linux_of, processor_of, sleeps_on
 from Rattle.linux.specs.Lemmas.Follows.Table use clear
@@ -36,7 +36,7 @@ from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Entry use clobber
 from X86User.Machine.Interface use U64
 from X86User.Machine.Kernel use KernelEntry
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ entering _ id task = record {
   local = record {
     id = id;
     task = task;
-    mood = calm;
+    mod = calm;
     reserved = none;
     duty = clear;
     is_drained = false;
@@ -69,7 +69,7 @@ mod _ {setup : Setup} (slot : ℕ) where
   abbrev pub Finishes : (Task (processor_of setup) → Type 0) → Stay setup → Type 0
   Finishes IsLast stay = Always slot stay λ now.
       Then slot (at_return stay) now now.kernel now.events
-        λ last. IsLast last.local.task × (last.local.mood ≡ calm)
+        λ last. IsLast last.local.task × (last.local.mod ≡ calm)
 
   abbrev pub Resumed : UserRegs → Stay setup → Type 0
   Resumed context stay =
@@ -79,8 +79,8 @@ mod _ {setup : Setup} (slot : ℕ) where
   abbrev pub HasResult : Registers → Service → U64 → Stay setup → Type 0
   HasResult registers service result stay =
       (sleeps_on stay.local.task ≡ none)
-      × ((is_doomed stay.local.mood ≡ true)
-          ⊎ ((stay.local.mood ≡ calm)
+      × ((is_domed stay.local.mod ≡ true)
+          ⊎ ((stay.local.mod ≡ calm)
               × Finishes
                   (λ task.
                     task ≡ in_kernel registers service (answered (from_bits i64 (toNat result))))
@@ -123,7 +123,7 @@ pub record KernelFollows (setup : Setup) (slot : ℕ) (id : ThreadId) (context :
           ((linux_of setup).enter slot context KernelEntry.syscall)
           (entering setup id (in_kernel registers (found_in seen service) entered))
   pub on_clock :
-      (resumes : Bool) (service : Service) (seen : ℕ → ℕ) (access : Access) (cause : PageFaultCause)
+      (resumes : Bol) (service : Service) (seen : ℕ → ℕ) (access : Access) (cause : PageFaultCause)
       → IsOrdinary context
       → access.kind ≡ AccessKind.execute
       → is_at_clock setup.loading.clock setup.loading.image (registers_with resumes context) ≡ true
@@ -138,7 +138,7 @@ pub record KernelFollows (setup : Setup) (slot : ℕ) (id : ThreadId) (context :
             (in_kernel (registers_with resumes context) (found_in seen service) entered)) {
               may_have_stored = false;
             })
-  pub on_trap : (is_panic : Bool) (fault : Exception) (registers : Registers)
+  pub on_trap : (is_panic : Bol) (fault : Exception) (registers : Registers)
       → IsTrapFault is_panic fault
       → (is_panic ≡ false → has_byte setup.loading.image (toNat context.rip) 0xcc ≡ true)
       → Wp slot

@@ -58,9 +58,9 @@ pub struct Loans {
 
     /// The current loan is alive at each step of these, or everywhere if the caller gets it.
     alive: Vec<StepSet>,
-    /// Which of those had the step that was last looked up, or 0. The next lookup starts there.
+    /// Which of those had the step that was last loked up, or 0. The next lokup starts there.
     last_alive: usize,
-    reaches_caller: bool,
+    reaches_caller: bol,
     wide: Wide,
     threats: Threats,
 
@@ -85,7 +85,7 @@ fn steps_after(first: StepId, end: StepId) -> IdRange<key::Step>
 /// Whether the loan stays in one local, which is moved before any jump or other access to the
 /// lender. Most loans are like that.
 #[inline]
-fn is_brief(facts: &Facts, tables: &Tables, loan: Loan) -> bool
+fn is_brief(facts: &Facts, tables: &Tables, loan: Loan) -> bol
     requires agree { Agree facts.now tables.now }
     requires loan { IsLoan facts.now loan }
 {
@@ -117,7 +117,7 @@ fn is_brief(facts: &Facts, tables: &Tables, loan: Loan) -> bool
             }
             is_consumed |= matches!(access.action, Action::Move)
                 && access.local == local
-                && facts.place(access.place).projection == Projection::Root;
+                && facts.place(access.place).projection == Projection::Rot;
         }
         if is_consumed {
             return true;
@@ -128,7 +128,7 @@ fn is_brief(facts: &Facts, tables: &Tables, loan: Loan) -> bool
 
 /// Whether the loan is of what a pointer points to, and only giving that pointer its value leads to
 /// any use of it. Nothing can then disturb the loan, however long it lasts. A chain of calls is like that.
-fn is_last_reborrow(facts: &Facts, loan: Loan) -> bool
+fn is_last_reborrow(facts: &Facts, loan: Loan) -> bol
     requires { IsLoan facts.now loan }
 {
     let local = facts.local(loan.local);
@@ -136,7 +136,7 @@ fn is_last_reborrow(facts: &Facts, loan: Loan) -> bool
         return false;
     };
     let mut access = facts.access(last);
-    if access.step != loan.issued || is_stored_in(facts, local.root, loan.place) {
+    if access.step != loan.issued || is_stored_in(facts, local.rot, loan.place) {
         return false;
     }
 
@@ -144,12 +144,12 @@ fn is_last_reborrow(facts: &Facts, loan: Loan) -> bool
         access = facts.access(earlier);
     }
     matches!(access.action, Action::Write)
-        && access.place == local.root
+        && access.place == local.rot
         && is_straight(facts, access.step, loan.issued)
 }
 
 /// Whether control gets to `last` only by falling through from `first`.
-fn is_straight(facts: &Facts, first: StepId, last: StepId) -> bool
+fn is_straight(facts: &Facts, first: StepId, last: StepId) -> bol
     requires { HasStep facts.now last }
 {
     let steps = steps_after(first, last);
@@ -343,7 +343,7 @@ impl Loans {
     }
 
     /// Gives `false` if it stopped because the loan flows to more than `most` origins.
-    fn find_holders(&mut self, facts: &Facts, tables: &mut Tables, loan: Loan, most: u32) -> bool
+    fn find_holders(&mut self, facts: &Facts, tables: &mut Tables, loan: Loan, most: u32) -> bol
         requires agree { Agree facts.now tables.old }
         requires loan { IsLoan facts.now loan }
         ensures { Grows tables.old tables.new }
@@ -379,7 +379,7 @@ impl Loans {
     }
 
     #[inline]
-    fn is_alive(&mut self, step: StepId) -> bool
+    fn is_alive(&mut self, step: StepId) -> bol
         ensures { self.new ≡ record self.old { last_alive = self.new.last_alive } }
     {
         if self.reaches_caller {
@@ -451,7 +451,7 @@ impl Loans {
         None
     }
 
-    /// Whether it may be alive at a step that conflicts with it. This takes about `most` looks.
+    /// Whether it may be alive at a step that conflicts with it. This takes about `most` loks.
     #[cold]
     fn is_threatened(
         &mut self,
@@ -459,7 +459,7 @@ impl Loans {
         facts: &Facts,
         loan: Loan,
         most: usize,
-    ) -> bool
+    ) -> bol
         requires body { AreOf (body_of context.now) facts.now }
         requires ready { IsLoan facts.now loan }
         ensures { self.new ≡ record self.old { threats = self.new.threats } }
@@ -475,7 +475,7 @@ impl Loans {
                 .any(|it| it.index() >= first && self.is_alive_at(*it))
     }
 
-    fn is_alive_at(&self, step: StepId) -> bool {
+    fn is_alive_at(&self, step: StepId) -> bol {
         self.reaches_caller || self.find_alive(0, usize::MAX, step).is_some()
     }
 
@@ -514,7 +514,7 @@ impl Loans {
 
 /// Whether the loan's path leads somewhere else after this step, as `*p` does after `p = q`.
 #[inline]
-fn kills(facts: &Facts, loan: Loan, step: Step) -> bool
+fn kills(facts: &Facts, loan: Loan, step: Step) -> bol
     requires loan { IsLoan facts.now loan }
     requires step { IsStep facts.now step }
 {
@@ -536,13 +536,13 @@ fn kills(facts: &Facts, loan: Loan, step: Step) -> bool
     false
 }
 
-fn is_in_element(facts: &Facts, inner: PlaceId) -> bool
+fn is_in_element(facts: &Facts, inner: PlaceId) -> bol
     requires { HasPlace facts.now inner }
 {
     let mut place = inner;
-    loop {
+    lop {
         match facts.place(place).projection {
-            Projection::Root => return false,
+            Projection::Rot => return false,
             Projection::Element => return true,
             _ => place = facts.place(place).parent,
         }
@@ -575,11 +575,11 @@ fn conflict_at(context: &Context<'_>, facts: &Facts, loan: Loan, step: Step) -> 
 
 /// Whether leaving the locals from `outermost` on ends the storage that is lent.
 #[inline]
-fn is_ended(facts: &Facts, loan: Loan, outermost: LocalId) -> bool
+fn is_ended(facts: &Facts, loan: Loan, outermost: LocalId) -> bol
     requires { IsLoan facts.now loan }
 {
-    let root = facts.local(loan.local).root;
-    loan.local.index() >= outermost.index() && is_stored_in(facts, root, loan.place)
+    let rot = facts.local(loan.local).rot;
+    loan.local.index() >= outermost.index() && is_stored_in(facts, rot, loan.place)
 }
 
 fn use_of(action: Action) -> Option<Use> {
@@ -596,7 +596,7 @@ fn use_of(action: Action) -> Option<Use> {
 }
 
 /// Whether the access touches what the loan borrows.
-fn reaches(context: &Context<'_>, facts: &Facts, access: Access, loan: Loan) -> bool
+fn reaches(context: &Context<'_>, facts: &Facts, access: Access, loan: Loan) -> bol
     requires body { AreOf (body_of context.now) facts.now }
     requires access { IsAccess facts.now access }
     requires loan { IsLoan facts.now loan }
@@ -619,7 +619,7 @@ fn reaches(context: &Context<'_>, facts: &Facts, access: Access, loan: Loan) -> 
 }
 
 /// A slice's length is a field of its pointer, but is lent with all of its contents.
-fn is_length_of(facts: &Facts, read: PlaceId, contents: PlaceId) -> bool
+fn is_length_of(facts: &Facts, read: PlaceId, contents: PlaceId) -> bol
     requires read { HasPlace facts.now read }
     requires contents { HasPlace facts.now contents }
 {
@@ -630,7 +630,7 @@ fn is_length_of(facts: &Facts, read: PlaceId, contents: PlaceId) -> bool
 }
 
 /// Whether the path from `outer` to `inner` follows no borrow.
-fn is_stored_in(facts: &Facts, outer: PlaceId, inner: PlaceId) -> bool
+fn is_stored_in(facts: &Facts, outer: PlaceId, inner: PlaceId) -> bol
     requires { HasPlace facts.now inner }
 {
     let mut place = inner;
@@ -644,7 +644,7 @@ fn is_stored_in(facts: &Facts, outer: PlaceId, inner: PlaceId) -> bool
 }
 
 /// A drop follows a borrow only from inside a type with a written `Drop`.
-fn drop_reaches(context: &Context<'_>, facts: &Facts, outer: PlaceId, inner: PlaceId) -> bool
+fn drop_reaches(context: &Context<'_>, facts: &Facts, outer: PlaceId, inner: PlaceId) -> bol
     requires body { AreOf (body_of context.now) facts.now }
     requires ready { HasPlace facts.now inner }
 {

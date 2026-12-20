@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleChecker.Checking {𝓁} use check_body
 from RattleChecker.Steps {𝓁} use
     Steps, Tie, a_case, a_tie, binding, branch, branch_on_flag, break_invariant, close, copy_of,
-    in_field, loop, next, numbered, of_struct, on_stack, return, set_flag, state, take, tied_case,
+    in_field, lop, next, numbered, of_struct, on_stack, return, set_flag, state, take, tied_case,
     to_head, to_join
 from RattleChecker.Tables {𝓁} use
     Tables, a_flag, a_value, an_address, data_type, kind, no_frame, opaque_type, scheme
@@ -15,7 +15,7 @@ from RattleChecker.Tests use one_item, refusal, split_at
 use RattleLanguage.Syntax as Mir
 from RattleTyping.Loans {𝓁} use Loans, clean, maybe_moved, on_field
 from RattleTyping.Rules.Marks {𝓁} use with_broken
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -24,11 +24,11 @@ abbrev for_each : {A : Type 0} (count : ℕ) → (ℕ → A → A) → A → A
 for_each zero _ rest = rest
 for_each (suc i) one rest = one i (for_each i one rest)
 
--- Locals 0 and 1 are a `bool` and a `u8`, and 2 is a struct of 16 bytes that has an invariant.
+-- Locals 0 and 1 are a `bol` and a `u8`, and 2 is a struct of 16 bytes that has an invariant.
 -- The rest are its flags.
 abbrev tables : Tables
 tables = record {
-  types = [ opaque_type Mir.Ty.bool [] true, opaque_type (Mir.Ty.int Mir.u8) [] true,
+  types = [ opaque_type Mir.Ty.bol [] true, opaque_type (Mir.Ty.int Mir.u8) [] true,
       data_type (opaque_type (Mir.named 0) [] false) []
         [ for_each 16 (λ _ rest. scheme 1 [] ∷ rest) [] ] true ];
   callees = [];
@@ -52,7 +52,7 @@ tables = record {
 
 abbrev verdict : (Steps → Steps) → Option ℕ
 verdict body =
-    let full = λ (x : ℕ) (is_stored : Bool). binding (kind x []) is_stored [ a_case [] clean ] in
+    let full = λ (x : ℕ) (is_stored : Bol). binding (kind x []) is_stored [ a_case [] clean ] in
     refusal 0 (
       check_body tables (λ _. [])
         (for_each 16 (λ i. next (set_flag 2 (3 + i) true)) (body (return (copy_of 1))))
@@ -63,7 +63,7 @@ moving i rest =
     next (break_invariant (on_stack 2 2 []))
       (next (take 1 (kind 1 []) (on_stack 2 2 [ in_field (of_struct i) ])) rest)
 
-abbrev flagging : Bool → (field : ℕ) → Steps → Steps
+abbrev flagging : Bol → (field : ℕ) → Steps → Steps
 flagging is_set i = next (set_flag 2 (3 + i) is_set)
 
 abbrev emptying : (field : ℕ) → Steps → Steps
@@ -120,7 +120,7 @@ each_turn tie body =
       (2, binding (kind 2 []) true [ tied_case [] [ tie ] maybe_empty ]),
       (3, binding (kind 0 []) false [ a_case [] clean ]),
     ] in
-    verdict λ _. loop head 0 (body (numbered 2 (close (to_head 0 0))))
+    verdict λ _. lop head 0 (body (numbered 2 (close (to_head 0 0))))
 
 kept_each_turn : each_turn (a_tie 3 [] clean) (if_set 0 (emptying 0)) ≡ none
 kept_each_turn = refl

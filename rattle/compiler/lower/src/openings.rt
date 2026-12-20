@@ -193,7 +193,7 @@ fn enclose(
     Ok(())
 }
 
-fn opens(cx: &Context<'_>, callee: ItemId) -> bool
+fn opens(cx: &Context<'_>, callee: ItemId) -> bol
     ensures { result ≡ Openss_of.opens (known_by cx.now) callee }
 {
     cx.items.lang(LangItem::OpenRef) == Some(callee)
@@ -201,7 +201,7 @@ fn opens(cx: &Context<'_>, callee: ItemId) -> bool
         || cx.items.lang(LangItem::OpenBox) == Some(callee)
 }
 
-fn is_opened_by(cx: &Context<'_>, callee: &FunctionRef<'_>) -> bool
+fn is_opened_by(cx: &Context<'_>, callee: &FunctionRef<'_>) -> bol
     ensures { result ≡ spec.is_opened_by cx.now callee.now }
 {
     matches!(callee, FunctionRef::Function(id, _) if opens(cx, *id))
@@ -358,7 +358,7 @@ enum Around<'a> {
     Arm(Operand, List<'a, u128>, ArmBuf, List<'a, Arm<'a>>, Body<'a>),
     Otherwise(Operand, ArmBuf),
     Block,
-    Loop,
+    Lop,
 }
 
 /// What comes after one step of rewriting.
@@ -398,7 +398,7 @@ impl Rewriter {
         // Each open statement, with what has been written before it and what is left after it.
         let mut open = Vec::new();
         let mut rest = generic.body.clone();
-        loop {
+        lop {
             let next = if let Some(statement) = rest.next() {
                 self.begin(cx, generic, statement, &mut rest)?
             } else if let Some((around, before, after)) = open.pop() {
@@ -458,7 +458,7 @@ impl Rewriter {
                 otherwise,
             ),
             Statement::Block(body) => Next::Enter(Around::Block, body),
-            Statement::Loop(body) => Next::Enter(Around::Loop, body),
+            Statement::Lop(body) => Next::Enter(Around::Lop, body),
             simple => {
                 self.numbering.add_statement(simple, &mut self.out)?;
                 Next::Continue
@@ -539,7 +539,7 @@ impl Rewriter {
                 inside.as_body(),
             )),
             Around::Block => self.out.push(&Statement::Block(inside.as_body())),
-            Around::Loop => self.out.push(&Statement::Loop(inside.as_body())),
+            Around::Lop => self.out.push(&Statement::Lop(inside.as_body())),
         }
         Next::Continue
     }

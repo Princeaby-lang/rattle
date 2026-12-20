@@ -42,7 +42,7 @@ fn main() {
     show((|| here())());
 
     let future = std::pin::pin!(later());
-    if let Poll::Ready(text) = future.poll(&mut Context::from_waker(Waker::noop())) {
+    if let Poll::Ready(text) = future.poll(&mut Context::from_waker(Waker::nop())) {
         show(text);
     }
 }

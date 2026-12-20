@@ -19,7 +19,7 @@ use X86.Delivery.Gate.{
   Delivery-errorCode, Delivery-savedFrame, Delivery-writeWords, ReturnFrame-interrupted,
 }
 use X86.Init.{
-  Bool, List, Option, [], addNat, eqBits, false, none, some, subBits, true, !◌, if◌then◌else◌, ~~~◌,
+  Bol, List, Option, [], addNat, eqBits, false, none, some, subBits, true, !◌, if◌then◌else◌, ~~~◌,
   ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+++◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Sem.Breakpoint.{currentHits, resetDue}
@@ -29,7 +29,7 @@ use X86.Sem.Registers.{gpr, setGpr, setRflags}
 use X86.Sem.SegmentLoad.{setCode, setSegment, swapGs}
 use X86.Sem.Segmentation
 use X86.Sem.Sem.{
-  Sem, anyBool, cpu, modifyRegs, onFault, persist, pure, quirk, raise, raiseIf, regs, startRegs,
+  Sem, anyBol, cpu, modifyRegs, onFault, persist, pure, quirk, raise, raiseIf, regs, startRegs,
   usually, when, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.ShadowFrame.{pushShadowFrame, saveUserSsp}
@@ -58,15 +58,15 @@ unfoldable pub Regs-fredSsp : (r : Regs) (level : StackLevel) → Bits 64
 Regs-fredSsp r level =
     let own : List (Bits 2 × Bits 64) =
       [ (1 # 2, r.fred.ssp1), (2 # 2, r.fred.ssp2), (3 # 2, r.fred.ssp3) ] in
-    Option.getD (List.lookup level own) (Table.get r.cet.plSsp ring0)
+    Option.getD (List.lokup level own) (Table.get r.cet.plSsp ring0)
 
 -- The bits of DR6 for `cause` alone.
-unfoldable pub DebugCause-alone : (cause : DebugCause) (hits : Bits 4) (busLock : Bool) → Bits 64
+unfoldable pub DebugCause-alone : (cause : DebugCause) (hits : Bits 4) (busLock : Bol) → Bits 64
 DebugCause-alone cause hits busLock =
     let d = DebugCause-record (Dr6-ofBits (0 # 64)) hits cause in
     Bits.zext 64 d.hits ||| Bits.ofFlags 64 [ (11, busLock), (13, d.bd), (14, d.bs) ]
 
-unfoldable pub Fred-isCall : Interrupt → Bool
+unfoldable pub Fred-isCall : Interrupt → Bol
 Fred-isCall (Interrupt.software SoftwareKind.interrupt _) = true
 Fred-isCall (Interrupt.software SoftwareKind.systemCall _) = true
 Fred-isCall _ = false
@@ -92,21 +92,21 @@ Fred-eventData _ = pure (0 # 64)
 
 -- Whether the frame records the delay after STI. SDM 3A 8.3.2.1 and 8.3.5 agree only on
 -- hardware exceptions.
-unfoldable pub Fred-followsSti : (e : Interrupt) (nested : Bool) → Sem Bool
+unfoldable pub Fred-followsSti : (e : Interrupt) (nested : Bol) → Sem Bol
 Fred-followsSti e nested = do
   if (← startRegs).interruptShadow != InterruptShadow.sti then pure false else do
     if (Interrupt-kind e == EventKind.hardwareException && ! nested)
           || Option.isSome (← regs).virt.injected
         then pure true
         else if Interrupt-isNmi e then usually Choice.fredDropsStiDelay true
-        else anyBool
+        else anyBol
 
-unfoldable pub Fred-marksNestedException : (r : Regs) (e : Interrupt) (nested : Bool) → Bool
+unfoldable pub Fred-marksNestedException : (r : Regs) (e : Interrupt) (nested : Bol) → Bol
 Fred-marksNestedException r e nested =
     nested && (! Interrupt-isDoubleFault e || Option.isSome r.virt.injected)
 
 -- The bits saved above SS. The length is zero unless an instruction asked for the event.
-unfoldable pub Fred-eventInfo : (e : Interrupt) (nested delayed : Bool) → Sem (Bits 48)
+unfoldable pub Fred-eventInfo : (e : Interrupt) (nested delayed : Bol) → Sem (Bits 48)
 Fred-eventInfo e nested delayed = do
   r ← regs
   let length = Bits.zext 4 (r.rip - (← startRegs).rip)
@@ -124,10 +124,10 @@ unfoldable pub Fred-kernelInfo : (r : Regs) → Bits 48
 Fred-kernelInfo r =
     if Regs-inUserMode r
     then 0 # 48
-    else Bits.zext 48 (Bits.ofBool 1 (Regs-awaitsEndbranch r) +++ r.fred.config.level)
+    else Bits.zext 48 (Bits.ofBol 1 (Regs-awaitsEndbranch r) +++ r.fred.config.level)
 
 -- The level of the stack to switch to, if any.
-unfoldable pub Fred-newStack : (r : Regs) (e : Interrupt) (nested : Bool) → Option StackLevel
+unfoldable pub Fred-newStack : (r : Regs) (e : Interrupt) (nested : Bol) → Option StackLevel
 Fred-newStack r e nested =
     let level = Fred-eventLevel r.fred e in
     if Regs-inUserMode r then some (if nested || Interrupt-isDoubleFault e then level else 0 # 2)
@@ -146,11 +146,11 @@ Fred-switchShadow e (some level) = do
   let ssp = Regs-fredSsp (← regs) level
   when (Bits.bit ssp 2) do
     raise (generalProtection
-          (record { index = ErrorIndex.none; external = Interrupt-setsExt e && (← anyBool) }))
+          (record { index = ErrorIndex.none; external = Interrupt-setsExt e && (← anyBol) }))
   setSsp ssp
 Fred-switchShadow e none = do when (← regs).fred.config.skipsSlot (addSsp (BitVec.neg (8 # 64)))
 
-unfoldable pub Fred-saveShadow : (old : Regs) (external : Bool) → Sem Unit
+unfoldable pub Fred-saveShadow : (old : Regs) (external : Bol) → Sem Unit
 Fred-saveShadow old external =
     if Regs-inUserMode old
     then saveUserSsp old

@@ -75,7 +75,7 @@ fn check(project: Project, step: &str) -> Result<Vec<u8>, Error> {
     }
 }
 
-fn names_a_piece(interface: &[u8]) -> bool {
+fn names_a_piece(interface: &[u8]) -> bol {
     String::from_utf8_lossy(interface).contains("Own.piece'")
 }
 
@@ -602,20 +602,20 @@ Claim = Same red green
         }
         let below = check(below, "below");
 
-        let message = |has_text: bool, proof: &'static str| {
+        let message = |has_text: bol, prof: &'static str| {
             let (mut project, mut own) = (Project::default(), Module::default());
             project.add_interface(below.interface());
             if has_text {
                 add_text(&mut project, "Written", "");
             }
             let near = |item| Term::global(path("Near.By"), item);
-            own.define("it", near("Claim"), near(proof), true, 2);
+            own.define("it", near("Claim"), near(prof), true, 2);
             project.add_module(&path("Own"), own);
             project.add_module(&path("Last"), Module::default());
             check(project, "above").error(0).message().to_string()
         };
-        for proof in ["refl", "red"] {
-            assert_eq!(message(false, proof), message(true, proof));
+        for prof in ["refl", "red"] {
+            assert_eq!(message(false, prof), message(true, prof));
         }
         assert!(message(false, "refl").contains("Deep.Below.green"));
     }

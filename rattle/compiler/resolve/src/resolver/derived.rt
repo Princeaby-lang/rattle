@@ -10,17 +10,17 @@ ghost { from RattleLemmas.Quantifiers use All };
 use super::Resolver;
 use crate::steps;
 use parallel::cheap_cuts;
-use pool::Pool;
+use pol::Pol;
 
 impl<'s> Resolver<'s> {
-    pub(super) fn derive_methods(&mut self, pool: &Pool)
+    pub(super) fn derive_methods(&mut self, pol: &Pol)
         requires given { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
         ensures { Advances self.old self.new }
     {
         let (definitions, all) = (&self.definitions, self.locations.as_slice());
-        let batches = pool.map(
-            &cheap_cuts(pool, all.len()),
+        let batches = pol.map(
+            &cheap_cuts(pol, all.len()),
             |cut|
                 requires {
                     (cut.now.end ≤ length all.now)
@@ -34,6 +34,6 @@ impl<'s> Resolver<'s> {
             { steps::derived_methods(definitions, all, *cut) },
         );
 
-        self.add_and_replace(pool, batches);
+        self.add_and_replace(pol, batches);
     }
 }

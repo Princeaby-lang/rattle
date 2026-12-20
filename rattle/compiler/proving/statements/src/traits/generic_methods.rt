@@ -17,7 +17,7 @@ use antt::Term;
 use base::Name;
 use types::{FunctionRef, GhostMembers, Head, ItemRef, LangItem, OwnerRef, ParameterRef, TraitRef};
 
-pub fn is_generic_method(method: FunctionRef<'_>) -> bool {
+pub fn is_generic_method(method: FunctionRef<'_>) -> bol {
     let generics = method.item().generics();
     generics.parameters().len() > generics.inherited() as usize
 }
@@ -46,11 +46,11 @@ pub fn counted_methods<'a>(summaries: &Summaries, of: TraitRef<'a>) -> Vec<Funct
     counted
 }
 
-pub fn is_counted(summaries: &Summaries, method: FunctionRef<'_>) -> bool {
+pub fn is_counted(summaries: &Summaries, method: FunctionRef<'_>) -> bol {
     matches!(method.owner(), OwnerRef::Trait(of, _) if crate::is_among(&counted_methods(summaries, of), method))
 }
 
-fn is_markable(method: FunctionRef<'_>) -> bool {
+fn is_markable(method: FunctionRef<'_>) -> bol {
     matches!(method.owner(), OwnerRef::Trait(of, _) if markable_methods(of).iter().any(|it| it.id() == method.id()))
 }
 
@@ -64,7 +64,7 @@ pub(crate) fn add_marks(fields: &mut Named, of: TraitRef<'_>, value: &str) {
 }
 
 /// Whether a generic method may have a bound on this trait, as far as its header shows.
-pub(crate) fn can_be_picked(of: TraitRef<'_>) -> bool {
+pub(crate) fn can_be_picked(of: TraitRef<'_>) -> bol {
     (has_picked_ghosts(of) || of.ghosts() != GhostMembers::SomeLackDefaults)
         && !of.get().is_marker()
         && !of.get().has_family()
@@ -75,7 +75,7 @@ pub fn own_constraints<'a>(
     summaries: &Summaries,
     method: FunctionRef<'a>,
     owner: TraitRef<'a>,
-) -> Result<Vec<bool>, Error> {
+) -> Result<Vec<bol>, Error> {
     let (item, mut are_own) = (method.item(), Vec::new());
     let mut terms = Terms::new(item)?;
     terms.unassumed = crate::unassumed_in(summaries, method);
@@ -155,7 +155,7 @@ pub(crate) fn check_generic_method<'a>(
 }
 
 /// Whether whoever calls a generic method picks the ghost members of its bound on this trait.
-pub fn has_picked_ghosts(of: TraitRef<'_>) -> bool {
+pub fn has_picked_ghosts(of: TraitRef<'_>) -> bol {
     let declared = of.get();
     of.ghosts() != GhostMembers::Absent
         && !declared.is_marker()
@@ -163,7 +163,7 @@ pub fn has_picked_ghosts(of: TraitRef<'_>) -> bool {
         && !has_built_in_ghosts(of)
 }
 
-fn has_built_in_ghosts(of: TraitRef<'_>) -> bool {
+fn has_built_in_ghosts(of: TraitRef<'_>) -> bol {
     matches!(
         of.item().lang(),
         Some(
@@ -176,7 +176,7 @@ fn has_built_in_ghosts(of: TraitRef<'_>) -> bool {
     )
 }
 
-fn is_in_a_clause(written: &Written<'_>, members: &str) -> bool {
+fn is_in_a_clause(written: &Written<'_>, members: &str) -> bol {
     for clause in &all_clauses(written.syntax) {
         if reads(clause.text().as_str(), members) {
             return true;
@@ -186,7 +186,7 @@ fn is_in_a_clause(written: &Written<'_>, members: &str) -> bool {
 }
 
 /// Whether every impl of a trait also has its methods at the members that promise nothing.
-pub(crate) fn can_promise_nothing(summaries: &Summaries, of: TraitRef<'_>) -> Result<bool, Error> {
+pub(crate) fn can_promise_nothing(summaries: &Summaries, of: TraitRef<'_>) -> Result<bol, Error> {
     if of.get().is_marker() {
         return Ok(of.item().lang() != Some(LangItem::DynDrop));
     }
@@ -200,7 +200,7 @@ pub(crate) fn can_promise_nothing(summaries: &Summaries, of: TraitRef<'_>) -> Re
 }
 
 /// Whether none of a trait's methods has a starred clause or a `spec`.
-pub(crate) fn has_plain_methods(summaries: &Summaries, of: TraitRef<'_>) -> Result<bool, Error> {
+pub(crate) fn has_plain_methods(summaries: &Summaries, of: TraitRef<'_>) -> Result<bol, Error> {
     for id in of.get().methods() {
         let summary = summaries.required(*id)?;
         if summary.has_starred || summary.has_guarantees {
@@ -250,7 +250,7 @@ impl<'a> Terms<'a> {
             && let Some(declared) = function.in_its_trait()
             && is_generic_method(declared)
             && let Ok(slot) = self.find_slot(witness, crate::Sort::Witness)
-            && matches!(slot.path.first(), Some(root) if *root as usize >= first)
+            && matches!(slot.path.first(), Some(rot) if *rot as usize >= first)
         {
             return Ok(Some(declared));
         }
@@ -260,7 +260,7 @@ impl<'a> Terms<'a> {
     /// For each bound from `first` on, that all its methods end, or else that one may panic, in `this-call`.
     pub(crate) fn claims_of_bounds(
         &mut self,
-        is_termination: bool,
+        is_termination: bol,
         first: usize,
     ) -> Result<Term, Error> {
         let part = if is_termination {
@@ -319,9 +319,9 @@ impl<'a> Terms<'a> {
             self.open_method(witness, index, method, depth)?,
             Vec::new(),
         );
-        loop {
+        lop {
             match current.left.pop() {
-                // An own bound has a generic method too.
+                // An own bound has a generic method to.
                 Some(Constraint::GenericMethod(inner, index, method)) => {
                     if !inner.given().is_empty() {
                         return Err(Error::Unsupported(Feature::NestedRankedBound));
@@ -444,7 +444,7 @@ impl<'a> Terms<'a> {
 }
 
 /// Whether one of a method's own bounds has a `for`, which would capture a bound lifetime in `Self`.
-fn binds_around_self(method: FunctionRef<'_>) -> bool {
+fn binds_around_self(method: FunctionRef<'_>) -> bol {
     let inherited = method.item().generics().inherited() as usize;
     for parameter in method.item().parameters().into_iter().skip(inherited) {
         let ParameterRef::Witness(bound) = parameter else {
@@ -476,7 +476,7 @@ struct Opened<'a> {
 
 impl<'a> Scope<'a> {
     /// Whether one of a method's own bounds is at a lifetime that the bound on its trait binds with `for`.
-    fn takes_outer_lifetime(&mut self, outer: &Value<'a>, own: &Value<'a>) -> Result<bool, Error> {
+    fn takes_outer_lifetime(&mut self, outer: &Value<'a>, own: &Value<'a>) -> Result<bol, Error> {
         let (of_outer, of_own) = (self.bound_of(outer)?.1, self.bound_of(own)?.1);
         for region in &of_outer.regions {
             if matches!(region, Region::Bound { .. }) && of_own.regions.contains(region) {

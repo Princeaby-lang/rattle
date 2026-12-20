@@ -16,8 +16,8 @@ from RattleContracts.Main {𝓁} use
     interface_for, runtime
 from RattleContracts.Markers {𝓁} use markers_with
 from RattleContracts.Program {𝓁} use has_no_clash
-from RattleContracts.Proofs.Markers {𝓁} use markers_hold_with
-from RattleContracts.Proofs.Marking {𝓁} use linked_marks
+from RattleContracts.Profs.Markers {𝓁} use markers_hold_with
+from RattleContracts.Profs.Marking {𝓁} use linked_marks
 from RattleContracts.Theorem {𝓁} use Assumptions, CrateTheorem, no_more, using_only, ◌&◌
 from RattleDenotation.Operations use Builtin, Invocation, call
 from RattleDenotation.Program use Program, tree_for
@@ -50,14 +50,14 @@ from RattleOwnership.Shift {𝓁} use Alike
 from RattleOwnership.Stage use everything
 from RattleOwnership.Values use IsValidTarget
 from RattleSep.Conclusion use Guarantee, Guarantees
-from RattleSep.Proofs.Fold use allows_both
+from RattleSep.Profs.Fold use allows_both
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Ambient {𝓁} use Globals, HasGlobals, fstatics, static_entry
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Crate {𝓁} use first_of
 from RattleSpecs.Markers {𝓁} use CopyLaws, MarkerImpls, Markers, MarkersHold, Preserves
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
 from RattleSpecs.Runtime {𝓁} use HasRuntime
 from RattleSpecs.Spec {𝓁} use Specs, Trees
 from RattleSpecs.Tables use AreCovered
@@ -78,7 +78,7 @@ from RattleStatements.Linking.Launching {𝓁} use
     KnownLoader, Launch, LoadsWithInputs, entry_kept, entry_later, static_found, statics_named,
     launch_crate, launch_of, sharing_crate, unlaunched
 from RattleStatements.Linking.Main {κ, μ, 𝓁} use
-    first_floor, marks_cover, may_roam, runs_main, test_covers
+    first_flor, marks_cover, may_roam, runs_main, test_covers
 from RattleStatements.Linking.Marking {𝓁} use each_fits, each_followed, statics_alike
 from RattleStatements.Linking.Programs {𝓁} use
     AreExported, KnownHostWith, LinkedCrate, MeetWithin, all_contents, all_exports, all_imports,
@@ -91,21 +91,21 @@ from RattleStatements.Linking.ThreadLocals {𝓁} use
 from RattleStatements.Mode {𝓁} use all_but_panics
 pub from RattleStatements.Linking.Programs {𝓁} use code_of
 from RattleStatements.Program {𝓁} use CrateCode, all_code
-from RattleStatements.Proofs.Calls {𝓁} use called, declared_at
-from RattleStatements.Proofs.Pointers {𝓁} use above_alive_floor
+from RattleStatements.Profs.Calls {𝓁} use called, declared_at
+from RattleStatements.Profs.Pointers {𝓁} use above_alive_flor
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTriples.Fold use Fold
 from RattleTriples.Measure use Measure, no_calls
 from RattleTriples.Memory {𝓁} use ReportsAreFree, SharesAreFree
 from RattleTriples.Outside use FreesReports
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub Verdicts : Type 0
-Verdicts = Bool × Bool × Bool × Bool × Bool × Bool × Bool × Bool × Bool
+Verdicts = Bol × Bol × Bol × Bol × Bol × Bol × Bol × Bol × Bol
 
 abbrev pub all_pass : Declarations → Verdicts
 all_pass _ = (true, true, true, true, true, true, true, true, true)
@@ -154,11 +154,11 @@ mod _ (host : Host) (valid : IsValidTarget host.target) (c : Contents)
   outline loading = with_specs_of (λ _ _ _. no_specs) (unlaunched loading) no_calls
 
   -- The inputs' type is the one that its rule is for, and each static is `Sync`.
-  abbrev pub marks_found : KnownLoader → Option (Name → Definition) × Bool
+  abbrev pub marks_found : KnownLoader → Option (Name → Definition) × Bol
   marks_found loading = (inputs_found (interface_for (outline loading)).types,
       are_sync_by (rules_of c.rules) (globals_of host.target c loading.sharing).statics)
 
-  abbrev pub marks_claimed : KnownLoader → Option (Name → Definition) × Bool
+  abbrev pub marks_claimed : KnownLoader → Option (Name → Definition) × Bol
   marks_claimed loading = (inputs_claimed (interface_for (outline loading)).types, true)
 
   abbrev pub MarksAreRight : KnownLoader → Type (𝓁 + 1)
@@ -196,7 +196,7 @@ runs_correctly a b program main claimed loads keeps = record {
 
 keeps_within :
     (program : Program) (main : Invocation) (others : Effects) (limit : Option (Builtin → Type 0))
-    → ((may : Builtin → Bool)
+    → ((may : Builtin → Bol)
         → AreCovered (also_within limit others) may
         → DoesOnly program main λ operation. may operation ≡ true)
     → KeepsWithin program main limit
@@ -403,7 +403,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
           marked =
               linked_marks (interface_for e) (rules_of c.rules)
                 (each_fits table (interface_for e) D c.rules agree all.rules);
-          proof = λ ⦃R⦄ ⦃S⦄ inside marks.
+          prof = λ ⦃R⦄ ⦃S⦄ inside marks.
               let globals : HasGlobals = record {
                 globals = the_globals;
                 defines = inside.ambient;
@@ -506,7 +506,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
               };
         })
 
-  closed : (main : MainContract {κ, μ}) (limit : ℕ) (may : Builtin → Bool)
+  closed : (main : MainContract {κ, μ}) (limit : ℕ) (may : Builtin → Bol)
       → AreCovered (allowed_to_main {𝓁} main.wanted) may
         × (may panic ≡ true → main.wanted.may_panic ≡ true)
       → (inputs : known.loading.launcher.Input)
@@ -543,7 +543,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
             fold = fold_of_main main.wanted may measure;
           } in
       let f = main_function main limit in
-      let floor = record (first_floor no_calls limit) { rank = all.height; is_deep = λ _ _. tt } in
+      let flor = record (first_flor no_calls limit) { rank = all.height; is_deep = λ _ _. tt } in
       closed_under main f e.fold panics inputs is_given has_main no_clash loads values starts shared
         (λ R S inside G offer.
           let instance resources = R in
@@ -554,8 +554,8 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
             runs_main inside.builtins host known.valid e.crates e.globals main.id main.wanted launch
               measure limit may covered main.clauses
               (declared_at (wanted_of_main main.wanted may) (
-                called G f (record { lower = launch.started }) floor offer roams
-                  (record { satisfied = by_fact (above_alive_floor everything floor refl) },
+                called G f (record { lower = launch.started }) flor offer roams
+                  (record { satisfied = by_fact (above_alive_flor everything flor refl) },
                     tt))) in
           record {
             contract = it.contract;
@@ -635,7 +635,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
             ∙ is_the_link host known.valid code launch no_calls main))
           linked_loads in
       let keeps =
-        λ (may : Builtin → Bool)
+        λ (may : Builtin → Bol)
             (covered : AreCovered (allowed_to_main {𝓁} main.wanted) may
               × (may panic ≡ true → main.wanted.may_panic ≡ true)).
           closed host known c (every_import crates) exports all links.distinct
@@ -652,7 +652,7 @@ mod _ (host : Host) {trees : ℕ → Trees} (known : KnownHostWith host trees) (
             (start_zeroed ⦃D = program.declarations⦄ c.thread_locals links.zeros) links.statics
             links.foreign in
       let runs =
-        λ (may : Builtin → Bool)
+        λ (may : Builtin → Bol)
             (covered : AreCovered (allowed_to_main {𝓁} main.wanted) may
               × (may panic ≡ true → main.wanted.may_panic ≡ true)).
           let limited = λ (e : Executable). record (beside trees (foreign_specs known c) e) {

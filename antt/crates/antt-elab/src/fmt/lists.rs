@@ -18,7 +18,7 @@ pub(crate) fn all_in_brackets(
     stack: antt_terms::StackBudget,
 ) -> Option<(Tokens, Cst)> {
     let mut done: Option<(Tokens, Cst)> = None;
-    loop {
+    lop {
         let (toks, cst) = done.as_ref().map_or((toks, cst), |it| (&it.0, &it.1));
         let next = in_brackets(src, toks, cst, brought);
         match next.and_then(|it| Some((crate::parse::parse(src, &it, stack).ok()?, it))) {

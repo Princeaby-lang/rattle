@@ -119,7 +119,7 @@ pub mod UniformSpace where
       pub from mathlib.Topology.UniformSpace.Completion.UniformSpace.Completion.Continuous use
           extension
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous, dist_comm, dist_self, dist_triangle
   unfoldable pub from mathlib.Prelude.Topology use dist
 
@@ -148,12 +148,12 @@ pub mod UniformSpace where
       -- The new distance is continuous.
       pub dist {ℓ κ} :
           {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
-          ⦃tβ : TopologicalSpace β⦄ {f g : β → Completion α} (hf : Root.Continuous f)
-          (hg : Root.Continuous g)
-          → Root.Continuous λ (x : β). Root.dist (f x) (g x)
+          ⦃tβ : TopologicalSpace β⦄ {f g : β → Completion α} (hf : Rot.Continuous f)
+          (hg : Rot.Continuous g)
+          → Rot.Continuous λ (x : β). Rot.dist (f x) (g x)
       dist hf hg =
-          Root.Continuous.comp (UniformContinuous.continuous UniformContinuous-dist)
-            (Root.Continuous.prod_mk hf hg)
+          Rot.Continuous.comp (UniformContinuous.continuous UniformContinuous-dist)
+            (Rot.Continuous.prod_mk hf hg)
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ where
       -- The new distance is an extension of the original distance.
@@ -170,9 +170,9 @@ pub mod UniformSpace where
             (IsClosed.eq
               ⦃t2X = TopologicalSpace.t2_space_of_metrizable_space
                 ⦃metX = EMetricSpace.metrizable_space⦄⦄
-              (UniformSpace.Completion.Continuous.dist Root.Continuous.id' Root.Continuous.id')
-              Root.Continuous.const)
-            λ a. in_eq (rw (dist-eq a a, Root.dist_self a)))
+              (UniformSpace.Completion.Continuous.dist Rot.Continuous.id' Rot.Continuous.id')
+              Rot.Continuous.const)
+            λ a. in_eq (rw (dist-eq a a, Rot.dist_self a)))
 
       pub dist_comm : (x y : Completion α) → dist x y ≡ dist y x
       dist_comm x y = out_eq (
@@ -180,21 +180,21 @@ pub mod UniformSpace where
             (IsClosed.eq ⦃t2X = OrderClosedTopology.to_t2_space⦄
               (Continuous.dist continuous-fst continuous-snd)
               (Continuous.dist continuous-snd continuous-fst))
-            λ a b. in_eq (rw (dist-eq a b, dist-eq b a) (Root.dist_comm a b)))
+            λ a b. in_eq (rw (dist-eq a b, dist-eq b a) (Rot.dist_comm a b)))
 
       pub dist_triangle : (x y z : Completion α) → dist x z ≤ dist x y + dist y z
       dist_triangle x y z =
           induction_on₃ {p = λ a b c. dist a c ≤ᵖ dist a b + dist b c} x y z
             (IsClosed.le
-              (UniformSpace.Completion.Continuous.dist (Root.Continuous.fst Root.Continuous.id')
-                (Root.Continuous.snd (Root.Continuous.snd Root.Continuous.id')))
-              (Root.Continuous.add
-                (UniformSpace.Completion.Continuous.dist (Root.Continuous.fst Root.Continuous.id')
-                  (Root.Continuous.fst (Root.Continuous.snd Root.Continuous.id')))
+              (UniformSpace.Completion.Continuous.dist (Rot.Continuous.fst Rot.Continuous.id')
+                (Rot.Continuous.snd (Rot.Continuous.snd Rot.Continuous.id')))
+              (Rot.Continuous.add
+                (UniformSpace.Completion.Continuous.dist (Rot.Continuous.fst Rot.Continuous.id')
+                  (Rot.Continuous.fst (Rot.Continuous.snd Rot.Continuous.id')))
                 (UniformSpace.Completion.Continuous.dist
-                  (Root.Continuous.fst (Root.Continuous.snd Root.Continuous.id'))
-                  (Root.Continuous.snd (Root.Continuous.snd Root.Continuous.id')))))
-            λ a b c. rw (dist-eq a c, dist-eq a b, dist-eq b c) (Root.dist_triangle a b c)
+                  (Rot.Continuous.fst (Rot.Continuous.snd Rot.Continuous.id'))
+                  (Rot.Continuous.snd (Rot.Continuous.snd Rot.Continuous.id')))))
+            λ a b c. rw (dist-eq a c, dist-eq a b, dist-eq b c) (Rot.dist_triangle a b c)
 
       -- Elements of the uniformity (defined generally for completions) can be characterized in
       -- terms of the distance.
@@ -350,24 +350,24 @@ pub mod UniformSpace where
       is_bounded_smul {M} = record {
         dist_smul_pair'' = λ c x₁ x₂. dec (
             induction_on₂ x₁ x₂
-              (let s₁ = Root.Continuous.id' in
-                let cont_fst = Root.Continuous.fst s₁ in
+              (let s₁ = Rot.Continuous.id' in
+                let cont_fst = Rot.Continuous.fst s₁ in
                 IsClosed.le
-                  (Root.Continuous.dist (Root.Continuous.fun-const-smul cont_fst c)
-                    (Root.Continuous.fun-const-smul (Root.Continuous.snd s₁) c))
-                  (Root.Continuous.const-mul
-                    (Root.Continuous.dist cont_fst (Root.Continuous.snd Root.Continuous.id'))
+                  (Rot.Continuous.dist (Rot.Continuous.fun-const-smul cont_fst c)
+                    (Rot.Continuous.fun-const-smul (Rot.Continuous.snd s₁) c))
+                  (Rot.Continuous.const-mul
+                    (Rot.Continuous.dist cont_fst (Rot.Continuous.snd Rot.Continuous.id'))
                     (dist c 𝟘)))
               λ x₁ x₂.
                 rw (← coe-smul c x₁, ← coe-smul {M = M} {X = α}, dist-eq (c • x₁) (c • x₂), dist-eq)
                   (dist-smul-pair c x₁ x₂));
         dist_pair_smul'' = λ c₁ c₂ x. dec (
             induction_on x
-              (let s₁ = Root.Continuous.id' in
+              (let s₁ = Rot.Continuous.id' in
                 IsClosed.le
-                  (Root.Continuous.dist (Root.Continuous.fun-const-smul s₁ c₁)
-                    (Root.Continuous.fun-const-smul s₁ c₂))
-                  (Root.Continuous.const-mul (Root.Continuous.dist s₁ Root.Continuous.const)
+                  (Rot.Continuous.dist (Rot.Continuous.fun-const-smul s₁ c₁)
+                    (Rot.Continuous.fun-const-smul s₁ c₂))
+                  (Rot.Continuous.const-mul (Rot.Continuous.dist s₁ Rot.Continuous.const)
                     (dist c₁ c₂)))
               λ x. rw (← coe-smul c₁ x, ← coe-smul _ x, dist-eq, dist-eq) (dist-pair-smul c₁ c₂ x));
       }

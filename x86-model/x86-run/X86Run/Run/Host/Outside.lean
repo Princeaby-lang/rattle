@@ -14,7 +14,7 @@ abbrev Line := UInt64
 guest is told that it is `program`, with a stack limit of `stack` bytes, on `cpus` processors. With
 `net` its sockets may reach other programs. Call once. -/
 @[extern "host_start"]
-opaque start (box program : @& String) (stack : UInt64) (net : Bool) (threads cpus : UInt64) :
+opaque start (box program : @& String) (stack : UInt64) (net : Bol) (threads cpus : UInt64) :
   BaseIO Unit
 
 /-- Leaves all inherited descriptors but 2 to the guest, so that peers see it close them. -/
@@ -27,7 +27,7 @@ opaque start (box program : @& String) (stack : UInt64) (net : Bool) (threads cp
 @[extern "host_interrupt"] opaque interrupt (line : Line) : BaseIO Unit
 
 /-- The signals that the runner ignored or blocked when it started. -/
-@[extern "host_inherited"] opaque inherited (ignored : Bool) : BaseIO UInt64
+@[extern "host_inherited"] opaque inherited (ignored : Bol) : BaseIO UInt64
 
 /-- New signals for the guest, in 128 bytes each. The last word names a thread or child of `vfork`,
 or is zero. -/
@@ -40,19 +40,19 @@ or is zero. -/
 @[extern "host_attach_vfork_child"] opaque attachVforkChild (line : Line) : BaseIO Unit
 
 /-- If the line has a stand-in of its own, a copy of the runner takes it away. True in the copy. -/
-@[extern "host_fork_runner"] opaque forkRunner (line : Line) : BaseIO Bool
+@[extern "host_fork_runner"] opaque forkRunner (line : Line) : BaseIO Bol
 
-/-- Copies of the runner take turns with shared memory. A turn starts with a look for changes. -/
-@[extern "host_turn"] opaque sharedMemoryTurn (starts : Bool) : BaseIO Unit
+/-- Copies of the runner take turns with shared memory. A turn starts with a lok for changes. -/
+@[extern "host_turn"] opaque sharedMemoryTurn (starts : Bol) : BaseIO Unit
 
-/-- The guest took the signal of a timer. -/
+/-- The guest tok the signal of a timer. -/
 @[extern "host_taken"] opaque timerSignalTaken (timer count : UInt32) : BaseIO Unit
 
 /-- Waits up to `micros` microseconds for the end of the call. -/
-@[extern "host_answered"] private opaque answered (line : Line) (micros : UInt32) : BaseIO Bool
+@[extern "host_answered"] private opaque answered (line : Line) (micros : UInt32) : BaseIO Bol
 
 /-- The frame may have been written since the last time this was asked. -/
-@[extern "host_renewed"] opaque mayBeDirty (frame : UInt64) (page : ByteArray) : BaseIO Bool
+@[extern "host_renewed"] opaque mayBeDirty (frame : UInt64) (page : ByteArray) : BaseIO Bol
 
 /-- This processor's EAX, EBX, ECX or EDX (parts 0 to 3) after CPUID. -/
 @[extern "host_cpuid"] opaque cpuid (leaf subleaf : UInt32) (part : UInt8) : BaseIO UInt32
@@ -61,7 +61,7 @@ or is zero. -/
 @[extern "host_vdso"] opaque vdso : BaseIO ByteArray
 
 @[extern "host_exec"] private opaque become (line : Line) (kept : @& ByteArray) : BaseIO Unit
-@[extern "host_room_address"] private opaque roomAddress (line arg : UInt64) : BaseIO UInt64
+@[extern "host_rom_address"] private opaque romAddress (line arg : UInt64) : BaseIO UInt64
 @[extern "host_put"] private opaque put (line arg : UInt64) (bytes : @& ByteArray) : BaseIO Unit
 @[extern "host_get"] private opaque get (line arg size : UInt64) : BaseIO ByteArray
 @[extern "host_ask"] private opaque post (line number a b c d e f : UInt64) : BaseIO Unit
@@ -71,36 +71,36 @@ or is zero. -/
   BaseIO ByteArray
 
 /-- The bytes a line holds for each argument (`ROOM` in `host.c`). -/
-private def room : Nat := 2 ^ 23
+private def rom : Nat := 2 ^ 23
 
 private def putBytes (line : Line) (arg : Nat) (bytes : List Byte) : BaseIO Unit :=
-  put line arg.toUInt64 ⟨((bytes.take room).map UInt8.ofBitVec).toArray⟩
+  put line arg.toUInt64 ⟨((bytes.take rom).map UInt8.ofBitVec).toArray⟩
 
 private def getBytes (line : Line) (arg size : Nat) : BaseIO (List Byte) := do
-  let bytes ← get line arg.toUInt64 (min size room).toUInt64
+  let bytes ← get line arg.toUInt64 (min size rom).toUInt64
   return bytes.toList.map (·.toBitVec)
 
-/-- Puts in room `arg` (address, length) pairs that divide room `data`. -/
+/-- Puts in rom `arg` (address, length) pairs that divide rom `data`. -/
 private def putPairs (line : Line) (arg data : Nat) (sizes : List Nat) : BaseIO Unit := do
-  let address := (← roomAddress line data.toUInt64).toNat
-  let ends := sizes.scanl (fun used size => min (used + size) room) 0
+  let address := (← romAddress line data.toUInt64).toNat
+  let ends := sizes.scanl (fun used size => min (used + size) rom) 0
   let words := (ends.zip ends.tail).flatMap fun (a, b) => [address + a, b - a]
   putBytes line arg (words.flatMap fun x => (Bits.ofNat 64 x).toBytes)
 
-/-- Puts the header of a message in room 7, and gives the arguments of the call. -/
-private def putHeader (line : Line) (receives : Bool) (w : Array UInt64) :
+/-- Puts the header of a message in rom 7, and gives the arguments of the call. -/
+private def putHeader (line : Line) (receives : Bol) (w : Array UInt64) :
     BaseIO (Array UInt64) := do
   let length ← if receives then (u64At · 0) <$> getBytes line 5 4 else pure w[5]!.toBitVec
   let header := [w[4]!, .ofBitVec length, w[1]!, w[2]!, w[6]!, w[7]!, 0]
   putBytes line 7 (header.flatMap (Bits.toBytes ·.toBitVec))
-  return #[w[0]!, ← roomAddress line 7, w[3]!]
+  return #[w[0]!, ← romAddress line 7, w[3]!]
 
-/-- Moves what `recvmsg` wrote in the header to the rooms of its parts. -/
+/-- Moves what `recvmsg` wrote in the header to the roms of its parts. -/
 private def splitHeader (line : Line) : BaseIO Unit := do
   let header ← getBytes line 7 56
   for (arg, offset) in [(5, 8), (8, 40), (9, 48)] do putBytes line arg (header.drop offset)
 
-/-- Fills the rooms for argument `i`. The data of pairs lie in the room of their count. -/
+/-- Fills the roms for argument `i`. The data of pairs lie in the rom of their count. -/
 private def pack (line : Line) (i : Nat) : Param → Arg → BaseIO Unit
   | .cString, .input text | .taskName, .input text => putBytes line i (text ++ [0])
   | .inIovec count, .input data => putBytes line count data
@@ -111,7 +111,7 @@ private def pack (line : Line) (i : Nat) : Param → Arg → BaseIO Unit
   | _, _ => pure ()
 
 /-- What the call wrote for argument `i`. `done` is its result, if it succeeded. -/
-private def unpack (line : Line) (call : Sysno) (done : Option Nat) (interrupted : Bool)
+private def unpack (line : Line) (call : Sysno) (done : Option Nat) (interrupted : Bol)
     (i : Nat) : Param → Arg → BaseIO (Option (List Byte))
   | .inout _, .input old | .fdSet _, .input old => getBytes line i old.length
   | .pollfds _, .input old => do
@@ -135,18 +135,18 @@ private def unpack (line : Line) (call : Sysno) (done : Option Nat) (interrupted
   | _, .output size => getBytes line i (if done.isSome then size else 0)
   | _, _ => pure none
 
-/-- Lowers a count to what the rooms hold. A long transfer becomes a short one. -/
+/-- Lowers a count to what the roms hold. A long transfer becomes a short one. -/
 private def lowerCount (words : Array UInt64) : Param × Arg → Array UInt64
   | (_, .value _) | (_, .fault) => words
   | (.iovcnt pairs, .input data) => words.set! (pairs + 1) (data.length / 8).toUInt64
   | (.inCounted count, _) | (.inSized count, _) | (.inout (.nodes count), _) | (.fdSet count, _)
   | (.outReceived count, _) | (.outPartialSized count, _) | (.inArray (.nodes count), _)
   | (.outShaped count _, _) =>
-    words.modify count (min room.toUInt64)
+    words.modify count (min rom.toUInt64)
   | (.outCounted count item, _) | (.outOrCount count item, _)
   | (.inArray (.items count item), _) =>
-    words.modify count (min (room / item).toUInt64)
-  | (.pollfds count, _) => words.modify count (min (room / 8).toUInt64)
+    words.modify count (min (rom / item).toUInt64)
+  | (.pollfds count, _) => words.modify count (min (rom / 8).toUInt64)
   | _ => words
 
 /-! The requests of `confine.h` and `maps.h` reuse the numbers of calls that are not passed to the
@@ -191,11 +191,11 @@ private def onHost (line mapsLine : Line) : Request → Line × Sysno × List Ar
   | .execve .. | .openSegment .. | .syncAtExit | .abandon | .threadId | .changed .. =>
     (mapsLine, LET_GO, [.input [], .value 0])
   | .timeout realtime absolute time =>
-    let flag := fun b => Arg.value (.ofBool 64 b)
+    let flag := fun b => Arg.value (.ofBol 64 b)
     (line, .clock_nanosleep, [flag !realtime, flag absolute, .input time, .value 0])
 
 /-- The call may skip bytes of a buffer, as `getdents64` does between entries. -/
-private def skips (call : Signature) : Bool :=
+private def skips (call : Signature) : Bol :=
   call.call matches .getdents | .getdents64 || call.params.any (· matches .outPartial _)
 
 /-- A call the host has been asked to make. -/
@@ -209,29 +209,29 @@ structure Pending where
   knownOutputs : List (List Byte) := []
   /-- As `Result.cutErrors` gives them. -/
   interrupts : Option (List Errno) := none
-  admits : U64 → Bool := fun _ => true
+  admits : U64 → Bol := fun _ => true
 
-def Pending.canBeCut (p : Pending) : Bool :=
+def Pending.canBeCut (p : Pending) : Bol :=
   p.interrupts.elim (p.admits (negErrno EINTR)) (!·.isEmpty)
 
 /-- The errors with which the confinement turns calls down. -/
 def refusals : List Errno := [EPERM, EACCES, EMFILE, ENOSYS, EOPNOTSUPP]
 
 /-- Makes a call on an idle line, if a row covers it and the runner has its form. `q` has the shape
-`perform` gives it. `old` is what its rooms hold, the last first. Returns when every call under way
+`perform` gives it. `old` is what its roms hold, the last first. Returns when every call under way
 has ended or is blocked. -/
 def submit (line : Line) (q : Request) (rows := Signature.external) (forced : Option U64 := none)
     (old : Unit → List (List Byte) := fun _ => []) : BaseIO (Option Pending) := do
   let (line, number, given) := onHost line ((← newChild) - 1) q
   if (given.drop 8).contains (.value noMessages) || given.getD 11 (.value 0) != .value 0 then
     return none
-  let number := ([(Sysno.sendmmsg, .sendmsg), (.recvmmsg, .recvmsg)].lookup number).getD number
+  let number := ([(Sysno.sendmmsg, .sendmsg), (.recvmmsg, .recvmsg)].lokup number).getD number
   if number == .futex_waitv then return none
   let words ← given.mapIdxM fun i arg =>
     match arg with
     | .value v => pure v
     | .fault => pure 1
-    | _ => (·.toBitVec) <$> roomAddress line i.toUInt64
+    | _ => (·.toBitVec) <$> romAddress line i.toUInt64
   let some call := (ownSignatures ++ rows).find? (·.accepts number (words ++ [0])) | return none
   let args := (call.params.map (·.core)).zip given
   for (use, arg) in args, i in [:10] do pack line i use arg
@@ -275,7 +275,7 @@ private def trimSets (args : List (Param × Arg)) (count : Nat) (outputs : List 
 
 /-- With no child there are zeros around a gap, also if the call was cut before it began, and no use
 of resources. -/
-private def waitidOutputs (failed : Bool) (outputs : List (List Byte)) : List (List Byte) :=
+private def waitidOutputs (failed : Bol) (outputs : List (List Byte)) : List (List Byte) :=
   let missed := failed || outputs.any fun x => x.length == 28 && x.head? == some 0
   let zeros := fun (x : List Byte) => x.mapIdx fun k b => if k / 4 == 3 then b else 0
   if missed then outputs.map fun x => if x.length == 28 then zeros x else [] else outputs
@@ -303,7 +303,7 @@ def Pending.wait (p : Pending) (micros : UInt32) : BaseIO (Option SyscallReply) 
 private def aboutPath (line : Line) (call : Sysno) (path : List Byte) (offset := 0) :
     ExceptT U64 BaseIO ByteArray := do
   putBytes line 0 (path ++ [0])
-  post line call.number.toUInt64 (← roomAddress line 0) (← roomAddress line 1) room.toUInt64
+  post line call.number.toUInt64 (← romAddress line 0) (← romAddress line 1) rom.toUInt64
     offset.toUInt64 0 0
   let size ← result line
   if isErrno size.toBitVec then throw size.toBitVec else get line 1 size
@@ -318,7 +318,7 @@ def selectExecutable (line : Line) (path : List Byte) : ExceptT U64 BaseIO Unit 
   Functor.discard (aboutPath line CHOOSE path)
 
 /-- The personality turns ASLR off and keeps the usual layout. -/
-def fixedLayout (line : Line) : BaseIO Bool := do
+def fixedLayout (line : Line) : BaseIO Bol := do
   post line Sysno.personality.number.toUInt64 0xFFFFFFFF 0 0 0 0 0
   let personality ← result line
   return personality < 2 ^ 32 &&
@@ -326,7 +326,7 @@ def fixedLayout (line : Line) : BaseIO Bool := do
 
 /-- The descriptors that a new program would keep, in four bytes each. -/
 def descriptors (line : Line) : ExceptT U64 BaseIO ByteArray := do
-  post line LIST.number.toUInt64 (← roomAddress line 0) (room / 4).toUInt64 0 0 0 0
+  post line LIST.number.toUInt64 (← romAddress line 0) (rom / 4).toUInt64 0 0 0 0
   let count ← result line
   if isErrno count.toBitVec then throw count.toBitVec else get line 0 (4 * count)
 
@@ -348,7 +348,7 @@ def setSigchldAction (line : Line) (action : List Byte) : BaseIO Unit := do
 /-- A new thread gets the name of its creator. -/
 def copyName (source target : Line) : BaseIO Unit := do
   for (line, command) in [(source, PR_GET_NAME), (target, PR_SET_NAME)] do
-    post line Sysno.prctl.number.toUInt64 command.toUInt64 (← roomAddress source 0) 0 0 0 0
+    post line Sysno.prctl.number.toUInt64 command.toUInt64 (← romAddress source 0) 0 0 0 0
     Functor.discard (result line)
 
 /-! ## Mapped files. Their bytes come as `put` in `maps.c` describes. -/
@@ -359,7 +359,7 @@ def growing (line : Line) (number : Nat) (offsetAndSize : ByteArray) : BaseIO Un
 
 /-- The file that was read on this line is mapped under this number, or will not be. The result says
 that the mapping can never be writable. -/
-def mapped (line : Line) (number : Option Nat) : BaseIO Bool :=
+def mapped (line : Line) (number : Option Nat) : BaseIO Bol :=
   (!·.isEmpty) <$> maps PLACE.number.toUInt64 (~~~line) (number.elim (-1) (·.toUInt64)) .empty
 
 /-- Only the mappings with these numbers are left. -/

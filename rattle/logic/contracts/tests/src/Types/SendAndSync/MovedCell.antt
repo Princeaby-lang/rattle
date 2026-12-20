@@ -31,7 +31,7 @@ from RattleContractsTests.Types.SendAndSync.CellLink {𝓁} use
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use u8
 from RattleLanguage.Value use Callee, Pointer, int, ptr
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Formula {𝓁} use Row, fatom
 from RattleOwnership.Formula.Forms {𝓁} use fplace
@@ -39,22 +39,22 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Meaning {𝓁} use own
 from RattleOwnership.Model use Model, nil, number
 from RattleOwnership.Name {𝓁} use Name, concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use unit_type
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Known use Known, nothing_known
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, give₁, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, give₁, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in, place_in
 from RattleTypes.Builtin.Shared {𝓁} use shared_back, lend_shared
@@ -62,7 +62,7 @@ from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Marking {𝓁} use FollowsEach
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use refl, ◌≡◌
@@ -75,7 +75,7 @@ abbrev write_contract : Model → Pointer → Contract
 write_contract m p = anywhere [ reference ] unit_type [ ptr p ] (fplace C m p) λ _. fplace C nil p
 
 abbrev taker : Pointer → Side
-taker x = side 601 x (fplace C nil x) (fatom (has_room (concrete_of C) x))
+taker x = side 601 x (fplace C nil x) (fatom (has_rom (concrete_of C) x))
 
 data Declares : Callee → Row → Type (𝓁 + 1) where
   main_declared : Declares (numbered_function 600) (row_of returns_one)
@@ -114,7 +114,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (this : Sees a
         _ ←
             invoking _ _ (declares cells (cell_replace_declared Byte α partial_fold))
               (p, int u8 (pos 1)) [ "cell" ] "_" refl ⊑_refl offers any_call
-              (alone ⨾ mono itself (choosing _ (number 1) (scalar_in _ (int u8 (pos 1)))))
+              (alone ⨾ mono itself (chosing _ (number 1) (scalar_in _ (int u8 (pos 1)))))
         update [ "alive" ] [ "alive", "dead" ] (end_lifetime atom τ)
         update [ "lender", "dead" ] [ "cell", "_" ] (shared_back _ α C nil p)
         returning refl
@@ -136,8 +136,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (this : Sees a
                 refl ⊑_static (calm, tt) any_call (place_in nil mine v C)
           _ ← obtain "mine" itself
           returning refl
-          releasing "mine" "right" refl (mono (first _ ⨾ points_room _ _ _) itself)
-          leaving [ "x" ] refl (points_room _ _ _)
+          releasing "mine" "right" refl (mono (first _ ⨾ points_rom _ _ _) itself)
+          leaving [ "x" ] refl (points_rom _ _ _)
 
   main_meets : Implements moving_main [] (row_of returns_one)
   main_meets = implementing moving_main [] returns_one seen refl refl λ _ τ t _ suits. do
@@ -146,7 +146,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (this : Sees a
     v ←
         invoking _ _ (declares cells (cell_new_declared Byte partial_fold)) (int u8 (pos 0)) []
           "cell" refl ⊑_static (calm, tt) any_call
-          (choosing _ (number 0) (scalar_in _ (int u8 (pos 0))))
+          (chosing _ (number 0) (scalar_in _ (int u8 (pos 0))))
     storing "x" refl itself
     _ ←
         invoking _ _ (declares this (write_declared nil x)) tt [ "x", "cell" ] "x" refl ⊑_static
@@ -180,7 +180,7 @@ is_adequate = passes_with_heap (is_joined app) (record {
   chip = little64;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ all marks.
+  prof = λ ⦃R⦄ ⦃S⦄ all marks.
       let (this, (joins, (cells, (rcs, _)))) = all.sees in
       linked_with_join app all
         (apart_following their_rules marks (λ _. Unit {0}) tt

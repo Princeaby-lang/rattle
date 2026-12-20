@@ -25,18 +25,18 @@ from RattleIntegers.Integer use negsuc, pos
 from RattleLemmas.Floats use convert, convert_value, from_int, quieted
 from RattleLemmas.Widths use w32
 from RattleLemmas.Words use replace_low
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
 from RattleX86Floats.Results use
     binary_result, operation_result, result_bits, ternary_result, truncate_value, unary_result,
     unless_nan
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## NaNs
 
-abbrev nan_of : Format → (is_quiet : Bool) → ℕ → Float
+abbrev nan_of : Format → (is_quiet : Bol) → ℕ → Float
 nan_of f is_quiet a = nan (leb (top f) a) is_quiet (a % hid f % quiet f)
 
 abbrev IsNan : Width → ℕ → Type 0
@@ -85,7 +85,7 @@ passed-eq w _ a {rest} fits spreads same =
 -- ## Arithmetic
 
 pub unary-eq : (w : Width) (op : Float → Float)
-    → ((sign is_quiet : Bool) (payload : ℕ) → is_nan (op (nan sign is_quiet payload)) ≡ true)
+    → ((sign is_quiet : Bol) (payload : ℕ) → is_nan (op (nan sign is_quiet payload)) ≡ true)
     → (a : ℕ) → Fits (size_of w) a
     → unary_result (F.format_of w) op a ≡ F.result w [ a ] (op (F.value w a))
 unary-eq w op keeps a fits = passed-eq w _ a fits (spreads (F.value w a)) (result-eq _ w)
@@ -114,11 +114,11 @@ mod _ (w : Width) (old a b : ℕ) (first : Fits (size_of w) a) (second : Fits (s
   arithmetic-eq F.greatest _ = refl
   arithmetic-eq _ never = absurd (cc only never)
 
-keeps_nan : (negates : Bool) (x : Float) → is_nan (F.neg_if negates x) ≡ is_nan x
+keeps_nan : (negates : Bol) (x : Float) → is_nan (F.neg_if negates x) ≡ is_nan x
 keeps_nan true (inf _) = refl
 keeps_nan _ _ = refl
 
-pub fusing-eq : (p t : Bool) (w : Width) (a b c : ℕ)
+pub fusing-eq : (p t : Bol) (w : Width) (a b c : ℕ)
     → Fits (size_of w) a
     → Fits (size_of w) b
     → Fits (size_of w) c
@@ -145,7 +145,7 @@ from_integer-eq w a =
       (by_sign w32 a (λ n. n ≡ cond (is_negative size32 a) (negsuc (invert size32 a)) (pos a))
         (λ _low. grind_qf) λ _high. grind_qf)
 
-truncated_whole : (sign : Bool) (n : ℕ)
+truncated_whole : (sign : Bol) (n : ℕ)
     → truncate_value w32 (fin sign n (pos 0)) ≡ F.truncated (fin sign n (pos 0)) % 2 ^ 32
 truncated_whole false _ = grind_qf
 truncated_whole true _ = grind_qf

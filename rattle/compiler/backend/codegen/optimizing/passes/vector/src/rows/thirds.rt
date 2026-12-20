@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Items of three lanes, as the pixels of a picture. Each 48 bytes of items are three tables of 16,
-//! and so are the fields of those items: look-ups take the one form to the other.
+//! and so are the fields of those items: lok-ups take the one form to the other.
 
 ghost { from Rattle.machine.specs.Sizes use width };
 ghost { from Rattle.machine.types use Width };
@@ -14,7 +14,7 @@ ghost {
 };
 ghost {
   from Rattle.vector.specs.Lanes.Thirds use
-    Draws, LoadsField, LooksUp, Mixes, Pairs, Places, Size, Sweeps, high_at, nth_of, place_of,
+    Draws, LoadsField, LoksUp, Mixes, Pairs, Places, Size, Sweeps, high_at, nth_of, place_of,
     places_at, source_of, table_at, third_at
 };
 ghost { from Rattle.vector_theory.specs.Lemmas.Across use up_to };
@@ -26,7 +26,7 @@ use mid::{Addr, BinOp, Inst, LaneOp, Operand, Reg};
 use mid_func::operand::imm;
 use support::word;
 
-/// What the look-ups make, 16 bytes at a time.
+/// What the lok-ups make, 16 bytes at a time.
 #[derive(Clone, Copy)]
 enum Made {
     /// A field of each item, from the items.
@@ -43,7 +43,7 @@ pub struct Three {
     pub c: Group,
 }
 
-/// A place that names no byte of a table, for either kind of look-up.
+/// A place that names no byte of a table, for either kind of lok-up.
 const NOWHERE: u64 = 0xff;
 
 /// Which of the three tables' 48 bytes becomes byte `k`, with lanes of `n` bytes.
@@ -84,15 +84,15 @@ fn places(made: Made, n: u32, table: u32, first: u32) -> u64
     bits
 }
 
-/// Whether word `q` looks in the high word of its pair.
-pub fn in_high(q: u32, other: bool) -> bool
+/// Whether word `q` loks in the high word of its pair.
+pub fn in_high(q: u32, other: bol) -> bol
     ensures { result ≡ high_at other q }
 {
     (q % 2 == 1) != other
 }
 
-/// The word of its own pair that word `q` looks in.
-fn table_of(q: u32, other: bool) -> u32
+/// The word of its own pair that word `q` loks in.
+fn table_of(q: u32, other: bol) -> u32
     requires { q < 1024 }
     ensures { result ≡ table_at other q }
 {
@@ -106,21 +106,21 @@ fn place_for(q: u32, low: Operand, high: Operand) -> Operand
     if q % 2 == 0 { low } else { high }
 }
 
-/// One look-up for each word, in a word of its own pair: in itself, or with `other` in its mate.
-fn looked_up(e: &mut Emitter, a: Group, low: Operand, high: Operand, other: bool) -> Group
+/// One lok-up for each word, in a word of its own pair: in itself, or with `other` in its mate.
+fn loked_up(e: &mut Emitter, a: Group, low: Operand, high: Operand, other: bol) -> Group
     requires { IsReady e.old × Held e.old a × Pairs e.old a.w × Older e.old low × Older e.old high }
     ensures {
         Shaped e.new result a.w
         × (result.step ≡ 1)
         × (e.new.turns ≡ e.old.turns)
-        × Wrote e.old e.new (LooksUp (words_of e.old.turns a.w) low high other result a)
+        × Wrote e.old e.new (LoksUp (words_of e.old.turns a.w) low high other result a)
     }
 {
     let n = e.words(a.w);
     let made = e.fresh(a.w, 1);
     let mut q = 0;
     while q < n {
-        let op = LaneOp::Lookup {
+        let op = LaneOp::Lokup {
             high: in_high(q, other),
         };
         let at = place_for(q, low, high);
@@ -145,8 +145,8 @@ fn drawn(e: &mut Emitter, made: Made, a: Group, table: u32) -> Group
     let n = word::bytes(a.w);
     let low = e.splat(imm(places(made, n, table, 0)), Width::W64).word(0);
     let high = e.splat(imm(places(made, n, table, 8)), Width::W64).word(0);
-    let own = looked_up(e, a, low, high, false);
-    let other = looked_up(e, a, low, high, true);
+    let own = loked_up(e, a, low, high, false);
+    let other = loked_up(e, a, low, high, true);
     e.wordwise(each(BinOp::Or), own, other)
 }
 
@@ -213,7 +213,7 @@ fn load_third(e: &mut Emitter, w: Width, items: Addr, nth: u32) -> Group
             addr: place(items, nth, q),
         });
     }
-    let _kept = q_end; // The loop's invariant reads this.
+    let _kept = q_end; // The lop's invariant reads this.
     made
 }
 
@@ -267,7 +267,7 @@ fn store_third(e: &mut Emitter, items: Addr, fields: Three, nth: u32)
             src: third.word(q),
         });
     }
-    let _kept = q_end; // The loop's invariant reads this.
+    let _kept = q_end; // The lop's invariant reads this.
 }
 
 /// Stores the items that the fields make, from this address on.

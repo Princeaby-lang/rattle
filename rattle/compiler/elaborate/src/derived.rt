@@ -56,7 +56,7 @@ pub(crate) fn drop_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
 {
     let mut method = Method::new(cx, span, LangItem::Drop, ty);
     method.draft.mark(method.this, Use::Split);
-    let receiver = method.draft.places().root(method.this);
+    let receiver = method.draft.places().rot(method.this);
     method.draft.mark(receiver, Use::Split);
 
     let may_borrow = !cx.types.lifetimes(ty).is_empty()
@@ -66,7 +66,7 @@ pub(crate) fn drop_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
         if is_enum {
             method.draft.arm(span, &[variant as u64]);
         }
-        // A proof can discard a reference whose lifetime has ended, but not a struct that holds one.
+        // A prof can discard a reference whose lifetime has ended, but not a struct that holds one.
         if cx.is_dropped_whole(ty) || may_borrow && cx.has_trivial_fields(ty) {
             method.draft.push(span, Op::Unpack(method.this, variant));
         }
@@ -86,7 +86,7 @@ pub(crate) fn finish_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
     ensures typed { Extends cx.old.types cx.new.types × Fits cx.new.types result × IsWhole result }
 {
     let mut method = Method::with_receiver(cx, span, Some(Access::OwningPinned), ty);
-    let receiver = method.draft.places().root(method.this);
+    let receiver = method.draft.places().rot(method.this);
     method.draft.push(span, Op::Release(receiver));
     method
         .draft
@@ -95,7 +95,7 @@ pub(crate) fn finish_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
 }
 
 /// Whether a type's derived `clone` just copies it, as it does if that derives `Copy` and has no type parameter.
-pub(crate) fn clones_by_copy(cx: &Context<'_>, head: Head) -> bool {
+pub(crate) fn clones_by_copy(cx: &Context<'_>, head: Head) -> bol {
     let Head::Named(id) = head else {
         return false;
     };
@@ -149,7 +149,7 @@ pub(crate) fn bulk_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
         cx.wrong_shape();
         return draft;
     };
-    let target = ItemId::root(core).child("clone").child("copy_in_bulk");
+    let target = ItemId::rot(core).child("clone").child("copy_in_bulk");
     if cx.types.find(target).is_none() {
         cx.report(span, Error::MissingFromCore);
         return draft;
@@ -159,7 +159,7 @@ pub(crate) fn bulk_method(cx: &mut Context<'_>, span: Span, ty: Ty) -> Draft
     pass_on(cx, span, draft, Callee::Item(target, list), function)
 }
 
-fn has_type_parameter(item: &Item) -> bool {
+fn has_type_parameter(item: &Item) -> bol {
     for parameter in item.generics().parameters() {
         if matches!(parameter, Parameter::Type(_)) {
             return true;
@@ -168,7 +168,7 @@ fn has_type_parameter(item: &Item) -> bool {
     false
 }
 
-fn derives(cx: &mut Context<'_>, lang: LangItem, ty: Ty) -> bool
+fn derives(cx: &mut Context<'_>, lang: LangItem, ty: Ty) -> bol
     requires known { HasTy cx.old.types ty × NamesTrait lang }
     ensures typed { Extends cx.old.types cx.new.types }
 {
@@ -232,7 +232,7 @@ pub(crate) fn forwarding_method(
 
     let this = method.this;
     let result = method.call(cx, kind, this, Some(arguments), output);
-    let receiver = method.draft.places().root(this);
+    let receiver = method.draft.places().rot(this);
     method.draft.push(span, Op::Release(receiver));
     method.draft.push(span, Op::Return(result));
     method.finish()
@@ -269,7 +269,7 @@ pub(crate) fn dyn_call_method(
     let result = method.draft.add_temporary(span, output);
     method.draft.push(span, Op::Call(result, callee, operands));
 
-    let receiver = method.draft.places().root(method.this);
+    let receiver = method.draft.places().rot(method.this);
     method.draft.push(span, Op::Release(receiver));
     method.draft.push(span, Op::Return(Value::Move(result)));
     Some(method.finish())
@@ -350,7 +350,7 @@ pub(crate) fn inherited_method(
     span: Span,
     owner: OwnImpl<'_>,
     target: ItemId,
-    is_through_dyn: bool,
+    is_through_dyn: bol,
 ) -> Draft
     requires known { HasOwner cx.old.types owner }
     ensures typed { Extends cx.old.types cx.new.types × Fits cx.new.types result × IsWhole result }
@@ -469,7 +469,7 @@ impl Method {
         self.draft
     }
 
-    fn begin_variants(&mut self, cx: &Context<'_>) -> bool
+    fn begin_variants(&mut self, cx: &Context<'_>) -> bol
         requires is_open { HasThis self.old }
         requires known { self.old.draft.terms ≤ cx.now.types.terms }
         ensures grows { Grows self.old.draft self.new.draft }

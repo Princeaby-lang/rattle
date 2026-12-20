@@ -5,15 +5,15 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use
     exp2-power, lifted, lifted_size, power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Parts use Power, evaluated
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Parts use Power, evaluated
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use
     Is, Reduction, below_next, clamped, ln_high, negated, reduced, reduction, sides, turns
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Rounded use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Rounded use
     near_any, rounding, scaled_sum
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use power_back, powers_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Steps use cut, ln_low, widest
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use power_back, powers_mono
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Steps use cut, ln_low, widest
 from Rattle.core.specs.Numbers.Elementary use Near64, near
 from Rattle.core.specs.Numbers.Elementary.Functions use exp2, ln_2
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
@@ -24,11 +24,11 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_moves, exp_reduced
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Powers use exp_reduced_range
 from RattleFloats.Ieee use Float, binary64, fin, inf
-from RattleFloats.Proofs.ErrorFree use Good, mul_add_good
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use ℝ_algebra
-from RattleFloats.Proofs.RoundRat use round_rat_between, round_rat_over
-from RattleFloats.Proofs.Rounding use fl_error
+from RattleFloats.Profs.ErrorFree use God, mul_add_god
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use ℝ_algebra
+from RattleFloats.Profs.RoundRat use round_rat_between, round_rat_over
+from RattleFloats.Profs.Rounding use fl_error
 from RattleFloats.Rounds use bit, round_rat
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
@@ -45,7 +45,7 @@ from reals.Rational.Rat use nat, ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ�
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra, ≤_antisymm
 use reals.Solver.Order as Ord
-from std.Bool use false
+from std.Bol use false
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub plus_zero : Float
@@ -119,12 +119,12 @@ pub record Split (h low : Float) : Type 1 where
   pub factor : ℝ
   pub splits : exp (rat (val h +ℚ val low)) ≡ rat (power whole.e) * factor
   pub range : (rat (13 // 20) ≤ factor) × (factor ≤ rat (3 // 2))
-  pub good : Good (parts h low).0 × Good (parts h low).1
+  pub god : God (parts h low).0 × God (parts h low).1
   pub near : rat (val (parts h low).0 +ℚ val (parts h low).1) - factor ≤± rat (1 // (2 ^ 66))
 
 pub split : (h low : Float)
-    → Good h
-    → Good low
+    → God h
+    → God low
     → Q.abs (val h) ≤ℚ nat 800
     → Q.abs (val low) ≤ℚ 1 // (2 ^ 42)
     → Split h low
@@ -145,7 +145,7 @@ split h low H L size little =
       Ord.abs-≤ ℚ_algebra _ _ (Rat.lin (same & d & l) (reify atom) unfold follows in tt)
         (Rat.lin (same & c & m) (reify atom) unfold follows in tt) in
     let (G, g) =
-      mul_add_good _ _ low it.whole.0 B L (Rat.lin size_w (reify atom) unfold follows in tt) in
+      mul_add_god _ _ low it.whole.0 B L (Rat.lin size_w (reify atom) unfold follows in tt) in
     let (e, f) = fl_error binary64 w in
     let error = closed.6.0 ✕ Ord.abs_nonneg ℚ_algebra w & size_w & closed.6.1 & e & f & g in
     let (u, v) = sides _ _ size_w in
@@ -192,7 +192,7 @@ split h low H L size little =
           exp_reduced X (rat k) r (to_≡ (lin range (reify atom) unfold follows in tt))
           ∙ ap (λ y. y * exp r) (ap (λ y. exp2 (rat y)) is ∙ exp2-power it.e);
       range = range;
-      good = P.good;
+      god = P.god;
       near = (lin facts (reify atom) unfold follows in tt,
           lin facts (reify atom) unfold follows in tt);
     }
@@ -220,7 +220,7 @@ mod _ (h low : Float) (S : Split h low) (k : Float) (e : ℕ) (K : Is k (nat e -
       let (lo, hi) = range in
       let size = Ord.abs_of_nonneg ℚ_algebra q (Rat.lin lo (reify atom) unfold follows in tt) in
       let (a, b) = sides _ _ (rounding q (Rat.lin (size & lo) (reify atom) unfold follows in tt)) in
-      (scaled_sum _ _ _ _ S.good.0 S.good.1 K most
+      (scaled_sum _ _ _ _ S.god.0 S.god.1 K most
           (Rat.lin (size & lo) (reify atom) unfold follows in tt)
           (Rat.lin (size & hi) (reify atom) unfold follows in tt),
         Rat.lin (b & size & lo) (reify atom) unfold follows in tt,
@@ -259,7 +259,7 @@ mod _ (h low : Float) (S : Split h low) (k : Float) (e : ℕ) (K : Is k (nat e -
         (lin (B ✕ like.0 & multiple S.factor one) (reify atom) unfold follows in tt,
           lin (B ✕ like.1 & multiple S.factor one) (reify atom) unfold follows in tt) in
       let facts = close & S.near & S.range & Ord.≤-abs ℝ_algebra E in
-      near_any _ _ _ _ S.good.0 S.good.1 K most (3 // (2 ^ 58)) E y
+      near_any _ _ _ _ S.god.0 S.god.1 K most (3 // (2 ^ 58)) E y
         (to_≡ (lin (multiple y one) (reify atom) unfold follows in tt))
         (Real.abs_le _ _ (lin facts (reify atom) unfold follows in tt)
           (lin facts (reify atom) unfold follows in tt))

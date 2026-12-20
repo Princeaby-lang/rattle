@@ -1,13 +1,13 @@
 // Modified by Anthropic, 2026-12-14
 
 //! Comparisons. Each impl owes the function that its method computes, and that function's laws.
-//! `specs/Impls/` and `proofs/Impls/` have this crate's.
+//! `specs/Impls/` and `profs/Impls/` have this crate's.
 //!
 //! Both sides have one type, since no law can be stated across two.
 //!
 //! `ne`, `lt` and the like are final, since a default method can't promise to end.
 //!
-//! A generic impl mustn't list a bound's supertrait too, since that would be another impl with its own members.
+//! A generic impl mustn't list a bound's supertrait to, since that would be another impl with its own members.
 
 pub(crate) mod blocks;
 mod scalars;
@@ -39,7 +39,7 @@ impl Model for Ordering {
 
 impl Ordering {
     #[inline]
-    pub fn is_eq(self) -> bool
+    pub fn is_eq(self) -> bol
         ensures { result ≡ specs.cmp.is_eq self }
     {
         match self {
@@ -49,14 +49,14 @@ impl Ordering {
     }
 
     #[inline]
-    pub fn is_ne(self) -> bool
+    pub fn is_ne(self) -> bol
         ensures { result ≡ not (specs.cmp.is_eq self) }
     {
         !self.is_eq()
     }
 
     #[inline]
-    pub fn is_lt(self) -> bool
+    pub fn is_lt(self) -> bol
         ensures { (result ≡ true) ↔ (self ≡ specs.cmp.Less) }
     {
         match self {
@@ -66,7 +66,7 @@ impl Ordering {
     }
 
     #[inline]
-    pub fn is_gt(self) -> bool
+    pub fn is_gt(self) -> bol
         ensures { (result ≡ true) ↔ (self ≡ specs.cmp.Greater) }
     {
         match self {
@@ -76,14 +76,14 @@ impl Ordering {
     }
 
     #[inline]
-    pub fn is_le(self) -> bool
+    pub fn is_le(self) -> bol
         ensures { result ≡ specs.cmp.is_le (Some self) }
     {
         !self.is_gt()
     }
 
     #[inline]
-    pub fn is_ge(self) -> bool
+    pub fn is_ge(self) -> bol
         ensures { result ≡ specs.cmp.is_ge (Some self) }
     {
         !self.is_lt()
@@ -120,33 +120,33 @@ impl Ordering {
 
 #[lang = "partial_eq"]
 pub trait PartialEq {
-    ghost eq: { Self → Self → Bool };
+    ghost eq: { Self → Self → Bol };
     ghost laws: { specs.cmp.IsPartialEquivalence eq };
 
-    fn eq(&self, other: &Self) -> bool
+    fn eq(&self, other: &Self) -> bol
         ensures { result ≡ eq self.now other.now };
 
     /// What `==` gives for two slices, if the type has a faster way. `Err` says whether `eq` is a scalar's own,
     /// which may be called past the element that decides. Only this crate writes or names it. It always ends, and
     /// does nothing else.
     #[inline]
-    fn eq_in_bulk(_left: &[Self], _right: &[Self]) -> Result<bool, bool>
-        ensures value { (it : Bool) → result ≡ Ok it → it ≡ specs.cmp.list_eq eq _left.now _right.now }
+    fn eq_in_bulk(_left: &[Self], _right: &[Self]) -> Result<bol, bol>
+        ensures value { (it : Bol) → result ≡ Ok it → it ≡ specs.cmp.list_eq eq _left.now _right.now }
     {
         Err(false)
     }
 
     /// The same for `contains`.
     #[inline]
-    fn contains_in_bulk(_items: &[Self], _item: &Self) -> Option<bool>
+    fn contains_in_bulk(_items: &[Self], _item: &Self) -> Option<bol>
         ensures value {
-            (it : Bool) → result ≡ Some it → ((it ≡ true) ↔ specs.search.HasAny (λ x. eq x _item.now) _items.now)
+            (it : Bol) → result ≡ Some it → ((it ≡ true) ↔ specs.search.HasAny (λ x. eq x _item.now) _items.now)
         }
     {
         None
     }
 
-    final fn ne(&self, other: &Self) -> bool
+    final fn ne(&self, other: &Self) -> bol
         ensures { result ≡ not (Self-PartialEq.eq self.now other.now) }
     {
         !self.eq(other)
@@ -168,7 +168,7 @@ pub trait PartialOrd: PartialEq {
 
     /// As `eq_in_bulk` is to `eq`.
     #[inline]
-    fn partial_cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Option<Ordering>, bool>
+    fn partial_cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Option<Ordering>, bol>
         ensures value {
             (it : Option specs.cmp.Ordering)
               → result ≡ Ok it
@@ -179,7 +179,7 @@ pub trait PartialOrd: PartialEq {
     }
 
     #[inline]
-    final fn lt(&self, other: &Self) -> bool
+    final fn lt(&self, other: &Self) -> bol
         ensures { result ≡ specs.cmp.is_lt (Self-PartialOrd.partial_cmp self.now other.now) }
     {
         match self.partial_cmp(other) {
@@ -189,7 +189,7 @@ pub trait PartialOrd: PartialEq {
     }
 
     #[inline]
-    final fn le(&self, other: &Self) -> bool
+    final fn le(&self, other: &Self) -> bol
         ensures { result ≡ specs.cmp.is_le (Self-PartialOrd.partial_cmp self.now other.now) }
     {
         match self.partial_cmp(other) {
@@ -199,7 +199,7 @@ pub trait PartialOrd: PartialEq {
     }
 
     #[inline]
-    final fn gt(&self, other: &Self) -> bool
+    final fn gt(&self, other: &Self) -> bol
         ensures { result ≡ specs.cmp.is_gt (Self-PartialOrd.partial_cmp self.now other.now) }
     {
         match self.partial_cmp(other) {
@@ -209,7 +209,7 @@ pub trait PartialOrd: PartialEq {
     }
 
     #[inline]
-    final fn ge(&self, other: &Self) -> bool
+    final fn ge(&self, other: &Self) -> bol
         ensures { result ≡ specs.cmp.is_ge (Self-PartialOrd.partial_cmp self.now other.now) }
     {
         match self.partial_cmp(other) {
@@ -231,7 +231,7 @@ pub trait Ord: Eq + PartialOrd {
 
     /// As `eq_in_bulk` is to `eq`.
     #[inline]
-    fn cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Ordering, bool>
+    fn cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Ordering, bol>
         ensures value {
             (it : specs.cmp.Ordering) → result ≡ Ok it → it ≡ specs.cmp.list_cmp cmp _left.now _right.now
         }
@@ -306,7 +306,7 @@ impl<T: Default> Default for Reverse<T> {
 }
 
 impl<T: PartialEq> PartialEq for Reverse<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         T::eq(&self.0, &other.0)
     }
 }
@@ -333,7 +333,7 @@ impl<T: Ord> Ord for Reverse<T> {
     }
 }
 
-/// These hide `Ord`'s, so that a proof knows the result as a number.
+/// These hide `Ord`'s, so that a prof knows the result as a number.
 macro_rules! extremes {
     ($($T:ident)*) => {$(
         impl $T {
@@ -358,7 +358,7 @@ extremes!(u8 u16 u32 u64 u128 usize);
 
 impl PartialEq for () {
     #[inline]
-    fn eq(&self, _other: &()) -> bool {
+    fn eq(&self, _other: &()) -> bol {
         true
     }
 }
@@ -368,7 +368,7 @@ impl Eq for () {}
 // ---- Pointers, which compare what they point to
 
 impl<A: PartialEq> PartialEq for &A {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         A::eq(*self, *other)
     }
 }
@@ -390,7 +390,7 @@ impl<A: Ord> Ord for &A {
 // ---- Slices and arrays
 
 #[inline(always)]
-pub(crate) fn are_equal<A: PartialEq>(left: &[A], right: &[A]) -> bool
+pub(crate) fn are_equal<A: PartialEq>(left: &[A], right: &[A]) -> bol
     ensures { result ≡ specs.cmp.list_eq A-PartialEq.eq left.now right.now }
 {
     if let Ok(answer) = A::eq_in_bulk(left, right) {
@@ -451,13 +451,13 @@ fn order<A: Ord>(left: &[A], right: &[A]) -> Ordering
 }
 
 impl<A: PartialEq> PartialEq for &[A] {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         are_equal::<A>(self, other)
     }
 }
 
 impl<A: PartialEq, const N: usize> PartialEq for [A; N] {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         are_equal::<A>(self, other)
     }
 }

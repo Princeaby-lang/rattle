@@ -14,7 +14,7 @@ from Rattle.mid.specs.Meaning use Regs, address, operand
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use
     Addr, BinOp, Func, Inst, Operand, Otherwise, Reg-Type as Reg, Test-Type as Test
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.TheConstants use
     motion-versions-check-ends-MEASURE as MEASURE, motion-versions-plan-AT_ONCE as AT_ONCE,
     motion-versions-plan-FACTS as FACTS, motion-versions-search-blocks-MAX_BLOCKS as MAX_BLOCKS,
@@ -24,11 +24,11 @@ from Rattle.simplify.specs.TheConstants use
     motion-versions-sums-parts-MAX_SUMS as MAX_SUMS
 from Rattle.simplify.types use
     motion-versions-check-Sides as Sides, motion-versions-check-ends-Measure as Measure,
-    motion-versions-check-facts-Alive as Alive, motion-versions-check-room-Sum as Sum,
+    motion-versions-check-facts-Alive as Alive, motion-versions-check-rom-Sum as Sum,
     motion-versions-plan-Claim as Claim, motion-versions-plan-Fact as Fact,
     motion-versions-plan-Place as Place, motion-versions-plan-Plan as Plan,
     motion-versions-plan-Space as Space, motion-versions-search-Version as Version,
-    motion-versions-search-blocks-Blocks as Blocks, motion-versions-search-steady-Loop as Loop,
+    motion-versions-search-blocks-Blocks as Blocks, motion-versions-search-steady-Lop as Lop,
     motion-versions-search-words-Words as Words, motion-versions-sums-parts-Parts as Sums-Parts,
     motion-versions-write-Copy as Copy
 from Rattle.simplify_theory.specs.Carried use Reads
@@ -36,16 +36,16 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, of_addr
 from Rattle.versions_theory.specs.Lemmas.Alike use Matched
 from Rattle.versions_theory.specs.Lemmas.Facts use
     After, Called, Covers, Follows, Misses, Past, Spares, Survives, Writes
-from Rattle.versions_theory.specs.Lemmas.Room use Parts, Room
+from Rattle.versions_theory.specs.Lemmas.Rom use Parts, Rom
 from Rattle.versions_theory.specs.Lemmas.Rules use
     Arm, Bound, Here, Meets, Renews, Sets, Where, from_gap, start_of
 use Rattle.versions_theory.specs.Versioned as Told
 from Rattle.versions_theory.specs.Versioned use
-    Known, above, ahead, apart, exactly, flip, held, most, readable, room, same, tested
+    Known, above, ahead, apart, exactly, flip, held, most, readable, rom, same, tested
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 use std.Option as Maybe
@@ -60,7 +60,7 @@ fact_of (Fact.Held w at by) = some (held w at by)
 fact_of (Fact.Apart at len from span) = some (apart at len from span)
 fact_of (Fact.Tested t out) = some (tested t out)
 fact_of (Fact.Most of top) = some (most of top)
-fact_of (Fact.Room of s) = some (room of s.turns s.each s.extra s.top)
+fact_of (Fact.Rom of s) = some (rom of s.turns s.each s.extra s.top)
 fact_of (Fact.Flip d of s) = some (flip d of s)
 fact_of (Fact.Above d of) = some (above d of)
 fact_of (Fact.Same one other) = some (same one other)
@@ -71,13 +71,13 @@ abbrev pub fact_at : Plan → ℕ → Maybe.Option Told.Fact
 fact_at plan i = fact_of (get_or plan.facts i Fact.Nothing)
 
 -- the facts of the run for which p holds
-abbrev pub picked : Plan → Run → (ℕ → Bool) → Known
+abbrev pub picked : Plan → Run → (ℕ → Bol) → Known
 picked plan set p k = cond (ltb k set.len && p k) (fact_at plan (set.first + k)) none
 
-abbrev pub has : ℕ → ℕ → Bool
+abbrev pub has : ℕ → ℕ → Bol
 has mask k = eqb (mask / 2 ^ k % 2) 1
 
-abbrev pub is_on : List Bool → ℕ → Bool
+abbrev pub is_on : List Bol → ℕ → Bol
 is_on on k = get_or on k false
 
 abbrev pub living : Plan → Alive → Known
@@ -132,7 +132,7 @@ Stepped plan a i r = (r.set ≡ a.set) × After (living plan a) i (living plan r
 abbrev pub results_of : Func → Run → List ℕ
 results_of f run = map (λ (r : Reg). r.id) (rows f.results run)
 
-abbrev pub names_memory : Fact → Bool
+abbrev pub names_memory : Fact → Bol
 names_memory (Fact.Readable _ _) = true
 names_memory (Fact.Held _ _ _) = true
 names_memory _ = false
@@ -171,7 +171,7 @@ Measured a k r =
         → (living plan a j ≡ some x) ⊎ (fact_at plan (a.set.first + k) ≡ some x))
 
 abbrev pub Spaced : Plan → Alive → Reg → Space → Type 0
-Spaced plan a x s = Room (living plan a) x s.turns s.each s.extra s.top
+Spaced plan a x s = Rom (living plan a) x s.turns s.each s.extra s.top
 
 abbrev pub Summed : Plan → Alive → Operand → Operand → Sum → Type 0
 Summed plan a lhs rhs s = Spaced plan a s.of s.space × Parts (living plan a) lhs rhs s.of s.part
@@ -180,13 +180,13 @@ abbrev pub Derived : Plan → Alive → Inst → Fact → Type 0
 Derived plan a i fact = (x : Told.Fact) → fact_of fact ≡ some x → Follows (living plan a) i x
 
 -- fact j held, or says how the test came out
-abbrev pub Learned : Plan → Alive → Test → Bool → ℕ → Type 0
+abbrev pub Learned : Plan → Alive → Test → Bol → ℕ → Type 0
 Learned plan a t out j =
     (x : Told.Fact)
     → fact_at plan (a.set.first + j) ≡ some x
     → (living plan a j ≡ some x) ⊎ (x ≡ tested t out)
 
-abbrev pub Informed : Plan → Alive → Test → Bool → Alive → Type 0
+abbrev pub Informed : Plan → Alive → Test → Bol → Alive → Type 0
 Informed plan a t out r =
     (r.set ≡ a.set)
     × ((k : ℕ) (x : Told.Fact)
@@ -256,8 +256,8 @@ mod _ (s : Sides) where
 
   abbrev pub Later : Type 0
   Later =
-      Good f
-      × Good g
+      God f
+      × God g
       × (s.block < g.nblocks)
       × ((j : ℕ) → s.block < j → j < g.nblocks → Checked f g plan j)
 
@@ -379,8 +379,8 @@ Listed f b = (b.len ≤ MAX_BLOCKS) × ((k : ℕ) → k < b.len → label_at b.l
 abbrev pub Few : Words → Type 0
 Few w = (w.len ≤ MAX_WORDS) × (w.ngroups ≤ MAX_GROUPS)
 
-abbrev pub Seen : Loop → Type 0
-Seen l = Good l.f.now × Listed l.f.now l.blocks.now × Few l.words.now
+abbrev pub Seen : Lop → Type 0
+Seen l = God l.f.now × Listed l.f.now l.blocks.now × Few l.words.now
 
 abbrev pub Chosen : Func → Version → Type 0
 Chosen f v =
@@ -394,7 +394,7 @@ Gathered p = (p.len ≤ AT_ONCE) × (p.nsums ≤ MAX_SUMS)
 
 abbrev pub Named : Copy → Type 0
 Named c =
-    Good c.f.now
+    God c.f.now
     × Chosen c.f.now c.v.now
     × Near c.names
     × Near c.tails

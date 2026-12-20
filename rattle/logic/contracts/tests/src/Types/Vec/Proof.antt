@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The vector's functions meet their contracts, with either body for `clone`.
-mod Proof {𝓁} where
+mod Prof {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use given
@@ -20,12 +20,12 @@ from RattleContractsTests.Memory.Heap.Sleeping {𝓁} use sleeping_heap
 from RattleContractsTests.Support.Endless.Word use Holds
 from RattleContractsTests.Termination.Lists {𝓁} use EachElement
 from RattleContractsTests.Types.Vec.Buffers {𝓁} use
-    Spans, bytes_of_rooms, fbuffer, first_spare, frooms, fslots, fviews, len_plus_is, look_vec,
-    nth_slot, nth_slot_is, nth_view, rooms_of_bytes, spans_elements, spans_fewer, spans_rest,
+    Spans, bytes_of_roms, fbuffer, first_spare, froms, fslots, fviews, len_plus_is, lok_vec,
+    nth_slot, nth_slot_is, nth_view, roms_of_bytes, spans_elements, spans_fewer, spans_rest,
     step_on, vec_header, vec_in, vec_meaning, vec_out
 from RattleContractsTests.Types.Vec.Code {𝓁} use
-    allocate_array_code, allocate_array_id, clone_by_helper, clone_by_loop, element_code,
-    element_id, growth_limit, make_room_code, make_room_id, to_vec_id, vec_at_code, vec_drop_code,
+    allocate_array_code, allocate_array_id, clone_by_helper, clone_by_lop, element_code,
+    element_id, growth_limit, make_rom_code, make_rom_id, to_vec_id, vec_at_code, vec_drop_code,
     vec_len_code, vec_new_code, vec_push_code
 from RattleContractsTests.Types.Vec.Interface {𝓁} use
     VecOf, WalksVec, allocating, allocating_below, len_of, len_plus, vec_at_contract,
@@ -50,13 +50,13 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, left_of, nil, right_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Needs use Dropping, Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Declared, Defines
 from RattleOwnership.Values use HasType, a_usize, pointer_of, type_size
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use raw_pointer_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Features use HasMapping
@@ -66,20 +66,20 @@ from RattleSep.Statements.Scalars use
     as_non_null, as_raw, in_range_if, signed_fits, space_at_least, typed_raw, typed_usize,
     usize_difference, usize_result, usize_type
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, aligning, assigning, branching, computing, giving_up, looping, repeating, returning,
+    Invariant, aligning, assigning, branching, computing, giving_up, loping, repeating, returning,
     retyping, rewriting, sizing, typing
 from RattleSpecs.Bounds {𝓁} use Satisfied, provided
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', assuming, comm, drop_emp, first, itself, mono, rotate,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Measure use Cost, Measure, above, first_below, ≺_trans
 from RattleTriples.Tests use T
@@ -91,12 +91,12 @@ from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- The private functions that call only the allocator, and then `make_room`.
+-- The private functions that call only the allocator, and then `make_rom`.
 abbrev leaves : Measure
 leaves = above (measure_of sleeping_heap)
 
-abbrev pub vec_floor : Measure
-vec_floor = above (above leaves)
+abbrev pub vec_flor : Measure
+vec_flor = above (above leaves)
 
 mod _ ⦃D : Declarations⦄ where
   abbrev pub element_contract : Concrete → Contract
@@ -111,10 +111,10 @@ mod _ ⦃D : Declarations⦄ where
         (λ g. [ a_usize g.0 ]) (λ _. allocating leaves) (λ _. []) (λ _. ftrue)
         λ g v.
           fsome ((p : Pointer) × (v ≡ ptr p) × Spans c p g.0)
-            λ z. frooms c z.0 g.0 ⋆ fblock z.0 (g.0 * type_size c)
+            λ z. froms c z.0 g.0 ⋆ fblock z.0 (g.0 * type_size c)
 
-  abbrev pub make_room_contract : Name → Contract
-  make_room_contract T =
+  abbrev pub make_rom_contract : Name → Contract
+  make_rom_contract T =
       let c = concrete_of T in
       contract [ vec_of c ] (vec_of c) (Model × Value) (λ g. [ g.1 ])
         (λ _. allocating (above leaves)) (λ _. []) (λ g. fown (VecOf T) g.0 g.1)
@@ -131,10 +131,10 @@ mod _ ⦃D : Declarations⦄ where
         → VecHelpers
             (vec_callee allocate_array_id T [])
             (row_of (allocate_array_contract (concrete_of T)))
-    make_room_declared :
-        (T : Name) → VecHelpers (vec_callee make_room_id T []) (row_of (make_room_contract T))
+    make_rom_declared :
+        (T : Name) → VecHelpers (vec_callee make_rom_id T []) (row_of (make_rom_contract T))
     to_vec_declared : (T : Name) (w : Concrete) (β : Lifetime) (element needs : Model → Needs)
-        → ((m : Model) → WalksVec vec_floor (λ n. n) (needs m) element m)
+        → ((m : Model) → WalksVec vec_flor (λ n. n) (needs m) element m)
         → VecHelpers
             (vec_callee to_vec_id T [ w ])
             (provided [ clones w T β element ] (row_of (clone_contract (VecOf T) β needs)))
@@ -146,7 +146,7 @@ vec_private = record no_exports {
 }
 
 abbrev pub vec_crate : (clone : Function) → Cost → Crate
-vec_crate clone cost = crate (with_private (vec_exports vec_floor cost) vec_private) [
+vec_crate clone cost = crate (with_private (vec_exports vec_flor cost) vec_private) [
   (vec_new_id, vec_new_code),
   (vec_push_id, vec_push_code),
   (vec_len_id, vec_len_code),
@@ -155,8 +155,8 @@ vec_crate clone cost = crate (with_private (vec_exports vec_floor cost) vec_priv
   (vec_drop_id, vec_drop_code),
   (element_id, element_code),
   (allocate_array_id, allocate_array_code),
-  (make_room_id, make_room_code),
-  (to_vec_id, clone_by_loop),
+  (make_rom_id, make_rom_code),
+  (to_vec_id, clone_by_lop),
 ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -175,7 +175,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   spans_one : {c : Concrete} {p : Pointer} (count : ℕ) → Spans c p (suc count) → Spans c p 1
   spans_one count = spans_fewer {count = suc count} 1 omega
 
-  -- A loop has dealt with one more element.
+  -- A lop has dealt with one more element.
   one_more : (A As F : Assertion) → (A ∗ As -∗ F) ∗ A ⊢ As -∗ F
   one_more A As F = assuming _ _ _ (assoc _ _ _ ⨾ applied _)
 
@@ -186,7 +186,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ applied _)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
-    (this : Sees (with_private (vec_exports vec_floor cost) vec_private))
+    (this : Sees (with_private (vec_exports vec_flor cost) vec_private))
     (allocator : HasAllocator sleeping_heap) where
   it : Defines vec_type λ T. vec_meaning (concrete_of T) T
   it = this.defines {id = vec_type} refl
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
   helper : {f : Callee} {s : Row} → VecHelpers f s → Declared f s
   helper h = declares this (inr h)
 
-  to_leaves : Covers (allocating vec_floor) (allocating leaves)
+  to_leaves : Covers (allocating vec_flor) (allocating leaves)
   to_leaves = allocating_below (≺_trans first_below first_below)
 
   to_heap : Covers (allocating leaves) sleeping_heap
@@ -244,15 +244,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           retyping 3 refl (as_non_null {v = v} is_block.1)
           returning refl
           leaving [ "block" ] refl (
-              choosing _ (p, (typed_raw typed).0, span)
-                (mono (rooms_of_bytes laid g.0 p is_aligned span) itself))
+              chosing _ (p, (typed_raw typed).0, span)
+                (mono (roms_of_bytes laid g.0 p is_aligned span) itself))
 
   new_meets : (T : Name)
       → Implements vec_new_code
           [ concrete_of T ]
-          (row_of (vec_new_contract T (allocating vec_floor)))
+          (row_of (vec_new_contract T (allocating vec_flor)))
   new_meets T =
-      implementing vec_new_code [ concrete_of T ] (vec_new_contract T (allocating vec_floor))
+      implementing vec_new_code [ concrete_of T ] (vec_new_contract T (allocating vec_flor))
         (known_from this) refl refl
         λ _ τ t _ suits. do
           _ ←
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           assigning refl
           returning refl
           leaving [ "buffer" ] refl (
-              choosing _ (record { buffer = z.0; spare = 0; spans = z.2; is = refl }) itself
+              chosing _ (record { buffer = z.0; spare = 0; spans = z.2; is = refl }) itself
               ⨾ vec_in it T nil (vec_header (concrete_of T) z.0 0 0))
 
   -- ---- Growing
@@ -274,8 +274,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
       let c = concrete_of T in
       given (Spans c source (len_of rest) × Spans c target (len_of rest)) (
         mean (fslots c T source rest 0)
-        ∗ mean (frooms c target (len_plus rest extra))
-        ∗ (mean (frooms c source (len_of rest)) ∗ mean (fslots c T target rest extra) -∗ Done))
+        ∗ mean (froms c target (len_plus rest extra))
+        ∗ (mean (froms c source (len_of rest)) ∗ mean (fslots c T target rest extra) -∗ Done))
 
   -- Three locals hold a source, a target and the number of elements left.
   abbrev walking : (source target left : ℕ) → (Pointer → Pointer → Model → Assertion) → Invariant
@@ -286,10 +286,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
     size = λ h. len_of h.2;
   }
 
-  make_room_meets : ⦃has_mapping : HasMapping⦄ (T : Name)
-      → Implements make_room_code [ concrete_of T ] (row_of (make_room_contract T))
-  make_room_meets T =
-      implementing make_room_code [ concrete_of T ] (make_room_contract T) (known_from this) refl
+  make_rom_meets : ⦃has_mapping : HasMapping⦄ (T : Name)
+      → Implements make_rom_code [ concrete_of T ] (row_of (make_rom_contract T))
+  make_rom_meets T =
+      implementing make_rom_code [ concrete_of T ] (make_rom_contract T) (known_from this) refl
         refl
         λ g τ t _ suits. do
           let c = concrete_of T
@@ -303,11 +303,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           assigning refl
           assigning refl
           assigning refl
-          is_full ← branching refl λ has_room. do
-            let e : z.spare ≡ suc (z.spare - 1) = grind only (has_room, sum)
+          is_full ← branching refl λ has_rom. do
+            let e : z.spare ≡ suc (z.spare - 1) = grind only (has_rom, sum)
             returning refl
             leaving [ "pre" ] refl (
-                choosing _ (z.buffer, z.spare - 1,
+                chosing _ (z.buffer, z.spare - 1,
                     subst (λ n. Spans c z.buffer (len_plus m n)) e z.spans,
                     ap (λ n. vec_header c z.buffer (len_plus m n) len) e)
                   (along (λ n. mean (fbuffer c T z.buffer m n)) e))
@@ -339,37 +339,37 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
                 ⊑_static suits down.fold itself
           new ← obtain "new" itself
           rewriting 6 refl new.1
-          have [ "new" ] [ "rooms", "new" ] itself
+          have [ "new" ] [ "roms", "new" ] itself
           assigning refl
           assigning refl
           assigning refl
           let Holds =
               moving T (suc len)
-                (mean (frooms c z.buffer len) ∗ mean (fslots c T new.0 m (suc len)))
+                (mean (froms c z.buffer len) ∗ mean (fslots c T new.0 m (suc len)))
           h ←
-              looping (walking 7 8 9 Holds) (z.buffer, new.0, m) [ "slots", "rooms" ] "walk" refl
+              loping (walking 7 8 9 Holds) (z.buffer, new.0, m) [ "slots", "roms" ] "walk" refl
                 (mono itself (alone ⨾ mono itself (assuming _ _ _ drop_emp))
                   ⨾ give (span, spans_elements m (suc len) new.2))
           assigning refl
           goes_on ← branching refl λ is_done. do
             let e = when_empty h.2 (grind only is_done)
             _ ← obtain "walk" (along (Holds h.0 h.1) e.1)
-            have [ "walk" ] [ "rooms", "slots" ] (assoc' _ _ _ ⨾ comm _ _ ⨾ applied _)
+            have [ "walk" ] [ "roms", "slots" ] (assoc' _ _ _ ⨾ comm _ _ ⨾ applied _)
             retyping 1 refl as_raw
             _ ←
-                invoking _ _ allocator.free (z.buffer, len * type_size c) [ "rooms", "old" ] "_"
+                invoking _ _ allocator.free (z.buffer, len * type_size c) [ "roms", "old" ] "_"
                   refl ⊑_static suits (covers_trans down to_heap).fold
-                  (mono (bytes_of_rooms c len z.buffer) itself)
+                  (mono (bytes_of_roms c len z.buffer) itself)
             assigning refl
             returning refl
-            leaving [ "slots", "new" ] refl (choosing _ (new.0, len, new.2, refl) itself)
+            leaving [ "slots", "new" ] refl (chosing _ (new.0, len, new.2, refl) itself)
           let e = when_nonempty h.2 (grind only goes_on)
           let left = len_of (right_of h.2)
           rewriting 9 refl (ap (λ k. a_usize (len_of k)) e)
           spans ← obtain "walk" (along (Holds h.0 h.1) e)
-          have [ "walk" ] [ "slots", "rooms", "back" ] itself
+          have [ "walk" ] [ "slots", "roms", "back" ] itself
           have [ "slots" ] [ "source", "slots" ] itself
-          have [ "rooms" ] [ "target", "rooms" ] itself
+          have [ "roms" ] [ "target", "roms" ] itself
           v ← obtain "source" itself
           have [ "source" ] [ "source", "value" ] itself
           loading _ _ "source" refl itself
@@ -388,16 +388,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           computing refl (one_fewer left typed)
           have [ "target", "value" ] [ "target" ] (place_in (left_of h.2) h.1 v T)
           have [ "back", "source", "target" ] [ "back" ]
-              (mono itself (mono (points_room _ _ _) itself) ⨾ two_more _ _ _ _ _)
-          repeating (step_on c h.0, step_on c h.1, right_of h.2) [ "slots", "rooms", "back" ] refl
+              (mono itself (mono (points_rom _ _ _) itself) ⨾ two_more _ _ _ _ _)
+          repeating (step_on c h.0, step_on c h.1, right_of h.2) [ "slots", "roms", "back" ] refl
               (give (spans_rest left spans.0, spans_rest left spans.1)) itself (shorter_than h.2 e)
 
   push_meets : (T : Name)
       → Implements vec_push_code
           [ concrete_of T ]
-          (row_of (vec_push_contract T (allocating vec_floor)))
+          (row_of (vec_push_contract T (allocating vec_flor)))
   push_meets T =
-      implementing vec_push_code [ concrete_of T ] (vec_push_contract T (allocating vec_floor))
+      implementing vec_push_code [ concrete_of T ] (vec_push_contract T (allocating vec_flor))
         (known_from this) refl refl
         λ g τ t _ suits. do
           let c = concrete_of T
@@ -408,8 +408,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           have [ "self" ] [ "self", "vec" ] itself
           loading _ _ "self" refl itself
           _ ←
-              invoking _ _ (helper (make_room_declared T)) (g.0, v) [ "vec" ] "vec" refl ⊑_static
-                suits (allocating_below {m = vec_floor} first_below).fold itself
+              invoking _ _ (helper (make_rom_declared T)) (g.0, v) [ "vec" ] "vec" refl ⊑_static
+                suits (allocating_below {m = vec_flor} first_below).fold itself
           z ← obtain "vec" itself
           rewriting 2 refl z.3
           assigning refl
@@ -433,11 +433,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           rewriting 4 refl (ap a_usize (one_longer g.0 g.1 z.1))
           rewriting 5 refl (ap a_usize (sym (len_plus_is g.0 1) ∙ one_longer g.0 g.1 0))
           assigning refl
-          storing "self" refl (points_room _ _ _)
+          storing "self" refl (points_rom _ _ _)
           returning refl
           let after = vec_header c z.0 (len_plus longer z.1) (len_of longer)
           have [ "slots", "block" ] [ "vec" ] (
-              choosing _
+              chosing _
                 (record {
                   buffer = z.0;
                   spare = z.1;
@@ -454,12 +454,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
   len_meets : (T : Name) (κ : Lifetime)
       → Implements vec_len_code
           [ concrete_of T ]
-          (row_of (vec_len_contract T κ (allocating vec_floor)))
+          (row_of (vec_len_contract T κ (allocating vec_flor)))
   len_meets T κ =
-      implementing vec_len_code [ concrete_of T ] (vec_len_contract T κ (allocating vec_floor))
+      implementing vec_len_code [ concrete_of T ] (vec_len_contract T κ (allocating vec_flor))
         (known_from this) refl refl
         λ g τ t live _. do
-          update [ "pre", "alive" ] [ "vec", "alive" ] (look_vec it T τ g.0 g.1 live)
+          update [ "pre", "alive" ] [ "vec", "alive" ] (lok_vec it T τ g.0 g.1 live)
           z ← obtain "vec" itself
           have [ "vec" ] [ "header", "_" ] itself
           update [ "header", "alive" ] [ "header" ] (read_open _ _ _ _ _ live)
@@ -475,13 +475,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
   at_meets : (T : Name) (κ : Lifetime)
       → Implements vec_at_code
           [ concrete_of T ]
-          (row_of (vec_at_contract T κ (allocating vec_floor)))
+          (row_of (vec_at_contract T κ (allocating vec_flor)))
   at_meets T κ =
-      implementing vec_at_code [ concrete_of T ] (vec_at_contract T κ (allocating vec_floor))
+      implementing vec_at_code [ concrete_of T ] (vec_at_contract T κ (allocating vec_flor))
         (known_from this) refl refl
         λ g τ t live suits. do
           let below = g.3
-          update [ "pre", "alive" ] [ "vec", "alive" ] (look_vec it T τ g.0 g.1 live)
+          update [ "pre", "alive" ] [ "vec", "alive" ] (lok_vec it T τ g.0 g.1 live)
           z ← obtain "vec" itself
           have [ "vec" ] [ "header", "views" ] itself
           update [ "header", "alive" ] [ "header" ] (read_open _ _ _ _ _ live)
@@ -513,15 +513,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
       given
         (Spans c source (len_of rest) × Spans c target (len_of rest) × EachElement MayClone rest)
         (mean (fviews c T κ source rest)
-          ∗ mean (frooms c target (len_of rest))
+          ∗ mean (froms c target (len_of rest))
           ∗ (mean (fslots c T target rest 0) -∗ Done))
 
-  pub loop_meets : (T : Name) (w : Concrete) (β : Lifetime) (element needs : Model → Needs)
-      → ((m : Model) → WalksVec vec_floor (λ n. n) (needs m) element m)
+  pub lop_meets : (T : Name) (w : Concrete) (β : Lifetime) (element needs : Model → Needs)
+      → ((m : Model) → WalksVec vec_flor (λ n. n) (needs m) element m)
       → Satisfied (clones w T β element)
-      → Implements clone_by_loop [ concrete_of T, w ] (row_of (clone_contract (VecOf T) β needs))
-  loop_meets T w β element needs may given_bound =
-      implementing clone_by_loop [ concrete_of T, w ] (clone_contract (VecOf T) β needs)
+      → Implements clone_by_lop [ concrete_of T, w ] (row_of (clone_contract (VecOf T) β needs))
+  lop_meets T w β element needs may given_bound =
+      implementing clone_by_lop [ concrete_of T, w ] (clone_contract (VecOf T) β needs)
         (known_from this) refl refl
         λ g τ t lasts suits. do
           let c = concrete_of T
@@ -532,7 +532,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           let down = covers_trans calling (covers_trans walks.allocates to_leaves)
           let offers = down.offers t suits
           have [ "pre" ] [ "vec" ] (first _)
-          update [ "vec", "alive" ] [ "vec", "alive" ] (look_vec it T τ g.0 g.2 live)
+          update [ "vec", "alive" ] [ "vec", "alive" ] (lok_vec it T τ g.0 g.2 live)
           z ← obtain "vec" itself
           have [ "vec" ] [ "header", "views" ] itself
           update [ "header", "alive" ] [ "header" ] (read_open _ _ _ _ _ live)
@@ -549,13 +549,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
                 ⊑_static offers down.fold itself
           new ← obtain "new" itself
           rewriting 4 refl new.1
-          have [ "new" ] [ "rooms", "new" ] itself
+          have [ "new" ] [ "roms", "new" ] itself
           assigning refl
           assigning refl
           let Holds =
               cloning T g.1 (λ x. Covers walks.callees (element x)) (mean (fslots c T new.0 g.0 0))
           h ←
-              looping (walking 2 5 6 Holds) (z.1.buffer, new.0, g.0) [ "views", "rooms" ] "walk"
+              loping (walking 2 5 6 Holds) (z.1.buffer, new.0, g.0) [ "views", "roms" ] "walk"
                 refl
                 (mono itself (alone ⨾ mono itself (assuming _ _ _ drop_emp))
                   ⨾ give (span, new.2, walks.elements))
@@ -567,15 +567,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
             assigning refl
             returning refl
             leaving [ "slots", "new" ] refl (
-                choosing _ (record { buffer = new.0; spare = 0; spans = new.2; is = refl }) itself
+                chosing _ (record { buffer = new.0; spare = 0; spans = new.2; is = refl }) itself
                 ⨾ vec_in it T g.0 (vec_header c new.0 len len))
           let e = when_nonempty h.2 (grind only goes_on)
           let left = len_of (right_of h.2)
           rewriting 6 refl (ap (λ k. a_usize (len_of k)) e)
           facts ← obtain "walk" (along (Holds h.0 h.1) e)
-          have [ "walk" ] [ "views", "rooms", "back" ] itself
+          have [ "walk" ] [ "views", "roms", "back" ] itself
           have [ "views" ] [ "source", "views" ] itself
-          have [ "rooms" ] [ "target", "rooms" ] itself
+          have [ "roms" ] [ "target", "roms" ] itself
           let to_element = covers_trans calling facts.2.0
           v ←
               invoking_method _ _ (the_method _ _ _ (clone_contract T β element) given_bound)
@@ -597,12 +597,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           computing refl (one_fewer left typed)
           have [ "back", "target", "value" ] [ "back" ]
               (mono itself (place_in (left_of h.2) h.1 v T) ⨾ one_more _ _ _)
-          repeating (step_on c h.0, step_on c h.1, right_of h.2) [ "views", "rooms", "back" ] refl
+          repeating (step_on c h.0, step_on c h.1, right_of h.2) [ "views", "roms", "back" ] refl
               (give (spans_rest left facts.0, spans_rest left facts.1, facts.2.1)) itself
               (shorter_than h.2 e)
 
   pub helper_meets : (T : Name) (w : Concrete) (β : Lifetime) (element needs : Model → Needs)
-      → ((m : Model) → WalksVec vec_floor above (needs m) element m)
+      → ((m : Model) → WalksVec vec_flor above (needs m) element m)
       → Satisfied (clones w T β element)
       → Implements clone_by_helper [ concrete_of T, w ] (row_of (clone_contract (VecOf T) β needs))
   helper_meets T w β element needs may given_bound =
@@ -610,7 +610,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
         (known_from this) refl refl
         λ g τ t lasts suits. do
           let inner : Model → Needs = λ m. at_cost (λ n. n) (may m).callees
-          let walks : (m : Model) → WalksVec vec_floor (λ n. n) (inner m) element m = λ m. record {
+          let walks : (m : Model) → WalksVec vec_flor (λ n. n) (inner m) element m = λ m. record {
             callees = (may m).callees;
             elements = (may m).elements;
             allocates = (may m).allocates;
@@ -634,10 +634,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
       let c = concrete_of T in
       given (Spans c source (len_of rest) × EachElement MayDrop rest) (
         mean (fslots c T source rest spare)
-        ∗ (mean (frooms c source (len_plus rest spare)) -∗ Done))
+        ∗ (mean (froms c source (len_plus rest spare)) -∗ Done))
 
   drop_meets : (T : Name) (w : Concrete) (β : Lifetime) (d : Dropping) (needs : Model → Needs)
-      → ((m : Model) → WalksVec vec_floor (λ n. n) (needs m) d.needs m)
+      → ((m : Model) → WalksVec vec_flor (λ n. n) (needs m) d.needs m)
       → Satisfied (drops w T β d)
       → Implements vec_drop_code
           [ concrete_of T, w ]
@@ -667,7 +667,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           assigning refl
           let Holds =
               emptying T (λ x. Covers walks.callees (d.needs x)) z.spare
-                (mean (frooms c z.buffer capacity))
+                (mean (froms c z.buffer capacity))
           let rounds : Invariant = record {
             Ghost = Pointer × Model;
             locals = λ h. [ (5, ptr h.0), (6, a_usize (len_of h.1)) ];
@@ -675,7 +675,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
             size = λ h. len_of h.1;
           }
           h ←
-              looping rounds (z.buffer, g.0) [ "slots" ] "walk" refl
+              loping rounds (z.buffer, g.0) [ "slots" ] "walk" refl
                 (alone
                   ⨾ mono itself (assuming _ _ _ drop_emp)
                   ⨾ give (spans_elements g.0 z.spare z.spans, walks.elements))
@@ -683,14 +683,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
           goes_on ← branching refl λ is_done. do
             let e = when_empty h.1 (grind only is_done)
             _ ← obtain "walk" (along (Holds h.0) e.1)
-            have [ "walk" ] [ "rooms" ] (comm _ _ ⨾ applied _)
+            have [ "walk" ] [ "roms" ] (comm _ _ ⨾ applied _)
             retyping 2 refl as_raw
             _ ←
-                invoking _ _ allocator.free (z.buffer, capacity * type_size c) [ "rooms", "block" ]
+                invoking _ _ allocator.free (z.buffer, capacity * type_size c) [ "roms", "block" ]
                   "_" refl ⊑_static offers (covers_trans down to_heap).fold
-                  (mono (bytes_of_rooms c capacity z.buffer) itself)
+                  (mono (bytes_of_roms c capacity z.buffer) itself)
             returning refl
-            leaving [ "self" ] refl (points_room _ _ _ ⨾ alone)
+            leaving [ "self" ] refl (points_rom _ _ _ ⨾ alone)
           let e = when_nonempty h.1 (grind only goes_on)
           let left = len_of (right_of h.1)
           rewriting 6 refl (ap (λ k. a_usize (len_of k)) e)
@@ -718,7 +718,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
   abbrev pub CloneMeets : Function → Type (𝓁 + 2)
   CloneMeets clone =
       (T : Name) (w : Concrete) (β : Lifetime) (element needs : Model → Needs)
-      → ((m : Model) → WalksVec vec_floor cost (needs m) element m)
+      → ((m : Model) → WalksVec vec_flor cost (needs m) element m)
       → Satisfied (clones w T β element)
       → Implements clone [ concrete_of T, w ] (row_of (clone_contract (VecOf T) β needs))
 
@@ -749,8 +749,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost)
             bounds.0
   vec_proved _ _ _ _ _ (inr (element_declared T)) = element_meets (concrete_of T)
   vec_proved _ _ _ _ _ (inr (allocate_array_declared T)) = allocate_array_meets (concrete_of T)
-  vec_proved _ _ _ _ _ (inr (make_room_declared T)) = make_room_meets T
+  vec_proved _ _ _ _ _ (inr (make_rom_declared T)) = make_rom_meets T
   vec_proved _ _ _ _ _ (inr (to_vec_declared T w β element needs may)) =
-      meets_provided (denotation S.declarations clone_by_loop [ concrete_of T, w ])
+      meets_provided (denotation S.declarations clone_by_lop [ concrete_of T, w ])
         [ clones w T β element ] (row_of (clone_contract (VecOf T) β needs))
-        λ bounds. loop_meets T w β element needs may bounds.0
+        λ bounds. lop_meets T w β element needs may bounds.0

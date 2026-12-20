@@ -5,18 +5,18 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.specializer_passes.specs.Compacts use rank, select
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     get_or, get_or-append, get_or-append_right, get_or-map_of_lt, length, length-append
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub by_cases {ℓ} : {P : Type ℓ} (b : Bool) → (b ≡ true → P) → (b ≡ false → P) → P
+pub by_cases {ℓ} : {P : Type ℓ} (b : Bol) → (b ≡ true → P) → (b ≡ false → P) → P
 by_cases true if_so _ = if_so refl
 by_cases false _ if_not = if_not refl
 
-mod _ (test : ℕ → Bool) where
+mod _ (test : ℕ → Bol) where
   pub rank_steps : (it : ℕ) → test it ≡ true → rank test (suc it) ≡ suc (rank test it)
   rank_steps it passes = λ i. cond (passes i) (suc (rank test it)) (rank test it)
 
@@ -26,7 +26,7 @@ mod _ (test : ℕ → Bool) where
   rank_next : (it : ℕ) → rank test it ≤ rank test (suc it) × rank test (suc it) ≤ suc (rank test it)
   rank_next it = by_test (test it)
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → rank test it ≤ cond b (suc (rank test it)) (rank test it)
             × cond b (suc (rank test it)) (rank test it) ≤ suc (rank test it)
       by_test true = (omega, omega)
@@ -49,7 +49,7 @@ mod _ (test : ℕ → Bool) where
   pub rank_injective : (a b : ℕ) → test a ≡ true → test b ≡ true → rank test a ≡ rank test b → a ≡ b
   rank_injective a b p q same = by_test (ltb a b) (ltb b a) refl refl
     where
-      by_test : (x y : Bool) → ltb a b ≡ x → ltb b a ≡ y → a ≡ b
+      by_test : (x y : Bol) → ltb a b ≡ x → ltb b a ≡ y → a ≡ b
       by_test true _ less _ = absurd (omega (rank_grows a b p (grind_qf only less), same))
       by_test _ true _ more = absurd (omega (rank_grows b a q (grind_qf only more), same))
       by_test false false less more = grind_qf only (less, more)
@@ -79,7 +79,7 @@ mod _ (test : ℕ → Bool) where
       (last number : ℕ) → number < rank test last → origin (suc last) number ≡ origin last number
   earlier_origin last number below = by_test (test last)
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → get_or (cond b (select test last ++ [ last ]) (select test last)) number 0
             ≡ origin last number
       by_test true =

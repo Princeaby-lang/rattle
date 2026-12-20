@@ -103,7 +103,7 @@ mod TensorProduct where
   pub from mathlib.LinearAlgebra.TensorProduct.Associator.TensorProduct use lid
   pub from mathlib.LinearAlgebra.TensorProduct.Basic.TensorProduct use comm, lift
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Injective
 
   pub mod Injective where
@@ -132,8 +132,8 @@ pub mod Module where
                       (i : Module R N'.carrier)
                       → let instance l = i in
                         (f : N.carrier →ₗ⟨ R ⟩ N'.carrier)
-                        → Root.Injective ⟦ f ⟧
-                        → Root.Injective ⟦ LinearMap.r_tensor M f ⟧)
+                        → Rot.Injective ⟦ f ⟧
+                        → Rot.Injective ⟦ LinearMap.r_tensor M f ⟧)
       unfolding DFunLike.coe LinearMap.flip LinearMap.lcomp LinearMap.lcompₛₗ LinearMap.mk₂'ₛₗ
       Injective-CharacterModule_iff_r_tensor_preserves_Injective-LinearMap =
           (λ h N N' i i' i'' i3 f hf.
@@ -156,7 +156,7 @@ pub mod Module where
                 λ (g', e). (g', DFunLike.ext_iff.0 e))
 
       -- `CharacterModule M` is an injective module iff `M` is flat.
-      -- See [Lambek_1964] for a self-contained proof.
+      -- See [Lambek_1964] for a self-contained prof.
       pub iff_CharacterModule-Injective :
           ⦃smallR : Small {ℓ, κ} R⦄ → Flat R M ↔ Injective R (CharacterModule M)
       iff_CharacterModule-Injective =
@@ -178,7 +178,7 @@ pub mod Module where
       -- inclusion `I → R` and the identity `M → M` is injective. See
       -- `Module.Flat.iff_r_tensor-Injective` to restrict to finitely generated ideals `I`.
       pub iff_r_tensor-Injective' :
-          Flat R M ↔ ((I : Ideal R) → Root.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧)
+          Flat R M ↔ ((I : Ideal R) → Rot.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧)
       unfolding DFunLike.coe LinearMap.flip LinearMap.lcomp LinearMap.lcompₛₗ LinearMap.mk₂'ₛₗ
           Submodule.subtype
       iff_r_tensor-Injective' =
@@ -193,7 +193,7 @@ pub mod Module where
 
       -- The `LinearMap.l_tensor`-variant of `iff_r_tensor-Injective'`.
       pub iff_l_tensor-Injective' :
-          Flat R M ↔ ((I : Ideal R) → Root.Injective ⟦ LinearMap.l_tensor M (Submodule.subtype I) ⟧)
+          Flat R M ↔ ((I : Ideal R) → Rot.Injective ⟦ LinearMap.l_tensor M (Submodule.subtype I) ⟧)
       unfolding DFunLike.coe
       iff_l_tensor-Injective' = Iff.trans iff_r_tensor-Injective' (Π_congr K)
         where
@@ -211,10 +211,10 @@ pub mod Module where
       pub iff_r_tensor-Injective : Flat R M ↔ (
           (I : Ideal R)
           → Ideal.Fg I
-          → Root.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧)
+          → Rot.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧)
       iff_r_tensor-Injective = Iff.trans iff_r_tensor-Injective' (λ h I _. h I,
           λ h I.
-            (Root.Injective.iff_map-eq-zero (LinearMap.r_tensor M (Submodule.subtype I))).1 λ x hx.
+            (Rot.Injective.iff_map-eq-zero (LinearMap.r_tensor M (Submodule.subtype I))).1 λ x hx.
               obtain (Submodule.exists_Fg-le-eq-r_tensor-inclusion x) λ J q. obtain q λ hfg q'.
                 obtain q' λ hle q''. obtain q'' λ y e.
                   let c : Submodule.subtype I ∘ₗ Submodule.inclusion hle ≡ Submodule.subtype J =
@@ -225,7 +225,7 @@ pub mod Module where
                     rw (← LinearMap.r_tensor-comp_apply M, c) at (rw e at hx) in
                   e
                   ∙ ap ⟦ LinearMap.r_tensor M (Submodule.inclusion hle) ⟧ (
-                      Root.Injective.unfold (h J unfold Ideal.Fgᵖ Submodule.Fgᵖ in hfg) y 𝟘 (
+                      Rot.Injective.unfold (h J unfold Ideal.Fgᵖ Submodule.Fgᵖ in hfg) y 𝟘 (
                         hx'
                         ∙ sym (
                             map-zero
@@ -238,7 +238,7 @@ pub mod Module where
       pub iff_l_tensor-Injective : Flat R M ↔ (
           (I : Ideal R)
           → Ideal.Fg I
-          → Root.Injective ⟦ LinearMap.l_tensor M (Submodule.subtype I) ⟧)
+          → Rot.Injective ⟦ LinearMap.l_tensor M (Submodule.subtype I) ⟧)
       unfolding DFunLike.coe
       iff_l_tensor-Injective =
           Iff.trans iff_r_tensor-Injective (λ h I hI. (K I).0 (h I hI), λ h I hI. (K I).1 (h I hI))
@@ -256,14 +256,14 @@ pub mod Module where
       pub iff_lift-lsmul-comp-subtype-Injective : Flat R M ↔ (
           (I : Ideal R)
           → Ideal.Fg I
-          → Root.Injective ⟦ TensorProduct.lift (LinearMap.lsmul R M ∘ₗ Submodule.subtype I) ⟧)
+          → Rot.Injective ⟦ TensorProduct.lift (LinearMap.lsmul R M ∘ₗ Submodule.subtype I) ⟧)
       iff_lift-lsmul-comp-subtype-Injective =
           Iff.trans iff_r_tensor-Injective (λ h I. (k I).0 (h I), λ h I. (k I).1 (h I))
         where
           k : (I : Ideal R)
-              → (Ideal.Fg I → Root.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧) ↔ (
+              → (Ideal.Fg I → Rot.Injective ⟦ LinearMap.r_tensor M (Submodule.subtype I) ⟧) ↔ (
                   Ideal.Fg I
-                  → Root.Injective
+                  → Rot.Injective
                       ⟦ TensorProduct.lift (LinearMap.lsmul R M ∘ₗ Submodule.subtype I) ⟧)
           k I =
               (λ h hI.
@@ -273,5 +273,5 @@ pub mod Module where
                 λ h hI.
                   (EmbeddingLike.comp-Injective {γ = M} _ (TensorProduct.lid R M)).0
                     unfold DFunLike.coe in
-                      subst (λ f. Root.Injective ⟦ f ⟧)
+                      subst (λ f. Rot.Injective ⟦ f ⟧)
                         (sym (LinearMap.lid-comp-r_tensor M (Submodule.subtype I))) (h hI))

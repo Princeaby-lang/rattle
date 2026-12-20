@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What ends a loop: a counter, its step and its bound.
+//! What ends a lop: a counter, its step and its bound.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Blocks };
 
 use crate::analyses::Analyses;
@@ -15,11 +15,11 @@ use crate::values::eval;
 use ids::{Label, Run};
 use machine::Width;
 use mid::{BLOCKS, BinOp, Cond, Func, Inst, Operand, REGS, Reg, Term, Test};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::operand::{imm, reg, same};
 use support::word;
 
-/// `base + by`, modulo 2^64. On one way round a loop, `by` may be a guess (`number_on_way`).
+/// `base + by`, modulo 2^64. On one way round a lop, `by` may be a guess (`number_on_way`).
 #[derive(Clone, Copy)]
 pub struct Sum {
     pub base: Reg,
@@ -29,12 +29,12 @@ pub struct Sum {
 /// The largest step or offset that is read as part of a count.
 const MAX_STEP: u64 = 4096;
 
-pub fn is_negative(x: u64) -> bool {
+pub fn is_negative(x: u64) -> bol {
     word::signed(x) < 0
 }
 
 pub fn sum_of(f: &Func, t: &Tables, r: Reg) -> Sum
-    requires { Good f.now }
+    requires { God f.now }
 {
     if let Inst::Bin {
         op: BinOp::Add,
@@ -68,7 +68,7 @@ pub fn sum_of(f: &Func, t: &Tables, r: Reg) -> Sum
 
 /// A guess: the small number that the register takes from a phi, where the way brings it one.
 fn number_on_way(f: &Func, t: &Tables, r: Reg) -> Option<u64>
-    requires { Good f.now }
+    requires { God f.now }
 {
     if !are_blocks(f, t, t.way) {
         return None;
@@ -96,16 +96,16 @@ struct Counter {
     by: u64,
 }
 
-fn differs(step: Option<u64>, by: u64) -> bool {
+fn differs(step: Option<u64>, by: u64) -> bol {
     match step {
         None => false,
         Some(earlier) => earlier != by,
     }
 }
 
-/// The step that each block of the loop which writes `phi` adds to `result`.
+/// The step that each block of the lop which writes `phi` adds to `result`.
 fn step_of(f: &Func, t: &Tables, blocks: Run, phi: Reg, res: Reg) -> Option<u64>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let mut step = None;
     for k in 0..blocks.len {
@@ -124,7 +124,7 @@ fn step_of(f: &Func, t: &Tables, blocks: Run, phi: Reg, res: Reg) -> Option<u64>
 }
 
 fn counter_of(f: &Func, roles: &Roles, t: &Tables, blocks: Run, res: Reg) -> Option<Counter>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let Inst::Move {
         src: Operand::Reg { reg: phi },
@@ -146,7 +146,7 @@ fn counter_of(f: &Func, roles: &Roles, t: &Tables, blocks: Run, res: Reg) -> Opt
     Some(Counter { phi, by })
 }
 
-/// The loop goes on while `phi + ahead` is in this relation to `bound`, and a turn adds `step`.
+/// The lop goes on while `phi + ahead` is in this relation to `bound`, and a turn adds `step`.
 #[derive(Clone, Copy)]
 pub struct Count {
     pub phi: Reg,
@@ -157,8 +157,8 @@ pub struct Count {
     pub bound: Operand,
 }
 
-fn is_invariant(f: &Func, t: &Tables, blocks: Run, bound: Operand) -> bool
-    requires { Good f.now × Blocks f.now t.now blocks }
+fn is_invariant(f: &Func, t: &Tables, blocks: Run, bound: Operand) -> bol
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     match bound {
         Operand::Imm { .. } => true,
@@ -166,9 +166,9 @@ fn is_invariant(f: &Func, t: &Tables, blocks: Run, bound: Operand) -> bool
     }
 }
 
-/// Reads the test under which the loop goes on as one of a counter, on its left, against a bound.
+/// Reads the test under which the lop goes on as one of a counter, on its left, against a bound.
 fn counted_by(f: &Func, roles: &Roles, t: &Tables, blocks: Run, test: Test) -> Option<Count>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let Test::Int {
         cond,
@@ -204,7 +204,7 @@ fn counted_by_rest(
     end: Operand,
     from: Reg,
 ) -> Option<Count>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let Test::Int {
         cond,
@@ -242,7 +242,7 @@ fn counted_to(
     test: Test,
     more: u64,
 ) -> Option<Count>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let Test::Int {
         cond,
@@ -275,7 +275,7 @@ pub fn counted_at(
     blocks: Run,
     b: Label,
 ) -> Option<Count>
-    requires { Good f.now × Blocks f.now t.now blocks × (b.id < f.now.nblocks) }
+    requires { God f.now × Blocks f.now t.now blocks × (b.id < f.now.nblocks) }
 {
     let row = f.blocks[b.id as usize];
     let term = row.term;
@@ -308,9 +308,9 @@ pub fn counted_at(
     counted_by(f, roles, t, blocks, turned)
 }
 
-/// The count read from the last block whose test ends the loop by a counter.
+/// The count read from the last block whose test ends the lop by a counter.
 pub fn count_of(f: &Func, a: &Analyses, roles: &Roles, t: &Tables, blocks: Run) -> Option<Count>
-    requires { Good f.now × Blocks f.now t.now blocks }
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let mut k = blocks.len;
     while k > 0 {
@@ -330,10 +330,10 @@ pub fn count_of(f: &Func, a: &Analyses, roles: &Roles, t: &Tables, blocks: Run) 
     None
 }
 
-/// Whether the count starts at a value that the loop round `entry` joins or carries, as where a
+/// Whether the count starts at a value that the lop round `entry` joins or carries, as where a
 /// `filter` takes up its search again.
-fn resumes(f: &Func, a: &Analyses, roles: &Roles, t: &Tables, entry: Label, from: Reg) -> bool
-    requires { Good f.now × (entry.id < f.now.nblocks) }
+fn resumes(f: &Func, a: &Analyses, roles: &Roles, t: &Tables, entry: Label, from: Reg) -> bol
+    requires { God f.now × (entry.id < f.now.nblocks) }
 {
     let Inst::Move {
         src: Operand::Reg { reg: phi },
@@ -345,13 +345,13 @@ fn resumes(f: &Func, a: &Analyses, roles: &Roles, t: &Tables, entry: Label, from
     let Role::Phi { block, .. } = roles.of[phi.id as usize % REGS] else {
         return false;
     };
-    match a.loops.innermost(entry) {
-        Within::Loop { head } => (block.id as usize) < BLOCKS && a.loops.is_in(head, block),
+    match a.lops.innermost(entry) {
+        Within::Lop { head } => (block.id as usize) < BLOCKS && a.lops.is_in(head, block),
         Within::None => false,
     }
 }
 
-/// Whether the loop counts up from 0 or down to it, as a search of a whole list does.
+/// Whether the lop counts up from 0 or down to it, as a search of a whole list does.
 pub fn covers_list(
     f: &Func,
     a: &Analyses,
@@ -359,8 +359,8 @@ pub fn covers_list(
     t: &Tables,
     entry: Label,
     count: Count,
-) -> bool
-    requires { Good f.now × (entry.id < f.now.nblocks) }
+) -> bol
+    requires { God f.now × (entry.id < f.now.nblocks) }
 {
     let start = input_from(f, entry, count.phi);
     if count.goes_down() {
@@ -384,7 +384,7 @@ struct Multiple {
 }
 
 fn multiple_of(f: &Func, t: &Tables, r: Reg) -> Multiple
-    requires { Good f.now }
+    requires { God f.now }
 {
     let outer = sum_of(f, t, r);
     let (of, times) = match def(f, t, outer.base) {
@@ -415,7 +415,7 @@ fn multiple_of(f: &Func, t: &Tables, r: Reg) -> Multiple
 
 /// How far the bound lies above the start, if that is a small number.
 fn apart(f: &Func, t: &Tables, start: Reg, bound: Reg) -> Option<u64>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let (low, high) = (multiple_of(f, t, start), multiple_of(f, t, bound));
     let by = word::sub(high.by, low.by);
@@ -423,12 +423,12 @@ fn apart(f: &Func, t: &Tables, start: Reg, bound: Reg) -> Option<u64>
     (is_alike && by <= MAX_APART).then_some(by)
 }
 
-/// The most that a loop between two such values may cover.
+/// The most that a lop between two such values may cover.
 const MAX_APART: u64 = 8;
 
-/// How many turns the loop takes, or one more than the limit if that is more or is not known.
+/// How many turns the lop takes, or one more than the limit if that is more or is not known.
 pub fn trip_count(f: &Func, t: &Tables, entry: Label, count: Count) -> u32
-    requires { Good f.now × (entry.id < f.now.nblocks) }
+    requires { God f.now × (entry.id < f.now.nblocks) }
 {
     let (start, bound) = match (input_from(f, entry, count.phi), count.bound) {
         (Some(Operand::Imm { bits: start }), Operand::Imm { bits: bound }) => (start, bound),
@@ -450,13 +450,13 @@ pub fn trip_count(f: &Func, t: &Tables, entry: Label, count: Count) -> u32
 }
 
 impl Count {
-    pub fn goes_up(self) -> bool {
+    pub fn goes_up(self) -> bol {
         !is_negative(self.step)
             && !is_negative(self.ahead)
             && (self.cond == Cond::Ult || self.cond == Cond::Ule || self.cond == Cond::Ne)
     }
 
-    pub fn goes_down(self) -> bool {
+    pub fn goes_down(self) -> bol {
         is_negative(self.step)
             && (self.ahead == 0 || is_negative(self.ahead))
             && (self.cond == Cond::Ugt || self.cond == Cond::Uge || self.cond == Cond::Ne)

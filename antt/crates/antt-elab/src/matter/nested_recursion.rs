@@ -34,7 +34,7 @@ pub enum Around {
     Pair,
     /// a record type that has a name
     Record { named: NamedItem },
-    /// a definition, which antt does not look through here
+    /// a definition, which antt does not lok through here
     Definition { named: NamedItem },
     /// a variable: there is no way round
     Variable,
@@ -100,7 +100,7 @@ impl Worded for Finding {
                 to.advice_that_may_not_bear()
                     .words("`")
                     .name(named)
-                    .words("` is a definition, which antt does not look through here: if it unfolds to a type of that form, write that type out");
+                    .words("` is a definition, which antt does not lok through here: if it unfolds to a type of that form, write that type out");
             }
             Around::Variable => {
                 to.words(". There is no way round here: `")

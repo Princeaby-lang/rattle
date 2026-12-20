@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Which calls a normal form leaves folded: those in a proof, a value of a type that is a proposition by its shape.
-//! The answer only chooses between two prints of one value.
+//! Which calls a normal form leaves folded: those in a prof, a value of a type that is a proposition by its shape.
+//! The answer only choses between two prints of one value.
 
 use super::read::{Frame, Reader, Whnf};
 use antt_terms::syntax::{DataId, DefId};
@@ -11,25 +11,25 @@ use antt_values::globals::{Con, Field};
 use antt_values::{FIELDS, Machine, Node, Scope, Tag, Val, View};
 use std::cell::{Cell, RefCell};
 
-/// A proof is not computed: a call in it stays. So does the call of a lemma that a stuck eliminator takes apart.
-pub(crate) struct Proofs<'a> {
-    may_stay: &'a dyn Fn(DefId) -> bool,
-    /// data in which no proof lies is read to its end, whatever the room
-    pub(crate) all_of_data: bool,
-    stayed: Cell<bool>,
-    inside: Cell<bool>,
+/// A prof is not computed: a call in it stays. So does the call of a lemma that a stuck eliminator takes apart.
+pub(crate) struct Profs<'a> {
+    may_stay: &'a dyn Fn(DefId) -> bol,
+    /// data in which no prof lies is read to its end, whatever the rom
+    pub(crate) all_of_data: bol,
+    stayed: Cell<bol>,
+    inside: Cell<bol>,
     /// the count of steps at which the question in hand is given up
     until: Cell<u64>,
-    /// the steps taken in [`Self::looking`]
+    /// the steps taken in [`Self::loking`]
     steps: Cell<u64>,
     /// by a type former with its parameters, and whether a set is asked for
-    answers: RefCell<crate::hash::Map<(Vec<Val>, bool), bool>>,
+    answers: RefCell<crate::hash::Map<(Vec<Val>, bol), bol>>,
 }
 
-impl<'a> Proofs<'a> {
+impl<'a> Profs<'a> {
     /// For one reading. `may_stay`: whether a call of this definition may stay.
-    pub(crate) fn new(may_stay: &'a dyn Fn(DefId) -> bool) -> Proofs<'a> {
-        Proofs {
+    pub(crate) fn new(may_stay: &'a dyn Fn(DefId) -> bol) -> Profs<'a> {
+        Profs {
             may_stay,
             all_of_data: false,
             stayed: false.into(),
@@ -40,26 +40,26 @@ impl<'a> Proofs<'a> {
         }
     }
 
-    pub(crate) fn a_call_has_stayed(&self) -> bool {
+    pub(crate) fn a_call_has_stayed(&self) -> bol {
         self.stayed.get()
     }
 
-    /// Of a reading that met a limit: whether that was in a proof or in looking for one, or the looking had taken over a twentieth of `max_steps`.
-    pub(crate) fn broke_off_at_a_proof(&self, max_steps: u64) -> bool {
+    /// Of a reading that met a limit: whether that was in a prof or in loking for one, or the loking had taken over a twentieth of `max_steps`.
+    pub(crate) fn broke_off_at_a_prof(&self, max_steps: u64) -> bol {
         self.inside.get() || self.steps.get() > max_steps / 20
     }
 
-    /// Whether `v` is a proof or a point of one.
+    /// Whether `v` is a prof or a point of one.
     pub(crate) fn is_one(
         &self,
         r: &mut Reader<'_, '_>,
         free: u32,
         (ty, v): (Option<Val>, Val),
-    ) -> bool {
-        self.begins_at(r, free, |_| ty) || self.begins_at(r, free, |r| Proofs::type_of_a_call(r, v))
+    ) -> bol {
+        self.begins_at(r, free, |_| ty) || self.begins_at(r, free, |r| Profs::type_of_a_call(r, v))
     }
 
-    pub(super) fn is_inside(&self) -> bool {
+    pub(super) fn is_inside(&self) -> bol {
         self.inside.get()
     }
 
@@ -70,35 +70,35 @@ impl<'a> Proofs<'a> {
         it
     }
 
-    /// [`Self::inside`], for a look at what is a proof, or at which call stays.
-    fn looking<'r, 'h, T>(
+    /// [`Self::inside`], for a lok at what is a prof, or at which call stays.
+    fn loking<'r, 'h, T>(
         &self,
         r: &mut Reader<'r, 'h>,
-        look: impl FnOnce(&mut Reader<'r, 'h>) -> T,
+        lok: impl FnOnce(&mut Reader<'r, 'h>) -> T,
     ) -> T {
         let before = r.steps();
-        let it = self.inside(|| look(r));
+        let it = self.inside(|| lok(r));
         self.steps.update(|n| n + r.steps().saturating_sub(before));
         it
     }
 
-    /// Whether a proof begins at a value of the type `ty`. `free`: the first level that no variable has.
+    /// Whether a prof begins at a value of the type `ty`. `free`: the first level that no variable has.
     pub(super) fn begins_at<'r, 'h>(
         &self,
         r: &mut Reader<'r, 'h>,
         free: u32,
         ty: impl FnOnce(&mut Reader<'r, 'h>) -> Option<Val>,
-    ) -> bool {
+    ) -> bol {
         // (the one value of a record type with no field is shorter than a call)
         let begins = |r: &mut Reader<'r, 'h>, ty| {
             let ty = r.m.force(ty);
             r.m.record_fields(ty).is_none_or(|it| !it.1.is_empty())
                 && self.is_a_proposition(r, free, ty)
         };
-        !self.inside.get() && self.looking(r, |r| ty(r).is_some_and(|ty| begins(r, ty)))
+        !self.inside.get() && self.loking(r, |r| ty(r).is_some_and(|ty| begins(r, ty)))
     }
 
-    fn is_a_proposition(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val) -> bool {
+    fn is_a_proposition(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val) -> bol {
         self.until.set(r.steps().saturating_add(SHOWN_STEPS));
         self.holds(r, free, ty, false)
     }
@@ -112,7 +112,7 @@ impl<'a> Proofs<'a> {
         r.stuck_type_under(w.v, &s, last.map_or(0, |k| k + 1))
     }
 
-    /// `v`, its calls opened up to one that stays. Outside a proof that is a lemma's call on which an eliminator waits, given with the number of its arguments.
+    /// `v`, its calls opened up to one that stays. Outside a prof that is a lemma's call on which an eliminator waits, given with the number of its arguments.
     pub(super) fn opened(
         &self,
         r: &mut Reader<'_, '_>,
@@ -120,7 +120,7 @@ impl<'a> Proofs<'a> {
         v: Val,
     ) -> (Whnf, Option<usize>) {
         let (inside, mut w) = (self.inside.get(), r.force(v));
-        // outside a proof: the eliminators that wait once all is computed
+        // outside a prof: the eliminators that wait once all is computed
         let mut stuck = Vec::new();
         if !inside && w.glued {
             let all = r.force_full(v);
@@ -133,17 +133,17 @@ impl<'a> Proofs<'a> {
                     None
                 }
             }));
-            let takes_a_proof_apart = self.looking(r, |r| {
+            let takes_a_prof_apart = self.loking(r, |r| {
                 stuck.iter().any(|&(k, _)| {
                     (r.stuck_type_under(all.v, &s, k))
                         .is_some_and(|ty| self.is_a_proposition(r, free, ty))
                 })
             });
-            if !takes_a_proof_apart {
+            if !takes_a_prof_apart {
                 return (all, None);
             }
         }
-        self.looking(r, |r| {
+        self.loking(r, |r| {
             while w.glued {
                 let s = r.spine(w.v);
                 let arguments = s.arguments();
@@ -168,7 +168,7 @@ impl<'a> Proofs<'a> {
 
     /// Whether the closed type `ty` is made of data types, records and functions into these, none of them a proposition. No, if that takes long to tell.
     #[expect(clippy::disallowed_methods, reason = "the type holds it")]
-    pub(super) fn data_holds_none(&self, r: &mut Reader<'_, '_>, ty: Val) -> bool {
+    pub(super) fn data_holds_none(&self, r: &mut Reader<'_, '_>, ty: Val) -> bol {
         let (mut todo, mut seen) = (vec![(ty, 0, false)], crate::hash::Set::new());
         let until = r.steps().saturating_add(16 * SHOWN_STEPS);
         while let Some((ty, free, bound)) = todo.pop() {
@@ -219,7 +219,7 @@ impl<'a> Proofs<'a> {
 
     /// Whether `ty` is a proposition by its shape or, with `set`, a set: a function type into one, a record type of such fields, a path with both ends
     /// given in a set, or a data type by [`Self::holds_of_data`].
-    fn holds(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val, set: bool) -> bool {
+    fn holds(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val, set: bol) -> bol {
         let whole = r.steps().saturating_add(SHOWN_STEPS) == self.until.get();
         r.step();
         if r.steps() > self.until.get() {
@@ -271,11 +271,11 @@ impl<'a> Proofs<'a> {
         answer
     }
 
-    /// A data type with a path between any two of its values is a proposition. One with a spoke from one point to each point of every loop is a set.
+    /// A data type with a path between any two of its values is a proposition. One with a spoke from one point to each point of every lop is a set.
     /// Else its declaration must have no paths, and its indices must lie in sets. It is then a set if
-    /// the fields that are not recursive lie in sets. It is a proposition if the indices tell the constructors apart, and each such field is a proof or is determined by the
-    /// indices (the criterion of Gilbert, Cockx, Sozeau and Tabareau, "Definitional proof-irrelevance without K").
-    fn holds_of_data(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val, set: bool) -> Option<()> {
+    /// the fields that are not recursive lie in sets. It is a proposition if the indices tell the constructors apart, and each such field is a prof or is determined by the
+    /// indices (the criterion of Gilbert, Cockx, Sozeau and Tabareau, "Definitional prof-irrelevance without K").
+    fn holds_of_data(&self, r: &mut Reader<'_, '_>, free: u32, ty: Val, set: bol) -> Option<()> {
         let View::Data(d, sort, lv, _) = r.m.view(ty) else {
             return None;
         };
@@ -315,7 +315,7 @@ impl<'a> Proofs<'a> {
             (con.sort, s, con.dims) == (sort, sort, 1)
                 && unindexed(sort)
                 && doms[..] == [at]
-                && terms.loose(at) == 0
+                && terms.lose(at) == 0
                 && matches!(con.boundary[..], [[_, a], [_, b]] if spoke(a, b) || spoke(b, a))
                 && circle(r)
         };
@@ -392,7 +392,7 @@ fn fields_of(r: &mut Reader<'_, '_>, free: u32, ty: Val, which: u32) -> Vec<Val>
 }
 
 /// Whether the constructors of the declaration are injective and disjoint on sight: none has a dimension.
-fn has_no_paths(r: &mut Reader<'_, '_>, con: antt_values::ConId) -> bool {
+fn has_no_paths(r: &mut Reader<'_, '_>, con: antt_values::ConId) -> bol {
     r.m.con_of(con).1.cons.iter().all(|it| it.dims == 0)
 }
 
@@ -412,7 +412,7 @@ fn variables_told(r: &mut Reader<'_, '_>, mut todo: Vec<Val>) -> Vec<Val> {
 }
 
 /// Whether `a` and `b` have two constructors, or two literals, at one place.
-fn apart(r: &mut Reader<'_, '_>, a: Val, b: Val) -> bool {
+fn apart(r: &mut Reader<'_, '_>, a: Val, b: Val) -> bol {
     let mut todo = vec![(a, b)];
     while let Some((a, b)) = todo.pop() {
         r.step();

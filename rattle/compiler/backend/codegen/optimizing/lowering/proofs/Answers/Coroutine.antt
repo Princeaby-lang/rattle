@@ -7,7 +7,7 @@ pub mod NumberLabels
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir.specs.Meaning use place_of
 use Rattle.to_mid.crate.needs {𝓁} as goal
@@ -61,39 +61,39 @@ pub coroutine-abort_at_missing-returns-clause-exists :
 coroutine-abort_at_missing-returns-clause-exists known =
     grind_qf (stops_waiting known.args.pass.old known.args.missing)
 
-pub coroutine-bind_missing_points-loop-number-init :
-    goal.coroutine-bind_missing_points-loop-number-init-goal
-coroutine-bind_missing_points-loop-number-init known = record {
+pub coroutine-bind_missing_points-lop-number-init :
+    goal.coroutine-bind_missing_points-lop-number-init-goal
+coroutine-bind_missing_points-lop-number-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record { main = binds_none known.args.pass.old; exists = grind_qf };
 }
 
-pub coroutine-bind_missing_points-loop-number-preserved :
-    goal.coroutine-bind_missing_points-loop-number-preserved-goal
-coroutine-bind_missing_points-loop-number-preserved known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    loops.ranged_at (known.loop-number.number + 1) grind_qf (record {
+pub coroutine-bind_missing_points-lop-number-preserved :
+    goal.coroutine-bind_missing_points-lop-number-preserved-goal
+coroutine-bind_missing_points-lop-number-preserved known =
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    lops.ranged_at (known.lop-number.number + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         main =
-            binds_one_more known.args.pass.old known.loop-number.pass known.borrow-resume_here.new
-              known.loop-number.number number-holds.main known.resume_here.ensures.value;
+            binds_one_more known.args.pass.old known.lop-number.pass known.borrow-resume_here.new
+              known.lop-number.number number-holds.main known.resume_here.ensures.value;
         exists = grind_qf;
       };
     })
 
 pub coroutine-bind_missing_points-returns : goal.coroutine-bind_missing_points-returns-goal
 coroutine-bind_missing_points-returns known =
-    let number-loop = known.loop-number.invariant in
-    let number-holds = number-loop.holds in
-    let number-stays = number-loop.stays in
+    let number-lop = known.lop-number.invariant in
+    let number-holds = number-lop.holds in
+    let number-stays = number-lop.stays in
     bridge.but known.args.pass.new (
       simp known.end-pass
-        (subst (BindsBelow known.args.pass.old known.loop-number.pass)
-            (omega only (known.loop-number-test.is, number-stays))
+        (subst (BindsBelow known.args.pass.old known.lop-number.pass)
+            (omega only (known.lop-number-test.is, number-stays))
             ((simp known.end-pass at (bridge.beside known.args.pass.new number-holds)).0).main,
           refl))
 

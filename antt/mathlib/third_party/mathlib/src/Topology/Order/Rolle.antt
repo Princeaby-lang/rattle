@@ -40,15 +40,15 @@ from mathlib.Prelude.Basic use
     distrib_lattice_of_linear_order, ite-eq_left, ite-eq_right, le_antisymm, le_of_lt, le_rfl,
     lt-max_iff, lt-or-lt_iff_ne, lt_of_le_of_ne, max_def, min-lt_iff, min_def, mt
 from mathlib.Prelude.Topology use
-    ContinuousOn, EventuallyEqᵖ, Eventuallyᵖ, Icc-mem-nhds, Ioo-mem-nhds, OrderTopology,
+    ContinuousOn, EventuallyEqᵖ, Eventuallyᵖ, Icc-mem-nhds, Io-mem-nhds, OrderTopology,
     OrderTopology-to_order_closed_topology, Tendsto, TopologicalSpace, closed_ici_topology,
     closed_iic_topology, 𝓝<◌, 𝓝>◌, 𝓝◌, 𝓝⟨◌⟩
 from mathlib.Topology.ExtendFrom use extend_from, extend_from_extends
 from mathlib.Topology.Order.Compact use ConditionallyCompleteLinearOrder-to_compact_icc_space
 use mathlib.Topology.Order.Compact.IsCompact
 from mathlib.Topology.Order.ExtendFrom use
-    eq-lim_at_left_extend_from-Ioo, eq-lim_at_left_extend_from-u_ioo,
-    eq-lim_at_right_extend_from-Ioo, eq-lim_at_right_extend_from-u_ioo
+    eq-lim_at_left_extend_from-Io, eq-lim_at_left_extend_from-u_io,
+    eq-lim_at_right_extend_from-Io, eq-lim_at_right_extend_from-u_io
 use mathlib.Topology.Order.ExtendFrom.ContinuousOn
 from mathlib.Topology.Order.LocalExtr use IsLocalExtr
 from mathlib.Topology.Order.T5 use OrderTopology-t5_space
@@ -62,16 +62,16 @@ mod IsExtrOn where
   pub from mathlib.Topology.Order.LocalExtr.IsExtrOn use is_local_extr
 
 mod Set where
-  pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_ioo-subset-u_icc_self
+  pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_io-subset-u_icc_self
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ioo
-  unfoldable pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc, u_ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Io
+  unfoldable pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc, u_io
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Icc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Icc_self
 
   pub mod Nonempty where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Nonempty use icc, ioo
+    pub from mathlib.Order.Interval.Set.Basic.Set.Nonempty use icc, io
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
@@ -82,12 +82,12 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y�
     ⦃otY : OrderTopology Y⦄ where
   -- A continuous function on a closed interval with `f a ≡ f b`
   -- takes either its maximum or its minimum value at a point in the interior of the interval.
-  pub exists_Ioo_extr_on_Icc :
+  pub exists_Io_extr_on_Icc :
       {f : X → Y} {a b : X} (hab : a < b) (hfc : ContinuousOn f (Set.Icc a b)) (hfI : f a ≡ f b)
-      → ∃ λ (c : X). c ∈ Set.Ioo a b × IsExtrOn f (Set.Icc a b) c
+      → ∃ λ (c : X). c ∈ Set.Io a b × IsExtrOn f (Set.Icc a b) c
   unfolding Eventuallyᵖ Filter.principal IsExtrFilterᵖ IsExtrOnᵖ IsMaxFilterᵖ IsMaxOnᵖ IsMinFilterᵖ
-      IsMinOnᵖ Set Set.Icc Set.Ioo Set.Nonemptyᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
-  exists_Ioo_extr_on_Icc {f} {a} {b} hab hfc hfI =
+      IsMinOnᵖ Set Set.Icc Set.Io Set.Nonemptyᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
+  exists_Io_extr_on_Icc {f} {a} {b} hab hfc hfI =
       let ne = Set.Nonempty.icc.1 (le_of_lt hab) in
       obtain (IsCompact.exists_IsMinOn IsCompact.icc ne hfc) λ c (cm, cle).
         obtain (IsCompact.exists_IsMaxOn IsCompact.icc ne hfc) λ C (Cm, Cge).
@@ -98,69 +98,69 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y�
                   let t : (x : X) → x ∈ Set.Icc a b → f x ≡ f a = λ x hx.
                     le_antisymm (rw (← hC) (Set.Subset.unfold Cge x hx))
                       (rw (← hc) (Set.Subset.unfold cle x hx)) in
-                  obtain (out_ex (Set.Nonempty.ioo.1 hab)) λ d hd. ∣ (d, (hd,
+                  obtain (out_ex (Set.Nonempty.io.1 hab)) λ d hd. ∣ (d, (hd,
                     in_left (
                       Set.Subset.fold λ _ hx.
-                        simp (t _ (Set.Subset.unfold Set.Ioo.subset-Icc_self d hd), t _ hx)
+                        simp (t _ (Set.Subset.unfold Set.Io.subset-Icc_self d hd), t _ hx)
                           (le_rfl {a = f a})))) ∣₁)
                 λ hC. ∣ (C, (g C Cm hC, in_right Cge)) ∣₁)
             λ hc. ∣ (c, (g c cm hc, in_left cle)) ∣₁
     where
-      g : (x : X) → x ∈ Set.Icc a b → f x ≢ f a → x ∈ Set.Ioo a b
+      g : (x : X) → x ∈ Set.Icc a b → f x ≢ f a → x ∈ Set.Io a b
       g x m n =
           in_and (lt_of_le_of_ne (m ⬝₀) (mt (λ h. rw h) n))
             (lt_of_le_of_ne (m ⬝₁) (mt (λ h. rw (h, hfI)) n))
 
   -- A continuous function on a closed interval with `f a ≡ f b`
   -- has a local extremum at some point of the corresponding open interval.
-  pub exists_IsLocalExtr-Ioo :
+  pub exists_IsLocalExtr-Io :
       {f : X → Y} {a b : X} (hab : a < b) (hfc : ContinuousOn f (Set.Icc a b)) (hfI : f a ≡ f b)
-      → ∃ λ (c : X). c ∈ Set.Ioo a b × IsLocalExtr f c
-  unfolding Set.Ioo Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
-  exists_IsLocalExtr-Ioo hab hfc hfI = obtain (exists_Ioo_extr_on_Icc hab hfc hfI) λ c hc.
+      → ∃ λ (c : X). c ∈ Set.Io a b × IsLocalExtr f c
+  unfolding Set.Io Set.Unwrapᵖ ◌∈ᵖ◌ ◌∧ᵖ◌
+  exists_IsLocalExtr-Io hab hfc hfI = obtain (exists_Io_extr_on_Icc hab hfc hfI) λ c hc.
       ∣ (c, (hc.0, IsExtrOn.is_local_extr hc.1 (Icc-mem-nhds (out_and hc.0).0 (out_and hc.0).1))) ∣₁
 
   -- If a function `f` is continuous on an open interval
   -- and tends to the same value at its endpoints, then it has an extremum on this open interval.
-  pub exists_IsExtrOn-Ioo_of_Tendsto :
-      {f : X → Y} {a b : X} {l : Y} (hab : a < b) (hfc : ContinuousOn f (Set.Ioo a b))
+  pub exists_IsExtrOn-Io_of_Tendsto :
+      {f : X → Y} {a b : X} {l : Y} (hab : a < b) (hfc : ContinuousOn f (Set.Io a b))
       (ha : Tendsto f (𝓝> a) (𝓝 l)) (hb : Tendsto f (𝓝< b) (𝓝 l))
-      → ∃ λ (c : X). c ∈ Set.Ioo a b × IsExtrOn f (Set.Ioo a b) c
+      → ∃ λ (c : X). c ∈ Set.Io a b × IsExtrOn f (Set.Io a b) c
   unfolding EventuallyEqᵖ Eventuallyᵖ Filter.principal IsExtrOnᵖ Set Set.Subsetᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
-  exists_IsExtrOn-Ioo_of_Tendsto {f} {a} {b} hab hfc ha hb =
+  exists_IsExtrOn-Io_of_Tendsto {f} {a} {b} hab hfc ha hb =
       obtain
-        (exists_Ioo_extr_on_Icc hab (ContinuousOn.Icc-extend_from-Ioo hfc ha hb)
-          (eq-lim_at_left_extend_from-Ioo hab ha ∙ sym (eq-lim_at_right_extend_from-Ioo hab hb)))
+        (exists_Io_extr_on_Icc hab (ContinuousOn.Icc-extend_from-Io hfc ha hb)
+          (eq-lim_at_left_extend_from-Io hab ha ∙ sym (eq-lim_at_right_extend_from-Io hab hb)))
         λ c hc.
-          let e : IsExtrFilter (extend_from (Set.Ioo a b) f) (Filter.principal (Set.Ioo a b)) c =
-            IsExtrOn.of_subset hc.1 Set.Ioo.subset-Icc_self in
-          let r : IsExtrFilter f (Filter.principal (Set.Ioo a b)) c =
+          let e : IsExtrFilter (extend_from (Set.Io a b) f) (Filter.principal (Set.Io a b)) c =
+            IsExtrOn.of_subset hc.1 Set.Io.subset-Icc_self in
+          let r : IsExtrFilter f (Filter.principal (Set.Io a b)) c =
             IsExtrFilter.congr e (dec (Set.Subset.fold λ x hx. in_eq (h x hx))) (h c hc.0) in
           ∣ (c, (hc.0, r)) ∣₁
     where
-      h : (x : X) → x ∈ Set.Ioo a b → extend_from (Set.Ioo a b) f x ≡ f x
+      h : (x : X) → x ∈ Set.Io a b → extend_from (Set.Io a b) f x ≡ f x
       h = extend_from_extends hfc
 
   -- If a function `f` is continuous on an open interval
   -- and tends to the same value at its endpoints,
   -- then it has a local extremum on this open interval.
-  pub exists_IsLocalExtr-Ioo_of_Tendsto :
-      {f : X → Y} {a b : X} {l : Y} (hab : a < b) (hfc : ContinuousOn f (Set.Ioo a b))
+  pub exists_IsLocalExtr-Io_of_Tendsto :
+      {f : X → Y} {a b : X} {l : Y} (hab : a < b) (hfc : ContinuousOn f (Set.Io a b))
       (ha : Tendsto f (𝓝> a) (𝓝 l)) (hb : Tendsto f (𝓝< b) (𝓝 l))
-      → ∃ λ (c : X). c ∈ Set.Ioo a b × IsLocalExtr f c
-  unfolding Set Set.Ioo ◌∈ᵖ◌
-  exists_IsLocalExtr-Ioo_of_Tendsto hab hfc ha hb =
-      obtain (exists_IsExtrOn-Ioo_of_Tendsto hab hfc ha hb)
-        λ c hc. ∣ (c, (hc.0, IsExtrOn.is_local_extr hc.1 (Ioo-mem-nhds (hc.0 ⬝₀) (hc.0 ⬝₁)))) ∣₁
+      → ∃ λ (c : X). c ∈ Set.Io a b × IsLocalExtr f c
+  unfolding Set Set.Io ◌∈ᵖ◌
+  exists_IsLocalExtr-Io_of_Tendsto hab hfc ha hb =
+      obtain (exists_IsExtrOn-Io_of_Tendsto hab hfc ha hb)
+        λ c hc. ∣ (c, (hc.0, IsExtrOn.is_local_extr hc.1 (Io-mem-nhds (hc.0 ⬝₀) (hc.0 ⬝₁)))) ∣₁
 
   -- A continuous function on an unordered closed interval with `f a ≡ f b`
   -- takes either its maximum or its minimum value at a point in the interior of the interval.
-  pub exists_u_ioo-IsExtrOn-u_icc :
+  pub exists_u_io-IsExtrOn-u_icc :
       {f : X → Y} {a b : X} (hab : a ≢ b) (hfc : ContinuousOn f ⟦⟦ a ， b ⟧⟧) (hfI : f a ≡ f b)
-      → ∃ λ (c : X). c ∈ Set.u_ioo a b × IsExtrOn f ⟦⟦ a ， b ⟧⟧ c
-  unfolding Set.u_icc Set.u_ioo
-  exists_u_ioo-IsExtrOn-u_icc {a} {b} hab hfc hfI =
-      exists_Ioo_extr_on_Icc
+      → ∃ λ (c : X). c ∈ Set.u_io a b × IsExtrOn f ⟦⟦ a ， b ⟧⟧ c
+  unfolding Set.u_icc Set.u_io
+  exists_u_io-IsExtrOn-u_icc {a} {b} hab hfc hfI =
+      exists_Io_extr_on_Icc
         (lt-max_iff.1 (Or.symm (
             Or.imp (λ h. min-lt_iff.1 (or_inl h)) (λ h. min-lt_iff.1 (or_inr h))
               (lt-or-lt_iff_ne.1 hab))))
@@ -171,12 +171,12 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y�
 
   -- A continuous function on a unordered closed interval with `f a ≡ f b`
   -- has a local extremum at some point of the corresponding unordered open interval.
-  pub exists_IsLocalExtr-u_ioo :
+  pub exists_IsLocalExtr-u_io :
       {f : X → Y} {a b : X} (hab : a ≢ b) (hfc : ContinuousOn f ⟦⟦ a ， b ⟧⟧) (hfI : f a ≡ f b)
-      → ∃ λ (c : X). c ∈ Set.u_ioo a b × IsLocalExtr f c
-  unfolding Set.u_icc Set.u_ioo
-  exists_IsLocalExtr-u_ioo {a} {b} hab hfc hfI =
-      exists_IsLocalExtr-Ioo
+      → ∃ λ (c : X). c ∈ Set.u_io a b × IsLocalExtr f c
+  unfolding Set.u_icc Set.u_io
+  exists_IsLocalExtr-u_io {a} {b} hab hfc hfI =
+      exists_IsLocalExtr-Io
         (lt-max_iff.1 (Or.symm (
             Or.imp (λ h. min-lt_iff.1 (or_inl h)) (λ h. min-lt_iff.1 (or_inr h))
               (lt-or-lt_iff_ne.1 hab))))
@@ -188,29 +188,29 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y�
   -- If a function `f` is continuous on an unordered open interval
   -- and tends to the same value at its endpoints,
   -- then it has an extremum on this unordered open interval.
-  pub exists_IsExtrOn-u_ioo_of_Tendsto :
-      {f : X → Y} {a b : X} {l : Y} (hab : a ≢ b) (hfc : ContinuousOn f (Set.u_ioo a b))
-      (ha : Tendsto f (𝓝⟨ Set.u_ioo a b ⟩ a) (𝓝 l)) (hb : Tendsto f (𝓝⟨ Set.u_ioo a b ⟩ b) (𝓝 l))
-      → ∃ λ (c : X). c ∈ Set.u_ioo a b × IsExtrOn f (Set.u_ioo a b) c
+  pub exists_IsExtrOn-u_io_of_Tendsto :
+      {f : X → Y} {a b : X} {l : Y} (hab : a ≢ b) (hfc : ContinuousOn f (Set.u_io a b))
+      (ha : Tendsto f (𝓝⟨ Set.u_io a b ⟩ a) (𝓝 l)) (hb : Tendsto f (𝓝⟨ Set.u_io a b ⟩ b) (𝓝 l))
+      → ∃ λ (c : X). c ∈ Set.u_io a b × IsExtrOn f (Set.u_io a b) c
   unfolding EqOnᵖ EventuallyEqᵖ Eventuallyᵖ Filter.principal IsExtrOnᵖ Set.Subsetᵖ
-  exists_IsExtrOn-u_ioo_of_Tendsto {f} {a} {b} hab hfc ha hb =
-      let h : EqOn (extend_from (Set.u_ioo a b) f) f (Set.u_ioo a b) =
+  exists_IsExtrOn-u_io_of_Tendsto {f} {a} {b} hab hfc ha hb =
+      let h : EqOn (extend_from (Set.u_io a b) f) f (Set.u_io a b) =
         enc (extend_from_extends hfc) in
       obtain
-        (exists_u_ioo-IsExtrOn-u_icc hab (ContinuousOn.u_icc-extend_from-u_ioo hfc ha hb) (
-          eq-lim_at_left_extend_from-u_ioo hab ha ∙ sym (eq-lim_at_right_extend_from-u_ioo hab hb)))
+        (exists_u_io-IsExtrOn-u_icc hab (ContinuousOn.u_icc-extend_from-u_io hfc ha hb) (
+          eq-lim_at_left_extend_from-u_io hab ha ∙ sym (eq-lim_at_right_extend_from-u_io hab hb)))
         λ c (hc, hfc'). ∣ (c, (hc,
-          IsExtrFilter.congr (IsExtrOn.of_subset hfc' Set.u_ioo-subset-u_icc_self)
+          IsExtrFilter.congr (IsExtrOn.of_subset hfc' Set.u_io-subset-u_icc_self)
             (unfold Set ◌∈ᵖ◌ ◌≤ᵖ◌ in h) (EqOn.unfold h c hc))) ∣₁
 
   -- If a function `f` is continuous on an unordered open interval
   -- and tends to the same value at its endpoints,
   -- then it has a local extremum on this unordered open interval.
-  pub exists_IsLocalExtr-u_ioo_of_Tendsto :
-      {f : X → Y} {a b : X} {l : Y} (hab : a ≢ b) (hfc : ContinuousOn f (Set.u_ioo a b))
-      (ha : Tendsto f (𝓝⟨ Set.u_ioo a b ⟩ a) (𝓝 l)) (hb : Tendsto f (𝓝⟨ Set.u_ioo a b ⟩ b) (𝓝 l))
-      → ∃ λ (c : X). c ∈ Set.u_ioo a b × IsLocalExtr f c
-  unfolding Set Set.Ioo Set.u_ioo ◌∈ᵖ◌
-  exists_IsLocalExtr-u_ioo_of_Tendsto hab hfc ha hb =
-      obtain (exists_IsExtrOn-u_ioo_of_Tendsto hab hfc ha hb)
-        λ c hc. ∣ (c, (hc.0, IsExtrOn.is_local_extr hc.1 (Ioo-mem-nhds (hc.0 ⬝₀) (hc.0 ⬝₁)))) ∣₁
+  pub exists_IsLocalExtr-u_io_of_Tendsto :
+      {f : X → Y} {a b : X} {l : Y} (hab : a ≢ b) (hfc : ContinuousOn f (Set.u_io a b))
+      (ha : Tendsto f (𝓝⟨ Set.u_io a b ⟩ a) (𝓝 l)) (hb : Tendsto f (𝓝⟨ Set.u_io a b ⟩ b) (𝓝 l))
+      → ∃ λ (c : X). c ∈ Set.u_io a b × IsLocalExtr f c
+  unfolding Set Set.Io Set.u_io ◌∈ᵖ◌
+  exists_IsLocalExtr-u_io_of_Tendsto hab hfc ha hb =
+      obtain (exists_IsExtrOn-u_io_of_Tendsto hab hfc ha hb)
+        λ c hc. ∣ (c, (hc.0, IsExtrOn.is_local_extr hc.1 (Io-mem-nhds (hc.0 ⬝₀) (hc.0 ⬝₁)))) ∣₁

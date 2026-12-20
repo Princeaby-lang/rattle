@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that compares words.
+-- The lop that compares words.
 
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use Label
@@ -11,7 +11,7 @@ from Rattle.mid.specs.Ops use bin, compare, un
 from Rattle.mid.types use Cond, Inst, Operand as Word, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.o3_tracking.specs.Builtins.Bulk use AreSameBelow, IsOrdering, greater, less, same
 use Rattle.o3_tracking.specs.Operations
-from Rattle.to_mid.specs.Internal.Builtins.Loops use BeginsLoop, EndsLoop, SetsTo, StartsAtZero
+from Rattle.to_mid.specs.Internal.Builtins.Lops use BeginsLop, EndsLop, SetsTo, StartsAtZero
 from Rattle.to_mid.specs.Internal.Builtins.Words use
     CanCompare, CanLoadAt, ComparesWords, LoadsPair, Orders, OrdersWords, Plans, bytes_of,
     last_start, offset_at, order_of, turns_for, word_at
@@ -20,19 +20,19 @@ from Rattle.to_mid.specs.Internal.Moves use CanRead, Moves, Nowhere, nothing, wi
 from Rattle.to_mid.specs.Internal.Temporaries use World, count, is_earlier
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Counters use begins_fresh, is_allowed, sets
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Orders use big, other_words, same_place, same_words
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use MovesOrLeaves, leaves_if, moves_by_loop
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use MovesOrLeaves, leaves_if, moves_by_lop
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     computing_advances, kept_word, moves_by_computing, moves_less, moves_then
 from Rattle.to_mid.specs.Lemmas.Moving.Values use allows_part
 from Rattle.to_mid.types use
     builder-Builder as Builder, place-bulk-Counted as Counted, value-Piece as Piece
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Memory use can_read, load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from RattleLemmas.Proofs.Words use swap_bytes-lt
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, not, true, ◌||◌
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Words use swap_bytes-lt
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -162,7 +162,7 @@ mod _ (bytes : Bytes) (are_bytes : AreBytes bytes) where
 -- ## One turn
 
 mod _ (left right last : Word) (size : Size) (ordering index : Reg) where
-  abbrev are_counters : List Piece → ℕ → Bool
+  abbrev are_counters : List Piece → ℕ → Bol
   are_counters _ register = eqb index.id register || eqb ordering.id register
 
   abbrev offset : Regs → ℕ
@@ -277,10 +277,10 @@ mod _ (left right last : Word) (size : Size) (ordering index : Reg) where
                 gave.0 ∙ kept ordering.id (omega only early.3),
                 gave.1 ∙ rw (kept index.id early.3.0))))
 
--- ## The loop
+-- ## The lop
 
 mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (size : Size)
-    (ordering : Reg) (loop : Counted) (first second found : Word) (stay : Label) where
+    (ordering : Reg) (lop : Counted) (first second found : Word) (stay : Label) where
   abbrev IsPlanned : World → Regs → Type 0
   IsPlanned world regs =
       (CanCompare world regs left right total × bytes_of size ≤ operand regs total)
@@ -293,14 +293,14 @@ mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (
         × (is_earlier (count a) last ≡ true)
         × (is_earlier (count a) turns ≡ true)
       → StartsAtZero a a1 ordering
-      → BeginsLoop a1 c turns loop
-      → LoadsPair c c2 left right loop.index last size first second
+      → BeginsLop a1 c turns lop
+      → LoadsPair c c2 left right lop.index last size first second
       → Writes c2 c3 (SkipsUnless (Test.Int Cond.Ne Width.W64 first second) stay)
       → (is_earlier (count c3) first ≡ true) × (is_earlier (count c3) second ≡ true)
       → OrdersWords c3 c4 first second size found
       → Writes c4 c5 (Instructions [ Inst.Move ordering found ])
-      → Writes c5 c7 (EndsWith (Term.Jump loop.done) ▹ Binds stay)
-      → EndsLoop c7 g loop
+      → Writes c5 c7 (EndsWith (Term.Jump lop.done) ▹ Binds stay)
+      → EndsLop c7 g lop
       → (g.depth ≡ a.depth)
         × Moves a g nothing Nowhere IsPlanned
             λ world regs new_regs _. Orders world regs left right total (new_regs ordering.id)
@@ -315,14 +315,14 @@ mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (
           | Word.Imm _ ↦ λ _. refl
         ] in
       let turn =
-        compares_one left right last size ordering loop.index {c = c} {f = f} first second found
-          stay loop.done (later left early.0, later right early.1, later last early.2,
+        compares_one left right last size ordering lop.index {c = c} {f = f} first second found
+          stay lop.done (later left early.0, later right early.1, later last early.2,
             omega only (starts.0, begins.0, opens.grows))
           loads tests known decides records jumps steps in
       let zeroed =
-        moves_then (λ _ _ new_regs _. (new_regs ordering.id ≡ 0) × (new_regs loop.index.id ≡ 0))
+        moves_then (λ _ _ new_regs _. (new_regs ordering.id ≡ 0) × (new_regs lop.index.id ≡ 0))
           (begins_fresh ordering Nowhere _ starts)
-          (begins_fresh loop.index Nowhere (λ _ _. Unit) begins)
+          (begins_fresh lop.index Nowhere (λ _ _. Unit) begins)
           λ _ _ _ _ _ _ _ was_zero. record {
             needs = tt;
             may = λ _ never. never;
@@ -333,9 +333,9 @@ mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (
         (computing_advances loads).1, tests.keeps.1, (computing_advances decides).1,
         records.keeps.1, jumps.keeps.1, steps.0, closes.keeps.1) in
       (same_depth,
-        moves_by_loop (λ _ regs. operand regs turns)
+        moves_by_lop (λ _ regs. operand regs turns)
           (λ done world regs now _.
-            (now loop.index.id ≡ done)
+            (now lop.index.id ≡ done)
             × (now ordering.id ≡ 0)
             × ((i : ℕ)
                 → i < done * bytes_of size
@@ -367,12 +367,12 @@ mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (
                   λ is_early.
                     let start = offset_at size done (last_start size (operand regs total)) in
                     let this = is_turn size _ done long (rw (← is_turns) is_early) in
-                    let is_start : offset left right last size ordering loop.index now ≡ start =
+                    let is_start : offset left right last size ordering lop.index now ≡ start =
                       rw (is_done, kept_word (count a) regs now last early.2 kept, is_last) refl in
                     let at : (pointer : Word)
                         → is_earlier (count a) pointer ≡ true
                         → CanRead world (operand regs pointer) (operand regs total)
-                        → let own = offset left right last size ordering loop.index now in
+                        → let own = offset left right last size ordering lop.index now in
                           CanLoadAt (with_bytes world bytes) now pointer own size
                           × (word_at (with_bytes world bytes) now pointer own size
                               ≡ load_bytes world.memory.at (bytes_of size)
@@ -416,14 +416,14 @@ mod _ {a a1 c c2 c3 c4 c5 c7 g : Builder} (left right total last turns : Word) (
       → Plans before a total size last turns
       → (is_earlier (count a) last ≡ true) × (is_earlier (count a) turns ≡ true)
       → StartsAtZero a a1 ordering
-      → BeginsLoop a1 c turns loop
-      → LoadsPair c c2 left right loop.index last size first second
+      → BeginsLop a1 c turns lop
+      → LoadsPair c c2 left right lop.index last size first second
       → Writes c2 c3 (SkipsUnless (Test.Int Cond.Ne Width.W64 first second) stay)
       → (is_earlier (count c3) first ≡ true) × (is_earlier (count c3) second ≡ true)
       → OrdersWords c3 c4 first second size found
       → Writes c4 c5 (Instructions [ Inst.Move ordering found ])
-      → Writes c5 c7 (EndsWith (Term.Jump loop.done) ▹ Binds stay)
-      → EndsLoop c7 g loop
+      → Writes c5 c7 (EndsWith (Term.Jump lop.done) ▹ Binds stay)
+      → EndsLop c7 g lop
       → ComparesWords before g left right total size (Word.Reg ordering)
   compares_words {before} early plans planned starts begins loads tests known decides records jumps
         ends =

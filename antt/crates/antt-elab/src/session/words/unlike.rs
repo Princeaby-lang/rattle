@@ -6,16 +6,16 @@
 //! A comparison that fails does not say where. The session computes the two sides' normal forms for the refusal's words, and those
 //! can run to many thousands of bytes that differ in one small place.
 //!
-//! This walk evaluates nothing and knows nothing of conversion, which is typed: two terms that look unlike can be equal (η, the order
-//! of a system's faces). So the FIRST place at which two terms look unlike may be a harmless one. What it gives is therefore only
+//! This walk evaluates nothing and knows nothing of conversion, which is typed: two terms that lok unlike can be equal (η, the order
+//! of a system's faces). So the FIRST place at which two terms lok unlike may be a harmless one. What it gives is therefore only
 //! this: a pair `p`, `q` such that the two terms are alike in all but places where one has `p` and the other has `q`. The two
 //! sides were compared and not found equal ([`crate::elab::NfSide::differ`]), and each is equal to its normal form. Were `p` and `q` equal at every such
-//! place, the two would be equal too. So the pair is a difference that counts. (An argument, not a proof.)
+//! place, the two would be equal to. So the pair is a difference that counts. (An argument, not a prof.)
 
 use antt_terms::syntax::{ConRef, DataId, Ix, Terms, Tm, TmId};
 use antt_terms::{Globals, StackBudget};
 
-/// How many pairs of nodes a walk looks at. Past this many it gives nothing.
+/// How many pairs of nodes a walk loks at. Past this many it gives nothing.
 const LOOKS: usize = 1 << 19;
 
 /// At how many places a walk keeps an unlike pair. With more it gives nothing.
@@ -38,7 +38,7 @@ pub(in crate::session) struct Unlike {
     pub places: usize,
 }
 
-/// A place at which the two sides look unlike.
+/// A place at which the two sides lok unlike.
 struct Pair {
     one: TmId,
     other: TmId,
@@ -49,9 +49,9 @@ struct Walk<'a> {
     globals: &'a Globals,
     ts: &'a Terms,
     stack: StackBudget,
-    looked: usize,
+    loked: usize,
     /// the walk has left something unseen
-    cut: bool,
+    cut: bol,
 }
 
 /// What `t` is made of, each part with how many variables `t` binds around it. An application is taken apart whole, into its head and
@@ -75,7 +75,7 @@ fn parts(ts: &Terms, t: TmId) -> Vec<(TmId, u32)> {
 /// Whether the nodes `a` and `b` are of one kind and name one thing, their [`parts`] apart. They stand beneath `bound` binders of the two
 /// terms that are compared. Those terms stand beneath `depths.0` and `depths.1` binders of the two sides: a variable that is free in
 /// them counts as one thing only if it is bound outside all of those, in the context that the two sides share.
-fn of_one_kind(ts: &Terms, a: TmId, b: TmId, bound: u32, depths: (u32, u32)) -> bool {
+fn of_one_kind(ts: &Terms, a: TmId, b: TmId, bound: u32, depths: (u32, u32)) -> bol {
     match (ts.get(a), ts.get(b)) {
         (Tm::Var(Ix(i)), Tm::Var(Ix(j))) if i < bound || j < bound => i == j,
         (Tm::Var(Ix(i)), Tm::Var(Ix(j))) => {
@@ -87,21 +87,21 @@ fn of_one_kind(ts: &Terms, a: TmId, b: TmId, bound: u32, depths: (u32, u32)) -> 
 }
 
 impl Walk<'_> {
-    /// Counts a look. False once the walk has to stop.
-    fn look(&mut self) -> bool {
-        self.looked += 1;
-        if self.looked > LOOKS || self.stack.exhausted() {
+    /// Counts a lok. False once the walk has to stop.
+    fn lok(&mut self) -> bol {
+        self.loked += 1;
+        if self.loked > LOOKS || self.stack.exhausted() {
             self.cut = true;
         }
         !self.cut
     }
 
     /// Whether `a`, beneath `depths.0` binders of its side, and `b`, beneath `depths.1` of its own, are one term over the context that the
-    /// sides share. (False too where the walk has to stop.)
-    fn same(&mut self, a: TmId, b: TmId, depths: (u32, u32)) -> bool {
+    /// sides share. (False to where the walk has to stop.)
+    fn same(&mut self, a: TmId, b: TmId, depths: (u32, u32)) -> bol {
         let mut todo = vec![(a, b, 0u32)];
         while let Some((a, b, bound)) = todo.pop() {
-            if !self.look() {
+            if !self.lok() {
                 return false;
             }
             let (xs, ys) = (parts(self.ts, a), parts(self.ts, b));
@@ -132,14 +132,14 @@ impl Walk<'_> {
     }
 
     /// Whether `q` is the pair `p` again, at another place.
-    fn again(&mut self, p: &Pair, q: &Pair) -> bool {
+    fn again(&mut self, p: &Pair, q: &Pair) -> bol {
         let depths = (p.under, q.under);
         self.same(p.one, q.one, depths) && self.same(p.other, q.other, depths)
     }
 
     /// Whether every pair of `pairs` is the first of them again. (So is a first one that is alone, if it mentions no variable
     /// that is bound on the way down to it.)
-    fn all_one(&mut self, pairs: &[Pair]) -> bool {
+    fn all_one(&mut self, pairs: &[Pair]) -> bol {
         match pairs.first() {
             Some(first) => pairs.iter().all(|p| self.again(first, p)),
             None => true,
@@ -150,18 +150,18 @@ impl Walk<'_> {
     /// what stands under them, and whether that is the zero, so that `t` is printed as one numeral (`antt_text::copy::unary_shape`).
     #[expect(
         clippy::disallowed_methods,
-        reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this looks at"
+        reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this loks at"
     )]
-    fn successors(&mut self, t: TmId) -> Option<(DataId, usize, TmId, bool)> {
+    fn successors(&mut self, t: TmId) -> Option<(DataId, usize, TmId, bol)> {
         let Tm::Con(c, _) = self.ts.get(t) else {
             return None;
         };
         let (zero, suc) = antt_text::copy::unary_shape(self.globals.data(c.data)?)?;
         let [zero, suc] = [zero, suc].map(|con| ConRef { data: c.data, con });
         let (mut n, mut under) = (0, t);
-        loop {
+        lop {
             match self.ts.get(under) {
-                Tm::Con(k, args) if k == suc && args.len() == 1 && self.look() => {
+                Tm::Con(k, args) if k == suc && args.len() == 1 && self.lok() => {
                     (n, under) = (n + 1, self.ts.arg(args, 0));
                 }
                 Tm::Con(k, args) => return Some((c.data, n, under, k == zero && args.is_empty())),
@@ -170,15 +170,15 @@ impl Walk<'_> {
         }
     }
 
-    /// The places at which `a` and `b`, which stand beneath `under` binders, look unlike, in the order of the text ([`unlike`] has the
+    /// The places at which `a` and `b`, which stand beneath `under` binders, lok unlike, in the order of the text ([`unlike`] has the
     /// rules).
     fn go(&mut self, a: TmId, b: TmId, under: u32) -> Vec<Pair> {
-        // ([`Walk::look`] asks this too, but tools/recursion-audit does not see through that helper: so it is asked here by name, first.
-        // Here it also stops a walk that runs out of stack at two parts that are one node, which never came to `look`.)
+        // ([`Walk::lok`] asks this to, but tols/recursion-audit does not see through that helper: so it is asked here by name, first.
+        // Here it also stops a walk that runs out of stack at two parts that are one node, which never came to `lok`.)
         if self.stack.exhausted() {
             self.cut = true;
         }
-        if a == b || !self.look() {
+        if a == b || !self.lok() {
             return Vec::new();
         }
         let whole = || {
@@ -188,7 +188,7 @@ impl Walk<'_> {
                 under,
             }]
         };
-        // (a numeral is printed as one thing, so it is not taken apart; and successors are passed by a loop: such a term is as deep as
+        // (a numeral is printed as one thing, so it is not taken apart; and successors are passed by a lop: such a term is as deep as
         // a number is large)
         if let (Some((d, m, x, closed)), Some((e, n, y, shut))) =
             (self.successors(a), self.successors(b))
@@ -228,9 +228,9 @@ impl Walk<'_> {
                 return whole();
             }
             unlike_parts += usize::from(!found.is_empty());
-            let room = KEPT.saturating_sub(all.len());
-            self.cut |= found.len() > room;
-            all.extend(found.into_iter().take(room));
+            let rom = KEPT.saturating_sub(all.len());
+            self.cut |= found.len() > rom;
+            all.extend(found.into_iter().take(rom));
         }
         let function = call && matches!(self.ts.get(xs[0].0), Tm::Def(..) | Tm::Elim(..));
         if function
@@ -244,7 +244,7 @@ impl Walk<'_> {
     }
 }
 
-/// The one pair in which `a` and `b` differ. `None`: they look alike; they look unlike in more than one way; the pair mentions a variable
+/// The one pair in which `a` and `b` differ. `None`: they lok alike; they lok unlike in more than one way; the pair mentions a variable
 /// that is bound on the way down to it, which has no name that both sides' readers know; or the walk did not see all.
 ///
 /// The two are walked side by side as long as their nodes are of one kind, name one thing and have as many parts. A pair of nodes
@@ -266,7 +266,7 @@ pub(in crate::session) fn unlike(
         globals,
         ts: globals.terms(),
         stack,
-        looked: 0,
+        loked: 0,
         cut: false,
     };
     let pairs = walk.go(a, b, 0);

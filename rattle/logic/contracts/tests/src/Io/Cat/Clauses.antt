@@ -19,7 +19,7 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use Ty, u32, u8
 from RattleLanguage.Target use address_space, signed_word
 from RattleLanguage.Types use Declarations, scalar
-from RattleLanguage.Value use Callee, Pointer, Value, bool, int, ptr
+from RattleLanguage.Value use Callee, Pointer, Value, bol, int, ptr
 from RattleOwnership.Atom {𝓁} use has_bytes, has_raw_bytes
 from RattleOwnership.Formula {𝓁} use Formula, fatom, ftrue
 from RattleOwnership.Formula.Binders use fgiven, fsome, ftruth
@@ -30,7 +30,7 @@ from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Forms.Header {0, 𝓁} use Header, Signature, header
 from RattleSpecs.Spec {𝓁} use partially
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -72,14 +72,14 @@ write_clauses =
 
 -- ---- cat
 
-abbrev pub write_all_clauses : IoClauses Slice Bool
+abbrev pub write_all_clauses : IoClauses Slice Bol
 write_all_clauses = record {
   requires = λ slice old. Behind (events_of old) slice.now;
   always = λ _ _ now. Copying (events_of now);
   ensures = λ _ _ is_ok new. cond is_ok (Behind (events_of new) []) (HasFailed (events_of new));
 }
 
-abbrev pub copy_clauses : IoClauses (Unit {0}) Bool
+abbrev pub copy_clauses : IoClauses (Unit {0}) Bol
 copy_clauses = record {
   requires = λ _ old. Behind (events_of old) [];
   always = λ _ _ now. Copying (events_of now);
@@ -139,16 +139,16 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub write_all_header : (Allowed : List Exchange → Type 𝓁) → Header
   write_all_header =
       with_io
-        (signature_of [ raw_pointer_type, usize_type ] (scalar Ty.bool) Slice Bool
+        (signature_of [ raw_pointer_type, usize_type ] (scalar Ty.bol) Slice Bol
           (λ s. [ ptr s.start, a_usize (length s.now) ]) (λ s. fgiven (IsSlice s) (fslice s))
-          λ s v is_ok. fgiven (v ≡ bool is_ok) (fslice s))
+          λ s v is_ok. fgiven (v ≡ bol is_ok) (fslice s))
         write_all_clauses
 
 abbrev pub copy_header : (Allowed : List Exchange → Type 𝓁) → Header
 copy_header =
     with_io
-      (signature_of [] (scalar Ty.bool) (Unit {0}) Bool (λ _. []) (λ _. ftrue)
-        λ _ v is_ok. ftruth (v ≡ bool is_ok))
+      (signature_of [] (scalar Ty.bol) (Unit {0}) Bol (λ _. []) (λ _. ftrue)
+        λ _ v is_ok. ftruth (v ≡ bol is_ok))
       copy_clauses
 
 abbrev pub main_header : (Allowed : List Exchange → Type 𝓁) → Header

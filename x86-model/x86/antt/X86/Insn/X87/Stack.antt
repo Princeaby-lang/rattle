@@ -14,10 +14,10 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Config.Choice.{Choice}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, eqBits, false, none, some, true, !◌, if◌then◌else◌, ◌#◌,
+  Bol, List, Nat, Option, [], addBits, eqBits, false, none, some, true, !◌, if◌then◌else◌, ◌#◌,
   ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
-use X86.Sem.Sem.{Sem, anyBits, anyBool, modifyRegs, pure, regs, showsIf, when, ◌>>=◌, ◌>>◌}
+use X86.Sem.Sem.{Sem, anyBits, anyBol, modifyRegs, pure, regs, showsIf, when, ◌>>=◌, ◌>>◌}
 use X86.State.Mxcsr.{FloatException, FloatException-all, FloatExceptions-adding}
 use X86.State.X87
 use X86.State.X87.{StackPos, X87, X87Control, X87Status, st0, st7}
@@ -35,20 +35,20 @@ setX87 f = modifyRegs λ r. record r { x87 = f r.x87 }
 unfoldable pub setX87Status : (f : X87Status → X87Status) → Sem Unit
 setX87Status f = setX87 λ s. record s { status = f s.status }
 
-unfoldable pub setC1 : (b : Bool) → Sem Unit
+unfoldable pub setC1 : (b : Bol) → Sem Unit
 setC1 b = setX87Status λ s. record s { c1 = b }
 
-unfoldable pub setC2 : (b : Bool) → Sem Unit
+unfoldable pub setC2 : (b : Bol) → Sem Unit
 setC2 b = setX87Status λ s. record s { c2 = b }
 
 unfoldable pub undefineC3C0 : Sem Unit
 undefineC3C0 = do x ← anyBits 2; setX87Status λ s. record s { c3 = Bits.bit x 1; c0 = Bits.bit x 0 }
 
 unfoldable pub undefineC3C2C0 : Sem Unit
-undefineC3C2C0 = do undefineC3C0; setC2 (← anyBool)
+undefineC3C2C0 = do undefineC3C0; setC2 (← anyBol)
 
 unfoldable pub undefineAllCodes : Sem Unit
-undefineAllCodes = do undefineC3C2C0; setC1 (← anyBool)
+undefineAllCodes = do undefineC3C2C0; setC1 (← anyBol)
 
 unfoldable pub recordX87Exceptions : (es : List FloatException) → Sem Unit
 recordX87Exceptions es = setX87Status λ s. record s { raised = FloatExceptions-adding s.raised es }
@@ -56,7 +56,7 @@ recordX87Exceptions es = setX87Status λ s. record s { raised = FloatExceptions-
 unfoldable pub Rounded-report : {n : Nat} (r : Rounded n) → Sem (Bits n)
 Rounded-report r = do recordX87Exceptions r.raised; when r.up (setC1 true); pure r.value
 
-unfoldable pub recordStackFault : (overflow : Bool) → Sem Unit
+unfoldable pub recordStackFault : (overflow : Bol) → Sem Unit
 recordStackFault overflow = do
   recordX87Exceptions [ FloatException.invalid ]
   setX87Status λ s. record s { stackFault = true; c1 = overflow }

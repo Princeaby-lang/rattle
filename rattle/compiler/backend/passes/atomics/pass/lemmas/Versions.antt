@@ -19,20 +19,20 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement, local_types, ◌⨾◌
 from RattleMirOptimizer.Operands use with_body
 from RattleOneThread.Plain use
-    PlainArms, PlainBody, PlainFunction, PlainStatement, in_arm, in_block, in_cond, in_loop,
-    in_otherwise, in_storage, in_switch, in_witness, is_bool, is_integer, keeping, made_plain,
+    PlainArms, PlainBody, PlainFunction, PlainStatement, in_arm, in_block, in_cond, in_lop,
+    in_otherwise, in_storage, in_switch, in_witness, is_bol, is_integer, keeping, made_plain,
     no_statements, staying
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append, length-map
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, map, map-append, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-left : (a b : Bool) → a && b ≡ true → a ≡ true
+left : (a b : Bol) → a && b ≡ true → a ≡ true
 left _ _ both = grind_qf only both
 
-right : (a b : Bool) → a && b ≡ true → b ≡ true
+right : (a b : Bol) → a && b ≡ true → b ≡ true
 right _ _ both = grind_qf only both
 
 mutual
@@ -57,7 +57,7 @@ mutual
         (same_body b types (right (is_alone a) _ alone))
   same_statement (Mir.switch _ arms) types alone = in_switch (same_arms arms types alone)
   same_statement (Mir.block body) types alone = in_block (same_body body types alone)
-  same_statement (Mir.loop body) types alone = in_loop (same_body body types alone)
+  same_statement (Mir.lop body) types alone = in_lop (same_body body types alone)
   same_statement _ _ _ = staying refl
 
   same_arms : (arms : Arms) (types : List Mir.Ty)
@@ -110,8 +110,8 @@ mod _ (number : ℕ) where
     alone_inside (Mir.block body) alone =
         around (from_label number body) (λ part. Mir.block part ⨾ Mir.skip) (alone_from body alone)
           λ _ own i. own i && true
-    alone_inside (Mir.loop body) alone =
-        around (from_label number body) (λ part. Mir.block part ⨾ Mir.loop body ⨾ Mir.skip)
+    alone_inside (Mir.lop body) alone =
+        around (from_label number body) (λ part. Mir.block part ⨾ Mir.lop body ⨾ Mir.skip)
           (alone_from body alone) λ _ own i. own i && (alone i && true)
     alone_inside (Statement.cond _ a b) alone =
         either (from_label number a) (from_label number b)
@@ -161,7 +161,7 @@ pub small-append :
     (a b : List Ty) → are_small a ≡ true → are_small b ≡ true → are_small (a ++ b) ≡ true
 small-append [] _ _ second = second
 small-append (first ∷ rest) b both second =
-    let test = is_integer (ty_of first) || is_bool (ty_of first) in
+    let test = is_integer (ty_of first) || is_bol (ty_of first) in
     let later = small-append rest b (right test _ both) second in
     let own = left test _ both in λ i. own i && later i
 

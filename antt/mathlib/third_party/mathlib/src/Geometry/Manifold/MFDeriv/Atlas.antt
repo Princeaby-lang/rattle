@@ -1,6 +1,6 @@
 -- Copyright (c) 2020 Sébastien Gouëzel. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Sébastien Gouëzel, Floris van Doorn
+-- Authors: Sébastien Gouëzel, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Differentiability of models with corners and (extended) charts
@@ -140,7 +140,7 @@ mod Homeomorph where
 
 mod IsOpen where
   pub from mathlib.Geometry.Manifold.MFDeriv.Basic.IsOpen use unique_mdiff_within_at
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 mod LinearEquiv where
   pub from mathlib.Algebra.Module.Submodule.Equiv.LinearEquiv use range
@@ -220,7 +220,7 @@ mod TangentSpace where
   unfoldable pub from mathlib.Geometry.Manifold.VectorBundle.Tangent.TangentSpace use
       fiber_bundle-cast, fiber_bundle-cast_trivialization
 
-mod Root where
+mod Rot where
   pub from mathlib.Geometry.Manifold.ChartedSpace use atlas
   pub from mathlib.Geometry.Manifold.MFDeriv.Defs use mfderiv
   pub from mathlib.Geometry.Manifold.IsManifold.ExtChartAt use ext_chart_at
@@ -356,7 +356,7 @@ pub mod MDifferentiableAt where
         ContMDiffAt.mdifferentiable_at (ContMDiffAt.symm_of_mem-maximal_atlas h hx)
           (one-ne-zero ⦃h = NeZero.char_zero_one⦄)
 
-    pub atlas : ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Root.atlas H M) {x : M} (hx : x ∈ e.source)
+    pub atlas : ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Rot.atlas H M) {x : M} (hx : x ∈ e.source)
         → MDifferentiableAt I I ⟦ e ⟧ʰ x
     unfolding Set.Subsetᵖ ◌≤ᵖ◌
     atlas h hx = of_mem-maximal_atlas (Set.Subset.unfold IsManifold.subset-maximal_atlas e h) hx
@@ -367,7 +367,7 @@ pub mod MDifferentiableOn where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {e : OpenPartialHomeomorph M H}
-      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Root.atlas H M)
+      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Rot.atlas H M)
       → MDifferentiableOn I I ⟦ e ⟧ʰ e.source
   atlas h = fold λ x hx. MDifferentiableAt.mdifferentiable_within_at (MDifferentiableAt.atlas h hx)
 
@@ -377,7 +377,7 @@ pub mod MDifferentiableAt where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {e : OpenPartialHomeomorph M H}
-      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Root.atlas H M) {x : H} (hx : x ∈ e.target)
+      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Rot.atlas H M) {x : H} (hx : x ∈ e.target)
       → MDifferentiableAt I I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ x
   unfolding Set.Subsetᵖ ◌≤ᵖ◌
   atlas_symm {e} h hx =
@@ -389,7 +389,7 @@ pub mod MDifferentiableOn where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {e : OpenPartialHomeomorph M H}
-      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Root.atlas H M)
+      ⦃manI : IsManifold I 𝟙 M⦄ (h : e ∈ Rot.atlas H M)
       → MDifferentiableOn I I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ e.target
   atlas_symm h =
       fold λ x hx. MDifferentiableAt.mdifferentiable_within_at (MDifferentiableAt.atlas_symm h hx)
@@ -457,8 +457,8 @@ pub mod OpenPartialHomeomorph where
         {M' : Type ℓ₇} ⦃cM' : Coded M'⦄ ⦃tM' : TopologicalSpace M'⦄ ⦃chaH'M' : ChartedSpace H' M'⦄
         {I : ModelWithCorners 𝕜 E H} {I' : ModelWithCorners 𝕜 E' H'}
         {e : OpenPartialHomeomorph M M'} (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-        → Root.mfderiv I' I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ (⟦ e ⟧ʰ x)
-            ∘L Root.mfderiv I I' ⟦ e ⟧ʰ x
+        → Rot.mfderiv I' I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ (⟦ e ⟧ʰ x)
+            ∘L Rot.mfderiv I I' ⟦ e ⟧ʰ x
           ≡ symm_comp-deriv-cast (ContinuousLinearMap.id 𝕜 (TangentSpace I x))
     unfolding ContinuousLinearEquiv.to_continuous_linear_map ContinuousLinearMap.comp EventuallyEqᵖ
         Eventuallyᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -493,16 +493,16 @@ pub mod OpenPartialHomeomorph where
       mod _ {I : ModelWithCorners 𝕜 E H} {I' : ModelWithCorners 𝕜 E' H'}
           {e : OpenPartialHomeomorph M M'} where
         pub comp_symm_deriv : (he : MDifferentiable I I' e) {x : M'} (hx : x ∈ e.target)
-            → Root.mfderiv I I' ⟦ e ⟧ʰ (⟦ OpenPartialHomeomorph.symm e ⟧ʰ x)
-                ∘L Root.mfderiv I' I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ x
+            → Rot.mfderiv I I' ⟦ e ⟧ʰ (⟦ OpenPartialHomeomorph.symm e ⟧ʰ x)
+                ∘L Rot.mfderiv I' I ⟦ OpenPartialHomeomorph.symm e ⟧ʰ x
               ≡ comp_symm_deriv-cast (ContinuousLinearMap.id 𝕜 (TangentSpace I' x))
         unfolding OpenPartialHomeomorph.symm PartialEquiv.symm PartialHomeomorph.symm
         comp_symm_deriv he hx =
             let it = symm_comp-deriv (symm he) hx in
             unfold comp_symm_deriv-cast symm_comp-deriv-cast in it
 
-        pub mfderiv-Continuous-to_fun : {x : M} → Continuous (Root.mfderiv I I' ⟦ e ⟧ʰ x).to_fun
-        mfderiv-Continuous-to_fun {x} = ContinuousLinearMap.cont (Root.mfderiv I I' ⟦ e ⟧ʰ x)
+        pub mfderiv-Continuous-to_fun : {x : M} → Continuous (Rot.mfderiv I I' ⟦ e ⟧ʰ x).to_fun
+        mfderiv-Continuous-to_fun {x} = ContinuousLinearMap.cont (Rot.mfderiv I I' ⟦ e ⟧ʰ x)
 
         -- The derivative of a differentiable open partial homeomorphism, as a continuous linear
         -- equivalence between the tangent spaces at `x` and `e x`.
@@ -511,10 +511,10 @@ pub mod OpenPartialHomeomorph where
         unfolding ContinuousLinearMap.comp ContinuousLinearMap.id DFunLike.coe TangentSpace
         mfderiv he {x} hx =
             let D =
-              Root.mfderiv ⦃c𝕜 = c𝕜⦄ ⦃cE = cE⦄ ⦃cH = cH⦄ I ⦃cM = cM⦄ ⦃cE' = cE'⦄ ⦃cH' = cH'⦄ I'
+              Rot.mfderiv ⦃c𝕜 = c𝕜⦄ ⦃cE = cE⦄ ⦃cH = cH⦄ I ⦃cM = cM⦄ ⦃cE' = cE'⦄ ⦃cH' = cH'⦄ I'
                 ⦃cM' = cM'⦄ ⟦ e ⟧ʰ in
             let D' =
-              Root.mfderiv ⦃c𝕜 = c𝕜⦄ ⦃cE = cE'⦄ ⦃cH = _⦄ I' ⦃cM = _⦄ ⦃cE' = _⦄ ⦃cH' = _⦄ I ⦃cM' = _⦄
+              Rot.mfderiv ⦃c𝕜 = c𝕜⦄ ⦃cE = cE'⦄ ⦃cH = _⦄ I' ⦃cM = _⦄ ⦃cE' = _⦄ ⦃cH' = _⦄ I ⦃cM' = _⦄
                 ⟦ OpenPartialHomeomorph.symm e ⟧ʰ (⟦ e ⟧ʰ x) in
             record {
               to_linear_equiv = record {
@@ -533,39 +533,39 @@ pub mod OpenPartialHomeomorph where
             }
 
         pub mfderiv-Bijective : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → Bijective ⟦ Root.mfderiv I I' ⟦ e ⟧ʰ x ⟧
+            → Bijective ⟦ Rot.mfderiv I I' ⟦ e ⟧ʰ x ⟧
         mfderiv-Bijective he hx =
             let d = mfderiv he hx in
             let s = ContinuousLinearEquiv.bijective d in unfold DFunLike.coe mfderiv in s
 
         pub mfderiv-Injective : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → Injective ⟦ Root.mfderiv I I' ⟦ e ⟧ʰ x ⟧
+            → Injective ⟦ Rot.mfderiv I I' ⟦ e ⟧ʰ x ⟧
         mfderiv-Injective he hx =
             let h = ContinuousLinearEquiv.injective (mfderiv he hx) in
             unfold DFunLike.coe mfderiv in h
 
         pub mfderiv-Surjective : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → Surjective ⟦ Root.mfderiv I I' ⟦ e ⟧ʰ x ⟧
+            → Surjective ⟦ Rot.mfderiv I I' ⟦ e ⟧ʰ x ⟧
         mfderiv-Surjective he hx =
             let d = mfderiv he hx in
             let s = ContinuousLinearEquiv.surjective d in unfold DFunLike.coe mfderiv in s
 
         pub ker-mfderiv-eq-bot : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → LinearMap.ker (Root.mfderiv I I' ⟦ e ⟧ʰ x).to_linear_map ≡ ⊥ₒ
+            → LinearMap.ker (Rot.mfderiv I I' ⟦ e ⟧ʰ x).to_linear_map ≡ ⊥ₒ
         unfolding mfderiv
         ker-mfderiv-eq-bot he hx =
             LinearEquiv.ker ⦃cR = c𝕜⦄ ⦃cR₂ = c𝕜⦄ ⦃cM = _⦄ ⦃cM₂ = _⦄ ⦃sR = _⦄ ⦃sR₂ = _⦄ ⦃mM = _⦄
               ⦃mM₂ = _⦄ ⦃module_M = _⦄ ⦃module_M₂ = _⦄ (mfderiv he hx).to_linear_equiv
 
         pub range-mfderiv-eq-top : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → LinearMap.range (Root.mfderiv I I' ⟦ e ⟧ʰ x).to_linear_map ≡ ⊤
+            → LinearMap.range (Rot.mfderiv I I' ⟦ e ⟧ʰ x).to_linear_map ≡ ⊤
         unfolding mfderiv
         range-mfderiv-eq-top he hx =
             LinearEquiv.range ⦃cR = c𝕜⦄ ⦃cR₂ = c𝕜⦄ ⦃cM = _⦄ ⦃cM₂ = _⦄ ⦃sR = _⦄ ⦃sR₂ = _⦄ ⦃mM = _⦄
               ⦃mM₂ = _⦄ ⦃module_M = _⦄ ⦃module_M₂ = _⦄ (mfderiv he hx).to_linear_equiv
 
         pub range-mfderiv-eq-univ : (he : MDifferentiable I I' e) {x : M} (hx : x ∈ e.source)
-            → Set.range ⟦ Root.mfderiv I I' ⟦ e ⟧ʰ x ⟧ ≡ Set.univ
+            → Set.range ⟦ Rot.mfderiv I I' ⟦ e ⟧ʰ x ⟧ ≡ Set.univ
         range-mfderiv-eq-univ he hx = Surjective.range-eq (mfderiv-Surjective he hx)
 
       pub trans {ℓ₈ ℓ₉ ℓ₁₀} :
@@ -959,7 +959,7 @@ pub mod HasMFDerivAt where
       (h : y ∈ (chart_at H x).source)
       → HasMFDerivAt I
           (𝓘 𝕜 E)
-          (Root.ext_chart_at I x).to_fun
+          (Rot.ext_chart_at I x).to_fun
           y
           (ContinuousLinearMap.cast_to_ext_chart_tangent (mfderiv I I ⟦ chart_at H x ⟧ʰ y))
   unfolding mathlib.Geometry.Manifold.IsManifold.ExtChartAt.ext_chart_at ContinuousLinearMap.comp
@@ -980,7 +980,7 @@ pub mod HasMFDerivWithinAt where
       {x y : M} (h : y ∈ (chart_at H x).source)
       → HasMFDerivWithinAt I
           (𝓘 𝕜 E)
-          (Root.ext_chart_at I x).to_fun
+          (Rot.ext_chart_at I x).to_fun
           s y
           (ContinuousLinearMap.cast_to_ext_chart_tangent (mfderiv I I ⟦ chart_at H x ⟧ʰ y))
   ext_chart_at h = HasMFDerivAt.has_mfderiv_within_at (HasMFDerivAt.ext_chart_at h)
@@ -992,7 +992,7 @@ pub mod MDifferentiableAt where
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} ⦃manI : IsManifold I 𝟙 M⦄ {x y : M}
       (h : y ∈ (chart_at H x).source)
-      → MDifferentiableAt I (𝓘 𝕜 E) (Root.ext_chart_at I x).to_fun y
+      → MDifferentiableAt I (𝓘 𝕜 E) (Rot.ext_chart_at I x).to_fun y
   ext_chart_at h = HasMFDerivAt.mdifferentiable_at (HasMFDerivAt.ext_chart_at h)
 
 pub mod MDifferentiableOn where
@@ -1001,7 +1001,7 @@ pub mod MDifferentiableOn where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} ⦃manI : IsManifold I 𝟙 M⦄ {x : M}
-      → MDifferentiableOn I (𝓘 𝕜 E) (Root.ext_chart_at I x).to_fun (chart_at H x).source
+      → MDifferentiableOn I (𝓘 𝕜 E) (Rot.ext_chart_at I x).to_fun (chart_at H x).source
   ext_chart_at =
       fold λ y hy. HasMFDerivWithinAt.mdifferentiable_within_at (HasMFDerivWithinAt.ext_chart_at hy)
 
@@ -1030,8 +1030,8 @@ pub mod MDifferentiableOn where
       → MDifferentiableOn
           (𝓘 𝕜 E)
           I
-          (PartialEquiv.symm (Root.ext_chart_at I x)).to_fun
-          (Root.ext_chart_at I x).target
+          (PartialEquiv.symm (Rot.ext_chart_at I x)).to_fun
+          (Rot.ext_chart_at I x).target
   unfolding mathlib.Geometry.Manifold.IsManifold.ExtChartAt.ext_chart_at
   ext_chart_at_symm = search (extend_symm, IsManifold.chart_mem-maximal_atlas)
 
@@ -1418,10 +1418,10 @@ mfderiv-ext_chart_at_self {𝕜} {E} {H} {M} {I} {x} =
           {I = I} (mem_chart_source H x))
       ∙ TangentBundle.continuous_linear_map_at-trivialization_at-eq-core {E = E} {H = H} {M = M}
           {I = I} (mem_chart_source H x) in
-    let b : (tangent_bundle_core I M).coord_change (achart H x) (achart H x) x
+    let b : (tangent_bundle_core I M).cord_change (achart H x) (achart H x) x
         ≡ ContinuousLinearMap.id 𝕜 E =
       ContinuousLinearMap.ext (
-        VectorBundleCore.coord_change_self (tangent_bundle_core I M) (achart H x) x
+        VectorBundleCore.cord_change_self (tangent_bundle_core I M) (achart H x) x
           (mem_chart_source H x)) in
     unfold TangentBundle.continuous_linear_map_at-trivialization_at-cast
       TangentBundle.continuous_linear_map_at-trivialization_at-eq-core-cast TangentSpace

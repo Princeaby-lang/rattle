@@ -35,8 +35,8 @@ from Rattle.parts.types use Operands, Prefix, Trailer
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Tests use if◌then◌else◌
 from RattleLemmas.Widths use of_ℤ, to_ℤ, w32, w8
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, or-false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, or-false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -93,10 +93,10 @@ little_endian-eq (suc count) n = ap (n % 256 ∷◌) (little_endian-eq count (n 
 
 -- ## Forms
 
-abbrev rex_for : (is_forced is_wide : Bool) → ℕ
+abbrev rex_for : (is_forced is_wide : Bol) → ℕ
 rex_for is_forced is_wide = if is_wide then 0x48 else (if is_forced then 0x40 else 0)
 
-as_head : (is_forced is_wide : Bool) (opcode reg rm : ℕ) (rest : List ℕ)
+as_head : (is_forced is_wide : Bol) (opcode reg rm : ℕ) (rest : List ℕ)
     → opcode < 0x1000
     → head (rex_for is_forced is_wide) opcode reg rm ++ rest
       ≡ lay_head Prefix.Bare is_forced is_wide (reg, 0, rm) opcode rest
@@ -113,7 +113,7 @@ unfolding memory based lay_rm lay_disp little little_endian
 as_memory reg base (pos n) fits = grind_qf
 as_memory reg base (negsuc n) fits = grind_qf
 
-as_bare : (opcode : ℕ) (is_wide : Bool)
+as_bare : (opcode : ℕ) (is_wide : Bol)
     → opcode < 0x1000
     → head (rex_for false is_wide) opcode 0 0
       ≡ lay (parts Prefix.Bare false is_wide opcode Operands.None Trailer.None) []
@@ -125,7 +125,7 @@ Bounded opcode reg rm = (opcode < 0x1000) × (reg < 16) × (rm < 16)
 abbrev on_registers : (reg rm : ℕ) → Operands
 on_registers reg rm = Operands.ModRm reg (X.Rm.Reg (record { n = rm }))
 
-as_direct : (prefix : Prefix) (is_forced is_wide : Bool) (opcode reg rm : ℕ)
+as_direct : (prefix : Prefix) (is_forced is_wide : Bol) (opcode reg rm : ℕ)
     → Bounded opcode reg rm
     → lay_prefix prefix (direct (rex_for is_forced is_wide) opcode reg rm)
       ≡ lay (parts prefix is_forced is_wide opcode (on_registers reg rm) Trailer.None) []
@@ -133,7 +133,7 @@ unfolding direct lay_head lay_rm
 as_direct prefix is_forced is_wide opcode reg rm bounds =
     ap (lay_prefix prefix) (as_head is_forced is_wide opcode reg rm [ modrm 3 reg rm ] bounds.0)
 
-with_trailer : (is_wide : Bool) (opcode reg rm : ℕ) (trailer : Trailer)
+with_trailer : (is_wide : Bol) (opcode reg rm : ℕ) (trailer : Trailer)
     → Bounded opcode reg rm
     → direct (rex_for false is_wide) opcode reg rm ++ lay_tail trailer []
       ≡ lay (parts Prefix.Bare false is_wide opcode (on_registers reg rm) trailer) []
@@ -142,7 +142,7 @@ with_trailer is_wide opcode reg rm trailer bounds =
     rw append_assoc
       (as_head false is_wide opcode reg rm (modrm 3 reg rm ∷ lay_tail trailer []) bounds.0)
 
-as_indirect : (prefix : Prefix) (is_forced is_wide : Bool) (opcode : ℕ) (r : Register) (a : Address)
+as_indirect : (prefix : Prefix) (is_forced is_wide : Bol) (opcode : ℕ) (r : Register) (a : Address)
     → IsI32 a.offset
     → opcode < 0x1000
     → lay_prefix prefix (indirect (rex_for is_forced is_wide) opcode (number r) a)
@@ -189,7 +189,7 @@ is_short-low_bits : (n : ℤ)
 is_short-low_bits (pos n) fits = grind_qf
 is_short-low_bits (negsuc n) fits = grind_qf
 
-pub by_cases : {P : Type 0} (b : Bool) → (b ≡ true → P) → (b ≡ false → P) → P
+pub by_cases : {P : Type 0} (b : Bol) → (b ≡ true → P) → (b ≡ false → P) → P
 by_cases true if_so _ = if_so refl
 by_cases false _ if_not = if_not refl
 

@@ -43,7 +43,7 @@ impl<'a> Codegen<'a> {
             Intrinsic::Select(_) => {
                 let (on_true, on_false) = (next(&mut operands)?, next(&mut operands)?);
                 self.load_scalar(Rdx, first)?;
-                self.choose(local, on_true, on_false)?;
+                self.chose(local, on_true, on_false)?;
             }
             Intrinsic::BlackBox(_) => self.copy(local, first)?,
             Intrinsic::Transmute(..) => self.transmute(local, first)?,
@@ -52,12 +52,12 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    /// Chooses by the condition in `rdx`.
-    fn choose(&mut self, local: Local, on_true: Operand, on_false: Operand) -> Result<(), Refusal>
+    /// Choses by the condition in `rdx`.
+    fn chose(&mut self, local: Local, on_true: Operand, on_false: Operand) -> Result<(), Refusal>
         ensures {
             OnOk result (
               Emits self.old self.new (λ plan.
-                spec.ChooseAs plan
+                spec.ChoseAs plan
                   (local_repr plan local)
                   local
                   (operand_of on_true)
@@ -65,15 +65,15 @@ impl<'a> Codegen<'a> {
         }
     {
         match self.frame.home(local)?.repr {
-            Repr::Scalar(_) => self.choose_scalar(local, on_true, on_false)?,
+            Repr::Scalar(_) => self.chose_scalar(local, on_true, on_false)?,
             Repr::Unit | Repr::Fixed(..) | Repr::Open(_) => {
-                self.choose_by_jumping(local, on_true, on_false)?
+                self.chose_by_jumping(local, on_true, on_false)?
             }
         }
         Ok(())
     }
 
-    fn choose_scalar(
+    fn chose_scalar(
         &mut self,
         local: Local,
         on_true: Operand,
@@ -82,7 +82,7 @@ impl<'a> Codegen<'a> {
         ensures {
             OnOk result (
               Emits self.old self.new
-                (λ plan. spec.ChooseScalar plan local (operand_of on_true) (operand_of on_false)))
+                (λ plan. spec.ChoseScalar plan local (operand_of on_true) (operand_of on_false)))
         }
     {
         self.load_scalar(Rax, on_true)?;
@@ -93,7 +93,7 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    fn choose_by_jumping(
+    fn chose_by_jumping(
         &mut self,
         local: Local,
         on_true: Operand,
@@ -102,7 +102,7 @@ impl<'a> Codegen<'a> {
         ensures {
             OnOk result (
               Emits self.old self.new (λ plan.
-                spec.ChooseByJumping plan local (operand_of on_true) (operand_of on_false)))
+                spec.ChoseByJumping plan local (operand_of on_true) (operand_of on_false)))
         }
     {
         let (otherwise, done) = (self.asm.new_label(), self.asm.new_label());

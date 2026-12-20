@@ -17,13 +17,13 @@ from Rattle.flat_stages.specs.Building use is_quiet
 from Rattle.limits.specs.TheConstants use MAX_FLAT_PROMOTED_BYTES
 from RattleLanguage.Options use all
 from RattleLemmas.Bits use count_ones
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List
 from std.Path use ◌≡◌
 
-abbrev pub is_halved : (halved word : ℕ) → Bool
+abbrev pub is_halved : (halved word : ℕ) → Bol
 is_halved halved word = eqb (halved / 2 ^ word % 2) 1
 
 -- How many variables the words before this one have.
@@ -107,7 +107,7 @@ pub record HasCells (b : Builder) (it : Table) : Type 0 where
   pub are_listed : AreListed b it
 
 -- It jumps nowhere, and sets no other variable.
-abbrev pub is_for : Cells → Op → Bool
+abbrev pub is_for : Cells → Op → Bol
 is_for cells op = elim op.kind [
   | Kind.Get ↦ true
   | Kind.Set ↦ leb cells.first op.c && ltb op.c cells.end
@@ -126,7 +126,7 @@ pub record Works (old new : Builder) (cells : Cells) (Claim : Program → Type 0
   pub builds : Builds old new (λ _. Unit) Claim
 
 mod _ (old new : Builder) (it : Table) where
-  abbrev pub ReadsCells : (offset width : ℕ) (is_signed : Bool) (result : ℕ) → Type 0
+  abbrev pub ReadsCells : (offset width : ℕ) (is_signed : Bol) (result : ℕ) → Type 0
   ReadsCells offset width is_signed result =
       HasCells old it × IsAccess it offset width
       → Has new result
@@ -143,7 +143,7 @@ mod _ (old new : Builder) (it : Table) where
         (placement : Placement) (symbol : ℕ → ℕ)
         → WritesIn whole placement symbol (count old) (count new) (cells_of it) offset width value
 
-  abbrev pub ReadsPart : (offset width : ℕ) (is_signed : Bool) (result : ℕ) → Type 0
+  abbrev pub ReadsPart : (offset width : ℕ) (is_signed : Bol) (result : ℕ) → Type 0
   ReadsPart offset width is_signed result =
       HasCells old it × IsAccess it offset width × MayPeek old it offset width
       → Has new result

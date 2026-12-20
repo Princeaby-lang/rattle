@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The doors of a session (`antt_terms::Globals`) with antt-judge behind it: ids, names, groups, loads, promises and trust,
+//! The dors of a session (`antt_terms::Globals`) with antt-judge behind it: ids, names, groups, loads, promises and trust,
 //! and what a caller that misuses them is told.
 
 #![allow(
@@ -9,7 +9,7 @@
     reason = "the ban is for what is printed or saved"
 )]
 
-use antt_text::door;
+use antt_text::dor;
 
 mod build;
 mod common;
@@ -32,7 +32,7 @@ mod boundary_walks_are_bounded;
 mod data;
 mod foreign_prepared;
 mod groups_and_ids_by_a_model;
-mod one_shot_door_undoes_its_preparation;
+mod one_shot_dor_undoes_its_preparation;
 mod prepare;
 mod sealed;
 mod shared_signature_terms_are_bounded;

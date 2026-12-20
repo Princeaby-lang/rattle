@@ -34,10 +34,10 @@ use types::{Generics, Table, Ty};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
     Scope,
-    Branch { has_otherwise: bool },
-    Switch { has_otherwise: bool },
+    Branch { has_otherwise: bol },
+    Switch { has_otherwise: bol },
     Block,
-    Loop,
+    Lop,
     Await,
 }
 
@@ -48,7 +48,7 @@ pub(crate) enum Unfinished {
     Branch(Operand),
     Switch(Place),
     Block,
-    Loop,
+    Lop,
     Await(Await),
 }
 
@@ -177,7 +177,7 @@ impl Builder {
             end: self.body_end.unwrap_or(self.next_point().0),
         });
 
-        // A handle one past the last has to fit too.
+        // A handle one past the last has to fit to.
         to_u32(self.tables.declarations.len());
         to_u32(self.tables.places.entries.len());
 
@@ -249,27 +249,27 @@ impl Builder {
     #[inline]
     pub(crate) fn place_of(&self, variable: Variable) -> Place
         requires { HasVariable (seen self.now) variable }
-        ensures value { slice_get self.now.tables.places.roots variable.field-0 ≡ Some result }
+        ensures value { slice_get self.now.tables.places.rots variable.field-0 ≡ Some result }
         ensures has { HasPlace (seen self.now) result }
         ensures holds {
             (parameters : ℕ)
             → Stands (viewed self.now) parameters λ world it. on_path world it result ≡ [ variable ]
         }
     {
-        self.tables.places.roots[variable.0 as usize]
+        self.tables.places.rots[variable.0 as usize]
     }
 
     #[inline]
-    pub(crate) fn root_of(&self, place: Place) -> Variable
+    pub(crate) fn rot_of(&self, place: Place) -> Variable
         requires { HasPlace (seen self.now) place }
         ensures value {
             IsSomeAnd
               (slice_get self.now.tables.places.entries place.field-0)
-              λ it. result ≡ it.root
+              λ it. result ≡ it.rot
         }
         ensures has { HasVariable (seen self.now) result }
     {
-        self.tables.places.entry(place).root
+        self.tables.places.entry(place).rot
     }
 
     pub fn places(&self) -> &Places
@@ -478,7 +478,7 @@ impl Builder {
                 )
             }
             Unfinished::Block => Statement::Block(Body(inside)),
-            Unfinished::Loop => Statement::Loop(Body(inside)),
+            Unfinished::Lop => Statement::Lop(Body(inside)),
             Unfinished::Await(it) => Statement::Await(it, Body(inside)),
         };
 
@@ -547,7 +547,7 @@ impl Builder {
         self.tables.declarations.len()
     }
 
-    pub(crate) fn has_ended(&self) -> bool
+    pub(crate) fn has_ended(&self) -> bol
         ensures { result ≡ (seen self.now).has_ended }
     {
         self.body_end.is_some()
@@ -629,7 +629,7 @@ fn arms_between(builder: &mut Builder, first: usize, last: usize) -> Arms
     })
 }
 
-fn has_otherwise(open: &Open, arm_starts: &[(u32, Extent)]) -> bool
+fn has_otherwise(open: &Open, arm_starts: &[(u32, Extent)]) -> bol
     ensures { result ≡ has_otherwise open.now arm_starts.now }
 {
     open.outer_arms < arm_starts.len()
@@ -639,7 +639,7 @@ fn has_otherwise(open: &Open, arm_starts: &[(u32, Extent)]) -> bool
         }
 }
 
-fn level_of(statement: Unfinished, has_otherwise: bool) -> Level
+fn level_of(statement: Unfinished, has_otherwise: bol) -> Level
     ensures { result ≡ level_of statement has_otherwise }
 {
     match statement {
@@ -647,7 +647,7 @@ fn level_of(statement: Unfinished, has_otherwise: bool) -> Level
         Unfinished::Branch(_) => Level::Branch { has_otherwise },
         Unfinished::Switch(_) => Level::Switch { has_otherwise },
         Unfinished::Block => Level::Block,
-        Unfinished::Loop => Level::Loop,
+        Unfinished::Lop => Level::Lop,
         Unfinished::Await(_) => Level::Await,
     }
 }

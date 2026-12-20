@@ -8,9 +8,9 @@ from Rattle.kernel.specs.Tests use Numbers, ball_time, bits, box_time, float, me
 from Rattle.lanes.specs.Lanes use fold, lt
 pub from Rattle.width.specs use LANES
 from RattleIeee.Float use Float, canonical_nan, canonicalize
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, []
 
 abbrev pub PARTS : ℕ
@@ -90,17 +90,17 @@ keys_of w depth lane = w (KEYS + LANES * depth + lane)
 abbrev pub across : {A : Type 0} → (A → A → A) → (ℕ → A) → A
 across f a = fold f (λ k. cond (eqb PARTS 1) (a k) (f (a k) (a (k + 8)))) 0
 
-unfoldable pub count : (ℕ → Bool) → ℕ
+unfoldable pub count : (ℕ → Bol) → ℕ
 count f = across ◌+◌ λ lane. cond (f lane) 1 0
 
 unfoldable pub least : Words → ℕ
 least keys = across (λ a b. cond (ltb a b) a b) keys
 
-unfoldable pub search : (ℕ → Bool) → (lane later : ℕ) → ℕ
+unfoldable pub search : (ℕ → Bol) → (lane later : ℕ) → ℕ
 search _ lane zero = lane
 search f lane (suc later) = cond (f lane) lane (search f (lane + 1) later)
 
-abbrev pub first : (ℕ → Bool) → ℕ
+abbrev pub first : (ℕ → Bol) → ℕ
 first f = search f 0 (LANES - 1)
 
 abbrev pub nearest : (keys : Words) → ℕ
@@ -110,13 +110,13 @@ nearest keys = first λ lane. eqb (least keys) (keys lane)
 abbrev pub Hit : Type 0
 Hit = ℕ × ℕ
 
-unfoldable pub sooner : Hit → Hit → Hit
-sooner a b = let swaps = lt (float b.0) (float a.0) in (cond swaps b.0 a.0, cond swaps b.1 a.1)
+unfoldable pub soner : Hit → Hit → Hit
+soner a b = let swaps = lt (float b.0) (float a.0) in (cond swaps b.0 a.0, cond swaps b.1 a.1)
 
 -- ---- One step gives the walker, and whether it asks for another.
 
 abbrev pub Outcome : Type 0
-Outcome = Words × Bool
+Outcome = Words × Bol
 
 mod _ (it : Tables) where
   -- It takes the nearest lane of a frame, and drops the frame unless another is in reach.
@@ -158,12 +158,12 @@ mod _ (it : Tables) where
   unfoldable pub step : (enough : ℕ) → Words → Outcome
   step enough w =
       let kind = w LINK % 8 in
-      let if_so = λ (test : Bool) (next : Outcome). cond test next (w, false) in
+      let if_so = λ (test : Bol) (next : Outcome). cond test next (w, false) in
       if_so (ltb (w DEPTH) 16) (
         cond (eqb kind 0) (if_so (ltb (w LINK) (8 * length it.links)) (at_node w)) (
           cond (ltb kind 5)
             (if_so (leb (w LINK / 8 + kind) (length it.balls))
-              (stop enough (across sooner (in_rows w kind)) w))
+              (stop enough (across soner (in_rows w kind)) w))
             (cond (eqb kind 5) (stop enough (w TIME, w LINK) w)
               (if_so (eqb kind 7 && ltb 0 (w DEPTH)) (pop (w DEPTH) w)))))
 

@@ -8,7 +8,7 @@ use X86.Config.Choice.{Choice}
 use X86.Config.Config.{CpuModel-has}
 use X86.Config.Feature
 use X86.Config.Quirk.{Quirk}
-use X86.Init.{Bool, List, Nat, eqBits, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌||◌}
+use X86.Init.{Bol, List, Nat, eqBits, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌||◌}
 use X86.Machine.Guest.GuestNotice.{GuestNotice}
 use X86.Machine.Request.{PlatformReq}
 use X86.Sem.Fault.{alignmentFault}
@@ -24,10 +24,10 @@ use X86.State.Segment.{ring0}
 use X86.State.Virt
 use X86.Std.List
 
-unfoldable pub crossesLine : (start size : Nat) → Bool
+unfoldable pub crossesLine : (start size : Nat) → Bol
 crossesLine start size = ! Physical.within lineBytes start size
 
-unfoldable pub detectsBusLocks : Sem Bool
+unfoldable pub detectsBusLocks : Sem Bol
 detectsBusLocks = do
   r ← regs
   pure (r.debug.debugCtl.bld && r.cpl != ring0 && CpuModel-has (← cpu) Feature.busLockDetect)
@@ -50,10 +50,10 @@ unfoldable pub lockingBus : {α : Type 0} (m : Sem α) → Sem α
 lockingBus m = beforeFault m do when (Virt.inGuest (← regs).virt) (maybe reportBusLock)
 
 -- The result, and whether a bus lock has been noted.
-unfoldable pub withLock : {α : Type 0} (m : Sem α) → Sem (α × Bool)
+unfoldable pub withLock : {α : Type 0} (m : Sem α) → Sem (α × Bol)
 withLock m = do pure ((← m), (← regs).busLockDue)
 
-unfoldable pub keepLocks : {α β : Type 0} (both : Sem ((α × Bool) × (β × Bool))) → Sem (α × β)
+unfoldable pub keepLocks : {α β : Type 0} (both : Sem ((α × Bol) × (β × Bol))) → Sem (α × β)
 keepLocks both = do
   z ← both
   modifyRegs λ r. record r { busLockDue = z.0.1 || z.1.1 }

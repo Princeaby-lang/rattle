@@ -20,7 +20,7 @@ fn checked(rest: &str) -> Checked {
 }
 
 /// Whether the declaration `name` is admitted, and the words of the errors on it.
-fn said(c: &Checked, name: &str) -> (bool, Vec<String>) {
+fn said(c: &Checked, name: &str) -> (bol, Vec<String>) {
     let d = c.decls.iter().find(|d| d.name == name).expect("declared");
     (
         d.status == Status::Admitted,
@@ -66,7 +66,7 @@ fn the_refusals_are_findings() {
             .collect()
     }
     /// (the name, which is being declared and so is held by its spelling; the marks; in a block)
-    fn shown(d: &ShownDefinition) -> (Option<&str>, &str, &MarksThatShow, bool) {
+    fn shown(d: &ShownDefinition) -> (Option<&str>, &str, &MarksThatShow, bol) {
         (d.name.whole(), d.name.spelled(), &d.marks, d.in_a_block)
     }
     let own = |name: &'static str, whole: &'static str| (Some(whole), Some("scratch.App"), name);
@@ -343,7 +343,7 @@ fn a_private_definition_in_a_shown_body_is_refused() {
     }
 }
 
-/// What is allowed, and what the rule does not look at.
+/// What is allowed, and what the rule does not lok at.
 #[test]
 fn what_a_shown_body_may_name() {
     for rest in [
@@ -385,7 +385,7 @@ fn one_refusal_lists_them_all() {
 }
 
 /// What a print unfolds for an outsider is shown with the body: a private `abbrev` that the body names, and a definition that is unfolded there, private or not. Their
-/// bodies are held to the rule too, and the refusal says in whose body the name stands.
+/// bodies are held to the rule to, and the refusal says in whose body the name stands.
 #[test]
 fn what_a_shown_body_unfolds_is_shown_with_it() {
     const MEET: &str = "so other modules would meet a name that they cannot write";
@@ -421,7 +421,7 @@ fn what_a_shown_body_unfolds_is_shown_with_it() {
         assert!(c.stopped.is_none(), "{rest}: {:?}", c.stopped);
         assert_eq!(said(&c, "x"), (false, vec![words]), "{rest}");
     }
-    // (a block that the body reaches by one member: the other member's body is gone through too)
+    // (a block that the body reaches by one member: the other member's body is gone through to)
     const PAIR: &str = "mutual\n  f : N → N\n  f z = z\n  f (s n) = g n\n\n  g : N → N\n  g z = p\n  g (s n) = f n\n\n";
     for (rest, words) in [
         (
@@ -495,7 +495,7 @@ fn what_the_ways_out_ask_for_next_is_told_at_once() {
     let body = checked(&format!(
         "{text}unfoldable pub x : N\nunfolding k\nx = k of\n"
     ));
-    let next = "need it too: `Out`, `In`. If you unfold them, and then these in turn, you'll meet: `b`, `c`";
+    let next = "need it to: `Out`, `In`. If you unfold them, and then these in turn, you'll meet: `b`, `c`";
     assert!(
         said(&body, "x").1[0].ends_with(next),
         "{:?}",
@@ -503,7 +503,7 @@ fn what_the_ways_out_ask_for_next_is_told_at_once() {
     );
     let signature = checked(&format!("{text}pub y : Out → N\ny _ = z\n"));
     let said = said(&signature, "y").1;
-    assert!(said[0].ends_with("these need it too: `In`"), "{said:?}");
+    assert!(said[0].ends_with("these need it to: `In`"), "{said:?}");
 }
 
 /// Other modules see the signature of every `pub` declaration, and it is read with nothing unfolded. So it names nothing private but an `abbrev` with no line.
@@ -814,7 +814,7 @@ fn an_unfold_in_a_shown_body_needs_its_names_on_the_line() {
                 "an `unfold … in` opens `p` and `x` is `unfoldable pub`, {STUCK}: name it on `x`'s `unfolding` line"
             ),
         ),
-        // (a `pub` definition too: the constant is shut wherever that is)
+        // (a `pub` definition to: the constant is shut wherever that is)
         (
             "abbrev pub x : N\nx = unfold q in s q\n".to_string(),
             format!(
@@ -897,7 +897,7 @@ fn a_block_of_functions_is_held_to_it_member_by_member() {
             None,
         ),
         (block("abbrev ", "", "pub ", "", "a"), None),
-        // (The member that names it is private. The block unfolds as a whole, so whoever unfolds the `pub` member sees that body too.)
+        // (The member that names it is private. The block unfolds as a whole, so whoever unfolds the `pub` member sees that body to.)
         (
             block("unfoldable ", "", "", "pub ", "p"),
             Some(format!(
@@ -923,7 +923,7 @@ fn a_block_of_functions_is_held_to_it_member_by_member() {
     }
 }
 
-/// A module sees the private names of the modules above it. Its shown definitions are held to the rule for those too, by what the module's table says.
+/// A module sees the private names of the modules above it. Its shown definitions are held to the rule for those to, by what the module's table says.
 #[test]
 fn a_private_definition_of_a_module_above_counts() {
     const M: &str = "pub mod C\n\npub data N : Type 0 where\n  z : N\n  s : N → N\n\np : N\np = z\n\nabbrev a : N\na = z\n\npub q : N\nq = z\n\n\

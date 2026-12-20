@@ -17,12 +17,12 @@ from RattleContractsTests.Threads.Levels.Protocol {𝓁} use
 from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use a_u32
 from RattleDenotation.Operations use atomic, atomic_load, atomic_store, wait
 from RattleLanguage.Bytes use Bytes, read_number
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use acquire_release, u32
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use Message, View, join
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Atom {𝓁} use has_promise, has_word, is_due, is_reached
 from RattleOwnership.Formula {𝓁} use Formula, fat, fatom, fatomic, feither, fvariable, ◌⋆◌
@@ -54,20 +54,20 @@ from RattleSep.Script {𝓁} use refute, update_at, using_world
 from RattleSep.State.Messages {𝓁} use AtomicStep, Position, messages_after, new_message
 from RattleSep.State.Wait {𝓁} use AreNumbers
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', at_join, at_later, at_mono, at_objective,
     at_seen, at_split, both_objective, comm, emp_objective, first, forget, from_view, itself, mono,
     rotate, same, second, to_view, under, ⊆_refl, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepMilestones {𝓁} use public_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepMilestones {𝓁} use public_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, exact, finish, from, have, started, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world, world_objective
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world, world_objective
 from RattleTriples.Memory {𝓁} use obligations, word_at
 from RattleTriples.Milestones {𝓁} use heard, visible
 from RattleTriples.Obligations use IsBelow, News, Obligation, is_noticed, is_visible
@@ -82,8 +82,8 @@ from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Invariants {𝓁} use atomic_close, atomic_open, atomic_opened
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.Rules.Words {𝓁} use word_to_place
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -133,17 +133,17 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub flatch : Lifetime → Latch → Formula → Formula
   flatch κ l P = fseen l.start ⋆ fatomic κ (flatch_body l P)
 
-pub too_long : (passed : List Message) (found : Message) (older : List Message)
+pub to_long : (passed : List Message) (found : Message) (older : List Message)
     → ¬ ([] ≡ passed ++ found ∷ older)
-too_long [] found older e = let clash : [] ≡ found ∷ older = e in cc
-too_long (m ∷ rest) found older e = let clash : [] ≡ m ∷ (rest ++ found ∷ older) = e in cc
+to_long [] found older e = let clash : [] ≡ found ∷ older = e in cc
+to_long (m ∷ rest) found older e = let clash : [] ≡ m ∷ (rest ++ found ∷ older) = e in cc
 
 pub of_one : (a : Message) (passed : List Message) (found : Message) (older : List Message)
     → [ a ] ≡ passed ++ found ∷ older
     → (passed ≡ []) × (found ∷ older ≡ [ a ])
 of_one a [] found older e = (refl, sym e)
 of_one a (m ∷ rest) found older e =
-    let same : a ∷ [] ≡ m ∷ (rest ++ found ∷ older) = e in absurd (too_long rest found older cc)
+    let same : a ∷ [] ≡ m ∷ (rest ++ found ∷ older) = e in absurd (to_long rest found older cc)
 
 pub of_two :
     (V : View) (a b : Message) (passed : List Message) (found : Message) (older : List Message)
@@ -195,7 +195,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
               word_at l.flag n l.start (latch_messages l state)
               ∗ addresses_at whole l.flag.address n)
             (sym four_bytes)
-        ⨾ choosing _ (a_u32 z.0) (word_to_place l.start (latch_messages l state) z.1)
+        ⨾ chosing _ (a_u32 z.0) (word_to_place l.start (latch_messages l state) z.1)
     where
       latest : (state : Option Message)
           → state_is state ⊢ truth ((n : ℕ) × Shows l n (latest_of (latch_messages l state)).bytes)
@@ -243,8 +243,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
           (at_split _ _ _ ⨾ mono itself (from_view _ (state_objective state)))
       all ← learn [ "state" ] (numbers state)
       finish [ "word", "state", "frame", "laws", "opened" ] (
-          choosing _ (as_open U state)
-            (choosing _ (started, all) (mono itself (choosing _ (U, state, refl) itself))))
+          chosing _ (as_open U state)
+            (chosing _ (started, all) (mono itself (chosing _ (U, state, refl) itself))))
 
     -- The token comes back first, so the new state may have it.
     closing : {V N : View} (U : View) (state : Option Message) (F Q : Assertion)
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
           have [ "word", "state" ] [ "body" ] (
               mono itself (to_view (join U N) (state_objective state))
               ⨾ at_join _ _ _
-              ⨾ at_mono _ (choosing _ state itself ⨾ same (mean (flatch_body l P)))
+              ⨾ at_mono _ (chosing _ state itself ⨾ same (mean (flatch_body l P)))
               ⨾ to_view N (at_objective _ _))
           update [ "close", "body", "marked" ] [ "world", "token" ] (
               basic (
@@ -331,7 +331,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
         ⨾ under (
             comm _ _
             ⨾ for_each_beside _ _
-                λ x. for_each_beside _ _ λ facts. choosing _ x (choosing _ facts.0 (assoc _ _ _))))
+                λ x. for_each_beside _ _ λ facts. chosing _ x (chosing _ facts.0 (assoc _ _ _))))
 
     -- ---- Setting it. F and the setter's token become P.
 
@@ -375,17 +375,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
                 from [ "alive", "due", "shows", "right", "frame" ]
                 have [ "due" ] [ "due", "copy" ] (will_wake_twice _ _)
                 have [ "due", "shows" ] [ "due" ]
-                    (mono itself (choosing _ paid itself ⨾ same (mean (fwill_show l.level.1 m))))
+                    (mono itself (chosing _ paid itself ⨾ same (mean (fwill_show l.level.1 m))))
                 have [ "frame", "alive" ] [ "cargo" ] (at_join _ _ _ ⨾ at_mono _ gives)
                 have [ "due", "right", "cargo" ] [ "state" ] (
-                    choosing _ (flag_stored is_unset one) (mono itself (mono itself (on_left _)))
+                    chosing _ (flag_stored is_unset one) (mono itself (mono itself (on_left _)))
                     ⨾ same (state_is (some m)))
                 exact [ "state", "copy" ] (
                     mono itself (
                       add_emp
                       ⨾ mono (at_seen own_access) (to_view _ (will_wake_objective _ _))
                       ⨾ at_join _ _ _
-                      ⨾ at_mono _ (choosing _ (eqb s.access) itself)))))
+                      ⨾ at_mono _ (chosing _ (eqb s.access) itself)))))
       finish [ "all" ] itself
 
     pub set_rule : {c : Claim} (one : HasType (int_type u32) (a_u32 1)) (F : Assertion)
@@ -477,7 +477,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
                 have [ "right" ] [ "right" ] (from_view _ (variable_objective _ _ _ _))
                 cases "cargo" itself do
                   have [ "due", "setter", "right" ] [ "state" ] (
-                      choosing _ is_set (mono itself (mono itself (on_right _)))
+                      chosing _ is_set (mono itself (mono itself (on_right _)))
                       ⨾ same (state_is (some m)))
                   exact [ "state", "alive", "cargo" ] (
                       mono itself (
@@ -542,7 +542,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
 
     expected :
         (V woken : View) (state : Option Message) → Expected V woken (latch_messages l state) state
-    expected V woken none position is_zero = choosing _ l.promised (first _ ⨾ on_left _)
+    expected V woken none position is_zero = chosing _ l.promised (first _ ⨾ on_left _)
     expected V woken (some m) position is_zero = for_each λ is_set.
         first _
         ⨾ first _
@@ -554,8 +554,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (l : Latch) (P : Formula)
                     ∙ is_zero))
               | inr old ↦
                   let unseen = old.1 in
-                  choosing _ l.promised (
-                    choosing _ (eqb m.access)
+                  chosing _ l.promised (
+                    chosing _ (eqb m.access)
                       (give λ h. let seen_it = h.each m.access grind in grind)
                     ⨾ on_right _)
             ]

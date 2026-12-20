@@ -18,14 +18,14 @@ ghost { from Rattle.to_mid.specs.Internal.Shared.Closing use WalksOpen };
 ghost { from Rattle.to_mid.specs.Internal.Shared.Lending use source_of };
 ghost {
   from Rattle.to_mid.specs.Internal.Shared.Routing use
-    InvolvesOpen, IsLoose, IsOpen, MayBorrow, SameBorrowing
+    InvolvesOpen, IsLose, IsOpen, MayBorrow, SameBorrowing
 };
 ghost { from Rattle.to_mid.specs.Internal.Shared.Tables.Parts use AddressesField };
 ghost { use RattleLanguage.Syntax as Mir };
 ghost { from std.List use map };
 
 use super::place::Located;
-use super::{Shared, copy, place, room, tag, taking};
+use super::{Shared, copy, place, rom, tag, taking};
 use crate::builder::Builder;
 use crate::function::Lowering;
 use crate::loans::{Loan, Need, Source};
@@ -63,14 +63,14 @@ where
         return pass.out.declined = Some(Declined::Generic);
     };
 
-    let (room, within) = room::room_for(pass, shared, local);
+    let (rom, within) = rom::rom_for(pass, shared, local);
     loans::release(&mut pass.loans, local);
-    let whole = place_at(pass, room, term);
+    let whole = place_at(pass, rom, term);
     build(pass, shared, whole, within, variant, fields);
-    room::leave_room(pass, shared, local, room, within);
+    rom::leave_rom(pass, shared, local, rom, within);
 }
 
-/// An open field goes first, since it may be borrowing the room.
+/// An open field goes first, since it may be borrowing the rom.
 fn build<level l>(
     pass: &mut Lowering<'_>,
     shared: &mut Shared,
@@ -109,7 +109,7 @@ fn write_fields<level l>(
     within: Source,
     variant: u32,
     mut fields: List<'_, Operand>,
-    are_open: bool,
+    are_open: bol,
 )
 where
     l >= 1,
@@ -170,7 +170,7 @@ where
     loans::forget(&mut pass.loans, within);
 }
 
-fn is_open_local<level l>(pass: &Lowering<'_>, shared: &Shared, operand: Operand) -> bool
+fn is_open_local<level l>(pass: &Lowering<'_>, shared: &Shared, operand: Operand) -> bol
 where
     l >= 1,
     logic l
@@ -201,7 +201,7 @@ where
         × Knows pass.old (named_by operand)
     }
     requires open { InvolvesOpen pass.old shared.old local (Rvalue_variants_.Extract operand variant index) }
-    requires loose { IsLoose shared.old local }
+    requires lose { IsLose shared.old local }
     ensures value {
         WalksOpen pass.old pass.new shared.old shared.new
           (Mir.assign local (Mir.extract (operand_of operand) variant index))
@@ -209,8 +209,8 @@ where
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
 {
     if !shared.is_open(pass, operand) {
-        if pass.is_too_large(operand) {
-            return pass.out.declined = Some(Declined::TooLarge);
+        if pass.is_to_large(operand) {
+            return pass.out.declined = Some(Declined::ToLarge);
         }
         return taking::extract_closed(pass, shared, local, operand, variant, index);
     }
@@ -269,7 +269,7 @@ pub(super) fn field_address(
     ensures exists { MakesAddress out.old out.new result }
 {
     if index > u32::MAX as u64 {
-        return address::nowhere(out, Declined::TooLarge);
+        return address::nowhere(out, Declined::ToLarge);
     }
     let offset = place::offset(out, slots, whole, &[(variant, index as u32)]);
     let pointer = out.whole(BinOp::Add, whole.pointer, offset);

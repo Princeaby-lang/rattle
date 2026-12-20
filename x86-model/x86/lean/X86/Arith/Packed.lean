@@ -124,7 +124,7 @@ def MaskOp.apply (a b : Bits n) : MaskOp → Bits n
   | .kxnor => ~~~(a ^^^ b)
   | .kxor => a ^^^ b
 
-def IntPredicate.holds (a b : Bits n) : IntPredicate → Bool
+def IntPredicate.holds (a b : Bits n) : IntPredicate → Bol
   | .equal => a == b
   | .notEqual => a != b
   | .less => Bits.slt a b
@@ -140,10 +140,10 @@ def IntPredicate.holds (a b : Bits n) : IntPredicate → Bool
   | .overlap => a &&& b != 0#n
   | .disjoint => a &&& b == 0#n
 
-def filled (w : Nat) (b : Bool) : Bits w := if b then Bits.allOnes w else 0#w
+def filled (w : Nat) (b : Bol) : Bits w := if b then Bits.allOnes w else 0#w
 
 /-- Bit `i` is `bit i` for `i` below `count`, and zero above. -/
-def gatherBits (m count : Nat) (bit : Nat → Bool) : Bits m :=
+def gatherBits (m count : Nat) (bit : Nat → Bol) : Bits m :=
   Bits.ofFlags m ((List.range count).map fun i => (i, bit i))
 
 /-- The top bit of each lane. -/

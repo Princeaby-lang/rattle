@@ -126,13 +126,13 @@ blank f k n = rw (+-suc _ n) refl
 /// In a face of a constructor that has a recursive field `rw` finds the arguments of its equation as it does anywhere.
 #[test]
 fn an_argument_that_is_not_written_is_found_in_a_boundary_beside_a_recursive_field() {
-    let declared = |name: &str, proof: &str| {
+    let declared = |name: &str, prof: &str| {
         format!(
             "
 data {name} : Type 0 where
   pt{name} : (k : ℕ) → P k → {name}
   seg{name} : (r : {name}) (k : ℕ) (i : 𝕀) → {name}
-        [ i = 0 ↦ pt{name} (k + zero) ({proof}) | i = 1 ↦ pt{name} (k + zero) ({proof}) ]
+        [ i = 0 ↦ pt{name} (k + zero) ({prof}) | i = 1 ↦ pt{name} (k + zero) ({prof}) ]
 "
         )
     };
@@ -181,7 +181,7 @@ abbrev +-comm : (m n : ℕ) → m + n ≡ n + m
     });
 }
 
-/// `← e` looks for `e`'s right side. A side that is a bare variable fits everything, and is refused.
+/// `← e` loks for `e`'s right side. A side that is a bare variable fits everything, and is refused.
 #[test]
 fn an_arrow_takes_an_equation_the_other_way() {
     let src = format!(
@@ -230,7 +230,7 @@ marker f k n = rw (← +-suc) refl
     });
 }
 
-/// As a tactic's list `(← e)` is one entry with the mark, in a statement of a `do` block too. A nested action is refused in a tactic's call,
+/// As a tactic's list `(← e)` is one entry with the mark, in a statement of a `do` block to. A nested action is refused in a tactic's call,
 /// as the term after the list, inside an entry, and in the scrutinee of an `elim` there.
 #[test]
 fn in_a_tactics_call_an_arrow_first_in_brackets_is_the_mark() {
@@ -266,7 +266,7 @@ in-a-scrutinee k n m = do rw (← +-suc) (elim (← m) [ zero ↦ refl | suc a �
 }
 
 /// What matching cannot reach comes from the list: a side condition, and a law record that fixes the operation
-/// at the head of the lemma's side. The hypothesis `h` is an equation too, and need not be applied once used.
+/// at the head of the lemma's side. The hypothesis `h` is an equation to, and need not be applied once used.
 #[test]
 fn a_given_fills_what_the_goal_does_not_show() {
     let src = format!(
@@ -326,7 +326,7 @@ mod _ (A : Type 0) (op : A → A → A) (c : (a b : A) → op a b ≡ op b a) wh
 }
 
 /// A path given fits a path argument only if its type and its two ends may fit: `e : a ≡ b`, listed before the
-/// proof `h : k ≡ zero` that `cond` wants, is not taken for it.
+/// prof `h : k ≡ zero` that `cond` wants, is not taken for it.
 #[test]
 fn a_path_given_is_matched_by_its_ends() {
     let src = format!(
@@ -348,7 +348,7 @@ after f k a b e h = rw (cond, h, e) refl
 }
 
 /// `refl`, whose type is open, must not settle `n` as `zero` while the goal shows `k + k`.
-/// Nor does a listed proof choose among instances: the first is taken, and the proof must fit it.
+/// Nor does a listed prof chose among instances: the first is taken, and the prof must fit it.
 #[test]
 fn a_side_condition_waits_for_the_search() {
     let src = format!(
@@ -374,7 +374,7 @@ written f j k h = rw (cond k, h) refl
             "{m}"
         );
         assert!(
-            m.contains("looks as if it fitted an argument of type `k ≡ 0`"),
+            m.contains("loks as if it fitted an argument of type `k ≡ 0`"),
             "{m}"
         );
         let (s, k, m) = verdict(c, "no-choice");
@@ -387,7 +387,7 @@ written f j k h = rw (cond k, h) refl
     });
 }
 
-/// A given whose own type is still open fits, and taking it settles that type: `refl`, at `?a ≡ ?a`, for the proof
+/// A given whose own type is still open fits, and taking it settles that type: `refl`, at `?a ≡ ?a`, for the prof
 /// of `zero ≡ zero` that `cond` wants.
 #[test]
 fn a_given_whose_type_is_still_open_fits() {
@@ -579,7 +579,7 @@ bundle 𝓜 f x y = rw op-comm refl
 
 /// `rw⁻¹` takes every equation of its list right to left, and `←` under it left to right.
 #[test]
-fn the_inverse_form_takes_a_list_too() {
+fn the_inverse_form_takes_a_list_to() {
     let src = format!(
         "{PRE}
 abbrev both : (f : ℕ → ℕ) (k n : ℕ) → f (suc (k + n) + zero) ≡ f (k + suc n)
@@ -785,7 +785,7 @@ bound k = rw +-zero (λ n. refl)
 /// `double (suc k)` computes to `suc (k + suc k)`, which holds the written instance. (Bare, `+-suc` fits at the
 /// call itself, whose unfolding is `suc k + suc k`.)
 #[test]
-fn a_call_that_computes_is_looked_into() {
+fn a_call_that_computes_is_loked_into() {
     let src = format!(
         "{PRE}
 abbrev double : ℕ → ℕ
@@ -840,10 +840,10 @@ mx (suc m) (suc n) = suc (mx m n)
 abbrev argument : (f : ℕ → ℕ) (k n : ℕ) → f (mx (suc (k + zero)) n) ≡ f (mx (suc k) n)
 argument f k n = rw +-zero refl
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev ff : Bool → (ℕ → ℕ) → ℕ
+abbrev ff : Bol → (ℕ → ℕ) → ℕ
 ff true g = elim (g zero) [ zero ↦ zero | suc n ↦ n ]
 ff false g = zero
 
@@ -862,7 +862,7 @@ named f g m e h = rw (e, ff) h
 }
 
 /// A stuck call hides what its eliminator waits on, where it has computed that from its arguments: `gE a b` shows `a` and
-/// `b`, not `a + b`. Naming `gE` opens the call, through a wrapper too, and then `a + b` is seen; so does the last walk.
+/// `b`, not `a + b`. Naming `gE` opens the call, through a wrapper to, and then `a + b` is seen; so does the last walk.
 #[test]
 fn naming_a_stuck_definition_shows_what_its_eliminator_waits_on() {
     let src = format!(
@@ -943,7 +943,7 @@ none f x y = rw twice refl
         assert!(
             d.notes
                 .iter()
-                .all(|(_, m)| !m.contains("took the first instance")),
+                .all(|(_, m)| !m.contains("tok the first instance")),
             "{:?}",
             d.notes
         );
@@ -958,7 +958,7 @@ none f x y = rw twice refl
 }
 
 /// Under the face `i = 0` of a dimension bound in the goal, `g i + zero` is `g 0 + zero`: what stands for the
-/// variable is read there, and names nothing bound in the goal. So too for an instance that is not the first.
+/// variable is read there, and names nothing bound in the goal. So to for an instance that is not the first.
 #[test]
 fn an_instance_under_a_face_is_read_under_that_face() {
     let src = format!(
@@ -1040,7 +1040,7 @@ local-named Q n m e h = let r : Q (up n) = rw (e, up) h in zero
 /// The next equation of a list meets what the one before has left, and there what was opened on the way to a rewritten place
 /// stays open. That is the price of leaving it open, and it goes both ways.
 /// - `found`: after `+-zero` has rewritten under the call `Le …`, `Le-is` finds its arguments under the binders of what `Le` stands for.
-/// - `next-round` is admitted and `next-round-took-b` refused. `pr2` drops `b`. The first round of `simp` leaves `R (y , y)`, in which
+/// - `next-round` is admitted and `next-round-tok-b` refused. `pr2` drops `b`. The first round of `simp` leaves `R (y , y)`, in which
 ///   nothing settles `L`'s `b`, so `L` is not applied.
 #[test]
 fn the_next_equation_meets_what_the_one_before_left_open() {
@@ -1081,17 +1081,17 @@ pr2 a b = (a , a)
 abbrev next-round : (R : ℕ × ℕ → Type 0) (c : ℕ → ℕ × ℕ) (y z : ℕ) → zero ≡ y → ((b : ℕ) → pr2 y b ≡ c b) → R (y , y) → R (pr2 zero z)
 next-round R c y z e L h = simp (e, L) h
 
-abbrev next-round-took-b : (R : ℕ × ℕ → Type 0) (c : ℕ → ℕ × ℕ) (y z : ℕ) → zero ≡ y → ((b : ℕ) → pr2 y b ≡ c b) → R (c z) → R (pr2 zero z)
-next-round-took-b R c y z e L h = simp (e, L) h
+abbrev next-round-tok-b : (R : ℕ × ℕ → Type 0) (c : ℕ → ℕ × ℕ) (y z : ℕ) → zero ≡ y → ((b : ℕ) → pr2 y b ≡ c b) → R (c z) → R (pr2 zero z)
+next-round-tok-b R c y z e L h = simp (e, L) h
 "
     );
     with(&src, |c| {
         admitted(c, "found");
         admitted(c, "found-written-out");
         admitted(c, "next-round");
-        let (s, k, m) = verdict(c, "next-round-took-b");
+        let (s, k, m) = verdict(c, "next-round-tok-b");
         assert_eq!((s, k), (Status::Rejected, Some(EK::TypeMismatch)), "{m}");
-        // (In `misled-written-out`, `G k (λ y. zero)` looks like an instance of `G a (λ y. suc y)`, since two λs fit unread. It is
+        // (In `misled-written-out`, `G k (λ y. zero)` loks like an instance of `G a (λ y. suc y)`, since two λs fit unread. It is
         // none, and is passed over. In `misled` the first step has left that call open, so there is nothing to be misled by.)
         admitted(c, "misled");
         admitted(c, "misled-written-out");
@@ -1110,8 +1110,8 @@ first P a b h = rw +-zero h
 shut : (P : ℕ → ℕ → Type 0) (a b : ℕ) → P a (b + zero) → P (a + zero) (b + zero)
 shut P a b h = rw +-zero h
 
-abbrev proof : (f : ℕ → ℕ → ℕ) (a b : ℕ) → f (a + zero) (b + zero) ≡ f a (b + zero)
-proof f a b = rw +-zero
+abbrev prof : (f : ℕ → ℕ → ℕ) (a b : ℕ) → f (a + zero) (b + zero) ≡ f a (b + zero)
+prof f a b = rw +-zero
 
 data Two : ℕ → ℕ → Type 0 where
   two : (a b : ℕ) → Two a b
@@ -1142,7 +1142,7 @@ by-its-type a b h = lhs (rw +-zero at h)
         for (name, status, told) in [
             ("first", Status::Admitted, true),
             ("shut", Status::Admitted, false),
-            ("proof", Status::Admitted, false),
+            ("prof", Status::Admitted, false),
             ("indexed", Status::Admitted, true),
             ("holed", Status::HasHoles, true),
             ("rest", Status::Rejected, true),
@@ -1152,15 +1152,15 @@ by-its-type a b h = lhs (rw +-zero at h)
         ] {
             let d = c.decls.iter().find(|d| d.name == name).expect("reported");
             let note =
-                |m: &String| m.contains("took the first instance") && m.contains("1 other part(s)");
+                |m: &String| m.contains("tok the first instance") && m.contains("1 other part(s)");
             let said = (d.status, d.notes.iter().any(|it| note(&it.1)));
             assert_eq!(said, (status, told), "{name}: {:?}", d.notes);
         }
     });
 }
 
-/// The search for an instance ends at the one that is taken: what stands after it may be too large to walk. One that fits only at
-/// a bundle that is looked up gives way to a later one that fits plainly.
+/// The search for an instance ends at the one that is taken: what stands after it may be to large to walk. One that fits only at
+/// a bundle that is loked up gives way to a later one that fits plainly.
 #[test]
 fn the_search_for_an_instance_ends_at_the_one_that_is_taken() {
     let src = format!(
@@ -1302,12 +1302,12 @@ underλ g e f = rw (e (λ x. _)) refl
     });
 }
 
-/// Two λs can look alike though they differ: `F (λ x. x) a` looks like an instance of `F (λ x. suc x) n`.
+/// Two λs can lok alike though they differ: `F (λ x. x) a` loks like an instance of `F (λ x. suc x) n`.
 /// It is none, and is passed over, with nothing settled: the next part is taken.
-/// So too for a written blank, at a level that the goal shows, and where every part that looks like an instance is none,
+/// So to for a written blank, at a level that the goal shows, and where every part that loks like an instance is none,
 /// which is refused as a goal with no instance is.
 #[test]
-fn a_part_that_only_looks_like_an_instance_is_passed_over() {
+fn a_part_that_only_loks_like_an_instance_is_passed_over() {
     let src = format!(
         "{PRE}
 abbrev later : (F : (ℕ → ℕ) → ℕ → ℕ) (lem : (n : ℕ) → F (λ x. suc x) n ≡ n) (P : ℕ → ℕ → Type 0) (a b : ℕ)
@@ -1348,7 +1348,7 @@ none F lem P a q = rw lem q
     });
 }
 
-/// An argument of a declared record type is filled from the list. A given that only looks fitting (its type's parameter is a
+/// An argument of a declared record type is filled from the list. A given that only loks fitting (its type's parameter is a
 /// λ that differs from the wanted one) is passed over. Of two that fit, the first with which the goal holds something to
 /// rewrite is taken: `second`'s goal is about `times`'s operation, and `plus` stands first in the list. With neither, the
 /// form is refused. `a : A` is such an argument once `b₀ : Box Pt` has settled `A`, so it takes `p₀`, not the goal's `p₁`.
@@ -1359,9 +1359,9 @@ fn of_the_givens_that_fit_a_record_argument_the_first_with_something_to_rewrite_
 record Fixes (f : ℕ → ℕ) : Type 0 where
   at-zero : f zero ≡ zero
 
-abbrev looks : (G : ℕ → ℕ) (e : Fixes (λ x. x) → (n : ℕ) → G n ≡ n) (r₁ : Fixes (λ x. x + x)) (r₂ : Fixes (λ x. x))
+abbrev loks : (G : ℕ → ℕ) (e : Fixes (λ x. x) → (n : ℕ) → G n ≡ n) (r₁ : Fixes (λ x. x + x)) (r₂ : Fixes (λ x. x))
   (P : ℕ → Type 0) (a : ℕ) → P a → P (G a)
-looks G e r₁ r₂ P a q = rw (e, r₁, r₂) q
+loks G e r₁ r₂ P a q = rw (e, r₁, r₂) q
 
 record Mag : Type 0 where
   op : ℕ → ℕ → ℕ
@@ -1406,7 +1406,7 @@ settled H e b₀ p₀ p₁ P q = rw (e, b₀, p₀) q
 "
     );
     with(&src, |c| {
-        admitted(c, "looks");
+        admitted(c, "loks");
         admitted(c, "second");
         admitted(c, "first");
         admitted(c, "settled");
@@ -1420,7 +1420,7 @@ settled H e b₀ p₀ p₁ P q = rw (e, b₀, p₀) q
     });
 }
 
-/// A side condition takes the first given that is of its type, not the first that looks so: `h₁`'s type differs from the
+/// A side condition takes the first given that is of its type, not the first that loks so: `h₁`'s type differs from the
 /// wanted one under a λ.
 #[test]
 fn a_side_condition_takes_the_first_given_of_its_type() {
@@ -1436,7 +1436,7 @@ side Q e P k h₁ h₂ q = rw (e, h₁, h₂) q
 
 /// What an earlier equation has put into the goal carries that equation's levels, and they count as settled:
 /// `spin'`, which `swap` has put, and the goal's `Box {ℓ} α` show one level for `still`.
-/// So too for a `simp` that meets what an `rw` has left.
+/// So to for a `simp` that meets what an `rw` has left.
 #[test]
 fn a_level_that_an_earlier_equation_has_settled_is_read_as_settled() {
     let src = format!(
@@ -1694,7 +1694,7 @@ fn refusals_as_data() {
     let by = |tactic: &str, code: &str, class: &str, found: Value| json!({ "code": code, "class": class, "tactic": bare(tactic), "found": found });
     let goal = || json!({ "form": "the-goal" });
     let open = |nth: u32, among: u32, named: Option<&str>| json!({ "nth": nth, "among": among, "named": named.map(bare) });
-    // (two types that look alike, so that what stands for `f` is of another type than `f`; and a λ, which has no type of its own to settle the level by)
+    // (two types that lok alike, so that what stands for `f` is of another type than `f`; and a λ, which has no type of its own to settle the level by)
     const SHAPES: &str = "\
 data U : Type 0 where
   u0 : U
@@ -1714,9 +1714,9 @@ axiom lq : (f : B → B) → hh {D = B → B} f ≡ u0
 
 axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f ≡ u0
 ";
-    let looks_like = |whole: &str, side: &str, stands_there: &str| {
+    let loks_like = |whole: &str, side: &str, stands_there: &str| {
         let named = if stands_there == "y" { "n" } else { "f" };
-        json!({ "looks_like": {
+        json!({ "loks_like": {
             "tactic": bare("rw"), "rewrites": goal(), "whole": whole, "side": side, "stands_there": stands_there, "argument": open(1, 1, Some(named)),
         } })
     };
@@ -1770,7 +1770,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
                 "rw",
                 "rw-part-is-not-of-the-arguments-type",
                 "nothing-found",
-                looks_like("hh flip ≡ u0", "hh {D = B → B} ?0", "flip"),
+                loks_like("hh flip ≡ u0", "hh {D = B → B} ?0", "flip"),
             ),
         ),
         (
@@ -1780,7 +1780,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
                 "rw",
                 "rw-part-cannot-be-checked-yet",
                 "not-determined-yet",
-                looks_like(
+                loks_like(
                     "hh {D = Type 1 → B} (λ x. tt) ≡ u0",
                     "hh {?ℓ2 + 2} {D = Type (?ℓ2 + 1) → B} ?1",
                     "λ x. tt",
@@ -1799,7 +1799,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             "rw",
             "rw-part-is-not-of-the-arguments-type",
             "nothing-found",
-            looks_like(
+            loks_like(
                 "Q (hcom 0 1 0 [ j = 0 ↦ k. c₀ (y + 0) k ])",
                 "?0 L c₀ Q j y w + 0",
                 "y",
@@ -1819,8 +1819,8 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             json!({ "tactic": bare("rw"), "rewrites": goal(), "stands_there": "λ x. tt", "argument": open(1, 2, Some("c")) }),
         ),
     ));
-    // an argument that nothing settles: a side condition that was looked for in vain; a datum, which is not looked for; a type, which no listed term fills
-    let not_settled = |argument: Value, of_type: &str, sought: Value, listed: bool| {
+    // an argument that nothing settles: a side condition that was loked for in vain; a datum, which is not loked for; a type, which no listed term fills
+    let not_settled = |argument: Value, of_type: &str, sought: Value, listed: bol| {
         by(
             "rw",
             "rw-argument-is-not-settled",
@@ -1871,7 +1871,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
                       more: Value| {
         let mut what = json!({
             "tactic": bare(tactic), "rewrites": rewrites, "side": { "form": side }, "endpoint": endpoint, "whole": whole,
-            "the_whole_shows_the_endpoint": false, "under": [], "looked_inside": [], "looked_inside_in_all": 0,
+            "the_whole_shows_the_endpoint": false, "under": [], "loked_inside": [], "loked_inside_in_all": 0,
             "left_as_they_stand": 0, "not_tested": 0, "said_of_those": null, "stands_inside_a_call_of": null, "the_other_endpoint_occurs": null,
         });
         for (key, value) in more.as_object().expect("an object") {
@@ -1948,7 +1948,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             goal(),
             "left",
             ["twin a", "first (twin a) ≡ first (twin a)"],
-            json!({ "the_whole_shows_the_endpoint": true, "looked_inside": [own("◌≡◌"), own("first"), own("twin")], "looked_inside_in_all": 3 }),
+            json!({ "the_whole_shows_the_endpoint": true, "loked_inside": [own("◌≡◌"), own("first"), own("twin")], "loked_inside_in_all": 3 }),
         ),
     ));
     // the endpoint stands inside a call that the search left shut (and the other one occurs)
@@ -1961,7 +1961,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             "left",
             ["half n", "pick n m ≡ 0"],
             json!({
-                "looked_inside": eq(), "looked_inside_in_all": 1,
+                "loked_inside": eq(), "loked_inside_in_all": 1,
                 "stands_inside_a_call_of": { "item": own("pick"), "to_write": "pick" },
                 "the_other_endpoint_occurs": { "entry": "e", "by": { "form": "writing-the-arrow" } },
             }),
@@ -1977,10 +1977,10 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             goal(),
             "left",
             ["n", "k ≡ k"],
-            json!({ "under": ["i = 0"], "looked_inside": eq(), "looked_inside_in_all": 1 }),
+            json!({ "under": ["i = 0"], "loked_inside": eq(), "loked_inside_in_all": 1 }),
         ),
     ));
-    // as many definitions looked inside as the sentence names, one more, and two more
+    // as many definitions loked inside as the sentence names, one more, and two more
     let six = (1..=6)
         .map(|i| format!("abbrev a{i} : ℕ → ℕ\na{i} x = x\n\n"))
         .collect::<String>();
@@ -1997,11 +1997,11 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
                 goal(),
                 "left",
                 ["suc k", &format!("{calls} ≡ k")],
-                json!({ "looked_inside": [own("◌≡◌"), own("a1"), own("a2"), own("a3"), own("a4")], "looked_inside_in_all": in_all }),
+                json!({ "loked_inside": [own("◌≡◌"), own("a1"), own("a2"), own("a3"), own("a4")], "loked_inside_in_all": in_all }),
             ),
         ));
     }
-    // nothing looked inside
+    // nothing loked inside
     rows.push((
         "t : (Q : ℕ → Type 0) (n k m : ℕ) → n ≡ m → Q k → Q k\nt Q n k m e q = rw e q".into(),
         "rw e q",
@@ -2010,7 +2010,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             goal(),
             "left",
             ["n", "Q k"],
-            json!({ "looked_inside": [], "looked_inside_in_all": 0 }),
+            json!({ "loked_inside": [], "loked_inside_in_all": 0 }),
         ),
     ));
     // the other endpoint, in a hypothesis's type
@@ -2037,8 +2037,8 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             json!({
                 "the_whole_shows_the_endpoint": true,
                 "the_other_endpoint_occurs": { "entry": "e", "by": { "form": "writing-the-arrow" } },
-                "looked_inside": [own("◌≡◌"), own("konst")],
-                "looked_inside_in_all": 2,
+                "loked_inside": [own("◌≡◌"), own("konst")],
+                "loked_inside_in_all": 2,
             }),
         ),
     ));
@@ -2046,7 +2046,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
     rows.push((
         format!("{HALF}t : (n k m : ℕ) (e : n ≡ m) (i j : 𝕀) → k ≡ k\nunfolding pick\nt n k m e i j = hcom 0 1 (refl {{a = k}}) [ i = 0 ↦ _. hcom 0 1 (refl {{a = k}}) [ j = 1 ↦ _. rw e refl ] ]"),
         "rw e refl",
-        none_found("rw", goal(), "left", ["n", "k ≡ k"], json!({ "under": ["i = 0", "j = 1"], "looked_inside": eq(), "looked_inside_in_all": 1 })),
+        none_found("rw", goal(), "left", ["n", "k ≡ k"], json!({ "under": ["i = 0", "j = 1"], "loked_inside": eq(), "loked_inside_in_all": 1 })),
     ));
     // a position that the search does not go into (the coercion has computed to a box, and is printed so)
     const BOXED: &str = "Q (let x' : hcom 0 1 ℕ [ i = 0 ↦ x'. ℕ ] = ([ i = 0 ↦ x ], hcom 0 1 (hcom 0 1 x [ i = 0 ↦ j. x ]) [ i = 0 ↦ z. x ]) in x')";
@@ -2061,8 +2061,8 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             json!({
                 "left_as_they_stand": 1,
                 "said_of_those": { "not_yet_data": "what-a-search-left-unsearched" },
-                "looked_inside": [],
-                "looked_inside_in_all": 0,
+                "loked_inside": [],
+                "loked_inside_in_all": 0,
             }),
         ),
     ));
@@ -2081,18 +2081,18 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
         ("`rw`: the side of this equation that is to be found in the goal is a bare variable, which every part of the goal fits".to_string(), Some("give the equation its arguments")),
         ("`rw`: no part of the goal `f k ≡ f k` is an instance of `?0 f k + suc (?1 f k)`, where each `?n …` is an argument that the equation leaves open".to_string(), None),
         ("`rw`: no part of the hypothesis's type `f k ≡ f k` is an instance of `?4 f k h + suc (?5 f k h)`, where each `?n …` is an argument that the equation leaves open".to_string(), None),
-        ("the listed `refl {A = ℕ} {a = k}` looks as if it fitted an argument of type `k ≡ 0` that this equation leaves open, and does not".to_string(), Some("write that argument")),
-        (format!("`rw`: a part of the goal `hh flip ≡ u0` looks like an instance of `hh {{D = B → B}} ?0`, but `flip`, which stands there for argument 1 (`f`) of the 1 {OPEN}, is not of that argument's type"), Some("write the equation's arguments")),
-        (format!("`rw`: a part of the goal `hh {{D = Type 1 → B}} (λ x. tt) ≡ u0` looks like an instance of `hh {{?ℓ2 + 2}} {{D = Type (?ℓ2 + 1) → B}} ?1`, but `λ x. tt`, which stands there for argument 1 (`f`) of the 1 {OPEN}, cannot be checked until what its type turns on is known"), Some("write the equation's arguments")),
-        (format!("`rw`: a part of the goal `Q (hcom 0 1 0 [ j = 0 ↦ k. c₀ (y + 0) k ])` looks like an instance of `?0 L c₀ Q j y w + 0`, but `y`, which stands there for argument 1 (`n`) of the 1 {OPEN}, is not of that argument's type"), Some("write the equation's arguments")),
-        (format!("`rw`: the first part of the goal that looks like an instance of this equation's side does not fit it: `λ x. tt` stands there for argument 1 (`c`) of the 2 {OPEN}, and cannot be that argument"), Some("write the equation's arguments")),
-        ("`rw`: neither the goal nor the list settles argument 2 of the 2 that this equation leaves open (implicit ones counted), of type `k ≡ 0`, and no proof of it was found among the hypotheses and the list; write it, or list a term of that type".to_string(), None),
+        ("the listed `refl {A = ℕ} {a = k}` loks as if it fitted an argument of type `k ≡ 0` that this equation leaves open, and does not".to_string(), Some("write that argument")),
+        (format!("`rw`: a part of the goal `hh flip ≡ u0` loks like an instance of `hh {{D = B → B}} ?0`, but `flip`, which stands there for argument 1 (`f`) of the 1 {OPEN}, is not of that argument's type"), Some("write the equation's arguments")),
+        (format!("`rw`: a part of the goal `hh {{D = Type 1 → B}} (λ x. tt) ≡ u0` loks like an instance of `hh {{?ℓ2 + 2}} {{D = Type (?ℓ2 + 1) → B}} ?1`, but `λ x. tt`, which stands there for argument 1 (`f`) of the 1 {OPEN}, cannot be checked until what its type turns on is known"), Some("write the equation's arguments")),
+        (format!("`rw`: a part of the goal `Q (hcom 0 1 0 [ j = 0 ↦ k. c₀ (y + 0) k ])` loks like an instance of `?0 L c₀ Q j y w + 0`, but `y`, which stands there for argument 1 (`n`) of the 1 {OPEN}, is not of that argument's type"), Some("write the equation's arguments")),
+        (format!("`rw`: the first part of the goal that loks like an instance of this equation's side does not fit it: `λ x. tt` stands there for argument 1 (`c`) of the 2 {OPEN}, and cannot be that argument"), Some("write the equation's arguments")),
+        ("`rw`: neither the goal nor the list settles argument 2 of the 2 that this equation leaves open (implicit ones counted), of type `k ≡ 0`, and no prof of it was found among the hypotheses and the list; write it, or list a term of that type".to_string(), None),
         ("`rw`: neither the goal nor the list settles argument 1 (`a`) of the 1 that this equation leaves open (implicit ones counted), of type `ℕ`; write it, or list a term of that type".to_string(), None),
         ("`rw`: neither the goal nor the list settles argument 1 (`A`) of the 1 that this equation leaves open (implicit ones counted), of type `Type 0`; write it".to_string(), None),
-        ("`rw`: neither the goal nor the list settles argument 1 of the 1 that this equation leaves open (implicit ones counted), of type `P k`, and no proof of it was found among the hypotheses and the list (the search stopped 3 rules deep, with rules still to try); write it, or list a term of that type".to_string(), None),
-        ("`rw`: neither the goal nor the list settles argument 1 of the 1 that this equation leaves open (implicit ones counted), of type `P k`, and no proof of it was found among the hypotheses and the list (the search stopped after 200 rules had fitted); write it, or list a term of that type".to_string(), None),
+        ("`rw`: neither the goal nor the list settles argument 1 of the 1 that this equation leaves open (implicit ones counted), of type `P k`, and no prof of it was found among the hypotheses and the list (the search stopped 3 rules deep, with rules still to try); write it, or list a term of that type".to_string(), None),
+        ("`rw`: neither the goal nor the list settles argument 1 of the 1 that this equation leaves open (implicit ones counted), of type `P k`, and no prof of it was found among the hypotheses and the list (the search stopped after 200 rules had fitted); write it, or list a term of that type".to_string(), None),
     ];
-    // (the sentence of "no occurrence" as far as "Looked for `", with its holes)
+    // (the sentence of "no occurrence" as far as "Loked for `", with its holes)
     let frame = |kw: &str,
                  side: &str,
                  whole: &str,
@@ -2110,7 +2110,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             "Else write"
         };
         format!(
-            "`{kw}`: no occurrence of the path's {side} endpoint in {whole}.{turned} {write} the family yourself and transport, {by_hand}.{stands} The search is in what {whole} computes to. A call of which no clause has fired shows only its arguments, unless the list names its definition, as in {named}{caveats}. Looked for `"
+            "`{kw}`: no occurrence of the path's {side} endpoint in {whole}.{turned} {write} the family yourself and transport, {by_hand}.{stands} The search is in what {whole} computes to. A call of which no clause has fired shows only its arguments, unless the list names its definition, as in {named}{caveats}. Loked for `"
         )
     };
     let none_with = |kw: &str,
@@ -2137,7 +2137,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
         none_with(kw, side, whole, by_hand, [stands, turned, ""], terms, tail)
     };
     const STANDS: &str = " The goal as printed shows that endpoint, but it is printed as written: either the endpoint stands under a call that computes, and what that computes to keeps only its parts or drops it (a projection of a pair or record has fired, a function by cases has taken a step, a definition does not use that argument), or it stands at a place that is not searched (a dimension, a face, a constructor's parameter), or what the goal shows is another term that is written alike (a path at the dimension `0` is written as a function at the number `0` is).";
-    const EQ: &str = " (looked inside `◌≡◌`)";
+    const EQ: &str = " (loked inside `◌≡◌`)";
     let other = |whole: &str, entry: &str| {
         format!(" The path's other endpoint does occur in {whole}: {entry} rewrites that one.")
     };
@@ -2151,15 +2151,15 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
         none("rw⁻¹", "right", g, "`subst (λ x. …) e t`", "", &other(g, "`← e` in the list"), ["m", "f n ≡ f n"], ""),
         none("rw", "left", h, "`subst (λ x. …) e h`", "", "", ["n", "k ≡ k"], ""),
         none("rw", "right", h, "`subst (λ x. …) (sym e) h`", "", "", ["m", "k ≡ k"], ""),
-        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", STANDS, "", ["twin a", "first (twin a) ≡ first (twin a)"], " (looked inside `◌≡◌`, `first`, `twin`)"),
+        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", STANDS, "", ["twin a", "first (twin a) ≡ first (twin a)"], " (loked inside `◌≡◌`, `first`, `twin`)"),
         none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", &format!(" The endpoint stands inside a call of `pick`, which the search left shut: put `pick` in the list as well, and that call is opened.{}", other(g, "`← e` in the list")), ["half n", "pick n m ≡ 0"], EQ),
         none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["n", "k ≡ k"], &format!(" under the hypothesis `i = 0`{EQ}")),
-        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 k))) ≡ k"], " (looked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4`)"),
-        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 (a5 k)))) ≡ k"], " (looked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4` and 1 more definitions)"),
-        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 (a5 (a6 k))))) ≡ k"], " (looked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4` and 2 more definitions)"),
+        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 k))) ≡ k"], " (loked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4`)"),
+        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 (a5 k)))) ≡ k"], " (loked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4` and 1 more definitions)"),
+        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["suc k", "a1 (a2 (a3 (a4 (a5 (a6 k))))) ≡ k"], " (loked inside `◌≡◌`, `a1`, `a2`, `a3`, `a4` and 2 more definitions)"),
         none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["n", "Q k"], ""),
         none("rw", "right", h, "`subst (λ x. …) (sym e) h`", "", &other(h, "`e` in the list, without the `←`,"), ["n", "q ≡ 0"], ""),
-        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", STANDS, &other(g, "`← e` in the list"), ["twin a", "konst (first q) (first (twin a)) ≡ first q"], " (looked inside `◌≡◌`, `konst`)"),
+        none("rw", "left", g, "`subst (λ x. …) (sym e) t`", STANDS, &other(g, "`← e` in the list"), ["twin a", "konst (first q) (first (twin a)) ≡ first q"], " (loked inside `◌≡◌`, `konst`)"),
         none("rw", "left", g, "`subst (λ x. …) (sym e) t`", "", "", ["n", "k ≡ k"], &format!(" under the hypothesis `i = 0 ∧ j = 1`{EQ}")),
         none_with("rw", "left", g, "`subst (λ x. …) (sym e) t`", ["", "", " [1 position(s) of a shape this version does not search inside were left as they stand: the components of a box (formal composite introduction) (at the goal › argument 1 of `Q`)]"], ["n", BOXED], ""),
     ]);
@@ -2184,8 +2184,8 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             whole: a_term(),
             the_whole_shows_the_endpoint: false,
             under: vec![a_term(), a_term()],
-            looked_inside: Vec::new(),
-            looked_inside_in_all: 0,
+            loked_inside: Vec::new(),
+            loked_inside_in_all: 0,
             left_as_they_stand: 2,
             not_tested: 1,
             said_of_those: Some(left),
@@ -2238,7 +2238,7 @@ axiom lv {ℓ} : (f : Type (ℓ + 1) → B) → hh {D = Type (ℓ + 1) → B} f 
             at.found(Finding::ArgumentIsNotSettled { what })
                 .message
                 .finding(),
-            "`rw⁻¹`: neither the hypothesis's type nor the list settles argument 2 of the 3 that this equation leaves open (implicit ones counted), of type ``, and no proof of it was found among the hypotheses and the list (the search stopped 7 rules deep, with rules still to try); write it"
+            "`rw⁻¹`: neither the hypothesis's type nor the list settles argument 2 of the 3 that this equation leaves open (implicit ones counted), of type ``, and no prof of it was found among the hypotheses and the list (the search stopped 7 rules deep, with rules still to try); write it"
         );
     }
     for ((text, ..), (_, advised)) in rows.iter().zip(&said) {
@@ -2330,7 +2330,7 @@ fn what_a_call_goes_by_is_not_determined() {
             "tactic": bare(tactic), "rewrites": { "form": rewrites }, field: value, "refusal": { "kind": "CannotInfer", "matter": "…" },
         } })
     };
-    let whole = |tactic: &str, rewrites: &str, an_end_is_open: bool| {
+    let whole = |tactic: &str, rewrites: &str, an_end_is_open: bol| {
         let code = "rw-what-it-rewrites-is-not-determined";
         let open = ("an_end_is_open", json!(an_end_is_open));
         by(code, tactic, rewrites, open)
@@ -2430,7 +2430,7 @@ fn what_a_call_goes_by_is_not_determined() {
 #[test]
 fn an_equation_or_a_capped_term_is_refused_for_its_type() {
     use super::matter_decl::{first_error, hold};
-    const MORE: &str = "data List (A : Type 0) : Type 0 where\n  nil : List A\n  cons : A → List A → List A\n\nabbrev nilOf : {A : Type 0} → List A\nnilOf = nil\n\nabbrev half : {A : Type 0} (a : A) → (i : 𝕀) → A [ i = 0 ↦ a ]\nhalf a = λ i. a\n\ndata S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev app : {A : Type 0} (f : A → ℕ) (g : ℕ → A) → ℕ\napp f g = f (g zero)\n\n";
+    const MORE: &str = "data List (A : Type 0) : Type 0 where\n  nil : List A\n  cons : A → List A → List A\n\nabbrev nilOf : {A : Type 0} → List A\nnilOf = nil\n\nabbrev half : {A : Type 0} (a : A) → (i : 𝕀) → A [ i = 0 ↦ a ]\nhalf a = λ i. a\n\ndata S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nabbrev app : {A : Type 0} (f : A → ℕ) (g : ℕ → A) → ℕ\napp f g = f (g zero)\n\n";
     let rows = [
         // no path: a data type, with no unknown and with one; a cube; the identity family; something else
         (
@@ -2507,18 +2507,18 @@ fn an_equation_or_a_capped_term_is_refused_for_its_type() {
         ),
         // over a line that varies
         (
-            "t : (F : S¹ → Type 0) (a : F base) (q : (i : 𝕀) → F (loop i) [ i = 0 ↦ a | i = 1 ↦ a ]) (n : ℕ) → n ≡ n\nt F a q n = rw q refl",
+            "t : (F : S¹ → Type 0) (a : F base) (q : (i : 𝕀) → F (lop i) [ i = 0 ↦ a | i = 1 ↦ a ]) (n : ℕ) → n ≡ n\nt F a q n = rw q refl",
             "q",
-            r#"{"class":"entry-unusable","code":"rw-equation-lies-over-a-line-that-varies","found":{"its_type":"(i : 𝕀) → F (loop i) [ i = 0 ↦ a | i = 1 ↦ a ]","tactic":{"spelled":"rw"},"whose":[]},"tactic":{"spelled":"rw"}}"#,
+            r#"{"class":"entry-unusable","code":"rw-equation-lies-over-a-line-that-varies","found":{"its_type":"(i : 𝕀) → F (lop i) [ i = 0 ↦ a | i = 1 ↦ a ]","tactic":{"spelled":"rw"},"whose":[]},"tactic":{"spelled":"rw"}}"#,
             (0, false),
-            "`rw` needs a homogeneous path `a ≡ b` (both endpoints in one type), and this path lies over a line of types that varies: transport with `coe`/`com` and a line of types you write yourself; its type is `(i : 𝕀) → F (loop i) [ i = 0 ↦ a | i = 1 ↦ a ]`",
+            "`rw` needs a homogeneous path `a ≡ b` (both endpoints in one type), and this path lies over a line of types that varies: transport with `coe`/`com` and a line of types you write yourself; its type is `(i : 𝕀) → F (lop i) [ i = 0 ↦ a | i = 1 ↦ a ]`",
         ),
         (
-            "t : (F : S¹ → Type 0) (a : ℕ → F base) (q : (x : ℕ) → (i : 𝕀) → F (loop i) [ i = 0 ↦ a x | i = 1 ↦ a x ]) (n : ℕ) → n ≡ n\nt F a q n = rw (q _) refl",
+            "t : (F : S¹ → Type 0) (a : ℕ → F base) (q : (x : ℕ) → (i : 𝕀) → F (lop i) [ i = 0 ↦ a x | i = 1 ↦ a x ]) (n : ℕ) → n ≡ n\nt F a q n = rw (q _) refl",
             "q _",
-            r#"{"class":"entry-unusable","code":"rw-equation-lies-over-a-line-that-varies","found":{"its_type":"(i : 𝕀) → F (loop i) [ i = 0 ↦ a (?2 F a q n) | i = 1 ↦ a (?2 F a q n) ]","tactic":{"spelled":"rw"},"whose":[{"decided":[],"form":"what-is-shown","shown":[{"at":"_","form":"blank","shown_as":"?2"}]}]},"tactic":{"spelled":"rw"}}"#,
+            r#"{"class":"entry-unusable","code":"rw-equation-lies-over-a-line-that-varies","found":{"its_type":"(i : 𝕀) → F (lop i) [ i = 0 ↦ a (?2 F a q n) | i = 1 ↦ a (?2 F a q n) ]","tactic":{"spelled":"rw"},"whose":[{"decided":[],"form":"what-is-shown","shown":[{"at":"_","form":"blank","shown_as":"?2"}]}]},"tactic":{"spelled":"rw"}}"#,
             (1, false),
-            "`rw` needs a homogeneous path `a ≡ b` (both endpoints in one type), and this path lies over a line of types that varies: transport with `coe`/`com` and a line of types you write yourself; its type is `(i : 𝕀) → F (loop i) [ i = 0 ↦ a (?2 F a q n) | i = 1 ↦ a (?2 F a q n) ]` — here `?2` is the `_` written at 46:19",
+            "`rw` needs a homogeneous path `a ≡ b` (both endpoints in one type), and this path lies over a line of types that varies: transport with `coe`/`com` and a line of types you write yourself; its type is `(i : 𝕀) → F (lop i) [ i = 0 ↦ a (?2 F a q n) | i = 1 ↦ a (?2 F a q n) ]` — here `?2` is the `_` written at 46:19",
         ),
         // the equation's type is an unknown
         (
@@ -2623,8 +2623,8 @@ fn a_refusal_that_quotes_the_kernel_is_data() {
         (
             "t : (u : (n : ℕ) → T n) (f : ℕ → ℕ) (m n : ℕ) → suc m ≡ suc n → f (u (suc m)) ≡ f (u (suc n))\nt u f m n p = cc",
             "cc",
-            r#"{"class":"kernel-refused-what-was-built","code":"cc-proof-is-ill-typed","found":{"refusal":{"sentence":{"not_yet_data":"sentence-of-the-kernel"},"whose":[]},"tried_again":{"form":"without-each"},"went_by":{"not_yet_data":"how-a-proof-of-cc-went"}},"tactic":{"spelled":"cc"}}"#,
-            "`cc`: the equations join the two sides, but the proof that is read off is not well typed: beneath `(i : 𝕀)`, `u (p i)` has type `T (p i)` but is expected to have type `ℕ`. The closure goes by how terms are built and by the types that the way down to them tells, and a step may still rewrite what a type beside it depends on. `cc` tried again without each of the proof's equations in turn. Leave out what is not needed, or prove the goal by `rw` or by hand. The proof went by 1 step(s): p",
+            r#"{"class":"kernel-refused-what-was-built","code":"cc-prof-is-ill-typed","found":{"refusal":{"sentence":{"not_yet_data":"sentence-of-the-kernel"},"whose":[]},"tried_again":{"form":"without-each"},"went_by":{"not_yet_data":"how-a-prof-of-cc-went"}},"tactic":{"spelled":"cc"}}"#,
+            "`cc`: the equations join the two sides, but the prof that is read off is not well typed: beneath `(i : 𝕀)`, `u (p i)` has type `T (p i)` but is expected to have type `ℕ`. The closure goes by how terms are built and by the types that the way down to them tells, and a step may still rewrite what a type beside it depends on. `cc` tried again without each of the prof's equations in turn. Leave out what is not needed, or prove the goal by `rw` or by hand. The prof went by 1 step(s): p",
         ),
         (
             "t : (n : ℕ) → ℕ\nt n = let x = any zero cc in n",
@@ -2642,7 +2642,7 @@ fn a_refusal_that_quotes_the_kernel_is_data() {
             "t : (n : ℕ) (g h : ℕ → ℕ) (e : (k : ℕ) → g k ≡ h k) → suc n ≡ n\nt n g h e = cc (e _)",
             "e _",
             r#"{"class":"not-determined-yet","code":"cc-not-determined","found":{"refusal":{"kind":"CannotInfer","matter":"…"},"what":{"form":"an-entry-with-no-instance"}},"tactic":{"spelled":"cc"}}"#,
-            "`cc`: this entry is not yet determined — it mentions ?4 (`_`). `cc` needs this entry fully determined: what an entry leaves open is looked for in the terms of the goal and of the other equations, and none of those is an instance of a side of this entry that shows all of it; replace that `_` with the term it stands for",
+            "`cc`: this entry is not yet determined — it mentions ?4 (`_`). `cc` needs this entry fully determined: what an entry leaves open is loked for in the terms of the goal and of the other equations, and none of those is an instance of a side of this entry that shows all of it; replace that `_` with the term it stands for",
         ),
         (
             "data D (A : Type 0) : ℕ → Type 0 where\n  d : A → D A zero\n\nt : (L : 𝕀 → Type 0) (g : ℕ → D (L 0) zero) (Q : D (L 1) zero → Type 0) (n : ℕ) (e : n + zero ≡ n) → Q (tcoe 0 1 (z. D (L z)) (g (n + zero)))\nt L g Q n e = simp (e) ?",
@@ -2799,11 +2799,11 @@ mod _ (Q : ℕ → ℕ → Type 0) (w : ℕ → ℕ → ℕ) (is : (r : K) (m : 
         let refused = (c.decls.iter()).filter(|d| d.status.is_rejected());
         let refused: Vec<&str> = refused.map(|d| d.name.as_str()).collect();
         assert_eq!(refused, ["another", "for_ever", "under_an_axiom"]);
-        let loops = [
-            "that copy too, 8 rounds in a row",
+        let lops = [
+            "that copy to, 8 rounds in a row",
             "fits its own result again",
         ];
-        for (d, words) in c.decls[c.decls.len() - 3..].iter().zip(loops) {
+        for (d, words) in c.decls[c.decls.len() - 3..].iter().zip(lops) {
             let said = d.errors[0].message.to_string();
             assert!(said.contains("`nests` ") && said.contains(words), "{said}");
         }
@@ -2899,7 +2899,7 @@ mod _ (g : ℕ → ℕ → ℕ) (h : ℕ → ℕ) (M : (ℕ → ℕ) → ℕ) (a
     });
 }
 
-/// Before they refuse, `search`, `cc` and `grw` look at a place with all that has been settled by then, and under its binders.
+/// Before they refuse, `search`, `cc` and `grw` lok at a place with all that has been settled by then, and under its binders.
 #[test]
 fn the_other_tactics_read_late_before_they_refuse() {
     let text = format!(
@@ -3243,30 +3243,30 @@ fn the_line_of_a_stuck_coercion_is_read_as_it_has_computed() {
         "{PRE}
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 once_more : base ≡ base → base ≡ base
-once_more p = λ i. hcom 0 1 (p i) [ i = 0 ↦ _. base | i = 1 ↦ j. loop j ]
+once_more p = λ i. hcom 0 1 (p i) [ i = 0 ↦ _. base | i = 1 ↦ j. lop j ]
 
-abbrev loops : ℕ → base ≡ base
-loops zero = refl
-loops (suc n) = once_more (loops n)
+abbrev lops : ℕ → base ≡ base
+lops zero = refl
+lops (suc n) = once_more (lops n)
 
 abbrev Code : S1 → Type 0
 Code base = ℕ
-Code (loop i) = ℕ
+Code (lop i) = ℕ
 
 abbrev wind : base ≡ base → ℕ
 wind p = coe 0 1 (i. Code (p i)) zero
 
 mod _ (Q : ℕ → ℕ → Type 0) (k m : ℕ) where
-  back : wind (loops (suc m)) ≡ suc m → wind (loops (suc m)) ≡ suc m
+  back : wind (lops (suc m)) ≡ suc m → wind (lops (suc m)) ≡ suc m
   back e = rw (← e)
-  beside : suc m ≡ k → Q (wind (loops (suc m))) k → Q (wind (loops (suc m))) (suc m)
+  beside : suc m ≡ k → Q (wind (lops (suc m))) k → Q (wind (lops (suc m))) (suc m)
   beside e h = rw e h
-  written : suc m ≡ k → Q (coe 0 1 (i. Code (loops (suc m) i)) zero) k → Q (coe 0 1 (i. Code (loops (suc m) i)) zero) (suc m)
+  written : suc m ≡ k → Q (coe 0 1 (i. Code (lops (suc m) i)) zero) k → Q (coe 0 1 (i. Code (lops (suc m) i)) zero) (suc m)
   written e h = rw e h
-  inside : m ≡ k → Q (wind (loops (suc k))) k → Q (wind (loops (suc m))) m
+  inside : m ≡ k → Q (wind (lops (suc k))) k → Q (wind (lops (suc m))) m
   inside e h = rw e h
 "
     );
@@ -3277,7 +3277,7 @@ mod _ (Q : ℕ → ℕ → Type 0) (k m : ℕ) where
     });
 }
 
-/// A `where`-bound lemma proves a side condition as a declared one does, with its implicit arguments too.
+/// A `where`-bound lemma proves a side condition as a declared one does, with its implicit arguments to.
 #[test]
 fn a_where_bound_lemma_proves_a_side_condition() {
     for call in [
@@ -3315,7 +3315,7 @@ it P a b e h = let k : P (g a) = simp (e, g) h in k
     });
 }
 
-/// The lemma's `⦃p⦄` is looked up, and with a hole for its body it leaves the side condition to another entry.
+/// The lemma's `⦃p⦄` is loked up, and with a hole for its body it leaves the side condition to another entry.
 #[test]
 fn a_where_bound_lemma_is_a_rule_like_a_declared_one() {
     let src = format!(
@@ -3327,8 +3327,8 @@ instance abbrev any_pt : {{n : ℕ}} → Pt n
 any_pt = record {{ val = zero }}
 
 mod _ (C : ℕ → Type 0) (t u : ℕ → ℕ) (lc : (y : ℕ) → C y → t y ≡ u y) (n : ℕ) where
-  looked-up : ((y : ℕ) → Pt y → C y) × ℕ → (t n ≡ u n) × (t n ≡ u n)
-  looked-up all = (rw (lc, c), simp (lc, c))
+  loked-up : ((y : ℕ) → Pt y → C y) × ℕ → (t n ≡ u n) × (t n ≡ u n)
+  loked-up all = (rw (lc, c), simp (lc, c))
     where
       c : (y : ℕ) ⦃p : Pt y⦄ → C y
       c y ⦃p⦄ = all.0 y p
@@ -3341,7 +3341,7 @@ mod _ (C : ℕ → Type 0) (t u : ℕ → ℕ) (lc : (y : ℕ) → C y → t y �
 "
     );
     with(&src, |c| {
-        admitted(c, "looked-up");
+        admitted(c, "loked-up");
         assert_eq!(verdict(c, "a-hole").0, Status::HasHoles);
     });
 }
@@ -3463,7 +3463,7 @@ mod _ (W : (ℕ → ℕ) → Type 0) (f g : ℕ → ℕ) (m n : ℕ) (e : (h : �
     });
 }
 
-/// A side that shows its blank only in what a comparison has found is sought last, under a field, a `where`-bound function and a written `_` too.
+/// A side that shows its blank only in what a comparison has found is sought last, under a field, a `where`-bound function and a written `_` to.
 #[test]
 fn a_side_that_a_comparison_has_found_is_sought_last_under_any_head() {
     let src = format!(

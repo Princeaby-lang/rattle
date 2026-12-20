@@ -17,7 +17,7 @@ ghost { from Rattle.simplify.specs.Walk.Told.HighProducts use ClearAbove };
 ghost { from Rattle.simplify.specs.Walk.Told.Units use SameIf, Unzipped, Wherever };
 ghost { from RattleLemmas.Tests use Passes as T };
 
-use crate::walk::lanes::choosing::masks::{defined, is_word};
+use crate::walk::lanes::chosing::masks::{defined, is_word};
 use crate::walk::lanes::{Line, beside, numbered, sides};
 use crate::walk::state::{Dest, Walk};
 use machine::Width;
@@ -50,7 +50,7 @@ pub fn unzipped(w: &Walk, width: Width, low: Operand, high: Operand) -> Option<O
     if same(a, b) { Some(a) } else { None }
 }
 
-pub fn holds_bytes(w: &Walk, a: Operand) -> bool
+pub fn holds_bytes(w: &Walk, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → Wherever w.now (Holding a) (λ area ρ m. HoldsBytes (operand ρ a)) }
 {
@@ -59,14 +59,14 @@ pub fn holds_bytes(w: &Walk, a: Operand) -> bool
 }
 
 /// Whether the upper half of the word is 0.
-fn fits_half(w: &Walk, word: Operand) -> bool
+fn fits_half(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
     ensures { T result → ClearAbove w.now word }
 {
     w.t.values.known_of(word).fits(Width::W32)
 }
 
-fn half_of(w: &Walk, line: Line, high: bool) -> Option<Operand>
+fn half_of(w: &Walk, line: Line, high: bol) -> Option<Operand>
     requires {
         WalkOk w.now
         × Live (out_of w.now) line.lhs
@@ -104,7 +104,7 @@ fn kept_by(op: LaneOp, width: Width) -> Option<u64>
 }
 
 /// Whether the word is a number with no lane above `most`.
-fn is_small(w: &Walk, a: Operand, width: Width, most: u64) -> bool
+fn is_small(w: &Walk, a: Operand, width: Width, most: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → StaysUnder w.now a width most }
 {
@@ -119,7 +119,7 @@ fn is_small(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 }
 
 /// Whether a mask or a shift left no lane of the word above `most`.
-fn is_cut_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
+fn is_cut_under(w: &Walk, a: Operand, width: Width, most: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → StaysUnder w.now a width most }
 {
@@ -139,7 +139,7 @@ fn is_cut_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 }
 
 /// Whether no lane of the word is above `most`, by a mask, a shift or a narrowing of such lanes.
-fn stays_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
+fn stays_under(w: &Walk, a: Operand, width: Width, most: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → StaysUnder w.now a width most }
 {
@@ -157,7 +157,7 @@ fn stays_under(w: &Walk, a: Operand, width: Width, most: u64) -> bool
 }
 
 /// The word of wider lanes that a narrowing left as they were, which the zip widens again.
-fn unpacked(w: &Walk, line: Line, high: bool) -> Option<Operand>
+fn unpacked(w: &Walk, line: Line, high: bol) -> Option<Operand>
     requires {
         WalkOk w.now
         × Live (out_of w.now) line.lhs
@@ -210,7 +210,7 @@ fn past(w: &Walk, cond: Cond, width: Width, bound: u64, a: Operand) -> Operand
     let Some(choice) = defined(w, a) else {
         return a;
     };
-    if !lanes::same(choice.op, LaneOp::Choose { cond }) || choice.w != width {
+    if !lanes::same(choice.op, LaneOp::Chose { cond }) || choice.w != width {
         return a;
     }
     let bits = word::low(width, bound) * lanes::units(width);
@@ -337,7 +337,7 @@ fn repacked_mate(w: &mut Walk, dst: Reg, line: Line)
 }
 
 /// Two packs hold a lane of 32 bits to a byte's range by themselves. The mate's first packs are
-/// written too.
+/// written to.
 pub fn of_clamped_bytes(w: &mut Walk, dst: Reg, line: Line) -> Option<Operand>
     requires {
         WalkOk w.old

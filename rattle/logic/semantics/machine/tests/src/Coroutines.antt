@@ -8,14 +8,14 @@ from RattleDenotation.Coroutine use Saved, resumed, yield
 from RattleDenotation.Program use Program
 from RattleLanguage.Syntax use
     Function, Place, Statement, TypeDefinition, add, address_of, binary, constant, construct, copy,
-    function, int, label, load, loop, named, non_null, raw_pointer, return, skip, store, strict,
+    function, int, label, load, lop, named, non_null, raw_pointer, return, skip, store, strict,
     u32, with_storage, ◌⨾◌
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use int
 from RattleLanguageTests.Layouts use struct
 from RattleMachine.Machine use faulted, returned
 from RattleMachineTests.Build use Ends, at, fn, long, number, program, runs, ◌≔◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl
 
@@ -23,15 +23,15 @@ from std.Path use refl
 abbrev sums : TypeDefinition
 sums = struct [ int u32, long, raw_pointer ]
 
--- |step| { let mut total = 0; let sum = &mut total; loop { *sum += step; step = yield *sum; } }
-abbrev resume : (saves : Bool) → Function
+-- |step| { let mut total = 0; let sum = &mut total; lop { *sum += step; step = yield *sum; } }
+abbrev resume : (saves : Bol) → Function
 resume saves =
     let field = λ (index : ℕ). Place.field_of (at 0 (named 0)) 0 index in
     let written = fn [ non_null, long ] long [ int u32, non_null, long ] λ _ step _ sum n.
       let saved : List Saved = cond saves [ record { local = sum; home = field 2 } ] [] in
       label 0
       ⨾ sum ≔ address_of (field 1)
-      ⨾ loop (
+      ⨾ lop (
           n ≔ load (at sum long)
           ⨾ n ≔ binary (add strict) long (copy n) (copy step)
           ⨾ store (at sum long) (copy n)
@@ -40,7 +40,7 @@ resume saves =
     resumed (record { function = written; tag = field 0; tag_local = 2; label_count = 2 })
 
 -- Resumes it with 3, 4 and 5. If `moves`, it is moved after the first resume.
-abbrev summing : (saves moves : Bool) → Program
+abbrev summing : (saves moves : Bol) → Program
 summing saves moves =
     program x86_64 [ sums ]
       [ fn [] long [ non_null, non_null, named 0, long ] λ outer inner generator n.
@@ -63,8 +63,8 @@ summing saves moves =
           ⨾ skip,
         resume saves ]
 
-resumes_inside_a_loop : Ends (summing true false) [] (returned (number 12))
-resumes_inside_a_loop = runs refl
+resumes_inside_a_lop : Ends (summing true false) [] (returned (number 12))
+resumes_inside_a_lop = runs refl
 
 moving_it_faults : Ends (summing true true) [] faulted
 moving_it_faults = runs refl

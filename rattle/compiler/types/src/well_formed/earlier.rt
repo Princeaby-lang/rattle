@@ -10,7 +10,7 @@ ghost {
     Recalls, Survives
 };
 ghost { from Rattle.types.specs.Internal.Formed use AreFormed };
-ghost { from Rattle.types.specs.Layout.Lookup use at_position, position_of };
+ghost { from Rattle.types.specs.Layout.Lokup use at_position, position_of };
 ghost { from RattleLemmas.Results use IfOk, OnOk };
 ghost { from RattleLemmas.Tests use IsTrue };
 
@@ -36,7 +36,7 @@ struct Entry {
     /// The item's, so that most items aren't read again.
     id: ItemId,
     item: Item,
-    is_steady: bool,
+    is_steady: bol,
 }
 
 impl Earlier {
@@ -56,7 +56,7 @@ impl Earlier {
     }
 
     /// It is also false if more has changed than this can follow.
-    pub(crate) fn passes(&self, items: &Items) -> bool
+    pub(crate) fn passes(&self, items: &Items) -> bol
         ensures { IsTrue result → AreFormed items.now }
     {
         for position in 0..self.entries.len().max(items.position_count()) {
@@ -68,7 +68,7 @@ impl Earlier {
     }
 
     #[inline]
-    fn passes_at(&self, items: &Items, position: usize) -> bool
+    fn passes_at(&self, items: &Items, position: usize) -> bol
         ensures {
             IsTrue result → PassesAt self.now.items.value items.now self.now.entries position
         }
@@ -82,7 +82,7 @@ impl Earlier {
         survives(items, &entry.item) && self.is_new_at(items, position)
     }
 
-    fn is_new_at(&self, items: &Items, position: usize) -> bool
+    fn is_new_at(&self, items: &Items, position: usize) -> bol
         ensures { IsTrue result → IsTestedAt self.now.items.value items.now position }
     {
         match items.at(position) {
@@ -110,7 +110,7 @@ fn entry_for(items: &Items, position: usize) -> Result<Option<Entry>, (ItemId, F
 }
 
 /// Says whether it is steady. A library's item stays listed after an edit replaces it.
-fn check_at(items: &Items, position: usize, item: &Item) -> Result<bool, Flaw>
+fn check_at(items: &Items, position: usize, item: &Item) -> Result<bol, Flaw>
     requires { at_position items.now position ≡ Some item.now }
     ensures formed { OnOk result (IsFormedAt items.now position) }
     ensures steady { IfOk result λ it. IsTrue it → IsSteady items.now item.now }
@@ -123,7 +123,7 @@ fn check_at(items: &Items, position: usize, item: &Item) -> Result<bool, Flaw>
 }
 
 #[inline]
-fn has_stayed(items: &Items, position: usize, entry: &Entry) -> bool
+fn has_stayed(items: &Items, position: usize, entry: &Entry) -> bol
     ensures listed { IsTrue result → position_of items.now entry.now.id ≡ Some position }
     ensures same { IsTrue result → at_position items.now position ≡ Some entry.now.item }
 {
@@ -131,7 +131,7 @@ fn has_stayed(items: &Items, position: usize, entry: &Entry) -> bool
         && matches!(items.at(position), Some(now) if now.is_clone_of(&entry.item))
 }
 
-fn has_no_opaque_type(item: &Item) -> bool
+fn has_no_opaque_type(item: &Item) -> bol
     ensures { IsTrue result → HasNoOpaqueType item.now }
 {
     match item.kind() {
@@ -140,7 +140,7 @@ fn has_no_opaque_type(item: &Item) -> bool
     }
 }
 
-fn survives(items: &Items, old: &Item) -> bool
+fn survives(items: &Items, old: &Item) -> bol
     ensures { IsTrue result → Survives items.now old.now }
 {
     match items.find(old.id()) {
@@ -149,7 +149,7 @@ fn survives(items: &Items, old: &Item) -> bool
     }
 }
 
-fn may_give_way(old: &Item, new: &Item) -> bool
+fn may_give_way(old: &Item, new: &Item) -> bol
     ensures { IsTrue result → MayGiveWay old.now new.now }
 {
     let sort = Sort::of(old);
@@ -163,13 +163,13 @@ fn may_give_way(old: &Item, new: &Item) -> bool
         && (sort != Sort::Function || are_same(owner_of(new), owner_of(old)))
 }
 
-fn are_same(left: Owner, right: Owner) -> bool
+fn are_same(left: Owner, right: Owner) -> bol
     ensures { IsTrue result → left ≡ right }
 {
     left == right
 }
 
-fn may_be_new(items: &Items, item: &Item) -> bool
+fn may_be_new(items: &Items, item: &Item) -> bol
     ensures { IsTrue result → MayBeNew items.now item.now }
 {
     if let Some(id) = implemented_by(item)

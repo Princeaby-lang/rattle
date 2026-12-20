@@ -32,12 +32,12 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, a_const, add_terms, array_of, as_const, concrete_term,
-    concrete_type, fits_usize, lookup, part_of, simd_of
-from RattleLemmas.Proofs.Tests use ltb_of_lt
+    concrete_type, fits_usize, lokup, part_of, simd_of
+from RattleLemmas.Profs.Tests use ltb_of_lt
 from RattleSpecializer.Meaning use Each
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, length-map, take
-from std.Bool use cond, false, or-true, true, ◌||◌
+from std.Bol use cond, false, or-true, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -117,7 +117,7 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
     (it : Mean scope graph own (map valued environment)) where
   pub own_means : (index term : ℕ)
       → get_elem? own index ≡ some term
-      → (term < length graph) × (meant scope graph term ≡ valued (lookup environment index))
+      → (term < length graph) × (meant scope graph term ≡ valued (lokup environment index))
   own_means index term there =
       let (value, place, same) = mapped_from valued environment index (
         ap (λ all. get_elem? all index) (sym it.each)
@@ -128,7 +128,7 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
     -- MIR finds no value for a term that the item doesn't have.
     pick_means : (index term : ℕ)
         → IsPicked own index term
-        → (term < length graph) × (meant scope graph term ≡ valued (lookup environment index))
+        → (term < length graph) × (meant scope graph term ≡ valued (lokup environment index))
     pick_means index term (inl there) = own_means index term there
     pick_means index _ (inr (beyond, is)) =
         let missing = none_beyond environment index (
@@ -140,13 +140,13 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
 
     pick_value : (index term : ℕ)
         → IsPicked own index term
-        → value_in scope graph term ≡ lookup environment index
+        → value_in scope graph term ≡ lokup environment index
     pick_value index term there =
         ap (λ found. found >>= as_value) (pick_means index term there).1 ∙ as_valued _
 
     picked_values : (indices picked : List ℕ)
         → Picks own indices picked
-        → traverse (value_in scope graph) picked ≡ traverse (lookup environment) indices
+        → traverse (value_in scope graph) picked ≡ traverse (lokup environment) indices
     picked_values [] [] _ = refl
     picked_values (index ∷ rest) (term ∷ later) (first, others) =
         rw (pick_value index term first, picked_values rest later others)
@@ -154,7 +154,7 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
 
     pub picked_mean : (indices picked : List ℕ)
         → Picks own indices picked
-        → Mean scope graph picked (map (λ index. valued (lookup environment index)) indices)
+        → Mean scope graph picked (map (λ index. valued (lokup environment index)) indices)
     picked_mean [] [] _ = record { are_in = λ _ never. absurd never; each = refl }
     picked_mean (index ∷ rest) (term ∷ later) (first, others) =
         let more = picked_mean rest later others in
@@ -184,7 +184,7 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
         → traverse (value_in scope graph) back ≡ later
         → traverse (value_in scope graph) (front ++ back)
           ≡ bind
-              (traverse (lookup environment) indices)
+              (traverse (lokup environment) indices)
               λ first. bind later λ rest. some (first ++ rest)
     both_values [] [] back later _ p =
         p ∙ elim later as (λ found. found ≡ bind found λ rest. some rest) [
@@ -193,9 +193,9 @@ mod _ {scope : Scope} {graph : Graph} {own : List ℕ} (environment : Environmen
         ]
     both_values (index ∷ rest) (term ∷ more) back later (first, others) p =
         rw (pick_value index term first, both_values rest more back later others p)
-          (elim (by_cases (lookup environment index)) [
+          (elim (by_cases (lokup environment index)) [
             | inl missing ↦ rw missing
-            | inr (_, has) ↦ elim (by_cases (traverse (lookup environment) rest)) [
+            | inr (_, has) ↦ elim (by_cases (traverse (lokup environment) rest)) [
               | inl missing ↦ rw (has, missing)
               | inr (_, have) ↦ elim (by_cases later) [
                 | inl missing ↦ rw (has, have, missing)
@@ -300,8 +300,8 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
       → ((depth : ℕ) (values : List Concrete) (environment : Environment)
           → bind
               (bind
-                (traverse (lookup environment) first)
-                λ front. bind (traverse (lookup environment) more) λ back. some (front ++ back))
+                (traverse (lokup environment) first)
+                λ front. bind (traverse (lokup environment) more) λ back. some (front ++ back))
               (combined (scope_at declarations depth values) (record {
                 kind = kind;
                 payload = payload;
@@ -326,7 +326,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
   named_means term item id indices names made =
       made_means term Kind.Named item id [] indices _ made (λ never. cc only never)
         (or_is terms.items item 0 names)
-        λ _ _ environment. elim (by_cases (traverse (lookup environment) indices)) [
+        λ _ _ environment. elim (by_cases (traverse (lokup environment) indices)) [
           | inl missing ↦ rw missing
           | inr (_, there) ↦ rw there
         ]
@@ -338,7 +338,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
   impl_means term item id indices names made =
       made_means term Kind.Impl item id [] indices _ made (λ never. cc only never)
         (or_is terms.items item 0 names)
-        λ _ _ environment. elim (by_cases (traverse (lookup environment) indices)) [
+        λ _ _ environment. elim (by_cases (traverse (lokup environment) indices)) [
           | inl missing ↦ rw missing
           | inr (_, there) ↦ rw there
         ]
@@ -348,7 +348,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
       → Means term (Mir.part_term witness index)
   part_means term witness index made =
       made_means term Kind.Part index 0 [ witness ] [] _ made (λ never. cc only never) refl
-        λ _ _ environment. elim (by_cases (lookup environment witness)) [
+        λ _ _ environment. elim (by_cases (lokup environment witness)) [
           | inl missing ↦ rw missing
           | inr (_, there) ↦ rw there
         ]
@@ -358,12 +358,12 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
       → Means term (Mir.apply_term witness indices)
   apply_means term witness indices made =
       made_means term Kind.Apply 0 0 [ witness ] indices _ made (λ never. cc only never) refl
-        λ _ _ environment. elim (by_cases (traverse (lookup environment) indices)) [
-          | inl missing ↦ elim (by_cases (lookup environment witness)) [
+        λ _ _ environment. elim (by_cases (traverse (lokup environment) indices)) [
+          | inl missing ↦ elim (by_cases (lokup environment witness)) [
             | inl neither_one ↦ rw (missing, neither_one)
             | inr (_, there) ↦ rw (missing, there)
           ]
-          | inr (_, more) ↦ elim (by_cases (lookup environment witness)) [
+          | inr (_, more) ↦ elim (by_cases (lokup environment witness)) [
             | inl missing ↦ rw (more, missing)
             | inr (_, there) ↦ rw (more, there)
           ]
@@ -386,14 +386,14 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
   array_means term element count made =
       made_means term Kind.Array 0 0 [ element, count ] [] _ made (λ never. cc only never) refl
         λ _ _ environment.
-          counted_is array_of (lookup environment element) (lookup environment count)
+          counted_is array_of (lokup environment element) (lokup environment count)
 
   pub simd_means : (term lane count : ℕ)
       → Made term Kind.Simd 0 [ lane, count ] []
       → Means term (Mir.simd_term lane count)
   simd_means term lane count made =
       made_means term Kind.Simd 0 0 [ lane, count ] [] _ made (λ never. cc only never) refl
-        λ _ _ environment. counted_is simd_of (lookup environment lane) (lookup environment count)
+        λ _ _ environment. counted_is simd_of (lokup environment lane) (lokup environment count)
 
   pub type_means :
       (term : ℕ) (ty : Ty) → IsPickedType terms.own ty term → Means term (Mir.type_term (ty_of ty))
@@ -493,7 +493,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
           ∙ rw
               (both_values environment it table.is_graph [ witness ] front back _ picks
                 (known_values environment it table.is_graph declarations arguments back more))
-              (elim (by_cases (lookup environment witness)) [
+              (elim (by_cases (lokup environment witness)) [
                 | inl missing ↦ rw missing
                 | inr (_, first) ↦
                     elim (by_cases
@@ -526,7 +526,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
         node_means node depth values method.function (λ never. cc only never)
           (or_is terms.items item 0 names)
         ∙ rw (picked_values environment it table.is_graph method.arguments picked picks)
-            (elim (by_cases (traverse (lookup environment) method.arguments)) [
+            (elim (by_cases (traverse (lokup environment) method.arguments)) [
               | inl missing ↦ rw missing
               | inr (_, there) ↦ rw there
             ]) in
@@ -539,7 +539,7 @@ mod _ {declarations : Declarations} (terms : Terms) (table : IsTable declaration
       }
   method_entry_means _ _ _ _ _ _ never = absurd never
 
--- The invariant of the loops that read an item.
+-- The invariant of the lops that read an item.
 pub record Reading (old new : Terms) (P : Declarations → Type 0) : Type 0 where
   pub steps : Steps old new P
   pub aside : new.aside ≡ old.aside

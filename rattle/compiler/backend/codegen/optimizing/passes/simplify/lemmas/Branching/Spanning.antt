@@ -19,13 +19,13 @@ from Rattle.simplify.specs.Walk.Reading use Tested
 from Rattle.simplify.types use branches-spans-Pair as Pair, walk-deciding-flags-Span as Span
 from Rattle.support.specs.Support use size_for
 from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated, negated
-from RattleLemmas.Proofs.Tests use Passes-leb, le_of_Passes-leb
+from RattleLemmas.Profs.Tests use Passes-leb, le_of_Passes-leb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -59,11 +59,11 @@ sub_out Width.W16 v lo hi a b c = (omega (a, b, c), omega (a, b, c))
 sub_out Width.W32 v lo hi a b c = (omega (a, b, c), omega (a, b, c))
 sub_out Width.W64 v lo hi a b c = (omega (a, b, c), omega (a, b, c))
 
-true_of : (b : Bool) → Passes b → b ≡ true
+true_of : (b : Bol) → Passes b → b ≡ true
 true_of true t = refl
 true_of false t = absurd t
 
-pub t_of : (b : Bool) → b ≡ true → Passes b
+pub t_of : (b : Bol) → b ≡ true → Passes b
 t_of b e = rw e tt
 
 pub cut_below : (w : Width) (x : ℕ) → truncate (width w) x < 2 ^ bits (width w)
@@ -72,10 +72,10 @@ cut_below Width.W16 x = omega
 cut_below Width.W32 x = omega
 cut_below Width.W64 x = omega
 
-flag_one : (b : Bool) → b ≡ true → ◌≡◌ {A = ℕ} (cond b 1 0) 1
+flag_one : (b : Bol) → b ≡ true → ◌≡◌ {A = ℕ} (cond b 1 0) 1
 flag_one b e = rw e refl
 
-flag_true : (b : Bool) → ◌≡◌ {A = ℕ} (cond b 1 0) 1 → b ≡ true
+flag_true : (b : Bol) → ◌≡◌ {A = ℕ} (cond b 1 0) 1 → b ≡ true
 flag_true true e = refl
 flag_true false e = absurd (omega e)
 
@@ -104,15 +104,15 @@ pub no_span₂ : (P : Regs → Type 0) (t : Test)
     → Sound Option.none × Exactly Option.none P × TestKey t Option.none
 no_span₂ P t = (tt, λ u ρ. absurd u, tt)
 
-not-true-false : (b : Bool) → not b ≡ true → b ≡ false
-not-true-false true e = absurd (std.Bool.true≢false (sym e))
+not-true-false : (b : Bol) → not b ≡ true → b ≡ false
+not-true-false true e = absurd (std.Bol.true≢false (sym e))
 not-true-false false e = refl
 
-false-not-true : (b : Bool) → b ≡ false → not b ≡ true
+false-not-true : (b : Bol) → b ≡ false → not b ≡ true
 false-not-true b e = rw e refl
 
 -- the test's outcome is a comparison of the register
-pub span_Outcome : (c h : Cond) (w : Width) (r : Reg) (bits₁ : ℕ) (o : Bool) (s : Spanned)
+pub span_Outcome : (c h : Cond) (w : Width) (r : Reg) (bits₁ : ℕ) (o : Bol) (s : Spanned)
     → ((o ≡ true) × (h ≡ c)) ⊎ ((o ≡ false) × (h ≡ negated c))
     → Exactly s (Compares h w r (truncate (width w) bits₁))
     → Exactly s (Outcome (Test.Int c w (Operand.Reg r) (Operand.Imm bits₁)) o)
@@ -127,7 +127,7 @@ span_Outcome c h w r bits₁ o s way ex u ρ =
       way
 
 -- what a test that flags told of is to the branch's outcome
-pub span_Tested : (c h : Cond) (w : Width) (r : Reg) (bits₁ : ℕ) (o : Bool) (s : Spanned)
+pub span_Tested : (c h : Cond) (w : Width) (r : Reg) (bits₁ : ℕ) (o : Bol) (s : Spanned)
     → ((o ≡ true) × (h ≡ c)) ⊎ ((o ≡ false) × (h ≡ negated c))
     → Tested h w (Operand.Reg r) (truncate (width w) bits₁) s
     → Sound s
@@ -222,7 +222,7 @@ pub out_within : (w : Width) (v lo hi : ℕ)
     → (lo ≤ hi) × (hi < 2 ^ bits (width w))
     → leb (subbed w v lo) (truncate (width w) (hi - lo)) ≡ false
     → ¬ ((lo ≤ truncate (width w) v) × (truncate (width w) v ≤ hi))
-out_within w v lo hi b e i = std.Bool.true≢false (sym (in_within w v lo hi b i) ∙ e)
+out_within w v lo hi b e i = std.Bol.true≢false (sym (in_within w v lo hi b i) ∙ e)
 
 -- the span of two tests, by the second's own span
 pub span_second : (r first s : Spanned) (P : Regs → Type 0)

@@ -10,7 +10,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Fetching use Suits
 from Rattle.flat.specs.Ready use IsFormOf
 from Rattle.flat.types use data-Type as Written-Type
 from Rattle.flat_rules.specs.Lemmas.Reading.Giving use
-    Builds, Offers, at_once, choosing, failing, faults, offers_if
+    Builds, Offers, at_once, chosing, failing, faults, offers_if
 from Rattle.flat_rules.specs.Lemmas.Reading.Places use HasType
 from Rattle.flat_rules.specs.Lemmas.Reading.Places.Rereading use IsReread, reread, rereads
 from Rattle.flat_rules.specs.Reading.Evaluating use Where
@@ -33,12 +33,12 @@ from RattleDenotation.Expressions use evaluate, read
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Operand, Ty
 from RattleLanguage.Value use Value, has_nan
 from RattleLists.Cases use by_test
-from RattleTrees.Node use choose, ω
+from RattleTrees.Node use chose, ω
 from RattleTrees.Tree use ◌>>=◌
 from native.Nat use mod-eq_of_lt, mul-add-mod_self_right
 from std.List use List, [], ◌∷◌
@@ -67,26 +67,26 @@ runs_copying _ _ (Syntax.repeat _) _ _ = refl
 runs_copying _ _ (Syntax.transmute _ _) _ _ = refl
 runs_copying _ _ _ _ never = absurd never
 
-mod _ (it : Run) {Good : Value → Type 1} (from to : Ty) where
+mod _ (it : Run) {God : Value → Type 1} (from to : Ty) where
   by_choice : (options : ℕ → Option Value) (choice : ℕ) (found : Option Value)
       → options choice ≡ found
-      → ((result : Value) → options choice ≡ some result → Good result)
-      → Offers Good (some (choose ω options))
+      → ((result : Value) → options choice ≡ some result → God result)
+      → Offers God (some (chose ω options))
   by_choice options choice none missing _ = failing ω options choice missing
-  by_choice options choice (some result) is good =
-      choosing ω options choice result is (good result is)
+  by_choice options choice (some result) is god =
+      chosing ω options choice result is (god result is)
 
   offers_reread : (first : Option Value) (others : Option (List Value))
       → ((value : Value)
           → first ≡ some value
           → (image : Bytes) × IsImage it.context.declarations value image
-            × ((result : Value) → IsReread it.context value image result → Good result))
-      → Offers Good (
+            × ((result : Value) → IsReread it.context value image result → God result))
+      → Offers God (
           bind
             (bind first λ value. bind others λ values. some (value ∷ values))
             (intrinsic_action it.context (Syntax.transmute from to)))
-  offers_reread (some value) (some []) good =
-      let (image, is_image, each) = good value refl in
+  offers_reread (some value) (some []) god =
+      let (image, is_image, each) = god value refl in
       offers_if (type_layout it.context from) _ λ old has_old.
         offers_if (type_layout it.context to) _ λ new has_new.
           let found = λ (result : Value) (is : reread old new value is_image.nans ≡ some result).
@@ -119,7 +119,7 @@ mod _ (it : Run) (target : Local) (known : Known) (form element : Written-Type)
 
 mod _ (it : Run) (target : Local) (known : Known) (form element : Written-Type) where
   pub offers_copies :
-      (Good : Value → Type 1) (name : Syntax.Intrinsic) (source : Operand) (rest : List Operand)
+      (God : Value → Type 1) (name : Syntax.Intrinsic) (source : Operand) (rest : List Operand)
       → IsCopying name
       → Suits it target form
       → ((value : Value)
@@ -130,15 +130,15 @@ mod _ (it : Run) (target : Local) (known : Known) (form element : Written-Type) 
                 → ((declared : Ty)
                     → HasType it target array declared
                     → IsRepeated it target known form element name value image array)
-                → Good array))
-      → Offers Good (evaluate it.context known.locals (Syntax.intrinsic name (source ∷ rest)))
+                → God array))
+      → Offers God (evaluate it.context known.locals (Syntax.intrinsic name (source ∷ rest)))
   offers_copies _ (Syntax.transmute from to) source rest _ suits copies =
       offers_reread it from to (read it.context known.locals source)
         (traverse (read it.context known.locals) rest)
         λ value is_read.
-          let (image, is_image, has_form, good) = copies value is_read in
+          let (image, is_image, has_form, god) = copies value is_read in
           (image, is_image,
-            λ result again. good result λ declared typed.
+            λ result again. god result λ declared typed.
               let size = has_form.size in
               record {
                 whole = again.own;
@@ -152,14 +152,14 @@ mod _ (it : Run) (target : Local) (known : Known) (form element : Written-Type) 
                         rw (first, place) (inr (again.is_below i (rw (← size) inside))));
                 is_other = λ _. inl tt;
               })
-  offers_copies Good (Syntax.repeat ty) source rest _ suits copies =
+  offers_copies God (Syntax.repeat ty) source rest _ suits copies =
       elim (repeats it.context known.locals ty source rest) [
-        | inl fails ↦ subst⁻¹ (Offers Good) fails faults
+        | inl fails ↦ subst⁻¹ (Offers God) fails faults
         | inr (array, gives, (inner, value, count, is_read, is_array)) ↦
-            let (image, is_image, has_form, good) = copies value is_read in
-            subst⁻¹ (Offers Good) gives (
+            let (image, is_image, has_form, god) = copies value is_read in
+            subst⁻¹ (Offers God) gives (
               at_once array (
-                good array λ declared typed.
+                god array λ declared typed.
                   let declarations = it.context.declarations in
                   let for_x86 = is_for_x86 (reader_of it) in
                   let is_typed = rw is_array at typed.1 in

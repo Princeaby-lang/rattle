@@ -29,32 +29,32 @@ use X86.Encode.Operands.{Need, RegField}
 use X86.Encode.Operands.RmField.{mem, vsib}
 use X86.Encode.Prefixes
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, eqOption, false, inl, modNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, eqOption, false, inl, modNat,
   mulNat, none, refl, some, subNat, true, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌==◌,
   ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, beq_false_of_ne, by_cases, by_option, eq_of_beq}
-use X86.Proofs.Encode.Address.{
+use X86.Profs.Basics.{and_left, and_right, beq_false_of_ne, by_cases, by_option, eq_of_beq}
+use X86.Profs.Encode.Address.{
   Within, Written, addressParser, addressSizeOf, address_complete, length_toBytes, monad,
   number_ofNumber, originOf, run, run_addressSize, run_change, run_mayReject, run_parse, run_state,
   short_of_b16, signed_complete, unsigned_complete, vsib_complete,
 }
-use X86.Proofs.Encode.Feed.{Parser-feed, bits, none_ne, some_inj}
-use X86.Proofs.Encode.GetsParts.{
+use X86.Profs.Encode.Feed.{Parser-feed, bits, none_ne, some_inj}
+use X86.Profs.Encode.GetsParts.{
   Gives-bytes, Gives-maskBits, Gives-ndBit, Gives-needing, Gives-size, OnRegister, Rounds,
   VvvvOk-index, VvvvOk-read, joined, slots, the,
 }
-use X86.Proofs.Encode.Head.{Tidy}
-use X86.Proofs.Encode.Select.{lengthOf, test}
-use X86.Proofs.Encode.Slots.{Slot, immSlots, sizeSlots}
-use X86.Proofs.Encode.Yields.{
+use X86.Profs.Encode.Head.{Tidy}
+use X86.Profs.Encode.Select.{lengthOf, test}
+use X86.Profs.Encode.Slots.{Slot, immSlots, sizeSlots}
+use X86.Profs.Encode.Yields.{
   At, At-read, Gives, RmOk, Seen, Spot, Spot-hasModrm, Spot-sawImm, Spot-sawModrm, Spot-sawRm,
   VvvvOk, Yields, Yields-At-take, Yields-Early, Yields-Early-open, Yields-bind, Yields-consume,
   Yields-dialect, Yields-head, Yields-invalid, Yields-ite, Yields-long, Yields-map, Yields-modrm,
   Yields-mono, Yields-narrow, Yields-none, Yields-of, Yields-pure, Yields-require, both, eqStage,
   lasting, rmBytes,
 }
-use X86.Proofs.Encode.Yields.Stage.{address, bare, modrm}
+use X86.Profs.Encode.Yields.Stage.{address, bare, modrm}
 use X86.State.Mode
 use X86.State.Mxcsr.{RoundMode}
 use X86.State.Regs.{Gpr, Gpr-number, Gpr-ofNumber, Seg, eqGpr}
@@ -67,14 +67,14 @@ use X86.Syntax.Operand.Reg.{high, low}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
 pub Yields-amd :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0}
     (k : Q (Quirk.CpuModel-hasQuirk w.d.cpu Quirk.amdEncodings) p)
     → Yields w DecodeM.amd p Q
 unfolding DecodeM.amd
 Yields-amd k = Yields-map _ (Yields-dialect k)
 
 pub Yields-has :
-    {w : Seen} {p : Spot} (f : Feature) {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} (f : Feature) {Q : Bol → Spot → Type 0}
     (k : Q (Config.CpuModel-has w.d.cpu f) p)
     → Yields w (DecodeM.has f) p Q
 unfolding DecodeM.has
@@ -85,13 +85,13 @@ pub Yields-mayReject : {w : Seen} {p : Spot} (d : Choice) {Q : Unit → Spot →
 Yields-mayReject d = Yields-none λ s bs. run_mayReject s bs d
 
 pub Yields-mayRejectUnless :
-    {w : Seen} {p : Spot} (d : Choice) {b : Bool} {Q : Unit → Spot → Type 0} (k : b ≡ true → Q tt p)
+    {w : Seen} {p : Spot} (d : Choice) {b : Bol} {Q : Unit → Spot → Type 0} (k : b ≡ true → Q tt p)
     → Yields w (DecodeM.mayRejectUnless d b) p Q
 unfolding DecodeM.mayRejectUnless
 Yields-mayRejectUnless d k = Yields-ite (λ e. Yields-pure tt (k e)) λ _. Yields-mayReject d
 
 pub Yields-reservedIf :
-    {w : Seen} {p : Spot} (d : Choice) (b : Bool) {Q : Unit → Spot → Type 0} (k : Q tt p)
+    {w : Seen} {p : Spot} (d : Choice) (b : Bol) {Q : Unit → Spot → Type 0} (k : Q tt p)
     → Yields w (DecodeM.reservedIf d b) p Q
 unfolding DecodeM.reservedIf monad
 Yields-reservedIf _ true k = Yields-none λ _ _. refl
@@ -128,13 +128,13 @@ Yields-peek {p} {Q} n k = record {
           tuple = u.tuple;
           fresh = λ c. u.fresh grind_qf;
           modrm = inl (grind_qf u.modrm);
-          room = u.room;
+          rom = u.rom;
         },
         rw a k));
 }
 
 pub Yields-hasEmbeddedRounding :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0} (n : w.h.evexB ≡ true → p.stage ≢ bare)
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0} (n : w.h.evexB ≡ true → p.stage ≢ bare)
     (k : Q (w.h.evexB && Bits.field w.m 6 2 == 3) p)
     → Yields w DecodeM.hasEmbeddedRounding p Q
 unfolding DecodeM.hasEmbeddedRounding DecodeM.isRegister
@@ -166,7 +166,7 @@ Yields-embedded {w} meaning n yes' no' = Yields-bind _ (
         λ _. Yields-pure _ no'))
 
 pub Yields-operand64 :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0}
     (k : Q (DecHead.Dialect-is64Bit w.d && w.h.w) p)
     → Yields w DecodeM.operand64 p Q
 unfolding DecodeM.operand64
@@ -271,14 +271,14 @@ pub Yields-byteRegs : (d : Dialect) (h : Head) (n : Nat) (a : n < 32)
           EncField.register {sz = b8} (
             Option.getD
               (Option.map high
-                (if h.rex then none else List.lookup n [ (4, ah), (5, ch), (6, dh), (7, bh) ]))
+                (if h.rex then none else List.lokup n [ (4, ah), (5, ch), (6, dh), (7, bh) ]))
               (low (Gpr-ofNumber n))))
         ≡ n
       × Operands.RegField-fits d h (
           EncField.register {sz = b8} (
             Option.getD
               (Option.map high
-                (if h.rex then none else List.lookup n [ (4, ah), (5, ch), (6, dh), (7, bh) ]))
+                (if h.rex then none else List.lokup n [ (4, ah), (5, ch), (6, dh), (7, bh) ]))
               (low (Gpr-ofNumber n))))
         ≡ true
 unfolding EncField.register EncField.highNumber Operands.RegField-number Operands.RegField-fits
@@ -341,7 +341,7 @@ Yields-maskField k =
     Yields-bind _ (Yields-consume _ (Yields-map _ (Yields-head λ _. k _ (mask _ λ c. rw c))))
 
 pub Yields-apxBit :
-    {w : Seen} {p : Spot} (g : PrefixField) {on : Bool} {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} (g : PrefixField) {on : Bol} {Q : Bol → Spot → Type 0}
     (yes' : on ≡ true → Config.CpuModel-has w.d.cpu apxNciNddNf ≡ true → Q true p) (no' : Q false p)
     → Yields w (DecField.apxBit g on) p Q
 unfolding DecField.apxBit
@@ -354,7 +354,7 @@ Yields-apxBit g yes' no' =
       λ _. Yields-pure false no'
 
 pub Yields-nd :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0}
     (yes' : Gives w [ Slot.nd ] EncField.nd 0 → Q true p) (no' : Q false p)
     → Yields w DecField.nd p Q
 unfolding EncField.nd DecField.nd EncField.needing Operands.merge Operands.blank slots lasting test
@@ -366,7 +366,7 @@ Yields-nd yes' no' = Yields-bind _ (
         no')
 
 pub Yields-nf :
-    {w : Seen} {p : Spot} {Q : Bool → Spot → Type 0}
+    {w : Seen} {p : Spot} {Q : Bol → Spot → Type 0}
     (yes' : Gives w [ Slot.mask ] EncField.nf 0 → Q true p) (no' : Q false p)
     → Yields w DecField.nf p Q
 unfolding EncField.nf DecField.nf EncField.needing Operands.merge Operands.blank slots lasting test
@@ -468,7 +468,7 @@ pub Written-exact :
 Written-exact bs rest (rb, (e, (l, y))) k = (rb, (e, (omega, y k)))
 
 pub Found-mem :
-    {w : Seen} {A : ModrmAddress} {n : Nat} {sib : Bool} (f : Found w A n)
+    {w : Seen} {A : ModrmAddress} {n : Nat} {sib : Bol} (f : Found w A n)
     (k : sib ≡ true → Bits.field w.m 0 3 ≡ 4)
     → EncAddress.baseOf (originOf w.h.x4 A) ≡ A.base
       × RmOk w false (Seen-size w) (mem (originOf w.h.x4 A) A.disp sib) n
@@ -549,7 +549,7 @@ Yields-parseAddress {w} {n} r k = record {
           tuple = refl;
           fresh = λ _. refl;
           modrm = inl refl;
-          room = omega (le, rw m at t.room);
+          rom = omega (le, rw m at t.rom);
         }),
         k A _ (r, (u, (s, (bs, (rest, (e, refl))))))));
 }
@@ -574,7 +574,7 @@ Yields-keepAddress {w} A {n} {Q} k = record {
             tuple = t.tuple;
             fresh = λ c. absurd (c refl);
             modrm = inl (grind_qf t.modrm);
-            room = t.room;
+            rom = t.rom;
           }),
         k));
 }
@@ -611,7 +611,7 @@ Yields-modrmAddress {p} f k =
 pub Yields-mem :
     {w : Seen} {p : Spot} {Q : Address → Spot → Type 0} (f : Yields-Early p)
     (k : (x : AddrOrigin) (d : Bits 64) (n : Nat)
-      → ((sib : Bool)
+      → ((sib : Bol)
           → (sib ≡ true → Bits.field w.m 0 3 ≡ 4)
           → RmOk w false (Seen-size w) (mem x d sib) n)
       → Q

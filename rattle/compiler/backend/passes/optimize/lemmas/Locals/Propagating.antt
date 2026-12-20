@@ -42,12 +42,12 @@ from Rattle.mir_optimizer.types use
 from Rattle.stack.specs.Machine use Goes
 from Rattle.stack.types use step-Step as Step
 from RattleDenotation.Coroutine use append
-from RattleLanguage.Syntax use Body, Local, Statement, block, loop, skip, ◌⨾◌
+from RattleLanguage.Syntax use Body, Local, Statement, block, lop, skip, ◌⨾◌
 from RattleLemmas.Options use IfSome
 from RattleLists.Ends use length_next
 from RattleMirOptimizer.Propagate use cut_short, of_last_turn
 from native.List use drop, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option as Maybe, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -59,7 +59,7 @@ pub did_nothing : (now : Run) → Ready now.self now.terms skip → Did now skip
 did_nothing now it = record {
   learns = (skip, writes_nothing (text now.out), no_steps _);
   items = (refl, omega only);
-  scope = (record { is_ready = it.ready; same_room = refl }, λ own. own);
+  scope = (record { is_ready = it.ready; same_rom = refl }, λ own. own);
   tame = λ own. own;
   notes = λ targets _. adds_nothing targets _;
   typed = λ count more. ((it.typed count more).0, λ own. own);
@@ -75,13 +75,13 @@ mod _ (first : Statement) (rest : Body) (old : Run) where
     typed = λ count more. let (held, own) = it.typed count more in (held, (own.0, own.1, tt));
   }
 
-  pub ready_for_rest : (now : Run) (goes_on : Bool)
+  pub ready_for_rest : (now : Run) (goes_on : Bol)
       → Ready old.self old.terms (first ⨾ rest)
       → Did old (first ⨾ skip) now goes_on
       → Ready now.self now.terms rest
   ready_for_rest now _ it did = record {
     ready = did.scope.0.is_ready;
-    names = rw did.scope.0.same_room it.names.2;
+    names = rw did.scope.0.same_rom it.names.2;
     tame = subst (λ depth. IsTame depth rest) (sym did.learns.2.by.follows.depth) it.tame.1;
     typed = λ count more.
         ((did.typed count more).0, (it.typed count (still_within did.items more)).1.2);
@@ -136,7 +136,7 @@ mod _ (old : Run) (self : Propagator) (same : self ≡ record old.self { spare =
       finishes new goes_on (record {
         learns = it.learns;
         items = it.items;
-        scope = (record { is_ready = it.scope.0.is_ready; same_room = it.scope.0.same_room },
+        scope = (record { is_ready = it.scope.0.is_ready; same_rom = it.scope.0.same_rom },
             it.scope.1);
         tame = it.tame;
         notes = it.notes;
@@ -152,11 +152,11 @@ joins_in_order {before} {rest} {first} finishes = record {
   stops = λ now did. finishes now false (did_stop first rest before now did);
 }
 
--- One turn of a loop comes first, as a block.
+-- One turn of a lop comes first, as a block.
 mod _ (inner rest : Body) (old : Run) where
   pub ready_for_turn :
-      Ready old.self old.terms (loop inner ⨾ rest)
-      → Ready old.self old.terms (block inner ⨾ loop inner ⨾ rest)
+      Ready old.self old.terms (lop inner ⨾ rest)
+      → Ready old.self old.terms (block inner ⨾ lop inner ⨾ rest)
   ready_for_turn it = record {
     ready = it.ready;
     names = (it.names.0, it.names.1, it.names);
@@ -166,9 +166,9 @@ mod _ (inner rest : Body) (old : Run) where
 
   did_turn : (now : Run)
       → Did old (block inner ⨾ skip) now true
-      → Finishes old (loop inner ⨾ rest) now (loop inner ⨾ rest)
+      → Finishes old (lop inner ⨾ rest) now (lop inner ⨾ rest)
   did_turn now one new goes_on other =
-      let both = did_both (block inner) (loop inner ⨾ rest) old now one new goes_on other in
+      let both = did_both (block inner) (lop inner ⨾ rest) old now one new goes_on other in
       record {
         learns =
             let (a, wrote, step) = one.learns in
@@ -182,7 +182,7 @@ mod _ (inner rest : Body) (old : Run) where
       }
 
   did_last_turn :
-      (now : Run) → Did old (block inner ⨾ skip) now false → Did old (loop inner ⨾ rest) now false
+      (now : Run) → Did old (block inner ⨾ skip) now false → Did old (lop inner ⨾ rest) now false
   did_last_turn now it = record {
     learns =
         let (written, wrote, step) = it.learns in
@@ -195,8 +195,8 @@ mod _ (inner rest : Body) (old : Run) where
   }
 
   pub joins_after_turn : {first : Run} {code : Body}
-      → Finishes first code old (loop inner ⨾ rest)
-      → Joins first code old (block inner) (loop inner ⨾ rest)
+      → Finishes first code old (lop inner ⨾ rest)
+      → Joins first code old (block inner) (lop inner ⨾ rest)
   joins_after_turn finishes = record {
     goes_on =
         λ now did new goes_on later. finishes new goes_on (did_turn now did new goes_on later);
@@ -205,7 +205,7 @@ mod _ (inner rest : Body) (old : Run) where
 
 pub goes_with_rest :
     (old : Run) (body rest : Packed) (before : Run) (first : Statement) (now : Run)
-    (step : Step Packed Closing Bool)
+    (step : Step Packed Closing Bol)
     → Ready before.self before.terms (first ⨾ body_of rest)
     → Joins old (body_of body) before first (body_of rest)
     → Ends before (first ⨾ skip) now step
@@ -248,8 +248,8 @@ ready_in_target self _ inner it = record {
   typed = λ count more. let (held, own) = it.typed count more in (held, own.1);
 }
 
--- Of the body of a block or a loop.
-pub record DidInside (old : Run) (code : Body) (new : Run) (goes_on is_exited : Bool) : Type 0 where
+-- Of the body of a block or a lop.
+pub record DidInside (old : Run) (code : Body) (new : Run) (goes_on is_exited : Bol) : Type 0 where
   pub learns : Wrote old.out new.out (Inside (state_at old) (state_at new) goes_on is_exited code)
   pub steps :
       Steps
@@ -262,12 +262,12 @@ pub record DidInside (old : Run) (code : Body) (new : Run) (goes_on is_exited : 
   pub notes : NotesOf old.self new.self code
   pub typed : Holding new.terms new.self (StaysTyped old.out new.out)
 
-mod _ (old : Run) (code : Body) (ended : Run) (goes_on : Bool)
+mod _ (old : Run) (code : Body) (ended : Run) (goes_on : Bol)
     (did : Did (at (in_target old.self) old.terms old.out) code ended goes_on) where
   pub has_target : 0 < length ended.self.is_exited
   has_target = omega only (did.learns.2.by.follows.depth, length_next old.self.is_exited false)
 
-  pub did_inside : (left : Propagator) (is_exited : Bool)
+  pub did_inside : (left : Propagator) (is_exited : Bol)
       → ended.self ≡ record left { is_exited = left.is_exited ++ [ is_exited ] }
       → DidInside old code (at left ended.terms ended.out) goes_on is_exited
   did_inside left is_exited same =
@@ -294,7 +294,7 @@ mod _ (old : Run) (code : Body) (ended : Run) (goes_on : Bool)
                 counters = ready.is_ready.counters;
                 kept = ready.is_ready.kept;
               };
-              same_room = ready.same_room;
+              same_rom = ready.same_rom;
             },
               it.scope.1);
         tame = subst (StaysTame old.out new.out) depth it.tame;
@@ -309,7 +309,7 @@ no_arm_left record { on_true = None; keyed = []; otherwise = Some _; .. } never 
 no_arm_left record { on_true = None; keyed = []; otherwise = None; .. } _ = (refl, refl)
 
 -- The end of an arm.
-closed_if : (goes_on : Bool) (join : Join) (value : Maybe Operand) (more : List Local)
+closed_if : (goes_on : Bol) (join : Join) (value : Maybe Operand) (more : List Local)
     → IfSome join.only IsClosed
     → IfSome value IsClosed
     → IfSome (with_arm goes_on join value more).only IsClosed
@@ -319,7 +319,7 @@ closed_if true record { is_reached = false; .. } _ _ _ own = own
 
 pub arm_added :
     (first : Run) (code : Body) (outside : Outside) (value : Maybe Operand) (arms : Arms)
-    (now : Run) (goes_on : Bool) (was : InArm first code outside value arms now goes_on)
+    (now : Run) (goes_on : Bol) (was : InArm first code outside value arms now goes_on)
     (next : Arms) (facts : History) (out : Writer)
     → next.join ≡ with_arm goes_on arms.join value (drop outside.assignments now.self.assigned)
     → ((later earlier : List Event)
@@ -342,7 +342,7 @@ arm_added first _ outside value arms now goes_on was next facts _ joins events c
     let last = now.out.body in
     let takes = takes_arm was.earlier was.is_first was.others in
     let ready = was.did.scope.0 in
-    let room = was.same_room ∙ so_far.ready.same_room in
+    let rom = was.same_rom ∙ so_far.ready.same_rom in
     let join =
       joins
       ∙ ap (λ start. with_arm goes_on arms.join value (drop start now.self.assigned))
@@ -376,17 +376,17 @@ arm_added first _ outside value arms now goes_on was next facts _ joins events c
           counters = ready.is_ready.counters;
           kept = ready.is_ready.kept;
         };
-        same_room = ready.same_room ∙ room;
+        same_rom = ready.same_rom ∙ rom;
       };
       left = (rw takes at so_far.left).1;
       joined = rw joins (
           joined_if _ goes_on arms.join value _ so_far.joined (
             lists_dropped _ outside.assignments _
-              (rw (ready.same_room ∙ room) at ready.is_ready.assigned)));
+              (rw (ready.same_rom ∙ rom) at ready.is_ready.assigned)));
       closed = rw joins (closed_if goes_on arms.join value _ so_far.closed was.closed);
       scope =
           all_then _ (texts old) (body_of last) (next_text old last closes refl) so_far.scope
-            (rw room at (was.did.scope.1 (rw was.opens.inner tt)));
+            (rw rom at (was.did.scope.1 (rw was.opens.inner tt)));
       tame_left = (rw takes at so_far.tame_left).1;
       tame =
           tame_arm_added _ old last closes

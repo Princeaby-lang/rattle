@@ -7,7 +7,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Size
 use X86.Base.Size.{Size32Down, Size32Down-size}
 use X86.Config.Choice.{Choice}
-use X86.Init.{Bool, List, Nat, Option}
+use X86.Init.{Bol, List, Nat, Option}
 use X86.Machine.Guest.GuestNotice.{GuestNotice}
 use X86.Machine.Memory.{Fence, RmwKind, StoreKind}
 use X86.State.Apic.{Apic, ApicMessage}
@@ -25,7 +25,7 @@ Port-Value port = Bits (Size.bits (Size32Down-size port.width))
 pub data PlatformReq : Type 0 where
   -- Ask every processor to drop translations.
   invlpgb : (f : TlbFlush) → PlatformReq
-  -- Whether a shootdown that this processor asked for is still pending.
+  -- Whether a shotdown that this processor asked for is still pending.
   tlbsync : PlatformReq
   readMsr : (index : Bits 32) → PlatformReq
   writeMsr : (index : Bits 32) (v : Bits 64) → PlatformReq
@@ -47,7 +47,7 @@ PlatformReq-Ans (writeMsr _ _) = Unit
 PlatformReq-Ans (ipi _) = Unit
 PlatformReq-Ans (eoi _) = Unit
 PlatformReq-Ans (portOut _ _) = Unit
-PlatformReq-Ans tlbsync = Bool
+PlatformReq-Ans tlbsync = Bol
 PlatformReq-Ans (readMsr _) = Option (Bits 64)
 PlatformReq-Ans random = Option (Bits 64)
 PlatformReq-Ans (portIn port) = Port-Value port
@@ -69,9 +69,9 @@ pub data VirtReq : Type 0 where
 
 abbrev pub VirtReq-Ans : VirtReq → Type 0
 VirtReq-Ans (notify _) = Unit
-VirtReq-Ans (isRam _) = Bool
-VirtReq-Ans unflushed = Bool
-VirtReq-Ans (caches _) = Bool
+VirtReq-Ans (isRam _) = Bol
+VirtReq-Ans unflushed = Bol
+VirtReq-Ans (caches _) = Bol
 VirtReq-Ans logged = List PAddr
 
 -- What an instruction may ask of the rest of the machine. Each request is one step.
@@ -101,7 +101,7 @@ pub data Req : Type 0 where
 -- The type of the answer to each request.
 abbrev pub Req-Ans : Req → Type 0
 Req-Ans (any _) = Nat
-Req-Ans (choice _) = Bool
+Req-Ans (choice _) = Bol
 Req-Ans (translate _ _) = Translation
 Req-Ans (translatePhysical _ _) = Translation
 Req-Ans (fetch _) = Option (List Byte)

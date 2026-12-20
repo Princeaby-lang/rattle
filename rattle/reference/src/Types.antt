@@ -8,7 +8,7 @@ from Rattle.limits.specs.TheConstants use DEFAULT_SEARCH_DEPTH, TUPLE_WIDTH
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use compare_numbers
 from RattleReference.Prelude use
-    Bool, List, [], any, false, get_or, length, skip, suc, take, true, zero, ℕ, if◌then◌else◌, ◌*◌,
+    Bol, List, [], any, false, get_or, length, skip, suc, take, true, zero, ℕ, if◌then◌else◌, ◌*◌,
     ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌
 
 -- What inference may put for an unknown.
@@ -17,13 +17,13 @@ pub data Range : Type 0 where
 
 -- A comment lists the parts.
 pub data Head : Type 0 where
-  of_scalar : Mir.Ty → Head  -- `bool` and the numbers
+  of_scalar : Mir.Ty → Head  -- `bol` and the numbers
   of_char of_never of_tuple : Head
   of_reference : Access → Head  -- the pointee
-  of_pointer : (is_mutable : Bool) → Head
+  of_pointer : (is_mutable : Bol) → Head
   of_array : Head  -- the element and the length
   of_slice of_str : Head  -- only a place has these types
-  of_function : (is_unsafe : Bool) → Head  -- a tuple of the parameters, and the result
+  of_function : (is_unsafe : Bol) → Head  -- a tuple of the parameters, and the result
   of_named : (item : ℕ) → Head  -- a struct's or an enum's arguments
   -- A closure's type as a function or a coroutine's output, then the enclosing item's arguments.
   of_closure of_coroutine : (id : ℕ) → Head
@@ -70,7 +70,7 @@ leaf top = node top no_parts
 pattern abbrev pub reference_ty : Access → (pointee : Ty) → Ty
 reference_ty access pointee = node (of_reference access) (and_part pointee no_parts)
 
-pattern abbrev pub pointer_ty : (is_mutable : Bool) (pointee : Ty) → Ty
+pattern abbrev pub pointer_ty : (is_mutable : Bol) (pointee : Ty) → Ty
 pointer_ty is_mutable pointee = node (of_pointer is_mutable) (and_part pointee no_parts)
 
 pattern abbrev pub array_ty : (element count : Ty) → Ty
@@ -82,7 +82,7 @@ slice_ty element = node of_slice (and_part element no_parts)
 pattern abbrev pub tuple_ty : Parts → Ty
 tuple_ty fields = node of_tuple fields
 
-pattern abbrev pub function_ty : (is_unsafe : Bool) (parameters result : Ty) → Ty
+pattern abbrev pub function_ty : (is_unsafe : Bol) (parameters result : Ty) → Ty
 function_ty is_unsafe parameters result =
     node (of_function is_unsafe) (and_part parameters (and_part result no_parts))
 
@@ -120,7 +120,7 @@ code (of_trait n) = 70 + 8 * n
 code (of_unknown n range) =
     71 + 8 * (3 * n + elim range [ any_type ↦ 0 | any_integer ↦ 1 | any_float ↦ 2 ])
 code (of_scalar it) = elim it [
-  | Mir.bool ↦ 1
+  | Mir.bol ↦ 1
   | Mir.usize ↦ 2
   | Mir.isize ↦ 3
   | Mir.int k ↦ elim k [
@@ -158,20 +158,20 @@ code of_str = 34
 abbrev pub scalar_codes : ℕ
 scalar_codes = 20
 
-abbrev same_head : Head → Head → Bool
+abbrev same_head : Head → Head → Bol
 same_head a b = elim (code a + code b) [
   | zero ↦ elim (compare (leaf a) (leaf b)) [ yes _ ↦ true | no _ ↦ false ]
   | suc _ ↦ code a == code b
 ]
 
 abbrev mutual
-  pub same : Ty → Ty → Bool
+  pub same : Ty → Ty → Bol
   same (node a left) (node b right) = elim (same_head a b) [
     | true ↦ same_parts left right
     | false ↦ false
   ]
 
-  same_parts : Parts → Parts → Bool
+  same_parts : Parts → Parts → Bol
   same_parts no_parts no_parts = true
   same_parts (and_part a left) (and_part b right) = elim (same a b) [
     | true ↦ same_parts left right
@@ -179,7 +179,7 @@ abbrev mutual
   ]
   same_parts _ _ = false
 
-abbrev pub has_head : Head → Ty → Bool
+abbrev pub has_head : Head → Ty → Bol
 has_head top (node other _) = same_head top other
 
 mod _ {A : Type 0} (step : Head → List A → A) where
@@ -192,14 +192,14 @@ mod _ {A : Type 0} (step : Head → List A → A) where
     fold_parts no_parts = []
     fold_parts (and_part first rest) = fold first ∷ fold_parts rest
 
-abbrev pub mentions : (Head → Bool) → Ty → Bool
+abbrev pub mentions : (Head → Bol) → Ty → Bol
 mentions test = fold λ top below. test top || any (λ it. it) below
 
 -- It may still be any type.
-abbrev pub is_unknown : Ty → Bool
+abbrev pub is_unknown : Ty → Bol
 is_unknown τ = elim (head τ) [ of_unknown _ any_type ↦ true | _ ↦ false ]
 
-abbrev pub has_parameter : Ty → Bool
+abbrev pub has_parameter : Ty → Bol
 has_parameter = mentions (elim [ of_parameter _ ↦ true | _ ↦ false ])
 
 abbrev pub substitute : (arguments : List Ty) → Ty → Ty
@@ -252,8 +252,8 @@ tuple_fields τ = fields_around τ (inner_tuples τ)
 abbrev pub never : Ty
 never = leaf of_never
 
-abbrev pub bool : Ty
-bool = leaf (of_scalar Mir.bool)
+abbrev pub bol : Ty
+bol = leaf (of_scalar Mir.bol)
 
 abbrev pub char : Ty
 char = leaf of_char

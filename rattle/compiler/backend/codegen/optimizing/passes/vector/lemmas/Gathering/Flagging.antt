@@ -12,7 +12,7 @@ from Rattle.mid.types use BinOp, Cond, Inst, Operand, Reg-Type as Reg, Test-Type
 from Rattle.simplify_theory.specs.Uses use All, of_test
 from Rattle.vector.specs.Groups use Held, Splat, Wrote, group_of
 from Rattle.vector.specs.Lanes.Flags use
-    Decides, Differ, FlagBy, FlagLine, FlagMask, Flagged, IsFlag, Joins, flip_of, joined_of, room,
+    Decides, Differ, FlagBy, FlagLine, FlagMask, Flagged, IsFlag, Joins, flip_of, joined_of, rom,
     unlike
 from Rattle.vector.specs.Lemmas.Emitting.Splats use Splat-Carries
 from Rattle.vector.specs.Lemmas.Emitting.Writing use Wrote-map
@@ -30,17 +30,17 @@ from Rattle.vector_theory.specs.Lemmas.Carrying.Lanewise use Carries-same
 from Rattle.vector_theory.specs.Lemmas.Folding.Sums use value_of as said
 from Rattle.vector_theory.specs.Turns use gives
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use le_of_numerals
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Profs.Tests use le_of_numerals
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-byte_is : (x : Bool) → of_bool x ≡ cond x 1 0
+byte_is : (x : Bol) → of_bol x ≡ cond x 1 0
 byte_is true = refl
 byte_is false = refl
 
@@ -49,7 +49,7 @@ mod _ (σ : Scene) (μ : Moment σ) where
       → row < len_of σ.f σ.t
       → row_at σ.f σ.t row ≡ Inst.Set t d
       → (j : ℕ) → j < turns σ
-      → μ.F (suc j) d.id ≡ of_bool (test (μ.F (suc j)) t)
+      → μ.F (suc j) d.id ≡ of_bol (test (μ.F (suc j)) t)
   unfolding effect
   set-row row t d inside is j l = sym (
       ap said (
@@ -87,7 +87,7 @@ Lower σ w n a signs = (0 < n) × Flagged σ w (n - 1) a signs
 
 opened : (σ : Scene) (w : Width) (n : ℕ) (a : Operand) (signs : ℕ)
     → Flagged σ w n a signs
-    → FlagBy σ w (Lower σ w n) (room (n - 1)) a signs
+    → FlagBy σ w (Lower σ w n) (rom (n - 1)) a signs
 opened σ w zero a signs (r, u, is, writer, inl tests) = (r, u, is, writer, inl tests)
 opened σ w zero a signs (r, u, is, writer, inr (op, s, d, x, y, at, kind, px, py)) = absurd px
 opened σ w (suc n) a signs (r, u, is, writer, inl tests) = (r, u, is, writer, inl tests)
@@ -96,7 +96,7 @@ opened σ w (suc n) a signs (r, u, is, writer, inr (op, s, d, x, y, at, kind, px
     (r, u, is, writer, inr (op, s, d, x, y, at, kind, (omega, rw back px), (omega, rw back py)))
 
 pub closed : (σ : Scene) (w : Width) (n : ℕ) (a : Operand) (signs : ℕ)
-    → FlagBy σ w (Lower σ w n) (room (n - 1)) a signs
+    → FlagBy σ w (Lower σ w n) (rom (n - 1)) a signs
     → Flagged σ w n a signs
 closed σ w zero a signs (r, u, is, writer, inl tests) = (r, u, is, writer, inl tests)
 closed σ w zero a signs (r, u, is, writer, inr (op, s, d, x, y, at, kind, px, py)) =
@@ -118,7 +118,7 @@ mod _ (σ : Scene) (w : Width) (n signs : ℕ) where
       → Found σ.f σ.t
       → Flagged σ w n (Operand.Reg r) signs
       → Writer σ.f σ.t r (Option.some row)
-      → FlagLine σ w (Lower σ w n) (room (n - 1)) (row_at σ.f σ.t row) signs
+      → FlagLine σ w (Lower σ w n) (rom (n - 1)) (row_at σ.f σ.t row) signs
   flag_line row r found flag here =
       let (q, u, is, writer, line) = opened σ w n _ signs flag in
       let same : r ≡ q = cc is in
@@ -144,10 +144,10 @@ mod _ (σ : Scene) (w : Width) (P : Operand → ℕ → Type 0) (side signs : �
         subst (λ z. P z (signs / side)) same_y py)
 
 -- a test's sign as a bit
-pub sign_bit : (n : ℕ) (s : Bool) → n ≤ 3 → (eqb (of_bool s) 1 ≡ s) × (of_bool s < room n)
+pub sign_bit : (n : ℕ) (s : Bol) → n ≤ 3 → (eqb (of_bol s) 1 ≡ s) × (of_bol s < rom n)
 sign_bit n s few =
-    let some : (k : ℕ) → k ≤ 3 → 2 ≤ room k = λ k low.
-      elim k as (λ v. v ≤ 3 → 2 ≤ room v) [
+    let some : (k : ℕ) → k ≤ 3 → 2 ≤ rom k = λ k low.
+      elim k as (λ v. v ≤ 3 → 2 ≤ rom v) [
         | zero ↦ λ h. le_of_numerals tt
         | suc zero ↦ λ h. le_of_numerals tt
         | suc (suc zero) ↦ λ h. le_of_numerals tt
@@ -156,20 +156,20 @@ sign_bit n s few =
       ]
         low in
     let two = some n few in
-    elim s as (λ v. (eqb (of_bool v) 1 ≡ v) × (of_bool v < room n)) [
-      | true ↦ let one : 1 < room n = omega in (refl, one)
-      | false ↦ let none : 0 < room n = omega in (refl, none)
+    elim s as (λ v. (eqb (of_bol v) 1 ≡ v) × (of_bol v < rom n)) [
+      | true ↦ let one : 1 < rom n = omega in (refl, one)
+      | false ↦ let none : 0 < rom n = omega in (refl, none)
     ]
 
 -- the signs of two flags, side by side in one number
 pub packed : (n low high : ℕ)
     → n < 3
-    → low < room n
-    → high < room n
-    → ((low + room n * high) % room n ≡ low)
-      × ((low + room n * high) / room n ≡ high)
-      × (low + room n * high < room (n + 1))
-      × (room n ≤ 16)
+    → low < rom n
+    → high < rom n
+    → ((low + rom n * high) % rom n ≡ low)
+      × ((low + rom n * high) / rom n ≡ high)
+      × (low + rom n * high < rom (n + 1))
+      × (rom n ≤ 16)
 packed zero low high few l h =
     let l' : low < 2 = l in
     let h' : high < 2 = h in
@@ -195,7 +195,7 @@ packed (suc (suc (suc n))) low high few l h = absurd omega
 -- the mask says where the operation on the two flags gives 1, and it gives 0 elsewhere
 abbrev JoinIn : (σ : Scene) → Moment σ → Regs → Mask → BinOp → Size → Operand → Operand → Type 0
 JoinIn σ μ ρ m op c lhs rhs =
-    (t : ℕ → Bool) × Masks (turns σ) ρ m t
+    (t : ℕ → Bol) × Masks (turns σ) ρ m t
     × ((j : ℕ)
         → j < turns σ
         → bin op (size c) (truncate (size c) (value_of σ μ lhs j))
@@ -207,14 +207,14 @@ pub op_rules : (op : BinOp)
 op_rules op = (λ e. rw e refl, λ e. rw e refl)
 
 pub joined_pure :
-    (b b₁ b₂ b₃ : Body) (op : BinOp) (c : Size) (lhs rhs : Operand) (a : Bool) (x y m : Mask)
+    (b b₁ b₂ b₃ : Body) (op : BinOp) (c : Size) (lhs rhs : Operand) (a : Bol) (x y m : Mask)
     → Set b
     → Joins op
     → ((op ≡ BinOp.And → a ≡ true) × (op ≡ BinOp.Or → a ≡ false))
     → FlagMask b b₁ lhs x
     → FlagMask b₁ b₂ rhs y
     → Keeps b₂ b₃
-    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bool)
+    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bol)
         → Masks b₂.e.turns ρ x s
         → Masks b₂.e.turns ρ y t
         → Masks b₂.e.turns ρ' m (joined_of a s t))
@@ -239,7 +239,7 @@ joined_pure b b₁ b₂ b₃ op c lhs rhs a x y m set kind rules X Y keeps wrote
 
 -- the flag of a join, from the flags of its operands
 pub join_flag :
-    (b b₁ b₂ b₃ : Body) (row : ℕ) (op : BinOp) (c : Size) (r : Reg) (lhs rhs : Operand) (a : Bool)
+    (b b₁ b₂ b₃ : Body) (row : ℕ) (op : BinOp) (c : Size) (r : Reg) (lhs rhs : Operand) (a : Bol)
     (x y m : Mask)
     → Set b
     → row < len_of b.f.now b.t.now
@@ -250,7 +250,7 @@ pub join_flag :
     → FlagMask b₁ b₂ rhs y
     → Held b₃.e m.lanes
     → Keeps b₂ b₃
-    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bool)
+    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bol)
         → Masks b₂.e.turns ρ x s
         → Masks b₂.e.turns ρ y t
         → Masks b₂.e.turns ρ' m (joined_of a s t))
@@ -269,7 +269,7 @@ join_flag b b₁ b₂ b₃ row op c r lhs rhs a x y m set inside is kind rules X
 
 -- the bits of a join of two flags, made from its mask
 pub flags_made :
-    (b b₁ b₂ b₃ b₄ b₅ : Body) (op : BinOp) (c : Size) (lhs rhs : Operand) (a : Bool) (x y m : Mask)
+    (b b₁ b₂ b₃ b₄ b₅ : Body) (op : BinOp) (c : Size) (lhs rhs : Operand) (a : Bol) (x y m : Mask)
     (one r : Group)
     → Set b
     → Joins op
@@ -278,7 +278,7 @@ pub flags_made :
     → FlagMask b₁ b₂ rhs y
     → Held b₃.e m.lanes
     → Keeps b₂ b₃
-    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bool)
+    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bol)
         → Masks b₂.e.turns ρ x s
         → Masks b₂.e.turns ρ y t
         → Masks b₂.e.turns ρ' m (joined_of a s t))
@@ -286,7 +286,7 @@ pub flags_made :
     → Wrote b₃.e b₄.e (λ φ ρ ρ'. Splat ρ' one 1)
     → one.step ≡ 0
     → Keeps b₄ b₅
-    → Wrote b₄.e b₅.e (λ φ ρ ρ'. (t : ℕ → Bool) (f : ℕ → ℕ)
+    → Wrote b₄.e b₅.e (λ φ ρ ρ'. (t : ℕ → Bol) (f : ℕ → ℕ)
         → Masks b₄.e.turns ρ m t
         → Carries b₄.e.turns ρ (group_of one) f
         → Carries b₄.e.turns ρ' (group_of r) λ j. cond (t j) (f j) 0)
@@ -314,7 +314,7 @@ flags_made b b₁ b₂ b₃ b₄ b₅ op c lhs rhs a x y m one r set kind rules 
         got
 
 -- a test of a flag against 0
-flag_ne : (w : Width) (t : Bool) (v : ℕ)
+flag_ne : (w : Width) (t : Bol) (v : ℕ)
     → v ≡ cond t 1 0
     → compare Cond.Ne (width w) (truncate (width w) v) (truncate (width w) 0) ≡ t
 unfolding compare
@@ -327,7 +327,7 @@ flag_ne Width.W32 false v e = rw e refl
 flag_ne Width.W64 true v e = rw e refl
 flag_ne Width.W64 false v e = rw e refl
 
-flag_eq : (w : Width) (t : Bool) (v : ℕ)
+flag_eq : (w : Width) (t : Bol) (v : ℕ)
     → v ≡ cond t 1 0
     → compare Cond.Eq (width w) (truncate (width w) v) (truncate (width w) 0) ≡ not t
 unfolding compare
@@ -340,13 +340,13 @@ flag_eq Width.W32 false v e = rw e refl
 flag_eq Width.W64 true v e = rw e refl
 flag_eq Width.W64 false v e = rw e refl
 
-masks_same : (k : ℕ) (ρ : Regs) (m : Mask) (s t : ℕ → Bool)
+masks_same : (k : ℕ) (ρ : Regs) (m : Mask) (s t : ℕ → Bol)
     → ((j : ℕ) → j < k → s j ≡ t j)
     → Masks k ρ m s
     → Masks k ρ m t
 masks_same k ρ m s t same = Carries-same k ρ (group_of m.lanes) _ _ λ j l.
     ap
-      (λ (z : Bool).
+      (λ (z : Bol).
         truncate (width m.lanes.w) (ones_if (width m.lanes.w) (cond m.holds z (not z))))
       (same j l)
 
@@ -380,7 +380,7 @@ pub apart_pure : (b b₁ b₂ b₃ : Body) (lhs rhs : Operand) (x y m : Mask)
     → FlagMask b b₁ lhs x
     → FlagMask b₁ b₂ rhs y
     → Keeps b₂ b₃
-    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bool)
+    → Wrote b₂.e b₃.e (λ φ ρ ρ'. (s t : ℕ → Bol)
         → Masks b₂.e.turns ρ x s
         → Masks b₂.e.turns ρ y t
         → Masks b₂.e.turns ρ' m λ j. unlike (s j) (t j))
@@ -397,7 +397,7 @@ apart_pure b b₁ b₂ b₃ lhs rhs x y m set X Y keeps wrote =
       p.1.0, rw count at (q p.0.0 p.1.0 (rw count p.0.1) (rw count p.1.1)),
       λ j l. (p.0.2 j l, p.1.2 j l))
 
-flags_ne : (w : Width) (s t : Bool) (u v : ℕ)
+flags_ne : (w : Width) (s t : Bol) (u v : ℕ)
     → u ≡ cond s 1 0
     → v ≡ cond t 1 0
     → compare Cond.Ne (width w) (truncate (width w) u) (truncate (width w) v) ≡ unlike s t
@@ -419,7 +419,7 @@ flags_ne Width.W64 true false u v d e = rw (d, e) refl
 flags_ne Width.W64 false true u v d e = rw (d, e) refl
 flags_ne Width.W64 false false u v d e = rw (d, e) refl
 
-flags_eq : (w : Width) (s t : Bool) (u v : ℕ)
+flags_eq : (w : Width) (s t : Bol) (u v : ℕ)
     → u ≡ cond s 1 0
     → v ≡ cond t 1 0
     → compare Cond.Eq (width w) (truncate (width w) u) (truncate (width w) v) ≡ not (unlike s t)

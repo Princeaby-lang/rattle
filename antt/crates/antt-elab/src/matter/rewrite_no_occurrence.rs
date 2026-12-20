@@ -18,7 +18,7 @@ pub enum Finding in RewriteNoOccurrence {
         definition: NamedItem,
         /// The tactic stands where nothing unfolds: in a declaration's own signature, in a `data` or `record` declaration, or in the parameters of a `mod _` block. Else it stands
         /// in a function's body; the signature of a `where`-bound function counts as the body around it.
-        in_a_signature: bool,
+        in_a_signature: bol,
     },
 }
 }

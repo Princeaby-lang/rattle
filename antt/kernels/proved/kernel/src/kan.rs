@@ -192,7 +192,7 @@ pub fn ground(m: &mut M, g: &G, cx: T, v: T) -> T {
 }
 
 /// The tube under a clause and at a new dimension: as a `ground` tree, or else in head form.
-fn tube_at(m: &mut M, g: &G, clause: T, tube: T, whole: bool) -> T {
+fn tube_at(m: &mut M, g: &G, clause: T, tube: T, whole: bol) -> T {
     let row = knot::opened(m, g, clause, tube);
     let cx = before(m, clause, top(row));
     let it = generic(m, g, cx, row, above(top(row), cx));
@@ -204,7 +204,7 @@ fn tube_at(m: &mut M, g: &G, clause: T, tube: T, whole: bool) -> T {
 }
 
 /// Under each of the clauses the tube is this `whole` tree, or else has this CON's constructor.
-fn tubes_match(m: &mut M, g: &G, clauses: T, tube: T, like: T, whole: bool) -> bool {
+fn tubes_match(m: &mut M, g: &G, clauses: T, tube: T, like: T, whole: bol) -> bol {
     let mut k = 0;
     while k < len(clauses) {
         let it = tube_at(m, g, kid(clauses, k), tube, whole);
@@ -234,7 +234,7 @@ fn hcom_con(m: &mut M, g: &G, v: T, d: T, ty: T, cap: T) -> T {
 }
 
 /// A numeral, of a declaration whose successor has one recursive field that is composed by `hcom`.
-fn is_numeral(d: T, v: T) -> bool {
+fn is_numeral(d: T, v: T) -> bol {
     if tag(v) != NAT && tag(v) != BIG {
         return false;
     }
@@ -247,7 +247,7 @@ fn is_numeral(d: T, v: T) -> bool {
         && aux(kid(marks, 0)) == 0
 }
 
-fn fields_stay(m: &mut M, g: &G, cx: T, rt: T, marks: T, t: T) -> bool {
+fn fields_stay(m: &mut M, g: &G, cx: T, rt: T, marks: T, t: T) -> bol {
     let mut k = 0;
     while k < len(t) {
         if aux(kid(marks, k)) != 0 {
@@ -263,7 +263,7 @@ fn fields_stay(m: &mut M, g: &G, cx: T, rt: T, marks: T, t: T) -> bool {
     true
 }
 
-fn stays_anew(m: &mut M, g: &G, cx: T, ty: T, t: T) -> bool {
+fn stays_anew(m: &mut M, g: &G, cx: T, ty: T, t: T) -> bol {
     if advice::tick(&mut m.adv, 1) {
         return false;
     }
@@ -283,7 +283,7 @@ fn stays_anew(m: &mut M, g: &G, cx: T, ty: T, t: T) -> bool {
 }
 
 /// If the cap and the tube of a composite in `ty` are the tree `t`, then G1 gives `t` in the end.
-pub fn stays(m: &mut M, g: &G, cx: T, ty: T, t: T) -> bool {
+pub fn stays(m: &mut M, g: &G, cx: T, ty: T, t: T) -> bol {
     let cx = cof::narrow(cx, marks(ty));
     if !is_none(store::get(&m.memo, MEMO_STAYS, cx, ty, t, none())) {
         return true;

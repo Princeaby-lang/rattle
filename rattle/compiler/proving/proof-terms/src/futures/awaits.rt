@@ -120,11 +120,11 @@ impl<'a> Builder<'a> {
     pub(crate) fn learn_canceled(&mut self, value: Typed<'a>, dropped: Expr<'a>) {
         if let Some(it) = self.promise_of(value.term) {
             let (x, entry) = (self.exprs, self.begin_entry("canceled"));
-            let proof = x.apply(
+            let prof = x.apply(
                 x.field(x.field(it.kept, "cancels"), "canceled"),
                 &[it.future, it.reached, dropped],
             );
-            self.add_part(entry, "", x.field(it.clauses, "canceled"), proof);
+            self.add_part(entry, "", x.field(it.clauses, "canceled"), prof);
         }
     }
 
@@ -181,7 +181,7 @@ impl<'a> Builder<'a> {
             let own = if method == "finish" {
                 x.call("from_empty", &[x.apply(x.field(keeps, "1"), &[cause])])
             } else {
-                let promised = x.call("panics_too", &[x.field(keeps, "1"), cause]);
+                let promised = x.call("panics_to", &[x.field(keeps, "1"), cause]);
                 self.promised_panic(it, called, name, promised)
             };
             self.by_panics(x.function(&["cause"], own))
@@ -208,7 +208,7 @@ impl<'a> Builder<'a> {
     fn promised_end(&mut self, it: Promise<'a>, called: &Called<'a>, name: &str) -> Expr<'a> {
         let promised = self.promised_clause(it, "total_if");
         match self.ends_by_default(called) {
-            Some(proof) => promised.forward(self.exprs, proof),
+            Some(prof) => promised.forward(self.exprs, prof),
             None => self.ask_if_total(&format!("{name}-ends"), Typed::fixed(promised.term)),
         }
     }
@@ -222,8 +222,8 @@ impl<'a> Builder<'a> {
     ) -> Expr<'a> {
         let promised = self.panics(self.promised_clause(it, "allows"));
         let decoded = promised.backward(self.exprs, cause);
-        if let Some(proof) = self.panics_by_default(called, decoded) {
-            return proof;
+        if let Some(prof) = self.panics_by_default(called, decoded) {
+            return prof;
         }
 
         let passes_panic = self.ask_passes_panic(name, Typed::fixed(promised.term));
@@ -429,7 +429,7 @@ impl<'a> Builder<'a> {
         self.show(x.at(one_poll));
 
         let afterwards = self.state.copy();
-        self.state.rest.proof = one_poll;
+        self.state.rest.prof = one_poll;
         let (model, own_name, context, waited) = (
             self.assume("now"),
             self.assume("name"),
@@ -514,25 +514,25 @@ impl<'a> Builder<'a> {
         let polled = self.add_fact(entry, "polled", claim, x.field(waited, "0"));
         if let Some(promise) = waiting.promise {
             let reached = x.apply(polled, &[promise.future, promise.reached]);
-            let proof = x.apply(
+            let prof = x.apply(
                 x.field(x.field(promise.kept, "promises"), "ensures"),
                 &[last.typed.term, result.typed.term, reached],
             );
-            let (claim, proof) = match promise.lone {
+            let (claim, prof) = match promise.lone {
                 Some(clause) => {
                     let claim = x.apply(clause, &[result.typed.term]);
                     let named = x.record(Braces::Telescope, &[(x.common(FIRST_ENSURES), claim)]);
                     (
                         x.record(Braces::Telescope, &[(x.common("lower"), named)]),
-                        x.lifted(x.value(&[(FIRST_ENSURES, x.lowered(proof))])),
+                        x.lifted(x.value(&[(FIRST_ENSURES, x.lowered(prof))])),
                     )
                 }
                 None => (
                     x.apply(x.field(promise.clauses, "ensures"), &[result.typed.term]),
-                    proof,
+                    prof,
                 ),
             };
-            self.add_part(entry, "ensures", claim, proof);
+            self.add_part(entry, "ensures", claim, prof);
             self.promises.push(Promise {
                 future: last.typed.term,
                 clauses: promise.clauses,
@@ -710,15 +710,15 @@ impl<'a> Builder<'a> {
                 steps,
             ],
         );
-        let proof = x.function(
+        let prof = x.function(
             &["sizes", "ends", "models", "now", "known", "waited"],
-            x.add(Node::LemmaProof(first_entry, x.at(rest.proof))),
+            x.add(Node::LemmaProf(first_entry, x.at(rest.prof))),
         );
         let lemma = self.declare_inner(
             &format!("from-{label}"),
             Role::Lemma,
             x.pi(needs, self.needs_type(), ty),
-            x.lambda(needs, x.pair(proof, x.at(rest.lemmas))),
+            x.lambda(needs, x.pair(prof, x.at(rest.lemmas))),
         );
 
         self.polling.cancels.push(x.apply(lemma, &[x.bound(needs)]));
@@ -746,7 +746,7 @@ impl<'a> Builder<'a> {
     }
 }
 
-/// A proof of `poll`'s `ensures`, for a future that keeps the default `suspends`. `reached` gives some
+/// A prof of `poll`'s `ensures`, for a future that keeps the default `suspends`. `reached` gives some
 /// start that reaches the new value.
 pub(crate) fn polled<'a>(x: &'a Exprs, advances: Expr<'a>, reached: Expr<'a>) -> Expr<'a> {
     x.value(&[

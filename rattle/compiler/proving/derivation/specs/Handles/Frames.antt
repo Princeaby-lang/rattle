@@ -6,20 +6,20 @@
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Ranges use AwaitIn, HasKeys, HasPlace, HasPoint, Leads
 from Rattle.body.types use handle-Body as Body
-from Rattle.derivation.specs.Handles.Chooser use CanWalkIn, Grows, HasStart, IsFor, TablesGrow
+from Rattle.derivation.specs.Handles.Choser use CanWalkIn, Grows, HasStart, IsFor, TablesGrow
 from Rattle.derivation.specs.Handles.Input use body_of
-from Rattle.derivation.specs.Handles.Lookups use ArmsFit
+from Rattle.derivation.specs.Handles.Lokups use ArmsFit
 from Rattle.derivation.specs.Handles.Tables use most, origin_needs
 from Rattle.derivation.specs.Handles.Walk use HasContext
-from Rattle.derivation.specs.Types.Chooser use Chooser
-from Rattle.derivation.specs.Types.ChooserControlIteration use Iteration
-from Rattle.derivation.specs.Types.ChooserControlSwitch use Switch
-from Rattle.derivation.specs.Types.ChooserControlWaiting use Waiting
-from Rattle.derivation.specs.Types.ChooserInput use Input
-from Rattle.derivation.specs.Types.ChooserNestingFrame use Frame
-from Rattle.derivation.specs.Types.ChooserNestingRest use Rest
+from Rattle.derivation.specs.Types.Choser use Choser
+from Rattle.derivation.specs.Types.ChoserControlIteration use Iteration
+from Rattle.derivation.specs.Types.ChoserControlSwitch use Switch
+from Rattle.derivation.specs.Types.ChoserControlWaiting use Waiting
+from Rattle.derivation.specs.Types.ChoserInput use Input
+from Rattle.derivation.specs.Types.ChoserNestingFrame use Frame
+from Rattle.derivation.specs.Types.ChoserNestingRest use Rest
 from Rattle.derivation.types use
-    chooser-control-Waiting as Waiting-variants, chooser-nesting-Ending as Ending
+    choser-control-Waiting as Waiting-variants, choser-nesting-Ending as Ending
 from Rattle.stack.specs.Machine use Contract
 from RattleGenerated.Prelude use ⊤
 from RattleLemmas.Options use ForSome, MatchOption
@@ -30,12 +30,12 @@ from std.Path use ◌≡◌
 
 abbrev pub own_targets : Waiting → ℕ
 own_targets (Waiting-variants.Block _) = 1
-own_targets (Waiting-variants.Loop _) = 1
+own_targets (Waiting-variants.Lop _) = 1
 own_targets _ = 0
 
 -- How many of the steps so far are sure to stay.
 abbrev pub kept_by : (step_count : ℕ) → Waiting → ℕ
-kept_by _ (Waiting-variants.Loop it) = it.start.step
+kept_by _ (Waiting-variants.Lop it) = it.start.step
 kept_by step_count _ = step_count
 
 abbrev pub kept_at_end : (step_count : ℕ) → Ending → ℕ
@@ -53,14 +53,14 @@ CanEnd point_count _ _ (Ending.Attempt it) =
     × ForSome it.outer λ cause. cause.point.field-0 < point_count
 CanEnd _ _ _ _ = ⊤
 
-abbrev pub Leaves : (old : Chooser) → Waiting → (new : Chooser) → Type 0
+abbrev pub Leaves : (old : Choser) → Waiting → (new : Choser) → Type 0
 Leaves old waiting new =
     TablesGrow old new
     × (vec_len new.targets + own_targets waiting ≡ vec_len old.targets)
     × (kept_by (vec_len old.steps) waiting ≤ vec_len new.steps)
 
 mod _ (input : Input) where
-  abbrev pub HasSwitch : Chooser → Switch → Type 0
+  abbrev pub HasSwitch : Choser → Switch → Type 0
   HasSwitch now it =
       HasStart now it.start
       × HasContext now.out it.before
@@ -68,11 +68,11 @@ mod _ (input : Input) where
       × CanWalkIn input now it.otherwise
       × HasPlace (body_of input) it.place
       × All (HasKeys (body_of input)) it.arms.now
-      × ArmsFit (body_of input) input.lookups.now it.place it.arms.now
+      × ArmsFit (body_of input) input.lokups.now it.place it.arms.now
       × (length it.arms.now ≤ 4294967295)
       × (it.listed ≤ it.begun * 4294967295)
 
-  abbrev pub HasIteration : Chooser → Iteration → Type 0
+  abbrev pub HasIteration : Choser → Iteration → Type 0
   HasIteration now it =
       HasStart now it.start
       × HasContext now.out it.entry
@@ -81,7 +81,7 @@ mod _ (input : Input) where
       × CanWalkIn input now it.body
       × (0 < vec_len now.targets)
 
-  abbrev pub CanGoOn : Chooser → Waiting → Type 0
+  abbrev pub CanGoOn : Choser → Waiting → Type 0
   CanGoOn _ (Waiting-variants.Scope _) = ⊤
   CanGoOn now (Waiting-variants.OnTrue start before on_false) =
       HasStart now start × HasContext now.out before × CanWalkIn input now on_false
@@ -89,14 +89,14 @@ mod _ (input : Input) where
   CanGoOn now (Waiting-variants.Arm it) = HasSwitch now it
   CanGoOn now (Waiting-variants.Otherwise start) = HasStart now start
   CanGoOn now (Waiting-variants.Block start) = HasStart now start × (0 < vec_len now.targets)
-  CanGoOn now (Waiting-variants.Loop it) = HasIteration now it
+  CanGoOn now (Waiting-variants.Lop it) = HasIteration now it
   CanGoOn now (Waiting-variants.Cancel start before it slots) =
       HasStart now start
       × HasContext now.out before
       × AwaitIn (body_of input) it
       × (most origin_needs slots ≤ now.out.lifetimes)
 
-  abbrev pub Waits : (old new : Chooser) → Body × Waiting → Type 0
+  abbrev pub Waits : (old new : Choser) → Body × Waiting → Type 0
   Waits old new inner =
       TablesGrow old new
       × (vec_len new.targets ≡ vec_len old.targets + own_targets inner.1)
@@ -104,11 +104,11 @@ mod _ (input : Input) where
       × CanWalkIn input new inner.0
       × CanGoOn new inner.1
 
-  abbrev pub Enters : (old new : Chooser) → Option (Body × Waiting) → Type 0
+  abbrev pub Enters : (old new : Choser) → Option (Body × Waiting) → Type 0
   Enters old new inner = MatchOption inner (Grows old new) (Waits old new)
 
   abbrev pub GoesOnFrom :
-      (old : Chooser) → Waiting → (new : Chooser) → Option (Body × Waiting) → Type 0
+      (old : Choser) → Waiting → (new : Choser) → Option (Body × Waiting) → Type 0
   GoesOnFrom old waiting new next = MatchOption next (Leaves old waiting new) λ inner.
       TablesGrow old new
       × (vec_len new.targets + own_targets waiting ≡ vec_len old.targets + own_targets inner.1)
@@ -116,13 +116,13 @@ mod _ (input : Input) where
       × CanWalkIn input new inner.0
       × CanGoOn new inner.1
 
-abbrev pub CanStartAt : Chooser → Rest → Type 0
+abbrev pub CanStartAt : Choser → Rest → Type 0
 CanStartAt now rest =
     IsFor rest.input.now now
     × Leads (body_of rest.input.now) (vec_len now.targets) rest.next.field-0 rest.end.field-0
 
 -- `old` is from the start of the body around the statement.
-abbrev pub HasFrame : (old now : Chooser) → Frame → Type 0
+abbrev pub HasFrame : (old now : Choser) → Frame → Type 0
 HasFrame old now frame =
     let kept = kept_by (vec_len now.steps) frame.waiting in
     TablesGrow old now
@@ -133,7 +133,7 @@ HasFrame old now frame =
     × CanEnd now.point_count kept now.changes.len frame.ending
     × CanStartAt old frame.rest
 
-abbrev pub walking : Contract {0} Chooser Rest Frame ⊤
+abbrev pub walking : Contract {0} Choser Rest Frame ⊤
 walking = record {
   Pre = CanStartAt;
   Post = λ old _ new _. Grows old new;

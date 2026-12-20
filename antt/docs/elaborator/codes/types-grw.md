@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/elab/forms/grw.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -20,7 +20,7 @@ Why an entry's type has the shape of no kind of entry.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `carries-a-proof-under-its-own-argument` | `CarriesAProofUnderItsOwnArgument` | it carries a proof under an argument of its own | none |
+| `carries-a-prof-under-its-own-argument` | `CarriesAProfUnderItsOwnArgument` | it carries a prof under an argument of its own | none |
 | `ends-in-no-relation` | `EndsInNoRelation` | it ends in no relation applied to two sides | none |
 | `fits-everything` | `FitsEverything` | both its sides are bare variables, and it is no transitivity | none |
 
@@ -41,7 +41,7 @@ A congruence that fitted a place, and could not be used there.
 | Field | Type | What it is |
 |---|---|---|
 | `congruence` | `Quoted` |  |
-| `back` | `bool` | its right side is the one that was tried, and it fitted: only the side that the wanted proof starts from is tried |
+| `back` | `bol` | its right side is the one that was tried, and it fitted: only the side that the wanted prof starts from is tried |
 | `place` | `ShownTerm` |  |
 | `fell_at` | `WhereItFell` |  |
 

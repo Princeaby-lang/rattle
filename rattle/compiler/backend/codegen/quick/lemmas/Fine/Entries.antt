@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Fine use AreFine, IsTest, Makes, MayFollow, Refines
-from Rattle.flat.specs.Internal.Shape use IsRoom
+from Rattle.flat.specs.Internal.Shape use IsRom
 from Rattle.flat.specs.Lemmas.Fine.Adding use
     any_side, follows_grows, log_grows, makes_after, makes_by, marker_may_follow, refines_itself,
     refines_tables, same_sides_known, side_grows
@@ -20,7 +20,7 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.object.types use symbol-Symbol as Symbol
 from RattleLists.Elements use front_or_end, is_below, still_at
 from native.List use length, length-append
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use [], append-nil
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -30,18 +30,18 @@ mod _ (old new : Builder) (fine : AreFine old) where
       (symbol : Symbol) (result : ℕ) → AddsSymbol old new symbol result → Refines old new
   symbol_refines symbol result added =
       refines_alike old new (builds_symbol old new symbol result added).follows
-        (rw added.keeps refl, rw added.keeps fine.rooms) fine
+        (rw added.keeps refl, rw added.keeps fine.roms) fine
 
   pub label_refines : (result : ℕ) → AddsLabel old new result → Refines old new
   label_refines result added =
       let follows = (builds_label old new result added).follows in
       refines_tables follows (rw added.keeps (refl, λ reached. reached)) fine
         (same_sides_known (follows_grows follows) (rw added.keeps (refl, refl)) fine.sides,
-          rw added.keeps fine.rooms)
+          rw added.keeps fine.roms)
         (label_opens old new result added false)
 
   pub variable_refines :
-      (is_float : Bool) (result : ℕ) → AddsVariable old new is_float result → Refines old new
+      (is_float : Bol) (result : ℕ) → AddsVariable old new is_float result → Refines old new
   variable_refines is_float result added =
       let follows = (builds_variable old new is_float result added).follows in
       let grows = follows_grows follows in
@@ -57,7 +57,7 @@ mod _ (old new : Builder) (fine : AreFine old) where
               log_grows grows it.variable it.value
                 (fine.sides.logged index it (rw added.keeps at found));
         },
-          rw added.keeps fine.rooms)
+          rw added.keeps fine.roms)
         (variable_opens old new is_float result added false)
 
   pub jump_refines : (label : ℕ) → label < 2 ^ 32 → Jumps old new label → Refines old new
@@ -68,10 +68,10 @@ mod _ (old new : Builder) (fine : AreFine old) where
 pub object_makes : (old new : Builder) (size align result : ℕ)
     → AreFine old
     → (new.scope < 2 ^ 32)
-      × IsRoom (length old.objects) (record { size = size; align = align; outer = old.scope })
+      × IsRom (length old.objects) (record { size = size; align = align; outer = old.scope })
     → AddsObject old new size align result
     → Makes old new false result
-object_makes old new _ _ result fine (small, room) added =
+object_makes old new _ _ result fine (small, rom) added =
     let middle = record old { objects = new.objects; scope = new.scope } in
     let more : length new.objects ≡ length old.objects + 1 =
       ap length added.adds ∙ length-append old.objects _ in
@@ -81,8 +81,8 @@ object_makes old new _ _ result fine (small, room) added =
     let first =
       refines_alike old middle follows (refl,
           λ object it _ found. elim (front_or_end old.objects _ object (rw added.adds at found)) [
-            | inl there ↦ fine.rooms object it (is_below old.objects object there) there
-            | inr (is_last, is_new) ↦ rw (is_last, ← is_new) room
+            | inl there ↦ fine.roms object it (is_below old.objects object there) there
+            | inr (is_last, is_new) ↦ rw (is_last, ← is_new) rom
           ])
         fine in
     let any = made_of middle 0 (any_side middle first.are_fine false).is_there in

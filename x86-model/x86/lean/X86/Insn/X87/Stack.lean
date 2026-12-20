@@ -21,9 +21,9 @@ def setX87 (f : X87 → X87) : Sem Unit := modifyRegs fun r => { r with x87 := f
 def setX87Status (f : X87Status → X87Status) : Sem Unit :=
   setX87 fun s => { s with status := f s.status }
 
-def setC1 (b : Bool) : Sem Unit := setX87Status fun s => { s with c1 := b }
+def setC1 (b : Bol) : Sem Unit := setX87Status fun s => { s with c1 := b }
 
-def setC2 (b : Bool) : Sem Unit := setX87Status fun s => { s with c2 := b }
+def setC2 (b : Bol) : Sem Unit := setX87Status fun s => { s with c2 := b }
 
 def undefineC3C0 : Sem Unit := do
   let x ← anyBits 2
@@ -31,11 +31,11 @@ def undefineC3C0 : Sem Unit := do
 
 def undefineC3C2C0 : Sem Unit := do
   undefineC3C0
-  setC2 (← anyBool)
+  setC2 (← anyBol)
 
 def undefineAllCodes : Sem Unit := do
   undefineC3C2C0
-  setC1 (← anyBool)
+  setC1 (← anyBol)
 
 def recordX87Exceptions (es : List FloatException) : Sem Unit :=
   setX87Status fun s => { s with raised := s.raised.adding es }
@@ -45,7 +45,7 @@ def Rounded.report {n : Nat} (r : Rounded n) : Sem (Bits n) := do
   when r.up (setC1 true)
   pure r.value
 
-def recordStackFault (overflow : Bool) : Sem Unit := do
+def recordStackFault (overflow : Bol) : Sem Unit := do
   recordX87Exceptions [.invalid]
   setX87Status fun s => { s with stackFault := true, c1 := overflow }
 

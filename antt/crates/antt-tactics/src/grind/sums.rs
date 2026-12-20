@@ -4,7 +4,7 @@
 //! Numbers as sums over atoms, and the laws of `-`, `min` and `max` as closed terms. What a term adds up to does not depend on the case.
 
 use super::Search;
-use super::proof::{Of, P, Pf};
+use super::prof::{Of, P, Pf};
 use super::terms::{Head, N};
 use crate::int::Int;
 use crate::linear::{Answer, Block, Constraint, Refutation, decide};
@@ -125,8 +125,8 @@ pub fn a_law(tc: &mut Tc, kit: &mut Kit, op: K, which: usize) -> Tm {
                     .iter()
                     .map(|&x| side(tc, kit, [&[0], &[1], &[2]][x as usize], under + 2)),
             );
-            let proofs = Vec::from_iter(it.facts.iter().map(|&k| tc.m.out().var([1, 0, 2][k])));
-            tc.app(it.term, &[atoms, proofs].concat())
+            let profs = Vec::from_iter(it.facts.iter().map(|&k| tc.m.out().var([1, 0, 2][k])));
+            tc.app(it.term, &[atoms, profs].concat())
         };
         let body = match case {
             None => order(tc, kit, [low, high]),
@@ -153,8 +153,8 @@ pub fn a_law(tc: &mut Tc, kit: &mut Kit, op: K, which: usize) -> Tm {
     tc.mk(antt_values::Node::The(ty, body))
 }
 
-/// A proof of the order `goal` from these equations and orders over three atoms.
-fn an_order(tc: &mut Tc, kit: &mut Kit, given: &[(bool, [Side; 2])], goal: [Side; 2]) -> Written {
+/// A prof of the order `goal` from these equations and orders over three atoms.
+fn an_order(tc: &mut Tc, kit: &mut Kit, given: &[(bol, [Side; 2])], goal: [Side; 2]) -> Written {
     let mut exs = Exs::default();
     let vars = [0, 1, 2].map(|x| exs.mk(Node::At(x)));
     let mut says = |eq, both: [Side; 2]| {
@@ -200,8 +200,8 @@ fn an_order(tc: &mut Tc, kit: &mut Kit, given: &[(bool, [Side; 2])], goal: [Side
     refutation(tc, kit, &asked, &it)
 }
 
-/// A proof of ⊥ from facts (whether an equation, the sides, a factor) whose sum with these factors is absurd.
-pub fn added_up(tc: &mut Tc, kit: &mut Kit, exs: &Exs, all: &[(bool, Ex, Ex, i128)]) -> Written {
+/// A prof of ⊥ from facts (whether an equation, the sides, a factor) whose sum with these factors is absurd.
+pub fn added_up(tc: &mut Tc, kit: &mut Kit, exs: &Exs, all: &[(bol, Ex, Ex, i128)]) -> Written {
     let facts = &Vec::from_iter(all.iter().map(|&(eq, a, b, _)| Says { eq, a, b }));
     let clash = Vec::from_iter(all.iter().map(|it| Int::from(it.3)).enumerate());
     let (given, claims, rows) = (all.len(), Vec::new(), &|k| vec![(k, Int::ONE)]);

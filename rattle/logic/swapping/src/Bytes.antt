@@ -20,15 +20,15 @@ from RattleSep.Memory {𝓁} use byte_split
 from RattleSep.Places.Padding {𝓁} use Halves
 from RattleSep.Places.Runs {𝓁} use
     byte_rejoin, each_append, each_cut, each_merged, each_parted, offset_twice
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleSwapping.Reading use Alike, Spelled
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -70,12 +70,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Alike p.address size m other
       → numbers_at q p size m ⊢ numbers_at q p size other
   numbers_alike _ p _ same = for_each λ z.
-      choosing _
+      chosing _
         (z.0, λ k less. z.1 k less ∙ ap some (same (p.address + k) omega (omega only less))) itself
 
   pub no_numbers : (q : Share) (p : Pointer) (m : Memory) → emp ⊢ numbers_at q p 0 m
   unfolding bytes_at
-  no_numbers _ _ _ = choosing _ (λ _. uninit, λ _ less. absurd (omega only less)) itself
+  no_numbers _ _ _ = chosing _ (λ _. uninit, λ _ less. absurd (omega only less)) itself
 
   pub numbers_cut : (q : Share) (p : Pointer) (a b : ℕ) (m : Memory)
       → numbers_at q p (a + b) m ⊢ numbers_at q p a m ∗ numbers_at q (offset_by p a) b m
@@ -86,8 +86,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ∙ ap (λ x. Option.some (m x % 256)) {x = p.address + (a + k)} {y = p.address + a + k}
             omega in
       each_cut a b (λ i. byte_at q (offset_by p i) (z.0 i))
-      ⨾ mono (choosing _ (z.0, λ k less. z.1 k (omega only less)) itself) (
-          choosing _ (λ j. z.0 (a + j), later)
+      ⨾ mono (chosing _ (z.0, λ k less. z.1 k (omega only less)) itself) (
+          chosing _ (λ j. z.0 (a + j), later)
             (each_mono b _ _
               λ j _. along (λ r. byte_at q r (z.0 (a + j))) (sym (offset_twice p a j))))
 
@@ -98,7 +98,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     from [ "front", "rear" ]
     x ← obtain "front" itself
     y ← obtain "rear" itself
-    let pick = λ (k : ℕ) (is_early : Bool). cond is_early (x.0 k) (y.0 (k - a))
+    let pick = λ (k : ℕ) (is_early : Bol). cond is_early (x.0 k) (y.0 (k - a))
     let xs : Bytes = λ k. pick k (ltb k a)
     let early : (k : ℕ) → k < a → x.0 k ≡ xs k =
         λ k less. ap (pick k) {x = true} {y = ltb k a} (grind only less)
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ]
     let at = λ (i : ℕ). byte_at q (offset_by p i) (xs i)
     exact [ "front", "rear" ] (
-        choosing _ (xs, each)
+        chosing _ (xs, each)
           (mono (same_bytes q p a x.0 xs early) (
               each_mono b _ (λ j. at (a + j))
                 λ j _.
@@ -131,12 +131,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   numbers_halve p size m = record {
     split = λ q. for_each λ z.
         each_parted size _ _ _ (λ i _. byte_split q (offset_by p i) (z.0 i))
-        ⨾ mono (choosing _ z itself) (choosing _ z itself);
+        ⨾ mono (chosing _ z itself) (chosing _ z itself);
     join = λ q. by do
       from [ "one", "other" ]
       x ← obtain "one" itself
       y ← obtain "other" itself
       exact [ "one", "other" ] (
-          choosing _ x
+          chosing _ x
             (each_merged size _ _ _ λ i _. byte_rejoin q (offset_by p i) (x.0 i) (y.0 i)));
   }

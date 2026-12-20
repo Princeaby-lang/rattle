@@ -14,23 +14,23 @@ from Rattle.flat.specs.Open use
 from Rattle.flat.specs.View use IsNumbered, number_of, program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Knowledge as Knowledge, builder-Target as Target
-from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_loop, kind_at, op_at
+from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_label, is_lop, kind_at, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use IsDead, is_landing, is_set_of, kept
 from Rattle.flat_rules.specs.Lemmas.Giving use found_at
 from Rattle.flat_stages.specs.Building use Begins
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-append
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- ## Looking back
+-- ## Loking back
 
 pub begins_earlier : {old new : Builder} {whole : Program}
     → Follows old new
@@ -100,7 +100,7 @@ floats_then _ _ _ early late variable known found =
     let (middle, there, same) = early variable known found in
     let (last, here, also) = late variable middle there in (last, here, also ∙ same)
 
-pub same_header : (b : Builder) {ops : List Op} {is_reached : Bool}
+pub same_header : (b : Builder) {ops : List Op} {is_reached : Bol}
     → KeepsHeader b (record b { ops = ops; is_reached = is_reached })
 same_header _ = record {
   objects = refl;
@@ -163,11 +163,11 @@ follows_push old new more pushes floats header =
     follows_pushes old new more pushes floats
       (λ _ _ found. rw header.objects found, λ _ _ found. rw header.symbols found)
 
--- ## Looking ahead
+-- ## Loking ahead
 
 abbrev pub Opens : (old new : Builder) → Type 0
 Opens old new =
-    (is_checked : Bool) (whole : Program)
+    (is_checked : Bol) (whole : Program)
     → IsEnd new whole
     → IsOpenAs old whole is_checked
     → IsOpenAs new whole is_checked
@@ -186,7 +186,7 @@ KeepsLog old new = new ≡ record old {
 }
 
 -- There are no more jumps, and nothing is known of new variables and labels.
-pub still_aware : {is_checked : Bool} (old new : Builder) (whole : Program)
+pub still_aware : {is_checked : Bol} (old new : Builder) (whole : Program)
     → KeepsLog old new
     → ((variable : ℕ) (it : Knowledge)
         → get_elem? new.variables variable ≡ some it
@@ -205,12 +205,12 @@ pub still_aware : {is_checked : Bool} (old new : Builder) (whole : Program)
     → IsAware old whole is_checked
     → IsAware new whole is_checked
 still_aware old new whole keeps variables targets same jumps dead aware =
-    let later : (old.latest_loop ≤ new.latest_loop) × (count old ≤ count new) =
+    let later : (old.latest_lop ≤ new.latest_lop) × (count old ≤ count new) =
       (rw keeps (omega only), omega only same) in
     let logs : IsStart old.changes new.changes = λ _ _ found. rw keeps found in
     record {
       has_any = rw same aware.has_any;
-      loop_is_past = rw (same, keeps) aware.loop_is_past;
+      lop_is_past = rw (same, keeps) aware.lop_is_past;
       knows = λ variable it found. elim (variables variable it found) [
         | inl there ↦
             let knows = aware.knows variable it there in
@@ -265,10 +265,10 @@ renumbered old new keeps numbers (targets, longer) same ops numbered =
       numbers_differ = λ first second fits equal.
           numbered.numbers_differ first second (rw (numbers, reads) at fits)
             (sym (numbers first) ∙ equal ∙ numbers second);
-      loops_are_known = λ label start is_it. elim (ops start) [
+      lops_are_known = λ label start is_it. elim (ops start) [
         | inl stays ↦
             let (early, it, found, first) =
-              numbered.loops_are_known label start (rw stays at is_it) in
+              numbered.lops_are_known label start (rw stays at is_it) in
             (rw keeps early, it, targets label it found, first)
         | inr gone ↦ absurd (cc only (rw gone at is_it))
       ];
@@ -306,15 +306,15 @@ pub record IsPlain (op : Op) : Type 0 where
   pub no_jump : (label : ℕ) → is_jump_to label op ≡ false
   pub no_set : (variable : ℕ) → is_set_of variable op ≡ false
   pub no_get : ¬ (op.kind ≡ Kind.Get)
-  pub no_label : (label : ℕ) → (is_label label op ≡ false) × (is_loop label op ≡ false)
+  pub no_label : (label : ℕ) → (is_label label op ≡ false) × (is_lop label op ≡ false)
   pub other_kind : ¬ (op.kind ≡ Kind.Jump)
 
 pub of_plain : (op : Op) → is_plain op.kind ≡ true → IsPlain op
 of_plain record { kind = Kind.Get; .. } never = absurd (cc only never)
 of_plain record { kind = Kind.Set; .. } never = absurd (cc only never)
 of_plain record { kind = Kind.Label; .. } never = absurd (cc only never)
-of_plain record { kind = Kind.Loop; .. } never = absurd (cc only never)
-of_plain record { kind = Kind.EndLoop; .. } never = absurd (cc only never)
+of_plain record { kind = Kind.Lop; .. } never = absurd (cc only never)
+of_plain record { kind = Kind.EndLop; .. } never = absurd (cc only never)
 of_plain record { kind = Kind.Jump; .. } never = absurd (cc only never)
 of_plain record { kind = Kind.Branch; .. } never = absurd (cc only never)
 of_plain _ _ = record {
@@ -327,7 +327,7 @@ of_plain _ _ = record {
 }
 
 mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) (plain : IsPlain op) where
-  pub opens_plainly : {is_checked : Bool} (whole : Program) (ends : IsEnd new whole)
+  pub opens_plainly : {is_checked : Bol} (whole : Program) (ends : IsEnd new whole)
       → new ≡ record old {
         ops = new.ops;
         is_reached = new.is_reached;
@@ -349,7 +349,7 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ]) (plain : Is
                 absurd (grind_qf only (never, (plain.no_label label).0, plain.no_jump label));
         is_aware =
             stays_aware old new op pushes whole ends was.is_aware (rw keeps (refl, refl))
-              (rw keeps (omega only was.is_aware.loop_is_past))
+              (rw keeps (omega only was.is_aware.lop_is_past))
               (λ variable _ _ _ known.
                 kept known (rw here (plain.no_set variable)) (rw here plain.no_landing))
               (λ label it found.

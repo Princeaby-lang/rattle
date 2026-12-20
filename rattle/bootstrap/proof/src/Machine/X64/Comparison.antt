@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that compares bytes.
+-- The lop that compares bytes.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Instructions use
@@ -16,14 +16,14 @@ from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use word_bytes-load
 from RattleMini.Code use nothing, ◌++◌
 from RattleMini.X64 use comparison, comparison_step, is_working, skip_equal_words, until_zero
-from RattleMiniProof.Machine.Meaning use AllIn, compared
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Machine.Meaning use AllIn, compared
+from RattleMiniProf.Machine.Placed use
     At, ends_low, first_of, jumps_back, jumps_if, past, rest_of, unlabeled
-from RattleMiniProof.Machine.Processor use SameBut
-from RattleMiniProof.Machine.X64.Runs use Runs
-from RattleMiniProof.Machine.X64.Steps use readable_is_low, step, step_back, step_branch
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from RattleMiniProf.Machine.Processor use SameBut
+from RattleMiniProf.Machine.X64.Runs use Runs
+from RattleMiniProf.Machine.X64.Steps use readable_is_low, step, step_back, step_branch
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev SameOn : (start count : ℕ) (a b : ℕ → ℕ) → Type 0
@@ -56,7 +56,7 @@ others_same same R14 _ = same.6
 others_same same R15 _ = same.7
 others_same _ _ never = absurd (cc only never)
 
-only_byte : {test : ℕ → Bool} {start address : ℕ}
+only_byte : {test : ℕ → Bol} {start address : ℕ}
     → start ≡ address
     → test address ≡ true
     → AllIn test start 1
@@ -179,7 +179,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                                           (refl, refl, refl, refl, refl, refl, refl, refl))
                                         refl)))))))))))))
 
-  loop : (bytes : ℕ → ℕ) (count left right : ℕ) (t : Core)
+  lop : (bytes : ℕ → ℕ) (count left right : ℕ) (t : Core)
       → (t.register Rdi ≡ left)
         × (t.register Rsi ≡ right)
         × (t.register Rcx ≡ count)
@@ -195,11 +195,11 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
           → u.bytes ≡ t.bytes
           → From goal w end u)
       → From goal w top t
-  loop bytes zero left right t has _ _ _ _ _ rest = leaves t has.2 λ u registers same.
+  lop bytes zero left right t has _ _ _ _ _ rest = leaves t has.2 λ u registers same.
       rest u
         (ap (λ (all : Register → ℕ). all Rax) registers ∙ has.3 ∙ sym (is_empty left right bytes))
         (λ r _. ap (λ (all : Register → ℕ). all r) registers) same
-  loop bytes (suc count) left right t has fits reads_left reads_right same_left same_right rest =
+  lop bytes (suc count) left right t has fits reads_left reads_right same_left same_right rest =
       assume_valid λ valid.
         let can_left = reads_left left (omega only) (omega only) in
         let can_right = reads_right right (omega only) (omega only) in
@@ -216,7 +216,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
           (λ first second u is_it.
             rest u (is_it ∙ sym (is_above count left right bytes first second)))
           λ first second u now kept same.
-            loop bytes count (left + 1) (right + 1) u now (omega only fits)
+            lop bytes count (left + 1) (right + 1) u now (omega only fits)
               (λ address low high. reads_left address (omega only low) (omega only high))
               (λ address low high. reads_right address (omega only low) (omega only high))
               (λ address low high.
@@ -425,7 +425,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               (refl, refl, refl, refl) (words.register Rcx) reads_left reads_right same_left
               same_right
               λ skipped t inside later now first unchanged.
-                loop goal (rest_of (rest_of code)) bytes _ _ _ t now
+                lop goal (rest_of (rest_of code)) bytes _ _ _ t now
                   (omega only (words.register Rcx))
                   (λ address low high.
                     reads_left address (omega only low) (omega only (high, inside)))

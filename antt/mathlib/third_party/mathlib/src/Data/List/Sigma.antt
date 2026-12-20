@@ -15,7 +15,7 @@
 --
 -- - `List.keys` extracts the list of keys.
 -- - `List.NodupKeys` determines if the store has duplicate keys.
--- - `List.dlookup`/`List.lookup_all` accesses the value(s) of a particular key.
+-- - `List.dlokup`/`List.lokup_all` accesses the value(s) of a particular key.
 -- - `List.kreplace` replaces the first value with a given key by a given value.
 -- - `List.kerase` removes a value.
 -- - `List.kinsert` inserts a value.
@@ -32,7 +32,7 @@ from mathlib.Core.SizeOf use List-has_size_of, SizeOf, size_of
 from mathlib.Instances.Parts.Base use basics, lists
 use mathlib.Logic.Equiv.Basic.Equiv
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Option, ap, by_em, dec, enc, eq_of_heq, eqv, false, iff_by, in_all,
+    Bol, Coded, El, List, Option, ap, by_em, dec, enc, eq_of_heq, eqv, false, iff_by, in_all,
     in_eq, in_refl, in_true, logic, none, obtain, obtain₃, or_elim, or_inl, or_inr, out_eq,
     out_false, out_not, propext, refl, some, subst, sym, true, witness₃, Ω, ↔-false, ∀ᵖ, ∃, ∃₃, ⊤ᵖ,
     ⊥ᵖ, ◌++◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉ᵖ◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌∨ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤◌, ◌⊆ₗᵖ◌,
@@ -47,15 +47,15 @@ from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.SimpLemmas.Bool use not-eq-true
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.SimpLemmas.Bol use not-eq-true
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use rec_refl
   pub from mathlib.Core.Prelude.Eq use rec_on
 
 pub mod List where
-  pub from mathlib.Batteries.Data.List.Basic.List use Disjoint, Disjointᵖ, lookmap
+  pub from mathlib.Batteries.Data.List.Basic.List use Disjoint, Disjointᵖ, lokmap
   pub from mathlib.Core.Data.List.Basic.List use
       Nodup, Pairwise, cons-append, erase, find?, find?-cons, find?-nil, map-cons, map-nil, zip_idx,
       zip_idx_from
@@ -70,8 +70,8 @@ pub mod List where
   pub from mathlib.Core.Data.List.Perm.List use perm-cons, perm_ext_iff_of_Nodup
   pub from mathlib.Core.Data.List.Range.List use zip_idx-map-snd
   pub from mathlib.Core.Prelude.List use cons-at, flatten, length, map
-  pub from mathlib.Data.List.Lookmap.List use
-      lookmap-id', lookmap-map-eq, lookmap_congr, lookmap_of_forall_not, perm-lookmap
+  pub from mathlib.Data.List.Lokmap.List use
+      lokmap-id', lokmap-map-eq, lokmap_congr, lokmap_of_forall_not, perm-lokmap
   unfoldable pub from mathlib.Core.Data.List.Basic.List use Nodupᵖ, Subsetᵖ, erase_p, foldr, head?
 
   pub mod Disjoint where
@@ -306,160 +306,160 @@ pub mod List where
         → l₀ ~ l₁
     mem_ext nd₀ nd₁ h = (perm_ext_iff_of_Nodup nd₀ nd₁).1 h
 
-    -- ### `List.dlookup`
+    -- ### `List.dlokup`
 
-    -- `dlookup a l` is the first value in `l` corresponding to the key `a`,
+    -- `dlokup a l` is the first value in `l` corresponding to the key `a`,
     -- or `none` if no such element exists.
-    unfoldable pub dlookup : ⦃dα : DecidableEq α⦄ (a : α) → List (Sigma β) → Option (β a)
-    dlookup a [] = none
-    dlookup a ((record { fst = a'; snd = b }) ∷ l') =
-        dite (a' ≡ᵖ a) (λ h. some (Eq.rec_on {motive = λ x _. β x} h b)) λ _. dlookup a l'
+    unfoldable pub dlokup : ⦃dα : DecidableEq α⦄ (a : α) → List (Sigma β) → Option (β a)
+    dlokup a [] = none
+    dlokup a ((record { fst = a'; snd = b }) ∷ l') =
+        dite (a' ≡ᵖ a) (λ h. some (Eq.rec_on {motive = λ x _. β x} h b)) λ _. dlokup a l'
 
     mod _ ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄ where
-      pub dlookup-nil : (a : α) → dlookup a [] ≡ none
-      unfolding dlookup
-      dlookup-nil a = refl
+      pub dlokup-nil : (a : α) → dlokup a [] ≡ none
+      unfolding dlokup
+      dlokup-nil a = refl
 
-      pub dlookup-cons-eq :
-          (l : List (Sigma β)) (a : α) (b : β a) → dlookup a (Sigma.mk a b ∷ l) ≡ some b
-      unfolding dlookup
-      dlookup-cons-eq l a b =
+      pub dlokup-cons-eq :
+          (l : List (Sigma β)) (a : α) (b : β a) → dlokup a (Sigma.mk a b ∷ l) ≡ some b
+      unfolding dlokup
+      dlokup-cons-eq l a b =
           dite-eq_left in_refl
             {t = λ x. some-at (Eq.rec_on {motive = λ x' x''. β x'} x (Sigma.mk {β = β} a b).snd)}
-            {e = λ x. dlookup a l}
+            {e = λ x. dlokup a l}
           ∙ ap some (out_eq (Equiv.sigma_subtype-right_inv {β = β} a b))
 
-      pub dlookup-cons-ne :
-          (l : List (Sigma β)) {a : α} (s : Sigma β) → a ≢ s.fst → dlookup a (s ∷ l) ≡ dlookup a l
-      unfolding dlookup
-      dlookup-cons-ne l {a} s h = dite-eq_right {h = dα s.fst a} λ x. Ne.symm h (dec x)
+      pub dlokup-cons-ne :
+          (l : List (Sigma β)) {a : α} (s : Sigma β) → a ≢ s.fst → dlokup a (s ∷ l) ≡ dlokup a l
+      unfolding dlokup
+      dlokup-cons-ne l {a} s h = dite-eq_right {h = dα s.fst a} λ x. Ne.symm h (dec x)
 
-  pub dlookup-is_some {ℓ κ} :
+  pub dlokup-is_some {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       {a : α} {l : List (Sigma β)}
-      → Option.is_some (dlookup a l) ≡ true ↔ a ∈ keys l
+      → Option.is_some (dlokup a l) ≡ true ↔ a ∈ keys l
   unfolding keys
-  dlookup-is_some {β} {a} {l = []} =
-      rw (dlookup-nil {β = β} a)
-        (λ e. absurd (out_false (rw Bool.false-eq-true at (in_eq e))), λ m. absurd (not-mem-nil m))
-  dlookup-is_some {β} {a} {l = s ∷ l} =
+  dlokup-is_some {β} {a} {l = []} =
+      rw (dlokup-nil {β = β} a)
+        (λ e. absurd (out_false (rw Bol.false-eq-true at (in_eq e))), λ m. absurd (not-mem-nil m))
+  dlokup-is_some {β} {a} {l = s ∷ l} =
       by_em (a ≡ s.fst)
         (λ p. (λ _. rw keys-cons (mem-cons.1 (or_inl p)),
           λ _.
-            subst (λ x. Option.is_some (dlookup x (s ∷ l)) ≡ true) (sym p)
-              (rw (dlookup-cons-eq {β = β} l s.fst s.snd))))
+            subst (λ x. Option.is_some (dlokup x (s ∷ l)) ≡ true) (sym p)
+              (rw (dlokup-cons-eq {β = β} l s.fst s.snd))))
         λ n.
-          rw (dlookup-cons-ne l s n, keys-cons)
-            (λ e. mem-cons.1 (or_inr ((dlookup-is_some {β = β} {a = a} {l = l}).0 e)),
+          rw (dlokup-cons-ne l s n, keys-cons)
+            (λ e. mem-cons.1 (or_inr ((dlokup-is_some {β = β} {a = a} {l = l}).0 e)),
               λ m.
                 or_elim (mem-cons.0 m) (λ e. absurd (n e))
-                  (dlookup-is_some {β = β} {a = a} {l = l}).1)
+                  (dlokup-is_some {β = β} {a = a} {l = l}).1)
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄
       ⦃dα : DecidableEq α⦄ {a : α} {l : List (Sigma β)} where
-    dlookup-is_someᵖ : Option.is_some (dlookup a l) ≡ᵖ true ≡ a ∈ᵖ keys l
-    dlookup-is_someᵖ = eqv (dlookup-is_some {a = a} {l = l})
+    dlokup-is_someᵖ : Option.is_some (dlokup a l) ≡ᵖ true ≡ a ∈ᵖ keys l
+    dlokup-is_someᵖ = eqv (dlokup-is_some {a = a} {l = l})
 
-    pub dlookup-eq-none : dlookup a l ≡ none ↔ a ∉ keys l
-    dlookup-eq-none = iff_by (
-        rw (← dlookup-is_someᵖ, Bool.not-eq-true, Option.is_some-eq-false_iffᵖ,
+    pub dlokup-eq-none : dlokup a l ≡ none ↔ a ∉ keys l
+    dlokup-eq-none = iff_by (
+        rw (← dlokup-is_someᵖ, Bol.not-eq-true, Option.is_some-eq-false_iffᵖ,
           Option.is_none_iff_eq-noneᵖ))
 
-  pub of_mem-dlookup {ℓ κ} :
+  pub of_mem-dlokup {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       {a : α} {b : β a} {l : List (Sigma β)}
-      → b ∈ dlookup a l
+      → b ∈ dlokup a l
       → Sigma.mk {β = β} a b ∈ l
-  of_mem-dlookup {β} {a} {b} {l = []} h =
-      absurd (Option.not-mem-none b (rw (dlookup-nil {β = β} a) at h))
-  of_mem-dlookup {β} {a} {b} {l = s ∷ l} h =
+  of_mem-dlokup {β} {a} {b} {l = []} h =
+      absurd (Option.not-mem-none b (rw (dlokup-nil {β = β} a) at h))
+  of_mem-dlokup {β} {a} {b} {l = s ∷ l} h =
       by_em (a ≡ s.fst)
         (λ p.
-          subst (λ x. (c : β x) → c ∈ dlookup x (s ∷ l) → Sigma.mk x c ∈ s ∷ l) (sym p)
+          subst (λ x. (c : β x) → c ∈ dlokup x (s ∷ l) → Sigma.mk x c ∈ s ∷ l) (sym p)
             (λ c hc. mem-cons.1 (or_inl (sym (
                 ap (Sigma.mk s.fst)
-                  (Option.mem-some.0 (rw (dlookup-cons-eq {β = β} l s.fst s.snd) at hc))))))
+                  (Option.mem-some.0 (rw (dlokup-cons-eq {β = β} l s.fst s.snd) at hc))))))
             b h)
         λ n. mem-cons.1 (or_inr
-            (of_mem-dlookup {β = β} {a = a} {b = b} {l = l} (rw (dlookup-cons-ne l s n) at h)))
+            (of_mem-dlokup {β = β} {a = a} {b = b} {l = l} (rw (dlokup-cons-ne l s n) at h)))
 
-  pub mem-dlookup {ℓ κ} :
+  pub mem-dlokup {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       {a : α} {b : β a} {l : List (Sigma β)} (nd : NodupKeys l) (h : Sigma.mk {β = β} a b ∈ l)
-      → b ∈ dlookup a l
+      → b ∈ dlokup a l
   unfolding ◌∈ᵖ◌
-  mem-dlookup nd h =
-      obtain (Option.is_some_iff_exists.0 (dlookup-is_some.1 (mem-keys_of_mem h)))
-        λ b' h'. in_eq (rw (← NodupKeys.eq_of_mk-mem nd h (of_mem-dlookup (in_eq h'))) at h')
+  mem-dlokup nd h =
+      obtain (Option.is_some_iff_exists.0 (dlokup-is_some.1 (mem-keys_of_mem h)))
+        λ b' h'. in_eq (rw (← NodupKeys.eq_of_mk-mem nd h (of_mem-dlokup (in_eq h'))) at h')
 
-  pub map-dlookup-eq-find {ℓ κ} :
+  pub map-dlokup-eq-find {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (a : α) (l : List (Sigma β))
-      → Option.map (Sigma.mk a) (dlookup a l) ≡ find? (λ s. decide (a ≡ᵖ s.fst)) l
-  map-dlookup-eq-find a [] = rw (dlookup-nil a, Option.map-none, find?-nil)
-  map-dlookup-eq-find a (s ∷ t) =
+      → Option.map (Sigma.mk a) (dlokup a l) ≡ find? (λ s. decide (a ≡ᵖ s.fst)) l
+  map-dlokup-eq-find a [] = rw (dlokup-nil a, Option.map-none, find?-nil)
+  map-dlokup-eq-find a (s ∷ t) =
       by_em (a ≡ s.fst)
-        (λ e. rw (e, dlookup-cons-eq t s.fst s.snd, Option.map-some, find?-cons,
+        (λ e. rw (e, dlokup-cons-eq t s.fst s.snd, Option.map-some, find?-cons,
           Grind.decide-eq-true (propext (λ _. in_true, λ _. in_refl))))
         λ n.
-          rw (dlookup-cons-ne t s n, find?-cons,
+          rw (dlokup-cons-ne t s n, find?-cons,
               Grind.decide-eq-false
                 (propext (λ e. absurd (n (out_eq e)), λ b. absurd (out_false b))))
-            (map-dlookup-eq-find a t)
+            (map-dlokup-eq-find a t)
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄
       ⦃dα : DecidableEq α⦄ where
-    pub mem-dlookup_iff : {a : α} {b : β a} {l : List (Sigma β)} (nd : NodupKeys l)
-        → b ∈ dlookup a l ↔ Sigma.mk {β = β} a b ∈ l
-    mem-dlookup_iff nd = (of_mem-dlookup, mem-dlookup nd)
+    pub mem-dlokup_iff : {a : α} {b : β a} {l : List (Sigma β)} (nd : NodupKeys l)
+        → b ∈ dlokup a l ↔ Sigma.mk {β = β} a b ∈ l
+    mem-dlokup_iff nd = (of_mem-dlokup, mem-dlokup nd)
 
-    pub perm-dlookup : (a : α) {l₁ l₂ : List (Sigma β)} (nd₁ : NodupKeys l₁) (p : l₁ ~ l₂)
-        → dlookup a l₁ ≡ dlookup a l₂
-    perm-dlookup a nd₁ p = Option.ext λ b. Iff.trans (Iff.symm Option.mem_def) (
-        Iff.trans (mem-dlookup_iff nd₁) (
+    pub perm-dlokup : (a : α) {l₁ l₂ : List (Sigma β)} (nd₁ : NodupKeys l₁) (p : l₁ ~ l₂)
+        → dlokup a l₁ ≡ dlokup a l₂
+    perm-dlokup a nd₁ p = Option.ext λ b. Iff.trans (Iff.symm Option.mem_def) (
+        Iff.trans (mem-dlokup_iff nd₁) (
           Iff.trans (Perm.mem_iff p)
-            (Iff.trans (Iff.symm (mem-dlookup_iff ((perm-NodupKeys p).0 nd₁))) Option.mem_def)))
+            (Iff.trans (Iff.symm (mem-dlokup_iff ((perm-NodupKeys p).0 nd₁))) Option.mem_def)))
 
-    pub lookup_ext :
+    pub lokup_ext :
         {l₀ l₁ : List (Sigma β)} (nd₀ : NodupKeys l₀) (nd₁ : NodupKeys l₁)
-        (h : (x : α) (y : β x) → y ∈ dlookup x l₀ ↔ y ∈ dlookup x l₁)
+        (h : (x : α) (y : β x) → y ∈ dlokup x l₀ ↔ y ∈ dlokup x l₁)
         → l₀ ~ l₁
-    lookup_ext nd₀ nd₁ h = mem_ext (NodupKeys.nodup nd₀) (NodupKeys.nodup nd₁) λ x.
-        Iff.trans (Iff.symm (mem-dlookup_iff nd₀)) (Iff.trans (h x.fst x.snd) (mem-dlookup_iff nd₁))
+    lokup_ext nd₀ nd₁ h = mem_ext (NodupKeys.nodup nd₀) (NodupKeys.nodup nd₁) λ x.
+        Iff.trans (Iff.symm (mem-dlokup_iff nd₀)) (Iff.trans (h x.fst x.snd) (mem-dlokup_iff nd₁))
 
-  pub dlookup-map {ℓ κ μ ν} :
+  pub dlokup-map {ℓ κ μ ν} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {α' : Type κ} ⦃cα' : Coded α'⦄ {β : α → Type μ}
       ⦃cβ : (a : α) → Coded (β a)⦄ {β' : α' → Type ν} ⦃cβ' : (a : α') → Coded (β' a)⦄
       ⦃dα : DecidableEq α⦄ ⦃dα' : DecidableEq α'⦄ (l : List (Sigma β)) {f : α → α'}
       (hf : Injective f) (g : (a : α) → β a → β' (f a)) (a : α)
-      → dlookup {β = β'} (f a) (map (Sigma.map f g) l) ≡ Option.map (g a) (dlookup a l)
+      → dlokup {β = β'} (f a) (map (Sigma.map f g) l) ≡ Option.map (g a) (dlokup a l)
   unfolding Sigma.map
-  dlookup-map [] hf g a = rw (map-nil, dlookup-nil, dlookup-nil, Option.map-none (g a))
-  dlookup-map {β} {β'} (s ∷ l) {f} hf g a =
+  dlokup-map [] hf g a = rw (map-nil, dlokup-nil, dlokup-nil, Option.map-none (g a))
+  dlokup-map {β} {β'} (s ∷ l) {f} hf g a =
       by_em (a ≡ s.fst)
         (λ p.
           subst
             (λ x.
-              dlookup {β = β'} (f x) (map (Sigma.map f g) (s ∷ l))
-              ≡ Option.map (g x) (dlookup x (s ∷ l)))
-            (sym p) (rw (map-cons, dlookup-cons-eq, dlookup-cons-eq, Option.map-some)))
+              dlokup {β = β'} (f x) (map (Sigma.map f g) (s ∷ l))
+              ≡ Option.map (g x) (dlokup x (s ∷ l)))
+            (sym p) (rw (map-cons, dlokup-cons-eq, dlokup-cons-eq, Option.map-some)))
         λ n.
-          rw (map-cons, dlookup-cons-ne _ _ λ e. n (Injective.unfold hf _ _ e),
-              dlookup-cons-ne _ _ n)
-            (dlookup-map {β' = β'} l hf g a)
+          rw (map-cons, dlokup-cons-ne _ _ λ e. n (Injective.unfold hf _ _ e),
+              dlokup-cons-ne _ _ n)
+            (dlokup-map {β' = β'} l hf g a)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub dlookup-map₁ {κ μ} :
+    pub dlokup-map₁ {κ μ} :
         {α' : Type κ} ⦃cα' : Coded α'⦄ ⦃dα : DecidableEq α⦄ ⦃dα' : DecidableEq α'⦄ {β : Type μ}
         ⦃cβ : Coded β⦄ (l : List (Sigma λ (_ : α). β)) {f : α → α'} (hf : Injective f) (a : α)
-        → dlookup {β = λ _. β} (f a) (map (Sigma.map f λ _. id) l) ≡ dlookup a l
-    dlookup-map₁ l hf a = rw (dlookup-map l hf (λ _. id) a, Option.map-id_apply)
+        → dlokup {β = λ _. β} (f a) (map (Sigma.map f λ _. id) l) ≡ dlokup a l
+    dlokup-map₁ l hf a = rw (dlokup-map l hf (λ _. id) a, Option.map-id_apply)
 
-    pub dlookup-map₂ {κ μ} :
+    pub dlokup-map₂ {κ μ} :
         ⦃dα : DecidableEq α⦄ {γ : α → Type κ} ⦃cγ : (a : α) → Coded (γ a)⦄ {δ : α → Type μ}
         ⦃cδ : (a : α) → Coded (δ a)⦄ {l : List (Sigma γ)} {f : (a : α) → γ a → δ a} (a : α)
-        → dlookup a (map (Sigma.map id f) l) ≡ Option.map (f a) (dlookup a l)
-    dlookup-map₂ {l} {f} a = dlookup-map l Injective.id f a
+        → dlokup a (map (Sigma.map id f) l) ≡ Option.map (f a) (dlokup a l)
+    dlokup-map₂ {l} {f} a = dlokup-map l Injective.id f a
 
   pub mod NodupKeys where
     pub map₁ {ℓ κ μ} :
@@ -493,182 +493,182 @@ pub mod List where
     unfolding NodupKeysᵖ
     map₂ f l nd = rw (map₂-keys f l) nd
 
-  pub dlookup-append {ℓ κ} :
+  pub dlokup-append {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (l₁ l₂ : List (Sigma β)) (a : α)
-      → dlookup a (l₁ ++ l₂) ≡ Option.or (dlookup a l₁) (dlookup a l₂)
+      → dlokup a (l₁ ++ l₂) ≡ Option.or (dlokup a l₁) (dlokup a l₂)
   unfolding Option.or
-  dlookup-append [] l₂ a = rw dlookup-nil refl
-  dlookup-append (s ∷ l) l₂ a = rw cons-append (
+  dlokup-append [] l₂ a = rw dlokup-nil refl
+  dlokup-append (s ∷ l) l₂ a = rw cons-append (
       by_em (a ≡ s.fst)
         (λ p.
-          subst (λ x. dlookup x (s ∷ (l ++ l₂)) ≡ Option.or (dlookup x (s ∷ l)) (dlookup x l₂))
-            (sym p) (rw (dlookup-cons-eq, dlookup-cons-eq, Option.some-or {o = dlookup s.fst l₂})))
-        λ n. rw (dlookup-cons-ne _ _ n, dlookup-cons-ne _ _ n) (dlookup-append l l₂ a))
+          subst (λ x. dlokup x (s ∷ (l ++ l₂)) ≡ Option.or (dlokup x (s ∷ l)) (dlokup x l₂))
+            (sym p) (rw (dlokup-cons-eq, dlokup-cons-eq, Option.some-or {o = dlokup s.fst l₂})))
+        λ n. rw (dlokup-cons-ne _ _ n, dlokup-cons-ne _ _ n) (dlokup-append l l₂ a))
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} where
-    pub sublist-dlookup :
+    pub sublist-dlokup :
         ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄ {l₁ l₂ : List (Sigma β)} {a : α} {b : β a}
-        (nd₂ : NodupKeys l₂) (s : l₁ <+ l₂) (mem : b ∈ dlookup a l₁)
-        → b ∈ dlookup a l₂
-    sublist-dlookup {a} nd₂ s mem = obtain (Sublist.exists_perm-append s) λ l p.
+        (nd₂ : NodupKeys l₂) (s : l₁ <+ l₂) (mem : b ∈ dlokup a l₁)
+        → b ∈ dlokup a l₂
+    sublist-dlokup {a} nd₂ s mem = obtain (Sublist.exists_perm-append s) λ l p.
         Option.mem_def.1
-          (rw (perm-dlookup a nd₂ p, dlookup-append, Option.mem_def.0 mem, Option.some-or))
+          (rw (perm-dlokup a nd₂ p, dlokup-append, Option.mem_def.0 mem, Option.some-or))
 
-    -- ### `List.lookup_all`
+    -- ### `List.lokup_all`
 
-    -- `lookup_all a l` is the list of all values in `l` corresponding to the key `a`.
-    unfoldable pub lookup_all : ⦃dα : DecidableEq α⦄ (a : α) → List (Sigma β) → List (β a)
-    lookup_all a [] = []
-    lookup_all a ((record { fst = a'; snd = b }) ∷ l') =
-        dite (a' ≡ᵖ a) (λ h. Eq.rec_on {motive = λ x _. β x} h b ∷ lookup_all a l')
-          λ _. lookup_all a l'
+    -- `lokup_all a l` is the list of all values in `l` corresponding to the key `a`.
+    unfoldable pub lokup_all : ⦃dα : DecidableEq α⦄ (a : α) → List (Sigma β) → List (β a)
+    lokup_all a [] = []
+    lokup_all a ((record { fst = a'; snd = b }) ∷ l') =
+        dite (a' ≡ᵖ a) (λ h. Eq.rec_on {motive = λ x _. β x} h b ∷ lokup_all a l')
+          λ _. lokup_all a l'
 
     mod _ ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄ where
-      pub lookup_all-nil : (a : α) → lookup_all a [] ≡ []
-      unfolding lookup_all
-      lookup_all-nil a = refl
+      pub lokup_all-nil : (a : α) → lokup_all a [] ≡ []
+      unfolding lokup_all
+      lokup_all-nil a = refl
 
-      pub lookup_all-cons-eq : (l : List (Sigma β)) (a : α) (b : β a)
-          → lookup_all a (Sigma.mk a b ∷ l) ≡ b ∷ lookup_all a l
-      unfolding lookup_all
-      lookup_all-cons-eq l a b =
+      pub lokup_all-cons-eq : (l : List (Sigma β)) (a : α) (b : β a)
+          → lokup_all a (Sigma.mk a b ∷ l) ≡ b ∷ lokup_all a l
+      unfolding lokup_all
+      lokup_all-cons-eq l a b =
           rw (dite-eq_left in_refl)
-            (ap (λ y. y ∷ lookup_all a l) (Eq.rec_refl α cα a (λ x _. β x) b in_refl))
+            (ap (λ y. y ∷ lokup_all a l) (Eq.rec_refl α cα a (λ x _. β x) b in_refl))
 
-      pub lookup_all-cons-ne : (l : List (Sigma β)) {a : α} (s : Sigma β)
+      pub lokup_all-cons-ne : (l : List (Sigma β)) {a : α} (s : Sigma β)
           → a ≢ s.fst
-          → lookup_all a (s ∷ l) ≡ lookup_all a l
-      unfolding lookup_all
-      lookup_all-cons-ne l {a} s h =
+          → lokup_all a (s ∷ l) ≡ lokup_all a l
+      unfolding lokup_all
+      lokup_all-cons-ne l {a} s h =
           dite-eq_right (λ e. h (sym (out_eq e)))
-            {t = λ x. cons-at (Eq.rec_on {motive = λ x' x''. β x'} x s.snd) (lookup_all a l)}
-            {e = λ x. lookup_all a l}
+            {t = λ x. cons-at (Eq.rec_on {motive = λ x' x''. β x'} x s.snd) (lokup_all a l)}
+            {e = λ x. lokup_all a l}
 
-  pub lookup_all-eq-nil {ℓ κ} :
+  pub lokup_all-eq-nil {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       {a : α} {l : List (Sigma β)}
-      → lookup_all a l ≡ [] ↔ ((b : β a) → Sigma.mk {β = β} a b ∉ l)
-  unfolding lookup_all
-  lookup_all-eq-nil {β} {l = []} = (λ _ b. not-mem-nil, λ _. refl)
-  lookup_all-eq-nil {β} {a} {l = s ∷ l} =
+      → lokup_all a l ≡ [] ↔ ((b : β a) → Sigma.mk {β = β} a b ∉ l)
+  unfolding lokup_all
+  lokup_all-eq-nil {β} {l = []} = (λ _ b. not-mem-nil, λ _. refl)
+  lokup_all-eq-nil {β} {a} {l = s ∷ l} =
       by_em (a ≡ s.fst)
         (λ p.
-          subst (λ x. lookup_all x (s ∷ l) ≡ [] ↔ ((c : β x) → Sigma.mk x c ∉ s ∷ l)) (sym p)
-            (rw (lookup_all-cons-eq {β = β} l s.fst s.snd)
+          subst (λ x. lokup_all x (s ∷ l) ≡ [] ↔ ((c : β x) → Sigma.mk x c ∉ s ∷ l)) (sym p)
+            (rw (lokup_all-cons-eq {β = β} l s.fst s.snd)
               (λ e. absurd (subst K e tt), λ k. absurd (k s.snd (mem-cons.1 (or_inl refl))))))
         λ n.
-          rw (lookup_all-cons-ne l s n)
+          rw (lokup_all-cons-ne l s n)
             (λ e c m.
                 or_elim (mem-cons.0 m) (λ q. n (ap (λ z. z.fst) q))
-                  ((lookup_all-eq-nil {β = β} {a = a} {l = l}).0 e c),
-              λ k. (lookup_all-eq-nil {β = β} {a = a} {l = l}).1 λ c m. k c (mem-cons.1 (or_inr m)))
+                  ((lokup_all-eq-nil {β = β} {a = a} {l = l}).0 e c),
+              λ k. (lokup_all-eq-nil {β = β} {a = a} {l = l}).1 λ c m. k c (mem-cons.1 (or_inr m)))
     where
       K : List (β s.fst) → Type 0
       K [] = ⊥
       K (_ ∷ _) = Unit {0}
 
-  pub head?-lookup_all {ℓ κ} :
+  pub head?-lokup_all {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (a : α) (l : List (Sigma β))
-      → head? (lookup_all a l) ≡ dlookup a l
-  unfolding dlookup lookup_all head?
-  head?-lookup_all a [] = refl
-  head?-lookup_all {β} a (record { fst = a'; snd = b' } ∷ l) =
+      → head? (lokup_all a l) ≡ dlokup a l
+  unfolding dlokup lokup_all head?
+  head?-lokup_all a [] = refl
+  head?-lokup_all {β} a (record { fst = a'; snd = b' } ∷ l) =
       by_em (a ≡ a')
         (λ e.
           subst
             (λ x.
-              (b : β x) → head? (lookup_all a (Sigma.mk x b ∷ l)) ≡ dlookup a (Sigma.mk x b ∷ l))
-            e (λ b. rw (lookup_all-cons-eq l a b, dlookup-cons-eq l a b) refl) b')
-        λ n. rw (lookup_all-cons-ne l (Sigma.mk a' b') n, dlookup-cons-ne l (Sigma.mk a' b') n,
-          head?-lookup_all a l)
+              (b : β x) → head? (lokup_all a (Sigma.mk x b ∷ l)) ≡ dlokup a (Sigma.mk x b ∷ l))
+            e (λ b. rw (lokup_all-cons-eq l a b, dlokup-cons-eq l a b) refl) b')
+        λ n. rw (lokup_all-cons-ne l (Sigma.mk a' b') n, dlokup-cons-ne l (Sigma.mk a' b') n,
+          head?-lokup_all a l)
 
-  pub mem-lookup_all {ℓ κ} :
+  pub mem-lokup_all {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       {a : α} {b : β a} {l : List (Sigma β)}
-      → b ∈ lookup_all a l ↔ Sigma.mk {β = β} a b ∈ l
-  unfolding lookup_all
-  mem-lookup_all {l = []} = (λ m. absurd (not-mem-nil m), λ m. absurd (not-mem-nil m))
-  mem-lookup_all {β} {a} {b} {l = s ∷ l} =
+      → b ∈ lokup_all a l ↔ Sigma.mk {β = β} a b ∈ l
+  unfolding lokup_all
+  mem-lokup_all {l = []} = (λ m. absurd (not-mem-nil m), λ m. absurd (not-mem-nil m))
+  mem-lokup_all {β} {a} {b} {l = s ∷ l} =
       by_em (a ≡ s.fst)
         (λ p.
-          subst (λ x. (c : β x) → c ∈ lookup_all x (s ∷ l) ↔ Sigma.mk x c ∈ s ∷ l) (sym p)
+          subst (λ x. (c : β x) → c ∈ lokup_all x (s ∷ l) ↔ Sigma.mk x c ∈ s ∷ l) (sym p)
             (λ c.
-              rw (lookup_all-cons-eq {β = β} l s.fst s.snd)
+              rw (lokup_all-cons-eq {β = β} l s.fst s.snd)
                 (λ m.
                     or_elim (mem-cons.0 m) (λ e. mem-cons.1 (or_inl (ap (Sigma.mk s.fst) e)))
                       λ m'. mem-cons.1 (or_inr
-                          ((mem-lookup_all {β = β} {a = s.fst} {b = c} {l = l}).0 m')),
+                          ((mem-lokup_all {β = β} {a = s.fst} {b = c} {l = l}).0 m')),
                   λ m.
                     or_elim (mem-cons.0 m)
                       (λ e. mem-cons.1 (or_inl (eq_of_heq (Sigma.mk-inj_iff.0 e).1)))
                       λ m'. mem-cons.1 (or_inr
-                          ((mem-lookup_all {β = β} {a = s.fst} {b = c} {l = l}).1 m'))))
+                          ((mem-lokup_all {β = β} {a = s.fst} {b = c} {l = l}).1 m'))))
             b)
         λ n.
-          rw (lookup_all-cons-ne l s n)
-            (λ m. mem-cons.1 (or_inr ((mem-lookup_all {β = β} {a = a} {b = b} {l = l}).0 m)),
+          rw (lokup_all-cons-ne l s n)
+            (λ m. mem-cons.1 (or_inr ((mem-lokup_all {β = β} {a = a} {b = b} {l = l}).0 m)),
               λ m.
                 or_elim (mem-cons.0 m) (λ e. absurd (n (ap (λ z. z.fst) e)))
-                  (mem-lookup_all {β = β} {a = a} {b = b} {l = l}).1)
+                  (mem-lokup_all {β = β} {a = a} {b = b} {l = l}).1)
 
-  pub lookup_all-sublist {ℓ κ} :
+  pub lokup_all-sublist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (a : α) (l : List (Sigma β))
-      → map (Sigma.mk a) (lookup_all a l) <+ l
-  unfolding lookup_all
-  lookup_all-sublist a [] = Sublist.refl []
-  lookup_all-sublist {β} a (record { fst = a'; snd = b' } ∷ l) =
+      → map (Sigma.mk a) (lokup_all a l) <+ l
+  unfolding lokup_all
+  lokup_all-sublist a [] = Sublist.refl []
+  lokup_all-sublist {β} a (record { fst = a'; snd = b' } ∷ l) =
       by_em (a ≡ a')
         (λ e.
           subst
             (λ x.
-              (b : β x) → map (Sigma.mk a) (lookup_all a (Sigma.mk x b ∷ l)) <+ Sigma.mk x b ∷ l)
-            e (λ b. rw (lookup_all-cons-eq l a b) (Sublist.cons_cons _ (lookup_all-sublist a l)))
+              (b : β x) → map (Sigma.mk a) (lokup_all a (Sigma.mk x b ∷ l)) <+ Sigma.mk x b ∷ l)
+            e (λ b. rw (lokup_all-cons-eq l a b) (Sublist.cons_cons _ (lokup_all-sublist a l)))
             b')
-        λ n. rw (lookup_all-cons-ne l (Sigma.mk a' b') n) (Sublist.cons _ (lookup_all-sublist a l))
+        λ n. rw (lokup_all-cons-ne l (Sigma.mk a' b') n) (Sublist.cons _ (lokup_all-sublist a l))
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄
       ⦃dα : DecidableEq α⦄ where
-    pub lookup_all-length-le-one :
-        (a : α) {l : List (Sigma β)} (h : NodupKeys l) → length (lookup_all a l) ≤ 1
+    pub lokup_all-length-le-one :
+        (a : α) {l : List (Sigma β)} (h : NodupKeys l) → length (lokup_all a l) ≤ 1
     unfolding Function.const NodupKeysᵖ keys
-    lookup_all-length-le-one a {l} h = Nodup.replicate.0 (rw map-const at h2)
+    lokup_all-length-le-one a {l} h = Nodup.replicate.0 (rw map-const at h2)
       where
-        h2 : Nodup (map (Function.const (β a) a) (lookup_all a l))
-        h2 = rw map-map at (Nodup.sublist (Sublist.map Sigma.fst (lookup_all-sublist a l)) h)
+        h2 : Nodup (map (Function.const (β a) a) (lokup_all a l))
+        h2 = rw map-map at (Nodup.sublist (Sublist.map Sigma.fst (lokup_all-sublist a l)) h)
 
-    pub lookup_all-eq-dlookup : (a : α) {l : List (Sigma β)} (h : NodupKeys l)
-        → lookup_all a l ≡ Option.to_list (dlookup a l)
+    pub lokup_all-eq-dlokup : (a : α) {l : List (Sigma β)} (h : NodupKeys l)
+        → lokup_all a l ≡ Option.to_list (dlokup a l)
     unfolding head? Option.to_list
-    lookup_all-eq-dlookup a {l} h =
-        rw (← head?-lookup_all a l) (go (lookup_all a l) (lookup_all-length-le-one a h))
+    lokup_all-eq-dlokup a {l} h =
+        rw (← head?-lokup_all a l) (go (lokup_all a l) (lokup_all-length-le-one a h))
       where
         go : (xs : List (β a)) → length xs ≤ 1 → xs ≡ Option.to_list (head? xs)
         go [] _ = refl
         go (x ∷ []) _ = refl
         go (x ∷ y ∷ r) k = absurd (omega nat_arith)
 
-    pub lookup_all-Nodup : (a : α) {l : List (Sigma β)} (h : NodupKeys l) → Nodup (lookup_all a l)
-    lookup_all-Nodup a h = rw (lookup_all-eq-dlookup a h) (Option.to_list-Nodup _)
+    pub lokup_all-Nodup : (a : α) {l : List (Sigma β)} (h : NodupKeys l) → Nodup (lokup_all a l)
+    lokup_all-Nodup a h = rw (lokup_all-eq-dlokup a h) (Option.to_list-Nodup _)
 
-    pub perm-lookup_all : (a : α) {l₁ l₂ : List (Sigma β)} (nd₁ : NodupKeys l₁) (p : l₁ ~ l₂)
-        → lookup_all a l₁ ≡ lookup_all a l₂
-    perm-lookup_all a nd₁ p = rw (lookup_all-eq-dlookup a nd₁,
-        lookup_all-eq-dlookup a ((perm-NodupKeys p).0 nd₁), perm-dlookup a nd₁ p)
+    pub perm-lokup_all : (a : α) {l₁ l₂ : List (Sigma β)} (nd₁ : NodupKeys l₁) (p : l₁ ~ l₂)
+        → lokup_all a l₁ ≡ lokup_all a l₂
+    perm-lokup_all a nd₁ p = rw (lokup_all-eq-dlokup a nd₁,
+        lokup_all-eq-dlokup a ((perm-NodupKeys p).0 nd₁), perm-dlokup a nd₁ p)
 
     -- ### `List.kreplace`
 
     -- Replaces the first value with key `a` by `b`.
     unfoldable pub kreplace : (a : α) (b : β a) → List (Sigma β) → List (Sigma β)
-    kreplace a b l = lookmap (λ s. if a ≡ᵖ s.fst then some (Sigma.mk a b) else none) l
+    kreplace a b l = lokmap (λ s. if a ≡ᵖ s.fst then some (Sigma.mk a b) else none) l
 
     pub kreplace_of_forall_not :
         (a : α) (b : β a) {l : List (Sigma β)} (H : (b : β a) → Sigma.mk {β = β} a b ∉ l)
         → kreplace a b l ≡ l
     unfolding kreplace
-    kreplace_of_forall_not a b {l} H = lookmap_of_forall_not _ λ s hs.
+    kreplace_of_forall_not a b {l} H = lokmap_of_forall_not _ λ s hs.
         ite-eq_right (λ e. subst (λ x. (c : β x) → Sigma.mk x c ∉ l) (out_eq e) H s.snd hs)
           {t = some-at (Sigma.mk a b)}
 
@@ -677,15 +677,15 @@ pub mod List where
         → kreplace a b l ≡ l
     unfolding kreplace
     kreplace_self {a} {b} {l} nd h =
-        lookmap_congr (λ s hs. q s hs _ refl)
-        ∙ lookmap-id' (λ s. ite (a ≡ᵖ s.fst) (some s) none)
+        lokmap_congr (λ s hs. q s hs _ refl)
+        ∙ lokmap-id' (λ s. ite (a ≡ᵖ s.fst) (some s) none)
             (λ s t ht. r s t (Option.mem_def.0 ht) _ refl) l
       where
         IsS : Option (Sigma β) → Type 0
         IsS none = Unit
         IsS (some _) = ⊥
 
-        bt : Bool → Type 0
+        bt : Bol → Type 0
         bt false = Unit
         bt true = ⊥
 
@@ -703,7 +703,7 @@ pub mod List where
 
         q : (s : Sigma β)
             → s ∈ l
-            → (x : Bool) → decide (a ≡ᵖ s.fst) ≡ x
+            → (x : Bol) → decide (a ≡ᵖ s.fst) ≡ x
             → ite (a ≡ᵖ s.fst) (some (Sigma.mk a b)) none ≡ ite (a ≡ᵖ s.fst) (some s) none
         q s hs true e =
             let hc : El (a ≡ᵖ s.fst) = rw decide-eq-true-eq at (in_eq e) in
@@ -715,7 +715,7 @@ pub mod List where
 
         r : (s t : Sigma β)
             → ite (a ≡ᵖ s.fst) (some s) none ≡ some t
-            → (x : Bool) → decide (a ≡ᵖ s.fst) ≡ x
+            → (x : Bol) → decide (a ≡ᵖ s.fst) ≡ x
             → s ≡ t
         r s t p true e =
             let hc : El (a ≡ᵖ s.fst) = rw decide-eq-true-eq at (in_eq e) in
@@ -728,7 +728,7 @@ pub mod List where
     pub keys-kreplace : (a : α) (b : β a) (l : List (Sigma β)) → keys (kreplace a b l) ≡ keys l
     unfolding keys kreplace
     keys-kreplace a b l =
-        lookmap-map-eq _ (λ s. s.fst)
+        lokmap-map-eq _ (λ s. s.fst)
           (λ a' b' m.
             by_em (El (a ≡ᵖ a'.fst))
               (λ e.
@@ -753,7 +753,7 @@ pub mod List where
         → List.kreplace a b l₁ ~ List.kreplace a b l₂
     unfolding List.kreplace
     kreplace {β} {a} {b} nd h =
-        perm-lookmap _ (Pairwise.imp (λ x y hn. enc (k x y hn)) (NodupKeys.Pairwise-ne nd)) h
+        perm-lokmap _ (Pairwise.imp (λ x y hn. enc (k x y hn)) (NodupKeys.Pairwise-ne nd)) h
       where
         IsS : Option (Sigma β) → Type 0
         IsS none = Unit
@@ -916,22 +916,22 @@ pub mod List where
                 rw (kerase-cons-ne n, map-cons)
                   (not-mem-cons_of_ne_of_not-mem n (g t (NodupKeys.cons.0 nd).1))
 
-    pub dlookup-kerase :
-        (a : α) {l : List (Sigma β)} (nd : NodupKeys l) → dlookup a (kerase a l) ≡ none
-    dlookup-kerase a nd = dlookup-eq-none.1 (not_mem-keys-kerase a nd)
+    pub dlokup-kerase :
+        (a : α) {l : List (Sigma β)} (nd : NodupKeys l) → dlokup a (kerase a l) ≡ none
+    dlokup-kerase a nd = dlokup-eq-none.1 (not_mem-keys-kerase a nd)
 
-    pub dlookup-kerase-ne :
-        {a a' : α} {l : List (Sigma β)} (h : a ≢ a') → dlookup a (kerase a' l) ≡ dlookup a l
-    unfolding dlookup kerase erase_p
-    dlookup-kerase-ne {a} {a'} {l} h = g l
+    pub dlokup-kerase-ne :
+        {a a' : α} {l : List (Sigma β)} (h : a ≢ a') → dlokup a (kerase a' l) ≡ dlokup a l
+    unfolding dlokup kerase erase_p
+    dlokup-kerase-ne {a} {a'} {l} h = g l
       where
-        g : (l : List (Sigma β)) → dlookup a (kerase a' l) ≡ dlookup a l
+        g : (l : List (Sigma β)) → dlokup a (kerase a' l) ≡ dlokup a l
         g [] = refl
         g (record { fst = x; snd = b } ∷ t) =
             by_em (a' ≡ x)
               (λ e.
                 rw (kerase-cons-eq e,
-                    dlookup-cons-ne t (record { fst = x; snd = b }) λ q. h (q ∙ sym e))
+                    dlokup-cons-ne t (record { fst = x; snd = b }) λ q. h (q ∙ sym e))
                   refl)
               λ n. rw (kerase-cons-ne n) (
                 ap (λ X. dite (x ≡ᵖ a) (λ hh. some (Eq.rec_on {motive = λ y _. β y} hh b)) λ _. X)
@@ -1039,14 +1039,14 @@ pub mod List where
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} where
     mod _ ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄ {a : α} where
-      pub dlookup-kinsert : {b : β a} (l : List (Sigma β)) → dlookup a (kinsert a b l) ≡ some b
+      pub dlokup-kinsert : {b : β a} (l : List (Sigma β)) → dlokup a (kinsert a b l) ≡ some b
       unfolding kinsert
-      dlookup-kinsert {b} l = dlookup-cons-eq {β = β} _ a b
+      dlokup-kinsert {b} l = dlokup-cons-eq {β = β} _ a b
 
-      pub dlookup-kinsert-ne : {a' : α} {b' : β a'} {l : List (Sigma β)} (h : a ≢ a')
-          → dlookup a (kinsert a' b' l) ≡ dlookup a l
+      pub dlokup-kinsert-ne : {a' : α} {b' : β a'} {l : List (Sigma β)} (h : a ≢ a')
+          → dlokup a (kinsert a' b' l) ≡ dlokup a l
       unfolding kinsert
-      dlookup-kinsert-ne h = dlookup-cons-ne {β = β} _ _ h ∙ dlookup-kerase-ne {β = β} h
+      dlokup-kinsert-ne h = dlokup-cons-ne {β = β} _ _ h ∙ dlokup-kerase-ne {β = β} h
 
     -- ### `List.kextract`
 
@@ -1059,20 +1059,20 @@ pub mod List where
         dite (s.fst ≡ᵖ a) (λ h. (some (Eq.rec_on {motive = λ x _. β x} h s.snd), l'))
           λ _. ((kextract a l').0, s ∷ (kextract a l').1)
 
-  pub kextract-eq-dlookup-kerase {ℓ κ} :
+  pub kextract-eq-dlokup-kerase {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (a : α) (l : List (Sigma β))
-      → kextract a l ≡ (dlookup a l, kerase a l)
-  unfolding dlookup kerase kextract erase_p
-  kextract-eq-dlookup-kerase a [] = refl
-  kextract-eq-dlookup-kerase a (s ∷ l) =
+      → kextract a l ≡ (dlokup a l, kerase a l)
+  unfolding dlokup kerase kextract erase_p
+  kextract-eq-dlokup-kerase a [] = refl
+  kextract-eq-dlokup-kerase a (s ∷ l) =
       dite (s.fst ≡ᵖ a)
         (λ h. rw (dite-eq_left h, dite-eq_left h,
           erase_p-cons_of_pos (decide-eq-true (in_eq (sym (out_eq h))))))
         λ n.
           rw (dite-eq_right (out_not n), dite-eq_right (out_not n),
               erase_p-cons_of_neg λ e. out_not n (in_eq (sym (out_eq (of_decide-eq-true e)))),
-              kextract-eq-dlookup-kerase a l)
+              kextract-eq-dlokup-kerase a l)
             refl
 
   -- ### `List.dedup_keys`
@@ -1101,21 +1101,21 @@ pub mod List where
         (cons {s = Sigma.mk x.fst x.snd}).1
           (rw keys-kerase (Nodup.not-mem-erase ih), kerase x.fst ih)
 
-  pub dlookup-dedup_keys {ℓ κ} :
+  pub dlokup-dedup_keys {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃dα : DecidableEq α⦄
       (a : α) (l : List (Sigma β))
-      → dlookup a (dedup_keys l) ≡ dlookup a l
+      → dlokup a (dedup_keys l) ≡ dlokup a l
   unfolding dedup_keys foldr
-  dlookup-dedup_keys a [] = refl
-  dlookup-dedup_keys {β} a (s ∷ l) =
+  dlokup-dedup_keys a [] = refl
+  dlokup-dedup_keys {β} a (s ∷ l) =
       by_em (a ≡ s.fst)
         (λ h. rw (dedup_keys-cons l) (
           subst
-            (λ c. (b : β c) → dlookup a (kinsert c b (dedup_keys l)) ≡ dlookup a (Sigma.mk c b ∷ l))
-            h (λ b. dlookup-kinsert (dedup_keys l) ∙ sym (dlookup-cons-eq l a b)) s.snd))
+            (λ c. (b : β c) → dlokup a (kinsert c b (dedup_keys l)) ≡ dlokup a (Sigma.mk c b ∷ l))
+            h (λ b. dlokup-kinsert (dedup_keys l) ∙ sym (dlokup-cons-eq l a b)) s.snd))
         λ h.
           rw
-            (dedup_keys-cons l, dlookup-kinsert-ne h, dlookup-dedup_keys a l, dlookup-cons-ne l s h)
+            (dedup_keys-cons l, dlokup-kinsert-ne h, dlokup-dedup_keys a l, dlokup-cons-ne l s h)
 
   pub size_of-cons-le-size_of-cons {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sizeα : SizeOf α⦄ {l r : List α} (a : α)
@@ -1253,43 +1253,43 @@ pub mod List where
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄
       ⦃dα : DecidableEq α⦄ {a : α} where
-    pub dlookup-kunion_left :
-        {l₁ l₂ : List (Sigma β)} (h : a ∈ keys l₁) → dlookup a (kunion l₁ l₂) ≡ dlookup a l₁
+    pub dlokup-kunion_left :
+        {l₁ l₂ : List (Sigma β)} (h : a ∈ keys l₁) → dlokup a (kunion l₁ l₂) ≡ dlokup a l₁
     unfolding keys kunion
-    dlookup-kunion_left {l₁} {l₂} h = go l₁ l₂ h
+    dlokup-kunion_left {l₁} {l₂} h = go l₁ l₂ h
       where
-        go : (k₁ k₂ : List (Sigma β)) → a ∈ keys k₁ → dlookup a (kunion k₁ k₂) ≡ dlookup a k₁
+        go : (k₁ k₂ : List (Sigma β)) → a ∈ keys k₁ → dlokup a (kunion k₁ k₂) ≡ dlokup a k₁
         go [] k₂ m = absurd (not-mem-nil m)
         go (s ∷ l) k₂ m =
             by_em (a ≡ s.fst)
               (λ e.
-                subst (λ x. dlookup x (s ∷ kunion l (kerase s.fst k₂)) ≡ dlookup x (s ∷ l)) (sym e)
-                  (dlookup-cons-eq (kunion l (kerase s.fst k₂)) s.fst s.snd
-                    ∙ sym (dlookup-cons-eq l s.fst s.snd)))
+                subst (λ x. dlokup x (s ∷ kunion l (kerase s.fst k₂)) ≡ dlokup x (s ∷ l)) (sym e)
+                  (dlokup-cons-eq (kunion l (kerase s.fst k₂)) s.fst s.snd
+                    ∙ sym (dlokup-cons-eq l s.fst s.snd)))
               λ n.
-                dlookup-cons-ne (kunion l (kerase s.fst k₂)) s n
+                dlokup-cons-ne (kunion l (kerase s.fst k₂)) s n
                 ∙ go l (kerase s.fst k₂) (or_elim (mem-cons.0 m) (λ e. absurd (n e)) λ x. x)
-                ∙ sym (dlookup-cons-ne l s n)
+                ∙ sym (dlokup-cons-ne l s n)
 
-    pub dlookup-kunion_right :
-        {l₁ l₂ : List (Sigma β)} (h : a ∉ keys l₁) → dlookup a (kunion l₁ l₂) ≡ dlookup a l₂
+    pub dlokup-kunion_right :
+        {l₁ l₂ : List (Sigma β)} (h : a ∉ keys l₁) → dlokup a (kunion l₁ l₂) ≡ dlokup a l₂
     unfolding kunion
-    dlookup-kunion_right {l₁ = []} _ = refl
-    dlookup-kunion_right {l₁ = head ∷ tail} {l₂ = l₂'} h' =
+    dlokup-kunion_right {l₁ = []} _ = refl
+    dlokup-kunion_right {l₁ = head ∷ tail} {l₂ = l₂'} h' =
         let h₃ = simp (keys-cons, mem-cons, not-or) at h' in
-        rw (kunion-cons, dlookup-cons-ne _ _ h₃.0,
-          dlookup-kunion_right {l₁ = tail} {l₂ = kerase head.fst l₂'} h₃.1, dlookup-kerase-ne h₃.0)
+        rw (kunion-cons, dlokup-cons-ne _ _ h₃.0,
+          dlokup-kunion_right {l₁ = tail} {l₂ = kerase head.fst l₂'} h₃.1, dlokup-kerase-ne h₃.0)
 
-    pub mem-dlookup-kunion : {b : β a} {l₁ l₂ : List (Sigma β)}
-        → b ∈ dlookup a (kunion l₁ l₂) ↔ b ∈ dlookup a l₁ ∨₁ a ∉ keys l₁ × b ∈ dlookup a l₂
-    unfolding dlookup keys kunion
-    mem-dlookup-kunion {b} {l₁} {l₂} = go l₁ l₂
+    pub mem-dlokup-kunion : {b : β a} {l₁ l₂ : List (Sigma β)}
+        → b ∈ dlokup a (kunion l₁ l₂) ↔ b ∈ dlokup a l₁ ∨₁ a ∉ keys l₁ × b ∈ dlokup a l₂
+    unfolding dlokup keys kunion
+    mem-dlokup-kunion {b} {l₁} {l₂} = go l₁ l₂
       where
         tr : {o o' : Option (β a)} → o ≡ o' → b ∈ o → b ∈ o'
         tr e m = subst (λ o. b ∈ o) e m
 
         go : (k₁ k₂ : List (Sigma β))
-            → b ∈ dlookup a (kunion k₁ k₂) ↔ b ∈ dlookup a k₁ ∨₁ a ∉ keys k₁ × b ∈ dlookup a k₂
+            → b ∈ dlokup a (kunion k₁ k₂) ↔ b ∈ dlokup a k₁ ∨₁ a ∉ keys k₁ × b ∈ dlokup a k₂
         go [] k = (λ m. or_inr (not-mem-nil, m),
             λ o.
               or_elim o
@@ -1300,56 +1300,56 @@ pub mod List where
         go (s ∷ l) k =
             (λ m.
                 by_em (a ≡ s.fst)
-                  (λ e. or_inl (tr (dlookup-kunion_left {l₁ = s ∷ l} (mem-cons.1 (or_inl e))) m))
+                  (λ e. or_inl (tr (dlokup-kunion_left {l₁ = s ∷ l} (mem-cons.1 (or_inl e))) m))
                   λ n.
                     or_elim
                       ((go l (kerase s.fst k)).0
-                        (tr (dlookup-cons-ne (kunion l (kerase s.fst k)) s n) m))
-                      (λ x. or_inl (tr (sym (dlookup-cons-ne l s n)) x))
+                        (tr (dlokup-cons-ne (kunion l (kerase s.fst k)) s n) m))
+                      (λ x. or_inl (tr (sym (dlokup-cons-ne l s n)) x))
                       λ p.
                         or_inr
-                          (λ q. or_elim (mem-cons.0 q) n p.0, tr (dlookup-kerase-ne {β = β} n) p.1),
+                          (λ q. or_elim (mem-cons.0 q) n p.0, tr (dlokup-kerase-ne {β = β} n) p.1),
               λ o.
                 by_em (a ≡ s.fst)
                   (λ e.
-                    or_elim o (tr (sym (dlookup-kunion_left {l₁ = s ∷ l} (mem-cons.1 (or_inl e)))))
+                    or_elim o (tr (sym (dlokup-kunion_left {l₁ = s ∷ l} (mem-cons.1 (or_inl e)))))
                       λ p. absurd (p.0 (mem-cons.1 (or_inl e))))
-                  λ n. tr (sym (dlookup-cons-ne (kunion l (kerase s.fst k)) s n)) (
+                  λ n. tr (sym (dlokup-cons-ne (kunion l (kerase s.fst k)) s n)) (
                     (go l (kerase s.fst k)).1 (
-                      or_elim o (λ x. or_inl (tr (dlookup-cons-ne l s n) x))
+                      or_elim o (λ x. or_inl (tr (dlokup-cons-ne l s n) x))
                         λ p. or_inr (λ q. p.0 (mem-cons.1 (or_inr q)),
-                          tr (sym (dlookup-kerase-ne {β = β} n)) p.1))))
+                          tr (sym (dlokup-kerase-ne {β = β} n)) p.1))))
 
-    pub dlookup-kunion-eq-some : {b : β a} {l₁ l₂ : List (Sigma β)}
-        → dlookup a (kunion l₁ l₂) ≡ some b
-          ↔ dlookup a l₁ ≡ some b ∨₁ a ∉ keys l₁ × dlookup a l₂ ≡ some b
-    dlookup-kunion-eq-some =
+    pub dlokup-kunion-eq-some : {b : β a} {l₁ l₂ : List (Sigma β)}
+        → dlokup a (kunion l₁ l₂) ≡ some b
+          ↔ dlokup a l₁ ≡ some b ∨₁ a ∉ keys l₁ × dlokup a l₂ ≡ some b
+    dlokup-kunion-eq-some =
         Iff.trans (Iff.symm Option.mem_def)
-          (Iff.trans mem-dlookup-kunion (Iff.or Option.mem_def (Iff.and Iff.rfl Option.mem_def)))
+          (Iff.trans mem-dlokup-kunion (Iff.or Option.mem_def (Iff.and Iff.rfl Option.mem_def)))
 
-    pub dlookup-kunion-eq-someᵖ : {b : β a} {l₁ l₂ : List (Sigma β)}
-        → dlookup a (kunion l₁ l₂) ≡ᵖ some b
-          ≡ dlookup a l₁ ≡ᵖ some b ∨ᵖ a ∉ᵖ keys l₁ ∧ᵖ dlookup a l₂ ≡ᵖ some b
-    dlookup-kunion-eq-someᵖ {b} {l₁} {l₂} = eqv (dlookup-kunion-eq-some {b = b} {l₁ = l₁} {l₂ = l₂})
+    pub dlokup-kunion-eq-someᵖ : {b : β a} {l₁ l₂ : List (Sigma β)}
+        → dlokup a (kunion l₁ l₂) ≡ᵖ some b
+          ≡ dlokup a l₁ ≡ᵖ some b ∨ᵖ a ∉ᵖ keys l₁ ∧ᵖ dlokup a l₂ ≡ᵖ some b
+    dlokup-kunion-eq-someᵖ {b} {l₁} {l₂} = eqv (dlokup-kunion-eq-some {b = b} {l₁ = l₁} {l₂ = l₂})
 
-    pub mem-dlookup-kunion_middle :
-        {b : β a} {l₁ l₂ l₃ : List (Sigma β)} (h₁ : b ∈ dlookup a (kunion l₁ l₃)) (h₂ : a ∉ keys l₂)
-        → b ∈ dlookup a (kunion (kunion l₁ l₂) l₃)
-    mem-dlookup-kunion_middle {l₂} {l₃} h₁ h₂ =
-        or_elim ((mem-dlookup-kunion {l₂ = l₃}).0 h₁)
+    pub mem-dlokup-kunion_middle :
+        {b : β a} {l₁ l₂ l₃ : List (Sigma β)} (h₁ : b ∈ dlokup a (kunion l₁ l₃)) (h₂ : a ∉ keys l₂)
+        → b ∈ dlokup a (kunion (kunion l₁ l₂) l₃)
+    mem-dlokup-kunion_middle {l₂} {l₃} h₁ h₂ =
+        or_elim ((mem-dlokup-kunion {l₂ = l₃}).0 h₁)
           (λ h.
-            (mem-dlookup-kunion {l₂ = l₃}).1 (or_inl ((mem-dlookup-kunion {l₂ = l₂}).1 (or_inl h))))
+            (mem-dlokup-kunion {l₂ = l₃}).1 (or_inl ((mem-dlokup-kunion {l₂ = l₂}).1 (or_inl h))))
           λ h.
-            (mem-dlookup-kunion {l₂ = l₃}).1
+            (mem-dlokup-kunion {l₂ = l₃}).1
               (or_inr (λ k. or_elim (mem-keys-kunion.0 k) h.0 h₂, h.1))
 
 -- ── rulesets
-pub ruleset simps = (List.kerase-nil, List.kunion-nil, List.dlookup-cons-eq, List.dlookup-nil,
-    List.dlookup-cons-ne, List.keys-cons, List.NodupKeys.cons, List.kerase-cons-eq,
+pub ruleset simps = (List.kerase-nil, List.kunion-nil, List.dlokup-cons-eq, List.dlokup-nil,
+    List.dlokup-cons-ne, List.keys-cons, List.NodupKeys.cons, List.kerase-cons-eq,
     List.kerase-cons-ne, List.kerase_of_not_mem-keys, List.mem-keys-kerase_of_ne,
-    List.dlookup-kerase-ne, List.nil-kunion, List.dlookup-append, List.not_mem-keys-kerase,
-    List.lookup_all-cons-eq, List.lookup_all-cons-ne, List.kinsert_def, List.dlookup-kunion-eq-some,
-    List.dlookup-kunion-eq-someᵖ, List.NodupKeys.nil, List.keys-nil, List.kunion-cons,
-    List.mem-keys-kunion, List.mem-keys-kunionᵖ, List.dlookup-kunion_left, List.kunion-kerase,
-    List.dlookup-kunion_right, List.lookup_all-nil, List.kextract-eq-dlookup-kerase,
-    List.dlookup-kerase, List.keys-append)
+    List.dlokup-kerase-ne, List.nil-kunion, List.dlokup-append, List.not_mem-keys-kerase,
+    List.lokup_all-cons-eq, List.lokup_all-cons-ne, List.kinsert_def, List.dlokup-kunion-eq-some,
+    List.dlokup-kunion-eq-someᵖ, List.NodupKeys.nil, List.keys-nil, List.kunion-cons,
+    List.mem-keys-kunion, List.mem-keys-kunionᵖ, List.dlokup-kunion_left, List.kunion-kerase,
+    List.dlokup-kunion_right, List.lokup_all-nil, List.kextract-eq-dlokup-kerase,
+    List.dlokup-kerase, List.keys-append)

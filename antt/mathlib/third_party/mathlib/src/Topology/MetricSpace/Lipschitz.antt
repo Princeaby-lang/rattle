@@ -9,7 +9,7 @@
 -- with constant `K ≥ 𝟘` if for all `x, y` we have `edist (f x) (f y) ≤ K * edist x y`.
 -- For a metric space, the latter inequality is equivalent to `dist (f x) (f y) ≤ K * dist x y`.
 -- There is also a version asserting this inequality only for `x` and `y` in some set `s`.
--- Finally, `f : α → β` is called *locally Lipschitz continuous* if each `x : α` has a neighborhood
+-- Finally, `f : α → β` is called *locally Lipschitz continuous* if each `x : α` has a neighborhod
 -- on which `f` is Lipschitz continuous (with some constant).
 --
 -- In this file we specialize various facts about Lipschitz continuous maps
@@ -151,7 +151,7 @@ pub mod Set where
   pub mod SeparatesPoints where
     pub from mathlib.Logic.Function.Basic.Set.SeparatesPoints use fold
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Prelude.Topology use dist
   pub from mathlib.Prelude.Base use max, min
 
@@ -159,7 +159,7 @@ pub mod LipschitzWith where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃metβ : PseudoMetricSpace β⦄ {K : ℝ≥0} {f : α → β} where
     pub iff_dist-le-mul :
-        LipschitzWith K f ↔ ((x y : α) → Root.dist (f x) (f y) ≤ ↑ℝ K * Root.dist x y)
+        LipschitzWith K f ↔ ((x y : α) → Rot.dist (f x) (f y) ≤ ↑ℝ K * Rot.dist x y)
     iff_dist-le-mul =
         (λ h x y.
             rw (dist-nndist (f x) (f y), dist-nndist x y, ← NnReal.coe-mul)
@@ -171,11 +171,11 @@ pub mod LipschitzWith where
               (EnnReal.coe-le-coe.1 (NnReal.coe-le-coe.0
                   (rw (dist-nndist (f x) (f y), dist-nndist x y, ← NnReal.coe-mul) at (hd x y)))))
 
-    pub dist-le-mul : LipschitzWith K f → (x y : α) → Root.dist (f x) (f y) ≤ ↑ℝ K * Root.dist x y
+    pub dist-le-mul : LipschitzWith K f → (x y : α) → Rot.dist (f x) (f y) ≤ ↑ℝ K * Rot.dist x y
     dist-le-mul h x y = grind iff_dist-le-mul
 
     pub of_dist-le-mul :
-        ((x y : α) → Root.dist (f x) (f y) ≤ ↑ℝ K * Root.dist x y) → LipschitzWith K f
+        ((x y : α) → Rot.dist (f x) (f y) ≤ ↑ℝ K * Rot.dist x y) → LipschitzWith K f
     of_dist-le-mul h = grind iff_dist-le-mul
 
 pub mod LipschitzOnWith where
@@ -211,56 +211,56 @@ pub mod LipschitzOnWith where
 pub mod LipschitzWith where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃metβ : PseudoMetricSpace β⦄ {f : α → β} where
-    pub of_dist-le' : {K : ℝ} (h : (x y : α) → Root.dist (f x) (f y) ≤ K * Root.dist x y)
+    pub of_dist-le' : {K : ℝ} (h : (x y : α) → Rot.dist (f x) (f y) ≤ K * Rot.dist x y)
         → LipschitzWith (Real.to_nn_real K) f
     of_dist-le' {K} h = of_dist-le-mul λ x y.
         le_trans (h x y)
           (mul-le-mul_of_nonneg_right (Real.le-coe-to_nn_real K) (dist_nonneg {α = α}))
 
-    pub mk-one : (h : (x y : α) → Root.dist (f x) (f y) ≤ Root.dist x y) → LipschitzWith 𝟙 f
+    pub mk-one : (h : (x y : α) → Rot.dist (f x) (f y) ≤ Rot.dist x y) → LipschitzWith 𝟙 f
     unfolding NnReal.mk NnReal.to_real
     mk-one h = of_dist-le-mul λ x y. rw (one-mul (mathlib.Prelude.Topology.dist x y)) (h x y)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ where
     -- For functions to `ℝ`, it suffices to prove `f x ≤ f y + K * dist x y`; this version doesn't
     -- assume `𝟘 ≤ K`.
-    pub of_le-add-mul' : {f : α → ℝ} (K : ℝ) (h : (x y : α) → f x ≤ f y + K * Root.dist x y)
+    pub of_le-add-mul' : {f : α → ℝ} (K : ℝ) (h : (x y : α) → f x ≤ f y + K * Rot.dist x y)
         → LipschitzWith (Real.to_nn_real K) f
     of_le-add-mul' {f} K h =
         of_dist-le' λ x y.
           rw (Real.dist-eq (f x) (f y)) (abs-sub-le_iff.1 (I x y, rw (dist_comm x y) (I y x)))
       where
-        I : (x y : α) → f x - f y ≤ K * Root.dist x y
+        I : (x y : α) → f x - f y ≤ K * Rot.dist x y
         I x y = sub-le_iff_le-add'.1 (h x y)
 
     -- For functions to `ℝ`, it suffices to prove `f x ≤ f y + K * dist x y`; this version assumes
     -- `𝟘 ≤ K`.
     pub of_le-add-mul :
-        {f : α → ℝ} (K : ℝ≥0) (h : (x y : α) → f x ≤ f y + ↑ℝ K * Root.dist x y) → LipschitzWith K f
+        {f : α → ℝ} (K : ℝ≥0) (h : (x y : α) → f x ≤ f y + ↑ℝ K * Rot.dist x y) → LipschitzWith K f
     of_le-add-mul K h = rw Real.to_nn_real-coe at (of_le-add-mul' (↑ℝ K) h)
 
-    pub of_le-add : {f : α → ℝ} (h : (x y : α) → f x ≤ f y + Root.dist x y) → LipschitzWith 𝟙 f
-    of_le-add h = of_le-add-mul 𝟙 λ x y. rw (NnReal.coe-one, one-mul (Root.dist x y)) (h x y)
+    pub of_le-add : {f : α → ℝ} (h : (x y : α) → f x ≤ f y + Rot.dist x y) → LipschitzWith 𝟙 f
+    of_le-add h = of_le-add-mul 𝟙 λ x y. rw (NnReal.coe-one, one-mul (Rot.dist x y)) (h x y)
 
     pub le-add-mul :
-        {f : α → ℝ} {K : ℝ≥0} (h : LipschitzWith K f) (x y : α) → f x ≤ f y + ↑ℝ K * Root.dist x y
-    unfolding Root.dist
+        {f : α → ℝ} {K : ℝ≥0} (h : LipschitzWith K f) (x y : α) → f x ≤ f y + ↑ℝ K * Rot.dist x y
+    unfolding Rot.dist
     le-add-mul h x y = sub-le_iff_le-add'.0 (le_trans (le-abs_self _) (dist-le-mul h x y))
 
     pub iff_le-add-mul :
-        {f : α → ℝ} {K : ℝ≥0} → LipschitzWith K f ↔ ((x y : α) → f x ≤ f y + ↑ℝ K * Root.dist x y)
+        {f : α → ℝ} {K : ℝ≥0} → LipschitzWith K f ↔ ((x y : α) → f x ≤ f y + ↑ℝ K * Rot.dist x y)
     iff_le-add-mul = search (of_le-add-mul, le-add-mul)
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃metβ : PseudoMetricSpace β⦄ {K : ℝ≥0} where
     pub nndist-le :
         {f : α → β} (hf : LipschitzWith K f) (x y : α) → nndist (f x) (f y) ≤ K * nndist x y
-    unfolding NnReal.to_real ◌≤ᵖ◌ Root.dist nndist
+    unfolding NnReal.to_real ◌≤ᵖ◌ Rot.dist nndist
     nndist-le hf x y = dist-le-mul hf x y
 
     pub dist-le-mul_of_le :
-        {f : α → β} {x y : α} {r : ℝ} (hf : LipschitzWith K f) (hr : Root.dist x y ≤ r)
-        → Root.dist (f x) (f y) ≤ ↑ℝ K * r
+        {f : α → β} {x y : α} {r : ℝ} (hf : LipschitzWith K f) (hr : Rot.dist x y ≤ r)
+        → Rot.dist (f x) (f y) ≤ ↑ℝ K * r
     dist-le-mul_of_le {x} {y} hf hr =
         le_trans (dist-le-mul hf x y) (mul-le-mul_of_nonneg_left hr (NnReal.coe_nonneg K))
 
@@ -271,8 +271,8 @@ pub mod LipschitzWith where
         MapsTo.fold {t = closed_ball (f x) (↑ℝ K * r)} λ y. dist-le-mul_of_le hf
 
     pub dist-lt-mul_of_lt :
-        {f : α → β} {x y : α} {r : ℝ} (hf : LipschitzWith K f) (hK : K ≢ 𝟘) (hr : Root.dist x y < r)
-        → Root.dist (f x) (f y) < ↑ℝ K * r
+        {f : α → β} {x y : α} {r : ℝ} (hf : LipschitzWith K f) (hK : K ≢ 𝟘) (hr : Rot.dist x y < r)
+        → Rot.dist (f x) (f y) < ↑ℝ K * r
     dist-lt-mul_of_lt {x} {y} hf hK hr =
         lt_of_le_of_lt (dist-le-mul hf x y)
           (mul-lt-mul_of_pos_left hr (Positivity.NnReal-coe-pos (lt_of_le_of_ne' zero-le hK)))
@@ -290,9 +290,9 @@ pub mod LipschitzWith where
           ∣ (↑ℝ K * C,
             dec (enc (
                 (Set.forall_mem-image
-                    {p = λ a. El (∀ᵖ λ b. b ∈ᵖ f '' x →ᵖ Root.dist a b ≤ᵖ ↑ℝ K * C)} {f = f}).1
+                    {p = λ a. El (∀ᵖ λ b. b ∈ᵖ f '' x →ᵖ Rot.dist a b ≤ᵖ ↑ℝ K * C)} {f = f}).1
                   λ a ha. enc (
-                    (Set.forall_mem-image {p = λ b. El (Root.dist (f a) b ≤ᵖ ↑ℝ K * C)} {f = f}).1
+                    (Set.forall_mem-image {p = λ b. El (Rot.dist (f a) b ≤ᵖ ↑ℝ K * C)} {f = f}).1
                       λ b hb. dist-le-mul_of_le hf (hC a ha b hb))))) ∣₁)
 
     pub coe-to_locally_bounded_map :
@@ -322,18 +322,18 @@ pub mod LipschitzWith where
               λ x' hy. dist-le-mul_of_le hf (Metric.dist-le-diam_of_mem hs hx hy))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄ where
-    pub dist_left : (y : α) → LipschitzWith 𝟙 λ (x : α). Root.dist x y
+    pub dist_left : (y : α) → LipschitzWith 𝟙 λ (x : α). Rot.dist x y
     dist_left y = search (mk-one, dist-dist-dist-le_left)
 
-    pub dist_right : (x : α) → LipschitzWith 𝟙 (Root.dist x)
+    pub dist_right : (x : α) → LipschitzWith 𝟙 (Rot.dist x)
     dist_right x = search (of_le-add, dist_triangle_right)
 
-    pub dist : LipschitzWith (# 2) (Function.uncurry (Root.dist {α = α}))
+    pub dist : LipschitzWith (# 2) (Function.uncurry (Rot.dist {α = α}))
     dist = rw (← one-add-one-eq-two {R = ℝ≥0}) (uncurry dist_left dist_right)
 
     pub dist-iterate-succ-le_geometric :
         {K : ℝ≥0} {f : α → α} (hf : LipschitzWith K f) (x : α) (n : ℕ)
-        → Root.dist ((f ^⟨ n ⟩) x) ((f ^⟨ n + 1 ⟩) x) ≤ Root.dist x (f x) * ↑ℝ K ^ n
+        → Rot.dist ((f ^⟨ n ⟩) x) ((f ^⟨ n + 1 ⟩) x) ≤ Rot.dist x (f x) * ↑ℝ K ^ n
     unfolding NnReal.to_real npow_rec
     dist-iterate-succ-le_geometric {f} hf x n =
         rw (Function.iterate-succ f n, mul_comm (mathlib.Prelude.Topology.dist x (f x)))
@@ -369,30 +369,30 @@ pub mod Set where
 pub mod LipschitzWith where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoEMetricSpace α⦄ {f : α → ℝ} where
     mod _ {g : α → ℝ} {Kf Kg : ℝ≥0} (hf : LipschitzWith Kf f) (hg : LipschitzWith Kg g) where
-      pub max : LipschitzWith (Root.max Kf Kg) λ (x : α). Root.max (f x) (g x)
+      pub max : LipschitzWith (Rot.max Kf Kg) λ (x : α). Rot.max (f x) (g x)
       max = rw (one-mul (Kf ⊔ Kg)) at (comp lipschitz_with-max (prod_mk hf hg))
 
-      pub min : LipschitzWith (Root.max Kf Kg) λ (x : α). Root.min (f x) (g x)
-      min = rw (one-mul (Root.max Kf Kg)) at (comp lipschitz_with-min (prod_mk hf hg))
+      pub min : LipschitzWith (Rot.max Kf Kg) λ (x : α). Rot.min (f x) (g x)
+      min = rw (one-mul (Rot.max Kf Kg)) at (comp lipschitz_with-min (prod_mk hf hg))
 
     mod _ {Kf : ℝ≥0} (hf : LipschitzWith Kf f) (a : ℝ) where
-      pub max-const : LipschitzWith Kf λ (x : α). Root.max (f x) a
+      pub max-const : LipschitzWith Kf λ (x : α). Rot.max (f x) a
       max-const = rw (sup_of_le_left {a = Kf} zero-le) at (max hf (const a))
 
-      pub const-max : LipschitzWith Kf λ (x : α). Root.max a (f x)
+      pub const-max : LipschitzWith Kf λ (x : α). Rot.max a (f x)
       const-max = subst (LipschitzWith Kf) (fun_ext λ x. max_comm (f x) a) max-const
 
-      pub min-const : LipschitzWith Kf λ (x : α). Root.min (f x) a
+      pub min-const : LipschitzWith Kf λ (x : α). Rot.min (f x) a
       min-const = rw (sup_of_le_left {α = ℝ≥0} zero-le) at (min hf (const a))
 
-      pub const-min : LipschitzWith Kf λ (x : α). Root.min a (f x)
+      pub const-min : LipschitzWith Kf λ (x : α). Rot.min a (f x)
       const-min = subst (LipschitzWith Kf) (fun_ext λ x. min_comm (f x) a) min-const
 
   pub proj_icc : {a b : ℝ} (h : a ≤ b) → LipschitzWith 𝟙 (Set.proj_icc a b h)
   unfolding Set Set.Icc Set.proj_icc ◌∈ᵖ◌
   proj_icc {a} {b} h =
       Subtype-mk (const-max (const-min id b) a)
-        λ x. in_and (le-max_left a (Root.min b x)) (max-le h (min-le_left b x))
+        λ x. in_and (le-max_left a (Rot.min b x)) (max-le h (min-le_left b x))
 
   -- The preimage of a proper space under a Lipschitz proper map is proper.
   pub proper_space {ℓ κ} :
@@ -476,24 +476,24 @@ pub mod LocallyLipschitz where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoEMetricSpace α⦄ where
     mod _ {f g : α → ℝ} (hf : LocallyLipschitz f) (hg : LocallyLipschitz g) where
       -- The minimum of locally Lipschitz functions is locally Lipschitz.
-      pub min : LocallyLipschitz λ (x : α). Root.min (f x) (g x)
+      pub min : LocallyLipschitz λ (x : α). Rot.min (f x) (g x)
       min = comp (LipschitzWith.locally_lipschitz lipschitz_with-min) (prod_mk hf hg)
 
       -- The maximum of locally Lipschitz functions is locally Lipschitz.
-      pub max : LocallyLipschitz λ (x : α). Root.max (f x) (g x)
+      pub max : LocallyLipschitz λ (x : α). Rot.max (f x) (g x)
       max = comp (LipschitzWith.locally_lipschitz lipschitz_with-max) (prod_mk hf hg)
 
     mod _ {f : α → ℝ} (hf : LocallyLipschitz f) (a : ℝ) where
-      pub max-const : LocallyLipschitz λ (x : α). Root.max (f x) a
+      pub max-const : LocallyLipschitz λ (x : α). Rot.max (f x) a
       max-const = search (max, const)
 
-      pub const-max : LocallyLipschitz λ (x : α). Root.max a (f x)
+      pub const-max : LocallyLipschitz λ (x : α). Rot.max a (f x)
       const-max = subst LocallyLipschitz (fun_ext λ x. max_comm (f x) a) max-const
 
-      pub min-const : LocallyLipschitz λ (x : α). Root.min (f x) a
+      pub min-const : LocallyLipschitz λ (x : α). Rot.min (f x) a
       min-const = search (min, const)
 
-      pub const-min : LocallyLipschitz λ (x : α). Root.min a (f x)
+      pub const-min : LocallyLipschitz λ (x : α). Rot.min a (f x)
       const-min = subst LocallyLipschitz (fun_ext λ x. min_comm (f x) a) min-const
 
 pub mod LipschitzOnWith where
@@ -545,8 +545,8 @@ pub mod LipschitzOnWith where
           extend_real {K = K} (
             of_dist-le-mul
               λ x hx y hy. le_trans (dist-le-pi-dist (f x) (f y) i) (dist-le-mul hf x hx y hy))) in
-        let hg = λ (i : ι). out_and (Classical.choose_spec (h i)) in
-        ∣ (λ x i. Classical.choose (h i) x,
+        let hg = λ (i : ι). out_and (Classical.chose_spec (h i)) in
+        ∣ (λ x i. Classical.chose (h i) x,
           (LipschitzWith.of_dist-le-mul λ x y.
             (dist-pi-le_iff ⦃cX = λ _. Real.coded⦄ ⦃metX = λ _. Real.pseudo_metric_space⦄
                 (mul_nonneg (dec K.1) (dist_nonneg {x = x}))).1

@@ -36,7 +36,7 @@ pub(super) struct Nesting {
     sharing: Option<ItemId>,
     /// If one of those is kept apart, the id of the witness that it is a part of.
     group: Option<u64>,
-    may_use_impls: bool,
+    may_use_impls: bol,
     /// Where the last one's impl is in `Values::known`, if that is known.
     known: Option<usize>,
 }
@@ -59,7 +59,7 @@ impl Nesting {
 #[derive(Drop)]
 pub(super) struct Opened<'a> {
     declared: BoundRef<'a>,
-    is_declared: bool,
+    is_declared: bol,
     /// What the names of its variables start with.
     stem: String,
     name: String,
@@ -350,7 +350,7 @@ impl<'a> Generics<'a> {
         self.bind_members(opened)
     }
 
-    fn is_a_dyn(&self, parameter: &str) -> bool {
+    fn is_a_dyn(&self, parameter: &str) -> bol {
         for (name, binder) in &self.binders {
             if name.as_str() == parameter && matches!(binder, Binder::Droppable(..)) {
                 return true;
@@ -494,7 +494,7 @@ impl<'a> Generics<'a> {
         ensures { Grows self.old self.new }
     {
         let (of, name) = (opened.declared.of, format!("{}-lifetime", opened.name));
-        // A future's type and impls aren't functions, but their statements mention this lifetime too.
+        // A future's type and impls aren't functions, but their statements mention this lifetime to.
         let function = match self.item.kind() {
             KindRef::Function(it) => Some(it),
             _ if is_of_future(self.item) => None,

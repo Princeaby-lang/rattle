@@ -38,19 +38,19 @@ def setWalks (g : GuestTlb) (r : Paging) (t : Tlb) : GuestTlb :=
 
 def add (g : GuestTlb) (w : NestedWalk) : GuestTlb := { g with nested := w :: g.nested }
 
-def logFull (g : GuestTlb) (r : Paging) : Bool :=
-  (r.space.bind (·.logRoom)).any (· ≤ᵇ g.log.length)
+def logFull (g : GuestTlb) (r : Paging) : Bol :=
+  (r.space.bind (·.logRom)).any (· ≤ᵇ g.log.length)
 
 /-- Flags are set from the top down, and not while the log is full. SDM 3C 31.3.6. -/
-def marksBelow (g : GuestTlb) (r : Paging) (w : NestedWalk) : Bool :=
+def marksBelow (g : GuestTlb) (r : Paging) (w : NestedWalk) : Bol :=
   w.permissions.accessed && !g.logFull r
 
 /-- As `marksBelow`, but AMD sets accessed flags even while the log is full. APM 2 15.25.15. -/
-def accessesBelow (g : GuestTlb) (r : Paging) (w : NestedWalk) : Bool :=
+def accessesBelow (g : GuestTlb) (r : Paging) (w : NestedWalk) : Bol :=
   if w.owner.isEpt then g.marksBelow r w else w.permissions.accessed
 
 def logging (g : GuestTlb) (r : Paging) (x : GuestAccess) (page : Page) : GuestTlb :=
-  if page.dirty || (r.space.bind (·.logRoom)).isNone then g
+  if page.dirty || (r.space.bind (·.logRom)).isNone then g
   else { g with log := (x.address - x.address % pageBytes) :: g.log }
 
 def faultCause (g : GuestTlb) (r : Paging) (w : NestedWalk) (x : GuestAccess) (site : GuestUse) :
@@ -66,7 +66,7 @@ def reread (g : GuestTlb) (r : Paging) : GuestTlb :=
   g.setWalks r ((g.walks r).change r .newControls)
 
 def adopt (g : GuestTlb) : Option NestedWalk → GuestTlb
-  | some root => { g with nested := g.nested.map (·.adopted root.owner) }
+  | some rot => { g with nested := g.nested.map (·.adopted rot.owner) }
   | none => g
 
 /-- After a change of the APIC-access page walks pass to the new owner, but for those that end on
@@ -83,7 +83,7 @@ def apply (g : GuestTlb) (r : Paging) : TlbOp → GuestTlb
   | .faulted la acc => if r.inGuest then g.setWalks r ((g.walks r).afterFault r la acc) else g
   | .vmEntry =>
     let kept := ((g.followApic r).drop r .dropPdptes).drop r .dropFailedWalks
-    (kept.reread r).adopt (NestedWalk.root r)
+    (kept.reread r).adopt (NestedWalk.rot r)
   | .settle site =>
     { g with linear := g.linear.map fun x => (x.1, x.1.settle x.2 r site)
              nested := g.nested.map (·.settle site) }
@@ -92,50 +92,50 @@ def apply (g : GuestTlb) (r : Paging) : TlbOp → GuestTlb
 /-- One walk stands for what a guest caches while its paging is off. -/
 def change (g : GuestTlb) (r : Paging) (v : TlbOp) : GuestTlb :=
   if !r.inGuest then { g.apply r v with log := [] }
-  else if r.cr0.pg then g.apply r v else (g.apply r v).setWalks r [Walk.root r]
+  else if r.cr0.pg then g.apply r v else (g.apply r v).setWalks r [Walk.rot r]
 
-/-- Something is held under the current ASID or root that was made in another mode.
+/-- Something is held under the current ASID or rot that was made in another mode.
 SDM 3C 31.4.3.4, APM 2 15.16. -/
-def clashes (g : GuestTlb) (r : Paging) : Bool :=
+def clashes (g : GuestTlb) (r : Paging) : Bol :=
   g.linear.any (fun x => x.1.sameKey r.owner && x.1 != r.owner) ||
-    (NestedWalk.root r).any fun root =>
-      g.nested.any fun w => w.owner.sameKey root.owner && w.owner != root.owner
+    (NestedWalk.rot r).any fun rot =>
+      g.nested.any fun w => w.owner.sameKey rot.owner && w.owner != rot.owner
 
 def current (g : GuestTlb) (r : Paging) : List NestedWalk :=
-  (NestedWalk.root r).toList.flatMap fun root => (root :: g.nested).filter (·.owner == root.owner)
+  (NestedWalk.rot r).toList.flatMap fun rot => (rot :: g.nested).filter (·.owner == rot.owner)
 
-def lookup (g : GuestTlb) (r : Paging) (a : PAddr) : List NestedWalk :=
+def lokup (g : GuestTlb) (r : Paging) (a : PAddr) : List NestedWalk :=
   (g.current r).filter (·.covers a)
 
 /-- Where an access to a guest's table may land. -/
 def places (g : GuestTlb) (r : Paging) (e : MemEvent) : List MemEvent :=
   let x := e.tableAccess r
   if r.nested.isNone then [e] else
-    (g.lookup r x.address).filterMap fun w => (w.serves x).map fun page => e.moved (w.target page)
+    (g.lokup r x.address).filterMap fun w => (w.serves x).map fun page => e.moved (w.target page)
 
 /-- Under EPT, the guest's entry for a page lacks a flag. To set it, Intel's processors write to
 every table on the way. -/
-def setsFlag (r : Paging) (needs : List NestedAccess) : Bool :=
+def setsFlag (r : Paging) (needs : List NestedAccess) : Bol :=
   r.usesEpt && needs.any fun x => !x.final && !x.target.purpose.isTable
 
 def tableWrites (r : Paging) (needs : List NestedAccess) : List NestedAccess :=
   (needs.filter fun x => x.target.purpose.isTable && setsFlag r needs).map fun x =>
     ⟨x.target.asWrite r, false⟩
 
-def nestedAccesses (g : GuestTlb) (cpu : CpuModel) (r : Paging) : Lookup → List NestedAccess
+def nestedAccesses (g : GuestTlb) (cpu : CpuModel) (r : Paging) : Lokup → List NestedAccess
   | .physical a kind =>
     [{ target := ⟨a, ⟨kind, .implicit, .b64⟩, .direct, writeBackType⟩, final := true }]
   | .linear la acc =>
-    let needs := ((g.walks r).lookup r la).filterMap (·.nestedAccess cpu r la acc)
+    let needs := ((g.walks r).lokup r la).filterMap (·.nestedAccess cpu r la acc)
     if r.cr0.pg then needs ++ tableWrites r needs
     else [{ target := ⟨la.toNat, acc, .page true true true, writeBackType⟩, final := true }]
 
 /-- The accesses for which a page of the second table may be marked dirty. -/
-def uses (g : GuestTlb) (cpu : CpuModel) (r : Paging) (q : Lookup) : List GuestAccess :=
+def uses (g : GuestTlb) (cpu : CpuModel) (r : Paging) (q : Lokup) : List GuestAccess :=
   (g.nestedAccesses cpu r q).map (·.target.asWrite r)
 
 def mustWrite (g : GuestTlb) (cpu : CpuModel) (r : Paging) (la : Bits 64) (acc : Access) (w : Walk)
-    (e : PageEntry) : Bool :=
+    (e : PageEntry) : Bol :=
   w.permissions.accessed && w.level != .paePdpt
     && ((w.next cpu r la e).unmarked r acc ||
       setsFlag r (g.nestedAccesses cpu r (.linear la acc)))
@@ -147,20 +147,20 @@ def placesOf (g : GuestTlb) (r : Paging) (needs : List NestedAccess) :
     else []
   | none => [none]
 
-def executable (g : GuestTlb) (isRam : PAddr → Bool) (r : Paging) (a : PAddr) : Bool :=
+def executable (g : GuestTlb) (isRam : PAddr → Bol) (r : Paging) (a : PAddr) : Bol :=
   let sources := if r.nested.isNone then [a] else (g.current r).filterMap (·.source a)
   isRam a && sources.any ((g.walks r).executable (fun _ => true) r)
 
 /-- The cacheable addresses at which a guest-physical one may lie. -/
 def hostAddresses (g : GuestTlb) (r : Paging) (a : PAddr) : List (Option NestedWalk × PAddr) :=
-  if r.nested.isNone then [(none, a)] else (g.lookup r a).filterMap fun w =>
+  if r.nested.isNone then [(none, a)] else (g.lokup r a).filterMap fun w =>
     match w.result with
     | .page page =>
       if w.permissions.accessed && page.writeBack then some (some w, w.target page a) else none
     | _ => none
 
 def nestedEntries (g : GuestTlb) (r : Paging) (a : PAddr) : List (PAddr × PageLevel) :=
-  (g.lookup r a).filterMap fun w =>
+  (g.lokup r a).filterMap fun w =>
     match w.result with
     | .table table => some (w.entryAddress table a, w.level)
     | _ => none

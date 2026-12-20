@@ -4,7 +4,7 @@
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
-# Each line of the file CRATES has a crate's name, its root file and the earlier crates that it uses.
+# Each line of the file CRATES has a crate's name, its rot file and the earlier crates that it uses.
 # The first is core, and the last has main. antt reads no files, and frees no memory while it
 # evaluates. So each step is a process, which prints a module for later ones.
 # A run goes on from where the last one with the same WORK stopped.
@@ -22,20 +22,20 @@ here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "
 rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
 "$here/../mounts/generate.sh" --check
-"$here/../../bootstrap/mounts/generate.sh"
+"$here/../../botstrap/mounts/generate.sh"
 mkdir -p "${WORK:=$(mktemp -d)}/src" && cd "$WORK"
 
 sed "s|: \"\\([.m]\\)|: \"$here/../\\1|; s|\"RattleReference\"|\"Build\"|
   s|\"mounts\": {|& \"RattleReference\": \"$here/..\", \"RattleStage0\": \"$here\",\
- \"RattleMini\": \"$here/../../bootstrap/backend\", \"RattleMiniProof\": \"$here/../../bootstrap/proof\",\
+ \"RattleMini\": \"$here/../../botstrap/backend\", \"RattleMiniProf\": \"$here/../../botstrap/prof\",\
  $(for it in link linux object; do printf '"Rattle.%s": "%s",' $it "$here/../../build/mounts/$it"; done)|" "$here/../antt-project.json" > antt-project.json
 touch src/Lib.antt
 export imports=$here/imports
-source "$here/../../bootstrap/modules.sh"
+source "$here/../../botstrap/modules.sh"
 
-# The backend's proof comes first, so that a broken one doesn't wait for the front end.
-"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB "$here/../../bootstrap/proof/src/Theorem.antt" > proof.log 2>&1 ||
-  { cat proof.log >&2; exit 1; }
+# The backend's prof comes first, so that a broken one doesn't wait for the front end.
+"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB "$here/../../botstrap/prof/src/Theorem.antt" > prof.log 2>&1 ||
+  { cat prof.log >&2; exit 1; }
 
 # Writes "104 ∷ 105 ∷" as 'text "hi" ++', which antt checks and loads several times faster.
 with_strings() {
@@ -71,10 +71,10 @@ texts() { for word; do printf 'text "%s" ∷ ' "$word"; done; echo '[]'; }
 
 # pieces NAME ROOT: lists a crate's files, each with its module's path. A huge line is cut between constants.
 pieces() {
-  local root file count=0
-  root=$(cd "$(dirname "$manifest")" && realpath -e --no-symlinks "$2")
-  find "${root%/*}" -name '*.rt' -printf '%P\n' | sort | while read -r file; do
-    [ "$file" = "${root##*/}" ] && module= || module=${file%.rt}
+  local rot file count=0
+  rot=$(cd "$(dirname "$manifest")" && realpath -e --no-symlinks "$2")
+  find "${rot%/*}" -name '*.rt' -printf '%P\n' | sort | while read -r file; do
+    [ "$file" = "${rot##*/}" ] && module= || module=${file%.rt}
     awk -v stem="pieces/$1.$((count += 1))." -v module="${module//\// }" '
       function start() { close(out); out = stem (++n); printf "" > out; print out, module }
       BEGIN { start() }
@@ -85,16 +85,16 @@ pieces() {
           $0 = substr($0, at + 2)
         }
         print > out
-      }' "${root%/*}/$file"
+      }' "${rot%/*}/$file"
   done
 }
 
 # Syntax, in batches of a crate's files.
 mkdir -p pieces
-while read -r name root _ || [ "$name" ]; do
+while read -r name rot _ || [ "$name" ]; do
   batch=100 size=0
   : > "Syntax${batch}_$name.list"
-  pieces "$name" "$root" | while read -r piece module; do
+  pieces "$name" "$rot" | while read -r piece module; do
     ((size < 30000)) || { batch=$((batch + 1)) size=0; : > "Syntax${batch}_$name.list"; }
     size=$((size + $(wc -c < "$piece")))
     echo "$piece $module" >> "Syntax${batch}_$name.list"
@@ -116,13 +116,13 @@ limits="(record { max_type_depth = ${MAX_TYPE_DEPTH:-DEFAULT_TYPE_DEPTH} })"
 effort="(record { search_depth = ${SEARCH_DEPTH:-DEFAULT_SEARCH_DEPTH};
   max_macro_depth = ${MAX_MACRO_DEPTH:-DEFAULT_MACRO_DEPTH} })"
 every='(λ _. no_item)' items="(no_items $limits $effort)" crates=()
-while read -r name root dependencies || [ "$name" ]; do
+while read -r name rot dependencies || [ "$name" ]; do
   echo "names: $name" >&2
   syntax=$(ls Syntax???_"$name".list | sed 's/\.list$//') parts=
   crate="$items (record { name = text \"$name\"; dependencies = $(texts $dependencies); files = [] })
     (files_of ($(list $syntax)))"
 
-  # Expanding all of a crate's own macros in one process may take too much memory.
+  # Expanding all of a crate's own macros in one process may take to much memory.
   if grep -qs macro_rules! "pieces/$name".*; then
     for ((part = 1; ; part++)); do
       echo "read_part 600 $crate ($(list $parts))" | step "Part${part}_$name" Part $syntax $parts "${crates[@]}"
@@ -154,7 +154,7 @@ echo "MIR: $((${#cuts[@]} - 1)) batches" >&2
 
 # A process pays for each module that it imports, so a batch gets only the crates below its own.
 declare -A below starts
-while read -r name root dependencies || [ "$name" ]; do
+while read -r name rot dependencies || [ "$name" ]; do
   wanted=" ${crates[0]} Crate_$name $(for it in $dependencies; do echo -n "${below[$it]} "; done)"
   every='(λ _. no_item)' below[$name]=
   for crate in "${crates[@]}"; do
@@ -193,7 +193,7 @@ echo "program_of $limits BuiltIn Definers $(cat Main) (λ id. $(search 0 $((${#c
 { grep -oh 'of_static record {id = [0-9]*' src/Mir*.antt || [ $? = 1 ]; } |
   awk '{ print NR * 7919 % 10007, $NF }' | sort -n | cut -d' ' -f2 > statics
 
-"$here/../../bootstrap/assemble.sh" made
+"$here/../../botstrap/assemble.sh" made
 
 # The functions that weren't compiled. One whose MIR faults would leave the theorem with nothing to say.
 rm -f Uncompiled
@@ -204,7 +204,7 @@ sed 's/^/not compiled: /' uncompiled >&2
 
 # unlisted LIST FILE: the lines of FILE that LIST lacks, or has less often.
 unlisted() { [ -z "$1" ] || comm -13 <(sort "$1") <(sort "$2") | sed "s|^|error: ${1##*/} lacks |"; }
-# A function whose body is refused changes no look-up, and one that is needed is missing or uncompiled.
+# A function whose body is refused changes no lok-up, and one that is needed is missing or uncompiled.
 cut -d' ' -f3- skipped | awk '/: its header is refused$/ || !/::_*[a-z][A-Za-z0-9_]*: /' > skipped.paths
 missing=$(unlisted "${SKIPPED:-}" skipped.paths; unlisted "${UNCOMPILED:-}" uncompiled)
 [ -z "$missing" ] || { echo "$missing" >&2; exit 1; }

@@ -19,7 +19,7 @@ inductive Slot
   | modrm | operand
   /-- The operand may be in memory; is in memory; may have a vector index; may differ in kind from
   the one that was read. -/
-  | memory | notReg | vsib | loose
+  | memory | notReg | vsib | lose
   /-- The low bits of the opcode: one bit, a bit that is clear or set, three bits or four. -/
   | low2 | even | odd | low8 | low16
   /-- A rounding mode may be written; the length bits must be clear; EVEX is excluded; prefixes
@@ -62,43 +62,43 @@ def lows (T : Slots) : List Nat :=
 def align (T : Slots) : Nat :=
   if T.contains .low16 then 16 else if T.contains .low8 then 8 else if T.contains .low then 2 else 1
 
-def implies (T : Slots) (s : Slot) (rest : Slots) : Bool := !T.contains s || rest.all T.contains
+def implies (T : Slots) (s : Slot) (rest : Slots) : Bol := !T.contains s || rest.all T.contains
 
-def wellFormed (T : Slots) : Bool :=
+def wellFormed (T : Slots) : Bol :=
   implies T .size [.w] && implies T .memory [.operand, .seg, .addr] &&
     implies T .operand [.rm, .modrm] && implies T .broadcast [.memory] &&
-    implies T .notReg [.memory] && implies T .vsib [.memory] && implies T .loose [.operand] &&
+    implies T .notReg [.memory] && implies T .vsib [.memory] && implies T .lose [.operand] &&
     implies T .static [.rounding] && implies T .immFirst [.imm] &&
     [.low2, .even, .odd, .low8, .low16].all (implies T · [.low])
 
-def RmField.bare (x : RmField) : Bool := !x.isRegister && !x.isMemory
+def RmField.bare (x : RmField) : Bol := !x.isRegister && !x.isMemory
 
-def Need.legacy : Need → Bool
+def Need.legacy : Need → Bol
   | .encoding .legacy | .mmx => true
   | _ => false
 
-def Need.never : Need → Bool
+def Need.never : Need → Bol
   | .impossible => true
   | _ => false
 
-def stable : When → Bool
+def stable : When → Bol
   | .mandatory _ | .noRep | .lengthIn _ | .hasUnless512 _ | .intel => false
   | _ => true
 
 /-- The need does not depend on byte 66 or rounding control, unless marked, nor ask for Intel. -/
-def Need.steady (T : Slots) : Need → Bool
+def Need.steady (T : Slots) : Need → Bol
   | .holds c => stable c
   | .fails c => stable c && T.contains .fails
   | .either c e => stable c && stable e
   | .notMmx => T.contains .split
   | _ => true
 
-def isStatic : Rounding → Bool
+def isStatic : Rounding → Bol
   | .static _ => true
   | _ => false
 
 /-- What the marks say of operands that can be written. -/
-def marked (T : Slots) (o : Operands) : Bool :=
+def marked (T : Slots) (o : Operands) : Bol :=
   (lows T).contains o.low && T.contains .operand == o.rm.any (!·.bare) &&
     (T.contains .memory || !o.rm.any (·.isMemory)) &&
     (!T.contains .notReg || o.rm.any (·.isMemory)) &&
@@ -116,12 +116,12 @@ structure Only (T : Slots) (o : Operands) : Prop where
 def seq (T U : Slots) : Slots :=
   T ++ if T.contains .operand then U.filter (· != .immFirst) else U
 
-def apart (T U : Slots) : Bool := fieldSlots.all fun s => !(T.contains s && U.contains s)
+def apart (T U : Slots) : Bol := fieldSlots.all fun s => !(T.contains s && U.contains s)
 
-def follows (T U : Slots) : Bool := apart T U && !(T.contains .immFirst && U.contains .modrm)
+def follows (T U : Slots) : Bol := apart T U && !(T.contains .immFirst && U.contains .modrm)
 
 /-- What holds for `T` holds for `U`, in a branch with encoding `e`. -/
-def widens (e : Option Encoding) (T U : Slots) : Bool :=
+def widens (e : Option Encoding) (T U : Slots) : Bol :=
   wellFormed U &&
     T.all (fun s => U.contains s || s == .notReg || s == .vexOnly && e == some .vex) &&
     [.operand, .notReg, .low, .low2, .odd, .low8, .low16].all
@@ -139,12 +139,12 @@ theorem in_seq {s} (n : s ≠ .immFirst) : (seq T U).contains s = (T.contains s 
 theorem seq_left {s} (n : s ≠ .immFirst) (e : T.contains s) : (seq T U).contains s := by
   rw [in_seq n, e]; rfl
 theorem seq_right {s} (n : s ≠ .immFirst) (e : U.contains s) : (seq T U).contains s := by
-  rw [in_seq n, e, Bool.or_true]
+  rw [in_seq n, e, Bol.or_true]
 
 theorem merge_blank : a.merge blank = a := by simp [Operands.merge, blank]
 theorem blank_merge : blank.merge a = a := by simp [Operands.merge, blank]
 theorem merge_assoc {c} : (a.merge b).merge c = a.merge (b.merge c) := by
-  simp [Operands.merge, Option.or_assoc, Bool.or_assoc, Nat.add_assoc]
+  simp [Operands.merge, Option.or_assoc, Bol.or_assoc, Nat.add_assoc]
 
 theorem merge_join : (xs : List Operands) → xs.foldr Operands.merge a = (join xs).merge a
   | [] => blank_merge.symm
@@ -167,14 +167,14 @@ theorem implies_seq {s r} (x : implies T s r) (y : implies U s r) (n : .immFirst
   split <;> simp at * <;> grind
 
 theorem formed_seq (x : wellFormed T) (y : wellFormed U) : wellFormed (seq T U) := by
-  simp only [wellFormed, Bool.and_eq_true, List.all_cons, List.all_nil] at *
+  simp only [wellFormed, Bol.and_eq_true, List.all_cons, List.all_nil] at *
   and_intros <;> first | trivial |
     exact implies_seq (by simp only [x]) (by simp only [y]) (by decide)
 
 theorem formed_at {s r} (k : wellFormed T) (h : T.contains s)
     (m : (s, r) ∈ [(Slot.size, Slot.w), (.memory, .operand), (.memory, .seg), (.operand, .rm),
       (.operand, .modrm), (.notReg, .memory)] := by decide) : T.contains r := by
-  simp only [wellFormed, implies, Bool.and_eq_true, List.mem_cons, Prod.mk.injEq] at k m
+  simp only [wellFormed, implies, Bol.and_eq_true, List.mem_cons, Prod.mk.injEq] at k m
   rcases m with m | m | m | m | m | m | m <;> simp_all
 
 theorem no_low (k : wellFormed T) (h : T.contains .low = false) : T.contains .low2 = false ∧
@@ -194,22 +194,22 @@ theorem Only.lows_both (x : Only T a) (y : Only U b) (k : apart T U) (i : (lows 
     (j : (lows U).contains b.low) : (lows (seq T U)).contains (a.low + b.low) := by
   rcases apart_at k .low with h | h
   · simpa (disch := decide) only [lows, in_seq, no_low x.formed h, x.clear (·.low) 0 rfl h,
-      Bool.false_or, Nat.zero_add] using j
+      Bol.false_or, Nat.zero_add] using j
   · simpa (disch := decide) only [lows, in_seq, no_low y.formed h, y.clear (·.low) 0 rfl h,
-      Bool.or_false, Nat.add_zero] using i
+      Bol.or_false, Nat.add_zero] using i
 
 theorem Only.one_rm (x : Only T a) (y : Only U b) (k : apart T U) : a.rm = none ∨ b.rm = none :=
   (apart_at k .rm).imp (x.clear (·.rm) none rfl) (y.clear (·.rm) none rfl)
 
 theorem Only.unsized (x : Only T a) (h : T.contains .w = false) : a.size = none ∧ a.w = false :=
-  ⟨x.clear (·.size) none rfl (Bool.eq_false_iff.2 fun e =>
+  ⟨x.clear (·.size) none rfl (Bol.eq_false_iff.2 fun e =>
     nomatch h.symm.trans (formed_at x.formed e)),
     x.clear (·.w) false rfl h⟩
 
 theorem Only.marked_both (x : Only T a) (y : Only U b) (k : apart T U) (i : Encode.marked T a)
     (j : Encode.marked U b) : Encode.marked (seq T U) (a.merge b) := by
   simp (disch := decide) only [Encode.marked, in_seq, Operands.merge, List.any_append,
-    List.all_append, Bool.and_eq_true, List.all_eq_true] at *
+    List.all_append, Bol.and_eq_true, List.all_eq_true] at *
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨i1, i2⟩, i3⟩, i4⟩, i5⟩, i6⟩, i7⟩, i8⟩, i9⟩ := i
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨j1, j2⟩, j3⟩, j4⟩, j5⟩, j6⟩, j7⟩, j8⟩, j9⟩ := j
   have r := x.one_rm y k
@@ -227,7 +227,7 @@ theorem Only.both (x : Only T a) (y : Only U b) (k : apart T U) : Only (seq T U)
     have y := y.2
     cases a; cases b
     simp (disch := decide) only [fields, Operands.mk.injEq, keep_self, Operands.merge, in_seq,
-      Bool.or_eq_false_iff] at *
+      Bol.or_eq_false_iff] at *
     simp +contextual only [x, y, Option.or_none, List.append_nil, and_self, implies_true]
   · have := x.marked_both y k
     have := x.3
@@ -236,16 +236,16 @@ theorem Only.both (x : Only T a) (y : Only U b) (k : apart T U) : Only (seq T U)
     grind
 
 theorem Only.merge (x : Only T a) (y : Only U b) (k : follows T U) : Only (seq T U) (a.merge b) :=
-  x.both y (Bool.and_eq_true_iff.1 k).1
+  x.both y (Bol.and_eq_true_iff.1 k).1
 
 theorem widens_more {e s} (k : widens e T U) (n : s ≠ .notReg) (v : s ≠ .vexOnly)
     (h : T.contains s) : U.contains s := by
-  simp only [widens, Bool.and_eq_true, List.all_eq_true] at k
+  simp only [widens, Bol.and_eq_true, List.all_eq_true] at k
   simpa [n, v] using k.1.1.1.2 s (by simpa using h)
 
 theorem widens_low {e} (k : widens e T U) : lows U = lows T ∧ align U = align T := by
   have m := fun s => @widens_more T U e s k
-  simp only [widens, Bool.and_eq_true, List.all_cons] at k
+  simp only [widens, Bol.and_eq_true, List.all_cons] at k
   have : ∀ s, s ≠ .notReg → s ≠ .vexOnly → (T.contains s || !U.contains s) →
       U.contains s = T.contains s := fun s a b => by have := m s a b; grind
   simp (disch := simp only [k, ne_eq, reduceCtorEq, not_false_eq_true]) only [lows, align, this,
@@ -261,8 +261,8 @@ theorem Only.widen {e} (x : Only T a) (k : widens e T U)
     cases a
     simp only [fields, Operands.mk.injEq, keep_self] at *
     simp +contextual [x, this, -List.contains_eq_mem]
-  · refine Bool.or_eq_true_iff.2 ((Bool.or_eq_true_iff.1 x.3).imp id fun i => ?_)
-    simp only [Encode.marked, (widens_low k).1, widens, Bool.and_eq_true, List.all_eq_true,
+  · refine Bol.or_eq_true_iff.2 ((Bol.or_eq_true_iff.1 x.3).imp id fun i => ?_)
+    simp only [Encode.marked, (widens_low k).1, widens, Bol.and_eq_true, List.all_eq_true,
       List.forall_mem_cons] at i k ⊢
     obtain ⟨⟨⟨⟨⟨⟨⟨⟨i1, i2⟩, i3⟩, i4⟩, i5⟩, i6⟩, i7⟩, i8⟩, i9⟩ := i
     obtain ⟨⟨⟨-, k1, k2, -⟩, k3⟩, -⟩ := k

@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The stage that flattens the branches of loops which may become wide.
+//! The stage that flattens the branches of lops which may become wide.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, Stepped };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost { from RattleLemmas.Results use IfOk };
 
-use crate::stages::widening::settle_loops;
+use crate::stages::widening::settle_lops;
 use crate::steps::keep::Stopped;
 use crate::{Effort, Scratch, steps};
 use equation_func::Tables as Equations;
@@ -20,8 +20,8 @@ const MAP_STEPS: u32 = 20;
 
 const MAP_ROUND: u32 = 7;
 
-/// Returns whether the step reshaped the loops that `vector` may take.
-fn reshape_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch, step: u32) -> bool
+/// Returns whether the step reshaped the lops that `vector` may take.
+fn reshape_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch, step: u32) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -35,10 +35,10 @@ fn reshape_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch, step: u32) -> b
     }
 }
 
-/// Turns the branches of short inner loops into selects, so that `vector` may take the loops. A
+/// Turns the branches of short inner lops into selects, so that `vector` may take the lops. A
 /// step that changes nothing costs no rebuild, and a round in which none changes anything ends the
 /// work.
-pub fn flatten_map_loops(
+pub fn flatten_map_lops(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -60,7 +60,7 @@ pub fn flatten_map_loops(
     let mut idle = 0;
     for step in 0..MAP_STEPS {
         if reshape_maps(f, spare, s, step) {
-            settle_loops(f, spare, s, eq)?;
+            settle_lops(f, spare, s, eq)?;
             idle = 0;
         } else {
             idle += 1;

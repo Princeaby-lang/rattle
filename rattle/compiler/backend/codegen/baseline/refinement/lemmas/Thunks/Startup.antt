@@ -34,16 +34,16 @@ from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use
     CanCall, HasServed, calling, can_call_at_start, has_served, seeing, served_in_frame
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Forwarding use word_signature
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Launching use
-    CallsBy, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, leaves_room, outer_start
+    CallsBy, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, leaves_rom, outer_start
 from RattleDenotation.Context use Context, concrete, have_types
 from RattleFunction.Agreement use Agree
 from RattleFunction.Cache use no_updates
-from RattleFunction.Proofs.Frame use InFrame, frame_at_start, no_slots
+from RattleFunction.Profs.Frame use InFrame, frame_at_start, no_slots
 from RattleFunction.Simulation use Reaches
 from RattleLanguage.Bytes use end_of
 use RattleLanguage.Options
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use Function, Ty, u8
 from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate, scalar
 from RattleLanguage.Value use Value
@@ -52,10 +52,10 @@ from RattleMachine.Thread use Computation, at_node
 from RattleTables.Queries use start_query
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn, globals, startup_item
-from RattleTrees.Proofs.Tree use root-node
-from native.Bool use eqb
+from RattleTrees.Profs.Tree use rot-node
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some, some-injective
@@ -130,7 +130,7 @@ mod _ (at : Placement) (this : Activation at.image) (tree : Computation) where
             (set_register Rsi (at.image.address (Symbol.Shortcut id)) s) in
         let same_rsp : s.register Rsp ≡ first.rsp = ap (λ (k : Kept). k.rsp) served.registers in
         let can_still : CanCall this h (kept t) = record {
-          has_room = omega only (can_call.has_room, same_rsp);
+          has_rom = omega only (can_call.has_rom, same_rsp);
           is_free = λ address low high. can_call.is_free address low (omega only (high, same_rsp));
         } in
         let calls : At (launch_aim this) tree h code.first.rest.middle t =
@@ -139,7 +139,7 @@ mod _ (at : Placement) (this : Activation at.image) (tree : Computation) where
               (push code.middle (set_register Rax junk t))
               (start_query (globals (startup_item id)) it.needs environment) starting (λ _. none)
               called (this.site.callee, 0, is_running this) refl true w.thread
-              (ap (λ n. runs_out (at_node n this.site.callers)) (root-node _), refl)
+              (ap (λ n. runs_out (at_node n this.site.callers)) (rot-node _), refl)
               (λ _ _ never. absurd (cc only never))
               (record {
                 may_run_out = refl;
@@ -223,7 +223,7 @@ mod _ (at : Placement) (this : Activation at.image) (tree : Computation) where
             has_limit = saved 5 ∙ before.has_limit;
             is_above_limit = omega only (saved 5, same_rsp, before.is_above_limit);
           },
-            leaves_room this _ (omega only (same_rsp, bounds this))) in
+            leaves_rom this _ (omega only (same_rsp, bounds this))) in
         launches this ⦃whole = whole⦄ tables u called seen agree
           (subst⁻¹ (λ it. CallsBy this tables it (set_flags unknown_flags u)) inner_is_bare
             calls_by)
@@ -265,7 +265,7 @@ mod _ (at : Placement) (this : Activation at.image) (tree : Computation) where
       go code.first tt tt refl (
         run_check_stack at _ {s = lower} old 8 code.rest.first
           (refl, omega only (bounds this), omega only, omega only) (λ _. frame_overflows refl)
-          λ flags has_room.
+          λ flags has_rom.
             let s = set_flags flags lower in
             let is_base : s.register Rsp ≡ frame_base this = omega only (bounds this) in
             let in_frame : InFrame (the_start this) (DescribedIn this this.start.tables) no_slots
@@ -273,7 +273,7 @@ mod _ (at : Placement) (this : Activation at.image) (tree : Computation) where
               frame_at_start {start = the_start this} this.is_entry.is_call.in_sync in
             run_start_all items _ _ (kept s) this.start.tables s code.rest.rest.first all
               (can_call_at_start this (first_heap this) s in_frame well_formed
-                (omega only (has_room, is_base, bounds this)) (omega only is_base))
+                (omega only (has_rom, is_base, bounds this)) (omega only is_base))
               (record { updates = no_updates; registers = refl; same_bytes = λ _ _. refl })
               λ tables t served.
                 let same_rsp : t.register Rsp ≡ s.register Rsp =

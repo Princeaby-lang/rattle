@@ -13,10 +13,10 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, array_shape, elements, field_niche, field_range, index_of_tag, is_number,
     tag_of_variant, variant_of_tag
 from RattleLanguage.Options use all, any, bind, is_some, repeat, traverse
-from RattleLanguage.Proofs.Layout use
-    GoodShape, OfFields, any_found, both_true, range_found, still_outside
-from RattleLanguage.Proofs.Options use All, all_at, bind_found, index_in_bounds
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Layout use
+    GodShape, OfFields, any_found, both_true, range_found, still_outside
+from RattleLanguage.Profs.Options use All, all_at, bind_found, index_in_bounds
+from RattleLanguage.Profs.Usable.Checks use
     are_apart, are_ascending, field_fits, holds_the_niche, is_recognized, is_usable, niches_of,
     same_range, variant_fits
 from RattleLanguage.Syntax use IntTy, Repr, Ty
@@ -31,15 +31,15 @@ from RattleSep.Places.Alignments use
     multiple_of_multiple, product_alignment, sum_aligned
 from RattleSep.Places.Plans use
     IfAny, all_weaken, case_at, cases_align_of, cases_numbered, in_a_niche, in_front, int_small,
-    larger_of, no_tag, plan_for, plan_is_good
+    larger_of, no_tag, plan_for, plan_is_god
 from RattleSep.Places.Shapes use
     Matches, NicheAligned, Regular, VariantMatches, any_tag_alignment, no_niche_aligned,
     pointer_alignment, scalar_regular, word_alignment
 from RattleSep.Places.Variants use Lawful, all_kept, layouts_in, untagged_hosts
 from RattleSep.Typing use tag_align
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -78,11 +78,11 @@ mod _ {A : Type 0} where
   all_both P Q (_ ∷ rest) p q = ((p.0, q.0), all_both P Q rest p.1 q.1)
 
   all_passed :
-      (test : A → Bool) (list : List A) → all test list ≡ true → All (λ a. test a ≡ true) list
+      (test : A → Bol) (list : List A) → all test list ≡ true → All (λ a. test a ≡ true) list
   all_passed _ [] _ = tt
   all_passed test (_ ∷ rest) h = (grind_qf only h, all_passed test rest (grind_qf only h))
 
-  not_all : (test : A → Bool) (list : List A) (k : ℕ) (a : A)
+  not_all : (test : A → Bol) (list : List A) (k : ℕ) (a : A)
       → get_elem? list k ≡ some a
       → test a ≡ false
       → not (all test list) ≡ true
@@ -96,8 +96,8 @@ mod _ {A : Type 0} where
       ])
         refl
 
-holds_below : (test : ℕ → Bool) (count k : ℕ)
-    → native.Bool.all_below count test ≡ true
+holds_below : (test : ℕ → Bol) (count k : ℕ)
+    → native.Bol.all_below count test ≡ true
     → k < count
     → test k ≡ true
 holds_below _ zero _ _ l = absurd (omega only l)
@@ -252,8 +252,8 @@ mod _ ⦃D : Declarations⦄ where
   pub scalar_is_layout : (ty : Ty) → IfAny IsLayout (scalar_layout D.target ty)
   scalar_is_layout Ty.unit =
       of_scalar _ (λ _. modest_1) omega refl (λ _. refl) (scalar_regular Ty.unit)
-  scalar_is_layout Ty.bool =
-      of_scalar _ (λ _. modest_1) omega refl (λ _. refl) (scalar_regular Ty.bool)
+  scalar_is_layout Ty.bol =
+      of_scalar _ (λ _. modest_1) omega refl (λ _. refl) (scalar_regular Ty.bol)
   scalar_is_layout (Ty.int ty) =
       of_scalar _ (int_modest ty) (int_small ty).1 refl (λ _. refl) (scalar_regular (Ty.int ty))
   scalar_is_layout (Ty.float format) =
@@ -332,7 +332,7 @@ mod _ ⦃D : Declarations⦄ where
       aligned_field a 0 int own (omega only (alignment_bounds int).0) h (alignment_bounds own).1
 
   pub record HasFields (shape : Shape) : Type 0 where
-    pub good : GoodShape D.target shape
+    pub god : GodShape D.target shape
     pub lawful : All (OfFields Lawful) shape.variants
     pub layouts : All (OfFields IsLayout) shape.variants
 
@@ -349,7 +349,7 @@ mod _ ⦃D : Declarations⦄ where
         any_found D.target (IsSuitable shape.align) (holds_the_niche shape) (niches_of fields)
           (niches_suit shape.size shape.align fields
             (all_at _ shape.variants host fields has.layouts found) (fits host fields found))
-          (untagged_hosts (scalar Ty.unit) shape has.good has.lawful host fields found
+          (untagged_hosts (scalar Ty.unit) shape has.god has.lawful host fields found
             untagged).1 in
       let (at_niche, within) =
         both_true D.target (same_range gap.bytes shape.niche.bytes) _ holds in
@@ -431,7 +431,7 @@ mod _ ⦃D : Declarations⦄ where
       → is_vector (scalar ty) count ≡ true
       → IfAny (λ (layout : Layout). IsAlignment (count * layout.size)) (scalar_layout D.target ty)
   lane_size ty count =
-      let lanes : native.Bool.ltb 0 count && eqb (Prim.Native.Nat.bit_and count (count - 1)) 0
+      let lanes : native.Bol.ltb 0 count && eqb (Prim.Native.Nat.bit_and count (count - 1)) 0
             ≡ true
           → IsAlignment count =
         λ h. has_one_bit count (grind_qf only h) (grind_qf only h) in
@@ -442,7 +442,7 @@ mod _ ⦃D : Declarations⦄ where
           → IfAny (λ (layout : Layout). IsAlignment (count * layout.size))
               (scalar_layout D.target ty)) [
                 | Ty.unit ↦ λ h. absurd cc
-                | Ty.bool ↦ λ h. product_alignment (lanes h) align_1
+                | Ty.bol ↦ λ h. product_alignment (lanes h) align_1
                 | Ty.int own ↦ λ h. product_alignment (lanes h) (int_alignment own)
                 | Ty.float format ↦
                     λ h. product_alignment (lanes h) (int_alignment (bits_type format))
@@ -466,7 +466,7 @@ mod _ ⦃D : Declarations⦄ where
       let own =
         holds_below (variant_fits shape) (length shape.variants) k (grind_qf only usable)
           (index_in_bounds shape.variants k fields found) in
-      let test = λ (o : Option (List Field)). elim o as (λ _. Bool) [
+      let test = λ (o : Option (List Field)). elim o as (λ _. Bol) [
         | some it ↦
             all (field_fits shape) it
             && (are_ascending 0 it || are_apart it)
@@ -522,8 +522,8 @@ mod _ ⦃D : Declarations⦄ where
         mapped_length (map extent_of) layouts
         ∙ ap length (sym kept)
         ∙ mapped_length layouts_in shape.variants in
-      let good =
-        plan_is_good D.target cases (length shape.variants)
+      let god =
+        plan_is_god D.target cases (length shape.variants)
           (cases_numbered repr (length shape.variants) extents 0 (omega only counted)) repr.tag in
       let fits = usable_fits shape usable in
       let of_extents =
@@ -534,7 +534,7 @@ mod _ ⦃D : Declarations⦄ where
         cases_align_of IsModest repr modest_1 asked D.target extents
           (of_extents IsModest λ _ is. is.modest valid) in
       let (modest, suitable, tag_is) =
-        elim good.kind
+        elim god.kind
           as (λ _.
             (IsValidTarget D.target → IsModest shape.align)
             × IsSuitable shape.align shape.niche
@@ -580,7 +580,7 @@ mod _ ⦃D : Declarations⦄ where
                 ∙ mapped_at layouts_in shape.variants k fields found)) in
             let case = case_of repr index own in
             (not_all has_no_values cases k case at (none_is_empty fields values),
-              elim (good.writes case (k, at) (none_is_empty fields values)) [
+              elim (god.writes case (k, at) (none_is_empty fields values)) [
                 | inl tagged ↦ inl (
                     ap (λ (o : Option (Option ℕ)). is_some (bind o λ tag. tag))
                       (mapped_at plan.tag_of cases k case at)

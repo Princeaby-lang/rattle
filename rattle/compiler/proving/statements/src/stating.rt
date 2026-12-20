@@ -23,7 +23,7 @@ use crate::{
 };
 use antt::{Factor, Location, Module, Signature, Snippet, Term};
 use base::{ItemId, ItemPath, Name, Span, checked};
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeMap;
 use types::{FunctionRef, ItemRef, KindRef};
 
@@ -57,7 +57,7 @@ pub struct Stated {
     pub marks: Marks,
 }
 
-/// What an impl claims, and its crate's `proofs/` has to prove.
+/// What an impl claims, and its crate's `profs/` has to prove.
 #[derive(Drop)]
 pub struct Law {
     /// The type that it is about.
@@ -73,7 +73,7 @@ pub struct Law {
 pub enum LawKind {
     /// It is stated as `NAME-law`.
     Copy,
-    /// That every value has its type's `facts`. It is stated as `NAME-law` too.
+    /// That every value has its type's `facts`. It is stated as `NAME-law` to.
     Facts,
     /// The rule of a type with an `impl Owns`. A tactic tries it unless the author answers it.
     Threads,
@@ -92,22 +92,22 @@ pub struct Located<'a> {
     /// What a thread local or a type declares that it uses.
     pub uses: &'a [ItemId],
     /// Whether its body names an unconfined function. That counts only if nobody wrote it.
-    pub names_unconfined: bool,
+    pub names_unconfined: bol,
 }
 
 impl Located<'_> {
     /// Whether it is a method that its impl derives or inherits. Its syntax is then its type's or its impl's.
-    pub fn is_unwritten_method(&self) -> bool {
+    pub fn is_unwritten_method(&self) -> bol {
         matches!(self.item.kind(), KindRef::Function(_))
             && !matches!(self.syntax.kind(), syntax::ItemKind::Function(_))
     }
 
-    pub fn has_written_body(&self) -> bool {
+    pub fn has_written_body(&self) -> bol {
         matches!(self.syntax.kind(), syntax::ItemKind::Function(it) if it.body().is_some())
             && matches!(self.item.kind(), KindRef::Function(_))
     }
 
-    pub fn is_marked_unconfined(&self) -> bool {
+    pub fn is_marked_unconfined(&self) -> bol {
         crate::clauses::has_attribute(Some(self.syntax), "unconfined")
     }
 }
@@ -121,7 +121,7 @@ pub fn state_crate<'a>(
     mentions: &Mentions,
     marks: crate::summary::Marks,
     summaries: &mut Summaries,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Stated
     panics_only_if { AnttMayPanic }
 {
@@ -129,7 +129,7 @@ pub fn state_crate<'a>(
     without_definitions.retain(|it| it.item.get().defines().is_none());
     let all = without_definitions.as_slice();
 
-    summarize(all, marks, summaries, pool);
+    summarize(all, marks, summaries, pol);
     data::debugs::note_shown(all, summaries);
     traits::total_drops::mark_derived_drops(all, mentions, summaries);
     if let Some(first) = written.first() {
@@ -141,7 +141,7 @@ pub fn state_crate<'a>(
         traits::total_defaults::mark_inherited(all, summaries);
 
         let mut needed = uses::infer(first.item.items(), all, mentions, summaries);
-        needed.remove(&ItemId::root(krate).child("main"));
+        needed.remove(&ItemId::rot(krate).child("main"));
         summaries.insert_needed(needed);
     }
     let items: Vec<ItemRef<'a>> = all.iter().map(|it| it.item).collect();
@@ -150,7 +150,7 @@ pub fn state_crate<'a>(
     data::pins::find_pin_sources(all, summaries);
 
     let reading_ends = data::ends::find_readers(all, summaries);
-    state_items(krate, written, marks, reading_ends, summaries, pool)
+    state_items(krate, written, marks, reading_ends, summaries, pol)
 }
 
 /// States some of the items again, once `state_crate` has summarized them all.
@@ -160,7 +160,7 @@ pub fn state_items<'a>(
     marks: crate::summary::Marks,
     reading_ends: Vec<ItemId>,
     summaries: &Summaries,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Stated
     panics_only_if { AnttMayPanic }
 {
@@ -201,7 +201,7 @@ pub fn state_items<'a>(
     stated.values.take_level();
     stated
         .values
-        .open(ItemPath::root("RattleGenerated").child("Prelude"));
+        .open(ItemPath::rot("RattleGenerated").child("Prelude"));
     stated
         .private_contracts
         .use_module(Library::Contracts.path(krate));
@@ -211,7 +211,7 @@ pub fn state_items<'a>(
             stated.declared.add_item(summaries, *located);
         }
     }
-    parts::state_all(summaries, &*all, &descriptions, &mut stated, pool);
+    parts::state_all(summaries, &*all, &descriptions, &mut stated, pol);
 
     for located in all {
         let written = Written::new(summaries, *located);
@@ -226,12 +226,12 @@ fn summarize(
     all: &[Located<'_>],
     marks: crate::summary::Marks,
     summaries: &mut Summaries,
-    pool: &Pool,
+    pol: &Pol,
 )
     panics_only_if { AnttMayPanic }
 {
     let debugs = crate::derived_debug_methods(all);
-    let of_functions = pool.map_aside(
+    let of_functions = pol.map_aside(
         all,
         |located|
             panics_only_if { AnttMayPanic }
@@ -517,8 +517,8 @@ fn summary_for_body<'a>(item: ItemRef<'_>, summaries: &'a Summaries) -> Option<&
 /// it ensures that it returns that. Then its statement is private, unless it reads a trait's member.
 pub fn state_constant(
     function: FunctionRef<'_>,
-    has_value: bool,
-    is_unconfined: bool,
+    has_value: bol,
+    is_unconfined: bol,
     file: u32,
     summaries: &mut Summaries,
     stated: &mut Stated,
@@ -570,14 +570,14 @@ pub fn module_for_any_target() -> Module {
 }
 
 pub fn take_target(generated: &mut Module) {
-    let module = ItemPath::root("RattleGenerated").child("Prelude");
+    let module = ItemPath::rot("RattleGenerated").child("Prelude");
     generated.take_instance(module, "ThisTarget");
 }
 
 /// Only the prelude is open, so what an author exports reaches a clause only if the source names it.
 pub fn module_for_clauses(krate: &str) -> Module {
     let mut generated = module_for_any_target();
-    generated.open(ItemPath::root("RattleGenerated").child("Prelude"));
+    generated.open(ItemPath::rot("RattleGenerated").child("Prelude"));
     generated.use_module(Library::Values.path(krate));
     generated.use_module(Library::Specs.path(krate));
     generated
@@ -648,7 +648,7 @@ fn state_item<'a>(
 }
 
 /// Whether it is a family, or a hidden impl of one.
-pub(crate) fn is_of_family(kind: &KindRef<'_>) -> bool {
+pub(crate) fn is_of_family(kind: &KindRef<'_>) -> bol {
     match kind {
         KindRef::Trait(it) => it.as_family().is_some(),
         KindRef::Impl(it) => it.trait_of().is_some_and(|of| of.as_family().is_some()),
@@ -809,7 +809,7 @@ impl<'a> Written<'a> {
             Library::Closures => &mut stated.closures,
             Library::Values => &mut stated.values,
             Library::PrivateContracts => &mut stated.private_contracts,
-            Library::Contracts | Library::Specs | Library::Impls | Library::ImplProofs =>
+            Library::Contracts | Library::Specs | Library::Impls | Library::ImplProfs =>
                 &mut stated.contracts,
         };
 

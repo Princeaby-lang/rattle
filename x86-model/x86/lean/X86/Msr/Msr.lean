@@ -47,7 +47,7 @@ def ofIndex (index : Bits 32) : Msr :=
      (UintrMsr.ofIndex index).map uintr, (XsaveMsr.ofIndex index).map xsave]
   (named.findSome? fun x => x).getD (platform index)
 
-def platformExists (index : Bits 32) (c : CpuModel) : Bool :=
+def platformExists (index : Bits 32) (c : CpuModel) : Bol :=
   if c.describesVmx index then c.has .vmx && c.vmx.hasCapability index.toNat
   else !ApicMsr.reserved c index && !c.lacksMsr index
 

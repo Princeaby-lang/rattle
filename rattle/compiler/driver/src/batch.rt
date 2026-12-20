@@ -80,13 +80,13 @@ pub struct Batch {
 #[derive(Clone, Drop)]
 pub struct Versioned {
     pub(crate) batch: Arc<Batch>,
-    /// It goes up when a definition that the members looked up changes.
+    /// It goes up when a definition that the members loked up changes.
     version: u64,
 }
 
 impl Versioned {
     #[total]
-    pub fn is_same(&self, other: &Versioned) -> bool {
+    pub fn is_same(&self, other: &Versioned) -> bol {
         self.version == other.version && self.batch.has_same_text(&other.batch)
     }
 }
@@ -113,7 +113,7 @@ impl Batch {
     }
 
     #[total]
-    pub(crate) fn has_same_text(&self, other: &Batch) -> bool {
+    pub(crate) fn has_same_text(&self, other: &Batch) -> bol {
         self.members.len() == other.members.len()
             && self
                 .members
@@ -124,7 +124,7 @@ impl Batch {
 }
 
 #[total]
-fn are_same(this: Option<syntax::Input<'_>>, that: Option<syntax::Input<'_>>) -> bool {
+fn are_same(this: Option<syntax::Input<'_>>, that: Option<syntax::Input<'_>>) -> bol {
     match (this, that) {
         (Some(this), Some(that)) => this.is_same(that),
         _ => false,
@@ -153,7 +153,7 @@ pub struct Resolved {
 pub struct Batches {
     /// The average number of items in one.
     size: u64,
-    is_size_chosen: bool,
+    is_size_chosen: bol,
     pub(crate) files: HashMap<ItemId, Resolved>,
     /// Those of the files, and the one for the built-in items.
     by_id: HashMap<ItemId, Arc<Batch>>,
@@ -191,7 +191,7 @@ impl Batches {
 
     /// Where edits are expected, batches grow with the crate, and in a small one each item is its own.
     /// Only the first call counts.
-    pub fn choose_size(&mut self, item_count: usize)
+    pub fn chose_size(&mut self, item_count: usize)
         ensures files { self.new.files ≡ self.old.files }
         ensures built_ins { self.new.built_ins ≡ self.old.built_ins }
     {
@@ -202,7 +202,7 @@ impl Batches {
     }
 
     /// A long item is likelier to, except where edits are expected, as those change its length.
-    fn starts_batch(&self, member: &Member) -> bool {
+    fn starts_batch(&self, member: &Member) -> bol {
         let extra = if self.is_size_chosen {
             0
         } else {
@@ -237,12 +237,12 @@ impl Batches {
     }
 }
 
-fn have_same_ids(these: &[Member], those: &[Member]) -> bool {
+fn have_same_ids(these: &[Member], those: &[Member]) -> bol {
     these.len() == those.len() && these.iter().zip(those.iter()).all(|(a, b)| a.id == b.id)
 }
 
 /// Whether computing a constant may need its body. If so, its MIR can be in the codegen interface.
-pub fn is_computable(items: &Items, item: &Item) -> bool {
+pub fn is_computable(items: &Items, item: &Item) -> bol {
     match (item.kind(), item.constant()) {
         (ItemKind::Function(signature), _) => signature.is_const(),
         (_, Some((owner, Initializer::Bits(_)))) => items.is_in_table(owner),
@@ -348,7 +348,7 @@ impl Session {
         }
     }
 
-    /// It has the id of the crate's root, whose file this is.
+    /// It has the id of the crate's rot, whose file this is.
     pub(crate) fn set_built_ins(&mut self, id: ItemId, file: &Arc<ParsedFile>) {
         self.add_batch(Batch::empty(id, id, file), 1);
         self.batches.built_ins = Some(id);
@@ -356,7 +356,7 @@ impl Session {
 
     /// Call this before the first build.
     pub fn batch_each_item(&mut self) {
-        self.choose_batch_size(0);
+        self.chose_batch_size(0);
     }
 
     /// A build that records reads has to check them again.
@@ -368,19 +368,19 @@ impl Session {
         self.passes.reusable = Box::new(Reusable::of_constants(kept, &self.batches));
     }
 
-    pub(crate) fn choose_batch_size(&mut self, item_count: usize) {
-        self.batches.choose_size(item_count);
+    pub(crate) fn chose_batch_size(&mut self, item_count: usize) {
+        self.batches.chose_size(item_count);
     }
 
-    /// Makes each batch that looked up something changed be checked again.
+    /// Makes each batch that loked up something changed be checked again.
     /// Says whether anything had read what has changed.
-    pub(crate) fn mark_stale(&mut self, changes: &Changes) -> bool {
+    pub(crate) fn mark_stale(&mut self, changes: &Changes) -> bol {
         let had_reals = self.reals.forget(changes);
         self.passes.reusable = Box::new(Reusable::new());
         self.mark_batches_stale(changes) || had_reals
     }
 
-    pub(crate) fn mark_batches_stale(&mut self, changes: &Changes) -> bool
+    pub(crate) fn mark_batches_stale(&mut self, changes: &Changes) -> bol
         ensures { AreInputs self.new.engine.inputs (IsInput self.old.engine.inputs) }
     {
         let stale = self.readers_of(changes);
@@ -406,7 +406,7 @@ impl Session {
         stale
     }
 
-    fn has_renamed_file(&self) -> bool {
+    fn has_renamed_file(&self) -> bol {
         if let Some(id) = self.batches.built_ins
             && let Some(last) = self.last_value(Key::Mir(id))
         {
@@ -417,7 +417,7 @@ impl Session {
 
     /// Makes each batch whose code has a line that has moved be checked again. Says whether computing a
     /// value may have run such code.
-    pub(crate) fn mark_moved(&mut self) -> bool {
+    pub(crate) fn mark_moved(&mut self) -> bol {
         let renewed = self.passes.scope.update_lines(&self.modules);
         if !matches!(self.passes.mode, engine::Mode::Incremental) {
             return false;
@@ -428,7 +428,7 @@ impl Session {
         self.mark_moved_in(&renewed)
     }
 
-    fn mark_moved_in(&mut self, modules: &[ItemId]) -> bool {
+    fn mark_moved_in(&mut self, modules: &[ItemId]) -> bol {
         let files = with_expansions(&self.passes.scope, modules);
         let mut anchors = std::mem::replace(&mut self.batches.anchors, Anchors::new());
         let (moved, moves_values) = self.moved_in(&files, &mut anchors);
@@ -444,7 +444,7 @@ impl Session {
     }
 
     /// Each comes with whether it asks for its line.
-    fn moved_in(&self, files: &[ItemId], anchors: &mut Anchors) -> (Vec<(Arc<Batch>, bool)>, bool) {
+    fn moved_in(&self, files: &[ItemId], anchors: &mut Anchors) -> (Vec<(Arc<Batch>, bol)>, bol) {
         let (scope, mut moved, mut moves_values) = (&self.passes.scope, Vec::new(), false);
         for &file in files {
             for batch in self.batches_in(file) {
@@ -461,7 +461,7 @@ impl Session {
     }
 
     /// It is `None` for a batch that was never checked.
-    fn panics_elsewhere(&self, batch: &Batch) -> Option<bool> {
+    fn panics_elsewhere(&self, batch: &Batch) -> Option<bol> {
         let last = self.last_value(Key::Mir(batch.id))?;
         Some(has_moved(&self.passes.scope, batch, &last.mir().printed))
     }
@@ -482,7 +482,7 @@ impl Session {
     }
 
     /// Whether a file's batches have these ids, kinds and items.
-    pub(crate) fn has_groups(&self, module: ItemId, groups: &Groups) -> bool {
+    pub(crate) fn has_groups(&self, module: ItemId, groups: &Groups) -> bol {
         let batches = self.batches_in(module);
         batches.len() == groups.len()
             && batches.iter().zip(groups.iter()).all(|(old, new)| {

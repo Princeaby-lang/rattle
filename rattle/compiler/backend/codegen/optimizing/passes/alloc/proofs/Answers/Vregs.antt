@@ -6,7 +6,7 @@ mod Vregs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.register_alloc.crate.needs {𝓁} as goal
 from Rattle.register_alloc.specs.Lemmas.Tables use All-more, Linked-to
 from Rattle.register_alloc.specs.Lemmas.Writes use row_written
@@ -14,72 +14,72 @@ from Rattle.register_alloc.specs.Ranges use Linked
 from Rattle.register_alloc.specs.TheConstants use
     vregs-MAX_VREGS as MAX_VREGS, vregs-RANGES as RANGES
 use Rattle.register_alloc.types as register_alloc-types
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Rules use elements
 from native.List use length
 from std.Path use refl, sym, ◌≡◌
 
 pub vregs-impl-VRegs-add_first-returns : goal.vregs-impl-VRegs-add_first-returns-goal
 vregs-impl-VRegs-add_first-returns known = grind (usual, elements)
 
-pub vregs-impl-VRegs-clear-loop-id-preserved : goal.vregs-impl-VRegs-clear-loop-id-preserved-goal
-vregs-impl-VRegs-clear-loop-id-preserved generics known =
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    loops.ranged_at (known.loop-id.id + 1) grind_qf (record {
+pub vregs-impl-VRegs-clear-lop-id-preserved : goal.vregs-impl-VRegs-clear-lop-id-preserved-goal
+vregs-impl-VRegs-clear-lop-id-preserved generics known =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    lops.ranged_at (known.lop-id.id + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.loop-id.self-bundles known.loop-id.id
+            bridge.element_is known.lop-id.self-bundles known.lop-id.id
               known.element-self-bundles.value (record { id = 0 }) known.element-self-bundles.is) in
           let same_1 = sym (
-            bridge.element_is known.loop-id.self-firsts known.loop-id.id
+            bridge.element_is known.lop-id.self-firsts known.lop-id.id
               known.element-self-firsts.value register_alloc-types.End
               known.element-self-firsts.is) in
           let same_2 = sym (
-            bridge.element_is known.loop-id.self-lasts known.loop-id.id
+            bridge.element_is known.lop-id.self-lasts known.lop-id.id
               known.element-self-lasts.value 0 known.element-self-lasts.is) in
           let same_3 = sym (
-            bridge.element_is known.loop-id.self-assigned known.loop-id.id
+            bridge.element_is known.lop-id.self-assigned known.lop-id.id
               known.element-self-assigned.value (register_alloc-types.Reg 0)
               known.element-self-assigned.is) in
           let same_4 = sym (
-            bridge.element_is known.loop-id.self-hints known.loop-id.id
+            bridge.element_is known.lop-id.self-hints known.lop-id.id
               known.element-self-hints.value 0 known.element-self-hints.is) in
           let same_5 = sym (
-            bridge.element_is known.loop-id.self-contents known.loop-id.id
+            bridge.element_is known.lop-id.self-contents known.lop-id.id
               known.element-self-contents.value register_alloc-types.Unwritten
               known.element-self-contents.is) in
           let v = record known.args.self.old {
             gprs = known.args.f.now.nregs;
             count = known.args.f.now.nregs + known.args.f.now.nxmms;
-            bundles = known.loop-id.self-bundles;
-            firsts = known.loop-id.self-firsts;
-            lasts = known.loop-id.self-lasts;
-            assigned = known.loop-id.self-assigned;
+            bundles = known.lop-id.self-bundles;
+            firsts = known.lop-id.self-firsts;
+            lasts = known.lop-id.self-lasts;
+            assigned = known.lop-id.self-assigned;
             spill_costs = known.args.self.old.spill_costs;
-            hints = known.loop-id.self-hints;
+            hints = known.lop-id.self-hints;
             ranges = known.args.self.old.ranges;
             nranges = 0;
             full = bridge.no;
             files = known.files_of-files.result;
-            contents = known.loop-id.self-contents;
+            contents = known.lop-id.self-contents;
           } in
           let inv =
             (simp (same_0, same_1, same_2, same_3, same_4, same_5) at
               (bridge.beside known.element-self-bundles.value id-holds)).0 in
-          let test : known.loop-id.id < v.count = omega (known.loop-id-test.is, inv.7) in
+          let test : known.lop-id.id < v.count = omega (known.lop-id-test.is, inv.7) in
           let lb : length v.bundles ≡ MAX_VREGS = grind_qf in
           let lf : length v.firsts ≡ MAX_VREGS = grind_qf in
           let ll : length v.lasts ≡ MAX_VREGS = grind_qf in
           bridge.but known.element-self-bundles.value (
             simp (same_0, same_1, same_2, same_3, same_4, same_5) ((inv.0, inv.1, inv.2,
                   omega (inv.3, test),
-                  All-more _ (λ i x. x.id < v.count) v.bundles known.loop-id.id _ (omega lb) inv.4
+                  All-more _ (λ i x. x.id < v.count) v.bundles known.lop-id.id _ (omega lb) inv.4
                     test,
-                  All-more _ (λ i x. Linked v.nranges x) v.firsts known.loop-id.id _ (omega lf)
+                  All-more _ (λ i x. Linked v.nranges x) v.firsts known.lop-id.id _ (omega lf)
                     inv.5 tt,
-                  All-more _ (λ i x. x < RANGES) v.lasts known.loop-id.id _ (omega ll) inv.6 omega,
+                  All-more _ (λ i x. x < RANGES) v.lasts known.lop-id.id _ (omega ll) inv.6 omega,
                   inv.7, inv.8),
                 refl));
     })

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The steps of the running state, so that a function's proof of the pass only calls them.
+-- The steps of the running state, so that a function's prof of the pass only calls them.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.expand_theory.specs.Expanded use Walk, ends, passes as on_call, several, walks
 from Rattle.expand_theory.specs.Lemmas.Rules use kept, passes
@@ -18,10 +18,10 @@ from Rattle.mid.specs.TheConstants use INSTS
 from Rattle.mid.types use Func, Inst, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Swept use Needed
 from Rattle.simplify_theory.specs.Uses use line_inputs
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, get_or-set_same, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ pub Emits-line : (o o' : Func) (i : Inst)
     → Lines o o' [ plain i ]
 Emits-line o o' i size pushed tables line =
     (λ whole.
-        let (at_o', room) = pushed whole in
+        let (at_o', rom) = pushed whole in
         let free : o.ninsts < length o.insts = omega in
         let e : Emits o (push_row o i) [ plain i ] = rw (← line) (Emits-push o i free tables) in
         subst (λ (x : Func). Emits o x [ plain i ]) (sym at_o') e whole,
@@ -75,15 +75,15 @@ pub Begun-label : (o o' : Func) (h : ℕ)
     → Begun o h
     → Begun o' h
 Begun-label o o' h at b whole =
-    let (is, room) = at whole in
+    let (is, rom) = at whole in
     let earlier = b (rw is at whole) in
     rw is (elim (ℕ_discrete h o.nblocks) [
-      | yes same ↦ rw (same, get_or-set_same o.blocks o.nblocks empty_block no_block room) omega
+      | yes same ↦ rw (same, get_or-set_same o.blocks o.nblocks empty_block no_block rom) omega
       | no other ↦ rw (get_or-set_other o.blocks o.nblocks h empty_block no_block other) earlier
     ])
 
 pub Begun-opened : (o : Func) (l : ℕ) → l < length o.blocks → Begun (opened o l) l
-Begun-opened o l room whole = rw (get_or-set_same o.blocks l _ no_block room) omega
+Begun-opened o l rom whole = rw (get_or-set_same o.blocks l _ no_block rom) omega
 
 pub lines_none : (o : Func) → Lines o o []
 lines_none o = (Emits-none o, λ whole. (refl, refl, (omega, refl, refl)))
@@ -132,7 +132,7 @@ Goes-Lines o o' h ls e whole =
         (y.0, y.1, Open-Pushed w y.0 ls y.2 op, Grows-Pushed w y.0 ls y.2,
           Waited-Pushed w y.0 ls y.2, (y.2, y.2.here)))
 
-mod _ (old : ℕ → Bool) (G : Graph) where
+mod _ (old : ℕ → Bol) (G : Graph) where
   pub walk-line : (G' : Graph) (e : End) (x : Line) (rest : List Line) (c₀ c : Code)
       → Does old G G' x c₀ c
       → Walk old G G' e rest c
@@ -200,7 +200,7 @@ mod _ (old : ℕ → Bool) (G : Graph) where
 pub Expands-Lines : (o o' : Func) (h : ℕ) (x : Line) (ls : List Line)
     → Lines o o' ls
     → (Whole o'
-        → (old : ℕ → Bool) (G G' : Graph) (c : Code) → Olds old o.nregs
+        → (old : ℕ → Bol) (G G' : Graph) (c : Code) → Olds old o.nregs
         → Needed old (line_inputs x)
         → Does old G G' x (ls ++ c.0, c.1) c)
     → Expands o o' h h x

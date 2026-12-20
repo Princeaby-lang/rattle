@@ -9,7 +9,7 @@ use syntax::{Input, Nonterminal, Piece, TokenBuf, TokenKind};
 
 /// A macro could lose or move a contract in its arguments. Those needn't parse. In a `.rs` file a
 /// function's header has no clauses, so a word such as `spec` is only a name.
-pub(super) fn has_contract(arguments: &Tokens, is_rs: bool) -> bool {
+pub(super) fn has_contract(arguments: &Tokens, is_rs: bol) -> bol {
     let mut is_in_header = false;
 
     // A header may go on after braces, as after an array's length or another clause.
@@ -48,12 +48,12 @@ fn next_word(arguments: &Tokens, index: usize) -> &str {
 }
 
 /// Whether a clause's label or text starts here.
-fn starts_clause(arguments: &Tokens, index: usize) -> bool {
+fn starts_clause(arguments: &Tokens, index: usize) -> bol {
     arguments.spelling(index) == "{" || arguments.is(index, TokenKind::Identifier)
 }
 
 /// The index follows a `#`.
-fn starts_mark(arguments: &Tokens, mut index: usize) -> bool {
+fn starts_mark(arguments: &Tokens, mut index: usize) -> bol {
     if arguments.spelling(index) == "!" {
         index = docs::next_token(arguments, index);
     }
@@ -61,14 +61,14 @@ fn starts_mark(arguments: &Tokens, mut index: usize) -> bool {
 }
 
 /// No clause can follow one of these words.
-fn takes_name(word: &str) -> bool {
+fn takes_name(word: &str) -> bol {
     matches!(
         word,
         "enum" | "for" | "if" | "impl" | "in" | "match" | "mod" | "struct" | "trait" | "while"
     )
 }
 
-fn is_mark(attribute: &str) -> bool {
+fn is_mark(attribute: &str) -> bol {
     matches!(attribute, "never_panics" | "total")
 }
 
@@ -78,7 +78,7 @@ pub(super) fn is_partial_call(
     called: &Macro,
     position: Nonterminal,
     arguments: Input<'_>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     if position != Nonterminal::Items {
         return Ok(false);
     }
@@ -97,8 +97,8 @@ pub(super) fn is_partial_call(
     Ok(is_partial_at(&tokens, 0))
 }
 
-/// This looks into calls too, since one in a module that a macro wrote would pass for the source's.
-pub(super) fn has_partial(written: Input<'_>) -> Result<bool, Error> {
+/// This loks into calls to, since one in a module that a macro wrote would pass for the source's.
+pub(super) fn has_partial(written: Input<'_>) -> Result<bol, Error> {
     if !written.as_str().contains('#') || !written.as_str().contains("partial") {
         return Ok(false);
     }
@@ -112,14 +112,14 @@ pub(super) fn has_partial(written: Input<'_>) -> Result<bool, Error> {
     Ok(false)
 }
 
-fn is_partial_at(tokens: &Tokens, index: usize) -> bool {
+fn is_partial_at(tokens: &Tokens, index: usize) -> bol {
     tokens.spelling(index) == "#"
         && tokens.spelling(index.saturating_add(1)) == "["
         && tokens.spelling(index.saturating_add(2)) == "partial"
 }
 
 /// Those are the items in functions' bodies.
-pub(super) fn has_contract_in_inner_item(piece: &Piece<'_>) -> bool {
+pub(super) fn has_contract_in_inner_item(piece: &Piece<'_>) -> bol {
     let mut pending = Vec::new();
     copy_items(piece, &mut pending);
     while let Some(tokens) = pending.pop() {

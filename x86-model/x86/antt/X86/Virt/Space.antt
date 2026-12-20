@@ -11,17 +11,17 @@ use X86.Config.Choice.Choice.{
   switchLosesRegisters,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqNat, mulNat, some, subBits, subNat, !◌,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqNat, mulNat, some, subBits, subNat, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.System.ControlReg
-use X86.Machine.Guest.GuestWalk.{Lookup-site}
+use X86.Machine.Guest.GuestWalk.{Lokup-site}
 use X86.Machine.Guest.TlbFlush
 use X86.Machine.Memory.Fence.{drain}
 use X86.Machine.Request.{VirtReq}
 use X86.Machine.Request.Req.{changeTlb, virt}
 use X86.Sem.Access.{discardPrefetch, fence}
-use X86.Sem.PageRoot.{dropPdptes}
+use X86.Sem.PageRot.{dropPdptes}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
   Sem, ask, commit, pure, regs, showsIf, startRegs, unlessShown, when, whenShownIf, ◌>>=◌, ◌>>◌,
@@ -32,7 +32,7 @@ use X86.State.Mode.{Regs-paging}
 use X86.State.Paging
 use X86.State.Regs.{Regs}
 use X86.State.Translation.{
-  GuestAccessKind, Lookup, NestedFault, PageFaultCause, TlbFlush, TlbOp, eqGuestAccessKind,
+  GuestAccessKind, Lokup, NestedFault, PageFaultCause, TlbFlush, TlbOp, eqGuestAccessKind,
   eqNestedFaultCause,
 }
 use X86.State.Translation.NestedFaultCause.{misplaced, notPresent, permissions}
@@ -56,14 +56,14 @@ Regs-hostPaging r = record {
 
 -- The log of dirty pages has 512 entries and is filled downwards. SDM 3C 31.3.6,
 -- APM 2 15.25.15.
-unfoldable pub logRoom : (index : Bits 64) → Nat
-logRoom index = if Bits.toNat index <ᵇ 512 then Bits.toNat index + 1 else 0
+unfoldable pub logRom : (index : Bits 64) → Nat
+logRom index = if Bits.toNat index <ᵇ 512 then Bits.toNat index + 1 else 0
 
 unfoldable pub Virt-changeTlb : (v : TlbOp) → Sem Unit
 Virt-changeTlb v = ask (changeTlb v)
 
 -- Before an entry or exit, with whether long mode is on after it.
-unfoldable pub Virt-leaveLongModeUnless : (long : Bool) → Sem Unit
+unfoldable pub Virt-leaveLongModeUnless : (long : Bol) → Sem Unit
 Virt-leaveLongModeUnless long = do
   whenShownIf switchLosesRegisters ((← regs).efer.lma && ! long)
       (Sem.forM ControlReg.forgetRegisters (List.range' 8 24))
@@ -100,9 +100,9 @@ Virt-noteNestedFault (Exception.pageFault la acc (PageFaultCause.nested f)) = do
   let a = f.target.address
   let q =
       if f.target.purpose == GuestAccessKind.direct
-      then Lookup.physical a acc.kind
-      else Lookup.linear la acc
-  let site = Lookup-site q (Regs-paging (← regs)) a
+      then Lokup.physical a acc.kind
+      else Lokup.linear la acc
+  let site = Lokup-site q (Regs-paging (← regs)) a
   when (f.cause == notPresent || f.cause == permissions)
       (Virt-setVirt λ v. record v { space.refused = some site })
 Virt-noteNestedFault _ = pure tt
@@ -134,14 +134,14 @@ Virt-leaveSpace refused = do
 -- The processor may fill the free entries at any time.
 unfoldable pub Virt-openLog : (page index : Bits 64) → Sem Unit
 Virt-openLog page index = do
-  let free = 8 * logRoom index
+  let free = 8 * logRom index
   when (free != 0) (Virt-occupy (Bits.toNat page) free)
   when (free != pageBytes) (Virt-lease (Bits.toNat page + free) (pageBytes - free))
 
 -- No flag is set from here on. Returns the new index.
 unfoldable pub Virt-closeLog : (page index : Bits 64) → Sem (Bits 64)
 Virt-closeLog page index = do
-  Virt-persistVirt λ v. record v { space.logRoom = some 0 }
+  Virt-persistVirt λ v. record v { space.logRom = some 0 }
   pages ← ask (virt VirtReq.logged)
   Sem.forM
       (λ x. Virt-storePhysical (Bits.toNat page + 8 * (Bits.toNat index - x.1)) (Bits.ofNat 64 x.0))

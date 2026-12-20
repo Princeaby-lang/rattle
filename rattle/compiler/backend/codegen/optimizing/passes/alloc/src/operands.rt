@@ -16,10 +16,10 @@ use wide_low::Loc;
 #[derive(Clone, Copy)]
 pub struct Operand {
     pub bundle: VReg,
-    pub reads: bool,
-    pub writes: bool,
+    pub reads: bol,
+    pub writes: bol,
     /// A spill slot can take its place as a memory operand.
-    pub folds: bool,
+    pub folds: bol,
 }
 
 #[derive(Drop)]
@@ -58,7 +58,7 @@ impl Operands {
     }
 
     /// The bundle's row, added if it has none. An operation names at most `MAX_NAMES` registers, so
-    /// the table has room. If it had none, the last row is returned, and `check_alloc` decides.
+    /// the table has rom. If it had none, the last row is returned, and `check_alloc` decides.
     fn row(&mut self, bundle: VReg) -> usize
         requires { self.old.len ≤ 4 }
         ensures { RowAdded self.old self.new bundle result }
@@ -75,7 +75,7 @@ impl Operands {
     }
 }
 
-fn folds(vs: &VRegs, fold: Fold, bundle: VReg) -> bool
+fn folds(vs: &VRegs, fold: Fold, bundle: VReg) -> bol
     requires { Ranged vs.now }
 {
     match fold {
@@ -136,7 +136,7 @@ pub fn of_op(vs: &VRegs, names: &Names, nth: u32, fold: Fold, out: &mut Operands
     }
 }
 
-fn add_written(vs: &VRegs, reg: Reg, reads: bool, out: &mut Operands)
+fn add_written(vs: &VRegs, reg: Reg, reads: bol, out: &mut Operands)
     requires { Ranged vs.now × Listed vs.now.count out.old }
     ensures { Listed vs.now.count out.new }
 {

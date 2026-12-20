@@ -28,7 +28,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Floats use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.FromFloats use
     run_float_to_long, run_saturate_float
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Operands use
-    long_is_no_scalar, long_operand, long_sign, long_value, run_load_bool, run_load_long,
+    long_is_no_scalar, long_operand, long_sign, long_value, run_load_bol, run_load_long,
     run_long_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Registers use is_long_result, wraps
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Targets use integer_target, long_target
@@ -37,13 +37,13 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.ToFloats use run_long_to_fl
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Narrowing use run_narrow
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use IsWordKind, wrapped_represents
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use InPair, WithPair, by_choice, still_ready
-from Rattle.x64_refinement.specs.Lemmas.Scalars.Rvalues use bool_casts, repr_of_concrete
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Rvalues use bol_casts, repr_of_concrete
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use EndsAt, long, word
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents, cond_found, extend, scalar_of
 from RattleDenotation.Context use concrete, has_type
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use of_bits
 from RattleIeee.Convert use to_signed, whole
 from RattleIeee.Float use Float, Format, binary32, binary64, down, fin, is_nan, nan, prec, up
@@ -51,15 +51,15 @@ from RattleIntegers.Integer use neg_ℤ, negsuc, pos, ℤ
 from RattleLanguage.Floats use FloatTy
 use RattleLanguage.Operators as Mir
 from RattleLanguage.Operators use exact, int_result, saturated_value, truncated_value
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use from_bits-to_bits
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use from_bits-to_bits
 from RattleLanguage.Syntax use
     IntTy, Mode, Operand, Ty, i128, saturating, strict, u128, u8, wrapping
 from RattleLanguage.Types use scalar
-from RattleLanguage.Value use Provenance, Value, bool, fits, float, int, is_signed, maybe_nan
+from RattleLanguage.Value use Provenance, Value, bol, fits, float, int, is_signed, maybe_nan
 from RattleMachine.Thread use Computation
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -130,13 +130,13 @@ whole_is_near : (format : Format) (x : Float)
 whole_is_near format (fin sign m e) is_whole =
     (refl, same_part sign (m * up e / down e) (is_small format _ (m * up e / down e) _ is_whole))
   where
-    is_small : (f : Format) (a : Bool) (k : ℕ) (b : Bool)
+    is_small : (f : Format) (a : Bol) (k : ℕ) (b : Bol)
         → a && leb k (2 ^ prec f) && b ≡ true
         → k ≤ 2 ^ 53
     is_small binary32 _ _ _ holds = grind_qf only holds
     is_small binary64 _ _ _ holds = grind_qf only holds
 
-    same_part : (b : Bool) (k : ℕ)
+    same_part : (b : Bol) (k : ℕ)
         → k ≤ 2 ^ 53
         → cond b (neg_ℤ (pos (min k (2 ^ 129)))) (pos (min k (2 ^ 129 - 1)))
           ≡ cond b (neg_ℤ (pos (min k (2 ^ 64)))) (pos (min k (2 ^ 64 - 1)))
@@ -147,13 +147,13 @@ whole_is_near format (fin sign m e) is_whole =
         let same : min k (2 ^ 129 - 1) ≡ min k (2 ^ 64 - 1) = omega only bound in ap pos same
 whole_is_near _ _ is_whole = absurd (cc only is_whole)
 
-unless_nan : (test : Bool) {found : _} {result : Value}
+unless_nan : (test : Bol) {found : _} {result : Value}
     → cond test none found ≡ some result
     → (test ≡ false) × (found ≡ some result)
 unless_nan true gives = absurd (cc only gives)
 unless_nan false gives = (refl, gives)
 
-long_part : (signed : Bool) (own : FloatTy) (x : Float) (result : Value)
+long_part : (signed : Bol) (own : FloatTy) (x : Float) (result : Value)
     → CastsFloat (Ty.int (long signed)) (some (own, x)) result
     → (is_nan x ≡ false) × (exact (long signed) (to_signed 129 x) ≡ some result)
 long_part _ own x _ (inl casts) =
@@ -162,7 +162,7 @@ long_part _ own x _ (inl casts) =
 long_part true _ x _ (inr casts) = unless_nan (is_nan x) casts
 long_part false _ x _ (inr casts) = unless_nan (is_nan x) casts
 
-seen_number : (forgets : Bool) (x : Float) → is_nan (seen forgets x) ≡ false → seen forgets x ≡ x
+seen_number : (forgets : Bol) (x : Float) → is_nan (seen forgets x) ≡ false → seen forgets x ≡ x
 seen_number true (nan _ _ _) is_number = absurd (cc only is_number)
 seen_number true _ _ = refl
 seen_number false _ _ = refl
@@ -221,7 +221,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           λ t still has.
             rest t still (wraps _ _ _ signed result strict _ exactly (λ it. cc only it) has)
 
-  to_float : (signed : Bool) (n : ℤ) (format : Format)
+  to_float : (signed : Bol) (n : ℤ) (format : Format)
       → (LoadLong this.plan Rax Rdx source
             ▹ LongToFloat this.plan scope.depth (is_signed_operand this.plan source) format)
           at from to
@@ -244,7 +244,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               word_in_pair _ _ _ result
                 (represents_result _ format _ _ mode forgets result has gives))
 
-  to_word : (signed : Bool) (n : ℤ) (kind : Scalar)
+  to_word : (signed : Bol) (n : ℤ) (kind : Scalar)
       → (WordOf this.plan Rax source 0 ▹ Extend kind) at from to
       → Reads (int (long signed) n)
       → new ≡ scalar_repr kind
@@ -267,7 +267,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     (subst (λ it. Casts it (int (long signed) n) result) is_own casts))
                   (wrapped_represents (PublicIn this h.shared) own n _ is_sized refl)))))
 
-  to_long : (a : Value) (signed : Bool)
+  to_long : (a : Value) (signed : Bol)
       → LoadLong this.plan Rax Rdx source at from to
       → Reads a
       → ((format : Format) → ¬ (operand_repr this.plan source ≡ scalar_repr (a_float format)))
@@ -277,10 +277,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       let (mode, gives, does_wrap) = int_mode _ own n result casts in
       run_load_long at to ready Rax Rdx source own n code (refl, refl) is_read
         λ _ _. rest _ ready (wraps _ _ _ signed result mode n gives does_wrap (refl, refl))
-  to_long (bool b) signed code is_read _ casts =
-      run_load_bool at to ready source b code is_read λ _. rest _ ready (
+  to_long (bol b) signed code is_read _ casts =
+      run_load_bol at to ready source b code is_read λ _. rest _ ready (
         is_long_result _ _ _ signed result (pos (bit b))
-          (bool_casts (Ty.int (long signed)) b result casts) (grind_qf only) (grind_qf only))
+          (bol_casts (Ty.int (long signed)) b result casts) (grind_qf only) (grind_qf only))
   to_long (float format bits) _ code is_read no_float _ =
       absurd (no_float format (float_is_known _ format to code is_read refl))
   to_long (maybe_nan format bits) _ code is_read no_float _ =
@@ -297,7 +297,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       (casts : Casts ty a result) where
     from_long : (kind : Scalar)
         → new ≡ scalar_repr kind
-        → (signed : Bool) × (n : ℤ) × (a ≡ int (long signed) n)
+        → (signed : Bol) × (n : ℤ) × (a ≡ int (long signed) n)
     from_long _ is_new =
         let (n, same) = long_value this old a is_typed (grind_qf only (rw is_new at is_wide)) in
         (_, n, same)

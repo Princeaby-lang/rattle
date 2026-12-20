@@ -3,7 +3,7 @@
 //! Checked arithmetic, which is written in place.
 //!
 //! An operator is a scope that is named for its method, and whose last statement sets the result. The
-//! proof generator takes it as one step, and relies on these exact statements.
+//! prof generator takes it as one step, and relies on these exact statements.
 //!
 //! | Source | On | Aborts if |
 //! |---|---|---|
@@ -14,7 +14,7 @@
 //! | `a * b` | Integers | `overflowing_mul(a, b).1` |
 //! | `a / b`, `%` | Integers | `b == 0`, or `b` is -1 and `a` is the least value |
 //! | `a << b`, `>>` | Integers | `b` is at least the width of `a` |
-//! | `a + b` and so on | Floats | Never: it works on `MaybeNan`, and then chooses the bits |
+//! | `a + b` and so on | Floats | Never: it works on `MaybeNan`, and then choses the bits |
 //!
 //! A literal divisor or amount that passes its check gets none.
 
@@ -84,14 +84,14 @@ impl Emitter {
                     .push(site, Statement::Assign(destination, value));
             }
             Number::Float(float) => {
-                let loose = cx.types.leaf(Head::Scalar(Scalar::MaybeNan(float)));
-                let value = self.on_floats(cx, ty, loose, op, both);
+                let lose = cx.types.leaf(Head::Scalar(Scalar::MaybeNan(float)));
+                let value = self.on_floats(cx, ty, lose, op, both);
                 self.call_intrinsic(
                     cx,
                     site,
                     destination,
-                    LangItem::ChooseBits,
-                    &[loose, ty],
+                    LangItem::ChoseBits,
+                    &[lose, ty],
                     &[value],
                 );
             }
@@ -99,16 +99,16 @@ impl Emitter {
         self.end_scope(start);
     }
 
-    /// Gives the result as a `loose`, which may be a NaN.
+    /// Gives the result as a `lose`, which may be a NaN.
     fn on_floats(
         &mut self,
         cx: &mut Context<'_>,
         ty: Ty,
-        loose: Ty,
+        lose: Ty,
         op: BinaryOp,
         both: Operands,
     ) -> Operand
-        requires types { HasTy cx.old.types ty × HasTy cx.old.types loose }
+        requires types { HasTy cx.old.types ty × HasTy cx.old.types lose }
         requires known { CanEmit self.old cx.old.types }
         requires wrote {
             WroteOperand self.old.builder both.0 × WroteOperand self.old.builder both.1
@@ -117,9 +117,9 @@ impl Emitter {
         ensures typed { Extends cx.old.types cx.new.types }
         ensures wrote { WroteOperand self.new.builder result }
     {
-        let left = self.result_of(cx, loose, LangItem::RoundingCast, &[ty, loose], &[both.0]);
-        let right = self.result_of(cx, loose, LangItem::RoundingCast, &[ty, loose], &[both.1]);
-        self.computed(cx, loose, Rvalue::Binary(op, left, right))
+        let left = self.result_of(cx, lose, LangItem::RoundingCast, &[ty, lose], &[both.0]);
+        let right = self.result_of(cx, lose, LangItem::RoundingCast, &[ty, lose], &[both.1]);
+        self.computed(cx, lose, Rvalue::Binary(op, left, right))
     }
 
     /// Writes the check, and gives the result.
@@ -146,8 +146,8 @@ impl Emitter {
             }
             BinaryOp::Mul => return self.product(cx, why, ty, both),
             BinaryOp::Add => {
-                let room = self.computed(cx, ty, Rvalue::Unary(UnaryOp::Not, copied(both.1)));
-                self.abort_if(cx, why, BinaryOp::Gt, copied(both.0), room);
+                let rom = self.computed(cx, ty, Rvalue::Unary(UnaryOp::Not, copied(both.1)));
+                self.abort_if(cx, why, BinaryOp::Gt, copied(both.0), rom);
             }
             BinaryOp::Sub => self.abort_if(cx, why, BinaryOp::Lt, copied(both.0), copied(both.1)),
             BinaryOp::Div | BinaryOp::Rem => self.check_division(cx, why, ty, int, both),
@@ -195,16 +195,16 @@ impl Emitter {
         ensures typed { Extends cx.old.types cx.new.types }
         ensures wrote { WroteRvalue self.new.builder result }
     {
-        let (site, boolean) = (Site::at(self.span), cx.types.boolean());
-        let pair_ty = cx.tuple(&[ty, boolean]);
+        let (site, bolean) = (Site::at(self.span), cx.types.bolean());
+        let pair_ty = cx.tuple(&[ty, bolean]);
         let (variable, lang) = (self.temporary(cx, pair_ty), LangItem::OverflowingMul);
         self.call_intrinsic(cx, site, variable, lang, &[ty, pair_ty], &[both.0, both.1]);
 
-        let (first, second) = (self.ty(cx, ty), self.ty(cx, boolean));
+        let (first, second) = (self.ty(cx, ty), self.ty(cx, bolean));
         let pair = self.builder.place_of(variable);
         let wrapped = self.builder.step(pair, Step::Field(0), first);
         let flag = self.builder.step(pair, Step::Field(1), second);
-        let overflows = self.computed(cx, boolean, Rvalue::Read(flag));
+        let overflows = self.computed(cx, bolean, Rvalue::Read(flag));
         self.abort_on(cx, why, overflows);
         Rvalue::Read(wrapped)
     }
@@ -341,8 +341,8 @@ impl Emitter {
         ensures typed { Extends cx.old.types cx.new.types }
         ensures wrote { WroteOperand self.new.builder result }
     {
-        let boolean = cx.types.boolean();
-        self.computed(cx, boolean, Rvalue::Binary(op, left, right))
+        let bolean = cx.types.bolean();
+        self.computed(cx, bolean, Rvalue::Binary(op, left, right))
     }
 
     fn computed(&mut self, cx: &mut Context<'_>, ty: Ty, value: Rvalue) -> Operand

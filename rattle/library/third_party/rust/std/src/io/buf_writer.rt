@@ -114,8 +114,8 @@ impl<W: Write> BufWriter<W> {
     }
 
     #[inline]
-    fn room(&self) -> usize
-        ensures { result ≡ specs.buffers.room self.now }
+    fn rom(&self) -> usize
+        ensures { result ≡ specs.buffers.rom self.now }
         total_if { ⊤ }
         panics_only_if { ⊥ }
     {
@@ -123,7 +123,7 @@ impl<W: Write> BufWriter<W> {
     }
 
     #[inline(never)]
-    fn write_all_past_room(&mut self, bytes: &[u8]) -> Result<()>
+    fn write_all_past_rom(&mut self, bytes: &[u8]) -> Result<()>
         ensures {
             specs.buffers.WritesAllBuffered W-Write.write_gives W-Write.write_all_gives
               self.old bytes.now result self.new
@@ -137,7 +137,7 @@ impl<W: Write> BufWriter<W> {
             ⊎ specs.ending.Panics (W-Write.write_all-allows this-call)
         }
     {
-        self.make_room(bytes.len())?;
+        self.make_rom(bytes.len())?;
         if bytes.len() >= self.capacity() {
             return self.get_mut().write_all(bytes);
         }
@@ -163,12 +163,12 @@ impl<W: Write> BufWriter<W> {
         answer
     }
 
-    fn make_room(&mut self, count: usize) -> Result<()>
-        ensures { specs.buffers.MakesRoom W-Write.write_gives count self.old result self.new }
+    fn make_rom(&mut self, count: usize) -> Result<()>
+        ensures { specs.buffers.MakesRom W-Write.write_gives count self.old result self.new }
         total_if { specs.ending.WritesEnd W-Write.write_gives (W-Write.write-total_if this-call) }
         panics_only_if { specs.ending.WritesPanic W-Write.write_gives (W-Write.write-allows this-call) }
     {
-        if count > self.room() {
+        if count > self.rom() {
             self.write_pending()
         } else {
             Ok(())
@@ -213,7 +213,7 @@ impl<W: Write> Write for BufWriter<W> {
         total_if { specs.ending.WritesEnd W-Write.write_gives (W-Write.write-total_if this-call) }
         panics_only_if { specs.ending.WritesPanic W-Write.write_gives (W-Write.write-allows this-call) }
     {
-        self.make_room(bytes.len())?;
+        self.make_rom(bytes.len())?;
         if bytes.len() >= self.capacity() {
             return self.get_mut().write(bytes);
         }
@@ -246,8 +246,8 @@ impl<W: Write> Write for BufWriter<W> {
             ⊎ specs.ending.Panics (W-Write.write_all-allows this-call)
         }
     {
-        if bytes.len() >= self.room() {
-            return self.write_all_past_room(bytes);
+        if bytes.len() >= self.rom() {
+            return self.write_all_past_rom(bytes);
         }
         self.gather(bytes);
         Ok(())
@@ -264,7 +264,7 @@ impl<W: Write> Write for BufWriter<W> {
         }
     {
         let size = lists::total_size(buffers);
-        self.make_room(size)?;
+        self.make_rom(size)?;
         if size >= self.capacity() {
             return self.get_mut().write_vectored(buffers);
         }
@@ -470,7 +470,7 @@ impl<W: Write> Write for LineWriter<W> {
         if written < lines.len() {
             return Ok(written);
         }
-        let kept = rest.split_at(self.0.room().min(rest.len())).0;
+        let kept = rest.split_at(self.0.rom().min(rest.len())).0;
         self.0.gather(kept);
         core::assert!(written <= !0 - kept.len());
         Ok(written + kept.len())
@@ -522,7 +522,7 @@ impl<W: Write> Write for LineWriter<W> {
         }
         self.0.write_pending()?;
         let written = self.0.get_mut().write_vectored(lines)?;
-        if written < lists::total_size(lines) || lists::total_size(rest) > self.0.room() {
+        if written < lists::total_size(lines) || lists::total_size(rest) > self.0.rom() {
             return Ok(written);
         }
         let kept = self.0.0.pending.write_vectored(rest)?;
@@ -625,7 +625,7 @@ impl<W> Display for IntoInnerError<W> {
 
 impl<W: Debug> error::Error for IntoInnerError<W> {}
 
-/// A buffer whose writer panicked while it took a part. None is ever made, since a panic ends the program.
+/// A buffer whose writer panicked while it tok a part. None is ever made, since a panic ends the program.
 #[derive(Debug, Drop)]
 pub struct WriterPanicked {
     buffer: Vec<u8>,

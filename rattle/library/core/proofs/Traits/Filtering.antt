@@ -15,15 +15,15 @@ from Rattle.core.specs.Traits.Iterator.Results use Tallies
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Traits.Iterator use yields_one_more
 from native.List use length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use refl, subst, ◌≡◌
 
-mod _ {S A F : Type 0} (steps : Steps {𝓁} S A) (post : F → A → Bool → F → Type 𝓁)
+mod _ {S A F : Type 0} (steps : Steps {𝓁} S A) (post : F → A → Bol → F → Type 𝓁)
     (first : Mapping S F) where
-  one_more : (before after : Mapping S F) (x : A) (is_kept : Bool) (count next : ℕ)
+  one_more : (before after : Mapping S F) (x : A) (is_kept : Bol) (count next : ℕ)
       → HasKept steps post first before count
       → steps before.source (some x) after.source
       → post before.function x is_kept after.function
@@ -45,18 +45,18 @@ mod _ {S A F : Type 0} (steps : Steps {𝓁} S A) (post : F → A → Bool → F
       record { source = rest; function = before.function },
       (before.source, before.function, tt, passed, inl (ends, record { lower = (refl, refl) })))
 
-pub iter-filtering-impl-Filter-I-P-count-loop-iter-init :
-    needs.iter-filtering-impl-Filter-I-P-count-loop-iter-init-goal
-iter-filtering-impl-Filter-I-P-count-loop-iter-init g known =
+pub iter-filtering-impl-Filter-I-P-count-lop-iter-init :
+    needs.iter-filtering-impl-Filter-I-P-count-lop-iter-init-goal
+iter-filtering-impl-Filter-I-P-count-lop-iter-init g known =
     (subst (λ it. HasKept g.I-Iterator.next_gives (AtRef g.P-FnMut.post) known.args.self it 0)
         known.fields_of-value.is (known.args.self, begins, begins),
       subst (λ (it : Mapping _ _). IsFinite g.I-Iterator.remaining it.source) known.fields_of-value.is)
 
-pub iter-filtering-impl-Filter-I-P-count-loop-iter-preserved :
-    needs.iter-filtering-impl-Filter-I-P-count-loop-iter-preserved-goal
-iter-filtering-impl-Filter-I-P-count-loop-iter-preserved g known =
+pub iter-filtering-impl-Filter-I-P-count-lop-iter-preserved :
+    needs.iter-filtering-impl-Filter-I-P-count-lop-iter-preserved-goal
+iter-filtering-impl-Filter-I-P-count-lop-iter-preserved g known =
     let steps = g.I-Iterator.next_gives in
-    let now = known.loop-iter in
+    let now = known.lop-iter in
     let step = subst (λ it. steps now.iter it known.borrow-next.new) known.in-Some.is known.next.ensures.value in
     (one_more steps (AtRef g.P-FnMut.post) known.args.self
         (record { source = now.iter; function = now.predicate }) _
@@ -71,7 +71,7 @@ pub iter-filtering-impl-Filter-I-P-count-returns :
     needs.iter-filtering-impl-Filter-I-P-count-returns-goal
 iter-filtering-impl-Filter-I-P-count-returns g known =
     let steps = g.I-Iterator.next_gives in
-    let now = known.loop-iter in
+    let now = known.lop-iter in
     no_more steps (AtRef g.P-FnMut.post) known.args.self
       (record { source = now.iter; function = now.predicate }) known.borrow-next.new now.count
       now.invariant.0
@@ -80,7 +80,7 @@ iter-filtering-impl-Filter-I-P-count-returns g known =
 pub iter-filtering-impl-Filter-I-P-nth-next-item-ends :
     needs.iter-filtering-impl-Filter-I-P-nth-next-item-ends-goal
 iter-filtering-impl-Filter-I-P-nth-next-item-ends g known ((is_finite, steps_end), calls_end, drops_end) =
-    let (xs, yields, _) = known.loop-index.invariant in
+    let (xs, yields, _) = known.lop-index.invariant in
     let left = seeking g.I-Iterator.remaining (AtRef g.P-FnMut.post) true in
     let fewer = yields_shrink left _ xs _ yields is_finite in
     ((omega only (fewer, is_finite), steps_end), calls_end, drops_end)
@@ -88,21 +88,21 @@ iter-filtering-impl-Filter-I-P-nth-next-item-ends g known ((is_finite, steps_end
 pub iter-filtering-impl-Filter-I-P-nth-returns-in_err-item :
     needs.iter-filtering-impl-Filter-I-P-nth-returns-in_err-item-goal
 iter-filtering-impl-Filter-I-P-nth-returns-in_err-item g known =
-    let (xs, yields, counted) = known.loop-index.invariant in
+    let (xs, yields, counted) = known.lop-index.invariant in
     let step = rw known.in_err-item.is at known.next-item.ensures.value in
     rw known.end-self (xs, (_, yields, step), omega only counted)
 
 pub iter-filtering-impl-Filter-I-P-nth-returns-then-index-eq0 :
     needs.iter-filtering-impl-Filter-I-P-nth-returns-then-index-eq0-goal
 iter-filtering-impl-Filter-I-P-nth-returns-then-index-eq0 g known =
-    let (xs, yields, counted) = known.loop-index.invariant in
+    let (xs, yields, counted) = known.lop-index.invariant in
     let step = rw known.in_ok-item.is at known.next-item.ensures.value in
     rw known.end-self (xs, (_, yields, step), omega only (counted, known.if-index-eq0.is))
 
-pub iter-filtering-impl-Filter-I-P-nth-loop-index-preserved :
-    needs.iter-filtering-impl-Filter-I-P-nth-loop-index-preserved-goal
-iter-filtering-impl-Filter-I-P-nth-loop-index-preserved g known =
-    let (xs, yields, counted) = known.loop-index.invariant in
+pub iter-filtering-impl-Filter-I-P-nth-lop-index-preserved :
+    needs.iter-filtering-impl-Filter-I-P-nth-lop-index-preserved-goal
+iter-filtering-impl-Filter-I-P-nth-lop-index-preserved g known =
+    let (xs, yields, counted) = known.lop-index.invariant in
     let x = known.in_ok-item.field-0 in
     let step = rw known.in_ok-item.is at known.next-item.ensures.value in
     (xs ++ [ x ],

@@ -61,7 +61,7 @@ pub struct Tables {
     pub nold: u32,
     pub nnew: u32,
     pub block: usize,
-    pub bad: bool,
+    pub bad: bol,
 }
 
 impl Tables {
@@ -92,7 +92,7 @@ impl Tables {
     }
 
     /// Whether the fact holds where the block starts.
-    fn knows(&self, nth: u32) -> bool
+    fn knows(&self, nth: u32) -> bol
         requires { nth < 512 }
         ensures { result ≡ known_bit self.now.seats self.now.block nth }
     {
@@ -230,7 +230,7 @@ impl Tables {
     }
 
     /// The block is refused unless this holds.
-    pub fn need(&mut self, ok: bool)
+    pub fn need(&mut self, ok: bol)
         requires { WalkOk self.old }
         ensures { Flagged self.old self.new (ok ≡ true) }
     {
@@ -283,7 +283,7 @@ impl Tables {
     }
 
     /// Whether the fact holds now.
-    fn shows(&self, fact: Fact) -> bool
+    fn shows(&self, fact: Fact) -> bol
         requires { WalkOk self.now }
         ensures { ShowsFact (view_of self.now) fact result }
     {
@@ -305,7 +305,7 @@ impl Tables {
     }
 
     /// Whether all that the block counts on where it starts holds now.
-    fn covers(&self, to: Label) -> bool
+    fn covers(&self, to: Label) -> bol
         requires { WalkOk self.now }
         ensures { Covers (plan_of self.now) (view_of self.now) to.id result }
     {
@@ -317,7 +317,7 @@ impl Tables {
         true
     }
 
-    fn covers_all(&self, before: &Func, term: &Term<Cond>) -> bool
+    fn covers_all(&self, before: &Func, term: &Term<Cond>) -> bol
         requires { WalkOk self.now × Sized before.now × CasesFit term.now }
         ensures { CoversAll (plan_of self.now) (view_of self.now) before.now term.now result }
     {
@@ -329,7 +329,7 @@ impl Tables {
         true
     }
 
-    fn block(&mut self, sigs: &Signatures, before: &Func, after: &Func, b: usize) -> bool
+    fn block(&mut self, sigs: &Signatures, before: &Func, after: &Func, b: usize) -> bol
         requires {
             TablesOk self.old
             × BlocksReady self.old before.now after.now
@@ -369,7 +369,7 @@ impl Tables {
 }
 
 /// Whether a table's cases lie in the table of cases.
-pub fn cases_fit(term: &Term<Cond>) -> bool
+pub fn cases_fit(term: &Term<Cond>) -> bol
     ensures { result ≡ true → CasesFit term.now }
 {
     match *term {
@@ -378,7 +378,7 @@ pub fn cases_fit(term: &Term<Cond>) -> bool
     }
 }
 
-fn real_at(at: At) -> bool
+fn real_at(at: At) -> bol
     ensures { result ≡ true → RealAt at }
 {
     match at {
@@ -387,7 +387,7 @@ fn real_at(at: At) -> bool
     }
 }
 
-fn all_real(sigs: &Signatures, words: Run) -> bool
+fn all_real(sigs: &Signatures, words: Run) -> bol
     requires { SigsOk sigs.now }
     ensures { AllReal sigs.now words result }
 {
@@ -403,7 +403,7 @@ fn all_real(sigs: &Signatures, words: Run) -> bool
 }
 
 /// Whether the function's vector registers, in and out, are the processor's.
-pub fn is_real(sigs: &Signatures, id: FnId) -> bool
+pub fn is_real(sigs: &Signatures, id: FnId) -> bol
     ensures { IsReal sigs.now id.id result × (result ≡ true → SigsOk sigs.now) }
 {
     if id.id as usize >= FNS {
@@ -414,7 +414,7 @@ pub fn is_real(sigs: &Signatures, id: FnId) -> bool
 }
 
 /// Whether the seats suit functions of `old` and `new` vector registers.
-fn seats_fit(seats: &Seats, old: u32, new: u32) -> bool
+fn seats_fit(seats: &Seats, old: u32, new: u32) -> bol
     ensures { result ≡ true → Seated (seats_plan seats.now old new) × (new ≤ REGS) }
 {
     if seats.nfacts > FACTS {
@@ -440,7 +440,7 @@ fn seats_fit(seats: &Seats, old: u32, new: u32) -> bool
 
 /// Whether `after` does what `before` does. Only the rows of `after` are read: each block keeps the
 /// terminator that it has in `before`.
-pub fn holds(t: &mut Tables, sigs: &Signatures, before: &Func, after: &Func) -> bool
+pub fn holds(t: &mut Tables, sigs: &Signatures, before: &Func, after: &Func) -> bol
     requires { Sized before.now × Sized after.now }
     ensures { result ≡ true → Holds t.new sigs.now before.now after.now }
 {

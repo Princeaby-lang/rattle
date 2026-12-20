@@ -26,7 +26,7 @@ use mir::{PackedDeclaration, PackedFunction};
 use mir_library::{Bodies, Library};
 use mir_optimizer::{Budget, Outgrown};
 use o3_worker::Worker;
-use pool::Pool;
+use pol::Pol;
 use profile::Profile;
 use rewrite::Rewrite;
 use static_loads::{fold_loads, fold_loads_beside};
@@ -39,12 +39,12 @@ pub fn rewrite_crate(
     crates: &[Bodies],
     limits: CompilationConfig,
     budget: Budget,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<Rewrite>
     ensures { IfSome result IsRewrite }
 {
     let (profile, outgrown) = (Profile::none(), Outgrown::none());
-    rewrite_crate_by(crate_id, crates, limits, budget, &profile, &outgrown, pool)
+    rewrite_crate_by(crate_id, crates, limits, budget, &profile, &outgrown, pol)
 }
 
 /// The same, guided by a profile and by earlier tries.
@@ -55,14 +55,14 @@ pub fn rewrite_crate_by(
     budget: Budget,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<Rewrite>
     ensures { IfSome result IsRewrite }
 {
     let library = Library::new(crates, limits);
     let lent = library.lend();
     let own = crates.first()?;
-    Some(mir_optimizer::rewrite_by(crate_id, own, lent, lent, budget, profile, outgrown, pool))
+    Some(mir_optimizer::rewrite_by(crate_id, own, lent, lent, budget, profile, outgrown, pol))
 }
 
 /// With no `workers`, the baseline generator compiles every function.
@@ -70,7 +70,7 @@ pub fn compile_crate<level l>(
     crates: &[Bodies],
     rewrite: &Rewrite,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Pieces, BuildError>
 where
     l >= 1,
@@ -78,7 +78,7 @@ where
     ensures { IfOk result (Every IsPiece) }
 {
     let mut fallbacks = Vec::new();
-    compile_crate_noting(crates, rewrite, false, &mut fallbacks, workers, pool)
+    compile_crate_noting(crates, rewrite, false, &mut fallbacks, workers, pol)
 }
 
 /// The same, and it lists the functions that a pass gave up on. With `uses_copies`, functions declare
@@ -86,10 +86,10 @@ where
 pub fn compile_crate_noting<level l>(
     crates: &[Bodies],
     rewrite: &Rewrite,
-    uses_copies: bool,
+    uses_copies: bol,
     fallbacks: &mut Vec<Fallback>,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Pieces, BuildError>
 where
     l >= 1,
@@ -100,19 +100,19 @@ where
         Some((own, below)) => parts_of(own, below, rewrite),
         None => Vec::new(),
     };
-    let mut context = context::of_bodies(crates, rewrite.limits(), pool);
+    let mut context = context::of_bodies(crates, rewrite.limits(), pol);
     if uses_copies {
         context.use_copies(crate::exposed::usable(rewrite.exposed(), &parts, rewrite.limits()));
     }
 
     let mut backends = generate::take(Generator::Optimizing, workers);
-    let code = lanes::each_crate(&parts, &context, &mut backends, pool);
+    let code = lanes::each_crate(&parts, &context, &mut backends, pol);
     let report = generate::put_back(backends, workers);
     let pieces = code?;
 
     let runs = std::slice::from_ref(rewrite);
     let (known, crowded) = (Crates::Bodies(crates), report.crowded.as_slice());
-    *fallbacks = fallbacks::of(&parts, runs, known, crates, report.fallbacks, crowded, pool);
+    *fallbacks = fallbacks::of(&parts, runs, known, crates, report.fallbacks, crowded, pol);
     fallbacks::add_undeclared(runs, rewrite.limits(), fallbacks);
     Ok(Pieces::new(pieces))
 }
@@ -142,10 +142,10 @@ where
     // Crates that were compiled apart bring all their thread locals.
     let locals = linked.locals().to_vec();
     let applied = optimize::apply(proved, rewrites, limits)?;
-    let pool = Pool::new(1);
-    let recurred = recur::crates(&applied, &pool);
-    let folded = fold_loads(&recurred, &pool);
-    let kept = optimize::prune(&folded, main, locals, &pool)?;
+    let pol = Pol::new(1);
+    let recurred = recur::crates(&applied, &pol);
+    let folded = fold_loads(&recurred, &pol);
+    let kept = optimize::prune(&folded, main, locals, &pol)?;
 
     let bytes = executable_for(&kept, main, limits, linked)?;
     Ok(bytes)
@@ -175,7 +175,7 @@ fn parts_of(own: &Bodies, below: &[Bodies], rewrite: &Rewrite) -> Vec<Arc<Unit>>
         declarations.push(Named::new(it.id, it.name.clone(), it.declaration.clone()));
     }
 
-    let recurred = recur::unit(&Unit::new(functions, Vec::new()), &Pool::new(1));
+    let recurred = recur::unit(&Unit::new(functions, Vec::new()), &Pol::new(1));
     let folded = fold_loads_beside(recurred.functions(), &seen_by(own, below));
     let mut parts = Vec::new();
     split(&Unit::new(folded, declarations), 1, &mut parts);

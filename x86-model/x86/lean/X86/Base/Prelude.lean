@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-/-! Boolean comparisons, for use in definitions. -/
+/-! Bolean comparisons, for use in definitions. -/
 
 @[expose] public section
 namespace X86
 
-/-- A decidable order, as tests that return `Bool`. -/
+/-- A decidable order, as tests that return `Bol`. -/
 class Compare (α : Type) where
-  lt : α → α → Bool
-  le : α → α → Bool
+  lt : α → α → Bol
+  le : α → α → Bol
 
 scoped infix:50 " <ᵇ " => Compare.lt
 scoped infix:50 " ≤ᵇ " => Compare.le

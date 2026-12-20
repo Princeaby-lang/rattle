@@ -4,10 +4,10 @@
 //! Where a use of imported syntax ends (`crate::plugin::Plugin::extent`), and what is a comment of
 //! antt's, with two guests that are not the toy of `super::plugin`.
 //!
-//! WORDS (root `Words`, `⟪◌⟫`): bare words and strings, `"…"`. A string may hold the closer, an odd bracket,
+//! WORDS (rot `Words`, `⟪◌⟫`): bare words and strings, `"…"`. A string may hold the closer, an odd bracket,
 //! anything but a `"`. A use stands for the number of characters in its strings.
 //!
-//! TMPL (root `Tmpl`, `⟦◌⟧`): bare words and holes, `${ antt }`, each of which is handed back to antt in the
+//! TMPL (rot `Tmpl`, `⟦◌⟧`): bare words and holes, `${ antt }`, each of which is handed back to antt in the
 //! middle of the guest's own reading. A use stands for the sum of its holes.
 
 use super::nm;
@@ -96,7 +96,7 @@ fn strings(text: &str, from: usize, close: &str) -> Result<(Vec<Span>, usize), R
 }
 
 impl Plugin for Words {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Words"
     }
     fn describe(&self) -> String {
@@ -180,7 +180,7 @@ fn holes(
 }
 
 impl Plugin for Tmpl {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Tmpl"
     }
     fn describe(&self) -> String {
@@ -236,7 +236,7 @@ impl Plugin for Tmpl {
 // ------------------------------------------------------------------------------------- running
 
 fn with_words(fault: Fault) -> Plugins {
-    Plugins::new(vec![Arc::new(Words(fault)), Arc::new(Tmpl)]).expect("two roots")
+    Plugins::new(vec![Arc::new(Words(fault)), Arc::new(Tmpl)]).expect("two rots")
 }
 
 pub(super) fn both() -> Plugins {
@@ -263,7 +263,7 @@ fn run_among(
         map.extend(TEXTS.map(|(name, text)| (name.to_string(), text.to_string())));
         // (with the texts of the toy of `super::plugin`, which some tests here run)
         let mut resolve = WithPlugins::new(super::plugin::behind(map), plugins())
-            .expect("each root is a library");
+            .expect("each rot is a library");
         let checked = check_with(
             &entry,
             crate::session::TEXT_MODULE,
@@ -359,7 +359,7 @@ fn what_is_a_comment() {
     ] {
         assert_eq!(comment_texts(src), found, "{src:?}");
     }
-    // what stands before a stretch's first byte is looked at
+    // what stands before a stretch's first byte is loked at
     assert_eq!(comments("a--b", Span::new(1, 4)), vec![]);
     assert_eq!(comments("a --b", Span::new(2, 5)), vec![Span::new(2, 5)]);
 }
@@ -390,7 +390,7 @@ fn dashes_begin_a_comment_after_a_closed_list_of_characters() {
     }
     assert!(
         differ > 1000,
-        "the old rule took dashes after each forbidden character: {differ}"
+        "the old rule tok dashes after each forbidden character: {differ}"
     );
     assert_eq!(comment_texts("-- x"), ["-- x"]);
     // such a character is refused wherever it stands, whatever the dashes after it are taken for: in code, in a comment,
@@ -444,12 +444,12 @@ fn the_lexer_finds_the_comments_that_the_rule_finds() {
     .map(|s| (s.to_string(), s.to_string()))
     .collect();
     let made_up = texts.len();
-    // the library, the ports and the surface fixtures, those that are to be rejected too
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // the library, the ports and the surface fixtures, those that are to be rejected to
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut dirs = vec![
-        root.join("lib"),
-        root.join("port"),
-        root.join("fixtures/surface"),
+        rot.join("lib"),
+        rot.join("port"),
+        rot.join("fixtures/surface"),
     ];
     while let Some(dir) = dirs.pop() {
         for entry in std::fs::read_dir(&dir).expect("a folder of texts") {
@@ -512,7 +512,7 @@ fn dashes_right_after_a_name_character_are_refused_where_a_token_starts() {
     );
 }
 
-/// A closer may begin with a dash: no comment of antt's begins in a raw body, so none takes a closer along. An opener may too, unless it
+/// A closer may begin with a dash: no comment of antt's begins in a raw body, so none takes a closer along. An opener may to, unless it
 /// is `-` alone or begins with two.
 #[test]
 fn a_delimiter_may_begin_with_a_dash() {
@@ -533,7 +533,7 @@ fn bodies(src: &str) -> Vec<&str> {
 }
 
 #[test]
-fn the_pair_is_counted_and_nothing_else_is_looked_at() {
+fn the_pair_is_counted_and_nothing_else_is_loked_at() {
     let head = "from M use syntax ⟦◌⟧\n";
     for (text, found) in [
         ("a = ⟦1 + ⟦2⟧⟧ ⟦3⟧", vec!["1 + ⟦2⟧", "3"]),
@@ -637,18 +637,18 @@ fn what_follows_the_closer_does_not_move_it() {
     assert_eq!(value(WORDS, "⟪ \"b\n\" ⟫\n  -- \""), 2);
 }
 
-/// A line is looked through for a closing quote once, however many quotes it holds that a backslash takes along.
+/// A line is loked through for a closing quote once, however many quotes it holds that a backslash takes along.
 #[test]
 fn a_long_line_of_quotes_that_nothing_closes_costs_its_length() {
     let src = format!("\"{} -- c", "\\\"".repeat(200_000));
     let watch = std::time::Instant::now();
     let found = crate::plugin::comments(&src, Span::new(0, src.len()));
     assert_eq!(found.len(), 1);
-    // (about a millisecond; looked through anew from each quote, 40,000,000,000 bytes)
-    let took = watch.elapsed();
+    // (about a millisecond; loked through anew from each quote, 40,000,000,000 bytes)
+    let tok = watch.elapsed();
     assert!(
-        took < std::time::Duration::from_secs(2),
-        "[needs a calm machine] {took:?}"
+        tok < std::time::Duration::from_secs(2),
+        "[needs a calm machine] {tok:?}"
     );
 }
 
@@ -772,7 +772,7 @@ fn a_missing_plugin_is_not_laid_on_the_plugin_around_its_use() {
         e.message.finding(),
         crate::plugin::not_registered("Other.M").words()
     );
-    let wanted: serde_json::Value = serde_json::from_str(r#"{"code":"no-plug-in-for-an-imported-syntax","refused":{"root":"Other","why":"no-plugin","written":"Other.M"},"syntax":{"close":"⟫","export":"⟪◌⟫","module":"Other.M","open":"⟪","word":null}}"#).expect("it is JSON");
+    let wanted: serde_json::Value = serde_json::from_str(r#"{"code":"no-plug-in-for-an-imported-syntax","refused":{"rot":"Other","why":"no-plugin","written":"Other.M"},"syntax":{"close":"⟫","export":"⟪◌⟫","module":"Other.M","open":"⟪","word":null}}"#).expect("it is JSON");
     assert_eq!(super::matter_syntax::of_a_syntax_error(&e, &src), wanted);
     super::matter_syntax::says(
         &e,
@@ -781,7 +781,7 @@ fn a_missing_plugin_is_not_laid_on_the_plugin_around_its_use() {
 }
 
 /// The two lexers call each other once per level of a nest, through a `dyn Plugin` that
-/// tools/recursion-audit cannot follow. antt asks for stack at each opener.
+/// tols/recursion-audit cannot follow. antt asks for stack at each opener.
 #[test]
 fn a_nest_of_the_two_lexers_deeper_than_the_stack_is_refused() {
     const STACK: usize = 4 << 20;
@@ -805,11 +805,11 @@ fn a_nest_of_the_two_lexers_deeper_than_the_stack_is_refused() {
         ran.expect("spawns").join().expect("no stray panic")
     };
     assert!(on_a_small_stack(nest(10)).is_ok());
-    let (kind, message, matter) = on_a_small_stack(nest(20_000)).expect_err("too deep");
+    let (kind, message, matter) = on_a_small_stack(nest(20_000)).expect_err("to deep");
     assert_eq!(kind, SyntaxErrorKind::ResourceLimit, "{message}");
     assert_eq!(
         matter,
-        serde_json::json!({"code": "text-nests-too-deep-to-read", "stack_mib": 4})
+        serde_json::json!({"code": "text-nests-to-deep-to-read", "stack_mib": 4})
     );
 }
 

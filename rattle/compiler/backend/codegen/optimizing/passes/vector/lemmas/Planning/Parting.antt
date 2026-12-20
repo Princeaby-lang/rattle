@@ -19,7 +19,7 @@ from Rattle.vector.specs.Turns.Apart use
 from Rattle.vector.specs.Turns.Ranged use
     RangesOk, Spare, Spares, Way, heading, is_store, no_range, range_of, stride_of
 from Rattle.vector.specs.Turns.Roles use Stepping
-from Rattle.vector.specs.View use as_row, len_of, loop_of, row_of, rows_of, writes_after
+from Rattle.vector.specs.View use as_row, len_of, lop_of, row_of, rows_of, writes_after
 from Rattle.vector.types use
     ranges-Range as Range, ranges-Ranges as Ranges, ranges-Trip as Trip, turn-Turn as Turn
 from Rattle.vector_theory.specs.Going use Aims
@@ -35,13 +35,13 @@ from Rattle.vector_theory.specs.Turns use
 from Rattle.vector_theory.specs.Windows use ClearAny, ClearAt, Sweeps, falling, reach, rising
 from RattleIntegers.Integer use neg_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Proofs.Widths use signed_integers
+from RattleLemmas.Profs.Widths use signed_integers
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes, of_ℤ, w64
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or
 from native.Nat use mul-add, mul-le-mul, suc-mul
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use []
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -108,7 +108,7 @@ in_item : (n st : ℕ) (a b : ℤ)
     → positive_part b + negative_part a + n ≤ positive_part a + negative_part b + st
 in_item n st a b h = omega (signed_integers, h)
 
-Spaced-up : (k st s n o m : ℕ) (a b : Addr) (both : Bool)
+Spaced-up : (k st s n o m : ℕ) (a b : Addr) (both : Bol)
     → Spare k st 1 s n a o m b both
     → Spaced k st 1 s n o m
         (positive_part b.disp + negative_part a.disp)
@@ -124,7 +124,7 @@ Spaced-up k st s n o m a b true (inr (inr (same, how))) = inr (
 Spaced-up k st s n o m a b false (inr (inr (same, (before, h)))) =
     inr (inr (same, before, inl (refl, turned_ahead n st a.disp b.disp h)))
 
-Spaced-down : (k st s n o m : ℕ) (a b : Addr) (both : Bool)
+Spaced-down : (k st s n o m : ℕ) (a b : Addr) (both : Bol)
     → Spare k st (2 ^ 64 - 1) s n a o m b both
     → Spaced k st
         (2 ^ 64 - 1)
@@ -142,7 +142,7 @@ Spaced-down k st s n o m a b true (inr (inr (same, how))) = inr (
 Spaced-down k st s n o m a b false (inr (inr (same, (before, h)))) =
     inr (inr (same, before, inr (refl, turned_ahead n st b.disp a.disp h)))
 
-spaced : (k st way s n o m : ℕ) (a b : Addr) (both : Bool)
+spaced : (k st way s n o m : ℕ) (a b : Addr) (both : Bol)
     → Way way
     → Spare k st way s n a o m b both
     → Spaced k st way s n o m
@@ -347,7 +347,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
           × Kept k (range_of rs u) (range_of rs v) ρ)
         ⊎ Stays trip (range_of rs u) (range_of rs v) ρ
       → ClearAny L b A by u n v o
-  clear_told u v n o a c here there room (inl (plain, same, kept)) =
+  clear_told u v n o a c here there rom (inl (plain, same, kept)) =
       let st = stride_of rs u in
       let w = swept k b st trip.way way positive (near (get_or rs.of u 0)).3 in
       let (ps, at_u, in_u) = lies u n a here in
@@ -365,7 +365,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
           (lowest (range_of rs u) ρ) (lowest (range_of rs v) ρ) (over k (range_of rs u))
           (over k (range_of rs v)) ps pt omega omega omega omega (kept omega) at_u at_v
           (λ i l. omega (w.within i l)) λ j l. omega (w.within j l))
-  clear_told u v n o a c here there room (inr (short, sides)) = λ i j z x y in-s in_t.
+  clear_told u v n o a c here there rom (inr (short, sides)) = λ i j z x y in-s in_t.
       let (first, second) = sides omega in
       let (ps, at_u, in_u) = lies u n a here in
       let (pt, at_v, in_v) = lies v o c there in
@@ -379,7 +379,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
         (rw place' at in_t)
 
   -- a store of the first range, and a row of the second, which is read alone
-  clear_Trails : (first : Bool) (s u n o : ℕ) (a c : Addr)
+  clear_Trails : (first : Bol) (s u n o : ℕ) (a c : Addr)
       → (first ≡ true → LoadsFirst f t)
       → Touches s a n
       → Touches u c o
@@ -396,8 +396,8 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       let some_n = (some_bytes _ a n here.1).0 in
       let some_o = (some_bytes _ c o there.1).0 in
       let after : ¬ (s < u) = λ l.
-        let stores_too = leading leads s u o c l there.0 (is_IsStore _ store) there.1 in
-        true≢false (sym (ok.stored u there.0 (Store-is _ stores_too)) ∙ alone) in
+        let stores_to = leading leads s u o c l there.0 (is_IsStore _ store) there.1 in
+        true≢false (sym (ok.stored u there.0 (Store-is _ stores_to)) ∙ alone) in
       clear_behind k b (st * trip.way % 2 ^ 64) w.from w.at A by s n u o (along s plain.0)
         (along u plain.1 ∙ ap (λ (v : ℕ). v * trip.way % 2 ^ 64) (sym same)) w.sweeps
         (lowest (range_of rs s) ρ) (lowest (range_of rs u) ρ) (own (range_of rs s))
@@ -535,7 +535,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
             (λ order. sep_down _ n _ n (omega (order.1 i j l y)) (omega (w.within i omega))) w.order
 
   -- the test between the row's range and the other's, the store's range first
-  clear_first : (first : Bool) (s u n o : ℕ) (a c : Addr)
+  clear_first : (first : Bol) (s u n o : ℕ) (a c : Addr)
       → (first ≡ true → LoadsFirst f t)
       → Touches s a n
       → Touches u c o
@@ -545,19 +545,19 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       → (With (range_of rs s) (range_of rs u) × Paced first trip (range_of rs s) (range_of rs u) ρ)
         ⊎ Stays trip (range_of rs s) (range_of rs u) ρ
       → ClearAt L b A by s n u o
-  clear_first first s u n o a c leading here there store written room (inl (plain, inl kept)) =
-      any_at L b A by s n u o (clear_told s u n o a c here there room (inl (plain, kept.0, kept.1)))
-  clear_first first s u n o a c leading here there store written room
+  clear_first first s u n o a c leading here there store written rom (inl (plain, inl kept)) =
+      any_at L b A by s n u o (clear_told s u n o a c here there rom (inl (plain, kept.0, kept.1)))
+  clear_first first s u n o a c leading here there store written rom
         (inl (plain, inr (inl trails))) =
       at_fewer s n u o (clear_Trails first s u n o a c leading here there store plain trails)
-  clear_first first s u n o a c leading here there store written room
+  clear_first first s u n o a c leading here there store written rom
         (inl (plain, inr (inr trails))) =
       absurd (true≢false (sym written ∙ trails.1))
-  clear_first first s u n o a c leading here there store written room (inr stays) =
-      any_at L b A by s n u o (clear_told s u n o a c here there room (inr stays))
+  clear_first first s u n o a c leading here there store written rom (inr stays) =
+      any_at L b A by s n u o (clear_told s u n o a c here there rom (inr stays))
 
   -- and the other's first
-  clear_second : (first : Bool) (s u n o : ℕ) (a c : Addr)
+  clear_second : (first : Bol) (s u n o : ℕ) (a c : Addr)
       → (first ≡ true → LoadsFirst f t)
       → Touches s a n
       → Touches u c o
@@ -567,23 +567,23 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       → (With (range_of rs u) (range_of rs s) × Paced first trip (range_of rs u) (range_of rs s) ρ)
         ⊎ Stays trip (range_of rs u) (range_of rs s) ρ
       → ClearAt L b A by s n u o
-  clear_second first s u n o a c leading here there store written room (inl (plain, inl kept)) =
+  clear_second first s u n o a c leading here there store written rom (inl (plain, inl kept)) =
       any_at L b A by s n u o (
         any_swap L b A by s n u o
-          (clear_told u s o n c a there here room (inl (plain, kept.0, kept.1))))
-  clear_second first s u n o a c leading here there store written room
+          (clear_told u s o n c a there here rom (inl (plain, kept.0, kept.1))))
+  clear_second first s u n o a c leading here there store written rom
         (inl (plain, inr (inl trails))) =
       absurd (true≢false (sym written ∙ trails.1))
-  clear_second first s u n o a c leading here there store written room
+  clear_second first s u n o a c leading here there store written rom
         (inl (plain, inr (inr trails))) =
       at_fewer s n u o
         (clear_Trails first s u n o a c leading here there store (plain.1, plain.0) trails)
-  clear_second first s u n o a c leading here there store written room (inr stays) =
+  clear_second first s u n o a c leading here there store written rom (inr stays) =
       any_at L b A by s n u o
-        (any_swap L b A by s n u o (clear_told u s o n c a there here room (inr stays)))
+        (any_swap L b A by s n u o (clear_told u s o n c a there here rom (inr stays)))
 
   -- a store, and a row whose range stays: the test between them is one over the whole trip
-  clear_kept : (first : Bool)
+  clear_kept : (first : Bol)
       → Spares f t rs k trip.way
       → ToldTo rs trip first top rs.len 0 ρ
       → b + L ≤ all_of trip ρ
@@ -592,7 +592,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       → IsStore (row_of f t s)
       → All (OfReg (Unwritten (rows_of f t))) (of_addr c [])
       → ClearAny L b A by s n u o
-  clear_kept first spares told room s u n o a c here there store free =
+  clear_kept first spares told rom s u n o a c here there store free =
       let x = get_or rs.of s 0 in
       let y = get_or rs.of u 0 in
       let written = ok.stored s here.0 store in
@@ -613,7 +613,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
                   | inr (inl trails) ↦ absurd (omega trails.2)
                   | inr (inr trails) ↦ absurd (omega trails.2)
                 ]
-                | inr stays ↦ clear_told s u n o a c here there room (inr stays)
+                | inr stays ↦ clear_told s u n o a c here there rom (inr stays)
               ]
           | no l ↦
               elim (told y x omega (inl (ok.covers u o c there.0 there.1).1) low_u low_s
@@ -624,7 +624,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
                     | inr (inr trails) ↦ absurd (omega trails.2)
                   ]
                   | inr stays ↦
-                      any_swap L b A by s n u o (clear_told u s o n c a there here room (inr stays))
+                      any_swap L b A by s n u o (clear_told u s o n c a there here rom (inr stays))
                 ]
         ]
       ]
@@ -639,7 +639,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       → IsStore (row_of f t s)
       → (range_of rs u).stores ≡ false
       → ClearAny L b A by s n u o
-  clear_load told room s u n o a c here there store read =
+  clear_load told rom s u n o a c here there store read =
       let x = get_or rs.of s 0 in
       let y = get_or rs.of u 0 in
       let written = ok.stored s here.0 store in
@@ -652,11 +652,11 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
           | yes l ↦
               elim (told x y l (inl (ok.covers s n a here.0 here.1).1) low_s low_u (inl written)) [
                 | inl (plain, paced) ↦ elim paced [
-                  | inl kept ↦ clear_told s u n o a c here there room (inl (plain, kept.0, kept.1))
+                  | inl kept ↦ clear_told s u n o a c here there rom (inl (plain, kept.0, kept.1))
                   | inr (inl trails) ↦ absurd (true≢false (sym trails.0))
                   | inr (inr trails) ↦ absurd (true≢false (sym trails.0))
                 ]
-                | inr stays ↦ clear_told s u n o a c here there room (inr stays)
+                | inr stays ↦ clear_told s u n o a c here there rom (inr stays)
               ]
           | no l ↦
               elim (told y x omega (inl (ok.covers u o c there.0 there.1).1) low_u low_s
@@ -664,17 +664,17 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
                   | inl (plain, paced) ↦ elim paced [
                     | inl kept ↦
                         any_swap L b A by s n u o
-                          (clear_told u s o n c a there here room (inl (plain, kept.0, kept.1)))
+                          (clear_told u s o n c a there here rom (inl (plain, kept.0, kept.1)))
                     | inr (inl trails) ↦ absurd (true≢false (sym trails.0))
                     | inr (inr trails) ↦ absurd (true≢false (sym trails.0))
                   ]
                   | inr stays ↦
-                      any_swap L b A by s n u o (clear_told u s o n c a there here room (inr stays))
+                      any_swap L b A by s n u o (clear_told u s o n c a there here rom (inr stays))
                 ]
         ]
       ]
 
-  clear : (first : Bool)
+  clear : (first : Bol)
       → (first ≡ true → LoadsFirst f t)
       → Spares f t rs k trip.way
       → ToldTo rs trip first top rs.len 0 ρ
@@ -683,7 +683,7 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
       → Touches u c o
       → IsStore (row_of f t s)
       → ClearAt L b A by s n u o
-  clear first leading spares told room s u n o a c here there store =
+  clear first leading spares told rom s u n o a c here there store =
       let x = get_or rs.of s 0 in
       let y = get_or rs.of u 0 in
       let written = ok.stored s here.0 store in
@@ -705,40 +705,40 @@ mod _ (f : Func) (t : Turn) (rs : Ranges) (trip : Trip) (top : ℕ) (ρ : Regs) 
         ]
         | inr other ↦ elim (dec_lt y x) [
           | yes l ↦
-              clear_first first s u n o a c leading here there store written room
+              clear_first first s u n o a c leading here there store written rom
                 (told x y l (inl (ok.covers s n a here.0 here.1).1) low_s low_u (inl written))
           | no l ↦
-              clear_second first s u n o a c leading here there store written room
+              clear_second first s u n o a c leading here there store written rom
                 (told y x omega (inl (ok.covers u o c there.0 there.1).1) low_u low_s (inr written))
         ]
       ]
 
-pub parted : (rs : Ranges) (trip : Trip) (first : Bool) (top area : ℕ) (ρ ρ' : Regs)
+pub parted : (rs : Ranges) (trip : Trip) (first : Bol) (top area : ℕ) (ρ ρ' : Regs)
     → AllNear rs
     → 1 ≤ trip.turns
     → trip.turns ≤ 1024
     → ToldTo rs trip first top rs.len 0 ρ
     → Parted rs trip first top area ρ ρ'
 parted rs trip first top area ρ ρ' near positive few told f t g H N ρ₀ found leading ok way spares
-      ranged closed inside short L fits m b ρ₁ first₀ words room moved =
+      ranged closed inside short L fits m b ρ₁ first₀ words rom moved =
     let start = A f t rs trip top ρ near ok way positive few b L fits in
     let step = by f t rs trip top ρ near ok way positive few b L fits in
     let touches : (u n : ℕ) (x : Row) (a : Addr)
-        → get_elem? (loop_of f t).rows u ≡ some x
+        → get_elem? (lop_of f t).rows u ≡ some x
         → access x ≡ some (a, n)
         → (u < len_of f t) × (access (row_of f t u) ≡ some (a, n)) =
       λ u n x a at acc. let (l, is) = row_back f t u x at in (l, rw is at acc) in
     (λ u j. reach (start u) (step u) (b + j),
       λ turns within.
-        Located-going (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ closed start step
+        Located-going (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ closed start step
           (λ u n x a at acc.
             let here = touches u n x a at acc in
             subst
-              (λ (v : ℕ). Aims (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ u a v (step u))
+              (λ (v : ℕ). Aims (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ u a v (step u))
               (sym (start_is f t rs trip top ρ near ok way positive few b L fits u n a here))
               (ranged u n a here.0 here.1))
           m turns b ρ₁ first₀ words moved omega,
-      apart_at (loop_of f t) area m L b start step λ s u n o x y a c at_s at_u store acc_s acc_u.
+      apart_at (lop_of f t) area m L b start step λ s u n o x y a c at_s at_u store acc_s acc_u.
         clear f t rs trip top ρ near ok way positive few b L fits first leading spares told omega s
           u n o a c (touches s n x a at_s acc_s) (touches u o y c at_u acc_u)
           (rw (row_back f t s x at_s).1 at store),
@@ -759,7 +759,7 @@ parted rs trip first top area ρ ρ' near positive few told f t g H N ρ₀ foun
                 omega s u n o a c from_s here is_store unstored i j z low_i low_j in_s in_u
         ])
 
-pub Told-back : (trip : Trip) (first : Bool) (n n' : ℕ) (a b : Range) (ρ ρ' : Regs)
+pub Told-back : (trip : Trip) (first : Bol) (n n' : ℕ) (a b : Range) (ρ ρ' : Regs)
     → Below n ρ ρ'
     → trip.all.id < n
     → n ≤ n'

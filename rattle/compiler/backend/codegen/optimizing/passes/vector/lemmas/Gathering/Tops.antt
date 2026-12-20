@@ -26,20 +26,20 @@ from Rattle.vector.types use groups-Emitter as Emitter, sums-totals-Words as Wor
 from Rattle.vector_theory.specs.Picks use folded, held_of
 from Rattle.vector_theory.specs.Sums use Owes
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Bits.Masks use bit_and_field
-from RattleLemmas.Proofs.Memory use update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Bits.Masks use bit_and_field
+from RattleLemmas.Profs.Memory use update_same
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-leb, lt_of_Passes-not-leb
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use of_bool, w32, w64, w8
+from RattleLemmas.Widths use of_bol, w32, w64, w8
 from RattleLemmas.Words use sign_bit, truncate
 from native.Bits use
     bit_and-le_left, bit_and-mod-two-pow, bit_and-two-pow-sub-one, bit_and-zero, bit_and_comm,
     two-pow-pos
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete
 from native.Nat use mod-eq_of_lt, pow-suc
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -47,22 +47,22 @@ from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 abbrev shifted : Floats → ℕ → ℕ
 shifted φ a = result φ (LaneOp.Vector VectorOp.Shl) Width.W16 a 7
 
-by_bool : (L : ℕ) (x : Bool)
+by_bol : (L : ℕ) (x : Bol)
     → (Passes x → 128 ≤ L)
     → (Passes (not x) → L < 128)
     → L < 256
-    → of_bool x ≡ L / 128
-by_bool L true high low small = omega (high tt)
-by_bool L false high low small = omega (low tt)
+    → of_bol x ≡ L / 128
+by_bol L true high low small = omega (high tt)
+by_bol L false high low small = omega (low tt)
 
-top_value : (L : ℕ) → L < 256 → of_bool (leb 128 L) ≡ L / 128
+top_value : (L : ℕ) → L < 256 → of_bol (leb 128 L) ≡ L / 128
 top_value L small =
-    by_bool L (leb 128 L) (le_of_Passes-leb 128 L) (lt_of_Passes-not-leb 128 L) small
+    by_bol L (leb 128 L) (le_of_Passes-leb 128 L) (lt_of_Passes-not-leb 128 L) small
 
 -- the top of a byte of the shifted word is the byte's low bit
 top_is_low : (φ : Floats) (a i : ℕ)
     → i < 8
-    → of_bool (sign_bit w8 (lane Width.W8 (shifted φ a) i)) ≡ lane Width.W8 a i % 2 ^ 1
+    → of_bol (sign_bit w8 (lane Width.W8 (shifted φ a) i)) ≡ lane Width.W8 a i % 2 ^ 1
 top_is_low φ a i inside =
     let L = lane Width.W8 (shifted φ a) i in
     let X = lane Width.W8 a i in
@@ -121,22 +121,22 @@ top_low φ a = total_ext 8 _ _ λ i l. ap (λ (z : ℕ). 2 ^ i * z) (top_is_low 
 low_bit : (a i : ℕ) → lane Width.W8 a i % 2 ^ 1 ≤ 1
 low_bit a i = omega
 
-byte_of : (a b r : ℕ) (x : Bool)
+byte_of : (a b r : ℕ) (x : Bol)
     → (Passes x → a ≡ b)
     → (a ≡ b → Passes x)
     → (a ≡ b → r ≡ 1)
     → ((a ≡ b → ⊥) → r ≡ 0)
-    → of_bool x ≡ r
+    → of_bol x ≡ r
 byte_of a b r true there back said denied = sym (said (there tt))
 byte_of a b r false there back said denied = sym (denied back)
 
-eq_byte : (a b r : ℕ) → (a ≡ b → r ≡ 1) → ((a ≡ b → ⊥) → r ≡ 0) → of_bool (eqb a b) ≡ r
+eq_byte : (a b r : ℕ) → (a ≡ b → r ≡ 1) → ((a ≡ b → ⊥) → r ≡ 0) → of_bol (eqb a b) ≡ r
 eq_byte a b r said denied =
     byte_of a b r (eqb a b) (eq_of_Passes-eqb a b) (λ e. rw e (Passes-eqb_self b)) said denied
 
 -- the test of the top bits gives the low bit of the `and` of the bytes of the two words
 pub bit_told : (φ : Floats) (v : ℕ → ℕ)
-    → of_bool (
+    → of_bol (
         eqb
           (truncate w32
             (result φ (LaneOp.Vector VectorOp.Tops) Width.W8 (shifted φ (v 0)) (shifted φ (v 1))))
@@ -163,7 +163,7 @@ bit_told φ v =
     let s₀ : S₀ < 256 = first.0 in
     let s₁ : S₁ < 256 = second.0 in
     let cut_T : truncate w32 tops_is ≡ tops_is = omega (is_T, s₀, s₁) in
-    let answer : of_bool (eqb (truncate w32 tops_is) (truncate w32 65535)) ≡ y₁ =
+    let answer : of_bol (eqb (truncate w32 tops_is) (truncate w32 65535)) ≡ y₁ =
       eq_byte (truncate w32 tops_is) (truncate w32 65535) y₁
         (λ e.
           let e₀ : S₀ ≡ 255 = omega (is_T, e, cut_T, s₀, s₁) in
@@ -246,7 +246,7 @@ pub tops_made : (e e₁ e₂ e₃ e₄ e₅ : Emitter) (d a : Words) (tops all :
     → Added e₄ e₅ (plain (Inst.Set (all_set tops) all) ∷ [])
     → Wrote e e₅ λ φ ρ ρ'.
       ρ' all.id
-      ≡ of_bool (
+      ≡ of_bol (
           eqb
             (truncate w32
               (result φ tops_op Width.W8 (shifted φ (word_at ρ a 0)) (shifted φ (word_at ρ a 1))))
@@ -256,13 +256,13 @@ tops_made e e₁ e₂ e₃ e₄ e₅ d a tops all two same raised sp₁ fresh₁
     let w₁ =
       lanes_new e₁ e₂ e₃ tops_op Width.W8 tops (word_in d.of 0) (word_in d.of 1) sp₁ fresh₁ line in
     let w₂ =
-      new_line e₃ e₄ e₅ (Inst.Set (all_set tops) all) all (λ ρ. of_bool (test ρ (all_set tops))) sp₂
+      new_line e₃ e₄ e₅ (Inst.Set (all_set tops) all) all (λ ρ. of_bol (test ρ (all_set tops))) sp₂
         fresh₂ put λ area ρ m. refl in
     let both =
       Wrote-then e₁ e₃ e₅ _ _
         (λ φ ρ ρ'.
           ρ' all.id
-          ≡ of_bool (
+          ≡ of_bol (
               eqb (truncate w32 (result φ tops_op Width.W8 (word_at ρ d 0) (word_at ρ d 1)))
                 (truncate w32 65535)))
         w₁ w₂ λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q. rw p at q in

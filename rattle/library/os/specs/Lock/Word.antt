@@ -24,13 +24,13 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model, nil, number, pair
 from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use
-    a_usize, bool_of, bool_type, int_type, raw_pointer_type, unit_type, usize_type
+    a_usize, bol_of, bol_type, int_type, raw_pointer_type, unit_type, usize_type
 from RattleOwnership.Word use fseen
 from RattleTriples.Fold use Fold
 from RattleTriples.Obligations use Futex, News, Obligation, Tells, is_kept
-from RattleTriples.State.Book use obligation
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from RattleTriples.State.Bok use obligation
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none
@@ -111,7 +111,7 @@ mod _ {𝓁} ⦃D : Declarations⦄ (w : Word) (T : Terms {𝓁}) where
   abbrev pub fclaimer : Claimer → Formula {𝓁}
   fclaimer c = fvariable w.claimer (half whole) (claimer_model c)
 
-  abbrev pub fstanding : Turn → (is_awaited : Bool) → Formula {𝓁}
+  abbrev pub fstanding : Turn → (is_awaited : Bol) → Formula {𝓁}
   fstanding d is_awaited =
       fpromised w.level (turn_debt w d) is_awaited
       ⋆ cond is_awaited ftrue (fatom (has_credit d.credit))
@@ -121,7 +121,7 @@ mod _ {𝓁} ⦃D : Declarations⦄ (w : Word) (T : Terms {𝓁}) where
   fleft_by nobody _ t = fgiven (true ≡ is_open t) (fholder nobody ⋆ T.guarded)
   fleft_by (live d) c t =
       fsome
-        ((is_awaited : Bool) × (false ≡ is_open t)
+        ((is_awaited : Bol) × (false ≡ is_open t)
           × d.place ≤ c.bound
           × (true ≡ is_awaited → (true ≡ is_mark t) × (true ≡ is_mark c.mark))
           × (true ≡ is_mark t → true ≡ is_mark c.mark → true ≡ is_awaited))
@@ -206,23 +206,23 @@ mod _ {𝓁} ⦃D : Declarations⦄ (w : Word) (T : Terms {𝓁}) where
     }
 
     -- A thread that barges has the first place. These four never wait, so any fold will do.
-    abbrev pub fbarged : (ticket : ℕ) → Bool → Formula {𝓁}
+    abbrev pub fbarged : (ticket : ℕ) → Bol → Formula {𝓁}
     fbarged ticket has_won = cond has_won (fwon me O 0 ticket) (fready me O 0 ticket)
 
     abbrev pub try_lock_row : (ticket : ℕ) → Row {𝓁}
     try_lock_row ticket =
-        word_row [] [] bool_type (fready me O 0 ticket) λ v. fbarged ticket (bool_of v)
+        word_row [] [] bol_type (fready me O 0 ticket) λ v. fbarged ticket (bol_of v)
 
     abbrev pub barge_row : (tries ticket : ℕ) → Row {𝓁}
     barge_row tries ticket =
-        word_row [ usize_type ] [ a_usize tries ] bool_type (fready me O 0 ticket)
-          λ v. fbarged ticket (bool_of v)
+        word_row [ usize_type ] [ a_usize tries ] bol_type (fready me O 0 ticket)
+          λ v. fbarged ticket (bol_of v)
 
     abbrev pub stand_by_row : (seat : Pointer) (Seat : Formula {𝓁}) (tries ticket : ℕ) → Row {𝓁}
     stand_by_row seat Seat tries ticket =
-        word_row [ raw_pointer_type, usize_type ] [ ptr seat, a_usize tries ] bool_type
+        word_row [ raw_pointer_type, usize_type ] [ ptr seat, a_usize tries ] bol_type
           (Seat ⋆ fready me O 0 ticket)
-          λ v. fbarged ticket (bool_of v)
+          λ v. fbarged ticket (bol_of v)
 
     abbrev pub giving_row : Turn → (P Q : Formula {𝓁}) → Row {𝓁}
     giving_row d P Q =
@@ -237,16 +237,16 @@ mod _ {𝓁} ⦃D : Declarations⦄ (w : Word) (T : Terms {𝓁}) where
     abandon_row d = giving_row d ftrue ftrue
 
     -- The rest need `MayBlock w.level fold` and `InOrder w.level bound O`.
-    abbrev pub fattempted : News → Claimer → (mark : Status) (place ticket : ℕ) → Bool → Formula {𝓁}
+    abbrev pub fattempted : News → Claimer → (mark : Status) (place ticket : ℕ) → Bol → Formula {𝓁}
     fattempted news c mark place ticket has_won =
         cond has_won (fwon me O place ticket ⋆ fmay_claim place)
           (flost me O place ticket news c mark)
 
     abbrev pub attempt_row : News → Claimer → (mark : Status) (place ticket : ℕ) → Row {𝓁}
     attempt_row news c mark place ticket =
-        word_row [ int_type u32 ] [ status_value mark ] bool_type
+        word_row [ int_type u32 ] [ status_value mark ] bol_type
           (fatom (has_heard news) ⋆ fclaimer c ⋆ fready me O place ticket)
-          λ v. fattempted news c mark place ticket (bool_of v)
+          λ v. fattempted news c mark place ticket (bol_of v)
 
     abbrev pub demand_row : (bound place ticket : ℕ) → Row {𝓁}
     demand_row bound place ticket =

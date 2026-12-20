@@ -5,14 +5,14 @@
 
 from Prim.Native.Nat use suc, ℕ
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleFunction.Simulation use State
 from RattleIeee.Compare use below
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Options use any, is_some
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
-from RattleMemory.Proofs.Memory use is_clear
+from RattleMemory.Profs.Memory use is_clear
 from RattleThreads.Buffers use
     Action, Buffered, CanAct, IsWithin, Patch, Store, after_action, assigned, no_patch, patched,
     stores
@@ -20,21 +20,21 @@ from RattleThreads.Build use Region
 from RattleThreads.Kernel use Service, kernel_fills
 from RattleThreads.Machine use
     Phase, Process, Task, abandoned, asking, copying, holding, in_kernel, withdrawn
-from RattleThreads.Proofs.Foresight use
+from RattleThreads.Profs.Foresight use
     IsFirstDue, Retags, Tag, Tags, adds_tag, drops_tag, keeps_tags
-from RattleThreads.Proofs.Forward use IsAccessible, accessible
-from RattleThreads.Proofs.Protocol use Spare
-from RattleThreads.Proofs.Steps.Invariant use
-    Behaves, Books, Core, Delay, Ghost, IsIn, IsLiving, IsShorter, Premises, Slice, in_code,
+from RattleThreads.Profs.Forward use IsAccessible, accessible
+from RattleThreads.Profs.Protocol use Spare
+from RattleThreads.Profs.Steps.Invariant use
+    Behaves, Boks, Core, Delay, Ghost, IsIn, IsLiving, IsShorter, Premises, Slice, in_code,
     in_service, leaving, living, scene_of, slice_of, unborn, unranked, whole_of
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Followed, Moves, assigned_elsewhere, assigned_here, behaves_alike, changes_local, followed,
     inside_of, no_moves, plain_of
-from RattleThreads.Proofs.Steps.Serving use is_living
-from RattleThreads.Proofs.Steps.Sleepers use naps_of
-from RattleThreads.Proofs.Steps.Tidy use is_abandoned
+from RattleThreads.Profs.Steps.Serving use is_living
+from RattleThreads.Profs.Steps.Sleepers use naps_of
+from RattleThreads.Profs.Steps.Tidy use is_abandoned
 from native.List use length, length-append
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Option use none-ne-some
@@ -90,7 +90,7 @@ mod _ {processor : Processor} (given : Premises processor) where
   -- The invariant asks no more of the second task than of the first.
   abbrev pub StandsFor : (first second : Task processor) → Type 0
   StandsFor first second =
-      (id : ThreadId) (delay : Delay given.protocol.Rank) (stable : ℕ → Bool)
+      (id : ThreadId) (delay : Delay given.protocol.Rank) (stable : ℕ → Bol)
       (slice : Slice processor)
       → Behaves given id first delay stable slice
       → Behaves given id second delay stable slice
@@ -149,13 +149,13 @@ mod _ {processor : Processor} (given : Premises processor) where
       | unborn _ _ _ _ is_absent _ ↦ absurd (grind_qf only is_absent)
     ]
       where
-        chosen : (test : Bool) (a b c : ℕ) → (test ≡ true → a ≡ b) → cond test a c ≡ cond test b c
+        chosen : (test : Bol) (a b c : ℕ) → (test ≡ true → a ≡ b) → cond test a c ≡ cond test b c
         chosen true _ _ _ equal = equal refl
         chosen false _ _ _ _ = refl
 
   pub retasked :
       (id : ThreadId) {tags new_tags : Tags} {delays : ThreadId → Delay given.protocol.Rank}
-      {ghost : Ghost processor} {advances : Bool} {after : Process processor}
+      {ghost : Ghost processor} {advances : Bol} {after : Process processor}
       → Followed given id tags delays ghost advances after new_tags
       → (tasks : ThreadId → Task processor)
       → ((other : ThreadId) → StandsFor (after.tasks other) (tasks other))
@@ -166,7 +166,7 @@ mod _ {processor : Processor} (given : Premises processor) where
     moved = it.moved;
     leads = it.leads;
     core = record {
-      books = it.core.books;
+      boks = it.core.boks;
       shared = it.core.shared;
       owes = it.core.owes;
       behaves = λ other. stands other other _ _ _ (it.core.behaves other);
@@ -184,14 +184,14 @@ mod _ {processor : Processor} (given : Premises processor) where
 
     in_background : (real : Buffered) (new_tags : Tags) {later : Ghost processor}
         → Moves given id tags false ghost later
-        → Books given now.task_count now.trace now.ledger later
+        → Boks given now.task_count now.trace now.ledger later
         → given.Shared (whole_of (scene_of (record now { memory = real }) new_tags) later)
         → Behaves given id (now.tasks id) (delays id) (now.stable id) (slice_of later id)
         → Followed given id tags delays ghost false (record now { memory = real }) new_tags
-    in_background real new_tags unmoved books shared mine =
+    in_background real new_tags unmoved boks shared mine =
         retasked id
           (followed given id core false (record now { memory = real }) new_tags (now.tasks id)
-            (delays id) unmoved books shared (λ _ _. (refl, refl)) (λ _ away. away) mine
+            (delays id) unmoved boks shared (λ _ _. (refl, refl)) (λ _ away. away) mine
             (inr (inr (inr (refl, refl)))))
           now.tasks
           λ other. stands_if_equal _ _ (
@@ -204,7 +204,7 @@ mod _ {processor : Processor} (given : Premises processor) where
 
     pub follows_nothing : Followed given id tags delays ghost false now tags
     follows_nothing =
-        in_background now.memory tags (no_moves given id tags ghost) core.books core.shared
+        in_background now.memory tags (no_moves given id tags ghost) core.boks core.shared
           (core.behaves id)
 
     abbrev pub FollowsMemory : Buffered → Type 0
@@ -229,12 +229,12 @@ mod _ {processor : Processor} (given : Premises processor) where
           ap (λ it. suc (length it)) (assigned_here now.memory.buffers id rest)
           ∙ ap length (sym had)) in
         subst (Followed given id tags delays ghost false (record now { memory = real })) tag.4 (
-          in_background real _ (no_moves given id tags ghost) core.books
+          in_background real _ (no_moves given id tags ghost) core.boks
             (given.laws.on_landing (whole_of (scene_of now tags) ghost) id oldest rest tag.0 tag.1
               core.shared had tag.2 tag.3)
             (core.behaves id))
 
-    pub follows_leak : (older : List Store) (patch : Patch) (newer : List Store) (remains : Bool)
+    pub follows_leak : (older : List Store) (patch : Patch) (newer : List Store) (remains : Bol)
         → now.memory.buffers id ≡ older ++ record { patch = patch; is_unordered = true } ∷ newer
         → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) older))
         → FollowsMemory (record {
@@ -255,13 +255,13 @@ mod _ {processor : Processor} (given : Premises processor) where
             ∙ length-append older (left ∷ newer)
             ∙ sym (length-append older (was ∷ newer))
             ∙ ap length (sym had)))
-          (in_background real tags (no_moves given id tags ghost) core.books
+          (in_background real tags (no_moves given id tags ghost) core.boks
             (given.laws.on_leak (whole_of (scene_of now tags) ghost) id older patch newer remains
               core.shared had is_clear)
             (core.behaves id))
 
     follows_empty_store :
-        (task : Task processor) (is_unordered : Bool) {region : Region} {spare : Spare}
+        (task : Task processor) (is_unordered : Bol) {region : Region} {spare : Spare}
         {state : State processor}
         → now.tasks id ≡ task
         → IsIn (slice_of ghost id) region spare state
@@ -286,7 +286,7 @@ mod _ {processor : Processor} (given : Premises processor) where
             ((plain_of given id inside).on_action action new_tags
               (λ _ never. absurd (false≢true never), λ _ never. absurd (false≢true never)) can
               retags) in
-        in_background (after_action now.memory id action) new_tags changed.1 changed.2.books
+        in_background (after_action now.memory id action) new_tags changed.1 changed.2.boks
           changed.2.shared
           (behaves_alike given id id {task = task} is_at refl refl refl (
             living (
@@ -294,7 +294,7 @@ mod _ {processor : Processor} (given : Premises processor) where
                 (ap (λ (world : World). naps_of id world.sleepers) changed.3))))
 
     pub follows_junk :
-        (registers : processor.Registers) (service : Service) (phase : Phase) (is_unordered : Bool)
+        (registers : processor.Registers) (service : Service) (phase : Phase) (is_unordered : Bol)
         → is_abandoned phase ≡ true
         → now.tasks id ≡ in_kernel registers service phase
         → FollowsMemory (

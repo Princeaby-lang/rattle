@@ -94,7 +94,7 @@ fn main() {
     println!("{:?}", leaves_early(Arc::new(Loud(5, 0)), Some(1)));
 
     let mut future = Box::pin(in_a_future(Arc::new(Loud(6, 0))));
-    if let Poll::Ready(sum) = future.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+    if let Poll::Ready(sum) = future.as_mut().poll(&mut Context::from_waker(Waker::nop())) {
         println!("{sum}");
     }
 

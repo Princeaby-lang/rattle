@@ -49,17 +49,17 @@ next_code-below ls few (suc n) =
 next_code-small : (ls : List ℕ) (n : ℕ) → length ls ≤ 320 → n ≤ 15 → next_code ls n ≤ 640 * 2 ^ 15
 next_code-small ls n few short = grind (next_code-below ls few n, two-pow-le-two-pow)
 
-pub huffman-count-loop-len-preserved : needs.huffman-count-loop-len-preserved-goal
+pub huffman-count-lop-len-preserved : needs.huffman-count-lop-len-preserved-goal
 unfolding count
-huffman-count-loop-len-preserved known =
+huffman-count-lop-len-preserved known =
     let first = rw known.in-Some.is at known.next.ensures.value.lower in
-    let before = rw first at known.loop-len.invariant in grind_qf
+    let before = rw first at known.lop-len.invariant in grind_qf
 
 pub huffman-count-returns : needs.huffman-count-returns-goal
 unfolding count
 huffman-count-returns known =
     let ended = rw known.in-None.is at known.next.ensures.value.lower in
-    omega (rw ended.0 at known.loop-len.invariant.0)
+    omega (rw ended.0 at known.lop-len.invariant.0)
 
 pub huffman-bl_count-returns : needs.huffman-bl_count-returns-goal
 unfolding bl_count
@@ -70,9 +70,9 @@ huffman-bl_count-returns known = grind_qf (cases known.args.lengths.now known.ar
     cases ls zero = (λ _. refl, λ not. absurd (not refl))
     cases ls (suc n) = (λ is. absurd omega, λ _. refl)
 
-pub huffman-next_code-loop-shorter-init : needs.huffman-next_code-loop-shorter-init-goal
+pub huffman-next_code-lop-shorter-init : needs.huffman-next_code-lop-shorter-init-goal
 unfolding next_code
-huffman-next_code-loop-shorter-init known = (refl, omega)
+huffman-next_code-lop-shorter-init known = (refl, omega)
 
 pub huffman-next_code-overflow_add-code : needs.huffman-next_code-overflow_add-code-goal
 huffman-next_code-overflow_add-code known = grind (next_code-small, bl_count-few)
@@ -80,9 +80,9 @@ huffman-next_code-overflow_add-code known = grind (next_code-small, bl_count-few
 pub huffman-next_code-overflow_mul-code : needs.huffman-next_code-overflow_mul-code-goal
 huffman-next_code-overflow_mul-code known = grind (next_code-small, bl_count-few)
 
-pub huffman-next_code-loop-shorter-preserved : needs.huffman-next_code-loop-shorter-preserved-goal
-huffman-next_code-loop-shorter-preserved known =
-    grind_qf (next_code-suc known.args.lengths.now known.loop-shorter.shorter)
+pub huffman-next_code-lop-shorter-preserved : needs.huffman-next_code-lop-shorter-preserved-goal
+huffman-next_code-lop-shorter-preserved known =
+    grind_qf (next_code-suc known.args.lengths.now known.lop-shorter.shorter)
 
 pub huffman-code_of-next_code-requires : needs.huffman-code_of-next_code-requires-goal
 huffman-code_of-next_code-requires known =
@@ -106,9 +106,9 @@ pub huffman-word-returns : needs.huffman-word-returns-goal
 unfolding word
 huffman-word-returns known = cc (read 0 known.element-lengths.is known.requires.1)
 
-pub huffman-impl-Code-new-loop-v-preserved : needs.huffman-impl-Code-new-loop-v-preserved-goal
-huffman-impl-Code-new-loop-v-preserved known =
-    (grind lengths, grind_qf, λ u inside. grind (known.loop-v.invariant.2 u, elements))
+pub huffman-impl-Code-new-lop-v-preserved : needs.huffman-impl-Code-new-lop-v-preserved-goal
+huffman-impl-Code-new-lop-v-preserved known =
+    (grind lengths, grind_qf, λ u inside. grind (known.lop-v.invariant.2 u, elements))
 
 -- ---- the search for a symbol
 
@@ -142,14 +142,14 @@ mod _ (ls : List ℕ) (v : ℕ) (input : List ℕ) where
   past : (rest : List ℕ) → length ls ≤ v → from v ≡ none leaving rest
   past rest after = rw (drop_of_length-le ls after)
 
-pub huffman-impl-Code-symbol-loop-v-init : needs.huffman-impl-Code-symbol-loop-v-init-goal
+pub huffman-impl-Code-symbol-lop-v-init : needs.huffman-impl-Code-symbol-lop-v-init-goal
 unfolding symbol
-huffman-impl-Code-symbol-loop-v-init known = refl
+huffman-impl-Code-symbol-lop-v-init known = refl
 
 pub huffman-impl-Code-symbol-returns-then-is_some :
     needs.huffman-impl-Code-symbol-returns-then-is_some-goal
 huffman-impl-Code-symbol-returns-then-is_some known =
-    let v = known.loop-v.v in
+    let v = known.lop-v.v in
     let len = read {xs = known.deref.result.now} {i = v} 0 known.element-value.is grind_qf in
     let its_word =
       read {xs = known.deref-then-deref-ne0.result.now} {i = v} [] known.element-value-2.is
@@ -159,9 +159,9 @@ huffman-impl-Code-symbol-returns-then-is_some known =
       tried known.args.self.now v known.args.input.old grind_qf grind_qf known.expect.result
         known.borrow-expect.new cc)
 
-pub huffman-impl-Code-symbol-loop-v-preserved : needs.huffman-impl-Code-symbol-loop-v-preserved-goal
-huffman-impl-Code-symbol-loop-v-preserved known =
-    let v = known.loop-v.v in
+pub huffman-impl-Code-symbol-lop-v-preserved : needs.huffman-impl-Code-symbol-lop-v-preserved-goal
+huffman-impl-Code-symbol-lop-v-preserved known =
+    let v = known.lop-v.v in
     let len = read {xs = known.deref.result.now} {i = v} 0 known.element-value.is grind_qf in
     let agrees = known.invariant_of-self.agree v omega in
     let next : (v + 1) % address_space known.target ≡ suc v = grind_qf in
@@ -177,20 +177,20 @@ huffman-impl-Code-symbol-loop-v-preserved known =
     ])
 
 pub huffman-impl-Code-symbol-returns : needs.huffman-impl-Code-symbol-returns-goal
-huffman-impl-Code-symbol-returns known = sym (past _ _ _ _ grind_qf) ∙ known.loop-v.invariant
+huffman-impl-Code-symbol-returns known = sym (past _ _ _ _ grind_qf) ∙ known.lop-v.invariant
 
 -- ---- Kraft's sum
 
 pub huffman-used-overflow_shr-used : needs.huffman-used-overflow_shr-used-goal
 huffman-used-overflow_shr-used known =
     let first = rw known.in-Some.is at known.next.ensures.value.lower in
-    grind_qf (rw first at (known.loop-len.invariant.2 0))
+    grind_qf (rw first at (known.lop-len.invariant.2 0))
 
-pub huffman-used-loop-len-preserved : needs.huffman-used-loop-len-preserved-goal
+pub huffman-used-lop-len-preserved : needs.huffman-used-lop-len-preserved-goal
 unfolding used
-huffman-used-loop-len-preserved known =
+huffman-used-lop-len-preserved known =
     let first = rw known.in-Some.is at known.next.ensures.value.lower in
-    let before = rw first at known.loop-len.invariant in
+    let before = rw first at known.lop-len.invariant in
     let whole : 1 * 2 ^ 15 % address_space known.target ≡ 2 ^ 15 = grind_qf in
     (grind_qf (cases known.in-Some.field-0.now known.borrow-next.new), grind_qf,
       λ v. before.2 (suc v))
@@ -204,4 +204,4 @@ pub huffman-used-returns : needs.huffman-used-returns-goal
 unfolding used
 huffman-used-returns known =
     let ended = rw known.in-None.is at known.next.ensures.value.lower in
-    omega (rw ended.0 at known.loop-len.invariant.0)
+    omega (rw ended.0 at known.lop-len.invariant.0)

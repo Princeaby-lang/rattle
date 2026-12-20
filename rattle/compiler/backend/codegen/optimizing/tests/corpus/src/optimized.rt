@@ -4,7 +4,7 @@
 //! What an O3 seed does differently, so that the optimizer has something to work on.
 //!
 //! It usually leaves out some rare forms, hides most constants, and often folds a value into a
-//! checksum instead of printing it, since no pass looks across a call.
+//! checksum instead of printing it, since no pass loks across a call.
 
 use crate::generator::{Callee, Generator, WORD};
 use crate::program::{Fixed, function_id};
@@ -69,7 +69,7 @@ impl Generator {
         let word = self.binary(BitXor, WORD, zero, Constant(WORD, bits));
 
         match ty {
-            Ty::Bool => self.binary(Ne, WORD, word, Constant(WORD, 0)),
+            Ty::Bol => self.binary(Ne, WORD, word, Constant(WORD, 0)),
             Ty::Int(_) | Ty::Usize | Ty::Isize =>
                 self.compute(ty, Rvalue::TruncatingCast(WORD, ty, word)),
             Ty::Float(format) => {
@@ -123,16 +123,16 @@ impl Generator {
         }
     }
 
-    pub fn leaves_out(&self, ty: Ty, rvalue: &Rvalue<'_>) -> bool {
+    pub fn leaves_out(&self, ty: Ty, rvalue: &Rvalue<'_>) -> bol {
         self.avoids_declined && is_declined(ty, rvalue)
     }
 }
 
-fn is_float(ty: Ty) -> bool {
+fn is_float(ty: Ty) -> bol {
     matches!(ty, Ty::Float(_) | Ty::MaybeNan(_))
 }
 
-fn is_declined(ty: Ty, rvalue: &Rvalue<'_>) -> bool {
+fn is_declined(ty: Ty, rvalue: &Rvalue<'_>) -> bol {
     match *rvalue {
         Rvalue::Binary(CarrylessMul, ..) => true,
         Rvalue::Binary(Rem(_), of, _, _) => is_float(of) || width(of) == 128,

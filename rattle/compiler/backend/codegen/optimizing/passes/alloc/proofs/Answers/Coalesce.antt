@@ -6,7 +6,7 @@ mod Coalesce {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.register_alloc.crate.needs {𝓁} as goal
 from Rattle.register_alloc.specs.Cursors use ChainOk
 from Rattle.register_alloc.specs.Input use indices
@@ -21,7 +21,7 @@ use Rattle.register_alloc.types as register_alloc-types
 from Rattle.register_alloc.types use order-Link as Link
 from Rattle.wide_low.specs.Func use no_block
 from Rattle.wide_low.specs.TheConstants use INSTS
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Rules use elements
 from native.List use get_or, length
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -71,39 +71,39 @@ coalesce-append-returns-then-not-continues known =
 pub coalesce-append-returns : goal.coalesce-append-returns-goal
 coalesce-append-returns known = grind (usual, elements)
 
-pub coalesce-coalesce-loop-id-preserved : goal.coalesce-coalesce-loop-id-preserved-goal
-coalesce-coalesce-loop-id-preserved generics known =
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    loops.ranged_at (known.loop-id.id + 1) grind_qf (record {
+pub coalesce-coalesce-lop-id-preserved : goal.coalesce-coalesce-lop-id-preserved-goal
+coalesce-coalesce-lop-id-preserved generics known =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    lops.ranged_at (known.lop-id.id + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.loop-id.vs-bundles known.loop-id.id
+            bridge.element_is known.lop-id.vs-bundles known.lop-id.id
               known.element-vs-bundles.value (record { id = 0 }) known.element-vs-bundles.is) in
           let v = record known.args.vs.old {
-            gprs = known.loop-b.vs.gprs;
-            count = known.loop-b.vs.count;
-            bundles = known.loop-id.vs-bundles;
-            firsts = known.loop-b.vs.firsts;
-            lasts = known.loop-b.vs.lasts;
-            assigned = known.loop-b.vs.assigned;
-            spill_costs = known.loop-b.vs.spill_costs;
-            hints = known.loop-b.vs.hints;
-            ranges = known.loop-b.vs.ranges;
-            nranges = known.loop-b.vs.nranges;
-            full = known.loop-b.vs.full;
-            files = known.loop-b.vs.files;
-            contents = known.loop-b.vs.contents;
+            gprs = known.lop-b.vs.gprs;
+            count = known.lop-b.vs.count;
+            bundles = known.lop-id.vs-bundles;
+            firsts = known.lop-b.vs.firsts;
+            lasts = known.lop-b.vs.lasts;
+            assigned = known.lop-b.vs.assigned;
+            spill_costs = known.lop-b.vs.spill_costs;
+            hints = known.lop-b.vs.hints;
+            ranges = known.lop-b.vs.ranges;
+            nranges = known.lop-b.vs.nranges;
+            full = known.lop-b.vs.full;
+            files = known.lop-b.vs.files;
+            contents = known.lop-b.vs.contents;
           } in
           let i = (simp same_0 at (bridge.beside known.element-vs-bundles.value id-holds)).0 in
-          let test : known.loop-id.id < v.count = omega (known.loop-id-test.is, i.3) in
+          let test : known.lop-id.id < v.count = omega (known.lop-id-test.is, i.3) in
           let hb : length v.bundles ≡ MAX_VREGS = grind_qf in
           bridge.but known.element-vs-bundles.value (
             simp same_0
-              ((bundle_written v _ known.loop-id.id _ i.0 (omega (hb, i.0.count, test))
-                    known.root-bundles.ensures.value (refl, refl, refl, refl) refl refl refl refl,
+              ((bundle_written v _ known.lop-id.id _ i.0 (omega (hb, i.0.count, test))
+                    known.rot-bundles.ensures.value (refl, refl, refl, refl) refl refl refl refl,
                   i.1, omega test, i.3),
                 refl));
     })
@@ -119,7 +119,7 @@ coalesce-coalesce_block-overflow_add-starts generics known =
     let f = known.args.f.now in
     let b = known.args.b in
     let t : b < f.nblocks = known.requires.3 in
-    let t2 = known.loop-k-test.is in
+    let t2 = known.lop-k-test.is in
     let ix = rw (← known.block-insts.ensures.value.0 no_block) at (indices_step f b) in
     let le = indices-le f (b + 1) f.nblocks (omega t) in
     let top = s.indices in
@@ -137,17 +137,17 @@ coalesce-coalesce_block-in_bounds-order-dead generics known =
     let f = known.args.f.now in
     let b = known.args.b in
     let t : b < f.nblocks = known.requires.3 in
-    let t2 = known.loop-k-test.is in
+    let t2 = known.lop-k-test.is in
     let ix = rw (← known.block-insts.ensures.value.0 no_block) at (indices_step f b) in
     let le = indices-le f (b + 1) f.nblocks (omega t) in
     let top = s.indices in
     let st : get_or known.args.order.now.starts b 0 ≡ indices f b = num.starts b omega in
     bridge.but known.element-order-starts.value (simp same_0 (omega (st, ix, le, top, t2), refl))
 
-pub coalesce-impl-Cursors-reset-loop-id-preserved :
-    goal.coalesce-impl-Cursors-reset-loop-id-preserved-goal
-coalesce-impl-Cursors-reset-loop-id-preserved known =
-    loops.ranged_at (known.loop-id.id + 1) (grind usual)
+pub coalesce-impl-Cursors-reset-lop-id-preserved :
+    goal.coalesce-impl-Cursors-reset-lop-id-preserved-goal
+coalesce-impl-Cursors-reset-lop-id-preserved known =
+    lops.ranged_at (known.lop-id.id + 1) (grind usual)
       (record { starts = omega; stays = grind_qf; holds = grind (usual, elements) })
 
 pub coalesce-impl-Cursors-seek-last_by-found-requires :
@@ -206,7 +206,7 @@ coalesce-impl-Cursors-seek_far-returns known =
 pub coalesce-interleave-returns-in-End : goal.coalesce-interleave-returns-in-End-goal
 coalesce-interleave-returns-in-End known =
     let same_2 = sym (
-      bridge.element_is known.loop-left.vs.ranges known.in-To.row known.element-vs-ranges.value
+      bridge.element_is known.lop-left.vs.ranges known.in-To.row known.element-vs-ranges.value
         (record {
           start = 0;
           end = 0;
@@ -217,21 +217,21 @@ coalesce-interleave-returns-in-End known =
     let same_3 = sym (
       bridge.element_is known.borrow-append.new.lasts known.args.a.id known.element-vs-lasts.value 0
         known.element-vs-lasts.is) in
-    let in_order : ChainOk known.loop-left.vs.nranges (record {
+    let in_order : ChainOk known.lop-left.vs.nranges (record {
       at = known.if-starts_before.early-at;
       last = known.if-starts_before.early-last;
     })
-        × ChainOk known.loop-left.vs.nranges known.if-starts_before.late =
+        × ChainOk known.lop-left.vs.nranges known.if-starts_before.late =
       let inv =
         (simp (known.left.is, known.left-2.is, same_2, same_3, known.end-vs) at
-          (bridge.beside known.left.result known.loop-left.invariant)).0 in
+          (bridge.beside known.left.result known.lop-left.invariant)).0 in
       elim (known).if-starts_before.branch [
         | inl v11 ↦ rw (v11.early-at-is, v11.early-last-is, v11.late-is) (inv.3, inv.2)
         | inr v11 ↦ rw (v11.early-at-is, v11.early-last-is, v11.late-is) (inv.2, inv.3)
       ] in
     let was =
       (simp (known.left.is, known.left-2.is, same_2, same_3, known.end-vs) at
-        (bridge.beside known.left.result known.loop-left.invariant.1)).0 in
+        (bridge.beside known.left.result known.lop-left.invariant.1)).0 in
     let v = known.borrow-append.new in
     let long : length v.lasts ≡ MAX_VREGS = assumption in
     let same : Same known.args.vs.old v = (known.append.ensures.value.1.0 ∙ was.0,
@@ -249,10 +249,10 @@ coalesce-interleave-returns-in-End known =
 pub coalesce-interleave-returns : goal.coalesce-interleave-returns-goal
 coalesce-interleave-returns known =
     let same_1 = sym (
-      bridge.element_is known.loop-left.vs.lasts known.args.a.id known.element-vs-lasts.value 0
+      bridge.element_is known.lop-left.vs.lasts known.args.a.id known.element-vs-lasts.value 0
         known.element-vs-lasts.is) in
     let same_2 = sym (
-      bridge.element_is known.loop-left.vs.ranges known.element-vs-lasts.value
+      bridge.element_is known.lop-left.vs.ranges known.element-vs-lasts.value
         known.element-vs-ranges.value
         (record {
           start = 0;
@@ -263,8 +263,8 @@ coalesce-interleave-returns known =
         known.element-vs-ranges.is) in
     let inv =
       (simp (known.left.is, same_1, same_2, known.end-vs) at
-        (bridge.beside known.left.result known.loop-left.invariant)).0 in
-    let v = known.loop-left.vs in
+        (bridge.beside known.left.result known.lop-left.invariant)).0 in
+    let v = known.lop-left.vs in
     let r = inv.0 in
     let at = get_or v.lasts known.args.a.id 0 in
     let low : at < RANGES = r.lasts known.args.a.id (omega (known.requires.1, inv.1.1)) in

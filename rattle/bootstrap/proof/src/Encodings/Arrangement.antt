@@ -8,7 +8,7 @@ from Rattle.x64_refinement.specs.Convention use type_size
 from Rattle.x64_refinement.specs.Lemmas.Values use size_of_layout
 from RattleDenotation.Expressions use holds_of
 from RattleFunction.Agreement use is_own
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use binary32
 from RattleLanguage.Bytes use
     Bytes, Range, end_of, from_offset, in_range, is_inside, overlap, range, read_digits
@@ -18,26 +18,26 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, decode_fields, encode_fields, encode_variant, field_range,
     index_of_tag, is_number, read_variant
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Layout use Apart, Covered, number_found
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from RattleLanguage.Proofs.Usable.Layouts use is_proper_within
+from RattleLanguage.Profs.Layout use Apart, Covered, number_found
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Usable.Layouts use is_proper_within
 from RattleLanguage.Syntax use Ty, u8
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar, variants_of
 from RattleLanguage.Value use Value, Values, aggregate, uninit
 from RattleLists.Elements use at_below, passes_at
-from RattleMiniProof.Encodings.Checks use AlwaysPasses, HasTag, has_its_tag, tagged
-from RattleMiniProof.Encodings.Choosing use
-    HasShape, chosen_is_good, deeper_keeps, is_chosen, leaf_or_shape, type_at
-from RattleMiniProof.Encodings.Leaves use IsLeaf, from_some, is_own_type
-from RattleMiniProof.Encodings.Parts use
+from RattleMiniProf.Encodings.Checks use AlwaysPasses, HasTag, has_its_tag, tagged
+from RattleMiniProf.Encodings.Chosing use
+    HasShape, chosen_is_god, deeper_keeps, is_chosen, leaf_or_shape, type_at
+from RattleMiniProf.Encodings.Leaves use IsLeaf, from_some, is_own_type
+from RattleMiniProf.Encodings.Parts use
     HasLayout, IsComposite, IsInRange, Parts, of_same_type, the_value, with_number
-from RattleMiniProof.Encodings.Plans use IsAmong
-from RattleMiniProof.Encodings.Shapes use
+from RattleMiniProf.Encodings.Plans use IsAmong
+from RattleMiniProf.Encodings.Shapes use
     count_variants, field_at, tag_bytes, tag_for, untagged_variant, variant_with
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use cond, false, not, true
+from std.Bol use cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -54,7 +54,7 @@ pub record IsField (declarations : Declarations) (ty : Concrete) (variant index 
   pub has_field : get_elem? fields index ≡ some field
   pub has_offset : field.offset ≡ it.0
   pub has_type : type_at declarations ty variant index ≡ some it.1
-  pub has_room : field.offset + field.layout.size ≤ shape.size
+  pub has_rom : field.offset + field.layout.size ≤ shape.size
   pub is_shallow :
       layout_within declarations declarations.limits.max_type_depth it.1 ≡ some field.layout
   pub has_layout : layout_of declarations it.1 ≡ some field.layout
@@ -96,7 +96,7 @@ mod _ (declarations : Declarations) (ty : Concrete) (variant index : ℕ) where
           more in
       let (fields, has_fields, has_field) =
         bind_found (get_elem? shape.variants variant) _ is_field in
-      let (own, is_own, has_layout, has_room) =
+      let (own, is_own, has_layout, has_rom) =
         (is_chosen declarations (layout_within declarations declarations.limits.max_type_depth)
             (is_proper_within declarations declarations.limits.max_type_depth) ty shape
             has_shape).has_field
@@ -112,7 +112,7 @@ mod _ (declarations : Declarations) (ty : Concrete) (variant index : ℕ) where
         has_offset = refl;
         has_type = is_own;
         is_shallow = has_layout;
-        has_room = has_room;
+        has_rom = has_rom;
         has_layout =
             (deeper_keeps declarations declarations.limits.max_type_depth own).keeps field.layout
               has_layout;
@@ -253,7 +253,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   field_has_layout ty own variant index offset has_layout found =
       let it = field_found declarations ty variant index (offset, own) found in
       (ap is_some it.has_layout,
-        omega only (it.has_room, it.has_offset,
+        omega only (it.has_rom, it.has_offset,
           size_of_layout declarations own it.field.layout it.has_layout,
           size_of_shape ty it.shape has_layout it.has_shape))
 
@@ -272,8 +272,8 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       let is_second =
         from_some (λ it. get_elem? it j ≡ some second.field) (sym in_same_shape ∙ first.has_fields)
           second.has_field in
-      let good =
-        (chosen_is_good declarations is_for_x86 declarations.limits.max_type_depth ty first.shape
+      let god =
+        (chosen_is_god declarations is_for_x86 declarations.limits.max_type_depth ty first.shape
             first.has_shape).variant
           variant first.fields first.has_fields in
       ap₂ overlap
@@ -281,7 +281,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
           (size_of_layout declarations a.1 first.field.layout first.has_layout))
         (ap₂ range (sym second.has_offset)
           (size_of_layout declarations b.1 second.field.layout second.has_layout))
-      ∙ apart_at first.fields i j first.field second.field good.apart is_before first.has_field
+      ∙ apart_at first.fields i j first.field second.field god.apart is_before first.has_field
           is_second
 
   -- ## Tags
@@ -325,15 +325,15 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
             (is_proper_within declarations declarations.limits.max_type_depth) ty shape
             has_shape).has_untagged
 
-    tag_is_good : (variant n : ℕ)
+    tag_is_god : (variant n : ℕ)
         → Semantics.tag_of_variant shape variant ≡ some n
         → (fields : List Field) × HasTag shape variant fields n
-    tag_is_good variant n is_tagged =
+    tag_is_god variant n is_tagged =
         let (fields, has_fields) =
           at_below shape.variants variant (tagged_is_counted variant n is_tagged) in
         (fields,
           has_its_tag shape
-            (chosen_is_good declarations is_for_x86 declarations.limits.max_type_depth ty shape
+            (chosen_is_god declarations is_for_x86 declarations.limits.max_type_depth ty shape
               has_shape)
             variant n fields has_fields is_tagged)
 
@@ -342,7 +342,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
         → ¬ (shape.untagged ≡ some variant)
     is_not_both variant n is_tagged is_untagged = grind_qf only (
         subst (λ found. not (is_number variant found) ≡ true) is_untagged
-          (tag_is_good variant n is_tagged).1.is_not_untagged)
+          (tag_is_god variant n is_tagged).1.is_not_untagged)
 
   pub read_variant-digits : (ty : Concrete) (shape : Shape) (bytes : Bytes)
       → shape_of declarations ty ≡ some shape
@@ -361,7 +361,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   unfolding tag_bytes
   tag_is_inside ty has_layout = by_shape (shape_of declarations ty) λ shape has_shape.
       omega only (size_of_shape ty shape has_layout has_shape,
-        (chosen_is_good declarations is_for_x86 declarations.limits.max_type_depth ty shape
+        (chosen_is_god declarations is_for_x86 declarations.limits.max_type_depth ty shape
           has_shape).tag_inside)
     where
       by_shape : (found : Option Shape)
@@ -378,7 +378,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   unfolding tag_for
   tag_fits ty variant number found =
       let (shape, has_shape, is_tagged) = bind_found (shape_of declarations ty) _ found in
-      let it = (tag_is_good ty shape has_shape variant number is_tagged).1 in
+      let it = (tag_is_god ty shape has_shape variant number is_tagged).1 in
       (subst (λ (part : Range). number < 256 ^ part.size) (tag_of_shape ty shape has_shape)
           (grind_qf only it.is_small),
         variant_with-shape ty shape has_shape number
@@ -436,7 +436,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       let shape = it.shape in
       let is_clear =
         (has_its_tag shape
-          (chosen_is_good declarations is_for_x86 declarations.limits.max_type_depth ty shape
+          (chosen_is_god declarations is_for_x86 declarations.limits.max_type_depth ty shape
             it.has_shape)
           variant number it.fields it.has_fields
           (sym (tag_for-shape ty shape it.has_shape variant) ∙ has_tag)).is_clear in

@@ -15,7 +15,7 @@ from X86.State.Regs use Regs
 from X86.State.Translation use AccessKind
 from X86User.Linux.Interface use interface
 from X86User.Linux.State use State
-from X86User.Machine.AddressSpace use AddressSpace, Buffer, lookup
+from X86User.Machine.AddressSpace use AddressSpace, Buffer, lokup
 use X86User.Machine.Closed
 from X86User.Machine.Closed use Closed, Label
 from X86User.Machine.Kernel use Kernel
@@ -33,8 +33,8 @@ from std.Path use ◌≡◌
 abbrev pub IsOpened : (before after : AddressSpace) (page : ℕ) → Type 0
 IsOpened before after page =
     (kind : AccessKind) × (address : ℕ) × (place : ℕ) × (address / 4096 ≡ page)
-    × (lookup after kind address ≡ some place)
-    × ¬ (lookup before kind address ≡ some place)
+    × (lokup after kind address ≡ some place)
+    × ¬ (lokup before kind address ≡ some place)
 
 abbrev pub IsInKernel : Thread interface State → Type 0
 IsInKernel (Thread.inKernel _ _) = Unit
@@ -46,7 +46,7 @@ mod _ (space : AddressSpace) (page : ℕ) where
   AreOutside kind places =
       (place : ℕ)
       → place ∈ places
-      → (address : ℕ) × (lookup space kind address ≡ some place) × ¬ (address / 4096 ≡ page)
+      → (address : ℕ) × (lokup space kind address ≡ some place) × ¬ (address / 4096 ≡ page)
 
   abbrev pub InstructionAvoids : Prog Regs → Type 0
   InstructionAvoids (Prog.exit (Exit.raise (Exception.pageFault address _ _))) =
@@ -65,7 +65,7 @@ mod _ (space : AddressSpace) (page : ℕ) where
   PeekAvoids (KernelProg.ask (KernelReq.peek it) _) = BufferAvoids it
   PeekAvoids _ = Unit
 
-  -- Neither its next step nor what the kernel has pinned for it uses the page. Linux's look-up for
+  -- Neither its next step nor what the kernel has pinned for it uses the page. Linux's lok-up for
   -- a wake and its probe of the first stack aren't uses.
   abbrev pub Avoids : Thread interface State → Type 0
   Avoids (Thread.running _ _ rest) = InstructionAvoids rest

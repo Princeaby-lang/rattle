@@ -24,18 +24,18 @@ from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Floats use from_int
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, Passes-not as not_T, Passes-not-leb, Passes-not-ltb, eq_of_Passes-eqb
-from RattleLemmas.Proofs.Widths use to_ℤ-pos
+from RattleLemmas.Profs.Widths use to_ℤ-pos
 from RattleLemmas.Widths use Width as W, bits, bytes, sign_place, to_ℤ, w32, w64, width_of
 from RattleLemmas.Words use truncate
 from native.Bits use
     bit_and-le_left, bit_and-le_right, bit_and-two-pow-sub-one, bit_and_comm, bit_or-add-bit_and,
     bit_xor-lt-two-pow, two-pow-le-two-pow, two-pow-pos, zero-bit_and
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -45,14 +45,14 @@ cut-lt w x = mod-lt x (two-pow-pos (bits w))
 cut-cut : (w : W) (x : ℕ) → truncate w (truncate w x) ≡ truncate w x
 cut-cut w x = mod-eq_of_lt (cut-lt w x)
 
-pub turned : (t : Bool) (x y : ℕ) → cond (not t) y x ≡ cond t x y
+pub turned : (t : Bol) (x y : ℕ) → cond (not t) y x ≡ cond t x y
 turned true x y = refl
 turned false x y = refl
 
 ones_and : (w : W) (x : ℕ) → bit_and (2 ^ bits w - 1) (truncate w x) ≡ truncate w x
 ones_and w x = bit_and_comm _ _ ∙ bit_and-two-pow-sub-one (bits w) (truncate w x) ∙ cut-cut w x
 
-pub kept_on : (w : W) (t : Bool) (x : ℕ)
+pub kept_on : (w : W) (t : Bol) (x : ℕ)
     → truncate w (bin BinOp.And w (truncate w (ones_if w t)) (truncate w x))
       ≡ truncate w (cond t x 0)
 unfolding bin
@@ -67,7 +67,7 @@ kept_on w false x =
 less_none : (n : ℕ) → n - 0 ≡ n
 less_none n = omega
 
-pub kept_off : (w : W) (t : Bool) (x : ℕ)
+pub kept_off : (w : W) (t : Bol) (x : ℕ)
     → truncate w (bit_and (2 ^ bits w - 1 - truncate w (ones_if w (not t))) (truncate w x))
       ≡ truncate w (cond t x 0)
 kept_off w true x =
@@ -145,7 +145,7 @@ pub narrow : (w : Width) (s : Size)
 narrow Width.W8 Size.S32 e = omega
 narrow Width.W16 Size.S32 e = omega
 narrow Width.W32 Size.S32 e = omega
-narrow Width.W64 Size.S32 e = absurd (std.Bool.true≢false (sym e))
+narrow Width.W64 Size.S32 e = absurd (std.Bol.true≢false (sym e))
 narrow Width.W8 Size.S64 e = omega
 narrow Width.W16 Size.S64 e = omega
 narrow Width.W32 Size.S64 e = omega
@@ -221,17 +221,17 @@ not_above_signed (pos x) (negsuc y) = refl
 not_above_signed (negsuc x) (pos y) = refl
 not_above_signed (negsuc x) (negsuc y) = not_above y x
 
-twice_not : (t : Bool) → t ≡ not (not t)
+twice_not : (t : Bol) → t ≡ not (not t)
 twice_not true = refl
 twice_not false = refl
 
 -- the test that was made is the condition, or its opposite
-abbrev pub made : Cond → Bool → W → ℕ → ℕ → Bool
+abbrev pub made : Cond → Bol → W → ℕ → ℕ → Bol
 made c s w x y = cond (asked_of c).equal (compare Cond.Eq w x y) (
     cond (asked_of c).swapped (compare (as_signed Cond.Ugt s) w y x)
       (compare (as_signed Cond.Ugt s) w x y))
 
-pub asked : (c : Cond) (s : Bool) (w : W) (x y : ℕ)
+pub asked : (c : Cond) (s : Bol) (w : W) (x y : ℕ)
     → made c s w x y
       ≡ cond
           (asked_of c).holds
@@ -268,7 +268,7 @@ own_sign Cond.Sgt = refl
 own_sign Cond.Sge = refl
 
 own_unsigned : (c : Cond) → is_signed c ≡ false → as_signed c false ≡ c
-own_unsigned c g = subst (λ (s : Bool). as_signed c s ≡ c) g (own_sign c)
+own_unsigned c g = subst (λ (s : Bol). as_signed c s ≡ c) g (own_sign c)
 
 any_width_lem : (c : Cond) (w v : W) (x y : ℕ)
     → compare (as_signed c false) w x y ≡ compare (as_signed c false) v x y
@@ -331,39 +331,39 @@ both_hold : (w at : Width) (x most : ℕ)
     → most < 2 ^ bits (width at)
     → truncate (width at) x ≡ truncate (width w) x
 both_hold w at x most l few small =
-    let room : 2 ^ bits (width at) ≤ 2 ^ bits (width w) = two-pow-le-two-pow _ _ few in
+    let rom : 2 ^ bits (width at) ≤ 2 ^ bits (width w) = two-pow-le-two-pow _ _ few in
     sym (of_word at x) ∙ mod-eq_of_lt omega ∙ sym (mod-eq_of_lt omega) ∙ of_word w x
 
 mod _ (c : Cond) (x y most : ℕ) (lx : truncate w64 x ≤ most) (ly : truncate w64 y ≤ most) where
-  abbrev at_sign : Bool → Width → Bool
+  abbrev at_sign : Bol → Width → Bol
   at_sign s w = compare (as_signed c s) (width w) (truncate (width w) x) (truncate (width w) y)
 
-  unsigned_too :
-      (w : Width) → most ≤ (2 ^ bits (width w) - 1) / 2 → (s : Bool) → at_sign s w ≡ at_sign false w
-  unsigned_too w small false = refl
-  unsigned_too w small true =
+  unsigned_to :
+      (w : Width) → most ≤ (2 ^ bits (width w) - 1) / 2 → (s : Bol) → at_sign s w ≡ at_sign false w
+  unsigned_to w small false = refl
+  unsigned_to w small true =
       let a = cut-le w x most lx in
       let b = cut-le w y most ly in
       any_sign c (width w) _ _ (to_ℤ-pos (width w) _ (half_is w _ omega))
         (to_ℤ-pos (width w) _ (half_is w _ omega))
 
   same_width_lem :
-      (w : Width) (s g : Bool) → is_signed c ≡ g → SignedAt c w w most s → at_sign s w ≡ at_sign g w
+      (w : Width) (s g : Bol) → is_signed c ≡ g → SignedAt c w w most s → at_sign s w ≡ at_sign g w
   same_width_lem w true true is h = refl
   same_width_lem w false false is h = refl
   same_width_lem w false true is h = absurd (h.1 refl is refl)
   same_width_lem w true false is h = elim (h.0 refl) [
-    | inl p ↦ absurd (std.Bool.true≢false (sym p.0 ∙ is))
-    | inr small ↦ unsigned_too w small true
+    | inl p ↦ absurd (std.Bol.true≢false (sym p.0 ∙ is))
+    | inr small ↦ unsigned_to w small true
   ]
 
-  plain : (w : Width) (g : Bool)
+  plain : (w : Width) (g : Bol)
       → (g ≡ true → most ≤ (2 ^ bits (width w) - 1) / 2)
       → at_sign g w ≡ at_sign false w
-  plain w true h = unsigned_too w (h refl) true
+  plain w true h = unsigned_to w (h refl) true
   plain w false h = refl
 
-  pub tested_at : (w at : Width) (s : Bool)
+  pub tested_at : (w at : Width) (s : Bol)
       → (at ≡ w)
         ⊎ ((bits (width at) ≤ bits (width w))
             × (most < 2 ^ bits (width at))
@@ -389,7 +389,7 @@ mod _ (c : Cond) (x y most : ℕ) (lx : truncate w64 x ≤ most) (ly : truncate 
 
   -- in lanes no wider than the test's, a signed order is used only where most is below half of
   -- them, so the numbers fit
-  pub tested_narrower : (w at : Width) (s : Bool)
+  pub tested_narrower : (w at : Width) (s : Bol)
       → is_signed c ≡ false
       → bits (width at) ≤ bits (width w)
       → SignedAt c w at most s
@@ -401,15 +401,15 @@ mod _ (c : Cond) (x y most : ℕ) (lx : truncate w64 x ≤ most) (ly : truncate 
         (own_unsigned c g)
       ∙ e
   tested_narrower w at true g few h e = elim (h.0 refl) [
-    | inl p ↦ absurd (std.Bool.true≢false (sym p.0 ∙ g))
+    | inl p ↦ absurd (std.Bol.true≢false (sym p.0 ∙ g))
     | inr small ↦
         let under = half_is at most small in
         let top = top_lt at in
-        tested_at w at true (inr (few, omega, λ p. absurd (std.Bool.true≢false (sym p ∙ g)))) h
+        tested_at w at true (inr (few, omega, λ p. absurd (std.Bol.true≢false (sym p ∙ g)))) h
   ]
 
 -- y and v, where p bounds both, v is x less a, lanes of q bits hold x, and a plus y is below them:
--- y keeps its value, and v keeps it too, or wraps to above y in both
+-- y keeps its value, and v keeps it to, or wraps to above y in both
 abbrev Wraps : ℕ → ℕ → Type 0
 Wraps p q =
     (x n y most v : ℕ)
@@ -506,13 +506,13 @@ above_both Cond.Ugt w u p q y g a b =
     is_true _ (Passes-ltb y p a) ∙ sym (is_true _ (Passes-ltb y q b))
 above_both Cond.Uge w u p q y g a b =
     is_true _ (Passes-leb y p omega) ∙ sym (is_true _ (Passes-leb y q omega))
-above_both Cond.Slt w u p q y g a b = absurd (std.Bool.true≢false g)
-above_both Cond.Sle w u p q y g a b = absurd (std.Bool.true≢false g)
-above_both Cond.Sgt w u p q y g a b = absurd (std.Bool.true≢false g)
-above_both Cond.Sge w u p q y g a b = absurd (std.Bool.true≢false g)
+above_both Cond.Slt w u p q y g a b = absurd (std.Bol.true≢false g)
+above_both Cond.Sle w u p q y g a b = absurd (std.Bol.true≢false g)
+above_both Cond.Sgt w u p q y g a b = absurd (std.Bol.true≢false g)
+above_both Cond.Sge w u p q y g a b = absurd (std.Bol.true≢false g)
 
 -- an unsigned test of x less a against y, where lanes `at` hold x, and a plus y, has one outcome in
--- them and at the size of the row that took a
+-- them and at the size of the row that tok a
 pub difference_compared : (c : Cond) (w at : Width) (t : Size) (x n y most v : ℕ)
     → is_signed c ≡ false
     → size t ≡ width w
@@ -539,14 +539,14 @@ cuts BinOp.Mul e = Cuts.multiplies
 cuts BinOp.And e = Cuts.ands
 cuts BinOp.Or e = Cuts.ors
 cuts BinOp.Xor e = Cuts.xors
-cuts BinOp.MulHigh e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Shl e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Shr e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Sar e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Rol e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Deposit e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.Extract e = absurd (std.Bool.true≢false (sym e))
-cuts BinOp.MulHighSigned e = absurd (std.Bool.true≢false (sym e))
+cuts BinOp.MulHigh e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Shl e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Shr e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Sar e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Rol e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Deposit e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.Extract e = absurd (std.Bol.true≢false (sym e))
+cuts BinOp.MulHighSigned e = absurd (std.Bol.true≢false (sym e))
 
 -- a choice by the condition's own sign, in the low bits
 pub picked_low : (o : Cond) (w : Width) (p q a b : ℕ)
@@ -558,7 +558,7 @@ picked_low o w p q a b =
     ap (λ (c : Cond). truncate (width w) (cond (compare c (width w) p q) a b)) (own_sign o)
     ∙ either (compare o (width w) p q)
   where
-    either : (t : Bool)
+    either : (t : Bol)
         → truncate (width w) (cond t a b)
           ≡ truncate (width w) (cond t (truncate (width w) a) (truncate (width w) b))
     either true = sym (cut-cut (width w) a)

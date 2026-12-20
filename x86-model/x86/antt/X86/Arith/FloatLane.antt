@@ -15,7 +15,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqNat, false, min, modNat, mulNat, subNat, true, !◌,
+  Bol, List, Nat, [], addNat, divNat, eqNat, false, min, modNat, mulNat, subNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Mxcsr
@@ -33,7 +33,7 @@ use X86.Syntax.Simd.Interval.{aroundOne, halfToOne, halfToTwo, oneToTwo}
 
 -- The number nearest to `a / b`.
 unfoldable pub nearest :
-    (t : FloatFormat) (negative : Bool) (a b : Nat) → Bits (FloatFormat-width t)
+    (t : FloatFormat) (negative : Bol) (a b : Nat) → Bits (FloatFormat-width t)
 nearest t negative a b = (round t Mxcsr.initial negative (a * one t) b).value
 
 -- ## Rounding to a grid
@@ -73,17 +73,17 @@ exponentOf t (finite _ u) = if u == 0 then infinite true else logB t u
 exponentOf t _ = infinite false
 
 -- Is the significand of `u` units, in [1, 2), halved to lie in the interval?
-unfoldable pub Interval-halves : (t : FloatFormat) (u : Nat) → Interval → Bool
+unfoldable pub Interval-halves : (t : FloatFormat) (u : Nat) → Interval → Bol
 Interval-halves t u oneToTwo = false
 Interval-halves t u halfToTwo = (Nat.log2 u + Nat.log2 (one t)) % 2 == 1
 Interval-halves t u halfToOne = true
 Interval-halves t u aroundOne = 3 * 2 ^ Nat.log2 u ≤ᵇ 2 * u
 
-unfoldable pub SignKept-apply : (negative : Bool) → SignKept → Bool
+unfoldable pub SignKept-apply : (negative : Bol) → SignKept → Bol
 SignKept-apply negative SignKept.kept = negative
 SignKept-apply negative SignKept.cleared = false
 
-unfoldable pub Negatives-rejects : (negative : Bool) → Negatives → Bool
+unfoldable pub Negatives-rejects : (negative : Bol) → Negatives → Bol
 Negatives-rejects negative Negatives.allowed = false
 Negatives-rejects negative Negatives.invalid = negative
 
@@ -253,7 +253,7 @@ FloatBinaryOp-apply t c old x y (minmax op sign rule) = record {
 FloatBinaryOp-apply t c old x y (fixupimm raises) = fixUp t c raises old x y
 
 -- Is the number in one of the classes? SDM 2C VFPCLASSPD.
-unfoldable pub inClasses : (t : FloatFormat) (classes : Byte) → FloatValue → Bool
+unfoldable pub inClasses : (t : FloatFormat) (classes : Byte) → FloatValue → Bol
 inClasses t classes (nan signaling) = Bits.bit classes (if signaling then 7 else 0)
 inClasses t classes (FloatValue.infinity s) = Bits.bit classes (if s then 4 else 3)
 inClasses t classes (finite s u) =

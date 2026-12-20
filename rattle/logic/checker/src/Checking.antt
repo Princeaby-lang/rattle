@@ -19,15 +19,15 @@ from RattleChecker.Rules.StepRules {𝓁} use has_debts, has_ghost, step_rule
 from RattleChecker.Steps {𝓁} use
     Argument, Arms, Binding, Boxing, Jump, Label, Opening, State, Steps, TaskStep, Variable, a_case,
     arm, binding, block, branch, branch_on_flag, close, copy_of, cut, exit, in_task, is_await,
-    keys_of, literal, loop, move_of, new_resident, next, numbered, opening, otherwise, panic,
+    keys_of, literal, lop, move_of, new_resident, next, numbered, opening, otherwise, panic,
     return, scope, switch, tables_inside, unreachable
 from RattleChecker.Tables {𝓁} use
-    Scheme, Tables, bool_id, has_a_local, has_places, holds_address, info, is_flag_of,
+    Scheme, Tables, bol_id, has_a_local, has_places, holds_address, info, is_flag_of,
     is_reached_pinned, kind, leaves_out, same_regions
 from RattleChecker.Tests use Test, always, at_number, equal, for_every, is, isn't, ◌&◌
 from RattleTyping.Loans {𝓁} use has_key, moved_out
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -74,16 +74,16 @@ out_of_block (returns a) = goes_on (returns a)
 out_of_block (asks step s) = goes_on (asks step s)
 out_of_block (opens it body) = goes_on (opens it body)
 
-abbrev pub out_of_loop : Way → Fate
-out_of_loop (falls jump) = stops jump
-out_of_loop (exits zero jump) = stops jump
-out_of_loop (exits (suc depth) jump) = elim jump.loops [
+abbrev pub out_of_lop : Way → Fate
+out_of_lop (falls jump) = stops jump
+out_of_lop (exits zero jump) = stops jump
+out_of_lop (exits (suc depth) jump) = elim jump.lops [
   | zero ↦ is_wrong
-  | suc loops ↦ goes_on (exits depth (record jump { loops = loops }))
+  | suc lops ↦ goes_on (exits depth (record jump { lops = lops }))
 ]
-out_of_loop (returns a) = goes_on (returns a)
-out_of_loop (asks step s) = goes_on (asks step s)
-out_of_loop (opens it body) = goes_on (opens it body)
+out_of_lop (returns a) = goes_on (returns a)
+out_of_lop (asks step s) = goes_on (asks step s)
+out_of_lop (opens it body) = goes_on (opens it body)
 
 abbrev pub stopping : (Way → Fate) → List Exit → List State
 stopping _ [] = []
@@ -100,14 +100,14 @@ abbrev pub going_past : (Way → Fate) → List Exit → (later : List Exit) →
 going_past _ [] later = later
 going_past fate (e ∷ rest) later = with_fate e.1 (going_past fate rest later) (fate e.0)
 
-abbrev pub meets_fate : (is_to_head : Bool) → Label → (stated actual : State) → Fate → Test
+abbrev pub meets_fate : (is_to_head : Bol) → Label → (stated actual : State) → Fate → Test
 meets_fate is_to_head label stated actual (stops jump) =
-    (equal jump.label label & equal jump.loops 0 & cond is_to_head is isn't jump.is_to_head)
+    (equal jump.label label & equal jump.lops 0 & cond is_to_head is isn't jump.is_to_head)
     & arrives_at actual stated
 meets_fate _ _ _ _ (goes_on _) = always
 meets_fate _ _ _ _ is_wrong = is false
 
-abbrev pub all_meet : (Way → Fate) → (is_to_head : Bool) → Label → State → List Exit → Test
+abbrev pub all_meet : (Way → Fate) → (is_to_head : Bol) → Label → State → List Exit → Test
 all_meet fate is_to_head label stated =
     for_every λ (e : Exit). at_exit e (meets_fate is_to_head label stated e.1 (fate e.0))
 
@@ -250,14 +250,14 @@ abbrev mutual
       outcome (at_number n it.test) it.exits
   check P measured (cut _ rest) s = check P measured rest s
   check P measured (branch a on_true on_false label rest) s =
-      let it = argument_rule P a (kind bool_id []) s in
+      let it = argument_rule P a (kind bol_id []) s in
       let first = check P measured on_true it.after in
       let second = check P measured on_false it.after in
       then_join out_of_arm
         (outcome (it.test & first.test & second.test) (first.exits ++ second.exits)) label
         (check P measured rest)
   check P measured (branch_on_flag owner flag if_set if_clear label rest) s =
-      let it = argument_rule P (copy_of flag) (kind bool_id []) s in
+      let it = argument_rule P (copy_of flag) (kind bol_id []) s in
       let first = check P measured if_set (flag_tested owner flag true it.after) in
       let second = check P measured if_clear (flag_tested owner flag false it.after) in
       then_join out_of_arm
@@ -281,15 +281,15 @@ abbrev mutual
       let inside = opened P it s (check (tables_inside P it) measured body) in
       then_join out_of_arm (outcome inside.test ((opens it body, s) ∷ left_from it inside.exits))
         label (check P measured rest)
-  check P measured (loop head label body) s =
+  check P measured (lop head label body) s =
       let it = measure_rule P (measured label) s in
       let turn = check P measured body head in
       outcome
         (it.test
           & (arrives_at it.after head & has_debts P head)
           & turn.test
-          & all_meet out_of_loop true label head turn.exits)
-        (going_past out_of_loop turn.exits [])
+          & all_meet out_of_lop true label head turn.exits)
+        (going_past out_of_lop turn.exits [])
   check P measured (in_task step rest) s =
       let it = task_rule P step s in
       let later = check P measured rest it.after in

@@ -14,7 +14,7 @@ open Sem
 
 variable {n : Nat}
 
-def setZeroCarry (zf cf : Bool) : Sem Unit :=
+def setZeroCarry (zf cf : Bol) : Sem Unit :=
   setFlags fun f =>
     { f with zf, cf, pf := false, af := false, sf := false, of := false }
 

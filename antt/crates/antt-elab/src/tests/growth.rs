@@ -54,8 +54,8 @@ pub(crate) fn grows_less_than(
 ) {
     let (a, b) = (cost(text(small), want), cost(text(large), want));
     println!("{a:?} at {small}, {b:?} at {large}");
-    let within = |a: [u64; 2], b: [u64; 2], floor: u64| {
-        (a.iter().zip(b)).all(|(a, b)| b < u64::from(times) * floor.max(*a))
+    let within = |a: [u64; 2], b: [u64; 2], flor: u64| {
+        (a.iter().zip(b)).all(|(a, b)| b < u64::from(times) * flor.max(*a))
     };
     assert!(
         within(a.steps, b.steps, 50)

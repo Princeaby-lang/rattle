@@ -6,7 +6,7 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, divNat, eqBits, eqNat, mulBits, mulNat, none, some, subBits,
+  Bol, List, Nat, Option, [], addBits, divNat, eqBits, eqNat, mulBits, mulNat, none, some, subBits,
   subNat, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌>>>◌, ◌^^^◌,
   ◌|||◌, ◌∷◌,
 }
@@ -33,8 +33,8 @@ unfoldable pub bpfLoad :
     (word : Nat → Option (Bits 32)) (r : BpfRegs) (mode : Nat) (k : Bits 32) → Option (Bits 32)
 bpfLoad word r mode k =
     if mode == BPF_ABS then word (Bits.toNat k)
-    else if mode == BPF_MEM then List.lookup k r.scratch
-    else List.lookup mode [ (BPF_IMM, k), (BPF_LEN, 64 # 32) ]
+    else if mode == BPF_MEM then List.lokup k r.scratch
+    else List.lokup mode [ (BPF_IMM, k), (BPF_LEN, 64 # 32) ]
 
 -- Arithmetic on the accumulator, with operand `v`.
 unfoldable pub bpfChanges : (v : Bits 32) → List (Nat × (Bits 32 → Bits 32))
@@ -52,7 +52,7 @@ bpfChanges v = [
 ]
 
 -- Conditions of jumps, which compare the accumulator with `v`.
-unfoldable pub bpfTests : (v : Bits 32) → List (Nat × (Bits 32 → Bool))
+unfoldable pub bpfTests : (v : Bits 32) → List (Nat × (Bits 32 → Bol))
 bpfTests v = [
   (BPF_JEQ, λ x. x == v),
   (BPF_JGT, Bits.ult v),
@@ -76,12 +76,12 @@ bpfStep word r w =
     else if kind == BPF_ALU
     then (if op == BPF_DIV && v == 0 # 32
         then none
-        else Option.map (λ f. record r { a = f r.a }) (List.lookup op (bpfChanges v)))
+        else Option.map (λ f. record r { a = f r.a }) (List.lokup op (bpfChanges v)))
     else if kind == BPF_JMP
     then (if op == BPF_JA
         then some (record r { skip = Bits.toNat k })
         else Option.map (λ f. record r { skip = Bits.field w (if f r.a then 16 else 24) 8 })
-            (List.lookup op (bpfTests v)))
+            (List.lokup op (bpfTests v)))
     else if op == BPF_TXA then some (record r { a = r.x })
     else some (record r { x = r.a })
 

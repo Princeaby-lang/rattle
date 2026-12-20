@@ -6,8 +6,8 @@
 ghost { from Rattle.std.specs.Collections.Hashed use referent as option_copied };
 ghost { from Rattle.types.specs.Internal.Found use Agrees, AgreesAt, IsRecalled, cell_index };
 ghost { from Rattle.types.specs.Internal.World use listing, seen };
-ghost { use Rattle.types.specs.Layout.Lookup as lookup };
-ghost { from Rattle.types.specs.Layout.Lookup use at_position, item_at, items_of, position_of };
+ghost { use Rattle.types.specs.Layout.Lokup as lokup };
+ghost { from Rattle.types.specs.Layout.Lokup use at_position, item_at, items_of, position_of };
 ghost { from RattleLemmas.Options use IfSome, IsSome };
 ghost { from std.Option use map as option_map };
 
@@ -25,7 +25,7 @@ const CELLS_PER_ITEM: usize = 8;
 
 const EXTRA_CELLS: usize = 1024;
 
-/// What decides a look-up. It has no bytes.
+/// What decides a lok-up. It has no bytes.
 #[derive(Drop)]
 pub(super) struct World {
     libraries: Snapshot<Vec<Arc<Library>>>,
@@ -67,7 +67,7 @@ impl Suits<World> for Entry {
     ghost suits = { λ world it. listing (seen world) it.id ≡ (Some it.position, Some it.item) };
 }
 
-/// The first item to be found keeps the cell. To a proof it is the items when it was made.
+/// The first item to be found keeps the cell. To a prof it is the items when it was made.
 #[derive(Drop)]
 pub(super) struct Cell {
     entry: Memo<World, Entry>,
@@ -75,7 +75,7 @@ pub(super) struct Cell {
 
 impl Model for Cell {
     ghost { from Rattle.types.specs.Internal.World use seen };
-    ghost { from Rattle.types.specs.Layout.Lookup use Items };
+    ghost { from Rattle.types.specs.Layout.Lokup use Items };
 
     ghost Value = { Items };
 
@@ -130,13 +130,13 @@ pub(super) struct Found {
 
 impl Found {
     pub(super) fn none() -> Self
-        ensures { (items : lookup.Items) → Agrees result.cells items }
+        ensures { (items : lokup.Items) → Agrees result.cells items }
     {
         Found { cells: Vec::new() }
     }
 
     /// For a crate that adds about this many items.
-    pub(super) fn with_room(added: usize, world: &World) -> Self
+    pub(super) fn with_rom(added: usize, world: &World) -> Self
         ensures { Agrees result.cells (seen world.now) }
     {
         let wanted = added
@@ -152,7 +152,7 @@ impl Found {
 
     #[inline]
     pub(super) fn clear(&mut self)
-        ensures { (items : lookup.Items) → Agrees self.new.cells items }
+        ensures { (items : lokup.Items) → Agrees self.new.cells items }
     {
         if !self.cells.is_empty() {
             self.cells = Vec::new();
@@ -177,7 +177,7 @@ impl Found {
     #[inline]
     pub(super) fn recall(&self, id: ItemId) -> Recalled<'_>
         ensures {
-            (items : lookup.Items)
+            (items : lokup.Items)
             → AgreesAt self.now.cells items id
             → IsRecalled items id result
         }
@@ -193,7 +193,7 @@ impl Found {
 fn cell_index(id: ItemId, count: usize) -> usize
     ensures { result ≡ cell_index id count }
 {
-    // The low bits of an id depend on too little of its path.
+    // The low bits of an id depend on to little of its path.
     (id.to_bits() / 0x1_0000_0000 & (count as u64).wrapping_sub(1)) as usize
 }
 

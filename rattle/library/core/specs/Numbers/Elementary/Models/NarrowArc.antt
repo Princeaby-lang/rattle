@@ -8,19 +8,19 @@ from Rattle.core.specs.Numbers.Elementary.Models.Ops use abs, lit, mul_add, sqrt
 from RattleIeee.Bits use of_bits
 from RattleIeee.Compare use lt
 from RattleIeee.Float use Float, binary32, canonicalize, is_sign_negative, with_sign
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 
-abbrev pub is_moderate : (x limit : Float) → Bool
+abbrev pub is_moderate : (x limit : Float) → Bol
 is_moderate x limit = lt (lit 0x39b4484bfeebc2a0) (abs x) && lt (abs x) limit
 
-abbrev pub quarter_turn : (negative : Bool) → Float
+abbrev pub quarter_turn : (negative : Bol) → Float
 quarter_turn negative = canonicalize (with_sign negative (lit 0x3ff921fb54442d18))
 
 abbrev pub quarter_turn_toward : Float → Float
 quarter_turn_toward x = quarter_turn (is_sign_negative x)
 
-abbrev pub root_of_lack : Float → Float
-root_of_lack x = sqrt (lit 0x3ff0000000000000 - x)
+abbrev pub rot_of_lack : Float → Float
+rot_of_lack x = sqrt (lit 0x3ff0000000000000 - x)
 
 unfoldable pub ratio : Float → Float
 ratio x =
@@ -47,10 +47,10 @@ far_ratio x =
     mul_add fourth (mul_add fourth (lit 0xbf1e9b3fb593476e) high) low
 
 abbrev pub far_asin : (size turn : Float) → Float
-far_asin size turn = mul_add (root_of_lack size) (turn * far_ratio size) turn
+far_asin size turn = mul_add (rot_of_lack size) (turn * far_ratio size) turn
 
 abbrev pub any_acos : (size turn : Float) → Float
-any_acos size turn = mul_add (root_of_lack size) (turn * ratio size) (lit 0x3ff921fb54442d18 - turn)
+any_acos size turn = mul_add (rot_of_lack size) (turn * ratio size) (lit 0x3ff921fb54442d18 - turn)
 
 unfoldable pub small_asin : Float → Float
 small_asin x =
@@ -62,12 +62,12 @@ small_asin x =
         (lit 0x3ff1b34e83d6c23c)
 
 -- Here and in the next, the sign is given apart, since a NaN may have either once it is widened.
-abbrev pub asin : (negative : Bool) → Float → Float
+abbrev pub asin : (negative : Bol) → Float → Float
 asin negative x =
     cond (lt (with_sign false x) (of_bits binary32 0x3f000000)) (small_asin (canonicalize x))
       (far_asin (abs (canonicalize x)) (quarter_turn negative))
 
-abbrev pub acos : (negative : Bool) → Float → Float
+abbrev pub acos : (negative : Bol) → Float → Float
 acos negative x = any_acos (abs (canonicalize x)) (quarter_turn negative)
 
 abbrev pub factor : (t a b c d : Float) → Float

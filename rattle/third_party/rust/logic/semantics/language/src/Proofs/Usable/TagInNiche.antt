@@ -9,20 +9,20 @@ from RattleLanguage.Layout.Rules use
     with_tag_in_niche
 from RattleLanguage.Layout.Scalars use Niche, in_niche, niche
 from RattleLanguage.Options use all, only_if, without
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Usable.Cases use
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Usable.Cases use
     AreCases, case_divides, case_niche_is_proper, cases_align_at, cases_align_is_power, placed,
     same_case, slot_niches
-from RattleLanguage.Proofs.Usable.Conditions use Each, In, IsProperNiche
-from RattleLanguage.Proofs.Usable.Fields use placed_end_shifted, placed_starts, slot_ends
-from RattleLanguage.Proofs.Usable.Lists use all_at, last_best_is_member, split_option
-from RattleLanguage.Proofs.Usable.Numbers use power_is_positive, round_up_is_multiple, wraps
-from RattleLanguage.Proofs.Usable.Sound use Fits, Holds, IsTagged, IsUntagged, Tells
+from RattleLanguage.Profs.Usable.Conditions use Each, In, IsProperNiche
+from RattleLanguage.Profs.Usable.Fields use placed_end_shifted, placed_starts, slot_ends
+from RattleLanguage.Profs.Usable.Lists use all_at, last_best_is_member, split_option
+from RattleLanguage.Profs.Usable.Numbers use power_is_positive, round_up_is_multiple, wraps
+from RattleLanguage.Profs.Usable.Sound use Fits, Holds, IsTagged, IsUntagged, Tells
 from RattleLanguage.Target use Target
-from native.Bool use eqb, leb, leb-eq-true_iff
+from native.Bol use eqb, leb, leb-eq-true_iff
 from native.List use get_elem?, length
 from native.Nat use dvd-zero, mod-lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, map
 from std.Logic use inl, inr
 from std.Option use none-ne-some, some, some-injective
@@ -30,7 +30,7 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- A niche has `size` numbers from `start` on, which wrap around at `count`.
 mod _ (count start size : ℕ) (few : size < count) (wraps_once : start + size < 2 * count) where
-  abbrev has : Range → ℕ → Bool
+  abbrev has : Range → ℕ → Bol
   has numbers n = in_range numbers (n % count) || in_range numbers (n % count + count)
 
   wrapped_is_inside : (n : ℕ) → start ≤ n → n < start + size → has (range start size) n ≡ true
@@ -60,7 +60,7 @@ start_beside host case =
       (round_up (end_of host.niche.bytes) case.align)
 
 -- It doesn't matter here which variants get tags, or from which end of the niche.
-mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_end : Bool) where
+mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_end : Bol) where
   abbrev gap : Niche
   gap = host.niche
 
@@ -74,7 +74,7 @@ mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_
       + case.index
       - indices.start
 
-  abbrev is_guest : Case → Bool
+  abbrev is_guest : Case → Bol
   is_guest case = in_range indices case.index && not (eqb case.index host.index)
 
   abbrev plan : Plan
@@ -90,12 +90,12 @@ mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_
           range (gap.numbers.start + cond at_end 0 indices.size) (gap.numbers.size - indices.size));
   }
 
-  abbrev has_room : Case → Bool
-  has_room case = leb (start_beside host case + case.size) plan.size
+  abbrev has_rom : Case → Bol
+  has_rom case = leb (start_beside host case + case.size) plan.size
 
   mod _ (are : AreCases cases) (is_member : In host cases)
       (enough : indices.size ≤ gap.numbers.size)
-      (room : Each (λ case. has_room case ≡ true) cases) where
+      (rom : Each (λ case. has_rom case ≡ true) cases) where
     proper : IsProperNiche host.size gap
     proper = case_niche_is_proper host (are.each host is_member)
 
@@ -106,7 +106,7 @@ mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_
     holds case member =
         let is = are.each case member in
         let start = start_beside host case in
-        let fits = (leb-eq-true_iff (start + case.size) plan.size).0 (room case member) in
+        let fits = (leb-eq-true_iff (start + case.size) plan.size).0 (rom case member) in
         let aligned : case.align ∣ start =
           elim (eqb case.index host.index || leb case.size gap.bytes.start)
             as (λ b. case.align ∣ cond b 0 (round_up (end_of gap.bytes) case.align)) [
@@ -217,15 +217,15 @@ mod _ (target : Target) (cases : List Case) (host : Case) (indices : Range) (at_
       AreCases cases
       → In host cases
       → (other : Plan)
-      → only_if (leb indices.size gap.numbers.size && all has_room cases) plan ≡ some other
+      → only_if (leb indices.size gap.numbers.size && all has_rom cases) plan ≡ some other
       → Fits cases other × Tells cases other
   hosted are member other found =
       let own =
-        only_if_found (leb indices.size gap.numbers.size && all has_room cases) plan found in
+        only_if_found (leb indices.size gap.numbers.size && all has_rom cases) plan found in
       let enough : indices.size ≤ gap.numbers.size = grind_qf only own.0 in
-      let room = all_at has_room cases (grind_qf only own.0) in
+      let rom = all_at has_rom cases (grind_qf only own.0) in
       subst (λ it. Fits cases it × Tells cases it) own.1
-        (hosted_fits are member enough room, hosted_tells are member enough room)
+        (hosted_fits are member enough rom, hosted_tells are member enough rom)
 
 pub tag_in_niche_works : (target : Target) (cases : List Case)
     → AreCases cases

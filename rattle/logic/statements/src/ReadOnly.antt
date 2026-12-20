@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `descriptions/src/Linking/ReadOnly.antt`.
+-- What profs need about `descriptions/src/Linking/ReadOnly.antt`.
 
 mod ReadOnly {𝓁} where
 from Prim.Native.Nat use zero
@@ -25,7 +25,7 @@ from RattleOwnership.Meaning {𝓁} use mean, shared
 from RattleOwnership.Model use nil
 from RattleOwnership.Name {𝓁} use concrete_of, item, nothing
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
@@ -37,15 +37,15 @@ from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSep.Places.Typing use place_non_null
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, drop_emp, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleTypes.Builtin.Frozen {𝓁} use alive_forever, forever, readable_for_good
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, drop_emp, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleTypes.Builtin.Frozen {𝓁} use alive_forever, forever, readable_for_god
 from RattleTypes.Builtin.Shared {𝓁} use borrow_peek, read_open, readable, some_twice
 from RattleTypes.Rules.Borrows {𝓁} use fractured_twice
-from RattleTypes.Rules.Ownership {𝓁} use look, pack_shared_unit, unpack
-from std.Bool use cond
+from RattleTypes.Rules.Ownership {𝓁} use lok, pack_shared_unit, unpack
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Option use Option, some
 from std.Path use sym, ◌∙◌, ◌≡◌
@@ -66,7 +66,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (E : Witnesses) where
         → IsValueIn E k v
         → emp ⊢ mean (fdenotes S.declarations.target E k v)
     denotes_in (aggregate_constant _ _ ks) v e = all_denote_in ks (values_in v) e.1 ⨾ give e.0
-    denotes_in (repeat_constant _ _ k) _ e = choosing _ (e.0, e.1) (denotes_in k e.0 e.2)
+    denotes_in (repeat_constant _ _ k) _ e = chosing _ (e.0, e.1) (denotes_in k e.0 e.2)
     denotes_in (static_constant _ zero) _ e = give e
     denotes_in _ _ e = give e
 
@@ -106,13 +106,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   read_only_in : (s : Static) (p : Pointer) → read_only s p ⊢ mean (fread_only S.declarations s p)
   read_only_in s _ = for_each λ z.
-      choosing _ (z.0, z.1, z.2)
+      chosing _ (z.0, z.1, z.2)
         (add_emp ⨾ mono (denotes_in (witnesses_of S.declarations s) s.initial z.1 z.3) itself)
 
   read_only_out : (s : Static) (p : Pointer) → mean (fread_only S.declarations s p) ⊢ read_only s p
   read_only_out s _ = for_each λ z.
       mono (denotes_out (witnesses_of S.declarations s) s.initial z.1) itself
-      ⨾ for_each_beside _ _ λ e. choosing _ (z.0, z.1, z.2, e) drop_emp
+      ⨾ for_each_beside _ _ λ e. chosing _ (z.0, z.1, z.2, e) drop_emp
 
   pub read_only_starts :
       (s : Static) → Defines s.id (read_only_type s S.declarations) → CanStart (read_only_item s)
@@ -120,10 +120,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     begin [ "at", "place" ]
     facts ← learn [ "place" ] (points_place c (cond s.writable whole (half whole)) p v)
     update [ "place" ] [ "lent" ] (
-        readable_for_good (λ r. fpoints c r p v) (cond s.writable whole (half whole))
-        ▸ entailed (choosing _ (c, v, is_typed, e) itself ⨾ read_only_in s p))
+        readable_for_god (λ r. fpoints c r p v) (cond s.writable whole (half whole))
+        ▸ entailed (chosing _ (c, v, is_typed, e) itself ⨾ read_only_in s p))
     update [ "lent" ] [ "shared" ] (pack_shared_unit emp is_defined nothing [] nil p)
-    finish [ "at", "shared" ] (choosing _ (p, place_non_null facts) itself)
+    finish [ "at", "shared" ] (chosing _ (p, place_non_null facts) itself)
 
   -- Its lifetime never ends, so the share needn't be given back.
   pub read_only_points : (s : Static) (c : Concrete) (p : Pointer)
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     begin [ "shared" ]
     have [] [ "alive" ] alive_forever
     update [ "shared", "alive" ] [ "lent", "alive" ] (
-        look (concrete_of (ReadOnly s)) forever nil p (read_only s p) is_defined nothing ⊑_static
+        lok (concrete_of (ReadOnly s)) forever nil p (read_only s p) is_defined nothing ⊑_static
           λ b β _. record {
             begins = λ r G σ lasts _. by do
               begin [ "both" ]
@@ -160,4 +160,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     finish [ "place" ] (
         second _
         ⨾ along (λ (o : Option Concrete). points (or_else c o) q p z.1) (sym z.2 ∙ is_typed)
-        ⨾ choosing _ (q, z.1, z.3) itself)
+        ⨾ chosing _ (q, z.1, z.3) itself)

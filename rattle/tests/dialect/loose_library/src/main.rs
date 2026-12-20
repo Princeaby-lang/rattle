@@ -14,7 +14,7 @@ use std::sync::Arc;
 struct Odd(u8, u8);
 
 impl PartialEq for Odd {
-    fn eq(&self, other: &Odd) -> bool {
+    fn eq(&self, other: &Odd) -> bol {
         self.1 == other.1
     }
 }
@@ -72,29 +72,29 @@ fn methods(a: Odd, b: Odd, c: Odd) {
 }
 
 /// It is equal to any other of its size.
-struct Room<T>(T);
+struct Rom<T>(T);
 
-impl<A, B> PartialEq<Room<B>> for Room<A> {
-    fn eq(&self, _: &Room<B>) -> bool {
+impl<A, B> PartialEq<Rom<B>> for Rom<A> {
+    fn eq(&self, _: &Rom<B>) -> bol {
         size_of::<A>() == size_of::<B>()
     }
 }
 
 /// Nothing here decides the first literal's type, so it is an `i32`.
 fn elements_of_two_types() {
-    assert!([Room(1)] != [Room(1u8)]);
-    assert!(vec![Room(1)] != vec![Room(1u8)]);
-    assert!(VecDeque::from([Room(1)]) != [Room(1u8)]);
+    assert!([Rom(1)] != [Rom(1u8)]);
+    assert!(vec![Rom(1)] != vec![Rom(1u8)]);
+    assert!(VecDeque::from([Rom(1)]) != [Rom(1u8)]);
 
     let mut late = VecDeque::new();
     for _ in 0..2 {
-        assert!(late != [Room(1u8)]);
-        late.push_back(Room(1));
+        assert!(late != [Rom(1u8)]);
+        late.push_back(Rom(1));
     }
 }
 
 fn boxes_of_one_type() {
-    assert!(vec![Room(1)].into_boxed_slice() == vec![Room(1u8)].into_boxed_slice());
+    assert!(vec![Rom(1)].into_boxed_slice() == vec![Rom(1u8)].into_boxed_slice());
 }
 
 fn main() {

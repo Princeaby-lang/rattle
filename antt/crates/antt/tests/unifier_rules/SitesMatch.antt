@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Refusals that no kernel makes: matches (s4 §4.10, matches/).
-from unify.Base use ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
+from unify.Base use ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
 from unify.SitesLib use Pv, Col, red, Far
 
 data Tg (a : ℕ) : Type 0 where
@@ -99,7 +99,7 @@ s_in_an_annotation : ℕ → ℕ → ℕ
 s_in_an_annotation n = elim n [ zero ↦ λ x. x | suc k ↦ λ (x : Drops n). x ]
 
 -- refuse ScrutineeInCase
-s_nested : ℕ → Bool → ℕ
+s_nested : ℕ → Bol → ℕ
 s_nested n b = elim n [ zero ↦ zero | suc k ↦ elim b [ true ↦ n | false ↦ k ] ]
 
 -- refuse ScrutineeInCase
@@ -355,14 +355,14 @@ c_some_dimensions zero i j = zero
 c_some_dimensions (suc n) i j = c_some_dimensions n i
 
 -- refuse NotYetSupported
-c_behind_a_proof : (φ : 𝔽) → ℕ → [ φ ] → ℕ → ℕ
-c_behind_a_proof φ zero m = m
-c_behind_a_proof φ (suc n) m = apply (c_behind_a_proof φ n) m
+c_behind_a_prof : (φ : 𝔽) → ℕ → [ φ ] → ℕ → ℕ
+c_behind_a_prof φ zero m = m
+c_behind_a_prof φ (suc n) m = apply (c_behind_a_prof φ n) m
 
 -- refuse NotYetSupported
-c_proof_before : (φ : 𝔽) → [ φ ] → ℕ → ℕ
-c_proof_before φ zero = zero
-c_proof_before φ (suc n) = c_proof_before φ n
+c_prof_before : (φ : 𝔽) → [ φ ] → ℕ → ℕ
+c_prof_before φ zero = zero
+c_prof_before φ (suc n) = c_prof_before φ n
 
 -- admit
 c_varies_a_dimension : (i : 𝕀) → ℕ → ℕ
@@ -378,18 +378,18 @@ c_higher_deep (q1 (ql i)) = zero
 c_higher_deep (ql i) = zero
 
 -- refuse OverlappingClauses
-p_overlap : Bool → ℕ
+p_overlap : Bol → ℕ
 p_overlap true = zero
 p_overlap true = 1
 p_overlap false = 2
 
 -- refuse OverlappingClauses
-p_unreachable : Bool → ℕ
+p_unreachable : Bol → ℕ
 p_unreachable b = zero
 p_unreachable true = 1
 
 -- refuse UnreachableClause
-p_covered : Bool → ℕ
+p_covered : Bol → ℕ
 p_covered true = zero
 p_covered false = 1
 p_covered b = 2
@@ -454,12 +454,12 @@ p_implicit_brackets : Im → ℕ
 p_implicit_brackets (im ⦃n = k⦄ a) = a
 
 -- refuse TypeMismatch
-p_named_twice : {n : ℕ} → Bool → ℕ
+p_named_twice : {n : ℕ} → Bol → ℕ
 p_named_twice {n} {n = m} true = zero
 p_named_twice false = zero
 
 -- refuse TypeMismatch
-p_named_late : {n : ℕ} → Bool → ℕ
+p_named_late : {n : ℕ} → Bol → ℕ
 p_named_late true {n} = zero
 p_named_late false = zero
 
@@ -475,12 +475,12 @@ p_forced a b refl = zero
 p_forced zero b e = zero
 
 -- refuse TypeMismatch
-p_dimension : (i : 𝕀) → Bool → ℕ
+p_dimension : (i : 𝕀) → Bol → ℕ
 p_dimension zero true = zero
 p_dimension i false = zero
 
 -- refuse Unsupported
-p_subtype : (φ : 𝔽) → Bool [ φ ↦ true ] → ℕ
+p_subtype : (φ : 𝔽) → Bol [ φ ↦ true ] → ℕ
 p_subtype φ true = zero
 p_subtype φ false = zero
 
@@ -498,47 +498,47 @@ p_hypothesis_nested : ℕ → ℕ
 p_hypothesis_nested n = elim n [ zero ↦ zero | suc zero ↦ zero | suc (suc (k → h)) ↦ h ]
 
 -- refuse Scope
-p_record_private : Pv → Bool → ℕ
+p_record_private : Pv → Bol → ℕ
 p_record_private (record { open_f = a; hidden_f = b }) true = a
 p_record_private p false = zero
 
 -- refuse Scope
-p_record_leaves_private : Pv → Bool → ℕ
+p_record_leaves_private : Pv → Bol → ℕ
 p_record_leaves_private (record { open_f = a }) true = a
 p_record_leaves_private p false = zero
 
 -- admit
-p_record_rest : Pv → Bool → ℕ
+p_record_rest : Pv → Bol → ℕ
 p_record_rest (record { open_f = a; .. }) true = a
 p_record_rest p false = zero
 
 -- refuse Scope
-p_record_twice : Pt → Bool → ℕ
+p_record_twice : Pt → Bol → ℕ
 p_record_twice (record { x = a; x = b; .. }) true = a
 p_record_twice p false = zero
 
 -- refuse TypeMismatch
-p_record_missing : Pt → Bool → ℕ
+p_record_missing : Pt → Bol → ℕ
 p_record_missing (record { x = a }) true = a
 p_record_missing p false = zero
 
 -- refuse TypeMismatch
-p_record_unknown : Pt → Bool → ℕ
+p_record_unknown : Pt → Bol → ℕ
 p_record_unknown (record { z = a; .. }) true = a
 p_record_unknown p false = zero
 
 -- refuse TypeMismatch
-p_record_implicits : Fi → Bool → ℕ
+p_record_implicits : Fi → Bol → ℕ
 p_record_implicits (record { run = f; num = a }) true = a
 p_record_implicits p false = zero
 
 -- refuse ExpectedRecord
-p_tuple_declared : Pt → Bool → ℕ
+p_tuple_declared : Pt → Bol → ℕ
 p_tuple_declared (a, b) true = a
 p_tuple_declared p false = zero
 
 -- refuse TypeMismatch
-p_tuple_length : ℕ × ℕ × ℕ → Bool → ℕ
+p_tuple_length : ℕ × ℕ × ℕ → Bol → ℕ
 p_tuple_length (a, b) true = a
 p_tuple_length p false = zero
 
@@ -589,12 +589,12 @@ p_goal_face zero i = 1
 p_goal_face (suc n) i = suc n
 
 -- refuse ExpectedFunctionType
-p_too_few_dimensions : ℕ → (i j : 𝕀) → ℕ [ ]
-p_too_few_dimensions zero i = λ j. zero
-p_too_few_dimensions (suc n) i = λ j. zero
+p_to_few_dimensions : ℕ → (i j : 𝕀) → ℕ [ ]
+p_to_few_dimensions zero i = λ j. zero
+p_to_few_dimensions (suc n) i = λ j. zero
 
 -- refuse ExpectedType
-p_subtype_goal : (φ : 𝔽) → Bool → ℕ [ φ ↦ zero ]
+p_subtype_goal : (φ : 𝔽) → Bol → ℕ [ φ ↦ zero ]
 p_subtype_goal φ true = zero
 p_subtype_goal φ false = zero
 
@@ -604,7 +604,7 @@ p_unfold_on_a_face here = shut 1
 p_unfold_on_a_face (round i) = unfold shut in zero
 
 -- refuse Scope
-m_other_type : List Bool → ℕ
+m_other_type : List Bol → ℕ
 m_other_type nil = zero
 m_other_type (NCons a l) = zero
 
@@ -698,7 +698,7 @@ pattern abbrev MLambda : ℕ → Wf
 MLambda a = more (λ x. stop)
 
 -- refuse CannotInfer
-e_synthesized : Bool → ℕ
+e_synthesized : Bol → ℕ
 e_synthesized b = let x = elim b [ true ↦ zero | false ↦ zero ] in x
 
 -- refuse CannotInfer forced
@@ -719,7 +719,7 @@ e_motive_record p = elim p as (λ _. ℕ) [ _ ↦ zero ]
 
 -- refuse TypeMismatch
 e_motive_goal : ℕ → ℕ
-e_motive_goal n = elim n as (λ _. Bool) [ zero ↦ true | suc k ↦ false ]
+e_motive_goal n = elim n as (λ _. Bol) [ zero ↦ true | suc k ↦ false ]
 
 -- refuse MissingCases
 e_mutual_cases : Ev → ℕ
@@ -738,23 +738,23 @@ e_no_function : ℕ
 e_no_function = elim [ zero ↦ zero | suc k ↦ k ]
 
 -- refuse OverlappingClauses
-e_twice : Bool → ℕ
+e_twice : Bol → ℕ
 e_twice b = elim b [ true ↦ zero | true ↦ zero | false ↦ zero ]
 
 -- refuse Scope
-e_rest_first : Bool → ℕ
+e_rest_first : Bol → ℕ
 e_rest_first b = elim b [ _ ↦ zero | true ↦ zero ]
 
 -- refuse UnreachableClause
-e_rest_idle : Bool → ℕ
+e_rest_idle : Bol → ℕ
 e_rest_idle b = elim b [ true ↦ zero | false ↦ zero | _ ↦ zero ]
 
 -- admit
-e_older_blank : Bool → ℕ
+e_older_blank : Bol → ℕ
 e_older_blank b = let n : ℕ = _ in let u : ℕ = elim b [ true ↦ n | false ↦ zero ] in let e : Id ℕ n 1 = refl in u
 
 -- admit
-e_type_level : (b : Bool) → (elim b [ true ↦ Unit | false ↦ ℕ ]) → ℕ
+e_type_level : (b : Bol) → (elim b [ true ↦ Unit | false ↦ ℕ ]) → ℕ
 e_type_level b x = zero
 
 -- refuse IndexEquationNotSolved
@@ -762,7 +762,7 @@ e_index : (n : ℕ) → Vec ℕ n → ℕ
 e_index n v = elim v [ vnil ↦ zero | vcons a w ↦ a ]
 
 -- admit
-e_pretype_goal : Bool → ℕ
+e_pretype_goal : Bol → ℕ
 e_pretype_goal b = let q : (i : 𝕀) → ℕ = elim b [ true ↦ λ i. zero | false ↦ λ i. zero ] in zero
 
 -- refuse NotStructural

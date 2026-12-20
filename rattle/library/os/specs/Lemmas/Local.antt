@@ -5,7 +5,7 @@
 mod Local {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from Rattle.core.specs.Threads.AtomicWord use a_u32
-from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use FindsAlive, callee_floor
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use FindsAlive, callee_flor
 from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use unlimited_by
 from Rattle.core.specs.Unsafe.Limits use IsUnlimited
 use Rattle.core.types {𝓁} as core_types
@@ -16,7 +16,7 @@ use Rattle.os.types {𝓁} as types
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDescriptions.Callable {𝓁} use Callable
 from RattleDescriptions.Calls use
-    Floor, MayLockAtExit, ThisCall, alive_for, needs_for, no_cost, panic
+    Flor, MayLockAtExit, ThisCall, alive_for, needs_for, no_cost, panic
 from RattleDescriptions.DataType {𝓁} use fixed_in, parameter_in
 from RattleDescriptions.Function {𝓁} use cycle_measure
 from RattleDescriptions.Mode {𝓁} use Effects, panics_only_if, same_measure
@@ -37,12 +37,12 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use Offers
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
-from RattleStatements.Goal {𝓁} use Budget, own_floor
+from RattleStatements.Goal {𝓁} use Budget, own_flor
 from RattleStatements.Mode {𝓁} use all_but_panics
-from RattleStatements.Proofs.Effects {𝓁} use lets_all_but_panics
+from RattleStatements.Profs.Effects {𝓁} use lets_all_but_panics
 from RattleTriples.Measure use by_step, no_calls, shallower
 from RattleTypes.Stage use at_most_trans, at_most_unbounded, still_alive, suffices_out
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Option use none
@@ -69,7 +69,7 @@ a_local T stage = record {
   value = λ _. empty_local T;
 }
 
-abbrev no_witnesses : (stage level : ℕ) → Floor
+abbrev no_witnesses : (stage level : ℕ) → Flor
 no_witnesses stage level = record {
   measure = no_calls;
   generic = no_cost;
@@ -117,7 +117,7 @@ first_impl (_ ∷ rest) = first_impl rest
 
 pub fits_exit : (B : Budget) (limit stage level height : ℕ)
     → let E = at_exit B limit stage level in
-      FitsExit stage level (needs_for E.wanted (callee_floor E height))
+      FitsExit stage level (needs_for E.wanted (callee_flor E height))
 fits_exit B limit stage level height = record {
   has_limit = refl;
   uses_lower = refl;
@@ -129,13 +129,13 @@ abbrev pub AsksForLevel : Callable → (level : ℕ) → Type 𝓁
 AsksForLevel c level =
     (x : c.Ghost) (this : ThisCall) (m : Model) → (c.stated x).IsTotal this m → MayLockAtExit level this
 
-pub level_here : (is_total : Bool) (floor : Floor) (level : ℕ) (has : Alive)
-    → (is_total ≡ true → AtMost (up_to level) (alive_for is_total floor).exit_level)
-    → Suffices (alive_for is_total floor) has
+pub level_here : (is_total : Bol) (flor : Flor) (level : ℕ) (has : Alive)
+    → (is_total ≡ true → AtMost (up_to level) (alive_for is_total flor).exit_level)
+    → Suffices (alive_for is_total flor) has
     → AtMost (up_to level) has.exit_level
-level_here true floor level has asked h =
-    at_most_trans (up_to level) floor.alive.exit_level has.exit_level (asked refl)
-      (suffices_out floor.alive has h).1
+level_here true flor level has asked h =
+    at_most_trans (up_to level) flor.alive.exit_level has.exit_level (asked refl)
+      (suffices_out flor.alive has h).1
 level_here false _ level _ _ h =
     subst (λ (a : Alive). AtMost (up_to level) a.exit_level) (sym h) (at_most_unbounded (up_to level))
 
@@ -146,8 +146,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub alive_here : {G : Basics} (B : Budget) (stage : ℕ) (t : Thread)
       → FindsAlive G B stage
-      → Offers (needs_for B.wanted (own_floor B)) t
+      → Offers (needs_for B.wanted (own_flor B)) t
       → IsAlive stage t.alive
   alive_here B stage t met offers =
-      let own = (needs_for B.wanted (own_floor B)).alive in
+      let own = (needs_for B.wanted (own_flor B)).alive in
       still_alive stage own t.alive (suffices_out own t.alive offers.1).0 met.0.satisfied.fact.lower

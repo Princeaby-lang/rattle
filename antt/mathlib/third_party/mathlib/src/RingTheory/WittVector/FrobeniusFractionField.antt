@@ -26,7 +26,7 @@
 -- We approximately follow an approach sketched on MathOverflow:
 -- <https://mathoverflow.net/questions/62468/about-frobenius-of-witt-vectors>
 --
--- The result is a dependency for the proof of `WittVector.Isocrystal.classification`,
+-- The result is a dependency for the prof of `WittVector.Isocrystal.classification`,
 -- the classification of one-dimensional isocrystals over an algebraically closed field.
 
 from mathlib.Algebra.Arithmetic.FinPrelude use is_lt as Fin-is_lt
@@ -132,10 +132,10 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use
       degree-add-eq_left_of_degree-lt, degree-mul, degree-pow, degree-sub-eq_left_of_degree-lt
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, eval, eval-C, eval-X, eval-add, eval-mul, eval-pow, eval-sub
+      IsRot, eval, eval-C, eval-X, eval-add, eval-mul, eval-pow, eval-sub
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use «unfold»
 
 mod WellFounded where
   pub mod Nat where
@@ -153,7 +153,7 @@ pub mod WittVector where
   pub mod FractionRing where
     pub from mathlib.RingTheory.WittVector.Identities.WittVector.FractionRing use p_nonzero
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.Localization.FractionRing use FractionRing
 
   pub mod FractionRing where
@@ -169,7 +169,7 @@ pub mod WittVector where
       -- The goal is to turn `WittVector.witt_poly_prod n` into a univariate polynomial
       -- whose variable represents the `n`th coefficient of `x` in `x * a`.
 
-      -- The root of this polynomial determines the `n + 1`st coefficient of our solution.
+      -- The rot of this polynomial determines the `n + 1`st coefficient of our solution.
       unfoldable pub succ_nth_defining_poly :
           ⦃rk : CommRing k⦄ ⦃hp : Fact (Nat.Primeᵖ p)⦄ ⦃chkp : CharP k p⦄ (n : ℕ)
           (a₁ a₂ : WittVector p k) (bs : Fin (n + 1) → k)
@@ -212,19 +212,19 @@ pub mod WittVector where
       mod _ ⦃fk : Field k⦄ ⦃ack : IsAlgClosed k⦄ ⦃hp : Fact (Nat.Primeᵖ p)⦄ ⦃chkp : CharP k p⦄
           (n : ℕ) (a₁ a₂ : WittVector p k) (bs : Fin (n + 1) → k) (ha₁ : a₁.coeff 0 ≢ 𝟘)
           (ha₂ : a₂.coeff 0 ≢ 𝟘) where
-        pub root_exists : ∃ λ (b : k). Polynomial.IsRoot (succ_nth_defining_poly n a₁ a₂ bs) b
-        root_exists = IsAlgClosed.exists_root _ λ e.
+        pub rot_exists : ∃ λ (b : k). Polynomial.IsRot (succ_nth_defining_poly n a₁ a₂ bs) b
+        rot_exists = IsAlgClosed.exists_rot _ λ e.
             Nat.Prime.ne-zero Fact.out
               (Nat.cast-eq-zero.0 (rw (succ_nth_defining_poly-degree n a₁ a₂ bs ha₁ ha₂) at e))
 
         -- This is the `n + 1`st coefficient of our solution, projected from
-        -- `root_exists`.
+        -- `rot_exists`.
         unfoldable pub succ_nth_val : k
-        succ_nth_val = Classical.choose (in_exists root_exists)
+        succ_nth_val = Classical.chose (in_exists rot_exists)
 
-        pub succ_nth_val_spec : Polynomial.IsRoot (succ_nth_defining_poly n a₁ a₂ bs) succ_nth_val
+        pub succ_nth_val_spec : Polynomial.IsRot (succ_nth_defining_poly n a₁ a₂ bs) succ_nth_val
         unfolding succ_nth_val
-        succ_nth_val_spec = Classical.choose_spec (in_exists root_exists)
+        succ_nth_val_spec = Classical.chose_spec (in_exists rot_exists)
 
         pub succ_nth_val_spec' :
             succ_nth_val ^ p * a₁.coeff 0 ^ p ^ (n + 1)
@@ -234,7 +234,7 @@ pub mod WittVector where
               + a₂.coeff (n + 1) * bs (#' 0) ^ p ^ (n + 1)
               + nth_remainder p n bs (⇓ (truncate_fun (n + 1) a₂))
         unfolding succ_nth_defining_poly
-        succ_nth_val_spec' = key _ _ _ _ _ _ _ (Polynomial.IsRoot.unfold succ_nth_val_spec)
+        succ_nth_val_spec' = key _ _ _ _ _ _ _ (Polynomial.IsRot.unfold succ_nth_val_spec)
           where
             key : (s A B z q r t : k)
                 → Polynomial.eval s (𝐗 ^ p * 𝐂 A - 𝐗 * 𝐂 B + 𝐂 (z + q - r - t)) ≡ 𝟘
@@ -260,12 +260,12 @@ pub mod WittVector where
 
       -- The base case (0th coefficient) of our solution vector.
       unfoldable pub solution : (a₁ a₂ : WittVector p k) → k
-      solution a₁ a₂ = Classical.choose (enc (solution-pow a₁ a₂))
+      solution a₁ a₂ = Classical.chose (enc (solution-pow a₁ a₂))
 
       pub solution_spec :
           (a₁ a₂ : WittVector p k) → solution a₁ a₂ ^ (p - 1) ≡ a₂.coeff 0 / a₁.coeff 0
       unfolding solution
-      solution_spec a₁ a₂ = dec (Classical.choose_spec (enc (solution-pow a₁ a₂)))
+      solution_spec a₁ a₂ = dec (Classical.chose_spec (enc (solution-pow a₁ a₂)))
 
       pub solution_nonzero : {a₁ a₂ : WittVector p k} (ha₁ : a₁.coeff 0 ≢ 𝟘) (ha₂ : a₂.coeff 0 ≢ 𝟘)
           → solution a₁ a₂ ≢ 𝟘
@@ -353,7 +353,7 @@ pub mod WittVector where
     pub exists_frobenius_solution_FractionRing_aux :
         (m n : ℕ) (r' q' : WittVector p k) (hr' : r'.coeff 0 ≢ 𝟘) (hq' : q'.coeff 0 ≢ 𝟘)
         (hq : ℕ↑ p ^ n * q' ∈ (WittVector p k) ⁰)
-        → ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Root.FractionRing (WittVector p k)}
+        → ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Rot.FractionRing (WittVector p k)}
                 {L = Localization ((WittVector p k) ⁰)}
                 (frobenius_equiv p k) ⟧
               (⟦ algebra_map (WittVector p k) (Localization ((WittVector p k) ⁰)) ⟧
@@ -363,8 +363,8 @@ pub mod WittVector where
             * ⟦ algebra_map (WittVector p k) (Localization ((WittVector p k) ⁰)) ⟧
                 (frobenius_rotation {a₁ = r'} {a₂ = q'} hr' hq')
     exists_frobenius_solution_FractionRing_aux m n r' q' hr' hq' hq =
-        let A = algebra_map (WittVector p k) (Root.FractionRing (WittVector p k)) in
-        let f = RingHom.fun_like {α = WittVector p k} {β = Root.FractionRing (WittVector p k)} in
+        let A = algebra_map (WittVector p k) (Rot.FractionRing (WittVector p k)) in
+        let f = RingHom.fun_like {α = WittVector p k} {β = Rot.FractionRing (WittVector p k)} in
         let b = frobenius_rotation {a₁ = r'} {a₂ = q'} hr' hq' in
         let c0 : ⟦ RingHomClass.to_ring_hom {α = WittVector p k} {β = WittVector p k} ⦃flF = _⦄
                 ⦃rhF = _⦄ (frobenius_equiv p k) ⟧
@@ -378,7 +378,7 @@ pub mod WittVector where
               b
             ≡ ⟦ frobenius {R = k} {p = p} ⟧ b =
           c0 ∙ fun_ext⁻ (frobenius_equiv_apply p k) b in
-        let hE : ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Root.FractionRing (WittVector p k)}
+        let hE : ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Rot.FractionRing (WittVector p k)}
                 {L = Localization (WittVector p k ⁰)} (frobenius_equiv p k) ⟧
               (⟦ A ⟧ b)
             ≡ ⟦ A ⟧ (⟦ frobenius {R = k} {p = p} ⟧ b) =
@@ -390,7 +390,7 @@ pub mod WittVector where
         let hq0 : q' ≢ 𝟘 = λ h. hq' (rw h (zero-coeff p k 0)) in
         let hq'' : ⟦ A ⟧ q' ≢ 𝟘 = rw (map-zero ⦃flF = f⦄ A) at (
           Injective.ne
-            (IsFractionRing.injective (WittVector p k) (Root.FractionRing (WittVector p k))) hq0) in
+            (IsFractionRing.injective (WittVector p k) (Rot.FractionRing (WittVector p k))) hq0) in
         let e1 : ⟦ A ⟧ (ℕ↑ p ^ m * r') ≡ ℕ↑ p ^ m * ⟦ A ⟧ r' =
           map-mul A _ _
           ∙ ap (◌* ⟦ A ⟧ r')
@@ -399,14 +399,14 @@ pub mod WittVector where
           map-mul A _ _
           ∙ ap (◌* ⟦ A ⟧ q')
               (map-pow ⦃flF = f⦄ A _ n ∙ ap (λ x. x ^ n) (map-nat_cast ⦃flF = f⦄ A p)) in
-        ap₂ ◌*◌ hE (Root.FractionRing.mk-eq-div (WittVector p k) ∙ ap₂ ◌/◌ e1 e2)
+        ap₂ ◌*◌ hE (Rot.FractionRing.mk-eq-div (WittVector p k) ∙ ap₂ ◌/◌ e1 e2)
         ∙ fin _ _ _ _ _ hq'' (sym (map-mul A _ _) ∙ ap (λ x. ⟦ A ⟧ x) key ∙ map-mul A _ _)
         ∙ ap (◌* ⟦ A ⟧ b) (
             sym (
               zpow-sub₀ (WittVector.FractionRing.p_nonzero p k) (ℕ↑ m) (ℕ↑ n)
               ∙ ap₂ ◌/◌ (zpow-nat_cast _ m) (zpow-nat_cast _ n)))
       where
-        fin : (P Q R B Y : Root.FractionRing (WittVector p k)) (hQ : Q ≢ 𝟘) (h : Y * R ≡ Q * B)
+        fin : (P Q R B Y : Rot.FractionRing (WittVector p k)) (hQ : Q ≢ 𝟘) (h : Y * R ≡ Q * B)
             → Y * (P ^ m * R / (P ^ n * Q)) ≡ P ^ m / P ^ n * B
         fin P Q R B Y hQ h =
             let s : Y * (P ^ m * R / (P ^ n * Q)) ≡ P ^ m / P ^ n * (Y * R / Q) =
@@ -416,22 +416,22 @@ pub mod WittVector where
             ∙ ap (λ x. P ^ m / P ^ n * x) ((div-eq_iff hQ).1 (mul_comm Q B))
 
     pub exists_frobenius_solution_FractionRing :
-        {a : Root.FractionRing (WittVector p k)} (ha : a ≢ 𝟘)
-        → ∃ λ (b : Root.FractionRing (WittVector p k)).
+        {a : Rot.FractionRing (WittVector p k)} (ha : a ≢ 𝟘)
+        → ∃ λ (b : Rot.FractionRing (WittVector p k)).
           b ≢ 𝟘
           × ∃ λ (m : ℤ).
-            ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Root.FractionRing (WittVector p k)}
-                  {L = Root.FractionRing (WittVector p k)}
+            ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Rot.FractionRing (WittVector p k)}
+                  {L = Rot.FractionRing (WittVector p k)}
                   (frobenius_equiv p k) ⟧
                 b
               * a
             ≡ ℕ↑ p ^ m * b
     exists_frobenius_solution_FractionRing {a} ha =
-        let P : Root.FractionRing (WittVector p k) → Ω = λ x. ∃ᵖ λ b.
+        let P : Rot.FractionRing (WittVector p k) → Ω = λ x. ∃ᵖ λ b.
           b ≢ᵖ 𝟘
           ∧ᵖ ∃ᵖ λ (m : ℤ).
-            ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Root.FractionRing (WittVector p k)}
-                  {L = Root.FractionRing (WittVector p k)} (frobenius_equiv p k) ⟧
+            ⟦ IsFractionRing.ring_equiv_of_ring_equiv {K = Rot.FractionRing (WittVector p k)}
+                  {L = Rot.FractionRing (WittVector p k)} (frobenius_equiv p k) ⟧
                 b
               * x
             ≡ᵖ ℕ↑ p ^ m * b in
@@ -440,12 +440,12 @@ pub mod WittVector where
             let hr0 : r ≢ 𝟘 = λ h. out_false (
               hrq
               ⬝ in_eq (
-                  simp (h, Root.FractionRing.mk-eq-div (WittVector p k),
+                  simp (h, Rot.FractionRing.mk-eq-div (WittVector p k),
                     map-zero
                       ⦃flF = RingHom.fun_like {α = WittVector p k}
-                        {β = Root.FractionRing (WittVector p k)}⦄
+                        {β = Rot.FractionRing (WittVector p k)}⦄
                       _,
-                    zero-div {G₀ = Root.FractionRing (WittVector p k)} _))) in
+                    zero-div {G₀ = Rot.FractionRing (WittVector p k)} _))) in
             obtain₂ (exists_eq-pow-p-mul r hr0) λ m r' (hr', e). rw e (
               obtain₂ (exists_eq-pow-p-mul q (mem-non_zero_divisors_iff_ne-zero.0 hq))
                 λ n q' (hq', e').
@@ -456,19 +456,19 @@ pub mod WittVector where
                     e'
                     (λ hq.
                       in_ex
-                        (⟦ algebra_map (WittVector p k) (Root.FractionRing (WittVector p k)) ⟧
+                        (⟦ algebra_map (WittVector p k) (Rot.FractionRing (WittVector p k)) ⟧
                           (frobenius_rotation hr' hq'))
                         (in_and
                           (enc (
                             rw
                               (map-zero
                                 ⦃flF = RingHom.fun_like {α = WittVector p k}
-                                  {β = Root.FractionRing (WittVector p k)}⦄
+                                  {β = Rot.FractionRing (WittVector p k)}⦄
                                 _)
                               at
                               (Injective.ne
                                 (IsFractionRing.injective (WittVector p k)
-                                  (Root.FractionRing (WittVector p k)))
+                                  (Rot.FractionRing (WittVector p k)))
                                 (frobenius_rotation_nonzero {a₁ = r'} {a₂ = q'} hr' hq'))))
                           (in_ex (ℕ↑ m - ℕ↑ n) (
                             in_eq

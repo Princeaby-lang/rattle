@@ -7,15 +7,15 @@ from Prim.Native.Nat use log2, max, suc, zero, ℕ, ◌*◌, ◌-◌, ◌/◌, �
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use one-≤-cosh
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_10_near, ln_2_near
 from Rattle.core.specs.Numbers.Elementary.Functions use cosh, ln_10, ln_2, sinh
-from Rattle.rounding.crate.proofs.Balls use
-    Ball, Holds, above_lowest, add, ball, canceled, center, clearance, counts, exact, floored,
+from Rattle.rounding.crate.profs.Balls use
+    Ball, Holds, above_lowest, add, ball, canceled, center, clearance, counts, exact, flored,
     holds_add, holds_mul, holds_one, holds_opposite, holds_over, holds_zero, lowest, mul, opposite,
     over, size, unit, with_sign
-from Rattle.rounding.crate.proofs.Expansions use
+from Rattle.rounding.crate.profs.Expansions use
     Expands, Expansion, Picks, added, expands_constant, expands_quotient, expands_scaled,
     expands_sum, expands_taylor, holds_added, holds_hull, hull, quotient, same_value, scaled, sum,
     taylor
-from Rattle.rounding.crate.proofs.Lines use order
+from Rattle.rounding.crate.profs.Lines use order
 from RattleFloats.Solve.Real use
     alike, atom, follows, lin, multiple, of_≡, ring, square, to_≡, ◌&◌, ◌✕◌
 from reals.Analysis.Exp use exp, exp-add, exp-neg, exp_remainder
@@ -30,7 +30,7 @@ from reals.Field.CompleteField use
 from reals.Field.Size use whole-suc, ≤±-mul, ≤±_cancel
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use ℚ, ◌//◌
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -76,13 +76,13 @@ waved (suc (suc k)) b = opposite (waved k b)
 
 abbrev power_at : (halvings : ℕ) → Ball → Ball
 power_at zero a = added (taylor each 7 one a)
-power_at (suc n) a = let root = power_at n (over a 2) in mul root root
+power_at (suc n) a = let rot = power_at n (over a 2) in mul rot rot
 
 mod _ (degree : ℕ) where
   abbrev exponential : (factor a h : Ball) → Expansion
   exponential factor a h = taylor each degree (mul factor (power_at (log2 (size a) - 246) a)) h
 
-  abbrev hyperbolic : (is_sine : Bool) (a h : Ball) → Expansion
+  abbrev hyperbolic : (is_sine : Bol) (a h : Ball) → Expansion
   hyperbolic is_sine a h =
       sum (exponential (exact (unit / 2)) a h)
         (exponential (with_sign is_sine (exact (unit / 2))) (opposite a) (opposite h))
@@ -165,11 +165,11 @@ at_end p f x h =
 holds_power : (n : ℕ) (a : Ball) (x : ℝ) → Holds a x → Holds (power_at n a) (exp x)
 holds_power zero a x h = at_end _ exp x (expands_taylor exp 7 picks_each exp_remainder holds_one h)
 holds_power (suc n) a x h =
-    let root =
+    let rot =
       holds_power n (over a 2) (½ *ℝ x)
         (holds_over 2 _ omega (lin h (reify atom) unfold follows in tt)) in
     let same : ½ *ℝ x +ℝ ½ *ℝ x ≡ x = ring (reify atom) unfold alike in tt in
-    subst (Holds (power_at (suc n) a)) (sym (exp-add _ _) ∙ ap exp same) (holds_mul root root)
+    subst (Holds (power_at (suc n) a)) (sym (exp-add _ _) ∙ ap exp same) (holds_mul rot rot)
 
 holds_wave : {pick : ℕ → Ball → Ball} {c : ℕ → ℚ} (f : ℝ → ℝ) {a : Ball} {x : ℝ}
     → Picks pick c
@@ -315,7 +315,7 @@ mod _ (n : ℕ) {s : ℝ} (inside : In 𝟘 𝟙 s) where
       holds least positive h = canceled least _ _ positive (
           lin
             (h
-              & floored (unit * unit) least positive
+              & flored (unit * unit) least positive
               & multiple (whole least) (of_≡ (whole-suc (unit * unit / least))))
             (reify atom) unfold follows in tt)
 

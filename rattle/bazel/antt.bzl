@@ -31,7 +31,7 @@ def _library_impl(ctx):
         executable = ctx.executable._check,
         arguments = [arguments],
         inputs = depset(transitive = [sources, below]),
-        tools = [ctx.executable._antt, ctx.file._lay_out],
+        tols = [ctx.executable._antt, ctx.file._lay_out],
         outputs = [checked],
         execution_requirements = {"cpu:%d" % ctx.attr.jobs: ""},
         use_default_shell_env = True,

@@ -19,29 +19,29 @@ from RattleLanguage.Operators use
     binary_mode, binary_value, cast_value, funnel_value, mul_add_value, reinterpreted_value,
     rounded_value, saturated_value, truncated_value, unary_mode, unary_value, wide_values
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     FunctionRef, Intrinsic, Mode, Place, Rvalue, Ty, addr, address_of, align_of, any_nan, binary,
-    bit_cast, c_function_pointer, cast, choose_bits, const_value, construct, deref, distance,
+    bit_cast, c_function_pointer, cast, chose_bits, const_value, construct, deref, distance,
     element_of, extract, field_of, function_pointer, funnel_shl, funnel_shr, further, intrinsic,
     load, mul_add, offset, operand, rounding_cast, saturating_cast, size_of, static_pointer,
     table_pointer, transmute, truncating_cast, unaligned, unary, variant_at, variant_of, wide,
     with_addr
 from RattleLanguage.Types use
-    Concrete, Declarations, array_of, as_const, instance_of, lookup, maybe_uninit_of, scalar,
+    Concrete, Declarations, array_of, as_const, instance_of, lokup, maybe_uninit_of, scalar,
     simd_of, variants_of
 from RattleLanguage.Value use Pointer, Value, aggregate, eqb_IntTy, from_values, has_nan, ptr
 from RattleMirOptimizer.Copying use is_pure, is_pure_intrinsic
-from RattleMirOptimizer.Operands use root_type
-from RattleMirOptimizer.Proofs.Refinement use drop_choice, drop_op, refines_fault, refines_pure
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Setting, is_optional
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Operands use rot_type
+from RattleMirOptimizer.Profs.Refinement use drop_choice, drop_op, refines_fault, refines_pure
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Setting, is_optional
+from RattleMirOptimizer.Profs.Renaming use
     Kept, kept_after, kept_bind, kept_found, kept_then, or_overflow, unchanged, was_faulty
-from RattleTrees.Node use Arity, Choice, choose, fault, fin, op, ret, ω
+from RattleTrees.Node use Arity, Choice, chose, fault, fin, op, ret, ω
 from RattleTrees.Tree use pure
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -148,7 +148,7 @@ field_found declarations f (instance_of id arguments) _ variant index field p q 
     each_found f types own found index field has_field
 field_found _ _ _ shape _ _ _ p _ = absurd (none-ne-some shape p)
 
-abbrev pub is_quiet : Option Action → Bool
+abbrev pub is_quiet : Option Action → Bol
 is_quiet (some (op (inl o) _)) = is_optional o
 is_quiet (some (op (inr _) _)) = false
 is_quiet _ = true
@@ -184,7 +184,7 @@ quiet_layout : (it : Option Layout) {f : Layout → Option Action}
 quiet_layout (some layout) _ next = next layout
 quiet_layout none p _ = absurd (false≢true p)
 
-pub quiet_if : (test : Bool) {action : Option Action} → Quiet action → Quiet (cond test action none)
+pub quiet_if : (test : Bol) {action : Option Action} → Quiet action → Quiet (cond test action none)
 quiet_if true h = h
 quiet_if false _ = quiet refl
 
@@ -217,7 +217,7 @@ mod _ (context : Context) (locals : Locals) where
                       found))
 
   quiet_place : (place : Place)
-      → is_some (type_layout context (root_type place)) ≡ true
+      → is_some (type_layout context (rot_type place)) ≡ true
       → (next : Pointer → Concrete → Option Action) → LaidOut next
       → Quiet (with_place context locals place next)
   quiet_place (deref source ty) p _ next =
@@ -262,7 +262,7 @@ mod _ (context : Context) (locals : Locals) where
 
   quiet_select : (ty : Ty) (values : List Value)
       → Quiet (intrinsic_action context (Intrinsic.select ty) values)
-  quiet_select ty [ Value.bool _, a, b ] =
+  quiet_select ty [ Value.bol _, a, b ] =
       quiet_if (has_type context a ty && has_type context b ty) (quiet refl)
   quiet_select _ _ = quiet refl
 
@@ -276,7 +276,7 @@ mod _ (context : Context) (locals : Locals) where
   ])
   quiet_repeat _ _ = quiet refl
 
-  quiet_either : (test : Bool) {a b : Option Action} → Quiet a → Quiet b → Quiet (cond test a b)
+  quiet_either : (test : Bol) {a b : Option Action} → Quiet a → Quiet b → Quiet (cond test a b)
   quiet_either true h _ = h
   quiet_either false _ h = h
 
@@ -322,7 +322,7 @@ mod _ (context : Context) (locals : Locals) where
   pure_is_quiet (bit_cast s t a) _ = quiet_value (cast_by context locals reinterpreted_value s t a)
   pure_is_quiet (rounding_cast mode s t a) _ =
       quiet_in mode (cast_by context locals (rounded_value mode) s t a)
-  pure_is_quiet (choose_bits format a) _ =
+  pure_is_quiet (chose_bits format a) _ =
       quiet_after (read_as context locals (Ty.maybe_nan format) a) λ value _. quiet_bits value
   pure_is_quiet (construct ty _ fields) _ =
       quiet_after (concrete context ty)
@@ -349,9 +349,9 @@ mod _ (context : Context) (locals : Locals) where
       quiet_layout (layout_of context.declarations own)
         ((λ i. is_some (bind (sym found i) (layout_of context.declarations))) ∙ p) λ _. quiet refl
   pure_is_quiet (const_value index) _ =
-      quiet_after (bind (lookup context.environment index) as_const) λ _ _. quiet refl
+      quiet_after (bind (lokup context.environment index) as_const) λ _ _. quiet refl
   pure_is_quiet (table_pointer index) _ =
-      quiet_after (lookup context.environment index) λ _ _. quiet refl
+      quiet_after (lokup context.environment index) λ _ _. quiet refl
   pure_is_quiet (function_pointer (FunctionRef.function id arguments)) _ =
       quiet_after (read_callee context locals (FunctionRef.function id arguments)) λ _ _. quiet refl
   pure_is_quiet (c_function_pointer _) _ = quiet refl
@@ -381,7 +381,7 @@ mod _ (setting : Setting) where
   skip_quiet none _ = refines_fault
   skip_quiet (some (ret value)) _ = refines_pure tt value tt
   skip_quiet (some fault) _ = refines_fault
-  skip_quiet (some (choose arity next)) _ =
+  skip_quiet (some (chose arity next)) _ =
       drop_choice arity _ (any_choice arity) (skip_result (next (any_choice arity)))
   skip_quiet (some (op (inl o) next)) h = drop_op o h.out λ answer. skip_result (next answer)
   skip_quiet (some (op (inr _) _)) h = absurd (false≢true h.out)

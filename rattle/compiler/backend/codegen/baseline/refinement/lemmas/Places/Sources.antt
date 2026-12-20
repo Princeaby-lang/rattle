@@ -25,7 +25,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     kept_as, kept_for, kept_is_housed, lent_has_none, loan_at, local_is_own, local_place,
     source_cases
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, effective-home, found_is_housed, local_place-as, place_has_room,
+    can_read_private, effective-home, found_is_housed, local_place-as, place_has_rom,
     place_is_inside, places_are_apart, written_is_housed
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_find_local
 from Rattle.x64_refinement.specs.Lemmas.Reprs use HasRepr, repr_of_type
@@ -35,13 +35,13 @@ from Rattle.x64_refinement.specs.Lemmas.Values use holds_moves, value_size
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, end_of
 from RattleLanguage.Syntax use Local, Operand, constant, copy
 from RattleLanguage.Value use Value, has_nan
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -108,17 +108,17 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
       let held = frame.has_values local value is_set in
       let is_housed = kept_is_housed this.plan local is_there in
       let same = own_start scope local (is_unlent this.plan is_housed) in
-      let room = place_has_room frame local value held.can_hold is_housed in
+      let rom = place_has_rom frame local value held.can_hold is_housed in
       record {
         holds = rw same (held.holds is_there);
-        is_inside = omega only (same, room, bounds this);
+        is_inside = omega only (same, rom, bounds this);
         is_own = λ a inside.
             let (is_ours, _, region) =
               local_is_own scope local a
-                (in_range_of (local_place scope local) a (omega only (inside, same, room))) in
+                (in_range_of (local_place scope local) a (omega only (inside, same, rom))) in
             (is_ours, region);
         is_apart = λ other differs.
-            grind_qf only (same, room.0, places_are_apart frame other local differs);
+            grind_qf only (same, rom.0, places_are_apart frame other local differs);
       }
 
   pub either_source :
@@ -355,7 +355,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       run_write at to ready target (constant ty bits) value code is_set is_hidden target_base
         can_write is_clear (λ _ never. absurd (cc only never)) rest
 
--- Code that writes a local from the frame serves too.
+-- Code that writes a local from the frame serves to.
 pub written_alike :
     {linked : Linked} {this : Activation linked} (scope : Scope this) {at : Placement}
     {target : Address} {from to : ℕ} (source : Operand)

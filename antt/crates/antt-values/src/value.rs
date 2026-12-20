@@ -15,7 +15,7 @@ use std::cell::Cell;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Val(pub u64);
 
-/// The low bits tell objects apart too, for a table that goes by them.
+/// The low bits tell objects apart to, for a table that goes by them.
 impl std::hash::Hash for Val {
     #[inline(always)]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
@@ -82,7 +82,7 @@ macro_rules! kinds {
 
 impl Kind {
     #[inline(always)]
-    pub fn is_closure(self) -> bool {
+    pub fn is_closure(self) -> bol {
         use Kind::*;
         matches!(self, Clo | Line | Cases | RecTy | Ext | Pi | Thunk | Unmet)
     }
@@ -131,7 +131,7 @@ kinds! {
     /// [value]
     InS => Obj,
     /// [φ]
-    ProofSort => Obj,
+    ProfSort => Obj,
     /// [r, s], [φ, ψ], [φ, ψ]
     CofEq => Obj,
     CofAnd => Obj,
@@ -317,25 +317,25 @@ impl Val {
 
     /// Forcing may change it.
     #[inline(always)]
-    pub fn waits(self) -> bool {
+    pub fn waits(self) -> bol {
         self.0 & 25 == 24
     }
 
     /// A variable or another stuck value.
     #[inline(always)]
-    pub fn stuck(self) -> bool {
+    pub fn stuck(self) -> bol {
         self.0 & 29 == 20
     }
 
     /// Stuck, with a blank in it, so that it may have come to something since.
     #[inline(always)]
-    pub fn stale(self) -> bool {
+    pub fn stale(self) -> bol {
         self.0 & (31 | META) == Tag::Ne as u64 | META
     }
 
     /// A blank occurs, or did.
     #[inline(always)]
-    pub fn meta(self) -> bool {
+    pub fn meta(self) -> bol {
         self.0 & (1 | META) == META
     }
 
@@ -348,7 +348,7 @@ impl Val {
         Val::imm(Imm::CofVar, x)
     }
 
-    pub fn neutral(self) -> bool {
+    pub fn neutral(self) -> bol {
         self.tag() >= Tag::Var
     }
 
@@ -465,7 +465,7 @@ impl<'h> Run<'h> {
         self.0.len()
     }
 
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(self) -> bol {
         self.0.is_empty()
     }
 
@@ -485,7 +485,7 @@ impl<'h> Run<'h> {
         self.iter().collect()
     }
 
-    pub fn same(self, other: Run) -> bool {
+    pub fn same(self, other: Run) -> bol {
         self.len() == other.len() && self.iter().eq(other.iter())
     }
 }

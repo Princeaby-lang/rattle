@@ -63,7 +63,7 @@ write_program() {
 for depth in 12 160; do
   write_program $depth > app.rt
   other=$((depth + 1))
-  refuses 'nests too deeply' $((depth - 1)) object --baseline app.rt
+  refuses 'nests to deeply' $((depth - 1)) object --baseline app.rt
 
   step $depth mir mir app.rt
   step $depth object object --baseline app.rt
@@ -105,7 +105,7 @@ for depth in 12 160; do
   exit_with 7 ./*.exe
 done
 
-# This program builds a type of depth 300 as it runs, and overflows if that is too deep.
+# This program builds a type of depth 300 as it runs, and overflows if that is to deep.
 core=$here/../../library/core/src/lib.rt
 "$rattle" interface --library-crates core --crate-name core --output core.rti "$core"
 while read -r depth outcome; do

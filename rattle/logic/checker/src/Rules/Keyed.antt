@@ -6,13 +6,13 @@
 -- Finding, adding and removing one take logarithmic time, and a few values are just a list.
 
 from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌*◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 
 -- ---- Lists, where the first value of a number counts
 
-abbrev pub is_in_list : {A : Type 0} → List (ℕ × A) → ℕ → Bool
+abbrev pub is_in_list : {A : Type 0} → List (ℕ × A) → ℕ → Bol
 is_in_list [] _ = false
 is_in_list (y ∷ rest) x = cond (eqb x y.0) true (is_in_list rest x)
 
@@ -24,11 +24,11 @@ abbrev pub list_without : {A : Type 0} → ℕ → List (ℕ × A) → List (ℕ
 list_without _ [] = []
 list_without x (y ∷ rest) = cond (eqb x y.0) (list_without x rest) (y ∷ list_without x rest)
 
-abbrev pub those_with : {A : Type 0} → (ℕ → Bool) → List (ℕ × A) → List (ℕ × A)
+abbrev pub those_with : {A : Type 0} → (ℕ → Bol) → List (ℕ × A) → List (ℕ × A)
 those_with _ [] = []
 those_with test (y ∷ rest) = cond (test y.0) (y ∷ those_with test rest) (those_with test rest)
 
-abbrev pub has_at_most : {A : Type 0} → ℕ → List A → Bool
+abbrev pub has_at_most : {A : Type 0} → ℕ → List A → Bol
 has_at_most _ [] = true
 has_at_most zero (_ ∷ _) = false
 has_at_most (suc count) (_ ∷ rest) = has_at_most count rest
@@ -37,20 +37,20 @@ has_at_most (suc count) (_ ∷ rest) = has_at_most count rest
 
 pub data Keyed (A : Type 0) : Type 0 where
   -- It is counted again once this many have been added.
-  few : (room : ℕ) → List (ℕ × A) → Keyed A
+  few : (rom : ℕ) → List (ℕ × A) → Keyed A
   -- The bit is a power of two. The first part has the numbers that lack it.
   parted : (bit : ℕ) (lacking having : Keyed A) → Keyed A
 
-abbrev pub lacks : (bit x : ℕ) → Bool
+abbrev pub lacks : (bit x : ℕ) → Bol
 lacks bit x = eqb (bit_and x bit) 0
 
--- The only list where the number is looked for.
+-- The only list where the number is loked for.
 abbrev pub list_for : {A : Type 0} → Keyed A → ℕ → List (ℕ × A)
 list_for (few _ all) _ = all
 list_for (parted bit lacking having) x = cond (lacks bit x) (list_for lacking x) (list_for having x)
 
 abbrev pub without : {A : Type 0} → ℕ → Keyed A → Keyed A
-without x (few room all) = few room (list_without x all)
+without x (few rom all) = few rom (list_without x all)
 without x (parted bit lacking having) =
     cond (lacks bit x) (parted bit (without x lacking) having)
       (parted bit lacking (without x having))
@@ -63,10 +63,10 @@ parted_if_long bit all = cond (has_at_most 8 all) (short all) (
     parted bit (short (those_with (lacks bit) all))
       (short (those_with (λ x. not (lacks bit x)) all)))
 
--- A list that gets too long is parted by `next_bit`.
+-- A list that gets to long is parted by `next_bit`.
 abbrev pub with_below : {A : Type 0} (next_bit : ℕ) → ℕ × A → Keyed A → Keyed A
 with_below next_bit y (few zero all) = parted_if_long next_bit (y ∷ list_without y.0 all)
-with_below _ y (few (suc room) all) = few room (y ∷ list_without y.0 all)
+with_below _ y (few (suc rom) all) = few rom (y ∷ list_without y.0 all)
 with_below _ y (parted bit lacking having) =
     cond (lacks bit y.0) (parted bit (with_below (bit * 2) y lacking) having)
       (parted bit lacking (with_below (bit * 2) y having))
@@ -79,7 +79,7 @@ keyed [] = short []
 keyed (y ∷ rest) = with_entry y (keyed rest)
 
 abbrev pub in_each_list : {A : Type 0} → (List (ℕ × A) → List (ℕ × A)) → Keyed A → Keyed A
-in_each_list change (few room all) = few room (change all)
+in_each_list change (few rom all) = few rom (change all)
 in_each_list change (parted bit lacking having) =
     parted bit (in_each_list change lacking) (in_each_list change having)
 

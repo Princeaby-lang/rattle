@@ -5,10 +5,10 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.format.specs.Parser use
-    Parser, Turn, again, and_then, at_most, done, expect, fail, loop, next, pure, require, times,
+    Parser, Turn, again, and_then, at_most, done, expect, fail, lop, next, pure, require, times,
     if◌then◌else◌, ◌<|>◌, ◌>>=◌, ◌leaving◌
 from native.List use drop, drop-drop, get_elem?, get_or, length, length-drop
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -31,7 +31,7 @@ mod _ {A : Type 0} {result : Option A} {rest : List ℕ} {d : Option (A × List 
     pub err : result ≡ none → and_then d K ≡ none
     err is = ap (λ e. and_then e K) (failed call is)
 
-mod _ {X : Type 0} {c : Bool} {x y : X} where
+mod _ {X : Type 0} {c : Bol} {x y : X} where
   unfolding if◌then◌else◌
 
   pub yes : c ≡ true → (if c then x else y) ≡ x
@@ -47,7 +47,7 @@ unfolding and_then
 then_gave none _ _ is = absurd cc
 then_gave (some p) _ _ is = (p.0, p.1, refl, is)
 
-pub held : {c : Bool} {result : Option Unit} {it : Unit}
+pub held : {c : Bol} {result : Option Unit} {it : Unit}
     → ((input : List ℕ) → result leaving input ≡ require c input)
     → result ≡ some it
     → c ≡ true
@@ -100,7 +100,7 @@ mod _ {A : Type 0} where
   takes-fail = record { after = λ input found is. absurd cc }
 
   pub takes-if :
-      {n : ℕ} (c : Bool) {p q : Parser A} → Takes n p → Takes n q → Takes n (if c then p else q)
+      {n : ℕ} (c : Bol) {p q : Parser A} → Takes n p → Takes n q → Takes n (if c then p else q)
   unfolding if◌then◌else◌
   takes-if true it _ = it
   takes-if false _ it = it
@@ -132,7 +132,7 @@ takes-next = record { after = by }
     by [] found is = absurd cc
     by (x ∷ rest) found is = (1, omega, omega, cc)
 
-pub takes-require : (c : Bool) → Takes 0 (require c)
+pub takes-require : (c : Bol) → Takes 0 (require c)
 takes-require c = takes-if c takes-pure takes-fail
 
 pub takes-expect : (word : List ℕ) → Takes 0 (expect word)
@@ -141,49 +141,49 @@ takes-expect [] = takes-pure
 takes-expect (x ∷ word) =
     takes-less (takes-bind takes-next λ _. takes-bind (takes-require _) λ _. takes-expect word)
 
--- ---- loops
+-- ---- lops
 
 mod _ {S : Type 0} (step : S → Parser (Turn S)) where
   unfolding at_most and_then
 
-  pub takes-loop : ((s : S) → Takes 1 (step s)) → (s : S) → Takes 0 (loop step s)
-  takes-loop each s = record { after = λ input. (by (suc (length input)) (again s)).after input }
+  pub takes-lop : ((s : S) → Takes 1 (step s)) → (s : S) → Takes 0 (lop step s)
+  takes-lop each s = record { after = λ input. (by (suc (length input)) (again s)).after input }
     where
       by : (turns : ℕ) (t : Turn S) → Takes 0 (at_most step turns t)
       by _ (done s) = takes-pure
       by zero (again s) = takes-fail
       by (suc turns) (again s) = takes-less (takes-bind (each s) (by turns))
 
-  -- The invariant of a `loop`: from here, with turns to spare, it gives the answer.
-  pub record Looping (s : S) (input : List ℕ) (answer : Option (S × List ℕ)) : Type 0 where
+  -- The invariant of a `lop`: from here, with turns to spare, it gives the answer.
+  pub record Loping (s : S) (input : List ℕ) (answer : Option (S × List ℕ)) : Type 0 where
     turns : ℕ
     enough : length input ≤ turns
     gives : and_then (step s input) (at_most step turns) ≡ answer
 
-  pub loop-starts : (s : S) (input : List ℕ) → Looping s input (loop step s input)
-  loop-starts s input = record { turns = length input; enough = omega; gives = refl }
+  pub lop-starts : (s : S) (input : List ℕ) → Loping s input (lop step s input)
+  lop-starts s input = record { turns = length input; enough = omega; gives = refl }
 
-  mod _ {s : S} {input : List ℕ} {answer : Option (S × List ℕ)} (it : Looping s input answer) where
+  mod _ {s : S} {input : List ℕ} {answer : Option (S × List ℕ)} (it : Loping s input answer) where
     unfolding ◌leaving◌
 
-    pub loop-fails : {rest : List ℕ} → step s input ≡ none → none leaving rest ≡ answer
-    loop-fails is = rw is at it.gives
+    pub lop-fails : {rest : List ℕ} → step s input ≡ none → none leaving rest ≡ answer
+    lop-fails is = rw is at it.gives
 
-    pub loop-ends :
+    pub lop-ends :
         {t : S} {rest : List ℕ} → step s input ≡ some (done t, rest) → some t leaving rest ≡ answer
-    loop-ends is = rw is at it.gives
+    lop-ends is = rw is at it.gives
 
-    pub loop-turns : {t : S} {rest : List ℕ}
+    pub lop-turns : {t : S} {rest : List ℕ}
         → Takes 1 (step s)
         → step s input ≡ some (again t, rest)
-        → Looping t rest answer × length rest < length input
-    loop-turns {t} {rest} takes is =
+        → Loping t rest answer × length rest < length input
+    lop-turns {t} {rest} takes is =
         let fewer = shorter (takes.after input _ is) in
         (by it.turns (omega it.enough) (rw is at it.gives), fewer)
       where
         by : (turns : ℕ)
             → length rest < turns
             → at_most step turns (again t) rest ≡ answer
-            → Looping t rest answer
+            → Loping t rest answer
         by zero few _ = absurd omega
         by (suc turns) few gives = record { turns = turns; enough = omega; gives = gives }

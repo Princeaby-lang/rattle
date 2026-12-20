@@ -46,9 +46,9 @@ from Rattle.o3_interface.specs.Lowered use MirState
 use Rattle.wide_run.specs.Run as Machine
 from RattleLanguage.Bytes use Bytes, from_offset
 from RattleLists.Cases use by_test
-from native.Bool use all_below_of_forall, eqb, ltb
+from native.Bol use all_below_of_forall, eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -75,7 +75,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Machine.Bytes) where
         subst⁻¹ (λ part. Spells it now value count part regs bytes)
           (offset_twice first second both image sum)
 
-    extended_in_one : (is_signed : Bool)
+    extended_in_one : (is_signed : Bol)
         → SpellsExtended it now value count is_signed
             (from_offset second (from_offset first image))
             regs bytes
@@ -123,7 +123,7 @@ HoldsWhole l whole it now asked = Holds it now l whole asked.0 asked.1
 -- ## Bytes of words
 
 mod _ (l : Lowerer) (whole : Datum) (there : IsThere l whole) (form : whole.ty.form ≡ Form.Words)
-    (offset width : ℕ) (is_signed : Bool)
+    (offset width : ℕ) (is_signed : Bol)
     (fits : (0 < width) × (width ≤ 8) × (offset + width ≤ whole.ty.size)) where
   abbrev pub Takes : (new : Lowerer) (result : ℕ) → Type 1
   Takes new result = Runs l new NoVariable λ it known now.
@@ -152,7 +152,7 @@ mod _ (l : Lowerer) (whole : Datum) (there : IsThere l whole) (form : whole.ty.f
       learns_nothing l λ it now asked regs bytes holds.
         let (own, has, each) = spells_first 8 (omega only all) it now asked regs bytes holds in
         let same : 8 * (offset / 8) ≡ offset = omega only start in
-        let extended : (which : Bool)
+        let extended : (which : Bol)
             → IsWhole Form.Unsigned 8 (from_offset offset asked.1)
             → IsExtended (cond which sign zeros) 8 own =
           elim [
@@ -167,7 +167,7 @@ mod _ (l : Lowerer) (whole : Datum) (there : IsThere l whole) (form : whole.ty.f
           ] in
         rw all (own, has, rw same at each, λ _. extended is_signed))
 
-  mod _ (first : Builder) (start count : ℕ) (signed : Bool) (low : ℕ)
+  mod _ (first : Builder) (start count : ℕ) (signed : Bol) (low : ℕ)
       (is_start : start ≡ offset % 8)
       (short : (0 < count) × (count ≤ width) × (start + count ≤ 8)) where
     takes_low :

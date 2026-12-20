@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Cost guard: a definition by clauses with an EXACT deep split, the n+1 clauses `t z`, `t (s z)`, …, `t (sⁿ y)`: what
-//! compiling it and matches §13's check of its clauses cost. Two bounds: on the steps, and a loose backstop on processor time at
+//! compiling it and matches §13's check of its clauses cost. Two bounds: on the steps, and a lose backstop on processor time at
 //! n = 200 for work the step count does not see.
 //! A second test doubles n and asks that the check's
 //! steps grow no faster than the text.
@@ -76,7 +76,7 @@ fn an_exact_deep_split_is_compiled_and_checked_at_a_bounded_cost() {
         );
         assert!(
             elapsed.as_secs() < 30,
-            "[needs a calm machine] an exact split 200 deep took {elapsed:?} of processor time: uncounted work in the clause compiler or in its check has grown"
+            "[needs a calm machine] an exact split 200 deep tok {elapsed:?} of processor time: uncounted work in the clause compiler or in its check has grown"
         );
     });
 }

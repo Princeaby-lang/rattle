@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops over items whose narrow fields all go through like lines, in place. A fast loop takes as
+//! Lops over items whose narrow fields all go through like lines, in place. A fast lop takes as
 //! many items in a turn as fill whole registers, and `sink::merged` then works on their words.
 
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::unroll::counted::Tables;
 use crate::unroll::measure::def;
@@ -23,7 +23,7 @@ const MAX_LINES: u32 = 6;
 const WIDE: u32 = 32;
 
 /// Whether `sink::merged` does it to fields of this width.
-fn is_on_words(op: BinOp, w: Width) -> bool {
+fn is_on_words(op: BinOp, w: Width) -> bol {
     match op {
         BinOp::Add | BinOp::Sub | BinOp::And | BinOp::Or | BinOp::Xor => true,
         BinOp::Mul => w != Width::W8,
@@ -75,8 +75,8 @@ fn alike(a: Inst, b: Inst, w: Width) -> Option<(Operand, Operand)> {
 type Field = (Addr, Operand);
 
 /// Whether like lines make the two words of what lies where they are stored.
-fn go_alike(f: &Func, t: &Tables, w: Width, first: Field, other: Field) -> bool
-    requires { Good f.now }
+fn go_alike(f: &Func, t: &Tables, w: Width, first: Field, other: Field) -> bol
+    requires { God f.now }
 {
     let (mut a, mut b) = (first.1, other.1);
     for counter in 0..MAX_LINES {
@@ -95,13 +95,13 @@ fn go_alike(f: &Func, t: &Tables, w: Width, first: Field, other: Field) -> bool
     false
 }
 
-fn is_at(a: Addr, b: Addr) -> bool {
+fn is_at(a: Addr, b: Addr) -> bol {
     same_start(a, b) && a.disp == b.disp
 }
 
 /// Whether a line moves the start of the address on by that much.
-fn steps(f: &Func, rows: Run, first: Addr, bytes: u32) -> bool
-    requires { Good f.now × Within_ rows f.now.ninsts }
+fn steps(f: &Func, rows: Run, first: Addr, bytes: u32) -> bol
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     let (Base::Reg { reg: start }, Index::None) = (first.base, first.index) else {
         return false;
@@ -126,7 +126,7 @@ fn steps(f: &Func, rows: Run, first: Addr, bytes: u32) -> bool
 
 /// How many turns fill whole registers, or 0. The fields must fill the item, in their order.
 pub fn turns(f: &Func, t: &Tables, rows: Run) -> u32
-    requires { Good f.now × Within_ rows f.now.ninsts }
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     let mut first: Option<Field> = None;
     let (mut fields, mut bytes) = (0u32, 0u32);
@@ -163,8 +163,8 @@ pub fn turns(f: &Func, t: &Tables, rows: Run) -> u32
     }
 }
 
-/// Such a loop is likely to be as long each time, and its products may share registers.
-pub fn multiplies_floats(f: &Func, insts: Run) -> bool {
+/// Such a lop is likely to be as long each time, and its products may share registers.
+pub fn multiplies_floats(f: &Func, insts: Run) -> bol {
     let rows = f.insts.iter().skip(insts.first as usize);
     rows.take(insts.len as usize).any(|line| {
         matches!(

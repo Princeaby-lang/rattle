@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Expressions don't look at ids.
+-- Expressions don't lok at ids.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleDenotation.Context use
-    Action, Context, as_bits, as_bool, as_number, as_pointer, concrete, gives, has_type, performs,
+    Action, Context, as_bits, as_bol, as_number, as_pointer, concrete, gives, has_type, performs,
     type_layout, usize_value, with_layout
 from RattleDenotation.Expressions use
-    Locals, any_pointer, as_witness, callee_too_deep, cast_by, evaluate, gives_in, needed_align,
-    offset_by, part_too_deep, read, read_any, read_as, read_callee, read_generic, read_known,
-    read_pointee, unless_too_deep, with_bits, with_field, with_place
+    Locals, any_pointer, as_witness, callee_to_deep, cast_by, evaluate, gives_in, needed_align,
+    offset_by, part_to_deep, read, read_any, read_as, read_callee, read_generic, read_known,
+    read_pointee, unless_to_deep, with_bits, with_field, with_place
 from RattleDenotation.Intrinsics use
     as_c_callee, as_callee, as_word, atomic_layout, atomically, fetched, in_one_block,
     intrinsic_action, moved_by
@@ -30,40 +30,40 @@ from RattleLanguage.Options use bind, only_if, repeat, traverse
 from RattleLanguage.Syntax use
     BinaryOp, FunctionRef, GenericArg, IntTy, Intrinsic, Local, Mode, Operand, Ordering, Place,
     Rvalue, Ty, addr, address_of, align_from, align_of, any_nan, atomic_load, atomic_store, binary,
-    bit_cast, black_box, c_function_pointer, can_fetch, cast, choose_bits, compare_exchange,
+    bit_cast, black_box, c_function_pointer, can_fetch, cast, chose_bits, compare_exchange,
     const_value, constant, construct, copy, deref, distance, element_of, expose_provenance, extract,
     fence, fetch, field_of, from_table, function, function_pointer, funnel_shl, funnel_shr, further,
     indirect, indirect_c, intrinsic, is_same, known, load, map_pages, method, mul_add, offset,
     operand, prefetch, remap_pages, rounding_cast, saturating_cast, select, size_from, size_of,
-    spawn, spin_loop, static_pointer, swap, system_call, table_part, table_pointer,
+    spawn, spin_lop, static_pointer, swap, system_call, table_part, table_pointer,
     thread_local_pointer, transmute, truncating_cast, type_overflow, u32, u64, unaligned, unary,
     unmap_pages, variant_at, variant_of, wait, wake, wide, with_addr, with_exposed_provenance
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use
     Concrete, array_of, instantiate, maybe_uninit_of, scalar, simd_of, variants_of
 from RattleLanguage.Value use
-    BlockId, Pointer, Provenance, Value, Values, aggregate, any_bytes, bool, byte, from_values,
+    BlockId, Pointer, Provenance, Value, Values, aggregate, any_bytes, bol, byte, from_values,
     has_nan, have_nan, int, maybe_nan, next_value, no_provenance, no_values, ptr, to_block,
     to_c_function, to_function, to_table, to_values, uninit, unit
 from RattleMirOptimizer.BlockIds use
     KeepsApart, in_byte, in_pointer, in_provenance, in_value, in_values
-from RattleMirOptimizer.Proofs.BlockIds.Layouts use
+from RattleMirOptimizer.Profs.BlockIds.Layouts use
     Blind, layout_is_blind, read_number_stays, scalar_is_blind, variant_alike
-from RattleMirOptimizer.Proofs.BlockIds.Operators use
+from RattleMirOptimizer.Profs.BlockIds.Operators use
     Commuting, binary_moves, cast_moves, constant_moves, funnel_moves, mul_add_moves,
     reinterpreted_moves, right_is_blind, rounded_moves, saturated_moves, truncated_moves,
     unary_moves, wide_moves
-from RattleMirOptimizer.Proofs.BlockIds.Options use
+from RattleMirOptimizer.Profs.BlockIds.Options use
     Alike, Moved, as_is, both_none, both_some, by_alike, by_test, each_moves, either_way,
     element_moves, equal, if_found, in_any_case, moves_to, same, together, unmoved, unmoved_path,
     via, ◌>>=◌
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use
     Commutes, choice_number, in_bytes, in_operation
-from RattleMirOptimizer.Proofs.BlockIds.Trees use in_answer
-from RattleTrees.Node use Arity, Choice, choose, op, ret, ω, ◌⊕◌
-from native.Bool use eqb, leb
+from RattleMirOptimizer.Profs.BlockIds.Trees use in_answer
+from RattleTrees.Node use Arity, Choice, chose, op, ret, ω, ◌⊕◌
+from native.Bol use eqb, leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
@@ -75,7 +75,7 @@ pub data Acts (f : BlockId → BlockId) : Action → Action → Type 0 where
       → ((a b : Choice arity)
           → choice_number arity b ≡ choice_number arity a
           → Moved (in_value f) (k a) (l b))
-      → Acts f (choose arity k) (choose arity l)
+      → Acts f (chose arity k) (chose arity l)
   same_operation :
       (o : (Op ⊕ Call).Operation) (k : (Op ⊕ Call).Answer o → Option Value)
       (l : (Op ⊕ Call).Answer (in_operation f o) → Option Value)
@@ -101,10 +101,10 @@ mod _ (f : BlockId → BlockId) where
       → Alike (Acts f) (performs o k) (some (op (in_operation f (inl o)) l))
   performing o {k} {l} commutes each = both_some (same_operation (inl o) k l commutes each)
 
-  choosing : {k l : ℕ → Option Value}
+  chosing : {k l : ℕ → Option Value}
       → ((n : ℕ) → Moved (in_value f) (k n) (l n))
-      → Alike (Acts f) (some (choose ω k)) (some (choose ω l))
-  choosing {k} {l} each =
+      → Alike (Acts f) (some (chose ω k)) (some (chose ω l))
+  chosing {k} {l} each =
       both_some (same_choice ω λ a _ e. subst⁻¹ (λ n. Moved (in_value f) (k a) (l n)) e (each a))
 
   pub values_move :
@@ -129,9 +129,9 @@ mod _ (f : BlockId → BlockId) where
   pointer_moves (ptr _) = moves_to refl
   pointer_moves _ = both_none
 
-  pub bool_stays : (v : Value) → Moved unmoved (as_bool v) (as_bool (in_value f v))
-  bool_stays unit = same
-  bool_stays _ = same
+  pub bol_stays : (v : Value) → Moved unmoved (as_bol v) (as_bol (in_value f v))
+  bol_stays unit = same
+  bol_stays _ = same
 
   pub bits_stay : (v : Value) → Moved unmoved (as_bits v) (as_bits (in_value f v))
   bits_stay unit = same
@@ -161,7 +161,7 @@ mod _ (f : BlockId → BlockId) where
 
   bits_move : (v : Value) → Alike (Acts f) (with_bits v) (with_bits (in_value f v))
   bits_move (maybe_nan _ (some _)) = giving refl
-  bits_move (maybe_nan _ none) = choosing λ _. moves_to refl
+  bits_move (maybe_nan _ none) = chosing λ _. moves_to refl
   bits_move _ = both_none
 
   pub giving_in :
@@ -174,7 +174,7 @@ mod _ (f : BlockId → BlockId) where
   given it = via it >>= λ _. giving refl
 
   pub choice_moves :
-      (c : Bool) (a b : Value) → cond c (in_value f a) (in_value f b) ≡ in_value f (cond c a b)
+      (c : Bol) (a b : Value) → cond c (in_value f a) (in_value f b) ≡ in_value f (cond c a b)
   choice_moves true _ _ = refl
   choice_moves false _ _ = refl
 
@@ -321,7 +321,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) where
     giving (ap (aggregate ty 0) (values_move f fields))
   intrinsic_moves funnel_shl operands = given f (funnel_moves f true operands)
   intrinsic_moves funnel_shr operands = given f (funnel_moves f false operands)
-  intrinsic_moves (select ty) [ bool c, a, b ] =
+  intrinsic_moves (select ty) [ bol c, a, b ] =
       by_test (rw (type_stays a ty, type_stays b ty)) (giving (choice_moves f c a b))
   intrinsic_moves (Intrinsic.repeat ty) [ v ] = as_is (concrete context ty) >>= elim [
     | array_of element count ↦ if_found (layout_of context.declarations element) λ layout found. do
@@ -336,10 +336,10 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) where
             (by_alike {k = new.decode} {l = new.decode} (first.encodes nans v)
               λ a _ it. rw it.path (second.decodes a))
             both_none in
-        rw (nan_stays v) (either_way (has_nan v) (choosing f each) (given f (each 0)))
+        rw (nan_stays v) (either_way (has_nan v) (chosing f each) (given f (each 0)))
   intrinsic_moves (black_box ty) [ v ] = by_test (type_stays v ty) (giving refl)
   intrinsic_moves prefetch [ ptr _ ] = giving refl
-  intrinsic_moves spin_loop [] = giving refl
+  intrinsic_moves spin_lop [] = giving refl
   intrinsic_moves offset [ ptr _, int _ _ ] = either_way _ (giving refl) both_none
   intrinsic_moves distance [ ptr p, ptr q ] =
       by_test (rw (one_block_stays p.provenance q.provenance)) (giving refl)
@@ -461,12 +461,12 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) where
     pointee_stays it = target_stays it
 
     pub depth_stays :
-        (it : GenericArg) → part_too_deep context new it ≡ part_too_deep context old it
+        (it : GenericArg) → part_to_deep context new it ≡ part_to_deep context old it
     depth_stays (table_part source _) = rw (unmoved_path (reading_by (witness_stays f) source))
     depth_stays _ = refl
 
     pub callee_depth_stays :
-        (it : FunctionRef) → callee_too_deep context new it ≡ callee_too_deep context old it
+        (it : FunctionRef) → callee_to_deep context new it ≡ callee_to_deep context old it
     callee_depth_stays (method source _ _ _) =
         rw (depth_stays source, unmoved_path (generic_stays source))
     callee_depth_stays _ = refl
@@ -518,10 +518,10 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) where
       v ← via (reading_as from source)
       in_any_case (concrete context to) (elim [ scalar ty ↦ moves ty v | _ ↦ both_none ])
 
-    if_shallow : {b c : Bool} {o p : Option Action}
+    if_shallow : {b c : Bol} {o p : Option Action}
         → c ≡ b
         → Alike (Acts f) o p
-        → Alike (Acts f) (unless_too_deep b o) (unless_too_deep c p)
+        → Alike (Acts f) (unless_to_deep b o) (unless_to_deep c p)
     if_shallow {b} e it = rw e (either_way b (overflowing f) it)
 
     pointing : (provenance : ℕ → Provenance)
@@ -556,7 +556,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) (context : Context) where
         >>= giving_in f mode
     evaluate_moves (bit_cast from to source) =
         given f (cast_by_moves reinterpreted_value from to source (reinterpreted_moves f))
-    evaluate_moves (choose_bits format source) =
+    evaluate_moves (chose_bits format source) =
         via (reading_as (Ty.maybe_nan format) source) >>= bits_move f
     evaluate_moves (construct _ variant sources) = do
       ty ← via same

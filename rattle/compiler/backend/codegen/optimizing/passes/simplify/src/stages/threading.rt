@@ -11,10 +11,10 @@ ghost { from RattleLemmas.Results use IfOk };
 use crate::branches::{costly, either, merges, spans};
 use crate::diamonds::checked;
 use crate::stages::carrying::{raise_flagged, raise_shared};
-use crate::stages::lookups::after_walk;
+use crate::stages::lokups::after_walk;
 use crate::steps::keep::Stopped;
 use crate::steps::numbering::{build_ssa, number_and_free};
-use crate::steps::still_loops::end_round;
+use crate::steps::still_lops::end_round;
 use crate::steps::reshaping;
 use crate::steps::round::flatten_left;
 use crate::steps::tidying::{end_walks, tidy_round};
@@ -28,7 +28,7 @@ const MAX_ROUNDS: u32 = 5;
 /// in all.
 const MAX_ROUNDS_FOR_NESTS: u32 = 11;
 
-fn is_last_round(rounds: u32, due: u32) -> bool
+fn is_last_round(rounds: u32, due: u32) -> bol
     ensures { result ≡ false → rounds < 11 }
 {
     rounds >= MAX_ROUNDS_FOR_NESTS || (rounds >= MAX_ROUNDS && rounds >= due)
@@ -41,7 +41,7 @@ fn rounds_due(f: &Func, rounds: u32, due: u32) -> u32 {
     due
 }
 
-/// In these first rounds threading looks at the next test alone, which leaves branches to flatten.
+/// In these first rounds threading loks at the next test alone, which leaves branches to flatten.
 const PLAIN_ROUNDS: u32 = 2;
 
 /// Threading can decide a switch whose number is known on an incoming edge, so masks wait for it.
@@ -71,7 +71,7 @@ pub fn thread_jumps(
 
 /// Tests for ties go first where the rounds left both orders as branches. Returns whether it may
 /// have changed `f`.
-fn part_ties(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn part_ties(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new × (result ≡ false → Analyzed s.new.analyses f.new)
@@ -89,7 +89,7 @@ fn thread_again(
     spare: &mut Func,
     s: &mut Scratch,
     eq: &mut Equations,
-    changed: bool,
+    changed: bol,
 ) -> Result<(), Stopped>
     requires {
         Ready_ f.old spare.old s.old
@@ -205,15 +205,15 @@ fn thread_rounds(
 {
     let mut rounds = 0;
     s.rounds_due = 0;
-    loop {
+    lop {
         tidy_round(f, spare, s, rounds);
-        steps::drop_idle_loops(f, spare, s);
+        steps::drop_idle_lops(f, spare, s);
         // A tidying would drop the new blocks.
         reshaping::open_round(f, spare, s, rounds);
         build_ssa(f, spare, s, eq)?;
-        s.lookup.looks_on = rounds >= PLAIN_ROUNDS;
+        s.lokup.loks_on = rounds >= PLAIN_ROUNDS;
         number_and_free(f, spare, s);
-        s.lookup.looks_on = false;
+        s.lokup.loks_on = false;
         after_walk(f, spare, s, eq, rounds)?;
         end_walks(f, s);
         rounds += 1;

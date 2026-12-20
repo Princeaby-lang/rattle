@@ -14,19 +14,19 @@ fn main() {
     println!("{:?} {}", Soil::Clay, Soil::Clay == Soil::Loam);
 }
 
-macro_rules! tools {
-    ($indoor:ident, $outdoor:ident) => {
+macro_rules! tols {
+    ($indor:ident, $outdor:ident) => {
         #[oiled]
         #[cfg(feature = "greenhouse")]
         #[almanac::cleaned(every(week))]
-        struct $indoor(#[brass] u8);
+        struct $indor(#[brass] u8);
 
         #[derive(Debug)]
-        struct $outdoor(u8);
+        struct $outdor(u8);
     };
 }
 
-tools!(Mister, Rake);
+tols!(Mister, Rake);
 
 #[cfg(feature = "greenhouse")]
 #[almanac::tender(below(5))]
@@ -42,9 +42,9 @@ impl Bed {
     fn label(&self) -> String {
         #[shaded]
         #[cfg(feature = "greenhouse")]
-        #[almanac::drawn(at(noon))]
+        #[almanac::drawn(at(non))]
         fn blind(#[slats] count: u8) {}
-        // An item in a body keeps its derive too.
+        // An item in a body keeps its derive to.
         #[derive(Debug)]
         struct Label(&'static str);
 
@@ -84,7 +84,7 @@ mod greenhouse {
     #![glazed]
 
     #[almanac::daily]
-    pub fn air(#[degrees] warmth: u8, #[almanac::hours(from(6), to(20))] is_open: bool) {}
+    pub fn air(#[degrees] warmth: u8, #[almanac::hours(from(6), to(20))] is_open: bol) {}
 
     #[heated(to = 18, by(stove, pipes(copper)))]
     pub struct Bench {

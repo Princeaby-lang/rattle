@@ -6,8 +6,8 @@
 
 ghost { from Rattle.mid.specs.Shape use Below as Below_ };
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_, ids_of };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_, ids_of };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Checks.Sharing use
     FactOf, Fits, InRegs, LeftSince, LowOf, MadeAt, Marked, MayStand, PartsLeft, Ready as Ready_,
@@ -62,7 +62,7 @@ impl Seen {
     }
 
     fn mark(&mut self, list: &Regs, next: u32)
-        requires { SeenFit self.old × Room_ list.now × Below_ REGS (ids_of list.now) }
+        requires { SeenFit self.old × Rom_ list.now × Below_ REGS (ids_of list.now) }
         ensures { SeenFit self.new × Marked self.old self.new (ids_of list.now) next }
     {
         for k in 0..list.len {
@@ -73,14 +73,14 @@ impl Seen {
     /// Goes past the row.
     pub fn pass(&mut self, g: &Func, plan: &Plan, at: At, list: &mut Regs)
         requires {
-            Good g.now
-            × Room_ list.old
+            God g.now
+            × Rom_ list.old
             × (at.first ≤ at.row)
             × (at.row < g.now.ninsts)
             × Tracks g.now plan.now self.old at.first at.row
             × WrittenIs g.now plan.now at.row
         }
-        ensures { Room_ list.new × Tracks g.now plan.now self.new at.first (at.row + 1) }
+        ensures { Rom_ list.new × Tracks g.now plan.now self.new at.first (at.row + 1) }
     {
         if let Role::Taken = plan.roles[at.row] {
             return;
@@ -100,8 +100,8 @@ impl Seen {
         self.regs[r.id as usize] as usize
     }
 
-    fn are_left(&self, list: &Regs, since: usize) -> bool
-        requires { SeenFit self.now × Room_ list.now × Below_ REGS (ids_of list.now) }
+    fn are_left(&self, list: &Regs, since: usize) -> bol
+        requires { SeenFit self.now × Rom_ list.now × Below_ REGS (ids_of list.now) }
         ensures { T result → All (LeftSince self.now since) (ids_of list.now) }
     {
         for k in 0..list.len {
@@ -112,7 +112,7 @@ impl Seen {
         true
     }
 
-    fn parts_are_left(&self, it: &Fact, n: usize, since: usize) -> bool
+    fn parts_are_left(&self, it: &Fact, n: usize, since: usize) -> bol
         requires { SeenFit self.now × Fits it.now n }
         ensures { T result → PartsLeft self.now it.now since 8 }
     {
@@ -127,7 +127,7 @@ impl Seen {
     }
 }
 
-fn may_stand(inst: Inst, r: Reg) -> bool
+fn may_stand(inst: Inst, r: Reg) -> bol
     ensures { T result → MayStand inst r.id }
 {
     match inst {
@@ -143,7 +143,7 @@ fn may_stand(inst: Inst, r: Reg) -> bool
     }
 }
 
-fn was_run(role: Role) -> bool
+fn was_run(role: Role) -> bol
     ensures { T result → (role ≡ a_role_kept) ⊎ (role ≡ Role.Scratch) }
 {
     match role {
@@ -155,8 +155,8 @@ fn was_run(role: Role) -> bool
 impl Here<'_> {
     /// The line that gave the operand its word, and would give it again.
     pub fn line_of(&self, a: Operand, list: &mut Regs) -> Option<Inst>
-        requires { Ready_ self.now × InRegs a × Room_ list.old }
-        ensures { Room_ list.new × IfSome result (Standing self.now a) }
+        requires { Ready_ self.now × InRegs a × Rom_ list.old }
+        ensures { Rom_ list.new × IfSome result (Standing self.now a) }
     {
         let Operand::Reg { reg: r } = a else {
             return None;
@@ -181,7 +181,7 @@ impl Here<'_> {
         }
     }
 
-    fn makes(&self, row: usize, nth: usize) -> bool
+    fn makes(&self, row: usize, nth: usize) -> bol
         requires { Ready_ self.now × (row < self.now.at.row) }
         ensures { T result → MadeAt self.now row nth }
     {

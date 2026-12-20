@@ -21,39 +21,39 @@ from RattleIntegers.Integer use ℤ
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.Path use ap₂, refl, ◌∙◌, ◌≡◌
 
 abbrev pub in_frame : ℤ → Address
 in_frame offset = record { base = Rbp; offset = offset }
 
 -- A byte's place in the order of its type.
-abbrev pub place_of : (signed : Bool) (byte : ℕ) → ℕ
+abbrev pub place_of : (signed : Bol) (byte : ℕ) → ℕ
 place_of true byte = rank byte
 place_of false byte = byte
 
 -- What the top bit says.
-abbrev tested : BinaryOp → (signed : Bool) (x y : ℕ) → Bool
+abbrev tested : BinaryOp → (signed : Bol) (x y : ℕ) → Bol
 tested Mir.lt signed x y = ltb (place_of signed x) (place_of signed y)
 tested Mir.ge signed x y = ltb (place_of signed x) (place_of signed y)
 tested Mir.gt signed x y = ltb (place_of signed y) (place_of signed x)
 tested Mir.le signed x y = ltb (place_of signed y) (place_of signed x)
 tested _ _ x y = not (eqb x y)
 
-abbrev pub answer : BinaryOp → (signed : Bool) (x y : ℕ) → Bool
+abbrev pub answer : BinaryOp → (signed : Bol) (x y : ℕ) → Bol
 answer operator signed x y =
     cond (is_opposite operator) (not (tested operator signed x y)) (tested operator signed x y)
 
-flips : (b : Bool) → bit_xor (bit b) 1 ≡ bit (not b)
+flips : (b : Bol) → bit_xor (bit b) 1 ≡ bit (not b)
 flips true = refl
 flips false = refl
 
-is_a_bit : (b : Bool) → bit b ≤ 1
+is_a_bit : (b : Bol) → bit b ≤ 1
 is_a_bit true = omega only
 is_a_bit false = omega only
 
-is_place : (signed : Bool) (byte : ℕ) → byte < 256 → place_of signed byte < 256
+is_place : (signed : Bol) (byte : ℕ) → byte < 256 → place_of signed byte < 256
 is_place true _ _ = omega only
 is_place false _ is_byte = is_byte
 
@@ -68,7 +68,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     pub has : Has (load 8 (effective (in_frame offset) s) s.bytes) bytes
 
   -- The top bits of `rax` have these values.
-  abbrev Answers : (ℕ → Bool) → (to : ℕ) → Core → Type 0
+  abbrev Answers : (ℕ → Bol) → (to : ℕ) → Core → Type 0
   Answers holds to s =
       (t : Core) (tops : ℕ → ℕ)
       → kept t ≡ kept s
@@ -76,7 +76,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → ((i : ℕ) → i < 8 → tops i / 128 ≡ bit (holds i))
       → At aim tree h to t
 
-  run_flip : (signed : Bool) (from to : ℕ) (s : Core) (xs ys : ℕ → ℕ)
+  run_flip : (signed : Bol) (from to : ℕ) (s : Core) (xs ys : ℕ → ℕ)
       → Flip signed at from to
       → Has (s.register Rax) xs × Has (s.register Rcx) ys × (s.register Rsi ≡ lower_bits)
       → ((t : Core)
@@ -136,7 +136,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   go later.rest.rest.first tt tt refl
                     (go later.rest.rest.rest tt tt refl (rest _ tops refl has_tops say)))))))
 
-    run_is_less : (signed : Bool)
+    run_is_less : (signed : Bol)
         → IsLess signed (in_frame left) (in_frame right) at from to
         → Answers (λ i. ltb (place_of signed (xs i)) (place_of signed (ys i))) to s
         → At aim tree h from s
@@ -162,7 +162,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       go code.rest.first tt tt refl
         (go code.rest.rest tt tt refl (rest _ (refl, refl, refl) (has_top_bits has))))
 
-  mod _ (signed : Bool) (left right : ℤ) (from to : ℕ) (s : Core) (xs ys : ℕ → ℕ)
+  mod _ (signed : Bol) (left right : ℤ) (from to : ℕ) (s : Core) (xs ys : ℕ → ℕ)
       (first : IsWord left s xs) (second : IsWord right s ys) where
     run_test : (operator : BinaryOp)
         → Test operator signed (in_frame left) (in_frame right) at from to
@@ -176,7 +176,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     run_test Mir.le = run_is_less right left from to s ys xs second first signed
     run_test _ = λ never _. absurd never
 
-  run_oppose : (operator : BinaryOp) (from to : ℕ) (s : Core) (holds : ℕ → Bool)
+  run_oppose : (operator : BinaryOp) (from to : ℕ) (s : Core) (holds : ℕ → Bol)
       → Oppose operator at from to
       → Has (s.register Rax) (λ i. bit (holds i)) × (s.register Rcx ≡ low_bits)
       → ((t : Core)
@@ -193,7 +193,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             (rest _ refl (rw turns (has_same _ (has_xor has low) λ i _. flips (holds i))))
 
   pub run_compare_words :
-      (operator : BinaryOp) (signed : Bool) (left right : ℤ) (from to : ℕ) (s : Core)
+      (operator : BinaryOp) (signed : Bol) (left right : ℤ) (from to : ℕ) (s : Core)
       (xs ys : ℕ → ℕ)
       → CompareWords operator signed (in_frame left) (in_frame right) at from to
       → IsWord left s xs

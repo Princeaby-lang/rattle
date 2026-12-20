@@ -29,7 +29,7 @@ from Rattle.o3_tracking.specs.Reading.Vectors use CanOperate, needs_nans
 from Rattle.to_mid.specs.Internal.Moves use Part
 from Rattle.to_mid.specs.Internal.Statements use Fits, LowersStatement
 from Rattle.to_mid.specs.Internal.Temporaries use World, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use IsCounted, reduces, replaced
+from Rattle.to_mid.specs.Internal.Words.Coking use IsCounted, reduces, replaced
 from Rattle.to_mid.specs.Internal.Words.Scalars use can_operate, covers_binary, is_long, operate
 from Rattle.to_mid.specs.Internal.Words.Shuffling use Shuffles
 from Rattle.to_mid.specs.Internal.Words.Vectors use
@@ -58,17 +58,17 @@ from RattleIeee.Float use Float, Format
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Floats use FloatTy, as_float, common_type, float_result, float_value
 from RattleLanguage.Operators use
-    binary_mode, binary_value, bool_binary, clamp, float_binary, int_binary, int_result, is_shift
+    binary_mode, binary_value, bol_binary, clamp, float_binary, int_binary, int_result, is_shift
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, fits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, fits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use scalar, simd_of
 from RattleLanguage.Value use Value, eqb_IntTy, fits, from_bits, no_provenance, to_bits, width
 from RattleLists.Elements use or_is
 from native.Bits use bit_and-le_left, bit_or-lt-two-pow, bit_xor-lt-two-pow
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use
@@ -449,7 +449,7 @@ no_shift :
 no_shift (BinaryOp.Shl _) never = absurd (cc only never)
 no_shift _ reducing = grind_qf only reducing
 
-abbrev float_type : Format → Bool → FloatTy
+abbrev float_type : Format → Bol → FloatTy
 float_type format is_maybe_nan = record { format = format; is_maybe_nan = is_maybe_nan }
 
 float_is_valid : (ty : FloatTy) (x : Float)
@@ -542,10 +542,10 @@ reduced (Scalar.Float _) operator (Value.maybe_nan own bits) (Value.maybe_nan ot
     (same ∙ is.0, valid)
 reduced (Scalar.Float _) _ _ (Value.float _ _) _ _ _ _ never = absurd (grind_qf only never)
 reduced (Scalar.Float _) _ _ (Value.maybe_nan _ _) _ _ _ _ never = absurd (grind_qf only never)
-reduced Scalar.Bool operator (Value.bool a) (Value.bool b) value _ _ _ found =
-    let (_, _, made) = bind_found (bool_binary (binary_op_of operator) a b) _ found in
+reduced Scalar.Bol operator (Value.bol a) (Value.bol b) value _ _ _ found =
+    let (_, _, made) = bind_found (bol_binary (binary_op_of operator) a b) _ found in
     rw (← some-injective _ value made) (tt, (tt, refl))
-reduced Scalar.Bool _ _ (Value.bool _) _ _ _ _ never = absurd (grind_qf only never)
+reduced Scalar.Bol _ _ (Value.bol _) _ _ _ _ never = absurd (grind_qf only never)
 reduced (Scalar.Long _) operator (Value.int ty a) (Value.int other b) value reducing valid is
       found =
     let stays : is_shift (binary_op_of operator) ≡ false = no_shift operator reducing in

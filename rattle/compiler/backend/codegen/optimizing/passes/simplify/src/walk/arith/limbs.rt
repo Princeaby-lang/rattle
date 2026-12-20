@@ -41,7 +41,7 @@ struct Two {
 }
 
 /// Whether the word is known to be 0 or 1.
-fn is_bit(w: &Walk, x: Operand) -> bool
+fn is_bit(w: &Walk, x: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) x }
     ensures { T result → IsBit (values_of w.now) x }
 {
@@ -84,7 +84,7 @@ fn below(w: &Walk, a: Operand) -> Option<Two>
 }
 
 /// The step whose word this is.
-fn step_of(w: &Walk, less: bool, low: Operand) -> Option<Limbs>
+fn step_of(w: &Walk, less: bol, low: Operand) -> Option<Limbs>
     requires { WalkOk w.now × Live (out_of w.now) low }
     ensures { StepOf (out_of w.now) (values_of w.now) less low result }
 {
@@ -100,7 +100,7 @@ fn step_of(w: &Walk, less: bool, low: Operand) -> Option<Limbs>
     }
 }
 
-fn is_carry(w: &Walk, a: Operand) -> bool
+fn is_carry(w: &Walk, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
 {
     match def(w.out, &w.t.values, a) {
@@ -113,13 +113,13 @@ fn is_carry(w: &Walk, a: Operand) -> bool
 }
 
 /// Whether a test or a step made the bit, as two rules ask of a bit beside a number.
-fn is_flag(w: &Walk, a: Operand) -> bool
+fn is_flag(w: &Walk, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
 {
     below(w, a).is_some() || is_carry(w, a)
 }
 
-fn was_tested(w: &Walk, lhs: Operand, rhs: Operand) -> bool
+fn was_tested(w: &Walk, lhs: Operand, rhs: Operand) -> bol
     requires { WalkOk w.now }
 {
     let test = Test::Int {
@@ -135,15 +135,15 @@ fn was_tested(w: &Walk, lhs: Operand, rhs: Operand) -> bool
 }
 
 /// Whether the sum may wrap, and a line above asked if it did.
-fn was_watched(w: &Walk, sum: Operand, of: Two) -> bool
+fn was_watched(w: &Walk, sum: Operand, of: Two) -> bol
     requires { WalkOk w.now × Live (out_of w.now) of.x × Live (out_of w.now) of.y }
 {
     let (x, y) = (w.t.values.known_of(of.x), w.t.values.known_of(of.y));
     x.hi > !y.hi && (was_tested(w, sum, of.x) || was_tested(w, sum, of.y))
 }
 
-/// Whether a line above took the carry of the two words and the bit.
-fn was_stepped(w: &Walk, of: Two, bit: Operand) -> bool
+/// Whether a line above tok the carry of the two words and the bit.
+fn was_stepped(w: &Walk, of: Two, bit: Operand) -> bol
     requires { WalkOk w.now }
 {
     let (Operand::Reg { reg: a }, Operand::Reg { reg: b }, Operand::Reg { reg: c }) = (
@@ -160,7 +160,7 @@ fn was_stepped(w: &Walk, of: Two, bit: Operand) -> bool
 
 /// The carry and the word of `a + b + c`, or of `a - b - c`. The carry comes first, so that the
 /// word goes last to `dest`.
-fn both(w: &mut Walk, dest: Dest, less: bool, a: Reg, b: Operand, c: Reg) -> Operand
+fn both(w: &mut Walk, dest: Dest, less: bol, a: Reg, b: Operand, c: Reg) -> Operand
     requires {
         WalkOk w.old
         × Aimed (out_of w.old) dest
@@ -202,7 +202,7 @@ pub fn carry_after(w: &mut Walk, dest: Dest, a: Reg, b: Reg, c: Reg) -> Operand
     w.value(dest, Expr::Limb { of, carry: true }, known::range(0, 1))
 }
 
-/// `(a + b) + c`, where a line above took the carry of `a + b`.
+/// `(a + b) + c`, where a line above tok the carry of `a + b`.
 fn summed(w: &mut Walk, dest: Dest, sum: Operand, c: Operand) -> Option<Operand>
     requires {
         WalkOk w.old × Aimed (out_of w.old) dest × Live (out_of w.old) sum × Live (out_of w.old) c
@@ -304,7 +304,7 @@ fn taken_twice(w: &mut Walk, dest: Dest, d: Operand, c: Operand) -> Option<Opera
 }
 
 /// Whether the two are one word. A number held in a register and the number are.
-fn alike(w: &Walk, a: Operand, b: Operand) -> bool
+fn alike(w: &Walk, a: Operand, b: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a × Live (out_of w.now) b }
     ensures { T result → Alike (values_of w.now) a b }
 {
@@ -315,7 +315,7 @@ fn alike(w: &Walk, a: Operand, b: Operand) -> bool
 }
 
 /// Whether the word is one of the two.
-fn either(w: &Walk, r: Operand, a: Operand, b: Operand) -> bool
+fn either(w: &Walk, r: Operand, a: Operand, b: Operand) -> bol
     requires {
         WalkOk w.now × Live (out_of w.now) r × Live (out_of w.now) a × Live (out_of w.now) b
     }

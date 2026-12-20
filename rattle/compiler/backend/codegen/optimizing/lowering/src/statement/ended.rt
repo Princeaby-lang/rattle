@@ -105,7 +105,7 @@ impl Ended {
                     self.open.push(part);
                 }
             }
-            Some((Scope::Block { .. } | Scope::Loop { .. }, _)) => self.targets.push(Target {
+            Some((Scope::Block { .. } | Scope::Lop { .. }, _)) => self.targets.push(Target {
                 outside: self.open.len(),
                 left: NONE,
             }),
@@ -134,7 +134,7 @@ impl Ended {
                 }
             }
             Scope::Block { .. } => self.targets.pop().unwrap().left,
-            Scope::Loop { .. } => {
+            Scope::Lop { .. } => {
                 self.targets.pop();
                 NONE
             }
@@ -148,7 +148,7 @@ fn taken(pass: &Lowering<'_>, depth: u32) -> Option<Part> {
     let &(pointer, _) = pass.owned.last()?;
     let end = pass.out.depth;
     let is_read = (pointer as usize) < pass.unread.len() && !storage::is_unread(pass, pointer);
-    if is_read && !laid::is_rooted(pass, pointer) && depth < end && end - depth <= LARGEST {
+    if is_read && !laid::is_roted(pass, pointer) && depth < end && end - depth <= LARGEST {
         Some(Part { start: depth, end })
     } else {
         None
@@ -203,8 +203,8 @@ fn write_word(out: &mut Builder)
     ensures value { Scribbles out.old out.new }
     ensures exists { Grows out.old out.new }
 {
-    let room = out.allocate(8);
+    let rom = out.allocate(8);
     let any = out.fresh(Class::Int);
     out.push(Inst::Havoc { dst: any });
-    out.store(Width::W64, room, word(any));
+    out.store(Width::W64, rom, word(any));
 }

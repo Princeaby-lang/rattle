@@ -77,13 +77,13 @@ use mathlib.Data.Set.Operations.InjOn
 use mathlib.Data.Set.Operations.MapsTo
 from mathlib.Data.Set.Pairwise.Basic use PairwiseDisjoint, PairwiseDisjointᵖ
 from mathlib.Instances.Parts.Data use
-    basics, boolean_algebras, decidables, equivs, finsets, naturals, semirings, sets
+    basics, bolean_algebras, decidables, equivs, finsets, naturals, semirings, sets
 use mathlib.Logic.Embedding.Basic.Embedding
 use mathlib.Logic.Equiv.Defs.EquivLike
 from mathlib.Order.Atoms use IsAtom, IsAtomᵖ
-from mathlib.Order.BooleanAlgebra.Defs use
-    GeneralizedBooleanAlgebra, GeneralizedBooleanAlgebra-to_bot,
-    GeneralizedBooleanAlgebra-to_distrib_lattice
+from mathlib.Order.BoleanAlgebra.Defs use
+    GeneralizedBoleanAlgebra, GeneralizedBoleanAlgebra-to_bot,
+    GeneralizedBoleanAlgebra-to_distrib_lattice
 use mathlib.Order.Defs.PartialOrder.Preorder
 use mathlib.Order.Hom.Basic.OrderIso
 from mathlib.Order.Hom.BoundedLattice use OrderIsoClass-to_sup_bot_hom_class
@@ -104,8 +104,8 @@ from mathlib.Prelude.Basic use
     BijOn, Bot, Decidable, DecidableEq, DecidableRel, Disjoint, DistribLattice, Finset,
     Finset-decidable_dforall_finset, Finset-decidable_eq, Finset-decidable_le,
     Finset-decidable_nonempty, Finset-has_singleton, Fintype,
-    GeneralizedBooleanAlgebra-to_generalized_coheyting_algebra,
-    GeneralizedBooleanAlgebra-to_order_bot, GeneralizedCoheytingAlgebra-to_order_bot,
+    GeneralizedBoleanAlgebra-to_generalized_coheyting_algebra,
+    GeneralizedBoleanAlgebra-to_order_bot, GeneralizedCoheytingAlgebra-to_order_bot,
     HasEquiv-Equivˢ⁰-encodes, Iff-decidable, Inhabited, InjOnᵖ, Lattice, OrderBot, OrderBot-to_bot,
     OrderIso-equiv_like, OrderIso-equiv_like-coe, OrderIso-fun_like, OrderIso-order_iso_class,
     OrderTop, OrderTop-to_top, PartialOrder, RelIso-coded, SemilatticeInf, SemilatticeInf-to_min,
@@ -126,7 +126,7 @@ from std.Logic use ◌≢◌
 use std.Logic.Iff
 use std.Logic.Or
 mod Disjoint where
-  pub from mathlib.Order.BooleanAlgebra.Basic.Disjoint use sdiff_self_right
+  pub from mathlib.Order.BoleanAlgebra.Basic.Disjoint use sdiff_self_right
   pub from mathlib.Order.Disjoint.Disjoint use
       Subtype_iff, comm, eq-bot, eq-bot_of_le, iff, le-bot, mono, mono_right, self, symm
   pub from mathlib.Order.Hom.Basic.Disjoint use map-OrderIso
@@ -142,7 +142,7 @@ mod Finset where
       card-bi_union, sum-bi_union, sum-eq-zero, sum-filter-add-sum-filter-not, sum-image, sum-subset
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum_bij
   pub from mathlib.Data.Finset.Attach.Finset use attach, mem-attach
-  pub from mathlib.Data.Finset.Basic.Finset use choose, choose-mem, choose_property, insert-erase
+  pub from mathlib.Data.Finset.Basic.Finset use chose, chose-mem, chose_property, insert-erase
   pub from mathlib.Data.Finset.Card.Finset use
       card-attach, card-eq-zero, card-erase_of_mem, card-image-le, card-insert_of_not_mem,
       card-le-card, card-le-card_of_InjOn, card-map
@@ -271,7 +271,7 @@ mod Subtype where
   pub from mathlib.Order.BoundedOrder.Basic.Subtype use order_bot
   pub from mathlib.Order.Lattice.Subtype use lattice
 
-mod Root where
+mod Rot where
   pub mod Iff where
     pub from mathlib.Core.Core.Iff use decidable
 
@@ -565,7 +565,7 @@ pub mod IsAtom where
         unfold Finpartition.indiscrete IsAtomᵖ in
         λ P.
           let h : (b : α) → b ∈ P.parts → b ≡ a = λ _ hb.
-            Root.Or.resolve_left ((le_iff ha).0 (Finpartition.le P hb))
+            Rot.Or.resolve_left ((le_iff ha).0 (Finpartition.le P hb))
               (Finpartition.ne-bot P hb) in
           in_eq (Finpartition.ext (
             Finset.ext λ b. (λ hb. Finset.mem-singleton.1 (h b hb),
@@ -742,11 +742,11 @@ pub mod Finpartition where
           let this : (b : α) → b ∈ Q.parts → ∃ λ (c : α). c ∈ P.parts × c ≤ b =
             λ _. exists_le_of_le h in
           let x : (b : α) (a : b ∈ Q.parts)
-              → Classical.choose (enc (this b a)) ∈ P.parts
-                × Classical.choose (enc (this b a)) ≤ b =
-            λ b a. dec (Classical.choose_spec (enc (this b a))) in
+              → Classical.chose (enc (this b a)) ∈ P.parts
+                × Classical.chose (enc (this b a)) ≤ b =
+            λ b a. dec (Classical.chose_spec (enc (this b a))) in
           rw (← Finset.card-attach) (
-            Finset.card-le-card_of_InjOn (λ b. Classical.choose (enc (this b.0 (dec b.1))))
+            Finset.card-le-card_of_InjOn (λ b. Classical.chose (enc (this b.0 (dec b.1))))
               (MapsTo.fold λ b _. let a' : El (b.0 ∈ᵖ Q.parts) = b.1 in dec (x b.0 (dec a')).0)
               (InjOn.fold λ b _ c _ h. Injective.unfold Subtype.coe-Injective b c (
                 PairwiseDisjoint.elim (disjoint Q) (dec b.1) (dec c.1) λ H.
@@ -1142,7 +1142,7 @@ pub mod Finpartition where
     card-extend P b c {hb} {hab} =
         Finset.card-insert_of_not_mem λ h. hb (Disjoint.eq-bot_of_le (Disjoint.symm hab) (le P h))
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃algα : GeneralizedBooleanAlgebra α⦄ ⦃dα : DecidableEq α⦄
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃algα : GeneralizedBoleanAlgebra α⦄ ⦃dα : DecidableEq α⦄
       {a : α} where
     -- Restricts a finpartition to avoid a given element.
     unfoldable pub avoid : (P : Finpartition a) (b : α) → Finpartition (a ∖ b)
@@ -1302,7 +1302,7 @@ pub mod Finpartition where
 
     -- The part of the finpartition that `a` lies in.
     unfoldable pub part : (P : Finpartition s) → α → Finset α
-    part P a = dite (a ∈ᵖ s) (λ ha. Finset.choose (a ∈ᵖ◌) P.parts (ExistsUnique-mem P ha)) λ _. ∅
+    part P a = dite (a ∈ᵖ s) (λ ha. Finset.chose (a ∈ᵖ◌) P.parts (ExistsUnique-mem P ha)) λ _. ∅
 
     pub part-mem : (P : Finpartition s) {a : α} → part P a ∈ P.parts ↔ a ∈ s
     unfolding part
@@ -1310,7 +1310,7 @@ pub mod Finpartition where
         by_em (a ∈ s)
           (λ ha.
             rw (dite-eq_left_of_eq-true {α = Finset α} (propext (λ _. in_true, λ _. ha)))
-              (λ _. ha, λ _. Finset.choose-mem (a ∈ᵖ◌) P.parts _))
+              (λ _. ha, λ _. Finset.chose-mem (a ∈ᵖ◌) P.parts _))
           λ n.
             rw
               (dite-eq_right_of_eq-false {α = Finset α}
@@ -1342,7 +1342,7 @@ pub mod Finpartition where
         (λ h. suppose_not λ n. Finset.not_mem-empty a (rw ((part-eq-empty P).1 n) at h),
           λ ha.
             rw (dite-eq_left_of_eq-true {α = Finset α} (propext (λ _. in_true, λ _. ha)))
-              (Finset.choose_property (a ∈ᵖ◌) P.parts _))
+              (Finset.chose_property (a ∈ᵖ◌) P.parts _))
 
     pub mem-part : (P : Finpartition s) {a : α} → a ∈ s → a ∈ part P a
     mem-part P h = (mem-part_self P).1 h
@@ -1493,7 +1493,7 @@ pub mod Finpartition where
         in_eq (
           Finset.ext λ a. rw Finset.sup-image (
             simp Finset.mem-sup (
-              simp (Finset.mem-filter, ∥∥₁_congr) (λ x. Exists.choose_spec (enc x) ⬝₁ ⬝₀,
+              simp (Finset.mem-filter, ∥∥₁_congr) (λ x. Exists.chose_spec (enc x) ⬝₁ ⬝₀,
                   λ x. ∣ (a, (x, (x, (Setoid.refl a).out))) ∣₁))))
 
     pub of_set_setoid-bot-not_mem :
@@ -1593,7 +1593,7 @@ pub mod Finpartition where
                         t ∈ᵖ⟬ SetLike.has_membership ⦃i = Finset.set_like {α = Finset α}⦄ ⟭ Q
                         ↔ᵖ a ∈ᵖ⟬ SetLike.has_membership ⦃i = Finset.set_like⦄ ⟭ t}
                       ⦃dp = λ a' _.
-                        Root.Iff.decidable
+                        Rot.Iff.decidable
                           ⦃dp = Finset.decidable_mem ⦃h = λ a b. Finset.decidable_eq a b⦄ a' Q⦄
                           ⦃dq = Finset.decidable_mem a a'⦄⦄⦄
                   s)
@@ -1613,7 +1613,7 @@ pub mod Finpartition where
                         t ∈ᵖ⟬ SetLike.has_membership ⦃i = Finset.set_like {α = Finset α}⦄ ⟭ Q
                         ↔ᵖ a ∈ᵖ⟬ SetLike.has_membership ⦃i = Finset.set_like⦄ ⟭ t}
                       ⦃dp = λ a' _.
-                        Root.Iff.decidable
+                        Rot.Iff.decidable
                           ⦃dp = Finset.decidable_mem ⦃h = λ a b. Finset.decidable_eq a b⦄ a' Q⦄
                           ⦃dq = Finset.decidable_mem a a'⦄⦄⦄
                   s)
@@ -1647,7 +1647,7 @@ pub mod Finpartition where
                   (λ i. ∀ᵖ λ (t : Finset α). t ∈ᵖ F →ᵖ (t ∈ᵖ Q ↔ᵖ i ∈ᵖ t))
                   ⦃dp = λ a.
                     Finset.decidable_dforall_finset
-                      ⦃dp = λ a' _. Root.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
+                      ⦃dp = λ a' _. Rot.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
                   s)
               (Finset.powerset F))
             id
@@ -1665,7 +1665,7 @@ pub mod Finpartition where
                   (λ i. ∀ᵖ λ (t : Finset α). t ∈ᵖ F →ᵖ (t ∈ᵖ Q ↔ᵖ i ∈ᵖ t))
                   ⦃dp = λ a.
                     Finset.decidable_dforall_finset
-                      ⦃dp = λ a' _. Root.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
+                      ⦃dp = λ a' _. Rot.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
                   s)
               (Finset.powerset F))
             id
@@ -1694,7 +1694,7 @@ pub mod Finpartition where
               Finset.filter (λ i. ∀ᵖ λ (t : Finset α). t ∈ᵖ F →ᵖ (t ∈ᵖ Q ↔ᵖ i ∈ᵖ t))
                 ⦃dp = λ a.
                   Finset.decidable_dforall_finset
-                    ⦃dp = λ a' _. Root.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
+                    ⦃dp = λ a' _. Rot.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
                 s)
             (Finset.powerset F))
           (atomize-sup-Indep s F) (atomize-sup-parts s F)
@@ -1708,7 +1708,7 @@ pub mod Finpartition where
                   (λ i. ∀ᵖ λ (u : Finset α). u ∈ᵖ F →ᵖ (u ∈ᵖ Q ↔ᵖ i ∈ᵖ u))
                   ⦃dp = λ a.
                     Finset.decidable_dforall_finset
-                      ⦃dp = λ a' _. Root.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
+                      ⦃dp = λ a' _. Rot.Iff.decidable ⦃dp = Finset.decidable_mem a' Q⦄⦄⦄
                   s
                 ≡ t
     unfolding atomize of_erase

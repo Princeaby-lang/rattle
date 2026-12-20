@@ -32,12 +32,12 @@ from RattleSep.State.Spans {𝓁} use by_address, bytes_close, bytes_have_block,
 from RattleSep.State.Threads {𝓁} use views_grow
 from RattleSep.State.Values {𝓁} use values_write
 from RattleSep.Triple {𝓁} use trigger_rule
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assoc', at_join, at_later, at_mono, at_split, first, forget, itself, mono, under,
     ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Allows
 from RattleTriples.Locations use located
@@ -51,20 +51,20 @@ from RattleTriples.State.Trace {𝓁} use trace_state
 from RattleTriples.Triple {𝓁} use Triple
 use seplogic.Bi.Sat
 from seplogic.Bi.Sat use Sat as Satisfied
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ∥∥₁_prop
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub plainly : BlockId → Pointer → (size : ℕ) (writes : Bool) → Access
+abbrev pub plainly : BlockId → Pointer → (size : ℕ) (writes : Bol) → Access
 plainly id p size writes = record {
   location = located id p.address size;
   writes = writes;
   is_atomic = false;
 }
 
-pub access_is : {o : Option BlockId} (p : Pointer) (size : ℕ) (writes : Bool)
+pub access_is : {o : Option BlockId} (p : Pointer) (size : ℕ) (writes : Bol)
     → block_id p ≡ o
     → access_at p size writes false ≡ bind o λ id. some (plainly id p size writes)
 access_is p size writes e i = bind (e i) λ id. some (plainly id p size writes)
@@ -333,7 +333,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ (me : ThreadI
   pub ends_with : {A : Type 0} {P : Assertion} (w : World) (Φ : A → Assertion) (a : A)
       → P ⊢ Φ a
       → Runs w P Φ (done (a, w))
-  ends_with w Φ a e = entailed (choosing _ (refl, refl, refl) (mono itself (at_mono _ e)))
+  ends_with w Φ a e = entailed (chosing _ (refl, refl, refl) (mono itself (at_mono _ e)))
 
   pub from_earlier : {A : Type 0} (w v : World) (Φ : A → Assertion)
       → (w.sleepers ≡ v.sleepers) × (w.history.woken ≡ v.history.woken) × (w.trace ≡ v.trace)
@@ -367,7 +367,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ (me : ThreadI
       carried : (r : Result (MemoryAnswer o × World))
           → perform_plain D.target me o choice w ≡ r
           → heap_step me w Φ r ∗ F at w.history.views me ⊢ heap_step me w (λ a. Φ a ∗ F) r
-      carried (done it) e = for_each_beside _ _ λ kept. choosing _ kept (
+      carried (done it) e = for_each_beside _ _ λ kept. chosing _ kept (
           assoc _ _ _
           ⨾ mono itself (
               mono itself (at_later _ (views_grow D.target me (plain o) choice w it.0 it.1 e me))

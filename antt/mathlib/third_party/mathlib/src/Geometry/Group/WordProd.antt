@@ -6,18 +6,18 @@
 -- # Evaluation of words
 --
 -- A generating family `P : Group.Generators G ι` indexed by `ι` gives rise to an evaluation map
--- `Group.Generators.word_prod P : List (ι × Bool) → G`.
+-- `Group.Generators.word_prod P : List (ι × Bol) → G`.
 --
 -- ## Main definitions
 --
--- * `Group.Generators.word_prod`: the canonical map from a word `List (ι × Bool)` over a generating
+-- * `Group.Generators.word_prod`: the canonical map from a word `List (ι × Bol)` over a generating
 --   family `ι` to the corresponding group `G`. It sends each `(i, true)` to `P.val i` and
 --   `(i, false)` to `(P.val i) ⁻¹`.
 --
 -- ## Implementation notes
 --
 -- * The API in this file is modeled on the word API for Coxeter groups (`CoxeterSystem.word_prod`).
--- * `List (ι × Bool)` is the canonical way to write words which evaluate to `FreeGroup` elements
+-- * `List (ι × Bol)` is the canonical way to write words which evaluate to `FreeGroup` elements
 --   through `FreeGroup.mk`.
 --
 -- ## Tags
@@ -35,7 +35,7 @@ from mathlib.Prelude.Algebra use
     DivInvMonoid-to_monoid, Group, Group-to_division_monoid, InvOneClass-to_inv, InvOneClass-to_one,
     Monoid-to_mul_one_class, Monoid-to_semigroup, MulOne-to_mul, map-inv, mul-one, mul_assoc,
     one-mul
-from mathlib.Prelude.Base use Bool, Coded, List, refl, 𝟙, ◌*◌, ◌++◌, ◌⁻¹, ◌≡◌, ⟦◌⟧
+from mathlib.Prelude.Base use Bol, Coded, List, refl, 𝟙, ◌*◌, ◌++◌, ◌⁻¹, ◌≡◌, ⟦◌⟧
 from mathlib.Prelude.Basic use List-has_append, Surjective, cond
 from std.List use [], ◌∷◌
 
@@ -49,9 +49,9 @@ pub mod Group where
   pub mod Generators where
     mod _ {ℓ κ} {G : Type ℓ} ⦃cG : Coded G⦄ {ι : Type κ} ⦃cι : Coded ι⦄ ⦃gG : Group G⦄
         (P : Generators G ι) where
-      -- The canonical map from a word `List (ι × Bool)` over a generating family `ι` to its
+      -- The canonical map from a word `List (ι × Bol)` over a generating family `ι` to its
       -- corresponding group `G`.
-      unfoldable pub word_prod : (l : List (ι × Bool)) → G
+      unfoldable pub word_prod : (l : List (ι × Bol)) → G
       word_prod l = ⟦ lift P ⟧ (FreeGroup.mk l)
 
       -- Every element of `G` is the product of some word over a generating family.
@@ -64,18 +64,18 @@ pub mod Group where
       word_prod-nil = refl
 
       pub word_prod-singleton :
-          (i : ι) (b : Bool) → word_prod [ (i, b) ] ≡ cond b (P.val i) ((P.val i) ⁻¹)
+          (i : ι) (b : Bol) → word_prod [ (i, b) ] ≡ cond b (P.val i) ((P.val i) ⁻¹)
       unfolding DFunLike.coe FreeGroup.lift word_prod MonoidHom.mk'
       word_prod-singleton i b = mul-one _
 
-      pub word_prod-cons : (i : ι) (b : Bool) (l : List (ι × Bool))
+      pub word_prod-cons : (i : ι) (b : Bol) (l : List (ι × Bol))
           → word_prod ((i, b) ∷ l) ≡ cond b (P.val i) ((P.val i) ⁻¹) * word_prod l
       unfolding DFunLike.coe FreeGroup.lift word_prod MonoidHom.mk'
       word_prod-cons i b l = refl
 
     pub word_prod-append {ℓ κ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ {ι : Type κ} ⦃cι : Coded ι⦄ ⦃gG : Group G⦄ (P : Generators G ι)
-        (l₁ l₂ : List (ι × Bool))
+        (l₁ l₂ : List (ι × Bol))
         → word_prod P (l₁ ++ l₂) ≡ word_prod P l₁ * word_prod P l₂
     word_prod-append P [] l₂ = rw (word_prod-nil P, one-mul)
     word_prod-append P ((i, b) ∷ l) l₂ =
@@ -84,7 +84,7 @@ pub mod Group where
 
     pub word_prod-inv_rev {ℓ κ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ {ι : Type κ} ⦃cι : Coded ι⦄ ⦃gG : Group G⦄ (P : Generators G ι)
-        (l : List (ι × Bool))
+        (l : List (ι × Bol))
         → word_prod P (FreeGroup.inv_rev l) ≡ (word_prod P l) ⁻¹
     unfolding DFunLike.coe FreeGroup.mk word_prod Quot.map
     word_prod-inv_rev P l = map-inv (lift P) (FreeGroup.mk l)

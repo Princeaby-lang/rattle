@@ -13,11 +13,11 @@ uint32_t count_on_this_thread(void) { return ++count; }
 
 uintptr_t stack_misalignment(void) { return (uintptr_t)__builtin_frame_address(0) % 16; }
 
-static void say_goodbye(void) { puts("goodbye"); }
+static void say_godbye(void) { puts("godbye"); }
 
 void greet(void) {
     puts("hello");
-    atexit(say_goodbye);
+    atexit(say_godbye);
 }
 
 uint32_t use_stack(uint32_t pages) {

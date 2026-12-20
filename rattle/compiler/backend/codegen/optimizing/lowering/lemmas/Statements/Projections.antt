@@ -38,7 +38,7 @@ from RattleLanguage.Layout.Rules use Extent
 use RattleLanguage.Layout.Scalars
 use RattleLanguage.Layout.Shapes
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 use RattleLanguage.Types
 from RattleLanguage.Types use Concrete, concrete_type
@@ -46,7 +46,7 @@ from RattleLanguage.Value use fits, to_bits
 from RattleLemmas.Options use IfSome, MatchOption
 from native.List use get_elem?
 from native.Nat use add-mul, mod-mul-mod, mul-mod
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some, some-injective
@@ -255,18 +255,18 @@ mod _ (layouts : Layouts) (context : Context) (trusts : Trusts layouts context) 
       ∙ ap (λ (it : Scalars.Layout). it.size) (some_same (sym is_laid_out ∙ found))
 
 mod _ (layouts : Layouts) (regs : Regs) where
-  pub at_root : (source : Operand) (ty : Ty) (root : ShapeId) (address : ℕ)
-      → (answers_of layouts).shape ty ≡ Some root
+  pub at_rot : (source : Operand) (ty : Ty) (rot : ShapeId) (address : ℕ)
+      → (answers_of layouts).shape ty ≡ Some rot
       → address ≡ operand regs (word_for source) % 2 ^ 64
-      → IsFoundAt layouts (Mir.deref (operand_of source) (ty_of ty)) address (Some root) regs
-  at_root source ty root _ has_root is_at = record {
+      → IsFoundAt layouts (Mir.deref (operand_of source) (ty_of ty)) address (Some rot) regs
+  at_rot source ty rot _ has_rot is_at = record {
     out = λ context _ found trusts has_words locates.
         let is_word = has_words (word_for source) _ (is_word_for source) locates.0 in
-        let (own, is_own, stands) = trusts.1.shape ty root has_root in
+        let (own, is_own, stands) = trusts.1.shape ty rot has_rot in
         let on_x86 =
           ap (λ target. concrete_type target context.environment (ty_of ty)) (sym trusts.0) in
         (omega only (is_at, is_word),
-          subst (StandsFor layouts context.declarations root)
+          subst (StandsFor layouts context.declarations rot)
             (some_same (sym is_own ∙ on_x86 ∙ locates.1)) stands);
   }
 

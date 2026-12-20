@@ -7,15 +7,15 @@ from Prim.Native.Nat use suc, ℕ
 from RattleCallTable.Linux.External.Signature use Extent
 from RattleLanguage.Options use any, bind
 from RattleLinux.Translation use
-    Form, Kind, any_bytes, in_room, input, narrow, output, path, poll_entries, size_of,
-    size_of_room, unknown, updated
+    Form, Kind, any_bytes, in_rom, input, narrow, output, path, poll_entries, size_of,
+    size_of_rom, unknown, updated
 from RattleSpecs.SystemCalls use
     Parameter, Size, fills_bytes, fills_items, fills_queued, fills_struct, fixed_size, next_u32,
     next_usize, previous_u32, sends_bytes, sends_items, sends_queued, sends_string, starts_as,
-    takes_u32, takes_u8, takes_usize, updates_entries, updates_room, updates_size, updates_struct
-from native.Bool use eqb, ltb
+    takes_u32, takes_u8, takes_usize, updates_entries, updates_rom, updates_size, updates_struct
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -44,8 +44,8 @@ kinds_for i (sends_items size) = with_count size (input (extent_for size i) fals
 kinds_for i (fills_items size is_counted) = with_count size (output (extent_for size i) is_counted)
 kinds_for _ (updates_struct size) = [ updated (Extent.fixed size) any_bytes ]
 kinds_for i updates_entries = [ updated (Extent.items (suc i) 8) poll_entries, narrow ]
-kinds_for _ (updates_size room) = [ updated (Extent.fixed 4) (size_of_room room) ]
-kinds_for _ updates_room = [ updated (Extent.fixed 128) in_room ]
+kinds_for _ (updates_size rom) = [ updated (Extent.fixed 4) (size_of_rom rom) ]
+kinds_for _ updates_rom = [ updated (Extent.fixed 128) in_rom ]
 kinds_for i sends_queued =
     [ input (Extent.fixed 8) false, Kind.wide, narrow, input (Extent.items (suc i) 1) false ]
 kinds_for i fills_queued = [ output (Extent.fixed 8) true, Kind.wide, Kind.wide, narrow,
@@ -86,16 +86,16 @@ same_extent (Extent.items a m) (Extent.items b n) =
     if_equal a b λ e. if_equal m n λ f. some λ j. Extent.items (e j) (f j)
 same_extent _ _ = none
 
-abbrev same_bool : (a b : Bool) → Option (a ≡ b)
-same_bool true true = some refl
-same_bool false false = some refl
-same_bool _ _ = none
+abbrev same_bol : (a b : Bol) → Option (a ≡ b)
+same_bol true true = some refl
+same_bol false false = some refl
+same_bol _ _ = none
 
 abbrev same_form : (a b : Form) → Option (a ≡ b)
 same_form any_bytes any_bytes = some refl
 same_form poll_entries poll_entries = some refl
-same_form (size_of_room a) (size_of_room b) = if_equal a b λ e. some λ j. size_of_room (e j)
-same_form in_room in_room = some refl
+same_form (size_of_rom a) (size_of_rom b) = if_equal a b λ e. some λ j. size_of_rom (e j)
+same_form in_rom in_rom = some refl
 same_form _ _ = none
 
 abbrev same_kind : (a b : Kind) → Option (a ≡ b)
@@ -103,9 +103,9 @@ same_kind narrow narrow = some refl
 same_kind Kind.wide Kind.wide = some refl
 same_kind path path = some refl
 same_kind (input a m) (input b n) =
-    bind (same_extent a b) λ e. bind (same_bool m n) λ f. some λ j. input (e j) (f j)
+    bind (same_extent a b) λ e. bind (same_bol m n) λ f. some λ j. input (e j) (f j)
 same_kind (output a m) (output b n) =
-    bind (same_extent a b) λ e. bind (same_bool m n) λ f. some λ j. output (e j) (f j)
+    bind (same_extent a b) λ e. bind (same_bol m n) λ f. some λ j. output (e j) (f j)
 same_kind (updated a m) (updated b n) =
     bind (same_extent a b) λ e. bind (same_form m n) λ f. some λ j. updated (e j) (f j)
 same_kind _ _ = none
@@ -123,13 +123,13 @@ if_wide (sends_queued ∷ _) = none
 if_wide (fills_queued ∷ _) = none
 if_wide (_ ∷ rest) = if_wide rest
 
-abbrev is_counted_by : (index : ℕ) → Kind → Bool
+abbrev is_counted_by : (index : ℕ) → Kind → Bol
 is_counted_by i (input (Extent.items j _) _) = eqb i j
 is_counted_by i (output (Extent.items j _) _) = eqb i j
 is_counted_by i (updated (Extent.items j _) _) = eqb i j
 is_counted_by _ _ = false
 
-abbrev as_output : Size → (is_counted : Bool) → Parameter
+abbrev as_output : Size → (is_counted : Bol) → Parameter
 as_output (fixed_size bytes) true = fills_struct bytes
 as_output (next_usize size) true =
     cond (eqb size 1) fills_bytes (fills_items (next_usize size) true)
@@ -151,8 +151,8 @@ mod _ (kinds : List Kind) where
   parameter_at i (output extent is_counted) = as_output (size_at i extent) is_counted
   parameter_at _ (updated extent any_bytes) = updates_struct (size_of extent 0)
   parameter_at _ (updated _ poll_entries) = updates_entries
-  parameter_at _ (updated _ (size_of_room room)) = updates_size room
-  parameter_at _ (updated _ in_room) = updates_room
+  parameter_at _ (updated _ (size_of_rom rom)) = updates_size rom
+  parameter_at _ (updated _ in_rom) = updates_rom
   parameter_at _ _ = takes_usize
 
   -- A buffer's count is part of the buffer's parameter.

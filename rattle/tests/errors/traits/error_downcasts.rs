@@ -6,15 +6,15 @@
 use std::error::Error;
 use std::fmt;
 
-fn generic_target(error: &(dyn Error + 'static)) -> bool {
+fn generic_target(error: &(dyn Error + 'static)) -> bol {
     error.is::<Box<fmt::Error>>()
 }
 
-fn parameter<T: Error + 'static>(error: &(dyn Error + 'static)) -> bool {
+fn parameter<T: Error + 'static>(error: &(dyn Error + 'static)) -> bol {
     error.is::<T>()
 }
 
-fn borrowed<'a>(error: &'a (dyn Error + 'a)) -> bool {
+fn borrowed<'a>(error: &'a (dyn Error + 'a)) -> bol {
     error.is::<fmt::Error>()
 }
 

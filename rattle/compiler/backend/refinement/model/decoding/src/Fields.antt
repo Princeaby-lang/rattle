@@ -14,11 +14,11 @@ from X86.Config.Feature use Feature
 from X86.Decode.DecodeM use ModrmAddress, PrefixField, eqPrefixField
 from X86.Decode.Head use Head, modOf, regOf, rmOf
 from X86.Decode.Parser use Parser, signed, unsigned
-from X86.Init use Bool, List, [], false, none, some, true, ◌||◌, ◌∷◌, ◌≡◌, ◌≢◌
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Init use Bol, List, [], false, none, some, true, ◌||◌, ◌∷◌, ◌≡◌, ◌≢◌
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.Std.List use all
 from X86.Syntax.Operand use Address
-from native.Bool use ltb
+from native.Bol use ltb
 
 -- What ModRM names besides its register.
 pub data Operand : Type 0 where
@@ -29,14 +29,14 @@ pub data Operand : Type 0 where
 -- The encoded bits are extended, and then cut to the operand's size. If there are none, there is no
 -- immediate.
 pub record Immediate : Type 0 where
-  pub is_signed : Bool
+  pub is_signed : Bol
   pub encoded_bits : ℕ
   pub operand_bits : ℕ
   pub value : ℕ
 
 pub record Fields : Type 0 where
   pub cpu : CpuModel
-  pub has_apx : Bool
+  pub has_apx : Bol
   -- The processor has at least these.
   pub features : List Feature
   pub head : Head
@@ -45,15 +45,15 @@ pub record Fields : Type 0 where
   pub operand : Operand
   -- Whether each of those registers, read as a byte, is known to be the low one and not `ah` to
   -- `bh`.
-  pub is_reg_low : Bool
-  pub is_operand_low : Bool
+  pub is_reg_low : Bol
+  pub is_operand_low : Bol
   pub immediate : Immediate
   -- The bytes. `after_modrm` is the address, if there is one, and then `immediate_bytes`.
   pub modrm : Byte
   pub after_modrm : List Byte
   pub immediate_bytes : List Byte
 
-abbrev pub has_modrm : Operand → Bool
+abbrev pub has_modrm : Operand → Bol
 has_modrm no_modrm = false
 has_modrm _ = true
 
@@ -65,7 +65,7 @@ after_opcode fields = elim fields.operand [
 
 -- ## When the fields agree with the bytes
 
-abbrev pub integer_parser : (is_signed : Bool) (bits : ℕ) → Parser (Bits 64)
+abbrev pub integer_parser : (is_signed : Bol) (bits : ℕ) → Parser (Bits 64)
 integer_parser true = signed
 integer_parser false = unsigned
 
@@ -77,7 +77,7 @@ IsEncodedBy immediate bytes =
     × (zext immediate.operand_bits word ≡ ofNat immediate.operand_bits immediate.value)
 
 -- Without REX, the byte registers from 4 to 7 are the high bytes of the first four.
-abbrev pub IsRegisterNumber : Head → (number : ℕ) (is_low : Bool) → Type 0
+abbrev pub IsRegisterNumber : Head → (number : ℕ) (is_low : Bol) → Type 0
 IsRegisterNumber head number is_low =
     number < 16 × (is_low ≡ true → (head.rex || ltb number 4) ≡ true)
 
@@ -88,7 +88,7 @@ mod _ (fields : Fields) where
       × (regOf fields.modrm + fields.head.r ≡ fields.reg)
       × IsRegisterNumber fields.head fields.reg fields.is_reg_low
 
-  -- `Proofs.Addresses` shows this.
+  -- `Profs.Addresses` shows this.
   abbrev pub HasAddress : ModrmAddress → Address → Type 0
   HasAddress parts address =
       let state = decoder_state fields.cpu fields.has_apx fields.head (some fields.modrm) none in

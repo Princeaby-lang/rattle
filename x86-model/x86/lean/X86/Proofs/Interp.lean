@@ -4,8 +4,8 @@ module
 
 public import X86.Exec.Run
 public import X86.Theory.Theorems
-public import X86.Proofs.Reachable
-public import X86.Proofs.GuestPaging
+public import X86.Profs.Reachable
+public import X86.Profs.GuestPaging
 
 /-! `InterpreterExact`: each function of the interpreter against its relation. -/
 
@@ -23,14 +23,14 @@ theorem serveFetch_sound {π : Type} [DecidableEq π] {m m' : Memory π} {i loc 
     (h : serveFetch p m i loc b k = some m') :
     m.Serve p i (.fetch loc b) m' := by
   unfold serveFetch at h
-  split at h <;> simp only [provided_some, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bind,
-    Option.bind_eq_some_iff, Bool.not_eq_true'] at h
+  split at h <;> simp only [provided_some, Bol.and_eq_true, Bol.or_eq_true, beq_iff_eq, bind,
+    Option.bind_eq_some_iff, Bol.not_eq_true'] at h
   · obtain ⟨rfl, rfl⟩ := h; exact .fetch _
   · obtain ⟨(⟨a, rfl | ⟨rfl, c⟩⟩ | ⟨⟨rfl, a⟩, c⟩) | ⟨⟨rfl, a⟩, c⟩, rfl⟩ := h
     · exact .fetchKeeping _ a
     · exact .fetchPatched _ a c
     · exact .fetchRewritten _ a c
-    · exact .fetchUnsettled _ a (Bool.or_eq_true_iff.2 c)
+    · exact .fetchUnsettled _ a (Bol.or_eq_true_iff.2 c)
   · obtain ⟨x, a, ⟨⟨c, d⟩, rfl⟩, rfl⟩ := h
     have := Memory.Serve.fetchEarly (p := p) _ x _ (x.bytes.take loc.length) (split_at a) c
       (by simp [List.take_eq_take_iff])
@@ -41,8 +41,8 @@ theorem serveMemory_iff {π : Type} [DecidableEq π] {m m' : Memory π} {i e} :
   constructor
   · intro ⟨k, h⟩
     unfold serveMemory at h
-    split at h <;> try simp only [provided_some, Bool.and_eq_true, Bool.or_eq_true,
-      Option.some.injEq, Bool.not_eq_true'] at h
+    split at h <;> try simp only [provided_some, Bol.and_eq_true, Bol.or_eq_true,
+      Option.some.injEq, Bol.not_eq_true'] at h
     · exact h.2 ▸ .load _ h.1.1 h.1.2
     · exact h ▸ .store ..
     · exact h.2 ▸ .rmw _ _ h.1.1 h.1.2
@@ -81,7 +81,7 @@ theorem internal_iff {π : Type} [DecidableEq π] {m m' : Memory π} {i} :
     · simp only [propagate, bind, Option.bind_eq_some_iff, provided_some] at h
       obtain ⟨e, a, b, rfl⟩ := h
       exact .propagate _ _ _ (split_at a) b
-    · simp only [repeatStore, bind, Option.bind_eq_some_iff, provided_some, Bool.and_eq_true] at h
+    · simp only [repeatStore, bind, Option.bind_eq_some_iff, provided_some, Bol.and_eq_true] at h
       obtain ⟨e, a, ⟨⟨b, c⟩, d⟩, rfl⟩ := h
       exact .repeatStore _ _ _ (split_at a) b c d
 
@@ -112,7 +112,7 @@ theorem answer_sound {cpu ram c x q a e c'} (h : answer p cpu ram c x q = some (
     · exact .translate (.host (Tlb.translate_sound b) (by simp_all))
   | translatePhysical =>
     obtain ⟨y, b, ⟨⟩⟩ := Option.bind_eq_some_iff.1 h
-    exact .translatePhysical (.guest (GuestTlb.translate_iff.2 ⟨_, _, b⟩) (Bool.or_true _))
+    exact .translatePhysical (.guest (GuestTlb.translate_iff.2 ⟨_, _, b⟩) (Bol.or_true _))
   | _ => cases h; constructor
 
 theorem answer_complete {cpu ram c q a e c'} (h : Processor.Answer p cpu ram c q a e c') :
@@ -125,15 +125,15 @@ theorem answer_complete {cpu ram c q a e c'} (h : Processor.Answer p cpu ram c q
     | host h g =>
       dsimp only at g
       obtain ⟨entry, k, hk⟩ := Tlb.translate_complete h
-      exact ⟨{ Oracle.blank with entry := entry, lookup := k }, by simp [answer, g, hk]⟩
+      exact ⟨{ Oracle.blank with entry := entry, lokup := k }, by simp [answer, g, hk]⟩
     | guest h g =>
       obtain ⟨entry, k, hk⟩ := GuestTlb.translate_iff.1 h
-      exact ⟨{ Oracle.blank with entry := entry, lookup := k },
-        by simp_all [answer, lookUpForGuest, Lookup.linear?]⟩
+      exact ⟨{ Oracle.blank with entry := entry, lokup := k },
+        by simp_all [answer, lokUpForGuest, Lokup.linear?]⟩
   | translatePhysical h =>
     cases h with | guest h =>
     obtain ⟨entry, k, hk⟩ := GuestTlb.translate_iff.1 h
-    exact ⟨{ Oracle.blank with entry := entry, lookup := k }, by simp [answer, lookUpForGuest, hk]⟩
+    exact ⟨{ Oracle.blank with entry := entry, lokup := k }, by simp [answer, lokUpForGuest, hk]⟩
   | fetch => exact ⟨{ Oracle.blank with code := _ }, rfl⟩
   | load | rmw => exact ⟨.value _, by rw [answer, Oracle.ofNat_value]⟩
   | @platform _ a => obtain ⟨x, rfl⟩ := platformAnswer_onto a; exact ⟨x, rfl⟩
@@ -186,11 +186,11 @@ theorem stepCore_iff {isa cpu ram c e c'} :
         dsimp only at g
         obtain ⟨entry, j, k, hk⟩ := Tlb.mark_iff.1 b
         exact
-          ⟨.setDirty entry j k, by simp [stepProcessor, lookingUp, Lookup.linear?, guardThen, *]⟩
+          ⟨.setDirty entry j k, by simp [stepProcessor, lokingUp, Lokup.linear?, guardThen, *]⟩
       | guest b g =>
         dsimp only at g
         obtain ⟨entry, k, rfl, hk⟩ := GuestTlb.mark_iff.1 b
-        exact ⟨.guestSetDirty entry k, by simp [stepProcessor, lookingUp, guardThen, *]⟩
+        exact ⟨.guestSetDirty entry k, by simp [stepProcessor, lokingUp, guardThen, *]⟩
     | readAhead a b d =>
       obtain ⟨k, hk⟩ := ReadAhead.step_iff.1 d
       exact ⟨.readAhead k, by simp [stepProcessor, translating, provided_some, a, b, hk]⟩
@@ -200,11 +200,11 @@ theorem stepCore_iff {isa cpu ram c e c'} :
       | host before _ _ a => exact ⟨.evict before.length, by simp [stepProcessor, provided_some, a]⟩
       | linear k h => exact ⟨.evictLinear k, provided_some.2 ⟨ltb_iff.2 h, rfl⟩⟩
       | nested k h => exact ⟨.evictNested k, provided_some.2 ⟨ltb_iff.2 h, rfl⟩⟩
-    | prefetch a b => exact ⟨.prefetch _, provided_some.2 ⟨Bool.and_eq_true_iff.2 ⟨a, b⟩, rfl⟩⟩
+    | prefetch a b => exact ⟨.prefetch _, provided_some.2 ⟨Bol.and_eq_true_iff.2 ⟨a, b⟩, rfl⟩⟩
     | @lease e _ a => exact ⟨.lease e, by simp [stepProcessor, a]⟩
   · rintro ⟨a, h⟩
     cases a <;> simp only [stepProcessor, bind, Option.bind_eq_some_iff, provided_some,
-      Option.some.injEq, Prod.mk.injEq, Bool.and_eq_true, ltb_iff, Bool.not_eq_true',
+      Option.some.injEq, Prod.mk.injEq, Bol.and_eq_true, ltb_iff, Bol.not_eq_true',
       GuestTlb.linear?_some] at h
     case execute => exact execute_sound h
     case interrupt => obtain ⟨y, a, b, rfl, rfl⟩ := h; exact .interrupt b (accept_iff.2 ⟨_, a⟩)
@@ -215,13 +215,13 @@ theorem stepCore_iff {isa cpu ram c e c'} :
       obtain ⟨y, a, g, rfl, rfl⟩ := h; exact .walk (.guest (GuestTlb.fill_iff.2 ⟨_, _, a⟩) g)
     case setDirty =>
       obtain ⟨_, a, x, rfl, y, b, g, rfl, rfl⟩ := h
-      unfold lookingUp at a
+      unfold lokingUp at a
       split at a
       · exact .setDirty ‹_› (.host (Tlb.mark_iff.2 ⟨_, _, _, b⟩) g) a
       · cases a
     case guestSetDirty =>
       obtain ⟨x, a, y, b, g, rfl, rfl⟩ := h
-      unfold lookingUp at a
+      unfold lokingUp at a
       split at a
       · exact .setDirty ‹_› (.guest (GuestTlb.mark_iff.2 ⟨_, _, rfl, b⟩) g) a
       · cases a
@@ -274,22 +274,22 @@ theorem serve_iff {cfg : Config n} {s t i e} :
     case platform => obtain ⟨_, a, rfl⟩ := h; exact .platform (servePlatform_iff.2 a)
     case receive =>
       obtain ⟨a, rfl⟩ := provided_some.1 h
-      have ⟨a, b⟩ := Bool.and_eq_true_iff.1 a
+      have ⟨a, b⟩ := Bol.and_eq_true_iff.1 a
       exact .receive _ _ (split_at (beq_iff_eq.1 a)) b
     all_goals exact h ▸ .alone rfl
 
 theorem waited_iff {cfg : Config n} {s x i} :
-    Machine.ShootdownOrdered cfg (x86Memory cfg.profile) s x i ↔ shootdownOrdered cfg s x i =
+    Machine.ShotdownOrdered cfg (x86Memory cfg.profile) s x i ↔ shotdownOrdered cfg s x i =
         true := by
-  rw [shootdownOrdered, Bool.or_eq_true]
+  rw [shotdownOrdered, Bol.or_eq_true]
   refine ⟨fun h => ?_, (·.elim (fun a => .drained (.drain a)) .skipped)⟩
   cases h with
   | drained a => exact (serveMemory_iff.2 a).elim fun _ a => .inl (provided_some.1 a).1
   | skipped a => exact .inr a
 
 theorem refetched_iff {cfg : Config n} {s i m} :
-    Machine.ShootdownPrefetch cfg (x86Memory cfg.profile) s.mem i m ↔
-      ∃ b, shootdownPrefetch cfg s i b = some m := by
+    Machine.ShotdownPrefetch cfg (x86Memory cfg.profile) s.mem i m ↔
+      ∃ b, shotdownPrefetch cfg s i b = some m := by
   constructor
   · rintro (⟨⟨⟩⟩ | a)
     · exact ⟨false, rfl⟩
@@ -317,16 +317,16 @@ theorem interpreterExact : Theorems.InterpreterExact := by
     | deviceInterrupt => exact ⟨.deviceInterrupt _, rfl⟩
     | tick => exact ⟨.tick _, rfl⟩
     | timer => exact ⟨.timer _ _, rfl⟩
-    | shootdown before _ sent retired a b c =>
+    | shotdown before _ sent retired a b c =>
       obtain ⟨keep, c⟩ := refetched_iff.1 c
-      exact ⟨.shootdown before.length keep,
+      exact ⟨.shotdown before.length keep,
         by simp [next, provided_some, sent, retired, waited_iff.1 a, waited_iff.1 b, c]⟩
-    | skipShootdown before _ sent a b c =>
+    | skipShotdown before _ sent a b c =>
       exact
-        ⟨.skipShootdown before.length, by simp [next, provided_some, sent, a, b, waited_iff.1 c]⟩
-    | splitShootdown before _ sent a b c =>
+        ⟨.skipShotdown before.length, by simp [next, provided_some, sent, a, b, waited_iff.1 c]⟩
+    | splitShotdown before _ sent a b c =>
       exact
-        ⟨.splitShootdown before.length, by simp [next, provided_some, sent, a, b, waited_iff.1 c]⟩
+        ⟨.splitShotdown before.length, by simp [next, provided_some, sent, a, b, waited_iff.1 c]⟩
   · rintro ⟨a, h⟩
     cases a <;> simp only [next, bind, pure, Option.bind_eq_some_iff, Option.some.injEq,
       Prod.mk.injEq] at h
@@ -339,18 +339,18 @@ theorem interpreterExact : Theorems.InterpreterExact := by
     case deviceInterrupt => obtain ⟨rfl, rfl⟩ := h; exact .deviceInterrupt
     case tick => obtain ⟨rfl, rfl⟩ := h; exact .tick
     case timer => obtain ⟨rfl, rfl⟩ := h; exact .timer
-    case shootdown =>
-      simp only [provided_some, Bool.and_eq_true, Bool.not_eq_true', Prod.mk.injEq] at h
+    case shotdown =>
+      simp only [provided_some, Bol.and_eq_true, Bol.not_eq_true', Prod.mk.injEq] at h
       obtain ⟨_, x, _, d, ⟨⟨a, b⟩, c⟩, rfl, rfl⟩ := h
-      exact .shootdown _ _ (split_at x) a (waited_iff.2 b) (waited_iff.2 c) (refetched_iff.2 ⟨_, d⟩)
-    case skipShootdown =>
-      simp only [provided_some, Bool.and_eq_true, Prod.mk.injEq] at h
+      exact .shotdown _ _ (split_at x) a (waited_iff.2 b) (waited_iff.2 c) (refetched_iff.2 ⟨_, d⟩)
+    case skipShotdown =>
+      simp only [provided_some, Bol.and_eq_true, Prod.mk.injEq] at h
       obtain ⟨_, x, ⟨⟨a, b⟩, c⟩, rfl, rfl⟩ := h
-      exact .skipShootdown _ _ (split_at x) a b (waited_iff.2 c)
-    case splitShootdown =>
-      simp only [provided_some, Bool.and_eq_true, Bool.not_eq_true', Prod.mk.injEq] at h
+      exact .skipShotdown _ _ (split_at x) a b (waited_iff.2 c)
+    case splitShotdown =>
+      simp only [provided_some, Bol.and_eq_true, Bol.not_eq_true', Prod.mk.injEq] at h
       obtain ⟨_, x, ⟨⟨a, b⟩, c⟩, rfl, rfl⟩ := h
-      exact .splitShootdown _ _ (split_at x) a b (waited_iff.2 c)
+      exact .splitShotdown _ _ (split_at x) a b (waited_iff.2 c)
 
 /-- The machine can reach the state where the interpreter stops, whatever its outcome. -/
 theorem Interp.run_endsIn {n} (isa) (cfg : Config n) (schedule step fuel s) :

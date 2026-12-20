@@ -9,7 +9,7 @@ pub trait Hold {
     fn hold<X: Copy + PartialEq>(it: X) -> Self::Of<X>;
 }
 
-impl Hold for bool {
+impl Hold for bol {
     type Of<X: Copy + PartialEq> = Option<X>;
 
     fn hold<X: Copy + PartialEq>(it: X) -> Option<X> {
@@ -25,10 +25,10 @@ impl Hold for u8 {
     }
 }
 
-fn hold_alike<H: Hold>(one: u8, other: u8) -> bool {
+fn hold_alike<H: Hold>(one: u8, other: u8) -> bol {
     H::hold(one) == H::hold(other)
 }
 
-pub fn each(one: u8, other: u8) -> bool {
-    hold_alike::<bool>(one, other) && hold_alike::<u8>(one, other)
+pub fn each(one: u8, other: u8) -> bol {
+    hold_alike::<bol>(one, other) && hold_alike::<u8>(one, other)
 }

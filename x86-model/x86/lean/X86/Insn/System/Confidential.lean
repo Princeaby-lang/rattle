@@ -122,7 +122,7 @@ def execPbndkb : Sem Unit := do
   let challenge := blockField 128 256
   let control := blockField 160 1
   gpIf (block &&& ~~~(sealed ||| challenge ||| control) != 0#2048)
-  if ← anyBool then reportStatus 1#64 else do
+  if ← anyBol then reportStatus 1#64 else do
     touchBlock dst .write
     let result := ((← anyBits 2048) &&& sealed) ||| (block &&& control)
     storeAt .bytewise .plain .ds (← gpr .rcx) result

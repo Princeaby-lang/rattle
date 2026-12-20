@@ -9,7 +9,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Config.Choice.Choice.{avicFree, ipiIndexCountsCluster, oddAvic}
 use X86.Config.Config.{CpuModel-apicId, CpuModel-physBits}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, false, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, false, modNat, mulNat, none,
   some, subNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌-◌, ◌/◌,
   ◌==◌, ◌>>>◌, ◌^◌, ◌||◌, ◌∷◌,
 }
@@ -24,7 +24,7 @@ use X86.Sem.Interleave.{Prog-shuffle}
 use X86.Sem.Registers.{setSystemFlags, writeApic}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyOf, commit, cpu, lift, maybe, modifyRegs, par, parAll, persist, pure,
+  Sem, anyBits, anyBol, anyOf, commit, cpu, lift, maybe, modifyRegs, par, parAll, persist, pure,
   regs, shows, showsIf, startRegs, unlessShown, unlessShownIf, usually, void, when, whenShown,
   ◌>>=◌, ◌>>◌,
 }
@@ -65,17 +65,17 @@ SvmGuest-inService g = do
 unfoldable pub SvmGuest-priority : (g : SvmGuest) (vTpr : Nat) (busy : Bits 4) → Sem (Bits 8)
 SvmGuest-priority g vTpr busy = do pure (processorPriority (← SvmGuest-readTpr g vTpr) busy)
 
-unfoldable pub SvmGuest-outranks : (level v : Bits 8) → Bool
+unfoldable pub SvmGuest-outranks : (level v : Bits 8) → Bol
 SvmGuest-outranks level v = Bits.ult (priorityClass level) (priorityClass v)
 
 -- The highest request, and whether it is held back. A disabled controller may offer none.
-unfoldable pub SvmGuest-look : (g : SvmGuest) → Sem (Option (Bits 8) × Bool)
-SvmGuest-look g = do
+unfoldable pub SvmGuest-lok : (g : SvmGuest) → Sem (Option (Bits 8) × Bol)
+SvmGuest-lok g = do
   off ← showsIf avicFree (! Bits.bit (← VirtualApic.read (SvmGuest-apic g) svr) 8)
   pure (VectorSet-highest (← VirtualApic.vectors (SvmGuest-apic g) irr), off)
 
 unfoldable pub SvmGuest-offerAbove :
-    (level : Bits 8) (seen : Option (Bits 8) × Bool) → Sem (Option (Bits 8))
+    (level : Bits 8) (seen : Option (Bits 8) × Bol) → Sem (Option (Bits 8))
 SvmGuest-offerAbove level seen = do
   let found = Option.filter (λ v. ! seen.1 && SvmGuest-outranks level v) seen.0
   persist (SvmGuest-change λ x. record x { seen = seen.0; offered = found })
@@ -96,14 +96,14 @@ unfoldable pub SvmGuest-setPriority : (g : SvmGuest) (level : Bits 8) (busy : Bi
 SvmGuest-setPriority g level busy = do
   if level == g.level then maybe (SvmGuest-writePpr g level) else SvmGuest-writePpr g level
   SvmGuest-remember level busy
-  void (SvmGuest-offerAbove level (← SvmGuest-look g))
+  void (SvmGuest-offerAbove level (← SvmGuest-lok g))
 
 unfoldable pub SvmGuest-refreshPpr : (g : SvmGuest) (vTpr : Nat) → Sem Unit
 SvmGuest-refreshPpr g vTpr = do
   busy ← SvmGuest-inService g
   SvmGuest-setPriority g (← SvmGuest-priority g vTpr busy) busy
 
--- A write to TPR or EOI usually does not look at IRR again, and withdraws no offer.
+-- A write to TPR or EOI usually does not lok at IRR again, and withdraws no offer.
 unfoldable pub SvmGuest-reprioritise :
     (g : SvmGuest) (vTpr : Nat) (task : Bits 8) (busy : Bits 4) → Sem Unit
 SvmGuest-reprioritise g vTpr task busy = do
@@ -115,29 +115,29 @@ SvmGuest-reprioritise g vTpr task busy = do
         (persist (SvmGuest-change λ x. record x { offered = g.seen }))
 
 -- The case is stuck under `oddAvic`.
-unfoldable pub SvmGuest-asMeasured : (odd : Bool) → Sem Unit
+unfoldable pub SvmGuest-asMeasured : (odd : Bol) → Sem Unit
 SvmGuest-asMeasured odd = do stuckIf (← showsIf oddAvic odd)
 
--- Usually an entry computes and writes PPR, and other looks use the one remembered.
+-- Usually an entry computes and writes PPR, and other loks use the one remembered.
 unfoldable pub SvmGuest-newLevel :
-    (g : SvmGuest) (entering : Bool) (busy : Bits 4) → Sem (Option (Bits 8))
+    (g : SvmGuest) (entering : Bol) (busy : Bits 4) → Sem (Option (Bits 8))
 SvmGuest-newLevel g entering busy = do
   level ← SvmGuest-priority g (Vmcb.vTpr g.vmcb) busy
   when (← usually avicFree entering) (SvmGuest-writePpr g level)
   if ! entering && ! (← shows avicFree) then pure none else do
     pure (some (← anyOf level [ Bits.slice (← VirtualApic.read (SvmGuest-apic g) ppr) 0 8 ]))
 
-unfoldable pub SvmGuest-poll : (g : SvmGuest) (entering : Bool) → Sem (Option (Bits 8))
+unfoldable pub SvmGuest-poll : (g : SvmGuest) (entering : Bol) → Sem (Option (Bits 8))
 SvmGuest-poll g entering = do
   busy ← SvmGuest-inService g
-  (level, seen) ← par (SvmGuest-newLevel g entering busy) (SvmGuest-look g)
+  (level, seen) ← par (SvmGuest-newLevel g entering busy) (SvmGuest-lok g)
   Sem.forM (λ x. SvmGuest-remember x busy) (List.ofOption level)
   SvmGuest-offerAbove (Option.getD level g.level) seen
 
--- Signals that arrive from here on ask for another look.
-unfoldable pub SvmGuest-answerDoorbell : (g : SvmGuest) (entering : Bool) → Sem Unit
-SvmGuest-answerDoorbell g entering = do
-  writeApic λ a. record a { doorbell = false }
+-- Signals that arrive from here on ask for another lok.
+unfoldable pub SvmGuest-answerDorbell : (g : SvmGuest) (entering : Bol) → Sem Unit
+SvmGuest-answerDorbell g entering = do
+  writeApic λ a. record a { dorbell = false }
   void (SvmGuest-poll g entering)
 
 -- Put an interrupt in service, usually the one found earlier.
@@ -179,7 +179,7 @@ SvmGuest-trap g code info1 info2 = do
     bytes = [];
   }))
 
-unfoldable pub SvmGuest-accessInfo : (register : Nat) (writes : Bool) → Bits 64
+unfoldable pub SvmGuest-accessInfo : (register : Nat) (writes : Bol) → Bits 64
 SvmGuest-accessInfo register writes = Bits.setBit (Bits.ofNat 64 register) 32 writes
 
 unfoldable pub SvmGuest-writeTpr : (g : SvmGuest) (vTpr : Nat) → Sem Unit
@@ -214,7 +214,7 @@ SvmGuest-IpiFailure-id target = 2 # 32
 SvmGuest-IpiFailure-id backingPage = 3 # 32
 SvmGuest-IpiFailure-id vector = 4 # 32
 
-unfoldable pub SvmGuest-IpiFailure-hasIndex : SvmGuest-IpiFailure → Bool
+unfoldable pub SvmGuest-IpiFailure-hasIndex : SvmGuest-IpiFailure → Bol
 SvmGuest-IpiFailure-hasIndex type = false
 SvmGuest-IpiFailure-hasIndex vector = false
 SvmGuest-IpiFailure-hasIndex _ = true
@@ -236,7 +236,7 @@ SvmGuest-incomplete g command why index = do
 pub record SvmGuest-IpiTarget : Type 0 where
   pub index : Nat
   pub id : Option Nat
-  pub optional : Bool
+  pub optional : Bol
 
 unfoldable pub SvmGuest-logicalTarget : (g : SvmGuest) (index : Nat) → Sem SvmGuest-IpiTarget
 SvmGuest-logicalTarget g index = do
@@ -277,10 +277,10 @@ SvmGuest-directed g command = do
         Sem.mapM (SvmGuest-logicalTarget g)
             (if flat then members 8 else List.map (λ y. 4 * Bits.field x 4 4 + y) (members 4))
 
-unfoldable pub SvmGuest-isValid : (entry : Bits 64) → Bool
+unfoldable pub SvmGuest-isValid : (entry : Bits 64) → Bol
 SvmGuest-isValid entry = Bits.bit entry 63
 
-unfoldable pub SvmGuest-isRunning : (entry : Bits 64) → Bool
+unfoldable pub SvmGuest-isRunning : (entry : Bits 64) → Bol
 SvmGuest-isRunning entry = Bits.bit entry 62
 
 unfoldable pub SvmGuest-entryPage : (entry : Bits 64) → VirtualApic
@@ -294,7 +294,7 @@ SvmGuest-physicalEntry g x = elim (Option.filter (◌≤ᵇ Vmcb.lastApic g.vmcb
 ]
 
 -- The sender is known by its ID register. xAVIC reserves entry FFH.
-unfoldable pub SvmGuest-everyone : (g : SvmGuest) (sender : Bool) → Sem (List SvmGuest-IpiTarget)
+unfoldable pub SvmGuest-everyone : (g : SvmGuest) (sender : Bol) → Sem (List SvmGuest-IpiTarget)
 SvmGuest-everyone g sender = do
   let all =
       List.map (λ k. record { index = k; id = some k; optional = true })
@@ -347,10 +347,10 @@ SvmGuest-sendTo g command x = do
       (List.ofOption first)
   entry ← SvmGuest-physicalEntry g x
   counts ←
-      if SvmGuest-isValid entry == Option.isSome first then pure (Option.isSome first) else anyBool
+      if SvmGuest-isValid entry == Option.isSome first then pure (Option.isSome first) else anyBol
   if ! counts then pure [] else if ! SvmGuest-isRunning entry then pure [ x.index ] else do
     host ← anyOf entry (List.ofOption (Option.filter (◌!= entry) first))
-    Icr.post ApicSignal.doorbell (Destination.one (Bits.zext 32 (Bits.slice host 0 12)))
+    Icr.post ApicSignal.dorbell (Destination.one (Bits.zext 32 (Bits.slice host 0 12)))
     pure []
 
 -- Usually the steps of APM 2 15.29.6.1 come in order. Those for different targets may
@@ -366,7 +366,7 @@ SvmGuest-send g command = do
       then do
         SvmGuest-request g (SvmGuest-apic g) (Icr.vector command)
         if (← shows avicFree)
-            then do Icr.post ApicSignal.doorbell (Destination.one (CpuModel-apicId (← cpu)))
+            then do Icr.post ApicSignal.dorbell (Destination.one (CpuModel-apicId (← cpu)))
             else void (SvmGuest-poll g false)
       else do
         all ← lift (Prog-shuffle avicFree (← SvmGuest-targets g command))

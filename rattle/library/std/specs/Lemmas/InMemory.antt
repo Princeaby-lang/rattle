@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- For streams over slices and vectors: what a call that loops does in all.
+-- For streams over slices and vectors: what a call that lops does in all.
 
 from Prim.Native.Nat use min, ℕ, ◌-◌, ◌^◌, ◌≤◌
 from Rattle.std.specs.Lemmas.Streams use bytes
 from Rattle.std.specs.Lemmas.StreamsKnown use
-    IsSource, ahead, appends_put, buffered_appends_all, buffered_looks_ahead, copies_take, drains,
+    IsSource, ahead, appends_put, buffered_appends_all, buffered_loks_ahead, copies_take, drains,
     empties, takes_through, tried
 from Rattle.std.specs.System.Io.Buffers use
     Consumes, Limited, Reader, ReadsLimited, Refills, Unwraps, Writer, WritesAllBuffered
@@ -68,7 +68,7 @@ through_within delimiter (_ ∷ rest) = grind only (through_within delimiter res
 pub adds_line : (source old new : List ℕ) (result : Answer ℕ) (rest : List ℕ)
     → AsText (TakesThrough 10) source old new result rest
     → (new ≡ old ++ through 10 source) ⊎ (new ≡ old)
-adds_line _ _ _ _ _ (_, _, took, inl (_, is, _)) = inl (grind only (took.1, is))
+adds_line _ _ _ _ _ (_, _, tok, inl (_, is, _)) = inl (grind only (tok.1, is))
 adds_line _ _ _ _ _ (_, _, _, inr (_, is, _)) = inr is
 
 -- ---- Slices and vectors
@@ -103,7 +103,7 @@ pub buffered_until : (delimiter : ℕ) (before : Reader Slice) (old new : List �
     (after : Reader Slice)
     → ReadsUntil (Refills slice_reads) Consumes delimiter before old new result after
     → TakesThrough delimiter (ahead unread before) old new result (ahead unread after)
-buffered_until = takes_through (buffered_looks_ahead slice_reads unread slice_source)
+buffered_until = takes_through (buffered_loks_ahead slice_reads unread slice_source)
 
 pub buffered_line : (before : Reader Slice) (old new : List ℕ) (result : Answer ℕ) (after : Reader Slice)
     → AsText (ReadsUntil (Refills slice_reads) Consumes 10) before old new result after

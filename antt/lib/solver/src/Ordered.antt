@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ
 from solver.Algebra use Ring
 use solver.Laws
 use solver.RingLaws
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.Logic use ◌≢◌
 from std.Path use ap, subst, subst⁻¹, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -51,18 +51,18 @@ mod _ {ℓ κ} {R : Type ℓ} {A : Ring R} (O : Ordered {ℓ, κ} A) where
   le_of_eq x y e = subst (x ≤◌) e (le_refl x)
 
   -- 0 < x if strict, and else 0 ≤ x
-  abbrev pub Means : Bool → R → Type κ
+  abbrev pub Means : Bol → R → Type κ
   Means true x = 𝟘 < x
   Means false x = 𝟘 ≤ x
 
-  weaken : (k : Bool) (x : R) → Means k x → 𝟘 ≤ x
+  weaken : (k : Bol) (x : R) → Means k x → 𝟘 ≤ x
   weaken true x h = le_of_lt 𝟘 x h
   weaken false x h = h
 
   le-add_left : (x y : R) → 𝟘 ≤ x → y ≤ x + y
   le-add_left x y h = subst (◌≤ x + y) (zero-add y) (add-le-add_right 𝟘 x y h)
 
-  pub Means-add : (k l : Bool) (x y : R) → Means k x → Means l y → Means (k || l) (x + y)
+  pub Means-add : (k l : Bol) (x y : R) → Means k x → Means l y → Means (k || l) (x + y)
   Means-add true l x y h g = lt_of_not_le 𝟘 (x + y) λ t.
       not_le_of_lt 𝟘 x h
         (le_trans x (x + y) 𝟘 (subst (x ≤◌) (add_comm y x) (le-add_left y x (weaken l y g))) t)
@@ -70,7 +70,7 @@ mod _ {ℓ κ} {R : Type ℓ} {A : Ring R} (O : Ordered {ℓ, κ} A) where
       lt_of_not_le 𝟘 (x + y) λ t. not_le_of_lt 𝟘 y g (le_trans y (x + y) 𝟘 (le-add_left x y h) t)
   Means-add false false x y h g = le_trans 𝟘 y (x + y) g (le-add_left x y h)
 
-  pub Means-mul : (k l : Bool) (x y : R) → Means k x → Means l y → Means (k && l) (x * y)
+  pub Means-mul : (k l : Bol) (x y : R) → Means k x → Means l y → Means (k && l) (x * y)
   Means-mul true true x y h g = mul_pos x y h g
   Means-mul true false x y h g = mul_nonneg x y (le_of_lt 𝟘 x h) g
   Means-mul false l x y h g = mul_nonneg x y h (weaken l y g)

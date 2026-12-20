@@ -86,7 +86,7 @@ impl Idle {
 pub(crate) fn what_the_set_stands_for(
     set: &str,
     mut members: Vec<String>,
-    and_more: bool,
+    and_more: bol,
 ) -> String {
     if and_more {
         members.push("…".to_string());
@@ -159,22 +159,22 @@ impl<'a> Elab<'a> {
         );
         refusal.in_the_call_of(|| self.named_bare(name, None));
         let mut refusal = self.with_what_its_set_stands_for(cx, call, refusal);
-        // (not where a tactic looks for a place in a term, which goes by how the term is written)
+        // (not where a tactic loks for a place in a term, which goes by how the term is written)
         use crate::matter::Class;
-        let found_no_proof = matches!(
+        let found_no_prof = matches!(
             refusal.kind,
-            super::ElabErrorKind::NoProofFound | super::ElabErrorKind::TacticRefused
+            super::ElabErrorKind::NoProfFound | super::ElabErrorKind::TacticRefused
         ) && matches!(
             refusal.message.matter(),
             Some(crate::matter::Matter::ByATactic(by))
                 if matches!(by.class(), Class::NothingFound | Class::BoundMet | Class::CallIllFormed)
         );
-        // (`rw` looks for no place in this type, so a long one may be shown computed)
+        // (`rw` loks for no place in this type, so a long one may be shown computed)
         let code = refusal.message.matter().map(|it| it.code());
         if its_own && code == Some("rw-argument-is-not-settled") {
             self.compute_long_terms_later(cx, st, &printed, &refusal);
         }
-        if its_own && found_no_proof {
+        if its_own && found_no_prof {
             let by = refusal.message.matter().and_then(|it| it.by_a_tactic());
             let searched = by.is_some_and(|by| by.class() != Class::CallIllFormed);
             self.compute_long_terms_later(cx, st, &printed, &refusal);
@@ -245,7 +245,7 @@ impl<'a> Elab<'a> {
 
     /// The entries of a list, in order: whether it stands under the mark `←`, what stands after the mark, and the whole entry.
     /// Where a set's name is written its members stand ([`Tm::Brought`]), each with that name.
-    pub(super) fn entries_written(&self, list: TmRef) -> Vec<(bool, TmRef, TmRef, Option<TmRef>)> {
+    pub(super) fn entries_written(&self, list: TmRef) -> Vec<(bol, TmRef, TmRef, Option<TmRef>)> {
         let items = match self.ast.get(list) {
             Tm::Tuple(items) => items.clone(),
             _ => vec![list],
@@ -268,7 +268,7 @@ impl<'a> Elab<'a> {
 
     /// Whether the text around `cx` binds an explicit argument as `_`. At a label a name may be refused, as at a field that takes implicit arguments; an instance argument is seen.
     #[cold]
-    pub(super) fn binds_a_blank(&self, cx: &Cx) -> bool {
+    pub(super) fn binds_a_blank(&self, cx: &Cx) -> bol {
         const LOOKED_AT: usize = 8;
         let explicit = |at: Span| {
             let before = self.src.get(..at.start as usize);
@@ -314,7 +314,7 @@ impl<'a> Elab<'a> {
                 && at_a_bound
                 // (not `search`'s depth, nor the size of the goal)
                 && refusal.kind == crate::elab::shows::error::ElabErrorKind::TacticRefused
-                && matter.is_some_and(|it| !it.code().ends_with("-goal-has-too-many-parts"))
+                && matter.is_some_and(|it| !it.code().ends_with("-goal-has-to-many-parts"))
                 && code.shapes().iter().any(alone)
             {
                 refusal = refusal.advise_perhaps(format!("name the hypotheses that the call needs after `only`, `{name} only (…)`: it then reads no others"));

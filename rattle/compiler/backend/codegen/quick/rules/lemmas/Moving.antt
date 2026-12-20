@@ -14,12 +14,12 @@ from Rattle.flat_ir.specs.Program use Placement, Program, gives_value, nothing, 
 from Rattle.flat_ir.specs.Words use Word, low_part, plain, unknown, unknown_byte
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use Slides, stays, steps as slides_on
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
-from native.Bool use eqb, leb
+from RattleLanguage.Profs.Options use only_if_found
+from native.Bol use eqb, leb
 from native.List use get_elem?-eq-get_or, get_elem?-eq-none, length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -28,7 +28,7 @@ abbrev pub or_halts : Option Move → Move
 or_halts (some it) = it
 or_halts none = halts
 
-abbrev pub is_light : Kind → Bool
+abbrev pub is_light : Kind → Bol
 is_light Kind.Store = false
 is_light Kind.Atomic = false
 is_light Kind.Copy = false
@@ -38,13 +38,13 @@ is_light Kind.Outgoing = false
 is_light Kind.Call = false
 is_light Kind.Return = false
 is_light Kind.Unreachable = false
-is_light Kind.Loop = false
+is_light Kind.Lop = false
 is_light Kind.Jump = false
 is_light Kind.Branch = false
 is_light _ = true
 
 mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : State) where
-  abbrev pub may_step : Bool
+  abbrev pub may_step : Bol
   may_step = is_empty now.outgoing || takes_outgoing (op_at program now.position)
 
   pub gives_up :
@@ -98,7 +98,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
   pub data Alone (op : Op) : Move → Type 0 where
     stops : Alone op halts
     slips : (later : State) → IsLight op later → Alone op (goes λ _. later)
-    looks : (size at : ℕ) (next : ℕ → Option State)
+    loks : (size at : ℕ) (next : ℕ → Option State)
         → ((bits : ℕ) (later : State) → next bits ≡ some later → IsLight op later)
         → Alone op (reads size at next)
 
@@ -108,7 +108,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
   then (some it) _ each = each it refl
   then none _ _ = stops
 
-  either : {op : Op} (test : Bool) (a b : Option Move)
+  either : {op : Op} (test : Bol) (a b : Option Move)
       → Alone op (or_halts a)
       → Alone op (or_halts b)
       → Alone op (or_halts (cond test a b))
@@ -179,7 +179,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
         subst (IsLight own) (only_if_found (has_class program placement now own whole) _ found).1
           (given own _ whole refl (unchanged own _ (inr refl), refl))
 
-    set : (it : Word) (is_any : Bool)
+    set : (it : Word) (is_any : Bol)
         → IsLight
             (record op { kind = Kind.Set })
             (record (cond is_any
@@ -234,7 +234,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
                     λ other. inl (rw other refl);
             }))
     light_by Kind.Label _ = slips _ (unchanged _ _ (inr refl))
-    light_by Kind.EndLoop _ = slips _ (unchanged _ _ (inr refl))
+    light_by Kind.EndLop _ = slips _ (unchanged _ _ (inr refl))
     light_by Kind.Set _ =
         then (only_if (is_as program placement (program.is_float op.c) op.a) tt) _
           λ _ _. then (value program placement now op.a) _ λ it _. slips _ (set it (eqb op.a 0))
@@ -251,7 +251,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
                 let it : Word = λ index. now.hidden place.0 (place.1 + index) in
                 then (having_loaded program placement now own it) _
                   λ later found. slips later (loaded it later found))
-              (looks op.width at _ λ bits. loaded (plain bits))
+              (loks op.width at _ λ bits. loaded (plain bits))
     light_by Kind.Symbol _ = computes Kind.Symbol refl
     light_by Kind.Get _ = computes Kind.Get refl
     light_by Kind.Address _ = computes Kind.Address refl

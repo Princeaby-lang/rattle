@@ -20,7 +20,7 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
     has_mul as Nat-has_mul
 from mathlib.Core.Core use
     decide-false, decide-true, dite-eq_left, dite-eq_right, ite-eq_right, ◌!=◌
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 from mathlib.Core.Prelude use
     Nat-dec_lt, Nat-decidable_eq, Nat-has_mod, Nat-nat_pow, beq_of_decidable_eq, cond, decide, dite,
     has_pow_nat, of_decide-eq-true, if◌then◌else◌, ◌&&&◌, ◌>>>◌
@@ -29,7 +29,7 @@ from mathlib.Core.SimpLemmas use ite-eq_left_of_eq-true, ite-eq_right_of_eq-fals
 use mathlib.Data.Nat as Up
 from mathlib.Instances.Parts.Base use basics, decidables
 from mathlib.Prelude.Base use
-    Bool, Coded, El, U, U-coded, ap, by_em, dec, decode, enc, false, in_all, in_eq, in_refl, law,
+    Bol, Coded, El, U, U-coded, ap, by_em, dec, decode, enc, false, in_all, in_eq, in_refl, law,
     logic, logicᵖ, or_inr, out_eq, propext, refl, subst, suc, sym, true, via, zero, ℕ, ◌%◌, ◌*◌,
     ◌+◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌→ᵖ◌, ◌↔◌, ◌∙◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≭◌, ◌⬝◌, ⟨◌⟩
 from mathlib.Solve.Omega use nat_arith
@@ -59,7 +59,7 @@ mod WellFounded where
 pub mod Nat where
   -- `bit b` appends the digit `b` to the little end of the binary representation of its natural
   -- number input.
-  unfoldable pub bit : (b : Bool) (n : ℕ) → ℕ
+  unfoldable pub bit : (b : Bol) (n : ℕ) → ℕ
   bit b n = cond b (2 * n + 1) (2 * n)
 
   pub shift_right-one : (n : ℕ) → n >>> 1 ≡ n / 2
@@ -68,8 +68,8 @@ pub mod Nat where
 
   pub bit-decide-mod-two-eq-one-shift_right-one : (n : ℕ) → bit (decide (n % 2 ≡ᵖ 1)) (n >>> 1) ≡ n
   unfolding bit shift_right ◌≡ᵖ◌
-  bit-decide-mod-two-eq-one-shift_right-one n = grind (mod-two-eq-zero-or-one n, Bool.false-eq-true,
-      Bool.cond-eq-ite, div-add-mod n 2, zero-ne-one, ite-eq_right_of_eq-false,
+  bit-decide-mod-two-eq-one-shift_right-one n = grind (mod-two-eq-zero-or-one n, Bol.false-eq-true,
+      Bol.cond-eq-ite, div-add-mod n 2, zero-ne-one, ite-eq_right_of_eq-false,
       ite-eq_left_of_eq-true, decide-true, decide-false)
 
   pub bit-test_bit-zero-shift_right-one : (n : ℕ) → bit (test_bit n 0) (n >>> 1) ≡ n
@@ -92,7 +92,7 @@ pub mod Nat where
   unfolding bit
   bit-true_apply n = refl
 
-  pub bit-eq-zero_iff : {n : ℕ} {b : Bool} → bit b n ≡ 0 ↔ n ≡ 0 × b ≡ false
+  pub bit-eq-zero_iff : {n : ℕ} {b : Bol} → bit b n ≡ 0 ↔ n ≡ 0 × b ≡ false
   unfolding bit
   bit-eq-zero_iff {n} {b} = go n b
     where
@@ -100,11 +100,11 @@ pub mod Nat where
       P zero = ⊥
       P (suc _) = Unit
 
-      Q : Bool → Type 0
+      Q : Bol → Type 0
       Q false = ⊥
       Q true = Unit
 
-      go : (k : ℕ) (c : Bool) → bit c k ≡ 0 ↔ k ≡ 0 × c ≡ false
+      go : (k : ℕ) (c : Bol) → bit c k ≡ 0 ↔ k ≡ 0 × c ≡ false
       go zero false = (λ _. (refl, refl), λ _. refl)
       go zero true = (λ h. absurd (subst P h tt), λ p. absurd (subst Q p.1 tt))
       go (suc m) true = (λ h. absurd (subst P h tt), λ p. absurd (subst P p.0 tt))
@@ -115,14 +115,14 @@ pub mod Nat where
               absurd (subst P ((add-eq-zero_iff {m = suc m}).0 h'').0 tt),
             λ p. absurd (subst P p.0 tt))
 
-  pub bit-ne-zero_iff : {n : ℕ} {b : Bool} → bit b n ≢ 0 ↔ (n ≡ 0 → b ≡ true)
+  pub bit-ne-zero_iff : {n : ℕ} {b : Bol} → bit b n ≢ 0 ↔ (n ≡ 0 → b ≡ true)
   bit-ne-zero_iff {n} {b} = go b
     where
-      T : Bool → Type 0
+      T : Bol → Type 0
       T true = Unit
       T false = ⊥
 
-      go : (c : Bool) → bit c n ≢ 0 ↔ (n ≡ 0 → c ≡ true)
+      go : (c : Bol) → bit c n ≢ 0 ↔ (n ≡ 0 → c ≡ true)
       go true = (λ _ _. refl, λ _ e. subst T (bit-eq-zero_iff.0 e).1 tt)
       go false = (λ h hn. absurd (h (bit-eq-zero_iff.1 (hn, refl))),
           λ f e. subst T (sym (f (bit-eq-zero_iff.0 e).0)) tt)
@@ -131,7 +131,7 @@ pub mod Nat where
   -- form `bit b n`, they can be constructed for any given natural number.
   unfoldable pub bit_cases_on {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ (n : ℕ)
-      (bit : (b : Bool) (n : ℕ) → motive (Nat.bit b n))
+      (bit : (b : Bol) (n : ℕ) → motive (Nat.bit b n))
       → motive n
   unfolding shift_right
   bit_cases_on {motive} n bit =
@@ -139,12 +139,12 @@ pub mod Nat where
       Eq.rec {motive = λ x _. x.carrier} x
         (in_eq (ap (λ a. ⟨ motive a ⟩) (bit-test_bit-zero-shift_right-one n)))
 
-  pub bit-lt-two-pow-succ_iff : {b : Bool} {x n : ℕ} → bit b x < 2 ^ (n + 1) ↔ x < 2 ^ n
+  pub bit-lt-two-pow-succ_iff : {b : Bol} {x n : ℕ} → bit b x < 2 ^ (n + 1) ↔ x < 2 ^ n
   unfolding bit
   bit-lt-two-pow-succ_iff {b = true} = grind nat_arith
   bit-lt-two-pow-succ_iff {b = false} = grind nat_arith
 
-  pub bit-lt-two-pow-succ_iffᵖ : {b : Bool} {x n : ℕ} → bit b x <ᵖ 2 ^ (n + 1) ≡ x <ᵖ 2 ^ n
+  pub bit-lt-two-pow-succ_iffᵖ : {b : Bol} {x n : ℕ} → bit b x <ᵖ 2 ^ (n + 1) ≡ x <ᵖ 2 ^ n
   bit-lt-two-pow-succ_iffᵖ = propext bit-lt-two-pow-succ_iff
 
   pub log2-eq-succ-log2-shift_right : {n : ℕ} (hn : n >>> 1 ≢ 0) → log2 n ≡ suc (log2 (n >>> 1))
@@ -159,7 +159,7 @@ pub mod Nat where
   -- they can be constructed for all natural numbers.
   unfoldable pub binary_rec {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ (zero' : motive 0)
-      (bit : (b : Bool) (n : ℕ) → motive n → motive (Nat.bit b n)) (n : ℕ)
+      (bit : (b : Bol) (n : ℕ) → motive n → motive (Nat.bit b n)) (n : ℕ)
       → motive n
   unfolding log2 shift_right
   binary_rec {motive} zero' bit n =
@@ -189,11 +189,11 @@ pub mod Nat where
             (lt-succ_self (suc (log2 ((k + 1 + 1) >>> 1))))
 
   pub binary_rec'-bit-eq-zero {ℓ} :
-      {motive : ℕ → Type ℓ} (b : Bool) (n : ℕ) (ih : motive n) (h : ¬ (n ≡ 0 → b ≡ true))
+      {motive : ℕ → Type ℓ} (b : Bol) (n : ℕ) (ih : motive n) (h : ¬ (n ≡ 0 → b ≡ true))
       → bit b n ≐ 0
   binary_rec'-bit-eq-zero b n ih h = in_eq (bit-eq-zero_iff.1 (go n b h))
     where
-      go : (m : ℕ) (c : Bool) → ¬ (m ≡ 0 → c ≡ true) → m ≡ 0 × c ≡ false
+      go : (m : ℕ) (c : Bol) → ¬ (m ≡ 0 → c ≡ true) → m ≡ 0 × c ≡ false
       go zero false g = (refl, refl)
       go zero true g = absurd (g λ _. refl)
       go (suc m) c g = absurd (g λ e. absurd (succ-ne_self 0 (add-eq-zero_iff.0 e).1))
@@ -202,7 +202,7 @@ pub mod Nat where
   -- appended is `true`
   unfoldable pub binary_rec' {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ (zero' : motive 0)
-      (bit : (b : Bool) (n : ℕ) → El (n ≡ᵖ 0 →ᵖ b ≡ᵖ true) → motive n → motive (Nat.bit b n))
+      (bit : (b : Bol) (n : ℕ) → El (n ≡ᵖ 0 →ᵖ b ≡ᵖ true) → motive n → motive (Nat.bit b n))
       (n : ℕ)
       → motive n
   binary_rec' {motive} zero' bit n =
@@ -216,11 +216,11 @@ pub mod Nat where
         n
 
   pub binary_rec_from_one-bit-eq-one :
-      (b : Bool) (n : ℕ) (h : n ≡ 0 → b ≐ true) (h' : n ≐ 0) → bit b n ≐ bit true 0
+      (b : Bol) (n : ℕ) (h : n ≡ 0 → b ≐ true) (h' : n ≐ 0) → bit b n ≐ bit true 0
   binary_rec_from_one-bit-eq-one b n h h' = rw (out_eq h', out_eq (h (dec h'))) in_refl
 
   mod _ {ℓ} {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ where
-    pub binary_rec_from_one-motive_eq : (b : Bool) (n : ℕ) (this : bit b n ≐ bit true 0)
+    pub binary_rec_from_one-motive_eq : (b : Bol) (n : ℕ) (this : bit b n ≐ bit true 0)
         → ⟨ motive (bit true 0) ⟩ ≐ ⟨ motive (bit b n) ⟩
     binary_rec_from_one-motive_eq b n this =
         in_eq (sym (ap (λ (a : ℕ). ⟨ motive a ⟩) (out_eq this)))
@@ -228,7 +228,7 @@ pub mod Nat where
     -- The same as `binary_rec`, but special casing both 0 and 1 as base cases
     unfoldable pub binary_rec_from_one :
         (zero' : motive 0) (one : motive 1)
-        (bit : (b : Bool) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n)) (n : ℕ)
+        (bit : (b : Bol) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n)) (n : ℕ)
         → motive n
     unfolding Nat.bit
     binary_rec_from_one zero' one bit n =
@@ -242,26 +242,26 @@ pub mod Nat where
               λ h'. bit b n h' ih)
           n
 
-  mod _ (b : Bool) (n : ℕ) where
-    pub bit-val : bit b n ≡ 2 * n + Bool.to_nat b
+  mod _ (b : Bol) (n : ℕ) where
+    pub bit-val : bit b n ≡ 2 * n + Bol.to_nat b
     unfolding bit
     bit-val = grind
 
     pub bit-div-two : bit b n / 2 ≡ n
     bit-div-two =
-        ap (λ x. x / 2) (bit-val ∙ add_comm (2 * n) (Bool.to_nat b))
-        ∙ add-mul-div_left (Bool.to_nat b) n (of_decide-eq-true refl)
+        ap (λ x. x / 2) (bit-val ∙ add_comm (2 * n) (Bol.to_nat b))
+        ∙ add-mul-div_left (Bol.to_nat b) n (of_decide-eq-true refl)
         ∙ ap (λ x. x + n) (div-eq_of_lt (lt b))
         ∙ zero-add n
       where
-        lt : (c : Bool) → Bool.to_nat c < 2
+        lt : (c : Bol) → Bol.to_nat c < 2
         lt true = of_decide-eq-true refl
         lt false = of_decide-eq-true refl
 
-    pub bit-mod-two : bit b n % 2 ≡ Bool.to_nat b
+    pub bit-mod-two : bit b n % 2 ≡ Bol.to_nat b
     bit-mod-two = rw (Up.BinaryRec.Nat.bit-val, mul-add-mod_self_left) (m b)
       where
-        m : (c : Bool) → Bool.to_nat c % 2 ≡ Bool.to_nat c
+        m : (c : Bol) → Bol.to_nat c % 2 ≡ Bol.to_nat c
         m false = refl
         m true = refl
 
@@ -272,12 +272,12 @@ pub mod Nat where
     pub test_bit-bit-zero : test_bit (bit b n) 0 ≡ b
     test_bit-bit-zero = rw (test_bit-zero, Up.BinaryRec.Nat.bit-mod-two) (t b)
       where
-        t : (c : Bool) → decide (Bool.to_nat c ≡ᵖ 1) ≡ c
+        t : (c : Bol) → decide (Bol.to_nat c ≡ᵖ 1) ≡ c
         t false = refl
         t true = refl
 
   mod _ {ℓ} {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ where
-    pub bit_cases_on-bit : (h : (b : Bool) (n : ℕ) → motive (bit b n)) (b : Bool) (n : ℕ)
+    pub bit_cases_on-bit : (h : (b : Bol) (n : ℕ) → motive (bit b n)) (b : Bol) (n : ℕ)
         → bit_cases_on {motive = motive} (bit b n) h ≡ h b n
     unfolding bit_cases_on
     bit_cases_on-bit h b n =
@@ -290,7 +290,7 @@ pub mod Nat where
         x (ap (λ a. ⟨ motive a ⟩) (bit-test_bit-zero-shift_right-one (bit b n)))
 
     pub binary_rec-zero :
-        (zero' : motive 0) (bit : (b : Bool) (n : ℕ) → motive n → motive (Nat.bit b n))
+        (zero' : motive 0) (bit : (b : Bol) (n : ℕ) → motive n → motive (Nat.bit b n))
         → binary_rec zero' bit 0 ≡ zero'
     unfolding binary_rec
     binary_rec-zero zero' bit = tr _ zero' _
@@ -306,7 +306,7 @@ cast_bit x = x
 pub mod Nat where
   pub binary_rec-one {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ (zero' : motive 0)
-      (bit : (b : Bool) (n : ℕ) → motive n → motive (Nat.bit b n))
+      (bit : (b : Bol) (n : ℕ) → motive n → motive (Nat.bit b n))
       → binary_rec zero' bit 1 ≡ cast_bit {α = motive} (bit true 0 zero')
   unfolding binary_rec Nat.bit bitwise bitwise-unary land log2 cast_bit
   binary_rec-one zero' bit = tr _ _ _ ∙ ap (bit true 0) (tr _ zero' _)
@@ -323,7 +323,7 @@ pub mod Nat where
 
   pub binary_rec-eq_1 {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ (zero' : motive 0)
-      (bit : (b : Bool) (n : ℕ) → motive n → motive (Nat.bit b n)) (n : ℕ)
+      (bit : (b : Bol) (n : ℕ) → motive n → motive (Nat.bit b n)) (n : ℕ)
       → binary_rec zero' bit n
         ≡ dite
             (n ≡ᵖ 0)
@@ -343,7 +343,7 @@ pub mod Nat where
 
   mod _ {ℓ} {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ where
     pub binary_rec-eq :
-        {zero' : motive 0} {bit : (b : Bool) (n : ℕ) → motive n → motive (Nat.bit b n)} (b : Bool)
+        {zero' : motive 0} {bit : (b : Bol) (n : ℕ) → motive n → motive (Nat.bit b n)} (b : Bol)
         (n : ℕ)
         (h : bit false 0 zero' ≡ binary_rec-eq-cast {α = motive} zero' ∨₁ (n ≡ 0 → b ≡ true))
         → binary_rec zero' bit (Nat.bit b n) ≡ bit b n (binary_rec zero' bit n)
@@ -361,7 +361,7 @@ pub mod Nat where
             let (l, r) = bit-eq-zero_iff.0 h' in
             rw (l, r)
               (z
-                ∙ sym (via (rw (l, r) at h) (simp (Bool.false-eq-true, logicᵖ)))
+                ∙ sym (via (rw (l, r) at h) (simp (Bol.false-eq-true, logicᵖ)))
                 ∙ ap (bit false 0) (sym z))
 
         st :
@@ -387,7 +387,7 @@ pub mod Nat where
         neg h' = rw (WellFounded.Nat.fix-eq, dite-eq_right λ x. h' (dec x)) (st _)
 
     mod _ (zero' : motive 0)
-        (bit : (b : Bool) (n : ℕ)
+        (bit : (b : Bol) (n : ℕ)
           → El (n ≡ᵖ 0 →ᵖ b ≡ᵖ true)
           → motive n
           → motive (Nat.bit b n)) where
@@ -404,22 +404,22 @@ pub mod Nat where
   mod _ {ℓ} {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄ where
     pub binary_rec'-eq :
         {zero' : motive 0}
-        {bit : (b : Bool) (n : ℕ) → El (n ≡ᵖ 0 →ᵖ b ≡ᵖ true) → motive n → motive (Nat.bit b n)}
-        (b : Bool) (n : ℕ) (h : n ≡ 0 → b ≡ true)
+        {bit : (b : Bol) (n : ℕ) → El (n ≡ᵖ 0 →ᵖ b ≡ᵖ true) → motive n → motive (Nat.bit b n)}
+        (b : Bol) (n : ℕ) (h : n ≡ 0 → b ≡ true)
         → binary_rec' zero' bit (Nat.bit b n) ≡ bit b n (enc h) (binary_rec' zero' bit n)
     unfolding binary_rec'
     binary_rec'-eq b n h = rw (binary_rec-eq b n (or_inr h), dite-eq_left (enc h))
 
     pub binary_rec_from_one-zero :
         (zero' : motive 0) (one : motive 1)
-        (bit : (b : Bool) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n))
+        (bit : (b : Bol) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n))
         → binary_rec_from_one zero' one bit 0 ≡ zero'
     unfolding binary_rec_from_one
     binary_rec_from_one-zero zero' one bit = simp binary_rec'-zero
 
     pub binary_rec_from_one-one :
         {zero' : motive 0} {one : motive 1}
-        (bit : (b : Bool) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n))
+        (bit : (b : Bol) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n))
         → binary_rec_from_one zero' one bit 1 ≡ one
     unfolding binary_rec_from_one
     binary_rec_from_one-one {one} bit = rw (binary_rec'-one, dite-eq_left in_refl) (tr _ one _)
@@ -430,7 +430,7 @@ pub mod Nat where
 
     pub binary_rec_from_one-eq :
         {zero' : motive 0} {one : motive 1}
-        {bit : (b : Bool) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n)} (b : Bool) (n : ℕ)
+        {bit : (b : Bol) (n : ℕ) → n ≭ 0 → motive n → motive (Nat.bit b n)} (b : Bol) (n : ℕ)
         (h : n ≢ 0)
         → binary_rec_from_one zero' one bit (Nat.bit b n)
           ≡ bit b n (enc h) (binary_rec_from_one zero' one bit n)

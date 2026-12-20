@@ -17,16 +17,16 @@ const A_LOOK: u64 = 5_000;
 #[derive(Clone)]
 pub struct Listed {
     pub text: Option<TmId>,
-    pub by_a_set: bool,
+    pub by_a_set: bol,
     /// a bare name, of a definition or a constructor
-    pub bare: bool,
+    pub bare: bol,
     /// a bare name of a function, which `grind` reads when it is first wanted; any other entry is a fact
-    pub is_a_lemma: bool,
+    pub is_a_lemma: bol,
     /// for `Tc::lemma_term`
     pub head: Lemma,
     /// with its own levels at pattern levels
     pub function: Function,
-    /// the entry at what the look-up finds for all its variables, with its type
+    /// the entry at what the lok-up finds for all its variables, with its type
     pub filled: Option<(Tm, Val)>,
 }
 
@@ -47,7 +47,7 @@ impl Listed {
 }
 
 /// Reads the entries that are not members of `arith`.
-pub fn read(tc: &mut Tc, all: Vec<Entry>, ground: bool) -> Res<Vec<Listed>> {
+pub fn read(tc: &mut Tc, all: Vec<Entry>, ground: bol) -> Res<Vec<Listed>> {
     let (mut list, cx) = (Vec::new(), tc.cx);
     for it in all {
         if it.back {
@@ -144,7 +144,7 @@ pub fn of_a_search(tc: &mut Tc, cx: Cx, all: &[ForASearch]) -> Vec<Listed> {
 }
 
 /// Something depends on an argument, or a datum is named after it, though by a call that drops it.
-fn has_a_variable(tc: &mut Tc, head: &Lemma, ty: Val) -> bool {
+fn has_a_variable(tc: &mut Tc, head: &Lemma, ty: Val) -> bol {
     let (cx, premises) = (tc.cx, tc.premises_of(head, ty, &[]));
     if premises.contains(&false) {
         return true;
@@ -166,9 +166,9 @@ fn has_a_variable(tc: &mut Tc, head: &Lemma, ty: Val) -> bool {
 }
 
 /// Whether the function type names argument `k` once redexes are gone, with calls as they are written. In doubt it does.
-pub fn is_named_after(tc: &mut Tc, cx: Cx, ty: Val, k: usize) -> bool {
+pub fn is_named_after(tc: &mut Tc, cx: Cx, ty: Val, k: usize) -> bol {
     let written = |tc: &mut Tc| Written::default().of(tc, cx, (ty, Val::NONE), How::Folded);
-    let whole = tc.a_look(A_LOOK, written);
+    let whole = tc.a_lok(A_LOOK, written);
     let end = |t| match tc.m.node(t) {
         Node::Pi(_, end) => Some(end),
         _ => None,
@@ -178,20 +178,20 @@ pub fn is_named_after(tc: &mut Tc, cx: Cx, ty: Val, k: usize) -> bool {
 }
 
 /// A constructor of a type with indices and no path constructor.
-fn builds_a_family(tc: &mut Tc, head: &Head) -> bool {
+fn builds_a_family(tc: &mut Tc, head: &Head) -> bol {
     tc.constructor(head).is_some_and(|c| {
         let data = tc.m.con_of(c).1;
         data.cons.iter().all(|it| it.dims == 0) && !data.info().plain
     })
 }
 
-/// The function at what the look-up finds, if its variables come first and all stand in `⦃ ⦄`.
+/// The function at what the lok-up finds, if its variables come first and all stand in `⦃ ⦄`.
 fn filled(tc: &mut Tc, cx: Cx, f: &Function) -> Option<(Tm, Val)> {
     f.in_brackets.first().copied()?.then_some(())?;
     let (mut term, mut ty) = tc.at_level_0(cx, (f.term, f.ty), &f.levels);
     for _ in f.in_brackets.iter().take_while(|&&it| it) {
         let (dom, pi) = tc.term_pi(ty)?;
-        let found = tc.look_up(cx, dom)?;
+        let found = tc.lok_up(cx, dom)?;
         let arg = tc.m.quote_at(cx, found, dom);
         (term, ty) = (tc.app(term, &[arg]), tc.m.pi_cod(pi, found));
     }

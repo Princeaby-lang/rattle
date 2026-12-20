@@ -4,7 +4,7 @@
 -- How large a polynomial is on an interval. In Chebyshev's form, the sizes of its coefficients add up to little more.
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use
     alike, atom, follows, lin, multiple, of_≡, ring, square, to_≡, ℝ_algebra, ◌&◌, ◌✕◌
@@ -21,7 +21,7 @@ from reals.Rational.RatLaws use leb→≤, reduce_lem, total, ℚ_algebra, ≤_a
 from reals.Solver.Order use neg-≤-abs, ≤-abs
 from reals.Solver.Poly use Expr, con, lit, var, ⊖, ◌⊕◌, ◌⊗◌
 from reals.Solver.Ring use eval
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ tidy q =
 tidy_lem : (q : ℚ) → tidy q ≡ q
 tidy_lem q = go _ _ _ (leb→≤ _ _) (leb→≤ _ _)
   where
-    go : (p : ℚ) (a b : Bool)
+    go : (p : ℚ) (a b : Bol)
         → (T a → Q.◌≤◌ p q)
         → (T b → Q.◌≤◌ q p)
         → cond (a && b) p (Q.reduce q) ≡ q
@@ -194,12 +194,12 @@ largest e low high =
 pub ltb→< : (p q : ℚ) → T (Q.ltb p q) → Q.◌<◌ p q
 ltb→< p q less more = go _ less (≤→leb _ _ more)
   where
-    go : (b : Bool) → T (not b) → ¬ T b
+    go : (b : Bol) → T (not b) → ¬ T b
     go true never _ = never
     go false _ never = never
 
 -- For given numbers, `unfold is_within computes in tt` proves this.
-unfoldable pub is_within : Expr → (low high most : ℚ) → Bool
+unfoldable pub is_within : Expr → (low high most : ℚ) → Bol
 is_within e low high most = Q.ltb low high && Q.leb (largest e low high) most
 
 pub within : (e : Expr) (low high most : ℚ)
@@ -239,7 +239,7 @@ polynomial [] x = lit 0 1
 polynomial (c ∷ cs) x = con c ⊕ x ⊗ polynomial cs x
 
 -- The test is tighter on a shorter interval, so this halves one on which it fails.
-abbrev pub by_halves : (depth : ℕ) → Expr → (low high most : ℚ) → Bool
+abbrev pub by_halves : (depth : ℕ) → Expr → (low high most : ℚ) → Bol
 by_halves zero e low high most = false
 by_halves (suc n) e low high most =
     let middle = Q.◌*◌ (Q.◌+◌ low high) (1 // 2) in
@@ -263,7 +263,7 @@ in_halves (suc n) e low high most passes x range =
                 (above, range.1)
     ]
   where
-    either : (a b : Bool) → T (cond a true b) → T a ⊎ T b
+    either : (a b : Bol) → T (cond a true b) → T a ⊎ T b
     either true _ _ = inl tt
     either false _ it = inr it
 
@@ -273,13 +273,13 @@ unfolding eval
 eval-polynomial ρ [] x = refl
 eval-polynomial ρ (c ∷ cs) x = ap (λ y. rat c + eval ℝ_algebra ρ x * y) (eval-polynomial ρ cs x)
 
-abbrev pub are_linear : List ℚ → (low high first most : ℚ) → Bool
+abbrev pub are_linear : List ℚ → (low high first most : ℚ) → Bol
 are_linear [] _ _ _ _ = false
 are_linear (c ∷ cs) low high first most =
     Q.leb (Q.abs c) first && is_within (polynomial cs (var 0)) low high most
 
 -- The same with a bound of first + most * |x|, for a relative error around 0.
-unfoldable pub is_within_line : Expr → (low high first most : ℚ) → Bool
+unfoldable pub is_within_line : Expr → (low high first most : ℚ) → Bol
 unfolding is_within
 is_within_line e = are_linear (expanded [ Q.𝟘, Q.𝟙 ] e)
 

@@ -14,7 +14,7 @@ pub fn file(src: &str, toks: &Tokens, cst: &Cst) -> String {
 }
 
 /// `bare`: parentheses count only round several items beside others, binders are written one by one, `a ∷ b ∷ []` as a list, and the header's `use` lines that apply no module as the set of what they bring.
-pub fn file_so(src: &str, toks: &Tokens, cst: &Cst, bare: bool) -> String {
+pub fn file_so(src: &str, toks: &Tokens, cst: &Cst, bare: bol) -> String {
     let mut w = W {
         src,
         toks,
@@ -28,7 +28,7 @@ pub fn file_so(src: &str, toks: &Tokens, cst: &Cst, bare: bool) -> String {
             it.groups.is_empty() || it.glob(src, toks),
             it.glob(src, toks),
         );
-        let marks = (it.public, it.unfoldable, it.syntax, it.rooted(src, toks));
+        let marks = (it.public, it.unfoldable, it.syntax, it.roted(src, toks));
         let alias = it.alias.map(|alias| toks.text(src, alias));
         format!(" {:?}", (it.whole(src, toks), alias, form, marks))
     });
@@ -45,7 +45,7 @@ struct W<'a> {
     src: &'a str,
     toks: &'a Tokens,
     cst: &'a Cst,
-    bare: bool,
+    bare: bol,
     out: String,
 }
 
@@ -431,7 +431,7 @@ impl<'a> W<'a> {
         }
     }
 
-    fn is_a_tail(&self, e: ExprId) -> bool {
+    fn is_a_tail(&self, e: ExprId) -> bol {
         match self.cst.expr(e) {
             Expr::Seq(items) => {
                 matches!(items[..], [Item::Paren { inner, .. }] if self.is_a_tail(inner))
@@ -497,7 +497,7 @@ impl<'a> W<'a> {
             Expr::Lam { binders, body, .. } => {
                 self.open("λ");
                 let (mut binders, mut body) = (binders, body);
-                loop {
+                lop {
                     for b in binders {
                         self.sp();
                         self.lam_binder(b);

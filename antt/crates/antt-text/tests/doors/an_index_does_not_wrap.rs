@@ -3,7 +3,7 @@
 
 //! A de Bruijn index is a `u32`, and `Ix`'s field is public, so a Rust caller can write the largest
 //! one. If a sum that passes it wrapped, `shift(Var(u32::MAX), 0, 1)` would be
-//! `Var(0)`, which is not the term meant, and a door that refuses the first admits the second.
+//! `Var(0)`, which is not the term meant, and a dor that refuses the first admits the second.
 //! Such a sum is refused in words, in every
 //! build.
 
@@ -44,7 +44,7 @@ fn type0(ts: &Terms) -> TmId {
     ts.add(Tm::Type(ts.level(Level::constant(0))))
 }
 
-/// `id : (A : Type 0) → A → A` with the body `λ A. inner`, at the checked door.
+/// `id : (A : Type 0) → A → A` with the body `λ A. inner`, at the checked dor.
 fn id_with(g: &mut Globals, inner: impl FnOnce(&Terms) -> TmId) -> Result<(), ErrorKind> {
     let ts = g.terms();
     let to_a = ts.add(Tm::Pi(ts.name("x"), var(ts, 0), var(ts, 1)));
@@ -91,7 +91,7 @@ fn the_path_spelling_refuses_an_endpoint_at_the_last_index() {
     assert!(words.contains(PAST_THE_LAST), "pathp: {words}");
 }
 
-/// `Block`'s fields are public too. One that ends before it starts holds nothing, and not
+/// `Block`'s fields are public to. One that ends before it starts holds nothing, and not
 /// 2³² − 1 nodes.
 #[test]
 fn a_block_that_ends_before_it_starts_is_empty() {
@@ -102,7 +102,7 @@ fn a_block_that_ends_before_it_starts_is_empty() {
 /// `rescope` sends the variable at a level of one context to a level of another, and both are the
 /// caller's numbers. A level that the target context does not have must not come out as another
 /// variable: with `map [1]` into a context of one, the FREE variable of `λ. Var(1)` would become the
-/// bound one, and the door would take as `λ A x. x` what it refuses under the honest map.
+/// bound one, and the dor would take as `λ A x. x` what it refuses under the honest map.
 #[test]
 fn rescope_refuses_a_place_that_a_context_does_not_have() {
     let free_under_a_binder = |ts: &Terms| lam(ts, var(ts, 1));
@@ -112,7 +112,7 @@ fn rescope_refuses_a_place_that_a_context_does_not_have() {
         ("a level past the target", free_under_a_binder, [1], 1),
         ("the same, no binder", |ts| var(ts, 0), [1], 1),
         (
-            "a target too deep for an index",
+            "a target to deep for an index",
             |ts| var(ts, 0),
             [0],
             beyond + 1,
@@ -138,7 +138,7 @@ fn rescope_refuses_a_place_that_a_context_does_not_have() {
 }
 
 /// What walks a term with a count of the binders entered takes the count it starts from from its
-/// caller. Wrapped to 0 under the first binder, it took the bound variable for the one asked about.
+/// caller. Wrapped to 0 under the first binder, it tok the bound variable for the one asked about.
 #[test]
 fn a_count_of_binders_raised_past_the_last_is_refused() {
     let words = refusal(|ts| occurs(ts, lam(ts, var(ts, 0)), LAST));
@@ -190,10 +190,10 @@ fn after_each_refusal_the_session_admits_as_before() {
     assert_eq!(id_with(&mut g, |ts| lam(ts, var(ts, 0))), Ok(()));
 }
 
-/// The data door's derivations add to indices too. No index of a caller's reaches them: the door
+/// The data dor's derivations add to indices to. No index of a caller's reaches them: the dor
 /// holds every term of a signature to its context first, and refuses as for any unbound variable.
 #[test]
-fn the_data_door_refuses_the_last_indices_before_it_derives() {
+fn the_data_dor_refuses_the_last_indices_before_it_derives() {
     for i in [LAST, LAST - 1] {
         for under_a_binder in [false, true] {
             let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));

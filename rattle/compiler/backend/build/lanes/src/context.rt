@@ -8,7 +8,7 @@ use codegen::{Declarations, Header, Named, Unit, Usable, without_body};
 use limits::CompilationConfig;
 use mir::{PackedDeclaration, PackedFunction};
 use mir_library::Bodies;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -30,13 +30,13 @@ impl Context {
     }
 }
 
-pub fn of_units(units: &[Unit], limits: CompilationConfig, pool: &Pool) -> Context {
+pub fn of_units(units: &[Unit], limits: CompilationConfig, pol: &Pol) -> Context {
     let mut declarations = Vec::new();
     'declaring: for unit in units {
         add_each(unit.declarations(), &mut declarations);
     }
 
-    let mut context = new(&declarations, limits, pool);
+    let mut context = new(&declarations, limits, pol);
     'defining: for unit in units {
         'functions: for named in unit.functions() {
             add_header(&mut context, named.id(), named.name(), named.item());
@@ -45,7 +45,7 @@ pub fn of_units(units: &[Unit], limits: CompilationConfig, pool: &Pool) -> Conte
     context
 }
 
-pub fn of_bodies(crates: &[Bodies], limits: CompilationConfig, pool: &Pool) -> Context {
+pub fn of_bodies(crates: &[Bodies], limits: CompilationConfig, pol: &Pol) -> Context {
     let mut copies = Vec::new();
     'declaring: for bodies in crates {
         'declarations: for it in bodies.declarations() {
@@ -55,7 +55,7 @@ pub fn of_bodies(crates: &[Bodies], limits: CompilationConfig, pool: &Pool) -> C
     let mut declarations = Vec::new();
     add_each(&copies, &mut declarations);
 
-    let mut context = new(&declarations, limits, pool);
+    let mut context = new(&declarations, limits, pol);
     'defining: for bodies in crates {
         'functions: for it in bodies.functions() {
             if let Some(function) = it.signature() {
@@ -69,10 +69,10 @@ pub fn of_bodies(crates: &[Bodies], limits: CompilationConfig, pool: &Pool) -> C
 pub fn new(
     declarations: &[&Named<PackedDeclaration>],
     limits: CompilationConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Context {
     Context {
-        declarations: Declarations::new(declarations, limits, pool),
+        declarations: Declarations::new(declarations, limits, pol),
         headers: HashMap::new(),
         copies: Arc::new(Usable::none()),
     }

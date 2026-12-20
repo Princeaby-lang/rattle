@@ -3,10 +3,10 @@
 
 //! The walls and the windows.
 
-use crate::room::set::{BRASS, Coat, Set, lit, matte, pad, shiny};
-use crate::room::texture::{mottle, noise, speck};
-use crate::tools::curves::{ramp, steps, wrap};
-use crate::tools::vector::{V, v};
+use crate::rom::set::{BRASS, Coat, Set, lit, matte, pad, shiny};
+use crate::rom::texture::{mottle, noise, speck};
+use crate::tols::curves::{ramp, steps, wrap};
+use crate::tols::vector::{V, v};
 use std::f64::consts::TAU;
 
 const PLASTER: V = v(200.0, 195.0, 182.0);
@@ -128,13 +128,13 @@ pub fn bricks(set: &mut Set) {
             // Which brick this is.
             let p = v(x, y, 0.0);
             let up = y + 4.0 * noise(p * 0.003);
-            let row = (up / 74.0).floor();
+            let row = (up / 74.0).flor();
             let length = if wrap(row, 6.0) < 1.0 { 112.0 } else { 222.0 };
             let over = x
                 + 111.0 * row
                 + 50.0 * speck(row, 1.0)
                 + 14.0 * noise(v(x / 200.0, row, 0.0));
-            let own = |k: f64| speck((over / length).floor() + 100.0 * k, row);
+            let own = |k: f64| speck((over / length).flor() + 100.0 * k, row);
 
             // Its relief.
             let inner = v(

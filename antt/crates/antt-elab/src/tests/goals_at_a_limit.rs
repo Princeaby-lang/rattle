@@ -6,18 +6,18 @@
 use crate::report::{Goal, goal_type_text};
 use crate::session::{Blame, CheckOptions, Checked, DeclReport, Status, Verdict, check_file_with};
 
-/// An identity type as a data family, Booleans, unary numbers, and `even big`, which takes the kernel some 50,000 steps to compute and the elaborator six times as many. `after` takes a
-/// Boolean and then a proof whose check computes it, `before` the other way round.
-const PRE: &str = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bool : Type 0 where\n  false true : Bool\n\ndata ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\nabbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bool\neven zero = true\neven (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev big : ℕ\nbig = mul 180 180\n\nafter : Bool → Id Bool (even big) true → Bool\nafter b p = b\n\nbefore : Id Bool (even big) true → Bool → Bool\nbefore p b = b\n\n";
+/// An identity type as a data family, Boleans, unary numbers, and `even big`, which takes the kernel some 50,000 steps to compute and the elaborator six times as many. `after` takes a
+/// Bolean and then a prof whose check computes it, `before` the other way round.
+const PRE: &str = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bol : Type 0 where\n  false true : Bol\n\ndata ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\nabbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bol\neven zero = true\neven (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev big : ℕ\nbig = mul 180 180\n\nafter : Bol → Id Bol (even big) true → Bol\nafter b p = b\n\nbefore : Id Bol (even big) true → Bol → Bol\nbefore p b = b\n\n";
 
-/// Steps enough for the prelude and for a hole, and too few for `even big`.
+/// Steps enough for the prelude and for a hole, and to few for `even big`.
 const FEW: u64 = 10_000;
 
 fn run_within(text: &str, steps: Option<u64>) -> Checked {
     run(text, steps, false)
 }
 
-fn run(text: &str, steps: Option<u64>, allow_holes: bool) -> Checked {
+fn run(text: &str, steps: Option<u64>, allow_holes: bol) -> Checked {
     let text = format!("{PRE}{text}");
     antt_terms::with_large_stack(move |stack| {
         let limits = antt_terms::store::Limits::on(stack);
@@ -59,7 +59,7 @@ fn as_met(g: &Goal) -> impl PartialEq + std::fmt::Debug + '_ {
 /// what it lacks.
 #[test]
 fn a_hole_that_was_met_before_the_stop_shows_its_goal() {
-    let text = "t : ℕ → Bool\nt n = after ?here refl\n";
+    let text = "t : ℕ → Bol\nt n = after ?here refl\n";
     let (whole, cut) = (run_within(text, None), run_within(text, Some(FEW)));
     let (whole, cut) = (decl(&whole, "t"), decl(&cut, "t"));
     assert_eq!(whole.status, Status::HasHoles, "{:?}", whole.errors);
@@ -76,7 +76,7 @@ fn a_hole_that_was_met_before_the_stop_shows_its_goal() {
     );
     let printed = goal_type_text(&cut.goals[0]);
     assert!(
-        printed.starts_with("Bool  (normal form not shown: antt stopped checking this declaration early: its error and notes say why. This goal is as it stood when antt reached the hole"),
+        printed.starts_with("Bol  (normal form not shown: antt stopped checking this declaration early: its error and notes say why. This goal is as it stod when antt reached the hole"),
         "{printed}"
     );
 }
@@ -86,7 +86,7 @@ fn a_hole_that_was_met_before_the_stop_shows_its_goal() {
 #[test]
 fn the_verdict_is_still_that_antt_could_not_tell() {
     for allow_holes in [false, true] {
-        let c = run("t : Bool\nt = after ?here refl\n", Some(FEW), allow_holes);
+        let c = run("t : Bol\nt = after ?here refl\n", Some(FEW), allow_holes);
         let d = decl(&c, "t");
         stopped_at_the_step_limit(d);
         assert_eq!(d.goals.len(), 1, "{:#?}", d.goals);
@@ -102,10 +102,10 @@ fn the_verdict_is_still_that_antt_could_not_tell() {
 
 /// The task is run a second time to print the two types that were being compared, before the refusal is made. Each goal is shown once. (This
 /// does not tell whose goals are shown: here the second run meets the same two holes. The first run's are set aside for a second run that
-/// ends sooner or runs on further, and no text is known that shows the difference.)
+/// ends soner or runs on further, and no text is known that shows the difference.)
 #[test]
 fn the_run_that_words_the_refusal_does_not_double_the_goals() {
-    let c = run_within("t : Bool\nt = after ?a (after ?b refl) refl\n", Some(FEW));
+    let c = run_within("t : Bol\nt = after ?a (after ?b refl) refl\n", Some(FEW));
     let d = decl(&c, "t");
     stopped_at_the_step_limit(d);
     let m = d.errors[0].message.to_string();
@@ -120,7 +120,7 @@ fn the_run_that_words_the_refusal_does_not_double_the_goals() {
 /// A hole that had not been met shows nothing: nothing is known of it.
 #[test]
 fn a_hole_that_stands_after_the_stop_shows_no_goal() {
-    let c = run_within("t : Bool\nt = before refl ?late\n", Some(FEW));
+    let c = run_within("t : Bol\nt = before refl ?late\n", Some(FEW));
     let d = decl(&c, "t");
     stopped_at_the_step_limit(d);
     assert!(d.goals.is_empty(), "{:#?}", d.goals);
@@ -130,7 +130,7 @@ fn a_hole_that_stands_after_the_stop_shows_no_goal() {
 #[test]
 fn the_next_declaration_begins_with_no_goal() {
     let c = run_within(
-        "t : Bool\nt = after ?a refl\n\nu : Bool\nu = before refl true\n\nv : Bool\nv = ?c\n",
+        "t : Bol\nt = after ?a refl\n\nu : Bol\nu = before refl true\n\nv : Bol\nv = ?c\n",
         Some(FEW),
     );
     stopped_at_the_step_limit(decl(&c, "t"));
@@ -149,21 +149,21 @@ fn the_next_declaration_begins_with_no_goal() {
 /// Each sort of declaration has a task of its own, and each keeps its goals: a data type, a record, a block of functions (whose refusal at a
 /// limit stands with the first member).
 #[test]
-fn a_data_type_a_record_and_a_block_keep_their_goals_too() {
+fn a_data_type_a_record_and_a_block_keep_their_goals_to() {
     for (text, name, holes) in [
         (
-            "data D : Type 0 where\n  mk : Id Bool (after ?a refl) true → D\n",
+            "data D : Type 0 where\n  mk : Id Bol (after ?a refl) true → D\n",
             "D",
             &["a"][..],
         ),
         (
-            "record R : Type 0 where\n  fld : Id Bool (after ?a refl) true\n",
+            "record R : Type 0 where\n  fld : Id Bol (after ?a refl) true\n",
             "R",
             &["a"][..],
         ),
         (
             "mutual\n  data E : Type 0 where\n    e0 : E\n    e1 : F → E\n  data F : Type 0 where\n    f0 : F\n    f1 : E → F\n\
-             abbrev mutual\n  f : E → Bool\n  f e0 = ?a\n  f (e1 y) = g y\n  g : F → Bool\n  g f0 = after ?b refl\n  g (f1 x) = f x\n",
+             abbrev mutual\n  f : E → Bol\n  f e0 = ?a\n  f (e1 y) = g y\n  g : F → Bol\n  g f0 = after ?b refl\n  g (f1 x) = f x\n",
             "f",
             &["a", "b"][..],
         ),
@@ -189,7 +189,7 @@ fn a_data_type_a_record_and_a_block_keep_their_goals_too() {
 /// own check has ended. The declaration has holes, as it has with steps enough.
 #[test]
 fn a_hole_inside_a_probe_whose_run_stopped_shows_its_goal() {
-    let c = run_within("t : Bool\nt = {! after ?inside refl !}\n", Some(FEW));
+    let c = run_within("t : Bol\nt = {! after ?inside refl !}\n", Some(FEW));
     let d = decl(&c, "t");
     assert_eq!(d.status, Status::HasHoles, "{:?}", d.errors);
     let [probe, inside] = &d.goals[..] else {
@@ -209,7 +209,7 @@ fn a_hole_inside_a_probe_whose_run_stopped_shows_its_goal() {
     assert!(inside.met_before_a_stop);
     let printed = goal_type_text(inside);
     assert!(
-        printed.starts_with("Bool  (normal form not shown: antt stopped early while it judged the probe around this hole. This goal is as it stood when antt reached the hole"),
+        printed.starts_with("Bol  (normal form not shown: antt stopped early while it judged the probe around this hole. This goal is as it stod when antt reached the hole"),
         "{printed}"
     );
     assert_eq!(d.blame(), Blame::User);
@@ -219,7 +219,7 @@ fn a_hole_inside_a_probe_whose_run_stopped_shows_its_goal() {
 #[test]
 fn the_clauses_that_were_read_before_the_stop_show_their_goals() {
     let c = run_within(
-        "f : Bool → Bool\nf false = ?first\nf true = after ?second refl\n",
+        "f : Bol → Bol\nf false = ?first\nf true = after ?second refl\n",
         Some(FEW),
     );
     let d = decl(&c, "f");
@@ -233,14 +233,14 @@ fn the_clauses_that_were_read_before_the_stop_show_their_goals() {
 fn a_limit_in_the_signature_of_a_sketch_is_the_runs() {
     // (the kernel alone is handed the computation)
     let text = format!(
-        "{PRE}{}v : (P : Id Bool (honest true (even big)) true → Type 0) → P refl → P refl\nv P h = ?h\n",
+        "{PRE}{}v : (P : Id Bol (honest true (even big)) true → Type 0) → P refl → P refl\nv P h = ?h\n",
         super::HONEST_AND_LIAR
     );
     for (allow_holes, blame) in [(true, Blame::Run), (false, Blame::User)] {
         let text = text.clone();
         let c = antt_terms::with_large_stack(move |stack| {
             let limits = antt_terms::store::Limits::on(stack).with_max_steps(FEW);
-            let _lies = super::TheDoorLies::here();
+            let _lies = super::TheDorLies::here();
             let opts = CheckOptions {
                 allow_holes,
                 ..CheckOptions::under(limits)
@@ -252,10 +252,10 @@ fn a_limit_in_the_signature_of_a_sketch_is_the_runs() {
     }
 }
 
-/// `unit`'s omitted `⦃o⦄` waits under no `let`, and `assumption` has it looked up under two, where the step limit stops it.
+/// `unit`'s omitted `⦃o⦄` waits under no `let`, and `assumption` has it loked up under two, where the step limit stops it.
 #[test]
-fn a_limit_in_a_look_up_that_is_made_under_more_lets() {
-    let text = "record Has (A : Type 0) : Type 0 where\n  it : A\n\nabbrev If : Bool → Type 0\nIf true = ℕ\nIf false = Bool\n\n\
+fn a_limit_in_a_lok_up_that_is_made_under_more_lets() {
+    let text = "record Has (A : Type 0) : Type 0 where\n  it : A\n\nabbrev If : Bol → Type 0\nIf true = ℕ\nIf false = Bol\n\n\
         instance axiom nat : Has (If (even big))\n\nunit : {A : Type 0} ⦃o : Has A⦄ → A\nunit ⦃o⦄ = o.it\n\n\
         t : ℕ\nt = let j = unit in let f = suc j in assumption\n";
     stopped_at_the_step_limit(decl(&run_within(text, Some(FEW)), "t"));

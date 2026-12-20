@@ -11,21 +11,21 @@ from Rattle.linux_tests.specs.Lemmas.WrongFiles use
     WhenLoaded, call, compiled, runs_as, through, when_loaded
 from RattleBehavior.Behavior use Snapshot, exited
 from RattleBehaviorTests.OneCall use EndsWell, HarmlessCall, IsOneCall, ends_well, never_hangs
-from RattleDenotation.Platform use Event, Footprint, SystemRequest, replied, requested
+from RattleDenotation.Platform use Event, Fotprint, SystemRequest, replied, requested
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use Value, int, no_provenance, ptr, uninit
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use has_report_form, linux_calls, report, same_name
 from RattleLinux.Vectored use options_in, with_flags
 from RattleLists.Cases use by_test
 from X86.Base.Bits use ofNat
 from X86User.Abi.Elf use File
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
 from native.List use length, take
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ∥∥₁_elim
@@ -40,15 +40,15 @@ at_cursor = 2 ^ 64 - 1
 is_in_the_table : (linux_calls "report" ≡ some report) × (report.exits ≡ false)
 is_in_the_table = (refl, refl)
 
-fills_nothing : (header list : Bytes) (operands : List Value) (it : Footprint)
-    → report.footprint header list operands ≡ some it
+fills_nothing : (header list : Bytes) (operands : List Value) (it : Fotprint)
+    → report.fotprint header list operands ≡ some it
     → it.filled ≡ []
 fills_nothing _ _ [ ptr _, int u64 (pos _) ] _ found = grind_qf only found
 fills_nothing _ _ _ _ never = grind_qf only never
 
-abbrev may_be_empty_at : (address : ℕ) → Bool
+abbrev may_be_empty_at : (address : ℕ) → Bol
 may_be_empty_at address = is_some (
-    report.footprint (λ _. uninit) (λ _. uninit)
+    report.fotprint (λ _. uninit) (λ _. uninit)
       [ ptr (record { address = address; provenance = no_provenance }), int u64 (pos 0) ])
 
 an_empty_text_is_at_1 : Separates may_be_empty_at [ 1 ] [ 0, 4096 ]
@@ -113,23 +113,23 @@ abbrev reporting : File
 reporting = writing 2 1 at_cursor 0 0
 
 it_shows_its_text : Asks reporting "report" [ 3 ] [ text ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 it_shows_its_text = refl
 
 -- Linux ignores these bits, so they don't make it a call of the program's.
 upper_halves_do_not_hide_it :
     Asks (writing (2 ^ 32 + 2) 1 at_cursor at_cursor (2 ^ 32)) "report" [ 3 ] [ text ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 upper_halves_do_not_hide_it = refl
 
 all_of_the_offset_counts :
     Asks (writing 2 1 (2 ^ 32 - 1) 0 0) "pwritev2" [ 2, 1, 2 ^ 32 - 1, 0, 0, 3 ] [ text ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 all_of_the_offset_counts = refl
 
 a_flag_makes_it_a_write :
     Asks (writing 2 1 at_cursor 0 16) "pwritev2" [ 2, 1, at_cursor, 0, 16, 3 ] [ text ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_flag_makes_it_a_write = refl
 
 -- These keep the reserved options, so they match nothing in MIR.
@@ -137,7 +137,7 @@ others_are_not_reports :
     Asks (writing 2 2 at_cursor 0 0) "pwritev2" [ 2, 2, at_cursor, 0, 0, 3, 3 ] [ text, text ]
     × Asks (writing 2 0 at_cursor 0 0) "pwritev2" [ 2, 0, at_cursor, 0, 0 ] []
     × Asks (writing 1 1 at_cursor 0 0) "pwritev2" [ 1, 1, at_cursor, 0, 0, 3 ] [ text ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 others_are_not_reports = (refl, refl, refl)
 
 -- ## A file that reports where its MIR doesn't
@@ -146,7 +146,7 @@ abbrev ReportsTwice : Machine → Type 0
 ReportsTwice first = ((at_the_end first).status ≡ exited 0) × (length (at_the_end first).trace ≡ 4)
 
 it_reports_twice : WhenLoaded (loaded reporting) ReportsTwice
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 it_reports_twice = (refl, refl)
 
 has_two_events : (trace : List Event) → IsOneCall trace → length trace ≡ 2
@@ -159,9 +159,9 @@ an_extra_report_is_wrong :
 an_extra_report_is_wrong any_call claim =
     let (first, found, (exits, has_reported)) =
       when_loaded (loaded reporting) ReportsTwice it_reports_twice in
-    let proof = runs_as any_call reporting first found claim in
+    let prof = runs_as any_call reporting first found claim in
     let reached = later_is_reached never_hangs (in_world first) 1400 in
-    ∥∥₁_elim (through any_call _ proof reached) ⊥_prop λ (_, why, same).
+    ∥∥₁_elim (through any_call _ prof reached) ⊥_prop λ (_, why, same).
       let seen = at_the_end first in
       let ends =
         subst (λ (it : Snapshot). EndsWell (call any_call) it.status it.trace) same
@@ -172,7 +172,7 @@ an_extra_report_is_wrong any_call claim =
 
 -- ## Filters
 
-abbrev is_needed_for : (name : String) (registers : List ℕ) → Bool
+abbrev is_needed_for : (name : String) (registers : List ℕ) → Bol
 is_needed_for name registers = elim (name_or_report 328 (map (ofNat 64) registers)) [
   | some own ↦ same_name own name
   | none ↦ false
@@ -192,5 +192,5 @@ other_calls = [
 a_filter_tells_them_apart :
     Separates (is_needed_for "report") [ [ 2, 64, 1, at_cursor, 0, 0 ] ] other_calls
     × Separates (is_needed_for "pwritev2") other_calls [ [ 2, 64, 1, at_cursor, 0, 0 ] ]
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 a_filter_tells_them_apart = ((refl, refl), (refl, refl))

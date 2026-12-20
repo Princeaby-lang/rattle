@@ -157,11 +157,11 @@ impl<S: Sem> Leaves<S> for ButForTheCopies<'_, S> {
         answer
     }
 
-    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Ask<bool> {
+    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Ask<bol> {
         Ok(holds_before(s, t, self.w, &self.wider)?.is_some())
     }
 
-    fn may_name(&mut self, x: Var<S>) -> bool {
+    fn may_name(&mut self, x: Var<S>) -> bol {
         self.copies.contains(&x)
     }
 
@@ -283,7 +283,7 @@ fn between<T: Types>(st: &State<T>, w: T::Var, q: T::Var, left: &[T::Var]) -> Ve
 /// 2.3d's Lemma V: T has no η, so a answers `var` or `comp` only if it is a neutral whose spine is empty, or projections
 /// alone. If a's head form is `con`, a type former, or `ne x s̄` with something in s̄ other than projections, a answers
 /// neither at any σ. That is the reason that 6.3 asks of every left-out: a never IS an entry of D.
-fn is_never_a_variable<S: Sem>(s: &mut S, a: Typed<V<S>>, at: &NoEta<S::T>) -> Ask<bool> {
+fn is_never_a_variable<S: Sem>(s: &mut S, a: Typed<V<S>>, at: &NoEta<S::T>) -> Ask<bol> {
     if at.universe && !matches!(type_head_or_none(s, a.value)?.0, TypeHead::Stuck) {
         return Ok(true);
     }
@@ -312,7 +312,7 @@ struct Reading<'a, S: Sem> {
     joined: Vec<Bound<S::T>>,
     /// The reading is asked only WHETHER it finds an entry ([`hangs_past`]): it ends at its first find, with no closure over
     /// that entry's type, and so its copy never shrinks.
-    any_will_do: bool,
+    any_will_do: bol,
 }
 
 impl<S: Sem> Reading<'_, S> {
@@ -747,7 +747,7 @@ pub fn shut<S: Sem>(
 
 /// Whether a variable at `ty` is in [`shut`]'s question: `ty`'s head form is a record type, or none. (The head form is asked only
 /// to leave a variable out of the question: at *none* it stays in, which can only refuse more. This is 2.2's named exception.)
-fn could_have_components<S: Sem>(s: &mut S, ty: V<S>) -> Ask<bool> {
+fn could_have_components<S: Sem>(s: &mut S, ty: V<S>) -> Ask<bol> {
     let head = type_head_or_none(s, ty)?.0;
     Ok(matches!(head, TypeHead::Record { .. } | TypeHead::Stuck))
 }
@@ -841,10 +841,10 @@ pub trait Leaves<S: Sem> {
     ) -> Result<R, Self::Stopped>;
 
     /// Step 1: the part names nothing that matters, however it is spelled: it is read no further.
-    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Result<bool, Self::Stopped>;
+    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Result<bol, Self::Stopped>;
 
     /// Step 4: the leaf IS x, or a projection path on x: whether x is one that a leaf may be.
-    fn may_name(&mut self, x: Var<S>) -> bool;
+    fn may_name(&mut self, x: Var<S>) -> bol;
 
     /// Step 5: any other leaf. None: it is no "no" after all.
     fn no(&mut self, s: &mut S, leaf: Typed<V<S>>) -> Result<Option<Self::No>, Self::Stopped>;
@@ -856,7 +856,7 @@ pub trait Leaves<S: Sem> {
 }
 
 /// A value read down through records and head constructors (11.5, "By the indices", steps 1 to 5; 6.3 reads the
-/// other side so too). It ends at the first leaf that says no; `None`: every leaf says yes. `at` is the text on whose
+/// other side so to). It ends at the first leaf that says no; `None`: every leaf says yes. `at` is the text on whose
 /// account a declaration is read.
 pub fn read_down<S: Sem, L: Leaves<S>>(
     s: &mut S,

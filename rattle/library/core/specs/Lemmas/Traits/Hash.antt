@@ -3,29 +3,29 @@
 
 -- That equal values hash alike.
 from Prim.Native.Nat use suc, ℕ
-from Rattle.core.specs.Traits.Cmp use as_list, bool_cmp, int_cmp, is_eq, list_eq, nat_cmp, text_eq
+from Rattle.core.specs.Traits.Cmp use as_list, bol_cmp, int_cmp, is_eq, list_eq, nat_cmp, text_eq
 from Rattle.core.specs.Traits.Hash use
     Admits, ByDefault, Digest, Hashes, IsFunction, IsSeed, State, byte_of, bytes, each, folding,
     its_word, list, option, seed, slice, unsigned
 from Rattle.core.specs.Lemmas.Traits.Cmp use list_ties
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Respects : {A : Type 0} (eq : A → A → Bool) (hash : A → State → State) → Type 0
+abbrev pub Respects : {A : Type 0} (eq : A → A → Bol) (hash : A → State → State) → Type 0
 Respects {A} eq hash = (x y : A) → eq x y ≡ true → (state : State) → hash x state ≡ hash y state
 
-pub both : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both true _ e = (refl, e)
 both false _ e = absurd (grind only e)
 
 -- ---- Types whose equal values are the same
 
-pub same_bool : (x y : Bool) → is_eq (bool_cmp x y) ≡ true → x ≡ y
-same_bool x y e = grind only e
+pub same_bol : (x y : Bol) → is_eq (bol_cmp x y) ≡ true → x ≡ y
+same_bol x y e = grind only e
 
 pub same_nat : (x y : ℕ) → is_eq (nat_cmp x y) ≡ true → x ≡ y
 same_nat x y e = grind only e
@@ -36,7 +36,7 @@ same_int (pos x) (negsuc y) e = absurd (grind only e)
 same_int (negsuc x) (pos y) e = absurd (grind only e)
 same_int (negsuc x) (negsuc y) e = ap negsuc (grind only e)
 
-abbrev nat_eq : ℕ → ℕ → Bool
+abbrev nat_eq : ℕ → ℕ → Bol
 nat_eq x y = is_eq (nat_cmp x y)
 
 same_bytes : (xs ys : List ℕ) → list_eq nat_eq xs ys ≡ true → xs ≡ ys
@@ -54,8 +54,8 @@ pub by_value :
     {A : Type 0} (hash : A → State → State) {x y : A} → x ≡ y → (state : State) → hash x state ≡ hash y state
 by_value hash e state = ap (λ it. hash it state) e
 
-pub of_bools : (hash : Bool → State → State) → Respects (λ x y. is_eq (bool_cmp x y)) hash
-of_bools hash x y e = by_value hash (same_bool x y e)
+pub of_bols : (hash : Bol → State → State) → Respects (λ x y. is_eq (bol_cmp x y)) hash
+of_bols hash x y e = by_value hash (same_bol x y e)
 
 pub of_nats : (hash : ℕ → State → State) → Respects (λ x y. is_eq (nat_cmp x y)) hash
 of_nats hash x y e = by_value hash (same_nat x y e)
@@ -75,12 +75,12 @@ mod _ {A : Type 0} where
   pub of_nothing : Respects (λ (_ _ : A). true) λ _ state. state
   of_nothing _ _ _ _ = refl
 
-  pub of_part : {B : Type 0} (eq : B → B → Bool) (hash : B → State → State) (part : A → B)
+  pub of_part : {B : Type 0} (eq : B → B → Bol) (hash : B → State → State) (part : A → B)
       → Respects eq hash
       → Respects (λ (x y : A). eq (part x) (part y)) λ x. hash (part x)
   of_part _ _ part respects x y = respects (part x) (part y)
 
-  pub of_both : (first_eq second_eq : A → A → Bool) (first second : A → State → State)
+  pub of_both : (first_eq second_eq : A → A → Bol) (first second : A → State → State)
       → Respects first_eq first
       → Respects second_eq second
       → Respects (λ (x y : A). first_eq x y && second_eq x y) λ x state. second x (first x state)
@@ -94,7 +94,7 @@ pub own_bytes : (items : List ℕ) → map (byte_of λ (x : ℕ). bytes [ x ]) i
 own_bytes [] = refl
 own_bytes (x ∷ rest) = ap (λ it. x ∷ it) (own_bytes rest)
 
-mod _ {A : Type 0} (eq : A → A → Bool) (hash : A → State → State)
+mod _ {A : Type 0} (eq : A → A → Bol) (hash : A → State → State)
     (respects : Respects eq hash) where
   each_respects : (xs ys : List A)
       → list_eq eq xs ys ≡ true
@@ -124,7 +124,7 @@ mod _ {A : Type 0} (eq : A → A → Bool) (hash : A → State → State)
       let first : byte_of hash x ≡ byte_of hash y = ap (λ (it : State). it.word) (respects x y parts.0 _) in
       λ i. first i ∷ bytes_respect xs ys parts.1 i
 
-  pub of_slices : (is_byte : Bool) → Respects (list_eq eq) (slice is_byte hash)
+  pub of_slices : (is_byte : Bol) → Respects (list_eq eq) (slice is_byte hash)
   of_slices false = of_lists
   of_slices true = λ xs ys e state i.
       bytes (bytes_respect xs ys e i) (unsigned 8 ((each_respects xs ys e).0 i) state)

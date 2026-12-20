@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `descriptions/src/Linking/Parts.antt`.
+-- What profs need about `descriptions/src/Linking/Parts.antt`.
 
 mod Parts {𝓁} where
 from Prim.Native.Nat use ℕ, ◌≤◌
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Program use Program
 from RattleDescriptions.Linking.Parts {𝓁} use all_seen, as_seen
 from RattleGuarantees.Crates use CrateCode
@@ -23,12 +23,12 @@ from RattleStatements.Linking.Statics {𝓁} use has_static
 from RattleStatements.Linking.Variants use checks_alike, quick_type_ok
 from RattleTypeCheck.Headers use Trait
 from RattleTypeCheck.Items use function_ok, impl_ok, static_ok, thread_local_ok, trait_ok, type_ok
-from native.Bool use leb, ltb
-from std.Bool use Bool, not, true, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-all_parts_pass : {X : Type 0} (id : X → ℕ) (last : ℕ) (test : X → Bool) (items : List X)
+all_parts_pass : {X : Type 0} (id : X → ℕ) (last : ℕ) (test : X → Bol) (items : List X)
     → ((index : ℕ) → index ≤ last → all test (in_part id last index items) ≡ true)
     → all test items ≡ true
 all_parts_pass id last test =
@@ -36,18 +36,18 @@ all_parts_pass id last test =
       (λ one rest. both_true (test one) (all test rest)) (λ _ _ first later i. first i && later i)
       id last
 
-all_six : (a b c d e f : Bool)
+all_six : (a b c d e f : Bol)
     → (a && (b && c && d && e && f)) ≡ true
     → (a ≡ true) × (b ≡ true) × (c ≡ true) × (d ≡ true) × (e ≡ true) × (f ≡ true)
 all_six _ _ _ _ _ _ each = grind_qf only each
 
 -- A loader's exports have these ids. So a crate's own step can check that no static points to one.
-abbrev pub is_for_loader : StaticId → Bool
+abbrev pub is_for_loader : StaticId → Bol
 is_for_loader id = leb 2000 id && ltb id 3000
 
 mod _ (target : Target) (limits : CompilationConfig) (code : CrateCode)
     (headers : CrateHeaders) where
-  abbrev pub loads_in : Program → Placement target → Static → Bool
+  abbrev pub loads_in : Program → Placement target → Static → Bol
   loads_in P placement =
       let seen = headers_seen (all_seen target limits code headers) in
       has_a_value ((as_seen target limits code headers) P) placement
@@ -70,7 +70,7 @@ mod _ (target : Target) (limits : CompilationConfig) (code : CrateCode)
       thread_locals = part_of code.thread_locals;
     }
 
-    abbrev pub part_is_typed : Bool
+    abbrev pub part_is_typed : Bol
     part_is_typed =
         let seen = (all_seen target limits code headers) in
         let D = declarations_seen target limits seen in
@@ -85,7 +85,7 @@ mod _ (target : Target) (limits : CompilationConfig) (code : CrateCode)
     -- `refl` proves it.
     abbrev pub PartPasses : Type 0
     PartPasses =
-        ◌≡◌ {A = Bool × (Program → Placement target → Bool)}
+        ◌≡◌ {A = Bol × (Program → Placement target → Bol)}
           (part_is_typed, λ P placement. all (loads_in P placement) the_part.statics)
           (true, λ _ _. true)
 

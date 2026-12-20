@@ -60,9 +60,9 @@ fn state(text: &str) -> Result<Vec<u8>, Error> {
     check(project, "claims")
 }
 
-/// Exports `library.theorem`, whose proof is in a file that ends with `text`.
+/// Exports `library.theorem`, whose prof is in a file that ends with `text`.
 fn prove(library: &str, claims: &[u8], text: &str) -> Result<Vec<u8>, Error> {
-    let (proofs, theorems) = (path(&[library, "proofs"]), path(&[library, "theorems"]));
+    let (profs, theorems) = (path(&[library, "profs"]), path(&[library, "theorems"]));
 
     let mut files = Files::default();
     files.add(
@@ -73,12 +73,12 @@ fn prove(library: &str, claims: &[u8], text: &str) -> Result<Vec<u8>, Error> {
 
     let mut module = Module::default();
     let claim = Term::global(path(&["Host", "claims"]), "claim");
-    let proof = Term::global(proofs.clone(), "proof");
-    module.define("theorem", claim, proof, true, THEOREM);
+    let prof = Term::global(profs.clone(), "prof");
+    module.define("theorem", claim, prof, true, THEOREM);
 
     let mut project = Project::default();
     project.add_interface(claims);
-    project.add_files(&proofs, files);
+    project.add_files(&profs, files);
     project.add_module(&theorems, module);
     project.export(&theorems);
     check(project, library)
@@ -88,8 +88,8 @@ fn prove(library: &str, claims: &[u8], text: &str) -> Result<Vec<u8>, Error> {
 fn restate(claims: &[u8], theorem: &[u8]) -> Result<Vec<u8>, Error> {
     let mut module = Module::default();
     let claim = Term::global(path(&["Host", "claims"]), "claim");
-    let proof = Term::global(path(&["First", "theorems"]), "theorem");
-    module.define("again", claim, proof, true, NO_LOCATION);
+    let prof = Term::global(path(&["First", "theorems"]), "theorem");
+    module.define("again", claim, prof, true, NO_LOCATION);
 
     let mut project = Project::default();
     project.add_interface(claims);
@@ -98,7 +98,7 @@ fn restate(claims: &[u8], theorem: &[u8]) -> Result<Vec<u8>, Error> {
     check(project, "last")
 }
 
-const BY_OMEGA: &str = "pub proof : claim\nproof = omega";
+const BY_OMEGA: &str = "pub prof : claim\nprof = omega";
 
 #[test]
 fn accepts_a_true_claim() {
@@ -162,18 +162,18 @@ fn reports_a_missing_item_at_the_definition_that_cites_it() {
 }
 
 #[test]
-fn rejects_holes_axioms_and_circular_proofs() {
+fn rejects_holes_axioms_and_circular_profs() {
     let claims = state("n + 1 ≤ n").unwrap();
 
     for (text, expected) in [
         (
-            "pub proof : claim\nproof n = ?",
+            "pub prof : claim\nprof n = ?",
             "this hole needs `n + 1 ≤ n",
         ),
-        ("pub proof : claim\nproof n = {! n !}", "doesn't fit"),
-        ("pub proof : claim\nproof = _", "can't infer"),
-        ("axiom pub proof : claim", "axiom"),
-        ("pub from First.theorems use theorem as proof", "not found"),
+        ("pub prof : claim\nprof n = {! n !}", "doesn't fit"),
+        ("pub prof : claim\nprof = _", "can't infer"),
+        ("axiom pub prof : claim", "axiom"),
+        ("pub from First.theorems use theorem as prof", "not found"),
     ] {
         // The second check finds the first one's work in the cache.
         for _ in 0..2 {
@@ -344,7 +344,7 @@ fn rejects_a_constructor_that_is_passed_on_under_another_name() {
     ] {
         check_passing_on("specs", line).unwrap();
     }
-    check_passing_on("proofs", "pub from Host.types use both as pair").unwrap();
+    check_passing_on("profs", "pub from Host.types use both as pair").unwrap();
 
     for line in [
         "pub from Host.types use both as pair",
@@ -362,7 +362,7 @@ fn rejects_a_module_that_is_written_in_place() {
     check_passing_on("specs", "mod Inner where\nfrom Host.types use dot").unwrap();
     check_passing_on("specs", "mod _ (it : Type 0) where\n  own : Type 0\n  own = it").unwrap();
 
-    for library in ["specs", "proofs"] {
+    for library in ["specs", "profs"] {
         for lines in [
             "pub mod Below where\n  pub from Host.types use both as pair",
             "mod Below where pub from Host.types use both as pair",
@@ -436,14 +436,14 @@ fn rejects_a_damaged_interface() {
     let without_records = |bytes: Vec<u8>| bytes[antt_facade::records_length(&bytes)..].to_vec();
     let [theorem, other] = [theorem, other].map(without_records);
     let length = theorem.len();
-    let floors_end = theorem.iter().position(|&byte| byte == 0).unwrap();
+    let flors_end = theorem.iter().position(|&byte| byte == 0).unwrap();
 
-    // Each replaces some of the theorem's bytes, at either end, in the floors, or in antt's parts.
+    // Each replaces some of the theorem's bytes, at either end, in the flors, or in antt's parts.
     for (range, bytes) in [
         (0..1, &[theorem[0] ^ 1][..]),
-        (floors_end..floors_end, b"1 0 claim Host claims\n"),
+        (flors_end..flors_end, b"1 0 claim Host claims\n"),
         (length / 2..length / 2 + 1, &[theorem[length / 2] ^ 1]),
-        (floors_end..length - 32, &other[floors_end..length - 32]),
+        (flors_end..length - 32, &other[flors_end..length - 32]),
         (length - 32..length, &other[length - 32..]),
         (length - 1..length, &[]),
     ] {
@@ -481,15 +481,15 @@ fn lists_the_fields_that_a_function_gives() {
     let names = antt_facade::given_fields(
         "abbrev pub f : (g : _) → f-given g
 f g = let it = tt in record {
-  loop-i = λ _. record { inner = it };
-  -- loop-i-measure = λ _. 0;
-  loop-j = it;
+  lop-i = λ _. record { inner = it };
+  -- lop-i-measure = λ _. 0;
+  lop-j = it;
 }
 ",
     );
 
     let found = Vec::from_iter((0..names.count()).map(|index| names.get(index)));
-    assert_eq!(found, ["f.loop-i", "f.loop-j"]);
+    assert_eq!(found, ["f.lop-i", "f.lop-j"]);
 }
 
 #[test]

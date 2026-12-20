@@ -99,7 +99,7 @@ fn both(c: &Checked) -> (u64, u64) {
     (steps(c), decl(c, "all").steps.elaboration)
 }
 
-/// `rfl`'s hidden `a` is solved by the memory. As a tree that took 0.6 M steps at 100, 2.4 M at 200 and 9.4 M at 400, and met the step limit
+/// `rfl`'s hidden `a` is solved by the memory. As a tree that tok 0.6 M steps at 100, 2.4 M at 200 and 9.4 M at 400, and met the step limit
 /// at 800. The elaboration now grows linearly.
 #[test]
 fn a_solution_that_shares_costs_a_line() {
@@ -116,7 +116,7 @@ fn a_solution_that_shares_costs_a_line() {
 /// The same where the blank is solved under a binder that conversion has gone under: a path type's end points are compared under its
 /// dimension.
 #[test]
-fn a_solution_under_a_dimension_that_conversion_has_bound_shares_too() {
+fn a_solution_under_a_dimension_that_conversion_has_bound_shares_to() {
     let by_a_path = "\
 abbrev Path : (A : Type 0) → A → A → Type 0
 Path A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
@@ -134,7 +134,7 @@ all m0 c0 = rfl
 
 /// And under a TERM binder of conversion's, here the `n` of `?f n`.
 #[test]
-fn a_solution_under_a_variable_that_conversion_has_bound_shares_too() {
+fn a_solution_under_a_variable_that_conversion_has_bound_shares_to() {
     let under_a_variable = "\
 data Q : Mem → Type 0 where
 

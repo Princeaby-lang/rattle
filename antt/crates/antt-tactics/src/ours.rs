@@ -26,7 +26,7 @@ use crate::{Given, Made, Res, Tc};
 // (each tactic's public entry runs in `Tc::by_spelling`)
 macro_rules! by_spelling {
     ($($tactic:ident($($flag:ident)?)),*) => {$(
-        pub fn $tactic(tc: &mut Tc, given: Given $(, $flag: bool)?) -> Res<Made> {
+        pub fn $tactic(tc: &mut Tc, given: Given $(, $flag: bol)?) -> Res<Made> {
             tc.by_spelling(|tc| $tactic::$tactic(tc, given $(, $flag)?))
         }
     )*};

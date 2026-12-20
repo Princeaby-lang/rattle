@@ -19,7 +19,7 @@ from RattleChecker.Operators {𝓁} use is_a_char, is_literal, model_of_bits, sa
 from RattleChecker.Places {𝓁} use
     Access, Spot, accessed, binding_of, changed_within, changing, field_kind, forgetting, has_field,
     is_alive, is_bound, is_free, is_memory, is_named, is_present, is_spare, is_writable, marking,
-    may_access, reading, root_spot, same_guard, setting, settling, sharing, spot_of, whole_variable,
+    may_access, reading, rot_spot, same_guard, setting, settling, sharing, spot_of, whole_variable,
     with_each_case
 from RattleChecker.Places.Pinned {𝓁} use may_visit
 from RattleChecker.Rules.Cases {𝓁} use split_unless
@@ -38,7 +38,7 @@ from RattleChecker.Tables {𝓁} use
 from RattleChecker.Tests use Test, always, equal, for_every, is, isn't, nth, passes, ◌&◌
 from RattleDescriptions.Heads use Variance, covariant
 use RattleLanguage.Syntax as Mir
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, second
 from RattleTyping.Context.Reserves {𝓁} use tally
 from RattleTyping.Loans {𝓁} use
     Key, Loans, a_break, a_guard, a_move, a_reader, a_writer, after_end, any_of, behind, below,
@@ -48,9 +48,9 @@ from RattleTyping.Rules.Elements.Indices {𝓁} use element_loans
 from RattleTyping.Rules.Escapes {𝓁} use is_guarded_by
 from RattleTyping.Rules.Lifetimes {𝓁} use may_end
 from RattleTyping.Rules.Marks {𝓁} use flagged, guarded, with_broken
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl
@@ -76,12 +76,12 @@ is_spared path (copy_of x) = isn't (sets_local path x)
 is_spared path (move_of x) = isn't (sets_local path x)
 is_spared _ (literal _ _) = always
 
-abbrev pub mentions : Key → List Region → Bool
+abbrev pub mentions : Key → List Region → Bol
 mentions _ [] = false
 mentions key (region ∷ rest) = has_key region key || mentions key rest
 
 -- A variable in memory is emptied if it has to take other lifetimes.
-abbrev pub retype_rule : (is_wanted : Bool) → Variable → Kind → State → Rule
+abbrev pub retype_rule : (is_wanted : Bol) → Variable → Kind → State → Rule
 retype_rule false _ _ s = rule always s
 retype_rule true x it s =
     let b = binding_of s.variables x in
@@ -93,16 +93,16 @@ retype_rule true x it s =
       (setting x (with_each_case (λ _. moved_out) (record b { kind = kind b.kind.type it.regions }))
         s)
 
-abbrev pub needs_retyping : Variable → Kind → State → Bool
+abbrev pub needs_retyping : Variable → Kind → State → Bol
 needs_retyping x it s =
     let b = binding_of s.variables x in b.is_in_memory && not (passes (same_kind b.kind it))
 
-abbrev fits_some_case : Loans → List Case → Bool
+abbrev fits_some_case : Loans → List Case → Bol
 fits_some_case _ [] = false
 fits_some_case L (it ∷ rest) = loans_fit L it.loans || fits_some_case L rest
 
 -- A variable in memory that is stated otherwise can only arrive empty.
-abbrev pub needs_emptying : Variable → (stated : Binding) → State → Bool
+abbrev pub needs_emptying : Variable → (stated : Binding) → State → Bol
 needs_emptying x stated s =
     let all_fit =
       for_every (λ (c : Case). is (fits_some_case c.loans stated.cases))
@@ -136,10 +136,10 @@ in_each_covariant key (how ∷ rest) regions =
 abbrev pub has_no_guard : Key → Binding → Test
 has_no_guard key b = for_every (λ (c : Case). isn't (is_guarded_by key c.loans)) b.cases
 
-abbrev pub is_whole : Where → Bool
+abbrev pub is_whole : Where → Bol
 is_whole w = elim w.path [ [] ↦ true | _ ∷ _ ↦ false ]
 
-abbrev pub overwriting : (is_release : Bool) → Access
+abbrev pub overwriting : (is_release : Bol) → Access
 overwriting false = changing is_writable clean
 overwriting true =
     changing (λ L. is_present L & isn't (any_of false [ a_writer, a_reader, a_move ] L)) clean
@@ -148,7 +148,7 @@ abbrev pub is_only : List Kind → Kind → Test
 is_only [ only_one ] it = same_kind only_one it
 is_only _ _ = is false
 
-abbrev pub lending_access : (is_mut : Bool) → Key → Access
+abbrev pub lending_access : (is_mut : Bol) → Key → Access
 lending_access true key = changing is_free (lent_to key)
 lending_access false key = sharing key
 
@@ -171,7 +171,7 @@ behind_slice access = record {
   is_shallow = none;
 }
 
-abbrev pub passing_slice : (is_mut : Bool) → Variable → Argument
+abbrev pub passing_slice : (is_mut : Bol) → Variable → Argument
 passing_slice true = move_of
 passing_slice false = copy_of
 
@@ -257,7 +257,7 @@ mod _ (P : Tables) where
   scalars_rule [ a, b ] [ ty, other ] s = and_then (scalar_rule b other s) (scalar_rule a ty)
   scalars_rule _ _ s = rule (is false) s
 
-  abbrev pub may_construct : (has_goal : Bool) (type variant : ℕ) → Test
+  abbrev pub may_construct : (has_goal : Bol) (type variant : ℕ) → Test
   may_construct has_goal type k =
       let it = info P type in
       is (is_data it)
@@ -426,7 +426,7 @@ mod _ (P : Tables) where
     is_shallow = some (λ _ _. refl, λ _ _. (refl, refl));
   }
 
-  abbrev pub showing_invariant : (is_goal : Bool) → Access
+  abbrev pub showing_invariant : (is_goal : Bol) → Access
   showing_invariant is_goal =
       record (marking (λ L. is_present L & is (is_goal || not (has a_break (marks L))))
         (with_broken false)) { is_shallow = some (λ _ _. refl, λ _ _. (refl, refl)) }
@@ -458,7 +458,7 @@ mod _ (P : Tables) where
   is_open_mut s w t =
       isn't (is_memory t.location)
       & is (info P t.kind.type).is_mut
-      & is_within P (entered_region P (root_spot P s w).kind) (nth [] t.kind.regions 0)
+      & is_within P (entered_region P (rot_spot P s w).kind) (nth [] t.kind.regions 0)
 
   abbrev pub guarding : List Key → Access
   guarding keys =

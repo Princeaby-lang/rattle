@@ -19,13 +19,13 @@ from RattleMachine.Fairness use passed_over
 from RattleMachine.History use Message, join
 from RattleMachine.Machine use
     Outcome, State, StepBy, aborted, calls_platform, cleans_up, ending, exhausts, faulted, halts,
-    has_ended, misuses_platform, moves, performs, returned, runs_out as lacks_room, spawn_fails,
+    has_ended, misuses_platform, moves, performs, returned, runs_out as lacks_rom, spawn_fails,
     spawns, violates
-from RattleMachine.Proofs.Progress use
+from RattleMachine.Profs.Progress use
     Goes, after, assuming, atomic_goes, by_option, finishes, has_choice, latest_goes, load_goes,
     nothing_newer, plain_goes, plain_load, plain_store, record_goes, seq_cst_goes, skips_none
 from RattleMachine.Thread use
-    Caller, Computation, Thread, at_node, calls, chooses, reserves, returns
+    Caller, Computation, Thread, at_node, calls, choses, reserves, returns
 from RattleMachine.World use
     RequestChoice, World, access_at, fill_buffers, perform, perform_plain, send_buffers,
     sent_numbers, start_call
@@ -35,15 +35,15 @@ from RattleMemory.Memory use
 from RattleMemory.Result use Result, assume, done, impossible, require, required, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
 from RattleSep.Conclusion use may_hang, own_setback
-from RattleSep.Proofs.OrdinaryRuns use
+from RattleSep.Profs.OrdinaryRuns use
     FitsBuffers, HasQuietAnswers, IsFromTable, OrdinaryStep, WaitsByTable, bare_reply, declines,
     own_misses, runs_out
-from RattleTrees.Node use choose, fault, fin, op, ret
+from RattleTrees.Node use chose, fault, fin, op, ret
 from RattleTriples.Outside use Outside, is_setback
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -56,7 +56,7 @@ first_goes :
 first_goes impossible _ goes = absurd goes.is_possible
 first_goes _ _ _ = record { is_possible = tt }
 
-assumed_true : {B : Type 0} (b : Bool) (next : Unit {0} → Result B)
+assumed_true : {B : Type 0} (b : Bol) (next : Unit {0} → Result B)
     → Goes (assume b >>= next)
     → (b ≡ true) × Goes (next tt)
 assumed_true true _ goes = (refl, goes)
@@ -98,7 +98,7 @@ required_goes : {A : Type 0} (found : Option A) → Goes (required found)
 required_goes (some _) = finishes
 required_goes none = record { is_possible = tt }
 
-require_goes : (b : Bool) → Goes (require b)
+require_goes : (b : Bol) → Goes (require b)
 require_goes true = finishes
 require_goes false = record { is_possible = tt }
 
@@ -174,7 +174,7 @@ opens_from_table program me name operands junk w opened e =
     let list = row.0.list header.0.0 operands in
     let loaded =
       was_done (perform_plain target me (load list.start list.size 1) tt header.0.1) header.2 in
-    let it = was_done (required (row.0.footprint header.0.0 loaded.0.0 operands)) loaded.2 in
+    let it = was_done (required (row.0.fotprint header.0.0 loaded.0.0 operands)) loaded.2 in
     let sent = was_done (send_buffers target me junk it.0.sent loaded.0.1) it.2 in
     let last = (was_done (require (row.0.accepts sent.0.0)) sent.2).2 in
     subst
@@ -183,7 +183,7 @@ opens_from_table program me name operands junk w opened e =
         | _ ↦ Unit {0}
       ])
       last (operands, it.0, was_found (program.system_calls name) row.1,
-        (header.0.0, loaded.0.0, was_found (row.0.footprint header.0.0 loaded.0.0 operands) it.1),
+        (header.0.0, loaded.0.0, was_found (row.0.fotprint header.0.0 loaded.0.0 operands) it.1),
         sent_fits target me junk it.0.sent loaded.0.1 sent.0 sent.1)
 
 abbrev many : ℕ
@@ -201,8 +201,8 @@ is_small _ bits32 (negsuc _) h = grind only h
 is_small _ bits64 (pos _) h = grind only h
 is_small _ bits64 (negsuc _) h = grind only h
 
--- There are only so many results, so we can look for one that passes a test.
-some_result : (target : Target) (test : ℤ → Bool)
+-- There are only so many results, so we can lok for one that passes a test.
+some_result : (target : Target) (test : ℤ → Bol)
     → ¬ (¬ ((n : ℤ) × (fits (signed_word target) n ≡ true) × (test n ≡ true)))
     → (n : ℤ) × (test n ≡ true)
 some_result target test there_is =
@@ -232,36 +232,36 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
 
   -- ---- Running out
 
-  abbrev HasRoom : Thread → Type 0
-  HasRoom (at_node (op (inl (on_world request)) _) _) =
+  abbrev HasRom : Thread → Type 0
+  HasRom (at_node (op (inl (on_world request)) _) _) =
       (choice : RequestChoice request) × (declines request choice ≡ false)
       × Goes (perform target me request choice w)
-  HasRoom _ = Unit {0}
+  HasRom _ = Unit {0}
 
-  ending_has_room : (thread : Thread) (how : Outcome) → ending me thread ≡ some how → HasRoom thread
-  ending_has_room (at_node (op (inl (on_world _)) _) _) how e = absurd (cc only e)
-  ending_has_room _ _ _ = tt
+  ending_has_rom : (thread : Thread) (how : Outcome) → ending me thread ≡ some how → HasRom thread
+  ending_has_rom (at_node (op (inl (on_world _)) _) _) how e = absurd (cc only e)
+  ending_has_rom _ _ _ = tt
 
-  had_room : {thread : Thread} {state : State} (step : StepBy program threads w me thread state)
+  had_rom : {thread : Thread} {state : State} (step : StepBy program threads w me thread state)
       → runs_out step ≡ false
-      → HasRoom thread
-  had_room (moves (chooses _ _ _ _)) _ = tt
-  had_room (moves (calls _ _ _)) _ = tt
-  had_room (moves (reserves _ _ _)) _ = tt
-  had_room (moves (returns _ _ _)) _ = tt
-  had_room (halts thread how e) _ = ending_has_room thread how e
-  had_room (performs _ _ _ choice _ _ e) h = (choice, h, subst Goes (sym e) finishes)
-  had_room (violates _ _ _ choice e) h =
+      → HasRom thread
+  had_rom (moves (choses _ _ _ _)) _ = tt
+  had_rom (moves (calls _ _ _)) _ = tt
+  had_rom (moves (reserves _ _ _)) _ = tt
+  had_rom (moves (returns _ _ _)) _ = tt
+  had_rom (halts thread how e) _ = ending_has_rom thread how e
+  had_rom (performs _ _ _ choice _ _ e) h = (choice, h, subst Goes (sym e) finishes)
+  had_rom (violates _ _ _ choice e) h =
       (choice, h, subst Goes (sym e) (record { is_possible = tt }))
-  had_room (exhausts _ _) h = absurd (cc only h)
-  had_room (calls_platform _ _ _ _ _ _ _ _) _ = tt
-  had_room (misuses_platform _ _ _ _ _ _) _ = tt
-  had_room (cleans_up _ _ _ _) _ = tt
-  had_room (spawns _ _ _) _ = tt
-  had_room (spawn_fails _ _ _) _ = tt
+  had_rom (exhausts _ _) h = absurd (cc only h)
+  had_rom (calls_platform _ _ _ _ _ _ _ _) _ = tt
+  had_rom (misuses_platform _ _ _ _ _ _) _ = tt
+  had_rom (cleans_up _ _ _ _) _ = tt
+  had_rom (spawns _ _ _) _ = tt
+  had_rom (spawn_fails _ _ _) _ = tt
 
   plainly : {thread : Thread} {state : State} (step : StepBy program threads w me thread state)
-      → ◌≡◌ {A = Bool × List Message × Bool}
+      → ◌≡◌ {A = Bol × List Message × Bol}
           (own_setback outside step, own_misses step, runs_out step)
           (false, [], false)
       → Next thread
@@ -274,14 +274,14 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
       })
 
   overflowing : {kind : AbortKind} (thread : Thread)
-      → lacks_room thread ≡ some kind
-      → ¬ (HasRoom thread)
+      → lacks_rom thread ≡ some kind
+      → ¬ (HasRom thread)
       → Next thread
   overflowing thread may full = (_, exhausts thread may,
       record {
         no_setback = refl;
         reads_latest = refl;
-        runs_out_last = λ _ _ other h. full (had_room other h);
+        runs_out_last = λ _ _ other h. full (had_rom other h);
       })
 
   -- ---- Requests
@@ -309,7 +309,7 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
           → (state : State) (other : StepBy program threads w me thread state)
           → ¬ (runs_out other ≡ false)
       last out _ other h =
-          let (better, takes, works) = had_room other h in forced out better takes works
+          let (better, takes, works) = had_rom other h in forced out better takes works
 
       by_result : (result : Result (RequestAnswer request × World))
           → perform target me request choice w ≡ result
@@ -332,9 +332,9 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
         | inl (a, goes) ↦
             answering (plain (allocate_stack size align)) a refl refl unforced
               (plain_goes target me w (allocate_stack size align) a goes) next callers
-        | inr full ↦ overflowing _ refl λ room.
-            let goes = first_goes (allocate target (block room.0) align w.memory) _ room.2 in
-            full room.0 (placed_below target (block room.0) align w.memory goes) goes
+        | inr full ↦ overflowing _ refl λ rom.
+            let goes = first_goes (allocate target (block rom.0) align w.memory) _ rom.2 in
+            full rom.0 (placed_below target (block rom.0) align w.memory goes) goes
       ]
 
   mapping : (size : ℕ) → Asks (plain (map_pages size))
@@ -368,22 +368,22 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
         | inl (a, goes) ↦
             answering (find_thread_local id size align) a refl refl unforced
               (after _ _ goes λ _. finishes) next callers
-        | inr full ↦ overflowing _ refl λ room.
-            let goes = first_goes (try room.0) _ room.2 in
+        | inr full ↦ overflowing _ refl λ rom.
+            let goes = first_goes (try rom.0) _ rom.2 in
             by_option (find_block (is_copy_of id me) 0 w.memory)
               (λ e.
-                let fresh : own_copy target me id size align room.0 w.memory
-                    ≡ allocate target (block room.0) align w.memory =
+                let fresh : own_copy target me id size align rom.0 w.memory
+                    ≡ allocate target (block rom.0) align w.memory =
                   rw e refl in
-                let below : room.0 < address_space target =
-                  placed_below target (block room.0) align w.memory (subst Goes fresh goes) in
-                full room.0 (omega only below) goes)
+                let below : rom.0 < address_space target =
+                  placed_below target (block rom.0) align w.memory (subst Goes fresh goes) in
+                full rom.0 (omega only below) goes)
               λ _ e.
                 let old : Goes (own_copy target me id size align 0 w.memory) = rw e finishes in
                 full 0 (native.Nat.zero-lt-suc (address_space target)) old
       ]
 
-  waiting : (p : Pointer) (expected : ℕ) (has_timeout : Bool)
+  waiting : (p : Pointer) (expected : ℕ) (has_timeout : Bol)
       → is_setback outside (wait p expected has_timeout) 0 ≡ false
       → Asks (wait p expected has_timeout)
   waiting p expected has_timeout quiet =
@@ -400,9 +400,9 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
   -- The machine has no choice that matters.
   anyhow : (request : Request)
       → ((next : RequestAnswer request → Computation) (callers : List Caller)
-          → lacks_room (at_node (op (inl (on_world request)) next) callers) ≡ none)
+          → lacks_rom (at_node (op (inl (on_world request)) next) callers) ≡ none)
       → ((choice : RequestChoice request)
-          → ◌≡◌ {A = Bool × List Message × Bool}
+          → ◌≡◌ {A = Bol × List Message × Bol}
               (is_setback outside request choice, passed_over w request choice,
                 declines request choice)
               (false, [], false))
@@ -425,7 +425,7 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
           λ header.
             let list = row.list header.0 operands in
             after _ _ (plain_load target me header.1 list.start list.size 1) λ loaded.
-              needing (row.footprint header.0 loaded.0 operands) _ λ it.
+              needing (row.fotprint header.0 loaded.0 operands) _ λ it.
                 after _ _ (sending_goes target me it.sent loaded.1)
                   λ sent. after _ _ (require_goes (row.accepts sent.0)) λ _. finishes)
     where
@@ -438,7 +438,7 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
       by_result undefined e _ = plainly (misuses_platform name operands next callers zeros e) refl
       by_result impossible _ stuck = absurd stuck.is_possible
 
-  all_three : (a b c : Bool) → (a && b && not c) ≡ true → ((a && b) ≡ true) × (c ≡ false)
+  all_three : (a b c : Bol) → (a && b && not c) ≡ true → ((a && b) ≡ true) × (c ≡ false)
   all_three _ _ _ h = grind_qf only h
 
   replying : (call : OpenCall)
@@ -466,7 +466,7 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
   -- ---- Any thread
 
   stopping :
-      (value : Value) (b : Bool) → eqb me 0 ≡ b → not b ≡ false → Next (at_node (ret value) [])
+      (value : Value) (b : Bol) → eqb me 0 ≡ b → not b ≡ false → Next (at_node (ret value) [])
   stopping value true is_main _ = plainly (halts _ (returned value) (rw is_main)) refl
   stopping value false _ more = absurd (cc only more)
 
@@ -479,18 +479,18 @@ mod _ (program : Program) (outside : Outside) (threads : List Thread) (w : World
   ordinary_step (at_node (ret value) (caller ∷ callers)) _ _ _ =
       plainly (moves (returns value caller callers)) refl
   ordinary_step (at_node fault _) _ _ _ = plainly (halts _ faulted refl) refl
-  ordinary_step (at_node (choose (fin n) next) callers) _ _ _ =
-      plainly (moves (chooses (fin n) next callers (0, native.Nat.zero-lt-suc n))) refl
-  ordinary_step (at_node (choose arity next) callers) _ _ _ =
-      plainly (moves (chooses arity next callers 0)) refl
+  ordinary_step (at_node (chose (fin n) next) callers) _ _ _ =
+      plainly (moves (choses (fin n) next callers (0, native.Nat.zero-lt-suc n))) refl
+  ordinary_step (at_node (chose arity next) callers) _ _ _ =
+      plainly (moves (choses arity next callers 0)) refl
   ordinary_step (at_node (op (inr invocation) next) callers) _ _ _ =
       plainly (moves (calls invocation next callers)) refl
   ordinary_step (at_node (op (inl (abort kind)) _) _) _ _ _ =
       plainly (halts _ (aborted kind) refl) refl
   ordinary_step (at_node (op (inl (system_call name operands)) next) callers) _ _ _ =
       requesting name operands next callers
-  ordinary_step (at_node (op (inl (reserve room)) next) callers) _ _ _ =
-      plainly (moves (reserves room next callers)) refl
+  ordinary_step (at_node (op (inl (reserve rom)) next) callers) _ _ _ =
+      plainly (moves (reserves rom next callers)) refl
   ordinary_step (at_node (op (inl (spawn invocation _)) next) callers) _ _ _ =
       plainly (spawns invocation next callers) refl
   ordinary_step (at_node (op (inl (on_world (plain (allocate_stack size align)))) next) callers) _ _

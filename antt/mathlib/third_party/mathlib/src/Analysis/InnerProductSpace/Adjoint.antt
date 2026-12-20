@@ -455,7 +455,7 @@ pub mod Unitary where
   unfoldable pub from mathlib.Algebra.Star.Unitary.Unitary use to_units
   unfoldable pub from mathlib.Algebra.Star.UnitaryStarAlgAut.Unitary use conj_star_alg_aut
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Star.SelfAdjoint use IsSelfAdjoint, IsStarNormal
   pub from mathlib.Algebra.Group.Idempotent use IsIdempotentElem
   pub from mathlib.Algebra.Star.StarProjection use IsStarProjection
@@ -1139,7 +1139,7 @@ pub mod LinearMap where
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
         {A : E →L⟨ 𝕜 ⟩ E} (hA : IsSymmetric A.to_linear_map)
-        → Root.IsSelfAdjoint A
+        → Rot.IsSelfAdjoint A
     is_self_adjoint hA = ContinuousLinearMap.IsSelfAdjoint-iff_IsSymmetric.1 hA
 
 pub mod IsSelfAdjoint where
@@ -1168,7 +1168,7 @@ pub mod ContinuousLinearMap where
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
         {T : E →L⟨ 𝕜 ⟩ E} where
       -- An operator `T` is normal iff `‖ T v ‖ ≡ ‖ (adjoint T) v ‖` for all `v`.
-      pub iff_norm-eq-adjoint : Root.IsStarNormal T ↔ ((v : E) → ‖ ⟦ T ⟧ v ‖ ≡ ‖ ⟦ adjoint· T ⟧ v ‖)
+      pub iff_norm-eq-adjoint : Rot.IsStarNormal T ↔ ((v : E) → ‖ ⟦ T ⟧ v ‖ ≡ ‖ ⟦ adjoint· T ⟧ v ‖)
       unfolding Commuteᵖ DFunLike.coe
       iff_norm-eq-adjoint =
           (λ hn v. (f v).0 (
@@ -1211,11 +1211,11 @@ pub mod ContinuousLinearMap where
                   (sq-eq-sq₀ (norm_nonneg {E = E} _) (norm_nonneg {E = E} _)))
 
       pub adjoint_apply_eq-zero_iff :
-          (hT : Root.IsStarNormal T) (x : E) → ⟦ adjoint· T ⟧ x ≡ 𝟘 ↔ ⟦ T ⟧ x ≡ 𝟘
+          (hT : Rot.IsStarNormal T) (x : E) → ⟦ adjoint· T ⟧ x ≡ 𝟘 ↔ ⟦ T ⟧ x ≡ 𝟘
       adjoint_apply_eq-zero_iff hT x =
           Iff.trans (Iff.symm norm-eq-zero) (rw (sym (iff_norm-eq-adjoint.0 hT x)) norm-eq-zero)
 
-      pub ker-adjoint-eq-ker : (hT : Root.IsStarNormal T)
+      pub ker-adjoint-eq-ker : (hT : Rot.IsStarNormal T)
           → LinearMap.ker (adjoint· T).to_linear_map ≡ LinearMap.ker T.to_linear_map
       unfolding DFunLike.coe LinearMap.ker Set Set.singleton SetLike.coe ◌∈ᵖ◌
       ker-adjoint-eq-ker hT = Submodule.ext λ x.
@@ -1226,7 +1226,7 @@ pub mod ContinuousLinearMap where
       --
       -- This is a weaker version of `LinearMap.IsSymmetric.orthogonal-range`
       -- but with stronger class assumptions (i.e., `CompleteSpace`).
-      pub orthogonal-range : (hT : Root.IsStarNormal T)
+      pub orthogonal-range : (hT : Rot.IsStarNormal T)
           → (LinearMap.range T.to_linear_map) ᗮ ≡ LinearMap.ker T.to_linear_map
       orthogonal-range hT = simp (ker-adjoint-eq-ker, ContinuousLinearMap.orthogonal-range)
 
@@ -1235,8 +1235,8 @@ pub mod ContinuousLinearMap where
     pub IsSelfAdjoint-iff_IsStarNormal {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
-        {T : E →L⟨ 𝕜 ⟩ E} (hT : Root.IsIdempotentElem T)
-        → IsSelfAdjoint T ↔ Root.IsStarNormal T
+        {T : E →L⟨ 𝕜 ⟩ E} (hT : Rot.IsIdempotentElem T)
+        → IsSelfAdjoint T ↔ Rot.IsStarNormal T
     unfolding id
     IsSelfAdjoint-iff_IsStarNormal {𝕜} {E} {T} hT =
         (λ h. record {
@@ -1257,13 +1257,13 @@ pub mod ContinuousLinearMap where
             let e : T ≡ star T * T = ext_iff.1 λ x.
               let k : ‖ ⟦ U ⟧ (⟦ T ⟧ x) ‖ ≡ ‖ ⟦ aU ⟧ (⟦ T ⟧ x) ‖ =
                 ContinuousLinearMap.IsStarNormal.iff_norm-eq-adjoint.0
-                  (Root.IsStarNormal.one_sub ⦃ha = h⦄) (⟦ T ⟧ x) in
+                  (Rot.IsStarNormal.one_sub ⦃ha = h⦄) (⟦ T ⟧ x) in
               let z : ⟦ U ⟧ (⟦ T ⟧ x) ≡ 𝟘 =
                 sub_apply o T (⟦ T ⟧ x)
                 ∙ ap (λ (t : E). t - ⟦ T ⟧ (⟦ T ⟧ x)) (one_apply_eq_self (⟦ T ⟧ x))
                 ∙ ap (λ (t : E). ⟦ T ⟧ x - t)
                     (sym (mul_apply_eq-comp T T x)
-                      ∙ ap (λ (g : E →L⟨ 𝕜 ⟩ E). ⟦ g ⟧ x) (Root.IsIdempotentElem.unfold hT))
+                      ∙ ap (λ (g : E →L⟨ 𝕜 ⟩ E). ⟦ g ⟧ x) (Rot.IsIdempotentElem.unfold hT))
                 ∙ sub-eq-zero.1 refl in
               let w : ⟦ aU ⟧ (⟦ T ⟧ x) ≡ 𝟘 =
                 norm-eq-zero.0 (sym k ∙ ap norm z ∙ (norm-eq-zero {E = E}).1 refl) in
@@ -1286,16 +1286,16 @@ pub mod ContinuousLinearMap where
         {T : E →L⟨ 𝕜 ⟩ E} where
       -- A continuous linear map is a star projection iff it is idempotent and normal.
       pub iff_IsIdempotentElem-and-IsStarNormal :
-          Root.IsStarProjection T ↔ Root.IsIdempotentElem T × Root.IsStarNormal T
+          Rot.IsStarProjection T ↔ Rot.IsIdempotentElem T × Rot.IsStarNormal T
       iff_IsIdempotentElem-and-IsStarNormal =
-          Iff.trans (Root.IsStarProjection.iff T)
+          Iff.trans (Rot.IsStarProjection.iff T)
             (λ h. (h.0,
                 (ContinuousLinearMap.IsIdempotentElem.IsSelfAdjoint-iff_IsStarNormal h.0).0 h.1),
               λ h. (h.0,
                 (ContinuousLinearMap.IsIdempotentElem.IsSelfAdjoint-iff_IsStarNormal h.0).1 h.1))
 
       pub iff_IsSymmetricProjection :
-          Root.IsStarProjection T ↔ LinearMap.IsSymmetricProjection T.to_linear_map
+          Rot.IsStarProjection T ↔ LinearMap.IsSymmetricProjection T.to_linear_map
       unfolding comp
       iff_IsSymmetricProjection =
           Iff.trans (mathlib.Algebra.Star.StarProjection.IsStarProjection.iff T) (
@@ -1311,7 +1311,7 @@ pub mod ContinuousLinearMap where
               (Iff.symm (LinearMap.IsSymmetricProjection.iff _)))
 
       pub is_symmetric_projection :
-          Root.IsStarProjection T → LinearMap.IsSymmetricProjection T.to_linear_map
+          Rot.IsStarProjection T → LinearMap.IsSymmetricProjection T.to_linear_map
       is_symmetric_projection h = iff_IsSymmetricProjection.0 h
 
   pub LinearMap-IsSymmetricProjection-is_star_projection {ℓ κ} :
@@ -1319,14 +1319,14 @@ pub mod ContinuousLinearMap where
       ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
       {T : E →L⟨ 𝕜 ⟩ E}
       → LinearMap.IsSymmetricProjection T.to_linear_map
-      → Root.IsStarProjection T
+      → Rot.IsStarProjection T
   LinearMap-IsSymmetricProjection-is_star_projection h =
       ContinuousLinearMap.IsStarProjection.iff_IsSymmetricProjection.1 h
 
   pub mod IsStarProjection where
     mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃cplE : CompleteSpace E⦄
-        {T S : E →L⟨ 𝕜 ⟩ E} (hS : Root.IsStarProjection S) (hT : Root.IsStarProjection T) where
+        {T S : E →L⟨ 𝕜 ⟩ E} (hS : Rot.IsStarProjection S) (hT : Rot.IsStarProjection T) where
       -- Star projection operators are equal iff their range are.
       pub ext_iff : S ≡ T ↔ LinearMap.range S.to_linear_map ≡ LinearMap.range T.to_linear_map
       ext_iff = Iff.trans (Iff.symm coe_inj) (
@@ -1759,15 +1759,15 @@ pub mod LinearMap where
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃fd𝕜E : FiniteDimensional 𝕜 E⦄
         {A : E →ₗ⟨ 𝕜 ⟩ E}
-        → Root.IsSelfAdjoint A ↔ ⟦ adjoint {𝕜 = 𝕜} {E = E} {F = E} ⟧ A ≡ A
-    iff' = (Root.IsSelfAdjoint.unfold, Root.IsSelfAdjoint.fold)
+        → Rot.IsSelfAdjoint A ↔ ⟦ adjoint {𝕜 = 𝕜} {E = E} {F = E} ⟧ A ≡ A
+    iff' = (Rot.IsSelfAdjoint.unfold, Rot.IsSelfAdjoint.fold)
 
   pub mod IsSymmetric where
     pub iff_IsSelfAdjoint {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃fd𝕜E : FiniteDimensional 𝕜 E⦄
         (A : E →ₗ⟨ 𝕜 ⟩ E)
-        → IsSymmetric A ↔ Root.IsSelfAdjoint A
+        → IsSymmetric A ↔ Rot.IsSelfAdjoint A
     iff_IsSelfAdjoint A =
         (λ h.
             (LinearMap.IsSelfAdjoint.iff' {A = A}).1
@@ -1865,8 +1865,8 @@ pub mod LinearMap where
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃fd𝕜E : FiniteDimensional 𝕜 E⦄
         (T : E →ₗ⟨ 𝕜 ⟩ E)
         → let instance i = adjoint-eq-to_clm-adjoint-complete_space_source 𝕜 E in
-          Root.IsSelfAdjoint (⟦ to_continuous_linear_map {𝕜 = 𝕜} {E = E} {F' = E} ⟧ T)
-          ↔ Root.IsSelfAdjoint T
+          Rot.IsSelfAdjoint (⟦ to_continuous_linear_map {𝕜 = 𝕜} {E = E} {F' = E} ⟧ T)
+          ↔ Rot.IsSelfAdjoint T
     unfolding DFunLike.coe IsSelfAdjointᵖ LinearEquiv.trans adjoint to_continuous_linear_map
     to_continuous_linear_map_iff ⦃fd𝕜E⦄ T =
         (λ h. in_eq (
@@ -1907,21 +1907,21 @@ pub mod LinearMap where
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ ⦃fd𝕜E : FiniteDimensional 𝕜 E⦄
         {T : E →ₗ⟨ 𝕜 ⟩ E}
         → let instance i = adjoint-eq-to_clm-adjoint-complete_space_source 𝕜 E in
-          Root.IsStarProjection (⟦ to_continuous_linear_map {𝕜 = 𝕜} {E = E} {F' = E} ⟧ T)
-          ↔ Root.IsStarProjection T
+          Rot.IsStarProjection (⟦ to_continuous_linear_map {𝕜 = 𝕜} {E = E} {F' = E} ⟧ T)
+          ↔ Rot.IsStarProjection T
     unfolding DFunLike.coe to_continuous_linear_map
     to_continuous_linear_map_iff {𝕜} {E} {T} =
         let instance ifd𝕜E = adjoint-eq-to_clm-adjoint-complete_space_source 𝕜 E in
         let I = ContinuousLinearMap.IsIdempotentElem.to_linear_map_iff in
         let S = LinearMap.IsSelfAdjoint.to_continuous_linear_map_iff T in
-        Iff.trans (Root.IsStarProjection.iff _)
-          (Iff.trans (and_congr (Iff.symm I) S) (Iff.symm (Root.IsStarProjection.iff T)))
+        Iff.trans (Rot.IsStarProjection.iff _)
+          (Iff.trans (and_congr (Iff.symm I) S) (Iff.symm (Rot.IsStarProjection.iff T)))
 
     mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄
         ⦃fd𝕜E : FiniteDimensional 𝕜 E⦄ where
       pub iff_IsSymmetricProjection :
-          {T : E →ₗ⟨ 𝕜 ⟩ E} → Root.IsStarProjection T ↔ IsSymmetricProjection T
+          {T : E →ₗ⟨ 𝕜 ⟩ E} → Rot.IsStarProjection T ↔ IsSymmetricProjection T
       unfolding DFunLike.coe to_continuous_linear_map Nat.Subtype.denumerable Nat.pow Nat.pred
           Nat.shift_right Nat.sub
       iff_IsSymmetricProjection {T} =
@@ -1934,7 +1934,7 @@ pub mod LinearMap where
 
       -- Star projection operators are equal iff their range are.
       pub ext_iff :
-          {S T : E →ₗ⟨ 𝕜 ⟩ E} (hS : Root.IsStarProjection S) (hT : Root.IsStarProjection T)
+          {S T : E →ₗ⟨ 𝕜 ⟩ E} (hS : Rot.IsStarProjection S) (hT : Rot.IsStarProjection T)
           → S ≡ T ↔ range S ≡ range T
       unfolding DFunLike.coe to_continuous_linear_map
       ext_iff {S} {T} hS hT = simp EmbeddingLike.apply_eq_iff_eq at (
@@ -1944,7 +1944,7 @@ pub mod LinearMap where
             ((to_continuous_linear_map_iff ⦃fd𝕜E = fd𝕜E⦄ {T = S}).1 hS)
             ((to_continuous_linear_map_iff ⦃fd𝕜E = fd𝕜E⦄ {T = T}).1 hT))
 
-      pub ext : {S T : E →ₗ⟨ 𝕜 ⟩ E} (hS : Root.IsStarProjection S) (hT : Root.IsStarProjection T)
+      pub ext : {S T : E →ₗ⟨ 𝕜 ⟩ E} (hS : Rot.IsStarProjection S) (hT : Rot.IsStarProjection T)
           → range S ≡ range T
           → S ≡ T
       ext hS hT h = (ext_iff hS hT).1 h
@@ -2174,7 +2174,7 @@ pub mod LinearIsometryEquiv where
       symm_conj_star_alg_equiv = refl
 
     pub conj_star_alg_equiv_refl :
-        conj_star_alg_equiv (Root.LinearIsometryEquiv.refl 𝕜 H) ≡ StarAlgEquiv.refl 𝕜 (H →L⟨ 𝕜 ⟩ H)
+        conj_star_alg_equiv (Rot.LinearIsometryEquiv.refl 𝕜 H) ≡ StarAlgEquiv.refl 𝕜 (H →L⟨ 𝕜 ⟩ H)
     unfolding mathlib.Analysis.Normed.Operator.LinearIsometry.LinearIsometryEquiv.refl
         ContinuousLinearEquiv.arrow_congr ContinuousLinearEquiv.arrow_congr_sl
         ContinuousLinearEquiv.conj_continuous_alg_equiv ContinuousLinearEquiv.symm
@@ -2294,7 +2294,7 @@ pub mod LinearIsometryEquiv where
             λ x.
               let pt : ⟦ v ⟧ x ≡ y • x =
                 ap (λ (w : H →L⟨ 𝕜 ⟩ H). ⟦ w ⟧ x) (sym hy ∙ Algebra.algebra_map-eq-smul-one y)
-                ∙ Root.smul_apply {M = 𝕜}
+                ∙ Rot.smul_apply {M = 𝕜}
                     ⦃i = mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic.ContinuousLinearMap.is_smul_apply⦄
                     𝟙 y x
                 ∙ ap (λ u. y • u)

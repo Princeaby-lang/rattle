@@ -15,7 +15,7 @@ from Rattle.o3_words.specs.Lemmas.Long.Shuffles use is_from_places, reverses_bit
 use Rattle.o3_words.specs.Long
 from Rattle.o3_words.specs.Long use halves, split
 use Rattle.o3_words.specs.Words
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bits use
     bit_at, bits_reversed, bytes_swapped, count_places, from_places, sum_places
@@ -23,11 +23,11 @@ from native.Bits use
     test_bit, test_bit-div-two-pow, test_bit-mod-two-pow, test_bit-mul-two-pow-add_of_le,
     test_bit-mul-two-pow-add_of_lt, test_bit_def, two-pow-le-two-pow,
     two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.Nat use
     add_comm, div-div-eq-div-mul, div-lt_iff_lt-mul, mod-add-div, pow-add, zero-div, zero-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Places
@@ -40,7 +40,7 @@ in_two first (suc second) term =
     ap (λ count. sum_places count term) {y = suc (first + second)} (omega only)
     ∙ omega only (in_two first second term)
 
-alike : (count : ℕ) (first second : ℕ → Bool)
+alike : (count : ℕ) (first second : ℕ → Bol)
     → ((place : ℕ) → place < count → first place ≡ second place)
     → count_places count first ≡ count_places count second
 alike zero _ _ _ = refl
@@ -48,7 +48,7 @@ alike (suc count) first second same =
     ap₂ (λ top rest. cond top 1 0 + rest) (same count (omega only))
       (alike count first second λ place is_below. same place (omega only is_below))
 
-by_words : (test on_low on_high : ℕ → Bool)
+by_words : (test on_low on_high : ℕ → Bol)
     → ((place : ℕ) → place < 64 → test place ≡ on_low place)
     → ((place : ℕ) → place < 64 → test (64 + place) ≡ on_high place)
     → count_places (64 + 64) test ≡ count_places 64 on_high + count_places 64 on_low
@@ -56,7 +56,7 @@ by_words test on_low on_high low high =
     in_two 64 64 (λ place. cond (test place) 1 0)
     ∙ ap₂ ◌+◌ (alike 64 (λ place. test (64 + place)) on_high high) (alike 64 test on_low low)
 
-places_fit : (count : ℕ) (is_set : ℕ → Bool) → from_places count is_set < 2 ^ count
+places_fit : (count : ℕ) (is_set : ℕ → Bol) → from_places count is_set < 2 ^ count
 places_fit zero _ = omega only
 places_fit (suc count) is_set = grind_qf only (places_fit count is_set)
 
@@ -66,7 +66,7 @@ swapped_fits x = places_fit 128 λ place. bit_at x (128 - 8 - place / 8 * 8 + pl
 pub reversed_fits : (x : ℕ) → bits_reversed 128 x < 2 ^ 128
 reversed_fits x = places_fit 128 λ place. bit_at x (128 - 1 - place)
 
-bit_of_places : (count : ℕ) (is_set : ℕ → Bool) (place : ℕ)
+bit_of_places : (count : ℕ) (is_set : ℕ → Bol) (place : ℕ)
     → place < count
     → test_bit (from_places count is_set) place ≡ is_set place
 bit_of_places zero _ _ never = absurd (omega only never)
@@ -126,7 +126,7 @@ is_zero : (word : ℕ) → word < 2 ^ 64 → Words.test Cond.Eq Width.W64 word 0
 unfolding compare
 is_zero _ is_word = grind_qf only is_word
 
-uncut : (word : ℕ) (test : ℕ → Bool)
+uncut : (word : ℕ) (test : ℕ → Bol)
     → word ≡ count_places 64 test % 2 ^ 64
     → (word ≡ count_places 64 test) × (word < 65)
 uncut _ test same =
@@ -134,7 +134,7 @@ uncut _ test same =
       λ _ _ is_low few. omega only (is_low, few) in
     by _ _ same (few_places 64 test)
 
-picked : (test b : Bool) (yes no n : ℕ)
+picked : (test b : Bol) (yes no n : ℕ)
     → test ≡ b
     → cond b yes no ≡ n
     → n < 2 ^ 64
@@ -151,7 +151,7 @@ small : (word total : ℕ) → word ≡ total → word < 130 → total < 2 ^ 64
 small _ _ same few = omega only (same, few)
 
 mod _ (x : ℕ) (is_long : x < 2 ^ 128) where
-  abbrev pub IsCount : Long.Halves → (test : ℕ → Bool) → Type 0
+  abbrev pub IsCount : Long.Halves → (test : ℕ → Bol) → Type 0
   IsCount it test = (it ≡ halves (count_places (64 + 64) test) 0) × (it.low < 2 ^ 64)
 
   is_low : low x < 2 ^ 64
@@ -171,7 +171,7 @@ mod _ (x : ℕ) (is_long : x < 2 ^ 128) where
       (ap (λ it. halves it 0) (total ∙ add_comm _ _ ∙ ap₂ ◌+◌ second first ∙ sym parts),
         omega only (total, few, more))
 
-  abbrev is_above : (word place : ℕ) → Bool
+  abbrev is_above : (word place : ℕ) → Bol
   is_above word place = eqb (word / 2 ^ place) 0
 
   pub counts_leading : IsCount (Long.leading_zeros (split x)) (is_above x)
@@ -207,7 +207,7 @@ mod _ (x : ℕ) (is_long : x < 2 ^ 128) where
           picked _ false _ _ _ (is_zero (high x) is_high ∙ is_wide) total
             (small _ _ total (omega only more))
 
-  abbrev is_under : (word place : ℕ) → Bool
+  abbrev is_under : (word place : ℕ) → Bol
   is_under word place = eqb (word % 2 ^ (place + 1)) 0
 
   pub counts_trailing : IsCount (Long.trailing_zeros (split x)) (is_under x)
@@ -246,8 +246,8 @@ mod _ (x : ℕ) (is_long : x < 2 ^ 128) where
       (upper : (place : ℕ) → place < 64 → from (64 + place) ≡ within place) where
     crossed : halves first second ≡ split (from_places 128 λ place. bit_at x (from place))
     crossed =
-        let of_high : ℕ → Bool = λ place. bit_at (high x) (within place) in
-        let of_low : ℕ → Bool = λ place. bit_at (low x) (within place) in
+        let of_high : ℕ → Bol = λ place. bit_at (high x) (within place) in
+        let of_low : ℕ → Bol = λ place. bit_at (low x) (within place) in
         let fits : first < 2 ^ 64 = rw is_first (places_fit 64 of_high) in
         let also : second < 2 ^ 64 = rw is_second (places_fit 64 of_low) in
         let total =

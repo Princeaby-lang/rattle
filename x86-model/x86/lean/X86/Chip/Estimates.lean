@@ -7,8 +7,8 @@ public import X86.Chip.IntelFunctions
 public import X86.Chip.Results
 public import X86.Arith.Ieee
 
-/-! The exact estimates of `1 / x` (root 1) and `1 / √x` (root 2) on the measured chips, fitted
-to their outputs. The operand is scaled by a power of `2 ^ root` to lie from 1 up to `2 ^ root`.
+/-! The exact estimates of `1 / x` (rot 1) and `1 / √x` (rot 2) on the measured chips, fitted
+to their outputs. The operand is scaled by a power of `2 ^ rot` to lie from 1 up to `2 ^ rot`.
 Its position is the top 16 bits of its fraction, plus `2 ^ 16` if it is 2 or more. Lower bits
 do not matter. -/
 
@@ -24,15 +24,15 @@ structure EstimateBlock where
 namespace Estimates
 
 /-- The true result for the least operand at position `p`, cut to `bits` binary places. -/
-def ideal (root bits p : Nat) : Nat :=
-  let power := 2 ^ (bits * root + 16) / ((2 ^ 16 + p % 2 ^ 16) * 2 ^ (p / 2 ^ 16))
-  if root == 1 then power else Nat.sqrt power
+def ideal (rot bits p : Nat) : Nat :=
+  let power := 2 ^ (bits * rot + 16) / ((2 ^ 16 + p % 2 ^ 16) * 2 ^ (p / 2 ^ 16))
+  if rot == 1 then power else Nat.sqrt power
 
 /-- The middle of the run of `size` positions that holds `p`. -/
 def middle (size p : Nat) : Nat := p / size * size + size / 2
 
 /-- RCP and RSQRT on Intel, to 13 places: the middle of one of 2048 runs, rounded to nearest. -/
-def intelCoarse (root p : Nat) : Nat := (ideal root 14 (middle (32 * root) p) + 1) / 2
+def intelCoarse (rot p : Nat) : Nat := (ideal rot 14 (middle (32 * rot) p) + 1) / 2
 
 def rcpBlocks : List EstimateBlock :=
   [⟨7929, 0x7BB4, 0x0404⟩, ⟨7476, 0x0000, 0x0000⟩, ⟨7073, 0xF490, 0x0010⟩, ⟨6711, 0x8132, 0x4924⟩,
@@ -52,12 +52,12 @@ def rsqrtBlocks : List EstimateBlock :=
 
 /-- RCP and RSQRT on AMD, to 13 places: the true value in the middle of the row, plus that at
 the start of the column in the middle row, corrected by the block. -/
-def amdCoarse (root p : Nat) : Nat :=
-  let b := (if root == 1 then rcpBlocks else rsqrtBlocks).getD (p / 4096) ⟨0, 0, 0⟩
+def amdCoarse (rot p : Nat) : Nat :=
+  let b := (if rot == 1 then rcpBlocks else rsqrtBlocks).getD (p / 4096) ⟨0, 0, 0⟩
   let row := p / 256 % 16
   let column := p / 16 % 16
-  ideal root 13 (middle 256 p) + b.rows / 2 ^ row % 2
-    + ideal root 13 (middle 4096 p + 16 * column) + b.columns / 2 ^ column % 2 - b.base
+  ideal rot 13 (middle 256 p) + b.rows / 2 ^ row % 2
+    + ideal rot 13 (middle 4096 p + 16 * column) + b.columns / 2 ^ column % 2 - b.base
 
 /-- Where each line of `fine` starts, to 19 places. -/
 def rcpStarts : List Nat :=
@@ -76,35 +76,35 @@ def rsqrtStarts : List Nat :=
    302695, 299587, 296575, 293657, 290819, 288062, 285380, 282776, 280242, 277773, 275367, 273022,
    270741, 268509, 266336, 264214]
 
-/-- VRCP14 and VRSQRT14, to 17 places: 64 lines of 1024 steps of `root` positions. A step falls
+/-- VRCP14 and VRSQRT14, to 17 places: 64 lines of 1024 steps of `rot` positions. A step falls
 by the true slope in the middle of the line, to the nearest odd multiple of `2 ^ -26`. -/
-def fine (root p : Nat) : Nat :=
-  let start := (if root == 1 then rcpStarts else rsqrtStarts).getD (p / root / 1024) 0
-  let slope := ideal root 20 (middle (1024 * root) p) ^ (root + 1) * 2 ^ (p / 2 ^ 16)
-  let fall := slope / 2 ^ (20 * root + 11) * 2 + 1
-  (128 * start - fall * (p / root % 1024)) / 512
+def fine (rot p : Nat) : Nat :=
+  let start := (if rot == 1 then rcpStarts else rsqrtStarts).getD (p / rot / 1024) 0
+  let slope := ideal rot 20 (middle (1024 * rot) p) ^ (rot + 1) * 2 ^ (p / 2 ^ 16)
+  let fall := slope / 2 ^ (20 * rot + 11) * 2 + 1
+  (128 * start - fall * (p / rot % 1024)) / 512
 
 /-- VRCPPH and VRSQRTPH round `fine` with ties going up, so an eighteenth place is set. -/
-def fineAboveTies (root p : Nat) : Nat := 2 * fine root p + 1
+def fineAboveTies (rot p : Nat) : Nat := 2 * fine rot p + 1
 
 /-- Apply a curve with results to `bits` places to a finite operand that is not zero. The
 inputs are the operand and whether a denormal result becomes zero. -/
-def apply (t : FloatFormat) (root bits : Nat) (curve : (root p : Nat) → Nat) (inputs : List Nat) :
+def apply (t : FloatFormat) (rot bits : Nat) (curve : (rot p : Nat) → Nat) (inputs : List Nat) :
     Nat :=
   let c := { Mxcsr.initial with flushToZero := inputs.getD 1 0 == 1 }
   match unpack t c (Bits.ofNat t.width (inputs.getD 0 0)) with
   | .finite s u =>
-    let exponent := Nat.log2 u + (root - 1) * Nat.log2 (one t)
-    let p := exponent % root * 2 ^ 16 + u * 2 ^ 16 / 2 ^ Nat.log2 u % 2 ^ 16
-    (round t c s (curve root p * one t ^ 2) (2 ^ (bits + exponent / root))).value.toNat
+    let exponent := Nat.log2 u + (rot - 1) * Nat.log2 (one t)
+    let p := exponent % rot * 2 ^ 16 + u * 2 ^ 16 / 2 ^ Nat.log2 u % 2 ^ 16
+    (round t c s (curve rot p * one t ^ 2) (2 ^ (bits + exponent / rot))).value.toNat
   | _ => 0
 
-def coarseOn (chip : Chip) (root : Nat) : List Nat → Nat :=
-  apply single root 13 (if chip.isIntel then intelCoarse else amdCoarse)
+def coarseOn (chip : Chip) (rot : Nat) : List Nat → Nat :=
+  apply single rot 13 (if chip.isIntel then intelCoarse else amdCoarse)
 
-def fineAt (width root : Nat) : List Nat → Nat :=
-  if width == 16 then apply half root 18 fineAboveTies
-  else apply (if width == 32 then single else double) root 17 fine
+def fineAt (width rot : Nat) : List Nat → Nat :=
+  if width == 16 then apply half rot 18 fineAboveTies
+  else apply (if width == 32 then single else double) rot 17 fine
 
 end Estimates
 

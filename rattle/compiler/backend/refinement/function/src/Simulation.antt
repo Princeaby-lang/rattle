@@ -30,9 +30,9 @@ from RattleMachine.Thread use Caller, Computation, Thread
 from RattleMachine.World use plain_access
 from RattleMemory.Memory use Block, Memory, MemoryChoice
 from RattleMemory.Result use done, impossible
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -48,13 +48,13 @@ pub record State (processor : Processor) : Type 0 where
   pub tables : processor.Tables  -- as it last saw them
   pub instructions : ℕ
 
-abbrev pub is_word_of : Range → Access → Bool
+abbrev pub is_word_of : Range → Access → Bol
 is_word_of _ (writes _) = false
 is_word_of region (reads word) = is_inside word region && eqb word.size 8 && eqb (word.start % 8) 0
 is_word_of region (updates word) =
     is_inside word region && eqb word.size 8 && eqb (word.start % 8) 0
 
-abbrev pub is_cache_word : Image → Access → Bool
+abbrev pub is_cache_word : Image → Access → Bol
 is_cache_word image access =
     is_word_of image.cache_words access || is_word_of image.table_space access
 
@@ -147,7 +147,7 @@ mod _ (processor : Processor) (setting : Setting) where
           lies_on (range top (end_of setting.stack - top)) block.addresses ≡ true
 
   abbrev pub is_kept :
-      Routine → (arguments : List Value) (start : Cpu processor.Registers) (address : ℕ) → Bool
+      Routine → (arguments : List Value) (start : Cpu processor.Registers) (address : ℕ) → Bol
   is_kept routine arguments start address =
       leb (processor.frame_top setting routine arguments start) address
       && not (processor.is_lent setting routine arguments start address)
@@ -199,7 +199,7 @@ mod _ (processor : Processor) (setting : Setting) where
             → processor.Step setting.image (atomic access) (with_tables now tables).cpu cpu
             → Reaches Goal (record (after_instruction now cpu) { tables = next tables grown }))
         → Reaches Goal now
-    -- MIR chooses, reserves, calls or returns. The code needn't follow a call, so it may inline it.
+    -- MIR choses, reserves, calls or returns. The code needn't follow a call, so it may inline it.
     by_step : {now : State processor} {thread : Thread}
         → ThreadStep (program_in setting) now.thread thread
         → Reaches Goal (after_step now thread now.memory)

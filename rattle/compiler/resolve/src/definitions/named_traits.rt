@@ -10,18 +10,18 @@ use crate::names::{Binding, Names, Target};
 use base::ItemId;
 use limits::HEADERS_PER_TASK;
 use parallel::{cheap_tasks, concat};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use types::{Items, Sort};
 use walk::Distinct;
 
 impl Definitions {
     /// Finds the traits in each module's scope.
-    pub(crate) fn index_named_traits(&mut self, pool: &Pool, globs: &[Glob])
+    pub(crate) fn index_named_traits(&mut self, pol: &Pol, globs: &[Glob])
         ensures { self.new.items ≡ self.old.items }
     {
         let items = &self.items;
-        let bindings = concat(pool.map(&cheap_tasks(pool, self.names.added()), |task| {
+        let bindings = concat(pol.map(&cheap_tasks(pol, self.names.added()), |task| {
             of_traits(items, task)
         }));
         let by_module = &self.index_traits(bindings, globs);
@@ -30,7 +30,7 @@ impl Definitions {
         }
 
         let names = &self.names;
-        let found = pool.map(&parallel::tasks(pool, globs, HEADERS_PER_TASK), |task| {
+        let found = pol.map(&parallel::tasks(pol, globs, HEADERS_PER_TASK), |task| {
             brought_by(names, by_module, task)
         });
         for (traits, mut contested) in found {
@@ -65,7 +65,7 @@ impl Definitions {
         by_module
     }
 
-    fn defers_globs(&mut self, by_module: &HashMap<ItemId, Vec<Binding>>) -> bool
+    fn defers_globs(&mut self, by_module: &HashMap<ItemId, Vec<Binding>>) -> bol
         ensures { self.new.items ≡ self.old.items }
     {
         self.glob_traits = GlobTraits::new();
@@ -77,7 +77,7 @@ impl Definitions {
     }
 
     #[inline]
-    fn names_trait(&self, module: ItemId, trait_id: ItemId) -> bool {
+    fn names_trait(&self, module: ItemId, trait_id: ItemId) -> bol {
         self.named_traits.contains(&(module, trait_id))
             || self.glob_traits.brings(&self.names, module, trait_id)
     }
@@ -104,7 +104,7 @@ impl Definitions {
         self.name_traits(&traits);
     }
 
-    pub(crate) fn is_trait_in_scope(&self, mut module: ItemId, trait_id: ItemId) -> bool {
+    pub(crate) fn is_trait_in_scope(&self, mut module: ItemId, trait_id: ItemId) -> bol {
         while let Some(outer) = self.names.around_block(module) {
             if self.names_trait(module, trait_id) {
                 return true;
@@ -112,7 +112,7 @@ impl Definitions {
             module = outer;
         }
 
-        if self.names.may_loosen(module, trait_id)
+        if self.names.may_losen(module, trait_id)
             && let Some(declared) = self.items.find(trait_id)
         {
             if self.names.lists_trait("prelude", declared) {
@@ -136,8 +136,8 @@ impl Definitions {
                 .any(|it| self.names_trait(*it, trait_id))
     }
 
-    /// Whether only an ambiguous name would bring the trait into scope, so that a use of it is ambiguous too.
-    pub(crate) fn is_trait_contested(&self, module: ItemId, trait_id: ItemId) -> bool {
+    /// Whether only an ambiguous name would bring the trait into scope, so that a use of it is ambiguous to.
+    pub(crate) fn is_trait_contested(&self, module: ItemId, trait_id: ItemId) -> bol {
         let mut next = Some(module);
         while !(self.contested_traits.is_empty() && self.glob_traits.is_empty())
             && let Some(scope) = next
@@ -152,7 +152,7 @@ impl Definitions {
         false
     }
 
-    pub(crate) fn is_any_contested(&self, module: ItemId, traits: &[ItemId]) -> bool {
+    pub(crate) fn is_any_contested(&self, module: ItemId, traits: &[ItemId]) -> bol {
         traits.iter().any(|id| self.is_trait_contested(module, *id))
     }
 }
@@ -183,7 +183,7 @@ fn shared_traits(items: &Items, names: &Names) -> Vec<Binding> {
     bindings.iter().map(|it| (*it).clone()).collect()
 }
 
-pub(super) fn is_trait(items: &Items, target: Target) -> bool {
+pub(super) fn is_trait(items: &Items, target: Target) -> bol {
     let Target::Item(id) = target else {
         return false;
     };

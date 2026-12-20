@@ -24,12 +24,12 @@ from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Within, known
 from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Lemmas.Lines use in_left, in_right
 from Rattle.walk_theory.specs.Walked use ◌∈◌
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from native.Bits use bit_and-zero
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, length-map
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 use std.List.Memᴰ
 from std.Option use Option, some, some-injective
@@ -43,7 +43,7 @@ target_to : (cs : List (ℕ × ℕ)) (o : Option ℕ) (x l : ℕ)
 target_to [] o x l e ne = absurd (ne e)
 target_to (c ∷ cs) o x l e ne = by (eqb c.0 x) refl λ q. target_to cs o x l q ne
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → eqb c.0 x ≡ b
         → (target cs o x ≡ some l
             → (j : ℕ) × (j < length cs) × (key_at cs j ≡ x) × ((get_or cs j no_case₂).1 ≡ l))
@@ -107,14 +107,14 @@ Towards-none w e l fs sc told regs wd = Taught-none fs sc w (λ ρ. next e ρ �
 eq_self : (a : ℕ) → true ≡ eqb a a
 eq_self a = by (eqb a a) refl
   where
-    by : (v : Bool) → eqb a a ≡ v → true ≡ eqb a a
+    by : (v : Bol) → eqb a a ≡ v → true ≡ eqb a a
     by true q = sym q
     by false q = absurd (rw q at (Passes-eqb_self a))
 
 no_eq : (a l : ℕ) → ¬ (a ≡ l) → false ≡ eqb a l
 no_eq a l ne = by (eqb a l) refl
   where
-    by : (v : Bool) → eqb a l ≡ v → false ≡ eqb a l
+    by : (v : Bol) → eqb a l ≡ v → false ≡ eqb a l
     by true q = absurd (ne (eq_of_Passes-eqb a l (rw q tt)))
     by false q = sym q
 
@@ -125,19 +125,19 @@ pub branch_outcome : (ρ : Regs) (t : Test) (a b l : ℕ)
     → test ρ t ≡ eqb a l
 branch_outcome ρ t a b l ne e = by (test ρ t) refl
   where
-    by : (v : Bool) → test ρ t ≡ v → test ρ t ≡ eqb a l
+    by : (v : Bol) → test ρ t ≡ v → test ρ t ≡ eqb a l
     by true q = let at : a ≡ l = some-injective _ _ (rw q at e) in rw (q, at) (eq_self l)
     by false q =
         let at : b ≡ l = some-injective _ _ (rw q at e) in rw q (no_eq a l λ z. ne (z ∙ sym at))
 
-Has-of : (sc : ℕ → Bool) (a : Operand)
+Has-of : (sc : ℕ → Bol) (a : Operand)
     → Word a
     → ((r : ℕ) → r ∈ operand_regs a → Passes (sc r))
     → Has sc a
 Has-of sc (Operand.Reg d) wd h = h d.id (Memᴰ.head refl)
 Has-of sc (Operand.Imm n) wd h = wd
 
-has_of_test : (sc : ℕ → Bool) (t : Test)
+has_of_test : (sc : ℕ → Bol) (t : Test)
     → TestWords t
     → ((r : ℕ) → r ∈ test_regs t → Passes (sc r))
     → TestHas sc t
@@ -149,7 +149,7 @@ has_of_test sc (Test.Float c f a b) wd h =
 
 pub Towards-branch : (w w' : Walk) (t : Test) (a b to : ℕ)
     → ¬ (a ≡ b)
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → Narrowing fs sc w w' t (eqb a to))

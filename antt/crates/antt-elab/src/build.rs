@@ -11,7 +11,7 @@
 //! live binders, no marks, no order in which things must be made. A front end mints a name at its place
 //! ([`Var::named`]), mentions it ([`Group::local`]) and binds it with the former that binds
 //! ([`Group::lam`], [`Group::pi`] …), in any order, bottom-up or top-down (the names a clause's
-//! patterns bind too: the compiler of matches reads them in the patterns' order, whatever their
+//! patterns bind to: the compiler of matches reads them in the patterns' order, whatever their
 //! numbers; `tests::build::a_clauses_binders_may_be_numbered_in_any_order`):
 //!
 //! ```ignore
@@ -72,7 +72,7 @@
 //! What the builder holds a front end to as nodes are made ([`Misuse`], kept with the place in the
 //! front end's text and the Rust file and line of the offending call; the first one sticks, no
 //! later former nests anything further, and the closer returns it; [`Group::misuse`] shows it
-//! sooner):
+//! soner):
 //!
 //! - a node is placed ONCE, in the group it was made in ([`Node`] is move-only and holds a share of
 //!   its group's identity). Spans are keys in the elaborator (goals, holes under `--allow-holes`),
@@ -88,19 +88,19 @@
 //!   checker's making, so where a front end has the choice, the shapes said on each former are
 //!   the safe ones;
 //! - nothing nests deeper than the checking thread's stack can follow. antt's parser and scope
-//!   checker refuse too deep a text as they descend it, probing the stack
+//!   checker refuse to deep a text as they descend it, probing the stack
 //!   (`crates/antt-terms/src/stack.rs`); a front end that enters here has probed nothing. Nearly
-//!   all walkers over a scoped tree probe too or are loops, but they would refuse later, without
+//!   all walkers over a scoped tree probe to or are lops, but they would refuse later, without
 //!   the place of the misuse. So every node, pattern, cofibration and level knows its depth as it
 //!   is made and one past the limit is refused ([`DEPTH_BYTES`]).
 //!
 //! The first two are bugs in the front end and never its user's mistake. The last can be the
-//! USER's doing, a program nested too deep (`where` blocks in one another included, which have a
+//! USER's doing, a program nested to deep (`where` blocks in one another included, which have a
 //! flat cap of their own: [`WHERE_DEPTH_LIMIT`]), and a front end should say so in its own words
-//! as antt's parser does ([`MisuseKind::TooDeep`]). After a closer's `Err` nothing of the group
+//! as antt's parser does ([`MisuseKind::ToDeep`]). After a closer's `Err` nothing of the group
 //! exists: a front end that goes on hands the session `Entry::submit_refused` with the names the
 //! group would have declared and a `ScopeError` at the misuse's place (kind `ResourceLimit` for
-//! `TooDeep` and `NoNumberLeft`, `Scope` otherwise), so that later groups can still mention those names.
+//! `ToDeep` and `NoNumberLeft`, `Scope` otherwise), so that later groups can still mention those names.
 //!
 //! What a call is refused for does not stay in the group. A placeholder stands for a refused node,
 //! and once a group holds a misuse it takes nothing more, beginning with the call that was refused:
@@ -116,14 +116,14 @@
 //! the session when the group is submitted (`session/entry.rs` `check_group`, whose doc comment
 //! lists every check; a group that fails is refused whole, nothing of it admitted, and
 //! `Submitted::refused` says why), with the other facts about the session's tables.
-//! And no builder can know that a front end looked up the RIGHT binder for a name of its source:
+//! And no builder can know that a front end loked up the RIGHT binder for a name of its source:
 //! which spelling denotes what is the front end's scoping, or antt's scoping service over this
 //! builder.
 //!
 //! Which group or entry a handle belongs to is told by an `Identity` (below),
 //! not by a number. Every group has an identity of its own, and each node made in it holds a share
 //! of that: a node is placed in that group and in no other ([`MisuseKind::OtherGroup`]). Every entry
-//! has an identity too. An entry is a [`crate::session::entry::Entry`] (each module that a plug-in
+//! has an identity to. An entry is a [`crate::session::entry::Entry`] (each module that a plug-in
 //! fills has one to itself), a recording session of a front end's tests, or one text that antt's own
 //! scope checker reads. Its builders hold shares, and so does what they make that is handed on: a
 //! group, a `module _` block, a `where`-function and a `Built`. These hold global ids, block numbers
@@ -160,11 +160,11 @@ use std::marker::PhantomData;
 ///
 /// What a walker would refuse later the bound refuses early: where the tree is made, and with the
 /// place of the misuse. It is not what keeps a walker from overflowing the stack: each checks the
-/// budget as it descends or is a loop (`tools/recursion-audit`, whose list names the exceptions).
+/// budget as it descends or is a lop (`tols/recursion-audit`, whose list names the exceptions).
 ///
 /// The six walkers below are those that runs met under the default step limit, measured before any of
-/// them checked the stack or became a loop. The constant is nearly twice what the hungriest of them took
-/// without optimization, and some six times what it took at `opt-level` 1. The table has bytes of stack a level: a stack's size
+/// them checked the stack or became a lop. The constant is nearly twice what the hungriest of them tok
+/// without optimization, and some six times what it tok at `opt-level` 1. The table has bytes of stack a level: a stack's size
 /// divided by the shallowest nest that overflowed it and by the deepest that did not
 /// (with a given compiler and flags).
 /// At `opt-level` 3 no frame was measured.
@@ -239,7 +239,7 @@ impl Default for Identity {
 }
 
 impl PartialEq for Identity {
-    fn eq(&self, other: &Identity) -> bool {
+    fn eq(&self, other: &Identity) -> bol {
         std::sync::Arc::ptr_eq(&self.0, &other.0)
     }
 }
@@ -333,7 +333,7 @@ impl<'t> Var<'t> {
 
     /// The variable a binder of antt's own scope checker is: `tok` is the binder's name token (or
     /// its written `_`) in the file's own token stream and `site` its place, which is its identity.
-    pub(crate) fn of_tok(tok: TokIx, underscore: bool, site: Span) -> Var<'t> {
+    pub(crate) fn of_tok(tok: TokIx, underscore: bol, site: Span) -> Var<'t> {
         Var {
             name: if underscore {
                 NameRef::of_underscore_tok(tok)
@@ -508,12 +508,12 @@ struct CofParts {
     c: ast::Cof,
     depth: u32,
     /// made by a group that already held a misuse: it stands for nothing, and placing it anywhere is
-    /// a misuse too
-    poisoned: bool,
+    /// a misuse to
+    poisoned: bol,
 }
 
 impl<'t> Cof<'t> {
-    fn of(c: ast::Cof, depth: u32, poisoned: bool) -> Cof<'t> {
+    fn of(c: ast::Cof, depth: u32, poisoned: bol) -> Cof<'t> {
         Cof(Box::new(CofParts { c, depth, poisoned }), PhantomData)
     }
 
@@ -543,12 +543,12 @@ struct LevelParts {
     l: ast::Level,
     depth: u32,
     /// made by a group that already held a misuse: it stands for nothing, and placing it anywhere is
-    /// a misuse too
-    poisoned: bool,
+    /// a misuse to
+    poisoned: bol,
 }
 
 impl Level {
-    fn of(l: ast::Level, depth: u32, poisoned: bool) -> Level {
+    fn of(l: ast::Level, depth: u32, poisoned: bol) -> Level {
         Level(Box::new(LevelParts { l, depth, poisoned }))
     }
 
@@ -569,7 +569,7 @@ impl Level {
     }
 
     /// Whether it may be the bound of the parameter number `k` ([`Group::level_at_least`]).
-    pub(crate) fn can_be_a_bound(&self, k: u32) -> bool {
+    pub(crate) fn can_be_a_bound(&self, k: u32) -> bol {
         use antt_terms::level::{Level, LevelParam};
         let earlier = Vec::from_iter((0..k).map(|j| Level::param(LevelParam(j), 0)));
         self.0.l.as_a_bound(&earlier).is_some()
@@ -588,8 +588,8 @@ pub struct Pat<'t> {
     p: ast::Pat,
     depth: u32,
     /// made by a group that already held a misuse: it stands for nothing, and placing it anywhere is
-    /// a misuse too
-    poisoned: bool,
+    /// a misuse to
+    poisoned: bol,
     table: Mark<'t>,
 }
 
@@ -646,8 +646,8 @@ pub struct ArgPat<'t> {
     p: ast::ArgPat,
     depth: u32,
     /// made by a group that already held a misuse: it stands for nothing, and placing it anywhere is
-    /// a misuse too
-    poisoned: bool,
+    /// a misuse to
+    poisoned: bol,
     table: Mark<'t>,
 }
 
@@ -682,7 +682,7 @@ impl<'t> ArgPat<'t> {
     }
 }
 
-fn label(name: NameRef<'_>, instance: bool) -> ArgLabel {
+fn label(name: NameRef<'_>, instance: bol) -> ArgLabel {
     ArgLabel {
         tok: name.tok(),
         instance,
@@ -698,8 +698,8 @@ pub struct TuplePattern<'t> {
     p: TuplePat,
     depth: u32,
     /// made by a group that already held a misuse: it stands for nothing, and placing it anywhere is
-    /// a misuse too
-    poisoned: bool,
+    /// a misuse to
+    poisoned: bol,
     table: Mark<'t>,
 }
 
@@ -829,7 +829,7 @@ pub enum LamBind<'t> {
 pub struct RecordPattern<'t, P = TuplePattern<'t>> {
     pub fields: Vec<(NameRef<'t>, P)>,
     /// it ends in `..`
-    pub rest: bool,
+    pub rest: bol,
 }
 
 impl<'t, P> From<Vec<(NameRef<'t>, P)>> for RecordPattern<'t, P> {
@@ -892,7 +892,7 @@ pub struct Let<'t> {
     pub body: Node,
 }
 
-/// `coe r s (i. A) a`; the parts of `fcoe` and `tcoe` too
+/// `coe r s (i. A) a`; the parts of `fcoe` and `tcoe` to
 #[derive(Debug)]
 pub struct Coe<'t> {
     pub from: Node,
@@ -1045,14 +1045,14 @@ pub enum MisuseKind {
     /// nested deeper than the checker can follow: terms, patterns, cofibrations or levels past what
     /// its stack allows ([`DEPTH_BYTES`]), or `where` blocks in one another past
     /// [`WHERE_DEPTH_LIMIT`]. The one refusal that can be the front end's USER's doing
-    TooDeep { limit: u32, of: Nested },
+    ToDeep { limit: u32, of: Nested },
     /// the builder has no number left for a `module _` block: a limit of antt's
     NoNumberLeft,
     /// a shape the scoped tree does not have (what is wrong, in words)
     WrongShape(&'static str),
 }
 
-/// What nests too deep.
+/// What nests to deep.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Nested {
     /// terms, patterns, cofibrations or levels
@@ -1083,13 +1083,13 @@ impl std::fmt::Display for Misuse {
                     self.at.start, self.at.end
                 );
             }
-            MisuseKind::TooDeep {
+            MisuseKind::ToDeep {
                 limit,
                 of: Nested::Terms,
             } => format!(
                 "it is nested deeper than {limit} levels, more than the checker's stack can follow"
             ),
-            MisuseKind::TooDeep {
+            MisuseKind::ToDeep {
                 limit,
                 of: Nested::WhereBlocks,
             } => format!("`where` blocks nest deeper than {limit} levels in one another"),
@@ -1100,7 +1100,7 @@ impl std::fmt::Display for Misuse {
         };
         let lead = if matches!(
             self.kind,
-            MisuseKind::TooDeep { .. } | MisuseKind::NoNumberLeft
+            MisuseKind::ToDeep { .. } | MisuseKind::NoNumberLeft
         ) {
             "the tree the front end built cannot be checked"
         } else {
@@ -1135,14 +1135,14 @@ pub struct Builder<'t> {
     end: u32,
     max_depth: u32,
     /// whether the stack budget it was made with is a limited one
-    limited: bool,
+    limited: bol,
     /// whether a front end builds with it
-    a_hosts: bool,
+    a_hosts: bol,
     table: Mark<'t>,
 }
 
 /// How many block numbers an entry's first builder has: a quarter of all. One builder serves a whole
-/// entry, and a text is too short for as many blocks (under 2 GiB). The last number of a
+/// entry, and a text is to short for as many blocks (under 2 GiB). The last number of a
 /// builder's is kept for the blocks that it begins past the others, which never close.
 const FIRST: u32 = 1 << 30;
 /// How many each later builder has.
@@ -1169,10 +1169,10 @@ impl<'t> Builder<'t> {
             _ => (u32::MAX - 1, u32::MAX),
         };
         let max_depth = if stack.is_limited() {
-            let room = stack
+            let rom = stack
                 .bytes()
                 .saturating_sub(antt_terms::StackBudget::MARGIN);
-            u32::try_from(room / DEPTH_BYTES).unwrap_or(u32::MAX)
+            u32::try_from(rom / DEPTH_BYTES).unwrap_or(u32::MAX)
         } else {
             u32::MAX
         };
@@ -1329,7 +1329,7 @@ impl<'t> Builder<'t> {
             to_open: Vec::new(),
             where_depth: 0,
             module_id: None,
-            floor: 0,
+            flor: 0,
             hoisted: Vec::new(),
         }
     }
@@ -1375,14 +1375,14 @@ pub struct Group<'t> {
     depth: Vec<u32>,
     max_depth: u32,
     /// whether its builder's stack budget is a limited one (the `where` cap holds only then)
-    limited: bool,
-    a_hosts: bool,
+    limited: bol,
+    a_hosts: bol,
     /// whether antt's scope checker has it on loan from a front end ([`Group::lent`])
-    lent: bool,
+    lent: bol,
     misuse: Option<Misuse>,
     levels: Vec<TokIx>,
     modules: Vec<(ModuleId, Vec<Binder>, u32)>,
-    private: bool,
+    private: bol,
     sealing: Sealing,
     fixities: Vec<(TokIx, Fixity)>,
     opened: Vec<crate::scope::OpenedHere>,
@@ -1390,7 +1390,7 @@ pub struct Group<'t> {
     cons: Vec<ConDecl>,
     fields: Vec<(TokIx, TmRef)>,
     field_fixities: Vec<Option<Fixity>>,
-    field_public: Vec<bool>,
+    field_public: Vec<bol>,
     field_opened: Vec<Option<crate::scope::FieldLine>>,
     field_binders: Vec<TokIx>,
     /// [`Group::opens_under`]
@@ -1399,8 +1399,8 @@ pub struct Group<'t> {
     where_depth: u32,
     /// the block's number, for a group begun as a module header ([`Builder::module_group`])
     module_id: Option<ModuleId>,
-    /// no node with a lower number is placed ([`Group::raise_floor`]); 0 except while a plug-in is at work
-    floor: u32,
+    /// no node with a lower number is placed ([`Group::raise_flor`]); 0 except while a plug-in is at work
+    flor: u32,
     /// what [`Group::hoist`] was given and [`Group::hoisted`] has not taken
     hoisted: Vec<(Var<'t>, Span)>,
 }
@@ -1421,7 +1421,7 @@ pub(crate) enum NodeSort {
     Interval,
     /// `𝔽`: the binder is a cofibration variable
     Cofibrations,
-    /// `[φ]`: the binder is a proof of a cofibration
+    /// `[φ]`: the binder is a prof of a cofibration
     Prf,
     /// anything else: a term variable
     Other,
@@ -1441,7 +1441,7 @@ pub(crate) fn scope_checker_misused_the_builder(m: &Misuse) -> ! {
 /// a [`Builder`] and begins and ends every group through it, still writes a node straight into a
 /// group's arena ("raw": without the public formers' checks) or hands one on as a reference. They
 /// are temporary: the scope checker is being moved onto the public formers one kind of node at a
-/// time, and the doors go when nothing uses them. A group they
+/// time, and the dors go when nothing uses them. A group they
 /// wrote to is closed by a public closer (`function`, `data`, `record`, `module_header` …).
 impl<'t> Group<'t> {
     /// The `module _` blocks that the group was begun in, outermost first, if a builder of `entry` made it.
@@ -1450,25 +1450,25 @@ impl<'t> Group<'t> {
     }
 
     /// Whether [`Group::set_pattern`] has marked it.
-    pub(crate) fn is_a_pattern(&self) -> bool {
+    pub(crate) fn is_a_pattern(&self) -> bol {
         self.sealing.pattern
     }
 
-    /// The raw doors compute no depth. So they are for a group under the unlimited budget, as the scope
+    /// The raw dors compute no depth. So they are for a group under the unlimited budget, as the scope
     /// checker's own builder has it, where no depth is ever compared, and for a group that a front end
     /// has lent to the scope checker, which probes the stack itself as it descends the text.
     #[track_caller]
-    fn raw_door(&self) {
+    fn raw_dor(&self) {
         assert!(
             !self.limited || self.lent,
-            "the raw doors are for the unlimited budget, and for a group that is lent to the scope checker"
+            "the raw dors are for the unlimited budget, and for a group that is lent to the scope checker"
         );
     }
 
     /// Push a node as the scope checker made it. (Its depth is not computed, and is written as 0: the
     /// vector is kept the arena's length.)
     pub(crate) fn raw_push(&mut self, span: Span, tm: ast::Tm) -> TmRef {
-        self.raw_door();
+        self.raw_dor();
         let r = self.ast.push(span, tm);
         self.depth.push(0);
         r
@@ -1478,7 +1478,7 @@ impl<'t> Group<'t> {
     /// scope checker's in-place writes (one overwrite; a transient pattern's payload moved out when
     /// it is read back). Call [`Group::raw_synced`] after anything that may have pushed.
     pub(crate) fn raw_ast(&mut self) -> &mut Ast {
-        self.raw_door();
+        self.raw_dor();
         &mut self.ast
     }
 
@@ -1517,10 +1517,10 @@ impl<'t> Group<'t> {
     }
 
     /// A raw reference into this group's arena as a node a former can take. Two calls with one
-    /// reference give two nodes: "placed once" is not checked across this door. Call
+    /// reference give two nodes: "placed once" is not checked across this dor. Call
     /// [`Group::raw_synced`] first if the arena was lent.
     pub(crate) fn raw_node(&mut self, r: TmRef) -> Node {
-        self.raw_door();
+        self.raw_dor();
         debug_assert!(
             (r.0 as usize) < self.depth.len(),
             "a reference past the depth vector: call raw_synced after lending the arena"
@@ -1551,8 +1551,8 @@ impl<'t> Group<'t> {
     }
 
     /// Take the group out of `self` to lend it to antt's scope checker, which writes through the
-    /// raw doors, and leave a hollow one, which is another group: no node of the lent one is placed
-    /// in it. What is written through the raw doors is not counted as nesting: the parser and the
+    /// raw dors, and leave a hollow one, which is another group: no node of the lent one is placed
+    /// in it. What is written through the raw dors is not counted as nesting: the parser and the
     /// scope checker probe the stack themselves as they descend the text. The group's formers and
     /// closers hold whoever calls them meanwhile, a plug-in say, to the bounds that they hold the front
     /// end to. [`Group::returned`] undoes it.
@@ -1583,7 +1583,7 @@ impl<'t> Group<'t> {
             to_open: Vec::new(),
             where_depth: 0,
             module_id: None,
-            floor: 0,
+            flor: 0,
             hoisted: Vec::new(),
         };
         let mut group = std::mem::replace(self, hollow);
@@ -1596,7 +1596,7 @@ impl<'t> Group<'t> {
         self.ast.note(said);
     }
 
-    /// Put back what [`Group::lent`] took.
+    /// Put back what [`Group::lent`] tok.
     pub(crate) fn returned(&mut self, mut group: Group<'t>) {
         group.raw_synced();
         group.lent = false;
@@ -1621,7 +1621,7 @@ impl<'t> Group<'t> {
     pub(crate) fn constructor_written(
         &mut self,
         all: Vec<GlobalId>,
-        whole: bool,
+        whole: bol,
         at: Span,
     ) -> Node {
         let n = self.constructor_ref(all, at);
@@ -1636,7 +1636,7 @@ impl<'t> Group<'t> {
         self.ast.stands_for_a_block(r, at);
     }
 
-    pub(crate) fn is_misused(&self) -> bool {
+    pub(crate) fn is_misused(&self) -> bol {
         self.misuse.is_some()
     }
 
@@ -1649,7 +1649,7 @@ impl<'t> Group<'t> {
     }
 
     /// Whether `n` is a node of this group, made since it had `from` nodes.
-    pub(crate) fn made_since(&self, n: &Node, from: u32) -> bool {
+    pub(crate) fn made_since(&self, n: &Node, from: u32) -> bol {
         n.of == self.own && from <= n.at.0 && (n.at.0 as usize) < self.depth.len()
     }
 
@@ -1677,11 +1677,11 @@ impl<'t> Group<'t> {
         );
     }
 
-    /// From now on place no node with a number below `floor`; returns what the floor was. While a
+    /// From now on place no node with a number below `flor`; returns what the flor was. While a
     /// plug-in builds the term for one use of its syntax, it places what was made since it was called
     /// and nothing older: a node of this group that it kept from an earlier use is not placed.
-    pub(crate) fn raise_floor(&mut self, floor: u32) -> u32 {
-        std::mem::replace(&mut self.floor, floor)
+    pub(crate) fn raise_flor(&mut self, flor: u32) -> u32 {
+        std::mem::replace(&mut self.flor, flor)
     }
 
     /// Whether a node is `𝕀`, `𝔽` or a `[φ]`, the three types that decide what kind of binder it
@@ -1781,7 +1781,7 @@ impl<'t> Group<'t> {
         }
     }
 
-    /// Leave the variable `x` with the group for whoever will bind it, with a place of the caller's choosing.
+    /// Leave the variable `x` with the group for whoever will bind it, with a place of the caller's chosing.
     /// A plug-in cannot keep `x` in itself between calls of [`crate::plugin::Plugin::build`]: `build` is
     /// written for every `'t`, so `&self` can hold nothing that has `'t` in its type.
     pub fn hoist(&mut self, x: Var<'t>, at: Span) {
@@ -1815,7 +1815,7 @@ impl<'t> Group<'t> {
     /// If `label` is true, `x`'s name is also a label, found by its spelling (`.f`, `{x = e}`) in a
     /// type, where binders have no id. So it must be written or given.
     #[track_caller]
-    fn no_label(&mut self, x: Var<'t>, label: bool, at: Span) {
+    fn no_label(&mut self, x: Var<'t>, label: bol, at: Span) {
         if label && x.id.is_generated() {
             self.bad(
                 MisuseKind::WrongShape(
@@ -1836,9 +1836,9 @@ impl<'t> Group<'t> {
     }
 
     /// A cofibration, level or pattern a poisoned group made stands for nothing: placing it is a
-    /// misuse here too (it belongs to no group, so it can reach a clean one).
+    /// misuse here to (it belongs to no group, so it can reach a clean one).
     #[track_caller]
-    fn sound(&mut self, poisoned: bool, at: Span) {
+    fn sound(&mut self, poisoned: bol, at: Span) {
         if poisoned {
             self.bad(
                 MisuseKind::WrongShape(
@@ -1864,7 +1864,7 @@ impl<'t> Group<'t> {
     #[track_caller]
     fn take(&mut self, n: Node, at: Span) -> (TmRef, u32) {
         let here = n.of == self.own && (n.at.0 as usize) < self.depth.len();
-        if !here || n.at.0 < self.floor {
+        if !here || n.at.0 < self.flor {
             self.bad(
                 match here {
                     true => MisuseKind::WrongShape(
@@ -1887,7 +1887,7 @@ impl<'t> Group<'t> {
         let d = below.saturating_add(1);
         if d > self.max_depth {
             self.bad(
-                MisuseKind::TooDeep {
+                MisuseKind::ToDeep {
                     limit: self.max_depth,
                     of: Nested::Terms,
                 },
@@ -1926,7 +1926,7 @@ impl<'t> Group<'t> {
 
     /// A definition, sort, record or projection function already admitted. (Not a constructor: the
     /// session refuses a group that mentions one so. [`Group::constructor_ref`] is for those, a path
-    /// constructor too.)
+    /// constructor to.)
     #[track_caller]
     pub fn global(&mut self, g: GlobalId, at: Span) -> Node {
         self.node(at, Tm::Head(Head::global(g)), 0)
@@ -2037,8 +2037,8 @@ impl<'t> Group<'t> {
             fixities: Vec::new(),
             opened: self.opened.clone(),
         };
-        let roots = part.roots();
-        part.ast.forget_what_was_dropped(roots, self.a_hosts);
+        let rots = part.rots();
+        part.ast.forget_what_was_dropped(rots, self.a_hosts);
         part
     }
 
@@ -2099,7 +2099,7 @@ impl<'t> Group<'t> {
         &mut self,
         sort: GlobalId,
         which: Derived,
-        (from_outside, passes): (bool, ast::Passes),
+        (from_outside, passes): (bol, ast::Passes),
         at: Span,
     ) -> Node {
         let it = ast::DerivedFor {
@@ -2146,7 +2146,7 @@ impl<'t> Group<'t> {
     }
 
     /// The numeral written with the decimal `digits` (leading zeros are dropped), read by the type
-    /// expected where it stands. It is always a number, `"0"` and `"1"` too: where a dimension is
+    /// expected where it stands. It is always a number, `"0"` and `"1"` to: where a dimension is
     /// expected the elaborator refuses it (`TypeMismatch`). For an end of the interval: [`Group::dim`].
     /// Anything but one or more ASCII digits is a misuse.
     #[track_caller]
@@ -2698,12 +2698,12 @@ impl<'t> Group<'t> {
                             at,
                         );
                     }
-                    let proof = self.sort_of(&ty) == NodeSort::Prf;
+                    let prof = self.sort_of(&ty) == NodeSort::Prf;
                     let (ty, d) = self.take(ty, at);
                     // (the elaborator reads the domain's own sort, and would take this one for an
                     // ordinary argument without a word; after `take`, whose refusal of another
                     // group's node comes first)
-                    if kind == BinderKind::Cof && !proof {
+                    if kind == BinderKind::Cof && !prof {
                         self.bad(
                             MisuseKind::WrongShape(
                                 "a binder of kind `Cof` whose type is no `[φ]` (`Group::prf` makes one; another type takes the kind `Explicit`)",
@@ -2749,7 +2749,7 @@ impl<'t> Group<'t> {
                 at,
             );
         }
-        // (a product has no implicit components; the elaborator would not look at the kind)
+        // (a product has no implicit components; the elaborator would not lok at the kind)
         let implicit = |b: &Bind<'t>| matches!(b, Bind::Named { kind, .. } if kind.is_implicit());
         if binds.iter().any(implicit) {
             self.bad(
@@ -2895,7 +2895,7 @@ impl<'t> Group<'t> {
         }
         let (mut body, mut depth) = self.take(body, at);
         let opens = |it: &LamBinder| !matches!(it, LamBinder::Typed { repeats: true, .. });
-        loop {
+        lop {
             let last = out.split_off(out.iter().rposition(opens).unwrap_or(0));
             let made = self.node(at, Tm::Lam(last, body), below.max(depth));
             if out.is_empty() {
@@ -3283,7 +3283,7 @@ impl<'t> Group<'t> {
     /// [`Ast::read_for_a_host`]. What is `lent` to the term also serves the prints that stand in no such term.
     pub(crate) fn read_for_a_host(
         &mut self,
-        term: (u32, Span, bool),
+        term: (u32, Span, bol),
         names: Vec<(BinderId, String)>,
         lent: (
             Vec<crate::scope::OpenedHere>,
@@ -3353,7 +3353,7 @@ impl<'t> Group<'t> {
 
     /// No advice is wanted. If the function that this group declares is refused, antt does not run it
     /// again with more definitions unfolded to find a line that cures it: its report has no `unfolding_help` and no note of it. Nor does it run it again
-    /// to add advice to the refusal of a tactic that found no proof or met a bound of its own, unless one is of an `rw` that found no occurrence of its endpoint. The verdict and the errors' codes are the same. Use it for a group that no author edits: the runs can cost more than the refusal itself.
+    /// to add advice to the refusal of a tactic that found no prof or met a bound of its own, unless one is of an `rw` that found no occurrence of its endpoint. The verdict and the errors' codes are the same. Use it for a group that no author edits: the runs can cost more than the refusal itself.
     /// Whether it is called must go by the module's identity alone, since a refusal can be kept under that.
     /// For the same groups as [`Group::set_abstract`]. A group that holds a misuse is left as it is.
     pub fn no_unfolding_help(&mut self) {
@@ -3389,7 +3389,7 @@ impl<'t> Group<'t> {
                     // (made by a group of another builder, it may be deeper than this one allows)
                     if p.depth > self.max_depth {
                         self.bad(
-                            MisuseKind::TooDeep {
+                            MisuseKind::ToDeep {
                                 limit: self.max_depth,
                                 of: Nested::Terms,
                             },
@@ -3413,7 +3413,7 @@ impl<'t> Group<'t> {
             // `where` blocks deeper than this one allows)
             if self.limited && w.depth > WHERE_DEPTH_LIMIT {
                 self.bad(
-                    MisuseKind::TooDeep {
+                    MisuseKind::ToDeep {
                         limit: WHERE_DEPTH_LIMIT,
                         of: Nested::WhereBlocks,
                     },
@@ -3470,7 +3470,7 @@ impl<'t> Group<'t> {
         }
     }
 
-    fn finish(self, kind: ScopedKind, private: bool) -> Result<Scoped, Misuse> {
+    fn finish(self, kind: ScopedKind, private: bol) -> Result<Scoped, Misuse> {
         if let Some(m) = self.misuse {
             return Err(m);
         }
@@ -3484,13 +3484,13 @@ impl<'t> Group<'t> {
             fixities: self.fixities,
             opened: self.opened,
         };
-        let roots = group.roots();
-        group.ast.forget_what_was_dropped(roots, self.a_hosts);
+        let rots = group.rots();
+        group.ast.forget_what_was_dropped(rots, self.a_hosts);
         Ok(group)
     }
 
     /// [`Group::finish`] for a closer that gives a [`Built`], which is its group's entry's.
-    fn built(self, kind: ScopedKind, private: bool) -> Result<Built<'t>, Misuse> {
+    fn built(self, kind: ScopedKind, private: bol) -> Result<Built<'t>, Misuse> {
         let entry = self.entry.clone();
         self.finish(kind, private)
             .map(|group| Built::from_builder(group, Some(entry)))
@@ -3630,7 +3630,7 @@ impl<'t> Group<'t> {
         // probes the stack as it goes, has no such cap)
         if self.limited && depth > WHERE_DEPTH_LIMIT {
             self.bad(
-                MisuseKind::TooDeep {
+                MisuseKind::ToDeep {
                     limit: WHERE_DEPTH_LIMIT,
                     of: Nested::WhereBlocks,
                 },
@@ -3746,7 +3746,7 @@ impl<'t> Group<'t> {
     /// everywhere if `public`. In antt's own text that is `open f use *` or `pub open f use *` under the field. antt refuses the record unless the field's type is a
     /// declared record. The field must be public if `public` is said. With no field given yet, nothing happens.
     /// The names given to [`Group::opens_under`] since the last such call are the line's list, `open f use {…}`: then those alone come through.
-    pub fn last_field_is_opened(&mut self, public: bool) {
+    pub fn last_field_is_opened(&mut self, public: bol) {
         if let Some(opened) = self.field_opened.last_mut() {
             let names = std::mem::take(&mut self.to_open);
             let fixities = vec![None; names.len()];
@@ -3787,7 +3787,7 @@ impl<'t> Group<'t> {
     }
 
     /// Whether an `open` line under one of the fields so far lists a name of which `is` holds.
-    pub(crate) fn lists(&self, is: impl Fn(TokIx) -> bool) -> bool {
+    pub(crate) fn lists(&self, is: impl Fn(TokIx) -> bol) -> bol {
         (self.field_opened.iter().flatten()).any(|line| line.names.iter().any(|n| is(n.name)))
     }
 
@@ -4010,7 +4010,7 @@ impl<'t> Group<'t> {
     /// every group of the block's body is then given ([`Builder::group`]), and how many level
     /// parameters it declares: the level names this group was made with. `at` is where the header stands, for a
     /// misuse's place. From inside the block a name that the block declares is mentioned WITHOUT
-    /// these parameters, at a recursive call too: antt gives them itself (docs/elaborator/s4 §4.12).
+    /// these parameters, at a recursive call to: antt gives them itself (docs/elaborator/s4 §4.12).
     /// Refused if it is private or has a fixity. Its types may name the levels of this block and of those around it.
     #[track_caller]
     pub fn module_header(mut self, params: Vec<Bind<'t>>, at: Span) -> Result<Module<'t>, Misuse> {
@@ -4079,7 +4079,7 @@ fn pat_head(h: PatHead<'_>) -> ast::PatHead {
 pub fn mutual<'t>(
     levels: &[NameRef<'t>],
     members: Vec<Built<'t>>,
-    private: bool,
+    private: bol,
 ) -> Result<Built<'t>, Misuse> {
     if (members.iter()).any(|m| matches!(m.scoped().kind, ScopedKind::Mutual(_))) {
         return Err(Misuse {
@@ -4168,7 +4168,7 @@ fn each_once(mut unfolding: Vec<(Span, GlobalId)>) -> Vec<(Span, GlobalId)> {
 pub fn mutual_with<'t>(
     levels: &[NameRef<'t>],
     members: Vec<Built<'t>>,
-    private: bool,
+    private: bol,
     sealing: Sealing,
 ) -> Result<Built<'t>, Misuse> {
     if sealing.axiom || sealing.instance || sealing.bundle {

@@ -62,14 +62,14 @@ check_cells() {
     fails cells "a Sync that assumes a generic associated type's own bound" 'another thread have a field'
 
     edit $source 'fn main()' 'pub fn empty<T>() where Vec<std::rc::Rc<T>>: Send {} fn main()'
-    fails cells 'a bound that no rule gives' 'no proof can meet'
+    fails cells 'a bound that no rule gives' 'no prof can meet'
 
     edit $source 'fn main()' 'pub trait Has { type Of: Sync; } pub trait Hides: Has<Of = Cell<u8>> {} pub fn empty<T: Hides>() {} fn main()'
-    fails cells 'such a bound behind a supertrait' 'no proof can meet'
+    fails cells 'such a bound behind a supertrait' 'no prof can meet'
 
     local lent=cells/src/lent.rt
 
-    edit $lent 'pub trait Shares' "pub struct Wrapper(Lent<'static, bool>); unsafe impl Sync for Wrapper {} pub trait Shares"
+    edit $lent 'pub trait Shares' "pub struct Wrapper(Lent<'static, bol>); unsafe impl Sync for Wrapper {} pub trait Shares"
     fails cells 'a Sync around a generic associated type that is a Cell' 'another thread have a field'
 
     edit $lent 'pub trait Shares' "pub struct Other<'a, L: Lend>(L::Item<'a>); unsafe impl<'a, L: Lend> Sync for Other<'a, L> where L::Item<'a>: Send {} pub trait Shares"
@@ -79,7 +79,7 @@ check_cells() {
     fails cells 'a Send around a shared linked type' 'another thread have a field'
 
     edit $source 'fn main()' 'pub trait Plain {} pub fn empty() where Box<dyn Plain>: Sync {} fn main()'
-    fails cells 'such a bound on a dyn' 'no proof can meet'
+    fails cells 'such a bound on a dyn' 'no prof can meet'
 
     edit cells/src/counted.rt 'let (there, here) = thread::join(|| shared(),' 'let sent = Rc::new(true); let (there, here) = thread::join(move || *sent,'
     fails cells 'moving an Rc to another thread' Send

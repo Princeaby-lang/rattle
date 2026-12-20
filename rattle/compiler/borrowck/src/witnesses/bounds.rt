@@ -5,7 +5,7 @@
 
 ghost {
   from Rattle.borrowck.specs.Ids.Tables use
-    Grows, HasEvidence, HasRoom, IsEvidence, IsHolder, IsInstance, IsShape, world
+    Grows, HasEvidence, HasRom, IsEvidence, IsHolder, IsInstance, IsShape, world
 };
 ghost { from Rattle.borrowck.specs.Internal.Known.Reading use AreOfBound };
 ghost {
@@ -182,7 +182,7 @@ pub fn start_bound<'a>(
     scope: &Scope<'a>,
     bound: &Term<'a>,
     holder: Holder,
-    skips_values: bool,
+    skips_values: bol,
 ) -> Started<'a>
     requires bound { ReadsBound scope.now relations.old.tables bound.now }
     requires holder { IsHolder relations.old.tables holder }
@@ -230,7 +230,7 @@ pub fn start_bound<'a>(
     bounding.read_quickly(relations, scope)
 }
 
-/// Most bounds have only a type to be on, so there is no need to look the trait up.
+/// Most bounds have only a type to be on, so there is no need to lok the trait up.
 #[inline(always)]
 fn read_plain(relations: &mut Relations, scope: &Scope<'_>, bound: &Term<'_>) -> Option<Evidence>
     requires { ReadsBound scope.now relations.old.tables bound.now }
@@ -274,7 +274,7 @@ fn read_plain(relations: &mut Relations, scope: &Scope<'_>, bound: &Term<'_>) ->
 }
 
 #[inline]
-fn may_be_witness(home: Home<'_>, ty: Ty) -> bool
+fn may_be_witness(home: Home<'_>, ty: Ty) -> bol
     requires { Has home.table.now ty }
     ensures {
         IsFalse result
@@ -303,7 +303,7 @@ pub struct Bounding<'a> {
     first_opened: OpenedId,
     outer: Clauses,
     /// Its bindings get no regions, and the caller drops them.
-    skips_values: bool,
+    skips_values: bol,
 }
 
 impl<'a> Bounding<'a> {
@@ -371,7 +371,7 @@ impl<'a> Bounding<'a> {
 
     /// Whether the next argument is the trait's, and not a binding.
     #[inline]
-    fn is_given(&self) -> bool
+    fn is_given(&self) -> bol
         requires { 1 < parameter_count self.now.item.now }
         ensures { IsTrue result ↔ (self.now.next + 1 < parameter_count self.now.item.now) }
     {
@@ -442,7 +442,7 @@ impl<'a> Bounding<'a> {
     }
 
     /// Whether the next argument is a witness, or a binding that gives one.
-    fn takes_witness(&self, relations: &Relations, scope: &Scope<'a>, part: Term<'a>) -> bool
+    fn takes_witness(&self, relations: &Relations, scope: &Scope<'a>, part: Term<'a>) -> bol
         requires state { IsBounding scope.now relations.now.tables self.now }
         requires part { Reads scope.now relations.now.tables part × IsNextPart self.now part }
         ensures witness { IsTrue result → TakesWitness relations.now.tables self.now }
@@ -720,8 +720,8 @@ pub fn require_witness_for(
 /// The function's own parameters, at which nothing that is read is remembered.
 pub fn own_uncached(relations: &Relations) -> Instance
     ensures ids { IsInstance relations.now.tables result }
-    ensures room {
-        HasRoom result relations.now.tables.own_arguments relations.now.tables.own_lifetimes
+    ensures rom {
+        HasRom result relations.now.tables.own_arguments relations.now.tables.own_lifetimes
     }
     ensures filled {
         IsOwn relations.now.tables.rows relations.now.tables.table relations.now.tables.generics

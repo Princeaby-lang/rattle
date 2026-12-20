@@ -34,7 +34,7 @@ pub fn under_cases(m: &Machine, mut v: Val) -> Option<(Val, Vec<Val>)> {
         .then(|| (m.part(frames[first], 0), frames.split_off(first)))
 }
 
-pub fn is_eliminated(m: &Machine, mut v: Val) -> bool {
+pub fn is_eliminated(m: &Machine, mut v: Val) -> bol {
     while m.is_frame(v) && m.kind(v) != Kind::Elim {
         v = m.part(v, 0);
     }
@@ -47,7 +47,7 @@ fn data_of(m: &mut Machine, elim: Val) -> (DataId, u32) {
 }
 
 /// Every value of the sort is a constructor or stuck, as far as these frames can tell.
-fn plain(m: &mut Machine, frames: &[Val]) -> bool {
+fn plain(m: &mut Machine, frames: &[Val]) -> bol {
     let (d, sort) = data_of(m, frames[0]);
     let data = m.data(d);
     data.info().plain
@@ -57,7 +57,7 @@ fn plain(m: &mut Machine, frames: &[Val]) -> bool {
 }
 
 /// It is stuck on a variable or a name, which it applies, projects or eliminates.
-fn is_named(m: &Machine, mut rigid: Val) -> bool {
+fn is_named(m: &Machine, mut rigid: Val) -> bol {
     while m.is_frame(rigid)
         && matches!(
             m.kind(rigid),
@@ -97,7 +97,7 @@ struct Question {
     /// cases whose head forms alone take more than that
     dear: Set<Tm>,
     /// it has met such a case
-    cut: bool,
+    cut: bol,
 }
 
 /// The value as it is written, if no blank stands in it.
@@ -108,7 +108,7 @@ fn text_of(m: &mut Machine, depth: u32, v: Val) -> Option<Tm> {
 }
 
 impl Question {
-    fn differs(&mut self, m: &mut Machine, v: Val) -> bool {
+    fn differs(&mut self, m: &mut Machine, v: Val) -> bol {
         let Err(met) = Conv::new(m).stand(self.cx, self.ty, v, self.rigid) else {
             return false;
         };
@@ -148,7 +148,7 @@ impl Question {
     }
 
     /// No constructor in the place of `t` makes `t` under these frames equal to the rigid side.
-    fn no_case(&mut self, m: &mut Machine, t: Val, frames: &[Val], deep: u32) -> bool {
+    fn no_case(&mut self, m: &mut Machine, t: Val, frames: &[Val], deep: u32) -> bol {
         let (d, sort) = data_of(m, frames[0]);
         let data = m.data(d);
         (0..data.cons.len() as u32)
@@ -167,7 +167,7 @@ impl Question {
             })
     }
 
-    fn refutes(&mut self, m: &mut Machine, case: Val, deep: u32) -> bool {
+    fn refutes(&mut self, m: &mut Machine, case: Val, deep: u32) -> bol {
         m.meter.probe();
         let case = m.open(case);
         let text = case.waits().then(|| text_of(m, self.cx.depth, case));
@@ -329,10 +329,10 @@ pub fn invert(
         c.host.unifier.in_vain.insert((stuck, rigid, choice), waits);
         // (more such may follow: is the blank forced by a part of the types that are compared?)
         let on = blank.filter(|_| dear)?.id;
-        (c.host.unifier.looked.replace(on) != Some(on)).then_some(())?;
+        (c.host.unifier.loked.replace(on) != Some(on)).then_some(())?;
         let whole = super::from_its_start(c.host, c.host.unifier.whole?);
         if whole.ty.is_none() {
-            c.look(j.cx, whole.depth, [whole.a, whole.b]);
+            c.lok(j.cx, whole.depth, [whole.a, whole.b]);
         }
         return (c.is_cut() || !c.is_wanted(on)).then_some(Said::Again(j.met[0], j.met[1]));
     }

@@ -30,23 +30,23 @@ from Rattle.x64_refinement.specs.Convention use Signature
 from Rattle.x64_refinement.specs.Linking use signature_in
 from RattleDenotation.Context use Context, concrete, has_type
 from RattleDenotation.Denotation use Flow, finish_with, normally, or_fault, reserving
-from RattleDenotation.Expressions use Locals, callee_too_deep, read, read_callee, update
+from RattleDenotation.Expressions use Locals, callee_to_deep, read, read_callee, update
 from RattleDenotation.Operations use Call, Op, call
 from RattleDenotation.Tables use if_late
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use function
 from RattleLanguage.Options use bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use FunctionRef, Local, Operand, Statement, Ty
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation, at_node
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, root-node, trigger-bind
-from RattleTrees.Tree use Tree, root, trigger, ◌>>=◌
-from native.Bool use eqb
+from RattleTrees.Profs.Tree use bind_assoc, rot-node, trigger-bind
+from RattleTrees.Tree use Tree, rot, trigger, ◌>>=◌
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -55,7 +55,7 @@ from std.Path use ap, fun_ext, refl, subst, ◌∙◌, ◌≡◌
 pub update_without : (known : Known) (target : Local) (value : Value)
     → update known.locals target value ≡ update (without known target).locals target value
 update_without known target value =
-    let same : (test : Bool) (old : Option Value)
+    let same : (test : Bol) (old : Option Value)
         → cond test (some value) old ≡ cond test (some value) (cond test none old) =
       elim [ true ↦ λ _. refl | false ↦ λ _. refl ] in
     fun_ext λ local. same (eqb local target) (known.locals local)
@@ -158,8 +158,8 @@ at_invocation {it} _ _ _ line {known} {now} {points} _ callee ty way arguments a
                 let is_calling =
                   running
                   ∙ ap (λ top. at_node top it.call.site.callers)
-                      (ap root (trigger-bind (inr (call callee arguments ty)) next)
-                        ∙ root-node _) in
+                      (ap rot (trigger-bind (inr (call callee arguments ty)) next)
+                        ∙ rot-node _) in
                 let laid_out = (steady it settled).is_laid_out in
                 elim has.gets_in [
                   | inl (choice, has_entry, sends) ↦
@@ -325,7 +325,7 @@ pub named_at_once :
     {it : Reader} {taken : Taken} {code : it.Code} {known : Known} {now : MirState}
     (name : FunctionRef) (next : Callee → Computation)
     → if_late name ≡ none
-    → callee_too_deep it.context known.locals name ≡ false
+    → callee_to_deep it.context known.locals name ≡ false
     → Finds it taken code code known now
         (naming it known name next)
         (λ _ _. Unit)

@@ -3,19 +3,19 @@
 -- Orders and interleavings of requests.
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Config.Choice.{Choice}
-use X86.Init.{Bool, List, [], false, true, if◌then◌else◌, ◌++◌, ◌∷◌}
+use X86.Init.{Bol, List, [], false, true, if◌then◌else◌, ◌++◌, ◌∷◌}
 use X86.Machine.Prog
 use X86.Machine.Prog.{Prog, pure, ◌>>=◌}
 use X86.Machine.Prog.Prog.{ask, exit, ret}
 use X86.Std.List
 
 -- Whether to reorder `xs`, asked only if it has two elements or more.
-unfoldable pub Prog-reorders : {α : Type 0} (d : Choice) (xs : List α) → Prog Bool
+unfoldable pub Prog-reorders : {α : Type 0} (d : Choice) (xs : List α) → Prog Bol
 Prog-reorders d xs = if List.length xs ≤ᵇ 1 then pure false else Prog.shows d
 
 -- Any order in which an element moves ahead of an earlier one only if it `passes` it.
 unfoldable pub Prog-reorder :
-    {α : Type 0} (passes : (later earlier : α) → Bool) → List α → Prog (List α)
+    {α : Type 0} (passes : (later earlier : α) → Bol) → List α → Prog (List α)
 Prog-reorder passes [] = pure []
 Prog-reorder passes (a ∷ rest) = do
   later ← Prog-reorder passes rest
@@ -33,9 +33,9 @@ Prog-shuffle d xs = do if (← Prog-reorders d xs) then Prog-permute xs else pur
 -- instead end the result at once.
 unfoldable pub Prog-overtake : {β γ : Type 0} (resume : Prog β → Prog γ) → Prog β → Prog γ
 Prog-overtake resume (ask q k) = do
-  elim (← Prog.anyBool) [ false ↦ resume (ask q k) | true ↦ ask q λ a. Prog-overtake resume (k a) ]
+  elim (← Prog.anyBol) [ false ↦ resume (ask q k) | true ↦ ask q λ a. Prog-overtake resume (k a) ]
 Prog-overtake resume (ret b) = resume (ret b)
-Prog-overtake resume (exit x) = do if (← Prog.anyBool) then exit x else resume (exit x)
+Prog-overtake resume (exit x) = do if (← Prog.anyBol) then exit x else resume (exit x)
 
 -- Every interleaving of two trees' requests.
 unfoldable pub Prog-interleave : {α β : Type 0} → Prog α → Prog β → Prog (α × β)

@@ -13,7 +13,7 @@ from Rattle.os.specs.Lemmas.Lock.Sharing {𝓁} use
     IsMutex, MutexShape, at_rest_defining, lock_shares, mutex_is, mutex_value, unlocked_at_rest
 from Rattle.os.specs.Lock.Whole use at_rest, raw_lock_type, unlocked_lock
 use Rattle.os.types {𝓁} as os_types
-from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use
+from Rattle.std.crate.profs.Concurrency.Sync.Guards {𝓁} use
     IsGuard, guard_shares, guard_shorter, guard_view
 use Rattle.std.mir
 from Rattle.std.specs.Concurrency.Mutex use
@@ -35,7 +35,7 @@ from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use
     Name, Subtype, concrete_of, item, region, sub_args, sub_fixed, sub_nothing, sub_region
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Defines
@@ -47,10 +47,10 @@ from RattleSep.Places.Fields {𝓁} use points_field
 from RattleSep.Places.Offsets {𝓁} use first_field
 from RattleSep.Places.Typing use declared_variants, field_place, place_non_null, the_variant
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, picking
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, unpack
-from std.Bool use true
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, picking
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, unpack
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use Option, some
 from std.Path use refl, sym, ◌≡◌
@@ -126,12 +126,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (sub_args (sub_region {α = ν} longer) (sub_args sub_fixed sub_nothing))) =
         guard_shares (is_guard ν T) lasts (⊑_trans implied longer) γ m p
 
-    pub look_guard : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
+    pub lok_guard : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
         → shared (MutexGuard κ T) α m p ∗ alive τ ⇛ guard_view (guard_type T) T α m p ∗ alive τ
-    look_guard T τ m p lasts implied =
-        look _ _ _ _ _ it _ lasts (each_guard_shares T m p lasts implied)
+    lok_guard T τ m p lasts implied =
+        lok _ _ _ _ _ it _ lasts (each_guard_shares T m p lasts implied)
 
   mod _ (is_declared : S.declarations.types guard_head.id ≡ some mir.sync-mutex-MutexGuard)
       (T : Name) (q : Share) (p lock value : Pointer) where
@@ -205,7 +205,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let owned = λ (a : Name). mean ((mutex_meaning a).owned m v) in
           unpack _ _ _ it.defines _ (at_fixed T L (λ b. owned b ⊢ owned (mutex_arguments T L)) itself);
       packs = λ m x v.
-          choosing _ x (mono itself (at_rest_defining (level_in L m) (lock_in v)))
+          chosing _ x (mono itself (at_rest_defining (level_in L m) (lock_in v)))
           ⨾ pack m v it.defines _ (mutex_arguments T L);
     }
 
@@ -223,26 +223,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             exists λ x. own T x z.1
     taken_apart m v typed =
         let parts = mutex_is its_shape typed in
-        choosing _ parts (
+        chosing _ parts (
           along (own (Mutex T L) m) (sym parts.2)
           ⨾ is_mutex.unpacks m (mutex_value its_shape parts.0 parts.1)
-          ⨾ for_each λ x. choosing _ x (first _))
+          ⨾ for_each λ x. chosing _ x (first _))
 
     pub value_is_reference : (p : Pointer)
         → let c = concrete_of (Mutex T L) in IsPlace c p → HasType non_null_type (ptr (value_of c p))
     value_is_reference _ is_place =
         place_non_null (field_place is_place (the_variant its_shape.fields 0 refl) 1 refl)
 
-    pub look_mutex :
+    pub lok_mutex :
         ⦃A : HasAtomics⦄ ⦃W : HasAtomicPointers⦄ (κ : Lifetime) (τ : Token) (m : Model)
         (p : Pointer)
         → τ.lifetime ⊑ κ
         → shared (Mutex T L) κ m p ∗ alive τ
           ⇛ lent_longer (definition (concrete_of (Mutex T L)) T L) κ m p ∗ alive τ
-    look_mutex κ τ m p lasts =
+    lok_mutex κ τ m p lasts =
         let c = concrete_of (Mutex T L) in
         let view = lent_longer (definition c T L) κ m p in
-        look _ _ _ _ _ it.defines _ lasts λ b β.
+        lok _ _ _ _ _ it.defines _ lasts λ b β.
           at_fixed T L
             (λ a. Shares (item c mutex_head.id a) (mutex_meaning a) τ.lifetime κ β m p view)
             (lock_shares (level_in L) is_mutex τ.lifetime κ β m p) b

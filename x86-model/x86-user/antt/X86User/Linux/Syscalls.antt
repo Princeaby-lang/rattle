@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, [], addBits, eqBits, eqNat, false, max, min, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌++◌,
+  Bol, Nat, [], addBits, eqBits, eqNat, false, max, min, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌++◌,
   ◌+◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{Gpr, UserRegs}
@@ -78,7 +78,7 @@ doSyscall A scope i u call =
     let int : Nat → Nat = λ k. Bits.field (arg k) 0 32 in
     let low : Nat → U64 = λ k. Param-truncate (arg k) Param.int in
     let world = external i call args in
-    let without : Nat → Bool → M U64 =
+    let without : Nat → Bol → M U64 =
       λ k unused. external i call (if unused then List.set args k (0 # 64) else args) in
     let toProcess = findingChild i (low 0) world in
     let named = PageRange.of (arg 0) (arg 1) in
@@ -203,7 +203,7 @@ doSyscall A scope i u call =
       | Sysno.process_vm_writev ↦ do
         x ← get
         demand (low 0 == x.pid || ! State-pidKnown x (low 0))
-        external i call (args ++ [ Bits.ofBool 64 (low 0 == x.pid) ])
+        external i call (args ++ [ Bits.ofBol 64 (low 0 == x.pid) ])
       | Sysno.setns ↦ setns i (arg 0) (low 1)
       | Sysno.mount ↦ mount (arg 4) world
       | Sysno.close_range ↦ do

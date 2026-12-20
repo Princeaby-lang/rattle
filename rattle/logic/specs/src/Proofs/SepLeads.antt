@@ -9,13 +9,13 @@ from RattleAssertions.Derived {𝓁} use ◌or◌
 from RattleAssertions.Quantifiers use exists
 from RattleLanguage.Types use Declarations
 from RattleMemory.Memory use ThreadId
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    applied, assoc, assuming, choosing₁, comm, for_each_beside₁, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepMilestones {𝓁} use excused_beside, free_beside
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, picking, there_is
-from RattleSpecs.Proofs.SepRule {𝓁} use no_shift, shift_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use by, cases, exact, from, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    applied, assoc, assuming, chosing₁, comm, for_each_beside₁, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepMilestones {𝓁} use excused_beside, free_beside
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, picking, there_is
+from RattleSpecs.Profs.SepRule {𝓁} use no_shift, shift_beside
+from RattleSpecs.Profs.SepScript {𝓁} use by, cases, exact, from, ◌>>◌
 from RattleTriples.Leading {𝓁} use
     Leads, System, by_cases, by_ghost, by_jumping, by_repeating, by_step, by_waiting, by_way_of,
     ghostly, retry
@@ -64,14 +64,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub image_mono : {A B : Type 0} (link : A → B → Assertion) (I O : A → Assertion)
       → ((x : A) → I x ⊢ O x)
       → (y : B) → image link I y ⊢ image link O y
-  image_mono link I O e y = for_each λ x. choosing _ x (mono (e x) itself)
+  image_mono link I O e y = for_each λ x. chosing _ x (mono (e x) itself)
 
   pub image_or : {A B : Type 0} (link : A → B → Assertion) (I O : A → Assertion) (y : B)
       → image link (λ x. I x or O x) y ⊢ image link I y or image link O y
   image_or link I O y = for_each λ x. by do
     from [ "either", "link" ]
-    cases "either" itself (exact [ "either", "link" ] (choosing _ x itself ⨾ on_left _))
-    exact [ "either", "link" ] (choosing _ x itself ⨾ on_right _)
+    cases "either" itself (exact [ "either", "link" ] (chosing _ x itself ⨾ on_left _))
+    exact [ "either", "link" ] (chosing _ x itself ⨾ on_right _)
 
   -- A step of X, to I, is one or more of Y.
   pub record Matched (me : ThreadId) (X Y : System) (link : X.State → Y.State → Assertion)
@@ -107,7 +107,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         (I O : X.State → Assertion) → Leads me X I O → Leads me Y (image link I) (image link O)
     translate _ _ (by_ghost I O e) =
         by_ghost _ _ λ y.
-          for_each λ x. mono (e x) itself ⨾ ghostly_beside _ _ _ (choosing _ x itself ⨾ at_once)
+          for_each λ x. mono (e x) itself ⨾ ghostly_beside _ _ _ (chosing _ x itself ⨾ at_once)
     translate _ _ (by_step I O e) =
         by_way_of _ _ (matched O).Next
           (by_step _ (matched O).Next λ y. image_mono link I (X.rule O) e y ⨾ (matched O).step y)
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         by_cases _ _ A (λ c. image link (K c))
           (λ y.
             for_each λ x.
-              mono (e x) itself ⨾ for_each_beside₁ _ _ λ c. choosing₁ _ c (choosing _ x itself))
+              mono (e x) itself ⨾ for_each_beside₁ _ _ λ c. chosing₁ _ c (chosing _ x itself))
           λ c. translate (K c) O (each c)
     translate _ _ (by_waiting I O own Top news e body) =
         by_waiting _ _ own (λ latest. (matched (Top latest)).Next) news

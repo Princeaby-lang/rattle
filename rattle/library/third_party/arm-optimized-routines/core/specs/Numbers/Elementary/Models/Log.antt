@@ -52,8 +52,8 @@ from RattleIeee.Compare use eq, le, lt
 from RattleIeee.Convert use of_int
 from RattleIeee.Float use Float, binary64, canonicalize, with_sign
 from RattleIntegers.Integer use pos
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.List use []
 
 abbrev pub wrapping_add : ℕ → ℕ → ℕ
@@ -62,7 +62,7 @@ wrapping_add a b = Nat.◌%◌ (Nat.◌+◌ a b) (2 ^ 64)
 abbrev pub wrapping_sub : ℕ → ℕ → ℕ
 wrapping_sub a b = Nat.◌%◌ (Nat.◌-◌ (Nat.◌+◌ a (2 ^ 64)) b) (2 ^ 64)
 
-abbrev pub are_normal : (bits : ℕ) → Bool
+abbrev pub are_normal : (bits : ℕ) → Bol
 are_normal bits = ltb (wrapping_sub bits 0x10000000000000) 0x7fe0000000000000
 
 abbrev pub first : ℕ
@@ -186,13 +186,13 @@ normal_log2 bits =
     let row = binary_logarithm part in
     binary_sum (k + row.0) row.1 (mul_add m (reciprocal part).0 (lit 0xbff0000000000000))
 
-unfoldable pub ln_of_sides : (long short root side : Float) → Float
-ln_of_sides long short root side =
+unfoldable pub ln_of_sides : (long short rot side : Float) → Float
+ln_of_sides long short rot side =
     let total = D.fast_sum long short in
     let difference = D.fast_sum long (neg short) in
     let excess = mul_add difference.0 total.0 (lit 0xbff0000000000000) in
     let error = mul_add total.0 (mul_add total.1 side difference.1) excess in
-    ln_plus total.0 error (side * lit 0x3fe0000000000000 / (root * total.0))
+    ln_plus total.0 error (side * lit 0x3fe0000000000000 / (rot * total.0))
 
 abbrev pub ln_of_quotient : Float → Float
 ln_of_quotient x =
@@ -214,8 +214,8 @@ abbrev pub if_normal : (x value : Float) → Double → Float
 if_normal x value factor =
     cond (are_normal (to_bits x)) value (outside_times (canonicalize x) factor)
 
-unfoldable pub ln_with_root : (x one : Float) → Float
-ln_with_root x one =
+unfoldable pub ln_with_rot : (x one : Float) → Float
+ln_with_rot x one =
     let it = D.exactly (canonicalize x) in
     cond (lt it.0 (lit 0x43b0000000000000))
       (let total = D.add it (D.sqrt (D.add (D.square it.0) (D.exactly one))) in
@@ -233,12 +233,12 @@ wide_ln_1p x = cond (lt (with_sign false x) tiny) (canonicalize x) (
 unfoldable pub wide_asinh : Float → Float
 wide_asinh x =
     cond (lt (with_sign false x) small) (canonicalize x)
-      (odd x (ln_with_root (with_sign false x) (lit 0x3ff0000000000000)))
+      (odd x (ln_with_rot (with_sign false x) (lit 0x3ff0000000000000)))
 
 unfoldable pub wide_acosh : Float → Float
 wide_acosh x =
     cond (lt x (lit 0x3ff0000000000000)) (sqrt (lit 0xbff0000000000000))
-      (ln_with_root x (lit 0xbff0000000000000))
+      (ln_with_rot x (lit 0xbff0000000000000))
 
 unfoldable pub wide_atanh : Float → Float
 wide_atanh x =
@@ -268,14 +268,14 @@ ln_1p x =
 unfoldable pub asinh : Float → Float
 asinh x =
     let size = canonicalize (with_sign false x) in
-    let root = sqrt (mul_add size size one) in
+    let rot = sqrt (mul_add size size one) in
     cond (le small (with_sign false x) && lt (with_sign false x) large)
-      (odd x (ln_of_sides root size root (lit 0xbff0000000000000))) (wide_asinh x)
+      (odd x (ln_of_sides rot size rot (lit 0xbff0000000000000))) (wide_asinh x)
 
 unfoldable pub acosh : Float → Float
 acosh x =
-    let root = sqrt (mul_add (canonicalize x) (canonicalize x) (lit 0xbff0000000000000)) in
-    cond (le near_one x && lt x large) (ln_of_sides (canonicalize x) root root one) (wide_acosh x)
+    let rot = sqrt (mul_add (canonicalize x) (canonicalize x) (lit 0xbff0000000000000)) in
+    cond (le near_one x && lt x large) (ln_of_sides (canonicalize x) rot rot one) (wide_acosh x)
 
 unfoldable pub atanh : Float → Float
 atanh x =

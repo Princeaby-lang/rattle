@@ -17,10 +17,10 @@ use object::Symbol;
 use std::collections::HashMap;
 
 /// Puts each function just after its first caller, whichever thread made it.
-pub(crate) fn arrange(roots: &[ItemId], made: &mut Vec<Made>)
+pub(crate) fn arrange(rots: &[ItemId], made: &mut Vec<Made>)
     ensures { IsPermutation made.old made.new }
 {
-    let ranks = ranks(roots, made.as_slice());
+    let ranks = ranks(rots, made.as_slice());
     let mut ranked = with_ranks(std::mem::take(made), &ranks);
     ranked.sort_by_key(|it| it.0);
     *made = without_ranks(ranked);
@@ -53,7 +53,7 @@ fn rank_of(ranks: &HashMap<u64, usize>, made: &Made) -> usize
     *ranks.get(&made.shown.id().to_bits()).unwrap()
 }
 
-fn ranks(roots: &[ItemId], made: &[Made]) -> HashMap<u64, usize>
+fn ranks(rots: &[ItemId], made: &[Made]) -> HashMap<u64, usize>
     ensures { (it : _) → IsIn it made.now → HasKey result it.shown.id }
 {
     let (mut left, mut pending) = (HashMap::with_capacity(made.len()), Vec::new());
@@ -64,7 +64,7 @@ fn ranks(roots: &[ItemId], made: &[Made]) -> HashMap<u64, usize>
 
     // Those that only unchanged functions call come last.
     sort(&mut pending);
-    pending.extend_from_slice(roots);
+    pending.extend_from_slice(rots);
 
     let mut ranks = HashMap::with_capacity(made.len());
     'search: while let Some(id) = pending.pop() {
@@ -92,7 +92,7 @@ fn add_callees(made: &Made, out: &mut Vec<ItemId>)
 pub(crate) trait Listed: Drop {
     fn key(&self) -> u64;
 
-    fn is_same(&self, other: &Self) -> bool
+    fn is_same(&self, other: &Self) -> bol
         ensures { IsTrue result → self.now ≡ other.now };
 }
 
@@ -103,7 +103,7 @@ impl Listed for Entry {
     }
 
     #[total]
-    fn is_same(&self, other: &Self) -> bool {
+    fn is_same(&self, other: &Self) -> bol {
         self.0.to_bits() == other.0.to_bits() && self.1.is_same(&other.1)
     }
 }
@@ -115,7 +115,7 @@ impl Listed for Named<PackedDeclaration> {
     }
 
     #[total]
-    fn is_same(&self, other: &Self) -> bool {
+    fn is_same(&self, other: &Self) -> bol {
         self.id().to_bits() == other.id().to_bits()
             && self.name() == other.name()
             && self.item().is_same(other.item())
@@ -149,7 +149,7 @@ fn add_unless_last<T: Listed>(entry: T, out: &mut Vec<T>)
     }
 }
 
-fn is_last<T: Listed>(entry: &T, all: &[T]) -> bool
+fn is_last<T: Listed>(entry: &T, all: &[T]) -> bol
     ensures { IsTrue result → IsIn entry.now all.now }
 {
     if all.len() == 0 {

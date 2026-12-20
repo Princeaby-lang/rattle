@@ -5,28 +5,28 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Lemmas.Passes.Shifting use
-    IsFine, Lie, Moves, Widens, apart, at_label, at_loop, at_own, binder, binds_once, end_source,
-    from_old, is_added, is_new, lands_ahead, lands_behind, loop_source, moved_third, order,
-    same_kind, shift_any, source_of, still_end, still_jump, still_label, still_lands, still_loop,
+    IsFine, Lie, Moves, Widens, apart, at_label, at_lop, at_own, binder, binds_once, end_source,
+    from_old, is_added, is_new, lands_ahead, lands_behind, lop_source, moved_third, order,
+    same_kind, shift_any, source_of, still_end, still_jump, still_label, still_lands, still_lop,
     was
-from Rattle.flat.specs.Passes.Inserting use MakesRoom, Searches, base, moved
+from Rattle.flat.specs.Passes.Inserting use MakesRom, Searches, base, moved
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at, op_found
 from Rattle.flat_ir.specs.Program use
-    AreBetween, IsLoop, IsOperand, IsShaped, Program, has_right_sides, has_third, has_true_class,
+    AreBetween, IsLop, IsOperand, IsShaped, Program, has_right_sides, has_third, has_true_class,
     is_frame_of, is_jump_to, is_label, is_silent, is_valid, kind_at, mentions, op_at, third
 from Rattle.flat_ir.types use Kind, Op
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ (old new : Program) (all : Searches) (op : Op) (room : MakesRoom all)
+mod _ (old new : Program) (all : Searches) (op : Op) (rom : MakesRom all)
     (classes : (index : ℕ) → (op_at new (all.shift index)).class ≡ (op_at old index).class) where
   any : (index : ℕ) → eqb (all.shift index) 0 ≡ eqb index 0
-  any = shift_any all room
+  any = shift_any all rom
 
   same_class : (kind : Kind)
       → let own = record op { kind = kind } in
@@ -55,7 +55,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Moves old new) where
   shift = it.all.shift
 
   is_later : (source : ℕ) → 0 < shift source → 0 < source
-  is_later source positive = grind_qf only (positive, order it.all it.room source 0, it.room.0)
+  is_later source positive = grind_qf only (positive, order it.all it.rom source 0, it.rom.0)
 
   pub same_classes : (index : ℕ) → (op_at new (shift index)).class ≡ (op_at old index).class
   same_classes index = ap (λ (op : Op). op.class) (it.outside index)
@@ -64,7 +64,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Moves old new) where
       → IsOperand old position index
       → IsOperand new (shift position) (shift index)
   still_operand position index (earlier, kind) =
-      (omega only (apart it.all it.room index position earlier), rw (same_kind it index) kind)
+      (omega only (apart it.all it.rom index position earlier), rw (same_kind it index) kind)
 
   pub fine_outside : (source : ℕ) → IsFine new (shift source) (moved it.all (op_at old source))
   fine_outside source =
@@ -73,28 +73,28 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Moves old new) where
         operands = λ positive.
             let (a, b, c) = shaped.operands_come_first source (is_later source positive) in
             (still_operand source _ a, still_operand source _ b,
-              rw (moved_third it.all it.room op) (still_operand source _ c));
+              rw (moved_third it.all it.rom op) (still_operand source _ c));
         is_valid = λ positive.
             let inside = is_later source positive in
-            still_valid old new it.all op it.room same_classes (shaped.are_valid source inside)
+            still_valid old new it.all op it.rom same_classes (shaped.are_valid source inside)
               λ has.
                 let within = is_inside old source λ never. cc only (rw never at has) in
                 let earlier : op.c < length old.ops =
                   grind_qf only (has, within, (shaped.operands_come_first source inside).2.0) in
-                omega only (it.size, apart it.all it.room op.c _ earlier);
+                omega only (it.size, apart it.all it.rom op.c _ earlier);
         bytes = λ kind narrow. same_kind it op.b ∙ shaped.bytes_meet_constants source kind narrow;
         class =
-            same_class old new it.all op it.room same_classes op.kind
+            same_class old new it.all op it.rom same_classes op.kind
             ∙ shaped.classes_are_true source;
         sides =
-            same_sides old new it.all op it.room same_classes op.kind
+            same_sides old new it.all op it.rom same_classes op.kind
               (ap (λ sides. sides op.c) it.floats)
             ∙ shaped.sides_are_right source;
       }
 
   pub has_any : (position : ℕ) → 0 < position → IsOperand new position 0
   has_any _ positive = (positive,
-      inr (inl (rw (it.room.0, op_found old 0 _ shaped.starts_with_any) at (same_kind it 0))))
+      inr (inl (rw (it.rom.0, op_found old 0 _ shaped.starts_with_any) at (same_kind it 0))))
 
   pub as_kind : {position : ℕ} (op : Op) (kind : Kind)
       → op.kind ≡ kind
@@ -126,11 +126,11 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
   abbrev up : ℕ → ℕ
   up = it.all.shift
 
-  lie : (a b : ℕ) → Lie it.all it.room a b
-  lie = order it.all it.room
+  lie : (a b : ℕ) → Lie it.all it.rom a b
+  lie = order it.all it.rom
 
   fine : (position : ℕ) → IsFine new position (op_at new position)
-  fine position = elim (source_of it.all it.room position) [
+  fine position = elim (source_of it.all it.rom position) [
     | was source place ↦ rw (place, it.outside source) (fine_outside shaped it source)
     | is_new start index inside place ↦
         rw (place, it.inside start index inside.1) (wide.parts start index inside.1).is_fine
@@ -140,14 +140,14 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
 
   same_silence : (source : ℕ) → is_silent (op_at new (up source)) ≡ is_silent (op_at old source)
   same_silence source =
-      rw (it.outside source) (grind_qf only (shift_any it.all it.room (op_at old source).a))
+      rw (it.outside source) (grind_qf only (shift_any it.all it.rom (op_at old source).a))
 
   still_between : (kind : Kind) (from to : ℕ)
       → (is_added kind ≡ false) × (is_added (kind_at old to) ≡ false)
       → AreBetween old kind from to
       → AreBetween new kind (up from) (up to)
   still_between kind from to (other, last) among between after before =
-      elim (source_of it.all it.room between) [
+      elim (source_of it.all it.rom between) [
         | was source place ↦
             rw (place, same_silence source, same_kind it source)
               (among source (omega only (place, after, lie from source))
@@ -155,7 +155,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
         | is_new start index inside place ↦
             let solid = wide.starts start (omega only inside.1) in
             let elsewhere : ¬ (to ≡ start) = λ same. cc only (rw same at last, solid.kind.0) in
-            let fits = apart it.all it.room 0 start inside.0 in
+            let fits = apart it.all it.rom 0 start inside.0 in
             elim (among start (omega only (place, after, inside, fits, lie from start))
               (omega only (place, before, elsewhere, fits, lie start to))) [
                 | inl silent ↦ absurd (cc only (silent, solid.is_loud))
@@ -171,20 +171,20 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
         (among (up between) (omega only (after, lie from between))
           (omega only (before, lie between to)))
 
-  -- ## Loops
+  -- ## Lops
 
-  loop_was : (name from to : ℕ)
-      → IsLoop new name from to
-      → (a : ℕ) × (b : ℕ) × (from ≡ up a) × (to ≡ up b) × IsLoop old name a b
-  loop_was name from to loop =
-      let (a, here, starts) = loop_source shaped wide name from loop.starts in
-      let (b, there, ends) = end_source shaped wide name to loop.ends in
+  lop_was : (name from to : ℕ)
+      → IsLop new name from to
+      → (a : ℕ) × (b : ℕ) × (from ≡ up a) × (to ≡ up b) × IsLop old name a b
+  lop_was name from to lop =
+      let (a, here, starts) = lop_source shaped wide name from lop.starts in
+      let (b, there, ends) = end_source shaped wide name to lop.ends in
       (a, b, here, there, record { starts = starts; ends = ends })
 
-  loop_is : (name a b : ℕ) → IsLoop old name a b → IsLoop new name (up a) (up b)
-  loop_is name a b loop = record {
-    starts = still_loop it name a ∙ loop.starts;
-    ends = still_end it name b ∙ loop.ends;
+  lop_is : (name a b : ℕ) → IsLop old name a b → IsLop new name (up a) (up b)
+  lop_is name a b lop = record {
+    starts = still_lop it name a ∙ lop.starts;
+    ends = still_end it name b ∙ lop.ends;
   }
 
   -- An old jump's label is an old one.
@@ -202,7 +202,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
       → (source : ℕ) × (kind_at old source ≡ Kind.Frame)
         × ((op_at old source).c ≡ (op_at new position).c)
         × ((op_at old source).d ≡ (op_at new position).d)
-  frame_source position kind = elim (source_of it.all it.room position) [
+  frame_source position kind = elim (source_of it.all it.rom position) [
     | was source place ↦
         let was_kind = sym (same_kind it source) ∙ rw place at kind in
         (source, was_kind, rw (place, it.outside source, was_kind) refl,
@@ -216,35 +216,35 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
   pub data Landing (from start name : ℕ) : Type 0 where
     ahead : (to : ℕ)
         → (from < to) × (is_label name (op_at new to) ≡ true)
-        → ((outer a b : ℕ) → IsLoop old outer a b → (up a < to) × (to < up b) → a < start)
+        → ((outer a b : ℕ) → IsLop old outer a b → (up a < to) × (to < up b) → a < start)
         → Landing from start name
-    behind : (a b : ℕ) → IsLoop old name a b → (a < start) × (start < b) → Landing from start name
+    behind : (a b : ℕ) → IsLop old name a b → (a < start) × (start < b) → Landing from start name
 
   landing : (name start index : ℕ)
       → index < it.all.len start
       → is_jump_to name (it.all.op start index) ≡ true
       → Landing (base it.all start + index) start name
   landing name start index inside is_jump =
-      let fits = apart it.all it.room 0 start (wide.starts start (omega only inside)).is_inside.0 in
+      let fits = apart it.all it.rom 0 start (wide.starts start (omega only inside)).is_inside.0 in
       elim ((wide.parts start index inside).aims name is_jump) [
         | at_label to (later, is_it) stays ↦
-            ahead (up to) (omega only (inside, fits, apart it.all it.room start to later),
+            ahead (up to) (omega only (inside, fits, apart it.all it.rom start to later),
                 still_label it name to ∙ is_it)
-              λ outer a b loop within.
-                stays outer a b loop (omega only (within, lie a to, lie to b))
+              λ outer a b lop within.
+                stays outer a b lop (omega only (within, lie a to, lie to b))
         | at_own later (within, is_it) stays ↦
             let owner = it.all.owner name in
             let solid = wide.starts owner (omega only within) in
-            let room = apart it.all it.room 0 owner solid.is_inside.0 in
+            let rom = apart it.all it.rom 0 owner solid.is_inside.0 in
             ahead (base it.all owner + it.all.landing name)
-              (grind_qf only (later, inside, within, fits, room, lie start owner),
+              (grind_qf only (later, inside, within, fits, rom, lie start owner),
                 rw (it.inside owner _ within) is_it)
-              λ outer a b loop among.
+              λ outer a b lop among.
                 let other : ¬ (owner ≡ b) =
-                  λ same. grind_qf only (rw same at solid.kind.0, loop.ends) in
-                stays outer a b loop
-                  (omega only (among, within, room, other, lie a owner, lie owner b))
-        | at_loop first end loop within ↦ behind first end loop within
+                  λ same. grind_qf only (rw same at solid.kind.0, lop.ends) in
+                stays outer a b lop
+                  (omega only (among, within, rom, other, lie a owner, lie owner b))
+        | at_lop first end lop within ↦ behind first end lop within
       ]
 
   pub is_shaped : IsShaped new
@@ -254,8 +254,8 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
     starts_with_any =
         let found = op_found old 0 _ shaped.starts_with_any in
         let some_ops = is_inside old 0 λ never. cc only (rw found at never) in
-        listed_at new 0 (omega only (it.size, apart it.all it.room 0 _ some_ops))
-        ∙ ap some (rw (it.room.0, found, it.room.0) at (it.outside 0));
+        listed_at new 0 (omega only (it.size, apart it.all it.rom 0 _ some_ops))
+        ∙ ap some (rw (it.rom.0, found, it.rom.0) at (it.outside 0));
     operands_come_first = λ position. (fine position).operands;
     are_valid = λ position. (fine position).is_valid;
     bytes_meet_constants = λ position. (fine position).bytes;
@@ -274,7 +274,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
         (up from, omega only (place, earlier, lie from source),
           rw place (still_between Kind.Incoming from source (refl, rw was_kind refl) among),
           elim opens [
-            | inl none_before ↦ inl (rw none_before it.room.0)
+            | inl none_before ↦ inl (rw none_before it.rom.0)
             | inr call ↦ inr (same_kind it from ∙ call)
           ]);
     words_go_last = λ position kind.
@@ -291,7 +291,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
           (shaped.keys_differ a b (omega only (here, there, earlier, lie a b))
             (sym (same_kind it a) ∙ rw here at kinds.0, sym (same_kind it b) ∙ rw there at kinds.1)
             (were_between Kind.Outgoing a b (rw (here, there) at among)));
-    jumps_land = λ name from is_jump. elim (source_of it.all it.room from) [
+    jumps_land = λ name from is_jump. elim (source_of it.all it.rom from) [
       | was source place ↦
           let (to, found) =
             shaped.jumps_land name source (sym (still_jump it name source) ∙ rw place at is_jump) in
@@ -301,20 +301,20 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
             (rw (place, it.inside start index inside.1) at is_jump)) [
               | ahead to (later, is_it) _ ↦
                   (to, lands_ahead shaped wide from name to (rw place later) is_it)
-              | behind a b loop within ↦ (up a,
+              | behind a b lop within ↦ (up a,
                   lands_behind shaped wide from name (up a)
-                    (omega only (place, apart it.all it.room a start within.0))
-                    (loop_is name a b loop).starts)
+                    (omega only (place, apart it.all it.rom a start within.0))
+                    (lop_is name a b lop).starts)
             ]
     ];
-    loops_have_one_way_in = λ outer begin end name from to loop is_jump is_it within.
-        let (a, b, here, there, was_loop) = loop_was outer begin end loop in
-        elim (source_of it.all it.room from) [
+    lops_have_one_way_in = λ outer begin end name from to lop is_jump is_it within.
+        let (a, b, here, there, was_lop) = lop_was outer begin end lop in
+        elim (source_of it.all it.rom from) [
           | was source place ↦
               let was_jump = sym (still_jump it name source) ∙ rw place at is_jump in
               let (spot, at, was_label) = label_was name source to was_jump is_it in
               omega only (here, place, lie a source,
-                shaped.loops_have_one_way_in outer a b name source spot was_loop was_jump was_label
+                shaped.lops_have_one_way_in outer a b name source spot was_lop was_jump was_label
                   (omega only (here, there, at, within, lie a spot, lie spot b)))
           | is_new start index inside place ↦
               elim (landing name start index inside.1
@@ -322,54 +322,54 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
                   | ahead spot (_, also) stays ↦
                       let same = binds_once shaped wide name spot to (inl also) (inl is_it) in
                       omega only (here, place,
-                        apart it.all it.room a start
-                          (stays outer a b was_loop (rw (same, ← here, ← there) within)))
+                        apart it.all it.rom a start
+                          (stays outer a b was_lop (rw (same, ← here, ← there) within)))
                   | behind c d other _ ↦
-                      let starts = (loop_is name c d other).starts in
+                      let starts = (lop_is name c d other).starts in
                       let same = binds_once shaped wide name (up c) to (inr starts) (inl is_it) in
                       absurd (grind_qf only (rw same at starts, is_it))
                 ]
         ];
     binds_once = binds_once shaped wide;
-    loops_end = λ name begin is_it.
-        let (a, here, starts) = loop_source shaped wide name begin is_it in
-        let (b, loop) = shaped.loops_end name a starts in (up b, rw here (loop_is name a b loop));
+    lops_end = λ name begin is_it.
+        let (a, here, starts) = lop_source shaped wide name begin is_it in
+        let (b, lop) = shaped.lops_end name a starts in (up b, rw here (lop_is name a b lop));
     ends_once = λ name end is_it.
         let (b, there, ends) = end_source shaped wide name end is_it in
-        let (a, loop, earlier, only) = shaped.ends_once name b ends in
-        (up a, rw there (loop_is name a b loop), omega only (there, earlier, lie a b),
+        let (a, lop, earlier, only) = shaped.ends_once name b ends in
+        (up a, rw there (lop_is name a b lop), omega only (there, earlier, lie a b),
           λ other also.
             let (c, place, also_ends) = end_source shaped wide name other also in
             place ∙ ap up (only c also_ends) ∙ sym there);
-    loops_nest = λ outer inner begin end inner_begin inner_end loop other earlier.
-        let (a, b, here, there, was_loop) = loop_was outer begin end loop in
+    lops_nest = λ outer inner begin end inner_begin inner_end lop other earlier.
+        let (a, b, here, there, was_lop) = lop_was outer begin end lop in
         let (c, d, inner_here, inner_there, was_other) =
-          loop_was inner inner_begin inner_end other in
+          lop_was inner inner_begin inner_end other in
         omega only (here, there, inner_here, inner_there, lie b c, lie d b,
-          shaped.loops_nest outer inner a b c d was_loop was_other
+          shaped.lops_nest outer inner a b c d was_lop was_other
             (omega only (here, inner_here, earlier, lie a c)));
-    jumps_stay_inside = λ name begin end from loop is_jump.
-        let (a, b, here, there, was_loop) = loop_was name begin end loop in
-        elim (source_of it.all it.room from) [
+    jumps_stay_inside = λ name begin end from lop is_jump.
+        let (a, b, here, there, was_lop) = lop_was name begin end lop in
+        elim (source_of it.all it.rom from) [
           | was source place ↦ omega only (here, there, place, lie a source, lie source b,
-              shaped.jumps_stay_inside name a b source was_loop
+              shaped.jumps_stay_inside name a b source was_lop
                 (sym (still_jump it name source) ∙ rw place at is_jump))
           | is_new start index inside place ↦
               elim (landing name start index inside.1
                 (rw (place, it.inside start index inside.1) at is_jump)) [
                   | ahead spot (_, also) _ ↦
                       let same =
-                        binds_once shaped wide name spot begin (inl also) (inr loop.starts) in
-                      absurd (grind_qf only (rw same at also, loop.starts))
+                        binds_once shaped wide name spot begin (inl also) (inr lop.starts) in
+                      absurd (grind_qf only (rw same at also, lop.starts))
                   | behind c d other within ↦
                       let first =
-                        shaped.binds_once name a c (inr was_loop.starts) (inr other.starts) in
-                      let (_, _, _, only) = shaped.ends_once name b was_loop.ends in
+                        shaped.binds_once name a c (inr was_lop.starts) (inr other.starts) in
+                      let (_, _, _, only) = shaped.ends_once name b was_lop.ends in
                       omega only (here, there, place, inside, first, only d other.ends, within,
-                        lie a start, lie start b, apart it.all it.room 0 start inside.0)
+                        lie a start, lie start b, apart it.all it.rom 0 start inside.0)
                 ]
         ];
-    jumps_go_forward = λ name from to is_jump is_it. elim (source_of it.all it.room from) [
+    jumps_go_forward = λ name from to is_jump is_it. elim (source_of it.all it.rom from) [
       | was source place ↦
           let was_jump = sym (still_jump it name source) ∙ rw place at is_jump in
           let (spot, at, was_label) = label_was name source to was_jump is_it in
@@ -382,7 +382,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {it : Moves old new} (wide : W
                   omega only
                     (place, later, binds_once shaped wide name spot to (inl also) (inl is_it))
               | behind c d other _ ↦
-                  let starts = (loop_is name c d other).starts in
+                  let starts = (lop_is name c d other).starts in
                   let same = binds_once shaped wide name (up c) to (inr starts) (inl is_it) in
                   absurd (grind_qf only (rw same at starts, is_it))
             ]

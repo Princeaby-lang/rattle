@@ -27,12 +27,12 @@ impl El<'_, '_> {
             // (a term that was tried and kept is not undone for a late no)
             let kept = (self.standing(cx).in_a_try as usize).checked_sub(1);
             return Err(match kept.is_some_and(|it| self.tasks.kept[it]) {
-                true => self.for_good(met, heard),
+                true => self.for_god(met, heard),
                 false => self.refused(met, heard),
             });
         };
         if heard.rank == No::STANDS {
-            return Err(self.for_good(met, heard));
+            return Err(self.for_god(met, heard));
         }
         let (lists, no) = (
             &self.tasks.lists[k],
@@ -45,14 +45,14 @@ impl El<'_, '_> {
         let (text, _, from) = at.map_or(all, |at| lists.entries[at]);
         let beside = if lists.dropped { text } else { lists.call };
         let lifted = self.has_lifted_a_form(lists.begun.forms, beside);
-        let in_vain = self.standing(cx).proves && no.looked && !heard.broke_off;
+        let in_vain = self.standing(cx).proves && no.loked && !heard.broke_off;
         let it = Passed {
             lists: k,
             entry,
             met: met.clone(),
             lifted,
             whole: lifted || in_vain,
-            in_a_proof: self.is_final(heard.answer),
+            in_a_prof: self.is_final(heard.answer),
             heard,
         };
         if self.might_turn(&it, text)
@@ -60,7 +60,7 @@ impl El<'_, '_> {
             || self.is_a_ceiling_that_stops(&it)
             || self.decide_outside(k)
         {
-            return Err(self.for_good(met, it.heard));
+            return Err(self.for_god(met, it.heard));
         }
         // (an instance that is not found yet may hang on the missing term)
         for b in (from..self.mark().blanks).map(BlankId) {
@@ -117,12 +117,12 @@ impl El<'_, '_> {
         self.levels_hold(from)?;
         match self.nothing_waits_since(from) {
             true => Ok(()),
-            false => Err(self.for_good(&first.met, first.heard.clone())),
+            false => Err(self.for_god(&first.met, first.heard.clone())),
         }
     }
 
     /// The no may become a yes when something is written out.
-    fn might_turn(&mut self, it: &Passed, entry: TmId) -> bool {
+    fn might_turn(&mut self, it: &Passed, entry: TmId) -> bol {
         let (lists, no) = (
             &self.tasks.lists[it.lists],
             &self.tasks.nos[it.heard.answer as usize].0,
@@ -131,11 +131,11 @@ impl El<'_, '_> {
         let gone = matches!(it.heard.open, Some(On::Blank(b)) if self.role(b) == Role::Dropped);
         let outside = |on| !lists.tried || self.is_older(lists.begun.mark, on);
         !gone && (it.heard.open.is_some_and(outside) || !lists.tried && no.is_for_now())
-            || it.in_a_proof && !self.is_passed_in_a_proof(it, entry)
+            || it.in_a_prof && !self.is_passed_in_a_prof(it, entry)
     }
 
     /// The terms of s4 R4.13.8 that can be judged before the lists end.
-    fn is_passed_in_a_proof(&mut self, it: &Passed, entry: TmId) -> bool {
+    fn is_passed_in_a_prof(&mut self, it: &Passed, entry: TmId) -> bol {
         let lists = &self.tasks.lists[it.lists];
         let (call, cx, begun) = (lists.call, lists.cx, lists.begun);
         let apart = |pair: &[TmId]| match self.tree[pair[0]] {
@@ -163,7 +163,7 @@ impl El<'_, '_> {
             && (lists.goal).is_some_and(|goal| self.no_value_turns_on(cx, goal))
     }
 
-    fn is_a_form_or_a_row(&self, t: TmId) -> bool {
+    fn is_a_form_or_a_row(&self, t: TmId) -> bol {
         match self.tree[t] {
             Text::Call(call) => (self.tactic_of(call))
                 .is_some_and(|it| matches!(it.form, Form::FirstOf | Form::OrElse)),
@@ -172,7 +172,7 @@ impl El<'_, '_> {
     }
 
     /// To go on would pass a hole in `beside`, or what is not admitted, or leave text unread where all has to be read.
-    fn would_hide_text(&self, it: &Passed, beside: TmId) -> bool {
+    fn would_hide_text(&self, it: &Passed, beside: TmId) -> bol {
         let lists = &self.tasks.lists[it.lists];
         let mut unread = self.tasks.not_read.iter().skip(lists.begun.not_read);
         self.has_a_hole(beside)
@@ -181,7 +181,7 @@ impl El<'_, '_> {
     }
 
     /// With more steps the inner call might serve, and the outer call could not have served as it is written.
-    fn is_a_ceiling_that_stops(&self, it: &Passed) -> bool {
+    fn is_a_ceiling_that_stops(&self, it: &Passed) -> bol {
         let lists = &self.tasks.lists[it.lists];
         // (there the row itself may be gone past)
         let passes = lists.nested || self.standing(lists.cx).tried;
@@ -206,12 +206,12 @@ impl El<'_, '_> {
     }
 
     /// The lists, or their call's work, have solved what was open before them.
-    pub(super) fn have_decided_outside(&self, k: usize) -> bool {
+    pub(super) fn have_decided_outside(&self, k: usize) -> bol {
         (self.tasks.lists[k].watched).is_some_and(|it| self.has_moved_outside(it))
     }
 
     /// The same, asked by work in the lists; or the entry that is being read cannot end without that.
-    fn decide_outside(&mut self, k: usize) -> bool {
+    fn decide_outside(&mut self, k: usize) -> bol {
         let Lists {
             watched, reading, ..
         } = self.tasks.lists[k];
@@ -220,7 +220,7 @@ impl El<'_, '_> {
     }
 
     /// A comparison since the mark waits for what was open before the lists.
-    fn need_outside(&self, k: usize, from: Mark) -> bool {
+    fn need_outside(&self, k: usize, from: Mark) -> bol {
         let begun = self.tasks.lists[k].begun.mark;
         let outside = |&on: &On| self.is_older(begun, on);
         let mut all = self.still_waiting(from).into_iter();
@@ -251,7 +251,7 @@ impl El<'_, '_> {
         let tried = refused && !self.tasks.lists[k].dropped;
         if tried && found.is_ok() && self.need_outside(k, from) {
             let first = self.first_no(k).expect("it was passed").clone();
-            found = Err(self.for_good(&first.met, first.heard));
+            found = Err(self.for_god(&first.met, first.heard));
         }
         match found {
             Ok(it) => self.keep_trial(trial).map(|()| it),
@@ -282,7 +282,7 @@ impl El<'_, '_> {
     }
 
     /// Whether a no was passed in the entry around, in this text or before it.
-    pub fn has_ended_before(&self, cx: Cx, e: TmId) -> bool {
+    pub fn has_ended_before(&self, cx: Cx, e: TmId) -> bol {
         // (by the tree, since a host gives its texts any places)
         self.passed_around(cx).any(|it| {
             let first =
@@ -292,13 +292,13 @@ impl El<'_, '_> {
     }
 
     /// A no was passed in its own lists, so it can give no term.
-    pub(in crate::task) fn is_gone_past(&self, met: &Met) -> bool {
+    pub(in crate::task) fn is_gone_past(&self, met: &Met) -> bol {
         met.lists != 0 && self.first_no(met.place()).is_some()
     }
 
     /// A no was passed in the call's entry, and it lacks its goal or the missing term. But what it still lacks from outside lists that have
     /// ended it has to name.
-    pub(in crate::task) fn goes_into_no_term(&mut self, met: &Met) -> bool {
+    pub(in crate::task) fn goes_into_no_term(&mut self, met: &Met) -> bol {
         if self.has_ended(met.cx).is_none() {
             return false;
         }
@@ -308,7 +308,7 @@ impl El<'_, '_> {
     }
 
     /// It is a placeholder, or waits for one.
-    pub(super) fn hangs_on_no_term(&self, on: On) -> bool {
+    pub(super) fn hangs_on_no_term(&self, on: On) -> bol {
         let (mut work, mut seen) = (vec![on], antt_values::Set::default());
         while let Some(on) = work.pop() {
             if let (On::Blank(b), true) = (on, seen.insert(on)) {
@@ -322,15 +322,15 @@ impl El<'_, '_> {
     }
 
     /// The nearest lists around go into no term.
-    pub(in crate::task) fn is_dropped(&self, cx: Cx) -> bool {
+    pub(in crate::task) fn is_dropped(&self, cx: Cx) -> bol {
         (self.lists_around(cx)).is_some_and(|k| self.tasks.lists[k].dropped)
     }
 
     /// What work on `text` waits for will not come. `unread`: where the text stands, if it is yet to be read; after a no in its entry
     /// only what is open outside the lists may still tell it something.
-    pub fn waits_in_vain(&self, on: On, text: Option<TmId>, unread: Option<Cx>) -> bool {
+    pub fn waits_in_vain(&self, on: On, text: Option<TmId>, unread: Option<Cx>) -> bol {
         let never = matches!(on, On::Blank(b) if self.tasks.in_vain.contains_key(&b));
-        let is = |such: fn(Text) -> bool| text.is_some_and(|t| such(self.tree[t]));
+        let is = |such: fn(Text) -> bol| text.is_some_and(|t| such(self.tree[t]));
         let ended = || {
             let ended = unread.and_then(|cx| self.has_ended(cx));
             ended.is_some_and(|it| !self.is_older(it, on)) && !is(|t| matches!(t, Text::Call(_)))
@@ -355,7 +355,7 @@ impl El<'_, '_> {
     }
 
     /// An inner call that goes by the hypotheses has served. `closed`: it was handed nothing open.
-    pub(in crate::task) fn went_by_the_hypotheses(&mut self, k: usize, met: &Met, closed: bool) {
+    pub(in crate::task) fn went_by_the_hypotheses(&mut self, k: usize, met: &Met, closed: bol) {
         let proves = |it: crate::Goal| is_a_statement_at_sight(self.m, met.cx.k, it.ty);
         let settled =
             closed && met.goal.is_some_and(proves) && self.variables_wait_for(met).is_none();
@@ -363,7 +363,7 @@ impl El<'_, '_> {
     }
 
     /// The call waits in dropped lists for a blank that only the match of the outer call could have solved.
-    pub(in crate::task) fn waited_for_a_match(&mut self, met: &Met) -> bool {
+    pub(in crate::task) fn waited_for_a_match(&mut self, met: &Met) -> bol {
         let Some(k) = self.lists_around(met.cx) else {
             return false;
         };
@@ -372,7 +372,7 @@ impl El<'_, '_> {
     }
 
     /// The terms of s4 R4.13.8 that are judged when the lists have ended, but for the blanks of their entries.
-    pub(super) fn drop_nothing_of_weight(&mut self, k: usize) -> bool {
+    pub(super) fn drop_nothing_of_weight(&mut self, k: usize) -> bol {
         let lists = &self.tasks.lists[k];
         let last_term = |it: &Passed| it.met.args.iter().any(|it| matches!(it, Arg::Rest));
         let mut blanks = (lists.begun.mark.blanks..self.mark().blanks).map(BlankId);
@@ -386,14 +386,14 @@ impl El<'_, '_> {
 
     /// The text is passed over with a note, unless a no was passed on terms that forbid it. `compared`: a check goes with it that needs
     /// no missing term.
-    pub fn leave_undone(&mut self, cx: Cx, text: TmId, compared: bool) -> Res {
+    pub fn leave_undone(&mut self, cx: Cx, text: TmId, compared: bol) -> Res {
         let stands = |it: &&Passed| {
             let for_now = || self.tasks.nos[it.heard.answer as usize].0.is_for_now();
             (it.whole || compared && (!self.sketch || for_now()))
                 && self.holds_text(self.tasks.lists[it.lists].call, text)
         };
         if let Some(it) = self.tasks.passed.iter().find(stands).cloned() {
-            return Err(self.for_good(&it.met, it.heard));
+            return Err(self.for_god(&it.met, it.heard));
         }
         let since = (self.lists_around(cx)).map_or([0; 2], |k| self.tasks.lists[k].begun.read);
         self.pass_over_all(text, since, Rule::NeedsACall);

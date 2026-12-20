@@ -24,7 +24,7 @@ fn a_call_that_has_no_goal() {
                 "code": "tactic-call-ended-by-an-option-has-no-goal",
                 "tactic": bare("search"),
                 "options": [{ "word": "depth", "number": 7 }],
-                "took": 0,
+                "tok": 0,
                 "longest": "L",
             }),
         ),
@@ -36,17 +36,17 @@ fn a_call_that_has_no_goal() {
         (
             &at("search p"),
             "search p",
-            json!({ "code": "tactic-that-could-take-fewer-has-no-goal", "tactic": bare("search"), "took": 1, "shorter": "" }),
+            json!({ "code": "tactic-that-could-take-fewer-has-no-goal", "tactic": bare("search"), "tok": 1, "shorter": "" }),
         ),
         (
             &at("rw p"),
             "rw p",
-            json!({ "code": "tactic-that-could-take-more-has-no-goal", "tactic": bare("rw"), "took": 1 }),
+            json!({ "code": "tactic-that-could-take-more-has-no-goal", "tactic": bare("rw"), "tok": 1 }),
         ),
         (
             &at("rw p zero"),
             "rw p zero",
-            json!({ "code": "tactic-that-could-take-fewer-has-no-goal", "tactic": bare("rw"), "took": 2, "shorter": "L" }),
+            json!({ "code": "tactic-that-could-take-fewer-has-no-goal", "tactic": bare("rw"), "tok": 2, "shorter": "L" }),
         ),
     ]);
 }
@@ -56,7 +56,7 @@ fn a_call_that_has_no_goal() {
 fn what_a_call_that_has_no_goal_is_told() {
     const NOWHERE: &str = "can only be checked against a known type, and nothing at this position supplies one (as the head of an application, or as the value of a `let` with no type, it has none)";
     const TAKES: &str =
-        "A call takes the items after it for as long as it has a place for them: this one took";
+        "A call takes the items after it for as long as it has a place for them: this one tok";
     const IN_PARENTHESES: &str = "if an item after the call belongs to its list, put it inside the list's parentheses, as in `rw (f x, g) t` or `omega (h, f x)`";
     for (call, told) in [
         (

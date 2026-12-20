@@ -14,7 +14,7 @@ use X86.Config.Feature.{
   pku, ptwrite, sse, sse2, syscall, wbnoinvd, xfd, xsave,
 }
 use X86.Init.{
-  Bool, Fin, List, Nat, Option, [], addNat, eqBits, eqBool, eqNat, false, modNat, suc, true, !◌,
+  Bol, Fin, List, Nat, Option, [], addNat, eqBits, eqBol, eqNat, false, modNat, suc, true, !◌,
   ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌+◌, ◌==◌, ◌>>>◌, ◌^◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≤◌,
 }
 use X86.Msr.MsrSwitch
@@ -39,26 +39,26 @@ pub record UserConfig : Type 0 where
   pub lastCore : Nat
   pub cfg : Config (suc lastCore)
   -- XSAVE and the registers that need it, such as those of AVX, may be used.
-  pub osxsave : Bool
+  pub osxsave : Bol
   -- RDTSC and RDTSCP may be used.
-  pub rdtsc : Bool
+  pub rdtsc : Bol
   -- RDFSBASE and its relatives may be used.
-  pub fsgsbase : Bool
+  pub fsgsbase : Bol
   -- Locking the bus may cause a debug trap.
-  pub busLockDetect : Bool
+  pub busLockDetect : Bol
   -- Five-level paging is on.
-  pub la57 : Bool
+  pub la57 : Bol
   -- Linear-address-space separation may be on.
-  pub lass : Bool
+  pub lass : Bol
   -- The GDT lies where Linux puts it, with its descriptors for user code. False says nothing.
-  pub linuxGdt : Bool
+  pub linuxGdt : Bol
   -- The register files that are enabled.
   pub xcr0 : Xcr0
   -- The bits of platform MSRs known not to change, such as the one that permits CPUID.
   pub fixedMsr : Bits 32 → Option FixedBits
 
 -- `v` may be read from the register.
-unfoldable pub admitsMsr : (h : UserConfig) (index : Bits 32) (v : Option (Bits 64)) → Bool
+unfoldable pub admitsMsr : (h : UserConfig) (index : Bits 32) (v : Option (Bits 64)) → Bol
 admitsMsr h index v =
     Option.all (λ x. Option.any (λ w. w &&& x.mask == x.value &&& x.mask) v) (h.fixedMsr index)
 
@@ -79,7 +79,7 @@ featureLeaves cpu subleaf =
     ∷ CpuidResult-without (CpuModel-addressLeaf cpu) wbnoinvd
     ∷ record {
       eax = 0 # 32;
-      ebx = Bits.ofBool 32 (CpuModel-reports cpu ptwrite);
+      ebx = Bits.ofBol 32 (CpuModel-reports cpu ptwrite);
       ecx = 0 # 32;
       edx = 0 # 32;
     }
@@ -92,7 +92,7 @@ coreType cpu =
     [ (CpuModel-modelLeaf cpu).eax, (cpu.cpuid 0x1A 0).eax, (cpu.cpuid 0x80000026 0).ebx >>> 24 ]
 
 -- Switch `x` is off on processor `j`: the MSR is missing, or known to hold the other value.
-unfoldable pub unrestricted : (h : UserConfig) (j : Fin (suc h.lastCore)) (x : MsrSwitch) → Bool
+unfoldable pub unrestricted : (h : UserConfig) (j : Fin (suc h.lastCore)) (x : MsrSwitch) → Bol
 unrestricted h j x =
     let index = Bits.ofNat 32 x.reg in
     (h.cfg.cpu j).lacksMsr index
@@ -103,7 +103,7 @@ unrestricted h j x =
 abbrev pub tileConfigEnd : Nat
 tileConfigEnd = 2816
 
--- The setup could be a real machine as Linux sets it up, with processors that look alike.
+-- The setup could be a real machine as Linux sets it up, with processors that lok alike.
 pub record Valid (h : UserConfig) (e : Evidence) : Type 0 where
   pub config : Config-Valid h.cfg e
   pub features : Supports h requiredFeatures
@@ -147,7 +147,7 @@ unfoldable pub idtBase : Nat
 idtBase = 0xFFFFFE0000000000
 
 -- A table of segment descriptors (GDT) starts a later page in the 512 GiB from there.
-unfoldable pub isGdtBase : (a : Nat) → Bool
+unfoldable pub isGdtBase : (a : Nat) → Bol
 isGdtBase a = a % pageBytes == 0 && idtBase <ᵇ a && a <ᵇ idtBase + 2 ^ 39
 
 -- Protection, paging, caches, alignment checks and the floating-point unit are on.
@@ -155,7 +155,7 @@ abbrev pub userCr0 : Cr0
 userCr0 = Cr0-ofBits (0x80050033 # 64)
 
 -- The value of XFD: tile data (component 18) is disabled for a thread that does not have it.
-abbrev pub xfdValue : (h : UserConfig) (hasTiles : Bool) → Bits 64
+abbrev pub xfdValue : (h : UserConfig) (hasTiles : Bol) → Bits 64
 xfdValue h hasTiles = Bits.ofFlags 64 [ (18, h.xcr0.tiledata && ! hasTiles) ]
 
 -- The kernel's registers while user code runs. Those not named may hold anything.
@@ -166,7 +166,7 @@ pub record UserMode (h : UserConfig) (r : SystemRegs) : Type 0 where
   pub sse : (r.cr4.osfxsr && r.cr4.osxmmexcpt) ≡ true
   pub osxsave : r.cr4.osxsave ≡ h.osxsave
   pub xcr0 : (r.xcr0 ≡ h.xcr0) × (r.cr4.pke ≡ h.xcr0.pkru)
-  pub xfd : (hasTiles : Bool) × (r.xfd ≡ xfdValue h hasTiles)
+  pub xfd : (hasTiles : Bol) × (r.xfd ≡ xfdValue h hasTiles)
   pub tsd : r.cr4.tsd ≡ ! h.rdtsc
   pub fsgsbase : r.cr4.fsgsbase ≡ h.fsgsbase
   pub busLockDetect : r.debug.debugCtl.bld ≡ true → h.busLockDetect ≡ true
@@ -190,5 +190,5 @@ pub record UserMode (h : UserConfig) (r : SystemRegs) : Type 0 where
   pub lstar : (Bits.field r.lstar 47 17 == 0x1FFFF && r.lstar != r.sysenter.rip) ≡ true
 
 -- `UserMode` for a thread that has tile data or not, if that is known.
-abbrev pub ThreadMode : (h : UserConfig) (hasTiles : Option Bool) (r : SystemRegs) → Type 0
+abbrev pub ThreadMode : (h : UserConfig) (hasTiles : Option Bol) (r : SystemRegs) → Type 0
 ThreadMode h hasTiles r = UserMode h r × (Option.all (λ y. r.xfd == xfdValue h y) hasTiles ≡ true)

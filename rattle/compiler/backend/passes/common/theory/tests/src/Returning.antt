@@ -3,7 +3,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleBehavior.Behavior use Allows, Behavior, HangingCalls, IsSafe, Shows, Status
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Behavior use IsRunning, keeps_safety, keeps_termination
+from RattleBehavior.Profs.Behavior use IsRunning, keeps_safety, keeps_termination
 from RattleBehaviorTests.Starting use IsFirst, IsFresh, world_from
 from RattleDenotation.Operations use abort, await_reply, call, for_frame, on_world, reserve
 from RattleDenotation.Platform use Event
@@ -24,13 +24,13 @@ from RattleMachine.Machine use
     halts, has_returned, is_asleep, moves, pauses, returned, running, schedules, wakes_up
 from RattleMachine.Thread use Thread, at_node, calls, reserves, returns
 from RattleMachine.World use World
-from RattleMachineTests.Run use ScriptCaller, at_root, callers_of, thread_of
+from RattleMachineTests.Run use ScriptCaller, at_rot, callers_of, thread_of
 from RattleMachineTests.Script use Script, no_scripts, op_script, ret_script, scripted_enter
-from RattleMirOptimizer.Proofs.Programs.Theorem use from_now_on, source_of
+from RattleMirOptimizer.Profs.Programs.Theorem use from_now_on, source_of
 from RattleTrees.Node use fault, op, ret
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use pure, root
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use pure, rot
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -79,11 +79,11 @@ mod _ (code : List (ℕ × Function)) where
   abbrev Returns : (steps : ℕ) → Thread → Type 0
   Returns (suc n) (at_node (op (inr (call callee values result)) next) callers) =
       Returns n
-        (at_node (root (enter (on_linux code) (call callee values result))) (next ∷ callers))
+        (at_node (rot (enter (on_linux code) (call callee values result))) (next ∷ callers))
   Returns (suc n) (at_node (op (inl (reserve for_frame)) next) callers) =
-      Returns n (at_node (root (next tt)) callers)
+      Returns n (at_node (rot (next tt)) callers)
   Returns (suc n) (at_node (ret value) (caller ∷ callers)) =
-      Returns n (at_node (root (caller value)) callers)
+      Returns n (at_node (rot (caller value)) callers)
   Returns (suc _) (at_node (ret value) []) = seven ≡ value
   Returns _ _ = ⊥
 
@@ -106,15 +106,15 @@ mod _ (code : List (ℕ × Function)) where
   by_script (suc n) (op_script (inr (call callee values result)) next) callers p =
       let it =
         scripted_enter (on_linux code) (no_scripts (on_linux code)) (call callee values result) in
-      at_root (Returns (suc n)) _ _ (
-        subst (λ tree. Returns n (at_node (root tree) (callers_of (next ∷ callers))))
+      at_rot (Returns (suc n)) _ _ (
+        subst (λ tree. Returns n (at_node (rot tree) (callers_of (next ∷ callers))))
           (it.denotes tt) (by_script n it.script (next ∷ callers) p))
   by_script (suc n) (op_script (inl (reserve for_frame)) next) callers p =
-      at_root (Returns (suc n)) _ _ (by_script n (next tt) callers p)
+      at_rot (Returns (suc n)) _ _ (by_script n (next tt) callers p)
   by_script (suc n) (ret_script value) (caller ∷ callers) p =
-      at_root (Returns (suc n)) _ _ (by_script n (caller value) callers p)
+      at_rot (Returns (suc n)) _ _ (by_script n (caller value) callers p)
   by_script (suc n) (ret_script value) [] p =
-      at_root (Returns (suc n)) _ _ (sym (some-injective value seven p))
+      at_rot (Returns (suc n)) _ _ (sym (some-injective value seven p))
   by_script _ _ _ never = absurd (none-ne-some seven never)
 
   abbrev pub ReturnsSeven : Type 0
@@ -181,7 +181,7 @@ mod _ (code : List (ℕ × Function)) where
   mod _ (goes : ReturnsSeven) where
     at_first : (state : State) → IsFirst (main_call 0) state → Invariant 20 state
     at_first _ (_, is_first, is_fresh) = subst (Invariant 20) is_first (is_fresh, 20, omega,
-        subst (λ n. Returns 20 (at_node n [])) (root-node (op (inr (main_call 0)) pure))
+        subst (λ n. Returns 20 (at_node n [])) (rot-node (op (inr (main_call 0)) pure))
           (by_script 20 (op_script (inr (main_call 0)) ret_script) [] goes))
 
     after_steps : {a b : State}
@@ -215,7 +215,7 @@ mod _ (code : List (ℕ × Function)) where
           from_now_on (Within n) now it
             λ time. one_later n n time (at_most (is_some (mover (run.step time))))
         where
-          at_most : (test : Bool) → cond test (n - 1) n ≤ n
+          at_most : (test : Bol) → cond test (n - 1) n ≤ n
           at_most true = omega
           at_most false = omega
 

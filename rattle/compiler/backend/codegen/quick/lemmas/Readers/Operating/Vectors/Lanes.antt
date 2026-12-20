@@ -32,17 +32,17 @@ from Rattle.x64_theory.specs.Lemmas.Shuffles use broadcast_law, signs_law
 from RattleLanguage.Options use pair_up
 from RattleLemmas.Integers use ltb_by_signs
 from RattleLemmas.Lanes use join_lanes, lanes, lanewise, lanewise3, map_lanes, ones_if, sign_mask
-from RattleLemmas.Proofs.Lanes.Joining use lanewise-lt, lanewise3-lt, map_lanes-lt
+from RattleLemmas.Profs.Lanes.Joining use lanewise-lt, lanewise3-lt, map_lanes-lt
 from RattleLemmas.Widths use bits, bytes, to_ℤ, w16, w64, w8
 from RattleLemmas.Words use sign_bit, truncate
 from RattleLists.Cases use by_test
 from X86.Syntax.Operand use Length
 from native.Bits use bit_and-le_right, bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use
     div-add-mod', div-lt_iff_lt-mul, div-one, mod-eq_of_lt, mod-lt, pow-le-pow_right, pow-suc,
     pow-zero
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Option use none, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -90,11 +90,11 @@ mod _ (w : Width) where
   uncut : (n : ℕ) → n < 2 ^ bits (width w) → truncate (width w) n ≡ n
   uncut _ small = mod-eq_of_lt small
 
-  mask-lt : (test : Bool) → ones_if (width w) test < 2 ^ bits (width w)
+  mask-lt : (test : Bol) → ones_if (width w) test < 2 ^ bits (width w)
   mask-lt true = omega only (lane-lt w 0 0)
   mask-lt false = omega only (lane-lt w 0 0)
 
-  unmasked : (test : Bool) → most - ones_if (width w) test ≡ ones_if (width w) (not test)
+  unmasked : (test : Bol) → most - ones_if (width w) test ≡ ones_if (width w) (not test)
   unmasked true = omega only
   unmasked false = omega only
 
@@ -123,7 +123,7 @@ mod _ (w : Width) where
                 ∙ rw (lanes_at 16 w x index inside, lanes_at 16 w y index inside,
                     lanes_at 16 w z index inside)))
 
-    by_test_law : (test : ℕ → ℕ → Bool) (x y n : ℕ)
+    by_test_law : (test : ℕ → ℕ → Bol) (x y n : ℕ)
         → n ≡ lanewise 16 (width w) (λ a b. ones_if (width w) (test a b)) x y
         → lane w (long n) index ≡ ones_if (width w) (test (lane w x index) (lane w y index))
     by_test_law test x y n law = by_law _ x y n law ∙ uncut _ (mask-lt _)
@@ -170,7 +170,7 @@ mod _ (x y : ℕ) (x_is_long : x < 2 ^ 128) (y_is_long : y < 2 ^ 128) where
 flips : (x : ℕ) → x < 2 ^ 128 → flip x ≡ bit_xor x (2 ^ 128 - 1)
 flips x is_long = rw all_ones (xors x (2 ^ 128 - 1) is_long (omega only) 8)
 
-own_sign : (w : Width) (test : Bool) → sign_bit (width w) (ones_if (width w) test) ≡ test
+own_sign : (w : Width) (test : Bol) → sign_bit (width w) (ones_if (width w) test) ≡ test
 own_sign Width.W8 true = refl
 own_sign Width.W16 true = refl
 own_sign Width.W32 true = refl
@@ -273,7 +273,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
     pub flipped : (x : ℕ) → x < 2 ^ 128 → at (flip x) ≡ 2 ^ bits (width w) - 1 - at x
     flipped x is_long = ap at (flips x is_long) ∙ of_rest w index within x
 
-    flipped_test : (n : ℕ) (test : Bool)
+    flipped_test : (n : ℕ) (test : Bol)
         → at (long n) ≡ ones_if (width w) test
         → at (flip (long n)) ≡ ones_if (width w) (not test)
     flipped_test n test is = flipped (long n) (long-lt n) ∙ rw is (unmasked w test)
@@ -297,7 +297,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
           in_lane _ x y _ (max_unsigned_law w x y)
           ∙ uncut w _ (grind_qf only (lane-lt w x index, lane-lt w y index))
 
-    pub above : (signed : Bool) (x y : ℕ)
+    pub above : (signed : Bol) (x y : ℕ)
         → at (in_order signed true size x y)
           ≡ ones_if (width w) (compare (less signed) (width w) (at y) (at x))
     unfolding compare
@@ -306,7 +306,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
         flipped_test _ _ (equal (on 8 size x y) y)
         ∙ ap (ones_if (width w)) (rw (larger x y) grind_qf)
 
-    not_below : (signed : Bool) (x y : ℕ)
+    not_below : (signed : Bol) (x y : ℕ)
         → at (in_order signed false size x y)
           ≡ ones_if (width w) (compare (cond signed Cond.Sle Cond.Ule) (width w) (at y) (at x))
     unfolding compare
@@ -322,7 +322,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
         ∙ ap (ones_if (width w))
             (rw (no_ones, of_zero w index within) (negative w (at mask) (lane-lt w mask index)))
 
-    pub blends : (test : Bool) (p x y : ℕ)
+    pub blends : (test : Bol) (p x y : ℕ)
         → p < 2 ^ 128 × (x < 2 ^ 128 × y < 2 ^ 128)
         → at p ≡ ones_if (width w) test
         → at (blended p x y) ≡ cond test (at x) (at y)
@@ -345,7 +345,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
     selects mask x y small = blends _ _ x y (long-lt _, small) (picks mask)
 
     abbrev pub IsFilled : (mask : ℕ) → Type 0
-    IsFilled mask = (test : Bool) × (at mask ≡ ones_if (width w) test)
+    IsFilled mask = (test : Bol) × (at mask ≡ ones_if (width w) test)
 
     pub fills_equal : (x y : ℕ) → IsFilled (on 3 size x y)
     fills_equal x y = (_, equal x y)
@@ -353,7 +353,7 @@ mod _ (size : ℕ) (sized : is_width size ≡ true) where
     pub fills_greater : (x y : ℕ) → IsFilled (on 4 size x y)
     fills_greater x y = (_, greater x y)
 
-    pub fills_by : (test : ℕ → ℕ → Bool) (x y n : ℕ)
+    pub fills_by : (test : ℕ → ℕ → Bol) (x y n : ℕ)
         → n ≡ lanewise 16 (width w) (λ a b. ones_if (width w) (test a b)) x y
         → at (long n) ≡ ones_if (width w) (test (at x) (at y))
     fills_by = by_test_law w index within
@@ -410,8 +410,8 @@ mod _ (index : ℕ) (inside : index < 2) where
                 (biased Width.W64 _ _ (lane-lt Width.W64 y index) (lane-lt Width.W64 x index))))
 
 mod _ (size : ℕ) (sized : is_width size ≡ true) (index : ℕ) (inside : index < 16 / size)
-    (signed : Bool) (x y : ℕ) (small : x < 2 ^ 128 × y < 2 ^ 128) where
-  abbrev IsTested : (is_strict : Bool) → Cond → Type 0
+    (signed : Bol) (x y : ℕ) (small : x < 2 ^ 128 × y < 2 ^ 128) where
+  abbrev IsTested : (is_strict : Bol) → Cond → Type 0
   IsTested is_strict test =
       let v = lane_of size in
       lane v (any_order signed is_strict size x y) index

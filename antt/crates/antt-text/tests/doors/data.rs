@@ -196,7 +196,7 @@ fn a_dimension_with_an_empty_boundary_is_admitted() {
                 boundary: vec![],
             },
             ConSig {
-                name: "loop".into(),
+                name: "lop".into(),
                 fields: vec![],
                 sort: 0,
                 target_indices: vec![],
@@ -360,7 +360,7 @@ fn out_of_range_data_references_under_an_absurd_hypothesis() {
     );
 }
 
-/// The same scope check guards the other front doors: a signature's parameter or field type with
+/// The same scope check guards the other front dors: a signature's parameter or field type with
 /// an out-of-range reference in a dead branch is refused, not installed and then met by the
 /// declaration hash or the re-scoping of field types.
 #[test]
@@ -638,7 +638,7 @@ fn one_signatures_constructors_have_distinct_names_across_its_sorts() {
 /// nesting its argument n deep is a graph of n nodes whose tree has 2ⁿ — is prepared in work
 /// linear in the graph: the scope check (`vars_below`) visits each node once and the derivation's
 /// re-scoping (`Terms::rebuild_free_vars`) rebuilds each once and keeps the sharing. Both walked
-/// the tree before: n = 26 took 29 s and 11.8 GB, n = 40 never came back,
+/// the tree before: n = 26 tok 29 s and 11.8 GB, n = 40 never came back,
 /// at prepare time, outside every budget. Here n = 40 in a constructor's field type, a parameter
 /// type and an index type at once, and then inside a path constructor's face (whose external
 /// subterms the boundary grammar scans, `mentions`, once per node likewise): each prepared at
@@ -734,12 +734,12 @@ fn a_signature_sharing_subterms_is_prepared_in_the_size_of_its_graph() {
     );
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
-        "[needs a calm machine] preparing it took {:?}",
+        "[needs a calm machine] preparing it tok {:?}",
         started.elapsed()
     );
     drop(prepared);
     // and in a path constructor's FACE, as the external argument of an earlier constructor —
-    // the boundary grammar's scan of external subterms (`mentions`) walks it too:
+    // the boundary grammar's scan of external subterms (`mentions`) walks it to:
     // data S : Type 0 where pt : S; inT : T → S; seg : (i : 𝕀) → S [i=0 ↦ inT (let w = big in leaf) | i=1 ↦ pt]
     let ts = b.t();
     let id = b.g.next_data_id();
@@ -799,7 +799,7 @@ fn a_signature_sharing_subterms_is_prepared_in_the_size_of_its_graph() {
     );
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
-        "[needs a calm machine] preparing it took {:?}",
+        "[needs a calm machine] preparing it tok {:?}",
         started.elapsed()
     );
     drop(prepared);
@@ -919,7 +919,7 @@ fn a_face_whose_derived_terms_outgrow_the_step_limit_is_refused_not_fatal() {
         );
         assert!(
             started.elapsed() < std::time::Duration::from_secs(5),
-            "[needs a calm machine] it took {:?} to be refused",
+            "[needs a calm machine] it tok {:?} to be refused",
             started.elapsed()
         );
         let added = b.t().len() - before;
@@ -927,9 +927,9 @@ fn a_face_whose_derived_terms_outgrow_the_step_limit_is_refused_not_fatal() {
             added < 11_000,
             "the stopped derivation built more than its limit: {added} nodes past the signature"
         );
-        // and the session took nothing from it: the next declaration is admitted as usual
+        // and the session tok nothing from it: the next declaration is admitted as usual
         b.g.set_limits(limits);
-        assert!(b.g.lookup_data("tw1000").is_none());
+        assert!(b.g.lokup_data("tw1000").is_none());
         let _ = nat(&mut b);
     });
 }

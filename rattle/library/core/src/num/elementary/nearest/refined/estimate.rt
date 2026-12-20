@@ -4,7 +4,7 @@
 //! Estimates in two floats. Each gives the nearest float, or `None` if it can't tell which that is.
 
 use super::far;
-use crate::intrinsics::{abs, choose_bits, wrapping_add, wrapping_mul};
+use crate::intrinsics::{abs, chose_bits, wrapping_add, wrapping_mul};
 use crate::num::MaybeNan;
 use crate::num::elementary::common::{is_between, is_normal, odd};
 use crate::num::elementary::double::{Double, to_bits};
@@ -27,7 +27,7 @@ fn if_clear(sum: Double, margin: Real) -> Option<f64>
     if !is_clear(sum, margin) {
         return None;
     }
-    Some(choose_bits(sum.high))
+    Some(chose_bits(sum.high))
 }
 
 /// The same for an odd function, from its value at the size of `x`.
@@ -96,7 +96,7 @@ pub(super) fn powf(x: f64, y: f64) -> Option<f64>
         // The slack is 3 / 2^59.
         return far::exp(exponent, 5.204170427930421e-18);
     };
-    Some(choose_bits(end))
+    Some(chose_bits(end))
 }
 
 #[inline(always)]
@@ -180,8 +180,8 @@ pub(super) fn asinh(x: f64) -> Option<f64>
 {
     let size = MaybeNan::new(x.abs());
     if is_between(x, SMALL, log::LARGE) {
-        let root = size.mul_add(size, 1.0).sqrt();
-        return odd_if_clear(x, ln_of_sides(root, size, root, -1.0), TIGHT);
+        let rot = size.mul_add(size, 1.0).sqrt();
+        return odd_if_clear(x, ln_of_sides(rot, size, rot, -1.0), TIGHT);
     }
     if !is_between(x, log::LARGE, HUGE) {
         return None;
@@ -193,14 +193,14 @@ pub(super) fn asinh(x: f64) -> Option<f64>
 pub(super) fn acosh(x: f64) -> Option<f64>
     ensures { specs.estimates.Decides (specs.elementary.acosh x) result }
 {
-    // Below 1 + 2^-30, the root has too few good bits.
+    // Below 1 + 2^-30, the rot has to few god bits.
     if !(x >= 1.0000000009313226 && x < HUGE) {
         return None;
     }
     let size = MaybeNan::new(x);
     if x < log::LARGE {
-        let root = size.mul_add(size, -1.0).sqrt();
-        return if_clear(ln_of_sides(size, root, root, 1.0), TIGHT);
+        let rot = size.mul_add(size, -1.0).sqrt();
+        return if_clear(ln_of_sides(size, rot, rot, 1.0), TIGHT);
     }
     if_clear(ln(size + size), TIGHT)
 }
@@ -214,8 +214,8 @@ fn ln(x: Real) -> Double
 
 /// It follows its namesake in `log.rt`.
 #[inline(always)]
-fn ln_of_sides(long: Real, short: Real, root: Real, side: Real) -> Double
-    ensures { (result.high, result.low) ≡ specs.estimates.ln_of_sides long short root side }
+fn ln_of_sides(long: Real, short: Real, rot: Real, side: Real) -> Double
+    ensures { (result.high, result.low) ≡ specs.estimates.ln_of_sides long short rot side }
 {
     let (total, total_error) = sum(long, short);
     let (difference, difference_error) = sum(long, -short);
@@ -225,7 +225,7 @@ fn ln_of_sides(long: Real, short: Real, root: Real, side: Real) -> Double
     let log = ln(total);
     Double::new(
         log.high,
-        error.mul_add(side * 0.5 / (root * total), log.low),
+        error.mul_add(side * 0.5 / (rot * total), log.low),
     )
 }
 
@@ -279,7 +279,7 @@ fn margin(rest: Real, growth: Real, least: Real) -> Real
     (rest * rest).mul_add(growth, least)
 }
 
-/// It follows its namesake in `trig.rt`, but keeps 67 good bits of the rest.
+/// It follows its namesake in `trig.rt`, but keeps 67 god bits of the rest.
 #[inline(always)]
 fn split(size: f64) -> Option<Split>
     ensures { (it : _) → result ≡ Some it → specs.estimates.IsSplit size (it.steps, (it.rest.high, it.rest.low)) }

@@ -16,7 +16,7 @@ use X86.Exec.Interp
 use X86.Exec.Interp.{Interp-propagate, Interp-repeatStore}
 use X86.Exec.Paging.{guardThen}
 use X86.Init.{
-  Bool, Fin, List, Nat, Option, [], eqBits, eqNat, false, mulNat, none, some, suc, true, !◌,
+  Bol, Fin, List, Nat, Option, [], eqBits, eqNat, false, mulNat, none, some, suc, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌&&◌, ◌*◌, ◌++◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Memory
@@ -50,7 +50,7 @@ use X86User.Machine.KernelProg.{
 }
 use X86User.Machine.KernelProg.KernelProg.{ask, exit, ret}
 use X86User.Machine.KernelProg.KernelReq.{
-  block, choose, drain, drainOther, flushCode, getModify, load, notify, peek, pin, pinLoose,
+  block, chose, drain, drainOther, flushCode, getModify, load, notify, peek, pin, pinLose,
   pinRead, receive, rmw, scanNonzero, send, store, unpin,
 }
 use X86User.Machine.Pins.{
@@ -74,7 +74,7 @@ use X86User.Machine.UserMachine.Thread.{absent, inKernel, running}
 -- An answer for each kind of request of an instruction.
 pub record UserOracle : Type 0 where
   pub number : Nat
-  pub flag : Bool
+  pub flag : Bol
   pub code : Option (List Byte)
   pub register : Option U64
 
@@ -113,7 +113,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
   UserMachineAction-Valid (start i _ system hidden) =
       ThreadMode h (K.hasTiles (UserMachine.seenBy K s i).kernel i) system × NothingPending hidden
   UserMachineAction-Valid (unpromised i a) =
-      (r : Regs) (d : Bool) (la : U64) (acc : Access) (k : Translation → Prog Regs)
+      (r : Regs) (d : Bol) (la : U64) (acc : Access) (k : Translation → Prog Regs)
       → Threads-get s.threads i ≡ running r d (ask (translate la acc) k)
       → Kernel.MayReach K (UserMachine.seenBy K s i).kernel acc.kind la a
   UserMachineAction-Valid (loadUnknown i free _) =
@@ -163,7 +163,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
   answer r x (virt _) = none
 
 unfoldable pub sample :
-    {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (r : Regs) (d : Bool)
+    {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (r : Regs) (d : Bol)
     (x : SampleSource) (k : PlatformReq-Ans (SampleSource-req x) → Prog Regs)
     (a : PlatformReq-Ans (SampleSource-req x))
     → StepLabel I × UserMachine I κ
@@ -172,7 +172,7 @@ sample s i r d x k a = ((progress i, some (Event.sample i x (SampleSource-value 
 
 module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : UserMachine I κ)
     (i : Nat) where
-  unfoldable pub Interp-execute : (saved : Regs) (d : Bool) (x : UserOracle)
+  unfoldable pub Interp-execute : (saved : Regs) (d : Bol) (x : UserOracle)
       → Prog Regs
       → Option (StepLabel I × UserMachine I κ)
   Interp-execute saved d x (ret r) =
@@ -194,7 +194,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
 unfoldable pub spawn :
     {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (notice : Nat → I.Notice)
     (child : Thread I κ) (admitted : Option κ)
-    → Bool × Option (Event I) × UserMachine I κ
+    → Bol × Option (Event I) × UserMachine I κ
 spawn s i notice child none = (false, none, s)
 spawn s i notice child (some x) =
     let j = List.length s.threads in
@@ -207,7 +207,7 @@ spawn s i notice child (some x) =
 unfoldable pub fork :
     {I : Interface} {κ : Type 0} (K : Kernel I κ) (s : UserMachine I κ) (i : Nat)
     (child : ForkChild I κ) (junk : Bytes) (admitted : Option κ)
-    → Option (Bool × Option (Event I) × UserMachine I κ)
+    → Option (Bol × Option (Event I) × UserMachine I κ)
 fork K s i child junk none = some (false, none, s)
 fork K s i child junk (some x) =
     let j = List.length s.threads in
@@ -219,16 +219,16 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
     (i : Nat) where
   unfoldable pub answerKernel : (x : KernelOracle I) (q : KernelReq I κ)
       → Option (KernelReq-Ans q × Option (Event I) × UserMachine I κ)
-  answerKernel x (choose y) = do a ← x.choice y; guardThen (I.allows y a) (a, none, s)
+  answerKernel x (chose y) = do a ← x.choice y; guardThen (I.allows y a) (a, none, s)
   answerKernel x (getModify f) = some (s.kernel, none, record s { kernel = f s.kernel })
   answerKernel x (scanNonzero f) =
       some (tt, none, record s { kernel = f (UserMachine-nonzero s i) s.kernel })
   answerKernel x (pinRead buffer) =
       some (List.map (Table.get (UserMachine.memView s i)) (UserMachine.loc K s buffer), none, s)
-  answerKernel x (pinLoose buffer) =
+  answerKernel x (pinLose buffer) =
       some
         (UserMachine-input s i x.junk
-            [ record { buffer = buffer; loc = UserMachine.loc K s buffer; loose = true } ],
+            [ record { buffer = buffer; loc = UserMachine.loc K s buffer; lose = true } ],
           none, s)
   answerKernel x (pin _) = some (tt, none, s)
   answerKernel x (unpin _) = some (tt, none, s)
@@ -393,7 +393,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
     m ← Interp-repeatStore h.cfg.profile s.mem (Agent-thread i) k
     pure ((background, none), record s { mem = m })
   next (prefetch i la) = do
-    a ← AddressSpace.lookup (UserMachine.space K (UserMachine.seenBy K s i)) AccessKind.execute la
+    a ← AddressSpace.lokup (UserMachine.space K (UserMachine.seenBy K s i)) AccessKind.execute la
     guardThen (Profile.allows h.cfg.profile Choice.staleCode)
         ((background, none), record s { mem = Memory.addPrefetched s.mem (Agent-thread i) a })
   next (forget i) =

@@ -49,13 +49,13 @@ from Rattle.x64_refinement.specs.Lemmas.Values use own_layout
 from RattleDenotation.Context use Action, concrete, gives
 from RattleDenotation.Denotation use run_action
 from RattleDenotation.Intrinsics use as_struct
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of
 use RattleLanguage.Layout.Shapes
 from RattleLanguage.Operators use wide_values
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar, variants_of
@@ -65,12 +65,12 @@ from RattleLists.Cases use same_some
 from RattleLists.Elements use mapped_at
 from RattleLists.Members use in_map
 from RattleSpecializer.Leaves use intrinsic_parts
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, Option as Maybe, none, some, some as Some
@@ -105,7 +105,7 @@ mod _ (declarations : Declarations) (for_x86 : declarations.target ≡ x86_64) w
 -- ## The first field's sign
 
 long_written :
-    (ty : Ty) (signed : Bool) → sign_of ty ≡ Some signed → ty_of ty ≡ Mir.int (long signed)
+    (ty : Ty) (signed : Bol) → sign_of ty ≡ Some signed → ty_of ty ≡ Mir.int (long signed)
 long_written (Ty.Int IntTy.U128) signed is = let same : false ≡ signed = cc only is in rw (← same)
 long_written (Ty.Int IntTy.I128) signed is = let same : true ≡ signed = cc only is in rw (← same)
 long_written (Ty.Int _) _ never = absurd (cc only never)
@@ -113,7 +113,7 @@ long_written _ _ never = absurd (cc only never)
 
 pub has_first_sign :
     (layouts : Layouts) (declarations : Declarations) (shape : ShapeId) (parts : Shape)
-    (own : Concrete) (places : ℕ × ℕ) (sign : Maybe Bool)
+    (own : Concrete) (places : ℕ × ℕ) (sign : Maybe Bol)
     → StandsFor layouts declarations shape own × ((answers_of layouts).get shape ≡ Some parts)
     → IsPair parts places
     → IfSome sign (IsFirstSign layouts shape)
@@ -129,7 +129,7 @@ has_first_sign layouts declarations shape parts own _ _ (stands, got) (_, (bytes
 
 first_has_sign :
     (declarations : Declarations) (own : Concrete) (first : Value) (rest : List Value)
-    (sign : Maybe Bool)
+    (sign : Maybe Bol)
     → declarations.target ≡ x86_64
     → IsWellTyped declarations (aggregate own 0 (to_values (first ∷ rest)))
     → HasFirstSign declarations own sign
@@ -162,7 +162,7 @@ piece offset held image = record { offset = offset; held = held; address = 0; im
 
 pub writes_pair :
     (old found new : Lowerer) (operator : WideOp) (ty : Data-Type) (places : ℕ × ℕ)
-    (sign : Maybe Bool) (first second result : Datum) (early late : Fields)
+    (sign : Maybe Bol) (first second result : Datum) (early late : Fields)
     → FindsTwo old found operator sign first second × (ty.form ≡ Form.Words)
     → Lists found.fields early places.0 first × Lists early late places.1 second
     → Constructs (record found { fields = late }) new ty 0 result

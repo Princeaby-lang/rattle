@@ -36,9 +36,9 @@ inductive Arg
 inductive Request
   /-- A system call, `cut` if it is interrupted. Some calls get other arguments than the program
   gave, and a few requests are questions of the model (`External/Special`). -/
-  | syscall (call : Sysno) (args : List Arg) (cut : Bool)
+  | syscall (call : Sysno) (args : List Arg) (cut : Bol)
   /-- Find the program to run. `more` has the folder and flags of `execveat`. -/
-  | execve (path : List Byte) (args env : List (List Byte)) (more : List U64) (cut : Bool)
+  | execve (path : List Byte) (args env : List (List Byte)) (more : List U64) (cut : Bol)
   /-- Open the file behind `fd` for a mapping. The reply names the file, and says whether the call
   may fail once the old pages are gone. -/
   | openMapping (size prot flags fd offset : U64)
@@ -54,7 +54,7 @@ inductive Request
   /-- The thread is ending in a call. The reply comes after the last effect of that call. -/
   | abandon
   /-- The limit of a wait. The reply says that the time is up. -/
-  | timeout (realtime absolute : Bool) (time : List Byte)
+  | timeout (realtime absolute : Bol) (time : List Byte)
   /-- The number for a new thread. -/
   | threadId
   /-- Others may have written buffers of the call. `input` is what it sends or polls, as it is
@@ -80,16 +80,16 @@ structure Executable where
   auxv : Auxv
   args : List (List Byte)
   /-- Loading will fail once the old program is gone. -/
-  fails : Bool
+  fails : Bol
   /-- This and the next are as in `Launch`. -/
-  fixedLayout : Bool
+  fixedLayout : Bol
   descriptors : List Nat
 
 /-- What the world may reply. -/
 abbrev Request.Reply : Request → Type
   | .syscall _ _ _ => SyscallReply
   | .execve _ _ _ _ _ => OrError Executable
-  | .openMapping _ _ _ _ _ => OrError U64 × Bool
+  | .openMapping _ _ _ _ _ => OrError U64 × Bol
   | .threadId => OrError U64
   | .openSegment _ _ => OrError (U64 × U64)
   | .readMapping _ _ _ => List Byte
@@ -99,9 +99,9 @@ structure SigInfo where
   /-- The kernel's number for a thread. The first thread has that of the process. -/
   target : U64
   /-- Any thread may take it. -/
-  processDirected : Bool
+  processDirected : Bol
   signo : Signo
-  /-- The cause (`si_code`), or none if the details found no room. -/
+  /-- The cause (`si_code`), or none if the details found no rom. -/
   code : Option (Bits 32)
   /-- Details such as the sender or an address. -/
   fields : Bits 256
@@ -121,7 +121,7 @@ structure NextProgram where
   auxv : Auxv
   (args env : List (List Byte))
   blocked : U64
-  fixedLayout : Bool
+  fixedLayout : Bol
   descriptors : List Nat
 
 inductive ExitStatus
@@ -210,9 +210,9 @@ inductive WorldAction
   /-- Any thread may now take the signal that was picked for one. -/
   | dropPick (process : U64)
   /-- It finds whether no thread has a signal to take. If so, none was woken for nothing. -/
-  | dropWakes (process : U64) (calm : Bool)
-  /-- It takes a pending signal for a thread that reads it from a descriptor, and may look first.
-  With signal zero it only looks. -/
+  | dropWakes (process : U64) (calm : Bol)
+  /-- It takes a pending signal for a thread that reads it from a descriptor, and may lok first.
+  With signal zero it only loks. -/
   | take (thread : Nat) (found : Option TaskView) (signo : Signo)
   /-- The thread acts as if it had a signal to take, as when it is frozen. -/
   | spuriousWake (thread : Nat)
@@ -236,7 +236,7 @@ inductive WorldAction
   /-- Nothing is claimed about what happens next. -/
   | unmodelled
 
-def WorldAction.modelled : WorldAction → Bool
+def WorldAction.modelled : WorldAction → Bol
   | .unmodelled => false
   | _ => true
 
@@ -322,7 +322,7 @@ inductive KernelChoice
   deriving DecidableEq
 
 abbrev KernelChoice.Ans : KernelChoice → Type
-  | .chance _ => Bool
+  | .chance _ => Bol
   | .errno _ _ | .anyErrno => Errno
   | .upTo _ | .cpu _ | .index _ | .retries => Nat
   | .verdict _ _ _ => AllocVerdict
@@ -332,7 +332,7 @@ abbrev KernelChoice.Ans : KernelChoice → Type
   | .bits width => Bits width
   | .bytes _ => List Byte
 
-def KernelChoice.allows : (c : KernelChoice) → c.Ans → Bool
+def KernelChoice.allows : (c : KernelChoice) → c.Ans → Bol
   | .errno usual others, number => (usual :: others).contains number
   | .anyErrno, number => validErrno number
   | .upTo most, v | .cpu most, v | .index most, v => v ≤ᵇ most

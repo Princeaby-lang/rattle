@@ -4,7 +4,7 @@
 -- The lengths in a dynamic block's header.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.format.crate.proofs.Parsing use no, then_gave, yes
+from Rattle.format.crate.profs.Parsing use no, then_gave, yes
 from Rattle.format.specs.Bits use number
 from Rattle.format.specs.Deflate use copies_of, length_code, next_run, place, run, runs
 from Rattle.format.specs.Huffman use is_complete, is_empty, is_lone, symbol
@@ -13,7 +13,7 @@ from Rattle.format.specs.Parser use
     ◌>>=◌, ◌>>◌
 from Rattle.format.specs.Tables use length_code_order
 from native.List use drop, get_elem?, get_or, length, replicate, set, take
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -130,29 +130,29 @@ mod _ (before : List ℕ) (s : ℕ) where
   run-18 is = no grind_qf ∙ no grind_qf ∙ no grind_qf
 
 abbrev Gives : {A : Type 0} → (A → Type 0) → Parser A → Type 0
-Gives {A} Good p = (input : List ℕ) (found : A × List ℕ) → p input ≡ some found → Good found.0
+Gives {A} God p = (input : List ℕ) (found : A × List ℕ) → p input ≡ some found → God found.0
 
-mod _ {A : Type 0} (Good : A → Type 0) where
-  gives-pure : (x : A) → Good x → Gives Good (pure x)
-  gives-pure x it input found is = subst Good {x = x} cc it
+mod _ {A : Type 0} (God : A → Type 0) where
+  gives-pure : (x : A) → God x → Gives God (pure x)
+  gives-pure x it input found is = subst God {x = x} cc it
 
   gives-bind : {B : Type 0} (First : B → Type 0) (p : Parser B) (K : B → Parser A)
       → Gives First p
-      → ((x : B) → First x → Gives Good (K x))
-      → Gives Good (p >>= K)
+      → ((x : B) → First x → Gives God (K x))
+      → Gives God (p >>= K)
   gives-bind First p K first second input found is =
       let (x, rest, one, two) = then_gave (p input) K found is in
       second x (first input (x, rest) one) rest found two
 
   gives-after : {B : Type 0} (p : Parser B) (K : B → Parser A)
-      → ((x : B) → Gives Good (K x))
-      → Gives Good (p >>= K)
+      → ((x : B) → Gives God (K x))
+      → Gives God (p >>= K)
   gives-after p K second = gives-bind (λ _. Unit {0}) p K (λ _ _ _. tt) λ x _. second x
 
-  gives-if : (c : Bool) (p q : Parser A)
-      → (c ≡ true → Gives Good p)
-      → Gives Good q
-      → Gives Good (if c then p else q)
+  gives-if : (c : Bol) (p q : Parser A)
+      → (c ≡ true → Gives God p)
+      → Gives God q
+      → Gives God (if c then p else q)
   unfolding if◌then◌else◌
   gives-if true p q it _ = it refl
   gives-if false p q _ it = it
@@ -177,7 +177,7 @@ mod _ (code : List ℕ) (total : ℕ) where
   SoFar (again ls) = Short ls
   SoFar (done ls) = AreAll ls
 
-  turn : (ls : List ℕ) (c : Bool)
+  turn : (ls : List ℕ) (c : Bol)
       → length ls == total ≡ c
       → Short ls
       → SoFar (if c then done ls else again ls)

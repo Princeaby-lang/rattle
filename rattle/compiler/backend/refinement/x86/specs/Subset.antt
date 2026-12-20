@@ -24,19 +24,19 @@ from X86.Syntax.Simd use
     SimdCompare, SimdConvert, SimdFloat, SimdInt, SimdMath, SimdMove, SimdShuffle
 from X86.Syntax.System use StateInstr
 from X86User.Machine.UserConfig use Supports, UserConfig
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none
 from std.Path use ◌≡◌
 
-abbrev pub is_masked : SimdMove → Bool
+abbrev pub is_masked : SimdMove → Bol
 is_masked (SimdMove.maskmovdqu _ _ _ _ _) = true
 is_masked (SimdMove.vmaskmovLoad _ _ _ _ _) = true
 is_masked (SimdMove.vmaskmovStore _ _ _ _ _) = true
 is_masked _ = false
 
-abbrev pub is_ordinary_family : Instr → Bool
+abbrev pub is_ordinary_family : Instr → Bol
 is_ordinary_family (Instr.stack (StackInstr.enter _ _ _)) = false
 is_ordinary_family (Instr.far FarInstr.syscall) = true
 is_ordinary_family (Instr.far FarInstr.int3) = true
@@ -60,8 +60,8 @@ is_ordinary_family (Instr.simdConvert _) = true
 is_ordinary_family (Instr.crypto _) = true
 is_ordinary_family _ = false
 
--- This leaves out gathers and AVX-512, which have masks too.
-abbrev pub is_ordinary_unit : ExecUnit → Bool
+-- This leaves out gathers and AVX-512, which have masks to.
+abbrev pub is_ordinary_unit : ExecUnit → Bol
 is_ordinary_unit ExecUnit.general = true
 is_ordinary_unit (ExecUnit.simd Encoding.legacy) = true
 is_ordinary_unit (ExecUnit.simd Encoding.vex) = true
@@ -69,31 +69,31 @@ is_ordinary_unit _ = false
 
 -- ## AVX-512
 
-abbrev pub is_unmasked : Packed VecMem → Bool
+abbrev pub is_unmasked : Packed VecMem → Bol
 is_unmasked (Packed.evex Length.v512 Masking.none _ _ _) = true
 is_unmasked _ = false
 
-abbrev pub is_unmasked_unary : Unary VecMem → Bool
+abbrev pub is_unmasked_unary : Unary VecMem → Bol
 is_unmasked_unary (Unary.evex Length.v512 Masking.none _ _) = true
 is_unmasked_unary _ = false
 
-abbrev pub is_whole : VecSource → Bool
+abbrev pub is_whole : VecSource → Bol
 is_whole (VecSource.broadcast _) = false
 is_whole _ = true
 
-abbrev pub is_plain_pair : Packed VecSource → Bool
+abbrev pub is_plain_pair : Packed VecSource → Bol
 is_plain_pair (Packed.evex Length.v512 Masking.none _ _ last) = is_whole last
 is_plain_pair _ = false
 
-abbrev pub is_plain_single : Unary VecSource → Bool
+abbrev pub is_plain_single : Unary VecSource → Bol
 is_plain_single (Unary.evex Length.v512 Masking.none _ last) = is_whole last
 is_plain_single _ = false
 
-abbrev pub is_in_registers : VecDest → Bool
+abbrev pub is_in_registers : VecDest → Bol
 is_in_registers (VecDest.reg (VecForm.evex Length.v512 _) _ _) = true
 is_in_registers _ = false
 
-abbrev pub is_plain_move : SimdMove → Bool
+abbrev pub is_plain_move : SimdMove → Bol
 is_plain_move (SimdMove.mov _ _ (VecForm.evex Length.v512 Masking.none) _ _) = true
 is_plain_move (SimdMove.movStore _ _ (VecForm.evex Length.v512 none) _ _) = true
 is_plain_move (SimdMove.vinsert _ _ it _) = is_unmasked it
@@ -102,7 +102,7 @@ is_plain_move (SimdMove.widen _ _ it) = is_unmasked_unary it
 is_plain_move (SimdMove.narrow _ _ it) = is_in_registers it
 is_plain_move _ = false
 
-abbrev pub is_plain_arithmetic : SimdInt → Bool
+abbrev pub is_plain_arithmetic : SimdInt → Bol
 is_plain_arithmetic (SimdInt.binary _ _ (OrMmx.vec it)) = is_plain_pair it
 is_plain_arithmetic (SimdInt.floatLogic _ _ it) = is_plain_pair it
 is_plain_arithmetic (SimdInt.unary PackedUnaryOp.vplzcnt _ (OrMmx.vec it)) = is_plain_single it
@@ -118,7 +118,7 @@ is_plain_arithmetic (SimdInt.vpdp Size16Down.b8 Sign.unsigned Sign.signed _ it) 
 is_plain_arithmetic (SimdInt.vpternlog _ it _) = is_plain_pair it
 is_plain_arithmetic _ = false
 
-abbrev pub is_plain_shuffle : SimdShuffle → Bool
+abbrev pub is_plain_shuffle : SimdShuffle → Bol
 is_plain_shuffle (SimdShuffle.pack _ _ (OrMmx.vec it)) = is_plain_pair it
 is_plain_shuffle (SimdShuffle.unpck _ _ (OrMmx.vec it)) = is_plain_pair it
 is_plain_shuffle (SimdShuffle.pshufb (OrMmx.vec it)) = is_unmasked it
@@ -135,11 +135,11 @@ is_plain_shuffle (SimdShuffle.vbroadcastBlock _ _ (VecForm.evex Length.v512 Mask
 is_plain_shuffle (SimdShuffle.vcompress _ it) = is_in_registers it
 is_plain_shuffle _ = false
 
-abbrev pub is_plain_test : Length → MaskOperands VecSource → Bool
+abbrev pub is_plain_test : Length → MaskOperands VecSource → Bol
 is_plain_test Length.v512 it = not (is_some it.mask) && is_whole it.right
 is_plain_test _ _ = false
 
-abbrev pub is_plain_on_masks : Opmask → Bool
+abbrev pub is_plain_on_masks : Opmask → Bol
 is_plain_on_masks (Opmask.kmov _ (MaskMove.fromGpr _ _)) = true
 is_plain_on_masks (Opmask.kmov _ (MaskMove.toGpr _ _)) = true
 is_plain_on_masks (Opmask.binary _ _ _ _ _) = true
@@ -149,22 +149,22 @@ is_plain_on_masks (Opmask.signsToMask _ Length.v512 _ _) = true
 is_plain_on_masks (Opmask.maskToLanes _ Length.v512 _ _) = true
 is_plain_on_masks _ = false
 
-abbrev pub are_floats : Precision → Length → FloatSource → Bool
+abbrev pub are_floats : Precision → Length → FloatSource → Bol
 are_floats Precision.half _ _ = false
 are_floats Precision.bfloat16 _ _ = false
 are_floats _ Length.v512 (FloatSource.reg Rounding.mxcsr _) = true
 are_floats _ Length.v512 (FloatSource.mem _) = true
 are_floats _ _ _ = false
 
-abbrev pub is_float_pair : Precision → Packed FloatSource → Bool
+abbrev pub is_float_pair : Precision → Packed FloatSource → Bol
 is_float_pair p (Packed.evex length Masking.none _ _ last) = are_floats p length last
 is_float_pair _ _ = false
 
-abbrev pub is_float_single : Precision → Unary FloatSource → Bool
+abbrev pub is_float_single : Precision → Unary FloatSource → Bol
 is_float_single p (Unary.evex length Masking.none _ last) = are_floats p length last
 is_float_single _ _ = false
 
-abbrev pub is_plain_float : SimdFloat → Bool
+abbrev pub is_plain_float : SimdFloat → Bol
 is_plain_float (SimdFloat.packed _ p it) = is_float_pair p it
 is_plain_float (SimdFloat.fmaPacked _ _ p it) = is_float_pair p it
 is_plain_float (SimdFloat.sqrtPacked p it) = is_float_single p it
@@ -172,7 +172,7 @@ is_plain_float (SimdFloat.cmpPackedToMask _ p it) =
     not (is_some it.mask) && are_floats p it.length it.right
 is_plain_float _ = false
 
-abbrev pub is_plain_conversion : Conversion → Unary FloatSource → Bool
+abbrev pub is_plain_conversion : Conversion → Unary FloatSource → Bol
 is_plain_conversion (Conversion.float IeeePrecision.half _) _ = false
 is_plain_conversion (Conversion.float _ p) it = is_float_single (IeeePrecision-precision p) it
 is_plain_conversion (Conversion.fromInt _ _ p) it = is_float_single (IeeePrecision-precision p) it
@@ -182,7 +182,7 @@ is_plain_conversion _ _ = false
 -- No floats of 16 bits, gather, scatter, or embedded broadcast or rounding, and no access to memory
 -- under a mask. This sees decoded instructions, so it passes a rounding that the processor ignores,
 -- as on the exact conversion from 32-bit integers to doubles.
-abbrev pub is_plain_avx512 : Instr → Bool
+abbrev pub is_plain_avx512 : Instr → Bol
 is_plain_avx512 (Instr.simdMove it) = is_plain_move it
 is_plain_avx512 (Instr.simdInt it) = is_plain_arithmetic it
 is_plain_avx512 (Instr.simdShuffle it) = is_plain_shuffle it
@@ -194,7 +194,7 @@ is_plain_avx512 (Instr.simdConvert (SimdConvert.packed kind it)) = is_plain_conv
 is_plain_avx512 (Instr.opmask it) = is_plain_on_masks it
 is_plain_avx512 _ = false
 
-abbrev pub IsInSubset : (uses_avx512 : Bool) → Instr → Type 0
+abbrev pub IsInSubset : (uses_avx512 : Bol) → Instr → Type 0
 IsInSubset uses_avx512 it =
     ((is_ordinary_family it ≡ true) × (is_ordinary_unit (Instr-unit it) ≡ true))
     ⊎ ((uses_avx512 ≡ true) × (is_plain_avx512 it ≡ true))

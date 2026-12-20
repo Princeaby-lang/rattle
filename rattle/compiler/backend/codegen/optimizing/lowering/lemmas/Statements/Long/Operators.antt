@@ -27,7 +27,7 @@ from Rattle.o3_tracking.specs.Numbers use CanGive, IsNumberOf, IsResult, UnlessN
 from Rattle.o3_words.specs.Lemmas.Integers use Kind, bits_for, for_each_int, int_for, type_for
 from Rattle.o3_words.specs.Lemmas.Long.Casts use casting_long, casting_to_long
 from Rattle.o3_words.specs.Lemmas.Long.Operators use
-    can_operate_long, long_binary, long_unary, truncating, widening, widening_bool
+    can_operate_long, long_binary, long_unary, truncating, widening, widening_bol
 from Rattle.o3_words.specs.Lemmas.Long.Parts use
     IsLong, long_bits, long_type, split_joins, valid_is_in_range
 from Rattle.o3_words.specs.Lemmas.Long.ToFloats use is_converted
@@ -59,7 +59,7 @@ from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatTheory use IsPattern
 from RattleDenotation.Context use Action, concrete, gives, has_type
 from RattleDenotation.Expressions use evaluate, gives_in
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use Format, binary32, binary64
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Operators use
@@ -68,9 +68,9 @@ from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use Value, fits, to_bits, width
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -115,7 +115,7 @@ input_halves {value} input =
     let (are_words, same) = split_joins input.number (input_is_long input) in
     (are_words, subst⁻¹ (λ n. IsNumberOf n value) same input.spells.is_number)
 
-if_long : (P : Value → Type 0) (signed : Bool) (value : Value)
+if_long : (P : Value → Type 0) (signed : Bol) (value : Value)
     → IsOfKind (Scalar.Long signed) value
     → ((a : ℤ) → P (Value.int (long_type signed) a))
     → P value
@@ -138,7 +138,7 @@ is_integer Mir.strict ty a = by_test (fits ty a) (λ does. rw does (a, refl)) λ
 is_integer Mir.any_nan _ _ = tt
 is_integer _ _ _ = (_, refl)
 
-long_number : (signed : Bool) (n : ℕ) (a : ℤ) → n ≡ to_bits (long_type signed) a → n ≡ long_bits a
+long_number : (signed : Bol) (n : ℕ) (a : ℤ) → n ≡ to_bits (long_type signed) a → n ≡ long_bits a
 long_number true _ _ same = same
 long_number false _ _ same = same
 
@@ -204,7 +204,7 @@ mod _ (declarations : Declarations) where
   to_integer Mode.Wrapping from to a it = shortened from to Mode.Wrapping a it
   to_integer _ _ _ _ _ = λ never. absurd (cc only never)
 
-  widened : (mode : Mode) (from : Kind) (signed : Bool) (a : ℤ)
+  widened : (mode : Mode) (from : Kind) (signed : Bol) (a : ℤ)
       → Halves.wraps mode ≡ true
       → fits (type_for from) a ≡ true
       → UnlessNone
@@ -221,18 +221,18 @@ mod _ (declarations : Declarations) where
         (widening from signed Mode.Wrapping a wraps is_in) refl)
   widened _ _ _ _ never _ = absurd (cc only never)
 
-  widened_bool : (mode : Mode) (signed b : Bool)
+  widened_bol : (mode : Mode) (signed b : Bol)
       → Halves.wraps mode ≡ true
       → UnlessNone
-          (IsResultOf declarations (Halves.widen Words.u8 (of_bool b % 2 ^ 64)))
-          (conversion mode (Mir.int (long_type signed)) (Value.bool b))
-  widened_bool Mode.Saturating _ _ _ = tt
-  widened_bool _ signed true _ =
+          (IsResultOf declarations (Halves.widen Words.u8 (of_bol b % 2 ^ 64)))
+          (conversion mode (Mir.int (long_type signed)) (Value.bol b))
+  widened_bol Mode.Saturating _ _ _ = tt
+  widened_bol _ signed true _ =
       result_of_long declarations (Halves.widen Words.u8 1)
-        (some (Value.int (long_type signed) (pos 1))) (widening_bool signed true) refl
-  widened_bool _ signed false _ =
+        (some (Value.int (long_type signed) (pos 1))) (widening_bol signed true) refl
+  widened_bol _ signed false _ =
       result_of_long declarations (Halves.widen Words.u8 0)
-        (some (Value.int (long_type signed) (pos 0))) (widening_bool signed false) refl
+        (some (Value.int (long_type signed) (pos 0))) (widening_bol signed false) refl
 
   word_result : (it : Halves) (value : Value)
       → (it.high ≡ 0) × (it.low < 2 ^ 64)
@@ -248,7 +248,7 @@ mod _ (declarations : Declarations) where
     same_bytes = λ i _. ap (λ n. word_bytes n i) (omega only is_zero);
   }
 
-  mod _ (signed : Bool) (f : Float) (own : Mir.Ty) (a : ℤ) (is_type : IsTypeOf (Scalar.Float f) own)
+  mod _ (signed : Bol) (f : Float) (own : Mir.Ty) (a : ℤ) (is_type : IsTypeOf (Scalar.Float f) own)
       (a_fits : fits (long_type signed) a ≡ true) where
     abbrev float_bits : Halves
     float_bits = Halves.to_float signed f (split (long_bits a))
@@ -284,7 +284,7 @@ mod _ (declarations : Declarations) where
         gives_plain float_bits.low rounding _ _ (each_cast.rounding rounding)
           (plain_nearest rounding own _) λ value. word_result float_bits value is_one_word
 
-  from_long : (mode : Mode) (signed : Bool) (to : Scalar) (own : Mir.Ty) (a : ℤ) (it : Halves)
+  from_long : (mode : Mode) (signed : Bol) (to : Scalar) (own : Mir.Ty) (a : ℤ) (it : Halves)
       → can_lengthen mode (Scalar.Long signed) to ≡ true
       → IsTypeOf to own
       → fits (long_type signed) a ≡ true
@@ -301,8 +301,8 @@ mod _ (declarations : Declarations) where
         is_long)
   from_long mode signed (Scalar.Int _) own a it _ (inr (is_one, _)) _ _ _ =
       (no_cast mode (UnlessNone (IsResultOf declarations it)) own _ tt (inl is_one)).0
-  from_long Mode.Strict _ Scalar.Bool _ _ _ _ is_type _ _ _ = rw is_type tt
-  from_long _ _ Scalar.Bool _ _ _ _ is_type _ _ _ = rw is_type tt
+  from_long Mode.Strict _ Scalar.Bol _ _ _ _ is_type _ _ _ = rw is_type tt
+  from_long _ _ Scalar.Bol _ _ _ _ is_type _ _ _ = rw is_type tt
   from_long Mode.Strict signed (Scalar.Float f) own a _ _ is_type a_fits same _ =
       rw same (exactly_to_float signed f own a is_type a_fits)
   from_long Mode.Wrapping _ (Scalar.Float _) (Mir.float _) _ _ _ _ _ _ _ = tt
@@ -310,7 +310,7 @@ mod _ (declarations : Declarations) where
   from_long Mode.Wrapping _ (Scalar.Float _) _ _ _ _ never _ _ _ = absurd never
   from_long _ _ (Scalar.Float _) _ _ _ never _ _ _ _ = absurd (grind_qf only never)
 
-  from_float : (mode : Mode) (signed : Bool) (f : Float) (a : Value) (n : ℕ)
+  from_float : (mode : Mode) (signed : Bol) (f : Float) (a : Value) (n : ℕ)
       → HasFormat (format_for f) a
       → IsNumberOf n a
       → UnlessNone
@@ -347,8 +347,8 @@ mod _ (declarations : Declarations) where
       rw same (
         from_long mode signed to own a (split n) can is_type (rw same at is_valid)
           (ap split (long_number signed n a (rw same at is_number.0))) (rw same at is_number.1))
-  cast_result mode Scalar.Bool (Scalar.Long signed) _ (Value.bool b) _ can _ is_type _ _ is_number =
-      rw (is_type, is_number.0) (widened_bool mode signed b (grind_qf only can))
+  cast_result mode Scalar.Bol (Scalar.Long signed) _ (Value.bol b) _ can _ is_type _ _ is_number =
+      rw (is_type, is_number.0) (widened_bol mode signed b (grind_qf only can))
   cast_result mode (Scalar.Int int) (Scalar.Long signed) _ (Value.int _ a) _ can _ is_type same
         is_valid is_number =
       rw (is_type, is_number.0, same)
@@ -401,7 +401,7 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
   of_one : (rvalue : Mir.Rvalue) (f : Halves → Halves)
       → GivesHalves read.out out result (λ regs. f (halves_in regs value))
       → IsOneAction rvalue
-      → ((is_open : ℕ → Bool)
+      → ((is_open : ℕ → Bol)
           → rvalue_is_closed is_open rvalue ≡ true
           → is_closed is_open (operand_of source) ≡ true)
       → ((it : Run) (graph : Graph) (known : Known) (now : MirState)
@@ -441,7 +441,7 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
       let (same, reading) = reads_long old old read source value refl (omega only) reads in
       declined_long old middle new local result same sets rvalue read.out reading
 
-  pub applies_long : (operator : UnaryOp) (ty : Ty) (signed : Bool)
+  pub applies_long : (operator : UnaryOp) (ty : Ty) (signed : Bol)
       → IsKindOf old.layouts.now ty (Scalar.Long signed)
       → ((Halves.covers_unary operator ≡ true)
           × GivesHalves read.out out result λ regs. Halves.unary operator (halves_in regs value))
@@ -452,10 +452,10 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
   applies_long operator ty signed is_kind (inl (covered, computes)) =
       of_one _ (Halves.unary operator) computes tt (λ _ closed. closed)
         λ it _ known _ fits settled.
-          let Good = λ (given : Value).
+          let God = λ (given : Value).
             (input : Input it known) × IsResultOf it.context.declarations
               (Halves.unary operator (split input.1.number)) given in
-          unary_case it.context known.locals (CanGive Good) tt (unary_op_of operator) (ty_of ty)
+          unary_case it.context known.locals (CanGive God) tt (unary_op_of operator) (ty_of ty)
             (operand_of source)
             λ a is_typed is_operand.
               let input = is_input (operand_of source) a settled is_operand in
@@ -470,7 +470,7 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
                   signed a (has_kind fits ty (Scalar.Long signed) a is_kind is_typed)
                   (λ n is_in is_a. long_unary signed n x is_in is_a operator covered) input.is_valid
                   (input_halves input) in
-              gives_result (IsResultOf it.context.declarations (Halves.unary operator x)) Good
+              gives_result (IsResultOf it.context.declarations (Halves.unary operator x)) God
                 (unary_mode (unary_op_of operator)) (found a) (unary_gives operator covered)
                 (result_of_long it.context.declarations _ (found a) long
                   (plain_unary (unary_op_of operator) a))
@@ -487,7 +487,7 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
   casts_long _ _ _ _ _ _ _ (inr declines) = (declined _ declines, λ _ _. declined _ declines)
   casts_long mode from to source_kind target_kind kinds either (inl (can, computes)) =
       let f = lengthen (as_number source_kind) target_kind in
-      let Good = λ (it : Run) (known : Known) (given : Value).
+      let God = λ (it : Run) (known : Known) (given : Value).
         (input : Input it known) × IsResultOf it.context.declarations (f (split input.1.number))
           given in
       (of_one (cast_in mode (ty_of from) (ty_of to) (operand_of source)) f computes
@@ -495,12 +495,12 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
           (λ is_open. cast_is_closed is_open mode (ty_of from) (ty_of to) (operand_of source))
           λ it _ known _ fits settled.
             let (own, is_scalar, is_type) = is_scalar_type fits to target_kind kinds.1 in
-            case_in mode it known (CanGive (Good it known)) tt (ty_of from) (ty_of to) own
+            case_in mode it known (CanGive (God it known)) tt (ty_of from) (ty_of to) own
               (operand_of source) (grind_qf only can) is_scalar
               λ a is_typed is_operand.
                 let input = is_input (operand_of source) a settled is_operand in
                 gives_result (IsResultOf it.context.declarations (f (split input.number)))
-                  (Good it known) Mir.strict (conversion mode own a) (λ never. cc only never)
+                  (God it known) Mir.strict (conversion mode own a) (λ never. cc only never)
                   (cast_result it.context.declarations mode source_kind target_kind own a
                     input.number can either is_type
                     (has_kind fits from source_kind a kinds.0 is_typed) input.is_valid
@@ -510,12 +510,12 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
           of_one _ f computes tt (λ _ closed. closed)
             λ it _ known _ fits settled.
               let (own, is_scalar, is_type) = is_scalar_type fits to target_kind kinds.1 in
-              rounding_case it.context known.locals (CanGive (Good it known)) tt (ty_of from)
+              rounding_case it.context known.locals (CanGive (God it known)) tt (ty_of from)
                 (ty_of to) own is_scalar (operand_of source) rounding
                 λ a is_typed is_operand.
                   let input = is_input (operand_of source) a settled is_operand in
                   gives_weaker (IsResultOf it.context.declarations (f (split input.number)))
-                    (Good it known) (λ _ is_result. ((a, input), is_result)) _
+                    (God it known) (λ _ is_result. ((a, input), is_result)) _
                     (rounding_result it.context.declarations rounding source_kind target_kind own a
                       input.number either is_type
                       (has_kind fits from source_kind a kinds.0 is_typed) input.is_valid
@@ -523,7 +523,7 @@ mod _ (old read new : Lowering) (out : Builder) (local : ℕ) (source : Operand)
 
 pub operates_long :
     (old first second new : Lowering) (out : Builder) (local : ℕ) (left right : Operand)
-    (x y result : Long) (operator : BinaryOp) (ty : Ty) (signed : Bool)
+    (x y result : Long) (operator : BinaryOp) (ty : Ty) (signed : Bol)
     → ReadsOperand old first left x
     → ReadsOperand first second right y
     → ((Halves.covers_binary operator ≡ true)
@@ -575,10 +575,10 @@ operates_long old first second new out local left right x y result operator ty s
           lowers_long old middle new local result same sets rvalue Enough Then Inputs halves_of all
             tt
             (λ it _ known _ fits settled.
-              let Good = λ (given : Value).
+              let God = λ (given : Value).
                 (inputs : Inputs it known) × IsResultOf it.context.declarations
                   (halves_of it known inputs) given in
-              binary_case it.context known.locals (CanGive Good) tt (binary_op_of operator)
+              binary_case it.context known.locals (CanGive God) tt (binary_op_of operator)
                 (ty_of ty) (operand_of left) (operand_of right)
                 λ a b is_typed is_left is_right.
                   let one = is_input (operand_of left) a settled is_left in
@@ -600,7 +600,7 @@ operates_long old first second new out local left right x y result operator ty s
                           can_operate_long signed n _ is_in is_a operator b _ in_range
                             (input_halves other)))
                       one.is_valid (input_halves one) in
-                  gives_result (λ given. IsResultOf it.context.declarations total given × Can) Good
+                  gives_result (λ given. IsResultOf it.context.declarations total given × Can) God
                     (binary_mode (binary_op_of operator)) (found a) (binary_gives operator covered)
                     (both_hold _ _ (found a)
                       (result_of_long it.context.declarations total (found a) long

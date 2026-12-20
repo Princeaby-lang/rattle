@@ -14,7 +14,7 @@ from Rattle.flat.specs.View use IsCounted, number_of, program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Knowledge as Knowledge, promote-Promoter as Promoter
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    is_inside, label_fields, loop_fields, op_found, target_is_bound
+    is_inside, label_fields, lop_fields, op_found, target_is_bound
 from Rattle.flat_ir.specs.Meaning use meaning
 from Rattle.flat_ir.specs.Program use Binds, IsShaped, Program, SameHeader, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind
@@ -24,11 +24,11 @@ from Rattle.flat_rules.specs.Rebuilt use IsRebuilding, Plan, Resolves, Stays, co
 from Rattle.flat_stages.specs.Building use Begins
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another, refines_itself
 from Rattle.flat_stages.specs.Stages use Improves
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLists.Elements use is_below, or_is
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, get_or-eq_default, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -72,14 +72,14 @@ mod _ (p : Promoter) (before chosen : Builder) (shaped : IsShaped (program_of be
             labels = rw (restarts.header.counts.1, same) is_chosen.names.labels;
             cells = rw (restarts.header.counts.0, same) is_chosen.names.cells;
             vectors = λ object it found wide variable inside.
-                ap (λ (is_float : ℕ → Bool). is_float variable) restarts.floats
+                ap (λ (is_float : ℕ → Bol). is_float variable) restarts.floats
                 ∙ rw same (is_chosen.names.vectors object it found wide variable inside);
           };
           floats = λ variable read.
               let numbered : ¬ (number_of before variable ≡ missing) = grind_qf only read in
               (rw (restarts.header.counts.0, same)
                   (is_listed chosen variable (rw (is_chosen.same_numbers variable) numbered)),
-                ap (λ (is_float : ℕ → Bool). is_float variable) restarts.floats
+                ap (λ (is_float : ℕ → Bol). is_float variable) restarts.floats
                   ∙ rw same (is_chosen.floats variable (is_listed before variable numbered)));
         },
           record {
@@ -161,7 +161,7 @@ mod _ (job : Job) (values marked : List ℕ) (b : Builder)
   }
 
   binds_by : (index label : ℕ)
-      → (kind_at job.old index ≡ Kind.Label) ⊎ (kind_at job.old index ≡ Kind.Loop)
+      → (kind_at job.old index ≡ Kind.Label) ⊎ (kind_at job.old index ≡ Kind.Lop)
       → (op_at job.old index).c ≡ label
       → Binds job.old index label
   binds_by _ _ (inl kind) same = inl (rw kind (grind_qf only same))
@@ -180,14 +180,14 @@ mod _ (job : Job) (values marked : List ℕ) (b : Builder)
         | inl kept ↦
             let (to, aims) = shaped.jumps_land label at kept in
             let is_target = target_is_bound whole at label to aims in
-            let (kind, own) : ((kind_at whole to ≡ Kind.Label) ⊎ (kind_at whole to ≡ Kind.Loop))
+            let (kind, own) : ((kind_at whole to ≡ Kind.Label) ⊎ (kind_at whole to ≡ Kind.Lop))
                 × ((op_at whole to).c ≡ label) =
               by_test (ltb at to)
                 (λ on.
                   let (kind, own) = label_fields label (op_at whole to) (rw on at is_target) in
                   (inl kind, own))
                 λ back.
-                  let (kind, own) = loop_fields label (op_at whole to) (rw back at is_target) in
+                  let (kind, own) = lop_fields label (op_at whole to) (rw back at is_target) in
                   (inr kind, own) in
             let (source, _, from, next, reached, same_kind, same_label) =
               way.landings to

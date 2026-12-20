@@ -4,7 +4,7 @@
 -- Each step of the scan keeps `IsScan`, and a finished scan has the greatest suffix and its period.
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.crate.invariants.Scan use IsBelow, IsScan
-from Rattle.core.crate.proofs.Sequences.TwoWay.Cases use cases_lt
+from Rattle.core.crate.profs.Sequences.TwoWay.Cases use cases_lt
 from Rattle.core.specs.Text.Str.TwoWay use IsBeaten, IsPeriodFrom, IsSuffixAt
 from native.Nat use eq-or-lt_of_le, eq-zero-or-pos, le_dest, mul-le-mul_right
 from std.Logic use inl, inr, ◌⊎◌
@@ -37,8 +37,8 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
   IsBelow_widen more below = record {
     at = below.at;
     same = below.same;
-    room_s = omega only (more, below.room_s);
-    room_c = omega only (more, below.room_c);
+    rom_s = omega only (more, below.rom_s);
+    rom_c = omega only (more, below.rom_c);
     less = below.less;
   }
 
@@ -48,7 +48,7 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
       → AtMost lt (x (s + t)) (x (c + t))
   at_most below t upto = elim (eq-or-lt_of_le upto) [
     | inl there ↦ inr (rw there below.less)
-    | inr sooner ↦ inl (below.same t sooner)
+    | inr soner ↦ inl (below.same t soner)
   ]
 
   at_most_lt : {a b c : ℕ} → AtMost lt a b → lt b c → lt a c
@@ -62,18 +62,18 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
   -- The earlier of the two differences decides.
   IsBelow_trans : {n s c e : ℕ} → IsBelow lt x n s c → IsBelow lt x n c e → IsBelow lt x n s e
   IsBelow_trans first second = elim (cases_lt first.at second.at) [
-    | inl sooner ↦ record {
+    | inl soner ↦ record {
       at = first.at;
-      same = λ t early. first.same t early ∙ second.same t (omega only (early, sooner));
-      room_s = first.room_s;
-      room_c = omega only (sooner, second.room_c);
-      less = rw (← second.same first.at sooner) first.less;
+      same = λ t early. first.same t early ∙ second.same t (omega only (early, soner));
+      rom_s = first.rom_s;
+      rom_c = omega only (soner, second.rom_c);
+      less = rw (← second.same first.at soner) first.less;
     }
     | inr later ↦ record {
       at = second.at;
       same = λ t early. first.same t (omega only (early, later)) ∙ second.same t early;
-      room_s = omega only (later, first.room_s);
-      room_c = second.room_c;
+      rom_s = omega only (later, first.rom_s);
+      rom_c = second.rom_c;
       less = at_most_lt (at_most first second.at later) second.less;
     }
   ]
@@ -131,7 +131,7 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         IsBelow lt x read s p
         ⊎ (Alike x s p (read - s) × AtMost lt (x (read - per)) (x (p + (read - s))))
 
-    -- A suffix reads like the one a period back, and stops a period sooner.
+    -- A suffix reads like the one a period back, and stops a period soner.
     one_period_on : (s : ℕ) → p + per ≤ s → s ≤ read → Trails (s - per) → StillTrails s
     one_period_on s further fits earlier =
         let left = read - s in
@@ -141,12 +141,12 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         let back : x (read - per) ≡ x (s - per + left) = ap x (omega only (further, fits)) in
         elim earlier [
           | inl below ↦ elim (cases_lt below.at left) [
-            | inl sooner ↦ inl (record {
+            | inl soner ↦ inl (record {
               at = below.at;
-              same = λ t early. copies t (omega only (early, sooner)) ∙ below.same t early;
-              room_s = omega only sooner;
-              room_c = below.room_c;
-              less = rw (copies below.at sooner) below.less;
+              same = λ t early. copies t (omega only (early, soner)) ∙ below.same t early;
+              rom_s = omega only soner;
+              rom_c = below.rom_c;
+              less = rw (copies below.at soner) below.less;
             })
             | inr later ↦ inr (λ t early. copies t early ∙ below.same t (omega only (early, later)),
                 rw back (at_most below left later))
@@ -191,13 +191,13 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         → x (p + off) ≡ x (cand + off)
         → off + 1 < per
         → IsScan lt x m p per cand (off + 1)
-    IsScan_push room same short = record {
+    IsScan_push rom same short = record {
       positive = scan.positive;
       short = short;
       blocks = scan.blocks;
       many = scan.many;
       aligned = scan.aligned;
-      within = omega only room;
+      within = omega only rom;
       periodic = λ i late inside. one_more same i late (omega only inside);
       before = scan.before;
       inside = λ d positive small. IsBelow_widen (omega only) (scan.inside d positive small);
@@ -209,13 +209,13 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         → x (p + off) ≡ x (cand + off)
         → off + 1 ≡ per
         → IsScan lt x m p per (cand + per) 0
-    IsScan_block room same full = record {
+    IsScan_block rom same full = record {
       positive = scan.positive;
       short = scan.positive;
       blocks = suc scan.blocks;
       many = omega only;
       aligned = omega only scan.aligned;
-      within = omega only (room, full);
+      within = omega only (rom, full);
       periodic = λ i late inside. one_more same i late (omega only (inside, full));
       before = scan.before;
       inside = λ d positive small. IsBelow_widen (omega only full) (scan.inside d positive small);
@@ -239,8 +239,8 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
                 record {
                   at = read - (p + d);
                   same = alike;
-                  room_s = omega only end;
-                  room_c = omega only end;
+                  rom_s = omega only end;
+                  rom_c = omega only end;
                   less = rw end (lt_at_most (rw (← expected) lost) next);
                 }
           ]
@@ -251,13 +251,13 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         cand + off < m
         → lt (x (cand + off)) (x (p + off))
         → IsScan lt x m p (cand + off + 1 - p) (cand + off + 1) 0
-    IsScan_skip room lost = record {
+    IsScan_skip rom lost = record {
       positive = omega only first_period;
       short = omega only first_period;
       blocks = 1;
       many = omega only;
       aligned = omega only first_period;
-      within = omega only room;
+      within = omega only rom;
       periodic = λ _ late inside. absurd (omega only (late, inside));
       before = scan.before;
       inside = λ d positive small.
@@ -267,14 +267,14 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
     -- The candidate won: it beats `p`, and so each suffix that is below `p` or alike.
     pub IsScan_accept :
         cand + off < m → lt (x (p + off)) (x (cand + off)) → IsScan lt x m cand 1 (cand + 1) 0
-    IsScan_accept room won = begin_at cand (omega only room) before
+    IsScan_accept rom won = begin_at cand (omega only rom) before
       where
         p_loses : IsBelow lt x m p cand
         p_loses = record {
           at = off;
           same = matched;
-          room_s = omega only (room, first_period);
-          room_c = room;
+          rom_s = omega only (rom, first_period);
+          rom_c = rom;
           less = won;
         }
 
@@ -285,15 +285,15 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
             | inl below ↦ IsBelow_trans (IsBelow_widen scan.within below) p_loses
             | inr alike ↦ record {
               at = off;
-              same = λ t sooner. alike t (omega only (sooner, early)) ∙ matched t sooner;
-              room_s = omega only (room, early);
-              room_c = room;
+              same = λ t soner. alike t (omega only (soner, early)) ∙ matched t soner;
+              rom_s = omega only (rom, early);
+              rom_c = rom;
               less = rw (alike off (omega only early)) won;
             }
           ]
         ]
 
-    -- All is read. A suffix that is alike up to the end is a shorter one, so it is beaten too.
+    -- All is read. A suffix that is alike up to the end is a shorter one, so it is beaten to.
     pub IsScan_end : cand + off ≡ m → IsSuffixAt lt x m p per
     IsScan_end done = record {
       greatest = λ s inside other. elim (cases_lt s p) [
@@ -303,7 +303,7 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
           | inr alike ↦ record {
             at = read - s;
             same = alike;
-            room = omega only (inside, other, late, done);
+            rom = omega only (inside, other, late, done);
             ends = inl (omega only (inside, done));
           }
         ]
@@ -318,12 +318,12 @@ mod _ (lt : ℕ → ℕ → Type 0) (trans : (a b c : ℕ) → lt a b → lt b c
         no_period : {d : ℕ} → IsBelow lt x read (p + d) p → IsPeriodFrom x m p d → ⊥
         no_period below periodic =
             grind_qf only
-              (periodic (p + below.at), irrefl (x (p + below.at)), below.less, below.room_s, done)
+              (periodic (p + below.at), irrefl (x (p + below.at)), below.less, below.rom_s, done)
 
         IsBeaten_of : {s : ℕ} → IsBelow lt x m s p → IsBeaten lt x m s p
         IsBeaten_of below = record {
           at = below.at;
           same = below.same;
-          room = below.room_c;
-          ends = inr (below.room_s, below.less);
+          rom = below.rom_c;
+          ends = inr (below.rom_s, below.less);
         }

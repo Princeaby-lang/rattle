@@ -36,7 +36,7 @@ pub struct Around {
 /// Whether the word was loaded beside a neighbor. `mates` moves two such words as one vector,
 /// unless a line reads one alone. A shift here is such a line, and a later load of the vector would
 /// wait for two stores.
-fn has_mate(w: &Walk, word: Operand) -> bool
+fn has_mate(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now }
 {
     let Operand::Reg { reg: held } = word else {
@@ -50,23 +50,23 @@ fn has_mate(w: &Walk, word: Operand) -> bool
     words_below(w.out, row) > 0 || ((next as usize) < w.out.ninsts && words_below(w.out, next) > 0)
 }
 
-/// Whether a block above, as deep in loops, loaded the word. A load here would keep the branch
+/// Whether a block above, as deep in lops, loaded the word. A load here would keep the branch
 /// between them from being flattened.
-fn is_from_above(w: &Walk, word: Operand) -> bool
+fn is_from_above(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     let Operand::Reg { reg: held } = word else {
         return false;
     };
-    let (loops, v) = (&w.analyses.loops, &w.t.values);
-    let around = loops.depth[w.block.id as usize];
+    let (lops, v) = (&w.analyses.lops, &w.t.values);
+    let around = lops.depth[w.block.id as usize];
     v.home[held.id as usize].id != w.block.id
         && around > 0
-        && depth_of_home(loops, v, held) == around
+        && depth_of_home(lops, v, held) == around
 }
 
-/// No step looks for loops over a fixed place of the frame, and the word's store may die.
-fn in_frame(at: Addr) -> bool {
+/// No step loks for lops over a fixed place of the frame, and the word's store may die.
+fn in_frame(at: Addr) -> bol {
     matches!((at.base, at.index), (Base::Area, Index::None))
 }
 
@@ -103,7 +103,7 @@ fn around_in(w: &Walk, width: Width, at: Addr, wide: Width) -> Option<Around>
 }
 
 /// The narrowest such word, unless a row holds the load itself. An earlier walk leaves most loads
-/// for the steps that look for loops.
+/// for the steps that lok for lops.
 pub fn find(w: &Walk, width: Width, at: Addr) -> Option<Around>
     requires { WalkOk w.now }
     ensures { AroundIs w.now width at result }
@@ -122,7 +122,7 @@ pub fn find(w: &Walk, width: Width, at: Addr) -> Option<Around>
 }
 
 /// Whether the bytes lie in a word that an `Or` put together, so that a part may be at hand.
-pub fn is_packed(w: &Walk, width: Width, at: Addr) -> bool
+pub fn is_packed(w: &Walk, width: Width, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     let Some(around) = find(w, width, at) else {

@@ -122,7 +122,7 @@ pub struct State {
     /// a clause was left open, with the refusal that is told if other text has decided it
     left_open: Option<Finding>,
     /// in the clause at hand a face has met a case that was left open
-    case_left_open: bool,
+    case_left_open: bol,
     /// what a face waits for outside its form, the stand-in, and the refusal
     faces_wait: Vec<(On, antt_values::BlankId, Finding)>,
     spelled: Map<antt_tree::Item, Rc<abbrev::Spelled>>,
@@ -151,8 +151,8 @@ impl State {
     pub fn forget_calls(
         &mut self,
         since: usize,
-        alone: bool,
-        gone: impl Fn(antt_tree::syntax::TmId, antt_values::Tm) -> bool,
+        alone: bol,
+        gone: impl Fn(antt_tree::syntax::TmId, antt_values::Tm) -> bol,
     ) {
         self.calls.forget(since, alone, |it| gone(it.0, it.2));
     }
@@ -161,7 +161,7 @@ impl State {
         self.clauses.carried
     }
 
-    pub fn refused(&mut self, the_last_definition: bool) {
+    pub fn refused(&mut self, the_last_definition: bol) {
         self.clauses.refused = the_last_definition;
     }
 
@@ -219,13 +219,13 @@ pub struct Judge<'j, 'a, 'h> {
     /// the context in which the match assumed its first face
     pub before_the_faces: Option<antt_values::Cx>,
     /// the bodies beneath are evaluated: they stand under a cube with a face, or in a case of a type with paths
-    pub evaluates: bool,
+    pub evaluates: bol,
     /// the first level of the match's own
     pub base: u32,
     /// by level from there on: the binder, if the match made it
     pub own: Vec<Option<X>>,
     pub text: &'j drive::Text,
-    stopped: bool,
+    stopped: bol,
     first: Option<Stopped<K>>,
     /// what the elaborator refused in a body
     pub refusal: Option<Finding>,
@@ -298,7 +298,7 @@ impl<'j, 'a, 'h> Judge<'j, 'a, 'h> {
 
     /// None, and a stop, while they are being declared.
     pub fn prim(&mut self) -> Option<Prim> {
-        if let (None, Some(prim)) = (self.el.matches.prim, self.el.looks.prim()) {
+        if let (None, Some(prim)) = (self.el.matches.prim, self.el.loks.prim()) {
             let m = &mut *self.el.m;
             self.el.matches.prim = Some(Prim {
                 id: m.data_id(prim.id.data),
@@ -332,13 +332,13 @@ impl Sem for Judge<'_, '_, '_> {
     fn neutral_plainly(&mut self, v: Typed<V>, _: Key) -> Ask<Option<Neutral<K>>> {
         self.neutral(v.value.val, true)
     }
-    fn type_is_inert_plainly(&mut self, ty: V, _: Key) -> Ask<bool> {
+    fn type_is_inert_plainly(&mut self, ty: V, _: Key) -> Ask<bol> {
         Ok(self.neutral(ty.val, false)?.is_some())
     }
-    fn converts_plainly(&mut self, a: V, b: V, ty: V) -> Ask<bool> {
+    fn converts_plainly(&mut self, a: V, b: V, ty: V) -> Ask<bol> {
         self.converts(Some(ty.val), a.val, b.val)
     }
-    fn types_convert_plainly(&mut self, a: V, b: V) -> Ask<bool> {
+    fn types_convert_plainly(&mut self, a: V, b: V) -> Ask<bol> {
         self.converts(None, a.val, b.val)
     }
     fn sort(&mut self, ty: V) -> Ask<SortOf<Level>> {
@@ -359,26 +359,26 @@ impl Sem for Judge<'_, '_, '_> {
             Of::Open(None) => self.broken("the universe of a type in this match isn't known"),
         }
     }
-    fn compares_with_a_copy(&mut self, does: bool) {
+    fn compares_with_a_copy(&mut self, does: bol) {
         self.el.m.reads_empty_types = does;
     }
-    fn one_element_plainly(&mut self, ty: V) -> Ask<bool> {
+    fn one_element_plainly(&mut self, ty: V) -> Ask<bol> {
         self.one_element(ty.val)
     }
-    fn lv_absorbs(&mut self, big: Level, small: Level) -> Ask<bool> {
+    fn lv_absorbs(&mut self, big: Level, small: Level) -> Ask<bol> {
         self.going()?;
         let [big, small] = [big, small].map(|l| self.el.m.solved_level(l));
         Ok(self.el.m.level_max(big, small) == big)
     }
-    fn dims_equal(&mut self, a: V, b: V) -> Ask<bool> {
+    fn dims_equal(&mut self, a: V, b: V) -> Ask<bol> {
         self.going()?;
         Ok(self.amb(a.val) == self.amb(b.val))
     }
     /// The value does not name these binders, as it is spelled.
-    fn surely_free_of(&mut self, v: V, seg: &Segment<K>, _: Key) -> bool {
+    fn surely_free_of(&mut self, v: V, seg: &Segment<K>, _: Key) -> bol {
         self.is_free_of(v.val, seg)
     }
-    fn a_call_may_keep(&mut self) -> bool {
+    fn a_call_may_keep(&mut self) -> bol {
         self.may_keep()
     }
 
@@ -417,7 +417,7 @@ impl Sem for Judge<'_, '_, '_> {
         }
         found
     }
-    fn assume(&mut self, face: Val) -> Ask<bool> {
+    fn assume(&mut self, face: Val) -> Ask<bol> {
         self.going()?;
         if self.drive.dry || !self.text.local && self.el.reads_blanks(self.cx) {
             return Ok(false);
@@ -441,7 +441,7 @@ impl Sem for Judge<'_, '_, '_> {
     fn a_face_check_waits(&mut self, face: Val, found: V, demanded: V, goal: V, at: At) -> Waited {
         self.face_check_waits(face, found, demanded, goal, at)
     }
-    fn the_faces_of_a_node<R>(&mut self, checks: impl FnOnce(&mut Self) -> R) -> (R, bool) {
+    fn the_faces_of_a_node<R>(&mut self, checks: impl FnOnce(&mut Self) -> R) -> (R, bol) {
         let outer = self.el.open_a_guard();
         self.faces.waits.clear();
         let found = checks(self);
@@ -561,7 +561,7 @@ impl Sem for Judge<'_, '_, '_> {
         let on = rests_on(fields.len(), |k, j| {
             terms.mentions(fields[k], (k - 1 - j) as u32, (k - j) as u32)
         });
-        let names_one = |k: usize| terms.loose(fields[k]) > k as u32;
+        let names_one = |k: usize| terms.lose(fields[k]) > k as u32;
         let each = |(k, on_fields): (usize, Vec<usize>)| FieldRests {
             on_parameters: names_one(k) || on_fields.iter().any(|&j| names_one(j)),
             on_fields,
@@ -644,7 +644,7 @@ impl Sem for Judge<'_, '_, '_> {
     fn here(&self) -> Cx {
         self.cx
     }
-    fn seeking(&self) -> bool {
+    fn seeking(&self) -> bol {
         self.el.wording && !self.told.in_a_trial
     }
     fn apart(&mut self, check: impl FnOnce(&mut Self)) {
@@ -676,7 +676,7 @@ impl Sem for Judge<'_, '_, '_> {
     fn turns_to_the_cases_of(&mut self, c: ConId) {
         self.drive.cases_of = Some(c);
     }
-    fn checks_what_computes(&self) -> bool {
+    fn checks_what_computes(&self) -> bol {
         cfg!(antt_audit_read_back)
     }
     fn debug_check(&mut self, subject: Subject<V>, gone: &Segment<K>) -> Ask<()> {
@@ -703,7 +703,7 @@ impl Sem for Judge<'_, '_, '_> {
             ) else {
                 return false;
             };
-            // (a call is served beside values of the node's telescope as it stood)
+            // (a call is served beside values of the node's telescope as it stod)
             let dead = |l| {
                 m.entry_at(k, l) == Entry::Dead && m.terms.mentions(t, k.depth - 1 - l, k.depth - l)
             };
@@ -736,7 +736,7 @@ impl Sem for Judge<'_, '_, '_> {
     }
     fn takes_steps(&mut self, steps: usize) {
         self.el.m.meter.charge(steps as u64);
-        self.el.m.meter.look();
+        self.el.m.meter.lok();
     }
 
     fn declared(&mut self, s: SortId, _: At) -> Ask<Rc<Declared<K>>> {
@@ -755,7 +755,7 @@ impl Sem for Judge<'_, '_, '_> {
     }
     fn var(&mut self, x: X) -> T {
         match self.bound(x).class {
-            Binder::Proof(_) => self.constant(Node::Star),
+            Binder::Prof(_) => self.constant(Node::Star),
             _ => self.node(E::Var(x)),
         }
     }

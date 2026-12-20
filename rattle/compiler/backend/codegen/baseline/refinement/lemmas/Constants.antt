@@ -19,24 +19,24 @@ from Rattle.x64_refinement.specs.Lemmas.Values use bytes_of_low_part, holds_bits
 from RattleDenotation.Context use has_type
 from RattleDenotation.Expressions use scalar_value
 from RattleFunction.Agreement use Encodes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes, from_list
 from RattleLanguage.Floats use forget_nan, is_pattern
 from RattleLanguage.Layout use Layout, layout_within
 from RattleLanguage.Layout.Scalars use is_byte, maybe_uninit_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use all, bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     IntTy, Term, TermIndex, Ty, i128, maybe_uninit, raw_pointer, type_term, u128
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, same_type
 from RattleLanguage.Value use
-    Byte, Value, any_bytes, bool, float, from_bits, has_nan, int, no_provenance, ptr, uninit, unit,
+    Byte, Value, any_bytes, bol, float, from_bits, has_nan, int, no_provenance, ptr, uninit, unit,
     width
 from RattleLists.Cases use of_cond
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ constant_is_scalar : (ty : Ty) (bits : ℕ) (value : Value)
     → is_scalar_type (type_of value) ≡ true
 constant_is_scalar ty bits value = by_type ty
   where
-    when_given : (b : Bool) (own : Value)
+    when_given : (b : Bol) (own : Value)
         → is_scalar_type (type_of own) ≡ true
         → only_if b own ≡ some value
         → is_scalar_type (type_of value) ≡ true
@@ -57,7 +57,7 @@ constant_is_scalar ty bits value = by_type ty
     by_type :
         (own : Ty) → constant_value own bits ≡ some value → is_scalar_type (type_of value) ≡ true
     by_type Ty.unit is_value = when_given (eqb bits 0) unit refl is_value
-    by_type Ty.bool is_value = when_given (ltb bits 2) (bool (eqb bits 1)) refl is_value
+    by_type Ty.bol is_value = when_given (ltb bits 2) (bol (eqb bits 1)) refl is_value
     by_type (Ty.int own) is_value =
         when_given (ltb bits (2 ^ width own)) (int own (from_bits own bits)) refl is_value
     by_type (Ty.float format) is_value =
@@ -171,7 +171,7 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (ty : Ty) (
           (DescribedIn this shared.tables) shared.memory own bits is_small,
         refl)
 
-  in_a_word : (b : Bool) (own : Value)
+  in_a_word : (b : Bol) (own : Value)
       → only_if b own ≡ some value
       → word_passing (type_of own) ≡ in_word
       → ¬ (word_passing (type_of value) ≡ by_address)
@@ -186,14 +186,14 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (ty : Ty) (
   long_scalar (Ty.int i128) found _ = long_int i128 refl found
   long_scalar (Ty.int _) found is_address = absurd (in_a_word _ _ found refl is_address)
   long_scalar Ty.unit found is_address = absurd (in_a_word _ _ found refl is_address)
-  long_scalar Ty.bool found is_address = absurd (in_a_word _ _ found refl is_address)
+  long_scalar Ty.bol found is_address = absurd (in_a_word _ _ found refl is_address)
   long_scalar (Ty.float _) found is_address = absurd (in_a_word _ _ found refl is_address)
   long_scalar (Ty.maybe_nan _) found is_address = absurd (in_a_word _ _ found refl is_address)
   long_scalar raw_pointer found is_address = absurd (in_a_word true _ found refl is_address)
   long_scalar _ found _ = absurd (cc only found)
 
   mod _ {size : ℕ} {shape : ShapeId} (has_repr : HasRepr this (fixed_repr size shape) value) where
-    abbrev is_wide : Bool
+    abbrev is_wide : Bol
     is_wide = is_long this.plan.shapes (fixed_repr size shape)
 
     long_value : is_wide ≡ true → IsLong value

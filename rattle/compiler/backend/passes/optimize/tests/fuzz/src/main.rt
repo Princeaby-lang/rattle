@@ -11,7 +11,7 @@ mod generator;
 mod simd;
 
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: optimizer_fuzz FIRST_SEED LAST_SEED";
@@ -35,24 +35,24 @@ fn main() -> ExitCode {
     let first = words.get(1).expect(USAGE).parse::<u64>().expect(USAGE);
     let last = words.get(2).expect(USAGE).parse::<u64>().expect(USAGE);
 
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let (mut passed, mut undefined, mut failed) = (0u64, 0u64, 0u64);
     let (budgets, mut counts) = ([small(), Budget::large()], [[0u64; 3]; 2]);
     for budget in budgets {
         println!("the probe:");
-        compare::show_probe(budget, &pool);
+        compare::show_probe(budget, &pol);
     }
     for seed in first..=last {
         for index in 0..2 {
             let (again, entry) = generator::generate(seed);
-            let left = compare::count_left(again, entry, budgets[index], &pool);
+            let left = compare::count_left(again, entry, budgets[index], &pol);
             for kind in 0..3 {
                 counts[index][kind] += left[kind] as u64;
             }
         }
 
         let (program, main) = generator::generate(seed);
-        match compare::check(program, main, &[(seed & 0xff) as u128], &pool) {
+        match compare::check(program, main, &[(seed & 0xff) as u128], &pol) {
             Ok(true) => passed += 1,
             Ok(false) => undefined += 1,
             Err(report) => {

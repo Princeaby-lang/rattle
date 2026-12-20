@@ -26,14 +26,14 @@ use base::SourceFile;
 type Pairs<'a> = Vec<(AnyNode<'a>, AnyNode<'a>)>;
 
 #[partial]
-pub fn is_same_program(left: &SourceFile, right: &SourceFile) -> bool
+pub fn is_same_program(left: &SourceFile, right: &SourceFile) -> bol
     ensures { result ≡ true → SameProgram left.now right.now }
 {
     let (left, right) = (parse_borrowed(left), parse_borrowed(right));
     if error_count(&left) > 0 || error_count(&right) > 0 {
         return false;
     }
-    same_items(left.root(), right.root())
+    same_items(left.rot(), right.rot())
 }
 
 fn error_count(file: &File<'_>) -> usize
@@ -43,7 +43,7 @@ fn error_count(file: &File<'_>) -> usize
 }
 
 #[partial]
-fn same_items<'a>(left: AnyNode<'a>, right: AnyNode<'a>) -> bool
+fn same_items<'a>(left: AnyNode<'a>, right: AnyNode<'a>) -> bol
     ensures {
         result ≡ true
         → SameSyntax
@@ -70,7 +70,7 @@ fn same_item<'a>(
     right: AnyNode<'a>,
     items: &mut Pairs<'a>,
     scratch: &mut Pairs<'a>,
-) -> bool
+) -> bol
     ensures {
         result ≡ true
         → AllSameItems items.new
@@ -96,7 +96,7 @@ fn same_declaration<'a>(
     right: AnyNode<'a>,
     items: &mut Pairs<'a>,
     scratch: &mut Pairs<'a>,
-) -> bool
+) -> bol
     ensures {
         result ≡ true
         → AllSameItems items.new
@@ -133,7 +133,7 @@ fn agree_before<'a>(
     right: AnyNode<'a>,
     last: usize,
     scratch: &mut Pairs<'a>,
-) -> bool
+) -> bol
     requires { (last < length (children_of left.node)) × (last < length (children_of right.node)) }
     ensures {
         result ≡ true
@@ -146,7 +146,7 @@ fn agree_before<'a>(
 }
 
 #[partial]
-fn same_body(left: BodyText<'_>, right: BodyText<'_>) -> bool
+fn same_body(left: BodyText<'_>, right: BodyText<'_>) -> bol
     ensures {
         result ≡ true → read_body (body_text_of left) ≡ read_body (body_text_of right)
     }
@@ -157,11 +157,11 @@ fn same_body(left: BodyText<'_>, right: BodyText<'_>) -> bool
     let (Ok(left), Ok(right)) = (left, right) else {
         return false;
     };
-    equal(left.root(), right.root(), &mut Vec::new())
+    equal(left.rot(), right.rot(), &mut Vec::new())
 }
 
 #[partial]
-fn equal<'a>(left: AnyNode<'a>, right: AnyNode<'a>, scratch: &mut Pairs<'a>) -> bool
+fn equal<'a>(left: AnyNode<'a>, right: AnyNode<'a>, scratch: &mut Pairs<'a>) -> bol
     ensures { result ≡ true → tree_at left.node ≡ tree_at right.node }
 {
     scratch.clear();
@@ -175,7 +175,7 @@ fn equal_children<'a>(
     right: AnyNode<'a>,
     count: usize,
     scratch: &mut Pairs<'a>,
-) -> bool
+) -> bol
     requires {
         (count ≤ length (children_of left.node)) × (count ≤ length (children_of right.node))
     }
@@ -190,7 +190,7 @@ fn equal_children<'a>(
 }
 
 #[partial]
-fn all_equal(pending: &mut Pairs<'_>) -> bool
+fn all_equal(pending: &mut Pairs<'_>) -> bol
     ensures { result ≡ true → AllEqual pending.old }
 {
     while let Some((left, right)) = pending.pop() {
@@ -206,7 +206,7 @@ fn all_equal(pending: &mut Pairs<'_>) -> bool
     true
 }
 
-fn are_source(left: AnyNode<'_>, right: AnyNode<'_>) -> bool
+fn are_source(left: AnyNode<'_>, right: AnyNode<'_>) -> bol
     ensures {
         result ≡ true → IsSource (tree_at left.node) × IsSource (tree_at right.node)
     }
@@ -219,7 +219,7 @@ fn add_all_children<'a, level l>(
     left: AnyNode<'a>,
     right: AnyNode<'a>,
     pending: &mut Pairs<'a>,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l

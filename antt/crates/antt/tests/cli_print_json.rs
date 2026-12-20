@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt print --json`: modules' checked files as JSON, one line for each (docs/tooling.md, "A checked file as JSON"). The lines are held
+//! `antt print --json`: modules' checked files as JSON, one line for each (docs/toling.md, "A checked file as JSON"). The lines are held
 //! to what is EXPECTED of the texts, to what a run that LOADS the files says of them, to `artifact::Header::json`, which is the same object for a host, and
 //! to the page that names the keys. And a file of another format, a damaged one and what is no checked file are refused, each in its own line, while the
 //! others are still given.
@@ -465,7 +465,7 @@ fn read_kinds() -> Vec<antt_elab::records::ReadKind> {
 }
 
 /// The keys of an entry of `shows` or `reads`, by its kind (`owner` apart, which every read has).
-fn entry_keys(kind: &str, shown: bool) -> &'static [&'static str] {
+fn entry_keys(kind: &str, shown: bol) -> &'static [&'static str] {
     match (kind, shown) {
         ("named", _) => &["hash", "kind", "spelling", "view"],
         ("con-shared", _) => &["constructor", "hash", "kind", "sort"],
@@ -585,7 +585,7 @@ fn a_file_of_another_build_is_read() {
     );
 }
 
-/// Each refusal: nothing of the file is given but what tells the reasons apart, the words are on standard error too, and the status is 2.
+/// Each refusal: nothing of the file is given but what tells the reasons apart, the words are on standard error to, and the status is 2.
 #[test]
 fn what_is_refused_and_how_it_is_told() {
     let p = Project::new("refused");
@@ -735,7 +735,7 @@ fn the_run_goes_on_past_a_refused_file() {
         (&lines[11]["file"], &lines[11]["module"]),
         (&json!("cache/l.Nat.oantt"), &json!("l.Nat"))
     );
-    // (what is refused before any file is read keeps its place too)
+    // (what is refused before any file is read keeps its place to)
     std::fs::create_dir_all(p.0.join("bare")).expect("a folder");
     let said = p.antt(&["print", "--json", &p.file("Nat"), "bare", &p.file("Uses")]);
     let files: Vec<Value> = said.lines().iter().map(|l| l["file"].clone()).collect();
@@ -754,7 +754,7 @@ fn the_run_goes_on_past_a_refused_file() {
 }
 
 /// A folder below the one that was named, which cannot be listed, costs what lies in it and no other file: it has a refused line at its place. (It is nested so deep that its
-/// path is longer than the system takes. The tests run as root on some machines, for whom no folder is closed.)
+/// path is longer than the system takes. The tests run as rot on some machines, for whom no folder is closed.)
 #[test]
 fn a_subfolder_that_cannot_be_listed_costs_no_other_file() {
     let p = Project::new("deep");
@@ -861,7 +861,7 @@ fn a_reader_that_goes_away_is_no_failure() {
 fn the_files_the_table_and_the_page_agree() {
     let page = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/tooling.md"
+        "/../../docs/toling.md"
     ))
     .expect("the page");
     let (_, section) = page

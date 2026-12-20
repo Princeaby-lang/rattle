@@ -16,9 +16,9 @@ from Rattle.simplify_theory.specs.Lemmas.Uses use All-map
 from Rattle.simplify_theory.specs.Uses use of_test
 from Rattle.walk_rules.specs.Lemmas.Arms.Tests use plain_word
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Fits, Sound₁, fitted, known, mask_of
-from RattleLemmas.Proofs.Tests use Passes-ltb, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-ltb, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 -- The arms of zext, set and select in walk/arith.rt.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
@@ -42,10 +42,10 @@ from Rattle.walk_theory.specs.Facts use Fact, Meets, Names, current
 from Rattle.walk_theory.specs.Leaves use Decides, TestsAs, Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use differ
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
 from native.Nat use lt_of_le_of_lt, mod-eq_of_lt, mod-le
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -170,11 +170,11 @@ Valued-zext w w₁ w₂ dest from src inner held k kl r u L known sound value =
 
 -- ---- set
 -- the outcome is decided
-pub Valued-set_known : (w : Walk) (dest : Dest) (t : Test) (s : Simple) (b : Bool) (bit : ℕ)
+pub Valued-set_known : (w : Walk) (dest : Dest) (t : Test) (s : Simple) (b : Bol) (bit : ℕ)
     → WalkOk w
     → Simplified (out_of w) (values_of w) t s
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → TestHas sc s.test → Decides fs s.test b)
-    → bit ≡ of_bool (differ s.flipped b)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → TestHas sc s.test → Decides fs s.test b)
+    → bit ≡ of_bol (differ s.flipped b)
     → bit < 2 ^ 64
     → Valued w w dest (TestHolding t) (inst_word (Inst.Set t no_reg)) (Operand.Imm bit)
 Valued-set_known w dest t s b bit ok h decides eq word =
@@ -188,13 +188,13 @@ Valued-set_known w dest t s b bit ok h decides eq word =
               let under₀ : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
               eq
               ∙ sym (set_decided fs t s.test s.flipped b q.1 d area ρ ρ' ε m under₀)
-              ∙ Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bool (test ρ₀ t)) area ρ' m v
+              ∙ Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bol (test ρ₀ t)) area ρ' m v
                   (Makes-set t no_reg) e)
 
 -- the test stays, or its simplest form with the same sense
 pub Valued-set_kept : (w w' : Walk) (dest : Dest) (t kept : Test) (k : Known) (r : Operand)
-    → ((b : Bool) → Meets (k_of k) (of_bool b))
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((b : Bol) → Meets (k_of k) (of_bol b))
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → TestHas sc kept × TestsAs fs t kept false)
@@ -206,12 +206,12 @@ Valued-set_kept w w' dest t kept k r ranged same h =
       λ fs sc told pre.
         let q = same fs sc told pre in
         ((q.0,
-            Bound-Makes fs (Inst.Set kept no_reg) 0 (λ ρ. of_bool (test ρ kept)) k
+            Bound-Makes fs (Inst.Set kept no_reg) 0 (λ ρ. of_bol (test ρ kept)) k
               (Makes-set kept no_reg) λ area ρ ρ' ε m under. ranged (test ρ' kept)),
           λ area ρ ρ' ε m under v e.
             let under₀ : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
             let was =
-              Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bool (test ρ₀ t)) area ρ' m v
+              Makes-word (Inst.Set t no_reg) 0 (λ ρ₀. of_bol (test ρ₀ t)) area ρ' m v
                 (Makes-set t no_reg) e in
             rw (Makes-set kept no_reg area ρ' m)
               (ap some (sym (set_same fs t kept q.1 area ρ ρ' ε m under₀) ∙ was)))
@@ -220,7 +220,7 @@ Valued-set_kept w w' dest t kept k r ranged same h =
 -- the operands and the test that select goes on with
 abbrev pub Chosen : Func → Values → Test → Operand → Operand → Test → Operand → Operand → Type 0
 Chosen out v t yt nt t' a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Selecting t yt nt fs sc
     → Selecting t' a b fs sc × Equal fs (Select t yt nt) (Select t' a b)
@@ -275,13 +275,13 @@ Chosen-of out v t yt nt a b s h f sim ra rb eh ef = elim eh [
   ]
 ]
 
-cond-operand : (ρ : Regs) (x : Bool) (a b : Operand)
+cond-operand : (ρ : Regs) (x : Bol) (a b : Operand)
     → cond x (operand ρ a) (operand ρ b) ≡ operand ρ (cond x a b)
 cond-operand ρ true a b = refl
 cond-operand ρ false a b = refl
 
 Has-chosen :
-    (sc : ℕ → Bool) (x : Bool) (a b r : Operand) → r ≡ cond x a b → Has sc a → Has sc b → Has sc r
+    (sc : ℕ → Bol) (x : Bol) (a b r : Operand) → r ≡ cond x a b → Has sc a → Has sc b → Has sc r
 Has-chosen sc true a b r e p q = rw e p
 Has-chosen sc false a b r e p q = rw e q
 
@@ -294,11 +294,11 @@ Select-IsWord t d a b area ρ m v e =
 
 -- the test is decided
 pub Valued-Select_decided :
-    (w : Walk) (dest : Dest) (dst : Reg) (t t' : Test) (yt nt a b r : Operand) (x : Bool)
+    (w : Walk) (dest : Dest) (dst : Reg) (t t' : Test) (yt nt a b r : Operand) (x : Bol)
     → WalkOk w
     → Live (out_of w) r
     → Chosen (out_of w) (values_of w) t yt nt t' a b
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → TestHas sc t' → Decides fs t' x)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → TestHas sc t' → Decides fs t' x)
     → r ≡ cond x a b
     → Valued w w dest (Selecting t yt nt) (inst_word (Inst.Select t dst yt nt)) r
 Valued-Select_decided w dest dst t t' yt nt a b r x ok live chosen decides is =
@@ -315,7 +315,7 @@ Valued-Select_decided w dest dst t t' yt nt a b r x ok live chosen decides is =
               ∙ sym (q.1 area ρ ρ' ε m under₀)
               ∙ Select-IsWord t dst yt nt area ρ' m v e)
 
-cond_same : (x : Bool) (v : ℕ) → cond x v v ≡ v
+cond_same : (x : Bol) (v : ℕ) → cond x v v ≡ v
 cond_same true v = refl
 cond_same false v = refl
 
@@ -344,15 +344,15 @@ fit_cut Width.W16 x l = omega
 fit_cut Width.W32 x l = omega
 fit_cut Width.W64 x l = omega
 
-same_arm : (p q : ℕ) (b : Bool) → eqb p q ≡ b → cond b p q ≡ q
+same_arm : (p q : ℕ) (b : Bol) → eqb p q ≡ b → cond b p q ≡ q
 same_arm p q true e = eq_of_Passes-eqb p q (rw e tt)
 same_arm p q false e = refl
 
-other_arm : (p q : ℕ) (b : Bool) → eqb q p ≡ b → cond b p q ≡ q
+other_arm : (p q : ℕ) (b : Bol) → eqb q p ≡ b → cond b p q ≡ q
 other_arm p q true e = sym (eq_of_Passes-eqb q p (rw e tt))
 other_arm p q false e = refl
 
-Within-word : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (w : Width) (o : Operand)
+Within-word : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (w : Width) (o : Operand)
     → Knows fs sc out v
     → Has sc o
     → Within w v o
@@ -363,7 +363,7 @@ Within-word fs sc out v w o k has h area ρ ρ' ε m under =
     let fits = h.2 in let top = meets.1 in fit_cut w (operand ρ' o) omega
 
 -- where the test asks whether the two are equal, the select is the second
-Select-equal : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t : Test) (a b : Operand)
+Select-equal : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t : Test) (a b : Operand)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -392,21 +392,21 @@ Select-equal fs sc out v (Test.Float c f x y) a b k ha hb p area ρ ρ' ε m und
 ordered_arm : (x y p q : ℕ) → x ≤ y → (x ≡ y → q ≡ p) → cond (ltb x y) p q ≡ p
 ordered_arm x y p q low same = by (ltb x y) refl
   where
-    by : (t : Bool) → ltb x y ≡ t → cond t p q ≡ p
+    by : (t : Bol) → ltb x y ≡ t → cond t p q ≡ p
     by true e = refl
     by false e = let no : ¬ (x < y) = λ up. subst Passes e (Passes-ltb x y up) in same omega
 
 apart_arm : (x y p q : ℕ) → (x ≡ y → q ≡ p) → cond (not (eqb x y)) p q ≡ p
 apart_arm x y p q same = by (eqb x y) refl
   where
-    by : (t : Bool) → eqb x y ≡ t → cond (not t) p q ≡ p
+    by : (t : Bol) → eqb x y ≡ t → cond (not t) p q ≡ p
     by true e = same (eq_of_Passes-eqb x y (subst Passes (sym e) tt))
     by false e = refl
 
 -- where the test asks if the operands differ, or if one is below the other, which it never passes,
 -- the select is the first
 Select-ordered :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t : Test) (a b : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t : Test) (a b : Operand)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -486,10 +486,10 @@ test_table out v t h live =
 pub tests_self : (fs : List Fact) (t : Test) → TestsAs fs t t false
 tests_self fs t area ρ ρ' ε m under = sym (plain_word (test ρ' t))
 
-pub byte_Meets : (b : Bool) → Meets (known 0 1 0) (of_bool b)
+pub byte_Meets : (b : Bol) → Meets (known 0 1 0) (of_bol b)
 byte_Meets true = (omega, omega, refl)
 byte_Meets false = (omega, omega, refl)
 
-pub byte_word : (b : Bool) → of_bool b < 2 ^ 64
+pub byte_word : (b : Bol) → of_bol b < 2 ^ 64
 byte_word true = omega
 byte_word false = omega

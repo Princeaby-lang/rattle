@@ -21,37 +21,37 @@ from Rattle.x64_theory.specs.Lemmas.Alu use
     adc_is, alu_flags_is, alu_number, alu_val_is, flags_number
 from Rattle.x64_theory.specs.Lemmas.Conds use answer, holds_is
 from RattleLanguage.Bits use bit_at
-from RattleLemmas.Widths use bits, of_bool, w32, w64
+from RattleLemmas.Widths use bits, of_bol, w32, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- a step of a carry chain
-abbrev pub chain_of : Bool → AluOp
+abbrev pub chain_of : Bol → AluOp
 chain_of true = AluOp.Sbb
 chain_of false = AluOp.Adc
 
-pub chain_reads : (l : Bool) → CarryOp (chain_of l)
+pub chain_reads : (l : Bol) → CarryOp (chain_of l)
 chain_reads true = tt
 chain_reads false = tt
 
-byte_of : (n : ℕ) → n < 2 → of_bool (eqb n 1) ≡ n
+byte_of : (n : ℕ) → n < 2 → of_bol (eqb n 1) ≡ n
 byte_of n l = elim (dec_lt 0 n) [
   | yes p ↦ let e : n ≡ 1 = omega in rw e refl
   | no p ↦ let e : n ≡ 0 = omega in rw e refl
 ]
 
-pub low_byte : (c : ℕ) → of_bool (bit_at (truncate w32 c) 0) ≡ c % 2
+pub low_byte : (c : ℕ) → of_bol (bit_at (truncate w32 c) 0) ≡ c % 2
 low_byte c = let e : truncate w32 c / 2 ^ 0 % 2 ≡ c % 2 = omega in rw e (byte_of (c % 2) omega)
 
-chain_word_number : (φ : Floats) (l : Bool) (a b c : ℕ)
+chain_word_number : (φ : Floats) (l : Bol) (a b c : ℕ)
     → alu_number
         (chain_of l)
-        (of_bool (bit_at (truncate w32 c) 0))
+        (of_bol (bit_at (truncate w32 c) 0))
         w64
         (truncate w64 a)
         (truncate w64 b)
@@ -60,10 +60,10 @@ unfolding three
 chain_word_number φ true a b c = rw (low_byte c) (sym (mod-mod _ (2 ^ 64)))
 chain_word_number φ false a b c = rw (low_byte c) (sym (mod-mod _ (2 ^ 64)))
 
-pub chain_word : (φ : Floats) (l : Bool) (a b c : ℕ)
+pub chain_word : (φ : Floats) (l : Bol) (a b c : ℕ)
     → alu_val
         (chain_of l)
-        (of_bool (bit_at (truncate w32 c) 0))
+        (of_bol (bit_at (truncate w32 c) 0))
         w64
         (truncate w64 a)
         (truncate w64 b)
@@ -75,15 +75,15 @@ chain_word φ l a b c =
       (chain_word_number φ l a b c)
 
 -- CF after a step, from the word and the count that went in
-abbrev pub chain_carry : Bool → ℕ → ℕ → ℕ → Bool
+abbrev pub chain_carry : Bol → ℕ → ℕ → ℕ → Bol
 chain_carry l a b c =
     cond l (ltb (truncate w64 a) (chained b c)) (leb (2 ^ 64) (truncate w64 a + chained b c))
 
-chain_flag_number : (l : Bool) (a b c : ℕ)
+chain_flag_number : (l : Bol) (a b c : ℕ)
     → answer XCond.B (
         flags_number
           (chain_of l)
-          (of_bool (bit_at (truncate w32 c) 0))
+          (of_bol (bit_at (truncate w32 c) 0))
           w64
           (truncate w64 a)
           (truncate w64 b))
@@ -91,11 +91,11 @@ chain_flag_number : (l : Bool) (a b c : ℕ)
 chain_flag_number true a b c = rw (low_byte c) refl
 chain_flag_number false a b c = rw (low_byte c) refl
 
-pub chain_flag : (l : Bool) (a b c : ℕ)
+pub chain_flag : (l : Bol) (a b c : ℕ)
     → holds XCond.B (
         alu_flags
           (chain_of l)
-          (of_bool (bit_at (truncate w32 c) 0))
+          (of_bol (bit_at (truncate w32 c) 0))
           w64
           (truncate w64 a)
           (truncate w64 b))
@@ -106,69 +106,69 @@ chain_flag l a b c =
           (cut_fits w64 b))
       (chain_flag_number l a b c)
 
-pub chain_byte : (φ : Floats) (l : Bool) (a b c : ℕ)
-    → truncate w64 (three φ (ThreeOp.Carry l) a b c) ≡ of_bool (chain_carry l a b c)
+pub chain_byte : (φ : Floats) (l : Bol) (a b c : ℕ)
+    → truncate w64 (three φ (ThreeOp.Carry l) a b c) ≡ of_bol (chain_carry l a b c)
 unfolding three
 chain_byte φ l a b c =
-    elim (chain_carry l a b c) as (λ (v : Bool). truncate w64 (of_bool v) ≡ of_bool v) [
+    elim (chain_carry l a b c) as (λ (v : Bol). truncate w64 (of_bol v) ≡ of_bol v) [
       | true ↦ refl
       | false ↦ refl
     ]
 
 pub carry_sets :
-    (l : Bool) (d a b k : Reg) → SetsOnly (MidInst.Three (ThreeOp.Carry l) d a b k) d.id
+    (l : Bol) (d a b k : Reg) → SetsOnly (MidInst.Three (ThreeOp.Carry l) d a b k) d.id
 unfolding effect
 carry_sets l d a b k area ρ m e q = (_, sym (some-injective _ _ q))
 
-bool_small : (v : Bool) → truncate w64 (of_bool v) < 2
-bool_small true = omega
-bool_small false = omega
+bol_small : (v : Bol) → truncate w64 (of_bol v) < 2
+bol_small true = omega
+bol_small false = omega
 
 -- the word of a carry is 0 or 1
-pub carry_small : (l : Bool) (d a b k : Reg) (area : ℕ) (ρ : Words) (m : Mem) (v : ℕ)
+pub carry_small : (l : Bol) (d a b k : Reg) (area : ℕ) (ρ : Words) (m : Mem) (v : ℕ)
     → effect area ρ m (MidInst.Three (ThreeOp.Carry l) d a b k) ≡ some (set d.id v)
     → v < 2
 unfolding effect three
-carry_small l d a b k area ρ m v e = rw (← ap value (some-injective _ _ e)) (bool_small _)
+carry_small l d a b k area ρ m v e = rw (← ap value (some-injective _ _ e)) (bol_small _)
 
 -- a word of 0 or 1 is its low bit
-pub low_word : (x : ℕ) → x < 2 → of_bool (bit_at (truncate w32 x) 0) ≡ x
+pub low_word : (x : ℕ) → x < 2 → of_bol (bit_at (truncate w32 x) 0) ≡ x
 low_word x l = low_byte x ∙ omega
 
 -- adc of a number, as the add of the flag and then of the number
-adc_after_number : (s : Size) (a b : ℕ) (v : Bool)
+adc_after_number : (s : Size) (a b : ℕ) (v : Bol)
     → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_number AluOp.Adc (of_bool v) (size s) a b
-      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) a (of_bool v))) b
+    → alu_number AluOp.Adc (of_bol v) (size s) a b
+      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) a (of_bol v))) b
 unfolding bin
 adc_after_number Size.S32 a b true p q = omega
 adc_after_number Size.S32 a b false p q = omega
 adc_after_number Size.S64 a b true p q = omega
 adc_after_number Size.S64 a b false p q = omega
 
-pub adc_after : (s : Size) (a b : ℕ) (v : Bool)
+pub adc_after : (s : Size) (a b : ℕ) (v : Bol)
     → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_val AluOp.Adc (of_bool v) (size s) a b
-      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) a (of_bool v))) b
+    → alu_val AluOp.Adc (of_bol v) (size s) a b
+      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) a (of_bol v))) b
 adc_after s a b v p q = rw (adc_is v (size s) a b) (adc_after_number s a b v p q)
 
 -- adc of a number, as the add of the flag to the number and then of the word
-adc_inside_number : (s : Size) (a b : ℕ) (v : Bool)
+adc_inside_number : (s : Size) (a b : ℕ) (v : Bol)
     → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_number AluOp.Adc (of_bool v) (size s) a b
-      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) (of_bool v) b)) a
+    → alu_number AluOp.Adc (of_bol v) (size s) a b
+      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) (of_bol v) b)) a
 unfolding bin
 adc_inside_number Size.S32 a b true p q = omega
 adc_inside_number Size.S32 a b false p q = omega
 adc_inside_number Size.S64 a b true p q = omega
 adc_inside_number Size.S64 a b false p q = omega
 
-pub adc_inside : (s : Size) (a b : ℕ) (v : Bool)
+pub adc_inside : (s : Size) (a b : ℕ) (v : Bol)
     → a < 2 ^ bits (size s)
     → b < 2 ^ bits (size s)
-    → alu_val AluOp.Adc (of_bool v) (size s) a b
-      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) (of_bool v) b)) a
+    → alu_val AluOp.Adc (of_bol v) (size s) a b
+      ≡ bin BinOp.Add (size s) (truncate (size s) (bin BinOp.Add (size s) (of_bol v) b)) a
 adc_inside s a b v p q = rw (adc_is v (size s) a b) (adc_inside_number s a b v p q)

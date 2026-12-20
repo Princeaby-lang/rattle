@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A choice between two sums with one term in common is that term plus a choice. A sum that a loop
+//! A choice between two sums with one term in common is that term plus a choice. A sum that a lop
 //! carries then waits for one addition in each turn, and a count takes the flag of its test. The
 //! same holds of `^` and `|`.
 
@@ -94,12 +94,12 @@ fn inputs(inst: Inst) -> [Operand; 4] {
     }
 }
 
-/// How many instructions are looked through for what a value waits for.
+/// How many instructions are loked through for what a value waits for.
 const MAX_DEPTH: u32 = 5;
 
 const FRAMES: usize = MAX_DEPTH as usize;
 
-/// The operands from `next` on, and how many instructions to look through.
+/// The operands from `next` on, and how many instructions to lok through.
 #[derive(Clone, Copy)]
 struct Read {
     operands: [Operand; 4],
@@ -116,7 +116,7 @@ struct Follows<'a> {
 }
 
 impl Follows<'_> {
-    fn look(&self, read: Read) -> Step<Read, Read, bool>
+    fn lok(&self, read: Read) -> Step<Read, Read, bol>
         ensures { Descends reading read.depth (reading.calls read) result }
     {
         for k in read.next..4 {
@@ -146,24 +146,24 @@ impl Follows<'_> {
 impl Nested<Read> for Follows<'_> {
     type Frame = Read;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost levels = { reading };
 
-    fn start(&mut self, task: Read) -> Step<Read, Read, bool> {
-        self.look(task)
+    fn start(&mut self, task: Read) -> Step<Read, Read, bol> {
+        self.lok(task)
     }
 
-    fn resume(&mut self, frame: Read, value: bool) -> Step<Read, Read, bool> {
+    fn resume(&mut self, frame: Read, value: bol) -> Step<Read, Read, bol> {
         if value {
             return Step::Done(true);
         }
-        self.look(frame)
+        self.lok(frame)
     }
 }
 
 /// Whether one of the operands is computed from `x`.
-fn any_follows(out: &Func, v: &Values, operands: [Operand; 4], x: Operand) -> bool {
+fn any_follows(out: &Func, v: &Values, operands: [Operand; 4], x: Operand) -> bol {
     let read = Read {
         operands,
         next: 0,
@@ -183,25 +183,25 @@ fn block_of(roles: &Roles, phi: Reg) -> Option<Label> {
     }
 }
 
-/// Whether the register is a phi at the head of a loop round this block.
-pub fn is_round(w: &Walk, phi: Reg) -> bool
+/// Whether the register is a phi at the head of a lop round this block.
+pub fn is_round(w: &Walk, phi: Reg) -> bol
     requires { WalkOk w.now }
 {
     let Some(block) = block_of(w.roles, phi) else {
         return false;
     };
-    let loops = &w.analyses.loops;
-    loops.is_head[block.id as usize % BLOCKS] && loops.contains(&w.analyses.graph, block, w.block)
+    let lops = &w.analyses.lops;
+    lops.is_head[block.id as usize % BLOCKS] && lops.contains(&w.analyses.graph, block, w.block)
 }
 
-/// How many operations may stand between a loop's phi and the choice.
+/// How many operations may stand between a lop's phi and the choice.
 const MAX_SUMS: u32 = 3;
 
 const ROOM: usize = MAX_SUMS as usize + 1;
 
-/// The value at the head of a loop round this block to which sums added to give `x`. With `mixes`,
+/// The value at the head of a lop round this block to which sums added to give `x`. With `mixes`,
 /// any operation on two words counts.
-fn carried(w: &Walk, x: Operand, mixes: bool) -> Option<Operand>
+fn carried(w: &Walk, x: Operand, mixes: bol) -> Option<Operand>
     requires { WalkOk w.now }
 {
     let mut terms = Descent::<_, ROOM>::new(x, MAX_SUMS);
@@ -221,7 +221,7 @@ fn carried(w: &Walk, x: Operand, mixes: bool) -> Option<Operand>
 }
 
 /// Whether the term is 0 where a value is 0 and else that value, which needs no choice.
-fn is_plain(test: Test, x: Shared) -> bool {
+fn is_plain(test: Test, x: Shared) -> bol {
     let Test::Int {
         cond,
         lhs,
@@ -242,7 +242,7 @@ fn is_plain(test: Test, x: Shared) -> bool {
 const MAX_ROWS: u32 = 64;
 
 /// Whether a select of the block has `x` on a side, as where a count takes two tests.
-fn is_picked_again(f: &Func, b: Label, x: Reg) -> bool {
+fn is_picked_again(f: &Func, b: Label, x: Reg) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     for k in 0..insts.len.min(MAX_ROWS) {
         let row = insts.first as usize % INSTS + k as usize;
@@ -255,9 +255,9 @@ fn is_picked_again(f: &Func, b: Label, x: Reg) -> bool {
     false
 }
 
-/// Whether the sum pays. Where the test or a term waits for what the loop carries, the choice
+/// Whether the sum pays. Where the test or a term waits for what the lop carries, the choice
 /// between the finished sums leaves the shorter chain.
-fn pays(w: &Walk, dst: Reg, test: Test, x: Shared) -> bool
+fn pays(w: &Walk, dst: Reg, test: Test, x: Shared) -> bol
     requires { WalkOk w.now }
 {
     if is_plain(test, x) {
@@ -313,7 +313,7 @@ fn added(w: &Walk, by: BinOp, s: Size, a: Operand, from: Operand) -> Option<Oper
 
 /// Whether the side may not fit a narrow type that the common term fits. The choice then stays,
 /// since a later walk may learn that the side fits, and would not learn it of a new sum.
-fn outgrows(v: &Values, from: Operand, side: Operand) -> bool
+fn outgrows(v: &Values, from: Operand, side: Operand) -> bol
     requires { InTable from × InTable side }
 {
     let (term, sum) = (v.known_of(from), v.known_of(side));
@@ -321,7 +321,7 @@ fn outgrows(v: &Values, from: Operand, side: Operand) -> bool
         || (term.fits(Width::W16) && !sum.fits(Width::W16))
 }
 
-fn gathers(op: BinOp) -> bool
+fn gathers(op: BinOp) -> bol
     ensures { T result → Gathers op }
 {
     match op {

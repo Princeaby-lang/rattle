@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use super::{BTreeMap, LooseBoundedBy, LooseComparable};
+use super::{BTreeMap, LoseBoundedBy, LoseComparable};
 use crate::collections::btree_map::{MOST, RawMap, Untested};
 use crate::collections::btree_set::{self as lawful, IntoIter, Iter, Range};
 use crate::fmt::{self, Debug, Formatter};
 use crate::vec::Vec;
 use core::cmp::Ordering;
 use core::hash::Hasher;
-use core::lang::rust::{LooseEq, LooseHash, LooseOrd, LoosePartialEq, LoosePartialOrd};
+use core::lang::rust::{LoseEq, LoseHash, LoseOrd, LosePartialEq, LosePartialOrd};
 use core::ops::RangeBounds;
 
 #[derive(Clone, Drop)]
@@ -27,7 +27,7 @@ impl<K> BTreeSet<K> {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (self.now.field-0.field-0.len) 0 }
     {
         self.0.is_empty()
@@ -58,21 +58,21 @@ impl<K> BTreeSet<K> {
     }
 
     #[partial]
-    pub fn contains<Q: LooseComparable<K>>(&self, key: Q) -> bool {
+    pub fn contains<Q: LoseComparable<K>>(&self, key: Q) -> bol {
         self.0.contains_key(key)
     }
 
     #[partial]
-    pub fn get<Q: LooseComparable<K>>(&self, key: Q) -> Option<&K> {
+    pub fn get<Q: LoseComparable<K>>(&self, key: Q) -> Option<&K> {
         Some(self.0.get_key_value(key)?.0)
     }
 }
 
-impl<K: LooseOrd> BTreeSet<K> {
+impl<K: LoseOrd> BTreeSet<K> {
     #[partial]
-    pub fn range<E: LooseOrd, R: RangeBounds<E> + Drop>(&self, range: R) -> Range<'_, K>
+    pub fn range<E: LoseOrd, R: RangeBounds<E> + Drop>(&self, range: R) -> Range<'_, K>
     where
-        K: LooseBoundedBy<E>,
+        K: LoseBoundedBy<E>,
     {
         Range {
             entries: self.0.range(range),
@@ -80,18 +80,18 @@ impl<K: LooseOrd> BTreeSet<K> {
     }
 
     #[partial]
-    pub fn is_subset(&self, other: &BTreeSet<K>) -> bool {
+    pub fn is_subset(&self, other: &BTreeSet<K>) -> bol {
         self.len() <= other.len()
-            && self.raw().is_subset_by(other.raw(), &|one: &K, other: &K| LooseOrd::cmp(one, other))
+            && self.raw().is_subset_by(other.raw(), &|one: &K, other: &K| LoseOrd::cmp(one, other))
     }
 
     #[partial]
-    pub fn is_superset(&self, other: &BTreeSet<K>) -> bool {
+    pub fn is_superset(&self, other: &BTreeSet<K>) -> bol {
         other.is_subset(self)
     }
 
     #[partial]
-    pub fn is_disjoint(&self, other: &BTreeSet<K>) -> bool {
+    pub fn is_disjoint(&self, other: &BTreeSet<K>) -> bol {
         self.intersection(other).next().is_none()
     }
 }
@@ -112,16 +112,16 @@ impl<K: Drop> BTreeSet<K> {
     }
 
     #[partial]
-    pub fn retain<F: FnMut(&K) -> bool + Unconditional + Drop>(&mut self, mut keep: F) {
+    pub fn retain<F: FnMut(&K) -> bol + Unconditional + Drop>(&mut self, mut keep: F) {
         self.0.retain(|key, _| keep(key));
     }
 }
 
-impl<K: LooseOrd + Drop> BTreeSet<K> {
+impl<K: LoseOrd + Drop> BTreeSet<K> {
     #[partial]
     pub fn extract_if<F, R>(&mut self, range: R, test: F) -> ExtractIf<'_, K, R, F>
     where
-        F: FnMut(&K) -> bool + Unconditional,
+        F: FnMut(&K) -> bol + Unconditional,
         R: RangeBounds<K> + Drop,
     {
         let rest = self.0.untested_in(&range);
@@ -134,17 +134,17 @@ impl<K: LooseOrd + Drop> BTreeSet<K> {
     }
 
     #[partial]
-    pub fn insert(&mut self, key: K) -> bool {
+    pub fn insert(&mut self, key: K) -> bol {
         self.0.insert(key, ()).is_none()
     }
 
     #[partial]
-    pub fn remove<Q: LooseComparable<K>>(&mut self, key: Q) -> bool {
+    pub fn remove<Q: LoseComparable<K>>(&mut self, key: Q) -> bol {
         self.0.remove(key).is_some()
     }
 
     #[partial]
-    pub fn take<Q: LooseComparable<K>>(&mut self, key: Q) -> Option<K> {
+    pub fn take<Q: LoseComparable<K>>(&mut self, key: Q) -> Option<K> {
         Some(self.0.remove_entry(key)?.0)
     }
 
@@ -159,7 +159,7 @@ impl<K: LooseOrd + Drop> BTreeSet<K> {
     }
 
     #[partial]
-    pub fn split_off<Q: LooseComparable<K>>(&mut self, key: Q) -> Self {
+    pub fn split_off<Q: LoseComparable<K>>(&mut self, key: Q) -> Self {
         BTreeSet(self.0.split_off(key))
     }
 }
@@ -194,7 +194,7 @@ impl<K: Debug> Debug for BTreeSet<K> {
     }
 }
 
-impl<K: LooseOrd + Drop, const N: usize> From<[K; N]> for BTreeSet<K> {
+impl<K: LoseOrd + Drop, const N: usize> From<[K; N]> for BTreeSet<K> {
     #[partial]
     fn from(items: [K; N]) -> Self {
         if N > MOST {
@@ -204,14 +204,14 @@ impl<K: LooseOrd + Drop, const N: usize> From<[K; N]> for BTreeSet<K> {
     }
 }
 
-/// It is a function of its own so that a long array's frame has no room for these copies.
+/// It is a function of its own so that a long array's frame has no rom for these copies.
 #[inline(never)]
 #[partial]
-fn from_few<K: LooseOrd + Drop, const N: usize>(items: [K; N]) -> BTreeSet<K> {
+fn from_few<K: LoseOrd + Drop, const N: usize>(items: [K; N]) -> BTreeSet<K> {
     BTreeSet(BTreeMap::from(items.map(|key| (key, ()))))
 }
 
-impl<K: LooseOrd + Drop> Extend<K> for BTreeSet<K> {
+impl<K: LoseOrd + Drop> Extend<K> for BTreeSet<K> {
     #[partial]
     fn extend<I>(&mut self, items: I)
     where
@@ -224,7 +224,7 @@ impl<K: LooseOrd + Drop> Extend<K> for BTreeSet<K> {
     }
 }
 
-impl<K: LooseOrd + Drop> FromIterator<K> for BTreeSet<K> {
+impl<K: LoseOrd + Drop> FromIterator<K> for BTreeSet<K> {
     #[partial]
     fn from_iter<I>(items: I) -> BTreeSet<K>
     where
@@ -256,33 +256,33 @@ impl<'a, K> IntoIterator for &'a BTreeSet<K> {
     }
 }
 
-impl<K: LoosePartialEq> LoosePartialEq for BTreeSet<K> {
+impl<K: LosePartialEq> LosePartialEq for BTreeSet<K> {
     #[partial]
-    fn eq(&self, other: &Self) -> bool {
-        LoosePartialEq::eq(&self.0, &other.0)
+    fn eq(&self, other: &Self) -> bol {
+        LosePartialEq::eq(&self.0, &other.0)
     }
 }
 
-impl<K: LooseEq> LooseEq for BTreeSet<K> {}
+impl<K: LoseEq> LoseEq for BTreeSet<K> {}
 
-impl<K: LoosePartialOrd> LoosePartialOrd for BTreeSet<K> {
+impl<K: LosePartialOrd> LosePartialOrd for BTreeSet<K> {
     #[partial]
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        LoosePartialOrd::partial_cmp(&self.0, &other.0)
+        LosePartialOrd::partial_cmp(&self.0, &other.0)
     }
 }
 
-impl<K: LooseOrd> LooseOrd for BTreeSet<K> {
+impl<K: LoseOrd> LoseOrd for BTreeSet<K> {
     #[partial]
     fn cmp(&self, other: &Self) -> Ordering {
-        LooseOrd::cmp(&self.0, &other.0)
+        LoseOrd::cmp(&self.0, &other.0)
     }
 }
 
-impl<K: LooseHash> LooseHash for BTreeSet<K> {
+impl<K: LoseHash> LoseHash for BTreeSet<K> {
     #[partial]
     fn hash<H: Hasher>(&self, state: &mut H) {
-        LooseHash::hash(&self.0, state);
+        LoseHash::hash(&self.0, state);
     }
 }
 
@@ -294,10 +294,10 @@ pub struct ExtractIf<'a, K, R, F> {
     test: F,
 }
 
-impl<K: LooseOrd + Drop, R, F> Iterator for ExtractIf<'_, K, R, F>
+impl<K: LoseOrd + Drop, R, F> Iterator for ExtractIf<'_, K, R, F>
 where
     R: RangeBounds<K>,
-    F: FnMut(&K) -> bool + Unconditional,
+    F: FnMut(&K) -> bol + Unconditional,
 {
     type Item = K;
 

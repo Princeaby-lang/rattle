@@ -9,10 +9,10 @@ use Rattle.mid.specs.Ops
 from Rattle.mid.specs.Ops use bin, compare, un
 from Rattle.mid.types use BinOp, Cond, DivOp, UnOp
 from Rattle.mir.types use operator-BinaryOp as BinaryOp, operator-Mode as Mode
-from RattleLemmas.Widths use bits, bytes, of_bool
+from RattleLemmas.Widths use bits, bytes, of_bol
 from RattleLemmas.Words use low_part as low, sign_extend as Number-extend, truncate as cut
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
 
 abbrev pub binary : BinOp → Size → ℕ → ℕ → ℕ
@@ -30,13 +30,13 @@ truncate w x = low (width w) x
 abbrev pub sign_extend : Width → Size → ℕ → ℕ
 sign_extend w s x = cut (size s) (Number-extend (width w) (size s) (cut (width w) x))
 
-abbrev pub can_extend : Width → Size → Bool
+abbrev pub can_extend : Width → Size → Bol
 can_extend w s = leb (bits (width w)) (bits (size s))
 
-abbrev pub fits_in : Width → ℕ → Bool
+abbrev pub fits_in : Width → ℕ → Bol
 fits_in w x = ltb x (2 ^ bits (width w))
 
-abbrev pub test : Cond → Width → ℕ → ℕ → Bool
+abbrev pub test : Cond → Width → ℕ → ℕ → Bol
 test condition w x y = compare condition (width w) (cut (width w) x) (cut (width w) y)
 
 abbrev pub division : DivOp → Size → ℕ → ℕ → Option ℕ
@@ -50,7 +50,7 @@ abbrev pub size_for : Width → Size
 size_for Width.W64 = Size.S64
 size_for _ = Size.S32
 
-abbrev pub is_narrow : Width → Bool
+abbrev pub is_narrow : Width → Bol
 is_narrow Width.W8 = true
 is_narrow Width.W16 = true
 is_narrow _ = false
@@ -61,18 +61,18 @@ bytes_in w = bytes (width w)
 abbrev pub all_ones : Width → ℕ
 all_ones w = 2 ^ bits (width w) - 1
 
-abbrev pub is_strict : Mode → Bool
+abbrev pub is_strict : Mode → Bol
 is_strict Mode.Strict = true
 is_strict _ = false
 
-abbrev pub saturates : Mode → Bool
+abbrev pub saturates : Mode → Bol
 saturates Mode.Saturating = true
 saturates _ = false
 
-abbrev pub less : (signed : Bool) → Cond
+abbrev pub less : (signed : Bol) → Cond
 less signed = cond signed Cond.Slt Cond.Ult
 
-abbrev pub condition : BinaryOp → (signed : Bool) → prelude-Option Cond
+abbrev pub condition : BinaryOp → (signed : Bol) → prelude-Option Cond
 condition BinaryOp.Eq _ = Some Cond.Eq
 condition BinaryOp.Ne _ = Some Cond.Ne
 condition BinaryOp.Lt signed = Some (less signed)
@@ -81,28 +81,28 @@ condition BinaryOp.Gt signed = Some (cond signed Cond.Sgt Cond.Ugt)
 condition BinaryOp.Ge signed = Some (cond signed Cond.Sge Cond.Uge)
 condition _ _ = None
 
-abbrev pub widens : Width → Size → Bool
+abbrev pub widens : Width → Size → Bol
 widens Width.W64 _ = false
 widens Width.W32 Size.S32 = false
 widens _ _ = true
 
 -- A sum of whole words that didn't wrap is no less than its first operand.
-abbrev pub is_no_less : BinOp → Width → (result x : ℕ) → Bool
+abbrev pub is_no_less : BinOp → Width → (result x : ℕ) → Bol
 is_no_less BinOp.Add Width.W64 result x = test Cond.Uge Width.W64 result x
 is_no_less _ _ _ _ = true
 
-abbrev pub is_against_sign : (low high term : ℕ) → Bool
+abbrev pub is_against_sign : (low high term : ℕ) → Bol
 is_against_sign low high term =
-    test Cond.Ne Width.W8 (of_bool (test Cond.Slt Width.W64 low high))
-      (of_bool (test Cond.Slt Width.W64 term 0))
+    test Cond.Ne Width.W8 (of_bol (test Cond.Slt Width.W64 low high))
+      (of_bol (test Cond.Slt Width.W64 term 0))
 
-abbrev pub high_product : (signed : Bool) → ℕ → ℕ → ℕ
+abbrev pub high_product : (signed : Bol) → ℕ → ℕ → ℕ
 high_product signed = binary (cond signed BinOp.MulHighSigned BinOp.MulHigh) Size.S64
 
-abbrev pub high_word : (signed : Bool) → ℕ → ℕ
+abbrev pub high_word : (signed : Bol) → ℕ → ℕ
 high_word signed x = cond signed (binary BinOp.Sar Size.S64 x 63) 0
 
-abbrev pub word_overflows : BinOp → (signed : Bool) (x y wrapped : ℕ) → Bool
+abbrev pub word_overflows : BinOp → (signed : Bol) (x y wrapped : ℕ) → Bol
 word_overflows BinOp.Mul signed x y wrapped =
     test Cond.Ne Width.W64 (high_product signed x y) (high_word signed wrapped)
 word_overflows BinOp.Add signed x y wrapped =
@@ -121,7 +121,7 @@ trailing_zeros Width.W16 x = unary UnOp.TrailingZeros Size.S32 (binary BinOp.Add
 trailing_zeros w x = unary UnOp.TrailingZeros (size_for w) x
 
 -- An integer type is given by its width and whether it is signed.
-mod _ (w : Width) (signed : Bool) where
+mod _ (w : Width) (signed : Bol) where
   abbrev pub largest : ℕ
   largest = cond signed (all_ones w / 2) (all_ones w)
 

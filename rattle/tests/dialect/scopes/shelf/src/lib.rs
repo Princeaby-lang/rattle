@@ -37,10 +37,10 @@ pub fn hidden() -> u8 {
     2
 }
 
-pub struct Book;
+pub struct Bok;
 
 const _: () = {
-    impl Book {
+    impl Bok {
         pub fn pages(&self) -> u8 {
             3
         }

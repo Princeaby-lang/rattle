@@ -25,14 +25,14 @@ use seplogic.Bi.Region as Region
 use seplogic.Bi.Sat
 from seplogic.Bi.Sat use Sat
 from seplogic.Bi.Wsat use frame
-from seplogic.ProofMode.BigOp use big_sep-fupd, 𝔘
-from seplogic.ProofMode.InstancesOwn use IsOp
-from seplogic.ProofMode.Invariants use fupd-Mask_intro_discard
-use seplogic.ProofMode.Modalities.ModalityAction
-from seplogic.ProofMode.ModalityInstances use
+from seplogic.ProfMode.BigOp use big_sep-fupd, 𝔘
+from seplogic.ProfMode.InstancesOwn use IsOp
+from seplogic.ProfMode.Invariants use fupd-Mask_intro_discard
+use seplogic.ProfMode.Modalities.ModalityAction
+from seplogic.ProfMode.ModalityInstances use
     modality_affinely, modality_affinely-action, modality_intuitionistically,
     modality_intuitionistically-action, modality_persistently, modality_persistently-action
-from seplogic.ProofMode.Region use IntoSep-is_share, isᵛ
+from seplogic.ProfMode.Region use IntoSep-is_share, isᵛ
 use seplogic.Ra.Auth
 from seplogic.Ra.Auth use Auth, frag, frag_hom
 from seplogic.Ra.Basic use to_pcs
@@ -66,7 +66,7 @@ from seplogic.Sem.Prog use Prog, ret, wp
 use seplogic.Sem.SmokeFUpd as Toy
 from seplogic.Sem.Wpt use SWpt
 from seplogic.Util.Acc use Pi-LtAt
-from std.Bool use Bool, Bool-discrete, Bool-set, false, true
+from std.Bol use Bol, Bol-discrete, Bol-set, false, true
 from std.HLevel use ¬_prop
 from std.HProp use HProp
 from std.Logic use Lift, Lift-prop, ◌≢◌
@@ -134,7 +134,7 @@ mod _ {M : Type 0} (𝓤 : Ura M) where
   unfolding AtKey
   smoke_alloc dec op laws fresh ι avoid x = own_alloc_cofinite 𝓤 dec op laws fresh ι avoid x
 
-  -- the proof mode's instance for `is`, at Bi/Region's `is`
+  -- the prof mode's instance for `is`, at Bi/Region's `is`
   mod _ {K : Type 0} {Ix W : K → Type 0} (decK : (k k' : K) → Dec (k ≡ k'))
       (dec_i : (k : K) (i j : Ix k) → Dec (i ≡ j)) (Wset : (k : K) → IsSet (W k))
       (ι : Emb
@@ -173,11 +173,11 @@ mod _ {M : Type 0} (𝓤 : Ura M) where
   smoke_auth decK dec_i Wset ι e = Sat.own 𝓟 _
 
 -- ════════════════════════════════ Bi/Assign, closed: the ambient algebra is the algebra of assignments ════════════════════════════════
-abbrev asg_op : Assigns Bool Bool → Assigns Bool Bool → Part (Assigns Bool Bool)
-asg_op = Assigns.op Bool-discrete Bool-set
+abbrev asg_op : Assigns Bol Bol → Assigns Bol Bol → Part (Assigns Bol Bol)
+asg_op = Assigns.op Bol-discrete Bol-set
 
-abbrev asg_laws : IsUra (Assigns Bool Bool) asg_op none
-asg_laws = Assigns.ura Bool-discrete Bool-set
+abbrev asg_laws : IsUra (Assigns Bol Bol) asg_op none
+asg_laws = Assigns.ura Bol-discrete Bol-set
 
 abbrev pub Asg : Type 0
 Asg = Auth asg_op none asg_laws
@@ -191,22 +191,22 @@ Asg-ura = record {
 
 unfoldable pub asg_emb :
     UEmb Asg Asg
-      (Auth.op asg_op none (𝓤ᵃ Bool-discrete Bool-set Asg-ura))
-      (εᴬ Bool-discrete Bool-set Asg-ura)
+      (Auth.op asg_op none (𝓤ᵃ Bol-discrete Bol-set Asg-ura))
+      (εᴬ Bol-discrete Bol-set Asg-ura)
       Asg-ura.op Asg-ura.one
 unfolding 𝓤ᵃ εᴬ
 asg_emb = UEmb.refl Asg-ura.op Asg-ura.one
 
 -- a key can be given a value
-pub smoke_assign : (k a : Bool)
+pub smoke_assign : (k a : Bol)
     → Sat Asg-ura.op (
         sep
           (to_pcs (to_ra Asg-ura))
-          (assigns Bool-discrete Bool-set Asg-ura asg_emb (insert Bool-discrete k empty))
-          (assigned Bool-discrete Bool-set Asg-ura asg_emb k a))
+          (assigns Bol-discrete Bol-set Asg-ura asg_emb (insert Bol-discrete k empty))
+          (assigned Bol-discrete Bol-set Asg-ura asg_emb k a))
 smoke_assign k a = Sat.bupd Asg-ura _ (
-    Sat.mono Asg-ura.op (assign Bool-discrete Bool-set Asg-ura asg_emb empty k a (not_mem-empty k))
-      (Sat.mono Asg-ura.op (assigns-empty Bool-discrete Bool-set Asg-ura asg_emb)
+    Sat.mono Asg-ura.op (assign Bol-discrete Bol-set Asg-ura asg_emb empty k a (not_mem-empty k))
+      (Sat.mono Asg-ura.op (assigns-empty Bol-discrete Bol-set Asg-ura asg_emb)
         (Sat.own (to_pcs (to_ra Asg-ura)) _)))
 
 -- ════════════════════════════════ the abstract interface and the three modalities ════════════════════════════════
@@ -217,7 +217,7 @@ mod _ {u ℓ} {PROP : Type u} (𝔅 : BiClass {u, ℓ} PROP) where
   unfolding BiBase-forall BiBase-exists
   smoke_quantifiers Φ x = (forall_elim 𝔅 x, exists_intro 𝔅 x)
 
-  -- the premises of ProofMode/Tactics/ModIntro's modaction laws
+  -- the premises of ProfMode/Tactics/ModIntro's modaction laws
   pub smoke_actions :
       ((modality_persistently 𝔅).action false ≡ ModalityAction.clear)
       × ((modality_affinely 𝔅).action false ≡ ModalityAction.forall λ (P : PROP). Affine 𝔅 P)
@@ -257,7 +257,7 @@ smoke_Mark = true
 
 pub smoke_of : (s : TreeShare) (h : s ≢ Tree.bot)
     → ((Share.PosShare.of Tree.le Tree.lt Tree.sup Tree.inf Tree.sdiff Tree.bot
-          Tree.inst_generalized_boolean_algebra s h).0
+          Tree.inst_generalized_bolean_algebra s h).0
         ≡ s)
       × (AsViewRa.of Tree.le Tree.lt Tree.sup s ≡ s)
 unfolding Share.PosShare.of AsViewRa.of
@@ -295,7 +295,7 @@ pub smoke_adequate : {α : Type 1} (p : Prog Toy.Eff α) (n : ℕ) (Q : α × �
 unfolding Toy.Leᵗ Toy.reflect Toy.θ_run
 smoke_adequate p n Q = Toy.adequate p n Q
 
--- and the definitions that a proof of its premise has to open
+-- and the definitions that a prof of its premise has to open
 pub smoke_toy : {α : Type 1} (a : α) (n : ℕ) (p : Prog Toy.Eff α) (w : SWpt Toy.M-op α)
     → (Toy.exec (ret a) n ≡ (a, n))
       × (Toy.θ_ghost p

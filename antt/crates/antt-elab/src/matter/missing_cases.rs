@@ -35,7 +35,7 @@ pub enum Finding in MissingCases {
         /// the constructors with no case
         left_out: Vec<LeftOut>,
         /// whether one of them belongs to another type of `data_type`'s `mutual` block: a motive is written for each type
-        of_its_block: bool,
+        of_its_block: bol,
     },
 }
 }
@@ -54,7 +54,7 @@ pub struct LeftOut {
 /// `after_a_case`: the text is known to have a case or a clause, after which a `_` can stand.
 fn what_does_not_paste<'s>(
     to: &mut Wording,
-    after_a_case: bool,
+    after_a_case: bol,
     mut proposed: impl Iterator<Item = &'s Skeleton>,
 ) {
     if proposed.any(Skeleton::holds_what_cannot_be_written) {

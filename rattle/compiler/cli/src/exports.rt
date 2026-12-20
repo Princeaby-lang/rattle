@@ -16,13 +16,13 @@ pub fn write(
     path: &str,
     versions: Versions,
     limits: CompilationConfig,
-    (bodies, directory, footer): (Vec<u8>, Vec<u8>, Vec<u8>),
+    (bodies, directory, foter): (Vec<u8>, Vec<u8>, Vec<u8>),
 ) -> Result<(), String> {
     let (header, limits) = (
         header::new(Kind::Bodies, versions),
         encoding::to_bytes(&limits),
     );
-    disk::write_chunks(path, &[header, limits, bodies, directory, footer])
+    disk::write_chunks(path, &[header, limits, bodies, directory, foter])
 }
 
 #[unconfined]
@@ -110,7 +110,7 @@ pub fn read_chosen(
     'directories: for it in exports {
         directories.push(&it.listed.as_ref()?.directory);
     }
-    let choice = mir_library::choose_wanted(own, wanted, &directories)?;
+    let choice = mir_library::chose_wanted(own, wanted, &directories)?;
     let chosen = finish(choice, exports)?;
 
     let (mut parts, mut rest) = (Vec::new(), chosen.as_slice());
@@ -126,7 +126,7 @@ pub fn read_chosen(
 #[unconfined]
 fn finish(mut choice: Choice<'_>, exports: &[Export]) -> Option<Vec<Piece>> {
     let mut files = Vec::new();
-    loop {
+    lop {
         let runs = choice.advance()?;
         if runs.is_empty() {
             return Some(choice.finish());
@@ -145,12 +145,12 @@ fn finish(mut choice: Choice<'_>, exports: &[Export]) -> Option<Vec<Piece>> {
 #[unconfined]
 fn read_directory(path: &str, limits: CompilationConfig) -> Option<(Versions, Listed)> {
     let file = Opened::new(path).ok()?;
-    let footer_at = file.len().ok()?.checked_sub(FOOTER_BYTES as u64)?;
-    let (len, all) = Directory::lengths_in(&file.read_part(footer_at, FOOTER_BYTES)?)?;
-    let end = footer_at.checked_sub(len as u64)?;
+    let foter_at = file.len().ok()?.checked_sub(FOOTER_BYTES as u64)?;
+    let (len, all) = Directory::lengths_in(&file.read_part(foter_at, FOOTER_BYTES)?)?;
+    let end = foter_at.checked_sub(len as u64)?;
     let directory = Directory::from_vec(file.read_part(end, len as usize)?)?;
 
-    let start = footer_at.checked_sub(all as u64)?;
+    let start = foter_at.checked_sub(all as u64)?;
     let first = start.checked_sub(directory.distance())?;
     let before = file.read_part(0, first as usize)?;
     let versions = disk::check_header(path, &before, Kind::Bodies, limits)?;

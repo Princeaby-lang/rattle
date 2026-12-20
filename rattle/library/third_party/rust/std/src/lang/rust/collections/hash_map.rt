@@ -1,20 +1,20 @@
 // Modified by Anthropic, 2026-12-14
 
-use super::LooseEquivalent;
+use super::LoseEquivalent;
 use crate::alloc::AllocError;
 use crate::collections::hash_map::likely_new;
 use crate::collections::hash_map::{
     self as lawful, IntoIter, IntoKeys, IntoValues, Iter, IterMut, Keys, Values, ValuesMut,
 };
-use crate::collections::hash_map::loose::{Entry, ExtractIf, LooseMap};
+use crate::collections::hash_map::lose::{Entry, ExtractIf, LoseMap};
 use crate::fmt::{self, Debug, Formatter};
 use core::hash::{BuildHasher, FoldState, Hash};
-use core::lang::rust::{LooseEq, LooseHash, LoosePartialEq, hash_with};
+use core::lang::rust::{LoseEq, LoseHash, LosePartialEq, hash_with};
 use core::ops::Index;
 
 #[derive(Clone, Drop)]
-#[keyed_by(LooseEq, LooseHash)]
-pub struct HashMap<K, V, S = FoldState>(LooseMap<K, V, S>);
+#[keyed_by(LoseEq, LoseHash)]
+pub struct HashMap<K, V, S = FoldState>(LoseMap<K, V, S>);
 
 impl<K, V> HashMap<K, V> {
     pub fn new() -> Self
@@ -35,14 +35,14 @@ impl<K, V, S> HashMap<K, V, S> {
     pub const fn with_hasher(hasher: S) -> Self
         ensures { specs.raw.size result.field-0.raw ≡ 0 }
     {
-        HashMap(LooseMap::with_hasher(hasher))
+        HashMap(LoseMap::with_hasher(hasher))
     }
 
     #[partial]
     pub fn with_capacity_and_hasher(capacity: usize, hasher: S) -> Self
         ensures { specs.raw.size result.field-0.raw ≡ 0 }
     {
-        HashMap(LooseMap::with_capacity_and_hasher(capacity, hasher))
+        HashMap(LoseMap::with_capacity_and_hasher(capacity, hasher))
     }
 
     pub fn hasher(&self) -> &S {
@@ -55,7 +55,7 @@ impl<K, V, S> HashMap<K, V, S> {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (specs.raw.size self.now.field-0.raw) 0 }
     {
         self.0.is_empty()
@@ -85,7 +85,7 @@ impl<K, V, S> HashMap<K, V, S> {
         self.0.capacity()
     }
 
-    pub fn extract_if<F: FnMut(&K, &mut V) -> bool + Unconditional>(
+    pub fn extract_if<F: FnMut(&K, &mut V) -> bol + Unconditional>(
         &mut self,
         test: F,
     ) -> ExtractIf<'_, K, V, F> {
@@ -93,7 +93,7 @@ impl<K, V, S> HashMap<K, V, S> {
     }
 
     #[partial]
-    pub fn get<Q: LooseEquivalent<K>>(&self, key: Q) -> Option<&V>
+    pub fn get<Q: LoseEquivalent<K>>(&self, key: Q) -> Option<&V>
     where
         S: BuildHasher,
     {
@@ -102,45 +102,45 @@ impl<K, V, S> HashMap<K, V, S> {
 
     #[partial]
     #[inline]
-    pub fn get_key_value<Q: LooseEquivalent<K>>(&self, key: Q) -> Option<(&K, &V)>
+    pub fn get_key_value<Q: LoseEquivalent<K>>(&self, key: Q) -> Option<(&K, &V)>
     where
         S: BuildHasher,
     {
         let hasher = &self.0.hasher;
         self.0.raw.get_by(
             hash_with(hasher, &key),
-            move |own: &K| LooseEquivalent::equivalent(&key, own),
+            move |own: &K| LoseEquivalent::equivalent(&key, own),
         )
     }
 
     #[partial]
     #[inline]
-    pub fn get_mut<Q: LooseEquivalent<K>>(&mut self, key: Q) -> Option<&mut V>
+    pub fn get_mut<Q: LoseEquivalent<K>>(&mut self, key: Q) -> Option<&mut V>
     where
         S: BuildHasher,
     {
         let hasher = &self.0.hasher;
         self.0.raw.get_mut_by(
             hash_with(hasher, &key),
-            move |own: &K| LooseEquivalent::equivalent(&key, own),
+            move |own: &K| LoseEquivalent::equivalent(&key, own),
         )
     }
 
     #[partial]
     pub fn get_disjoint_mut<Q, const N: usize>(&mut self, keys: [Q; N]) -> [Option<&mut V>; N]
     where
-        Q: LooseEquivalent<K>,
+        Q: LoseEquivalent<K>,
         S: BuildHasher,
     {
         let hasher = &self.0.hasher;
-        let is_equal = |key: &Q, own: &K| LooseEquivalent::equivalent(key, own);
+        let is_equal = |key: &Q, own: &K| LoseEquivalent::equivalent(key, own);
         self.0
             .raw
             .get_disjoint_mut_by(keys, |key: &Q| hash_with(hasher, key), is_equal)
     }
 
     #[partial]
-    pub fn contains_key<Q: LooseEquivalent<K>>(&self, key: Q) -> bool
+    pub fn contains_key<Q: LoseEquivalent<K>>(&self, key: Q) -> bol
     where
         S: BuildHasher,
     {
@@ -177,12 +177,12 @@ impl<K: Drop, V: Drop, S> HashMap<K, V, S> {
     }
 
     #[partial]
-    pub fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(&mut self, keep: F) {
+    pub fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(&mut self, keep: F) {
         self.0.retain(keep);
     }
 }
 
-impl<K: LooseHash + LooseEq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
+impl<K: LoseHash + LoseEq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
     #[partial]
     pub fn reserve(&mut self, additional: usize) {
         let hasher = &self.0.hasher;
@@ -205,7 +205,7 @@ impl<K: LooseHash + LooseEq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
         let hasher = &self.0.hasher;
         self.0.raw.entry_by(
             key,
-            |key: &K, own: &K| LoosePartialEq::eq(key, own),
+            |key: &K, own: &K| LosePartialEq::eq(key, own),
             |key: &K| hash_with(hasher, key),
         )
     }
@@ -223,7 +223,7 @@ impl<K: LooseHash + LooseEq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
     }
 
     #[partial]
-    pub fn remove<Q: LooseEquivalent<K>>(&mut self, key: Q) -> Option<V>
+    pub fn remove<Q: LoseEquivalent<K>>(&mut self, key: Q) -> Option<V>
     where
         S: BuildHasher,
     {
@@ -233,19 +233,19 @@ impl<K: LooseHash + LooseEq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
 
     #[partial]
     #[inline]
-    pub fn remove_entry<Q: LooseEquivalent<K>>(&mut self, key: Q) -> Option<(K, V)>
+    pub fn remove_entry<Q: LoseEquivalent<K>>(&mut self, key: Q) -> Option<(K, V)>
     where
         S: BuildHasher,
     {
         let hasher = &self.0.hasher;
         self.0.raw.remove_by(
             hash_with(hasher, &key),
-            move |own: &K| LooseEquivalent::equivalent(&key, own),
+            move |own: &K| LoseEquivalent::equivalent(&key, own),
         )
     }
 }
 
-impl<K: LooseHash + LooseEq + Drop, V: Drop, S: BuildHasher> HashMap<K, V, S> {
+impl<K: LoseHash + LoseEq + Drop, V: Drop, S: BuildHasher> HashMap<K, V, S> {
     #[partial]
     pub fn shrink_to_fit(&mut self) {
         self.shrink_to(0);
@@ -262,7 +262,7 @@ impl<K: LooseHash + LooseEq + Drop, V: Drop, S: BuildHasher> HashMap<K, V, S> {
 
 impl<K: Hash + Eq, V, S: BuildHasher> HashMap<K, V, S> {
     pub fn from_native(lawful: lawful::HashMap<K, V, S>) -> Self {
-        HashMap(lawful.into_loose())
+        HashMap(lawful.into_lose())
     }
 
     /// Nothing is known of this table, so it inserts each key again.
@@ -272,7 +272,7 @@ impl<K: Hash + Eq, V, S: BuildHasher> HashMap<K, V, S> {
         K: Drop,
         V: Drop,
     {
-        let HashMap(LooseMap { raw, hasher }) = self;
+        let HashMap(LoseMap { raw, hasher }) = self;
         let mut native = lawful::HashMap::with_capacity_and_hasher(raw.len(), hasher);
         for (key, value) in raw {
             native.insert(key, value);
@@ -296,14 +296,14 @@ impl<K: Debug, V: Debug, S> Debug for HashMap<K, V, S> {
     }
 }
 
-impl<K: LooseHash + LooseEq + Drop, V: Drop, const N: usize> From<[(K, V); N]> for HashMap<K, V> {
+impl<K: LoseHash + LoseEq + Drop, V: Drop, const N: usize> From<[(K, V); N]> for HashMap<K, V> {
     #[partial]
     fn from(items: [(K, V); N]) -> Self {
         items.into_iter().collect()
     }
 }
 
-impl<K: LooseHash + LooseEq + Drop, V: Drop, S: BuildHasher> Extend<(K, V)> for HashMap<K, V, S> {
+impl<K: LoseHash + LoseEq + Drop, V: Drop, S: BuildHasher> Extend<(K, V)> for HashMap<K, V, S> {
     #[partial]
     fn extend<I>(&mut self, items: I)
     where
@@ -318,7 +318,7 @@ impl<K: LooseHash + LooseEq + Drop, V: Drop, S: BuildHasher> Extend<(K, V)> for 
     }
 }
 
-impl<'a, K: LooseHash + LooseEq + Copy + 'a, V: Copy + 'a, S: BuildHasher> Extend<
+impl<'a, K: LoseHash + LoseEq + Copy + 'a, V: Copy + 'a, S: BuildHasher> Extend<
     (&'a K, &'a V),
 > for HashMap<K, V, S> {
     #[partial]
@@ -335,7 +335,7 @@ impl<'a, K: LooseHash + LooseEq + Copy + 'a, V: Copy + 'a, S: BuildHasher> Exten
     }
 }
 
-impl<K: LooseHash + LooseEq + Drop, V: Drop, S: BuildHasher + Default> FromIterator<
+impl<K: LoseHash + LoseEq + Drop, V: Drop, S: BuildHasher + Default> FromIterator<
     (K, V),
 > for HashMap<K, V, S> {
     #[partial]
@@ -378,7 +378,7 @@ impl<'a, K, V, S> IntoIterator for &'a mut HashMap<K, V, S> {
     }
 }
 
-impl<K, V, S: BuildHasher, Q: LooseEquivalent<K>> Index<Q> for HashMap<K, V, S> {
+impl<K, V, S: BuildHasher, Q: LoseEquivalent<K>> Index<Q> for HashMap<K, V, S> {
     type Output = V;
 
     #[partial]
@@ -387,19 +387,19 @@ impl<K, V, S: BuildHasher, Q: LooseEquivalent<K>> Index<Q> for HashMap<K, V, S> 
     }
 }
 
-impl<K: LooseHash + LooseEq, V: LoosePartialEq, S: BuildHasher> LoosePartialEq for HashMap<
+impl<K: LoseHash + LoseEq, V: LosePartialEq, S: BuildHasher> LosePartialEq for HashMap<
     K,
     V,
     S,
 > {
     #[partial]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         if self.len() != other.len() {
             return false;
         }
         for (key, value) in self.iter() {
             match other.get(key) {
-                Some(theirs) if LoosePartialEq::eq(value, theirs) => {}
+                Some(theirs) if LosePartialEq::eq(value, theirs) => {}
                 _ => return false,
             }
         }
@@ -407,4 +407,4 @@ impl<K: LooseHash + LooseEq, V: LoosePartialEq, S: BuildHasher> LoosePartialEq f
     }
 }
 
-impl<K: LooseHash + LooseEq, V: LooseEq, S: BuildHasher> LooseEq for HashMap<K, V, S> {}
+impl<K: LoseHash + LoseEq, V: LoseEq, S: BuildHasher> LoseEq for HashMap<K, V, S> {}

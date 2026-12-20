@@ -8,7 +8,7 @@ from Rattle.core.specs.Traits.Cmp use
 from Rattle.core.specs.Traits.Hash use State, list as list_hash
 from RattleOwnership.References use MutValue, RefValue
 pub from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -22,7 +22,7 @@ mod _ {A : Type 0} where
   Each _ [] = Unit {0}
   Each P (x ∷ rest) = P x × Each P rest
 
-  abbrev pub is_some : Option A → Bool
+  abbrev pub is_some : Option A → Bol
   is_some none = false
   is_some (some _) = true
 
@@ -59,14 +59,14 @@ mod _ {K V : Type 0} where
   abbrev pub values : List (K × V) → List V
   values list = map (λ (it : K × V). it.1) list
 
-  abbrev pub lookup : (query : K → Ordering) → List (K × V) → Option V
-  lookup _ [] = none
-  lookup query (first ∷ rest) = pick (query first.0) none (some first.1) (lookup query rest)
+  abbrev pub lokup : (query : K → Ordering) → List (K × V) → Option V
+  lokup _ [] = none
+  lokup query (first ∷ rest) = pick (query first.0) none (some first.1) (lokup query rest)
 
   -- The key that is stored there. It ties with the one that is sought, and may differ from it.
-  abbrev pub lookup_key : (query : K → Ordering) → List (K × V) → Option K
-  lookup_key _ [] = none
-  lookup_key query (first ∷ rest) = pick (query first.0) none (some first.0) (lookup_key query rest)
+  abbrev pub lokup_key : (query : K → Ordering) → List (K × V) → Option K
+  lokup_key _ [] = none
+  lokup_key query (first ∷ rest) = pick (query first.0) none (some first.0) (lokup_key query rest)
 
   abbrev pub keyed : K → Option V → Option (K × V)
   keyed _ none = none
@@ -93,8 +93,8 @@ mod _ {K V : Type 0} where
   abbrev pub entries : BTreeMap K V → List (K × V)
   entries map = map
 
-  abbrev pub has : (query : K → Ordering) → BTreeMap K V → Bool
-  has query map = is_some (lookup query (entries map))
+  abbrev pub has : (query : K → Ordering) → BTreeMap K V → Bol
+  has query map = is_some (lokup query (entries map))
 
   -- Every `BTreeMap` has this.
   pub record IsValid (cmp : K → K → Ordering) (map : BTreeMap K V) : Type 0 where
@@ -110,9 +110,9 @@ mod _ {K V : Type 0} where
   abbrev pub Lends : (cmp : K → K → Ordering) (old new : BTreeMap K V) (query : K → Ordering)
       → Option (MutValue V)
       → Type 0
-  Lends _ old new query none = (lookup query (entries old) ≡ none) × (new ≡ old)
+  Lends _ old new query none = (lokup query (entries old) ≡ none) × (new ≡ old)
   Lends cmp old new query (some value) =
-      (lookup query (entries old) ≡ some value.old) × Alters cmp old new query none (some value.new)
+      (lokup query (entries old) ≡ some value.old) × Alters cmp old new query none (some value.new)
 
 -- ---- Cloning, comparing and hashing, given how to do that to a key and to a value
 
@@ -120,10 +120,10 @@ mod _ {K V : Type 0} where
   abbrev pub IsEntryClone : (K → K → Type 0) → (V → V → Type 0) → (original clone : K × V) → Type 0
   IsEntryClone key value original clone = key original.0 clone.0 × value original.1 clone.1
 
-  abbrev pub entry_eq : (K → K → Bool) → (V → V → Bool) → (x y : K × V) → Bool
+  abbrev pub entry_eq : (K → K → Bol) → (V → V → Bol) → (x y : K × V) → Bol
   entry_eq key value x y = key x.0 y.0 && value x.1 y.1
 
-  abbrev pub map_eq : (K → K → Bool) → (V → V → Bool) → (x y : BTreeMap K V) → Bool
+  abbrev pub map_eq : (K → K → Bol) → (V → V → Bol) → (x y : BTreeMap K V) → Bol
   map_eq key value x y = list_eq (entry_eq key value) (entries x) (entries y)
 
   abbrev pub entry_partial_cmp :

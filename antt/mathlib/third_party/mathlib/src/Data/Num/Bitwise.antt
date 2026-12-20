@@ -22,12 +22,12 @@ from mathlib.Data.Num.Basic use Num, Num-has_one, Num-has_zero, PosNum, PosNum-B
 use mathlib.Data.Vector.Defs.List
 from mathlib.Instances.Parts.Base use coded_types, decidables
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, List, Mul, Neg, One, Prf, Sub, V⁰, Zero, ap, false, in_eq, refl, suc, sym,
+    Add, Bol, Coded, List, Mul, Neg, One, Prf, Sub, V⁰, Zero, ap, false, in_eq, refl, suc, sym,
     true, zero, ℕ, 𝟘, 𝟙, -◌, ◌+◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ⟨◌⟩
 from std.List use [], ◌∷◌
-mod Bool where
-  pub from mathlib.Core.Prelude.Bool use decidable_eq, not
-  pub from mathlib.Data.Bool.Basic.Bool use carry, xor3
+mod Bol where
+  pub from mathlib.Core.Prelude.Bol use decidable_eq, not
+  pub from mathlib.Data.Bol.Basic.Bol use carry, xor3
 mod DecidableEq where
   pub from mathlib.Core.Prelude.DecidableEq use discrete, of_discrete
 mod Eq where
@@ -38,7 +38,7 @@ pub mod Num where
 pub mod PosNum where
   pub from mathlib.Data.Num.Basic.PosNum use brec_on
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₂
 
@@ -128,15 +128,15 @@ pub mod PosNum where
     | PosNum.bit0 a ↦ elim y as (motive (PosNum.bit0 a)) [ zero ↦ h₃ a | suc n ↦ h₄ a n ]
   ]
 
-  abbrev pub test_bit-f : (x : PosNum) (f : PosNum-Below {motive = λ _. ℕ → Bool} x) (y : ℕ) → Bool
+  abbrev pub test_bit-f : (x : PosNum) (f : PosNum-Below {motive = λ _. ℕ → Bol} x) (y : ℕ) → Bol
   test_bit-f x f y =
-      test_bit-cases (λ x _. PosNum-Below {motive = λ _. ℕ → Bool} x → Bool) x y (λ _ _. true)
+      test_bit-cases (λ x _. PosNum-Below {motive = λ _. ℕ → Bol} x → Bol) x y (λ _ _. true)
         (λ _ _. false) (λ _ _. false) (λ _ n x. x.0 n) (λ _ _. true) (λ _ n x. x.0 n) f
 
   -- `test_bit a n` is `true` iff the `n`-th bit (starting from the LSB) in the binary
   -- representation of `a` is active. If the size of `a` is less than `n`, this evaluates to
   -- `false`.
-  unfoldable pub test_bit : PosNum → ℕ → Bool
+  unfoldable pub test_bit : PosNum → ℕ → Bol
   test_bit a n = brec_on a test_bit-f n
 
   -- `one_bits n 0` is the list of indices of active bits in the binary representation of `n`.
@@ -257,7 +257,7 @@ pub mod Num where
   -- `test_bit a n` is `true` iff the `n`-th bit (starting from the LSB) in the binary
   -- representation of `a` is active. If the size of `a` is less than `n`, this evaluates to
   -- `false`.
-  unfoldable pub test_bit : Num → ℕ → Bool
+  unfoldable pub test_bit : Num → ℕ → Bol
   test_bit a n = elim a [ Num.zero ↦ false | Num.pos p ↦ PosNum.test_bit p n ]
 
   -- `one_bits n` is the list of indices of active bits in the binary representation of `n`.
@@ -271,9 +271,9 @@ pub from Num use
 -- This is a nonzero (and "non minus one") version of `SNum`.
 -- See the documentation of `SNum` for more details.
 pub data NzsNum : Type 0 where
-  msb : Bool → NzsNum
+  msb : Bol → NzsNum
   -- Add a bit at the end of a `NzsNum`.
-  bit : Bool → NzsNum → NzsNum
+  bit : Bol → NzsNum → NzsNum
 
 pub mod NzsNum where
   abbrev pub code : NzsNum → V⁰ {0}
@@ -281,9 +281,9 @@ pub mod NzsNum where
   code (NzsNum.bit a a') = ind_tag 1 (ind_pair (leaf a) (code a'))
 
   abbrev pub code_inj : (x y : NzsNum) → Prf (code x ≡ code y) → Id {0} NzsNum x y
-  code_inj (NzsNum.msb _) (NzsNum.msb _) p = Root.Id.cong NzsNum.msb (leaf_inj (untag p))
+  code_inj (NzsNum.msb _) (NzsNum.msb _) p = Rot.Id.cong NzsNum.msb (leaf_inj (untag p))
   code_inj (NzsNum.bit _ a) (NzsNum.bit _ a') p =
-      Root.Id.cong₂ NzsNum.bit (leaf_inj (first_of (untag p))) (code_inj a a' (rest_of (untag p)))
+      Rot.Id.cong₂ NzsNum.bit (leaf_inj (first_of (untag p))) (code_inj a a' (rest_of (untag p)))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded : Coded NzsNum
@@ -291,7 +291,7 @@ pub mod NzsNum where
 
   unfoldable pub decidable_eq-dec_eq : (x y : NzsNum) → Decidable (x ≡ᵖ y)
   decidable_eq-dec_eq x y =
-      DecidableEq.of_discrete (hlevel (DecidableEq.discrete Bool.decidable_eq)) x y
+      DecidableEq.of_discrete (hlevel (DecidableEq.discrete Bol.decidable_eq)) x y
 
   instance abbrev pub decidable_eq : DecidableEq NzsNum
   decidable_eq = decidable_eq-dec_eq
@@ -310,14 +310,14 @@ pub from NzsNum use coded as NzsNum-coded, decidable_eq as NzsNum-decidable_eq
 --
 --   As with `Num`, a special case must be added for zero, which has no msb,
 -- but by two's complement symmetry there is a second special case for -1.
--- Here the `Bool` field indicates the sign of the number.
+-- Here the `Bol` field indicates the sign of the number.
 --
 -- ```
 -- 0  = ..0000000(base 2) = SNum.zero false
 -- -1 = ..1111111(base 2) = SNum.zero true
 -- ```
 pub data SNum : Type 0 where
-  zero : Bool → SNum
+  zero : Bol → SNum
   nz : NzsNum → SNum
 
 pub mod SNum where
@@ -326,8 +326,8 @@ pub mod SNum where
   code (SNum.nz a) = ind_tag 1 (leaf a)
 
   abbrev pub code_inj : (x y : SNum) → Prf (code x ≡ code y) → Id {0} SNum x y
-  code_inj (SNum.zero _) (SNum.zero _) p = Root.Id.cong SNum.zero (leaf_inj (untag p))
-  code_inj (SNum.nz _) (SNum.nz _) p = Root.Id.cong SNum.nz (leaf_inj (untag p))
+  code_inj (SNum.zero _) (SNum.zero _) p = Rot.Id.cong SNum.zero (leaf_inj (untag p))
+  code_inj (SNum.nz _) (SNum.nz _) p = Rot.Id.cong SNum.nz (leaf_inj (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded : Coded SNum
@@ -336,7 +336,7 @@ pub mod SNum where
   unfoldable pub decidable_eq-dec_eq : (x y : SNum) → Decidable (x ≡ᵖ y)
   decidable_eq-dec_eq x y =
       DecidableEq.of_discrete
-        (hlevel (DecidableEq.discrete NzsNum.decidable_eq, DecidableEq.discrete Bool.decidable_eq))
+        (hlevel (DecidableEq.discrete NzsNum.decidable_eq, DecidableEq.discrete Bol.decidable_eq))
         x y
 
   instance abbrev pub decidable_eq : DecidableEq SNum
@@ -376,8 +376,8 @@ pub from SNum use inhabited as SNum-inhabited
 
 pub mod NzsNum where
   -- Sign of a `NzsNum`.
-  unfoldable pub sign : NzsNum → Bool
-  sign (NzsNum.msb b) = Bool.not b
+  unfoldable pub sign : NzsNum → Bol
+  sign (NzsNum.msb b) = Bol.not b
   sign (NzsNum.bit _ p) = sign p
 
   -- Bitwise `not` for `NzsNum`.
@@ -393,8 +393,8 @@ pub mod NzsNum where
   unfoldable pub bit1 : NzsNum → NzsNum
   bit1 a = NzsNum.bit true a
 
-  -- The head of a `NzsNum` is the Boolean value of its LSB.
-  unfoldable pub head : NzsNum → Bool
+  -- The head of a `NzsNum` is the Bolean value of its LSB.
+  unfoldable pub head : NzsNum → Bol
   head a = elim a [ NzsNum.msb b ↦ b | NzsNum.bit b _ ↦ b ]
 
   -- The tail of a `NzsNum` is the `SNum` obtained by removing the LSB. Edge cases: the tail of 1 is
@@ -404,7 +404,7 @@ pub mod NzsNum where
 
 pub mod SNum where
   -- Sign of a `SNum`.
-  unfoldable pub sign : SNum → Bool
+  unfoldable pub sign : SNum → Bol
   sign a = elim a [ SNum.zero z ↦ z | SNum.nz p ↦ NzsNum.sign p ]
 
   -- Bitwise `not` for `SNum`.
@@ -415,7 +415,7 @@ pub mod SNum where
   ]
 
   -- Add a bit at the end of a `SNum`. This mimics `NzsNum.bit`.
-  unfoldable pub bit : Bool → SNum → SNum
+  unfoldable pub bit : Bol → SNum → SNum
   bit a b = elim b [
     | SNum.zero z ↦ if a ≡ᵖ z then SNum.zero a else SNum.nz (NzsNum.msb a)
     | SNum.nz p ↦ SNum.nz (NzsNum.bit a p)
@@ -429,27 +429,27 @@ pub mod SNum where
   unfoldable pub bit1 : SNum → SNum
   bit1 a = bit true a
 
-  pub bit-zero : (b : Bool) → bit b (SNum.zero b) ≡ SNum.zero b
+  pub bit-zero : (b : Bol) → bit b (SNum.zero b) ≡ SNum.zero b
   unfolding bit
   bit-zero true = refl
   bit-zero false = refl
 
-  pub bit-one : (b : Bool) → bit b (SNum.zero (decide (b ≢ᵖ true))) ≡ SNum.nz (NzsNum.msb b)
+  pub bit-one : (b : Bol) → bit b (SNum.zero (decide (b ≢ᵖ true))) ≡ SNum.nz (NzsNum.msb b)
   unfolding bit
   bit-one true = refl
   bit-one false = refl
 
 pub mod NzsNum where
   unfoldable abbrev pub drec'-cast {ℓ} :
-      {α : SNum → Type ℓ} {a : Bool} {b : NzsNum} (x : α (SNum.bit a (SNum.nz b)))
+      {α : SNum → Type ℓ} {a : Bol} {b : NzsNum} (x : α (SNum.bit a (SNum.nz b)))
       → α (SNum.nz (NzsNum.bit a b))
   unfolding SNum.bit
   drec'-cast x = x
 
   -- A dependent induction principle for `NzsNum`, with base cases `𝟘 : SNum` and `(- 𝟙) : SNum`.
   unfoldable pub drec' {ℓ} :
-      {C : SNum → Type ℓ} ⦃cC : (a : SNum) → Coded (C a)⦄ (z : (b : Bool) → C (SNum.zero b))
-      (s : (b : Bool) (p : SNum) → C p → C (SNum.bit b p)) (p : NzsNum)
+      {C : SNum → Type ℓ} ⦃cC : (a : SNum) → Coded (C a)⦄ (z : (b : Bol) → C (SNum.zero b))
+      (s : (b : Bol) (p : SNum) → C p → C (SNum.bit b p)) (p : NzsNum)
       → C (SNum.nz p)
   drec' {C} z s (NzsNum.msb b) =
       Eq.mpr (in_eq (ap (λ x. ⟨ C x ⟩) (sym (SNum.bit-one b))))
@@ -458,8 +458,8 @@ pub mod NzsNum where
       drec'-cast {α = C} {a = b} {b = p'} (s b (SNum.nz p') (drec' z s p'))
 
 pub mod SNum where
-  -- The head of a `SNum` is the Boolean value of its LSB.
-  unfoldable pub head : SNum → Bool
+  -- The head of a `SNum` is the Bolean value of its LSB.
+  unfoldable pub head : SNum → Bol
   head a = elim a [ SNum.zero z ↦ z | SNum.nz p ↦ NzsNum.head p ]
 
   -- The `tail` of a `SNum` is obtained by removing the LSB.
@@ -469,19 +469,19 @@ pub mod SNum where
 
   -- A dependent induction principle for `SNum` which avoids relying on `NzsNum`.
   unfoldable pub drec' {ℓ} :
-      {C : SNum → Type ℓ} ⦃cC : (a : SNum) → Coded (C a)⦄ (z : (b : Bool) → C (SNum.zero b))
-      (s : (b : Bool) (p : SNum) → C p → C (bit b p)) (p : SNum)
+      {C : SNum → Type ℓ} ⦃cC : (a : SNum) → Coded (C a)⦄ (z : (b : Bol) → C (SNum.zero b))
+      (s : (b : Bol) (p : SNum) → C p → C (bit b p)) (p : SNum)
       → C p
   drec' {C} z s p = elim p as C [ SNum.zero b ↦ z b | SNum.nz p ↦ NzsNum.drec' z s p ]
 
   -- An induction principle for `SNum` which avoids relying on `NzsNum`.
   unfoldable pub rec' {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (z : Bool → α) (s : Bool → SNum → α → α) → SNum → α
+      {α : Type ℓ} ⦃cα : Coded α⦄ (z : Bol → α) (s : Bol → SNum → α → α) → SNum → α
   rec' z s a = drec' z s a
 
   -- `test_bit n a` is `true` iff the `n`-th bit (starting from the LSB) of `a` is active.
   -- If the size of `a` is less than `n`, this evaluates to `false`.
-  unfoldable pub test_bit : ℕ → SNum → Bool
+  unfoldable pub test_bit : ℕ → SNum → Bol
   test_bit zero p = head p
   test_bit (suc n') p = test_bit n' (tail p)
 
@@ -502,25 +502,25 @@ pub mod SNum where
 
   -- `cz_add a b n` is `n + a - b` (where `a` and `b` should be read as either 0 or 1).
   -- This is useful to implement the carry system in `SNum.c_add`.
-  unfoldable pub cz_add : Bool → Bool → SNum → SNum
+  unfoldable pub cz_add : Bol → Bol → SNum → SNum
   cz_add a b c = elim a [
     | false ↦ elim b [ false ↦ c | true ↦ pred c ]
     | true ↦ elim b [ false ↦ succ c | true ↦ c ]
   ]
 
   -- `bits a n` is the vector of the `n` first bits of `a` (starting from the LSB).
-  unfoldable pub bits : SNum → (n : ℕ) → List.Vector Bool n
+  unfoldable pub bits : SNum → (n : ℕ) → List.Vector Bol n
   bits _ zero = List.Vector.nil
   bits a' (suc n') = List.Vector.cons (head a') (bits (tail a') n')
 
   -- `c_add n m a` is `n + m + a` (where `a` should be read as either 0 or 1).
   -- `a` represents a carry bit.
-  unfoldable pub c_add : SNum → SNum → Bool → SNum
+  unfoldable pub c_add : SNum → SNum → Bol → SNum
   c_add a b c =
       rec' (λ a p c. cz_add c a p)
-        (λ a p (IH : SNum → Bool → SNum).
+        (λ a p (IH : SNum → Bol → SNum).
           rec' (λ b c. cz_add c b (bit a p))
-            λ b q _ c. bit (Bool.xor3 a b c) (IH q (Bool.carry a b c)))
+            λ b q _ c. bit (Bol.xor3 a b c) (IH q (Bol.carry a b c)))
         a b c
 
   -- Add two `SNum`s.

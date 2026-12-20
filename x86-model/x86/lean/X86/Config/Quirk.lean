@@ -49,7 +49,7 @@ inductive Quirk
   /-- FSCALE by zero and FPREM by infinity never underflow. -/
   | identityNeverUnderflows
   /-- A logarithm with a factor other than one is less accurate. SDM 1 8.3.10. -/
-  | scaledLogarithmLoose
+  | scaledLogarithmLose
   /-- A restore keeps all 64 bits of the x87 data pointer. SDM 1 8.1.8. -/
   | dataPointerKeptWhole
   /-- With CET a write need not mark a read-only entry dirty. SDM 3A 5.8. -/
@@ -59,7 +59,7 @@ inductive Quirk
   /-- FRED is modelled. APM 2 Appendix A only names its registers, so using it on AMD is stuck. -/
   | fredDocumented
   /-- 32-bit paging may use the upper half of CR3, against SDM 3A 5.3, as in erratum HSD64. -/
-  | shortPagingWideRoot
+  | shortPagingWideRot
   -- ## Intel, where the manuals are open
   /-- After INT and the fast calls and returns, the trap for held hits does not name them. -/
   | heldHitsUnnamed
@@ -110,10 +110,10 @@ inductive Quirk
   /-- INIT leaves AMD's state, in which CS may hold code and TR a 16-bit task. APM 2 14.1.3. -/
   | amdInit
   /-- A call gate reads parameters with the rights of the level it enters, as if AC were set. Under
-  `gateRightsFree` it may leave AC, or the level too, as it was. -/
+  `gateRightsFree` it may leave AC, or the level to, as it was. -/
   | gateCopiesAsCallee
   /-- Unused bits of CR0 and CR3 may fault or be kept. APM 2 3.1 against APM 3 MOV CRn. -/
-  | unusedControlBitsLoose
+  | unusedControlBitsLose
   /-- EFER may have LMSLE, and a write must keep LMA. APM 2 3.1.7. -/
   | extendedEfer
   /-- The interrupt controller has AMD's registers, fields and errors. APM 2 16.3 to 16.6. -/
@@ -130,7 +130,7 @@ inductive Quirk
   | sysenterLegacyOnly
   /-- Loading a null selector may keep or clear the base, and an interrupt from virtual-8086 mode
   loads null selectors. APM 2 4.5.1 and 4.5.3, APM 3 INT. -/
-  | nullSelectorBaseLoose
+  | nullSelectorBaseLose
   /-- RDRAND returns any value when it fails. APM 3 RDRAND. -/
   | failedRdrandUndefined
   /-- PREFETCHW may mark the page dirty. APM 3 PREFETCHW. -/
@@ -185,7 +185,7 @@ inductive Quirk
   | busLockBitStays
   /-- A VEX masked load that is tried whole matches breakpoints on unselected lanes. -/
   | maskedLoadWatchedWhole
-  /-- A lane with its own address wraps in 64-bit mode and with 16-bit addresses too. See
+  /-- A lane with its own address wraps in 64-bit mode and with 16-bit addresses to. See
   `wrapFree`. -/
   | lanesWrap
   /-- A ten-byte x87 store checks both parts first. See `partOrderFree`. -/
@@ -198,7 +198,7 @@ inductive Quirk
   /-- XRSTOR reads all of a standard header. See `areaChecksFree`, for XRSTORS
   `supervisorAreaChecksFree`. -/
   | headerReadWhole
-  /-- XRSTOR checks MXCSR first in the compacted layout too. See `mxcsrCheckFree`, for XRSTORS
+  /-- XRSTOR checks MXCSR first in the compacted layout to. See `mxcsrCheckFree`, for XRSTORS
   `supervisorAreaChecksFree`. -/
   | compactedMxcsrFirst
   /-- The stack selector in a task faults before the pointer. -/
@@ -219,17 +219,17 @@ def Quirk.vendor : Quirk → Vendor
   | .msrBitsReserved | .faultingIretUnblocksNmi | .syscallChecksTarget | .halfConversionUnchecked
   | .selectorSlotNarrow | .farTargetTruncated | .syscallBitNeeds64 | .mmxStoreResetsTopFirst
   | .monitorChecksRcx | .reduceAlwaysFlushes | .longShiftFreesCarry | .opcodeOnException
-  | .identityNeverUnderflows | .scaledLogarithmLoose | .dataPointerKeptWhole | .readOnlyStaysClean
-  | .splitLockControl | .fredDocumented | .shortPagingWideRoot | .heldHitsUnnamed
+  | .identityNeverUnderflows | .scaledLogarithmLose | .dataPointerKeptWhole | .readOnlyStaysClean
+  | .splitLockControl | .fredDocumented | .shortPagingWideRot | .heldHitsUnnamed
   | .faultNamesHeldHits | .gdFaultNamesCode | .gdBeforePrivilege | .rtmBitsKept
   | .maskmovWatchedWhole | .maskmovInHalves | .opmaskLanesApart | .halfUnderflowAsMasked
   | .lowerBoundFirst | .ltrReadsBothFirst | .straddlingEntryUnnamed | .istFaultNamesSs
   | .gateCopiesIgnoreAc | .refusedReturnReadsCode | .narrowReturnClearsRsp | .narrowEntryClearsRsp
   | .refusedPopfReads | .v86SegmentsWide | .refusedHandlerTriesStack
   | .narrowTaskRedirects => .intel
-  | .amdInit | .gateCopiesAsCallee | .unusedControlBitsLoose | .extendedEfer | .amdApic
+  | .amdInit | .gateCopiesAsCallee | .unusedControlBitsLose | .extendedEfer | .amdApic
   | .nullStackIgnoresRpl | .sysretKeepsStackSegment | .farOffsetAtMost32 | .stackLoadEndsDelay
-  | .sysenterLegacyOnly | .nullSelectorBaseLoose | .failedRdrandUndefined | .prefetchSetsDirty
+  | .sysenterLegacyOnly | .nullSelectorBaseLose | .failedRdrandUndefined | .prefetchSetsDirty
   | .topLevelGlobalReserved | .maskedOperandAlignment | .avxMayNeedSse | .mxcsrIgnoresXcr0
   | .disabledHalfCleared | .mxcsrSavedApart | .verwWithoutProtection | .farTransferEndsMonitor
   | .x87PointersNeedException | .dotProductLowestNan | .scanFreesFlags | .shaAcceptsMisaligned
@@ -262,9 +262,9 @@ abbrev Quirk.liftedBy : Quirk → Option Choice
   | _ => none
 
 /-- By the vendor alone. `Sem.quirk` also heeds `liftedBy`. -/
-def CpuModel.hasQuirk (c : CpuModel) (q : Quirk) : Bool := c.vendor == q.vendor
+def CpuModel.hasQuirk (c : CpuModel) (q : Quirk) : Bol := c.vendor == q.vendor
 
 /-- AMD processors without CLWB may run FMA4 although CPUID hides it. -/
-def CpuModel.hidesFma4 (c : CpuModel) : Bool := c.hasQuirk .amdEncodings && !c.has .clwb
+def CpuModel.hidesFma4 (c : CpuModel) : Bol := c.hasQuirk .amdEncodings && !c.has .clwb
 
 end X86

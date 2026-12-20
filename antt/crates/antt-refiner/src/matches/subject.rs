@@ -97,7 +97,7 @@ impl El<'_, '_> {
                 };
                 let row = tree[items]
                     .iter()
-                    .map(|&it| self.looks.row(it))
+                    .map(|&it| self.loks.row(it))
                     .find(|it| it.kernel == own)?;
                 let before = (0..k)
                     .filter(|&j| !matches!(row.telescope.get(j), Some(Some(_))))
@@ -125,9 +125,9 @@ impl El<'_, '_> {
         &mut self,
         mut cx: antt_values::Cx,
         hidden: u32,
-        (tm, written): (Option<Tm>, bool),
+        (tm, written): (Option<Tm>, bol),
         [mut v, ty]: [Val; 2],
-    ) -> Result<bool, BlankId> {
+    ) -> Result<bol, BlankId> {
         let level = self.matches.outside(hidden).entry(self.m.terms);
         let Some(l) = level.filter(|&l| l < cx.depth) else {
             return Ok(true);
@@ -167,7 +167,7 @@ impl El<'_, '_> {
     }
 
     /// The term with the name of the `let` at level `l` for its value, which a solution holds in its place; and whether it is met.
-    fn by_its_name(&mut self, cx: antt_values::Cx, l: u32, t: Tm) -> (Tm, bool) {
+    fn by_its_name(&mut self, cx: antt_values::Cx, l: u32, t: Tm) -> (Tm, bol) {
         let (mut bare, value) = (cx, self.m.value_at(cx, l));
         bare.lets = Val::NONE;
         let (value, mut met) = (self.m.quote(bare, value), false);
@@ -245,7 +245,7 @@ impl El<'_, '_> {
         level: u32,
         (args, k): (&[Val], usize),
         ty: Val,
-    ) -> bool {
+    ) -> bol {
         let (trial, at) = (self.begin_trial(), self.tree.at(e));
         let (mut blank, whole) = (None, self.m.type_at(cx.k, level));
         // (a later binder may show only at the argument's value)
@@ -268,7 +268,7 @@ impl El<'_, '_> {
     }
 
     /// The text leaves something to be found: by a blank, or by a name that a `let` binds or whose type is open.
-    fn leaves_a_blank(&mut self, cx: Cx, e: TmId) -> bool {
+    fn leaves_a_blank(&mut self, cx: Cx, e: TmId) -> bol {
         let (tree, mut found) = (self.tree, false);
         tree.walk(e, |t| {
             found |= match tree[t] {
@@ -296,7 +296,7 @@ impl Judge<'_, '_, '_> {
         e: TmId,
         nodes: &Nodes<K>,
         call: &Call<K>,
-        (given, [checked, told]): (&Arguments, [bool; 2]),
+        (given, [checked, told]): (&Arguments, [bol; 2]),
         applied: &[Typed<V>],
     ) -> Ask<()> {
         let all = self.el.subjects_of(cx, e, Some(e));

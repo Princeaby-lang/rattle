@@ -14,13 +14,13 @@ from RattleChecker.Meaning {𝓁} use Laws, Scene, picked, referent_in
 from RattleChecker.Places.Outlines {𝓁} use
     Naming, Outline, Outliner, at_pointer, if_included, in_value, is_included, named_datatype,
     naming, outline, outlines, part_name
-from RattleChecker.Proofs.Async.Threadless {𝓁} use
+from RattleChecker.Profs.Async.Threadless {𝓁} use
     FreeForm, FreeOutline, FreeOutlines, HasBoth, MarkedFor, free_borrowing, free_if_included,
     free_pair, free_part, free_pinned, halves, no_fields_free
-from RattleChecker.Proofs.Planting {𝓁} use full_depth, outline_of, planted, planted_outline
-from RattleChecker.Proofs.Planting.Pinned {𝓁} use
+from RattleChecker.Profs.Planting {𝓁} use full_depth, outline_of, planted, planted_outline
+from RattleChecker.Profs.Planting.Pinned {𝓁} use
     field_bare, fields_bare, local_tree, pinned_bare, pinned_tree
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both
 from RattleChecker.Tables {𝓁} use Scheme, field_schemes, info, is_projected, pin_fields, shows_pins
 from RattleChecker.Tests use nth
 from RattleDescriptions.Callable {𝓁} use Regions
@@ -40,8 +40,8 @@ from RattleTyping.Holders.Pair {𝓁} use pair_form
 from RattleTyping.Holders.Pinned {𝓁} use as_pin_mut, pin_field_form, pinned_part
 from RattleTyping.Holders.Reference {𝓁} use borrowing_form
 from RattleTyping.Loans {𝓁} use Loans, behind, below, in_variant, left
-from RattleTyping.Proofs.Loans {𝓁} use each_of
-from std.Bool use Bool, cond, false, true
+from RattleTyping.Profs.Loans {𝓁} use each_of
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -54,13 +54,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
   abbrev pub drawn : Outliner
   drawn = (outlines names ϝ (full_depth Z.tables)).0
 
-  field_outline_is : (κ : Regions) (it : Scheme) (p : Pointer) (is_pin : Bool)
+  field_outline_is : (κ : Regions) (it : Scheme) (p : Pointer) (is_pin : Bol)
       → outline_of (field_bare laws ϝ κ it p is_pin) ≡ field_outline names drawn κ it p is_pin
   field_outline_is _ _ _ true = refl
   field_outline_is κ it p false =
       planted_outline laws ϝ (full_depth Z.tables) it.type (picked κ it) (at_pointer p)
 
-  fields_outline_is : (κ : Regions) (all : List Scheme) (is_pin : ℕ → Bool) (address : ℕ → Pointer)
+  fields_outline_is : (κ : Regions) (all : List Scheme) (is_pin : ℕ → Bol) (address : ℕ → Pointer)
       → outline_of (fields_bare laws ϝ κ all is_pin address)
         ≡ fields_outline names drawn κ all is_pin address
   fields_outline_is _ [] _ _ = refl
@@ -103,7 +103,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
   projecting_outline_is type κ _ other =
       (local_tree laws ϝ type κ other).if_planted λ _ _ is_pointer. cc only is_pointer
 
-  pub variable_outline_is : (type : ℕ) (κ : Regions) (p : Pointer) (is_unpinned : Bool)
+  pub variable_outline_is : (type : ℕ) (κ : Regions) (p : Pointer) (is_unpinned : Bol)
       → outline_of (
           cond is_unpinned
             (planted laws ϝ (full_depth Z.tables) type κ (at_pointer p)).0
@@ -147,7 +147,7 @@ mod _ ⦃D : Declarations⦄ {id : ℕ} {asks : FutureAsks} (K : Known (future_r
       }
 
   mod _ (κ : Regions) where
-    free_field : (it : Scheme) (p : Pointer) (is_pin : Bool) (most : Loans)
+    free_field : (it : Scheme) (p : Pointer) (is_pin : Bol) (most : Loans)
         → AreMarked (λ all. all it.type (picked κ it))
         → test it.type true most ≡ true
         → FreeOutline K (field_outline N part κ it p is_pin) most
@@ -155,7 +155,7 @@ mod _ ⦃D : Declarations⦄ {id : ℕ} {asks : FutureAsks} (K : Known (future_r
     free_field it p true = λ most known e.
         free_pin_field _ p most (each.marked it.type (picked κ it) true most known e)
 
-    free_fields : (all : List Scheme) (is_pin : ℕ → Bool) (address : ℕ → Pointer) (most : Loans)
+    free_fields : (all : List Scheme) (is_pin : ℕ → Bol) (address : ℕ → Pointer) (most : Loans)
         → AreMarked (λ listed. of_fields listed κ all)
         → sends_fields test true all most ≡ true
         → FreeOutline K (fields_outline N part κ all is_pin address) most
@@ -167,7 +167,7 @@ mod _ ⦃D : Declarations⦄ {id : ℕ} {asks : FutureAsks} (K : Known (future_r
           (free_fields rest (λ i. is_pin (suc i)) (λ i. address (suc i)) _ others both.1)
 
     free_variant :
-        (all : List (List Scheme)) (k : ℕ) (is_pin : ℕ → Bool) (address : ℕ → Pointer)
+        (all : List (List Scheme)) (k : ℕ) (is_pin : ℕ → Bol) (address : ℕ → Pointer)
         (most : Loans)
         → AreMarked (λ listed. of_variants listed κ all)
         → sends_variants test true all most ≡ true

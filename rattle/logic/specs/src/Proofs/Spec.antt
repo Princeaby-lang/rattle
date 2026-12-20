@@ -27,12 +27,12 @@ from RattleSpecs.Forms.Header {κ, 𝓁} use
 from RattleSpecs.Forms.Needs use Offers, OwesLittle
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Contract, row_of
 from RattleSpecs.Owing {κ, 𝓁} use Changing, changing_spec, fchanged
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, assoc, assoc', give₁, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleSpecs.Spec {𝓁} use
     AreGranted, Run, Trees, changes, finding, of_thread, owing_from, trees_in, triple
 from RattleTriples.Measure use Measure
@@ -48,11 +48,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   meets_allowed : (tree : Trees) (p : Option Permissions) (row : Row)
       → (AreGranted p → Meets tree row)
       → Meets tree (allowed p row)
-  meets_allowed _ none _ proof = proof tt
-  meets_allowed _ (some p) row proof = λ z arguments typed.
+  meets_allowed _ none _ prof = prof tt
+  meets_allowed _ (some p) row prof = λ z arguments typed.
       strengthen (for_each_beside _ _ λ (granted : Granted p). second emp ⨾ give granted) (
         from_each {X = Granted p} {Φ = λ _. mean (row.pre z arguments)}
-          λ granted. proof granted z arguments typed)
+          λ granted. prof granted z arguments typed)
 
   pub pull_in : (A B P F : Assertion) → (A ∗ B ∗ P) ∗ F ⊢ A ∗ B ∗ P ∗ F
   pull_in _ _ _ _ = assoc _ _ _ ⨾ mono itself (assoc _ _ _)
@@ -89,8 +89,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → triple needs.fold (of_thread needs run.thread pre) run post
       → Offers needs run.thread
       → triple needs.fold pre run post
-  once_offered needs pre run post proof offers =
-      strengthen (mono itself (offered_in needs run.thread pre offers)) proof
+  once_offered needs pre run post prof offers =
+      strengthen (mono itself (offered_in needs run.thread pre offers)) prof
 
   mod _ (tree : List Value → Concrete → Code Value) (s : Signature) (Ghost : Type κ)
       (needs : s.In → Ghost → Needs) (pre : s.In → Ghost → Formula)
@@ -126,8 +126,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (once_offered (needs a x) (mean (pre a x)) (run_of s tree a z.token z.thread)
                   (λ o. mean (post a x o)) (holds a z.token z.thread x) z.suits))
               λ v. for_each λ o. for_each_beside _ _ λ has_type.
-                choosing _ has_type
-                  (pull_in _ _ _ _ ⨾ mono itself (mono itself (choosing _ o itself))))
+                chosing _ has_type
+                  (pull_in _ _ _ _ ⨾ mono itself (mono itself (chosing _ o itself))))
 
   mod _ (tree : List Value → Concrete → Code Value) (s : Signature) (Ghost : Type κ)
       (needs : s.In → Ghost → Needs) (pre : s.In → Ghost → Account → Formula)
@@ -163,10 +163,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       (give₁ (bounds, subst (Typed s.parameters) (sym e) typed, z.lasts, granted))
                       (offered_in its t _ z.suits.0))
                 (holds a z.token t x))
-              λ v. for_each λ y. for_each_beside _ _ λ has_type. choosing _ has_type (
+              λ v. for_each λ y. for_each_beside _ _ λ has_type. chosing _ has_type (
                 pull_in _ _ _ _
                 ⨾ mono itself
-                    (choosing _ y.1 (mono itself (add_emp ⨾ mono itself (choosing _ y.0 itself))))))
+                    (chosing _ y.1 (mono itself (add_emp ⨾ mono itself (chosing _ y.0 itself))))))
 
   said_rows :
       (tree : List Value → Concrete → Code Value) (s : Signature) (c : Contract)

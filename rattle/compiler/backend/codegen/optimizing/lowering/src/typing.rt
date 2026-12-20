@@ -4,7 +4,7 @@
 //! Declines ill-typed and oversized functions before the lowering walks them.
 //!
 //! MIR checks types as it runs, so a valid function may have an ill-typed statement. This pass
-//! looks for some of those first. It may accept a statement that the lowering then declines.
+//! loks for some of those first. It may accept a statement that the lowering then declines.
 
 ghost { from Rattle.layout.specs.Internal.Functions use IsCurrent };
 ghost { from Rattle.mir.specs.Meaning use ty_of };
@@ -65,8 +65,8 @@ pub(crate) fn objection<'a>(
         tys,
         returns: function.result,
     };
-    if is_too_large(&context, &function.entry) {
-        return Some(Declined::TooLarge);
+    if is_to_large(&context, &function.entry) {
+        return Some(Declined::ToLarge);
     }
     if is_lowerable(&context, function) {
         None
@@ -86,7 +86,7 @@ fn shapes_of(layouts: &Layouts<'_>, tys: &[Ty]) -> Vec<Option<ShapeId>>
 }
 
 impl<'a> Context<'a> {
-    fn is_generic(&self) -> bool {
+    fn is_generic(&self) -> bol {
         self.generics.parameter_count > 0
     }
 
@@ -111,7 +111,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether it is a struct, an enum, an array or a vector.
-    fn has_parts(&self, shape: ShapeId) -> bool {
+    fn has_parts(&self, shape: ShapeId) -> bol {
         !matches!(
             self.layouts.kind(shape),
             Kind::Scalar(_) | Kind::MaybeUninit
@@ -125,7 +125,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether the direct code can take a type, or else the code for open types.
-    fn accepts(&self, named: Named) -> bool {
+    fn accepts(&self, named: Named) -> bol {
         match named {
             Named::Missing => false,
             Named::Open => self.is_generic(),
@@ -134,8 +134,8 @@ impl<'a> Context<'a> {
     }
 }
 
-/// The frame or the passes have no room for it, and the lowering's numbers may overflow first.
-fn is_too_large(context: &Context<'_>, entry: &Entry<'_>) -> bool
+/// The frame or the passes have no rom for it, and the lowering's numbers may overflow first.
+fn is_to_large(context: &Context<'_>, entry: &Entry<'_>) -> bol
     ensures value { IsFalse result → AreSmall context.now.layouts.now context.now.tys }
     ensures few { IsFalse result → length context.now.tys < 2 ^ 32 }
 {
@@ -146,7 +146,7 @@ fn is_too_large(context: &Context<'_>, entry: &Entry<'_>) -> bool
     labels > BLOCKS || context.tys.len() > REGS || has_large_local(context.layouts, &context.tys)
 }
 
-fn has_large_local(layouts: &Layouts<'_>, tys: &[Ty]) -> bool
+fn has_large_local(layouts: &Layouts<'_>, tys: &[Ty]) -> bol
     ensures { IsFalse result → AreSmall layouts.now tys.now }
 {
     for &ty in tys {
@@ -157,7 +157,7 @@ fn has_large_local(layouts: &Layouts<'_>, tys: &[Ty]) -> bool
     false
 }
 
-pub(crate) fn is_large(layouts: &Layouts<'_>, ty: Ty) -> bool
+pub(crate) fn is_large(layouts: &Layouts<'_>, ty: Ty) -> bol
     ensures { IsFalse result → oversize layouts.now (ty_of ty) ≡ 0 }
 {
     match layouts.shape(ty) {
@@ -166,7 +166,7 @@ pub(crate) fn is_large(layouts: &Layouts<'_>, ty: Ty) -> bool
     }
 }
 
-fn is_lowerable(context: &Context<'_>, function: &Function<'_>) -> bool {
+fn is_lowerable(context: &Context<'_>, function: &Function<'_>) -> bol {
     for &ty in &context.tys {
         if !context.accepts(names::ty(context, ty)) {
             return false;
@@ -177,7 +177,7 @@ fn is_lowerable(context: &Context<'_>, function: &Function<'_>) -> bool {
         && body(context, function.body.clone())
 }
 
-fn entry(context: &Context<'_>, entry: &Entry<'_>, mut body: Body<'_>) -> bool {
+fn entry(context: &Context<'_>, entry: &Entry<'_>, mut body: Body<'_>) -> bol {
     let Entry::Resume(tag, local, labels) = entry else {
         return true;
     };
@@ -192,7 +192,7 @@ fn entry(context: &Context<'_>, entry: &Entry<'_>, mut body: Body<'_>) -> bool {
     places::is_located(context, tag)
 }
 
-fn body(context: &Context<'_>, body: Body<'_>) -> bool {
+fn body(context: &Context<'_>, body: Body<'_>) -> bol {
     let mut walk = Preorder::new(body, ());
     while let Some((next, ())) = walk.next() {
         if !statement(context, &next) {
@@ -206,24 +206,24 @@ fn body(context: &Context<'_>, body: Body<'_>) -> bool {
     true
 }
 
-/// Ignores the statement's bodies. The walk that lowers an `Exit` looks for its block.
-fn statement(context: &Context<'_>, statement: &Statement<'_>) -> bool {
+/// Ignores the statement's bodies. The walk that lowers an `Exit` loks for its block.
+fn statement(context: &Context<'_>, statement: &Statement<'_>) -> bol {
     match statement {
         Statement::WithStorage(pointer, ty, _) => storage(context, *pointer, *ty),
         Statement::Cond(tested, ..) | Statement::Switch(tested, ..) => {
             context.accepts(names::operand(context, *tested))
         }
-        Statement::Block(_) | Statement::Loop(_) | Statement::Exit(_) => true,
+        Statement::Block(_) | Statement::Lop(_) | Statement::Exit(_) => true,
         other => leaf(context, other),
     }
 }
 
 /// Direct code declines a type with no layout.
-fn storage(context: &Context<'_>, pointer: Local, ty: Ty) -> bool {
+fn storage(context: &Context<'_>, pointer: Local, ty: Ty) -> bol {
     names::local(context, pointer).and(names::ty(context, ty)) != Named::Missing
 }
 
-fn leaf(context: &Context<'_>, statement: &Statement<'_>) -> bool {
+fn leaf(context: &Context<'_>, statement: &Statement<'_>) -> bol {
     match names::leaf(context, statement) {
         Named::Missing => false,
         Named::Open if context.is_generic() => open::leaf(context, statement),
@@ -232,8 +232,8 @@ fn leaf(context: &Context<'_>, statement: &Statement<'_>) -> bool {
     }
 }
 
-/// Whether direct code declines the statement as too large before it reads anything else.
-fn is_measured_first(context: &Context<'_>, statement: &Statement<'_>) -> bool {
+/// Whether direct code declines the statement as to large before it reads anything else.
+fn is_measured_first(context: &Context<'_>, statement: &Statement<'_>) -> bol {
     match statement {
         Statement::Assign(_, rvalue) => names::stated(context, rvalue) == Named::Open,
         Statement::Store(place, _) => names::ty(context, place.ty) == Named::Open,
@@ -241,7 +241,7 @@ fn is_measured_first(context: &Context<'_>, statement: &Statement<'_>) -> bool {
     }
 }
 
-fn closed_leaf(context: &Context<'_>, statement: &Statement<'_>) -> bool {
+fn closed_leaf(context: &Context<'_>, statement: &Statement<'_>) -> bol {
     match statement {
         Statement::Assign(local, rvalue) => rvalues::assign(context, *local, rvalue),
         Statement::Store(place, _) => places::is_located(context, place),

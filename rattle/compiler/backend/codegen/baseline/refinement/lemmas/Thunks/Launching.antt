@@ -33,8 +33,8 @@ from RattleMachine.Thread use Computation, at_node
 from RattleMemory.Memory use Block
 from RattleTables.Stored use Tables
 from RattleTrees.Node use ret
-from native.Bool use leb
-from std.Bool use not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use not, true, ◌&&◌
 from std.Option use some
 from std.Path use ap, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -80,14 +80,14 @@ mod _ {linked : Linked} (this : Activation linked) where
           this.site.arguments
         ≡ own_signature this.plan
 
-  abbrev pub LeavesRoom : (top : ℕ) → Type 0
-  LeavesRoom top =
+  abbrev pub LeavesRom : (top : ℕ) → Type 0
+  LeavesRom top =
       (id : BlockId) (part : Block)
       → own_part this.host.setting this.start.memory id ≡ some part
       → lies_on (range top (end_of this.host.setting.stack - top)) part.addresses ≡ true
 
-  pub leaves_room : (top : ℕ) → top ≤ arguments_top this → LeavesRoom top
-  leaves_room top is_lower id part found =
+  pub leaves_rom : (top : ℕ) → top ≤ arguments_top this → LeavesRom top
+  leaves_rom top is_lower id part found =
       lies_higher (arguments_top this) top _ part.addresses is_lower (bounds this).3
         (this.is_entry.is_call.stack_is_free id part found)
     where
@@ -102,7 +102,7 @@ mod _ {linked : Linked} (this : Activation linked) where
   CallsBy tables signature u =
       IsStart this.host.setting signature u (StandsIn this tables) (was_private this) tables.view
         this.site.callee this.site.arguments this.site.result_type
-      × LeavesRoom (arguments_end this.host.setting signature u)
+      × LeavesRom (arguments_end this.host.setting signature u)
 
   pub outer_start : {tree : Computation}
       → IsThunkCall tree
@@ -192,7 +192,7 @@ mod _ {linked : Linked} (this : Activation linked) where
                 flags = unknown_flags;
                 bytes = u.bytes;
               }) in
-          let (is_start, room) =
+          let (is_start, rom) =
             subst⁻¹ (λ (it : Signature × Core). CallsBy tables it.0 it.1) same calls_by in
           Reaches.arrives
             (record {
@@ -204,7 +204,7 @@ mod _ {linked : Linked} (this : Activation linked) where
                     ∙ ap some (sym shows.is_at);
                 in_sync = agree;
                 passes = is_start;
-                stack_is_free = room;
+                stack_is_free = rom;
               };
             },
               λ after (left, is_typed).

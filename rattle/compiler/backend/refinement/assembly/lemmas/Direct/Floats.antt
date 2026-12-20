@@ -8,7 +8,7 @@ from Rattle.assembly_theory.specs.Direct use
     conversion, float_predicate, kreg, on_floats, one_float, round_mode, source, two_floats,
     vector_instr, wide_instr, zmm
 from Rattle.assembly_theory.specs.Lemmas.Direct.FloatLanes use
-    IsUnary, Lane, converts-eq, is_conversion, lane_fn, lane_fn-eq, root-eq, test-eq, whole-eq,
+    IsUnary, Lane, converts-eq, is_conversion, lane_fn, lane_fn-eq, rot-eq, test-eq, whole-eq,
     width_of
 from Rattle.assembly_theory.specs.Lemmas.Direct.Lengths use
     bits_in, by_change, by_filling, can_take, encoding_of, has_lanes, held, holds_lanes, is_layout,
@@ -20,7 +20,7 @@ from Rattle.x64.specs.Floats use to_whole
 use RattleAssembly.Floats as F
 from RattleAssembly.Forms use are_far, has_unary_form, is_short, is_test
 from RattleAssembly.Operands use Width, size_of, width32, width64
-from RattleAssembly.Proofs.Bits use with_bits-cong
+from RattleAssembly.Profs.Bits use with_bits-cong
 from RattleAssembly.State use Registers, Step, bits, bytes, joined, lane, set_mask
 use RattleAssembly.Vector as V
 use RattleAssembly.Wide as W
@@ -28,19 +28,19 @@ use RattleIeee.Arithmetic
 from RattleLemmas.Instructions use Destination
 use RattleLemmas.Processor as Core
 from RattleX86Execution.Environment use Environment, Wp
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure
 from RattleX86Floats.Formats use default_controls, precision_of
-from RattleX86Instructions.Proofs.Vectors.AnyLength use
+from RattleX86Instructions.Profs.Vectors.AnyLength use
     Wp-Operands-runLanes_any, Wp-Unary-convert_any, Wp-compareToMask
-from RattleX86Instructions.Proofs.Vectors.Floats use IsOrdinary, is_ordinary
+from RattleX86Instructions.Profs.Vectors.Floats use IsOrdinary, is_ordinary
 from RattleX86Instructions.Vectors use unmasked_operands, writable_bits
 from X86.Arith.Convert use Conversion-reporting
-from X86.Arith.FloatArith use LaneFn, squareRoot
+from X86.Arith.FloatArith use LaneFn, squareRot
 from X86.Arith.Lanes use setLanes
 from X86.Arith.Packed use gatherBits
 from X86.Base.Address use Contents
 use X86.Base.Bits
-from X86.Base.Bits use Bits, ofBool, ofFlags, ofNat, setBit, toNat
+from X86.Base.Bits use Bits, ofBol, ofFlags, ofNat, setBit, toNat
 use X86.Base.Size as Z
 use X86.Insn.Instr as Model
 from X86.Insn.Simd.FloatEnv use Operands-runLanes, Packed-run, Unary-run
@@ -57,8 +57,8 @@ from X86.Syntax.LaneSize use Conversion-source, Conversion-target, Precision-lan
 use X86.Syntax.Operand as O
 use X86.Syntax.Simd as S
 use X86.Syntax.VecShape as Shape
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -206,8 +206,8 @@ floats o w length to a b exists is_valid =
 -- ## One operand
 
 counts-eq : (w : Width) (length : V.Length)
-    → (V.byte_count length ≡ V.count_of F.root w length * bytes (size_of w))
-      × (V.lane_count length (size_of w) ≡ V.count_of F.root w length)
+    → (V.byte_count length ≡ V.count_of F.rot w length * bytes (size_of w))
+      × (V.lane_count length (size_of w) ≡ V.count_of F.rot w length)
 counts-eq width32 V.bits128 = (refl, refl)
 counts-eq width64 V.bits128 = (refl, refl)
 counts-eq _ _ = (refl, refl)
@@ -215,7 +215,7 @@ counts-eq _ _ = (refl, refl)
 mod _ (length : V.Length) (to : ℕ) (from : V.Source) (is_valid : are_far to to from ≡ true) where
   in_place : (o : F.OfFloat) (w : Width) (theirs : LaneFn (precision_of (F.format_of w)))
       → let it = vector_instr (V.of_floats o w length to from) in
-        let count = V.count_of F.root w length in
+        let count = V.count_of F.rot w length in
         RunsAs it (Unary-run (one_float length to from) (precision_of (F.format_of w)) theirs)
         → ((control : Mxcsr) → IsUnary w control theirs o)
         → Performs
@@ -267,7 +267,7 @@ mod _ (o : F.OfFloat) (w : Width) (length : V.Length) where
 converts :
     (o : F.OfFloat) (w : Width) (length : V.Length) → is_conversion o ≡ true → Converts o w length
 unfolding Conversion-source Conversion-target Conversion-reporting
-converts F.root _ _ never = absurd (cc only never)
+converts F.rot _ _ never = absurd (cc only never)
 converts (F.whole _) _ _ never = absurd (cc only never)
 converts _ width32 V.bits128 _ = (refl, refl, refl, refl, refl, refl, omega, omega)
 converts _ width64 V.bits128 _ = (refl, refl, refl, refl, refl, refl, omega, omega)
@@ -310,8 +310,8 @@ mod _ (w : Width) (length : V.Length) (to : ℕ) (from : V.Source)
   pub of_floats :
       (o : F.OfFloat) → has_unary_form o ≡ true → Does length (V.of_floats o w length to from)
   unfolding Model.exec SimdFloat.run
-  of_floats F.root _ =
-      in_place length to from is_valid F.root w (squareRoot _) (λ _ _ _ _ runs. runs) (root-eq w)
+  of_floats F.rot _ =
+      in_place length to from is_valid F.rot w (squareRot _) (λ _ _ _ _ runs. runs) (rot-eq w)
   of_floats (F.whole way) exists =
       in_place length to from is_valid (F.whole way) w _ (rounds length to from is_valid way w)
         λ control. whole-eq w control way exists
@@ -331,17 +331,17 @@ unfolding shapes
 runs_test _ _ _ _ (V.vreg _) = refl
 runs_test _ _ _ _ _ = refl
 
-sets_bits : (is_set : ℕ → Bool) (all : List ℕ) (x : Bits 64)
-    → setLanes x (map (λ k. (k, ofBool 1 (is_set k))) all)
-      ≡ foldl (λ y (it : ℕ × Bool). setBit y it.0 it.1) x (map (λ k. (k, is_set k)) all)
+sets_bits : (is_set : ℕ → Bol) (all : List ℕ) (x : Bits 64)
+    → setLanes x (map (λ k. (k, ofBol 1 (is_set k))) all)
+      ≡ foldl (λ y (it : ℕ × Bol). setBit y it.0 it.1) x (map (λ k. (k, is_set k)) all)
 unfolding setLanes setBit
 sets_bits _ [] _ = refl
 sets_bits is_set (k ∷ rest) x =
     let same : 1 * k ≡ k = omega in rw same (sets_bits is_set rest (setBit x k (is_set k)))
 
-marks : (count : ℕ) (is_set : ℕ → Bool)
+marks : (count : ℕ) (is_set : ℕ → Bol)
     → count ≤ 64
-    → toNat (setLanes (ofNat 64 0) (map (λ k. (k, ofBool 1 (is_set k))) (range count)))
+    → toNat (setLanes (ofNat 64 0) (map (λ k. (k, ofBol 1 (is_set k))) (range count)))
       ≡ V.with_bits count is_set
 unfolding gatherBits ofFlags
 marks count is_set few =

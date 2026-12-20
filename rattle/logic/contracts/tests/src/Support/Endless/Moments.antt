@@ -23,10 +23,10 @@ from RattleMachine.Thread use Caller, Thread, at_node, new_thread
 from RattleMachine.World use Sleeper, World, atomic_answer, left_asleep
 from RattleMachineTests.Linux use counts, fallible, same_name, transfer
 from RattleMemory.Memory use ThreadId, pointer_into
-from RattleTrees.Tree use Node, choose, fin, op, pure, ret, root, ◌⊕◌
-from native.Bool use eqb, leb
+from RattleTrees.Tree use Node, chose, fin, op, pure, ret, rot, ◌⊕◌
+from native.Bol use eqb, leb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -53,7 +53,7 @@ callers_of (caller ∷ rest) = (λ v. tree_at (caller v)) ∷ callers_of rest
 
 abbrev pub thread_of : Task → Thread
 thread_of (unstarted i) = new_thread i
-thread_of (active a callers) = at_node (root (tree_at a)) (callers_of callers)
+thread_of (active a callers) = at_node (rot (tree_at a)) (callers_of callers)
 thread_of (in_a_write file next callers) =
     at_node (op (inl (on_world (await_reply (empty_write file)))) λ x. tree_at (next x))
       (callers_of callers)
@@ -123,7 +123,7 @@ mod _ (program : Program) (me : ThreadId) (now : Moment) where
   moved a callers = record now { tasks = set now.tasks me (active a callers) }
 
   abbrev pub step_of : List Suspended → Node (Op ⊕ Call) Value Activation → Option Moment
-  step_of callers (choose (fin n) next) = some (moved (next (0, native.Nat.zero-lt-suc n)) callers)
+  step_of callers (chose (fin n) next) = some (moved (next (0, native.Nat.zero-lt-suc n)) callers)
   step_of callers (ret v) = elim callers [
     | caller ∷ rest ↦ some (moved (caller v) rest)
     | [] ↦ none
@@ -161,7 +161,7 @@ mod _ (program : Program) (me : ThreadId) (now : Moment) where
   abbrev pub woken : Moment
   woken = record now { sleepers = (awaken me (only_sleepers now.sleepers)).sleepers }
 
-  abbrev pub wake_or_turn : (asleep blocked : Bool) → Task → Option Moment
+  abbrev pub wake_or_turn : (asleep blocked : Bol) → Task → Option Moment
   wake_or_turn false _ task = turn_of task
   wake_or_turn true blocked _ = only_if blocked woken
 

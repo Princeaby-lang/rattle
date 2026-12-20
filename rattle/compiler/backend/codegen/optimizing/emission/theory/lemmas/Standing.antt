@@ -8,7 +8,7 @@ from Rattle.machine.types use Reg, Size
 from Rattle.o3_emission.specs.Internal.Setup use
     HasBase, IsKnown, Setup, ShownAt, Stands, address_at, body_rsp, layout, opened_rsp, raised,
     rsp_at, scene
-from Rattle.o3_emission.specs.Internal.Tracks use Room
+from Rattle.o3_emission.specs.Internal.Tracks use Rom
 from Rattle.o3_emission.specs.Lemmas.Geometry use
     is_in_place, opened_is_below, past_negative, top_is, top_is_low, top_is_small
 from Rattle.o3_emission.specs.Lemmas.Positions use
@@ -38,13 +38,13 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use neg_ℤ, pos, ℤ
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use IsWellFormed, set_gpr
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Words use displace
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some-injective
@@ -97,7 +97,7 @@ only_above : (level : Level) → allows bare level ≡ true → level ≡ Level.
 only_above Level.above _ = refl
 only_above _ never = absurd (false≢true never)
 
-only_between : (is_popping : Bool) (height : ℕ) (level : Level)
+only_between : (is_popping : Bol) (height : ℕ) (level : Level)
     → allows (stacking is_popping height) level ≡ true
     → level ≡ Level.between height
 only_between _ _ (Level.between _) same = ap Level.between (sym (eq_of_eqb _ _ same))
@@ -159,7 +159,7 @@ mod _ (it : Setup) where
   abbrev pub IsSetting : (i : ℕ) → Type 0
   IsSetting = SetsBase it.items it.rewritten.base
 
-  abbrev pub item_sets : Item → Bool
+  abbrev pub item_sets : Item → Bol
   item_sets (Item.Inst (Inst.Op _ own)) = sets_base it.rewritten.base own
   item_sets _ = false
 
@@ -222,14 +222,14 @@ mod _ (it : Setup) where
       {i : ℕ} {level : Level} → IsKnown it i level → stance i ≡ bare → level ≡ Level.above
   bare_is_above {level = level} known is_it = only_above level (rw is_it at known.is_allowed)
 
-  pub stacking_is_between : {i height : ℕ} {level : Level} {is_popping : Bool}
+  pub stacking_is_between : {i height : ℕ} {level : Level} {is_popping : Bol}
       → IsKnown it i level
       → stance i ≡ stacking is_popping height
       → level ≡ Level.between height
   stacking_is_between {level = level} {is_popping = is_popping} known is_it =
       only_between is_popping _ level (rw is_it at known.is_allowed)
 
-  abbrev pub is_operation : Item → Bool
+  abbrev pub is_operation : Item → Bol
   is_operation (Item.Inst (Inst.Op _ _)) = true
   is_operation _ = false
 
@@ -263,19 +263,19 @@ mod _ (it : Setup) where
       → (raised it level core).gpr number ≡ core.gpr number
   raised_other _ core = update_other core.gpr rsp _
 
-  pub stands_low : Room it → (level : Level) → rsp_at it level < 2 ^ 47
-  stands_low room Level.above = omega only (opened_is_below it room, top_is it, top_is_low it room)
-  stands_low room Level.below =
-      omega only (room.has_top, opened_is_below it room, top_is it, top_is_low it room)
-  stands_low room (Level.between _) =
-      omega only (opened_is_below it room, top_is it, top_is_low it room)
+  pub stands_low : Rom it → (level : Level) → rsp_at it level < 2 ^ 47
+  stands_low rom Level.above = omega only (opened_is_below it rom, top_is it, top_is_low it rom)
+  stands_low rom Level.below =
+      omega only (rom.has_top, opened_is_below it rom, top_is it, top_is_low it rom)
+  stands_low rom (Level.between _) =
+      omega only (opened_is_below it rom, top_is it, top_is_low it rom)
 
   pub raised_fits : (level : Level) (core : Core)
-      → Room it
+      → Rom it
       → IsWellFormed core
       → IsWellFormed (raised it level core)
-  raised_fits level core room fits =
-      IsWellFormed-set_gpr core rsp _ fits (omega only (stands_low room level))
+  raised_fits level core rom fits =
+      IsWellFormed-set_gpr core rsp _ fits (omega only (stands_low rom level))
 
   mod _ {address : ℕ} {cpu : Cpu Registers} (core : Core) where
     pub shown_alike : (registers : ℕ → ℕ)
@@ -346,7 +346,7 @@ mod _ (it : Setup) where
 
   -- ## Moving the stack pointer
 
-  mod _ (readable writable : ℕ → Bool) (room : Room it) (core : Core) (fits : IsWellFormed core)
+  mod _ (readable writable : ℕ → Bol) (rom : Rom it) (core : Core) (fits : IsWellFormed core)
       (line count : ℕ) (cpu : Cpu Registers) where
     pub moves_rsp : (from to : Level) (distance : ℤ)
         → displace (rsp_at it from) distance ≡ rsp_at it to
@@ -357,7 +357,7 @@ mod _ (it : Setup) where
         let before = raised it from core in
         let pointer = rsp_at it to in
         runs_then
-          (runs_effect it readable writable _ _ count before cpu (raised_fits from core room fits)
+          (runs_effect it readable writable _ _ count before cpu (raised_fits from core rom fits)
             shown
             (run (Op.Lea Size.S64 (register rsp) (above rsp distance)) (it.address (suc line)))
             (set_gpr before rsp pointer) behaves.0
@@ -415,7 +415,7 @@ mod _ (it : Setup) where
           let same : line + 1 ≡ suc line = omega in
           runs_then
             (moves_rsp Level.below Level.above _
-              (omega only (bare_top bares, room.has_top, stands_low room Level.above)) behaves
+              (omega only (bare_top bares, rom.has_top, stands_low rom Level.above)) behaves
               (rw below at shown))
             λ _ _ grows (_, there). Runs.arrives (grows,
               record {
@@ -435,7 +435,7 @@ mod _ (it : Setup) where
           runs_then
             (moves_rsp Level.above Level.below _
               (past_negative _ _ (omega only (top, top_is_small it))
-                ∙ omega only (top, room.has_top, stands_low room Level.above))
+                ∙ omega only (top, rom.has_top, stands_low rom Level.above))
               behaves (rw is_above at shown))
             λ _ _ grows (_, there). Runs.arrives (grows,
               record {
@@ -539,9 +539,9 @@ mod _ (it : Setup) where
     pub goes_by : (in_frame it i own ≡ own) ⊎ GoesByBase
     goes_by = by _ refl _ refl
       where
-        by : (is_based : Bool)
+        by : (is_based : Bol)
             → (it.rewritten.known i).is_based ≡ is_based
-            → (sets : Bool) → sets_base it.rewritten.base own ≡ sets
+            → (sets : Bol) → sets_base it.rewritten.base own ≡ sets
             → (in_frame it i own ≡ own) ⊎ GoesByBase
         by false unbased _ _ = inl (rw unbased refl)
         by true is_based true sets = inl (rw (is_based, sets) refl)

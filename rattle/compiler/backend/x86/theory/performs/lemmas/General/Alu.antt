@@ -24,19 +24,19 @@ from Rattle.x64_performs.specs.Lemmas.General.Scalar use
 from Rattle.x64_theory.specs.Lemmas.Alu use carry_back
 from RattleLemmas.Instructions use gpr, perform, read, to_gpr, write_all, write_back
 from RattleLemmas.Processor use set_flags
-from RattleLemmas.Proofs.Instructions.Running use
+from RattleLemmas.Profs.Instructions.Running use
     reading1_ran, reading2_ran, wrote_before_flags, wrote_one
-from RattleLemmas.Widths use Width as Wd, of_bool
+from RattleLemmas.Widths use Width as Wd, of_bol
 from RattleLemmas.Words use low_part
 from RattleLists.Cases use not_none, same_some
 from RattleX86Execution.Environment use CanFault, Environment, Post, Wp
-from RattleX86Execution.Proofs.Representation use Represents-with_flags, Represents_of_some
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure, Wp-regs, Wp-setFlags, Wp-void, Wp_weaken
+from RattleX86Execution.Profs.Representation use Represents-with_flags, Represents_of_some
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure, Wp-regs, Wp-setFlags, Wp-void, Wp_weaken
 from RattleX86Execution.Representation use CanFaultLate, Represents
 from RattleX86Instructions.Operands use IfMemory, IsOperand
-from RattleX86Instructions.Proofs.Operands use Wp-flagsFirst, Wp-modify, Wp-read
-from RattleX86Instructions.Proofs.Registers use IsRegister-ofNumber, Wp-readGpr
-from RattleX86Words.Proofs.Words use zero-sub
+from RattleX86Instructions.Profs.Operands use Wp-flagsFirst, Wp-modify, Wp-read
+from RattleX86Instructions.Profs.Registers use IsRegister-ofNumber, Wp-readGpr
+from RattleX86Words.Profs.Words use zero-sub
 from X86.Arith.Scalar use
     AluOp-apply, CarryOp-flags, UnaryOp-apply, UnaryOp-flags, addFlags, resultFlags, subFlags
 from X86.Base.Address use Contents
@@ -56,33 +56,33 @@ use X86.State.Control as C
 from X86.State.Regs use Regs
 from X86.Std.BitVec use ~~~◌
 use X86.Syntax.Operand as Y
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌≡◌
 
 -- ---- values
 
-mod _ {s : Z.Size} {w : Wd} (z : Sized s w) (op : AluOp) (v : Bool) where
+mod _ {s : Z.Size} {w : Wd} (z : Sized s w) (op : AluOp) (v : Bol) where
   abbrev at : ℕ → Bits (Z.bits s)
   at a = ofNat (Z.bits s) a
 
-  pub val_at : (a b : ℕ) → toNat (alu_word op v (at a) (at b)) ≡ alu_val op (of_bool v) w a b
+  pub val_at : (a b : ℕ) → toNat (alu_word op v (at a) (at b)) ≡ alu_val op (of_bol v) w a b
   unfolding alu_val
   val_at a b = rw (carry_back v, bits_of z)
 
   pub flags_at : (a b : ℕ)
-      → alu_sets op (at a) (at b) (alu_word op v (at a) (at b)) ≡ alu_flags op (of_bool v) w a b
+      → alu_sets op (at a) (at b) (alu_word op v (at a) (at b)) ≡ alu_flags op (of_bol v) w a b
   unfolding alu_flags
   flags_at a b = rw (carry_back v, bits_of z)
 
   pub val_of : (a b : ℕ)
-      → toNat (alu_word op v (at a) (at b)) ≡ alu_val op (of_bool v) w (low_part w a) (low_part w b)
+      → toNat (alu_word op v (at a) (at b)) ≡ alu_val op (of_bol v) w (low_part w a) (low_part w b)
   val_of a b = sym (rw (← val_at (low_part w a) (low_part w b), word_of z a, word_of z b))
 
   pub flags_of : (a b : ℕ)
       → alu_sets op (at a) (at b) (alu_word op v (at a) (at b))
-        ≡ alu_flags op (of_bool v) w (low_part w a) (low_part w b)
+        ≡ alu_flags op (of_bol v) w (low_part w a) (low_part w b)
   flags_of a b = sym (rw (← flags_at (low_part w a) (low_part w b), word_of z a, word_of z b))
 
 pub added : {n : ℕ} (a b x : Bits n) (g : C.Flags)
@@ -95,7 +95,7 @@ pub taken : {n : ℕ} (a b x : Bits n) (g : C.Flags)
 unfolding subFlags resultFlags
 taken a b x g = (refl, record { cf = refl; pf = refl; zf = refl; sf = refl; of = refl })
 
-carried : {g : C.Flags} {f : Flags} {b : Bool} (u : Flags)
+carried : {g : C.Flags} {f : Flags} {b : Bol} (u : Flags)
     → Is b u.cf
     → Known g f
     → Known (record g { cf = b }) (keeping_carry u f)
@@ -186,18 +186,18 @@ mod _ {E : Environment} {c d : Core} {pc : ℕ} {r : Regs} {m : Contents} {s : Z
       Wp-modify h fr l k x (rw (put_of z, e) i)
         λ r' m' n same. Wp_weaken (u d₀ r' m' n same) λ _ _ _ n'. Represents_of_some j n')
 
-abbrev pub alu_lost : AluOp → C.Flag → Bool
+abbrev pub alu_lost : AluOp → C.Flag → Bol
 alu_lost AluOp.Adc x = false
 alu_lost AluOp.Sbb x = false
 alu_lost _ x = true
 
-abbrev pub unary_lost : UnaryOp → C.Flag → Bool
+abbrev pub unary_lost : UnaryOp → C.Flag → Bol
 unary_lost UnaryOp.Neg x = true
 unary_lost UnaryOp.Inc x = elim x [ C.Flag.cf ↦ false | _ ↦ true ]
 unary_lost UnaryOp.Dec x = elim x [ C.Flag.cf ↦ false | _ ↦ true ]
 unary_lost _ x = false
 
-abbrev pub Loses : (C.Flag → Bool) → Op → Type 1
+abbrev pub Loses : (C.Flag → Bol) → Op → Type 1
 Loses lost o = Spoils lost (meaning o) (Instr.exec (I.op_instr Coding.Plain o))
 
 pub nothing : (g : C.Flags) → Known g undefined

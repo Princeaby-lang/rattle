@@ -5,7 +5,7 @@
 
 use super::calls::{Asked, WrittenCalls};
 use super::lets::Variables;
-use super::proofs::Proofs;
+use super::profs::Profs;
 use crate::elab::termmap::{Uncounted, map_nodes_of_a_graph};
 use crate::hash::{Map, Set};
 use antt_terms::Globals;
@@ -44,8 +44,8 @@ pub(crate) struct Reader<'a, 'h> {
     pub(super) metas: super::metas::Metas,
     /// a number for the faces under which the reading stands, and the last that was given
     pub(super) face: (u32, u32),
-    /// a computed form has shown something else than a call as it stood
-    pub(crate) moved: bool,
+    /// a computed form has shown something else than a call as it stod
+    pub(crate) moved: bol,
     /// what a frame came to that waited for what is below it
     came_to: Map<Val, Val>,
     /// the variables that ways to a refusal have bound, each with its type and the place after the one around it
@@ -55,9 +55,9 @@ pub(crate) struct Reader<'a, 'h> {
     /// values read since they were last weighed
     read: u16,
     /// a reading is under way that has a share of its steps alone
-    pub(crate) has_a_share: bool,
+    pub(crate) has_a_share: bol,
     /// no term that it is given holds a metavariable, so none is searched for one
-    pub(crate) meets_no_meta: bool,
+    pub(crate) meets_no_meta: bol,
     pub(super) so_far: &'a super::SoFar,
     /// of a data declaration that the session does not hold: each constructor's name and its sort's
     pub(super) own_names: Vec<[String; 2]>,
@@ -96,7 +96,7 @@ impl Q {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Whnf {
     pub(crate) v: Val,
-    pub(crate) glued: bool,
+    pub(crate) glued: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -141,23 +141,23 @@ pub(crate) enum Unfolding {
 pub(crate) struct How<'a> {
     pub(crate) unfolding: Unfolding,
     /// the own arguments of an eliminator are read folded
-    pub(crate) eliminators_as_written: bool,
+    pub(crate) eliminators_as_written: bol,
     /// set if calls are opened by the rule of the computed goal, with where the value stands
     pub(crate) calls: Option<Stands>,
     pub(crate) written: Option<&'a Written>,
     pub(crate) asked: Option<&'a Asked<'a>>,
     pub(crate) written_calls: Option<&'a WrittenCalls<'a>>,
     /// this stuck value is read as it stands; it holds for the value alone
-    pub(crate) as_it_stands: bool,
+    pub(crate) as_it_stands: bol,
     pub(crate) within: Option<&'a Within<'a>>,
     /// where nothing else is unfolded: solved metavariables are read through, but for these
     pub(crate) solved_except: Option<&'a [MetaId]>,
     pub(crate) variables: Option<Variables<'a>>,
     pub(crate) sharing: Option<&'a super::share::Sharing>,
     /// `sharing` has been told of this value; it holds for the value alone
-    pub(crate) in_position: bool,
+    pub(crate) in_position: bol,
     /// the definitions whose calls are read through
-    pub(crate) names_through: Option<&'a dyn Fn(DefId) -> bool>,
+    pub(crate) names_through: Option<&'a dyn Fn(DefId) -> bol>,
 }
 
 impl From<Unfolding> for How<'_> {
@@ -182,7 +182,7 @@ impl From<Unfolding> for How<'_> {
 
 impl<'a> How<'a> {
     /// While a reading checks that a form can be written: the cell to set if it cannot.
-    pub(crate) fn checks(&self) -> Option<(&'a Cell<bool>, &'a WrittenCalls<'a>)> {
+    pub(crate) fn checks(&self) -> Option<(&'a Cell<bol>, &'a WrittenCalls<'a>)> {
         let counting = self.asked?.counting.as_ref().filter(|it| !it.get());
         counting.zip(self.written_calls)
     }
@@ -206,7 +206,7 @@ impl<'a> How<'a> {
 pub(crate) struct Written {
     pub(super) terms: RefCell<Map<(Val, u32), TmId>>,
     /// such a form is kept if it used nothing of its place; else it is read once more where it is met again, with no type asked for
-    pub(super) by_places: bool,
+    pub(super) by_places: bol,
     /// how many λs have bound their variable at a type that came down from the place of a form that is being read
     pub(super) by_the_place: Cell<u64>,
     pub(super) for_a_place: RefCell<Set<(Val, u32)>>,
@@ -214,24 +214,24 @@ pub(crate) struct Written {
 
 /// What one reading may still read, and which calls it may leave folded.
 pub(crate) struct Within<'a> {
-    /// one more than the values that may still be read; 0 once the room has ended
-    pub(crate) room: Cell<u64>,
-    pub(crate) proofs: Option<&'a Proofs<'a>>,
+    /// one more than the values that may still be read; 0 once the rom has ended
+    pub(crate) rom: Cell<u64>,
+    pub(crate) profs: Option<&'a Profs<'a>>,
     /// the eliminators' own arguments are read as one graph
     pub(crate) own: Option<&'a Written>,
     pub(crate) fired: Option<&'a super::fired::FiredCalls<'a>>,
     /// the reading ends at what is no constructor, record or literal, and this is set
-    pub(crate) data_alone: Option<Cell<bool>>,
+    pub(crate) data_alone: Option<Cell<bol>>,
     /// what a value costs, in steps of the task's limit, beside the work of reading it
     pub(crate) price: u64,
 }
 
 impl Within<'_> {
-    pub(crate) fn room(room: u64) -> Self {
-        let (proofs, own, fired) = (None, None, None);
+    pub(crate) fn rom(rom: u64) -> Self {
+        let (profs, own, fired) = (None, None, None);
         Within {
-            room: room.into(),
-            proofs,
+            rom: rom.into(),
+            profs,
             own,
             fired,
             data_alone: None,
@@ -320,7 +320,7 @@ impl<'a, 'h> Reader<'a, 'h> {
         }
     }
 
-    /// It checks the stack too.
+    /// It checks the stack to.
     #[inline(always)]
     pub(crate) fn step(&mut self) {
         self.m.meter.tick(A_STEP - 1);
@@ -332,7 +332,7 @@ impl<'a, 'h> Reader<'a, 'h> {
     }
 
     /// The machine's term for `t`, and the values of the further variables that stand for its metavariables; `full`: their solutions.
-    pub(super) fn taken(&mut self, t: TmId, full: bool) -> (new::Tm, Vec<Val>) {
+    pub(super) fn taken(&mut self, t: TmId, full: bol) -> (new::Tm, Vec<Val>) {
         if self.meets_no_meta {
             return (self.by_its_parts(t), Vec::new());
         }
@@ -407,7 +407,7 @@ impl<'a, 'h> Reader<'a, 'h> {
     }
 
     /// Whether it holds a metavariable.
-    fn is_open(&mut self, whole: TmId) -> bool {
+    fn is_open(&mut self, whole: TmId) -> bol {
         let (ts, mut todo, mut seen) = (self.ts, vec![(whole, false)], Set::new());
         while let Some((t, done)) = todo.pop() {
             if done {
@@ -613,10 +613,10 @@ impl<'a, 'h> Reader<'a, 'h> {
                 Tm::Lit(l) => Some(ts.get_lit(l).bytes),
                 _ => None,
             };
-            let given = fields.iter().zip(*kinds).filter(|it| *it.1 != Field::Proof);
+            let given = fields.iter().zip(*kinds).filter(|it| *it.1 != Field::Prof);
             let given = given.map(payload).collect::<Option<Vec<_>>>()?;
-            // (what a proof field states: the number is a character's)
-            if kinds.contains(&Field::Proof) {
+            // (what a prof field states: the number is a character's)
+            if kinds.contains(&Field::Prof) {
                 let n = given[0]
                     .iter()
                     .rfold(0u64, |n, b| n.saturating_mul(256) | u64::from(*b));
@@ -637,7 +637,7 @@ impl<'a, 'h> Reader<'a, 'h> {
     pub(crate) fn force(&mut self, mut v: Val) -> Whnf {
         // the frames that wait for what is below them, or with `true` for what has come of that
         let mut above = Vec::new();
-        loop {
+        lop {
             v = self.m.open(v);
             if v.waits() && v.tag() != Tag::Call {
                 let below = self.is_a_frame(v).then(|| self.m.open(self.m.part(v, 0)));
@@ -687,7 +687,7 @@ impl<'a, 'h> Reader<'a, 'h> {
         Whnf { v, glued: false }
     }
 
-    /// What a glued form unfolds to; a reference that has no body here, to itself. One to a sealed constant is looked through with the call that it equals.
+    /// What a glued form unfolds to; a reference that has no body here, to itself. One to a sealed constant is loked through with the call that it equals.
     #[expect(
         clippy::disallowed_methods,
         clippy::disallowed_fields,
@@ -722,7 +722,7 @@ impl<'a, 'h> Reader<'a, 'h> {
         }
     }
 
-    fn is_a_frame(&self, v: Val) -> bool {
+    fn is_a_frame(&self, v: Val) -> bol {
         v.neutral()
             && matches!(
                 self.m.kind(v),
@@ -732,7 +732,7 @@ impl<'a, 'h> Reader<'a, 'h> {
 
     pub(crate) fn spine(&mut self, mut v: Val) -> Spine {
         let (mut frames, mut holders) = (Vec::new(), Vec::new());
-        loop {
+        lop {
             let (args, last) = match self.m.view(v) {
                 View::App(_, args) => (args, None),
                 View::Call(.., args) | View::Rigid(.., args) => (args, None),
@@ -789,7 +789,7 @@ impl<'a, 'h> Reader<'a, 'h> {
     }
 
     /// Two eliminators with the same cases.
-    pub(crate) fn same_eliminator(&self, a: Val, b: Val) -> bool {
+    pub(crate) fn same_eliminator(&self, a: Val, b: Val) -> bol {
         self.m.aux(a) == self.m.aux(b) && self.m.parts(a).from(1).same(self.m.parts(b).from(1))
     }
 
@@ -822,7 +822,7 @@ impl<'a, 'h> Reader<'a, 'h> {
             // (an extension type takes as many of the layers' dimensions as it binds, and its family the rest)
             At::Layer(..) => {
                 let (mut dims, mut round) = (Vec::new(), at);
-                loop {
+                lop {
                     round = match *round {
                         At::Layer(further, i) => {
                             dims.push(i);

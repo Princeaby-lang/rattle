@@ -127,7 +127,7 @@ fn instances(m: &mut M, lv: T, ls: T) -> T {
 }
 
 /// Of two LEVELs in normal form.
-pub fn at_most(a: T, b: T) -> bool {
+pub fn at_most(a: T, b: T) -> bol {
     let mut i = 0;
     let mut j = 0;
     while i < len(a) && j < len(b) {
@@ -139,7 +139,7 @@ pub fn at_most(a: T, b: T) -> bool {
     i >= len(a) && aux(a) <= aux(b)
 }
 
-fn each_equal(a: T, b: T) -> bool {
+fn each_equal(a: T, b: T) -> bol {
     let mut i = 0;
     while i < len(a) && at_most(kid(a, i), kid(b, i)) && at_most(kid(b, i), kid(a, i)) {
         i += 1;
@@ -149,7 +149,7 @@ fn each_equal(a: T, b: T) -> bool {
 
 /// Two LISTs of levels.
 #[inline(always)]
-pub fn equal(a: T, b: T) -> bool {
+pub fn equal(a: T, b: T) -> bol {
     same(a, b) || len(a) == len(b) && each_equal(a, b)
 }
 
@@ -198,6 +198,6 @@ pub fn max(m: &mut M, u: T, v: T) -> T {
 }
 
 /// Of two UNIV nodes.
-pub fn fits(u: T, v: T) -> bool {
+pub fn fits(u: T, v: T) -> bol {
     same(u, v) || at_most(kid(kid(u, 0), 0), kid(kid(v, 0), 0))
 }

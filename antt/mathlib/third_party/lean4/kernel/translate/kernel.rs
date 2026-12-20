@@ -20,14 +20,14 @@
 
 //! Lean's inference, reduction and conversion. The translator replays here each comparison that antt will meet, and gets a trace: what antt
 //! must unfold, and the steps that it can't take. The operations on ℕ and Quot.rec compute as in the base, the hand-written AnTT library.
-//! Unlike in Lean, proofs are never compared, theorems unfold and proofs reduce only in the major premise of a recursor into data,
+//! Unlike in Lean, profs are never compared, theorems unfold and profs reduce only in the major premise of a recursor into data,
 //! and the recursor of a structure always reduces, by the fields.
 use crate::big::Big;
 use crate::env::*;
 use crate::term::N::*;
 use crate::term::*;
 use crate::util::*;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBol, Ordering::Relaxed};
 use std::sync::OnceLock;
 
 /// A trace: a set of atoms, interned, so that equal sets are equal numbers. 0 is the empty set.
@@ -36,10 +36,10 @@ pub type T = u32;
 /// A step that Lean takes by computation and antt doesn't. All other steps are soft.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hard {
-    /// A recursor on a proof, other than Acc.rec.
+    /// A recursor on a prof, other than Acc.rec.
     K,
     Acc,
-    /// An operation on numerals that is too long in unary.
+    /// An operation on numerals that is to long in unary.
     BigNat,
     /// Lean's body of a constant that the base defines in another way, or a definition against its twin.
     Other,
@@ -91,7 +91,7 @@ impl Sets {
         self.mk(SetNode { bits: (l as u64) << 32 | r as u64, prefix, bit }, flags)
     }
     fn atom(&mut self, a: u32) -> T { self.leaf(a >> 6, 1 << (a & 63)) }
-    fn unfold(&mut self, c: E, open: bool) -> T {
+    fn unfold(&mut self, c: E, open: bol) -> T {
         if let Some(&t) = self.atom_of.get(&c) { return t }
         let a = self.atoms.len();
         self.atoms.push(c);
@@ -173,7 +173,7 @@ impl Memo {
     }
     #[inline] fn slot(&self, k: u64) -> usize {
         let mut i = (k.wrapping_mul(0xf135_7aea_2e62_a9c5) >> 32) as usize & self.mask;
-        loop { let s = &self.slots[i]; if s.1 != self.generation || s.0 == k { return i } i = (i + 1) & self.mask }
+        lop { let s = &self.slots[i]; if s.1 != self.generation || s.0 == k { return i } i = (i + 1) & self.mask }
     }
     #[inline] pub(crate) fn get(&self, k: u64) -> Option<E> { let s = &self.slots[self.slot(k)]; (s.1 == self.generation).then_some(s.2) }
     #[inline] pub(crate) fn set(&mut self, k: u64, r: E) {
@@ -224,19 +224,19 @@ pub(crate) enum Op {
     Mod,
 }
 impl Op {
-    #[inline] pub(crate) fn by_clauses(self) -> bool { Op::Add <= self && self <= Op::Ble }
-    #[inline] fn native(self) -> bool { Op::Div <= self && self <= Op::ModCore }
+    #[inline] pub(crate) fn by_clauses(self) -> bol { Op::Add <= self && self <= Op::Ble }
+    #[inline] fn native(self) -> bol { Op::Div <= self && self <= Op::ModCore }
 }
 /// What the kernel asks of a constant at each step.
 #[derive(Clone, Copy)]
 pub(crate) struct CI {
     pub kind: CK, pub op: Op,
     /// Ind, Ctor and Rec: the type is a structure with η. Quot: Lean has a body.
-    pub eta: bool,
+    pub eta: bol,
     /// Ind, Ctor and Rec: large elimination.
-    pub large: bool,
+    pub large: bol,
     /// Def: open by Lean's marks, or an operation that the base defines.
-    pub marked: bool,
+    pub marked: bol,
     /// Def: the higher unfolds first. Ctor: parameters << 16 | fields. Quot: the place of the major premise.
     pub n: u32,
 }
@@ -253,11 +253,11 @@ static KNOWN: OnceLock<Known> = OnceLock::new();
 #[inline] pub(crate) fn known() -> &'static Known { KNOWN.get_or_init(make_known) }
 #[inline] pub(crate) fn ci(c: Name) -> CI { known().ci[c as usize] }
 /// The definitions that the first pass found to be open. A Cx caches what it reads here, so it sees set_open only if it is made after that.
-static OPENED: std::sync::LazyLock<Vec<AtomicBool>> = std::sync::LazyLock::new(|| env().decls.iter().map(|_| AtomicBool::new(false)).collect());
+static OPENED: std::sync::LazyLock<Vec<AtomicBol>> = std::sync::LazyLock::new(|| env().decls.iter().map(|_| AtomicBol::new(false)).collect());
 pub fn set_open(cs: impl IntoIterator<Item = Name>) { for c in cs { OPENED[c as usize].store(true, Relaxed) } }
 /// An open definition unfolds everywhere in antt. A shut one unfolds only in a declaration that names it on its unfolding line.
-#[inline] pub(crate) fn is_open(c: Name) -> bool { ci(c).marked || OPENED[c as usize].load(Relaxed) }
-pub fn open_by_mark(c: Name) -> bool { decl(c).open_by_mark() }
+#[inline] pub(crate) fn is_open(c: Name) -> bol { ci(c).marked || OPENED[c as usize].load(Relaxed) }
+pub fn open_by_mark(c: Name) -> bol { decl(c).open_by_mark() }
 #[cold]
 fn make_known() -> Known {
     let env = env();
@@ -288,7 +288,7 @@ fn make_known() -> Known {
         if let Some(c) = find(s) { ci[c as usize] = CI { kind: CK::Quot, op: Op::None, eta, large: false, marked: true, n } }
     }
     let f = |s| find(s).unwrap_or(u32::MAX);
-    Known { ci, nat: f("Nat"), string: f("String"), zero: f("Nat.zero"), succ: f("Nat.succ"), tt: f("Bool.true"), ff: f("Bool.false"),
+    Known { ci, nat: f("Nat"), string: f("String"), zero: f("Nat.zero"), succ: f("Nat.succ"), tt: f("Bol.true"), ff: f("Bol.false"),
         of_list: f("String.ofList"), quot_mk: f("Quot.mk"), acc: f("Acc"), eager: f("eagerReduce"),
         add: f("Nat.add"), mul: f("Nat.mul"), div: f("Nat.div"), pred: f("Nat.pred"), eq: f("Eq") }
 }
@@ -309,7 +309,7 @@ fn nat_cost(op: Op, a: &Big, b: &Big) -> f64 {
     }
 }
 
-/// A bit of the mode: theorems unfold and proofs reduce.
+/// A bit of the mode: theorems unfold and profs reduce.
 const PROOFS: u8 = 1;
 /// A bit of the mode: hard steps are not taken.
 pub(crate) const SOFT: u8 = 2;
@@ -319,7 +319,7 @@ const NARROW: u8 = 4;
 const NO: u32 = u32::MAX;
 /// The state of the mode NARROW. The caches hold for one value of allow.
 #[derive(Default)]
-struct Narrow { allow: Vec<Name>, fits: Map<T, bool>, by_mode: Map<(u8, E), (E, T)>, no: Set<(E, E)>, args_no: Set<(E, E)> }
+struct Narrow { allow: Vec<Name>, fits: Map<T, bol>, by_mode: Map<(u8, E), (E, T)>, no: Set<(E, E)>, args_no: Set<(E, E)> }
 
 /// The kernel's state in a Cx.
 #[derive(Default)]
@@ -329,13 +329,13 @@ pub struct Caches {
     pub steps: u64,
     /// The value of steps past which tick fails; 0 for no limit.
     pub limit: u64,
-    /// Operations on numerals are tried on terms with locals too.
-    pub eager: bool,
+    /// Operations on numerals are tried on terms with locals to.
+    pub eager: bol,
     pub(crate) mode: u8,
     /// defeq tries to do without each shut definition.
-    pub minimize: bool,
+    pub minimize: bol,
     /// Operations above DEAR_COST count as hard.
-    pub low: bool,
+    pub low: bol,
     sets: Sets,
     pub(crate) memos: Vec<Memo>,
     infer: Dense<E>,
@@ -351,20 +351,20 @@ pub struct Caches {
     /// Applications of one constant whose arguments don't convert in that mode.
     args_no: Set<(u8, E, E)>,
     checked: Dense<(E, T)>,
-    proof: Dense<Class>,
+    prof: Dense<Class>,
     const_class: Dense<Class>,
     field_class: Map<(Name, u32), Class>,
     values: Map<E, (E, T)>,
     types: Map<(Name, Ls), E>,
     rules: Map<(E, Name), E>,
-    level_eq: Map<(L, L), bool>,
+    level_eq: Map<(L, L), bol>,
     mod_trace: [T; 3],
     pub(crate) twins: crate::twin::Memo,
     pub(crate) spell: crate::spell::State,
 }
-/// Whether a term is a proof.
+/// Whether a term is a prof.
 #[derive(Clone, Copy, PartialEq, Default)]
-enum Class { #[default] Unknown, Data, Proof, ByLevels }
+enum Class { #[default] Unknown, Data, Prof, ByLevels }
 enum Step { Equal, Unequal, Moved, Stuck }
 
 /// The trail, the mode and the limits. A traced method pushes on the trail what its steps need.
@@ -390,8 +390,8 @@ impl Cx {
     fn unfold_trace(&mut self, c: E) -> T { let Const(d, _) = self.n(c) else { unreachable!() }; self.k.sets.unfold(c, is_open(d)) }
     fn hard(&mut self, h: Hard) { let t = self.k.sets.atom(h as u32); self.push(t) }
     fn unbearable(&mut self) { let t = self.k.sets.atom(UNBEARABLE); self.push(t) }
-    #[inline] pub fn is_hard(&self, t: T) -> bool { self.hard_kinds(t) != 0 }
-    pub fn is_dear(&self, t: T) -> bool { self.k.sets.flags[t as usize] & HAS_DEAR != 0 }
+    #[inline] pub fn is_hard(&self, t: T) -> bol { self.hard_kinds(t) != 0 }
+    pub fn is_dear(&self, t: T) -> bol { self.k.sets.flags[t as usize] & HAS_DEAR != 0 }
     /// Bit k for Hard kind k.
     #[inline] pub fn hard_kinds(&self, t: T) -> u8 { let f = self.k.sets.flags[t as usize]; f & HARD | if self.k.low && f & HAS_DEAR != 0 { 1 << Hard::BigNat as u8 } else { 0 } }
     /// t without its hard steps, if all of them are operations on numerals that antt can bear in unary.
@@ -410,7 +410,7 @@ impl Cx {
         r
     }
     /// Whether a path with this trace may be taken in the present mode.
-    #[inline] fn fits(&mut self, t: T) -> bool {
+    #[inline] fn fits(&mut self, t: T) -> bol {
         let (flags, mode) = (self.k.sets.flags[t as usize], self.k.mode);
         if flags == 0 || mode & SOFT == 0 { return true }
         if self.hard_kinds(t) != 0 { return false }
@@ -420,7 +420,7 @@ impl Cx {
         self.k.narrow.fits.insert(t, r);
         r
     }
-    #[inline] fn allowed(&self, c: Name) -> bool { self.k.narrow.allow.contains(&c) }
+    #[inline] fn allowed(&self, c: Name) -> bol { self.k.narrow.allow.contains(&c) }
     pub fn needs(&self, t: T) -> Needs {
         let mut r = Needs::default();
         self.k.sets.each(t, &mut |a| if a < UNBEARABLE { r.hard.push(HARDS[a as usize]) } else if a > DEAR { r.unfold.push(self.k.sets.atoms[a as usize]) });
@@ -470,9 +470,9 @@ impl Cx {
     /// The head and the number of arguments.
     #[inline] pub(crate) fn head_n(&self, mut e: E) -> (E, usize) { let mut n = 0; while let App(f, _) = self.n(e) { n += 1; e = f } (e, n) }
     pub(crate) fn memo(&mut self) -> Memo { let mut m = self.k.memos.pop().unwrap_or_default(); m.start(); m }
-    /// As inst, for xs with no loose indices.
+    /// As inst, for xs with no lose indices.
     pub fn kinst(&mut self, e: E, xs: &[E]) -> E {
-        if xs.is_empty() || self.loose(e) == 0 { return e }
+        if xs.is_empty() || self.lose(e) == 0 { return e }
         if let Var(k) = self.n(e) { if (k as usize) < xs.len() { return xs[xs.len() - 1 - k as usize] } }
         let lams = xs.iter().any(|&x| matches!(self.n(x), Lam(..)));
         let mut m = self.memo();
@@ -480,9 +480,9 @@ impl Cx {
         self.k.memos.push(m);
         r
     }
-    fn kinst_at(&mut self, e: E, xs: &[E], d: u32, lams: bool, m: &mut Memo) -> E {
+    fn kinst_at(&mut self, e: E, xs: &[E], d: u32, lams: bol, m: &mut Memo) -> E {
         let node = self.nodes[e as usize];
-        if node.loose <= d { return e }
+        if node.lose <= d { return e }
         if let Var(k) = node.n {
             let k = (k - d) as usize;
             return if k < xs.len() { xs[xs.len() - 1 - k] } else { self.mk(Var(k as u32 + d - xs.len() as u32)) };
@@ -493,12 +493,12 @@ impl Cx {
             App(f, a) if !lams => { let f = self.kinst_at(f, xs, d, lams, m); let a = self.kinst_at(a, xs, d, lams, m); self.mk(App(f, a)) }
             App(..) => {
                 let (mut ys, mut h) = (Args::new(), e);
-                while let (App(f, a), true) = (self.n(h), self.loose(h) > d) { ys.push(a); h = f }
+                while let (App(f, a), true) = (self.n(h), self.lose(h) > d) { ys.push(a); h = f }
                 ys.reverse();
                 for i in 0..ys.len() { ys[i] = self.kinst_at(ys[i], xs, d, lams, m) }
                 let g = self.kinst_at(h, xs, d, lams, m);
                 if g != h && matches!(self.n(h), Var(_)) && matches!(self.n(g), Lam(..)) {
-                    if ys.iter().any(|&y| self.loose(y) > 0) { self.beta(g, &ys) } else { self.kbeta(g, &ys) }
+                    if ys.iter().any(|&y| self.lose(y) > 0) { self.beta(g, &ys) } else { self.kbeta(g, &ys) }
                 } else { self.apps(g, &ys) }
             }
             n => { let n = n.map(|x, k| self.kinst_at(x, xs, d + k, lams, m)); self.remk(e, n) }
@@ -506,9 +506,9 @@ impl Cx {
         m.set(key, r);
         r
     }
-    /// As beta, for terms with no loose indices.
+    /// As beta, for terms with no lose indices.
     pub fn kbeta(&mut self, mut f: E, mut xs: &[E]) -> E {
-        loop {
+        lop {
             let (mut b, mut k) = (f, 0);
             while let (Lam(_, r), true) = (self.n(b), k < xs.len()) { b = r; k += 1 }
             if k == 0 { return self.apps(f, xs) }
@@ -554,7 +554,7 @@ impl Cx {
 
 /// Universe levels.
 impl Cx {
-    pub fn level_eq(&mut self, a: L, b: L) -> bool {
+    pub fn level_eq(&mut self, a: L, b: L) -> bol {
         if a == b { return true }
         let key = (a.min(b), a.max(b));
         if let Some(&r) = self.k.level_eq.get(&key) { return r }
@@ -564,7 +564,7 @@ impl Cx {
     }
     /// l + k as a maximum of terms parameter + number, with NO for no parameter. cases has the parameters that are known to be zero (false)
     /// or not zero (true). Err: a parameter to split on first.
-    fn level_terms(&self, l: L, k: u32, cases: &[(Name, bool)], out: &mut Vec<(Name, u32)>) -> Result<(), Name> {
+    fn level_terms(&self, l: L, k: u32, cases: &[(Name, bol)], out: &mut Vec<(Name, u32)>) -> Result<(), Name> {
         match self.ln(l) {
             LN::Zero => out.push((NO, k)),
             LN::Succ(a) => self.level_terms(a, k + 1, cases, out)?,
@@ -581,7 +581,7 @@ impl Cx {
         }
         Ok(())
     }
-    fn level_eq_at(&self, a: L, b: L, cases: &mut Vec<(Name, bool)>) -> bool {
+    fn level_eq_at(&self, a: L, b: L, cases: &mut Vec<(Name, bol)>) -> bol {
         let (mut x, mut y) = (vec![], vec![]);
         if let Err(p) = self.level_terms(a, 0, cases, &mut x).and_then(|_| self.level_terms(b, 0, cases, &mut y)) {
             return [false, true].iter().all(|&v| { cases.push((p, v)); let r = self.level_eq_at(a, b, cases); cases.pop(); r });
@@ -590,7 +590,7 @@ impl Cx {
             if p == NO { i <= j + cases.contains(&(q, true)) as u32 } else { p == q && i <= j }));
         le(&x, &y) && le(&y, &x)
     }
-    pub(crate) fn levels_eq(&mut self, a: Ls, b: Ls) -> bool {
+    pub(crate) fn levels_eq(&mut self, a: Ls, b: Ls) -> bol {
         if a == b { return true }
         let n = self.lss[a as usize].len();
         n == self.lss[b as usize].len() && (0..n).all(|i| { let (x, y) = (self.lss[a as usize][i], self.lss[b as usize][i]); self.level_eq(x, y) })
@@ -656,7 +656,7 @@ impl Cx {
     pub fn infer(&mut self, e: E) -> E {
         match self.n(e) {
             Local(_, t, _) | LetLocal(_, t, _) => return t,
-            Var(_) => crate::fail!("loose", "a bound variable outside its binder"),
+            Var(_) => crate::fail!("lose", "a bound variable outside its binder"),
             _ => {}
         }
         let r = self.k.infer.get(e);
@@ -746,24 +746,24 @@ impl Cx {
         l
     }
     /// t : Prop. No trace.
-    pub fn is_prop(&mut self, t: E) -> bool { let l = self.sort_of(t); self.is_zero(l) }
-    /// A function is a proof exactly if its values are, so the head decides.
-    pub fn is_proof(&mut self, e: E) -> bool {
+    pub fn is_prop(&mut self, t: E) -> bol { let l = self.sort_of(t); self.is_zero(l) }
+    /// A function is a prof exactly if its values are, so the head decides.
+    pub fn is_prof(&mut self, e: E) -> bol {
         let h = self.head(e);
         match self.n(h) {
             Sort(_) | Pi(..) | Nat(_) | Str(_) => return false,
-            Const(c, _) => { let r = self.const_class(c); if r != Class::ByLevels { return r == Class::Proof } }
+            Const(c, _) => { let r = self.const_class(c); if r != Class::ByLevels { return r == Class::Prof } }
             _ => {}
         }
-        let r = self.k.proof.get(h);
-        if r != Class::Unknown { return r == Class::Proof }
+        let r = self.k.prof.get(h);
+        if r != Class::Unknown { return r == Class::Prof }
         let r = match self.n(h) {
             Lam(..) | Let(..) => {
                 let mut b = h;
-                loop { match self.n(b) { Lam(_, r) | Let(_, _, r) | App(r, _) => b = r, _ => break } }
-                if self.loose(b) == 0 { self.is_proof(b) } else if let Sort(_) | Pi(..) = self.n(b) { false } else if let Let(..) = self.n(h) {
+                lop { match self.n(b) { Lam(_, r) | Let(_, _, r) | App(r, _) => b = r, _ => break } }
+                if self.lose(b) == 0 { self.is_prof(b) } else if let Sort(_) | Pi(..) = self.n(b) { false } else if let Let(..) = self.n(h) {
                     let b = self.zeta(h);
-                    self.is_proof(b)
+                    self.is_prof(b)
                 } else {
                     let (base, mut xs, mut b) = (self.level(h) + 1, Args::new(), h);
                     while let Lam(a, r) = self.n(b) {
@@ -773,25 +773,25 @@ impl Cx {
                     }
                     while let App(f, _) = self.n(b) { b = f }
                     let b = self.kinst(b, &xs);
-                    self.is_proof(b)
+                    self.is_prof(b)
                 }
             }
-            Proj(s, i, x) => match self.field_class(s, i) { Class::Data => false, Class::Proof => true, _ => self.is_proof(x) || { let t = self.infer(h); self.is_prop(t) } },
+            Proj(s, i, x) => match self.field_class(s, i) { Class::Data => false, Class::Prof => true, _ => self.is_prof(x) || { let t = self.infer(h); self.is_prop(t) } },
             _ => { let t = self.infer(h); self.is_prop(t) }
         };
-        self.k.proof.set(h, if r { Class::Proof } else { Class::Data });
+        self.k.prof.set(h, if r { Class::Prof } else { Class::Data });
         r
     }
     pub(crate) fn own_params(&mut self, c: Name) -> Ls { let ls: Vec<L> = decl(c).levels.iter().map(|&p| self.lmk(LN::Param(p))).collect(); self.levels(&ls) }
     /// The class of a term whose type is in Sort l.
-    fn level_class(&self, l: L) -> Class { if self.is_zero(l) { Class::Proof } else if self.never_zero(l) { Class::Data } else { Class::ByLevels } }
+    fn level_class(&self, l: L) -> Class { if self.is_zero(l) { Class::Prof } else if self.never_zero(l) { Class::Data } else { Class::ByLevels } }
     #[inline] fn const_class(&mut self, c: Name) -> Class {
         let mut r = self.k.const_class.get(c);
         if r == Class::Unknown { r = self.new_const_class(c); self.k.const_class.set(c, r) }
         r
     }
     fn new_const_class(&mut self, c: Name) -> Class {
-        match ci(c).kind { CK::Thm => return Class::Proof, CK::Ind => return Class::Data, _ => {} }
+        match ci(c).kind { CK::Thm => return Class::Prof, CK::Ind => return Class::Data, _ => {} }
         let ls = self.own_params(c);
         let t = self.const_type(c, ls);
         let mut b = t;
@@ -816,7 +816,7 @@ impl Cx {
         self.k.field_class[&(s, i)]
     }
     /// The field is data, at least where no level is zero.
-    pub(crate) fn data_field(&mut self, s: Name, i: u32) -> bool { self.field_class(s, i) != Class::Proof }
+    pub(crate) fn data_field(&mut self, s: Name, i: u32) -> bol { self.field_class(s, i) != Class::Prof }
     /// The type of field i of x, whose type t is the structure in whnf.
     pub fn field_type(&mut self, t: E, i: u32, x: E) -> E {
         let (h, mut xs) = self.args(t);
@@ -827,7 +827,7 @@ impl Cx {
         let mut r = self.const_type(ind.ctors[0], ls);
         for _ in 0..ind.params + i as usize { let Pi(_, b) = self.n(r) else { crate::fail!("proj", "{} doesn't have a field {}", show(s), i + 1) }; r = b }
         let Pi(a, _) = self.n(r) else { crate::fail!("proj", "{} doesn't have a field {}", show(s), i + 1) };
-        if self.loose(a) == 0 { return a }
+        if self.lose(a) == 0 { return a }
         for k in 0..i { let p = self.mk(Proj(s, k, x)); xs.push(p) }
         self.kinst(a, &xs)
     }
@@ -851,7 +851,7 @@ impl Cx {
         r
     }
     /// Lean's whnf_core: whnf that leaves a definition at the head folded. If cheap, the structure under a projection is reduced the same way. Traced.
-    pub(crate) fn whc(&mut self, e: E, cheap: bool) -> E {
+    pub(crate) fn whc(&mut self, e: E, cheap: bol) -> E {
         let h = match self.n(e) {
             App(f, _) => {
                 let h = self.head(f);
@@ -896,16 +896,16 @@ impl Cx {
         let App(_, a) = self.n(w) else { unreachable!() };
         Some(a)
     }
-    /// whnf of a part of a term. Theorems unfold only if the part is a proof.
+    /// whnf of a part of a term. Theorems unfold only if the part is a prof.
     fn whnf_part(&mut self, x: E) -> E {
-        if self.k.mode & PROOFS != 0 && !self.is_proof(x) { self.in_mode(0, |c| c.whnf(x)) } else { self.whnf(x) }
+        if self.k.mode & PROOFS != 0 && !self.is_prof(x) { self.in_mode(0, |c| c.whnf(x)) } else { self.whnf(x) }
     }
-    pub(crate) fn reduce_proj(&mut self, i: u32, x: E, cheap: bool) -> Option<E> {
+    pub(crate) fn reduce_proj(&mut self, i: u32, x: E, cheap: bol) -> Option<E> {
         let mut w = if cheap { self.whc(x, true) } else { self.whnf_part(x) };
         if let Str(s) = self.n(w) { w = self.str_ctor(s); w = self.whnf_part(w) }
         self.field_of(w, i)
     }
-    pub(crate) fn is_ctor_app(&self, w: E) -> bool { matches!(self.n(self.head(w)), Const(c, _) if ci(c).kind == CK::Ctor) }
+    pub(crate) fn is_ctor_app(&self, w: E) -> bol { matches!(self.n(self.head(w)), Const(c, _) if ci(c).kind == CK::Ctor) }
     /// One step of the recursor or Quot eliminator c at the head of e.
     pub(crate) fn reduce_rec(&mut self, e: E, c: Name) -> Option<E> {
         let (k, kn, mode) = (ci(c), known(), self.k.mode);
@@ -937,7 +937,7 @@ impl Cx {
             // A structure: the constructor's fields if they show cheaply, else projections of the major premise.
             rule = &rec.rules[0];
             let m = self.mark();
-            let w = if rule.fields == 0 || self.is_ctor_app(major) || self.is_proof(major) { major } else { self.in_mode(mode & !PROOFS, |c| c.whc(major, true)) };
+            let w = if rule.fields == 0 || self.is_ctor_app(major) || self.is_prof(major) { major } else { self.in_mode(mode & !PROOFS, |c| c.whc(major, true)) };
             if rule.fields > 0 && self.is_ctor_app(w) {
                 let (_, zs) = self.args(w);
                 ys.extend(&zs[zs.len() - rule.fields..])
@@ -946,7 +946,7 @@ impl Cx {
                 for i in 0..rule.fields { let p = self.mk(Proj(rec.ind, i as u32, major)); ys.push(p) }
             }
         } else if rec.k {
-            // Lean's rule K: the major premise is a proof, and only the indices are compared.
+            // Lean's rule K: the major premise is a prof, and only the indices are compared.
             if mode & SOFT != 0 && rec.ind != kn.eq { return None }
             rule = &rec.rules[0];
             let Const(_, ls) = self.n(f) else { unreachable!() };
@@ -965,7 +965,7 @@ impl Cx {
             }
         } else {
             let mut w;
-            if self.is_proof(major) {
+            if self.is_prof(major) {
                 if mode & SOFT != 0 || mode & PROOFS == 0 && !k.large { return None }
                 let m = self.mark();
                 w = self.in_mode(PROOFS, |c| c.whnf(major));
@@ -998,12 +998,12 @@ impl Cx {
         };
         Some(self.kbeta(rhs, &ys))
     }
-    /// Whether e : ty reduces to a tree of constructors and numerals, where proofs don't count. The base's Eq.rec computes between two such trees.
+    /// Whether e : ty reduces to a tree of constructors and numerals, where profs don't count. The base's Eq.rec computes between two such trees.
     /// Traced, with the reduction of the types.
-    fn ground(&mut self, e: E, ty: E, fuel: &mut u32) -> bool {
+    fn ground(&mut self, e: E, ty: E, fuel: &mut u32) -> bol {
         if *fuel == 0 { return false }
         *fuel -= 1;
-        if self.is_proof(e) { return true }
+        if self.is_prof(e) { return true }
         let ty = self.whnf(ty);
         let (h, mut xs) = self.args(ty);
         let Const(s, ls) = self.n(h) else { return false };
@@ -1062,7 +1062,7 @@ impl Cx {
         self.kbeta(v, &xs)
     }
     /// The predecessor of what the number e reduces to, or NO for zero, and whether it is a long numeral (above 33). None: it is stuck.
-    fn nat_shape(&mut self, e: E) -> Option<(E, bool)> {
+    fn nat_shape(&mut self, e: E) -> Option<(E, bol)> {
         let w = self.whnf(e);
         match self.n(w) {
             Nat(i) => Some(match self.nats[i as usize].pred() { None => (NO, false), Some(p) => { let long = p.small().is_none_or(|n| n > 32); (self.nat(p), long) } }),
@@ -1153,7 +1153,7 @@ impl Cx {
             _ => None,
         }
     }
-    /// The operation op at the head of e, computed at once. None: an argument is not a number, or the exponent is too large. Some(NO): the mode forbids the step.
+    /// The operation op at the head of e, computed at once. None: an argument is not a number, or the exponent is to large. Some(NO): the mode forbids the step.
     pub(crate) fn nat_op(&mut self, e: E, op: Op) -> Option<E> {
         let App(g, b) = self.n(e) else { return None };
         let App(f, a) = self.n(g) else { return None };
@@ -1209,7 +1209,7 @@ impl Cx {
         }
         if let Some(r) = self.cached(2, e) { return r }
         let (m, mut t) = (self.mark(), e);
-        loop {
+        lop {
             self.tick();
             t = self.whc(t, false);
             let Some((h, k)) = self.height(t) else { break };
@@ -1223,8 +1223,8 @@ impl Cx {
 
 /// Conversion.
 impl Cx {
-    /// As deq. If the first path takes a hard step, it looks for one that takes none. With minimize, it looks for one that unfolds less.
-    pub fn defeq(&mut self, a: E, b: E) -> bool {
+    /// As deq. If the first path takes a hard step, it loks for one that takes none. With minimize, it loks for one that unfolds less.
+    pub fn defeq(&mut self, a: E, b: E) -> bol {
         if a == b { return true }
         let (m, s0) = (self.mark(), self.k.steps);
         if !self.deq(a, b) { return false }
@@ -1248,7 +1248,7 @@ impl Cx {
         true
     }
     /// Compares the type t of the argument x with the domain, eagerly if x is under eagerReduce.
-    fn defeq_arg(&mut self, dom: E, t: E, x: E) -> bool {
+    fn defeq_arg(&mut self, dom: E, t: E, x: E) -> bol {
         if dom == t { return true }
         let (h, n) = self.head_n(x);
         if n != 2 || !matches!(self.n(h), Const(c, _) if c == known().eager) { return self.defeq(dom, t) }
@@ -1257,7 +1257,7 @@ impl Cx {
         self.k.eager = old;
         r
     }
-    #[inline] fn known_eq(&mut self, a: E, b: E) -> Option<bool> {
+    #[inline] fn known_eq(&mut self, a: E, b: E) -> Option<bol> {
         let key = (a.min(b), a.max(b));
         match self.k.eq.get(&key).copied() {
             Some(NO) => Some(false),
@@ -1266,7 +1266,7 @@ impl Cx {
         }
     }
     /// Whether a and b convert in the present mode, by the first path found. Traced.
-    pub(crate) fn deq(&mut self, a: E, b: E) -> bool {
+    pub(crate) fn deq(&mut self, a: E, b: E) -> bol {
         if a == b { return true }
         if let Some(r) = self.known_eq(a, b) { return r }
         self.tick();
@@ -1280,7 +1280,7 @@ impl Cx {
         r
     }
     /// The answer, if the forms of t and s give it with no reduction at the head.
-    fn eq_by_form(&mut self, t: E, s: E) -> Option<bool> {
+    fn eq_by_form(&mut self, t: E, s: E) -> Option<bol> {
         match (self.n(t), self.n(s)) {
             (Lam(..), Lam(..)) | (Pi(..), Pi(..)) => Some(self.eq_binders(t, s)),
             (Sort(a), Sort(b)) => Some(self.level_eq(a, b)),
@@ -1288,7 +1288,7 @@ impl Cx {
             _ => None,
         }
     }
-    fn eq_binders(&mut self, mut t: E, mut s: E) -> bool {
+    fn eq_binders(&mut self, mut t: E, mut s: E) -> bol {
         let (base, mut xs) = (self.level(t).max(self.level(s)) + 1, Args::new());
         while let (Lam(a, b), Lam(c, d)) | (Pi(a, b), Pi(c, d)) = (self.n(t), self.n(s)) {
             let mut dom = NO;
@@ -1299,7 +1299,7 @@ impl Cx {
             }
             if b == d { return true }
             // An unused variable needs no local.
-            let x = if self.loose(b) == 0 && self.loose(d) == 0 { 0 } else {
+            let x = if self.lose(b) == 0 && self.lose(d) == 0 { 0 } else {
                 if dom == NO { dom = self.kinst(c, &xs) }
                 self.local(base + xs.len() as u32, dom, 0)
             };
@@ -1309,7 +1309,7 @@ impl Cx {
         self.deq(t, s)
     }
     /// An equation that antt's typed conversion does not ask for: it follows from the two sides having one type. No trace.
-    fn implied(&mut self, a: E, b: E) -> bool {
+    fn implied(&mut self, a: E, b: E) -> bol {
         if a == b { return true }
         let m = self.mark();
         let r = self.in_mode(0, |c| c.deq(a, b));
@@ -1317,14 +1317,14 @@ impl Cx {
         r
     }
     /// The arguments of two applications, pairwise.
-    pub(crate) fn eq_args(&mut self, t: E, s: E) -> bool {
+    pub(crate) fn eq_args(&mut self, t: E, s: E) -> bol {
         let ((f, xs), (_, ys), m) = (self.args(t), self.args(s), self.mark());
         let (mut params, mut indices) = (0, 0..0);
         if let Const(c, _) = self.n(f) {
             match ci(c).kind {
                 CK::Ctor => params = ci(c).ctor_params(),
                 CK::Rec => if let Kind::Rec(r) = &decl(c).kind {
-                    if r.major() < xs.len() && !self.is_proof(xs[r.major()]) { params = r.params; indices = r.major() - r.indices..r.major() }
+                    if r.major() < xs.len() && !self.is_prof(xs[r.major()]) { params = r.params; indices = r.major() - r.indices..r.major() }
                 },
                 _ => {}
             }
@@ -1333,21 +1333,21 @@ impl Cx {
         self.drop_to(m);
         false
     }
-    pub(crate) fn is_true(&self, e: E) -> bool { matches!(self.n(e), Const(c, _) if c == known().tt) }
-    fn deq_new(&mut self, t: E, s: E) -> bool {
+    pub(crate) fn is_true(&self, e: E) -> bol { matches!(self.n(e), Const(c, _) if c == known().tt) }
+    fn deq_new(&mut self, t: E, s: E) -> bol {
         if let (Pi(..), Pi(..)) | (Sort(_), Sort(_)) = (self.n(t), self.n(s)) { return self.eq_by_form(t, s).unwrap() }
-        if self.is_proof(t) { return true }
+        if self.is_prof(t) { return true }
         if let Some(r) = self.eq_by_form(t, s) { return r }
         for (x, y) in [(t, s), (s, t)] {
             if self.is_true(y) && (self.level(x) == 0 || self.k.eager) { let w = self.whnf(x); return self.is_true(w) }
         }
         let (mut tn, mut sn) = (self.whc(t, true), self.whc(s, true));
         if (tn, sn) != (t, s) {
-            if tn == sn { return tn == t || tn == s || !self.too_costly(tn) }
+            if tn == sn { return tn == t || tn == s || !self.to_costly(tn) }
             if let Some(r) = self.known_eq(tn, sn).or_else(|| self.eq_by_form(tn, sn)) { return r }
         }
         let m = self.mark();
-        loop {
+        lop {
             if let Some(r) = self.eq_offset(tn, sn) { return r }
             if self.level(tn) == 0 && self.level(sn) == 0 || self.k.eager {
                 if let Some(u) = self.reduce_nat(tn) { return self.deq(u, sn) }
@@ -1390,8 +1390,8 @@ impl Cx {
         self.drop_to(m);
         self.last_resort(tn, sn)
     }
-    /// Unfolds Lean's own body of a constant that the base defines in another way, where the other side looks like such a body.
-    fn last_resort(&mut self, t: E, s: E) -> bool {
+    /// Unfolds Lean's own body of a constant that the base defines in another way, where the other side loks like such a body.
+    fn last_resort(&mut self, t: E, s: E) -> bol {
         if self.k.mode & SOFT != 0 { return false }
         for (x, y) in [(t, s), (s, t)] {
             let h = self.head(x);
@@ -1405,7 +1405,7 @@ impl Cx {
         false
     }
     /// The answer, if each of t and s is zero or a successor.
-    fn eq_offset(&mut self, t: E, s: E) -> Option<bool> {
+    fn eq_offset(&mut self, t: E, s: E) -> Option<bol> {
         let kn = known();
         let kind = |c: &Cx, e: E| match c.n(e) {
             Nat(i) => if c.nats[i as usize].is_zero() { 1 } else { 2 },
@@ -1422,7 +1422,7 @@ impl Cx {
     }
     /// Both sides have been reduced until they met at e. If e is a closed operation on large numerals, antt may compute it
     /// before it sees that the sides agree, so a soft path can't end here.
-    fn too_costly(&mut self, e: E) -> bool {
+    fn to_costly(&mut self, e: E) -> bol {
         if self.k.mode & SOFT == 0 || self.level(e) > 0 || !self.head_const(e).is_some_and(|c| ci(c).op.by_clauses()) { return false }
         let m = self.mark();
         self.in_mode(0, |c| { let w = c.whnf(e); if c.head_const(w) == Some(known().succ) { c.nat_val(w); } });
@@ -1444,7 +1444,7 @@ impl Cx {
             let twin = |c: Name, d: Name| env().twinned.get(&d) == Some(&c);
             if c != d && (twin(c, d) || twin(d, c)) && self.levels_eq(x, y) && self.eq_args(*t, *s) { self.hard(Hard::Other); return Step::Equal }
         }
-        loop {
+        lop {
             let (mut l, mut r, mut moved) = (lh, rh, false);
             match (l, r) {
                 (None, None) => return Step::Stuck,
@@ -1455,7 +1455,7 @@ impl Cx {
                         if c == d && (a.n != u32::MAX || f == *t && g == *s) {
                             let (mode, key) = (self.k.mode, ((*t).min(*s), (*t).max(*s)));
                             if !(self.k.args_no.contains(&(mode & 3, key.0, key.1)) || mode & NARROW != 0 && self.k.narrow.args_no.contains(&key)) {
-                                if self.levels_eq(x, y) && self.eq_args(*t, *s) { return if reduced && self.too_costly(*t) { Step::Unequal } else { Step::Equal } }
+                                if self.levels_eq(x, y) && self.eq_args(*t, *s) { return if reduced && self.to_costly(*t) { Step::Unequal } else { Step::Equal } }
                                 if mode & NARROW != 0 { self.k.narrow.args_no.insert(key); } else { self.k.args_no.insert((mode, key.0, key.1)); }
                             }
                         }
@@ -1469,15 +1469,15 @@ impl Cx {
             }
             if moved { break }
         }
-        if *t == *s { return if *t != first.0 && *t != first.1 && self.too_costly(*t) { Step::Unequal } else { Step::Equal } }
+        if *t == *s { return if *t != first.0 && *t != first.1 && self.to_costly(*t) { Step::Unequal } else { Step::Equal } }
         match self.known_eq(*t, *s).or_else(|| self.eq_by_form(*t, *s)) { Some(true) => Step::Equal, Some(false) => Step::Unequal, None => Step::Moved }
     }
     /// The projections p of x and q of y: unfolds x and y only until they agree or show their fields.
-    fn eq_proj(&mut self, p: E, mut x: E, q: E, mut y: E) -> bool {
+    fn eq_proj(&mut self, p: E, mut x: E, q: E, mut y: E) -> bol {
         let (Proj(s, i, _), Proj(s2, ..)) = (self.n(p), self.n(q)) else { unreachable!() };
         x = self.whc(x, true); y = self.whc(y, true);
         if x == y { return true }
-        loop { let first = (x, y); match self.lazy_step(&mut x, &mut y, first) { Step::Equal => return true, Step::Moved => {} _ => break } }
+        lop { let first = (x, y); match self.lazy_step(&mut x, &mut y, first) { Step::Equal => return true, Step::Moved => {} _ => break } }
         match (self.field_of(x, i), self.field_of(y, i)) {
             (None, None) => self.deq(x, y),
             (a, b) => {
@@ -1486,7 +1486,7 @@ impl Cx {
             }
         }
     }
-    fn eta(&mut self, lam: E, s: E) -> bool {
+    fn eta(&mut self, lam: E, s: E) -> bol {
         let ty = self.infer(s);
         let ty = self.quiet(|c| c.in_mode(0, |c| c.whnf(ty)));
         let (Pi(d, _), Lam(a, b)) = (self.n(ty), self.n(lam)) else { return false };
@@ -1496,7 +1496,7 @@ impl Cx {
         self.deq(b, s)
     }
     /// s is a constructor's application.
-    fn eta_struct(&mut self, t: E, s: E) -> bool {
+    fn eta_struct(&mut self, t: E, s: E) -> bol {
         let (h, xs) = self.args(s);
         let Const(c, _) = self.n(h) else { return false };
         let k = ci(c);
@@ -1508,7 +1508,7 @@ impl Cx {
         (params..xs.len()).all(|i| { let p = self.mk(Proj(ind, (i - params) as u32, t)); self.deq(p, xs[i]) })
     }
     /// Any two terms of a structure with no fields convert.
-    fn unit_like(&mut self, t: E, s: E) -> bool {
+    fn unit_like(&mut self, t: E, s: E) -> bol {
         if matches!(self.n(t), Sort(_) | Pi(..) | Nat(_)) || matches!(self.n(s), Sort(_) | Pi(..) | Nat(_)) { return false }
         let ty = self.infer(t);
         let ty = self.whnf(ty);
@@ -1523,7 +1523,7 @@ impl Cx {
 
 /// Checking.
 impl Cx {
-    /// Checks the whole term and gives its type. The trace leaves out what the proofs among the arguments need.
+    /// Checks the whole term and gives its type. The trace leaves out what the profs among the arguments need.
     fn check(&mut self, e: E) -> E {
         if !matches!(self.n(e), App(..) | Lam(..) | Pi(..) | Let(..) | Proj(..)) { return self.infer(e) }
         let (r, t) = self.k.checked.get(e);
@@ -1593,6 +1593,6 @@ impl Cx {
         let m2 = self.mark();
         if !self.defeq_arg(d, t, x) { crate::fail!("mismatch", "expected {}, found {}", self.show(d, 6), self.show(t, 6)) }
         if self.mark() > m2 { self.squash(m2); }
-        if self.mark() > m && self.is_proof(x) { self.drop_to(m) }
+        if self.mark() > m && self.is_prof(x) { self.drop_to(m) }
     }
 }

@@ -59,15 +59,15 @@ from Rattle.walk_theory.specs.Walked use NameFree, writes, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use only_if
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes as T
 from RattleLemmas.Widths use bits
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, get_or, get_or-set_same, length, set as set_row
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -160,7 +160,7 @@ fit_effect : (area : ℕ) (ρ : Regs) (m : Mem) (w : Width) (d a : Reg) (r v : �
 unfolding effect
 fit_effect area ρ m w d a r v e = by (ltb (ρ a.id) (2 ^ bits (width w))) refl e
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → ltb (ρ a.id) (2 ^ bits (width w)) ≡ t
         → only_if t (set d.id (ρ a.id)) ≡ some (set r v)
         → (ρ a.id < 2 ^ bits (width w)) × (ρ a.id ≡ v) × (r ≡ d.id)
@@ -197,7 +197,7 @@ fit_line_stays fs w d h k apart wide area ρ ρ' ε m under r v e =
     rw e (same ∙ p.1, (rw same (wide (ρ' h.id) (between omega (omega p.0))), tt))
 
 -- one more row of the output keeps what was told
-Knows-grown : (fs : List Fact) (sc : ℕ → Bool) (out out' : Func) (v : Values)
+Knows-grown : (fs : List Fact) (sc : ℕ → Bol) (out out' : Func) (v : Values)
     → Extended out out'
     → out.nregs ≤ out'.nregs
     → Knows fs sc out v
@@ -212,7 +212,7 @@ Knows-grown fs sc out out' v e more k = record {
 }
 
 pub Told-grown :
-    (fs : List Fact) (sc : ℕ → Bool) (out out' : Func) (v : Values) (t : Table) (d : Dom)
+    (fs : List Fact) (sc : ℕ → Bol) (out out' : Func) (v : Values) (t : Table) (d : Dom)
     (b : Label)
     → Told fs sc out v t d b
     → Extended out out'
@@ -342,7 +342,7 @@ mod _ (S : Setting) (ready : Ready S) (i k : ℕ) (w w₁ w₂ : Walker) (g : Po
         lines' sized same_version)
 
 -- ---- what a narrowing moves
-pub Moved-none : (w : Walker) (sc : ℕ → Bool) → WalkOk w → Moved (λ r. Unit {0}) sc w w []
+pub Moved-none : (w : Walker) (sc : ℕ → Bol) → WalkOk w → Moved (λ r. Unit {0}) sc w w []
 Moved-none w sc ok = record {
   fixed = fixed₁ w w (Fixed-self w);
   versions_up = omega;
@@ -369,7 +369,7 @@ abbrev reg_of : Operand → Reg
 reg_of (Operand.Reg r) = r
 reg_of (Operand.Imm n) = no_reg
 
-pub Moved-narrow : (w w₁ : Walker) (sc : ℕ → Bool) (h : Reg) (k : Known)
+pub Moved-narrow : (w w₁ : Walker) (sc : ℕ → Bol) (h : Reg) (k : Known)
     → Narrows w w₁ (Operand.Reg h) k
     → T (sc h.id)
     → ((x : ℕ) → T (sc x) → x < REGS)
@@ -419,7 +419,7 @@ Fixed₁-then p q = record {
 }
 
 -- a narrowing after other steps that wrote no line
-pub Moved-narrowed : (w w₁ w₂ : Walker) (sc : ℕ → Bool) (h : Reg) (k : Known)
+pub Moved-narrowed : (w w₁ w₂ : Walker) (sc : ℕ → Bol) (h : Reg) (k : Known)
     → Moved (λ r. Unit {0}) sc w w₁ []
     → Narrows w₁ w₂ (Operand.Reg h) k
     → T (sc h.id)
@@ -476,7 +476,7 @@ Grew-row f f₁ j g = record {
 }
 
 -- the row of AssumeFits goes to the output: nothing else changes
-pub Moved-row : (k : ℕ → Type 0) (sc : ℕ → Bool) (w w₁ w₂ : Walker) (j : Inst)
+pub Moved-row : (k : ℕ → Type 0) (sc : ℕ → Bol) (w w₁ w₂ : Walker) (j : Inst)
     → Moved k sc w w₁ []
     → Fixed w₁ w₂
     → out_of w₂ ≡ push_row (out_of w₁) j
@@ -485,7 +485,7 @@ pub Moved-row : (k : ℕ → Type 0) (sc : ℕ → Bool) (w w₁ w₂ : Walker) 
     → table_of w₂ ≡ table_of w₁
     → roles_of w₂ ≡ roles_of w₁
     → Moved k sc w w₂ []
-Moved-row k sc w w₁ w₂ j M fx eo room ev et er = record {
+Moved-row k sc w w₁ w₂ j M fx eo rom ev et er = record {
   fixed = Fixed₁-then M.fixed (fixed₁ w₁ w₂ fx);
   versions_up = omega (M.versions_up, fx.versions);
   version_up = rw (fx.version, fx.versions) M.version_up;
@@ -550,7 +550,7 @@ Readable-row out out' v j h sized en way live stay ops res par run_j = record {
           (runs_same out out' (get_or out.insts i Inst.Nop) ops res (h.runs i (omega e.1)))
     runs_at i l (inr e) = by (ltb i out.ninsts) refl
       where
-        by : (t : Bool) → ltb i out.ninsts ≡ t → InstRuns out' (get_or out'.insts i Inst.Nop)
+        by : (t : Bol) → ltb i out.ninsts ≡ t → InstRuns out' (get_or out'.insts i Inst.Nop)
         by true q =
             let below = lt_of_Passes-ltb i out.ninsts (rw q tt) in
             subst (λ (t : List Inst). InstRuns out' (get_or t i Inst.Nop)) (sym e.0)
@@ -575,7 +575,7 @@ Readable-row out out' v j h sized en way live stay ops res par run_j = record {
           (moved (inputs (get_or out.insts i Inst.Nop)) (h.rows i (omega e.1)))
     rows_at i l (inr e) = by (ltb i out.ninsts) refl
       where
-        by : (t : Bool)
+        by : (t : Bol)
             → ltb i out.ninsts ≡ t
             → All (Live out') (inputs (get_or out'.insts i Inst.Nop))
         by true q =
@@ -623,14 +623,14 @@ fit_has S ready i k w g small A width₁ d s h row h_is =
       λ st. absurd (omega (ap (λ l. the_tag (line_inst l)) st.1.2)) in
     rw h_is (all-has S ready i k w g small A (Inst.AssumeFits width₁ d s) row no_start).0
 
-pub Told-none : (fs : List Fact) (sc : ℕ → Bool) (w : Walker)
+pub Told-none : (fs : List Fact) (sc : ℕ → Bol) (w : Walker)
     → ToldAt fs sc w
     → ToldAt ([] ++ fs) (widen sc []) w
 Told-none fs sc w h =
     Told-scope fs sc (widen sc []) (out_of w) (values_of w) (table_of w) (dom_of w) w.block
       (widen-Inside sc []) (widen_none sc) h
 
-pub told_narrowed : (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walker) (h : Reg) (k : Known)
+pub told_narrowed : (fs : List Fact) (sc : ℕ → Bol) (w w₁ : Walker) (h : Reg) (k : Known)
     → ToldAt fs sc w
     → Narrows w w₁ (Operand.Reg h) k
     → T (sc h.id)
@@ -643,7 +643,7 @@ told_narrowed fs sc w w₁ h k told nr has =
     told_at (within (Operand.Reg h) (k_of k) ∷ fs) sc w₁ (out_of w) (values_of w₁) (table_of w)
       (dom_of w) w.block narrowed nr.1 refl nr.2 (dom_same w w₁ fx) fx.block
 
-pub told_fit : (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walker) (h : Reg) (k : Known)
+pub told_fit : (fs : List Fact) (sc : ℕ → Bol) (w w₁ : Walker) (h : Reg) (k : Known)
     → ToldAt fs sc w
     → Narrows w w₁ (Operand.Reg h) k
     → T (sc h.id)
@@ -694,7 +694,7 @@ named_ok w₁ w₂ d h ok N low =
   where
     by : (r : ℕ)
         → r < w₁.f.now.nregs
-        → (t : Bool) → eqb r d.id ≡ t
+        → (t : Bol) → eqb r d.id ≡ t
         → (name_at (values_of w₂) r).id < (out_of w₁).nregs
     by r l true q = rw (eq_of_Passes-eqb r d.id (rw q tt), N.named.here) low
     by r l false q =
@@ -719,13 +719,13 @@ pub Appended-fit : (f f₁ f' : Func) (w : Width) (d h : Reg)
     → f' ≡ push_row f₁ (Inst.AssumeFits w d h)
     → f₁.ninsts < length f₁.insts
     → Appended f f' [ plain (Inst.AssumeFits w d h) ]
-Appended-fit f f₁ f' w d h even e room =
+Appended-fit f f₁ f' w d h even e rom =
     (let s₁ : f'.ninsts ≡ f₁.ninsts + 1 = ap (λ (q : Func). q.ninsts) e in omega,
       λ i l.
         let zero_i : i ≡ 0 = omega in
         let idx : f.ninsts + i ≡ f₁.ninsts = omega in
         let at_row : get_or f'.insts (f.ninsts + i) Inst.Nop ≡ Inst.AssumeFits w d h =
-          rw (idx, e) (get_or-set_same f₁.insts f₁.ninsts (Inst.AssumeFits w d h) Inst.Nop room) in
+          rw (idx, e) (get_or-set_same f₁.insts f₁.ninsts (Inst.AssumeFits w d h) Inst.Nop rom) in
         rw at_row (rw zero_i refl, λ g. refl))
 
 pub fit_written :
@@ -733,7 +733,7 @@ pub fit_written :
 fit_written j d r out t =
     written_All (λ q. q ≡ d.id) [ plain j ] r (rw (writes-Line j d.id out) ((refl, tt), tt)) t
 
--- small steps of fit's proof, apart from its many hypotheses
+-- small steps of fit's prof, apart from its many hypotheses
 pub le-eq : (a b : ℕ) → b ≡ a → a ≤ b
 le-eq a b e = omega
 

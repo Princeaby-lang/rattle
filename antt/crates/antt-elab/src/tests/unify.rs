@@ -66,7 +66,7 @@ fn a_comparison_that_waits_shares_its_context() {
         [with[0] - without[0], with[1] - without[1]]
     });
     assert!(
-        // (tables are weighed from time to time, some 2 MB; a copy of 400 faces for each took 9 MB)
+        // (tables are weighed from time to time, some 2 MB; a copy of 400 faces for each tok 9 MB)
         many[0] < 6 * few[0] && many[1] < few[1] + 4_000_000,
         "steps and bytes: {few:?} under 100 faces, {many:?} under 400"
     );
@@ -129,7 +129,7 @@ cong f p = λ i. f (p i)
 /// under a definition head (§5.3's table: refused — `fullTree` need not be injective), so the
 /// declaration ends UNSOLVED — and quickly: the comparison unfolds to weak head normal form only
 /// and then waits on ?x's non-pattern spine. With the endpoints written the program is admitted,
-/// and `fullTree`'s body is never looked through: two applications of one definition compare
+/// and `fullTree`'s body is never loked through: two applications of one definition compare
 /// spine-first, and `refl`'s obligation is `n26 ≡ n26b` on the numerals alone.
 #[test]
 fn cong_under_a_definition_head_is_not_approximated() {
@@ -139,8 +139,8 @@ fn cong_under_a_definition_head_is_not_approximated() {
 abbrev bad : Path {{2}} Tree (fullTree n26) (fullTree n26b)
 bad = cong fullTree refl
 
-abbrev good : Path {{2}} Tree (fullTree n26) (fullTree n26b)
-good = cong {{x = n26}} {{y = n26b}} fullTree refl
+abbrev god : Path {{2}} Tree (fullTree n26) (fullTree n26b)
+god = cong {{x = n26}} {{y = n26b}} fullTree refl
 "
     );
     antt_terms::with_large_stack(move |_| {
@@ -158,11 +158,11 @@ good = cong {{x = n26}} {{y = n26b}} fullTree refl
         // 2²⁶ node comparisons would take minutes; the whole file takes well under a second
         assert!(
             elapsed < std::time::Duration::from_secs(20),
-            "[needs a calm machine] the file took {elapsed:?}: something normalized a full tree"
+            "[needs a calm machine] the file tok {elapsed:?}: something normalized a full tree"
         );
-        // `good`'s verdict rests on no look-through of fullTree (nor of node/leaf)
-        let good = c.globals.lookup(&super::own("good")).expect("admitted");
-        let def = c.globals.def(good).expect("a definition");
+        // `god`'s verdict rests on no lok-through of fullTree (nor of node/leaf)
+        let god = c.globals.lokup(&super::own("god")).expect("admitted");
+        let def = c.globals.def(god).expect("a definition");
         let bodies: Vec<&str> = (def.trace.reads.iter())
             .filter(|r| r.kind == antt_terms::trace::ReadKind::Body)
             .map(|r| &**c.globals.items().name_of(r.item()).expect("held"))
@@ -170,7 +170,7 @@ good = cong {{x = n26}} {{y = n26b}} fullTree refl
         let none_of = ["fullTree", "node", "leaf"].map(super::own);
         assert!(
             !bodies.iter().any(|b| none_of.iter().any(|n| n == b)),
-            "looked through: {bodies:?}"
+            "loked through: {bodies:?}"
         );
     });
 }
@@ -248,7 +248,7 @@ useP q z = let r = h _ in r z
 
 /// A type FAMILY implicit met only applied — `{B : ℕ → Type ℓ}` through `B n` — is solved through
 /// its application (`?B x̄ n := fam n`), and its universe obligation is recorded at that depth
-/// too, so the level `ℓ` is inferred whether the family was met whole or applied (before, only a
+/// to, so the level `ℓ` is inferred whether the family was met whole or applied (before, only a
 /// solution at exactly the telescope's arity owed its universe, and `app0 g` ended "unsolved ℓ"
 /// where `app0 (λ n. …)` did not).
 #[test]

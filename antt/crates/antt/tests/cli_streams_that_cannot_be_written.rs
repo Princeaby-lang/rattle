@@ -18,8 +18,8 @@ use std::process::{Command, Stdio};
 enum To {
     /// a pipe whose reader has gone before the first byte
     NoReader,
-    /// a device with no room
-    NoRoom,
+    /// a device with no rom
+    NoRom,
 }
 
 impl To {
@@ -30,7 +30,7 @@ impl To {
                 drop(reader);
                 writer.into()
             }
-            To::NoRoom => {
+            To::NoRom => {
                 let full = std::fs::OpenOptions::new().write(true).open("/dev/full");
                 full.expect("/dev/full").into()
             }
@@ -67,16 +67,16 @@ impl Laid {
             ("src/Hole.antt", "abbrev pub x : Type 1\nx = ?\n"),
             (
                 "src/Wrong.antt",
-                "abbrev pub x : Type 1\nx = nowhere l.Good.x\n",
+                "abbrev pub x : Type 1\nx = nowhere l.God.x\n",
             ),
-            ("src/Good.antt", "abbrev pub x : Type 1\nx = Type 0\n"),
-            ("Loose.antt", "abbrev pub x   : Type 1\nx = Type 0\n"),
+            ("src/God.antt", "abbrev pub x : Type 1\nx = Type 0\n"),
+            ("Lose.antt", "abbrev pub x   : Type 1\nx = Type 0\n"),
         ] {
             common::write(dir.join(file), text).expect("a file");
         }
         let laid = Laid { dir };
         ended(&mut laid.antt(&["check", "-j", "1", "."]));
-        ended(&mut laid.antt(&["check", "src/Good.antt"]));
+        ended(&mut laid.antt(&["check", "src/God.antt"]));
         laid
     }
 
@@ -88,7 +88,7 @@ impl Laid {
     }
 
     /// A file of the cache whose first line begins so, and which is a record pack or is none.
-    fn cached(&self, begins: &str, pack: bool) -> String {
+    fn cached(&self, begins: &str, pack: bol) -> String {
         let mut folders = vec![self.dir.join("cache")];
         while let Some(folder) = folders.pop() {
             for entry in std::fs::read_dir(&folder).expect("a folder").flatten() {
@@ -121,21 +121,21 @@ impl Laid {
             &["check", "--no-cache", "src/Hole.antt"],
             &["check", "--no-cache", "--allow-holes", "src/Hole.antt"],
             &["check", "--no-cache", "src/Wrong.antt"],
-            &["check", "--no-cache", "src/Good.antt"],
+            &["check", "--no-cache", "src/God.antt"],
             &["check", "--no-cache", "-j", "1", "."],
             &["check", "--no-cache", "--allow-holes", "-j", "1", "."],
-            &["nf", "--no-cache", "src/Good.antt", "x"],
-            &["type", "--no-cache", "src/Good.antt", "x"],
-            &["print", "--no-cache", "src/Good.antt"],
+            &["nf", "--no-cache", "src/God.antt", "x"],
+            &["type", "--no-cache", "src/God.antt", "x"],
+            &["print", "--no-cache", "src/God.antt"],
             &["report", "--no-cache", "src/Wrong.antt"],
             &["report", "--no-cache", "-j", "1", "."],
-            &["tokens", "--no-cache", "src/Good.antt"],
-            &["info", "--no-cache", "src/Good.antt"],
-            &["info", "--no-cache", "src/Good.antt:1:12"],
-            &["info", "--no-cache", "--json", "src/Good.antt:1:12"],
-            &["info", "--no-cache", "src/Good.antt:1:12-1:13"],
-            &["fmt", "--stdout", "Loose.antt"],
-            &["fmt", "--check", "Loose.antt"],
+            &["tokens", "--no-cache", "src/God.antt"],
+            &["info", "--no-cache", "src/God.antt"],
+            &["info", "--no-cache", "src/God.antt:1:12"],
+            &["info", "--no-cache", "--json", "src/God.antt:1:12"],
+            &["info", "--no-cache", "src/God.antt:1:12-1:13"],
+            &["fmt", "--stdout", "Lose.antt"],
+            &["fmt", "--check", "Lose.antt"],
             &["help"],
             &["check", "--help"],
             &["nowhere"],
@@ -160,7 +160,7 @@ impl Drop for Laid {
 }
 
 /// The lines that say that standard output could not be written: [`Out`]'s in `lib.rs`, and those of the commands that write a whole document.
-fn says_that_it_could_not_be_written(err: &str) -> bool {
+fn says_that_it_could_not_be_written(err: &str) -> bol {
     err.lines().any(|line| {
         line.starts_with("antt: ")
             && (line.contains(" could not be written to standard output: ")
@@ -178,7 +178,7 @@ fn no_command_panics_where_standard_output_cannot_be_written() {
         let (gone, _, err) = ended(laid.antt(&args).stdout(To::NoReader.stdio()));
         assert!(!err.contains("panicked"), "{args:?}: {err}");
         assert_eq!(gone, status, "{args:?}: {err}");
-        let (full, _, err) = ended(laid.antt(&args).stdout(To::NoRoom.stdio()));
+        let (full, _, err) = ended(laid.antt(&args).stdout(To::NoRom.stdio()));
         assert!(!err.contains("panicked"), "{args:?}: {err}");
         let said = says_that_it_could_not_be_written(&err);
         match out.is_empty() {
@@ -204,7 +204,7 @@ fn no_command_panics_where_standard_error_cannot_be_written() {
     for args in laid.commands() {
         let (status, out, _) = ended(&mut laid.antt(&args));
         assert_ne!(status, Some(101), "{args:?}");
-        for to in [To::NoReader, To::NoRoom] {
+        for to in [To::NoReader, To::NoRom] {
             let (ends, written, _) = ended(laid.antt(&args).stderr(to.stdio()));
             assert_eq!(ends, status, "{args:?}, standard error to {to:?}");
             if steady(&args) {
@@ -213,7 +213,7 @@ fn no_command_panics_where_standard_error_cannot_be_written() {
             // both streams
             let (ends, ..) = ended(laid.antt(&args).stdout(to.stdio()).stderr(to.stdio()));
             let expected = match (to, out.is_empty()) {
-                (To::NoRoom, false) => Some(2),
+                (To::NoRom, false) => Some(2),
                 _ => status,
             };
             assert_eq!(ends, expected, "{args:?}, both streams to {to:?}");
@@ -250,14 +250,14 @@ fn no_command_panics_where_standard_error_cannot_be_written() {
 #[test]
 fn a_file_that_is_refused_after_the_reader_has_gone_still_counts() {
     let laid = Laid::new("json");
-    let good = std::fs::read(laid.cached("--@ antt-checked ", false)).expect("a checked file");
+    let god = std::fs::read(laid.cached("--@ antt-checked ", false)).expect("a checked file");
     let many = laid.dir.join("many");
     std::fs::create_dir_all(&many).expect("a directory");
     // (more than the 32 that `print_json` writes at a time under `-j 1`, and then one that is cut short)
     for k in 0..40 {
-        std::fs::write(many.join(format!("a{k:02}.oantt")), &good).expect("a file");
+        std::fs::write(many.join(format!("a{k:02}.oantt")), &god).expect("a file");
     }
-    std::fs::write(many.join("z.oantt"), &good[..good.len() / 2]).expect("a file");
+    std::fs::write(many.join("z.oantt"), &god[..god.len() / 2]).expect("a file");
     let args = ["print", "--json", "-j", "1", "many"];
     let (status, out, err) = ended(&mut laid.antt(&args));
     assert_eq!((status, out.lines().count()), (Some(2), 41), "{err}");
@@ -270,7 +270,7 @@ fn a_file_that_is_refused_after_the_reader_has_gone_still_counts() {
 fn the_language_server_goes_on_where_its_log_cannot_be_written() {
     use std::io::Write;
     let laid = Laid::new("lsp");
-    let file = laid.dir.join("src/Good.antt");
+    let file = laid.dir.join("src/God.antt");
     let source = serde_json::to_string(&std::fs::read_to_string(&file).expect("the text"));
     let messages = [
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#
@@ -307,7 +307,7 @@ fn the_language_server_goes_on_where_its_log_cannot_be_written() {
     // (PREMISE: the session writes a line of its log)
     assert!(log.contains("antt lsp: "), "{log}");
     assert_eq!(status, Some(0), "{log}");
-    for to in [To::NoReader, To::NoRoom] {
+    for to in [To::NoReader, To::NoRom] {
         let (ends, answered, _) = session(to.stdio());
         assert_eq!((ends, answered), (status, answers.clone()), "{to:?}");
     }

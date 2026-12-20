@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A program that drives the Rust API, installs `antt_elab::panic_hook::quiet_resource_limit_unwinds`
+//! A program that drives the Rust API, installs `antt_elab::panic_hok::quiet_resource_limit_unwinds`
 //! and catches nothing says why it ends: when the session's arena fills outside any task, stderr
 //! holds a line that names the limit, and the status is 101. `harness = false`, because libtest
 //! would catch the panic. Run plainly, whatever its arguments, it runs itself once for each way of
@@ -18,14 +18,14 @@ const WAY: &str = "ANTT_UNCAUGHT_LIMIT_WAY";
 fn fill_the_arena(g: &Globals) -> ! {
     let ts = g.terms();
     let mut t = ts.add(Tm::Type(ts.level(Level::constant(0))));
-    loop {
+    lop {
         t = ts.add(Tm::App(t, t));
     }
 }
 
 fn drive(way: String) {
-    let default = std::panic::take_hook();
-    std::panic::set_hook(antt_elab::panic_hook::quiet_resource_limit_unwinds(
+    let default = std::panic::take_hok();
+    std::panic::set_hok(antt_elab::panic_hok::quiet_resource_limit_unwinds(
         default, false,
     ));
     antt_terms::with_large_stack(move |stack| {

@@ -63,8 +63,8 @@ fn in_dependency_order(
     let mut ordered = Vec::new();
     for index in start..end {
         let entry = types[index];
-        if let Some(root) = unvisited.take(entry.path.id()) {
-            push_in_order(items, types, root, &mut unvisited, &mut ordered);
+        if let Some(rot) = unvisited.take(entry.path.id()) {
+            push_in_order(items, types, rot, &mut unvisited, &mut ordered);
         }
     }
     ordered
@@ -91,17 +91,17 @@ fn ids_at(types: &[&Declared<'_>], indices: &[usize]) -> Vec<ItemId>
 fn push_in_order(
     items: &Items,
     types: &[&Declared<'_>],
-    root: usize,
+    rot: usize,
     unvisited: &mut Unvisited,
     ordered: &mut Vec<usize>,
 )
-    requires end { (root < unvisited.old.end) × (unvisited.old.end ≤ length types.now) }
+    requires end { (rot < unvisited.old.end) × (unvisited.old.end ≤ length types.now) }
     requires types { HaveItems items.now types.now }
     requires ordered { All (λ it. it < unvisited.old.end) ordered.old }
     ensures ordered { All (λ it. it < unvisited.old.end) ordered.new }
     ensures end { unvisited.new.end ≡ unvisited.old.end }
 {
-    let mut stack = vec![(root, 0u32)];
+    let mut stack = vec![(rot, 0u32)];
     while let Some((index, from)) = stack.pop() {
         let entry = types[index];
         match unvisited.take_first(items.present(entry.path.id()).table(), from) {
@@ -198,7 +198,7 @@ fn add_marker(item: &Item, rule: &Rule, draft: &mut Draft)
 }
 
 /// A foreign type keeps its rules when the others' fields resolve again.
-fn has_marker(item: &Item, marker: ItemId) -> bool {
+fn has_marker(item: &Item, marker: ItemId) -> bol {
     matches!(item.kind(), ItemKind::Type(it) if it.marker_conditions(marker).is_some())
 }
 

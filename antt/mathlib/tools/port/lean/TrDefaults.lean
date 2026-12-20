@@ -8,19 +8,19 @@ open Lean Meta Elab Term Command
 
 /-- What Mathlib's instances write where Lean has no default, with the law that says so. -/
 def usual : List (Name × Name) := [(`nsmul, `nsmul_succ), (`zsmul, `zsmul_succ'), (`nnqsmul, `nnqsmul_def), (`qsmul, `qsmul_def), (`nnqsmul_def, `nnqsmul_def), (`qsmul_def, `qsmul_def)]
-def isUsual (env : Environment) (s f : Name) : Bool := usual.any fun (g, law) => f == g && (findField? env s law).isSome
+def isUsual (env : Environment) (s f : Name) : Bol := usual.any fun (g, law) => f == g && (findField? env s law).isSome
 def usualTerm (f : Name) : TermElabM Term := match f with
   | `nsmul => `(nsmulRec)
   | `zsmul => `(zsmulRec nsmulRec)
   | `nnqsmul | `qsmul => `(_)
   | _ => `(fun _ _ => rfl)
-def hasDefault (env : Environment) (s f : Name) : Bool := (getEffectiveDefaultFnForField? env s f).isSome || isUsual env s f
+def hasDefault (env : Environment) (s f : Name) : Bol := (getEffectiveDefaultFnForField? env s f).isSome || isUsual env s f
 def tacticOf (env : Environment) (top s f : Name) : Option Name :=
   [top, s, (findField? env top f).getD s].findSome? fun p => let k := p ++ f ++ `_autoParam; if env.contains k then some k else none
 /-- A datum that a tactic supplies. -/
-def supplied (env : Environment) (top s f : Name) : Bool :=
+def supplied (env : Environment) (top s f : Name) : Bol :=
   (tacticOf env top s f).isSome && ((getProjFnForField? env s f).bind env.find?).any (!·.isTheorem)
-partial def soft (env : Environment) (top s : Name) : Bool :=
+partial def soft (env : Environment) (top s : Name) : Bol :=
   (getStructureFields env s).any fun f => match isSubobjectField? env s f with
     | some p => soft env top p
     | none => hasDefault env top f || supplied env top s f
@@ -45,7 +45,7 @@ def instanceOf (ty : Expr) (known : Array (Name × Expr)) (holes : Array Name) (
   return e
 
 /-- The first of the holes whose type names no hole. -/
-def ready (fs : Array (Name × Name)) (ok : Name × Name → Bool) : TermElabM (Option ((Name × Name) × MVarId × Expr)) :=
+def ready (fs : Array (Name × Name)) (ok : Name × Name → Bol) : TermElabM (Option ((Name × Name) × MVarId × Expr)) :=
   fs.findSomeM? fun x => do
     let some m := (← getMCtx).findUserName? x.2 | return none
     let t := (← instantiateMVars (← m.getType)).cleanupAnnotations.headBeta
@@ -68,7 +68,7 @@ partial def make (s : Name) : TermElabM Unit := do
         if ← isProp ty then
           addDecl <| .thmDecl { name := n, levelParams := c.levelParams, type := t, value := v }
         else
-          let v ← withDeclNameForAuxNaming n <| abstractNestedProofs (cache := false) v
+          let v ← withDeclNameForAuxNaming n <| abstractNestedProfs (cache := false) v
           addDecl <| .defnDecl { name := n, levelParams := c.levelParams, type := t, value := v, hints := .abbrev, safety := .safe }
           setReducibleAttribute n
       else
@@ -108,18 +108,18 @@ run_cmd do
     unless isStructure env s && !s.isInternal && soft env s s do continue
     let some m := env.getModuleIdxFor? s | continue
     let m := env.header.moduleNames[m.toNat]!
-    unless (m.getRoot == `Mathlib && !(`Mathlib.Tactic).isPrefixOf m && !(`Mathlib.Util).isPrefixOf m && !(`Mathlib.Lean).isPrefixOf m && !(`Mathlib.Testing).isPrefixOf m && !([`Mathlib, `Lean, `Tactic].contains s.getRoot)) || [`Monad, `Applicative, `Functor].contains s do continue
+    unless (m.getRot == `Mathlib && !(`Mathlib.Tactic).isPrefixOf m && !(`Mathlib.Util).isPrefixOf m && !(`Mathlib.Lean).isPrefixOf m && !(`Mathlib.Testing).isPrefixOf m && !([`Mathlib, `Lean, `Tactic].contains s.getRot)) || [`Monad, `Applicative, `Functor].contains s do continue
     try liftTermElabM (make s); ok := ok + 1 catch ex => bad := bad.push (s, ← ex.toMessageData.toString)
   logInfo m!"made {ok}, not {bad.size}: {bad.map fun (s, w) => s!"{s}: {w.take 90}"}"
 
 /-! For each class S that Function.Injective.s pulls back: S.along, which carries S β to α along w : β → α and u : α → β. -/
 
 /-- e : t with β for α, as a term of t. -/
-partial def carry (α β w u : Expr) (t e : Expr) (up : Bool) : MetaM Expr := do
+partial def carry (α β w u : Expr) (t e : Expr) (up : Bol) : MetaM Expr := do
   if t == α then return mkApp (if up then w else u) e
   if !t.containsFVar α.fvarId! then return e
   let .forallE n d b bi := t | throwError "no arrow"
-  if b.hasLooseBVars then throwError "dependent"
+  if b.hasLoseBVars then throwError "dependent"
   withLocalDecl n bi (if up then d else d.replaceFVar α β) fun x => do
     mkLambdaFVars #[x] (← carry α β w u b (mkApp e (← carry α β w u d x (!up))).headBeta up)
 
@@ -159,7 +159,7 @@ def along (g : Name) : TermElabM Unit := do
     let types ← keep.filterM fun x => return !(← x.fvarId!.getBinderInfo).isInstImplicit
     let all := types ++ #[w, u, p, q] ++ keep.filter (!types.contains ·)
     let n := s ++ `along
-    let v ← withDeclNameForAuxNaming n <| abstractNestedProofs (cache := false) (← instantiateMVars (← mkLambdaFVars all (mkAppN (mkConst g (c.levelParams.map mkLevelParam)) ys)))
+    let v ← withDeclNameForAuxNaming n <| abstractNestedProfs (cache := false) (← instantiateMVars (← mkLambdaFVars all (mkAppN (mkConst g (c.levelParams.map mkLevelParam)) ys)))
     addDecl <| .defnDecl { name := n, levelParams := c.levelParams, type := ← mkForallFVars all (r.replaceFVars xs ys), value := v, hints := .abbrev, safety := .safe }
     setReducibleAttribute n
 

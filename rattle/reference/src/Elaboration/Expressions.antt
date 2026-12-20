@@ -29,17 +29,17 @@ from RattleReference.Encoding.Constants use bits_of, promoted_static
 from RattleReference.Names.Items use attribute, item, lang
 from RattleReference.Names.Queries use lang_bound
 from RattleReference.Prelude use
-    Bool, List, Option, String, [], done, false, get, internal_error, is_empty, is_some, lift,
+    Bol, List, Option, String, [], done, false, get, internal_error, is_empty, is_some, lift,
     nested, no_fuel, none, pure, require, some, spells, suc, true, unwrap_or, when, zero, ℕ,
     if◌then◌else◌, ◌&&◌, ◌>>=◌, ◌>>◌, ◌||◌, ◌∷◌
 from RattleReference.Traits use holds
 from RattleReference.Types use
-    Ty, bool, fuel, has_head, head, of_named, of_str, parts, pointer_ty, reference_ty, same, shape,
+    Ty, bol, fuel, has_head, head, of_named, of_str, parts, pointer_ty, reference_ty, same, shape,
     unit, usize
 from RattleReference.Typing.Literals use is_unsized
 from RattleReference.Typing.Tree use
     Adjustment, Expr, Tree, absent, adjusted, apply, block, closure, cons, deref, do_finally, expr,
-    field, from_many, if_else, index, labeled, literal, local, loop, match, nil, operation,
+    field, from_many, if_else, index, labeled, literal, local, lop, match, nil, operation,
     overloaded_deref, overloaded_index, present, promoted, static, subslice, type_of, written
 
 abbrev into : Ty → ((result : Variable) → Steps) → Build Variable
@@ -49,7 +49,7 @@ into τ steps = new_local τ >>= λ x. steps x >> pure x
 abbrev of_pointer_to : Use → Use
 of_pointer_to how = if writes how then writing else reading
 
-abbrev is_box : Ty → Build Bool
+abbrev is_box : Ty → Build Bol
 is_box τ = elim (head τ) [
   | of_named id ↦ do
     let it = item (← all_items) id
@@ -59,7 +59,7 @@ is_box τ = elim (head τ) [
 ]
 
 -- Whether opening boxes is all the code that finding a place runs.
-abbrev is_path : Tree expr → Build Bool
+abbrev is_path : Tree expr → Build Bol
 is_path (local _ _) = pure true
 is_path (apply _ how (cons base nil)) = do
   is_built_in ← elim how [
@@ -81,7 +81,7 @@ mod _ ⦃inner : Elaborator⦄ where
     stored ← as_value ordinary number >>= temporary ordinary usize >>= code_place
     -- The index may have changed which boxes are on the way.
     whole ← if (← is_path array) then as_place position (of_pointer_to how) array else pure before
-    let place = project whole (Projection.index (Code.root_of stored)) τ
+    let place = project whole (Projection.index (Code.rot_of stored)) τ
     compute (pointer_ty false τ) (Code.address (← use_place reading place))  -- checks the bound
     pure place
 
@@ -165,13 +165,13 @@ mod _ ⦃inner : Elaborator⦄ where
   abbrev kept_place : Ty → (id : ℕ) → Expr → Build Place
   kept_place τ id value = do
     kept ← thread_local_place τ id
-    is_ready ← thread_local_place bool (nested id 0)
+    is_ready ← thread_local_place bol (nested id 0)
     let store =
         λ (place : Place) (x : Variable). do emit (Code.write (← code_place place) (Code.move x))
     fill ←
         as_body (
           (as_temporary_scope ordinary value >>= store kept)
-          >> (constant bool 1 >>= store is_ready))
+          >> (constant bol 1 >>= store is_ready))
     emit (Code.branch (Code.move (← copy_or_move is_ready)) Code.skip fill)
     pure kept
 
@@ -229,7 +229,7 @@ mod _ ⦃inner : Elaborator⦄ where
     | match τ value arms ↦ into τ (run_match position value (from_many arms))
     | labeled τ label body ↦ into τ λ result.
         in_block (end_of label) result (as_temporary_scope position body >>= move_to result)
-    | loop τ label body ↦ into τ λ result.
+    | lop τ label body ↦ into τ λ result.
         in_block (end_of label) result
           (in_block (top_of label) result (as_temporary_scope ordinary body >> done))
     | do_finally _ body cleanup ↦ do

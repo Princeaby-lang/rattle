@@ -14,7 +14,7 @@ const SRC: &str = "from   Rattle.hello.copy_in use syntax ⟦◌⟧, function\n\
 
 const WORDS: &str = "1:8: Parse: module `Rattle.hello.copy_in`: this import brings syntax, which only a plug-in's module exports, and no plug-in is registered for `Rattle` here";
 
-/// A fresh directory with `SRC` in it as `Proof.antt`, removed on drop.
+/// A fresh directory with `SRC` in it as `Prof.antt`, removed on drop.
 struct Dir(std::path::PathBuf);
 
 impl Dir {
@@ -25,7 +25,7 @@ impl Dir {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a directory");
         common::scratch_project(&dir);
-        common::write(dir.join("Proof.antt"), SRC).expect("a file");
+        common::write(dir.join("Prof.antt"), SRC).expect("a file");
         Dir(dir)
     }
 
@@ -53,28 +53,28 @@ impl Drop for Dir {
 #[test]
 fn check_says_that_no_plugin_is_registered() {
     let dir = Dir::new("check");
-    let (code, out, err) = dir.antt(&["check", "Proof.antt"]);
+    let (code, out, err) = dir.antt(&["check", "Prof.antt"]);
     assert_eq!(code, Some(1), "{out}\n{err}");
     // (the lexer says it, at the first use: nobody here knows where that ends)
-    assert!(out.contains(&format!("Proof.antt:{WORDS}")), "{out}\n{err}");
+    assert!(out.contains(&format!("Prof.antt:{WORDS}")), "{out}\n{err}");
 }
 
 #[test]
 fn fmt_refuses_in_the_same_words_and_leaves_the_file() {
     let dir = Dir::new("fmt");
     for args in [
-        &["fmt", "Proof.antt"][..],
-        &["fmt", "--check", "Proof.antt"],
-        &["fmt", "--stdout", "Proof.antt"],
+        &["fmt", "Prof.antt"][..],
+        &["fmt", "--check", "Prof.antt"],
+        &["fmt", "--stdout", "Prof.antt"],
     ] {
         let (code, out, err) = dir.antt(args);
         assert_eq!(code, Some(1), "{args:?}: {out}\n{err}");
         assert_eq!(out, "", "{args:?}");
         assert!(
-            err.starts_with(&format!("Proof.antt:{WORDS}")),
+            err.starts_with(&format!("Prof.antt:{WORDS}")),
             "{args:?}: {err}"
         );
-        let now = std::fs::read_to_string(dir.0.join("Proof.antt")).expect("still there");
+        let now = std::fs::read_to_string(dir.0.join("Prof.antt")).expect("still there");
         assert_eq!(now, SRC, "{args:?}");
     }
 }

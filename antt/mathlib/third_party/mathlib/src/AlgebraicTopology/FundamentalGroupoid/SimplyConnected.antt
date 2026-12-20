@@ -108,7 +108,7 @@ mod Quotient where
   unfoldable pub from mathlib.Core.Core.Quotient use mk
   unfoldable pub from mathlib.Data.Quot.Quotient use map, map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Path where
@@ -140,7 +140,7 @@ pub mod SimplyConnectedSpace where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (SimplyConnectedSpace X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (equiv_unit : Nonempty (⌜ FundamentalGroupoid X ⌝ₛ ≌ ⌜ Discrete (Unit {0}) ⌝ₛ))
         → SimplyConnectedSpace X
@@ -161,7 +161,7 @@ pub from SimplyConnectedSpace use
 pub simply_connected_iff_Unique_homotopic {ℓ} :
     (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
     → SimplyConnectedSpace X
-      ↔ Nonempty X × ((x y : X) → Nonempty (Unique (Root.Path.Homotopic.Quotient x y)))
+      ↔ Nonempty X × ((x y : X) → Nonempty (Unique (Rot.Path.Homotopic.Quotient x y)))
 simply_connected_iff_Unique_homotopic X =
     simp (SimplyConnectedSpace.iff, equiv-PUnit_iff_Unique, FundamentalGroupoid.Nonempty-iff,
         and_congr_right_iff, Nonempty.forall)
@@ -198,7 +198,7 @@ pub mod ContinuousMap where
 pub mod SimplyConnectedSpace where
   mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
       ⦃scX : SimplyConnectedSpace X⦄ where
-    instance pub subsingleton_quotient : (x y : X) → Subsingleton (Root.Path.Homotopic.Quotient x y)
+    instance pub subsingleton_quotient : (x y : X) → Subsingleton (Rot.Path.Homotopic.Quotient x y)
     subsingleton_quotient x y =
         Unique.subsingleton
           ⦃uqα = Nonempty.some
@@ -217,9 +217,9 @@ pub mod SimplyConnectedSpace where
           λ x y. Nonempty.map (λ q. Quotient.out (Unique.to_inhabited q).default) (hu.1 x y)
 
     -- In a simply connected space, any two paths are homotopic
-    pub paths-Homotopic : {x y : X} (p₁ p₂ : Path' x y) → Root.Path.Homotopic p₁ p₂
-    paths-Homotopic p₁ p₂ = Root.Path.Homotopic.Quotient.eq.0 (
-        Subsingleton.elim (Root.Path.Homotopic.Quotient.mk p₁) (Root.Path.Homotopic.Quotient.mk p₂))
+    pub paths-Homotopic : {x y : X} (p₁ p₂ : Path' x y) → Rot.Path.Homotopic p₁ p₂
+    paths-Homotopic p₁ p₂ = Rot.Path.Homotopic.Quotient.eq.0 (
+        Subsingleton.elim (Rot.Path.Homotopic.Quotient.mk p₁) (Rot.Path.Homotopic.Quotient.mk p₂))
 
   instance pub of_contractible {ℓ} :
       (Y : Type ℓ) ⦃cY : Coded Y⦄ ⦃tY : TopologicalSpace Y⦄ ⦃conY : ContractibleSpace Y⦄
@@ -242,19 +242,19 @@ mod _ {ℓ} {Y : Type ℓ} ⦃cY : Coded Y⦄ ⦃tY : TopologicalSpace Y⦄ wher
   -- up to homotopy between any two points.
   pub simply_connected_iff_paths_homotopic :
       SimplyConnectedSpace Y
-      ↔ PathConnectedSpace Y × ((x y : Y) → Subsingleton (Root.Path.Homotopic.Quotient x y))
+      ↔ PathConnectedSpace Y × ((x y : Y) → Subsingleton (Rot.Path.Homotopic.Quotient x y))
   simply_connected_iff_paths_homotopic =
       (λ h. (SimplyConnectedSpace.path_connected_space ⦃scX = h⦄,
           SimplyConnectedSpace.subsingleton_quotient ⦃scX = h⦄),
         λ h. (simply_connected_iff_Unique_homotopic Y).1 (h.0.nonempty',
           λ x y. Nonempty.intro (
             unique_of_subsingleton ⦃ssα = h.1 x y⦄
-              (Root.Path.Homotopic.Quotient.mk (PathConnectedSpace.some_path ⦃pcX = h.0⦄ x y)))))
+              (Rot.Path.Homotopic.Quotient.mk (PathConnectedSpace.some_path ⦃pcX = h.0⦄ x y)))))
 
   -- Another version of `simply_connected_iff_paths_homotopic`
   pub simply_connected_iff_paths-Homotopic' :
       SimplyConnectedSpace Y
-      ↔ PathConnectedSpace Y × ((x y : Y) (p₁ p₂ : Path' x y) → Root.Path.Homotopic p₁ p₂)
+      ↔ PathConnectedSpace Y × ((x y : Y) (p₁ p₂ : Path' x y) → Rot.Path.Homotopic p₁ p₂)
   unfolding mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient
   simply_connected_iff_paths-Homotopic' = via_iff simply_connected_iff_paths_homotopic (
       simp λ (a a' : Y).
@@ -263,17 +263,17 @@ mod _ {ℓ} {Y : Type ℓ} ⦃cY : Coded Y⦄ ⦃tY : TopologicalSpace Y⦄ wher
           {q = Subsingletonᵖ (mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient a a')}
           (simp (Quotient.Subsingleton-iffᵖ, Setoid.eq-top_iffᵖ) Iff.rfl))
 
-  -- A space is simply connected if and only if it is path-connected and every loop
-  -- at any basepoint is null-homotopic (i.e., homotopic to the constant loop).
-  pub simply_connected_iff_loops_nullhomotopic :
+  -- A space is simply connected if and only if it is path-connected and every lop
+  -- at any basepoint is null-homotopic (i.e., homotopic to the constant lop).
+  pub simply_connected_iff_lops_nullhomotopic :
       SimplyConnectedSpace Y
-      ↔ PathConnectedSpace Y × ((x : Y) (γ : Path' x x) → Root.Path.Homotopic γ (Root.Path.refl x))
+      ↔ PathConnectedSpace Y × ((x : Y) (γ : Path' x x) → Rot.Path.Homotopic γ (Rot.Path.refl x))
   unfolding mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient.mk
       mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient.refl
       mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient.symm
       mathlib.Topology.Homotopy.Path.Path.Homotopic.Quotient.trans Quot.map Quotient.map
       Quotient.map₂ Quotient.mk
-  simply_connected_iff_loops_nullhomotopic =
+  simply_connected_iff_lops_nullhomotopic =
       Iff.trans simply_connected_iff_paths-Homotopic'
         (λ h. (h.0, λ x γ. h.1 x x γ (mathlib.Topology.Path.Path.refl x)),
           λ h. (h.0,
@@ -295,15 +295,15 @@ mod _ {ℓ} {Y : Type ℓ} ⦃cY : Coded Y⦄ ⦃tY : TopologicalSpace Y⦄ wher
               (hl x (mathlib.Topology.Path.Path.trans p₁ (mathlib.Topology.Path.Path.symm p₂))) in
           sym (
           mathlib.AlgebraicTopology.FundamentalGroupoid.Basic.Path.Homotopic.Quotient.trans_refl
-            (Root.Path.Homotopic.Quotient.mk p₁))
-          ∙ ap (Root.Path.Homotopic.Quotient.trans (Root.Path.Homotopic.Quotient.mk p₁))
-              (sym (Root.Path.Homotopic.Quotient.symm_trans (Root.Path.Homotopic.Quotient.mk p₂)))
+            (Rot.Path.Homotopic.Quotient.mk p₁))
+          ∙ ap (Rot.Path.Homotopic.Quotient.trans (Rot.Path.Homotopic.Quotient.mk p₁))
+              (sym (Rot.Path.Homotopic.Quotient.symm_trans (Rot.Path.Homotopic.Quotient.mk p₂)))
           ∙ sym (
-              Root.Path.Homotopic.Quotient.trans_assoc (Root.Path.Homotopic.Quotient.mk p₁)
-                (Root.Path.Homotopic.Quotient.symm (Root.Path.Homotopic.Quotient.mk p₂))
-                (Root.Path.Homotopic.Quotient.mk p₂))
-          ∙ ap (λ q. Root.Path.Homotopic.Quotient.trans q (Root.Path.Homotopic.Quotient.mk p₂)) h
-          ∙ Root.Path.Homotopic.Quotient.refl_trans (Root.Path.Homotopic.Quotient.mk p₂)
+              Rot.Path.Homotopic.Quotient.trans_assoc (Rot.Path.Homotopic.Quotient.mk p₁)
+                (Rot.Path.Homotopic.Quotient.symm (Rot.Path.Homotopic.Quotient.mk p₂))
+                (Rot.Path.Homotopic.Quotient.mk p₂))
+          ∙ ap (λ q. Rot.Path.Homotopic.Quotient.trans q (Rot.Path.Homotopic.Quotient.mk p₂)) h
+          ∙ Rot.Path.Homotopic.Quotient.refl_trans (Rot.Path.Homotopic.Quotient.mk p₂)
 
 mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (s : Set X) where
   unfoldable pub IsSimplyConnectedᵖ : Ω
@@ -366,13 +366,13 @@ pub mod Homeomorph where
 pub mod IsSimplyConnected where
   mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ where
     -- A set is simply connected iff it's path connected
-    -- and any loop is homotopic to the constant path within `s`.
+    -- and any lop is homotopic to the constant path within `s`.
     pub iff_exists_Homotopy_refl_forall_mem : {s : Set X}
         → IsSimplyConnected s
           ↔ IsPathConnected s
             × ((x : X) (p : Path' x x)
                 → ((t : ↥ unit_interval) → ⟦ p ⟧ t ∈ s)
-                → ∃ λ (F : Root.Path.Homotopy p (Root.Path.refl x)).
+                → ∃ λ (F : Rot.Path.Homotopy p (Rot.Path.refl x)).
                   (t : ↥ unit_interval × ↥ unit_interval) → ⟦ F ⟧ t ∈ s)
     unfolding mathlib.Topology.Homotopy.Path.Path.Homotopicᵖ
         mathlib.Topology.Homotopy.Path.Path.Homotopy.map mathlib.Topology.Path.Path.map
@@ -380,10 +380,10 @@ pub mod IsSimplyConnected where
         ContinuousMap.id ContinuousMap.restrict DFunLike.coe IsSimplyConnectedᵖ
     iff_exists_Homotopy_refl_forall_mem {s} =
         (λ h.
-            let c = simply_connected_iff_loops_nullhomotopic.0 (dec h) in
+            let c = simply_connected_iff_lops_nullhomotopic.0 (dec h) in
             (IsPathConnected.iff_PathConnectedSpace.1 c.0, lift c.1),
           λ h. enc (
-            simply_connected_iff_loops_nullhomotopic.1
+            simply_connected_iff_lops_nullhomotopic.1
               (IsPathConnected.iff_PathConnectedSpace.0 h.0,
                 λ x γ.
                   obtain
@@ -412,22 +412,22 @@ pub mod IsSimplyConnected where
         sx {a} e ha = subst (λ z. (hz : z ∈ s) → Path (↥ s) (a, ha) (z, hz)) e λ _. refl
 
         lift :
-            ((x : ↥ s) (γ : Path' x x) → Root.Path.Homotopic γ (Root.Path.refl x))
+            ((x : ↥ s) (γ : Path' x x) → Rot.Path.Homotopic γ (Rot.Path.refl x))
             → (x : X) (p : Path' x x) → ((t : ↥ unit_interval) → ⟦ p ⟧ t ∈ s)
-            → ∃ λ (F : Root.Path.Homotopy p (Root.Path.refl x)).
+            → ∃ λ (F : Rot.Path.Homotopy p (Rot.Path.refl x)).
               (t : ↥ unit_interval × ↥ unit_interval) → ⟦ F ⟧ t ∈ s
         lift hl x p hp =
-            let y : ↥ s = (x, rw (Root.Path.source p) at (hp 𝟘)) in
+            let y : ↥ s = (x, rw (Rot.Path.source p) at (hp 𝟘)) in
             let l : Path' y y = record {
               to_continuous_map = record {
                 to_fun = λ t. (⟦ p ⟧ t, hp t);
-                continuous_to_fun' = Continuous.Subtype-mk (Root.Path.continuous p) hp;
+                continuous_to_fun' = Continuous.Subtype-mk (Rot.Path.continuous p) hp;
               };
-              source'' = in_eq (sx (Root.Path.source p) (hp 𝟘) y.1);
-              target'' = in_eq (sx (Root.Path.target p) (hp 𝟙) y.1);
+              source'' = in_eq (sx (Rot.Path.source p) (hp 𝟘) y.1);
+              target'' = in_eq (sx (Rot.Path.target p) (hp 𝟙) y.1);
             } in
             nonempty_elim (hl y l) λ F.
-              ∣ (Root.Path.Homotopy.map {p = l} {q = Root.Path.refl y} F
+              ∣ (Rot.Path.Homotopy.map {p = l} {q = Rot.Path.refl y} F
                   (ContinuousMap.restrict s (ContinuousMap.id X)),
                 λ t. (⟦ F ⟧ t).1) ∣₁
 

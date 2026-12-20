@@ -11,24 +11,24 @@ from Rattle.core.specs.Traits.Calls use at_start, called
 from Rattle.core.specs.Traits.Cmp use
     Equal, Greater, IsSorted, IsTotalOrder, Less, Ordering, list_eq
 from Rattle.core.specs.Lemmas.Traits.Cmp use
-    by_bool, by_ordering, flipped, less_of_at_most, less_then_at_most
+    by_bol, by_ordering, flipped, less_of_at_most, less_then_at_most
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
 from Rattle.core.specs.Sequences.Search use AllBefore, AllFrom, Finds, IsPartitioned, SplitsAt
 from Rattle.core.specs.Sequences.Slice use HasAt
 from RattleGenerated.Prelude use Err, Ok, Result
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length, lengths, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- Lists
 
 mod _ {A : Type 0} where
-  too_long : (eq : A → A → Bool) (xs ys : List A) → length ys < length xs → false ≡ list_eq eq xs ys
-  too_long _ [] _ longer = absurd (omega only longer)
-  too_long _ (_ ∷ _) [] _ = refl
-  too_long eq (_ ∷ xs) (_ ∷ ys) longer = grind only (too_long eq xs ys (omega only longer))
+  to_long : (eq : A → A → Bol) (xs ys : List A) → length ys < length xs → false ≡ list_eq eq xs ys
+  to_long _ [] _ longer = absurd (omega only longer)
+  to_long _ (_ ∷ _) [] _ = refl
+  to_long eq (_ ∷ xs) (_ ∷ ys) longer = grind only (to_long eq xs ys (omega only longer))
 
 -- ---- Halving
 
@@ -43,7 +43,7 @@ mod _ {A : Type 0} where
       → i ≤ start
       → AllFrom list start P
   upward P _ i _ x spreads found holds reached j y later other =
-      by_bool (ltb i j) (λ test. spreads i j x y (grind only test) found other holds)
+      by_bol (ltb i j) (λ test. spreads i j x y (grind only test) found other holds)
         λ test.
           let here : i ≡ j = grind only (test, reached, later) in
           let same : x ≡ y = cc only (here, found, other) in subst P same holds
@@ -55,7 +55,7 @@ mod _ {A : Type 0} where
       → end ≤ suc i
       → AllBefore list end P
   downward P _ i _ x spreads found holds reached j y earlier other =
-      by_bool (ltb j i) (λ test. spreads j i y x (grind only test) other found holds)
+      by_bol (ltb j i) (λ test. spreads j i y x (grind only test) other found holds)
         λ test.
           let here : i ≡ j = grind only (test, reached, earlier) in
           let same : x ≡ y = cc only (here, found, other) in subst P same holds
@@ -148,37 +148,37 @@ mod _ {A : Type 0} where
   in_empty _ _ list is_empty = (λ i _ earlier _. absurd (omega only earlier),
       λ i x _ found. absurd (omega only (is_empty, at_bound list i found)))
 
-  fails_later : (test : A → Bool) (list : List A)
+  fails_later : (test : A → Bol) (list : List A)
       → IsPartitioned test list
       → EachPair list λ a b. test a ≡ false → test b ≡ false
   fails_later _ _ parted i j x y earlier p q fails = grind only (parted i j x y earlier p q, fails)
 
 -- ---- The functions
 
-pub third_party-bisection-loops-binary_search :
-    (g : _) → needs.third_party-bisection-loops-binary_search-needs g
-third_party-bisection-loops-binary_search g = record {
+pub third_party-bisection-lops-binary_search :
+    (g : _) → needs.third_party-bisection-lops-binary_search-needs g
+third_party-bisection-lops-binary_search g = record {
   returns-then-size-eq0-clause-in_bounds = λ known. grind lengths;
-  loop-size-settled = λ _ _ _. refl;
+  lop-size-settled = λ _ _ _. refl;
   overflow_add-middle = λ known. omega;
   in_bounds-items = λ known. omega;
   overflow_sub-size = λ known. omega;
-  loop-size-smaller = λ known. omega;
+  lop-size-smaller = λ known. omega;
   in_bounds-items-2 = λ known. omega;
   overflow_add-result = λ known. omega;
   returns-clause-in_bounds = λ known. grind lengths;
   returns-then-size-eq0-clause-finds = λ known _. in_empty _ _ known.args.items.now omega;
-  loop-size-init = λ known. ((omega, omega), λ _. at_first _ known.args.items.now _ omega);
-  loop-size-preserved = λ known. ((grind, grind),
+  lop-size-init = λ known. ((omega, omega), λ _. at_first _ known.args.items.now _ omega);
+  lop-size-preserved = λ known. ((grind, grind),
       λ sorted.
-        let it = known.loop-size in
+        let it = known.lop-size in
         let list = known.args.items.now in
         let key = known.args.item.now in
         halved (λ x. g.T-Ord.cmp x key) list it.base (it.base + it.size) known.middle.result _ _
           known.element-items.value (rises g.T-Ord.total (λ x. x) key list sorted)
           (it.invariant.1 sorted) known.element-items.is (λ e. (grind, grind)) λ e. (grind, grind));
   returns-clause-finds = λ known sorted.
-      let it = known.loop-size in
+      let it = known.lop-size in
       let list = known.args.items.now in
       let key = known.args.item.now in
       at_last (λ x. g.T-Ord.cmp x key) list it.base (it.base + it.size) known.element-items.value
@@ -186,23 +186,23 @@ third_party-bisection-loops-binary_search g = record {
         (it.invariant.1 sorted) known.element-items.is omega (λ e. grind) (λ e. grind) λ e. grind;
 }
 
-pub third_party-bisection-loops-binary_search_by_key :
-    (g : _) → needs.third_party-bisection-loops-binary_search_by_key-needs g
-third_party-bisection-loops-binary_search_by_key g = record {
+pub third_party-bisection-lops-binary_search_by_key :
+    (g : _) → needs.third_party-bisection-lops-binary_search_by_key-needs g
+third_party-bisection-lops-binary_search_by_key g = record {
   returns-then-size-eq0-clause-in_bounds = λ known. grind lengths;
-  loop-size-settled = λ _ _ _. refl;
+  lop-size-settled = λ _ _ _. refl;
   overflow_add-middle = λ known. omega;
   in_bounds-items = λ known. omega;
   overflow_sub-size = λ known. omega;
-  loop-size-smaller = λ known. omega;
+  lop-size-smaller = λ known. omega;
   in_bounds-items-2 = λ known. omega;
   overflow_add-result = λ known. omega;
   returns-clause-in_bounds = λ known. grind lengths;
   returns-then-size-eq0-clause-finds = λ known part _ _. in_empty _ _ known.args.items.now omega;
-  loop-size-init =
+  lop-size-init =
       λ known. ((omega, omega), at_start, λ part _ _. at_first _ known.args.items.now _ omega);
-  loop-size-preserved = λ known.
-      let it = known.loop-size in
+  lop-size-preserved = λ known.
+      let it = known.lop-size in
       let list = known.args.items.now in
       let key = known.args.key.now in
       ((grind, grind), called _ _ _ _ it.invariant.1 known.key_of-found.ensures.value,
@@ -213,7 +213,7 @@ third_party-bisection-loops-binary_search_by_key g = record {
             (rises g.K-Ord.total part key list sorted) (it.invariant.2 part computes sorted)
             known.element-items.is (λ e. (grind, grind)) λ e. (grind, grind));
   returns-clause-finds = λ known part computes sorted.
-      let it = known.loop-size in
+      let it = known.lop-size in
       let list = known.args.items.now in
       let key = known.args.key.now in
       let is_part = computes _ _ _ _ it.invariant.1 known.key_of-found-2.ensures.value in
@@ -223,30 +223,30 @@ third_party-bisection-loops-binary_search_by_key g = record {
         λ e. grind;
 }
 
-pub third_party-bisection-loops-partition_point :
-    (g : _) → needs.third_party-bisection-loops-partition_point-needs g
-third_party-bisection-loops-partition_point _ = record {
+pub third_party-bisection-lops-partition_point :
+    (g : _) → needs.third_party-bisection-lops-partition_point-needs g
+third_party-bisection-lops-partition_point _ = record {
   returns-then-size-eq0-clause-in_bounds = λ known. grind lengths;
-  loop-size-settled = λ _ _ _. refl;
+  lop-size-settled = λ _ _ _. refl;
   overflow_add-middle = λ known. omega;
   in_bounds-items = λ known. omega;
   overflow_sub-size = λ known. omega;
-  loop-size-smaller = λ known. omega;
+  lop-size-smaller = λ known. omega;
   in_bounds-items-2 = λ known. omega;
   overflow_add-result = λ known. omega;
   returns-clause-in_bounds = λ known. grind lengths;
   returns-then-size-eq0-clause-splits = λ known test _ _. in_empty _ _ known.args.items.now omega;
-  loop-size-init =
+  lop-size-init =
       λ known. ((omega, omega), at_start, λ test _ _. at_first _ known.args.items.now _ omega);
-  loop-size-preserved = λ known.
-      let it = known.loop-size in
+  lop-size-preserved = λ known.
+      let it = known.lop-size in
       let list = known.args.items.now in
       let x = known.element-items.value in
       ((grind, grind), called _ _ _ _ it.invariant.1 known.predicate.ensures.value,
         λ test computes parted.
           let is_test = computes _ _ _ _ it.invariant.1 known.predicate.ensures.value in
           let before = it.invariant.2 test computes parted in
-          by_bool (test x)
+          by_bol (test x)
             (λ e.
               went_up (λ y. test y ≡ false) list it.base (it.base + it.size) known.middle.result _ _
                 x before known.element-items.is (λ fails. cc only (e, fails)) (grind, grind))
@@ -254,12 +254,12 @@ third_party-bisection-loops-partition_point _ = record {
               went_down (λ y. test y ≡ false) list it.base (it.base + it.size) known.middle.result _
                 _ x (fails_later test list parted) before known.element-items.is e (grind, grind));
   returns-clause-splits = λ known test computes parted.
-      let it = known.loop-size in
+      let it = known.lop-size in
       let list = known.args.items.now in
       let x = known.element-items.value in
       let is_test = computes _ _ _ _ it.invariant.1 known.predicate-2.ensures.value in
       let narrowed = it.invariant.2 test computes parted in
-      by_bool (test x)
+      by_bol (test x)
         (λ e. (downward (λ y. test y ≡ true) list it.base _ x parted known.element-items.is e grind,
           λ i y later. narrowed.1 i y grind))
         λ e. (λ i _ earlier _. absurd (narrowed.0 x grind known.element-items.is e),
@@ -273,7 +273,7 @@ slice-search-impl-RefSlice-a-T-starts_with g = record {
   returns-then-len-len-clause-fits = λ known. grind lengths;
   returns-then-len-len = λ known.
       let needle = known.args.needle.now in
-      too_long g.T-PartialEq.eq needle (take (length needle) known.args.self.now) (grind lengths);
+      to_long g.T-PartialEq.eq needle (take (length needle) known.args.self.now) (grind lengths);
   split_at-front-requires = λ known. grind lengths;
   returns-clause-fits = λ known. grind lengths;
   returns = λ known. grind;
@@ -286,7 +286,7 @@ slice-search-impl-RefSlice-a-T-ends_with g = record {
   returns-then-len-needle_len = λ known.
       let needle = known.args.needle.now in
       let list = known.args.self.now in
-      too_long g.T-PartialEq.eq needle (drop (length list - length needle) list) (grind lengths);
+      to_long g.T-PartialEq.eq needle (drop (length list - length needle) list) (grind lengths);
   overflow_sub-back = λ known. omega;
   split_at-back-requires = λ known. grind lengths;
   returns-clause-fits = λ known. grind lengths;

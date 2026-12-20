@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Rattle.o3_interface.specs.Lowered use MirState, Points
 use Rattle.o3_rules.specs.Lemmas.Machine.Accesses
 from Rattle.o3_rules.specs.Lemmas.Reading.Following use
-    as_code, as_tree, at_fault, by_computing, by_silent_step, by_steps, in_loop, is_now, knowing,
+    as_code, as_tree, at_fault, by_computing, by_silent_step, by_steps, in_lop, is_now, knowing,
     later_again, later_still, still_settled, still_shows, unless_fault, unless_faults
 from Rattle.o3_tracking.specs.Known use Known, Scope, lending, with_loans
 from Rattle.o3_tracking.specs.Reading.Laws use Obeys
@@ -19,7 +19,7 @@ pub from Rattle.o3_tracking.specs.Reading.Statements use Idles
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, Loans
 from Rattle.o3_tracking.specs.Tracks use Tracks, either
 from Rattle.wide_run.specs.Run use Bytes
-from RattleDenotation.Context use as_bits, as_bool, has_type
+from RattleDenotation.Context use as_bits, as_bol, has_type
 from RattleDenotation.Denotation use
     Flow, after_block, after_iteration, and_then, exiting, normally, reserving, returning, run_arms,
     run_body
@@ -27,18 +27,18 @@ from RattleDenotation.Expressions use Locals, read
 use RattleDenotation.Operations
 from RattleDenotation.Operations use Call, Op, for_tables
 from RattleFunction.Operations use resumed
-from RattleInstances.Thread use chooses, reserves
+from RattleInstances.Thread use choses, reserves
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTrees.Node use choose, fin, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use
-    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, root-node, step-bind
+from RattleTrees.Node use chose, fin, op, ◌⊕◌
+from RattleTrees.Profs.Tree use
+    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, rot-node, step-bind
 from RattleTrees.Tree use Tree, iterate, node, pure, ◌>>=◌
 from native.List use get_or-append, get_or-append_right, length, length-append
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -56,7 +56,7 @@ further_out : (targets : List ℕ) (label depth : ℕ)
       × (target_at (targets ++ [ label ]) (suc depth) ≡ target_at targets depth)
 further_out targets label depth is_inside = grind (length-append, get_or-append)
 
--- A continuation stays good as the statement goes on.
+-- A continuation stays god as the statement goes on.
 pub continues_later :
     (it : Reader) (scope : Scope) (targets : List ℕ) {left : Flow → Loans}
     (points : Points it.call.mid) (rest : Flow → Computation) (to : it.Code) (first : Known)
@@ -231,25 +231,25 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {scope : Scope} {targets : List ℕ} {
   }
 
   -- The code builds no table here.
-  pub reserving_rule : (is_needed : Bool) (run : Running) {from to : it.Code}
+  pub reserving_rule : (is_needed : Bol) (run : Running) {from to : it.Code}
       → Passes it scope targets left run from to
       → Passes it scope targets left (λ locals. reserving is_needed for_tables (run locals)) from to
   reserving_rule false _ does = does
   reserving_rule true run does = record {
     runs = λ points rest known now settled continues.
-        let room = for_tables in
-        let waiting = op (inl (Operations.reserve room)) λ _. run known.locals >>= rest in
+        let rom = for_tables in
+        let waiting = op (inl (Operations.reserve rom)) λ _. run known.locals >>= rest in
         as_tree {now = now}
-          (node-bind (op (inl (Operations.reserve room)) λ _. run known.locals) rest)
+          (node-bind (op (inl (Operations.reserve rom)) λ _. run known.locals) rest)
           (record {
             goes = λ is_running.
                 (by_silent_step {it = it} {points = points} {now = now} {tree = node waiting}
                     (run known.locals >>= rest) (steady it settled).is_laid_out
-                    (rw (root-node waiting)
-                      (reserves room (λ _. run known.locals >>= rest) it.call.site.callers))
+                    (rw (rot-node waiting)
+                      (reserves rom (λ _. run known.locals >>= rest) it.call.site.callers))
                     λ later stepped.
                       let frames : later.frames ≡ now.frames =
-                        stepped.frames ∙ rw (is_running, root-node waiting) refl in
+                        stepped.frames ∙ rw (is_running, rot-node waiting) refl in
                       knowing _ (still_shows now later stepped.memory stepped.tables it) (
                         does.runs points rest known later
                           (still_settled now later stepped.memory stepped.tables it frames
@@ -307,26 +307,26 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {scope : Scope} {targets : List ℕ} {
 
   pub cond_rule :
       (condition : Mir.Operand) (on_true on_false : Mir.Body) {from first second to : it.Code}
-      → ((known : Known) (now : MirState) (flag : Bool)
+      → ((known : Known) (now : MirState) (flag : Bol)
           → it.IsSettled scope known now
-          → bind (read it.context known.locals condition) as_bool ≡ some flag
+          → bind (read it.context known.locals condition) as_bol ≡ some flag
           → Advances it scope known now from (cond flag first second))
       → Passes it scope targets left (run_body it.context (types it) on_true) first to
       → Passes it scope targets left (run_body it.context (types it) on_false) second to
       → Passes it scope targets left (run_reserved it (Mir.cond condition on_true on_false)) from to
   cond_rule condition on_true on_false {from} {first} {second} tests is_true is_false = record {
     runs = λ points rest known now settled continues.
-        let arm : Bool → Tree (Op ⊕ Call) Flow = λ b.
+        let arm : Bol → Tree (Op ⊕ Call) Flow = λ b.
           cond b (run_body it.context (types it) on_true known.locals)
             (run_body it.context (types it) on_false known.locals) in
-        let takes : (b : Bool)
+        let takes : (b : Bol)
             → Advances it scope known now from (cond b first second)
             → At it points (arm b >>= rest) now from (Shows it known now) =
           elim [
             | true ↦ λ goes. passes_after goes is_true continues
             | false ↦ λ goes. passes_after goes is_false continues
           ] in
-        unless_faults (bind (read it.context known.locals condition) as_bool) arm rest
+        unless_faults (bind (read it.context known.locals condition) as_bol) arm rest
           λ b found. takes b (tests known now b settled found);
   }
 
@@ -469,7 +469,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ {scope : Sc
               refl);
   }
 
--- The loop's head has these loans.
+-- The lop's head has these loans.
 abbrev pub turning : (head : Loans) (left : Flow → Loans) → Flow → Loans
 turning head left flow = elim (after_iteration flow) [ inl _ ↦ head | inr out ↦ left out ]
 
@@ -506,16 +506,16 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (targets : List ℕ) (
         → At it (either points head) (next (inl known.locals)) now code (Shows it known now)
     repeats code known now goes is_later settled =
         let again_tree = iterate turn known.locals >>= rest in
-        let ticking = choose (fin 0) λ _. again_tree in
+        let ticking = chose (fin 0) λ _. again_tree in
         as_tree {it = it} {now = now} (step-bind (iterate turn known.locals) rest) (record {
           goes = λ is_running.
               Accesses.by_step it.call (resumed again_tree it.call.site.callers)
                 (steady it settled).is_laid_out
-                (rw (is_running, root-node ticking)
-                  (chooses (fin 0) (λ _. again_tree) it.call.site.callers (0, omega)))
+                (rw (is_running, rot-node ticking)
+                  (choses (fin 0) (λ _. again_tree) it.call.site.callers (0, omega)))
                 λ later stepped.
                   let frames : later.frames ≡ now.frames =
-                    stepped.frames ∙ rw (is_running, root-node ticking) refl in
+                    stepped.frames ∙ rw (is_running, rot-node ticking) refl in
                   let point : AtHead later = record {
                     known = known;
                     is_later = record {
@@ -559,13 +559,13 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (targets : List ℕ) (
             | exiting (suc out) locals ↦ λ code last later is_later is_settled leaves.
                 let outer = further_out targets start out leaves.1 in
                 as_tree (pure-bind (exiting out locals) rest) (
-                  in_loop head (
+                  in_lop head (
                     continues (exiting out locals) code last later
                       (later_again point.is_later is_later) is_settled
                       (leaves.0, outer.0, rw outer.1 at leaves.2)))
             | returning value ↦ λ code last later is_later is_settled leaves.
                 as_tree (pure-bind (returning value) rest) (
-                  in_loop head (
+                  in_lop head (
                     continues (returning value) code last later
                       (later_again point.is_later is_later) is_settled leaves))
           ] in
@@ -580,11 +580,11 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (targets : List ℕ) (
               as_tree (pure-bind (after_iteration flow) next)
                 (leaving flow code last later is_later is_settled leaves))
 
-  pub passes_from_top : Passes it scope targets left (run_reserved it (Mir.loop body)) top to
+  pub passes_from_top : Passes it scope targets left (run_reserved it (Mir.lop body)) top to
   passes_from_top = record {
     runs = λ points rest known now settled continues. record {
       goes = λ is_running.
-          Tracks.by_loop (head points rest known now continues)
+          Tracks.by_lop (head points rest known now continues)
             (record {
               known = known;
               is_later = is_now;
@@ -597,14 +597,14 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (targets : List ℕ) (
     };
   }
 
-pub loop_from_top :
+pub lop_from_top :
     (it : Reader) ⦃laws : Obeys it⦄ ⦃forgets : it.Forgets⦄ (scope : Scope) (targets : List ℕ)
     (body : Mir.Body) (start : ℕ) (top bottom to : it.Code)
     → Lands it scope start top
     → DoesBody it scope (targets ++ [ start ]) body top bottom
     → GoesTo it scope bottom top
-    → DoesStatement it scope targets (Mir.loop body) top to
-loop_from_top it scope targets body start top bottom to is_top is_body =
+    → DoesStatement it scope targets (Mir.lop body) top to
+lop_from_top it scope targets body start top bottom to is_top is_body =
     passes_from_top it scope targets _ body start top bottom to is_top
       (leaving_fewer _ (λ flow _ _ _. same_loans flow) is_body)
   where

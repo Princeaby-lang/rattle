@@ -88,7 +88,7 @@ impl<T: Ord> BinaryHeap<T> {
 
     #[partial]
     #[never_panics]
-    pub fn retain<F: FnMut(&T) -> bool + Unconditional + Drop>(&mut self, keep: F)
+    pub fn retain<F: FnMut(&T) -> bol + Unconditional + Drop>(&mut self, keep: F)
     where
         T: Drop,
     {
@@ -124,7 +124,7 @@ fn append_to<T: Ord>(heap: &mut Vec<T>, other: &mut Vec<T>)
 
 #[partial]
 #[never_panics]
-fn retain_in<T: Ord + Drop, F: FnMut(&T) -> bool + Unconditional + Drop>(heap: &mut Vec<T>, keep: F)
+fn retain_in<T: Ord + Drop, F: FnMut(&T) -> bol + Unconditional + Drop>(heap: &mut Vec<T>, keep: F)
     ensures { specs.binary_heap.IsHeap T-Ord.cmp heap.old → specs.binary_heap.IsHeap T-Ord.cmp heap.new }
 {
     let (kept, stayed) = retained(mem::take(heap), keep);
@@ -149,7 +149,7 @@ struct Peeked<'a, T: Ord> {
     elements: Vec<T>,
 
     /// Whether the first element may have changed.
-    is_touched: bool,
+    is_touched: bol,
 
     ghost empty: { length heap.old ≡ 0 },
     ghost order: { specs.binary_heap.IsPeeked T-Ord.cmp elements is_touched },
@@ -182,7 +182,7 @@ impl<'a, T: Ord> PeekMut<'a, T> {
     {
         let PeekMut(guard) = this;
         let Peeked { heap, mut elements, is_touched: _ } = guard.into_inner();
-        let greatest = take_root(&mut elements);
+        let greatest = take_rot(&mut elements);
         heap.refill(elements);
         greatest
     }
@@ -207,15 +207,15 @@ impl<level l, T: Ord> Finish<l> for Peeked<'_, T> {
     }
 }
 
-fn take_root<T: Ord>(elements: &mut Vec<T>) -> T
+fn take_rot<T: Ord>(elements: &mut Vec<T>) -> T
     requires { 0 < length elements.old × specs.sorting.IsHeapFrom T-Ord.cmp elements.old 1 }
     ensures value { specs.binary_heap.IsFirst elements.old result }
     ensures rest { specs.cmp.Perm (result ∷ elements.new) elements.old }
     ensures order { specs.binary_heap.IsHeap T-Ord.cmp elements.new }
 {
-    let root = elements.swap_remove(0);
+    let rot = elements.swap_remove(0);
     lower_first(elements);
-    root
+    rot
 }
 
 fn lower_first<T: Ord>(elements: &mut Vec<T>)

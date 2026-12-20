@@ -18,8 +18,8 @@ from RattleChecker.Goals.Constants {𝓁} use
     put_first, read_fields, readers_at, reference_reader, same_model, scalar_reader, slice_reader,
     static_model, targets_from, tested_reader
 from RattleChecker.Operators {𝓁} use is_a_char
-from RattleChecker.Proofs.Operators {𝓁} use tested_char
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleChecker.Profs.Operators {𝓁} use tested_char
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleContracts.Threads.Start {𝓁} use HasStatic, the_static
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Linking.Constant {𝓁} use
@@ -46,7 +46,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own, shared
 from RattleOwnership.Model use Model, listed, nil, number, pair
 from RattleOwnership.Name {𝓁} use Name, a_witness, args, concrete_of, datum, nothing
 from RattleOwnership.Place {𝓁} use points, remainder
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use decode_list, reference, scalar_model, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -66,32 +66,32 @@ from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc', first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleStatements.Linking.Finding {𝓁} use IfFound, found_keyed, keyed
 from RattleStatements.ReadOnly {𝓁} use AreValuesIn, IsValueIn, read_only_points
 from RattleTypes.Builtin.Chars {𝓁} use IsCharModel, char_freezes, char_in
 from RattleTypes.Builtin.Frozen {𝓁} use
-    alive_forever, forever, frozen_ref, readable_for_good, scalar_freezes
+    alive_forever, forever, frozen_ref, readable_for_god, scalar_freezes
 from RattleTypes.Builtin.Owned {𝓁} use data_pack, is_variant, scalar_in, spread_typed, typed_values
 from RattleTypes.Builtin.Shared {𝓁} use ref_in
 from RattleTypes.Observing use observed_always
 from RattleTypes.Rules.Ownership {𝓁} use pack, pack_shared_elastic
 from RattleTypes.Slice {𝓁} use HasSlices
-from RattleTypes.Slice.Arrays {𝓁} use array_declared, array_variant, look_array, struct_frozen
+from RattleTypes.Slice.Arrays {𝓁} use array_declared, array_variant, lok_array, struct_frozen
 from RattleTypes.Slice.Elements {𝓁} use listed_length
 from RattleTypes.Slice.References {𝓁} use ref_slice_in
 from RattleTyping.Givens {𝓁} use Givens, by_use, find_use, key_of_use
 from RattleTyping.Holders.Data {𝓁} use Datatype, IsDeclared
-from RattleTyping.Proofs.Constants {𝓁} use is_repeat
+from RattleTyping.Profs.Constants {𝓁} use is_repeat
 from RattleTyping.Rules.Elements.Repeats {𝓁} use decode_repeated, repeated_model
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, replicate
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -147,7 +147,7 @@ raised_before [] _ _ rest = rest
 raised_before (_ ∷ others) Rest each rest =
     (record { lower = each.0 }, raised_before others Rest each.1 rest)
 
-are_copies : (is_short : Bool) (count : ℕ) (m : Model) → repeat count m ≡ copies_of is_short count m
+are_copies : (is_short : Bol) (count : ℕ) (m : Model) → repeat count m ≡ copies_of is_short count m
 are_copies true _ _ = refl
 are_copies false count m = sym (is_repeat count m)
 
@@ -160,7 +160,7 @@ on_any_target : (target : Target) (ty : Ty) (bits : ℕ) (v : Value)
     → scalar_with target ty bits ≡ v
     → scalar_model v ≡ scalar_reader.read (scalar_constant ty bits)
 on_any_target target Ty.isize bits _ e =
-    let read = λ (on : Target) (b : Bool).
+    let read = λ (on : Target) (b : Bol).
       scalar_model
         (cond b (Value.int (signed_word on) (pos bits)) (Value.int i64 (from_bits i64 bits))) in
     ap scalar_model (sym e) ∙ elim (ltb bits (2 ^ 31)) as (λ b. read target b ≡ read x86_64 b) [
@@ -412,13 +412,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
           fields_shared t (half q) fields rs ks (values_in v) (λ i. field_pointer c n i p)
             (remainder c (half q) p n) each e is_value.1)
       update [ "tag" ] [ "tag" ]
-          (readable_for_good (λ r. fatom (has_variant c r p n)) (half (half q)))
+          (readable_for_god (λ r. fatom (has_variant c r p n)) (half (half q)))
       update [ "padding" ] [ "padding" ]
-          (readable_for_good (λ r. fatom (has_remainder c r p n)) (half q))
+          (readable_for_god (λ r. fatom (has_remainder c r p n)) (half q))
       let a = args (datum (a_witness c)) variants
       let m = variant n (read_fields rs ks)
       have [ "padding", "tag", "fields" ] [ "lent" ] (
-          mono (choosing _ (is_listed, refl, it.0) itself) itself
+          mono (chosing _ (is_listed, refl, it.0) itself) itself
           ⨾ same (mean ((data_type a).lent [] m p)))
       update [ "lent" ] [ "shared" ] (pack_shared_elastic emp B.structs c a [] m p is_place)
       finish [ "thread", "shared" ] itself
@@ -433,7 +433,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {E : Witnesses
       let it = variant_read later others n each.1 (grind only e) in (grind only it.0, it.1)
   variant_read _ (_ ∷ _) _ clash _ = absurd clash.0
 
-  reads_tested : {d : Datatype} (all : List (List ConstantReader)) (test : Model → Bool)
+  reads_tested : {d : Datatype} (all : List (List ConstantReader)) (test : Model → Bol)
       → IsDeclared d
       → ((m : Model) → test m ≡ true → (π : Ends) → d.IsValid m π)
       → VariantsReadAs d.variants all
@@ -672,7 +672,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 is_typed
               ▸ entailed (
                   mono itself (
-                    choosing _
+                    chosing _
                       (variant 0 ms, (listed_length ms (as_many r count ks.0 ks.1).1, refl)) itself
                     ⨾ pack (listed ms) v slices.arrays c (array_arguments T count)
                     ⨾ along (λ m. own (Array T count) m v) ks.3))
@@ -705,7 +705,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                       e t p is_value.1.1)
                 have [] [ "alive" ] alive_forever
                 update [ "array", "alive" ] [ "elements", "_" ]
-                    (look_array ⦃A = slices⦄ T count forever m p ⊑_static)
+                    (lok_array ⦃A = slices⦄ T count forever m p ⊑_static)
                 _ ← obtain "elements" itself
                 have [ "elements" ] [ "owned" ] (
                     along (λ w. mean (fshared_slice T [] p (number_in w) m)) (is_value.1.2.1 refl)
@@ -721,8 +721,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             is_typed ← learn [ "place" ] (points_typed c q p v)
             is_place ← learn [ "place" ] (points_place c q p v)
             update [ "thread" ] [ "thread", "owned" ] (owns k v t e is_value is_typed)
-            update [ "place" ] [ "place" ] (readable_for_good (λ r. fpoints c r p v) q)
+            update [ "place" ] [ "place" ] (readable_for_god (λ r. fpoints c r p v) q)
             have [ "place", "owned" ] [ "lent" ]
-                (choosing _ v itself ⨾ same (mean ((ref_slice_type a).lent [] m p)))
+                (chosing _ v itself ⨾ same (mean ((ref_slice_type a).lent [] m p)))
             update [ "lent" ] [ "shared" ] (pack_shared_elastic emp slices.refs c a [] m p is_place)
             finish [ "thread", "shared" ] itself

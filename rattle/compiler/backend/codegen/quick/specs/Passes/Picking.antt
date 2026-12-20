@@ -10,14 +10,14 @@ from Rattle.flat_ir.specs.Operators use widened
 from Rattle.flat_ir.specs.Program use
     IsOperand, Program, is_among, is_jump_to, is_label, is_valid, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
-abbrev pub is_copied : Kind → Bool
+abbrev pub is_copied : Kind → Bol
 is_copied Kind.Get = true
 is_copied Kind.Address = true
 is_copied Kind.Alu = true
@@ -27,7 +27,7 @@ is_copied Kind.Compare = true
 is_copied _ = false
 
 -- All bytes of its result are known.
-abbrev pub is_whole : Op → Bool
+abbrev pub is_whole : Op → Bol
 is_whole op = elim op.kind [
   | Kind.Constant ↦ true
   | Kind.Address ↦ true
@@ -77,8 +77,8 @@ mod _ (old : Program) (start : ℕ) where
 
 mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : ℕ) where
   -- The value that the variable gets. A `Set` and a `Jump` follow it.
-  abbrev pub root : ℕ
-  root = base all start + (all.len start - 3)
+  abbrev pub rot : ℕ
+  rot = base all start + (all.len start - 3)
 
   abbrev pub made : (name : ℕ) → Op
   made name = all.op start (name - base all start)
@@ -148,7 +148,7 @@ mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : �
     -- The variable has its value, or keeps the one that it had.
     abbrev pub IsSettled : (aim : ℕ) → Type 0
     IsSettled aim =
-        (aim ≡ 0) ⊎ IsMade root aim × ((made aim).kind ≡ Kind.Get) × ((made aim).c ≡ span.variable)
+        (aim ≡ 0) ⊎ IsMade rot aim × ((made aim).kind ≡ Kind.Get) × ((made aim).c ≡ span.variable)
 
     abbrev pub Falls : (position aim : ℕ) → Type 0
     Falls position aim =
@@ -165,7 +165,7 @@ mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : �
     abbrev pub IsCopy : (position : ℕ) → Op → Type 0
     IsCopy position op =
         let new = made (span.twin position) in
-        ((op.class ≤ 8) × ¬ (span.aim position ≡ 0) × IsMade root (span.twin position))
+        ((op.class ≤ 8) × ¬ (span.aim position ≡ 0) × IsMade rot (span.twin position))
         × (new ≡ record op { a = new.a; b = new.b; class = new.class })
         × (MayRename op.a new.a × MayRename op.b new.b)
         × ((0 < last position) × (last position < span.end))
@@ -188,10 +188,10 @@ mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : �
           × ((select.x / 16 ≡ 1) × IsNumberOf op.b select
               ⊎ ¬ (select.x / 16 ≡ 1) × Renames op.b (right_of select))
 
-    abbrev pub Chooses : (position : ℕ) → Op → Type 0
-    Chooses position op =
+    abbrev pub Choses : (position : ℕ) → Op → Type 0
+    Choses position op =
         let select = made (span.aim position) in
-        (IsMade (suc root) (span.aim position) × (select.kind ≡ Kind.Select))
+        (IsMade (suc rot) (span.aim position) × (select.kind ≡ Kind.Select))
         × Opposes select op
         × Falls position select.a
         × Hops position op.c select.b
@@ -201,12 +201,12 @@ mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : �
     IsStepAs position _ Kind.Nothing = Falls position (span.aim position)
     IsStepAs position op Kind.Label = ¬ (op.c ≡ span.out) × Falls position (span.aim position)
     IsStepAs position op Kind.Constant =
-        (IsMade root (span.twin position) × (made (span.twin position) ≡ op))
+        (IsMade rot (span.twin position) × (made (span.twin position) ≡ op))
         × Falls position (span.aim position)
     IsStepAs position op Kind.Set =
         (op.c ≡ span.variable) × Renames op.a (span.aim position) × Falls position 0
     IsStepAs position op Kind.Jump = Hops position op.c (span.aim position)
-    IsStepAs position op Kind.Branch = Chooses position op
+    IsStepAs position op Kind.Branch = Choses position op
     IsStepAs position op kind =
         (is_copied kind ≡ true) × IsCopy position op × Falls position (span.aim position)
 
@@ -215,18 +215,18 @@ mod _ (old : Program) (all : Searches) (last : (index : ℕ) → ℕ) (start : �
 
     abbrev pub EndsWell : Type 0
     EndsWell =
-        let select = made root in
+        let select = made rot in
         ((select.kind ≡ Kind.Select) × (is_valid select ≡ true) × (select.class ≡ 8))
-        × (Names root select.a × Names root select.b × CanTest root select)
-        × (made (root + 1) ≡ record nothing { kind = Kind.Set; a = root; c = span.variable })
-        × (made (root + 2) ≡ record nothing { kind = Kind.Jump; c = span.out })
+        × (Names rot select.a × Names rot select.b × CanTest rot select)
+        × (made (rot + 1) ≡ record nothing { kind = Kind.Set; a = rot; c = span.variable })
+        × (made (rot + 2) ≡ record nothing { kind = Kind.Jump; c = span.out })
         × ((old.is_float span.variable ≡ false) × (span.variable < 2 ^ 32) × (span.out < 2 ^ 32))
 
   pub record IsPick : Type 0 where
     pub span : Span
-    pub starts : (kind_at old start ≡ Kind.Branch) × (span.aim start ≡ root) × (3 < all.len start)
+    pub starts : (kind_at old start ≡ Kind.Branch) × (span.aim start ≡ rot) × (3 < all.len start)
     pub is_inside : (start < span.end) × (span.end ≤ length old.ops)
-    pub are_safe : (name : ℕ) → IsMade root name → IsSafe name
+    pub are_safe : (name : ℕ) → IsMade rot name → IsSafe name
     pub ends : EndsWell span
     pub are_steps : (position : ℕ) → start ≤ position → position < span.end → IsStep span position
     pub leaves :

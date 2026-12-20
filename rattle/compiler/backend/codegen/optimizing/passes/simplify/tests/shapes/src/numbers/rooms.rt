@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-// A test for room ahead of a push's own test, which the way with room then skips.
+// A test for rom ahead of a push's own test, which the way with rom then skips.
 use crate::Run;
 use crate::lines::{at, bin, branch, done, jump, load, local, open, store, words};
 use ids::{ENTRY, FnId, Label};
@@ -24,18 +24,18 @@ fn call(f: &mut Func) {
     build::push(f, call);
 }
 
-/// Makes room if the capped capacity is below the length and one, then pushes. With `told`, the
+/// Makes rom if the capped capacity is below the length and one, then pushes. With `told`, the
 /// sum is known not to wrap.
-fn pushes(f: &mut Func, told: bool) {
+fn pushes(f: &mut Func, told: bol) {
     let entry = open(f, 1);
-    let (len, room, capped, next) = (local(f), local(f), local(f), local(f));
+    let (len, rom, capped, next) = (local(f), local(f), local(f), local(f));
     let (flag, kept) = (local(f), local(f));
     let (make, push, grow) = (build::label(f), build::label(f), build::label(f));
     let put = build::label(f);
     load(f, Width::W64, len, at(LIST, 16));
-    load(f, Width::W64, room, at(LIST, 8));
-    let test = words(Cond::Ugt, room, imm(MOST));
-    let (dst, yes, no) = (capped, imm(MOST), reg(room));
+    load(f, Width::W64, rom, at(LIST, 8));
+    let test = words(Cond::Ugt, rom, imm(MOST));
+    let (dst, yes, no) = (capped, imm(MOST), reg(rom));
     build::push(f, Inst::Select { test, dst, yes, no });
     bin(f, BinOp::Add, next, reg(len), imm(1));
     if told {
@@ -50,8 +50,8 @@ fn pushes(f: &mut Func, told: bool) {
     jump(f, make, push);
     build::start(f, push);
     load(f, Width::W64, len, at(LIST, 16));
-    load(f, Width::W64, room, at(LIST, 8));
-    branch(f, push, words(Cond::Eq, len, reg(room)), grow, put);
+    load(f, Width::W64, rom, at(LIST, 8));
+    branch(f, push, words(Cond::Eq, len, reg(rom)), grow, put);
     build::start(f, grow);
     call(f);
     jump(f, grow, put);
@@ -61,7 +61,7 @@ fn pushes(f: &mut Func, told: bool) {
     done(f, put);
 }
 
-fn returns(f: &Func, from: Label) -> bool {
+fn returns(f: &Func, from: Label) -> bol {
     let mut at = from;
     for _ in 0..4 {
         match f.blocks[at.id as usize].term {
@@ -74,7 +74,7 @@ fn returns(f: &Func, from: Label) -> bool {
 }
 
 /// Whether a way from the first test returns with no other.
-fn tests_once(f: &Func) -> bool {
+fn tests_once(f: &Func) -> bol {
     match f.blocks[ENTRY.id as usize].term {
         Term::Branch { yes, no, .. } => returns(f, yes) || returns(f, no),
         _ => false,

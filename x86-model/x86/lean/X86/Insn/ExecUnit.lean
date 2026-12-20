@@ -21,7 +21,7 @@ inductive ExecUnit
   | mmx
   | simd (encoding : Encoding)
   /-- Naming a register twice gives #UD, before or after the other faults. -/
-  | simdDistinct (encoding : Encoding) (repeated : Bool)
+  | simdDistinct (encoding : Encoding) (repeated : Bol)
   | sseAndMmx
   /-- MMX counts as used under `choice`. -/
   | sseAndMmxIf (choice : Choice)
@@ -81,7 +81,7 @@ def OrMmx.unit {α : Type} (encoding : α → Encoding) : OrMmx α → ExecUnit
   | .mmx _ _ => .mmx
   | .vec v => .simd (encoding v)
 
-def Operands.sharesDst (v : Operands) : Bool := v.left == v.dst || v.right.names v.dst
+def Operands.sharesDst (v : Operands) : Bol := v.left == v.dst || v.right.names v.dst
 
 def MmxMove.unit : MmxMove → ExecUnit
   | .movq2dq _ _ | .movdq2q _ _ => .sseAndMmx

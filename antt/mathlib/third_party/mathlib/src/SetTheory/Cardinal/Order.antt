@@ -1,6 +1,6 @@
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Johannes Hölzl, Mario Carneiro, Floris van Doorn
+-- Authors: Johannes Hölzl, Mario Carneiro, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Order on cardinal numbers
@@ -94,7 +94,7 @@ use mathlib.Core.Wf.WellFounded
 from mathlib.Data.Finset.Card use ♯◌
 from mathlib.Data.Finset.Defs use Finset, Finset-set_like-coe, Finset-set_like-sort
 from mathlib.Data.Fintype.Basic use Fin-fintype, ULift-fintype
-from mathlib.Data.Fintype.Defs use Bool-fintype, Fintype
+from mathlib.Data.Fintype.Defs use Bol-fintype, Fintype
 from mathlib.Data.Fintype.Option use Option-fintype
 from mathlib.Data.Fintype.Sets use Finset-Subtype-fintype, Prop-fintype
 from mathlib.Data.Nat.Basic use Nat-preorder
@@ -151,7 +151,7 @@ from mathlib.Order.SetNotation use ⨆◌
 from mathlib.Order.SuccPred.Basic use SuccOrder
 use mathlib.Order.SuccPred.Basic.SuccOrder
 from mathlib.Prelude.Base use
-    Accᵖ, Bool, Coded, El, El-reads, Enc, Fin, Le, Mere, Nonempty, Nonemptyᵖ, Option, Subtype, U,
+    Accᵖ, Bol, Coded, El, El-reads, Enc, Fin, Le, Mere, Nonempty, Nonemptyᵖ, Option, Subtype, U,
     ap, ap₂, by_em, by_prf, code_of, dec, enc, fun_ext⁻, in_all, in_and, in_eq, in_ex, in_exists,
     in_false, in_not, in_or, in_refl, law, le_of_eq_of_le, max, min, nonempty_elim, obtain, or_elim,
     out_eq, out_ex, out_false, out_not, propext, quot_ind, recode, refl, subst, suc, suppose_not,
@@ -181,7 +181,7 @@ pub mod Cardinal where
       lift, map, map₂, mk, of_nat, prod, sum
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec, prop_decidable
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec, prop_decidable
 pub mod Embedding where
   pub from mathlib.Logic.Embedding.Basic.Embedding use
       arrow_congr_left, arrow_congr_right, coded, congr, injective, of_is_empty, of_surjective,
@@ -270,7 +270,7 @@ mod WellFoundedLt where
       conditionally_complete_linear_order_bot
   pub from mathlib.Order.RelClasses.WellFoundedLt use to_well_founded_relation
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Order.Monoid.Unbundled.Basic use add_left_mono, add_right_mono
   pub from mathlib.Prelude.Base use mere
 
@@ -662,9 +662,9 @@ pub mod Cardinal where
             λ β. let instance cβ = β.coded in mk_congr (Equiv.prod_comm α.carrier β.carrier));
   }
 
-  pub mk-Bool : ♯ᶜ Bool ≡ # 2
+  pub mk-Bol : ♯ᶜ Bol ≡ # 2
   unfolding Finset.card Finset.univ Fintype.card Multiset.card Multiset.cons Multiset.zero
-  mk-Bool = mk-Fintype Bool
+  mk-Bol = mk-Fintype Bol
 
   pub mk-Prop : ♯ᶜ Ω ≡ # 2
   unfolding Finset.card Finset.univ Fintype.card Multiset.card Multiset.cons Multiset.zero
@@ -766,8 +766,8 @@ pub mod Cardinal where
             in_all λ hh.
               unfold mk Quotient.mk ◌≤ᵖ◌ in nonempty_elim hh (t ⦃cα = α.coded⦄ ⦃cβ = β.coded⦄))
           ⬝ h⦄
-        (λ a b. le_trans (ge_of_eq (zero-add a)) (Monotone.unfold Root.add_left_mono _ _ bot-le))
-        λ a b. le_trans (ge_of_eq (add-zero a)) (Monotone.unfold Root.add_right_mono _ _ bot-le)
+        (λ a b. le_trans (ge_of_eq (zero-add a)) (Monotone.unfold Rot.add_left_mono _ _ bot-le))
+        λ a b. le_trans (ge_of_eq (add-zero a)) (Monotone.unfold Rot.add_right_mono _ _ bot-le)
     where
       t : {α β : Type ℓ} ⦃cα : Coded α⦄ ⦃cβ : Coded β⦄ (f : α ↪ β) → El (∃ᵖ λ z. ♯ᶜ β ≡ᵖ ♯ᶜ α + z)
       t f =
@@ -976,7 +976,7 @@ pub mod Cardinal where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {ℓ} : {c : Cardinal {ℓ}} → Mere (IsStrongLimit c)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ} : {c : Cardinal {ℓ}} (ne_zero : c ≢ 𝟘) (is_strong_prelimit : IsStrongPrelimit c)
         → IsStrongLimit c
@@ -1134,7 +1134,7 @@ pub from Cardinal.IsStrongLimit use
 pub mod Nonempty where
   pub Embedding_to_Cardinal {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → Nonempty (α ↪ Cardinal {ℓ})
   unfolding Surjectiveᵖ
-  Embedding_to_Cardinal {α} = Root.Or.resolve_left (Embedding.total Cardinal α) λ h. out_false (
+  Embedding_to_Cardinal {α} = Rot.Or.resolve_left (Embedding.total Cardinal α) λ h. out_false (
       cases_on h λ e.
         let g = Function.inv_fun e.to_fun in
         let s = Function.inv_fun-Surjective e.inj'' in
@@ -1222,9 +1222,9 @@ pub mod Cardinal where
                 suppose_not λ m. n (∣ (b, in_all λ a. in_not λ e. m (∣ (a, out_eq e) ∣₁)) ∣₁)))) in
         obtain
           (Surjective.unfold (Function.inv_fun-Surjective F.inj'')
-            λ j. Classical.choose {p = P j} (in_exists (hc j)))
+            λ j. Classical.chose {p = P j} (in_exists (hc j)))
           λ p e.
-            out_not (Classical.choose_spec {p = P p.fst} (in_exists (hc p.fst)) ⬝ p.snd)
+            out_not (Classical.chose_spec {p = P p.fst} (in_exists (hc p.fst)) ⬝ p.snd)
               (in_eq (fun_ext⁻ e p.fst))
       where
         ne1 : (i : ι) → Nonempty (Quotient.out {s = is_equivalent} (g i)).carrier

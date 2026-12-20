@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Wp
+public import X86Demo.ProfInfra.Wp
 
 /-! An invariant that holds until the process ends gives `Defined`, `Always` and `Partial`. -/
 

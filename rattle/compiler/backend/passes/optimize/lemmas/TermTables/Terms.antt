@@ -24,24 +24,24 @@ from RattleDenotation.Expressions use holds_of, method_of, read_known
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Layout use layout_of, shape_of
 from RattleLanguage.Options use all, bind, is_some, is_some as the-Option-is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use All, bind_found
+from RattleLanguage.Profs.Options use All, bind_found
 from RattleLanguage.Syntax use Generics, Impl, Term, Ty, TypeDefinition, generic, known
 from RattleLanguage.Target use Target, x86_64
 from RattleLanguage.Types use
     Concrete, Environment, a_const, add_terms, concrete_type, environment_by, fits_usize, from_args,
-    instantiate, lookup, part_of, to_args, variants_of, witness_of
+    instantiate, lokup, part_of, to_args, variants_of, witness_of
 from RattleLanguage.Value use Callee
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Quantifiers use All as Listed-All
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
 from native.List use get_elem?, get_elem? as slice_get, get_or, length
-from std.Bool use Bool, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 use std.Option as maybe
 from std.Option use Option, none, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- A loop has looked up the items that it has taken, given those that are left.
+-- A lop has loked up the items that it has taken, given those that are left.
 abbrev pub FoundUpTo : {A : Type 0}
     → (A → maybe.Option Concrete)
     → (ℕ → maybe.Option Concrete)
@@ -180,7 +180,7 @@ fits_word _ p n small =
     (λ i. only_if (fits_usize (p i) n) (a_const n))
     ∙ ap (λ b. only_if b (a_const n))
         ((λ i. ltb n 0x100000000 || (ltb-eq-true_iff n (2 ^ 64)).1 small i)
-          ∙ std.Bool.or-true (ltb n 0x100000000))
+          ∙ std.Bol.or-true (ltb n 0x100000000))
 
 mod _ {A : Type 0} (f : A → maybe.Option Concrete) (value : ℕ → maybe.Option Concrete)
     (whole : List A) (terms : List ℕ) where
@@ -222,7 +222,7 @@ each_at {B} f (first ∷ rest) results p =
 mod _ (c : Context) where
   pub term_at : (terms : List ℕ) (index : ℕ) {term : ℕ}
       → get_elem? terms index ≡ some term
-      → lookup (map (value_of c) terms) index ≡ value_of c term
+      → lokup (map (value_of c) terms) index ≡ value_of c term
   term_at terms index p =
       ap (λ it. bind it λ found. found)
         (get_elem?-map (value_of c) terms index ∙ λ k. bind (p k) λ t. some (value_of c t))
@@ -230,7 +230,7 @@ mod _ (c : Context) where
   pub finds_at : (terms : List (Option ℕ)) (values : Environment)
       → FindsEach c terms values
       → (index : ℕ) {term : Option ℕ} → slice_get terms index ≡ Some term
-      → Finds c term (lookup values index)
+      → Finds c term (lokup values index)
   finds_at [] _ _ _ p = cc
   finds_at (_ ∷ _) [] h _ _ = absurd h
   finds_at (first ∷ _) (value ∷ _) h zero {term} p =
@@ -428,16 +428,16 @@ mod _ (c : Context) where
           ≡ some values
         → get_elem? impl.parts index ≡ some position
         → bind (value_of c term) (λ it. part_of c.declarations (suc depth) it index)
-          ≡ lookup values position
+          ≡ lokup values position
     part_is impl depth index {values} (id, is_impl, declared) p q =
         let with_impl = λ (it : Impl) (own : List Concrete).
           bind (environment_by c.declarations.target (parts_within c depth) it.generics own)
-            λ e. bind (get_elem? it.parts index) (lookup e) in
+            λ e. bind (get_elem? it.parts index) (lokup e) in
         (λ i.
           bind ((means.is_made ∙ λ k. made c (is_impl k) means.values) i)
             λ it. part_of c.declarations (suc depth) it index)
         ∙ (λ i. bind (declared i) λ it. with_impl it (from_args-to_args means.values i))
-        ∙ λ i. bind (p i) λ e. bind (q i) (lookup e)
+        ∙ λ i. bind (p i) λ e. bind (q i) (lokup e)
 
     pub method_is :
         (impl : Impl) (trait index : ℕ) {entry : ℕ × List ℕ} {values : Environment}
@@ -446,12 +446,12 @@ mod _ (c : Context) where
         → impl.trait ≡ trait
         → instantiate c.declarations impl.generics means.values ≡ some values
         → get_elem? impl.methods index ≡ some entry
-        → traverse (lookup values) entry.1 ≡ first
+        → traverse (lokup values) entry.1 ≡ first
         → (more : List Concrete)
         → bind (value_of c term) (λ it. method_of c.declarations it trait index more)
           ≡ bind first λ own. some (record { id = entry.0; generic_args = own ++ more })
     method_is impl trait index {entry} (id, is_impl, declared) same p q r more =
-        let with_entry = λ (b : Bool) (it : ℕ × List ℕ) (own : List Concrete).
+        let with_entry = λ (b : Bol) (it : ℕ × List ℕ) (own : List Concrete).
           only_if {A = Callee} b (record { id = it.0; generic_args = own ++ more }) in
         (λ i.
           bind ((means.is_made ∙ λ k. made c (is_impl k) means.values) i)
@@ -459,9 +459,9 @@ mod _ (c : Context) where
         ∙ (λ i. bind (declared i) λ it.
             bind (instantiate c.declarations it.generics (from_args-to_args means.values i)) λ e.
               bind (get_elem? it.methods index)
-                λ m. bind (traverse (lookup e) m.1) (with_entry (eqb it.trait trait) m))
+                λ m. bind (traverse (lokup e) m.1) (with_entry (eqb it.trait trait) m))
         ∙ (λ i. bind (p i) λ e. bind (q i) λ m.
-            bind (traverse (lookup e) m.1)
+            bind (traverse (lokup e) m.1)
               (with_entry ((eqb-eq-true_iff impl.trait trait).1 same i) m))
         ∙ λ i. bind (r i) (with_entry true entry)
 

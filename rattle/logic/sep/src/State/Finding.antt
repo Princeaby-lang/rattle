@@ -12,7 +12,7 @@ from RattleAssertions.Shares use Piece, half, whole
 from RattleDenotation.Operations use find_thread_local
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Syntax use StaticId
-from RattleLanguage.Types use Declarations, lookup
+from RattleLanguage.Types use Declarations, lokup
 from RattleLanguage.Value use BlockId, Pointer, byte, no_provenance
 from RattleMachine.History use History
 from RattleMachine.World use World, perform
@@ -32,13 +32,13 @@ from RattleSep.State.Allocating {𝓁} use
 from RattleSep.State.Blocks {𝓁} use block_access, described
 from RattleSep.State.Spans {𝓁} use bytes_close
 from RattleSep.State.Steps {𝓁} use heap_step, stepped
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assoc', at_join, at_mono, both_objective, drop_emp, first,
     itself, mono, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use located
 from RattleTriples.Memory {𝓁} use
     Machine, ThreadLocal, allocation, beside_allocations, bytes_at, in_use, local_allocation,
@@ -48,22 +48,22 @@ from RattleTriples.State.Blocks {𝓁} use
     Complete, Labels, StaticsPlaced, label_by, label_of, lasting_state, local_in, local_with,
     locals_state
 from RattleTriples.State.Bytes {𝓁} use shape_of, shapes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub find_block_cases : (test : Block → Bool) (n : ℕ) (memory : Memory)
+pub find_block_cases : (test : Block → Bol) (n : ℕ) (memory : Memory)
     → ((find_block test n memory ≡ none)
         × ((b : BlockId) (it : Block) → get_elem? memory b ≡ some it → test it ≡ false))
       ⊎ ((b : BlockId) × (it : Block) × (find_block test n memory ≡ some (b + n, it))
           × (get_elem? memory b ≡ some it)
           × (test it ≡ true))
 find_block_cases test n [] = inl (refl, λ b it e. absurd (cc only e))
-find_block_cases test n (head ∷ rest) = elim (bool_cases (test head)) [
+find_block_cases test n (head ∷ rest) = elim (bol_cases (test head)) [
   | inl passes ↦
       let zero_more : n ≡ 0 + n = omega in
       inr (0, head,
@@ -83,11 +83,11 @@ find_block_cases test n (head ∷ rest) = elim (bool_cases (test head)) [
   ]
 ]
   where
-    bool_cases : (t : Bool) → (t ≡ true) ⊎ (t ≡ false)
-    bool_cases true = inl refl
-    bool_cases false = inr refl
+    bol_cases : (t : Bol) → (t ≡ true) ⊎ (t ≡ false)
+    bol_cases true = inl refl
+    bol_cases false = inr refl
 
-    answer : Bool → Option (BlockId × Block)
+    answer : Bol → Option (BlockId × Block)
     answer t = cond t (some (n, head)) (find_block test (n + 1) rest)
 
 copy_kind : (id : StaticId) (me : ThreadId) (it : Block) (kind : BlockKind)
@@ -112,7 +112,7 @@ listed_id id found (l ∷ rest) e = by_head (listed_id id found rest) (eqb l.id 
   where
     by_head :
         (local_with id rest ≡ some found → found.id ≡ id)
-        → (t : Bool) → eqb l.id id ≡ t
+        → (t : Bol) → eqb l.id id ≡ t
         → cond t (some l) (local_with id rest) ≡ some found
         → found.id ≡ id
     by_head further true here h =
@@ -132,7 +132,7 @@ which_label : (labels : Labels) (b : BlockId) (new x : BlockKind × Range) (j : 
     → ((j ≡ b) × (new ≡ x)) ⊎ (¬ (j ≡ b) × (labels j ≡ some x))
 which_label labels b new x j = by_test (eqb j b) refl
   where
-    by_test : (t : Bool)
+    by_test : (t : Bol)
         → eqb j b ≡ t
         → cond t (some new) (labels j) ≡ some x
         → ((j ≡ b) × (new ≡ x)) ⊎ (¬ (j ≡ b) × (labels j ≡ some x))
@@ -193,7 +193,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   from_described : (kind : BlockKind) (b : BlockId) (r : Range)
       → described b (in_use (kind, r)) ⊢ allocation kind (pointer_into b r.start) r.size
   unfolding allocation
-  from_described kind b r = choosing _ (b, refl) itself
+  from_described kind b r = chosing _ (b, refl) itself
 
   my_list : (lists : ThreadId → List ThreadLocal) (me : ThreadId) (new : List ThreadLocal)
       → M.locals.owns (λ t _ _. some (half whole, lists t))
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           (lasting_state labels ∗ listed_locals me old)
           (lasting_state (relabeled labels b (thread_local id me, r)) ∗ listed_locals me new)
   unfolding locals_state
-  lasting_relabel labels b r id me old new not_static only_copy was_complete lookup = by do
+  lasting_relabel labels b r id me old new not_static only_copy was_complete lokup = by do
     begin [ "state", "mine" ]
     placed ← obtain "state" itself
     lists ← obtain "state" itself
@@ -247,8 +247,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "back", "theirs" ] [ "state" ] (applied _)
     finish [ "state", "mine" ] (
         mono
-          (choosing _ (still_placed placed) (
-            choosing _ (λ t. cond (eqb t me) new (lists t))
+          (chosing _ (still_placed placed) (
+            chosing _ (λ t. cond (eqb t me) new (lists t))
               (give λ t. still_complete t (lists t) (complete t) (eqb t me) refl)))
           itself)
     where
@@ -283,19 +283,19 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               λ i.
                 cond (here i) (some (local_in (sym u.0 i) (u.1 i).1 (ids i)))
                   (local_with item old) in
-            lookup item ∙ entries
+            lokup item ∙ entries
         | inr u ↦
             let differ : ¬ (item ≡ id) = λ is.
               u.0 (only_copy j q (subst (λ k. labels j ≡ some (thread_local k me, q)) is u.1)) in
             let away : eqb id item ≡ false = grind only differ in
-            lookup item
+            lokup item
             ∙ ap (λ t. cond t (some (local_in b r id)) (local_with item old)) away
             ∙ was_complete j q item u.1
       ]
 
       still_complete : (t : ThreadId) (theirs : List ThreadLocal)
           → Complete labels t theirs
-          → (u : Bool) → eqb t me ≡ u
+          → (u : Bol) → eqb t me ≡ u
           → Complete (relabeled labels b label) t (cond u new theirs)
       still_complete t theirs _ true here =
           let is : me ≡ t = grind only here in
@@ -316,7 +316,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   labels_with memory later b it label e is =
       λ i j. (pushed j (eqb j b) ∙ ap (λ o. label_of (shape_of o)) (sym (e j))) i
     where
-      pushed : (j : BlockId) (t : Bool)
+      pushed : (j : BlockId) (t : Bol)
           → cond t (some label) (labels_of memory j)
             ≡ label_of (shape_of (cond t (some it) (get_elem? memory j)))
       pushed j true = is
@@ -331,7 +331,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     where
       by_head :
           (local_with id rest ≡ some found → local_allocations me rest ⊢ local_allocation me found)
-          → (t : Bool) → cond t (some l) (local_with id rest) ≡ some found
+          → (t : Bol) → cond t (some l) (local_with id rest) ≡ some found
           → local_allocations me (l ∷ rest) ⊢ local_allocation me found
       by_head further true h =
           let is : l ≡ found = cc only h in first _ ⨾ along (local_allocation me) is

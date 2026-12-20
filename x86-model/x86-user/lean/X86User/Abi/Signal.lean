@@ -35,7 +35,7 @@ abbrev SIGSYS : Signo := 31
 abbrev SIGRTMIN : Signo := 32
 abbrev SIGRTMAX : Signo := 64
 
-abbrev validSigno (signo : Signo) : Bool := 0 <ᵇ signo && signo ≤ᵇ SIGRTMAX
+abbrev validSigno (signo : Signo) : Bol := 0 <ᵇ signo && signo ≤ᵇ SIGRTMAX
 
 abbrev SI_USER : Bits 32 := 0#32
 abbrev SI_QUEUE : Bits 32 := -1#32

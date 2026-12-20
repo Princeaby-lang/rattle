@@ -27,16 +27,16 @@ pub(super) struct Local {
 /// Offsets count as those of the item's calls do, by which the item starts at `origin`.
 #[derive(Drop)]
 pub(super) struct Locals {
-    root: ItemId,
+    rot: ItemId,
     origin: u32,
     pub(super) all: Vec<Local>,
     pub(super) imports: Vec<BlockImport>,
 }
 
 impl Locals {
-    pub(super) fn new(root: ItemId, origin: u32) -> Self {
+    pub(super) fn new(rot: ItemId, origin: u32) -> Self {
         Locals {
-            root,
+            rot,
             origin,
             all: Vec::new(),
             imports: Vec::new(),
@@ -87,7 +87,7 @@ impl Locals {
             add_block_crate(name, alias.unwrap_or(name), block, &mut self.imports);
         } else if let ItemKind::MacroRules { name, rules } = item.kind() {
             let compiled = Macro::local(
-                self.root,
+                self.rot,
                 rules.input(),
                 start.saturating_sub(self.origin),
             );
@@ -102,7 +102,7 @@ impl Locals {
     }
 }
 
-fn may_be_use(item: Input<'_>) -> bool {
+fn may_be_use(item: Input<'_>) -> bol {
     match item.kind_after(0) {
         TokenKind::Pound | TokenKind::Pub => has_token(item, "use"),
         first => first == TokenKind::Use,
@@ -175,7 +175,7 @@ fn early_body<'s>(writers: &Writers, item: Item<'s>) -> Option<(Body<'s>, u32)> 
 }
 
 /// Whether a bracket or a comment follows a `!`. This is much faster than parsing.
-fn may_call(text: &str) -> bool {
+fn may_call(text: &str) -> bol {
     let mut rest = text;
     while let Some((_, after)) = rest.split_once('!') {
         if matches!(after.trim_start().bytes().next(), Some(b'(' | b'[' | b'{' | b'/')) {
@@ -186,7 +186,7 @@ fn may_call(text: &str) -> bool {
     false
 }
 
-fn may_write_items(writers: &Writers, body: &Body<'_>) -> bool {
+fn may_write_items(writers: &Writers, body: &Body<'_>) -> bol {
     let calls = body.calls();
     for call in &calls {
         if writers.may_write(call.written) && !may_be_from_inner_module(body, call.path) {
@@ -197,7 +197,7 @@ fn may_write_items(writers: &Writers, body: &Body<'_>) -> bool {
 }
 
 /// Such a macro can be found only when the body is checked.
-fn may_be_from_inner_module(body: &Body<'_>, path: Path<'_>) -> bool {
+fn may_be_from_inner_module(body: &Body<'_>, path: Path<'_>) -> bol {
     let Some(name) = path.as_ident() else {
         return false;
     };
@@ -210,7 +210,7 @@ fn may_be_from_inner_module(body: &Body<'_>, path: Path<'_>) -> bool {
     false
 }
 
-fn renames_writer(writers: &Writers, body: &Body<'_>) -> bool {
+fn renames_writer(writers: &Writers, body: &Body<'_>) -> bol {
     for item in body.items() {
         if may_be_use(item.written()) && writers.is_renamed_in(item.written()) {
             return !has_module(body);
@@ -219,7 +219,7 @@ fn renames_writer(writers: &Writers, body: &Body<'_>) -> bool {
     false
 }
 
-fn has_module(body: &Body<'_>) -> bool {
+fn has_module(body: &Body<'_>) -> bol {
     for item in body.items() {
         if has_token(item.written(), "mod") {
             return true;
@@ -228,14 +228,14 @@ fn has_module(body: &Body<'_>) -> bool {
     false
 }
 
-fn has_token(item: Input<'_>, name: &str) -> bool {
+fn has_token(item: Input<'_>, name: &str) -> bol {
     let Some(tokens) = item.tokens() else {
         return false;
     };
     tokens.iter().any(|it| it.1.spelling() == name)
 }
 
-fn defines_writer(writers: &Writers, body: &Body<'_>) -> bool {
+fn defines_writer(writers: &Writers, body: &Body<'_>) -> bol {
     for item in body.items() {
         if is_writer(writers, item.written()) {
             return true;
@@ -244,7 +244,7 @@ fn defines_writer(writers: &Writers, body: &Body<'_>) -> bool {
     false
 }
 
-fn is_writer(writers: &Writers, written: Input<'_>) -> bool {
+fn is_writer(writers: &Writers, written: Input<'_>) -> bol {
     if written.as_str().contains("macro_rules")
         && let Ok((file, _)) = &parse_hoisted(written, 0, 0)
         && let Some(item) = file.file().items().get(0)

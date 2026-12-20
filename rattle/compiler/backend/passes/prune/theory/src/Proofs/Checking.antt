@@ -14,35 +14,35 @@ from RattlePruning.Pruned use IsPruned, IsSameAt, Items, items_of
 from RattlePruning.Reaching use
     Reaches, from_function, from_impl, from_static, from_thread_local, from_type, is_main
 from RattleTables.Table use IsIn
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_listed : List Name → Name → Bool
+abbrev pub is_listed : List Name → Name → Bol
 is_listed names name = any (eqb name) names
 
-mod _ (program : Program) (has : Name → Bool) where
-  abbrev pub has_named : {A : Type 0} → (A → List Name) → Option A → Bool
+mod _ (program : Program) (has : Name → Bol) where
+  abbrev pub has_named : {A : Type 0} → (A → List Name) → Option A → Bol
   has_named each found = all has (given found each)
 
-  abbrev pub follows : Name → Bool
+  abbrev pub follows : Name → Bol
   follows id =
       (has_named in_function (program.functions id)
         && has_named in_type_definition (program.declarations.types id))
       && (has_named in_impl (program.declarations.impls id)
           && has_named in_thread_local (program.declarations.thread_locals id))
 
-abbrev pub is_closed : Program → (main : FunctionId) → List Name → Bool
+abbrev pub is_closed : Program → (main : FunctionId) → List Name → Bol
 is_closed program main names =
     let has = is_listed names in
     has main
     && (all (follows program has) names
         && all (λ (it : Static). all has (in_static it)) program.statics)
 
-both : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+both : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both true true _ = (refl, refl)
 both true false never = absurd (false≢true never)
 both false _ never = absurd (false≢true never)
@@ -51,7 +51,7 @@ pub listed_found : (names : List Name) (name : Name) → is_listed names name �
 listed_found [] _ never = absurd (false≢true never)
 listed_found (first ∷ rest) name p = by_test (eqb name first) refl p λ r. listed_found rest name r
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb name first ≡ test
         → test || is_listed rest name ≡ true
         → (is_listed rest name ≡ true → IsIn name rest)
@@ -59,7 +59,7 @@ listed_found (first ∷ rest) name p = by_test (eqb name first) refl p λ r. lis
     by_test true q _ _ = inl ((eqb-eq-true_iff name first).0 q)
     by_test false _ r later = inr (later r)
 
-all_in : {A : Type 0} (test : A → Bool) (list : List A) (a : A)
+all_in : {A : Type 0} (test : A → Bol) (list : List A) (a : A)
     → all test list ≡ true
     → IsIn a list
     → test a ≡ true

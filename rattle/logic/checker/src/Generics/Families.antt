@@ -11,7 +11,7 @@ from RattleChecker.Generics.GenericRules {𝓁} use
 from RattleChecker.Meaning {𝓁} use fixing
 from RattleContracts.Forms.Facts use by_fact
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Callable, Regions
-from RattleDescriptions.Calls use Floor
+from RattleDescriptions.Calls use Flor
 from RattleDescriptions.Function {𝓁} use
     Constraint, bound_at, lasts_the_call, method_is, other_bound, relaxed
 from RattleDescriptions.Generics.Family {𝓁} use FamilyMethod, IsGiven, WhenGiven, family_method
@@ -26,22 +26,22 @@ from RattleSep.Statements.Symbolic use CallTarget
 from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Tables use PartIs
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Calls {𝓁} use all_met_above, met_above
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
+from RattleStatements.Profs.Calls {𝓁} use all_met_above, met_above
+from RattleStatements.Profs.Flors {𝓁} use same_flor
 from RattleTypes.Lifetime use meet_left, ⊑_meet, ⊑_refl
 from RattleTyping.Entry {𝓁} use Premises, Subject, own_bound
 from RattleTyping.Givens {𝓁} use
-    AnySize, Givens, IsWantedTotal, Shown, a_method_of, constraint_at, floor_at, instance_at
+    AnySize, Givens, IsWantedTotal, Shown, a_method_of, constraint_at, flor_at, instance_at
 from RattleTyping.Relaxed {𝓁} use all_met_inside
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use refl, subst, sym, ◌≡◌
 
-for_less_time : {shorter : Lifetime} (floor : Floor)
-    → shorter ⊑ floor.during
-    → IsBelow floor (record floor { during = shorter })
-for_less_time floor within =
-    let same = same_floor floor in
+for_less_time : {shorter : Lifetime} (flor : Flor)
+    → shorter ⊑ flor.during
+    → IsBelow flor (record flor { during = shorter })
+for_less_time flor within =
+    let same = same_flor flor in
     record {
       measure = same.measure;
       generic = same.generic;
@@ -89,8 +89,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   method_of_family {G} {α} {trait} {index} {at} law picked never erases shown =
       let it = at S.declarations picked in
       let is_total = G.budget.wanted.is_total in
-      let floor = floor_at G α shown.height in
-      let Met = IsMet G.basics is_total floor in
+      let flor = flor_at G α shown.height in
+      let Met = IsMet G.basics is_total flor in
       let generic = generic_in (family_method S.declarations law) in
       let met =
         elim law.is_given
@@ -99,10 +99,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 subst Met
                   (subst (WhenGiven trait index at law.position) (sym e) law.holds S.declarations
                     picked)
-                  (nth_met G.basics is_total floor it.given shown.met.1 law.position)
+                  (nth_met G.basics is_total flor it.given shown.met.1 law.position)
             | false ↦ λ e.
                 subst (λ w. Met (method_is w trait index it.callable)) erases
-                  (as_method is_total floor (record {
+                  (as_method is_total flor (record {
                     rows = λ i.
                         at_picked generic.0 generic.1 generic.2 picked tt it.given refl e shown
                           i.0.is_total i.0.may i.1 i.2 λ wanted. never (i.3 wanted);
@@ -123,17 +123,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   family_throughout {G} {α} {β} {at} law picked never erases within shown =
       let is_total = G.budget.wanted.is_total in
       let all = family_method S.declarations law ∷ (at S.declarations picked).given in
-      let whole = λ (height : ℕ). record (floor_at G α height) { during = β } in
-      let shorter : IsBelow (whole shown.height) (floor_at G β shown.height) =
+      let whole = λ (height : ℕ). record (flor_at G α height) { during = β } in
+      let shorter : IsBelow (whole shown.height) (flor_at G β shown.height) =
         for_less_time (whole shown.height) (meet_left β G.budget.witnesses.during) in
       let inside = method_of_family {G = G} {α = β} law picked never erases (record {
         height = shown.height;
         met = all_met_above G.basics is_total all shorter (
             all_met_inside G.basics is_total (relaxed (throughout β) (lasts_the_call [])) all
-              (floor_at G α shown.height) shown.met);
+              (flor_at G α shown.height) shown.met);
       }) in
-      let longer : IsBelow (floor_at G β inside.height) (whole inside.height) =
-        for_less_time (floor_at G β inside.height) (⊑_meet ⊑_refl within) in
+      let longer : IsBelow (flor_at G β inside.height) (whole inside.height) =
+        for_less_time (flor_at G β inside.height) (⊑_meet ⊑_refl within) in
       record {
         height = inside.height;
         met = (record { satisfied = (met_above G.basics is_total _ longer inside.met.0).satisfied },

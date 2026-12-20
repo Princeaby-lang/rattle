@@ -8,19 +8,19 @@ from RattleContractsTests.Threads.Servers.Twins use with_a_word
 from RattleDenotation.Program use Program
 from RattleLanguage.Syntax use
     Body, Function, Intrinsic, Statement, Ty, acquire_release, constant, copy, function,
-    function_pointer, int, intrinsic, loop, non_null, return, skip, static_pointer, u32, u64, ◌⨾◌
+    function_pointer, int, intrinsic, lop, non_null, return, skip, static_pointer, u32, u64, ◌⨾◌
 from RattleMachineTests.Build use first_call, fn, ◌≔◌
 from RattleSep.Conclusion use Guarantee, Guarantees
 from RattleSep.Outside use usual_outside
 from RattleTriples.Fold use may_deadlock
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
 
 --     fn main() { spawn(worker); spawn(other); wait(&WORD, 0) }
 abbrev main : Function
-main = fn [] Ty.unit [ non_null, non_null, Ty.bool, Ty.unit ] λ word entry spawned done.
+main = fn [] Ty.unit [ non_null, non_null, Ty.bol, Ty.unit ] λ word entry spawned done.
     let start = λ (id : ℕ) (rest : Body).
       entry ≔ function_pointer (function id [])
       ⨾ spawned ≔ intrinsic Intrinsic.spawn [ copy entry, copy word, constant (int u64) 0 ]
@@ -36,7 +36,7 @@ main = fn [] Ty.unit [ non_null, non_null, Ty.bool, Ty.unit ] λ word entry spaw
 abbrev in_turn : List (ℕ × ℕ)
 in_turn = [ (0, 30), (1, 30), (2, 30), (1, 30) ]
 
-abbrev strands_main : Program → Bool
+abbrev strands_main : Program → Bol
 strands_main it = finds_deadlock it (first_call it []) usual_outside in_turn
 
 abbrev NeverEnds : Program → Type 1
@@ -53,10 +53,10 @@ stranded it found g is =
 
 -- ---- A wake of one may pick the worker over the thread that is owed it.
 
---     fn worker(word: &AtomicU32) { loop { wait(word, word.load()) } }
+--     fn worker(word: &AtomicU32) { lop { wait(word, word.load()) } }
 abbrev worker : Function
 worker = fn [ non_null ] Ty.unit [ Ty.int u32, Ty.unit ] λ word was done.
-    loop (
+    lop (
       was ≔ intrinsic (Intrinsic.atomic_load acquire_release (Ty.int u32)) [ copy word ]
       ⨾ done ≔ intrinsic Intrinsic.wait [ copy word, copy was ]
       ⨾ skip)
@@ -83,12 +83,12 @@ waking_all_reaches_main = refl
 
 -- ---- Nobody sets the word.
 
---     fn worker(word: &AtomicU32) { loop { wait(word, 0) } }
+--     fn worker(word: &AtomicU32) { lop { wait(word, 0) } }
 --     fn other(_: &AtomicU32) {}
 abbrev abandoned : Program
 abandoned = with_a_word [ main,
     fn [ non_null ] Ty.unit [ Ty.unit ] λ word done.
-      loop (done ≔ intrinsic Intrinsic.wait [ copy word, constant (Ty.int u32) 0 ] ⨾ skip) ⨾ skip,
+      lop (done ≔ intrinsic Intrinsic.wait [ copy word, constant (Ty.int u32) 0 ] ⨾ skip) ⨾ skip,
     fn [ non_null ] Ty.unit [] λ _. return (constant Ty.unit 0) ⨾ skip ]
 
 pub both_sleep_on : NeverEnds abandoned

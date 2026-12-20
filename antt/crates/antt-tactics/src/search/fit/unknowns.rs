@@ -5,7 +5,7 @@
 
 use super::{Instance, Seeker};
 use crate::matcher::{Binds, Key, Var, Vars};
-use crate::search::proof::{By, Head, Making, Proof};
+use crate::search::prof::{By, Head, Making, Prof};
 use crate::tc::RIGID;
 use antt_values::{Map, Val, View};
 use std::rc::Rc;
@@ -51,13 +51,13 @@ impl Seeker<'_, '_, '_> {
             ways.extend(found.map(|it| (A_WAY, it)));
         }
         let first = it.filled.iter().position(Option::is_none);
-        let looked_up = |&k: &usize| it.from == 0 && it.is_unknown(k) && it.in_brackets(k);
-        if let Some(k) = first.filter(looked_up).filter(|_| it.open.is_empty())
-            && self.rules.search.looks_up
-            && let Some(found) = self.tc.look_up(self.cx, it.types[k])
+        let loked_up = |&k: &usize| it.from == 0 && it.is_unknown(k) && it.in_brackets(k);
+        if let Some(k) = first.filter(loked_up).filter(|_| it.open.is_empty())
+            && self.rules.search.loks_up
+            && let Some(found) = self.tc.lok_up(self.cx, it.types[k])
         {
             let mut next = it.clone();
-            next.filled[k] = Some(Proof::plain(found));
+            next.filled[k] = Some(Prof::plain(found));
             let laid = self.lay(&mut next, &[], &[]);
             ways.extend(
                 laid.and_then(|()| self.may_keep(next))
@@ -82,13 +82,13 @@ impl Seeker<'_, '_, '_> {
         // (a face that bears on a value has made another value of it)
         let (lasts, held) = (it.open.is_empty(), self.cx.held());
         let sought = Rc::<[Key]>::from_iter(vars.iter().map(|it| it.key));
-        for (proof, its) in self.at_hand() {
+        for (prof, its) in self.at_hand() {
             if !self.goes_on() {
                 break;
             }
             let mut tells = |seeker: &mut Self| {
                 seeker.may_become(ty, its).then_some(())?;
-                if let Some(known) = known.get(&(j, proof.val, its)) {
+                if let Some(known) = known.get(&(j, prof.val, its)) {
                     return known.clone();
                 }
                 let key = (ty, its, held, sought.clone());
@@ -96,17 +96,17 @@ impl Seeker<'_, '_, '_> {
                 let told = (told.cloned()).unwrap_or_else(|| seeker.told_by(it, &vars, (ty, its)));
                 let came = told.as_ref().and_then(|noted| {
                     (*names.get_or_insert_with(|| seeker.names_an_unknown(it, j))).then_some(())?;
-                    seeker.settled(it, (j, proof, its), noted)
+                    seeker.settled(it, (j, prof, its), noted)
                 });
                 if seeker.tc.steps() <= seeker.rules.breaks_off_at() {
                     seeker.tc.m.holds_beside(size_of::<Instance>());
-                    known.insert((j, proof.val, its), came.clone());
+                    known.insert((j, prof.val, its), came.clone());
                     (seeker.rules.search.told).extend(lasts.then_some((key, told)));
                 }
                 came
             };
-            found.extend(match proof.by {
-                By::Given(k) => self.looks_at(k, tells),
+            found.extend(match prof.by {
+                By::Given(k) => self.loks_at(k, tells),
                 _ => tells(self),
             });
         }
@@ -114,10 +114,10 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// What may prove a premise that names an unknown, with its type: listed terms, hypotheses, fields and made facts, listed constants.
-    fn at_hand(&mut self) -> Vec<(Proof, Val)> {
+    fn at_hand(&mut self) -> Vec<(Prof, Val)> {
         let (listed, givens) = (self.listed(), &self.rules.has.givens);
         let mut all = Vec::from_iter((0..listed).map(|k| self.given_at(k)));
-        all.extend(self.hypotheses.iter().rev().map(|it| (it.proof(), it.ty)));
+        all.extend(self.hypotheses.iter().rev().map(|it| (it.prof(), it.ty)));
         all.extend((listed..givens.len()).map(|k| self.given_at(k)));
         let is_given = |entry| givens[..listed].iter().any(|it| it.entry == Some(entry));
         let facts = self.rules.has.facts.clone();
@@ -149,11 +149,11 @@ impl Seeker<'_, '_, '_> {
         Some(b)
     }
 
-    /// The rule with these notes put in, if `proof` then proves premise `j`.
+    /// The rule with these notes put in, if `prof` then proves premise `j`.
     pub(super) fn settled(
         &mut self,
         it: &Instance,
-        (j, proof, its): (usize, Proof, Val),
+        (j, prof, its): (usize, Prof, Val),
         noted: &Binds,
     ) -> Option<Instance> {
         let mut next = it.clone();
@@ -165,12 +165,12 @@ impl Seeker<'_, '_, '_> {
         let told = Vec::from_iter(it.stands.iter().map(|&l| noted.of(Key::Rigid(l))));
         self.lay(&mut next, &told, &[])?;
         self.converts(next.types[j], its).then_some(())?;
-        let by = self.rules.search.origin(proof.by);
-        self.proved_by(next, j, Proof { by, ..proof })
+        let by = self.rules.search.origin(prof.by);
+        self.proved_by(next, j, Prof { by, ..prof })
     }
 
-    fn proved_by(&mut self, mut it: Instance, j: usize, proof: Proof) -> Option<Instance> {
-        (it.filled[j], it.waits[j]) = (Some(proof), None);
+    fn proved_by(&mut self, mut it: Instance, j: usize, prof: Prof) -> Option<Instance> {
+        (it.filled[j], it.waits[j]) = (Some(prof), None);
         if it.named {
             self.lay(&mut it, &[], &[])?;
         }
@@ -178,7 +178,7 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// By conversion: the premise is another type at other values of the unknowns, and with the open levels one higher.
-    fn names_an_unknown(&mut self, it: &Instance, j: usize) -> bool {
+    fn names_an_unknown(&mut self, it: &Instance, j: usize) -> bol {
         let mut higher = it.clone();
         if !it.open.is_empty() {
             let above = |&p: &u32| (p, self.tc.m.level(0, vec![(p, 1)]));

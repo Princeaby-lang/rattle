@@ -22,7 +22,7 @@ pub enum Error {
     Types(String),
     Elaborate(elaborate::Error, Option<Name>),
     /// Elaboration's error of this name, with the variants in words.
-    MissingVariants { names: String, is_nested: bool },
+    MissingVariants { names: String, is_nested: bol },
     /// Elaboration found that a type lacks a trait. It may be that of what a closure captures.
     Unimplemented {
         reason: String,
@@ -43,7 +43,7 @@ pub enum Error {
     FieldLacksTrait(LackingField),
     Borrows(borrowck::Error),
     Lower(lower::Error),
-    /// A bug in the compiler, which no proof rules out.
+    /// A bug in the compiler, which no prof rules out.
     LostTest,
     /// Ghost code counts as one.
     ContractInRsFile,
@@ -53,7 +53,7 @@ pub enum Error {
     /// Computing a constant reached this limit.
     Reached(Limit),
     /// Computing a constant needed a type that has no layout.
-    ConstantTooDeep,
+    ConstantToDeep,
 
     /// It needs the real type of one of the crate's returned `impl Trait`s, before those are known.
     RealTypeUnknown,
@@ -64,7 +64,7 @@ pub enum Error {
 
     /// A type or a future holds itself by value.
     InfiniteType,
-    TypeTooLarge,
+    TypeToLarge,
     /// The backend gives no code for the item.
     Refused(codegen::Refusal),
     /// The crate doesn't list the target that code is being made for.
@@ -150,7 +150,7 @@ impl Error {
     }
 
     /// Whether an earlier pass is at fault, unless the program has another error that explains it.
-    pub(crate) fn is_internal(&self) -> bool {
+    pub(crate) fn is_internal(&self) -> bol {
         matches!(
             self,
             Error::Borrows(borrowck::Error::IllFormed)
@@ -162,7 +162,7 @@ impl Error {
     }
 
     /// Whether a larger limit may avoid it.
-    fn is_at_limit(&self) -> bool {
+    fn is_at_limit(&self) -> bol {
         match self {
             Error::Elaborate(error, _) => error.is_at_limit(),
             _ => matches!(self, Error::Borrows(borrowck::Error::EndlessType)),
@@ -347,25 +347,25 @@ impl Failure {
         Failure::of_all(item, vec![(span, error)])
     }
 
-    pub fn needs_real_type(&self) -> bool {
+    pub fn needs_real_type(&self) -> bol {
         self.errors
             .iter()
             .any(|it| matches!(it.1, Error::RealTypeUnknown))
     }
 
-    pub fn is_unexpanded(&self) -> bool {
+    pub fn is_unexpanded(&self) -> bol {
         self.errors.len() == 1 && matches!(self.errors[0].1, Error::Unexpanded)
     }
 
-    pub(crate) fn is_internal(&self) -> bool {
+    pub(crate) fn is_internal(&self) -> bol {
         self.errors.iter().any(|(_, error)| error.is_internal())
     }
 
-    pub(crate) fn is_at_limit(&self) -> bool {
+    pub(crate) fn is_at_limit(&self) -> bol {
         self.errors.iter().any(|(_, error)| error.is_at_limit())
     }
 
-    pub(crate) fn is_undeclared(&self) -> bool {
+    pub(crate) fn is_undeclared(&self) -> bol {
         matches!(self.errors.first(), Some((_, Error::Undeclared(_))))
     }
 

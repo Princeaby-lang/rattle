@@ -12,7 +12,7 @@ from Rattle.mid.types use
     BinOp, Cond, FloatCond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.shallow.specs.Levels use Levels
 from Rattle.simplify.specs.Walk.Conditions use LiveTest, Selecting, TestHas
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, out_of, values_of
 from Rattle.simplify.specs.Walk.Values use DefIs
 from Rattle.simplify.types use
@@ -29,10 +29,10 @@ from Rattle.walk_rules.specs.Words use at
 from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use TestsAs, Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -42,7 +42,7 @@ abbrev pub IsEquality : Cond → Type 0
 IsEquality c = (c ≡ Cond.Eq) ⊎ (c ≡ Cond.Ne)
 
 -- the condition reads words with this order
-abbrev pub Suits : Bool → Cond → Type 0
+abbrev pub Suits : Bol → Cond → Type 0
 Suits s Cond.Eq = Unit {0}
 Suits s Cond.Ne = Unit {0}
 Suits s Cond.Ult = s ≡ false
@@ -55,23 +55,23 @@ Suits s Cond.Sgt = s ≡ true
 Suits s Cond.Sge = s ≡ true
 
 -- the condition holds of a lesser, an equal and a greater word as asked
-abbrev pub Named : Bool → Bool → Bool → Bool → Option Cond → Type 0
+abbrev pub Named : Bol → Bol → Bol → Bol → Option Cond → Type 0
 Named l e g s Option.none = (e ≡ l) × (g ≡ l)
 Named l e g s (Option.some c) =
     Suits s c × (tests c Width.W8 0 1 ≡ l) × (tests c Width.W8 0 0 ≡ e) × (tests c Width.W8 1 0 ≡ g)
 
 -- what holds where L says less, and else E equal, and else G greater
-abbrev pub by_four : Bool → Bool → Bool → Bool → Bool → Bool → Bool → Bool
+abbrev pub by_four : Bol → Bol → Bol → Bol → Bol → Bol → Bol → Bol
 by_four L E G l e g u = cond L l (cond E e (cond G g u))
 
-abbrev pub stands : Standing → Regs → Bool
+abbrev pub stands : Standing → Regs → Bol
 stands s ρ =
     by_four (test ρ (Test.Float FloatCond.Lt s.f s.lhs s.rhs))
       (test ρ (Test.Float FloatCond.Eq s.f s.lhs s.rhs))
       (test ρ (Test.Float FloatCond.Lt s.f s.rhs s.lhs)) s.less s.equal s.greater s.unordered
 
 -- what the way says of these registers
-abbrev pub WayAt : Way → Regs → Bool → Type 0
+abbrev pub WayAt : Way → Regs → Bol → Type 0
 WayAt Way.Never ρ b = b ≡ false
 WayAt Way.Always ρ b = b ≡ true
 WayAt (Way.When t) ρ b = test ρ t ≡ b
@@ -112,24 +112,24 @@ RulesOutSign c w r =
       × (truncate (width w) (operand ρ r) < half (width w))
 
 abbrev pub Turned : Way → Way → Type 0
-Turned a r = Sides [ a ] r × ((ρ : Regs) (x : Bool) → WayAt a ρ x → WayAt r ρ (not x))
+Turned a r = Sides [ a ] r × ((ρ : Regs) (x : Bol) → WayAt a ρ x → WayAt r ρ (not x))
 
 abbrev pub Met : Way → Way → Way → Type 0
 Met a b r =
-    Sides [ a, b ] r × ((ρ : Regs) (x y : Bool) → WayAt a ρ x → WayAt b ρ y → WayAt r ρ (x && y))
+    Sides [ a, b ] r × ((ρ : Regs) (x y : Bol) → WayAt a ρ x → WayAt b ρ y → WayAt r ρ (x && y))
 
 abbrev pub Same : Way → Way → Type 0
-Same a r = Sides [ a ] r × ((ρ : Regs) (x : Bool) → WayAt a ρ x → WayAt r ρ x)
+Same a r = Sides [ a ] r × ((ρ : Regs) (x : Bol) → WayAt a ρ x → WayAt r ρ x)
 
 abbrev pub Picked : Way → Way → Way → Way → Type 0
 Picked a y n r =
     Sides [ a, y, n ] r
-    × ((ρ : Regs) (x p q : Bool) → WayAt a ρ x → WayAt y ρ p → WayAt n ρ q → WayAt r ρ (cond x p q))
+    × ((ρ : Regs) (x p q : Bol) → WayAt a ρ x → WayAt y ρ p → WayAt n ρ q → WayAt r ρ (cond x p q))
 
-abbrev pub Fixed : Bool → Way → Type 0
+abbrev pub Fixed : Bol → Way → Type 0
 Fixed b r = (of_way r ≡ []) × ((ρ : Regs) → WayAt r ρ b)
 
-abbrev pub Thirds : Test → Test → (up level down : Bool) → Way → Type 0
+abbrev pub Thirds : Test → Test → (up level down : Bol) → Way → Type 0
 Thirds p q up level down r =
     Sides [ Way.When p, Way.When q ] r
     × ((ρ : Regs)
@@ -147,16 +147,16 @@ Aligned s like (Option.some r) =
 -- the block goes to `second` as the way says, and else to `met`
 pub record Forks (f : Func) (b : Label) (on : Way) (met second : Label) : Type 0 where
   pub t : Test
-  pub flipped : Bool
+  pub flipped : Bol
   pub row :
       (block_row f b.id).term ≡ Term.Branch t (cond flipped met second) (cond flipped second met)
   pub sides : Sides [ Way.When t ] on
   pub says : (ρ : Regs) → WayAt on ρ (cond flipped (not (test ρ t)) (test ρ t))
 
 -- under the facts, the way says whether P holds of the operand's word
-pub record WayIs (out : Func) (v : Values) (x : Operand) (P : ℕ → Bool) (r : Way) : Type 0 where
+pub record WayIs (out : Func) (v : Values) (x : Operand) (P : ℕ → Bol) (r : Way) : Type 0 where
   pub indexes : All (Live out) (of_way r)
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc x
       → All (Has sc) (of_way r)
@@ -171,7 +171,7 @@ OfFlags out v x c w n (Option.some t) = WayIs out v x (λ y. tests c w y n) (Way
 -- the same, of the test's outcome
 pub record WayOf (out : Func) (v : Values) (t : Test) (r : Way) : Type 0 where
   pub indexes : All (Live out) (of_way r)
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → TestHas sc t
       → All (Has sc) (of_way r)
@@ -180,10 +180,10 @@ pub record WayOf (out : Func) (v : Values) (t : Test) (r : Way) : Type 0 where
             → WayAt r ρ' (test ρ' t))
 
 -- the same, of the word that a select gives
-pub record Selects (out : Func) (v : Values) (t : Test) (y n : Operand) (P : ℕ → Bool) (r : Way)
+pub record Selects (out : Func) (v : Values) (t : Test) (y n : Operand) (P : ℕ → Bol) (r : Way)
     : Type 0 where
   pub indexes : All (Live out) (of_way r)
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Selecting t y n fs sc
       → All (Has sc) (of_way r)
@@ -203,8 +203,8 @@ mod _ (out : Func) (v : Values) where
       Selects out v of.test of.yes of.no (λ y. eqb (truncate (width q.w) y) q.n) r
 
   -- the choice between the two ways by the test answers the question
-  abbrev pub Chooses : Test → (a b : Way) → Ask → Type 0
-  Chooses t a b ask = (on r : Way) → WayOf out v t on → Picked on a b r → Answered ask r
+  abbrev pub Choses : Test → (a b : Way) → Ask → Type 0
+  Choses t a b ask = (on r : Way) → WayOf out v t on → Picked on a b r → Answered ask r
 
   abbrev pub AwaitsWay : Waits → (ask inner : Ask) → Type 0
   AwaitsWay (Waits.Yes of q) ask inner =
@@ -212,7 +212,7 @@ mod _ (out : Func) (v : Values) where
       × MayAsk (Ask.Select of q)
       × ((r : Way) → Answered (Ask.Select of q) r → Answered ask r)
   AwaitsWay (Waits.No t a _) ask inner =
-      LiveTest out t × ((b : Way) → Answered inner b → Chooses t a b ask)
+      LiveTest out t × ((b : Way) → Answered inner b → Choses t a b ask)
   AwaitsWay (Waits.Tested t c a b) ask inner =
       (w : Width) × (x : Operand) × (n : ℕ) × (t ≡ Test.Int c w x (Operand.Imm n))
       × IsEquality c
@@ -220,7 +220,7 @@ mod _ (out : Func) (v : Values) where
       × ((r : Way)
           → Answered inner r
           → WayIs out v x (λ y. eqb (truncate (width w) y) (truncate (width w) n)) r)
-      × Chooses t a b ask
+      × Choses t a b ask
 
 abbrev pub asking : Contract {0} Asking Ask Waits Way
 asking = record {
@@ -254,7 +254,7 @@ AsksAs out v t Option.none = Unit {0}
 AsksAs out v t (Option.some p) =
     Live out p.0
     × IsEquality p.1.cond
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc t
         → Has sc p.0 × TestsAs fs t (asked_of p.1 p.0) false)
@@ -262,37 +262,37 @@ AsksAs out v t (Option.some p) =
 -- the flag holds the answer
 abbrev pub Answers : Func → Values → Operand → Operand → Asked → Type 0
 Answers out v g x q =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc g
     → Has sc x
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
-    → operand ρ' g ≡ of_bool (test ρ' (asked_of q x))
+    → operand ρ' g ≡ of_bol (test ρ' (asked_of q x))
 
 -- the select is the outcome of the test as a flag
 abbrev pub GivesOne : Func → Values → Test → Operand → Operand → Option Test → Type 0
 GivesOne out v t y n Option.none = Unit {0}
 GivesOne out v t y n (Option.some t') =
     LiveTest out t'
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Selecting t y n fs sc
         → TestHas sc t'
           × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
               → Under fs area ρ ρ' ε m
-              → cond (test ρ' t) (operand ρ' y) (operand ρ' n) ≡ of_bool (test ρ' t')))
+              → cond (test ρ' t) (operand ρ' y) (operand ρ' n) ≡ of_bol (test ρ' t')))
 
 -- ---- two keys, ordered by a flag where they differ and else by a tie
 -- what `below` writes: whether the low bits of one key are below those of the other plus the tie
 abbrev pub ordered_word : Keys → Regs → ℕ
-ordered_word k ρ = of_bool (
+ordered_word k ρ = of_bol (
     tests Cond.Ult Width.W64 (truncate (width k.w) (operand ρ k.low))
       (at Size.S64 BinOp.Add (truncate (width k.w) (operand ρ k.high)) (operand ρ k.tie)))
 
 abbrev pub KeysLive : Func → Keys → Type 0
 KeysLive f k = Live f k.low × Live f k.high × Live f k.tie
 
-abbrev pub KeysHas : Keys → List Fact → (ℕ → Bool) → Type 0
+abbrev pub KeysHas : Keys → List Fact → (ℕ → Bol) → Type 0
 KeysHas k fs sc = Has sc k.low × Has sc k.high × Has sc k.tie
 
 -- the keys are a and b, and where their low bits differ the flag gives their order
@@ -303,7 +303,7 @@ KeysOf out v s a b apart tie (Option.some k) =
     (k.w ≡ s)
     × (k.tie ≡ tie)
     × (((k.low ≡ a) × (k.high ≡ b)) ⊎ ((k.low ≡ b) × (k.high ≡ a)))
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc apart
         → Has sc k.low
@@ -312,7 +312,7 @@ KeysOf out v s a b apart tie (Option.some k) =
               → Under fs area ρ ρ' ε m
               → ¬ (truncate (width s) (operand ρ' k.low) ≡ truncate (width s) (operand ρ' k.high))
               → operand ρ' apart
-                ≡ of_bool (
+                ≡ of_bol (
                     ltb (truncate (width s) (operand ρ' k.low))
                       (truncate (width s) (operand ρ' k.high)))))
 
@@ -321,7 +321,7 @@ abbrev pub OrderedBy : Func → Values → Test → Operand → Operand → Opti
 OrderedBy out v t y n Option.none = Unit {0}
 OrderedBy out v t y n (Option.some k) =
     KeysLive out k
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Selecting t y n fs sc
         → KeysHas k fs sc
@@ -336,12 +336,12 @@ SetBy out v g t = (d : Reg) × DefIs (Inst.Set t d) out v g
 -- the flag holds the outcome of the test
 abbrev pub FlagFor : Func → Values → Operand → Test → Type 0
 FlagFor out v g t =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc g
     → TestHas sc t
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
-    → operand ρ' g ≡ of_bool (test ρ' t)
+    → operand ρ' g ≡ of_bol (test ρ' t)
 
 abbrev pub FlagOf : Walk → Walk → Test → Option Operand → Type 0
 FlagOf w w' t Option.none = Emits w w' (of_test t []) []

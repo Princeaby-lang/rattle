@@ -5,7 +5,7 @@
 //!
 //! Moving just the right entries ends in a branch that the processor guesses wrong, and it finds that out only
 //! after the search that gave the index. So a steady shift has no such branch: it rewrites every slot, each from its
-//! neighbor or from itself. That pays only for light entries. Others move a key and a value in each turn of one loop,
+//! neighbor or from itself. That pays only for light entries. Others move a key and a value in each turn of one lop,
 //! so there is just one such branch.
 
 ghost { from Rattle.std.specs.Collections.Nodes.Rows use KeepsAfter, KeepsBefore, Lowers, Raises };
@@ -16,7 +16,7 @@ use core::mem::size_of;
 use core::slice::chunk_at_mut;
 use core::slot::{Slot, move_from};
 
-/// No larger item is shifted steadily, so a frame needs no room for a chunk of them.
+/// No larger item is shifted steadily, so a frame needs no rom for a chunk of them.
 const LIGHT: usize = 16;
 
 /// An item of more bytes than this moves straight from slot to slot.
@@ -27,12 +27,12 @@ const BULKY: usize = 64;
 const CHUNK: usize = 16;
 const FEW: usize = 15;
 
-const UP: bool = true;
-const DOWN: bool = false;
+const UP: bol = true;
+const DOWN: bol = false;
 
 /// Whether rewriting all of a row costs less than a branch that is guessed wrong.
 #[inline(always)]
-pub(super) fn is_light<K, V>() -> bool {
+pub(super) fn is_light<K, V>() -> bol {
     size_of::<K>().wrapping_add(size_of::<V>()) <= LIGHT
 }
 
@@ -119,7 +119,7 @@ pub(super) fn lower<K, V>(
 
 /// Moves one slot. A large one doesn't go through a variable, which would copy it twice.
 #[inline(always)]
-fn carry<T>(slots: &mut [Slot<T>], from: usize, to: usize, is_up: bool)
+fn carry<T>(slots: &mut [Slot<T>], from: usize, to: usize, is_up: bol)
     requires inside { from < length slots.old × to < length slots.old }
     requires way { (is_up ≡ true → from ≤ to) × (is_up ≡ false → to ≤ from) }
     ensures gains { Gains slots.old slots.new from to 1 }
@@ -163,8 +163,8 @@ pub(super) fn bring<T>(
     slots: &mut [Slot<T>],
     from: usize,
     to: usize,
-    is_wanted: bool,
-    is_steady: bool,
+    is_wanted: bol,
+    is_steady: bol,
 )
     requires { to ≤ from × from < length slots.old }
     ensures gains { is_wanted ≡ true → Gains slots.old slots.new from to 1 }

@@ -9,7 +9,7 @@ from Rattle.assembler.specs.Loaded use sign_extend
 from Rattle.assembler.specs.Machine use bit, bit_count, byte_count, load, stored, test
 from Rattle.x64_refinement.specs.Convention use Holds, type_of, type_size, word_bytes
 from Rattle.x64_refinement.specs.Internal.Codegen use has_sign, int_width, is_narrow, scalar_width
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 pub from Rattle.x64_refinement.specs.Internal.Value.Typing use value_size
 pub from Rattle.x64_refinement.specs.Internal.Value.Words use IsWordSized, Represents, scalar_of
 from RattleFunction.Agreement use Encodes, IsPublic
@@ -17,7 +17,7 @@ from RattleFunction.Processor use Encoding
 from RattleIeee.Bits use nan_bits
 from RattleIeee.Float use Format, binary32, binary64
 from RattleIntegers.Integer use modulo, negative_part, negsuc, pos, positive_part, ℤ
-from RattleIntegers.Proofs.Modulo use modulo-lt
+from RattleIntegers.Profs.Modulo use modulo-lt
 from RattleLanguage.Bytes use Bytes, digits, is_inside, number_bytes
 from RattleLanguage.Floats use float_size, forget_nan, is_pattern, some_nan
 from RattleLanguage.Layout use
@@ -26,10 +26,10 @@ from RattleLanguage.Layout.Scalars use
     maybe_nan_layout, maybe_uninit_layout, pattern_bytes, pointer_layout, restricted, unit_layout
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, is_number
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Floats use choices_are_nans, nans_are_choices
-from RattleLanguage.Proofs.Layout use both_true
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use
+from RattleLanguage.Profs.Floats use choices_are_nans, nans_are_choices
+from RattleLanguage.Profs.Layout use both_true
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use
     eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits, fits_iff, to_bits-from_bits
 from RattleLanguage.Syntax use IntTy, Ty, i128, non_null, raw_pointer, u128
 from RattleLanguage.Target use Target, address_space, little_endian, x86_64
@@ -37,13 +37,13 @@ from RattleLanguage.Types use
     Concrete, Declarations, array_of, compare_concrete, instance_of, maybe_uninit_of, same_type,
     scalar, simd_of
 from RattleLanguage.Value use
-    Byte, Provenance, Value, aggregate, any_bytes, bits_type, bool, eqb_Format, eqb_IntTy, fits,
+    Byte, Provenance, Value, aggregate, any_bytes, bits_type, bol, eqb_Format, eqb_IntTy, fits,
     float, from_bits, int, max_value, maybe_nan, min_value, no_provenance, ptr, to_bits, uninit,
     unit, width
 from RattleMemory.Memory use Memory
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use div-div-eq-div-mul, pow-succ'
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -70,7 +70,7 @@ pattern_is_word binary64 _ has_pattern = grind_qf only has_pattern
 pub represents_word : (Public : Provenance → Type 0) (word : ℕ) (value : Value)
     → Represents Public word value
     → word < 2 ^ 64
-represents_word _ _ (bool _) represents = grind_qf only represents
+represents_word _ _ (bol _) represents = grind_qf only represents
 represents_word _ _ (int _ n) represents = omega only (represents.1, modulo-lt (2 ^ 64) omega n)
 represents_word _ _ (float format bits) represents =
     omega only (represents.1, pattern_is_word format bits represents.0)
@@ -123,7 +123,7 @@ pub eq_of_same_type : (a b : Concrete) → same_type a b ≡ true → a ≡ b
 eq_of_same_type a b = by_decision (compare_concrete a b)
   where
     by_decision : (decision : Dec (a ≡ b))
-        → (elim decision as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
+        → (elim decision as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
         → a ≡ b
     by_decision (yes same) _ = same
     by_decision (no _) agrees = absurd (cc only agrees)
@@ -133,7 +133,7 @@ eq_of_eqb_Format binary32 binary32 _ = refl
 eq_of_eqb_Format binary64 binary64 _ = refl
 eq_of_eqb_Format _ _ same = absurd (cc only same)
 
-pub cond_found : {A : Type 0} (test : Bool) (option : Option A) {a : A}
+pub cond_found : {A : Type 0} (test : Bol) (option : Option A) {a : A}
     → cond test option none ≡ some a
     → (test ≡ true) × (option ≡ some a)
 cond_found true _ found = (refl, found)
@@ -148,7 +148,7 @@ mod _ (target : Target) (nans : ℕ) (bytes : Bytes) where
       → bind (scalar_layout target ty) (λ layout. layout.encode nans value) ≡ some bytes
       → IsOwnType value (scalar ty)
   type_of_scalar Ty.unit unit _ = inl refl
-  type_of_scalar Ty.bool (bool _) _ = inl refl
+  type_of_scalar Ty.bol (bol _) _ = inl refl
   type_of_scalar raw_pointer (ptr _) _ = inl refl
   type_of_scalar non_null (ptr _) _ = inr (refl, refl)
   type_of_scalar (Ty.int ty) (int own n) encodes = inl (
@@ -406,9 +406,9 @@ word_bytes-high low high i is_low =
 
 -- ## Scalars
 
-abbrev or_bool : Option Scalar → Scalar
-or_bool (some kind) = kind
-or_bool none = a_bool
+abbrev or_bol : Option Scalar → Scalar
+or_bol (some kind) = kind
+or_bol none = a_bol
 
 abbrev kind_size : Option Scalar → ℕ
 kind_size (some kind) = byte_count (scalar_width kind)
@@ -478,7 +478,7 @@ pattern_is_stored : (format : Format) (word : ℕ)
       ≡ pattern_bytes x86_64 format word
 pattern_is_stored format word has_pattern = by_kind (nan_bits format word) refl
   where
-    by_kind : (has_no_bits : Bool)
+    by_kind : (has_no_bits : Bol)
         → nan_bits format word ≡ has_no_bits
         → (maybe_nan_layout x86_64 format).encode word
             (maybe_nan format (only_if (not has_no_bits) word))
@@ -508,7 +508,7 @@ stored_pattern format _ bytes (some bits) encodes =
       by_kind (nan_bits format bits) (cond_found (eqb_Format format format) _ encodes).1 in
     (bits, is_stored, is_number)
   where
-    by_kind : (has_no_bits : Bool)
+    by_kind : (has_no_bits : Bol)
         → cond has_no_bits none (pattern_bytes x86_64 format bits) ≡ some bytes
         → (pattern_bytes x86_64 format bits ≡ some bytes)
           × (some bits ≡ only_if (not has_no_bits) bits)
@@ -522,7 +522,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
 
   mod _ (word : ℕ) (value : Value) (layout : Layout)
       (has_layout : layout_of declarations (type_of value) ≡ some layout) where
-    holds_number : (nans n : ℕ) (provenance : Provenance) (test : Bool)
+    holds_number : (nans n : ℕ) (provenance : Provenance) (test : Bol)
         → layout.encode nans value
           ≡ only_if test (number_bytes little_endian layout.size n provenance)
         → test ≡ true
@@ -550,7 +550,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       pub is_encoded : layout.encode holds.nans value ≡ some holds.bytes
       is_encoded = ap (λ (it : Layout). it.encode holds.nans value) same_layout ∙ holds.encodes
 
-      pub held_number : (n : ℕ) (provenance : Provenance) (test : Bool)
+      pub held_number : (n : ℕ) (provenance : Provenance) (test : Bol)
           → only_if test (number_bytes little_endian layout.size n provenance) ≡ some holds.bytes
           → (test ≡ true)
             × (word % 256 ^ layout.size ≡ n % 256 ^ layout.size)
@@ -571,7 +571,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   pub scalar_size : (value : Value) (kind : Scalar)
       → scalar_of value ≡ some kind
       → value_size declarations value ≡ byte_count (scalar_width kind)
-  scalar_size (bool _) _ same = ap kind_size same
+  scalar_size (bol _) _ same = ap kind_size same
   scalar_size (int ty n) kind same =
       let (is_sized, is_kind) = scalar_of_int ty n kind same in
       int_size ty is_sized ∙ ap (λ it. kind_size (some it)) is_kind
@@ -594,8 +594,8 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   pub holds_of_represents : (word : ℕ) (value : Value)
       → Represents (IsPublic Describes memory) word value
       → Holds declarations (Encodes Describes memory) value (word_bytes word)
-  holds_of_represents word (bool b) same =
-      holds_number word (bool b) _ (on_x86 Ty.bool) 0 (bit b) no_provenance true refl refl
+  holds_of_represents word (bol b) same =
+      holds_number word (bol b) _ (on_x86 Ty.bol) 0 (bit b) no_provenance true refl refl
         (ap (λ n. n % 256 ^ 1) same) tt
   holds_of_represents word (int ty n) (is_in_range, same, is_sized) =
       holds_number word (int ty n) _ (on_x86 (Ty.int ty)) 0 (to_bits ty n) no_provenance
@@ -651,17 +651,17 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       → Holds declarations (Encodes Describes memory) value (word_bytes word)
       → Represents (IsPublic Describes memory) (extend kind word) value
   represents_of_holds word value _ is_scalar is_word holds =
-      subst (λ found. Represents (IsPublic Describes memory) (extend (or_bool found) word) value)
+      subst (λ found. Represents (IsPublic Describes memory) (extend (or_bol found) word) value)
         is_scalar (by_value value is_scalar holds)
     where
       by_value : (own : Value) {kind : Scalar}
           → scalar_of own ≡ some kind
           → Holds declarations (Encodes Describes memory) own (word_bytes word)
-          → Represents (IsPublic Describes memory) (extend (or_bool (scalar_of own)) word) own
-      by_value (bool b) _ held =
+          → Represents (IsPublic Describes memory) (extend (or_bol (scalar_of own)) word) own
+      by_value (bol b) _ held =
           grind_qf only
-            (held_number word (bool b) _ (on_x86 Ty.bool) held (bit b) no_provenance true
-              (is_encoded word (bool b) _ (on_x86 Ty.bool) held)).1
+            (held_number word (bol b) _ (on_x86 Ty.bol) held (bit b) no_provenance true
+              (is_encoded word (bol b) _ (on_x86 Ty.bol) held)).1
       by_value (int ty n) {kind} has_kind held =
           let is_sized = (scalar_of_int ty n kind has_kind).0 in
           let (passes, same, _) =
@@ -671,7 +671,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
           let is_in_range = (both_true x86_64 (eqb_IntTy ty ty) _ passes).1 in
           subst⁻¹
             (λ found.
-              Represents (IsPublic Describes memory) (extend (or_bool found) word) (int ty n))
+              Represents (IsPublic Describes memory) (extend (or_bol found) word) (int ty n))
             (int_is_scalar ty n is_sized) (is_in_range,
               extend_int n word ty is_sized is_word ((fits_iff ty n).0 is_in_range) same, is_sized)
       by_value (float format bits) _ held =

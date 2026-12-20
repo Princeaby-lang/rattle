@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Further lemmas about `List.take`, `List.drop`, `List.zip` and `List.zip_with`.
@@ -19,23 +19,23 @@ from mathlib.Core.Data.Order.Lemmas use Std-refl_le
 use mathlib.Core.Data.Order.Lemmas.Std
 from mathlib.Core.GetElem use get_elem?-pos, ◌⟬◌⟭'◌, ◌⟬◌⟭?
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Nat-dec_le, Nat-dec_lt, Nat-decidable_eq, Nat-has_min, Nat-has_mod, decide,
+    Bol-decidable_eq, Nat-dec_le, Nat-dec_lt, Nat-decidable_eq, Nat-has_min, Nat-has_mod, decide,
     dite, none-at, if◌then◌else◌
 from mathlib.Core.PropLemmas use not-or
 from mathlib.Core.SimpLemmas use ite-eq_right_of_eq-false
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, ap₂, by_em, dec, enc, false, in_eq, in_refl, law, logic, min, none,
+    Bol, Coded, El, List, ap, ap₂, by_em, dec, enc, false, in_eq, in_refl, law, logic, min, none,
     obtain, obtain₂, of_true, or_inl, out_eq, out_not, refl, subst, suc, sym, true, witness₂, zero,
     ℕ, ↔-false, ↔_trans, ∃₂, ∥∥₁_map, -◌, ◌%◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≤ᵖ◌, ◌≤◌, ◌⊆ₗ◌, ◌⊓◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use not
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use not
 
 pub mod List where
   pub from mathlib.Base.Std.Types.List use cons-con
@@ -641,12 +641,12 @@ pub mod List where
     -- ### `List.find_idx`
 
     pub false_of_mem-take-find_idx :
-        {x : α} {xs : List α} {p : α → Bool} (h : x ∈ take (find_idx p xs) xs) → p x ≡ false
+        {x : α} {xs : List α} {p : α → Bol} (h : x ∈ take (find_idx p xs) xs) → p x ≡ false
     false_of_mem-take-find_idx {xs} {p} h = obtain₂ (mem-take_iff_get_elem.0 h) λ j hm e. rw (← e) (
         not_of_lt-find_idx {p = p} {xs = xs}
           (omega only (nat_arith, dec {P = j < min (find_idx p xs) (length xs)} hm)))
 
-  pub find_idx-take {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} {i : ℕ} {p : α → Bool}
+  pub find_idx-take {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} {i : ℕ} {p : α → Bol}
       → find_idx p (take i xs) ≡ min i (find_idx p xs)
   unfolding find_idx find_idx-go take
   find_idx-take {xs = []} {i} = rw take-nil (sym (Nat.min-eq_right (Nat.zero-le i)))
@@ -654,16 +654,16 @@ pub mod List where
   find_idx-take {xs = x ∷ t} {i = suc k} {p} =
       rw (find_idx-cons, find_idx-cons) (g (p x) _ _ (find_idx-take {xs = t} {i = k}))
     where
-      g : (b : Bool) (m n : ℕ)
+      g : (b : Bol) (m n : ℕ)
           → m ≡ min k n
           → (if b ≡ᵖ true then 0 else m + 1) ≡ min (suc k) (if b ≡ᵖ true then 0 else n + 1)
       g true m n e = rw (ite-eq_left in_refl) (sym (Nat.min-eq_right (Nat.zero-le _)))
       g false m n e =
-          rw (ite-eq_right_of_eq-false 0 (m + 1) Bool.false-eq-true,
-              ite-eq_right_of_eq-false 0 (n + 1) Bool.false-eq-true, e)
+          rw (ite-eq_right_of_eq-false 0 (m + 1) Bol.false-eq-true,
+              ite-eq_right_of_eq-false 0 (n + 1) Bol.false-eq-true, e)
             (sym (Nat.add-min-add_right k n 1))
 
-  pub min-find_idx-find_idx {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} {p q : α → Bool}
+  pub min-find_idx-find_idx {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {xs : List α} {p q : α → Bol}
       → min (find_idx p xs) (find_idx q xs) ≡ find_idx (λ a. p a || q a) xs
   unfolding find_idx find_idx-go
   min-find_idx-find_idx {xs = []} = Nat.min-eq_left (Std.le_refl 0)
@@ -671,7 +671,7 @@ pub mod List where
       rw (find_idx-cons, find_idx-cons, find_idx-cons)
         (g (p x) (q x) _ _ _ (min-find_idx-find_idx {xs = t}))
     where
-      g : (b c : Bool) (m n k : ℕ)
+      g : (b c : Bol) (m n k : ℕ)
           → min m n ≡ k
           → min (if b ≡ᵖ true then 0 else m + 1) (if c ≡ᵖ true then 0 else n + 1)
             ≡ (if (b || c) ≡ᵖ true then 0 else k + 1)
@@ -682,7 +682,7 @@ pub mod List where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- ### `List.find_idx`
 
-    pub find_idx?-take : {xs : List α} {i : ℕ} {p : α → Bool}
+    pub find_idx?-take : {xs : List α} {i : ℕ} {p : α → Bol}
         → find_idx? p (take i xs) ≡ Option.bind (find_idx? p xs) (Option.guard λ j. decide (j <ᵖ i))
     unfolding find_idx? find_idx?-go take
     find_idx?-take {xs = []} = simp (find_idx?-nil, take-nil)
@@ -697,34 +697,34 @@ pub mod List where
     -- ### `List.take_while`
 
     pub take_while-eq-take-find_idx-not :
-        {xs : List α} {p : α → Bool} → take_while p xs ≡ take (find_idx (λ a. Bool.not (p a)) xs) xs
+        {xs : List α} {p : α → Bol} → take_while p xs ≡ take (find_idx (λ a. Bol.not (p a)) xs) xs
     unfolding find_idx find_idx-go take take_while
     take_while-eq-take-find_idx-not {xs} {p} = go xs
       where
         k : (x : α) (ys : List α)
-            → take_while p ys ≡ take (find_idx (λ a. Bool.not (p a)) ys) ys
-            → (b : Bool) → p x ≡ b
-            → take_while p (x ∷ ys) ≡ take (find_idx (λ a. Bool.not (p a)) (x ∷ ys)) (x ∷ ys)
+            → take_while p ys ≡ take (find_idx (λ a. Bol.not (p a)) ys) ys
+            → (b : Bol) → p x ≡ b
+            → take_while p (x ∷ ys) ≡ take (find_idx (λ a. Bol.not (p a)) (x ∷ ys)) (x ∷ ys)
         k x ys ih true e = rw (find_idx-cons, take_while-cons, e) (ap (λ z. x ∷ z) ih)
         k x ys ih false e = rw (find_idx-cons, take_while-cons, e) refl
 
-        go : (ys : List α) → take_while p ys ≡ take (find_idx (λ a. Bool.not (p a)) ys) ys
+        go : (ys : List α) → take_while p ys ≡ take (find_idx (λ a. Bol.not (p a)) ys) ys
         go [] = refl
         go (x ∷ ys) = k x ys (go ys) (p x) refl
 
     pub drop_while-eq-drop-find_idx-not :
-        {xs : List α} {p : α → Bool} → drop_while p xs ≡ drop (find_idx (λ a. Bool.not (p a)) xs) xs
+        {xs : List α} {p : α → Bol} → drop_while p xs ≡ drop (find_idx (λ a. Bol.not (p a)) xs) xs
     unfolding drop drop_while find_idx find_idx-go
     drop_while-eq-drop-find_idx-not {xs} {p} = go xs
       where
         k : (x : α) (ys : List α)
-            → drop_while p ys ≡ drop (find_idx (λ a. Bool.not (p a)) ys) ys
-            → (b : Bool) → p x ≡ b
-            → drop_while p (x ∷ ys) ≡ drop (find_idx (λ a. Bool.not (p a)) (x ∷ ys)) (x ∷ ys)
+            → drop_while p ys ≡ drop (find_idx (λ a. Bol.not (p a)) ys) ys
+            → (b : Bol) → p x ≡ b
+            → drop_while p (x ∷ ys) ≡ drop (find_idx (λ a. Bol.not (p a)) (x ∷ ys)) (x ∷ ys)
         k x ys ih true e = rw (find_idx-cons, drop_while-cons, e) ih
         k x ys ih false e = rw (find_idx-cons, drop_while-cons, e) refl
 
-        go : (ys : List α) → drop_while p ys ≡ drop (find_idx (λ a. Bool.not (p a)) ys) ys
+        go : (ys : List α) → drop_while p ys ≡ drop (find_idx (λ a. Bol.not (p a)) ys) ys
         go [] = refl
         go (x ∷ ys) = k x ys (go ys) (p x) refl
 

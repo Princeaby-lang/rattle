@@ -89,7 +89,7 @@ suc-path : (m n : ℕ) → m ≡ n → suc m ≡ suc n
 suc-path m n p = λ i. suc (p i)
 "#;
 
-/// What `search` proves: by a hypothesis, by a listed term, by `refl`, by lemmas applied backward (abstract ones too), their
+/// What `search` proves: by a hypothesis, by a listed term, by `refl`, by lemmas applied backward (abstract ones to), their
 /// premises proved in turn; a function type is entered; a lemma that ends in a path is applied whole; a set's members are rules.
 /// A hypothesis counts whether or not it is listed.
 #[test]
@@ -175,7 +175,7 @@ by-a-set k = search Order
 
 /// `search` with no list proves what the hypotheses prove: by one of the goal's type, by `refl`, by one that is a function, its
 /// premises proved in turn, and through a function type, whose argument becomes a hypothesis. The bare name is a call at the end
-/// of a clause (before a `where` too), before `in`, as the last of a function's arguments and in parentheses. Where a lemma is
+/// of a clause (before a `where` to), before `in`, as the last of a function's arguments and in parentheses. Where a lemma is
 /// wanted it is refused, and the refusal says that this call has no list, and how to give it one.
 #[test]
 fn search_with_no_list_proves_by_the_hypotheses() {
@@ -227,7 +227,7 @@ wants-a-lemma n = search
             assert_eq!(s, Status::Admitted, "{n}: {k:?} {m}");
         }
         let (s, k, m) = verdict(c, "wants-a-lemma");
-        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProofFound)), "{m}");
+        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProfFound)), "{m}");
         assert!(
             m.contains("No hypothesis fits the goal as it stands")
                 && m.contains("this `search` has no list")
@@ -294,7 +294,7 @@ bounded-trans a b c _ p q = ≤-trans a b c p q
 a-premise-that-drops-it : (a b c : ℕ) → a ≤ b → b ≤ c → a ≤ c
 a-premise-that-drops-it a b c p q = search (bound-by, bounded-trans)
 
--- what is proved without an unknown keeps its proof, though one through `≤-trans` is shallower
+-- what is proved without an unknown keeps its prof, though one through `≤-trans` is shallower
 abbrev as-before : (a b c : ℕ) → a ≤ b → b ≤ suc (suc c) → a ≤ c → a ≤ suc (suc c)
 as-before a b c p q r = search (≤-step, ≤-trans)
 
@@ -357,7 +357,7 @@ nothing-is-guessed Q f n = search
             let (s, k, m) = verdict(c, n);
             assert_eq!(s, Status::Admitted, "{n}: {k:?} {m}");
         }
-        // (the constant closed a premise in no proof: a note says that it was of no use)
+        // (the constant closed a premise in no prof: a note says that it was of no use)
         let d = (c.decls.iter().find(|d| d.name == "the-hypothesis-first")).expect("declared");
         assert!(
             (d.notes.iter()).any(|(_, m)| m.contains("`search` made no use of `one≤two`")),
@@ -368,7 +368,7 @@ nothing-is-guessed Q f n = search
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {m}"
             );
         }
@@ -408,12 +408,12 @@ under-a-congruence P Q R h = grw (h, via, and-mono, same)
 
 axiom top {{κ}} : As {{κ}}
 
-axiom Good : ℕ → Type 0
+axiom God : ℕ → Type 0
 
-axiom good {{κ}} : (n : ℕ) → Ent (top {{κ}}) (top {{κ}}) → Good n
+axiom god {{κ}} : (n : ℕ) → Ent (top {{κ}}) (top {{κ}}) → God n
 
-no-term-is-open {{κ}} : Ent (top {{κ}}) (top {{κ}}) → Good zero
-no-term-is-open h = search good
+no-term-is-open {{κ}} : Ent (top {{κ}}) (top {{κ}}) → God zero
+no-term-is-open h = search god
 
 axiom Fixes {{κ}} : (ℕ → ℕ) → Type 0
 
@@ -422,21 +422,21 @@ axiom fixes {{μ ν}} : Fixes {{μ ⊔ ν}} (λ y. y)
 in-a-join {{κ}} : Fixes {{κ}} (λ y. y)
 in-a-join = search fixes
 
-axiom equal {{α}} : (A : Type α) (x y : A) → x ≡ y → Good (suc zero) → Good zero
+axiom equal {{α}} : (A : Type α) (x y : A) → x ≡ y → God (suc zero) → God zero
 
-by-a-type {{κ}} : (P Q : As {{κ}}) → P ≡ Q → Good (suc zero) → Good zero
+by-a-type {{κ}} : (P Q : As {{κ}}) → P ≡ Q → God (suc zero) → God zero
 by-a-type P Q e g = search equal
 
 data Box {{κ}} : Type κ where
   box : ℕ → Box
 
-axiom boxed {{κ}} : (x : ℕ) → ◌≡◌ {{A = Box {{κ}}}} (box zero) (box x) → Good zero
+axiom boxed {{κ}} : (x : ℕ) → ◌≡◌ {{A = Box {{κ}}}} (box zero) (box x) → God zero
 
-refl-tells-no-level : Good zero
+refl-tells-no-level : God zero
 refl-tells-no-level = search boxed
 
-nothing-closes-it {{κ}} : Ent (top {{κ}}) (top {{0}}) → Good zero
-nothing-closes-it h = search good
+nothing-closes-it {{κ}} : Ent (top {{κ}}) (top {{0}}) → God zero
+nothing-closes-it h = search god
 "
     );
     with(&src, |c| {
@@ -448,17 +448,17 @@ nothing-closes-it h = search good
         }
         let (status, kind, said) = verdict(c, "refl-tells-no-level");
         assert!(
-            status == Status::Admitted || kind == Some(EK::NoProofFound),
+            status == Status::Admitted || kind == Some(EK::NoProfFound),
             "{said}"
         );
         let (_, kind, said) = verdict(c, "nothing-closes-it");
-        assert_eq!(kind, Some(EK::NoProofFound));
-        assert!(said.contains("left unproved: `good`"), "{said}");
+        assert_eq!(kind, Some(EK::NoProfFound));
+        assert!(said.contains("left unproved: `god`"), "{said}");
     });
 }
 
 /// The hypotheses are what the author could write where `search` stands, the last bound in the text first. The
-/// right-hand side of a clause that matches is read twice, in two kernel contexts, and both readings find one proof.
+/// right-hand side of a clause that matches is read twice, in two kernel contexts, and both readings find one prof.
 #[test]
 fn the_hypotheses_are_what_the_author_could_write() {
     let src = format!(
@@ -557,7 +557,7 @@ entered a b = search
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {m}"
             );
             // (the refusal says what counts)
@@ -572,7 +572,7 @@ entered a b = search
 /// A hypothesis whose match with a premise settles no unknown is not compared with it. The matcher's first reading takes two Πs for a fit
 /// unread, so every function-typed hypothesis would be compared with every premise that shows its unknown under a binder, at each rule
 /// that fits, and no count bounds that. Here a call that fails: three such premises, twelve such hypotheses, and three rules
-/// `Q → Q` on which the count is spent. (It takes 142,980 steps; compared, it took 347,577; the search without unknowns alone takes 58,629.)
+/// `Q → Q` on which the count is spent. (It takes 142,980 steps; compared, it tok 347,577; the search without unknowns alone takes 58,629.)
 #[test]
 fn a_closer_that_settles_no_unknown_is_not_compared() {
     let hyps = |of: &dyn Fn(usize) -> String| (0..12).map(of).collect::<Vec<_>>().join(" ");
@@ -589,7 +589,7 @@ dear Q f0 f1 f2 t g0 g1 g2 {} = search
     );
     with(&src, |c| {
         let (s, k, m) = verdict(c, "dear");
-        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProofFound)), "{m}");
+        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProfFound)), "{m}");
         let d = (c.decls.iter().find(|d| d.name == "dear")).expect("declared");
         assert!(d.steps.elaboration < 200_000, "{}", d.steps.elaboration);
     });
@@ -608,8 +608,8 @@ nothing-fits m n = search ≤-refl
 a-premise-fails : (m n : ℕ) → m ≤ suc n
 a-premise-fails m n = search ≤-step
 
-too-deep : (k : ℕ) → k ≤ suc (suc (suc (suc (suc k))))
-too-deep k = search (≤-step, ≤-refl)
+to-deep : (k : ℕ) → k ≤ suc (suc (suc (suc (suc k))))
+to-deep k = search (≤-step, ≤-refl)
 
 nothing-shows-the-middle-term : (a c : ℕ) → a ≤ c
 nothing-shows-the-middle-term a c = search ≤-trans
@@ -630,8 +630,8 @@ over-a-line : (n : ℕ) (p : n ≡ n) (P : ℕ → Type 0) (x : P n) → (i : �
 over-a-line n p P x = search x
 
 -- there is no `Prop`: a goal that is data is proved like any other, and a note tells of the entry that was of no use
-data-too : (m n : ℕ) → ℕ
-data-too m n = search ≤-refl
+data-to : (m n : ℕ) → ℕ
+data-to m n = search ≤-refl
 
 -- in a signature the term found is part of what others read: a note shows it
 abbrev Fam : (n : ℕ) → n ≤ suc n → Type 0
@@ -650,7 +650,7 @@ record Rec : Type 0 where
 in-a-body : (n : ℕ) → n ≤ suc n
 in-a-body n = search (≤-step, ≤-refl)
 
--- others compute with the body of an `abbrev`, its `where`-bound functions included: there too a note shows the term found
+-- others compute with the body of an `abbrev`, its `where`-bound functions included: there to a note shows the term found
 abbrev in-an-abbrev : (n : ℕ) → n ≤ suc n
 in-an-abbrev n = search (≤-step, ≤-refl)
 
@@ -695,7 +695,7 @@ by-its-full-name n = Prim.search ≤-refl
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {m}"
             );
             m
@@ -713,9 +713,9 @@ by-its-full-name n = Prim.search ≤-refl
             "{m}"
         );
         assert!(
-            refused("too-deep").contains("stopped 5 lemmas deep"),
+            refused("to-deep").contains("stopped 5 lemmas deep"),
             "{}",
-            refused("too-deep")
+            refused("to-deep")
         );
         let m = refused("nothing-shows-the-middle-term");
         assert!(
@@ -725,9 +725,9 @@ by-its-full-name n = Prim.search ≤-refl
             "{m}"
         );
         refused("over-a-line");
-        let (s, k, m) = verdict(c, "data-too");
+        let (s, k, m) = verdict(c, "data-to");
         assert_eq!(s, Status::Admitted, "{k:?} {m}");
-        let d = (c.decls.iter().find(|d| d.name == "data-too")).expect("declared");
+        let d = (c.decls.iter().find(|d| d.name == "data-to")).expect("declared");
         assert!(
             (d.notes.iter()).any(|(_, m)| m.contains("`search` made no use of `≤-refl`")),
             "{:?}",
@@ -788,7 +788,7 @@ by-its-full-name n = Prim.search ≤-refl
 
 /// A hypothesis or a listed term that is a record or a pair is read by its fields, and theirs, where nothing else proves the goal:
 /// a field closes a goal and proves a lemma's premise. One that is a function closes a goal of its own type, and is no
-/// rule unless it is listed. What is proved without the fields keeps its proof.
+/// rule unless it is listed. What is proved without the fields keeps its prof.
 #[test]
 fn a_records_fields_are_hypotheses_in_a_last_pass() {
     let src = format!(
@@ -842,7 +842,7 @@ by-the-lemma c = search ≤-zero
 it-is-the-lemma : (c : Later) → by-the-lemma c ≡ ≤-zero c.before.i
 it-is-the-lemma c = λ _. ≤-zero c.before.i
 
--- a clause that matches is read twice: one proof, the last bound in the text first
+-- a clause that matches is read twice: one prof, the last bound in the text first
 data One (A : Type 0) : Type 0 where
   one : A → One A
 
@@ -853,7 +853,7 @@ it-is-p : (a b : ℕ) (q p : ℕ × (a ≤ b)) → twice a b q (one p) ≡ p.1
 it-is-p a b q p = λ _. p.1
 
 -- `refl` closes a premise before a field does
-record Loop : Type 0 where
+record Lop : Type 0 where
   x : ℕ
   round : x ≡ x
   low : zero ≤ x
@@ -864,13 +864,13 @@ data Done : ℕ → Type 0 where
 needs : (a : ℕ) → a ≡ a → zero ≤ a → Done a
 needs a _ _ = done a
 
-abbrev by-the-loop : (c : Loop) → Done c.x
-by-the-loop c = search needs
+abbrev by-the-lop : (c : Lop) → Done c.x
+by-the-lop c = search needs
 
-it-is-refl : (c : Loop) → by-the-loop c ≡ needs c.x (λ _. c.x) c.low
+it-is-refl : (c : Lop) → by-the-lop c ≡ needs c.x (λ _. c.x) c.low
 it-is-refl c = λ _. needs c.x (λ _. c.x) c.low
 
--- a record that is listed and is a hypothesis too is walked once
+-- a record that is listed and is a hypothesis to is walked once
 listed-and-in-reach : (c : Later) → c.j ≤ c.before.i
 listed-and-in-reach c = search c
 
@@ -893,7 +893,7 @@ none c = search
             "it-is-the-lemma",
             "twice",
             "it-is-p",
-            "by-the-loop",
+            "by-the-lop",
             "it-is-refl",
         ] {
             assert_eq!(
@@ -906,12 +906,12 @@ none c = search
         let (status, kind, said) = verdict(c, "none");
         assert_eq!(
             (status, kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{said}"
         );
         assert!(data(c, "none").contains(r#""tried":6}"#));
         let (status, kind, _) = verdict(c, "no-rule-by-itself");
-        assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProofFound)));
+        assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProfFound)));
         assert!(data(c, "listed-and-in-reach").contains(r#""tried":6}"#));
         // (no note says that the listed record was of no use)
         let notes: Vec<String> = (c.decls.iter().filter(|d| d.name == "a-listed-record"))
@@ -924,7 +924,7 @@ none c = search
     });
 }
 
-/// What the walk could not look into is told: a definition that does not unfold where the call stands.
+/// What the walk could not lok into is told: a definition that does not unfold where the call stands.
 #[test]
 fn a_seal_that_stops_the_walk_is_named() {
     let src = format!(
@@ -951,7 +951,7 @@ opened m n h = search
         assert_eq!(status, Status::Rejected, "{said}");
         assert!(
             said.contains(
-                "It could not look into what is stated by `Both`, which does not unfold here; what is tried: "
+                "It could not lok into what is stated by `Both`, which does not unfold here; what is tried: "
             ),
             "{said}"
         );
@@ -1007,7 +1007,7 @@ dear-functions : (c : DearFunctions) → suc (suc zero) ≤ suc c.a
 dear-functions c = search
 
 -- The one field is cheap to see and dear to hold against the goal: two numerals that differ at the far end. That one comparison overruns
--- the count, and the search breaks off at the next look. (That is the look before the listed lemma is tried. Were it not there, the one
+-- the count, and the search breaks off at the next lok. (That is the lok before the listed lemma is tried. Were it not there, the one
 -- before the field is held against the lemma's premise would do the same: no test tells the two apart.)
 data Wrap : ℕ → Type 0 where
   wrap : (n : ℕ) → Wrap n
@@ -1037,7 +1037,7 @@ before-a-rule c = search by-never
             let (status, kind, said) = verdict(c, "dear-functions");
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{said}"
             );
             assert!(data(c, "dear-functions").contains(r#""tried":66}"#));
@@ -1052,7 +1052,7 @@ before-a-rule c = search by-never
             let (status, kind, said) = verdict(c, n);
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {said}"
             );
             assert!(
@@ -1201,7 +1201,7 @@ a-comparison-that-waited-inside-an-entry = search (both _ ok (same zero) (Ok (sp
             );
             assert!(!e.at_a_limit(), "{n}: a refusal, and no \"could not tell\"");
             assert!(
-                said.contains("`search` broke off: the call's work took more than 10000000 steps"),
+                said.contains("`search` broke off: the call's work tok more than 10000000 steps"),
                 "{n}: {said}"
             );
             assert!(
@@ -1241,7 +1241,7 @@ a-comparison-that-waited-inside-an-entry = search (both _ ok (same zero) (Ok (sp
 }
 
 /// A probe whose contents are the call itself fits where the call would. At the compiler's leaf `q` is bound again after the field `p`, so an order by the context's
-/// levels would give the two readings of the clause two proofs. (The run that judges a probe reads a copy of the tree in which such
+/// levels would give the two readings of the clause two profs. (The run that judges a probe reads a copy of the tree in which such
 /// contents stand at the probe's own node, which has an entry of its own in the table of orders. In a text the order
 /// that a call with no entry falls back on is the same one, so this test does not tell the two apart.)
 #[test]
@@ -1270,9 +1270,9 @@ data W : Type 0 where
   nil : W
   p : ℕ → W → W
 
-data Good : (W → W) → Type 0 where
-  base : Good (λ w. w)
-  step : (n : ℕ) (f : W → W) → Good f → Good (λ w. p n (f w))
+data God : (W → W) → Type 0 where
+  base : God (λ w. w)
+  step : (n : ℕ) (f : W → W) → God f → God (λ w. p n (f w))
 ";
 
 /// Whether a refusal of `it` tells of the pass with the matcher's second reading, the verdict on `it`, and its call's own steps.
@@ -1290,13 +1290,13 @@ fn read_beneath(text: &str) -> (usize, (Status, Option<EK>, String), u64) {
 }
 
 /// The matcher's first reading goes under no binder, so a lemma whose arguments stand only under one is left: `n` and `f` of `step`. Where the
-/// other searches find nothing and have left such a lemma, a last one reads under binders too. Lemmas of the list,
+/// other searches find nothing and have left such a lemma, a last one reads under binders to. Lemmas of the list,
 /// constructors and hypotheses are all read so, and the premises in their turn.
 #[test]
 fn what_stands_under_a_binder_is_read_in_a_last_pass() {
     for text in [
-        "it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = search (base, step)",
-        "it : (x y : ℕ) → Good (λ w. p x (p y (p x (p y w))))\nit x y = search (base, step)",
+        "it : (x y : ℕ) → God (λ w. p x (p y w))\nit x y = search (base, step)",
+        "it : (x y : ℕ) → God (λ w. p x (p y (p x (p y w))))\nit x y = search (base, step)",
         "it : (G : (W → W) → Type 0) (b : G (λ w. w)) (st : (n : ℕ) (f : W → W) → G f → G (λ w. p n (f w))) (x y : ℕ) → G (λ w. p x (p y w))\nit G b st x y = search",
         // (under a Π)
         "it : (Q : Type 0 → Type 0) (q : (n : ℕ) → Q ((m : ℕ) → n ≤ m)) (x : ℕ) → Q ((m : ℕ) → x ≤ m)\nit Q q x = search",
@@ -1304,21 +1304,21 @@ fn what_stands_under_a_binder_is_read_in_a_last_pass() {
         "it : (G : (W → W) → Type 0) (B : Type 0) (b : B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B b r x = search (b, r)",
         // (the pass takes no field of a record, but a field that is listed is a listed term)
         "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = search (k.b, r)",
-        // (nothing stands under a binder, or a search before it finds the proof)
+        // (nothing stands under a binder, or a search before it finds the prof)
         "it : (Q : W → Type 0) (b : Q nil) (st : (n : ℕ) (w : W) → Q w → Q (p n w)) (x y : ℕ) → Q (p x (p y nil))\nit Q b st x y = search",
-        "it : (x y : ℕ) → Good (λ w. p x (p y w)) → Good (λ w. p x (p y w))\nit x y h = search (base, step)",
+        "it : (x y : ℕ) → God (λ w. p x (p y w)) → God (λ w. p x (p y w))\nit x y h = search (base, step)",
     ] {
         let (_, (status, kind, said), _) = read_beneath(text);
         assert_eq!(status, Status::Admitted, "{text}: {kind:?} {said}");
     }
 }
 
-/// The proof that the pass finds is the one that one would write, and it is shown where others read it.
+/// The prof that the pass finds is the one that one would write, and it is shown where others read it.
 #[test]
-fn the_proof_found_under_a_binder_is_shown() {
+fn the_prof_found_under_a_binder_is_shown() {
     let src = format!(
         "{PRE}{WORDS}
-abbrev shown : (x y : ℕ) → Good (λ w. p x (p y w))
+abbrev shown : (x y : ℕ) → God (λ w. p x (p y w))
 shown x y = search (base, step)
 
 by-hand : (x y : ℕ) → shown x y ≡ step x (λ w. p y w) (step y (λ w. w) base)
@@ -1345,12 +1345,12 @@ by-hand x y = λ i. shown x y
 /// binder. The bounds are the other searches': five deep.
 #[test]
 fn what_the_pass_under_binders_refuses() {
-    // (no base: every way is tried, by this reading too, and the lemma that fits by it is named)
+    // (no base: every way is tried, by this reading to, and the lemma that fits by it is named)
     let (made, (status, kind, said), _) =
-        read_beneath("it : (x y : ℕ) → Good (λ w. p x (p y w))\nit x y = search step");
+        read_beneath("it : (x y : ℕ) → God (λ w. p x (p y w))\nit x y = search step");
     assert_eq!(
         (made, status, kind),
-        (1, Status::Rejected, Some(EK::NoProofFound)),
+        (1, Status::Rejected, Some(EK::NoProfFound)),
         "{said}"
     );
     assert!(
@@ -1360,7 +1360,7 @@ fn what_the_pass_under_binders_refuses() {
     );
     // (six words want six lemmas and the base)
     let (made, (status, _, said), _) = read_beneath(
-        "it : (x : ℕ) → Good (λ w. p x (p x (p x (p x (p x (p x w))))))\nit x = search (base, step)",
+        "it : (x : ℕ) → God (λ w. p x (p x (p x (p x (p x (p x w))))))\nit x = search (base, step)",
     );
     assert_eq!((made, status), (1, Status::Rejected), "{said}");
     assert!(said.contains("It stopped 5 lemmas deep"), "{said}");
@@ -1370,7 +1370,7 @@ fn what_the_pass_under_binders_refuses() {
     );
     assert_eq!((made, status), (0, Status::Rejected), "{said}");
     assert!(!said.contains("under binders"), "{said}");
-    // (A proof that needs a field and a reading under a binder is not found, and the refusal says what to do.)
+    // (A prof that needs a field and a reading under a binder is not found, and the refusal says what to do.)
     let (made, (status, _, said), _) = read_beneath(
         "record Kit (B : Type 0) : Type 0 where\n  b : B\n\nit : (G : (W → W) → Type 0) (B : Type 0) (k : Kit B) (r : B → (n : ℕ) → G (λ w. p n w)) (x : ℕ) → G (λ w. p x w)\nit G B k r x = search (k, r)",
     );
@@ -1469,7 +1469,7 @@ the-next-lemma-is-taken M₀ B C p u = search (with-a-law, other, M₀)
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {m}"
             );
         }
@@ -1519,11 +1519,11 @@ with-depth k = search (≤-step, ≤-refl) depth 6
 both : (k : ℕ) → k ≤ suc (suc (suc (suc (suc k))))
 both k = search (≤-step, ≤-refl) fits 50 depth 6
 
-too-shallow : (k : ℕ) → k ≤ suc (suc k)
-too-shallow k = search (≤-step, ≤-refl) depth 2
+to-shallow : (k : ℕ) → k ≤ suc (suc k)
+to-shallow k = search (≤-step, ≤-refl) depth 2
 
-too-few-fits : (k : ℕ) → k ≤ suc (suc k)
-too-few-fits k = search (≤-step, ≤-refl) fits 1
+to-few-fits : (k : ℕ) → k ≤ suc (suc k)
+to-few-fits k = search (≤-step, ≤-refl) fits 1
 
 one-deep : (k : ℕ) → k ≤ suc (suc k)
 one-deep k = search (≤-step, ≤-refl) depth 1
@@ -1549,8 +1549,8 @@ an-argument f = f (search ≤-refl depth 1)
 twice : (k : ℕ) → k ≤ k
 twice k = search ≤-refl depth 1 depth 2
 
-loops : (P Q : Type 0) → (P → Q) → (Q → P) → P
-loops P Q f g = search depth 100000000 fits 100000000
+lops : (P Q : Type 0) → (P → Q) → (Q → P) → P
+lops P Q f g = search depth 100000000 fits 100000000
 
 options-first : (k : ℕ) → k ≤ k
 options-first k = search depth 1 fits 2 ≤-refl
@@ -1583,8 +1583,8 @@ no-numeral-and-no-list k n = search depth n
         }
         for (n, says) in [
             ("six-deep", "It stopped 5 lemmas deep"),
-            ("too-shallow", "It stopped 2 lemmas deep"),
-            ("too-few-fits", "It stopped after 1 lemma had fitted"),
+            ("to-shallow", "It stopped 2 lemmas deep"),
+            ("to-few-fits", "It stopped after 1 lemma had fitted"),
             ("one-deep", "It stopped 1 lemma deep"),
             (
                 "none-applied",
@@ -1594,7 +1594,7 @@ no-numeral-and-no-list k n = search depth n
             let (s, k, m) = verdict(c, n);
             assert_eq!(
                 (s, k),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}: {m}"
             );
             assert!(m.contains(says), "{n}: {m}");
@@ -1629,7 +1629,7 @@ no-numeral-and-no-list k n = search depth n
             assert!(m.contains(remark), "{n}: {m}");
         }
         // (no bound of its own is left: the call's count of steps ends it, with a refusal)
-        let (s, k, m) = verdict(c, "loops");
+        let (s, k, m) = verdict(c, "lops");
         assert_eq!((s, k), (Status::Rejected, Some(EK::TacticRefused)), "{m}");
     });
 }
@@ -1647,7 +1647,7 @@ IsProp A = (x y : A) → x ≡ y
 it : (B : Type 0) → IsProp (B × B) → IsProp ({arrows}B × B)
 it B b = search Π-prop depth 16"
     );
-    // (An element of a function type that ends in `B` serves no goal that ends in a path. So too with a pair type, a variable that
+    // (An element of a function type that ends in `B` serves no goal that ends in a path. So to with a pair type, a variable that
     // the search has entered, a field of a variable, and an axiom.)
     let more = "record S : Type 1 where\n  T : Type 0\n\naxiom Ax : Type 0\n\n";
     for text in [
@@ -1705,7 +1705,7 @@ it = search (by, from)",
     let (_, (_, kind, said), _) = read_beneath(
         "data C : Type 0 where\n\nby : ([ 0 = 1 ] → ℕ) → C → W → C\nby _ c _ = c\n\nit : W → C\nit = search by",
     );
-    assert_eq!(kind, Some(EK::NoProofFound), "{said}");
+    assert_eq!(kind, Some(EK::NoProfFound), "{said}");
     // (a type along a path may come to anything, so the first pass meets its bound, and the second try proves it)
     let text = (text.replace("(B : Type 0)", "(B : W ≡ W) (i : 𝕀)")).replace("B × B", "B i");
     let text = text.replace("it B b", "it B i b");
@@ -1714,11 +1714,11 @@ it = search (by, from)",
     assert!((50_000..1_500_000).contains(&steps), "{steps} steps");
     // (the call's ceiling falls inside the second try: the refusal stands)
     let (_, (_, kind, said), _) = read_beneath(&format!("{text} steps {}", steps - 100));
-    assert_eq!(kind, Some(EK::NoProofFound), "{said}");
+    assert_eq!(kind, Some(EK::NoProfFound), "{said}");
 }
 
-/// The pass takes at most 1,000,000 steps, a count that is looked at before each lemma is tried. Here the first lemma's trial
-/// counts down from 2 ^ 20 under the binder, which overruns the count, and the search breaks off at the next look. The refusal says so, and
+/// The pass takes at most 1,000,000 steps, a count that is loked at before each lemma is tried. Here the first lemma's trial
+/// counts down from 2 ^ 20 under the binder, which overruns the count, and the search breaks off at the next lok. The refusal says so, and
 /// does not read under binders again to say which lemmas fit.
 #[test]
 fn the_pass_under_binders_breaks_off() {
@@ -1740,19 +1740,19 @@ it G s1 s2 = search",
     );
     assert_eq!(
         (made, status, kind),
-        (1, Status::Rejected, Some(EK::NoProofFound)),
+        (1, Status::Rejected, Some(EK::NoProfFound)),
         "{said}"
     );
     assert!(
         said.contains(
-            "which reads what stands under binders too, broke off: it may take 1000000 steps"
+            "which reads what stands under binders to, broke off: it may take 1000000 steps"
         ) && said.contains("No hypothesis fits the goal as it stands"),
         "{said}"
     );
     assert!(steps < 8_000_000, "{steps} steps");
 }
 
-/// The refusal after the pass says which lemmas fit by the second reading too. It holds no premise against a field of a record: here each of 64
+/// The refusal after the pass says which lemmas fit by the second reading to. It holds no premise against a field of a record: here each of 64
 /// fields is dear to compare with the lemma's premise, and the refusal stays cheap.
 #[test]
 fn the_refusal_after_the_pass_under_binders_asks_nothing_of_the_fields() {
@@ -1789,7 +1789,7 @@ it c = search by-wr2"
     ));
     assert_eq!(
         (made, status, kind),
-        (1, Status::Rejected, Some(EK::NoProofFound)),
+        (1, Status::Rejected, Some(EK::NoProfFound)),
         "{said}"
     );
     assert!(steps < 100_000, "{steps} steps");
@@ -1850,7 +1850,7 @@ by-hand (suc k) = gr k (by-hand k) (suc k)
 }
 
 #[test]
-fn no_written_form_is_kept_of_a_side_conditions_proof() {
+fn no_written_form_is_kept_of_a_side_conditions_prof() {
     let lets: String = (1..=20)
         .map(|i| format!("  let b{i} : T = node b{} b{} in\n", i - 1, i - 1))
         .collect();
@@ -1897,7 +1897,7 @@ by-a-hypothesis c d e ur' K N =
 }
 
 /// A hypothesis that a `let` bound is tried as a rule by its variable, and its value is not read back to see that it is no variable: here the value is a λ
-/// over a graph of some twenty nodes, a tree of 2 ^ 20 leaves. The hypothesis is only tried: the proof is `h zero x`.
+/// over a graph of some twenty nodes, a tree of 2 ^ 20 leaves. The hypothesis is only tried: the prof is `h zero x`.
 #[test]
 fn a_hypothesis_that_is_tried_as_a_rule_is_not_read_back() {
     let lets: String = (1..=20)
@@ -1944,9 +1944,9 @@ it h x =
     });
 }
 
-/// `search` writes no tree of a goal whose parts are shared, nor of its proof: the goal that it asks whether it is determined, the proof of a goal that it
-/// entered, and the proof that it hands back are written with their sharing kept. Here the goal is a `Π` over a graph of some twenty
-/// nodes, a tree of 2 ^ 20 leaves, shared through a variable's calls and through a constructor's. The kernel gets `let`s, so its steps stay small too.
+/// `search` writes no tree of a goal whose parts are shared, nor of its prof: the goal that it asks whether it is determined, the prof of a goal that it
+/// entered, and the prof that it hands back are written with their sharing kept. Here the goal is a `Π` over a graph of some twenty
+/// nodes, a tree of 2 ^ 20 leaves, shared through a variable's calls and through a constructor's. The kernel gets `let`s, so its steps stay small to.
 #[test]
 fn a_goal_whose_parts_are_shared_is_proved_with_no_tree() {
     let lets: String = (1..=20)
@@ -2165,7 +2165,7 @@ only-the-fields-reach-the-lemma xs c = search (z<s, s<s, lt-length, first)
             let (status, kind, _) = verdict(c, n);
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{n}"
             );
         }
@@ -2199,9 +2199,9 @@ data W : Type 0 where
   nil : W
   p : ℕ → W → W
 
-data Good : (W → W) → Type 0 where
-  base : Good (λ w. w)
-  step : (n : ℕ) (f : W → W) → Good f → Good (λ w. p n (f w))
+data God : (W → W) → Type 0 where
+  base : God (λ w. w)
+  step : (n : ℕ) (f : W → W) → God f → God (λ w. p n (f w))
 
 c0 : ℕ
 c0 = zero
@@ -2212,19 +2212,19 @@ data Bad : ℕ → Type 0 where
 record H : Type 0 where
   f : c0 ≡ suc zero
 
-deep : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → Good f) (x : ℕ)
-     → Good (λ w. p x (p x (p x (p x (p x (p x (p x (p x w))))))))
+deep : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → God f) (x : ℕ)
+     → God (λ w. p x (p x (p x (p x (p x (p x (p x (p x w))))))))
 deep c via x = search step
 "
     );
     with(&src, |c| {
         let (status, kind, told) = verdict(c, "deep");
-        assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProofFound)));
+        assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProfFound)));
         assert!(told.contains("It stopped 5 lemmas deep"), "{told}");
     });
 }
 
-/// The last search comes after all the others, tries a hypothesis before a field, and looks at its count of steps before each field that it holds against a
+/// The last search comes after all the others, tries a hypothesis before a field, and loks at its count of steps before each field that it holds against a
 /// premise.
 #[test]
 fn the_last_search_keeps_its_place_its_order_and_its_count() {
@@ -2262,9 +2262,9 @@ data W : Type 0 where
   end : W
   p : ℕ → W → W
 
-data Good : (W → W) → Type 0 where
-  base : Good (λ w. w)
-  step : (n : ℕ) (f : W → W) → Good f → Good (λ w. p n (f w))
+data God : (W → W) → Type 0 where
+  base : God (λ w. w)
+  step : (n : ℕ) (f : W → W) → God f → God (λ w. p n (f w))
 
 c0 : ℕ
 c0 = zero
@@ -2275,7 +2275,7 @@ data Bad : ℕ → Type 0 where
 record H : Type 0 where
   f : c0 ≡ two
 
-abbrev under-binders-first : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → Good f) (x y : ℕ) → Good (λ w. p x (p y w))
+abbrev under-binders-first : H → (via : (f : W → W) (n : ℕ) → c0 ≡ n → Bad n → God f) (x y : ℕ) → God (λ w. p x (p y w))
 under-binders-first c via x y = search (base, step, bad)
 
 data Q : ℕ → Type 0 where
@@ -2326,7 +2326,7 @@ dear-fields xs c = search (z<s, s<s, lt-length)
             let d = (c.decls.iter().find(|d| d.name == n)).expect("a report");
             d.notes.iter().map(|(_, m)| m.to_string()).collect()
         };
-        // (the search under binders proves it, as ever: the field and `via` would too)
+        // (the search under binders proves it, as ever: the field and `via` would to)
         let note = shown("under-binders-first");
         assert!(note.contains("step x") && !note.contains("via"), "{note}");
         let note = shown("a-hypothesis-first");
@@ -2334,7 +2334,7 @@ dear-fields xs c = search (z<s, s<s, lt-length)
         let (status, kind, told) = verdict(c, "dear-fields");
         assert_eq!(
             (status, kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{told}"
         );
         assert!(told.contains("The search with them broke off"), "{told}");
@@ -2344,7 +2344,7 @@ dear-fields xs c = search (z<s, s<s, lt-length)
 }
 
 /// What a law record settled when the list was opened is held to its argument's type at the place. `M₀ : Mag ℕ` settles `A := ℕ` at `ℓ := 0`, and the goal
-/// shows `ℓ := 1`. The conclusion names neither `A` nor `M`, so it converts all the same. Guards against an ill-typed proof sent to the kernel, whose bare `TypeMismatch` came
+/// shows `ℓ := 1`. The conclusion names neither `A` nor `M`, so it converts all the same. Guards against an ill-typed prof sent to the kernel, whose bare `TypeMismatch` came
 /// back.
 #[test]
 fn what_a_law_record_settled_is_held_to_its_type_at_the_place() {
@@ -2374,7 +2374,7 @@ at-one-level M₀ B p = search (lem, M₀)
 ";
     with(src, |c| {
         let (s, k, m) = verdict(c, "at-two-levels");
-        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProofFound)), "{m}");
+        assert_eq!((s, k), (Status::Rejected, Some(EK::NoProfFound)), "{m}");
         let (s, _, m) = verdict(c, "at-one-level");
         assert_eq!(s, Status::Admitted, "{m}");
     });
@@ -2404,9 +2404,9 @@ fn built(text: &str) -> (usize, (Status, Option<EK>, String), u64) {
 fn built_within(most: Option<u64>, text: &str) -> (usize, (Status, Option<EK>, String), u64) {
     let src = format!("{PRE}{RECORDS}\n{text}\n");
     antt_terms::with_large_stack(move |_| {
-        crate::session::hooks::COUNTS_OF_SEARCH.set([most, None]);
+        crate::session::hoks::COUNTS_OF_SEARCH.set([most, None]);
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
-        crate::session::hooks::COUNTS_OF_SEARCH.set([None; 2]);
+        crate::session::hoks::COUNTS_OF_SEARCH.set([None; 2]);
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
         (
             passes_told(d, "building-records"),
@@ -2445,8 +2445,8 @@ fn a_goal_that_is_a_record_is_proved_by_its_fields() {
     }
 }
 
-/// What an earlier search proves keeps its proof, at the steps that it took: the pass with the constructor is not made. A hypothesis or a lemma that proves the
-/// record whole is such a proof.
+/// What an earlier search proves keeps its prof, at the steps that it tok: the pass with the constructor is not made. A hypothesis or a lemma that proves the
+/// record whole is such a prof.
 #[test]
 fn the_pass_with_the_constructor_is_made_last_and_only_at_need() {
     for text in [
@@ -2463,28 +2463,28 @@ fn the_pass_with_the_constructor_is_made_last_and_only_at_need() {
     }
     // (nor where no goal that was met is a record: a failing call then costs what it did)
     let (passes, (status, kind, _), _) = built("it : (m n : ℕ) → m ≤ n\nit m n = search ≤-suc");
-    assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProofFound)));
+    assert_eq!((status, kind), (Status::Rejected, Some(EK::NoProfFound)));
     assert_eq!(passes, 0);
 }
 
-/// What the pass refuses, and what the refusal tells: the constructor among the rules that fit, and the goal's own fields of which no proof was found.
+/// What the pass refuses, and what the refusal tells: the constructor among the rules that fit, and the goal's own fields of which no prof was found.
 #[test]
 fn what_the_pass_with_the_constructor_refuses() {
     let refused = |text: &str| {
         let (passes, (status, kind, message), _) = built(text);
         assert_eq!(
             (status, kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{text}: {message}"
         );
         assert_eq!(passes, 1, "{text}");
         message
     };
     let one = refused("it : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nit a b p = search");
-    assert!(one.contains("no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`; what is tried: "), "{one}");
+    assert!(one.contains("no prof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`; what is tried: "), "{one}");
     let two = refused("it : (a b : ℕ) → Both a b\nit a b = search");
     assert!(
-        two.contains("no proof was found of `.lo`, `.hi`. Searched for by itself"),
+        two.contains("no prof was found of `.lo`, `.hi`. Searched for by itself"),
         "{two}"
     );
     // (no hypothesis shows the first field: nothing is guessed for it)
@@ -2498,15 +2498,15 @@ fn what_the_pass_with_the_constructor_refuses() {
     assert!(met.contains("It stopped 5 lemmas deep"), "{met}");
     let (_, (status, ..), _) = built(&format!("{text} depth 6"));
     assert_eq!(status, Status::Admitted);
-    // (Six pairs as the call's own goal meet that bound too. Such a goal goes on to its parts, and each part has the call's depth to itself.)
+    // (Six pairs as the call's own goal meet that bound to. Such a goal goes on to its parts, and each part has the call's depth to itself.)
     let (_, (status, ..), _) = built(&format!(
         "it : (a b : ℕ) → a ≤ b → ({deep}) × a ≤ b\nit a b p = search"
     ));
     assert_eq!(status, Status::Admitted);
 }
 
-/// A field that is left unproved may be named by a later field's type though nothing depends on it: the later field is still looked for, and what names the first is
-/// read back. (A variable of no context stood in for it once, and the kernel panicked at the read-back.)
+/// A field that is left unproved may be named by a later field's type though nothing depends on it: the later field is still loked for, and what names the first is
+/// read back. (A variable of no context stod in for it once, and the kernel panicked at the read-back.)
 #[test]
 fn a_field_that_is_left_may_be_named_by_a_later_fields_type() {
     let (_, (status, kind, message), _) = built(
@@ -2514,11 +2514,11 @@ fn a_field_that_is_left_may_be_named_by_a_later_fields_type() {
     );
     assert_eq!(
         (status, kind),
-        (Status::Rejected, Some(EK::NoProofFound)),
+        (Status::Rejected, Some(EK::NoProfFound)),
         "{message}"
     );
     assert!(
-        message.contains("no proof was found of `.0`. Searched for by itself"),
+        message.contains("no prof was found of `.0`. Searched for by itself"),
         "{message}"
     );
 }
@@ -2550,7 +2550,7 @@ fn the_pass_with_the_constructor_breaks_off_in_words() {
     );
     assert_eq!(
         (status, kind),
-        (Status::Rejected, Some(EK::NoProofFound)),
+        (Status::Rejected, Some(EK::NoProfFound)),
         "{message}"
     );
     assert!(passes >= 1);
@@ -2591,7 +2591,7 @@ fn a_side_condition_that_is_a_record_is_not_built() {
     );
 }
 
-/// A tactic's comparisons solve nothing, so a hypothesis whose type is still open fits no goal. Passed over, it left the call another proof than the same text has
+/// A tactic's comparisons solve nothing, so a hypothesis whose type is still open fits no goal. Passed over, it left the call another prof than the same text has
 /// with antt's own solution written in: `left-open x` computed to `x`, and `written x` to `suc zero`. The call waits while it can, until a
 /// later argument has decided the type (spec §4.5), and the two are one term. The other texts are each of a kind of its own:
 /// the open part under a computation that is stuck on it, a hypothesis that is listed, and one that would settle a lemma's middle term.
@@ -2707,9 +2707,9 @@ takes-the-listed-term = λ _. zero
     });
 }
 
-/// A large proof that a `let` binds while nothing is open is not read back to see whether it is determined.
+/// A large prof that a `let` binds while nothing is open is not read back to see whether it is determined.
 #[test]
-fn what_stood_while_nothing_was_open_is_not_read_back() {
+fn what_stod_while_nothing_was_open_is_not_read_back() {
     let src = format!(
         "{PRE}
 data L : Type 0 where
@@ -2751,9 +2751,9 @@ written xs ys p n = let e : long xs ≡ long ys = rw p (λ _. long ys) in k {{B 
     });
 }
 
-/// So too in a case of a local `elim`. A case is closed before the tree goes on, and what its body has postponed is tried once more at its end (the matches specification, 9.7); but a call that
+/// So to in a case of a local `elim`. A case is closed before the tree goes on, and what its body has postponed is tried once more at its end (the matches specification, 9.7); but a call that
 /// waits for a metavariable that is OLDER than the case, here the `{B}` of `k9`, which the next argument decides, gets no last try there: the case is refused on that wait, the form's check
-/// waits with it (16.3), and the form is read again. Tried at the case's end, `search` passed `h` over and took `x`.
+/// waits with it (16.3), and the form is read again. Tried at the case's end, `search` passed `h` over and tok `x`.
 #[test]
 fn a_call_in_a_case_of_a_local_elim_waits_for_the_types_of_its_hypotheses() {
     let src = format!(
@@ -2773,8 +2773,8 @@ takes-the-innermost x = λ _. suc zero
 abbrev in-a-case-of-a-case : Two → Two → ℕ → ℕ
 in-a-case-of-a-case t u x = k9 (λ h. elim t [ one ↦ elim u [ one ↦ search | two ↦ x ] | two ↦ x ]) (suc zero)
 
-takes-the-innermost-there-too : (x : ℕ) → in-a-case-of-a-case one one x ≡ suc zero
-takes-the-innermost-there-too x = λ _. suc zero
+takes-the-innermost-there-to : (x : ℕ) → in-a-case-of-a-case one one x ≡ suc zero
+takes-the-innermost-there-to x = λ _. suc zero
 "
     );
     with(&src, |c| {
@@ -2850,7 +2850,7 @@ three x = let c : ℕ = _ in let f : x ≤ c → ℕ = λ g. let a : ℕ = searc
     with(&src, |c| {
         let d = (c.decls.iter().find(|d| d.name == "three")).expect("a report");
         let told = (d.notes.iter()).filter(|(_, m)| m.contains("was called while"));
-        let whole: Vec<bool> = told.map(|(_, m)| m.contains("It went by")).collect();
+        let whole: Vec<bol> = told.map(|(_, m)| m.contains("It went by")).collect();
         assert_eq!(whole, [true, false, false], "{:?}", d.notes);
     });
 }
@@ -2939,7 +2939,7 @@ fn refusals_as_data() {
     let fields = |tried: usize, a_function: Value| {
         json!({
             "form": "with-fields", "tried": tried, "broke_off_after": null, "a_function": a_function,
-            "not_looked_into": { "bound": null, "above_type_0": null, "sealed": [], "and_more_sealed": false },
+            "not_loked_into": { "bound": null, "above_type_0": null, "sealed": [], "and_more_sealed": false },
         })
     };
     let forward =
@@ -2957,22 +2957,22 @@ fn refusals_as_data() {
         }
         all
     };
-    // (the first part of the goal of which no proof was found)
+    // (the first part of the goal of which no prof was found)
     let left = |field: &str, part: &str| {
         json!({ "form": "its-parts", "came_to": {
             "form": "left", "path": [bare(field)], "part": part, "met": null, "by_omega": null, "by_the_closure": { "form": "nothing-to-go-by" },
         } })
     };
-    let no_proof = |goal: &str, told: Value| {
+    let no_prof = |goal: &str, told: Value| {
         of(
-            "search-no-proof",
+            "search-no-prof",
             "nothing-found",
             json!({ "searched": searched(goal, told) }),
         )
     };
     let within = |met: Value, goal: &str, told: Value| {
         of(
-            "search-no-proof-within-its-bounds",
+            "search-no-prof-within-its-bounds",
             "bound-met",
             json!({ "met": met, "searched": searched(goal, told) }),
         )
@@ -2986,20 +2986,20 @@ fn refusals_as_data() {
     };
     let rows: Vec<(String, &str, Value)> = vec![
         // every way was tried, and nothing fits
-        ("t : (m n : ℕ) → m ≤ n\nt m n = search".into(), "search", no_proof("m ≤ n", no_list.clone())),
+        ("t : (m n : ℕ) → m ≤ n\nt m n = search".into(), "search", no_prof("m ≤ n", no_list.clone())),
         // THE ENTRY AT FAULT: a lemma that fits, with the item that it names, its whole name and its module
-        ("t : (m n : ℕ) → suc m ≤ suc n\nt m n = search ≤-suc".into(), "search ≤-suc", no_proof("suc m ≤ suc n", json!({ "fitting": [lemma("≤-suc")] }))),
+        ("t : (m n : ℕ) → suc m ≤ suc n\nt m n = search ≤-suc".into(), "search ≤-suc", no_prof("suc m ≤ suc n", json!({ "fitting": [lemma("≤-suc")] }))),
         // (a constructor is told as the list writes it)
         (
             "t : (m n : ℕ) → suc m ≤ suc n\nt m n = search s≤".into(),
             "search s≤",
-            no_proof("suc m ≤ suc n", json!({ "fitting": [{ "form": "lemma", "entry": named("s≤"), "shown": null }] })),
+            no_prof("suc m ≤ suc n", json!({ "fitting": [{ "form": "lemma", "entry": named("s≤"), "shown": null }] })),
         ),
         // (an entry that is a term names no item)
         (
             "t : (n : ℕ) → zero ≤ suc n\nt n = search (≤-step zero)".into(),
             "search (≤-step zero)",
-            no_proof(
+            no_prof(
                 "0 ≤ suc n",
                 json!({ "lists_a_bare_name": false, "fitting": [{ "form": "lemma", "entry": entry("≤-step zero", Value::Null, Value::Null), "shown": "≤-step 0" }] }),
             ),
@@ -3008,7 +3008,7 @@ fn refusals_as_data() {
         (
             "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = search Order".into(),
             "search Order",
-            no_proof(
+            no_prof(
                 "suc m ≤ suc n",
                 json!({ "fitting": [
                     { "form": "lemma", "entry": entry("≤-step", admitted("≤-step"), json!("Order")), "shown": "≤-step" },
@@ -3020,7 +3020,7 @@ fn refusals_as_data() {
         (
             "ruleset Order = (≤-step, ≤-suc)\nt : (m n : ℕ) → suc m ≤ suc n\nt m n = search (Order, ≤-suc)".into(),
             "search (Order, ≤-suc)",
-            no_proof(
+            no_prof(
                 "suc m ≤ suc n",
                 json!({ "fitting": [
                     { "form": "lemma", "entry": entry("≤-step", admitted("≤-step"), json!("Order")), "shown": "≤-step" },
@@ -3031,7 +3031,7 @@ fn refusals_as_data() {
         (
             "t : (P : ℕ → Type 0) (step : (n : ℕ) → P n → P (suc n)) → P (suc zero)\nt P step = search".into(),
             "search",
-            no_proof("P 1", with(json!({ "fitting": [{ "form": "hypothesis", "shown": "step" }] }), &no_list)),
+            no_prof("P 1", with(json!({ "fitting": [{ "form": "hypothesis", "shown": "step" }] }), &no_list)),
         ),
         // the call's two bounds
         (
@@ -3054,13 +3054,13 @@ fn refusals_as_data() {
         (
             "t : (a c : ℕ) → a ≤ c\nt a c = search ≤-trans".into(),
             "search ≤-trans",
-            no_proof("a ≤ c", json!({ "fitting": [lemma("≤-trans")], "passes": [{ "form": "with-unknowns" }, fields(0, Value::Null), forward(), closure()] })),
+            no_prof("a ≤ c", json!({ "fitting": [lemma("≤-trans")], "passes": [{ "form": "with-unknowns" }, fields(0, Value::Null), forward(), closure()] })),
         ),
         (
-            format!("{WORDS}t : (x y : ℕ) → Good (λ w. p x (p y w))\nt x y = search step"),
+            format!("{WORDS}t : (x y : ℕ) → God (λ w. p x (p y w))\nt x y = search step"),
             "search step",
-            no_proof(
-                "Good (λ w. p x (p y w))",
+            no_prof(
+                "God (λ w. p x (p y w))",
                 json!({
                     "fitting": [{ "form": "lemma", "entry": named("step"), "shown": null }],
                     "passes": [{ "form": "with-unknowns" }, fields(0, Value::Null), found_nothing("under-binders"), forward(), closure()],
@@ -3090,7 +3090,7 @@ fn refusals_as_data() {
         (
             "t : (a b : ℕ) → a ≤ b → (a ≤ b) × (b ≤ a)\nt a b p = search".into(),
             "search",
-            no_proof(
+            no_prof(
                 "a ≤ b × b ≤ a",
                 with(
                     json!({
@@ -3111,7 +3111,7 @@ fn refusals_as_data() {
         (
             "axiom Q : Type 0\naxiom Q2 : ℕ → Type 0\naxiom cnd2 : ℕ → ℕ\naxiom cnd2-is : (a : ℕ) → Q2 a → cnd2 a ≡ zero\n\nrecord R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : cnd2 a ≤ zero\n\nt : (a : ℕ) → R a\nt a = search (cnd2-is, ≤-refl)".into(),
             "search (cnd2-is, ≤-refl)",
-            no_proof(
+            no_prof(
                 "R a",
                 json!({
                     "fitting": [{ "form": "the-goals-constructor" }], "fields_left_unproved": [bare("f0"), bare("f1")],
@@ -3132,7 +3132,7 @@ fn refusals_as_data() {
         (
             "t : (a b c : ℕ) → (a ≤ b) × ((n : ℕ) → n ≤ c) → c ≤ a\nt a b c h = search".into(),
             "search",
-            no_proof("c ≤ a", with(json!({ "passes": [fields(2, json!("h.1")), forward(), closure()] }), &no_list)),
+            no_prof("c ≤ a", with(json!({ "passes": [fields(2, json!("h.1")), forward(), closure()] }), &no_list)),
         ),
         (
             "t : (a b : ℕ) → a ≤ b → b ≤ a\nt a b h = search ≤-step".into(),
@@ -3150,7 +3150,7 @@ fn refusals_as_data() {
         (
             "t : (a b c : ℕ) → a ≡ b → a ≡ c\nt a b c p = search".into(),
             "search",
-            no_proof(
+            no_prof(
                 "a ≡ c",
                 with(
                     json!({ "passes": [
@@ -3166,7 +3166,7 @@ fn refusals_as_data() {
         (
             "t : (a b : ℕ) → a ≡ b → suc a ≤ zero\nt a b p = search p".into(),
             "search p",
-            no_proof(
+            no_prof(
                 "suc a ≤ 0",
                 json!({
                     "lists_a_bare_name": false, "fitting": [{ "form": "rewriting" }],
@@ -3186,7 +3186,7 @@ fn refusals_as_data() {
         (
             "axiom cond : (a : ℕ) → a ≤ zero → suc a ≡ zero\nt : (a : ℕ) → suc a ≤ zero\nt a = search cond".into(),
             "search cond",
-            no_proof(
+            no_prof(
                 "suc a ≤ 0",
                 json!({ "passes": [
                     fields(0, Value::Null),
@@ -3199,11 +3199,11 @@ fn refusals_as_data() {
                 ] }),
             ),
         ),
-        // a hypothesis ends in an empty type, and nothing proves its premise: the search for a proof of that type is listed, last, and no word says so
+        // a hypothesis ends in an empty type, and nothing proves its premise: the search for a prof of that type is listed, last, and no word says so
         (
             "t : (m n : ℕ) → (m ≤ n → ⊥) → n ≤ m\nt m n never = search".into(),
             "search",
-            no_proof(
+            no_prof(
                 "n ≤ m",
                 with(json!({ "passes": [fields(0, Value::Null), forward(), closure(), found_nothing("an-empty-type")] }), &no_list),
             ),
@@ -3237,30 +3237,30 @@ fn refusals_as_data() {
     hold_words(
         &rows,
         &[
-            "`search`: no proof of `m ≤ n` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-suc`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `s≤`",
-            "`search`: no proof of `0 ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step 0`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
-            "`search`: no proof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
-            "`search`: no proof of `P 1` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
-            "`search`: no proof of `k ≤ suc (suc k)` was found. It stopped 1 lemma deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
-            "`search`: no proof of `k ≤ suc (suc k)` was found. It stopped after 1 lemma had fitted (`fits n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
-            "`search`: no proof of `k ≤ k` was found. It stopped 0 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, and were not applied: `≤-refl`",
-            "`search`: no proof of `a ≤ c` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-trans`. An argument that a lemma's conclusion does not show, such as the middle term of a transitivity, is taken only from a hypothesis or a listed term that proves a premise: list the lemma for that premise with its arguments",
-            "`search`: no proof of `Good (λ w. p x (p y w))` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
-            "`search`: no proof of `a ≤ c` was found. It stopped when its count of 1000 was spent: each lemma that fits takes 1, and each hypothesis, listed term or field that is taken to close a premise which holds an argument that the goal does not show takes 10 (`fits n` at the end of the call sets that count). These fit the goal, but a premise of each was left unproved: `≤-trans`",
-            "`search`: no proof of `a ≤ b × b ≤ a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`",
-            "`search`: no proof of `R a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no proof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the search came to, and was not applied there: no proof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
-            "`search`: no proof of `c ≤ a` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. A field that is a function, such as `h.1`, is a lemma only where it is listed",
-            "`search`: no proof of `b ≤ a` was found. It stopped 5 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). No hypothesis and no lemma of the list was found to fit the goal as it stands. These lemmas end in the goal's relation, but no arguments were found that make them prove it. If you meant one, give it its arguments in the list: `≤-step`",
-            "`search`: no proof of `a ≡ c` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it took",
-            "`search`: no proof of `suc a ≤ 0` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `rewriting by the list's equations`. Rewritten, the goal is `suc b ≤ 0`",
-            "`search`: no proof of `suc a ≤ 0` was found. A deeper search would find nothing either. No hypothesis and no lemma of the list was found to fit the goal as it stands. `cond` fits a part of the goal, and was not applied there: no proof was found of its premise `a ≤ 0`",
-            "`search`: no proof of `n ≤ m` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
+            "`search`: no prof of `m ≤ n` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
+            "`search`: no prof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-suc`",
+            "`search`: no prof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `s≤`",
+            "`search`: no prof of `0 ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step 0`",
+            "`search`: no prof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
+            "`search`: no prof of `suc m ≤ suc n` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-step`, `≤-suc`",
+            "`search`: no prof of `P 1` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
+            "`search`: no prof of `k ≤ suc (suc k)` was found. It stopped 1 lemma deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
+            "`search`: no prof of `k ≤ suc (suc k)` was found. It stopped after 1 lemma had fitted (`fits n` at the end of the call sets that bound). These fit the goal, but a premise of each was left unproved: `≤-step`",
+            "`search`: no prof of `k ≤ k` was found. It stopped 0 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). These fit the goal, and were not applied: `≤-refl`",
+            "`search`: no prof of `a ≤ c` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `≤-trans`. An argument that a lemma's conclusion does not show, such as the middle term of a transitivity, is taken only from a hypothesis or a listed term that proves a premise: list the lemma for that premise with its arguments",
+            "`search`: no prof of `God (λ w. p x (p y w))` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `step`",
+            "`search`: no prof of `a ≤ c` was found. It stopped when its count of 1000 was spent: each lemma that fits takes 1, and each hypothesis, listed term or field that is taken to close a premise which holds an argument that the goal does not show takes 10 (`fits n` at the end of the call sets that count). These fit the goal, but a premise of each was left unproved: `≤-trans`",
+            "`search`: no prof of `a ≤ b × b ≤ a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no prof was found of `.1`. Searched for by itself, the first part that is left is `.1`, `b ≤ a`",
+            "`search`: no prof of `R a` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `record { … }`. Of the goal's own fields, no prof was found of `.f0`, `.f1`. `cnd2-is` fits a part of `cnd2 a ≤ 0`, which the search came to, and was not applied there: no prof was found of its premise `Q2 a`. Searched for by itself, the first part that is left is `.f0`, `Q`",
+            "`search`: no prof of `c ≤ a` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. A field that is a function, such as `h.1`, is a lemma only where it is listed",
+            "`search`: no prof of `b ≤ a` was found. It stopped 5 lemmas deep, with lemmas still to try (`depth n` at the end of the call sets that bound). No hypothesis and no lemma of the list was found to fit the goal as it stands. These lemmas end in the goal's relation, but no arguments were found that make them prove it. If you meant one, give it its arguments in the list: `≤-step`",
+            "`search`: no prof of `a ≡ c` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands. Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it tok",
+            "`search`: no prof of `suc a ≤ 0` was found. A deeper search would find nothing either. These fit the goal, but a premise of each was left unproved: `rewriting by the list's equations`. Rewritten, the goal is `suc b ≤ 0`",
+            "`search`: no prof of `suc a ≤ 0` was found. A deeper search would find nothing either. No hypothesis and no lemma of the list was found to fit the goal as it stands. `cond` fits a part of the goal, and was not applied there: no prof was found of its premise `a ≤ 0`",
+            "`search`: no prof of `n ≤ m` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
             "`←` turns an equation round, and the type of this entry ends in no path `a ≡ b`. `search` applies a lemma as it is stated; the mark counts only where it rewrites a goal by the list's equations",
             "`←` turns an equation round, and the type of this entry ends in no path `a ≡ b`. `search` applies a lemma as it is stated; the mark counts only where it rewrites a goal by the list's equations",
-            "`search`: the goal is not yet determined — it mentions ?0 (the implicit argument {A} of `any`). `search` needs the goal fully determined before it looks for a proof",
+            "`search`: the goal is not yet determined — it mentions ?0 (the implicit argument {A} of `any`). `search` needs the goal fully determined before it loks for a prof",
         ],
     );
 }
@@ -3307,7 +3307,7 @@ by-an-equation P p = simp same p
 }
 
 /// What the refusal itself searches for, the fields of a goal that is a record, may meet a rewriting that is stopped. That stop is not told, in words or in data: the searches had ended
-/// when it was met. (Here the second field's rewriting would never end; the first has no proof, so no search comes to the second.)
+/// when it was met. (Here the second field's rewriting would never end; the first has no prof, so no search comes to the second.)
 #[test]
 fn a_stop_that_the_refusal_itself_meets_is_not_told() {
     let src = format!(
@@ -3337,7 +3337,7 @@ it a = search (grow-more, le-refl)
         let (status, kind, said) = verdict(c, "it");
         assert_eq!(
             (status, kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{said}"
         );
         assert!(
@@ -3347,7 +3347,7 @@ it a = search (grow-more, le-refl)
         );
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
         let by = (d.errors[0].message.matter()).and_then(crate::matter::Matter::by_a_tactic);
-        let Some(Finding::NoProof { searched }) = by.and_then(|by| by.as_a()) else {
+        let Some(Finding::NoProf { searched }) = by.and_then(|by| by.as_a()) else {
             panic!("{by:?}")
         };
         let stopped = (searched.passes.iter()).find_map(|pass| match pass {
@@ -3564,7 +3564,7 @@ fn what_a_later_field_wanted_is_told_as_it_was_wanted() {
             &["f0"],
             &[],
         ),
-        // (so too where the type names `f0`)
+        // (so to where the type names `f0`)
         (
             "record R (l : L) (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd a) (K0 f0)\n\nit : (l : L) (a : ℕ) → R l a\nit l a = search (cnd-is, le-refl)",
             &["f0"],
@@ -3584,13 +3584,13 @@ fn what_a_later_field_wanted_is_told_as_it_was_wanted() {
             let (status, kind, said) = verdict(&c, "it");
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{text}: {said}"
             );
             // (the list of names ends at the first word after which no comma stands)
             let mut named = Vec::new();
             if let Some((_, rest)) =
-                said.split_once("Of the goal's own fields, no proof was found of ")
+                said.split_once("Of the goal's own fields, no prof was found of ")
             {
                 for word in rest.split(' ') {
                     named.push(word.trim_matches(['`', ',', '.', ';']));
@@ -3606,16 +3606,16 @@ fn what_a_later_field_wanted_is_told_as_it_was_wanted() {
                 "{text}: {said}"
             );
             for premise in premises {
-                let told = format!("no proof was found of its premise `{premise}`");
+                let told = format!("no prof was found of its premise `{premise}`");
                 assert!(said.contains(&told), "{text}: {said}");
             }
         });
     }
 }
 
-/// The refusing end may still prove the goal, after the loop over its fields.
+/// The refusing end may still prove the goal, after the lop over its fields.
 #[test]
-fn a_goal_may_be_proved_after_the_loop_over_its_fields() {
+fn a_goal_may_be_proved_after_the_lop_over_its_fields() {
     for text in [
         "record R (a : ℕ) : Type 0 where\n  f0 : Q\n  f1 : Le (cnd2 a) (suc zero)\n\nit : (a : ℕ) → Em → R a\nit a h = search (cnd2-is, le-refl)",
         "it : (a : ℕ) → Em → Q × Le (cnd2 a) (suc zero)\nit a h = search (cnd2-is, le-refl)",
@@ -3665,10 +3665,10 @@ fn what_later_fields_wanted_is_told_once_and_three_at_the_most() {
             let (status, kind, said) = verdict(c, "it");
             assert_eq!(
                 (status, kind),
-                (Status::Rejected, Some(EK::NoProofFound)),
+                (Status::Rejected, Some(EK::NoProfFound)),
                 "{text}: {said}"
             );
-            let told: Vec<&str> = (said.split("no proof was found of its premise `").skip(1))
+            let told: Vec<&str> = (said.split("no prof was found of its premise `").skip(1))
                 .map(|rest| rest.split('`').next().expect("a split has a first part"))
                 .collect();
             assert_eq!(told, premises, "{text}: {said}");
@@ -3717,7 +3717,7 @@ shut : ℕ → ℕ × ℕ\nshut n = search
 
 a-sum : (A B : Type 0) → A → Or A B\na-sum A B a = search (l, r)
 
-with-a-proof : (n : ℕ) → ℕ × (n ≡ n)\nwith-a-proof n = search
+with-a-prof : (n : ℕ) → ℕ × (n ≡ n)\nwith-a-prof n = search
 
 abbrev Dear : ℕ → Type 0\nDear zero = ℕ\nDear (suc n) = Dear n
 
@@ -3742,7 +3742,7 @@ big : ℕ\nbig = search (kk ({dups}))
             ("in-a-type", &[TacticReadByOthers, TacticChoseData][..]),
             ("shut", &[TacticChoseData]),
             ("a-sum", &[]),
-            ("with-a-proof", &[]),
+            ("with-a-prof", &[]),
             ("dear", &[]),
             ("larger", &[TacticReadByOthers]),
             ("a-path", &[TacticReadByOthers]),
@@ -3760,7 +3760,7 @@ big : ℕ\nbig = search (kk ({dups}))
     });
 }
 
-/// A bundle that unfolds may be met in the type of an argument, too.
+/// A bundle that unfolds may be met in the type of an argument, to.
 #[test]
 fn a_bundle_that_unfolds_is_read_in_an_arguments_type() {
     let src = format!(
@@ -3783,7 +3783,7 @@ no : (p : ℕ × ℕ) → P nat p\nno p = search at-its-type
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         assert_eq!(verdict(&c, "it").0, Status::Admitted);
-        assert_eq!(verdict(&c, "no").1, Some(EK::NoProofFound));
+        assert_eq!(verdict(&c, "no").1, Some(EK::NoProfFound));
     });
 }
 
@@ -3815,7 +3815,7 @@ W0 n = D n
 {}
 record Other (y : ℕ) : Type 0 where
 {}
-{}-- each lemma looks for its own call on the way from `w200 x` down to `x`
+{}-- each lemma loks for its own call on the way from `w200 x` down to `x`
 ways : (x : ℕ) → A (w200 x)
 ways x = search ({}a1)
 
@@ -3844,9 +3844,9 @@ forward x y c = search ({}c1)
         each(30, &|k| format!("c{k}, ")),
     );
     with(&src, |c| {
-        // (done anew each time, they took 14,353, 116,877 and 314,313 steps)
+        // (done anew each time, they tok 14,353, 116,877 and 314,313 steps)
         for (n, most) in [("ways", 5_000), ("fields", 50_000), ("forward", 170_000)] {
-            assert_eq!(verdict(c, n).1, Some(EK::NoProofFound), "{n}");
+            assert_eq!(verdict(c, n).1, Some(EK::NoProfFound), "{n}");
             let d = c.decls.iter().find(|d| d.name == n).expect("declared");
             assert!(
                 d.steps.elaboration < most,
@@ -3857,7 +3857,7 @@ forward x y c = search ({}c1)
     });
 }
 
-/// The look at the formers costs nothing where they agree: this proof is found with a tenth of the search's steps left.
+/// The lok at the formers costs nothing where they agree: this prof is found with a tenth of the search's steps left.
 #[test]
 fn fields_that_begin_like_the_goal_cost_one_comparison_each() {
     let each = |f: &dyn Fn(u32) -> String| (1..=580).map(f).collect::<String>();
@@ -3882,7 +3882,7 @@ it x r = search (up) depth 32
     with(&src, |c| assert_eq!(verdict(c, "it").0, Status::Admitted));
 }
 
-/// The walk over a goal that is rewritten ends soon after its search's count. This goal doubles with each `let`, since a part under a binder is walked again.
+/// The walk over a goal that is rewritten ends son after its search's count. This goal doubles with each `let`, since a part under a binder is walked again.
 #[test]
 fn a_walk_that_runs_on_is_broken_off() {
     let lets: String = (0..24)
@@ -3906,7 +3906,7 @@ t n v P = search back-is
     );
     with(&src, |c| {
         let (_, kind, said) = verdict(c, "t");
-        assert_eq!(kind, Some(EK::NoProofFound), "{said}");
+        assert_eq!(kind, Some(EK::NoProfFound), "{said}");
         assert!(said.contains("Not every way was tried"), "{said}");
     });
 }
@@ -4139,7 +4139,7 @@ waits R P f h p = search
     );
     with(&src, |c| {
         for n in ["by-refl", "waits"] {
-            assert_eq!(verdict(c, n).1, Some(EK::NoProofFound), "{n}");
+            assert_eq!(verdict(c, n).1, Some(EK::NoProfFound), "{n}");
         }
     });
 }
@@ -4194,7 +4194,7 @@ it c d k g F G S e h mk i P t = search (e, h i, mk i)
 "
     );
     with(&src, |c| {
-        assert_eq!(verdict(c, "it").1, Some(EK::NoProofFound));
+        assert_eq!(verdict(c, "it").1, Some(EK::NoProfFound));
     });
 }
 

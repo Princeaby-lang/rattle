@@ -1,25 +1,25 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The test at a loop's head, and its copies.
+-- The test at a lop's head, and its copies.
 
 from Prim.Native.Nat use bit_xor, max, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Effects use Compares, Writes
 from Rattle.flat.specs.Internal.Writing.Emitting use
     AreDepartures, Did, IsGiven, IsNext, IsPlaceOf, none_goes, one_goes, setup_of
 from Rattle.flat.specs.Internal.Writing.Heads use Copied, Marked, Repeated, Tested, Turns
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Quiet use does_nothing, settles_nothing, tests
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Quiet use does_nothing, settles_nothing, tests
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use
     added_extends, bind_extends, extends_then, is_same, jump_extends, straight_binds_none
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use adds_nothing
 from Rattle.flat.specs.Lemmas.Writing.Words.Weighing use holds_other
 from Rattle.flat.specs.Types.EmitEmitter use Emitter
 from Rattle.flat.specs.Written use Binds, Jumps, is_used
 from Rattle.flat.types use emit-Place as Place, encode-Encoder as Encoder
-from Rattle.flat_ir.specs.Program use is_loop, is_silent, op_at
+from Rattle.flat_ir.specs.Program use is_lop, is_silent, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Internal.Selected use
-    Does, IsChosen, IsMarked, condition_of, has_head, is_repeated, labels_below, loops, mark,
+    Does, IsChosen, IsMarked, condition_of, has_head, is_repeated, labels_below, lops, mark,
     may_repeat, past_label, repeats, simply, tests_again, to_bind, to_branch, to_call, to_jump,
     to_mark, to_return, to_stop, to_sync, to_table, to_turn, to_wait, to_write
 from Rattle.flat_machine.specs.Internal.Shows use Setup, Waiting, settled
@@ -27,8 +27,8 @@ from Rattle.flat_machine.specs.Lines use Line, branch, here, jump
 from Rattle.flat_machine.specs.Live use returns_here
 from RattleLists.Members use in_front_or_last, in_parts
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use cond, false, true
+from native.Bol use eqb
+from std.Bol use cond, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -44,19 +44,19 @@ mod _ (it : Setup) where
   unfolding labels_below
   more_labels _ = refl
 
-  pub looks_back : (reach position : ℕ)
+  pub loks_back : (reach position : ℕ)
       → let op = op_at it.program position in
         has_head it (suc reach) (suc position)
-        ≡ cond (may_repeat op) (has_head it reach position) (is_loop op.c op)
+        ≡ cond (may_repeat op) (has_head it reach position) (is_lop op.c op)
   unfolding has_head
-  looks_back _ _ = refl
+  loks_back _ _ = refl
 
-  pub looks_no_further :
+  pub loks_no_further :
       (reach position : ℕ) → ¬ ((0 < reach) × (0 < position)) → has_head it reach position ≡ false
   unfolding has_head
-  looks_no_further zero _ _ = refl
-  looks_no_further (suc _) zero _ = refl
-  looks_no_further (suc _) (suc _) never = absurd (never (omega only, omega only))
+  loks_no_further zero _ _ = refl
+  loks_no_further (suc _) zero _ = refl
+  loks_no_further (suc _) (suc _) never = absurd (never (omega only, omega only))
 
   mod _ (position : ℕ) where
     abbrev op : Op
@@ -154,7 +154,7 @@ mod _ (it : Setup) where
 
   mod _ (from start : ℕ) where
     pub copies_none : (out : Encoder)
-        → (op_at it.program start).kind ≡ Kind.Loop
+        → (op_at it.program start).kind ≡ Kind.Lop
         → Copied it from start (start + 1) out out
     copies_none out kind = record {
       lines = [];
@@ -162,7 +162,7 @@ mod _ (it : Setup) where
       binds_none = λ _ never. never;
       goes_on = λ _ copied.
           let left : start + 17 - (start + 1) ≡ 16 = omega only in
-          let next : start + 1 ≡ suc start = omega only in loops kind (rw (left, next) at copied);
+          let next : start + 1 ≡ suc start = omega only in lops kind (rw (left, next) at copied);
     }
 
     pub copies_more : (position : ℕ) {old middle new : Encoder}
@@ -188,7 +188,7 @@ mod _ (it : Setup) where
     pub turns : (test : ℕ) {old middle later new : Encoder}
         → let own = op_at it.program from in
           let op = op_at it.program test in
-          (own.kind ≡ Kind.Jump) × (is_loop own.c (op_at it.program start) ≡ true)
+          (own.kind ≡ Kind.Jump) × (is_lop own.c (op_at it.program start) ≡ true)
           → is_used old own.c ≡ true
           → (IsMarked it test × (test < from)) × (op.x < 16)
           → Copied it from start test old middle

@@ -13,13 +13,13 @@ from Rattle.mir_library.specs.Walking use
 from Rattle.mir_library.types use reached-Walk as Walk
 from Rattle.std.specs.Collections.Hashed use Map
 from Rattle.std_lemmas.specs.Maps use Updates, get
-from RattleLemmas.Proofs.Quantifiers use All-push
+from RattleLemmas.Profs.Quantifiers use All-push
 from RattleLists.Members use
     gather-append, in_back, in_front, in_front_or_last, in_parts, last_is_in
 from RattleOwnership.References use RefValue as Bor
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none as None, some as Some
@@ -101,18 +101,18 @@ needs_last needs items more last old new pushes adds id is_in =
       | inr own ↦ inr (rw adds (in_back old (needs last) id own))
     ]
 
-pub still_awaits : (roots : List ℕ) (old popped middle new : Walk) (id : ℕ)
-    → Awaits roots old
+pub still_awaits : (rots : List ℕ) (old popped middle new : Walk) (id : ℕ)
+    → Awaits rots old
     → old.pending ≡ popped.pending ++ [ id ]
     → popped ≡ record old { pending = popped.pending }
     → Advances popped middle
     → get eqb middle.functions_left id ≡ None
     → Advances middle new
     → get eqb new.declarations_left id ≡ None
-    → Awaits roots new
-still_awaits roots old popped middle new id awaits pops same first no_function second no_declaration
+    → Awaits rots new
+still_awaits rots old popped middle new id awaits pops same first no_function second no_declaration
       other wanted =
-    let from_old : IsWanted roots old other → IsIn other new.pending ⊎ IsGone new other = λ was.
+    let from_old : IsWanted rots old other → IsIn other new.pending ⊎ IsGone new other = λ was.
       elim (awaits other was) [
         | inl waits ↦ elim (in_front_or_last _ id other (rw pops at waits)) [
           | inl still ↦ inl (second.keeps_pending other (first.keeps_pending other still))
@@ -125,7 +125,7 @@ still_awaits roots old popped middle new id awaits pops same first no_function s
                   (first.declarations_stay_gone other (rw same gone.1)))
       ] in
     elim wanted [
-      | inl root ↦ from_old (inl root)
+      | inl rot ↦ from_old (inl rot)
       | inr needed ↦ elim (second.notes_needs other needed) [
         | inl earlier ↦ elim (first.notes_needs other earlier) [
           | inl was ↦ from_old (inr (rw same at was))

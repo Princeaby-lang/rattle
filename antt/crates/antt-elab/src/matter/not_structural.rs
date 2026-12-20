@@ -25,15 +25,15 @@ pub enum Finding in NotStructural {
         /// the recursive call
         call: Box<Call>,
         /// it calls another function of the `mutual` block than the one in whose clause it stands
-        of_a_sibling: bool,
+        of_a_sibling: bol,
         /// for each argument, and each field on the way, what the call does there; of a call in another clause than the case of `of`, for each argument on which that clause matches
         places: Vec<Column>,
         /// the arguments on which the recursion might have gone, each with why not
         passed: Vec<Passed>,
         /// the call passes a variable that is bound by a case of an `elim` on a variable of the clause
-        bound_by_a_local_elim: bool,
+        bound_by_a_local_elim: bol,
         /// the call is the bare name, and the clauses take an explicit argument
-        has_no_argument: bool,
+        has_no_argument: bol,
         /// a path constructor in the patterns of the clause in which the call stands
         path_constructor: Option<Box<NamedItem>>,
         /// if the function that is called never calls the caller: the cut that puts it first
@@ -57,7 +57,7 @@ pub enum Finding in NotStructural {
     },
     /// A recursive call passes a part of the pattern that lies more than one constructor deep, and the data type supports no such recursion: it has an index or a path constructor, or stands in a
     /// `mutual` block (the matches specification, 11.4).
-    MatchCallTooDeepForItsType = "match-call-too-deep-for-its-type" {
+    MatchCallToDeepForItsType = "match-call-to-deep-for-its-type" {
         of: Box<Of>,
         /// the recursive call
         call: Box<Call>,
@@ -135,13 +135,13 @@ pub enum Finding in NotStructural {
         /// what the call passes, and what the clause has there
         compared: Box<ComparedAt>,
         /// the call writes a blank there, or leaves an implicit argument out
-        blank: bool,
+        blank: bol,
         /// the call writes nothing there
-        left_out: bool,
+        left_out: bol,
         /// the argument's type is a pretype, so no order of the arguments lets a call change it
-        at_a_pretype: bool,
+        at_a_pretype: bol,
         /// the call belongs to a recursion inside another one, and it is the outer one that keeps the argument, or a part of it
-        by_an_outer_recursion: bool,
+        by_an_outer_recursion: bol,
     },
     /// A recursive call in a tactic's list leaves an argument for the tactic to find, and the recursion keeps that argument as the clause has it (the matches specification, 11.2a).
     MatchCallLeavesToATacticAnArgumentThatTheRecursionKeeps = "match-call-leaves-to-a-tactic-an-argument-that-the-recursion-keeps" {
@@ -471,7 +471,7 @@ impl Worded for Finding {
                     .advice()
                     .words("write the recursion into the other type as another function of a `mutual` block, or give a motive for each type of the block and a case for each constructor of each: `elim e as P Q [ … ]`");
             }
-            Finding::MatchCallTooDeepForItsType {
+            Finding::MatchCallToDeepForItsType {
                 call,
                 depth,
                 data_type,
@@ -732,7 +732,7 @@ impl Worded for Finding {
                         to.words(", as `").braced_given_as(name, actual).words("`");
                     }
                     to.words(
-                        "; if that is refused too, declare the argument that gets smaller first",
+                        "; if that is refused to, declare the argument that gets smaller first",
                     );
                     return;
                 }
@@ -919,7 +919,7 @@ impl Finding {
             Finding::MatchNotStructural { of, .. }
             | Finding::MatchNoChoiceOfArgumentsServesTheCalls { of, .. }
             | Finding::MatchHypothesisWhereNoMotiveIsWritten { of, .. }
-            | Finding::MatchCallTooDeepForItsType { of, .. }
+            | Finding::MatchCallToDeepForItsType { of, .. }
             | Finding::MatchParameterDependsOnWhatTheRecursionGeneralizes { of, .. }
             | Finding::MatchRecursionGeneralizesADimensionOrAnArgumentAtAPretype { of, .. }
             | Finding::MatchIndexOfTheRecursionIsNeitherFixedNorAVariable { of, .. }

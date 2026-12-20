@@ -12,16 +12,16 @@ from Rattle.core.specs.Numbers.Elementary.Marks use Exceeds, IsPositive, place
 from Rattle.core.specs.Numbers.Elementary.Refined.Comparisons use
     Tells, circular, cosine, hyperbolic, power, sine, tangent
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use unit
-from Rattle.core.specs.Numbers.Elementary.Roots use mark_of
+from Rattle.core.specs.Numbers.Elementary.Rots use mark_of
 from RattleFloats.Ieee use Float, binary64, fits
 from RattleFloats.Rounds use Rounds, Within
 from RattleIeee.Float use is_sign_negative
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use abs, rat, whole, 𝟘, ◌*◌, ◌-◌, ◌≤±◌
 from reals.Rational.Dec use T
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -54,7 +54,7 @@ outcome of_cos = It.cos
 outcome of_tan = It.tan
 
 -- The size of the value, at an argument with that sign and mark.
-abbrev pub size_at : Function → Bool → ℕ → ℝ
+abbrev pub size_at : Function → Bol → ℕ → ℝ
 size_at (of_power base) s t = power (mark_of base) s t
 size_at of_exp2 s t = power 0x8000000000000000 s t
 size_at of_log2 _ t = abs (Functions.log2 (place t))
@@ -70,27 +70,27 @@ size_at of_tan _ t = circular tangent t
 abbrev pub answer : Function → Float → ℝ
 answer f x = size_at f (is_sign_negative x) (mark_of x)
 
-abbrev pub is_odd : Function → Bool
+abbrev pub is_odd : Function → Bol
 is_odd of_sinh = true
 is_odd of_asinh = true
 is_odd of_sin = true
 is_odd of_tan = true
 is_odd _ = false
 
-abbrev pub is_inverse : Function → Bool
+abbrev pub is_inverse : Function → Bol
 is_inverse of_log2 = true
 is_inverse of_log10 = true
 is_inverse of_asinh = true
 is_inverse of_acosh = true
 is_inverse _ = false
 
-abbrev pub is_within : (mark start end : ℕ) → Bool
+abbrev pub is_within : (mark start end : ℕ) → Bol
 is_within mark start end = leb start mark && ltb mark end
 
-abbrev pub has_logarithm : ℕ → Bool
+abbrev pub has_logarithm : ℕ → Bol
 has_logarithm mark = is_within mark 1 0xffe0000000000000 && not (eqb mark 0x7fe0000000000000)
 
-abbrev pub is_open : Function → ℕ → Bool
+abbrev pub is_open : Function → ℕ → Bol
 is_open (of_power base) t =
     has_logarithm (mark_of base) && is_within t 0x77e0000000000000 0x87e0000000000000
 is_open of_exp2 t = is_within t 0x77e0000000000000 0x8121c00000000000
@@ -110,7 +110,7 @@ IsReached f mark =
     IsPositive mark
     × (is_inverse f ≡ true → is_within mark 0x7820000000000000 0x87a0000000000000 ≡ true)
 
-abbrev pub Places : ℕ → ℝ → (mark : ℕ) → Option Bool → Type 0
+abbrev pub Places : ℕ → ℝ → (mark : ℕ) → Option Bol → Type 0
 Places n v mark result =
     Tells n result (v - rat (place mark)) (whole (2 ^ 3000) * unit n * rat (place mark))
 
@@ -119,14 +119,14 @@ MayRound _ none = Unit
 MayRound v (some it) = Rounds binary64 v it
 
 -- Whether it has a last stage, which tells its value from every tie.
-abbrev pub is_sure : Function → Bool
+abbrev pub is_sure : Function → Bol
 is_sure (of_power _) = false
 is_sure of_sin = false
 is_sure of_cos = false
 is_sure of_tan = false
 is_sure _ = true
 
-abbrev pub Rounding : (sure : Bool) → ℝ → Float → Type 0
+abbrev pub Rounding : (sure : Bol) → ℝ → Float → Type 0
 Rounding true = Rounds binary64
 Rounding false = It.AlmostRounds binary64
 
@@ -138,18 +138,18 @@ pub record IsClose (v : ℝ) (tie : ℕ) : Type 0 where
   pub positive : IsPositive tie
   pub near : Places 64 v tie none
 
-abbrev pub Settles : (sure : Bool) → ℝ → (tie : ℕ) → Option Bool → Type 0
+abbrev pub Settles : (sure : Bol) → ℝ → (tie : ℕ) → Option Bol → Type 0
 Settles _ v tie (some it) = Exceeds it v tie
 Settles sure v tie none = sure ≡ true → v - rat (place tie) ≤± 𝟘
 
 -- The value is on that side of the tie after these bits, or else so near it that the even float is taken.
-abbrev pub IsPast : (sure side : Bool) → ℝ → (bits : ℕ) → Type 0
+abbrev pub IsPast : (sure side : Bol) → ℝ → (bits : ℕ) → Type 0
 IsPast sure side v bits =
     let tie = bits *ℕ 2 +ℕ 1 in
     Exceeds side v tie
     ⊎ ((Within 1000 v (place tie) × Settles sure v tie none) × (side ≡ eqb (bits % 2) 1))
 
-pub record IsFound (sure : Bool) (v : ℝ) (bits : ℕ) : Type 0 where
+pub record IsFound (sure : Bol) (v : ℝ) (bits : ℕ) : Type 0 where
   pub within : bits ≤ℕ 0x7ff0000000000000
   pub above : 0 <ℕ bits → IsPast sure true v (bits -ℕ 1)
   pub below : bits <ℕ 0x7ff0000000000000 → IsPast sure false v bits

@@ -9,7 +9,7 @@ ghost {
   from Rattle.mir.types use body-Statement as Statement_variants_, rvalue-Rvalue as Rvalue_variants_
 };
 ghost { from Rattle.one_thread.specs.Pass use statement_is_alone };
-ghost { from Rattle.plain_atomics.specs.Rewriting use Extends, HasPair, HasRoom, Updates };
+ghost { from Rattle.plain_atomics.specs.Rewriting use Extends, HasPair, HasRom, Updates };
 ghost { from Rattle.plain_atomics.specs.Sites use exchanging, fetching, swapping };
 ghost {
   from Rattle.plain_atomics.specs.Surveyed use Covers, IsPaired, IsUpdate, StatementHasUpdate
@@ -20,7 +20,7 @@ ghost { from RattleOneThread.Plain use is_integer };
 
 use mir::{BinaryOp, Body, BodyBuf, Intrinsic, List, Local, Operand, Place, Rvalue, Statement, Ty};
 
-/// A `bool`, and then pairs of integers. They are numbered from `first`.
+/// A `bol`, and then pairs of integers. They are numbered from `first`.
 #[derive(Clone, Copy)]
 pub(crate) struct Variables<'v> {
     pub(crate) first: Local,
@@ -44,7 +44,7 @@ pub(crate) fn updated(name: &Intrinsic<'_>) -> Option<Ty>
     }
 }
 
-fn is_same_integer(a: Ty, b: Ty) -> bool
+fn is_same_integer(a: Ty, b: Ty) -> bol
     ensures same { OnTrue result (ty_of a ≡ ty_of b) }
     ensures differ { OnFalse result (is_integer (ty_of b) ≡ true → ¬ (ty_of a ≡ ty_of b)) }
 {
@@ -77,7 +77,7 @@ fn pair_of(tys: &[Ty], ty: Ty) -> usize
 }
 
 pub(crate) fn plain_assign(target: Local, rvalue: Rvalue<'_>, new: Variables<'_>, out: &mut BodyBuf)
-    requires room { HasRoom new }
+    requires rom { HasRom new }
     requires alone { statement_is_alone (statement_of (Statement_variants_.Assign target rvalue)) ≡ true }
     requires covered {
         Covers new.types.now
@@ -96,8 +96,8 @@ pub(crate) fn plain_assign(target: Local, rvalue: Rvalue<'_>, new: Variables<'_>
 }
 
 /// Writes nothing unless it returns `true`.
-fn plain_rvalue(target: Local, rvalue: &Rvalue<'_>, new: Variables<'_>, out: &mut BodyBuf) -> bool
-    requires room { HasRoom new }
+fn plain_rvalue(target: Local, rvalue: &Rvalue<'_>, new: Variables<'_>, out: &mut BodyBuf) -> bol
+    requires rom { HasRom new }
     requires covered {
         Covers new.types.now
           λ ty. StatementHasUpdate ty (statement_of (Statement_variants_.Assign target rvalue.now))
@@ -124,8 +124,8 @@ fn plain_update(
     mut operands: List<'_, Operand>,
     new: Variables<'_>,
     out: &mut BodyBuf,
-) -> bool
-    requires room { HasRoom new }
+) -> bol
+    requires rom { HasRom new }
     requires covered { Covers new.types.now λ ty. IsUpdate ty (intrinsic_of name.now) }
     ensures writes {
         OnTrue result (

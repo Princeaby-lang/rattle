@@ -9,7 +9,7 @@ from Rattle.common.specs.Reading use Reads, next, position, unread
 from Rattle.common.types use bits-Bits as Bits
 from Rattle.format.specs.Deflate use copy_back
 from Rattle.format.specs.Tables use distance_bases, distance_extras, length_bases, length_extras
-from Rattle.lean_inflate.specs.Entries use Totals, number, root_at
+from Rattle.lean_inflate.specs.Entries use Totals, number, rot_at
 from Rattle.lean_inflate.types use
     symbols-Next as Next, symbols-Place as Place, table-Entry as Entry, tables-Tables as Tables
 from Rattle.lemmas.specs.Chained.Deflate use Decoded
@@ -26,19 +26,19 @@ mod _ (t : Tables) (input : List ℕ) where
   abbrev pub rest : Bits → (out : List ℕ) → Decoded
   rest b = coded (words (lengths_of t.main.code)) (words (lengths_of t.back.code)) (unread input b)
 
-  abbrev pub Looked : Place → Type 0
-  Looked p = p.entry ≡ root_at t.main.root (next input p.bits)
+  abbrev pub Loked : Place → Type 0
+  Loked p = p.entry ≡ rot_at t.main.rot (next input p.bits)
 
   pub record Loaded (p : Place) : Type 0 where
     pub reads : Reads input p.bits 64
     pub full : 56 ≤ p.bits.count ⊎ (p.bits.next ≡ length input)
-    pub looked : Looked p
+    pub loked : Loked p
 
-  -- It took `least` bits or more, if the block goes on.
+  -- It tok `least` bits or more, if the block goes on.
   abbrev pub Went : (least : ℕ) → Bits → (out window : List ℕ) → Next → Type 0
   Went least b out window (Next.More p) =
       Reads input p.bits 0
-      × Looked p
+      × Loked p
       × (position b + least ≤ position p.bits × p.end ≤ length window)
       × (rest b out ≡ rest p.bits (take p.end window))
   Went least b out window (Next.End after end) =

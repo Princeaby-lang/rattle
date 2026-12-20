@@ -5,11 +5,11 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    IntTy, Mask, Operand, Ty, abort, all_ones_if, array, array_term, binary, bool, const_term, copy,
+    IntTy, Mask, Operand, Ty, abort, all_ones_if, array, array_term, binary, bol, const_term, copy,
     each_lane, first_lanes, from_array, gather, generic, get_lane, i8, int, lane_indices, lt,
     masked_load, masked_store, operand, raw_pointer, reinterpret, scatter, select, set_bits,
     set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, simd, simd_term, swizzle,
-    to_array, to_bitmask, to_bools, top_bits, true_lanes, type_term, u16, u32, u64, u8, unit,
+    to_array, to_bitmask, to_bols, top_bits, true_lanes, type_term, u16, u32, u64, u8, unit,
     user_abort, usize, vector
 from RattleTypeCheckTests.Bodies use OnlyFirst, byte, passes
 from std.List use [], ◌∷◌
@@ -23,7 +23,7 @@ top_bits_are_an_integers = (refl, refl)
 
 a_number_has_a_bit_for_each_lane :
     OnlyFirst {A = IntTy} u16 u8
-      λ ty. passes [] [ int ty, simd bool 16 ] (vector 1 (to_bools (set_bits (copy 0))))
+      λ ty. passes [] [ int ty, simd bol 16 ] (vector 1 (to_bols (set_bits (copy 0))))
 a_number_has_a_bit_for_each_lane = (refl, refl)
 
 a_bitmask_has_at_most_64 :
@@ -31,7 +31,7 @@ a_bitmask_has_at_most_64 :
       λ n. passes [] [ simd byte n, int u64 ] (vector 1 (to_bitmask (copy 0)))
 a_bitmask_has_at_most_64 = (refl, refl)
 
-all_ones_is_an_integer : OnlyFirst {A = Ty} (int u16) bool λ ty.
+all_ones_is_an_integer : OnlyFirst {A = Ty} (int u16) bol λ ty.
     passes [] [ simd byte 4, simd ty 4 ] (vector 1 (all_ones_if (binary lt byte (copy 0) (copy 0))))
 all_ones_is_an_integer = (refl, refl)
 
@@ -39,8 +39,8 @@ lane_indices_fit :
     OnlyFirst {A = ℕ} 128 256 λ n. passes [] [ simd (int i8) n ] (vector 0 lane_indices)
 lane_indices_fit = (refl, refl)
 
-unsigned_ones_too : OnlyFirst {A = ℕ} 256 512 λ n. passes [] [ simd byte n ] (vector 0 lane_indices)
-unsigned_ones_too = (refl, refl)
+unsigned_ones_to : OnlyFirst {A = ℕ} 256 512 λ n. passes [] [ simd byte n ] (vector 0 lane_indices)
+unsigned_ones_to = (refl, refl)
 
 a_lane_has_its_type :
     OnlyFirst {A = Ty} byte usize
@@ -87,7 +87,7 @@ as_a_scatter_does = (refl, refl)
 
 a_stores_mask_fits : OnlyFirst {A = ℕ} 4 2 λ n.
     passes []
-      [ simd byte 4, simd bool n, raw_pointer, unit ]
+      [ simd byte 4, simd bol n, raw_pointer, unit ]
       (vector 3 (masked_store (true_lanes (copy 1)) (copy 2) (copy 0)))
 a_stores_mask_fits = (refl, refl)
 

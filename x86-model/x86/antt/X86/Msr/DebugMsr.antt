@@ -10,7 +10,7 @@ use X86.Config.Config.{CpuModel, CpuModel-asReported, CpuModel-has}
 use X86.Config.Feature.{breakpointMasks, busLockDetect, rtm, wideBreakpointMasks}
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Init.{
-  Bool, Option, [], eqBits, true, !◌, if◌then◌else◌, ~~~◌, ◌#◌, ◌&&&◌, ◌==◌, ◌^^^◌, ◌|||◌, ◌||◌,
+  Bol, Option, [], eqBits, true, !◌, if◌then◌else◌, ~~~◌, ◌#◌, ◌&&&◌, ◌==◌, ◌^^^◌, ◌|||◌, ◌||◌,
   ◌∷◌,
 }
 use X86.Msr.Masks.{CpuModel-bitsFor, bitsAt, bitsBelow, disturb, everyBit}
@@ -31,7 +31,7 @@ unfoldable pub debugCtlIndex : Bits 32
 debugCtlIndex = 0x1D9 # 32
 
 unfoldable pub ofIndex : (index : Bits 32) → Option DebugMsr
-ofIndex index = List.lookup index [
+ofIndex index = List.lokup index [
   (debugCtlIndex, debugCtl),
   (0xC0011019 # 32, mask (1 # 2)),
   (0xC001101A # 32, mask (2 # 2)),
@@ -39,13 +39,13 @@ ofIndex index = List.lookup index [
   (0xC0011027 # 32, mask (0 # 2)),
 ]
 
-unfoldable pub implemented : (c : CpuModel) → DebugMsr → Bool
+unfoldable pub implemented : (c : CpuModel) → DebugMsr → Bol
 implemented c debugCtl = true
 implemented c (mask _) = CpuModel-has c breakpointMasks
 
 -- Branch recording may be absent, or stopped by a counter's interrupt.
 unfoldable pub read : (d : Debug) → DebugMsr → Sem (Bits 64)
-read d debugCtl = disturb (Bits.ofBool 64 d.debugCtl.lbr) (DebugCtl-toBits d.debugCtl)
+read d debugCtl = disturb (Bits.ofBol 64 d.debugCtl.lbr) (DebugCtl-toBits d.debugCtl)
 read d (mask i) = pure (Bits.zext 64 (Table.get d.mask i))
 
 -- Storing branches in memory (bit 7) is not modelled. AMD's unused bits vary by family.

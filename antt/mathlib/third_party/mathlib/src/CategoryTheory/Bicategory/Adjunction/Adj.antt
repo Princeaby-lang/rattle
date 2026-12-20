@@ -42,7 +42,7 @@ from mathlib.Prelude.Category use
     Category, Category-to_category_struct, CategoryStruct, CategoryStruct-comp, CategoryStruct-id,
     CategoryStruct-to_quiver, Quiver-Hom-coded, Quiver-Hom-unwrap-cast, Quiver-Hom-wrap-cast,
     cancel_Monoᵖ, 𝟙ᶜ, ◌≅⟨◌⟩◌, ◌≫◌, ◌⟶ˢ⟨◌⟩◌
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Bicategory.Basic use Bicategory
 
 pub mod Bicategory where
@@ -70,20 +70,20 @@ pub mod Bicategory where
 
   pub mod Adj where
     instance abbrev pub coded {ℓ κ μ} :
-        {B : Type ℓ} ⦃cB : Coded B⦄ {bicB : Root.Bicategory {ℓ, κ, μ} B} → Coded (Adj bicB)
+        {B : Type ℓ} ⦃cB : Coded B⦄ {bicB : Rot.Bicategory {ℓ, κ, μ} B} → Coded (Adj bicB)
     coded = by_fields _ (λ s. s.obj) (λ t. record { obj = t }) λ _. Id.refl
 
-    abbrev pub mk {ℓ κ μ} : {B : Type ℓ} ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ (obj : B) → Adj bicB
+    abbrev pub mk {ℓ κ μ} : {B : Type ℓ} ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ (obj : B) → Adj bicB
     mk obj = record { obj = obj }
 
     pub mk-obj {ℓ κ μ} :
-        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ (b : Adj bicB)
+        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ (b : Adj bicB)
         → mk b.obj ≡ b
     mk-obj b = refl
 
     -- Given two objects `a` and `b` in a bicategory,
     -- this is the type of adjunctions between `a` and `b`.
-    pub record Hom {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ (bicB : Root.Bicategory {ℓ, κ, μ} B)
+    pub record Hom {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ (bicB : Rot.Bicategory {ℓ, κ, μ} B)
         (a b : B) : Type (κ ⊔ μ) where
       -- the left adjoint
       pub l : a ⟶ᵇ⟨ bicB ⟩ b
@@ -95,13 +95,13 @@ pub mod Bicategory where
     pub mod Hom where
       mod _ {ℓ} {B : Type ℓ} ⦃cB : Coded B⦄ where
         instance abbrev pub coded {κ μ} :
-            {bicB : Root.Bicategory {ℓ, κ, μ} B} {a b : B} → Coded (Hom bicB a b)
+            {bicB : Rot.Bicategory {ℓ, κ, μ} B} {a b : B} → Coded (Hom bicB a b)
         coded =
             by_fields (_ × (_ × _)) (λ s. (s.l, (s.r, s.adj)))
               (λ t. record { l = t.0; r = t.1.0; adj = t.1.1 }) λ _. Id.refl
 
         abbrev pub mk {κ μ} :
-            ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : B} {l : a ⟶ᵇ⟨ bicB ⟩ b} {r : b ⟶ᵇ⟨ bicB ⟩ a}
+            ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : B} {l : a ⟶ᵇ⟨ bicB ⟩ b} {r : b ⟶ᵇ⟨ bicB ⟩ a}
             (adj : Adjunction ⦃bicB = bicB⦄ l r)
             → Hom bicB a b
         mk {l} {r} adj = record { l = l; r = r; adj = adj }
@@ -109,7 +109,7 @@ pub mod Bicategory where
     from Hom use coded as Hom-coded
 
     instance abbrev pub category_struct {ℓ κ μ} :
-        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
         → CategoryStruct {ℓ, κ ⊔ μ} (Adj bicB)
     category_struct ⦃bicB⦄ = record {
       to_quiver = record { Hom = λ a b. ⟨ Hom bicB a.obj b.obj ⟩ };
@@ -136,7 +136,7 @@ Adjˢ 𝔅 = Bicategory.Adj.category_struct ⦃bicB = 𝔅⦄
 pub mod Bicategory where
   pub mod Adj where
     unfoldable abbrev pub comp-adj-cast {ℓ κ μ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄ {a₁ a₂ a₃ : Adj bicα}
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄ {a₁ a₂ a₃ : Adj bicα}
         {a₄ : Hom bicα a₁.obj a₂.obj} {a₅ : Hom bicα a₂.obj a₃.obj}
         (x : Adjunction ⦃bicB = bicα⦄
           (⇓ (⇑ {F = a₁ ⟶ˢ⟨ Adjˢ bicα ⟩ a₂} a₄ ≫ ⇑ {F = a₂ ⟶ˢ⟨ Adjˢ bicα ⟩ a₃} a₅)).l
@@ -145,7 +145,7 @@ pub mod Bicategory where
     unfolding CategoryStruct-comp
     comp-adj-cast x = x
 
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ where
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ where
       pub id-l : (a : Adj bicB) → (⇓ (𝟙ᶜ ⦃catC = Adjˢ bicB⦄ a)).l ≡ 𝟙ᵇ⟨ bicB ⟩ a.obj
       unfolding CategoryStruct-id
       id-l a = refl
@@ -174,7 +174,7 @@ pub mod Bicategory where
       id-r a = refl
 
     unfoldable abbrev pub id-adj-cast {ℓ κ μ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄ {a : Adj bicα}
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄ {a : Adj bicα}
         (x : Adjunction ⦃bicB = bicα⦄
           (⇓ (𝟙ᶜ ⦃catC = Adjˢ bicα⦄ a)).l
           (⇓ (𝟙ᶜ ⦃catC = Adjˢ bicα⦄ a)).r)
@@ -183,13 +183,13 @@ pub mod Bicategory where
     id-adj-cast x = x
 
     pub id-adj {ℓ κ μ} :
-        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ (a : Adj bicB)
+        {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ (a : Adj bicB)
         → id-adj-cast (⇓ (𝟙ᶜ ⦃catC = Adjˢ bicB⦄ a)).adj ≡ Adjunction.id bicB a.obj
     unfolding CategoryStruct-id
     id-adj a = refl
 
     -- A morphism between two adjunctions consists of a tuple of mate maps.
-    pub record Hom₂ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+    pub record Hom₂ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
         {a b : Adj bicB} (α β : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) : Type μ where
       -- the morphism between left adjoints
       pub τl : (⇓ α).l ⟹ᵇ⟨ bicB ⟩ (⇓ β).l
@@ -198,7 +198,7 @@ pub mod Bicategory where
       pub conjugate_equiv_τl' : ⟦ conjugate_equiv (⇓ β).adj (⇓ α).adj ⟧ τl ≐ τr
 
     pub mod Hom₂ where
-      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
           {a b : Adj bicB} {α β : a ⟶ˢ⟨ Adjˢ bicB ⟩ b} where
         instance abbrev pub coded : Coded (Hom₂ α β)
         coded =
@@ -235,7 +235,7 @@ pub mod Bicategory where
 
     from Hom₂ use coded as Hom₂-coded
 
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
         {a : Adj bicB} where
       pub category_struct_hom-conjugate_equiv-τ_l : {b : Adj bicB} (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → ⟦ conjugate_equiv (⇓ α).adj (⇓ α).adj ⟧ (𝟙₂⟨ bicB ⟩ (⇓ α).l) ≐ 𝟙₂⟨ bicB ⟩ (⇓ α).r
@@ -277,7 +277,7 @@ Adj-Homˢ {𝔅} a b = Bicategory.Adj.category_struct_hom ⦃bicB = 𝔅⦄
 
 pub mod Bicategory where
   pub mod Adj where
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
         {a : Adj bicB} where
       pub comp-τ_r : {b₁ : Adj bicB} {b b₂ c : a ⟶ˢ⟨ Adjˢ bicB ⟩ b₁} (x : Hom₂ b b₂) (y : Hom₂ b₂ c)
           → (⇓ (⇑ {F = b ⟶ˢ⟨ Adj-Homˢ a b₁ ⟩ b₂} x ≫ ⇑ {F = b₂ ⟶ˢ⟨ Adj-Homˢ a b₁ ⟩ c} y)).τr
@@ -357,7 +357,7 @@ Adj-Homᶜ {𝔅} a b = Bicategory.Adj.category_hom ⦃bicB = 𝔅⦄
 
 pub mod Bicategory where
   pub mod Adj where
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
         {α β : a ⟶ˢ⟨ Adjˢ bicB ⟩ b} (el : (⇓ α).l ≅ᵇ⟨ bicB ⟩ (⇓ β).l)
         (er : (⇓ β).r ≅ᵇ⟨ bicB ⟩ (⇓ α).r)
         (h : ⟦ conjugate_equiv (⇓ β).adj (⇓ α).adj ⟧ el.hom ≐ er.hom) where
@@ -402,7 +402,7 @@ pub mod Bicategory where
       iso₂_mk-inv-τ_l = refl
 
     pub mod Bicategory where
-      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄
+      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄
           {a₁ a₂ a₃ a₄ : Adj bicα} {a₅ : a₁ ⟶ˢ⟨ Adjˢ bicα ⟩ a₂} {a₆ : a₂ ⟶ˢ⟨ Adjˢ bicα ⟩ a₃}
           {a₇ : a₃ ⟶ˢ⟨ Adjˢ bicα ⟩ a₄} where
         unfoldable abbrev pub associator-cast :
@@ -421,7 +421,7 @@ pub mod Bicategory where
 
       -- The associator in the bicategory `Adj B`.
       unfoldable pub associator {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c) (γ : c ⟶ˢ⟨ Adjˢ bicB ⟩ d)
           → (α ≫ β) ≫ γ ≅⟨ Adj-Homᶜ a d ⟩ α ≫ β ≫ γ
       unfolding CategoryStruct-comp
@@ -445,7 +445,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub associator-hom-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c) (γ : c ⟶ˢ⟨ Adjˢ bicB ⟩ d)
           → (⇓ (associator α β γ).hom).τl
             ≡ Quiver.Hom-cast_assoc_hom_l (αᵇ⟨ bicB ⟩ (⇓ α).l (⇓ β).l (⇓ γ).l).hom
@@ -467,7 +467,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub associator-inv-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c) (γ : c ⟶ˢ⟨ Adjˢ bicB ⟩ d)
           → (⇓ (associator α β γ).inv).τl
             ≡ Quiver.Hom-cast_adj_associator_inv_l (αᵇ⟨ bicB ⟩ (⇓ α).l (⇓ β).l (⇓ γ).l).inv
@@ -489,7 +489,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub associator-inv-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c) (γ : c ⟶ˢ⟨ Adjˢ bicB ⟩ d)
           → (⇓ (associator α β γ).inv).τr
             ≡ Quiver.Hom-cast_assoc_inv_r (αᵇ⟨ bicB ⟩ (⇓ γ).r (⇓ β).r (⇓ α).r).inv
@@ -511,14 +511,14 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub associator-hom-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c d : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c) (γ : c ⟶ˢ⟨ Adjˢ bicB ⟩ d)
           → (⇓ (associator α β γ).hom).τr
             ≡ Quiver.Hom-cast_assoc_hom_r (αᵇ⟨ bicB ⟩ (⇓ γ).r (⇓ β).r (⇓ α).r).hom
       unfolding associator iso₂_mk Quiver.Hom-cast_assoc_hom_r
       associator-hom-τ_r α β γ = refl
 
-      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄
+      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄
           {a b : Adj bicα} {c : a ⟶ˢ⟨ Adjˢ bicα ⟩ b} where
         unfoldable abbrev pub left_unitor-cast :
             (x : 𝟙ᵇ⟨ bicα ⟩ a.obj ≫ᵇ⟨ bicα ⟩ (⇓ c).l ≅ᵇ⟨ bicα ⟩ (⇓ c).l)
@@ -532,7 +532,7 @@ pub mod Bicategory where
         unfolding CategoryStruct-comp CategoryStruct-id
         left_unitor-cast_r x = x
 
-      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
           {a b : Adj bicB} (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) where
         pub left_unitor-conjugate_equiv-τ_l :
             ⟦ conjugate_equiv (⇓ α).adj (⇓ (𝟙ᶜ ⦃catC = Adjˢ bicB⦄ a ≫ α)).adj ⟧
@@ -564,7 +564,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub left_unitor-hom-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (left_unitor α).hom).τl ≡ Quiver.Hom-cast_left_unitor_hom_l (λᵇ⟨ bicB ⟩ (⇓ α).l).hom
       unfolding left_unitor iso₂_mk Quiver.Hom-cast_left_unitor_hom_l
@@ -582,7 +582,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub left_unitor-inv-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (left_unitor α).inv).τl
             ≡ Quiver.Hom-cast_adj_left_unitor_inv_l (λᵇ⟨ bicB ⟩ (⇓ α).l).inv
@@ -601,7 +601,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub left_unitor-hom-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (left_unitor α).hom).τr ≡ Quiver.Hom-cast_id_comp_r_target (ρᵇ⟨ bicB ⟩ (⇓ α).r).inv
       unfolding left_unitor iso₂_mk Quiver.Hom-cast_id_comp_r_target
@@ -619,13 +619,13 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub left_unitor-inv-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (left_unitor α).inv).τr ≡ Quiver.Hom-cast_left_unitor_inv_r (ρᵇ⟨ bicB ⟩ (⇓ α).r).hom
       unfolding left_unitor iso₂_mk Quiver.Hom-cast_left_unitor_inv_r
       left_unitor-inv-τ_r α = refl
 
-      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄
+      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄
           {a b : Adj bicα} {c : a ⟶ˢ⟨ Adjˢ bicα ⟩ b} where
         unfoldable abbrev pub right_unitor-cast :
             (x : (⇓ c).r ≅ᵇ⟨ bicα ⟩ 𝟙ᵇ⟨ bicα ⟩ b.obj ≫ᵇ⟨ bicα ⟩ (⇓ c).r)
@@ -641,7 +641,7 @@ pub mod Bicategory where
 
       -- The right unitor in the bicategory `Adj B`.
       unfoldable pub right_unitor {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → α ≫ 𝟙ᶜ b ≅⟨ Adj-Homᶜ a b ⟩ α
       unfolding CategoryStruct-comp CategoryStruct-id
@@ -665,7 +665,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub right_unitor-hom-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (right_unitor α).hom).τl
             ≡ Quiver.Hom-cast_right_unitor_hom_l (ρᵇ⟨ bicB ⟩ (⇓ α).l).hom
@@ -684,7 +684,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub right_unitor-inv-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (right_unitor α).inv).τl
             ≡ Quiver.Hom-cast_right_unitor_inv_l (ρᵇ⟨ bicB ⟩ (⇓ α).l).inv
@@ -703,7 +703,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub right_unitor-hom-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (right_unitor α).hom).τr
             ≡ Quiver.Hom-cast_adj_right_unitor_hom_r (λᵇ⟨ bicB ⟩ (⇓ α).r).inv
@@ -722,14 +722,14 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub right_unitor-inv-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b)
           → (⇓ (right_unitor α).inv).τr
             ≡ Quiver.Hom-cast_right_unitor_inv_r (λᵇ⟨ bicB ⟩ (⇓ α).r).hom
       unfolding right_unitor iso₂_mk Quiver.Hom-cast_right_unitor_inv_r
       right_unitor-inv-τ_r α = refl
 
-      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄
+      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄
           {a₁ a₂ a₃ : Adj bicα} {a₄ : a₁ ⟶ˢ⟨ Adjˢ bicα ⟩ a₂} {a₅ a₆ : a₂ ⟶ˢ⟨ Adjˢ bicα ⟩ a₃} where
         unfoldable abbrev pub whisker_left-cast :
             (x : (⇓ a₄).l ≫ᵇ⟨ bicα ⟩ (⇓ a₅).l ⟹ᵇ⟨ bicα ⟩ (⇓ a₄).l ≫ᵇ⟨ bicα ⟩ (⇓ a₆).l)
@@ -745,7 +745,7 @@ pub mod Bicategory where
 
       -- The left whiskering in the bicategory `Adj B`.
       unfoldable pub whisker_left {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) {β β' : b ⟶ˢ⟨ Adjˢ bicB ⟩ c} (y : β ⟶ˢ⟨ Adj-Homˢ b c ⟩ β')
           → α ≫ β ⟶ˢ⟨ Adj-Homˢ a c ⟩ α ≫ β'
       whisker_left α y = record {
@@ -771,7 +771,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub whisker_left-τ_r {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) {β β' : b ⟶ˢ⟨ Adjˢ bicB ⟩ c} (y : β ⟶ˢ⟨ Adj-Homˢ b c ⟩ β')
           → Quiver.Hom-cast_whisker_left_r (⇓ (whisker_left α y)).τr ≡ (⇓ y).τr ▷ᵇ (⇓ α).r
       unfolding whisker_left Quiver.Hom-cast_whisker_left_r
@@ -790,13 +790,13 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub whisker_left-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
           (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) {β β' : b ⟶ˢ⟨ Adjˢ bicB ⟩ c} (y : β ⟶ˢ⟨ Adj-Homˢ b c ⟩ β')
           → Quiver.Hom-cast_whisker_left_l (⇓ (whisker_left α y)).τl ≡ (⇓ α).l ◁ᵇ (⇓ y).τl
       unfolding whisker_left Quiver.Hom-cast_whisker_left_l
       whisker_left-τ_l α y = refl
 
-      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄
+      mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄
           {a₁ a₂ a₃ : Adj bicα} {a₄ a₅ : a₁ ⟶ˢ⟨ Adjˢ bicα ⟩ a₂} {a₆ : a₂ ⟶ˢ⟨ Adjˢ bicα ⟩ a₃} where
         unfoldable abbrev pub whisker_right-cast :
             (x : (⇓ a₆).r ≫ᵇ⟨ bicα ⟩ (⇓ a₅).r ⟹ᵇ⟨ bicα ⟩ (⇓ a₆).r ≫ᵇ⟨ bicα ⟩ (⇓ a₄).r)
@@ -812,7 +812,7 @@ pub mod Bicategory where
 
       -- The right whiskering in the bicategory `Adj B`.
       unfoldable pub whisker_right {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
           {α α' : a ⟶ˢ⟨ Adjˢ bicB ⟩ b} (x : α ⟶ˢ⟨ Adj-Homˢ a b ⟩ α') (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c)
           → α ≫ β ⟶ˢ⟨ Adj-Homˢ a c ⟩ α' ≫ β
       whisker_right x β = record {
@@ -838,7 +838,7 @@ pub mod Bicategory where
   pub mod Adj where
     pub mod Bicategory where
       pub whisker_right-τ_l {ℓ κ μ} :
-          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
+          {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ {a b c : Adj bicB}
           {α α' : a ⟶ˢ⟨ Adjˢ bicB ⟩ b} (x : α ⟶ˢ⟨ Adj-Homˢ a b ⟩ α') (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c)
           → Quiver.Hom-cast_adj_whisker_right_l (⇓ (whisker_right x β)).τl ≡ (⇓ x).τl ▷ᵇ (⇓ β).l
       unfolding whisker_right Quiver.Hom-cast_adj_whisker_right_l
@@ -855,8 +855,8 @@ pub mod Quiver where
 
 pub mod Bicategory where
   pub mod Adj where
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ where
-      instance abbrev pub bicategory : Root.Bicategory {ℓ, κ ⊔ μ, μ} (Adj bicB)
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ where
+      instance abbrev pub bicategory : Rot.Bicategory {ℓ, κ ⊔ μ, μ} (Adj bicB)
       bicategory = record {
         to_category_struct = category_struct;
         hom_category = λ _ _. category_hom;
@@ -927,7 +927,7 @@ pub mod Bicategory where
       }
 
     pub mod Bicategory where
-      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ where
+      mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ where
         pub whisker_right-τ_r :
             {a b c : Adj bicB} {α α' : a ⟶ˢ⟨ Adjˢ bicB ⟩ b} (x : α ⟶ˢ⟨ Adj-Homˢ a b ⟩ α')
             (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c)
@@ -945,7 +945,7 @@ Adjᵇ 𝔅 = Bicategory.Adj.bicategory ⦃bicB = 𝔅⦄
 
 pub mod Bicategory where
   pub mod Adj where
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄
         {a b : Adj bicB} where
       pub associator-inv-τ_l :
           {c d : Adj bicB} (α : a ⟶ˢ⟨ Adjˢ bicB ⟩ b) (β : b ⟶ˢ⟨ Adjˢ bicB ⟩ c)
@@ -1055,7 +1055,7 @@ pub mod Bicategory where
       unfolding Bicategory.associator iso₂_mk Quiver.Hom-cast_assoc_inv_r
       associator-inv-τ_r α β γ = refl
 
-    mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄ where
+    mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄ where
       unfoldable abbrev pub forget₁-cast_map_id :
           {a : Adj bicα} (x : (⇓ (𝟙ᵇ⟨ Adjᵇ bicα ⟩ a)).l ≅ᵇ⟨ bicα ⟩ (⇓ (𝟙ᵇ⟨ Adjᵇ bicα ⟩ a)).l)
           → Prefunctor.mk ⦃quiW = bicα.to_quiver⦄ (λ a. a.obj) (λ _ _ x. (⇓ x).l)
@@ -1078,7 +1078,7 @@ pub mod Bicategory where
     mod _ {ℓ} {B : Type ℓ} ⦃cB : Coded B⦄ where
       -- The forget pseudofunctor from `Adj B` to `B`.
       abbrev pub forget₁ {κ μ} :
-          (bicB : Root.Bicategory {ℓ, κ, μ} B) → Pseudofunctor (Adjᵇ bicB) bicB
+          (bicB : Rot.Bicategory {ℓ, κ, μ} B) → Pseudofunctor (Adjᵇ bicB) bicB
       forget₁ bicB =
           let instance ibicB = bicB in
           record {
@@ -1131,10 +1131,10 @@ pub mod Bicategory where
           }
 
       pub forget₁-to_prelax_functor-to_prelax_functor_struct-to_prefunctor-obj {κ μ} :
-          ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ (a : Adj bicB) → (forget₁ bicB).obj a ≡ a.obj
+          ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ (a : Adj bicB) → (forget₁ bicB).obj a ≡ a.obj
       forget₁-to_prelax_functor-to_prelax_functor_struct-to_prefunctor-obj a = refl
 
-    mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Root.Bicategory {ℓ, κ, μ} α⦄ where
+    mod _ {ℓ κ μ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃bicα : Rot.Bicategory {ℓ, κ, μ} α⦄ where
       unfoldable abbrev pub forget₁-map_comp-cast :
           {a₁ a₂ a₃ : Adj bicα} {a₄ : a₁ ⟶ᵇ⟨ Adjᵇ bicα ⟩ a₂} {a₅ : a₂ ⟶ᵇ⟨ Adjᵇ bicα ⟩ a₃}
           (x : (forget₁ bicα).to_prefunctor $q (a₄ ≫ᵇ⟨ Adjᵇ bicα ⟩ a₅)
@@ -1152,7 +1152,7 @@ pub mod Bicategory where
       unfolding CategoryStruct-id
       forget₁-map_id-cast x = x
 
-    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Root.Bicategory {ℓ, κ, μ} B⦄ where
+    mod _ {ℓ κ μ} {B : Type ℓ} ⦃cB : Coded B⦄ ⦃bicB : Rot.Bicategory {ℓ, κ, μ} B⦄ where
       pub forget₁-map_comp : {a b c : Adj bicB} (x : a ⟶ᵇ⟨ Adjᵇ bicB ⟩ b) (y : b ⟶ᵇ⟨ Adjᵇ bicB ⟩ c)
           → forget₁-map_comp-cast (Pseudofunctor-map_comp (forget₁ bicB) x y)
             ≡ Iso.refl (Homᶜ bicB a.obj c.obj) (⇓ (x ≫ᵇ⟨ Adjᵇ bicB ⟩ y)).l

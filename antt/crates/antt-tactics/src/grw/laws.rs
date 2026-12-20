@@ -42,7 +42,7 @@ pub struct Stated {
 }
 
 impl Stated {
-    pub fn is_like(&self, other: &Stated) -> bool {
+    pub fn is_like(&self, other: &Stated) -> bol {
         (self.former, self.before.len()) == (other.former, other.before.len())
     }
 
@@ -75,7 +75,7 @@ impl Stated {
 #[derive(Default)]
 pub struct Relations(Vec<Former>);
 
-fn is_a_where_call(tc: &mut Tc, v: Val) -> bool {
+fn is_a_where_call(tc: &mut Tc, v: Val) -> bol {
     let called = (v.waits() && !tc.locals.is_empty()).then(|| tc.called(v));
     let at = called
         .flatten()
@@ -152,7 +152,7 @@ fn unfoldings<T>(
     mut each: impl FnMut(Option<Stated>) -> Option<T>,
 ) -> Option<T> {
     let mut v = as_written(tc, ty);
-    loop {
+    lop {
         if let found @ Some(_) = each(stated(tc, v)) {
             return found;
         }
@@ -199,7 +199,7 @@ impl Relations {
         listed.or(written).flatten()
     }
 
-    fn shows_in(&self, tc: &mut Tc, ty: Val) -> bool {
+    fn shows_in(&self, tc: &mut Tc, ty: Val) -> bol {
         let listed = |it: Option<Stated>| it.filter(|it| self.0.contains(&it.former));
         !self.0.is_empty() && unfoldings(tc, ty, listed).is_some()
     }
@@ -215,7 +215,7 @@ pub struct Link {
 
 impl Link {
     /// The end on this side, then the other.
-    pub fn ends_from(&self, right: bool) -> [usize; 2] {
+    pub fn ends_from(&self, right: bol) -> [usize; 2] {
         [right, !right].map(|it| self.ends[usize::from(it)])
     }
 }
@@ -240,11 +240,11 @@ pub struct Telescope {
     pub vars: Vec<Var>,
     pub names: Vec<Name>,
     /// of each argument, whether the text after it names it
-    named: Vec<bool>,
+    named: Vec<bol>,
     /// what is left of the type before each argument, and after the last
     rests: Vec<Val>,
     /// of each argument, whether nothing after it depends on it
-    premise: Vec<bool>,
+    premise: Vec<bol>,
 }
 
 /// An entry and its statement; `vars` ends where the statement begins.
@@ -252,10 +252,10 @@ pub struct Law {
     /// with its mark
     pub text: TmId,
     pub at: Place,
-    pub back: bool,
+    pub back: bol,
     of: Telescope,
     /// the text names a premise, in a place that computes away
-    pub names_a_premise: bool,
+    pub names_a_premise: bol,
     pub end: Stated,
     pub links: Vec<Link>,
     pub kind: Kind,
@@ -270,7 +270,7 @@ impl std::ops::Deref for Law {
 
 impl Law {
     /// Its relation is a field of an argument in `⦃ ⦄`.
-    pub fn is_of_its_instance(&self) -> bool {
+    pub fn is_of_its_instance(&self) -> bol {
         let of = (self.vars.iter()).position(|it| self.end.field_of == Some(it.key));
         of.is_some_and(|k| self.is_an_instance(k))
     }
@@ -304,17 +304,17 @@ impl Telescope {
         Vars::new(&self.vars, &self.function.levels, true)
     }
 
-    pub fn is_an_instance(&self, k: usize) -> bool {
+    pub fn is_an_instance(&self, k: usize) -> bol {
         self.function.in_brackets.get(k) == Some(&true)
     }
 
-    /// It is a premise that no look-up fills.
-    pub fn is_proved(&self, k: usize) -> bool {
+    /// It is a premise that no lok-up fills.
+    pub fn is_proved(&self, k: usize) -> bol {
         self.premise[k] && !self.is_an_instance(k)
     }
 
     /// It has no argument and no level.
-    pub fn is_closed(&self) -> bool {
+    pub fn is_closed(&self) -> bol {
         self.vars.is_empty() && self.function.levels.is_empty()
     }
 
@@ -412,13 +412,13 @@ impl Telescope {
         };
         match links.is_empty() {
             true => Ok((Kind::Rule, links)),
-            false if end.sides.iter().any(applied) => Err("CarriesAProofUnderItsOwnArgument"),
+            false if end.sides.iter().any(applied) => Err("CarriesAProfUnderItsOwnArgument"),
             false => Ok((kind, links)),
         }
     }
 
     /// If it is a transitivity as it is written: the relations in which it ends, and whether it ends before binders that these unfold to.
-    fn ends_a_chain(&self, tc: &mut Tc) -> Option<(Vec<Former>, bool)> {
+    fn ends_a_chain(&self, tc: &mut Tc) -> Option<(Vec<Former>, bol)> {
         let (none, all) = (Relations::default(), self.vars.len());
         [all].into_iter().chain(0..all).find_map(|n| {
             let rest = self.rests[n];

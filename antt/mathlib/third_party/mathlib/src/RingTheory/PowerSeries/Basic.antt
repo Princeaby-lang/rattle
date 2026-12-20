@@ -28,12 +28,12 @@
 --
 -- Because of its definition,
 --   `PowerSeries R = MvPowerSeries Unit R`.
--- a lot of proofs and properties from the multivariate case
+-- a lot of profs and properties from the multivariate case
 -- can be ported to the single variable case.
 -- However, it means that formal power series are indexed by `Unit →₀ ℕ`,
 -- which is of course canonically isomorphic to `ℕ`.
 -- We then build some glue to treat formal power series as if they were indexed by `ℕ`.
--- Occasionally this leads to proofs that are uglier than expected.
+-- Occasionally this leads to profs that are uglier than expected.
 
 use mathlib.Algebra.Algebra.Equiv.AlgEquiv
 use mathlib.Algebra.Algebra.Hom.AlgHom
@@ -86,7 +86,7 @@ from mathlib.Prelude.Algebra use
     SemigroupWithZero-to_semigroup, Semiring, Semiring-to_add_comm_monoid,
     Semiring-to_monoid_with_zero, SubNegMonoid-to_sub, add-zero, add_comm, algebra_map,
     distrib_smul_self, map-add, map-mul, map-neg, map-one, map-pow, map-sum, map-zero, mul-add,
-    mul-ite, mul-mul-mul_comm, mul-one, mul-pow, mul-zero, mul_assoc, mul_boole, mul_comm,
+    mul-ite, mul-mul-mul_comm, mul-one, mul-pow, mul-zero, mul_assoc, mul_bole, mul_comm,
     neg-one-mul, not-IsField_of_Subsingleton, one-mul, one-ne-zero, one-pow, pow-add, pow-one,
     pow-zero, zero-add, zero-mul, zero-pow, ℕ↑, ℤ↑, ∏∈, ∑∈, 𝐗, ◌[X], ◌→+*◌, ◌→ₐ⟨◌⟩◌, ◌→ₗ⟨◌⟩◌, ◌∘ₗ◌,
     𝐂◌
@@ -150,7 +150,7 @@ mod LinearMap where
 
 mod List where
   unfoldable pub from mathlib.Core.Data.List.Attach.List use pmap
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use elem, insert, is_perm, range, range-loop
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use elem, insert, is_perm, range, range-lop
 
   pub mod Nat where
     unfoldable pub from mathlib.Data.List.NatAntidiagonal.List.Nat use antidiagonal
@@ -190,7 +190,7 @@ mod RingHom where
   pub from mathlib.Algebra.Algebra.Defs.RingHom use to_algebra
   pub from mathlib.Algebra.Ring.Hom.Defs.RingHom use comp, ext, id, map-neg, map-pow, map-sub
 
-mod Root where
+mod Rot where
   pub mod Unit where
     pub from mathlib.Core.Prelude.Unit use unit
 
@@ -233,7 +233,7 @@ pub mod PowerSeries where
 
     -- Two formal power series are equal if all their coefficients are equal.
     pub ext : {φ ψ : R ⟦X⟧} (h : (n : ℕ) → coeff· n φ ≡ coeff· n ψ) → φ ≡ ψ
-    ext h = MvPowerSeries.ext λ n. rw (← coeff_def {s = n} refl) (h (⟦ n ⟧ Root.Unit.unit))
+    ext h = MvPowerSeries.ext λ n. rw (← coeff_def {s = n} refl) (h (⟦ n ⟧ Rot.Unit.unit))
 
     -- Two formal power series are equal if all their coefficients are equal.
     pub ext_iff : {φ ψ : R ⟦X⟧} → φ ≡ ψ ↔ ((n : ℕ) → coeff· n φ ≡ coeff· n ψ)
@@ -758,7 +758,7 @@ pub mod PowerSeries where
     unfolding Function.surj_inv MvPowerSeries.map coeff map
     map-Surjective hf = Surjective.fold λ g. ∣ (mk λ k. Function.surj_inv hf (coeff· k g),
         ext λ k.
-          simp coeff-mk (dec (Classical.choose_spec (enc (Surjective.unfold hf (coeff· k g)))))) ∣₁
+          simp coeff-mk (dec (Classical.chose_spec (enc (Surjective.unfold hf (coeff· k g)))))) ∣₁
 
     pub map-Injective : (hf : Injective ⟦ f ⟧) → Injective ⟦ map f ⟧
     map-Injective hf = Injective.fold λ u' v' huv. ext λ k.
@@ -826,7 +826,7 @@ pub mod PowerSeries where
           to_fun = λ f. mk λ n. a ^ n * coeff· n f;
           map_one'' = in_eq (
               ext λ n.
-                simp (coeff-one, λ (n : ℕ). mul_boole (n ≡ᵖ 0) (a ^ n), coeff-mk)
+                simp (coeff-one, λ (n : ℕ). mul_bole (n ≡ᵖ 0) (a ^ n), coeff-mk)
                   (by_em (n ≡ 0)
                     (λ h. rw (ite-eq_left (in_eq h) {t = a ^ n} {e = 𝟘}, ite-eq_left (in_eq h), h,
                       pow-zero))
@@ -966,7 +966,7 @@ pub mod PowerSeries where
     -- First coefficient of the product of two power series.
     pub coeff-one-mul : (φ ψ : R ⟦X⟧)
         → coeff· 1 (φ * ψ) ≡ coeff· 1 φ * constant_coeff· ψ + coeff· 1 ψ * constant_coeff· φ
-    unfolding List.Nat.antidiagonal List.elem List.insert List.range List.range-loop
+    unfolding List.Nat.antidiagonal List.elem List.insert List.range List.range-lop
         Multiset.Nat.antidiagonal Multiset.cons Multiset.ndinsert Multiset.of_list Multiset.zero
         Nat.sub
     coeff-one-mul φ ψ =
@@ -983,7 +983,7 @@ pub mod PowerSeries where
     -- First coefficient of the `n`-th power of a power series.
     pub coeff-one-pow :
         (n : ℕ) (φ : R ⟦X⟧) → coeff· 1 (φ ^ n) ≡ ℕ↑ n * coeff· 1 φ * constant_coeff· φ ^ (n - 1)
-    unfolding List.Nat.antidiagonal List.elem List.insert List.range List.range-loop
+    unfolding List.Nat.antidiagonal List.elem List.insert List.range List.range-lop
         Multiset.Nat.antidiagonal Multiset.cons Multiset.ndinsert Multiset.of_list Multiset.zero
         Nat.sub
     coeff-one-pow zero φ =

@@ -13,7 +13,7 @@ open Ieee
 variable (t : FloatFormat) (c : Mxcsr)
 
 /-- The number nearest to `a / b`. -/
-def nearest (negative : Bool) (a b : Nat) : Bits t.width :=
+def nearest (negative : Bol) (a b : Nat) : Bits t.width :=
   (round t Mxcsr.initial negative (a * one t) b).value
 
 /-! ## Rounding to a grid -/
@@ -45,17 +45,17 @@ def exponentOf : FloatValue → ExactResult
   | _ => .infinite false
 
 /-- Is the significand of `u` units, in [1, 2), halved to lie in the interval? -/
-def Interval.halves (u : Nat) : Interval → Bool
+def Interval.halves (u : Nat) : Interval → Bol
   | .oneToTwo => false
   | .halfToTwo => (Nat.log2 u + Nat.log2 (one t)) % 2 == 1
   | .halfToOne => true
   | .aroundOne => 3 * 2 ^ Nat.log2 u ≤ᵇ 2 * u
 
-def SignKept.apply (negative : Bool) : SignKept → Bool
+def SignKept.apply (negative : Bol) : SignKept → Bol
   | .kept => negative
   | .cleared => false
 
-def Negatives.rejects (negative : Bool) : Negatives → Bool
+def Negatives.rejects (negative : Bol) : Negatives → Bol
   | .allowed => false
   | .invalid => negative
 
@@ -176,7 +176,7 @@ def FloatBinaryOp.apply (old x y : Bits t.width) : FloatBinaryOp → FloatResult
   | .fixupimm raises => fixUp t c raises old x y
 
 /-- Is the number in one of the classes? SDM 2C VFPCLASSPD. -/
-def inClasses (classes : Byte) : FloatValue → Bool
+def inClasses (classes : Byte) : FloatValue → Bol
   | .nan signaling => Bits.bit classes (if signaling then 7 else 0)
   | .infinity s => Bits.bit classes (if s then 4 else 3)
   | .finite s u =>

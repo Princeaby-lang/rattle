@@ -194,7 +194,7 @@ fn only_bytes_are_computed() {
     assert!(computed(256).is_empty());
 }
 
-/// The module is divided, so its root has only lines that pass items on.
+/// The module is divided, so its rot has only lines that pass items on.
 #[test]
 fn an_edit_of_what_is_passed_on_is_seen() {
     let is_accepted = |from, kept: &str| {
@@ -315,7 +315,7 @@ fn exported(count: u32) -> Vec<u8> {
 }
 
 /// Whether a check that imports nothing of it takes the stored interface.
-fn is_taken(records: &[u8], rest: &[u8], checksum: &[u8], test: &str) -> bool {
+fn is_taken(records: &[u8], rest: &[u8], checksum: &[u8], test: &str) -> bol {
     let file = std::env::temp_dir().join(format!("antt-facade-{}-faults-{test}.stored", std::process::id()));
     std::fs::write(&file, rest).unwrap();
     let mut project = Project::default();

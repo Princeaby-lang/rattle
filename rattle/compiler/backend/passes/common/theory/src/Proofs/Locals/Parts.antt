@@ -9,7 +9,7 @@ from RattleDenotation.Coroutine use append
 from RattleDenotation.Expressions use Locals, evaluate, read, update
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Rvalue, Ty, assign, construct, copy, extract, int, operand, skip,
     switch, u32, variant_of, ◌⨾◌
@@ -17,16 +17,16 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
     Value, Values, aggregate, from_values, int, next_value, no_values, to_values
 from RattleMirOptimizer.Operands use EachBy, arm_for, both_empty, both_next
-from RattleMirOptimizer.Proofs.Locals.Aggregates use IsOf, each_backward, opened
-from RattleMirOptimizer.Proofs.Locals.Numbers use int_has_type, is_of, tag_fits
-from RattleMirOptimizer.Proofs.Locals.Simplify use update_other
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, Gives, Reads
+from RattleMirOptimizer.Profs.Locals.Aggregates use IsOf, each_backward, opened
+from RattleMirOptimizer.Profs.Locals.Numbers use int_has_type, is_of, tag_fits
+from RattleMirOptimizer.Profs.Locals.Simplify use update_other
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, Gives, Reads
 from RattleMirOptimizer.Split use
     ByVariant, Gathers, HasType, IsPart, Part, Scatters, Slot, Splitting, assign_each, field_slot,
     for_enum, for_struct, local_in, scatters, set_tag, tag_slot, variant_in
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, map, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -89,7 +89,7 @@ typed_as {context} {value} ty fit found =
     subst (λ it. has_type context value it ≡ true)
       (some-injective fit.ty ty (sym fit.found ∙ found)) fit.typed
 
--- A proof about a split local's value may assume that the part can hold it.
+-- A prof about a split local's value may assume that the part can hold it.
 pub by_suiting {ℓ} : {s : Splitting} {x : Local} {part : Part} {value : Value}
     → IsPart s x part
     → Fits s.context s.old_types x value
@@ -125,7 +125,7 @@ by_suiting {s} {part} {value} it fit P each =
               found = it.has_tag tag same;
               typed =
                   int_has_type s.context (int u32) u32 refl u32 (pos own.variant)
-                  ∙ RattleMirOptimizer.Proofs.Locals.Numbers.tag_fits own.variant is_small;
+                  ∙ RattleMirOptimizer.Profs.Locals.Numbers.tag_fits own.variant is_small;
             },
               is_small);
         is_first = λ same. omega only (is_among_them, bounded none same);
@@ -158,7 +158,7 @@ mod _ (part : Part) where
   pub record ChangesOnly (l l' : Locals) : Type 0 where
     pub others : (y : Local) → ((slot : Slot) → local_in part slot ≢ some y) → l' y ≡ l y
 
-  -- The body changes only the part's locals, keeps the slots that are right, and makes these right too.
+  -- The body changes only the part's locals, keeps the slots that are right, and makes these right to.
   pub record Fills (s : Splitting) (value : Value) (Done : Slot → Type 0) (body : Body) (l : Locals)
       : Type 0 where
     pub after : Locals
@@ -308,7 +308,7 @@ mod _ {s : Splitting} {part : Part} {ty : Concrete} {variant : ℕ} {values : Va
             → (other ≡ slot) ⊎ HasSlot part (aggregate ty variant values) l other
             → (z : Local) → local_in part other ≡ some z
             → (own : Value) → value_in other (aggregate ty variant values) ≡ some own
-            → (is_y : Bool) → eqb z y ≡ is_y
+            → (is_y : Bol) → eqb z y ≡ is_y
             → cond is_y (some it) (l z) ≡ some own
         by_cases other _ z has_z _ has_own true same =
             sym has_it
@@ -463,7 +463,7 @@ mod _ {s : Splitting} {part : Part} {ty : Concrete} {variant : ℕ} {values : Va
                   (λ (it : Option Value).
                     evaluate s.context (λ _. it) (extract (copy 0) variant index))
                   (reads next changes).is_read
-                ∙ ap₂ (λ (same : Bool) (it : Option Value). cond same (bind it gives) none)
+                ∙ ap₂ (λ (same : Bol) (it : Option Value). cond same (bind it gives) none)
                     ((eqb-eq-true_iff variant variant).1 refl) found;
           })
           λ next last _. runs_variant next last code

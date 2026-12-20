@@ -4,7 +4,7 @@
 //! Property test: coe along a line in the parameters of a higher inductive type agrees with its
 //! faces when restricted AFTER it is built (Cavallo–Harper, CHTT Part IV Fig. 8: the rebuilt
 //! constructor corrected by a backward fhcom; docs/kernel/kan-data.md "Coercion"), through the
-//! text front door, in the manner of universe_coherence.rs. For each configuration — a higher
+//! text front dor, in the manner of universe_coherence.rs. For each configuration — a higher
 //! constructor of the suspension, the propositional truncation, a two-dimensional cylinder, a
 //! pushout all five of whose parameters move along the line (faces apply a parameter FUNCTION),
 //! a Σ-like type over a dependent two-field telescope, a triangle with a DIAGONAL face and a
@@ -100,7 +100,7 @@ type Expected = (&'static str, fn(&str, &str) -> String);
 /// dimensions j, k, and its faces.
 struct Family {
     name: &'static str,
-    point_binder: bool,
+    point_binder: bol,
     ty: fn(&str) -> String,
     body: fn(&str, &str) -> String,
     faces: &'static [Expected],
@@ -128,7 +128,7 @@ const FAMILIES: &[Family] = &[
         ],
     },
     // a ONE-SIDED boundary: a tube on j = 1 only; at the free end j = 0 nothing is demanded
-    // beyond coherence (the sweep's restriction machinery checks evaluate-then-restrict there too)
+    // beyond coherence (the sweep's restriction machinery checks evaluate-then-restrict there to)
     Family {
         name: "half line (one-sided)",
         point_binder: true,

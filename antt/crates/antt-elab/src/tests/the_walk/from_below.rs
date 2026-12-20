@@ -89,8 +89,8 @@ fn the_readings_settle_where_the_files_own_view_shows_more_than_the_row() {
                     ("src/q/B.antt", "unfoldable pub x : Type 1\nx = Type 0\n"),
                 ],
             );
-            let root = format!("{reader}.K");
-            let said = [false, true, true].map(|cache| refused_in(&tree, &[&root], cache));
+            let rot = format!("{reader}.K");
+            let said = [false, true, true].map(|cache| refused_in(&tree, &[&rot], cache));
             assert!(said[0] == said[1] && said[0] == said[2], "{text}{said:?}");
             said[0].clone()
         });
@@ -105,8 +105,8 @@ fn the_readings_settle_where_the_files_own_view_shows_more_than_the_row() {
     }
 }
 
-/// From below the row's module a path goes down to that module's children too, `pub` or not, with nothing else in the file that names them: as by the module's own path, the
-/// module itself is only passed. So through a row for the library's root, below which every file of the library stands.
+/// From below the row's module a path goes down to that module's children to, `pub` or not, with nothing else in the file that names them: as by the module's own path, the
+/// module itself is only passed. So through a row for the library's rot, below which every file of the library stands.
 #[test]
 fn from_below_the_rows_module_a_path_goes_down_to_its_children() {
     for (header, path) in [
@@ -114,15 +114,15 @@ fn from_below_the_rows_module_a_path_goes_down_to_its_children() {
         ("", "lib.m.PP.Hid.x"),
         ("use lib.m.PP as Q2\n\n", "Q2.B.x"),
         ("use lib.m.PP as Q2\n\n", "Q2.Hid.x"),
-        ("", "lib.m.Root.p.B.x"),
-        ("use lib.m.Root as L\n\n", "L.p.B.x"),
+        ("", "lib.m.Rot.p.B.x"),
+        ("use lib.m.Rot as L\n\n", "L.p.B.x"),
     ] {
         let text = format!("{header}abbrev pub t : Type 1\nt = {path}\n");
         let tree = Tree::new(
             "children-from-below",
             &[
                 LIB,
-                ("src/m.antt", "pub use lib.p as PP\npub use lib as Root\n"),
+                ("src/m.antt", "pub use lib.p as PP\npub use lib as Rot\n"),
                 ("src/p.antt", "pub mod K\npub mod B\nmod Hid\n"),
                 ("src/p/K.antt", &text),
                 ("src/p/B.antt", X),
@@ -242,7 +242,7 @@ fn a_step_goes_to_a_child_before_an_item_of_its_spelling() {
             "src/D/K2.antt",
             "\nmod _ where\n  K2 : Type 1\n  K2 = Type 0\n\n",
         ),
-        // (a row for the child too. The child then passes nothing on: `lib.D` needs it)
+        // (a row for the child to. The child then passes nothing on: `lib.D` needs it)
         (
             "pub mod",
             "a_b",
@@ -264,7 +264,7 @@ fn a_step_goes_to_a_child_before_an_item_of_its_spelling() {
         let has_a_row = beside_it.starts_with("pub use lib.D.");
         let below = ("src/D/K.antt", "D.K");
         let beside = ("src/Z.antt", "Z");
-        for ((reader, root), header, d_written) in [
+        for ((reader, rot), header, d_written) in [
             (below, "", "lib.D"),
             (below, "", "lib.X.DD"),
             (below, "use lib.X.DD as Q\n\n", "Q"),
@@ -278,7 +278,7 @@ fn a_step_goes_to_a_child_before_an_item_of_its_spelling() {
                 if has_a_row && tail != "x" {
                     continue;
                 }
-                let admitted = admitted && (line == "pub mod" || root == below.1);
+                let admitted = admitted && (line == "pub mod" || rot == below.1);
                 let passes_on = match has_a_row {
                     true => "",
                     false => "pub use lib.D as UP\n\n",
@@ -298,9 +298,9 @@ fn a_step_goes_to_a_child_before_an_item_of_its_spelling() {
                             (reader, &text),
                         ],
                     );
-                    let of_the_reader = |cache: bool| -> Vec<(String, String)> {
-                        let all = refused_in(&tree, &[root], cache).into_iter();
-                        all.filter(|(name, _)| name.starts_with(&format!("lib.{root}.")))
+                    let of_the_reader = |cache: bol| -> Vec<(String, String)> {
+                        let all = refused_in(&tree, &[rot], cache).into_iter();
+                        all.filter(|(name, _)| name.starts_with(&format!("lib.{rot}.")))
                             .collect()
                     };
                     let said = [false, true, true].map(of_the_reader);
@@ -570,7 +570,7 @@ fn a_use_line_from_below_goes_on_through_a_row_for_the_modules_own_child() {
                 ("src/D/K.antt", reader),
             ],
         );
-        let told = |cache: bool| {
+        let told = |cache: bol| {
             let (pf, dir) = (tree.path("antt-project.json"), tree.path("cache"));
             antt_terms::with_large_stack(move |stack| {
                 let p = crate::project::Project::read(&pf).expect("project file");
@@ -606,14 +606,14 @@ fn a_use_line_from_below_goes_on_through_a_row_for_the_modules_own_child() {
 /// - A private item beside a `pub` row for a module of its spelling: behind the spelling the item's member comes first, and the reader is warned.
 #[test]
 fn from_below_a_use_line_through_a_row_is_read_as_by_the_modules_own_path_and_as_a_term_is() {
-    // (of the reader `lib.{root}`: what stopped it, or else its refused declarations by their bare names, each with the words)
-    let said = |tree: &Tree, root: &str| -> Vec<(String, String)> {
-        let stopped = check_file(tree, &format!("src/{}.antt", root.replace('.', "/"))).stopped;
+    // (of the reader `lib.{rot}`: what stopped it, or else its refused declarations by their bare names, each with the words)
+    let said = |tree: &Tree, rot: &str| -> Vec<(String, String)> {
+        let stopped = check_file(tree, &format!("src/{}.antt", rot.replace('.', "/"))).stopped;
         if let Some(stopped) = stopped {
             return vec![(String::new(), stopped.message.finding().to_string())];
         }
         let bare = |name: String| name.rsplit('.').next().unwrap_or_default().to_string();
-        (refused_in(tree, &[root], false).into_iter())
+        (refused_in(tree, &[rot], false).into_iter())
             .map(|(name, why)| (bare(name), why))
             .collect()
     };
@@ -732,15 +732,15 @@ fn from_below_a_use_line_through_a_row_is_read_as_by_the_modules_own_path_and_as
             ),
         ],
     );
-    let warned = |root: &str| -> Vec<String> {
+    let warned = |rot: &str| -> Vec<String> {
         let pf = agreeing.path("antt-project.json");
-        let root = root.to_string();
+        let rot = rot.to_string();
         antt_terms::with_large_stack(move |stack| {
             let p = crate::project::Project::read(&pf).expect("project file");
             let mut resolve = crate::session::ProjectModules::new(p, 0);
-            let checked = check_modules(std::slice::from_ref(&root), &mut resolve, opts(stack))
+            let checked = check_modules(std::slice::from_ref(&rot), &mut resolve, opts(stack))
                 .expect("the session opens");
-            let m = checked.module(&format!("lib.{root}")).expect("reported");
+            let m = checked.module(&format!("lib.{rot}")).expect("reported");
             // (each once: a path that is written twice is warned of at both places)
             let mut warned: Vec<String> = (m.header_warnings.iter())
                 .map(|w| {
@@ -752,12 +752,12 @@ fn from_below_a_use_line_through_a_row_is_read_as_by_the_modules_own_path_and_as
             warned
         })
     };
-    for root in ["R.Row", "R.Own", "R.Term"] {
-        let refused: Vec<String> = (said(&agreeing, root).into_iter())
+    for rot in ["R.Row", "R.Own", "R.Term"] {
+        let refused: Vec<String> = (said(&agreeing, rot).into_iter())
             .map(|(name, _)| name)
             .collect();
-        assert_eq!(refused, ["same"], "{root}");
-        assert_eq!(warned(root), ["x of lib.M"], "{root}");
+        assert_eq!(refused, ["same"], "{rot}");
+        assert_eq!(warned(rot), ["x of lib.M"], "{rot}");
     }
     // (a reader that stands elsewhere sees the module's row alone: its `x` is the module's, and it is not warned)
     assert_eq!(said(&agreeing, "Z"), []);
@@ -856,7 +856,7 @@ fn a_globs_path_goes_through_a_private_row_of_a_module_that_the_file_stands_belo
 /// private item `T` beside the row. So `from TT use x` brings the module's `x`, which `TT.x` means. `TT` is not spelled back to the path that its line wrote: read again from
 /// the top, that path comes to the item's member, which covers the module. Through the row and by the module's own path; with the line that gives the name above and below.
 #[test]
-fn a_name_for_a_module_stands_for_that_module_on_a_line_too() {
+fn a_name_for_a_module_stands_for_that_module_on_a_line_to() {
     for (n, t) in ["lib.Q.RR.T", "lib.R.T"].into_iter().enumerate() {
         for reader in [
             format!("use {t} as TT\n\nabbrev pub g : Type 2\ng = TT.x\n"),
@@ -910,7 +910,7 @@ fn a_use_line_from_below_is_not_blamed_for_a_refusal_further_on() {
 
 /// A glob whose own module is one that the file stands below is refused, through a row as by the module's own path: `.*` brings the names of a module below the file's own. Alone, and beside a line that names the module, in the same words.
 #[test]
-fn a_glob_of_a_module_that_the_file_stands_below_is_refused_through_a_row_too() {
+fn a_glob_of_a_module_that_the_file_stands_below_is_refused_through_a_row_to() {
     for (n, (glob, shown)) in [
         ("from lib.X.DD use *\n", "lib.X.DD"),
         ("pub from lib.X.DD use *\n", "lib.X.DD"),
@@ -945,7 +945,7 @@ fn a_glob_of_a_module_that_the_file_stands_below_is_refused_through_a_row_too() 
     }
 }
 
-/// Whether a path goes into a module or stops at an item's member is asked by the file's own view too. `lib.Q` has the data type `T`
+/// Whether a path goes into a module or stops at an item's member is asked by the file's own view to. `lib.Q` has the data type `T`
 /// and a row `T` for `lib.R`, which brings `T`'s constructor `c` privately. So from below `lib.R` the module has that very thing under the name, the path goes into the module, and there `c` is
 /// private: `pub use` is refused, in the words of the module's own path. The plain line brings the same constructor as before.
 #[test]
@@ -1079,7 +1079,7 @@ fn a_private_child_is_not_passed_on_through_a_row_either() {
             said[0]
         );
     }
-    // (behind a name for the row's module too)
+    // (behind a name for the row's module to)
     let by_a_name = stopped(
         &laid("use lib.X.DD as Zd\npub use Zd.Open\n"),
         "src/D/K.antt",
@@ -1177,7 +1177,7 @@ fn from_below_the_way_down_from_a_row_shows_the_private_names() {
     }
 }
 
-/// So too where the line's first name is one that another line brings.
+/// So to where the line's first name is one that another line brings.
 #[test]
 fn from_below_a_line_behind_a_nearer_first_name_sees_the_private_names() {
     for header in [

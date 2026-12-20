@@ -20,7 +20,7 @@ use crate::references::Declared;
 use crate::section::Section;
 use crate::{Error, contents};
 use object::{Object, Run};
-use pool::Pool;
+use pol::Pol;
 
 /// The bytes of the sections that are in the file.
 #[derive(Drop)]
@@ -34,16 +34,16 @@ pub struct Parts {
 impl Parts {
     /// Reports the first error in the order of the objects, whichever thread finds one first.
     #[partial]
-    pub fn new(objects: &[Object], layout: &Layout<'_>, pool: &Pool) -> Result<Self, Error>
+    pub fn new(objects: &[Object], layout: &Layout<'_>, pol: &Pol) -> Result<Self, Error>
         requires { IsLayoutOf layout.now (definitions_of objects.now) }
         ensures ok { IsOk result ↔ All (HasReferences layout.now) objects.now }
         ensures parts { IfOk result (AreParts layout.now (definitions_of objects.now)) }
     {
-        Parts::of_owners(layout.owners(objects).as_slice(), layout, pool)
+        Parts::of_owners(layout.owners(objects).as_slice(), layout, pol)
     }
 
     #[partial]
-    fn of_owners(owners: &[Owner<'_>], layout: &Layout<'_>, pool: &Pool) -> Result<Self, Error>
+    fn of_owners(owners: &[Owner<'_>], layout: &Layout<'_>, pol: &Pol) -> Result<Self, Error>
         requires { All (Owns layout.now) owners.now }
         ensures ok { IsOk result ↔ All (λ it. HasReferences layout.now it.object.now) owners.now }
         ensures parts {
@@ -51,7 +51,7 @@ impl Parts {
               (AreParts layout.now (flat_map (λ it. it.object.now.definitions) owners.now))
         }
     {
-        Parts::joined(pool.map(
+        Parts::joined(pol.map(
             owners,
             |owner: &Owner<'_>| -> Result<Parts, Error>
                 requires { Owns layout.now owner.now }
@@ -60,12 +60,12 @@ impl Parts {
                       (HasReferences layout.now owner.now.object.now)
                       owner.now.object.now.definitions result
                 }
-            { Parts::of_object(*owner, layout, pool) },
+            { Parts::of_object(*owner, layout, pol) },
         ))
     }
 
     #[partial]
-    fn of_object(owner: Owner<'_>, layout: &Layout<'_>, pool: &Pool) -> Result<Self, Error>
+    fn of_object(owner: Owner<'_>, layout: &Layout<'_>, pol: &Pol) -> Result<Self, Error>
         requires { Owns layout.now owner }
         ensures {
             Writes layout.now
@@ -74,7 +74,7 @@ impl Parts {
         }
     {
         let declared = &Declared::new(owner, layout)?;
-        Parts::joined(pool.map(
+        Parts::joined(pol.map(
             contents::pieces(owner.items).as_slice(),
             |piece: &&[Placed<'_>]| -> Result<Parts, Error>
                 requires declares { Declares layout.now declared.now }

@@ -9,10 +9,10 @@ from RattleFunction.Agreement use
     lies_on, own_part, shadow
 from RattleFunction.Operations use IsShared, MayFollow, perform_local
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     Changes, PointsInto, any_at, append_changes, by_test, free_kills, load_reads, set_changes,
     store_writes, unknown_block, when_done
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, InFrame, Slots, Start, after_change, block_found, callers_stay_private, change_agrees,
     change_grows, or_else, own_at, own_found, own_view, slot_found, stack_is_low, whose_block,
     with_slot, with_slot_elsewhere, with_slot_here
@@ -27,9 +27,9 @@ from RattleMemory.Memory use
     Block, Memory, block_id, deallocate, has_address, is_clear_of, is_stack, load_bytes, new_block,
     pointer_into, stack, store_bytes
 from RattleMemory.Result use Result, assume, done, impossible, undefined, ◌>>=◌, ◌>>◌
-from native.Bool use all_below_of_forall, eqb, ltb
+from native.Bol use all_below_of_forall, eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -103,7 +103,7 @@ loaded_from memory pointer size align loaded is_shared went i inside =
         (grind_qf only inside),
       sym (loaded_byte size (from_offset pointer.address block.contents) i inside) ∙ λ j. same j i)
 
-any_after_set : (test : Block → Bool) (memory : Memory) (id : BlockId) (old new : Block)
+any_after_set : (test : Block → Bol) (memory : Memory) (id : BlockId) (old new : Block)
     → get_elem? memory id ≡ some old
     → test new ≡ test old
     → any test (set memory id new) ≡ any test memory
@@ -193,11 +193,11 @@ stack_bounds : (setting : Setting) (memory : Memory) (bytes : ℕ → ℕ) (top 
     → setting.stack.start < top
     → top ≤ end_of setting.stack
     → 0 < setting.stack.start × end_of setting.stack - 1 < 2 ^ 47
-stack_bounds setting memory bytes top well_formed has_room top_fits =
+stack_bounds setting memory bytes top well_formed has_rom top_fits =
     ((stack_is_low setting memory bytes setting.stack.start well_formed
-        (grind_qf only (has_room, top_fits))).0,
+        (grind_qf only (has_rom, top_fits))).0,
       (stack_is_low setting memory bytes (end_of setting.stack - 1) well_formed
-        (grind_qf only (has_room, top_fits))).1)
+        (grind_qf only (has_rom, top_fits))).1)
 
 is_in_frame : (whole : Range) (top address size align : ℕ)
     → whole.start < top
@@ -209,26 +209,26 @@ is_in_frame : (whole : Range) (top address size align : ℕ)
     → (lies_on whole (range address size) ≡ true)
       × (ltb 0 address && eqb (address % align) 0 ≡ true)
       × (ltb (address + size) (address_space x86_64) ≡ true)
-is_in_frame whole top address size align has_room top_fits first last is_aligned lies =
-    elim (lies_on_cases whole.start top (range address size) (omega only has_room) lies) [
+is_in_frame whole top address size align has_rom top_fits first last is_aligned lies =
+    elim (lies_on_cases whole.start top (range address size) (omega only has_rom) lies) [
       | inl real ↦ (grind_qf only (real, top_fits), grind_qf only (real, first, is_aligned),
           grind_qf only (real, top_fits, last))
       | inr hidden ↦ (grind_qf only (hidden, top_fits), grind_qf only (hidden, is_aligned),
           grind_qf only (hidden, top_fits, last))
     ]
 
-same_either_way : (test : Bool) (block : Block) → cond test block block ≡ block
+same_either_way : (test : Bol) (block : Block) → cond test block block ≡ block
 same_either_way true _ = refl
 same_either_way false _ = refl
 
-all_unless_found : (test : Block → Bool) (memory : Memory)
+all_unless_found : (test : Block → Bol) (memory : Memory)
     → ((id : BlockId) (block : Block) → get_elem? memory id ≡ some block → test block ≡ true)
     → all test memory ≡ true
 all_unless_found _ [] _ = refl
 all_unless_found test (first ∷ rest) each =
     ap₂ ◌&&◌ (each 0 first refl) (all_unless_found test rest λ id. each (suc id))
 
-all_padded : (test : Block → Bool) (memory : Memory) (skipped : ℕ)
+all_padded : (test : Block → Bol) (memory : Memory) (skipped : ℕ)
     → test unknown_block ≡ true
     → all test memory ≡ true
     → all test (memory ++ repeat skipped unknown_block) ≡ true
@@ -323,17 +323,17 @@ mod _ {setting : Setting} {start : Start setting} {Describes : Provenance → Ty
         × Changes memory id new after
         × Grows setting memory after
         × InFrame start Describes (with_slot slots id (some new)) after bytes
-  frame_after_allocation {some_bytes} well_formed address size align skipped has_room is_aligned
+  frame_after_allocation {some_bytes} well_formed address size align skipped has_rom is_aligned
         top_fits in_frame apart =
       let new = new_block stack (range address size) λ _. uninit in
       let padded = memory ++ repeat skipped unknown_block in
       let id = length padded in
       let (is_fresh, changes) = append_changes memory skipped new in
       let (first, last) =
-        stack_bounds setting memory some_bytes start.top well_formed has_room top_fits in
+        stack_bounds setting memory some_bytes start.top well_formed has_rom top_fits in
       let is_clear = is_clear_of (range address size) in
       let (on_stack, is_placed, fits_in) =
-        is_in_frame setting.stack start.top address size align has_room top_fits first last
+        is_in_frame setting.stack start.top address size align has_rom top_fits first last
           is_aligned in_frame in
       let all_clear : all is_clear padded ≡ true = all_padded is_clear memory skipped refl (
         all_unless_found is_clear memory λ other old found.
@@ -349,7 +349,7 @@ mod _ {setting : Setting} {start : Start setting} {Describes : Provenance → Ty
                 | inl is_slot ↦ apart other part.0 is_slot
                 | inr is_old ↦
                     parts_are_apart setting.stack.start start.top (end_of setting.stack)
-                      part.0.addresses (range address size) has_room top_fits last
+                      part.0.addresses (range address size) has_rom top_fits last
                       (start.stack_is_free other part.0 is_old) in_frame
               ] in
             not_in_both old.addresses (range address size) shared

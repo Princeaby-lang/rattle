@@ -105,159 +105,159 @@ universe u1 u2 u3 u4 u5
 
 @[elab_as_elim] axiom TrBase.subst {α : Sort u1} {p : α → Prop} {a b : α} (h : a = b) (m : p a) : p b
 
-theorem TrOv.ZeroHom.«funLike._proof_1» : type_of% @ZeroHom.funLike._proof_1.{u1, u2} := by
+theorem TrOv.ZeroHom.«funLike._prof_1» : type_of% @ZeroHom.funLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AddMonoidHom.«instFunLike._proof_1» : type_of% @AddMonoidHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.AddMonoidHom.«instFunLike._prof_1» : type_of% @AddMonoidHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AddHom.«funLike._proof_1» : type_of% @AddHom.funLike._proof_1.{u1, u2} := by
+theorem TrOv.AddHom.«funLike._prof_1» : type_of% @AddHom.funLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.OneHom.«funLike._proof_1» : type_of% @OneHom.funLike._proof_1.{u1, u2} := by
+theorem TrOv.OneHom.«funLike._prof_1» : type_of% @OneHom.funLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.MonoidHom.«instFunLike._proof_1» : type_of% @MonoidHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.MonoidHom.«instFunLike._prof_1» : type_of% @MonoidHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.MulHom.«funLike._proof_1» : type_of% @MulHom.funLike._proof_1.{u1, u2} := by
+theorem TrOv.MulHom.«funLike._prof_1» : type_of% @MulHom.funLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.MonoidWithZeroHom.«funLike._proof_1» : type_of% @MonoidWithZeroHom.funLike._proof_1.{u1, u2} := by
+theorem TrOv.MonoidWithZeroHom.«funLike._prof_1» : type_of% @MonoidWithZeroHom.funLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨f, f1⟩, f2, f3⟩ ⟨⟨g, g1⟩, g2, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.NonUnitalRingHom.«instFunLike._proof_1» : type_of% @NonUnitalRingHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.NonUnitalRingHom.«instFunLike._prof_1» : type_of% @NonUnitalRingHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨f, f1⟩, f2, f3⟩ ⟨⟨g, g1⟩, g2, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.RingHom.«instFunLike._proof_1» : type_of% @RingHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.RingHom.«instFunLike._prof_1» : type_of% @RingHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩ (h : f = g); revert g1 g2 g3 g4
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Function.«instFunLikeEmbedding._proof_1» : type_of% @Function.instFunLikeEmbedding._proof_1.{u1, u2} := by
+theorem TrOv.Function.«instFunLikeEmbedding._prof_1» : type_of% @Function.instFunLikeEmbedding._prof_1.{u1, u2} := by
   rintro _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.RelEmbedding.«instFunLike._proof_1» : type_of% @RelEmbedding.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.RelEmbedding.«instFunLike._prof_1» : type_of% @RelEmbedding.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.RelHom.«instFunLike._proof_1» : type_of% @RelHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.RelHom.«instFunLike._prof_1» : type_of% @RelHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.OrderHom.«instFunLike._proof_1» : type_of% @OrderHom.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.OrderHom.«instFunLike._prof_1» : type_of% @OrderHom.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AddSubsemigroup.«instSetLike._proof_1» : type_of% @AddSubsemigroup.instSetLike._proof_1.{u1} := by
+theorem TrOv.AddSubsemigroup.«instSetLike._prof_1» : type_of% @AddSubsemigroup.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subsemigroup.«instSetLike._proof_1» : type_of% @Subsemigroup.instSetLike._proof_1.{u1} := by
+theorem TrOv.Subsemigroup.«instSetLike._prof_1» : type_of% @Subsemigroup.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Submonoid.«instSetLike._proof_1» : type_of% @Submonoid.instSetLike._proof_1.{u1} := by
+theorem TrOv.Submonoid.«instSetLike._prof_1» : type_of% @Submonoid.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AddSubmonoid.«instSetLike._proof_1» : type_of% @AddSubmonoid.instSetLike._proof_1.{u1} := by
+theorem TrOv.AddSubmonoid.«instSetLike._prof_1» : type_of% @AddSubmonoid.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AddSubgroup.«instSetLike._proof_1» : type_of% @AddSubgroup.instSetLike._proof_1.{u1} := by
+theorem TrOv.AddSubgroup.«instSetLike._prof_1» : type_of% @AddSubgroup.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subgroup.«instSetLike._proof_1» : type_of% @Subgroup.instSetLike._proof_1.{u1} := by
+theorem TrOv.Subgroup.«instSetLike._prof_1» : type_of% @Subgroup.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.«instFunLikeMulActionHom._proof_1» : type_of% @instFunLikeMulActionHom._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.«instFunLikeMulActionHom._prof_1» : type_of% @instFunLikeMulActionHom._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.«instFunLikeAddActionHom._proof_1» : type_of% @instFunLikeAddActionHom._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.«instFunLikeAddActionHom._prof_1» : type_of% @instFunLikeAddActionHom._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.MulDistribMulActionHom.«instFunLike._proof_1» : type_of% @MulDistribMulActionHom.instFunLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.MulDistribMulActionHom.«instFunLike._prof_1» : type_of% @MulDistribMulActionHom.instFunLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ ⟨⟨f, f1⟩, f2, f3⟩ ⟨⟨g, g1⟩, g2, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.MulSemiringActionHom.«instFunLike._proof_1» : type_of% @MulSemiringActionHom.instFunLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.MulSemiringActionHom.«instFunLike._prof_1» : type_of% @MulSemiringActionHom.instFunLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2, f3⟩, f4, f5⟩ ⟨⟨⟨g, g1⟩, g2, g3⟩, g4, g5⟩ (h : f = g); revert g1 g2 g3 g4 g5
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.DistribMulActionHom.«instFunLike._proof_1» : type_of% @DistribMulActionHom.instFunLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.DistribMulActionHom.«instFunLike._prof_1» : type_of% @DistribMulActionHom.instFunLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ ⟨⟨f, f1⟩, f2, f3⟩ ⟨⟨g, g1⟩, g2, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.LinearMap.«instFunLike._proof_1» : type_of% @LinearMap.instFunLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.LinearMap.«instFunLike._prof_1» : type_of% @LinearMap.instFunLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ ⟨⟨f, f1⟩, f2⟩ ⟨⟨g, g1⟩, g2⟩ (h : f = g); revert g1 g2
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.SubMulAction.«instSetLike._proof_1» : type_of% @SubMulAction.instSetLike._proof_1.{u1, u2} := by
+theorem TrOv.SubMulAction.«instSetLike._prof_1» : type_of% @SubMulAction.instSetLike._prof_1.{u1, u2} := by
   rintro _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Submodule.«setLike._proof_1» : type_of% @Submodule.setLike._proof_1.{u1, u2} := by
+theorem TrOv.Submodule.«setLike._prof_1» : type_of% @Submodule.setLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subsemiring.«instSetLike._proof_1» : type_of% @Subsemiring.instSetLike._proof_1.{u1} := by
+theorem TrOv.Subsemiring.«instSetLike._prof_1» : type_of% @Subsemiring.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩ (h : f = g); revert g1 g2 g3 g4
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subring.«instSetLike._proof_1» : type_of% @Subring.instSetLike._proof_1.{u1} := by
+theorem TrOv.Subring.«instSetLike._prof_1» : type_of% @Subring.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩ ⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩ (h : f = g); revert g1 g2 g3 g4 g5
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.AlgHom.«funLike._proof_1» : type_of% @AlgHom.funLike._proof_1.{u1, u2, u3} := by
+theorem TrOv.AlgHom.«funLike._prof_1» : type_of% @AlgHom.funLike._prof_1.{u1, u2, u3} := by
   rintro _ _ _ _ _ _ _ _ ⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩ ⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩ (h : f = g); revert g1 g2 g3 g4 g5
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.NonUnitalAlgHom.«instFunLike._proof_1» : type_of% @NonUnitalAlgHom.instFunLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.NonUnitalAlgHom.«instFunLike._prof_1» : type_of% @NonUnitalAlgHom.instFunLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2, f3⟩, f4⟩ ⟨⟨⟨g, g1⟩, g2, g3⟩, g4⟩ (h : f = g); revert g1 g2 g3 g4
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subalgebra.«instSetLike._proof_1» : type_of% @Subalgebra.instSetLike._proof_1.{u1, u2} := by
+theorem TrOv.Subalgebra.«instSetLike._prof_1» : type_of% @Subalgebra.instSetLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ _ ⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩ ⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩ (h : f = g); revert g1 g2 g3 g4 g5
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.StarAlgHom.«instFunLike._proof_1» : type_of% @StarAlgHom.instFunLike._proof_1.{u1, u2, u3} := by
+theorem TrOv.StarAlgHom.«instFunLike._prof_1» : type_of% @StarAlgHom.instFunLike._prof_1.{u1, u2, u3} := by
   rintro _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩, f6⟩ ⟨⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩, g6⟩ (h : f = g); revert g1 g2 g3 g4 g5 g6
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Subfield.«instSetLike._proof_1» : type_of% @Subfield.instSetLike._proof_1.{u1} := by
+theorem TrOv.Subfield.«instSetLike._prof_1» : type_of% @Subfield.instSetLike._prof_1.{u1} := by
   rintro _ _ ⟨⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩, f6⟩ ⟨⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩, g6⟩ (h : f = g); revert g1 g2 g3 g4 g5 g6
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.ContinuousMap.«instFunLike._proof_1» : type_of% @ContinuousMap.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.ContinuousMap.«instFunLike._prof_1» : type_of% @ContinuousMap.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ _ ⟨f, f1⟩ ⟨g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.ContinuousLinearMap.«funLike._proof_1» : type_of% @ContinuousLinearMap.funLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.ContinuousLinearMap.«funLike._prof_1» : type_of% @ContinuousLinearMap.funLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.IntermediateField.«instSetLike._proof_2» : type_of% @IntermediateField.instSetLike._proof_2.{u1, u2} := by
+theorem TrOv.IntermediateField.«instSetLike._prof_2» : type_of% @IntermediateField.instSetLike._prof_2.{u1, u2} := by
   rintro _ _ _ _ _ ⟨⟨⟨⟨⟨f, f1⟩, f2⟩, f3, f4⟩, f5⟩, f6⟩ ⟨⟨⟨⟨⟨g, g1⟩, g2⟩, g3, g4⟩, g5⟩, g6⟩ (h : f = g); revert g1 g2 g3 g4 g5 g6
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.LieHom.«instFunLike._proof_2» : type_of% @LieHom.instFunLike._proof_2.{u1, u2, u3} := by
+theorem TrOv.LieHom.«instFunLike._prof_2» : type_of% @LieHom.instFunLike._prof_2.{u1, u2, u3} := by
   rintro _ _ _ _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2⟩, f3⟩ ⟨⟨⟨g, g1⟩, g2⟩, g3⟩ (h : f = g); revert g1 g2 g3
   refine TrBase.subst (a := f) (b := g) h ?_; intros; rfl
 
-theorem TrOv.Finsupp.«instFunLike._proof_1» : type_of% @Finsupp.instFunLike._proof_1.{u1, u2} := by
+theorem TrOv.Finsupp.«instFunLike._prof_1» : type_of% @Finsupp.instFunLike._prof_1.{u1, u2} := by
   rintro _ _ _ ⟨s, f, f1⟩ ⟨t, g, g1⟩ (h : f = g); revert g1
   refine TrBase.subst (a := f) (b := g) h ?_; intro g1; revert g1
   refine fun g1 => TrBase.subst (p := fun t => ∀ g1, Finsupp.mk s f f1 = Finsupp.mk t f g1)

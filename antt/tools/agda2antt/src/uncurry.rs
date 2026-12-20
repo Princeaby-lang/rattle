@@ -36,7 +36,7 @@ use std::rc::Rc;
 type Args = Vec<Arg<Rc<Term>>>;
 
 /// The library while the pass rewrites it. users says which entries mention a function, so its
-/// calls are looked for only there. undo holds what roll_back puts back: what the entries written
+/// calls are loked for only there. undo holds what roll_back puts back: what the entries written
 /// since the last begin held before.
 struct Work<'a> {
     lib: &'a mut Library,
@@ -124,7 +124,7 @@ pub struct Report {
     pub kept: Vec<(QName, String)>,
     /// a function that matches inside a record's pattern directly UNDER a data constructor's
     /// pattern: it keeps its argument list and is left one clause for each constructor, which calls
-    /// a new function; all the new functions (those with a record taken apart are in 'split' too)
+    /// a new function; all the new functions (those with a record taken apart are in 'split' to)
     pub dispatched: Vec<(QName, Vec<QName>)>,
 }
 
@@ -216,7 +216,7 @@ struct Rec {
     npars: usize,
     fields: Vec<Arg<QName>>,
     /// the built-in pair: known, but never taken apart here
-    builtin: bool,
+    builtin: bol,
 }
 
 // Agda's built-in pair: the emitter takes a match inside it apart itself, for any function
@@ -254,7 +254,7 @@ fn records(lib: &Library) -> HashMap<QName, Rec> {
 
 /// Is this a record constructor's pattern with a data constructor, a literal or an absurd
 /// pattern among its components (those of record patterns nested in it included)?
-fn needs_split(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+fn needs_split(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
     match p {
         Pattern::Con(c, ps) if recs.get(c).is_some_and(|r| !r.builtin) => {
             ps.iter().any(|a| match &a.value {
@@ -269,15 +269,15 @@ fn needs_split(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
 }
 
 /// Is such a record pattern (needs_split) anywhere inside this pattern, under data constructors
-/// too? The pass reaches only the ones that are a candidate's own arguments.
-fn needs_split_deep(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+/// to? The pass reaches only the ones that are a candidate's own arguments.
+fn needs_split_deep(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
     needs_split(p, recs)
         || matches!(p, Pattern::Con(_, ps) if ps.iter().any(|a| needs_split_deep(&a.value, recs)))
 }
 
 /// A dot pattern inside such a record pattern (nested ones included): a match at another argument
 /// forces that field, and antt would have to equate a projection with it.
-fn has_dot_inside(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+fn has_dot_inside(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
     match p {
         Pattern::Con(c, ps) if recs.contains_key(c) => ps.iter().any(|a| match &a.value {
             Pattern::Dot(_) => true,
@@ -406,7 +406,7 @@ pub fn apply(lib: &mut Library) -> Report {
             }
         };
         match take_apart_all(&mut w, &h, &recs, 0, true) {
-            // (never 0: copy_of found a record pattern to take apart, so the loop ran or refused)
+            // (never 0: copy_of found a record pattern to take apart, so the lop ran or refused)
             Ok(times) => {
                 report.split.push((h.clone(), times));
                 report.copied.push((g, h));
@@ -426,7 +426,7 @@ fn take_apart_all(
     g: &QName,
     recs: &HashMap<QName, Rec>,
     leading: usize,
-    dots_inside: bool,
+    dots_inside: bol,
 ) -> Result<usize, String> {
     let mut times = 0;
     // (each step removes one record pattern from every clause, so this ends)
@@ -452,12 +452,12 @@ fn take_apart_all(
 
 /// Has some clause of g a record pattern that needs taking apart (needs_split) DIRECTLY under a
 /// data constructor's pattern that is one of g's own arguments?
-fn wants_split_under(lib: &Library, g: &QName, recs: &HashMap<QName, Rec>) -> bool {
+fn wants_split_under(lib: &Library, g: &QName, recs: &HashMap<QName, Rec>) -> bol {
     matches!(lib.entries.get(g).map(|e| &e.defn), Some(Defn::Function(cs))
         if cs.iter().any(|c| c.pats.iter().any(|p| under_at(&p.value, recs))))
 }
 
-fn under_at(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+fn under_at(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
     matches!(p, Pattern::Con(c, ps) if !recs.contains_key(c)
         && ps.iter().any(|a| needs_split(&a.value, recs)))
 }
@@ -887,7 +887,7 @@ enum Private {
 /// g has crate::lifted::prefix_shape against a clause of f that binds n > 0 variables; every
 /// mention of g is a call that passes those variables first, from that clause, from g itself,
 /// or from another function of that shape against the same clause. A definition of an anonymous
-/// 'module _ (…) where' section that is used so passes too: nothing in a dump tells the two apart.
+/// 'module _ (…) where' section that is used so passes to: nothing in a dump tells the two apart.
 fn private_helper(lib: &Library, users: &Users, g: &QName) -> Private {
     use crate::lifted::{
         clauses_of, is_prefix_call, module_path, placed_in_where_of as placed, prefix_shape,
@@ -977,7 +977,7 @@ fn private_helper(lib: &Library, users: &Users, g: &QName) -> Private {
     }
     match users_refusal.or(first_refusal) {
         Some(why) => Private::No(format!(
-            "it looks like a where-helper that Agda lifted out of a clause, but {why}, so it may not be private to that clause. Fill the hole by hand or with an override file (README, 'The port tree')"
+            "it loks like a where-helper that Agda lifted out of a clause, but {why}, so it may not be private to that clause. Fill the hole by hand or with an override file (README, 'The port tree')"
         )),
         None => Private::NotAHelper,
     }
@@ -1014,7 +1014,7 @@ fn whole_function_check(
         ));
     }
     // a record's or pair's pattern of variables matches nothing
-    fn matched(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+    fn matched(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
         match p {
             Pattern::Con(c, ps) if recs.contains_key(c) => {
                 ps.iter().any(|a| matched(&a.value, recs))
@@ -1026,7 +1026,7 @@ fn whole_function_check(
         }
     }
     // the matching pattern is a data constructor applied to variables (or a literal, or absurd)
-    fn flat(p: &Pattern, recs: &HashMap<QName, Rec>) -> bool {
+    fn flat(p: &Pattern, recs: &HashMap<QName, Rec>) -> bol {
         match p {
             Pattern::Con(c, ps) => {
                 !recs.contains_key(c)
@@ -1050,7 +1050,7 @@ fn whole_function_check(
         }
         if !pats.iter().all(|q| flat(q, recs)) {
             return Some(format!(
-                "once its records are taken apart, one of its arguments is still matched inside a record's or pair's pattern, or by a constructor whose own arguments are matched in turn: agda2antt has not looked at the indices of the types matched there. {ADVICE}"
+                "once its records are taken apart, one of its arguments is still matched inside a record's or pair's pattern, or by a constructor whose own arguments are matched in turn: agda2antt has not loked at the indices of the types matched there. {ADVICE}"
             ));
         }
         // the matches at this argument, each clause read at its own earlier patterns
@@ -1126,12 +1126,12 @@ fn whole_function_check(
 }
 
 /// Does 't' mention variable x nowhere, or is it that bare variable?
-fn only_as_itself(t: &Term, x: usize) -> bool {
+fn only_as_itself(t: &Term, x: usize) -> bol {
     !t.mentions(x) || matches!(t, Term::Var(y, ys) if *y == x && ys.is_empty())
 }
 
 /// Has some clause of g such a record pattern (needs_split) among its patterns?
-fn wants_split(lib: &Library, g: &QName, recs: &HashMap<QName, Rec>) -> bool {
+fn wants_split(lib: &Library, g: &QName, recs: &HashMap<QName, Rec>) -> bol {
     matches!(lib.entries.get(g).map(|e| &e.defn), Some(Defn::Function(cs))
         if cs.iter().any(|c| c.pats.iter().any(|p| needs_split(&p.value, recs))))
 }
@@ -1139,7 +1139,7 @@ fn wants_split(lib: &Library, g: &QName, recs: &HashMap<QName, Rec>) -> bool {
 /// antt derives injectivity and disjointness (no_confusion) for the constructors of a data type
 /// without indices and without path constructors (matches §7.7, §7.3); a record's constructor
 /// is not one (its type's entry is a record, not a data type).
-fn injective(lib: &Library, c: &QName) -> bool {
+fn injective(lib: &Library, c: &QName) -> bol {
     let Some(Defn::DataCons { data, .. }) = lib.entries.get(c).map(|e| &e.defn) else {
         return false;
     };
@@ -1170,7 +1170,7 @@ fn injective(lib: &Library, c: &QName) -> bool {
 
 /// A constructor's own parameters stand among its arguments as hidden 'unknown's (Agda drops
 /// them): equal by typing.
-fn dropped_parameter(x: &Arg<Rc<Term>>, y: &Arg<Rc<Term>>) -> bool {
+fn dropped_parameter(x: &Arg<Rc<Term>>, y: &Arg<Rc<Term>>) -> bol {
     x.info.visibility != Visibility::Visible
         && y.info.visibility != Visibility::Visible
         && (matches!(&*x.value, Term::Unknown) || matches!(&*y.value, Term::Unknown))
@@ -1199,7 +1199,7 @@ fn refute_step(
     t: &Term,
     m: usize,
     used: &mut Vec<usize>,
-    lone: &mut dyn FnMut(usize) -> bool,
+    lone: &mut dyn FnMut(usize) -> bol,
 ) -> Step {
     if let Term::Var(v, vs) = s
         && vs.is_empty()
@@ -1266,7 +1266,7 @@ fn refuted(
     k: &QName,
     eligible: &dyn Fn(usize) -> Option<usize>,
     taken: &mut Vec<usize>,
-) -> bool {
+) -> bol {
     let Some(ke) = lib.entries.get(k) else {
         return false;
     };
@@ -1420,8 +1420,8 @@ fn open_form(
     lib: &Library,
     p: &Pattern,
     next: &mut usize,
-    dots_forced: bool,
-    vars_forced: bool,
+    dots_forced: bol,
+    vars_forced: bol,
 ) -> Option<Term> {
     match p {
         Pattern::Lit(l) => Some(Term::Lit(l.clone())),
@@ -1473,7 +1473,7 @@ fn open_form(
 
 /// May one argument meet both patterns: a variable, a dot or an absurd pattern on either side, or
 /// the same constructor (or literal) with arguments that may?
-fn compatible(p: &Pattern, q: &Pattern) -> bool {
+fn compatible(p: &Pattern, q: &Pattern) -> bol {
     match (p, q) {
         (Pattern::Con(c, ps), Pattern::Con(d, qs)) => {
             c == d
@@ -1504,14 +1504,14 @@ fn occurrences(t: &Term, k: usize) -> usize {
     }
 }
 
-fn record_constructor(lib: &Library, k: &QName) -> bool {
+fn record_constructor(lib: &Library, k: &QName) -> bol {
     matches!(lib.entries.get(k).map(|e| &e.defn), Some(Defn::DataCons { data, .. })
         if matches!(lib.entries.get(data).map(|e| &e.defn), Some(Defn::Record { .. })))
 }
 
 /// Is 't' a data type without indices applied to its parameters? (At an indexed or computed type
 /// emit/cover.rs writes no first-match clauses out.)
-fn plain_data(lib: &Library, t: &Term) -> bool {
+fn plain_data(lib: &Library, t: &Term) -> bol {
     let Term::Def(d, _) = t else { return false };
     let Some(e) = lib.entries.get(d) else {
         return false;
@@ -1643,7 +1643,7 @@ fn matches_solvable(
     // (None: not split), read off the clause that stands first there; 'frozen': an argument of an
     // indexed or computed type was split since the form was made, and may have solved its variables
     let read = |forms: &[Option<Pattern>],
-                frozen: &[bool],
+                frozen: &[bol],
                 first: &Row<'_>|
      -> Result<(QName, usize, Args), Unsolvable> {
         {
@@ -1676,11 +1676,11 @@ fn matches_solvable(
     // ask indices_solvable about 'pats' at the place in a case ('touched': the earlier binders
     // that the type of an indexed or computed argument split on the way mentions: solved, maybe)
     let mut ask = |forms: &[Option<Pattern>],
-                   frozen: &[bool],
+                   frozen: &[bol],
                    touched: &[usize],
                    first: &Row<'_>,
                    pats: &[&Pattern],
-                   fixed: bool|
+                   fixed: bol|
      -> Result<(), Unsolvable> {
         {
             let (d, pars, dargs) = read(forms, frozen, first)?;
@@ -1749,7 +1749,7 @@ fn matches_solvable(
     // antt's own.
     let mut raw = false;
     for dry in [true, false] {
-        type Case = (Vec<usize>, Vec<Option<Pattern>>, Vec<bool>, Vec<usize>);
+        type Case = (Vec<usize>, Vec<Option<Pattern>>, Vec<bol>, Vec<usize>);
         let mut todo: Vec<Case> = vec![(
             (0..rows.len()).collect(),
             vec![None; n + 1 + width],
@@ -1760,7 +1760,7 @@ fn matches_solvable(
         while let Some((play, split, frozen, touched)) = todo.pop() {
             let Some(&f) = play.first() else { continue };
             let first = &rows[f];
-            // (a literal wants a split too, which neither the emitter nor this walk can make)
+            // (a literal wants a split to, which neither the emitter nor this walk can make)
             let wanted: Vec<usize> = (0..n + 1 + width)
                 .filter(|c| {
                     split[*c].is_none()
@@ -2003,7 +2003,7 @@ fn indices_solvable(
     eligible: &dyn Fn(usize) -> Option<usize>,
     eligible_param: &dyn Fn(usize) -> Option<usize>,
     taken: &mut Vec<usize>,
-) -> bool {
+) -> bol {
     let (params, indices) = dargs.split_at(pars.min(dargs.len()));
     // the first way: bare variables, each its own
     let mut keys: Vec<usize> = Vec::new();
@@ -2038,8 +2038,8 @@ fn indices_solvable(
         lib: &Library,
         p: &Term,
         t: &Term,
-        plain: &mut dyn FnMut(usize, bool) -> bool,
-    ) -> bool {
+        plain: &mut dyn FnMut(usize, bol) -> bol,
+    ) -> bol {
         match (p, t) {
             (_, Term::Var(x, xs)) if xs.is_empty() => plain(*x, false),
             // the function's own argument on the parameter side, against a term without it
@@ -2068,8 +2068,8 @@ fn indices_solvable(
         s: &Term,
         t: &Term,
         used: &mut Vec<usize>,
-        plain: &mut dyn FnMut(usize, bool) -> bool,
-    ) -> bool {
+        plain: &mut dyn FnMut(usize, bol) -> bol,
+    ) -> bol {
         // a field of the matched constructor: its pattern variable takes the value
         if let Term::Var(v, vs) = s
             && vs.is_empty()
@@ -2080,7 +2080,7 @@ fn indices_solvable(
                 cx.fields.get(f).map(|a| &a.value),
                 Some(Pattern::Var(_) | Pattern::Dot(_))
             ) && !used.contains(&f);
-            // (a field at a second index would leave antt an equation between what it took the
+            // (a field at a second index would leave antt an equation between what it tok the
             // first time and this term: 'Diag k k' against 'Diag a a' is 'a = a', which antt
             // never deletes)
             if free {
@@ -2121,7 +2121,7 @@ fn indices_solvable(
         }
     }
     // (an absurd pattern speaks of every constructor at these indices, so beside one a
-    // constructor that another clause matches here is asked too)
+    // constructor that another clause matches here is asked to)
     let absurd = pats.iter().any(|p| matches!(p, Pattern::Absurd(_)));
     for k in cons {
         if !absurd
@@ -2142,7 +2142,7 @@ fn indices_solvable(
         }
         // this pattern's own instantiations
         let mut here: Vec<usize> = Vec::new();
-        let mut plain = |x: usize, through_parameter: bool| {
+        let mut plain = |x: usize, through_parameter: bol| {
             let key = if through_parameter {
                 eligible_param(x)
             } else {
@@ -2204,8 +2204,8 @@ fn split_once(
     g: &QName,
     recs: &HashMap<QName, Rec>,
     leading: usize,
-    dots_inside: bool,
-) -> Result<bool, String> {
+    dots_inside: bol,
+) -> Result<bol, String> {
     let lib: &Library = w.lib;
     let Some(e) = lib.entries.get(g) else {
         return Ok(false);
@@ -2237,12 +2237,12 @@ fn split_once(
         return Err("a clause has a record pattern at one of the arguments that are its parent clause's variables".into());
     }
     // (the emitter's own split of a built-in pair would write that match as text, and nothing
-    // here has looked at its indices)
+    // here has loked at its indices)
     fn pair_holds_more_than_variables(
         p: &Pattern,
         recs: &HashMap<QName, Rec>,
-        in_pair: bool,
-    ) -> bool {
+        in_pair: bol,
+    ) -> bol {
         match p {
             Pattern::Var(_) => false,
             Pattern::Con(c, ps) if recs.contains_key(c) => {
@@ -2264,7 +2264,7 @@ fn split_once(
     }
     // (a copy may have one: taken apart, the component is the copy's own argument, where a dot is
     // an ordinary blank that the match which determines it fills, if antt can: the guard below.
-    // That would hold for a with-function or a private helper too; they are refused all the same)
+    // That would hold for a with-function or a private helper to; they are refused all the same)
     if !dots_inside
         && clauses
             .iter()
@@ -2464,7 +2464,7 @@ fn split_once(
         }
     }
     let infos: Vec<ArgInfo> = fields.iter().map(|(a, _)| a.info).collect();
-    // what stood after binder i: the record variable is the constructor applied to the fields
+    // what stod after binder i: the record variable is the constructor applied to the fields
     let mut new_binders: Vec<(Arg<Rc<Term>>, String)> = binders[..i].to_vec();
     new_binders.extend(fields);
     for (p, (a, x)) in binders.iter().enumerate().skip(i + 1) {
@@ -2592,7 +2592,7 @@ fn taken_apart(
     }
 }
 
-fn has_pattern_lambda(t: &Term) -> bool {
+fn has_pattern_lambda(t: &Term) -> bol {
     let any = |xs: &Args| xs.iter().any(|a| has_pattern_lambda(&a.value));
     match t {
         Term::PatLam(..) => true,
@@ -2670,7 +2670,7 @@ fn visit_calls(t: &Term, g: &QName, f: &mut dyn FnMut(&Args)) {
     }
 }
 
-/// visit_calls with the number of binders between the root and each call: 'd' at the root. A
+/// visit_calls with the number of binders between the rot and each call: 'd' at the rot. A
 /// clause standing under d binders has telescope entry i under d + i, patterns and body under
 /// d + n (so that with d = 0 telescope position t is Var(D - 1 - t) at any depth D).
 fn visit_calls_depth(t: &Term, g: &QName, d: usize, f: &mut dyn FnMut(&Args, usize)) {
@@ -2936,7 +2936,7 @@ mod tests {
         }
 
         // a name in the with-function's type that does not unfold to the record applied to its
-        // parameters (here a name applied to too much) is a refusal
+        // parameters (here a name applied to to much) is a refusal
         let aliased = RECORD_REFL.replacen(
             r#"(pi vrw "w" (def ["RecordRefl.Σ′" 6 9465162755197659655] (arg vrw (def ["Base.ℕ" 2 11325685553391049916])) (arg vrw (lam v "x""#,
             r#"(pi vrw "w" (def ["RecordRefl.Inv" 26 9465162755197659655] (arg vrw (def ["Base.ℕ" 2 11325685553391049916])) (arg vrw (lam v "x""#,
@@ -3043,7 +3043,7 @@ mod tests {
         // an ordinary function that calls itself through its where-helper has no copy
         let cyc = named(&lib, "LeftAlone.cyc");
         // 'half' has a variable where another clause matches the constructor that holds the pair:
-        // it is left as Agda has it too
+        // it is left as Agda has it to
         let half = named(&lib, "LeftAlone.half");
         // 'nest', a sum in a sum: its new function for 'inl' cannot be taken in its turn (a variable
         // at the inner sum), so all its new functions are given up and it is as it was
@@ -3177,8 +3177,8 @@ mod tests {
     /// constructor's own arguments taking its place as new columns; and where there is none, one
     /// row is left and it has no data constructor and no literal (matches §4.5)? A record's pattern
     /// that holds a constructor or a literal is not followed: no.
-    fn exact_for_antt(lib: &Library, rows: &[Vec<Pattern>]) -> bool {
-        fn matches_inside(lib: &Library, p: &Pattern) -> bool {
+    fn exact_for_antt(lib: &Library, rows: &[Vec<Pattern>]) -> bol {
+        fn matches_inside(lib: &Library, p: &Pattern) -> bol {
             match p {
                 Pattern::Con(k, ps) => {
                     !record_constructor(lib, k) || ps.iter().any(|a| matches_inside(lib, &a.value))
@@ -3310,8 +3310,8 @@ mod tests {
                 seen += 1;
             }
         }
-        // (floors, so that a change that empties 'taken', or after which the emitter writes nothing
-        // out in any of these functions, cannot pass by looking at nothing)
+        // (flors, so that a change that empties 'taken', or after which the emitter writes nothing
+        // out in any of these functions, cannot pass by loking at nothing)
         assert!(seen >= 30, "{seen}");
         assert!(written_out >= 1, "{written_out}");
     }

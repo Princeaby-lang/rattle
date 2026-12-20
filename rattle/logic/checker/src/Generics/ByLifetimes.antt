@@ -13,7 +13,7 @@ from RattleChecker.Meaning {𝓁} use fixing
 from RattleChecker.Tables {𝓁} use Kind
 from RattleDescriptions.Callable {𝓁} use
     AllOutlive, Callable, Regions, first_regions, meet_all, passed_as
-from RattleDescriptions.Calls use Floor
+from RattleDescriptions.Calls use Flor
 from RattleDescriptions.Function {𝓁} use
     Constraint, for_lifetimes, is_copy, is_marked, lasts_the_call, method_is, part_is, while_alive
 from RattleDescriptions.Generics.ByLifetimes {𝓁} use in_order
@@ -26,7 +26,7 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins, concretes, spread
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Marking {𝓁} use Marker
 from RattleOwnership.Name {𝓁} use Name
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Rules {𝓁} use as_parameters
@@ -34,17 +34,17 @@ from RattleSep.Statements.Symbolic use CallTarget, Typed, a_function
 from RattleSpecs.Markers {𝓁} use IsCopy
 from RattleSpecs.Tables use PartIs
 from RattleStatements.Goal {𝓁} use AreMet, IsMet
-from RattleStatements.Proofs.Calls {𝓁} use met_above, met_for_all, met_for_one
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
+from RattleStatements.Profs.Calls {𝓁} use met_above, met_for_all, met_for_one
+from RattleStatements.Profs.Flors {𝓁} use same_flor
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet, ⊑_refl
 from RattleTyping.Entry {𝓁} use Entry, Premises, Subject, own_bound, own_clauses, own_instance
 from RattleTyping.Givens {𝓁} use
-    AnySize, Givens, Reachable, Shown, a_method_of, constraint_at, floor_at, instance_at, met_at
-from RattleTyping.Proofs.Marked {𝓁} use IsMarkedAs
+    AnySize, Givens, Reachable, Shown, a_method_of, constraint_at, flor_at, instance_at, met_at
+from RattleTyping.Profs.Marked {𝓁} use IsMarkedAs
 from RattleTyping.Relaxed {𝓁} use
-    all_met_inside, floor_in, floor_is, from_unrelaxed, met_inside, relaxed_as, unrelaxed
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+    all_met_inside, flor_in, flor_is, from_unrelaxed, met_inside, relaxed_as, unrelaxed
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -65,11 +65,11 @@ within_all : {β α : Lifetime} (all : List Lifetime)
 within_all [] _ last = last
 within_all (_ ∷ rest) each last = ⊑_meet (each 0) (within_all rest (λ i. each (suc i)) last)
 
-pub for_less_time : (floor : Floor) (long short : Lifetime)
+pub for_less_time : (flor : Flor) (long short : Lifetime)
     → short ⊑ long
-    → IsBelow (record floor { during = long }) (record floor { during = short })
-for_less_time floor _ _ h =
-    let same = same_floor floor in
+    → IsBelow (record flor { during = long }) (record flor { during = short })
+for_less_time flor _ _ h =
+    let same = same_flor flor in
     record {
       measure = same.measure;
       generic = same.generic;
@@ -124,24 +124,24 @@ abbrev pub Tabled : Type (𝓁 + 1)
 Tabled = Name × (Name × List (Option Typed)) × (ℕ × (Regions → Name) × List Ty × Concrete)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  pub each_lasts : (basics : Basics) (is_total : Bool) (floor : Floor) (all : List Lifetime)
-      → AreMet basics is_total floor (map lasts_the_call all)
-      → (i : ℕ) → floor.during ⊑ in_order all i
+  pub each_lasts : (basics : Basics) (is_total : Bol) (flor : Flor) (all : List Lifetime)
+      → AreMet basics is_total flor (map lasts_the_call all)
+      → (i : ℕ) → flor.during ⊑ in_order all i
   each_lasts _ _ _ [] _ _ = ⊑_static
   each_lasts _ _ _ (_ ∷ _) met zero = met.0.satisfied.fact.lower
-  each_lasts basics is_total floor (_ ∷ rest) met (suc i) =
-      each_lasts basics is_total floor rest met.1 i
+  each_lasts basics is_total flor (_ ∷ rest) met (suc i) =
+      each_lasts basics is_total flor rest met.1 i
 
-  pub met_on : (basics : Basics) (is_total : Bool) (floor : Floor) (c : Constraint) (κ : Regions)
-      → ((i : ℕ) → floor.during ⊑ κ i)
-      → IsMet basics is_total floor c
-      → IsMet basics is_total floor (constraint_for c κ)
-  met_on basics is_total floor (for_lifetimes count c) κ lasts met =
+  pub met_on : (basics : Basics) (is_total : Bol) (flor : Flor) (c : Constraint) (κ : Regions)
+      → ((i : ℕ) → flor.during ⊑ κ i)
+      → IsMet basics is_total flor c
+      → IsMet basics is_total flor (constraint_for c κ)
+  met_on basics is_total flor (for_lifetimes count c) κ lasts met =
       let all = first_regions count κ in
       met_above basics is_total (c κ)
-        (for_less_time floor (meet_all all floor.during) floor.during
+        (for_less_time flor (meet_all all flor.during) flor.during
           (within_all all (first_last count κ lasts) ⊑_refl))
-        (met_for_one basics is_total floor count c met κ)
+        (met_for_one basics is_total flor count c met κ)
   met_on _ _ _ _ _ _ met = met
 
   mod _ (G : Givens) (α : Lifetime) where
@@ -149,20 +149,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (count height : ℕ) (c : Regions → Constraint)
         (shown : (κ : Regions) → Shown G (meet_all (first_regions count κ) α) [ c κ ])
         → ((κ : Regions) → (shown κ).height ≡ height)
-        → IsMet G.basics G.budget.wanted.is_total (floor_at G α height) (for_lifetimes count c)
+        → IsMet G.basics G.budget.wanted.is_total (flor_at G α height) (for_lifetimes count c)
     met_at_one_height count height c shown same =
         let is_total = G.budget.wanted.is_total in
         let own = G.budget.witnesses.during in
-        met_for_all G.basics is_total (floor_at G α height) count c λ κ.
+        met_for_all G.basics is_total (flor_at G α height) count c λ κ.
           let all = first_regions count κ in
           let last = within_last all (meet α own) in
           met_above G.basics is_total (c κ)
-            (for_less_time (floor_at G α height) (meet (meet_all all α) own)
+            (for_less_time (flor_at G α height) (meet (meet_all all α) own)
               (meet_all all (meet α own))
               (⊑_meet
                 (within_all all (within_each all (meet α own)) (⊑_trans last (meet_left α own)))
                 (⊑_trans last (meet_right α own))))
-            (subst (λ n. IsMet G.basics is_total (floor_at G (meet_all all α) n) (c κ)) (same κ)
+            (subst (λ n. IsMet G.basics is_total (flor_at G (meet_all all α) n) (c κ)) (same κ)
               (shown κ).met.0)
 
   -- One of the function's own constraints, at these lifetimes.
@@ -184,30 +184,30 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     own_at_lifetimes {c} i all whole lasts allowed e =
         let is_total = G.budget.wanted.is_total in
         let own = unrelaxed (constraint_at G.constraints i) in
-        let floor = floor_at G α whole.height in
-        let other = floor_at G α lasts.height in
-        let same : (floor_in c other).during ≡ (floor_in c floor).during =
-          ap (λ (it : Floor). it.during) (floor_is c other)
-          ∙ sym (ap (λ (it : Floor). it.during) (floor_is c floor)) in
+        let flor = flor_at G α whole.height in
+        let other = flor_at G α lasts.height in
+        let same : (flor_in c other).during ≡ (flor_in c flor).during =
+          ap (λ (it : Flor). it.during) (flor_is c other)
+          ∙ sym (ap (λ (it : Flor). it.during) (flor_is c flor)) in
         let each = λ (j : ℕ).
           subst (λ β. β ⊑ in_order all j) same
-            (each_lasts G.basics is_total (floor_in c other) all
+            (each_lasts G.basics is_total (flor_in c other) all
               (all_met_inside G.basics is_total c (map lasts_the_call all) other lasts.met) j) in
         let met =
-          met_on G.basics is_total (floor_in c floor) own (in_order all) each
-            (met_inside G.basics is_total c own floor whole.met.0) in
+          met_on G.basics is_total (flor_in c flor) own (in_order all) each
+            (met_inside G.basics is_total c own flor whole.met.0) in
         record {
           height = whole.height;
           met =
-              (from_unrelaxed G.basics is_total c floor (
-                  subst (IsMet G.basics is_total (floor_in c floor)) e (
-                    to_granted G.basics is_total (floor_in c floor) (asked_for G i all) met
+              (from_unrelaxed G.basics is_total c flor (
+                  subst (IsMet G.basics is_total (flor_in c flor)) e (
+                    to_granted G.basics is_total (flor_in c flor) (asked_for G i all) met
                       allowed)),
                 tt);
         }
 
     pub while_all_last :
-        (all : List Lifetime) → (floor_at G (meet_all all α) 0).during ⊑ (floor_at G α 0).during
+        (all : List Lifetime) → (flor_at G (meet_all all α) 0).during ⊑ (flor_at G α 0).during
     while_all_last all =
         let β = meet_all all α in
         let κ = G.budget.witnesses.during in
@@ -217,7 +217,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev pub at_any_lifetimes :
         {c : Regions → Constraint} (κ : Regions) (first count : ℕ) (lasts : (i : ℕ) → α ⊑ κ i)
         (shown : (more : Regions) (β : Lifetime)
-          → (floor_at G β 0).during ⊑ (floor_at G α 0).during
+          → (flor_at G β 0).during ⊑ (flor_at G α 0).during
           → ((i : ℕ) → β ⊑ with_more_lifetimes κ first count more i)
           → Shown G β [ c more ])
         → (let at = λ (more : Regions).
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         {c : Regions → Constraint} (κ : Regions) (first count : ℕ) (lasts : (i : ℕ) → α ⊑ κ i)
         (one : Lifetime) (is_allowed : AllOutlive (provisos (c λ _. one)))
         (shown : (more : Regions) (β : Lifetime)
-          → (floor_at G β 0).during ⊑ (floor_at G α 0).during
+          → (flor_at G β 0).during ⊑ (flor_at G α 0).during
           → ((i : ℕ) → β ⊑ with_more_lifetimes κ first count more i)
           → AllOutlive (provisos (c more))
           → Shown G β [ granted (c more) ])
@@ -258,12 +258,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let height = (at (λ _. one) is_allowed).height in
         let each : (more : Regions) → Shown G (meet_all (first_regions count more) α) [ c more ] =
           λ more.
-            let floor = floor_at G (meet_all (first_regions count more) α) in
+            let flor = flor_at G (meet_all (first_regions count more) α) in
             record {
               height = height;
               met =
-                  (from_granted G.basics is_total (floor height) (c more) λ allowed.
-                      subst (λ n. IsMet G.basics is_total (floor n) (granted (c more)))
+                  (from_granted G.basics is_total (flor height) (c more) λ allowed.
+                      subst (λ n. IsMet G.basics is_total (flor n) (granted (c more)))
                         (same more allowed) (at more allowed).met.0,
                     tt);
             } in
@@ -272,18 +272,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- A fact holds whether or not the lifetimes last. The equations are `refl`.
 
   met_somewhere :
-      {basics : Basics} {is_total : Bool} {floor : Floor} {it : Constraint} (c : Constraint)
+      {basics : Basics} {is_total : Bol} {flor : Flor} {it : Constraint} (c : Constraint)
       (all : List Lifetime)
-      → IsMet basics is_total floor c
+      → IsMet basics is_total flor c
       → constraint_for c (in_order all) ≡ it
-      → (other : Floor) × IsMet basics is_total other it
-  met_somewhere {basics} {is_total} {floor} (for_lifetimes count c) all met e =
-      let other = while_alive (first_regions count (in_order all)) floor in
+      → (other : Flor) × IsMet basics is_total other it
+  met_somewhere {basics} {is_total} {flor} (for_lifetimes count c) all met e =
+      let other = while_alive (first_regions count (in_order all)) flor in
       (other,
         subst (IsMet basics is_total other) e
-          (met_for_one basics is_total floor count c met (in_order all)))
-  met_somewhere {basics} {is_total} {floor} _ _ met e =
-      (floor, subst (IsMet basics is_total floor) e met)
+          (met_for_one basics is_total flor count c met (in_order all)))
+  met_somewhere {basics} {is_total} {flor} _ _ met e =
+      (flor, subst (IsMet basics is_total flor) e met)
 
   pub own_part_at_static :
       {subject : Subject} {w part : Concrete} {index : ℕ} (p : Premises subject) (i : ℕ)

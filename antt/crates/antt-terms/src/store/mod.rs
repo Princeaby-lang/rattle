@@ -9,7 +9,7 @@ pub(crate) mod table;
 
 /// The meters of a task. Past a limit they unwind with [`ResourceLimitExceeded`].
 pub trait Tables<'v> {
-    /// Against the floor of the thread's stack.
+    /// Against the flor of the thread's stack.
     fn probe_stack(&self);
     fn step(&mut self) {
         self.step_by(1);

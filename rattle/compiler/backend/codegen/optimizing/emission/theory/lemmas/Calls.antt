@@ -58,7 +58,7 @@ from Rattle.x86_processor.specs.Lemmas.Execute use core_of
 from RattleFunction.Processor use Cpu
 from RattleLemmas.Processor use set_flags
 from native.List use length, length-append
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, subst₂, sym, ◌∙◌, ◌≡◌
@@ -170,7 +170,7 @@ tracks_flagged :
     → Tracks it registers first bytes core
     → Tracks it (record registers { flags = flags }) first bytes (set_flags core flags)
 tracks_flagged _ _ tracks = record {
-  room = tracks.room;
+  rom = tracks.rom;
   agrees = record {
     fits = tracks.agrees.fits;
     gprs = tracks.agrees.gprs;
@@ -226,7 +226,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
       out = λ _ _ _ core cpu _ _ tracks stands _ readable writable grants _.
           let (name, is_symbol) = trap_is_symbol _ is_it in
           runs_then
-            (traps it tracks.room readable writable grants stands.level _ name core cpu
+            (traps it tracks.rom readable writable grants stands.level _ name core cpu
               stands.is_known.may_be_bare
               (λ height same. at_end height (rw same at stands.is_known)) tracks.agrees.fits
               (rw (is_it, is_symbol) at are_at).0 stands.is_shown)
@@ -241,7 +241,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
         (first : ℕ → ℕ) (bytes : Bytes) (core : Core)
         (matched : AreMatched it (Inst.Call callee ∷ lines))
         (tracks : Tracks it registers first bytes core)
-        (has_base : HasBase it (suc i) (core.gpr base_register)) (readable writable : ℕ → Bool)
+        (has_base : HasBase it (suc i) (core.gpr base_register)) (readable writable : ℕ → Bol)
         (grants : GrantsSpills (frame it) readable writable)
         (ready : IsReadyFor
           (frame it)
@@ -295,7 +295,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
                       keeps_bytes = called.keeps_bytes;
                     }) in
                 runs_then
-                  (switches it may_read may_write tracks.room (core_of after) still.agrees.fits _ 0
+                  (switches it may_read may_write tracks.rom (core_of after) still.agrees.fits _ 0
                     after (suc i) Level.below (λ never. absurd (false≢true never))
                     (λ _. above_limit)
                     (subst⁻¹ (HasBase it (suc i))
@@ -320,7 +320,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
           → ((it.rewritten.known i).is_checked ≡ true) ⊎ (may_overflow named.action ≡ true)
           → IsKnown it i Level.below
           → ShownAt it (address_at it i) core cpu
-          → (is_checked : Bool) → (it.rewritten.known i).is_checked ≡ is_checked
+          → (is_checked : Bol) → (it.rewritten.known i).is_checked ≡ is_checked
           → Runs (scene it) readable writable Goal 0 cpu
       checks_first cpu returns _ known shown true checked =
           calls_from _ 0 core.flags cpu (known.is_above_limit checked)
@@ -348,7 +348,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
           it.rewritten.known i callee.id
         → ¬ IsSetting it i
         → ((height : ℕ) → ¬ IsKnown it i (Level.between height))
-        → (traps : Bool) → is_trap named.action ≡ traps
+        → (traps : Bol) → is_trap named.action ≡ traps
         → Does it i (Inst.Call callee ∷ lines) end rank
     unfolding step
     by_kind _ _ at_end true is_it = trap_does at_end is_it
@@ -366,7 +366,7 @@ mod _ (it : Setup) (i rank : ℕ) (callee : FnId)
 
 mod _ (it : Setup) {i rank : ℕ} {callee : FnId}
     (jumps : is_jump (it.names.callee callee.id).action ≡ true) where
-  pub call_does : {lines : List LowInst} {end : LowEnd} (via : Bool)
+  pub call_does : {lines : List LowInst} {end : LowEnd} (via : Bol)
       → Item_at it.items i (call_item via callee)
       → Sends (layout it) (it.places callee.id)
       → CodeAt it (suc i) lines end

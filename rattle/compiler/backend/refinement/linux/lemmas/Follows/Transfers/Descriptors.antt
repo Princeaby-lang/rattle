@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A call that is proved as if there were no table of descriptors is right with the table too.
+-- A call that is proved as if there were no table of descriptors is right with the table to.
 
 pub mod Events
 pub mod Checks
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Follows.Calls use Never
 from Rattle.linux.specs.Lemmas.Follows.Follows use Asks, Folds, Stay, Wp
-from Rattle.linux.specs.Lemmas.Follows.Group use Mood, calm
+from Rattle.linux.specs.Lemmas.Follows.Group use Mod, calm
 from Rattle.linux.specs.Lemmas.Follows.Rules use wp_weaken
 from Rattle.linux.specs.Lemmas.Follows.Scene use Setup
 from Rattle.linux.specs.Lemmas.Follows.Table use
@@ -21,7 +21,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use
     IsBalancedAt, Suits, TakesErrors, Updates, after_beginning, after_ending, after_request,
     begins_plainly, begins_work, by_changing, by_nothing, by_showing, can_show_none, ends_closing,
     ends_giving, ends_plainly, ends_replacing, failure_gives_none, failure_receives_none,
-    given_if_small, given_is_shown, in_only_room, is_allowed, not_refused, others_agree,
+    given_if_small, given_is_shown, in_only_rom, is_allowed, not_refused, others_agree,
     removal_agrees, same_numbers, shown_by, was_admitted, when_shown, whole_or_none
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller, IsReply, during
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Unseen use
@@ -34,14 +34,14 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Usual use
 from Rattle.linux.specs.Lemmas.Follows.Waiters use is_waiting
 from Rattle.linux.specs.Observe use LinuxEvent, add_event, request_of, sizes_stack, waits_after
 from RattleDenotation.Platform use Event, SystemRequest, replied, requested
-from RattleLinuxDescriptors.Proofs.Steps use times_in
+from RattleLinuxDescriptors.Profs.Steps use times_in
 from RattleLinuxDescriptors.Table use given, is_close_of
 from RattleThreads.Buffers use Patch
 from RattleThreads.Kernel use transfers, waits
 from RattleThreads.Machine use holding
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
 from X86.Init use eqNat, ◌==◌
-from X86.Proofs.Basics use by_cases, by_option
+from X86.Profs.Basics use by_cases, by_option
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Sysno use Sysno
@@ -51,7 +51,7 @@ from X86User.Linux.Descriptors use
     replacingFd
 from X86User.Linux.External.FdPromises use keepingPromises
 from X86User.Linux.External.Marshal use
-    FdUse-around, Marshalled, Signature-ask, Signature-onTable, argNat, attrsAround, controlRoom,
+    FdUse-around, Marshalled, Signature-ask, Signature-onTable, argNat, attrsAround, controlRom,
     filledFds, keepingRule, receivedFds, wellFormedReply, writtenFor
 from X86User.Linux.External.Replies use replyRule
 from X86User.Linux.External.Signature use FdUse, Signature
@@ -63,8 +63,8 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use admitIf, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldl-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -75,7 +75,7 @@ mod _ (setup : Setup) (slot : ℕ) where
       Carries, IsIdle, IsUnchecked, checks, checks_quietly, checks_silent, sees_duty, shows_if_idle,
       table_is_unseen, trace_of, with_duty, with_last
 
-  mod _ (call : Sysno) (allowed : U64 → Bool) (args : List Marshalled)
+  mod _ (call : Sysno) (allowed : U64 → Bol) (args : List Marshalled)
       (is_traced : sizes_stack call (sent_args args) ≡ false) where
     abbrev asked : SystemRequest
     asked = request_of call (sent_args args)
@@ -83,7 +83,7 @@ mod _ (setup : Setup) (slot : ℕ) where
     abbrev Follows : List FdWork → SyscallReply → (old new : State) → Type 0
     Follows listed reply = Updates (Ends slot listed (with_reply reply asked))
 
-    mod _ (is_cut : Bool) (reply : SyscallReply) (events : List LinuxEvent) where
+    mod _ (is_cut : Bol) (reply : SyscallReply) (events : List LinuxEvent) where
       abbrev with_answer : List Event
       with_answer =
           trace_of (events ++ [ Interface.reply slot (own_request call args is_cut) reply ])
@@ -106,7 +106,7 @@ mod _ (setup : Setup) (slot : ℕ) where
           ∙ foldl-append (waits_after slot) false before_answer _
           ∙ stops_waiting (is_waiting slot before_answer)
         where
-          stops_waiting : (was : Bool) → was && not (eqb slot slot) ≡ false
+          stops_waiting : (was : Bol) → was && not (eqb slot slot) ≡ false
           stops_waiting _ = grind_qf
 
       after_answer : (listed : List FdWork) (after : Duty) (old new : State) (others : Duties)
@@ -136,8 +136,8 @@ mod _ (setup : Setup) (slot : ℕ) where
                   rw is_new (after_request _ slot others listed old.current asked is_new it)))
 
     checks_reply :
-        (listed : List FdWork) (duty : Duty) (stay : Stay setup) (is_cut : Bool)
-        (admit strict : SyscallReply → State → Option State) (is_over : State → Bool)
+        (listed : List FdWork) (duty : Duty) (stay : Stay setup) (is_cut : Bol)
+        (admit strict : SyscallReply → State → Option State) (is_over : State → Bol)
         (First Second : Option SyscallReply → Stay setup → Type 0)
         → is_checked duty ≡ true
         → IsIdle stay ⊎ (duty ≡ doing asked listed)
@@ -217,8 +217,8 @@ mod _ (setup : Setup) (slot : ℕ) where
         hearing = KernelProg.interpret (onReply ends)
 
         with_effect :
-            (duty : Duty) (stay : Stay setup) (is_cut : Bool)
-            (admit : SyscallReply → State → Option State) (is_over : State → Bool)
+            (duty : Duty) (stay : Stay setup) (is_cut : Bol)
+            (admit : SyscallReply → State → Option State) (is_over : State → Bol)
             (First Second : Option SyscallReply → Stay setup → Type 0)
             → is_checked duty ≡ true
             → IsIdle stay ⊎ (duty ≡ doing asked listed)
@@ -423,7 +423,7 @@ mod _ (setup : Setup) (slot : ℕ) where
             with_numbers FdWork.fills _ _ _ (filledFds args index count) (λ _. refl)
               (others_agree asked FdWork.fills λ _. refl) (λ _ failed. rw failed)
               λ reply number fits passed.
-                let same = suits.2 reply ∙ in_only_room allowed args index reply suits.1 fits in
+                let same = suits.2 reply ∙ in_only_rom allowed args index reply suits.1 fits in
                 rw passed (
                   by_cases (List.length (writtenFor args reply index) == 4 * count)
                     (λ is_whole. rw is_whole (omega only (ap (times_in number) same)))
@@ -435,8 +435,8 @@ mod _ (setup : Setup) (slot : ℕ) where
                         omega only
                           (ap (times_in number) (same ∙ ap fdsIn is_empty ∙ same_numbers []))))
         with_table (FdUse.receives index) suits =
-            by_cases (controlRoom words index == 0) (λ it. rw it (plainly suits.1))
-              λ has_room. rw has_room (
+            by_cases (controlRom words index == 0) (λ it. rw it (plainly suits.1))
+              λ has_rom. rw has_rom (
                 with_numbers FdWork.fills _ _ _ (receivedFds kernel args index) (λ _. refl)
                   (others_agree asked FdWork.fills λ _. refl)
                   (failure_receives_none kernel args index)
@@ -505,7 +505,7 @@ mod _ (setup : Setup) (slot : ℕ) where
             may_read_signals slot Returns Never _ kernel _ program _ (plainly suits.1)
         with_table _ suits = plainly suits.1
 
-mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (allowed : U64 → Bool)
+mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (allowed : U64 → Bol)
     (args : List Marshalled) where
   abbrev bare : M SyscallReply
   bare = Signature-ask row caller.slot words allowed args
@@ -517,7 +517,7 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
 
   passes_checks :
       {setup : Setup} {Holds : M SyscallReply → Type 0}
-      (promises : State → List (SyscallReply → Bool))
+      (promises : State → List (SyscallReply → Bol))
       → IsSturdy setup caller.slot Holds
       → Holds bare
       → Holds (keepingPromises kernel promises with_checks)
@@ -528,11 +528,11 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
         promises
 
   abbrev pub IsReplyWith :
-      (setup : Setup) (Also : SyscallReply → Mood → Type 0) → SyscallReply → Stay setup → Type 0
-  IsReplyWith setup Also reply last = IsReply setup caller reply last × Also reply last.local.mood
+      (setup : Setup) (Also : SyscallReply → Mod → Type 0) → SyscallReply → Stay setup → Type 0
+  IsReplyWith setup Also reply last = IsReply setup caller reply last × Also reply last.local.mod
 
   pub wp_on_table_with :
-      {setup : Setup} {sent : List (List ℕ)} {seen : Patch} (Also : SyscallReply → Mood → Type 0)
+      {setup : Setup} {sent : List (List ℕ)} {seen : Patch} (Also : SyscallReply → Mod → Type 0)
       → kernel.lowestFds ≡ false
       → sizes_stack row.call (sent_args args) ≡ false
       → Suits (request_of row.call (sent_args args)) words allowed args row.fds
@@ -547,10 +547,10 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
           (Signature-onTable row caller.slot kernel words args with_checks)
           (during setup (record caller { duty = clear }) (holding sent) calm false seen)
   unfolding Signature-onTable
-  wp_on_table_with {setup} {sent} {seen} Also is_loose is_traced suits h =
-      rw (follows_no_file row caller.slot kernel words args is_loose) (around _)
+  wp_on_table_with {setup} {sent} {seen} Also is_lose is_traced suits h =
+      rw (follows_no_file row caller.slot kernel words args is_lose) (around _)
     where
-      around : (promises : State → List (SyscallReply → Bool))
+      around : (promises : State → List (SyscallReply → Bol))
           → Wp caller.slot
               (IsReplyWith setup Also)
               Never
@@ -589,8 +589,8 @@ mod _ (caller : Caller) (row : Signature) (kernel : State) (words : List U64) (a
         → Replies
             (Signature-onTable row caller.slot kernel words args with_checks)
             (during setup (record caller { duty = clear }) (holding sent) calm false seen)
-  wp_on_table is_loose is_traced suits h =
+  wp_on_table is_lose is_traced suits h =
       wp_weaken
-        (wp_on_table_with (λ _ _. Unit {0}) is_loose is_traced suits
+        (wp_on_table_with (λ _ _. Unit {0}) is_lose is_traced suits
           (wp_weaken h (λ _ _ it. (it, tt)) λ _ _ never. never))
         (λ _ _ it. it.0) λ _ _ never. never

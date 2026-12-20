@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search for a branch whose two short arms meet again but serve other branches too, as those
+//! The search for a branch whose two short arms meet again but serve other branches to, as those
 //! of the last tests of a derived comparison, of a match on its answer or of a `filter` do. With
 //! its own arms it can be flattened.
 
@@ -10,7 +10,7 @@ ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use OnlyListed };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from RattleLemmas.Options use IfSome };
 
 use crate::analyses::Analyses;
@@ -25,7 +25,7 @@ use crate::walk::threading::{Copied, Copies};
 use ids::{Label, Run};
 use mid::{BLOCKS, BinOp, Func, Inst, Operand, Term, Test};
 use mid_flow::graph::Graph;
-use mid_flow::loops;
+use mid_flow::lops;
 use mid_func::operand::{is_imm, reg, same};
 
 /// The most that each arm may do.
@@ -35,14 +35,14 @@ const MAX_COST: u32 = 1;
 const MAX_ROWS: u32 = 8;
 
 /// Whether data decide the test: it orders two registers, or compares floats.
-fn orders(test: Test) -> bool {
+fn orders(test: Test) -> bol {
     match test {
         Test::Int { cond, rhs, .. } => !is_equality(cond) && !is_imm(rhs),
         Test::Float { .. } => true,
     }
 }
 
-fn compares(test: Test) -> bool {
+fn compares(test: Test) -> bol {
     match test {
         Test::Int { rhs, .. } => !is_imm(rhs),
         Test::Float { .. } => true,
@@ -50,8 +50,8 @@ fn compares(test: Test) -> bool {
 }
 
 /// Whether an arm counts, as `count` does after the last test of a `filter`.
-fn counts(f: &Func, yes: Label, no: Label) -> bool
-    requires { Good f.now }
+fn counts(f: &Func, yes: Label, no: Label) -> bol
+    requires { God f.now }
 {
     let (one, other) = (rows_of(f, yes), rows_of(f, no));
     counts_past(f, one, other) || counts_past(f, other, one)
@@ -59,7 +59,7 @@ fn counts(f: &Func, yes: Label, no: Label) -> bool
 
 /// What the lines cost in a copy that one edge enters, which reads no phi register.
 fn cost_alone(f: &Func, roles: &Roles, insts: Run) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut spent = 0u32;
     for first in insts.first..insts.first + insts.len {
@@ -76,21 +76,21 @@ fn cost_alone(f: &Func, roles: &Roles, insts: Run) -> u32
 
 /// Where the block jumps, if it is a short arm.
 pub fn goes_to(f: &Func, a: &Analyses, roles: &Roles, arm: Label) -> Option<Label>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let at = arm.id as usize % BLOCKS;
     let Term::Jump { to } = f.blocks[at].term else {
         return None;
     };
     let insts = rows_of(f, arm);
-    if insts.len > MAX_ROWS || a.loops.is_head[at] || cost_alone(f, roles, insts) > MAX_COST {
+    if insts.len > MAX_ROWS || a.lops.is_head[at] || cost_alone(f, roles, insts) > MAX_COST {
         return None;
     }
     Some(to)
 }
 
-fn loads_by(f: &Func, insts: Run, x: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn loads_by(f: &Func, insts: Run, x: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let Operand::Reg { reg: read } = x else {
         return false;
@@ -105,10 +105,10 @@ fn loads_by(f: &Func, insts: Run, x: Operand) -> bool
     false
 }
 
-/// How many blocks of the order a search of a loop reads.
+/// How many blocks of the order a search of a lop reads.
 pub const MAX_SCANNED: usize = 512;
 
-/// The block that comes `k` rows after the loop's head in the order.
+/// The block that comes `k` rows after the lop's head in the order.
 pub fn after_head(f: &Func, g: &Graph, head: Label, k: usize) -> Option<Label>
     ensures { IfSome result λ b. b.id < f.now.nblocks }
 {
@@ -123,25 +123,25 @@ pub fn after_head(f: &Func, g: &Graph, head: Label, k: usize) -> Option<Label>
     Some(block)
 }
 
-/// Whether a block of the loop loads from an address that names the operand.
-fn is_place(f: &Func, a: &Analyses, head: Label, x: Operand) -> bool
-    requires { Good f.now }
+/// Whether a block of the lop loads from an address that names the operand.
+fn is_place(f: &Func, a: &Analyses, head: Label, x: Operand) -> bol
+    requires { God f.now }
 {
     for k in 0..MAX_SCANNED {
         let Some(block) = after_head(f, &a.graph, head, k) else {
             break;
         };
-        if a.loops.is_in(head, block) && loads_by(f, rows_of(f, block), x) {
+        if a.lops.is_in(head, block) && loads_by(f, rows_of(f, block), x) {
             return true;
         }
     }
     false
 }
 
-/// Whether the arms hand on different places from which the loop loads, as a search for the best
+/// Whether the arms hand on different places from which the lop loads, as a search for the best
 /// item does. A select would make each turn wait for the last turn's load.
-fn picks_place(f: &Func, a: &Analyses, head: Label, yes: Run, no: Run) -> bool
-    requires { Good f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
+fn picks_place(f: &Func, a: &Analyses, head: Label, yes: Run, no: Run) -> bol
+    requires { God f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
 {
     for row in yes.first..yes.first + yes.len {
         if let Inst::Move { dst, src } = f.insts[row as usize] {
@@ -155,8 +155,8 @@ fn picks_place(f: &Func, a: &Analyses, head: Label, yes: Run, no: Run) -> bool
 }
 
 /// Whether the run writes `x` by adding a number to `from`.
-fn steps(f: &Func, insts: Run, x: Operand, from: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn steps(f: &Func, insts: Run, x: Operand, from: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -186,7 +186,7 @@ enum Handed {
 }
 
 fn what_is_handed(f: &Func, yes: Run, no: Run) -> Handed
-    requires { Good f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
+    requires { God f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
 {
     let mut found = Handed::Same;
     for row in yes.first..yes.first + yes.len {
@@ -205,7 +205,7 @@ fn what_is_handed(f: &Func, yes: Run, no: Run) -> Handed
     found
 }
 
-fn has_other_edges(a: &Analyses, to: Label) -> bool {
+fn has_other_edges(a: &Analyses, to: Label) -> bol {
     (to.id as usize) < BLOCKS && a.graph.npreds(to) >= 2
 }
 
@@ -224,7 +224,7 @@ struct Arms {
 
 /// The next edge, if this one leads to an empty block of its own, as threading leaves.
 fn past_empty(f: &Func, a: &Analyses, edge: Edge) -> Edge
-    requires { Good f.now }
+    requires { God f.now }
 {
     let Term::Jump { to } = f.blocks[edge.to.id as usize % BLOCKS].term else {
         return edge;
@@ -237,8 +237,8 @@ fn past_empty(f: &Func, a: &Analyses, edge: Edge) -> Edge
 
 /// Whether the block only orders, under a branch whose other way is one of the arms, as the second
 /// test of `&&` does. Both branches can then be flattened.
-fn is_second(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms) -> bool
-    requires { Good f.now }
+fn is_second(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms) -> bol
+    requires { God f.now }
 {
     let above = a.dom.idom[b.id as usize % BLOCKS];
     let Term::Branch { yes, no, .. } = f.blocks[above.id as usize % BLOCKS].term else {
@@ -252,10 +252,10 @@ fn is_second(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: 
         && cost(f, roles, rows_of(f, b)) <= MAX_COST
 }
 
-/// Whether the branch at the end of `b` gains by arms of its own. Outside loops it must be such a
+/// Whether the branch at the end of `b` gains by arms of its own. Outside lops it must be such a
 /// test, or order two registers and pick numbers or count, as a comparison that stays a call does.
-fn pays(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms) -> bool
-    requires { Good f.now × Linked a.now.graph × InOrder a.now.graph b.id × (b.id < BLOCKS) }
+fn pays(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms) -> bol
+    requires { God f.now × Linked a.now.graph × InOrder a.now.graph b.id × (b.id < BLOCKS) }
 {
     let (yes, no) = (arms.yes.to, arms.no.to);
     let is_shared = has_other_edges(a, yes) || has_other_edges(a, no);
@@ -271,7 +271,7 @@ fn pays(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms)
     let (first, second) = (rows_of(f, yes), rows_of(f, no));
     let handed = what_is_handed(f, first, second);
     let second_test = is_second(f, a, roles, b, test, arms);
-    let loops::Within::Loop { head } = a.loops.innermost(b) else {
+    let lops::Within::Lop { head } = a.lops.innermost(b) else {
         return (handed == Handed::Counts && orders(test))
             || (handed != Handed::Same && second_test);
     };
@@ -284,20 +284,20 @@ fn pays(f: &Func, a: &Analyses, roles: &Roles, b: Label, test: Test, arms: Arms)
 }
 
 /// Whether the block only moves values and jumps to `next`.
-fn hands_on(f: &Func, a: &Analyses, b: Label, next: Label) -> bool
-    requires { Good f.now }
+fn hands_on(f: &Func, a: &Analyses, b: Label, next: Label) -> bol
+    requires { God f.now }
 {
     let at = b.id as usize % BLOCKS;
     let Term::Jump { to } = f.blocks[at].term else {
         return false;
     };
     let insts = rows_of(f, b);
-    to.id == next.id && insts.len <= MAX_ROWS && !a.loops.is_head[at] && only_moves(f, insts)
+    to.id == next.id && insts.len <= MAX_ROWS && !a.lops.is_head[at] && only_moves(f, insts)
 }
 
 /// The edge from the arm to a join that hands its values on to where the other arm goes.
 fn way_on(f: &Func, a: &Analyses, roles: &Roles, arm: Label, other: Label) -> Option<Edge>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let (near, far) = (goes_to(f, a, roles, arm)?, goes_to(f, a, roles, other)?);
     let are_own = !has_other_edges(a, arm) && !has_other_edges(a, other);
@@ -311,7 +311,7 @@ fn way_on(f: &Func, a: &Analyses, roles: &Roles, arm: Label, other: Label) -> Op
     }
 }
 
-/// The arms of a test of two registers in a loop, where one of them ends in such a block, as the
+/// The arms of a test of two registers in a lop, where one of them ends in such a block, as the
 /// answer of a search does that is built as `Err` and then taken apart.
 fn past_join(
     f: &Func,
@@ -321,9 +321,9 @@ fn past_join(
     test: Test,
     near: Arms,
 ) -> Option<Arms>
-    requires { Good f.now }
+    requires { God f.now }
 {
-    if a.loops.depth[b.id as usize % BLOCKS] == 0 || !compares(test) {
+    if a.lops.depth[b.id as usize % BLOCKS] == 0 || !compares(test) {
         return None;
     }
     if let Some(yes) = way_on(f, a, roles, near.yes.to, near.no.to) {
@@ -333,9 +333,9 @@ fn past_join(
     Some(Arms { no, ..near })
 }
 
-/// Whether the block above tests the same floats and leads to one of the arms too. The two tests
+/// Whether the block above tests the same floats and leads to one of the arms to. The two tests
 /// are to be joined.
-fn follows_like_test(f: &Func, a: &Analyses, b: Label, yes: Label, no: Label) -> bool {
+fn follows_like_test(f: &Func, a: &Analyses, b: Label, yes: Label, no: Label) -> bol {
     let above = a.dom.idom[b.id as usize % BLOCKS];
     let end = f.blocks[above.id as usize % BLOCKS].term;
     let Term::Branch { yes: first, .. } = end else {
@@ -350,7 +350,7 @@ fn follows_like_test(f: &Func, a: &Analyses, b: Label, yes: Label, no: Label) ->
 
 /// The arms of such a branch at the end of `b`.
 fn arms_at(f: &Func, a: &Analyses, roles: &Roles, b: Label) -> Option<Arms>
-    requires { Good f.now × Linked a.now.graph × InOrder a.now.graph b.id × (b.id < BLOCKS) }
+    requires { God f.now × Linked a.now.graph × InOrder a.now.graph b.id × (b.id < BLOCKS) }
 {
     let Term::Branch { test, yes, no } = f.blocks[b.id as usize].term else {
         return None;
@@ -388,7 +388,7 @@ pub fn propose(a: &Analyses, copies: &mut Copies, ends: &mut Threaded, from: Lab
 
 /// Adds the copies to those that threading proposes, whose `ends` are marked.
 pub fn part(f: &Func, a: &Analyses, roles: &Roles, copies: &mut Copies, ends: &mut Threaded)
-    requires { Good f.now × Linked a.now.graph }
+    requires { God f.now × Linked a.now.graph }
     ensures { OnlyListed copies.old copies.new }
 {
     for i in 0..a.graph.norder {

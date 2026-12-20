@@ -19,7 +19,7 @@
 -- * `QuadraticAlgebra.discr-change_generator`: the discriminant scales by `u ^ₙ 2` under the change
 --   of generator ω ↦ u • ω + k.
 -- * `QuadraticAlgebra.exists_sq-eq_iff_IsSquare-discr`: over a ring with `2` invertible,
---   `X ^ₙ 2 - b * X - a` has a root iff `QuadraticAlgebra.discr a b` is a square.
+--   `X ^ₙ 2 - b * X - a` has a rot iff `QuadraticAlgebra.discr a b` is a square.
 -- * `QuadraticAlgebra.Nonempty-AlgEquiv_iff_of_Invertible-two` and
 --   `QuadraticAlgebra.Nonempty-AlgEquiv-Int_iff`: the discriminant classifies quadratic algebras
 --   up to isomorphism, modulo squares of units when `2` is invertible and exactly over `ℤ`.
@@ -107,7 +107,7 @@ mod Int where
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul, cast-pow
   pub from mathlib.Algebra.Ring.Int.Parity.Int use even_or_odd', sq-emod-four
   pub from mathlib.Base.Int.Laws.Int use mul-ediv-add-emod
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use mul-add-emod_self_left
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use mul-add-emod_self_left
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-add, cast-of_nat
 
   pub mod IsUnit where
@@ -140,7 +140,7 @@ pub mod QuadraticAlgebra where
       change_generator, change_generator_equiv, lift
   unfoldable pub from mathlib.Algebra.QuadraticAlgebra.Defs.QuadraticAlgebra use C
 
-mod Root where
+mod Rot where
   pub mod QuadraticAlgebra where
     pub from mathlib.Algebra.QuadraticAlgebra.Basic use QuadraticAlgebra-omega as omega
 
@@ -188,7 +188,7 @@ pub mod QuadraticAlgebra where
     -- `QuadraticAlgebra.omega - star QuadraticAlgebra.omega`.
     pub algebra_map-discr : (a b : R)
         → ⟦ algebra_map R (QuadraticAlgebra R a b) ⟧ (discr a b)
-          ≡ (Root.QuadraticAlgebra.omega - star Root.QuadraticAlgebra.omega) ^ₙ 2
+          ≡ (Rot.QuadraticAlgebra.omega - star Rot.QuadraticAlgebra.omega) ^ₙ 2
     unfolding mathlib.Algebra.QuadraticAlgebra.Basic.QuadraticAlgebra-omega DFunLike.coe C
     algebra_map-discr a b =
         rw (discr_def a b, sq {M = QuadraticAlgebra R a b} _)
@@ -198,7 +198,7 @@ pub mod QuadraticAlgebra where
             (simp (re-star {R = R} {a = a} {b = b}, im-star {R = R} {a = a} {b = b})
               (by_ring (reify terms) tt)))
 
-    -- If `2` is invertible, the polynomial `X ^ₙ 2 - b * X - a` has a root if and only if the
+    -- If `2` is invertible, the polynomial `X ^ₙ 2 - b * X - a` has a rot if and only if the
     -- discriminant is a square.
     pub exists_sq-eq_iff_IsSquare-discr : ⦃inst : Invertible (#⟨ R ⟩ 2)⦄ {a b : R}
         → ∃ (λ (r : R). r ^ₙ 2 ≡ a + b * r) ↔ IsSquare (discr a b)
@@ -224,9 +224,9 @@ pub mod QuadraticAlgebra where
     pub discr-eq-im-sq-mul-discr :
         {a b a' b' : R} (f : QuadraticAlgebra R a b →ₐ⟨ R ⟩ QuadraticAlgebra R a' b')
         (hf : Injective ⟦ f ⟧)
-        → discr a b ≡ (⟦ f ⟧ Root.QuadraticAlgebra.omega).im ^ₙ 2 * discr a' b'
+        → discr a b ≡ (⟦ f ⟧ Rot.QuadraticAlgebra.omega).im ^ₙ 2 * discr a' b'
     discr-eq-im-sq-mul-discr {a} {b} f hf =
-        rw (im-sq-mul-discr (⟦ f ⟧ Root.QuadraticAlgebra.omega), trace-AlgHom-omega f hf,
+        rw (im-sq-mul-discr (⟦ f ⟧ Rot.QuadraticAlgebra.omega), trace-AlgHom-omega f hf,
             norm-AlgHom-omega f hf, discr_def a b)
           (by_ring (reify terms) tt)
 
@@ -351,16 +351,16 @@ pub mod QuadraticAlgebra where
                 tt
 
       pub alg_equiv_discr_zero-add-smul : {a b : R} (x y : R)
-          → ⟦ alg_equiv_discr_zero a b ⟧ (x • 𝟙 + y • Root.QuadraticAlgebra.omega)
-            ≡ (x + ⅟ (# 2) * b * y) • 𝟙 + (⅟ (# 2) * y) • Root.QuadraticAlgebra.omega
+          → ⟦ alg_equiv_discr_zero a b ⟧ (x • 𝟙 + y • Rot.QuadraticAlgebra.omega)
+            ≡ (x + ⅟ (# 2) * b * y) • 𝟙 + (⅟ (# 2) * y) • Rot.QuadraticAlgebra.omega
       unfolding mathlib.Algebra.QuadraticAlgebra.Basic.QuadraticAlgebra-omega DFunLike.coe
       alg_equiv_discr_zero-add-smul x y =
           ext (rw (alg_equiv_discr_zero-re _) (by_ring (reify terms) tt))
             (rw (alg_equiv_discr_zero-im _) (by_ring (reify terms) tt))
 
       pub alg_equiv_discr_zero_symm_add-smul : {a b : R} (x y : R)
-          → ⟦ AlgEquiv.symm (alg_equiv_discr_zero a b) ⟧ (x • 𝟙 + y • Root.QuadraticAlgebra.omega)
-            ≡ (x - b * y) • 𝟙 + (# 2 * y) • Root.QuadraticAlgebra.omega
+          → ⟦ AlgEquiv.symm (alg_equiv_discr_zero a b) ⟧ (x • 𝟙 + y • Rot.QuadraticAlgebra.omega)
+            ≡ (x - b * y) • 𝟙 + (# 2 * y) • Rot.QuadraticAlgebra.omega
       unfolding mathlib.Algebra.QuadraticAlgebra.Basic.QuadraticAlgebra-omega DFunLike.coe
       alg_equiv_discr_zero_symm_add-smul x y =
           ext (rw (alg_equiv_discr_zero_symm_re _) (by_ring (reify terms) tt))
@@ -390,20 +390,20 @@ pub mod QuadraticAlgebra where
         dd e =
             discr-eq-im-sq-mul-discr (AlgEquiv.to_alg_hom e) (inj e)
             ∙ ap (λ z. z ^ₙ 2 * discr a' b')
-                (ap (λ x. x.im) (AlgEquiv.to_alg_hom_apply e Root.QuadraticAlgebra.omega)
+                (ap (λ x. x.im) (AlgEquiv.to_alg_hom_apply e Rot.QuadraticAlgebra.omega)
                   ∙ sym (IsUnit.unit_spec (IsUnit-im-omega_of_AlgEquiv e)))
 
         dv : (e : QuadraticAlgebra R a b ≃ₐ⟨ R ⟩ QuadraticAlgebra R a' b')
             → b - (IsUnit.unit (IsUnit-im-omega_of_AlgEquiv e)).val * b'
-              ≡ # 2 * (⟦ e ⟧ Root.QuadraticAlgebra.omega).re
+              ≡ # 2 * (⟦ e ⟧ Rot.QuadraticAlgebra.omega).re
         dv e = sub-eq_iff_eq-add'.1 (
             sym (
-              sym (trace_def (⟦ e ⟧ Root.QuadraticAlgebra.omega))
+              sym (trace_def (⟦ e ⟧ Rot.QuadraticAlgebra.omega))
               ∙ ap (λ (z : QuadraticAlgebra R a' b'). ⟦ trace {a = a'} {b = b'} ⟧ z)
-                  (sym (AlgEquiv.to_alg_hom_apply e Root.QuadraticAlgebra.omega))
+                  (sym (AlgEquiv.to_alg_hom_apply e Rot.QuadraticAlgebra.omega))
               ∙ trace-AlgHom-omega (AlgEquiv.to_alg_hom e) (inj e))
             ∙ add_comm _ _
-            ∙ ap (λ z. z + # 2 * (⟦ e ⟧ Root.QuadraticAlgebra.omega).re)
+            ∙ ap (λ z. z + # 2 * (⟦ e ⟧ Rot.QuadraticAlgebra.omega).re)
                 (mul_comm b' _
                   ∙ ap (λ x. x * b') (sym (IsUnit.unit_spec (IsUnit-im-omega_of_AlgEquiv e)))))
 
@@ -554,8 +554,8 @@ pub mod QuadraticAlgebra where
       simp (mul-zero {M₀ = ℤ} _, mul-one {M = ℤ} _, add-zero {M = ℤ} _, zero-add {M = ℤ} _)
 
   pub alg_equiv_ediv_emod-omega : (a b : ℤ)
-      → ⟦ alg_equiv_ediv_emod a b ⟧ Root.QuadraticAlgebra.omega
-        ≡ (b / # 2) • 𝟙 + Root.QuadraticAlgebra.omega
+      → ⟦ alg_equiv_ediv_emod a b ⟧ Rot.QuadraticAlgebra.omega
+        ≡ (b / # 2) • 𝟙 + Rot.QuadraticAlgebra.omega
   unfolding mathlib.Algebra.QuadraticAlgebra.Basic.QuadraticAlgebra-omega C
   alg_equiv_ediv_emod-omega a b =
       ext (rw (re-alg_equiv_ediv_emod_apply a b _, zsmul-eq-mul, mul-one) (hlp (b / # 2)))

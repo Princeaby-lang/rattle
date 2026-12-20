@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Explaining types that look equal, but differ by a witness.
+//! Explaining types that lok equal, but differ by a witness.
 //!
 //! An associated type is taken from a witness, and two witnesses of one bound needn't be the same.
 //! A header ties its bounds' types together, but not under a `for<'a>`, and a method can't fix a
@@ -35,14 +35,14 @@ enum Route {
 
 impl<'a> Solver<'a> {
     /// Whether two types that differ could be equal if each bound had only one witness.
-    pub fn differ_only_by_witness(&self, inference: &mut Inference, a: Ty, b: Ty) -> bool
+    pub fn differ_only_by_witness(&self, inference: &mut Inference, a: Ty, b: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { HasBoth inference.old.table a b }
         ensures { Continues self.now inference.old inference.new }
     {
         let limits = self.items().limits();
-        if inference.is_too_large(a, limits)
-            || inference.is_too_large(b, limits)
+        if inference.is_to_large(a, limits)
+            || inference.is_to_large(b, limits)
             || inference.may_unify(a, b)
         {
             return false;
@@ -53,14 +53,14 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether two types differ only in the impls that they hold, none of which has a name.
-    pub fn differ_only_by_held_impl(&self, inference: &mut Inference, a: Ty, b: Ty) -> bool
+    pub fn differ_only_by_held_impl(&self, inference: &mut Inference, a: Ty, b: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { HasBoth inference.old.table a b }
         ensures { Continues self.now inference.old inference.new }
     {
         let (items, limits) = (self.items(), self.items().limits());
-        if inference.is_too_large(a, limits)
-            || inference.is_too_large(b, limits)
+        if inference.is_to_large(a, limits)
+            || inference.is_to_large(b, limits)
             || inference.may_unify(a, b)
             || named_impl_in(items, inference, a).is_some()
             || named_impl_in(items, inference, b).is_some()
@@ -72,7 +72,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether a type has a projection whose value is known by another route.
-    pub fn hides_a_value(&self, inference: &mut Inference, ty: Ty) -> bool
+    pub fn hides_a_value(&self, inference: &mut Inference, ty: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table ty }
         ensures { Continues self.now inference.old inference.new }
@@ -90,7 +90,7 @@ impl<'a> Solver<'a> {
                 walk.enter(inference.children(part));
                 continue;
             }
-            if inference.is_too_large(part, self.items().limits()) {
+            if inference.is_to_large(part, self.items().limits()) {
                 return false;
             }
             let known = self.with_first_witnesses(inference, part);
@@ -110,7 +110,7 @@ impl<'a> Solver<'a> {
     {
         // Each part says whether it is a witness to replace.
         let mut walk = Postorder::new((ty, (inference.head(ty), false)));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((_, (_, true))) => walk.finish(inference.fresh(UnknownKind::Any)),
                 Step::Enter((part, (_, false))) => {
@@ -139,7 +139,7 @@ impl<'a> Solver<'a> {
         inference: &Inference,
         head: Head,
         children: &[Ty],
-    ) -> SmallVec<(Ty, (Head, bool))>
+    ) -> SmallVec<(Ty, (Head, bol))>
         requires ready { IsReady self.now inference.now }
         requires head { KnowsHead self.now.items.now head }
         requires has { HasAll inference.now.table children.now }
@@ -164,7 +164,7 @@ impl<'a> Solver<'a> {
     {
         // A part is left with the head to rebuild, which for a projection is its bound's.
         let mut walk = Postorder::new((ty, inference.head(ty)));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, _)) => match self.first_step(inference, part) {
                     Route::Found(first) => walk.finish(first),
@@ -314,14 +314,14 @@ fn with_owner(inference: &mut Inference, witness: Ty, owner: Ty) -> Ty
 }
 
 /// Whether a witness is a `dyn`'s stand-in, or a part of one.
-pub fn is_from_dyn(inference: &Inference, witness: Ty) -> bool
+pub fn is_from_dyn(inference: &Inference, witness: Ty) -> bol
     requires { Has inference.now.table witness }
 {
-    matches!(root_of(inference, witness), Head::Bound { .. })
+    matches!(rot_of(inference, witness), Head::Bound { .. })
 }
 
 /// The head of the witness that this one is a part of, at any depth.
-pub(crate) fn root_of(inference: &Inference, witness: Ty) -> Head
+pub(crate) fn rot_of(inference: &Inference, witness: Ty) -> Head
     requires { Has inference.now.table witness }
 {
     let mut start = witness;
@@ -332,7 +332,7 @@ pub(crate) fn root_of(inference: &Inference, witness: Ty) -> Head
 }
 
 /// Whether a type has a witness in it, as a projection does.
-pub(crate) fn names_a_witness(inference: &Inference, ty: Ty) -> bool
+pub(crate) fn names_a_witness(inference: &Inference, ty: Ty) -> bol
     requires { Has inference.now.table ty }
 {
     inference.any_part(ty, |part| {
@@ -343,7 +343,7 @@ pub(crate) fn names_a_witness(inference: &Inference, ty: Ty) -> bool
     })
 }
 
-fn takes_witness(items: &Items, head: Head, index: usize) -> bool
+fn takes_witness(items: &Items, head: Head, index: usize) -> bol
     requires closed { IsClosed items.now }
     requires known { KnowsHead items.now head }
 {

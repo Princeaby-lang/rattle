@@ -98,11 +98,11 @@ fn the_report_gives_it_a_kind() {
 }
 
 #[test]
-fn a_type_that_takes_too_long_is_told_over_the_cache_too() {
+fn a_type_that_takes_to_long_is_told_over_the_cache_to() {
     let p = Project::new("dear");
     let app = "from l.Nat use ℕ, zero, suc\n\ndata Side : Type 0 where\n  up : Side\n\nabbrev Slow : ℕ → Type 0\nSlow zero = Side\nSlow (suc n) = Slow n\n\ndata Holder : Type 0 where\n  none : Holder\n  holding : Slow 200000 → Holder\n\nabbrev p : Holder → ℕ\np none = zero\np (holding op) = zero\n";
     let says =
-        "warning: this pattern binds a variable at a type that takes too long to compute: `op`";
+        "warning: this pattern binds a variable at a type that takes to long to compute: `op`";
     let before = "abbrev p : Holder → ℕ\n";
     let edited = app.replace(before, &format!("abbrev q : ℕ\nq = zero\n\n{before}"));
     for (text, at) in [(app, "16:12"), (app, "16:12"), (&edited, "19:12")] {

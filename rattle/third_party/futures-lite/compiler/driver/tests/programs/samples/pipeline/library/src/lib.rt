@@ -13,7 +13,7 @@ pub use tree::Tree;
 
 /// Is pending once.
 #[derive(Drop)]
-pub struct Yield(bool);
+pub struct Yield(bol);
 
 impl Future for Yield {
     type Output = ();
@@ -34,7 +34,7 @@ struct Ring<T> {
     slots: List<Option<T>>,
     first: usize,
     len: usize,
-    is_closed: bool,
+    is_closed: bol,
 }
 
 /// Holds four items. Its two ends are on one thread.
@@ -46,7 +46,7 @@ impl<T: Copy> Pipe<T> {
         Pipe(UnsafeCell::new(Ring { slots: List::filled(None, 4), first: 0, len: 0, is_closed: false }))
     }
 
-    fn try_send(&self, item: T) -> bool {
+    fn try_send(&self, item: T) -> bol {
         let ring = unsafe { &mut *self.0.get() };
         if ring.len == 4 {
             return false;
@@ -79,7 +79,7 @@ pub async fn send<T: Copy>(pipe: &Pipe<T>, item: T) {
 }
 
 pub async fn receive<T: Copy>(pipe: &Pipe<T>) -> Option<T> {
-    loop {
+    lop {
         if let Poll::Ready(item) = pipe.try_receive() {
             return item;
         }
@@ -107,7 +107,7 @@ where
     B: Future<Output = u64> + Drop,
     C: Future<Output = u64> + Drop,
 {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     let mut is_done = [false; 3];
     let (mut sum, mut rounds) = (0, 0);
     while !(is_done[0] && is_done[1] && is_done[2]) {

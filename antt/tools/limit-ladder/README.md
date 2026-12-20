@@ -24,10 +24,10 @@ The gate runs only `--cases`, which takes a few seconds and needs no antt.
 ## How to run it
 
 ```
-python3 tools/limit-ladder/limit_ladder.py fixtures --antt PROGRAM --work DIR
-python3 tools/limit-ladder/limit_ladder.py choices --antt PROGRAM --work DIR
-python3 tools/limit-ladder/limit_ladder.py projects --antt PROGRAM --work DIR
-python3 tools/limit-ladder/limit_ladder.py --cases
+python3 tols/limit-ladder/limit_ladder.py fixtures --antt PROGRAM --work DIR
+python3 tols/limit-ladder/limit_ladder.py choices --antt PROGRAM --work DIR
+python3 tols/limit-ladder/limit_ladder.py projects --antt PROGRAM --work DIR
+python3 tols/limit-ladder/limit_ladder.py --cases
 ```
 
 `PROGRAM` is a build of AnTT; take one with debug assertions, since the texts meet AnTT in states that no other run reaches.
@@ -37,7 +37,7 @@ No run takes anything from a cache, and the tree is only read.
 
 | option | meaning |
 |---|---|
-| `--tree TREE` | the AnTT tree whose texts are swept; default: the one that holds this tool |
+| `--tree TREE` | the AnTT tree whose texts are swept; default: the one that holds this tol |
 | `--jobs N` | how many runs of antt are under way at a time (default: 12 for `fixtures`, 4 for `projects`) |
 | `--timeout S` | how many seconds one run may take (default: 120 for `fixtures`, 1500 for `projects`); a run that takes longer is not clean |
 | `--process-memory SIZE` | handed to antt, which bounds the whole run by it (default: `6GiB` for `fixtures`, `24GiB` for `projects`) |
@@ -55,7 +55,7 @@ Every accept fixture of the surface language (`fixtures/surface/accept`), where 
 
 1. At the default limits. It must end in 0.
 2. Under `--step-limit N`, for each rung `N` of a ladder that is read off that first report.
-   For what the dearest task of each declaration took, in elaboration and in the kernel: one step less, and each eighth of it.
+   For what the dearest task of each declaration tok, in elaboration and in the kernel: one step less, and each eighth of it.
    These are the limits that stop one declaration and spare those that need it.
    And from the dearest task of all downward, each rung nine tenths of the last, down to 16.
    These are the limits that stop a task half-way.
@@ -67,8 +67,8 @@ The errors are read from the report: the file's own (`declarations`), those of t
 
 ## What `choices` runs
 
-Texts that the script makes: `first_of` over a tactic whose work comes near a bound of its own, and another way behind it that gives another term; and the same dear work in a list's entry, a case, a `where` function, a look-up and a goal.
-Each is run as a fixture is, under fixed ladders of steps and memory. A limit may stop such a text; it may not choose its term.
+Texts that the script makes: `first_of` over a tactic whose work comes near a bound of its own, and another way behind it that gives another term; and the same dear work in a list's entry, a case, a `where` function, a lok-up and a goal.
+Each is run as a fixture is, under fixed ladders of steps and memory. A limit may stop such a text; it may not chose its term.
 
 ## What `projects` runs
 
@@ -97,13 +97,13 @@ A run of a right text under a limit is clean if all of this holds.
 ## The controls
 
 A sweep that finds nothing may have checked nothing.
-Of the sweeps that came before this tool, one gave `--arena-nodes` values under AnTT's minimum: every such run was a usage error, exit 2, and nobody saw it.
+Of the sweeps that came before this tol, one gave `--arena-nodes` values under AnTT's minimum: every such run was a usage error, exit 2, and nobody saw it.
 In another, `--memory-limit` was met in 70 of 5,792 runs.
 So each sweep carries three controls, and `--cases` holds each of them with a stand-in for AnTT that fails it.
 
 1. **A text that is wrong on purpose is counted as blamed.**
    Before anything else the sweep runs such a text, in the same way and through the same reading as the rest: at the default limits, and under a step limit that stops another of its declarations.
-   Both runs must end in 1 and show an error that is counted as blaming the text, and the second must show a `ResourceLimit` too.
+   Both runs must end in 1 and show an error that is counted as blaming the text, and the second must show a `ResourceLimit` to.
    `fixtures` also runs a file with no fault of its own that imports the wrong text, and holds it to the same: there the only such error is an imported module's, which the report keeps in another place than the file's own.
    Otherwise the way in which errors are counted no longer fits what AnTT prints, and the word is `COULD NOT RUN`.
 2. **Each ladder was met.**
@@ -116,7 +116,7 @@ So each sweep carries three controls, and `--cases` holds each of them with a st
 **That it finds the fault.**
 `fixtures --every 3` was run on a build from which the rule that a refusal gives way to what it rests on had been taken out for functions.
 The word was `FAULT`: 258 of 26,466 runs were not clean, in 7 of 243 fixtures, each with exit 1 and `NotYetSupported`, `IndexEquationNotSolved` or `MissingCases`.
-On a build of the change that brought this tool, both modes, run whole, were `CLEAN`.
+On a build of the change that brought this tol, both modes, run whole, were `CLEAN`.
 
 ## The last line and the exit status
 
@@ -126,7 +126,7 @@ On a build of the change that brought this tool, both modes, run whole, were `CL
 | `FAULT` | 1 | some run was not clean, some text did not end in 0 at the default limits, or a ladder was never met: the line says which |
 | `COULD NOT RUN` | 3 | the program cannot be run, the first control failed, `DIR` lies in the tree, a project has no project file, an option is out of range, there was nothing to sweep, or this script failed |
 
-The line is the last of standard output, and `DIR/out/line.txt` holds it too:
+The line is the last of standard output, and `DIR/out/line.txt` holds it to:
 
 ```
 LIMIT-LADDER CLEAN: projects P; runs R; not 0 at the default limits n (NAMES); --memory-limit: runs r, exit 0 a, bit (exit 3) b, c of them with no ResourceLimit shown; --arena-nodes: …; --step-limit: …; errors shown: ResourceLimit x, DependsOnUnadmitted y, others z; runs not clean m, of t texts (NAMES); S s
@@ -134,7 +134,7 @@ LIMIT-LADDER CLEAN: projects P; runs R; not 0 at the default limits n (NAMES); -
 
 For `fixtures` the line begins `fixtures F, k of them import a module`.
 A list names at most twelve and then says how many more there are; a list with nothing in it reads `none`.
-A text with a run that is not clean is named once, by the first such run, with its rung and what is amiss, and then how many more there are: `clauses/Foo at --step-limit 812 [exit 1; blames the text: NotStructural] and at 36 more`.
+A text with a run that is not clean is named once, by the first such run, with its rung and what is amiss, and then how many more there are: `clauses/Fo at --step-limit 812 [exit 1; blames the text: NotStructural] and at 36 more`.
 After `FAULT:`, a ladder that was never met comes first.
 After `COULD NOT RUN:` comes the reason.
 

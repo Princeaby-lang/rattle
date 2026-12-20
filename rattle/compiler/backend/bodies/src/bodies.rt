@@ -22,7 +22,7 @@ use std::slice;
 pub struct Bodies {
     functions: Vec<Defined>,
     declarations: Vec<Declared>,
-    roots: Vec<ItemId>,
+    rots: Vec<ItemId>,
     foreign: Vec<Name>,
     linked: Vec<Defined>,
 }
@@ -31,10 +31,10 @@ impl Model for Bodies {
     ghost Value = { Crate };
 
     ghost Bodies = {
-        λ functions declarations roots foreign linked. record {
+        λ functions declarations rots foreign linked. record {
           functions = functions;
           declarations = declarations;
-          roots = roots;
+          rots = rots;
           foreign = foreign;
           linked = linked;
         }
@@ -47,7 +47,7 @@ pub struct Defined {
     pub name: Name,
     /// The function with no body. One that no other item can name, such as a closure's, has none.
     pub header: Option<PackedFunction>,
-    /// `None` if only the function's own crate may look into it.
+    /// `None` if only the function's own crate may lok into it.
     pub source: Option<Source>,
 }
 
@@ -81,7 +81,7 @@ impl Encode for Declared {
     }
 }
 
-/// Which bodies can be looked into. Each of these includes the one before.
+/// Which bodies can be loked into. Each of these includes the one before.
 #[derive(Clone, Copy)]
 pub enum Visible {
     Generic,
@@ -123,32 +123,32 @@ impl Encode for Source {
 
 impl Bodies {
     #[total]
-    pub fn new(functions: Vec<Defined>, declarations: Vec<Declared>, roots: Vec<ItemId>) -> Self
+    pub fn new(functions: Vec<Defined>, declarations: Vec<Declared>, rots: Vec<ItemId>) -> Self
         ensures {
             result ≡ record {
               functions = functions;
               declarations = declarations;
-              roots = roots;
+              rots = rots;
               foreign = [];
               linked = [];
             }
         }
     {
-        Bodies::with_foreign(functions, declarations, roots, Vec::new())
+        Bodies::with_foreign(functions, declarations, rots, Vec::new())
     }
 
     #[total]
     pub fn with_foreign(
         functions: Vec<Defined>,
         declarations: Vec<Declared>,
-        roots: Vec<ItemId>,
+        rots: Vec<ItemId>,
         foreign: Vec<Name>,
     ) -> Self
         ensures {
             result ≡ record {
               functions = functions;
               declarations = declarations;
-              roots = roots;
+              rots = rots;
               foreign = foreign;
               linked = [];
             }
@@ -157,7 +157,7 @@ impl Bodies {
         Bodies {
             functions,
             declarations,
-            roots,
+            rots,
             foreign,
             linked: Vec::new(),
         }
@@ -187,10 +187,10 @@ impl Bodies {
 
     /// The items that a dependent can name.
     #[total]
-    pub fn roots(&self) -> &[ItemId]
-        ensures { result.now ≡ self.now.roots }
+    pub fn rots(&self) -> &[ItemId]
+        ensures { result.now ≡ self.now.rots }
     {
-        &self.roots
+        &self.rots
     }
 
     /// The foreign functions that the crate declares. They have ids, but no MIR.
@@ -218,9 +218,9 @@ impl Bodies {
         (functions, declarations)
     }
 
-    /// Whatever the roots reach through the visible bodies. Editing any other body doesn't change it.
+    /// Whatever the rots reach through the visible bodies. Editing any other body doesn't change it.
     pub fn export(&self, visible: Visible) -> Bodies {
-        let reached = self.reached(self.roots.clone(), visible);
+        let reached = self.reached(self.rots.clone(), visible);
         let (mut functions, mut declarations) = (Vec::new(), Vec::new());
 
         'functions: for function in &self.functions {
@@ -242,9 +242,9 @@ impl Bodies {
         )
     }
 
-    /// One crate, with just what the roots and the statics reach in these. A static takes up addresses,
+    /// One crate, with just what the rots and the statics reach in these. A static takes up addresses,
     /// so dropping one could change what a program does. The error names an item whose id is taken.
-    pub fn program(crates: Vec<Bodies>, mut roots: Vec<ItemId>) -> Result<Bodies, Name> {
+    pub fn program(crates: Vec<Bodies>, mut rots: Vec<ItemId>) -> Result<Bodies, Name> {
         let (mut functions, mut declarations) = (Vec::new(), Vec::new());
         let (mut foreign, mut linked) = (Vec::new(), Vec::new());
         'crates: for bodies in crates {
@@ -267,22 +267,22 @@ impl Bodies {
                 return Err(declared.name.clone());
             }
             if let Declaration::Static(_) = declared.declaration.get() {
-                roots.push(declared.id);
+                rots.push(declared.id);
             }
         }
 
         let all = Bodies::new(functions, declarations, Vec::new());
-        let reached = all.reached(roots.clone(), Visible::All);
+        let reached = all.reached(rots.clone(), Visible::All);
         let (mut functions, mut declarations) = all.into_items();
         functions.retain(|it| reached.contains(&it.id));
         declarations.retain(|it| reached.contains(&it.id));
         linked.retain(|it| reached.contains(&it.id));
-        Ok(Bodies::with_foreign(functions, declarations, roots, foreign).with_linked(linked))
+        Ok(Bodies::with_foreign(functions, declarations, rots, foreign).with_linked(linked))
     }
 
     /// A function that `main` or a static reaches, which one crate declares and none defines.
     pub fn undefined(crates: &[Bodies], main: ItemId) -> Option<&Name> {
-        let (mut roots, mut defined, mut summarized) = (vec![main], HashSet::new(), Vec::new());
+        let (mut rots, mut defined, mut summarized) = (vec![main], HashSet::new(), Vec::new());
         'crates: for bodies in crates {
             summarized.push(bodies.summarized());
             'functions: for function in &bodies.functions {
@@ -290,12 +290,12 @@ impl Bodies {
             }
             'declarations: for declared in &bodies.declarations {
                 if let Declaration::Static(_) = declared.declaration.get() {
-                    roots.push(declared.id);
+                    rots.push(declared.id);
                 }
             }
         }
 
-        let reached = reached_in(&summarized, roots, Visible::All);
+        let reached = reached_in(&summarized, rots, Visible::All);
         'declaring: for bodies in crates {
             'linked: for function in &bodies.linked {
                 if reached.contains(&function.id) && !defined.contains(&function.id) {
@@ -356,7 +356,7 @@ impl Encode for Bodies {
     fn encode(&self, out: &mut Encoder) {
         out.write_list(self.functions());
         out.write_list(self.declarations());
-        out.write_list(self.roots());
+        out.write_list(self.rots());
         out.write_list(self.foreign());
         out.write_list(self.linked());
     }
@@ -365,15 +365,15 @@ impl Encode for Bodies {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         let functions = input.read_list()?;
         let declarations = input.read_list()?;
-        let roots = input.read_list()?;
+        let rots = input.read_list()?;
         let foreign = input.read_list()?;
         let linked = input.read_list()?;
-        Ok(Bodies::with_foreign(functions, declarations, roots, foreign).with_linked(linked))
+        Ok(Bodies::with_foreign(functions, declarations, rots, foreign).with_linked(linked))
     }
 }
 
 impl Defined {
-    /// Its parameters and result. It may have a body too.
+    /// Its parameters and result. It may have a body to.
     pub fn signature(&self) -> Option<&PackedFunction> {
         match &self.header {
             Some(header) => Some(header),

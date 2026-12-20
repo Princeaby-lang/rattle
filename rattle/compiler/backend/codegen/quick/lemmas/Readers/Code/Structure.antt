@@ -15,20 +15,20 @@ from RattleSpecializer.Meaning use
     Steps, Target, aborts, acts, allocates, also, an_instance, at, calls, computes, copies,
     encloses, ends, exits, faults, goes_on, last_arm, leaves, next_arm, repeats, returns, sets,
     skips, steps, stores, switches, tests, the_function, to_element, to_field, to_further
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or-eq_default, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use refl, ◌≡◌
 
 -- It neither ends a body nor lies past the listing.
-abbrev pub is_start : Op → Bool
+abbrev pub is_start : Op → Bol
 is_start Op.nothing = false
 is_start Op.end_storage = false
 is_start Op.end_block = false
-is_start Op.end_loop = false
+is_start Op.end_lop = false
 is_start Op.case = false
 is_start Op.end_switch = false
 is_start _ = true
@@ -36,7 +36,7 @@ is_start _ = true
 start_is_open : (op : Op) → is_start op ≡ true → closes op ≡ false
 start_is_open Op.end_storage never = absurd (cc only never)
 start_is_open Op.end_block never = absurd (cc only never)
-start_is_open Op.end_loop never = absurd (cc only never)
+start_is_open Op.end_lop never = absurd (cc only never)
 start_is_open Op.case never = absurd (cc only never)
 start_is_open Op.end_switch never = absurd (cc only never)
 start_is_open _ _ = refl
@@ -48,7 +48,7 @@ address_is_open Op.further _ = refl
 address_is_open _ never = absurd (cc only never)
 
 -- The next instruction may not be the next to run.
-abbrev pub steers : Op → Bool
+abbrev pub steers : Op → Bol
 steers Op.exit = true
 steers Op.return = true
 steers (Op.abort _) = true
@@ -70,7 +70,7 @@ mod _ (it : Frame) where
   computing_goes_on _ Op.unreachable _ never = absurd never
   computing_goes_on _ Op.storage _ never = absurd never
   computing_goes_on _ Op.block _ never = absurd never
-  computing_goes_on _ Op.loop _ never = absurd never
+  computing_goes_on _ Op.lop _ never = absurd never
   computing_goes_on _ Op.switch _ never = absurd never
   computing_goes_on _ _ _ _ = refl
 
@@ -79,7 +79,7 @@ mod _ (it : Frame) where
   computing_starts _ Op.nothing _ never = absurd never
   computing_starts _ Op.end_storage _ never = absurd never
   computing_starts _ Op.end_block _ never = absurd never
-  computing_starts _ Op.end_loop _ never = absurd never
+  computing_starts _ Op.end_lop _ never = absurd never
   computing_starts _ Op.case _ never = absurd never
   computing_starts _ Op.end_switch _ never = absurd never
   computing_starts _ _ _ _ = refl
@@ -421,17 +421,17 @@ mod _ (it : Frame) where
   block_row (tests (other, _, _) _ _ _ _ _) is = absurd (cc only (other, is))
   block_row (switches (other, _) _ _) is = absurd (cc only (other, is))
 
-  pub loop_row : {around : List Target} {here next : ℕ} {before after : Ready} {first : Statement}
+  pub lop_row : {around : List Target} {here next : ℕ} {before after : Ready} {first : Statement}
       → Says it around before here next first after
-      → (at it here).op ≡ Op.loop
-      → (end : ℕ) × (body : Body) × (head : Ready) × ((next ≡ suc end) × (first ≡ Syntax.loop body))
+      → (at it here).op ≡ Op.lop
+      → (end : ℕ) × (body : Body) × (head : Ready) × ((next ≡ suc end) × (first ≡ Syntax.lop body))
         × (AreAmong head before × ((value : ℕ) → head value ≡ true → value < here))
         × Spells it ((here, head) ∷ around) head (suc here) end body head
-        × Closes it Op.end_loop here end
-  loop_row (acts how) is = absurd (cc only (rw is at (acting_goes_on how)))
-  loop_row (leaves how) is = absurd (cc only (rw is at (leaving_opens_nothing how)))
-  loop_row (allocates other _ _ _ _) is = absurd (cc only (other, is))
-  loop_row (encloses other _ _) is = absurd (cc only (other, is))
-  loop_row (repeats _ fewer body ending) _ = (_, _, _, (refl, refl), fewer, body, ending)
-  loop_row (tests (other, _, _) _ _ _ _ _) is = absurd (cc only (other, is))
-  loop_row (switches (other, _) _ _) is = absurd (cc only (other, is))
+        × Closes it Op.end_lop here end
+  lop_row (acts how) is = absurd (cc only (rw is at (acting_goes_on how)))
+  lop_row (leaves how) is = absurd (cc only (rw is at (leaving_opens_nothing how)))
+  lop_row (allocates other _ _ _ _) is = absurd (cc only (other, is))
+  lop_row (encloses other _ _) is = absurd (cc only (other, is))
+  lop_row (repeats _ fewer body ending) _ = (_, _, _, (refl, refl), fewer, body, ending)
+  lop_row (tests (other, _, _) _ _ _ _ _) is = absurd (cc only (other, is))
+  lop_row (switches (other, _) _ _) is = absurd (cc only (other, is))

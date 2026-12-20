@@ -12,11 +12,11 @@ use base::ItemId;
 const PREFIX: &str = "Dyn";
 
 /// Whether a trait with this name is a twin.
-pub fn is_twin(krate: &str, name: &str) -> bool {
+pub fn is_twin(krate: &str, name: &str) -> bol {
     may_have_twins(krate) && name.starts_with(PREFIX)
 }
 
-fn may_have_twins(krate: &str) -> bool {
+fn may_have_twins(krate: &str) -> bol {
     krate == "core" || krate == "alloc" || krate == "std"
 }
 
@@ -44,7 +44,7 @@ impl Items {
     }
 
     /// Whether this is a twin's derived impl, or one of its methods.
-    pub fn is_derived_twin(&self, id: ItemId) -> bool {
+    pub fn is_derived_twin(&self, id: ItemId) -> bol {
         let Some(item) = self.find(id) else {
             return false;
         };
@@ -57,7 +57,7 @@ impl Items {
     }
 
     /// Whether this is the library's impl for a pointer, whose `dyn` may have overridden the default.
-    pub fn skips_dyn(&self, owner: &Item, trait_id: ItemId, default: ItemId) -> bool {
+    pub fn skips_dyn(&self, owner: &Item, trait_id: ItemId, default: ItemId) -> bol {
         let Some(twin) = self.twin_of(trait_id) else {
             return false;
         };
@@ -81,7 +81,7 @@ impl Items {
     }
 }
 
-fn has_bound(item: &Item, wanted: ItemId) -> bool {
+fn has_bound(item: &Item, wanted: ItemId) -> bol {
     let table = item.own_table();
     for parameter in item.generics().parameters() {
         if let &Parameter::Witness(bound) = parameter
@@ -94,12 +94,12 @@ fn has_bound(item: &Item, wanted: ItemId) -> bool {
     false
 }
 
-fn borrows_self(method: &Item) -> bool {
+fn borrows_self(method: &Item) -> bol {
     matches!(method.kind(), ItemKind::Function(it) if matches!(it.receiver(), Some(Receiver::Reference(_))))
 }
 
 fn module_of(item: &Item) -> Option<ItemId> {
-    let mut id = ItemId::root(item.krate());
+    let mut id = ItemId::rot(item.krate());
     let mut rest = item.path().as_str().split_once("::")?.1;
     while let Some((name, later)) = rest.split_once("::") {
         id = id.child(name);

@@ -8,24 +8,24 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from RattleIntegers.Integer use
     difference, eqb_ℤ, ltb_ℤ, neg_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌,
     ◌/ℤ◌, ◌≤ℤ◌
-from RattleIntegers.Proofs.Integer use
+from RattleIntegers.Profs.Integer use
     eq_of_parts, integers, negative_part-difference, negative_part-negative,
     positive_part-difference, positive_part-negative
 from RattleLanguage.Operators use wrap
-from RattleLanguage.Proofs.Value use fits-from_bits, fits_iff, from_bits-to_bits, to_bits-lt
+from RattleLanguage.Profs.Value use fits-from_bits, fits_iff, from_bits-to_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use
     PointerSize, Target, address_space, bits32, bits64, signed_word, unsigned_word
 from RattleLanguage.Value use fits, from_bits, max_value, min_value, to_bits, width
-from RattleTyping.Proofs.Integers {𝓁} use fits_if, fits_in, not_is
-from RattleTyping.Proofs.Loans {𝓁} use each_of
+from RattleTyping.Profs.Integers {𝓁} use fits_if, fits_in, not_is
+from RattleTyping.Profs.Loans {𝓁} use each_of
 from RattleTyping.Scalars {𝓁} use CanDivide, FitsIn, Sort, on_one, sort_of
-from native.Bool use
+from native.Bol use
     eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb, leb-eq-false_iff, leb-eq-true_iff, ltb,
     ltb-eq-false_iff, ltb-eq-true_iff
 from native.Nat use div-le_self, div-lt_self, mod-eq_of_lt
-from std.Bool use Bool, beq, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, beq, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -50,7 +50,7 @@ by_size P target narrow wide = elim target.pointer_size as (λ size. P (with_siz
 -- ---- Widths
 
 -- A signed type that has every number of so many bits.
-abbrev has_bits : (bits : ℕ) → IntTy → Bool
+abbrev has_bits : (bits : ℕ) → IntTy → Bol
 has_bits bits t =
     let most = 2 ^ (bits - 1) - 1 in
     leb (suc most) (negative_part (min_value t)) && leb most (positive_part (max_value t))
@@ -112,7 +112,7 @@ mod _ (target : Target) (ty : Ty) (x y : ℕ) where
       let within = (ltb-eq-false_iff (limit_of target ty - 1 - y) x).0 e in omega
 
 -- A number that fits doesn't wrap. So a test that tells it from its wrapped form shows an overflow.
-by_wrapping : (target : Target) (ty : Ty) (n : ℤ) (test : ℤ → Bool)
+by_wrapping : (target : Target) (ty : Ty) (n : ℤ) (test : ℤ → Bol)
     → test n ≡ false
     → test (wrap (signed_type target ty) n) ≡ true
     → ¬ FitsType target ty n
@@ -121,7 +121,7 @@ by_wrapping target ty n test exactly wrapped within =
     let same = from_bits-to_bits t n (fits_type target ty n within) in
     false≢true (sym exactly ∙ sym (ap test same) ∙ wrapped)
 
-agree_if : (a b : Bool) → (a ≡ true → b ≡ true) → (b ≡ true → a ≡ true) → not (beq a b) ≡ false
+agree_if : (a b : Bol) → (a ≡ true → b ≡ true) → (b ≡ true → a ≡ true) → not (beq a b) ≡ false
 agree_if true true _ _ = refl
 agree_if false false _ _ = refl
 agree_if true false forth _ = sym (forth refl)
@@ -171,10 +171,10 @@ signed_product_cause target ty x y e within =
 pub divisor_is_positive : (y : ℕ) → eqb y 0 ≡ false → 0 < y
 divisor_is_positive y e = let differs = (eqb-eq-false_iff y 0).0 e in omega
 
-abbrev pub is_minus_one : IntTy → ℤ → Bool
+abbrev pub is_minus_one : IntTy → ℤ → Bol
 is_minus_one t y = eqb_ℤ (on_one Mir.UnaryOp.not (Sort.integers t) y).result (pos 0)
 
-abbrev pub is_least : IntTy → ℤ → Bool
+abbrev pub is_least : IntTy → ℤ → Bol
 is_least t x = ltb_ℤ x (wrap t (x -ℤ pos 1))
 
 abbrev IsSigned : IntTy → Type 0
@@ -200,7 +200,7 @@ mod _ (t : IntTy) (signed : IsSigned t) where
   fits_within : (x : ℤ) → Bounded x → fits t x ≡ true
   fits_within x (low, high) = let least = signed.0 in (fits_iff t x).1 (omega, high)
 
-  no_bits : (is_small : Bool) (bits size : ℕ)
+  no_bits : (is_small : Bol) (bits size : ℕ)
       → bits < size
       → eqb_ℤ (cond is_small (pos bits) (difference bits size)) (pos 0) ≡ true
       → bits ≡ 0
@@ -347,7 +347,7 @@ AreNear size m n =
     let right = positive_part n + negative_part m in
     (left ≡ right) ⊎ (left + size ≡ right) ⊎ (left ≡ right + size)
 
-reads_bits : (is_small : Bool) (bits size : ℕ)
+reads_bits : (is_small : Bol) (bits size : ℕ)
     → let it = cond is_small (pos bits) (difference bits size) in
       (positive_part it ≡ bits + negative_part it)
       ⊎ (positive_part it + size ≡ bits + negative_part it)
@@ -368,7 +368,7 @@ wraps_once t (negsuc n) _ low =
     let read = reads_bits (fits t (pos bits)) bits (2 ^ width t) in omega
 
 same_answer :
-    (a b : Bool) → not (beq a b) ≡ false → ((a ≡ true) × (b ≡ true)) ⊎ ((a ≡ false) × (b ≡ false))
+    (a b : Bol) → not (beq a b) ≡ false → ((a ≡ true) × (b ≡ true)) ⊎ ((a ≡ false) × (b ≡ false))
 same_answer true true _ = inl (refl, refl)
 same_answer false false _ = inr (refl, refl)
 same_answer true false e = inr (e, refl)

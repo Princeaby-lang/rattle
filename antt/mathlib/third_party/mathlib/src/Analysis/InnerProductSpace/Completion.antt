@@ -101,7 +101,7 @@ pub mod UniformSpace where
         to_compl
     unfoldable pub from mathlib.Topology.UniformSpace.Completion.UniformSpace.Completion use coded
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous
 
   pub mod Continuous where
@@ -203,7 +203,7 @@ pub mod UniformSpace where
             (IsDenseInducing.prod_map (IsDenseInducing-coe {α = E}) (IsDenseInducing-coe {α = E}))
             mathlib.Analysis.InnerProductSpace.Continuous.continuous-inner (a, b)
 
-      pub continuous-inner : Root.Continuous (Function.uncurry (inner 𝕜 {E = Completion E}))
+      pub continuous-inner : Rot.Continuous (Function.uncurry (inner 𝕜 {E = Completion E}))
       unfolding DFunLike.coe Function.curry Function.uncurry LinearMap.mk₂'ₛₗ
           LinearMap.to_add_monoid_hom coded to_compl innerₛₗ inner
       continuous-inner =
@@ -223,11 +223,11 @@ pub mod UniformSpace where
       pub inner {ℓ κ μ} :
           {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
           ⦃gE : SeminormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ {α : Type μ} ⦃cα : Coded α⦄
-          ⦃tα : TopologicalSpace α⦄ {f g : α → Completion E} (hf : Root.Continuous f)
-          (hg : Root.Continuous g)
-          → Root.Continuous λ (x : α). ⟪ f x ， g x ⟫_⟨ 𝕜 ⟩
+          ⦃tα : TopologicalSpace α⦄ {f g : α → Completion E} (hf : Rot.Continuous f)
+          (hg : Rot.Continuous g)
+          → Rot.Continuous λ (x : α). ⟪ f x ， g x ⟫_⟨ 𝕜 ⟩
       unfolding Function.uncurry
-      inner hf hg = Root.Continuous.comp continuous-inner (Root.Continuous.prod_mk hf hg)
+      inner hf hg = Rot.Continuous.comp continuous-inner (Rot.Continuous.prod_mk hf hg)
 
     instance abbrev pub inner_product_space {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
@@ -240,17 +240,17 @@ pub mod UniformSpace where
           unfold inner norm in
           λ x.
             induction_on x
-              (IsClosed.eq (Root.Continuous.fun-pow (Root.Continuous.norm Root.Continuous.id') 2) (
-                Root.Continuous.comp' RcLike.Continuous-re (
-                  UniformSpace.Completion.Continuous.inner Root.Continuous.id'
-                    Root.Continuous.id')))
+              (IsClosed.eq (Rot.Continuous.fun-pow (Rot.Continuous.norm Rot.Continuous.id') 2) (
+                Rot.Continuous.comp' RcLike.Continuous-re (
+                  UniformSpace.Completion.Continuous.inner Rot.Continuous.id'
+                    Rot.Continuous.id')))
               λ _. in_eq (rw (norm-coe, inner-coe, inner_self_eq-norm-sq));
       conj_inner_symm' =
           unfold inner in
           λ x y.
             induction_on₂ x y
               (IsClosed.eq
-                (Root.Continuous.comp' RcLike.Continuous-conj
+                (Rot.Continuous.comp' RcLike.Continuous-conj
                   (UniformSpace.Completion.Continuous.inner continuous-snd continuous-fst))
                 (UniformSpace.Completion.Continuous.inner continuous-fst continuous-snd))
               λ a b. in_eq (rw (inner-coe b a, inner-conj_symm, inner-coe));
@@ -260,15 +260,15 @@ pub mod UniformSpace where
             induction_on₃ x y z
               (IsClosed.eq
                 (UniformSpace.Completion.Continuous.inner
-                  (Root.Continuous.comp' continuous-add
-                    (Root.Continuous.prod_mk continuous-fst (Root.Continuous.fst continuous-snd)))
-                  (Root.Continuous.snd continuous-snd))
-                (Root.Continuous.comp' continuous-add (
-                  Root.Continuous.prod_mk
+                  (Rot.Continuous.comp' continuous-add
+                    (Rot.Continuous.prod_mk continuous-fst (Rot.Continuous.fst continuous-snd)))
+                  (Rot.Continuous.snd continuous-snd))
+                (Rot.Continuous.comp' continuous-add (
+                  Rot.Continuous.prod_mk
                     (UniformSpace.Completion.Continuous.inner continuous-fst
-                      (Root.Continuous.snd continuous-snd))
-                    (UniformSpace.Completion.Continuous.inner (Root.Continuous.fst continuous-snd)
-                      (Root.Continuous.snd continuous-snd)))))
+                      (Rot.Continuous.snd continuous-snd))
+                    (UniformSpace.Completion.Continuous.inner (Rot.Continuous.fst continuous-snd)
+                      (Rot.Continuous.snd continuous-snd)))))
               λ _ _ _. in_eq (simp (← coe-add, inner-coe, inner-add_left {𝕜 = 𝕜} {E = E}) refl);
       smul_left' =
           unfold law in
@@ -276,8 +276,8 @@ pub mod UniformSpace where
             induction_on₂ {p = λ a b. ⟪ c • a ， b ⟫_⟨ 𝕜 ⟩ ≡ᵖ ⟦ conj 𝕜 ⟧ c * ⟪ a ， b ⟫_⟨ 𝕜 ⟩} x y
               (IsClosed.eq
                 (UniformSpace.Completion.Continuous.inner
-                  (Root.Continuous.const-smul continuous-fst c) continuous-snd)
-                (Root.Continuous.comp' (continuous-const-mul _)
+                  (Rot.Continuous.const-smul continuous-fst c) continuous-snd)
+                (Rot.Continuous.comp' (continuous-const-mul _)
                   (UniformSpace.Completion.Continuous.inner continuous-fst continuous-snd)))
               λ _ _. in_eq (simp (← coe-smul, inner-coe, inner-smul_left {𝕜 = 𝕜} {E = E}));
     }

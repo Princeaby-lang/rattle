@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import X86User.Machine.Entry
-import X86.Proofs.Monad
+import X86.Profs.Monad
 
 /-! Fetching a whole instruction: what the cycle becomes once every byte has been answered. -/
 namespace X86.User.Runner
@@ -128,7 +128,7 @@ theorem cycle_leads {host : UserConfig} {cpu} {r : Regs} {i bytes}
   have shadow : r.interruptShadow = .none := congrArg (·.interruptShadow) settled
   have touched : r.trapPending = false := by rw [Regs.trapPending, settled]; rfl
   have active : r.efer.lma = true := by have := mode.longMode; simp_all
-  have long : r.mode = .long64 := by rw [Regs.mode, mode.cr0, active, size, Bool.and_comm]; rfl
+  have long : r.mode = .long64 := by rw [Regs.mode, mode.cr0, active, size, Bol.and_comm]; rfl
   have untagged : r.efer.uaie = false := by have := mode.noPointerMasking; simp_all
   have vip : virtualInterruptDue r = false := by
     have := mode.noExtensions
@@ -147,7 +147,7 @@ theorem cycle_leads {host : UserConfig} {cpu} {r : Regs} {i bytes}
     split
     · rfl
     next h =>
-      simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at h
+      simp only [Bol.or_eq_true, not_or, Bol.not_eq_true] at h
       have : i.stepTrap r ⟨cpu, r⟩ x.2 = .ret (false, x.2) := by
         simp only [Instr.stepTrap, bind, regs, Prog.bind]
         simp only [h.1, h.2]
@@ -159,7 +159,7 @@ theorem cycle_leads {host : UserConfig} {cpu} {r : Regs} {i bytes}
     unfold advanced
     split
     · rw [← shadow]
-    next rf => rw [← shadow, ← Bool.eq_false_iff.2 rf]
+    next rf => rw [← shadow, ← Bol.eq_false_iff.2 rf]
   have wide (v : Bits 64) : Regs.addressWidth { r with rip := v } =
       .b64 := if_pos (beq_iff_eq.2 long)
   have watch (v : Bits 64) :

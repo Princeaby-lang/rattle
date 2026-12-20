@@ -7,7 +7,7 @@ use crate::cmp::blocks::{self, LEAST, NEAR};
 use crate::cmp::{Ordering, are_equal};
 use crate::marker::Unconditional;
 use crate::slice::RefSlice;
-use crate::third_party::bisection::loops;
+use crate::third_party::bisection::lops;
 
 impl<'a, T> RefSlice<'a, T> {
     pub fn binary_search(self, item: &T) -> Result<usize, usize>
@@ -21,7 +21,7 @@ impl<'a, T> RefSlice<'a, T> {
             → specs.search.Finds (λ x. T-Ord.cmp x item.now) self.now result
         }
     {
-        loops::binary_search(self, item)
+        lops::binary_search(self, item)
     }
 
     pub fn binary_search_by<F>(self, compare: F) -> Result<usize, usize>
@@ -37,7 +37,7 @@ impl<'a, T> RefSlice<'a, T> {
             → specs.search.Finds order self.now result
         }
     {
-        loops::binary_search_by(self, compare)
+        lops::binary_search_by(self, compare)
     }
 
     pub fn binary_search_by_key<K, F>(self, key: &K, key_of: F) -> Result<usize, usize>
@@ -54,24 +54,24 @@ impl<'a, T> RefSlice<'a, T> {
             → specs.search.Finds (λ x. K-Ord.cmp (part x) key.now) self.now result
         }
     {
-        loops::binary_search_by_key(self, key, key_of)
+        lops::binary_search_by_key(self, key, key_of)
     }
 
     pub fn partition_point<P>(self, predicate: P) -> usize
     where
-        P: FnMut(&T) -> bool + Unconditional + Drop,
+        P: FnMut(&T) -> bol + Unconditional + Drop,
         ensures in_bounds { result ≤ length self.now }
         ensures splits {
-            (test : T → Bool)
+            (test : T → Bol)
             → specs.search.Computes P-FnMut.post predicate test
             → specs.search.IsPartitioned test self.now
             → specs.search.SplitsAt test self.now result
         }
     {
-        loops::partition_point(self, predicate)
+        lops::partition_point(self, predicate)
     }
 
-    pub fn is_sorted(self) -> bool
+    pub fn is_sorted(self) -> bol
     where
         T: PartialOrd,
         ensures {
@@ -91,7 +91,7 @@ impl<'a, T> RefSlice<'a, T> {
     }
 
     #[inline]
-    pub fn contains(self, item: &T) -> bool
+    pub fn contains(self, item: &T) -> bol
     where
         T: PartialEq,
         ensures { (result ≡ true) ↔ specs.search.HasAny (λ x. T-PartialEq.eq x item.now) self.now }
@@ -110,7 +110,7 @@ impl<'a, T> RefSlice<'a, T> {
         false
     }
 
-    pub fn starts_with(self, needle: &[T]) -> bool
+    pub fn starts_with(self, needle: &[T]) -> bol
     where
         T: PartialEq,
         ensures fits { result ≡ true → length needle.now ≤ length self.now }
@@ -124,7 +124,7 @@ impl<'a, T> RefSlice<'a, T> {
         are_equal(needle, front)
     }
 
-    pub fn ends_with(self, needle: &[T]) -> bool
+    pub fn ends_with(self, needle: &[T]) -> bol
     where
         T: PartialEq,
         ensures fits { result ≡ true → length needle.now ≤ length self.now }

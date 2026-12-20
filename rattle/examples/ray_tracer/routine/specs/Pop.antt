@@ -17,13 +17,13 @@ from Rattle.routine.specs.Memory use closed, joins, put-same, reads_lanes, write
 from Rattle.routine.specs.Registers use At, During, Expects, Turn, drops_out, field, if_not, if_so
 use Rattle.routine.specs.Vectors as V
 from Rattle.routine.specs.Vectors use Has, word
-from RattleAssembly.Proofs.Lanes use lane-lt
-from RattleAssembly.Proofs.Running use Contents, run, within
+from RattleAssembly.Profs.Lanes use lane-lt
+from RattleAssembly.Profs.Running use Contents, run, within
 from RattleAssembly.Scalar use ones, trailing_zeros
 from RattleAssembly.State use Registers, r10, r11, r14, r15, r9, rax, rbp, rbx, size32
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ {it : Turn} where
@@ -43,10 +43,10 @@ mod _ {it : Turn} where
               goal.later _ _ (fixed, points.next, closed shows,
                 joins points.has_queues kind it.r (omega only (size, points.own)))))))
 
-  takes : {w : Words} {s : Registers} {c : Contents} (depth k live soonest : ℕ)
+  takes : {w : Words} {s : Registers} {c : Contents} (depth k live sonest : ℕ)
       → let place = (k + PARTS * w (NODES + depth)) % 2 ^ 32 in
         let link = cond (eqb live 0) 7 (link_at it.run.call place % 2 ^ 32) in
-        let taken = put PLACE place (put (KEYS + LANES * depth + k) DEAD (put TIME soonest w)) in
+        let taken = put PLACE place (put (KEYS + LANES * depth + k) DEAD (put TIME sonest w)) in
         Expects it (
           cond
             (ltb place (LANES * length it.run.call.tables.links))
@@ -56,9 +56,9 @@ mod _ {it : Turn} where
         → depth ≤ 16 × (s.general rbp ≡ depth) × (s.general r15 ≡ s.general rbx + 4 * LANES * depth)
         → k < LANES × (s.general rax ≡ k)
         → s.general r14 ≡ live
-        → word 0 (s.vector 1) ≡ soonest
+        → word 0 (s.vector 1) ≡ sonest
         → At it Code.TAKE s c
-  takes {w} {s} {c} depth k live _ goal (fixed, points, shows) frame which left soon =
+  takes {w} {s} {c} depth k live _ goal (fixed, points, shows) frame which left son =
       let place = (k + PARTS * w (NODES + depth)) % 2 ^ 32 in
       let is_inside = ltb place (LANES * length it.run.call.tables.links) in
       let node = c 1 (WORDS * it.r + (NODES + depth)) in
@@ -90,7 +90,7 @@ mod _ {it : Turn} where
                                   (writes
                                     (writes
                                       (writes shows TIME
-                                        (omega only (soon, lane-lt size32 0 (s.vector 1))))
+                                        (omega only (son, lane-lt size32 0 (s.vector 1))))
                                       (KEYS + LANES * depth + k) (omega only (frame, which)))
                                     PLACE (omega only is))
                                   DEPTH (omega, grind_qf only (frame.0, frame.1, left)))
@@ -110,7 +110,7 @@ mod _ {it : Turn} where
       let is_least = λ (k : ℕ). eqb (least keys) (keys k) in
       let all = reads_lanes shows (KEYS + LANES * depth) (omega only frame) in
       let half = V.lower all (V.swapped all 0x4e) in
-      let four = V.choose half (V.lower half (V.swapped half 0xb1)) in
+      let four = V.chose half (V.lower half (V.swapped half 0xb1)) in
       let two = V.lower four (V.shuffled four 0x4e) in
       let one = V.also (V.lower two (V.shuffled two 0xb1)) (all_least keys) in
       run (

@@ -9,7 +9,7 @@ use mir::{Body, Function, List, Local, Operand, Preorder, Rvalue, Statement, Ty}
 use std::collections::HashSet;
 
 /// Whether an address that it is given goes on to a call, or into memory.
-pub fn hands_on(function: &Function<'_>) -> bool {
+pub fn hands_on(function: &Function<'_>) -> bol {
     let mut lent = addresses(function.parameters.clone());
     let mut walk = Preorder::new(function.body.clone(), ());
     while let Some(statement) = &walk.next_untagged() {
@@ -36,7 +36,7 @@ fn addresses(parameters: List<'_, Ty>) -> HashSet<Local> {
     lent
 }
 
-fn keeps(value: &Rvalue<'_>, lent: &HashSet<Local>) -> bool {
+fn keeps(value: &Rvalue<'_>, lent: &HashSet<Local>) -> bol {
     match value {
         Rvalue::Operand(it) | Rvalue::Cast(_, _, it) | Rvalue::Extract(it, _, _) => {
             is_lent(*it, lent)
@@ -49,7 +49,7 @@ fn keeps(value: &Rvalue<'_>, lent: &HashSet<Local>) -> bool {
     }
 }
 
-fn has_lent(operands: List<'_, Operand>, lent: &HashSet<Local>) -> bool {
+fn has_lent(operands: List<'_, Operand>, lent: &HashSet<Local>) -> bol {
     for operand in operands {
         if is_lent(operand, lent) {
             return true;
@@ -58,12 +58,12 @@ fn has_lent(operands: List<'_, Operand>, lent: &HashSet<Local>) -> bool {
     false
 }
 
-fn is_lent(operand: Operand, lent: &HashSet<Local>) -> bool {
+fn is_lent(operand: Operand, lent: &HashSet<Local>) -> bol {
     matches!(operand, Operand::Copy(local) if lent.contains(&local))
 }
 
 /// Whether the body never names the first local, as a method that has no use for its receiver.
-pub fn ignores_first(body: Body<'_>) -> bool {
+pub fn ignores_first(body: Body<'_>) -> bol {
     let (mut walk, mut named) = (Preorder::new(body, ()), Table::new());
     while let Some(statement) = &walk.next_untagged() {
         add_mentions(statement, &mut named);

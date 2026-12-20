@@ -21,14 +21,14 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Body, FunctionId, Ty, acquire_release, u64, ◌⨾◌
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use Declarations, scalar
-from RattleLanguage.Value use Pointer, Value, bool, from_bits, int, ptr
+from RattleLanguage.Value use Pointer, Value, bol, from_bits, int, ptr
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use
+from RattleTrees.Profs.Tree use
     again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, step-bind, trigger-bind
 from RattleTrees.Tree use Tree, iterate, node, pure, step, trigger, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use cond, false, not, true
+from native.Bol use eqb
+from std.Bol use cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -41,7 +41,7 @@ abbrev pub decode : Bytes → Option Value
 decode bytes = bind (read_number little_endian 8 bytes) λ bits. some (int u64 (from_bits u64 bits))
 
 abbrev pub types : List Ty
-types = [ Mir.raw_pointer, Mir.int u64, Mir.bool ]
+types = [ Mir.raw_pointer, Mir.int u64, Mir.bol ]
 
 pub decodes : (bytes : Bytes) (n : ℕ)
     → n < 2 ^ 64
@@ -79,17 +79,17 @@ mod _ (declarations : Declarations) (other : FunctionId) where
   abbrev pub finally : Flow → Computation
   finally flow = or_fault (returned_value context (Mir.int u64) flow)
 
-  abbrev after_loop : Flow → Computation
-  after_loop flow = and_then (run_body context types Mir.skip) flow >>= finally
+  abbrev after_lop : Flow → Computation
+  after_lop flow = and_then (run_body context types Mir.skip) flow >>= finally
 
   abbrev iteration : Locals → Tree (Op ⊕ Call) (Locals ⊎ Flow)
   iteration locals = run_body context types once locals >>= λ flow. pure (after_iteration flow)
 
   abbrev pub head : Locals → Computation
-  head locals = iterate iteration locals >>= after_loop
+  head locals = iterate iteration locals >>= after_lop
 
   abbrev after_once : Flow → Computation
-  after_once flow = again iteration (after_iteration flow) >>= after_loop
+  after_once flow = again iteration (after_iteration flow) >>= after_lop
 
   abbrev after_branch : Flow → Computation
   after_branch flow = and_then (run_body context types Mir.skip) flow >>= after_once
@@ -154,8 +154,8 @@ mod _ (declarations : Declarations) (other : FunctionId) where
             (op (inl (on_world (atomic acquire_release atomic_load pointer 8))) (acquired locals))
     acquires =
         let unrolled : head locals ≡ (run_body context types once locals >>= after_once) =
-          ap (λ it. it >>= after_loop) (iterate_unfold iteration locals)
-          ∙ bind_assoc (iteration locals) (again iteration) after_loop
+          ap (λ it. it >>= after_lop) (iterate_unfold iteration locals)
+          ∙ bind_assoc (iteration locals) (again iteration) after_lop
           ∙ bind_assoc (run_body context types once locals) _ _
           ∙ ap (λ it. run_body context types once locals >>= it)
               (fun_ext λ flow. pure-bind (after_iteration flow) _) in
@@ -167,7 +167,7 @@ mod _ (declarations : Declarations) (other : FunctionId) where
 
     mod _ (n : ℕ) (fits : n < 2 ^ 64) where
       abbrev pub tested : Locals
-      tested = update (update locals 1 (word n)) 2 (bool (not (eqb n 0)))
+      tested = update (update locals 1 (word n)) 2 (bol (not (eqb n 0)))
 
       is_load :
           evaluate context tested (Mir.load (Mir.deref (Mir.copy 0) (Mir.int u64)))
@@ -179,7 +179,7 @@ mod _ (declarations : Declarations) (other : FunctionId) where
           ≡ (run_body context types branch tested >>= after_once)
       compares =
           let first = update locals 1 (word n) in
-          let flag = bool (not (eqb n 0)) in
+          let flag = bol (not (eqb n 0)) in
           let same : eqb (n + 0) (0 + 0) ≡ eqb n 0 = grind_qf in
           assigns context types locals after_once compare 1 _ (word n) refl (is_word n fits)
           ∙ (rw (is_word n fits, same)
@@ -206,7 +206,7 @@ mod _ (declarations : Declarations) (other : FunctionId) where
               is_zero
           ∙ pure-bind (normally tested) after_branch
           ∙ pure-bind (normally tested) after_once
-          ∙ step-bind (iterate iteration tested) after_loop
+          ∙ step-bind (iterate iteration tested) after_lop
 
       pub loads :
           eqb n 0 ≡ false
@@ -245,7 +245,7 @@ mod _ (declarations : Declarations) (other : FunctionId) where
       ∙ returns_value context types (update locals 1 value) after_branch Mir.skip (Mir.copy 1) value
           refl
       ∙ pure-bind (returning value) after_once
-      ∙ pure-bind (returning value) after_loop
+      ∙ pure-bind (returning value) after_lop
       ∙ pure-bind (returning value) finally
       ∙ ap (λ b. or_fault (only_if b value)) is_typed
 

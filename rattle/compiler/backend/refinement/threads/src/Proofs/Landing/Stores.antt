@@ -8,14 +8,14 @@ from RattleLanguage.Value use BlockId
 from RattleMachine.History use Location, Message
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Patch, patched
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Landing.Facts use
     Has, either_true, never_both, none_or_some, not_both, patched_at, patched_off, same_or_not,
     same_some, true_or_false
-from RattleThreads.Proofs.Landing.Invariant use
+from RattleThreads.Profs.Landing.Invariant use
     AnyPuts, Bars, Final, HasWritten, IsCoherent, IsSettled, Release, Scene, UnlistedPuts, Unseen,
     final_of_equal, final_of_same, written_is_unsettled
-from RattleThreads.Proofs.Landing.Views use listed_puts, write_bars, write_is_alone
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from RattleThreads.Profs.Landing.Views use listed_puts, write_bars, write_is_alone
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -57,8 +57,8 @@ mod _ (scene : Scene) (holds : IsCoherent scene) where
               | inr (is_atomic, (it, listed, by, when)) ↦
                   inr (is_atomic, (it, to_listed _ _ listed, by, when))
             ];
-        loose_alone = λ id other due theirs address a b one two.
-            elim (holds.loose_alone id other due theirs address a b (from_puts _ _ _ _ one)
+        lose_alone = λ id other due theirs address a b one two.
+            elim (holds.lose_alone id other due theirs address a b (from_puts _ _ _ _ one)
               (from_puts _ _ _ _ two)) [
                 | inl same ↦ inl same
                 | inr firm ↦ inr (firm.0, to_firm _ _ _ firm.1)
@@ -122,7 +122,7 @@ mod _ (scene : Scene) (holds : IsCoherent scene) where
       | inr poked ↦ inr (poked.1, poked.0)
     ];
     guarded = holds.guarded;
-    loose_alone = holds.loose_alone;
+    lose_alone = holds.lose_alone;
     held = holds.held;
     held_apart = holds.held_apart;
     held_calm = holds.held_calm;
@@ -228,9 +228,9 @@ mod _ (scene : Scene) (holds : IsCoherent scene) (id : ThreadId) (due : ℕ) (pa
               subst⁻¹ (λ it. Bars scene.known it theirs new) own
                 (write_bars scene holds id theirs address new (wrote address n _ found placed) has))
         ];
-        loose_alone = λ one two first second address a b. elim [
+        lose_alone = λ one two first second address a b. elim [
           | inl mine ↦ elim [
-            | inl theirs ↦ holds.loose_alone one two first second address a b mine theirs
+            | inl theirs ↦ holds.lose_alone one two first second address a b mine theirs
             | inr (own, _, found) ↦ inl (own ∙ sym (calm _ _ _ _ _ found mine))
           ]
           | inr (own, _, found) ↦ elim [
@@ -314,10 +314,10 @@ final_drained {last} due n Rest (inl (latest, puts, is_last)) _ is_first from to
           ]
     ]
 
-abbrev pub Remains : (due : ℕ) (stays : Bool) (other : ℕ) → Type 0
+abbrev pub Remains : (due : ℕ) (stays : Bol) (other : ℕ) → Type 0
 Remains due stays other = other ≡ due → stays ≡ true
 
-abbrev pub after_draining : Scene → (due : ℕ) → Patch → (stays publishes : Bool) → Scene
+abbrev pub after_draining : Scene → (due : ℕ) → Patch → (stays publishes : Bol) → Scene
 after_draining scene due patch stays publishes = record scene {
   known.landed =
       λ number. scene.known.landed number || publishes && scene.known.released due number;
@@ -332,7 +332,7 @@ after_draining scene due patch stays publishes = record scene {
 }
 
 mod _ (scene : Scene) (holds : IsCoherent scene) (id : ThreadId) (due : ℕ) (patch : Patch)
-    (stays publishes : Bool)
+    (stays publishes : Bol)
     (is_buffered : (address n : ℕ) → patch address ≡ some n → scene.Puts id due address n)
     (is_all : (other : ThreadId) (theirs address n : ℕ)
       → scene.Puts other theirs address n
@@ -473,8 +473,8 @@ mod _ (scene : Scene) (holds : IsCoherent scene) (id : ThreadId) (due : ℕ) (pa
           | inr (is_atomic, (it, listed, by, when)) ↦ inr (is_atomic, (it,
               (listed, λ same. omega (later (if_listed _ it listed same))), by, when))
         ];
-    loose_alone = λ one two first second address a b mine theirs.
-        elim (holds.loose_alone one two first second address a b mine.0 theirs.0) [
+    lose_alone = λ one two first second address a b mine theirs.
+        elim (holds.lose_alone one two first second address a b mine.0 theirs.0) [
           | inl same ↦ inl same
           | inr firm ↦ inr (firm.0, (firm.1, mine.1))
         ];

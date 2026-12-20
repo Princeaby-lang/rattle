@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A plug-in's root is a library whose modules come from code and not from a folder ([`crate::plugin`]). The host lists
-//! the root in the project like any library, and for each module the plug-in states what a file would. So what holds for a
+//! A plug-in's rot is a library whose modules come from code and not from a folder ([`crate::plugin`]). The host lists
+//! the rot in the project like any library, and for each module the plug-in states what a file would. So what holds for a
 //! file's module holds for a plug-in's, by the same code: who may name it, what it may name, what its `mod` lines do, and
 //! where its messages point.
 
@@ -38,32 +38,32 @@ use Made::{Built, File, Nothing, Passes, Text, Uses};
 
 /// One module of a plug-in: its name; its children, each with whether it is `pub`, or `None` to have its `mod` lines read; and
 /// what it is made of.
-type Says = (&'static str, Option<&'static [(&'static str, bool)]>, Made);
+type Says = (&'static str, Option<&'static [(&'static str, bol)]>, Made);
 
 /// A plug-in that says what it is given to say, and notes the modules that it is asked for.
 struct Stated {
-    root: &'static str,
+    rot: &'static str,
     says: &'static [Says],
     asked: crate::tests::cells::RefCell<Vec<String>>,
 }
 
 impl Stated {
-    fn new(root: &'static str, says: &'static [Says]) -> Arc<Stated> {
+    fn new(rot: &'static str, says: &'static [Says]) -> Arc<Stated> {
         let asked = Default::default();
-        Arc::new(Stated { root, says, asked })
+        Arc::new(Stated { rot, says, asked })
     }
 }
 
 impl Plugin for Stated {
-    fn root(&self) -> &str {
-        self.root
+    fn rot(&self) -> &str {
+        self.rot
     }
     fn describe(&self) -> String {
         "a plug-in that states a tree".into()
     }
     fn children(&self, name: &str) -> Option<Vec<Child>> {
         let (_, children, _) = self.says.iter().find(|(module, ..)| *module == name)?;
-        let child = |(name, public): &(&str, bool)| Child {
+        let child = |(name, public): &(&str, bol)| Child {
             name: name.to_string(),
             public: *public,
         };
@@ -171,35 +171,35 @@ fn wrong(c: &LibraryChecked, name: &str) -> String {
     (m.stopped.as_ref().or_else(of_a_declaration)).map_or(String::new(), |e| e.message.finding())
 }
 
-/// For each of `roots`, what is wrong with it when it is checked with the plug-ins `trees`, each given by its root and what it
+/// For each of `rots`, what is wrong with it when it is checked with the plug-ins `trees`, each given by its rot and what it
 /// says, beside the library modules `files`, which are held in memory.
 fn checked(
     trees: &'static [(&'static str, &'static [Says])],
     files: &'static [(&'static str, &'static str)],
-    roots: &'static [&'static str],
+    rots: &'static [&'static str],
 ) -> Vec<String> {
-    checked_and_told(trees, files, roots, wrong)
+    checked_and_told(trees, files, rots, wrong)
 }
 
-/// [`checked`], with what `told` tells of each of `roots`.
+/// [`checked`], with what `told` tells of each of `rots`.
 fn checked_and_told<T: Send + 'static>(
     trees: &'static [(&'static str, &'static [Says])],
     files: &'static [(&'static str, &'static str)],
-    roots: &'static [&'static str],
+    rots: &'static [&'static str],
     told: fn(&LibraryChecked, &str) -> T,
 ) -> Vec<T> {
     antt_terms::with_large_stack(move |stack| {
         let plugins = (trees.iter())
-            .map(|(root, says)| Stated::new(root, says) as Arc<dyn Plugin>)
+            .map(|(rot, says)| Stated::new(rot, says) as Arc<dyn Plugin>)
             .collect();
         let files = files.iter().map(|(n, s)| (n.to_string(), s.to_string()));
         let said: Vec<&[Says]> = trees.iter().map(|(_, says)| *says).collect();
         let inner = holding(Box::new(MemoryModules(Map::from_iter(files))), &said);
-        let plugins = Plugins::new(plugins).expect("one for each root");
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
-        let names: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
+        let plugins = Plugins::new(plugins).expect("one for each rot");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
+        let names: Vec<String> = rots.iter().map(|r| r.to_string()).collect();
         let c = check_modules(&names, &mut resolve, CheckOptions::on(stack)).expect("it opens");
-        roots.iter().map(|root| told(&c, root)).collect()
+        rots.iter().map(|rot| told(&c, rot)).collect()
     })
 }
 
@@ -212,7 +212,7 @@ fn given(parent: &str) -> String {
     )
 }
 
-/// `P` is a node with no text. `P.Hid` is private to it, and `P.A.Inner` to `P.A`. The plug-in makes `P.Loose`, and no parent
+/// `P` is a node with no text. `P.Hid` is private to it, and `P.A.Inner` to `P.A`. The plug-in makes `P.Lose`, and no parent
 /// states it.
 const P: &[Says] = &[
     (
@@ -238,7 +238,7 @@ const P: &[Says] = &[
         Some(&[]),
         Text("from P.A.Inner use t\nuse P.Hid as H\n\npub o : Type 1\no = t\n"),
     ),
-    ("P.Loose", Some(&[]), Text(T)),
+    ("P.Lose", Some(&[]), Text(T)),
     ("P.Passes", Some(&[]), Text("pub use P.Hid as H\n")),
     ("P.Clash", Some(&[("t", true)]), Text(T)),
     ("P.Clash.t", Some(&[]), Text("")),
@@ -355,12 +355,12 @@ fn a_plug_ins_module_is_named_by_the_rule_that_files_have() {
             ("M1", "from P.A use a\nfrom P.A.Open use o\n"),
             ("M2", "from P.Hid use t\n"),
             ("M3", "from P.A.Inner use t\n"),
-            ("M4", "from P.Loose use t\n"),
+            ("M4", "from P.Lose use t\n"),
             ("M5", "from P.Nope use t\n"),
             ("M6", "from P.A.Nope use syntax ⟦◌⟧\n"),
         ],
         &[
-            "M1", "P.A", "P.A.Open", "M2", "M3", "M4", "M5", "P.Loose", "P.Passes", "P.Clash", "M6",
+            "M1", "P.A", "P.A.Open", "M2", "M3", "M4", "M5", "P.Lose", "P.Passes", "P.Clash", "M6",
         ],
     );
     assert_eq!(said[..3], ["", "", ""]);
@@ -385,8 +385,8 @@ fn a_plug_ins_module_is_named_by_the_rule_that_files_have() {
     assert_eq!(
         said[5],
         format!(
-            "module `P.Loose`: `P` has no such child; {}",
-            no_text("Loose")
+            "module `P.Lose`: `P` has no such child; {}",
+            no_text("Lose")
         )
     );
     assert_eq!(
@@ -399,7 +399,7 @@ fn a_plug_ins_module_is_named_by_the_rule_that_files_have() {
     // (asked for by name, as a host asks)
     assert!(
         said[7].ends_with(&format!(
-            "module `P` has no child `Loose`, so `P.Loose` is no module: {}",
+            "module `P` has no child `Lose`, so `P.Lose` is no module: {}",
             given("P")
         )),
         "{}",
@@ -429,7 +429,7 @@ fn a_stated_import_of_a_plug_ins_module_is_held_to_the_tree() {
     const Q: &[Says] = &[
         ("Q", Some(&[("B", true), ("C", true), ("D", true)]), Nothing),
         ("Q.B", Some(&[]), Built(&["P.Hid"])),
-        ("Q.C", Some(&[]), Built(&["P.Loose"])),
+        ("Q.C", Some(&[]), Built(&["P.Lose"])),
         ("Q.D", None, Built(&["P.A"])),
     ];
     let said = checked(
@@ -448,7 +448,7 @@ fn a_stated_import_of_a_plug_ins_module_is_held_to_the_tree() {
     assert_eq!(
         said[3],
         format!(
-            "module `P.Loose`: module `P` has no child `Loose`, so it is no module: {}",
+            "module `P.Lose`: module `P` has no child `Lose`, so it is no module: {}",
             given("P")
         )
     );
@@ -493,7 +493,7 @@ fn the_mod_lines_of_a_plug_ins_text_declare_its_children() {
 /// wherever its text is wanted. It is not taken for a node without text, which has no names but its children. (A path to a child that the
 /// plug-in states goes by that statement, and reads no text on the way.)
 #[test]
-fn a_module_that_is_not_built_and_has_no_text_is_refused_for_good() {
+fn a_module_that_is_not_built_and_has_no_text_is_refused_for_god() {
     const W: &[Says] = &[
         ("W", Some(&[("Gone", true), ("Node", true)]), Nothing),
         // (its text is wanting: the resolver below holds none for it)
@@ -510,7 +510,7 @@ fn a_module_that_is_not_built_and_has_no_text_is_refused_for_good() {
             held.hold(kid, T, None);
         }
         let mut resolve =
-            WithPlugins::new(Box::new(held), plugins).expect("each root is a library");
+            WithPlugins::new(Box::new(held), plugins).expect("each rot is a library");
         assert!(resolve.read("W.Gone").is_err() && resolve.wants_its_text("W.Gone"));
         assert!(resolve.read("W.Node").is_err() && !resolve.wants_its_text("W.Node"));
         [
@@ -542,9 +542,9 @@ fn the_text_of_a_module_that_is_not_built_is_no_other_plug_ins() {
     ];
     let one = |says| Plugins::new(vec![Stated::new("N", says) as Arc<dyn Plugin>]).expect("one");
     let none = Box::new(MemoryModules(Map::default()));
-    let inner = WithPlugins::new(none, one(INNER)).expect("each root is a library");
+    let inner = WithPlugins::new(none, one(INNER)).expect("each rot is a library");
     let mut resolve =
-        WithPlugins::new(Box::new(inner), one(OUTER)).expect("each root is a library");
+        WithPlugins::new(Box::new(inner), one(OUTER)).expect("each rot is a library");
     let why = resolve.read("N.M").expect_err("no text");
     assert!(
         why.contains("(that resolver answered with a module of a plug-in of its own)"),
@@ -564,16 +564,16 @@ fn a_plug_ins_text_states_its_file() {
     let paths = antt_terms::with_large_stack(move |stack| {
         let plugins = Plugins::new(vec![Stated::new("F", F)]).expect("one");
         let inner = holding(Box::new(MemoryModules(Map::default())), &[F]);
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
-        let roots = ["F.In".to_string(), "F.Out".to_string()];
-        let c = check_modules(&roots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
-        roots.map(|root| c.module(&root).expect("reported").path.clone())
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
+        let rots = ["F.In".to_string(), "F.Out".to_string()];
+        let c = check_modules(&rots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
+        rots.map(|rot| c.module(&rot).expect("reported").path.clone())
     });
     assert_eq!(paths, [Some("/no/such/folder/In.antt".into()), None]);
 }
 
 /// The text of a plug-in's module is hashed with what the plug-in states of it. So where its header is read for a walk, no file is
-/// held to what was read: an editor would take the file for changed at every look.
+/// held to what was read: an editor would take the file for changed at every lok.
 #[test]
 fn the_header_of_a_plug_ins_text_is_held_to_no_file() {
     const N: &[Says] = &[
@@ -583,7 +583,7 @@ fn the_header_of_a_plug_ins_text_is_held_to_no_file() {
     let headers = antt_terms::with_large_stack(move |stack| {
         let plugins = Plugins::new(vec![Stated::new("N", N)]).expect("one");
         let inner = holding(Box::new(MemoryModules(Map::default())), &[N]);
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
         let opts = CheckOptions::on(stack);
         let c = crate::session::check_with("from N.Kid use t\n", "M", &mut resolve, opts);
         assert!(c.accepted(), "{:?}", c.stopped);
@@ -616,7 +616,7 @@ fn a_plug_in_is_asked_for_a_module_once() {
         let inner = holding(inner, &[P]);
         let plugin = Stated::new("P", P);
         let plugins = Plugins::new(vec![Arc::clone(&plugin) as Arc<dyn Plugin>]).expect("one");
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
         for _ in 0..3 {
             assert!(resolve.read("P.Hid").is_ok() && resolve.no_module("P.Hid").is_none());
             assert!(resolve.read("P").is_err() && resolve.no_module("P").is_some());
@@ -645,7 +645,7 @@ impl Drop for OnDisk {
 }
 
 /// What the children of `Sample` are, as a rule.
-const CHILDREN: &[(&str, bool)] = &[
+const CHILDREN: &[(&str, bol)] = &[
     ("Base", true),
     ("Far", true),
     ("Back", true),
@@ -679,7 +679,7 @@ const BELOW: [Says; 9] = [
 ];
 
 /// `Sample`, a node with no text that has the children `children`, and the modules below it.
-const fn sample(children: &'static [(&'static str, bool)]) -> [Says; 10] {
+const fn sample(children: &'static [(&'static str, bol)]) -> [Says; 10] {
     let [a, b, c, d, e, f, g, h, i] = BELOW;
     [
         ("Sample", Some(children), Nothing),
@@ -697,7 +697,7 @@ const fn sample(children: &'static [(&'static str, bool)]) -> [Says; 10] {
 
 const SAMPLE: &[Says] = &sample(CHILDREN);
 
-/// A second root, which declares `Sample` and `base`.
+/// A second rot, which declares `Sample` and `base`.
 const SECOND: &[Says] = &[
     ("Second", Some(&[("Ok", true), ("Hid", true)]), Nothing),
     ("Second.Ok", None, Built(&["Sample.Base", "base.Nat"])),
@@ -706,7 +706,7 @@ const SECOND: &[Says] = &[
 
 /// One module that a session held: its name, what is wrong with it, whether it came from the cache, and the library that
 /// its report states.
-type Held = (String, String, bool, Option<String>);
+type Held = (String, String, bol, Option<String>);
 
 fn of(all: &[Held], name: &str) -> Held {
     let found = all.iter().find(|m| m.0 == name);
@@ -755,7 +755,7 @@ impl OnDisk {
     }
 
     /// The project as the host lists it: with `Sample`, which declares `base`, and `Second`, which declares `Sample` and `base`. Each
-    /// library of `declaring` declares `Sample` too.
+    /// library of `declaring` declares `Sample` to.
     fn project(&self, declaring: &[&str]) -> Project {
         let mut project =
             Project::read(&self.0.join("antt-project.json")).expect("the project file");
@@ -775,13 +775,13 @@ impl OnDisk {
         project
     }
 
-    /// The modules `roots`, as a module of the library `library` writes them, checked in a session of that library over the one
+    /// The modules `rots`, as a module of the library `library` writes them, checked in a session of that library over the one
     /// cache, with `Sample` saying `says` and the libraries `declaring` declaring it: each module that the session held, and the
     /// plug-ins behind the run, each with its modules.
     fn check_under(
         &self,
         library: &'static str,
-        roots: &'static [&'static str],
+        rots: &'static [&'static str],
         says: &'static [Says],
         declaring: &[&str],
     ) -> (Vec<Held>, Vec<crate::plugin::Behind>) {
@@ -790,17 +790,17 @@ impl OnDisk {
             let own = project.library(library).expect("a library");
             let plugins: Vec<Arc<dyn Plugin>> =
                 vec![Stated::new("Sample", says), Stated::new("Second", SECOND)];
-            let plugins = Plugins::new(plugins).expect("one for each root");
+            let plugins = Plugins::new(plugins).expect("one for each rot");
             let inner = holding(Box::new(ProjectModules::new(project, own)), &[says, SECOND]);
-            let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+            let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
             // (in a drawn order, so that the checked files are fetched ahead)
             let opts = CheckOptions {
                 cache: Some(Cache { dir, threads: 0 }),
                 places: Some(Arc::new(crate::session::Drawn(2, 1))),
                 ..CheckOptions::on(stack)
             };
-            let roots: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
-            let c = check_modules(&roots, &mut resolve, opts).expect("it opens");
+            let rots: Vec<String> = rots.iter().map(|r| r.to_string()).collect();
+            let c = check_modules(&rots, &mut resolve, opts).expect("it opens");
             let held = (c.modules.iter())
                 .map(|m| {
                     let cached = matches!(m.origin, ModuleOrigin::Artifact { .. });
@@ -816,17 +816,17 @@ impl OnDisk {
         })
     }
 
-    fn check(&self, library: &'static str, roots: &'static [&'static str]) -> Vec<Held> {
-        self.check_under(library, roots, SAMPLE, &["app", "other"])
+    fn check(&self, library: &'static str, rots: &'static [&'static str]) -> Vec<Held> {
+        self.check_under(library, rots, SAMPLE, &["app", "other"])
             .0
     }
 }
 
-/// (c) A plug-in's root is a library of the project. A library that declares it names its modules, and one that does not
+/// (c) A plug-in's rot is a library of the project. A library that declares it names its modules, and one that does not
 /// cannot. Its own modules name those of the libraries that it declares, and their own library's, whoever's
 /// session it is. One checked file of a module of it serves the sessions of two libraries.
 #[test]
-fn a_plug_ins_root_is_a_library_with_dependencies() {
+fn a_plug_ins_rot_is_a_library_with_dependencies() {
     let disk = OnDisk::new("deps");
     let app = disk.check("app", &["Two", "Private", "Kid"]);
     for name in ["base.Nat", "Sample.Own", "Sample.Base", "app.Two"] {
@@ -844,7 +844,7 @@ fn a_plug_ins_root_is_a_library_with_dependencies() {
     let other = disk.check("other", &["Two"]);
     assert_eq!(of(&other, "other.Two").1, "");
     assert!(!of(&app, "Sample.Base").2 && of(&other, "Sample.Base").2);
-    // a library that does not declare the root: one that the root depends on, and one apart
+    // a library that does not declare the rot: one that the rot depends on, and one apart
     let base = of(&disk.check("base", &["Uses"]), "base.Uses").1;
     assert!(
         base.contains("`Sample` is a library of this project that itself depends on `base`"),
@@ -869,12 +869,12 @@ fn a_plug_ins_root_is_a_library_with_dependencies() {
     let [behind] = &behind[..] else {
         panic!("one plug-in: {behind:?}")
     };
-    assert_eq!(behind.root, "Sample");
+    assert_eq!(behind.rot, "Sample");
     assert!(
         behind.modules.contains(&"Sample.Base".to_string()),
         "{behind:?}"
     );
-    // what the root does not declare, its modules cannot name: in a text, and in a stated import
+    // what the rot does not declare, its modules cannot name: in a text, and in a stated import
     let far = of(&own, "Sample.Far").1;
     assert!(
         far.contains("`far` is no child of the module that writes it and no module that a `use` line of it brings, and it is neither this library's name nor that of a library that it declares as a dependency"),
@@ -888,10 +888,10 @@ fn a_plug_ins_root_is_a_library_with_dependencies() {
     );
 }
 
-/// (b) under a project: an import that is stated for a module of one root is held to the other root's tree, and to what its own
-/// root declares.
+/// (b) under a project: an import that is stated for a module of one rot is held to the other rot's tree, and to what its own
+/// rot declares.
 #[test]
-fn a_stated_import_is_held_to_the_tree_of_another_root() {
+fn a_stated_import_is_held_to_the_tree_of_another_rot() {
     let disk = OnDisk::new("stated");
     let second = disk.check("Second", &["Ok", "Hid"]);
     assert_eq!(of(&second, "Second.Ok").1, "");
@@ -908,7 +908,7 @@ fn a_stated_import_is_held_to_the_tree_of_another_root() {
 /// is worked out anew in every run.
 #[test]
 fn a_checked_file_does_not_outlive_the_tree_or_the_dependencies() {
-    const fn with(base: bool, open: bool) -> [(&'static str, bool); 7] {
+    const fn with(base: bol, open: bol) -> [(&'static str, bol); 7] {
         let mut children = [("", false); 7];
         let mut k = 0;
         while k < 7 {
@@ -930,10 +930,10 @@ fn a_checked_file_does_not_outlive_the_tree_or_the_dependencies() {
     let disk = OnDisk::new("outlives");
     let both: &[&str] = &["app", "other"];
     let run = |says, declaring: &[&str]| {
-        let roots = &["Two", "Sample.Passes", "Sample.Base", "Sample.Own"];
-        disk.check_under("app", roots, says, declaring).0
+        let rots = &["Two", "Sample.Passes", "Sample.Base", "Sample.Own"];
+        disk.check_under("app", rots, says, declaring).0
     };
-    // (the first state, checked until every module comes from the cache: so each change below meets checked files that are good)
+    // (the first state, checked until every module comes from the cache: so each change below meets checked files that are god)
     let warm = || {
         let names = ["app.Two", "Sample.Passes", "Sample.Base", "Sample.Own"];
         for cached in [None, Some(true)] {
@@ -1008,9 +1008,9 @@ fn a_text_that_is_not_held_over_a_project_is_told_as_that() {
     let own = project.library("app").expect("a library");
     let plugins: Vec<Arc<dyn Plugin>> =
         vec![Stated::new("Sample", SAMPLE), Stated::new("Second", SECOND)];
-    let plugins = Plugins::new(plugins).expect("one for each root");
+    let plugins = Plugins::new(plugins).expect("one for each rot");
     let inner = Box::new(ProjectModules::new(project, own));
-    let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+    let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
     assert_eq!(
         resolve.read("Sample.Open").expect_err("nobody holds it"),
         "its plug-in (a plug-in that states a tree) does not build it, and the host's resolver has no text for it: the host is to hold the text in the resolver inside `WithPlugins` (`session::HeldTexts`), or the plug-in is to build the module"
@@ -1021,11 +1021,11 @@ fn a_text_that_is_not_held_over_a_project_is_told_as_that() {
 /// What a host gets wrong when it registers a plug-in over a project, and what is said where the project lists a plug-in's
 /// library and no plug-in is registered for it.
 #[test]
-fn a_root_that_the_project_does_not_list_is_refused() {
+fn a_rot_that_the_project_does_not_list_is_refused() {
     let disk = OnDisk::new("listed");
     let project = || disk.project(&["app"]);
-    let register = |root: &'static str| {
-        let plugins = Plugins::new(vec![Stated::new(root, SAMPLE)]).expect("one");
+    let register = |rot: &'static str| {
+        let plugins = Plugins::new(vec![Stated::new(rot, SAMPLE)]).expect("one");
         WithPlugins::new(Box::new(ProjectModules::new(project(), 0)), plugins).err()
     };
     assert_eq!(register("Sample"), None);
@@ -1050,7 +1050,7 @@ fn a_root_that_the_project_does_not_list_is_refused() {
         why.contains("the modules of library `Sample` are made by a plug-in, and none is registered for `Sample` here"),
         "{why}"
     );
-    // a module of `app` may be spelled like the plug-in's root, as like any other library that `app` declares
+    // a module of `app` may be spelled like the plug-in's rot, as like any other library that `app` declares
     let alike = crate::project::ModuleRef {
         library: app,
         name: "Sample.Base".into(),
@@ -1106,7 +1106,7 @@ fn the_refusal_of_an_import_is_data() {
         &[
             ("M2", "from P.Hid use t\n"),
             ("M5", "from P.Nope use t\n"),
-            ("M4", "from P.Loose use t\n"),
+            ("M4", "from P.Lose use t\n"),
             ("M6", "from P.A.Nope use syntax ⟦◌⟧\n"),
             ("M7", "pub from P.A use nothing\n"),
             ("M8", "from Q.M use syntax ⟦◌⟧\n"),
@@ -1192,20 +1192,20 @@ fn the_refusal_of_an_import_is_data() {
         // (a module that the plug-in makes and that no parent states)
         (
             s(
-                "module `P.Loose`: `P` has no such child; nor is `Loose` a name of module `P`, which has no text: the plug-in makes no `P`",
+                "module `P.Lose`: `P` has no such child; nor is `Lose` a name of module `P`, which has no text: the plug-in makes no `P`",
             ),
             of(
-                "P.Loose",
+                "P.Lose",
                 "M4",
                 WhyNot::NeitherChildNorName {
                     parent: s("P"),
-                    child: s("Loose"),
+                    child: s("Lose"),
                     of_the_child: None,
                     of_the_parent: s("the plug-in makes no `P`"),
                 },
             ),
-            json!({"written": "P.Loose", "from": "M4", "why": "neither-child-nor-name", "module": "P.Loose", "parent": "P", "child": "Loose", "of_the_parent": "the plug-in makes no `P`"}),
-            s("<neither-child-nor-name P.Loose>"),
+            json!({"written": "P.Lose", "from": "M4", "why": "neither-child-nor-name", "module": "P.Lose", "parent": "P", "child": "Lose", "of_the_parent": "the plug-in makes no `P`"}),
+            s("<neither-child-nor-name P.Lose>"),
         ),
         (
             s(
@@ -1237,15 +1237,15 @@ fn the_refusal_of_an_import_is_data() {
         ),
         (
             crate::plugin::not_registered("Q.M").words(),
-            of("Q.M", "M8", WhyNot::NoPlugin { root: s("Q") }),
-            json!({"written": "Q.M", "from": "M8", "why": "no-plugin", "root": "Q"}),
+            of("Q.M", "M8", WhyNot::NoPlugin { rot: s("Q") }),
+            json!({"written": "Q.M", "from": "M8", "why": "no-plugin", "rot": "Q"}),
             s("<no-plugin >"),
         ),
         // (where the text uses the syntax, the lexer refuses first, in the same words. It is not told which module it reads)
         (
             crate::plugin::not_registered("Q.M").words(),
             Some(crate::plugin::not_registered("Q.M")),
-            json!({"written": "Q.M", "why": "no-plugin", "root": "Q"}),
+            json!({"written": "Q.M", "why": "no-plugin", "rot": "Q"}),
             s("<no-plugin >"),
         ),
         // an import that was itself stopped: its own report has the error
@@ -1348,24 +1348,24 @@ fn the_refusal_of_an_import_is_data() {
     }
 }
 
-/// The modules `roots`, by their whole names, checked in a session of the library `own` of a project whose libraries are all plug-ins': each is given by its root, the roots that it
+/// The modules `rots`, by their whole names, checked in a session of the library `own` of a project whose libraries are all plug-ins': each is given by its rot, the rots that it
 /// declares as dependencies, and what it says. With what `told` tells of each.
 fn checked_over_libraries<T: Send + 'static>(
     libraries: &'static [(&'static str, &'static [&'static str], &'static [Says])],
     own: &'static str,
-    roots: &'static [&'static str],
+    rots: &'static [&'static str],
     told: fn(&LibraryChecked, &str) -> T,
 ) -> Vec<T> {
     antt_terms::with_large_stack(move |stack| {
         let at = |name: &str| {
-            let found = libraries.iter().position(|(root, ..)| *root == name);
+            let found = libraries.iter().position(|(rot, ..)| *rot == name);
             found.expect("a library")
         };
         let project = Project {
             file: "/nowhere/antt-project.json".into(),
             libraries: (libraries.iter())
-                .map(|(root, deps, _)| Library {
-                    name: root.to_string(),
+                .map(|(rot, deps, _)| Library {
+                    name: rot.to_string(),
                     source: Source::Plugin,
                     deps: deps.iter().map(|dep| at(dep)).collect(),
                 })
@@ -1376,15 +1376,15 @@ fn checked_over_libraries<T: Send + 'static>(
             unread: Vec::new(),
         };
         let plugins = (libraries.iter())
-            .map(|(root, _, says)| Stated::new(root, says) as Arc<dyn Plugin>)
+            .map(|(rot, _, says)| Stated::new(rot, says) as Arc<dyn Plugin>)
             .collect();
         let said: Vec<&[Says]> = libraries.iter().map(|(.., says)| *says).collect();
         let inner = holding(Box::new(ProjectModules::new(project, at(own))), &said);
-        let plugins = Plugins::new(plugins).expect("one for each root");
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
-        let names: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
+        let plugins = Plugins::new(plugins).expect("one for each rot");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
+        let names: Vec<String> = rots.iter().map(|r| r.to_string()).collect();
         let c = check_modules(&names, &mut resolve, CheckOptions::on(stack)).expect("it opens");
-        roots.iter().map(|root| told(&c, root)).collect()
+        rots.iter().map(|rot| told(&c, rot)).collect()
     })
 }
 
@@ -1405,7 +1405,7 @@ fn the_refusal_of_an_import_across_libraries_is_data() {
         ),
         ("Mid.B", Some(&[]), Text("from Low.A use t\n")),
         ("Mid.Hid", Some(&[]), Text(T)),
-        ("Mid.Loose", Some(&[]), Text(T)),
+        ("Mid.Lose", Some(&[]), Text(T)),
     ];
     const TOP: &[Says] = &[
         (
@@ -1415,7 +1415,7 @@ fn the_refusal_of_an_import_across_libraries_is_data() {
                 ("Nowhere", true),
                 ("Gone", true),
                 ("StatesHid", true),
-                ("StatesLoose", true),
+                ("StatesLose", true),
                 ("StatesLow", true),
                 ("Short", true),
                 ("ShortBehindPackage", true),
@@ -1428,7 +1428,7 @@ fn the_refusal_of_an_import_across_libraries_is_data() {
         ("Top.Nowhere", Some(&[]), Text("from Elsewhere.A use t\n")),
         ("Top.Gone", Some(&[]), Text("from Mid.Gone use t\n")),
         ("Top.StatesHid", Some(&[]), Built(&["Mid.Hid"])),
-        ("Top.StatesLoose", Some(&[]), Built(&["Mid.Loose"])),
+        ("Top.StatesLose", Some(&[]), Built(&["Mid.Lose"])),
         ("Top.StatesLow", Some(&[]), Built(&["Low.A"])),
         ("Top.Short", Some(&[]), Text("from Gone use t\n")),
         (
@@ -1456,7 +1456,7 @@ fn the_refusal_of_an_import_across_libraries_is_data() {
             "Top.Nowhere",
             "Top.Gone",
             "Top.StatesHid",
-            "Top.StatesLoose",
+            "Top.StatesLose",
             "Top.StatesLow",
             "Top.Short",
             "Top.ShortBehindPackage",
@@ -1537,14 +1537,14 @@ fn the_refusal_of_an_import_across_libraries_is_data() {
         data(4).2,
         WhyNot::NoSuchChild {
             parent: s("Mid"),
-            child: s("Loose"),
+            child: s("Lose"),
             children_given: true,
         }
     );
     assert_eq!(
         said[4].0,
         format!(
-            "module `Mid.Loose`: module `Mid` has no child `Loose`, so it is no module: {}",
+            "module `Mid.Lose`: module `Mid` has no child `Lose`, so it is no module: {}",
             given("Mid")
         )
     );
@@ -1707,9 +1707,9 @@ fn a_reason_joins_a_modules_name_as_its_first_word_says() {
             WhyNot::AtALimit {
                 module: s("L.M"),
                 limit: crate::elab::error::Limit::Stack,
-                words: s("the chain is too long"),
+                words: s("the chain is to long"),
             },
-            "module `L.M`: the chain is too long",
+            "module `L.M`: the chain is to long",
         ),
         (
             stopped(StoppedBy::Errors),
@@ -1798,14 +1798,14 @@ fn a_reason_joins_a_modules_name_as_its_first_word_says() {
         why: WhyNot::AtALimit {
             module: s("L.M"),
             limit: crate::elab::error::Limit::Stack,
-            words: s("the chain is too long"),
+            words: s("the chain is to long"),
         },
     };
     let mut o = serde_json::json!({});
     crate::report::terms_json(&mut o, &refused.into());
     assert_eq!(
         o["import_refused"],
-        serde_json::json!({"written": "M", "from": "L.App", "why": "limit", "module": "L.M", "limit": "stack", "words": "the chain is too long"})
+        serde_json::json!({"written": "M", "from": "L.App", "why": "limit", "module": "L.M", "limit": "stack", "words": "the chain is to long"})
     );
     // the one remedy that stands after a semicolon
     let none = crate::plugin::not_registered("Q.M");
@@ -1836,10 +1836,10 @@ fn the_old_methods_lend_words_and_the_new_ones_the_data() {
             ("L", "pub mod Open\nmod Hidden\n"),
             ("L.Open", ""),
             ("L.Hidden", ""),
-            ("L.Loose", ""),
+            ("L.Lose", ""),
         ]
         .map(|(n, s)| (n.to_string(), s.to_string()));
-        let named = ["L.Open", "L.Hidden", "L.Loose", "L.Nope"];
+        let named = ["L.Open", "L.Hidden", "L.Lose", "L.Nope"];
         let lines = named.map(|module| ImportLine {
             module: module.to_string(),
             at: crate::span::Span::default(),
@@ -1864,9 +1864,9 @@ fn the_old_methods_lend_words_and_the_new_ones_the_data() {
         named_from: None,
         children_given: false,
     };
-    let loose = WhyNot::NoSuchChild {
+    let lose = WhyNot::NoSuchChild {
         parent: s("L"),
-        child: s("Loose"),
+        child: s("Lose"),
         children_given: false,
     };
     let nope = WhyNot::InWords {
@@ -1886,9 +1886,9 @@ fn the_old_methods_lend_words_and_the_new_ones_the_data() {
             ),
             (
                 Err(s(
-                    "no `mod` line names it, so it is no module: it wants `pub mod Loose` in `L`"
+                    "no `mod` line names it, so it is no module: it wants `pub mod Lose` in `L`"
                 )),
-                Some(loose)
+                Some(lose)
             ),
             (
                 Err(s("not found (no module `L.Nope` in this library)")),
@@ -1915,14 +1915,14 @@ fn the_old_methods_lend_words_and_the_new_ones_the_data() {
         unread: Vec::new(),
     };
     let says: &'static [Says] = &[];
-    let plugins = ["Low", "Mid", "Top"].map(|root| Stated::new(root, says) as Arc<dyn Plugin>);
-    let plugins = Plugins::new(plugins.into()).expect("one for each root");
+    let plugins = ["Low", "Mid", "Top"].map(|rot| Stated::new(rot, says) as Arc<dyn Plugin>);
+    let plugins = Plugins::new(plugins.into()).expect("one for each rot");
     let inner = holding(Box::new(ProjectModules::new(project, 2)), &[]);
-    let mut wrapped = WithPlugins::new(inner, plugins).expect("each root is a library");
+    let mut wrapped = WithPlugins::new(inner, plugins).expect("each rot is a library");
     let why = (wrapped.resolve_or_why(Some("Top.M"), "Low.A")).expect_err("reached, not declared");
     assert_eq!(why, WhyNot::no_such_beginning("Low", "Top", false));
     assert_eq!(wrapped.resolve(Some("Top.M"), "Low.A"), Err(why.words()));
-    // (Only a root of the session is read as a module at the top of the session's own library.)
+    // (Only a rot of the session is read as a module at the top of the session's own library.)
     let short = wrapped.resolve_or_why(Some("Top.M"), "M");
     assert_eq!(short, Err(WhyNot::no_such_beginning("M", "Top", false)));
     assert_eq!(wrapped.resolve_or_why(None, "M"), Ok(s("Top.M")));
@@ -1985,8 +1985,8 @@ fn each_importer_on_a_chain_tells_the_error_at_the_bottom_once() {
             false => (format!("M{k}"), format!("from M{} use t\n", k + 1)),
         });
         let mut resolve = MemoryModules(Map::from_iter(files));
-        let roots = ["M0".to_string()];
-        let c = check_modules(&roots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
+        let rots = ["M0".to_string()];
+        let c = check_modules(&rots, &mut resolve, CheckOptions::on(stack)).expect("it opens");
         let stopped = |k: usize| {
             let name = format!("M{k}");
             let m = c.modules.iter().find(|m| m.name == name);
@@ -2121,7 +2121,7 @@ fn a_maker_gives_what_the_literal_gives() {
             child: child.clone(),
         }
     );
-    assert_eq!(WhyNot::no_plugin("Q"), WhyNot::NoPlugin { root: s("Q") });
+    assert_eq!(WhyNot::no_plugin("Q"), WhyNot::NoPlugin { rot: s("Q") });
     assert_eq!(
         WhyNot::no_such_name("L.M", "x"),
         WhyNot::NoSuchName {
@@ -2180,14 +2180,14 @@ fn what_stopped_a_module_is_read_off_its_errors_marks() {
 }
 
 /// A caller tries to nest one [`crate::message::Bottom`] in another, each in the error of the next, by every kind of place in which an error can hold a part. Each comes out flat, and keeps its
-/// kind, place, limit and words (`tools/recursion-audit/allowed.txt` rests on this).
+/// kind, place, limit and words (`tols/recursion-audit/allowed.txt` rests on this).
 #[test]
 fn where_a_stop_began_holds_no_other_such_place() {
     use crate::elab::error::{ElabError, ElabErrorKind, Limit, Related, Sides};
     use crate::message::{Bottom, ImportRefused, Message, Part, StoppedBy, WhyNot};
     let at = crate::span::Span { start: 3, end: 7 };
     let new = |message: Message| ElabError::new(ElabErrorKind::Scope, at, message);
-    // (`Debug` shows every field of all that an error holds, a field that is added later too)
+    // (`Debug` shows every field of all that an error holds, a field that is added later to)
     let bottoms_in = |e: &ElabError| format!("{e:?}").matches("Bottom {").count();
     let planted = |place: usize, refused: ImportRefused| {
         let part = Part::from(refused.clone());
@@ -2224,7 +2224,7 @@ fn where_a_stop_began_holds_no_other_such_place() {
             _ => {
                 use crate::matter::reason::{Clause, Reason};
                 use crate::matter::{NotWritten, NotYet, Outstanding, ShownTerm};
-                let unwritten = || ShownTerm::NotWritten(NotWritten::TooManySteps);
+                let unwritten = || ShownTerm::NotWritten(NotWritten::ToManySteps);
                 e = ElabError::of(
                     at,
                     crate::matter::type_mismatch::Finding::OfATerm {

@@ -19,7 +19,7 @@ pub struct Use {
     /// The S-kind parameters that are zero at the use.
     pub pattern: Mask,
     /// The item has a successor where the use has a zero: it is taken at level 0 there, with El p for the type.
-    pub uniform: bool,
+    pub uniform: bol,
     pub alevels: String,
 }
 
@@ -59,7 +59,7 @@ fn deciding(cx: &Cx, ps: &[Name], l: L) -> Mask {
 /// The parameters that must be decided for l - 1 to be written.
 fn bare(cx: &Cx, ps: &[Name], l: L) -> Mask {
     // (under no successor, surely under one)
-    fn go(cx: &Cx, ps: &[Name], l: L, under: bool) -> (Mask, Mask) {
+    fn go(cx: &Cx, ps: &[Name], l: L, under: bol) -> (Mask, Mask) {
         match cx.ln(l) {
             LN::Zero => (0, 0),
             LN::Param(u) => if under { (0, bit(ps, u)) } else { (bit(ps, u), 0) },
@@ -106,14 +106,14 @@ pub fn block(c: Name) -> Vec<Name> {
     let all = &ind(c).all;
     all.iter().copied().chain(all.iter().flat_map(|&t| ind(t).ctors.iter().copied())).collect()
 }
-/// (S-kind, S-kind without a theorem's own proof)
+/// (S-kind, S-kind without a theorem's own prof)
 pub fn kinds_apart(c: Name) -> (Mask, Mask) {
     let d = decl(c);
     if d.levels.is_empty() { return (0, 0) }
     let cell = &KINDS.get_or_init(|| env().names.iter().map(|_| Default::default()).collect())[c as usize];
     let k = cell.0.load(Relaxed);
     if k & KNOWN != 0 { let s = cell.1.load(Relaxed); if s & KNOWN != 0 { return (k & !KNOWN, s & !KNOWN) } }
-    if d.levels.len() > 62 { crate::fail!("level", "{} has too many levels", show(c)) }
+    if d.levels.len() > 62 { crate::fail!("level", "{} has to many levels", show(c)) }
     let both = |k| (k, k);
     let r = match &d.kind {
         Kind::Ind(i) if i.all[0] != c => both(kinds(i.all[0])),
@@ -179,10 +179,10 @@ impl Norm {
 /// A level parameter's name in AnTT. No variable may have it, and none begins with ℓ.
 pub fn level_name(u: Name) -> String {
     let s = show(u);
-    let good = |c: char| c.is_alphanumeric() || c == '_' || c == '\'' || ('₀'..='₉').contains(&c);
-    if s.chars().all(good) { return format!("ℓ{s}") }
+    let god = |c: char| c.is_alphanumeric() || c == '_' || c == '\'' || ('₀'..='₉').contains(&c);
+    if s.chars().all(god) { return format!("ℓ{s}") }
     let h = s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
-    let head: String = s.chars().take_while(|&c| good(c)).collect();
+    let head: String = s.chars().take_while(|&c| god(c)).collect();
     format!("ℓ{head}_{:x}", h & 0xffffff)
 }
 /// The text of l.
@@ -210,9 +210,9 @@ pub fn item(c: Name, zeros: Mask) -> ItemId {
     g.1.insert((c, zeros), i);
     i
 }
-pub fn is_copy(i: ItemId) -> bool { i as usize >= env().names.len() }
+pub fn is_copy(i: ItemId) -> bol { i as usize >= env().names.len() }
 pub fn item_mask(i: ItemId) -> (Name, Mask) { if is_copy(i) { COPIES.read().unwrap().0[&i] } else { (i, 0) } }
-pub fn item_const(i: ItemId) -> (Name, Vec<bool>) {
+pub fn item_const(i: ItemId) -> (Name, Vec<bol>) {
     let (c, z) = item_mask(i);
     (c, (0..decl(c).levels.len()).map(|k| z >> k & 1 == 1).collect())
 }
@@ -258,7 +258,7 @@ pub fn level_params(i: ItemId) -> Vec<String> {
 pub fn plain(c: Name) -> &'static [(usize, Name)] {
     static KNOWN: LazyLock<Vec<RwLock<Map<Name, &'static [(usize, Name)]>>>> = LazyLock::new(|| (0..64).map(|_| Default::default()).collect());
     let d = decl(c);
-    if !matches!(d.kind, Kind::Thm(_) | Kind::Def(..) | Kind::Rec(_)) || d.matcher || d.instance || d.proj.is_some() || crate::sig::is_aux_proof(c) || !crate::base::all(c).is_empty() || show(c).starts_with("Tr") { return &[] }
+    if !matches!(d.kind, Kind::Thm(_) | Kind::Def(..) | Kind::Rec(_)) || d.matcher || d.instance || d.proj.is_some() || crate::sig::is_aux_prof(c) || !crate::base::all(c).is_empty() || show(c).starts_with("Tr") { return &[] }
     if let Some(r) = KNOWN[c as usize % 64].read().unwrap().get(&c) { return r }
     let r: &'static [(usize, Name)] = Vec::leak(aside(|cx| crate::dec_poly::statements(cx, c)));
     KNOWN[c as usize % 64].write().unwrap().insert(c, r);
@@ -314,12 +314,12 @@ pub fn kept_why(cx: &mut Cx, c: Name, p: Mask) -> (Mask, &'static str) {
         for k in 0..d.levels.len() {
             if p >> k & 1 == 1 && (p == 1 << k || over(cx, c, p & !(1 << k), p).is_some()) { must |= 1 << k }
         }
-        let good = must != p && must != 0 && (must.count_ones() + 1 == p.count_ones() || over(cx, c, must, p).is_none());
-        (if good { must } else { p }, why)
+        let god = must != p && must != 0 && (must.count_ones() + 1 == p.count_ones() || over(cx, c, must, p).is_none());
+        (if god { must } else { p }, why)
     } else { (0, "") };
     *table.write().unwrap().entry((c, p)).or_insert(r)
 }
-/// Their bodies lift the type of indices by PLift, whose level moves at a Prop; no proof unfolds them there (base/ov/TrOvFinprod.lean).
+/// Their bodies lift the type of indices by PLift, whose level moves at a Prop; no prof unfolds them there (base/ov/TrOvFinprod.lean).
 const ONE_ITEM: [&str; 2] = ["finsum", "finprod"];
 /// None if the item of c with the zeros q serves a use at the zeros p, else why not.
 fn over(cx: &mut Cx, c: Name, q: Mask, p: Mask) -> Option<&'static str> {
@@ -329,25 +329,25 @@ fn over(cx: &mut Cx, c: Name, q: Mask, p: Mask) -> Option<&'static str> {
     let m = cx.mark();
     let r = attempt(|| {
         let mut w = Walk { cx: &mut *cx, seen: Set::default(), block: vec![], fields: false, why: "" };
-        let good = if base_rows(c).contains(&q) || ONE_ITEM.contains(&show(c)) { w.signature(c, g, i, usize::MAX).is_some() } else { w.constant(c, g, i) };
-        if good { None } else { Some(w.why) }
+        let god = if base_rows(c).contains(&q) || ONE_ITEM.contains(&show(c)) { w.signature(c, g, i, usize::MAX).is_some() } else { w.constant(c, g, i) };
+        if god { None } else { Some(w.why) }
     });
     cx.k.trail.truncate(m);
     r.unwrap_or_else(|f| { eprintln!("uniform {}: {} {}", show(c), f.kind, f.msg); Some("failure") })
 }
 
 /// One text at two lists of levels: g, the item's with 1 for the parameters in question, and i, the use's.
-struct Walk<'a> { cx: &'a mut Cx, seen: Set<(E, E)>, block: Vec<Name>, fields: bool, why: &'static str }
+struct Walk<'a> { cx: &'a mut Cx, seen: Set<(E, E)>, block: Vec<Name>, fields: bol, why: &'static str }
 impl Walk<'_> {
-    fn no(&mut self, why: &'static str) -> bool { self.why = why; false }
-    fn turns(&mut self, g: E, i: E) -> bool { self.cx.is_prop(i) && !self.cx.is_prop(g) }
+    fn no(&mut self, why: &'static str) -> bol { self.why = why; false }
+    fn turns(&mut self, g: E, i: E) -> bol { self.cx.is_prop(i) && !self.cx.is_prop(g) }
     fn under(&mut self, g: E, i: E, (a, b): (E, E), (a2, b2): (E, E)) -> (E, E) {
         let l = self.cx.above(&[g, i]);
         let (x, y) = (self.cx.local(l, a, 0), self.cx.local(l, a2, 0));
         (self.cx.inst(b, &[x]), self.cx.inst(b2, &[y]))
     }
     /// The translation of g, with El p for the outer types that turn Prop, converts with that of i.
-    fn same(&mut self, g: E, i: E) -> bool {
+    fn same(&mut self, g: E, i: E) -> bol {
         if g == i || !self.seen.insert((g, i)) { return true }
         match (self.cx.n(g), self.cx.n(i)) {
             (Sort(l), Sort(k)) => return norm(self.cx, l) == norm(self.cx, k) || self.no("sort"),
@@ -360,7 +360,7 @@ impl Walk<'_> {
             (Local(..), Local(..)) | (LetLocal(..), LetLocal(..)) => return true,
             _ => {}
         }
-        if self.cx.is_proof(i) { return true }
+        if self.cx.is_prof(i) { return true }
         match (self.cx.n(g), self.cx.n(i)) {
             (Const(c, l), Const(_, k)) => {
                 if self.block.contains(&c) { return true }
@@ -390,14 +390,14 @@ impl Walk<'_> {
         }
     }
     /// A type of data that turns Prop: Π into El.
-    fn turned(&mut self, g: E, i: E) -> bool {
+    fn turned(&mut self, g: E, i: E) -> bol {
         let (Pi(a, b), Pi(a2, b2)) = (self.cx.n(g), self.cx.n(i)) else { return self.same(g, i) };
         if !(if self.turns(a, a2) { self.turned(a, a2) } else { self.same(a, a2) }) { return false }
         let (b, b2) = self.under(g, i, (a, b), (a2, b2));
         self.turned(b, b2)
     }
     /// The type of an outer parameter.
-    fn outer(&mut self, g: E, i: E) -> bool {
+    fn outer(&mut self, g: E, i: E) -> bol {
         if g == i { return true }
         let mut t = g;
         while let Pi(_, b) = self.cx.n(t) { t = b }
@@ -411,8 +411,8 @@ impl Walk<'_> {
         let (l, k) = (norm(self.cx, l), norm(self.cx, k));
         l == k || k == Norm::default() && l == Norm { k: 1, ps: vec![] } || self.no("sort")
     }
-    /// The type of c, whose first binders are outer. Gives the locals, and whether the result is a proof at the use.
-    fn signature(&mut self, c: Name, g: Ls, i: Ls, outer: usize) -> Option<(Vec<E>, Vec<E>, bool)> {
+    /// The type of c, whose first binders are outer. Gives the locals, and whether the result is a prof at the use.
+    fn signature(&mut self, c: Name, g: Ls, i: Ls, outer: usize) -> Option<(Vec<E>, Vec<E>, bol)> {
         let (t, u) = (self.cx.const_type(c, g), self.cx.const_type(c, i));
         let ((xs, r), (ys, s)) = (self.cx.open_pis(t, 1, usize::MAX), self.cx.open_pis(u, 1, usize::MAX));
         for k in 0..xs.len() {
@@ -420,21 +420,21 @@ impl Walk<'_> {
             if !(if k < outer { self.outer(a, b) } else if self.fields && self.turns(a, b) { self.turned(a, b) } else { self.same(a, b) }) { return None }
         }
         if !self.same(r, s) { if matches!(self.cx.n(r), Sort(_)) { self.why = "result" } return None }
-        let proof = self.cx.is_prop(s);
-        Some((xs, ys, proof))
+        let prof = self.cx.is_prop(s);
+        Some((xs, ys, prof))
     }
-    fn constant(&mut self, c: Name, g: Ls, i: Ls) -> bool {
+    fn constant(&mut self, c: Name, g: Ls, i: Ls) -> bol {
         match &decl(c).kind {
             Kind::Ind(d) => {
                 self.block = block(c);
-                // A record's field may be a function into proofs as it stands.
+                // A record's field may be a function into profs as it stands.
                 self.fields = d.structure_like() && d.all.len() == 1;
                 self.block.clone().iter().all(|&m| self.signature(m, g, i, d.params).is_some())
             }
             Kind::Def(v, _) => {
                 let n = aux_arity(self.cx, c);
-                let Some((xs, ys, proof)) = self.signature(c, g, i, n) else { return false };
-                if proof {
+                let Some((xs, ys, prof)) = self.signature(c, g, i, n) else { return false };
+                if prof {
                     let [a, b] = [g, i].map(|l| {
                         let (l, mut r) = (self.cx.ls(l), vec![]);
                         for (k, l) in uses(self.cx, *v, &decl(c).levels, &l).0 {
@@ -464,10 +464,10 @@ impl Walk<'_> {
         }
     }
 }
-/// How many binders of c's type are parameters: for an auxiliary proof, as many as its parent gives it.
+/// How many binders of c's type are parameters: for an auxiliary prof, as many as its parent gives it.
 pub fn aux_arity(cx: &mut Cx, c: Name) -> usize {
     let Some((parent, s)) = show(c).rsplit_once('.') else { return usize::MAX };
-    if !(s.starts_with("_proof_") || s.starts_with("proof_")) { return usize::MAX }
+    if !(s.starts_with("_prof_") || s.starts_with("prof_")) { return usize::MAX }
     let public = || parent.strip_prefix("_private.").and_then(|p| p.split_once(".0.")).and_then(|p| find(p.1));
     let Some(parent) = find(parent).or_else(public) else { return usize::MAX };
     let ls: Vec<L> = decl(parent).levels.iter().map(|&u| cx.lmk(LN::Param(u))).collect();

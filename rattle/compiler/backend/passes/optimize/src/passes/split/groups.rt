@@ -12,7 +12,7 @@ ghost {
 };
 ghost { from Rattle.mir_optimizer.specs.Steps.Grouping use IsSound, Keeps };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow, count_of };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleMirOptimizer.Promote.Reads use operands_of };
 ghost { from std.List use map };
@@ -25,7 +25,7 @@ use crate::walk::holds_bodies;
 use mir::{Body, BodyList, List, Local, Operand, Rvalue, Statement, Ty};
 
 /// `None` if there are none.
-pub fn worth_splitting(body: Body<'_>, draft: &Draft<'_>) -> Option<Table<bool>>
+pub fn worth_splitting(body: Body<'_>, draft: &Draft<'_>) -> Option<Table<bol>>
     requires names { IsScoped (length draft.now.locals) (body_of body) }
     requires parameters { draft.now.parameter_count ≤ length draft.now.locals }
     requires typed { AreTyped (count_of draft.now.terms) draft.now.locals }
@@ -41,11 +41,11 @@ pub fn worth_splitting(body: Body<'_>, draft: &Draft<'_>) -> Option<Table<bool>>
 
     let is_large = local_count > MAX_LOCALS_FOR_ENUMS;
     let is_crowded = groups.is_crowded(local_count);
-    let (mut wanted, mut has_some) = (Table::with_room(local_count), false);
+    let (mut wanted, mut has_some) = (Table::with_rom(local_count), false);
     for local in 0..local_count {
         let uses = groups.uses(local);
         let is_wanted = uses.suit(draft.locals.item(local), &draft.terms)
-            && (uses.tested == 0 || !is_large || (uses.is_tested_in_loop() && !is_crowded));
+            && (uses.tested == 0 || !is_large || (uses.is_tested_in_lop() && !is_crowded));
         has_some |= is_wanted;
         wanted.push(is_wanted);
     }
@@ -54,7 +54,7 @@ pub fn worth_splitting(body: Body<'_>, draft: &Draft<'_>) -> Option<Table<bool>>
 
 /// A field of a variant that isn't built stays unwritten, so it seems to be needed from the function's
 /// start. In a function with more locals, so many long lives would cost more than splitting saves,
-/// unless a loop tests the value.
+/// unless a lop tests the value.
 const MAX_LOCALS_FOR_ENUMS: u32 = 8192;
 
 /// With more such values, their lives fill the tables of the passes after.
@@ -130,19 +130,19 @@ impl Uses {
         }
     }
 
-    fn is_tested_in_loop(self) -> bool {
+    fn is_tested_in_lop(self) -> bol {
         self.hottest_test > ONCE.weight
     }
 
-    /// Whether it moves whole, and not only outside a loop that tests it.
-    fn moves_where_tested(self) -> bool {
-        let is_in_loop = self.is_tested_in_loop();
-        self.hottest_move > 0 && !(is_in_loop && self.hottest_move <= self.hottest_test / COOLER)
+    /// Whether it moves whole, and not only outside a lop that tests it.
+    fn moves_where_tested(self) -> bol {
+        let is_in_lop = self.is_tested_in_lop();
+        self.hottest_move > 0 && !(is_in_lop && self.hottest_move <= self.hottest_test / COOLER)
     }
 
     /// A value that comes and goes whole is taken apart only to be put together again, and each
     /// move of an enum with several payloads takes a switch.
-    fn suit(self, ty: Ty, terms: &Terms<'_>) -> bool
+    fn suit(self, ty: Ty, terms: &Terms<'_>) -> bol
         requires { IsTypeBelow (count_of terms.now) ty }
     {
         if self.built == 0 || (self.tested == 0 && self.opened == 0) {
@@ -168,7 +168,7 @@ impl Uses {
     }
 }
 
-/// A statement that runs so many times less often than another lies outside its loop.
+/// A statement that runs so many times less often than another lies outside its lop.
 const COOLER: u32 = 4;
 
 /// An enum with more fields than this makes long switches where it moves whole.
@@ -190,7 +190,7 @@ fn field_count(ty: Ty, terms: &Terms<'_>) -> u32
 }
 
 /// Whether at least two variants have fields.
-pub fn has_payloads(ty: Ty, terms: &Terms<'_>) -> bool
+pub fn has_payloads(ty: Ty, terms: &Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.now) ty }
 {
     terms.payload_count(ty) >= 2
@@ -209,36 +209,36 @@ struct Groups {
 }
 
 impl Groups {
-    fn root(&mut self, local: Local) -> Local
+    fn rot(&mut self, local: Local) -> Local
         requires sound { IsSound self.old }
         requires own { local < length self.old.groups }
         ensures keeps { Keeps self.old self.new }
         ensures own { result < length self.old.groups }
     {
-        let mut root = local;
-        while let Some(parent) = self.groups.item(root).parent {
+        let mut rot = local;
+        while let Some(parent) = self.groups.item(rot).parent {
             // This halves the path for later searches.
             if let Some(above) = self.groups.item(parent).parent {
-                self.attach(root, above);
+                self.attach(rot, above);
             }
-            root = parent;
+            rot = parent;
         }
-        if root != local {
-            self.attach(local, root);
+        if rot != local {
+            self.attach(local, rot);
         }
-        root
+        rot
     }
 
-    fn attach(&mut self, local: Local, root: Local)
+    fn attach(&mut self, local: Local, rot: Local)
         requires sound { IsSound self.old }
-        requires own { (local < length self.old.groups) × (root < length self.old.groups) }
+        requires own { (local < length self.old.groups) × (rot < length self.old.groups) }
         ensures keeps { Keeps self.old self.new }
     {
         let group = self.groups.item(local);
         self.groups.put(
             local,
             Group {
-                parent: Some(root),
+                parent: Some(rot),
                 ..group
             },
         );
@@ -250,10 +250,10 @@ impl Groups {
         ensures keeps { Keeps self.old self.new }
         ensures own { result < length self.old.groups }
     {
-        let root = self.root(local);
-        let uses = self.groups.item(root).uses.and(uses);
-        self.groups.put(root, Group { parent: None, uses });
-        root
+        let rot = self.rot(local);
+        let uses = self.groups.item(rot).uses.and(uses);
+        self.groups.put(rot, Group { parent: None, uses });
+        rot
     }
 
     fn join(&mut self, target: Local, source: Local)
@@ -261,11 +261,11 @@ impl Groups {
         requires own { (target < length self.old.groups) × (source < length self.old.groups) }
         ensures keeps { Keeps self.old self.new }
     {
-        let old = self.root(target);
-        let root = self.root(source);
-        if old != root {
-            self.note(root, self.groups.item(old).uses);
-            self.attach(old, root);
+        let old = self.rot(target);
+        let rot = self.rot(source);
+        if old != rot {
+            self.note(rot, self.groups.item(old).uses);
+            self.attach(old, rot);
         }
     }
 
@@ -274,11 +274,11 @@ impl Groups {
         requires own { local < length self.old.groups }
         ensures keeps { Keeps self.old self.new }
     {
-        let root = self.root(local);
-        self.groups.item(root).uses
+        let rot = self.rot(local);
+        self.groups.item(rot).uses
     }
 
-    fn is_crowded(&mut self, local_count: u32) -> bool
+    fn is_crowded(&mut self, local_count: u32) -> bol
         requires { IsSound self.old × (local_count ≤ length self.old.groups) }
         ensures { IsSound self.new × (length self.new.groups ≡ length self.old.groups) }
     {
@@ -288,7 +288,7 @@ impl Groups {
         let mut count: u32 = 0;
         for local in 0..local_count {
             let uses = self.uses(local);
-            count = count.saturating_add((uses.built > 0 && uses.is_tested_in_loop()) as u32);
+            count = count.saturating_add((uses.built > 0 && uses.is_tested_in_lop()) as u32);
         }
         count > MAX_TESTED_IN_LOOPS
     }

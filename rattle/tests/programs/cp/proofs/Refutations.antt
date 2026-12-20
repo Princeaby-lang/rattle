@@ -21,9 +21,9 @@ from RattleDescriptions.Io.Sessions use
     InSessions, Log, Throughout, all_calls, history, is_start, no_calls, then_call
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -40,30 +40,30 @@ at_the_end _ _ (then_call earlier file call, (kept, it), has_all) =
     let log = then_call earlier file call in
     (log, (((kept_throughout Copying log kept).1).0, it), has_all)
 
--- ---- Booleans and lists
+-- ---- Boleans and lists
 
-abbrev Holds : Bool → Type 0
+abbrev Holds : Bol → Type 0
 Holds b = b ≡ true
 
-either_way : {A : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+either_way : {A : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → A) → A
 either_way true yes_ _ = yes_ refl
 either_way false _ no_ = no_ refl
 
-both : {a b : Bool} → Holds a → Holds b → Holds (a && b)
+both : {a b : Bol} → Holds a → Holds b → Holds (a && b)
 both first second i = first i && second i
 
-halves : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+halves : (a b : Bol) → Holds (a && b) → Holds a × Holds b
 halves true _ e = (refl, e)
 halves false _ e = absurd (cc only e)
 
-on_left : {a : Bool} (b : Bool) → Holds a → Holds (a || b)
+on_left : {a : Bol} (b : Bol) → Holds a → Holds (a || b)
 on_left b e i = e i || b
 
-on_right : {b : Bool} (a : Bool) → Holds b → Holds (a || b)
+on_right : {b : Bol} (a : Bol) → Holds b → Holds (a || b)
 on_right true _ = refl
 on_right false e = e
 
-abbrev is_prefix : List ℕ → List ℕ → Bool
+abbrev is_prefix : List ℕ → List ℕ → Bol
 is_prefix [] _ = true
 is_prefix (_ ∷ _) [] = false
 is_prefix (a ∷ rest) (b ∷ more) = eqb a b && is_prefix rest more
@@ -75,12 +75,12 @@ a_prefix start more e = ap (is_prefix start) (sym e) ∙ of_itself start
     of_itself [] = refl
     of_itself (a ∷ rest) = let same : eqb a a ≡ true = grind in both same (of_itself rest)
 
-abbrev somewhere : (test : Exchange → (later : List Exchange) → Bool) → List Exchange → Bool
+abbrev somewhere : (test : Exchange → (later : List Exchange) → Bol) → List Exchange → Bol
 somewhere _ [] = false
 somewhere test (call ∷ later) = test call later || somewhere test later
 
 found :
-    {calls : List Exchange} (test : Exchange → List Exchange → Bool) (earlier : List Exchange)
+    {calls : List Exchange} (test : Exchange → List Exchange → Bol) (earlier : List Exchange)
     (call : Exchange) (later : List Exchange)
     → (earlier ++ [ call ]) ++ later ≡ calls
     → Holds (test call later)
@@ -97,7 +97,7 @@ regroup (first ∷ a) b c = λ i. first ∷ regroup a b c i
 
 -- ---- A search of every choice of sessions
 
-abbrev pub has_two_files : Log → Bool
+abbrev pub has_two_files : Log → Bol
 has_two_files no_calls = true
 has_two_files (then_call earlier own _) = has_two_files earlier && (eqb own 1 || eqb own 2)
 
@@ -119,7 +119,7 @@ no_others (then_call earlier own call) two file other =
     ap (λ b. cond b (history file earlier ++ [ call ]) (history file earlier)) differs
     ∙ no_others earlier before file other
 
-abbrev pub is_misused : Stage → Bool
+abbrev pub is_misused : Stage → Bol
 is_misused misused = true
 is_misused _ = false
 
@@ -133,7 +133,7 @@ in_order over _ = refl
 abbrev pub stage : (file : ℕ) → Log → Stage
 stage file log = stage_of (history file log)
 
-abbrev pub are_tidy : Log → Bool
+abbrev pub are_tidy : Log → Bol
 are_tidy log = not (is_misused (stage 1 log)) && not (is_misused (stage 2 log))
 
 files_are_tidy : (log : Log) → AreFiles log → Holds (are_tidy log)
@@ -144,7 +144,7 @@ were_files : (earlier : Log) (own : ℕ) (call : Exchange)
     → AreFiles earlier
 were_files earlier own call tidy file wrong = tidy file (stays (eqb file own))
   where
-    stays : (b : Bool)
+    stays : (b : Bol)
         → stage_in file (cond b (history file earlier ++ [ call ]) (history file earlier)) ≡ misused
     stays true =
         stage_after {0} (first_stage file) (history file earlier) [ call ]
@@ -152,10 +152,10 @@ were_files earlier own call tidy file wrong = tidy file (stays (eqb file own))
     stays false = wrong
 
 -- The claim lets any other session make only a `close`.
-abbrev may_start : Stage → Exchange → Bool
+abbrev may_start : Stage → Exchange → Bol
 may_start stage call = is_a "close" call && not (is_misused (next_stage stage call))
 
-abbrev may_start_another : Exchange → Bool
+abbrev may_start_another : Exchange → Bol
 may_start_another call = may_start standard call || may_start unopened call
 
 only_closes : (earlier : Log) (call : Exchange) (file : ℕ)
@@ -178,7 +178,7 @@ starts_another call zero e = on_left (may_start unopened call) e
 starts_another call (suc _) e = on_right (may_start standard call) e
 
 -- A misuse lasts, so the search stops at one.
-abbrev pub none_passes : (test : Log → Bool) (so_far : Log) → List Exchange → Bool
+abbrev pub none_passes : (test : Log → Bol) (so_far : Log) → List Exchange → Bol
 none_passes test so_far [] = not (test so_far)
 none_passes test so_far (call ∷ rest) =
     not (are_tidy so_far)
@@ -186,7 +186,7 @@ none_passes test so_far (call ∷ rest) =
         && (none_passes test (then_call so_far 1 call) rest
             && none_passes test (then_call so_far 2 call) rest))
 
-clash : {b : Bool} → Holds (not b) → ¬ (Holds b)
+clash : {b : Bol} → Holds (not b) → ¬ (Holds b)
 clash no_ yes_ = let wrong = ap not (sym yes_) ∙ no_ in cc only wrong
 
 has_a_name : (wanted name : String)
@@ -194,7 +194,7 @@ has_a_name : (wanted name : String)
     → Holds (is_named wanted name)
     → is_named "" name ≡ false
 has_a_name _ (Text.◌∷◌ first rest) _ _ =
-    ap {B = Bool} (λ order. elim order [ Ordering.eq ↦ true | _ ↦ false ])
+    ap {B = Bol} (λ order. elim order [ Ordering.eq ↦ true | _ ↦ false ])
       (Text.compare.nil-cons first rest)
 has_a_name _ _ other is = let wrong = sym other ∙ is in absurd (cc only wrong)
 
@@ -216,7 +216,7 @@ is_a_call : (earlier : Log) (call : Exchange) (file : ℕ)
 is_a_call earlier call file expected =
     let size = length call.request.arguments + length call.request.sent + length call.received in
     let no_start : is_start call ≡ false =
-      ap (λ b. b && elim call.result as (λ _. Bool) [ pos n ↦ eqb (size + n) 0 | _ ↦ false ])
+      ap (λ b. b && elim call.result as (λ _. Bol) [ pos n ↦ eqb (size + n) 0 | _ ↦ false ])
         (is_named_call earlier call file expected) in
     ap
       (λ b.
@@ -224,7 +224,7 @@ is_a_call earlier call file expected =
           (all_calls earlier))
       (sym (on_right (eqb file 0) (ap not no_start)))
 
-reaches : (test : Log → Bool) (log : Log) (rest : List Exchange)
+reaches : (test : Log → Bol) (log : Log) (rest : List Exchange)
     → Holds (none_passes test no_calls (all_calls log ++ rest))
     → AreFiles log
     → AllExpected log
@@ -264,7 +264,7 @@ reaches test (then_call earlier own call) rest none tidy expected =
                   λ wrong. are_files file (ap (stage_in file) alone ∙ wrong))))))
       own tidy expected.1
 
-refuted : (Claim : Log → Type 0) (test : Log → Bool) (calls : List Exchange)
+refuted : (Claim : Log → Type 0) (test : Log → Bol) (calls : List Exchange)
     → ((log : Log) → Claim log → AllExpected log)
     → ((log : Log) → WithFiles Claim log → Holds (has_two_files log) → Holds (test log))
     → Holds (none_passes test no_calls calls)
@@ -278,17 +278,17 @@ refuted _ test _ expects passes none (log, kept, has_all) =
 
 -- ---- Tests that a log passes if it meets the claim
 
-abbrev is_openat : (flags mode : ℕ) (path : List ℕ) → SystemRequest → Bool
+abbrev is_openat : (flags mode : ℕ) (path : List ℕ) → SystemRequest → Bol
 is_openat flags mode path request =
     is_named "openat" request.name
     && is_prefix [ 0xffffff9c, flags, mode ] request.arguments
     && is_prefix path (get_or request.sent 0 [])
 
-abbrev is_error : ℤ → Bool
+abbrev is_error : ℤ → Bol
 is_error (pos _) = false
 is_error (negsuc _) = true
 
-abbrev has_opened : List Exchange → Bool
+abbrev has_opened : List Exchange → Bol
 has_opened [] = false
 has_opened (first ∷ _) = not (is_error first.result)
 
@@ -296,33 +296,33 @@ was_opened : (calls : List Exchange) → HasOpened calls → Holds (has_opened c
 was_opened [] never = absurd never
 was_opened (_ ∷ _) it = λ i. not (is_error (it.1 i))
 
-abbrev is_buffer_size : ℕ → Bool
+abbrev is_buffer_size : ℕ → Bol
 is_buffer_size size = ltb 0 size && leb size 4096
 
-abbrev is_read : Exchange → Bool
+abbrev is_read : Exchange → Bol
 is_read call = is_a "read" call && is_buffer_size (get_or call.request.arguments 1 0)
 
-abbrev is_create : Log → Exchange → Bool
+abbrev is_create : Log → Exchange → Bol
 is_create earlier call =
     is_openat 0x80141 0x1b6 target call.request && has_opened (history 1 earlier)
 
-abbrev succeeds : (name : String) → Exchange → Bool
+abbrev succeeds : (name : String) → Exchange → Bol
 succeeds name call = is_a name call && not (is_error call.result)
 
 succeeded : (name : String) (call : Exchange) → Succeeds name call → Holds (succeeds name call)
 succeeded _ _ it = both it.0 λ i. not (is_error (it.2 i))
 
-abbrev compares : (answer : Bool) (from to : List Exchange) → Bool
+abbrev compares : (answer : Bol) (from to : List Exchange) → Bol
 compares answer (_ ∷ from ∷ _) (_ ∷ to ∷ _) =
     (succeeds "fstat" from && succeeds "fstat" to)
     && cond (can_copy (status_in from) (status_in to)) answer (not answer)
 compares _ _ _ = false
 
-agrees : (answer : Bool) → Holds (cond answer answer (not answer))
+agrees : (answer : Bol) → Holds (cond answer answer (not answer))
 agrees true = refl
 agrees false = refl
 
-compared : (answer : Bool) (from to : List Exchange)
+compared : (answer : Bol) (from to : List Exchange)
     → Compared answer from to
     → Holds (compares answer from to)
 compared answer (_ ∷ from ∷ _) (_ ∷ to ∷ _) it =
@@ -333,7 +333,7 @@ compared _ [ _ ] _ never = absurd never
 compared _ (_ ∷ _ ∷ _) [] never = absurd never
 compared _ (_ ∷ _ ∷ _) [ _ ] never = absurd never
 
-abbrev has_emptied : List Exchange → Bool
+abbrev has_emptied : List Exchange → Bol
 has_emptied (_ ∷ _ ∷ third ∷ _) = succeeds "ftruncate" third
 has_emptied _ = false
 
@@ -343,23 +343,23 @@ was_emptied [] never = absurd never
 was_emptied [ _ ] never = absurd never
 was_emptied [ _, _ ] never = absurd never
 
-abbrev is_emptying : Log → Exchange → Bool
+abbrev is_emptying : Log → Exchange → Bol
 is_emptying earlier call =
     (is_a "ftruncate" call && eqb (get_or call.request.arguments 1 1) 0)
     && (compares true (history 1 earlier) (history 2 earlier) && eqb (length (history 2 earlier)) 2)
 
-abbrev is_write : Log → Exchange → Bool
+abbrev is_write : Log → Exchange → Bol
 is_write earlier call = is_a "write" call && has_emptied (history 2 earlier)
 
-abbrev suits : Log → (file : ℕ) → Exchange → Bool
+abbrev suits : Log → (file : ℕ) → Exchange → Bol
 suits earlier file call =
     cond (eqb file 1) (is_read call || is_openat 0x80100 0 source call.request)
       (is_write earlier call || (is_emptying earlier call || is_create earlier call))
 
-abbrev suits_both : Exchange → Bool
+abbrev suits_both : Exchange → Bol
 suits_both call = is_a "close" call || is_a "fstat" call
 
-abbrev may_expect : Log → (file : ℕ) → Exchange → Bool
+abbrev may_expect : Log → (file : ℕ) → Exchange → Bol
 may_expect earlier file call = suits_both call || suits earlier file call
 
 is_expected : (earlier : Log) (call : Exchange) (file : ℕ)
@@ -392,7 +392,7 @@ is_expected earlier call _ (writes is emptied) = on_right (suits_both call) (
 is_expected earlier call _ (closes file is) =
     on_left (suits earlier file call) (on_left (is_a "fstat" call) is)
 
-abbrev all_expected : Log → Bool
+abbrev all_expected : Log → Bol
 all_expected no_calls = true
 all_expected (then_call earlier file call) = all_expected earlier && may_expect earlier file call
 
@@ -401,7 +401,7 @@ are_expected no_calls _ = refl
 are_expected (then_call earlier file call) it =
     both (are_expected earlier it.0) (is_expected earlier call file it.1)
 
-abbrev pub may_be_copying : Log → Bool
+abbrev pub may_be_copying : Log → Bol
 may_be_copying log =
     (are_tidy log && all_expected log)
     && is_prefix (all_written (history 2 log)) (all_read (history 1 log))
@@ -411,7 +411,7 @@ is_copying log (tidy, (expected, waiting, behind)) =
     both (both (files_are_tidy log tidy) (are_expected log expected))
       (a_prefix (all_written (history 2 log)) waiting behind)
 
-abbrev is_open : Stage → Bool
+abbrev is_open : Stage → Bol
 is_open (open_as _) = true
 is_open _ = false
 
@@ -421,20 +421,20 @@ not_open : (calls : List Exchange)
 not_open _ (inl e) = λ i. not (is_open (e i))
 not_open _ (inr e) = λ i. not (is_open (stage_of (e i)))
 
-abbrev is_zero : ℤ → Bool
+abbrev is_zero : ℤ → Bol
 is_zero (pos n) = eqb n 0
 is_zero (negsuc _) = false
 
-abbrev last_read : Exchange → List Exchange → Bool
+abbrev last_read : Exchange → List Exchange → Bol
 last_read call later = (is_a "read" call && is_zero call.result) && eqb (length later) 1
 
-abbrev good_close : Exchange → List Exchange → Bool
-good_close call later = succeeds "close" call && eqb (length later) 0
+abbrev god_close : Exchange → List Exchange → Bol
+god_close call later = succeeds "close" call && eqb (length later) 0
 
-abbrev may_be_copied : Log → Bool
+abbrev may_be_copied : Log → Bol
 may_be_copied log =
     (somewhere last_read (history 1 log)
-      && (has_emptied (history 2 log) && somewhere good_close (history 2 log)))
+      && (has_emptied (history 2 log) && somewhere god_close (history 2 log)))
     && (is_prefix (all_read (history 1 log)) (all_written (history 2 log))
       && eqb (length (errors "read" (history 1 log) ++ errors "write" (history 2 log))) 0)
 
@@ -447,15 +447,15 @@ is_copied log ((_, last, (earlier, call, (reading, at_end), ends), whole), same,
           (ap (λ (calls : List Exchange). calls ++ [ last ]) ends ∙ whole)
           (both (both reading (ap is_zero at_end)) refl))
         (both (was_emptied (history 2 log) emptied) (
-          found good_close before close [] (append-nil _ ∙ all)
+          found god_close before close [] (append-nil _ ∙ all)
             (both (succeeded "close" close is) refl))))
       (both (a_prefix (all_read (history 1 log)) [] (append-nil _ ∙ sym same))
         λ i. eqb (length (clean.0 i ++ clean.1 i)) 0)
 
-abbrev failure : Exchange → List Exchange → Bool
+abbrev failure : Exchange → List Exchange → Bol
 failure call _ = is_error call.result
 
-abbrev may_have_failed : Log → Bool
+abbrev may_have_failed : Log → Bol
 may_have_failed log = somewhere failure (history 1 log) || somewhere failure (history 2 log)
 
 has_failed : (log : Log) → Holds (has_two_files log) → HasFailed log → Holds (may_have_failed log)
@@ -466,7 +466,7 @@ has_failed log two (file, (earlier, call, is, later, all)) =
         absurd (clash (λ i. not (somewhere failure (no_others log two own other i))) e))
       file (found failure earlier call later all (ap is_error is.1))
 
-abbrev may_give_up : Log → Bool
+abbrev may_give_up : Log → Bol
 may_give_up log = may_have_failed log || compares false (history 1 log) (history 2 log)
 
 gives_up : (log : Log) → Holds (has_two_files log) → MayGiveUp log → Holds (may_give_up log)
@@ -475,10 +475,10 @@ gives_up log two (inl it) =
 gives_up log _ (inr it) =
     on_right (may_have_failed log) (compared false (history 1 log) (history 2 log) it)
 
-abbrev explains : (status : ℕ) → Log → Bool
+abbrev explains : (status : ℕ) → Log → Bol
 explains status log = cond (eqb status 0) (may_be_copied log) (eqb status 1 && may_give_up log)
 
-abbrev pub may_exit : (status : ℕ) → Log → Bool
+abbrev pub may_exit : (status : ℕ) → Log → Bol
 may_exit status log =
     (may_be_copying log && (not (is_open (stage 1 log)) && not (is_open (stage 2 log))))
     && explains status log
@@ -652,8 +652,8 @@ empties_as_it_opens :
       [ open_ source (pos 3), made "openat" [ 0xffffff9c, 0x80341, 0x1b6 ] [ target ] [] (pos 4) ]
 empties_as_it_opens = breaks_always _ refl
 
-empties_without_looking : Never (opening ++ [ cut 0 (pos 0) ])
-empties_without_looking = breaks_always _ refl
+empties_without_loking : Never (opening ++ [ cut 0 (pos 0) ])
+empties_without_loking = breaks_always _ refl
 
 empties_the_source : Never (opening ++ [ status 3 5 regular, status 4 5 regular, cut 0 (pos 0) ])
 empties_the_source = breaks_always _ refl

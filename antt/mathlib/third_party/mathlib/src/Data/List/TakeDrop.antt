@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Take and drop lemmas for lists
@@ -17,7 +17,7 @@ from mathlib.Core.Prelude use Inhabited, List-coded, Nat-dec_lt, Nat-has_min, de
 from mathlib.Core.SimpLemmas use ite-eq_left_of_eq-true, ite-eq_right_of_eq-false
 from mathlib.Logic.Function.Iterate use ◌^⟨◌⟩
 from mathlib.Prelude.Base use
-    Bool, Coded, Fin, List, ap, false, min, refl, subst, suc, sym, true, zero, ℕ, ◌++◌, ◌+◌, ◌-◌,
+    Bol, Coded, Fin, List, ap, false, min, refl, subst, suc, sym, true, zero, ℕ, ◌++◌, ◌+◌, ◌-◌,
     ◌<◌, ◌↔◌, ◌∙◌, ◌∨₁◌, ◌≡◌, ◌≤◌
 from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
@@ -39,7 +39,7 @@ pub mod List where
   pub from mathlib.Core.Prelude.List use get, length
   unfoldable pub from mathlib.Batteries.Data.List.Basic.List use drop_slice, take_d
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      drop, drop_while, get_last, head_d, reverse, reverse_aux, span, span-loop, tail, take,
+      drop, drop_while, get_last, head_d, reverse, reverse_aux, span, span-lop, tail, take,
       take_while
   unfoldable pub from mathlib.Data.List.Defs.List use take_i
 mod Nat where
@@ -191,24 +191,24 @@ pub mod List where
 
   -- ### filter
 
-  span-loop-eq-take-drop {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l₁ l₂ : List α)
-      → span-loop p l₁ l₂ ≡ (reverse l₂ ++ take_while p l₁, drop_while p l₁)
-  unfolding drop_while span-loop take_while
-  span-loop-eq-take-drop p [] l₂ = rw (append-nil (reverse l₂)) refl
-  span-loop-eq-take-drop p (a ∷ l) l₂ = go (p a) (span-loop-eq-take-drop p l (a ∷ l₂))
+  span-lop-eq-take-drop {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l₁ l₂ : List α)
+      → span-lop p l₁ l₂ ≡ (reverse l₂ ++ take_while p l₁, drop_while p l₁)
+  unfolding drop_while span-lop take_while
+  span-lop-eq-take-drop p [] l₂ = rw (append-nil (reverse l₂)) refl
+  span-lop-eq-take-drop p (a ∷ l) l₂ = go (p a) (span-lop-eq-take-drop p l (a ∷ l₂))
     where
-      go : (b : Bool)
-          → span-loop p l (a ∷ l₂) ≡ (reverse (a ∷ l₂) ++ take_while p l, drop_while p l)
-          → elim b [ false ↦ (reverse l₂, a ∷ l) | true ↦ span-loop p l (a ∷ l₂) ]
+      go : (b : Bol)
+          → span-lop p l (a ∷ l₂) ≡ (reverse (a ∷ l₂) ++ take_while p l, drop_while p l)
+          → elim b [ false ↦ (reverse l₂, a ∷ l) | true ↦ span-lop p l (a ∷ l₂) ]
             ≡ (reverse l₂ ++ elim b [ false ↦ [] | true ↦ a ∷ take_while p l ],
                 elim b [ false ↦ a ∷ l | true ↦ drop_while p l ])
       go false r = rw (append-nil (reverse l₂)) refl
       go true r = r ∙ rw (reverse-cons, append_assoc) refl
 
-  pub span-eq-take_while-drop_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α)
+  pub span-eq-take_while-drop_while {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α)
       → span p l ≡ (take_while p l, drop_while p l)
   unfolding reverse reverse_aux span
-  span-eq-take_while-drop_while p l = span-loop-eq-take-drop p l []
+  span-eq-take_while-drop_while p l = span-lop-eq-take-drop p l []
 
   -- ### Miscellaneous lemmas
 

@@ -9,7 +9,7 @@ from RattleContractsTests.Support.Endless use
     first_contents, first_moment, goes_on, like, loaded, map-get, moment_after, only_sleepers,
     refill, stage, stage_at, tails_of, taken, thread_of, threads_of, tick, ticks, unstarted
 from RattleContractsTests.Support.Endless.Control use
-    Activation, IfSome, IsRoot, binding, next_is_root, node_at, tree_at
+    Activation, IfSome, IsRot, binding, next_is_rot, node_at, tree_at
 from RattleContractsTests.Support.Endless.Moments use in_a_write
 from RattleContractsTests.Support.Endless.Word use Holds, memory_with, word_in
 from RattleDenotation.Expressions use Locals
@@ -20,16 +20,16 @@ from RattleLanguage.Value use Value
 from RattleMachine.Fairness use Run, mover
 from RattleMachine.History use empty_history
 from RattleMachine.Machine use has_ended, is_asleep, is_blocked
-from RattleMachine.Proofs.Fairness use as_run
+from RattleMachine.Profs.Fairness use as_run
 from RattleMachine.Thread use Thread, at_node
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use done
-from RattleSep.Proofs.Adequacy {0} use first_state
+from RattleSep.Profs.Adequacy {0} use first_state
 from RattleSep.Conclusion use CallReturns, StaysInside, may_hang
 from RattleTrees.Tree use Node, op, ◌⊕◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, some, some-injective
@@ -77,16 +77,16 @@ is_calling (in_a_write _ _ _) = tt
 is_calling (active a callers) =
     binding (λ c. thread_of (active a callers) ≡ calling c) (node_at a) (call_in callers)
       λ n found. at_call n (
-        subst (IfSome (IsRoot (tree_at a))) found
-          (next_is_root a.context a.function 100 a.script a.frames))
+        subst (IfSome (IsRot (tree_at a))) found
+          (next_is_rot a.context a.function 100 a.script a.frames))
   where
     at_call : (n : Node (Op ⊕ Call) Value Activation)
-        → IsRoot (tree_at a) n
+        → IsRot (tree_at a) n
         → IfSome (λ c. thread_of (active a callers) ≡ calling c) (call_in callers n)
     at_call (op (inr i) next) is = ap (λ r. at_node r (callers_of callers)) (sym is)
     at_call _ _ = tt
 
-can_go_on : (asleep blocked over : Bool)
+can_go_on : (asleep blocked over : Bol)
     → asleep ≡ false
     → over ≡ false
     → not (cond asleep blocked over) ≡ true
@@ -106,10 +106,10 @@ mod _ (program : Program) (main : Invocation) (count : ℕ) (caller : ThreadId) 
   abbrev pub next_tails : (ThreadId → Locals) → ThreadId → Locals
   next_tails tails = tails_of (moment_after program count (starter ∷ others) (like top tails))
 
-  abbrev pub is_deep : Moment → Bool
+  abbrev pub is_deep : Moment → Bol
   is_deep now = ltb (suc depth) (task_depth (get_elem? now.tasks caller))
 
-  abbrev pub stays_deep : List ThreadId → Moment → Bool
+  abbrev pub stays_deep : List ThreadId → Moment → Bol
   stays_deep [] _ = true
   stays_deep (me ∷ rest) now = elim (tick program count me now) [
     | some later ↦ is_deep later && stays_deep rest later
@@ -227,7 +227,7 @@ mod _ (program : Program) (main : Invocation) (count : ℕ) (caller : ThreadId) 
           (it.stays goal)
     still_deep (_ ∷ _) _ _ _ h = h
 
-    both : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+    both : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
     both true true _ = (refl, refl)
     both true false h = absurd cc
     both false _ h = absurd cc
@@ -237,7 +237,7 @@ mod _ (program : Program) (main : Invocation) (count : ℕ) (caller : ThreadId) 
         let later = (position (suc k)).now in
         let parts = both (is_deep later) (stays_deep (position k).rest later) (
           ap
-            (λ (found : Option Moment). elim found as (λ _. Bool) [
+            (λ (found : Option Moment). elim found as (λ _. Bol) [
               | some m ↦ is_deep m && stays_deep (position k).rest m
               | none ↦ false
             ])
@@ -316,19 +316,19 @@ mod _ (program : Program) (main : Invocation) (count : ℕ) (caller : ThreadId) 
                     (may_hang outside thread || has_ended me thread) awake (facts.5 awake))
                 ∙ λ k. some (is_caller k, is_thread k))
               λ k v late found.
-                too_shallow since entered callers deep k late _
+                to_shallow since entered callers deep k late _
                   (sym (map-get (position k).now.tasks caller) ∙ found) refl)
           (returns fair.0 caller since back below)
       where
-        too_shallow : (since : ℕ)
+        to_shallow : (since : ℕ)
             → Deep since
             → (callers : List Suspended) → length callers ≡ depth
             → (k : ℕ) → since < k
             → (thread : Thread)
             → bind (get_elem? (position k).now.tasks caller) (λ t. some (thread_of t)) ≡ some thread
             → ¬ (depth_of thread ≡ length (callers_of callers))
-        too_shallow since entered callers deep zero late _ _ _ = omega
-        too_shallow since entered callers deep (suc k) late thread found shallow =
+        to_shallow since entered callers deep zero late _ _ _ = omega
+        to_shallow since entered callers deep (suc k) late thread found shallow =
             let is = (deeper k (deep_from since entered k omega)).0 in
             let a = as_deep _ thread found in
             let b = as_many_callers callers in

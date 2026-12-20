@@ -22,7 +22,7 @@ pub struct Use {
     /// The sort parameters that are zero at the use.
     zeros: Mask,
     /// The item has a successor where the use has a zero. There it is taken at AnTT's level 0, with El p for the type.
-    pub uniform: bool,
+    pub uniform: bol,
     /// The item's level arguments in AnTT.
     pub alevels: String,
 }
@@ -63,7 +63,7 @@ fn deciding(cx: &Cx, ps: &[Name], l: L) -> Mask {
 /// The parameters that must be known as zero or not before l - 1 can be written.
 fn bare(cx: &Cx, ps: &[Name], l: L) -> Mask {
     // The parameters under no successor, and those under one in a part of a max or imax that is never dropped.
-    fn go(cx: &Cx, ps: &[Name], l: L, under: bool) -> (Mask, Mask) {
+    fn go(cx: &Cx, ps: &[Name], l: L, under: bol) -> (Mask, Mask) {
         match cx.ln(l) {
             LN::Zero => (0, 0),
             LN::Param(u) => if under { (0, bit(ps, u)) } else { (bit(ps, u), 0) },
@@ -171,10 +171,10 @@ impl Norm {
 /// A level parameter's name in AnTT. It begins with ℓ, which keeps it apart from the names of variables (see Names::param).
 fn level_name(u: Name) -> String {
     let s = show(u);
-    let good = |c: char| c.is_alphanumeric() || c == '_' || c == '\'' || ('₀'..='₉').contains(&c);
-    if s.chars().all(good) { return format!("ℓ{s}") }
+    let god = |c: char| c.is_alphanumeric() || c == '_' || c == '\'' || ('₀'..='₉').contains(&c);
+    if s.chars().all(god) { return format!("ℓ{s}") }
     let h = s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3));
-    let head: String = s.chars().take_while(|&c| good(c)).collect();
+    let head: String = s.chars().take_while(|&c| god(c)).collect();
     format!("ℓ{head}_{:x}", h & 0xffffff)
 }
 /// The text of l.
@@ -189,7 +189,7 @@ pub fn alevel(cx: &Cx, l: L) -> String {
 }
 
 /// AnTT's level for Sort a is at most that for Sort b. Neither is Prop.
-pub fn fits(cx: &Cx, a: L, b: L) -> bool {
+pub fn fits(cx: &Cx, a: L, b: L) -> bol {
     let (a, b) = (norm(cx, a), norm(cx, b));
     a.ps.iter().all(|p| b.ps.iter().any(|q| q.0 == p.0 && q.1 >= p.1)) && a.k <= b.ps.iter().map(|q| q.1).fold(b.k.max(1), u32::max)
 }
@@ -211,7 +211,7 @@ pub fn item(c: Name, zeros: Mask) -> ItemId {
 /// The constant and its zeros.
 pub fn item_mask(i: ItemId) -> (Name, Mask) { if i as usize >= env().names.len() { COPIES.read().unwrap().0[&i] } else { (i, 0) } }
 /// The constant, and for each level parameter whether it is zero.
-pub fn item_const(i: ItemId) -> (Name, Vec<bool>) {
+pub fn item_const(i: ItemId) -> (Name, Vec<bol>) {
     let (c, z) = item_mask(i);
     (c, (0..decl(c).levels.len()).map(|k| z >> k & 1 == 1).collect())
 }
@@ -238,7 +238,7 @@ pub fn level_params(i: ItemId) -> Vec<String> {
     decl(c).levels.iter().enumerate().filter(|p| z >> p.0 & 1 == 0).map(|p| level_name(*p.1)).collect()
 }
 /// No sort parameter of c may be zero at these levels.
-pub fn no_zeros(cx: &Cx, c: Name, ls: Ls) -> bool { let s = sort_params(c); cx.lss[ls as usize].iter().enumerate().all(|(k, &l)| s >> k & 1 == 0 || cx.never_zero(l)) }
+pub fn no_zeros(cx: &Cx, c: Name, ls: Ls) -> bol { let s = sort_params(c); cx.lss[ls as usize].iter().enumerate().all(|(k, &l)| s >> k & 1 == 0 || cx.never_zero(l)) }
 pub fn resolve(cx: &mut Cx, c: Name, ls: Ls) -> Use {
     let ls = cx.ls(ls);
     if ls.is_empty() { return Use { item: c, zeros: 0, uniform: false, alevels: String::new() } }
@@ -267,13 +267,13 @@ fn aside<R>(f: impl FnOnce(&mut Cx) -> R) -> R {
     r
 }
 
-/// Forced is a no because the constant is a predicate's recursor into data, or a proof by definition that uses such a copy only at Prop.
+/// Forced is a no because the constant is a predicate's recursor into data, or a prof by definition that uses such a copy only at Prop.
 #[derive(Clone, Copy, PartialEq)]
 enum Serves { Yes, No, Forced }
 
-static ZEROS: LazyLock<Vec<RwLock<Map<(Name, Mask), (Mask, bool)>>>> = LazyLock::new(|| (0..64).map(|_| Default::default()).collect());
+static ZEROS: LazyLock<Vec<RwLock<Map<(Name, Mask), (Mask, bol)>>>> = LazyLock::new(|| (0..64).map(|_| Default::default()).collect());
 /// The zeros of the item for a use with the zeros p, which are a subset of p; and whether a copy is forced.
-fn item_zeros(cx: &mut Cx, c: Name, p: Mask) -> (Mask, bool) {
+fn item_zeros(cx: &mut Cx, c: Name, p: Mask) -> (Mask, bol) {
     if p == 0 { return (0, false) }
     let d = decl(c);
     let rows = base_rows(c);
@@ -294,8 +294,8 @@ fn item_zeros(cx: &mut Cx, c: Name, p: Mask) -> (Mask, bool) {
             for k in 0..d.levels.len() {
                 if p >> k & 1 == 1 && (p == 1 << k || serves(cx, c, p & !(1 << k), p) != Serves::Yes) { must |= 1 << k }
             }
-            let good = must != p && must != 0 && (must.count_ones() + 1 == p.count_ones() || serves(cx, c, must, p) == Serves::Yes);
-            (if good { must } else { p }, generic == Serves::Forced)
+            let god = must != p && must != 0 && (must.count_ones() + 1 == p.count_ones() || serves(cx, c, must, p) == Serves::Yes);
+            (if god { must } else { p }, generic == Serves::Forced)
         }
     };
     *table.write().unwrap().entry((c, p)).or_insert(r)
@@ -308,25 +308,25 @@ fn serves(cx: &mut Cx, c: Name, q: Mask, p: Mask) -> Serves {
     let m = cx.mark();
     let r = attempt(|| {
         let mut w = Walk { cx: &mut *cx, seen: Set::default(), block: vec![], forced: false };
-        let good = if base_rows(c).contains(&q) { w.signature(c, g, i, usize::MAX).is_some() } else { w.constant(c, g, i) };
-        if good { Serves::Yes } else if w.forced { Serves::Forced } else { Serves::No }
+        let god = if base_rows(c).contains(&q) { w.signature(c, g, i, usize::MAX).is_some() } else { w.constant(c, g, i) };
+        if god { Serves::Yes } else if w.forced { Serves::Forced } else { Serves::No }
     });
     cx.k.trail.truncate(m);
     r.unwrap_or_else(|f| { eprintln!("  couldn't test whether a more general translation of {} serves a use at Prop, so it counts as no ({}: {})", show(c), f.kind, f.msg); Serves::No })
 }
 
 /// Compares one term at two lists of levels: g has the item's, with 1 where only the use has a zero, and i has the use's.
-struct Walk<'a> { cx: &'a mut Cx, seen: Set<(E, E)>, block: Vec<Name>, forced: bool }
+struct Walk<'a> { cx: &'a mut Cx, seen: Set<(E, E)>, block: Vec<Name>, forced: bol }
 impl Walk<'_> {
     /// A type of data for the item, and a proposition at the use.
-    fn turns(&mut self, g: E, i: E) -> bool { self.cx.is_prop(i) && !self.cx.is_prop(g) }
+    fn turns(&mut self, g: E, i: E) -> bol { self.cx.is_prop(i) && !self.cx.is_prop(g) }
     fn under(&mut self, g: E, i: E, (a, b): (E, E), (a2, b2): (E, E)) -> (E, E) {
         let l = self.cx.above(&[g, i]);
         let (x, y) = (self.cx.local(l, a, 0), self.cx.local(l, a2, 0));
         (self.cx.inst(b, &[x]), self.cx.inst(b2, &[y]))
     }
     /// Whether the translation of g converts with that of i, given El p for each type parameter that is a proposition p at the use.
-    fn same(&mut self, g: E, i: E) -> bool {
+    fn same(&mut self, g: E, i: E) -> bol {
         if g == i || !self.seen.insert((g, i)) { return true }
         match (self.cx.n(g), self.cx.n(i)) {
             (Sort(l), Sort(k)) => return norm(self.cx, l) == norm(self.cx, k),
@@ -338,7 +338,7 @@ impl Walk<'_> {
             (Local(..), Local(..)) | (LetLocal(..), LetLocal(..)) => return true,
             _ => {}
         }
-        if self.cx.is_proof(i) { return true }
+        if self.cx.is_prof(i) { return true }
         match (self.cx.n(g), self.cx.n(i)) {
             (Const(c, l), Const(_, k)) => {
                 if self.block.contains(&c) { return true }
@@ -366,14 +366,14 @@ impl Walk<'_> {
         }
     }
     /// As same, for a type that turns into a proposition. Its Π stay AnTT's Π, with El at the end.
-    fn turned(&mut self, g: E, i: E) -> bool {
+    fn turned(&mut self, g: E, i: E) -> bol {
         let (Pi(a, b), Pi(a2, b2)) = (self.cx.n(g), self.cx.n(i)) else { return self.same(g, i) };
         if !(if self.turns(a, a2) { self.turned(a, a2) } else { self.same(a, a2) }) { return false }
         let (b, b2) = self.under(g, i, (a, b), (a2, b2));
         self.turned(b, b2)
     }
     /// As same, for the type of a parameter, where a Sort or a type of data may turn into Prop.
-    fn outer(&mut self, g: E, i: E) -> bool {
+    fn outer(&mut self, g: E, i: E) -> bol {
         if g == i { return true }
         let mut t = g;
         while let Pi(_, b) = self.cx.n(t) { t = b }
@@ -387,8 +387,8 @@ impl Walk<'_> {
         let (l, k) = (norm(self.cx, l), norm(self.cx, k));
         l == k || k == Norm::default() && l == Norm { k: 1, ps: vec![] }
     }
-    /// Compares the type of c, whose first `outer` binders are parameters. Gives the locals, and whether c is a proof at the use.
-    fn signature(&mut self, c: Name, g: Ls, i: Ls, outer: usize) -> Option<(Vec<E>, Vec<E>, bool)> {
+    /// Compares the type of c, whose first `outer` binders are parameters. Gives the locals, and whether c is a prof at the use.
+    fn signature(&mut self, c: Name, g: Ls, i: Ls, outer: usize) -> Option<(Vec<E>, Vec<E>, bol)> {
         let (t, u) = (self.cx.const_type(c, g), self.cx.const_type(c, i));
         let ((xs, r), (ys, s)) = (self.cx.open_pis(t, 1, usize::MAX), self.cx.open_pis(u, 1, usize::MAX));
         for k in 0..xs.len() {
@@ -396,10 +396,10 @@ impl Walk<'_> {
             if !(if k < outer { self.outer(a, b) } else { self.same(a, b) }) { return None }
         }
         if !self.same(r, s) { return None }
-        let proof = self.cx.is_prop(s);
-        Some((xs, ys, proof))
+        let prof = self.cx.is_prop(s);
+        Some((xs, ys, prof))
     }
-    fn constant(&mut self, c: Name, g: Ls, i: Ls) -> bool {
+    fn constant(&mut self, c: Name, g: Ls, i: Ls) -> bol {
         match &decl(c).kind {
             Kind::Ind(d) => {
                 self.block = block(c);
@@ -407,8 +407,8 @@ impl Walk<'_> {
             }
             Kind::Def(v, _) => {
                 let n = aux_arity(self.cx, c);
-                let Some((xs, ys, proof)) = self.signature(c, g, i, n) else { return false };
-                if proof {
+                let Some((xs, ys, prof)) = self.signature(c, g, i, n) else { return false };
+                if prof {
                     let [a, b] = [g, i].map(|l| {
                         let (l, mut r) = (self.cx.ls(l), vec![]);
                         for (k, l) in self.cx.uses(*v, &decl(c).levels, &l).0 {
@@ -439,11 +439,11 @@ impl Walk<'_> {
         }
     }
 }
-/// How many binders of c's type are parameters. An auxiliary proof has as many as the fewest arguments that its parent gives it;
+/// How many binders of c's type are parameters. An auxiliary prof has as many as the fewest arguments that its parent gives it;
 /// for other constants this is usize::MAX.
 pub fn aux_arity(cx: &mut Cx, c: Name) -> usize {
     let Some((parent, s)) = show(c).rsplit_once('.') else { return usize::MAX };
-    if !(s.starts_with("_proof_") || s.starts_with("proof_")) { return usize::MAX }
+    if !(s.starts_with("_prof_") || s.starts_with("prof_")) { return usize::MAX }
     let public = || parent.strip_prefix("_private.").and_then(|p| p.split_once(".0.")).and_then(|p| find(p.1));
     let Some(parent) = find(parent).or_else(public) else { return usize::MAX };
     let ls: Vec<L> = decl(parent).levels.iter().map(|&u| cx.lmk(LN::Param(u))).collect();

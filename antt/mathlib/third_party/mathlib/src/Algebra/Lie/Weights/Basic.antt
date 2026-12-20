@@ -5,8 +5,8 @@
 --
 -- # Weight spaces of Lie modules of nilpotent Lie algebras
 --
--- Just as a key tool when studying the behavior of a linear operator is to decompose the space on
--- which it acts into a sum of (generalized) eigenspaces, a key tool when studying a representation
+-- Just as a key tol when studying the behavior of a linear operator is to decompose the space on
+-- which it acts into a sum of (generalized) eigenspaces, a key tol when studying a representation
 -- `M` of Lie algebra `L` is to decompose `M` into a sum of simultaneous eigenspaces of `x` as `x`
 -- ranges over `L`. These simultaneous generalized eigenspaces are known as the weight spaces of
 -- `M`.
@@ -35,7 +35,7 @@
 --
 -- ## Tags
 --
--- lie character, eigenvalue, eigenspace, weight, weight vector, root, root vector
+-- lie character, eigenvalue, eigenspace, weight, weight vector, rot, rot vector
 
 from mathlib.Algebra.Algebra.Basic use IsScalarTower-to_smul_comm_class, Module-End-algebra
 from mathlib.Algebra.Algebra.Defs use Algebra-id, Algebra-to_smul, algebra_map
@@ -236,7 +236,7 @@ mod Commute where
   pub from mathlib.Algebra.Group.Commute.Defs.Commute use pow-pow
   pub from mathlib.Algebra.Group.Semigroup.Commute use eq
   pub from mathlib.Algebra.Ring.Divisibility.Lemmas.Commute use add-pow-dvd-pow_of_pow-eq-zero_right
-  pub from mathlib.Data.Nat.Choose.Sum.Commute use add-pow'
+  pub from mathlib.Data.Nat.Chose.Sum.Commute use add-pow'
 mod Disjoint where
   pub from mathlib.Order.Disjoint.Disjoint use iff, mono, self, «unfold»
   pub from mathlib.Order.ModularLattice.Disjoint use IsCompl-sup_right_of_IsCompl-sup_left
@@ -362,7 +362,7 @@ mod Module where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use le-or-le_of_add-eq-add-pred
   pub from mathlib.Algebra.Arithmetic.NatPrelude use le-succ
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
 mod Quotient where
@@ -400,7 +400,7 @@ mod TensorProduct where
   pub mod LieModule where
     pub from mathlib.Algebra.Lie.TensorProduct.TensorProduct.LieModule use lie-tmul_right
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.GroupWithZero.Basic use IsNilpotent
   pub from mathlib.Prelude.Base use mere
 
@@ -455,7 +455,7 @@ pub mod LieModule where
           ∙ fun_ext⁻ (LinearMap.coe-sum _ _) t
           ∙ Finset.sum_apply t _ _
           ∙ Finset.sum-eq-zero λ p hp.
-            let c = Nat.choose n p.0 in
+            let c = Nat.chose n p.0 in
             let e : ⟦ f₁ ^ p.0 * f₂ ^ p.1 ⟧ t ≡ 𝟘 =
               or_elim
                 (Nat.le-or-le_of_add-eq-add-pred {a = p.0} {c = p.1} {b = k₁} {d = k₂}
@@ -920,10 +920,10 @@ pub mod LieModule where
 
       pub apply_eq-zero_of_IsNilpotent :
           ⦃domR : IsDomain R⦄ ⦃tfRM : Module.IsTorsionFree R M⦄ ⦃redR : IsReduced R⦄ (x : L)
-          (h : Root.IsNilpotent (⟦ to_end R L M ⟧ x)) (χ : Weight R L M)
+          (h : Rot.IsNilpotent (⟦ to_end R L M ⟧ x)) (χ : Weight R L M)
           → ⟦ χ ⟧ x ≡ 𝟘
       apply_eq-zero_of_IsNilpotent x h χ = search (has_eigenvalue_at,
-          Module.End.HasEigenvalue.IsNilpotent-of_IsNilpotent, Root.IsNilpotent.eq-zero)
+          Module.End.HasEigenvalue.IsNilpotent-of_IsNilpotent, Rot.IsNilpotent.eq-zero)
 
     -- The set of weights is equivalent to a subtype.
     unfoldable pub equiv_set_of_pred {ℓ κ μ} :
@@ -1017,7 +1017,7 @@ pub mod LieModule where
         ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ ⦃modLM : LieRingModule L M⦄
         ⦃lmR : LieModule R L M⦄ ⦃nilL : LieRing.IsNilpotent L⦄ ⦃noeRM : IsNoetherian R M⦄ where
       pub to_end-sub-algebra_map : (χ : L → R) (x : L)
-          → Root.IsNilpotent (
+          → Rot.IsNilpotent (
               ⟦ to_end R L (↥ (gen_weight_space M χ)) ⟧ x
               - ⟦ algebra_map R (Module.End R (↥ (gen_weight_space M χ))) ⟧ (χ x))
       unfolding DFunLike.coe to_end npow_rec
@@ -1045,7 +1045,7 @@ pub mod LieModule where
       -- A (nilpotent) Lie algebra acts nilpotently on the zero weight space of a Noetherian Lie
       -- module.
       pub to_end-gen_weight_space-zero :
-          (x : L) → Root.IsNilpotent (⟦ to_end R L (↥ (gen_weight_space M (𝟘 {α = L → R}))) ⟧ x)
+          (x : L) → Rot.IsNilpotent (⟦ to_end R L (↥ (gen_weight_space M (𝟘 {α = L → R}))) ⟧ x)
       to_end-gen_weight_space-zero x =
           Eq.mp⁰ (ap IsNilpotentᵖ (ap (◌-◌ _) (map-zero _) ∙ sub-zero _))
             (to_end-sub-algebra_map 𝟘 x)
@@ -1268,7 +1268,7 @@ pub mod LieModule where
           (i_inf-lcs-le_of_IsNilpotent-quot R L M F (
             IsNilpotent.iff_forall'.1 λ x.
               let T = ⟦ to_end R L M ⟧ x in
-              Root.IsNilpotent.fold (
+              Rot.IsNilpotent.fold (
                 obtain (Eventually.at_top.0 (LinearMap.Eventually-i_inf-range-pow-eq T)) λ k hk.
                   ∣ (k,
                     LinearMap.ext λ q.
@@ -1481,7 +1481,7 @@ pub mod LieModule where
                     (IsCompl.sup-eq-top h)));
           }
 
-      -- This lemma exists only to simplify the proof of
+      -- This lemma exists only to simplify the prof of
       -- `LieModule.IsCompl-gen_weight_space-zero-pos_fitting_comp`.
       IsCompl-gen_weight_space-zero-pos_fitting_comp_aux :
           (h : (N : LieSubmodule R L M)
@@ -1664,7 +1664,7 @@ pub mod LieModule where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsTriangularizable R L M)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (max_gen_eigenspace_eq_top : (x : L)

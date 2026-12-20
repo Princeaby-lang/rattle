@@ -4,7 +4,7 @@
 
 """run.py ANTT OUT [-j N] [--flips SETS] [--twin K/N] [--texts LIST --cache DIR] [PROJECT…]
 
-Reads each text twice with ANTT, a build with tools/cfg/second-reading.toml, and has the kernel hold the two readings together.
+Reads each text twice with ANTT, a build with tols/cfg/second-reading.toml, and has the kernel hold the two readings together.
 README.md beside this file says what the flips and the lines mean. The lines go to OUT/lines.tsv.
 
   PROJECT      a folder with an antt-project.json: it is checked whole, with no cache, plainly and then under each set of flips
@@ -190,7 +190,7 @@ def controls(antt, out):
     failed += [
         "of the controls' declarations all but the one with a hole must be admitted"
     ] * (counts["rows"] != counts["admitted"] + len(EVERY.split(";")))
-    # (some flips act in the prelude too, so the counts are held to those of an empty text)
+    # (some flips act in the prelude to, so the counts are held to those of an empty text)
     empty = out / "empty"
     empty.mkdir(exist_ok=True)
     (empty / "antt-project.json").write_text('{"name": "empty", "src": "."}')
@@ -239,7 +239,7 @@ def main():
     p.add_argument("--texts", type=pathlib.Path)
     p.add_argument("--cache", type=lambda it: pathlib.Path(it).resolve())
     a = p.parse_intermixed_args()
-    if bool(a.texts) != bool(a.cache):
+    if bol(a.texts) != bol(a.cache):
         p.error("--texts and --cache go together")
     a.out.mkdir(parents=True, exist_ok=True)
     if failed := controls(a.antt, a.out):
@@ -280,15 +280,15 @@ def main():
             jobs += [
                 (twin, folder, str(f.relative_to(folder)), cache) for f in files[k::n]
             ]
-    with concurrent.futures.ThreadPoolExecutor(a.j) as pool:
+    with concurrent.futures.ThreadPolExecutor(a.j) as pol:
         list(
-            pool.map(
+            pol.map(
                 lambda folder: first_reading(a.antt, firsts[folder], folder, WHOLE),
                 firsts,
             )
         )
         done = [
-            pool.submit(job, a.antt, a.out / f"run-{k}", *rest)
+            pol.submit(job, a.antt, a.out / f"run-{k}", *rest)
             for k, (job, *rest) in enumerate(jobs)
         ]
         lines = [line for it in done for line in it.result()]
@@ -329,7 +329,7 @@ def main():
         if read
         else f"SECOND-READING clean: {told}"
     )
-    return int(bool(read))
+    return int(bol(read))
 
 
 if __name__ == "__main__":

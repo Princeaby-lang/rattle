@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from RattleLemmas.Memory use Permission, can_fetch, can_read, can_write
 from RattleX86Execution.Trees use AllowsSaving, IsAnswer, memory_after
 from RattleX86Process.Memory use AllPrefetched
-from RattleX86Process.Proofs.Memory use
+from RattleX86Process.Profs.Memory use
     AllPrefetched-addPrefetched, AllPrefetched-land, AllPrefetched-noteWrites, AllPrefetched-set,
     Internal_adds_nothing, Internal_keeps_others, Internal_keeps_view, buffer-setBuffer,
     get-view_unwritten, get-write_unwritten, not-drained_of_Internal, view-enqueue
@@ -23,14 +23,14 @@ from X86.Base.Bits use Byte
 use X86.Base.Table
 from X86.Config.Profile use Profile
 from X86.Init use
-    Bool, List, Option, [], eqBits, eqNat, false, inl, inr, refl, some, true, ◌#◌, ◌∈◌, ◌∷◌, ◌≡◌
+    Bol, List, Option, [], eqBits, eqNat, false, inl, inr, refl, some, true, ◌#◌, ◌∈◌, ◌∷◌, ◌≡◌
 use X86.Machine.Memory
 from X86.Machine.Memory use
     Agent, BufferEntry, BufferEntry-bytes, Fence, MemEvent, Memory, Prefetched, RmwKind, StoreKind,
     eqAgent
 from X86.Machine.Request use Req, Req-Ans
-from X86.Proofs.Basics use beq_false_of_ne, beq_self, get_set_other
-from X86.Proofs.Bytes use
+from X86.Profs.Basics use beq_false_of_ne, beq_self, get_set_other
+from X86.Profs.Bytes use
     Contents-holds_place, Loc-newBytes_change, Loc-oldBytes_change, Loc-place_loc, Unqueued,
     codeView_free, drained_empty, fetch_fresh, seenBy_drained
 from X86.State.Regs use Regs
@@ -46,8 +46,8 @@ from X86User.Machine.Pins use Thread-pinned, UserMachine-Unknown, dropLoc
 from X86User.Machine.Step use UserAnswer
 use X86User.Machine.UserMachine
 from X86User.Machine.UserMachine use Threads-get, UserMachine
-from X86User.Proofs.Basics use by_eq, forall_mem_append, mem_filter, mem_singleton
-from X86User.Proofs.Lent use
+from X86User.Profs.Basics use by_eq, forall_mem_append, mem_filter, mem_singleton
+from X86User.Profs.Lent use
     Contents-holds_iff, UserMachine-Pins, UserMachine-Serves-exact, UserMachine-mem_lent,
     addr_of_place, without_mem
 from std.Path use ap, subst, sym, ◌∙◌
@@ -208,7 +208,7 @@ mod _ {setup : Setup} {memory : Memory ℕ} (is_private : IsPrivate setup memory
       },
         seen)
 
-  landed : (is_noticed : Bool) (bytes : Bytes)
+  landed : (is_noticed : Bol) (bytes : Bytes)
       → Memory.drained memory thread ≡ true
       → Every (Bytes-loc bytes) (IsUsed setup AccessKind.write)
       → Becomes setup (Memory.land memory is_noticed bytes) (Contents-write (view memory) bytes)
@@ -273,7 +273,7 @@ mod _ {setup : Setup} {memory : Memory ℕ} (is_private : IsPrivate setup memory
       (rw (seenBy_drained memory thread drained)
           (sym ((Contents-holds_place _ places refl old).0 (rw Loc-oldBytes_change at current))),
         rw Loc-newBytes_change
-          let written = λ (is_noticed : Bool).
+          let written = λ (is_noticed : Bol).
               landed is_private is_noticed (Loc-place places value) drained
                 (rw Loc-place_loc writes) in
             ((noted (written _).0 _ _).0, (noted (written _).0 _ _).1 ∙ (written _).1))

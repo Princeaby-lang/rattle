@@ -64,7 +64,7 @@ pub(super) fn note(by: &mut Maker<'_, '_, '_, '_, '_>, code: &str, fields: &Fiel
         };
         let who = by.tactic.clone();
         let said = format!(
-            "`{who}` was called while this was not yet determined: {all}{more}. It went by what is known, and passed over what hangs on the rest. With that written out the call may find another proof: write out what is meant to serve"
+            "`{who}` was called while this was not yet determined: {all}{more}. It went by what is known, and passed over what hangs on the rest. With that written out the call may find another prof: write out what is meant to serve"
         );
         return by.note(Plain, said);
     }
@@ -77,15 +77,15 @@ pub(super) fn note(by: &mut Maker<'_, '_, '_, '_, '_>, code: &str, fields: &Fiel
     let (kind, text) = match code {
         "goes-by-spelling" => (
             Plain,
-            "the goal is well typed only because any two proofs of `⊥` or of a negation are equal (also in the law fields of a record), which `{tactic}` does not use: state it with one such proof where it has two",
+            "the goal is well typed only because any two profs of `⊥` or of a negation are equal (also in the law fields of a record), which `{tactic}` does not use: state it with one such prof where it has two",
         ),
         "stands-where-others-read" => (
             ReadByOthers,
-            "`{tactic}` stands in a signature or an `abbrev`, so the term that it found is part of what others read. To choose the term yourself, write it in place of the call",
+            "`{tactic}` stands in a signature or an `abbrev`, so the term that it found is part of what others read. To chose the term yourself, write it in place of the call",
         ),
         "stands-where-others-may-unfold" => (
             ReadByOthers,
-            "`{tactic}` stands in the body of an `unfoldable` definition, so the term that it found is part of what others read where they unfold it. To choose the term yourself, write one in place of the call",
+            "`{tactic}` stands in the body of an `unfoldable` definition, so the term that it found is part of what others read where they unfold it. To chose the term yourself, write one in place of the call",
         ),
         "omega-does-not-read-this-entry" => (
             IdleEntry,

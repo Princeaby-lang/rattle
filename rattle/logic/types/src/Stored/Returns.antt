@@ -25,22 +25,22 @@ from RattleSep.Derived {𝓁} use acquire
 from RattleSep.Ghost {𝓁} use named_agree, slots_close, slots_trade
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use refute, update_at, using_world
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, at_join, at_later, at_mono, at_split, comm, emp_objective, first, forget,
     itself, join_⊆, mono, second, ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use slots_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use slots_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use loan_slot_objective
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use loan_slot_objective
 from RattleTypes.Alive {𝓁} use
     alive_or_dead, dead_earliest, dead_shorter, dead_twice, marked_at, marked_seen
 from RattleTypes.Stored.World {𝓁} use eventually
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌≡◌
@@ -55,7 +55,7 @@ before_trans age index z y (inr (a, b)) (inr (c, d)) = inr (omega, omega)
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev Returns : Assertion → (Site → Type 0) → Type (𝓁 + 1)
   Returns W ok =
-      (κ : Lifetime) (P : Formula) (z : Site) (b : Bool)
+      (κ : Lifetime) (P : Formula) (z : Site) (b : Bol)
       → ok z
       → Update W (right_to_side κ P z b ∗ dead κ) (mean (side b P))
 
@@ -115,15 +115,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   sides_apart (fboth _ _) = itself
   sides_apart _ = alone
 
-  either_order : (Φ : Bool → Assertion) (b : Bool) → Φ true ∗ Φ false ⊢ Φ b ∗ Φ (not b)
+  either_order : (Φ : Bol → Assertion) (b : Bol) → Φ true ∗ Φ false ⊢ Φ b ∗ Φ (not b)
   either_order Φ true = itself
   either_order Φ false = comm _ _
 
-  in_order : (Φ : Bool → Assertion) (b : Bool) → Φ b ∗ Φ (not b) ⊢ Φ true ∗ Φ false
+  in_order : (Φ : Bol → Assertion) (b : Bol) → Φ b ∗ Φ (not b) ⊢ Φ true ∗ Φ false
   in_order Φ true = itself
   in_order Φ false = comm _ _
 
-  one_key : (z : Site) (b : Bool) → side_key z b ∗ side_key z b ⊢ never
+  one_key : (z : Site) (b : Bol) → side_key z b ∗ side_key z b ⊢ never
   one_key z true =
       named_agree _ _ (side_cells true) (side_cells true) 0 0 refl refl
       ⨾ for_each λ h. give (h.1 refl)
@@ -147,17 +147,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let V = join z.start D
     let later : view_of x ⊆ V =
         ⊆_trans m.1 (join_⊆ (⊆_left z.start D) (⊆_trans inside (⊆_right z.start D)))
-    let leave : (b : Bool) → mean (side b P) at V ∗ marked κ D ⊢ left_over κ P z b =
-        λ b. choosing _ V (mono itself (choosing _ (D, ⊆_refl) itself)) ⨾ on_right _
+    let leave : (b : Bol) → mean (side b P) at V ∗ marked κ D ⊢ left_over κ P z b =
+        λ b. chosing _ V (mono itself (chosing _ (D, ⊆_refl) itself)) ⨾ on_right _
     have [ "contents", "dead" ] [ "p" ]
         (mono (at_later _ later) (at_later _ (⊆_right z.start D)) ⨾ at_join _ _ _)
     update [ "p" ] [ "p" ] (update_at V objective (recover W κ P z each x))
     have [ "p" ] [ "left", "right" ] (at_mono _ (sides_apart P) ⨾ at_split _ _ _)
     have [ "left", "left mark" ] [ "left" ] (leave true)
     have [ "right", "right mark" ] [ "right" ] (leave false)
-    finish [ "over", "left", "right" ] (mono (choosing _ D itself) itself)
+    finish [ "over", "left", "right" ] (mono (chosing _ D itself) itself)
 
-  take_side : (κ : Lifetime) (P : Formula) (z : Site) (b : Bool)
+  take_side : (κ : Lifetime) (P : Formula) (z : Site) (b : Bol)
       → left_over κ P z b ∗ side_key z b ∗ seen z.start ∗ dead κ
         ⊢ left_over κ P z b ∗ mean (side b P)
   take_side κ P z b = by do
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (mono itself (marked_seen _ _) ⨾ seen_both _ _ ⨾ seen_less m.1)
     exact [ "key", "side", "seen" ] (mono (on_left _) (acquire _))
 
-  side_returns : (W : Assertion) (oldest : ℕ) (κ : Lifetime) (P : Formula) (z : Site) (b : Bool)
+  side_returns : (W : Assertion) (oldest : ℕ) (κ : Lifetime) (P : Formula) (z : Site) (b : Bol)
       → Objective W
       → (z.age ≤ oldest → Returns W (Before z.age z.index))
       → Update W
@@ -199,13 +199,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- The loans, but for those on their way back. None is asked for again, as it isn't before itself.
   abbrev slot_unless :
-      ℕ → (is_out : (age index : ℕ) → Bool) → ℕ → Lifetime × Formula × Site → Assertion
+      ℕ → (is_out : (age index : ℕ) → Bol) → ℕ → Lifetime × Formula × Site → Assertion
   slot_unless oldest is_out i l = cond (is_out l.2.age i) emp (loan_slot oldest i l)
 
-  abbrev other_loans : ℕ × ℕ → (is_out : (age index : ℕ) → Bool) → Assertion
+  abbrev other_loans : ℕ × ℕ → (is_out : (age index : ℕ) → Bol) → Assertion
   other_loans t is_out = slots S.loans (slot_unless t.0 is_out) emp t.1
 
-  others_objective : (t : ℕ × ℕ) (is_out : ℕ → ℕ → Bool) → Objective (other_loans t is_out)
+  others_objective : (t : ℕ × ℕ) (is_out : ℕ → ℕ → Bol) → Objective (other_loans t is_out)
   others_objective t is_out =
       slots_objective _ _
         (λ i l. elim (is_out l.2.age i) as (λ b. Objective (cond b emp (loan_slot t.0 i l))) [
@@ -214,14 +214,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ])
         emp_objective
 
-  abbrev also_out : Site → (ℕ → ℕ → Bool) → ℕ → ℕ → Bool
+  abbrev also_out : Site → (ℕ → ℕ → Bol) → ℕ → ℕ → Bol
   also_out z is_out age index = (eqb age z.age && eqb index z.index) || is_out age index
 
-  abbrev AllIn : (is_out : ℕ → ℕ → Bool) → (Site → Type 0) → Type 0
+  abbrev AllIn : (is_out : ℕ → ℕ → Bol) → (Site → Type 0) → Type 0
   AllIn is_out ok = (z : Site) → ok z → is_out z.age z.index ≡ false
 
   one_returns :
-      (t : ℕ × ℕ) (is_out : ℕ → ℕ → Bool) (κ : Lifetime) (P : Formula) (z : Site) (b : Bool)
+      (t : ℕ × ℕ) (is_out : ℕ → ℕ → Bol) (κ : Lifetime) (P : Formula) (z : Site) (b : Bol)
       → is_out z.age z.index ≡ false
       → (z.age ≤ t.0 → Returns (other_loans t (also_out z is_out)) (Before z.age z.index))
       → Update (other_loans t is_out) (right_to_side κ P z b ∗ dead κ) (mean (side b P))
@@ -230,7 +230,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         begin [ "loans", "lender", "dead" ]
         let more = also_out z is_out
         let unless =
-            λ (i : ℕ) (l : Lifetime × Formula × Site) (c : Bool). cond c emp (loan_slot t.0 i l)
+            λ (i : ℕ) (l : Lifetime × Formula × Site) (c : Bol). cond c emp (loan_slot t.0 i l)
         let this : more z.age z.index ≡ true = grind
         let others : (age i : ℕ) → ¬ (i ≡ z.index) → is_out age i ≡ more age i =
             λ age i differs. grind
@@ -251,9 +251,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         finish [ "loans", "p" ] itself)
 
   abbrev ReturnsIfIn : ℕ × ℕ → (Site → Type 0) → Type (𝓁 + 1)
-  ReturnsIfIn t ok = (is_out : ℕ → ℕ → Bool) → AllIn is_out ok → Returns (other_loans t is_out) ok
+  ReturnsIfIn t ok = (is_out : ℕ → ℕ → Bol) → AllIn is_out ok → Returns (other_loans t is_out) ok
 
-  still_in : (is_out : ℕ → ℕ → Bool) (age index : ℕ) (z : Site)
+  still_in : (is_out : ℕ → ℕ → Bol) (age index : ℕ) (z : Site)
       → Before age index z
       → AllIn is_out (Before age index)
       → AllIn (also_out z is_out) (Before z.age z.index)

@@ -65,7 +65,7 @@ fn a_name_antt_could_not_read_back_is_refused_with_its_place() {
     let src = "let λx = 12 in ?h a b ℕ";
     let mut names = NameTable::unbranded(src);
     let why = |r: Result<_, crate::names::NameRefused>| r.expect_err("refused").to_string();
-    // (what is no name is refused where the name is made, with the place that its maker's caller gives; the rest at the door)
+    // (what is no name is refused where the name is made, with the place that its maker's caller gives; the rest at the dor)
     fn mint<'t>(
         names: &mut NameTable<'_, 't>,
         text: &str,
@@ -301,7 +301,7 @@ fn the_session_refuses_a_generated_name_that_stands_as_a_label() {
     let (anchor, whole) = (at(SRC, "[..]"), Span::new(0, SRC.len()));
     let mut other = NameTable::unbranded(SRC);
     let foreign = other.name(&nm("f"), at(SRC, "f")).expect("f");
-    let submit = |body: &dyn Fn(&mut Group<'static>) -> Node, declared_by_foreign: bool| {
+    let submit = |body: &dyn Fn(&mut Group<'static>) -> Node, declared_by_foreign: bol| {
         let mut entry = Entry::open(
             "M",
             &[],
@@ -501,7 +501,7 @@ fn a_name_is_made_from_an_atoms_characters_from_pieces_or_from_antts_own_notatio
     ] {
         assert!(Name::of(no_name.iter().copied()).is_err(), "{no_name:?}");
     }
-    // antt's own notation: here the marks are looked at
+    // antt's own notation: here the marks are loked at
     let read = |text: &str| Name::read(text).unwrap_or_else(|e| panic!("{text}: {e}"));
     assert_eq!(
         read("max◌len"),
@@ -520,7 +520,7 @@ fn a_name_is_made_from_an_atoms_characters_from_pieces_or_from_antts_own_notatio
     ] {
         assert!(Name::read(no_text).is_err(), "{no_text}");
     }
-    // what antt's doors out give: the canonical spelling, in which an atom stands bare, whatever it spells
+    // what antt's dors out give: the canonical spelling, in which an atom stands bare, whatever it spells
     for name in [
         Name::atom("in").unwrap(),
         Name::atom("--x").unwrap(),
@@ -725,7 +725,7 @@ fn each_refusal_of_a_name_has_its_fields() {
         }
         let mut o = serde_json::json!({});
         crate::report::matter_json(&mut o, &why.into(), &|at| {
-            panic!("the report is handed {at:?} to look up")
+            panic!("the report is handed {at:?} to lok up")
         });
         let mut why = o["matter"]["why"].take();
         without_kinds(&mut why);

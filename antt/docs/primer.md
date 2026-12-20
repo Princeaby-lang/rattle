@@ -1,10 +1,10 @@
-# AnTT: a primer for an agent that writes proofs
+# AnTT: a primer for an agent that writes profs
 
-AnTT is a proof checker: a dependent type theory with Agda-like syntax and a Cartesian cubical core.
-A proof is a term that you write.
+AnTT is a prof checker: a dependent type theory with Agda-like syntax and a Cartesian cubical core.
+A prof is a term that you write.
 You leave a hole, `?`, and AnTT tells you the hole's context and goal.
 If you have no `antt` yet: `cargo build --release -p antt`, in AnTT's folder, makes `target/release/antt`.
-`rg -n '^#' docs/primer.md` lists its sections, and each heading holds the words that you would look for.
+`rg -n '^#' docs/primer.md` lists its sections, and each heading holds the words that you would lok for.
 The pages `primer-*.md` beside it hold the fine print, under the same section numbers.
 AnTT's tests check the snippets, output and names shown.
 
@@ -24,11 +24,11 @@ antt report FILE                # the check as JSON, with each declaration's ste
 
 ## Where each topic is
 
-| you look for | read |
+| you lok for | read |
 |---|---|
 | what AnTT lacks: `sorry`, `postulate`, `by`, `with`, `match`, `Prop` | §1 |
 | `omega`: linear arithmetic over the native numbers | §6.3 |
-| case splits on `Bool`, enums, `Option`: `grind_qf` | §6.9 |
+| case splits on `Bol`, enums, `Option`: `grind_qf` | §6.9 |
 | bits, masks, bytes; `take`, `drop`, `length` at native numbers | §6.10 |
 | holes, probes, how to read a goal, errors by kind, the exit status | §2, `primer-goals.md` |
 | a lemma, a name, a module | §3, `primer-goals.md` |
@@ -43,7 +43,7 @@ antt report FILE                # the check as JSON, with each declaration's ste
 | paths, `IsProp`, `IsSet`, truncations | §5 |
 | squares, `hcom`, `coe`, higher inductive types, `V` | `primer-cubes.md` |
 | the step limit, arithmetic, numbers, slow checks | §6, `primer-pitfalls.md`, `slow-checks.md` |
-| how to go about a proof | §7 |
+| how to go about a prof | §7 |
 | worked files: a small project | §8 |
 | quoted text, `String`, `Char` | `primer-language.md` §4.1 |
 | AnTT through Rattle | Rattle's own guide |
@@ -56,14 +56,14 @@ A proposition is a type with at most one element up to a path (`IsProp`).
 A set is a type whose paths are propositions (`IsSet`).
 Pattern matching is compiled to eliminators, and recursion is structural.
 
-What you may look for, coming from Lean, Agda or Rocq, and what AnTT has:
+What you may lok for, coming from Lean, Agda or Rocq, and what AnTT has:
 
 - `sorry`, `admit`: write a hole, `?`, and check with `--allow-holes` (§2.2).
 - `postulate`: write `axiom f : A`, a name with a type and no definition. It is not proved.
   A check refuses it until its whole name is in the list `"axioms"` of `antt-project.json`, or behind `--allow-axioms`; the verdict is then `accepted:with-axioms`.
   What a few declarations assume is better a section's parameter (§4.7); excluded middle and choice are axioms of `Prim.Axiom` (§4.8).
   A signature with no definition is refused.
-- `by`, `by simp`, a proof script: there is none; `rw`, `simp`, `search`, `grw`, `cc`, `omega`, `grind`, `grind_qf`, `hlevel`, `assumption`, `reify`, `first_of` name calls, which are terms (§4.9).
+- `by`, `by simp`, a prof script: there is none; `rw`, `simp`, `search`, `grw`, `cc`, `omega`, `grind`, `grind_qf`, `hlevel`, `assumption`, `reify`, `first_of` name calls, which are terms (§4.9).
 - `linarith`, `ring`, `decide`: there are no such tactics. `omega` is there for the native numbers, and multiplies products out (§6.3); `grind` joins it to equations and cases.
 - Type classes (typeclass), instance search: a record, an argument `⦃m : Monoid A⦄` and definitions marked `instance` (§4.3). Coercions: none.
 - `Prop`, `Set`: a universe is `Type 0` or `Type ℓ`, and a proposition is a type (§4.2, §5).
@@ -76,7 +76,7 @@ What you may look for, coming from Lean, Agda or Rocq, and what AnTT has:
 - As-patterns, `n@(suc m)`: there are none, so write `suc m` alone and name the matched value in the body, `let n = suc m in e` (§4.5).
 - `fun x => e`, `λ x → e`: write `λ x. e` (§4.1).
 - `rfl`, `symm`, `trans`: write `refl`, `sym`, `p ∙ q`. `cong`, `congrArg`: `ap`. `J` at a path: `path_j` (§5); the prelude's `J` is for `Id`.
-- `if c then a else b`: `cond c a b` (`std.Bool`), `ite d a b` for `d : Dec P` (`std.Logic`) or `elim c [ true ↦ a | false ↦ b ]` (§6.8).
+- `if c then a else b`: `cond c a b` (`std.Bol`), `ite d a b` for `d : Dec P` (`std.Logic`) or `elim c [ true ↦ a | false ↦ b ]` (§6.8).
 - `≥`, `>`, `∘`, `id`: `std` has none, so write `b ≤ a`, `b < a` or a λ.
 - `variable`, `_ : A`, `example`: write the binders in each signature or on a `mod _` line (§4.7), and name every declaration.
 - `_+_`, Agda's name of an operator: write `◌+◌` (§4.1).
@@ -94,13 +94,13 @@ What you may look for, coming from Lean, Agda or Rocq, and what AnTT has:
 - `import`, `open import`: write `from M use a, b` (§4.8).
 - `private`, `public`, `export`: a name is private by default, and `pub` opens it (§4.8).
 - `#check`, `Check`: run `antt type` or `antt info` (§3).
-- `#eval`, `#reduce`, `Compute`, `whnf`, normalize, evaluate: state the term as a declaration and run `antt nf FILE NAME` (§3); it leaves proofs as written, unless you add `--proofs`.
+- `#eval`, `#reduce`, `Compute`, `whnf`, normalize, evaluate: state the term as a declaration and run `antt nf FILE NAME` (§3); it leaves profs as written, unless you add `--profs`.
 - `termination_by`, `decreasing_by`, `TERMINATING`: recursion is structural, and for any other use fuel or `WellFounded.fix` (§4.5).
 - `codata`, `coinductive`, streams: there is no coinduction; take an M-type from `std.M` or `std.M.Indexed` (W-types: `std.W`).
 - `maxHeartbeats`, `--max-steps`, a timeout: `--step-limit N` (§6.2).
 - `exact?`, `Search`, search by name or by statement: there is none, so use ripgrep (§3); `search L` tries only the hypotheses and `L` (§4.10).
 
-## 2. The loop: `antt check`, holes `?`, probes `{! e !}`, goals, errors, exit status
+## 2. The lop: `antt check`, holes `?`, probes `{! e !}`, goals, errors, exit status
 
 The fine print of this section is `primer-goals.md`.
 
@@ -111,17 +111,17 @@ A check of a DIR counts the holes, and shows their goals only under `--goals`.
 
 A FILE is checked only as a module of a library.
 An `antt-project.json` in its folder or above must name a library whose `src` holds it; where none stands there, the nearest one in or above the working directory.
-`mod` lines must lead to the file from the library's root module, `src/Lib.antt` (§4.8).
+`mod` lines must lead to the file from the library's rot module, `src/Lib.antt` (§4.8).
 A check of a FILE reads that file and the modules that it takes names from; of their notes and warnings it gives the number alone.
 A `mod` line alone brings no child into that check, so `antt check src/Lib.antt` can exit 0 above a child with errors.
 Finish with `antt check src`, the folder of your library's sources.
-For a scratch file, call it `Lib.antt`, so that it is a root itself.
+For a scratch file, call it `Lib.antt`, so that it is a rot itself.
 Beside it put an `antt-project.json` that holds `{"name": "scratch", "src": "."}`.
 To `use` a library, name its folder under `mounts`, as `docs/primer/antt-project.json` does: `"mounts": {"std": "../../lib"}`.
 For `omega`, `grind` and `grind_qf` add `"native-extensions": ["nat"]`; they need no mount.
 For the laws of the native numbers mount `lib/native`, and for `≡` `lib`, as `lib/reals/antt-project.json` does.
 `"edition": "1"` names this version of the language; it is the only one, and may be left out.
-A check of the project's directory goes through every library that it mounts, the dependencies' hundreds of modules too, and prints a line for each.
+A check of the project's directory goes through every library that it mounts, the dependencies' hundreds of modules to, and prints a line for each.
 A check of your library's `src` goes through your modules, and of the dependencies only what those reach.
 This keeps what is not finished, notes and warnings, and the count lines:
 
@@ -178,7 +178,7 @@ src/Holes.antt:19:49: goal ? in `unit_right₃`
 - The context comes first, one binder a line, outermost first, but each behind those that its type names.
   Under them stand the fields of a variable of a declared record or of an `abbrev` for a record type (`c.x : ℕ`), what a match solved (`m ≔ suc k`) and the `unfolding` line.
   A section's parameter, a `let`'s variable and an instance argument get no lines for their fields.
-  An entry marked `(not in scope)` is a binder that your text did not name: bind it on the left, `foo {a} ⦃m⦄ h = …`, or in a record's field by `λ {a} x. …`.
+  An entry marked `(not in scope)` is a binder that your text did not name: bind it on the left, `fo {a} ⦃m⦄ h = …`, or in a record's field by `λ {a} x. …`.
   A line may have `(computed: …)` behind it or under it, as a goal does.
 - After `⊢` the goal stands mostly as the statement was written. A `let` may lend its name: after `let a = c.args`, `c.args.k` reads `a.k`.
   Then comes a second form of the same type, if that reads otherwise.
@@ -186,7 +186,7 @@ src/Holes.antt:19:49: goal ? in `unit_right₃`
   A call that stands there is stuck, unless its clause gives a λ, or it stands under a λ that is an argument: then it may be left as written.
   A call that an opened name unfolds to may be shown by that name.
   A λ over a dimension or a face is gone under.
-- A goal that does not fit on a line is laid out by shape, the computed form first: a line for each thing that your proof supplies or is given.
+- A goal that does not fit on a line is laid out by shape, the computed form first: a line for each thing that your prof supplies or is given.
   `A →` wants a λ.
   Each part of a `×` wants a part of a tuple, bracketed as shown.
   `…` marks what is left out (`primer-goals.md`, 2.3).
@@ -210,7 +210,7 @@ If it fits 200 bytes it is one line, which ends ` (in `decl`)`.
 One that supposes `use` lines has `(to paste this, add: …)` on a line of its own.
 A longer one begins `in `decl`: ` and mostly goes on in indented lines: first what to write, if AnTT knows that it bears on the error, then where the two sides differ.
 Where nothing is said of two sides, what is wrong may stand behind what to write, after a dash.
-A long `note:` on a declaration goes on in indented lines too, a sentence to a line.
+A long `note:` on a declaration goes on in indented lines to, a sentence to a line.
 
 - `TypeMismatch`: expected type `X`, but this has type `Y`.
   It may begin with where the two differ.
@@ -237,14 +237,14 @@ A long `note:` on a declaration goes on in indented lines too, a sentence to a l
   "did you mean `le_trans`?" after it is a guess: the one name at hand that is nearest to yours, at most two edits away (`leTrans`, `le-trans`, `le_trnas`).
   It may be the name of another thing (`foldl` for `foldr`).
   If a mounted library has the name, and no name in scope is near, `antt check` gives up to three `use` lines before the guess.
-  A dot for a dash or a `_`, and the other way round, is asked about too: `Perm.refl` for `Perm_refl`, `le_trans` for `le.trans`.
+  A dot for a dash or a `_`, and the other way round, is asked about to: `Perm.refl` for `Perm_refl`, `le_trans` for `le.trans`.
   One check also tells most other names that a refused declaration misses, without a guess.
-  A field that a record lacks and a name that a `use` line lacks get a "did you mean" too.
+  A field that a record lacks and a name that a `use` line lacks get a "did you mean" to.
 - `ConstructorOfWrongType` on `refl` ("it is a constructor of `Prim.Id`"): no `use` line brings in the path `refl`.
   Add `refl` to the `use` line of `std.Path`.
-- `NoProofFound`, `TacticRefused`, `RewriteNoOccurrence`, `RewriteUndetermined` and the other `Rewrite…`: a tactic's refusals (§4.9, §4.10).
+- `NoProfFound`, `TacticRefused`, `RewriteNoOccurrence`, `RewriteUndetermined` and the other `Rewrite…`: a tactic's refusals (§4.9, §4.10).
   `RewriteUndetermined`: the goal, an entry of the list, or an argument of a listed lemma is not known yet. Write what the message names.
-  It is also the kind of a loop that `simp` names: take that equation out.
+  It is also the kind of a lop that `simp` names: take that equation out.
 - `Unsupported`: a form that AnTT refuses by design.
 - `NotYetSupported`: a form that AnTT does not take there yet.
 - `DependsOnUnadmitted`: it uses something rejected or holed.
@@ -307,13 +307,13 @@ rg -L -n '^\s*(pub )?(data|record) NAME( |$)' DIR                            # a
 ```
 
 NAME is read as a regular expression: write `\` before each `+ * ? ^ $ | [ ]` in it (`◌\+◌`).
-Constructors may share a line (`false true : Bool`), and a `ruleset` has no signature.
+Constructors may share a line (`false true : Bol`), and a `ruleset` has no signature.
 The ports spell Lean's names in AnTT's style (§4.8): `le_refl` stays, Lean's `length_drop` is `length-drop`, and Lean's `toList` is `to_list`.
 A module is a file under its library's `src/` that a `mod` line names (§4.8), or a named block in such a file (§4.7).
 `Nat.Find` is `port/collections/src/Nat/Find.antt`.
 Another library names it `collections.Nat.Find`.
 A name behind a module, `Or.inl`, is the `inl` of a file `Or.antt`, or of a block `mod Or where`, which declares it or passes it on.
-A reserved word is declared escaped: for `Or.elim` look for `«elim»`.
+A reserved word is declared escaped: for `Or.elim` lok for `«elim»`.
 If ripgrep finds a name below a private module (`mod Defs`, with no `pub`), import it from the file above, which passes it on with `pub from … use`.
 A declaration inside `mod _ (…) where` or a named block, or under a header line `mod M … where`, takes that line's levels and explicit parameters first when it is used from outside (§4.7).
 
@@ -326,9 +326,9 @@ A declaration inside `mod _ (…) where` or a named block, or under a header lin
   For anything else ask `antt info` at the name.
   Mostly there is no answer while an error stops NAME's module before its end; one that comes may rest on a misread text, so run `antt check` first.
   The type has the signature's braces, so it shows how the name is called: `(n : ℕ) → {m : ℕ} → n ≡ m → ℕ` is called `f n p`, or `f n {m = k} p`.
-  The normal form has them too, `λ n {m} p. …`, so that it reads back at that type.
-  It unfolds shut definitions too: to read it back at a type that names one, paste it under an `unfolding` line, if that definition may be unfolded there (§4.11).
-- `antt print FILE NAME` prints the term that AnTT took your text for: the type and body that the kernel admitted, in the core text format, with nothing unfolded.
+  The normal form has them to, `λ n {m} p. …`, so that it reads back at that type.
+  It unfolds shut definitions to: to read it back at a type that names one, paste it under an `unfolding` line, if that definition may be unfolded there (§4.11).
+- `antt print FILE NAME` prints the term that AnTT tok your text for: the type and body that the kernel admitted, in the core text format, with nothing unfolded.
   "Accepted" means that this term is well typed. That the term is your text rests on AnTT's elaborator. To be certain of a statement, read this print of it and of the definitions that it names.
 - `antt report [flags] FILE` is the check as one JSON document, with each declaration's cost.
 - `antt fmt FILE` formats in place, within 100 columns: break lines as you like.
@@ -349,7 +349,7 @@ The full account is `surface-syntax.md`.
   These are no names: a numeral, `_`, what begins with `?` or `--`, and `→ × ↦ = | : [ ]` alone.
 - `◌` (U+25CC) in a name marks an operator's argument places (`◌≡◌`, `¬◌`).
   A `_` in a name marks nothing: `max_len` is a plain name, and so is `_+_`.
-  Each part is a name too: no `,`, and no `[`, `=` or reserved word alone; for `◌[◌]` write `◌⟦◌⟧`.
+  Each part is a name to: no `,`, and no `[`, `=` or reserved word alone; for `◌[◌]` write `◌⟦◌⟧`.
 - An operator is used infix once a fixity is in scope (`infixl 70 ◌⊓◌`), and prefix by its full name always: `◌⊓◌ a b`.
   An operator whose name neither begins nor ends with `◌` needs no fixity.
   Without a `use` line for it, write its module before its first part only: `a X.* b`, `X.if b then x else y`.
@@ -357,10 +357,10 @@ The full account is `surface-syntax.md`.
   Anywhere else as an explicit argument it is parenthesized: `map (λ x. x) xs`.
   In a tuple a comma ends a `λ`: `(λ x. x, n)` is a pair, and a function into pairs is `λ x. (x, n)`.
 - `[ a, b ]` is `a ∷ b ∷ []`, in a term or a pattern, by the `◌∷◌` and `[]` in scope. The spaces are needed: `[a]` is one name, and `[ ]` is no list.
-- `std` and `port/collections` have Lean's fixities for numbers, lists, sets and `Bool`: `a + b ∷ l` is `a + (b ∷ l)`, so write `(a + b) ∷ l`.
-  `≡` binds looser than those, and `→` loosest of all. So, unlike in Lean, `a && b ≡ c` is `(a && b) ≡ c`, and `A → B ↔ C` is `A → (B ↔ C)`.
-  `×` binds looser than `≡`: `A ≡ B × C` is `(A ≡ B) × C`, unlike in Cubical Agda, while `A ≃ B × C` is `A ≃ (B × C)`.
-  `¬ A × B` is `(¬ A) × B` and `¬ A ≃ B` is `(¬ A) ≃ B`, in the cubical port too, unlike in Cubical Agda.
+- `std` and `port/collections` have Lean's fixities for numbers, lists, sets and `Bol`: `a + b ∷ l` is `a + (b ∷ l)`, so write `(a + b) ∷ l`.
+  `≡` binds loser than those, and `→` losest of all. So, unlike in Lean, `a && b ≡ c` is `(a && b) ≡ c`, and `A → B ↔ C` is `A → (B ↔ C)`.
+  `×` binds loser than `≡`: `A ≡ B × C` is `(A ≡ B) × C`, unlike in Cubical Agda, while `A ≃ B × C` is `A ≃ (B × C)`.
+  `¬ A × B` is `(¬ A) × B` and `¬ A ≃ B` is `(¬ A) ≃ B`, in the cubical port to, unlike in Cubical Agda.
   `(x : A) × P x → Q` is `((x : A) × P x) → Q`, unlike Lean's `∃ x, P x → Q`.
 - Comments are `-- …` and `{- … -}`.
   Layout is by indentation.
@@ -384,7 +384,7 @@ The full account is `surface-syntax.md`.
   (As a catch-all the exact spelling is mostly refused: §4.5.)
   Rename the variable, or write the constructor behind its type, `ℕ.zero`, which needs no import of the constructor.
   (The tuple pattern of a λ or a `let` holds names alone: there, bind another name and take it apart with `elim`.)
-  A definition's name, `one` or `𝟘`, binds a variable too: `f one n = one` matches all. AnTT warns only if it is unused or has no letter.
+  A definition's name, `one` or `𝟘`, binds a variable to: `f one n = one` matches all. AnTT warns only if it is unused or has no letter.
 - A numeral (a number literal) takes its meaning from the type expected where it stands, and is an error where none is known.
   It is decimal, or hexadecimal `0x1f`, octal `0o37`, binary `0b11111` or a byte `b'a'`, and one `_` may stand between two digits: `1_000`.
   It cannot stand in a pattern: for `f 0 = …` write `f zero = …`.
@@ -415,27 +415,27 @@ There is no type ascription: a typed `let x : T = e in body` or a helper with a 
 
 ### 4.3 Implicit arguments: `{x : A}`, `f {x = e}`, `_`, "unsolved", `ImplicitNotDetermined`
 
-AnTT solves an implicit only when something forces it, and never guesses (a tactic's match may choose one).
+AnTT solves an implicit only when something forces it, and never guesses (a tactic's match may chose one).
 Do not write levels or implicit arguments in advance.
 Leave them out, and add one when AnTT asks for it by name (`to decide it, write:`), which costs one check.
-When you copy a neighbor's proof as a template, drop its `{x = …}`; a `{ℓ}` that a library still writes is mostly needed.
+When you copy a neighbor's prof as a template, drop its `{x = …}`; a `{ℓ}` that a library still writes is mostly needed.
 In a signature, `{x : A} →` is found at each use where `x` stands in pattern position in a later explicit argument's type or in the result, or where `A` has just one value.
 That is: bare, applied to variables that are bound inside that type (not by the signature), or with each of its fields projected; also under constructors, type formers or bound variables.
 It does not count under an axiom, nor under a definition that is shut, or stuck on it, on another argument of the signature or on a block's parameter.
 So a use may have to write `{n}` in `m + n` and `{B}` in `B (p i)`, if they stand nowhere else. A dimension, a face, and a `{_ : A}` that nothing determines are refused.
-The type of an implicit that stands there whole counts too: a lemma over squares may take its sides and its corners implicit.
+The type of an implicit that stands there whole counts to: a lemma over squares may take its sides and its corners implicit.
 `rw` and `simp` find such corners only where the side that they seek shows them.
-For a monad or a functor take a section over `{M}` and `(m : Monad M)`, with `open m use ◌>>=◌`; beside `⦃m⦄` a look-up wants `M` written.
+For a monad or a functor take a section over `{M}` and `(m : Monad M)`, with `open m use ◌>>=◌`; beside `⦃m⦄` a lok-up wants `M` written.
 Declare a monad transformer over `M` as a record with one field: under an `abbrev` its instance's `M` often can't be found, and over a shut definition the instance isn't found where that unfolds.
 A `_` in `f _` is read off `f t` while `f` is shut; under `unfolding f`, for an `f` that matches on it, only where one term alone fits (`len _` at `len xs`): else write the term.
 A relation that is an `abbrev` computes away, so a `_` for its argument often isn't read off the goal; under a declared record it is.
-Before you prove a relation `keeps` of a long program rule by rule, put a record `Keeps` of one field, `out : keeps r`, round it; state the rules again over `Keeps`, and take `.out` of the proof.
+Before you prove a relation `keeps` of a long program rule by rule, put a record `Keeps` of one field, `out : keeps r`, round it; state the rules again over `Keeps`, and take `.out` of the prof.
 The rules' programs and states can then be implicit, but explicit and given as `_` if they stand under a `cond` alone.
 Write the test of a `cond`, or a count, where a tactic's goal names it.
 The first program of a bind that is an `abbrev` and matches on it is read off the goal only once the next step is known: for a `.0` in that step, write the program, or the type of the step's binder.
-No tactic chooses a `_` or an omitted argument from outside its call: write the witness in `(w, rw e t)`, and `{n = k}` in `index (λ p. rw (lp, p))`, where only `lp` would tell `n`.
+No tactic choses a `_` or an omitted argument from outside its call: write the witness in `(w, rw e t)`, and `{n = k}` in `index (λ p. rw (lp, p))`, where only `lp` would tell `n`.
 (But the last term of `rw e t`, checked at what the call left, may solve one.)
-For a proof to be found, `{t : T d}`, write `⦃t : T d⦄`: it is looked up at what `T d` computes to.
+For a prof to be found, `{t : T d}`, write `⦃t : T d⦄`: it is loked up at what `T d` computes to.
 At a use you may give one by name, at the place that its binder has in the signature:
 
 ```antt
@@ -448,16 +448,16 @@ An instance argument `⦃o : Ord A⦄ →` needs nothing to determine it, and go
 It always has its name: `⦃_ : Ord A⦄`, `⦃Ord A⦄ →` and `f ⦃e⦄` are refused.
 Left out, it is the one fit in scope: a variable that `⦃ ⦄` binds, whether or not the clause names it, or a marked definition.
 The mark is `instance nat_ord : Ord ℕ` (also in `where`) or `let instance o = e in …`; from another module, name it, or a set (`pub instances s = (a, b)`), on a `use` line.
-An instance's own `⦃ ⦄` are looked up in turn (`primer-language.md` has how far). Two fits that are not equal are refused, and so is a type with a blank: write the argument.
+An instance's own `⦃ ⦄` are loked up in turn (`primer-language.md` has how far). Two fits that are not equal are refused, and so is a type with a blank: write the argument.
 So a class has no output parameter: make such a parameter a field.
-The type of an instance argument determines no implicit: beside `⦃m : Metric R X⦄`, `R` stands in pattern position elsewhere too, or is written.
+The type of an instance argument determines no implicit: beside `⦃m : Metric R X⦄`, `R` stands in pattern position elsewhere to, or is written.
 A nearer instance hides no other, not under the same name either: a `let instance` beside a marked definition makes two fits.
 (But a `use` line among declarations that applies a module, outside named blocks, hides an imported one of its name.)
 Two roads to one class are one fit only if they compute to one value: mark each instance on the roads `abbrev`.
-Don't mark a definition whose arguments stand only under a native operation, as in `NonZero (a * b)`: it may fit `NonZero (suc k)` and `NonZero k`, so those look-ups are refused.
+Don't mark a definition whose arguments stand only under a native operation, as in `NonZero (a * b)`: it may fit `NonZero (suc k)` and `NonZero k`, so those lok-ups are refused.
 Where the types name another instance than the one in scope, write `⦃o = _⦄`.
 Declare a class's relation as a record of one field, `record ◌≤◌ {A : Type 0} ⦃o : Ord A⦄ (x y : A) : Type 0` with `out : o.le x y`: then a lemma's elements may be implicit.
-While it is a shut definition, they are read off too; as an `abbrev` it shows no `A`, so make one element explicit and write it at each use.
+While it is a shut definition, they are read off to; as an `abbrev` it shows no `A`, so make one element explicit and write it at each use.
 A class's operator tells no type: for `2 · 3 ≡ 5` write `◌≡◌ {A = ℕ} (2 · 3) 5`.
 Below are a class with an operator for all its instances and a class over it; the first two `abbrev` marks let the field `s.assoc` fit the goal.
 
@@ -497,7 +497,7 @@ Its type must be one that AnTT can infer: bind a literal, a tuple or a hole by a
 `A ↔ B` is the pair `(A → B) × (B → A)`.
 To use a lemma that states one, take a half: `.0` is `A → B`.
 `A × B ⊎ C × D` is `(A × B) ⊎ (C × D)`; `(x : A) × P x ⊎ Q` is refused, so put the Σ-type in parentheses.
-Do so between `∥` and `∥₁` too, and for a function type as well: `∥ ((n : ℕ) × P n) ∥₁`, `∥ (A → B) ∥₁`.
+Do so between `∥` and `∥₁` to, and for a function type as well: `∥ ((n : ℕ) × P n) ∥₁`, `∥ (A → B) ∥₁`.
 Below, `Triple` is the definition `(n : ℕ) × (n ≡ n) × ℕ`.
 
 ```antt
@@ -512,22 +512,22 @@ le_down : {n m : ℕ} → suc n ≤ suc m → n ≤ m
 le_down h = suc-le-suc_iff.0 h
 ```
 
-A declared record is nominal, is built by a literal that gives every field (by a tuple too, if its labels are `0`, `1`, …), and is used by `r.field`.
+A declared record is nominal, is built by a literal that gives every field (by a tuple to, if its labels are `0`, `1`, …), and is used by `r.field`.
 A label may be a number: later fields' types cite it as `«0»`, or by a name behind `as`, as in `0 as n : ℕ`.
 In the declaration each field has a line of its own: `one two : A` and `one : A; two : A` are refused.
 Records have η.
 `record r { f = a }` is `r` with `f` given anew, at the type of `r`; `r` is a name, or a term in parentheses.
 A record or tuple of facts that hold by `refl` needs no row for each: `search` or `grind_qf` proves the whole, and a new field then needs no edit.
 Hand over the one hard part: `search (lemma x)`, `grind_qf (lemma x)`. `cc` proves one path, no record.
-A later field whose type names `f` must be given too, unless its type stays the same.
+A later field whose type names `f` must be given to, unless its type stays the same.
 `record r { p.f = a }` gives the field `f` of `r.p`: a label gives what `r.label` reads, also behind a field that the record opens.
 `open t use x, y as z, f.{a}` names fields of one record value `t`; `a` is a field of `t.f`.
-The line may stand in a `where` block too, over a variable of the clause or any other term whose type can be inferred: `f c = x` with `where open c use x`.
+The line may stand in a `where` block to, over a variable of the clause or any other term whose type can be inferred: `f c = x` with `where open c use x`.
 In a record's body, `open p use *` may stand directly under a field `p : A`, of a declared record `A`.
 Then `c.x` means `c.p.x` where `c`'s own record has no field `x`, and so on down; AnTT prints the short path.
 That holds in the record's module and below it; `pub open p use *`, under a `pub` field, makes it hold everywhere.
 A value is `record { p = a; … }`, and a field may be named like one further down only if both are opened, the lower through it.
-Later fields may write `x` for `p.x`, an operator too.
+Later fields may write `x` for `p.x`, an operator to.
 After `use *` that yields to something in scope of that name; a name in a list hides the outer name.
 A field is no instance for later fields: open it with a list (§4.3's example), or write `let instance s = p in …` in the later field's type.
 After `use *` a module of that name comes first before a dot: write `(x).f`.
@@ -554,8 +554,8 @@ A value needs its type, as a tuple does.
 Its pattern is `record { x = a; y = b }`: it names every field, in any order, or ends in `..`, which binds nothing.
 In a clause, and beneath a case's constructor, its parts may be constructors.
 `open t use x, y as z` names fields of one such value `t`; an opened operator takes its fixity from a line of the block.
-Without such a line it has the record's fixity, under a new name too: `◌·◌ as ◌+◌` still binds as `·`.
-The pattern takes a declared record apart too, and `..` may leave its private fields out; at a field that takes implicit arguments write `_`.
+Without such a line it has the record's fixity, under a new name to: `◌·◌ as ◌+◌` still binds as `·`.
+The pattern takes a declared record apart to, and `..` may leave its private fields out; at a field that takes implicit arguments write `_`.
 
 ```antt
 far : record { x : ℕ; y : ℕ } → ℕ
@@ -604,9 +604,9 @@ data Fin : ℕ → Type 0 where
   fz : {n : ℕ} → Fin (suc n)
   fs : {n : ℕ} → Fin n → Fin (suc n)
 
-room : (n : ℕ) → Fin n → ℕ
-room zero i = elim i [ ]
-room (suc n) i = n
+rom : (n : ℕ) → Fin n → ℕ
+rom zero i = elim i [ ]
+rom (suc n) i = n
 ```
 
 A left side binds a name once, and there is no dot pattern.
@@ -617,7 +617,7 @@ It stands for one copy of itself in each case that no clause above it takes, and
 Each copy holds by `refl`; at a variable the call is stuck.
 A hole there has a goal for each case; goals that read alike are shown once.
 A clause that covers no case is refused.
-A catch-all is split only where a clause above it has a constructor: if all cases have one proof, keep one constructor's clause above it, as `both_zero_one` does.
+A catch-all is split only where a clause above it has a constructor: if all cases have one prof, keep one constructor's clause above it, as `both_zero_one` does.
 A misspelled constructor there is a name, and catches the rest; AnTT warns only where it is unused and near a constructor's name (§4.1 says which short names count).
 A name there that is spelled exactly as a constructor of the type, which is hidden or not imported, is refused.
 But where another argument's constructor sets that clause apart from those above, AnTT only warns.
@@ -638,7 +638,7 @@ Outside `mutual` it may also write the pattern's constructor or tuple again, wit
 The other fields may change: `t (suc a, b) = t (a, suc b)`. Beside a call on a field itself, such a call is often refused.
 The call's other arguments may change, also one that stands before the matched one: `acc a (suc n) = acc (suc a) n`.
 Write such an argument out: a `_` there may be solved and still be refused (`NotStructural`).
-An index equation solves `m` by a term over later arguments too, unless the term names one whose type depends on `m` (`IndexEquationNotSolved`).
+An index equation solves `m` by a term over later arguments to, unless the term names one whose type depends on `m` (`IndexEquationNotSolved`).
 Nor does it where `m` is a function or a path, or where the later argument's type is a path type, is shut, or is bound outside the signature (a section's parameter, an outer clause's variable).
 Nor where the later one stands only under a shut definition, a native operation (`n + 1`) or a variable bound outside the signature: declare it before `m`.
 In a recursion on a value of an indexed type, declare what the type's parameters name before its indices (`NotStructural` if not).
@@ -698,7 +698,7 @@ is_zero = elim [ zero ↦ some refl | suc m ↦ none ]
 - A function that is `f = elim [ … ]` makes no call of `f` in a case: name the hypothesis, `suc (n → ih)`, or write clauses.
 - A hypothesis `h : Q t` that must change with `t` is matched with `t` in clause form, or moved into the goal.
 - An `elim` without a motive needs its type, so it cannot be applied to an argument directly: bind it by a typed `let`, or write the motive, `(elim n as (λ x. A → B) [ … ]) a`.
-  It may stand where a type is written, `(b : Bool) → elim b [ true ↦ ℕ | false ↦ Bool ] → ℕ`, if a case or later text decides its level.
+  It may stand where a type is written, `(b : Bol) → elim b [ true ↦ ℕ | false ↦ Bol ] → ℕ`, if a case or later text decides its level.
 - To match on a computed value and keep the equation, hand the value and `refl` to a helper by clauses:
 
 ```antt
@@ -713,7 +713,7 @@ half-pred n h = go (half n) refl
 `rw e t` also finds the value in what a call of the goal computes to.
 Where it stands only in a clause of `g` that has not fired, `rw (e, g) t` may reach it (§4.9), and then the refusal names `g`.
 
-In a `mutual` block of functions each function matches one argument on which the calls between them recurse; it may match others too.
+In a `mutual` block of functions each function matches one argument on which the calls between them recurse; it may match others to.
 Those arguments are all of one type, as for `even` and `odd` on `ℕ`, or of types of one `mutual` block.
 Several functions may match on one type.
 A call of another function of the block is made, like a recursive call, on a part of the pattern at that one argument.
@@ -725,7 +725,7 @@ A `where` block follows a body, indented.
 Each helper needs a signature, with no `_` that only its body or its uses would solve; it sees the clause's variables, and is in scope for the body and for later helpers.
 A helper has no `unfolding` line: it unfolds what its declaration unfolds, or says `unfold f in e`.
 A helper does not see the function that it hangs under: make the recursive call in the clause's body and pass it in, `go (f n) y`.
-Where a proof is long or near the step limit, make its helpers top-level, and name on its `unfolding` line each one that it computes with (`slow-checks/0-where.md`).
+Where a prof is long or near the step limit, make its helpers top-level, and name on its `unfolding` line each one that it computes with (`slow-checks/0-where.md`).
 
 ```antt
 twice-half : ℕ → ℕ
@@ -744,17 +744,17 @@ A `let` line of a `do` block, `let x = e`, has no `in`.
 A parameter may be an instance argument, `mod _ {A : Type 0} ⦃o : Ord A⦄ where`.
 Inside the block a sibling is used as it is written: the block's parameters cannot be given to it there, not by name either.
 Its whole path takes them: for a sibling at another type or instance write `toy.Toy.f {A = ℕ}`.
-A constructor of a type that the block declares is written by its whole path at other parameters too, but takes none as arguments: the expected type tells them.
+A constructor of a type that the block declares is written by its whole path at other parameters to, but takes none as arguments: the expected type tells them.
 A `map` inside the block, or under a `mod … where` line, does so for its result: `zmap f (mk a) = toy.Toy.mk (f a)` at `toy.Toy.Zip {A = B}`.
 From outside it takes the block's explicit parameters first, in order.
 The libraries pass structures this way: a law record over explicit operations, taken as a section parameter.
 A declaration takes all the parameters, used or not, and so does each mention of it.
-So a small helper that a lemma's statement names carries the whole section into that type, any proof among the parameters included: declare such a helper before the section, over just what it uses.
-A declaration whose signature does not determine an implicit parameter `{A : …}` of the section wants `{A = …}` outside it: if it does not use `A`, declare it before the section too.
+So a small helper that a lemma's statement names carries the whole section into that type, any prof among the parameters included: declare such a helper before the section, over just what it uses.
+A declaration whose signature does not determine an implicit parameter `{A : …}` of the section wants `{A = …}` outside it: if it does not use `A`, declare it before the section to.
 `antt report --no-cache` says which parameters each definition uses, and what a signature carries (`block_parameters`).
 A header line `mod M {ℓ} where` in `M.antt`, with no indented body, makes the whole file a section, and `from M {ℓ} A use f` applies such a module: `primer-language.md` §4.7.
 With an indented body it is a private block `M.M` inside the file, which no other file can use.
-`mod Bag (params) where` is a section with a name: below it, its `pub` names are written `Bag.card`. A type may be called `Bag` too.
+`mod Bag (params) where` is a section with a name: below it, its `pub` names are written `Bag.card`. A type may be called `Bag` to.
 It may be opened again further down in its file: `mod Bag {ℓ} {A} ⦃o⦄ x where` lists the same names, each implicit one in braces of its own.
 It may hold `pub from … use` lines, to gather names from several modules under one name, but none whose names were given terms or level parameters, nor `pub use` of a module.
 It holds no glob, and where parameters stand, its own or those around it, no `pub ruleset` and no `pub instances`.
@@ -763,7 +763,7 @@ It holds no glob, and where parameters stand, its own or those around it, no `pu
 ### 4.8 Modules and imports: `use`, `from`, `mod`, `pub`, private names, the prelude `Prim`
 
 A file's header stands above every declaration, fixity lines included, and holds its `use` and `mod` lines.
-Below it a `use` line has to apply a module, stand in a named block or begin at one (§4.7); `from M use x` may stand in `mod _` too.
+Below it a `use` line has to apply a module, stand in a named block or begin at one (§4.7); `from M use x` may stand in `mod _` to.
 A `use` line is an import of either form: `from M use …` for items, `use M` for a module.
 `from M use a, b as c, N.d` brings in `a`, `c` and `d`.
 An item always stands in such a list: `from M use a`. The list has no brackets and does not nest; a long one goes on indented lines.
@@ -774,7 +774,7 @@ The only glob is of a module below your own: `pub from Basic use *` in `c/Set.an
 Whatever your file names itself, by a declaration, a `use` line (not one that gives terms, §4.7) or a `mod` line, covers a glob's name of that spelling.
 So `mod Parser` drops the type `Parser` from `pub from Parser use *`, in silence: call the child `Defs`.
 After `use std.Nat` that module's names are written through it: `Nat.zero-add`.
-A path goes on down to the modules below, by their `pub mod` lines, with no `use` line of their own: after `use std.Circle`, `Circle.Winding.winding-loop`.
+A path goes on down to the modules below, by their `pub mod` lines, with no `use` line of their own: after `use std.Circle`, `Circle.Winding.winding-lop`.
 To bring in one more name, add a line `from M use name` below the others.
 A `use` line's path begins with a `mod` child or a named block of the module that you write in, with a name that another `use` line brings, with a library's name, or with `Prim`.
 A dependency's name is its key under `mounts` in `antt-project.json`.
@@ -801,10 +801,10 @@ Types are in upper camel case.
 A dash stands between two names after which a lemma is named (`length-drop`); a symbol counts as such a name (`to_ℕ-*`).
 It also joins a type to a name, as in `Unit-prop` and `IsPrefix-mem`, and stands nowhere else.
 A lemma that would be spelled like its function ends in `_lem`: `of_dual`, `of_dual_lem`. `primer-language.md` §4.1b has the rules together.
-Use a module where it gives a reader a place to look, and don't force a lemma about two functions into one.
+Use a module where it gives a reader a place to lok, and don't force a lemma about two functions into one.
 
 A file is a module because its parent's header says so.
-`src/Lib.antt` is the library's root module.
+`src/Lib.antt` is the library's rot module.
 `mod A` there makes `src/A.antt` a module, and `mod B` in `A.antt` makes `src/A/B.antt` one.
 The file of `A` may be `src/A/Lib.antt` instead, and never both.
 So a new file is a file and a line: a file that no `mod` line names is refused in a check of it or of its folder, and the refusal gives the line to add.
@@ -853,34 +853,34 @@ t3 P n h = rw zero-add at h
   `t` proves what is left.
   `simp L ?` shows what is left, `simp L` closes it by reflexivity, and `simp L at h` rewrites the type of `h`.
   The list is `rw`'s.
-  It rewrites under binders too.
-  A lemma that states `A ↔ B` goes into the list too.
+  It rewrites under binders to.
+  A lemma that states `A ↔ B` goes into the list to.
 - `ruleset nat_laws = (zero-add, add_assoc, ← lemma, other_laws)` names a list that you use often: bare names of lemmas, constructors, definitions to open and other sets.
 - `search L` proves the goal outright, by applying lemmas backward: the hypotheses and the lemmas of `L`, at most five deep.
   `search L depth 7` goes deeper.
-  If that finds nothing, it tries the fields of a hypothesis that is a record or a pair too: `c.before.inv`.
+  If that finds nothing, it tries the fields of a hypothesis that is a record or a pair to: `c.before.inv`.
   It enters no field that is a declared record with a type or a family of types in it, unless its record opens it.
-  Then it reads what a lemma's conclusion shows only under a binder: `n` in `Good (λ w. p n (f w))`.
+  Then it reads what a lemma's conclusion shows only under a binder: `n` in `God (λ w. p n (f w))`.
   Then a goal that nothing else proves it rewrites by the entries of `L` that end in a path, as `simp` does, and goes on with what is left.
-  After that it tries congruence closure. With `arith` (`Prim.Native.Nat.Arith`) in `L` it asks `omega` and `grind` too.
+  After that it tries congruence closure. With `arith` (`Prim.Native.Nat.Arith`) in `L` it asks `omega` and `grind` to.
   In a later attempt `refl` may settle an argument: with `C` a constructor, `never : (x : A) → C s ≡ C x → ⊥` is taken at `s`.
   It writes no recursive call.
 - `grw L t` rewrites a goal `R a b` by lemmas that end in a relation which need be no path, such as `≤`.
   The list needs `R`'s transitivity, and a congruence for each `f` that the walk goes under.
   It takes no explicit side condition from the list or the hypotheses: write it into the entry, `mono c _ _ h`.
 - `cc L` proves a goal `a ≡ b` outright from equations that you give with their arguments written or `_`, `cc (zero-add a)`, and from the hypotheses that are paths.
-  It proves any other goal, `⊥` too, if those make two constructors equal.
+  It proves any other goal, `⊥` to, if those make two constructors equal.
 - `omega` proves an order or an equation between native numbers outright, by linear arithmetic, from the hypotheses (§6.3).
 - `grind L` joins arithmetic, equations, case splits and the lemmas of `L` in one search, and may answer with values that break the goal.
   It proves `(a ≤ b) ⊎ (b ≤ a)`, and tells constructors apart: `red ≡ green → ⊥`.
-  Try `grind` on a lemma before you write its proof by hand.
+  Try `grind` on a lemma before you write its prof by hand.
 - `grind_qf L` does so from facts alone, with no search: lemmas want their arguments. The probe `{! grind L !}` mostly prints such a call.
-  `grind_qf` makes the case splits on `Bool`, enums and `Option` that the goal's code needs (§6.9).
+  `grind_qf` makes the case splits on `Bol`, enums and `Option` that the goal's code needs (§6.9).
 - `hlevel L` proves `IsProp T`, `IsSet T` or `Discrete T` from the parts of `T` (§5).
   Among arguments a tactic's name takes nothing: `f hlevel x` gives `f` two arguments, and a call with a list is `f (hlevel L) x`.
-- `reify c` finds the expressions `e` of a record of paths `run env e ≡ t`, for proofs by reflection.
+- `reify c` finds the expressions `e` of a record of paths `run env e ≡ t`, for profs by reflection.
 - `assumption L` proves each part of the goal by a listed term, a hypothesis or a field of one.
-- `first_of (search L, grind L')` makes the calls in turn, until one finds a proof (`primer-tactics.md`).
+- `first_of (search L, grind L')` makes the calls in turn, until one finds a prof (`primer-tactics.md`).
 - `only` before the list keeps out the hypotheses in scope, `omega only (h, e)`; `rw`, `simp`, `grw`, `reify` and `first_of` do not take it.
 
 ```antt
@@ -900,38 +900,38 @@ t9 f g a b c d p q = cc
 
 ### 4.11 "does not unfold here": `unfolding`, `unfold … in`, `abbrev`, `unfoldable` (opaque, abstract, sealed)
 
-A definition's clauses are shut to everything, the rest of its own file too.
+A definition's clauses are shut to everything, the rest of its own file to.
 `f x` is stuck, and two calls are equal when their arguments are.
 
 - A declaration that needs the clauses says `unfolding f` (or `unfolding f g`) on a line directly under its signature; in a `mutual` block, first inside the block.
   Its body is then read with `f` unfolded.
   Its signature is not, ever.
   One line serves several declarations if it stands first in a `mod _ where` block around them.
-- `unfold f g in e` opens them for the one expression `e`, in a signature too.
+- `unfold f g in e` opens them for the one expression `e`, in a signature to.
   Not in a section's parameters, nor round the result of a recursive call (`NotYetSupported`).
   A body that must see into an `unfold f g in e` of its own signature needs `unfolding f g` as well.
 - `abbrev f : A` is the exception: such an `f` unfolds everywhere.
   Mark what a signature has to compute with, like a type-valued function (for a class's relation see §4.3), and little else.
-  If you define your own `≡`, `refl` or `cong`, mark them too.
-  An `abbrev` with an `unfolding` line of its own unfolds only where all that the line names does: put a proof that needs the line into a lemma beside it, `pub` if the `abbrev` is.
+  If you define your own `≡`, `refl` or `cong`, mark them to.
+  An `abbrev` with an `unfolding` line of its own unfolds only where all that the line names does: put a prof that needs the line into a lemma beside it, `pub` if the `abbrev` is.
 - Who may say `unfolding f`: as a rule the module that declares `f` and the modules below it.
   `unfoldable` lets whoever can name `f` say it, so it goes with `pub`: `unfoldable pub f : A`, and `unfoldable pub from M use f` to pass it on.
 - What other modules can see names nothing private that stays shut for them.
   That is the signature of every `pub` declaration, and the body of an `abbrev pub` or `unfoldable pub` definition, with what unfolds in it.
-  What a tactic or a look-up puts there counts too.
+  What a tactic or a lok-up puts there counts to.
   The refusal names the ways out: mark it `pub` or `abbrev`, or take the body's mark off. In a body it may go on the `unfolding` line.
-  What an `unfold … in` opens in such a body goes on that line too, `pub` or not; or move that proof into a `pub` lemma.
+  What an `unfold … in` opens in such a body goes on that line to, `pub` or not; or move that prof into a `pub` lemma.
   A field `law = unfold g in e` whose type has one element at most, as a negation has, needs only an `unfoldable pub` `g` (`primer-language.md` §4.11).
 - To unfold a definition is to unfold whatever its own `unfolding` line names.
-- A long list is written once, `pub unfolding K = (f, g)`, and each proof says `unfolding K`.
-- The line often has to name a definition that the proof never writes.
-  If the check looks through `foo` and then through `bar`, name both, `bar` by its whole path or after a `use` line that brings it.
+- A long list is written once, `pub unfolding K = (f, g)`, and each prof says `unfolding K`.
+- The line often has to name a definition that the prof never writes.
+  If the check loks through `fo` and then through `bar`, name both, `bar` by its whole path or after a `use` line that brings it.
 - Where the declaration names `f`, a `TypeMismatch` that shows `f` usually says that `f` does not unfold there; one on a constructor's index need not.
 - Where a trial run with more unfolded was admitted, the refusal begins with the line to write, or says first that `f` does not unfold here, and a note names the line.
-  Where none was, a note says that the trial was refused too, or what may not be unfolded.
+  Where none was, a note says that the trial was refused to, or what may not be unfolded.
   A tactic's refusal may have a line "these don't unfold here", with up to four names: that is a guess, which no trial has run.
 - `unfoldable` and `abbrev` stand on a `mutual` block, not on its members: `unfoldable mutual`.
-- A `where` helper unfolds in the declaration that it hangs under (§4.6). No proof outside its `where` can name it: put a helper that a lemma must speak of at the top level.
+- A `where` helper unfolds in the declaration that it hangs under (§4.6). No prof outside its `where` can name it: put a helper that a lemma must speak of at the top level.
 
 ```antt
 twice : ℕ → ℕ
@@ -963,7 +963,7 @@ From `std.Path` (`lib/src/Path.antt`):
 `IsProp A` unfolds to `(x y : A) → x ≡ y`, so `h : IsProp A` is used as `h x y` and proved as `λ x y. …`.
 `IsSet A` unfolds to `(x y : A) → IsProp (x ≡ y)`.
 `hlevel le_prop` proves either from the parts of a type: list only the lemmas for what has no parts.
-Where the proofs of proposition-hood come from:
+Where the profs of proposition-hod come from:
 
 | the type | its `IsProp` |
 |---|---|
@@ -974,24 +974,24 @@ Where the proofs of proposition-hood come from:
 | `n ≤ m` | `le_prop` (`std.Nat`; for the native numbers `native.Bridge`) |
 | `IsProp A`; `IsSet A` | `IsProp-prop` (`std.HProp`); `Π_prop (λ a. Π_prop (λ b. IsProp-prop))` |
 
-- Two elements of `⊥`, of `¬ A` or of a record of such are equal by `refl`; so two records that differ only in a field `¬ ¬ A` are too.
+- Two elements of `⊥`, of `¬ A` or of a record of such are equal by `refl`; so two records that differ only in a field `¬ ¬ A` are to.
   The tactics that match and rewrite still tell such elements apart by how they are written.
 - Two elements of a subtype are equal when their first components are: `Σ_prop_path`.
-- In a path between records, a proof field is `cP r.f s.f i` for `cP` the field's `IsProp` (`Snippets.antt`, `Both-prop`).
+- In a path between records, a prof field is `cP r.f s.f i` for `cP` the field's `IsProp` (`Snippets.antt`, `Both-prop`).
   Where its type depends on an earlier field that varies, use `is_prop→PathP (λ j. P (p j)) (λ j. cP (p j)) r.f s.f i` (`std.HLevel`), for a field of type `P n` and `p : r.n ≡ s.n`.
 - Decidable equality gives a set: `hedberg`.
-  Of a data type with no index and no path constructor `hlevel` proves `IsSet` from its fields, and `Discrete` too unless a recursive field is a function or a field's type names an earlier field.
+  Of a data type with no index and no path constructor `hlevel` proves `IsSet` from its fields, and `Discrete` to unless a recursive field is a function or a field's type names an earlier field.
   At a field of the native `ℕ` only `Discrete` wants a lemma listed, `ℕ_discrete`; at `Char` both want one.
 - A truncation or a `∨₁` is eliminated only into a proposition: `∥∥₁_elim t cP f`, `∥∥₁_map t f`, `Or.elim cP d f g`.
   They are introduced by `∣ a ∣₁`, `Or.inl`, `Or.inr`.
   The `Or.` names come with the line `use std.Logic.Or`.
-  `Or.inl` and `Or.inr` are no constructors, so no pattern names them. To choose a value by `x ≤ y`, match on `dec_le x y` (§6.3).
-- A tactic that is written twice may find two proofs. Where a type holds such a proof, as a record's field, let the lemma take it as an argument.
+  `Or.inl` and `Or.inr` are no constructors, so no pattern names them. To chose a value by `x ≤ y`, match on `dec_le x y` (§6.3).
+- A tactic that is written twice may find two profs. Where a type holds such a prof, as a record's field, let the lemma take it as an argument.
 - There is no matching on a path `p : x ≡ y`.
   (A clause over a path CONSTRUCTOR is another thing: `primer-cubes.md`.)
 - Constructors are told apart by `cc` or `grind`; by hand, by `subst` in a family that is `Unit` at one and `⊥` at the other.
   Write the family as a helper with a signature.
-  Name it on the proof's `unfolding` line, or mark it `abbrev` (`Toy.antt`, `D-lo` and `lo≢mid`).
+  Name it on the prof's `unfolding` line, or mark it `abbrev` (`Toy.antt`, `D-lo` and `lo≢mid`).
 
 ## 6. Pitfalls
 
@@ -1013,7 +1013,7 @@ Every declaration's elaboration and kernel check run under a deterministic limit
 The refusal says which text was being elaborated, where the steps went, and often the two types being compared.
 
 - If it names a `?N`, write that blank first.
-- Look at the two types that it shows, and at where it says they differ: two large numbers are compared by counting.
+- Lok at the two types that it shows, and at where it says they differ: two large numbers are compared by counting.
 - If the two should not be equal, the mistake is often right there.
   If they should be, prove that by a lemma and rewrite with it: AnTT was about to compute both.
 - Where the steps went into compiling and confirming clauses, move a costly right-hand side into a top-level definition with only variables on its left (`slow-checks/2-clauses.md`).
@@ -1036,22 +1036,22 @@ From `h : i < n` in reach, `omega` proves `i + i + 2 ≤ n + n`.
   A declared record is proved by its fields, and a function's argument is one more hypothesis.
   (The examples of this one are in `crates/antt/tests/omega.rs`.)
 - It reads those same statements among the hypotheses that you could name where the call stands. You list none of them.
-  If it finds no proof from those, it reads the fields of a hypothesis that is a record or a pair, and their fields: `c.before.fits`, `h.0`.
+  If it finds no prof from those, it reads the fields of a hypothesis that is a record or a pair, and their fields: `c.before.fits`, `h.0`.
   It does not enter a field that is a declared record with a type or a family of types in it, unless its record opens it.
   A fact that is no hypothesis goes into the list: `omega (lemma x)`.
-- In a number it reads `+`, `suc`, numerals, a number's multiple (`3 * x`, `x * 3`, `(1 + 1) * x`), `-`, `pred`, `min`, `max`, and `/` and `%`, by an unknown too.
+- In a number it reads `+`, `suc`, numerals, a number's multiple (`3 * x`, `x * 3`, `(1 + 1) * x`), `-`, `pred`, `min`, `max`, and `/` and `%`, by an unknown to.
   Of `/` and `%` by an unknown it proves little but the bounds: for `i % n ≡ i` from `i < n` call `grind`.
   A call is computed as far as its head: `2 ^ 64` is a numeral, and `len (x ∷ xs)` is `suc (len xs)` where `len`, a function of yours into the native `ℕ`, unfolds.
   It multiplies products out; what is left is an **atom**, an unknown of which it knows only that it is at least 0: `x * y`, `len xs`, `a ^ n`.
-  Stuck calls `f i p` and `f i q` are two atoms, though `p` and `q` prove one bound: join them by `ap (f i) (le_prop p q)`, and let a statement take such a proof as an argument (§5).
+  Stuck calls `f i p` and `f i q` are two atoms, though `p` and `q` prove one bound: join them by `ap (f i) (le_prop p q)`, and let a statement take such a prof as an argument (§5).
   It reads `2 ^ suc k` as `2 * 2 ^ k`; if all else fails also `2 ^ (k + 1)`, and `a ^ 2` or `a ^ 3` as a product.
 - Older text writes `omega arith`. In an AnTT file that set (`Prim.Native.Nat.Arith`) adds nothing; in `search`'s list it asks for `omega` and `grind`.
   In another language's file, such as Rattle's `.rt`, it adds nothing if the front end imports that module, or a `use` line names `Prim.Native.Nat`; else list the set.
 - It decides such goals, also where they turn on whole numbers, as far as its steps go.
 - When it fails it says why. "The goal does not follow from what it read" comes with values of the atoms at which the hypotheses hold and the goal fails.
-  Look there for the fact that is missing.
+  Lok there for the fact that is missing.
   Over products and powers they may be no real counterexample.
-- A statement of your library's own, such as a Boolean test `T (ltb a b)`, is read through a lemma that you list: `omega ltb→lt`.
+- A statement of your library's own, such as a Bolean test `T (ltb a b)`, is read through a lemma that you list: `omega ltb→lt`.
   A lemma the other way round, `lt→ltb`, lets it prove such a goal. Name a `ruleset` of them once.
   A lemma about a function of your own, `(n : ℕ) → f n ≤ 3`, is taken at each `f a` that it meets (`primer-tactics.md`).
   One whose order or equation lies in a type variable `A`, as a class's law does, is listed as `lemma {A = ℕ}`; `grind` takes it bare.
@@ -1062,8 +1062,8 @@ From `h : i < n` in reach, `omega` proves `i + i + 2 ≤ n + n`.
 
 `omega`, `grind` and `grind_qf` know `0 < 2 ^ k`; under `search` list `two-pow-pos k` (`native.Bits`), and for `0 < a ^ k` list `one-le-pow k a`.
 `pow-le-pow_right` compares exponents, and `pow-add` splits one.
-For `(a % m + b) % m` write `rw mod-add-mod grind` (the mirror is `add-mod-mod`); with the bare lemma listed, `grind` may spend its steps before it finds the proof.
-For products there are `mod-mul-mod`, `mul-mod-mod` and `mul-mod`, the last for `rw`: `simp` loops on it.
+For `(a % m + b) % m` write `rw mod-add-mod grind` (the mirror is `add-mod-mod`); with the bare lemma listed, `grind` may spend its steps before it finds the prof.
+For products there are `mod-mul-mod`, `mul-mod-mod` and `mul-mod`, the last for `rw`: `simp` lops on it.
 For what is not linear try `grind` (`x ≤ m` gives `x * y ≤ m * y`), then lemmas, by hand or with `rw`, `simp`, `search`, `grw` and `cc`.
 In index arithmetic prove the fact at variables, `i * w + j < h * w`, and apply it at `i + o`; if `grind` fails at a `%`, bind the bounds that it doesn't need as `_`.
 `dec_le`, `dec_lt` and `ℕ_discrete` (`native.Decide`) decide as functions into `Dec`.
@@ -1071,9 +1071,9 @@ The laws of ℕ, those of `≤` among them (`le_refl`, `le_trans`), are in `std.
 For the native numbers they are in `native.Nat` (`lib/native/src/Nat.antt`), most under the same names.
 `add.zero : zero + n ≡ n` and `add.suc` (after `use Prim.Native.Nat.add`) are the clauses of `◌+◌` as lemmas; `n + zero ≡ n` is `add-zero`.
 `native.Laws` holds the names of `native.Nat` once more, as the fields of a record, and is not what you import.
-`n < m` is an `abbrev` for `suc n ≤ m`, so a proof of one is a proof of the other.
+`n < m` is an `abbrev` for `suc n ≤ m`, so a prof of one is a prof of the other.
 ℤ and ℚ are in `native.Int` and `native.Rat`; `omega linear`, with the set of `native.Int`, reads that ℤ.
-`grind linear` takes a goal that is a `⊎` too, but often misses an equation `x ≡ y`: list `of_parts x y` with it.
+`grind linear` takes a goal that is a `⊎` to, but often misses an equation `x ≡ y`: list `of_parts x y` with it.
 That ℤ takes no numeral: write `of_nat 5` and `neg_of_nat 5`. To compute with them, add `computes` of `native.Int` to the `unfolding` line.
 ℝ and analysis are in `lib/reals` (no axiom) and `lib/reals-classical`: read their section of `lib/README.md`, then the head of `Field/Solve.antt`.
 `ring`, `field`, `linarith` and their kin are functions of `lib/solver`, for any commutative ring or ordered field: the last section of `lib/README.md` has the calls.
@@ -1104,7 +1104,7 @@ The native numbers are `Prim.Native.Nat`, under `"native-extensions": ["nat"]` i
 That module's text is `crates/antt-native/modules/Nat.antt`.
 The line is `from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌*◌, ◌-◌, ◌/◌, ◌%◌, ◌^◌, ◌≤◌, ◌<◌`. Its `compare` returns that module's own `Ordering`.
 The operations are total, as in Lean: `a - b` is 0 where `a < b`, `pred 0` is 0, `n / 0` is 0, `n % 0` is `n`, and `0 ^ 0` is 1.
-So `a / d ≤ k` holds at `d = 0` whatever `a` and `k` are: where a statement divides or subtracts, say `0 < d` or `b ≤ a` too.
+So `a / d ≤ k` holds at `d = 0` whatever `a` and `k` are: where a statement divides or subtracts, say `0 < d` or `b ≤ a` to.
 It also has `bit_and`, `bit_or`, `bit_xor`, `shift_left`, `shift_right` and `log2`. No tactic reads them unasked; §6.10 has their laws.
 `std`'s `take`, `drop` and `replicate` count in unary numbers: for native offsets take those of `native.List` (§6.10).
 Closed arithmetic computes natively: `2 ^ 8 * 2 ^ 8 ≡ 2 ^ 16` and `1 + 1 ≡ 2` hold by `refl`.
@@ -1114,7 +1114,7 @@ In an index, as in `Vec (m + n)`, write an `abbrev plus` by clauses: under the n
 `omega` reads `plus` only through a listed lemma, `plus m n ≡ m + n`.
 A type mismatch at an order, or at an equation with a variable and `+`, `-`, `*`, `/`, `%`, `min` or `max` at an end, names `omega`.
 Elsewhere a note under it says "If they should be equal, what stands between them may be `◌+◌` (`Prim.Native.Nat.◌+◌`)", and what to write.
-In a signature or a probe, or where a definition that is shut stands there too, the refusal itself may say "`◌+◌` (of `Prim.Native.Nat`) does not unfold here".
+In a signature or a probe, or where a definition that is shut stands there to, the refusal itself may say "`◌+◌` (of `Prim.Native.Nat`) does not unfold here".
 `native.Numerals` has the laws for small numerals, `add-one : n + 1 ≡ suc n` up to `add_eight`, and `sub-one`, and three sets for `simp`:
 
 - `simp unary_clauses t` rewrites the goal as it computes over unary numbers.
@@ -1146,7 +1146,7 @@ With the indices written as patterns AnTT splits them first: the mixed cases wan
 
 An argument, a constructor's field and what a `let` binds are computed when something first reads them, and then once.
 So `cond`, or any if-then-else that is a function, stops a recursion.
-One shape can still double, in the kernel too: `f (suc n) a = f n (f n a)` with a base case that calls another definition (`primer-pitfalls.md`).
+One shape can still double, in the kernel to: `f (suc n) a = f n (f n a)` with a base case that calls another definition (`primer-pitfalls.md`).
 
 ### 6.9 Case splits by hand: ladders of `cond`, enums, `Option`; `grind_qf` makes them
 
@@ -1155,7 +1155,7 @@ It splits on the tests and matches that the goal and the hypotheses compute thro
 Name the functions on the `unfolding` line; a function that is shut is an unknown to it.
 
 ```antt native
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -1163,10 +1163,10 @@ data Light : Type 0 where
   off dim on : Light
 
 record Lamp : Type 0 where
-  cut : Bool
-  dark : Bool
-  moved : Bool
-  held : Bool
+  cut : Bol
+  dark : Bol
+  moved : Bol
+  held : Bol
 
 light : Lamp → Light
 light s = cond s.cut off (cond (s.dark && (s.moved || s.held)) on dim)
@@ -1180,12 +1180,12 @@ on_needs s = grind_qf
 
 A branch on a `Dec` by `ite` (`std.Logic`) is proved by `grind_qf` or `rw (if_pos _ h)`; with no `rw` write the `Dec`, `if_pos d h _ _`.
 Within `grind_qf`'s steps, a false claim over functions that are open comes back with the values that break it.
-`grind` proves shorter ladders too; the depth of its case splits (60) can stop it, from some 15 tests that can each fail in two ways (`a && b`), if the goal compares two such ladders.
+`grind` proves shorter ladders to; the depth of its case splits (60) can stop it, from some 15 tests that can each fail in two ways (`a && b`), if the goal compares two such ladders.
 `steps 12800000`, the most that `grind` takes, raises that depth by 3.2 times.
-Some 15 such tests may use up `grind_qf`'s steps too.
+Some 15 such tests may use up `grind_qf`'s steps to.
 Then give the later tests a function of their own, prove a lemma about it, and list that at its arguments.
 Where several values each go through one ladder, prove a lemma about one value, and leave the ladder shut.
-For a fact over all bytes, test all numbers below 256 by a Boolean function: `of_all_below 256 p refl` (§6.10).
+For a fact over all bytes, test all numbers below 256 by a Bolean function: `of_all_below 256 p refl` (§6.10).
 `grind_qf` makes no induction. It takes a value only from an equation, as in `is_some o ≡ true → (a : A) × (o ≡ some a)`.
 It finds the `x ∷ r` of a list from `l ≢ []` or a test, and not from `0 < len l` (`grind` does). Write any other value, with a call for each later part: `(v, grind_qf, grind_qf)`.
 
@@ -1208,7 +1208,7 @@ There are two recipes. Under either, where a function is applied to its own resu
   To use an equation among the hypotheses write `grind digit_laws` for `grind_qf`, and leave `simp` out if the goal shows no operation.
   `simp` fits `x / 2 ^ 4` as you wrote it, and not `x / 16`, `x * 16`, `x % 16` or the mask `0xf`.
   For those list `test_bit-div-two-pow 4`, `test_bit-mul-two-pow 4`, `test_bit-mod-two-pow 4` or `test_bit-two-pow-sub-one 4`.
-- `native.Bool` has the tests `leb`, `ltb` and `eqb`, which `grind_qf` and `grind` read with no lemma listed.
+- `native.Bol` has the tests `leb`, `ltb` and `eqb`, which `grind_qf` and `grind` read with no lemma listed.
   For a fact about all bytes, compute it: `of_all_below 256 p refl` has the type `(i : ℕ) → i < 256 → p i ≡ true`.
   `eq_of_all_below 256 f g refl` ends in `f i ≡ g i`, for functions into ℕ. For pairs, nest `all_below`.
 - `std`'s `length`, `take`, `drop`, `get_or`, `get_elem?`, `set` and `replicate` count in unary numbers. `native.List` has them over the native ones.
@@ -1239,8 +1239,8 @@ sliced xs at n h = omega lengths
 
 ## 7. How to work: small steps, named holes, let the checker tell you the type
 
-**Do not plan a whole file, or a whole proof, before checking, and check per group of edits, not per edit.**
-Write each proof only as far as you can see it, and put a named hole `?h₁`, `?h₂` … at every sub-term that you are not sure of.
+**Do not plan a whole file, or a whole prof, before checking, and check per group of edits, not per edit.**
+Write each prof only as far as you can see it, and put a named hole `?h₁`, `?h₂` … at every sub-term that you are not sure of.
 The answer comes back in seconds with every hole's context and goal.
 So a wrong guess about a lemma's exact form, an implicit, or which side of a path you need costs one check.
 Prefer three quick checks to one long deliberation.
@@ -1250,8 +1250,8 @@ Wherever the type that you need is not obvious, write a hole at that point, or `
 A hole in a lemma's place shows what is wanted there; `antt info` at its name shows its type at that use.
 
 1. Work bottom-up: a module's lemmas are used by the modules that `use` it.
-2. For `foo = ?`, first write the clause form with the binders that you want in scope, `foo {a} {b} h = ?`, and check.
-   Bind the implicit arguments too, each by its own name, the one in the signature.
+2. For `fo = ?`, first write the clause form with the binders that you want in scope, `fo {a} {b} h = ?`, and check.
+   Bind the implicit arguments to, each by its own name, the one in the signature.
    One that the clause does not bind is marked "(not in scope)" in the context: you cannot write that name at the hole.
    A message may write out implicit arguments and levels beside such an argument, and says that what it shows does not paste back.
    For a goal of record type write the skeleton with a hole per field, `record { mp = ?; mpr = ? }`.
@@ -1259,11 +1259,11 @@ A hole in a lemma's place shows what is wanted there; `antt info` at its name sh
    Probe candidates with `{! e !}`.
    `rw e ?` shows a rewritten goal.
    Before you split cases by hand, try `grind_qf` (§6.9).
-   When a goal mentions a definition, read its clauses, split on what it splits on, and name it on your `unfolding` line if the proof has to compute with it (§4.11).
+   When a goal mentions a definition, read its clauses, split on what it splits on, and name it on your `unfolding` line if the prof has to compute with it (§4.11).
 4. Need a lemma? ripgrep for it (§3) and add its name to a `use` line.
    Need an intermediate fact?
    State it as a small helper with a signature above its use.
-5. A finished proof of the same shape nearby is the best template: ripgrep for one.
+5. A finished prof of the same shape nearby is the best template: ripgrep for one.
 6. Fill a group of related holes, then check once and read all the goals and errors together.
 
 ## 8. The worked files: `docs/primer/`
@@ -1271,7 +1271,7 @@ A hole in a lemma's place shows what is wanted there; `antt info` at its name sh
 `docs/primer/` is a small project over `std`.
 `cd docs/primer && antt check --allow-holes src/Holes.antt` checks a file of it.
 
-- `src/Lib.antt` is the root module: its header names the four files below with `mod` lines.
+- `src/Lib.antt` is the rot module: its header names the four files below with `mod` lines.
 - `src/Toy.antt` (28 declarations, all admitted) has the shape of a library module.
   It has a law record over an operation, sections that take the operation and then the laws, and a concrete instance.
 - `src/Holes.antt` is unfinished on purpose: a bare hole, a named hole, a probe that does not fit, and a user of a holed declaration.

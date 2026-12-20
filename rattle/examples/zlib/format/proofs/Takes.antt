@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Each turn of each loop takes some input.
+-- Each turn of each lop takes some input.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.format.crate.proofs.Parsing use
-    Takes, takes-bind as bind, takes-expect, takes-fail, takes-if, takes-less, takes-loop,
+from Rattle.format.crate.profs.Parsing use
+    Takes, takes-bind as bind, takes-expect, takes-fail, takes-if, takes-less, takes-lop,
     takes-next, takes-or, takes-pure, takes-require, takes-times
 from Rattle.format.specs.Bits use msb, number
 from Rattle.format.specs.Deflate use
@@ -76,7 +76,7 @@ unfolding header
 takes-header = bind (takes-number 5) λ _. bind (takes-number 5) λ _. bind (takes-number 4) λ _.
     bind (takes-require _) λ _. bind (takes-times _ (takes-number 3)) λ _.
       bind (takes-require _) λ _.
-        bind (takes-loop _ (takes-next_run _ _) [])
+        bind (takes-lop _ (takes-next_run _ _) [])
           λ _. bind (takes-require _) λ _. bind (takes-require _) λ _. takes-pure
 
 takes-peek : Takes 0 peek
@@ -94,7 +94,7 @@ unfolding next_block block
 takes-next_block before = bind takes-bit λ _. bind (takes-number 2) λ _.
     bind
       (takes-if _ (takes-stored before) (
-        takes-if _ (takes-loop _ (takes-next_symbol _ _) before) (
-          takes-if _ (bind takes-header λ _. takes-loop _ (takes-next_symbol _ _) before)
+        takes-if _ (takes-lop _ (takes-next_symbol _ _) before) (
+          takes-if _ (bind takes-header λ _. takes-lop _ (takes-next_symbol _ _) before)
             takes-fail)))
       λ _. takes-pure

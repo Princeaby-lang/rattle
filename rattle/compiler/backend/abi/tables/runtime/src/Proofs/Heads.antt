@@ -11,8 +11,8 @@ from RattleLanguage.Types use
 from RattleLanguage.Value use Callee
 from RattleTableRuntime.Keys use
     IsKeyWord, const_in, count_above, count_below, head_for, key_count, unit_in, with_arguments
-from RattleTableRuntime.Proofs.Changes use same_or_not
-from RattleTableRuntime.Proofs.Words use unit_is_outside
+from RattleTableRuntime.Profs.Changes use same_or_not
+from RattleTableRuntime.Profs.Words use unit_is_outside
 from RattleTableRuntime.Protocol use IsHead
 from RattleTables.Encoding use HasEntries, HasRecipe, HasUnit, IsLinked, a_unit, past
 from RattleTables.Executable use Executable, IsNested, number_at
@@ -20,16 +20,16 @@ from RattleTables.Format use
     argument_count_unit, array_head, const_head, depth_unit, first_address, layout_slots,
     max_nesting, maybe_uninit_head, method_count_unit, simd_head, uncallable_head, vtable_flag,
     word_count_unit
-from RattleTables.Proofs.Lists use inspect, is_inside
+from RattleTables.Profs.Lists use inspect, is_inside
 from RattleTables.Recipe use IsRecipeOf, Recipe, for_code, for_impl, for_type
 from RattleTables.Steps use arguments_of
 from RattleTables.Table use
     Item, Table, descriptor, fields_of, function_item, globals, impl_item, or_zero, scope_item,
     scope_table, startup_item, type_item, uncallable, value_table, vtable
 from RattleTables.View use View
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -93,7 +93,7 @@ at_least (function_item _) = omega
 at_least (scope_item _) = omega
 at_least (startup_item _) = omega
 
-guarded : (option : Option ℕ) (test : ℕ → Bool) (n : ℕ)
+guarded : (option : Option ℕ) (test : ℕ → Bol) (n : ℕ)
     → bind option (λ own. only_if (test own) own) ≡ some n
     → (option ≡ some n) × (test n ≡ true)
 guarded none _ _ wrong = absurd (grind_qf only wrong)
@@ -235,14 +235,14 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
   has_word_count _ (for_impl _ _ _) _ _ wrong = absurd (grind_qf only wrong)
   has_word_count recipe (for_code _ _ _ is_code) has _ _ =
       let same : past recipe word_count_unit ≡ past (past recipe 1) 1 =
-        omega only is_code.has_room in
+        omega only is_code.has_rom in
       subst⁻¹ (λ found. 0 < or_zero found) (ap (number_at executable 2) same ∙ has.header.1.1.0)
-        (grind_qf only is_code.has_room)
+        (grind_qf only is_code.has_rom)
 
-  pub descriptor_has_room : (callee : Callee) (head : ℕ)
+  pub descriptor_has_rom : (callee : Callee) (head : ℕ)
       → head_for executable (descriptor callee) ≡ some head
       → 0 < count_below executable head
-  descriptor_has_room callee head has =
+  descriptor_has_rom callee head has =
       let found =
         (with_count (function_item callee.id) (map value_table callee.generic_args) _ head
           (count_values _) has).0 in

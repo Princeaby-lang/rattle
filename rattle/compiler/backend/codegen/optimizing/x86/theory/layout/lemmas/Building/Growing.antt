@@ -13,21 +13,21 @@ from Rattle.x64_asm.types use Code as Items, Item
 from Rattle.x64_layout_theory.specs.Laid use Item_at
 from Rattle.x64_layout_theory.specs.Lemmas.Building.Lists use take_at
 from Rattle.x64_layout_theory.specs.Running use
-    Cleared, Dispatches, Finished, Grew, Hands, Labeled, NotHere, Plain, Pushes, Room, RspMoved,
+    Cleared, Dispatches, Finished, Grew, Hands, Labeled, NotHere, Plain, Pushes, Rom, RspMoved,
     Unmakes, items_of
-from RattleLemmas.Proofs.Lists.Parts use take-take_of_le
-from RattleLemmas.Proofs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Lists.Parts use take-take_of_le
+from RattleLemmas.Profs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-set, set, take, take-set_of_le
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub Grew-here : (c : Items) → Grew c c
-Grew-here c = record { rows = omega; kept = refl; labels = omega; frame = refl; room = λ e. e }
+Grew-here c = record { rows = omega; kept = refl; labels = omega; frame = refl; rom = λ e. e }
 
 pub Grew-then : {c d e : Items} → Grew c d → Grew d e → Grew c e
 Grew-then {c} {d} {e} p q = record {
@@ -39,7 +39,7 @@ Grew-then {c} {d} {e} p q = record {
       ∙ p.kept;
   labels = omega (p.labels, q.labels);
   frame = q.frame ∙ p.frame;
-  room = λ u. p.room (q.room u);
+  rom = λ u. p.rom (q.rom u);
 }
 
 -- moving rsp only adds to the code
@@ -50,7 +50,7 @@ moved_grew (inr w) = w.2.grew
 pub Finished-on : {c d g : Items} → Grew c d → Finished d g → Finished c g
 Finished-on p h = record {
   grew = Grew-then p h.grew;
-  room = h.room;
+  rom = h.rom;
   stand = h.stand;
   encodes = h.encodes;
   real = h.real;
@@ -120,11 +120,11 @@ Plain-then {n} {c} {d} {e} p q = record {
         → i < e.nitems
         → get_elem? e.items i ≡ some (Item.Here l)
         → e.full ≡ false
-        → (t : Bool) → ltb i d.nitems ≡ t
+        → (t : Bol) → ltb i d.nitems ≡ t
         → n ≤ l.id
     by i l a b at full true t =
         let small : i < d.nitems = lt_of_Passes-ltb i d.nitems (rw t tt) in
-        p.clean (q.grew.room full) i l a small (sym (row_back i q.grew small) ∙ at)
+        p.clean (q.grew.rom full) i l a small (sym (row_back i q.grew small) ∙ at)
     by i l a b at full false t =
         q.clean full i l (omega (le_of_Passes-not-ltb i d.nitems (rw t tt))) b at
 
@@ -133,12 +133,12 @@ Plain-then {n} {c} {d} {e} p q = record {
         → i < e.nitems
         → get_elem? e.items i ≡ some x
         → e.full ≡ false
-        → (t : Bool) → ltb i d.nitems ≡ t
+        → (t : Bol) → ltb i d.nitems ≡ t
         → Below e.nlabels x
     by₂ i x a b at full true t =
         let small : i < d.nitems = lt_of_Passes-ltb i d.nitems (rw t tt) in
         Below-up x q.grew.labels
-          (p.below (q.grew.room full) i x a small (sym (row_back i q.grew small) ∙ at))
+          (p.below (q.grew.rom full) i x a small (sym (row_back i q.grew small) ∙ at))
     by₂ i x a b at full false t =
         q.below full i x (omega (le_of_Passes-not-ltb i d.nitems (rw t tt))) b at
 
@@ -163,7 +163,7 @@ Plain-push {n} {c} {c'} {x} p h named = record {
   grew = p.grew;
   clean = λ full i l a b at. absurd (subst NotHere (sym (pushed_row i p full a b at)) h);
   below = λ full i y a b at.
-      rw (pushed_row i p full a b at) (Below-up x p.grew.labels (named (p.grew.room full)));
+      rw (pushed_row i p full a b at) (Below-up x p.grew.labels (named (p.grew.rom full)));
 }
 
 -- a label that is no block's
@@ -174,9 +174,9 @@ pub Plain-Label : {n : ℕ} {c c' : Items} {t : Label}
 Plain-Label {n} {c} {c'} {t} p h = record {
   grew = p.grew;
   clean = λ full i l a b at.
-      rw (← Label-same t l (sym (pushed_row i p full a b at))) (h (p.grew.room full)).0;
+      rw (← Label-same t l (sym (pushed_row i p full a b at))) (h (p.grew.rom full)).0;
   below = λ full i y a b at.
-      rw (pushed_row i p full a b at) (omega (p.grew.labels, (h (p.grew.room full)).1));
+      rw (pushed_row i p full a b at) (omega (p.grew.labels, (h (p.grew.rom full)).1));
 }
 
 -- code that was written only adds to the code
@@ -198,7 +198,7 @@ Hands-plain {n} small (b, d, clear, moved, p) = Plain-then (cleared_plain clear)
       (Plain-push p tt λ _. small))
 
 pub Unmakes-plain :
-    {n : ℕ} {c c' : Items} (lowered : Bool) (m : ℕ) → Unmakes c c' lowered m → Plain n c c'
+    {n : ℕ} {c c' : Items} (lowered : Bol) (m : ℕ) → Unmakes c c' lowered m → Plain n c c'
 Unmakes-plain {n} {c} false m (b, d, clear, moved, p) =
     Plain-then (cleared_plain clear) (elim moved [
       | inl w ↦ rw w.1 at (Plain-push {n = n} p tt λ _. tt)
@@ -244,13 +244,13 @@ Pushes-full c x = record {
     kept = refl;
     labels = omega;
     frame = refl;
-    room = λ e. absurd (subst Passes e tt);
+    rom = λ e. absurd (subst Passes e tt);
   };
   placed = λ e. absurd (subst Passes e tt);
 }
 
 pub Pushes-row : (c : Items) (x : Item)
-    → Room c
+    → Rom c
     → c.nitems < ITEMS
     → Pushes c
         (record {
@@ -261,28 +261,28 @@ pub Pushes-row : (c : Items) (x : Item)
           full = c.full;
         })
         x
-Pushes-row c x room small = record {
+Pushes-row c x rom small = record {
   grew = record {
     rows = omega;
     kept = take-set_of_le c.nitems c.items c.nitems x omega;
     labels = omega;
     frame = refl;
-    room = λ e. e;
+    rom = λ e. e;
   };
-  placed = λ e. (omega, set_here c.items c.nitems x (omega room.1));
+  placed = λ e. (omega, set_here c.items c.nitems x (omega rom.1));
 }
 
-pub Room-row : (c : Items) (x : Item)
-    → Room c
+pub Rom-row : (c : Items) (x : Item)
+    → Rom c
     → c.nitems < ITEMS
-    → Room (record {
+    → Rom (record {
       items = set c.items c.nitems x;
       nitems = c.nitems + 1;
       nlabels = c.nlabels;
       frame = c.frame;
       full = c.full;
     })
-Room-row c x room small = (omega, length-set c.items c.nitems x ∙ room.1, room.2)
+Rom-row c x rom small = (omega, length-set c.items c.nitems x ∙ rom.1, rom.2)
 
 pub labels_full : (c : Items)
     → Labeled c
@@ -300,7 +300,7 @@ labels_full c = record {
     kept = refl;
     labels = omega;
     frame = refl;
-    room = λ e. absurd (subst Passes e tt);
+    rom = λ e. absurd (subst Passes e tt);
   };
   rows = refl;
   named = λ e. absurd (subst Passes e tt);
@@ -317,7 +317,7 @@ pub labels_next : (c : Items)
         })
         record { id = c.nlabels + 1 - 1 }
 labels_next c = record {
-  grew = record { rows = omega; kept = refl; labels = omega; frame = refl; room = λ e. e };
+  grew = record { rows = omega; kept = refl; labels = omega; frame = refl; rom = λ e. e };
   rows = refl;
   named = λ e. (omega, omega);
 }
@@ -327,4 +327,4 @@ pub pushed_at : {c c' g : Items} {x : Item}
     → Finished c' g
     → (c'.nitems ≡ suc c.nitems) × Item_at (items_of g) c.nitems x
 pushed_at {c} {c'} {g} {x} p h =
-    let (count, at) = p.placed (h.grew.room h.room) in (count, row_stays c.nitems x h.grew omega at)
+    let (count, at) = p.placed (h.grew.rom h.rom) in (count, row_stays c.nitems x h.grew omega at)

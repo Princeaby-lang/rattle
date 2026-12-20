@@ -27,7 +27,7 @@ from RattleLanguage.Options use traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
-    Concrete, Environment, add_terms, concrete_term, concrete_type, instantiate, lookup, part_of
+    Concrete, Environment, add_terms, concrete_term, concrete_type, instantiate, lokup, part_of
 from native.List use get_elem?, length, length-append
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -36,13 +36,13 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 before_end : (earlier : Environment) (last : Option Concrete) (index : ℕ)
     → index < length earlier
-    → lookup (earlier ++ [ last ]) index ≡ lookup earlier index
+    → lokup (earlier ++ [ last ]) index ≡ lokup earlier index
 before_end [] _ _ never = absurd (omega only never)
 before_end (_ ∷ _) _ zero _ = refl
 before_end (_ ∷ rest) last (suc index) inside = before_end rest last index (omega only inside)
 
 at_end : (earlier : Environment) (last : Option Concrete)
-    → lookup (earlier ++ [ last ]) (length earlier) ≡ last
+    → lokup (earlier ++ [ last ]) (length earlier) ≡ last
 at_end [] _ = refl
 at_end (_ ∷ rest) last = at_end rest last
 
@@ -55,7 +55,7 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
 
   stays : (terms : List Term) (earlier : Environment) (index : ℕ)
       → index < length earlier
-      → lookup (after terms earlier) index ≡ lookup earlier index
+      → lokup (after terms earlier) index ≡ lokup earlier index
   stays [] _ _ _ = refl
   stays (first ∷ rest) earlier index inside =
       let last = value_of earlier first in
@@ -64,8 +64,8 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
 
   record IsValueAt (final : Environment) (place : ℕ) (term : Term) : Type 0 where
     before : Environment
-    is_value : lookup final place ≡ value_of before term
-    agrees : (index : ℕ) → index < place → lookup before index ≡ lookup final index
+    is_value : lokup final place ≡ value_of before term
+    agrees : (index : ℕ) → index < place → lokup before index ≡ lokup final index
 
   value_at : (terms : List Term) (earlier : Environment) (index : ℕ) (term : Term)
       → get_elem? terms index ≡ some term
@@ -92,10 +92,10 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
   mod _ {places : List ℕ} {count below : ℕ} (first second : Environment)
       (agree : (index place : ℕ)
         → IsIndexAt places count below index place
-        → lookup first index ≡ lookup second place) where
+        → lokup first index ≡ lokup second place) where
     same_values : (indices found : List ℕ)
         → AreIndicesAt places count below indices found
-        → traverse (lookup first) indices ≡ traverse (lookup second) found
+        → traverse (lokup first) indices ≡ traverse (lokup second) found
     same_values [] [] _ = refl
     same_values (index ∷ rest) (place ∷ others) (here, later) =
         rw (agree index place here, same_values rest others later)
@@ -107,7 +107,7 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
         → concrete_type x86_64 first (ty_of a) ≡ concrete_type x86_64 second (ty_of b)
     same_type (Ty.Term index) _ (place, is, here) = rw is (agree index place here)
     same_type Ty.Unit _ is = rw is
-    same_type Ty.Bool _ is = rw is
+    same_type Ty.Bol _ is = rw is
     same_type Ty.Usize _ is = rw is
     same_type Ty.Isize _ is = rw is
     same_type Ty.RawPointer _ is = rw is
@@ -136,7 +136,7 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
         (index place : ℕ)
         → index < count
         → get_elem? places index ≡ some place
-        → lookup it index ≡ lookup (after own []) place
+        → lokup it index ≡ lokup (after own []) place
 
     with_term : (earlier : Environment) (term : Term)
         → Agrees (length earlier) earlier
@@ -175,7 +175,7 @@ mod _ (part : Concrete → ℕ → Option Concrete) where
     pub same_arguments : (terms : List Term) (below : ℕ) (indices found : List ℕ)
         → AreAmong places own 0 terms
         → AreIndicesAt places (length terms) below indices found
-        → traverse (lookup (after terms [])) indices ≡ traverse (lookup (after own [])) found
+        → traverse (lokup (after terms [])) indices ≡ traverse (lokup (after own [])) found
     same_arguments terms _ indices found among =
         let agrees = with_terms terms [] (λ _ _ never _. absurd (omega only never)) among in
         same_values (after terms []) (after own [])
@@ -223,7 +223,7 @@ pub describes : (it : Named Function) (callee : ℕ) (terms : List ℕ)
     → last_name (body_of it.item.body)
       ≡ some (Mir.FunctionRef.function callee (map generic_arg_of (as_known terms)))
     → ((values : AlwaysEvaluate (generics_of it.item.generics)) × (arguments : List Concrete)
-        × (traverse (lookup values.environment) terms ≡ some arguments))
+        × (traverse (lokup values.environment) terms ≡ some arguments))
     → Describes it callee terms
 describes it _ terms starts is_last (values, arguments, are_arguments) = record {
   arguments = arguments;

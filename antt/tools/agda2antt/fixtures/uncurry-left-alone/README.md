@@ -9,7 +9,7 @@ Two of these twenty-eight are private and cannot be taken apart, and their claus
   The report says so.
 - `shared` is a definition of an anonymous `module _ (k : ℕ)` section, which a dump does not tell from a where-helper by its name or its leading binder; but two functions use it, so whichever is taken for its parent, the other's use comes from outside that clause's where block and it is not private.
 - `in-type`, `two-clauses` and `at-another` are three more such definitions, each with another of the uses that show it is not private: a lemma whose TYPE mentions it (`in-type-lemma`), two clauses of one function (`both-clauses`), and a call that does not pass the caller's own variable first (`calls-at-another`, at `suc k`).
-- `outside`'s helper lives in a NAMED where module, `module Out where`, and `other` calls it as `Out.go`: a file converted in another run could too.
+- `outside`'s helper lives in a NAMED where module, `module Out where`, and `other` calls it as `Out.go`: a file converted in another run could to.
 - Each of those five keeps its type and gets one clause that calls its copy (`shared-split` and so on) with the pair's projections; the copy has the clauses and takes the two components one by one.
   Every other entry of the dump, the users of the five among them, stays as it was.
 

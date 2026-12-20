@@ -10,7 +10,7 @@ from Prim.Native.String use String
 from RattleIeee.Arithmetic use Rounding
 from RattleIeee.Float use Format
 from RattleIntegers.Integer use ℤ
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌
 from std.Option use Option, none
 
@@ -43,7 +43,7 @@ pub data IntTy : Type 0 where
 
 -- A pointer's type doesn't say what it points to. References and function pointers are `non_null`.
 pub data Ty : Type 0 where
-  unit bool usize isize raw_pointer non_null : Ty
+  unit bol usize isize raw_pointer non_null : Ty
   int : IntTy → Ty
   float : Format → Ty  -- `f32` or `f64`, with every bit pattern
   maybe_nan : Format → Ty  -- that format's numbers, and one NaN that has no bits
@@ -149,12 +149,12 @@ pub data Intrinsic : Type 0 where
   funnel_shl funnel_shr : Intrinsic
   select repeat black_box : Ty → Intrinsic
   transmute : (from to : Ty) → Intrinsic
-  prefetch spin_loop : Intrinsic
+  prefetch spin_lop : Intrinsic
   offset distance : Intrinsic
   addr with_addr expose_provenance with_exposed_provenance : Intrinsic
   map_pages unmap_pages remap_pages : Intrinsic
   atomic_load atomic_store swap compare_exchange : Ordering → Ty → Intrinsic
-  fetch : BinaryOp → Ordering → Ty → Intrinsic  -- one step or a loop, by target
+  fetch : BinaryOp → Ordering → Ty → Intrinsic  -- one step or a lop, by target
   fence : Intrinsic  -- always `seq_cst`
   spawn wait wake : Intrinsic
   system_call : (name : String) → Intrinsic  -- only a backend knows its number
@@ -170,7 +170,7 @@ pub data Rvalue : Type 0 where
   cast truncating_cast saturating_cast bit_cast : (from to : Ty) → Operand → Rvalue
   rounding_cast : Mode → (from to : Ty) → Operand → Rvalue
   -- From `maybe_nan` to `float`. The NaN gets any NaN's bits, chosen afresh at each use.
-  choose_bits : Format → Operand → Rvalue
+  chose_bits : Format → Operand → Rvalue
   -- Structs, enums, arrays and vectors as values. All but an enum have the one variant 0.
   construct : Ty → (variant : ℕ) (fields : List Operand) → Rvalue
   extract : Operand → (variant index : ℕ) → Rvalue
@@ -183,7 +183,7 @@ pub data Rvalue : Type 0 where
   -- different source types, such as all references, can share a MIR type.
   is_same : GenericArg → GenericArg → Rvalue
   function_pointer : FunctionRef → Rvalue
-  -- A bare code address, which has no room for generic arguments.
+  -- A bare code address, which has no rom for generic arguments.
   c_function_pointer : FunctionId → Rvalue
   table_pointer : (witness : TermIndex) → Rvalue
   static_pointer thread_local_pointer : StaticId → Rvalue
@@ -191,7 +191,7 @@ pub data Rvalue : Type 0 where
 
 -- Which lanes are active.
 pub data Mask : Type 0 where
-  true_lanes : Operand → Mask  -- of a vector of `bool`s, as a comparison gives
+  true_lanes : Operand → Mask  -- of a vector of `bol`s, as a comparison gives
   top_bits : Operand → Mask  -- of a vector of integers
   set_bits : Operand → Mask  -- of an unsigned integer that has a bit for each lane
   first_lanes : (count : Operand) → Mask
@@ -212,8 +212,8 @@ pub data VectorOp : Type 0 where
   -- Each index picks an integer from the table, or from its own block of it. Past the end it is 0.
   swizzle : (block : Option ℕ) (table indices : Operand) → VectorOp
   -- Conversions.
-  to_bools : Mask → VectorOp
-  to_bitmask : Operand → VectorOp  -- a `u64`, from up to 64 `bool`s or integers' top bits
+  to_bols : Mask → VectorOp
+  to_bitmask : Operand → VectorOp  -- a `u64`, from up to 64 `bol`s or integers' top bits
   from_array to_array : Operand → VectorOp
   reinterpret : Operand → VectorOp  -- as if stored, then loaded as another vector of its size
   -- Memory, from one pointer or from a vector of them. These go from lane 0 up, and touch only the
@@ -224,7 +224,7 @@ pub data VectorOp : Type 0 where
   sha256_rounds : (state words : Operand) → VectorOp
   sha256_schedule : (words : Operand) → VectorOp
 
-abbrev pub works_on_lanes : Rvalue → Bool
+abbrev pub works_on_lanes : Rvalue → Bol
 works_on_lanes (operand _) = true
 works_on_lanes (unary _ _ _) = true
 works_on_lanes (binary _ _ _ _) = true
@@ -234,7 +234,7 @@ works_on_lanes (truncating_cast _ _ _) = true
 works_on_lanes (saturating_cast _ _ _) = true
 works_on_lanes (rounding_cast _ _ _ _) = true
 works_on_lanes (bit_cast _ _ _) = true
-works_on_lanes (choose_bits _ _) = true
+works_on_lanes (chose_bits _ _) = true
 works_on_lanes (intrinsic offset _) = true
 works_on_lanes (intrinsic addr _) = true
 works_on_lanes (intrinsic with_addr _) = true
@@ -245,7 +245,7 @@ works_on_lanes (intrinsic funnel_shr _) = true
 works_on_lanes _ = false
 
 -- The operators that an atomic can apply, none of which can fault.
-abbrev pub can_fetch : BinaryOp → Bool
+abbrev pub can_fetch : BinaryOp → Bol
 can_fetch (add wrapping) = true
 can_fetch (sub wrapping) = true
 can_fetch bit_and = true
@@ -261,7 +261,7 @@ pub data AbortKind : Type 0 where
   -- A type has no layout, or a term has no value. Generic code is proved without ruling
   -- this out.
   type_overflow : AbortKind
-  table_overflow : AbortKind  -- there is no room for a table that is built at run time
+  table_overflow : AbortKind  -- there is no rom for a table that is built at run time
 
 mutual
   pub data Statement : Type 0 where
@@ -283,8 +283,8 @@ mutual
     cond : (condition : Operand) (on_true on_false : Body) → Statement
     switch : Operand → Arms → Statement
     block : Body → Statement
-    loop : Body → Statement  -- repeats until something leaves it
-    -- Jumps to the end of an enclosing block or the top of an enclosing loop, counting from 0 for
+    lop : Body → Statement  -- repeats until something leaves it
+    -- Jumps to the end of an enclosing block or the top of an enclosing lop, counting from 0 for
     -- the innermost.
     exit : (depth : ℕ) → Statement
     return : Operand → Statement
@@ -324,7 +324,7 @@ pub record Repr : Type 0 where
   pub tag : Option IntTy  -- as `repr(u8)`: there is always a tag in front, of this size
   pub align : ℕ  -- the least alignment
   -- For a struct of one integer, such as `NonZero`: the first and last valid value, read as unsigned.
-  -- The rest are its niche. The last may be too large, which suits a `usize` on every target.
+  -- The rest are its niche. The last may be to large, which suits a `usize` on every target.
   pub valid : Option (ℕ × ℕ)
 
 abbrev pub default_repr : Repr
@@ -335,7 +335,7 @@ pub record TypeDefinition : Type 0 where
   pub generics : Generics
   pub variants : List (List Ty)
   pub repr : Repr
-  pub hides_niche : Bool  -- for a cell, whose bytes can change while an enum around it is matched
+  pub hides_niche : Bol  -- for a cell, whose bytes can change while an enum around it is matched
 
 -- A constant can't be computed from a generic parameter, so building a table runs no code.
 pub data ImplConstant : Type 0 where
@@ -378,4 +378,4 @@ pub record Static : Type 0 where
   pub terms : List Term
   pub type : Ty
   pub initial : Constant
-  pub writable : Bool
+  pub writable : Bol

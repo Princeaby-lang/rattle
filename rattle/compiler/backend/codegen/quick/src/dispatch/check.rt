@@ -34,11 +34,11 @@ pub struct Chain {
     new_value: Value,
 }
 
-pub fn may_insert(b: &Builder, plan: &Plan, stops: &mut Table<u32>) -> bool
+pub fn may_insert(b: &Builder, plan: &Plan, stops: &mut Table<u32>) -> bol
     requires { CanCheck b.now plan.now }
     ensures { IsTrue result → IsSuited b.now plan.now }
 {
-    if !has_room(b, plan) {
+    if !has_rom(b, plan) {
         return false;
     }
     stops.fill(plan.places.len(), NONE);
@@ -50,7 +50,7 @@ pub fn may_insert(b: &Builder, plan: &Plan, stops: &mut Table<u32>) -> bool
     true
 }
 
-pub fn has_room(b: &Builder, plan: &Plan) -> bool
+pub fn has_rom(b: &Builder, plan: &Plan) -> bol
     requires { CanCheck b.now plan.now }
     ensures {
         IsTrue result
@@ -68,7 +68,7 @@ pub fn has_room(b: &Builder, plan: &Plan) -> bool
 
 /// The next position has moved by what its search takes, and this one's search suits its chain.
 #[inline(always)]
-fn is_right(b: &Builder, plan: &Plan, stops: &mut Table<u32>, position: u32) -> bool
+fn is_right(b: &Builder, plan: &Plan, stops: &mut Table<u32>, position: u32) -> bol
     requires {
         CanCheck b.now plan.now
         × AreStops b.now plan.now stops.old
@@ -112,7 +112,7 @@ fn chain_at(plan: &Plan, start: u32) -> Option<Chain>
     })
 }
 
-fn suits(b: &Builder, plan: &Plan, stops: &mut Table<u32>, chain: Chain) -> bool
+fn suits(b: &Builder, plan: &Plan, stops: &mut Table<u32>, chain: Chain) -> bol
     requires {
         CanCheck b.now plan.now × AreStops b.now plan.now stops.old × IsChain plan.now chain
     }
@@ -142,7 +142,7 @@ fn op_at(plan: &Plan, chain: Chain, index: u32) -> Op
     plan.ops.item(chain.offset + index)
 }
 
-fn are_formed(plan: &Plan, chain: Chain) -> bool
+fn are_formed(plan: &Plan, chain: Chain) -> bol
     requires { IsChain plan.now chain }
     ensures { IsTrue result → AreFormed plan.now chain chain.len }
 {
@@ -154,7 +154,7 @@ fn are_formed(plan: &Plan, chain: Chain) -> bool
     true
 }
 
-fn is_formed(plan: &Plan, chain: Chain, index: u32) -> bool
+fn is_formed(plan: &Plan, chain: Chain, index: u32) -> bol
     requires { IsChain plan.now chain × (index < chain.len) }
     ensures { IsTrue result → IsFormed plan.now chain index }
 {
@@ -169,7 +169,7 @@ fn is_formed(plan: &Plan, chain: Chain, index: u32) -> bool
     }
 }
 
-fn tests_key(plan: &Plan, chain: Chain, index: u32, op: Op) -> bool
+fn tests_key(plan: &Plan, chain: Chain, index: u32, op: Op) -> bol
     requires { IsChain plan.now chain × (index < chain.len) }
     ensures { IsTrue result → TestsKey plan.now chain index op }
 {
@@ -182,7 +182,7 @@ fn tests_key(plan: &Plan, chain: Chain, index: u32, op: Op) -> bool
 }
 
 /// The label is an old one, or is ahead in the search.
-fn is_aimed(plan: &Plan, chain: Chain, index: u32, label: Label) -> bool
+fn is_aimed(plan: &Plan, chain: Chain, index: u32, label: Label) -> bol
     requires { IsChain plan.now chain }
     ensures { IsTrue result → IsAimed plan.now chain index label }
 {
@@ -245,7 +245,7 @@ fn exit(plan: &Plan, chain: Chain, number: u64) -> u32
 }
 
 #[inline(always)]
-fn next_index(plan: &Plan, _chain: Chain, index: u32, label: Label, is_taken: bool) -> u32
+fn next_index(plan: &Plan, _chain: Chain, index: u32, label: Label, is_taken: bol) -> u32
     requires {
         (index + 1 < 2 ^ 32)
         × (is_taken ≡ true
@@ -262,7 +262,7 @@ fn next_index(plan: &Plan, _chain: Chain, index: u32, label: Label, is_taken: bo
 }
 
 #[inline(always)]
-fn is_taken(plan: &Plan, chain: Chain, index: u32, number: u64) -> bool
+fn is_taken(plan: &Plan, chain: Chain, index: u32, number: u64) -> bol
     requires { IsChain plan.now chain × IsFormed plan.now chain index × (index < chain.len) }
     ensures { result ≡ leaps plan.now chain index number }
 {
@@ -360,7 +360,7 @@ fn next_on_path(b: &Builder, plan: &Plan, chain: Chain, position: u32) -> Option
     }
 }
 
-fn lead_to_stops(plan: &Plan, chain: Chain, stops: &Table<u32>) -> bool
+fn lead_to_stops(plan: &Plan, chain: Chain, stops: &Table<u32>) -> bol
     requires { IsChain plan.now chain × (length stops.now ≡ plan.now.first_label) }
     ensures {
         IsTrue result → (index : ℕ) → index < chain.len → LeadsToStop plan.now chain stops.now index
@@ -374,7 +374,7 @@ fn lead_to_stops(plan: &Plan, chain: Chain, stops: &Table<u32>) -> bool
     true
 }
 
-fn leads_to_stop(plan: &Plan, chain: Chain, stops: &Table<u32>, index: u32) -> bool
+fn leads_to_stop(plan: &Plan, chain: Chain, stops: &Table<u32>, index: u32) -> bol
     requires {
         IsChain plan.now chain × (length stops.now ≡ plan.now.first_label) × (index < chain.len)
     }

@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -36,22 +36,22 @@ try:
 except ImportError:  # run by its path
     from antt_words import ANY_MARKS
 
-prog, out, root = sys.argv[1], sys.argv[2], os.path.abspath(sys.argv[3])
+prog, out, rot = sys.argv[1], sys.argv[2], os.path.abspath(sys.argv[3])
 W = int(os.environ.get("WORKERS", "8"))
 KIND = re.compile(r"^\S+?:\d+:\d+: (\w+):", re.M)
 
 
 def project_of(p):
     d = os.path.dirname(p)
-    while d.startswith(root):
+    while d.startswith(rot):
         if os.path.exists(os.path.join(d, "antt-project.json")):
-            return os.path.relpath(d, root)
+            return os.path.relpath(d, rot)
         d = os.path.dirname(d)
     return None
 
 
 specs = []
-for d, _, fs in sorted(os.walk(root)):
+for d, _, fs in sorted(os.walk(rot)):
     for f in sorted(fs):
         if not f.endswith(".antt") or f.endswith(".core.antt"):
             continue
@@ -83,7 +83,7 @@ for d, _, fs in sorted(os.walk(root)):
                     specs.append(
                         (
                             project,
-                            os.path.relpath(p, root),
+                            os.path.relpath(p, rot),
                             i,
                             a,
                             b,
@@ -140,7 +140,7 @@ tmp = tempfile.mkdtemp(prefix="libtwins-", dir=os.environ.get("TMP", "/tmp"))
 
 def worker(w):
     tree = os.path.join(tmp, "w%d" % w)
-    shutil.copytree(root, tree)
+    shutil.copytree(rot, tree)
     env = dict(os.environ, ANTT_CACHE_DIR=os.path.join(tmp, "c%d" % w))
     rows = []
     base = [
@@ -194,7 +194,7 @@ def worker(w):
     return rows
 
 
-with ThreadPoolExecutor(W) as ex:
+with ThreadPolExecutor(W) as ex:
     rows = sorted(r for rs in ex.map(worker, range(W)) for r in rs)
 shutil.rmtree(tmp, ignore_errors=True)
 open(out, "w", encoding="utf8").write("".join("\t".join(r) + "\n" for r in rows))

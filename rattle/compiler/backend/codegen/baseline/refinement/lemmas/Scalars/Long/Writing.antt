@@ -36,7 +36,7 @@ from RattleLanguage.Bytes use Range
 from RattleLanguage.Syntax use Operand, constant, copy
 from RattleLanguage.Value use int
 from RattleMachine.Thread use Computation
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use [], ◌∷◌
 from std.Logic use inl
 from std.Option use some
@@ -121,7 +121,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     (ready : Ready scope rsp locals h.shared (kept s)) {address : Address} {start : ℕ}
     (place : Place this h Rbp (frame_base this) address start 16)
     (is_deep : start + scope.depth ≤ frame_base this) where
-  pub run_write_long : (source : Operand) (signed : Bool) (n : ℤ)
+  pub run_write_long : (source : Operand) (signed : Bol) (n : ℤ)
       → Write this.plan address source at from to
       → is_long_operand this.plan source ≡ true
       → Expressions.read (the_context this) locals source ≡ some (int (long signed) n)
@@ -161,7 +161,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           assuming λ well_formed _.
             let origin = home_address this local in
             let has_size = long_size this.plan.shapes size shape is_wide in
-            let has_room : home_size (local_repr this.plan local) ≡ 16 = rw (is_repr, has_size) in
+            let has_rom : home_size (local_repr this.plan local) ≡ 16 = rw (is_repr, has_size) in
             let inside = home_is_inside scope local in
             let holds : HoldsIn this h.shared (int (long signed) n) (bytes_from origin s.bytes) =
               subst
@@ -175,10 +175,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (record {
                 down = depth_after this.plan (suc local);
                 is_below = refl;
-                adds_up = omega only (inside, has_room, bounds this);
+                adds_up = omega only (inside, has_rom, bounds this);
                 is_hidden = λ a low high.
                     is_unreachable ready.frame well_formed a
-                      (inl (inl (omega only (low, high, inside, has_room, bounds this))));
+                      (inl (inl (omega only (low, high, inside, has_rom, bounds this))));
               })
               (omega only (inside, is_deep, ready.frame.is_scope.has_depth))
               (with_words _ _ (load-lt 8 _ _, load-lt 8 _ _)

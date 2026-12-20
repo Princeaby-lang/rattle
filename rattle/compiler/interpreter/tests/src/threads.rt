@@ -8,7 +8,7 @@ use interpreter::{Fault, Options, Outcome, Program};
 use mir::{Declaration, Intrinsic, List, Operand, Ordering, Rvalue, Term, ThreadLocal, Ty};
 
 /// `main` frees a page or its storage, without having seen the child's read of the last byte.
-fn early_free(is_mapped: bool) -> Program {
+fn early_free(is_mapped: bol) -> Program {
     let mut f = Code::new("main", Ty::Unit);
     let ty = f.ty(Term::FixedArray(U8, 4096));
     let page = if is_mapped {
@@ -71,7 +71,7 @@ fn counting_child() -> Code {
 }
 
 /// `main` adds 7 to its copy and waits for the child. Then it returns one of the two copies.
-fn counters(reads_childs: bool) -> Program {
+fn counters(reads_childs: bol) -> Program {
     let mut f = Code::new("main", U64);
     add_to_count(&mut f, 7);
     let flag = f.map_pages(16);
@@ -129,10 +129,10 @@ fn a_timeout_needs_no_waker() {
 
 /// `main` returns whether the child started.
 fn with_stack(stack_size: Operand) -> Program {
-    let mut f = Code::new("main", Ty::Bool);
+    let mut f = Code::new("main", Ty::Bol);
     let page = f.map_pages(1);
     let entry = f.function_pointer("child");
-    let started = f.intrinsic(Ty::Bool, Intrinsic::Spawn, &[entry, page, stack_size]);
+    let started = f.intrinsic(Ty::Bol, Intrinsic::Spawn, &[entry, page, stack_size]);
     f.returns(started);
 
     let mut child = Code::new("child", Ty::Unit);
@@ -155,7 +155,7 @@ fn a_stack_size_is_any_u64() {
 #[test]
 #[unconfined]
 fn only_an_unreliable_platform_refuses() {
-    let mut f = Code::new("main", Ty::Bool);
+    let mut f = Code::new("main", Ty::Bol);
     let page = f.map_pages(1);
     f.load(page, U8);
     let started = f.spawn("child", page);

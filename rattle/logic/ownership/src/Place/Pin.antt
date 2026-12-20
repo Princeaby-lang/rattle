@@ -28,8 +28,8 @@ from RattleOwnership.Place.OwnTags {𝓁} use TagIsApart
 from RattleOwnership.References use mut_now, reference, variant_number
 from RattleOwnership.Setting {𝓁} use Setting
 from RattleOwnership.Values use field_pointer
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.Option use none
 from std.Path use ◌≡◌
 
@@ -57,12 +57,12 @@ pin_mut_type a = record {
   pinned = none;
 }
 
-abbrev pub ffield_place : (is_pin : Bool) → Name → Model → Pointer → Formula
+abbrev pub ffield_place : (is_pin : Bol) → Name → Model → Pointer → Formula
 ffield_place true = fpinned
 ffield_place false = fplace
 
 abbrev pub ffield_places :
-    (fields : Name) (is_pin : ℕ → Bool) → Model → (address : ℕ → Pointer) → Formula
+    (fields : Name) (is_pin : ℕ → Bol) → Model → (address : ℕ → Pointer) → Formula
 ffield_places (args T rest) is_pin m address =
     ffield_place (is_pin 0) T (left_of m) (address 0)
     ⋆ ffield_places rest (λ i. is_pin (suc i)) (right_of m) λ i. address (suc i)
@@ -70,7 +70,7 @@ ffield_places _ _ _ _ = ftrue
 
 -- The same, with at least one field in a pinned state.
 abbrev pub fsome_field_pinned :
-    (fields : Name) (is_pin : ℕ → Bool) → Model → (address : ℕ → Pointer) → Formula
+    (fields : Name) (is_pin : ℕ → Bol) → Model → (address : ℕ → Pointer) → Formula
 fsome_field_pinned (args T rest) is_pin m address =
     let later_pins = λ (i : ℕ). is_pin (suc i) in
     let later = λ (i : ℕ). address (suc i) in
@@ -93,7 +93,7 @@ mod _ ⦃D : Declarations⦄ where
   fbeside_fields c p k = fgiven (TagIsApart c k) (fatom (has_remainder c whole p k))
 
   abbrev pub fpinned_data :
-      Concrete → (variants : Name) (is_pin : (variant field : ℕ) → Bool) → Model → Pointer → Formula
+      Concrete → (variants : Name) (is_pin : (variant field : ℕ) → Bol) → Model → Pointer → Formula
   fpinned_data c variants is_pin m p =
       let k = variant_number m in
       fgiven (IsDataModel variants m) (

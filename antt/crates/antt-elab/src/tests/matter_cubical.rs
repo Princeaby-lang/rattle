@@ -6,10 +6,10 @@
 use super::matter_decl::{NAT, admitted, bare, first_error, hold};
 use serde_json::{Value, json};
 
-/// `ℕ`, `Bool`, two functions with implicit arguments that a λ's binder leaves open, equivalences, and two indexed families.
+/// `ℕ`, `Bol`, two functions with implicit arguments that a λ's binder leaves open, equivalences, and two indexed families.
 fn with(text: &str) -> String {
     format!(
-        "{NAT}data Bool : Type 0 where\n  true false : Bool\n\n\
+        "{NAT}data Bol : Type 0 where\n  true false : Bol\n\n\
          abbrev app : {{A B : Type 0}} → (A → B) → A → B\napp f a = f a\n\n\
          abbrev app1 : {{A : Type 0}} {{B : Type 1}} → (A → B) → A → B\napp1 f a = f a\n\n\
          abbrev Path : (A : Type 0) → A → A → Type 0\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\n\
@@ -240,9 +240,9 @@ fn compositions_and_coercions() {
             json!({ "code": "line-of-a-com-in-no-universe", "line_is": { "form": "pretype" }, "only_lines": lines() }),
         ),
         (
-            &with("t : Bool\nt = com 0 1 (i. ℕ) zero [ ]"),
+            &with("t : Bol\nt = com 0 1 (i. ℕ) zero [ ]"),
             "com 0 1 (i. ℕ) zero [ ]",
-            json!({ "code": "com-lands-elsewhere", "actual": "ℕ", "expected": "Bool", "reason": [] }),
+            json!({ "code": "com-lands-elsewhere", "actual": "ℕ", "expected": "Bol", "reason": [] }),
         ),
         (
             &with("t : (i : 𝕀) → ℕ\nt = hcom 0 1 (λ i. zero) [ ]"),
@@ -448,7 +448,7 @@ fn the_kernels_very_kind_comes_back() {
         // (the session's, of a definition that is derived for a `data` declaration)
         (
             "data E : Type 16777216 where\n  ez : E\n  es : E → E",
-            K::LevelTooLarge,
+            K::LevelToLarge,
         ),
         // (the kernel's own refusal)
         (
@@ -630,7 +630,7 @@ fn hypotheses_without_a_name_and_what_waits_for_another() {
     )]);
 }
 
-/// What two parts that disagree compute to, told after the task: which side is which is data too (`matter::SideIs`). Each side is quoted as a call of an `abbrev`, so that it computes to
+/// What two parts that disagree compute to, told after the task: which side is which is data to (`matter::SideIs`). Each side is quoted as a call of an `abbrev`, so that it computes to
 /// something other than it is quoted as.
 #[test]
 fn which_part_each_computed_side_is() {

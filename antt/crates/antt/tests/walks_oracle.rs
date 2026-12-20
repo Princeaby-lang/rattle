@@ -8,7 +8,7 @@
 //! `check_library` says of it on one thread, whatever the schedule.
 //!
 //! This test goes through the library interface with places that draw from a seed ([`Drawn`]). Under an odd seed the modules' jobs are done on one thread in a drawn order, the same in
-//! every run, and a walk's functions share no nodes. Under an even one they run on threads, which sleep a little as they begin, and find room or none by a draw. Under both, bodies are promised at once, and helpers come and
+//! every run, and a walk's functions share no nodes. Under an even one they run on threads, which sleep a little as they begin, and find rom or none by a draw. Under both, bodies are promised at once, and helpers come and
 //! go by a draw. Each tree is checked as [`legs`] says, and everything tests/common/seen.rs sees, and the cache directory's files, are compared with one thread's. All but
 //! [`Seen::ids`], which go by who did what when.
 //!
@@ -51,14 +51,14 @@ fn under(schedule: Schedule, opts: CheckOptions) -> CheckOptions {
 /// Places by a draw: the state of the draws, how many are free, and how many there are with the seed.
 struct Drawn(AtomicU64, AtomicUsize, (usize, u64));
 
-/// How often there was room for a module beside another that was under way.
+/// How often there was rom for a module beside another that was under way.
 static SIDE_BY_SIDE: AtomicUsize = AtomicUsize::new(0);
 
 /// How often a place was taken while a walk had one.
 static HELPERS_CAME: AtomicUsize = AtomicUsize::new(0);
 
 impl Drawn {
-    fn one_in(&self, so_many: u64) -> bool {
+    fn one_in(&self, so_many: u64) -> bol {
         let next = |x: u64| {
             Some(
                 x.wrapping_mul(6364136223846793005)
@@ -79,17 +79,17 @@ impl Places for Drawn {
         Some(self.2.1).filter(|seed| seed % 2 == 1)
     }
 
-    fn have_room_beside(&self, _: usize) -> bool {
-        let room = !self.one_in(4);
-        SIDE_BY_SIDE.fetch_add(usize::from(room), SeqCst);
-        room
+    fn have_rom_beside(&self, _: usize) -> bol {
+        let rom = !self.one_in(4);
+        SIDE_BY_SIDE.fetch_add(usize::from(rom), SeqCst);
+        rom
     }
 
-    fn one_is_idle(&self) -> bool {
+    fn one_is_idle(&self) -> bol {
         !self.one_in(8) && self.1.load(SeqCst) > 0
     }
 
-    fn one_is_wanted(&self) -> bool {
+    fn one_is_wanted(&self) -> bol {
         if self.one_in(16) {
             std::thread::sleep(std::time::Duration::from_micros(300));
         }
@@ -132,10 +132,10 @@ type Said = (
 
 thread_local! {
     /// While this is set the checks of this program want nothing of the session, as `antt check` does, so cached modules can be left unopened.
-    static NO_SESSION: Cell<bool> = const { Cell::new(false) };
+    static NO_SESSION: Cell<bol> = const { Cell::new(false) };
     /// While this is set the checks of this program have no listener. [`main`] sets it for the runs under seed 4, which every tree has: so
     /// what a check says and writes with a listener is held to what it says and writes without, over every tree.
-    static NOBODY_LISTENS: Cell<bool> = const { Cell::new(false) };
+    static NOBODY_LISTENS: Cell<bol> = const { Cell::new(false) };
     /// What is added to the seeds of the cases.
     static ROUND: Cell<u64> = const { Cell::new(0) };
     /// The step limit of the checks of this program, where it is not the default.
@@ -174,7 +174,7 @@ fn listener() -> (
 fn held_to_what_was_told(
     heard: &Heard,
     checked: &antt_elab::session::LibraryChecked,
-    side_by_side: bool,
+    side_by_side: bol,
 ) {
     let mut done: Vec<(String, Said)> = (heard.iter())
         .filter_map(|(module, said)| Some((module.clone(), said.clone()?)))
@@ -206,23 +206,23 @@ fn held_to_what_was_told(
             let later = |(other, said): &(String, Option<Said>)| {
                 (other == module).then_some(said.is_some())
             };
-            let then: Vec<bool> = heard[at + 1..].iter().filter_map(later).collect();
+            let then: Vec<bol> = heard[at + 1..].iter().filter_map(later).collect();
             assert_eq!(then, [true], "after {module} had begun");
         }
     }
 }
 
-/// One check of the libraries of the project at `root`.
+/// One check of the libraries of the project at `rot`.
 fn check(
-    root: &Path,
+    rot: &Path,
     stack: Stack,
     cache: Option<&Path>,
     schedule: Schedule,
-    allow_holes: bool,
+    allow_holes: bol,
 ) -> Vec<Seen> {
-    let project = antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+    let project = antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
         .expect("a project file");
-    (own_libraries(root, &project).into_iter())
+    (own_libraries(rot, &project).into_iter())
         .map(|lib| {
             let (progress, heard) = listener();
             let mut opts = antt_elab::session::CheckOptions {
@@ -279,12 +279,12 @@ fn copy_of(from: &Path, n: usize) -> PathBuf {
 /// Without a cache; cold; warm; over the same cache directory after every third file has got one more
 /// declaration (so that cached modules and modules to elaborate stand mixed; the files are put back
 /// afterward); and cold with holes allowed. What each showed, and the cache directory's files after it.
-fn legs(root: &Path, stack: Stack, schedule: Schedule) -> Vec<Leg> {
+fn legs(rot: &Path, stack: Stack, schedule: Schedule) -> Vec<Leg> {
     let dir = std::env::temp_dir().join(format!("antt-walks-oracle-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let plain = check(root, stack, None, schedule, false);
+    let plain = check(rot, stack, None, schedule, false);
     let mut all = vec![("without a cache", plain, BTreeMap::new())];
-    let edited: Vec<(PathBuf, String)> = (sources(root).into_iter().step_by(3))
+    let edited: Vec<(PathBuf, String)> = (sources(rot).into_iter().step_by(3))
         .map(|p| (p.clone(), std::fs::read_to_string(&p).expect("text")))
         .collect();
     for leg in ["cold", "warm", "after an edit", "cold, holes allowed"] {
@@ -297,7 +297,7 @@ fn legs(root: &Path, stack: Stack, schedule: Schedule) -> Vec<Leg> {
             let _ = std::fs::remove_dir_all(&dir);
         }
         let seen = check(
-            root,
+            rot,
             stack,
             Some(&dir),
             schedule,
@@ -318,7 +318,7 @@ fn ledgers_differ(a: &Seen, b: &Seen) -> Option<String> {
     let on_trust = || only(&b.on_trust, &a.on_trust).or(only(&a.on_trust, &b.on_trust));
     other.or_else(|| {
         Some(format!(
-            "only one of the runs took {} on trust",
+            "only one of the runs tok {} on trust",
             on_trust()?
         ))
     })
@@ -355,13 +355,13 @@ fn differ(a: &[Seen], b: &[Seen]) -> Option<String> {
 
 /// Over the fixtures that are refused, cold and warm, walks say what one thread says and leave the same files.
 fn refusals_are_told_alike(stack: Stack) -> Option<String> {
-    let root = antt_root().join("fixtures/surface");
+    let rot = antt_rot().join("fixtures/surface");
     let dir = std::env::temp_dir().join(format!("antt-walks-refused-{}", std::process::id()));
     let (mine, theirs) = (dir.join("alone"), dir.join("walked"));
     let failure = ["cold", "warm"].into_iter().find_map(|leg| {
         let libraries = [("reject", false), ("report", false), ("report", true)];
         libraries.into_iter().find_map(|(name, holes)| {
-            let file = root.join(name).join(antt_elab::project::PROJECT_FILE);
+            let file = rot.join(name).join(antt_elab::project::PROJECT_FILE);
             let project = antt_elab::project::Project::read(&file).expect("a project file");
             let lib = 0;
             let (mine, theirs) = (mine.join(holes.to_string()), theirs.join(holes.to_string()));
@@ -379,26 +379,26 @@ fn refusals_are_told_alike(stack: Stack) -> Option<String> {
     failure
 }
 
-/// A new project of the library `t`, with the root that names its modules, in a folder of its own.
+/// A new project of the library `t`, with the rot that names its modules, in a folder of its own.
 fn a_project(tag: &str, modules: &[(&str, String)]) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("antt-walks-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-walks-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let project = r#"{ "name": "t" }"#;
-    common::write(root.join(antt_elab::project::PROJECT_FILE), project).expect("written");
+    common::write(rot.join(antt_elab::project::PROJECT_FILE), project).expect("written");
     let lines: String = (modules.iter())
         .map(|(name, _)| format!("pub mod {name}\n"))
         .collect();
-    common::write(root.join("src/Lib.antt"), lines).expect("written");
+    common::write(rot.join("src/Lib.antt"), lines).expect("written");
     for (name, text) in modules {
-        common::write(root.join(format!("src/{name}.antt")), text).expect("written");
+        common::write(rot.join(format!("src/{name}.antt")), text).expect("written");
     }
-    root
+    rot
 }
 
-/// Gives the module `name` of the project at `root` this text.
-fn rewrite(root: &Path, name: &str, text: String) {
-    common::write(root.join(format!("src/{name}.antt")), text).expect("written");
+/// Gives the module `name` of the project at `rot` this text.
+fn rewrite(rot: &Path, name: &str, text: String) {
+    common::write(rot.join(format!("src/{name}.antt")), text).expect("written");
 }
 
 const NUMBERS: &str = "pub data N : Type 0 where\n  z : N\n  s : N → N\n";
@@ -412,7 +412,7 @@ fn one_above(of: &str) -> String {
 fn files_of_other_limits_are_written_alike(stack: Stack) -> Option<String> {
     let u = "from t.Base use N, z, s\nfrom t.C use v as c\nfrom t.D use v as d\n\nabbrev pub w : N\nw = s c\n\npub r : Id N z (s z)\nr = refl\n";
     let a = "from t.Base use N, z\n\nabbrev pub v : N\nv = z\n";
-    let root = a_project(
+    let rot = a_project(
         "other-limits",
         &[
             ("Base", NUMBERS.to_string()),
@@ -422,25 +422,25 @@ fn files_of_other_limits_are_written_alike(stack: Stack) -> Option<String> {
             ("U", u.to_string()),
         ],
     );
-    let (cache, theirs) = (root.join("cache"), root.join("cache-walked"));
+    let (cache, theirs) = (rot.join("cache"), rot.join("cache-walked"));
     let both = |limit| {
         STEP_LIMIT.set(limit);
-        let alone = check(&root, stack, Some(&cache), None, false);
-        let said = check(&root, stack, Some(&theirs), Some((4, 7)), false);
+        let alone = check(&rot, stack, Some(&cache), None, false);
+        let said = check(&rot, stack, Some(&theirs), Some((4, 7)), false);
         STEP_LIMIT.set(None);
         (alone, said)
     };
     both(Some(100_000));
-    // (C's and D's files now state the default limit, and U's file in part does too)
-    rewrite(&root, "C", format!("{}-- edited\n", one_above("A")));
-    rewrite(&root, "D", format!("{}-- edited\n", one_above("A")));
-    rewrite(&root, "U", format!("{u}-- edited\n"));
+    // (C's and D's files now state the default limit, and U's file in part does to)
+    rewrite(&rot, "C", format!("{}-- edited\n", one_above("A")));
+    rewrite(&rot, "D", format!("{}-- edited\n", one_above("A")));
+    rewrite(&rot, "U", format!("{u}-- edited\n"));
     both(None);
     // (A's new item moves nothing that C and D read)
-    rewrite(&root, "A", format!("{a}\nabbrev pub more : N\nmore = z\n"));
+    rewrite(&rot, "A", format!("{a}\nabbrev pub more : N\nmore = z\n"));
     let (alone, said) = both(Some(100_000));
     let files = compare_files(&files_of(&cache), &files_of(&theirs));
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     (differ(&alone, &said).or(files)).map(|d| format!("files of other limits: {d}"))
 }
 
@@ -450,7 +450,7 @@ fn second_places_are_filled_alike(stack: Stack) -> Option<String> {
     let holed = "from t.Base use N, z\n\npub v : N\nv = ?\n\nabbrev pub g : N\ng = z\n";
     let reads = |of: &str| format!("from t.Base use N\nfrom t.{of} use v, g\n\npub w : N\nw = g\n");
     let top = "from t.Base use N\nfrom t.C use v\nfrom t.E use w\n\npub t : N\nt = v\n\npub u : N\nu = w\n";
-    let root = a_project(
+    let rot = a_project(
         "second-places",
         &[
             ("Base", NUMBERS.to_string()),
@@ -463,7 +463,7 @@ fn second_places_are_filled_alike(stack: Stack) -> Option<String> {
             ("T", top.to_string()),
         ],
     );
-    let (cache, theirs) = (root.join("cache"), root.join("cache-of-walks"));
+    let (cache, theirs) = (rot.join("cache"), rot.join("cache-of-walks"));
     let edits = [
         ("T", top.to_string()),
         (
@@ -477,50 +477,50 @@ fn second_places_are_filled_alike(stack: Stack) -> Option<String> {
     ];
     let turns = edits.into_iter().zip([true, false].into_iter().cycle());
     let failure = turns.enumerate().find_map(|(at, ((module, text), first))| {
-        rewrite(&root, module, text);
+        rewrite(&rot, module, text);
         [first, !first, first].into_iter().find_map(|holes| {
-            let alone = check(&root, stack, Some(&cache), None, holes);
-            let said = check(&root, stack, Some(&theirs), Some((4, 7)), holes);
+            let alone = check(&rot, stack, Some(&cache), None, holes);
+            let said = check(&rot, stack, Some(&theirs), Some((4, 7)), holes);
             let files = compare_files(&files_of(&cache), &files_of(&theirs));
             let differs = differ(&alone, &said).or(files);
             differs.map(|d| format!("second places, edit {at}, holes allowed: {holes}: {d}"))
         })
     });
     let kept = cache.join("without-holes").join("t.C.oantt").is_file();
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     failure.or((!kept).then(|| "second places: PREMISE: C has a file there".to_string()))
 }
 
 /// `K` read a module through `R`, which no longer goes there: `K`'s file has a `saw` line for a module that `K` does not reach. Such a file is judged by what one
 /// thread holds at that place of the order, so `K` waits for its turn. With that module after `K`, where one thread has no file of it yet, it is in already: it is long and edited,
 /// so that it is begun first. It is kept from sight.
-fn a_file_that_looked_beyond_its_reach_is_judged_in_its_turn(stack: Stack) -> Option<String> {
-    let looked_at = "from t.Base use N, z\n\nabbrev pub v : N\nv = z\n";
+fn a_file_that_loked_beyond_its_reach_is_judged_in_its_turn(stack: Stack) -> Option<String> {
+    let loked_at = "from t.Base use N, z\n\nabbrev pub v : N\nv = z\n";
     let k = "from t.Base use N\nfrom t.R use e\n\nabbrev pub w : N\nw = e\n";
     let passes_on = |seen: &str| format!("pub from t.{seen} use v as e\n");
     let own = "from t.Base use N, z\n\nabbrev pub e : N\ne = z\n".to_string();
-    let run = |seen: &str, order: [&str; 4], edit_seen: bool| {
+    let run = |seen: &str, order: [&str; 4], edit_seen: bol| {
         let text = |name: &str| match name {
             "Base" => NUMBERS.to_string(),
             "R" => passes_on(seen),
             "K" => k.to_string(),
-            _ => looked_at.to_string(),
+            _ => loked_at.to_string(),
         };
         let modules = order.map(|name| (name, text(name)));
-        let root = a_project(&format!("looked-beyond-{seen}"), &modules);
-        let (cache, theirs) = (root.join("cache"), root.join("cache-walked"));
-        check(&root, stack, Some(&cache), None, false);
-        check(&root, stack, Some(&theirs), None, false);
-        rewrite(&root, "R", own.clone());
+        let rot = a_project(&format!("loked-beyond-{seen}"), &modules);
+        let (cache, theirs) = (rot.join("cache"), rot.join("cache-walked"));
+        check(&rot, stack, Some(&cache), None, false);
+        check(&rot, stack, Some(&theirs), None, false);
+        rewrite(&rot, "R", own.clone());
         if edit_seen {
             let long = "-- a long text\n".repeat(1000);
-            rewrite(&root, seen, format!("{looked_at}{long}"));
+            rewrite(&rot, seen, format!("{loked_at}{long}"));
         }
-        let alone = check(&root, stack, Some(&cache), None, false);
-        let said = check(&root, stack, Some(&theirs), Some((2, 7)), false);
+        let alone = check(&rot, stack, Some(&cache), None, false);
+        let said = check(&rot, stack, Some(&theirs), Some((2, 7)), false);
         let files = compare_files(&files_of(&cache), &files_of(&theirs));
-        let _ = std::fs::remove_dir_all(root);
-        (differ(&alone, &said).or(files)).map(|d| format!("a file that looked at {seen}: {d}"))
+        let _ = std::fs::remove_dir_all(rot);
+        (differ(&alone, &said).or(files)).map(|d| format!("a file that loked at {seen}: {d}"))
     };
     (run("Early", ["Base", "Early", "R", "K"], false))
         .or_else(|| run("Late", ["Base", "R", "K", "Late"], true))
@@ -529,7 +529,7 @@ fn a_file_that_looked_beyond_its_reach_is_judged_in_its_turn(stack: Stack) -> Op
 /// `H` is edited in a comment, so that what it is made into is what its file showed, and `J` stands on it, with a file that is damaged.
 fn a_file_that_holds_after_all_moves_no_order(stack: Stack) -> Option<String> {
     let h = "from t.Base use N, z\n\nabbrev pub v : N\nv = z\n";
-    let root = a_project(
+    let rot = a_project(
         "holds-after-all",
         &[
             ("Base", NUMBERS.to_string()),
@@ -540,11 +540,11 @@ fn a_file_that_holds_after_all_moves_no_order(stack: Stack) -> Option<String> {
             ("Beside", h.to_string()),
         ],
     );
-    let (one, other) = (root.join("cache-one"), root.join("cache-other"));
-    check(&root, stack, Some(&one), None, false);
-    check(&root, stack, Some(&other), None, false);
-    rewrite(&root, "H", format!("{h}-- edited\n"));
-    rewrite(&root, "Beside", format!("{h}-- edited\n"));
+    let (one, other) = (rot.join("cache-one"), rot.join("cache-other"));
+    check(&rot, stack, Some(&one), None, false);
+    check(&rot, stack, Some(&other), None, false);
+    rewrite(&rot, "H", format!("{h}-- edited\n"));
+    rewrite(&rot, "Beside", format!("{h}-- edited\n"));
     for dir in [&one, &other] {
         let path = dir.join("t.J.oantt");
         let mut bytes = std::fs::read(&path).expect("J's cached file");
@@ -552,10 +552,10 @@ fn a_file_that_holds_after_all_moves_no_order(stack: Stack) -> Option<String> {
         bytes[at] ^= 1;
         std::fs::write(&path, &bytes).expect("written");
     }
-    let alone = check(&root, stack, Some(&one), None, false);
-    let said = check(&root, stack, Some(&other), Some((4, 7)), false);
+    let alone = check(&rot, stack, Some(&one), None, false);
+    let said = check(&rot, stack, Some(&other), Some((4, 7)), false);
     let files = compare_files(&files_of(&one), &files_of(&other));
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     (differ(&alone, &said).or(files)).map(|d| format!("a file that holds after all: {d}"))
 }
 
@@ -582,7 +582,7 @@ fn what_goes_past_a_promise(stack: Stack) -> Option<String> {
         ("an idle pattern is spelled like a skipped lemma", format!("{refused}more : (q : ℕ) → up q ≡ q\nmore q = l q\n\nabbrev k : ℕ → ℕ\nk more = zero\n")),
         ("a binder is spelled like a promise further down", format!("{hole}{}u : ℕ\nu = zero\n", binds("", "u"))),
         ("or like what rests on a hole further down", format!("{hole}{}abbrev u : ℕ\nu = h\n", binds("", "u"))),
-        ("instances stand among promises: one is refused, one cites a refused lemma", format!("record T : Type 0 where\n  tag : ℕ\n\nrecord U : Type 0 where\n  same : up zero ≡ zero\n\nabbrev of : ⦃t : T⦄ → ℕ\nof ⦃t⦄ = t.tag\n\nby : ⦃u : U⦄ → ℕ\nby ⦃u⦄ = zero\n\nearly : ℕ\nearly = of\n\n{refused}instance bad : T\nbad = zero\n\na : ℕ\na = of\n\ninstance good : T\ngood = record {{ tag = zero }}\n\nb : ℕ\nb = of\n\ninstance over : U\nover = record {{ same = l zero }}\n\nc : ℕ\nc = by\n")),
+        ("instances stand among promises: one is refused, one cites a refused lemma", format!("record T : Type 0 where\n  tag : ℕ\n\nrecord U : Type 0 where\n  same : up zero ≡ zero\n\nabbrev of : ⦃t : T⦄ → ℕ\nof ⦃t⦄ = t.tag\n\nby : ⦃u : U⦄ → ℕ\nby ⦃u⦄ = zero\n\nearly : ℕ\nearly = of\n\n{refused}instance bad : T\nbad = zero\n\na : ℕ\na = of\n\ninstance god : T\ngod = record {{ tag = zero }}\n\nb : ℕ\nb = of\n\ninstance over : U\nover = record {{ same = l zero }}\n\nc : ℕ\nc = by\n")),
         ("each refusal supposes its own use lines", format!("{0}{1}abbrev o : (q : ℕ) → t.A.H q\no q = rfl\n\nabbrev p : (q : ℕ) → t.A.G q\np q = let u = g1 in rfl\n\nlast : (q : ℕ) → t.A.H q\nlast q = rfl\n", shows("1"), shows("2"))),
         ("a promised body rests on an axiom, and another cites it", "from Prim.Axiom use lem\n\nl : ℕ\nl = let u = lem {0} in zero\n\nm : ℕ\nm = l\n\nabbrev o : ℕ\no = m\n".to_string()),
         ("the help loads what a later group has loaded", "l : (q : ℕ) → twice q ≡ q\nl q = rfl\n\nv : ℕ\nv = up zero\n".to_string()),
@@ -606,7 +606,7 @@ fn what_goes_past_a_promise(stack: Stack) -> Option<String> {
         let twice = "from t.Base use ℕ, up, ◌≡◌\nfrom t.Low use ◌⊕◌\n\nunfoldable pub twice : ℕ → ℕ\ntwice q = up (up q)\n\nabbrev pub G : ℕ → Type 0\nG a = (a ⊕ a) ⊕ t.Low.dbl a ≡ a\n\nabbrev pub H : ℕ → Type 0\nH a = t.Other.dbl a ≡ a\n";
         let dbl = "from t.Base use ℕ\n\npub dbl : ℕ → ℕ\ndbl n = n\n";
         let low = format!("{dbl}\ninfixl 6 ◌⊕◌\npub ◌⊕◌ : ℕ → ℕ → ℕ\na ⊕ b = a\n");
-        let root = a_project(
+        let rot = a_project(
             "promise",
             &[
                 ("Base", PROMISED_OVER.into()),
@@ -617,11 +617,11 @@ fn what_goes_past_a_promise(stack: Stack) -> Option<String> {
             ],
         );
         let project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .expect("a project file");
         // (without a cache; cold; and with the modules below in the cache, from which items then come by need)
-        let legs = |seed: Option<u64>, allow_holes: bool| {
-            let dir = root.join("cache");
+        let legs = |seed: Option<u64>, allow_holes: bol| {
+            let dir = rot.join("cache");
             let _ = std::fs::remove_dir_all(&dir);
             let header = "from t.Base use ℕ, zero, suc, ◌≡◌, rfl, up\nfrom t.A use twice\n\n";
             // (the last leg goes on to the next text over this one's records: what one run promised, an edit breaks or keeps)
@@ -633,7 +633,7 @@ fn what_goes_past_a_promise(stack: Stack) -> Option<String> {
                 (true, next, ""),
             ];
             legs.map(|(cached, text, more)| {
-                rewrite(&root, "M", format!("{header}{text}{more}"));
+                rewrite(&rot, "M", format!("{header}{text}{more}"));
                 if !more.is_empty() {
                     let _ = std::fs::remove_dir_all(dir.join("records"));
                 }
@@ -665,14 +665,14 @@ fn what_goes_past_a_promise(stack: Stack) -> Option<String> {
                 }
             }
         }
-        let _ = std::fs::remove_dir_all(root);
+        let _ = std::fs::remove_dir_all(rot);
     }
     (HELPERS_CAME.load(SeqCst) < 20).then(|| "past a promise: hardly a helper came".to_string())
 }
 
 /// `a` runs ahead of the refusal of `l`, shows `P`, to whose module no path leads, and is then skipped. What that run asked leaves no line in the checked file.
 fn a_dropped_run_leaves_no_line(stack: Stack) -> Option<String> {
-    let root = a_project("dropped", &[]);
+    let rot = a_project("dropped", &[]);
     let main = "from face.S use T, Q, z\n\npub data E : Type 0 where\n  e : E\n\nabbrev both : E → E → E\nboth x _ = x\n\nl : E\nl = z\n\na : (x : T) → Q x → E\na x q = both l q\n\nb : E\nb = e\n";
     let files = [
         (
@@ -704,14 +704,14 @@ fn a_dropped_run_leaves_no_line(stack: Stack) -> Option<String> {
         ("src/Main.antt", main),
     ];
     for (path, text) in files {
-        std::fs::create_dir_all(root.join(path).parent().expect("a folder")).expect("a folder");
-        std::fs::write(root.join(path), text).expect("written");
+        std::fs::create_dir_all(rot.join(path).parent().expect("a folder")).expect("a folder");
+        std::fs::write(rot.join(path), text).expect("written");
     }
     let run = |schedule| {
-        let cache = root.join("cache");
+        let cache = rot.join("cache");
         let _ = std::fs::remove_dir_all(&cache);
         (
-            check(&root, stack, Some(&cache), schedule, false),
+            check(&rot, stack, Some(&cache), schedule, false),
             files_of(&cache),
         )
     };
@@ -720,7 +720,7 @@ fn a_dropped_run_leaves_no_line(stack: Stack) -> Option<String> {
         let said = run(Some((4, seed)));
         differ(&alone.0, &said.0).or_else(|| compare_files(&alone.1, &said.1))
     });
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     found.map(|d| format!("a dropped run: {d}"))
 }
 
@@ -729,20 +729,20 @@ fn a_walk_knows_of_the_holes_before_it(stack: Stack) -> Option<String> {
     let refused = "from t.A use N, z, Is, is, h\n\nbad : Is h\nbad = is z\n";
     let a = "pub data N : Type 0 where\n  z : N\n\npub data Is : N → Type 0 where\n  is : (n : N) → Is n\n\nabbrev pub h : N\nh = ?\n";
     let modules = [("A", a), ("B", refused), ("C", refused)];
-    let root = a_project(
+    let rot = a_project(
         "holes-before",
         &modules.map(|(name, text)| (name, text.to_string())),
     );
-    let alone = check(&root, stack, None, None, true);
-    let said = check(&root, stack, None, Some((4, 2)), true);
-    let _ = std::fs::remove_dir_all(root);
+    let alone = check(&rot, stack, None, None, true);
+    let said = check(&rot, stack, None, Some((4, 2)), true);
+    let _ = std::fs::remove_dir_all(rot);
     differ(&alone, &said).map(|d| format!("holes before a walk: {d}"))
 }
 
 /// A single file: the modules that its imports reach are walked side by side, and what is said of
 /// them and of the file is what one thread says.
 fn a_files_imports_are_walked(stack: Stack) -> Option<String> {
-    let file = antt_root().join("lib/src/Sip.antt");
+    let file = antt_rot().join("lib/src/Sip.antt");
     let src = std::fs::read_to_string(&file).expect("text");
     let said = |c: antt_elab::session::Checked| -> Named {
         let spell = |decls: &[antt_elab::session::DeclReport]| -> String {
@@ -772,13 +772,13 @@ fn a_files_imports_are_walked(stack: Stack) -> Option<String> {
     first_difference("module", &alone, &theirs).map(|d| format!("a file's imports: {d}"))
 }
 
-/// A dotted name that looks like a module's path and is none. The library is spelled like a type of the prelude, `Id`, so
+/// A dotted name that loks like a module's path and is none. The library is spelled like a type of the prelude, `Id`, so
 /// the `Id.refl` of `B` and of `C` is that type's constructor and not the module `Id.refl`. The file uses both. Such a name loads nothing,
 /// and nothing is said of `Id.refl`.
 fn a_seeming_path_loads_nothing(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-idle-mention-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-walks-idle-mention-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let seems = "abbrev pub it : (A : Type 0) → (a : A) → Id A a a\nit A a = Id.refl\n";
     let src = "use Id.B\nuse Id.C\n\nabbrev pub b : (A : Type 0) → (a : A) → Id A a a\nb = B.it\n\nabbrev pub c : (A : Type 0) → (a : A) → Id A a a\nc = C.it\n";
     for (rel, text) in [
@@ -788,9 +788,9 @@ fn a_seeming_path_loads_nothing(stack: Stack) -> Option<String> {
         ("src/C.antt", seems),
         ("src/D.antt", src),
     ] {
-        common::write(root.join(rel), text).expect("written");
+        common::write(rot.join(rel), text).expect("written");
     }
-    let file = root.join("src/D.antt");
+    let file = rot.join("src/D.antt");
     let src = std::fs::read_to_string(&file).expect("text");
     let said = |c: antt_elab::session::Checked| -> Vec<String> {
         (c.modules
@@ -802,7 +802,7 @@ fn a_seeming_path_loads_nothing(stack: Stack) -> Option<String> {
     let alone = antt_elab::session::try_check_path(&file, &src, options(stack, None, false));
     let opts = under(Some((4, 7)), options(stack, None, false));
     let theirs = antt_elab::session::try_check_path(&file, &src, opts);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     let (alone, theirs) = (
         said(internal::none_in(&file, alone.expect("a session"))),
         said(theirs.expect("a session")),
@@ -818,9 +818,9 @@ fn a_seeming_path_loads_nothing(stack: Stack) -> Option<String> {
 /// is said is what one thread says, of the modules and of the file's own
 /// declarations. Two more modules, `A` and `Z`, name each other by paths: the same path is refused, in the same words.
 fn modules_enter_late(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-late-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-walks-late-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let plain = |name: &str| format!("abbrev pub {name} : Type 1\n{name} = Type 0\n");
     let src = "from lib.Mid use m\nfrom lib.Side use s\nfrom lib.A use a\n\nabbrev pub t : Type 1\nt = lib.Also.also\n\nabbrev pub u : Type 1\nu = m\n";
     for (rel, text) in [
@@ -849,9 +849,9 @@ fn modules_enter_late(stack: Stack) -> Option<String> {
         ),
         ("src/App.antt", src.to_string()),
     ] {
-        common::write(root.join(rel), text).expect("written");
+        common::write(rot.join(rel), text).expect("written");
     }
-    let file = root.join("src/App.antt");
+    let file = rot.join("src/App.antt");
     let src = std::fs::read_to_string(&file).expect("text");
     // (each module with whether it is accepted, and the words of each refusal)
     let said = |c: antt_elab::session::Checked| -> Vec<(String, String)> {
@@ -877,7 +877,7 @@ fn modules_enter_late(stack: Stack) -> Option<String> {
     let alone = antt_elab::session::try_check_path(&file, &src, options(stack, None, false));
     let opts = under(Some((4, 7)), options(stack, None, false));
     let theirs = antt_elab::session::try_check_path(&file, &src, opts);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     let (alone, theirs) = (
         said(internal::none_in(&file, alone.expect("a session"))),
         said(theirs.expect("a session")),
@@ -910,9 +910,9 @@ fn modules_enter_late(stack: Stack) -> Option<String> {
 /// A child of a module that is passed on enters the graph while walks are under way. `m` passes `p` on as `PP`, and `p` has the child `B`, which no `use` line and
 /// no whole path reaches. `Mid` names it through a qualifier for the row, `Side` by a whole path through the row, and the file itself through a row behind a row.
 fn a_child_behind_a_row_enters_late(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-row-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-walks-row-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let x = "abbrev pub x : Type 1\nx = Type 0\n";
     for (rel, text) in [
         (antt_elab::project::PROJECT_FILE, r#"{ "name": "lib" }"#),
@@ -932,11 +932,11 @@ fn a_child_behind_a_row_enters_late(stack: Stack) -> Option<String> {
             "from lib.Mid use mid\nfrom lib.Side use s\nuse lib.m\n\nabbrev pub t : Type 1\nt = m.PP.C.RR.D.x\n",
         ),
     ] {
-        let path = root.join(rel);
+        let path = rot.join(rel);
         std::fs::create_dir_all(path.parent().expect("in a folder")).expect("a directory");
         common::write(path, text).expect("written");
     }
-    let file = root.join("src/App.antt");
+    let file = rot.join("src/App.antt");
     let src = std::fs::read_to_string(&file).expect("text");
     // (each module, and the file, with whether it is accepted)
     let said = |c: antt_elab::session::Checked| -> Vec<(String, String)> {
@@ -950,7 +950,7 @@ fn a_child_behind_a_row_enters_late(stack: Stack) -> Option<String> {
     let alone = antt_elab::session::try_check_path(&file, &src, options(stack, None, false));
     let opts = under(Some((8, 7)), options(stack, None, false));
     let theirs = antt_elab::session::try_check_path(&file, &src, opts);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     let (alone, theirs) = (
         said(internal::none_in(&file, alone.expect("a session"))),
         said(theirs.expect("a session")),
@@ -985,27 +985,27 @@ impl Draws {
 /// `P`'s path goes through `R`, which passes `P` on: a cycle. `P` is made again in each run, for its refusal, and `R`'s file lies above it. `P` must wait for its turn, behind `A`.
 fn a_path_through_a_cached_module_that_leads_back_is_left(stack: Stack) -> Option<String> {
     let d = "abbrev pub d : Type 1\nd = Type 0\n";
-    let root = a_project("back", &[("R", "pub use t.P as Q\n".into())]);
-    std::fs::create_dir_all(root.join("src/P")).expect("a directory");
-    rewrite(&root, "P/D", String::new());
+    let rot = a_project("back", &[("R", "pub use t.P as Q\n".into())]);
+    std::fs::create_dir_all(rot.join("src/P")).expect("a directory");
+    rewrite(&rot, "P/D", String::new());
     rewrite(
-        &root,
+        &rot,
         "P",
         "pub mod D\n\nabbrev pub p : Type 1\np = t.R.Q.D.d\n".into(),
     );
-    let cache = root.join("cache");
+    let cache = rot.join("cache");
     NO_SESSION.set(true);
-    check(&root, stack, Some(&cache), None, true);
-    rewrite(&root, "P/D", d.into());
-    rewrite(&root, "A", format!("{d}-- {}\n", "-".repeat(99)));
+    check(&rot, stack, Some(&cache), None, true);
+    rewrite(&rot, "P/D", d.into());
+    rewrite(&rot, "A", format!("{d}-- {}\n", "-".repeat(99)));
     let over = |schedule: Schedule| {
         let cache = copy_of(&cache, 7000);
-        let said = check(&root, stack, Some(&cache), schedule, true);
+        let said = check(&rot, stack, Some(&cache), schedule, true);
         (said, files_of(&cache))
     };
     let (alone, theirs) = (over(None), over(Some((3, 1))));
     NO_SESSION.set(false);
-    let _ = [copy_of(&cache, 7000), root].map(std::fs::remove_dir_all);
+    let _ = [copy_of(&cache, 7000), rot].map(std::fs::remove_dir_all);
     let other = differ(&alone.0, &theirs.0).or_else(|| compare_files(&alone.1, &theirs.1));
     other.map(|d| format!("a path that leads back: {d}"))
 }
@@ -1071,12 +1071,12 @@ fn drawn_tree(seed: u64) -> [Vec<(String, String)>; 2] {
 
 /// Over drawn trees, what is said, in which order, and what is written is one thread's: with no cache, over an empty one, over one that has the lower library alone, and after an edit.
 fn paths_in_drawn_trees_are_followed_as_on_one_thread(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-paths-{}", std::process::id()));
+    let rot = std::env::temp_dir().join(format!("antt-walks-paths-{}", std::process::id()));
     let run = |library: &str, cache: Option<&str>, schedule: Schedule| {
-        let file = root.join("app").join(antt_elab::project::PROJECT_FILE);
+        let file = rot.join("app").join(antt_elab::project::PROJECT_FILE);
         let project = antt_elab::project::Project::read(&file).expect("a project file");
         let library = project.library(library).expect("one of the two");
-        let cache = cache.map(|name| root.join(name));
+        let cache = cache.map(|name| rot.join(name));
         let mut opts = options(stack, cache.as_deref().map(|dir| (dir, 1)), false);
         opts.session_wanted = !NO_SESSION.get();
         let checked = antt_elab::session::check_library(&project, library, under(schedule, opts));
@@ -1110,12 +1110,12 @@ fn paths_in_drawn_trees_are_followed_as_on_one_thread(stack: Stack) -> Option<St
         NO_SESSION.set(seed % 2 == 0);
         let write = |files: &[(String, String)]| {
             for (rel, text) in files {
-                std::fs::create_dir_all(root.join(rel).parent().expect("a folder")).expect("made");
-                common::write(root.join(rel), text).expect("written");
+                std::fs::create_dir_all(rot.join(rel).parent().expect("a folder")).expect("made");
+                common::write(rot.join(rel), text).expect("written");
             }
         };
         let legs = |schedule: Schedule| {
-            let _ = std::fs::remove_dir_all(&root);
+            let _ = std::fs::remove_dir_all(&rot);
             write(&first);
             let mut all = vec![
                 run("app", None, schedule),
@@ -1135,7 +1135,7 @@ fn paths_in_drawn_trees_are_followed_as_on_one_thread(stack: Stack) -> Option<St
         })
     });
     NO_SESSION.set(false);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     found
 }
 
@@ -1152,10 +1152,10 @@ fn a_cycle_of_use_lines_is_cut_alike_from_either_side(stack: Stack) -> Option<St
         ("X", is("from t.Y use y\n", "x", "y")),
         ("Y", is("from t.X use x\n", "y", "x")),
     ];
-    let (root, src) = (a_project("use-cycle", &texts), &texts[0].1);
+    let (rot, src) = (a_project("use-cycle", &texts), &texts[0].1);
     let said = |schedule: Schedule| -> Named {
         let opts = under(schedule, options(stack, None, false));
-        let c = antt_elab::session::try_check_path(&root.join("src/E.antt"), src, opts);
+        let c = antt_elab::session::try_check_path(&rot.join("src/E.antt"), src, opts);
         let errors = |m: &antt_elab::session::ModuleReport| {
             let errors = Vec::from_iter(m.decls.iter().map(|d| &d.errors));
             (m.name.clone(), format!("{:?} {errors:?}", m.stopped))
@@ -1167,13 +1167,13 @@ fn a_cycle_of_use_lines_is_cut_alike_from_either_side(stack: Stack) -> Option<St
         .into_iter()
         .flat_map(|jobs| (1..9).map(move |seed| (jobs, seed)));
     let found = schedules.find_map(|it| first_difference("module", &alone, &said(Some(it))));
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
     found.map(|d| format!("a cycle of use lines: {d}"))
 }
 
 /// A module that stops has no file, and what stands on it goes by the second places beneath it all the same. `C12` reaches a hole and, once `C13` is a module, `M1` through it: its own file then goes to its second place, and the file at its first place stays, as on one thread. (`C13` has no file to judge, so it begins before `M1`'s file is in.)
 fn a_module_that_stops_tells_of_the_second_places_beneath_it(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-stops-{}", std::process::id()));
+    let rot = std::env::temp_dir().join(format!("antt-walks-stops-{}", std::process::id()));
     let (first, then) = (
         [
             ("app/src/Lib.antt", "pub mod M11\n"),
@@ -1200,13 +1200,13 @@ fn a_module_that_stops_tells_of_the_second_places_beneath_it(stack: Stack) -> Op
     );
     let lay = |files: &[(&str, &str)]| {
         for (rel, text) in files {
-            let path = root.join(rel);
+            let path = rot.join(rel);
             std::fs::create_dir_all(path.parent().expect("in a folder")).expect("a directory");
             common::write(path, text).expect("written");
         }
     };
     let over = |cache: &str, schedule: Schedule| {
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&rot);
         lay(&[
             (
                 "app/antt-project.json",
@@ -1223,8 +1223,8 @@ fn a_module_that_stops_tells_of_the_second_places_beneath_it(stack: Stack) -> Op
         let cache =
             std::env::temp_dir().join(format!("antt-walks-stops-{cache}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&cache);
-        let run = |holes: bool| {
-            let file = root.join("app").join(antt_elab::project::PROJECT_FILE);
+        let run = |holes: bol| {
+            let file = rot.join("app").join(antt_elab::project::PROJECT_FILE);
             let project = antt_elab::project::Project::read(&file).expect("a project file");
             let all: Vec<usize> = (0..project.libraries.len()).collect();
             let opts = antt_elab::session::CheckOptions {
@@ -1257,7 +1257,7 @@ fn a_module_that_stops_tells_of_the_second_places_beneath_it(stack: Stack) -> Op
         .1
         .keys()
         .any(|name| name.contains("without-holes") && name.contains("C12"));
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     found.or((!premise)
         .then(|| "a module that stops: PREMISE: C12 has a file at its second place".to_string()))
 }
@@ -1266,9 +1266,9 @@ fn a_module_that_stops_tells_of_the_second_places_beneath_it(stack: Stack) -> Op
 /// moved under `Q.B.x`: a data type `B` has gone, and a module `B` has come. `App` is stale through its import alone, and other modules are stale
 /// beside it. What stands above `App` goes by its edges.
 fn a_kept_file_whose_paths_have_moved(stack: Stack) -> Option<String> {
-    let root = std::env::temp_dir().join(format!("antt-walks-moved-paths-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src/A")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-walks-moved-paths-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src/A")).expect("a directory");
     let side = |n: u32| format!("abbrev pub s : Type {}\ns = Type {n}\n", n + 1);
     for (rel, text) in [
         (
@@ -1294,11 +1294,11 @@ fn a_kept_file_whose_paths_have_moved(stack: Stack) -> Option<String> {
         ("src/Side1.antt", side(0)),
         ("src/Side2.antt", side(0)),
     ] {
-        common::write(root.join(rel), text).expect("written");
+        common::write(rot.join(rel), text).expect("written");
     }
-    let (cache, theirs) = (root.join("cache"), root.join("cache-walked"));
-    check(&root, stack, Some(&cache), None, false);
-    check(&root, stack, Some(&theirs), None, false);
+    let (cache, theirs) = (rot.join("cache"), rot.join("cache-walked"));
+    check(&rot, stack, Some(&cache), None, false);
+    check(&rot, stack, Some(&theirs), None, false);
     for (rel, text) in [
         (
             "src/A.antt",
@@ -1311,12 +1311,12 @@ fn a_kept_file_whose_paths_have_moved(stack: Stack) -> Option<String> {
         ("src/Side1.antt", side(1)),
         ("src/Side2.antt", side(1)),
     ] {
-        common::write(root.join(rel), text).expect("written");
+        common::write(rot.join(rel), text).expect("written");
     }
-    let alone = check(&root, stack, Some(&cache), None, false);
-    let said = check(&root, stack, Some(&theirs), Some((4, 7)), false);
+    let alone = check(&rot, stack, Some(&cache), None, false);
+    let said = check(&rot, stack, Some(&theirs), Some((4, 7)), false);
     let files = compare_files(&files_of(&cache), &files_of(&theirs));
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
     (differ(&alone, &said).or(files)).map(|d| format!("a kept file whose paths have moved: {d}"))
 }
 
@@ -1404,7 +1404,7 @@ fn toy_texts() -> [(String, String); 4] {
 }
 
 impl antt_elab::plugin::Plugin for Toy {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Toy"
     }
     fn describe(&self) -> String {
@@ -1539,7 +1539,7 @@ const ASKS: [&str; 8] = [
 ];
 
 impl antt_elab::plugin::Plugin for Asks {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Asks"
     }
     fn describe(&self) -> String {
@@ -1603,7 +1603,7 @@ impl antt_elab::plugin::Plugin for Asks {
     }
 }
 
-/// A cached text stays shut until a plug-in asks for its table. Another walk may have opened it by then, or the loop, for `S`.
+/// A cached text stays shut until a plug-in asks for its table. Another walk may have opened it by then, or the lop, for `S`.
 fn a_shut_text_is_had_whoever_opened_it(stack: Stack) -> Option<String> {
     use antt_elab::plugin::{Plugin, Plugins, WithPlugins};
     let run = |schedule: Schedule| {
@@ -1611,19 +1611,19 @@ fn a_shut_text_is_had_whoever_opened_it(stack: Stack) -> Option<String> {
         let _ = std::fs::remove_dir_all(&dir);
         // (three texts come first, so that walks are on threads while `Nat` is shut)
         let all = Vec::from_iter(["P", "Q", "R"].into_iter().chain(ASKS).chain(["S"]));
-        let said = [&["Nat"][..], &all].map(|roots| {
+        let said = [&["Nat"][..], &all].map(|rots| {
             let files = ["Nat", "P", "Q", "R"].map(|it| (it.to_string(), TOY_NAT.to_string()));
             let uses = "from Nat use ℕ, zero\n\nabbrev pub s : ℕ\ns = zero\n";
             let files = files.into_iter().chain([("S".into(), uses.into())]);
             let files = antt_elab::session::MemoryModules(antt_elab::hash::Map::from_iter(files));
             let plugins = Plugins::new(vec![Arc::new(Asks) as Arc<dyn Plugin>]);
             let mut resolve = WithPlugins::new(Box::new(files), plugins.expect("one plug-in"))
-                .expect("each root is a library");
+                .expect("each rot is a library");
             let mut opts = options(stack, Some((&dir, 1)), false);
             opts.session_wanted = false;
-            let roots = Vec::from_iter(roots.iter().map(|it| it.to_string()));
+            let rots = Vec::from_iter(rots.iter().map(|it| it.to_string()));
             let opts = under(schedule, opts);
-            let checked = antt_elab::session::check_modules(&roots, &mut resolve, opts);
+            let checked = antt_elab::session::check_modules(&rots, &mut resolve, opts);
             let checked = checked.expect("a session");
             assert!(checked.modules.iter().all(|m| m.verdict().builds()));
             assert!(checked.first_attempt.is_none());
@@ -1641,17 +1641,17 @@ fn a_shut_text_is_had_whoever_opened_it(stack: Stack) -> Option<String> {
     })
 }
 
-/// A library of texts under a plug-in's root; with none, one that is not at hand.
+/// A library of texts under a plug-in's rot; with none, one that is not at hand.
 struct Shelf(&'static str, Vec<&'static str>);
 
 impl antt_elab::plugin::Plugin for Shelf {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         self.0
     }
     fn describe(&self) -> String {
         format!("the shelf {}", self.0)
     }
-    fn at_hand(&self) -> bool {
+    fn at_hand(&self) -> bol {
         !self.1.is_empty()
     }
     fn children(&self, name: &str) -> Option<Vec<antt_elab::session::Child>> {
@@ -1718,15 +1718,15 @@ fn steps_over_parts_are_walked(stack: Stack) -> Option<String> {
         ("Cc.Four", format!("{uses}from Cc.One use one\n\npub four : N\nfour = Bb.Side.side\n\npub five : N\nfive = one\n")),
         ("Cc.Ill", format!("{uses}pub ill : Path N shut z\nill = λ _. z\n")),
     ];
-    let of = |root: &str| -> Vec<&'static str> {
+    let of = |rot: &str| -> Vec<&'static str> {
         (texts.iter().map(|(name, _)| *name))
-            .filter(|name| name.starts_with(root))
+            .filter(|name| name.starts_with(rot))
             .collect()
     };
     let build = |tag: &str, schedule: Schedule| {
-        let room = format!("antt-walks-parts-{tag}-{}", std::process::id());
-        let room = std::env::temp_dir().join(room);
-        let _ = std::fs::remove_dir_all(&room);
+        let rom = format!("antt-walks-parts-{tag}-{}", std::process::id());
+        let rom = std::env::temp_dir().join(rom);
+        let _ = std::fs::remove_dir_all(&rom);
         let steps = [
             ("Aa", None),
             ("Bb", Some("Aa")),
@@ -1734,9 +1734,9 @@ fn steps_over_parts_are_walked(stack: Stack) -> Option<String> {
             ("Cc", Some("Bb")),
         ];
         let said = steps.map(|(own, over)| {
-            let shelves = ["Aa", "Bb", "Cc"].map(|root| {
-                let handed = root == own || Some(root) == over;
-                let shelf = Shelf(root, if handed { of(root) } else { Vec::new() });
+            let shelves = ["Aa", "Bb", "Cc"].map(|rot| {
+                let handed = rot == own || Some(rot) == over;
+                let shelf = Shelf(rot, if handed { of(rot) } else { Vec::new() });
                 Arc::new(shelf) as Arc<dyn Plugin>
             });
             let handed = texts.iter().filter(|(name, _)| {
@@ -1744,9 +1744,9 @@ fn steps_over_parts_are_walked(stack: Stack) -> Option<String> {
             });
             let files = handed.map(|(name, text)| (name.to_string(), text.clone()));
             let files = antt_elab::session::MemoryModules(antt_elab::hash::Map::from_iter(files));
-            let plugins = Plugins::new(shelves.into()).expect("roots apart");
+            let plugins = Plugins::new(shelves.into()).expect("rots apart");
             let mut resolve = WithPlugins::new(Box::new(files), plugins).expect("libraries");
-            let mut opts = options(stack, Some((&room.join(own), 1)), false);
+            let mut opts = options(stack, Some((&rom.join(own), 1)), false);
             opts.session_wanted = false;
             let natives = antt_terms::native::NativeRegistry::new(antt_native::ALL);
             opts.natives = natives.select("nat").expect("a known extension");
@@ -1757,14 +1757,14 @@ fn steps_over_parts_are_walked(stack: Stack) -> Option<String> {
             });
             opts.cache_below = (over.iter())
                 .map(|over| Below {
-                    dir: room.join(over),
+                    dir: rom.join(over),
                     modules: Default::default(),
                     under: vec![format!("{over}.")],
                     archive: None,
                 })
                 .collect();
-            let roots: Vec<String> = of(own).iter().map(|name| name.to_string()).collect();
-            let checked = check_modules(&roots, &mut resolve, under(schedule, opts));
+            let rots: Vec<String> = of(own).iter().map(|name| name.to_string()).collect();
+            let checked = check_modules(&rots, &mut resolve, under(schedule, opts));
             let checked = checked.expect("a session");
             let refused = checked.modules.iter().filter(|m| !m.verdict().builds());
             let refused: Vec<&str> = refused.map(|m| m.name.as_str()).collect();
@@ -1783,8 +1783,8 @@ fn steps_over_parts_are_walked(stack: Stack) -> Option<String> {
             );
             but_for_the_session(seen(own, &checked))
         });
-        let files = files_of(&room);
-        let _ = std::fs::remove_dir_all(&room);
+        let files = files_of(&rom);
+        let _ = std::fs::remove_dir_all(&rom);
         (Vec::from(said), files)
     };
     let alone = build("alone", None);
@@ -1815,12 +1815,12 @@ fn a_list_that_was_let_go_is_read_again(stack: Stack) -> Option<String> {
     ];
     let texts = texts.map(|(name, text)| (name.to_string(), text));
     let modules = || MemoryModules(antt_elab::hash::Map::from_iter(texts.iter().cloned()));
-    let roots = ["Top".to_string()];
+    let rots = ["Top".to_string()];
     let build = |tag: &str, schedule: Schedule| {
-        let room = format!("antt-walks-lists-{tag}-{}", std::process::id());
-        let room = std::env::temp_dir().join(room);
-        let _ = std::fs::remove_dir_all(&room);
-        let (lower, own) = (room.join("lower"), room.join("own"));
+        let rom = format!("antt-walks-lists-{tag}-{}", std::process::id());
+        let rom = std::env::temp_dir().join(rom);
+        let _ = std::fs::remove_dir_all(&rom);
+        let (lower, own) = (rom.join("lower"), rom.join("own"));
         let fill = options(stack, Some((&lower, 1)), false);
         check_modules(&["B".to_string()], &mut modules(), fill).expect("a session");
         let mut opts = options(stack, Some((&own, 1)), false);
@@ -1831,10 +1831,10 @@ fn a_list_that_was_let_go_is_read_again(stack: Stack) -> Option<String> {
             under: vec![String::new()],
             archive: None,
         }];
-        let checked = check_modules(&roots, &mut modules(), under(schedule, opts));
+        let checked = check_modules(&rots, &mut modules(), under(schedule, opts));
         let said = but_for_the_session(seen("", &checked.expect("a session")));
         let files = files_of(&own);
-        let _ = std::fs::remove_dir_all(&room);
+        let _ = std::fs::remove_dir_all(&rom);
         (vec![said], files)
     };
     let alone = build("alone", None);
@@ -1852,13 +1852,13 @@ fn a_list_that_was_let_go_is_read_again(stack: Stack) -> Option<String> {
 struct ToyLeg {
     name: &'static str,
     /// over the leg's own cache directory, emptied first if `cold`
-    cache: bool,
-    cold: bool,
-    allow_holes: bool,
+    cache: bol,
+    cold: bol,
+    allow_holes: bol,
     /// with the checked files of `A`, `B` and what they reach in a directory below the cache, and the session not wanted
-    below: bool,
-    /// `Toy.Late` is a root too, and the session is not wanted: so the check goes by the record of what was judged
-    record: bool,
+    below: bol,
+    /// `Toy.Late` is a rot to, and the session is not wanted: so the check goes by the record of what was judged
+    record: bol,
 }
 
 /// A host's call, with its own resolver and a plug-in in it: what is said is what one thread says,
@@ -1923,16 +1923,16 @@ fn a_plugins_modules_are_walked(stack: Stack) -> Option<String> {
     };
     let (ours, theirs, beneath) = (dir("alone"), dir("walked"), dir("below"));
     // what a check showed, and what the host then reads from its plug-in
-    let run = |roots: &[&str], leg: ToyLeg, cache: &Path, schedule: Schedule| {
-        let roots = roots.iter().chain(leg.record.then_some(&"Toy.Late"));
-        let roots: Vec<String> = roots.map(|name| name.to_string()).collect();
+    let run = |rots: &[&str], leg: ToyLeg, cache: &Path, schedule: Schedule| {
+        let rots = rots.iter().chain(leg.record.then_some(&"Toy.Late"));
+        let rots: Vec<String> = rots.map(|name| name.to_string()).collect();
         let files = host.map(|(name, text)| (name.to_string(), text.to_string()));
         let files = files.into_iter().chain(toy_texts());
         let files = antt_elab::session::MemoryModules(antt_elab::hash::Map::from_iter(files));
         let toy = Arc::new(Toy::default());
         let plugins = Plugins::new(vec![Arc::clone(&toy) as Arc<dyn Plugin>]);
         let mut resolve = WithPlugins::new(Box::new(files), plugins.expect("one plug-in"))
-            .expect("each root is a library");
+            .expect("each rot is a library");
         let mut opts = options(stack, leg.cache.then_some((cache, 1)), leg.allow_holes);
         opts.session_wanted &= !leg.below && !leg.record;
         if leg.below {
@@ -1944,12 +1944,12 @@ fn a_plugins_modules_are_walked(stack: Stack) -> Option<String> {
             }];
         }
         let checked =
-            antt_elab::session::check_modules(&roots, &mut resolve, under(schedule, opts));
+            antt_elab::session::check_modules(&rots, &mut resolve, under(schedule, opts));
         let checked = checked.expect("a session");
         // (with its readers' files gone, the module is not read before it is needed)
         if leg.record && !leg.cold {
             use antt_elab::artifact::Validity::{Loaded, StandsAsJudged};
-            let how = &checked.module("Toy.Late").expect("a root").checked_file;
+            let how = &checked.module("Toy.Late").expect("a rot").checked_file;
             let unread = matches!(
                 how,
                 antt_elab::session::CheckedFile::Held(Loaded { reads: 0 } | StandsAsJudged)
@@ -2084,7 +2084,7 @@ fn below_in_the_chain(name: &str) -> Option<&'static str> {
 }
 
 impl antt_elab::plugin::Plugin for Chain {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Chain"
     }
     fn describe(&self) -> String {
@@ -2184,22 +2184,22 @@ fn filled_modules_that_wait_are_opened_by_walks(stack: Stack) -> Option<String> 
         dir
     };
     let (ours, theirs, whole) = (dir("alone"), dir("walked"), dir("whole"));
-    let roots: Vec<String> = ["A", "B", "C"].map(String::from).to_vec();
+    let rots: Vec<String> = ["A", "B", "C"].map(String::from).to_vec();
     // what a check showed, and how many modules it left shut
-    let run = |a: &str, b: &str, cache: &Path, session: bool, schedule: Schedule| {
+    let run = |a: &str, b: &str, cache: &Path, session: bol, schedule: Schedule| {
         let texts = [("Chain.Nat", NAT), ("A", a), ("B", b), ("C", C)];
         let files = texts.map(|(name, text)| (name.to_string(), text.to_string()));
         let files = antt_elab::session::MemoryModules(antt_elab::hash::Map::from_iter(files));
         let plugin = Arc::new(Chain) as Arc<dyn Plugin>;
         let plugins = Plugins::new(vec![plugin]).expect("one plug-in");
         let mut resolve =
-            WithPlugins::new(Box::new(files), plugins).expect("each root is a library");
+            WithPlugins::new(Box::new(files), plugins).expect("each rot is a library");
         let opts = antt_elab::session::CheckOptions {
             session_wanted: session,
             ..options(stack, Some((cache, 1)), false)
         };
         let checked =
-            antt_elab::session::check_modules(&roots, &mut resolve, under(schedule, opts));
+            antt_elab::session::check_modules(&rots, &mut resolve, under(schedule, opts));
         let checked = checked.expect("a session");
         let shut = |m: &&antt_elab::session::ModuleReport| matches!(m.checked_file, CheckedFile::Held(how) if how.unopened());
         let left_shut = checked.modules.iter().filter(shut).count();
@@ -2251,7 +2251,7 @@ struct Unwinds;
 const UNWINDS: [&str; 4] = ["Two.M0", "Two.M1", "Two.M2", "Two.M3"];
 
 impl antt_elab::plugin::Plugin for Unwinds {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Two"
     }
     fn describe(&self) -> String {
@@ -2310,10 +2310,10 @@ fn the_first_unwinding_in_the_order_comes_out(stack: Stack) -> Option<String> {
         let files = antt_elab::session::MemoryModules(cycle.into_iter().collect());
         let plugins = Plugins::new(vec![Arc::new(Unwinds) as Arc<dyn Plugin>]).expect("one");
         let mut resolve = WithPlugins::new(Box::new(files), plugins).expect("a library");
-        let roots = Vec::from_iter(["A", "B"].into_iter().chain(UNWINDS).map(String::from));
+        let rots = Vec::from_iter(["A", "B"].into_iter().chain(UNWINDS).map(String::from));
         let opts = options(stack, None, false);
         let check = std::panic::AssertUnwindSafe(|| {
-            _ = antt_elab::session::check_modules(&roots, &mut resolve, under(schedule, opts));
+            _ = antt_elab::session::check_modules(&rots, &mut resolve, under(schedule, opts));
         });
         let payload = std::panic::catch_unwind(check).err()?;
         payload.downcast_ref::<String>().cloned()
@@ -2325,9 +2325,9 @@ fn the_first_unwinding_in_the_order_comes_out(stack: Stack) -> Option<String> {
 
 fn main() {
     let (runs, failures) = antt_terms::with_large_stack(|stack| {
-        let root = antt_root();
+        let rot = antt_rot();
         let errors = project_with_errors("walks-oracle");
-        let mut trees = vec![root.join("lib"), root.join("port/cubical"), errors.clone()];
+        let mut trees = vec![rot.join("lib"), rot.join("port/cubical"), errors.clone()];
         trees.extend(fixture_libraries());
         let (mut runs, mut failures) = (0, Vec::new());
         for (n, tree) in trees.iter().enumerate() {
@@ -2395,7 +2395,7 @@ fn main() {
                 filled_modules_that_wait_are_opened_by_walks,
                 files_of_other_limits_are_written_alike,
                 second_places_are_filled_alike,
-                a_file_that_looked_beyond_its_reach_is_judged_in_its_turn,
+                a_file_that_loked_beyond_its_reach_is_judged_in_its_turn,
                 a_file_that_holds_after_all_moves_no_order,
                 the_first_unwinding_in_the_order_comes_out,
             ] {

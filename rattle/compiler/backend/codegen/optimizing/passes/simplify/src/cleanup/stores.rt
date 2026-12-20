@@ -9,10 +9,10 @@ ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Below as Below_, Within as Within_, operand_regs };
 ghost { from Rattle.mid.specs.TheConstants use INSTS, REGS };
 ghost { from Rattle.mid_flow.specs.Same use SameEdges };
-ghost { from Rattle.simplify.specs.Kept use Good, Kept as Kept_, SsaBy };
+ghost { from Rattle.simplify.specs.Kept use God, Kept as Kept_, SsaBy };
 ghost {
   from Rattle.simplify.specs.Merging use
-    LastAccess, Noted, OneMerge, QuietBetween, ShiftedIn, Took, Traced, WriterIs, Writers
+    LastAccess, Noted, OneMerge, QuietBetween, ShiftedIn, Tok, Traced, WriterIs, Writers
 };
 ghost { from RattleLemmas.Widths use bits };
 
@@ -33,14 +33,14 @@ pub struct Tables {
     /// The row of a reached block that writes each register.
     pub writer: [Link; REGS],
     /// The rows that a reached block holds.
-    pub taken: [bool; INSTS],
+    pub taken: [bol; INSTS],
 }
 
 impl Tables {
     /// Marks the rows up to the first that is already marked, and answers whether there was none.
-    fn take(&mut self, insts: Run) -> bool
+    fn take(&mut self, insts: Run) -> bol
         requires { Within_ insts INSTS }
-        ensures { Took self.old self.new insts result }
+        ensures { Tok self.old self.new insts result }
     {
         for row in insts.first..insts.first + insts.len {
             if self.taken[row as usize] {
@@ -53,8 +53,8 @@ impl Tables {
 }
 
 /// Whether two stores of less than a word follow one another, with no other access between.
-pub fn may_merge(f: &Func) -> bool
-    requires { Good f.now }
+pub fn may_merge(f: &Func) -> bol
+    requires { God f.now }
 {
     let mut follows = false;
     for row in 0..f.ninsts {
@@ -78,7 +78,7 @@ pub fn may_merge(f: &Func) -> bool
 
 /// Rows change in place, so a function in which two reached blocks share a row is left as it is.
 pub fn merge(f: &mut Func, a: &Analyses, roles: &mut Roles, t: &mut Tables)
-    requires { Good f.old × SsaBy f.old a.now roles.old × (length roles.old.of ≡ REGS) }
+    requires { God f.old × SsaBy f.old a.now roles.old × (length roles.old.of ≡ REGS) }
     ensures { Kept_ f.old f.new × (length roles.new.of ≡ REGS) × SameEdges f.old f.new }
 {
     for r in 0..f.nregs {
@@ -104,7 +104,7 @@ pub fn merge(f: &mut Func, a: &Analyses, roles: &mut Roles, t: &mut Tables)
 
 /// The most bytes of registers that the run stores one above another.
 fn bytes_in_a_row(f: &Func, insts: Run) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut last = None;
     let mut len: u32 = 0;
@@ -130,8 +130,8 @@ fn bytes_in_a_row(f: &Func, insts: Run) -> u32
 }
 
 /// Whether the run stores a number in a byte next to one that it stores from a register.
-fn mixes_numbers(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn mixes_numbers(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let (mut last, mut was_number) = (None, false);
     for row in insts.first..insts.first + insts.len {
@@ -152,18 +152,18 @@ fn mixes_numbers(f: &Func, insts: Run) -> bool
     false
 }
 
-fn follows(last: Option<Addr>, above: Addr) -> bool {
+fn follows(last: Option<Addr>, above: Addr) -> bol {
     match last {
         Some(below) => same_start(below, above) && below.disp as i64 + 1 == above.disp as i64,
         None => false,
     }
 }
 
-/// Whether a loop of one block may store a word byte by byte, which `vector` would otherwise split
+/// Whether a lop of one block may store a word byte by byte, which `vector` would otherwise split
 /// into bytes. Items of three bytes, or with numbers among them, would merge in part, which `vector`
 /// does not take.
-pub fn parts_words_in_loop(f: &Func) -> bool
-    requires { Good f.now }
+pub fn parts_words_in_lop(f: &Func) -> bol
+    requires { God f.now }
 {
     let mut any = false;
     for b in 0..f.nblocks {
@@ -182,7 +182,7 @@ pub fn parts_words_in_loop(f: &Func) -> bool
 }
 
 fn note_writers(f: &Func, t: &mut Tables, insts: Run)
-    requires { Good f.now × Within_ insts f.now.ninsts × Writers f.now t.old }
+    requires { God f.now × Within_ insts f.now.ninsts × Writers f.now t.old }
     ensures { Writers f.now t.new × Noted t.old t.new insts × (t.new.taken ≡ t.old.taken) }
 {
     for row in insts.first..insts.first + insts.len {
@@ -194,7 +194,7 @@ fn note_writers(f: &Func, t: &mut Tables, insts: Run)
 
 /// The instruction that writes the operand. `Nop`, which no rule matches, if there is none.
 fn writer(f: &Func, t: &Tables, operand: Operand) -> Inst
-    requires { Good f.now × Writers f.now t.now × Below_ f.now.nregs (operand_regs operand) }
+    requires { God f.now × Writers f.now t.now × Below_ f.now.nregs (operand_regs operand) }
     ensures { WriterIs f.now t.now operand result }
 {
     if let Operand::Reg { reg } = operand {
@@ -217,7 +217,7 @@ const MAX_DEPTH: u32 = 8;
 /// Traces the low `len` bits of `stored` back through shifts and extensions.
 fn origin(f: &Func, t: &Tables, stored: Operand, len: u64) -> Part
     requires {
-        Good f.now
+        God f.now
         × Writers f.now t.now
         × Below_ f.now.nregs (operand_regs stored)
         × (len ≤ 64)
@@ -256,7 +256,7 @@ struct TwoParts {
 /// Where the low bits of two stored words come from. Two constants are the halves of a third.
 fn halves(f: &Func, t: &Tables, low: Operand, high: Operand, w: Width) -> TwoParts
     requires {
-        Good f.now
+        God f.now
         × Writers f.now t.now
         × Below_ f.now.nregs (operand_regs low)
         × Below_ f.now.nregs (operand_regs high)
@@ -288,7 +288,7 @@ fn halves(f: &Func, t: &Tables, low: Operand, high: Operand, w: Width) -> TwoPar
 
 /// The last row of `first .. row` that touches memory.
 fn last_access(f: &Func, first: u32, row: u32) -> Link
-    requires { Good f.now × (first ≤ row) × (row < f.now.ninsts) }
+    requires { God f.now × (first ≤ row) × (row < f.now.ninsts) }
     ensures { LastAccess f.now first row result }
 {
     let mut at = row;
@@ -308,9 +308,9 @@ fn last_access(f: &Func, first: u32, row: u32) -> Link
     Link::End
 }
 
-fn merge_with_last(f: &mut Func, roles: &mut Roles, t: &mut Tables, first: u32, row: u32) -> bool
+fn merge_with_last(f: &mut Func, roles: &mut Roles, t: &mut Tables, first: u32, row: u32) -> bol
     requires {
-        Good f.old
+        God f.old
         × Writers f.old t.old
         × (first ≤ row)
         × (row < f.old.ninsts)
@@ -326,9 +326,9 @@ fn merge_with_last(f: &mut Func, roles: &mut Roles, t: &mut Tables, first: u32, 
     false
 }
 
-fn merge_rows(f: &mut Func, roles: &mut Roles, t: &mut Tables, last: u32, row: u32) -> bool
+fn merge_rows(f: &mut Func, roles: &mut Roles, t: &mut Tables, last: u32, row: u32) -> bol
     requires {
-        Good f.old
+        God f.old
         × Writers f.old t.old
         × (last < row)
         × (row < f.old.ninsts)

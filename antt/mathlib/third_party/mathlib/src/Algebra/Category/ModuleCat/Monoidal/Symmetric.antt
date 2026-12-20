@@ -120,7 +120,7 @@ mod TensorProduct where
   unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct use mk, tmul
   unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Map.TensorProduct use congr, map
 
-mod Root where
+mod Rot where
   pub mod MonoidalCategory where
     pub from mathlib.CategoryTheory.Monoidal.Category.MonoidalCategory use
         tensor_obj, tensor_hom-id, id-tensor_hom, associator, left_unitor, tensor_unit, right_unitor
@@ -130,8 +130,8 @@ pub mod SemimoduleCat where
   -- (implementation) the braiding for R-modules
   unfoldable pub braiding {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (M N : SemimoduleCat {ℓ, ℓ} R)
-      → Root.MonoidalCategory.tensor_obj ⌜ SemimoduleCat {ℓ, ℓ} R ⌝ M N
-        ≅ Root.MonoidalCategory.tensor_obj ⌜ SemimoduleCat {ℓ, ℓ} R ⌝ N M
+      → Rot.MonoidalCategory.tensor_obj ⌜ SemimoduleCat {ℓ, ℓ} R ⌝ M N
+        ≅ Rot.MonoidalCategory.tensor_obj ⌜ SemimoduleCat {ℓ, ℓ} R ⌝ N M
   braiding {R} M N = LinearEquiv.to_module_isoₛ (TensorProduct.comm R (↥ˢᴹ M) (↥ˢᴹ N))
 
   pub mod MonoidalCategory where
@@ -159,21 +159,21 @@ pub mod SemimoduleCat where
       pub braiding_naturality_left : {X Y : SemimoduleCat R} (f : X ⟶ Y) (Z : SemimoduleCat R)
           → f ▷ Z ≫ (braiding Y Z).hom ≡ (braiding X Z).hom ≫ Z ◁ f
       braiding_naturality_left f Z =
-          rw (← Root.MonoidalCategory.tensor_hom-id f Z, ← Root.MonoidalCategory.id-tensor_hom Z f)
+          rw (← Rot.MonoidalCategory.tensor_hom-id f Z, ← Rot.MonoidalCategory.id-tensor_hom Z f)
             (braiding_naturality f (𝟙ᶜ Z))
 
       pub braiding_naturality_right : (X : SemimoduleCat R) {Y Z : SemimoduleCat R} (f : Y ⟶ Z)
           → X ◁ f ≫ (braiding X Z).hom ≡ (braiding X Y).hom ≫ f ▷ X
       braiding_naturality_right X f =
-          rw (← Root.MonoidalCategory.id-tensor_hom X f, ← Root.MonoidalCategory.tensor_hom-id f X)
+          rw (← Rot.MonoidalCategory.id-tensor_hom X f, ← Rot.MonoidalCategory.tensor_hom-id f X)
             (braiding_naturality (𝟙ᶜ X) f)
 
       pub hexagon_forward : (X Y Z : SemimoduleCat R)
-          → (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z).hom
-              ≫ (braiding X (Root.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ Y Z)).hom
-              ≫ (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Y Z X).hom
+          → (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z).hom
+              ≫ (braiding X (Rot.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ Y Z)).hom
+              ≫ (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Y Z X).hom
             ≡ (braiding X Y).hom ▷ Z
-              ≫ (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Y X Z).hom
+              ≫ (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Y X Z).hom
               ≫ Y ◁ (braiding X Z).hom
       unfolding AddCon.lift AddCon.lift_on AddCon.mk' AddCon.mk_add_hom AddCon.to_quotient
           CategoryStruct-comp DFunLike.coe Equiv.refl FreeAddMonoid.lift FreeAddMonoid.of
@@ -199,11 +199,11 @@ pub mod SemimoduleCat where
                 unfold CategoryStruct-comp DFunLike.coe Quotient SemimoduleCat-carrier in refl)
 
       pub hexagon_reverse : (X Y Z : SemimoduleCat R)
-          → (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z).inv
-              ≫ (braiding (Root.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ X Y) Z).hom
-              ≫ (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Z X Y).inv
+          → (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z).inv
+              ≫ (braiding (Rot.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ X Y) Z).hom
+              ≫ (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ Z X Y).inv
             ≡ X ◁ (braiding Y Z).hom
-              ≫ (Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Z Y).inv
+              ≫ (Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Z Y).inv
               ≫ (braiding X Z).hom ▷ Y
       unfolding AddCon.lift AddCon.lift_on AddCon.mk' AddCon.mk_add_hom AddCon.to_quotient
           CategoryStruct-comp DFunLike.coe Equiv.refl FreeAddMonoid.lift FreeAddMonoid.of
@@ -217,8 +217,8 @@ pub mod SemimoduleCat where
           TensorProduct.lift_add_hom TensorProduct.lift_aux TensorProduct.map TensorProduct.mk
           TensorProduct.tmul TensorProduct.uncurry
       hexagon_reverse X Y Z =
-          let a = Root.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z in
-          let t = Root.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ in
+          let a = Rot.MonoidalCategory.associator ⌜ SemimoduleCat R ⌝ X Y Z in
+          let t = Rot.MonoidalCategory.tensor_obj ⌜ SemimoduleCat R ⌝ in
           let W = t (t Z X) Y in
           let m = SemimoduleCat-is_module {R = R} in
           (cancel_Epi a.hom
@@ -293,7 +293,7 @@ pub mod SemimoduleCat where
       braiding-inv_apply m n = refl
 
       pub tensor_μ-eq-tensor_tensor_tensor_comm : {A B C D : SemimoduleCat R}
-          → Root.MonoidalCategory.tensor_μ ⌜ SemimoduleCat R ⌝ A B C D
+          → Rot.MonoidalCategory.tensor_μ ⌜ SemimoduleCat R ⌝ A B C D
             ≡ tensor_μ-eq-tensor_tensor_tensor_comm-cast (
                 of_hom
                   (TensorProduct.tensor_tensor_tensor_comm R
@@ -319,7 +319,7 @@ pub mod SemimoduleCat where
           let m = monoidal_category ⦃cR = cR⦄ in
           let code = λ (X : SemimoduleCat R). carrier-coded {s = X} in
           hom_ext ⦃cR = cR⦄
-            -- the carriers' codes are not found by look-up: name them
+            -- the carriers' codes are not found by lok-up: name them
             unfold SemimoduleCat-carrier in
               TensorProduct.ext_fourfold' ⦃cR = cR⦄ ⦃cR₂ = cR⦄ ⦃cM = code A⦄ ⦃cN = code B⦄
                 ⦃cP = code C⦄ ⦃cQ = code D⦄ ⦃cP₂ = code ((A ⊗ᶜ⟨ m ⟩ C) ⊗ᶜ⟨ m ⟩ (B ⊗ᶜ⟨ m ⟩ D))⦄
@@ -332,7 +332,7 @@ pub mod SemimoduleCat where
 
       pub tensor_μ_apply :
           {A B C D : SemimoduleCat R} (x : ↥ˢᴹ A) (y : ↥ˢᴹ B) (z : ↥ˢᴹ C) (w : ↥ˢᴹ D)
-          → ⟦ Root.MonoidalCategory.tensor_μ ⌜ SemimoduleCat R ⌝ A B C D ⟧
+          → ⟦ Rot.MonoidalCategory.tensor_μ ⌜ SemimoduleCat R ⌝ A B C D ⟧
               (⇑ (⇑ (x ⊗ₜ⟨ R ⟩ y) ⊗ₜ⟨ R ⟩ ⇑ (z ⊗ₜ⟨ R ⟩ w)))
             ≡ tensor_μ_apply-cast (◌⊗ₜ⟨◌⟩◌ (x ⊗ₜ⟨ R ⟩ z) R ⦃modRM = _⦄ ⦃modRN = _⦄ (y ⊗ₜ⟨ R ⟩ w))
       unfolding AddCon.lift AddCon.lift_on AddCon.mk' CategoryStruct-comp DFunLike.coe Equiv.refl
@@ -364,11 +364,11 @@ pub mod ModuleCat where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
       pub braided_category-braiding-eq-left_unitor_eq : (X : ModuleCat {ℓ, ℓ} R)
           → equivalence_semimodule_cat.functor
-              $₁ (Root.MonoidalCategory.left_unitor ⌜ ModuleCat R ⌝ X).hom
+              $₁ (Rot.MonoidalCategory.left_unitor ⌜ ModuleCat R ⌝ X).hom
             ≐ ((Iso.symm (Iso.cast_semimodule_tensor_obj (
                       Iso.refl ⌜ SemimoduleCat R ⌝ (
                         equivalence_semimodule_cat.functor.obj
-                          (Root.MonoidalCategory.tensor_unit ⌜ ModuleCat R ⌝)
+                          (Rot.MonoidalCategory.tensor_unit ⌜ ModuleCat R ⌝)
                         ⊗ᶜ⟨ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ ⟩ equivalence_semimodule_cat.functor.obj X)))
                   ≪≫ (Iso.symm (Iso.cast_module_cat
                           (Iso.refl ⌜ SemimoduleCat R ⌝ (𝟙ᵗ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ)))
@@ -379,13 +379,13 @@ pub mod ModuleCat where
 
       pub braided_category-braiding-eq-right_unitor_eq : (X : ModuleCat R)
           → equivalence_semimodule_cat.functor
-              $₁ (Root.MonoidalCategory.right_unitor ⌜ ModuleCat R ⌝ X).hom
+              $₁ (Rot.MonoidalCategory.right_unitor ⌜ ModuleCat R ⌝ X).hom
             ≐ ((Iso.symm (Iso.cast_semimodule_tensor_obj (
                       Iso.refl ⌜ SemimoduleCat R ⌝ (
                         equivalence_semimodule_cat.functor.obj X
                         ⊗ᶜ⟨ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ ⟩
                           equivalence_semimodule_cat.functor.obj
-                            (Root.MonoidalCategory.tensor_unit ⌜ ModuleCat R ⌝))))
+                            (Rot.MonoidalCategory.tensor_unit ⌜ ModuleCat R ⌝))))
                   ≪≫ (Iso.refl ⌜ SemimoduleCat R ⌝ (equivalence_semimodule_cat.functor.obj X)
                       ⊗ᵢ Iso.symm (Iso.cast_module_cat
                           (Iso.refl ⌜ SemimoduleCat R ⌝ (𝟙ᵗ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ)))))
@@ -427,11 +427,11 @@ pub mod ModuleCat where
 
       pub braided_category-associator_eq : (X Y Z : ModuleCat R)
           → equivalence_semimodule_cat.functor
-              $₁ (Root.MonoidalCategory.associator ⌜ ModuleCat R ⌝ X Y Z).hom
+              $₁ (Rot.MonoidalCategory.associator ⌜ ModuleCat R ⌝ X Y Z).hom
             ≐ ((Iso.symm (Iso.cast_semimodule_tensor_obj (
                       Iso.refl ⌜ SemimoduleCat R ⌝ (
                         equivalence_semimodule_cat.functor.obj
-                          (Root.MonoidalCategory.tensor_obj ⌜ ModuleCat R ⌝ X Y)
+                          (Rot.MonoidalCategory.tensor_obj ⌜ ModuleCat R ⌝ X Y)
                         ⊗ᶜ⟨ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ ⟩ equivalence_semimodule_cat.functor.obj Z)))
                   ≪≫ (Iso.symm (Iso.cast_semimodule_tensor_obj (
                           Iso.refl ⌜ SemimoduleCat R ⌝ (
@@ -454,7 +454,7 @@ pub mod ModuleCat where
                       equivalence_semimodule_cat.functor.obj X
                       ⊗ᶜ⟨ ⌜ ⌜ SemimoduleCat R ⌝ ⌝ᵐ ⟩
                         equivalence_semimodule_cat.functor.obj
-                          (Root.MonoidalCategory.tensor_obj ⌜ ModuleCat R ⌝ Y Z)))).hom
+                          (Rot.MonoidalCategory.tensor_obj ⌜ ModuleCat R ⌝ Y Z)))).hom
       unfolding ModuleCat-carrier SemimoduleCat-carrier
       braided_category-associator_eq = monoidal_category-associator-eq ⦃cR = cR⦄
 
@@ -550,7 +550,7 @@ pub mod ModuleCat where
       braiding-inv_apply m n = refl
 
       pub tensor_μ-eq-tensor_tensor_tensor_comm : {A B C D : ModuleCat R}
-          → Root.MonoidalCategory.tensor_μ ⌜ ModuleCat R ⌝ A B C D
+          → Rot.MonoidalCategory.tensor_μ ⌜ ModuleCat R ⌝ A B C D
             ≡ tensor_μ-eq-tensor_tensor_tensor_comm-cast (
                 ↟ (TensorProduct.tensor_tensor_tensor_comm R
                   (↥ᴹ A)
@@ -587,7 +587,7 @@ pub mod ModuleCat where
                 λ a b e f. refl
 
       pub tensor_μ_apply : {A B C D : ModuleCat R} (x : ↥ᴹ A) (y : ↥ᴹ B) (z : ↥ᴹ C) (w : ↥ᴹ D)
-          → ⟦ Root.MonoidalCategory.tensor_μ ⌜ ModuleCat R ⌝ A B C D ⟧
+          → ⟦ Rot.MonoidalCategory.tensor_μ ⌜ ModuleCat R ⌝ A B C D ⟧
               (⇑ (⇑ (x ⊗ₜ⟨ R ⟩ y) ⊗ₜ⟨ R ⟩ ⇑ (z ⊗ₜ⟨ R ⟩ w)))
             ≡ tensor_μ_apply-cast (◌⊗ₜ⟨◌⟩◌ (x ⊗ₜ⟨ R ⟩ z) R ⦃modRM = _⦄ ⦃modRN = _⦄ (y ⊗ₜ⟨ R ⟩ w))
       unfolding AddCon.lift AddCon.lift_on AddCon.mk' CategoryStruct-comp DFunLike.coe Equiv.refl

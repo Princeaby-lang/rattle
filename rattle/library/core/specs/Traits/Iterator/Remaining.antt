@@ -23,10 +23,10 @@ from Rattle.core.specs.Text.Utf8 use IsFirst, IsLast, Takes, encode
 from RattleGenerated.Prelude use Err, Ok, Result, ThisTarget
 from RattleIntegers.Integer use positive_part, ◌-ℤ◌
 from RattleOwnership.References use MutValue, RefValue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-map
 from native.Nat use mul-le-mul_left, mul-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -200,7 +200,7 @@ mod _ {ℓ} {A : Type 0} where
 
 -- ---- Ranges
 
-abbrev pub no_distance : {T : Type 0} (is_before : T → T → Bool → Type 0) (follows precedes : T → T → Type 0)
+abbrev pub no_distance : {T : Type 0} (is_before : T → T → Bol → Type 0) (follows precedes : T → T → Type 0)
     → Distance is_before follows precedes
 no_distance _ _ _ = record {
   between = λ _ _. endless;
@@ -222,7 +222,7 @@ signed_distance = record {
   down = λ start end previous is_before precedes _. grind auto;
 }
 
-mod _ {T : Type 0} {is_before : T → T → Bool → Type 0} {follows precedes : T → T → Type 0}
+mod _ {T : Type 0} {is_before : T → T → Bol → Type 0} {follows precedes : T → T → Type 0}
     (distance : Distance is_before follows precedes) where
   abbrev pub counting_up {ℓ} : {S : Type 0} (start end : S → T)
       → Remaining (Lifted {ℓ} λ before it after.
@@ -246,7 +246,7 @@ mod _ {T : Type 0} {is_before : T → T → Bool → Type 0} {follows precedes :
         grind;
   }
 
-  abbrev pub counting_through {ℓ} : {S : Type 0} (start end : S → T) (is_exhausted : S → Bool)
+  abbrev pub counting_through {ℓ} : {S : Type 0} (start end : S → T) (is_exhausted : S → Bol)
       → Remaining (Lifted {ℓ} λ before it after.
           CountsThrough is_before follows (start before) (end before) (is_exhausted before) it
             (start after) (end after) (is_exhausted after))
@@ -258,7 +258,7 @@ mod _ {T : Type 0} {is_before : T → T → Bool → Type 0} {follows precedes :
         grind;
   }
 
-  abbrev pub counting_back_through {ℓ} : {S : Type 0} (start end : S → T) (is_exhausted : S → Bool)
+  abbrev pub counting_back_through {ℓ} : {S : Type 0} (start end : S → T) (is_exhausted : S → Bol)
       → Remaining (Lifted {ℓ} λ before it after.
           CountsThrough (λ a b. is_before b a) precedes (end before) (start before)
             (is_exhausted before) it (end after) (start after) (is_exhausted after))
@@ -305,7 +305,7 @@ mod _ {ℓ} {S A : Type 0} {steps : Steps {ℓ} S A} (source : Remaining steps) 
     shrinks = λ _ x _ step. source.shrinks _ x _ step.0;
   }
 
-  abbrev pub taking_while : {F : Type 0} (post : F → A → Bool → F → Type ℓ)
+  abbrev pub taking_while : {F : Type 0} (post : F → A → Bol → F → Type ℓ)
       → Remaining (TakesWhile steps post)
   taking_while _ = record {
     at_most = λ it. source.at_most it.source;
@@ -422,7 +422,7 @@ mod _ {ℓ} {S A : Type 0} {steps : Steps {ℓ} S A} (source : Remaining steps) 
       let last = source.shrinks rest x after step omega in
       omega
 
-  abbrev pub seeking : {F : Type 0} (post : F → A → Bool → F → Type ℓ) (answer : Bool)
+  abbrev pub seeking : {F : Type 0} (post : F → A → Bol → F → Type ℓ) (answer : Bol)
       → Remaining (Seeks steps post answer)
   seeking _ _ = record {
     at_most = λ it. source.at_most it.source;
@@ -434,7 +434,7 @@ mod _ {ℓ} {S A : Type 0} {steps : Steps {ℓ} S A} (source : Remaining steps) 
         ];
   }
 
-  abbrev pub skipping_while : {F : Type 0} (post : F → A → Bool → F → Type ℓ)
+  abbrev pub skipping_while : {F : Type 0} (post : F → A → Bol → F → Type ℓ)
       → Remaining (SkipsWhile steps post)
   skipping_while post = record {
     at_most = λ it. source.at_most it.source;

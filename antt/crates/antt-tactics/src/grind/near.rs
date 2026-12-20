@@ -16,7 +16,7 @@ pub const FAR: u32 = u32::MAX;
 #[derive(Default)]
 pub struct Distances {
     /// the part of the goal, and whether recursions were being unrolled
-    from: Option<(St, bool)>,
+    from: Option<(St, bol)>,
     /// how many terms had been read
     read: usize,
     of: Vec<u32>,
@@ -48,15 +48,15 @@ impl Search<'_, '_, '_> {
     }
 
     /// A constant, a type, a function's name and a record that has both as fields are no connection.
-    fn walk_from(&mut self, goal: (St, bool)) {
+    fn walk_from(&mut self, goal: (St, bol)) {
         let mut first = self.sides_named(goal.0);
         // (many lengths equal one numeral, which tells nothing of which list to take apart)
         first.retain(|&n| !goal.1 || self.numeral(n).is_none());
         let mut orders = Map::<N, Vec<N>>::default();
         for k in 0..self.facts.all.len() {
             if let Says::Le(a, b) = self.says(self.facts.all[k].says) {
-                orders.entry(self.root(a)).or_default().push(b);
-                orders.entry(self.root(b)).or_default().push(a);
+                orders.entry(self.rot(a)).or_default().push(b);
+                orders.entry(self.rot(b)).or_default().push(a);
             }
         }
         let mut of = vec![FAR; self.terms.len()];
@@ -82,7 +82,7 @@ impl Search<'_, '_, '_> {
                 };
                 todo.extend(self.users_of(m).filter(whole).map(|u| (u, d + 1, true)));
             }
-            let beside = orders.get(&self.root(n)).into_iter().flatten();
+            let beside = orders.get(&self.rot(n)).into_iter().flatten();
             todo.extend(beside.map(|&m| (m, d + 1, true)));
         }
         self.toil((todo.len() + self.facts.all.len() + of.len() / 256) as u64);

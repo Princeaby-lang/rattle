@@ -13,7 +13,7 @@ use X86.Config.Feature
 use X86.Config.Vmx.{Vmcs}
 use X86.Delivery.FredDelivery.{setFred}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, false, mulNat, none, some, !◌, if◌then◌else◌, ~~~◌,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, false, mulNat, none, some, !◌, if◌then◌else◌, ~~~◌,
   ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌==◌, ◌>>>◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Request.{PlatformReq}
@@ -113,7 +113,7 @@ VmcsRegister-read uinv = do pure (Bits.zext 64 (← regs).uintr.uinv)
 VmcsRegister-read (cet reg) = do pure (CetMsr.read (← regs).cet reg)
 VmcsRegister-read (fred reg) = do pure (FredMsr.read (← regs).fred reg)
 VmcsRegister-read (platform index) = do
-  elim (List.lookup index (← loadableBits (← cpu))) [
+  elim (List.lokup index (← loadableBits (← cpu))) [
     | some bits ↦ lastWritten index bits.1
     | none ↦ do Virt-orAny (← PlatformMsr.setting index)
   ]
@@ -231,7 +231,7 @@ checkTracing index = do
   gpIf (Bits.toNat index == IntelMsr.rtitCtl && ! VmxSupport.tracesInVmx (← cpu).vmx)
 
 -- The last exit said that the guest should not be resumed. SDM 3C 30.2.1.
-unfoldable pub Vmcs-lostGuest : (v : Vmcs) → Bool
+unfoldable pub Vmcs-lostGuest : (v : Vmcs) → Bol
 Vmcs-lostGuest v =
     Bits.field (Vmcs.get v exitReason) 0 16 == VmxExit.instructionTimeout
     && Bits.bit (Vmcs.get v exitQualification) 0
@@ -267,7 +267,7 @@ Vmcs-listedMsr refused a = do
   mayGpIf (List.contains [ IntelMsr.biosUpdateTrigger, IntelMsr.biosSignId ] (Bits.toNat index))
   pure (Bits.zext 32 index)
 
-unfoldable pub Vmcs-shadowsMsr : (v : Vmcs) (index : Bits 32) → Bool
+unfoldable pub Vmcs-shadowsMsr : (v : Vmcs) (index : Bits 32) → Bol
 Vmcs-shadowsMsr v index = Vmcs-has v VmxControl.virtualSpecCtrl && Bits.toNat index == specCtrl
 
 unfoldable pub Vmcs-storeMsr : (v : Vmcs) (a : PAddr) → Sem Unit

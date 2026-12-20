@@ -189,8 +189,8 @@ impl<'a> Reader<'a> {
         }
 
         let (name, arguments) = self.application(items)?;
-        let root = name.split('.').next()?;
-        match self.scope.iter().rposition(|it| *it == root) {
+        let rot = name.split('.').next()?;
+        match self.scope.iter().rposition(|it| *it == rot) {
             None => {
                 self.fill(
                     part,
@@ -199,7 +199,7 @@ impl<'a> Reader<'a> {
                 );
                 self.nodes[part].name = name;
             }
-            Some(depth) if name == root && arguments.is_empty() => {
+            Some(depth) if name == rot && arguments.is_empty() => {
                 self.fill(part, Kind::Variable, []);
                 self.nodes[part].first = depth;
             }
@@ -218,7 +218,7 @@ impl<'a> Reader<'a> {
     }
 
     /// Only the scope says which names are operators, so any symbol but these constants may be one.
-    fn may_be_operator(&self, item: &Item) -> bool {
+    fn may_be_operator(&self, item: &Item) -> bol {
         let (Item::Name(name) | Item::QName(name)) = item else {
             return matches!(item, Item::SigmaBinder { .. } | Item::Sys(_));
         };
@@ -230,7 +230,7 @@ impl<'a> Reader<'a> {
     /// The name at the head, with its fields, and each argument. It reads `((m).f a) b` as `m.f a b`.
     fn application(&self, mut items: &'a [Item]) -> Option<(String, Vec<&'a [Item]>)> {
         let (mut fields, mut arguments) = (String::new(), Vec::new());
-        loop {
+        lop {
             let mut atoms = items.chunk_by(|_, next| matches!(next, Item::Proj(_)));
             let (head, projections) = atoms.next()?.split_first()?;
             for atom in atoms.rev() {

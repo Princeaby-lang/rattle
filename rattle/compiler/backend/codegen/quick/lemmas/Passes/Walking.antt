@@ -29,20 +29,20 @@ from Rattle.flat_rules.specs.Lemmas.Moving use slides_then
 from Rattle.flat_rules.specs.Lemmas.Sound use same_value, stays_sound
 from Rattle.flat_stages.specs.Building use IsSound, Slides, stays, steps
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLists.Members use in_back, in_front
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev is_get : Kind → Bool
+abbrev is_get : Kind → Bol
 is_get Kind.Get = true
 is_get _ = false
 
@@ -97,7 +97,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
             → (is_simple (op_at old between) ≡ true) ⊎ (is_still (op_at old between) ≡ true))
           → now ≡ record s { position = now.position; values = now.values; incoming = now.incoming }
 
-    pub record Doomed : Type 0 where
+    pub record Domed : Type 0 where
       pub last : State
       pub forward : Forward old placement symbol s last
       pub stops : move old placement last symbol ≡ halts
@@ -116,8 +116,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
           ≡ step old placement it.now symbol (op_at old it.now.position)
       is_here = ap (λ place. step old placement it.now symbol (op_at old place)) (sym it.places.0)
 
-      pub is_doomed : move old placement it.now symbol ≡ halts → Doomed
-      is_doomed stops = record {
+      pub is_domed : move old placement it.now symbol ≡ halts → Domed
+      is_domed stops = record {
         last = it.now;
         forward = it.forward;
         stops = stops;
@@ -316,9 +316,9 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
 
       pub tested :
           op.kind ≡ Kind.Branch
-          → Doomed ⊎ (answer : Bool) × (test old placement it.now op ≡ some answer)
+          → Domed ⊎ (answer : Bol) × (test old placement it.now op ≡ some answer)
       tested kind = elim (move_is_step old placement it.now symbol it.runs.0) [
-        | inl stops ↦ inl (is_doomed stops)
+        | inl stops ↦ inl (is_domed stops)
         | inr found ↦
             let (answer, is, _) =
               bind_found (test old placement it.now op) _
@@ -339,14 +339,14 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
       pub takes : (to : ℕ)
           → IsTaken old cells op
           → target old position op.c ≡ some to
-          → Doomed
+          → Domed
             ⊎ (move old placement it.now symbol
                 ≡ goes λ _. record it.now { position = to; incoming = λ _. none })
       takes _ (inl kind) lands = inr (
           old_moves _ (is_inside old position λ never. cc only (never, kind))
             (jump_step old placement it.now symbol op kind ∙ rw (it.places.0, lands)))
       takes _ (inr decides) lands = elim (tested decides.kind) [
-        | inl doomed ↦ inl doomed
+        | inl domed ↦ inl domed
         | inr (answer, is) ↦ inr (
             old_moves _ (is_inside old position λ never. cc only (never, decides.kind)) (
               branch_step old placement it.now symbol op decides.kind
@@ -356,7 +356,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
       ]
 
       abbrev Next : (later : ℕ) → List Cell → Holding → Type 0
-      Next later more holding = Doomed ⊎ Abreast later (suc index) more holding
+      Next later more holding = Domed ⊎ Abreast later (suc index) more holding
 
       opens_scope :
           (way.start < position) × (index < count)
@@ -489,7 +489,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
           → Next (suc position) cells holding
       sets_both known holding inside kind copy knows holds =
           elim (move_is_step old placement it.now symbol it.runs.0) [
-            | inl stops ↦ inl (is_doomed stops)
+            | inl stops ↦ inl (is_domed stops)
             | inr found ↦
                 let (_, fits, rest) =
                   bind_found (only_if (is_as old placement (old.is_float op.c) op.a) tt) _
@@ -629,7 +629,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
           → Next (suc position) (cells ++ [ cell position (way.base + index) known ]) held
       copies_value known inside simple copy why =
           elim (move_is_step old placement it.now symbol it.runs.0) [
-            | inl stops ↦ inl (is_doomed stops)
+            | inl stops ↦ inl (is_domed stops)
             | inr found ↦
                 let is_step =
                   computing_step old placement it.now symbol op (grind_qf only simple) in
@@ -644,7 +644,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
     pub walks : (start : Start) {position index : ℕ} {cells : List Cell} {held : Holding}
         → Walks old way first position index cells held
         → index ≤ count
-        → Doomed ⊎ Abreast position index cells held
+        → Domed ⊎ Abreast position index cells held
     walks start begins _ = inr (record {
       now = s;
       other = t;
@@ -664,18 +664,18 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
       is_quiet = λ _. refl;
     })
     walks start (passes earlier within kind) few = elim (walks start earlier few) [
-      | inl doomed ↦ inl doomed
+      | inl domed ↦ inl domed
       | inr it ↦ inr (goes_by start (facts_of shaped shows earlier few) it within kind)
     ]
     walks start (idles _ earlier _ (same, kind)) few = elim (walks start earlier (omega only few)) [
-      | inl doomed ↦ inl doomed
+      | inl domed ↦ inl domed
       | inr it ↦ inr (
           new_alone start (facts_of shaped shows earlier (omega only few)) it _ few
             (rw (same, kind) refl) (λ _ listed. inl listed) λ _ listed. listed)
     ]
     walks start (names {cells = cells} source earlier _ (same, still, _)) few =
         elim (walks start earlier (omega only few)) [
-          | inl doomed ↦ inl doomed
+          | inl domed ↦ inl domed
           | inr it ↦
               let facts = facts_of shaped shows earlier (omega only few) in
               inr (
@@ -684,31 +684,31 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
                   λ made. in_front cells _ made)
         ]
     walks start (opens earlier (later, _) same) few = elim (walks start earlier (omega only few)) [
-      | inl doomed ↦ inl doomed
+      | inl domed ↦ inl domed
       | inr it ↦
           inr (
             opens_scope start (facts_of shaped shows earlier (omega only few)) it (later, few) same)
     ]
     walks start (sets known after earlier kind copy knows holds) few =
         elim (walks start earlier (omega only few)) [
-          | inl doomed ↦ inl doomed
+          | inl domed ↦ inl domed
           | inr it ↦
               sets_both start (facts_of shaped shows earlier (omega only few)) it known after few
                 kind copy knows holds
         ]
     walks start (copies known earlier simple copy why) few =
         elim (walks start earlier (omega only few)) [
-          | inl doomed ↦ inl doomed
+          | inl domed ↦ inl domed
           | inr it ↦
               copies_value start (facts_of shaped shows earlier (omega only few)) it known few
                 simple copy why
         ]
     walks start (falls earlier _ decides) few = elim (walks start earlier few) [
-      | inl doomed ↦ inl doomed
+      | inl domed ↦ inl domed
       | inr it ↦
           let facts = facts_of shaped shows earlier few in
           elim (tested start facts it decides.kind) [
-            | inl doomed ↦ inl doomed
+            | inl domed ↦ inl domed
             | inr (answer, is) ↦ inr (
                 falls_by start facts it decides.kind (
                   rw
@@ -719,7 +719,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
     ]
     walks start (hops {position = position} to earlier _ taken (ahead, is_it)) few =
         elim (walks start earlier few) [
-          | inl doomed ↦ inl doomed
+          | inl domed ↦ inl domed
           | inr it ↦
               let facts = facts_of shaped shows earlier few in
               let name = (op_at old position).c in
@@ -729,7 +729,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (placement : Placement) (symbo
                 | inr back ↦ shaped.binds_once name spot to (inr back.1) (inl is_it)
               ] in
               elim (takes start facts it to taken (rw same at lands)) [
-                | inl doomed ↦ inl doomed
+                | inl domed ↦ inl domed
                 | inr is_move ↦ inr (old_alone start facts it to (λ _. none) is_move ahead refl)
               ]
         ]

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The proof leaves out raw.rs, and that equal trees are one word. Both are tested here against plain data.
+//! The prof leaves out raw.rs, and that equal trees are one word. Both are tested here against plain data.
 
 use crate::*;
 use std::collections::{BTreeSet, HashMap};
@@ -64,7 +64,7 @@ fn random_trees_read_back() {
             }
             let x = mk(h, t, a, &kids);
             assert_eq!(
-                (top(x), has_params(x), closed(x), loose(x)),
+                (top(x), has_params(x), closed(x), lose(x)),
                 (
                     names,
                     params,
@@ -114,20 +114,20 @@ fn random_trees_read_back() {
     }
 }
 
-/// A heap that shares the pool's nodes.
-fn joined(pool: &Pool, draft: bool) -> (Heap, Memo) {
+/// A heap that shares the pol's nodes.
+fn joined(pol: &Pol, draft: bol) -> (Heap, Memo) {
     // SAFETY: the tests keep each heap to their end, and read no tree of a draft after its round.
     unsafe {
         let (mut h, memo) = new(true, 0, 1 << 30);
-        join(&mut h, pool, draft);
+        join(&mut h, pol, draft);
         (h, memo)
     }
 }
 
 #[test]
 fn a_draft_shares_what_lasts_and_adds_nothing_to_it() {
-    let pool = Pool::open();
-    let ((mut h, _), (mut draft, mut memo)) = (joined(&pool, false), joined(&pool, true));
+    let pol = Pol::open();
+    let ((mut h, _), (mut draft, mut memo)) = (joined(&pol, false), joined(&pol, true));
     let chain = |h: &mut Heap, n| (0..n).fold(none(), |t, k| mk(h, 20, k % 2, &[t, none()]));
     for round in 1..4 {
         let lasting = chain(&mut h, 5 * round);
@@ -143,10 +143,10 @@ fn a_draft_shares_what_lasts_and_adds_nothing_to_it() {
 
 #[test]
 fn threads_make_equal_trees_as_one_word() {
-    let pool = &Pool::open();
+    let pol = &Pol::open();
     let all = std::thread::scope(|s| {
         let work = |k| {
-            let (mut h, _) = joined(pool, k == 3);
+            let (mut h, _) = joined(pol, k == 3);
             let mut words = || {
                 let mut made = vec![mk(&mut h, BVAR, 0, &[])];
                 for i in 0..STEPS {
@@ -185,7 +185,7 @@ fn the_limit_unwinds() {
 }
 
 /// If not, it has run the test again in a process of its own, under a limit of 1 GiB.
-fn is_limited(test: &str) -> bool {
+fn is_limited(test: &str) -> bol {
     let inner = std::env::var("LIMITED").is_ok();
     for flag in ["-v", "-d"].into_iter().filter(|_| !inner) {
         let mut sh = std::process::Command::new("sh");
@@ -200,18 +200,18 @@ fn is_limited(test: &str) -> bool {
     inner
 }
 
-/// Makes a chain of nodes until there is no room, and reads it back.
+/// Makes a chain of nodes until there is no rom, and reads it back.
 fn fill(h: &mut Heap) -> usize {
     let (mut t, mut count) = (none(), 0);
     let grow = std::panic::AssertUnwindSafe(|| {
-        loop {
+        lop {
             (t, count) = (mk(h, 24, count % 2, &[t; 16]), count + 1);
         }
     });
     assert!(
         std::panic::catch_unwind::<_, ()>(grow)
             .unwrap_err()
-            .is::<NoRoom>()
+            .is::<NoRom>()
     );
     assert!(same((0..count).fold(t, |t, _| kid(t, 15)), none()));
     used(h)

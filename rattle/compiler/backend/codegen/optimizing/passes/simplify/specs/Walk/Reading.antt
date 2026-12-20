@@ -32,7 +32,7 @@ from Rattle.support.specs.Support use size_for, width_of as size_width
 from Rattle.walk_rules.specs.Lemmas.Arith use P
 from Rattle.walk_rules.specs.Lemmas.Arms.Kit use On
 from Rattle.walk_rules.specs.Lemmas.Divide use over
-from Rattle.walk_rules.specs.Lemmas.DivideFloored use Floors
+from Rattle.walk_rules.specs.Lemmas.DivideFlored use Flors
 from Rattle.walk_rules.specs.Lemmas.Gives use Equal
 from Rattle.walk_rules.specs.Lemmas.Shifts use Opposite, count
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Exact
@@ -45,8 +45,8 @@ from RattleLemmas.Floats use from_int, negated
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, width_of
 from RattleLemmas.Words use truncate
-from native.Bool use leb
-from std.Bool use Bool, cond, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, ◌&&◌
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Std-Option, some
@@ -55,7 +55,7 @@ from std.Path use ◌≡◌
 -- the second operand holds the low bits of the first
 pub record Unextended (out : Func) (v : Values) (w : Width) (o r : Operand) : Type 0 where
   pub indexes : Live out r
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc o
       → Has sc r
@@ -84,7 +84,7 @@ KeepsLow BinOp.MulHighSigned = ⊥
 pub record SameLow (w w' : Walk) (u : Width) (a r : Operand) : Type 0 where
   pub word : Regs → ℕ
   pub valued : Valued w w' Dest.Fresh (Holding a) (word_of word) r
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc a
       → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -95,7 +95,7 @@ pub record ReadAt (out : Func) (v : Values) (s : Size) (o r : Operand) : Type 0 
   pub indexes : Live out r
   pub small : (n : ℕ) → r ≡ Operand.Imm n → n < P s
   pub kept : (r ≡ o) ⊎ ((n : ℕ) × (r ≡ Operand.Imm n))
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc o
       → Has sc r
@@ -106,7 +106,7 @@ pub record ReadAt (out : Func) (v : Values) (s : Size) (o r : Operand) : Type 0 
 -- two sums of a register and a number read the same
 abbrev pub SameSum : Func → Values → Size → Operand → ℕ → Operand → ℕ → Type 0
 SameSum out v s a n from sum =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc from
@@ -115,7 +115,7 @@ SameSum out v s a n from sum =
 -- the operand reads at this size as a sum with a number
 pub record PartsOf (out : Func) (v : Values) (s : Size) (a : Operand) (p : Parts) : Type 0 where
   pub live : Live out p.from
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc a
       → Has sc p.from
@@ -125,7 +125,7 @@ pub record PartsOf (out : Func) (v : Values) (s : Size) (a : Operand) (p : Parts
 abbrev pub CeilingIs : Func → Values → Reg → ℕ → Ceiling → Type 0
 CeilingIs out v src bits c =
     (c.reg.id < out.nregs)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Passes (sc src.id)
         → Passes (sc c.reg.id)
@@ -138,7 +138,7 @@ CeilingIs out v src bits c =
 abbrev pub GapIs : Func → Values → Operand → Operand → Option ℕ → Type 0
 GapIs out v a b Option.none = Unit {0}
 GapIs out v a b (Option.some n) =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -149,7 +149,7 @@ GapIs out v a b (Option.some n) =
 pub record Flips (out : Func) (v : Values) (s : Size) (a from : Operand) (mask : ℕ) : Type 0 where
   pub live : Live out from
   pub small : mask < P s
-  pub reads : (fs : List Fact) (sc : ℕ → Bool)
+  pub reads : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc a
       → Has sc from × Equal fs (λ ρ. operand ρ a) (On s BinOp.Xor from (Operand.Imm mask))
@@ -165,7 +165,7 @@ abbrev pub MaskedFlip : Func → Values → Size → Operand → ℕ → Option 
 MaskedFlip out v s a mask Option.none = Unit {0}
 MaskedFlip out v s a mask (Option.some from) =
     Live out from
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc from
@@ -174,7 +174,7 @@ MaskedFlip out v s a mask (Option.some from) =
 -- taking the operand from the number at this size flips its bits
 abbrev pub OnlyFlips : Func → Values → Size → ℕ → Operand → Type 0
 OnlyFlips out v s count_ones b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc b
     → Equal fs (On s BinOp.Sub (Operand.Imm count_ones) b)
@@ -183,7 +183,7 @@ OnlyFlips out v s count_ones b =
 -- the first operand reads at 64 bits as the second plus one
 abbrev pub Follows : Func → Values → Operand → Operand → Type 0
 Follows out v a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Equal fs (λ ρ. low Size.S64 (operand ρ a)) (On Size.S64 BinOp.Add b (Operand.Imm 1))
@@ -223,7 +223,7 @@ abbrev pub WantedIs : Func → Values → BinOp → Size → Operand → Operand
 WantedIs out v op s a b Wanted.None = Unit {0}
 WantedIs out v op s a b (Wanted.Sum e by) =
     (by < P s)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc b
@@ -298,7 +298,7 @@ TopOf w op s a Option.none = Unit {0}
 TopOf w op s a (Option.some t) =
     Live (out_of w) t.rest
     × Live (out_of w) t.last
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc a
         → Has sc t.rest × Has sc t.last × Equal fs (λ ρ. operand ρ a) (On s op t.rest t.last))
@@ -306,7 +306,7 @@ TopOf w op s a (Option.some t) =
 -- under the facts, a shift of the size reads the second operand as it reads the first
 abbrev pub ReadsAlike : Func → Values → Size → Operand → Operand → Type 0
 ReadsAlike out v s c r =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc c
     → Has sc r
@@ -318,7 +318,7 @@ ReadsAlike out v s c r =
 abbrev pub MaskedAlike : Func → Values → Operand → ℕ → Operand → Type 0
 MaskedAlike out v a kept r =
     Live out r
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc r
@@ -333,7 +333,7 @@ Recounted w s c Option.none = Unit {0}
 Recounted w s c (Option.some r) =
     Live (out_of w) r.from
     × (r.by ≤ 5)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc c
         → Has sc r.from
@@ -344,7 +344,7 @@ Recounted w s c (Option.some r) =
 -- under the facts, the first operand as a count is the size's bits less the second
 abbrev pub IsRest : Func → Values → Size → Operand → Operand → Type 0
 IsRest out v s rest c =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc rest
     → Has sc c
@@ -357,7 +357,7 @@ Rotated out v s l r Rotation.None = Unit {0}
 Rotated out v s l r (Rotation.Of src count) =
     Live out src
     × Live out count
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc l
         → Has sc r
@@ -388,7 +388,7 @@ abbrev pub Unmoved : Func → Values → Span → Span → Type 0
 Unmoved out v x y =
     SpanOk y
     × Live out y.of
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc x.of
         → Has sc y.of × Equal fs (in_span x) (in_span y))
@@ -398,7 +398,7 @@ SaidBy out v a Option.none = Unit {0}
 SaidBy out v a (Option.some x) =
     SpanOk x
     × Live out x.of
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc x.of × Equal fs (λ ρ. operand ρ a) (in_span x))
@@ -408,7 +408,7 @@ Joined out v op s a b Option.none = Unit {0}
 Joined out v op s a b (Option.some x) =
     SpanOk x
     × Live out x.of
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc b
@@ -420,7 +420,7 @@ Twinned out v s a b (Option.some t) =
     SpanOk t.higher
     × (t.bit < 2 ^ 64)
     × Live out t.higher.of
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc b
@@ -475,16 +475,16 @@ DividesAs op r u a b =
     → Meets (k_of b) (low s y)
     → over s op x y ≡ over s r x y
 
--- the lines leave in the operand what Floors asks for, of the word of a
-pub record Floored (w w' : Walk) (s : Size) (a : Operand) (d : ℕ) (r : Operand) : Type 0 where
+-- the lines leave in the operand what Flors asks for, of the word of a
+pub record Flored (w w' : Walk) (s : Size) (a : Operand) (d : ℕ) (r : Operand) : Type 0 where
   pub word : ℕ → ℕ
   pub valued : Valued w w' Dest.Fresh (Holding a) (word_of λ ρ. word (operand ρ a)) r
-  pub floors : (x : ℕ) → Floors s d x (low s (word x))
+  pub flors : (x : ℕ) → Flors s d x (low s (word x))
 
 -- what the facts say of a division
 abbrev pub DivKnown : Walk → DivOp → Size → Operand → Operand → Known → Type 0
 DivKnown w op s a b k =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Both a b fs sc
     → Bound fs (inst_word (Inst.Div op s no_reg a b)) k
@@ -497,7 +497,7 @@ pub record DivEmitted (w w' : Walk) (dest : Dest) (op : DivOp) (s : Size) (a b :
   pub result : r ≡ Operand.Reg dst
   pub ok : WalkOk aimed
   pub done : WalkOk w'
-  pub room : dst.id < (out_of aimed).nregs
+  pub rom : dst.id < (out_of aimed).nregs
   pub targeted : Targeted w aimed dest dst
   pub pushed : Pushed aimed w' (Inst.Div op s dst a b) dst k
 
@@ -629,7 +629,7 @@ InverseIs v x (Option.some n) =
 -- a cast of the second register gives the word that a cast of the first gives
 pub record CastsAlike (out : Func) (v : Values) (f : Float) (x r : Reg) : Type 0 where
   pub live : Live out (Operand.Reg r)
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → Has sc (Operand.Reg x)
       → Has sc (Operand.Reg r)
@@ -652,7 +652,7 @@ pub data Masks : LaneOp → Width → Type 0 where
 -- a is the sign of a word in each bit
 abbrev pub Signs : Func → Values → Operand → Type 0
 Signs out v a =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → (x : Operand) × Equal fs (λ ρ. operand ρ a) λ ρ. at Size.S64 BinOp.Sar (operand ρ x) 63
@@ -666,7 +666,7 @@ abbrev pub TopBit : Func → Values → Size → Operand → Std-Option Operand 
 TopBit out v s a Option.none = Unit {0}
 TopBit out v s a (Option.some x) =
     Live out x
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc x × Equal fs (λ ρ. operand ρ a) λ ρ. at s BinOp.Shr (operand ρ x) (top_place s))
@@ -676,7 +676,7 @@ abbrev pub Negates : Func → Values → Operand → Std-Option Operand → Type
 Negates out v a Option.none = Unit {0}
 Negates out v a (Option.some x) =
     Live out x
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc x × Equal fs (λ ρ. operand ρ a) λ ρ. at Size.S64 BinOp.Sub 0 (operand ρ x))

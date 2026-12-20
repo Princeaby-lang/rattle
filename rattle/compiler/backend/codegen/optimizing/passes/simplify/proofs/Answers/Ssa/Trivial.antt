@@ -6,7 +6,7 @@ mod Trivial {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Graph use line_of
 from Rattle.mid.specs.Shape use line_reads
 from Rattle.mid.specs.TheConstants use REGS
@@ -16,15 +16,15 @@ from Rattle.simplify.specs.Lemmas.Checking.DeadMarks use below_more
 from Rattle.simplify.specs.Lemmas.Checking.HoistRows use in_order_block
 from Rattle.simplify.specs.Lemmas.Editing.Edited use end_Below, term_runs
 from Rattle.simplify.specs.Lemmas.Walking.Steps.TryRows use below_at
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub ssa-trivial-propose_kept-loop-number-preserved :
-    goal.ssa-trivial-propose_kept-loop-number-preserved-goal
-ssa-trivial-propose_kept-loop-number-preserved known =
-    let (is_end, count, found, entries, state) = known.loop-number.invariant.holds in
-    loops.ranged_at (known.loop-number.number + 1) (grind usual) (record {
+pub ssa-trivial-propose_kept-lop-number-preserved :
+    goal.ssa-trivial-propose_kept-lop-number-preserved-goal
+ssa-trivial-propose_kept-lop-number-preserved known =
+    let (is_end, count, found, entries, state) = known.lop-number.invariant.holds in
+    lops.ranged_at (known.lop-number.number + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds = elim known.after-if-id-id.branch [
@@ -48,8 +48,8 @@ pub ssa-trivial-write_block-write_row-requires :
     goal.ssa-trivial-write_block-write_row-requires-goal
 ssa-trivial-write_block-write_row-requires known =
     let f = known.args.f.now in
-    let row = known.loop-row.row in
-    let holds = known.loop-row.invariant.holds in
+    let row = known.lop-row.row in
+    let holds = known.lop-row.invariant.holds in
     let line = known.element-f-insts in
     let read = bridge.element_is f.insts row line.value mid-types.Nop line.is in
     let inside : row < f.ninsts = omega holds.1 in
@@ -58,10 +58,10 @@ ssa-trivial-write_block-write_row-requires known =
 pub ssa-trivial-write_block-renamed_term-term-requires :
     goal.ssa-trivial-write_block-renamed_term-term-requires-goal
 ssa-trivial-write_block-renamed_term-term-requires known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    let row-starts = row-loop.starts in
-    let row-stays = row-loop.stays in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    let row-starts = row-lop.starts in
+    let row-stays = row-lop.stays in
     let same_0 = sym (
       bridge.element_is known.args.f.now.blocks known.args.b.id known.element-f-blocks.value
         (record {
@@ -69,16 +69,16 @@ ssa-trivial-write_block-renamed_term-term-requires known =
           term = mid-types.Jump (record { id = 0 });
         })
         known.element-f-blocks.is) in
-    let good = known.requires.0 in
+    let god = known.requires.0 in
     let F = known.args.f.now in
     let A = known.requires.2 in
-    let sized = good.0 in
+    let sized = god.0 in
     let near = in_order_block _ _ A.0.0 known.args.b.id known.requires.4 in
     bridge.but known.element-f-blocks.value (
-      simp same_0 ((sized, term_runs F good known.args.b.id near,
+      simp same_0 ((sized, term_runs F god known.args.b.id near,
           ((simp same_0 at (bridge.beside known.element-f-blocks.value row-holds)).0).0,
           below_at _ (first_of (grind_qf, grind usual)) (
-            below_more F.nregs REGS _ sized.nregs (end_Below F sized good.1 known.args.b.id near))),
+            below_more F.nregs REGS _ sized.nregs (end_Below F sized god.1 known.args.b.id near))),
         refl))
 
 pub ssa-trivial-write_row-with_reads_renamed-renamed-requires :

@@ -3,8 +3,8 @@
 
 -- A switch that stays a switch, on another register or behind a test.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.expand_theory.specs.Choosing use
-    Chooses, InReach, Inside, Learns, Marks, Near, Picks, Rising, Sifted, Sifts, case_at, cases_of,
+from Rattle.expand_theory.specs.Chosing use
+    Choses, InReach, Inside, Learns, Marks, Near, Picks, Rising, Sifted, Sifts, case_at, cases_of,
     else_of, key_at, no_case, slot, to_at
 from Rattle.expand_theory.specs.Expanded use steps, there
 from Rattle.expand_theory.specs.Guarding use Moved, has_key, moved_key, moved_rows
@@ -37,24 +37,24 @@ from Rattle.mid.types use
     BinOp, Cond, Func, Inst, Operand, Otherwise, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.wide_run.specs.Run use Mem, go, stuck as wide_run-specs-Run-stuck
 from RattleLanguage.Bits use bit_at
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, le_of_Passes-leb,
     lt_of_Passes-not-leb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_or-set_same, length
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- a switch, on any register
 picks_on :
-    (old : ℕ → Bool) (G G' : Graph) (cs : List (ℕ × ℕ)) (d : Option ℕ) (on : ℕ) (In : Regs → Type 0)
+    (old : ℕ → Bol) (G G' : Graph) (cs : List (ℕ × ℕ)) (d : Option ℕ) (on : ℕ) (In : Regs → Type 0)
     (index : ℕ) (rows : List (ℕ × ℕ)) (e : Option ℕ)
     → ((ρ : Regs) (l : ℕ)
         → In ρ
@@ -104,11 +104,11 @@ mod _ (o g : Func) (on index : Reg) (ot ot' : Otherwise) (r rr : Run) (lo hi : �
       ap (λ (cs : List (ℕ × ℕ)). switch index.id cs (else_of ot'))
         (cases_later g f rr p (inside_rows whole)))
 
-  pub Chooses-direct : (o' : Func) (h : ℕ)
+  pub Choses-direct : (o' : Func) (h : ℕ)
       → (Whole o' → o' ≡ closed g h jump_term)
       → ((ρ : Regs) → Whole g → P ρ → Follows ρ)
-      → Chooses o o' h on.id ot r lo hi
-  Chooses-direct o' h at follows whole =
+      → Choses o o' h on.id ot r lo hi
+  Choses-direct o' h at follows whole =
       let wg : Whole g = rw (at whole) at whole in
       let ls = learns.0 in
       Node-Lines o g o' h on.id (cases_of o r) (else_of ot) (Inside on.id lo hi) ls jump_term
@@ -119,7 +119,7 @@ mod _ (o g : Func) (on index : Reg) (ot ot' : Otherwise) (r rr : Run) (lo hi : �
               (else_of ot') λ ρ l k picked. follows ρ wg k.1 l picked)))
         whole
 
-  pub Chooses-guarded : (o₃ o₄ o₅ o₆ : Func) (h : ℕ) (t : Test) (inside to : Label)
+  pub Choses-guarded : (o₃ o₄ o₅ o₆ : Func) (h : ℕ) (t : Test) (inside to : Label)
       → (Whole o₃ → (o₃ ≡ labeled g) × (inside.id ≡ g.nblocks) × (g.nblocks < length g.blocks))
       → (Whole o₄ → o₄ ≡ closed o₃ h (Term.Branch t inside to))
       → (o₅ ≡ opened o₄ inside.id)
@@ -129,8 +129,8 @@ mod _ (o g : Func) (on index : Reg) (ot ot' : Otherwise) (r rr : Run) (lo hi : �
           → P ρ
           → test ρ t ≡ false
           → target (cases_of o r) (else_of ot) (number_of on ρ) ≡ some to.id)
-      → Chooses o o₆ h on.id ot r lo hi
-  Chooses-guarded o₃ o₄ o₅ o₆ h t inside to label ended started last follows outside whole =
+      → Choses o o₆ h on.id ot r lo hi
+  Choses-guarded o₃ o₄ o₅ o₆ h t inside to label ended started last follows outside whole =
       let ls = learns.0 in
       let branch_end = branch t inside.id to.id in
       let l = inside.id in
@@ -141,7 +141,7 @@ mod _ (o g : Func) (on index : Reg) (ot ot' : Otherwise) (r rr : Run) (lo hi : �
       let w₅ : Whole o₅ = rw (last whole) at whole in
       let w₄ : Whole o₄ = rw started at w₅ in
       let w₃ : Whole o₃ = rw (ended w₄) at w₄ in
-      let (at₃, is₃, room₃) = label w₃ in
+      let (at₃, is₃, rom₃) = label w₃ in
       let wg : Whole g = rw at₃ at w₃ in
       let blocks = (learns.1.1 wg).1 in
       let beyond : m ≤ l = omega in
@@ -211,9 +211,9 @@ Moving-push o₀ o o' r w by k near (sized, stay, done) sized' stay' at = (sized
       let before : Whole o = rw is at whole in
       let (count, lines, rows) = done before in
       let grown : o'.ncases ≡ o.ncases + 1 = ap (λ (x : Func). x.ncases) is in
-      let room : o.ncases < length o.cases = omega (sized'.ncases, sized.cases) in
-      let top : case_at o' o.ncases ≡ c = rw is (get_or-set_same o.cases o.ncases c no_case room) in
-      (omega, Lines-then o₀ o o' [] [] lines (Lines-case o o' c room at),
+      let rom : o.ncases < length o.cases = omega (sized'.ncases, sized.cases) in
+      let top : case_at o' o.ncases ≡ c = rw is (get_or-set_same o.cases o.ncases c no_case rom) in
+      (omega, Lines-then o₀ o o' [] [] lines (Lines-case o o' c rom at),
         λ j l. elim (ℕ_discrete j k) [
           | yes same ↦
               rw (same, ← count)
@@ -243,7 +243,7 @@ pub Moved-of : (o₀ o : Func) (r rr : Run) (w : Width) (by : ℕ)
     → rr.first ≡ o₀.ncases
     → rr.len ≡ o.ncases - o₀.ncases
     → Moved o₀ o r w by rr
-Moved-of o₀ o r rr w by sized₀ room (sized, stay, done) first_is len_is =
+Moved-of o₀ o r rr w by sized₀ rom (sized, stay, done) first_is len_is =
     ((λ whole. (done whole).1.0 whole, λ whole. (done whole).1.1 whole),
       λ whole.
         let (count, lines, rows) = done whole in
@@ -303,8 +303,8 @@ pub Narrow-rows : (o : Func) (w : Width) (first n : ℕ)
     → first + n ≤ length o.cases
     → ((i : ℕ) → first ≤ i → i < first + n → key_at o i < 2 ^ bits (width w))
     → Narrow w (cases_of o (run first n))
-Narrow-rows o w first zero room each = tt
-Narrow-rows o w first (suc n) room each =
+Narrow-rows o w first zero rom each = tt
+Narrow-rows o w first (suc n) rom each =
     rw (cases_step o first n omega)
       (each first omega omega, Narrow-rows o w (suc first) n omega λ i u v. each i omega omega)
 
@@ -360,8 +360,8 @@ pub has_key-Lacks : (o : Func) (first n x : ℕ)
     → first + n ≤ length o.cases
     → Lacks o first n x
     → has_key (cases_of o (run first n)) x ≡ false
-has_key-Lacks o first zero x room lacks = refl
-has_key-Lacks o first (suc n) x room lacks =
+has_key-Lacks o first zero x rom lacks = refl
+has_key-Lacks o first (suc n) x rom lacks =
     rw (cases_step o first n omega,
         false_unless_Passes (eqb (key_at o first) x)
           λ t. lacks first omega omega (eq_of_Passes-eqb _ _ t))
@@ -373,8 +373,8 @@ pub has_key-found : (o : Func) (first n x i : ℕ)
     → i < first + n
     → key_at o i ≡ x
     → has_key (cases_of o (run first n)) x ≡ true
-has_key-found o first zero x i room far near is = absurd omega
-has_key-found o first (suc n) x i room far near is = elim (ℕ_discrete (key_at o first) x) [
+has_key-found o first zero x i rom far near is = absurd omega
+has_key-found o first (suc n) x i rom far near is = elim (ℕ_discrete (key_at o first) x) [
   | yes same ↦
       rw (cases_step o first n omega, same, true_of_Passes (eqb x x) (Passes-eqb_self x)) refl
   | no other ↦
@@ -391,7 +391,7 @@ pub target-keyed : (cs : List (ℕ × ℕ)) (d e : Option ℕ) (x : ℕ)
 target-keyed [] d e x h = absurd (true≢false (sym h))
 target-keyed (c ∷ cs) d e x h = by (eqb c.0 x) (target-keyed cs d e x) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (has_key cs x ≡ true → target cs d x ≡ target cs e x)
         → cond b true (has_key cs x) ≡ true
         → cond b (some c.1) (target cs d x) ≡ cond b (some c.1) (target cs e x)
@@ -403,7 +403,7 @@ pub target-unkeyed :
 target-unkeyed [] d x h = refl
 target-unkeyed (c ∷ cs) d x h = by (eqb c.0 x) (target-unkeyed cs d x) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (has_key cs x ≡ false → target cs d x ≡ d)
         → cond b true (has_key cs x) ≡ false
         → cond b (some c.1) (target cs d x) ≡ d
@@ -415,7 +415,7 @@ keyed_some :
 keyed_some [] x h = absurd (true≢false (sym h))
 keyed_some (c ∷ cs) x h = by (eqb c.0 x) (keyed_some cs x) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (has_key cs x ≡ true → (l : ℕ) × (target cs none x ≡ some l))
         → cond b true (has_key cs x) ≡ true
         → (l : ℕ) × (cond b (some c.1) (target cs none x) ≡ some l)
@@ -430,7 +430,7 @@ pub keys_marked : (o : Func) (r : Run) (m x : ℕ)
     → key_at o (r.first + r.len - 1) < key_at o r.first + 63
     → Marks 63 m (λ j. has_key (cases_of o r) (key_at o r.first + j))
     → bit_at m (slot (key_at o r.first) x) ≡ has_key (cases_of o r) x
-keys_marked o r m x room rising some_rows high marks =
+keys_marked o r m x rom rising some_rows high marks =
     let cs = cases_of o r in
     let least = key_at o r.first in
     in_reach least x (bit_at m (slot least x) ≡ has_key cs x)
@@ -446,7 +446,7 @@ keys_marked o r m x room rising some_rows high marks =
         ∙ sym (
             false_unless_Passes (has_key cs x) λ t.
               let (l, e) = keyed_some cs x (true_of_Passes _ t) in
-              let k = keyed_between o r x l room rising some_rows e in outside (k.0, omega k.1)))
+              let k = keyed_between o r x l rom rising some_rows e in outside (k.0, omega k.1)))
 
 -- ---- the two nodes
 mod _ (o o₁ o₂ g : Func) (on sum index : Reg) (r rr : Run) (w : Width) (by : ℕ) (sized : Sized o)
@@ -466,7 +466,7 @@ mod _ (o o₁ o₂ g : Func) (on sum index : Reg) (r rr : Run) (w : Width) (by :
   later whole = let y = second.0.0 whole in let x = first.0.0 y.0 in (x.0, prefix_then x.1 y.1)
 
   inside_rows : Whole g → rr.first + rr.len ≤ g.ncases
-  inside_rows whole = let (w₁, p) = later whole in let room = (moved.1 w₁).0 in omega p.counts.3
+  inside_rows whole = let (w₁, p) = later whole in let rom = (moved.1 w₁).0 in omega p.counts.3
 
   narrow : Narrow w (cases_of o r)
   narrow = Narrow-rows o w r.first r.len (omega (rising.0, sized.ncases, sized.cases)) λ i u v.
@@ -479,15 +479,15 @@ mod _ (o o₁ o₂ g : Func) (on sum index : Reg) (r rr : Run) (w : Width) (by :
       → Follows o g on index ot ot r rr 0 (2 ^ 64 - 1) Sums learns inside_rows ρ
   follows ot ρ whole sums small l picked =
       let (w₁, p) = later whole in
-      let (room, same) = moved.1 w₁ in
-      rw (cases_later o₁ g rr p room, same, sums)
+      let (rom, same) = moved.1 w₁ in
+      rw (cases_later o₁ g rr p rom, same, sums)
         (target-moved w by (cases_of o r) (else_of ot) (number_of on ρ) narrow small ∙ picked)
 
   pub Wrapped-direct : (o' : Func) (h : ℕ)
       → (Whole o' → o' ≡ closed g h (Term.Switch index rr Otherwise.Stuck))
-      → Chooses o o' h on.id Otherwise.Stuck r 0 (2 ^ 64 - 1)
+      → Choses o o' h on.id Otherwise.Stuck r 0 (2 ^ 64 - 1)
   Wrapped-direct o' h at =
-      Chooses-direct o g on index Otherwise.Stuck Otherwise.Stuck r rr 0 (2 ^ 64 - 1) Sums learns
+      Choses-direct o g on index Otherwise.Stuck Otherwise.Stuck r rr 0 (2 ^ 64 - 1) Sums learns
         inside_rows o' h at
         λ ρ whole sums l picked. elim (dec_lt (number_of on ρ) (2 ^ bits (width w))) [
           | yes small ↦ follows Otherwise.Stuck ρ whole sums small l picked
@@ -502,11 +502,11 @@ mod _ (o o₁ o₂ g : Func) (on sum index : Reg) (r rr : Run) (w : Width) (by :
           → o₄ ≡ closed o₃ h (Term.Branch (against Cond.Ule on (2 ^ bits (width w) - 1)) inside to))
       → (o₅ ≡ opened o₄ inside.id)
       → (Whole o₆ → o₆ ≡ closed o₅ inside.id (Term.Switch index rr (Otherwise.Goto to)))
-      → Chooses o o₆ h on.id (Otherwise.Goto to) r 0 (2 ^ 64 - 1)
+      → Choses o o₆ h on.id (Otherwise.Goto to) r 0 (2 ^ 64 - 1)
   Wrapped-guarded o₃ o₄ o₅ o₆ h inside to label ended started last =
       let most = 2 ^ bits (width w) - 1 in
       let says = λ (ρ : Regs). tested_ule on most ρ (mask_word w) in
-      Chooses-guarded o g on index (Otherwise.Goto to) (Otherwise.Goto to) r rr 0 (2 ^ 64 - 1) Sums
+      Choses-guarded o g on index (Otherwise.Goto to) (Otherwise.Goto to) r rr 0 (2 ^ 64 - 1) Sums
         learns inside_rows o₃ o₄ o₅ o₆ h (against Cond.Ule on most) inside to label ended started
         last
         (λ ρ whole sums t.
@@ -528,7 +528,7 @@ pub Masked-guarded : (o g : Func) (on : Reg) (r : Run) (m : ℕ) (t : Test) (to 
     → (Whole o₄ → o₄ ≡ closed o₃ h (Term.Branch t inside to))
     → (o₅ ≡ opened o₄ inside.id)
     → (Whole o₆ → o₆ ≡ closed o₅ inside.id (Term.Switch on r Otherwise.Stuck))
-    → Chooses o o₆ h on.id (Otherwise.Goto to) r 0 (2 ^ 64 - 1)
+    → Choses o o₆ h on.id (Otherwise.Goto to) r 0 (2 ^ 64 - 1)
 Masked-guarded o g on r m t to sized rising some_rows near marks sifted o₃ o₄ o₅ o₆ h inside label
       ended started last =
     let cs = cases_of o r in
@@ -539,7 +539,7 @@ Masked-guarded o g on r m t to sized rising some_rows near marks sifted o₃ o�
       s (λ flat. absurd (true≢false flat))
       ∙ keys_marked o r m (number_of on ρ) (omega (rising.0, sized.ncases, sized.cases)) rising
           some_rows omega marks in
-    Chooses-guarded o g on on (Otherwise.Goto to) Otherwise.Stuck r r 0 (2 ^ 64 - 1) P sifted
+    Choses-guarded o g on on (Otherwise.Goto to) Otherwise.Stuck r r 0 (2 ^ 64 - 1) P sifted
       (λ whole. let p = (sifted.1.0 whole).1 in omega (rising.0, p.counts.3)) o₃ o₄ o₅ o₆ h t inside
       to label ended started last
       (λ ρ whole s yes l picked.

@@ -6,13 +6,13 @@
 use super::*;
 
 /// The base defines these by other terms than Lean does, so the bodies aren't compared.
-/// For those on Nat, base/TrOv.lean gives Lean's equations other proofs, which check against the base's definitions.
+/// For those on Nat, base/TrOv.lean gives Lean's equations other profs, which check against the base's definitions.
 const OTHER_BODY: [&str; 11] = ["Nat.add", "Nat.mul", "Nat.pow", "Nat.sub", "Nat.beq", "Nat.ble", "Nat.shiftLeft", "Nat.shiftRight", "Nat.div", "Nat.modCore", "Quot.rec"];
 
-pub fn on() -> bool { static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("TR_SIGS").is_some()); *ON }
+pub fn on() -> bol { static ON: std::sync::LazyLock<bol> = std::sync::LazyLock::new(|| std::env::var_os("TR_SIGS").is_some()); *ON }
 /// The items of the base that the dump has.
-pub fn roots() -> Vec<ItemId> {
-    let mask = |p: &[bool]| p.iter().enumerate().fold(0, |z, (k, &x)| z | (x as level::Mask) << k);
+pub fn rots() -> Vec<ItemId> {
+    let mask = |p: &[bol]| p.iter().enumerate().fold(0, |z, (k, &x)| z | (x as level::Mask) << k);
     let all = (0..env().decls.len() as Name).filter(|&c| env().decls[c as usize].is_some());
     all.flat_map(|c| base::rows(c).into_iter().map(move |r| level::item(c, mask(&r.pattern)))).collect()
 }
@@ -27,7 +27,7 @@ impl Tr {
         let m = self.cx.mark();
         let levels = level::level_params(item);
         // A part of the item applied to variables, and explicit binders for them.
-        let at = |t: &mut Tr, part: &'static str, takes: &[bool]| {
+        let at = |t: &mut Tr, part: &'static str, takes: &[bol]| {
             let (mut f, mut bs) = (t.own_global(item, part), vec![]);
             for (i, p) in sig.params.iter().enumerate() {
                 let (mut own, mut code) = ((p.mode, &p.name), (p.code_mode, &p.code));
@@ -62,12 +62,12 @@ impl Tr {
             let out = self.l.o.proj(it, "out");
             put("form", bs, result, out);
         }
-        if matches!(decl(c).kind, Kind::Def(..)) && !matches!(sig.res, Res::Proof(_)) && !OTHER_BODY.contains(&show(c).trim_end_matches(".nat")) {
+        if matches!(decl(c).kind, Kind::Def(..)) && !matches!(sig.res, Res::Prof(_)) && !OTHER_BODY.contains(&show(c).trim_end_matches(".nat")) {
             let (l, b) = (self.alev(r), self.body(c, ls, &xs, r, sig.res).0);
             let same = self.l.o.call("Path", &l, &[result, main, b]);
             let i = self.l.o.blank();
-            let proof = self.l.o.lam(i, main);
-            put("body", bs, same, proof);
+            let prof = self.l.o.lam(i, main);
+            put("body", bs, same, prof);
         }
         let t = self.cx.take(m);
         done.sig_needs = self.items_of(t);

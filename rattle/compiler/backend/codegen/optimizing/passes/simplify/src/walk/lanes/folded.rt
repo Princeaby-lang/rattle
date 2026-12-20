@@ -18,7 +18,7 @@ use mid::{BinOp, Cond, FloatCond, LaneOp, VectorOp};
 use support::word;
 
 /// The sum of two words, or their difference.
-fn combined(sum: bool, x: u64, y: u64) -> u64
+fn combined(sum: bol, x: u64, y: u64) -> u64
     ensures { result ≡ cond sum ((x + y) % 2 ^ 64) ((x + 2 ^ 64 - y) % 2 ^ 64) }
 {
     if sum {
@@ -29,7 +29,7 @@ fn combined(sum: bool, x: u64, y: u64) -> u64
 }
 
 /// The sum in each lane, or the difference, with no carry from lane to lane.
-fn each_lane(w: Width, sum: bool, a: u64, b: u64) -> u64
+fn each_lane(w: Width, sum: bol, a: u64, b: u64) -> u64
     ensures { EachLane w sum a b result }
 {
     let bits = word::bits(w);
@@ -70,7 +70,7 @@ fn equal_lanes(w: Width, a: u64, b: u64) -> u64
 }
 
 /// Whether no lane is an infinity or a NaN.
-fn are_finite(w: Width, word: u64) -> bool
+fn are_finite(w: Width, word: u64) -> bol
     ensures { T result → NoNans w word }
 {
     match w {
@@ -81,13 +81,13 @@ fn are_finite(w: Width, word: u64) -> bool
 }
 
 /// Whether the line turns a mask of no lane or of all lanes into its opposite.
-fn flips_mask(a: u64, b: u64) -> bool {
+fn flips_mask(a: u64, b: u64) -> bol {
     b == u64::MAX && (a == 0 || a == u64::MAX)
 }
 
 /// Whether an `Xor` of two known words folds. Before the last walk only a flip of a whole mask
-/// does, since `extremes` and `clamped` look for the others.
-fn folds_flip(stage: Stage, a: u64, b: u64) -> bool {
+/// does, since `extremes` and `clamped` lok for the others.
+fn folds_flip(stage: Stage, a: u64, b: u64) -> bol {
     stage == Stage::Last || flips_mask(a, b)
 }
 

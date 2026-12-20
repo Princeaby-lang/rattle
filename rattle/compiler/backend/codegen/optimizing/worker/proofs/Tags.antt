@@ -9,16 +9,16 @@ from RattleLanguage.Layout use Layout, extent_of, shape_from
 from RattleLanguage.Layout.Rules use
     Case, Extent, Plan, Slot, arrangement_of, at_offsets, best_plan, case_of, cases_from,
     has_no_values, last_best, place_fields, place_in_order, present, round_up, tag_size,
-    takes_no_room, with_no_tag, with_tag_in_front, with_tag_in_niche
+    takes_no_rom, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Shapes use Field, Shape, index_of_tag, is_number, variant_of_tag
 from RattleLanguage.Options use all, bind, only_if, pair_up
 from RattleLanguage.Syntax use Repr
 from RattleLanguage.Target use Endianness, Target, big_endian, little_endian
 from RattleLanguage.Value use byte, no_provenance, width
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?, get_or, length
 from native.Nat use zero-mod
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -48,11 +48,11 @@ pub after {ℓ κ} :
 after _ _ none _ _ = tt
 after _ _ (some a) it rest = rest a it
 
-pub if_kept {κ} : {A : Type 0} (P : A → Type κ) (b : Bool) {a : A} → P a → IfSome P (only_if b a)
+pub if_kept {κ} : {A : Type 0} (P : A → Type κ) (b : Bol) {a : A} → P a → IfSome P (only_if b a)
 if_kept _ true it = it
 if_kept _ false _ = tt
 
-pub either {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bool) {x y : A} → P x → P y → P (cond b x y)
+pub either {ℓ κ} : {A : Type ℓ} (P : A → Type κ) (b : Bol) {x y : A} → P x → P y → P (cond b x y)
 either _ true it _ = it
 either _ false _ it = it
 
@@ -136,14 +136,14 @@ mod _ (target : Target) (first : Case) (rest : List Case) (has_values : has_no_v
       let is_first : (with_no_tag target (first ∷ rest)).untagged ≡ some first.index = λ i.
         bind
           (get_elem?
-            (cond (has_values i && all takes_no_room first.extents) (present rest)
+            (cond (has_values i && all takes_no_rom first.extents) (present rest)
               (first ∷ present rest))
             0)
           λ (case : Case). some case.index in
       by_untagged (first ∷ rest) (with_no_tag target (first ∷ rest))
         (subst (IsBelow (length (first ∷ rest))) (sym is_first) numbered.0)
 
-  by_host : {fits : Case → Bool} {plan : Case → Plan} (whole : Option Plan)
+  by_host : {fits : Case → Bol} {plan : Case → Plan} (whole : Option Plan)
       → bind
           (last_best (λ (case : Case). case.size) (first ∷ rest))
           (λ host. only_if (fits host) (plan host))
@@ -167,7 +167,7 @@ mod _ (target : Target) (first : Case) (rest : List Case) (has_values : has_no_v
   in_best =
       let cases = first ∷ rest in
       let plain = with_tag_in_front target cases (tag_size target cases) in
-      let or_plain : (is_better : Plan → Bool) (other : Option Plan)
+      let or_plain : (is_better : Plan → Bol) (other : Option Plan)
           → IfSome (ReadsZero cases) other
           → ReadsZero cases (elim other as (λ _. Plan) [
             | some it ↦ cond (is_better it) it plain

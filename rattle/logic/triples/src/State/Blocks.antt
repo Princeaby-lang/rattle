@@ -17,8 +17,8 @@ from RattleMemory.Memory use
 from RattleTriples.Memory {𝓁} use
     BlockState, Machine, ThreadLocal, address_at, freed, in_use, unmade
 from RattleTriples.State.Bytes {𝓁} use Shapes
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       given ((t : ThreadId) → Complete labels t (lists t))
         (M.locals.owns λ t _ _. some (half whole, lists t))
 
-abbrev pub occupies : Option Block → (address : ℕ) → Bool
+abbrev pub occupies : Option Block → (address : ℕ) → Bol
 occupies none _ = false
 occupies (some it) a = has_address it a
 
@@ -84,7 +84,7 @@ InUse s a = (b : BlockId) × (occupies (s b) a ≡ true)
 abbrev pub AreApart : Shapes → Type 0
 AreApart s = (i j a : ℕ) → occupies (s i) a ≡ true → occupies (s j) a ≡ true → i ≡ j
 
-abbrev pub is_exposed : Option Block → Bool
+abbrev pub is_exposed : Option Block → Bol
 is_exposed none = false
 is_exposed (some it) = it.exposed
 
@@ -98,7 +98,7 @@ label_of none = none
 label_of (some it) = label_by it.kind it.addresses
 
 -- Until a block exists, the machine has the cells of all its accesses.
-abbrev pub unborn_piece : Option Block → Piece Bool
+abbrev pub unborn_piece : Option Block → Piece Bol
 unborn_piece none = some (whole, false)
 unborn_piece (some _) = none
 
@@ -110,7 +110,7 @@ block_piece none = some (whole, unmade)
 block_piece (some it) = some (half whole, description it)
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
-  abbrev pub exposures_state : (BlockId → Bool) → Assertion
+  abbrev pub exposures_state : (BlockId → Bol) → Assertion
   exposures_state flag =
       exists
         λ (f : BlockId → Share). M.exposures.owns λ b _ _. some (cond (flag b) (f b) whole, flag b)

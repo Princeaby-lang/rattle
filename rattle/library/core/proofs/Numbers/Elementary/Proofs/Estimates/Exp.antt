@@ -4,13 +4,13 @@
 -- The errors of the exponential, and of the hyperbolic functions that come from it.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ◌%◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Polynomials use is_within
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Basics use of_abs, to_abs
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Estimates.Operations use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Polynomials use is_within
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Basics use of_abs, to_abs
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Estimates.Operations use
     Fits, Is, difference, fitted, fused, literal, product, quotient, sum, tiny
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use exp2-power, lifted
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use powers-mul, whole_sub
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use steps
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use exp2-power, lifted
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use powers-mul, whole_sub
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use steps
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use one-≤-cosh, tanh-mul-cosh
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_2_near
@@ -22,9 +22,9 @@ from Rattle.core.specs.Numbers.Elementary.Functions use cosh, exp2, ln_2, sinh, 
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
 from RattleFloats.Ieee use Float
-from RattleFloats.Proofs.ErrorFree use Good, canonicalize_finite, mul_add_good, twice_exact
-from RattleFloats.Proofs.Patterns use of_bits_power, shifted
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, ℝ_algebra
+from RattleFloats.Profs.ErrorFree use God, canonicalize_finite, mul_add_god, twice_exact
+from RattleFloats.Profs.Patterns use of_bits_power, shifted
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, ℝ_algebra
 from RattleFloats.Rounds use bit
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
@@ -68,7 +68,7 @@ back = literal (Q.neg (0x162e42fefa39ef // (2 ^ 53))) ((tt, tt), tt, tt)
 
 record Count (x : Float) (v : ℝ) : Type 1 where
   k : ℝ
-  number : Good (It.shifted x)
+  number : God (It.shifted x)
   twos : Is (It.twos x) k
   scale : Is (It.parts x).0 (exp2 k)
   near : k - v * rat rate ≤± ½
@@ -76,8 +76,8 @@ record Count (x : Float) (v : ℝ) : Type 1 where
 
 count : {x : Float} {v : ℝ} → Is x v → v ≤± whole 200 → Count x v
 count {x} {v} X range =
-    let numbers : Good It.rate
-        × Good It.shift
+    let numbers : God It.rate
+        × God It.shift
         × (Q.◌≤◌ (val It.rate) rate × Q.◌≤◌ rate (val It.rate))
         × (Q.◌≤◌ (val It.shift) (nat 6755399441056767)
             × Q.◌≤◌ (nat 6755399441056767) (val It.shift)) =
@@ -90,11 +90,11 @@ count {x} {v} X range =
       & Rat.multiple (val x) same
       & numbers.3
       & steps.0 in
-    let (good, value) =
-      mul_add_good x _ _ X.good numbers.0 numbers.1
+    let (god, value) =
+      mul_add_god x _ _ X.god numbers.0 numbers.1
         (to_abs _ _ (Rat.lin known (reify atom) unfold follows in tt)) in
     let (n, fields, close) =
-      shifted _ 1074 _ good.1 value omega (Rat.lin known (reify atom) unfold follows in tt)
+      shifted _ 1074 _ god.1 value omega (Rat.lin known (reify atom) unfold follows in tt)
         (Rat.lin known (reify atom) unfold follows in tt) in
     let facts = known & fields.3.0 & Rat.multiple (nat n) steps.0 & of_abs _ _ close in
     let ends =
@@ -104,7 +104,7 @@ count {x} {v} X range =
     let k = Q.◌-◌ (nat e) (nat 1023) in
     let all = facts & (ap nat {x = n} (omega only ends) ∙ nat-add e 6755399441055744) in
     let (Twos, is) =
-      whole_sub _ _ e 1023 good numbers.1 (Rat.lin all (reify atom) unfold follows in tt)
+      whole_sub _ _ e 1023 god numbers.1 (Rat.lin all (reify atom) unfold follows in tt)
         (omega only ends) omega in
     let (Power, power) = of_bits_power e (omega only ends) (omega only ends) in
     let spelled : (It.parts x).0 ≡ lit (N.◌*◌ e (2 ^ 52)) =
@@ -122,11 +122,11 @@ count {x} {v} X range =
     let parts = of_≡ (rat-sub (nat e) (nat 1023)) in
     record {
       k = rat k;
-      number = good;
-      twos = record { good = Twos; value = ap rat is };
+      number = god;
+      twos = record { god = Twos; value = ap rat is };
       scale =
           subst (λ y. Is y (exp2 (rat k))) (sym spelled)
-            (record { good = Power; value = sym scale });
+            (record { god = Power; value = sym scale });
       near =
           lin
             (lifted k (Q.◌*◌ (val x) rate) (1 // 2)
@@ -184,7 +184,7 @@ growth {r} m R range =
 record Parts (x : Float) (v : ℝ) : Type 1 where
   s : ℝ
   p : ℝ
-  number : Good (It.shifted x)
+  number : God (It.shifted x)
   scale : Is (It.parts x).0 s
   part : Is (It.parts x).1 p
   sizes :
@@ -292,7 +292,7 @@ parts {v} X range =
 
 -- ---- The two exponentials
 
-pub has_count : {x : Float} {v : ℝ} → Is x v → v ≤± whole 200 → Good (It.shifted x)
+pub has_count : {x : Float} {v : ℝ} → Is x v → v ≤± whole 200 → God (It.shifted x)
 has_count X range = (count X range).number
 
 pub exp_near : {x : Float} {v : ℝ}
@@ -384,13 +384,13 @@ sinh_near {v} X range =
 pub doubled : {x : Float} {v : ℝ} → Is x v → v ≤± whole 100 → Is (Ops.◌+◌ x x) (v + v)
 doubled {x} X range =
     let facts = range & of_≡ X.value in
-    let (good, value) = twice_exact x X.good (
+    let (god, value) = twice_exact x X.god (
       to_abs _ _ (
         Rat.lin
           (rat_reflects (val x) (nat 100) (lin facts (reify atom) unfold follows in tt)
             & rat_reflects (Q.neg (nat 100)) (val x) (lin facts (reify atom) unfold follows in tt))
           (reify atom) unfold follows in tt)) in
-    record { good = good; value = ap rat value ∙ rat-add _ _ ∙ ap₂ ◌+◌ X.value X.value }
+    record { god = god; value = ap rat value ∙ rat-add _ _ ∙ ap₂ ◌+◌ X.value X.value }
 
 pub tanh_near : {x : Float} {v : ℝ}
     → Is x v

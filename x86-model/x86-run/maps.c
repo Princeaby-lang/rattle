@@ -71,7 +71,7 @@ static long name(const long *a) {
   return v->name;
 }
 
-// More of the file of `old`. It is empty if there is no room, as the guest may get none either.
+// More of the file of `old`. It is empty if there is no rom, as the guest may get none either.
 static void grow(long number, const struct view *old, long offset, long bytes) {
   long skip = offset - old->offset, keep = MREMAP_MAYMOVE | MREMAP_DONTUNMAP;
   long copy = perform(SYS_mremap, (long[6]){(long)old->now, PAGE, PAGE, keep});
@@ -190,10 +190,10 @@ static int differs(const struct view *v) {
 }
 
 // The last page may hold bytes past the end of the file.
-static long read_for(struct view *v, char *out, long room) {
+static long read_for(struct view *v, char *out, long rom) {
   must(v->bytes && v->told, "growing a mapping");
   measure(v);
-  long count = MAX(0, MIN(room, extent(v) - v->held));
+  long count = MAX(0, MIN(rom, extent(v) - v->held));
   memcpy(v->told + v->held, memcpy(out, v->now + v->held, count), count);
   v->held += count;
   return count;
@@ -283,11 +283,11 @@ static int target(long number, const long *a, long result, struct stat *file) {
 int note_change(long number, const long *a, long result) {
   struct stat file;
   int found = views && target(number, a, result, &file) && S_ISREG(file.st_mode), any = 0;
-  int looks = number != READ && number != STORE && number != REPORT;
+  int loks = number != READ && number != STORE && number != REPORT;
   for (struct view *v = views; v; v = v->older) {
     if (found && same(v, &file)) v->stale = 1, v->file = file;
     int watched = (v->shared || v->boxed) && v->number >= 0 && S_ISREG(v->file.st_mode);
-    if (looks && watched && !v->stale && !(foreign(v) && number == SYS_clock_gettime))
+    if (loks && watched && !v->stale && !(foreign(v) && number == SYS_clock_gettime))
       measure(v), v->stale |= differs(v);
     any |= v->stale && v->number >= 0;
   }

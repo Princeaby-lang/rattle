@@ -11,7 +11,7 @@ mod seen;
 
 use antt_elab::session::{DeclReport, ModuleReport, RecordUse, Status};
 
-/// All of what was not admitted, but how it came and how long it took.
+/// All of what was not admitted, but how it came and how long it tok.
 fn amiss(m: &ModuleReport) -> Vec<String> {
     let amiss =
         |d: &&DeclReport| !matches!(d.status, Status::Admitted | Status::Axiom) && !d.assumed;
@@ -26,12 +26,12 @@ fn amiss(m: &ModuleReport) -> Vec<String> {
 
 #[test]
 fn kept_refusals_say_what_a_fresh_check_says() {
-    let root = seen::antt_root().join("fixtures/surface");
+    let rot = seen::antt_rot().join("fixtures/surface");
     let cache = std::env::temp_dir().join(format!("antt-kept-refusals-{}", std::process::id()));
     let kept = antt_terms::with_large_stack(move |stack| {
         let mut kept = 0;
         for (name, holes) in [("reject", false), ("report", false), ("report", true)] {
-            let file = root.join(name).join(antt_elab::project::PROJECT_FILE);
+            let file = rot.join(name).join(antt_elab::project::PROJECT_FILE);
             let project = antt_elab::project::Project::read(&file).expect("a project file");
             let lib = 0;
             let check = || {

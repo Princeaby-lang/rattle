@@ -17,13 +17,13 @@ from Rattle.mid.specs.TheConstants use BLOCKS, INSTS, LISTS, REGS
 from Rattle.mid.types use
     Addr, Base, Block-Type as Block, Func, Index, Inst, Operand, Otherwise, Reg-Type as Reg, Term,
     Test-Type as Test
-from RattleLemmas.Proofs.Tests use Passes-ltb, le_of_Passes-not-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use Passes-ltb, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     drop, get_elem?, get_or, get_or-drop, get_or-take, length, length-append, length-map,
     length-take, take
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use Option, Option as Maybe, none, some
@@ -46,7 +46,7 @@ InstFits f x =
     × Below f.nregs (line_writes (line_of f x))
 
 -- with Some true, the line fits
-abbrev pub CommonFits : Func → Inst → Maybe Bool → Type 0
+abbrev pub CommonFits : Func → Inst → Maybe Bol → Type 0
 CommonFits f x Maybe.none = Unit {0}
 CommonFits f x (Maybe.some b) = Passes b → InstFits f x
 
@@ -57,7 +57,7 @@ abbrev pub EndFits : Func → Term → Type 0
 EndFits f t = TermRuns f t × EdgesGo f t × Below f.nregs (end_regs (end_of f t))
 
 -- with Some true, the end fits
-abbrev pub CommonEndFits : Func → Term → Maybe Bool → Type 0
+abbrev pub CommonEndFits : Func → Term → Maybe Bol → Type 0
 CommonEndFits f t Maybe.none = Unit {0}
 CommonEndFits f t (Maybe.some b) = Passes b → EndFits f t
 
@@ -74,7 +74,7 @@ mod _ {A : Type 0} where
   unsome d (some x) = x
   unsome d none = d
 
-  abbrev option_is_some : Option A → Bool
+  abbrev option_is_some : Option A → Bol
   option_is_some (some x) = true
   option_is_some none = false
 
@@ -123,7 +123,7 @@ pub target_row : (xs : List Case) (o : Option ℕ) (x l : ℕ)
 target_row [] o x l e = inr e
 target_row (c ∷ cs) o x l e = by (eqb c.key x) refl (target_row cs o x l)
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → eqb c.key x ≡ b
         → (target (map (λ (c : Case). (c.key, c.to.id)) cs) o x ≡ some l
             → ((i : ℕ) × (i < length cs) × (l ≡ (get_or cs i no_case).to.id)) ⊎ (o ≡ some l))
@@ -134,14 +134,14 @@ target_row (c ∷ cs) o x l e = by (eqb c.key x) refl (target_row cs o x l)
 pick_yes : (n m a b : ℕ) → n < m → cond (ltb n m) a b ≡ a
 pick_yes n m a b h = by (ltb n m) (Passes-ltb n m h)
   where
-    by : (t : Bool) → Passes t → cond t a b ≡ a
+    by : (t : Bol) → Passes t → cond t a b ≡ a
     by true x = refl
     by false x = absurd x
 
 pick_no : (n m a b : ℕ) → m ≤ n → cond (ltb n m) a b ≡ b
 pick_no n m a b h = by (ltb n m) λ t. omega (h, lt_of_Passes-ltb n m t)
   where
-    by : (t : Bool) → ¬ (Passes t) → cond t a b ≡ b
+    by : (t : Bol) → ¬ (Passes t) → cond t a b ≡ b
     by true x = absurd (x tt)
     by false x = refl
 

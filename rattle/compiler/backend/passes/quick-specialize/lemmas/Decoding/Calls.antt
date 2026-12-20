@@ -40,18 +40,18 @@ from Rattle.specializer_rules.specs.Moves use Names
 from RattleDenotation.Context use Context
 from RattleDenotation.Expressions use Locals, impl_of, method_of, read_known
 from RattleLanguage.Options use is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, from_args, instantiate, lookup, witness_of
+    Concrete, Declarations, Environment, from_args, instantiate, lokup, witness_of
 from RattleLanguage.Value use Callee
 from RattleLists.Cases use test_of
 from RattleLists.Elements use at_end, front_or_end, is_below, mapped_at
 from RattleLists.Members use in_front_or_last, last_is_in
 use RattleSpecializer.Code as Theory
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, length-map
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -81,7 +81,7 @@ method_alike declarations (witness_of id arguments) _ index _ _ found =
       bind_found (instantiate declarations impl.generics (from_args arguments)) _ first in
     let (entry, listed, third) = bind_found (get_elem? impl.methods index) _ second in
     let (_, made, is) = bind_found (method_by declarations environment entry) _ third in
-    let (_, picked, is_own) = bind_found (traverse (lookup environment) entry.1) _ made in
+    let (_, picked, is_own) = bind_found (traverse (lokup environment) entry.1) _ made in
     (impl, declared,
       λ same.
         (rw (declared, started, listed, picked, same) (rw (← some-injective _ _ is_own) at is),
@@ -95,7 +95,7 @@ resolves : (context : Context) (name : Mir.FunctionRef) (callee : Callee)
 resolves context (Mir.function _ arguments) _ found =
     (λ _. refl, inl (rw (same_arguments context (λ _. none) arguments) found))
 resolves context (Mir.method (Mir.known own) trait index arguments) callee found =
-    let (witness, has, later) = bind_found (lookup context.environment own) _ found in
+    let (witness, has, later) = bind_found (lokup context.environment own) _ found in
     let (more, are_known, is) =
       bind_found (traverse (known context.declarations context.environment) arguments) _ later in
     let (impl, declared, if_same, if_other) =
@@ -110,11 +110,11 @@ resolves _ _ callee never = absurd (none-ne-some callee never)
 
 -- ## The term of a callee
 
-abbrev pub scope_for : Declarations → (is_closed : Bool) → List Concrete → Scope
+abbrev pub scope_for : Declarations → (is_closed : Bol) → List Concrete → Scope
 scope_for declarations is_closed arguments =
     cond is_closed closed (scope_at declarations declarations.limits.max_type_depth arguments)
 
-pub record StandsFor (declarations : Declarations) (terms : Terms) (is_closed : Bool) (term : ℕ)
+pub record StandsFor (declarations : Declarations) (terms : Terms) (is_closed : Bol) (term : ℕ)
     (name : Mir.FunctionRef) : Type 0 where
   pub kind : HasKind (graph_of terms) term λ kind. is_callee kind ≡ true
   pub given : is_closed ≡ true → IsFunction (graph_of terms) term
@@ -128,7 +128,7 @@ pub record StandsFor (declarations : Declarations) (terms : Terms) (is_closed : 
       → meant (scope_for declarations is_closed arguments) (graph_of terms) term
         ≡ called (callee_in declarations environment name)
 
-pub found_callee : {a b c : Terms} (name : Mir.FunctionRef) (is_closed : Bool) (term value : ℕ)
+pub found_callee : {a b c : Terms} (name : Mir.FunctionRef) (is_closed : Bol) (term value : ℕ)
     → Steps a b (λ declarations.
       MeansOwn declarations b term
         (λ _ environment. called (callee_in declarations environment name))
@@ -156,7 +156,7 @@ found_callee {a} {c = c} name is_closed term value first second (same, own) is_f
               ∙ is);
 }
   where
-    by_kind : (declarations : Declarations) (test : Bool)
+    by_kind : (declarations : Declarations) (test : Bol)
         → IsResolved declarations (graph_of c) test term value
         → IsCallee c term
         → bound_by (graph_of c) 0 ≡ some []
@@ -190,7 +190,7 @@ mod _ (b : Builder) (d : Decoder) (callee : ℕ) where
   abbrev pub with_site : Decoder
   with_site = record d {
     mentioned = d.mentioned ++ [ callee ];
-    sites = d.sites ++ [ (length d.mentioned, d.loops) ];
+    sites = d.sites ++ [ (length d.mentioned, d.lops) ];
   }
 
   pub adds_site : {declarations : Declarations} {site : ℕ}
@@ -209,7 +209,7 @@ mod _ (b : Builder) (d : Decoder) (callee : ℕ) where
         sleeps = λ p. p;
         asks = λ p. p;
         mentioned = mentioned;
-        sites = record { more = [ (length d.mentioned, d.loops) ]; is = refl };
+        sites = record { more = [ (length d.mentioned, d.lops) ]; is = refl };
         types = λ _ p. p;
         late = λ _ p. p;
       } in
@@ -218,7 +218,7 @@ mod _ (b : Builder) (d : Decoder) (callee : ℕ) where
         orderly = record {
           sound = orderly.sound;
           dated = orderly.dated;
-          floor = orderly.floor;
+          flor = orderly.flor;
           first_list = orderly.first_list;
           are_open = orderly.are_open;
           inside = (orderly.inside.0,
@@ -236,24 +236,24 @@ mod _ (b : Builder) (d : Decoder) (callee : ℕ) where
                 | inl was ↦ orderly.callees is_closed term was
                 | inr last ↦ rw last (given is_closed)
               ];
-          sites = λ index position loops late found. elim (front_or_end d.sites _ index found) [
+          sites = λ index position lops late found. elim (front_or_end d.sites _ index found) [
             | inl was ↦
-                let (term, there, is) = orderly.sites index position loops late was in
+                let (term, there, is) = orderly.sites index position lops late was in
                 (term, still_at mentioned position there, is)
             | inr (_, same) ↦
                 let is : position ≡ length d.mentioned = sym λ i. (same i).0 in
                 (callee, rw is (at_end d.mentioned callee), λ _. kind)
           ];
           started =
-              omega only (orderly.started, length-append d.sites [ (length d.mentioned, d.loops) ]);
+              omega only (orderly.started, length-append d.sites [ (length d.mentioned, d.lops) ]);
           covered = λ position term found. elim (front_or_end d.mentioned callee position found) [
             | inl was ↦ elim (orderly.covered position term was) [
-              | inl (index, loops, late, there) ↦
-                  inl (index, loops, late, still_at notes.sites index there)
+              | inl (index, lops, late, there) ↦
+                  inl (index, lops, late, still_at notes.sites index there)
               | inr own ↦ inr own
             ]
-            | inr (place, _) ↦ inl (length d.sites, d.loops, orderly.started,
-                rw place (at_end d.sites (length d.mentioned, d.loops)))
+            | inr (place, _) ↦ inl (length d.sites, d.lops, orderly.started,
+                rw place (at_end d.sites (length d.mentioned, d.lops)))
           ];
         };
         advances = advances_itself b 0;
@@ -278,7 +278,7 @@ calls_itself _ _ _ _ (head, found, kind) means =
     rw (found, is_no_wrapper head.kind kind, means) refl
 
 in_scope :
-    (declarations : Declarations) (is_closed : Bool) (scope : Scope) (arguments : List Concrete)
+    (declarations : Declarations) (is_closed : Bol) (scope : Scope) (arguments : List Concrete)
     → cond is_closed
         ((scope ≡ closed) × (arguments ≡ []))
         (scope ≡ scope_at declarations declarations.limits.max_type_depth arguments)

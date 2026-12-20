@@ -30,20 +30,20 @@ impl Trust {
 }
 
 /// Whether it is a future or a returned `impl Trait` of this item's crate.
-pub fn is_hidden_in(items: &Items, item: &Item, head: Head) -> bool {
+pub fn is_hidden_in(items: &Items, item: &Item, head: Head) -> bol {
     if let Head::Named(id) = head {
         return matches!(items.find(id), Some(named) if is_hidden(named) && named.krate() == item.krate());
     }
     matches!(head, Head::AsyncBlock(_))
 }
 
-fn is_hidden(item: &Item) -> bool {
+fn is_hidden(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Type(it) if matches!(it.origin(), Origin::Coroutine(_) | Origin::Opaque(_)))
 }
 
 impl Solver<'_> {
     /// A returned type that promises the marker has an impl of it.
-    pub(crate) fn trusts(&self, marker: ItemId, head: Head) -> bool {
+    pub(crate) fn trusts(&self, marker: ItemId, head: Head) -> bol {
         match (self.trust, head) {
             (Trust::Nothing, _) => false,
             (_, Head::Parameter(_) | Head::Part(_)) => self.trust == Trust::Parameters,

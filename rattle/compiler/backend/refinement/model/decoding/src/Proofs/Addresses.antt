@@ -7,8 +7,8 @@ from RattleLists.Cases use by_test
 from RattleX86Decoding.Addresses use
     ReadsAddress, address_of, address_parts, decoder_state, displacement_parser, has_no_base
 from RattleX86Decoding.Heads use IsOrdinary, IsPlain
-from RattleX86Decoding.Proofs.Decoding use decoder_monad
-from RattleX86Words.Proofs.Words use mul-one
+from RattleX86Decoding.Profs.Decoding use decoder_monad
+from RattleX86Words.Profs.Words use mul-one
 from X86.Base.Bits use Bits, Byte
 from X86.Config.Config use CpuModel
 use X86.Decode.DecodeM
@@ -16,13 +16,13 @@ from X86.Decode.DecodeM use
     DecodeM, DecodeState, ModrmAddress, PrefixField, TupleType, TupleType-unscaled, eqPrefixField,
     mem, modrmAddress32
 from X86.Decode.Head use Head, modOf, rmOf
-from X86.Init use Bool, List, Option, eqNat, false, none, refl, some, true, ◌!=◌, ◌==◌, ◌∷◌, ◌≡◌
-from X86.Proofs.Encode.Feed use Parser-feed, Parser-feed_bind
+from X86.Init use Bol, List, Option, eqNat, false, none, refl, some, true, ◌!=◌, ◌==◌, ◌∷◌, ◌≡◌
+from X86.Profs.Encode.Feed use Parser-feed, Parser-feed_bind
 from X86.Std.List use filter
 from native.Nat use add-zero
 
 -- EVEX scales a displacement of one byte, which this leaves out.
-mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (plain : IsPlain head)
+mod _ (cpu : CpuModel) (has_apx : Bol) (head : Head) (modrm : Byte) (plain : IsPlain head)
     (tuple : TupleType) (is_unscaled : (modOf modrm == 1) ≡ true → tuple ≡ TupleType-unscaled) where
   unfolding decoder_monad
 
@@ -38,7 +38,7 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (plain : Is
       → Parser-feed (action (state none unused)) bytes ≡ some ((value, state none unused), rest)
 
   takes_displacement :
-      (no_base : Bool) (bytes : List Byte) {displacement : Bits 64} {rest : List Byte}
+      (no_base : Bol) (bytes : List Byte) {displacement : Bits 64} {rest : List Byte}
       → Parser-feed (displacement_parser (modOf modrm) no_base) bytes ≡ some (displacement, rest)
       → Takes (DecodeM.displacement no_base 32) bytes displacement rest
   unfolding DecodeM.displacement DecodeM.operandBytes
@@ -90,7 +90,7 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (plain : Is
 
 -- ## Without EVEX
 
-mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (ordinary : IsOrdinary head)
+mod _ (cpu : CpuModel) (has_apx : Bol) (head : Head) (modrm : Byte) (ordinary : IsOrdinary head)
     (is_memory : (modOf modrm == 3) ≡ false) (unused : List PrefixField) where
   abbrev Reads : List Byte → ModrmAddress → (rest : List Byte) → Type 0
   Reads bytes parts =

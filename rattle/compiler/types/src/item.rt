@@ -187,7 +187,7 @@ impl Item {
     }
 
     /// The same as `==`, but at once for a clone.
-    pub fn is_same(&self, other: &Item) -> bool {
+    pub fn is_same(&self, other: &Item) -> bol {
         Arc::ptr_eq(&self.shared, &other.shared) || *self == *other
     }
 
@@ -208,23 +208,23 @@ impl Item {
     }
 
     /// Whether it is the item `name` inside `parent`, and not another with that id.
-    pub fn is_child(&self, parent: ItemId, name: &str) -> bool {
+    pub fn is_child(&self, parent: ItemId, name: &str) -> bol {
         self.id() == parent.child(name) && self.name() == name
     }
 
-    pub fn is_test_with_result(&self) -> bool {
+    pub fn is_test_with_result(&self) -> bol {
         matches!(self.kind(), ItemKind::Function(it) if it.is_test_with_result)
     }
 
     /// Whether its result is turned into an exit status. That holds of `main`, and of a test that has one.
     #[inline]
-    pub fn is_entry_point(&self) -> bool {
+    pub fn is_entry_point(&self) -> bol {
         let ItemKind::Function(it) = self.kind() else {
             return false;
         };
         it.is_test_with_result
             || (self.path().as_str().ends_with("::main")
-                && self.id() == ItemId::root(self.krate()).child("main")
+                && self.id() == ItemId::rot(self.krate()).child("main")
                 && !it.is_async()
                 && self.own_table().children_at(it.ty()).len() == 1)
     }
@@ -262,11 +262,11 @@ impl Item {
         &self.shared.header.kind
     }
 
-    pub fn is_foreign_function(&self) -> bool {
+    pub fn is_foreign_function(&self) -> bol {
         matches!(self.kind(), ItemKind::Function(it) if it.is_foreign())
     }
 
-    pub fn is_in_library(&self) -> bool {
+    pub fn is_in_library(&self) -> bol {
         matches!(self.krate(), "alloc" | "core" | "std")
     }
 
@@ -280,11 +280,11 @@ impl Item {
         }
     }
 
-    pub fn is_upcast(&self) -> bool {
+    pub fn is_upcast(&self) -> bol {
         matches!(self.kind(), ItemKind::Function(it) if matches!(it.implementation(), Implementation::Upcast))
     }
 
-    pub fn is_public(&self) -> bool {
+    pub fn is_public(&self) -> bol {
         self.shared.header.visibility == Visibility::Public
     }
 
@@ -314,7 +314,7 @@ impl Item {
         }
     }
 
-    pub fn is_named_impl(&self) -> bool
+    pub fn is_named_impl(&self) -> bol
         ensures { IsTrue result → sort_of self.now.kind ≡ Sort.Impl }
     {
         !self.namesakes().is_empty()
@@ -323,7 +323,7 @@ impl Item {
     /// Whether importing this named impl overrides the default. One for a bare parameter would
     /// override every default, even in its own bounds. And a type's default impls keep to each other,
     /// so `inside` is the type of the default impl that is asking, if any.
-    pub fn overrides_default(&self, inside: Option<Head>) -> bool {
+    pub fn overrides_default(&self, inside: Option<Head>) -> bol {
         match self.self_head() {
             None | Some(Head::Parameter(_)) => false,
             head => head != inside,
@@ -341,18 +341,18 @@ impl Item {
     }
 
     /// Whether it is the dialect's `impl dyn Trait`, whose type is kept as a shared reference.
-    pub fn is_impl_for_dyn(&self) -> bool {
+    pub fn is_impl_for_dyn(&self) -> bol {
         matches!(self.kind(), ItemKind::Impl(it) if it.unsized_trait.is_some())
             && self.has_dyn_in_self()
     }
 
     /// Whether it is an impl that a body has for calling a pointer to a `dyn`. No other derived impl names one.
-    pub fn is_dyn_call(&self) -> bool {
+    pub fn is_dyn_call(&self) -> bol {
         matches!(self.kind(), ItemKind::Impl(it) if it.origin() == Origin::Derived && it.implements.is_some())
             && self.has_dyn_in_self()
     }
 
-    fn has_dyn_in_self(&self) -> bool {
+    fn has_dyn_in_self(&self) -> bol {
         let ItemKind::Impl(it) = self.kind() else {
             return false;
         };
@@ -361,7 +361,7 @@ impl Item {
     }
 
     /// Whether it is a trait that may have named impls.
-    pub fn takes_named_impls(&self) -> bool {
+    pub fn takes_named_impls(&self) -> bol {
         match (self.kind(), self.lang()) {
             (ItemKind::Trait(_), Some(lang)) => lang.takes_named_impls(),
             (ItemKind::Trait(it), None) => !it.is_unsafe(),
@@ -429,7 +429,7 @@ impl Item {
     }
 
     /// Whether it is in an `extern "Rattle"` block, so that a later crate defines it.
-    pub fn is_linked(&self) -> bool {
+    pub fn is_linked(&self) -> bol {
         match self.kind() {
             ItemKind::Function(it) => matches!(it.implementation(), Implementation::Linked),
             _ => self.is_linked_type(),
@@ -437,7 +437,7 @@ impl Item {
     }
 
     /// The same, for just a type. It is an empty struct, and the later crate defines only what it owns.
-    pub fn is_linked_type(&self) -> bool {
+    pub fn is_linked_type(&self) -> bol {
         matches!(self.kind(), ItemKind::Type(_))
             && self.stage() != 0
             && self.stage().trailing_zeros() >= u32::BITS
@@ -670,7 +670,7 @@ pub enum Initializer {
     Forwarded(ItemId, u32),
     /// The bits that the interpreter found, for this target.
     Computed(WideBits),
-    /// Each use runs its body, since a proof can't read its value from a static.
+    /// Each use runs its body, since a prof can't read its value from a static.
     AtEachUse,
 }
 
@@ -825,7 +825,7 @@ impl Encode for Generics {
     }
 }
 
-/// Those of a trait's ghost members that a `dyn`, or a bound on a generic member, would have to choose.
+/// Those of a trait's ghost members that a `dyn`, or a bound on a generic member, would have to chose.
 #[derive(Clone, Copy, PartialEq)]
 pub enum GhostMembers {
     Absent,
@@ -858,10 +858,10 @@ impl Encode for GhostMembers {
 
 #[derive(Clone, Drop, PartialEq)]
 pub struct Trait {
-    is_marker: bool,
-    is_unsafe: bool,
+    is_marker: bol,
+    is_unsafe: bol,
     ghosts: GhostMembers,
-    has_contracts: bool,
+    has_contracts: bol,
     parts: List<Part>,
     methods: List<ItemId>,
     constants: List<ItemId>,
@@ -890,10 +890,10 @@ impl Encode for Trait {
     #[total]
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         Ok(Trait {
-            is_marker: bool::decode(input)?,
-            is_unsafe: bool::decode(input)?,
+            is_marker: bol::decode(input)?,
+            is_unsafe: bol::decode(input)?,
             ghosts: GhostMembers::decode(input)?,
-            has_contracts: bool::decode(input)?,
+            has_contracts: bol::decode(input)?,
             parts: List::decode(input)?,
             methods: List::decode(input)?,
             constants: List::decode(input)?,

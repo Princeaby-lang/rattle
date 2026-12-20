@@ -22,13 +22,13 @@ from Rattle.o3_tracking.specs.Activation use setting, the_start
 from Rattle.o3_tracking.specs.Homes use
     address_of, in_pieces, is_for_open, is_overlaid, spot_of, unread
 from Rattle.o3_tracking.specs.Known use
-    IsInCallers, IsSettled, IsUnshared, Known, Run, Scope, base, covers, is_home_of, result_room,
-    room_of, types
+    IsInCallers, IsSettled, IsUnshared, Known, Run, Scope, base, covers, is_home_of, result_rom,
+    rom_of, types
 from Rattle.o3_tracking.specs.Within use IsTemporary
 from Rattle.to_mid.specs.Internal.Control.Overlays use IsSpot, LiesAt, Overlays, start_of
 from Rattle.to_mid.specs.Internal.Locals use IsWithin, at_base
 from Rattle.to_mid.specs.Internal.Slots use
-    Fixed, cedes_in, fixed, is_bare_in, is_hidden_in, is_lent_in, is_rooted_in, is_shared_in,
+    Fixed, cedes_in, fixed, is_bare_in, is_hidden_in, is_lent_in, is_roted_in, is_shared_in,
     is_unread, mirror_in, stays_in
 from Rattle.to_mid.specs.Internal.Statements use Fits, origin, place_of
 from Rattle.to_mid.specs.Lemmas.Control.Housing use IsMoved, fits_housing
@@ -42,12 +42,12 @@ from Rattle.to_mid.types use
 from Rattle.x64_refinement.specs.Convention use by_address, padded
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use end_of, in_range, range
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use ltb
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, length-map
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -65,7 +65,7 @@ zoned_with_table it _ _ table n is_free zoned = record {
   is_unshared = zoned.is_unshared;
   spots = zoned.spots;
   has_homes = zoned.has_homes;
-  has_room = zoned.has_room;
+  has_rom = zoned.has_rom;
   has_anchor = zoned.has_anchor;
   is_taken = zoned.is_taken;
   are_above = λ local address is_home.
@@ -84,7 +84,7 @@ zoned_with_word it _ _ word n is_free zoned = record {
   is_unshared = zoned.is_unshared;
   spots = zoned.spots;
   has_homes = zoned.has_homes;
-  has_room = zoned.has_room;
+  has_rom = zoned.has_rom;
   has_anchor = zoned.has_anchor;
   is_taken = zoned.is_taken;
   are_above = λ local address is_home.
@@ -114,9 +114,9 @@ AreStaying it basis now =
     (local : ℕ)
     → stays_in basis.homes local ≡ true
     → (it.plan.is_pinned local ≡ true)
-      × IsInCallers it (it.pin local) (room_of it local)
+      × IsInCallers it (it.pin local) (rom_of it local)
       × ((address : ℕ)
-          → in_range (range (it.pin local) (room_of it local)) address ≡ true
+          → in_range (range (it.pin local) (rom_of it local)) address ≡ true
           → is_private (setting it.call) now.memory address ≡ true)
 
 pub are_staying :
@@ -132,12 +132,12 @@ are_staying _ waiting settled local stays =
 
 abbrev pub IsAnchored : Run → Fixed → Type 0
 IsAnchored it basis =
-    0 < basis.zone.room
+    0 < basis.zone.rom
     → (it.plan.is_pinned basis.zone.anchor.id ≡ true)
       × (it.pin basis.zone.anchor.id ≡ it.result_address)
       × (it.result_passing ≡ by_address)
-      × (((the_start it.call).top ≤ (result_room it).start)
-          × (end_of (result_room it) ≤ end_of (setting it.call).stack))
+      × (((the_start it.call).top ≤ (result_rom it).start)
+          × (end_of (result_rom it) ≤ end_of (setting it.call).stack))
 
 abbrev place_in : Run → Option Value → ℕ
 place_in it (some record { source = Source.Memory start; .. }) = place_of it start
@@ -213,7 +213,7 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
   still_above local address =
       Hiding.either_home it (is_hidden_in basis)
         (λ home.
-          covers (address_of (base it) it.pin home) (room_of it local) address ≡ true
+          covers (address_of (base it) it.pin home) (rom_of it local) address ≡ true
           → (base it + basis.zone.end ≤ address) × (address < base it + it.call.scene.area))
         local (λ never. absurd (false≢true never)) λ _. zoned.are_above local address
 
@@ -254,11 +254,11 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
       by_home (some home) same _ = grind_qf only (index_in_bounds basis.homes local home same)
       by_home none same bare = absurd (false≢true (rw same at bare))
 
-  opens : (unread rooted wanted bare shares exists : Bool)
+  opens : (unread roted wanted bare shares exists : Bol)
       → shares ≡ false
       → (bare ≡ true → exists ≡ true)
       → let is_lent = (wanted || bare) && not unread && not shares && exists in
-        is_lent || ((unread || rooted) || bare) ≡ unread || (is_lent || rooted)
+        is_lent || ((unread || roted) || bare) ≡ unread || (is_lent || roted)
   opens _ _ _ _ _ _ is_own inside = grind_qf only (is_own, inside)
 
   lent_exists : (local : ℕ)
@@ -300,15 +300,15 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
 
   mod _ (anchored : IsAnchored it basis) {scope : Scope} {known : Known} {now : MirState}
       (settled : IsSettled it scope known now) (staying : AreStaying it basis now) where
-    lies_within : (own : Base) (offset room : ℕ)
-        → 0 < room
-        → IsWithin basis.zone own (offset + room)
-        → LiesAt it basis.zone own offset room
+    lies_within : (own : Base) (offset rom : ℕ)
+        → 0 < rom
+        → IsWithin basis.zone own (offset + rom)
+        → LiesAt it basis.zone own offset rom
     lies_within Base.Area _ _ _ inside = omega only (inside, zoned.is_taken)
     lies_within (Base.Reg _) _ _ has_bytes (is_anchor, inside) =
         let (pinned, is_result, is_lent, above) = anchored (omega only (has_bytes, inside)) in
-        rw (is_anchor, is_result) (pinned, omega only (inside, zoned.has_room, above),
-            λ _. (is_lent, omega only (inside, zoned.has_room)))
+        rw (is_anchor, is_result) (pinned, omega only (inside, zoned.has_rom, above),
+            λ _. (is_lent, omega only (inside, zoned.has_rom)))
 
     lies :
         (own : Spot) → IsSpot basis own → LiesAt it basis.zone own.base own.start (padded own.size)
@@ -326,21 +326,21 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
                 λ never. absurd (grind_qf only (never, early, zoned.has_anchor)))
         ]
 
-    abbrev IsOnASide : (start room : ℕ) → Type 0
-    IsOnASide start room =
-        ((base it ≤ start) × (start + room ≤ base it + basis.zone.end))
-        ⊎ (IsInCallers it start room
+    abbrev IsOnASide : (start rom : ℕ) → Type 0
+    IsOnASide start rom =
+        ((base it ≤ start) × (start + rom ≤ base it + basis.zone.end))
+        ⊎ (IsInCallers it start rom
             × ((address : ℕ)
-                → in_range (range start room) address ≡ true
+                → in_range (range start rom) address ≡ true
                 → is_private (setting it.call) now.memory address ≡ true))
 
-    either_side : (own : Base) (offset room : ℕ)
-        → 0 < room
-        → IsWithin basis.zone own (offset + room)
-        → IsOnASide (origin it own + offset) room
+    either_side : (own : Base) (offset rom : ℕ)
+        → 0 < rom
+        → IsWithin basis.zone own (offset + rom)
+        → IsOnASide (origin it own + offset) rom
     either_side Base.Area _ _ _ inside = inl (omega only inside)
-    either_side (Base.Reg register) offset room has_bytes inside =
-        let (_, above, lent) = lies_within (Base.Reg register) offset room has_bytes inside in
+    either_side (Base.Reg register) offset rom has_bytes inside =
+        let (_, above, lent) = lies_within (Base.Reg register) offset rom has_bytes inside in
         let (is_lent, within) = lent (rw inside.0 (grind_qf only)) in
         inr (above,
           λ address here.
@@ -348,7 +348,7 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
 
     side_of : (own : Spot)
         → IsSpot basis own
-        → (0 < room_of it own.local) × IsOnASide (start_of it own) (room_of it own.local)
+        → (0 < rom_of it own.local) × IsOnASide (start_of it own) (rom_of it own.local)
     side_of own is_spot =
         let (sizes, placed) = zoned.spots own is_spot in
         (omega only sizes,
@@ -369,7 +369,7 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
 
     is_apart : (own : Spot) (other address : ℕ)
         → IsSpot basis own
-        → in_range (range (start_of it own) (room_of it own.local)) address ≡ true
+        → in_range (range (start_of it own) (rom_of it own.local)) address ≡ true
         → ¬ (is_home_of hidden other address ≡ true)
     is_apart own other address is_spot within is_home =
         let above = still_above other address is_home in
@@ -409,7 +409,7 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
     overlays fits same = record {
       has_types = zoned.has_types;
       are_open = λ local is_own. rw (still_open local is_own) (
-          opens (is_unread basis local) (is_rooted_in basis local) (get_or basis.lent local false)
+          opens (is_unread basis local) (is_roted_in basis local) (get_or basis.lent local false)
             (is_bare_in basis local) (is_shared_in basis local) (ltb local (length basis.homes))
             is_own (bare_exists local));
       is_lending = record {
@@ -441,7 +441,7 @@ mod _ (it : Run) (basis : Fixed) {depth : ℕ} (zoned : IsZoned it basis depth) 
                     is_home)))
             λ is_own.
               Pointing.either_home overlaid (is_lent_in basis)
-                (λ home. ¬ (covers (spot_of home) (room_of it local) address ≡ true)) local
+                (λ home. ¬ (covers (spot_of home) (rom_of it local) address ≡ true)) local
                 (λ _. false≢true)
                 (λ _ never.
                   false≢true

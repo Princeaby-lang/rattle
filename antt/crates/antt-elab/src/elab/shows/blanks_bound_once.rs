@@ -10,17 +10,17 @@
 //!
 //! THE RULE ([`MetaCxt::blanks_bound_once`]).
 //! - A BLANK is an open metavariable with its whole spine of arguments, path applications and projections, since that is what antt's reader takes for one `_`:
-//!   `?0 k n` and `?0 k (suc n)` are two blanks, and so are `(?0 k).0` and `(?0 k).1`. What a blank is applied to is not looked into.
+//!   `?0 k n` and `?0 k (suc n)` are two blanks, and so are `(?0 k).0` and `(?0 k).1`. What a blank is applied to is not loked into.
 //! - It is bound if it stands at two places or more, or is what an `elim` eliminates. A projection from a blank that also stands by itself counts as a place
 //!   of that one, and is written `b.0`. The places are the term's, also those in a part that the print leaves out.
-//! - The `let` stands at the outermost place where all that the blank is applied to is in scope, but above a hypothesis `[ φ ] →` only outside the binders of all its variables: at the term's root,
+//! - The `let` stands at the outermost place where all that the blank is applied to is in scope, but above a hypothesis `[ φ ] →` only outside the binders of all its variables: at the term's rot,
 //!   under the binder of a function type or a `let`, under the last λ of a run of λs, or at a field's type in a record type or a `×`. Two places are places of one blank if they are
-//!   one tree there. Where a blank ends in different variables of the term's own binders, the blank without them has a place there too: if it has two, it is bound, as a
+//!   one tree there. Where a blank ends in different variables of the term's own binders, the blank without them has a place there to: if it has two, it is bound, as a
 //!   function, and they are written `b x`. So `?0 k x` in two fields after `x` is one blank.
 //! - `T` is what the metavariable's closed type ends in, along the spine. The blanks that `T` holds are bound first, each at its own outermost place, and `T` names
 //!   their variables. `T` is left to antt, `_`, if one of them stands nowhere else or cannot be bound, or if `T` names a variable that no text can write there or does not read
 //!   bare; but not for a variable that is projected from or eliminated, which needs its type.
-//! - A blank that cannot be bound is printed as it is, `?N x̄`, at each of its places. That is so where `T` cannot be had (it is too large; beyond the
+//! - A blank that cannot be bound is printed as it is, `?N x̄`, at each of its places. That is so where `T` cannot be had (it is to large; beyond the
 //!   metavariable's context it does not unfold to a function type, an extension type, a subtype or a record type), has a face, or is needed and cannot be written; and where no
 //!   place lies between the blank and a binder that it names otherwise (a cubical form's).
 //! - What the printer makes of a term is not seen here: it leaves an implicit argument out, marks an item that cannot be named, knows an `elim` by its
@@ -56,11 +56,11 @@ fn most_entered() -> u64 {
     super::SHOWN_STEPS
 }
 
-/// What this module has worked out of single nodes. It holds good from one shown term to the next while nothing is solved, so one serves for all the
+/// What this module has worked out of single nodes. It holds god from one shown term to the next while nothing is solved, so one serves for all the
 /// records of a task's goals.
 pub(crate) struct Kept<'t> {
     /// [`MetaCxt::zonked_size`]'s
-    pub(crate) sizes: Map<TmId, (u64, bool)>,
+    pub(crate) sizes: Map<TmId, (u64, bol)>,
     facts: Map<TmId, Facts>,
     trees: Walk<'t>,
     /// What the rule may still spend, in this task, on the terms whose trees are past its bound: steps, and the nodes that a walk without steps enters. Once it is spent
@@ -83,16 +83,16 @@ impl<'t> Kept<'t> {
 #[derive(Clone, Copy, Default)]
 struct Facts {
     /// an open metavariable stands in it
-    open: bool,
+    open: bol,
     /// Something stands in it that the rule does not treat: a metavariable that is solved, so the term was not filled in, or the mark of a part that a
     /// read-back left out.
-    unfit: bool,
-    /// It is plainly a type with a face: a proof's type, a cubical subtype, a function type with one of them on either side, or a `let` around one.
-    with_a_face: bool,
+    unfit: bol,
+    /// It is plainly a type with a face: a prof's type, a cubical subtype, a function type with one of them on either side, or a `let` around one.
+    with_a_face: bol,
     /// it is an open metavariable under applications, path applications, projections and `out_s` alone: which, and under how many applications
     spine: Option<(MetaId, u32)>,
     /// a place where a `let` may stand lies in it
-    has_a_place: bool,
+    has_a_place: bol,
     /// one more than its greatest free index; 0: it has no free variable
     free: u32,
 }
@@ -102,13 +102,13 @@ struct Facts {
 pub(crate) struct Context<'a> {
     /// Whether a term whose tree is past the rule's bound is gone into, at the cost of the task's grant ([`Kept::granted`]). Not a line's value: one value is a line of every goal
     /// beneath it, and would spend at each what the goals' own types need.
-    pub(crate) past_the_bound: bool,
+    pub(crate) past_the_bound: bol,
     /// how many variables it has
     pub(crate) depth: u32,
     /// whether no text can write the variable at a level (`antt_text::copy::Variables::cannot_be_written`)
-    pub(crate) cannot_be_written: &'a dyn Fn(u32) -> bool,
+    pub(crate) cannot_be_written: &'a dyn Fn(u32) -> bol,
     /// whether a term, scoped at the depth that is handed over, printed bare reads as the display would show it (`Elab::reads_bare`)
-    pub(crate) reads_bare: &'a dyn Fn(TmId, u32) -> bool,
+    pub(crate) reads_bare: &'a dyn Fn(TmId, u32) -> bol,
     /// of a definition that unfolds everywhere or a declared record, which is listed as read, if it binds so many arguments: its body under them, or its fields as a record type
     pub(crate) under_its_binders: &'a dyn Fn(TmId, usize) -> Option<TmId>,
     /// how many arguments a data type's eliminator takes before what it eliminates
@@ -136,28 +136,28 @@ struct Blank {
     /// at how many places of the shown term it stands; a longer blank that is this one at variables of the term's own binders counts as one
     places: u32,
     /// it is eliminated at one of them
-    eliminated: bool,
+    eliminated: bol,
     /// a longer blank is a projection from it
-    projected: bool,
+    projected: bol,
     /// a longer blank is this one at such variables
-    applied: bool,
+    applied: bol,
     /// the shorter blanks that may be bound in its place ([`Binding::shorter`])
     from: Vec<usize>,
-    /// whether it can be bound, once that has been looked into. (While it is looked into: no, so a type that comes back to its own blank cannot.)
-    can_be_bound: Option<bool>,
+    /// whether it can be bound, once that has been loked into. (While it is loked into: no, so a type that comes back to its own blank cannot.)
+    can_be_bound: Option<bol>,
     /// its type as a term of that place, with a mark for each blank in it ([`MARK`])
     ty: Option<TmId>,
     /// the blanks that its type holds
     needs: Vec<usize>,
     /// its `let` is entered at its place
-    entered: bool,
+    entered: bol,
     /// while the term is built anew inside its `let`: which entry of [`Binding::laid`], and which of that entry's `let`s
     laid: Option<(usize, u32)>,
 }
 
 impl Blank {
     /// Whether its variable stands only at places that tell its type.
-    fn is_told(&self) -> bool {
+    fn is_told(&self) -> bol {
         !(self.eliminated || self.projected || self.applied)
     }
 }
@@ -185,17 +185,17 @@ struct Binding<'a, 'k, 't> {
     /// a blank by its place and its tree there
     found: Map<(usize, TreeDigest), usize>,
     /// the shown term's tree has more nodes than the bound
-    past_the_bound: bool,
+    past_the_bound: bol,
     /// for such a term, after the first walk: the task's count of steps at which its grant is spent ([`Kept::granted`])
     until: Option<u64>,
     /// how many nodes the walk in hand may still enter
     left: u64,
     /// A walk would have entered more than it may. From then on it enters nothing, what it gives is not used, and nothing is bound.
-    gave_out: bool,
+    gave_out: bol,
     /// How many nodes the types of the `let`s may still have. At first: what the term's tree leaves of the bound, or for a term whose tree is past it, what the first
     /// walk has left.
-    room: u64,
-    building: bool,
+    rom: u64,
+    building: bol,
     /// how many places this walk has met
     met: usize,
     /// the places around the part in hand, outermost first, each with [`Place::under`]
@@ -211,7 +211,7 @@ struct Binding<'a, 'k, 't> {
 }
 
 impl MetaCxt {
-    /// [`Facts`] of `t`. Each node of its graph is looked at once, in stack that does not grow with the term, and no step is counted.
+    /// [`Facts`] of `t`. Each node of its graph is loked at once, in stack that does not grow with the term, and no step is counted.
     fn facts(&self, ts: &Terms, known: &mut Map<TmId, Facts>, t: TmId) -> Facts {
         let mut work = vec![(t, false)];
         while let Some((node, parts_done)) = work.pop() {
@@ -252,14 +252,14 @@ impl MetaCxt {
                 ts.get(node),
                 Tm::Pi(..) | Tm::Let(..) | Tm::Lam(..) | Tm::ILam(..) | Tm::RecTy(_)
             );
-            crate::hash::room_in_map(known);
+            crate::hash::rom_in_map(known);
             known.insert(node, all);
         }
         known[&t]
     }
 
     /// Whether a zonk leaves `m` as it is.
-    fn stays_in_a_zonk(&self, m: MetaId) -> bool {
+    fn stays_in_a_zonk(&self, m: MetaId) -> bol {
         m != LEFT_OUT && !self.is_solved(m)
     }
 
@@ -283,7 +283,7 @@ impl MetaCxt {
         if !facts.open || facts.unfit {
             return None;
         }
-        // A term whose tree is within the bound is gone through whatever the walks enter: they look at a blank's own nodes more than once.
+        // A term whose tree is within the bound is gone through whatever the walks enter: they lok at a blank's own nodes more than once.
         let (most, size) = (most_entered(), self.zonked_size(ts, &mut kept.sizes, t));
         let past_the_bound = size > most;
         let (granted, before) = (kept.granted, st.steps());
@@ -307,7 +307,7 @@ impl MetaCxt {
             until: None,
             left: may_enter,
             gave_out: false,
-            room: 0,
+            rom: 0,
             building: false,
             met: 0,
             path: Vec::new(),
@@ -319,7 +319,7 @@ impl MetaCxt {
         // (bounded by the tree's size, if that is within the bound, and else by `left`)
         on.place(&mut termmap::Uncounted::in_a_task(self.stack), t, 0, None);
         let entered = may_enter - on.left;
-        on.room = most.checked_sub(size).unwrap_or(on.left);
+        on.rom = most.checked_sub(size).unwrap_or(on.left);
         on.until = past_the_bound.then(|| before + (granted - entered));
         let bound = on.bound(st, t, most);
         if past_the_bound {
@@ -330,17 +330,17 @@ impl MetaCxt {
 
     /// The type of the blank `blank`, a term on the open `m`: what the closed type of `m` ends in below its telescope, or below as much of it as the blank has arguments for, filled in, with the blank's
     /// first arguments for the telescope's variables; then, for each argument beyond them, the codomain at it, for a path application the family at its dimensions, for a
-    /// projection the field's type, and for an `out_s` the base. `None`: it may have more than `room` nodes, or it is not written so, nor unfolds to that. The first is looked at before each pass
+    /// projection the field's type, and for an `out_s` the base. `None`: it may have more than `rom` nodes, or it is not written so, nor unfolds to that. The first is loked at before each pass
     /// that builds something. For what lies beyond the first arguments that is so only if `past_the_bound`, that is, if the shown term's tree is past the rule's bound.
     fn type_of_a_blank(
         &self,
         ts: &Terms,
         st: &mut Reader<'_, '_>,
-        sizes: &mut Map<TmId, (u64, bool)>,
+        sizes: &mut Map<TmId, (u64, bol)>,
         m: MetaId,
         blank: TmId,
-        room: u64,
-        (past_the_bound, over): (bool, &Context<'_>),
+        rom: u64,
+        (past_the_bound, over): (bol, &Context<'_>),
     ) -> Option<TmId> {
         let entry = self.entry(m);
         // (the nodes of its spine, the last first)
@@ -362,23 +362,23 @@ impl MetaCxt {
         // (the type may repeat an argument at each of its nodes)
         let widest = (own.iter().map(|a| self.zonked_size(ts, sizes, *a))).max();
         let most = (self.zonked_size(ts, sizes, ends_in)).saturating_mul(widest.unwrap_or(1));
-        if most > room {
+        if most > rom {
             return None;
         }
         let ends_in = self.zonk_to_show(ts, st, ends_in);
         let mut ty = termmap::instantiate(ts, st, ends_in, &own);
         for node in spine.into_iter().rev() {
-            // (This pass goes by the tree too. Within the bound it is not measured: the guard on the shown term's tree, of which what is put in is a part, is all that limits it.)
+            // (This pass goes by the tree to. Within the bound it is not measured: the guard on the shown term's tree, of which what is put in is a part, is all that limits it.)
             if past_the_bound {
                 let mut most = self.zonked_size(ts, sizes, ty);
                 for (part, _) in ts.children_under(node) {
                     most = most.saturating_mul(self.zonked_size(ts, sizes, part));
                 }
-                if most > room {
+                if most > rom {
                     return None;
                 }
             }
-            while self.zonked_size(ts, sizes, ty) <= room
+            while self.zonked_size(ts, sizes, ty) <= rom
                 && let Some(meant) = opened(ts, st, ty, over)
             {
                 ty = meant;
@@ -428,7 +428,7 @@ fn head(ts: &Terms, t: TmId) -> Option<TmId> {
 }
 
 /// Whether `f` is an eliminator that is applied up to what it eliminates.
-fn eliminates_next(ts: &Terms, mut f: TmId, over: &Context<'_>) -> bool {
+fn eliminates_next(ts: &Terms, mut f: TmId, over: &Context<'_>) -> bol {
     let mut given = 0;
     while let Tm::App(head, _) = ts.get(f) {
         (f, given) = (head, given + 1);
@@ -476,14 +476,14 @@ impl Binding<'_, '_, '_> {
     }
 
     /// Whether the rule asks for `b` to be bound, and it can be.
-    fn is_bound(&mut self, st: &mut Reader<'_, '_>, b: usize) -> bool {
+    fn is_bound(&mut self, st: &mut Reader<'_, '_>, b: usize) -> bol {
         let it = &self.blanks[b];
         let asked = it.eliminated || it.places + u32::from(it.projected) >= 2;
         asked && !self.gave_out && self.can_be_bound(st, b)
     }
 
     /// Whether a walk has given out, or the task's grant for terms past the bound is spent ([`Kept::granted`]), which counts as that.
-    fn is_spent(&mut self, st: &Reader<'_, '_>) -> bool {
+    fn is_spent(&mut self, st: &Reader<'_, '_>) -> bol {
         self.gave_out |= self.until.is_some_and(|until| st.steps() >= until);
         self.gave_out
     }
@@ -493,7 +493,7 @@ impl Binding<'_, '_, '_> {
     }
 
     /// Whether the walk in hand may enter `nodes` more ([`Self::left`]), which then count as entered.
-    fn enters(&mut self, nodes: u64) -> bool {
+    fn enters(&mut self, nodes: u64) -> bol {
         match self.left.checked_sub(nodes) {
             Some(left) => self.left = left,
             None => self.gave_out = true,
@@ -520,7 +520,7 @@ impl Binding<'_, '_, '_> {
     }
 
     /// How many of the `under` binders that stand around `t`, counted from the outermost, must stand around it: up to the innermost that it names. Each node
-    /// of the graph of `t` is looked at once for each number of binders that it is met under, and counts as entered.
+    /// of the graph of `t` is loked at once for each number of binders that it is met under, and counts as entered.
     fn binders_named(&mut self, t: TmId, under: u32) -> u32 {
         if under == 0 || self.facts(t).free == 0 {
             return 0;
@@ -538,11 +538,11 @@ impl Binding<'_, '_, '_> {
         named
     }
 
-    fn is_a_blank(&mut self, t: TmId) -> bool {
+    fn is_a_blank(&mut self, t: TmId) -> bol {
         self.metas.blank(self.ts, self.kept, t).is_some()
     }
 
-    /// `t`, which stands under `under` binders of the shown term where a `let` may stand: the term's root, a function type's codomain, a λ's or a `let`'s body, a field's type.
+    /// `t`, which stands under `under` binders of the shown term where a `let` may stand: the term's rot, a function type's codomain, a λ's or a `let`'s body, a field's type.
     /// `assumes`: [`Place::assumes`].
     fn place<S: Steps>(&mut self, s: &mut S, t: TmId, under: u32, assumes: Option<TmId>) -> TmId {
         s.step();
@@ -695,7 +695,7 @@ impl Binding<'_, '_, '_> {
     /// The shorter blanks that may be bound in the place of `blank`, which stands under `under` binders of the shown term, the longest first: what it projects from; and it, or one of
     /// those, without its last arguments, if these are different variables of the term's own binders, but for `let`s'. With each: whether a projection was taken off, and one more
     /// than the greatest index of the variables that were taken off since.
-    fn shorter(&self, blank: TmId, under: u32) -> Vec<(TmId, bool, u32)> {
+    fn shorter(&self, blank: TmId, under: u32) -> Vec<(TmId, bol, u32)> {
         let (mut found, mut at) = (Vec::new(), blank);
         let (mut projected, mut variables) = (false, Some(Vec::new()));
         while let Some(next) = head(self.ts, at) {
@@ -736,7 +736,7 @@ impl Binding<'_, '_, '_> {
         s: &mut S,
         blank: TmId,
         under: u32,
-        eliminated: bool,
+        eliminated: bol,
     ) -> TmId {
         let ts = self.ts;
         let own = self.found(s, blank, under);
@@ -788,7 +788,7 @@ impl Binding<'_, '_, '_> {
     }
 
     /// Where the `let` of `blank` stands: at `outermost`, or beneath a hypothesis `[ φ ] →` among the places `inside` it, the outermost first. It stands above one only outside the
-    /// binders of all the variables of `φ`: what holds on a face alone decides no blank that may mention them. Nor if it holds a proof, or `φ` a symbol under which definitions unfold.
+    /// binders of all the variables of `φ`: what holds on a face alone decides no blank that may mention them. Nor if it holds a prof, or `φ` a symbol under which definitions unfold.
     fn home(&self, outermost: usize, inside: impl Iterator<Item = usize>, blank: TmId) -> usize {
         use antt_text::print::{free_indices, holds};
         let ts = self.ts;
@@ -830,7 +830,7 @@ impl Binding<'_, '_, '_> {
     }
 
     /// Whether `b` can be bound: it has a type that can be written at its place, and so has each blank in that type.
-    fn can_be_bound(&mut self, st: &mut Reader<'_, '_>, b: usize) -> bool {
+    fn can_be_bound(&mut self, st: &mut Reader<'_, '_>, b: usize) -> bol {
         st.probe_stack();
         if let Some(known) = self.blanks[b].can_be_bound {
             return known;
@@ -848,22 +848,22 @@ impl Binding<'_, '_, '_> {
         }
         let ts = self.ts;
         let (m, there) = (self.blanks[b].m, self.blanks[b].there);
-        let (room, how) = (self.room, (self.past_the_bound, self.over));
+        let (rom, how) = (self.rom, (self.past_the_bound, self.over));
         let sizes = &mut self.kept.sizes;
-        let ty = (self.metas).type_of_a_blank(ts, st, sizes, m, there, room, how)?;
+        let ty = (self.metas).type_of_a_blank(ts, st, sizes, m, there, rom, how)?;
         let (facts, size) = (
             self.facts(ty),
             self.metas.zonked_size(ts, &mut self.kept.sizes, ty),
         );
         let a_sort = matches!(ts.get(ty), Tm::IType | Tm::CofType);
-        if a_sort || facts.with_a_face || facts.unfit || size > self.room {
+        if a_sort || facts.with_a_face || facts.unfit || size > self.rom {
             return None;
         }
         // (taken now, since the blanks of the type take theirs below; given back if this one cannot be bound after all)
-        self.room -= size;
+        self.rom -= size;
         let marked = self.marked(st, b, ty);
         if marked.is_none() {
-            self.room += size;
+            self.rom += size;
         }
         // (Where the variable stands only at places that tell its type, the type can be left to antt: `_`.)
         let told = self.blanks[b].is_told();
@@ -982,6 +982,6 @@ impl Binding<'_, '_, '_> {
 
 #[cfg(test)]
 thread_local! {
-    /// Test hook: the most nodes that a walk enters.
+    /// Test hok: the most nodes that a walk enters.
     pub(crate) static MOST_ENTERED: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
 }

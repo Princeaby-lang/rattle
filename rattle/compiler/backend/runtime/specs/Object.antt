@@ -26,9 +26,9 @@ from RattleLemmas.Quantifiers use All, Any
 from RattleLemmas.Text use codes
 from RattleLinux.Row use routine_of
 from RattleLinux.SystemCalls use Entry, allowed
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -50,31 +50,31 @@ IsCall call = IsRoutineOf (call_named call.0) (CallCode call.1 call.2)
 abbrev pub routine_for : Entry → Text × ℕ × ℕ
 routine_for it = (codes it.0, (routine_of it).1, (routine_of it).2)
 
-abbrev pub every_call : (id : ℕ) → Bool
+abbrev pub every_call : (id : ℕ) → Bol
 every_call _ = true
 
-abbrev pub has_id : List ℕ → (id : ℕ) → Bool
+abbrev pub has_id : List ℕ → (id : ℕ) → Bol
 has_id [] _ = false
 has_id (first ∷ rest) id = cond (eqb first id) true (has_id rest id)
 
-abbrev pub wanted_by : Calls → (id : ℕ) → Bool
+abbrev pub wanted_by : Calls → (id : ℕ) → Bol
 wanted_by calls id = cond calls.has_all true (has_id calls.ids id)
 
-abbrev pub wants_clock : (wanted : ℕ → Bool) → Bool
+abbrev pub wants_clock : (wanted : ℕ → Bol) → Bol
 wants_clock wanted = wanted (item_id [ codes "clock_gettime" ])
 
-abbrev pub HasIfWanted : (wanted : ℕ → Bool) → List Definition → Text × ℕ × ℕ → Type 0
+abbrev pub HasIfWanted : (wanted : ℕ → Bol) → List Definition → Text × ℕ × ℕ → Type 0
 HasIfWanted wanted definitions call =
     wanted (item_id [ call.0 ]) ≡ true → Any (IsCall call) definitions
 
-abbrev pub HasAllowedCalls : (wanted : ℕ → Bool) → List Definition → Type 0
+abbrev pub HasAllowedCalls : (wanted : ℕ → Bol) → List Definition → Type 0
 HasAllowedCalls wanted definitions =
     All (λ it. HasIfWanted wanted definitions (routine_for it)) allowed
 
 abbrev pub IsReport : Definition → Type 0
 IsReport = IsRoutineOf (call_named (codes "report")) ReportCode
 
-abbrev pub HasReport : (wanted : ℕ → Bool) → List Definition → Type 0
+abbrev pub HasReport : (wanted : ℕ → Bol) → List Definition → Type 0
 HasReport wanted definitions = wanted (item_id [ codes "report" ]) ≡ true → Any IsReport definitions
 
 -- A `struct sigaction` whose handler is `SIG_IGN`. It lies among the code, which never changes.
@@ -93,7 +93,7 @@ IsSettings tables it =
 abbrev pub CountsReserve : RuntimeConfig → (reserve : ℕ) → Type 0
 CountsReserve config reserve = config.thread_overhead ≡ reserve + 16
 
-pub record IsRuntime (wanted : ℕ → Bool) (main : Symbol) (defaults : RuntimeConfig) (reserve : ℕ)
+pub record IsRuntime (wanted : ℕ → Bol) (main : Symbol) (defaults : RuntimeConfig) (reserve : ℕ)
     (object : Object) : Type 0 where
   pub tables : ℕ
   pub has_page : 4096 ≤ tables
@@ -122,7 +122,7 @@ pub record IsRuntime (wanted : ℕ → Bool) (main : Symbol) (defaults : Runtime
   pub counts_reserve : CountsReserve defaults reserve
 
 abbrev pub IsRuntimeWith :
-    (ids : List ℕ) (holes : List Hole) (wanted : ℕ → Bool) (main : Symbol)
+    (ids : List ℕ) (holes : List Hole) (wanted : ℕ → Bol) (main : Symbol)
     (defaults : RuntimeConfig) (reserve : ℕ)
     → Object
     → Type 0

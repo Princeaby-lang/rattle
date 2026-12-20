@@ -57,7 +57,7 @@ pub(crate) fn on_large_stack<T: Send + 'static>(
     sent.expect("a parser runs until its sender is dropped");
 
     let mut slot = lock(&reply.0);
-    let outcome = loop {
+    let outcome = lop {
         match slot.take() {
             Some(outcome) => break outcome,
             None => slot = reply.1.wait(slot).unwrap_or_else(PoisonError::into_inner),

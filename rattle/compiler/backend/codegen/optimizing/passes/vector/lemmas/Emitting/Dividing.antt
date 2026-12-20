@@ -5,7 +5,7 @@
 from Prim.Native.Nat use bit_xor, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lanes_theory.specs.Lane use lane, per
 from Rattle.lanes_theory.specs.Lemmas.Bits use not_is_xor, signed_top
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Looking use eqb_other
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Loking use eqb_other
 from Rattle.lanes_theory.specs.Lemmas.Signed.Clamping use lane-Quotient
 from Rattle.lanes_theory.specs.Lemmas.Words use cut-cut, lane-lt, lane_splat
 from Rattle.lower_ops.specs.Lemmas.Wrap use cut_of_z, sfits_up
@@ -24,26 +24,26 @@ from Rattle.vector.types use groups-Emitter as Emitter, groups-Group as Row
 from Rattle.vector_theory.specs.Carries use Carries, Group, word_of
 from Rattle.walk_rules.specs.Lemmas.Transfer.Eval use quotient_fits
 from Rattle.wide_run.specs.Run use Floats
-from RattleIntegers.Integer use floor_div, negsuc, pos, ℤ, ◌%ℤ◌ as rem_z, ◌/ℤ◌ as quot_z
+from RattleIntegers.Integer use flor_div, negsuc, pos, ℤ, ◌%ℤ◌ as rem_z, ◌/ℤ◌ as quot_z
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Integers use extent
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Integers use extent-%ℤ
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Integers use extent-%ℤ
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, both_pass, false_unless_Passes, le_of_Passes-leb, true_of_Passes
-from RattleLemmas.Proofs.Widths use
+from RattleLemmas.Profs.Widths use
     FitsSigned-le, FitsSigned-to_ℤ, to_ℤ-of_ℤ, to_ℤ-pos, two-pow-bits
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, Width as W, bits, of_ℤ, sign_place, to_ℤ, w16, w32, w64, w8
 from RattleLemmas.Words use
     divide, divide_signed, shift_right_signed, sign_bit, sign_extend, truncate, twice
 from native.Bits use bit_xor-zero, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use
     add-mod_right, div-eq_of_lt, div-le_self, lt_of_le_of_lt, mod-eq_of_lt, mod-lt, mod-mod,
     pow-le-pow_right
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -100,7 +100,7 @@ with_quotient k φ ρ ρ' d a u f n is_d is_a positive =
       is_d (quotient_core k φ ρ ρ' d a f n (is_a ∙ sym is_d) positive)
 
 -- a number, or its negative, by the two lines that flip and subtract a mask
-pub negated : (v : W) (x : ℕ) (t : Bool)
+pub negated : (v : W) (x : ℕ) (t : Bol)
     → x < 2 ^ bits v
     → truncate v (
         bin BinOp.Sub v
@@ -138,11 +138,11 @@ spread v x small =
     elim (dec_lt x h) [
       | yes l ↦
           let none : x / h ≡ 0 = div-eq_of_lt l in
-          ap (λ z. truncate v (of_ℤ v (floor_div z h))) (to_ℤ-pos v x l)
+          ap (λ z. truncate v (of_ℤ v (flor_div z h))) (to_ℤ-pos v x l)
           ∙ rw (none, false_unless_Passes (leb h x) λ t. omega (le_of_Passes-leb h x t)) omega
       | no l ↦
           let none : (N - suc x) / h ≡ 0 = div-eq_of_lt omega in
-          ap (λ z. truncate v (of_ℤ v (floor_div z h))) (signed_top v x omega small)
+          ap (λ z. truncate v (of_ℤ v (flor_div z h))) (signed_top v x omega small)
           ∙ rw (none, true_of_Passes (leb h x) (Passes-leb h x omega)) refl
     ]
 
@@ -156,7 +156,7 @@ sar_signs Width.W32 x small = spread w32 x small
 sar_signs Width.W64 x small = spread w64 x small
 
 -- ---- what a division gives, from the lines' quotient
-given_true : (t : Bool) (p : ℕ × ℕ) (f : ℕ × ℕ → ℕ) (v : ℕ)
+given_true : (t : Bol) (p : ℕ × ℕ) (f : ℕ × ℕ → ℕ) (v : ℕ)
     → (only_if t p >>= λ r. some (f r)) ≡ some v
     → (t ≡ true) × (f p ≡ v)
 given_true true p f v e = (refl, some-injective _ _ e)
@@ -359,7 +359,7 @@ low_value s q y fit same =
       cut_of_z w16 (size s) q (omega ((size_bits s).0)) fit in
     ap (truncate w16) (sym down) ∙ mod-mod (of_ℤ (size s) q) (2 ^ 16) ∙ ap (truncate w16) same
 
--- a signed division of what lanes of 16 bits hold, by a number that they hold too
+-- a signed division of what lanes of 16 bits hold, by a number that they hold to
 signed_narrow : (op : DivOp) (s : Size) (h : Width) (x n y : ℕ)
     → (op ≡ DivOp.SignedDiv) ⊎ (op ≡ DivOp.SignedRem)
     → bits (width h) ≤ 16

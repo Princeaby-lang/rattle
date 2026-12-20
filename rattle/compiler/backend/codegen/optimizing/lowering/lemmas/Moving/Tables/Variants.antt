@@ -65,18 +65,18 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Types use Concrete
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
 from RattleLemmas.Words use displace
 from RattleMachine.Thread use Computation
 from RattleTables.Prepared use IsLaidOut
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- Unlike a `let`, this hides the value, so the proofs in it aren't written out in each type.
+-- Unlike a `let`, this hides the value, so the profs in it aren't written out in each type.
 with_value : {A : Type 0} {B : Type 1} → A → (A → B) → B
 with_value value rest = rest value
 
@@ -283,7 +283,7 @@ is_small world words _ are_bytes =
 
 -- ## Either way
 
--- Mid steps by itself, and sets only registers that the code took.
+-- Mid steps by itself, and sets only registers that the code tok.
 at_quietly :
     {it : Run} {graph : Graph} {old new : Builder} {points : Points (meaning it.graph)}
     {tree : Computation} {scope : Scope} {known : Known} {now : MirState} {any_bytes : Bytes}
@@ -323,7 +323,7 @@ at_quietly {it} {graph} {scope = scope} {known} {now} {from = from} {to} Extra F
                     gave)))
             _ (steps regs bytes first))
 
-abbrev Kept : (old new : Builder) (writes : ℕ → Bool) (regs last : Regs) → Type 0
+abbrev Kept : (old new : Builder) (writes : ℕ → Bol) (regs last : Regs) → Type 0
 Kept old new writes regs last =
     (register : ℕ)
     → (register < count old) ⊎ (count new ≤ register)
@@ -341,7 +341,7 @@ IsForRoutine it now address ty variant words bytes =
         ≡ some variant)
 
 mod _ (table pointer words : Word) (variant steps : Reg) where
-  abbrev own : ℕ → Bool
+  abbrev own : ℕ → Bol
   own register = eqb register variant.id || eqb register steps.id
 
   abbrev IsVariant : ℕ → Regs → Type 0
@@ -507,7 +507,7 @@ mod _ (table pointer words : Word) (variant steps : Reg) where
                                       (advances_then calls.acts.advances from_d).pieces
                                       (still_scratch b.depth (writes_advance idle).depth scratch)
                                       has_loaded shows.0.0.are_bytes (can_load regs bytes shows) in
-                                let Is = λ (taken : Bool).
+                                let Is = λ (taken : Bol).
                                   (regs : Regs) (bytes : Bytes)
                                   → Shown regs bytes
                                   → is_common (size_at (world bytes) (operand regs table))
@@ -629,7 +629,7 @@ mod _ (table pointer words : Word) (variant steps : Reg) where
                                       λ own is_own.
                                         let size = known_size now.tables.view own in
                                         let is_so =
-                                          λ (taken : Bool) (same : is_common size ≡ taken)
+                                          λ (taken : Bol) (same : is_common size ≡ taken)
                                               (regs : Regs) (bytes : Bytes)
                                               (shows : Shown regs bytes).
                                             ap is_common (

@@ -29,7 +29,7 @@ pub use replacing::{ExtractIf, Splice, Splicing};
 pub use literal::Literal;
 pub use zeroed::Zeroable;
 use buffer::{
-    allocate_in, dangling_address, deallocate_in, doubled, grow_to, make_room, reallocate_at,
+    allocate_in, dangling_address, deallocate_in, doubled, grow_to, make_rom, reallocate_at,
 };
 use core::cmp::Ordering;
 use core::hash::{Hash, Hasher};
@@ -47,7 +47,7 @@ pub struct Vec<T, A: Allocator = Global> {
     alloc: A,
 }
 
-/// It comes first and its layout doesn't depend on `A`, so a cast reaches its fields with no lookup.
+/// It comes first and its layout doesn't depend on `A`, so a cast reaches its fields with no lokup.
 struct Header<T> {
     buffer: NonNull<T>,
     capacity: usize,
@@ -168,7 +168,7 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now) 0 }
         spec { λ run. limited_to (λ _ _. no_effects) this-clauses run }
     {
@@ -243,7 +243,7 @@ impl<T, A: Allocator> Vec<T, A> {
         Ok(())
     }
 
-    /// The loop leaves the header alone, so it can become a plain copy.
+    /// The lop leaves the header alone, so it can become a plain copy.
     fn clone_into_spare(&mut self, other: &[T], count: usize)
     where
         T: Clone,
@@ -263,7 +263,7 @@ impl<T, A: Allocator> Vec<T, A> {
     {
         let header = self as *mut Vec<T, A> as *mut Header<T>;
         unsafe {
-            make_room(header, &raw mut self.alloc, count);
+            make_rom(header, &raw mut self.alloc, count);
             let len = (*header).len;
             let buffer = (*header).buffer;
             let mut index = 0;
@@ -391,7 +391,7 @@ impl<#[may_dangle] T, A: Allocator> Vec<T, A> {
     {
         let header = self as *mut Vec<T, A> as *mut Header<T>;
         let is_plain = T::drops_nothing();
-        // A vector's drop then needs no look at the length.
+        // A vector's drop then needs no lok at the length.
         if is_plain & (len == 0) {
             unsafe { (*header).len = len };
             return;
@@ -655,7 +655,7 @@ impl<T: Drop, const N: usize> TryFrom<Vec<T>> for [T; N] {
 }
 
 impl<T: PartialEq, A: Allocator> PartialEq for Vec<T, A> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.deref() == other.deref()
     }
 }
@@ -742,7 +742,7 @@ impl<T: Drop, A: Allocator> Extend<T> for Vec<T, A> {
     }
 
     #[inline]
-    fn make_room(collection: &mut Vec<T, A>, more: usize) {
+    fn make_rom(collection: &mut Vec<T, A>, more: usize) {
         collection.reserve(more);
     }
 }
@@ -768,7 +768,7 @@ impl<T> FromIterator<T> for Vec<T> {
     }
 
     #[inline]
-    fn collect_one(collected: &mut Vec<T>, item: T, more: usize) -> bool {
+    fn collect_one(collected: &mut Vec<T>, item: T, more: usize) -> bol {
         if more != 0 {
             collected.reserve(more.saturating_add(1));
         }
@@ -800,4 +800,4 @@ pub fn from_array<T, const N: usize>(array: [T; N]) -> Vec<T>
     }
 }
 
-core::lang::rust::loose_beyond_equality!([, A: Allocator] Vec<T, A>, |it| &it.as_slice());
+core::lang::rust::lose_beyond_equality!([, A: Allocator] Vec<T, A>, |it| &it.as_slice());

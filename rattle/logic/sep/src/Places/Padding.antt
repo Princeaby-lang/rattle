@@ -16,16 +16,16 @@ from RattleOwnership.Values use fields_for, type_size
 from RattleSep.Memory {𝓁} use byte_agree, byte_join, byte_split
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use lent_remainder, tag_bytes
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, drop_emp, itself, mono, rotate,
     ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, for_all, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, byte_at
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -70,7 +70,7 @@ mod _ ⦃R : Resources⦄ where
   unfolding some_share
   any_smaller {Φ} laws q =
       let (n, e) = as_halves q in
-      choosing _ n (
+      chosing _ n (
         for_all λ z.
           let (k, deeper) = z in
           let sum : k - n + n ≡ k = omega in
@@ -83,7 +83,7 @@ mod _ ⦃R : Resources⦄ where
       (Φ : Share → Assertion) (F : Assertion) → some_share Φ F ⊢ exists λ q. out_of (Φ q) F
   unfolding some_share
   pick_share Φ F = for_each λ n.
-      choosing _ (halves n)
+      chosing _ (halves n)
         (picking (λ (z : (k : ℕ) × n ≤ k). out_of (Φ (halves z.0)) F) (n, omega))
 
   pub common_share : (Φ Ψ : Share → Assertion) (F G : Assertion)
@@ -94,7 +94,7 @@ mod _ ⦃R : Resources⦄ where
     m ← obtain "a" itself
     n ← obtain "b" itself
     exact [ "a", "b" ] (
-        choosing _ (m + n) (
+        chosing _ (m + n) (
           for_all λ z.
             let (k, deeper) = z in
             let past_m : m ≤ k = omega in
@@ -106,7 +106,7 @@ mod _ ⦃R : Resources⦄ where
       → F ∗ Frame ⊢ G
       → some_share Φ F ∗ Frame ⊢ some_share Φ G
   unfolding some_share
-  share_then Φ F Frame G e = for_each_beside _ _ λ n. choosing _ n (
+  share_then Φ F Frame G e = for_each_beside _ _ λ n. chosing _ n (
       for_all λ z.
         mono (picking _ z) itself
         ⨾ assoc _ _ _
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ where
       → ((q : Share) → Φ q ⊢ out_of (Ψ q) (Φ q))
       → some_share Φ F ⊢ some_share Ψ F
   unfolding some_share
-  share_of_same Φ Ψ F e = for_each λ n. choosing _ n (
+  share_of_same Φ Ψ F e = for_each λ n. chosing _ n (
       for_all λ z.
         picking _ z
         ⨾ mono (e (halves z.0)) itself
@@ -158,20 +158,20 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
         (record { split = λ r. byte_split r p x; join = λ r. byte_join r p x }) 0 n
       ⨾ along (λ r. out_of (byte_at r p x) (byte_at whole p x)) (ap halves sum ∙ sym e)
 
-  spare_out_of : (q : Share) (p : Pointer) (x : Byte) (is_spare in_tag : Bool)
+  spare_out_of : (q : Share) (p : Pointer) (x : Byte) (is_spare in_tag : Bol)
       → let lent = cond is_spare (byte_at (cond in_tag q whole) p x) emp in
         lent ⊢ out_of (cond is_spare (byte_at q p x) emp) lent
   spare_out_of q p x false _ = all_of_it emp
   spare_out_of q p x true true = all_of_it _
   spare_out_of q p x true false = byte_out_of q p x
 
-  spare_split : (q : Share) (p : Pointer) (x : Byte) (b : Bool)
+  spare_split : (q : Share) (p : Pointer) (x : Byte) (b : Bol)
       → cond b (byte_at q p x) emp
         ⊢ cond b (byte_at (half q) p x) emp ∗ cond b (byte_at (half q) p x) emp
   spare_split q p x true = byte_split q p x
   spare_split q p x false = add_emp
 
-  spare_join : (q : Share) (p : Pointer) (x y : Byte) (b : Bool)
+  spare_join : (q : Share) (p : Pointer) (x y : Byte) (b : Bol)
       → cond b (byte_at (half q) p x) emp ∗ cond b (byte_at (half q) p y) emp
         ⊢ cond b (byte_at q p x) emp
   spare_join q p x y false = drop_emp
@@ -181,7 +181,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     exact [ "x", "y" ] (mono itself (along (byte_at (half q) p) e) ⨾ byte_join q p x)
 
   mod _ (c : Concrete) (p : Pointer) (k : ℕ) where
-    abbrev is_spare : ℕ → Bool
+    abbrev is_spare : ℕ → Bol
     is_spare i = not (covers (fields_for c k) i)
 
     abbrev spare_byte : Share → Bytes → ℕ → Assertion
@@ -213,10 +213,10 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
     remainder_halves = record {
       split = λ q. for_each λ b.
           for_each λ facts.
-            spares_split q b ⨾ mono (choosing _ b (give facts)) (choosing _ b (give facts));
+            spares_split q b ⨾ mono (chosing _ b (give facts)) (chosing _ b (give facts));
       join = λ q.
           for_each_beside _ _
-            λ b. for_each_beside _ _ λ facts. spares_join q b ⨾ choosing _ b (give facts);
+            λ b. for_each_beside _ _ λ facts. spares_join q b ⨾ chosing _ b (give facts);
     }
 
     pub remainder_read : (r : Share)
@@ -230,9 +230,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ where
             spare_out_of (half r) (offset_by p i) (b i) (is_spare i) (in_range (tag_bytes c) i))
       have [ "spare" ] [ "out", "kept" ] (spares_split (half r) b)
       exact [ "out", "back", "kept" ] (
-          mono (choosing _ b (give facts)) (
+          mono (chosing _ b (give facts)) (
             assuming _ _ _ (
               assoc _ _ _
               ⨾ mono itself (spares_join (half r) b)
               ⨾ applied _
-              ⨾ choosing _ b (give facts))))
+              ⨾ chosing _ b (give facts))))

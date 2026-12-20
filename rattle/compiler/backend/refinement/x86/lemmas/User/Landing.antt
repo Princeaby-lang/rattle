@@ -12,20 +12,20 @@ from Rattle.x86_processor.specs.Lemmas.User.Memory use
     copies_match, ram_matches, store_of_entry, view_matches
 from RattleFunction.Processor use Processor
 from RattleLanguage.Options use any, is_some
-from RattleLemmas.Proofs.Tests use by_equality, eqb_self
+from RattleLemmas.Profs.Tests use by_equality, eqb_self
 from RattleLists.Cases use both_true, both_true as and_right, by_test
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
     Buffered, IsWithin, Patch, Store, assigned, no_patch, patched, seen_by
 from RattleThreads.Machine use
     Host, Label, Process, ProcessStep, flushes, flushes_early, landing, other_step
-from RattleThreads.Proofs.Solo.Systems use by_option
+from RattleThreads.Profs.Solo.Systems use by_option
 from RattleThreads.Runs use ProcessSteps, is_buffered, is_landing_of, stays, then_steps
-from RattleX86Process.Proofs.Memory use
+from RattleX86Process.Profs.Memory use
     AllPrefetched-land, Internal_adds_nothing, Internal_keeps_others, Internal_keeps_view,
     buffer-setBuffer, get-view, get-write_unwritten, not-drained_of_Internal, passes_apart
-from RattleX86Words.Proofs.Equality use beq_of_eq
-from RattleX86Words.Proofs.Lists use filter_keeps_all, not-mem-nil
+from RattleX86Words.Profs.Equality use beq_of_eq
+from RattleX86Words.Profs.Lists use filter_keeps_all, not-mem-nil
 from X86.Base.Address use Bytes-loc, PAddr, byteAfter
 from X86.Base.Bits use toNat
 use X86.Base.Table
@@ -36,14 +36,14 @@ from X86.Machine.Memory use
     Agent, Agent-isProcessor, BufferEntry, BufferEntry-bytes, BufferEntry-isWrite,
     BufferEntry-passes, BufferEntry-unordered, Internal, Memory, StoreKind, eqAgent, land,
     overwrite, setBuffer, view
-from X86.Proofs.Basics use get_set_same
-from X86.Proofs.Bytes use Unqueued, empty_drained, land_buffer
+from X86.Profs.Basics use get_set_same
+from X86.Profs.Bytes use Unqueued, empty_drained, land_buffer
 use X86.Std.BitVec
 use X86.Std.List as L
 use X86.Std.Nat
-from X86User.Proofs.Basics use mem_right
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true
+from X86User.Profs.Basics use mem_right
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, some
@@ -219,7 +219,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
 
     by_leaking :
         {after : Memory ℕ} {MustLand : Type 0} (before : List Store) (patch : Patch)
-        (newer : List Store) (remains : Bool)
+        (newer : List Store) (remains : Bol)
         → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) before))
         → CatchesUp host seat now id
             (with_queue (patched patch now.memory.ram) (
@@ -303,14 +303,14 @@ mod _ {pages : Pages} (valid : AreValid pages) where
         → Table.get real.buffer (Agent.processor slot) ≡ older ++ entry ∷ newer
         → L.all older (BufferEntry-passes profile entry) ≡ true
         → BufferEntry-isWrite StoreKind.string entry ≡ true
-        → (remains : Bool)
+        → (remains : Bol)
         → CatchesUp host seat now id now
             (landed entry (older ++ cond remains (entry ∷ newer) newer))
             ⊥
     land_early profile older entry newer held passed is_string remains =
         let (before, it, after, is_split, olders, right, newers) =
           split_matches (matches.buffers slot id seated) older entry newer held in
-        let left : (kept : Bool)
+        let left : (kept : Bol)
             → BufferMatches pages (cond kept (entry ∷ newer) newer)
                 (record { patch = cond kept it.patch no_patch; is_unordered = true } ∷ after) =
           elim [
@@ -331,7 +331,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
               CatchesUp host seat now id (with_queue now.memory.ram queue)
                 (landed entry (older ++ cond remains (entry ∷ newer) newer)) ⊥)
             (is_split
-              ∙ ap (λ loose. before ++ record it { is_unordered = loose } ∷ after)
+              ∙ ap (λ lose. before ++ record it { is_unordered = lose } ∷ after)
                   (right.is_unordered is_string))
             (by_leaking before it.patch after remains
               (λ address written.

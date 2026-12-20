@@ -43,7 +43,7 @@ pub enum Finding in NotASignature {
     /// An `hcom` or an `fcoe` in a face is applied to arguments.
     CompositionAppliedInAFace = "composition-applied-in-a-face" {
         /// it is an `fcoe`; else an `hcom`
-        coercion: bool,
+        coercion: bol,
         arguments: usize,
     },
     /// In a face, at an infinitary field `(ȳ : B̄) → X ē` of an earlier constructor, a composition stands under fewer λ binders than the field has arguments.
@@ -60,7 +60,7 @@ pub enum Finding in NotASignature {
     DoesNotEndInItsType = "constructor-does-not-end-in-its-type" {
         declared: NamedItem,
         /// what it ends in holds a type being declared, under another head
-        mentions_a_declared_type: bool,
+        mentions_a_declared_type: bol,
     },
     /// A constructor's type ends in a definition applied, which is no path-type definition as `◌≡◌` and `Path` are.
     EndsInADefinition = "constructor-ends-in-a-definition" {
@@ -99,7 +99,7 @@ pub enum Finding in NotASignature {
         binder: Option<NamedItem>,
         written: NotExplicit,
         /// its type is `𝕀`; else it is a field that follows a dimension
-        is_a_dimension: bool,
+        is_a_dimension: bol,
     },
     /// A constructor's dimension has no name: `𝕀 → …`. The error's place is what follows it.
     DimensionNotNamed = "dimension-not-named" { dimension_at: crate::span::Span },
@@ -124,7 +124,7 @@ pub enum Finding in NotASignature {
     /// In a constructor's type a dimension is followed by a field, `(i : 𝕀) (x : A) → …`, or by anything else in an arrow of its own, `(i : 𝕀) → A → …`, `(i : 𝕀) → (j : 𝕀) → X`. The error's
     /// place is what follows.
     FieldAfterADimension = "field-after-a-dimension" {
-        /// the first dimension that stands too early, by its name; none: it has no name
+        /// the first dimension that stands to early, by its name; none: it has no name
         dimension: Option<NamedItem>,
         dimension_at: crate::span::Span,
     },
@@ -155,7 +155,7 @@ pub enum Finding in NotASignature {
     PathInAnotherType = "path-constructor-in-another-type" {
         declared: NamedItem,
         /// what it is a path in holds a type being declared, under another head
-        mentions_a_declared_type: bool,
+        mentions_a_declared_type: bol,
     },
     /// In a constructor's boundary a recursive field of the constructor stands inside an external argument.
     RecursiveFieldInAnExternalArgument = "recursive-field-in-an-external-argument",
@@ -206,12 +206,12 @@ shaped! {
 /// Why a definition is no path-type definition, one that unfolds to `(i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]` over exactly its family `A` and its endpoints `x` and `y`: the first thing
 /// that antt finds in the way (`Elab::path_shape`).
 pub enum NoPathType {
-    /// it, or a definition that it unfolds to, is sealed: antt looks through no sealed definition here, whatever stands behind it
+    /// it, or a definition that it unfolds to, is sealed: antt loks through no sealed definition here, whatever stands behind it
     Sealed,
     /// it, or a definition that it unfolds to, has no body to read: an axiom, say, or a declaration with holes that stands by its signature
     NotRead,
     /// it has not come to a head after the 256 steps that antt takes here
-    TooManySteps,
+    ToManySteps,
     /// it unfolds to an application that computes no further
     StuckApplication,
     /// it unfolds to something other than an extension type
@@ -248,7 +248,7 @@ pub enum TargetsFault {
         /// how many arguments stand there
         given: usize,
         /// one of them is given by a name
-        named: bool,
+        named: bol,
     },
 }
 }

@@ -144,7 +144,7 @@ mod Set where
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use id
 
   pub mod OrderHom where
@@ -168,7 +168,7 @@ pub mod OmegaCompletePartialOrder where
   pub mod Chain where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
       instance pub coded : Coded (Chain α)
-      coded = hlevel (codes, Root.OrderHom.coded)
+      coded = hlevel (codes, Rot.OrderHom.coded)
 
       pub fun_like-coe-Injective : Injective λ (c : Chain α). c.to_fun
       fun_like-coe-Injective = Injective.fold λ a₁ a₂ a.
@@ -231,7 +231,7 @@ pub mod OmegaCompletePartialOrder where
         (c : Chain α) (f : α →o β)
         → Chain β
     map {β} c f =
-        let x : ℕ →o β = Root.OrderHom.comp f c.to_order_hom in record { to_order_hom = x }
+        let x : ℕ →o β = Rot.OrderHom.comp f c.to_order_hom in record { to_order_hom = x }
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     abbrev pub ω_sup : ⦃i : OmegaCompletePartialOrder α⦄ → Chain α → α
@@ -247,7 +247,7 @@ pub mod OmegaCompletePartialOrder where
 
     -- Transfer an `OmegaCompletePartialOrder` on `α` to an `OmegaCompletePartialOrder` on `β` using
     -- a strictly monotone function `f : β →o α`, a definition `ωSup₀` of suprema of chains and a
-    -- proof that `f` is continuous with regard to the provided `ωSup₀` and the ωCPO on `α`.
+    -- prof that `f` is continuous with regard to the provided `ωSup₀` and the ωCPO on `α`.
     abbrev pub lift {κ} :
         {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : PartialOrder β⦄
         (f : β →o α) (ωSup₀ : Chain β → β) (h : (x y : β) → ⟦ f ⟧ x ≤ ⟦ f ⟧ y → x ≤ y)
@@ -264,7 +264,7 @@ pub mod OmegaCompletePartialOrder where
           λ c x hx. h (ωSup₀ c) x (
             rw (out_eq (h' c)) (
               ω_sup-le (Chain.map c f) _
-                λ i. Monotone.unfold (Root.OrderHom.monotone f) (⟦ c ⟧ i) x (hx i)));
+                λ i. Monotone.unfold (Rot.OrderHom.monotone f) (⟦ c ⟧ i) x (hx i)));
     }
 
     pub le-ω_sup_of_le :
@@ -329,17 +329,17 @@ pub mod OmegaCompletePartialOrder where
         ⦃oβ : OmegaCompletePartialOrder β⦄ (c : Chain (α →o β))
         → α →o β
     ω_sup {β} c = record {
-      to_fun = λ a. OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Root.OrderHom.apply a));
+      to_fun = λ a. OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Rot.OrderHom.apply a));
       monotone'' =
           unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.apply
             mathlib.Order.Hom.Basic.OrderHom.coe_fn_hom mathlib.Order.Hom.Basic.OrderHom.comp
             Pi.eval_order_hom ◌≤ᵖ◌ in
           Monotone.fold {β = β} λ x x' h.
-            ω_sup-le-ω_sup_of_le {α = β} {c₀ = Chain.map ⦃oα = _⦄ c (Root.OrderHom.apply x)}
-              {c₁ = Chain.map ⦃oα = _⦄ c (Root.OrderHom.apply x')}
-              (Chain.map-le-map {β = β} ⦃oα = _⦄ c {f = Root.OrderHom.apply x}
-                {g = Root.OrderHom.apply x'}
-                (in_all λ a. Monotone.unfold {β = β} (Root.OrderHom.monotone a) x x' h));
+            ω_sup-le-ω_sup_of_le {α = β} {c₀ = Chain.map ⦃oα = _⦄ c (Rot.OrderHom.apply x)}
+              {c₁ = Chain.map ⦃oα = _⦄ c (Rot.OrderHom.apply x')}
+              (Chain.map-le-map {β = β} ⦃oα = _⦄ c {f = Rot.OrderHom.apply x}
+                {g = Rot.OrderHom.apply x'}
+                (in_all λ a. Monotone.unfold {β = β} (Rot.OrderHom.monotone a) x x' h));
     }
 
     unfoldable abbrev pub omega_complete_partial_order-cast {ℓ κ} :
@@ -353,8 +353,8 @@ pub mod OmegaCompletePartialOrder where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : OmegaCompletePartialOrder β⦄ where
       pub omega_complete_partial_order-le_of_coe-le : (x y : α →o β)
-          → ⟦ omega_complete_partial_order-cast (Root.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧ x
-            ≤ ⟦ omega_complete_partial_order-cast (Root.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧ y
+          → ⟦ omega_complete_partial_order-cast (Rot.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧ x
+            ≤ ⟦ omega_complete_partial_order-cast (Rot.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧ y
           → x ≤⟬ (Hom.OrderHom.partial_order {α = α} {β = β}).to_le ⟭ y
       unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.coe_fn_hom ◌≤ᵖ◌
       omega_complete_partial_order-le_of_coe-le _ _ h = h
@@ -362,10 +362,10 @@ pub mod OmegaCompletePartialOrder where
       pub omega_complete_partial_order-coe-ω_sup :
           let l = Hom.OrderHom.partial_order.to_preorder in
           (c : Chain (α →o β) ⦃oα = l⦄)
-          → ⟦ omega_complete_partial_order-cast (Root.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧
+          → ⟦ omega_complete_partial_order-cast (Rot.OrderHom.coe_fn_hom {α = α} {β = β}) ⟧
               (ω_sup (omega_complete_partial_order-cast_chain c))
             ≐ OmegaCompletePartialOrder.ω_sup
-                (Chain.map ⦃oα = _⦄ c (omega_complete_partial_order-cast Root.OrderHom.coe_fn_hom))
+                (Chain.map ⦃oα = _⦄ c (omega_complete_partial_order-cast Rot.OrderHom.coe_fn_hom))
       unfolding DFunLike.coe Chain.map ω_sup mathlib.Order.Hom.Basic.OrderHom.apply
           mathlib.Order.Hom.Basic.OrderHom.coe_fn_hom mathlib.Order.Hom.Basic.OrderHom.comp
       omega_complete_partial_order-coe-ω_sup _ = in_refl
@@ -373,7 +373,7 @@ pub mod OmegaCompletePartialOrder where
       instance abbrev pub omega_complete_partial_order : OmegaCompletePartialOrder (α →o β)
       omega_complete_partial_order =
           record (lift {α = α → β} ⦃oβ = Hom.OrderHom.partial_order⦄
-            (omega_complete_partial_order-cast Root.OrderHom.coe_fn_hom)
+            (omega_complete_partial_order-cast Rot.OrderHom.coe_fn_hom)
             (λ a. ω_sup (omega_complete_partial_order-cast_chain a))
             omega_complete_partial_order-le_of_coe-le omega_complete_partial_order-coe-ω_sup) {
               to_partial_order = Hom.OrderHom.partial_order;
@@ -382,7 +382,7 @@ pub mod OmegaCompletePartialOrder where
     unfoldable abbrev pub OmegaCompletePartialOrder-ω_sup-coe-cast {ℓ κ} :
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃oα₁ : OmegaCompletePartialOrder α₁⦄ ⦃oα₂ : OmegaCompletePartialOrder α₂⦄
-        (x : Chain (α₁ →o α₂) ⦃oα = Root.OrderHom.preorder⦄)
+        (x : Chain (α₁ →o α₂) ⦃oα = Rot.OrderHom.preorder⦄)
         → Chain (α₁ →o α₂) ⦃oα = OmegaCompletePartialOrder-to_partial_order.to_preorder⦄
     unfolding DFunLike.coe
     OmegaCompletePartialOrder-ω_sup-coe-cast x = x
@@ -394,7 +394,7 @@ pub mod OmegaCompletePartialOrder where
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃oα₁ : OmegaCompletePartialOrder α₁⦄ ⦃oα₂ : OmegaCompletePartialOrder α₂⦄
         (x : Chain (α₁ →o α₂) ⦃oα = OmegaCompletePartialOrder-to_partial_order.to_preorder⦄)
-        → Chain (α₁ →o α₂) ⦃oα = Root.OrderHom.preorder⦄
+        → Chain (α₁ →o α₂) ⦃oα = Rot.OrderHom.preorder⦄
     unfolding DFunLike.coe
     ω_sup_apply-cast x = x
 
@@ -435,7 +435,7 @@ pub mod OmegaCompletePartialOrder where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : Preorder α⦄ ⦃oβ : Preorder β⦄ (c : Chain α) where
         pub map-to_order_hom :
-            (f : α →o β) → (map c f).to_order_hom ≡ Root.OrderHom.comp f c.to_order_hom
+            (f : α →o β) → (map c f).to_order_hom ≡ Rot.OrderHom.comp f c.to_order_hom
         unfolding map mathlib.Order.Hom.Basic.OrderHom.comp
         map-to_order_hom f = refl
 
@@ -456,7 +456,7 @@ pub mod OmegaCompletePartialOrder where
         pub mem-map_iff : {f : α →o β} {b : β} → b ∈ map c f ↔ ∃ λ (a : α). a ∈ c × ⟦ f ⟧ a ≡ b
         mem-map_iff = (exists_of_mem-map, λ h. obtain h λ a p. rw (← p.1) (mem-map a p.0))
 
-      pub map-id : ⦃oα : Preorder α⦄ (c : Chain α) → map c Root.OrderHom.id ≡ c
+      pub map-id : ⦃oα : Preorder α⦄ (c : Chain α) → map c Rot.OrderHom.id ≡ c
       unfolding DFunLike.coe map mathlib.Order.Hom.Basic.OrderHom.comp
           mathlib.Order.Hom.Basic.OrderHom.id
       map-id c = refl
@@ -464,7 +464,7 @@ pub mod OmegaCompletePartialOrder where
       pub map-comp {κ μ} :
           {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄ ⦃oα : Preorder α⦄
           ⦃oβ : Preorder β⦄ ⦃oγ : Preorder γ⦄ (c : Chain α) {f : α →o β} (g : β →o γ)
-          → map (map c f) g ≡ map c (Root.OrderHom.comp g f)
+          → map (map c f) g ≡ map c (Rot.OrderHom.comp g f)
       unfolding DFunLike.coe map mathlib.Order.Hom.Basic.OrderHom.comp
       map-comp c g = refl
 
@@ -474,10 +474,10 @@ pub mod OmegaCompletePartialOrder where
         -- that have the same index.
         unfoldable pub zip : Chain (α × β)
         zip =
-            let x : ℕ →o (α × β) = Root.OrderHom.prod c₀.to_order_hom c₁.to_order_hom in
+            let x : ℕ →o (α × β) = Rot.OrderHom.prod c₀.to_order_hom c₁.to_order_hom in
             record { to_order_hom = x }
 
-        pub zip-to_order_hom : zip.to_order_hom ≡ Root.OrderHom.prod c₀.to_order_hom c₁.to_order_hom
+        pub zip-to_order_hom : zip.to_order_hom ≡ Rot.OrderHom.prod c₀.to_order_hom c₁.to_order_hom
         unfolding zip mathlib.Order.Hom.Basic.OrderHom.prod
         zip-to_order_hom = refl
 
@@ -608,7 +608,7 @@ pub mod OmegaCompletePartialOrder where
       pub subtype-ω_sup-map-val-mem :
           (p : α → Ω) (hp : (c : Chain α) → ((i : α) → i ∈ c → El (p i)) → El (p (ω_sup c)))
           (c : Chain (Subtype p))
-          → El (p (ω_sup (Chain.map c (Root.OrderHom.Subtype-val p))))
+          → El (p (ω_sup (Chain.map c (Rot.OrderHom.Subtype-val p))))
       unfolding DFunLike.coe Chain.map mathlib.Order.Hom.Basic.OrderHom.Subtype-val
           mathlib.Order.Hom.Basic.OrderHom.comp ◌∈ᵖ◌
       subtype-ω_sup-map-val-mem p hp c =
@@ -616,7 +616,7 @@ pub mod OmegaCompletePartialOrder where
             λ _ x. obtain (out_ex x) λ n q. rw (out_eq q) (⟦ c ⟧ n).1
 
       pub subtype-le_of_val-le : (p : α → Ω) (x y : Subtype p)
-          → ⟦ Root.OrderHom.Subtype-val p ⟧ x ≤ ⟦ Root.OrderHom.Subtype-val p ⟧ y
+          → ⟦ Rot.OrderHom.Subtype-val p ⟧ x ≤ ⟦ Rot.OrderHom.Subtype-val p ⟧ y
           → x ≤ y
       unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.Subtype-val ◌≤ᵖ◌
       subtype-le_of_val-le p _ _ h = h
@@ -624,9 +624,9 @@ pub mod OmegaCompletePartialOrder where
     mod _ ⦃oα : OmegaCompletePartialOrder α⦄ (p : α → Ω)
         (hp : (c : Chain α) → ((i : α) → i ∈ c → El (p i)) → El (p (ω_sup c))) where
       pub subtype-val-ω_sup : (c : Chain (Subtype p))
-          → ⟦ Root.OrderHom.Subtype-val p ⟧
-              (ω_sup (Chain.map c (Root.OrderHom.Subtype-val p)), subtype-ω_sup-map-val-mem p hp c)
-            ≐ ω_sup (Chain.map c (Root.OrderHom.Subtype-val p))
+          → ⟦ Rot.OrderHom.Subtype-val p ⟧
+              (ω_sup (Chain.map c (Rot.OrderHom.Subtype-val p)), subtype-ω_sup-map-val-mem p hp c)
+            ≐ ω_sup (Chain.map c (Rot.OrderHom.Subtype-val p))
       unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.Subtype-val
       subtype-val-ω_sup _ = in_refl
 
@@ -634,9 +634,9 @@ pub mod OmegaCompletePartialOrder where
       -- `OmegaCompletePartialOrder` on the subtype `Subtype λ (a : α). p a`.
       abbrev pub subtype : OmegaCompletePartialOrder (Subtype p)
       subtype =
-          lift (Root.OrderHom.Subtype-val p)
+          lift (Rot.OrderHom.Subtype-val p)
             (λ c.
-              (ω_sup (Chain.map c (Root.OrderHom.Subtype-val p)), subtype-ω_sup-map-val-mem p hp c))
+              (ω_sup (Chain.map c (Rot.OrderHom.Subtype-val p)), subtype-ω_sup-map-val-mem p hp c))
             (subtype-le_of_val-le p) subtype-val-ω_sup
 
     mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : OmegaCompletePartialOrder α⦄
@@ -660,7 +660,7 @@ pub mod OmegaCompletePartialOrder where
               (λ a b hab. Set.mem-range.1 (∣ (Chain.pair a b hab, Chain.range-pair a b hab) ∣₁)) h
 
         pub is_lub : {f : α → β} {c : Chain α} (hf : OmegaScottContinuous f)
-            → IsLub (Set.range ⟦ Chain.map c (Root.OrderHom.mk f (monotone hf)) ⟧) (f (ω_sup c))
+            → IsLub (Set.range ⟦ Chain.map c (Rot.OrderHom.mk f (monotone hf)) ⟧) (f (ω_sup c))
         unfolding DFunLike.coe Chain.map OmegaScottContinuousᵖ mathlib.Order.Hom.Basic.OrderHom.comp
             ScottContinuousOnᵖ
         is_lub {f} {c} hf = rw (← Set.range-comp f ⟦ c ⟧) at (
@@ -672,7 +672,7 @@ pub mod OmegaCompletePartialOrder where
             ⬝ ω_sup c
             ⬝ IsLub-range-ω_sup c)
 
-      pub id : ⦃oα : OmegaCompletePartialOrder α⦄ → (OmegaScottContinuous {α = α}) Root.id
+      pub id : ⦃oα : OmegaCompletePartialOrder α⦄ → (OmegaScottContinuous {α = α}) Rot.id
       unfolding OmegaScottContinuousᵖ
       id = of_true (simp ScottContinuousOn.idᵖ)
 
@@ -694,7 +694,7 @@ pub mod OmegaCompletePartialOrder where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : OmegaCompletePartialOrder β⦄ where
       pub map-ω_sup : {f : α → β} (hf : OmegaScottContinuous f) (c : Chain α)
-          → f (ω_sup c) ≡ ω_sup (Chain.map c (Root.OrderHom.mk f (monotone hf)))
+          → f (ω_sup c) ≡ ω_sup (Chain.map c (Rot.OrderHom.mk f (monotone hf)))
       map-ω_sup hf c = search (ω_sup-eq_of_IsLub, is_lub)
 
       -- `OmegaScottContinuous f` asserts that `f` is both monotone and
@@ -702,7 +702,7 @@ pub mod OmegaCompletePartialOrder where
       pub iff_Monotone-map-ω_sup : {f : α → β}
           → OmegaScottContinuous f
             ↔ ∃ λ (hf : Monotone f).
-              (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Root.OrderHom.mk f hf))
+              (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Rot.OrderHom.mk f hf))
       unfolding DFunLike.coe Chain.map OmegaScottContinuousᵖ mathlib.Order.Hom.Basic.OrderHom.comp
           Set Set.range ◌∈ᵖ◌
       iff_Monotone-map-ω_sup {f} = (λ h. ∣ (monotone h, map-ω_sup h) ∣₁,
@@ -720,14 +720,14 @@ pub mod OmegaCompletePartialOrder where
 
       pub of_Monotone-map-ω_sup : {f : α → β}
           → ∃ (λ (hf : Monotone f).
-            (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Root.OrderHom.mk f hf)))
+            (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Rot.OrderHom.mk f hf)))
           → OmegaScottContinuous f
       of_Monotone-map-ω_sup h = grind iff_Monotone-map-ω_sup
 
       pub Monotone-map-ω_sup : {f : α → β}
           → OmegaScottContinuous f
           → ∃ λ (hf : Monotone f).
-            (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Root.OrderHom.mk f hf))
+            (c : Chain α) → f (ω_sup c) ≡ ω_sup (Chain.map c (Rot.OrderHom.mk f hf))
       Monotone-map-ω_sup h = grind iff_Monotone-map-ω_sup
 
       -- A monotone function `f : α →o β` is ωScott continuous if and only if it distributes over
@@ -815,7 +815,7 @@ pub mod Part where
 
     -- The `ω_sup` definition for the `ω`-CPO structure on `Part α`.
     unfoldable pub ω_sup : (c : OmegaCompletePartialOrder.Chain (Part α)) → Part α
-    ω_sup c = diteᶜ (∃ᵖ λ (a : α). some a ∈ᵖ c) (λ h. some (Classical.choose h)) λ _. none
+    ω_sup c = diteᶜ (∃ᵖ λ (a : α). some a ∈ᵖ c) (λ h. some (Classical.chose h)) λ _. none
 
     mod _ {c : OmegaCompletePartialOrder.Chain (Part α)} where
       pub ω_sup-eq-some : {a : α} (h : some a ∈ c) → ω_sup c ≡ some a
@@ -823,11 +823,11 @@ pub mod Part where
       ω_sup-eq-some {a} h =
           dite-eq_left {h = classical} (in_ex a h)
           ∙ ap some (
-              eq_of_Chain (Classical.choose_spec {p = λ x. some x ∈ᵖ c} (in_exists (∣ (a, h) ∣₁)))
+              eq_of_Chain (Classical.chose_spec {p = λ x. some x ∈ᵖ c} (in_exists (∣ (a, h) ∣₁)))
                 h)
 
       pub ω_sup-eq-none : (h : ¬ ∃ λ (a : α). some a ∈ c) → ω_sup c ≡ none
-      unfolding Classical.choose ω_sup
+      unfolding Classical.chose ω_sup
       ω_sup-eq-none h = grind dite-eq_right
 
       pub mem-Chain_of_mem-ω_sup : {a : α} (h : a ∈ ω_sup c) → some a ∈ c
@@ -835,8 +835,8 @@ pub mod Part where
       mem-Chain_of_mem-ω_sup {a} h =
           by_em (El (∃ᵖ λ x. some x ∈ᵖ c))
             (λ hc.
-              let e : a ≡ Classical.choose hc = mem-some_iff.0 (rw (dite-eq_left hc) at h) in
-              rw e (Classical.choose_spec {p = λ x. some x ∈ᵖ c} (dec hc)))
+              let e : a ≡ Classical.chose hc = mem-some_iff.0 (rw (dite-eq_left hc) at h) in
+              rw e (Classical.chose_spec {p = λ x. some x ∈ᵖ c} (dec hc)))
             λ n.
               let e : none ≡ some a = eq-some_iff.1 (rw (dite-eq_right n) at h) in
               absurd (out_false (subst (λ p. El (Domᵖ p)) (sym e) in_true))
@@ -1002,16 +1002,16 @@ pub mod OmegaCompletePartialOrder where
   pub mod OrderHom where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : OmegaCompletePartialOrder β⦄
-        (c : Chain (α →o β) ⦃oα = Root.OrderHom.preorder⦄) (a : α) where
+        (c : Chain (α →o β) ⦃oα = Rot.OrderHom.preorder⦄) (a : α) where
       pub ω_sup-coe :
           ⟦ ω_sup c ⟧ a
-          ≡ OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Root.OrderHom.apply a))
+          ≡ OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Rot.OrderHom.apply a))
       unfolding DFunLike.coe ω_sup
       ω_sup-coe = refl
 
       pub OmegaCompletePartialOrder-ω_sup-coe :
           ⟦ OmegaCompletePartialOrder.ω_sup (OmegaCompletePartialOrder-ω_sup-coe-cast c) ⟧ a
-          ≡ OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Root.OrderHom.apply a))
+          ≡ OmegaCompletePartialOrder.ω_sup (Chain.map ⦃oα = _⦄ c (Rot.OrderHom.apply a))
       unfolding DFunLike.coe ω_sup
       OmegaCompletePartialOrder-ω_sup-coe = refl
 
@@ -1030,7 +1030,7 @@ pub mod OmegaCompletePartialOrder where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄
         ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : OmegaCompletePartialOrder β⦄ where
       instance pub coded : Coded (ContinuousHom α β)
-      coded = hlevel (codes, Root.OrderHom.coded)
+      coded = hlevel (codes, Rot.OrderHom.coded)
 
       abbrev pub mk :
           (to_order_hom : α →o β)
@@ -1093,7 +1093,7 @@ pub mod OmegaCompletePartialOrder where
       ω_scott_continuous f =
           OmegaScottContinuous.of_map-ω_sup_of_OrderHom {f = f.to_order_hom} (recode f.map_ωsup'')
 
-      pub to_order_hom-eq-coe : (f : α →𝒄 β) → f.to_order_hom ≡ Root.OrderHom.of_class f
+      pub to_order_hom-eq-coe : (f : α →𝒄 β) → f.to_order_hom ≡ Rot.OrderHom.of_class f
       unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class
       to_order_hom-eq-coe f = refl
 
@@ -1110,7 +1110,7 @@ pub mod OmegaCompletePartialOrder where
       unfolding DFunLike.coe
       coe-to_order_hom f = refl
 
-      -- Constructs an `ContinuousHom` from a function `f` and a proof of
+      -- Constructs an `ContinuousHom` from a function `f` and a prof of
       -- `OmegaScottContinuous f`.
       unfoldable pub of_fun : (f : α → β) (hf : OmegaScottContinuous f) → α →𝒄 β
       of_fun f hf = record {
@@ -1152,7 +1152,7 @@ pub mod OmegaCompletePartialOrder where
       mod _ {κ} ⦃oα : OmegaCompletePartialOrder α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type κ}
           ⦃cγ : Coded γ⦄ where
         pub ω_sup-bind : (c : Chain α) (f : α →o Part β) (g : α →o (β → Part γ))
-            → OmegaCompletePartialOrder.ω_sup (Chain.map c (Root.OrderHom.part_bind f g)) ≡ (
+            → OmegaCompletePartialOrder.ω_sup (Chain.map c (Rot.OrderHom.part_bind f g)) ≡ (
                 OmegaCompletePartialOrder.ω_sup (Chain.map c f)
                 >>=⟨ Part.monad.to_bind ⟩ OmegaCompletePartialOrder.ω_sup (Chain.map c g))
         unfolding DFunLike.coe Chain.map mathlib.Order.Hom.Basic.OrderHom.comp
@@ -1222,11 +1222,11 @@ pub mod OmegaCompletePartialOrder where
           ⦃oβ : OmegaCompletePartialOrder β⦄ where
         pub continuous : (F : α →𝒄 β) (C : Chain α)
             → ⟦ F ⟧ (OmegaCompletePartialOrder.ω_sup C)
-              ≡ OmegaCompletePartialOrder.ω_sup (Chain.map C (Root.OrderHom.of_class F))
+              ≡ OmegaCompletePartialOrder.ω_sup (Chain.map C (Rot.OrderHom.of_class F))
         unfolding mathlib.Order.Hom.Basic.OrderHom.of_class
         continuous F C = OmegaScottContinuous.map-ω_sup (ω_scott_continuous F) C
 
-        -- Construct a continuous function from a bare function, a continuous function, and a proof
+        -- Construct a continuous function from a bare function, a continuous function, and a prof
         -- that they are equal.
         unfoldable pub copy : (f : α → β) (g : α →𝒄 β) (h : f ≐ ⟦ g ⟧) → α →𝒄 β
         unfolding DFunLike.coe
@@ -1252,7 +1252,7 @@ pub mod OmegaCompletePartialOrder where
       -- The identity as a continuous function.
       unfoldable pub id : ⦃oα : OmegaCompletePartialOrder α⦄ → α →𝒄 α
       id = record {
-        to_order_hom = Root.OrderHom.id;
+        to_order_hom = Rot.OrderHom.id;
         map_ωsup'' =
             unfold mathlib.Order.Hom.Basic.OrderHom.id in
             recode (OmegaScottContinuous.map-ω_sup (OmegaScottContinuous.id {α = α}));
@@ -1268,7 +1268,7 @@ pub mod OmegaCompletePartialOrder where
         -- The composition of continuous functions.
         unfoldable pub comp : α →𝒄 γ
         comp = record {
-          to_order_hom = Root.OrderHom.comp f.to_order_hom g.to_order_hom;
+          to_order_hom = Rot.OrderHom.comp f.to_order_hom g.to_order_hom;
           map_ωsup'' =
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.comp in
               recode (OmegaScottContinuous.map-ω_sup
@@ -1313,14 +1313,14 @@ pub mod OmegaCompletePartialOrder where
 
       mod _ ⦃oα : OmegaCompletePartialOrder α⦄ ⦃oβ : OmegaCompletePartialOrder β⦄ where
         pub coe_apply :
-            (a : α) (f : α →𝒄 β) → ⟦ Root.OrderHom.of_class {α = α} {β = β} f ⟧ a ≡ ⟦ f ⟧ a
+            (a : α) (f : α →𝒄 β) → ⟦ Rot.OrderHom.of_class {α = α} {β = β} f ⟧ a ≡ ⟦ f ⟧ a
         unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class
         coe_apply a f = refl
 
         -- `Function.const` is a continuous function.
         unfoldable pub const : (x : β) → α →𝒄 β
         const x = record {
-          to_order_hom = ⟦ Root.OrderHom.const α {β = β} ⟧ x;
+          to_order_hom = ⟦ Rot.OrderHom.const α {β = β} ⟧ x;
           map_ωsup'' =
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.const in
               recode (OmegaScottContinuous.map-ω_sup (OmegaScottContinuous.const {α = α} {x = x}));
@@ -1334,15 +1334,15 @@ pub mod OmegaCompletePartialOrder where
         inhabited = record { default = const default }
 
         -- The map from continuous functions to monotone functions is itself a monotone function.
-        unfoldable pub to_mono : ((α →𝒄 β) →o (α →o β)) ⦃oβ = Root.OrderHom.preorder⦄
+        unfoldable pub to_mono : ((α →𝒄 β) →o (α →o β)) ⦃oβ = Rot.OrderHom.preorder⦄
         to_mono = record {
-          to_fun = λ f. Root.OrderHom.of_class f;
+          to_fun = λ f. Rot.OrderHom.of_class f;
           monotone'' =
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class ◌≤ᵖ◌ in
               Monotone.fold λ _ _ h. h;
         }
 
-        pub to_mono-coe : (f : α →𝒄 β) → ⟦ to_mono ⟧ f ≡ Root.OrderHom.of_class f
+        pub to_mono-coe : (f : α →𝒄 β) → ⟦ to_mono ⟧ f ≡ Rot.OrderHom.of_class f
         unfolding DFunLike.coe to_mono mathlib.Order.Hom.Basic.OrderHom.of_class
         to_mono-coe f = refl
 
@@ -1434,7 +1434,7 @@ pub mod OmegaCompletePartialOrder where
                                   ≤ᵖ a
                                 ≡ ω_sup-le_iff-prop_ext_forall_le
                                     {c = Chain.map map₁
-                                      (Root.OrderHom.apply (OmegaCompletePartialOrder.ω_sup c'))}
+                                      (Rot.OrderHom.apply (OmegaCompletePartialOrder.ω_sup c'))}
                                     {x = a} k)
                               λ i.
                                 OmegaCompletePartialOrder.OrderHom.OmegaCompletePartialOrder-ω_sup-coe
@@ -1446,7 +1446,7 @@ pub mod OmegaCompletePartialOrder where
                           ≡ goal)
                         let map₂ =
                             Chain.map map₁
-                              (Root.OrderHom.apply {β = β} (OmegaCompletePartialOrder.ω_sup c')) in
+                              (Rot.OrderHom.apply {β = β} (OmegaCompletePartialOrder.ω_sup c')) in
                           coe 0 1
                             (j.
                               ∀ᵖ (λ (i : ℕ). ⟦ map₂ ⟧ i ≤ᵖ a)
@@ -1464,7 +1464,7 @@ pub mod OmegaCompletePartialOrder where
                                   λ i.
                                     (coe 1 0
                                         (i₄.
-                                          (Root.OrderHom.apply_coe {β = β}
+                                          (Rot.OrderHom.apply_coe {β = β}
                                                 (OmegaCompletePartialOrder.ω_sup c') i₄
                                               ∘ mono_chain)
                                             k
@@ -1508,13 +1508,13 @@ pub mod OmegaCompletePartialOrder where
                                       le_a ≡ ∀ᵖ λ (i : ℕ).
                                         (coe 0 1
                                             (i₅.
-                                              (⟦ Root.OrderHom.apply {β = β} (⟦ c' ⟧ k) ⟧
+                                              (⟦ Rot.OrderHom.apply {β = β} (⟦ c' ⟧ k) ⟧
                                                   ∘ ⟦ map₁ ⟧)
                                                 i
                                               ≡ (Function.eval (⟦ c' ⟧ k) ∘ λ f. ⟦ f ⟧)
                                                   (to_mono-coe (⟦ c ⟧ i) i₅))
                                             λ i₅.
-                                              (Root.OrderHom.apply_coe {β = β} (⟦ c' ⟧ k) i₅
+                                              (Rot.OrderHom.apply_coe {β = β} (⟦ c' ⟧ k) i₅
                                                   ∘ mono_chain)
                                                 i)
                                           l
@@ -1522,7 +1522,7 @@ pub mod OmegaCompletePartialOrder where
                                     (coe 0 1
                                       (l.
                                         le_a ≡ ω_sup-le_iff-prop_ext_forall_le
-                                          {c = Chain.map map₁ (Root.OrderHom.apply (⟦ c' ⟧ k))}
+                                          {c = Chain.map map₁ (Rot.OrderHom.apply (⟦ c' ⟧ k))}
                                           {x = a} l)
                                       λ i.
                                         OmegaCompletePartialOrder.OrderHom.OmegaCompletePartialOrder-ω_sup-coe
@@ -1544,7 +1544,7 @@ pub mod OmegaCompletePartialOrder where
                     Chain.map ⦃oβ = _⦄ c (
                       Up.OmegaCompletePartialOrder.OrderHom.cast_omega_complete_partial_order
                         to_mono)))
-                  (Root.OrderHom.apply a))
+                  (Rot.OrderHom.apply a))
       unfolding DFunLike.coe ω_sup OmegaCompletePartialOrder.OrderHom.ω_sup
       ω_sup_apply c a = refl
 
@@ -1601,7 +1601,7 @@ pub mod OmegaCompletePartialOrder where
         mg h = Monotone.unfold {f = g} (OmegaScottContinuous.monotone hg) _ _ h
 
         cm : (c : Chain α) {i j : ℕ} → i ≤ j → ⟦ c ⟧ i ≤ ⟦ c ⟧ j
-        cm c h = Monotone.unfold {β = α} (Root.OrderHom.mono c.to_order_hom) _ _ h
+        cm c h = Monotone.unfold {β = α} (Rot.OrderHom.mono c.to_order_hom) _ _ h
 
         hm : Monotone λ x. ⟦ f x ⟧ (g x)
         hm = Monotone.fold {β = γ} λ a b h. apply_mono {f = f a} {g = f b} (mf h) (mg h)
@@ -1663,7 +1663,7 @@ pub mod OmegaCompletePartialOrder where
         -- `Part.bind` as a continuous function.
         unfoldable pub bind : α →𝒄 Part γ
         bind = record {
-          to_order_hom = Root.OrderHom.part_bind (Root.OrderHom.of_class f) g.to_order_hom;
+          to_order_hom = Rot.OrderHom.part_bind (Rot.OrderHom.of_class f) g.to_order_hom;
           map_ωsup'' =
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class
                 mathlib.Order.Part.OrderHom.part_bind in
@@ -1712,7 +1712,7 @@ pub mod OmegaCompletePartialOrder where
   fixed_points-iterate_chain f x h = record {
     to_order_hom = record {
       to_fun = λ n. (⟦ f ⟧ ^⟨ n ⟩) x;
-      monotone'' = Monotone.Monotone-iterate_of_le-map (Root.OrderHom.monotone f) h;
+      monotone'' = Monotone.Monotone-iterate_of_le-map (Rot.OrderHom.monotone f) h;
     };
   }
 
@@ -1728,7 +1728,7 @@ pub mod OmegaCompletePartialOrder where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : OmegaCompletePartialOrder α⦄ (f : α →𝒄 α) (x : α)
       (h : x ≤ ⟦ f ⟧ x) where
     fixed_points-ω_sup-iterate-mem-fixed_point-le-of_class :
-        x ≤ ⟦ Root.OrderHom.of_class {α = α} {β = α} f ⟧ x
+        x ≤ ⟦ Rot.OrderHom.of_class {α = α} {β = α} f ⟧ x
     unfolding DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class
     fixed_points-ω_sup-iterate-mem-fixed_point-le-of_class = h
 
@@ -1736,7 +1736,7 @@ pub mod OmegaCompletePartialOrder where
     pub fixed_points-ω_sup-iterate-mem-fixed_point :
         ω_sup (
           fixed_points-iterate_chain
-            (Root.OrderHom.of_class f)
+            (Rot.OrderHom.of_class f)
             x
             unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class in h)
         ∈ Function.fixed_points ⟦ f ⟧
@@ -1769,7 +1769,7 @@ pub mod OmegaCompletePartialOrder where
         {a : α} (h_a : ⟦ f ⟧ a ≤ a) (h_x_le_a : x ≤ a)
         → ω_sup (
             fixed_points-iterate_chain
-              (Root.OrderHom.of_class f)
+              (Rot.OrderHom.of_class f)
               x
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class in h)
           ≤ a
@@ -1788,7 +1788,7 @@ pub mod OmegaCompletePartialOrder where
         {a : α} (h_a : a ∈ Function.fixed_points ⟦ f ⟧) (h_x_le_a : x ≤ a)
         → ω_sup (
             fixed_points-iterate_chain
-              (Root.OrderHom.of_class f)
+              (Rot.OrderHom.of_class f)
               x
               unfold DFunLike.coe mathlib.Order.Hom.Basic.OrderHom.of_class in h)
           ≤ a

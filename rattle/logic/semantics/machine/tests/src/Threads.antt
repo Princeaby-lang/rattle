@@ -9,17 +9,17 @@ from RattleDenotation.Platform use Event
 from RattleDenotation.Program use Program
 from RattleLanguage.Syntax use
     Body, Local, Operand, Rvalue, Statement, acquire_release, add, arm, array, atomic_load,
-    atomic_store, binary, block, bool, compare_exchange, constant, copy, element_of, exit, fence,
-    fetch, function, function_pointer, int, intrinsic, load, loop, map_pages, non_null, operand,
+    atomic_store, binary, block, bol, compare_exchange, constant, copy, element_of, exit, fence,
+    fetch, function, function_pointer, int, intrinsic, load, lop, map_pages, non_null, operand,
     otherwise, raw_pointer, return, skip, spawn, store, strict, switch, u64, u8, unit, unmap_pages,
     wrapping, ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Value use bool, int, unit
+from RattleLanguage.Value use bol, int, unit
 from RattleMachine.Machine use MayEnd, Outcome, faulted, returned
 from RattleMachineTests.Build use at, first_call, fn, long, number, program, word, ◌≔◌
 from RattleMachineTests.Run use Schedule, by_running, ending_from, first_memory
 from RattleMachineTests.Script use no_scripts
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -55,7 +55,7 @@ name_cells page x y z rest =
 abbrev pub two_threads : (main child : Code) → Program
 two_threads main child =
     program x86_64 []
-      [ fn [] long [ raw_pointer, non_null, bool, non_null, non_null, non_null, long, long, unit ]
+      [ fn [] long [ raw_pointer, non_null, bol, non_null, non_null, non_null, long, long, unit ]
           λ page entry started x y z a b nothing.
             page ≔ intrinsic map_pages [ word 4096 ]
             ⨾ store (at page long) (constant long 0)
@@ -80,7 +80,7 @@ finish = return (constant unit 0) ⨾ skip
 -- while read == 0 {}
 abbrev spin : (variable : Local) (read : Rvalue) → Statement
 spin variable read = block (
-    loop
+    lop
       (variable ≔ read ⨾ switch (copy variable) (arm [ 0 ] skip (otherwise (exit 1 ⨾ skip))) ⨾ skip)
     ⨾ skip)
 
@@ -101,7 +101,7 @@ message_arrives = scheduled [ (0, 0), (1, 0), (0, 1) ] refl
 abbrev with_stack : (stack_size : Operand) → Program
 with_stack stack_size =
     program x86_64 []
-      [ fn [] bool [ raw_pointer, non_null, bool ] λ page entry started.
+      [ fn [] bol [ raw_pointer, non_null, bol ] λ page entry started.
           page ≔ intrinsic map_pages [ word 4096 ]
           ⨾ entry ≔ function_pointer (function 1 [])
           ⨾ started ≔ intrinsic spawn [ copy entry, copy page, stack_size ]
@@ -110,8 +110,8 @@ with_stack stack_size =
         fn [ raw_pointer ] unit [] λ _. finish ]
 
 any_stack_size_may_start :
-    Scheduled (with_stack (constant long 0)) (returned (bool true)) []
-    × Scheduled (with_stack (constant long 65536)) (returned (bool true)) []
+    Scheduled (with_stack (constant long 0)) (returned (bol true)) []
+    × Scheduled (with_stack (constant long 65536)) (returned (bol true)) []
 any_stack_size_may_start = (scheduled [ (0, 0), (1, 0) ] refl, scheduled [ (0, 0), (1, 0) ] refl)
 
 a_stack_size_is_a_u64 : Scheduled (with_stack (constant (int u8) 1)) faulted []

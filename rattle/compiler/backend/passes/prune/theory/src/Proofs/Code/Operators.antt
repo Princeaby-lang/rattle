@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- An operator gives only numbers and Booleans.
+-- An operator gives only numbers and Boleans.
 
 from Prim.Native.Nat use ℕ
 from RattleDenotation.Expressions use gives_in, with_bits
@@ -11,19 +11,19 @@ from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Floats use
     FloatTy, as_float, as_float_type, common_type, float_result, float_value
 from RattleLanguage.Operators use
-    as_integer, binary_value, bool_binary, carry_in, cast_value, comparison, constant_value,
+    as_integer, binary_value, bol_binary, carry_in, cast_value, comparison, constant_value,
     float_binary, float_unary, funnel_value, int_binary, int_result, int_wide, mul_add_value,
     quotient, reinterpreted_value, rounded_value, saturated_value, shift, truncated_value,
     unary_value, wide_values
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp
-from RattleLanguage.Value use Value, bool, float, int, maybe_nan, ptr
-from RattlePruning.Proofs.Live use Every, LiveAction, LiveValue, Scene
-from RattlePruning.Proofs.Options use
+from RattleLanguage.Value use Value, bol, float, int, maybe_nan, ptr
+from RattlePruning.Profs.Live use Every, LiveAction, LiveValue, Scene
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_cond, agree_none, agree_only_if, agree_some, every_cons, no_element,
     whatever
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl
@@ -32,10 +32,10 @@ mod _ (scene : Scene) where
   abbrev pub Gives : Option Value → Type 0
   Gives = Holds (LiveValue scene)
 
-  if_so : (test : Bool) {it : Option Value} → Gives it → Gives (cond test it none)
+  if_so : (test : Bol) {it : Option Value} → Gives it → Gives (cond test it none)
   if_so _ it = agree_cond _ _ _ _ _ _ refl it agree_none
 
-  unless : (test : Bool) {it : Option Value} → Gives it → Gives (cond test none it)
+  unless : (test : Bol) {it : Option Value} → Gives it → Gives (cond test none it)
   unless _ it = agree_cond _ _ _ _ _ _ refl agree_none it
 
   after : {A : Type 0} (first : Option A) {next : A → Option Value}
@@ -127,7 +127,7 @@ mod _ (scene : Scene) where
   unary_is_live Mir.count_ones (int _ _) = agree_some _ tt
   unary_is_live Mir.swap_bytes (int _ _) = agree_some _ tt
   unary_is_live Mir.reverse_bits (int _ _) = agree_some _ tt
-  unary_is_live UnaryOp.not (bool _) = agree_some _ tt
+  unary_is_live UnaryOp.not (bol _) = agree_some _ tt
   unary_is_live operator value = after (as_float value) λ it. float_gives_unary operator it.0 it.1
 
   both_floats : (operator : BinaryOp) (a b : Option (FloatTy × Float))
@@ -138,7 +138,7 @@ mod _ (scene : Scene) where
 
   pub binary_is_live : (operator : BinaryOp) (a b : Value) → Gives (binary_value operator a b)
   binary_is_live operator (int ty a) (int _ b) = if_so _ (ints_give operator ty a b)
-  binary_is_live operator (bool a) (bool b) = after (bool_binary operator a b) λ _. agree_some _ tt
+  binary_is_live operator (bol a) (bol b) = after (bol_binary operator a b) λ _. agree_some _ tt
   binary_is_live operator (ptr _) (ptr _) = comparison_gives operator _ _
   binary_is_live Mir.copy_sign (float _ _) (float _ _) = agree_only_if _ _ _ refl tt
   binary_is_live Mir.copy_sign (maybe_nan _ _) (float _ _) = agree_only_if _ _ _ refl tt
@@ -152,7 +152,7 @@ mod _ (scene : Scene) where
 
   pub cast_is_live : (ty : Ty) (value : Value) → Gives (cast_value ty value)
   cast_is_live (Ty.int _) (int _ _) = agree_only_if _ _ _ refl tt
-  cast_is_live (Ty.int _) (bool _) = agree_some _ tt
+  cast_is_live (Ty.int _) (bol _) = agree_some _ tt
   cast_is_live (Ty.int _) (float _ _) = if_so _ (agree_only_if _ _ _ refl tt)
   cast_is_live (Ty.int _) (maybe_nan _ _) = if_so _ (agree_only_if _ _ _ refl tt)
   cast_is_live (Ty.float _) (int _ _) = if_so _ (agree_only_if _ _ _ refl tt)
@@ -166,7 +166,7 @@ mod _ (scene : Scene) where
 
   pub truncated_is_live : (ty : Ty) (value : Value) → Gives (truncated_value ty value)
   truncated_is_live (Ty.int _) (int _ _) = agree_some _ tt
-  truncated_is_live to (bool a) = cast_is_live to (bool a)
+  truncated_is_live to (bol a) = cast_is_live to (bol a)
   truncated_is_live (Ty.int _) (float _ _) = unless _ (agree_only_if _ _ _ refl tt)
   truncated_is_live (Ty.int _) (maybe_nan _ _) = unless _ (agree_only_if _ _ _ refl tt)
   truncated_is_live _ _ = agree_none
@@ -193,7 +193,7 @@ mod _ (scene : Scene) where
 
   pub constant_is_live : (ty : Ty) (bits : ℕ) → Gives (constant_value ty bits)
   constant_is_live Ty.unit _ = agree_only_if _ _ _ refl tt
-  constant_is_live Ty.bool _ = agree_only_if _ _ _ refl tt
+  constant_is_live Ty.bol _ = agree_only_if _ _ _ refl tt
   constant_is_live (Ty.int _) _ = agree_only_if _ _ _ refl tt
   constant_is_live (Ty.float _) _ = agree_only_if _ _ _ refl tt
   constant_is_live (Ty.maybe_nan _) _ = agree_only_if _ _ _ refl tt
@@ -225,7 +225,7 @@ mod _ (scene : Scene) where
   wide_is_live _ _ = agree_none
 
   pub funnel_is_live :
-      (to_the_left : Bool) (operands : List Value) → Gives (funnel_value to_the_left operands)
+      (to_the_left : Bol) (operands : List Value) → Gives (funnel_value to_the_left operands)
   funnel_is_live _ [ int ty _, second, int _ amount ] =
       after (as_integer ty second) λ _. shift_gives Mir.strict ty amount _
   funnel_is_live _ _ = agree_none

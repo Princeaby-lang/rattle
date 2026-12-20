@@ -15,7 +15,7 @@ from solver.Ring use
     Expr, add, cast, div, lit, mul, neg, nsmul, one, pow, recip, run_cast, run_nat, sub, succ, var,
     zero
 from solver.Settings use shut, shut-eq
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Path use ap, ap₂, subst₂, sym, transport, ◌∙◌, ◌≡◌
 
@@ -42,8 +42,8 @@ pub record Counting {ℓ} (R : Type ℓ) : Type (ℓ ⊔ 1) where
   pub times : C → C → C
   pub minus : C → C
   pub inverse : C → C
-  pub at_most : C → C → Bool
-  pub below : C → C → Bool
+  pub at_most : C → C → Bol
+  pub below : C → C → Bol
   pub nat-zero : nat 0 ≡ 𝟘
   pub nat-one : nat 1 ≡ 𝟙
   pub pow-zero : (x : R) → pow x 0 ≡ 𝟙
@@ -66,16 +66,16 @@ pub data Goal : Type 0 where
   none : Goal
   le lt not_le not_lt equal unequal : Goal → Expr → Expr → Goal
 
-parts : (a b : Bool) → Holds (a && b) → Holds a × Holds b
+parts : (a b : Bol) → Holds (a && b) → Holds a × Holds b
 parts true b t = (tt, t)
 parts false b t = absurd t
 
-pub either {ℓ} : {P : Type ℓ} (a b : Bool) → Holds (a || b) → (Holds a → P) → (Holds b → P) → P
+pub either {ℓ} : {P : Type ℓ} (a b : Bol) → Holds (a || b) → (Holds a → P) → (Holds b → P) → P
 either true b t f g = f tt
 either false b t f g = g t
 
 -- it holds no atom
-abbrev pub closed : Expr → Bool
+abbrev pub closed : Expr → Bol
 closed (var i) = false
 closed (add a b) = closed a && closed b
 closed (mul a b) = closed a && closed b
@@ -135,13 +135,13 @@ mod _ {ℓ} ⦃md : Mode⦄ {R : Type ℓ} (K : Counting R) where
   Says ρ σ (equal c a b) = Says ρ σ c × (read K ρ σ a ≡ read K ρ σ b)
   Says ρ σ (unequal c a b) = Says ρ σ c × ¬ (read K ρ σ a ≡ read K ρ σ b)
 
-  abbrev pub is_le : List ℕ → Expr → Expr → Bool
+  abbrev pub is_le : List ℕ → Expr → Expr → Bol
   is_le σ a b = closed a && (closed b && K.at_most (count σ a) (count σ b))
 
-  abbrev pub is_lt : List ℕ → Expr → Expr → Bool
+  abbrev pub is_lt : List ℕ → Expr → Expr → Bol
   is_lt σ a b = closed a && (closed b && K.below (count σ a) (count σ b))
 
-  abbrev pub checks : List ℕ → Goal → Bool
+  abbrev pub checks : List ℕ → Goal → Bol
   checks σ none = true
   checks σ (le c a b) = checks σ c && is_le σ a b
   checks σ (lt c a b) = checks σ c && is_lt σ a b

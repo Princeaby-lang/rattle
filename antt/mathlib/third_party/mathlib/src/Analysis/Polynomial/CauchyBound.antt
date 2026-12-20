@@ -3,13 +3,13 @@
 -- Authors: Daniel Weber
 -- Modified by Anthropic, 2026-12-13
 --
--- # Cauchy's bound on polynomial roots.
+-- # Cauchy's bound on polynomial rots.
 --
 -- The bound is given by `Polynomial.cauchy_bound`, which for a_n x^n + a_(n-1) x^(n - 1) + ⋯ + a_0
 -- is 1 + max_(0 ≤ i < n) a_i / a_n.
 --
--- The theorem that this gives a bound to polynomial roots is
--- `Polynomial.IsRoot.norm-lt-cauchy_bound`.
+-- The theorem that this gives a bound to polynomial rots is
+-- `Polynomial.IsRot.norm-lt-cauchy_bound`.
 
 from mathlib.Algebra.Field.Basic use DivisionRing-is_domain
 use mathlib.Algebra.GroupWithZero.Defs.GroupWithZero
@@ -108,8 +108,8 @@ pub mod Polynomial where
       nat_degree-zero
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use
       leading_coeff-X-add-C, leading_coeff-X-sub-C, nat_degree-add-C, nat_degree-sub-C
-  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRoot
-  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use «unfold» as IsRoot-unfold
+  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRot
+  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use «unfold» as IsRot-unfold
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use eval-eq-sum-range
   pub from mathlib.Algebra.Polynomial.Monic.Polynomial use
       leading_coeff-smul_of_smul-regular, nat_degree-smul_of_smul-regular
@@ -121,8 +121,8 @@ pub mod Polynomial where
 
 pub mod Polynomial where
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : NormedDivisionRing K⦄ where
-    -- Cauchy's bound on the roots of a given polynomial.
-    -- See `Polynomial.IsRoot.norm-lt-cauchy_bound` for the proof that the roots satisfy this bound.
+    -- Cauchy's bound on the rots of a given polynomial.
+    -- See `Polynomial.IsRot.norm-lt-cauchy_bound` for the prof that the rots satisfy this bound.
     unfoldable pub cauchy_bound : (p : K [X]) → ℝ≥0
     cauchy_bound p =
         Finset.sup (Finset.range (nat_degree p)) (λ x. ‖ ⟦ coeff p ⟧ x ‖₊) / ‖ leading_coeff p ‖₊
@@ -141,7 +141,7 @@ pub mod Polynomial where
     unfolding cauchy_bound
     cauchy_bound-C x =
         let r0 : Finset.range 0 ≡ ∅ ⦃i = Finset.has_empty_collection⦄ =
-          unfold Finset.empty Finset.range List.range List.range-loop Multiset.range
+          unfold Finset.empty Finset.range List.range List.range-lop Multiset.range
             Multiset.zero in
           refl in
         let b0 : ⊥ₒ {α = NnReal} ≡ 𝟘 = bot-eq-zero' in
@@ -156,7 +156,7 @@ pub mod Polynomial where
     cauchy_bound-one = cauchy_bound-C 𝟙
 
     pub cauchy_bound-X : cauchy_bound (𝐗 {R = K}) ≡ 𝟙
-    unfolding Finset.range List.range List.range-loop Multiset.cons Multiset.range Multiset.zero
+    unfolding Finset.range List.range List.range-lop Multiset.cons Multiset.range Multiset.zero
         cauchy_bound
     cauchy_bound-X =
         ap (◌+ 𝟙) (
@@ -171,7 +171,7 @@ pub mod Polynomial where
         ∙ zero-add 𝟙
 
     pub cauchy_bound-X-add-C : (x : K) → cauchy_bound (𝐗 + 𝐂 x) ≡ ‖ x ‖₊ + 𝟙
-    unfolding Finset.range List.range List.range-loop Multiset.cons Multiset.range Multiset.zero
+    unfolding Finset.range List.range List.range-lop Multiset.cons Multiset.range Multiset.zero
         cauchy_bound
     cauchy_bound-X-add-C x = ap (◌+ 𝟙) (
         ap₂ ◌/◌
@@ -201,11 +201,11 @@ pub mod Polynomial where
               ← NnReal.mul-Finset-sup ‖ x ‖₊ (Finset.range (nat_degree p)) λ a. ‖ ⟦ coeff p ⟧ a ‖₊)
             (mul-div-mul_left _ _ (simp (nnnorm-eq-zero {E = K} {a = _}) hx)))
 
-  pub mod IsRoot where
-    -- `cauchy_bound` is a bound on the norm of polynomial roots.
+  pub mod IsRot where
+    -- `cauchy_bound` is a bound on the norm of polynomial rots.
     pub norm-lt-cauchy_bound {ℓ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃rK : NormedDivisionRing K⦄ {p : K [X]} (hp : p ≢ 𝟘) {a : K}
-        (h : IsRoot p a)
+        (h : IsRot p a)
         → ‖ a ‖₊ < cauchy_bound p
     unfolding leading_coeff
     norm-lt-cauchy_bound {K} {p} hp {a} h = suppose_not λ nh. hc (nonpos_iff_eq-zero.0 (
@@ -278,7 +278,7 @@ pub mod Polynomial where
                 ∙ ap (λ z. ‖ z ‖₊)
                     (add-eq-zero_iff_eq-neg.0 (
                       rw (eval-eq-sum-range, Finset.range-add-one, Finset.sum-insert nm) at
-                        (IsRoot-unfold h)))
+                        (IsRot-unfold h)))
                 ∙ nnnorm-neg (∑∈ I λ i. c i * a ^ i)))
               (le_trans (nnnorm-sum-le I λ i. c i * a ^ i) (
                 le_trans

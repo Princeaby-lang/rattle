@@ -169,7 +169,7 @@ n2 (mk _ p) (mk _ q) = let t : Tg zero = _ in let a : W zero t = p in let s : Tg
 /// The same at a refusal that is no type mismatch. `vin`'s last premise: the item `x` in one value, the `_` argument
 /// in the other.
 #[test]
-fn an_item_and_an_unnamed_variable_of_one_spelling_are_told_apart_in_another_refusal_too() {
+fn an_item_and_an_unnamed_variable_of_one_spelling_are_told_apart_in_another_refusal_to() {
     let nat = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n";
     let said = beside(
         &format!("{nat}\npub data Tg (n : ℕ) : Type 0 where\n  tg : Tg n\n\npub x : ℕ\nx = zero\n"),
@@ -481,7 +481,7 @@ fn an_operator_that_comes_into_scope_moves_a_saved_binder() {
         );
         write("src/App.antt", &text);
     };
-    let case = |cache: bool| {
+    let case = |cache: bol| {
         let (path, cache_dir) = (dir.join("src/App.antt"), dir.join("cache"));
         antt_terms::with_large_stack(move |stack| {
             let src = std::fs::read_to_string(&path).unwrap();
@@ -556,7 +556,7 @@ fn a_printed_item_that_is_spelled_like_a_part_of_an_operators_name_stands_in_par
     // (with no such operator the word stands bare)
     let (goal, ty) = shown("", "P (x)");
     assert_eq!((&*goal, &*ty), ("P x", "P x"));
-    // (a variable in view that is an operator counts too)
+    // (a variable in view that is an operator counts to)
     let under = "f : (◌x◌ : N → N → N) → P (x)\nf ◌x◌ = ?g\n\n";
     let goal = with(&text(under, "P (x)"), |c| {
         let f = c.decls.iter().find(|d| d.name == "f").expect("f");
@@ -673,7 +673,7 @@ fn a_record_types_label_may_be_spelled_like_a_part_of_an_operators_name() {
         format!(
             "data N : Type 0 where\n  z : N\n\ndata P : N → Type 0 where\n  mk : (n : N) → P n\n\nabbrev T : Type 0\nT = record {{ x : N }}\n\n\
              abbrev D : Type 0\nD = record {{ x : N ; y : P x }}\n\ninfixl 6 ◌x◌\n◌x◌ : N → N → N\na x b = a\n\n\
-             t : {ty}\nt = ?h\n\nsame : T → record {{ x : N }}\nsame r = r\n\nsame-too : D → record {{ x : N ; y : P (x) }}\nsame-too r = r\n\n\
+             t : {ty}\nt = ?h\n\nsame : T → record {{ x : N }}\nsame r = r\n\nsame-to : D → record {{ x : N ; y : P (x) }}\nsame-to r = r\n\n\
              made : record {{ x : N ; y : P (x) }}\nmade = record {{ x = z ; y = mk z }}\n"
         )
     };
@@ -714,7 +714,7 @@ fn a_record_types_label_may_be_spelled_like_a_part_of_an_operators_name() {
     assert!(refused.contains("cannot be bound here"), "{refused}");
 }
 
-/// So too in three places more: a clause or a case that a refusal proposes, which is there to be pasted; a constructor whose spelling two data
+/// So to in three places more: a clause or a case that a refusal proposes, which is there to be pasted; a constructor whose spelling two data
 /// types share, which its own module writes by the bare word; and an item that is spelled like a part of one of the prelude's operators.
 #[test]
 fn an_item_spelled_like_a_part_stands_in_parentheses_in_a_proposal_and_where_it_is_shared() {
@@ -807,7 +807,7 @@ fn an_operator_whose_part_is_a_name_of_the_file_is_printed_prefix() {
 
 /// What a refusal proposes is there to be pasted. A function that is spelled like a part of an operator's name stands in parentheses at the head
 /// of a proposed clause. No proposed variable takes a field's name that is such a part, also where an `open` line or a `where` block brings the operator. The
-/// constructor stands in parentheses there too. And an `elim` with no case is told a path constructor's case with its dimension.
+/// constructor stands in parentheses there to. And an `elim` with no case is told a path constructor's case with its dimension.
 #[test]
 fn what_a_refusal_proposes_under_an_operator_is_read_when_pasted() {
     const N: &str = "data N : Type 0 where\n  z : N\n\n";
@@ -905,7 +905,7 @@ fn a_shared_constructor_of_another_module_stays_behind_its_type_under_an_operato
 
 /// What a refusal proposes writes an operator in operator form only where that form is read: a fixity for it is in scope, or it is closed and needs none. With no fixity
 /// `w + b = ?` is refused when pasted ("no fixity for it is in scope"), and the prefix form is read. So for the function that the clauses define, and for a
-/// constructor in a pattern. Met in real text: `◌≟◌`, `_choose_` and three more of the cubical port have no fixity line.
+/// constructor in a pattern. Met in real text: `◌≟◌`, `_chose_` and three more of the cubical port have no fixity line.
 #[test]
 fn an_operator_with_no_fixity_in_scope_is_proposed_in_prefix_form() {
     const PRE: &str =
@@ -995,7 +995,7 @@ fn an_operator_with_no_fixity_in_scope_is_proposed_in_prefix_form() {
     );
 }
 
-/// In a pattern too, something nearer can hide a constructor of its spelling: a parameter of the `mod _` block around a declaration, and, in a case of an `elim`, a
+/// In a pattern to, something nearer can hide a constructor of its spelling: a parameter of the `mod _` block around a declaration, and, in a case of an `elim`, a
 /// `where`-bound function or a `let` around it. `f (c _) = ?` is then refused when pasted ("a constructor was expected"). So a refusal proposes such a constructor of the module's own behind its data type, `D.c`, as a printed term has it.
 /// An operator goes the same way, in prefix form. (A constructor that a `use` line brings is written whole, as before:
 /// `tests::implicits`, `a_proposed_pattern_names_no_variable_like_a_constructor_that_the_declaration_binds_anew`.)
@@ -1160,7 +1160,7 @@ fn a_shadowed_binder_in_marks_keeps_off_a_name_that_the_goal_shows() {
 }
 
 /// The fourth binder `x_` of a nest is not shown as `x_3`, which is how a text writes another name: not among a goal's variables, and not
-/// in a term, where the binder took that variable's place when the print was pasted.
+/// in a term, where the binder tok that variable's place when the print was pasted.
 #[test]
 fn a_shadowed_binder_that_ends_with_a_hole_keeps_off_the_atom_of_its_characters() {
     let src = format!(
@@ -1339,7 +1339,7 @@ ap g = zero
     ] {
         assert_eq!(unnamed(&text), shown, "{text}");
     }
-    // (so too in a refusal, at once or late, and at a blank)
+    // (so to in a refusal, at once or late, and at a blank)
     let f = "f : {n : ℕ} → V n → V n\nf (cons v) = BODY\nf w = w\n";
     for body in ["v", "let r : V _ = v in (λ (s : V (suc _)). s) r"] {
         let c = beside("", &format!("{PRE}{V}\n{}", f.replace("BODY", body)), "f");
@@ -1380,11 +1380,11 @@ fn an_unnamed_variable_keeps_off_a_paths_beginning_and_a_tactic() {
         assert!(said.contains(shown), "{said}");
     }
     // (a library with which a `use` line begins)
-    for root in ["", "package."] {
+    for rot in ["", "package."] {
         let said = antt_terms::with_large_stack(move |stack| {
             let mut low = MemoryModules([("far.Low".into(), LOW.into())].into_iter().collect());
             let app = format!(
-                "from {root}far.Low use Pt, B\n\nf : {{far : Pt}} → B far → far.x\nf v = v\n"
+                "from {rot}far.Low use Pt, B\n\nf : {{far : Pt}} → B far → far.x\nf v = v\n"
             );
             let c = check_with(&app, "lib.App", &mut low, CheckOptions::on(stack));
             c.decls[0].errors[0].message.finding()

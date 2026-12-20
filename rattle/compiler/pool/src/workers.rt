@@ -1,16 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The pool's threads.
+//! The pol's threads.
 //!
-//! A worker knows nothing of the loops that it helps with. A `Deferred` hides a closure's type
+//! A worker knows nothing of the lops that it helps with. A `Deferred` hides a closure's type
 //! and what it borrows, and its scope doesn't end until the closure has run.
 
-ghost { from Rattle.pool.specs.Waiting use MayWait };
+ghost { from Rattle.pol.specs.Waiting use MayWait };
 
-use crate::Pool;
+use crate::Pol;
 use crate::agenda::{Agenda, Shared};
-use crate::queue::{Helper, LoopId, Queue};
+use crate::queue::{Helper, LopId, Queue};
 use limits::{SPARE_WORKERS, WORKER_STACK_BYTES};
 use std::io;
 use std::sync::Arc;
@@ -88,18 +88,18 @@ impl Workers {
 
     /// Works on this thread, and on a worker for each other job that is ready, up to `count` times.
     #[partial]
-    pub fn run_agenda<A: Agenda>(&self, shared: &Shared<A>, count: usize, pool: &Pool)
+    pub fn run_agenda<A: Agenda>(&self, shared: &Shared<A>, count: usize, pol: &Pol)
         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
         panics_only_if { ⊥ }
     {
         match &self.queue {
-            Some(queue) if self.len() > 0 => share_jobs(queue, count, shared, pool),
+            Some(queue) if self.len() > 0 => share_jobs(queue, count, shared, pol),
             _ => {
                 shared.run_ready(
-                    pool,
+                    pol,
                     &|_|
                         panics_only_if { ⊥ }
                     {},
@@ -124,10 +124,10 @@ impl Drop for Workers {
 
 /// The helpers are held back until a job calls for them.
 #[partial]
-fn share_jobs<A: Agenda>(queue: &Queue, count: usize, shared: &Shared<A>, pool: &Pool)
+fn share_jobs<A: Agenda>(queue: &Queue, count: usize, shared: &Shared<A>, pol: &Pol)
     requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
     requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-    requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+    requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
     requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
     panics_only_if { ⊥ }
 {
@@ -136,7 +136,7 @@ fn share_jobs<A: Agenda>(queue: &Queue, count: usize, shared: &Shared<A>, pool: 
         move |scope|
             requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
             requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-            requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+            requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
             requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
             panics_only_if { ⊥ }
         {
@@ -146,16 +146,16 @@ fn share_jobs<A: Agenda>(queue: &Queue, count: usize, shared: &Shared<A>, pool: 
                     move ||
                         requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
                         requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-                        requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+                        requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
                         requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
                         panics_only_if { ⊥ }
-                    { take_jobs(queue, id, shared, pool) },
+                    { take_jobs(queue, id, shared, pol) },
                 );
                 helpers.push(Helper::new(help));
             }
 
             queue.hold(id, helpers);
-            take_jobs(queue, id, shared, pool);
+            take_jobs(queue, id, shared, pol);
             queue.lend_place();
         },
     );
@@ -163,15 +163,15 @@ fn share_jobs<A: Agenda>(queue: &Queue, count: usize, shared: &Shared<A>, pool: 
 }
 
 #[partial]
-fn take_jobs<A: Agenda>(queue: &Queue, id: LoopId, shared: &Shared<A>, pool: &Pool)
+fn take_jobs<A: Agenda>(queue: &Queue, id: LopId, shared: &Shared<A>, pol: &Pol)
     requires ready { (call : _) (it : _) → A-Agenda.ready-allows call it panic → ⊥ }
     requires take { (call : _) (it : _) → A-Agenda.take-allows call it panic → ⊥ }
-    requires run { (call : _) (job : _) (pool : _) → A-Agenda.run-allows call job pool panic → ⊥ }
+    requires run { (call : _) (job : _) (pol : _) → A-Agenda.run-allows call job pol panic → ⊥ }
     requires finish { (call : _) (it : _) (done : _) → A-Agenda.finish-allows call it done panic → ⊥ }
     panics_only_if { ⊥ }
 {
     if shared.run_ready(
-        pool,
+        pol,
         &|count|
             panics_only_if { ⊥ }
         { queue.release(id, count) },

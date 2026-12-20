@@ -20,26 +20,26 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Words use number_in-pointing, number_spelled, spells_number
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp, Cond
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLemmas.Widths use Width, of_bool
-from native.Bool use eqb, leb, ltb
+from RattleLanguage.Profs.Options use bind_found
+from RattleLemmas.Widths use Width, of_bol
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-turned : (condition : ℕ) (plainly : Option Bool) (answer : Bool)
+turned : (condition : ℕ) (plainly : Option Bol) (answer : Bol)
     → or_negated condition plainly ≡ some answer
     → or_negated (opposite condition) plainly ≡ some (not answer)
 turned _ none _ never = absurd (cc only never)
 turned _ (some true) _ found = grind_qf only found
 turned _ (some false) _ found = grind_qf only found
 
-pub opposite_test : (condition : ℕ) (width : Width) (left right : ℕ) (answer : Bool)
+pub opposite_test : (condition : ℕ) (width : Width) (left right : ℕ) (answer : Bol)
     → words_test condition width left right ≡ some answer
     → words_test (opposite condition) width left right ≡ some (not answer)
 opposite_test condition _ _ _ answer found =
@@ -48,14 +48,14 @@ opposite_test condition _ _ _ answer found =
 
 pub has_answer : (condition : ℕ) (width : Width) (left right : ℕ)
     → is_among [ 1, 2, 3, 6, 7 ] (condition / 2) ≡ true
-    → (answer : Bool) × (words_test condition width left right ≡ some answer)
+    → (answer : Bol) × (words_test condition width left right ≡ some answer)
 has_answer condition width left right among =
     let half = condition / 2 in
     let cases : (half ≡ 1) ⊎ (half ≡ 2) ⊎ (half ≡ 3) ⊎ (half ≡ 6) ⊎ (half ≡ 7) =
       grind_qf only among in
     let by = λ (it : Cond). some (compare it width left right) in
     let Has = λ (index : ℕ).
-      (answer : Bool) × (or_negated condition (
+      (answer : Bol) × (or_negated condition (
           get_or [ some (overflows width left right), by Cond.Ult, by Cond.Eq, by Cond.Ule, none,
               none, by Cond.Slt, by Cond.Sle ]
             index none)
@@ -93,14 +93,14 @@ has_shift x among =
     ]
 
 is_first :
-    {A : Type 0} (test : Bool) (first second : A) → test ≡ true → cond test first second ≡ first
+    {A : Type 0} (test : Bol) (first second : A) → test ≡ true → cond test first second ≡ first
 is_first _ _ _ holds = rw holds
 
 is_second :
-    {A : Type 0} (test : Bool) (first second : A) → test ≡ false → cond test first second ≡ second
+    {A : Type 0} (test : Bol) (first second : A) → test ≡ false → cond test first second ≡ second
 is_second _ _ _ fails = rw fails
 
-flag_ends : (answer : Bool) → ends_at 1 (plain (of_bool answer)) ≡ true
+flag_ends : (answer : Bol) → ends_at 1 (plain (of_bol answer)) ≡ true
 flag_ends true = refl
 flag_ends false = refl
 
@@ -148,7 +148,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
 
   -- ## What a result shows
 
-  pub tested_numbers : (op : Op) (answer : Bool)
+  pub tested_numbers : (op : Op) (answer : Bol)
       → compares_floats program placement op ≡ false
       → test program placement now op ≡ some answer
       → (left : ℕ) × (right : ℕ) × (number program placement now op.width op.a ≡ some left)
@@ -160,7 +160,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
       let (y, second, last) = bind_found (number program placement now op.width op.b) _ rest in
       (x, y, first, second, last)
 
-  pub opposite_holds : (op : Op) (answer : Bool)
+  pub opposite_holds : (op : Op) (answer : Bol)
       → compares_floats program placement op ≡ false
       → test program placement now op ≡ some answer
       → test program placement now (record op { x = opposite op.x }) ≡ some (not answer)
@@ -377,7 +377,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
         let sized : (is_width op.width ≡ true) × (op.class ≡ 1) = grind_qf only fields in
         let (answer, is) = has_answer op.x (width_of op.width) x y among in
         record {
-          own = plain (of_bool answer);
+          own = plain (of_bol answer);
           is_computed =
               compare_result program placement now symbol op kind
               ∙ rw (words, sized.0, first, second, is);
@@ -385,16 +385,16 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
           is_number = λ _. (_, _, refl);
         }
 
-  pub flag_picks : (op : Op) (answer : Bool)
+  pub flag_picks : (op : Op) (answer : Bol)
       → op.x ≡ 0
-      → word program placement now op.c ≡ some (plain (of_bool answer))
+      → word program placement now op.c ≡ some (plain (of_bol answer))
       → picks program placement now op ≡ some answer
   flag_picks op answer by_flag flag =
-      let low : number program placement now 1 op.c ≡ some (of_bool answer % 256 ^ 1) =
-        rw flag (number_in-pointing 1 (of_bool answer) none) in
+      let low : number program placement now 1 op.c ≡ some (of_bol answer % 256 ^ 1) =
+        rw flag (number_in-pointing 1 (of_bol answer) none) in
       rw (by_flag, low) (by_test answer (λ is. rw is) λ is. rw is)
 
-  number_of_either : (width : ℕ) (test : Bool) (one other : ℕ)
+  number_of_either : (width : ℕ) (test : Bol) (one other : ℕ)
       → cond test
           (number program placement now width one)
           (number program placement now width other)
@@ -407,7 +407,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
       (op.x / 16 ≡ 1) × (n ≡ widened op.d % 256 ^ op.width)
       ⊎ ¬ (op.x / 16 ≡ 1) × (number program placement now op.width (right_of op) ≡ some n)
 
-  pub numbers_pick : (op : Op) (x y : ℕ) (answer : Bool)
+  pub numbers_pick : (op : Op) (x y : ℕ) (answer : Bol)
       → ¬ (op.x ≡ 0) × (is_width op.width ≡ true)
       → (number program placement now op.width (left_of op) ≡ some x) × IsRight op y
       → words_test (op.x % 16) (width_of op.width) x y ≡ some answer
@@ -431,7 +431,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
       ] in
       is_second (eqb op.x 0) _ _ other ∙ rw (sized, left, right) found
 
-  mod _ (op : Op) (kind : op.kind ≡ Kind.Select) (answer : Bool)
+  mod _ (op : Op) (kind : op.kind ≡ Kind.Select) (answer : Bol)
       (picked : picks program placement now op ≡ some answer) where
     pub selected :
         computed program placement now symbol op

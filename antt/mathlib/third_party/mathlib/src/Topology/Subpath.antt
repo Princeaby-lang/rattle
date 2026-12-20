@@ -106,7 +106,7 @@ mod Set where
         convex_comb-zero, convex_comb-zero-one, convex_comb_symm
     unfoldable pub from mathlib.Topology.UnitInterval.Set.Icc use convex_comb
 
-mod Root where
+mod Rot where
   pub mod Path where
     pub from mathlib.Topology.Path.Path use refl
 
@@ -167,7 +167,7 @@ pub mod Path where
     range-subpath_of_ge t₀ t₁ h = rw (range-subpath t₀ t₁, Set.u_icc_of_ge h)
 
     -- The subpath of `γ` from `t` to `t` is just the constant path at `γ t`.
-    pub subpath_self : (t : ↥ unit_interval) → subpath γ t t ≡ Root.Path.refl (⟦ γ ⟧ t)
+    pub subpath_self : (t : ↥ unit_interval) → subpath γ t t ≡ Rot.Path.refl (⟦ γ ⟧ t)
     subpath_self t = ext (
         fun_ext
           λ s. rw refl_apply unfold DFunLike.coe subpath in ap ⟦ γ ⟧ (Set.Icc.convex_comb-eq t s))
@@ -232,7 +232,7 @@ pub mod Path where
       unfoldable pub subpath_trans_subpath_refl :
           Homotopy
             (Path.trans (subpath γ t₀ t₁) (subpath γ t₁ t₂))
-            (Path.trans (subpath γ t₀ t₂) (Root.Path.refl (⟦ γ ⟧ t₂)))
+            (Path.trans (subpath γ t₀ t₂) (Rot.Path.refl (⟦ γ ⟧ t₂)))
       subpath_trans_subpath_refl = record {
         to_homotopy = record {
           to_continuous_map = record {
@@ -266,7 +266,7 @@ pub mod Path where
           Homotopy (Path.trans (subpath γ t₀ t₁) (subpath γ t₁ t₂)) (subpath γ t₀ t₂)
       subpath_trans_subpath =
           trans {p₀ = Path.trans (subpath γ t₀ t₁) (subpath γ t₁ t₂)}
-            {p₁ = Path.trans (subpath γ t₀ t₂) (Root.Path.refl (⟦ γ ⟧ t₂))} {p₂ = subpath γ t₀ t₂}
+            {p₁ = Path.trans (subpath γ t₀ t₂) (Rot.Path.refl (⟦ γ ⟧ t₂))} {p₂ = subpath γ t₀ t₂}
             subpath_trans_subpath_refl (trans_refl (subpath γ t₀ t₂))
 
   mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ where
@@ -279,12 +279,12 @@ pub mod Path where
         → Path' (p (#' 0)) (p (Fin.last n))
     concat {n} p F =
         Fin.dfoldl n (λ i. Path' (p (#' 0)) (p i)) (λ i ih. trans ih (F i))
-          (Root.Path.refl (p (#' 0)))
+          (Rot.Path.refl (p (#' 0)))
 
     -- Concatenating zero paths yields the constant path (the identity of `Path.trans`).
     pub concat-zero :
         (p : Fin 1 → X) (F : (k : Fin 0) → Path' (p (Fin.cast_succ k)) (p (Fin.succ k)))
-        → concat p F ≡ Root.Path.refl (p (#' 0))
+        → concat p F ≡ Rot.Path.refl (p (#' 0))
     unfolding concat
     concat-zero p F = Fin.dfoldl-zero {α = λ i. Path' (p (#' 0)) (p i)} _ _
 
@@ -298,11 +298,11 @@ pub mod Path where
 
   -- Concatenating the constant path at `x` with itself just yields the constant path at `x`.
   pub concat_refl {ℓ} : {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (n : ℕ) (x : X)
-      → concat {n = n} (λ _. x) (λ _. Root.Path.refl x) ≡ Root.Path.refl x
-  concat_refl zero x = concat-zero (λ _. x) λ _. Root.Path.refl x
+      → concat {n = n} (λ _. x) (λ _. Rot.Path.refl x) ≡ Rot.Path.refl x
+  concat_refl zero x = concat-zero (λ _. x) λ _. Rot.Path.refl x
   concat_refl (suc n) x =
-      concat-succ (λ _. x) (λ _. Root.Path.refl x)
-      ∙ ap (λ q. trans q (Root.Path.refl x)) (concat_refl n x)
+      concat-succ (λ _. x) (λ _. Rot.Path.refl x)
+      ∙ ap (λ q. trans q (Rot.Path.refl x)) (concat_refl n x)
       ∙ refl_trans_refl
 
   pub mod Homotopy where
@@ -324,8 +324,8 @@ pub mod Path where
             (λ p F G _.
               Eq.mpr (in_eq (ap (λ x. ⟨ Homotopy x (Path.concat p G) ⟩) (concat-zero p F))) (
                 Eq.mpr
-                  (in_eq (ap (λ x. ⟨ Homotopy (Root.Path.refl (p (#' 0))) x ⟩) (concat-zero p G)))
-                  (Homotopy-refl (Root.Path.refl (p (#' 0))))))
+                  (in_eq (ap (λ x. ⟨ Homotopy (Rot.Path.refl (p (#' 0))) x ⟩) (concat-zero p G)))
+                  (Homotopy-refl (Rot.Path.refl (p (#' 0))))))
             (λ n ih p F G H.
               Eq.mpr
                 (in_eq (
@@ -365,10 +365,10 @@ pub mod Path where
                   (Path.concat (⟦ γ ⟧ ∘ t) λ k. subpath γ (t (Fin.cast_succ k)) (t (Fin.succ k)))
                   (subpath γ (t (#' 0)) (t (Fin.last n)))}
             (λ t.
-              let e : subpath γ (t (#' 0)) (t (Fin.last 0)) ≡ Root.Path.refl (⟦ γ ⟧ (t (#' 0))) =
+              let e : subpath γ (t (#' 0)) (t (Fin.last 0)) ≡ Rot.Path.refl (⟦ γ ⟧ (t (#' 0))) =
                 subpath_self γ (t (#' 0)) in
               Eq.mpr (in_eq (rw (concat-zero, e) refl))
-                (Homotopy-refl (Root.Path.refl ((⟦ γ ⟧ ∘ t) (#' 0)))))
+                (Homotopy-refl (Rot.Path.refl ((⟦ γ ⟧ ∘ t) (#' 0)))))
             (λ n ih t.
               let u = t ∘ Fin.cast_succ in
               let s = subpath γ (t (Fin.cast_succ (Fin.last n))) (t (Fin.succ (Fin.last n))) in

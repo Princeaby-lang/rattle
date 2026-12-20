@@ -6,7 +6,7 @@
 -- `by_numbers (over L & h) (reify atoms) tt` proves what `linarith` states, where a side of the goal or of one fact differs from the other by a number.
 -- `simp numerals` computes sums, products, powers, differences and quotients of numerals inside a term: `Numerals`.
 from Prim.Native.Nat use suc, ℕ
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from solver.Algebra use Field, Holds, Numbers, Ring, Semiring
 from solver.Facts use Facts, Passes, of_Passes
 use solver.Linarith
@@ -23,20 +23,20 @@ from solver.Ring use Read, Setting, norm, value-norm
 use solver.Settings
 use solver.Value
 from solver.Value use value
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
-pub mod Choose
+pub mod Chose
 pub mod Gcd
 pub mod Numerals
 pub mod Prime
-pub mod Root
+pub mod Rot
 
 -- A setting with a test that tells values apart.
 pub record Apart {ℓ} (R : Type ℓ) : Type (ℓ ⊔ 1) where
   pub T : Setting R
-  pub differ : Poly T.C → Poly T.C → Bool
+  pub differ : Poly T.C → Poly T.C → Bol
   pub of_differ : (ρ : List R) (σ : List ℕ) (p q : Poly T.C)
       → Holds (differ p q)
       → value T.φ ρ σ p ≢ value T.φ ρ σ q
@@ -48,12 +48,12 @@ apart ⦃D⦄ (ρ, σ, a, b, e, f) h k =
     D.of_differ ρ σ (norm D.T a) (norm D.T b) (of_Passes _ h)
       (value-norm D.T ρ σ a ∙ e ∙ k ∙ sym f ∙ sym (value-norm D.T ρ σ b))
 
-Holds-not : (b : Bool) → Holds (not b) → ¬ Holds b
+Holds-not : (b : Bol) → Holds (not b) → ¬ Holds b
 Holds-not true t = absurd t
 Holds-not false t = λ u. u
 
 -- a number that is not zero
-abbrev pub is_number : {C : Type 0} → Numbers C → Poly C → Bool
+abbrev pub is_number : {C : Type 0} → Numbers C → Poly C → Bol
 is_number K nil = false
 is_number K (term c unit nil) = not (K.is_zero c)
 is_number K (term c unit (term d n q)) = false
@@ -95,14 +95,14 @@ of_field F h = by_difference (Settings.of_field F h) F.ring.add-neg (Q.cast-ne-z
 
 -- ---- In a semiring both sides have to be numbers.
 -- k at the number, if the polynomial is one
-abbrev pub as_number : Poly ℕ → (ℕ → Bool) → Bool
+abbrev pub as_number : Poly ℕ → (ℕ → Bol) → Bol
 as_number nil k = k 0
 as_number (term c unit nil) k = k c
 as_number (term c unit (term d n q)) k = false
 as_number (term c (factor b e l m) p) k = false
 
 mod _ {ℓ} {R : Type ℓ} (S : Semiring R) where
-  number : (ρ : List R) (σ : List ℕ) (p : Poly ℕ) (k : ℕ → Bool)
+  number : (ρ : List R) (σ : List ℕ) (p : Poly ℕ) (k : ℕ → Bol)
       → Holds (as_number p k)
       → (c : ℕ) × Holds (k c) × (value (N.casts S) ρ σ p ≡ S.nat c)
   number ρ σ nil k t = (0, t, sym S.nat-zero)

@@ -10,7 +10,7 @@
 
 use crate::session::{CheckOptions, check_file_with};
 
-fn delimiter(c: char) -> bool {
+fn delimiter(c: char) -> bol {
     c.is_whitespace() || "(){}⦃⦄.;,@\"«»".contains(c)
 }
 
@@ -35,11 +35,11 @@ fn runs(line: &str) -> Vec<(usize, usize)> {
 }
 
 /// A plain word: letters first, then letters, digits, primes and hyphens; not reserved.
-fn plain(w: &str) -> bool {
+fn plain(w: &str) -> bol {
     let mut cs = w.chars();
     cs.next().is_some_and(|c| c.is_alphabetic() && c != 'λ')
         && cs.all(|c| c.is_alphanumeric() || "''-".contains(c))
-        && crate::token::Rw::lookup(w).is_none()
+        && crate::token::Rw::lokup(w).is_none()
 }
 
 /// The plain words a text introduces: before the colon of a signature, constructor or field line,
@@ -124,13 +124,13 @@ fn bare(said: &str) -> Option<&str> {
 }
 
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn a_message_states_a_name_as_terms_write_it() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files: Vec<std::path::PathBuf> = Vec::new();
     let mut dirs = vec![
-        root.join("fixtures/surface/reject"),
-        root.join("fixtures/surface/report"),
+        rot.join("fixtures/surface/reject"),
+        rot.join("fixtures/surface/report"),
     ];
     while let Some(d) = dirs.pop() {
         for e in std::fs::read_dir(&d).unwrap_or_else(|e| panic!("{}: {e}", d.display())) {
@@ -195,7 +195,7 @@ fn a_message_states_a_name_as_terms_write_it() {
     }
     assert!(
         run > 200 && lines_said > 300 && escaped > 300,
-        "{run} files, {lines_said} messages, {escaped} of them with a renamed name in them: too few to mean much"
+        "{run} files, {lines_said} messages, {escaped} of them with a renamed name in them: to few to mean much"
     );
     assert!(
         found.is_empty(),

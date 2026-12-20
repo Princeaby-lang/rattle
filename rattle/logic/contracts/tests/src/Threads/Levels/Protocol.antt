@@ -20,7 +20,7 @@ from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use acquire_release, u32
 from RattleLanguage.Value use Pointer, Value, from_bits, int
 from RattleMachine.History use Message, View, join
@@ -52,20 +52,20 @@ from RattleSep.Script {𝓁} use refute, update_at, using_world
 from RattleSep.State.Messages {𝓁} use AtomicStep, Position, is_claimed, messages_after, new_message
 from RattleSep.State.Wait {𝓁} use AreNumbers
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', at_join, at_later, at_mono, at_objective,
     at_seen, at_split, both_objective, comm, emp_objective, first, forget, from_view, itself,
     join_⊆, mono, same, second, to_view, under, ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right, or_objective, seen_at
-from RattleSpecs.Proofs.SepFold use may_diverge
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give, picking, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right, or_objective, seen_at
+from RattleSpecs.Profs.SepFold use may_diverge
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give, picking, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, exact, finish, from, have, held, started, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use weaken
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use world_objective
+from RattleSpecs.Profs.SepTriple {𝓁} use weaken
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use world_objective
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Measure use above
 from RattleTriples.Memory {𝓁} use obligations, word_at
@@ -82,8 +82,8 @@ from RattleTypes.Rules.Held {𝓁} use fopened, held_open, open_and_hold
 from RattleTypes.Rules.Invariants {𝓁} use atomic_close, atomic_open, atomic_opened
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.Rules.Words {𝓁} use cut_to, still_represents
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -91,7 +91,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev as_flag : Option ℕ → Option Value
 as_flag found = bind found λ n. some (int u32 (from_bits u32 n))
 
-abbrev held_if_any : Option Value → Bool
+abbrev held_if_any : Option Value → Bol
 held_if_any (some v) = is_held v
 held_if_any none = false
 
@@ -176,16 +176,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         }))
 
   mod _ (l : Lock) where
-    abbrev pub holder : Bool → Assertion
+    abbrev pub holder : Bol → Assertion
     holder held = mean (fholder l held)
 
-    abbrev changed : (old new : Bool) → ℕ → Assertion
+    abbrev changed : (old new : Bol) → ℕ → Assertion
     changed old new access = mean (fchange l old new access)
 
-    abbrev past : Bool → List Message → Assertion
+    abbrev past : Bol → List Message → Assertion
     past held messages = mean (fpast l held messages)
 
-    holder_objective : (held : Bool) → Objective (holder held)
+    holder_objective : (held : Bol) → Objective (holder held)
     holder_objective false =
         exists_objective
           λ i. both_objective (variable_objective _ _ _ _) (variable_objective _ _ _ _)
@@ -193,11 +193,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         both_objective (variable_objective _ _ _ _)
           (both_objective (promise_objective _ _) (variable_objective _ _ _ _))
 
-    changed_objective : (old new : Bool) (access : ℕ) → Objective (changed old new access)
+    changed_objective : (old new : Bol) (access : ℕ) → Objective (changed old new access)
     changed_objective true false access = exists_objective λ i. will_wake_objective _ _
     changed_objective _ _ access = emp_objective
 
-    past_objective : (messages : List Message) (held : Bool) → Objective (past held messages)
+    past_objective : (messages : List Message) (held : Bol) → Objective (past held messages)
     past_objective [] held = exists_objective λ _. emp_objective
     past_objective (m ∷ older) held = exists_objective λ _.
         or_objective (exists_objective λ _. emp_objective) (
@@ -207,14 +207,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     -- ---- The past
 
-    says_one : (xs : Bytes) (held : Bool)
+    says_one : (xs : Bytes) (held : Bol)
         → Says l xs held
         → read_number S.declarations.target.endianness 4 xs ≡ some 1
         → true ≡ held
     says_one xs held says one = ap held_if_any (sym (ap as_flag one) ∙ flag_decodes says.1) ∙ says.2
 
     all_numbers :
-        (messages : List Message) (held : Bool) → past held messages ⊢ truth (AreNumbers messages)
+        (messages : List Message) (held : Bol) → past held messages ⊢ truth (AreNumbers messages)
     all_numbers [] held = anything
     all_numbers (m ∷ older) held = for_each λ says.
         let this = flag_is_number says.1 in
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             for_each λ was. second _ ⨾ all_numbers older was ⨾ for_each λ rest. give (this, rest))
 
     earlier :
-        (held : Bool) (m : Message) (passed : List Message) (found : Message) (older : List Message)
+        (held : Bol) (m : Message) (passed : List Message) (found : Message) (older : List Message)
         → past held (m ∷ (passed ++ found ∷ older))
           ⊢ given
               (m.is_update ≡ true)
@@ -232,7 +232,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         for_each λ _. either (for_each λ e. absurd (not_empty passed found older e)) itself
 
     -- Only the latest message can be followed by a write.
-    is_latest : (passed : List Message) (held above : Bool) (found : Message) (older : List Message)
+    is_latest : (passed : List Message) (held above : Bol) (found : Message) (older : List Message)
         → is_claimed above passed ≡ false
         → past held (passed ++ found ∷ older) ⊢ truth ((above ≡ false) × (passed ≡ []))
     is_latest [] held above found older h = forget ⨾ give (h, refl)
@@ -243,18 +243,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⨾ is_latest rest was m.is_update found older h
           ⨾ for_each λ z. let clash = sym is_update ∙ z.0 in absurd cc
 
-    over_change : (V woken : View) (held : Bool) (m : Message)
+    over_change : (V woken : View) (held : Bol) (m : Message)
         → join V woken m.access ≡ false
         → changed true held m.access ⊢ truth (true ≡ held) or expects_wake (futex_of l) woken
     over_change V woken true m unseen = give refl ⨾ on_left _
     over_change V woken false m unseen = for_each λ i.
-        choosing _ i (
-          choosing _ (eqb m.access) (give λ h. let seen_it = h.each m.access grind in grind)
+        chosing _ i (
+          chosing _ (eqb m.access) (give λ h. let seen_it = h.each m.access grind in grind)
           ⨾ on_right _)
         ⨾ on_right _
 
     stale_read :
-        (V woken : View) (passed : List Message) (held : Bool) (found : Message)
+        (V woken : View) (passed : List Message) (held : Bol) (found : Message)
         (older : List Message)
         → All (λ (m : Message). join V woken m.access ≡ false) passed
         → read_number S.declarations.target.endianness 4 found.bytes ≡ some 1
@@ -290,14 +290,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           do
             e ← obtain "past" itself
             i ← obtain "holder" (along holder (sym e))
-            exact [ "holder" ] (choosing _ i (second _ ⨾ first _ ⨾ on_left _))
+            exact [ "holder" ] (chosing _ i (second _ ⨾ first _ ⨾ on_left _))
       exact [ "past" ] itself
 
     -- ---- Taking and giving up the lock, as ghost steps
 
-    abbrev pub Swaps : (new : Bool) → Assertion → (Bool → Assertion) → Type (𝓁 + 1)
+    abbrev pub Swaps : (new : Bol) → Assertion → (Bol → Assertion) → Type (𝓁 + 1)
     Swaps new P Φ =
-        (old : Bool) (access : ℕ)
+        (old : Bol) (access : ℕ)
         → holder old ∗ mean (fcontent l old) ∗ seen (eqb access) ∗ P
           ⇛ (holder new ∗ changed old new access) ∗ mean (fcontent l new) ∗ Φ old
 
@@ -313,7 +313,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     -- A loser's excuse is the holder's promise.
     abbrev pub contest :
-        Lifetime → Token → (me : ℕ) → List Obligation → News → (was_held : Bool) → Assertion
+        Lifetime → Token → (me : ℕ) → List Obligation → News → (was_held : Bol) → Assertion
     contest κ σ me O news was_held =
         cond was_held (reason news l.level.0 l.level.1 ∗ contender κ σ me O)
           (exists (winner σ me O))
@@ -327,7 +327,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "holder" ] [ "key", "promise", "mark" ] itself
       update [ "news", "promise" ] [ "promise", "reason" ]
           (ghost _ (on_ledger (promise_reason _ news refl)))
-      have [ "key", "promise", "mark" ] [ "holder" ] (choosing _ i itself ⨾ same (holder true))
+      have [ "key", "promise", "mark" ] [ "holder" ] (chosing _ i itself ⨾ same (holder true))
       finish [ "holder", "content", "reason", "mine" ] (mono alone itself)
     taking_it κ σ me O news live false access = by do
       begin [ "keys", "content", "_", "_", "included", "alive", "credit", "mine" ]
@@ -342,7 +342,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "promise", "credit" ] [ "promise" ]
           (ghost _ (on_ledger (await_promise _ _ _ paid.1)))
       update [ "keys" ] [ "key", "my key" ] (reset _ _ _ _ (number i))
-      have [ "key", "promise", "mark" ] [ "holder" ] (choosing _ i itself ⨾ same (holder true))
+      have [ "key", "promise", "mark" ] [ "holder" ] (chosing _ i itself ⨾ same (holder true))
       finish [ "holder", "content", "my key", "opened", "mine" ]
           (mono alone (there_is (winner σ me O) i ⨾ add_emp))
 
@@ -368,11 +368,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "due" ] [ "due", "copy" ] (will_wake_twice _ _)
       have [ "key", "my key", "copy" ] [ "left" ] (
           assoc' _ _ _
-          ⨾ mono (choosing _ i itself) (choosing _ i itself)
+          ⨾ mono (chosing _ i itself) (chosing _ i itself)
           ⨾ same (holder false ∗ changed true false access))
       have [ "content", "mark" ] [ "content" ] itself
       finish [ "left", "content", "alive", "seen", "mine", "due" ]
-          (mono itself (mono itself (mono itself (choosing _ (eqb access) itself))))
+          (mono itself (mono itself (mono itself (chosing _ (eqb access) itself))))
 
     -- ---- Getting at the word
 
@@ -415,10 +415,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (from_view _ (both_objective (holder_objective z.2) (past_objective z.1 z.2)))))
         numbers ← learn [ "past" ] (all_numbers z.1 z.2)
         have [ "content", "holder", "past" ] [ "protocol" ]
-            (choosing _ z.2 itself ⨾ same (protocol U z.1))
+            (chosing _ z.2 itself ⨾ same (protocol U z.1))
         finish [ "word", "protocol", "p", "laws", "opened" ] (
-            choosing _ (record { start = z.0; view = U; messages = z.1 })
-              (choosing _ (⊆_trans z.3 started, numbers) (mono itself (give (z.3, started)))))
+            chosing _ (record { start = z.0; view = U; messages = z.1 })
+              (chosing _ (⊆_trans z.3 started, numbers) (mono itself (give (z.3, started)))))
 
       closing : {V N born : View} (U : View) (messages : List Message)
           → V ⊆ N
@@ -451,7 +451,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   ⨾ at_join _ _ _)
                 ⨾ at_join _ _ _
                 ⨾ at_mono _
-                    (choosing _ (born, messages, held, early) itself ⨾ same (mean (flock_body l)))
+                    (chosing _ (born, messages, held, early) itself ⨾ same (mean (flock_body l)))
                 ⨾ to_view N (at_objective _ _))
             update [ "close", "body", "marked" ] [ "world", "token" ] (
                 basic (
@@ -465,12 +465,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           (variable_objective _ _ _ _)))))
             finish [ "world", "laws", "token", "alive" ] (mono itself (assoc' _ _ _)))
 
-      abbrev pub swapped : (Bool → Assertion) → Bytes → Assertion
+      abbrev pub swapped : (Bol → Assertion) → Bytes → Assertion
       swapped Φ xs = exists λ (z : (v : Value) × Represents (int_type u32) (flag_of l) v xs).
           alive τ ∗ Φ (is_held z.0)
 
       swapping :
-          {u : Value} (typed : HasType (int_type u32) u) (P : Assertion) (Φ : Bool → Assertion)
+          {u : Value} (typed : HasType (int_type u32) u) (P : Assertion) (Φ : Bol → Assertion)
           → Swaps (is_held u) P Φ
           → (V : View) (x : OpenWord) (s : AtomicStep (swap typed.bytes) 4 V x.messages)
           → word_at (flag_of l) 4 x.start (messages_after s) at join x.view s.view ∗ rest_of P V x
@@ -518,27 +518,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (changed_objective old (is_held u) s.access)))
                 (at_split _ _ _))
         have [ "content", "ghost", "past" ] [ "protocol" ] (
-            choosing _ (is_held u) (
+            chosing _ (is_held u) (
               mono
                 (add_emp
                   ⨾ mono (at_seen (⊆_right x.view s.view)) (to_view X (at_objective _ _))
                   ⨾ at_join _ _ _
-                  ⨾ at_mono _ (choosing _ (s.view, ⊆_right l.start s.view) itself))
+                  ⨾ at_mono _ (chosing _ (s.view, ⊆_right l.start s.view) itself))
                 (assoc _ _ _
                   ⨾ mono itself (
-                      choosing _ (u, flag_stored says.1 typed, refl)
-                        (choosing _ refl (choosing _ old itself) ⨾ on_right _))))
+                      chosing _ (u, flag_stored says.1 typed, refl)
+                        (chosing _ refl (chosing _ old itself) ⨾ on_right _))))
             ⨾ same (protocol X (m ∷ history)))
         update [ "word", "protocol", "world" ] [ "laws", "alive" ]
             (closing x.view (m ∷ history) s.grows views.0)
         finish [ "laws", "alive", "result" ] (
             mono itself (
               at_join _ _ _
-              ⨾ at_mono _ (choosing _ (says.0, says.1) (mono itself (along Φ (sym says.2))))))
+              ⨾ at_mono _ (chosing _ (says.0, says.1) (mono itself (along Φ (sym says.2))))))
 
       pub swap_rule :
           {c : Claim} {u : Value} (typed : HasType (int_type u32) u) (P : Assertion)
-          (Φ : Bool → Assertion)
+          (Φ : Bol → Assertion)
           → Swaps (is_held u) P Φ
           → Triple c
               (mean (fhandle l γ) ∗ alive τ ∗ P)
@@ -557,7 +557,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       comm _ _
                       ⨾ for_each_beside _ _ λ x.
                         for_each_beside _ _
-                          λ facts. choosing _ x (choosing _ facts.0 (assoc _ _ _))));
+                          λ facts. chosing _ x (chosing _ facts.0 (assoc _ _ _))));
               closes = λ V x s. basic (
                   assoc' _ _ _
                   ⨾ comm _ _
@@ -574,7 +574,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           begin [ "word", "rest" ]
           views ← obtain "rest" itself
           have [ "rest" ] [ "protocol", "_", "world" ] (
-              mono (for_each λ held. choosing _ held (mono (at_later _ (⊆_left x.view N)) itself))
+              mono (for_each λ held. chosing _ held (mono (at_later _ (⊆_left x.view N)) itself))
                 itself
               ⨾ same (
                   protocol (join x.view N) x.messages

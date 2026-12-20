@@ -4,7 +4,7 @@
 -- The spec at ε = 0.
 
 from Rattle.lemmas.specs.Lengths use
-    coordinates, length-≤, length_nonneg, length_squared, projection, same_vec, step_near, unit_of,
+    cordinates, length-≤, length_nonneg, length_squared, projection, same_vec, step_near, unit_of,
     unit_squared
 from Rattle.lemmas.specs.Linear use atom, follows, linear, multiple, of_≡, square, to_≡, ◌&◌, ◌✕◌
 from Rattle.lemmas.specs.Outcomes.Heights use height
@@ -19,7 +19,7 @@ from Rattle.optics.specs.Space use
 from Rattle.optics.types use Point, Scene, Thing
 from Rattle.theorems.specs use
     AimIsExact, BallIsQuadratic, ExactRaysDecideZero, HitIsFirst, HitIsUnique, Quadratic, gray,
-    moon, on_axis
+    mon, on_axis
 from RattleIntegers.Integer use pos
 from reals.Analysis.Sqrt use sqrt-mul-sqrt_of_nonneg, sqrt_nonneg, sqrt_unique
 from reals.Field.CompleteField use neg
@@ -32,7 +32,7 @@ from std.Path use ap, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
 pub same_point : (p q : Vec) → p ∈ ball q 𝟘 → p ≡ q
 unfolding follows
-same_point p q close = same_vec (linear (close & coordinates (p ⊖ q)) (reify atom))
+same_point p q close = same_vec (linear (close & cordinates (p ⊖ q)) (reify atom))
 
 pub aim_is_exact : AimIsExact
 unfolding aim
@@ -41,7 +41,7 @@ aim_is_exact from v ray (_, _, close) = same_point _ v close
 pub hit_is_first : HitIsFirst
 unfolding Passes Strikes
 hit_is_first ray shape t p n (passes, (_, close, normal, _)) = (same_point p _ close, normal.0,
-    λ s ahead inside. ≤_of_not-lt _ _ λ sooner. passes s (ahead, sooner) inside)
+    λ s ahead inside. ≤_of_not-lt _ _ λ soner. passes s (ahead, soner) inside)
 
 pub hit_is_unique : HitIsUnique
 unfolding Strikes Touches
@@ -102,11 +102,11 @@ mod _ (ray : Ray) (center : Vec) (radius : ℝ) (unit : length ray.toward ≡ �
       let radial = normal_is_radial center p n radius normal in
       let (slope, squares) = radial_facts t n (radial ∙ at_t) in
       let on_ball = of_≡ squares & multiple (radius * radius) (of_≡ (unit_squared n normal.1)) in
-      let root =
+      let rot =
         sqrt_unique discriminant (b - t)
           (linear (of_≡ slope & ≤_of_< _ _ real ✕ faces) (reify atom))
           (to_≡ (linear on_ball (reify atom))) in
-      (linear (on_ball & square (b - t)) (reify atom), to_≡ (linear (of_≡ root) (reify atom)),
+      (linear (on_ball & square (b - t)) (reify atom), to_≡ (linear (of_≡ rot) (reify atom)),
         ahead, at_t, radial)
 
   solution_hits : (t : ℝ) (p n : Vec)
@@ -115,10 +115,10 @@ mod _ (ray : Ray) (center : Vec) (radius : ℝ) (unit : length ray.toward ≡ �
         × IsNormal (ball center radius) p n
         × (ray.toward · n ≤ 𝟘)
   unfolding follows
-  solution_hits t p n (solvable, root, _, at_t, radial) =
+  solution_hits t p n (solvable, rot, _, at_t, radial) =
       let (slope, squares) = radial_facts t n (radial ∙ at_t) in
       let positive = not-≤_of_< _ _ real in
-      let half_chord : sqrt discriminant ≡ b - t = to_≡ (linear (of_≡ root) (reify atom)) in
+      let half_chord : sqrt discriminant ≡ b - t = to_≡ (linear (of_≡ rot) (reify atom)) in
       let entering = subst (𝟘 ≤◌) half_chord (sqrt_nonneg _) in
       let on_ball =
         of_≡ (subst (λ x. x * x ≡ discriminant) half_chord (sqrt-mul-sqrt_of_nonneg _ solvable)) in
@@ -158,7 +158,7 @@ ball_is_quadratic ray center radius t p n unit real =
           let close =
             subst (λ q. p ∈ ball q 𝟘) at_t
               (length-≤ (p ⊖ p) (≤_refl 𝟘) (linear faces (reify atom))) in
-          (λ s (_, sooner) inside. not-≤_of_< _ _ sooner (first s inside),
+          (λ s (_, soner) inside. not-≤_of_< _ _ soner (first s inside),
             ((ahead, subst (ball (point center) (fixed radius)) at_t normal.0), close, normal,
             faces)))
 
@@ -167,9 +167,9 @@ ball_is_quadratic ray center radius t p n unit real =
 abbrev origin : Point
 origin = on_axis (pos 0)
 
-abbrev lone_moon : Scene
-lone_moon = record {
-  things = [ moon ];
+abbrev lone_mon : Scene
+lone_mon = record {
+  things = [ mon ];
   sun = record { center = origin; radius = pos 0; color = gray 0 };
   sky = gray 0;
   camera = record { eye = origin; corner = origin; right = origin; down = origin };
@@ -178,23 +178,23 @@ lone_moon = record {
   noise = [];
 }
 
-pub is_moon : {it : Thing} → Mem it [ moon ] → it ≡ moon
-is_moon = (mem-singleton hlevel).0
+pub is_mon : {it : Thing} → Mem it [ mon ] → it ≡ mon
+is_mon = (mem-singleton hlevel).0
 
 pub exact_rays_decide_zero : ExactRaysDecideZero
 unfolding sunlight aim Passes Touches grown follows
 exact_rays_decide_zero trace x = do
-  (_, (ray, aimed, outcome)) ← trace lone_moon east grazing.from east
+  (_, (ray, aimed, outcome)) ← trace lone_mon east grazing.from east
   let toward : ray.toward ≡ east =
       same_vec (linear tt (reify atom))
       ∙ subst (λ k. ray.toward ⊛ k ≡ east) (unit_of east (to_≡ (linear tt (reify atom))))
           (aim_is_exact _ east ray aimed)
   let same : ray ≡ grazing = λ i. record { from = aimed.0 i; toward = toward i }
-  either ∣ outcome ∣₁ (λ (free, _). ∣ no (lit (subst (Escapes lone_moon) same free)) ∣₁)
+  either ∣ outcome ∣₁ (λ (free, _). ∣ no (lit (subst (Escapes lone_mon) same free)) ∣₁)
       λ (it, member, (t, _, (touch, _))).
         ∣ yes (
           shaded t (
-            subst₂ (λ r (thing : Thing). Touches 𝟘 r thing.shape t) same (is_moon member) touch)) ∣₁
+            subst₂ (λ r (thing : Thing). Touches 𝟘 r thing.shape t) same (is_mon member) touch)) ∣₁
   where
     east : Vec
     east = vec 𝟙 𝟘 𝟘
@@ -202,15 +202,15 @@ exact_rays_decide_zero trace x = do
     grazing : Ray
     grazing = record { from = vec (neg 𝟙) (whole 3 / 8 + x * x) 𝟘; toward = east }
 
-    lit : Escapes lone_moon grazing → ¬ (x ≡ 𝟘)
+    lit : Escapes lone_mon grazing → ¬ (x ≡ 𝟘)
     lit free is_zero =
         let ahead = whole-suc-pos ℝ 0 in
-        free (whole 2) moon mem-cons_self 𝟙
+        free (whole 2) mon mem-cons_self 𝟙
           (ahead, <_of_same_gap _ _ 𝟙 (whole 2) ahead (linear (square x) (reify atom)))
           (length-≤ (along grazing 𝟙 ⊖ point origin) (linear (square x) (reify atom))
             (rw is_zero (linear (square x) (reify atom))))
 
-    shaded : (t : ℝ) → Touches 𝟘 grazing moon.shape t → x ≡ 𝟘
+    shaded : (t : ℝ) → Touches 𝟘 grazing mon.shape t → x ≡ 𝟘
     shaded t (_, inside) = ≤±-zero x (
         by_squares
-          (linear (inside & (coordinates (along grazing t ⊖ point origin)).1) (reify atom)))
+          (linear (inside & (cordinates (along grazing t ⊖ point origin)).1) (reify atom)))

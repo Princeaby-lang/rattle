@@ -38,17 +38,17 @@ from RattleSep.Statements.Steps {𝓁} use After, At, rewriting, typing
 from RattleSep.Statements.Symbolic use Assigned, field_types, local_type, local_value
 use RattleSep.Statements.Symbolic
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, assuming, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Plain, Proof, begin, by, finish, have, others, taken, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, assuming, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Plain, Prof, begin, by, finish, have, others, taken, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use Cost
 from RattleTypes.Builtin.Owned {𝓁} use
     Represented, sub_data, sub_elastic_as, sub_item_as, variants_named
 from RattleTypes.Builtin.Shared {𝓁} use
-    data_view, look_data, look_represented, read_close, variant_open, variant_readable
+    data_view, lok_data, lok_represented, read_close, variant_open, variant_readable
 from RattleTypes.Name {𝓁} use same_concrete
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌≡◌
@@ -84,20 +84,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   list_variants cost heap lists T =
       declared_variants (lists.has_types list_type list_definition refl) _ refl
 
-  pub look_list : {T : Name} {κ : Lifetime} (τ : Token) (p : Pointer) ⦃B : HasBuiltins⦄
+  pub lok_list : {T : Name} {κ : Lifetime} (τ : Token) (p : Pointer) ⦃B : HasBuiltins⦄
       → IsList T
       → ListVariants T
       → (m : Model) → τ.lifetime ⊑ κ
       → shared (ListOf T) κ m p ∗ alive τ
         ⇛ data_view (list_of (concrete_of T)) (variants_named (ListEnum T)) κ (as_enum m) p
           ∗ alive τ
-  look_list {T} {κ} τ p lists declared m live = by do
+  lok_list {T} {κ} τ p lists declared m live = by do
     begin [ "both" ]
-    update [ "both" ] [ "list", "alive" ] (look_represented _ _ _ lists live)
+    update [ "both" ] [ "list", "alive" ] (lok_represented _ _ _ lists live)
     z ← obtain "list" itself
     have [ "list" ] [ "list" ] (along (λ r. shared (ListEnum T) κ r p) (sym z.1))
     update [ "list", "alive" ] [ "both" ]
-        (look_data (variants_named (ListEnum T)) τ (as_enum m) p declared live)
+        (lok_data (variants_named (ListEnum T)) τ (as_enum m) p declared live)
     finish [ "both" ] itself
 
   -- A call's result of a pointer type is a pointer.
@@ -105,8 +105,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {position : Position} {v : Value} (x : ℕ)
       → local_value A x ≡ some (reference, v)
       → Plain
-          (Proof (executing X) Γ ((x, (reference, ptr (pointer_of v))) ∷ A, position))
-          (Proof (executing X) Γ (A, position))
+          (Prof (executing X) Γ ((x, (reference, ptr (pointer_of v))) ∷ A, position))
+          (Prof (executing X) Γ (A, position))
   as_pointer x found = record {
     run = λ next. do
       typed ← typing x found
@@ -122,9 +122,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → τ.lifetime ⊑ κ
       → ◌≡◌
           {A = Option Concrete
-            × Option ((Concrete × Pointer) × Bool)
+            × Option ((Concrete × Pointer) × Bol)
             × Option (List Concrete)
-            × Bool}
+            × Bol}
           (local_type X.frame x, Symbolic.place_in X.frame A source, field_types X.frame.known c k,
             fits u32 (pos k))
           (some (int_type u32), some ((c, p), true), some types, true)

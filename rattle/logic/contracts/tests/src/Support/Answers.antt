@@ -21,11 +21,11 @@ from RattleMachineTests.Run use
 from RattleMachineTests.Script use ForeignScripts, Script, op_script, tree_of
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done, impossible, undefined
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use op, ◌⊕◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_or, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -43,7 +43,7 @@ results_for hint =
     cond (eqb hint moves_nothing) [ pos 0 ]
       (cond (eqb hint call_fails) [ negsuc 0 ] (map pos [ 1, 0, 2, 3, 4, 5, 0x80000000 ]))
 
-abbrev pub is_a_request : Script Value → Bool
+abbrev pub is_a_request : Script Value → Bol
 is_a_request (op_script (inl (system_call _ _)) _) = true
 is_a_request _ = false
 
@@ -71,14 +71,14 @@ mod _ (program : Program) (foreign : ForeignScripts program) where
           some (live (set threads me moved) after,
             λ _.
               rw (native.List.map-set thread_of threads me moved,
-                  root-node {E = Op ⊕ Call}
+                  rot-node {E = Op ⊕ Call}
                     (op (inl (on_world (await_reply it))) λ a. tree_of (next a)))
                 (performs (await_reply it) (λ a. tree_of (next a)) _ (received, result) answer after
                   (is_done tt)))
       by_reply result undefined is_undefined = some (over faulted world.trace,
           λ _.
             rw
-              (root-node {E = Op ⊕ Call}
+              (rot-node {E = Op ⊕ Call}
                 (op (inl (on_world (await_reply it))) λ a. tree_of (next a)))
               (violates (await_reply it) (λ a. tree_of (next a)) _ (received, result)
                 (is_undefined tt)))
@@ -109,11 +109,11 @@ mod _ (program : Program) (foreign : ForeignScripts program) where
           schedule threads world me hint (some thread) present in
       by_cases (is_asleep world me) (λ _. as_usual tt)
         λ awake. elim (answer_call threads world me hint thread.0 thread.1) [
-          | some (after, proof) ↦
+          | some (after, prof) ↦
               after_step program foreign {after = state_of program foreign after}
                 (λ _.
                   schedules _ world me (thread_of thread)
-                    (thread_present threads me thread (present tt)) (awake tt) (proof tt))
+                    (thread_present threads me thread (present tt)) (awake tt) (prof tt))
                 (rest (drop 1 schedule) after)
           | none ↦ as_usual tt
         ]
@@ -144,7 +144,7 @@ mod _ (program : Program) (foreign : ForeignScripts program) where
     possible_from _ _ none = tt
     possible_from memory is_first (some (_, steps)) =
         (state_of program foreign (first_state program foreign invocation schedule memory),
-          (placement program foreign, ap (start invocation) is_first ∙ rw root-node), steps tt)
+          (placement program foreign, ap (start invocation) is_first ∙ rw rot-node), steps tt)
 
     possible : (first : Result Memory)
         → first_memory program foreign ≡ first

@@ -32,7 +32,7 @@ const RENAMED: [(&str, &str); 6] = [
 ];
 
 impl Plugin for Ours {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Ours"
     }
     fn describe(&self) -> String {
@@ -117,7 +117,7 @@ fn said(decls: &str) -> String {
         // (the plug-in's one module is an empty text, which it does not build)
         let texts = Map::from_iter([("Ours.Tactics".to_string(), String::new())]);
         let mut resolve = WithPlugins::new(Box::new(MemoryModules(texts)), plugins)
-            .expect("each root is a library");
+            .expect("each rot is a library");
         let c = check_with(&entry, "M", &mut resolve, CheckOptions::on(stack));
         if let Some(e) = &c.stopped {
             return e.message.finding();

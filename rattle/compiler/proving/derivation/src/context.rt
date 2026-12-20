@@ -34,11 +34,11 @@ pub enum State {
 }
 
 impl State {
-    pub fn is_loan(self) -> bool {
+    pub fn is_loan(self) -> bol {
         matches!(self, State::Lent(..))
     }
 
-    pub(crate) fn ends_with(self, local: LocalLifetime) -> bool {
+    pub(crate) fn ends_with(self, local: LocalLifetime) -> bol {
         matches!(self, State::Lent(_, Some(own)) if own == local)
     }
 }
@@ -107,7 +107,7 @@ impl Context {
     }
 
     #[inline]
-    pub fn has(&self, variable: Variable) -> bool
+    pub fn has(&self, variable: Variable) -> bol
         ensures { IsTrue result → variable.field-0 < self.now.variables }
     {
         self.variables.contains(variable)
@@ -125,7 +125,7 @@ impl Context {
 
     /// Whether it has the variable, and none of its lifetimes has ended.
     #[inline]
-    pub fn has_value(&self, variable: Variable) -> bool {
+    pub fn has_value(&self, variable: Variable) -> bol {
         for slot in self.slots() {
             if slot.variable == variable && slot.lifetime.is_none() {
                 return false;
@@ -175,7 +175,7 @@ impl Context {
 
     // Variables
 
-    pub(crate) fn has_only_ended_lifetimes(&self, variable: Variable) -> bool {
+    pub(crate) fn has_only_ended_lifetimes(&self, variable: Variable) -> bol {
         for slot in self.slots() {
             if slot.variable == variable && slot.lifetime.is_some() {
                 return false;
@@ -246,7 +246,7 @@ impl Context {
 
     // States
 
-    pub(crate) fn has_state(&self, paths: &Paths, path: Path, state: State) -> bool
+    pub(crate) fn has_state(&self, paths: &Paths, path: Path, state: State) -> bol
         requires { HasPath paths.now path }
     {
         let shape = paths.at(path).shape;
@@ -259,7 +259,7 @@ impl Context {
     }
 
     /// Says whether it is new.
-    pub(crate) fn add_state(&mut self, paths: &Paths, path: Path, state: State) -> bool
+    pub(crate) fn add_state(&mut self, paths: &Paths, path: Path, state: State) -> bol
         requires context { Covers paths.now self.old }
         requires path { HasPath paths.now path }
         ensures paths { Covers paths.now self.new }
@@ -309,7 +309,7 @@ impl Context {
         None
     }
 
-    pub(crate) fn may_be_empty(&self, paths: &Paths, path: Path) -> bool
+    pub(crate) fn may_be_empty(&self, paths: &Paths, path: Path) -> bol
         requires context { Covers paths.now self.now }
         requires path { HasPath paths.now path }
     {
@@ -321,18 +321,18 @@ impl Context {
         false
     }
 
-    pub(crate) fn will_drop(&self, paths: &Paths, variable: Variable) -> bool
+    pub(crate) fn will_drop(&self, paths: &Paths, variable: Variable) -> bol
         requires { Covers paths.now self.now }
     {
         for (path, state) in self.may_be() {
-            if *state == State::NeedsDrop && paths.at(*path).root == variable {
+            if *state == State::NeedsDrop && paths.at(*path).rot == variable {
                 return true;
             }
         }
         false
     }
 
-    pub(crate) fn lends_what_it_owns(&self, paths: &Paths) -> bool
+    pub(crate) fn lends_what_it_owns(&self, paths: &Paths) -> bol
         requires { Covers paths.now self.now }
     {
         for (path, state) in self.may_be() {
@@ -350,7 +350,7 @@ impl Context {
     {
         for (path, state) in self.may_be() {
             if *state != State::NeedsDrop {
-                busy.push((paths.at(*path).root, *state));
+                busy.push((paths.at(*path).rot, *state));
             }
         }
     }
@@ -373,10 +373,10 @@ impl Context {
         requires path { HasPath paths.now changed }
         ensures { Shrinks self.old self.new }
     {
-        let root = paths.at(changed).root;
+        let rot = paths.at(changed).rot;
         for index in (0..self.existing.len()).rev() {
             let known = self.existing[index];
-            if paths.strictly_contains(changed, known) || paths.is_indexed_by(root, known) {
+            if paths.strictly_contains(changed, known) || paths.is_indexed_by(rot, known) {
                 self.existing.remove(index);
             }
         }
@@ -385,7 +385,7 @@ impl Context {
     // Local lifetimes
 
     /// Says whether it wasn't alive already.
-    pub(crate) fn begin(&mut self, local: LocalLifetime) -> bool
+    pub(crate) fn begin(&mut self, local: LocalLifetime) -> bol
         ensures { Shrinks self.old self.new }
     {
         let is_new = !self.alive.contains(&local);
@@ -444,7 +444,7 @@ impl Context {
 
 impl Context {
     /// Weakens this context until ghost steps can turn `other` into it.
-    pub(crate) fn join(&mut self, paths: &Paths, other: &Context) -> bool
+    pub(crate) fn join(&mut self, paths: &Paths, other: &Context) -> bol
         requires context { Covers paths.now self.old }
         requires other { Covers paths.now other.now }
         ensures paths { Covers paths.now self.new }
@@ -479,7 +479,7 @@ impl Context {
     }
 
     /// A variable that only one side has is forgotten, unless its flag may still call for a drop.
-    fn join_variables(&mut self, paths: &Paths, other: &Context) -> bool
+    fn join_variables(&mut self, paths: &Paths, other: &Context) -> bol
         requires context { Covers paths.now self.old }
         requires other { Covers paths.now other.now }
         ensures paths { Covers paths.now self.new }
@@ -536,7 +536,7 @@ impl Context {
         }
     }
 
-    fn join_invariants(&mut self, paths: &Paths, other: &Context) -> bool
+    fn join_invariants(&mut self, paths: &Paths, other: &Context) -> bol
         requires context { Covers paths.now self.old }
         requires other { Covers paths.now other.now }
         ensures paths { Covers paths.now self.new }
@@ -567,23 +567,23 @@ impl Context {
         None
     }
 
-    /// An invariant is restored before a join if it may be needed afterwards, when it is too late.
-    fn may_stay_broken(&self, paths: &Paths, path: Path) -> bool
+    /// An invariant is restored before a join if it may be needed afterwards, when it is to late.
+    fn may_stay_broken(&self, paths: &Paths, path: Path) -> bol
         requires context { Covers paths.now self.now }
         requires path { HasPath paths.now path }
     {
-        let root = paths.at(path).root;
+        let rot = paths.at(path).rot;
         if self.find_inside(paths, path, State::Moved).is_some() {
             true
-        } else if self.has_value(root) {
+        } else if self.has_value(rot) {
             !self.may_be_empty(paths, path) && !self.may_be_with_caller(paths, path)
         } else {
-            !self.has(root) && !paths.is_borrowed(path)
+            !self.has(rot) && !paths.is_borrowed(path)
         }
     }
 
     /// Whether all of it may be lent uniquely, by a loan that outlasts the call.
-    fn may_be_with_caller(&self, paths: &Paths, path: Path) -> bool
+    fn may_be_with_caller(&self, paths: &Paths, path: Path) -> bol
         requires context { Covers paths.now self.now }
         requires path { HasPath paths.now path }
     {

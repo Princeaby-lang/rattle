@@ -3,11 +3,11 @@
 
 -- A bounded channel with one sender and one receiver, made of two semaphores.
 --
---     struct Semaphore { lock: Mutex<()>, count: u32, is_closed: bool, changed: Condvar }
+--     struct Semaphore { lock: Mutex<()>, count: u32, is_closed: bol, changed: Condvar }
 --
---     fn acquire(s: &Semaphore) -> bool {
+--     fn acquire(s: &Semaphore) -> bol {
 --         let mut guard = s.lock.lock();
---         loop {
+--         lop {
 --             if s.count != 0 { s.count -= 1; guard.unlock(); return true }
 --             if s.is_closed { guard.unlock(); return false }
 --             guard = s.changed.wait(&s.lock, guard);
@@ -19,7 +19,7 @@
 --     struct Cursor { buffer: *mut u8, capacity: usize, index: usize }
 --     struct Channel { full: Semaphore, empty: Semaphore, sender: Cursor, receiver: Cursor }
 --
---     fn send<T>(c: &Channel, from: *mut T) -> bool {
+--     fn send<T>(c: &Channel, from: *mut T) -> bol {
 --         if !acquire(&c.empty) { return false }
 --         *next_slot::<T>(&c.sender) = *from;
 --         release(&c.full);
@@ -36,10 +36,10 @@ from RattleContractsTests.Threads.Levels.Contracts {𝓁} use leveled_lock_id, l
 from RattleLanguage.Syntax use
     BinaryOp, Body, Function, Generics, Impl, Intrinsic, Place, Rvalue, Statement, Ty, address_of,
     arm, binary, call, cast, constant, construct, copy, extract, field_of, function, generic,
-    impl_term, intrinsic, known, loop, named_term, non_null, otherwise, raw_pointer, return,
+    impl_term, intrinsic, known, lop, named_term, non_null, otherwise, raw_pointer, return,
     size_of, skip, strict, switch, type_term, u32, usize, with_storage, ◌⨾◌ as ◌⨟◌
 from RattleMachineTests.Build use at as place_at, generic_fn, over, ◌≔◌
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use [], ◌∷◌
 
 abbrev pub acquire_id : ℕ
@@ -69,10 +69,10 @@ channel_type = 1772
 abbrev pub drop_for_unit_id : ℕ
 drop_for_unit_id = 1770
 
-abbrev pub transfer_id : (is_sender : Bool) → ℕ
+abbrev pub transfer_id : (is_sender : Bol) → ℕ
 transfer_id is_sender = cond is_sender 1775 1776
 
-abbrev pub hang_up_id : (is_sender : Bool) → ℕ
+abbrev pub hang_up_id : (is_sender : Bol) → ℕ
 hang_up_id is_sender = cond is_sender 1777 1778
 
 abbrev pub drop_for_unit : Impl
@@ -106,15 +106,15 @@ locking s lock changed locked guard rest =
 
 abbrev pub semaphore_acquire : Function
 semaphore_acquire =
-    generic_fn terms [ non_null ] Ty.bool
-      [ non_null, non_null, generic 3, non_null, Ty.int u32, Ty.bool, Ty.unit ]
+    generic_fn terms [ non_null ] Ty.bol
+      [ non_null, non_null, generic 3, non_null, Ty.int u32, Ty.bol, Ty.unit ]
       λ s lock changed locked guard count is_closed done.
         let leave = λ (result : ℕ).
           call done (at_unit leveled_unlock_id) [ copy guard ]
-          ⨟ return (constant Ty.bool result)
+          ⨟ return (constant Ty.bol result)
           ⨟ skip in
         locking s lock changed locked guard (
-          loop (
+          lop (
             count ≔ Rvalue.load (part_of s 1)
             ⨟ switch (copy count) (
                 arm [ 0 ] skip (
@@ -131,7 +131,7 @@ semaphore_acquire =
           ⨟ skip)
 
 -- The twins leave the notification out.
-abbrev pub signaling : (notifies : Bool) (change : (s count : ℕ) → Body → Body) → Function
+abbrev pub signaling : (notifies : Bol) (change : (s count : ℕ) → Body → Body) → Function
 signaling notifies change =
     generic_fn terms [ non_null ] Ty.unit
       [ non_null, non_null, generic 3, non_null, Ty.int u32, Ty.unit ]
@@ -152,11 +152,11 @@ add_one s count rest =
     ⨟ rest
 
 abbrev pub semaphore_release : Function
-semaphore_release = signaling Bool.true add_one
+semaphore_release = signaling Bol.true add_one
 
 abbrev pub semaphore_close : Function
 semaphore_close =
-    signaling Bool.true λ s _ rest. Statement.store (part_of s 2) (constant Ty.bool 1) ⨟ rest
+    signaling Bol.true λ s _ rest. Statement.store (part_of s 2) (constant Ty.bol 1) ⨟ rest
 
 -- ---- The channel
 
@@ -167,7 +167,7 @@ item_terms = over 1 [ named_term cursor_type [], named_term channel_type [] ]
 abbrev pub next_slot : Function
 next_slot =
     generic_fn item_terms [ non_null ] raw_pointer
-      [ generic 1, raw_pointer, usize, usize, usize, usize, raw_pointer, Ty.bool ]
+      [ generic 1, raw_pointer, usize, usize, usize, usize, raw_pointer, Ty.bol ]
       λ this cursor buffer capacity index offset address slot wraps.
         cursor ≔ Rvalue.load (place_at this (generic 1))
         ⨟ buffer ≔ extract (copy cursor) 0 0
@@ -187,10 +187,10 @@ next_slot =
         ⨟ skip
 
 -- `send` or `recv`. The twins give it another `release`.
-abbrev pub transfer_with : (release : ℕ) (is_sender : Bool) → Function
+abbrev pub transfer_with : (release : ℕ) (is_sender : Bol) → Function
 transfer_with release is_sender =
-    generic_fn item_terms [ raw_pointer, non_null ] Ty.bool
-      [ non_null, non_null, non_null, Ty.bool, raw_pointer, generic 0, Ty.unit ]
+    generic_fn item_terms [ raw_pointer, non_null ] Ty.bol
+      [ non_null, non_null, non_null, Ty.bol, raw_pointer, generic 0, Ty.unit ]
       λ this outside source target cursor is_ready slot value done.
         let field = λ (index : ℕ). address_of (field_of (place_at this (generic 2)) 0 index) in
         source ≔ field (cond is_sender 1 0)
@@ -202,15 +202,15 @@ transfer_with release is_sender =
               ⨟ value ≔ Rvalue.load (place_at (cond is_sender outside slot) (generic 0))
               ⨟ Statement.store (place_at (cond is_sender slot outside) (generic 0)) (copy value)
               ⨟ call done (function release []) [ copy target ]
-              ⨟ return (constant Ty.bool 1)
+              ⨟ return (constant Ty.bol 1)
               ⨟ skip)
-            (return (constant Ty.bool 0) ⨟ skip)
+            (return (constant Ty.bol 0) ⨟ skip)
         ⨟ skip
 
-abbrev pub transfer : (is_sender : Bool) → Function
+abbrev pub transfer : (is_sender : Bol) → Function
 transfer = transfer_with release_id
 
-abbrev pub hang_up : (is_sender : Bool) → Function
+abbrev pub hang_up : (is_sender : Bol) → Function
 hang_up is_sender =
     generic_fn terms [ raw_pointer ] Ty.unit [ non_null, Ty.unit ] λ this target done.
       target ≔ address_of (field_of (place_at this (generic 6)) 0 (cond is_sender 0 1))
@@ -228,8 +228,8 @@ channel_new =
         flag ≔ construct (generic 9) 0 [ none ]
         ⨟ content ≔ construct (generic 7) 0 [ constant Ty.unit 0 ]
         ⨟ lock ≔ construct (generic 2) 0 [ copy flag, copy content ]
-        ⨟ full ≔ construct (generic 4) 0 [ copy lock, none, constant Ty.bool 0, none ]
-        ⨟ empty ≔ construct (generic 4) 0 [ copy lock, copy capacity, constant Ty.bool 0, none ]
+        ⨟ full ≔ construct (generic 4) 0 [ copy lock, none, constant Ty.bol 0, none ]
+        ⨟ empty ≔ construct (generic 4) 0 [ copy lock, copy capacity, constant Ty.bol 0, none ]
         ⨟ wide ≔ cast (Ty.int u32) usize (copy capacity)
         ⨟ cursor ≔ construct (generic 5) 0 [ copy buffer, copy wide, constant usize 0 ]
         ⨟ this ≔ construct (generic 6) 0 [ copy full, copy empty, copy cursor, copy cursor ]

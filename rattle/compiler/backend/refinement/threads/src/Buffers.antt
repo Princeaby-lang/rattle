@@ -8,8 +8,8 @@ from RattleFunction.Processor use Rights, atomic, plain, reads, updates, writes
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use is_some
 from RattleMemory.Memory use ThreadId
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -27,7 +27,7 @@ patched patch old address = elim (patch address) [ some n ↦ n | none ↦ old a
 abbrev pub Holds : (bytes : ℕ → ℕ) → Patch → Type 0
 Holds bytes patch = (address n : ℕ) → patch address ≡ some n → bytes address ≡ n
 
-abbrev pub IsWithin : Patch → (area : ℕ → Bool) → Type 0
+abbrev pub IsWithin : Patch → (area : ℕ → Bol) → Type 0
 IsWithin patch area = (address : ℕ) → is_some (patch address) ≡ true → area address ≡ true
 
 abbrev pub Covers : Patch → Range → Type 0
@@ -35,7 +35,7 @@ Covers patch part = (address : ℕ) → is_some (patch address) ≡ in_range par
 
 pub record Store : Type 0 where
   pub patch : Patch
-  pub is_unordered : Bool  -- whether it may pass older stores, as a string instruction's can
+  pub is_unordered : Bol  -- whether it may pass older stores, as a string instruction's can
 
 pub record Buffered : Type 0 where
   pub ram : (address : ℕ) → ℕ
@@ -112,13 +112,13 @@ abbrev pub IsPlain : Rights → Type 0
 IsPlain (plain _ _) = Unit
 IsPlain (atomic _) = ⊥
 
-abbrev pub lets_write : Rights → (address : ℕ) → Bool
+abbrev pub lets_write : Rights → (address : ℕ) → Bol
 lets_write (plain _ writable) = writable
 lets_write (atomic (reads _)) = λ _. false
 lets_write (atomic (writes part)) = in_range part
 lets_write (atomic (updates part)) = in_range part
 
-abbrev pub lets_read : Rights → (address : ℕ) → Bool
+abbrev pub lets_read : Rights → (address : ℕ) → Bol
 lets_read (plain readable _) = readable
 lets_read (atomic (reads part)) = in_range part
 lets_read (atomic (writes _)) = λ _. false

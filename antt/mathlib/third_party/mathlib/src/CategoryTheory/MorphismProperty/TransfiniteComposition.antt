@@ -167,7 +167,7 @@ mod Subtype where
   pub from mathlib.Order.Basic.Subtype use coe-lt-coe, linear_order
   pub from mathlib.Order.RelIso.Basic.Subtype use well_founded_lt
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Limits.Shapes.Preorder.TransfiniteCompositionOfShape use
       TransfiniteCompositionOfShape
   pub from mathlib.Prelude.Base use mere
@@ -186,7 +186,7 @@ pub mod MorphismProperty where
       ⦃𝒞 : Category {ℓ, κ} C⦄ (W : MorphismProperty (𝒞 ˢᵗ)) (J : Type μ) ⦃cJ : Coded J⦄
       ⦃oJ : LinearOrder J⦄ ⦃oJ' : SuccOrder J⦄ ⦃oJ'' : OrderBot J⦄ ⦃wflJ : WellFoundedLt J⦄
       {X Y : C} (f : X ⟶⟨ 𝒞 ⟩ Y) : Type (ℓ ⊔ κ ⊔ μ) where
-    pub to_transfinite_composition_of_shape : Root.TransfiniteCompositionOfShape J f
+    pub to_transfinite_composition_of_shape : Rot.TransfiniteCompositionOfShape J f
     pub open to_transfinite_composition_of_shape use *
     pub map_mem' : (j : J)
         → ¬ IsMax j
@@ -203,7 +203,7 @@ pub mod MorphismProperty where
           ⦃oJ' : SuccOrder J⦄ ⦃oJ'' : OrderBot J⦄ ⦃wflJ : WellFoundedLt J⦄ {X Y : C}
           {f : X ⟶⟨ 𝒞 ⟩ Y}
           → Coded (TransfiniteCompositionOfShape W J f)
-      coded = hlevel (codes, Root.TransfiniteCompositionOfShape.coded)
+      coded = hlevel (codes, Rot.TransfiniteCompositionOfShape.coded)
 
       mod _ {μ} {J : Type μ} ⦃cJ : Coded J⦄ ⦃oJ : LinearOrder J⦄ ⦃oJ' : SuccOrder J⦄
           ⦃oJ'' : OrderBot J⦄ ⦃wflJ : WellFoundedLt J⦄ {W : MorphismProperty (𝒞 ˢᵗ)} {X Y : C}
@@ -216,18 +216,18 @@ pub mod MorphismProperty where
           -- If `f` and `f'` are two isomorphic morphisms and `f` is a transfinite composition
           -- of morphisms in `W : MorphismProperty C`, then so is `f'`.
           unfoldable pub of_arrow_iso :
-              {X' Y' : C} {f' : X' ⟶⟨ 𝒞 ⟩ Y'} (e : Root.Arrow.mk f ≅⟨ Arrowᶜ 𝒞 ⟩ Root.Arrow.mk f')
+              {X' Y' : C} {f' : X' ⟶⟨ 𝒞 ⟩ Y'} (e : Rot.Arrow.mk f ≅⟨ Arrowᶜ 𝒞 ⟩ Rot.Arrow.mk f')
               → TransfiniteCompositionOfShape W J f'
           of_arrow_iso {f'} e =
-              let x : Root.TransfiniteCompositionOfShape J f' =
-                Root.TransfiniteCompositionOfShape.of_arrow_iso
+              let x : Rot.TransfiniteCompositionOfShape J f' =
+                Rot.TransfiniteCompositionOfShape.of_arrow_iso
                   h.to_transfinite_composition_of_shape e in
               record { to_transfinite_composition_of_shape = x; map_mem' = h.map_mem' }
 
           pub of_arrow_iso-to_transfinite_composition_of_shape :
-              {X' Y' : C} {f' : X' ⟶⟨ 𝒞 ⟩ Y'} (e : Root.Arrow.mk f ≅⟨ Arrowᶜ 𝒞 ⟩ Root.Arrow.mk f')
+              {X' Y' : C} {f' : X' ⟶⟨ 𝒞 ⟩ Y'} (e : Rot.Arrow.mk f ≅⟨ Arrowᶜ 𝒞 ⟩ Rot.Arrow.mk f')
               → (of_arrow_iso e).to_transfinite_composition_of_shape
-                ≡ Root.TransfiniteCompositionOfShape.of_arrow_iso
+                ≡ Rot.TransfiniteCompositionOfShape.of_arrow_iso
                     h.to_transfinite_composition_of_shape e
           unfolding of_arrow_iso
           of_arrow_iso-to_transfinite_composition_of_shape e = refl
@@ -237,7 +237,7 @@ pub mod MorphismProperty where
           unfoldable pub of_le :
               {W' : MorphismProperty (𝒞 ˢᵗ)} (hW : W ≤ W') → TransfiniteCompositionOfShape W' J f
           of_le hW =
-              let x : Root.TransfiniteCompositionOfShape J f =
+              let x : Rot.TransfiniteCompositionOfShape J f =
                 h.to_transfinite_composition_of_shape in
               record {
                 to_transfinite_composition_of_shape = x;
@@ -267,18 +267,18 @@ pub mod MorphismProperty where
               → TransfiniteCompositionOfShape W J' f
           of_order_iso {J'} e = record {
             to_transfinite_composition_of_shape =
-                Root.TransfiniteCompositionOfShape.of_order_iso
+                Rot.TransfiniteCompositionOfShape.of_order_iso
                   h.to_transfinite_composition_of_shape e;
             map_mem' =
                 unfold CategoryStruct-comp in
                 λ j hj. (MorphismProperty.Arrow.mk-mem-to_set_iff W _).0 (
                   grind only
                     (ap (Functor.map_arrow h.F).obj (
-                        Root.Arrow.ext
-                          {f = Root.Arrow.mk (hom_of_le (
+                        Rot.Arrow.ext
+                          {f = Rot.Arrow.mk (hom_of_le (
                               Monotone.unfold (OrderIso.monotone e) j (Order.succ j)
                                 (Order.le-succ j)))}
-                          {g = Root.Arrow.mk (hom_of_le (Order.le-succ (⟦ e ⟧ j)))} in_refl
+                          {g = Rot.Arrow.mk (hom_of_le (Order.le-succ (⟦ e ⟧ j)))} in_refl
                           (OrderIso.map-succ e j) refl),
                       (MorphismProperty.Arrow.mk-mem-to_set_iff W _).1
                         (h.map_mem' (⟦ e ⟧ j) (simp OrderIso.IsMax-apply hj)),
@@ -310,7 +310,7 @@ pub mod MorphismProperty where
               (j : J) → TransfiniteCompositionOfShape W (↥ (Set.Ici j)) ((⇓ h.incl).app j)
           ici j = record {
             to_transfinite_composition_of_shape =
-                Root.TransfiniteCompositionOfShape.ici h.to_transfinite_composition_of_shape j;
+                Rot.TransfiniteCompositionOfShape.ici h.to_transfinite_composition_of_shape j;
             map_mem' = λ i hi.
                 subst
                   (λ k. (l : El (i.0 ≤ᵖ k)) → El (W (h.F.obj i.0) (h.F.obj k) (h.F $₁ hom_of_le l)))
@@ -331,9 +331,9 @@ pub mod MorphismProperty where
           → ¬ IsMax j
           → El (
               W
-                ((Root.TransfiniteCompositionOfShape.of_composable_arrows F).F.obj j)
-                ((Root.TransfiniteCompositionOfShape.of_composable_arrows F).F.obj (Order.succ j))
-                ((Root.TransfiniteCompositionOfShape.of_composable_arrows F).F
+                ((Rot.TransfiniteCompositionOfShape.of_composable_arrows F).F.obj j)
+                ((Rot.TransfiniteCompositionOfShape.of_composable_arrows F).F.obj (Order.succ j))
+                ((Rot.TransfiniteCompositionOfShape.of_composable_arrows F).F
                   $₁ hom_of_le (Order.le-succ j)))
       unfolding CategoryStruct-comp Nat.sub
       of_composable_arrows-map-mem W {n} F hF j hj =
@@ -375,7 +375,7 @@ pub mod MorphismProperty where
       }
 
       pub map-to_transfinite_composition_of_shape :
-          map.to_transfinite_composition_of_shape ≡ Root.TransfiniteCompositionOfShape.map
+          map.to_transfinite_composition_of_shape ≡ Rot.TransfiniteCompositionOfShape.map
             h.to_transfinite_composition_of_shape F
       unfolding map
       map-to_transfinite_composition_of_shape = refl
@@ -395,7 +395,7 @@ pub mod MorphismProperty where
         → TransfiniteCompositionOfShape W (Fin (n + 1)) (ComposableArrows.hom F)
     of_composable_arrows W {n} F hF = record {
       to_transfinite_composition_of_shape =
-          Root.TransfiniteCompositionOfShape.of_composable_arrows {n = n} F;
+          Rot.TransfiniteCompositionOfShape.of_composable_arrows {n = n} F;
       map_mem' = of_composable_arrows-map-mem W F hF;
     }
 
@@ -582,7 +582,7 @@ pub mod MorphismProperty where
           {W : MorphismProperty (𝒞 ˢᵗ)} {J : Type μ} ⦃cJ : Coded J⦄ ⦃oJ : LinearOrder J⦄
           ⦃oJ' : SuccOrder J⦄ ⦃oJ'' : OrderBot J⦄ ⦃wflJ : WellFoundedLt J⦄
           → Mere (IsStableUnderTransfiniteCompositionOfShape W J)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk {μ} :
           {J : Type μ} ⦃cJ : Coded J⦄ ⦃oJ : LinearOrder J⦄ ⦃oJ' : SuccOrder J⦄ ⦃oJ'' : OrderBot J⦄
@@ -770,7 +770,7 @@ pub mod MorphismProperty where
       encodes = by_prf λ x _ _. x
 
       instance pub mere {μ} : Mere (IsStableUnderTransfiniteComposition {ℓ, κ, μ} W)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk {μ} :
           (is_stable_under_transfinite_composition_of_shape : (J : U {μ})

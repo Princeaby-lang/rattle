@@ -6,7 +6,7 @@ use crate::globals::ItemRef;
 use crate::syntax::DefId;
 use crate::trace::ReadKind;
 
-/// A read gives back its item and its kind, at the ends of the ids too, and two reads are equal only if both are.
+/// A read gives back its item and its kind, at the ends of the ids to, and two reads are equal only if both are.
 #[test]
 fn a_read_holds_its_item_and_its_kind_whole() {
     use crate::syntax::{DataId, RecordId};
@@ -31,12 +31,12 @@ fn a_read_holds_its_item_and_its_kind_whole() {
     assert_eq!(size_of::<Read>(), 6);
 }
 
-/// The walk of all that some roots reach calls its function once for each node, on the same nodes and in the same order,
+/// The walk of all that some rots reach calls its function once for each node, on the same nodes and in the same order,
 /// wherever the caller says that the item's own block begins: below all of them, among them, at the youngest, or above it.
 #[test]
 fn the_walk_of_what_is_reachable_does_not_turn_on_where_the_block_is_said_to_begin() {
     let b = B::new();
-    // `shared` is reached more than once from each root, and the roots share `pair`
+    // `shared` is reached more than once from each rot, and the rots share `pair`
     let shared = b.t().add(Tm::App(b.ty(0), b.ty(1)));
     let pair = b.t().add(Tm::App(shared, shared));
     let (left, right) = (
@@ -45,9 +45,9 @@ fn the_walk_of_what_is_reachable_does_not_turn_on_where_the_block_is_said_to_beg
     );
     // (200 nodes more, so that the marks of the younger ones fill several words)
     let tall = (0..200).fold(right, |t, _| b.t().add(Tm::App(t, shared)));
-    let walk = |low: u32, roots: [TmId; 2]| {
+    let walk = |low: u32, rots: [TmId; 2]| {
         let mut met = Vec::new();
-        (b.t()).for_each_reachable_mostly_from(low, &roots, |t, _| met.push(t));
+        (b.t()).for_each_reachable_mostly_from(low, &rots, |t, _| met.push(t));
         met
     };
     let walked = |low: u32| walk(low, [left, tall]);
@@ -65,7 +65,7 @@ fn the_walk_of_what_is_reachable_does_not_turn_on_where_the_block_is_said_to_beg
     let lows = [0, at(shared), at(pair), at(left), at(tall), at(tall) + 1];
     for low in (lows.into_iter()).chain(from_right.map(|n| at(right) + n)) {
         assert_eq!(walked(low), plain, "from {low}");
-        // (the youngest root first)
+        // (the youngest rot first)
         assert_eq!(
             walk(low, [tall, left]),
             walk(u32::MAX, [tall, left]),
@@ -91,10 +91,10 @@ fn a_node_made_to_name_a_later_term(b: &B) -> (TmId, TmId) {
     (node, later)
 }
 
-/// A root below the open segment that names a later term is refused when it is prepared.
+/// A rot below the open segment that names a later term is refused when it is prepared.
 #[test]
 #[should_panic(expected = "which is not an OLDER term")]
-fn a_root_below_the_segment_that_names_a_later_term_is_refused() {
+fn a_rot_below_the_segment_that_names_a_later_term_is_refused() {
     let mut b = B::new();
     let (bad, _) = a_node_made_to_name_a_later_term(&b);
     b.g.discard_open_terms();

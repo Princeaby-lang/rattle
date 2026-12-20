@@ -1,30 +1,30 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The program, linked with each body of `receive`. The proofs of the executor, the channel and the
+-- The program, linked with each body of `receive`. The profs of the executor, the channel and the
 -- client are the same terms in both.
 mod Whole {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, crate, declares
 from RattleContracts.Main {𝓁} use Executable, IsAdequate, main_call, program_for
-from RattleContracts.Proofs.Marking {𝓁} use alike_by
+from RattleContracts.Profs.Marking {𝓁} use alike_by
 from RattleContracts.Theorem {𝓁} use apart, apart_where, no_more, ◌&◌
 from RattleContractsTests.Async.Executor.Closing {𝓁} use
-    futures_proof, may_wake_promptly, prompt_waking, with_futures
+    futures_prof, may_wake_promptly, prompt_waking, with_futures
 from RattleContractsTests.Async.Executor.Interface {𝓁} use executor_impls
-from RattleContractsTests.Async.Linking {𝓁} use Followed, Gives, ProofOver, on_every_chip
+from RattleContractsTests.Async.Linking {𝓁} use Followed, Gives, ProfOver, on_every_chip
 from RattleContractsTests.Async.Tasks.Code use wake_id, waker_drop_id
 from RattleContractsTests.Async.Tasks.Interface {𝓁} use waker_meaning
 from RattleContractsTests.Async.Woken.App {𝓁} use
     AreTermsOf, woken_crate, woken_main_declared, woken_proved
 from RattleContractsTests.Async.Woken.Channel {𝓁} use fchannel, fletter
-from RattleContractsTests.Async.Woken.ChannelProof {𝓁} use channel_crate, channel_proved
+from RattleContractsTests.Async.Woken.ChannelProf {𝓁} use channel_crate, channel_proved
 from RattleContractsTests.Async.Woken.Code {𝓁} use
     receive_drop_id, receive_poll_id, receive_type, recv_drop_id, recv_poll_id, recv_type,
     woken_main_id
 from RattleContractsTests.Async.Woken.Receive {𝓁} use clause_exports
-from RattleContractsTests.Async.Woken.ReceiveProof {𝓁} use
+from RattleContractsTests.Async.Woken.ReceiveProf {𝓁} use
     provides_receive, real_future, receive_crate, receive_proved
 from RattleContractsTests.Memory.Heap.Closing {𝓁} use with_heap
 from RattleContractsTests.Memory.Heap.IsSync {𝓁} use heap_impls
@@ -53,21 +53,21 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Marking {𝓁} use always
 from RattleTypes.Marking {𝓁} use FollowsEach
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
-abbrev real_terms : (is_async : Bool) → List Term
+abbrev real_terms : (is_async : Bol) → List Term
 real_terms false = [ named_term recv_type [], impl_term recv_poll_id [], impl_term recv_drop_id [] ]
 real_terms true =
     [ named_term receive_type [], impl_term receive_poll_id [], impl_term receive_drop_id [] ]
 
-abbrev crates_with : (uses_waker : ℕ) (is_async : Bool) → List Crate
+abbrev crates_with : (uses_waker : ℕ) (is_async : Bol) → List Crate
 crates_with uses_waker is_async = [ channel_crate uses_waker, crate clause_exports [],
     receive_crate is_async, woken_crate (real_terms is_async) ]
 
 are_real :
-    ⦃D : Declarations⦄ (is_async : Bool) → AreTermsOf (real_future is_async) (real_terms is_async)
+    ⦃D : Declarations⦄ (is_async : Bol) → AreTermsOf (real_future is_async) (real_terms is_async)
 are_real false = refl
 are_real true = refl
 
@@ -82,7 +82,7 @@ impls =
           only_send [ (1110, only_send) ]
           λ _ _ _. (hlevel by_shape, hlevel by_shape, hlevel by_shape) ]
 
-abbrev woken : (is_async : Bool) → Chip → Executable
+abbrev woken : (is_async : Bol) → Chip → Executable
 woken is_async chip =
     with_own_impls (executor_impls ++ impls)
       (with_futures chip (crates_with wake_id is_async) woken_main_id 7)
@@ -96,11 +96,11 @@ channel_is_sync : ⦃R : Resources⦄ ⦃S : Setting⦄
 channel_is_sync rules κ channel =
     alike_by all_rules rules (fchannel κ 7 channel) (search by_shape depth 40)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (is_async : Bool) (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (is_async : Bol) (chip : Chip)
     → Followed (executor_impls ++ impls)
-    → ProofOver (woken is_async chip)
-proof is_async chip rules over =
-    futures_proof chip (crates_with wake_id is_async) woken_main_id 7 impls rules
+    → ProfOver (woken is_async chip)
+prof is_async chip rules over =
+    futures_prof chip (crates_with wake_id is_async) woken_main_id 7 impls rules
       (λ base sees.
         let (channel, (clause, (bodies, (app, _)))) = sees in
         ((apart (base.library & base.tasks & base.locks & channel & no_more) λ R S runtime library.
@@ -122,18 +122,18 @@ proof is_async chip rules over =
       over
 
 -- If `main` returns, `out` is the byte that the other thread sent.
-pub receives_it : (is_async : Bool) (chip : Chip) → IsAdequate (with_heap (woken is_async chip))
+pub receives_it : (is_async : Bol) (chip : Chip) → IsAdequate (with_heap (woken is_async chip))
 receives_it false = on_every_chip (executor_impls ++ impls) (woken false) (record {
   checks = (refl, refl, refl);
   loads = (λ _. refl, λ _. refl, λ _. refl);
   has_impls = ((refl, refl), (refl, refl), (refl, refl), tt);
-  proof = proof false;
+  prof = prof false;
 })
 receives_it true = on_every_chip (executor_impls ++ impls) (woken true) (record {
   checks = (refl, refl, refl);
   loads = (λ _. refl, λ _. refl, λ _. refl);
   has_impls = ((refl, refl), (refl, refl), (refl, refl), tt);
-  proof = proof true;
+  prof = prof true;
 })
 
 -- ---- Runs

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One turn of the wide loop: k turns of the source have run, and the target's registers tell what
+-- One turn of the wide lop: k turns of the source have run, and the target's registers tell what
 -- they gave.
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lower_build.specs.Emits use Whole
@@ -20,22 +20,22 @@ from Rattle.vector.specs.Turns.Bounds use Filled, Shapely, Small
 from Rattle.vector.specs.Turns.Ranged use
     Addressed, Against, Scaled, Tabled, Trebled, heading, range_of, stride_of
 use Rattle.vector.specs.Turns.Roles
-from Rattle.vector.specs.View use Found, len_of, loop_of, row_at, row_of, rows_of, written_by
+from Rattle.vector.specs.View use Found, len_of, lop_of, row_at, row_of, rows_of, written_by
 from Rattle.vector.types use
     Plan, body-Body as Body, body-Mask as Mask, groups-Group as Group, ranges-Trip as Trip,
     ranges-parts-Part as Part, ranges-parts-Waiting as Waiting, roles-Role as Role,
     turn-Turn as Turn
 from Rattle.vector_theory.specs.Carries use Carries
 from Rattle.vector_theory.specs.Turns use
-    Files, IsStore, Loop, Painted, Ran, Row, Unwritten, access, stores
+    Files, IsStore, Lop, Painted, Ran, Row, Unwritten, access, stores
 from Rattle.vector_theory.specs.Way use Way, down, turn_of, up
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use FitsSigned, bytes, w32
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -62,8 +62,8 @@ mod _ (σ : Scene) where
   abbrev pub turns : ℕ
   turns = σ.trip.turns
 
-  abbrev pub loop : Loop
-  loop = loop_of σ.f σ.t
+  abbrev pub lop : Lop
+  lop = lop_of σ.f σ.t
 
   abbrev pub role_at : ℕ → Role
   role_at row = Roles.role_at σ.p.roles row
@@ -76,7 +76,7 @@ mod _ (σ : Scene) where
     pub area : ℕ
     pub m₀ : Mem
     pub F : Files
-    pub ran : Ran loop area m₀ turns F
+    pub ran : Ran lop area m₀ turns F
     pub some : 0 < turns
     pub small : Small σ.p.bounds (F 0)
     pub words : (j r : ℕ) → j ≤ turns → F j r < 2 ^ 64
@@ -134,7 +134,7 @@ mod _ (σ : Scene) where
           → (j : ℕ) → j < turns
           → μ.F (suc j) d.id % 2 ^ 64
             ≡ (operand ρ start + ρ σ.done.id * (by * σ.trip.way) + j * by) % 2 ^ 64
-      pub paces : (row : ℕ) (phi start per d : Reg) (ahead : Bool)
+      pub paces : (row : ℕ) (phi start per d : Reg) (ahead : Bol)
           → row < len_of σ.f σ.t
           → role_at row ≡ Role.Paced phi start per ahead
           → written_by (row_at σ.f σ.t row) ≡ Option.some d
@@ -170,21 +170,21 @@ mod _ (σ : Scene) where
         × (p.row < n)
         × (p.lanes.w ≡ x.w)
         × (range_of σ.p.ranges p.row ≡ range_of σ.p.ranges x.row)
-        × (a : Addr) × (v : Operand) × (get_elem? loop.rows p.row ≡ some (stores x.w a v))
+        × (a : Addr) × (v : Operand) × (get_elem? lop.rows p.row ≡ some (stores x.w a v))
         × (a.disp ≡ x.low +ℤ pos (i * bytes (width x.w)))
         × Carries turns ρ (group_of p.lanes) (value_of v)
 
     -- The stores among the rows before n are done, but for those of the item that waits: each of
     -- them is one of its parts.
     abbrev pub Stored : Option Waiting → ℕ → Regs → Mem → Type 0
-    Stored Option.none n ρ m = Painted loop μ.area μ.m₀ turns μ.F n m
+    Stored Option.none n ρ m = Painted lop μ.area μ.m₀ turns μ.F n m
     Stored (Option.some x) n ρ m =
-        Painted loop μ.area μ.m₀ turns μ.F x.row m
+        Painted lop μ.area μ.m₀ turns μ.F x.row m
         × (x.row ≤ n)
         × ((u : ℕ) (y : Row)
             → x.row ≤ u
             → u < n
-            → get_elem? loop.rows u ≡ some y
+            → get_elem? lop.rows u ≡ some y
             → IsStore y
             → (i : ℕ) × (p : Part) × (i < x.all) × (part_of x i ≡ Option.some p) × (p.row ≡ u))
         × ((i : ℕ) (p : Part) → part_of x i ≡ Option.some p → Placed x i p n ρ)
@@ -203,12 +203,12 @@ mod _ (σ : Scene) where
         × Carries turns ρ (group_of g) (value_of v)
 
 -- the lanes are all ones where t holds, or where it fails
-abbrev pub Masks : ℕ → Regs → Mask → (ℕ → Bool) → Type 0
+abbrev pub Masks : ℕ → Regs → Mask → (ℕ → Bol) → Type 0
 Masks k ρ m t =
     Carries k ρ (group_of m.lanes) λ j. ones_if (width m.lanes.w) (cond m.holds (t j) (not (t j)))
 
 -- the same order, of signed or of unsigned numbers
-abbrev pub as_signed : Cond → Bool → Cond
+abbrev pub as_signed : Cond → Bol → Cond
 as_signed Cond.Eq s = Cond.Eq
 as_signed Cond.Ne s = Cond.Ne
 as_signed Cond.Ult s = cond s Cond.Slt Cond.Ult
@@ -265,7 +265,7 @@ pub record Set (b : Body) : Type 0 where
       → OfReg (λ r. r < regs_of b.e) start
   pub paced :
       Whole (out_of b.e)
-      → (row : ℕ) (phi start per : Reg) (ahead : Bool) → row < len_of b.f.now b.t.now
+      → (row : ℕ) (phi start per : Reg) (ahead : Bol) → row < len_of b.f.now b.t.now
       → role_at (scene_of b) row ≡ Role.Paced phi start per ahead
       → (start.id < regs_of b.e) × (per.id < regs_of b.e)
   pub bases :
@@ -337,9 +337,9 @@ Counted n b b' row disp at =
 abbrev pub Thirded : Body → Body → ℕ → ℤ → Addr → Type 0
 Thirded = Counted 3
 
--- the displacement has room on both sides
-abbrev pub Roomy : Addr → Type 0
-Roomy a = FitsSigned w32 (a.disp +ℤ pos 8192) × FitsSigned w32 (a.disp +ℤ negsuc 8191)
+-- the displacement has rom on both sides
+abbrev pub Romy : Addr → Type 0
+Romy a = FitsSigned w32 (a.disp +ℤ pos 8192) × FitsSigned w32 (a.disp +ℤ negsuc 8191)
 
 -- the row that writes r has these lanes, and nothing else has changed
 abbrev pub Laned : Body → Body → Reg → Group → Type 0

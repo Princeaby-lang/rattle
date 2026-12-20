@@ -15,7 +15,7 @@ from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use with_id
 from RattleLanguage.Bytes use number_bytes
 from RattleLanguage.Options use all, bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Function, FunctionRef, Generics, Impl, Static, Term, Ty, TypeDefinition, impl_term, named_term
 from RattleLanguage.Target use little_endian, x86_64
@@ -29,14 +29,14 @@ from RattlePruningTests.Programs use kept, usual, whole
 from RattlePruningTests.Safety use whole_is_safe
 from RattleTables.Table use IsIn, Item, function_item, impl_item, type_item
 from RattleTrees.Node use Choice
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-in_all : {A : Type 0} (test : A → Bool) (list : List A) (a : A)
+in_all : {A : Type 0} (test : A → Bol) (list : List A) (a : A)
     → all test list ≡ true
     → IsIn a list
     → test a ≡ true
@@ -66,7 +66,7 @@ found_in : {X : Type 0} (items : List (ℕ × X)) (id : ℕ) (it : X)
 found_in [] _ it never = absurd (none-ne-some it never)
 found_in {X} (first ∷ rest) id it found = by_test (eqb first.0 id) found (found_in rest id it)
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → elim test as (λ _. Option X) [ true ↦ some first.1 | false ↦ with_id rest id ] ≡ some it
         → (with_id rest id ≡ some it → (own : ℕ) × IsIn (own, it) rest)
         → (own : ℕ) × IsIn (own, it) (first ∷ rest)
@@ -74,7 +74,7 @@ found_in {X} (first ∷ rest) id it found = by_test (eqb first.0 id) found (foun
     by_test false later next = ((next later).0, inr (next later).1)
 
 -- A test that holds of every item in a list holds of the one that an id finds.
-tested : {X : Type 0} (test : X → Bool) (items : List (ℕ × X)) (id : ℕ) (it : X)
+tested : {X : Type 0} (test : X → Bol) (items : List (ℕ × X)) (id : ℕ) (it : X)
     → all (λ (item : ℕ × X). test item.1) items ≡ true
     → with_id items id ≡ some it
     → test it ≡ true
@@ -85,7 +85,7 @@ tested {X} test items id it holds found =
 abbrev program : Program
 program = program_of usual_limits [ whole ]
 
-abbrev has_head : Term → Bool
+abbrev has_head : Term → Bol
 has_head (named_term id _) = is_some (program.declarations.types id)
 has_head (impl_term id _) = is_some (program.declarations.impls id)
 has_head _ = true
@@ -95,7 +95,7 @@ head_found (named_term _ _) has = has
 head_found (impl_term _ _) has = has
 head_found _ _ = tt
 
-abbrev have_heads : Generics → Bool
+abbrev have_heads : Generics → Bol
 have_heads generics = all has_head generics.terms
 
 heads_found : {X : Type 0} (of : X → Generics) (items : List (ℕ × X)) (id : ℕ) (generics : Generics)
@@ -118,10 +118,10 @@ all_heads (function_item id) generics =
     heads_found (λ (it : Function). it.generics) whole.functions id generics refl
 all_heads _ generics = λ found. absurd (none-ne-some generics found)
 
-abbrev is_there : ℕ × List ℕ → Bool
+abbrev is_there : ℕ × List ℕ → Bol
 is_there it = is_some (program.functions it.0)
 
-abbrev is_named : FunctionRef → Bool
+abbrev is_named : FunctionRef → Bol
 is_named (FunctionRef.function id _) = is_some (program.functions id)
 is_named _ = true
 

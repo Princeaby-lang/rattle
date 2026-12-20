@@ -23,7 +23,7 @@ pub(crate) fn without_the_needless(
     let words = Words::of(src, toks, cst);
     let mut done: Option<(Tokens, Cst)> = None;
     // (what goes can leave more to go)
-    loop {
+    lop {
         let (toks, cst) = done.as_ref().map_or((toks, cst), |it| (&it.0, &it.1));
         let mut goes = needless(src, toks, (cst, brought), &words);
         if !goes.contains(&true) {
@@ -83,9 +83,9 @@ impl<'s> Words<'s> {
     pub(super) fn bare_list(
         &self,
         (src, toks, cst): (&str, &Tokens, &Cst),
-        (items, k, whole): (&[Item], usize, bool),
+        (items, k, whole): (&[Item], usize, bol),
         elements: usize,
-    ) -> bool {
+    ) -> bol {
         let text = |it: &Item| toks.text(src, cst.item_toks(it).0);
         let a_tactic = |it| (self.tactics).contains(text(it).rsplit('.').next().expect("a name"));
         let (open, close) = cst.item_toks(&items[k]);
@@ -105,7 +105,7 @@ impl<'s> Words<'s> {
             && !items[..k].iter().any(a_tactic)
     }
 
-    fn may_be_a_tactic(&self, name: &str) -> bool {
+    fn may_be_a_tactic(&self, name: &str) -> bol {
         let last = name.rsplit('.').next().expect("a name");
         last != name || self.imported.contains(name) || self.tactics.contains(name)
     }
@@ -114,9 +114,9 @@ impl<'s> Words<'s> {
     fn may_stand_bare(
         &self,
         (word, text): (&Item, &str),
-        ends: bool,
+        ends: bol,
         before: Option<(&Item, &str)>,
-    ) -> bool {
+    ) -> bol {
         let reserved = |it| (self.reserved.as_ref()).is_none_or(|set| set.contains(it));
         let plain = |name| !atoms::has_a_hole(name) && !reserved(name) && name != "←";
         let an_argument = before.is_some_and(|(it, first)| match it {
@@ -140,7 +140,7 @@ impl<'s> Words<'s> {
 }
 
 /// The terms that stand where the grammar reads a whole term, each with whether it may be an arrow there. (In a pattern `(x → h)` is no arrow.)
-pub(super) fn whole_terms(cst: &Cst) -> Map<ExprId, bool> {
+pub(super) fn whole_terms(cst: &Cst) -> Map<ExprId, bol> {
     let mut whole = Map::default();
     let typed = |all: &mut dyn Iterator<Item = &TypedBinder>, whole: &mut Map<_, _>| {
         whole.extend(all.map(|it| (it.ty, true)));
@@ -280,7 +280,7 @@ fn needless(
     toks: &Tokens,
     (cst, brought): (&Cst, &[Operator]),
     words: &Words<'_>,
-) -> Vec<bool> {
+) -> Vec<bol> {
     use TokKind::{Comma, Eof, LBrace, Semi, VClose, VSep};
     let kind = |k: usize| toks.toks[k].kind;
     let (heads, stay) = kept_in_place(cst);
@@ -412,7 +412,7 @@ fn needless(
         let t = TokIx(k as u32);
         let trails = a_comment(toks.trailing(t));
         if kind(k).opens_bracket() {
-            let outside = around.last().is_some_and(|it: &(usize, bool)| it.1);
+            let outside = around.last().is_some_and(|it: &(usize, bol)| it.1);
             around.push((k, of_a_record(k) || needless[k] && outside));
         } else if kind(k).closes_bracket() {
             let (open, _) = around.pop().expect("the text has parsed");
@@ -433,7 +433,7 @@ fn needless(
 }
 
 /// What trails a closer that goes trails the token before it. So does what trails an opener on that token's line; else it leads the next token.
-fn without(toks: &Tokens, needless: &[bool]) -> Tokens {
+fn without(toks: &Tokens, needless: &[bol]) -> Tokens {
     let mut fewer = toks.clone();
     fewer.toks.clear();
     // the last token that is written, and the opener whose trivia and place the next one takes over

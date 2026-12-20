@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- What a call that changes the address space owes to other calls under way.
-use X86.Init.{Bool, Nat, eqBits, eqNat, eqOption, some, !◌, ◌!=◌, ◌&&◌, ◌==◌}
+use X86.Init.{Bol, Nat, eqBits, eqNat, eqOption, some, !◌, ◌!=◌, ◌&&◌, ◌==◌}
 use X86.Std.List
 use X86.Std.Option
 use X86User.Linux.Interface.{interface}
@@ -32,14 +32,14 @@ checkedRequest q = do
 unfoldable pub changingSpace : (c : M U64) → M U64
 changingSpace c = KernelProg.interpret checkedRequest c
 
--- The caller's stores reach memory first, as Linux locks the space before it looks at anything.
+-- The caller's stores reach memory first, as Linux locks the space before it loks at anything.
 -- In a dying process, unmapping then counts as not done, unless it meets a mapped file or the
 -- caller is a child of `vfork`.
 unfoldable pub endBeforeUnmapping : (i : Nat) (p : PageRange) → M Unit
 endBeforeUnmapping i p = do
   drain
   x ← get
-  let meets : FileMap → Bool = λ v.
+  let meets : FileMap → Bol = λ v.
       ! PageRange.disjoint v.pages p
       && List.any (List.filter (PageRange.contains p) (PageRange.toList v.pages))
           (MmState-stillMaps x.mm v)

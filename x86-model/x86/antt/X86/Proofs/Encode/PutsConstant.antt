@@ -24,21 +24,21 @@ use X86.Encode.Prefixes.{byte, flag}
 use X86.Encode.SimdField as EncSimdField
 use X86.Encode.SimdField.{aggregationBits, charBit, outputBit, polarityBits}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqNat, false, id, min, modNat,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqNat, false, id, min, modNat,
   mulNat, none, refl, some, true, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌/◌,
   ◌==◌, ◌>>>◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
-use X86.Proofs.Basics.{and_left, by_cases, eq_of_beq}
-use X86.Proofs.Encode.Address.{
+use X86.Profs.Basics.{and_left, by_cases, eq_of_beq}
+use X86.Profs.Encode.Address.{
   Width, monad, run_parse, signed_sound, unsigned_sound, zext_self, zext_zext,
 }
-use X86.Proofs.Encode.Feed.{Parser-feed, bits}
-use X86.Proofs.Encode.PutsRule.{Finds-of, Puts-of, Puts-then, Steps-doneIf, rules, sides}
-use X86.Proofs.Encode.Reads.{
+use X86.Profs.Encode.Feed.{Parser-feed, bits}
+use X86.Profs.Encode.PutsRule.{Finds-of, Puts-of, Puts-then, Steps-doneIf, rules, sides}
+use X86.Profs.Encode.Reads.{
   Ctx-stateWith, Finds, Finds-bind, Finds-map, Finds-mono, Pos-uses, Puts, Puts-bind,
   Puts-impossible, Puts-last, Puts-map, Puts-to, Reads-head, Reads-long, Reads-map, Reads-to, ready,
 }
-use X86.Proofs.Encode.Slots.{Only, Only-both, immSlots}
+use X86.Profs.Encode.Slots.{Only, Only-both, immSlots}
 use X86.State.Mxcsr.{RoundMode, RoundMode-ofBits, RoundMode-toBits}
 use X86.State.Regs.{VReg}
 use X86.Std.BitVec
@@ -126,7 +126,7 @@ pub Puts-signedImm8 : (sz : Size) {v : Bits (Size-bits sz)}
 unfolding DecField.signedImm8 DecField.signedFor EncField.signedImm8
 Puts-signedImm8 sz = signed (width Size.b8)
 
-reach : (n r : Nat) (a b : Bool)
+reach : (n r : Nat) (a b : Bol)
     → (a ≡ true → n ≡ r)
     → (b ≡ true → n % 8 ≡ n)
     → Puts [] (DecField.reachable n) r (
@@ -216,9 +216,9 @@ Puts-strControl {c} {l} {a} {p} x y {out} k =
       λ i. record { char = e₀ i; length = l; aggregation = e₁ i; polarity = e₂ i; output = e₃ i }
 
 -- The reader may count on the encoding that is asked for unless `b`.
-look :
-    {α : Type 0} {a : α} (v : Byte) (k : Head → DecodeM α) (b : Bool) (n : Need)
-    (ok : Encoding → Bool)
+lok :
+    {α : Type 0} {a : α} (v : Byte) (k : Head → DecodeM α) (b : Bol) (n : Need)
+    (ok : Encoding → Bol)
     → Only [] (EncField.needing n)
     → ((d : Dialect) (f : Form) → Form.grants d f n ≡ ok f.variant.encoding)
     → ((h : Head) → b || ok h.encoding ≡ true → Puts immSlots (k h) a (EncField.imm8 v))
@@ -227,7 +227,7 @@ look :
         a
         (Operands-join [ if b then Operands-blank else EncField.needing n, EncField.imm8 v ])
 unfolding rules sides Ctx-stateWith Form.head
-look v k b n ok l g h =
+lok v k b n ok l g h =
     let (x, y) = seen b in
     let r = (Puts-last (Puts-imm8 {v = v})).only in
     record {
@@ -235,7 +235,7 @@ look v k b n ok l g h =
       finds = Finds-bind k _ _ y (λ a e. (Puts-last (h a e)).finds) x r refl;
     }
   where
-    seen : (b : Bool)
+    seen : (b : Bol)
         → let o = if b then Operands-blank else EncField.needing n in
           Only [] o × Finds [] DecodeM.head (λ h. b || ok h.encoding ≡ true) o
     seen true =
@@ -257,13 +257,13 @@ pub Puts-floatPredicate : {v : FloatPredicate}
     → Puts immSlots DecSimdField.floatPredicate v (EncSimdField.floatPredicate v)
 unfolding sides Form.grants DecSimdField.floatPredicate EncSimdField.floatPredicate
 Puts-floatPredicate {v} =
-    look _ _ _ _ (◌!= Encoding.legacy) search (λ _ _. refl)
+    lok _ _ _ _ (◌!= Encoding.legacy) search (λ _ _. refl)
       λ h e.
         by_cases (h.encoding == Encoding.legacy)
           (λ y. rw y (control _ _ _ _ ((predicate_back v).1 grind_qf)))
           λ y. rw y (control _ _ _ _ (predicate_back v).0)
 
-grid_back : (g : RoundGrid) (scales : Bool)
+grid_back : (g : RoundGrid) (scales : Bol)
     → g.places == 0 # 4 || scales ≡ true
     → let b =
         byte (16 * Bits.toNat g.places + 8 * flag (EncSimdField.suppresses g.inexact))
@@ -286,7 +286,7 @@ Puts-grid Precision.bfloat16 {g} =
       BitVec.ext _ _ (omega (BitVec.toNat_lt g.places)) in
     Puts-bind _ Puts-imm8 ((Steps-doneIf grind_qf).out refl) refl
 Puts-grid _ {g} =
-    look _ _ _ _ (◌== Encoding.evex) search (λ _ _. refl)
+    lok _ _ _ _ (◌== Encoding.evex) search (λ _ _. refl)
       λ h e.
         let (x, y, z, w) = grid_back g _ e in
         control _ _ _ _ (x, λ i. record { places = y i; mode = z i; inexact = w i })

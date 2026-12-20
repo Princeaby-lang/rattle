@@ -3,7 +3,7 @@
 
 //! A case is one operation on vectors, in a function of its own.
 
-use crate::pools::{Pool, bits_in, type_name};
+use crate::pols::{Pol, bits_in, type_name};
 use crate::writer::{Shape, WORD, Writer};
 use mir::Operand::{Constant, Copy};
 use mir::{
@@ -11,7 +11,7 @@ use mir::{
     UnaryOp, VectorOp,
 };
 
-/// A static that holds how often a loop turns.
+/// A static that holds how often a lop turns.
 pub const TURNS: u64 = 21;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +30,7 @@ pub enum Op {
     Binary(BinaryOp, Ty),
     MulAdd(Mode, Ty),
     Cast(Conversion, Ty, Ty),
-    ChooseBits(Format),
+    ChoseBits(Format),
     Test(BinaryOp, Ty),
     IsNan(Ty),
     Indices,
@@ -54,9 +54,9 @@ pub enum Op {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Input {
     Absent,
-    Vector(Ty, u32, Pool),
+    Vector(Ty, u32, Pol),
     /// A scalar that is known only at run time.
-    Loaded(Ty, Pool),
+    Loaded(Ty, Pol),
     Constant(Ty, u64),
 }
 
@@ -85,9 +85,9 @@ pub enum Style {
     Loaded(Option<usize>),
     Passed(Option<usize>),
     Wrapped,
-    /// The first operand is the second too.
+    /// The first operand is the second to.
     Doubled(Option<usize>),
-    Looped(usize),
+    Loped(usize),
 }
 
 #[derive(Drop)]
@@ -142,7 +142,7 @@ impl Case {
         format!("{} {} bytes", kind, bytes)
     }
 
-    pub fn is_passed(&self) -> bool {
+    pub fn is_passed(&self) -> bol {
         matches!(self.style, Style::Passed(_) | Style::Wrapped)
     }
 
@@ -218,7 +218,7 @@ impl Case {
     fn apply(&self, writer: &mut Writer, mut operands: [Operand; 3]) -> Operand {
         let over = match self.style {
             Style::Loaded(over) | Style::Passed(over) | Style::Doubled(over) => over,
-            Style::Looped(over) => Some(over),
+            Style::Loped(over) => Some(over),
             Style::Wrapped => None,
         };
         if let Style::Doubled(_) = self.style {
@@ -229,12 +229,12 @@ impl Case {
             _ => writer.local(self.result),
         };
 
-        if let Style::Looped(_) = self.style {
+        if let Style::Loped(_) = self.style {
             let pointer = writer.static_pointer(TURNS);
             let turns = writer.load(pointer, Shape::Scalar(WORD));
-            let counter = writer.open_loop();
+            let counter = writer.open_lop();
             self.operate(writer, local, operands);
-            writer.close_loop(counter, Constant(WORD, 1), turns);
+            writer.close_lop(counter, Constant(WORD, 1), turns);
         } else {
             self.operate(writer, local, operands);
         }
@@ -249,7 +249,7 @@ impl Case {
             Op::Binary(op, ty) => VectorOp::EachLane(Rvalue::Binary(op, ty, a, b)),
             Op::MulAdd(mode, ty) => VectorOp::EachLane(Rvalue::MulAdd(mode, ty, a, b, c)),
             Op::Cast(how, from, to) => VectorOp::EachLane(cast(how, from, to, a)),
-            Op::ChooseBits(format) => VectorOp::EachLane(Rvalue::ChooseBits(format, a)),
+            Op::ChoseBits(format) => VectorOp::EachLane(Rvalue::ChoseBits(format, a)),
             Op::Test(op, ty) => VectorOp::AllOnesIf(Rvalue::Binary(op, ty, a, b)),
             Op::IsNan(ty) => VectorOp::AllOnesIf(Rvalue::Unary(UnaryOp::IsNan, ty, a)),
             Op::Indices => VectorOp::LaneIndices,

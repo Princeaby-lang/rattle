@@ -17,7 +17,7 @@ faulted: Overflow
 
 A position such as `[2, 4]` means the fourth statement inside the function's second, in whichever branch was taken.
 
-The crate is proved safe, and `specs/Holding.antt` says what it keeps true of the handles and values that it holds. It isn't proved to agree with the semantics. The compiler trusts it to compute constants, and a program's proof is about the MIR that holds their values. `tests/` has most of the semantics' examples, ported by hand.
+The crate is proved safe, and `specs/Holding.antt` says what it keeps true of the handles and values that it holds. It isn't proved to agree with the semantics. The compiler trusts it to compute constants, and a program's prof is about the MIR that holds their values. `tests/` has most of the semantics' examples, ported by hand.
 
 ## Reading it beside the semantics
 
@@ -33,25 +33,25 @@ Each run is meant to be one that the machine allows, cut off by `Options::limits
 - A run with any argument or environment variable.
 - A short or interrupted read or write, an interrupted sleep, or a refused map, remap or spawn, unless `Options::is_unreliable` is set.
 - Any other failure of a read or a write on a standard stream.
-- Running out of stack before `max_interpreted_call_depth`, or of room for tables while a function's terms need fewer than `max_held_types` parts of witnesses.
-- A block of more than `max_interpreted_block_bytes`. Mapping one is refused, storage for one overflows the stack, and such a static ends the run as `NoRoomForStatic`.
-- A store of over `max_interpreted_elements` bytes in which `[x; N]` and the like stand for more values than that, or a value that holds that many others at any depth, not counting equal elements at the end of an array. The run ends as `NoRoomForArray`, as it does if a value's bytes are needed and wouldn't fit in a block.
+- Running out of stack before `max_interpreted_call_depth`, or of rom for tables while a function's terms need fewer than `max_held_types` parts of witnesses.
+- A block of more than `max_interpreted_block_bytes`. Mapping one is refused, storage for one overflows the stack, and such a static ends the run as `NoRomForStatic`.
+- A store of over `max_interpreted_elements` bytes in which `[x; N]` and the like stand for more values than that, or a value that holds that many others at any depth, not counting equal elements at the end of an array. The run ends as `NoRomForArray`, as it does if a value's bytes are needed and wouldn't fit in a block.
 - Different bits for the NaNs in one `[x; N]`.
 - A block in the gap that a partial unmap leaves, or a remapped block that overlaps its old pages.
 - An atomic access that reaches back past the latest `MAX_ATOMIC_MESSAGES` writes.
-- A `Fetch` that has to retry. Where the semantics makes it a loop, the first try succeeds.
+- A `Fetch` that has to retry. Where the semantics makes it a lop, the first try succeeds.
 - A switch of threads within a statement, such as between a bulk copy's load and its store, or between a spawn and the checks that start its function.
 - A step after `main` has returned, such as freeing its thread locals.
 - A sleeper that wakes for no reason once every thread is blocked. The run ends as `Deadlocked` instead.
 
-A new block goes at a random address, or at the one that was freed last. So blocks are seldom adjacent, and earlier addresses aren't reused. Pointers to functions and tables are random too, so in practice no two are made equal.
+A new block goes at a random address, or at the one that was freed last. So blocks are seldom adjacent, and earlier addresses aren't reused. Pointers to functions and tables are random to, so in practice no two are made equal.
 
 ## Where it differs
 
 - There is no foreign code, and the only system calls are `read`, `write`, `report`, `exit_group`, `clock_gettime` and `nanosleep`. Another call in `Options::system_calls` ends the run as `LacksSystemCall`, whatever its arguments, and any other faults.
 - Time is simulated. A step takes 100 ns, and the clock skips to the first deadline when every thread is asleep.
 - Laying out a type that was never added ends the run as `Undeclared`. The semantics aborts, as it does for any type with no layout.
-- Laying out a type that holds more than `max_held_types` others ends the run as `TooComplex`, and so does finding one through that many parts of witnesses, except as generic code starts. The semantics has no such limit.
+- Laying out a type that holds more than `max_held_types` others ends the run as `ToComplex`, and so does finding one through that many parts of witnesses, except as generic code starts. The semantics has no such limit.
 - A place past the end of the address space faults at once. The semantics would allow an access of no bytes there.
 - If a statement has both a fault and a type overflow, either may be reported.
 

@@ -4,7 +4,7 @@
 -- A lane overflows just when its wrapped and saturated results differ.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Simd.Masks use FitsIn
+from Rattle.core.crate.profs.Numbers.Simd.Masks use FitsIn
 from Rattle.core.specs.Lemmas.Numbers.Lanes use all_agree, any_differ, none_differ, same_zip
 use Rattle.core.specs.Numbers.Lanes as Lanes
 from Rattle.core.specs.Numbers.Lanes use InEachLane
@@ -13,7 +13,7 @@ from Rattle.core.specs.Numbers.Simd use any
 from RattleLanguage.Syntax use IntTy, u8
 from RattleLanguage.Value use is_signed, width
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, false≢true, not, true
+from std.Bol use Bol, false, false≢true, not, true
 from std.List use List, map, zip_with
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
@@ -22,7 +22,7 @@ mod _ {A : Type 0} (InRange : A → Type 0) where
   IsExact wrapping exact Fits =
       (x y : A) → InRange x → InRange y → Fits x y → wrapping x y ≡ exact x y
 
-  pub record Detects (eq : A → A → Bool) (wrapping saturating exact : A → A → A)
+  pub record Detects (eq : A → A → Bol) (wrapping saturating exact : A → A → A)
       (Fits : A → A → Type 0) : Type 0 where
     pub finds :
         (x y : A) → InRange x → InRange y → eq (wrapping x y) (saturating x y) ≡ true → Fits x y
@@ -39,9 +39,9 @@ mod _ {A : Type 0} {InRange : A → Type 0} {wrapping exact : A → A → A} {Fi
   exactly is_exact fits = same_zip wrapping exact a b λ i x y p q.
       let (first, second) = ranges i x y p q in is_exact x y first second (fits i x y p q)
 
-  mod _ {eq : A → A → Bool} {saturating : A → A → A}
+  mod _ {eq : A → A → Bol} {saturating : A → A → A}
       (it : Detects InRange eq wrapping saturating exact Fits) {wrapped saturated : List A}
-      {mask : List Bool} {found : Bool} (is_wrapped : wrapped ≡ zip_with wrapping a b)
+      {mask : List Bol} {found : Bol} (is_wrapped : wrapped ≡ zip_with wrapping a b)
       (is_saturated : saturated ≡ zip_with saturating a b)
       (is_mask : mask ≡ map not (zip_with eq wrapped saturated)) (is_found : found ≡ any mask) where
     tests : found ≡ any_differ eq wrapping saturating a b

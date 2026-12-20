@@ -8,7 +8,7 @@ use mir::{
     List, Local, Operand, PackedDeclaration, PackedFunction, Place, Projection, Rvalue, Statement,
     Static, Term, Ty,
 };
-use pool::Pool;
+use pol::Pol;
 use static_loads::fold_loads;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -19,8 +19,8 @@ const POINTER: Local = 1;
 
 const OTHER: Local = 2;
 
-fn word(name: &str, bits: u128, writable: bool) -> Named<PackedDeclaration> {
-    let id = ItemId::root(name);
+fn word(name: &str, bits: u128, writable: bol) -> Named<PackedDeclaration> {
+    let id = ItemId::rot(name);
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
         id,
         terms: List::empty(),
@@ -43,11 +43,11 @@ fn function(name: &str, body: &BodyBuf) -> Named<PackedFunction> {
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn find(body: &mut BodyBuf, target: Local, name: &str) {
-    let pointer = Rvalue::StaticPointer(ItemId::root(name));
+    let pointer = Rvalue::StaticPointer(ItemId::rot(name));
     body.push(&Statement::Assign(target, pointer));
 }
 
@@ -60,7 +60,7 @@ fn load(body: &mut BodyBuf, pointer: Local, ty: Ty) {
     body.push(&Statement::Assign(VALUE, Rvalue::Load(place)));
 }
 
-fn read(body: &mut BodyBuf, pointer: Local, bits: u64, is_folded: bool) {
+fn read(body: &mut BodyBuf, pointer: Local, bits: u64, is_folded: bol) {
     if is_folded {
         let value = Rvalue::Operand(Operand::Constant(WORD, bits));
         body.push(&Statement::Assign(VALUE, value));
@@ -70,7 +70,7 @@ fn read(body: &mut BodyBuf, pointer: Local, bits: u64, is_folded: bool) {
 }
 
 /// Two statics at once, a copy of a pointer, and a body inside another.
-fn folding(is_folded: bool) -> Named<PackedFunction> {
+fn folding(is_folded: bol) -> Named<PackedFunction> {
     let mut inner = BodyBuf::new();
     find(&mut inner, POINTER, "SEVEN");
     find(&mut inner, OTHER, "NINE");
@@ -81,11 +81,11 @@ fn folding(is_folded: bool) -> Named<PackedFunction> {
     read(&mut inner, OTHER, 7, is_folded);
 
     let mut body = BodyBuf::new();
-    body.push(&Statement::Loop(inner.as_body()));
+    body.push(&Statement::Lop(inner.as_body()));
     function("folding", &body)
 }
 
-/// A writable static, another type, a pointer that was assigned again, and one from before a loop.
+/// A writable static, another type, a pointer that was assigned again, and one from before a lop.
 fn staying() -> Named<PackedFunction> {
     let mut body = BodyBuf::new();
     find(&mut body, POINTER, "COUNT");
@@ -99,12 +99,12 @@ fn staying() -> Named<PackedFunction> {
     load(&mut inner, POINTER, WORD);
     find(&mut inner, POINTER, "COUNT");
     find(&mut body, POINTER, "SEVEN");
-    body.push(&Statement::Loop(inner.as_body()));
+    body.push(&Statement::Lop(inner.as_body()));
     function("staying", &body)
 }
 
-/// A pointer from before a loop that is never given another value, and a copy of it.
-fn steady(is_folded: bool) -> Named<PackedFunction> {
+/// A pointer from before a lop that is never given another value, and a copy of it.
+fn steady(is_folded: bol) -> Named<PackedFunction> {
     let mut inner = BodyBuf::new();
     read(&mut inner, POINTER, 7, is_folded);
     read(&mut inner, OTHER, 7, is_folded);
@@ -112,14 +112,14 @@ fn steady(is_folded: bool) -> Named<PackedFunction> {
     find(&mut body, POINTER, "SEVEN");
     let copy = Rvalue::Operand(Operand::Copy(POINTER));
     body.push(&Statement::Assign(OTHER, copy));
-    body.push(&Statement::Loop(inner.as_body()));
+    body.push(&Statement::Lop(inner.as_body()));
     function("steady", &body)
 }
 
-fn read_in_loop(body: &mut BodyBuf) {
+fn read_in_lop(body: &mut BodyBuf) {
     let mut inner = BodyBuf::new();
     load(&mut inner, POINTER, WORD);
-    body.push(&Statement::Loop(inner.as_body()));
+    body.push(&Statement::Lop(inner.as_body()));
 }
 
 /// A pointer that one arm gives another static.
@@ -127,8 +127,8 @@ fn swapped() -> Named<PackedFunction> {
     let (mut body, mut arm, mut other) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
     find(&mut body, POINTER, "SEVEN");
     find(&mut arm, POINTER, "NINE");
-    body.push_cond(Operand::Constant(Ty::Bool, 1), &mut arm, &mut other);
-    read_in_loop(&mut body);
+    body.push_cond(Operand::Constant(Ty::Bol, 1), &mut arm, &mut other);
+    read_in_lop(&mut body);
     function("swapped", &body)
 }
 
@@ -136,16 +136,16 @@ fn swapped() -> Named<PackedFunction> {
 fn called() -> Named<PackedFunction> {
     let mut body = BodyBuf::new();
     find(&mut body, POINTER, "SEVEN");
-    let callee = FunctionRef::Function(ItemId::root("staying"), List::empty());
+    let callee = FunctionRef::Function(ItemId::rot("staying"), List::empty());
     body.push(&Statement::Call(POINTER, callee, List::empty()));
-    read_in_loop(&mut body);
+    read_in_lop(&mut body);
     function("called", &body)
 }
 
 /// A pointer that is a parameter, and is read before it is given the static.
 fn passed() -> Named<PackedFunction> {
     let mut body = BodyBuf::new();
-    read_in_loop(&mut body);
+    read_in_lop(&mut body);
     find(&mut body, POINTER, "SEVEN");
     let packed = PackedFunction::new(&Function {
         generics: Generics {
@@ -158,10 +158,10 @@ fn passed() -> Named<PackedFunction> {
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root("passed"), Name::new("passed"), packed)
+    Named::new(ItemId::rot("passed"), Name::new("passed"), packed)
 }
 
-fn code(is_folded: bool) -> Unit {
+fn code(is_folded: bol) -> Unit {
     let functions = vec![
         folding(is_folded),
         staying(),
@@ -176,7 +176,7 @@ fn code(is_folded: bool) -> Unit {
 const PAIR: Ty = Ty::Term(0);
 
 fn table(name: &str, terms: &[Term<'_>], initial: Constant<'_>) -> Named<PackedDeclaration> {
-    let id = ItemId::root(name);
+    let id = ItemId::rot(name);
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
         id,
         terms: List::new(terms),
@@ -215,11 +215,11 @@ fn with_terms<'a>(terms: &'a [Term<'a>], body: &'a BodyBuf) -> Named<PackedFunct
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root("reading"), Name::new("reading"), packed)
+    Named::new(ItemId::rot("reading"), Name::new("reading"), packed)
 }
 
 fn choice() -> Term<'static> {
-    Term::Named(ItemId::root("Choice"), List::empty())
+    Term::Named(ItemId::rot("Choice"), List::empty())
 }
 
 fn row(count: u64) -> Term<'static> {
@@ -245,8 +245,8 @@ fn tables() -> Unit {
     Unit::new(Vec::new(), statics)
 }
 
-fn folds_to(read: Unit, wanted: &Unit) -> bool {
-    let folded = fold_loads(&[read, tables()], &Pool::new(1));
+fn folds_to(read: Unit, wanted: &Unit) -> bol {
+    let folded = fold_loads(&[read, tables()], &Pol::new(1));
     folded.first().expect("two units").is_same(wanted)
 }
 
@@ -308,7 +308,7 @@ fn five() -> Unit {
     for bits in 0..5 {
         fields.push(&Constant::Scalar(WORD, bits));
     }
-    let id = ItemId::root("FIVE");
+    let id = ItemId::rot("FIVE");
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
         id,
         terms: List::new(&[Term::Type(WORD), Term::Const(5), Term::Array(0, 1)]),
@@ -320,7 +320,7 @@ fn five() -> Unit {
 }
 
 /// Whether a whole load stays, where the function has this length in place and may pass it on.
-fn stays(count: u64, is_passed: bool) -> bool {
+fn stays(count: u64, is_passed: bol) -> bol {
     let unit = || {
         let mut body = BodyBuf::new();
         find(&mut body, POINTER, "FIVE");
@@ -330,14 +330,14 @@ fn stays(count: u64, is_passed: bool) -> bool {
         };
         body.push(&Statement::Assign(VALUE, Rvalue::Load(place)));
         if is_passed {
-            let callee = FunctionRef::Function(ItemId::root("other"), List::empty());
+            let callee = FunctionRef::Function(ItemId::rot("other"), List::empty());
             let arguments = [Operand::Copy(VALUE)];
             body.push(&Statement::Call(VALUE, callee, List::new(&arguments)));
         }
         let terms = [Term::Type(WORD), Term::FixedArray(Ty::Term(0), count)];
         Unit::new(vec![with_terms(&terms, &body)], Vec::new())
     };
-    let folded = fold_loads(&[unit(), five()], &Pool::new(1));
+    let folded = fold_loads(&[unit(), five()], &Pol::new(1));
     folded.first().expect("two units").is_same(&unit())
 }
 
@@ -367,7 +367,7 @@ fn folds_loads_of_read_only_scalars() {
         word("COUNT", 0, true),
     ];
     let units = vec![code(false), Unit::new(Vec::new(), statics)];
-    let folded = fold_loads(&units, &Pool::new(1));
+    let folded = fold_loads(&units, &Pol::new(1));
 
     assert_eq!(folded.len(), 2);
     assert!(folded.first().expect("two units").is_same(&code(true)));

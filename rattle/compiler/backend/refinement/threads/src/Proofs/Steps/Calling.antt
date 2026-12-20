@@ -7,13 +7,13 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Prim.Native.String use String
 from RattleDenotation.Operations use await_reply, on_world
 from RattleDenotation.Platform use
-    Buffer, Event, Exchange, Footprint, SystemCall, calls_in, is_refusal, replied, requested
+    Buffer, Event, Exchange, Fotprint, SystemCall, calls_in, is_refusal, replied, requested
 from RattleDenotation.Sha256 use next
 from RattleFunction.Agreement use IsWellFormed, MayBecome, is_private, is_visible
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use IsShared, at_builtin, is_readable, is_writable, resumed
 from RattleFunction.Processor use Processor, Setting
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use State, Synchronizes, after_step, synchronizes, the_cache
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Bytes use Bytes, Range, in_range, range
@@ -32,27 +32,27 @@ from RattleThreads.Build use Build, Region, setting_of, source_in
 from RattleThreads.Kernel use
     IsFound, Service, Transfer, filled_with, finds_transfer, fits_buffers, in_lent, in_ranges,
     kernel_fills, request_for, sent_from, transfers
-from RattleThreads.Proofs.Forward use IsRecent
-from RattleThreads.Proofs.Lending use MayLend, SameBeside, block_is_not_lent, lent_for, still_agrees
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Forward use IsRecent
+from RattleThreads.Profs.Lending use MayLend, SameBeside, block_is_not_lent, lent_for, still_agrees
+from RattleThreads.Profs.Protocol use
     AreShared, MayTransfer, Sequel, Spare, may_transfer, ranges_of, same_sent, transfer_with,
     with_registers
-from RattleThreads.Proofs.Sharing.Recorded use done_injective
-from RattleThreads.Proofs.SharingLaws use HasTouched, with_local
-from RattleThreads.Proofs.Solo.Lists use built_or_loaded, drops_loads, is_still_sent, loaded_or_sent
-from RattleThreads.Proofs.Steps.Accounts use affords_nothing, excuses_call
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Sharing.Recorded use done_injective
+from RattleThreads.Profs.SharingLaws use HasTouched, with_local
+from RattleThreads.Profs.Solo.Lists use built_or_loaded, drops_loads, is_still_sent, loaded_or_sent
+from RattleThreads.Profs.Steps.Accounts use affords_nothing, excuses_call
+from RattleThreads.Profs.Steps.Invariant use
     Awaits, Ghost, IsCopying, ObeysFrom, Premises, Scene, WereBuilt, awaits, local_of, open_call,
     sequel_of, slice_of, unranked, whole_of, with_bytes
-from RattleThreads.Proofs.Steps.Mir use
+from RattleThreads.Profs.Steps.Mir use
     Does, call_is_defined, does_call, does_perform, request_is_defined
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Inside, IsAwake, Moves, advance, own_built, plain_of, quietly, sync_of
-from RattleThreads.Proofs.Steps.Serving use calls_of_both, stays_private
-from RattleThreads.Proofs.Steps.Sleepers use is_awake
+from RattleThreads.Profs.Steps.Serving use calls_of_both, stays_private
+from RattleThreads.Profs.Steps.Sleepers use is_awake
 from RattleThreads.Stubs use loads_of, transfer_of, with_built
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
@@ -128,7 +128,7 @@ mod _ (setting : Setting) where
     same_private_bytes = λ address _. same address;
   }
 
-  -- A step and then a synchronization are as good as the two in the other order.
+  -- A step and then a synchronization are as god as the two in the other order.
   synchronizes_first :
       {processor : Processor} (now : State processor) (thread : Thread) (memory : Memory)
       (touched : List Access) (bytes : ℕ → ℕ) {some_bytes : ℕ → ℕ}
@@ -148,7 +148,7 @@ mod _ (setting : Setting) where
       (record now { memory = memory; cpu.bytes = bytes; tables = tables; touched = [] },
         synchronizes (may_become_twice first well_formed second) others in_sync valid, refl)
 
-  synchronizes_too :
+  synchronizes_to :
       {processor : Processor} (now : State processor) (memory : Memory) (touched : List Access)
       (bytes : ℕ → ℕ) {some_bytes : ℕ → ℕ}
       → MayBecome setting (λ _. true) now.memory now.cpu.bytes memory bytes
@@ -158,7 +158,7 @@ mod _ (setting : Setting) where
           (record now { memory = memory; touched = touched; cpu.bytes = bytes })
           later
       → Synchronizes processor setting now later
-  synchronizes_too _ _ _ _ first well_formed (synchronizes second others in_sync valid) =
+  synchronizes_to _ _ _ _ first well_formed (synchronizes second others in_sync valid) =
       synchronizes (may_become_twice first well_formed second) others in_sync valid
 
   held_is_readable : (memory : Memory) (touched : List Access) (address : ℕ)
@@ -183,12 +183,12 @@ pub still_transfers :
     → ((address : ℕ) → in_ranges it.sent address ≡ true → bytes address ≡ now.cpu.bytes address)
     → MayTransfer build id region sequel spare (with_bytes now bytes) it
 still_transfers {processor} {build} {region} {now}
-      (may_transfer name operands next callers row footprint lent built is_at in_sync is_row found
+      (may_transfer name operands next callers row fotprint lent built is_at in_sync is_row found
         sent filled goes_on may_lend may_show continues find is_asked finds)
       bytes same kept =
     let setting = setting_of build region in
-    let transfer = transfer_of name footprint in
-    may_transfer name operands next callers row footprint lent built is_at
+    let transfer = transfer_of name fotprint in
+    may_transfer name operands next callers row fotprint lent built is_at
       (still_agrees setting now.memory lent may_lend
         ((the_cache processor setting).Describes now.tables) now.cpu.bytes bytes same in_sync)
       is_row found sent filled goes_on may_lend may_show
@@ -230,18 +230,18 @@ Loaded id it before bytes after =
     perform_plain x86_64 id (load it.start it.size 1) tt before ≡ done (bytes, after)
 
 mod _ (id : ThreadId) (world : World) {early middle : World} (row : SystemCall) (name : String)
-    (operands : List Value) (header listed : Bytes) (footprint : Footprint) (bytes : ℕ → ℕ)
+    (operands : List Value) (header listed : Bytes) (fotprint : Fotprint) (bytes : ℕ → ℕ)
     (first : Loaded id (row.header operands) world header early)
     (second : Loaded id (row.list header operands) early listed middle)
-    (has_footprint : row.footprint header listed operands ≡ some footprint)
+    (has_fotprint : row.fotprint header listed operands ≡ some fotprint)
     (defined : ¬ (start_call x86_64 id (some row) name operands bytes world ≡ undefined)) where
   abbrev sending : Result (List (List ℕ) × World)
   sending =
-      send_buffers x86_64 id bytes (row.header operands ∷ row.list header operands ∷ footprint.sent)
+      send_buffers x86_64 id bytes (row.header operands ∷ row.list header operands ∷ fotprint.sent)
         world
 
   abbrev after_header : Result (List (List ℕ) × World)
-  after_header = send_buffers x86_64 id bytes (row.list header operands ∷ footprint.sent) early
+  after_header = send_buffers x86_64 id bytes (row.list header operands ∷ fotprint.sent) early
 
   abbrev numbers_in : Buffer → Bytes → List ℕ
   numbers_in it contents = sent_numbers it.size contents λ i. bytes (it.start.address + i)
@@ -251,38 +251,38 @@ mod _ (id : ThreadId) (world : World) {early middle : World} (row : SystemCall) 
       let later =
         rest_undefined (numbers_in (row.header operands) header) after_header (rw first at never) in
       defined (
-        rw (first, second, has_footprint,
+        rw (first, second, has_fotprint,
           rest_undefined (numbers_in (row.list header operands) listed)
-            (send_buffers x86_64 id bytes footprint.sent middle) (rw second at later)))
+            (send_buffers x86_64 id bytes fotprint.sent middle) (rw second at later)))
 
   mod _ (a b : List ℕ) (after : World)
-      (went : sending ≡ done (a ∷ b ∷ sent_from bytes (transfer_of name footprint), after)) where
+      (went : sending ≡ done (a ∷ b ∷ sent_from bytes (transfer_of name fotprint), after)) where
     were_sent :
-        send_buffers x86_64 id bytes footprint.sent middle
-        ≡ done (sent_from bytes (transfer_of name footprint), after)
+        send_buffers x86_64 id bytes fotprint.sent middle
+        ≡ done (sent_from bytes (transfer_of name fotprint), after)
     were_sent =
-        let sent = sent_from bytes (transfer_of name footprint) in
+        let sent = sent_from bytes (transfer_of name fotprint) in
         let later =
           rest_sent (numbers_in (row.header operands) header) after_header (a ∷ b ∷ sent) after
             (rw first at went) in
         rest_sent (numbers_in (row.list header operands) listed) _ (b ∷ sent) after
           (rw second at later)
 
-    was_accepted : row.accepts (sent_from bytes (transfer_of name footprint)) ≡ true
+    was_accepted : row.accepts (sent_from bytes (transfer_of name fotprint)) ≡ true
     was_accepted =
-        by_test (row.accepts (sent_from bytes (transfer_of name footprint))) (λ accepted. accepted)
-          λ refused. absurd (defined (rw (first, second, has_footprint, were_sent, refused)))
+        by_test (row.accepts (sent_from bytes (transfer_of name fotprint))) (λ accepted. accepted)
+          λ refused. absurd (defined (rw (first, second, has_fotprint, were_sent, refused)))
 
     once_sent : (built : List Range)
         → let loads = loads_of row operands header in
           let it =
-            open_call name row built loads footprint
-              (sent_from bytes (with_built built loads (transfer_of name footprint))) in
+            open_call name row built loads fotprint
+              (sent_from bytes (with_built built loads (transfer_of name fotprint))) in
           start_call x86_64 id (some row) name operands bytes world
           ≡ done (it, record after { trace = world.trace ++ [ requested id it.request ] })
     once_sent built =
-        rw (drops_loads (loads_of row operands header) (transfer_of name footprint) built bytes,
-          first, second, has_footprint, were_sent, was_accepted)
+        rw (drops_loads (loads_of row operands header) (transfer_of name fotprint) built bytes,
+          first, second, has_fotprint, were_sent, was_accepted)
 
 mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scene : Scene}
     {ghost : Ghost processor} {region : Region} {spare : Spare} {now : State processor}
@@ -318,9 +318,9 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
       let advanced =
         advance given id inside awake (record scene { trace = scene.trace ++ [ event ] }) spare next
           is_at does frames built refl
-          (calls_of_both ghost.world.trace [ event ] ∙ λ i. inside.books.same_trace i ++ shows i)
+          (calls_of_both ghost.world.trace [ event ] ∙ λ i. inside.boks.same_trace i ++ shows i)
           (affords_nothing given.build.source.config
-            (excuses_call inside.books.few_failures event is_call))
+            (excuses_call inside.boks.few_failures event is_call))
           (given.laws.ignores
             (with_local given.build (whole_of scene (record ghost { world = world })) id
               (local_of region spare next))
@@ -359,20 +359,20 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
       → MayTransfer given.build id region (sequel_of given id region code mir) spare now transfer
       → HasRequested transfer
   makes_request
-        (may_transfer name operands next callers row footprint lent built is_at in_sync is_row
-          (header, listed, (header_shared, has_header), (list_shared, has_list), has_footprint)
+        (may_transfer name operands next callers row fotprint lent built is_at in_sync is_row
+          (header, listed, (header_shared, has_header), (list_shared, has_list), has_fotprint)
           sent_shared filled_shared goes_on may_lend may_show continues find is_asked finds) =
       let setting = setting_of given.build region in
       let loads = loads_of row operands header in
-      let transfer = transfer_with built loads lent name footprint in
-      let it = open_call name row built loads footprint (sent_from now.cpu.bytes transfer) in
+      let transfer = transfer_with built loads lent name fotprint in
+      let it = open_call name row built loads fotprint (sent_from now.cpu.bytes transfer) in
       let by_row =
         ap (λ found. start_call x86_64 id found name operands now.cpu.bytes ghost.world) is_row in
       let defined : ¬ (
           start_call x86_64 id (some row) name operands now.cpu.bytes ghost.world ≡ undefined) =
         λ bad.
           call_is_defined (source_in given.build) given.is_x86 ghost.threads ghost.world id
-            (is_awake id ghost.world awake) inside.books.is_safe name operands next callers
+            (is_awake id ghost.world awake) inside.boks.is_safe name operands next callers
             (inside.is_in.thread ∙ ap some is_at) now.cpu.bytes (by_row ∙ bad) in
       let (_, early, got_header, is_header, later) =
         (sync_of given id inside in_sync).on_list loads.0 header_shared
@@ -384,10 +384,10 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
       let second : Loaded id loads.1 early listed middle =
         got_list ∙ λ i. done (done_injective (sym is_listed ∙ has_list) i, middle) in
       let (world, went, held) =
-        (sync_of given id inside in_sync).on_send (loads.0 ∷ loads.1 ∷ footprint.sent)
+        (sync_of given id inside in_sync).on_send (loads.0 ∷ loads.1 ∷ fotprint.sent)
           (header_shared, (list_shared, sent_shared))
-          (sending_is_defined id ghost.world row name operands header listed footprint now.cpu.bytes
-            first second has_footprint defined) in
+          (sending_is_defined id ghost.world row name operands header listed fotprint now.cpu.bytes
+            first second has_fotprint defined) in
       let state =
         record (after_step processor setting now
           (at_builtin (on_world (await_reply it)) next callers) held.memory) {
@@ -397,8 +397,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
         logs (requested id it.request) state world refl is_at
           (does_call name operands next callers now.cpu.bytes it _
             (by_row
-              ∙ once_sent id ghost.world row name operands header listed footprint now.cpu.bytes
-                  first second has_footprint defined _ _ world went built)
+              ∙ once_sent id ghost.world row name operands header listed fotprint now.cpu.bytes
+                  first second has_fotprint defined _ _ world went built)
             goes_on)
           refl (own_built given id inside) held.same_sleepers held.shared in
       let laws = plain_of given id logged.is_inside in
@@ -410,8 +410,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
           → HasTouched held.memory held.touched address =
         λ address is_sent is_not. held.has_touched address (
           inl (
-            sym (loaded_or_sent loads (transfer_of name footprint) address)
-            ∙ (grind_qf only (built_or_loaded loads (transfer_of name footprint) built address,
+            sym (loaded_or_sent loads (transfer_of name fotprint) address)
+            ∙ (grind_qf only (built_or_loaded loads (transfer_of name fotprint) built address,
                 is_sent, is_not)))) in
       let is_held : (address : ℕ)
           → in_ranges transfer.sent address ≡ true
@@ -433,8 +433,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
         state = state;
         logged = logged;
         has_asked =
-            awaits name row loads footprint lent built next callers refl held.agree is_row
-              (still_all_shared now.memory held.memory held.still_shared footprint.filled
+            awaits name row loads fotprint lent built next callers refl held.agree is_row
+              (still_all_shared now.memory held.memory held.still_shared fotprint.filled
                 filled_shared)
               still_lends is_held
               λ bytes result later same is_small synced new resuming.
@@ -463,8 +463,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
             let is_same : other ≡ find = cc only (found, is_asked) in
             (λ i. is_same i bytes)
             ∙ finds
-                (was_accepted id ghost.world row name operands header listed footprint now.cpu.bytes
-                  first second has_footprint defined _ _ world went)
+                (was_accepted id ghost.world row name operands header listed fotprint now.cpu.bytes
+                  first second has_fotprint defined _ _ world went)
                 bytes λ address is_sent. same address is_sent ∙ was_seen address is_sent;
       }
 
@@ -495,27 +495,27 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
             it
             (filled_with transfer.filled received (seen_by scene.real id))
   gets_reply {registers} {sent}
-        (awaits name row loads footprint lent built next callers is_at in_sync is_row are_shared
+        (awaits name row loads fotprint lent built next callers is_at in_sync is_row are_shared
           may_lend has_read goes_on)
         found received result is_found allowed is_small fit =
       let setting = setting_of given.build region in
-      let parts = ranges_of footprint.filled in
-      let request = await_reply (open_call name row built loads footprint sent) in
+      let parts = ranges_of fotprint.filled in
+      let request = await_reply (open_call name row built loads fotprint sent) in
       let it : Exchange = record {
-        request = request_for (with_built built loads (transfer_of name footprint)) sent;
+        request = request_for (with_built built loads (transfer_of name fotprint)) sent;
         received = received;
         result = result;
       } in
       let is_fine : fits i64 result && row.allows ghost.world.trace it ≡ true = ap₂ ◌&&◌ is_small (
         (λ i. (some-injective row found (sym is_row ∙ is_found) i).allows ghost.world.trace it)
         ∙ allowed) in
-      let finish : Result World → Bool → Result (ℤ × World) = λ filled test.
+      let finish : Result World → Bol → Result (ℤ × World) = λ filled test.
         filled >>= λ (last : World). assume test >>= λ _.
         done (result, record last { trace = ghost.world.trace ++ [ replied id it ] }) in
       let (world, went, held) =
-        (sync_of given id inside in_sync).on_fill footprint.filled received are_shared fit λ bad.
+        (sync_of given id inside in_sync).on_fill fotprint.filled received are_shared fit λ bad.
           request_is_defined (source_in given.build) given.is_x86 ghost.threads ghost.world id
-            (is_awake id ghost.world awake) inside.books.is_safe request next callers
+            (is_awake id ghost.world awake) inside.boks.is_safe request next callers
             (inside.is_in.thread ∙ ap some is_at) (received, result) (ap₂ finish bad is_fine) in
       let moved = record now { thread = resumed (next result) callers } in
       let state = record moved { memory = held.memory; touched = held.touched } in
@@ -570,7 +570,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
               let before = λ (address : ℕ).
                 cond (in_lent lent address) (last address) (now.cpu.bytes address) in
               goes_on before result later (λ _ is_left. rw is_left) is_small
-                (synchronizes_too setting (with_bytes moved before) held.memory held.touched last
+                (synchronizes_to setting (with_bytes moved before) held.memory held.touched last
                   (may_become_with setting held.may_become before last λ address private.
                     grind_qf only
                       (same address, held.may_become.same_private_bytes address refl private))
@@ -587,14 +587,14 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
       → Awaits given id region spare registers now sent service
       → MayBeAnswered registers service
   could_get_reply {sent}
-        (awaits name row loads footprint lent built next callers is_at in_sync is_row are_shared
+        (awaits name row loads fotprint lent built next callers is_at in_sync is_row are_shared
           may_lend has_read goes_on) =
       let (result, is_small, allowed) =
         row.can_answer ghost.world.trace
-          (request_for (with_built built loads (transfer_of name footprint)) sent) in
+          (request_for (with_built built loads (transfer_of name fotprint)) sent) in
       (_, _,
         gets_reply {sent = sent}
-          (awaits name row loads footprint lent built next callers is_at in_sync is_row are_shared
+          (awaits name row loads fotprint lent built next callers is_at in_sync is_row are_shared
             may_lend has_read goes_on)
           row [] result is_row allowed (small_fits result is_small)
-          (nothing_fits (ranges_of footprint.filled)))
+          (nothing_fits (ranges_of fotprint.filled)))

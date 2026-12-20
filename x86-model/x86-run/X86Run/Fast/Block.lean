@@ -17,7 +17,7 @@ structure Block where
 namespace Block
 variable (b : Block) (a : Nat)
 
-@[inline] def covers : Bool :=
+@[inline] def covers : Bol :=
   b.base ≤ a && a - b.base < b.bytes.size && b.rights.get! (a / pageBytes) % 8 != 0
 
 @[noinline] def byte (b : @& Block) (a : Nat) : UInt8 :=

@@ -20,7 +20,7 @@ use super::allowance::Allowance;
 use super::statics::{Pending, all_known, is_bytes, note_impls, note_witnesses};
 use crate::table::{Span, Table};
 use crate::terms::{
-    Embeddings, Environment, Instance, TermId, Terms, exposed_by, handed_by, holds_too_many,
+    Embeddings, Environment, Instance, TermId, Terms, exposed_by, handed_by, holds_to_many,
 };
 use crate::typing::{callee_is_in, rvalue_is_in};
 use base::ItemId;
@@ -39,14 +39,14 @@ pub struct Node {
     pub instance: TermId,
     pub function: ItemId,
     /// It has generic arguments.
-    pub is_instance: bool,
+    pub is_instance: bol,
     pub size: u32,
-    pub loop_depth: u32,
+    pub lop_depth: u32,
     pub hint: Hint,
     pub edges: Span,
     pub caller_count: u32,
     /// It calls through a pointer or a table, or calls code that has no node.
-    pub calls_unknown: bool,
+    pub calls_unknown: bol,
     /// The statements of other crates' unmarked functions, on the chain of calls that first led here.
     imported: u32,
     /// The node that first led here. The crate's own functions have none.
@@ -58,8 +58,8 @@ pub struct Node {
 #[derive(Clone, Copy)]
 pub struct Edge {
     pub callee: NodeId,
-    /// The loops around it.
-    pub loops: u32,
+    /// The lops around it.
+    pub lops: u32,
 }
 
 #[derive(Drop)]
@@ -121,7 +121,7 @@ impl<'l> Graph<'l> {
 
         let mut next = 0;
         'search: while next < self.nodes.len() {
-            if self.is_too_large(next) {
+            if self.is_to_large(next) {
                 self.add_unread(next);
             } else {
                 self.add_edges(next);
@@ -169,9 +169,9 @@ impl<'l> Graph<'l> {
         source.summary.size
     }
 
-    /// Whether an instance that multiplies names a type with too many parts to lay out. Its callees
+    /// Whether an instance that multiplies names a type with to many parts to lay out. Its callees
     /// may have nearly as many, and double at each call.
-    fn is_too_large(&mut self, id: NodeId) -> bool
+    fn is_to_large(&mut self, id: NodeId) -> bol
         requires { id < length self.old.nodes }
         ensures { self.new.nodes ≡ self.old.nodes }
     {
@@ -184,7 +184,7 @@ impl<'l> Graph<'l> {
             return false;
         }
         match self.terms.instantiate(&function.generics, node.instance) {
-            Some(environment) => holds_too_many(&mut self.terms, &environment),
+            Some(environment) => holds_to_many(&mut self.terms, &environment),
             None => false,
         }
     }
@@ -205,11 +205,11 @@ impl<'l> Graph<'l> {
         for reference in references.body.clone() {
             self.add_exposed(&reference, &environment, caller);
             self.add_static(&reference, caller);
-            if let Statement::Call(loops, callee, _) = &reference
+            if let Statement::Call(lops, callee, _) = &reference
                 && callee_is_in(callee, environment.len() as u64)
                 && let Some(instance) = self.terms.callee(callee, &environment)
             {
-                calls_unknown |= self.add_edge(instance, *loops, caller);
+                calls_unknown |= self.add_edge(instance, *lops, caller);
             } else {
                 calls_unknown |= matches!(reference, Statement::Call(..));
                 self.note_given(&reference, &environment);
@@ -227,7 +227,7 @@ impl<'l> Graph<'l> {
         self.end_edges(caller, start, true);
     }
 
-    fn end_edges(&mut self, caller: NodeId, start: u32, calls_unknown: bool)
+    fn end_edges(&mut self, caller: NodeId, start: u32, calls_unknown: bol)
         requires caller { caller < length self.old.nodes }
         requires start { start ≤ length self.old.edges }
     {
@@ -258,7 +258,7 @@ impl<'l> Graph<'l> {
         }
     }
 
-    /// A pointer counts as a call in one more loop.
+    /// A pointer counts as a call in one more lop.
     fn add_exposed(&mut self, reference: &Statement<'_>, environment: &Environment, caller: NodeId)
         requires caller { caller < length self.old.nodes }
         requires closed { AreBelow (count_of self.old.terms) environment.now }
@@ -266,7 +266,7 @@ impl<'l> Graph<'l> {
         ensures edges { length self.old.edges ≤ length self.new.edges }
         ensures items { KeepsItems self.old.terms self.new.terms }
     {
-        let Statement::Assign(loops, pointer) = reference else {
+        let Statement::Assign(lops, pointer) = reference else {
             return;
         };
         if !(self.budget.specializes_pointers && rvalue_is_in(pointer, environment.len() as u64)) {
@@ -276,7 +276,7 @@ impl<'l> Graph<'l> {
         let instances = exposed_by(&mut self.terms, pointer, environment);
         for instance in instances.as_slice() {
             self.exposed.insert(instance.term);
-            self.add_edge(*instance, loops.saturating_add(1), caller);
+            self.add_edge(*instance, lops.saturating_add(1), caller);
         }
     }
 
@@ -287,7 +287,7 @@ impl<'l> Graph<'l> {
         ensures edges { length self.old.edges ≤ length self.new.edges }
         ensures items { KeepsItems self.old.terms self.new.terms }
     {
-        let Statement::Assign(loops, Rvalue::StaticPointer(first)) = reference else {
+        let Statement::Assign(lops, Rvalue::StaticPointer(first)) = reference else {
             return;
         };
         if !self.budget.specializes_pointers {
@@ -296,11 +296,11 @@ impl<'l> Graph<'l> {
 
         self.statics.note(*first);
         while let Some(id) = self.statics.next() {
-            self.add_held(id, *loops, caller);
+            self.add_held(id, *lops, caller);
         }
     }
 
-    fn add_held(&mut self, id: ItemId, loops: u32, caller: NodeId)
+    fn add_held(&mut self, id: ItemId, lops: u32, caller: NodeId)
         requires { caller < length self.old.nodes }
         ensures more { length self.old.nodes ≤ length self.new.nodes }
         ensures edges { length self.old.edges ≤ length self.new.edges }
@@ -326,14 +326,14 @@ impl<'l> Graph<'l> {
         let Some(environment) = self.terms.instantiate(&generics, itself) else {
             return;
         };
-        self.add_parts(&it.initial, loops, &environment, caller);
+        self.add_parts(&it.initial, lops, &environment, caller);
     }
 
     /// A table that comes again adds nothing.
     fn add_parts(
         &mut self,
         whole: &Constant<'_>,
-        loops: u32,
+        lops: u32,
         environment: &Environment,
         caller: NodeId,
     )
@@ -350,14 +350,14 @@ impl<'l> Graph<'l> {
             {
                 continue;
             }
-            self.add_part(part, loops, environment, caller);
+            self.add_part(part, lops, environment, caller);
         }
     }
 
     fn add_part(
         &mut self,
         part: Constant<'_>,
-        loops: u32,
+        lops: u32,
         environment: &Environment,
         caller: NodeId,
     )
@@ -372,11 +372,11 @@ impl<'l> Graph<'l> {
             Constant::Function(id, indices) => {
                 let arguments = all_known(indices);
                 let callee = FunctionRef::Function(id, List::new(&arguments));
-                let taken = Statement::Assign(loops, Rvalue::FunctionPointer(callee));
+                let taken = Statement::Assign(lops, Rvalue::FunctionPointer(callee));
                 self.add_exposed(&taken, environment, caller);
             }
             Constant::Table(index) => {
-                let taken = Statement::Assign(loops, Rvalue::TablePointer(index));
+                let taken = Statement::Assign(lops, Rvalue::TablePointer(index));
                 self.add_exposed(&taken, environment, caller);
             }
             Constant::Static(id, _) => self.statics.note(id),
@@ -457,7 +457,7 @@ impl<'l> Graph<'l> {
     }
 
     /// Whether a function with no node may call back. Another crate's plain one can't name ours.
-    fn note_unseen(&mut self, function: ItemId) -> bool
+    fn note_unseen(&mut self, function: ItemId) -> bol
         ensures { self.new ≡ record self.old { unseen = self.new.unseen } }
     {
         let Some(source) = self.library.find(function) else {
@@ -482,7 +482,7 @@ impl<'l> Graph<'l> {
     }
 
     /// There is none if the instance gets no node. Gives whether it may then call back.
-    fn add_edge(&mut self, instance: Instance, loops: u32, caller: NodeId) -> bool
+    fn add_edge(&mut self, instance: Instance, lops: u32, caller: NodeId) -> bol
         requires caller { caller < length self.old.nodes }
         requires instance { instance.term < count_of self.old.terms }
         requires resolved { IsInstanceOf self.old.terms instance.term instance.function true }
@@ -490,12 +490,12 @@ impl<'l> Graph<'l> {
         ensures more { length self.old.nodes ≤ length self.new.nodes }
         ensures edges { length self.old.edges ≤ length self.new.edges }
     {
-        let Some(callee) = self.find_or_add(instance, loops, caller) else {
+        let Some(callee) = self.find_or_add(instance, lops, caller) else {
             self.note_handed(instance.term);
             return self.note_unseen(instance.function);
         };
         self.count_caller(callee);
-        self.edges.push(Edge { callee, loops });
+        self.edges.push(Edge { callee, lops });
         false
     }
 
@@ -515,7 +515,7 @@ impl<'l> Graph<'l> {
         );
     }
 
-    fn find_or_add(&mut self, callee: Instance, loops: u32, caller: NodeId) -> Option<NodeId>
+    fn find_or_add(&mut self, callee: Instance, lops: u32, caller: NodeId) -> Option<NodeId>
         requires caller { caller < length self.old.nodes }
         requires instance { callee.term < count_of self.old.terms }
         requires resolved { IsInstanceOf self.old.terms callee.term callee.function true }
@@ -539,7 +539,7 @@ impl<'l> Graph<'l> {
         let mut imported = self.node(caller).imported;
         let is_instance = self.terms.has_arguments(instance);
         if !is_instance {
-            imported = self.import(imported, size, source.summary.hint, loops)?;
+            imported = self.import(imported, size, source.summary.hint, lops)?;
         } else if self.is_growing(instance, function, caller) {
             return None;
         }
@@ -572,11 +572,11 @@ impl<'l> Graph<'l> {
 
     /// Another crate has already compiled a function that isn't generic, so it is only of use if it is
     /// inlined. Sizes add up along a chain of calls, which keeps a crate from importing all below it.
-    fn import(&self, imported: u32, size: u32, hint: Hint, loops: u32) -> Option<u32> {
+    fn import(&self, imported: u32, size: u32, hint: Hint, lops: u32) -> Option<u32> {
         if hint.is_inline {
             return Some(imported);
         }
-        let limit = self.budget.hot_size.saturating_mul(SHRINKING) / if loops > 0 { 1 } else { 4 };
+        let limit = self.budget.hot_size.saturating_mul(SHRINKING) / if lops > 0 { 1 } else { 4 };
         let total = imported.saturating_add(size);
         if !hint.is_never() && total <= limit.max(self.budget.tiny_size.saturating_mul(SHRINKING)) {
             Some(total)
@@ -587,7 +587,7 @@ impl<'l> Graph<'l> {
 
     /// Spots polymorphic recursion, which stays shared: the function's arguments keep growing around
     /// what they were. Deeper arguments of another shape come from nested data, which has an end.
-    fn is_growing(&self, instance: TermId, function: ItemId, caller: NodeId) -> bool
+    fn is_growing(&self, instance: TermId, function: ItemId, caller: NodeId) -> bol
         requires caller { caller < length self.now.nodes }
         requires instance { instance < count_of self.now.terms }
     {
@@ -613,7 +613,7 @@ impl<'l> Graph<'l> {
         &mut self,
         instance: TermId,
         function: ItemId,
-        is_instance: bool,
+        is_instance: bol,
         source: &'l Source,
         parent: Option<NodeId>,
         imported: u32,
@@ -635,7 +635,7 @@ impl<'l> Graph<'l> {
             function,
             is_instance,
             size: source.summary.size?,
-            loop_depth: source.summary.loop_depth,
+            lop_depth: source.summary.lop_depth,
             hint: source.summary.hint,
             edges: Span { start: 0, end: 0 },
             caller_count: 0,
@@ -650,21 +650,21 @@ impl<'l> Graph<'l> {
     }
 
     /// Every node after its callees, except around a cycle. Each comes with whether a cycle leads back to it.
-    pub fn postorder(&self) -> Table<(NodeId, bool)>
+    pub fn postorder(&self) -> Table<(NodeId, bol)>
         ensures { StartBelow (length self.now.nodes) result }
     {
         let mut states = Table::filled(self.nodes.len(), Visit::New);
         let mut order = Table::new();
-        for root in 0..self.nodes.len() {
-            if states.item(root) == Visit::New {
-                self.search(root, &mut states, &mut order);
+        for rot in 0..self.nodes.len() {
+            if states.item(rot) == Visit::New {
+                self.search(rot, &mut states, &mut order);
             }
         }
         order
     }
 
-    fn search(&self, root: NodeId, states: &mut Table<Visit>, order: &mut Table<(NodeId, bool)>)
-        requires root { root < length self.now.nodes }
+    fn search(&self, rot: NodeId, states: &mut Table<Visit>, order: &mut Table<(NodeId, bol)>)
+        requires rot { rot < length self.now.nodes }
         requires states { length states.old ≡ length self.now.nodes }
         requires order { StartBelow (length self.now.nodes) order.old }
         ensures states { length states.new ≡ length self.now.nodes }
@@ -672,8 +672,8 @@ impl<'l> Graph<'l> {
     {
         // Each open node, and how many of its edges have been followed.
         let mut stack = Table::new();
-        stack.push((root, 0u32));
-        states.put(root, Visit::Open);
+        stack.push((rot, 0u32));
+        states.put(rot, Visit::Open);
 
         while let Some((node, followed)) = stack.pop() {
             let Some(edge) = self.node(node).edges.nth(followed) else {
@@ -705,7 +705,7 @@ enum Visit {
 }
 
 /// Whether each is embedded somewhere in the instance. A recursion may pass them on in another order.
-fn are_inside(earlier: &[TermId], instance: TermId, embeddings: &mut Embeddings<'_, '_>) -> bool
+fn are_inside(earlier: &[TermId], instance: TermId, embeddings: &mut Embeddings<'_, '_>) -> bol
     requires right { IsRightFor embeddings.old.terms.now embeddings.old }
     requires earlier { AreBelow (count_of embeddings.old.terms.now) earlier.now }
     requires instance { instance < count_of embeddings.old.terms.now }
@@ -720,6 +720,6 @@ fn are_inside(earlier: &[TermId], instance: TermId, embeddings: &mut Embeddings<
 }
 
 /// By its size before it is optimized.
-pub fn may_be_inlined(size: u32, hint: Hint, budget: Budget) -> bool {
+pub fn may_be_inlined(size: u32, hint: Hint, budget: Budget) -> bol {
     hint.is_inline || (!hint.is_never() && size <= budget.hot_size.saturating_mul(SHRINKING))
 }

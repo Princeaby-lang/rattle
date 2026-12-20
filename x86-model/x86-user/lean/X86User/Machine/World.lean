@@ -18,16 +18,16 @@ structure World (I : Interface) (ω : Type) where
   input : ω → Event I → ω
   /-- It describes what this request may lead to. This must hold whenever the thread waits for a
   reply, which may be before the request shows or with no request at all. -/
-  describes : ω → (thread : Nat) → I.Request → Bool
+  describes : ω → (thread : Nat) → I.Request → Bol
   Replies : ω → (thread : Nat) → (q : I.Request) → I.Reply q → ω → Prop
   /-- A reply is sure to come. -/
-  willReply : ω → (thread : Nat) → I.Request → Bool
+  willReply : ω → (thread : Nat) → I.Request → Bol
   /-- The values that it may give an instruction. -/
   Samples : ω → (thread : Nat) → (x : SampleSource) → x.Value → ω → Prop
   /-- A step of its own, which may act on the processes. It belongs to a task. -/
   Moves : ω → (task : Nat) → Option I.Act → ω → Prop
   /-- A step of the task is sure to come. -/
-  willMove : ω → (task : Nat) → Bool
+  willMove : ω → (task : Nat) → Bol
 
 variable {I : Interface} {ω : Type}
 

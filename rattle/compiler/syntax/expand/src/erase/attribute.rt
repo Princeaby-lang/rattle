@@ -11,23 +11,23 @@ use syntax::{Input, Kind, TokenKind};
 
 #[derive(Drop)]
 pub(super) struct Sifted {
-    pub(super) is_inner: bool,
+    pub(super) is_inner: bol,
     /// What is between its brackets.
     pub(super) inside: Stretch,
     /// The attributes in it that a later pass reads. A `cfg_attr` can have several.
     pub(super) kept: Vec<Stretch>,
     /// Whether it has a `cfg` that doesn't hold.
-    pub(super) is_false: bool,
-    pub(super) is_test: bool,
+    pub(super) is_false: bol,
+    pub(super) is_test: bol,
     /// Whether a `doc = ".."` counts as one that a later pass reads.
-    keeps_docs: bool,
+    keeps_docs: bol,
 }
 
 /// It gives `None` for an attribute that may not be made of tokens, which a later pass then judges.
 pub(super) fn sift(
     conditions: Conditions<'_>,
     attribute: Input<'_>,
-    keeps_docs: bool,
+    keeps_docs: bol,
 ) -> Result<Option<Sifted>, Error> {
     let Some(tokens) = tokens_of(conditions, attribute) else {
         return Ok(None);
@@ -62,7 +62,7 @@ pub(super) fn tokens_of(conditions: Conditions<'_>, attribute: Input<'_>) -> Opt
 }
 
 /// antt text is always in braces.
-fn has_brace(tokens: &Tokens) -> bool {
+fn has_brace(tokens: &Tokens) -> bol {
     for index in 0..tokens.len() {
         if tokens.is(index, TokenKind::OpenBrace) {
             return true;
@@ -128,7 +128,7 @@ pub(super) fn role_of(name: &str, next: &str, third: &str) -> Role {
     if next == "::" {
         return match name {
             "clippy" | "diagnostic" => Role::Inert,
-            // It is for a formatter. There are no attribute macros, so no tool's can change a program.
+            // It is for a formatter. There are no attribute macros, so no tol's can change a program.
             _ if third == "skip" && !syntax::is_contract_attribute(name) => Role::Inert,
             _ => Role::Other,
         };
@@ -183,7 +183,7 @@ fn split_at_commas(tokens: &Tokens, list: Stretch) -> Vec<Stretch> {
 
 /// Whether it is a path, and then arguments, a value or nothing. Erasing it can then hide no other
 /// attribute. A value is a literal or a macro's call.
-fn is_alone(tokens: &Tokens, part: Stretch) -> bool {
+fn is_alone(tokens: &Tokens, part: Stretch) -> bol {
     let mut index = next_plain(tokens, part.start);
     let (mut is_joined, mut is_value, mut is_call) = (true, false, false);
     while index < part.end {

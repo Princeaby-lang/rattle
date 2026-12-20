@@ -251,8 +251,8 @@ fn a_files_check_and_its_report() {
     }
 }
 
-/// What a library rests on follows the bodies below it. `top` cites an abstract lemma of `mid`, and reads nothing of it but its type. The lemma's proof
-/// takes up an axiom, moves to another, and drops it; so does the proof of a private lemma behind it, and the type of a field. After each edit a check of
+/// What a library rests on follows the bodies below it. `top` cites an abstract lemma of `mid`, and reads nothing of it but its type. The lemma's prof
+/// takes up an axiom, moves to another, and drops it; so does the prof of a private lemma behind it, and the type of a field. After each edit a check of
 /// `top` alone says over the cache what it says with none: in the run after the edit, and in the next two, in which modules are left unopened and
 /// stand as judged.
 #[test]
@@ -423,7 +423,7 @@ fn answers_are_of_the_declaration_that_was_named() {
 /// A definition becomes an axiom, and an axiom a definition or a hole, under users that hang on which it is: `simp (e, f)` in another module opens
 /// the calls of an `abbrev f` and refuses an axiom `f`, `rw (e, f)` notes it, and an `unfolding f` line in its own module draws a note at an axiom alone. After each
 /// edit a check from the cache says what a check with no cache says. (To the kernel's hashes some of these edits are nothing: an `abbrev`
-/// that becomes an axiom keeps its interface, and a hole that becomes one keeps its body's hash too. The row says which it is.)
+/// that becomes an axiom keeps its interface, and a hole that becomes one keeps its body's hash to. The row says which it is.)
 #[test]
 fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
     let work = Work::new("becomes");
@@ -496,7 +496,7 @@ fn what_hangs_on_an_axiom_follows_when_it_becomes_one_or_ceases_to_be() {
     }
     // (so that the test cannot come to hold nothing: the list refuses the axiom, the hole, and the definition that does not unfold where the user stands;
     // the note comes at the axiom alone)
-    let refused: Vec<bool> = statuses.iter().map(|s| *s == Some(1)).collect();
+    let refused: Vec<bol> = statuses.iter().map(|s| *s == Some(1)).collect();
     assert_eq!(
         refused,
         [false, true, false, true, true, true, true, true, false],

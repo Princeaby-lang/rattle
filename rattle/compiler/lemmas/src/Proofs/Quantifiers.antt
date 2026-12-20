@@ -5,12 +5,12 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from RattleLanguage.Options use all, any, find
-from RattleLanguage.Proofs.Options use All as Each
+from RattleLanguage.Profs.Options use All as Each
 from RattleLemmas.Lists use sum_by
 from RattleLemmas.Options use IfSome, option_to_list
-from RattleLemmas.Proofs.Lists.Elements use get_or_of_read
-from RattleLemmas.Proofs.Lists.Parts use take_next-get_or
-from RattleLemmas.Proofs.Lists.Sums use sum_by-cons
+from RattleLemmas.Profs.Lists.Elements use get_or_of_read
+from RattleLemmas.Profs.Lists.Parts use take_next-get_or
+from RattleLemmas.Profs.Lists.Sums use sum_by-cons
 from RattleLemmas.Quantifiers use All, AllPairs, AllWithin, AllZip, Any, Contains, HoldsAt
 from RattleLists.Cases use
     below_or_beyond, both_true, by_test, either_true, not_none, same_or_not, same_some
@@ -19,7 +19,7 @@ from native.List use
     get_or-set_same, get_or-take, get_or_irrel, length, length-append, length-drop, length-map,
     length-replicate, length-set, length-take, replicate, set, take
 from native.Nat use suc-mul
-from std.Bool use Bool, false≢true, true
+from std.Bol use Bol, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -77,7 +77,7 @@ mod _ {ℓ} {A : Type ℓ} where
     | inr (suc _, never, _) ↦ absurd (omega only never)
   ]
 
-pub Contains-find : {A : Type 0} (test : A → Bool) (xs : List A) (x : A)
+pub Contains-find : {A : Type 0} (test : A → Bol) (xs : List A) (x : A)
     → find test xs ≡ some x
     → (test x ≡ true) × Contains xs x
 Contains-find _ [] _ never = absurd (not_none never)
@@ -179,7 +179,7 @@ mod _ {ℓ κ} {A : Type ℓ} (P : A → Type κ) where
       let long = length-take count xs in
       rw (get_or-take count xs i default omega) (each i default omega)
 
-  -- ## A loop over a list, whose invariant is `All` of a `take` or else `AllWithin`
+  -- ## A lop over a list, whose invariant is `All` of a `take` or else `AllWithin`
 
   pub All-take_next : (xs : List A) (i : ℕ) (default : A)
       → i < length xs
@@ -228,7 +228,7 @@ mod _ {A : Type 0} where
       (front, All-head P x [] back)
 
   pub All_of_all :
-      (test : A → Bool) (xs : List A) → all test xs ≡ true → All (λ x. test x ≡ true) xs
+      (test : A → Bol) (xs : List A) → all test xs ≡ true → All (λ x. test x ≡ true) xs
   All_of_all test [] _ = All-nil λ x. test x ≡ true
   All_of_all test (first ∷ rest) passes =
       let (head, tail) = both_true (test first) (all test rest) passes in
@@ -265,7 +265,7 @@ mod _ {ℓ κ} {A : Type ℓ} (P : A → Type κ) where
   Any-push xs last = Any_of_Contains (xs ++ [ last ]) last (Contains-push xs last)
 
 pub Any_of_any :
-    {A : Type 0} (test : A → Bool) (xs : List A) → any test xs ≡ true → Any (λ x. test x ≡ true) xs
+    {A : Type 0} (test : A → Bol) (xs : List A) → any test xs ≡ true → Any (λ x. test x ≡ true) xs
 Any_of_any _ [] never = absurd (false≢true never)
 Any_of_any test (first ∷ rest) passes = elim (either_true (test first) (any test rest) passes) [
   | inl here ↦ Any-head (λ x. test x ≡ true) first rest here

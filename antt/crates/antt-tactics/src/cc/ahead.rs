@@ -13,7 +13,7 @@ use std::collections::VecDeque;
 /// The steps of head forms, and of reading from the outside in.
 const AT_THE_HEADS: u64 = 100_000;
 const OUTSIDE_IN: u64 = 500_000;
-/// What one evaluation may take at first, and then, before other equations are looked at.
+/// What one evaluation may take at first, and then, before other equations are loked at.
 const PATIENCE: [u64; 2] = [2_000, 16_000];
 /// After so many openings in a row a call is computed to its head form.
 const OPENINGS: u32 = 16;
@@ -21,15 +21,15 @@ const OPENINGS: u32 = 16;
 #[derive(Default)]
 struct Needs {
     /// Calls are opened one at a time, and arguments are held against those of a like head. Else head forms alone count.
-    stepwise: bool,
+    stepwise: bol,
     /// pairs that should be joined
     pairs: Vec<[Id; 2]>,
     /// pairs with one head, one of each class of such a pair
     alike: Vec<[Id; 2]>,
     /// each pair that has been among these, with whether it was for its head
-    paired: Set<([Id; 2], bool)>,
+    paired: Set<([Id; 2], bol)>,
     /// the pairs of classes whose members have been compared, each with its size
-    looked_at: Set<[(Id, u32); 2]>,
+    loked_at: Set<[(Id, u32); 2]>,
     /// members of the classes whose terms are computed
     classes: Vec<Id>,
     /// their terms, each with the openings that led to it
@@ -37,7 +37,7 @@ struct Needs {
     queue: VecDeque<Id>,
     /// those that wait for a constructor or a record value
     stuck: Vec<Id>,
-    /// those that took too long: for the goal, and beside it
+    /// those that tok to long: for the goal, and beside it
     put_off: [Vec<Id>; 2],
     /// the sides of equations with their forms; those of the goal, also with constructors put in
     written: Set<Id>,
@@ -45,7 +45,7 @@ struct Needs {
     /// of each class, how many members it had when they were last gone through
     sizes: Map<Id, u32>,
     /// what is computed now is the side of an equation that the goal has not asked for
-    beside: bool,
+    beside: bol,
 }
 
 impl Needs {
@@ -66,7 +66,7 @@ impl Needs {
 
 impl Cc<'_, '_, '_> {
     /// The fields, the laws, and head forms. Whether the sides are joined.
-    pub fn ahead(&mut self) -> bool {
+    pub fn ahead(&mut self) -> bol {
         self.shares.anew(false);
         self.takes_the_fields();
         self.s.laws.on = true;
@@ -74,8 +74,8 @@ impl Cc<'_, '_, '_> {
         self.close() || self.by_need(false, AT_THE_HEADS, self.for_search)
     }
 
-    /// The same ahead of the whole shares, for the sides whose head forms took too long. A part of such a side may take longer yet.
-    pub fn ahead_at_length(&mut self) -> bool {
+    /// The same ahead of the whole shares, for the sides whose head forms tok to long. A part of such a side may take longer yet.
+    pub fn ahead_at_length(&mut self) -> bol {
         self.shares.ran_out && !self.an_entry_waits() && self.by_need(false, AT_THE_HEADS, true)
     }
 
@@ -86,7 +86,7 @@ impl Cc<'_, '_, '_> {
 
     /// Computes what the goal needs, then the sides of other equations, the cheap first.
     /// `at_length`: at the last, no bound breaks off a side that is written.
-    fn by_need(&mut self, stepwise: bool, steps: u64, at_length: bool) -> bool {
+    fn by_need(&mut self, stepwise: bol, steps: u64, at_length: bol) -> bol {
         let mut needs = Needs {
             stepwise,
             ..Needs::default()
@@ -97,7 +97,7 @@ impl Cc<'_, '_, '_> {
         let (until, mut turn) = (self.tc.steps() + steps, 0);
         let (mut projected, mut others, mut listed) = (None, Vec::new(), 0);
         let mut last = 0..1 + usize::from(at_length);
-        let joined = loop {
+        let joined = lop {
             let left = until.saturating_sub(self.tc.steps());
             let shared = left / (1 + needs.queue.len().min(2) as u64 / 2);
             self.shares.patience = Some(PATIENCE.get(turn).map_or(shared, |&it| it.min(left)));
@@ -151,7 +151,7 @@ impl Cc<'_, '_, '_> {
         let openings = needs.known[&n];
         self.shares.lost_patience = false;
         // (what names no variable waits for nothing, and is computed to its end)
-        let closed = self.tc.m.terms.loose(self.s.graph[n].term) == 0;
+        let closed = self.tc.m.terms.lose(self.s.graph[n].term) == 0;
         let opens = needs.stepwise && openings < OPENINGS && !closed;
         let form = match opens || self.s.forms.is_opened(n) {
             true => self.opens(n).filter(|&it| it != n),
@@ -186,7 +186,7 @@ impl Cc<'_, '_, '_> {
     }
 
     /// What follows from the unions so far: new members of the classes, constructors to put in, and arguments to compare. Whether there is more to do.
-    fn follows_up(&mut self, needs: &mut Needs) -> bool {
+    fn follows_up(&mut self, needs: &mut Needs) -> bol {
         needs.beside = false;
         let gained = self.puts_in(&needs.stuck);
         let (forms, classes) = (&self.s.forms, &self.s.classes);
@@ -198,24 +198,24 @@ impl Cc<'_, '_, '_> {
         if gained {
             return true;
         }
-        let (mut roots, mut work) = (Set::default(), needs.stuck.len() + needs.alike.len());
-        needs.classes.retain(|&n| roots.insert(classes.root(n)));
+        let (mut rots, mut work) = (Set::default(), needs.stuck.len() + needs.alike.len());
+        needs.classes.retain(|&n| rots.insert(classes.rot(n)));
         for n in needs.classes.clone() {
             let size = classes.size(n);
-            if needs.sizes.insert(classes.root(n), size) != Some(size) {
+            if needs.sizes.insert(classes.rot(n), size) != Some(size) {
                 classes.members(n).for_each(|n| needs.meets(n, 0));
                 work += size as usize;
             }
         }
-        self.tc.spend(1 + (work + roots.len()) as u64 / 16);
+        self.tc.spend(1 + (work + rots.len()) as u64 / 16);
         if !needs.queue.is_empty() {
             return true;
         }
         let before = (needs.pairs.len(), self.s.classes.waiting());
         needs.pairs.retain(|&[a, b]| !self.s.classes.same(a, b));
         for pair in needs.pairs.clone() {
-            let as_it_is = pair.map(|it| (self.s.classes.root(it), self.s.classes.size(it)));
-            if needs.looked_at.insert(as_it_is) {
+            let as_it_is = pair.map(|it| (self.s.classes.rot(it), self.s.classes.size(it)));
+            if needs.loked_at.insert(as_it_is) {
                 self.tc.spend(u64::from(as_it_is[0].1 + as_it_is[1].1) / 8);
                 self.pairs_members(needs, pair);
             }
@@ -243,7 +243,7 @@ impl Cc<'_, '_, '_> {
         all.reverse();
         match graph[n].shape {
             _ if count == 0 => ([form, which, 0], graph.parts(n).to_vec()),
-            Shape::Whole => ([0, self.s.classes.root(n).0, count], all),
+            Shape::Whole => ([0, self.s.classes.rot(n).0, count], all),
             _ => ([form, which, count], all),
         }
     }
@@ -275,7 +275,7 @@ impl Cc<'_, '_, '_> {
             let new = |(_, (head, parts)): &(_, (_, Vec<Id>))| {
                 seen.insert((
                     *head,
-                    Vec::from_iter(parts.iter().map(|&it| classes.root(it))),
+                    Vec::from_iter(parts.iter().map(|&it| classes.rot(it))),
                 ))
             };
             Vec::from_iter(all.filter(new).map(|(n, it)| (it.0, n)))
@@ -301,7 +301,7 @@ impl Cc<'_, '_, '_> {
     }
 
     /// The sides of the equations that may compute, the first last. `connected`: of those alone that share a variable with the goal, or with such an equation.
-    fn other_sides(&mut self, connected: bool) -> Vec<Id> {
+    fn other_sides(&mut self, connected: bol) -> Vec<Id> {
         let (graph, terms) = (&self.s.graph, self.tc.m.terms);
         let free = |sides: [Id; 2]| sides.map(|it| terms.all_free(graph[it].term)).concat();
         let plain = self.s.equations.iter();
@@ -341,7 +341,7 @@ impl Cc<'_, '_, '_> {
     }
 
     /// The normal forms of these terms on this share, until the sides are joined.
-    fn computes_these(&mut self, all: impl IntoIterator<Item = Id>, share: Bound) -> bool {
+    fn computes_these(&mut self, all: impl IntoIterator<Item = Id>, share: Bound) -> bol {
         for n in all {
             match self.on_share(share, |cc| cc.computes_whole(n)) {
                 Some(Some(_)) if self.close() => return true,
@@ -353,14 +353,14 @@ impl Cc<'_, '_, '_> {
     }
 
     /// The normal forms of the goal's sides, and of those of the equations that are connected to it.
-    pub fn computes_the_near_sides(&mut self) -> bool {
+    pub fn computes_the_near_sides(&mut self) -> bol {
         let near = self.other_sides(true);
         let all = self.goal.sides.into_iter().chain(near.into_iter().rev());
         self.computes_these(all, Bound::NormalForms)
     }
 
     /// When all else is computed, if a bound was met. Whether the sides are joined.
-    pub fn computes_the_sides(&mut self) -> bool {
+    pub fn computes_the_sides(&mut self) -> bol {
         if !self.shares.met_any() || self.shares.small && self.shares.ran_out {
             return false;
         }

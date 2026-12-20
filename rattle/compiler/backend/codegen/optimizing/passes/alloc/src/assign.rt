@@ -125,7 +125,7 @@ fn wanted(vs: &VRegs, b: VReg, unused: u64, limit: u64) -> Wanted
 }
 
 /// Whether each register that is `free` for the bundle's whole length would have to be saved first.
-fn needs_save(vs: &VRegs, b: VReg, free: u64, unused: u64) -> bool
+fn needs_save(vs: &VRegs, b: VReg, free: u64, unused: u64) -> bol
     requires { b.id < MAX_VREGS }
 {
     free != 0 && free & !unused == 0 && vs.hints[b.id as usize] & vs.files.kept == 0
@@ -179,7 +179,7 @@ fn place_bundle(
     requires { Ranged vs.old × (b.id < vs.old.count) }
     ensures { Ranged vs.new × Same vs.old vs.new }
 {
-    let chosen = choose(vs, b, free, hinted, unused, least);
+    let chosen = chose(vs, b, free, hinted, unused, least);
     vs.assigned[b.id as usize] = chosen;
     let Assignment::Reg { bit } = chosen else {
         return 0;
@@ -290,7 +290,7 @@ fn first_unasked(free: u64, unasked: u64, kept: u64) -> Assignment
 
 /// `hinted` are the registers that other bundles ask for, and `unused` those that take a save and
 /// that nothing uses yet. One of those goes to a bundle that costs more than `least`.
-fn choose(vs: &VRegs, b: VReg, free: u64, hinted: &Occupancy, unused: u64, least: u64) -> Assignment
+fn chose(vs: &VRegs, b: VReg, free: u64, hinted: &Occupancy, unused: u64, least: u64) -> Assignment
     requires { Ranged vs.now × (b.id < vs.now.count) × (free < 2 ^ 64) }
     ensures { AssignedOk result }
 {
@@ -346,8 +346,8 @@ impl SlotEnds {
 }
 
 /// Gives the bundle a slot if it is waiting for one and one is free. Answers whether it goes on
-/// waiting. A constant takes no room.
-fn pack(vs: &mut VRegs, b: VReg, used: &mut Occupancy, base: SlotEnds, ends: &mut SlotEnds) -> bool
+/// waiting. A constant takes no rom.
+fn pack(vs: &mut VRegs, b: VReg, used: &mut Occupancy, base: SlotEnds, ends: &mut SlotEnds) -> bol
     requires {
         Ranged vs.old
         × (b.id < vs.old.count)

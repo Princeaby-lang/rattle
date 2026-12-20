@@ -54,7 +54,7 @@ impl El<'_, '_> {
             open: None,
         };
         let mut types_at = Vec::new();
-        let first = match self.tree[self.tree.root()].kind {
+        let first = match self.tree[self.tree.rot()].kind {
             DeclKind::Mutual(members) if !members.is_empty() => {
                 self.tree[self.tree[members][0]].kind
             }
@@ -65,9 +65,9 @@ impl El<'_, '_> {
             self.add_places(block.params, &mut it.places);
             for b in &self.tree[block.params] {
                 let at = self.tree.at(b.ty);
-                let proof = |written_so| match of_a_type {
+                let prof = |written_so| match of_a_type {
                     true => {
-                        let (parameter, parameter_is, ty) = (None, Sortless::Proofs, None);
+                        let (parameter, parameter_is, ty) = (None, Sortless::Profs, None);
                         Err(ExpectedType::ParameterOfABlockInNoUniverse {
                             parameter,
                             parameter_is,
@@ -80,7 +80,7 @@ impl El<'_, '_> {
                     }
                 };
                 if b.kind == BinderKind::Cof {
-                    return proof(true);
+                    return prof(true);
                 }
                 if b.vars.is_empty() {
                     return Err(TypeMismatch::ParameterOfABlockWithoutAName.at(at));
@@ -91,8 +91,8 @@ impl El<'_, '_> {
                     let header =
                         self.with_ambient(header, |it| (it.declared_type, it.header) = (true, k));
                     let (ty, sort) = self.type_of_group(header, b.ty, &mut known)?;
-                    if sort == Sort::Proof {
-                        return proof(false);
+                    if sort == Sort::Prof {
+                        return prof(false);
                     }
                     it.sortless = it
                         .sortless
@@ -125,7 +125,7 @@ impl El<'_, '_> {
         match self.m.node(dom) {
             Node::Interval => Binder::Dim,
             Node::CofSort => Binder::Cof,
-            Node::PrfSort(phi) => Binder::Proof(phi),
+            Node::PrfSort(phi) => Binder::Prof(phi),
             _ => Binder::Term,
         }
     }
@@ -315,7 +315,7 @@ impl El<'_, '_> {
     }
 
     /// Tells what a line names. A run that is made for this line alone ends here.
-    pub fn tell_opened(&mut self, asked: bool, found: Vec<Opened>, at: Place) -> Res {
+    pub fn tell_opened(&mut self, asked: bol, found: Vec<Opened>, at: Place) -> Res {
         self.lifts.opened = Some(found);
         match asked && self.mode.ask == Ask::UpToTheOpen {
             true => {
@@ -338,7 +338,7 @@ impl El<'_, '_> {
         else {
             unreachable!("an open line")
         };
-        let said = record.map(|g| (Thing::Item(g), self.looks.row(g).kernel));
+        let said = record.map(|g| (Thing::Item(g), self.loks.row(g).kernel));
         if let Some((record, Kernel::Unadmitted)) = said {
             let it = DependsOnUnadmitted::OpenedRecordNotAdmitted { record };
             return Err(it.at(self.tree.at(value)));
@@ -462,13 +462,13 @@ impl El<'_, '_> {
         let ((head, args), cx, at) = (self.head_and_args(value), shared.cx, self.tree.at(value));
         let mut passes_on = None;
         if let Text::Global(g, passes) = self.tree[head] {
-            let row = self.looks.row(g);
+            let row = self.loks.row(g);
             if row.kernel == Kernel::Unadmitted {
                 let item = Thing::Item(g);
                 return Err(DependsOnUnadmitted::NotAdmitted { item }.at(self.tree.at(head)));
             }
             let shared = row
-                .shared_with(&self.looks.around().blocks)
+                .shared_with(&self.loks.around().blocks)
                 .unwrap_or_default()
                 .1;
             let passed = self.terms_given(g, passes).unwrap_or(shared);
@@ -545,7 +545,7 @@ impl El<'_, '_> {
                 );
                 let sort = matches!(
                     self.m.view(dom),
-                    View::Interval | View::CofSort | View::ProofSort(_)
+                    View::Interval | View::CofSort | View::ProfSort(_)
                 );
                 if !plain && !sort {
                     let (whole, dom) = (

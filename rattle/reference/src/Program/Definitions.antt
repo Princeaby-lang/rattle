@@ -30,7 +30,7 @@ from RattleReference.Names.Items use
     derived, is_lang, lang, missing, written
 from RattleReference.Names.Queries use has_written_body, member, trait_of
 from RattleReference.Prelude use
-    Bool, List, Option, Result, String, Text, [], any, count_from, false, filter, filter_map, find,
+    Bol, List, Option, Result, String, Text, [], any, count_from, false, filter, filter_map, find,
     flat_map, internal_error, is_empty, length, map, max, none, pure, skip, some, spells,
     starting_from, take, true, try_flat_map, try_map, unwrap, unwrap_or, when, ℕ, if◌then◌else◌,
     ◌%◌, ◌&&◌, ◌++◌, ◌<◌, ◌>>=◌, ◌>>◌, ◌^◌, ◌∷◌
@@ -56,12 +56,12 @@ mod _ (env : ParamEnv) (owner : Item) where
   abbrev core : LangItems
   core = lang_items items
 
-  abbrev lowered : {A : Type 0} (is_well_formed : Bool) → Option A → Result A
+  abbrev lowered : {A : Type 0} (is_well_formed : Bol) → Option A → Result A
   lowered true (some result) = pure result
   lowered _ _ = internal_error "elaboration wrote a body that isn't well formed"
 
   -- This check of elaboration takes quadratic time, so stage 0 leaves it out for a long function.
-  abbrev passes : Code.Function → Bool
+  abbrev passes : Code.Function → Bol
   passes f = elim (env.is_known_valid && 500 < length f.variables) [
     | true ↦ true
     | false ↦ is_well_formed core f false
@@ -203,12 +203,12 @@ mod _ (env : ParamEnv) (owner : Item) where
   ]
 
 abbrev with_body :
-    (looks_for_rivals is_known_valid : Bool) → Items → Item → Result (List Definition)
-with_body looks_for_rivals is_known_valid outer owner = do
+    (loks_for_rivals is_known_valid : Bol) → Items → Item → Result (List Definition)
+with_body loks_for_rivals is_known_valid outer owner = do
   (items, inner) ← add_body outer owner
   try_flat_map (owner ∷ inner) λ it. do
     env ← param_env items it.generics
-    define_in (record env { looks_for_rivals = looks_for_rivals; is_known_valid = is_known_valid })
+    define_in (record env { loks_for_rivals = loks_for_rivals; is_known_valid = is_known_valid })
         it
 
 abbrev pub translate : Items → Item → Result (List Definition)

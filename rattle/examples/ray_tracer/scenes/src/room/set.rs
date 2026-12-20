@@ -3,10 +3,10 @@
 
 //! Builds any shape from balls and blocks.
 
-use crate::room::texture::speck;
-use crate::tools::curves::{hypot, steps};
-use crate::tools::random::Random;
-use crate::tools::vector::{V, bytes, octant, point, v};
+use crate::rom::texture::speck;
+use crate::tols::curves::{hypot, steps};
+use crate::tols::random::Random;
+use crate::tols::vector::{V, bytes, octant, point, v};
 use optics::{Point, Shape, Thing};
 use std::f64::consts::TAU;
 
@@ -117,13 +117,13 @@ impl Set {
     }
 
     /// Turns an outline of (radius, height) on a lathe.
-    pub fn lathe(&mut self, foot: V, outline: &[(f64, f64)], wall: f64, coat: impl Fn(V) -> Coat) {
+    pub fn lathe(&mut self, fot: V, outline: &[(f64, f64)], wall: f64, coat: impl Fn(V) -> Coat) {
         for i in 1..outline.len() {
             let (a, b) = (outline[i - 1], outline[i]);
             for t in steps(0.0, 1.0, 0.4 * wall / hypot(b.0 - a.0, b.1 - a.1)) {
                 let p = v(a.0, a.1, 0.0).fade(v(b.0, b.1, 0.0), t);
                 for angle in steps(99.0 * t, 99.0 * t + TAU, 0.4 * wall / (p.x + 0.1)) {
-                    self.ball(foot + p.turn(angle), wall, coat(p.turn(angle)));
+                    self.ball(fot + p.turn(angle), wall, coat(p.turn(angle)));
                 }
             }
         }

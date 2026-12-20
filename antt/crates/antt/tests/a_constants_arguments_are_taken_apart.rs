@@ -61,9 +61,9 @@ fn a_refusal_tells_two_sums_whole_where_no_one_argument_is_the_difference() {
     let long = Vec::from_iter((0..300).map(|k| format!("(g {k})"))).join(" ");
     let arrows = "ℕ → ".repeat(301);
     let many = Vec::from_iter((0..90).map(|k| format!("g {k}"))).join(" + ");
-    let too_long = [format!("{many} + a + b"), format!("{many} + b + c")];
+    let to_long = [format!("{many} + a + b"), format!("{many} + b + c")];
     for (found, expected, pair) in [
-        (&*too_long[0], &*too_long[1], ["b", "a"]),
+        (&*to_long[0], &*to_long[1], ["b", "a"]),
         ("a + b", "a + b + 0", ["a + b + 0", "a + b"]),
         ("a + b + c", "a + b + c + 0", ["a + b + c + 0", "a + b + c"]),
         ("a + b", "b + a", ["b + a", "a + b"]),

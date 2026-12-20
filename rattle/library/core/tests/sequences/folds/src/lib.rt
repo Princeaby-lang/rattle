@@ -41,7 +41,7 @@ pub fn last_line_len(text: &[u8]) -> usize
     text.iter().rev().take_while(|byte| **byte != b'\n').count()
 }
 
-pub fn all_have_values(values: &[Result<u32, u8>]) -> bool
+pub fn all_have_values(values: &[Result<u32, u8>]) -> bol
     ensures { result ≡ specs.all specs.is_ok values.now }
 {
     values.iter().all(|value| value.is_ok())
@@ -61,7 +61,7 @@ impl Pointer {
     }
 }
 
-pub fn is_well_formed(is_data: bool, size: u64, pointers: &[Pointer]) -> bool
+pub fn is_well_formed(is_data: bol, size: u64, pointers: &[Pointer]) -> bol
     ensures {
         (result ≡ true)
         ↔ ((is_data ≡ true) × specs.All (λ it. (it.offset + 8 ≤ size) × (it.addend ≤ 4096)) pointers.now)
@@ -75,16 +75,16 @@ pub fn is_well_formed(is_data: bool, size: u64, pointers: &[Pointer]) -> bool
     pointers.iter().all(|it| it.offset() as u128 + 8 <= size && it.addend <= 4096)
 }
 
-pub fn has(wanted: u8, bytes: &[u8]) -> bool
+pub fn has(wanted: u8, bytes: &[u8]) -> bol
     ensures { result ≡ specs.any (eqb wanted) bytes.now }
 {
     bytes.iter().any(|it| wanted == *it)
 }
 
-pub fn has_at_some(wanted: u8, bytes: &[u8]) -> bool
+pub fn has_at_some(wanted: u8, bytes: &[u8]) -> bol
     ensures { (result ≡ true) ↔ specs.Any (λ it. it ≡ wanted) bytes.now }
 {
-    bytes.iter().any(move |it| -> bool ensures { result ≡ eqb wanted it.now } { wanted == *it })
+    bytes.iter().any(move |it| -> bol ensures { result ≡ eqb wanted it.now } { wanted == *it })
 }
 
 pub fn first_large(bytes: &[u8]) -> Option<&u8>
@@ -110,7 +110,7 @@ pub fn place(wanted: u8, bytes: &[u8]) -> Option<usize>
     bytes.iter().position(|it| *it == wanted)
 }
 
-pub fn are_below(low: &[u8], high: &[u8]) -> bool
+pub fn are_below(low: &[u8], high: &[u8]) -> bol
     ensures { result ≡ specs.all (λ it. ltb it.0 it.1) (specs.zip low.now high.now) }
 {
     low.iter().zip(high).all(|(a, b)| *a < *b)
@@ -135,19 +135,19 @@ pub fn sum(numbers: &[u32]) -> u32
     numbers.iter().fold(0, |sum, it| sum + *it)
 }
 
-pub fn point_to_zeros(indices: &[usize], bytes: &[u8]) -> bool
+pub fn point_to_zeros(indices: &[usize], bytes: &[u8]) -> bol
     requires { specs.All (λ it. it < length bytes.now) indices.now }
 {
     indices.iter().all(|it| bytes[*it] == 0)
 }
 
-pub fn either_has_zero(front: &[u8], back: &[u8]) -> bool
+pub fn either_has_zero(front: &[u8], back: &[u8]) -> bol
     ensures { result ≡ specs.any (eqb 0) (front.now ++ back.now) }
 {
     front.iter().chain(back).any(|it| 0 == *it)
 }
 
-pub fn are_their_indices(numbers: &[usize]) -> bool
+pub fn are_their_indices(numbers: &[usize]) -> bol
     ensures {
         result ≡ specs.all (λ it. eqb it.0 it.1) (specs.zip (specs.count_from 0 (length numbers.now)) numbers.now)
     }
@@ -155,7 +155,7 @@ pub fn are_their_indices(numbers: &[usize]) -> bool
     numbers.iter().enumerate().all(|(i, it)| i == *it)
 }
 
-pub fn has_half(start: u8, end: u8, half: u8) -> bool
+pub fn has_half(start: u8, end: u8, half: u8) -> bol
     ensures { result ≡ specs.any (λ it. eqb (it / 2) half) (specs.count_from start (end - start)) }
 {
     (start..end).any(|it| it / 2 == half)
@@ -167,7 +167,7 @@ pub fn zero_in(bytes: &mut [u8]) -> Option<&mut u8>
     bytes.iter_mut().find(|it| 0 == **it)
 }
 
-pub fn last_even_is_small(bytes: &[u8]) -> bool
+pub fn last_even_is_small(bytes: &[u8]) -> bol
     ensures { result ≡ specs.all (λ it. ltb it 10) (specs.kept (λ it. eqb (it % 2) 0) (specs.reverse bytes.now)) }
 {
     bytes.iter().filter(|it| **it % 2 == 0).rev().all(|it| *it < 10)

@@ -3,7 +3,7 @@
 -- The first use of a page, and probes of whether it can be read.
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, [], addBits, addNat, eqNat, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌+◌, ◌||◌,
+  Bol, Nat, [], addBits, addNat, eqNat, false, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌+◌, ◌||◌,
 }
 use X86.State.Regs.{UserRegs}
 use X86.State.Translation.AccessKind.{read}
@@ -37,7 +37,7 @@ setTouched p x =
       (record x { touched = List.foldl (λ t y. Table.set t y true) x.touched frames })
 
 -- False if the allocator refuses.
-unfoldable pub askToGrow : (A : Allocator) (page : Nat) → M Bool
+unfoldable pub askToGrow : (A : Allocator) (page : Nat) → M Bol
 askToGrow A page = do
   elim (← allocateAt A (λ x. AllocRequest.growStack (PageRange.span page x.stack.low))
       (extendStack page)) [ granted _ _ ↦ pure true | refused _ _ ↦ pure false ]
@@ -86,7 +86,7 @@ faultInRange A x = when (x.size != 0) do
   when (MmState-mustGrowTo (← getMm) (pageOf x.start)) do demand (← askToGrow A (pageOf x.start))
   faultIn A (PageRange.around x.start x.size)
 
--- A look touches what is promised, but does not grow the stack.
+-- A lok touches what is promised, but does not grow the stack.
 unfoldable pub faultInPeeked : (A : Allocator) → KernelReq interface State → M Unit
 faultInPeeked A (KernelReq.peek r) = do
   when (Buffer-accessible r (State.space (← get))) (faultInRange A r)

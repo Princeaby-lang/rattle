@@ -10,7 +10,7 @@ from Rattle.assembler.specs.Machine use bit, bit_count, signed_shr
 from RattleIntegers.Integer use eqb_ℤ, ltb_ℤ, magnitude as size_of, modulo, neg_ℤ, negsuc, pos, ℤ
 from RattleLanguage.Operators use wrap
 from RattleLanguage.Syntax use IntTy, i128, i16, i32, i64, i8, u128, u16, u32, u64, u8
-from RattleLanguage.Value use Value, bool, fits, int, to_bits, unsigned_of, width
+from RattleLanguage.Value use Value, bol, fits, int, to_bits, unsigned_of, width
 from RattleMini.Arithmetic use
     equal, extended, is_long, is_negative, less, magnitude, negated_if, sign_extended, signs_differ,
     with_sign, zero_extended
@@ -18,14 +18,14 @@ from RattleMini.Arithmetic.Terms use differ, is_before
 from RattleMini.Numbers use Number, literal
 from RattleMini.Words use
     Word, is_below, is_equal, is_less, shift_right_signed, sign_extend_from, zero_extend
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, are_equal_is, binary_is, denotes_of_long, differ_is, difference_is, gives_of_long,
     is_also, is_word, itself, literal_is, long_also, long_is_small, long_of_denotes, number_is,
     pair_is, pick_by, picked_by, unary_is, word_is_long
-from RattleMiniProof.Machine.Scene use Denotes, Gives, Is, Scene
-from RattleMiniProof.Scalars use bits_of, scalar_size
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true, xor
+from RattleMiniProf.Machine.Scene use Denotes, Gives, Is, Scene
+from RattleMiniProf.Scalars use bits_of, scalar_size
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true, xor
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -33,10 +33,10 @@ mod _ (scene : Scene) where
   abbrev pub GivesValue : Number → Value → Type 0
   GivesValue it v = Gives scene (scalar_size v) it (bits_of v)
 
-  -- An operand that is an integer or a Boolean.
+  -- An operand that is an integer or a Bolean.
   abbrev pub IsOperand : Number → Value → Type 0
   IsOperand it (int ty n) = (fits ty n ≡ true) × Denotes scene it n
-  IsOperand it (bool b) = Denotes scene it (pos (cond b 1 0))
+  IsOperand it (bol b) = Denotes scene it (pos (cond b 1 0))
   IsOperand _ _ = ⊥
 
   abbrev pub AreOperands : List Number → List Value → Type 0
@@ -48,7 +48,7 @@ mod _ (scene : Scene) where
   abbrev pub Means : Number → ℤ → Type 0
   Means it n = IsLong scene it (modulo n (2 ^ 128))
 
-abbrev pub is_below_zero : ℤ → Bool
+abbrev pub is_below_zero : ℤ → Bol
 is_below_zero n = ltb_ℤ n (pos 0)
 
 pub byte_modulus : (ty : IntTy) → 256 ^ (width ty / 8) ≡ 2 ^ width ty
@@ -92,10 +92,10 @@ mod _ {scene : Scene} where
   means_gives_wrapped ty n long =
       gives_int ty (wrap ty n) long (rw (to_bits-wrap ty n) (low_bits ty n))
 
-  pub gives_bool : (b : Bool) {word : Word}
+  pub gives_bol : (b : Bol) {word : Word}
       → Is scene word (bit b)
-      → GivesValue scene (RattleMini.Numbers.of_word word) (bool b)
-  gives_bool _ it = gives_of_long 1 (word_is_long it) refl
+      → GivesValue scene (RattleMini.Numbers.of_word word) (bol b)
+  gives_bol _ it = gives_of_long 1 (word_is_long it) refl
 
   pub literal_denotes : (n : ℕ) → Denotes scene (literal n) (pos n)
   literal_denotes n = denotes_of_long (pos n) (literal_is n)
@@ -219,7 +219,7 @@ mod _ {scene : Scene} where
 
   -- ---- Tests
 
-  pub is_before_is : (signed : Bool) {a b : Number} {m n : ℕ}
+  pub is_before_is : (signed : Bol) {a b : Number} {m n : ℕ}
       → IsLong scene a m
       → IsLong scene b n
       → Is scene
@@ -279,7 +279,7 @@ mod _ {scene : Scene} where
     less_is i8 p q = is_also (grind_qf only (p, q)) (binary_is is_less tt first.low second.low)
     less_is _ p q = is_also (grind_qf only (p, q)) (binary_is is_below tt first.low second.low)
 
-  pub differ_by : {a b : Word} (p q : Bool)
+  pub differ_by : {a b : Word} (p q : Bol)
       → Is scene a (bit p)
       → Is scene b (bit q)
       → Is scene (differ a b) (bit (xor p q))
@@ -299,7 +299,7 @@ mod _ {scene : Scene} where
   signs_differ_is ty x y p q first second =
       differ_by _ _ (is_negative_is ty x p first) (is_negative_is ty y q second)
 
-  pub negated_if_means : (ty : IntTy) {test : Word} {a : Number} (holds : Bool) (x : ℤ)
+  pub negated_if_means : (ty : IntTy) {test : Word} {a : Number} (holds : Bol) (x : ℤ)
       → Is scene test (bit holds)
       → Means scene a x
       → Means scene (negated_if ty test a) (cond holds (neg_ℤ x) x)

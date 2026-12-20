@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Bits {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.format.crate.needs {𝓁} as needs
-from Rattle.format.crate.proofs.Parsing use err, ok
+from Rattle.format.crate.profs.Parsing use err, ok
 from Rattle.format.specs.Bits use BitParser, bits, from_lsb, lsb, msb, number
 from Rattle.format.specs.Parser use and_then, expect, next, pure, times, ◌>>=◌, ◌leaving◌
 from RattleLanguage.Target use Target, address_space
@@ -94,10 +94,10 @@ mod _ where
   pub bits-impl-Bits-a-number-returns-clause-twin :
       needs.bits-impl-Bits-a-number-returns-clause-twin-goal
   bits-impl-Bits-a-number-returns-clause-twin known =
-      let none_left : known.args.k - known.loop-place.place ≡ 0 = omega in
+      let none_left : known.args.k - known.lop-place.place ≡ 0 = omega in
       rw known.end-self (
-        ap (λ n. some (n, known.loop-place.self)) omega
-        ∙ rw none_left at known.loop-place.invariant.2)
+        ap (λ n. some (n, known.lop-place.self)) omega
+        ∙ rw none_left at known.lop-place.invariant.2)
 
 next_bit : (k place low : ℕ) (input : List ℕ)
     → place < k
@@ -119,33 +119,33 @@ shifted t b place bit few =
     let small = two-pow-le-two-pow place 16 omega in
     (mod-eq_of_lt omega, omega, omega, mod-eq_of_lt omega ∙ add-one place)
 
-pub bits-impl-Bits-a-number-loop-place-init : needs.bits-impl-Bits-a-number-loop-place-init-goal
-bits-impl-Bits-a-number-loop-place-init known = (omega, omega, rw sub-zero (whole _))
+pub bits-impl-Bits-a-number-lop-place-init : needs.bits-impl-Bits-a-number-lop-place-init-goal
+bits-impl-Bits-a-number-lop-place-init known = (omega, omega, rw sub-zero (whole _))
 
 pub bits-impl-Bits-a-number-returns-in_err-next-clause-twin :
     needs.bits-impl-Bits-a-number-returns-in_err-next-clause-twin-goal
 unfolding ◌leaving◌
 bits-impl-Bits-a-number-returns-in_err-next-clause-twin known =
     sym
-      (next_bit _ _ _ _ known.loop-place-test.is ∙ err known.next.ensures.twin known.in_err-next.is)
-    ∙ known.loop-place.invariant.2
+      (next_bit _ _ _ _ known.lop-place-test.is ∙ err known.next.ensures.twin known.in_err-next.is)
+    ∙ known.lop-place.invariant.2
 
 pub bits-impl-Bits-a-number-overflow_add-number :
     needs.bits-impl-Bits-a-number-overflow_add-number-goal
 bits-impl-Bits-a-number-overflow_add-number known = omega (
-    shifted known.target _ known.loop-place.place (known.next.ensures.fits _ known.in_ok-next.is)
+    shifted known.target _ known.lop-place.place (known.next.ensures.fits _ known.in_ok-next.is)
       omega)
 
-pub bits-impl-Bits-a-number-loop-place-preserved :
-    needs.bits-impl-Bits-a-number-loop-place-preserved-goal
-bits-impl-Bits-a-number-loop-place-preserved known =
-    let place = known.loop-place.place in
+pub bits-impl-Bits-a-number-lop-place-preserved :
+    needs.bits-impl-Bits-a-number-lop-place-preserved-goal
+bits-impl-Bits-a-number-lop-place-preserved known =
+    let place = known.lop-place.place in
     let it = shifted known.target _ place (known.next.ensures.fits _ known.in_ok-next.is) omega in
     rw (known.number.is, it.0, it.3) (omega, omega (pow-succ' 2 place),
         sym (
-            next_bit _ _ _ _ known.loop-place-test.is
+            next_bit _ _ _ _ known.lop-place-test.is
             ∙ ok known.next.ensures.twin known.in_ok-next.is)
-          ∙ known.loop-place.invariant.2)
+          ∙ known.lop-place.invariant.2)
 
 -- ---- expect
 
@@ -156,7 +156,7 @@ mod _ where
       needs.bits-impl-Bits-a-expect-returns-in_err-next-goal
   bits-impl-Bits-a-expect-returns-in_err-next known =
       sym (err known.next-2.ensures.twin known.in_err-next.is)
-      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.loop-bit.invariant
+      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.lop-bit.invariant
 
   pub bits-impl-Bits-a-expect-returns-in_err-require :
       needs.bits-impl-Bits-a-expect-returns-in_err-require-goal
@@ -164,20 +164,20 @@ mod _ where
       sym (
         ok known.next-2.ensures.twin known.in_ok-next.is
         ∙ err (known.require.ensures.value _) known.in_err-require.is)
-      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.loop-bit.invariant
+      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.lop-bit.invariant
 
-  pub bits-impl-Bits-a-expect-loop-bit-preserved :
-      needs.bits-impl-Bits-a-expect-loop-bit-preserved-goal
-  bits-impl-Bits-a-expect-loop-bit-preserved known =
+  pub bits-impl-Bits-a-expect-lop-bit-preserved :
+      needs.bits-impl-Bits-a-expect-lop-bit-preserved-goal
+  bits-impl-Bits-a-expect-lop-bit-preserved known =
       sym (
         ok known.next-2.ensures.twin known.in_ok-next.is
         ∙ ok (known.require.ensures.value _) known.in_ok-require.is)
-      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.loop-bit.invariant
+      ∙ rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.lop-bit.invariant
 
   pub bits-impl-Bits-a-expect-returns : needs.bits-impl-Bits-a-expect-returns-goal
   bits-impl-Bits-a-expect-returns known =
       rw known.end-self
-        (rw (rw known.in-None.is at known.next.ensures.value.lower).0 at known.loop-bit.invariant)
+        (rw (rw known.in-None.is at known.next.ensures.value.lower).0 at known.lop-bit.invariant)
 
 -- ---- whole_bytes
 
@@ -213,13 +213,13 @@ bits-impl-Bits-a-whole_bytes-returns known =
 mod _ where
   unfolding msb
 
-  pub bits-msb-loop-k-preserved : needs.bits-msb-loop-k-preserved-goal
-  bits-msb-loop-k-preserved known =
-      let more : known.loop-k.k ≡ suc known.k.result = omega in
+  pub bits-msb-lop-k-preserved : needs.bits-msb-lop-k-preserved-goal
+  bits-msb-lop-k-preserved known =
+      let more : known.lop-k.k ≡ suc known.k.result = omega in
       (omega,
-        rw (known.push.ensures.value, low_bit, append_assoc) (rw more at known.loop-k.invariant.1))
+        rw (known.push.ensures.value, low_bit, append_assoc) (rw more at known.lop-k.invariant.1))
 
   pub bits-msb-returns : needs.bits-msb-returns-goal
   bits-msb-returns known =
-      let none_left : known.loop-k.k ≡ 0 = omega in
-      sym (append-nil _) ∙ rw none_left at known.loop-k.invariant.1
+      let none_left : known.lop-k.k ≡ 0 = omega in
+      sym (append-nil _) ∙ rw none_left at known.lop-k.invariant.1

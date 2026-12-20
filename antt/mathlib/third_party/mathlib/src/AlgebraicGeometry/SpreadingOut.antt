@@ -6,7 +6,7 @@
 -- # Spreading out morphisms
 --
 -- Under certain conditions, a morphism on stalks Spec 𝒪_{X, x} ⟶ Spec 𝒪_{Y, y} can be spread
--- out into a neighborhood of `x`.
+-- out into a neighborhod of `x`.
 --
 -- ## Main result
 -- Given `S`-schemes `X Y` and points `x : X` `y : Y` over `s : S`.
@@ -274,7 +274,7 @@ mod TopCat where
         exists_germ-eq, germ, germ-res', germ-res_apply, germ-res_assoc,
         germ-stalk_specializes_assoc, stalk, stalk_specializes
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Opens where
@@ -297,7 +297,7 @@ pub mod Scheme where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsGermInjectiveAt X x)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (cond : El (
@@ -500,7 +500,7 @@ pub mod Scheme where
     }
 
     instance pub mere {ℓ} : {X : Scheme {ℓ}} → Mere (IsGermInjective X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub of_OpenCover {ℓ κ} :
         {X : Scheme {ℓ}} (𝒰 : OpenCover {ℓ, κ} X)
@@ -511,10 +511,10 @@ pub mod Scheme where
         in_all λ x.
           let i = Cover.idx 𝒰 x in
           let c = Cover.covers 𝒰 x in
-          rw (← out_eq (Exists.choose_spec c)) (
+          rw (← out_eq (Exists.chose_spec c)) (
             enc (
-              is_germ_injective_at_of_is_open_immersion (𝒰.f i) (Exists.choose c)
-                ⦃giaXx = dec ((gi𝒰 i).out ⬝ Exists.choose c)⦄ ⦃oiXY = is_open_immersion_f 𝒰 i⦄)))
+              is_germ_injective_at_of_is_open_immersion (𝒰.f i) (Exists.chose c)
+                ⦃giaXx = dec ((gi𝒰 i).out ⬝ Exists.chose c)⦄ ⦃oiXY = is_open_immersion_f 𝒰 i⦄)))
 
     pub spec {ℓ} :
         {R : CommRingCat {ℓ}}
@@ -547,7 +547,7 @@ pub mod Scheme where
         j : (q : PrimeSpectrum (↥₁ R)) → IsGermInjectiveAt (Spec R) (TopCat.carrier-wrap q)
         j q = IsGermInjectiveAt.mk (
             obtain (H q.as_ideal (PrimeSpectrum-is_prime q)) λ f h.
-              let U = Root.Opens.cast_prime_spectrum_top (PrimeSpectrum.basic_open f) in
+              let U = Rot.Opens.cast_prime_spectrum_top (PrimeSpectrum.basic_open f) in
               let V : TopCat.carrier-wrap q ∈ U =
                 unfold mathlib.AlgebraicGeometry.StructureSheaf.Opens.cast_prime_spectrum_top
                   TopCat-carrier TopCat.carrier-wrap in
@@ -653,7 +653,7 @@ is_germ_injective_of_is_locally_noetherian {X} =
               subst (λ L. a.0 ∈ L) hs
                 ((SetLike.mem-coe).0 (Set.Subset.unfold sp a.0 (Finset.mem-coe.1 a.1)))))
             λ (m, e). (m, in_eq e) in
-        let f : ↥ s → ↥ (Ideal.prime_compl I) = λ a. Classical.choose (in_exists (ex a)) in
+        let f : ↥ s → ↥ (Ideal.prime_compl I) = λ a. Classical.chose (in_exists (ex a)) in
         let P = ∏∈ (Finset.attach s) f in
         let sub0 : El (Set.Subsetᵖ ⟦ s ⟧ ⟦ Submodule.annihilator (A ∙ₛ P.0) ⟧) =
           Set.Subset.fold λ i hi.
@@ -674,7 +674,7 @@ is_germ_injective_of_is_locally_noetherian {X} =
                     Ideal.mem_of_dvd (Submodule.annihilator (A ∙ₛ i)) hd (
                       (Submodule.mem-annihilator-span-singleton i (f ii).0).1 (
                         smul-eq-mul (f ii).0 i
-                        ∙ out_eq (Classical.choose_spec (in_exists (ex ii)))))))) in
+                        ∙ out_eq (Classical.chose_spec (in_exists (ex ii)))))))) in
         let sub : ⟦ s ⟧ ⊆ ⟦ Submodule.annihilator (A ∙ₛ P.0) ⟧ = unfold Set ◌≤ᵖ◌ in sub0 in
         ∣ (P.0, (Ideal.mem-prime_compl_iff.0 P.1,
           λ x y e hy. ∣ (1,
@@ -699,7 +699,7 @@ is_germ_injective_of_is_locally_noetherian {X} =
 
 mod _ {ℓ} {X Y : Scheme {ℓ}} {x : ↥ˢ X} ⦃giaXx : Scheme.IsGermInjectiveAt X x⦄ (f g : X ⟶ Y) where
   -- Let `x : X` and `f g : X ⟶ Y` be two morphisms such that `f x ≡ g x`.
-  -- If `f` and `g` agree on the stalk of `x`, then they agree on an open neighborhood of `x`,
+  -- If `f` and `g` agree on the stalk of `x`, then they agree on an open neighborhod of `x`,
   -- provided `X` is "germ-injective" at `x` (e.g. when it's integral or locally Noetherian).
   pub spread_out_unique_of_IsGermInjective :
       (e : ⟦ Scheme.base (⇓ f) ⟧ x ≡ ⟦ Scheme.base (⇓ g) ⟧ x)
@@ -824,10 +824,10 @@ exists_lift_of_germ_injective_aux {X} {R} {A} {U} {x} hxU φ φRA φRX hφRA e =
           → ∃ λ (g : ↥₁ (Γˢ X (W t))).
             ⟦ CommRingCat.Hom.hom (⇓ (TopCat.Presheaf.germ (Scheme.presheaf X) (W t) x (hx t))) ⟧ g
             ≡ ⟦ CommRingCat.Hom.hom (⇓ φ) ⟧ t)
-    cho = ∣ (λ t. Classical.choose (in_exists (ex t)),
-        (λ t. obtain (out_ex (Classical.choose_spec (in_exists (ex t)))) λ m _. m,
+    cho = ∣ (λ t. Classical.chose (in_exists (ex t)),
+        (λ t. obtain (out_ex (Classical.chose_spec (in_exists (ex t)))) λ m _. m,
         λ t.
-          obtain (out_ex (Classical.choose_spec (in_exists (ex t))))
+          obtain (out_ex (Classical.chose_spec (in_exists (ex t))))
             λ m r. obtain (out_ex r) λ g q. ∣ (g, out_eq q) ∣₁)) ∣₁
 
     H : (s : Finset (↥₁ A)) (W : ↥₁ A → Scheme.Opens X) (hx : (t : ↥₁ A) → x ∈ W t)
@@ -896,7 +896,7 @@ exists_lift_of_germ_injective_aux {X} {R} {A} {U} {x} hxU φ φRA φRX hφRA e =
                 λ a q. SetLike.mem-coe.1 (subst P q (m a))
 
 -- Suppose `X` is a scheme, `x : X` such that the germ map at `x` is (locally) injective,
--- and `U` is a neighborhood of `x`.
+-- and `U` is a neighborhod of `x`.
 -- Given a commutative diagram of `CommRingCat`
 -- ```
 -- R ⟶ Γ(X, U)

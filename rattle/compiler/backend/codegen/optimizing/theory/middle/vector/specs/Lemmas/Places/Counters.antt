@@ -17,25 +17,25 @@ from Rattle.vector_theory.specs.Going use Goes
 from Rattle.vector_theory.specs.Lemmas.Folding.Sums use value_of
 from Rattle.vector_theory.specs.Lemmas.Places.Going use not_equal
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
-from Rattle.vector_theory.specs.Turns use Files, Loop, Seen, Upto, gives
+from Rattle.vector_theory.specs.Turns use Files, Lop, Seen, Upto, gives
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, Passes-not, Passes-not-ltb, eq_of_Passes-eqb
-from RattleLemmas.Proofs.Widths use to_ℤ-pos
+from RattleLemmas.Profs.Widths use to_ℤ-pos
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?
 from native.Nat use add-zero, mod-eq_of_lt, mod-lt, mul-one, mul-zero
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-not-not : (b : Bool) → Passes b → Passes (not (not b))
+not-not : (b : Bol) → Passes b → Passes (not (not b))
 not-not true t = tt
 not-not false t = t
 
@@ -107,7 +107,7 @@ tested c w ρ a b x y first second =
       (sym (cut-cut (operand ρ a) 64 n fit) ∙ ap (truncate (width w)) first ∙ cut-cut x 64 n fit)
       (sym (cut-cut (operand ρ b) 64 n fit) ∙ ap (truncate (width w)) second ∙ cut-cut y 64 n fit)
 
-mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
+mod _ (l : Lop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
   -- a sum in 32 bits that does not wrap is as in 64
   pub count_next : (u t x c e : ℕ) (d : Reg) (a : Operand)
       → get_elem? l.rows u ≡ some (gives d (Inst.Bin BinOp.Add Size.S32 d a (Operand.Imm e)))
@@ -120,7 +120,7 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       let value =
         ap value_of
           (up.rows u (gives d (Inst.Bin BinOp.Add Size.S32 d a (Operand.Imm e))) omega row) in
-      let room = bound n few in let before = prior m₀ F j v n few omega up seen adv in omega
+      let rom = bound n few in let before = prior m₀ F j v n few omega up seen adv in omega
 
   -- the test of a rising count in the turn n after ρ₀
   pub test_rising : (c : Cond) (w : Width) (count end : Operand) (t x y : ℕ)
@@ -134,7 +134,7 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → Advanced l S n ρ₀ (F j) m₀
       → x + n ≤ truncate (width w) y
       → test (F (suc j)) (Test.Int c w count end) ≡ not (eqb (x + n) (truncate (width w) y))
-  test_rising c w count end t x y how going staying m₀ F j u n few low up seen adv room =
+  test_rising c w count end t x y how going staying m₀ F j u n few low up seen adv rom =
       let v = width w in
       let top : truncate v y < 2 ^ bits v = mod-lt y (two-pow-pos (bits v)) in
       let at_count : operand (F (suc j)) count % 2 ^ 64 ≡ (x + n) % 2 ^ 64 =
@@ -143,7 +143,7 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
         rw (mul-zero n, add-zero y) at (staying m₀ F j u n few low up seen adv) in
       let fits_n : x + n < 2 ^ bits v = omega in
       tested c w (F (suc j)) count end (x + n) y at_count at_end
-      ∙ rw (mod-eq_of_lt fits_n) (closes c w (x + n) (truncate v y) how room)
+      ∙ rw (mod-eq_of_lt fits_n) (closes c w (x + n) (truncate v y) how rom)
 
   -- and of a falling one
   pub test_falling : (c : Cond) (w : Width) (count end : Operand) (t x y : ℕ)
@@ -158,7 +158,7 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → Advanced l S n ρ₀ (F j) m₀
       → truncate (width w) y + n ≤ x
       → test (F (suc j)) (Test.Int c w count end) ≡ not (eqb (x - n) (truncate (width w) y))
-  test_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv room =
+  test_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv rom =
       let v = width w in
       let fits = word_fits w in
       let before = going m₀ F j u n few low up seen adv in
@@ -181,9 +181,9 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → Advanced l S n ρ₀ (F j) m₀
       → x + n ≤ truncate (width w) y
       → test (F (suc j)) (Test.Int c w count end) ≡ not (eqb (n + 1) (truncate (width w) y - x + 1))
-  left_rising c w count end t x y how going staying m₀ F j u n few low up seen adv room =
+  left_rising c w count end t x y how going staying m₀ F j u n few low up seen adv rom =
       let Y = truncate (width w) y in
-      test_rising c w count end t x y how going staying m₀ F j u n few low up seen adv room
+      test_rising c w count end t x y how going staying m₀ F j u n few low up seen adv rom
       ∙ ap not (same_test (x + n) Y (n + 1) (Y - x + 1) (λ e. omega) λ e. omega)
 
   pub left_falling : (c : Cond) (w : Width) (count end : Operand) (t x y : ℕ)
@@ -198,7 +198,7 @@ mod _ (l : Loop) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → Advanced l S n ρ₀ (F j) m₀
       → truncate (width w) y + n ≤ x
       → test (F (suc j)) (Test.Int c w count end) ≡ not (eqb (n + 1) (x - truncate (width w) y + 1))
-  left_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv room =
+  left_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv rom =
       let Y = truncate (width w) y in
-      test_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv room
+      test_falling c w count end t x y how small going staying m₀ F j u n few low up seen adv rom
       ∙ ap not (same_test (x - n) Y (n + 1) (x - Y + 1) (λ e. omega) λ e. omega)

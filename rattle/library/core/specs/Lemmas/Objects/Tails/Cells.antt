@@ -34,7 +34,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own, shared
 from RattleOwnership.Model use Model, right_of
 from RattleOwnership.Name {𝓁} use
     Name, Subtype, args, concrete_of, fixed, item, nothing, sub_args, sub_fixed, sub_nothing
-from RattleOwnership.Place {𝓁} use has_tag, points, remainder, room
+from RattleOwnership.Place {𝓁} use has_tag, points, remainder, rom
 from RattleOwnership.References use variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -48,28 +48,28 @@ from RattleOwnership.Values use
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use each_field, each_type
 from RattleSep.Places.Alignments use alignment_bounds, rounding, sum_aligned
-from RattleSep.Places.Fields {𝓁} use points_fields, rooms_room
-from RattleSep.Places.Laws {𝓁} use points_place, points_room, points_typed
+from RattleSep.Places.Fields {𝓁} use points_fields, roms_rom
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom, points_typed
 from RattleSep.Places.Typing use
     alignment_of, field_has_layout, layout_is, regular_for, size_fits, the_variant
 from RattleSep.Typing use field_values
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assuming, comm, first, forget, itself, mono, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
-from RattleStatements.Proofs.DataType {𝓁} use OwnsJust
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world
+from RattleStatements.Profs.DataType {𝓁} use OwnsJust
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Owned {𝓁} use data_unpack
-from RattleTypes.Builtin.Shared {𝓁} use look_data, read_close, variant_open
+from RattleTypes.Builtin.Shared {𝓁} use lok_data, read_close, variant_open
 from RattleTypes.Rules.Invariants {𝓁} use law_new
 from RattleTypes.Rules.Ownership {𝓁} use below_refl, unpack
 from native.List use get_elem?
 from native.Nat use add_assoc, zero-add, zero-mod
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -189,44 +189,44 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- ---- One value's bytes
 
   abbrev pub opened_at : (u c : Concrete) (p q : Pointer) → Value → Assertion
-  opened_at u c p q v = points c whole q v ∗ (room c q -∗ room u p)
+  opened_at u c p q v = points c whole q v ∗ (rom c q -∗ rom u p)
 
   pub record HasTail (u c : Concrete) (least offset : ℕ) (part : Value → Value) : Type (𝓁 + 1) where
     pub ends : IsValidTarget S.declarations.target → HasLayout u → EndsAt u c least offset
     pub opens : (p : Pointer) (v : Value)
         → points u whole p v ⊢ opened_at u c p (offset_by p offset) (part v)
 
-  all_rooms :
+  all_roms :
       (address : ℕ → Pointer) (last : Assertion) (types : List Concrete)
       (values : FieldValues types)
       → each_field (λ i T. points T whole (address i)) types values last
-        ⊢ each_type (λ i T. room T (address i)) types last
-  all_rooms _ _ [] _ = itself
-  all_rooms address last (_ ∷ types) values =
-      mono (points_room _ _ _) (all_rooms (λ i. address (suc i)) last types values.1)
+        ⊢ each_type (λ i T. rom T (address i)) types last
+  all_roms _ _ [] _ = itself
+  all_roms address last (_ ∷ types) values =
+      mono (points_rom _ _ _) (all_roms (λ i. address (suc i)) last types values.1)
 
-  other_rooms :
+  other_roms :
       {c : Concrete} (address : ℕ → Pointer) (last : Assertion) (types : List Concrete)
       (values : FieldValues types) (index : ℕ)
       → get_elem? types index ≡ some c
       → each_field (λ i T. points T whole (address i)) types values last
         ⊢ points c whole (address index) (field_at index (field_values types values))
-          ∗ (room c (address index) -∗ each_type (λ i T. room T (address i)) types last)
-  other_rooms _ _ [] _ _ found = absurd (none-ne-some _ found)
-  other_rooms {c} address last (T ∷ types) values zero found =
+          ∗ (rom c (address index) -∗ each_type (λ i T. rom T (address i)) types last)
+  other_roms _ _ [] _ _ found = absurd (none-ne-some _ found)
+  other_roms {c} address last (T ∷ types) values zero found =
       let same = some-injective T c found in
       mono (along (λ d. points d whole (address 0) values.0) same) (
-        all_rooms (λ i. address (suc i)) last types values.1
-        ⨾ assuming _ (room c (address 0)) _
-            (comm _ _ ⨾ mono (along (λ d. room d (address 0)) (sym same)) itself))
-  other_rooms {c} address last (T ∷ types) values (suc index) found = by do
+        all_roms (λ i. address (suc i)) last types values.1
+        ⨾ assuming _ (rom c (address 0)) _
+            (comm _ _ ⨾ mono (along (λ d. rom d (address 0)) (sym same)) itself))
+  other_roms {c} address last (T ∷ types) values (suc index) found = by do
     from [ "first", "rest" ]
     have [ "rest" ] [ "field", "back" ]
-        (other_rooms (λ i. address (suc i)) last types values.1 index found)
+        (other_roms (λ i. address (suc i)) last types values.1 index found)
     exact [ "field", "first", "back" ] (
         mono itself (
-          assuming _ (room c (address (suc index))) _
-            (assoc _ _ _ ⨾ mono (points_room _ _ _) (applied _))))
+          assuming _ (rom c (address (suc index))) _
+            (assoc _ _ _ ⨾ mono (points_rom _ _ _) (applied _))))
 
   in_field : {u c : Concrete} {types : List Concrete} {least offset : ℕ} (index : ℕ)
       → IsStruct u types
@@ -247,11 +247,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       exact [ "all" ] (
           along (points u whole p) (sym is)
           ⨾ points_fields whole p (the_variant it.fields 0 refl) values
-          ⨾ other_rooms (λ i. field_pointer u 0 i p) (remainder u whole p 0) types values index
+          ⨾ other_roms (λ i. field_pointer u 0 i p) (remainder u whole p 0) types values index
               found
           ⨾ mono itself (
-              assuming _ (room c (field_pointer u 0 index p)) (room u p)
-                (applied _ ⨾ rooms_room p (the_variant it.fields 0 refl)))
+              assuming _ (rom c (field_pointer u 0 index p)) (rom u p)
+                (applied _ ⨾ roms_rom p (the_variant it.fields 0 refl)))
           ⨾ along (λ (z : ℕ × Value). opened_at u c p (offset_by p z.0) (nth_field index z.1))
               λ i. (sym offset i, is i));
   }
@@ -287,7 +287,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "field" ] [ "field", "inner" ] (inner.opens (offset_by p start) (f v))
       exact [ "field", "outer", "inner" ] (
           mono itself (
-            assuming _ (room c (offset_by (offset_by p start) rest)) (room u p)
+            assuming _ (rom c (offset_by (offset_by p start) rest)) (rom u p)
               (assoc _ _ _ ⨾ mono itself (applied _) ⨾ applied _))
           ⨾ along (λ q. opened_at u c p q (g (f v)))
               (further p start rest ∙ ap (offset_by p) same.1));
@@ -450,7 +450,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             have [ "bytes" ] [ "bytes", "back" ]
                 (it.opens p v ⨾ along (λ n. opened_at u c p (offset_by p n) (part v)) same)
             have [ "bytes", "value" ] [ "value" ] itself
-            exact [ "value", "back" ] (choosing _ x (mono (choosing _ (part v) itself) itself))))
+            exact [ "value", "back" ] (chosing _ x (mono (chosing _ (part v) itself) itself))))
 
   pub no_cell :
       (T C O : Name) → unit_type ≡ concrete_of C → unit_type ≡ concrete_of O → IsTail T T C O
@@ -472,10 +472,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         opens = λ p v.
             let same : p.address ≡ p.address + 0 = omega in
             alone
-            ⨾ mono itself (assuming emp (room c p) (room c p) (second _))
+            ⨾ mono itself (assuming emp (rom c p) (rom c p) (second _))
             ⨾ along (λ a. opened_at c c p (record p { address = a }) v) same;
       } in
-      from_tail T T C O whole_value (λ m _. choosing _ m itself)
+      from_tail T T C O whole_value (λ m _. chosing _ m itself)
         λ valid _ laid.
           let none_before = λ (n : ℕ) (e : n ≡ type_size unit_type).
             ap (λ k. round_up k (type_align c)) e ∙ no_offset valid laid in
@@ -570,7 +570,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "struct", "alive" ] [ "struct", "alive" ] (it.opens_shared κ τ m p lasts)
       have [ "struct" ] [ "struct" ] (first _)
       update [ "struct", "alive" ] [ "struct", "alive" ]
-          (look_data (args fields nothing) τ m p variants lasts)
+          (lok_data (args fields nothing) τ m p variants lasts)
       have [ "struct" ] [ "tag", "fields" ] itself
       update [ "tag", "alive" ] [ "tag" ] (variant_open emp τ c p k lasts)
       r ← obtain "tag" itself

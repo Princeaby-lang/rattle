@@ -27,10 +27,10 @@ impl Context<'_> {
     }
 
     #[inline]
-    pub(crate) fn boolean(&self) -> Ty
+    pub(crate) fn bolean(&self) -> Ty
         ensures { HasTy self.now result }
     {
-        self.common.boolean
+        self.common.bolean
     }
 
     #[inline]
@@ -84,7 +84,7 @@ impl Context<'_> {
 
     /// With whether it is mutable.
     #[inline]
-    pub(crate) fn as_pointer(&self, ty: Ty) -> Option<(bool, Ty)>
+    pub(crate) fn as_pointer(&self, ty: Ty) -> Option<(bol, Ty)>
         requires { HasTy self.now ty }
         ensures { IfSome result (λ it. HasTy self.now it.1) }
     {
@@ -214,28 +214,28 @@ impl Context<'_> {
     }
 
     #[inline]
-    pub(crate) fn is_too_large(&self, ty: Ty) -> bool
+    pub(crate) fn is_to_large(&self, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
-        self.inference.is_too_large(ty, self.items().limits())
+        self.inference.is_to_large(ty, self.items().limits())
     }
 
     #[inline]
-    pub(crate) fn has_error(&self, ty: Ty) -> bool
+    pub(crate) fn has_error(&self, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
         self.inference.has_error(ty)
     }
 
     #[inline]
-    pub(crate) fn has_unknown(&self, ty: Ty) -> bool
+    pub(crate) fn has_unknown(&self, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
         self.inference.has_unknown(ty)
     }
 
     #[inline]
-    pub(crate) fn contains(&self, ty: Ty, head: Head) -> bool
+    pub(crate) fn contains(&self, ty: Ty, head: Head) -> bol
         requires { HasTy self.now ty }
     {
         self.inference.contains(ty, head)
@@ -243,7 +243,7 @@ impl Context<'_> {
 
     /// Whether one of the types, or a type inside one, passes the test.
     #[inline]
-    pub(crate) fn any_part<F: Fn(Ty) -> bool + Drop>(&self, types: &[Ty], test: F) -> bool
+    pub(crate) fn any_part<F: Fn(Ty) -> bol + Drop>(&self, types: &[Ty], test: F) -> bol
         requires has { HasTys self.now types.now }
         requires test { (part : _) → HasTy self.now part → F-Fn.pre test part }
     {
@@ -260,7 +260,7 @@ impl Context<'_> {
     }
 
     /// `NonNull` counts as one.
-    pub(crate) fn is_raw_pointer(&self, head: Head) -> bool {
+    pub(crate) fn is_raw_pointer(&self, head: Head) -> bol {
         match head {
             Head::Named(id) => self.lang(LangItem::NonNull) == Some(id),
             _ => matches!(head, Head::Pointer { .. }),
@@ -268,7 +268,7 @@ impl Context<'_> {
     }
 
     /// Whether any type that has been made is a raw pointer.
-    pub(crate) fn any_is_raw_pointer(&self) -> bool {
+    pub(crate) fn any_is_raw_pointer(&self) -> bol {
         let table = self.inference.table();
         for index in 0..table.len() {
             if self.is_raw_pointer(table.head_at(Ty::from_index(index))) {
@@ -279,8 +279,8 @@ impl Context<'_> {
     }
 
     /// Whether any type that has been made is private to another module.
-    pub(crate) fn any_is_private(&self) -> bool {
-        // What an unknown stands for is an entry too, and most entries name what a recent one did.
+    pub(crate) fn any_is_private(&self) -> bol {
+        // What an unknown stands for is an entry to, and most entries name what a recent one did.
         let (table, mut recent) = (self.inference.table(), [None; 16]);
         for index in 0..table.len() {
             let Some(id) = item_shown(table.head_at(Ty::from_index(index))) else {
@@ -350,7 +350,7 @@ impl Context<'_> {
         self.is_private(id).then_some(id)
     }
 
-    fn is_private(&self, id: ItemId) -> bool {
+    fn is_private(&self, id: ItemId) -> bol {
         let Some(item) = self.items().find(id) else {
             return false;
         };
@@ -359,19 +359,19 @@ impl Context<'_> {
     }
 
     #[inline]
-    pub(crate) fn may_unify(&self, left: Ty, right: Ty) -> bool
+    pub(crate) fn may_unify(&self, left: Ty, right: Ty) -> bol
         requires { HasTy self.now left × HasTy self.now right }
     {
         self.inference.may_unify(left, right)
     }
 
     #[inline]
-    pub(crate) fn is_settled(&self) -> bool {
+    pub(crate) fn is_settled(&self) -> bol {
         self.inference.is_settled()
     }
 
     #[inline]
-    pub(crate) fn has_named_impls(&self) -> bool {
+    pub(crate) fn has_named_impls(&self) -> bol {
         self.inference.has_named_impls()
     }
 
@@ -385,8 +385,8 @@ impl Context<'_> {
         self.inference.make(head, lifetimes, children)
     }
 
-    /// It is a flaw if there are too few arguments.
-    pub(crate) fn bound(&mut self, trait_id: base::ItemId, has_self: bool, arguments: &[Ty]) -> Ty
+    /// It is a flaw if there are to few arguments.
+    pub(crate) fn bound(&mut self, trait_id: base::ItemId, has_self: bol, arguments: &[Ty]) -> Ty
         requires { HasTys self.old arguments.now }
         ensures { Makes self.old self.new result }
     {
@@ -613,26 +613,26 @@ impl Context<'_> {
             .require_outliving_types(item, arguments, &mut self.goals.added);
     }
 
-    pub(crate) fn is_too_large_to_infer(&mut self, ty: Ty) -> bool
+    pub(crate) fn is_to_large_to_infer(&mut self, ty: Ty) -> bol
         requires { HasTy self.old ty }
         ensures { self.new ≡ self.old }
     {
         let limits = self.items().limits();
-        self.inference.is_too_large_to_infer(ty, limits)
+        self.inference.is_to_large_to_infer(ty, limits)
     }
 
-    pub(crate) fn any_is_too_large_to_infer(&mut self, with_witnesses: bool) -> bool
+    pub(crate) fn any_is_to_large_to_infer(&mut self, with_witnesses: bol) -> bol
         ensures { self.new ≡ self.old }
     {
         let limits = self.items().limits();
         self.inference
-            .any_is_too_large_to_infer(limits, with_witnesses)
+            .any_is_to_large_to_infer(limits, with_witnesses)
     }
 
     // Setting unknowns
 
     #[inline]
-    pub(crate) fn unify(&mut self, left: Ty, right: Ty) -> bool
+    pub(crate) fn unify(&mut self, left: Ty, right: Ty) -> bol
         requires { HasTy self.old left × HasTy self.old right }
         ensures { self.new ≡ self.old }
     {

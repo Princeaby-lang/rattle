@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! From a value to its term. The reading is a loop, so no depth of value fills the stack.
+//! From a value to its term. The reading is a lop, so no depth of value fills the stack.
 
 use super::code::Part;
 use super::equal::{READ, TERMS};
@@ -58,7 +58,7 @@ struct Ask {
     /// how many terms stand around it
     deep: u32,
     /// it stands in code or far down, and is computed only if that is quick
-    quick: bool,
+    quick: bol,
     /// the steps in which it has to come to its head form, if these are bounded
     most: Option<u64>,
     /// it is the cases of a match of this sort, and its place holds the call that computed to the match
@@ -245,8 +245,8 @@ impl Search<'_, '_, '_> {
         self.terms.twins.entry(read).or_insert(unread);
     }
 
-    /// A late means: reads the unread values that soon come to a number, a stuck term or a constant; failing those, to code.
-    pub fn read_far_down(&mut self) -> Try<bool> {
+    /// A late means: reads the unread values that son come to a number, a stuck term or a constant; failing those, to code.
+    pub fn read_far_down(&mut self) -> Try<bol> {
         let unread = |&n: &N| matches!(self.head(n), Head::Unread(_)) && self.is_added(n);
         let all = Vec::from_iter(self.terms.left.iter().copied().filter(unread));
         for code in [false, true] {
@@ -270,7 +270,7 @@ impl Search<'_, '_, '_> {
 
     fn far_head(&mut self, n: N) -> Option<Val> {
         let v = (!self.terms.slow.contains(&n)).then(|| self.node(n).val);
-        let head = v.and_then(|v| self.tc.a_look(FAR_DOWN, |tc| tc.m.force(v)));
+        let head = v.and_then(|v| self.tc.a_lok(FAR_DOWN, |tc| tc.m.force(v)));
         self.terms.slow.extend(head.is_none().then_some(n));
         head.or_broken(&self.broken)
     }
@@ -307,7 +307,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// What `work` gives within so many steps. Running out of them does not count as a bound that the call has met.
-    pub fn at_a_look<T>(&mut self, steps: u64, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
+    pub fn at_a_lok<T>(&mut self, steps: u64, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let met = self.tc.met_a_bound;
         let done = crate::tc::within(self, |it| it.tc, steps, work);
         self.tc.met_a_bound = met;
@@ -334,7 +334,7 @@ impl Search<'_, '_, '_> {
                 let ty = (self.type_before(v)).or_else(|| self.type_in_the_call(v, call));
                 let opened = self.tc.m.open(v);
                 let used = |s: &mut Self| s.type_by_use(code, part, opened);
-                let ty = ty.or_else(|| self.at_a_look(BY_USE, used)?);
+                let ty = ty.or_else(|| self.at_a_lok(BY_USE, used)?);
                 // (last, since the value may stand at another type here)
                 let met = self.terms.type_met.get(&opened).copied();
                 let fits = |&it: &Val| self.is_in_scope(it) || self.tc.names_a_rigid(opened);
@@ -365,7 +365,7 @@ impl Search<'_, '_, '_> {
                 } else if v.tag() != Tag::Call {
                     break;
                 } else if s.tc.m.kind(v) == Kind::Op {
-                    if s.is_too_costly(v) {
+                    if s.is_to_costly(v) {
                         return [folded, v, last];
                     }
                     break;
@@ -382,19 +382,19 @@ impl Search<'_, '_, '_> {
         match (ask.v.waits(), ask.quick) {
             // (a hypothesis that the goal binds is first met as a part of its code)
             (true, true) if self.reads_at_length() => {
-                self.at_a_look(self.until.saturating_sub(self.steps()) / 8, work)
+                self.at_a_lok(self.until.saturating_sub(self.steps()) / 8, work)
             }
             (true, true) => {
-                self.at_a_look((self.how.steps / 100).clamp(IN_CODE[0], IN_CODE[1]), work)
+                self.at_a_lok((self.how.steps / 100).clamp(IN_CODE[0], IN_CODE[1]), work)
             }
-            (true, false) if let Some(most) = ask.most => self.at_a_look(most, work),
-            (true, false) if brought => self.at_a_look(FAR_DOWN / 3, work),
+            (true, false) if let Some(most) = ask.most => self.at_a_lok(most, work),
+            (true, false) if brought => self.at_a_lok(FAR_DOWN / 3, work),
             _ => Some(work(self)),
         }
     }
 
     /// A power or a left shift at numerals for which the steps that are left cannot pay.
-    fn is_too_costly(&mut self, call: Val) -> bool {
+    fn is_to_costly(&mut self, call: Val) -> bol {
         let View::Call(d, _, args) = self.view(call) else {
             return false;
         };
@@ -411,12 +411,12 @@ impl Search<'_, '_, '_> {
         self.tc.number(y).is_some_and(|y| {
             let x = self.force(args.get(0));
             let x = self.tc.number(x);
-            x.is_some_and(|x| self.costs_too_much(power.is_some(), &x, &y))
+            x.is_some_and(|x| self.costs_to_much(power.is_some(), &x, &y))
         })
     }
 
     /// Whether the steps left cannot pay for `x ^ y`, or for `x` shifted left by `y`.
-    pub fn costs_too_much(&mut self, power: bool, x: &Int, y: &Int) -> bool {
+    pub fn costs_to_much(&mut self, power: bol, x: &Int, y: &Int) -> bol {
         let bits = u128::from(x.bits());
         let by = y.to_i128().map_or(u128::MAX, |it| it as u128);
         if bits <= u128::from(power) {
@@ -443,7 +443,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// The search is about to end, and what is new is left unread.
-    pub fn reads_no_more(&self) -> bool {
+    pub fn reads_no_more(&self) -> bol {
         self.terms.counted / READ > self.most(TERMS) || self.tries == 0 && self.has_steps().is_err()
     }
 
@@ -696,7 +696,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// It holds no blank, and nothing that only an operation of the cube can use.
-    fn is_plain_code(&self, closure: Val) -> bool {
+    fn is_plain_code(&self, closure: Val) -> bol {
         let m = &*self.tc.m;
         let cube = |x| {
             matches!(
@@ -704,11 +704,11 @@ impl Search<'_, '_, '_> {
                 Some(Kind::Native | Kind::Delay | Kind::Line | Kind::DimClo)
             )
         };
-        !(m.terms.rooted(m.text_in(closure)) || m.parts(closure).iter().any(cube))
+        !(m.terms.roted(m.text_in(closure)) || m.parts(closure).iter().any(cube))
     }
 
     /// It has all its arguments.
-    fn is_whole(&mut self, v: Val) -> bool {
+    fn is_whole(&mut self, v: Val) -> bol {
         let ty = self.tc.m.type_of(v);
         self.force(ty).tag() != Tag::Pi
     }
@@ -765,7 +765,7 @@ impl Search<'_, '_, '_> {
             return Some(known);
         }
         let m = &mut *self.tc.m;
-        let (head, parts, val) = if m.kind(v) == Kind::Cases && !m.terms.rooted(m.text_in(v)) {
+        let (head, parts, val) = if m.kind(v) == Kind::Cases && !m.terms.roted(m.text_in(v)) {
             let Place::Is(last) = ask.place else {
                 unreachable!("cases")
             };
@@ -793,7 +793,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// The first term of its type, if that type ends in an empty one, so that all its elements convert.
-    fn the_proof(&mut self, n: N) -> N {
+    fn the_prof(&mut self, n: N) -> N {
         use Head::*;
         let may = matches!(
             self.head(n),
@@ -804,27 +804,27 @@ impl Search<'_, '_, '_> {
         let Some(ty) = may.then(|| self.type_of(n).some()).flatten() else {
             return n;
         };
-        if !self.has_one_proof(ty) {
+        if !self.has_one_prof(ty) {
             return n;
         }
         let ty = self.read(ty, Val::NONE);
         let (own, its) = (self.needs(n), self.needs(ty));
-        if let Some(&first) = self.terms.proofs.get(&ty) {
+        if let Some(&first) = self.terms.profs.get(&ty) {
             return first;
-        } else if self.proofs.both(its, own) == its {
-            self.terms.proofs.insert(ty, n);
-            self.terms.proofs.insert(n, n);
+        } else if self.profs.both(its, own) == its {
+            self.terms.profs.insert(ty, n);
+            self.terms.profs.insert(n, n);
         }
         n
     }
 
     /// It ends in an empty type.
-    pub fn has_one_proof(&mut self, ty: Val) -> bool {
-        let look = |s: &mut Self| s.ends_in_nothing(ty, s.cx.depth, 12);
-        self.at_a_look(BY_USE, look) == Some(true)
+    pub fn has_one_prof(&mut self, ty: Val) -> bol {
+        let lok = |s: &mut Self| s.ends_in_nothing(ty, s.cx.depth, 12);
+        self.at_a_lok(BY_USE, lok) == Some(true)
     }
 
-    fn ends_in_nothing(&mut self, ty: Val, depth: u32, left: u32) -> bool {
+    fn ends_in_nothing(&mut self, ty: Val, depth: u32, left: u32) -> bol {
         self.probe();
         let ty = self.force(ty);
         let m = &mut *self.tc.m;
@@ -847,10 +847,10 @@ impl Search<'_, '_, '_> {
 
     fn finish(&mut self, it: &Begun, parts: &[N]) -> N {
         let mut parts = std::borrow::Cow::from(parts);
-        if self.how.means.one_proof && !matches!(it.is, Is::Part | Is::Head(Head::Proj(_))) {
+        if self.how.means.one_prof && !matches!(it.is, Is::Part | Is::Head(Head::Proj(_))) {
             let from = usize::from(matches!(it.is, Is::Applied | Is::Head(Head::Elim(_))));
             for part in &mut parts.to_mut()[from..] {
-                *part = self.the_proof(*part);
+                *part = self.the_prof(*part);
             }
         }
         let (parts, [v, shown]) = (&*parts, it.forms);
@@ -937,12 +937,12 @@ impl Search<'_, '_, '_> {
         (self.written_over(v, ty, false)).or_else(|| self.written_over(v, ty, true))
     }
 
-    /// `types`: over the variables in their types too, since the end of a path is read off its type.
+    /// `types`: over the variables in their types to, since the end of a path is read off its type.
     fn written_over(
         &mut self,
         v: Val,
         ty: Val,
-        types: bool,
+        types: bol,
     ) -> Option<(antt_values::Tm, Vec<Val>)> {
         let (mut todo, mut seen, mut vars) = (vec![v], Set::default(), Vec::new());
         while let Some(x) = todo.pop() {
@@ -983,7 +983,7 @@ impl Search<'_, '_, '_> {
             }
         };
         while let Some((t, d)) = todo.pop() {
-            if m.terms.loose(t) > d && seen.insert((t, d)) {
+            if m.terms.lose(t) > d && seen.insert((t, d)) {
                 m.terms.var(t).into_iter().for_each(|x| meet(x - d));
                 todo.extend(m.terms.kids(t).map(|(it, k)| (it, d + k)));
             }

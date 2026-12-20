@@ -35,7 +35,7 @@ macro_rules! follows_repetition {
     };
 }
 
-// Each of these two says whether one `pat` took everything. They differ only in a rule that no call uses.
+// Each of these two says whether one `pat` tok everything. They differ only in a rule that no call uses.
 macro_rules! bar_after_pattern {
     ($whole:pat) => {
         true

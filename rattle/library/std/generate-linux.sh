@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Writes src/os/linux.rt and its proofs from the table of signatures. It needs antt on the PATH.
+# Writes src/os/linux.rt and its profs from the table of signatures. It needs antt on the PATH.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -43,7 +43,7 @@ flattened() {
   if [[ $* = *\?* ]]; then echo "($all)"; else echo "$all"; fi
 }
 
-# ---- Each kind of parameter adds to the wrapper's text, and to its proof's steps.
+# ---- Each kind of parameter adds to the wrapper's text, and to its prof's steps.
 
 require() { requires+="
     requires $1 { $2 }"; }
@@ -150,7 +150,7 @@ add_size() {
   models+=("length ($bytes s$index)")
   if [ "$mode" != empty ]; then
     not_empty+=("inl asked.$name") && require $name "0 < $size"
-    [ $1 = sending ] || room+=("asked.$name")
+    [ $1 = sending ] || rom+=("asked.$name")
     return
   fi
 
@@ -162,7 +162,7 @@ add_size() {
     _ ← asking (ptr (start_for $parts)) (to_start_for G B τ t suits (has start_use refl) (z.1).1 $parts) refl
     past_copies refl"
   arguments[-1]="$1 (start_for $parts) (span $bytes s$index).size" not_empty+=("may_start $parts")
-  [ $1 = sending ] || room+=(tt)
+  [ $1 = sending ] || rom+=(tt)
 }
 
 # Only these take an empty slice. Given one, getxattr would answer with a size that it didn't fill.
@@ -184,7 +184,7 @@ add_items() {
   require $name "$size ≡ ${count% \* 1}"
   steps+="
     let size$slice : (span $bytes s$slice).size ≡ $model = omega only asked.$name"
-  [ $1 = sends ] || room+=("has_room size$slice ($positive)")
+  [ $1 = sends ] || rom+=("has_rom size$slice ($positive)")
   sizes+=(size$slice) not_empty+=("($positive${nullable:+, parts$slice.1})")
 
   local argument=${2/START/(span $bytes s$slice).start}
@@ -242,7 +242,7 @@ add_queued() {
     have [ \"$slice\" ] [ \"_type\", \"_text\", \"_\" ] itself"
   else
     mutable=(_type _text) filled_as="(specs.linux.in_parts $name.old $name.new)" whole=s$slice
-    room=("has_room cut.1.type_length omega" "has_room cut.1.text_length asked.${name}_not_empty")
+    rom=("has_rom cut.1.type_length omega" "has_rom cut.1.text_length asked.${name}_not_empty")
     reads+="
     update [ \"$slice\", \"alive\" ] [ \"$slice\" ] (cut_mutable τ s$slice n$text_size lasts$slice asked.$name)
     cut ← obtain \"$slice\" itself
@@ -261,7 +261,7 @@ add_queued() {
   arguments+=("$2 (span $bytes s$slice).start$given") not_empty+=("(asked.${name}_not_empty, parts$slice.1)")
 }
 
-# A parameter that may be null starts with maybe_ for the text, and with some_ or none_ for a case of the proof.
+# A parameter that may be null starts with maybe_ for the text, and with some_ or none_ for a case of the prof.
 add_parameter() {
   local name bytes size kind first second third
   IFS=: read -r kind first second third <<< "$1"
@@ -284,7 +284,7 @@ add_parameter() {
   sends_items) add_items sends "sending_items ($first $second) START ITEMS" $first $second nullable ;;
   fills_items) add_items fills "filling_items ($first $second) $third START ITEMS" $first $second ${third/true/} ;;
   updates_struct) add_items updates "updating_struct START $first" fixed_size $first nullable ;;
-  updates_room) add_items updates 'updating_room START' fixed_size 128 && unset 'not_empty[-1]' ;;
+  updates_rom) add_items updates 'updating_rom START' fixed_size 128 && unset 'not_empty[-1]' ;;
   sends_queued) add_queued sends sending_queued usize u32 ;;
   fills_queued) add_queued fills filling_queued usize usize u32 ;;
   updates_entries)
@@ -309,7 +309,7 @@ if_private() { [ $call != rt_sigprocmask_block ] || printf "$1"; }
 # collect FUNCTION PARAMETER..: calls the function with what the parameters add.
 collect() {
   local inputs=() operands=() passed=() last_operands=() last_passed=() numbers=() sent=() buffers=() options=()
-  local models=() arguments=() shared=() mutable=() roles=() room=() forms=() not_empty=() sizes=()
+  local models=() arguments=() shared=() mutable=() roles=() rom=() forms=() not_empty=() sizes=()
   local requires= body= steps= reads= zeros= mode= lifetimes=0 index=0 parameter sent_as= filled_as= whole=
   for parameter in "${@:2}"; do add_parameter $parameter; done
   if has_start; then
@@ -344,7 +344,7 @@ prove_case() {
   if ((slice_count)); then
     ((${#sizes[@]} == 0)) || lent="(cc only ($(joined ', ' "${sizes[@]}")))"
     rule=lending lent="$(list "${roles[@]}") $lent"
-    lent+=" $(nested "${room[@]}") ($(nested $(each lasts%s "${shared[@]}")), $(nested $(each lasts%s "${mutable[@]}")))"
+    lent+=" $(nested "${rom[@]}") ($(nested $(each lasts%s "${shared[@]}")), $(nested $(each lasts%s "${mutable[@]}")))"
   fi
 
   local passes=$passes plain=plain io=io post="plainly G _ $filled answer r" may='may_append x.1 (a.ghost.1).1 _ z.1.0.1'
@@ -406,7 +406,7 @@ prove_cases() {
     case$index ← learn [ \"$index\" ] itself$(prove_cases "${1/maybe_/none_}" "${@:3}")"
 }
 
-# prove SUFFIX: the proof of the plain contract, or of the one named io.
+# prove SUFFIX: the prof of the plain contract, or of the one named io.
 prove() {
   local suffix=$1 f=os-linux-$call asked=z.1.0 seen='asked_possible _'
   local pre='have [ "pre" ] [ "arguments", "requires" ] itself
@@ -474,15 +474,15 @@ pub$(if_private '(crate)') $(unsafety)fn $call($(joined ', ' "${inputs[@]}")) ->
 }"
 
   local names=("${inputs[@]%%:*}") types=("${inputs[@]#*: }") splits=("${options[@]}") clauses=$requires
-  proofs+="$(prove '')
+  profs+="$(prove '')
 $(prove -io)
 "
 }
 
 sized='(fixed_size|next_u32|next_usize|previous_u32):[0-9]+'
-known="takes_u32|takes_usize|(sends|fills)_bytes|sends_string|(fills|updates)_struct:[0-9]+|updates_(entries|size:[0-9]+|room)"
+known="takes_u32|takes_usize|(sends|fills)_bytes|sends_string|(fills|updates)_struct:[0-9]+|updates_(entries|size:[0-9]+|rom)"
 known+="|(sends|fills)_queued|sends_items:$sized|fills_items:$sized:(true|false)"
-wrappers= declarations= proofs= skipped=()
+wrappers= declarations= profs= skipped=()
 while read -r call kind takes rest; do
   if ! [[ "$call $kind $takes" =~ ^[a-z0-9_]+\ [a-z_]+\ (any|some)$ ]]; then
     echo "can't read the signature of $call" >&2
@@ -513,13 +513,13 @@ mod raw {${declarations#?}
 }${skipped:+
 
 $(fmt -w 110 -p // <<< "// These take a kind of parameter that has no wrapper here: $(joined ', ' "${skipped[@]}").")}"
-replace proofs/System/Linux/Wrappers.antt "
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where$proofs"
-names=$(grep -oP '^ *pub \K[\w-]+-by_hand' proofs/System/Linux/Wrappers.antt)
-sed -zi "s/\(Linux.Wrappers {𝓁} use\)[^\n]*\(\n [^\n]*\)*/\1 $(joined ', ' $names)/" proofs/Lib.antt
-table=../../tests/programs/linux/unclaimed/proofs/Table.antt
+replace profs/System/Linux/Wrappers.antt "
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where$profs"
+names=$(grep -oP '^ *pub \K[\w-]+-by_hand' profs/System/Linux/Wrappers.antt)
+sed -zi "s/\(Linux.Wrappers {𝓁} use\)[^\n]*\(\n [^\n]*\)*/\1 $(joined ', ' $names)/" profs/Lib.antt
+table=../../tests/programs/linux/unclaimed/profs/Table.antt
 replace $table "
 is_current : map (λ (it : String × _). it.0) shapes ≡
 $(fmt -w 100 <<< "    $(list $(each '"%s"' $(cut -d ' ' -f 1 <<< "$calls")))")
 is_current = refl"
-antt fmt proofs/Lib.antt
+antt fmt profs/Lib.antt

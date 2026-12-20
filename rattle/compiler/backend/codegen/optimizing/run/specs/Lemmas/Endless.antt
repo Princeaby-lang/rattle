@@ -143,13 +143,13 @@ mod _ (X : Calls) (stills : EachLeavesRom X) (f f' : Fun) (Q : Post) {Given : Me
         → Run X f' Q t (refill m at w))
   Allows (ret rs) m = Q rs m.at m.world
 
-  abbrev IsGood : f.S → Mem → Type 0
-  IsGood s m =
+  abbrev IsGod : f.S → Mem → Type 0
+  IsGod s m =
       Ends f s m × ((action : Act f.S) (last : Mem) → Comes f action last s m → Allows action last)
 
-  mod _ (start : Junk → f.S) (m : Mem) (good : (z : Junk) → IsGood (start z) m) where
+  mod _ (start : Junk → f.S) (m : Mem) (god : (z : Junk) → IsGod (start z) m) where
     allowed : (action : Act f.S) (last : Mem) → MayDo f start m action last → Allows action last
-    allowed action last (z, comes) = (good z).1 action last comes
+    allowed action last (z, comes) = (god z).1 action last comes
 
     run_out : (t : f'.S) (n : Mem) (action : Act f'.S)
         → f'.act t n ≡ action
@@ -177,14 +177,14 @@ mod _ (X : Calls) (stills : EachLeavesRom X) (f f' : Fun) (Q : Post) {Given : Me
     run_from : (t : f'.S) → refines.R start t m → Run X f' Q t m
     run_from t related =
         let explains = refines.onward start t m related in
-        run_on (explains.ends λ z. (good z).0) explains
+        run_on (explains.ends λ z. (god z).0) explains
 
-  good_at_end : (s : f.S) (m : Mem) (action : Act f.S)
+  god_at_end : (s : f.S) (m : Mem) (action : Act f.S)
       → f.act s m ≡ action
       → IsCallOrReturn action
       → Allows action m
-      → IsGood s m
-  good_at_end s m action e leaves allows = (ends_now (subst IsCallOrReturn (sym e) leaves),
+      → IsGod s m
+  god_at_end s m action e leaves allows = (ends_now (subst IsCallOrReturn (sym e) leaves),
       λ other last comes. elim (comes_cases comes) [
         | inl (same, same_memory) ↦
             subst (Allows other) same_memory (subst (λ it. Allows it m) (sym e ∙ same) allows)
@@ -198,20 +198,20 @@ mod _ (X : Calls) (stills : EachLeavesRom X) (f f' : Fun) (Q : Post) {Given : Me
       no_step _ (go _ _) never _ = never
       no_step _ _ _ never = never
 
-  run_is_good : {s : f.S} {m : Mem} → Run X f Q s m → IsGood s m
-  run_is_good (goes k m' e next) = (ends_later k m' e λ z. (run_is_good (next z)).0,
+  run_is_god : {s : f.S} {m : Mem} → Run X f Q s m → IsGod s m
+  run_is_god (goes k m' e next) = (ends_later k m' e λ z. (run_is_god (next z)).0,
       λ action last comes. elim (comes_cases comes) [
         | inl (same, _) ↦ subst (λ it. Allows it last) (sym e ∙ same) tt
         | inr steps ↦
             let step = subst (SomeStep (Comes f action last)) e steps in
-            (run_is_good (next step.0)).1 action last step.1
+            (run_is_god (next step.0)).1 action last step.1
       ])
-  run_is_good {s} {m} (calls g ws k e need next) = good_at_end s m (call g ws k) e tt (need,
+  run_is_god {s} {m} (calls g ws k e need next) = god_at_end s m (call g ws k) e tt (need,
       λ rs at w t words bytes gives.
-        run_from (k rs) (refill m at w) (λ z. run_is_good (next rs at w z words bytes gives)) t)
-  run_is_good {s} {m} (returns rs e q) = good_at_end s m (ret rs) e tt q
+        run_from (k rs) (refill m at w) (λ z. run_is_god (next rs at w z words bytes gives)) t)
+  run_is_god {s} {m} (returns rs e q) = god_at_end s m (ret rs) e tt q
 
--- What `f` is sure to do, `f'` is too, for calls that leave read-only memory.
+-- What `f` is sure to do, `f'` is to, for calls that leave read-only memory.
 pub Refinement-Does : {Given : Mem → Type 0} (f f' : Fun)
     → Refinement Given f f'
     → (X : Calls) → EachLeavesRom X
@@ -226,5 +226,5 @@ Refinement-Does f f' refines X stills ws m Q given words does base at z' fresh' 
       (sym refines.area)
       (run_from X stills f f' (Regained base f.area Q) refines (f.enter base ws)
         (grant m base f.area at)
-        (λ z. run_is_good X stills f f' (Regained base f.area Q) refines (does base at z fresh))
+        (λ z. run_is_god X stills f f' (Regained base f.area Q) refines (does base at z fresh))
         (f'.enter base ws z') (refines.entry base ws m at z' given words fresh))

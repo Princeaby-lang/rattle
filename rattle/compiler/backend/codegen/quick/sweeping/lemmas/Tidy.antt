@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What is left of labels, loops and operands.
+-- What is left of labels, lops and operands.
 
 from Prim.Native.Nat use ℕ, ◌<◌
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, loop_fields, op_found
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, lop_fields, op_found
 from Rattle.flat_ir.specs.Meaning use State, value
 from Rattle.flat_ir.specs.Program use
-    Binds, IsOperand, IsShaped, Placement, Program, gives_value, is_frame_of, is_label, is_loop,
+    Binds, IsOperand, IsShaped, Placement, Program, gives_value, is_frame_of, is_label, is_lop,
     mentions, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use jumps
@@ -18,16 +18,16 @@ from Rattle.flat_sweeping.specs.Lemmas.Matching use SameValues
 from Rattle.flat_sweeping.specs.Lemmas.Operands use IsSame
 from Rattle.flat_sweeping.specs.Lemmas.Plain use IfFound, IsPlain, number_is_plain, unknown_is_plain
 from Rattle.flat_sweeping.specs.Steps use Fixed, Row
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use any_at, by_test
+from native.Bol use eqb
 from native.List use get_elem?-eq-get_or, length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- These stay as they are.
-abbrev pub stays : Kind → Bool
+abbrev pub stays : Kind → Bol
 stays Kind.Frame = false
 stays Kind.Get = false
 stays kind = not (may_go kind)
@@ -127,12 +127,12 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (shaped : IsShaped old)
           (refl, cc only))
         is_it
 
-  pub loop_was : (label position : ℕ)
-      → is_loop label (op_at new position) ≡ true
-      → is_loop label (op_at old position) ≡ true
-  loop_was label position is_it =
+  pub lop_was : (label position : ℕ)
+      → is_lop label (op_at new position) ≡ true
+      → is_lop label (op_at old position) ≡ true
+  lop_was label position is_it =
       rw
-        (← was_as_is position Kind.Loop (loop_fields label (op_at new position) is_it).0
+        (← was_as_is position Kind.Lop (lop_fields label (op_at new position) is_it).0
           (refl, cc only))
         is_it
 
@@ -142,15 +142,15 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (shaped : IsShaped old)
   label_stays label position is_it =
       kept_as_is position (rw (label_fields label (op_at old position) is_it).0 refl)
 
-  pub loop_stays : (label position : ℕ)
-      → is_loop label (op_at old position) ≡ true
+  pub lop_stays : (label position : ℕ)
+      → is_lop label (op_at old position) ≡ true
       → op_at new position ≡ op_at old position
-  loop_stays label position is_it =
-      kept_as_is position (rw (loop_fields label (op_at old position) is_it).0 refl)
+  lop_stays label position is_it =
+      kept_as_is position (rw (lop_fields label (op_at old position) is_it).0 refl)
 
   pub binder_was : (position label : ℕ) → Binds new position label → Binds old position label
   binder_was position label (inl is_it) = inl (label_was label position is_it)
-  binder_was position label (inr is_it) = inr (loop_was label position is_it)
+  binder_was position label (inr is_it) = inr (lop_was label position is_it)
 
   abbrev pub IsKept : ℕ → Type 0
   IsKept index = ¬ ((op_at new index).kind ≡ Kind.Nothing)

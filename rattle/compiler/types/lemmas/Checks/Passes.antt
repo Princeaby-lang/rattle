@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the loops over a table's entries keep.
+-- What the lops over a table's entries keep.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.types.specs.Checks.Kinds use UsesBelow, World
@@ -11,8 +11,8 @@ from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.specs.Lemmas.Numbers use same_or_not
 from Rattle.types.specs.Table use node_at
 from Rattle.types.types use item-Generics as Generics, table-Ty as Ty
-from RattleLemmas.Proofs.Lists.Appending use get_elem?-push, get_elem?-push_other, length-push
-from RattleLemmas.Proofs.Lists.Hints use lookups
+from RattleLemmas.Profs.Lists.Appending use get_elem?-push, get_elem?-push_other, length-push
+from RattleLemmas.Profs.Lists.Hints use lokups
 from RattleLemmas.Quantifiers use All
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, get_or_irrel, length
 from std.List use List, [], ◌++◌, ◌∷◌
@@ -97,45 +97,45 @@ mod _ (world : World) (table : Table) (generics : Generics) where
   is_least needs ty limit needed within =
       (needed ty.index _ limit (get_elem?-eq-get_or needs 0 {n = ty.index} within)).1
 
-pub path_goes_on : (table : Table) (ty : Ty) (path : List Ty) (root outer : Ty)
-    → IsPath table ty path root
-    → Leads table root outer
-    → IsPath table ty (path ++ root ∷ []) outer
-path_goes_on table ty path root outer earlier leads = record {
-  first = rw (pushed_at path root outer 0 omega) earlier.first;
+pub path_goes_on : (table : Table) (ty : Ty) (path : List Ty) (rot outer : Ty)
+    → IsPath table ty path rot
+    → Leads table rot outer
+    → IsPath table ty (path ++ rot ∷ []) outer
+path_goes_on table ty path rot outer earlier leads = record {
+  first = rw (pushed_at path rot outer 0 omega) earlier.first;
   each = λ index it found. elim (same_or_not index (length path)) [
     | inl same ↦
-        let is = get_elem?-push path root index (rw same refl) in
-        let past : get_or (path ++ root ∷ []) (index + 1) outer ≡ outer =
-          rw same (pushed_past path root outer) in
-        let own : it ≡ root = cc in rw (past, own) leads
+        let is = get_elem?-push path rot index (rw same refl) in
+        let past : get_or (path ++ rot ∷ []) (index + 1) outer ≡ outer =
+          rw same (pushed_past path rot outer) in
+        let own : it ≡ rot = cc in rw (past, own) leads
     | inr differs ↦
         let old : get_elem? path index ≡ Some it =
-          rw (← get_elem?-push_other path root index differs) found in
-        let within : index < length path = grind lookups in
-        rw (pushed_at path root outer (index + 1) omega) (earlier.each index it old)
+          rw (← get_elem?-push_other path rot index differs) found in
+        let within : index < length path = grind lokups in
+        rw (pushed_at path rot outer (index + 1) omega) (earlier.each index it old)
   ];
 }
   where
-    pushed_past : (path : List Ty) (root outer : Ty)
-        → get_or (path ++ root ∷ []) (length path + 1) outer ≡ outer
-    pushed_past path root outer =
-        let long = length-push path root in
-        get_or-eq_default (path ++ root ∷ []) outer {n = length path + 1} omega
+    pushed_past : (path : List Ty) (rot outer : Ty)
+        → get_or (path ++ rot ∷ []) (length path + 1) outer ≡ outer
+    pushed_past path rot outer =
+        let long = length-push path rot in
+        get_or-eq_default (path ++ rot ∷ []) outer {n = length path + 1} omega
 
-    pushed_at : (path : List Ty) (root outer : Ty) (index : ℕ)
+    pushed_at : (path : List Ty) (rot outer : Ty) (index : ℕ)
         → index < length path + 1
-        → get_or (path ++ root ∷ []) index outer ≡ get_or path index root
+        → get_or (path ++ rot ∷ []) index outer ≡ get_or path index rot
     pushed_at [] _ _ zero _ = refl
     pushed_at [] _ _ (suc _) within = absurd omega
     pushed_at (_ ∷ _) _ _ zero _ = refl
-    pushed_at (_ ∷ rest) root outer (suc index) within = pushed_at rest root outer index omega
+    pushed_at (_ ∷ rest) rot outer (suc index) within = pushed_at rest rot outer index omega
 
-pub leads_before : (table : Table) (ty : Ty) (path : List Ty) (root other : Ty) (left : ℕ)
-    → IsPath table ty path root
+pub leads_before : (table : Table) (ty : Ty) (path : List Ty) (rot other : Ty) (left : ℕ)
+    → IsPath table ty path rot
     → 0 < left
     → left ≤ length path
-    → Leads table (get_or path (left - 1) other) (get_or path left root)
-leads_before table ty path root other left is some within =
+    → Leads table (get_or path (left - 1) other) (get_or path left rot)
+leads_before table ty path rot other left is some within =
     let next : left - 1 + 1 ≡ left = omega in
     rw next at (is.each (left - 1) _ (get_elem?-eq-get_or path other {n = left - 1} omega))

@@ -32,9 +32,9 @@ from Rattle.flat_rules.specs.Lemmas.Reading.Moving use covers_itself, covers_not
 from Rattle.flat_rules.specs.Reading.Moving use Facts, nothing
 from Rattle.o3_tracking.specs.Numbers use IsOfLanes
 from RattleLists.Cases use by_test
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use zero-add
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -76,7 +76,7 @@ twice_view made side view = record {
 record Step (old new : Lowerer) (made side result : Side) : Type 1 where
   lists : KeepsLists old new
   is_readable : IsReadable new result
-  no_room : ¬ (result.value.ty.form ≡ Form.Memory)
+  no_rom : ¬ (result.value.ty.form ≡ Form.Memory)
   sees : (view : View) (i : ℕ)
       → i < made.count + made.count
       → Sees side view (back made.count i)
@@ -123,7 +123,7 @@ stays l made side alone (readable, apart) =
     record {
       lists = record { fields = refl; arguments = refl; outgoing = refl };
       is_readable = readable;
-      no_room = apart;
+      no_rom = apart;
       sees = λ view i _ sees.
           seen_at made side side view i refl (rw (start i) (rw (start _) at sees.is_inside))
             (λ j _. rw (start i, start (back made.count i)) (same _)) sees;
@@ -161,7 +161,7 @@ steps old new made side result half (inr (joins, is, typed, never)) = record {
               lists = lists;
               is_readable =
                   (finds.is_there, λ _. rw typed (grind_qf only bytes), rw lane sized);
-              no_room = rw typed λ never. cc only never;
+              no_rom = rw typed λ never. cc only never;
               sees = λ view i inside sees.
                   let within = rw (← counted) at inside in
                   seen_at made side result view i lane
@@ -212,10 +212,10 @@ mod _ (made a b c x y z : Side) where
         → i < made.count + made.count
         → fair_in made.lane a b c each inputs (back made.count i)
         → fair_in made.lane x y z each (twice_inputs inputs) i
-    fair_twice (Each.Computes _) inputs i _ inside (u, v, cooks) =
-        (p.sees inputs.x i inside u, q.sees inputs.y i inside v, cooks)
-    fair_twice (Each.Tests _) inputs i _ inside (u, v, cooks) =
-        (p.sees inputs.x i inside u, q.sees inputs.y i inside v, cooks)
+    fair_twice (Each.Computes _) inputs i _ inside (u, v, coks) =
+        (p.sees inputs.x i inside u, q.sees inputs.y i inside v, coks)
+    fair_twice (Each.Tests _) inputs i _ inside (u, v, coks) =
+        (p.sees inputs.x i inside u, q.sees inputs.y i inside v, coks)
     fair_twice Each.Selects inputs i _ inside (u, v, w) =
         (p.sees inputs.x i inside u, q.sees inputs.y i inside v, r.sees inputs.z i inside w)
     fair_twice Each.Fuses inputs i _ inside (u, v, w, fuses) =
@@ -269,7 +269,7 @@ builds_twice old one two three new each ty made a b c x y z both (in_place, brie
                   (still_there then_three fit_two.1 y.value q.is_readable.0, q.is_readable.1,
                     q.is_readable.2),
                   r.is_readable),
-                  lists.fields ∙ empty, (p.no_room, q.no_room, r.no_room)),
+                  lists.fields ∙ empty, (p.no_rom, q.no_rom, r.no_rom)),
                 (sized, refl), (has_width, counted)) in
           let is_pair = typed ∙ ap words_of all in
           (λ i. record { form = sym words i; size = (whole ∙ sym total) i },
@@ -293,7 +293,7 @@ builds_twice old one two three new each ty made a b c x y z both (in_place, brie
                       let x_lasts = λ (l : Lowerer) (later : _).
                         holds_lasts it {made = made_of l} {allowed = nothing} now one x.value
                           longer.x.address longer.x.image (p.is_readable.0, later)
-                          λ form. absurd (p.no_room form) in
+                          λ form. absurd (p.no_rom form) in
                       let early : Goes old one it known now nothing views One =
                         goes_less it (alone_at old) (λ _ _ _ seen. (seen.0, seen))
                           (goes_keeping it
@@ -320,7 +320,7 @@ builds_twice old one two three new each ty made a b c x y z both (in_place, brie
                           (goes_keeping it
                             (both_last it
                               (holds_lasts it now two y.value _ _ (q.is_readable.0, omega only)
-                                λ form. absurd (q.no_room form))
+                                λ form. absurd (q.no_rom form))
                               (x_lasts two then_two.ops))
                             (to_z inputs.z))
                           λ regs held _ (has_z, (has_y, has_x)).

@@ -1,22 +1,22 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A reading corner in the afternoon. Lengths are in millimeters, and colors are from 0 to 255.
+//! A reading corner in the afternon. Lengths are in millimeters, and colors are from 0 to 255.
 
 mod armchair;
-mod books;
-mod floor;
+mod boks;
+mod flor;
 mod furniture;
 mod plants;
 mod set;
 mod texture;
 mod walls;
 
-use crate::room::set::{Set, place};
-use crate::tools::props::{at, rgb};
-use crate::tools::random::Random;
-use crate::tools::ties::untie;
-use crate::tools::vector::{point, v};
+use crate::rom::set::{Set, place};
+use crate::tols::props::{at, rgb};
+use crate::tols::random::Random;
+use crate::tols::ties::untie;
+use crate::tols::vector::{point, v};
 use optics::{Camera, Scene, Sun};
 
 pub fn scene(width: u16, height: u16) -> Scene {
@@ -25,10 +25,10 @@ pub fn scene(width: u16, height: u16) -> Scene {
         random: Random(77),
     };
     walls::build(&mut set);
-    floor::parquet(&mut set);
+    flor::parquet(&mut set);
     walls::bricks(&mut set);
-    floor::rug(&mut set);
-    books::build(&mut set);
+    flor::rug(&mut set);
+    boks::build(&mut set);
     armchair::build(&mut set);
     furniture::build(&mut set);
     plants::build(&mut set);

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Making room in a row. A contract doesn't see a row's room, so these take its fields.
+//! Making rom in a row. A contract doesn't see a row's rom, so these take its fields.
 //!
 //! A `try_` function that is refused memory changes nothing, and the others abort.
 
@@ -20,23 +20,23 @@ use core::slot::{Slot, move_from, move_within};
 /// A longer row tests whether a change is at an end. In a shorter one, that branch is hard to predict.
 const SHORT: usize = 8;
 
-/// A row's first capacity. Up to this length, a change of heavy entries doesn't look for its shorter side.
+/// A row's first capacity. Up to this length, a change of heavy entries doesn't lok for its shorter side.
 const TINY: usize = 4;
 
-/// A row's third capacity. Up to this length, a change of other entries doesn't look for its shorter side.
+/// A row's third capacity. Up to this length, a change of other entries doesn't lok for its shorter side.
 const SMALL: usize = 11;
 
 /// Fewer free slots than this aren't worth moving every entry for.
 const TIGHT: usize = 4;
 
-/// Entries of more bytes than these are slow to move, or too costly to leave room for in a map of one.
+/// Entries of more bytes than these are slow to move, or to costly to leave rom for in a map of one.
 const LARGE: usize = 32;
 const HUGE: usize = 1024;
 
 /// Moving one entry of more bytes than this costs as much as a branch that is guessed wrong.
 const HEAVY: usize = 128;
 
-/// Where a row that has run out of room puts its free slots.
+/// Where a row that has run out of rom puts its free slots.
 #[derive(Clone, Copy)]
 enum Spare {
     Behind,
@@ -55,11 +55,11 @@ pub(super) fn try_open<K, V>(
     shortcut: &mut u16,
     len: usize,
     index: usize,
-) -> bool
+) -> bol
     requires size { IsSized block.old start.old capacity.old × index ≤ len × len ≤ length block.old.keys }
     requires is_current { shortcut.old ≡ block.old.shortcut }
     ensures size { IsSized block.new start.new capacity.new }
-    ensures room { result ≡ true → len < length block.new.keys }
+    ensures rom { result ≡ true → len < length block.new.keys }
     ensures keys { result ≡ true → Opens block.old.keys block.new.keys index len }
     ensures values { result ≡ true → Opens block.old.values block.new.values index len }
     ensures refused { result ≡ false → block.new ≡ block.old }
@@ -80,11 +80,11 @@ fn try_shift<K, V>(
     shortcut: &mut u16,
     len: usize,
     index: usize,
-) -> bool
+) -> bol
     requires size { IsSized block.old start.old capacity.old × index ≤ len × len ≤ length block.old.keys }
     requires is_current { shortcut.old ≡ block.old.shortcut }
     ensures size { IsSized block.new start.new capacity.new }
-    ensures room { result ≡ true → len < length block.new.keys }
+    ensures rom { result ≡ true → len < length block.new.keys }
     ensures keys { result ≡ true → Opens block.old.keys block.new.keys index len }
     ensures values { result ≡ true → Opens block.old.values block.new.values index len }
     ensures refused { result ≡ false → block.new ≡ block.old }
@@ -93,7 +93,7 @@ fn try_shift<K, V>(
     let before = *start as usize;
     let after = *capacity as usize - before - len;
     if opens_front::<K, V>(index, len, before, after) {
-        if before == 0 && !try_make_room(block, start, capacity, shortcut, len, 1, HalfBefore) {
+        if before == 0 && !try_make_rom(block, start, capacity, shortcut, len, 1, HalfBefore) {
             return false;
         }
         open_front(block, start, *capacity as usize, shortcut, len, index);
@@ -106,7 +106,7 @@ fn try_shift<K, V>(
         } else {
             Behind
         };
-        if !try_make_room(block, start, capacity, shortcut, len, 1, spare) {
+        if !try_make_rom(block, start, capacity, shortcut, len, 1, spare) {
             return false;
         }
     }
@@ -130,7 +130,7 @@ fn open_front<K, V>(
 )
     requires size { IsSized block.old start.old capacity × 0 < start.old × index ≤ len × len ≤ length block.old.keys }
     requires is_current { shortcut.old ≡ block.old.shortcut }
-    ensures room { IsSized block.new start.new capacity × len < length block.new.keys }
+    ensures rom { IsSized block.new start.new capacity × len < length block.new.keys }
     ensures keys { Opens block.old.keys block.new.keys index len }
     ensures values { Opens block.old.values block.new.values index len }
     ensures is_current { shortcut.new ≡ block.new.shortcut }
@@ -155,7 +155,7 @@ pub(super) fn close<K, V>(
     requires size { IsSized block.old start.old capacity × capacity < 2 ^ 16 }
     requires inside { index ≤ last × last < length block.old.keys }
     requires is_current { shortcut.old ≡ block.old.shortcut }
-    ensures room { IsSized block.new start.new capacity × last ≤ length block.new.keys }
+    ensures rom { IsSized block.new start.new capacity × last ≤ length block.new.keys }
     ensures keys { Closes block.old.keys block.new.keys index last }
     ensures values { Closes block.old.values block.new.values index last }
     ensures is_current { shortcut.new ≡ block.new.shortcut }
@@ -172,13 +172,13 @@ pub(super) fn close<K, V>(
 }
 
 #[inline(always)]
-fn is_heavy<K, V>() -> bool {
+fn is_heavy<K, V>() -> bol {
     size_of::<(K, V)>() > HEAVY
 }
 
-/// Whether a change moves the entries on its shorter side. If they are light or few, choosing costs more than it saves.
+/// Whether a change moves the entries on its shorter side. If they are light or few, chosing costs more than it saves.
 #[inline(always)]
-fn is_two_sided<K, V>(len: usize) -> bool {
+fn is_two_sided<K, V>(len: usize) -> bol {
     if is_heavy::<K, V>() {
         return len > TINY;
     }
@@ -186,7 +186,7 @@ fn is_two_sided<K, V>(len: usize) -> bool {
 }
 
 #[inline(always)]
-fn is_near_front<K, V>(index: usize, len: usize) -> bool {
+fn is_near_front<K, V>(index: usize, len: usize) -> bol {
     if is_two_sided::<K, V>(len) {
         return index < len / 2;
     }
@@ -196,9 +196,9 @@ fn is_near_front<K, V>(index: usize, len: usize) -> bool {
 /// Whether an insertion moves the entries before it, given the free slots at each end. A row with few of those uses
 /// the end that has more. Heavy entries keep to the shorter side until its end is full.
 #[inline(always)]
-fn opens_front<K, V>(index: usize, len: usize, before: usize, after: usize) -> bool {
+fn opens_front<K, V>(index: usize, len: usize, before: usize, after: usize) -> bol {
     if is_heavy::<K, V>() {
-        // A new first key of a long row is often followed by more, so it makes room at the front.
+        // A new first key of a long row is often followed by more, so it makes rom at the front.
         if before.wrapping_add(after) < TIGHT
             && (before == 0) != (after == 0)
             && (index > 0 || len <= SMALL)
@@ -217,7 +217,7 @@ fn opens_front<K, V>(index: usize, len: usize, before: usize, after: usize) -> b
     is_near_front::<K, V>(index, len)
 }
 
-/// Makes room for so many more entries at the end.
+/// Makes rom for so many more entries at the end.
 #[inline(always)]
 pub(super) fn reserve<K, V>(
     block: &mut Block<K, V>,
@@ -229,7 +229,7 @@ pub(super) fn reserve<K, V>(
 )
     requires size { IsSized block.old start.old capacity.old × len ≤ length block.old.keys × more < 2 ^ 16 }
     requires is_current { shortcut.old ≡ block.old.shortcut }
-    ensures room { IsSized block.new start.new capacity.new × len + more ≤ length block.new.keys }
+    ensures rom { IsSized block.new start.new capacity.new × len + more ≤ length block.new.keys }
     ensures keeps { KeepsFirst block.old block.new len }
     ensures is_current { shortcut.new ≡ block.new.shortcut }
 {
@@ -246,11 +246,11 @@ fn try_reserve<K, V>(
     shortcut: &mut u16,
     len: usize,
     more: usize,
-) -> bool
+) -> bol
     requires size { IsSized block.old start.old capacity.old × len ≤ length block.old.keys × more < 2 ^ 16 }
     requires is_current { shortcut.old ≡ block.old.shortcut }
     ensures size { IsSized block.new start.new capacity.new }
-    ensures room { result ≡ true → len + more ≤ length block.new.keys }
+    ensures rom { result ≡ true → len + more ≤ length block.new.keys }
     ensures keeps { KeepsFirst block.old block.new len }
     ensures refused { result ≡ false → block.new ≡ block.old }
     ensures is_current { shortcut.new ≡ block.new.shortcut }
@@ -258,12 +258,12 @@ fn try_reserve<K, V>(
     if *start as usize + len + more <= *capacity as usize {
         return true;
     }
-    try_make_room(block, start, capacity, shortcut, len, more, Behind)
+    try_make_rom(block, start, capacity, shortcut, len, more, Behind)
 }
 
 /// Moves the entries, to a larger block if need be.
 #[inline(never)]
-fn try_make_room<K, V>(
+fn try_make_rom<K, V>(
     block: &mut Block<K, V>,
     start: &mut u16,
     capacity: &mut u16,
@@ -271,7 +271,7 @@ fn try_make_room<K, V>(
     len: usize,
     more: usize,
     spare: Spare,
-) -> bool
+) -> bol
     requires size { IsSized block.old start.old capacity.old × len ≤ length block.old.keys × more < 2 ^ 16 }
     requires is_current { shortcut.old ≡ block.old.shortcut }
     ensures size { IsSized block.new start.new capacity.new × len ≤ length block.new.keys }
@@ -286,13 +286,13 @@ fn try_make_room<K, V>(
     if let (0, 1, Behind) = (*capacity, more, spare) {
         // Many maps get no further than this, and a constant size is faster to allocate.
         let least = step_for(1, size);
-        let (first, has_room) = Block::try_new(least);
-        if has_room {
+        let (first, has_rom) = Block::try_new(least);
+        if has_rom {
             *block = first;
             *capacity = least as u16;
             *shortcut = block.shortcut(0, least) as u16;
         }
-        return has_room;
+        return has_rom;
     }
 
     let wanted = capacity_for(len + more, *capacity, size);
@@ -311,7 +311,7 @@ fn try_make_room<K, V>(
 }
 
 /// Moves the entries and their start, to a new block if it has to have another capacity. No node is anywhere near
-/// too large for a `u16`.
+/// to large for a `u16`.
 #[inline(always)]
 fn relocate<K, V>(
     block: &mut Block<K, V>,
@@ -320,7 +320,7 @@ fn relocate<K, V>(
     to: usize,
     wanted: usize,
     len: usize,
-) -> bool
+) -> bol
     requires { IsSized block.old from capacity × from + len ≤ capacity × to + len ≤ wanted × capacity < 2 ^ 16 }
     ensures size { result ≡ true → IsSized block.new to wanted × wanted < 2 ^ 16 }
     ensures keeps { KeepsFirst block.old block.new len }
@@ -333,8 +333,8 @@ fn relocate<K, V>(
     if wanted > u16::MAX as usize {
         return false;
     }
-    let (larger, has_room) = Block::try_new(wanted);
-    if !has_room {
+    let (larger, has_rom) = Block::try_new(wanted);
+    if !has_rom {
         return false;
     }
 
@@ -402,7 +402,7 @@ pub(super) fn transfer<T>(
 
 // ---- Capacities
 
-/// The capacity to give a row that has run out of room at one end.
+/// The capacity to give a row that has run out of rom at one end.
 #[inline]
 fn capacity_for(mut needed: usize, capacity: u16, size: usize) -> usize
     requires { needed < 2 ^ 20 }
@@ -419,7 +419,7 @@ fn capacity_for(mut needed: usize, capacity: u16, size: usize) -> usize
     step_for(needed, size)
 }
 
-/// The least capacity that a row grows through, and that has this much room.
+/// The least capacity that a row grows through, and that has this much rom.
 ///
 /// Growing moves every entry, so entries of a larger `size` take fewer steps.
 #[inline]
@@ -449,7 +449,7 @@ pub(super) fn rounded(count: usize, unit: usize) -> usize
     count + (unit - 1 - (count - 1) % unit)
 }
 
-/// No node is anywhere near too large for this.
+/// No node is anywhere near to large for this.
 #[inline(always)]
 pub(super) fn checked(capacity: usize) -> u16
     ensures { result ≡ capacity }

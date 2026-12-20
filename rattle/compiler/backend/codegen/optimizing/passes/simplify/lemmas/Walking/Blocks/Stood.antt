@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The running walk of a block, where the names that memory took are not fixed yet: the steps of
--- Stood, and of Stands.
+-- The running walk of a block, where the names that memory tok are not fixed yet: the steps of
+-- Stod, and of Stands.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from Rattle.mid.specs.Graph use Line, call, plain
 from Rattle.mid.types use Inst, Operand
 from Rattle.simplify.specs.Walk.Between use
-    Ready, Setting, SourceOk, Stood, join_of, order_in, parent_in, parent_raw, source_of
+    Ready, Setting, SourceOk, Stod, join_of, order_in, parent_in, parent_raw, source_of
 from Rattle.simplify_theory.specs.Uses use All
 from Rattle.walk_theory.specs.Defined use Before, block_lines
 from Rattle.walk_theory.specs.Facts use
@@ -39,62 +39,62 @@ take_snoc {A} (y ∷ ys) (suc k) x e =
     rw n (ap (λ (l : List A). y ∷ l) (take_snoc ys k x e))
 
 mod _ (S : Setting) (L : Log) (given : List ℕ) (b : ℕ) (done out : List Line) (local : List Fact)
-    (R : Stood S L given b done out local) where
-  pub Stood-Line : (x : Inst) (fs gs : List Fact) (ys : List Line)
+    (R : Stod S L given b done out local) where
+  pub Stod-Line : (x : Inst) (fs gs : List Fact) (ys : List Line)
       → ((T : Tree) → T.parent ≡ parent_in S → Grows T L → All (Visible T b local) fs)
       → Rule fs x ys gs
       → All (SourceClear [ plain x ]) local
       → All (TargetClear ys) local
-      → Stood S L given b (done ++ [ plain x ]) (out ++ ys) (gs ++ local)
-  Stood-Line x fs gs ys seen rule source target T p H N e' e =
+      → Stod S L given b (done ++ [ plain x ]) (out ++ ys) (gs ++ local)
+  Stod-Line x fs gs ys seen rule source target T p H N e' e =
       went_Line T b (source_of S) e' e (T.entry b) done out local (R T p H N e' e) x fs gs ys
         (seen T p H) rule source target
 
-  pub Stood-Adds : (fs gs : List Fact) (ys : List Line)
+  pub Stod-Adds : (fs gs : List Fact) (ys : List Line)
       → ((T : Tree) → T.parent ≡ parent_in S → Grows T L → All (Visible T b local) fs)
       → Adds fs ys gs
       → All (TargetClear ys) local
-      → Stood S L given b done (out ++ ys) (gs ++ local)
-  Stood-Adds fs gs ys seen adds target T p H N e' e =
+      → Stod S L given b done (out ++ ys) (gs ++ local)
+  Stod-Adds fs gs ys seen adds target T p H N e' e =
       went_Adds T b (source_of S) e' e (T.entry b) done out local (R T p H N e' e) fs gs ys
         (seen T p H) adds target
 
-  pub Stood-forgets :
-      (kept : List Fact) → All (λ f. f ∈ local) kept → Stood S L given b done out kept
-  Stood-forgets kept sub T p H N e' e =
+  pub Stod-forgets :
+      (kept : List Fact) → All (λ f. f ∈ local) kept → Stod S L given b done out kept
+  Stod-forgets kept sub T p H N e' e =
       went_forgets T b (source_of S) e' e (T.entry b) done out local (R T p H N e' e) kept sub
 
-  pub Stood-takes :
-      (n : ℕ) → All (NameFree n) local → Stood S L (n ∷ given) b done out (current n ∷ local)
-  Stood-takes n free T p H N e' e =
+  pub Stod-takes :
+      (n : ℕ) → All (NameFree n) local → Stod S L (n ∷ given) b done out (current n ∷ local)
+  Stod-takes n free T p H N e' e =
       went_takes T b (source_of S) e' e (T.entry b) done out local (R T p H N.1 e' e) n N.0 free
 
-  pub Stood-store : (x y : Inst) (fs gs kept : List Fact) (n : ℕ)
+  pub Stod-store : (x y : Inst) (fs gs kept : List Fact) (n : ℕ)
       → ((T : Tree) → T.parent ≡ parent_in S → Grows T L → All (Visible T b local) fs)
       → Writes fs x y n gs
       → All (λ f. f ∈ local) kept
       → All Stable kept
       → All (NameFree n) kept
-      → Stood S L (n ∷ given) b (done ++ [ plain x ]) (out ++ [ plain y ]) (current n ∷ gs ++ kept)
-  Stood-store x y fs gs kept n seen wrote sub stable free T p H N e' e =
+      → Stod S L (n ∷ given) b (done ++ [ plain x ]) (out ++ [ plain y ]) (current n ∷ gs ++ kept)
+  Stod-store x y fs gs kept n seen wrote sub stable free T p H N e' e =
       went_store T b (source_of S) e' e (T.entry b) done out local (R T p H N.1 e' e) x y fs gs kept
         n N.0 (seen T p H) wrote sub stable free
 
-  pub Stood-call : (g : ℕ) (args args' : List Operand) (rs : List ℕ) (fs : List Fact)
+  pub Stod-call : (g : ℕ) (args args' : List Operand) (rs : List ℕ) (fs : List Fact)
       → ((T : Tree) → T.parent ≡ parent_in S → Grows T L → All (Visible T b local) fs)
       → Passes fs args args'
       → All Stable local
       → All (SourceClear [ call g args rs ]) local
       → All (TargetClear [ call g args' rs ]) local
-      → Stood S L given b
+      → Stod S L given b
           (done ++ [ call g args rs ])
           (out ++ [ call g args' rs ])
           (map (λ r. same r (Operand.Reg record { id = r })) rs ++ local)
-  Stood-call g args args' rs fs seen passes stable source target T p H N e' e =
+  Stod-call g args args' rs fs seen passes stable source target T p H N e' e =
       went_call T b (source_of S) e' e (T.entry b) done out local (R T p H N e' e) g args args' rs
         fs (seen T p H) passes stable source target
 
--- what a line of the source writes stood nowhere before it
+-- what a line of the source writes stod nowhere before it
 mod _ (S : Setting) (ready : Ready S) (b k : ℕ) (inside : b ∈ order_in S) (x : Line)
     (at : get_elem? (block_lines (source_of S) b) k ≡ some x) where
   pub not-before : (d : ℕ)

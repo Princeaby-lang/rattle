@@ -4,7 +4,7 @@ module
 
 public import X86.Virt.Vmx.Apic
 
-/-! Faults, task switches and shutdown in VMX non-root operation.
+/-! Faults, task switches and shutdown in VMX non-rot operation.
 SDM 3C 28.2, 28.4, 28.5 and 30.2. -/
 
 @[expose] public section
@@ -41,11 +41,11 @@ def afterStep (during : ExitContext) : Sem VmxGuest := do
   let r ← regs
   let steps := g.vmcs.has .monitorTrap
   let notified := during.event.any (r.notifiedBy ·.1) && r.virt.injected.isNone
-  let traps ← if notified then anyBoolIf steps else pure steps
+  let traps ← if notified then anyBolIf steps else pure steps
   pure { (← g.owedFor during) with mtfExit := traps }
 
 /-- Whether an IRET that is cut short let NMIs in again. -/
-def unblocked (during : ExitContext) : Sem Bool := do
+def unblocked (during : ExitContext) : Sem Bol := do
   if g.vmcs.iretKeepsBlocking || during.event.isSome then usualBit false
   else pure ((← startRegs).nmiBlocked && !(← regs).nmiBlocked)
 
@@ -61,7 +61,7 @@ def exceptionInfo : Exception → Sem (Option (Bits 64))
     modifyRegs e.report
     pure none
 
-def catches (event : EventWord) : Bool :=
+def catches (event : EventWord) : Bol :=
   let matched := (event >>> 32) &&& g.vmcs.get pageFaultMask == g.vmcs.get pageFaultMatch
   (g.vmcs.get exceptionBitmap).bit event.vector.toNat ==
     (event.vector != VectorOf.pageFault || matched)
@@ -86,7 +86,7 @@ def exitIfCaught (during : ExitContext) (e : Exception) : Sem Unit := do
   let event ← eventWord .hardwareException (.exception e)
   when (g.catches event) do
     let inner := r.cr4.fred && during.event.isSome && e.exceptionClass != .doubleFault
-    let marks ← if inner && during.event.any (r.notifiedBy ·.1) then anyBool else pure inner
+    let marks ← if inner && during.event.any (r.notifiedBy ·.1) then anyBol else pure inner
     g.exit
       { VmxExit.plain VmxExit.exception with
         qualification := ← exceptionInfo e, details := ← asPushed (.exception e)
@@ -114,12 +114,12 @@ def exitOnAccess (during : ExitContext) (x : VmxExit) : Sem Unit := do
 
 /-- The manual does not settle user interrupts or addresses beyond the tables, and a shadow stack
 may have been left busy. SDM 3C 28.5.8.1. -/
-def converts (during : ExitContext) (f : NestedFault) : Sem Bool := do
+def converts (during : ExitContext) (f : NestedFault) : Sem Bol := do
   let able := g.vmcs.has .eptViolationVe && (← regs).cr0.pe && during.event.isNone
   if !able then pure false
   else if (← loadPhysical 32 ((g.vmcs.get veInformation).toNat + 4)) != 0#32 then pure false
   else if f.suppressVe == some true then showsIf .suppressIgnored f.target.purpose.isTable
-  else if f.suppressVe.isNone || during.userInterrupt || f.target.access.isShadow then anyBool
+  else if f.suppressVe.isNone || during.userInterrupt || f.target.access.isShadow then anyBol
   else pure true
 
 /-- SDM 3C Table 28-23. -/
@@ -166,15 +166,15 @@ def mayHaveLocked (during : ExitContext) (type : Nat) : Sem ExitContext :=
 def onApicAccess (during : ExitContext) (x : GuestAccess) : Sem Unit := do
   let type ← accessType during x
   let offset ← if type <ᵇ 10 then pure (Bits.ofNat 12 x.address) else anyBits 12
-  let apart ← if during.userInterrupt then anyBool else pure false
-  let info := Bits.ofBool 1 apart ++ Bits.ofNat 4 type ++ offset
+  let apart ← if during.userInterrupt then anyBol else pure false
+  let info := Bits.ofBol 1 apart ++ Bits.ofNat 4 type ++ offset
   g.exitOnAccess (← mayHaveLocked during type) (.qualified VmxExit.apicAccess (Bits.zext 64 info))
 
 def timeoutExit (during : ExitContext) : Sem VmxExit := do
   let info := ((← usuallyZero 64).setBit 0 (← shows .timeoutLosesGuest)).setBit 12
     (← g.unblocked during)
   pure { VmxExit.qualified VmxExit.instructionTimeout info with
-    details := [(guestRflags, withResumeFlag (← regs).rflags (← anyBool))] }
+    details := [(guestRflags, withResumeFlag (← regs).rflags (← anyBol))] }
 
 def onTimeout (during : ExitContext) : Sem Unit := do
   let untold ← showsIf .timeoutLosesEvent during.event.isSome

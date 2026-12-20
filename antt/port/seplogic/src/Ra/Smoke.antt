@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- seplogic.Ra.Smoke — smoke test for the RA modules at CONCRETE carriers
-from collections.BooleanAlgebra use
-    Bool-boolean_algebra_laws, GeneralizedBooleanAlgebra-Laws, Laws, sdiff_of
-use collections.BooleanAlgebra.GeneralizedBooleanAlgebra
-use collections.BooleanAlgebra.Laws as BooleanAlgebraLaws
+from collections.BoleanAlgebra use
+    Bol-bolean_algebra_laws, GeneralizedBoleanAlgebra-Laws, Laws, sdiff_of
+use collections.BoleanAlgebra.GeneralizedBoleanAlgebra
+use collections.BoleanAlgebra.Laws as BoleanAlgebraLaws
 use collections.BoundedOrder.OrderBot
 from collections.Disjoint use Disjoint, Disjoint-iff
 from collections.Finset use
@@ -44,14 +44,14 @@ from seplogic.Ra.Share use IsAtomless, OpDef-iff, mem-op_iff, not-OpDef_self, sp
 use seplogic.Ra.TreeShare
 from seplogic.Ra.TreeShare use
     BinTree, PosShare, Share-op, TreeShare, TreeShare-discrete, bot, compl, full_share, himp, inf,
-    inst_boolean_algebra, inst_generalized_boolean_algebra, inst_is_atomless, inst_lattice, leaf,
+    inst_bolean_algebra, inst_generalized_bolean_algebra, inst_is_atomless, inst_lattice, leaf,
     left, left_half, left_op_right, lt, node, right, right_half, sdiff, sup, top, top_left,
     top_right
 use seplogic.Ra.TreeShare.BinTree
 use seplogic.Ra.TreeShare.PosShare
 from seplogic.Ra.Ura use IsUra, Ura, eq-ucore_of_mem-core, one-le, to_ra, ucore, ucore-one
-use std.Bool
-from std.Bool use Bool, Bool-set, So, decide, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
+use std.Bol
+from std.Bol use Bol, Bol-set, So, decide, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
 from std.HLevel use Unit-prop, hedberg, prop→set, ⊥_prop
 from std.HProp use HProp, HProp-set
 from std.Logic use inl, inr, ite, ∥∥₁_elim, ◌↔◌, ◌≢◌
@@ -138,14 +138,14 @@ smoke_ucore_ag n = sym (
 
 abbrev smoke_a' : ℕ → Type 0
 smoke_a' zero = ℕ
-smoke_a' (suc k) = Bool
+smoke_a' (suc k) = Bol
 
 abbrev smoke_a : Fin two → Type 0
 smoke_a i = smoke_a' i.0
 
 pub op_a' : (k : ℕ) → smoke_a' k → smoke_a' k → Part {0, 0} (smoke_a' k)
 op_a' zero = Ag.op ℕ_set
-op_a' (suc k) = Ag.op Bool-set
+op_a' (suc k) = Ag.op Bol-set
 
 abbrev op_a : (i : Fin two) → smoke_a i → smoke_a i → Part (smoke_a i)
 op_a i = op_a' i.0
@@ -153,7 +153,7 @@ op_a i = op_a' i.0
 pcs_a' : (k : ℕ) → IsPcs (smoke_a' k) (op_a' k)
 unfolding op_a'
 pcs_a' zero = (Ag.inst_ra ℕ_set).is_pcs
-pcs_a' (suc k) = (Ag.inst_ra Bool-set).is_pcs
+pcs_a' (suc k) = (Ag.inst_ra Bol-set).is_pcs
 
 pcs_a : (i : Fin two) → IsPcs (smoke_a i) (op_a i)
 pcs_a i = pcs_a' i.0
@@ -531,12 +531,12 @@ not_mem01_2 m =
 abbrev auth : C
 auth = ISumOpt.restrict ℕ_discrete ｛ zero ، one ｝ λ (i : ℕ). NatAdd.of i
 
-pub smoke_isumopt_lookup :
-    (ISumOpt.lookup auth one ≡ some (NatAdd.of one)) × (ISumOpt.lookup auth two ≡ none)
-smoke_isumopt_lookup =
-    (ISumOpt.lookup-restrict ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). NatAdd.of i) one
+pub smoke_isumopt_lokup :
+    (ISumOpt.lokup auth one ≡ some (NatAdd.of one)) × (ISumOpt.lokup auth two ≡ none)
+smoke_isumopt_lokup =
+    (ISumOpt.lokup-restrict ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). NatAdd.of i) one
         ∙ ite_yes (decidable_mem ℕ_discrete one ｛ zero ، one ｝) mem01_1 (some (NatAdd.of one)) none,
-      ISumOpt.lookup-restrict ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). NatAdd.of i) two
+      ISumOpt.lokup-restrict ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). NatAdd.of i) two
         ∙ ite_no (decidable_mem ℕ_discrete two ｛ zero ، one ｝) not_mem01_2 (some (NatAdd.of two))
             none)
   where
@@ -616,25 +616,25 @@ smoke_isumopt_excl_taken h =
     at1 :
         OpDef
           (Opt.op (op_x one))
-          (ISumOpt.lookup {A = λ (i : ℕ). Unit}
+          (ISumOpt.lokup {A = λ (i : ℕ). Unit}
             (ISumOpt.single {A = λ (i : ℕ). Unit} ℕ_discrete one (some u))
             one)
-          (ISumOpt.lookup {A = λ (i : ℕ). Unit} excl one)
+          (ISumOpt.lokup {A = λ (i : ℕ). Unit} excl one)
     at1 =
         (ISumOpt.OpDef-iff ℕ_discrete op_x
             (ISumOpt.single {A = λ (i : ℕ). Unit} ℕ_discrete one (some u)) excl).0
           h one
 
-    at1' : OpDef (Opt.op (op_x one)) (some u) (ISumOpt.lookup {A = λ (i : ℕ). Unit} excl one)
+    at1' : OpDef (Opt.op (op_x one)) (some u) (ISumOpt.lokup {A = λ (i : ℕ). Unit} excl one)
     at1' =
         subst
           (λ (x : Option Unit).
-            OpDef (Opt.op (op_x one)) x (ISumOpt.lookup {A = λ (i : ℕ). Unit} excl one))
-          (ISumOpt.lookup-single_self (λ (i : ℕ). Unit) ℕ_discrete one (some u)) at1
+            OpDef (Opt.op (op_x one)) x (ISumOpt.lokup {A = λ (i : ℕ). Unit} excl one))
+          (ISumOpt.lokup-single_self (λ (i : ℕ). Unit) ℕ_discrete one (some u)) at1
 
-    lk : Path (Option Unit) (ISumOpt.lookup {A = λ (i : ℕ). Unit} excl one) (some u)
+    lk : Path (Option Unit) (ISumOpt.lokup {A = λ (i : ℕ). Unit} excl one) (some u)
     lk =
-        ISumOpt.lookup-restrict {A = λ (i : ℕ). Unit} ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). u) one
+        ISumOpt.lokup-restrict {A = λ (i : ℕ). Unit} ℕ_discrete ｛ zero ، one ｝ (λ (i : ℕ). u) one
         ∙ ite_yes (decidable_mem ℕ_discrete one ｛ zero ، one ｝) mem01_1
       where
         ite_yes : {P : Type 0} (d : Dec P) → P → Path (Option Unit) (ite d (some u) none) (some u)
@@ -803,11 +803,11 @@ smoke_excl_on-LocalUpd =
 
 pub smoke_excl_on-le :
     le
-      (excl_on-op Bool ℕ_discrete)
+      (excl_on-op Bol ℕ_discrete)
       (ISumOpt.single ℕ_discrete zero (some true))
       (ISumOpt.restrict ℕ_discrete ｛ zero ｝ λ (i : ℕ). true)
 smoke_excl_on-le =
-    (excl_on-le_iff Bool-set ℕ_discrete ｛ zero ｝ (λ (i : ℕ). true) zero true).1
+    (excl_on-le_iff Bol-set ℕ_discrete ｛ zero ｝ (λ (i : ℕ). true) zero true).1
       (mem-singleton_self zero, refl)
 
 abbrev ｛◌،◌،◌｝ : ℕ → ℕ → ℕ → Finset ℕ
@@ -861,11 +861,11 @@ smoke_LocalUpd-restrict_consume =
             (NatAdd.LocalUpd-cancel {a = i + one} {k = one} (le-add_left one i))))
       λ i hs hi. ite_no' (d01 i) hi (NatAdd.of i) (NatAdd.of (i + one))
 
-abbrev op_b : (i : ℕ) → Bool → Bool → Part Bool
-op_b i = Excl.op {A = Bool}
+abbrev op_b : (i : ℕ) → Bol → Bol → Part Bol
+op_b i = Excl.op {A = Bol}
 
-𝓟B : (i : ℕ) → IsPcs Bool (op_b i)
-𝓟B i = (Excl.inst_ra Bool-set).is_pcs
+𝓟B : (i : ℕ) → IsPcs Bol (op_b i)
+𝓟B i = (Excl.inst_ra Bol-set).is_pcs
 
 decide_yes : {P : Type 0} (d : Dec P) → P → decide d ≡ true
 unfolding decide
@@ -889,8 +889,8 @@ smoke_LocalUpd-restrict-restrict =
       sub01_012 {φ = λ (i : ℕ). false} {φ' = λ (i : ℕ). decide (d01 i)} {ψ = λ (i : ℕ). false}
       {ψ' = λ (i : ℕ). true}
       (λ i hi.
-        subst⁻¹ (λ (x : Bool). LocalUpd (op_b i) false false x true) (decide_yes (d01 i) hi)
-          (Excl.LocalUpd-replace {A = Bool} false true))
+        subst⁻¹ (λ (x : Bol). LocalUpd (op_b i) false false x true) (decide_yes (d01 i) hi)
+          (Excl.LocalUpd-replace {A = Bol} false true))
       λ i hs hi. decide_no (d01 i) hi
 
 -- `pending` composes with nothing; shots compose iff equal; the order is equality; once shot, the value cannot change (a second copy of the shot is a frame that fits before
@@ -954,30 +954,30 @@ smoke_oneshot_no_update {a} {b} h hup = h (sym (
             (Opt.OpDef-some-some_iff ◌·ˢ◌ {a = shot a} {b = shot a}).1
               ((OneShot.OpDef-shot_iff ℕ_set {a = a} {b = a}).1 refl))))))
 
-pub 𝓖ᵇ : GeneralizedBooleanAlgebra-Laws Bool Bool.le Bool.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false
-𝓖ᵇ = BooleanAlgebraLaws.to_generalized_boolean_algebra Bool-boolean_algebra_laws
+pub 𝓖ᵇ : GeneralizedBoleanAlgebra-Laws Bol Bol.le Bol.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false
+𝓖ᵇ = BoleanAlgebraLaws.to_generalized_bolean_algebra Bol-bolean_algebra_laws
 
--- `s ·? t` in Share Bool
-abbrev ◌·ᵇ◌ : Bool → Bool → Part Bool
-s ·ᵇ t = Share.op Bool.le Bool.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ s t
+-- `s ·? t` in Share Bol
+abbrev ◌·ᵇ◌ : Bol → Bol → Part Bol
+s ·ᵇ t = Share.op Bol.le Bol.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ s t
 
 infixl 70 ◌·ᵇ◌
-pub smoke_ura_share_Bool : IsUra Bool ◌·ᵇ◌ false
-smoke_ura_share_Bool = Share.inst_ura Bool.le Bool.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ
+pub smoke_ura_share_Bol : IsUra Bol ◌·ᵇ◌ false
+smoke_ura_share_Bol = Share.inst_ura Bol.le Bol.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ
 
-pub smoke_share_bool_compose : true ·ᵇ false ≡ Part.some true
-smoke_share_bool_compose = (eq-some_iff {o = true ·ᵇ false}).1 (
-    (mem-op_iff Bool.le Bool.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ {s = true} {t = false}
+pub smoke_share_bol_compose : true ·ᵇ false ≡ Part.some true
+smoke_share_bol_compose = (eq-some_iff {o = true ·ᵇ false}).1 (
+    (mem-op_iff Bol.le Bol.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ {s = true} {t = false}
         {u = true}).1
-      ((Disjoint-iff Bool.le Bool.lt ◌&&◌ false
+      ((Disjoint-iff Bol.le Bol.lt ◌&&◌ false
             (Laws.to_semilattice_inf 𝓖ᵇ.is_distrib_lattice.is_lattice)
-            (GeneralizedBooleanAlgebra.Laws-to_order_bot 𝓖ᵇ) {a = true} {b = false}).1
+            (GeneralizedBoleanAlgebra.Laws-to_order_bot 𝓖ᵇ) {a = true} {b = false}).1
           refl,
         refl))
 
-pub smoke_share_bool_exclusive : ¬ OpDef ◌·ᵇ◌ true true
-smoke_share_bool_exclusive =
-    not-OpDef_self Bool.le Bool.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ {s = true} true≢false
+pub smoke_share_bol_exclusive : ¬ OpDef ◌·ᵇ◌ true true
+smoke_share_bol_exclusive =
+    not-OpDef_self Bol.le Bol.lt ◌||◌ ◌&&◌ (sdiff_of ◌&&◌ not) false 𝓖ᵇ {s = true} true≢false
 
 by_yes : {P : Type 0} (d : Dec P) → So (decide d) → P
 unfolding decide
@@ -1014,7 +1014,7 @@ Rᵗ = right_half
 𝓘ᵗ = Laws.to_semilattice_inf inst_lattice
 
 𝓑ᵗ : OrderBot.Laws TreeShare TreeShare.le bot
-𝓑ᵗ = GeneralizedBooleanAlgebra.Laws-to_order_bot inst_generalized_boolean_algebra
+𝓑ᵗ = GeneralizedBoleanAlgebra.Laws-to_order_bot inst_generalized_bolean_algebra
 
 -- Disjoint as a decided meet (`collections`' disjoint_iff at TreeShare's lattice)
 disj : (s t : TreeShare) → inf s t ≡ ⊥ᵗ → Disjoint TreeShare.le ⊥ᵗ s t
@@ -1023,8 +1023,8 @@ disj s t e = (Disjoint-iff TreeShare.le lt inf bot 𝓘ᵗ 𝓑ᵗ {a = s} {b = 
 undisj : (s t : TreeShare) → Disjoint TreeShare.le ⊥ᵗ s t → inf s t ≡ ⊥ᵗ
 undisj s t d = (Disjoint-iff TreeShare.le lt inf bot 𝓘ᵗ 𝓑ᵗ {a = s} {b = t}).0 d
 
-pub smoke_treeshare_BooleanAlgebra : Laws TreeShare TreeShare.le lt sup inf compl sdiff himp top bot
-smoke_treeshare_BooleanAlgebra = inst_boolean_algebra
+pub smoke_treeshare_BoleanAlgebra : Laws TreeShare TreeShare.le lt sup inf compl sdiff himp top bot
+smoke_treeshare_BoleanAlgebra = inst_bolean_algebra
 
 pub smoke_treeshare_IsAtomless : IsAtomless lt bot
 smoke_treeshare_IsAtomless = inst_is_atomless
@@ -1032,7 +1032,7 @@ smoke_treeshare_IsAtomless = inst_is_atomless
 pub smoke_ura_share_treeshare : IsUra TreeShare ◌·ᵗ◌ ⊥ᵗ
 unfolding Share-op
 smoke_ura_share_treeshare =
-    Share.inst_ura TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra
+    Share.inst_ura TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra
 
 abbrev t₀₀ : BinTree
 t₀₀ = node (node (leaf true) (leaf false)) (leaf false)
@@ -1056,7 +1056,7 @@ smoke_treeshare_halves =
 pub smoke_treeshare_half_self : ¬ OpDef ◌·ᵗ◌ Lᵗ Lᵗ
 unfolding ◌≟◌ Share-op decide
 smoke_treeshare_half_self =
-    not-OpDef_self TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra {s = Lᵗ}
+    not-OpDef_self TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra {s = Lᵗ}
       (by_no (Lᵗ ≟ ⊥ᵗ) refl)
 
 pub smoke_treeshare_top_halves : (left ⊤ᵗ ≡ Lᵗ) × (right ⊤ᵗ ≡ Rᵗ)
@@ -1079,7 +1079,7 @@ smoke_treeshare_quarters_compose =
 pub smoke_treeshare_quarter_half : OpDef ◌·ᵗ◌ q₀₀ Rᵗ
 unfolding ◌≟◌ q₀₀ Share-op
 smoke_treeshare_quarter_half =
-    (OpDef-iff TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra {s = q₀₀}
+    (OpDef-iff TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra {s = q₀₀}
         {t = Rᵗ}).1
       (disj q₀₀ Rᵗ (by_yes (inf q₀₀ Rᵗ ≟ ⊥ᵗ) refl))
 
@@ -1093,7 +1093,7 @@ pub smoke_treeshare_split :
     ∥ ((s₁ : TreeShare) × (s₂ : TreeShare) × (s₁ ≢ ⊥ᵗ) × (s₂ ≢ ⊥ᵗ) × (Lᵗ ∈ s₁ ·ᵗ s₂)) ∥₁
 unfolding ◌≟◌ Share-op decide
 smoke_treeshare_split =
-    split TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra inst_is_atomless
+    split TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra inst_is_atomless
       {s = Lᵗ} (by_no (Lᵗ ≟ ⊥ᵗ) refl)
 
 pub rh : PosShare
@@ -1107,7 +1107,7 @@ pub smoke_PosShare_half_whole : ¬ OpDef PosShare.op (PosShare.left rh) rh
 unfolding rh
 smoke_PosShare_half_whole h = by_no (inf (left Rᵗ) Rᵗ ≟ ⊥ᵗ) refl (
     undisj (left Rᵗ) Rᵗ (
-      (Share.PosShare.OpDef-iff TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra
+      (Share.PosShare.OpDef-iff TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra
           (PosShare.left rh) rh).0
         h))
 
@@ -1117,7 +1117,7 @@ smoke_PosShare_half_whole h = by_no (inf (left Rᵗ) Rᵗ ≟ ⊥ᵗ) refl (
 abbrev Wbⁿ : Type 0
 Wbⁿ = Wb ℕ
 
-abbrev mk : ℕ → Option ℕ → Bool → Wbⁿ
+abbrev mk : ℕ → Option ℕ → Bol → Wbⁿ
 mk f g w = Wb.mk f g w
 
 abbrev ◌·ʷ◌ : Wbⁿ → Wbⁿ → Part Wbⁿ
@@ -1190,7 +1190,7 @@ pub smoke_cell_le :
 smoke_cell_le =
     (Wb.cell_le_iff ℕ_set {q = PosShare.left full_share} {q' = full_share} {f = three} {f' = three}
         {g = some five} {g' = some five} {w = false} {w' = true}).1
-      (inst_boolean_algebra.le-top (left ⊤ᵗ), refl, refl, λ e. refl, λ e. absurd (left≢full e))
+      (inst_bolean_algebra.le-top (left ⊤ᵗ), refl, refl, λ e. refl, λ e. absurd (left≢full e))
 
 pub smoke_cell_not-le :
     ¬ le ◌·ᶜ◌ (full_share, mk three (some five) false) (full_share, mk three (some five) true)
@@ -1201,7 +1201,7 @@ smoke_cell_not-le h = false≢true (
       refl)
 
 pub smoke_cell_full_exact :
-    {Val : Type 0} (Vset : IsSet Val) {f : Val} {g g' : Option Val} {w wA : Bool}
+    {Val : Type 0} (Vset : IsSet Val) {f : Val} {g g' : Option Val} {w wA : Bol}
     → le (Cell-op (Wb.op Vset)) (full_share, Wb.mk f g w) (full_share, Wb.mk f g' wA)
     → (Path (Option Val) g g') × (w ≡ wA)
 smoke_cell_full_exact {Val} Vset {f} {g} {g'} {w} {wA} h = (parts.2, parts.4 refl)
@@ -1225,7 +1225,7 @@ pub smoke_cell_half_lower : {Val : Type 0} (Vset : IsSet Val) {f : Val} {g : Opt
 smoke_cell_half_lower {Val} Vset {f} {g} =
     (Wb.cell_le_iff Vset {q = PosShare.left full_share} {q' = full_share} {f = f} {f' = f} {g = g}
         {g' = g} {w = false} {w' = true}).1
-      (inst_boolean_algebra.le-top (left ⊤ᵗ), refl, refl, λ e. refl, λ e. absurd (left≢full e))
+      (inst_bolean_algebra.le-top (left ⊤ᵗ), refl, refl, λ e. refl, λ e. absurd (left≢full e))
 
 mod _ {Val : Type 0} (Vset : IsSet Val) (f : Val) (g : Option Val) (q d : PosShare)
     (hd : full_share ∈ PosShare.op q d) where
@@ -1298,9 +1298,9 @@ smoke_iprod_large_index =
 -- regions whose keys and indices are in Type 0 and whose write-mode cells hold propositions, in Type 1
 pub smoke_region_large_payload :
     IsUra
-      (Carrier (λ (k : Bool). ℕ) λ (k : Bool). Wb HProp)
-      (Carrier.op (λ (k : Bool). ℕ) λ (k : Bool). Wb.op HProp-set)
-      (Carrier.one (λ (k : Bool). ℕ) λ (k : Bool). Wb (HProp {0}))
+      (Carrier (λ (k : Bol). ℕ) λ (k : Bol). Wb HProp)
+      (Carrier.op (λ (k : Bol). ℕ) λ (k : Bol). Wb.op HProp-set)
+      (Carrier.one (λ (k : Bol). ℕ) λ (k : Bol). Wb (HProp {0}))
 smoke_region_large_payload =
-    Carrier.inst_ura (λ (k : Bool). ℕ) (λ (k : Bool). Wb.op HProp-set)
-      λ (k : Bool). Wb.inst_ra HProp-set
+    Carrier.inst_ura (λ (k : Bol). ℕ) (λ (k : Bol). Wb.op HProp-set)
+      λ (k : Bol). Wb.inst_ra HProp-set

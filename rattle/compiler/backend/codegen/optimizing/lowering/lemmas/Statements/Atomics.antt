@@ -17,7 +17,7 @@ from Rattle.mir.types use operator-BinaryOp as BinaryOp, operator-Mode as Mode, 
 from Rattle.o3_graph.specs.Meaning use size_of
 from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Changing use Applies, OnIntegers
 from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Layouts use
-    IsAtomic, is_atomic, of_bool, of_int, of_non_null, of_pointer
+    IsAtomic, is_atomic, of_bol, of_int, of_non_null, of_pointer
 from Rattle.o3_tracking.specs.Numbers use IsResult
 from Rattle.o3_words.specs.Lemmas.Integers use
     Kind, as_i16, as_i32, as_i64, as_i8, as_u16, as_u32, as_u64, as_u8, int_for, type_for
@@ -36,13 +36,13 @@ from RattleIntegers.Integer use ℤ
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Operators use binary_value, int_binary
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl, to_bits-lt
+from RattleLanguage.Profs.Value use eqb_IntTy_refl, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use Target, x86_64
 from RattleLanguage.Types use Concrete, concrete_type, scalar
 from RattleLanguage.Value use Value, width
 from native.Nat use mod-eq_of_lt
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Option use Option, some, some as Some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -92,7 +92,7 @@ has_width ty kind context is_x86 is_kind layout found =
         → concrete context ty ≡ some own
         → IsAtomic own it
         → it.size ≡ size_of (as_int kind).width
-    by_type is_own of_bool = rw (some_is (is_kind _ is_own refl))
+    by_type is_own of_bol = rw (some_is (is_kind _ is_own refl))
     by_type is_own (of_int int narrow) =
         int_has_width int kind (is_kind _ is_own (is_covered (of_int int narrow)))
     by_type is_own of_pointer = rw (some_is (is_kind _ is_own refl))
@@ -160,11 +160,11 @@ pub applies : (operator : BinaryOp) (ty : Mir.Ty) (kind : Scalar) (context : Con
     → (own : Concrete) (layout : Layout) → concrete context ty ≡ some own
     → IsAtomic own layout
     → Applies (binary_op_of operator) (operate kind operator) own
-applies operator _ _ _ _ is_kind _ _ is_own of_bool =
+applies operator _ _ _ _ is_kind _ _ is_own of_bol =
     rw (some_is (is_kind _ is_own refl)) λ a b c found.
       let result =
-        subst (IsResult _ _) (ap (λ it. bind it λ flag. some (Value.bool flag)) found)
-          (Operators.on_bools operator a b) in
+        subst (IsResult _ _) (ap (λ it. bind it λ flag. some (Value.bol flag)) found)
+          (Operators.on_bols operator a b) in
       grind_qf only result.1
 applies operator _ kind _ retried is_kind _ _ is_own (of_int int narrow) =
     on_integers operator int kind retried (is_kind _ is_own (is_covered (of_int int narrow)))

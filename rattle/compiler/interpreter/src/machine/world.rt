@@ -57,15 +57,15 @@ pub(crate) struct World {
     pub(crate) streams: Streams,
     statics: HashMap<ItemId, Pointer>,
     /// Whether the run computes a value, so that its statics are lazy and its addresses hidden.
-    pub(crate) is_computing: bool,
+    pub(crate) is_computing: bol,
     /// The type of the last `[value; 0]` that was computed, if its value pointed to a temporary.
     pub(crate) omits_temporary: Option<Concrete>,
     /// The blocks with no bytes that the computation made. A pointer to one can't be followed.
     empty_blocks: HashSet<BlockId>,
     pub(crate) cell_type: Option<ItemId>,
-    pub(crate) may_read_cells: bool,
+    pub(crate) may_read_cells: bol,
     thread_locals: Vec<OwnCopy>,
-    is_unreliable: bool,
+    is_unreliable: bol,
     pub(crate) system_calls: Vec<String>,
 }
 
@@ -92,7 +92,7 @@ impl World {
     }
 
     /// Whether the platform does less than it is asked this time.
-    pub(crate) fn falls_short(&mut self, one_in: usize) -> bool
+    pub(crate) fn falls_short(&mut self, one_in: usize) -> bol
         requires { 0 < one_in }
         ensures { self.new.streams ≡ self.old.streams }
     {
@@ -129,7 +129,7 @@ impl World {
     }
 
     /// Whether any part of it points to bytes that aren't a static's.
-    pub(crate) fn points_to_temporary(&self, whole: &Value) -> bool {
+    pub(crate) fn points_to_temporary(&self, whole: &Value) -> bol {
         let mut pending = vec![whole];
         while let Some(value) = pending.pop() {
             match value {
@@ -152,14 +152,14 @@ impl World {
         false
     }
 
-    fn is_temporary(&self, provenance: Provenance) -> bool {
+    fn is_temporary(&self, provenance: Provenance) -> bol {
         let Provenance::Block(block) = provenance else {
             return false;
         };
         self.memory.lazy.id_of(block).is_none() && !self.empty_blocks.contains(&block)
     }
 
-    fn record_plain(&mut self, pointer: Pointer, size: u64, writes: bool) -> Result<(), Fault> {
+    fn record_plain(&mut self, pointer: Pointer, size: u64, writes: bol) -> Result<(), Fault> {
         if size > 0 {
             let location = Location::new(pointer, size)?;
             self.history.record_access(
@@ -285,7 +285,7 @@ impl World {
         let block = self
             .memory
             .allocate(BlockKind::Static, size, align, &mut self.choices)
-            .ok_or(Outcome::NoRoomForStatic(id))?;
+            .ok_or(Outcome::NoRomForStatic(id))?;
         let earlier = self.statics.insert(id, block.pointer());
         Ok(require(earlier.is_none(), Fault::DuplicateStatic(id))?)
     }
@@ -297,7 +297,7 @@ impl World {
         self.statics.get(&id).copied().ok_or(Fault::UnknownItem(id))
     }
 
-    /// The thread's copy, which is made if it has none yet. Gives `None` if there is no room.
+    /// The thread's copy, which is made if it has none yet. Gives `None` if there is no rom.
     pub(crate) fn find_thread_local(
         &mut self,
         id: ItemId,

@@ -10,10 +10,10 @@ from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Coroutine use append
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Statement, Ty, abort, arm, assign, block, bulk, call, exit, label,
-    loop, otherwise, read_constant, return, skip, store, switch, unreachable, vector, with_storage,
+    lop, otherwise, read_constant, return, skip, store, switch, unreachable, vector, with_storage,
     ◌⨾◌
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -22,7 +22,7 @@ from std.Path use ◌≡◌
 pub data Point : Type 0 where
   -- A body inside this many `with_storage`s, with the points that its end and its exits lead to.
   start_of : (storages : ℕ) → Body → (next : Point) (exits : (depth : ℕ) → Point) → Point
-  again : (loop_start : Point) → Point
+  again : (lop_start : Point) → Point
   nowhere : Point  -- past the end of the function
 
 abbrev pub push : (innermost : Point) (outer : ℕ → Point) → ℕ → Point
@@ -30,9 +30,9 @@ push innermost _ zero = innermost
 push _ outer (suc depth) = outer depth
 
 abbrev pub top_of : (storages : ℕ) (repeated : Body) (next : Point) (exits : ℕ → Point) → Point
-top_of n repeated next exits = again (start_of n (loop repeated ⨾ skip) next exits)
+top_of n repeated next exits = again (start_of n (lop repeated ⨾ skip) next exits)
 
-abbrev pub is_straight : Statement → Bool
+abbrev pub is_straight : Statement → Bol
 is_straight (assign _ _) = true
 is_straight (store _ _) = true
 is_straight (vector _ _) = true
@@ -42,7 +42,7 @@ is_straight (read_constant _ _ _ _) = true
 is_straight (label _) = true
 is_straight _ = false
 
-abbrev pub ends_function : Statement → Bool
+abbrev pub ends_function : Statement → Bol
 ends_function (return _) = true
 ends_function (abort _) = true
 ends_function unreachable = true
@@ -73,7 +73,7 @@ pub data IsAt (n : ℕ) (next : Point) (exits : ℕ → Point) : Body → Point 
   at_exit : (depth : ℕ) (rest : Body) → IsAt n next exits (exit depth ⨾ rest) (exits depth)
 
 -- A new body does what the source does from a point. It is inside `n` storages, and its own end and
--- exits lead to `fall` and `blocks`. It runs only code that was inside `n` storages too.
+-- exits lead to `fall` and `blocks`. It runs only code that was inside `n` storages to.
 pub data Implements : (n : ℕ) (fall : Point) (blocks : ℕ → Point) → Point → Body → Type 0 where
   falls : {n : ℕ} {fall : Point} {blocks : ℕ → Point} → Implements n fall blocks fall skip
   jumps : {n : ℕ} {fall : Point} {blocks : ℕ → Point} (depth : ℕ)
@@ -122,13 +122,13 @@ pub data Implements : (n : ℕ) (fall : Point) (blocks : ℕ → Point) → Poin
           → get_elem? arms i ≡ some old
           → Implements n fall blocks (start_of n old next exits) new)
       → Implements n fall blocks (start_of n (it ⨾ skip) next exits) new
-  loops : {n : ℕ} {fall next : Point} {blocks exits : ℕ → Point} {old new : Body}
+  lops : {n : ℕ} {fall next : Point} {blocks exits : ℕ → Point} {old new : Body}
       → Implements n
           (top_of n old next exits)
           (push (top_of n old next exits) blocks)
           (start_of n old (top_of n old next exits) (push (top_of n old next exits) exits))
           new
-      → Implements n fall blocks (start_of n (loop old ⨾ skip) next exits) (loop new ⨾ skip)
+      → Implements n fall blocks (start_of n (lop old ⨾ skip) next exits) (lop new ⨾ skip)
   allocates :
       {n : ℕ} {fall next : Point} {blocks exits : ℕ → Point} {old new : Body} (pointer : Local)
       (ty : Ty)

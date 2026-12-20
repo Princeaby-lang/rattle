@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas for `compile`, and what its contract gives the refinement proof.
+-- Lemmas for `compile`, and what its contract gives the refinement prof.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use
@@ -47,9 +47,9 @@ from RattleLanguage.Target use x86_64
 from RattleLemmas.Quantifiers use All
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_front
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_elem? as slice_get, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 use std.Option as Maybe
@@ -189,7 +189,7 @@ mod _ (plan : Plan) where
   scalar_is_closed (Mir.Ty.int Mir.i128) has = long_is_closed _ has
   scalar_is_closed (Mir.Ty.int _) _ = tt
   scalar_is_closed Mir.Ty.unit _ = tt
-  scalar_is_closed Mir.Ty.bool _ = tt
+  scalar_is_closed Mir.Ty.bol _ = tt
   scalar_is_closed Mir.usize _ = tt
   scalar_is_closed Mir.isize _ = tt
   scalar_is_closed Mir.raw_pointer _ = tt
@@ -209,7 +209,7 @@ mod _ (plan : Plan) where
   shape_is_closed _ none _ is_found = absurd (cc only is_found)
   shape_is_closed term (some shape) is_shape _ = by_kind (plan.shapes.kind shape) refl
     where
-      by_size : (fits : Bool)
+      by_size : (fits : Bol)
           → IsClosedIfCovered
               (cond fits (Frame.fixed_repr (plan.shapes.size shape) shape) (Frame.open_repr term))
       by_size true _ = tt
@@ -316,7 +316,7 @@ mod _ (plan : Plan) where
   covers_signature homes result is_result = (λ lacks. is_covered result (is_result ∙ lacks),
       front_has_reprs plan.f.parameters plan.f.variables plan.spare (has_repr homes))
 
-  pub may_start : {frame : _} (always : Bool)
+  pub may_start : {frame : _} (always : Bol)
       → HasHomes plan frame
       → (always ≡ true
           → (plan.shapes.terms_have_values ≡ true)
@@ -326,9 +326,9 @@ mod _ (plan : Plan) where
       → (result : _) → repr_from result ≡ repr_of plan.shapes plan.f.result
       → (plan.instantiates ≡ false → always ≡ true)
       → (plan.f.generics.parameter_count ≡ 0 → always ≡ true)
-      → plan.room ≤ plan.greatest_depth
+      → plan.rom ≤ plan.greatest_depth
       → MayStart plan
-  may_start always homes has_shapes result is_result unless_instantiated unless_generic has_room =
+  may_start always homes has_shapes result is_result unless_instantiated unless_generic has_rom =
       let has_result : repr_of plan.shapes plan.f.result ≢ Frame.no_repr =
         λ lacks. is_covered result (is_result ∙ lacks) in
       let starts : always ≡ true → AlwaysStarts plan = λ does.
@@ -344,7 +344,7 @@ mod _ (plan : Plan) where
         unless_instantiated = λ same. starts (unless_instantiated same);
         unless_generic = λ same. starts (unless_generic same);
         has_reprs = has_repr homes;
-        has_room = has_room;
+        has_rom = has_rom;
         spares_are_closed = spares_are_closed homes;
       }
 

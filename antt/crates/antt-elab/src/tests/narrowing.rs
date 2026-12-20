@@ -68,7 +68,7 @@ fn a_nest_of_calls_with_inferred_arguments_does_not_double() {
 }
 
 /// A nest against a goal that computes, under a binder that the term itself opens and nothing uses: a `let`, a `λ`, a `where` function beside
-/// it. Bare it took 11,710 steps at depth 20. Under any of the three it took 120,000 at 12 and 1.8 M at 16: twice as much for each level.
+/// it. Bare it tok 11,710 steps at depth 20. Under any of the three it tok 120,000 at 12 and 1.8 M at 16: twice as much for each level.
 #[test]
 fn a_binder_that_nothing_uses_does_not_make_a_nest_dear() {
     let depth = 20;

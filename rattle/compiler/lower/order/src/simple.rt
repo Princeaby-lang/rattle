@@ -4,7 +4,7 @@
 //! Lays out the simple types that one type holds.
 
 use crate::Orders;
-use crate::sorting::{Field, looks_smaller};
+use crate::sorting::{Field, loks_smaller};
 use crate::third_party::field_order::sorting::{Start, sort};
 use base::ItemId;
 use layout::{ItemMap, Layout, Types};
@@ -12,11 +12,11 @@ use limits::CompilationConfig;
 use mir::{Declaration, Generics, List, Repr, Term, TermBuf, TypeDefinition, VariantBuf};
 use std::collections::HashSet;
 use types::{
-    Definition, FloatTy, Footprint, Head, IntTy, Item, ItemKind, Items, Origin, Scalar, Table, Ty,
+    Definition, FloatTy, Fotprint, Head, IntTy, Item, ItemKind, Items, Origin, Scalar, Table, Ty,
     Variant,
 };
 
-/// Those of one crate's view that have been met, which are good until an item changes. Their
+/// Those of one crate's view that have been met, which are god until an item changes. Their
 /// declarations here say only what their layouts need.
 #[derive(Drop)]
 pub struct SimpleTypes {
@@ -38,7 +38,7 @@ struct Draft {
 #[derive(Clone, Copy)]
 struct LaidOut {
     layout: Layout,
-    has_tag_in_front: bool,
+    has_tag_in_front: bol,
 }
 
 impl SimpleTypes {
@@ -51,7 +51,7 @@ impl SimpleTypes {
 
     /// Adds each type after those that it holds. Without `sees_private`, a type of the same crate
     /// counts only if its layout is a promise.
-    pub(crate) fn add_held(&mut self, items: &Items, outer: &Item, sees_private: bool) {
+    pub(crate) fn add_held(&mut self, items: &Items, outer: &Item, sees_private: bol) {
         let mut left = Vec::new();
         push_held(outer, &mut left);
         while let Some((id, is_ready)) = left.pop() {
@@ -66,9 +66,9 @@ impl SimpleTypes {
 
                 if is_ready {
                     self.add(item, definition);
-                } else if let Some(footprint) = definition.footprint() {
+                } else if let Some(fotprint) = definition.fotprint() {
                     if self.seen.insert(id) {
-                        self.declare_like(id, footprint);
+                        self.declare_like(id, fotprint);
                     }
                 } else if is_seen && self.seen.insert(id) {
                     left.push((id, true));
@@ -80,7 +80,7 @@ impl SimpleTypes {
 
     /// Lowering gives a `char` no niche, so an enum can't count on one. A struct still sorts as if it
     /// had one, which doesn't change its size.
-    fn declare_char(&mut self, has_niche: bool) {
+    fn declare_char(&mut self, has_niche: bol) {
         let valid = if has_niche {
             Some((0, char::MAX as u64))
         } else {
@@ -91,7 +91,7 @@ impl SimpleTypes {
     }
 
     /// Declares a struct of bytes around one niche.
-    fn declare_like(&mut self, id: ItemId, it: Footprint) {
+    fn declare_like(&mut self, id: ItemId, it: Fotprint) {
         let (mut terms, mut fields) = (TermBuf::new(), Vec::new());
         let mut left = it.size;
         if let Some((int, greatest)) = niche_type(it) {
@@ -130,7 +130,7 @@ impl SimpleTypes {
         self.declare(id, &draft, &Orders::new());
     }
 
-    pub(crate) fn footprint_of(&mut self, id: ItemId) -> Option<Footprint> {
+    pub(crate) fn fotprint_of(&mut self, id: ItemId) -> Option<Fotprint> {
         self.declare_char(false);
 
         let mut terms = TermBuf::new();
@@ -139,7 +139,7 @@ impl SimpleTypes {
         if !layout.is_inhabited() || layout.size() > u32::MAX as u64 {
             return None;
         }
-        Some(Footprint {
+        Some(Fotprint {
             size: saturate(layout.size()),
             align: saturate(layout.align()),
             niche_offset: saturate(layout.niche_offset()),
@@ -226,7 +226,7 @@ impl SimpleTypes {
             number = number.saturating_add(1);
         }
         order.append(&mut sort(&visible(variant, &layouts), Start::AtZero));
-        if !looks_smaller(&layouts, &order) {
+        if !loks_smaller(&layouts, &order) {
             return None;
         }
 
@@ -291,7 +291,7 @@ impl SimpleTypes {
             Head::Named(id) => self.named(id, terms)?,
             Head::Scalar(Scalar::Char) => self.named(char_id(), terms)?,
             Head::Scalar(Scalar::Unit) => mir::Ty::Unit,
-            Head::Scalar(Scalar::Bool) => mir::Ty::Bool,
+            Head::Scalar(Scalar::Bol) => mir::Ty::Bol,
             Head::Scalar(Scalar::Int(int)) => mir::Ty::Int(as_wide_as(int)),
             Head::Scalar(Scalar::Float(format) | Scalar::MaybeNan(format)) => match format {
                 FloatTy::Binary32 => mir::Ty::Int(mir::IntTy::U32),
@@ -340,7 +340,7 @@ fn bytes(terms: &mut TermBuf, count: u32) -> mir::Ty {
 }
 
 /// An integer as wide as the niche, and its greatest value.
-fn niche_type(it: Footprint) -> Option<(mir::IntTy, u64)> {
+fn niche_type(it: Fotprint) -> Option<(mir::IntTy, u64)> {
     if it.niche_count == 0 {
         return None;
     }
@@ -354,13 +354,13 @@ fn niche_type(it: Footprint) -> Option<(mir::IntTy, u64)> {
 }
 
 /// Whether other crates may rely on its layout, given the layouts of its fields.
-pub fn is_promised(item: &Item, definition: &Definition) -> bool {
+pub fn is_promised(item: &Item, definition: &Definition) -> bol {
     definition.has_repr()
         || definition.is_transparent()
         || (item.is_public() && shows_all(definition))
 }
 
-pub fn shows_all(definition: &Definition) -> bool {
+pub fn shows_all(definition: &Definition) -> bol {
     for variant in definition.variants() {
         if variant.has_hidden_fields() || variant.fields().iter().any(|it| !it.is_public()) {
             return false;
@@ -369,7 +369,7 @@ pub fn shows_all(definition: &Definition) -> bool {
     true
 }
 
-fn push_held(item: &Item, left: &mut Vec<(ItemId, bool)>) {
+fn push_held(item: &Item, left: &mut Vec<(ItemId, bol)>) {
     let Some(definition) = plain_definition(item) else {
         return;
     };
@@ -453,7 +453,7 @@ fn as_wide_as(int: IntTy) -> mir::IntTy {
     }
 }
 
-fn is_better(one: LaidOut, other: LaidOut) -> bool {
+fn is_better(one: LaidOut, other: LaidOut) -> bol {
     let (a, b) = (one.layout, other.layout);
     a.size() < b.size() || (a.size() == b.size() && a.niche_count() > b.niche_count())
 }

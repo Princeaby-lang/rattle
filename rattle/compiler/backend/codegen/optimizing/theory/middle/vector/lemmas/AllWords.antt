@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop whose rows name only words keeps words in its registers, from turn to turn and from row to
+-- A lop whose rows name only words keeps words in its registers, from turn to turn and from row to
 -- row.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
@@ -13,7 +13,7 @@ from Rattle.simplify_theory.specs.Lemmas.Uses use Same, same_effect
 from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.vector_theory.specs.Turns use
-    Files, Loop, Orderly, Row, Says, Unwritten, Upto, carries, gives, inst_of, loads, skips, stores
+    Files, Lop, Orderly, Row, Says, Unwritten, Upto, carries, gives, inst_of, loads, skips, stores
 from Rattle.walk_theory.specs.Lemmas.Words use line_word
 from Rattle.walk_theory.specs.Walked use Wordy
 from Rattle.wide_run.specs.Run use AreBytes, Mem
@@ -32,7 +32,7 @@ some_id : {a b : ℕ} → some a ≡ some b → a ≡ b
 some_id e = some-injective _ _ e
 
 -- the rows' files: each row's value is a word, where what it reads is
-mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ) (bytes : AreBytes m₀.at)
+mod _ (l : Lop) (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ) (bytes : AreBytes m₀.at)
     (before : (r : ℕ) → F j r < 2 ^ 64) where
   abbrev ρ : Regs
   ρ = F (suc j)
@@ -108,13 +108,13 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ) (bytes : AreByt
         (λ q un. words q (λ e. absurd (none-some e), un)) r
 
 -- each of the listed rows said what it did
-Says-All : (l : Loop) (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ) (xs : List Row)
+Says-All : (l : Lop) (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ) (xs : List Row)
     → ((i : ℕ) (y : Row) → get_elem? xs i ≡ some y → Says l area m₀ F j y)
     → All (Says l area m₀ F j) xs
 Says-All l area m₀ F j [] h = tt
 Says-All l area m₀ F j (x ∷ xs) h = (h 0 x refl, Says-All l area m₀ F j xs λ i y e. h (suc i) y e)
 
-pub All-words : (l : Loop) (area : ℕ) (m₀ : Mem) (F : Files) (k : ℕ)
+pub All-words : (l : Lop) (area : ℕ) (m₀ : Mem) (F : Files) (k : ℕ)
     → Orderly [] l.rows
     → All (λ x. Wordy (plain (inst_of x))) l.rows
     → AreBytes m₀.at

@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- MIR doesn't look at ids: renumbering a call's arguments renumbers its whole tree.
+-- MIR doesn't lok at ids: renumbering a call's arguments renumbers its whole tree.
 
 from Prim.Native.Nat use zero, ℕ, ◌+◌
 from RattleDenotation.Bulk use
     Transfer, bulk_transfer, comparing, finally, loading, storing, transfer_of
 from RattleDenotation.Constants use Held, by_static, by_table, constant_of
 from RattleDenotation.Context use
-    Action, Context, as_bits, as_bool, concrete, have_types, type_layout
+    Action, Context, as_bits, as_bol, concrete, have_types, type_layout
 from RattleDenotation.Denotation use
-    Flow, after_block, after_iteration, after_scope, and_then, by_tries, check_result, choose_nans,
+    Flow, after_block, after_iteration, after_scope, and_then, by_tries, check_result, chose_nans,
     context_of, exiting, finish_with, goes_on, load_constant, normally, of_trait, only_first,
     or_fault, reserving, returned_value, returning, run_action, run_actions, run_arms, run_body,
     run_fetch, run_function, run_rvalue, run_statement, run_transfer, with_terms, write
@@ -28,34 +28,34 @@ from RattleLanguage.Options use bind, find, is_some
 from RattleLanguage.Syntax use
     Arms, BinaryOp, Body, BulkOp, Function, Local, Operand, Ordering, Place, Rvalue, Statement, Ty,
     abort, add, arm, assign, block, bulk, call, compare_bytes, copy_bytes, copy_nonoverlapping,
-    fetch, fill_bytes, intrinsic, local_types, loop, otherwise, read_constant, return, seq, skip,
+    fetch, fill_bytes, intrinsic, local_types, lop, otherwise, read_constant, return, seq, skip,
     store, sub, switch, type_overflow, u8, unreachable, vector, with_storage, with_witness
 from RattleLanguage.Target use Target, big_endian
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use BlockId, Pointer, Value, byte, has_nan, no_provenance, ptr, unit
 from RattleMirOptimizer.BlockIds use KeepsApart, in_invocation, in_pointer, in_value, map_some
-from RattleMirOptimizer.Proofs.BlockIds.Expressions use
-    Acts, bits_stay, bool_stays, callee_depth_stays, depth_stays, evaluate_moves, for_layout,
+from RattleMirOptimizer.Profs.BlockIds.Expressions use
+    Acts, bits_stay, bol_stays, callee_depth_stays, depth_stays, evaluate_moves, for_layout,
     generic_stays, giving, if_typed, laid_out, nan_stays, number_stays, performing, place_moves,
     pointer_moves, reading, reading_all, same_choice, same_operation, same_result, target_stays,
     type_stays, witness_stays
-from RattleMirOptimizer.Proofs.BlockIds.Layouts use read_number_stays
-from RattleMirOptimizer.Proofs.BlockIds.Options use
+from RattleMirOptimizer.Profs.BlockIds.Layouts use read_number_stays
+from RattleMirOptimizer.Profs.BlockIds.Options use
     Alike, Moved, as_is, both_none, both_some, by_test, either_way, element_moves, equal, from_path,
     in_any_case, moved_path, moves_to, same, unmoved, via, ◌>>=◌
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use ForeignCodeIgnoresIds, Renumbers, in_bytes
-from RattleMirOptimizer.Proofs.BlockIds.Trees use
-    either, renumbers_abort, renumbers_bind, renumbers_choose, renumbers_cond, renumbers_fault,
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use ForeignCodeIgnoresIds, Renumbers, in_bytes
+from RattleMirOptimizer.Profs.BlockIds.Trees use
+    either, renumbers_abort, renumbers_bind, renumbers_chose, renumbers_cond, renumbers_fault,
     renumbers_iterate, renumbers_op, renumbers_or_fault, renumbers_pure, renumbers_reserve
-from RattleMirOptimizer.Proofs.BlockIds.Vectors use AllAct, next_action, no_actions, plan_moves
-from RattleMirOptimizer.Proofs.Copying.Calls use after_prologue
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.BlockIds.Vectors use AllAct, next_action, no_actions, plan_moves
+from RattleMirOptimizer.Profs.Copying.Calls use after_prologue
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleTrees.Node use ω
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 use RattleTrees.Tree
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -80,7 +80,7 @@ mod _ (f : BlockId → BlockId) where
   acting both_none = renumbers_fault
   acting (both_some (same_result {a} {b} e)) = renumbers_pure a b e
   acting (both_some (same_choice arity each)) =
-      renumbers_choose arity _ _ λ a b e. renumbers_or_fault (each a b e)
+      renumbers_chose arity _ _ λ a b e. renumbers_or_fault (each a b e)
   acting (both_some (same_operation o k l commutes each)) =
       renumbers_op o (λ a. or_fault (k a)) (λ b. or_fault (l b)) commutes
         λ a. renumbers_or_fault (each a)
@@ -107,7 +107,7 @@ mod _ (f : BlockId → BlockId) where
                     (renumbers_or_fault (equal (read_number_stays f target.endianness size found)))
                     λ n. renumbers_pure _ _ (by_success (eqb n expected) found))
     where
-      by_success : (b : Bool) (found : Bytes)
+      by_success : (b : Bol) (found : Bytes)
           → cond b (inr (in_bytes f found)) (inl (in_bytes f found))
             ≡ either (in_bytes f) (in_bytes f) (cond b (inr found) (inl found))
       by_success true _ = refl
@@ -238,13 +238,13 @@ mod _ (f : BlockId → BlockId) where
           ≡ map_some (in_value f) (cond b (some v) (locals y))) [ true ↦ refl | false ↦ refl ]
 
 mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
-  choosing_nans : {o p : Option Value}
+  chosing_nans : {o p : Option Value}
       → Moved (in_value f) o p
-      → (context : Context) → Renumbers f unmoved (choose_nans o) (choose_nans p)
-  choosing_nans both_none _ = renumbers_pure 0 0 refl
-  choosing_nans (both_some {a} it) context =
+      → (context : Context) → Renumbers f unmoved (chose_nans o) (chose_nans p)
+  chosing_nans both_none _ = renumbers_pure 0 0 refl
+  chosing_nans (both_some {a} it) context =
       renumbers_cond (ap has_nan it.path ∙ nan_stays f apart context a)
-        (renumbers_choose ω Tree.pure Tree.pure λ a b e. renumbers_pure a b e)
+        (renumbers_chose ω Tree.pure Tree.pure λ a b e. renumbers_pure a b e)
         (renumbers_pure 0 0 refl)
 
   mod _ (context : Context) (types : List Ty) (locals : Locals) where
@@ -317,7 +317,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
       p ← via (pointer_moves f v)
       performing f (on_memory (free_stack p layout.size)) tt λ _. moves_to refl
 
-  renumbers_reserve_then : (needed : Bool) {t u : Code Flow} {rest : Locals → Code Flow}
+  renumbers_reserve_then : (needed : Bol) {t u : Code Flow} {rest : Locals → Code Flow}
       → Renumbers f (in_flow f) t u
       → ((locals : Locals) → Renumbers f (in_flow f) (rest locals) (rest (in_locals f locals)))
       → Renumbers f
@@ -338,12 +338,12 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
         rvalue_runs f context.declarations.target rvalue
           (evaluate_moves f apart context locals _ (local_moves f locals) rvalue))
     statement_runs context types (store place source) locals =
-        renumbers_bind _ (choosing_nans (operand_moves context types locals source) context) λ nans.
+        renumbers_bind _ (chosing_nans (operand_moves context types locals source) context) λ nans.
           renumbers_bind _ (acting f (store_moves context types locals place source nans))
             λ _. renumbers_pure _ _ refl
     statement_runs context types (vector x operation) locals =
         renumbers_bind _
-          (choosing_nans
+          (chosing_nans
             (in_any_case (becomes_bytes operation) (operand_moves context types locals)) context)
           λ nans.
             if_alike f
@@ -414,7 +414,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
     statement_runs context types (Statement.cond test on_true on_false) locals =
         renumbers_bind _
           (renumbers_or_fault
-            (◌>>=◌ {l = as_bool} (via (operand_moves context types locals test)) (bool_stays f)))
+            (◌>>=◌ {l = as_bol} (via (operand_moves context types locals test)) (bol_stays f)))
           λ holds.
             renumbers_cond {b = holds} refl (body_runs context types on_true locals)
               (body_runs context types on_false locals)
@@ -426,7 +426,7 @@ mod _ (f : BlockId → BlockId) (apart : KeepsApart f) where
     statement_runs context types (block body) locals =
         renumbers_bind _ (body_runs context types body locals)
           λ flow. renumbers_pure (after_block flow) _ (after_block_moves f flow)
-    statement_runs context types (loop body) locals =
+    statement_runs context types (lop body) locals =
         renumbers_iterate (in_locals f) (in_flow f) _ _
           (λ current.
             renumbers_bind _ (body_runs context types body current)

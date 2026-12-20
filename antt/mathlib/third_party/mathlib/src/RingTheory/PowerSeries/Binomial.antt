@@ -74,7 +74,7 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatCast use cast
   pub from mathlib.Algebra.Module.NatInt.Nat use cast-smul-eq-nsmul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose_symm_add
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose_symm_add
 mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Coeff.Polynomial use coeff-one-add-X-pow
   pub from mathlib.RingTheory.PowerSeries.Basic.Polynomial use
@@ -92,23 +92,23 @@ pub mod PowerSeries where
         ⦃rR : CommRing R⦄ ⦃rR' : BinomialRing R⦄ (A : Type κ) ⦃oneA : One A⦄ ⦃smulRA : SMul R A⦄
         (r : R)
         → A ⟦X⟧
-    binomial_series A r = mk λ n. Ring.choose r n • 𝟙
+    binomial_series A r = mk λ n. Ring.chose r n • 𝟙
 
     mod _ {κ} {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄ ⦃rR' : BinomialRing R⦄ where
       pub binomial_series-coeff : ⦃sA : Semiring A⦄ ⦃smulRA : SMul R A⦄ (r : R) (n : ℕ)
-          → coeff· n (binomial_series A r) ≡ Ring.choose r n • 𝟙
+          → coeff· n (binomial_series A r) ≡ Ring.chose r n • 𝟙
       unfolding binomial_series
-      binomial_series-coeff r n = coeff-mk n λ k. Ring.choose r k • 𝟙
+      binomial_series-coeff r n = coeff-mk n λ k. Ring.chose r k • 𝟙
 
       pub binomial_series-constant_coeff :
           ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ (r : R) → constant_coeff· (binomial_series A r) ≡ 𝟙
       binomial_series-constant_coeff r = rw (← coeff-zero-eq-constant_coeff_apply,
-          binomial_series-coeff, Ring.choose-zero_right' r, pow-zero, one-smul R)
+          binomial_series-coeff, Ring.chose-zero_right' r, pow-zero, one-smul R)
 
       pub binomial_series-add : ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ (r s : R)
           → binomial_series A (r + s) ≡ binomial_series A r * binomial_series A s
       binomial_series-add ⦃algRA⦄ r s = ext λ _.
-          simp (binomial_series-coeff, Ring.add-choose-eq _ (Commute.all r s),
+          simp (binomial_series-coeff, Ring.add-chose-eq _ (Commute.all r s),
               Finset.sum-smul {ι = ℕ × ℕ} {R = R} {M = A} {f = _}, coeff-mul,
               Algebra.mul-smul_comm ⦃algRA = algRA⦄ _, mul-one {M = A} _)
             (Finset.sum_congr refl λ _ _. rw (mul_comm {G = R} _, mul-smul {α = R} {β = A} _))
@@ -119,7 +119,7 @@ pub mod PowerSeries where
           let hright : (𝟙 {α = A ⟦X⟧} + X) ^ d ≡ Polynomial.to_power_series ((𝟙 + 𝐗) ^ d) =
             simp (Polynomial.coe-pow, Polynomial.coe-add, Polynomial.coe-one, Polynomial.coe-X) in
           rw (hright, Polynomial.coeff-coe, binomial_series-coeff, Polynomial.coeff-one-add-X-pow)
-            (grind only (Ring.choose-nat_cast {R = R} _, Nat.cast-smul-eq-nsmul R {M = A} _,
+            (grind only (Ring.chose-nat_cast {R = R} _, Nat.cast-smul-eq-nsmul R {M = A} _,
               nsmul-eq-mul {α = A} _, mul-one {M = A} _))
 
     pub binomial_series-zero {κ} :
@@ -142,29 +142,29 @@ pub mod PowerSeries where
     where
       go : (d n : ℕ)
           → (Int.neg_one_pow (↑ℤ n)).val • coeff· n (inv_one_sub_pow A d).val
-            ≡ Ring.choose (- ↑ℤ d) n • 𝟙
+            ≡ Ring.chose (- ↑ℤ d) n • 𝟙
       go zero zero =
           unfold Int.computes in
           grind only
-            (coeff-one, one-smul ℤ {α = A} _, Ring.choose-zero_right' {R = ℤ} _, pow-zero {M = ℤ} _)
+            (coeff-one, one-smul ℤ {α = A} _, Ring.chose-zero_right' {R = ℤ} _, pow-zero {M = ℤ} _)
       go zero (suc m) =
           unfold Int.computes in
           grind only (coeff-one, smul-zero {M = ℤ} {A = A} _, neg-zero {G = ℤ},
-            Ring.choose-zero-ite ℤ _, zero-smul ℤ {A = A} _)
+            Ring.chose-zero-ite ℤ _, zero-smul ℤ {A = A} _)
       go (suc d) n =
           let e : ↑ℤ (d + 1) + Nat.cast n - 𝟙 ≡ Nat.cast (d + n) =
             rw (Nat.cast-add {R = ℤ} d 1, Nat.cast-add {R = ℤ} d n, Nat.cast-one {R = ℤ})
               (by_ring (reify terms) tt) in
-          let h : Ring.choose (- ↑ℤ (suc d)) n
-              ≡ (Int.neg_one_pow (↑ℤ n)).val * ↑ℤ (Nat.choose (d + n) d) =
-            Ring.choose-neg {R = ℤ} _ n
+          let h : Ring.chose (- ↑ℤ (suc d)) n
+              ≡ (Int.neg_one_pow (↑ℤ n)).val * ↑ℤ (Nat.chose (d + n) d) =
+            Ring.chose-neg {R = ℤ} _ n
             ∙ Units.smul_def {M = ℤ} {α = ℤ} (Int.neg_one_pow (↑ℤ n))
-                (Ring.choose (↑ℤ (d + 1) + Nat.cast n - 𝟙) n)
+                (Ring.chose (↑ℤ (d + 1) + Nat.cast n - 𝟙) n)
             ∙ ap ((Int.neg_one_pow (↑ℤ n)).val •◌) (
-                ap (λ z. Ring.choose z n) e
-                ∙ Ring.choose-nat_cast {R = ℤ} _ _
-                ∙ ap Nat.cast (sym Nat.choose_symm_add)) in
-          ap ((Int.neg_one_pow (↑ℤ n)).val •◌) (coeff-mk n λ k. Nat.cast (Nat.choose (d + k) d))
+                ap (λ z. Ring.chose z n) e
+                ∙ Ring.chose-nat_cast {R = ℤ} _ _
+                ∙ ap Nat.cast (sym Nat.chose_symm_add)) in
+          ap ((Int.neg_one_pow (↑ℤ n)).val •◌) (coeff-mk n λ k. Nat.cast (Nat.chose (d + k) d))
           ∙ zsmul-eq-mul _ _
           ∙ sym (
               zsmul-eq-mul _ _

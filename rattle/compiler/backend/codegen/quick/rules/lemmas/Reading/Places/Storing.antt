@@ -10,7 +10,7 @@ from Rattle.flat_rules.specs.Holding use Stands
 from Rattle.flat_rules.specs.Lemmas.Reading.Finding use is_ready
 from Rattle.flat_rules.specs.Lemmas.Reading.Keeping use IsLike, stands_again
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use
-    aside_is_own, in_block, in_caller, in_room, in_shadow, in_temporary, lent_from
+    aside_is_own, in_block, in_caller, in_rom, in_shadow, in_temporary, lent_from
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use IsReady
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use flat_obeys, same_has_value
 from Rattle.flat_rules.specs.Lemmas.Reading.Objects use
@@ -33,7 +33,7 @@ from Rattle.o3_interface.specs.Held use ◌≼◌
 from Rattle.o3_interface.specs.Lowered use MirState, Points, held_at
 from Rattle.o3_refinement.specs.Lemmas.Stretches use ≼_refl
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use HasStored, IsLive
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Open.Lending use each_is_hidden
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Memory use
     at_following_store, settled_after_store, spares_hidden
@@ -52,8 +52,8 @@ from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use IsWellFormed, is_private, is_real
 from RattleFunction.Operations use IsShared
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use Grows, Slots, with_slot, with_slot_elsewhere, with_slot_here
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use Grows, Slots, with_slot, with_slot_elsewhere, with_slot_here
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.MemoryOp use store
@@ -62,11 +62,11 @@ from RattleLanguage.Value use
     BlockId, Byte, Pointer, Provenance, byte, no_provenance, to_block, uninit
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleMemory.Memory use Block
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
-from std.Bool use cond, false, false≢true, true
+from std.Bol use cond, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,7 +74,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : Bytes}
     (valid : IsWellFormed (setting it.call) now.memory any_bytes)
     (settled : IsSettled it scope known now) where
-  -- Rooms and hidden loans have only such bytes.
+  -- Roms and hidden loans have only such bytes.
   avoids_all_but : (allowed : Allowed) (slots : Slots)
       → AreHidden known.loans
       → ((variable : ℕ) → ¬ (allowed.Variable variable))
@@ -90,8 +90,8 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
   avoids_all_but _ _ hidden variables spared others = record {
     are_known = λ _ _ found. found;
     variables = λ _ _ at _ _. variables at;
-    rooms = λ local _ pointer address (_, is_home) has. spared address (
-        inr (_, lasting_is_aside it _ (settled.rest.is_placed.rooms local pointer is_home).lasts,
+    roms = λ local _ pointer address (_, is_home) has. spared address (
+        inr (_, lasting_is_aside it _ (settled.rest.is_placed.roms local pointer is_home).lasts,
           has));
     lent = λ loan pointer i is_lent inside.
         let is_hidden = each_is_hidden known.loans loan hidden is_lent.0 in
@@ -100,7 +100,7 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
           | in_shadow _ _ source _ ↦ absurd (cc only (rw source.0 at is_hidden))
           | in_caller _ own ↦ inl own.0
           | in_temporary object lasts has ↦ inr (object, kept_is_aside it object lasts.0, has)
-          | in_room object _ lasts has ↦ inr (object, lasting_is_aside it object lasts.2, has)
+          | in_rom object _ lasts has ↦ inr (object, lasting_is_aside it object lasts.2, has)
         ]);
     slots = others;
   }
@@ -112,14 +112,14 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
       → ¬ (in_range second.addresses address ≡ true)
   slots_share_nothing id other part second address (is_slot, also) differs inside within =
       let (listed, _, lies) = settled.rest.slots_are_open id part is_slot in
-      let (is_listed, _, lies_too) = settled.rest.slots_are_open other second also in
+      let (is_listed, _, lies_to) = settled.rest.slots_are_open other second also in
       let has = has_byte_of it part.addresses _ address lies inside in
-      let has_too = has_byte_of it second.addresses _ address lies_too within in
+      let has_to = has_byte_of it second.addresses _ address lies_to within in
       elim (settled.rest.are_nested _ _ listed is_listed) [
         | inl same ↦
             differs (settled.rest.slots_differ other id second part also is_slot (sym same))
-        | inr (inl encloses) ↦ share_nothing it valid _ _ address (inl encloses) has has_too
-        | inr (inr encloses) ↦ share_nothing it valid _ _ address (inl encloses) has_too has
+        | inr (inl encloses) ↦ share_nothing it valid _ _ address (inl encloses) has has_to
+        | inr (inr encloses) ↦ share_nothing it valid _ _ address (inl encloses) has_to has
       ]
 
 mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope) {known : Known}
@@ -178,11 +178,11 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
         subst (λ tables. Describes (this it) (record now { tables = tables }) other)
           written_out.tables is_public
 
-    stood : (own : Byte) (n : ℕ)
+    stod : (own : Byte) (n : ℕ)
         → Shared.Stands (this it) later own n
         → Shared.Stands (this it) now own n
-    stood uninit _ _ = tt
-    stood (byte _ provenance) _ (same, is_public) = (same, was_public provenance is_public)
+    stod uninit _ _ = tt
+    stod (byte _ provenance) _ (same, is_public) = (same, was_public provenance is_public)
 
     mod _ {old new : Regs} {bytes changed : Bytes}
         (changes : Changes it made (behind it none target size) old bytes new changed) where
@@ -226,7 +226,7 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
           (written_out.agrees before changed
               (agrees_after_moves it ready changes_elsewhere (λ _ _ never. absurd never) agrees)
               (λ i inside.
-                (stood (image i) _ (rw (is_low (omega only inside)).1 at (shared.spells i inside)),
+                (stod (image i) _ (rw (is_low (omega only inside)).1 at (shared.spells i inside)),
                   changes.are_bytes agrees.are_bytes _))
               λ _ outside. rw outside,
             has_after_moves it (is_ready it within still also) changes known.locals
@@ -329,8 +329,8 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
               are_scoped = settled.rest.are_scoped;
               slots_differ = λ a b first second found also same.
                   let (old, was, _) = was_there a first found in
-                  let (older, was_too, _) = was_there b second also in
-                  settled.rest.slots_differ a b old older was was_too same;
+                  let (older, was_to, _) = was_there b second also in
+                  settled.rest.slots_differ a b old older was was_to same;
               slots_are_open = λ other found is_there.
                   let (old, was, kept) = was_there other found is_there in
                   rw kept (settled.rest.slots_are_open other old was);
@@ -581,12 +581,12 @@ mod _ (it : Run) (made : Made) (scope : Scope) (from to : Code it) (aim : State 
                   goes = λ is_running.
                       by_dead_store (this it) laid_out pointer shadowed is_gone size align has_bytes
                         callers image next
-                        (is_running ∙ ap (λ top. at_node top callers) (root-node waiting));
+                        (is_running ∙ ap (λ top. at_node top callers) (rot-node waiting));
                 }
                 | some part ↦ λ is_slot. record {
                   goes = λ is_running.
                       let is_at =
-                        is_running ∙ ap (λ top. at_node top callers) (root-node waiting) in
+                        is_running ∙ ap (λ top. at_node top callers) (rot-node waiting) in
                       let is_unreal =
                         unreal it within valid settled hidden pointer size image shadowed part
                           is_slot in

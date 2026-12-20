@@ -22,7 +22,7 @@ struct Fit {
     /// each note has been held to its type
     noted: Binds,
     /// it rests on a reading under binders
-    beneath: bool,
+    beneath: bol,
 }
 
 /// Whether a term of type `its` may stand where `wanted` is, a type over the pattern's unknowns. `read` has the notes so far and the
@@ -75,17 +75,17 @@ impl Settling<'_> {
 
     /// One pass over the open arguments, or over `among` alone: each takes the first given that fits. Whether one has.
     /// The pass over all is skipped if nothing has been solved since the last one.
-    pub fn fills(&mut self, tc: &mut Tc, among: Option<&[Open]>) -> Res<bool> {
+    pub fn fills(&mut self, tc: &mut Tc, among: Option<&[Open]>) -> Res<bol> {
         let again = among.is_none() && self.in_vain.replace(tc.m.moves()) == Some(tc.m.moves());
         Ok(!again && self.fills_each(tc, among, false)?)
     }
 
     /// One more pass, with the late reading on for the givens that it may fit.
-    pub fn fills_late(&mut self, tc: &mut Tc) -> Res<bool> {
+    pub fn fills_late(&mut self, tc: &mut Tc) -> Res<bol> {
         Ok(!self.may_fit_late.is_empty() && self.fills_each(tc, None, true)?)
     }
 
-    fn fills_each(&mut self, tc: &mut Tc, among: Option<&[Open]>, late: bool) -> Res<bool> {
+    fn fills_each(&mut self, tc: &mut Tc, among: Option<&[Open]>, late: bol) -> Res<bol> {
         let all = among.map_or_else(|| self.unfilled(tc), Vec::from);
         if all.is_empty() || self.givens().next().is_none() {
             return Ok(false);
@@ -97,7 +97,7 @@ impl Settling<'_> {
         Ok(any)
     }
 
-    fn fills_one(&mut self, tc: &mut Tc, over: &Pattern, arg: Open, late: bool) -> Res<bool> {
+    fn fills_one(&mut self, tc: &mut Tc, over: &Pattern, arg: Open, late: bol) -> Res<bol> {
         if tc.takes_no_given(arg.var.ty) {
             return Ok(false);
         }
@@ -121,7 +121,7 @@ impl Settling<'_> {
         tc: &mut Tc,
         noted: &Binds,
         taken: &[(Open, usize)],
-        spares: bool,
+        spares: bol,
     ) -> Res {
         let mut others = self.open(tc);
         others.retain(|it| taken.iter().all(|t| t.0.blank != it.blank));
@@ -147,13 +147,13 @@ impl Settling<'_> {
     }
 
     /// Fills the arguments at declared record types. `may_leave`: one that a given fits may stay open all the same.
-    pub fn records(&mut self, tc: &mut Tc, may_leave: bool) -> Res {
+    pub fn records(&mut self, tc: &mut Tc, may_leave: bol) -> Res {
         let all = self.unfilled(tc);
         if all.is_empty() || self.givens().next().is_none() {
             return Ok(());
         }
         let (over, mut best) = (self.pattern(tc), None);
-        self.chooses(tc, (&over, may_leave), &all, Choice::default(), &mut best);
+        self.choses(tc, (&over, may_leave), &all, Choice::default(), &mut best);
         match best {
             Some((it, _)) if !it.taken.is_empty() => {
                 self.takes_givens(tc, &it.fit.noted, &it.taken, false)
@@ -163,14 +163,14 @@ impl Settling<'_> {
     }
 
     /// Goes through the choices for `rest` in the list's order. Whether one has been met that none can better.
-    fn chooses(
+    fn choses(
         &mut self,
         tc: &mut Tc,
-        how: (&Pattern, bool),
+        how: (&Pattern, bol),
         rest: &[Open],
         so_far: Choice,
         best: &mut Best,
-    ) -> bool {
+    ) -> bol {
         tc.m.meter.probe();
         let (cx, over, noted) = (tc.cx, how.0, &so_far.fit.noted);
         let mut rest = rest.iter();
@@ -200,15 +200,15 @@ impl Settling<'_> {
             fit.beneath |= so_far.fit.beneath;
             fit.noted.terms.push((arg.var.key, val));
             let taken = [&so_far.taken[..], &[(arg, g)]].concat();
-            if self.chooses(tc, how, rest.as_slice(), Choice { taken, fit }, best) {
+            if self.choses(tc, how, rest.as_slice(), Choice { taken, fit }, best) {
                 return true;
             }
         }
-        (how.1 || !plainly) && self.chooses(tc, how, rest.as_slice(), so_far, best)
+        (how.1 || !plainly) && self.choses(tc, how, rest.as_slice(), so_far, best)
     }
 
     /// Keeps the better of `it` and the best so far; whether none can better it. A single choice is not ranked, so it costs no search.
-    fn ranks(&mut self, tc: &mut Tc, over: &Pattern, it: Choice, best: &mut Best) -> bool {
+    fn ranks(&mut self, tc: &mut Tc, over: &Pattern, it: Choice, best: &mut Best) -> bol {
         let mut rank = |it: &Choice| match self.applies(tc, over, &it.fit.noted) {
             Some(plainly) => u8::from(!plainly),
             None => 2 + u8::from(it.fit.beneath),
@@ -227,7 +227,7 @@ impl Settling<'_> {
 }
 
 /// Unifies the types. What unification is not forced to, such as a level at its bound, is read off the type that is wanted.
-fn types_meet(tc: &mut Tc, wanted: Val, it: &Opened) -> bool {
+fn types_meet(tc: &mut Tc, wanted: Val, it: &Opened) -> bol {
     tc.unify(None, wanted, it.ty) || {
         let (cx, own, mut told) = (tc.cx, tc.left_open(it.term, it, &[it.ty]), Binds::default());
         let over = tc.pattern_of(&own, it.term);
@@ -241,7 +241,7 @@ fn types_meet(tc: &mut Tc, wanted: Val, it: &Opened) -> bool {
 
 impl Given {
     /// Unification takes no recursive call that waits, so such a term is put in as it stands.
-    fn goes_in(&self, tc: &mut Tc, arg: Open, spares: bool) -> bool {
+    fn goes_in(&self, tc: &mut Tc, arg: Open, spares: bol) -> bol {
         let recurs = !marked(tc, &self.entry, For::Recursion).is_empty();
         let val = tc.fold(self.val);
         let val = tc.eta_short(val).unwrap_or(val);
@@ -251,7 +251,7 @@ impl Given {
 
 /// Solves the argument by the value. `spares`: if unification fails and the value shows a hole from outside, that is no refusal; the value is
 /// put in with no comparison where [`puts`] allows it, else the argument stays open.
-pub fn goes_in(tc: &mut Tc, arg: Open, val: Val, spares: bool) -> bool {
+pub fn goes_in(tc: &mut Tc, arg: Open, val: Val, spares: bol) -> bol {
     tc.unify(Some(arg.var.ty), arg.val, val) || {
         let open = tc.open_blanks(val);
         let outside = |b: &BlankId| tc.open.get(b.0 as usize);
@@ -265,7 +265,7 @@ pub fn goes_in(tc: &mut Tc, arg: Open, val: Val, spares: bool) -> bool {
 }
 
 /// Solves an open blank of the task that is no guard, with no comparison, unless the value shows that blank. Whether it has.
-fn puts(tc: &mut Tc, arg: Open, val: Val) -> bool {
+fn puts(tc: &mut Tc, arg: Open, val: Val) -> bol {
     let own = is_own(tc, arg.blank) && arg.stands != For::Guard;
     let puts =
         own && tc.m.solution(arg.blank).is_none() && !tc.open_blanks(val).contains(&arg.blank);

@@ -6,7 +6,7 @@
 pub mod carrying;
 mod early;
 mod holding;
-mod lookups;
+mod lokups;
 pub mod maps;
 mod optional;
 pub mod shaping;
@@ -42,7 +42,7 @@ use optional::{Optional, attempt};
 use shaping::phis_left;
 use sharing::{order_copies, share_words};
 use threading::thread_jumps;
-use widening::optimize_loops;
+use widening::optimize_lops;
 
 pub fn optimize(
     f: &mut Func,
@@ -73,7 +73,7 @@ fn run_stages(
 {
     first_rounds(f, spare, s, eq)?;
     attempt(Optional::Shape, f, spare, back, s, eq, effort)?;
-    optimize_loops(f, spare, back, s, eq, effort)?;
+    optimize_lops(f, spare, back, s, eq, effort)?;
     let phis = phis_left(&s.unroll, s.went_back);
     walk_last(f, spare, s, phis);
     walk_again(f, spare, s, eq)?;
@@ -116,8 +116,8 @@ fn merge_twins(f: &mut Func, spare: &mut Func, s: &mut Scratch, phis: Phis)
     }
 }
 
-/// Whether the pass stops here, so that its caller can make tables before loops are reshaped.
-fn waits_for_tables(f: &Func, s: &mut Scratch) -> bool
+/// Whether the pass stops here, so that its caller can make tables before lops are reshaped.
+fn waits_for_tables(f: &Func, s: &mut Scratch) -> bol
     ensures { Stays s.old s.new }
 {
     s.found_tables = s.seeks_tables && picks::has_table(f);

@@ -31,10 +31,10 @@ namespace X86.Encode
 open Insn Decode
 
 /-- On AMD, F3 turns LOOPNE into LOOPE and F2 does the reverse. -/
-def loops (x : List Operands) : LoopOp → List Form
-  | .loop => op 0xE2 [] x
-  | .loope => op 0xE1 [] x ++ op 0xE0 [.amd, .mandatory .pF3] x
-  | .loopne => op 0xE0 [] x ++ op 0xE1 [.amd, .mandatory .pF2] x
+def lops (x : List Operands) : LopOp → List Form
+  | .lop => op 0xE2 [] x
+  | .lope => op 0xE1 [] x ++ op 0xE0 [.amd, .mandatory .pF3] x
+  | .lopne => op 0xE0 [] x ++ op 0xE1 [.amd, .mandatory .pF2] x
 
 def branchForms : Branch → List Form
   | .jcc c sz offset =>
@@ -42,7 +42,7 @@ def branchForms : Branch → List Form
     op 0x0F80 [] [branchOpSize sz, cond c, signedFor sz.size offset]
   | .jrcxz asz sz offset =>  -- JRCXZ JCXZ JECXZ
     op 0xE3 [] [addressSize asz, branchOpSize sz, signedFor .b8 offset]
-  | .loop o asz sz offset => loops [addressSize asz, branchOpSize sz, signedFor .b8 offset] o
+  | .lop o asz sz offset => lops [addressSize asz, branchOpSize sz, signedFor .b8 offset] o
   | .jmp sz offset =>
     op 0xEB [] [branchOpSize sz, signedFor .b8 offset] ++
     op 0xE9 [] [branchOpSize sz, signedFor sz.size offset]

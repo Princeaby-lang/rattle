@@ -14,9 +14,9 @@ from RattleFunction.Operations use
     Finds, HasFaulted, IsAtomic, IsRoutine, at_builtin, finds_exposed, finds_thread_local, is_fence,
     is_writable, maps, perform_local, resumed, touched_after
 from RattleFunction.Processor use Access, Cpu, Routine, Setting, plain, program_in, writes
-from RattleFunction.Proofs.Blocks use store_writes
-from RattleFunction.Proofs.Compose use WholeSimulation, functions_compose
-from RattleFunction.Proofs.Moves use may_follow_shared, public_is_shared
+from RattleFunction.Profs.Blocks use store_writes
+from RattleFunction.Profs.Compose use WholeSimulation, functions_compose
+from RattleFunction.Profs.Moves use may_follow_shared, public_is_shared
 from RattleFunction.Simulation use
     InSync, Reaches, State, aborts, arrives, assumes, by_atomic, by_cache, by_finding,
     by_instruction, by_memory, by_routine, by_step, faults, panics, plain_rights
@@ -41,11 +41,11 @@ from RattleMachine.World use access_at, plain_access
 from RattleMemory.Memory use Memory, MemoryChoice
 from RattleMemory.Result use done
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from native.Bool use eqb, ltb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -59,7 +59,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 abbrev last_reserve : Node (Op ⊕ Call) Value Computation
 last_reserve = op (inl (reserve for_tables)) λ _. pure unit
 
-abbrev is_expected : Thread → Bool
+abbrev is_expected : Thread → Bol
 is_expected (at_node (op (inl (on_world (plain (load _ _ _)))) _) _) = true
 is_expected (at_node (op (inl (on_world (plain (store _ _ _ _)))) _) _) = true
 is_expected (at_node (op (inl (on_world (atomic _ _ _ _))) _) _) = true
@@ -119,7 +119,7 @@ mod _ (code : List Instruction) (body : List Value → Computation) (contents : 
   IsLate (at_node (op (inl (on_world (atomic _ _ _ _))) _) _) _ = HasStored
   IsLate (at_node (op (inl (reserve for_tables)) rest) callers) taken =
       (at_node (ret unit) [ pure ] ≡ resumed (rest tt) callers) × taken ≤ 2
-  IsLate (at_node (ret value) [ caller ]) taken = (ret value ≡ root (caller value)) × taken ≤ 3
+  IsLate (at_node (ret value) [ caller ]) taken = (ret value ≡ rot (caller value)) × taken ≤ 3
   IsLate (at_node (ret _) []) _ = Unit
   IsLate _ _ = ⊥
 
@@ -189,7 +189,7 @@ mod _ (code : List Instruction) (body : List Value → Computation) (contents : 
   after_move taken (reserves for_tables _ _) = (λ never. absurd never,
       λ late.
         subst (λ own. (is_expected own ≡ true) × IsLate own (suc taken) × taken ≤ 3) late.0
-          (refl, (sym (root-node (ret unit)), omega only late.1), omega only late.1))
+          (refl, (sym (rot-node (ret unit)), omega only late.1), omega only late.1))
   after_move _ _ = (λ never. absurd never, λ never. absurd never)
 
   late_atomic : {memory : Memory} {thread : Thread} {access : Access} (taken : ℕ)
@@ -353,10 +353,10 @@ mod _ (code : List Instruction) (body : List Value → Computation) (contents : 
         op (inl (reserve for_frame)) λ _. body the_call.arguments in
       no_simulation simulation 5 (first_state code body) simulation.at_start
         (record {
-          expected = ap (λ top. is_expected (at_node top [ pure ])) (root-node first);
+          expected = ap (λ top. is_expected (at_node top [ pure ])) (rot-node first);
           stage =
               inl
-                (subst⁻¹ (λ top. IsEarly (at_node top [ pure ]) 0) (root-node first)
+                (subst⁻¹ (λ top. IsEarly (at_node top [ pure ]) 0) (rot-node first)
                     (refl, expected, early),
                   refl, refl);
           few_steps = omega;
@@ -379,7 +379,7 @@ only_reads _ _ = node fault
 abbrev with_one : Bytes
 with_one = overwrite (range 8192 1) (digits 1 no_provenance) zeros
 
-abbrev touched_by : (is_write : Bool) → List History.Access
+abbrev touched_by : (is_write : Bol) → List History.Access
 touched_by is_write = touched_after (access_at to_value 1 is_write false) []
 
 abbrev IsWrong : List Instruction → (Value → Value → Computation) → Type 1
@@ -390,7 +390,7 @@ never_stores : (code : List Instruction)
     → IsWrong code stores_one
 never_stores code =
     refute code (takes_two stores_one) with_one (touched_by true)
-      (simp root-node ((tt, λ _. refl, refl, refl, (refl, omega)), refl))
+      (simp rot-node ((tt, λ _. refl, refl, refl, (refl, omega)), refl))
 
 -- The right code does meet it.
 stores_it :
@@ -438,7 +438,7 @@ pub inventing_a_store : IsWrong [ read_memory 1 r0 r2, write_memory 1 r0 r2, ret
 inventing_a_store =
     refute [ read_memory 1 r0 r2, write_memory 1 r0 r2, return ] (takes_two only_reads) zeros
       (touched_by false)
-      (simp root-node ((overwrite (range 0 1) (from_offset 8192 zeros) λ _. uninit, λ _. refl, refl,
+      (simp rot-node ((overwrite (range 0 1) (from_offset 8192 zeros) λ _. uninit, λ _. refl, refl,
           refl, (refl, omega)),
         refl))
       (goes_on (refl, inr refl, refl)
@@ -451,6 +451,6 @@ unlocks_early = [ constant r2 0, write_memory 4 r1 r2, constant r2 1, write_memo
 pub storing_after_a_release : IsWrong unlocks_early unlock
 storing_after_a_release =
     refute unlocks_early (takes_two unlock) with_one (touched_by true)
-      (simp root-node ((tt, λ _. refl, refl, refl, refl), refl))
+      (simp rot-node ((tt, λ _. refl, refl, refl, refl), refl))
       (goes_on (refl, inl refl, refl)
         (is_refused (refl, inl refl, refl) (range 8196 4) (refl, refl, refl, refl)))

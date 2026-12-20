@@ -8,19 +8,19 @@ from Rattle.linux.specs.Lemmas.Follows.Calls use entering
 from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Choice use is_sized
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
-    AreWithin, buffer_for, guards_sent, has_room, is_known, is_missing_there, is_polled, is_whole,
+    AreWithin, buffer_for, guards_sent, has_rom, is_known, is_missing_there, is_polled, is_whole,
     kind_for, listed, paired_at, paired_from, split_within
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use is_usable, is_usable_or_empty
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller, filled_is_written, task_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use or_false
 from Rattle.linux.specs.Lemmas.Operands use
     Operand, a_path, filling, is_absent, is_lendable, narrow, operand_at, operands_from, resolved,
-    rooms_of, sending, sent_by, span, updating, wide, word_of
+    roms_of, sending, sent_by, span, updating, wide, word_of
 use RattleCallTable.Linux.External.Signature as Listed
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use all
-from RattleLemmas.Proofs.Tests use both_false
-from RattleLinux.Translation use any_bytes, size_of, size_of_room
+from RattleLemmas.Profs.Tests use both_false
+from RattleLinux.Translation use any_bytes, size_of, size_of_rom
 from RattleLists.Cases use both_true, both_true as and_right, by_test
 from RattleThreads.Machine use entered
 from X86.Base.Bits use toNat
@@ -34,8 +34,8 @@ from X86User.Linux.Mm.Pages use MmState-bufferMustFault
 from X86User.Linux.State use State
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
@@ -49,22 +49,22 @@ buffer_of (filling start extent _ count) = buffer_for AccessKind.write start (si
 buffer_of (updating start extent form count) =
     buffer_for (cond (is_polled form) AccessKind.read AccessKind.write) start (size_of extent count)
 
-abbrev pub must_fault : State → Operand U64 → Bool
+abbrev pub must_fault : State → Operand U64 → Bol
 must_fault kernel (updating start extent form count) =
     MmState-bufferMustFault kernel.mm (buffer_of (updating start extent form count))
     || MmState-bufferMustFault kernel.mm (buffer_for AccessKind.read start (size_of extent count))
 must_fault kernel operand = MmState-bufferMustFault kernel.mm (buffer_of operand)
 
-abbrev is_a_set : Param → Bool
+abbrev is_a_set : Param → Bol
 is_a_set param = elim (listed param) [ Listed.Param.fdSet _ ↦ true | _ ↦ false ]
 
-updates_in_place : (size room : ℕ)
+updates_in_place : (size rom : ℕ)
     → AccessKind.write ≡ cond
-        (is_polled (cond (eqb size 4) (size_of_room room) any_bytes))
+        (is_polled (cond (eqb size 4) (size_of_rom rom) any_bytes))
         AccessKind.read AccessKind.write
 updates_in_place _ _ = grind_qf
 
-and_false : {right : Bool} (left : Bool) → right ≡ false → left && right ≡ false
+and_false : {right : Bol} (left : Bol) → right ≡ false → left && right ≡ false
 and_false _ same = grind_qf only same
 
 own_buffer : (kernel : State) (operand : Operand U64)
@@ -73,12 +73,12 @@ own_buffer : (kernel : State) (operand : Operand U64)
 own_buffer _ (updating _ _ _ _) is_usable = grind_qf only is_usable
 own_buffer _ _ is_usable = is_usable
 
-mod _ (word : ℕ → U64) (given : List U64) (bytes : ℕ → ℕ) (sized_room : ℕ) where
+mod _ (word : ℕ → U64) (given : List U64) (bytes : ℕ → ℕ) (sized_rom : ℕ) where
   abbrev operand_for : (i : ℕ) → Param → Operand U64
-  operand_for i param = operand_at toNat word bytes (argNat given) i (kind_for sized_room param)
+  operand_for i param = operand_at toNat word bytes (argNat given) i (kind_for sized_rom param)
 
   has_buffer : (i : ℕ) (param : Param)
-      → is_known param && (has_room given param && not (is_sized param || is_a_set param)) ≡ true
+      → is_known param && (has_rom given param && not (is_sized param || is_a_set param)) ≡ true
       → Param-buffer given (paired_at word i param).1 param ≡ buffer_of (operand_for i param)
   unfolding Param-truncate Param-buffer Extent-bytes
   has_buffer _ (Param.inArray (Extent.items _ _)) _ = refl
@@ -88,7 +88,7 @@ mod _ (word : ℕ → U64) (given : List U64) (bytes : ℕ → ℕ) (sized_room 
   has_buffer i (Param.perhaps it) known =
       rw (is_whole (word i) it ((both_true _ _ known).0)) at (has_buffer i it (grind_qf only known))
   has_buffer i (Param.inout (Extent.fixed size)) _ =
-      ap (λ kind. buffer_for kind (word i) size) (updates_in_place size sized_room)
+      ap (λ kind. buffer_for kind (word i) size) (updates_in_place size sized_rom)
   has_buffer i (Param.inout (Extent.items index size)) known =
       let same : argNat given index * size ≡ 128 = grind_qf only known in
       ap (buffer_for AccessKind.write (word i)) same
@@ -112,78 +112,78 @@ mod _ (word : ℕ → U64) (given : List U64) (bytes : ℕ → ℕ) (sized_room 
   reads_set : (kernel : State) (i : ℕ) (param : Param)
       → is_a_set param ≡ true
       → is_known param ≡ true
-      → has_room given param ≡ true
+      → has_rom given param ≡ true
       → must_fault kernel (operand_for i param) ≡ false
       → MmState-bufferMustFault kernel.mm (Param-buffer given (paired_at word i param).1 param)
         ≡ false
   unfolding Param-truncate Param-buffer
-  reads_set kernel i (Param.fdSet index) _ _ room is_usable =
-      let same : (argNat given index + 63) / 64 * 8 ≡ 128 = grind_qf only room in
+  reads_set kernel i (Param.fdSet index) _ _ rom is_usable =
+      let same : (argNat given index + 63) / 64 * 8 ≡ 128 = grind_qf only rom in
       let faults = λ (kind : AccessKind) (size : ℕ).
         MmState-bufferMustFault kernel.mm (buffer_for kind (word i) size) in
       ap (faults AccessKind.read) same
       ∙ (both_false (faults AccessKind.write 128) (faults AccessKind.read 128) is_usable).1
-  reads_set kernel i (Param.checked _ it) is_set known room is_usable =
-      reads_set kernel i it is_set known room is_usable
-  reads_set kernel i (Param.optional it) is_set known room is_usable =
+  reads_set kernel i (Param.checked _ it) is_set known rom is_usable =
+      reads_set kernel i it is_set known rom is_usable
+  reads_set kernel i (Param.optional it) is_set known rom is_usable =
       rw (is_whole (word i) it known) at
-        (reads_set kernel i it is_set ((both_true _ _ known).0) room is_usable)
-  reads_set kernel i (Param.perhaps it) is_set known room is_usable =
+        (reads_set kernel i it is_set ((both_true _ _ known).0) rom is_usable)
+  reads_set kernel i (Param.perhaps it) is_set known rom is_usable =
       rw (is_whole (word i) it known) at
-        (reads_set kernel i it is_set ((both_true _ _ known).0) room is_usable)
+        (reads_set kernel i it is_set ((both_true _ _ known).0) rom is_usable)
   reads_set _ _ (Param.inArray (Extent.items _ _)) never _ _ _ = absurd (false≢true never)
   reads_set _ _ (Param.inout (Extent.fixed _)) never _ _ _ = absurd (false≢true never)
   reads_set _ _ _ never _ _ _ = absurd (false≢true never)
 
-  checks_one : (kernel : State) (i : ℕ) (param : Param) (is_missing : Bool)
+  checks_one : (kernel : State) (i : ℕ) (param : Param) (is_missing : Bol)
       → is_absent toNat (operand_for i param) ≡ is_missing
       → is_known param ≡ true
-      → has_room given param ≡ true
+      → has_rom given param ≡ true
       → let it = cond is_missing (wide (word_of (operand_for i param))) (operand_for i param) in
         is_lendable toNat it ≡ true
         → must_fault kernel it ≡ false
         → State-argMustFault kernel given (paired_at word i param) ≡ false
   unfolding State-argMustFault MmState-bufferMustFault
   checks_one _ i param true absent known _ _ _ =
-      rw (is_missing_there word bytes (argNat given) sized_room i param known absent).0
-  checks_one kernel i param false _ known room _ is_usable =
+      rw (is_missing_there word bytes (argNat given) sized_rom i param known absent).0
+  checks_one kernel i param false _ known rom _ is_usable =
       let it = paired_at word i param in
       and_false (not (Param-isNull it.0 it.1)) (
         by_test (is_sized param) (λ sized. rw (has_no_size it.1 param sized))
           λ fixed.
             by_test (is_a_set param)
-              (λ is_set. reads_set kernel i param is_set known room is_usable)
+              (λ is_set. reads_set kernel i param is_set known rom is_usable)
               λ is_other.
                 ap (MmState-bufferMustFault kernel.mm)
-                  (has_buffer i param (grind_qf only (known, room, fixed, is_other)))
+                  (has_buffer i param (grind_qf only (known, rom, fixed, is_other)))
                 ∙ own_buffer kernel (operand_for i param) is_usable)
 
   pub checks_each : (kernel : State) (i : ℕ) (params : List Param)
       → all is_known params ≡ true
-      → all (has_room given) params ≡ true
+      → all (has_rom given) params ≡ true
       → let operands =
           map
             (resolved toNat)
-            (operands_from toNat word bytes (argNat given) i (map (kind_for sized_room) params)) in
+            (operands_from toNat word bytes (argNat given) i (map (kind_for sized_rom) params)) in
         all (is_lendable toNat) operands ≡ true
         → List.any operands (must_fault kernel) ≡ false
         → List.any (paired_from word i params) (State-argMustFault kernel given) ≡ false
   checks_each _ _ [] _ _ _ _ = refl
-  checks_each kernel i (param ∷ rest) known rooms have_bytes none_faults =
+  checks_each kernel i (param ∷ rest) known roms have_bytes none_faults =
       let first = resolved toNat (operand_for i param) in
       let later =
         map (resolved toNat) (
-          operands_from toNat word bytes (argNat given) (suc i) (map (kind_for sized_room) rest)) in
+          operands_from toNat word bytes (argNat given) (suc i) (map (kind_for sized_rom) rest)) in
       let others = all (is_lendable toNat) later in
       let faults =
         both_false (must_fault kernel first) (List.any later (must_fault kernel)) none_faults in
       ap₂ ◌||◌
         (checks_one kernel i param (is_absent toNat (operand_for i param)) refl
           ((both_true (is_known param) (all is_known rest) known).0)
-          ((both_true (has_room given param) (all (has_room given) rest) rooms).0)
+          ((both_true (has_rom given param) (all (has_rom given) rest) roms).0)
           ((both_true (is_lendable toNat first) others have_bytes).0) faults.0)
         (checks_each kernel (suc i) rest ((and_right (is_known param) (all is_known rest) known).1)
-          ((and_right (has_room given param) (all (has_room given) rest) rooms).1)
+          ((and_right (has_rom given param) (all (has_rom given) rest) roms).1)
           ((and_right (is_lendable toNat first) others have_bytes).1) faults.1)
 
 mod _ (setup : Setup) (caller : Caller) {now : Scene setup}
@@ -193,7 +193,7 @@ mod _ (setup : Setup) (caller : Caller) {now : Scene setup}
   pub no_bad_pointer : (operands : List (Operand U64))
       → all (is_lendable toNat) operands ≡ true
       → AreWithin (sent_by toNat operands) caller.wants.sent
-      → AreWithin (map (span toNat) (rooms_of toNat operands)) caller.wants.filled
+      → AreWithin (map (span toNat) (roms_of toNat operands)) caller.wants.filled
       → List.any operands (must_fault now.kernel) ≡ false
   unfolding MmState-bufferMustFault
   no_bad_pointer [] _ _ _ = refl
@@ -218,7 +218,7 @@ mod _ (setup : Setup) (caller : Caller) {now : Scene setup}
   no_bad_pointer (filling start extent _ count ∷ rest) have_bytes sent filled =
       let size = size_of extent count in
       let parts =
-        split_within (range (toNat start) size) (map (span toNat) (rooms_of toNat rest))
+        split_within (range (toNat start) size) (map (span toNat) (roms_of toNat rest))
           caller.wants.filled filled in
       let usable =
         is_usable_or_empty sees refl (buffer_for AccessKind.write start size) (refl,
@@ -232,7 +232,7 @@ mod _ (setup : Setup) (caller : Caller) {now : Scene setup}
       let reads =
         split_within (range (toNat start) size) (sent_by toNat rest) caller.wants.sent sent in
       let writes =
-        split_within (range (toNat start) size) (map (span toNat) (rooms_of toNat rest))
+        split_within (range (toNat start) size) (map (span toNat) (roms_of toNat rest))
           caller.wants.filled filled in
       let may_read =
         is_usable_or_empty sees refl (buffer_for AccessKind.read start size)

@@ -4,19 +4,19 @@
 -- Whether a body assigns a local.
 
 from RattleLanguage.Syntax use
-    Arms, Body, Local, Statement, abort, arm, assign, block, bulk, call, exit, label, loop,
+    Arms, Body, Local, Statement, abort, arm, assign, block, bulk, call, exit, label, lop,
     otherwise, read_constant, return, skip, store, switch, unreachable, vector, with_storage,
     with_witness, ◌⨾◌
-from native.Bool use eqb
-from std.Bool use Bool, false, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, ◌||◌
 
 mod _ (local : Local) where
   abbrev mutual
-    pub assigns : Body → Bool
+    pub assigns : Body → Bol
     assigns skip = false
     assigns (first ⨾ rest) = statement_assigns first || assigns rest
 
-    pub statement_assigns : Statement → Bool
+    pub statement_assigns : Statement → Bol
     statement_assigns (assign target _) = eqb target local
     statement_assigns (vector target _) = eqb target local
     statement_assigns (bulk target _ _) = eqb target local
@@ -27,7 +27,7 @@ mod _ (local : Local) where
     statement_assigns (switch _ arms) = arms_assign arms
     statement_assigns (with_witness _ _ _ _ body) = assigns body
     statement_assigns (block body) = assigns body
-    statement_assigns (loop body) = assigns body
+    statement_assigns (lop body) = assigns body
     statement_assigns (store _ _) = false
     statement_assigns (exit _) = false
     statement_assigns (return _) = false
@@ -35,6 +35,6 @@ mod _ (local : Local) where
     statement_assigns (abort _) = false
     statement_assigns unreachable = false
 
-    pub arms_assign : Arms → Bool
+    pub arms_assign : Arms → Bol
     arms_assign (arm _ body rest) = assigns body || arms_assign rest
     arms_assign (otherwise body) = assigns body

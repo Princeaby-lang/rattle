@@ -21,7 +21,7 @@ from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use AreTyped
 from Rattle.mir_optimizer.specs.Traversal.Walking use
     MapsLeaf, Rewrites, RewritesArms, RewritesStatement, maps_abort, maps_assign, maps_bulk,
     maps_call, maps_exit, maps_label, maps_return, maps_store, maps_unreachable, maps_vector,
-    rewrite_arm, rewrite_block, rewrite_cond, rewrite_leaf, rewrite_loop, rewrite_next,
+    rewrite_arm, rewrite_block, rewrite_cond, rewrite_leaf, rewrite_lop, rewrite_next,
     rewrite_nothing, rewrite_otherwise, rewrite_storage, rewrite_switch
 from RattleDenotation.Context use Context
 from RattleLanguage.Options use find, is_some
@@ -31,16 +31,16 @@ from RattleLanguage.Syntax use
 use RattleMirOptimizer.Matching
 from RattleMirOptimizer.Operands use
     DefinitionBy, arm_for, in_assign, in_bulk, in_call, in_vector, is_among
-from RattleMirOptimizer.Proofs.Lists use found_below
+from RattleMirOptimizer.Profs.Lists use found_below
 from RattleMirOptimizer.Propagate use
     Assigned, Composed, Covers, Ending, Fact, Propagated, Replaced, by_itself, forgetting,
     from_pointer, in_turn, nothing_left, of_abort, of_block, of_cond, of_definition, of_exit,
-    of_label, of_loop, of_return, of_storage, of_store, of_switch, of_unreachable, stays,
+    of_label, of_lop, of_return, of_storage, of_store, of_switch, of_unreachable, stays,
     then_element, then_field, then_further, then_unaligned, through_fresh, without_key
-from native.Bool use eqb, ltb-eq-true_iff
+from native.Bol use eqb, ltb-eq-true_iff
 from native.List use
     get_elem?, get_elem? as slice_get, length, length-map, take, take-append_of_le, take-length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Option use none-ne-some, some, some as Some, some-injective
 from std.Path use ap, ap₂, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
@@ -207,8 +207,8 @@ mod _ (c : Context) (types : List MirTy) (w : Outcome) (prefix : IsPrefix types 
     separated_statement (rewrite_leaf {depth = count} {s} {written} _ leaf) =
         of_leaf s written leaf types (no_needs count) prefix is_count (needs_nothing count)
     separated_statement (rewrite_block inner) = of_block (separated_body inner)
-    separated_statement (rewrite_loop inner) =
-        forgetting implies_itself (of_loop (separated_body inner)) tt
+    separated_statement (rewrite_lop inner) =
+        forgetting implies_itself (of_lop (separated_body inner)) tt
     separated_statement
           (rewrite_storage {depth = count} {x} {ty} {old = body} {new = written} kept inner) =
         subst (IsSeparated count (with_storage x ty body ⨾ skip)) (sym (kept written))

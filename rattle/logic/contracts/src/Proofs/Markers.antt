@@ -10,7 +10,7 @@ from RattleContracts.Crate {𝓁} use item_in
 from RattleContracts.Markers {𝓁} use
     EachItem, ImplsAreSound, Lists, are_coherent, markers_of, markers_with
 from RattleContracts.Program {𝓁} use all_new
-from RattleContracts.Proofs.Program {𝓁} use Within, both_true, is_new
+from RattleContracts.Profs.Program {𝓁} use Within, both_true, is_new
 from RattleLanguage.Types use Concrete, scalar
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Marking {𝓁} use mark_by, rule_for
@@ -25,10 +25,10 @@ from RattleSpecs.Markers {𝓁} use
     CopyImpl, CopyLaws, CopySteps, Derives, Holding, IsFnPointer, IsRef, IsScalar, MarkerImpls,
     Markers, MarkersHold, Preserves, builtin_impls, by_listed, or_no_impl
 from RattleSpecs.Objects {𝓁} use fn_pointer_type
-from RattleSpecs.Proofs.SepScript {𝓁} use others
+from RattleSpecs.Profs.SepScript {𝓁} use others
 from RattleTypes.Setting {𝓁} use law
-from native.Bool use eqb
-from std.Bool use false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -126,10 +126,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → AllSound K crates
       → IfSome (Preserves CopyLaws) ((markers_of crates).copy id)
   all_sound K id [] _ = tt
-  all_sound K id (mine ∷ rest) proofs =
-      let later = all_sound K id rest proofs.1 in
+  all_sound K id (mine ∷ rest) profs =
+      let later = all_sound K id rest profs.1 in
       first_sound (λ _. Preserves CopyLaws) id ((markers_of rest).copy id) later mine.copy
-        proofs.0.copy
+        profs.0.copy
 
   listed_copies :
       (o : Option CopyImpl) → IfSome (Preserves CopyLaws) o → Preserves CopyLaws (or_no_impl o)
@@ -149,11 +149,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → mark_by (rule_for (markers_of crates).rules) ≡ S.mark
       → AllSound (markers_with constants crates) crates
       → MarkersHold (markers_with constants crates)
-  markers_hold_with constants crates marks proofs =
+  markers_hold_with constants crates marks profs =
       let K = markers_with constants crates in
       record {
         marks = marks;
-        copy = λ T it. copies K (λ id. all_sound K id crates proofs) it.steps T it.derives;
+        copy = λ T it. copies K (λ id. all_sound K id crates profs) it.steps T it.derives;
       }
 
   pub markers_hold : (crates : List MarkerImpls)

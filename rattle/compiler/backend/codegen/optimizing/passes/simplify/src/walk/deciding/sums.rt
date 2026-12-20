@@ -8,7 +8,7 @@ ghost { from Rattle.machine.types use Width };
 ghost { from Rattle.mid.types use Cond, Operand, Test-Type as Test };
 ghost { from Rattle.simplify.specs.Rules.Gaps use Asked, BelowBy, SaysOf };
 ghost {
-  from Rattle.simplify.specs.Rules.Rooms use
+  from Rattle.simplify.specs.Rules.Roms use
     EndsBelow, EndsNear, FitsWith, FoundAs, MovedBelow, SumSays
 };
 ghost { from Rattle.simplify.specs.Walk.Conditions use LiveTest };
@@ -35,27 +35,27 @@ fn found(out: &Func, t: &Tables, dom: &Dom, at: Label, expr: Expr) -> Option<Reg
     }
 }
 
-/// Whether `y + strict <= room`, by ranges or by tests.
-fn has_room(out: &Func, t: &Tables, dom: &Dom, at: Label, y: Reg, room: Reg, strict: u64) -> bool
+/// Whether `y + strict <= rom`, by ranges or by tests.
+fn has_rom(out: &Func, t: &Tables, dom: &Dom, at: Label, y: Reg, rom: Reg, strict: u64) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (y.id < out.now.nregs)
-        × (room.id < out.now.nregs)
+        × (rom.id < out.now.nregs)
         × (strict ≤ 65)
     }
-    ensures { T result → BelowBy out.now t.now dom.now at y room (pos strict) }
+    ensures { T result → BelowBy out.now t.now dom.now at y rom (pos strict) }
 {
     let (most, least) = (
         t.values.known_of(reg(y)).hi,
-        t.values.known_of(reg(room)).lo,
+        t.values.known_of(reg(rom)).lo,
     );
     if most <= least && least - most >= strict {
         return true;
     }
-    is_below(out, t, dom, at, y, room, strict as i64)
+    is_below(out, t, dom, at, y, rom, strict as i64)
 }
 
-fn ends_below(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg, end: Reg) -> bool
+fn ends_below(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg, end: Reg) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (x.id < out.now.nregs)
@@ -70,13 +70,13 @@ fn ends_below(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg, end:
         lhs: reg(end),
         rhs: reg(x),
     };
-    let Some(room) = found(out, t, dom, at, rest) else {
+    let Some(rom) = found(out, t, dom, at, rest) else {
         return false;
     };
-    has_room(out, t, dom, at, y, room, 1) && is_below(out, t, dom, at, x, end, 0)
+    has_rom(out, t, dom, at, y, rom, 1) && is_below(out, t, dom, at, x, end, 0)
 }
 
-fn fits(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg) -> bool
+fn fits(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg) -> bol
     requires { Asked out.now t.now dom.now at × (x.id < out.now.nregs) × (y.id < out.now.nregs) }
     ensures { T result → FitsWith out.now t.now dom.now at x y }
 {
@@ -89,10 +89,10 @@ fn fits(out: &Func, t: &Tables, dom: &Dom, at: Label, x: Reg, y: Reg) -> bool
         s: Size::S64,
         src: x,
     };
-    let Some(room) = found(out, t, dom, at, flipped) else {
+    let Some(rom) = found(out, t, dom, at, flipped) else {
         return false;
     };
-    has_room(out, t, dom, at, y, room, 0)
+    has_rom(out, t, dom, at, y, rom, 0)
 }
 
 /// Decides `sum < other`, for a sum of `x` and `y`.
@@ -136,7 +136,7 @@ fn ends_near(
     y: Reg,
     by: u64,
     end: Reg,
-) -> bool
+) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (x.id < out.now.nregs)
@@ -151,23 +151,23 @@ fn ends_near(
         lhs: reg(end),
         rhs: reg(x),
     };
-    let Some(room) = found(out, t, dom, at, rest) else {
+    let Some(rom) = found(out, t, dom, at, rest) else {
         return false;
     };
     if !is_below(out, t, dom, at, x, end, 0) {
         return false;
     }
     if by <= NEAR {
-        return has_room(out, t, dom, at, y, room, by + 1);
+        return has_rom(out, t, dom, at, y, rom, by + 1);
     }
     if u64::MAX - by >= t.values.known_of(reg(y)).lo {
         return false;
     }
-    has_room(out, t, dom, at, y, room, 0)
+    has_rom(out, t, dom, at, y, rom, 0)
 }
 
 /// Whether `sum + by < end`.
-fn is_moved_below(out: &Func, t: &Tables, dom: &Dom, at: Label, sum: Reg, by: u64, end: Reg) -> bool
+fn is_moved_below(out: &Func, t: &Tables, dom: &Dom, at: Label, sum: Reg, by: u64, end: Reg) -> bol
     requires {
         Asked out.now t.now dom.now at × (sum.id < out.now.nregs) × (end.id < out.now.nregs)
     }

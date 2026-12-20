@@ -16,8 +16,8 @@ fn elsewhere<F: Future<Output = u8> + Send + Drop + 'static>(future: F) -> u8 {
 }
 
 fn finish<F: Future<Output = u8> + Drop>(mut future: F) -> u8 {
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(output) = F::poll(&pin mut future, &mut context) {
             return output;
         }
@@ -46,8 +46,8 @@ impl SentJob for Constant {
     }
 }
 
-/// The `Rc` has room in the frame, since one path drops it.
-async fn moves_first(stops: bool) -> u8 {
+/// The `Rc` has rom in the frame, since one path drops it.
+async fn moves_first(stops: bol) -> u8 {
     let shared = Rc::new(0u8);
     if stops {
         return 0;
@@ -59,8 +59,8 @@ async fn moves_first(stops: bool) -> u8 {
     cell.get()
 }
 
-/// Only the other branch reads the pointer, whatever loop comes later.
-async fn before_another_loop(pauses: bool) -> u8 {
+/// Only the other branch reads the pointer, whatever lop comes later.
+async fn before_another_lop(pauses: bol) -> u8 {
     for _ in 0..2u8 {
         let pointer: *const u8 = std::ptr::null();
         if pauses {
@@ -74,10 +74,10 @@ async fn before_another_loop(pauses: bool) -> u8 {
 }
 
 /// Each turn sets the pointer again before it can leave.
-async fn set_in_the_loop() -> u8 {
+async fn set_in_the_lop() -> u8 {
     let (mut pointer, mut turns): (*const u8, u8);
     turns = 0;
-    loop {
+    lop {
         pointer = std::ptr::null();
         if turns == 1 {
             break;
@@ -103,7 +103,7 @@ async fn empties_a_box_each_turn() -> u8 {
 async fn empties_a_box_afterward() -> u8 {
     let mut pair;
     pause().await;
-    loop {
+    lop {
         pair = Box::new((String::new(), Rc::new(1u8)));
         drop(pair.0);
         if *pair.1 == 1 {
@@ -147,8 +147,8 @@ fn main() {
     assert_eq!(elsewhere(run(Constant)), 1);
     assert_eq!(elsewhere(Constant::start(1)), 1);
     assert_eq!(elsewhere(sends_another()), 1);
-    assert_eq!(elsewhere(before_another_loop(true)), 0);
-    assert_eq!(elsewhere(set_in_the_loop()), 1);
+    assert_eq!(elsewhere(before_another_lop(true)), 0);
+    assert_eq!(elsewhere(set_in_the_lop()), 1);
     assert_eq!(elsewhere(empties_a_box_each_turn()), 1);
     assert_eq!(elsewhere(empties_a_box_afterward()), 1);
     assert_eq!(elsewhere(holds_a_guard(&1)), 1);

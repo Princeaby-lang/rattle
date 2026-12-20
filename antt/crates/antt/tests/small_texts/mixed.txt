@@ -4,8 +4,8 @@
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Eq (A : Type 0) (a : A) : A → Type 0 where
   rfl : Eq A a a
 abbrev P : (A : Type 0) → A → A → Type 0
@@ -94,13 +94,13 @@ p7 p = let (a, b) = p in Vec ℕ a
 p8 : (p : ℕ × ℕ) → (let (a, b) = p in Vec ℕ a) → Vec ℕ p.0
 p8 p v = v
 p9 : ℕ
-p9 = let (a, b) : ℕ × Bool = (zero, true) in a
+p9 = let (a, b) : ℕ × Bol = (zero, true) in a
 -- rejected CannotInfer no-type-is-known-here
 p10 : ℕ
 p10 = let (a, b) = (zero, true) in a
 -- rejected TypeMismatch annotation-against-the-domain
 p11 : ℕ × ℕ → ℕ
-p11 = λ ((a, b) : ℕ × Bool). a
+p11 = λ ((a, b) : ℕ × Bol). a
 p12 : ℕ × ℕ → ℕ
 p12 = λ ((a, b) : _). a
 p13 : ℕ
@@ -319,10 +319,10 @@ l6 : Type 0
 l6 = (x y : _) → Eq ℕ x y
 l7 : ℕ → ℕ → ℕ
 l7 = λ (x y : _). x
-l8 : ℕ → Bool → ℕ
+l8 : ℕ → Bol → ℕ
 l8 = λ (x y : _). x
 -- rejected TypeMismatch annotation-against-the-domain
-l9 : ℕ → Bool → ℕ
+l9 : ℕ → Bol → ℕ
 l9 = λ (x y : ℕ). x
 l10 : ℕ
 l10 = (λ (x : ℕ) (y : Vec ℕ x). x) zero nil
@@ -330,7 +330,7 @@ l10 = (λ (x : ℕ) (y : Vec ℕ x). x) zero nil
 l11 : ℕ
 l11 = (λ (x : ℕ). λ y. x) zero zero
 -- rejected TypeMismatch numeral-has-no-meaning
-l12 : Bool
+l12 : Bol
 l12 = 1
 l13 : ℕ
 l13 = 0
@@ -365,7 +365,7 @@ l25 = λ (i : _). zero
 l26 : (x : ℕ) → (λ (y : ℕ). Vec ℕ y) x → ℕ
 l26 x v = zero
 -- rejected TypeMismatch annotation-against-the-domain
-l27 : Eq (ℕ → ℕ) (λ (x : ℕ). x) (λ (x : Bool). zero) → ℕ
+l27 : Eq (ℕ → ℕ) (λ (x : ℕ). x) (λ (x : Bol). zero) → ℕ
 l27 e = zero
 l28 : {A : Type 0} {B : Type 0} → A → B → A
 l28 = λ {B = X} a (b : X). a
@@ -375,7 +375,7 @@ l29 = λ {B} a b. a
 -- rejected CannotInfer implicit-binder-answers-nothing
 l30 : {A : Type 0} → A → A
 l30 = let z : ℕ = zero in λ {A} x. x
--- rejected ExpectedFunctionType lambda-binds-too-few-dimensions
+-- rejected ExpectedFunctionType lambda-binds-to-few-dimensions
 l31 : (i j : 𝕀) → ℕ [ i = 0 ↦ zero ]
 l31 = λ i. let z : ℕ = zero in λ j. z
 l32 : (i : 𝕀) → (ℕ → ℕ) [ i = 0 ↦ λ x. x ]
@@ -523,13 +523,13 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data ⊥ : Type 0 where
 
-abbrev T : Bool → Type 0
+abbrev T : Bol → Type 0
 T true = Unit
 T false = ⊥
 
@@ -541,14 +541,14 @@ abbrev ex : ℕ → ℕ
 ex zero = suc zero
 ex (suc n) = dbl (ex n)
 
-abbrev ev : ℕ → Bool
+abbrev ev : ℕ → Bol
 ev zero = true
 ev (suc n) = elim (ev n) [ true ↦ false | false ↦ true ]
 
-unfoldable p : ℕ → Bool
+unfoldable p : ℕ → Bol
 p n = ev (ex n)
 
-abbrev q : ℕ → Bool
+abbrev q : ℕ → Bol
 q n = ev (ex n)
 
 lemma : (n : ℕ) → T (p n) → ℕ
@@ -575,9 +575,9 @@ data ℕ : Type 0 where
 data Eq {ℓ} {A : Type ℓ} (a : A) : A → Type ℓ where
   rf : Eq a a
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 module _ (A : Type 0) where
   data L : Type 0 where
@@ -673,15 +673,15 @@ module _ (A : Type 0) where
   told_by_a_field = len (cn zero nl)
 
   -- rejected TypeMismatch
-  abbrev r1 : small.Block.L ℕ → Bool → Type 0
+  abbrev r1 : small.Block.L ℕ → Bol → Type 0
   r1 x b = len2 nl (elim b [ true ↦ x | false ↦ x ])
 
   -- rejected TypeMismatch
-  abbrev r2 : small.Block.L ℕ → Bool → Type 0
+  abbrev r2 : small.Block.L ℕ → Bol → Type 0
   r2 x b = len2 (elim b [ true ↦ x | false ↦ x ]) nl
 
   -- rejected ConstructorOfWrongType
-  abbrev r3 : Bool → Type 0
+  abbrev r3 : Bol → Type 0
   r3 b = len3 nl (elim b [ true ↦ zero | false ↦ zero ])
 
   -- rejected ExpectedRecord
@@ -689,11 +689,11 @@ module _ (A : Type 0) where
   r4 p = len4 nl (λ (u , v). u) (let q = p in q)
 
   -- rejected TypeMismatch
-  abbrev open1 : small.Block.L ℕ → Bool → Type 0
+  abbrev open1 : small.Block.L ℕ → Bol → Type 0
   open1 x b = any nl (elim b [ true ↦ x | false ↦ x ])
 
   -- rejected TypeMismatch
-  abbrev open2 : small.Block.L ℕ → Bool → Type 0
+  abbrev open2 : small.Block.L ℕ → Bol → Type 0
   open2 x b = any (elim b [ true ↦ x | false ↦ x ]) nl
 
   abbrev open3 : Type 0
@@ -1041,8 +1041,8 @@ matched_beside_another : P (gg W ℕ sv) zero → P (hh W ℕ sv) zero
 matched_beside_another p = rw (lw (λ x. x.un)) p
 
 -- rejected RewriteNoOccurrence rw-no-occurrence-of-the-endpoint
-looked_up : P (gg W ℕ sv) zero → P (hh W ℕ sv) zero
-looked_up p = rw (lw (λ (x : W). x.un)) p
+loked_up : P (gg W ℕ sv) zero → P (hh W ℕ sv) zero
+loked_up p = rw (lw (λ (x : W). x.un)) p
 
 S : Type 0
 S = ℕ
@@ -1061,8 +1061,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 abbrev Pa : {A : Type 0} → A → A → Type 0
 Pa {A} x y = (i : 𝕀) → A [ i = 0 ↦ x | i = 1 ↦ y ]
@@ -1116,7 +1116,7 @@ across_an_end : (i : 𝕀) → ℕ
 across_an_end i = index_at i (λ p. rw (lp, p))
 
 -- rejected RewriteUndetermined tactic-waits-for-what-it-goes-by
-across_a_case : Bool → ℕ
+across_a_case : Bol → ℕ
 across_a_case b = index (λ p. elim b [ true ↦ rw (lp, p) | false ↦ λ i. pr (H 1) (H 2) ])
 
 -- rejected RewriteUndetermined tactic-waits-for-what-it-goes-by
@@ -1230,11 +1230,11 @@ pub mod Inst
 pub mod Last
 pub mod Lead
 pub mod Lets
-pub mod Look
+pub mod Lok
 pub mod Notes
 pub mod Shared
 pub mod Support
-=== 05/Look.antt
+=== 05/Lok.antt
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
@@ -1669,9 +1669,9 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data Tri : Type 0 where
   a0 : Tri
@@ -1700,7 +1700,7 @@ dbl (suc n) = suc (suc (dbl n))
 annotated_dimension : ℕ → ℕ
 annotated_dimension = λ (i : 𝕀). zero
 
-group_of_blanks : ℕ → Bool → ℕ
+group_of_blanks : ℕ → Bol → ℕ
 group_of_blanks = λ (x y : _). x
 
 face_solves : (i j : 𝕀) → [ i = 0 ] → ℕ
@@ -1721,9 +1721,9 @@ use_at p = zero
 found_vin : (i : 𝕀) (A B : Type 0) (e : Equiv A B) (a : A) → At {A = V i A B e} (vin i a (e.0 a)) → ℕ
 found_vin i A B e a p = use_at p
 
-abbrev F : Bool → Type 0
+abbrev F : Bol → Type 0
 F true = ℕ
-F false = Bool
+F false = Bol
 
 app3 : {B : Tri → Type 0} → ((x : Tri) → B x) → B (a2 zero zero) → ℕ
 app3 f b = zero
@@ -1744,21 +1744,21 @@ unfold_in_a_cube : (i : 𝕀) → ℕ [ i = 0 ↦ zero ]
 unfold_in_a_cube = λ i. unfold shut in shut
 
 -- rejected TypeMismatch type-of-a-term
-domain_left4 : ((x : Bool) → F x) → ℕ
+domain_left4 : ((x : Bol) → F x) → ℕ
 domain_left4 f = app3 f 0
 
 record R (A : Type 0) : Type 0 where
   f : A → ℕ
 
-abbrev T : Bool → Type 0
-T true = Bool
+abbrev T : Bol → Type 0
+T true = Bol
 T false = Tri
 
-use_r : (r : (t : Bool) → R (T t)) {x : Bool} → At ((r true).f x) → F x → ℕ
+use_r : (r : (t : Bol) → R (T t)) {x : Bol} → At ((r true).f x) → F x → ℕ
 use_r r p n = zero
 
 -- rejected TypeMismatch type-of-a-term
-principal_left : (r : (t : Bool) → R (T t)) → At ((r false).f (a2 zero zero)) → ℕ
+principal_left : (r : (t : Bol) → R (T t)) → At ((r false).f (a2 zero zero)) → ℕ
 principal_left r p = use_r r p 0
 
 empty_under_two : (i : 𝕀) → [ i = 0 ] → [ i = 1 ] → ℕ
@@ -1776,7 +1776,7 @@ level_of_a_dropped_reading (suc n) p = let X = Type (_ ⊔ 1) in let r = level_o
 
 abbrev Nth : ℕ → Type 0
 Nth zero = ℕ
-Nth (suc n) = Bool
+Nth (suc n) = Bol
 
 abbrev drop : ℕ → ℕ → ℕ → ℕ
 drop zero a b = a
@@ -1912,8 +1912,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 record C : Type 0 where
   v : ℕ
@@ -1925,22 +1925,22 @@ abbrev get : ⦃c : C⦄ → ℕ
 get ⦃c⦄ = c.v
 
 record G : Type 0 where
-  op : ⦃c : C⦄ → Bool → ℕ
+  op : ⦃c : C⦄ → Bol → ℕ
 
 -- rejected ImplicitRequired instance-is-not-filled
-body_no : ℕ → ⦃c : C⦄ → Bool → ℕ
+body_no : ℕ → ⦃c : C⦄ → Bol → ℕ
 body_no x = elim [ true ↦ get | false ↦ zero ]
 
 -- rejected ImplicitRequired instance-is-not-filled
-after_no : ℕ → Bool → ⦃c : C⦄ → ℕ
+after_no : ℕ → Bol → ⦃c : C⦄ → ℕ
 after_no = λ x. elim [ true ↦ get | false ↦ zero ]
 
 -- rejected ImplicitRequired instance-is-not-filled
-let_no : ⦃c : C⦄ → Bool → ℕ
+let_no : ⦃c : C⦄ → Bol → ℕ
 let_no = let u : ℕ = zero in elim [ true ↦ get | false ↦ zero ]
 
 -- rejected ImplicitRequired instance-is-not-filled
-clause_no : Bool → ⦃c : C⦄ → Bool → ℕ
+clause_no : Bol → ⦃c : C⦄ → Bol → ℕ
 clause_no true = elim [ true ↦ get | false ↦ zero ]
 clause_no false = λ b. zero
 
@@ -1999,8 +1999,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infix 4 ◌≡◌
 abbrev ◌≡◌ : {A : Type 0} → A → A → Type 0
@@ -2083,13 +2083,13 @@ w7 = λ x. get
 w8 : ℕ
 w8 = let g : ⦃y : ℕ⦄ → ℕ = λ y. y in g zero
 
-data U : Bool → Type 0 where
-  mku : {a : Bool} → ℕ → U a
+data U : Bol → Type 0 where
+  mku : {a : Bol} → ℕ → U a
 pattern abbrev p : ℕ → U true
 p b = mku b
 
 -- rejected Scope definition-is-no-pattern
-w9 : (y : Bool) → U y → ℕ
+w9 : (y : Bol) → U y → ℕ
 w9 y (p b) = b
 
 data P : Type 0 where
@@ -2119,17 +2119,17 @@ w13 : (i : 𝕀) → zero ≡ zero
 w13 i = search (kp i)
 
 abbrev mutual
-  ev : ℕ → Bool
+  ev : ℕ → Bol
   ev zero = true
   ev (suc zero) = false
   ev (suc (suc n)) = od n
-  od : ℕ → Bool
+  od : ℕ → Bol
   od zero = false
   od (suc zero) = true
   od (suc (suc n)) = ev n
 
 -- has-holes
-w15 : (Q : Bool → Type 0) (n : ℕ) → Q (ev (suc n))
+w15 : (Q : Bol → Type 0) (n : ℕ) → Q (ev (suc n))
 w15 Q n = ?
 
 -- rejected RewriteUndetermined search-goal-is-not-determined
@@ -2494,7 +2494,7 @@ c10 i n = assumption
 c11 : ℕ → ℕ
 c11 n = elim n [ zero ↦ search zero | suc m ↦ assumption ]
 
--- rejected NoProofFound search-no-proof
+-- rejected NoProfFound search-no-prof
 c12 : ℕ → Type 1
 c12 n = search ℕ
 

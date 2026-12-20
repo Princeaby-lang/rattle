@@ -15,7 +15,7 @@ from Rattle.mid.specs.Tags.Term use the_tag
 from Rattle.mid.specs.TheConstants use LISTS, REGS
 from Rattle.mid.types use Func, Operand, Otherwise, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.mid_func.specs.Fits use get_or-rows, rows_short
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Editing.Edited use term_runs
 from Rattle.simplify.specs.Lemmas.Walking.Arms.CallParts use all_row
 from Rattle.simplify.specs.Lemmas.Walking.Arms.Closing use fails_of, holds_of
@@ -45,11 +45,11 @@ from Rattle.walk_theory.specs.Facts use Fact, within
 from Rattle.walk_theory.specs.Leaves use Decides
 from Rattle.walk_theory.specs.Renames use on_operand, on_test
 from Rattle.walk_theory.specs.Walked use listed
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb, not_listed
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb, not_listed
 from RattleLemmas.Tests use OneOf
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_or, length, length-drop, length-map, length-take
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -103,11 +103,11 @@ end_Framed w w₁ t r O h = Framed-fixed w w₁ O.fixed (end_whole w w₁ t r h)
 
 -- the edges of the source's term are below its blocks
 src_below : (w : Walker) (t : Term)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → t ≡ (block_row w.f.now w.block.id).term
     → EdgesBelow w.f.now w.f.now t
-src_below w t good near e k l = rw e (good.1.go w.block.id k near (rw (← e) l)).1
+src_below w t god near e k l = rw e (god.1.go w.block.id k near (rw (← e) l)).1
 
 -- the output is full: nothing more is written
 pub done_full : (w w₁ : Walker) (t r : Term)
@@ -125,12 +125,12 @@ pub done_jump : (w w₁ : Walker) (t : Term) (l : Label)
     → OutOnly w w₁
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t (Term.Jump l)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → TermDone w w₁ (Term.Jump l)
-done_jump w w₁ t l ok O e₀ rn good near =
+done_jump w w₁ t l ok O e₀ rn god near =
     let back = jump_back (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t l rn in
-    let sb = src_below w t good near e₀ in
+    let sb = src_below w t god near e₀ in
     let low : l.id < w.f.now.nblocks = rw back.0 at (sb 0 (rw back.0 omega)) in
     (ok_end w w₁ t _ ok O rn, end_Framed w w₁ t _ O rn, ends_jump w w₁ t l ok O e₀ rn,
       (tt, λ k s. tt), tt, λ k s. rw O.fixed.source low, Steady-fixed w w₁ O.fixed, tt)
@@ -151,16 +151,16 @@ pub done_Return : (w w₁ w₂ : Walker) (t : Term) (v : Run)
     → OutOnly w w₁
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t (Term.Return v)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → ResolvedUpTo w₁ w₂ v v.len
     → WalkOk w₂
     → TermDone w w₂ (Term.Return v)
-done_Return w w₁ w₂ t v ok O e₀ rn good near R ok₂ =
+done_Return w w₁ w₂ t v ok O e₀ rn god near R ok₂ =
     let back = Return-back (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t v rn in
     let P = back.2 in
     let f = w.f.now in
-    let runs₀ : TermRuns f t = rw e₀ (term_runs f good w.block.id near) in
+    let runs₀ : TermRuns f t = rw e₀ (term_runs f god w.block.id near) in
     let listed : Listed back.0 f.noperands = rw back.1 at runs₀ in
     let short = rows_short f.operands back.0 in
     let few : v.len ≤ 256 = omega (P.few,
@@ -204,7 +204,7 @@ below_rows g f out on s c c₀ Otherwise.Stuck e u u₀ h k l =
     let p = rows_same f out c c₀ e u u₀ in rw (p.1 k l) (h k (omega (l, p.0)))
 below_rows g f out on s c c₀ (Otherwise.Goto to) e u u₀ h k l = by (ltb k c.len) refl
   where
-    by : (q : Bool)
+    by : (q : Bol)
         → ltb k c.len ≡ q
         → edge_at out (Term.Switch on c (Otherwise.Goto to)) k < g.nblocks
     by true q =
@@ -268,13 +268,13 @@ pub done_Switch :
     → OutOnly w w₂
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) o₁ t (Term.Switch on c d)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → o₁.full ≡ false
     → GrewCases o₁ (out_of w₂)
     → Switched (out_of w₂) (values_of w₂) on c d r
     → TermDone w w₂ r
-done_Switch w w₂ o₁ t on c d r ok O' e₀ rn good near whole more Sw =
+done_Switch w w₂ o₁ t on c d r ok O' e₀ rn god near whole more Sw =
     let w₁ = with_out w o₁ in
     let O = OutOnly-to w o₁ in
     let O₂ = OutOnly-from w w₂ o₁ O' in
@@ -288,11 +288,11 @@ done_Switch w w₂ o₁ t on c d r ok O' e₀ rn good near whole more Sw =
     let rows_are : rows (out_of w₂).cases c ≡ rows f.cases back.1 =
       rows_stay _ _ c (λ k l. Q.stay.1 k (omega (l, inside))) ∙ P.rows whole in
     let sb : EdgesBelow f f (Term.Switch back.0 back.1 d) =
-      rw back.2 at (src_below w t good near e₀) in
-    let runs₀ : TermRuns f t = rw e₀ (term_runs f good w.block.id near) in
+      rw back.2 at (src_below w t god near e₀) in
+    let runs₀ : TermRuns f t = rw e₀ (term_runs f god w.block.id near) in
     let within₀ = rw back.2 at runs₀ in
     let u₀ : back.1.first + back.1.len ≤ length f.cases =
-      omega (within₀, good.0.ncases, good.0.cases) in
+      omega (within₀, god.0.ncases, god.0.cases) in
     let u : c.first + c.len ≤ length (out_of w₂).cases =
       omega (inside, Q.stay.0, z₂.ncases, z₂.cases) in
     let bel : EdgesBelow f (out_of w₂) (Term.Switch on c d) =
@@ -309,7 +309,7 @@ done_Switch w w₂ o₁ t on c d r ok O' e₀ rn good near whole more Sw =
       rw src (Sw.below f bel), Steady-fixed w w₂ O'.fixed, Sw.runs (omega (inside, Q.stay.0)))
 
 -- decide settled the test: a jump to one of the two labels
-pub done_decided : (w w₁ : Walker) (t : Term) (c₀ : Test) (y n₀ : Label) (s : Simple) (b : Bool)
+pub done_decided : (w w₁ : Walker) (t : Term) (c₀ : Test) (y n₀ : Label) (s : Simple) (b : Bol)
     → WalkOk w
     → OutOnly w w₁
     → t ≡ (block_row w.f.now w.block.id).term
@@ -320,16 +320,16 @@ pub done_decided : (w w₁ : Walker) (t : Term) (c₀ : Test) (y n₀ : Label) (
         (out_of w₁)
         t
         (Term.Branch c₀ y n₀)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → Stated (out_of w₁) (values_of w₁) c₀ s
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w₁ → TestHas sc s.test → Decides fs s.test b)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w₁ → TestHas sc s.test → Decides fs s.test b)
     → TermDone w w₁ (Term.Jump (cond b (holds_of s.flipped y n₀) (fails_of s.flipped y n₀)))
-done_decided w w₁ t c₀ y n₀ s b ok O e₀ rn good near Sm Dc =
+done_decided w w₁ t c₀ y n₀ s b ok O e₀ rn god near Sm Dc =
     let back =
       Branch-back (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t c₀ y n₀ rn in
     let sb : EdgesBelow w.f.now w.f.now (Term.Branch back.0 y n₀) =
-      rw back.1 at (src_below w t good near e₀) in
+      rw back.1 at (src_below w t god near e₀) in
     let src : w₁.f.now ≡ w.f.now = rw O.fixed.source refl in
     let y_low : y.id < w.f.now.nblocks = sb 0 omega in
     let n_low : n₀.id < w.f.now.nblocks = sb 1 omega in
@@ -337,7 +337,7 @@ done_decided w w₁ t c₀ y n₀ s b ok O e₀ rn good near Sm Dc =
       ends_decided w w₁ t c₀ y n₀ s b ok O e₀ rn Sm Dc, (tt, λ k q. tt), tt,
       λ k q. rw src (either s.flipped b y_low n_low), Steady-fixed w w₁ O.fixed, tt)
   where
-    either : (f₁ b₁ : Bool)
+    either : (f₁ b₁ : Bol)
         → y.id < w.f.now.nblocks
         → n₀.id < w.f.now.nblocks
         → (cond b₁ (holds_of f₁ y n₀) (fails_of f₁ y n₀)).id < w.f.now.nblocks
@@ -358,17 +358,17 @@ pub done_held : (w w₁ w₃ : Walker) (t : Term) (c₀ t' : Test) (y n₀ : Lab
         (out_of w₁)
         t
         (Term.Branch c₀ y n₀)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → Stated (out_of w₁) (values_of w₁) c₀ s
     → KeptTest w₁ w₃ s.test t'
     → TermDone w w₃ (Term.Branch t' (holds_of s.flipped y n₀) (fails_of s.flipped y n₀))
-done_held w w₁ w₃ t c₀ t' y n₀ s ok O e₀ rn good near Sm H =
+done_held w w₁ w₃ t c₀ t' y n₀ s ok O e₀ rn god near Sm H =
     let ok₁ = ok_end w w₁ t _ ok O rn in
     let back =
       Branch-back (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t c₀ y n₀ rn in
     let f = w.f.now in
-    let sb : EdgesBelow f f (Term.Branch back.0 y n₀) = rw back.1 at (src_below w t good near e₀) in
+    let sb : EdgesBelow f f (Term.Branch back.0 y n₀) = rw back.1 at (src_below w t god near e₀) in
     let y_low : y.id < f.nblocks = sb 0 omega in
     let n_low : n₀.id < f.nblocks = sb 1 omega in
     let st = H.stepped in
@@ -379,7 +379,7 @@ done_held w w₁ w₃ t c₀ t' y n₀ s ok O e₀ rn good near Sm H =
       λ k q. rw src (both s.flipped k y_low n_low),
       Steady-then w w₁ w₃ (Steady-fixed w w₁ O.fixed) (Steady-fixed w₁ w₃ st.fixed), tt)
   where
-    by : (f₁ : Bool) (k : ℕ) (c : Bool)
+    by : (f₁ : Bol) (k : ℕ) (c : Bol)
         → eqb k 0 ≡ c
         → y.id < w.f.now.nblocks
         → n₀.id < w.f.now.nblocks
@@ -390,7 +390,7 @@ done_held w w₁ w₃ t c₀ t' y n₀ s ok O e₀ rn good near Sm H =
     by false k true e p q = rw e p
     by false k false e p q = rw e q
 
-    both : (f₁ : Bool) (k : ℕ)
+    both : (f₁ : Bol) (k : ℕ)
         → y.id < w.f.now.nblocks
         → n₀.id < w.f.now.nblocks
         → edge_at (out_of w₃) (Term.Branch t' (holds_of f₁ y n₀) (fails_of f₁ y n₀)) k
@@ -398,14 +398,14 @@ done_held w w₁ w₃ t c₀ t' y n₀ s ok O e₀ rn good near Sm H =
     both f₁ k p q = by f₁ k (eqb k 0) refl p q
 
 -- ---- what rewrite_term's calls ask
-Below-code : (f : Func) (ro : Roles) (good : Good f) (b : ℕ)
+Below-code : (f : Func) (ro : Roles) (god : God f) (b : ℕ)
     → b < f.nblocks
     → Below f.nregs (end_regs (end_of f (block_row f b).term))
-Below-code f ro good b near = good.1.ends b _ (has_code f ro good b near)
+Below-code f ro god b near = god.1.ends b _ (has_code f ro god b near)
 
 pub term_asks : (w : Walker)
     → WalkOk w
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → Sized (out_of w)
     → Sized w.f.now
@@ -414,13 +414,13 @@ pub term_asks : (w : Walker)
       × Below
           (length (values_of w).names)
           (end_regs (end_of w.f.now (block_row w.f.now w.block.id).term))
-term_asks w ok good near z =
+term_asks w ok god near z =
     let f = w.f.now in
-    (good.0, term_runs f good w.block.id near, z,
+    (god.0, term_runs f god w.block.id near, z,
       Below-names f.nregs (length (values_of w).names)
         (end_regs (end_of f (block_row f w.block.id).term))
-        (omega (good.0.nregs, ok.readable.ok.names))
-        (Below-code f (roles_of w) good w.block.id near))
+        (omega (god.0.nregs, ok.readable.ok.names))
+        (Below-code f (roles_of w) god w.block.id near))
 
 op_Live : (nregs : ℕ) (n : ℕ → ℕ) (out : Func) (o : Operand)
     → ((r : ℕ) → r < nregs → n r < out.nregs)
@@ -451,15 +451,15 @@ pub Branch-live : (w : Walker) (o' : Func) (t : Term) (c₀ : Test) (y n₀ : La
     → WalkOk w
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) o' t (Term.Branch c₀ y n₀)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → LiveTest o' c₀
-Branch-live w o' t c₀ y n₀ ok e₀ rn good near =
+Branch-live w o' t c₀ y n₀ ok e₀ rn god near =
     let back = Branch-back (name_of (values_of w).names) w.f.now (out_of w) o' t c₀ y n₀ rn in
     let f = w.f.now in
     let below₀ : Below f.nregs (test_regs back.0) = rw back.1 at (
       subst (λ (q : Term). Below f.nregs (end_regs (end_of f q))) (sym e₀)
-        (Below-code f (roles_of w) good w.block.id near)) in
+        (Below-code f (roles_of w) god w.block.id near)) in
     let live₀ = Live-test f.nregs (name_of (values_of w).names) (out_of w) back.0 ok.names below₀ in
     subst (λ (q : Func). LiveTest q c₀) (sym back.3)
       (subst (λ (q : Test). LiveTest (out_of w) q) (sym back.2) live₀)
@@ -468,13 +468,13 @@ pub simplest_asks : (w : Walker) (o' : Func) (t : Term) (c₀ : Test) (y n₀ : 
     → WalkOk w
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) o' t (Term.Branch c₀ y n₀)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → Readable o' (values_of w) × LiveTest o' c₀
-simplest_asks w o' t c₀ y n₀ ok e₀ rn good near =
+simplest_asks w o' t c₀ y n₀ ok e₀ rn god near =
     let back = Branch-back (name_of (values_of w).names) w.f.now (out_of w) o' t c₀ y n₀ rn in
     (subst (λ (q : Func). Readable q (values_of w)) (sym back.3) ok.readable,
-      Branch-live w o' t c₀ y n₀ ok e₀ rn good near)
+      Branch-live w o' t c₀ y n₀ ok e₀ rn god near)
 
 pub held_asks : (w w₁ : Walker) (t r : Term) (s : Test)
     → WalkOk w
@@ -491,14 +491,14 @@ pub done_plain : (w w₁ : Walker) (t r : Term)
     → OutOnly w w₁
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t r
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → TermDone w w₁ r
-done_plain w w₁ t (Term.Jump l) u ok O e₀ rn good near = done_jump w w₁ t l ok O e₀ rn good near
-done_plain w w₁ t (Term.Branch a b c) u ok O e₀ rn good near = absurd (not_listed [ 0, 4 ] 1 tt u)
-done_plain w w₁ t (Term.Switch a b c) u ok O e₀ rn good near = absurd (not_listed [ 0, 4 ] 2 tt u)
-done_plain w w₁ t (Term.Return a) u ok O e₀ rn good near = absurd (not_listed [ 0, 4 ] 3 tt u)
-done_plain w w₁ t Term.Stuck u ok O e₀ rn good near = done_Stuck w w₁ t ok O e₀ rn
+done_plain w w₁ t (Term.Jump l) u ok O e₀ rn god near = done_jump w w₁ t l ok O e₀ rn god near
+done_plain w w₁ t (Term.Branch a b c) u ok O e₀ rn god near = absurd (not_listed [ 0, 4 ] 1 tt u)
+done_plain w w₁ t (Term.Switch a b c) u ok O e₀ rn god near = absurd (not_listed [ 0, 4 ] 2 tt u)
+done_plain w w₁ t (Term.Return a) u ok O e₀ rn god near = absurd (not_listed [ 0, 4 ] 3 tt u)
+done_plain w w₁ t Term.Stuck u ok O e₀ rn god near = done_Stuck w w₁ t ok O e₀ rn
 
 -- what resolve_all asks of the rows of a return
 pub Return-asks : (w w₁ : Walker) (t : Term) (v : Run)
@@ -506,18 +506,18 @@ pub Return-asks : (w w₁ : Walker) (t : Term) (v : Run)
     → OutOnly w w₁
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t (Term.Return v)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → (out_of w₁).full ≡ false
     → WalkOk w₁ × (v.first + v.len ≤ length (out_of w₁).operands) × OperandsIn (out_of w₁) v
-Return-asks w w₁ t v ok O e₀ rn good near whole =
+Return-asks w w₁ t v ok O e₀ rn god near whole =
     let back = Return-back (name_of (values_of w).names) w.f.now (out_of w) (out_of w₁) t v rn in
     let P = back.2 in
     let f = w.f.now in
     let z₁ = P.sized in
     let below₀ : Below f.nregs (operands_regs (rows f.operands back.0)) = rw back.1 at (
       subst (λ (q : Term). Below f.nregs (end_regs (end_of f q))) (sym e₀)
-        (Below-code f (roles_of w) good w.block.id near)) in
+        (Below-code f (roles_of w) god w.block.id near)) in
     let within : v.first + v.len ≤ (out_of w₁).noperands = omega (P.first, P.len, P.grows) in
     let fits : v.first + v.len ≤ length (out_of w₁).operands =
       omega (within, z₁.noperands, z₁.operands) in
@@ -566,17 +566,17 @@ pub Switch-asks : (w : Walker) (o' : Func) (t : Term) (on : Reg) (c : Run) (d : 
     → WalkOk w
     → t ≡ (block_row w.f.now w.block.id).term
     → EndRenamed (name_of (values_of w).names) w.f.now (out_of w) o' t (Term.Switch on c d)
-    → Good w.f.now
+    → God w.f.now
     → w.block.id < w.f.now.nblocks
     → Sized o' × (on.id < REGS) × TermRead o' (Term.Switch on c d) × EdgesRead (Term.Switch on c d)
-Switch-asks w o' t on c d ok e₀ rn good near =
+Switch-asks w o' t on c d ok e₀ rn god near =
     let back = Switch-back (name_of (values_of w).names) w.f.now (out_of w) o' t on c d rn in
     let P = back.4 in
     let f = w.f.now in
     let z₁ = P.sized in
     let below₀ : Below f.nregs [ back.0.id ] = rw back.2 at (
       subst (λ (q : Term). Below f.nregs (end_regs (end_of f q))) (sym e₀)
-        (Below-code f (roles_of w) good w.block.id near)) in
+        (Below-code f (roles_of w) god w.block.id near)) in
     let on_low : on.id < (out_of w).nregs = rw back.3 (ok.names back.0.id below₀.0) in
     let in_out : c.first + c.len ≤ o'.ncases = omega (P.first, P.len, P.stay.0) in
     let fits : c.first + c.len ≤ length o'.cases = omega (in_out, z₁.ncases, z₁.cases) in

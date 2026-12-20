@@ -11,19 +11,19 @@ from Rattle.mid.types use Cond, Operand as Word, Test-Type as Test
 from Rattle.to_mid.specs.Internal.Places use HoldsWord, IsWord
 from Rattle.to_mid.specs.Internal.Slots use IsCovered, IsWordFor
 from Rattle.to_mid.specs.Internal.Values use bits_of, is_compound
-from Rattle.to_mid.specs.Lemmas.Values.Operands use bool_bits, small_power
-from RattleDenotation.Context use Context, as_bool, concrete, has_type, type_layout
+from Rattle.to_mid.specs.Lemmas.Values.Operands use bol_bits, small_power
+from RattleDenotation.Context use Context, as_bol, concrete, has_type, type_layout
 from RattleDenotation.Expressions use Locals, read, scalar_value
 from RattleLanguage.Floats use is_pattern
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, maybe_uninit_of, scalar
 from RattleLanguage.Value use Value, no_provenance, uninit, width
-from native.Bool use eqb, ltb, ltb-eq-true_iff
-from std.Bool use Bool, false, false≢true, true
+from native.Bol use eqb, ltb, ltb-eq-true_iff
+from std.Bol use Bol, false, false≢true, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -31,9 +31,9 @@ known_is_word : (ty : Mir.Ty) (bits : ℕ) (value : Value)
     → constant_value ty bits ≡ some value
     → IsWord value
     → (bits < 2 ^ 64) × (bits ≡ bits_of value)
-known_is_word Mir.bool bits _ found _ =
+known_is_word Mir.bol bits _ found _ =
     let (small, same) = only_if_found (ltb bits 2) _ found in
-    (grind_qf only small, bool_bits bits small ∙ ap bits_of same)
+    (grind_qf only small, bol_bits bits small ∙ ap bits_of same)
 known_is_word (Mir.int own) bits _ found is_word =
     let (small, same) = only_if_found (ltb bits (2 ^ width own)) _ found in
     let below = (ltb-eq-true_iff bits (2 ^ width own)).0 small in
@@ -97,12 +97,12 @@ reads_own_word context _ regs (Mir.constant ty bits) _ value _ is_word found pla
     let (small, same) = constant_is_word context ty bits value found plain in
     ap (operand regs) (is_word small) ∙ same
 
-pub is_flag : (value : Value) (b : Bool) → as_bool value ≡ some b → value ≡ Value.bool b
-is_flag (Value.bool _) _ same = cc only same
+pub is_flag : (value : Value) (b : Bol) → as_bol value ≡ some b → value ≡ Value.bol b
+is_flag (Value.bol _) _ same = cc only same
 is_flag _ _ never = absurd (cc only never)
 
-pub tested : (regs : Regs) (word : Word) (b : Bool)
-    → operand regs word ≡ bits_of (Value.bool b)
+pub tested : (regs : Regs) (word : Word) (b : Bol)
+    → operand regs word ≡ bits_of (Value.bol b)
     → test regs (Test.Int Cond.Ne Width.W8 word (Word.Imm 0)) ≡ b
 unfolding compare
 tested _ _ true same = rw same
@@ -110,13 +110,13 @@ tested _ _ false same = rw same
 
 pub tests_own_flag :
     (context : Context) (locals : Locals) (regs : Regs) (source : Mir.Operand) (word : Word)
-    (b : Bool)
+    (b : Bol)
     → HoldsWord locals regs source
     → IsWordFor source word
-    → bind (read context locals source) as_bool ≡ some b
+    → bind (read context locals source) as_bol ≡ some b
     → test regs (Test.Int Cond.Ne Width.W8 word (Word.Imm 0)) ≡ b
 tests_own_flag context locals regs source word b holds is_word found =
-    let (value, is_read, is_bool) = bind_found (read context locals source) as_bool found in
+    let (value, is_read, is_bol) = bind_found (read context locals source) as_bol found in
     tested regs word b (
-      reads_own_word context locals regs source word (Value.bool b) holds is_word
-        (is_read ∙ ap some (is_flag value b is_bool)) (tt, (refl, λ never. cc only never)))
+      reads_own_word context locals regs source word (Value.bol b) holds is_word
+        (is_read ∙ ap some (is_flag value b is_bol)) (tt, (refl, λ never. cc only never)))

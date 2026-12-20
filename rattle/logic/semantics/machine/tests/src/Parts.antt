@@ -11,7 +11,7 @@ from RattleDenotation.Program use Program
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use
     Function, Impl, Operand, Rvalue, Statement, TypeDefinition, acquire_release, add, apply_term,
-    array_term, atomic_store, binary, bool, c_function_pointer, call, const_term, const_value,
+    array_term, atomic_store, binary, bol, c_function_pointer, call, const_term, const_value,
     constant, copy, default_repr, from_table, function, function_pointer, generic, impl_term, int,
     intrinsic, is_same, known, load, map_pages, mul, named, named_term, non_null, part_term,
     raw_pointer, return, size_of, skip, spawn, store, strict, system_call, table_pointer,
@@ -19,11 +19,11 @@ from RattleLanguage.Syntax use
     with_storage, ◌⨾◌
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use scalar
-from RattleLanguage.Value use Value, bool, int, unit
+from RattleLanguage.Value use Value, bol, int, unit
 from RattleLanguageTests.Layouts use struct
 from RattleMachine.Fairness use IsFair, Terminates
 from RattleMachine.Machine use MayDeadlock, MayEnd, Outcome, aborted, faulted, returned, stopped
-from RattleMachine.Proofs.Fairness use never_deadlocks
+from RattleMachine.Profs.Fairness use never_deadlocks
 from RattleMachine.World use Sleeper, left_asleep
 from RattleMachineTests.Build use
     Ends, at, first_call, fn, generic_fn, long, number, over, program, runs, word, ◌≔◌
@@ -34,7 +34,7 @@ from RattleMachineTests.Script use
 from RattleMachineTests.SystemCalls use asking
 from RattleMachineTests.Threads use Scheduled, scheduled
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Option use none, some
@@ -122,7 +122,7 @@ compare_ids trait count =
         [ generic_fn
             (over 0 [ type_term (int u8), const_term 1, const_term count, impl_term 0 [ 0, 1 ],
               impl_term 0 [ 0, 2 ] ])
-            [] bool [ non_null, bool ]
+            [] bol [ non_null, bol ]
             λ id same.
               id ≔ table_pointer 3
               ⨾ same ≔ is_same (from_table (copy id)) (known 4)
@@ -140,10 +140,10 @@ compare_ids trait count =
       };
     }
 
-same_type_id : Ends (compare_ids 0 1) [] (returned (bool true))
+same_type_id : Ends (compare_ids 0 1) [] (returned (bol true))
 same_type_id = runs refl
 
-other_type_id : Ends (compare_ids 0 2) [] (returned (bool false))
+other_type_id : Ends (compare_ids 0 2) [] (returned (bol false))
 other_type_id = runs refl
 
 only_any_compares : Ends (compare_ids 1 1) [] faulted
@@ -202,7 +202,7 @@ abbrev counters : Program
 counters =
     let plain =
       program x86_64 []
-        [ fn [] (int u8) [ non_null, non_null, bool, int u8 ] λ own entry started n.
+        [ fn [] (int u8) [ non_null, non_null, bol, int u8 ] λ own entry started n.
             own ≔ thread_local_pointer 0
             ⨾ store (at own (int u8)) (constant (int u8) 7)
             ⨾ entry ≔ function_pointer (function 1 [])
@@ -233,10 +233,10 @@ a_copy_starts_zeroed =
       [ (0, 0), (1, 0) ] refl
 
 -- `main` sleeps unless a flag is set. The child sets it, and then may wake `main`.
-abbrev signal : (wakes : Bool) → Program
+abbrev signal : (wakes : Bol) → Program
 signal wakes =
     program x86_64 []
-      [ fn [] bool [ raw_pointer, non_null, bool, unit ] λ flag entry started nothing.
+      [ fn [] bol [ raw_pointer, non_null, bol, unit ] λ flag entry started nothing.
           flag ≔ intrinsic map_pages [ word 4 ]
           ⨾ entry ≔ function_pointer (function 1 [])
           ⨾ started ≔ intrinsic spawn [ copy entry, copy flag, constant (int u64) 0 ]
@@ -247,13 +247,13 @@ signal wakes =
         fn [ raw_pointer ] unit [ unit ] λ flag nothing.
           nothing ≔ intrinsic (atomic_store acquire_release (int u32))
               [ copy flag, constant (int u32) 1 ]
-          ⨾ Statement.cond (constant bool (cond wakes 1 0))
+          ⨾ Statement.cond (constant bol (cond wakes 1 0))
               (nothing ≔ intrinsic wake [ copy flag, constant (int u32) 1 ] ⨾ skip) skip
           ⨾ return (copy nothing)
           ⨾ skip ]
 
 -- Until the child has called `wake`, a wait may miss its store.
-a_wait_may_miss_a_store : Ends (signal false) [] (returned (bool true))
+a_wait_may_miss_a_store : Ends (signal false) [] (returned (bol true))
 a_wait_may_miss_a_store = in_turns _ _ [ (0, 0), (1, 0), (1, 0), (0, 1) ] refl
 
 but_not_after_a_wake :
@@ -288,7 +288,7 @@ waits_alone timeout =
           ⨾ return (copy nothing)
           ⨾ skip ]
 
-abbrev is_stuck : Program → Bool
+abbrev is_stuck : Program → Bol
 is_stuck whole = deadlocks whole (first_call whole []) [ (0, 50) ]
 
 a_timeout_needs_no_waker :

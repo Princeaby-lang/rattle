@@ -15,7 +15,7 @@ use X86.Config.Feature
 use X86.Config.Feature.{Feature, hypervisor, maskedWake, monitorlessWait}
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], eqBits, max, modNat, subNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌,
+  Bol, List, Nat, [], eqBits, max, modNat, subNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌,
   ◌-◌, ◌==◌, ◌>>>◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{readGpr}
@@ -26,7 +26,7 @@ use X86.Sem.Fault.{gp, gpIf, requireTsc, udIf}
 use X86.Sem.Progress.{setResumeFlag, unlessTrapped, wait}
 use X86.Sem.Registers.{gpr, setMonitored, setOnlyFlag}
 use X86.Sem.Sem.{
-  Sem, anyBool, anyBoolIf, anyOf, cpu, maybe, modifyRegs, persist, pure, quirk, regs, shows,
+  Sem, anyBol, anyBolIf, anyOf, cpu, maybe, modifyRegs, persist, pure, quirk, regs, shows,
   showsIf, startRegs, unlessShown, void, when, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Flag}
@@ -52,10 +52,10 @@ requireMonitor = do
       do udIf (← MsrSwitch.applies MsrSwitch.kernelOnlyMonitor); udIf (! (← shows userMonitor))
 
 -- A hypervisor may skip MONITOR or MWAIT and the checks of its operands.
-unfoldable pub skippedByHost : Sem Bool
-skippedByHost = do anyBoolIf (CpuModel-has (← cpu) hypervisor)
+unfoldable pub skippedByHost : Sem Bol
+skippedByHost = do anyBolIf (CpuModel-has (← cpu) hypervisor)
 
-unfoldable pub upperRcxSet : Sem Bool
+unfoldable pub upperRcxSet : Sem Bol
 upperRcxSet = do pure (Regs-in64BitMode (← regs) && (← gpr rcx) &&& high32 != 0 # 64)
 
 unfoldable pub monitorOperand : (seg : Seg) (addressSize : Size16Up) (address : Gpr) → Sem Loc
@@ -92,14 +92,14 @@ armMonitor seg addressSize = do
 abbrev pub WaitOptions : Type 0
 WaitOptions = Bits 32
 
-unfoldable pub WaitOptions-breaksWhenMasked : (x : WaitOptions) → Bool
+unfoldable pub WaitOptions-breaksWhenMasked : (x : WaitOptions) → Bol
 WaitOptions-breaksWhenMasked x = Bits.bit x 0
 
 -- Only MWAITX has a timer.
-unfoldable pub WaitOptions-timed : (x : WaitOptions) → Bool
+unfoldable pub WaitOptions-timed : (x : WaitOptions) → Bol
 WaitOptions-timed x = Bits.bit x 1
 
-unfoldable pub WaitOptions-monitorless : (x : WaitOptions) → Bool
+unfoldable pub WaitOptions-monitorless : (x : WaitOptions) → Bol
 WaitOptions-monitorless x = Bits.bit x 2
 
 -- Each option needs a feature.
@@ -111,7 +111,7 @@ waitOptions known = do
   pure options
 
 -- A hypervisor that performs the wait need not show `waitSkipsDebug`.
-unfoldable pub skipsDebug : Sem Bool
+unfoldable pub skipsDebug : Sem Bol
 skipsDebug = do pure ((← shows waitSkipsDebug) && ! (← skippedByHost))
 
 -- RF may stay set, and a pending trap may wait as after a load of SS.
@@ -137,7 +137,7 @@ unfoldable pub userWait : (control : Gpr) → Sem Unit
 userWait control = do
   requireTsc
   gpIf ((← readGpr b32 control) >>> 1 != 0 # 32)
-  setOnlyFlag Flag.cf (← anyBool)
+  setOnlyFlag Flag.cf (← anyBol)
 
 unfoldable pub run : WaitInstr → Sem Unit
 run (monitor seg addressSize) = do requireMonitor; armMonitor seg addressSize

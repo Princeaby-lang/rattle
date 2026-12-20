@@ -8,7 +8,7 @@ from RattleTableAssembly.Assembly use handler, r11, rax, rsp
 from RattleTableAssembly.Compile use frame_bytes, is_skip, max_variables
 from RattleTableAssembly.Machine use
     Activation, IsCallers, IsWellFormed, Registers, Rules, Stack, bottom, changed, scratch_at
-from RattleTableAssembly.Proofs.Registers use HasFrame, changed-other, is_scoped
+from RattleTableAssembly.Profs.Registers use HasFrame, changed-other, is_scoped
 from RattleTableRuntime.Language use
     Expression, Statement, assign, atomic_exchange, atomic_read, attempt, compare, count_to,
     if_else, invoke, return, set_scratch, skip, ◌⨾◌
@@ -16,10 +16,10 @@ from RattleTableRuntime.Meaning use CanWrite, Memory, Postcondition, Variables, 
 from RattleTableRuntime.Scratch use function_frame, item_frame, scratch_words
 from RattleTables.Stored use Tables
 from RattleTables.Table use word_at
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use length
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -168,14 +168,14 @@ with_value-twice zero _ _ (_ ∷ _) = refl
 with_value-twice (suc to) a b [] = λ i. 0 ∷ with_value-twice to a b [] i
 with_value-twice (suc to) a b (first ∷ rest) = λ i. first ∷ with_value-twice to a b rest i
 
-abbrev pub are_scoped : (count : ℕ) → Expression → Expression → Bool
+abbrev pub are_scoped : (count : ℕ) → Expression → Expression → Bol
 are_scoped count a b = is_scoped count a && is_scoped count b
 
-abbrev pub all_scoped : (count : ℕ) → List Expression → Bool
+abbrev pub all_scoped : (count : ℕ) → List Expression → Bol
 all_scoped _ [] = true
 all_scoped count (first ∷ rest) = is_scoped count first && all_scoped count rest
 
-abbrev pub is_well_scoped : (count : ℕ) → Statement → Bool
+abbrev pub is_well_scoped : (count : ℕ) → Statement → Bol
 is_well_scoped count (first ⨾ rest) = is_well_scoped count first && is_well_scoped count rest
 is_well_scoped count (assign to value) = ltb to count && is_scoped count value
 is_well_scoped count (set_scratch index value) = are_scoped count index value

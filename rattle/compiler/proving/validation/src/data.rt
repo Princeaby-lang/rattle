@@ -8,7 +8,7 @@ use antt::Term;
 use base::ItemId;
 use descriptions::InRing;
 use statements::{Library, Named, Summaries, has_recursive_reader, logic, type_parameters};
-use types::{DataRef, ProofView};
+use types::{DataRef, ProfView};
 
 pub fn is_as_declared(ty: DataRef<'_>, summaries: &Summaries) -> Term {
     let item = ty.item().get();
@@ -17,15 +17,15 @@ pub fn is_as_declared(ty: DataRef<'_>, summaries: &Summaries) -> Term {
         .with("has_id", same(0))
         .with("has_values", same(1))
         .with("has_name", same(2));
-    let proof = Named::new()
+    let prof = Named::new()
         .with("is_named", is_named.into_record())
         .with("is_its_use", same(0));
 
-    if ty.get().proof_view() == ProofView::Custom {
-        return proof.with("decodes", same(3)).into_record();
+    if ty.get().prof_view() == ProfView::Custom {
+        return prof.with("decodes", same(3)).into_record();
     }
 
-    let proof = proof
+    let prof = prof
         .with(
             "data_type",
             Library::Contracts
@@ -34,10 +34,10 @@ pub fn is_as_declared(ty: DataRef<'_>, summaries: &Summaries) -> Term {
         )
         .with("has_head", same(0));
     if ty.get().is_enum() && ty.get().variants().is_empty() {
-        return proof.with("owns_nothing", same(3)).into_record();
+        return prof.with("owns_nothing", same(3)).into_record();
     }
 
-    proof
+    prof
         .with(
             "reads_them",
             if has_recursive_reader(summaries, ty) {

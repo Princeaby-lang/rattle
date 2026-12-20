@@ -11,15 +11,15 @@ from Rattle.flat.types use
     builder-Target as Target
 from Rattle.flat_ir.specs.Program use op_at
 from Rattle.flat_ir.types use Kind
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
-abbrev pub restored : Knowledge → Change → (now : ℕ) (still_holds : Bool) → Knowledge
+abbrev pub restored : Knowledge → Change → (now : ℕ) (still_holds : Bol) → Knowledge
 restored known change now still_holds = record known {
   value = change.value;
   since = cond still_holds change.since 0;
@@ -41,12 +41,12 @@ IsRenewal b was it =
     ⊎ ((latest : Knowledge) × (get_elem? b.variables was.variable ≡ some latest)
         × (it ≡ renewed was latest (count b)))
 
-abbrev pub was_read : Builder → Change → Bool
+abbrev pub was_read : Builder → Change → Bol
 was_read b change =
     let op = op_at (program_of b) change.value in
     elim op.kind [ Kind.Get ↦ eqb op.c change.variable | _ ↦ false ]
 
-abbrev pub may_hold : Builder → Change → (position : ℕ) (is_only_way : Bool) → Bool
+abbrev pub may_hold : Builder → Change → (position : ℕ) (is_only_way : Bol) → Bol
 may_hold b change position is_only_way =
     is_only_way && leb change.from position && leb position change.until && not (was_read b change)
 
@@ -82,7 +82,7 @@ mod _ (old new : Builder) where
             × (new.read_count ≡ (old.read_count + 1) % 2 ^ 32)
             × (new ≡ record old { variables = new.variables; read_count = new.read_count }))
 
-  pub record Learns (variable value : ℕ) (is_final : Bool) : Type 0 where
+  pub record Learns (variable value : ℕ) (is_final : Bol) : Type 0 where
     pub known : Knowledge
     pub is_known : get_elem? old.variables variable ≡ some known
     pub position : ℕ
@@ -122,7 +122,7 @@ mod _ (old new : Builder) where
           × (it : Change) × IsRenewal old was it
           × (new ≡ record old { changes = set old.changes index it }))
 
-  pub record Restores (change : Change) (still_holds : Bool) : Type 0 where
+  pub record Restores (change : Change) (still_holds : Bol) : Type 0 where
     pub known : Knowledge
     pub is_known : IsEntry old change.variable known
     pub restores :
@@ -130,8 +130,8 @@ mod _ (old new : Builder) where
           (restored known change (count old) still_holds)
     pub keeps : new ≡ record old { variables = new.variables }
 
-  mod _ (position : ℕ) (is_only_way : Bool) (start index kept : ℕ) where
-    -- The first change of its variable after the position, among those that have been looked at.
+  mod _ (position : ℕ) (is_only_way : Bol) (start index kept : ℕ) where
+    -- The first change of its variable after the position, among those that have been loked at.
     pub record IsUndone (change : Change) : Type 0 where
       pub at : ℕ
       pub is_seen : (start ≤ at) × (at < index)
@@ -174,12 +174,12 @@ mod _ (old new : Builder) where
           → get_elem? new.changes at ≡ some it
           → (change : Change) × IsUndone change × (it ≡ record change { position = count old })
 
-  pub record Rewinds (position : ℕ) (is_only_way : Bool) : Type 0 where
+  pub record Rewinds (position : ℕ) (is_only_way : Bol) : Type 0 where
     pub start : ℕ
     pub is_start : IsFirstAfter old position start
     pub rewinds : RewindsBelow position is_only_way start (length old.changes) (length new.changes)
 
-  abbrev pub PlacesLabel : (label : ℕ) → Target → (is_only_way : Bool) → Type 0
+  abbrev pub PlacesLabel : (label : ℕ) → Target → (is_only_way : Bol) → Type 0
   PlacesLabel label target is_only_way =
       get_elem? old.targets label ≡ some target
       → (is_only_way ≡ true → (target.jumps ≡ 1) × (old.is_reached ≡ false))

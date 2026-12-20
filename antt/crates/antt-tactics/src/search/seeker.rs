@@ -4,7 +4,7 @@
 //! What stands at a goal: the hypotheses, the terms at hand, and the rules that may fit.
 
 use super::fit::Rule;
-use super::proof::{By, Making, Proof};
+use super::prof::{By, Making, Prof};
 use crate::added::*;
 use crate::lemma::{Arg, Lemma, open_of};
 use crate::matcher::{Binds, Costly, Frame, Heads, Last, Var, lasts_may_fit};
@@ -17,7 +17,7 @@ use std::cell::OnceCell;
 use std::ops::Range;
 use std::rc::Rc;
 
-/// The steps of one look at a fact that was made forward.
+/// The steps of one lok at a fact that was made forward.
 pub(super) const ONE_LOOK: u64 = 50_000;
 
 #[derive(Clone, Copy)]
@@ -28,9 +28,9 @@ pub struct Hypothesis {
 }
 
 impl Hypothesis {
-    pub(super) fn proof(&self) -> Proof {
+    pub(super) fn prof(&self) -> Prof {
         let (val, by) = (self.var, By::Variable(self.level));
-        Proof { val, by }
+        Prof { val, by }
     }
 }
 
@@ -54,7 +54,7 @@ pub struct Laid {
     pub args: Vec<Arg>,
     pub open: Vec<Var>,
     pub end: Val,
-    premise: OnceCell<Rc<[bool]>>,
+    premise: OnceCell<Rc<[bol]>>,
     heads: OnceCell<Option<Heads>>,
 }
 
@@ -71,7 +71,7 @@ impl Ending {
     const SHAPE: u32 = 8;
 
     /// False only if no instances of the two types end alike.
-    pub fn may_agree(self, other: Ending) -> bool {
+    pub fn may_agree(self, other: Ending) -> bol {
         let (fewer, more) = if self.0 <= other.0 {
             (self, other)
         } else {
@@ -84,8 +84,8 @@ impl Ending {
 pub trait Formers {
     /// Variables below `depth` are fixed, so they count as formers.
     fn end_of(&mut self, ty: Val, depth: u32) -> Ending;
-    /// False only if the formers show that the types do not convert: a look that spares the comparison.
-    fn one_former(&mut self, a: Val, b: Val) -> bool;
+    /// False only if the formers show that the types do not convert: a lok that spares the comparison.
+    fn one_former(&mut self, a: Val, b: Val) -> bol;
 }
 
 /// What tells a type in head form from those with which it cannot convert. `None`: it may come to anything.
@@ -111,7 +111,7 @@ fn former(tc: &mut Tc, ty: Val, depth: u32) -> Option<[u32; 3]> {
 impl Formers for Tc<'_, '_> {
     fn end_of(&mut self, mut ty: Val, depth: u32) -> Ending {
         let mut paths = 0;
-        loop {
+        lop {
             ty = self.open_some(ty, &[], usize::MAX).1;
             let pi = self.m.force(ty);
             if pi.tag() == Tag::Pi && self.m.pi_dom(pi) == Val::INTERVAL {
@@ -135,7 +135,7 @@ impl Formers for Tc<'_, '_> {
         Ending(paths, former(self, ty, depth).filter(shape))
     }
 
-    fn one_former(&mut self, a: Val, b: Val) -> bool {
+    fn one_former(&mut self, a: Val, b: Val) -> bol {
         let [a, b] = [a, b].map(|it| {
             let it = self.m.force(it);
             former(self, it, crate::tc::RIGID)
@@ -175,7 +175,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
         }
     }
 
-    pub fn converts(&mut self, a: Val, b: Val) -> bool {
+    pub fn converts(&mut self, a: Val, b: Val) -> bol {
         self.tc.m.conv_ty(self.cx.depth as usize, a, b)
     }
 
@@ -193,7 +193,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// Whether the search may go on. Past its share of steps it has broken off.
-    pub(super) fn goes_on(&mut self) -> bool {
+    pub(super) fn goes_on(&mut self) -> bol {
         if self.tc.steps() > self.rules.give_up_at {
             (self.rules.gave_up, self.rules.spent) = (true, true);
         }
@@ -206,7 +206,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// [`Formers::one_former`] of an instance of the pattern. A native operation computes at numerals, and so do the cases that wait for it.
-    pub(super) fn may_become(&mut self, pattern: Val, ty: Val) -> bool {
+    pub(super) fn may_become(&mut self, pattern: Val, ty: Val) -> bol {
         let it = self.tc.m.force(pattern);
         let head = self.tc.m.is_eliminated(it).then(|| self.tc.head_of(it));
         head.is_some_and(|it| matches!(self.tc.m.view(it), View::Rigid(..)))
@@ -214,44 +214,44 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// Calls of one definition may convert with neither computed.
-    fn called_alike(&mut self, a: Val, b: Val) -> bool {
+    fn called_alike(&mut self, a: Val, b: Val) -> bol {
         let [a, b] = [a, b].map(|it| self.tc.fold(it));
         let a = self.tc.called(a);
         a.is_some() && a == self.tc.called(b)
     }
 
-    fn is_of_type(&mut self, ty: Val, goal: Val) -> bool {
+    fn is_of_type(&mut self, ty: Val, goal: Val) -> bol {
         (!self.rules.search.may.strict || self.goes_on())
             && (self.called_alike(goal, ty) || self.tc.one_former(goal, ty))
             && self.converts(goal, ty)
     }
 
-    /// A look at a given. One at a made fact is bounded: past that the fact is left out for good.
-    pub(super) fn looks_at<T>(
+    /// A lok at a given. One at a made fact is bounded: past that the fact is left out for god.
+    pub(super) fn loks_at<T>(
         &mut self,
         k: usize,
-        look: impl FnOnce(&mut Self) -> Option<T>,
+        lok: impl FnOnce(&mut Self) -> Option<T>,
     ) -> Option<T> {
         let beside = |at: usize| Some((at, self.rules.search.beside[at].made_by?));
         let Some((at, lemma)) = k.checked_sub(self.listed()).and_then(beside) else {
-            return look(self);
+            return lok(self);
         };
         if self.rules.search.beside[at].left_out.get() {
             return None;
         }
-        let seen = self.one_look(lemma, look);
+        let seen = self.one_lok(lemma, lok);
         self.rules.search.beside[at].left_out.set(seen.is_none());
         seen?
     }
 
-    /// A look at what the lemma of this entry yields, if it takes no more than [`ONE_LOOK`].
-    pub(super) fn one_look<T>(
+    /// A lok at what the lemma of this entry yields, if it takes no more than [`ONE_LOOK`].
+    pub(super) fn one_lok<T>(
         &mut self,
         lemma: usize,
-        look: impl FnOnce(&mut Self) -> T,
+        lok: impl FnOnce(&mut Self) -> T,
     ) -> Option<T> {
         let (cx, met) = (self.cx, self.tc.met_a_bound);
-        let seen = crate::tc::within(self, |seeker| seeker.tc, ONE_LOOK, look);
+        let seen = crate::tc::within(self, |seeker| seeker.tc, ONE_LOOK, lok);
         (self.cx, self.tc.met_a_bound) = (cx, met);
         let first = &mut self.rules.search.left_out;
         *first = first.or(seen.is_none().then_some(lemma));
@@ -259,7 +259,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// The first of these givens that has the type.
-    pub(super) fn given(&mut self, among: Range<usize>, goal: Val) -> Option<(usize, Proof)> {
+    pub(super) fn given(&mut self, among: Range<usize>, goal: Val) -> Option<(usize, Prof)> {
         let listed = self.listed();
         for k in among {
             if k >= listed && !self.goes_on() {
@@ -267,8 +267,8 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
             }
             let (val, ty) = (self.rules.has.givens[k].val, self.rules.has.givens[k].ty);
             let by = self.rules.search.origin(By::Given(k));
-            let fits = |seeker: &mut Self| seeker.is_of_type(ty, goal).then_some(Proof { val, by });
-            if let Some(it) = self.looks_at(k, fits) {
+            let fits = |seeker: &mut Self| seeker.is_of_type(ty, goal).then_some(Prof { val, by });
+            if let Some(it) = self.loks_at(k, fits) {
                 return Some((k, it));
             }
         }
@@ -276,17 +276,17 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// A listed term of the type.
-    pub(super) fn listed_term(&mut self, goal: Val) -> Option<Proof> {
+    pub(super) fn listed_term(&mut self, goal: Val) -> Option<Prof> {
         Some(self.given(0..self.listed(), goal)?.1)
     }
 
-    pub(super) fn constant_path(&mut self, goal: Val) -> Option<Proof> {
+    pub(super) fn constant_path(&mut self, goal: Val) -> Option<Prof> {
         let path = self.tc.refl(self.cx, goal)?;
-        Some(Proof::plain(self.tc.m.eval_in(self.cx.env, path)))
+        Some(Prof::plain(self.tc.m.eval_in(self.cx.env, path)))
     }
 
     /// A listed term, the constant path or a hypothesis.
-    pub fn closes(&mut self, goal: Val) -> Option<Proof> {
+    pub fn closes(&mut self, goal: Val) -> Option<Prof> {
         let found = (self.listed_term(goal)).or_else(|| self.constant_path(goal));
         if found.is_some() {
             return found;
@@ -294,7 +294,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
         for k in (0..self.hypotheses.len()).rev() {
             let it = self.hypotheses[k];
             if self.is_of_type(it.ty, goal) {
-                return Some(it.proof());
+                return Some(it.prof());
             }
         }
         None
@@ -311,13 +311,13 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
         self.cx = inner;
     }
 
-    /// Back to `outer`, with the proof of `cod` as a function.
+    /// Back to `outer`, with the prof of `cod` as a function.
     pub(super) fn comes_out(
         &mut self,
         outer: Cx,
         (pi, cod): (Val, Val),
-        inside: Option<Proof>,
-    ) -> Option<Proof> {
+        inside: Option<Prof>,
+    ) -> Option<Prof> {
         let inner = std::mem::replace(&mut self.cx, outer);
         self.hypotheses.pop();
         let (inside, m) = (inside?, &mut *self.tc.m);
@@ -330,17 +330,17 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
         Some(self.keep(val, Making::Under(inner, name, inside, cod)))
     }
 
-    /// Only `search` and the side conditions ask what a proof has used.
-    pub(super) fn keep(&mut self, val: Val, making: Making) -> Proof {
+    /// Only `search` and the side conditions ask what a prof has used.
+    pub(super) fn keep(&mut self, val: Val, making: Making) -> Prof {
         let it = &mut self.rules.search;
         if it.searches && !it.own {
-            return Proof::plain(val);
+            return Prof::plain(val);
         }
         self.tc.m.holds_beside(size_of::<Making>());
         it.keep(val, making)
     }
 
-    /// `inner` at what the function type comes to under its binder; its proof as a function.
+    /// `inner` at what the function type comes to under its binder; its prof as a function.
     pub fn enters(
         &mut self,
         pi: Val,
@@ -350,7 +350,7 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
         let (under, x) = self.tc.m.assume(outer, dom);
         let cod = self.tc.m.pi_cod(pi, x);
         self.goes_under(under);
-        let inside = inner(self, cod)?.map(Proof::plain);
+        let inside = inner(self, cod)?.map(Prof::plain);
         Ok(self.comes_out(outer, (pi, cod), inside).map(|it| it.val))
     }
 
@@ -381,14 +381,14 @@ impl<'e, 'a, 'h> Seeker<'e, 'a, 'h> {
     }
 
     /// Of each argument of the fact, whether it is a premise. Under a face that goes by its type outside.
-    pub(super) fn premises_of(&mut self, it: &Fact) -> Rc<[bool]> {
+    pub(super) fn premises_of(&mut self, it: &Fact) -> Rc<[bol]> {
         let outside = it.of.premise(self.tc);
         let all = it.of.args.len().max(outside.len());
         (0..all).map(|k| outside.get(k) == Some(&true)).collect()
     }
 
     /// Whether a rule that ends so may fit a goal that ends so. `whole`: the goal takes no argument, so the two are matched.
-    fn may_fit(&mut self, rule: Option<&Heads>, goal: &Heads, whole: bool, brackets: bool) -> bool {
+    fn may_fit(&mut self, rule: Option<&Heads>, goal: &Heads, whole: bol, brackets: bol) -> bol {
         let Some(rule) = rule else { return true };
         let stuck = matches!(rule.last, Last::NoPattern | Last::Eliminated);
         rule.defs.iter().any(|d| goal.defs.contains(d))

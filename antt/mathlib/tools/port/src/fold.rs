@@ -18,9 +18,9 @@ impl M {
         }
     }
     /// Binds what it meets; false if types differ.
-    fn go(&mut self, cx: &mut Cx, p: E, t: E) -> bool {
+    fn go(&mut self, cx: &mut Cx, p: E, t: E) -> bol {
         if self.xs.contains(&p) {
-            if cx.loose(t) > 0 { return true }
+            if cx.lose(t) > 0 { return true }
             let had = *self.got.entry(p).or_insert(t);
             return had == t || !matches!(cx.n(cx.local_type(p)), Sort(_)) || cx.quiet(|k| k.defeq(had, t));
         }
@@ -51,7 +51,7 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
     let class = t.cx.head_const(r).filter(|&k| decl(k).class)?;
     if !matches!(decl(t.cx.head_const(b)?).kind, Kind::Ctor { .. }) { return None }
     let whole = crate::rec::whole(t, b, 20_000);
-    let (mut named, mut pool, mut heads): (Map<&str, Vec<E>>, Vec<E>, Vec<Name>) = (Map::default(), xs.to_vec(), vec![]);
+    let (mut named, mut pol, mut heads): (Map<&str, Vec<E>>, Vec<E>, Vec<Name>) = (Map::default(), xs.to_vec(), vec![]);
     let (mut todo, mut seen) = (vec![whole], Set::default());
     while let Some(e) = todo.pop() {
         if !seen.insert(e) { continue }
@@ -62,8 +62,8 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
             let maker = ["Function.Injective.", "Function.Surjective.", "Equiv."].iter().find(|p| s.starts_with(**p)).or(s.contains(".induced").then_some(&""));
             let ctor = matches!(decl(g).kind, Kind::Ctor { .. });
             for (x, &y) in env().binders(decl(g).ty).iter().zip(&ys) {
-                if t.cx.loose(y) > 0 { continue }
-                if x.1 == Bi::Inst || ctor { pool.push(y) } else if maker.is_some() { named.entry(show(x.0)).or_default().push(y) }
+                if t.cx.lose(y) > 0 { continue }
+                if x.1 == Bi::Inst || ctor { pol.push(y) } else if maker.is_some() { named.entry(show(x.0)).or_default().push(y) }
             }
             if let Some(p) = maker {
                 let c = show(class).rsplit('.').next().unwrap();
@@ -75,9 +75,9 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
     }
     let why = |w: &str| if logs("fold") { eprintln!("  fold {}: {w}", show(own)) };
     if heads.is_empty() { return None }
-    pool.sort(); pool.dedup();
+    pol.sort(); pol.dedup();
     let mut types: Vec<(E, E)> = vec![];
-    for &x in &pool { let u = t.cx.quiet(|k| k.infer(x)); if t.cx.head_const(u).is_some_and(|k| decl(k).class) || matches!(t.cx.n(u), Pi(..)) { types.push((x, u)) } }
+    for &x in &pol { let u = t.cx.quiet(|k| k.infer(x)); if t.cx.head_const(u).is_some_and(|k| decl(k).class) || matches!(t.cx.n(u), Pi(..)) { types.push((x, u)) } }
     'head: for g in heads {
         let d = decl(g);
         let fresh: Vec<Name> = d.levels.iter().map(|&u| u | 1 << 31).collect();
@@ -112,7 +112,7 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
             if let Sort(k) = t.cx.n(u) { m.level(&t.cx, l, k) }
         }
         let Some(ls) = fresh.iter().map(|u| m.levels.get(u).copied()).collect::<Option<Vec<L>>>() else { why("levels"); continue };
-        // a law that no proof names as such: another that has its type, or rfl
+        // a law that no prof names as such: another that has its type, or rfl
         let (own_ls, mut ys) = (t.cx.levels(&ls), vec![]);
         let mut rest = t.cx.const_type(g, own_ls);
         for (i, p) in ps.iter().enumerate() {
@@ -121,7 +121,7 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
             rest = r;
             let law = t.cx.is_prop(want);
             let fits = |t: &mut Tr, y: E| attempt(|| t.cx.quiet(|k| { k.k.steps = 0; let u = k.infer(y); k.defeq(want, u) })).unwrap_or(false);
-            let y = m.got.get(p).copied().filter(|&y| !law || fits(t, y)).or_else(|| if !law { None } else { by_rfl(t, want).or_else(|| named.values().flatten().copied().find(|&y| t.cx.is_proof(y) && fits(t, y))) });
+            let y = m.got.get(p).copied().filter(|&y| !law || fits(t, y)).or_else(|| if !law { None } else { by_rfl(t, want).or_else(|| named.values().flatten().copied().find(|&y| t.cx.is_prof(y) && fits(t, y))) });
             let Some(y) = y else { why(&format!("{} lacks {}", show(g), show(bs[i].0))); continue 'head };
             ys.push(y);
         }
@@ -131,7 +131,7 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
             for &y in &ys {
                 let (u, v) = t.cx.quiet(|k| (k.infer(f), k.infer(y)));
                 let Pi(a, _) = t.cx.n(u) else { return false };
-                if !if t.cx.is_proof(y) { t.cx.quiet(|k| k.defeq(a, v)) } else { t.cx.defeq(a, v) } { why(&format!("an argument's type: {} ≟ {}", t.cx.show(a, 3), t.cx.show(v, 3))); return false }
+                if !if t.cx.is_prof(y) { t.cx.quiet(|k| k.defeq(a, v)) } else { t.cx.defeq(a, v) } { why(&format!("an argument's type: {} ≟ {}", t.cx.show(a, 3), t.cx.show(v, 3))); return false }
                 f = t.cx.mk(App(f, y))
             }
             let ok = t.cx.defeq(e, b);
@@ -148,7 +148,7 @@ pub fn instance(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
 }
 
 /// Does g rest on c, in c's module?
-fn reaches(g: Name, c: Name) -> bool {
+fn reaches(g: Name, c: Name) -> bol {
     let (mut todo, mut seen) = (vec![g], Set::default());
     while let Some(k) = todo.pop() {
         if k == c { return true }
@@ -159,13 +159,13 @@ fn reaches(g: Name, c: Name) -> bool {
     }
     false
 }
-/// A value made by constructors, with S.ofDefaults wherever Lean took the defaults.
+/// A value made by constructors, with S.ofDefaults wherever Lean tok the defaults.
 pub fn defaults(t: &mut Tr, own: Name, b: E) -> Option<E> {
     /// Binds the variables of p to the parts of x; what is no variable and no constructor goes to rest.
     fn go(t: &mut Tr, p: E, x: E, ps: &[E], got: &mut Map<E, E>, rest: &mut Vec<(E, E)>) {
         if ps.contains(&p) { got.entry(p).or_insert(x); return }
         let (f, xs) = t.cx.spine(p);
-        let Some(&Kind::Ctor { ind, params, fields, .. }) = t.cx.head_const(f).map(|k| &decl(k).kind).filter(|_| !t.cx.is_proof(p)) else { if !t.cx.is_proof(p) { rest.push((p, x)) } return };
+        let Some(&Kind::Ctor { ind, params, fields, .. }) = t.cx.head_const(f).map(|k| &decl(k).kind).filter(|_| !t.cx.is_prof(p)) else { if !t.cx.is_prof(p) { rest.push((p, x)) } return };
         let (g, ys) = t.cx.spine(x);
         let made = t.cx.head_const(g) == t.cx.head_const(f) && ys.len() == params + fields;
         for i in 0..fields { let y = if made { ys[params + i] } else { t.cx.mk(Proj(ind, i as u32, x)) }; go(t, xs[params + i], y, ps, got, rest) }
@@ -213,10 +213,10 @@ pub fn along(t: &mut Tr, own: Name, b: E, r: E) -> Option<E> {
         if !seen.insert(e) || seen.len() > 30_000 { continue }
         let (h, ys) = t.cx.spine(e);
         if let Const(k, ls) = t.cx.n(h) {
-            if show(k).contains("._aux") { if let Some(v) = t.cx.const_value(k, ls) { let n = ys.iter().take_while(|&&y| t.cx.loose(y) == 0).count(); let v = t.cx.beta(v, &ys[..n]); todo.push(v) } }
+            if show(k).contains("._aux") { if let Some(v) = t.cx.const_value(k, ls) { let n = ys.iter().take_while(|&&y| t.cx.lose(y) == 0).count(); let v = t.cx.beta(v, &ys[..n]); todo.push(v) } }
             let n = env().binders(decl(k).ty).len();
-            if let Some(i) = [".wrap", ".unwrap"].iter().position(|s| show(k).ends_with(s)).filter(|&i| env().casts.contains(&k) && ys.len() == n && show(k).strip_suffix([".wrap", ".unwrap"][i]) == carrier.map(show)) { let f = t.cx.apps(h, &ys[..n - 1]); if t.cx.loose(f) == 0 && env().result_head(decl(k).ty).is_some() { casts[i].get_or_insert(f); } }
-            if t.cx.loose(e) == 0 && ys.len() == n && env().result_head(decl(k).ty) == Some(class) && !matches!(decl(k).kind, Kind::Ctor { .. }) { firsts.push(e) }
+            if let Some(i) = [".wrap", ".unwrap"].iter().position(|s| show(k).ends_with(s)).filter(|&i| env().casts.contains(&k) && ys.len() == n && show(k).strip_suffix([".wrap", ".unwrap"][i]) == carrier.map(show)) { let f = t.cx.apps(h, &ys[..n - 1]); if t.cx.lose(f) == 0 && env().result_head(decl(k).ty).is_some() { casts[i].get_or_insert(f); } }
+            if t.cx.lose(e) == 0 && ys.len() == n && env().result_head(decl(k).ty) == Some(class) && !matches!(decl(k).kind, Kind::Ctor { .. }) { firsts.push(e) }
         } else if let Local(_, u, _) = t.cx.n(e) { if t.cx.head_const(u) == Some(class) { firsts.push(e) } } else { t.cx.n(h).map(|x, _| { todo.push(x); x }); }
         todo.extend(ys);
     }
@@ -263,8 +263,8 @@ pub fn along(t: &mut Tr, own: Name, b: E, r: E) -> Option<E> {
     None
 }
 
-/// g at the arguments that make its result fit: by the types ts, then by instances of the pool.
-fn applied(t: &mut Tr, g: Name, top: u32, first: impl FnOnce(&mut Tr, &mut M, &[E], E) -> bool, pool: &[(E, E)]) -> Option<E> {
+/// g at the arguments that make its result fit: by the types ts, then by instances of the pol.
+fn applied(t: &mut Tr, g: Name, top: u32, first: impl FnOnce(&mut Tr, &mut M, &[E], E) -> bol, pol: &[(E, E)]) -> Option<E> {
     let d = decl(g);
     let fresh: Vec<Name> = d.levels.iter().map(|&u| u | 1 << 31).collect();
     let ls: Vec<L> = fresh.iter().map(|&u| t.cx.lmk(LN::Param(u))).collect();
@@ -276,7 +276,7 @@ fn applied(t: &mut Tr, g: Name, top: u32, first: impl FnOnce(&mut Tr, &mut M, &[
         if m.got.contains_key(&p) { continue }
         let want = t.cx.local_type(p);
         let k = t.cx.head_const(want).filter(|&k| decl(k).class)?;
-        let &(y, _) = pool.iter().find(|x| t.cx.head_const(x.1) == Some(k) && { let had = (m.got.clone(), m.levels.clone()); m.go(&mut t.cx, want, x.1) || { (m.got, m.levels) = had; false } })?;
+        let &(y, _) = pol.iter().find(|x| t.cx.head_const(x.1) == Some(k) && { let had = (m.got.clone(), m.levels.clone()); m.go(&mut t.cx, want, x.1) || { (m.got, m.levels) = had; false } })?;
         m.got.insert(p, y);
     }
     for &p in &ps { let (Some(&y), Sort(l)) = (m.got.get(&p), t.cx.n(t.cx.local_type(p))) else { continue }; let u = t.cx.quiet(|k| { let u = k.infer(y); k.whnf(u) }); if let Sort(k) = t.cx.n(u) { m.level(&t.cx, l, k) } }
@@ -295,12 +295,12 @@ fn applied(t: &mut Tr, g: Name, top: u32, first: impl FnOnce(&mut Tr, &mut M, &[
     Some(t.cx.apps(f, &ys))
 }
 /// A parent that has laws is an instance that stands.
-pub fn shares(t: &mut Tr, b: E) -> bool {
+pub fn shares(t: &mut Tr, b: E) -> bol {
     let (h, ys) = t.cx.spine(b);
     let Some(&Kind::Ctor { params, .. }) = t.cx.head_const(h).map(|k| &decl(k).kind) else { return t.cx.head_const(h).is_some_and(crate::inst::instance) };
     ys[params.min(ys.len())..].iter().any(|&y| { let u = t.cx.quiet(|k| k.infer(y)); !t.cx.is_prop(u) && matches!(t.cx.head_const(u).map(|k| (decl(k).class, &decl(k).kind)), Some((true, Kind::Ind(Ind { fields: Some(fs), .. }))) if fs.len() > 1) && shares(t, y) })
 }
-/// An open instance takes its parents and laws from the first instance on its carrier that has them, so that two roads to a structure meet with no η for proofs.
+/// An open instance takes its parents and laws from the first instance on its carrier that has them, so that two roads to a structure meet with no η for profs.
 pub fn meet(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
     type Index = (Map<Name, Vec<Name>>, Map<Name, Vec<Name>>);
     static ON: std::sync::OnceLock<Index> = std::sync::OnceLock::new();
@@ -350,30 +350,30 @@ pub fn meet(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
     if cands.is_empty() && !bare { return None }
     let top = t.cx.above(&[b, r]) + xs.len() as u32;
     // the instances at hand: the binders, what they forget to, and those that the value names
-    let mut pool: Vec<(E, E)> = xs.iter().map(|&x| (x, t.cx.local_type(x))).filter(|x| t.cx.head_const(x.1).is_some_and(|k| decl(k).class)).collect();
-    let close = |t: &mut Tr, pool: &mut Vec<(E, E)>| { let mut i = 0; while i < pool.len() && pool.len() < 300 {
-        let (x, u) = pool[i];
+    let mut pol: Vec<(E, E)> = xs.iter().map(|&x| (x, t.cx.local_type(x))).filter(|x| t.cx.head_const(x.1).is_some_and(|k| decl(k).class)).collect();
+    let close = |t: &mut Tr, pol: &mut Vec<(E, E)>| { let mut i = 0; while i < pol.len() && pol.len() < 300 {
+        let (x, u) = pol[i];
         i += 1;
         for &g in forget.get(&t.cx.head_const(u).unwrap()).map_or(&[][..], |v| v).iter().filter(|&&g| before(g)) {
             let Some(y) = applied(t, g, top, |t, m, ps, _| { let p = *ps.last().unwrap(); let w = t.cx.local_type(p); t.cx.head_const(w) == t.cx.head_const(u) && m.go(&mut t.cx, w, u) && { m.got.insert(p, x); true } }, &[]) else { continue };
             let v = t.cx.quiet(|k| k.infer(y));
             let n = t.cx.spine(v).1.iter().take_while(|&&z| { let z = t.cx.quiet(|k| k.infer(z)); matches!(t.cx.n(z), Sort(_)) }).count();
-            if !pool.iter().any(|p| t.cx.head_const(p.1) == t.cx.head_const(v) && t.cx.spine(p.1).1[..n] == t.cx.spine(v).1[..n]) { pool.push((y, v)) }
+            if !pol.iter().any(|p| t.cx.head_const(p.1) == t.cx.head_const(v) && t.cx.spine(p.1).1[..n] == t.cx.spine(v).1[..n]) { pol.push((y, v)) }
         }
     } };
-    close(t, &mut pool);
-    let roads = pool.len();
+    close(t, &mut pol);
+    let roads = pol.len();
     let (mut todo, mut met) = (vec![b, r], Set::default());
     while let Some(e) = todo.pop() {
         if !met.insert(e) || met.len() > 5000 { continue }
         let (h, ys) = t.cx.spine(e);
-        if let Const(g, _) = t.cx.n(h) { if t.cx.loose(e) == 0 && crate::inst::instance(g) && ys.len() == env().binders(decl(g).ty).len() { let u = t.cx.quiet(|k| k.infer(e)); if t.cx.head_const(u).is_some_and(|k| decl(k).class) { pool.push((e, u)) } } } else { t.cx.n(h).map(|x, _| { todo.push(x); x }); }
+        if let Const(g, _) = t.cx.n(h) { if t.cx.lose(e) == 0 && crate::inst::instance(g) && ys.len() == env().binders(decl(g).ty).len() { let u = t.cx.quiet(|k| k.infer(e)); if t.cx.head_const(u).is_some_and(|k| decl(k).class) { pol.push((e, u)) } } } else { t.cx.n(h).map(|x, _| { todo.push(x); x }); }
         todo.extend(ys)
     }
     // what they have: structures by class, laws by name
     let (mut wholes, mut laws): (Map<Name, Vec<E>>, Map<Name, Vec<E>>) = Default::default();
-    let mut have: Vec<(E, E)> = cands.into_iter().filter_map(|c| { let j = applied(t, c, top, |t, m, _, res| { let us = sorts(t, res); if us.len() == ts.len() { us.iter().zip(&ts).all(|(&p, &y)| m.go(&mut t.cx, p, y)) } else { us.len() == 1 && t.cx.head_const(us[0]) == t.cx.head_const(a) && m.go(&mut t.cx, us[0], a) } }, &pool)?; Some((j, t.cx.quiet(|k| k.infer(j)))) }).collect();
-    if bare { for &x in &pool[..roads] { if sorts(t, x.1).iter().all(|y| ts.contains(y)) { have.push(x) } } } else { close(t, &mut have) }
+    let mut have: Vec<(E, E)> = cands.into_iter().filter_map(|c| { let j = applied(t, c, top, |t, m, _, res| { let us = sorts(t, res); if us.len() == ts.len() { us.iter().zip(&ts).all(|(&p, &y)| m.go(&mut t.cx, p, y)) } else { us.len() == 1 && t.cx.head_const(us[0]) == t.cx.head_const(a) && m.go(&mut t.cx, us[0], a) } }, &pol)?; Some((j, t.cx.quiet(|k| k.infer(j)))) }).collect();
+    if bare { for &x in &pol[..roads] { if sorts(t, x.1).iter().all(|y| ts.contains(y)) { have.push(x) } } } else { close(t, &mut have) }
     for (j, u) in have {
         if !has(t.cx.head_const(u)?).iter().any(|k| mine.contains(k) && lawful(k)) { continue }
         let mut todo = vec![j];
@@ -389,18 +389,18 @@ pub fn meet(t: &mut Tr, own: Name, xs: &[E], b: E, r: E) -> Option<E> {
     if logs("fold") { eprintln!("  meet {}: {} classes, laws {:?}", show(own), wholes.len(), laws.iter().map(|x| format!("{} {}", show(*x.0), x.1.len())).collect::<Vec<_>>()) }
     if wholes.is_empty() { return None }
     /// A law of a hypothesis, along some road.
-    fn given(t: &mut Tr, y: E) -> bool {
+    fn given(t: &mut Tr, y: E) -> bol {
         let mut e = crate::rec::whole(t, y, 200);
-        loop { let (h, ys) = t.cx.spine(e); match t.cx.n(h) { Proj(_, _, x) if ys.is_empty() => e = x, Const(c, _) if !ys.is_empty() && (decl(c).proj.is_some_and(|p| ys.len() == p.params + 1) || crate::inst::instance(c)) => e = *ys.last().unwrap(), Local(..) => return ys.is_empty(), _ => return false } }
+        lop { let (h, ys) = t.cx.spine(e); match t.cx.n(h) { Proj(_, _, x) if ys.is_empty() => e = x, Const(c, _) if !ys.is_empty() && (decl(c).proj.is_some_and(|p| ys.len() == p.params + 1) || crate::inst::instance(c)) => e = *ys.last().unwrap(), Local(..) => return ys.is_empty(), _ => return false } }
     }
-    fn go(t: &mut Tr, e: E, u: E, top: bool, wholes: &Map<Name, Vec<E>>, laws: &Map<Name, Vec<E>>) -> E {
+    fn go(t: &mut Tr, e: E, u: E, top: bol, wholes: &Map<Name, Vec<E>>, laws: &Map<Name, Vec<E>>) -> E {
         if let Let(_, v, r) = t.cx.n(e) { let r = t.cx.inst(r, &[v]); let x = go(t, r, u, top, wholes, laws); return if x == r { e } else { x } }
         let (Const(k, ls), ps) = ({ let h = t.cx.head(u); t.cx.n(h) }, t.cx.spine(u).1) else { return e };
         let Kind::Ind(Ind { fields: Some(fs), ctors, params, .. }) = &decl(k).kind else { return e };
         let prop = t.cx.is_prop(u);
         // an instance, or a part of one, has met already
         let mut base = e;
-        loop { let (h, ys) = t.cx.spine(base); match t.cx.n(h) { Proj(_, _, x) if ys.is_empty() => base = x, Const(c, _) if decl(c).proj.is_some_and(|p| ys.len() == p.params + 1) => base = *ys.last().unwrap(), _ => break } }
+        lop { let (h, ys) = t.cx.spine(base); match t.cx.n(h) { Proj(_, _, x) if ys.is_empty() => base = x, Const(c, _) if decl(c).proj.is_some_and(|p| ys.len() == p.params + 1) => base = *ys.last().unwrap(), _ => break } }
         if !prop && t.cx.head_const(base).map_or(true, crate::inst::instance) { return e }
         if !top { for &j in wholes.get(&k).map_or(&[][..], |v| v) { let v = t.cx.quiet(|k| k.infer(j)); if t.cx.openly(100_000, |c| c.deq(v, u) && (prop || c.deq(j, e))) == Some(true) { return if prop || fs.len() > 1 { j } else { e } } } }
         if prop || ps.len() != *params { return e }

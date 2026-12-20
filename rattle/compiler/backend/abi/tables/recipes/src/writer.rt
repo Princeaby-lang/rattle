@@ -7,10 +7,10 @@ ghost { from Rattle.limits.specs.TheConstants use MAX_OFFSET };
 ghost { from Rattle.object.specs.Code use AreInside, width };
 ghost {
   from Rattle.recipes.specs.Fitting use
-    AreListed, AreLoose, FitFrom, FitsAt, FollowFrom, IfPlain, IsBody, IsFrameAfter, IsKnown,
+    AreListed, AreLose, FitFrom, FitsAt, FollowFrom, IfPlain, IsBody, IsFrameAfter, IsKnown,
     IsListed, MayEmit, units_in
 };
-ghost { from Rattle.recipes.specs.Loops use Repeats };
+ghost { from Rattle.recipes.specs.Lops use Repeats };
 ghost {
   from Rattle.recipes.specs.Writing use
     Emits, EmitsNumber, IsAt, IsWrittenAs, Output, Resolves, ResolvesOperand, ResolvesPlain,
@@ -24,7 +24,7 @@ ghost { from RattleTables.Table use globals };
 
 use crate::Error;
 use crate::data::{Datum, Operand, Reference};
-use crate::few::with_room;
+use crate::few::with_rom;
 use crate::format::{ARGUMENT, CONSTANT, FIRST_CONSTANT, REGISTER, SLOT};
 use crate::frame::{Frame, find};
 use base::ItemId;
@@ -57,18 +57,18 @@ pub fn write(
     globals: usize,
     scratch: &mut Frame,
 ) -> Result<Written, Error>
-    requires { AreLoose head.now × 0 < units_in head.now × IsBody body.now }
+    requires { AreLose head.now × 0 < units_in head.now × IsBody body.now }
     ensures { IfOk result (IsWrittenAs head.now body.now globals) }
 {
     if head.len() > MAX_OFFSET as usize || body.len() > MAX_OFFSET as usize {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     }
     scratch.fit(head, body);
     write_in(scratch, head, body, globals)
 }
 
 fn write_in(frame: &Frame, head: &[Datum], body: &[Datum], globals: usize) -> Result<Written, Error>
-    requires data { AreLoose head.now × 0 < units_in head.now × FitFrom 0 0 body.now }
+    requires data { AreLose head.now × 0 < units_in head.now × FitFrom 0 0 body.now }
     requires frame { IsFrameAfter (units_in head.now) frame.now }
     requires listed {
         AreListed frame.now.plain head.now × AreListed frame.now.plain body.now
@@ -112,9 +112,9 @@ impl Writer {
         ensures { result ≡ no_output }
     {
         Writer {
-            bytes: with_room(size),
-            relocations: with_room(distances.saturating_mul(2)),
-            references: with_room(distances),
+            bytes: with_rom(size),
+            relocations: with_rom(distances.saturating_mul(2)),
+            references: with_rom(distances),
         }
     }
 
@@ -206,7 +206,7 @@ impl Writer {
         ensures { OnOk result (EmitsNumber 2 self.old n self.new) }
     {
         if n > MAX_RECIPE_UNIT as u128 {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
         let unit = n as u16;
         self.push_byte((unit % 256) as u8);
@@ -218,7 +218,7 @@ impl Writer {
         ensures { OnOk result (EmitsNumber 8 self.old n self.new) }
     {
         if n > u64::MAX as u128 {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
         self.push_bytes(&(n as u64).to_le_bytes());
         Ok(())
@@ -259,7 +259,7 @@ impl Writer {
         ensures { OnOk result (self.new ≡ with_field self.old field symbol) }
     {
         if self.size() > MAX_OFFSET as usize {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
         self.push_field(field, symbol);
         Ok(())

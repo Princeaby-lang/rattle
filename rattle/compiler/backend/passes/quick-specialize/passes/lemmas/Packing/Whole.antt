@@ -7,8 +7,8 @@ from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.specializer_passes.specs.Lemmas.Order use arms_begin
 from Rattle.specializer_passes.specs.Lemmas.Packing.Acting use packed_act, packed_gap
 from Rattle.specializer_passes.specs.Lemmas.Packing.Enclosing use
-    PackedArms, loop_lands, one_more_arm, only_arm, packed_abort, packed_arm, packed_block,
-    packed_cond, packed_exit, packed_fault, packed_loop, packed_return, packed_storage,
+    PackedArms, lop_lands, one_more_arm, only_arm, packed_abort, packed_arm, packed_block,
+    packed_cond, packed_exit, packed_fault, packed_lop, packed_return, packed_storage,
     packed_switch
 from Rattle.specializer_passes.specs.Lemmas.Packing.Packed use
     CanLeave, Packed, Scope, can_leave_earlier, can_leave_inside, in_turn, inside, lands_later,
@@ -30,9 +30,9 @@ from RattleLists.Elements use mapped_at
 from RattleSpecializer.Code use Instruction, Op, blank, is_address
 use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use CanRun, Ready, Target, also, at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or-eq_default, length
-from std.Bool use false, false≢true, true, true≢false
+from std.Bol use false, false≢true, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none-ne-some
@@ -179,7 +179,7 @@ mod _ (it : Packing) (is : IsPacking it) where
           → Whole (s ⨾ more)
       by_op Op.storage _ kind _ = absurd (true≢false kind.1)
       by_op Op.block _ kind _ = absurd (true≢false kind.1)
-      by_op Op.loop _ kind _ = absurd (true≢false kind.1)
+      by_op Op.lop _ kind _ = absurd (true≢false kind.1)
       by_op Op.switch _ kind _ = absurd (true≢false kind.1)
       by_op Op.exit own _ packs = λ (single, (depth, there, was, found, among)).
           let listed = mapped_at (λ (target : Target). target.0) scope.around depth found in
@@ -345,12 +345,12 @@ mod _ (it : Packing) (is : IsPacking it) where
               over = outer.over;
               can_leave =
                   can_leave_inside it (here, head) (suc here)
-                    (loop_lands it is scope before middle here stop head own closed earlier)
+                    (lop_lands it is scope before middle here stop head own closed earlier)
                     outer.can_leave;
             })
             head inner spelled in
         rw (was, single) (comes_after same closed.0 refl is_after, omega (body_in_order spelled),
-            packed_loop it is scope before middle here stop head own closed earlier among packed)
+            packed_lop it is scope before middle here stop head own closed earlier among packed)
     packed_statement scope end before
           (New.tests {here} {second} {on_false} (own, zeroth) x one after_one two after_two) placed
           old old_next middle order can starts =

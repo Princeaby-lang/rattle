@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Drops the loops that do nothing: no line has an effect, every way out leads to one block,
-//! nothing outside reads a register that the loop writes, and the loop surely ends. Each block of
-//! such a loop becomes a jump to that block. The loops are found by a search, and `holds` decides.
+//! Drops the lops that do nothing: no line has an effect, every way out leads to one block,
+//! nothing outside reads a register that the lop writes, and the lop surely ends. Each block of
+//! such a lop becomes a jump to that block. The lops are found by a search, and `holds` decides.
 
 ghost { from Rattle.idle_theory.specs.Idled use Idled };
 ghost {
-  from Rattle.loops.specs.Idling use
+  from Rattle.lops.specs.Idling use
     AllEnd, AllPass, Asked, Checked, IsBlock, MayGo, MayStay, Silent, Sizes, code_of, id_of,
     spent_at
 };
@@ -25,12 +25,12 @@ use crate::counted::surely_leaves;
 use ids::Label;
 use mid::{BLOCKS, Block, Func, Inst, REGS, Term, UnOp};
 use mid_flow::graph::Graph;
-use mid_flow::loops::{Loops, Within};
+use mid_flow::lops::{Lops, Within};
 use mid_func::regs;
 use mid_func::regs::Regs;
 use support::run;
 
-/// What the search has seen of the ways out of a loop.
+/// What the search has seen of the ways out of a lop.
 #[derive(Clone, Copy)]
 pub enum Fate {
     Unseen,
@@ -42,20 +42,20 @@ pub enum Fate {
 
 #[derive(Drop)]
 pub struct Tables {
-    /// By the loop's head.
+    /// By the lop's head.
     pub fates: [Fate; BLOCKS],
-    /// The head of the loop that writes the register.
+    /// The head of the lop that writes the register.
     pub writers: [Option<Label>; REGS],
-    /// Where a block of an idle loop jumps.
+    /// Where a block of an idle lop jumps.
     pub exits: [Option<Label>; BLOCKS],
-    /// The block whose test ends the loop of an idle block.
+    /// The block whose test ends the lop of an idle block.
     pub tests: [Label; BLOCKS],
-    /// The registers that idle loops write.
-    pub spent: [bool; REGS],
+    /// The registers that idle lops write.
+    pub spent: [bol; REGS],
     pub list: Regs,
 }
 
-fn head_of(g: &Graph, l: &Loops, b: Label) -> Option<Label>
+fn head_of(g: &Graph, l: &Lops, b: Label) -> Option<Label>
     requires { b.id < BLOCKS }
 {
     if !g.reached[b.id as usize] {
@@ -63,11 +63,11 @@ fn head_of(g: &Graph, l: &Loops, b: Label) -> Option<Label>
     }
     match l.innermost(b) {
         Within::None => None,
-        Within::Loop { head } => Some(head),
+        Within::Lop { head } => Some(head),
     }
 }
 
-fn is(a: Option<Label>, b: Label) -> bool
+fn is(a: Option<Label>, b: Label) -> bol
     ensures { T result → id_of a ≡ some b.id }
 {
     match a {
@@ -78,7 +78,7 @@ fn is(a: Option<Label>, b: Label) -> bool
 
 /// Whether the line does no more than set a register. A division may trap, and a prefetch is
 /// wanted.
-fn is_quiet(inst: &Inst) -> bool
+fn is_quiet(inst: &Inst) -> bol
     ensures { T result → Silent inst.now }
 {
     match *inst {
@@ -109,16 +109,16 @@ impl Tables {
         };
     }
 
-    fn is_kept(&self, head: Label) -> bool {
+    fn is_kept(&self, head: Label) -> bol {
         match self.fates[head.id as usize % BLOCKS] {
             Fate::Stays => true,
             Fate::Unseen | Fate::Leaves { .. } | Fate::Ends { .. } => false,
         }
     }
 
-    /// Notes what the block of the loop does, and where it may leave the loop. A loop that is kept
+    /// Notes what the block of the lop does, and where it may leave the lop. A lop that is kept
     /// stays so, whatever its other lines do.
-    fn note_block(&mut self, f: &Func, l: &Loops, b: Label, head: Label)
+    fn note_block(&mut self, f: &Func, l: &Lops, b: Label, head: Label)
         requires { Sized f.now × Shaped f.now × (b.id < f.now.nblocks) }
         ensures { self.new.list ≡ self.old.list }
     {
@@ -143,7 +143,7 @@ impl Tables {
         }
     }
 
-    /// Notes the loop as the writer of what its block writes. Two loops that write one register
+    /// Notes the lop as the writer of what its block writes. Two lops that write one register
     /// stay.
     fn note_writes(&mut self, f: &Func, b: Label, head: Label)
         requires { Sizes self.old × Sized f.now × Shaped f.now × (b.id < f.now.nblocks) }
@@ -165,7 +165,7 @@ impl Tables {
         }
     }
 
-    /// Keeps each loop, but for the reader's own, that writes a listed register.
+    /// Keeps each lop, but for the reader's own, that writes a listed register.
     fn keep_writers(&mut self, own: Option<Label>)
         requires { Sizes self.old × Below REGS (ids_of self.old.list) }
         ensures { self.new.list ≡ self.old.list }
@@ -199,7 +199,7 @@ impl Tables {
         }
     }
 
-    fn has_idle(&self, f: &Func) -> bool
+    fn has_idle(&self, f: &Func) -> bol
         requires { Sized f.now }
     {
         for b in 0..f.nblocks {
@@ -210,8 +210,8 @@ impl Tables {
         false
     }
 
-    /// Marks each loop with one way out that has a test that surely leaves.
-    fn note_ends(&mut self, f: &Func, g: &Graph, l: &Loops)
+    /// Marks each lop with one way out that has a test that surely leaves.
+    fn note_ends(&mut self, f: &Func, g: &Graph, l: &Lops)
         requires { Sized f.now × Shaped f.now }
         ensures { self.new.list ≡ self.old.list }
     {
@@ -230,8 +230,8 @@ impl Tables {
         }
     }
 
-    /// Fills `exits` and `spent`, and returns whether it found a loop.
-    pub fn search(&mut self, f: &Func, g: &Graph, l: &Loops) -> bool
+    /// Fills `exits` and `spent`, and returns whether it found a lop.
+    pub fn search(&mut self, f: &Func, g: &Graph, l: &Lops) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now × Flowing f.now g.now }
         ensures { Sizes self.new }
     {
@@ -281,7 +281,7 @@ impl Tables {
     }
 
     /// Whether each listed register is spent, or none is.
-    fn all_listed(&self, spent: bool) -> bool
+    fn all_listed(&self, spent: bol) -> bol
         requires { Sizes self.now × Below REGS (ids_of self.now.list) }
         ensures { T result → All (λ x. spent_at self.now x ≡ spent) (ids_of self.now.list) }
     {
@@ -294,7 +294,7 @@ impl Tables {
     }
 
     /// Whether the block reads no spent register.
-    fn may_stay(&mut self, f: &Func, block: &Block) -> bool
+    fn may_stay(&mut self, f: &Func, block: &Block) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now × IsBlock f.now block.now }
         ensures {
             Asked self.old self.new × (T result → MayStay self.new (code_of f.now block.now))
@@ -311,7 +311,7 @@ impl Tables {
     }
 
     /// Whether the block only writes spent registers, and goes on to `exit` or stays idle.
-    fn may_go(&mut self, f: &Func, block: &Block, exit: Label) -> bool
+    fn may_go(&mut self, f: &Func, block: &Block, exit: Label) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now × IsBlock f.now block.now }
         ensures {
             Asked self.old self.new × (T result → MayGo self.new (code_of f.now block.now) exit.id)
@@ -336,8 +336,8 @@ impl Tables {
         true
     }
 
-    /// Whether the loops that the search found do nothing.
-    fn all_pass(&mut self, f: &Func) -> bool
+    /// Whether the lops that the search found do nothing.
+    fn all_pass(&mut self, f: &Func) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now }
         ensures { Sizes self.new × (T result → AllPass f.now self.new) }
     {
@@ -358,7 +358,7 @@ impl Tables {
     }
 
     /// Whether they end.
-    fn all_end(&mut self, f: &Func) -> bool
+    fn all_end(&mut self, f: &Func) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now }
         ensures { Asked self.old self.new × (T result → AllEnd f.now self.new) }
     {
@@ -374,15 +374,15 @@ impl Tables {
     }
 
     /// Whether what the search found may be dropped.
-    pub fn holds(&mut self, f: &Func) -> bool
+    pub fn holds(&mut self, f: &Func) -> bol
         requires { Sizes self.old × Sized f.now × Shaped f.now }
         ensures { Sizes self.new × (T result → Checked f.now self.new) }
     {
         self.all_pass(f) && self.all_end(f)
     }
 
-    /// Makes each block of an idle loop a jump to the loop's exit.
-    pub fn drop_loops(&self, f: &mut Func)
+    /// Makes each block of an idle lop a jump to the lop's exit.
+    pub fn drop_lops(&self, f: &mut Func)
         requires { Sized f.old × Shaped f.old × Checked f.old self.now }
         ensures { Sized f.new × Shaped f.new × Idled (graph f.old) (graph f.new) }
     {

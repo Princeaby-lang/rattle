@@ -14,7 +14,7 @@ use antt_values::{
 };
 
 impl Judge<'_, '_, '_> {
-    pub fn answer(&mut self, asked: Asked) -> Ask<bool> {
+    pub fn answer(&mut self, asked: Asked) -> Ask<bol> {
         match asked {
             Asked::Yes => Ok(true),
             Asked::No => Ok(false),
@@ -22,7 +22,7 @@ impl Judge<'_, '_, '_> {
         }
     }
 
-    pub fn converts(&mut self, ty: Option<Val>, a: Val, b: Val) -> Ask<bool> {
+    pub fn converts(&mut self, ty: Option<Val>, a: Val, b: Val) -> Ask<bol> {
         self.going()?;
         let (ty, a, b) = (ty.map(|ty| self.amb(ty)), self.amb(a), self.amb(b));
         if a == b {
@@ -55,7 +55,7 @@ impl Judge<'_, '_, '_> {
         }
     }
 
-    pub fn one_element(&mut self, ty: Val) -> Ask<bool> {
+    pub fn one_element(&mut self, ty: Val) -> Ask<bol> {
         let outer = std::mem::replace(&mut self.el.m.reads_empty_types, true);
         let one = self.scope(|j| {
             let [x, y] = [(); 2].map(|()| j.binder(ty, Hint::Nothing).1.val);
@@ -101,7 +101,7 @@ impl Judge<'_, '_, '_> {
         let m = &mut *self.el.m;
         Ok(match m.view(ty) {
             View::Type(_) => TypeHead::Universe,
-            View::Interval | View::CofSort | View::ProofSort(_) => TypeHead::Former,
+            View::Interval | View::CofSort | View::ProfSort(_) => TypeHead::Former,
             View::Data(d, sort, lv, all) => {
                 let (params, tele, all) = (&m.data(d).params, m.tele(ty, INDICES), all.to_vec());
                 let (ps, indices) = all.split_at(params.len());
@@ -134,7 +134,7 @@ impl Judge<'_, '_, '_> {
                 let dom = match m.view(dom) {
                     View::Interval => Dom::Dimension,
                     View::CofSort => Dom::Cofibration(dom.into()),
-                    View::ProofSort(face) => Dom::Proof(dom.into(), face),
+                    View::ProfSort(face) => Dom::Prof(dom.into(), face),
                     _ => Dom::Term(dom.into()),
                 };
                 TypeHead::Pi { dom, cod: ty }
@@ -277,7 +277,7 @@ impl Judge<'_, '_, '_> {
         let (v, ty) = match self.kind(ty) {
             Some(Kind::Pi) => {
                 let dom = self.el.m.pi_dom(ty);
-                if self.kind(dom) == Some(Kind::ProofSort) {
+                if self.kind(dom) == Some(Kind::ProfSort) {
                     for s in self.el.m.clauses(self.el.m.part(dom, 0)) {
                         let [v, ty] = [v, ty].map(|it| self.el.m.subst(it, s));
                         let (v, ty) =
@@ -333,7 +333,7 @@ impl Judge<'_, '_, '_> {
     }
 
     /// The value as a neutral (matches 2.3b). `parts`: with the parts of its spine.
-    pub fn neutral(&mut self, v: Val, parts: bool) -> Ask<Option<Neutral<K>>> {
+    pub fn neutral(&mut self, v: Val, parts: bol) -> Ask<Option<Neutral<K>>> {
         let (mut v, mut frames) = (self.head(v)?, Vec::new());
         while v.stuck() && matches!(self.kind(v), Some(Kind::App | Kind::Proj | Kind::Elim)) {
             frames.push(v);
@@ -384,13 +384,13 @@ impl Judge<'_, '_, '_> {
         }))
     }
 
-    fn is_an_axiom(&mut self, d: DefId) -> bool {
-        self.el.looks.is_an_axiom(self.el.m.outer_id(d.0).1)
+    fn is_an_axiom(&mut self, d: DefId) -> bol {
+        self.el.loks.is_an_axiom(self.el.m.outer_id(d.0).1)
     }
 
     /// A call of `λ ā. let e = elim X P m̄ in λ b̄. e x b̄′` at a constructor is its case, with calls for the hypotheses (matches 2.2).
     fn by_its_clauses(&mut self, mut ty: Val) -> Val {
-        loop {
+        lop {
             ty = self.amb(ty);
             ty = self.el.m.to_call(ty);
             match self.by_its_clause(ty) {
@@ -406,16 +406,16 @@ impl Judge<'_, '_, '_> {
         let View::Call(d, lv, args) = m.view(call) else {
             return None;
         };
-        let (terms, mut body, mut proofs) = (m.terms, m.body_text(d, lv.held())?, 0);
-        // (a sealed function's body is its holder at the proof)
+        let (terms, mut body, mut profs) = (m.terms, m.body_text(d, lv.held())?, 0);
+        // (a sealed function's body is its holder at the prof)
         if let Some((holder, star)) = referent(terms, body).filter(|_| m.is_sealed(d)) {
-            (body, proofs) = (
+            (body, profs) = (
                 m.body_text(terms.def(holder)?.0, lv.held())?,
                 u32::from(star),
             );
         }
         let (outer, body) = terms.lams(body);
-        let outer = outer.checked_sub(proofs)?;
+        let outer = outer.checked_sub(profs)?;
         let Node::Let(_, cases, body) = terms.node(body) else {
             return None;
         };

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `generated/src/Ranges.antt`.
+-- What profs need about `generated/src/Ranges.antt`.
 mod Ranges {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -25,7 +25,7 @@ from RattleOwnership.Model use Model, left_of, number_of, right_of
 from RattleOwnership.Name {𝓁} use Name, args, concrete_of
 from RattleOwnership.Observations.Observing use observed
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use
     decode_list, decode_mut_slice, mut_name, mut_now, scalar_model, variant_number
 from RattleOwnership.Setting {𝓁} use
@@ -42,17 +42,17 @@ from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSep.Typing use HaveTypes
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
-from RattleTypes.Builtin.Chars {𝓁} use char_out, look_char
+from RattleTypes.Builtin.Chars {𝓁} use char_out, lok_char
 from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_open, mut_shape
 from RattleTypes.Builtin.Owned {𝓁} use
     data_pack, data_unpack, is_variant, scalar_out, spread_typed, typed_values
 from RattleTypes.Builtin.Shared {𝓁} use
-    look_mut, look_padded, look_ref, look_scalar, read_close, read_open, ref_out, ref_twice
+    lok_mut, lok_padded, lok_ref, lok_scalar, read_close, read_open, ref_out, ref_twice
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet
 from RattleTypes.Observing use
     observed_always, observed_both, observed_from_both, observed_mono, observed_twice
@@ -66,16 +66,16 @@ from RattleTyping.Facts use with_fact
 from RattleTyping.Holder {𝓁} use Cell, Form
 from RattleTyping.Holders.Data {𝓁} use Datatype, IsDeclared
 from RattleTyping.Loans {𝓁} use Loans, clean
-from RattleTyping.Proofs.Citations {𝓁} use only_variant
-from RattleTyping.Proofs.Scalars {𝓁} use IsTyped, is_scalar, is_sort
+from RattleTyping.Profs.Citations {𝓁} use only_variant
+from RattleTyping.Profs.Scalars {𝓁} use IsTyped, is_scalar, is_sort
 from RattleTyping.Rules.Accesses {𝓁} use Free, put_whole, take_whole
 from RattleTyping.Rules.Operators {𝓁} use sort_for
 from RattleTyping.Scalars {𝓁} use InRange, decode_scalar, sort_of, sort_ty
 from RattleTyping.Skeleton {𝓁} use Skeleton
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-set, set
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
@@ -113,16 +113,16 @@ abbrev pub valid_and : (IsValid fields : TypeFacts) → TypeFacts
 valid_and IsValid fields m π = IsValid m π × fields (right_of m) π
 
 -- The list says which variants have a field of an empty type.
-abbrev pub unless_empty : (empty : List Bool) (variant : ℕ) → TypeFacts
+abbrev pub unless_empty : (empty : List Bol) (variant : ℕ) → TypeFacts
 unless_empty [] _ = any_value
 unless_empty (first ∷ _) zero = cond first no_value any_value
 unless_empty (_ ∷ later) (suc k) = unless_empty later k
 
-abbrev pub valid_with : (IsValid : TypeFacts) (empty : List Bool) → TypeFacts
+abbrev pub valid_with : (IsValid : TypeFacts) (empty : List Bol) → TypeFacts
 valid_with IsValid empty m = valid_and IsValid (unless_empty empty (variant_number m)) m
 
 -- The second equation is `refl`.
-pub is_not_empty : (empty : List Bool) (m : Model) (π : Ends) (variant : ℕ)
+pub is_not_empty : (empty : List Bol) (m : Model) (π : Ends) (variant : ℕ)
     → variant_number m ≡ variant
     → unless_empty empty variant ≡ no_value
     → unless_empty empty (variant_number m) (right_of m) π
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → ShareGivesFacts ϝ α (mean (fshared_fields α fields m address)) (F m)
 
   abbrev pub EachVariantGives :
-      (ϝ : Lifetime) (fields : ℕ → Name) (empty : List Bool) → Type (𝓁 + 1)
+      (ϝ : Lifetime) (fields : ℕ → Name) (empty : List Bol) → Type (𝓁 + 1)
   EachVariantGives _ _ [] = Unit {𝓁 + 1}
   EachVariantGives ϝ fields (first ∷ later) =
       OwnedFieldsIn ϝ (fields 0) (cond first no_value any_value)
@@ -218,7 +218,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     char_shared = record {
       it = λ α m p σ _ lasts. by do
         begin [ "both" ]
-        update [ "both" ] [ "bytes", "alive" ] (look_char σ m p lasts)
+        update [ "both" ] [ "bytes", "alive" ] (lok_char σ m p lasts)
         z ← obtain "bytes" itself
         have [] [ "seen" ] (observed_always λ _. char_facts (number_of m) z.1.1)
         finish [ "seen", "alive" ] itself;
@@ -237,7 +237,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       it = λ α m p σ _ lasts. by do
         begin [ "both" ]
         let c = scalar (sort_ty (sort_for ty))
-        update [ "both" ] [ "bytes", "alive" ] (look_scalar (sort_ty (sort_for ty)) σ m p lasts)
+        update [ "both" ] [ "bytes", "alive" ] (lok_scalar (sort_ty (sort_for ty)) σ m p lasts)
         z ← obtain "bytes" itself
         update [ "bytes", "alive" ] [ "bytes" ] (read_open emp σ c p z.0 lasts)
         r ← obtain "bytes" itself
@@ -286,7 +286,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       ref_shared law = record {
         it = λ α m l σ lasts is_shared. by do
           begin [ "both" ]
-          update [ "both" ] [ "view", "alive" ] (look_ref κ T σ m l is_shared)
+          update [ "both" ] [ "view", "alive" ] (lok_ref κ T σ m l is_shared)
           p ← obtain "view" itself
           have [ "view" ] [ "view" ] (second _)
           update [ "view", "alive" ] [ "seen", "alive" ]
@@ -322,7 +322,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           let both = ⊑_meet is_shared (⊑_trans lasts outlives)
           have [] [ "included" ] (included_statically (meet_left α κ))
           have [ "included", "value" ] [ "value" ] (shared_included (Mut κ T) β α m l)
-          update [ "value", "alive" ] [ "view", "alive" ] (look_mut T σ m l both (meet_right α κ))
+          update [ "value", "alive" ] [ "view", "alive" ] (lok_mut T σ m l both (meet_right α κ))
           z ← obtain "view" itself
           have [ "view" ] [ "view" ] (second _)
           update [ "view", "alive" ] [ "seen", "alive" ] (law.it β (mut_now m) z.0 σ lasts both)
@@ -399,7 +399,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       pub later_is_empty : OwnedFieldsIn ϝ rest no_value → OwnedFieldsIn ϝ (args T rest) no_value
       later_is_empty others = fields_give (first_owned (any_owned T) others) λ _ _ facts. facts.1
 
-    variant_gives : (fields : ℕ → Name) (empty : List Bool)
+    variant_gives : (fields : ℕ → Name) (empty : List Bol)
         → EachVariantGives ϝ fields empty
         → (k : ℕ) → OwnedFieldsIn ϝ (fields k) (unless_empty empty k)
     variant_gives _ [] _ _ = others_owned
@@ -442,7 +442,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → OwnedIn ϝ d.name (valid_and d.IsValid G)
       owned_data {G} = owned_variant λ _. G
 
-      pub variants_owned : (empty : List Bool)
+      pub variants_owned : (empty : List Bol)
           → EachVariantGives ϝ (name_at d.variants) empty
           → OwnedIn ϝ d.name (valid_with d.IsValid empty)
       variants_owned empty each =
@@ -460,7 +460,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           update [ "both" ] [ "view", "alive" ] (declared.opens_shared α σ m p is_shared)
           have [ "view" ] [ "seen", "view" ] itself
           update [ "view", "alive" ] [ "view", "alive" ]
-              (look_padded d.variants σ m p declared.has_variants is_shared)
+              (lok_padded d.variants σ m p declared.has_variants is_shared)
           have [ "view" ] [ "padding", "tag", "view" ] itself
           is ← obtain "padding" itself
           update [ "view", "alive" ] [ "more", "alive" ] (
@@ -522,13 +522,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     it = λ ended spot. do
       let E = atoms_of Γ ended
       let scope = scope_at spot
-      update [ "tools", "place" ] [ "tools", "place" ]
+      update [ "tols", "place" ] [ "tols", "place" ]
           (take_whole H E scope spot.token L v (⊑_trans spot.extends is_usable) free)
       m ← obtain "place" itself
       have [ "place" ] [ "value", "same", "copy" ] (mono itself (observed_twice _))
-      have [ "tools" ] [ "alive", "dead" ] itself
+      have [ "tols" ] [ "alive", "dead" ] itself
       update [ "value", "alive" ] [ "seen", "value", "alive" ] (tells m spot.token spot.extends)
-      have [ "alive", "dead" ] [ "tools" ] itself
+      have [ "alive", "dead" ] [ "tols" ] itself
       have [ "facts", "seen", "copy" ] [ "facts" ] (
           mono itself
             (observed_from_both (F m) (λ π. v π ≡ m) λ π holds e. subst (λ n. F n π) (sym e) holds)

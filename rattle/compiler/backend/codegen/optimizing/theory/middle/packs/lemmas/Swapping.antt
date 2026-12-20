@@ -22,12 +22,12 @@ from Rattle.simplify_theory.specs.Uses use OfReg, inputs
 from Rattle.wide_run.specs.Run use Mem, load, perm_of, refill, store
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use allowed, can_write, store_bytes, update
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     store_bytes_inside, store_bytes_outside, update_other, update_same
-from RattleLemmas.Proofs.Tests use eq_of_eqb, ne_of_not-eqb
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Tests use eq_of_eqb, ne_of_not-eqb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ updates_turn :
     (ρ : Regs) (d v e u : ℕ) → d ≢ e → update (update ρ d v) e u ≡ update (update ρ e u) d v
 updates_turn ρ d v e u other = λ i r. each r i
   where
-    on : (r : ℕ) (s t : Bool)
+    on : (r : ℕ) (s t : Bol)
         → eqb r d ≡ s
         → eqb r e ≡ t
         → update (update ρ d v) e u r ≡ update (update ρ e u) d v r
@@ -66,7 +66,7 @@ spared area ρ m j d v s = same_effect area (update ρ d v) ρ m j (
 
 -- ---- memory
 mod _ (area : ℕ) (ρ : Regs) where
-  -- it happens in a memory with other bytes too
+  -- it happens in a memory with other bytes to
   store_again : (m : Mem) (at : ℕ → ℕ) (x : Width) (b : Addr) (v : Operand) (e : Effect)
       → effect area ρ m (Inst.Store x b v) ≡ some e
       → effect area ρ (refill m at m.world) (Inst.Store x b v)
@@ -74,7 +74,7 @@ mod _ (area : ℕ) (ρ : Regs) where
   unfolding effect store
   store_again m at x b v e p = on _ _ refl refl
     where
-      on : (s t : Bool)
+      on : (s t : Bol)
           → ltb (address area ρ b + size x) (2 ^ 64) ≡ s
           → allowed can_write (perm_of m) (size x) (address area ρ b) ≡ t
           → effect area ρ (refill m at m.world) (Inst.Store x b v)

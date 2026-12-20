@@ -150,7 +150,7 @@ pub(crate) fn state_type<'a>(
         (None, None) if definition.is_enum() && definition.variants().is_empty() => Meaning::Empty,
         (None, None) if written.summaries.is_unseen(ty.id()) => Meaning::Unseen,
         (None, None) => Meaning::Fields,
-        (None, Some(description)) if definition.proof_view() == types::ProofView::Custom =>
+        (None, Some(description)) if definition.prof_view() == types::ProfView::Custom =>
             Meaning::Owns(description),
         (None, Some(description)) => Meaning::Model(description),
     };
@@ -229,26 +229,26 @@ pub fn marked_type<'a>(item: ItemRef<'a>) -> Option<DataRef<'a>> {
 }
 
 /// Whether this is an `impl Owns` or an `impl Model` for something other than a struct or an enum.
-pub(crate) fn describes_nothing(implementation: ImplRef<'_>) -> bool {
+pub(crate) fn describes_nothing(implementation: ImplRef<'_>) -> bol {
     is_description(implementation) && described_type(implementation).is_none()
 }
 
 /// Whether this impl says something of what a linked type owns.
-pub(crate) fn presumes_definition(implementation: ImplRef<'_>) -> bool {
+pub(crate) fn presumes_definition(implementation: ImplRef<'_>) -> bol {
     let lang = implementation.trait_of().and_then(|of| of.item().lang());
     matches!(implementation.self_ty().head_ref(), HeadRef::Named(ty) if ty.item().get().is_linked())
         && (is_description(implementation)
             || matches!(lang, Some(LangItem::Copy | LangItem::Drop | LangItem::Sync)))
 }
 
-pub(crate) fn is_description(implementation: ImplRef<'_>) -> bool {
+pub(crate) fn is_description(implementation: ImplRef<'_>) -> bol {
     implementation.trait_of().is_some_and(
         |of| matches!(of.item().lang(), Some(LangItem::Owns | LangItem::Model)),
     )
 }
 
 /// An impl's ghost members are read in its type's scope, so the two have to name things alike.
-fn has_same_parameters(description: ImplRef<'_>, ty: ItemRef<'_>) -> bool {
+fn has_same_parameters(description: ImplRef<'_>, ty: ItemRef<'_>) -> bol {
     let (self_type, own) = (description.self_ty(), description.item().generics());
     if own.levels().len() != ty.generics().levels().len() {
         return false;
@@ -301,7 +301,7 @@ fn has_same_parameters(description: ImplRef<'_>, ty: ItemRef<'_>) -> bool {
 }
 
 /// Whether a type defines its own ownership. The rest are the logic's scalars.
-pub fn has_ownership(ty: ItemRef<'_>) -> bool {
+pub fn has_ownership(ty: ItemRef<'_>) -> bol {
     !ty.get().is_linked()
         && !matches!(
             ty.lang(),
@@ -318,8 +318,8 @@ fn built_in(lang: Option<LangItem>) -> Option<&'static str> {
     }
 }
 
-/// The logic names these in its own way, since generated proofs open them.
-fn is_dyn_pointer(lang: Option<LangItem>) -> bool {
+/// The logic names these in its own way, since generated profs open them.
+fn is_dyn_pointer(lang: Option<LangItem>) -> bol {
     matches!(
         lang,
         Some(
@@ -393,7 +393,7 @@ impl<'w, 'a> Data<'w, 'a> {
                     .value
                     .is_some_and(|value| value.as_str().trim() != "true")
             {
-                return Err(Error::ProofInSource);
+                return Err(Error::ProfInSource);
             }
         }
         Ok(())
@@ -423,12 +423,12 @@ impl<'w, 'a> Data<'w, 'a> {
         held
     }
 
-    fn is_recursive(&self) -> bool {
+    fn is_recursive(&self) -> bol {
         is_among(self.ty, &self.members) || is_recursive(self.ty)
     }
 
     /// Whether this is the type itself, at its own parameters.
-    fn is_self(&self, ty: &Value<'a>) -> bool {
+    fn is_self(&self, ty: &Value<'a>) -> bol {
         ty.shape() == Shape::Built(Head::Named(self.id()))
             && ty.arguments().has_values_of(&self.terms.scope.own())
     }
@@ -503,7 +503,7 @@ pub(crate) fn model_member(variant: &types::Variant) -> &str {
     }
 }
 
-pub fn is_recursive(ty: DataRef<'_>) -> bool {
+pub fn is_recursive(ty: DataRef<'_>) -> bol {
     is_among(ty, &types_held(ty))
 }
 
@@ -529,7 +529,7 @@ fn types_among<'a>(heads: &[HeadRef<'a>]) -> Vec<DataRef<'a>> {
     found
 }
 
-pub(crate) fn is_among(ty: DataRef<'_>, types: &[DataRef<'_>]) -> bool {
+pub(crate) fn is_among(ty: DataRef<'_>, types: &[DataRef<'_>]) -> bol {
     for other in types {
         if other.id() == ty.id() {
             return true;
@@ -539,7 +539,7 @@ pub(crate) fn is_among(ty: DataRef<'_>, types: &[DataRef<'_>]) -> bool {
 }
 
 /// Whether its name has no argument, level or ghost.
-pub fn has_plain_name(ty: DataRef<'_>) -> bool {
+pub fn has_plain_name(ty: DataRef<'_>) -> bol {
     let generics = ty.item().generics();
     generics.parameters().is_empty()
         && generics.lifetimes().is_empty()
@@ -553,7 +553,7 @@ fn heads_in_fields<'a>(ty: DataRef<'a>) -> Vec<HeadRef<'a>> {
     heads_in(ty, true)
 }
 
-fn heads_in<'a>(ty: DataRef<'a>, with_phantoms: bool) -> Vec<HeadRef<'a>> {
+fn heads_in<'a>(ty: DataRef<'a>, with_phantoms: bol) -> Vec<HeadRef<'a>> {
     let mut pending = Vec::new();
     for (_, mut fields) in ty.variants() {
         pending.append(&mut fields);
@@ -579,7 +579,7 @@ fn heads_in<'a>(ty: DataRef<'a>, with_phantoms: bool) -> Vec<HeadRef<'a>> {
     heads
 }
 
-fn is_for_any_thread(ty: TypeRef<'_>) -> bool {
+fn is_for_any_thread(ty: TypeRef<'_>) -> bol {
     ty.children().any(|bound| is_bound_of(bound, LangItem::Send)
         || is_bound_of(bound, LangItem::Sync))
 }

@@ -39,7 +39,7 @@ use X86.Insn.Simd.VecOperand.{
 use X86.Sem.Physical.{Atomicity}
 use X86.Sem.Progress.{commitProgress}
 use X86.Sem.Registers.{setGpr}
-use X86.Sem.Sem.{Sem, anyBool, pure, quirk, shows, void, when, ◌>>=◌, ◌>>◌}
+use X86.Sem.Sem.{Sem, anyBol, pure, quirk, shows, void, when, ◌>>=◌, ◌>>◌}
 use X86.State.Mxcsr
 use X86.State.Mxcsr.{FloatException, RoundMode}
 use X86.State.Regs.{Gpr, VReg}
@@ -58,7 +58,7 @@ use X86.Syntax.Operand.{
 use X86.Syntax.Operand.Encoding.{evex, legacy, vex}
 use X86.Syntax.Operand.Rounding.{mxcsr, sae, static}
 use X86.Syntax.Operand.VecDest.{mem, reg}
-use X86.Syntax.Simd.{Conversion, Elements, Format8, IeeePrecision, SimdConvert, TooLarge}
+use X86.Syntax.Simd.{Conversion, Elements, Format8, IeeePrecision, SimdConvert, ToLarge}
 use X86.Syntax.Simd.Conversion.{float, fromInt, toInt, toSaturated}
 use X86.Syntax.Simd.Format8.{bf8, hf8}
 use X86.Syntax.Simd.Precision.{half, single}
@@ -164,7 +164,7 @@ execVcvtps2ph v rounding mode = do
       computeLanesOn true rounding (← activeLanes (VecDest-shape b32 v)) (0 # (Shape-bits s / 2))
         λ c i.
           convertFloat single half (record c { mode = Option.getD mode c.mode }) (Bits.lane x 32 i)
-  when (! probes || (← anyBool)) commitProgress
+  when (! probes || (← anyBol)) commitProgress
   elim v [
     | reg _ dst _ ↦ writeLanes s dst y
     | mem _ dst _ ↦ halfAccess (storeVec s Atomicity.ordinary dst y)
@@ -192,16 +192,16 @@ unfoldable pub Format8-sparesInfinity : Format8 → ChipResult
 Format8-sparesInfinity bf8 = bf8SparesInfinity
 Format8-sparesInfinity hf8 = hf8SparesInfinity
 
-unfoldable pub TooLarge-forInput :
-    (tooLarge : TooLarge) (format : Format8) → Sem (Bits 16 → TooLarge)
-TooLarge-forInput tooLarge format = do
+unfoldable pub ToLarge-forInput :
+    (toLarge : ToLarge) (format : Format8) → Sem (Bits 16 → ToLarge)
+ToLarge-forInput toLarge format = do
   let infinite =
-      if (← follows (Format8-sparesInfinity format)) then TooLarge.notFinite else tooLarge
-  pure λ x. if Ieee.isInfinity Ieee.half x then infinite else tooLarge
+      if (← follows (Format8-sparesInfinity format)) then ToLarge.notFinite else toLarge
+  pure λ x. if Ieee.isInfinity Ieee.half x then infinite else toLarge
 
 -- The biases are bytes of `left`.
 unfoldable pub convertBiased :
-    (format : Format8) (rule : Bits 16 → TooLarge) (v : Operands) → Sem Unit
+    (format : Format8) (rule : Bits 16 → ToLarge) (v : Operands) → Sem Unit
 convertBiased format rule v = do
   biases ← readVec (Shape-bits v.shape) v.left
   let stride = if (← follows biasesAdjacent) then 1 else 2
@@ -263,16 +263,16 @@ run (vcvtne2ps2bf16 v) =
     Operands-run (Packed-operands id b16 v) (Shape-allLanesOf b32)
       λ n _ high low. toBfloat16Lanes n (high +++ low)
 run (vcvt2ps2phx v) = execVcvt2ps2phx (Packed-operands FloatSource-source b16 v) (Packed-rounding v)
-run (halfToFp8 format tooLarge v) = do
-  rule ← TooLarge-forInput tooLarge format
+run (halfToFp8 format toLarge v) = do
+  rule ← ToLarge-forInput toLarge format
   Operands-narrowToBytes (Unary-operands id b16 v) λ _ x. Format8-nearest format (rule x) x
-run (halfPairToFp8 format tooLarge v) = do
-  rule ← TooLarge-forInput tooLarge format
+run (halfPairToFp8 format toLarge v) = do
+  rule ← ToLarge-forInput toLarge format
   Operands-run (Packed-operands id b8 v) (Shape-allLanesOf b16) λ n _ high low.
       Bits.ofLanes n 8
         λ i. let x = Bits.lane (high +++ low) 16 i in Format8-nearest format (rule x) x
-run (biasedToFp8 format tooLarge v) = do
-  convertBiased format (← TooLarge-forInput tooLarge format) (Packed-operands id b16 v)
+run (biasedToFp8 format toLarge v) = do
+  convertBiased format (← ToLarge-forInput toLarge format) (Packed-operands id b16 v)
 run (vcvthf82ph operands) = do
   let v = Unary-operands VecMem-source b16 operands
   x ← readSource (record v.shape { lane = b8 }) (Shape-bits v.shape / 2) v.right

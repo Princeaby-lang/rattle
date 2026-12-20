@@ -15,7 +15,7 @@ open Extended (one)
 def unit : Nat := 2 ^ 160
 
 /-- The series that starts at one and whose term `k + 1` is term `k` times `± x * p k / q k`. -/
-def sum (negative : Bool) (x : Nat) (p q : Nat → Nat) : Nat :=
+def sum (negative : Bol) (x : Nat) (p q : Nat → Nat) : Nat :=
   let step := fun k rest =>
     let term := x * rest * p k / (unit * q k)
     if negative then unit - term else unit + term
@@ -63,8 +63,8 @@ def f2xm1 : FloatValue → ExactResult
     else .ratio s (u * ln2 * sum s (u * ln2 / one) (fun _ => 1) (fun k => k + 2)) (unit * unit)
   | _ => .invalid
 
-/-- The angle of the point with coordinates `± x` and `± y`. -/
-def angle (left below : Bool) (x y : Nat) : ExactResult :=
+/-- The angle of the point with cordinates `± x` and `± y`. -/
+def angle (left below : Bol) (x y : Nat) : ExactResult :=
   let norm := max 1 (x * x + y * y)
   let small := x * y * arctanOver (min x y) (max x y)
   let acute := if y ≤ᵇ x then small else pi * norm / 2 - small
@@ -93,7 +93,7 @@ def sine (turns x : Nat) : FloatValue :=
     .finite (flipped != (x <ᵇ q * rightAngle))
       (r * sum true square (fun _ => 1) fun k => (2 * k + 2) * (2 * k + 3))
 
-def signed (negative : Bool) (v : FloatValue) : FloatValue := if negative then Ieee.negate v else v
+def signed (negative : Bol) (v : FloatValue) : FloatValue := if negative then Ieee.negate v else v
 
 def sin : FloatValue → ExactResult
   | .finite s u => Ieee.scale 1 unit (Ieee.exactly (signed s (sine 0 u)))
@@ -111,14 +111,14 @@ def tan : FloatValue → ExactResult
 
 /-- Rounded to a full significand, `n` eighths are within `bound / 20` units of `x`, except where a
 small error crosses a power of two. -/
-def bounded (mode : RoundMode) (negative : Bool) (bound x eighth n : Nat) : Bool :=
+def bounded (mode : RoundMode) (negative : Bol) (bound x eighth n : Nat) : Bol :=
   let grid := 2 ^ Ieee.excess Extended.format n 1
   let rounded := Extended.distance (Ieee.roundDiv mode negative n grid * grid * eighth) x
   20 * min rounded (Extended.distance (n * eighth) x + 7 * eighth) <ᵇ bound * 8 * eighth
 
 /-- The quarter around `n` eighths is within `slack / 2 ^ 68` of `x`, relatively. If `x` fits a
 significand, the quarter touches it and is not above the `best` one. -/
-def close (x eighth best n slack : Nat) : Bool :=
+def close (x eighth best n slack : Nat) : Bol :=
   let gap := Extended.distance (n * eighth) x - eighth
   if x % (8 * eighth) == 0 then gap == 0 && n ≤ᵇ best else 2 ^ 68 * gap <ᵇ slack * x
 

@@ -29,14 +29,14 @@ inductive ApicSignal
   | sipi (page : Bits 8)
   /-- The timer's pending interrupt, if any, is requested. -/
   | timer
-  /-- Asks an AMD guest to look at its virtual controller. APM 2 15.29.8.2. -/
-  | doorbell
+  /-- Asks an AMD guest to lok at its virtual controller. APM 2 15.29.8.2. -/
+  | dorbell
   deriving DecidableEq
 
 /-- The signals that start a processor. -/
-def ApicSignal.boots : ApicSignal → Bool
+def ApicSignal.bots : ApicSignal → Bol
   | .init | .sipi _ => true
-  | .fixed _ _ | .extInt _ | .nmi _ | .timer | .doorbell => false
+  | .fixed _ _ | .extInt _ | .nmi _ | .timer | .dorbell => false
 
 inductive Destination
   | one (apicId : Bits 32)
@@ -48,7 +48,7 @@ inductive Destination
 /-- A cluster number above one member bit. -/
 def logicalId (apicId : Bits 32) : Bits 32 := apicId.slice 4 16 ++ 1#16 <<< apicId.field 0 4
 
-def Destination.includes (apicId : Bits 32) : Destination → Bool
+def Destination.includes (apicId : Bits 32) : Destination → Bol
   | .one i => i == apicId
   | .cluster d => d.slice 16 16 == apicId.slice 4 16 && d.bit (apicId.field 0 4)
   | .all => true
@@ -59,13 +59,13 @@ structure ApicMessage where
   dest : Destination
 
 inductive Countdown
-  | counting (periodic : Bool) (initial current : Bits 32)
+  | counting (periodic : Bol) (initial current : Bits 32)
   | deadline (time : Bits 64)
 
 structure Timer where
   countdown : Countdown
   vector : Bits 8
-  masked : Bool
+  masked : Bol
 
 /-- Intel's timer that makes a guest exit, set by the processor's clock. SDM 3C 28.5.1. -/
 inductive PreemptionTimer
@@ -107,9 +107,9 @@ def DeliveryMode.toBits : DeliveryMode → Bits 3
 structure LvtEntry where
   vector : Bits 8
   mode : DeliveryMode
-  masked : Bool
+  masked : Bol
   /-- How a pin is sensed; stored only. -/
-  (activeLow levelSensed : Bool)
+  (activeLow levelSensed : Bol)
 
 def LvtEntry.toBits (e : LvtEntry) : Bits 64 :=
   let switches := Bits.ofFlags 64 [(13, e.activeLow), (15, e.levelSensed), (16, e.masked)]
@@ -139,7 +139,7 @@ def VectorSet.highest (x : VectorSet) : Option (Bits 8) :=
 def priorityClass (vector : Bits 8) : Bits 4 := vector.slice 4 4
 
 /-- The controller refuses the lowest class. -/
-def legalVector (vector : Bits 8) : Bool := priorityClass vector != 0#4
+def legalVector (vector : Bits 8) : Bol := priorityClass vector != 0#4
 
 /-- `offered`, `priorityRaced`, `priorityReset`, `priorityMoved` and `timerEarly` are not registers:
 they record history that decides which outcomes are open. -/
@@ -154,34 +154,34 @@ structure Apic where
   clears the set. -/
   offered : VectorSet
   extIntPending : Option (Bits 8)
-  (nmiPending initPending : Bool)
+  (nmiPending initPending : Bol)
   /-- The sources seen since the last non-maskable interrupt was taken. SDM 3A 7.7.3. -/
   nmiSources : Bits 16
   /-- The last startup signal since INIT arrived. -/
   sipiVector : Option (Bits 8)
-  /-- After INIT this processor boots at once; the others wait for a startup signal. -/
-  bsp : Bool
-  x2Mode : Bool
+  /-- After INIT this processor bots at once; the others wait for a startup signal. -/
+  bsp : Bol
+  x2Mode : Bol
   /-- Bit 8 of the spurious-vector register. -/
-  enabled : Bool
+  enabled : Bol
   spuriousVector : Bits 8
   /-- The low half of the priority register, which has no effect; CR8 is the high half. -/
   subPriority : Bits 4
   /-- A new priority masked the interrupt being signalled, or INIT dropped it. -/
-  priorityRaced : Bool
+  priorityRaced : Bol
   /-- The priority has not been written since INIT. -/
-  priorityReset : Bool
+  priorityReset : Bol
   /-- A write through CR8 may still be on its way to the priority register. -/
-  priorityMoved : Bool
+  priorityMoved : Bol
   /-- Devices are not told when a `level` interrupt ends. -/
-  suppressEoiBroadcast : Bool
+  suppressEoiBroadcast : Bol
   timer : Timer
   /-- How long before the written deadline the timer is due. -/
   timerEarly : Bits 64
   /-- The vector of a timer interrupt on its way. -/
   timerPending : Option (Bits 8)
   preemptionTimer : PreemptionTimer
-  doorbell : Bool
+  dorbell : Bol
   /-- How each local source interrupts. -/
   lvt : Table LvtSource LvtEntry
   /-- The errors since the error register was last written, and those it shows. -/
@@ -189,7 +189,7 @@ structure Apic where
   /-- The timer's rate; stored only. -/
   divider : Bits 4
   /-- A hint for lowest-priority delivery; stored only. -/
-  focusOff : Bool
+  focusOff : Bol
 
 namespace Apic
 
@@ -200,7 +200,7 @@ def idle : Apic :=
     x2Mode := true, enabled := true, spuriousVector := 0xFF#8, subPriority := 0#4
     priorityRaced := false, priorityReset := false, priorityMoved := false, nmiSources := 0#16
     timer := { countdown := .counting false 0#32 0#32, vector := 0#8, masked := true }
-    timerEarly := 0#64, timerPending := none, preemptionTimer := .stopped, doorbell := false
+    timerEarly := 0#64, timerPending := none, preemptionTimer := .stopped, dorbell := false
     lvt := Table.const .initial, newErrors := 0#8, esr := 0#8
     suppressEoiBroadcast := false, divider := 0#4, focusOff := false }
 

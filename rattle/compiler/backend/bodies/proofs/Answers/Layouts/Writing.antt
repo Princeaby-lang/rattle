@@ -8,11 +8,11 @@ from Rattle.base.contracts {𝓁} use name-Name-read-Hidden
 from Rattle.encoding.contracts {𝓁} use encoder-Encoder-read-Hidden, words-Words-read-Hidden
 from Rattle.encoding.specs.Spliced use Adds
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.mir_library.crate.needs {𝓁} as goal
 from Rattle.mir_library.specs.Lemmas.Writing use
     gives_item, grows, has_id, keeps_all, keeps_on, lists_next, still_lists
-from RattleLemmas.Proofs.Lists.Appending use length-push
+from RattleLemmas.Profs.Lists.Appending use length-push
 from Rattle.std.contracts {𝓁} use collections-hash_map-map-HashMap-read-Hidden
 from native.List use drop, get_elem?, get_elem?-eq-get_or, length
 from std.List use ◌∷◌
@@ -47,47 +47,47 @@ layouts-writing-add-returns-clause-gives generics known = λ fits small.
     gives_item generics.T-Encode.format old new whole known.args.item.now known.wrapping_add.result
       fits known.to_payload.ensures.value adds (grind usual)
 
-pub layouts-writing-add_all-loop-item-init :
+pub layouts-writing-add_all-lop-item-init :
     ⦃maps : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-0 : name-Name-read-Hidden⦄
     ⦃hidden-1 : encoder-Encoder-read-Hidden⦄ ⦃hidden-2 : words-Words-read-Hidden⦄
-    → goal.layouts-writing-add_all-loop-item-init-goal
-layouts-writing-add_all-loop-item-init generics known = record {
+    → goal.layouts-writing-add_all-lop-item-init-goal
+layouts-writing-add_all-lop-item-init generics known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = (grind_qf, grind_qf, keeps_all _, λ _ at within. absurd omega);
 }
 
-pub layouts-writing-add_all-loop-item-preserved :
+pub layouts-writing-add_all-lop-item-preserved :
     ⦃maps : collections-hash_map-map-HashMap-read-Hidden⦄ ⦃hidden-0 : name-Name-read-Hidden⦄
     ⦃hidden-1 : encoder-Encoder-read-Hidden⦄ ⦃hidden-2 : words-Words-read-Hidden⦄
-    → goal.layouts-writing-add_all-loop-item-preserved-goal
-layouts-writing-add_all-loop-item-preserved generics known =
-    let loop = known.loop-item.invariant in
+    → goal.layouts-writing-add_all-lop-item-preserved-goal
+layouts-writing-add_all-lop-item-preserved generics known =
+    let lop = known.lop-item.invariant in
     let items = known.args.items.now in
     let item = known.in-Some.field-0.now in
-    let ids = known.loop-item.ids in
-    let extents = known.loop-item.extents in
+    let ids = known.lop-item.ids in
+    let extents = known.lop-item.extents in
     let format = generics.T-Encode.format in
     let same : known.into_iter.result ≡ items = grind_qf in
-    let steps : known.loop-item.item-iterator ≡ item ∷ known.borrow-next.new =
+    let steps : known.lop-item.item-iterator ≡ item ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let here : get_elem? items (length ids) ≡ Some item =
-      rw (loop.holds.0, get_elem?-eq-get_or items item (loops.counted_inside loop same steps),
-          ← loops.counted_item loop same steps item)
+      rw (lop.holds.0, get_elem?-eq-get_or items item (lops.counted_inside lop same steps),
+          ← lops.counted_item lop same steps item)
         refl in
     let id : known.to_bits.result ≡ item.id = grind_qf in
     let longer = grows known.add.ensures.keeps in
-    loops.counted_step loop steps (
+    lops.counted_step lop steps (
       rw (known.push.ensures.value, known.push-2.ensures.value, id)
-        (omega only (loop.holds.0, length-push ids item.id),
-          omega only (loop.holds.1, length-push extents known.add.result),
-          keeps_on loop.holds.2 known.add.ensures.keeps,
-          λ small. rw (← loop.holds.0) (
+        (omega only (lop.holds.0, length-push ids item.id),
+          omega only (lop.holds.1, length-push extents known.add.result),
+          keeps_on lop.holds.2 known.add.ensures.keeps,
+          λ small. rw (← lop.holds.0) (
             lists_next format items ids extents _ item.id known.add.result omega
-              (rw loop.holds.0 (
+              (rw lop.holds.0 (
                 still_lists format items ids extents _ known.add.ensures.keeps
-                  (loop.holds.3 omega)))
+                  (lop.holds.3 omega)))
               (rw here (known.add.ensures.gives grind_qf small)))))
 
 pub layouts-writing-to_bytes-returns : goal.layouts-writing-to_bytes-returns-goal

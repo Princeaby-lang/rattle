@@ -12,24 +12,24 @@ It runs about a quarter of a million instructions a second on a Sapphire Rapids 
 
 The guest may write files only in the box, a folder named by `--box`. There is none by default, and never more than one. For temporary files set `TMPDIR`, or use `--box /tmp` if the guest calls `tmpfile`. The box must not hold the runner, its libraries or links to them.
 
-`sh check.sh` builds, boots a tiny kernel and compares a few runs with native ones.
+`sh check.sh` builds, bots a tiny kernel and compares a few runs with native ones.
 
-`docs/DETAILS.md` says what the runner chooses, what the guest can reach and how a run differs from a native one.
+`docs/DETAILS.md` says what the runner choses, what the guest can reach and how a run differs from a native one.
 
-`x86-run --boot KERNEL` boots Linux on the whole machine instead. `docs/BOOT.md` describes that mode; the rest of this file is about processes. Lean files are named by their paths in `X86Run`.
+`x86-run --bot KERNEL` bots Linux on the whole machine instead. `docs/BOOT.md` describes that mode; the rest of this file is about processes. Lean files are named by their paths in `X86Run`.
 
 ## What is proved
 
-Every state that the runner holds is reached by `Step`s of the model: the loop in `Run/Main` holds a value of type `Reached` (`Run/Engine/Turn`), a state that a process reaches from an `Origin` (`Run/Engine/NewProcess`) on the processors that `Run/Host/Processor` describes. `quickKernel_eq` proves its kernel equal to `Linux.kernel`. `Reached` does not say what the host is asked or what it answers, so output and status are not proved. One run says nothing about the correctness of the guest.
+Every state that the runner holds is reached by `Step`s of the model: the lop in `Run/Main` holds a value of type `Reached` (`Run/Engine/Turn`), a state that a process reaches from an `Origin` (`Run/Engine/NewProcess`) on the processors that `Run/Host/Processor` describes. `quickKernel_eq` proves its kernel equal to `Linux.kernel`. `Reached` does not say what the host is asked or what it answers, so output and status are not proved. One run says nothing about the correctness of the guest.
 
-The runner stops where the model has no step, an instruction needs system memory or writes a model-specific register, or a call has a bad pointer that the model does not cover or a form that the runner lacks (`docs/DETAILS.md`), and does not look for other states that are not `Modelled`.
+The runner stops where the model has no step, an instruction needs system memory or writes a model-specific register, or a call has a bad pointer that the model does not cover or a form that the runner lacks (`docs/DETAILS.md`), and does not lok for other states that are not `Modelled`.
 
 An origin is the `Loaded` first process, or a child or next program of a state that was reached. A copy of the runner runs each child, for which the others are part of the world. A child of `vfork` gets its copy when it gives the address space back. No theorem relates these runs to one in which the children stay in the model.
 
 ## What is trusted
 
 - `Run/Main`, to send each request to the host once and to hand back its reply, the signals from outside and the changes to mapped files, and to start a child or program at the step that announces it. `Run/Host/Program`, to find the files that `execve` loads. `Run/Words` and `Run/Engine/Vdso`, to pass data to and from the host.
-- `Turn`, `State`, `Look`, `Burst` and `Setup` in `Run/Engine`, to note each request, notice and status as it is, to pass replies on unchanged and to make up only thread IDs, their refusal at the limit on threads, whether a failed mapping may have removed pages, and the values of RDTSC and RDRAND.
+- `Turn`, `State`, `Lok`, `Burst` and `Setup` in `Run/Engine`, to note each request, notice and status as it is, to pass replies on unchanged and to make up only thread IDs, their refusal at the limit on threads, whether a failed mapping may have removed pages, and the values of RDTSC and RDRAND.
 - Lean's compiler and run time.
 - The host shim, as below.
 

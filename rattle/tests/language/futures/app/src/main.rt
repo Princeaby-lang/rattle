@@ -23,7 +23,7 @@ struct Aligned(u128);
 
 /// Polls the future at most `polls` times, and then drops it.
 fn run<F: Future + Drop>(mut polls: u32, mut future: F) -> Option<F::Output> {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     while polls > 0 {
         if let Poll::Ready(output) = F::poll(&pin mut future, &mut context) {
             return Some(output);
@@ -35,21 +35,21 @@ fn run<F: Future + Drop>(mut polls: u32, mut future: F) -> Option<F::Output> {
 
 /// Polls it twice, and gives where it starts and ends.
 fn extent<F: Future<Output = ()> + Drop>(mut future: F) -> (usize, usize) {
-    let (start, mut context) = (&raw const future as usize, Context::from_waker(Waker::noop()));
+    let (start, mut context) = (&raw const future as usize, Context::from_waker(Waker::nop()));
     F::poll(&pin mut future, &mut context);
     F::poll(&pin mut future, &mut context);
     (start, start + size_of::<F>())
 }
 
 /// Whether the value stays at an aligned address inside the outermost future.
-fn is_inside<T: Drop>(value: T) -> bool {
+fn is_inside<T: Drop>(value: T) -> bol {
     let mut addresses = [0; 2];
     let (start, end) = extent(map(locate(value, &mut addresses), |()| ()));
     let [before, after] = addresses;
     before == after && before % align_of::<T>() == 0 && start <= before && before + size_of::<T>() <= end
 }
 
-fn holds_every_layout() -> bool {
+fn holds_every_layout() -> bol {
     is_inside(1u8)
         && is_inside([1u64; 100])
         && is_inside(())
@@ -58,13 +58,13 @@ fn holds_every_layout() -> bool {
         && is_inside(Some((1u8, Aligned(2))))
 }
 
-fn borrows_from_its_frame() -> bool {
+fn borrows_from_its_frame() -> bol {
     matches!(run(2, swapped(1u8, 2u8)), Some((2, 1)))
         && matches!(run(2, swapped(Aligned(3), Aligned(4))), Some((Aligned(4), Aligned(3))))
         && matches!(run(2, swapped((), ())), Some(((), ())))
 }
 
-fn awaits_any_future() -> bool {
+fn awaits_any_future() -> bol {
     let offset = 10;
     let sum = map(both(later(Aligned(1)), later([2u8; 300])), |(small, large)| {
         small.0 + large[299] as u128 + offset
@@ -94,19 +94,19 @@ async fn after<T: Drop>(pauses: u32, value: T) -> T {
     Boxed(Box::new(after(pauses - 1, later(value).await))).await
 }
 
-fn recurses_through_a_box() -> bool {
+fn recurses_through_a_box() -> bol {
     run(3, after(3, 7u8)).is_none() && matches!(run(4, after(3, 7u8)), Some(7))
 }
 
 /// The order of the drops, if the future is dropped after this many polls.
-fn drops_after(polls: u32, is_early: bool) -> u64 {
+fn drops_after(polls: u32, is_early: bol) -> u64 {
     let mut digits = 0;
     let log = &raw mut digits;
     run(polls, in_turn(Loud(log, 1), Loud(log, 2), Loud(log, 3), is_early));
     digits
 }
 
-fn drops_in_every_state() -> bool {
+fn drops_in_every_state() -> bol {
     let (late, early) = ([123, 321, 231, 231, 231], [123, 321, 123, 123, 123]);
     for polls in 0..5 {
         let index = polls as usize;
@@ -126,7 +126,7 @@ fn race_after(polls: u32) -> u64 {
     digits
 }
 
-fn cancels_pinned_futures() -> bool {
+fn cancels_pinned_futures() -> bol {
     race_after(0) == 12 && race_after(1) == 21 && race_after(2) == 12
 }
 

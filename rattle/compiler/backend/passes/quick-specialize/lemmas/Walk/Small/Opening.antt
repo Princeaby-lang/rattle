@@ -38,14 +38,14 @@ from RattleLists.Members use at_in
 from RattleSpecializer.Code use Instruction, Op, reached
 from RattleSpecializer.Meaning use at
 from native.List use length, set
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option as Maybe
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub reset : Walker → (room : ℕ) → Walker
-reset w room = record w { room = room; value_count = 0; returned = no_index }
+abbrev pub reset : Walker → (rom : ℕ) → Walker
+reset w rom = record w { rom = rom; value_count = 0; returned = no_index }
 
 abbrev pub outermost : Own-Frame → Own-Frame
 outermost own = record own { inlines = true; is_outermost = true }
@@ -72,7 +72,7 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
     is_small = rw set.store short;
   }
 
-  mod _ (room : ℕ) (job : Job g) (is_old : (job.rest.store ≡ old.store) × (job.first ≡ old.terms))
+  mod _ (rom : ℕ) (job : Job g) (is_old : (job.rest.store ≡ old.store) × (job.first ≡ old.terms))
       {callee : Callee} (setup : IsSetUp job w code environment callee) {fresh : Builder}
       (is_fresh : IsFresh old fresh) where
     abbrev source : Source job
@@ -84,7 +84,7 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
     rows : length (frame_in job source).listing ≡ len
     rows = has_rows job source
 
-    pub was_written : IsWritten job (reset w room) fresh
+    pub was_written : IsWritten job (reset w rom) fresh
     was_written =
         let (no_rows, no_variables, _) = is_fresh.is_empty in
         let (sound, grows) =
@@ -96,23 +96,23 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
           store = rw (job.is_whole, is_fresh.store.0, is_old.0) (store_itself _);
           instructions = rw (is_fresh.store.0, is_old.0) refl;
           first_list = rw (job.is_whole, is_old.0) is_fresh.store.1;
-          floor = is_fresh.starts.0;
-          room = (omega only, omega only);
+          flor = is_fresh.starts.0;
+          rom = (omega only, omega only);
           variables = λ _ _ never. absurd (not_none (rw no_variables at never));
           rows = λ _ never. absurd (rw no_rows at never);
           are_few = rw no_variables (omega only);
           apart = setup.apart;
         }
 
-    can_open : CanOpenFrame g fresh (reset w room) code environment Returns.Itself
+    can_open : CanOpenFrame g fresh (reset w rom) code environment Returns.Itself
     can_open = record {
       job = job;
       source = source;
       is_code = refl;
       written = was_written;
-      has_room = omega only (rows, setup.spelled.is_small);
+      has_rom = omega only (rows, setup.spelled.is_small);
       is_frame = λ own is.
-          (setup.is_frame (reset w room) own (is.code, is.environment, is.returns)
+          (setup.is_frame (reset w rom) own (is.code, is.environment, is.returns)
               (refl, λ p. p, λ p. p),
             λ term listed.
               let (number, found) = at_in _ listed in
@@ -124,7 +124,7 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
 
     mod _ {opened : Builder} {inner : Own-Frame} {grown : Walker}
         (opens : Opens g fresh opened
-          (reset w room)
+          (reset w rom)
           grown code environment Returns.Itself inner) where
       abbrev own : Own-Frame
       own = outermost inner
@@ -133,12 +133,12 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
       has_opened =
           let is = opens.is in
           opens.at job source (refl,
-              setup.is_frame (reset w room) inner (is.code, is.environment, is.returns)
+              setup.is_frame (reset w rom) inner (is.code, is.environment, is.returns)
                 (refl, λ p. p, λ p. p))
             was_written (setup.can_close inner is.environment).1
 
       is_grown :
-          (grown ≡ record (reset w room) { values = grown.values; value_count = len })
+          (grown ≡ record (reset w rom) { values = grown.values; value_count = len })
           × (len ≤ length grown.values)
       is_grown =
           let (same, long, _) = opens.walker (omega only (rows, setup.spelled.is_small)) in
@@ -169,8 +169,8 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
                 store = written.store;
                 instructions = written.instructions;
                 first_list = written.first_list;
-                floor = written.floor;
-                room = rw is_grown.0 (is_grown.1, omega only (rows, setup.spelled.is_small));
+                flor = written.flor;
+                rom = rw is_grown.0 (is_grown.1, omega only (rows, setup.spelled.is_small));
                 variables = written.variables;
                 rows = rw is_grown.0 written.rows;
                 are_few = written.are_few;
@@ -234,7 +234,7 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
                 is_inside job source own ready begun can_go.0.is_frame can_go.0.written))
 
           has_slot : (own.values + count < length ready.values) × (own.values + count < 2 ^ 32)
-          has_slot = omega only (inside, rows, can_go.0.has_values, can_go.0.written.room)
+          has_slot = omega only (inside, rows, can_go.0.has_values, can_go.0.written.rom)
 
           mod _ (found : Row-Instruction)
               (read : IsRead begun.store.instructions (own.code + count) found) where
@@ -295,19 +295,19 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
 
   -- ## At the witness
 
-  mod _ (room : ℕ) {fresh : Builder} (it : HasStarted old g w code environment fresh) where
+  mod _ (rom : ℕ) {fresh : Builder} (it : HasStarted old g w code environment fresh) where
     abbrev job : Job g
     job = job_of it.is_set it.short
 
     setup : IsSetUp job w code environment it.is_set.callee
     setup = is_set_up job old w code it.is_set.callee environment it.few it.is_set.can_walk
 
-    pub frame_can_open : CanOpenFrame g fresh (reset w room) code environment Returns.Itself
-    frame_can_open = can_open room job (it.is_set.store, refl) setup it.is_fresh
+    pub frame_can_open : CanOpenFrame g fresh (reset w rom) code environment Returns.Itself
+    frame_can_open = can_open rom job (it.is_set.store, refl) setup it.is_fresh
 
     mod _ {opened : Builder} {inner : Own-Frame} {grown : Walker}
         (opens : Opens g fresh opened
-          (reset w room)
+          (reset w rom)
           grown code environment Returns.Itself inner) where
       abbrev top : Own-Frame
       top = outermost inner
@@ -317,7 +317,7 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
 
       pub starts_steady :
           NamesWhatExists opened → AreUnit grown inner.values size → IsSteady opened grown top size
-      starts_steady = steady_at_first room job (it.is_set.store, refl) setup it.is_fresh opens
+      starts_steady = steady_at_first rom job (it.is_set.store, refl) setup it.is_fresh opens
 
       mod _ {begun : Builder} {ready : Walker} {count : ℕ}
           (parameters : HasParameters g top opened grown code.parameter_count begun ready
@@ -325,29 +325,29 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
         pub body_can_be_copied :
             IsSteady begun ready top size → CanCopyBody g top begun ready code.parameter_count size
         body_can_be_copied =
-            can_copy room job (it.is_set.store, refl) setup it.is_fresh opens parameters
+            can_copy rom job (it.is_set.store, refl) setup it.is_fresh opens parameters
 
         pub result_is_closable : {walked : Builder} {later : Walker} {end : ℕ}
             → CopiesBody g top begun walked ready later code.parameter_count size end
             → IsClosable g top walked later code.result
         result_is_closable =
-            can_close_result room job (it.is_set.store, refl) setup it.is_fresh opens parameters
+            can_close_result rom job (it.is_set.store, refl) setup it.is_fresh opens parameters
 
         mod _ (below : count < code.parameter_count) where
           pub parameter_is_stored : top.code + count < length begun.store.instructions
           parameter_is_stored =
-              is_stored room job (it.is_set.store, refl) setup it.is_fresh opens parameters below
+              is_stored rom job (it.is_set.store, refl) setup it.is_fresh opens parameters below
 
           pub parameter_has_slot : top.values + count < length ready.values
           parameter_has_slot =
               omega only
-                (has_slot room job (it.is_set.store, refl) setup it.is_fresh opens parameters below)
+                (has_slot rom job (it.is_set.store, refl) setup it.is_fresh opens parameters below)
 
           mod _ (found : Row-Instruction)
               (read : IsRead begun.store.instructions (top.code + count) found) where
             pub parameter_is_closable : IsClosable g top begun ready found.ty
             parameter_is_closable =
-                can_close_parameter room job (it.is_set.store, refl) setup it.is_fresh opens
+                can_close_parameter rom job (it.is_set.store, refl) setup it.is_fresh opens
                   parameters below found read
 
             pub stays_steady :
@@ -359,5 +359,5 @@ mod _ {old : Builder} {g : Graph} {w : Walker} {code : Code} {environment : Mayb
                 → IsSteady (record closed { out = out }) later top size
             stays_steady ty _ _ closes (pushed, position) bound steady =
                 rw (pushed, bound, position)
-                  (steady_with_parameter room job (it.is_set.store, refl) setup it.is_fresh opens
+                  (steady_with_parameter rom job (it.is_set.store, refl) setup it.is_fresh opens
                     parameters below found read ty closes steady)

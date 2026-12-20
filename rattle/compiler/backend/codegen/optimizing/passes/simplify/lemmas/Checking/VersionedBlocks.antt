@@ -18,12 +18,12 @@ from Rattle.simplify.specs.Checks.Versions use
     Moved, Old, Passed, PastCall, Reaches, Reloads, Renewed, Rests, Rows, Shown, Stepped, Stops,
     TakesAt, Up, Whole, claim_at, end_row, fact_at, first_row, from, known, living, rest, spot,
     start as simplify-specs-Versions-start
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.Carrying use End-low, Line-Low
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use
     Known-of, code_lines, lines_none, lines_step
 from Rattle.simplify.specs.Lemmas.Editing.Edited use block_Within
-from Rattle.simplify.specs.Lemmas.Editing.Pooling use line_kinds
+from Rattle.simplify.specs.Lemmas.Editing.Poling use line_kinds
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Switching use key_row, no_case₂, rows_long, to_row
 from Rattle.simplify.specs.Walk.Ends use case_rows
 from Rattle.simplify.types use
@@ -33,16 +33,16 @@ from Rattle.simplify.types use
 from Rattle.simplify_theory.specs.Carried use Low, Reads
 from Rattle.simplify_theory.specs.Uses use end_inputs
 from Rattle.versions_theory.specs.Lemmas.Facts use Covers
-from Rattle.versions_theory.specs.Lemmas.Room use Decides
+from Rattle.versions_theory.specs.Lemmas.Rom use Decides
 from Rattle.versions_theory.specs.Lemmas.Rules use
     Arm-lands, Arm-onward, Here, Meets-Nop, Meets-call, Meets-covered, Meets-decided, Meets-ends,
     Meets-held, Meets-kept, Meets-loads, Meets-measured, Meets-moved, Meets-renewed, Meets-returns,
     Meets-same, Meets-sets, Where, is_far
 from Rattle.versions_theory.specs.Versioned use Versioned, apart
 from RattleLemmas.Widths use of_ℤ, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 use std.Option as Maybe
@@ -52,17 +52,17 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev row_at : Func → ℕ → Inst
 row_at f k = get_or f.insts k Inst.Nop
 
-pub end_in : (f : Func) (b : ℕ) → Good f → b < f.nblocks → end_row f b ≤ f.ninsts
-end_in f b good near = block_Within f good b near
+pub end_in : (f : Func) (b : ℕ) → God f → b < f.nblocks → end_row f b ≤ f.ninsts
+end_in f b god near = block_Within f god b near
 
 rest_step : (f : Func) (b row : ℕ)
-    → Good f
+    → God f
     → b < f.nblocks
     → row < end_row f b
     → rest f b row ≡ (line_at f row ∷ (rest f b (row + 1)).0, (rest f b (row + 1)).1)
-rest_step f b row good near low =
-    let last = end_in f b good near in
-    rw (lines_step f row (end_row f b) low (omega (good.0.insts, good.0.ninsts))) refl
+rest_step f b row god near low =
+    let last = end_in f b god near in
+    rw (lines_step f row (end_row f b) low (omega (god.0.insts, god.0.ninsts))) refl
 
 rest_none :
     (f : Func) (b row : ℕ) → row ≡ end_row f b → rest f b row ≡ ([], end_of f (block_at f b).term)
@@ -71,13 +71,13 @@ rest_none f b row is = rw (lines_none f row (end_row f b) omega) refl
 pub rest_all : (f : Func) (b : ℕ) → rest f b (first_row f b) ≡ code_at f b
 rest_all f b = ap (λ xs. (xs, (code_at f b).1)) (sym (code_lines f b))
 
-row_Low : (f : Func) (x : ℕ) → Good f → x < f.ninsts → Low f.nregs (line_at f x)
-row_Low f x good low = let r = good.1.rows x low in Line-Low f.nregs (line_at f x) r.1 r.2
+row_Low : (f : Func) (x : ℕ) → God f → x < f.ninsts → Low f.nregs (line_at f x)
+row_Low f x god low = let r = god.1.rows x low in Line-Low f.nregs (line_at f x) r.1 r.2
 
-end_Low : (f : Func) (b : ℕ) → Good f → b < f.nblocks → Reads f.nregs (end_inputs (code_at f b).1)
-end_Low f b good near =
+end_Low : (f : Func) (b : ℕ) → God f → b < f.nblocks → Reads f.nregs (end_inputs (code_at f b).1)
+end_Low f b god near =
     End-low f.nregs (code_at f b).1
-      (good.1.ends b (code_at f b) (has_block f (Known-of f good) b near))
+      (god.1.ends b (code_at f b) (has_block f (Known-of f god) b near))
 
 -- two switches with the same keys go to blocks that R relates
 same_target : (R : ℕ → ℕ → Type 0) (cs ds : List (ℕ × ℕ)) (o p : Maybe.Option ℕ) (x l : ℕ)
@@ -97,7 +97,7 @@ same_target R (c ∷ cs) (d ∷ ds) o p x l long h last e =
   where
     by :
         (target cs o x ≡ some l → (l' : ℕ) × (target ds p x ≡ some l') × R l l')
-        → (t : Bool) → eqb c.0 x ≡ t
+        → (t : Bol) → eqb c.0 x ≡ t
         → (l' : ℕ) × (target (d ∷ ds) p x ≡ some l') × R l l'
     by others true is =
         let (key, goes) = h 0 omega in
@@ -371,14 +371,14 @@ mod _ (s : Sides) (later : Later s) where
           (Meets-ends _ _ _ _ _ (living plan a) _ _ tt (rw is at (end_Low f b.id later.0 near))
             λ ρ k e. by _ k e)
       where
-        by : (q : Bool) (k : ℕ)
+        by : (q : Bol) (k : ℕ)
             → some (cond q y.id o.id) ≡ some k
             → (l' : ℕ) × (some (cond q y'.id o'.id) ≡ some l')
               × Reaches s a (Place.Before record { id = k }) l'
         by true k e = (y'.id, refl, rw (← some-injective y.id k e) first)
         by false k e = (o'.id, refl, rw (← some-injective o.id k e) second)
 
-    pub Alike-decided : (t : Test) (y o to : Label) (out : Bool)
+    pub Alike-decided : (t : Test) (y o to : Label) (out : Bol)
         → (block_at f b.id).term ≡ Term.Branch t y o
         → (block_at g s.block).term ≡ Term.Jump to
         → Decides (living plan a) t out
@@ -459,26 +459,26 @@ starts f (Place.Rest l row) b e = absurd (none-ne-some b e)
 starts f (Place.Before l) b e = absurd (none-ne-some b e)
 
 pub Versioned-of : (f g : Func) (plan : Plan)
-    → Good f
-    → Good g
+    → God f
+    → God g
     → f.area ≡ g.area
     → map (λ x. x.id) (rows g.results g.params) ≡ map (λ x. x.id) (rows f.results f.params)
     → Goes plan
     → ((b : ℕ) → b < g.nblocks → Checked f g plan b)
     → Versioned (graph f) (graph g)
 unfolding graph
-Versioned-of f g plan good good' area params goes all = record {
+Versioned-of f g plan god god' area params goes all = record {
   n = f.nregs;
   from = from plan;
   known = known plan;
   area = sym area;
   params = params;
   first = goes;
-  entry = (code_at g 0, has_block g (Known-of g good') 0 good'.1.first);
+  entry = (code_at g 0, has_block g (Known-of g god') 0 god'.1.first);
   blocks = λ b b' c c' e e'. record {
     run = λ at ρ ρ' m here.
-        let (near, is) = block_is f good.1.whole b c e in
-        let (near', is') = block_is g good'.1.whole b' c' e' in
+        let (near, is) = block_is f god.1.whole b c e in
+        let (near', is') = block_is g god'.1.whole b' c' e' in
         let checked = rw (starts f (claim_at plan b').place b here.0) at (all b' near') in
         subst (Keeps f g plan (Here (code_at f b)) (known plan b')) is' checked at ρ ρ' m c (sym is)
           here.1 here.2;

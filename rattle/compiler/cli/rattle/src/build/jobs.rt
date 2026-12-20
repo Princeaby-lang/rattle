@@ -16,19 +16,19 @@ use limits::{CompilationConfig, EffortConfig};
 use link_versions::Versions;
 use mir_library::{Bodies, Layouts};
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::sync::{Arc, Mutex};
 
-/// Work that owns its input. Unlike one of `parallel`'s jobs, it has loops of its own.
+/// Work that owns its input. Unlike one of `parallel`'s jobs, it has lops of its own.
 pub trait Job: Send + Drop {
     type Output: Send + Drop;
 
-    fn run(self, pool: &Pool) -> Self::Output;
+    fn run(self, pol: &Pol) -> Self::Output;
 }
 
 #[never_panics]
-pub fn run_all<J: Job>(jobs: Vec<J>, pool: &Pool) -> Vec<J::Output>
+pub fn run_all<J: Job>(jobs: Vec<J>, pol: &Pol) -> Vec<J::Output>
     requires never_panics { (call : _) (job : _) (workers : _) → J-Job.run-allows call job workers panic → ⊥ }
 {
     let mut cells = Vec::new();
@@ -37,22 +37,22 @@ pub fn run_all<J: Job>(jobs: Vec<J>, pool: &Pool) -> Vec<J::Output>
     }
 
     let mut outputs = Vec::new();
-    'outputs: for output in pool.map(
+    'outputs: for output in pol.map(
         &cells,
         |cell|
             panics_only_if { (job : _) × (workers : _) × J-Job.run-allows this-call job workers panic }
-        { run_once(cell, pool) },
+        { run_once(cell, pol) },
     ) {
         outputs.extend(output);
     }
     outputs
 }
 
-fn run_once<J: Job>(cell: &Mutex<Option<J>>, pool: &Pool) -> Option<J::Output>
+fn run_once<J: Job>(cell: &Mutex<Option<J>>, pol: &Pol) -> Option<J::Output>
     panics_only_if { (job : _) × (workers : _) × J-Job.run-allows this-call job workers panic }
 {
     let job = cell.lock().take();
-    Some(job?.run(pool))
+    Some(job?.run(pol))
 }
 
 #[derive(Drop)]
@@ -92,7 +92,7 @@ pub fn open<'a>(
     limits: CompilationConfig,
     effort: EffortConfig,
     scratches: Scratches,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Opened<'a>, String> {
     if let Some(stem) = listed.built() {
         let interfaces = if listed.is_wanted {
@@ -105,7 +105,7 @@ pub fn open<'a>(
 
     let mut session = new_session(Mode::OneShot, listed, limits, effort);
     session.share_scratches(scratches);
-    load(&mut session, listed, pool)?;
+    load(&mut session, listed, pol)?;
     Ok(Opened::Source(Parsed { listed, session }))
 }
 
@@ -128,8 +128,8 @@ pub fn new_session(
 
 #[never_panics]
 #[unconfined]
-pub fn load(session: &mut Session, listed: &Crate<'_>, pool: &Pool) -> Result<(), String> {
-    match session.load(&Disk, listed.path, pool) {
+pub fn load(session: &mut Session, listed: &Crate<'_>, pol: &Pol) -> Result<(), String> {
+    match session.load(&Disk, listed.path, pol) {
         Ok(()) => Ok(()),
         Err((path, error)) => Err(format!("error: {}", messages::load_error(&path, &error))),
     }
@@ -137,8 +137,8 @@ pub fn load(session: &mut Session, listed: &Crate<'_>, pool: &Pool) -> Result<()
 
 #[never_panics]
 #[unconfined]
-pub fn load_asked(session: &mut Session, listed: &Crate<'_>, pool: &Pool) -> Result<(), String> {
-    match session.load_asked(&Disk, listed.path, pool) {
+pub fn load_asked(session: &mut Session, listed: &Crate<'_>, pol: &Pol) -> Result<(), String> {
+    match session.load_asked(&Disk, listed.path, pol) {
         Ok(()) => Ok(()),
         Err((path, error)) => Err(format!("error: {}", messages::load_error(&path, &error))),
     }
@@ -155,7 +155,7 @@ pub struct Exchange<'a> {
 #[derive(Drop)]
 pub struct Below {
     pub all: Vec<Interfaces>,
-    /// Those of them that every dependent has too.
+    /// Those of them that every dependent has to.
     pub given: Vec<Interfaces>,
     /// Those that come first, if other crates share them.
     pub loaded: Option<Loaded>,
@@ -164,13 +164,13 @@ pub struct Below {
 impl<'a> Exchange<'a> {
     #[never_panics]
     #[unconfined]
-    pub fn run(self, pool: &Pool) -> Result<(Parsed<'a>, Option<Interfaces>), String> {
+    pub fn run(self, pol: &Pol) -> Result<(Parsed<'a>, Option<Interfaces>), String> {
         let Exchange { mut parsed, below } = self;
         import(&mut parsed.session, &below);
         parsed.session.share_object_with(&parsed.listed.partners);
-        load_asked(&mut parsed.session, parsed.listed, pool)?;
+        load_asked(&mut parsed.session, parsed.listed, pol)?;
         let own = if parsed.listed.is_wanted {
-            Some(export(&mut parsed.session, pool)?)
+            Some(export(&mut parsed.session, pol)?)
         } else {
             None
         };
@@ -193,7 +193,7 @@ pub fn import(session: &mut Session, below: &Below) {
 
 /// A crate's dependencies stay the same ones.
 #[never_panics]
-pub fn has_below(session: &Session, below: &[&Interfaces]) -> bool {
+pub fn has_below(session: &Session, below: &[&Interfaces]) -> bol {
     let mut all = below.iter().enumerate();
     all.all(|(position, it)| session.has_dependency(position, &it.types, &it.layouts))
 }
@@ -215,12 +215,12 @@ fn by_kind(all: &[Interfaces]) -> (Vec<Interface>, Vec<Layouts>) {
 }
 
 #[never_panics]
-pub fn export(session: &mut Session, pool: &Pool) -> Result<Interfaces, String> {
-    let outcome = session.interface(pool);
+pub fn export(session: &mut Session, pol: &Pol) -> Result<Interfaces, String> {
+    let outcome = session.interface(pol);
     let types = worded(session, outcome)?;
 
-    let alone = pool.alone();
-    let outcome = session.codegen_interface(if session.is_small() { &alone } else { pool });
+    let alone = pol.alone();
+    let outcome = session.codegen_interface(if session.is_small() { &alone } else { pol });
     let layouts = Layouts::Made(worded(session, outcome)?);
     Ok(Interfaces::made(types, layouts))
 }
@@ -257,23 +257,23 @@ pub enum Compiled {
 impl Finish<'_> {
     #[never_panics]
     #[unconfined]
-    pub fn run(self, pool: &Pool) -> Finished {
+    pub fn run(self, pol: &Pol) -> Finished {
         let Finish { input, level } = self;
         let mut parsed = match input {
             Input::Source(parsed) => parsed,
             Input::Built(position, stem, limits, wanted) => {
-                return (position, read(stem, limits, &wanted, level, pool));
+                return (position, read(stem, limits, &wanted, level, pol));
             }
         };
 
         let position = parsed.listed.position;
-        let alone = pool.alone();
-        let pool = if parsed.session.is_small() {
+        let alone = pol.alone();
+        let pol = if parsed.session.is_small() {
             &alone
         } else {
-            pool
+            pol
         };
-        (position, compile(&mut parsed.session, level, pool))
+        (position, compile(&mut parsed.session, level, pol))
     }
 }
 
@@ -284,9 +284,9 @@ fn read(
     limits: CompilationConfig,
     wanted: &Option<Interfaces>,
     level: Level,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, String> {
-    let mut compiled = read_code(stem, limits, level, pool)?;
+    let mut compiled = read_code(stem, limits, level, pol)?;
     if let Some(interfaces) = wanted
         && let Compiled::Built(versions, ..) | Compiled::BuiltBodies(versions, _) = &mut compiled
     {
@@ -301,15 +301,15 @@ fn read_code(
     stem: &str,
     limits: CompilationConfig,
     level: Level,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, String> {
     match level {
         Level::Baseline => {
-            let (versions, object) = stored::Input::open(&format!("{stem}.rto"), limits, pool)?;
+            let (versions, object) = stored::Input::open(&format!("{stem}.rto"), limits, pol)?;
             Ok(Compiled::Built(versions, object, None))
         }
         Level::Dev => {
-            let (mut versions, object) = stored::Input::open(&format!("{stem}.rts"), limits, pool)?;
+            let (mut versions, object) = stored::Input::open(&format!("{stem}.rts"), limits, pol)?;
             let (exported, export) = Export::open(&format!("{stem}.rtg"), limits)?;
             versions.add_dependency(&exported);
             Ok(Compiled::Built(versions, object, Some(export)))
@@ -322,12 +322,12 @@ fn read_code(
 }
 
 #[never_panics]
-fn compile(session: &mut Session, level: Level, pool: &Pool) -> Result<Compiled, String> {
+fn compile(session: &mut Session, level: Level, pol: &Pol) -> Result<Compiled, String> {
     if let Level::Baseline = level {
-        let outcome = session.object(pool);
+        let outcome = session.object(pol);
         return Ok(Compiled::Code(worded(session, outcome)?));
     }
-    let outcome = session.bodies_in_program(pool);
+    let outcome = session.bodies_in_program(pol);
     let (bodies, wanted) = worded(session, outcome)?;
     Ok(Compiled::ToOptimize(bodies, wanted))
 }

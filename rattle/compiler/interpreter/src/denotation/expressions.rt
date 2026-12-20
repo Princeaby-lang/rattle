@@ -126,7 +126,7 @@ impl Evaluator<'_> {
                 source,
             ),
             Rvalue::BitCast(from, to, source) => self.cast(context, Cast::Bits, from, to, source),
-            Rvalue::ChooseBits(format, source) => self.choose_bits(context, format, source),
+            Rvalue::ChoseBits(format, source) => self.chose_bits(context, format, source),
             Rvalue::Construct(ty, variant, ref sources) => self.construct_from(
                 context, ty, variant, sources,
             ),
@@ -147,11 +147,11 @@ impl Evaluator<'_> {
             Rvalue::AlignFrom(source) => Ok(Value::usize(
                 self.layout_from(context, source)?.align(),
             )),
-            Rvalue::ConstValue(index) => Ok(self.const_value(context.lookup(index)?)?),
+            Rvalue::ConstValue(index) => Ok(self.const_value(context.lokup(index)?)?),
             Rvalue::IsSame(left, right) => self.is_same(context, left, right),
             Rvalue::FunctionPointer(ref target) => self.function_pointer(context, target),
             Rvalue::CFunctionPointer(id) => Ok(self.any_pointer(Symbol::CFunction(id))),
-            Rvalue::TablePointer(index) => Ok(self.any_pointer(Symbol::Table(context.lookup(
+            Rvalue::TablePointer(index) => Ok(self.any_pointer(Symbol::Table(context.lokup(
                 index,
             )?))),
             Rvalue::StaticPointer(id) => Ok(Value::Pointer(self.world.find_static(id)?)),
@@ -165,7 +165,7 @@ impl Evaluator<'_> {
         logic l
         ensures { (self.new.types ≡ self.old.types) × (IsPlain {l}) result }
     {
-        let bits = float.choose_bits(&mut self.world.choices);
+        let bits = float.chose_bits(&mut self.world.choices);
         Value::Float(Float::from_bits(FloatTy::plain(float.ty().format), bits))
     }
 
@@ -269,7 +269,7 @@ impl Evaluator<'_> {
         }
     }
 
-    fn choose_bits<level l>(
+    fn chose_bits<level l>(
         &mut self,
         context: &Context,
         format: Format,
@@ -465,7 +465,7 @@ impl Evaluator<'_> {
     {
         let left = self.read_any(context, left)?;
         let right = self.read_any(context, right)?;
-        Ok(Value::Bool(left == right))
+        Ok(Value::Bol(left == right))
     }
 
     fn any_pointer<level l>(&mut self, symbol: Symbol) -> Value

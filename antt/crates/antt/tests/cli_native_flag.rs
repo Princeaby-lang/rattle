@@ -131,7 +131,7 @@ fn enabling_an_extension_moves_no_step_of_a_file_that_imports_nothing() {
     common::write(
         &nest,
         format!(
-            "data Bool : Type 0 where\n  true false : Bool\n\nabbrev not2 : Bool → Bool → Bool\nnot2 true _ = false\nnot2 false _ = true\n\nabbrev p : Id Bool {calls} true\np = refl\n"
+            "data Bol : Type 0 where\n  true false : Bol\n\nabbrev not2 : Bol → Bol → Bol\nnot2 true _ = false\nnot2 false _ = true\n\nabbrev p : Id Bol {calls} true\np = refl\n"
         ),
     )
     .unwrap();
@@ -163,7 +163,7 @@ fn a_call_of_a_tactic_of_arithmetic_imports_the_extension() {
         let below = format!("pub t : (A : Type 0) → A → A\nt A x = {call}\n");
         common::write(dir.join("Below.antt"), below).unwrap();
         common::write(dir.join("Lib.antt"), "pub mod Below\n").unwrap();
-        let run = |on: bool| {
+        let run = |on: bol| {
             let flag = on.then_some(["--allow-native-ext", "nat"]);
             let out = Command::new(env!("CARGO_BIN_EXE_antt"))
                 .env("ANTT_CACHE_DIR", dir.join("cache"))
@@ -231,7 +231,7 @@ fn a_well_formed_list_is_accepted_everywhere_and_changes_no_verdict() {
             assert_eq!(deterministic(&plain), deterministic(&flagged), "{args:?}");
         }
     }
-    // before FILE too, and for nf
+    // before FILE to, and for nf
     let out = antt(&[
         "nf",
         "--allow-native-ext",
@@ -393,8 +393,8 @@ fn the_summary_line_says_what_rests_on_native_code() {
     );
 }
 
-/// On a library's line the count is of the items of the modules that are reported for it. `app` imports `base`'s root
-/// module and nothing else of `base`. The root goes by the library's name alone, which every name in `base` begins with:
+/// On a library's line the count is of the items of the modules that are reported for it. `app` imports `base`'s rot
+/// module and nothing else of `base`. The rot goes by the library's name alone, which every name in `base` begins with:
 /// the item of `base.Sums` in whose check native code answered is still none of `app`'s.
 #[test]
 fn a_librarys_line_counts_no_native_answer_in_a_module_that_it_does_not_reach() {
@@ -437,7 +437,7 @@ fn a_librarys_line_counts_no_native_answer_in_a_module_that_it_does_not_reach() 
         )),
         "{said}"
     );
-    // (app's line counts one module of its dependencies, the root)
+    // (app's line counts one module of its dependencies, the rot)
     assert!(
         line("app").contains("with 1 module(s) of its dependencies"),
         "{said}"
@@ -451,7 +451,7 @@ fn a_librarys_line_counts_no_native_answer_in_a_module_that_it_does_not_reach() 
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A project on disk: library `p`, whose one module beside its root takes an answer of `nat`'s; `key` stands at the top of its
+/// A project on disk: library `p`, whose one module beside its rot takes an answer of `nat`'s; `key` stands at the top of its
 /// project file.
 fn project_with(tag: &str, key: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("antt-native-key-{tag}-{}", std::process::id()));
@@ -636,7 +636,7 @@ fn the_project_files_key_enables_an_extension_and_the_run_says_so() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// The printer computes a type's head as the kernel does, through a native literal too: `F 0` is the case of `zero`, and `F 2` that of `suc`, at `1`. So a record
+/// The printer computes a type's head as the kernel does, through a native literal to: `F 0` is the case of `zero`, and `F 2` that of `suc`, at `1`. So a record
 /// literal that is held against such a type has its implicit binder in braces, and the print reads back. Of the two records one binds `A` implicitly and one explicitly, under
 /// one field's name: a wrong case would show a brace that antt refuses. A literal is opened only where each field of its constructor is again a literal of the same extension:
 /// the empty string is, and `"a"`, whose first field is a character, is not, so there the print stays plain, and is not pasted.
@@ -754,12 +754,12 @@ fn a_native_module_is_named_by_its_path_with_no_use_line() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// No run without the extension takes a checked file that leans on it, however the text names the module. The loader looks for such paths by
+/// No run without the extension takes a checked file that leans on it, however the text names the module. The loader loks for such paths by
 /// characters, before anything is parsed, and the reader of names goes down one only if the loader has told of its module. So where the
-/// loader's look misses a path, the path is refused, with the key too. If the reader did not ask,
-/// each of these texts that the look misses would leave a file with no `natives` line,
-/// and a run without the key would take that file. (The look reads a path with an
-/// escape in it too.)
+/// loader's lok misses a path, the path is refused, with the key to. If the reader did not ask,
+/// each of these texts that the lok misses would leave a file with no `natives` line,
+/// and a run without the key would take that file. (The lok reads a path with an
+/// escape in it to.)
 #[test]
 fn no_run_without_the_extension_takes_a_file_that_leans_on_it() {
     const K: &str = "pub k : Prim.Native.Nat.ℕ\nk = Prim.Native.Nat.◌+◌ 2 3\n";
@@ -776,7 +776,7 @@ fn no_run_without_the_extension_takes_a_file_that_leans_on_it() {
         ),
     ];
     // (what it is, the other modules, the text, and whether it is read where the extension is enabled)
-    type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], String, bool);
+    type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], String, bol);
     let cases: [Case<'_>; 11] = [
         ("a plain path", &[], K.to_string(), true),
         ("beside use Prim", &[], format!("use Prim\n\n{K}"), true),
@@ -794,7 +794,7 @@ fn no_run_without_the_extension_takes_a_file_that_leans_on_it() {
             true,
         ),
         (
-            "a spelling that stands in the header too",
+            "a spelling that stands in the header to",
             &deep,
             "from p.A use Prim.Native.Nat.zero as z\n\nabbrev pub k : Id _ Prim.Native.Nat.zero Prim.Native.Nat.zero\nk = refl\n".to_string(),
             true,
@@ -924,7 +924,7 @@ fn a_key_that_cannot_be_had_is_a_usage_error() {
         ),
         (
             r#","native-extensions":["list"]"#,
-            r#""native-extensions" names "list", which requires "nat"; name it too"#,
+            r#""native-extensions" names "list", which requires "nat"; name it to"#,
         ),
         (
             r#","native-extensions":["nat","nat"]"#,
@@ -990,7 +990,7 @@ fn a_key_of_another_form_makes_the_project_file_unreadable() {
 }
 
 /// The key is the checked project's own. `app` lists the library `p`, whose own project file names `nat`, and names nothing
-/// itself: `p`'s module is refused in `app`'s check, and accepted once `app`'s file names the extension too.
+/// itself: `p`'s module is refused in `app`'s check, and accepted once `app`'s file names the extension to.
 #[test]
 fn a_dependencys_key_is_not_inherited() {
     let dep = project_with("dep", NAT_KEY);
@@ -1116,7 +1116,7 @@ fn an_open_document_is_told_that_its_project_file_has_changed() {
             .with_natives(antt_terms::native::NativeSet::none_of(registry));
         let front_ends: [&dyn antt_ide::FrontEnd; 1] = [&surface];
         let mut server =
-            antt_lsp::Server::new(&front_ends).looking_every(std::time::Duration::ZERO);
+            antt_lsp::Server::new(&front_ends).loking_every(std::time::Duration::ZERO);
         server.handle(json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}));
         let opened = published(&server.handle(
             json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": {
@@ -1196,11 +1196,11 @@ fn malformed_lists_are_usage_errors_that_say_why() {
         ),
         (
             vec!["check", "--allow-native-ext", "list", f],
-            r#""list" requires "nat"; name it too (nat,list)"#,
+            r#""list" requires "nat"; name it to (nat,list)"#,
         ),
         (
             vec!["check", "--allow-native-ext", "string", f],
-            "name it too (nat,char,string)",
+            "name it to (nat,char,string)",
         ),
         (
             vec!["check", "--allow-native-ext", "nat,nat", f],
@@ -1220,7 +1220,7 @@ fn malformed_lists_are_usage_errors_that_say_why() {
             "takes a comma-separated list of extension names (nat, list, char, string)",
         ),
         (
-            // report takes its flags anywhere too
+            // report takes its flags anywhere to
             vec![
                 "report",
                 "--allow-native-ext",
@@ -1320,7 +1320,7 @@ fn info_and_tokens_take_the_flag() {
     let line = there["line"].as_u64().expect("a line") as usize;
     let declared = module.lines().nth(line - 1).expect("a line of the text");
     assert!(declared.contains("data ℕ"), "{declared}");
-    // what the file's blanks were filled with is asked under the flag too
+    // what the file's blanks were filled with is asked under the flag to
     let fillings = antt(&["info", "--allow-native-ext", "nat", file]);
     assert!(fillings.status.success(), "{:?}", text(&fillings));
     // an unknown name is the usage error that the other commands give
@@ -1365,7 +1365,7 @@ fn simp_names_an_equation_that_a_numeral_kept_out() {
     let told = notes("a-numeral-is-told");
     let whole = format!("`simp` made 1 round(s) on the goal and never applied `e`. {said}");
     assert!(told.contains(&whole), "{told:?}");
-    // (`e` met the numeral here too, but it was applied elsewhere in the goal)
+    // (`e` met the numeral here to, but it was applied elsewhere in the goal)
     let untold = notes("an-equation-that-was-applied-is-not-told");
     let whole = "`simp` made 1 round(s) on the goal and never applied `d`".to_string();
     assert!(untold.contains(&whole), "{untold:?}");
@@ -1373,7 +1373,7 @@ fn simp_names_an_equation_that_a_numeral_kept_out() {
 
 /// A stuck call of a native operation does not end the search for what a refusal waits on (spec §4.14, "What a refusal asked for"). No
 /// module but its own may unfold `compare`, and it computes once its arguments are numerals: so the refusal asks for what keeps them from
-/// being numerals, under a constructor and under another operation too, one definition for each trial run. That holds for a comparison
+/// being numerals, under a constructor and under another operation to, one definition for each trial run. That holds for a comparison
 /// that failed and for a type that is wanted in head form. Where nothing keeps them but a variable, it asks for the operation, as before.
 #[test]
 fn the_unfolding_help_passes_over_a_native_operation() {
@@ -1489,7 +1489,7 @@ fn a_hint_that_the_note_makes_needless_is_taken_back_as_data() {
 }
 
 /// The advice on a native operation that does not unfold stands only where it can bear on the refusal, and once.
-/// Two sides that compute to different closed values differ for good: `2 + 3` is not `6`, whatever is rewritten, so nothing is advised. Two sides in
+/// Two sides that compute to different closed values differ for god: `2 + 3` is not `6`, whatever is rewritten, so nothing is advised. Two sides in
 /// which an operation is still stuck may be equal by its laws, or not, and antt cannot tell: the note says that first, and then what to do. At a fact about numbers the refusal names `omega` instead.
 #[test]
 fn the_advice_on_a_native_operation_is_not_given_where_nothing_waits() {
@@ -1566,7 +1566,7 @@ fn the_advice_on_a_native_operation_is_not_given_where_nothing_waits() {
         );
         assert!(!said.contains("not unfold"), "{name}: {said}");
         assert_eq!(
-            said.contains("look first"),
+            said.contains("lok first"),
             name == "Under",
             "{name}: {said}"
         );
@@ -1589,10 +1589,10 @@ fn a_false_test_of_two_numerals_is_told_as_the_empty_type() {
     common::write(
         &file,
         "from Prim.Native.Nat use ℕ, ◌^◌, Ordering\n\n\
-         data Bool : Type 0 where\n  false true : Bool\n\ndata Empty : Type 0 where\n\n\
-         abbrev leb : ℕ → ℕ → Bool\n\
+         data Bol : Type 0 where\n  false true : Bol\n\ndata Empty : Type 0 where\n\n\
+         abbrev leb : ℕ → ℕ → Bol\n\
          leb a b = elim (Prim.Native.Nat.compare a b) [ Ordering.lt ↦ true | Ordering.eq ↦ true | Ordering.gt ↦ false ]\n\n\
-         abbrev T : Bool → Type 0\nT true = Prim.Unit\nT false = Empty\n\n\
+         abbrev T : Bol → Type 0\nT true = Prim.Unit\nT false = Empty\n\n\
          data Fits : ℕ → ℕ → Type 0 where\n  lit : {a b : ℕ} → T (leb a b) → Fits a b\n\n\
          x : Fits 6000000000 (2 ^ 32)\nx = lit tt\n",
     )
@@ -1676,7 +1676,7 @@ fn a_native_operation_is_told_as_one_where_something_hides_prim() {
         );
         common::write(&file, &src).unwrap();
         let path = file.clone();
-        // (The error's own words. The two sides wait on `k` too: where they wait on native operations alone, a note says what to do and this hint is
+        // (The error's own words. The two sides wait on `k` to: where they wait on native operations alone, a note says what to do and this hint is
         // taken out.)
         let said = antt_terms::with_large_stack(move |stack| {
             let opts = antt_elab::session::CheckOptions {
@@ -1732,7 +1732,7 @@ fn a_long_numeral_against_a_short_one_is_told_apart_without_its_square() {
         "--no-cache",
         "--allow-native-ext",
         "nat",
-        // (so that `beside` is soon at its limit)
+        // (so that `beside` is son at its limit)
         "--step-limit",
         "6000000",
         file.to_str().expect("a path in UTF-8"),
@@ -1793,10 +1793,10 @@ fn counts_at_the_largest_step_limit_are_summed() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A numeral that is too long for the display that would show it is not written out in decimal to be cut: a mark stands for it, which says how large it is.
+/// A numeral that is to long for the display that would show it is not written out in decimal to be cut: a mark stands for it, which says how large it is.
 /// One that fits is written whole. A print that has no bound, `antt nf`'s, writes every digit.
 #[test]
-fn a_numeral_too_long_for_its_display_is_shown_as_a_mark() {
+fn a_numeral_to_long_for_its_display_is_shown_as_a_mark() {
     let dir = std::env::temp_dir().join(format!("antt-native-mark-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     common::scratch_project(&dir);
@@ -1806,7 +1806,7 @@ fn a_numeral_too_long_for_its_display_is_shown_as_a_mark() {
         "from Prim.Native.Nat use ℕ, suc, ◌^◌\n\n\
          mistaken : Id ℕ (suc (2 ^ 8388608)) 7\nmistaken = refl\n\n\
          fits : Id ℕ (2 ^ 100000) 7\nfits = ?a\n\n\
-         too-long : Id ℕ (2 ^ 300000) 7\ntoo-long = ?b\n",
+         to-long : Id ℕ (2 ^ 300000) 7\nto-long = ?b\n",
     )
     .unwrap();
     let path = file.to_str().expect("a path in UTF-8");
@@ -1850,9 +1850,9 @@ fn a_numeral_too_long_for_its_display_is_shown_as_a_mark() {
     assert_eq!(digits(&computed("fits")), 30_103);
     // (the text ends with the mark, and says that it is cut there; a text that is cut has its levels written, as ever)
     assert!(
-        computed("too-long").starts_with("Id {0} ℕ ‹nat literal of 37501 bytes› …[cut: "),
+        computed("to-long").starts_with("Id {0} ℕ ‹nat literal of 37501 bytes› …[cut: "),
         "{}",
-        computed("too-long")
+        computed("to-long")
     );
     // (in a file of its own: `antt nf` wants every declaration of its file admitted)
     let whole = dir.join("Whole.antt");
@@ -1903,7 +1903,7 @@ fn a_numeral_too_long_for_its_display_is_shown_as_a_mark() {
 }
 
 /// A case of a function that is a closed constructor form of a native type, `len nil = zero`, is held by a value as a literal, `0`. The function's stuck
-/// call is known again all the same, and a numeral of two constructors too.
+/// call is known again all the same, and a numeral of two constructors to.
 #[test]
 fn a_stuck_call_is_shown_though_a_case_of_its_function_is_read_back_as_a_literal() {
     let dir = option_env!("CARGO_TARGET_TMPDIR")
@@ -2102,11 +2102,11 @@ c g t = of-a-step g _ t
     );
 }
 
-/// `antt nf` leaves a proof as the calls that give it, and the print reads back. What takes a proof apart still computes. A call is opened if the file cannot
+/// `antt nf` leaves a prof as the calls that give it, and the print reads back. What takes a prof apart still computes. A call is opened if the file cannot
 /// write it, or if the print would not check with it.
 #[test]
-fn a_normal_form_leaves_a_proof_as_its_calls() {
-    let dir = project_with("proofs", NAT_KEY);
+fn a_normal_form_leaves_a_prof_as_its_calls() {
+    let dir = project_with("profs", NAT_KEY);
     let below = "mod Inner
 pub from Inner use passed, passed_is_small
 unfoldable pub from Inner use handed
@@ -2327,7 +2327,7 @@ doubled = twice 24
             "{name}: {nf}{said}"
         );
         assert_eq!(
-            said.trim().ends_with("`--proofs` computes them"),
+            said.trim().ends_with("`--profs` computes them"),
             kept,
             "{name}: {said}"
         );
@@ -2337,9 +2337,9 @@ doubled = twice 24
         let out = antt(&["check", path]);
         assert_eq!(out.status.code(), Some(0), "{again}: {:?}", text(&out));
     }
-    let (nf, said) = text(&antt(&["nf", "--proofs", path, "own"]));
+    let (nf, said) = text(&antt(&["nf", "--profs", path, "own"]));
     assert_eq!(nf, "(5, suc-le-suc (zero-le {n = 4}))\n");
-    assert!(!said.contains("--proofs"), "{said}");
+    assert!(!said.contains("--profs"), "{said}");
     let doubled = text(&antt(&["nf", "--whole", path, "doubled"])).0;
     assert_eq!(doubled, "(16777216, zero-le {n = 16777216})\n");
     // (no print checks at a type that is shut for the file)
@@ -2348,7 +2348,7 @@ doubled = twice 24
     assert!(said.contains("so it may not read back"), "{said}");
     let tagged = text(&antt(&["nf", path, "p.Sums.tagged"])).0;
     assert_eq!(tagged, "(5, zero-le {n = 0})\n");
-    // (beside such a print the proofs have a share of the limit)
+    // (beside such a print the profs have a share of the limit)
     for (name, limit, nf) in [
         ("p.Sums.near", "1000000", tagged.as_str()),
         ("p.Sums.far", "1000000", "(5, p.Sums.the_long_way 300000)\n"),

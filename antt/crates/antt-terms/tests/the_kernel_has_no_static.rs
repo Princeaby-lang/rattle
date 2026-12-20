@@ -33,14 +33,14 @@ fn statics(text: &str) -> Vec<usize> {
     found
 }
 
-fn look_below(folder: &Path, found: &mut Vec<String>) {
+fn lok_below(folder: &Path, found: &mut Vec<String>) {
     for entry in fs::read_dir(folder).expect("a folder of the kernel's sources") {
         let path = entry.expect("an entry of that folder").path();
         if path.file_stem().is_some_and(|it| it == "tests") {
             continue;
         }
         if path.is_dir() {
-            look_below(&path, found);
+            lok_below(&path, found);
         } else if path.extension().is_some_and(|it| it == "rs") {
             let text = fs::read_to_string(&path).expect("a source file");
             let lines = statics(&text).into_iter();
@@ -52,7 +52,7 @@ fn look_below(folder: &Path, found: &mut Vec<String>) {
 #[test]
 fn no_source_declares_a_static() {
     let mut found = Vec::new();
-    look_below(
+    lok_below(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
         &mut found,
     );

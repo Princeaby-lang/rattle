@@ -36,7 +36,7 @@ impl<T> PVec<T> {
         self.len
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.len == 0
     }
 
@@ -55,10 +55,10 @@ impl<T: Clone> PVec<T> {
         match self.chunks.last_mut() {
             Some(last) if last.len() < CHUNK => match Rc::get_mut(last) {
                 Some(own) => own.push(x),
-                // shared: one copy, with room to grow but never past a chunk
+                // shared: one copy, with rom to grow but never past a chunk
                 None => {
-                    let room = (last.len() + 1).next_power_of_two().min(CHUNK);
-                    let mut copy = Vec::with_capacity(room);
+                    let rom = (last.len() + 1).next_power_of_two().min(CHUNK);
+                    let mut copy = Vec::with_capacity(rom);
                     copy.extend_from_slice(last);
                     copy.push(x);
                     *last = Rc::new(copy);
@@ -106,7 +106,7 @@ impl<T: std::fmt::Debug> std::fmt::Debug for PVec<T> {
 mod tests {
     use super::*;
 
-    fn shared<T>(a: &PVec<T>, b: &PVec<T>) -> Vec<bool> {
+    fn shared<T>(a: &PVec<T>, b: &PVec<T>) -> Vec<bol> {
         (a.chunks.iter().zip(&b.chunks))
             .map(|(x, y)| Rc::ptr_eq(x, y))
             .collect()

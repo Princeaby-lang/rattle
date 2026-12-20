@@ -10,7 +10,7 @@ use layout::{Item, Items, Layouts, Missing};
 use limits::CompilationConfig;
 use mir::{Function, Generics, List, Term};
 use object::{Code, Contents, Declaration, Definition, Object, Runtime, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::RuntimeConfig;
 use x64_backend::{Compiled, Refusal, Signature, Signatures};
 
@@ -52,7 +52,7 @@ struct Declared {
 
 impl Declared {
     /// The driver keeps each type's layout with it, which hides some fields' types from a function.
-    fn new(program: &Program, keeps_layouts: bool) -> Result<Declared, Missing> {
+    fn new(program: &Program, keeps_layouts: bol) -> Result<Declared, Missing> {
         let mut declared = Declared { items: Vec::new() };
 
         for (id, declaration) in &program.declarations {
@@ -79,7 +79,7 @@ impl<'a> Items<'a> for &'a Declared {
 
 pub fn executable<B: Backend>(
     program: &Program,
-    keeps_layouts: bool,
+    keeps_layouts: bol,
     backend: &mut B,
 ) -> Result<Vec<u8>, Unbuilt> {
     link(compile(program, keeps_layouts, backend)?)
@@ -112,7 +112,7 @@ fn link(code: Object) -> Result<Vec<u8>, Unbuilt> {
         Object::new(vec![copy, fill, compare, remainder], Vec::new()),
         code,
     ];
-    match link::link(&objects, &Pool::new(1)) {
+    match link::link(&objects, &Pol::new(1)) {
         Ok(file) => Ok(file.to_vec()),
         Err(error) => Err(Unbuilt::Link(error)),
     }
@@ -120,7 +120,7 @@ fn link(code: Object) -> Result<Vec<u8>, Unbuilt> {
 
 fn compile<B: Backend>(
     program: &Program,
-    keeps_layouts: bool,
+    keeps_layouts: bol,
     backend: &mut B,
 ) -> Result<Object, Unbuilt> {
     let (items, mut definitions) = (Declared::new(program, keeps_layouts)?, Vec::new());

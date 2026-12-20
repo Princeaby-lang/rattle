@@ -20,12 +20,12 @@ from RattleOwnership.Tokens use Token
 from RattleSep.Places.Variants use split
 from RattleSep.Script {𝓁} use using_layer, ◌▸◌
 from RattleSep.Statements.Operands {𝓁} use present
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assoc', comm, first, itself, mono, second, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use dead_shorter, dead_twice
 from RattleTypes.Observing use observed_twice
@@ -35,19 +35,19 @@ from RattleTypes.Setting {𝓁} use lender
 from RattleTypes.World {𝓁} use eventually
 from RattleTyping.Holder {𝓁} use
     Cell, Form, Holder, MayShare, Stance, Steps, all_dead, at_rest, emptied, fholding, fsome_state,
-    fstance, holding, holding_apart, in_parts, on_loan, stance_value, tools
+    fstance, holding, holding_apart, in_parts, on_loan, stance_value, tols
 from RattleTyping.Loans {𝓁} use
     Atoms, Fits, IsAmong, IsFree, IsIntact, IsPresent, IsReadable, IsSettled, IsUnguarded,
     IsWholeBehind, IsWritable, Key, Loans, MayTidy, Sees, Side, a_break, a_guard, a_move, a_writer,
     any_of, behind, below, clean, expired, has, in_variant, is_settled, is_whole_behind, left,
     marks, node, only, right, still_out, without_ended
-from RattleTyping.Proofs.Loans {𝓁} use
+from RattleTyping.Profs.Loans {𝓁} use
     all_read_below, computed, fits_unguarded, not_both, readable_intact, without_behind,
     without_here, without_left, without_right
 from RattleTyping.Values {𝓁} use
     Later, Scope, ends_as, ends_as_itself, ends_as_trans, fvalued, has_model, valued, valued_as,
     valued_at, with_its_model
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌≡◌
@@ -104,7 +104,7 @@ whole_below side (node m a b c) e =
         | behind ↦ each.3
       ])
   where
-    all_four : (w x y z : Bool)
+    all_four : (w x y z : Bol)
         → not w && (x && (y && z)) ≡ true
         → (w ≡ false) × (x ≡ true) × (y ≡ true) × (z ≡ true)
     all_four _ _ _ _ h = (grind only h, grind only h, grind only h, grind only h)
@@ -157,7 +157,7 @@ settled_here (node m a b c) e =
       parts = elim [ left ↦ in_left | right ↦ in_right | behind ↦ in_behind ];
     }
   where
-    each : (lent moved broken guarded hurt x y z : Bool)
+    each : (lent moved broken guarded hurt x y z : Bol)
         → (not (lent || (moved || (broken && guarded))) && (guarded || not hurt)) && (x && (y && z))
           ≡ true
         → ((lent ≡ false) × (moved ≡ false))
@@ -173,22 +173,22 @@ settled_variant zero L e = (settled_here L e).parts left
 settled_variant (suc k) L e = settled_variant k (below right L) ((settled_here L e).parts right)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  -- ---- Tools
+  -- ---- Tols
 
-  pub using_tools :
-      {P Q : Assertion} (E : Atoms) (σ : Token) → tools E σ ∗ P ⇛ tools E σ ∗ Q → Steps E σ P Q
-  using_tools E σ e = using_layer _ e
+  pub using_tols :
+      {P Q : Assertion} (E : Atoms) (σ : Token) → tols E σ ∗ P ⇛ tols E σ ∗ Q → Steps E σ P Q
+  using_tols E σ e = using_layer _ e
 
-  pub passing_tools :
-      {P Q : Assertion} (E : Atoms) (σ : Token) → Steps E σ P Q → tools E σ ∗ P ⇛ tools E σ ∗ Q
-  passing_tools E σ e = record { it = assoc' _ _ _ ⨾ e.it ⨾ under (assoc _ _ _) }
+  pub passing_tols :
+      {P Q : Assertion} (E : Atoms) (σ : Token) → Steps E σ P Q → tols E σ ∗ P ⇛ tols E σ ∗ Q
+  passing_tols E σ e = record { it = assoc' _ _ _ ⨾ e.it ⨾ under (assoc _ _ _) }
 
   pub using_token :
       {P Q : Assertion} (E : Atoms) (σ : Token) → P ∗ alive σ ⇛ Q ∗ alive σ → Steps E σ P Q
-  using_token E σ e = using_tools E σ (
+  using_token E σ e = using_tols E σ (
       by do
-        begin [ "tools", "p" ]
-        have [ "tools" ] [ "alive", "dead" ] itself
+        begin [ "tols", "p" ]
+        have [ "tols" ] [ "alive", "dead" ] itself
         update [ "p", "alive" ] [ "q", "alive" ] e
         finish [ "alive", "dead", "q" ] (assoc' _ _ _))
 
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     exact [ "b", "rest", "a" ] (assoc' _ _ _)
   one_dead (b ∷ rest) a (inr m) = mono itself (one_dead rest a m) ⨾ assoc' _ _ _
 
-  abbrev pub any_keys : List Key → Bool
+  abbrev pub any_keys : List Key → Bol
   any_keys keys = has a_writer (record (marks clean) { writers = keys })
 
   -- A loan that isn't out comes back.
@@ -210,10 +210,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Steps E σ (lender age α P) (mean P)
   reclaim E σ (_ ∷ _) age α P no_keys _ = absurd (not_both no_keys refl)
   reclaim E σ [] age α P _ (still_out _ m _) = absurd m
-  reclaim E σ [] age α P _ (expired a m shorter) = using_tools E σ (
+  reclaim E σ [] age α P _ (expired a m shorter) = using_tols E σ (
       by do
-        begin [ "tools", "lender" ]
-        have [ "tools" ] [ "alive", "all", "dead" ]
+        begin [ "tols", "lender" ]
+        have [ "tols" ] [ "alive", "all", "dead" ]
             (mono itself (one_dead E.ended a m ⨾ mono itself (dead_shorter shorter)))
         update [ "lender", "dead" ] [ "p", "_" ] (take_back emp age α P)
         finish [ "alive", "all", "p" ] (assoc' _ _ _))
@@ -222,13 +222,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub state_at : {State : Type 0} (value : State → Later) (body : State → Formula) (z : State)
       → mean (body z) ⊢ mean (fsome_state State value body (value z))
-  state_at value body z = choosing _ z (ends_as_itself (value z))
+  state_at value body z = chosing _ z (ends_as_itself (value z))
 
   pub state_as : {State : Type 0} (value : State → Later) (body : State → Formula) (v w : Later)
       → mean (fsome_state State value body w) ∗ ends_as v w ⊢ mean (fsome_state State value body v)
   state_as value body v w =
       for_each_beside _ _
-        λ z. choosing _ z (assoc _ _ _ ⨾ mono itself (comm _ _ ⨾ ends_as_trans v w (value z)))
+        λ z. chosing _ z (assoc _ _ _ ⨾ mono itself (comm _ _ ⨾ ends_as_trans v w (value z)))
 
   mod _ {ϝ : Lifetime} {C : Cell} {form : Form C} (H : Holder ϝ form) (E : Atoms) (scope : Scope)
       (L : Loans) where
@@ -253,7 +253,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub holding_parts : (v : Later) → holding_apart form E scope L v ⊢ holding form E scope L v
     unfolding fholding
-    holding_parts v = for_each λ z. choosing _ (in_parts z) itself
+    holding_parts v = for_each λ z. chosing _ (in_parts z) itself
 
     stance_weaken : (F : Atoms) (K : Loans) (s : Stance form.State)
         → Fits E L F K
@@ -268,7 +268,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → Fits E L F K
         → holding form E scope L v ⊢ holding form F scope K v
     unfolding fholding
-    holding_weaken F K v fits = for_each λ s. choosing _ s (mono (stance_weaken F K s fits) itself)
+    holding_weaken F K v fits = for_each λ s. chosing _ s (mono (stance_weaken F K s fits) itself)
 
     loan_tidy : (σ : Token) (α : Lifetime) (v : Later)
         → IsUnguarded L
@@ -279,11 +279,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (holding form (without_ended E) scope L v)
     unfolding fholding
     loan_tidy _ α v free within (still_out key listed ends) = entailed (
-        choosing _ (on_loan α v)
+        chosing _ (on_loan α v)
           (give (free, within, still_out key listed ends) ⨾ ends_as_itself v))
     loan_tidy σ α v free _ (expired a is_over shorter) =
         reclaim E σ [] _ α (fvalued C.full v) refl (expired a is_over shorter)
-        ▸ entailed (for_each λ m. choosing _ (at_rest m) (mono (give free) itself))
+        ▸ entailed (for_each λ m. chosing _ (at_rest m) (mono (give free) itself))
 
     stance_tidy : (σ : Token) (s : Stance form.State)
         → σ.lifetime ⊑ ϝ
@@ -292,10 +292,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (mean (fstance form E scope L s))
             (holding form (without_ended E) scope L (stance_value form s))
     unfolding fholding
-    stance_tidy _ (at_rest m) _ _ = entailed (choosing _ (at_rest m) (ends_as_itself λ _. m))
-    stance_tidy _ (emptied v) _ _ = entailed (choosing _ (emptied v) (ends_as_itself v))
+    stance_tidy _ (at_rest m) _ _ = entailed (chosing _ (at_rest m) (ends_as_itself λ _. m))
+    stance_tidy _ (emptied v) _ _ = entailed (chosing _ (emptied v) (ends_as_itself v))
     stance_tidy σ (in_parts z) in_use may =
-        H.tidy E σ scope L z in_use may ▸ entailed (for_each λ y. choosing _ (in_parts y) itself)
+        H.tidy E σ scope L z in_use may ▸ entailed (for_each λ y. chosing _ (in_parts y) itself)
     stance_tidy σ (on_loan α v) _ _ = by do
       begin [ "loan" ]
       h ← obtain "loan" itself

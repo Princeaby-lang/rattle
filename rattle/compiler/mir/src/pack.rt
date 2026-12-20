@@ -32,10 +32,10 @@ pub trait Parse: Drop {
     ghost shape: { Shape };
 }
 
-impl Parse for bool {
-    ghost parser = { parsers.bool };
+impl Parse for bol {
+    ghost parser = { parsers.bol };
 
-    ghost shape = { shapes.bool };
+    ghost shape = { shapes.bol };
 }
 
 impl Parse for u32 {
@@ -331,8 +331,8 @@ pub trait Pack<'a>: Parse {
         ensures value { Reads Self-Parse.parser result input.old input.new }
         ensures shape { input.new ≡ Self-Parse.shape.rest input.old };
 
-    /// Whether `read` may be called, if what this adds to `pending` is accepted too.
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool
+    /// Whether `read` may be called, if what this adds to `pending` is accepted to.
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol
         ensures {
             Checks Self-Parse.shape result input.old input.new pending.old pending.new
         };
@@ -341,16 +341,16 @@ pub trait Pack<'a>: Parse {
 /// Checks one more field, unless an earlier one was rejected.
 #[inline(always)]
 pub(crate) fn check_after<'a, T: Pack<'a>>(
-    so_far: bool,
+    so_far: bol,
     input: &mut Reader<'a>,
     pending: &mut Pending<'a>,
-) -> bool
+) -> bol
     ensures { ChecksAfter so_far T-Parse.shape result input.old input.new pending.old pending.new }
 {
     so_far && T::check(input, pending)
 }
 
-impl<'a> Pack<'a> for bool {
+impl<'a> Pack<'a> for bol {
     #[inline(always)]
     fn write(&self, out: &mut Writer) {
         out.write_byte(*self as u8);
@@ -362,7 +362,7 @@ impl<'a> Pack<'a> for bool {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bol {
         input.skip(1)
     }
 }
@@ -389,7 +389,7 @@ impl<'a> Pack<'a> for u32 {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bol {
         match input.take_byte() {
             Some(first) => first < LONG || input.skip(4),
             None => false,
@@ -430,7 +430,7 @@ impl<'a> Pack<'a> for u64 {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, _: &mut Pending<'a>) -> bol {
         input.skip(8)
     }
 }
@@ -447,7 +447,7 @@ impl<'a> Pack<'a> for ItemId {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
         u64::check(input, pending)
     }
 }
@@ -497,7 +497,7 @@ impl<'a> Pack<'a> for u128 {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
         match input.take_byte() {
             Some(0) => u32::check(input, pending),
             Some(1) => u64::check(input, pending),
@@ -517,7 +517,7 @@ impl<'a> Pack<'a> for i64 {
 
     #[inline]
     fn read(input: &mut Reader<'a>) -> Self {
-        let is_negative = bool::read(input);
+        let is_negative = bol::read(input);
         let Ok(distance) = i64::try_from(u64::read(input)) else {
             unreachable!()
         };
@@ -525,8 +525,8 @@ impl<'a> Pack<'a> for i64 {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
-        if !bool::check(input, pending) {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
+        if !bol::check(input, pending) {
             return false;
         }
         match input.take_array() {
@@ -558,7 +558,7 @@ impl<'a, T: Pack<'a>> Pack<'a> for Option<T> {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
         match input.take_byte() {
             Some(0) => true,
             Some(1) => T::check(input, pending),
@@ -580,7 +580,7 @@ impl<'a, A: Pack<'a>, B: Pack<'a>> Pack<'a> for (A, B) {
     }
 
     #[inline(always)]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
         A::check(input, pending) && B::check(input, pending)
     }
 }

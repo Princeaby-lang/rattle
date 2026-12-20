@@ -3,10 +3,10 @@
 
 //! Rounds, passes of three rounds, and the wider means that follow when a pass rewrites nothing.
 
-pub use super::loops::Endless;
+pub use super::lops::Endless;
 
 use super::apply::{Applies, Instance, Place};
-use super::loops::Watch;
+use super::lops::Watch;
 use super::places::{Again, Over};
 use super::{Told, add_new, once};
 use crate::matcher::Costly;
@@ -20,10 +20,10 @@ use antt_values::{Cx, Level, Machine, Node, Sort, Tm, Val};
 #[derive(Default)]
 pub struct Rounds {
     /// the context of the type that the round rewrites, with the round's dimension if it goes by paths
-    pub root: Option<Cx>,
-    /// The reading under binders is on; it was wanted while it was off. The search for a side condition goes by these too.
-    pub second: bool,
-    pub left_open: bool,
+    pub rot: Option<Cx>,
+    /// The reading under binders is on; it was wanted while it was off. The search for a side condition goes by these to.
+    pub second: bol,
+    pub left_open: bol,
     /// the equation whose arguments are being filled
     pub trying: Option<usize>,
     /// how many rounds are paused around these
@@ -32,32 +32,32 @@ pub struct Rounds {
     pub(super) on: Means,
     pub(super) wanted: Means,
     /// something has fitted by η since the last rewrite
-    pub(super) met_eta: bool,
+    pub(super) met_eta: bol,
     /// the equations that [`Rounds::may_differ`] has named since the last rewrite, and whether it has named all
-    differ: (Vec<usize>, bool),
+    differ: (Vec<usize>, bol),
     /// only those are tried, since the others have just been tried at the same places
-    only_those: bool,
+    only_those: bol,
     /// the equations that fit by η only before the first rewrite, and whether at one place alone
-    eta_first: (Vec<usize>, bool),
+    eta_first: (Vec<usize>, bol),
     /// by the call's own rounds
-    rewritten: bool,
+    rewritten: bol,
     /// whether function parts are wanted is of interest also after a rewrite
-    parts_matter: bool,
+    parts_matter: bol,
 }
 
 /// The means after the reading under binders, in their order. Cases, calls as they compute and calls as written are the *late stages*.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub(super) struct Means {
     /// functions that are applied further are places
-    pub parts: bool,
+    pub parts: bol,
     /// the cases of stuck eliminators are entered
-    pub cases: bool,
+    pub cases: bol,
     /// an applied variable of a lemma fits
-    pub applied: bool,
+    pub applied: bol,
     /// calls are read as they compute
-    pub computed: bool,
+    pub computed: bol,
     /// calls are read as they are written
-    pub held: bool,
+    pub held: bol,
 }
 
 impl Means {
@@ -79,17 +79,17 @@ impl Rounds {
         self.differ.1 |= equation.is_none();
     }
 
-    pub(super) fn tries(&self, n: usize) -> bool {
+    pub(super) fn tries(&self, n: usize) -> bol {
         !self.only_those || self.differ.1 || self.differ.0.contains(&n)
     }
 
     /// It is to be found out whether function parts are wanted.
-    pub(super) fn asks_for_parts(&self) -> bool {
+    pub(super) fn asks_for_parts(&self) -> bol {
         !self.wanted.parts && (self.parts_matter || !self.rewritten)
     }
 
     /// `first`: the round has rewritten no other place yet.
-    pub(super) fn holds_eta_back(&self, n: usize, first: bool) -> bool {
+    pub(super) fn holds_eta_back(&self, n: usize, first: bol) -> bol {
         (self.rewritten || self.eta_first.1 && !first) && self.eta_first.0.contains(&n)
     }
 
@@ -124,10 +124,10 @@ pub struct Turn {
 
 #[derive(Clone, Copy)]
 enum Evidence {
-    /// A line of types under its dimension. What stood is at 0, or, `back`, at 1.
+    /// A line of types under its dimension. What stod is at 0, or, `back`, at 1.
     Line {
         line: Tm,
-        back: bool,
+        back: bol,
     },
     Map(Tm),
 }
@@ -138,7 +138,7 @@ pub struct Refused {
     /// the equations of the round, each once
     pub by: Vec<usize>,
     /// it is one of ↔ steps
-    pub a_function: bool,
+    pub a_function: bol,
     /// a `Part::Kernel`, for the fields `refusal` and `line`
     pub kernel: Part,
 }
@@ -157,21 +157,21 @@ pub type Came = Result<(Vec<Turn>, Val), Short>;
 /// What an attempt of the call asks of its rounds.
 #[derive(Default)]
 pub(super) struct Plan {
-    /// `at h`: the evidence leads from what stood to what is left
-    pub forward: bool,
+    /// `at h`: the evidence leads from what stod to what is left
+    pub forward: bol,
     /// a bare `simp L`, which serves only if the constant path closes what is left
-    pub closes: bool,
+    pub closes: bol,
     /// function parts follow the reading under binders
-    pub parts: bool,
+    pub parts: bol,
     /// the late stages may follow, with or without that of the cases
-    pub late: bool,
-    pub skips_cases: bool,
+    pub late: bol,
+    pub skips_cases: bol,
     /// as `walk::How` has it
     pub not_inside: Option<u64>,
     /// the count of steps past which rounds that are a try give up
     pub a_try_until: u64,
     /// calls are read as they are written from the start
-    pub held: bool,
+    pub held: bol,
     /// these fit by η only before the first rewrite, and at the first place of such a round
     pub alone: Vec<usize>,
     /// what `tc.doing` calls the type
@@ -179,8 +179,8 @@ pub(super) struct Plan {
 }
 
 impl Plan {
-    /// A look-up has been left out for `not_inside`. Then no late stage begins.
-    fn is_a_try(&self, tc: &Tc) -> bool {
+    /// A lok-up has been left out for `not_inside`. Then no late stage begins.
+    fn is_a_try(&self, tc: &Tc) -> bol {
         self.not_inside.is_some() && tc.matcher.lacked > 0
     }
 }
@@ -195,7 +195,7 @@ pub(super) struct Seen {
     /// the equations for whose fits by η the rounds were begun again
     pub begun_again_for_eta: Vec<usize>,
     /// the calls as written gave a rewrite
-    pub kept_the_calls: bool,
+    pub kept_the_calls: bol,
     /// under `Plan::closes`, if something was rewritten: the constant path for what is left
     pub closed: Option<Tm>,
 }
@@ -207,8 +207,8 @@ const AGAIN: u32 = 3;
 
 /// The means that may follow at rest.
 struct May {
-    second: bool,
-    iff: bool,
+    second: bol,
+    iff: bol,
     wider: Means,
 }
 
@@ -221,21 +221,21 @@ struct Run {
     /// the last round's line, if it went by paths
     written: Option<(Over, Tm)>,
     /// for each kind of round, the reading in which it has found nothing in `goal`, and what it wanted
-    rested: [Option<((bool, bool, Means), Means)>; 3],
+    rested: [Option<((bol, bol, Means), Means)>; 3],
     /// a round was refused at all its places
-    refused: bool,
+    refused: bol,
     /// the equations that were applied by η and are not held back; whether the steps for η have been granted a second time
-    by_eta: (Vec<usize>, bool),
+    by_eta: (Vec<usize>, bol),
     /// the constant path for `goal`, if that was asked
     closed: Option<Option<Tm>>,
 }
 
 /// All that is put back if what follows is undone. The note on what is open, which is made once a call, stays.
-struct Stood {
+struct Stod {
     run: Run,
     marks: Marks,
     told: Told,
-    cut: Vec<(bool, Option<usize>)>,
+    cut: Vec<(bol, Option<usize>)>,
     on: Means,
     wanted: Means,
 }
@@ -245,9 +245,9 @@ struct Stood {
 struct Late {
     /// `give_up_at` outside them
     outer: u64,
-    /// what stood before the first
-    before: Option<Stood>,
-    /// the one in progress, and how many turns stood when it began
+    /// what stod before the first
+    before: Option<Stod>,
+    /// the one in progress, and how many turns stod when it began
     stage: Means,
     begun: Option<usize>,
     /// how often the stage of computed calls has begun
@@ -295,7 +295,7 @@ impl Run {
         }
     }
 
-    fn closes(&mut self, tc: &mut Tc, cx: Cx) -> bool {
+    fn closes(&mut self, tc: &mut Tc, cx: Cx) -> bol {
         let goal = self.goal;
         (self.closed.get_or_insert_with(|| tc.refl(cx, goal))).is_some()
     }
@@ -366,8 +366,8 @@ impl Rules {
         Ok(came?.0)
     }
 
-    fn stood(&self, run: &Run) -> Stood {
-        Stood {
+    fn stod(&self, run: &Run) -> Stod {
+        Stod {
             run: run.clone(),
             marks: self.marks(),
             told: self.told.clone(),
@@ -377,7 +377,7 @@ impl Rules {
         }
     }
 
-    fn back_to(&mut self, it: Stood) -> Run {
+    fn back_to(&mut self, it: Stod) -> Run {
         self.put_marks(it.marks);
         (self.told, self.cut) = (it.told, it.cut);
         self.rounds.anew();
@@ -400,9 +400,9 @@ impl Rules {
         if top {
             self.tells_what_it_does(tc, plan.whole, 0, &[]);
         }
-        let mut start = top.then(|| self.stood(&run));
+        let mut start = top.then(|| self.stod(&run));
         let mut late = Late::within(outer);
-        let mut short = loop {
+        let mut short = lop {
             self.limits_a_try(tc, plan);
             if tc.steps() > self.give_up_at {
                 self.gives_up();
@@ -416,7 +416,7 @@ impl Rules {
                     self.rounds.second = plan.held;
                     self.rounds.eta_first.0.extend(&held);
                     seen.begun_again_for_eta.extend(held);
-                    (start, late) = (Some(self.stood(&run)), Late::within(outer));
+                    (start, late) = (Some(self.stod(&run)), Late::within(outer));
                     (self.give_up_at, self.gave_up, self.kept.overrun) = (outer, false, false);
                 }
                 _ if self.is_stopped() => break None,
@@ -450,7 +450,7 @@ impl Rules {
         Ok((short.map_or(Ok((run.turns, run.goal)), Err), seen))
     }
 
-    /// The share of a try holds from the first look-up that is left out.
+    /// The share of a try holds from the first lok-up that is left out.
     fn limits_a_try(&mut self, tc: &Tc, plan: &Plan) {
         if plan.is_a_try(tc) {
             self.give_up_at = self.give_up_at.min(plan.a_try_until);
@@ -458,7 +458,7 @@ impl Rules {
     }
 
     /// Undoes late stages that have not ended well. The searches that they cut short are still told.
-    fn before_the_late_stages(&mut self, tc: &mut Tc, before: Stood) -> Run {
+    fn before_the_late_stages(&mut self, tc: &mut Tc, before: Stod) -> Run {
         let (computed, cut) = (self.rounds.wanted.computed, std::mem::take(&mut self.cut));
         let run = self.back_to(before);
         let wanted = &mut self.rounds.wanted.computed;
@@ -477,7 +477,7 @@ impl Rules {
         (cx, run, late): (Cx, &mut Run, &mut Late),
         (plan, may): (&Plan, &May),
         seen: &mut Seen,
-    ) -> bool {
+    ) -> bol {
         let (top, now) = (self.rounds.depth == 0, &mut self.rounds);
         if top && !run.by_eta.0.is_empty() && !run.by_eta.1 && !tc.is_still_paid(Costly::ByEta) {
             // (the rest may be owed to the steps for η, which have run out: they are granted once more)
@@ -514,7 +514,7 @@ impl Rules {
             return false;
         }
         if late.before.is_none() {
-            late.before = Some(self.stood(run));
+            late.before = Some(self.stod(run));
         }
         if tc.steps() <= late.outer {
             self.kept.overrun |= std::mem::take(&mut self.gave_up);
@@ -530,7 +530,7 @@ impl Rules {
 
     /// The first of the late stages that is wanted and may come.
     /// `again`: the stage of computed calls may begin once more.
-    fn next_stage(&mut self, tc: &mut Tc, run: &Run, (may, again): (&May, bool)) -> Option<Means> {
+    fn next_stage(&mut self, tc: &mut Tc, run: &Run, (may, again): (&May, bol)) -> Option<Means> {
         let (on, wanted, may) = (self.rounds.on, self.rounds.wanted, may.wider);
         let mut next = Means::default();
         let past = self.gave_up || tc.steps() > self.give_up_at;
@@ -593,7 +593,7 @@ impl Rules {
         run: &Run,
         plan: &Plan,
     ) -> Res<Result<Made, Went>> {
-        self.rounds.root = Some(cx);
+        self.rounds.rot = Some(cx);
         // (a variable that the last line names counts as named, also if what is left does not name it)
         let goal = (run.written).map_or(run.goal, |(over, line)| over.at_its_end(tc, line));
         Ok(
@@ -626,7 +626,7 @@ impl Rules {
             not_inside: plan.not_inside,
             began: tc.steps(),
         };
-        self.rounds.root = Some(over.line);
+        self.rounds.rot = Some(over.line);
         let fits = self.left.1;
         self.limits_a_try(tc, plan);
         let Some(first) = self.walk(tc, over, &Again::default())? else {
@@ -656,7 +656,7 @@ impl Rules {
         })
     }
 
-    /// Keeps the round, marks what has served in it, and looks whether the rounds go on for ever.
+    /// Keeps the round, marks what has served in it, and loks whether the rounds go on for ever.
     fn stands(
         &mut self,
         tc: &mut Tc,
@@ -695,13 +695,13 @@ impl Rules {
         if !(top && due && !run.by_eta.0.is_empty()) {
             return endless.map_or(Went::On, |it| Went::Short(Short::Endless(it)));
         }
-        // An equation that runs on by η is not refused but held back: from the start, or from here if what is left converts with what stood.
+        // An equation that runs on by η is not refused but held back: from the start, or from here if what is left converts with what stod.
         let held = match endless.is_some() && !by_eta.is_empty() {
             true => by_eta.clone(),
             false => std::mem::take(&mut run.by_eta.0),
         };
         let same = |tc: &mut Tc| tc.m.conv_ty(cx.depth as usize, was, left);
-        if by_eta.is_empty() || tc.a_look(IN_THE_CASES, same) != Some(true) {
+        if by_eta.is_empty() || tc.a_lok(IN_THE_CASES, same) != Some(true) {
             return Went::ByEta(held);
         }
         run.by_eta.0.retain(|n| !held.contains(n));
@@ -767,11 +767,11 @@ impl Carries for Tc<'_, '_> {
     }
 }
 
-/// Over one turn: from what is left to what stood, if `home`.
+/// Over one turn: from what is left to what stod, if `home`.
 fn carried(
     tc: &mut Tc,
     by: Evidence,
-    (home, level): (bool, Option<Level>),
+    (home, level): (bol, Option<Level>),
     (term, more): (Tm, u32),
 ) -> Tm {
     match by {
@@ -792,10 +792,10 @@ fn carried(
 }
 
 /// Whether `t` may name the variable of index `x`, by what the store knows of `t` at no cost. A no is sure.
-pub fn may_name(m: &Machine, t: Tm, x: u32) -> bool {
+pub fn may_name(m: &Machine, t: Tm, x: u32) -> bol {
     let listed = |far: &[u32]| far.binary_search(&x).is_ok();
-    x < m.terms.loose(t)
-        && (m.terms.rooted(t)
+    x < m.terms.lose(t)
+        && (m.terms.roted(t)
             || match x {
                 ..63 => m.terms.mask(t) >> x & 1 == 1,
                 _ => m.terms.far(t).is_none_or(listed),

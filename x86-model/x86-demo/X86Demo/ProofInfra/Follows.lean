@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Wp
+public import X86Demo.ProfInfra.Wp
 
 /-! From single instructions to whole runs, for a process with one thread. -/
 
@@ -17,17 +17,17 @@ structure Spec (I : Interface) (κ σ : Type) where
   Next : σ → σ → Prop
 
 /-- The `Spec` has taken one step from `x` or, if `delayed`, perhaps none. -/
-def Spec.After (p : Spec I κ σ) (x : σ) (delayed : Bool) (u : UserRegs) (v : View I κ) : Prop :=
+def Spec.After (p : Spec I κ σ) (x : σ) (delayed : Bol) (u : UserRegs) (v : View I κ) : Prop :=
   (∃ y, p.Next x y ∧ p.Inv y u v) ∨ (delayed ∧ p.Inv x u v)
 
 /-- There is no infinite sequence of steps. -/
 inductive Spec.Ends (p : Spec I κ σ) : σ → Prop
   | step {x : σ} (next : ∀ y, p.Next x y → p.Ends y) : p.Ends x
 
-variable (isa : Isa) (h : UserConfig) (f : Footprint) (K : Kernel I κ) (W : World I ω)
+variable (isa : Isa) (h : UserConfig) (f : Fotprint) (K : Kernel I κ) (W : World I ω)
   (goal : TraceSpec I) (i : Nat) (p : Spec I κ σ)
 
-def Spec.Committed (x : σ) (v : View I κ) (saved r : Regs) : (user : Bool) → Prop
+def Spec.Committed (x : σ) (v : View I κ) (saved r : Regs) : (user : Bol) → Prop
   | true => p.After x false r.user v
   | false =>
     KernelProgWp f K W goal i (p.After x false) (K.enter i (syscallContext saved r) .syscall) [] v
@@ -70,7 +70,7 @@ structure Alone (s : Closed I κ ω) (i : Nat) (v : View I κ) : Prop where
 
 /-- A lone thread that follows a `Spec` meets the goal. -/
 def Adequate : Prop :=
-  ∀ (I : Interface) (κ σ ω : Type) (isa : Isa) (h : UserConfig) (f : Footprint)
+  ∀ (I : Interface) (κ σ ω : Type) (isa : Isa) (h : UserConfig) (f : Fotprint)
     (K : Kernel I κ) (W : World I ω) (goal : TraceSpec I) (p : Spec I κ σ) (s : Closed I κ ω)
     (i : Nat) (x : σ) (u : UserRegs) (v : View I κ),
     Refines isa h f K W goal i p → Alone f s i v → s.threads.get i = .ready u → p.Inv x u v →

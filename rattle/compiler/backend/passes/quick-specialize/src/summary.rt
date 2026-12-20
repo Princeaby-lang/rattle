@@ -15,7 +15,7 @@ ghost {
 ghost { from Rattle.specializer.specs.Internal.Ready use HasMeaning, IsReady };
 ghost {
   from Rattle.specializer.specs.Internal.Summary use
-    AddsNames, CanNameRow, CanNameRows, CanNote, CanNoteAll, CanNoteRow, CanShow, Chooses, IsShown,
+    AddsNames, CanNameRow, CanNameRows, CanNote, CanNoteAll, CanNoteRow, CanShow, Choses, IsShown,
     NamesRows, Notes, ShowsCall, chosen_in, names_nothing, rows_of
 };
 ghost {
@@ -97,7 +97,7 @@ impl<'a> Specializer<'a> {
     }
 
     #[never_panics]
-    fn name_rows<level l>(&mut self, code: &Code, named: &mut BodyBuf) -> bool
+    fn name_rows<level l>(&mut self, code: &Code, named: &mut BodyBuf) -> bol
     where
         l >= 1,
         logic l
@@ -121,7 +121,7 @@ impl<'a> Specializer<'a> {
 
     #[inline]
     #[never_panics]
-    fn name_row<level l>(&mut self, row: Instruction, named: &mut BodyBuf) -> bool
+    fn name_row<level l>(&mut self, row: Instruction, named: &mut BodyBuf) -> bol
     where
         l >= 1,
         logic l
@@ -164,7 +164,7 @@ fn row_at(store: &Store<'_>, code: &Code, position: u32) -> Instruction
 }
 
 #[never_panics]
-fn name_leaf(mut body: Body<'_>, named: &mut BodyBuf) -> bool
+fn name_leaf(mut body: Body<'_>, named: &mut BodyBuf) -> bol
     requires { HasStatement (body_of body) }
     ensures {
         AddsNames (body_of named.old) (body_of named.new) result (first_of_ (body_of body))
@@ -177,7 +177,7 @@ fn name_leaf(mut body: Body<'_>, named: &mut BodyBuf) -> bool
 }
 
 #[never_panics]
-fn name_statement(statement: &Statement<'_>, named: &mut BodyBuf) -> bool
+fn name_statement(statement: &Statement<'_>, named: &mut BodyBuf) -> bol
     ensures {
         AddsNames (body_of named.old) (body_of named.new) result (statement_of statement.now)
     }
@@ -193,14 +193,14 @@ fn name_statement(statement: &Statement<'_>, named: &mut BodyBuf) -> bool
 
 /// A method of a `dyn` needs tables.
 #[never_panics]
-fn is_found_late(callee: &FunctionRef<'_>) -> bool
+fn is_found_late(callee: &FunctionRef<'_>) -> bol
     ensures { IsTrue result → is_found_late (function_ref_of callee.now) ≡ true }
 {
     matches!(callee, FunctionRef::Indirect(_))
 }
 
 #[never_panics]
-fn name_rvalue(rvalue: &Rvalue<'_>, named: &mut BodyBuf) -> bool
+fn name_rvalue(rvalue: &Rvalue<'_>, named: &mut BodyBuf) -> bol
     ensures {
         (target : ℕ)
         → AddsNames
@@ -232,11 +232,11 @@ fn show_call(named: &mut BodyBuf, id: ItemId)
 }
 
 #[never_panics]
-fn names_nothing(rvalue: &Rvalue<'_>) -> bool
+fn names_nothing(rvalue: &Rvalue<'_>) -> bol
     ensures { result ≡ names_nothing (rvalue_of rvalue.now) }
 {
     match rvalue {
-        Rvalue::MulAdd(..) | Rvalue::ChooseBits(..) | Rvalue::Intrinsic(..) => true,
+        Rvalue::MulAdd(..) | Rvalue::ChoseBits(..) | Rvalue::Intrinsic(..) => true,
         Rvalue::SaturatingCast(..) | Rvalue::BitCast(..) | Rvalue::RoundingCast(..) => true,
         Rvalue::StaticPointer(_) | Rvalue::Load(_) => true,
         _ => false,
@@ -250,7 +250,7 @@ fn shown(store: &Store<'_>, terms: &mut Terms<'_>, code: &Code, named: &BodyBuf)
 {
     output::clear_output(terms);
     let mut header = Vec::with_capacity(8);
-    let result = choose(terms, &mut header, code.result);
+    let result = chose(terms, &mut header, code.result);
     let parameters = parameter_types(store, terms, &mut header, code);
     note_list(store, terms, code.variables.start, code.variables.len);
     note_rows(store, terms, code);
@@ -277,9 +277,9 @@ fn note(terms: &mut Terms<'_>, term: TermId)
 
 /// Spells each term of the header one way.
 #[never_panics]
-fn choose(terms: &mut Terms<'_>, header: &mut Vec<(TermId, Ty)>, term: TermId) -> Ty
+fn chose(terms: &mut Terms<'_>, header: &mut Vec<(TermId, Ty)>, term: TermId) -> Ty
     requires { CanNote terms.old term }
-    ensures { Chooses terms.old terms.new header.old header.new [ term ] [ result ] }
+    ensures { Choses terms.old terms.new header.old header.new [ term ] [ result ] }
 {
     if let Some(ty) = chosen(header.as_slice(), term) {
         return ty;
@@ -312,7 +312,7 @@ fn parameter_types(
 ) -> Vec<Ty>
     requires { CanShow store.now terms.old code.now }
     ensures {
-        Chooses terms.old terms.new header.old header.new
+        Choses terms.old terms.new header.old header.new
           (parameter_terms (written_in (tables_of store.now) (code_of code.now)))
           result
     }
@@ -320,7 +320,7 @@ fn parameter_types(
     let mut types = Vec::with_capacity(code.parameter_count as usize);
     for position in 0..code.parameter_count {
         let term = type_at(store, code, position);
-        types.push(choose(terms, header, term));
+        types.push(chose(terms, header, term));
     }
     types
 }
@@ -386,12 +386,12 @@ fn note_value(terms: &mut Terms<'_>, row: Instruction)
 
 #[inline]
 #[never_panics]
-fn gives_value(op: Op) -> bool
+fn gives_value(op: Op) -> bol
     ensures { result ≡ can_be_read (op_of op) }
 {
     match op {
         Op::Nothing | Op::Set | Op::Store => false,
-        Op::EndStorage | Op::Block | Op::EndBlock | Op::Loop | Op::EndLoop => false,
+        Op::EndStorage | Op::Block | Op::EndBlock | Op::Lop | Op::EndLop => false,
         Op::Switch | Op::Case | Op::EndSwitch => false,
         Op::Exit | Op::Return | Op::Abort(_) | Op::Unreachable => false,
         _ => true,
@@ -411,7 +411,7 @@ fn note_own(terms: &mut Terms<'_>, row: Instruction)
 
 #[inline]
 #[never_panics]
-fn names_type(op: Op) -> bool
+fn names_type(op: Op) -> bol
     ensures { result ≡ names_type (op_of op) }
 {
     match op {

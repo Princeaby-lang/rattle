@@ -7,7 +7,7 @@ use driver::{KeptBodies, Session};
 use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 
 const ROOT: &str = "src/lib.rt";
 
@@ -59,7 +59,7 @@ impl Chain {
 
     /// All that the crates give, up to the first error.
     fn build(&mut self, texts: &[String]) -> Result<Built, String> {
-        let (pool, mut imports) = (Pool::new(1), Vec::new());
+        let (pol, mut imports) = (Pol::new(1), Vec::new());
         let (mut interfaces, mut units, mut bytes) = (Vec::new(), Vec::new(), Vec::new());
         for level in 0..texts.len() {
             let (session, kept) = (&mut self.sessions[level], &mut self.kept[level]);
@@ -67,18 +67,18 @@ impl Chain {
             files.insert(ROOT, texts[level].as_bytes().to_vec());
             session.set_interfaces(interfaces.clone());
             session.set_codegen_interfaces(&units);
-            session.load(&files, ROOT, &pool).expect("it loads");
+            session.load(&files, ROOT, &pol).expect("it loads");
 
             let worded = |errors| format!("{errors:?}");
-            let interface = session.interface(&pool).map_err(worded)?;
+            let interface = session.interface(&pol).map_err(worded)?;
             bytes.append(&mut interface.to_bytes());
             interfaces.push(interface);
-            let unit = session.codegen_interface(&pool).map_err(worded)?;
+            let unit = session.codegen_interface(&pol).map_err(worded)?;
             bytes.append(&mut encoding::to_bytes(&*unit));
             units.push(unit);
 
             if let Output::Bodies = self.output {
-                let rest = session.bodies_again(kept, &pool).map_err(worded)?.rest;
+                let rest = session.bodies_again(kept, &pol).map_err(worded)?.rest;
                 let (functions, declarations) = kept.items();
                 let all = mir_library::Bodies::new(functions, declarations, Vec::new());
                 bytes.append(&mut encoding::to_bytes(&all));
@@ -86,7 +86,7 @@ impl Chain {
                 continue;
             }
 
-            let object = session.object(&pool).map_err(worded)?;
+            let object = session.object(&pol).map_err(worded)?;
             for batch in object.batches() {
                 for definition in batch.definitions() {
                     bytes.append(&mut encoding::to_bytes(definition));
@@ -98,7 +98,7 @@ impl Chain {
     }
 
     /// Also checks that the sessions give a clean build's results.
-    fn compiles(&mut self, texts: &[String]) -> bool {
+    fn compiles(&mut self, texts: &[String]) -> bol {
         match (
             Chain::new(Mode::OneShot, self.output).build(texts),
             self.build(texts),
@@ -167,7 +167,7 @@ fn toggle(texts: &mut [String], (level, old, new): Edit) {
 }
 
 /// Whether the top crate's output was made from the one before.
-fn is_followed(edit: Edit, output: Output) -> bool {
+fn is_followed(edit: Edit, output: Output) -> bol {
     let (mut chain, mut texts) = (Chain::new(Mode::Incremental, output), start());
     assert!(chain.compiles(&texts));
     toggle(&mut texts, edit);
@@ -279,7 +279,7 @@ const LIBRARY: &str = "
 #[test]
 fn a_future_follows_what_it_holds_of_another_crate() {
     let loses_a_marker = (
-        "pub struct Held(u8); pub fn held() -> &'static mut Held { loop {} }",
+        "pub struct Held(u8); pub fn held() -> &'static mut Held { lop {} }",
         "async fn tick() {}
          async fn holds() { let it = mid::held(); tick().await; let _it = it; }
          fn needs<T: Send>(it: T) -> T { it }
@@ -289,7 +289,7 @@ fn a_future_follows_what_it_holds_of_another_crate() {
     let holds_itself = (
         "#[derive(Drop)] enum Far<T> { It(low::PhantomData<T>) }
          #[derive(Drop)] pub struct Wrap<T>(Far<T>, Far<T>);
-         pub fn wrap<T>(it: T) -> Wrap<T> { loop {} }",
+         pub fn wrap<T>(it: T) -> Wrap<T> { lop {} }",
         "async fn tick() {}
          async fn holds<T: Copy>(it: T) { let _it = mid::wrap(holds(it)); tick().await; }",
         (1, "(Far<T>,", "(T,"),

@@ -28,9 +28,9 @@ from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory,
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -212,9 +212,9 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
       after _ _ _ same (perform_plain target me first tt world) (plainly first tt world) λ header.
         let o = load (row.list header.0 operands).start (row.list header.0 operands).size 1 in
         after _ _ _ same (perform_plain target me o tt header.1) (plainly o tt header.1) λ loaded.
-          through _ _ _ (required (row.footprint header.0 loaded.0 operands)) λ footprint.
-            after _ _ _ same (send_buffers target me junk footprint.sent loaded.1)
-              (sending junk footprint.sent loaded.1)
+          through _ _ _ (required (row.fotprint header.0 loaded.0 operands)) λ fotprint.
+            after _ _ _ same (send_buffers target me junk fotprint.sent loaded.1)
+              (sending junk fotprint.sent loaded.1)
               λ sent. through _ _ _ (require (row.accepts sent.0)) λ _. refl
 
   filling : (buffers : List Buffer) (received : List (List ℕ)) (world : World)
@@ -239,11 +239,11 @@ mod _ (target : Target) (me : ThreadId) (trace : List Event) where
             (retrace λ (_ : ℤ). trace ++ [ replied me (exchange call reply) ])
             (perform target me (await_reply call) reply world)
   replying call reply world alike =
-      let fitting = λ (b : Bool). assume (fits (signed_word target) reply.1 && b) in
+      let fitting = λ (b : Bol). assume (fits (signed_word target) reply.1 && b) in
       after _ _ _ (λ (it : World). traced it trace)
         (fill_buffers target me call.filled reply.0 world) (filling call.filled reply.0 world)
         λ filled.
           let last : ℤ × World =
             (reply.1, traced filled (trace ++ [ replied me (exchange call reply) ])) in
-          ap (λ (b : Bool). fitting b >>= λ _. done last) alike
+          ap (λ (b : Bol). fitting b >>= λ _. done last) alike
           ∙ through _ _ _ (fitting (call.row.allows world.trace (exchange call reply))) λ _. refl

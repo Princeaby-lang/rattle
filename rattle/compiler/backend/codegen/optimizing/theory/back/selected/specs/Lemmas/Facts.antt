@@ -12,18 +12,18 @@ from Rattle.mid.types use Inst as MidInst
 from Rattle.selected.specs.Selected use Past, begun, called, did, lost, stored, wrote
 from Rattle.wide_run.specs.Run use Floats, Mem, Space, refill
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use ne_of_Passes-neqb, neither_passes
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use ne_of_Passes-neqb, neither_passes
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true, true≢false
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- Where the registers of R agree, and memory too if mem is true, a line does the same.
-abbrev pub Depends : MidInst → (ℕ → Type 0) → Bool → Type 0
+-- Where the registers of R agree, and memory to if mem is true, a line does the same.
+abbrev pub Depends : MidInst → (ℕ → Type 0) → Bol → Type 0
 Depends i R mem =
     (area : ℕ) (ρ ρ' : Words) (m m' : Mem)
     → ((q : ℕ) → R q → ρ' q ≡ ρ q)
@@ -38,14 +38,14 @@ Spares R (havoc d) = ¬ (R d)
 Spares R (write m) = Unit {0}
 
 -- and memory, if mem is true
-abbrev pub Calm : Bool → Effect → Type 0
+abbrev pub Calm : Bol → Effect → Type 0
 Calm mem nothing = Unit {0}
 Calm mem (set d v) = Unit {0}
 Calm mem (havoc d) = Unit {0}
 Calm mem (write m) = mem ≡ false
 
--- a line that leaves every register of R, and memory too if mem is true
-abbrev pub Leaves : (ℕ → Type 0) → Bool → Line → Type 0
+-- a line that leaves every register of R, and memory to if mem is true
+abbrev pub Leaves : (ℕ → Type 0) → Bol → Line → Type 0
 Leaves R mem (plain i) =
     (area : ℕ) (ρ : Words) (m : Mem) (e : Effect)
     → effect area ρ m i ≡ some e
@@ -64,7 +64,7 @@ abbrev pub OrIs : (ℕ → Type 0) → ℕ → ℕ → Type 0
 OrIs R d q = R q ⊎ (q ≡ d)
 
 -- the line i wrote d, and the lines since have left what it read, and d
-pub data Since (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bool) : List Line → Type 0 where
+pub data Since (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bol) : List Line → Type 0 where
   wrote_it : {past : List Line} → Since i d R mem (plain i ∷ past)
   left_it : {past : List Line} {l : Line}
       → Since i d R mem past
@@ -93,10 +93,10 @@ Sets_it (write m) d = ⊥
 sets_it : (e : Effect) (d : ℕ) → (v : ℕ) × (e ≡ set d v) → Sets_it e d
 sets_it e d s = subst (λ (x : Effect). Sets_it x d) (sym s.1) refl
 
-Calm-write : {m' m : Mem} (mem : Bool) → Calm mem (write m') → mem ≡ true → m' ≡ m
+Calm-write : {m' m : Mem} (mem : Bol) → Calm mem (write m') → mem ≡ true → m' ≡ m
 Calm-write mem c e = absurd (true≢false (sym e ∙ c))
 
-mod _ (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bool) (sets : SetsOnly i d) (own : ¬ (R d))
+mod _ (i : MidInst) (d : ℕ) (R : ℕ → Type 0) (mem : Bol) (sets : SetsOnly i d) (own : ¬ (R d))
     (depends : Depends i R mem) where
   -- a register other than d is written, which the line did not read
   moved_on : (area : ℕ) (ρ : Words) (m : Mem) (e v : ℕ)
@@ -177,7 +177,7 @@ Each P [] = Unit {0}
 Each P (x ∷ xs) = P x × Each P xs
 
 -- the state at an earlier point
-pub record Before (φ : Floats) (area : ℕ) (past : List Line) (R : ℕ → Type 0) (mem : Bool)
+pub record Before (φ : Floats) (area : ℕ) (past : List Line) (R : ℕ → Type 0) (mem : Bol)
     (ρ : Words) (m : Mem) : Type 0 where
   pub regs : Words
   pub memory : Mem
@@ -191,7 +191,7 @@ update_agrees R ρ d v q n r = update_other ρ d v q λ e. n (subst R e r)
 mod _ {φ : Floats} where
   -- one line back: what the line left it was left
   back_one :
-      {area : ℕ} {past : List Line} {l : Line} {ρ : Words} {m : Mem} (R : ℕ → Type 0) (mem : Bool)
+      {area : ℕ} {past : List Line} {l : Line} {ρ : Words} {m : Mem} (R : ℕ → Type 0) (mem : Bol)
       → Past φ area (l ∷ past) ρ m
       → Leaves R mem l
       → Before φ area past R mem ρ m
@@ -234,7 +234,7 @@ mod _ {φ : Floats} where
   -- any number of lines back
   pub back_to :
       {area : ℕ} (later : List Line) {past : List Line} {ρ : Words} {m : Mem} (R : ℕ → Type 0)
-      (mem : Bool)
+      (mem : Bol)
       → Past φ area (later ++ past) ρ m
       → Each (Leaves R mem) later
       → Before φ area past R mem ρ m
@@ -299,7 +299,7 @@ mod _ {φ : Floats} where
   -- that line found
   pub written_at :
       {area : ℕ} (later : List Line) {past : List Line} {ρ : Words} {m : Mem} (i : MidInst) (d : ℕ)
-      (R : ℕ → Type 0) (mem : Bool)
+      (R : ℕ → Type 0) (mem : Bol)
       → SetsOnly i d
       → Past φ area (later ++ (plain i ∷ past)) ρ m
       → Each (Leaves (OrIs R d) mem) later
@@ -316,7 +316,7 @@ mod _ {φ : Floats} where
       },
         λ q r n. b.agree q (inl r) ∙ w.agree q n, λ e. b.same e ∙ w.same)
 
--- ---- what the pass's look-back finds, one register or one address at a time, taken together
+-- ---- what the pass's lok-back finds, one register or one address at a time, taken together
 mod _ {φ : Floats} where
   pub past-floats :
       {area : ℕ} {past : List Line} {ρ : Regs} {m : Mem} → Past φ area past ρ m → m.space.floats ≡ φ

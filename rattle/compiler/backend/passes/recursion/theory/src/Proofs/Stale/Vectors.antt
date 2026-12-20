@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use Action, Context, concrete, type_layout
-from RattleDenotation.Denotation use choose_nans, or_fault, run_action, run_actions
+from RattleDenotation.Denotation use chose_nans, or_fault, run_action, run_actions
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use
     Plan, becomes_bytes, build, for_lanes, in_lane, is_active, lane_of, lane_pointer, loads,
@@ -15,21 +15,21 @@ from RattleLanguage.Syntax use
     IntTy, Mask, Operand, Rvalue, Ty, VectorOp, all_ones_if, each_lane, first_lanes, fold,
     from_array, gather, get_lane, lane_indices, masked_load, masked_store, reinterpret, scatter,
     select, set_bits, set_lane, sha256_rounds, sha256_schedule, shuffle, shuffle_by, swizzle,
-    to_array, to_bitmask, to_bools, top_bits, true_lanes, works_on_lanes
+    to_array, to_bitmask, to_bols, top_bits, true_lanes, works_on_lanes
 from RattleLanguage.Types use scalar, simd_of
 from RattleLanguage.Value use Value, aggregate, to_values
-from RattleMirOptimizer.Proofs.Copying.Agreement use refines_unless
-from RattleMirOptimizer.Proofs.Copying.Guarded use source_is, target_is
-from RattleMirOptimizer.Proofs.Refinement use
+from RattleMirOptimizer.Profs.Copying.Agreement use refines_unless
+from RattleMirOptimizer.Profs.Copying.Guarded use source_is, target_is
+from RattleMirOptimizer.Profs.Refinement use
     refines_bind, refines_fault, refines_pure, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Same, Setting
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Same, Setting
+from RattleMirOptimizer.Profs.Renaming use
     Kept, kept_after, kept_bind, kept_then, mapped, unchanged, was_faulty
-from RattleRecursion.Proofs.Stale.Expressions use Carries, kept_if, kept_read, kept_rvalue
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleRecursion.Profs.Stale.Expressions use Carries, kept_if, kept_read, kept_rvalue
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -124,7 +124,7 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
       kept_rvalue context (λ x. bind (old x) (lane_of count index))
         (λ x. bind (new x) (lane_of count index)) (λ x. kept_then _ (carries x)) it)
 
-  pointer : (is_scattered : Bool) (it : Operand) (count index size : ℕ)
+  pointer : (is_scattered : Bol) (it : Operand) (count index size : ℕ)
       → Kept
           (lane_pointer context old destination nans is_scattered it count index size)
           (lane_pointer context new destination nans is_scattered it count index size)
@@ -149,7 +149,7 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
   shuffles first second _ _ h = built _ _ λ _ count index.
       kept_bind (vector first) λ _. kept_bind (vector second) λ _. kept_then _ (h count index)
 
-  loaded : (is_scattered : Bool) (mask : Mask) (from fallback : Operand)
+  loaded : (is_scattered : Bol) (mask : Mask) (from fallback : Operand)
       → KeptPlan
           (loads context old destination nans is_scattered mask from fallback)
           (loads context new destination nans is_scattered mask from fallback)
@@ -158,7 +158,7 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
         kept_after (type_layout context ty)
           λ layout. kept_then _ (pointer is_scattered from count index layout.size)
 
-  stored : (is_scattered : Bool) (mask : Mask) (to source : Operand)
+  stored : (is_scattered : Bol) (mask : Mask) (to source : Operand)
       → KeptPlan
           (stores context old destination nans is_scattered mask to source)
           (stores context new destination nans is_scattered mask to source)
@@ -204,7 +204,7 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) (destin
   kept_plan (swizzle _ table indices) = built _ _ λ _ count index.
       kept_bind (vector table) λ _. kept_then _ (kept_then _ (lane indices count index))
   kept_plan (to_bitmask mask) = whole_plan (kept_then _ (kept_then _ (vector mask)))
-  kept_plan (to_bools mask) = built _ _ λ _ count index. kept_then _ (active mask count index)
+  kept_plan (to_bols mask) = built _ _ λ _ count index. kept_then _ (active mask count index)
   kept_plan (from_array source) = whole_plan (kept_then _ (operand source))
   kept_plan (to_array source) = whole_plan (kept_then _ (operand source))
   kept_plan (reinterpret source) = whole_plan (
@@ -257,7 +257,7 @@ mod _ (setting : Setting) where
 -- All of a vector statement but its write.
 abbrev pub vector_value : Context → Option Ty → VectorOp → Locals → Code Value
 vector_value context destination operation locals = do
-  nans ← choose_nans (bind (becomes_bytes operation) (read context locals))
+  nans ← chose_nans (bind (becomes_bytes operation) (read context locals))
   plan ← or_fault (bind destination λ ty. plan_for context locals ty nans operation)
   lanes ← run_actions plan.lanes
   pure (plan.result lanes)
@@ -292,12 +292,12 @@ kept_vector setting context destination operation old new carries =
         → becomes_bytes operation ≡ some source
         → Kept (read context old source) (read context new source)
         → Refines setting Same
-            (choose_nans (read context new source) >>= planned new)
-            (choose_nans (read context old source) >>= planned old)
-    by_value _ _ (unchanged p) = refines_unless (unchanged (ap choose_nans p)) with_nans
+            (chose_nans (read context new source) >>= planned new)
+            (chose_nans (read context old source) >>= planned old)
+    by_value _ _ (unchanged p) = refines_unless (unchanged (ap chose_nans p)) with_nans
     by_value source p (was_faulty unset) =
         source_is
-          ((λ i. choose_nans (unset i) >>= planned old)
+          ((λ i. chose_nans (unset i) >>= planned old)
             ∙ pure-bind 0 (planned old)
             ∙ (λ i. or_fault (has_no_plan source destination p unset i) >>= carrying_out)
             ∙ fault-bind carrying_out)
@@ -306,7 +306,7 @@ kept_vector setting context destination operation old new carries =
     by_operand : (it : Option Operand)
         → becomes_bytes operation ≡ it
         → Refines setting Same
-            (choose_nans (bind it (read context new)) >>= planned new)
-            (choose_nans (bind it (read context old)) >>= planned old)
+            (chose_nans (bind it (read context new)) >>= planned new)
+            (chose_nans (bind it (read context old)) >>= planned old)
     by_operand (some source) p = by_value source p (kept_read context old new carries source)
     by_operand none _ = refines_unless (unchanged refl) with_nans

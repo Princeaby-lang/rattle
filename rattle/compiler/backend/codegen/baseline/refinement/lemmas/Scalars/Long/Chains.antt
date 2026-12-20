@@ -22,8 +22,8 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Sums use
 from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleMachine.Thread use Computation
 from native.Bits use bit_xor-div-two-pow, bit_xor-mod-two-pow
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -43,12 +43,12 @@ rest_of adding = Adc
 rest_of subtracting = Sbb
 rest_of mixing = Xor
 
-abbrev combined : Chain → (x y : ℕ) (carry : Bool) → ℕ
+abbrev combined : Chain → (x y : ℕ) (carry : Bol) → ℕ
 combined adding = added (2 ^ 64)
 combined subtracting = taken (2 ^ 64)
 combined mixing = λ x y _. bit_xor x y
 
-abbrev passed : Chain → (x y : ℕ) (carry : Bool) → Bool
+abbrev passed : Chain → (x y : ℕ) (carry : Bol) → Bol
 passed adding = carries (2 ^ 64)
 passed subtracting = borrows (2 ^ 64)
 passed mixing = λ _ _ _. false
@@ -59,7 +59,7 @@ HasCarry _ flags = is_known Below flags ≡ true
 
 -- The words `z` come from `x` and `y`.
 pub record Chained (chain : Chain) (x y z : ℕ → ℕ) : Type 0 where
-  pub carry : ℕ → Bool
+  pub carry : ℕ → Bol
   pub starts : carry 0 ≡ false
   pub next : (i : ℕ) → carry (suc i) ≡ passed chain (x i) (y i) (carry i)
   pub each : (i : ℕ) → z i ≡ combined chain (x i) (y i) (carry i)
@@ -119,14 +119,14 @@ same_chain {chain} {y} _ _ same_first same_result chained = record {
   are_words = λ i. omega only (same_result i, chained.are_words i);
 }
 
-abbrev carry_in : (is_first : Bool) → Core → Bool
+abbrev carry_in : (is_first : Bol) → Core → Bol
 carry_in is_first s = cond is_first false (test Below s.flags)
 
 mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from to : ℕ} {s : Core} {value : ℕ} {address : Address} {start : ℕ}
     (place : Place this h Rbp value address start 8) (has_base : s.register Rbp ≡ value) (y : ℕ)
     (loads : load 8 start s.bytes ≡ y) where
-  run_link : (chain : Chain) (is_first : Bool)
+  run_link : (chain : Chain) (is_first : Bol)
       → Is (Alu (cond is_first (first_of chain) (rest_of chain)) Rax (Mem address)) at from to
       → (is_first ≡ false → HasCarry chain s.flags)
       → ((flags : Flags)
@@ -149,7 +149,7 @@ mod _ {at : Placement} {this : Activation at.image} {aim : Aim this} {tree : Com
   run_link subtracting false code known rest =
       run_on_slot place has_base y code (omega only) loads (known refl) (rest _ refl refl)
 
-record Progress (p total : ℕ) (chain : Chain) (x z : ℕ → ℕ) (into : ℕ → Bool) (count : ℕ)
+record Progress (p total : ℕ) (chain : Chain) (x z : ℕ → ℕ) (into : ℕ → Bol) (count : ℕ)
     (s t : Core) : Type 0 where
   stores : Stores p (8 * total) [ Rax ] s t
   done : HasSlots p count z t.bytes
@@ -161,7 +161,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     {s : Core} {value : ℕ} {target source : Address} {p q size other : ℕ}
     (into : Place this h Rbp value target p size) (out_of : Place this h Rbp value source q other)
     (has_base : s.register Rbp ≡ value) (total : ℕ)
-    (has_room : (8 * total ≤ size) × (8 * total ≤ other))
+    (has_rom : (8 * total ≤ size) × (8 * total ≤ other))
     (are_apart : (q + 8 * total ≤ p) ⊎ (p + 8 * total ≤ q)) {chain : Chain} {x y z : ℕ → ℕ}
     (chained : Chained chain x y z) (has_x : HasSlots p total x s.bytes)
     (has_y : HasSlots q total y s.bytes) where
@@ -186,14 +186,14 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       run_links i from _ code.first (omega only is_within) λ t progress.
         let still_base = same_rbp progress.stores ∙ has_base in
         let address = p + 8 * i in
-        let slot = part_of into (i * 8) address 8 (omega only (is_within, has_room)) in
+        let slot = part_of into (i * 8) address 8 (omega only (is_within, has_rom)) in
         let result = combined chain (x i) (y i) (carry_in (eqb i 0) t) in
         let is_result : result ≡ z i =
           ap (combined chain (x i) (y i)) progress.carry ∙ sym (chained.each i) in
         let writes = stored_writes 8 address result t.bytes in
         run_load slot still_base (x i) code.rest.first (omega only)
           (progress.left i (omega only) (omega only is_within))
-          (run_link (part_of out_of (i * 8) (q + 8 * i) 8 (omega only (is_within, has_room)))
+          (run_link (part_of out_of (i * 8) (q + 8 * i) 8 (omega only (is_within, has_rom)))
             still_base (y i)
             ((still_has progress.stores.writes are_apart has_y).each i (omega only is_within)) chain
             (eqb i 0) code.rest.rest.first progress.is_set

@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, ℕ, ◌<◌, ◌≤◌
 from Rattle.base_slices.specs.Lemmas.Items use item_is_within
 from Rattle.flat.specs.Internal.Holding use HomeExists
 from Rattle.flat.specs.Internal.Locals use
-    HaveLayouts, HomesExist, IsLaidOut, IsTyped, home_misfits, rooms_needed_by_home,
+    HaveLayouts, HomesExist, IsLaidOut, IsTyped, home_misfits, roms_needed_by_home,
     variables_needed_by_home
 from Rattle.flat.specs.Internal.Mir use Keeps, plain
 from Rattle.flat.specs.Internal.Types use IsType, is_float, is_scalar, is_sized
@@ -27,7 +27,7 @@ from RattleLists.Cases use by_test
 from RattleLists.Elements use same_or_set
 from RattleLists.Greatest use greatest, greatest-push, greatest-set, nothing_is_needed
 from native.List use get_elem?, length, length-map, set
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -35,7 +35,7 @@ from std.Path use ap, refl, sym, ◌≡◌
 
 pub has_no_homes : (r : Reader) → r.homes ≡ [] → HomesExist r
 has_no_homes _ none = rw none (
-    omega only (nothing_is_needed rooms_needed_by_home, nothing_is_needed variables_needed_by_home,
+    omega only (nothing_is_needed roms_needed_by_home, nothing_is_needed variables_needed_by_home,
       nothing_is_needed home_misfits))
 
 pub has_home : (r : Reader) (local : ℕ) (home : Home)
@@ -43,7 +43,7 @@ pub has_home : (r : Reader) (local : ℕ) (home : Home)
     → get_elem? r.homes local ≡ Some home
     → HomeExists r.l home.variable
 has_home r local _ has found =
-    (omega only (has.0, item_is_within rooms_needed_by_home r.homes local found),
+    (omega only (has.0, item_is_within roms_needed_by_home r.homes local found),
       omega only (has.1, item_is_within variables_needed_by_home r.homes local found),
       grind_qf only (has.2, item_is_within home_misfits r.homes local found))
 
@@ -132,8 +132,8 @@ has_layout r local home laid found =
 mod _ (old : List Home) (home : Home) where
   abbrev HasOneMore : List Home → Type 0
   HasOneMore new =
-      (greatest rooms_needed_by_home new
-        ≤ max (greatest rooms_needed_by_home old) (rooms_needed_by_home home))
+      (greatest roms_needed_by_home new
+        ≤ max (greatest roms_needed_by_home old) (roms_needed_by_home home))
       × (greatest variables_needed_by_home new
           ≤ max (greatest variables_needed_by_home old) (variables_needed_by_home home))
       × (greatest home_misfits new ≤ greatest home_misfits old)
@@ -141,12 +141,12 @@ mod _ (old : List Home) (home : Home) where
   mod _ (fits : home_misfits home ≡ 0) where
     home_pushed : {new : List Home} → new ≡ old ++ [ home ] → HasOneMore new
     home_pushed same = rw same (
-        omega only (fits, greatest-push rooms_needed_by_home old home,
+        omega only (fits, greatest-push roms_needed_by_home old home,
           greatest-push variables_needed_by_home old home, greatest-push home_misfits old home))
 
     pub home_put : (index : ℕ) {new : List Home} → new ≡ set old index home → HasOneMore new
     home_put index same = rw same (
-        omega only (fits, greatest-set rooms_needed_by_home old index home,
+        omega only (fits, greatest-set roms_needed_by_home old index home,
           greatest-set variables_needed_by_home old index home,
           greatest-set home_misfits old index home))
 

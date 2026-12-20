@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A loop that counts up to its bound may go, unless the function returns the counter.
+-- A lop that counts up to its bound may go, unless the function returns the counter.
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.counted_tests.specs.Lemmas.Loops use
-    bound, count_by, counter, counting, with_loop, without_loop
+from Rattle.counted_tests.specs.Lemmas.Lops use
+    bound, count_by, counter, counting, with_lop, without_lop
 from Rattle.counted_theory.specs.Counted use Counted, back
 from Rattle.counted_theory.specs.Lemmas.Ending use counted_escapes
 from Rattle.counted_theory.specs.Lemmas.Gaps use differ, gap_closes, gap_open
@@ -24,19 +24,19 @@ from Rattle.wide_run.specs.Run use ◌⊑◌
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use truncate
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev loop : Code
-loop = counting 1 Cond.Ult bound
+abbrev lop : Code
+lop = counting 1 Cond.Ult bound
 
 abbrev source : Graph
-source = with_loop loop (return [])
+source = with_lop lop (return [])
 
-stays : (ρ : Regs) (l : ℕ) (answer : Bool)
+stays : (ρ : Regs) (l : ℕ) (answer : Bol)
     → compare Cond.Ult w64 (truncate w64 (ρ 0)) (truncate w64 (ρ 1)) ≡ answer
     → some (cond answer 1 2) ≡ some l
     → ¬ (l ≡ 2)
@@ -46,14 +46,14 @@ stays _ l false _ goes stay = absurd (stay (sym (some-injective 2 l goes)))
 
 counted : Counted source 2 1
 counted = record {
-  code = loop;
+  code = lop;
   found = refl;
   measure = gap Width.W64 (Operand.Reg counter) bound;
   stay = 1;
   stays = λ ρ l goes stay.
       let (is, apart) = stays ρ l _ refl goes stay in
       (is, gap_open Width.W64 (Operand.Reg counter) bound ρ apart);
-  rounds = back loop refl refl (
+  rounds = back lop refl refl (
       gap_closes Width.W64 _ (Operand.Reg counter) bound 1 0 omega
         (tracks_add Width.W64 Size.S64 counter (Operand.Reg counter) 1 0 omega)
         (tracks_other Width.W64 (plain (count_by 1)) bound 0
@@ -65,7 +65,7 @@ counted = record {
     register_of (Operand.Reg r) = r.id
     register_of (Operand.Imm _) = 0
 
-abbrev needed : ℕ → Bool
+abbrev needed : ℕ → Bol
 needed zero = false
 needed (suc _) = true
 
@@ -75,21 +75,21 @@ exit _ = none
 
 blocks : (b : ℕ) (c : Code)
     → get_elem? source.blocks b ≡ some c
-    → (c' : Code) × (get_elem? (without_loop (return [])).blocks b ≡ some c')
+    → (c' : Code) × (get_elem? (without_lop (return [])).blocks b ≡ some c')
       × Becomes needed exit c c' (exit b)
 blocks zero c p = rw (← some-injective _ c p) (_, refl, (refl, tt, tt))
 blocks (suc zero) c p = rw (← some-injective _ c p) (_, refl, (refl, (inr (0, refl, refl), tt), tt,
-    λ ρ l q. ⊎_elim (λ e. inr (rw e refl)) inl (next-Successor loop.1 ρ l q)))
+    λ ρ l q. ⊎_elim (λ e. inr (rw e refl)) inl (next-Successor lop.1 ρ l q)))
 blocks (suc (suc zero)) c p = rw (← some-injective _ c p) (_, refl, (refl, tt, tt))
 blocks (suc (suc (suc _))) c p = absurd (none-ne-some c p)
 
 ends : (b e : ℕ) → exit b ≡ some e → AlwaysEscapes source e b
 ends zero e never = absurd (none-ne-some e never)
 ends (suc zero) e is =
-    rw (← some-injective 2 e is) (counted_escapes source 2 1 1 counted (back loop refl refl tt))
+    rw (← some-injective 2 e is) (counted_escapes source 2 1 1 counted (back lop refl refl tt))
 ends (suc (suc _)) e never = absurd (none-ne-some e never)
 
-pub counting_is_idle : Idled source (without_loop (return []))
+pub counting_is_idle : Idled source (without_lop (return []))
 counting_is_idle = record {
   needed = needed;
   exit = exit;
@@ -99,19 +99,19 @@ counting_is_idle = record {
   ends = λ b e _ _. ends b e;
 }
 
-pub counting_may_go : meaning source ⊑ meaning (without_loop (return []))
+pub counting_may_go : meaning source ⊑ meaning (without_lop (return []))
 counting_may_go = idled_refines _ _ counting_is_idle
 
 abbrev gives_counter : End
 gives_counter = return [ Operand.Reg counter ]
 
-mod _ (H : Idled (with_loop loop gives_counter) (without_loop gives_counter)) where
+mod _ (H : Idled (with_lop lop gives_counter) (without_lop gives_counter)) where
   -- Block 1 cannot stay, since the target changed it, so its line writes what nothing needs.
   is_spent : H.needed 0 ≡ false
   is_spent =
-      let (c, found, becomes) = H.blocks 1 loop refl in
+      let (c, found, becomes) = H.blocks 1 lop refl in
       let is : ([], jump 2) ≡ c = some-injective _ c found in
-      elim (H.exit 1) as (λ o. Becomes H.needed H.exit loop c o → H.needed 0 ≡ false) [
+      elim (H.exit 1) as (λ o. Becomes H.needed H.exit lop c o → H.needed 0 ≡ false) [
         | none ↦ λ r. absurd (omega (ap (λ (k : Code). length k.0) (is ∙ r.0)))
         | some e ↦ λ r.
             ⊎_elim (λ nop. absurd (omega (ap the_tag nop)))
@@ -128,5 +128,5 @@ mod _ (H : Idled (with_loop loop gives_counter) (without_loop gives_counter)) wh
       ]
         becomes
 
-pub a_returned_counter_stays : ¬ (Idled (with_loop loop gives_counter) (without_loop gives_counter))
+pub a_returned_counter_stays : ¬ (Idled (with_lop lop gives_counter) (without_lop gives_counter))
 a_returned_counter_stays = refuted

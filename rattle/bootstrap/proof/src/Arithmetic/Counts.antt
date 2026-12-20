@@ -8,32 +8,32 @@ pub mod Reversing
 from Prim.Native.Nat use bit_or, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleIntegers.Integer use modulo, pos, ℤ
 from RattleLanguage.Bits use bit_at, bits_reversed, bytes_swapped, count_places, from_places
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, i128, u128, u64, u8
 from RattleLanguage.Value use fits, from_bits, int, to_bits, width
 from RattleLemmas.Bits use count_leading_zeros, count_low_ones, count_trailing_zeros
-from RattleLemmas.Proofs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
+from RattleLemmas.Profs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
 from RattleMini.Arithmetic use is_long, ones, own_bits, reverse, reversed, zeros_above, zeros_below
 from RattleMini.Arithmetic.Terms use either, minus, pair, pick, plus
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Words use Word, count_ones, leading_zeros, number, trailing_zeros, unary
-from RattleMiniProof.Arithmetic.Counts.Places use
+from RattleMiniProf.Arithmetic.Counts.Places use
     few_places, is_above, is_under, leading_in_high, leading_in_low, ones_in_places, ones_split,
     same_leading, same_trailing, stops_past, trailing_split, wider_leading
-from RattleMiniProof.Arithmetic.Counts.Reversing use
+from RattleMiniProf.Arithmetic.Counts.Reversing use
     from_places-lt, is_from_places, reversed_is, stacked, stacked-lt, stacked_bit
-from RattleMiniProof.Arithmetic.Operands use GivesValue, Means, gives_int, low_bits, unsigned_is
-from RattleMiniProof.Arithmetic.Terms use
+from RattleMiniProf.Arithmetic.Operands use GivesValue, Means, gives_int, low_bits, unsigned_is
+from RattleMiniProf.Arithmetic.Terms use
     IsLong, either_is, is_also, is_word, long_also, long_is_small, minus_is, number_is, pair_is,
     pick_is, plus_is, unary_is, word_is_long
-from RattleMiniProof.Machine.Scene use Is, Scene
+from RattleMiniProf.Machine.Scene use Is, Scene
 from native.Bits use
     bit_or-zero, test_bit, test_bit-div-two-pow, test_bit-mod-two-pow,
     test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt, test_bit_def
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 short_width : (ty : IntTy) → is_long ty ≡ false → width ty ≤ 64
@@ -54,7 +54,7 @@ word_bits u8 x _ = omega only (low_bits u8 x)
 word_bits ty x _ = omega only (low_bits ty x)
 
 mod _ {scene : Scene} where
-  by_length : (ty : IntTy) (P : Bool → Type 0)
+  by_length : (ty : IntTy) (P : Bol → Type 0)
       → (width ty ≡ 128 → P true)
       → (is_long ty ≡ false → P false)
       → P (is_long ty)
@@ -132,11 +132,11 @@ mod _ {scene : Scene} where
           (plus_is (unary_is count_ones it.low) (unary_is count_ones it.high))
 
   mod _ (ty : IntTy) {a : Number} (x : ℤ) (it : Means scene a x) where
-    abbrev Counts : (short long : Word) (test : ℕ → Bool) → Bool → Type 0
+    abbrev Counts : (short long : Word) (test : ℕ → Bol) → Bol → Type 0
     Counts short long test is_it =
         Is scene (elim is_it [ true ↦ long | false ↦ short ]) (count_places (width ty) test)
 
-    long_count : {word : Word} (test : ℕ → ℕ → Bool)
+    long_count : {word : Word} (test : ℕ → ℕ → Bol)
         → width ty ≡ 128
         → Is scene word (count_places 128 (test (modulo x (2 ^ 128))))
         → Is scene word (count_places (width ty) (test (to_bits ty x)))

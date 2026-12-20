@@ -7,16 +7,16 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, declares
 from RattleContracts.Main {𝓁} use Executable, IsAdequate
-from RattleContracts.Proofs.Marking {𝓁} use alike_by
+from RattleContracts.Profs.Marking {𝓁} use alike_by
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Async.Executor.Closing {𝓁} use futures_proof, with_futures
+from RattleContractsTests.Async.Executor.Closing {𝓁} use futures_prof, with_futures
 from RattleContractsTests.Async.Executor.Interface {𝓁} use executor_impls
 from RattleContractsTests.Async.Library.Bump {𝓁} use bump_meaning
 from RattleContractsTests.Async.Library.Code {𝓁} use bump_type, yield_now_type
 from RattleContractsTests.Async.Library.Slots {𝓁} use slot_crate, slots_link
 from RattleContractsTests.Async.Library.YieldNow {𝓁} use yield_now_meaning
-from RattleContractsTests.Async.Linking {𝓁} use Followed, Gives, ProofOver, on_every_chip
+from RattleContractsTests.Async.Linking {𝓁} use Followed, Gives, ProfOver, on_every_chip
 from RattleContractsTests.Async.Sending.App {𝓁} use
     fmay_take, fpin_box, outcome, sending_crate, sending_proved, sends_declared, sends_id,
     waiting_meaning
@@ -44,7 +44,7 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Marking {𝓁} use always
 from RattleTypes.Marking {𝓁} use FollowsEach
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl
@@ -72,7 +72,7 @@ impls =
         earned 1108 (λ _. waiting_meaning) always []
           λ _ _ _. (hlevel by_shape, hlevel by_shape, hlevel by_shape) ]
 
-abbrev pub sending : (to_the_end : Bool) → Chip → Executable
+abbrev pub sending : (to_the_end : Bol) → Chip → Executable
 sending to_the_end chip =
     with_own_impls (executor_impls ++ impls)
       (with_futures chip crates (sends_id to_the_end) (outcome to_the_end))
@@ -86,11 +86,11 @@ mailbox_is_sync : ⦃R : Resources⦄ ⦃S : Setting⦄
 mailbox_is_sync rules κ key γ mailbox =
     alike_by all_rules rules (fmay_take κ key γ mailbox) (search by_shape depth 40)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (to_the_end : Bool) (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (to_the_end : Bol) (chip : Chip)
     → Followed (executor_impls ++ impls)
-    → ProofOver (sending to_the_end chip)
-proof to_the_end chip rules =
-    futures_proof chip crates (sends_id to_the_end) (outcome to_the_end) impls rules λ base sees.
+    → ProfOver (sending to_the_end chip)
+prof to_the_end chip rules =
+    futures_prof chip crates (sends_id to_the_end) (outcome to_the_end) impls rules λ base sees.
       ((slots_link base.host partial_covers base.allocator,
           (apart_following all_rules rules (λ _. Unit {0}) tt
             (base.library & sees.0 & base.locks & base.joins & base.executor & sees.1.0 & no_more)
@@ -102,18 +102,18 @@ proof to_the_end chip rules =
 
 -- `out` ends as 2 if the other thread finishes the future, and as 0 if it cancels it.
 pub sent_future :
-    (to_the_end : Bool) (chip : Chip) → IsAdequate (with_heap (sending to_the_end chip))
+    (to_the_end : Bol) (chip : Chip) → IsAdequate (with_heap (sending to_the_end chip))
 sent_future true = on_every_chip (executor_impls ++ impls) (sending true) (record {
   checks = (refl, refl, refl);
   loads = (λ _. refl, λ _. refl, λ _. refl);
   has_impls = ((refl, refl), (refl, refl), (refl, refl), tt);
-  proof = proof true;
+  prof = prof true;
 })
 sent_future false = on_every_chip (executor_impls ++ impls) (sending false) (record {
   checks = (refl, refl, refl);
   loads = (λ _. refl, λ _. refl, λ _. refl);
   has_impls = ((refl, refl), (refl, refl), (refl, refl), tt);
-  proof = proof false;
+  prof = prof false;
 })
 
 -- A partial contract allows a program that always aborts, so each also has a run that returns. `main` runs

@@ -41,14 +41,14 @@ from Rattle.wide_run.specs.Run use AreWords, Bytes
 from Rattle.x64_refinement.specs.Convention use
     Passing, by_address, in_float, in_many_words, in_two_words, in_word, not_passed, word_bytes
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Options use all, bind
 from RattleLanguage.Value use Value
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, none as None, some, some as Some
@@ -208,11 +208,11 @@ scratch_avoids world regs home _ _ is_apart = record {
 abbrev pub IsBackAt :
     Run → (first : Lowering) (home : Held) → Passing → prelude-Option Addr → (start : ℕ) → Type 0
 IsBackAt _ _ _ passing None _ = ¬ (passing ≡ by_address)
-IsBackAt it first home passing (Some room) start =
+IsBackAt it first home passing (Some rom) start =
     (passing ≡ by_address)
-    × (start ≡ place_of it room)
-    × ((home.source ≡ Source.Memory room)
-        ⊎ ((offset : ℕ) × (room ≡ in_the_area offset)
+    × (start ≡ place_of it rom)
+    × ((home.source ≡ Source.Memory rom)
+        ⊎ ((offset : ℕ) × (rom ≡ in_the_area offset)
             × ((first.out.depth ≤ offset) × (offset + home.size ≤ it.call.scene.area))))
 
 mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady old) (local : ℕ)
@@ -222,14 +222,14 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
     (are_new : AreLate (count first.out) registers × AreEarlier (count old.out) registers)
     (as_many : length registers ≡ length (result_places passing)) where
   abbrev pub Receiving : prelude-Option Addr → Claim
-  Receiving room it _ from to =
+  Receiving rom it _ from to =
       Unit {1}
       × ((taken : Taken) (known : Known) (now : MirState) (value : Value) (image : Mir.Bytes)
             (start : ℕ)
           → taken.depth ≤ first.out.depth
           → SuitsResult passing home.size
           → IsFree it local
-          → IsBackAt it first home passing room start
+          → IsBackAt it first home passing rom start
           → IsImage it.context.declarations value image
           → Sets it taken from to known now
               (HasArrived it local (numbers registers) passing start now image) local value)
@@ -278,15 +278,15 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
                               is_passed suits as_many arrived.are_words kept inside,
                         arrived.spells i (omega only (inside, size))))))
 
-  takes_from : (room : Addr)
+  takes_from : (rom : Addr)
       → ((other : Addr) → ¬ (home.source ≡ Source.Memory other))
-      → SetsFrom old new local room
-      → (setting new ≡ setting old) × Achieves old new (Receiving (Some room))
-  takes_from room is_apart (own, is_own, (other, is_other, same, assigns)) =
+      → SetsFrom old new local rom
+      → (setting new ≡ setting old) × Achieves old new (Receiving (Some rom))
+  takes_from rom is_apart (own, is_own, (other, is_other, same, assigns)) =
       let is_same : other ≡ home = cc only (is_other, is_home) in
       let same_home : own ≡ home = cc only (is_own, is_home) in
       let own_size = ap (λ (it : Held). it.size) same_home in
-      let held : Held = record { source = Source.Memory room; start = 0; size = own.size } in
+      let held : Held = record { source = Source.Memory rom; start = 0; size = own.size } in
       (same,
         assigns_achieve old new old.out local home [ (0, held) ] _ _ ready same is_home
           (computes_nothing old.out) (rw is_same at assigns)
@@ -294,14 +294,14 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
             λ taken known now value image start is_below _ free (is_lent, is_place, where_it_is)
                 is_image.
               let closed = free.is_closed in
-              let scratch : (offset : ℕ) × (room ≡ in_the_area offset)
+              let scratch : (offset : ℕ) × (rom ≡ in_the_area offset)
                   × ((first.out.depth ≤ offset) × (offset + home.size ≤ it.call.scene.area)) =
                 elim where_it_is [
-                  | inl at_home ↦ absurd (is_apart room at_home)
+                  | inl at_home ↦ absurd (is_apart rom at_home)
                   | inr scratch ↦ scratch
                 ] in
-              let (offset, is_room, lies) = scratch in
-              let is_start : start ≡ base it + offset = rw is_room at is_place in
+              let (offset, is_rom, lies) = scratch in
+              let is_start : start ≡ base it + offset = rw is_rom at is_place in
               sets_by_putting it local fits.are_covered closed taken value λ scope within due. (tt,
                 image, is_image,
                 assigning scope known now value
@@ -312,8 +312,8 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
                     let size = (fits.has_homes local home closed is_home).0 in
                     let world = world_of new it graph now bytes in
                     let low = base_is_low it now due.is_valid in
-                    let begins : address (base it) last room + 0 ≡ start =
-                      rw (is_room, is_start,
+                    let begins : address (base it) last rom + 0 ≡ start =
+                      rw (is_rom, is_start,
                           area_address (base it) offset last (omega only (low, lies)))
                         (omega only) in
                     fills home held _ world last own_size
@@ -327,21 +327,21 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
                                 bytes in
                             grind_qf only writable),
                         shows.0.are_bytes)
-                      (rw is_room (scratch_avoids world last home offset own.size is_apart))
+                      (rw is_rom (scratch_avoids world last home offset own.size is_apart))
                       λ i inside. (bytes (start + i), rw begins,
                         rw is_lent at arrived.spells i (omega only (inside, size))))))
 
-  takes_in_place : (room : Addr)
-      → home.source ≡ Source.Memory room
+  takes_in_place : (rom : Addr)
+      → home.source ≡ Source.Memory rom
       → new ≡ old
-      → (setting new ≡ setting old) × Achieves old new (Receiving (Some room))
-  takes_in_place room at_home same = rw same (refl,
+      → (setting new ≡ setting old) × Achieves old new (Receiving (Some rom))
+  takes_in_place rom at_home same = rw same (refl,
       conclude _ (emitting ready (refl, no_code old.out)) λ it _ _ _ fits (no_step, _). (tt,
         λ _ known now value image start _ _ free (is_lent, is_start, _) is_image scope _ _ _ settled
             _ _ valid.
           let closed = free.is_closed in
           let planned =
-            written_at it old.out home _ room free.is_written
+            written_at it old.out home _ rom free.is_written
               (fits.has_homes local home closed is_home).2 at_home in
           (image, is_image,
             inl (no_step,
@@ -352,25 +352,25 @@ mod _ (first old new : Lowering) (first_ready : IsReady first) (ready : IsReady 
                   (is_at_written it _ _ planned (Stands (this it) now) regs bytes _ image
                     λ i inside. rw (is_lent, is_start) at arrived.spells i inside)))))
 
-  pub takes_result : (room : prelude-Option Addr)
+  pub takes_result : (rom : prelude-Option Addr)
       → ((address other : Addr)
-          → room ≡ Some address
+          → rom ≡ Some address
           → home.source ≡ Source.Memory other
           → other ≡ address)
-      → TakesResult old new local room (map Word.Reg registers)
-      → (setting new ≡ setting old) × Achieves old new (Receiving room)
+      → TakesResult old new local rom (map Word.Reg registers)
+      → (setting new ≡ setting old) × Achieves old new (Receiving rom)
   takes_result None _ sets = takes_words sets
-  takes_result (Some room) is_room (own, is_own, inl (start, at_home, same)) =
+  takes_result (Some rom) is_rom (own, is_own, inl (start, at_home, same)) =
       let is_same : own ≡ home = cc only (is_own, is_home) in
       let there : home.source ≡ Source.Memory start = rw is_same at at_home in
-      takes_in_place room (there ∙ ap Source.Memory (is_room room start refl there)) same
-  takes_result (Some room) _ (own, is_own, inr (is_apart, sets)) =
+      takes_in_place rom (there ∙ ap Source.Memory (is_rom rom start refl there)) same
+  takes_result (Some rom) _ (own, is_own, inr (is_apart, sets)) =
       let is_same : own ≡ home = cc only (is_own, is_home) in
-      takes_from room (rw is_same at is_apart) sets
+      takes_from rom (rw is_same at is_apart) sets
 
 pub keeps_setting :
-    (old new : Lowering) (local : ℕ) (room : prelude-Option Addr) (words : List Word)
-    → TakesResult old new local room words
+    (old new : Lowering) (local : ℕ) (rom : prelude-Option Addr) (words : List Word)
+    → TakesResult old new local rom words
     → setting new ≡ setting old
 keeps_setting _ _ _ None _ (_, _, _, _, _, sets) = sets.2
 keeps_setting _ _ _ (Some _) _ (_, _, inl (_, _, same)) = ap setting same

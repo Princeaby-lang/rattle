@@ -400,7 +400,7 @@ mod Submodule where
   pub from mathlib.Algebra.Module.Submodule.Defs.Submodule use zero-mem
   pub from mathlib.LinearAlgebra.Quotient.Defs.Submodule use has_quotient
 
-mod Root where
+mod Rot where
   pub mod TensorProduct where
     pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct use tmul, smul-tmul
     pub from mathlib.LinearAlgebra.TensorProduct.Basic.TensorProduct use ext'
@@ -434,8 +434,8 @@ pub mod Algebra where
               let m = minpoly K x in
               let p = Polynomial.map (algebra_map K B.carrier) m in
               let d = Polynomial.derivative· m in
-              -- each f sends x to a root of p
-              let root : (f : L →ₐ⟨ K ⟩ B.carrier) → Polynomial.eval (⟦ f ⟧ x) p ≡ 𝟘 = λ f.
+              -- each f sends x to a rot of p
+              let rot : (f : L →ₐ⟨ K ⟩ B.carrier) → Polynomial.eval (⟦ f ⟧ x) p ≡ 𝟘 = λ f.
                 Polynomial.eval-map-algebra_map m _
                 ∙ Polynomial.aeval-AlgHom_apply f x m
                 ∙ ap ⟦ f ⟧ (minpoly-aeval K x)
@@ -448,10 +448,10 @@ pub mod Algebra where
                           ⦃ntS = mathlib.Algebra.Field.Defs.DivisionRing-to_nontrivial⦄
                           (IsSeparable.is_separable K x) (minpoly-aeval K x))))).0
                   (sym (
-                    sym (root f₁)
+                    sym (rot f₁)
                     ∙ ap (λ y. Polynomial.eval y p) (sym (add-sub_cancel (⟦ f₂ ⟧ x) _))
                     ∙ Polynomial.eval-add_of_sq-eq-zero p _ s hs
-                    ∙ ap₂ (λ u v. u + v * s) (root f₂)
+                    ∙ ap₂ (λ u v. u + v * s) (rot f₂)
                         (ap (Polynomial.eval _) (Polynomial.derivative-map m _)
                           ∙ Polynomial.eval-map-algebra_map d _
                           ∙ Polynomial.aeval-AlgHom_apply f₂ x d)
@@ -523,7 +523,7 @@ pub mod Algebra where
                 ∙ ap ⟦ Algebra.TensorProduct.rid K A A ⟧ (
                     Algebra.TensorProduct.congr_apply _ _ _
                     ∙ Algebra.TensorProduct.map-tmul _ _ r _
-                    ∙ ap₂ (Root.TensorProduct.tmul K)
+                    ∙ ap₂ (Rot.TensorProduct.tmul K)
                         (AlgEquiv.to_alg_hom_apply _ r ∙ fun_ext⁻ AlgEquiv.coe_refl r)
                         (AlgEquiv.to_alg_hom_apply _ _ ∙ AlgEquiv.symm_apply_apply e s'))
                 ∙ Algebra.TensorProduct.rid-tmul A s' r
@@ -537,11 +537,11 @@ pub mod Algebra where
           key :
               let instance i = SMulCommClass.symm A A (A ⧸ m) in
               LinearMap.comp (AlgHom.to_linear_map (of_id A (A ⧸ m))) (AlgEquiv.to_linear_map e')
-              ≡ Root.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip (
+              ≡ Rot.TensorProduct.AlgebraTensorModule.lift (LinearMap.flip (
                   LinearMap.restrict_scalars K
                     (LinearMap.flip (AlgHom.to_linear_map (lsmul A A (A ⧸ m))))))
           key = Injective.unfold (LinearMap.restrict_scalars-Injective K) _ _ (
-              Root.TensorProduct.ext' λ r s.
+              Rot.TensorProduct.ext' λ r s.
                 LinearMap.restrict_scalars_apply K _ _
                 ∙ LinearMap.comp_apply _ _ _
                 ∙ AlgHom.to_linear_map_apply _ _
@@ -551,7 +551,7 @@ pub mod Algebra where
                     (AlgEquiv.apply_symm_apply e s) (kp r _)
                 ∙ sym (
                     LinearMap.restrict_scalars_apply K _ _
-                    ∙ Root.TensorProduct.AlgebraTensorModule.lift-tmul _ r s
+                    ∙ Rot.TensorProduct.AlgebraTensorModule.lift-tmul _ r s
                     ∙ LinearMap.flip_apply _ s r
                     ∙ LinearMap.congr_fun (LinearMap.restrict_scalars_apply K _ s) r
                     ∙ LinearMap.flip_apply _ r s
@@ -706,7 +706,7 @@ pub mod Algebra where
         z r =
             ap (λ a. 𝟙 {α = L} ⊗ₜ⟨ K ⟩ a - a ⊗ₜ⟨ K ⟩ 𝟙 {α = L}) (algebra_map-eq-smul-one r)
             ∙ ap (λ t. 𝟙 {α = L} ⊗ₜ⟨ K ⟩ (r • 𝟙 {α = L}) - t)
-                (Root.TensorProduct.smul-tmul {R = K} r (𝟙 {α = L}) (𝟙 {α = L}))
+                (Rot.TensorProduct.smul-tmul {R = K} r (𝟙 {α = L}) (𝟙 {α = L}))
             ∙ sub_self _
 
         H : (x : L) → 𝟙 ⊗ₜ⟨ K ⟩ x ≡ x ⊗ₜ⟨ K ⟩ 𝟙

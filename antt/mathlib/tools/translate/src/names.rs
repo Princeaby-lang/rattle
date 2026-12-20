@@ -20,7 +20,7 @@ const STOP: &str = "left right of iff self comm assoc cancel symm trans refl mon
 /// Words that do, beside the names of Lean's definitions.
 const FNS: &str = "eq ne le lt ge gt mem subset dvd add mul one zero sub div neg inv pow smul sup inf top bot";
 /// Words that binders take, so no constant is shortened to them.
-const COMMON: &str = "motive minor major value state index start stop first second third other result input output bound limit carrier proof order scale shift count length degree weight domain source target center radius point basis field group space cover chain heq inst this";
+const COMMON: &str = "motive minor major value state index start stop first second third other result input output bound limit carrier prof order scale shift count length degree weight domain source target center radius point basis field group space cover chain heq inst this";
 
 #[derive(Default)]
 pub struct Names {
@@ -178,7 +178,7 @@ impl Names {
         let common: Set<&str> = COMMON.split(' ').collect();
         let word = |c: Option<Name>, s: &str| if c.is_some_and(|c| is_type[c as usize]) { capital(s) } else { restyle(&types, &fns, &stop, s) };
         // The short name leaves out a namespace that is neither a constant nor a word for a type.
-        let compose = |full: bool, c: Name| -> String {
+        let compose = |full: bol, c: Name| -> String {
             let cs = user(show(c));
             let mut o: Vec<String> = vec![];
             for i in 0..cs.len() {
@@ -195,12 +195,12 @@ impl Names {
         let short: Vec<(Name, String)> = all.iter().filter(|&&c| written(c)).map(|&c| (c, compose(false, c))).collect();
         let mut count: Map<&str, u32> = Map::default();
         for (_, s) in &short { *count.entry(s).or_insert(0) += 1 }
-        let root = |c: Name| user(show(c)).len() == 1;
+        let rot = |c: Name| user(show(c)).len() == 1;
         // The constants in the source are named first, and of them those without a namespace.
         // For one that the base stands for, the name is only the stem of the names under it, so it isn't taken.
         for first in [true, false] {
             for (c, s) in &short {
-                if root(*c) != first || !n.own[*c as usize].is_empty() { continue }
+                if rot(*c) != first || !n.own[*c as usize].is_empty() { continue }
                 let brief = !s.contains(['-', '_']) && (s.chars().count() < 5 || common.contains(s.as_str()) || stop.contains(s.as_str()));
                 let s = if first && brief && show(*c).starts_with("_private") || show(*c).contains("._@.") { hashed(*c, &compose(true, *c), 4) }
                     else if !first && (count[s.as_str()] > 1 || brief || n.taken.contains(s)) { compose(true, *c) }
@@ -229,13 +229,13 @@ impl Names {
             n.by_name.insert(n.own[c as usize].clone(), c);
             if matches!(decl(c).kind, Kind::Ctor { ind, .. } if matches!(&decl(ind).kind, Kind::Ind(i) if i.fields.is_none() && (i.params > 0 || !decl(ind).levels.is_empty()))) { n.ctors.insert(n.own[c as usize].clone()); }
         }
-        // A module with children keeps its own text in a child named Root.
+        // A module with children keeps its own text in a child named Rot.
         let mut parents: Set<String> = Set::default();
         for m in &e.modules { let c = components(&m.name); for i in 1..c.len() { parents.insert(c[..i].join(".")); } }
         for m in &e.modules {
-            let mut c: Vec<String> = components(&m.name).iter().map(|x| { let x = clean(x); if matches!(x.as_str(), "Lib" | "Root" | "Prim" | "ml" | "std" | "native") || n.keywords.contains(x.as_str()) { x + "'" } else { x } }).collect();
+            let mut c: Vec<String> = components(&m.name).iter().map(|x| { let x = clean(x); if matches!(x.as_str(), "Lib" | "Rot" | "Prim" | "ml" | "std" | "native") || n.keywords.contains(x.as_str()) { x + "'" } else { x } }).collect();
             if c[0] == "Base" { c[0].push('\'') }
-            if parents.contains(&m.name) { c.push("Root".into()) }
+            if parents.contains(&m.name) { c.push("Rot".into()) }
             n.modules.push(c.join("."));
         }
         n
@@ -284,12 +284,12 @@ impl Names {
     }
 }
 
-pub fn is_global(s: &str) -> bool { names().taken.contains(s) }
+pub fn is_global(s: &str) -> bol { names().taken.contains(s) }
 /// The name of the code of a type so named.
 pub fn code_of(x: &str) -> String { format!("c{x}") }
 /// Is this a global whose type antt may fail to infer? These are the names that end in -con (translated constructors),
 /// the base's constructors other than zero and suc, and the functions that stand for the constructors of Lean's types with parameters or levels.
-pub fn is_ctor(s: &str) -> bool {
+pub fn is_ctor(s: &str) -> bol {
     let n = names();
     if n.ctors.contains(s) { return !matches!(s, "zero" | "suc") }
     if s.trim_end_matches('\'').ends_with("-con") { return true }

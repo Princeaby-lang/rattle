@@ -19,22 +19,22 @@ from RattleMirOptimizer.Promote.Parts use arm_for
 from RattlePlans.Checks use
     Checks, Fewer, Inside, IsKept, IsSafe, Outlast, Spares, UseIsSafe, tag_read
 from RattlePlans.Plan use PartId, Plan, Tests, use_in, with_test
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List as Items, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Maybe, none, none as None, some, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub has : ℕ → Items ℕ → Bool
+abbrev pub has : ℕ → Items ℕ → Bol
 has number = any (eqb number)
 
-abbrev pub is_field : Projection → Bool
+abbrev pub is_field : Projection → Bol
 is_field (Projection.Field _ _) = true
 is_field _ = false
 
-abbrev pub pushed_if : {A : Type 0} → Bool → A → Items A → Items A
+abbrev pub pushed_if : {A : Type 0} → Bol → A → Items A → Items A
 pushed_if wanted item items = cond wanted (items ++ [ item ]) items
 
 abbrev pub tests_of : Items Test → Tests
@@ -71,10 +71,10 @@ SparesAll plan id statement =
 abbrev pub IsClearOf : Table → (written : Items ℕ) → PartId → Type 0
 IsClearOf plan written id = (i it : ℕ) → get_elem? written i ≡ Some it → IsOutside plan it id
 
-abbrev pub is_key : (bits : ℕ) → Items ℕ → Bool
+abbrev pub is_key : (bits : ℕ) → Items ℕ → Bol
 is_key bits keys = is_some (find (eqb bits) keys)
 
-abbrev pub Filters : (all keys : Items ℕ) → Bool → (kept : Items ℕ) → Type 0
+abbrev pub Filters : (all keys : Items ℕ) → Bol → (kept : Items ℕ) → Type 0
 Filters variants keys wanted kept =
     (bits : ℕ) → has bits variants ≡ true → is_key bits keys ≡ wanted → has bits kept ≡ true
 
@@ -102,7 +102,7 @@ abbrev pub tag_in : Access → Option Tag
 tag_in (Access.ReadVariant local part) = Some (record { local = local; part = part })
 tag_in _ = None
 
-abbrev pub entered : (root : Option ℕ) → Local → Items Local → Items Local
+abbrev pub entered : (rot : Option ℕ) → Local → Items Local → Items Local
 entered None _ scope = scope
 entered (Some _) pointer scope = pointer ∷ scope
 
@@ -110,7 +110,7 @@ abbrev pub outer_of : Items Local → Items Local
 outer_of [] = []
 outer_of (_ ∷ outer) = outer
 
-abbrev pub left_if : (has_entered : Bool) → Items Local → Items Local
+abbrev pub left_if : (has_entered : Bol) → Items Local → Items Local
 left_if has_entered scope = cond has_entered (outer_of scope) scope
 
 abbrev pub AreKept : Table → Items Local → Type 0
@@ -118,7 +118,7 @@ AreKept plan locals =
     (i local : ℕ) → get_elem? locals i ≡ Some local → IsKept (plan_of plan) (Syntax.copy local)
 
 abbrev pub IsChecked : Table → Body → Type 0
-IsChecked plan body = (goes_on : Bool) × Checks (plan_of plan) [] (λ _ _. false) none body goes_on
+IsChecked plan body = (goes_on : Bol) × Checks (plan_of plan) [] (λ _ _. false) none body goes_on
 
 mod _ (plan : Plan) (scope : Items Local) (tests : Tests) where
   abbrev pub AccessIsSafe : Access → Type 0
@@ -130,14 +130,14 @@ mod _ (plan : Plan) (scope : Items Local) (tests : Tests) where
 
   abbrev pub ArmChecks : (tested : Option ℕ) (taken before after : Items ℕ) → Body → Type 0
   ArmChecks tested taken before after body =
-      (passed : Option Test) × (goes_on : Bool) × IsSole tested taken passed
+      (passed : Option Test) × (goes_on : Bol) × IsSole tested taken passed
       × Checks plan scope (with_test (test_of passed) tests) none body goes_on
       × (after ≡ cond goes_on (before ++ taken) before)
 
   -- The arm for these bits has been checked, and if it goes on then `Then` holds.
   pub record BitsCheck (tested : Option ℕ) (bits : ℕ) (body : Body) (Then : Type 0) : Type 0 where
     pub passed : Option Test
-    pub goes_on : Bool
+    pub goes_on : Bol
     pub passes : Passes plan tested bits passed
     pub checks : Checks plan scope (with_test (test_of passed) tests) none body goes_on
     pub then : goes_on ≡ true → Then

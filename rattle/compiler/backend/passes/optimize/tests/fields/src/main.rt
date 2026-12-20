@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A struct has a layout even if an empty field names a vector with too many lanes to write down.
+//! A struct has a layout even if an empty field names a vector with to many lanes to write down.
 //! The optimizer leaves its storage in memory, and doesn't refuse the function.
 
 use base::{ItemId, Name};
@@ -15,7 +15,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::{count_refused, optimize};
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
@@ -27,13 +27,13 @@ const WIDE: u64 = 2;
 const MAIN: u64 = 3;
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let main = ItemId::from_bits(MAIN);
     for lanes in [16, 1 << 32] {
         let crates = vec![program(lanes)];
         let library = Library::new(&crates, CompilationConfig::default());
-        let refused = count_refused(main, &crates[0], &library, Budget::large(), &pool);
-        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+        let refused = count_refused(main, &crates[0], &library, Budget::large(), &pol);
+        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
         println!("{lanes} lanes: {refused} refused");
         report("before", &crates[0]);
         report("after", &optimized);
@@ -59,7 +59,7 @@ fn report(name: &str, bodies: &Bodies) {
     println!("  {name}: {stores} stored in memory, {run}");
 }
 
-/// Storage that is promoted keeps its room, but nothing is stored there.
+/// Storage that is promoted keeps its rom, but nothing is stored there.
 fn count_stores(body: Body<'_>) -> u32 {
     let mut stores = 0;
     for statement in body {

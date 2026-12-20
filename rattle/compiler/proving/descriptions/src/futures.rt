@@ -7,7 +7,7 @@
 //! and the future's methods together: there is a pick at which each has the contract that its header means.
 //!
 //! An impl's description mentions what its methods return. So those picks are definitions, which any item may cite.
-//! A returned `impl Trait` may show any future, so its crate makes definitions for that one too.
+//! A returned `impl Trait` may show any future, so its crate makes definitions for that one to.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
@@ -46,7 +46,7 @@ const OUTPUT: usize = 1;
 const LONGEST_PATH: usize = 4;
 
 /// Whether an item is a future's type, one of those impls, or a method of one.
-pub fn is_of_future(item: ItemRef<'_>) -> bool {
+pub fn is_of_future(item: ItemRef<'_>) -> bol {
     match item.kind() {
         KindRef::Type(it) => matches!(it.get().origin(), Origin::Coroutine(_)),
         KindRef::Impl(it) => is_impl_of_future(it),
@@ -74,8 +74,8 @@ pub fn async_function_of<'a>(item: ItemRef<'a>) -> Option<FunctionRef<'a>> {
 }
 
 /// Whether a future is that of an `async` block in `outer`, or of a method of it. A function in its body, or in a
-/// module of its name, is under its path too, but has generics of its own.
-fn inherits_generics(future: ItemRef<'_>, outer: ItemRef<'_>) -> bool {
+/// module of its name, is under its path to, but has generics of its own.
+fn inherits_generics(future: ItemRef<'_>, outer: ItemRef<'_>) -> bol {
     let Some(below) = future.path().as_str().strip_prefix(outer.path().as_str()) else {
         return false;
     };
@@ -85,7 +85,7 @@ fn inherits_generics(future: ItemRef<'_>, outer: ItemRef<'_>) -> bool {
     }
 }
 
-fn is_impl_of_future(it: ImplRef<'_>) -> bool {
+fn is_impl_of_future(it: ImplRef<'_>) -> bol {
     match it.get().origin() {
         Origin::Coroutine(_) => {
             it.item().name() == "impl-Future" || it.item().name() == "impl-Drop"
@@ -242,7 +242,7 @@ pub fn taking_lives(
         body = Term::let_in(&name, life_at(index), body);
         index = index.saturating_add(1);
     }
-    let lists = ItemPath::root("std").child("List");
+    let lists = ItemPath::rot("std").child("List");
     let regions = Term::global(&lists, "List").apply(word("Region"));
     (
         Term::pi("these-lives", regions, ty),
@@ -310,7 +310,7 @@ pub fn family_paths(item: ItemRef<'_>) -> Vec<Vec<u32>> {
     paths
 }
 
-fn takes_lifetimes(family: FamilyRef<'_>) -> bool {
+fn takes_lifetimes(family: FamilyRef<'_>) -> bol {
     let it = family.get();
     it.has_type() && it.type_count() == 0 && it.lifetime_count() > 0
 }
@@ -325,7 +325,7 @@ fn add_new(regions: &[Region], all: &mut Vec<Region>) {
 
 fn life_at(index: u64) -> Term {
     call(
-        Term::global(&ItemPath::root("native").child("List"), "get_or"),
+        Term::global(&ItemPath::rot("native").child("List"), "get_or"),
         vec![variable("these-lives"), Term::Number(index), word("static")],
     )
 }
@@ -344,7 +344,7 @@ fn impl_result_of<'a>(item: ItemRef<'a>) -> Option<ItemRef<'a>> {
     }
 }
 
-pub fn has_definitions(item: ItemRef<'_>) -> bool {
+pub fn has_definitions(item: ItemRef<'_>) -> bol {
     impl_result_of(item).is_some()
 }
 
@@ -475,7 +475,7 @@ impl<'a> Values<'a> {
             None => self.draft_other_pick(name, item, &anywhere),
         };
 
-        // A type that a bound fixes may mention them too.
+        // A type that a bound fixes may mention them to.
         for region in &arguments.regions {
             if let Region::Named(lifetime) = region {
                 picked = draft(word("static")).let_in(&format!("{lifetime}-region"), picked);

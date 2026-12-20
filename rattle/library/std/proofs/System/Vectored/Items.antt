@@ -4,8 +4,8 @@
 -- A list's items, as the one run of bytes that a system call loads.
 mod Items {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌
-from Rattle.std.crate.proofs.System.Vectored.Layout use IsItem, word
-from Rattle.std.crate.proofs.System.Vectored.Opening {𝓁} use buffers_at, items_at, later
+from Rattle.std.crate.profs.System.Vectored.Layout use IsItem, word
+from Rattle.std.crate.profs.System.Vectored.Opening {𝓁} use buffers_at, items_at, later
 from Rattle.std.specs.System.Vectored use listed_start, two_words
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
@@ -24,11 +24,11 @@ from RattleSep.Operations.BufferLists {𝓁} use list_held, reads_size, same_lis
 from RattleSep.Places.Padding {𝓁} use
     Halves, any_smaller, common_share, pick_share, share_of_same, share_then
 from RattleSep.Places.Runs {𝓁} use each_append, each_cut, each_join, each_split, offset_twice
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assuming, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleSpecs.SystemCalls use IsList, list_at
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
@@ -109,10 +109,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           some_share (λ r. bytes_at r p (type_size c) z.0) (points c q p v)
   unfolding points
   place_bytes c q p v = for_each λ bytes. for_each λ it.
-      choosing _ (bytes, it)
+      chosing _ (bytes, it)
         (any_smaller (bytes_halve p (type_size c) bytes) q
           ⨾ alone
-          ⨾ share_then _ _ emp (points c q p v) (first _ ⨾ choosing _ bytes (give it)))
+          ⨾ share_then _ _ emp (points c q p v) (first _ ⨾ chosing _ bytes (give it)))
 
   one_more :
       {c : Concrete} {p : Pointer} (start : Pointer) (size : ℕ) (rest : List Buffer)
@@ -143,15 +143,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   at_some_share : (c : Concrete)
       → IsItem c
-      → (rooms : List ℕ) (starts : ℕ → Pointer) (shares : ℕ → Share) (p : Pointer)
-      → let buffers = buffers_at starts rooms in
+      → (roms : List ℕ) (starts : ℕ → Pointer) (shares : ℕ → Share) (p : Pointer)
+      → let buffers = buffers_at starts roms in
         items_at c shares p buffers
         ⊢ exists λ (z : (bytes : Bytes) × IsList S.declarations.target buffers bytes).
           some_share (list_bytes p buffers z.0) (items_at c shares p buffers)
   unfolding bytes_at
   at_some_share _ _ [] _ _ p =
       let bytes : Bytes = λ _. uninit in
-      choosing _ (bytes, tt)
+      chosing _ (bytes, tt)
         (any_smaller (bytes_halve p 0 bytes) whole
           ⨾ along {x = 0} {y = 2 * word * 0} (λ n. some_share (λ q. bytes_at q p n bytes) emp)
               omega)
@@ -169,7 +169,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (omega only (is_item.size front.1.place.has_layout))
         ∙ one_more_item (2 * word) (length buffers)
     exact [ "item", "rest" ] (
-        choosing _ (bytes, one_more (starts 0) size buffers front.0 rear.0 is_item front.1 rear.1)
+        chosing _ (bytes, one_more (starts 0) size buffers front.0 rear.0 is_item front.1 rear.1)
           (common_share _ _ _ _
             ⨾ share_of_same _ (λ q. bytes_at q p (type_size c + more) bytes) _
                 (λ q. side_by_side q p (type_size c) more front.0 rear.0)
@@ -181,13 +181,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub as_bytes : (c : Concrete)
       → IsItem c
-      → (rooms : List ℕ) (starts : ℕ → Pointer) (shares : ℕ → Share) (p : Pointer)
-      → let buffers = buffers_at starts rooms in
+      → (roms : List ℕ) (starts : ℕ → Pointer) (shares : ℕ → Share) (p : Pointer)
+      → let buffers = buffers_at starts roms in
         items_at c shares p buffers
         ⊢ exists λ (z : Share × ((bytes : Bytes) × IsList S.declarations.target buffers bytes)).
           out_of
             (list_held z.0 (list_at S.declarations.target p (length buffers)) z.1.0)
             (items_at c shares p buffers)
-  as_bytes c is_item rooms starts shares p =
-      at_some_share c is_item rooms starts shares p
-      ⨾ for_each λ z. pick_share _ _ ⨾ for_each λ q. choosing _ (q, z) itself
+  as_bytes c is_item roms starts shares p =
+      at_some_share c is_item roms starts shares p
+      ⨾ for_each λ z. pick_share _ _ ⨾ for_each λ q. chosing _ (q, z) itself

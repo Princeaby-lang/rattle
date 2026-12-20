@@ -21,9 +21,9 @@ from RattleOwnership.Tokens use Token, entire, halved, with_atom
 from RattleOwnership.Values use Represents, int_type
 from RattleOwnership.Word use fseen, fword_keeping
 from RattleTriples.Obligations use Obligation
-from RattleTriples.State.Book use obligation
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from RattleTriples.State.Bok use obligation
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 
@@ -49,7 +49,7 @@ debt_of s = obligation s.promised (record {
   sole = some s.promised;
 })
 
-abbrev pub fpromise {𝓁} : Signal → (is_awaited : Bool) → Formula {𝓁}
+abbrev pub fpromise {𝓁} : Signal → (is_awaited : Bol) → Formula {𝓁}
 fpromise s = fpromised s.level (debt_of s)
 
 abbrev pub fwake {𝓁} : Signal → View → Formula {𝓁}
@@ -77,16 +77,16 @@ mod _ ⦃D : Declarations⦄ (s : Signal) (g : SignalNames) where
   Holds n = Represents (int_type u32) s.flag (a_u32 n)
 
   -- Until someone reads the flag, its promise can be withdrawn.
-  abbrev pub fstage {𝓁} : (is_awaited : Bool) → Formula {𝓁}
+  abbrev pub fstage {𝓁} : (is_awaited : Bol) → Formula {𝓁}
   fstage false = fvariable g.stage (half whole) (number 0)
   fstage true = fsome Share λ q. fvariable g.stage q (number 1)
 
   mod _ {𝓁} (P : Formula {𝓁}) where
     abbrev pub fflag : List Message → Formula {𝓁}
-    fflag [ unset ] = fgiven (Holds 0 unset.bytes) (fsome Bool λ b. fpromise s b ⋆ fstage b)
+    fflag [ unset ] = fgiven (Holds 0 unset.bytes) (fsome Bol λ b. fpromise s b ⋆ fstage b)
     fflag [ latest, unset ] = fgiven (Holds 0 unset.bytes × Holds 1 latest.bytes) (
         fwake s (eqb latest.access)
-        ⋆ fsome Bool fstage
+        ⋆ fsome Bol fstage
         ⋆ fright g.setter
         ⋆ feither (fat latest.view (P ⋆ falive (half_of g.atom))) (fright g.taker))
     fflag _ = ffalse

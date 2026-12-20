@@ -9,7 +9,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, emp, exists₁, ◌∗◌,
 from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use Share
 from RattleContracts.Objects {𝓁} use dyn_parts, with_tag
-from RattleContracts.Proofs.Dyn {𝓁} use
+from RattleContracts.Profs.Dyn {𝓁} use
     IsDynPointer, close_object, open_object, table_of, table_twice, with_listed
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, ptr
@@ -25,15 +25,15 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Objects {𝓁} use DynPointer, Pointing, Words, by_mut, fobject, ftable, shared_mut
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, along, assoc', choosing₁, comm, drop_emp, first, for_each₁, forget, itself, mono, same,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, along, assoc', chosing₁, comm, drop_emp, first, for_each₁, forget, itself, mono, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Niches {𝓁} use niche_of_readable, niche_place
 from RattleTypes.Builtin.Shared {𝓁} use readable
@@ -53,12 +53,12 @@ from RattleTyping.Holders.Reference {𝓁} use
 from RattleTyping.Holders.Shell {𝓁} use leaf_form, shares_nothing
 from RattleTyping.Loans {𝓁} use Atoms, IsPresent, IsUnguarded, Loans, without_ended
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Holder {𝓁} use
+from RattleTyping.Profs.Holder {𝓁} use
     holding_as, holding_full, holding_in, holding_rejoin, holding_returns, holding_settle,
     holding_share, holding_split, holding_tidy, holding_weaken, state_at
 from RattleTyping.Rules.Lending.Pins {𝓁} use pin_mut_borrows
 from RattleTyping.Values {𝓁} use Later, Scope, ends_as, ends_as_under, model_under, valued
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
@@ -67,14 +67,14 @@ pub record DynReference : Type (𝓁 + 1) where
   pub id : ℕ
   pub lifetime : Lifetime
   pub object : Name
-  pub is_pinned : Bool
+  pub is_pinned : Bol
 
 abbrev pub dyn_name : DynReference → Name
 dyn_name d = DynPointer d.concrete d.id d.lifetime d.object
 
 -- The same kind of pointer, with this lifetime and `dyn`.
 abbrev pub like_pointer :
-    (is_pinned : Bool) (pointer : Name) → Lifetime → (object : Name) → DynReference
+    (is_pinned : Bol) (pointer : Name) → Lifetime → (object : Name) → DynReference
 like_pointer is_pinned P κ K = record {
   concrete = concrete_of P;
   id = elim P [ item _ id _ ↦ id | _ ↦ 0 ];
@@ -83,14 +83,14 @@ like_pointer is_pinned P κ K = record {
   is_pinned = is_pinned;
 }
 
-abbrev pub Unique : (is_pinned : Bool) → Lifetime → Name → Name
+abbrev pub Unique : (is_pinned : Bol) → Lifetime → Name → Name
 Unique is_pinned κ T = cond is_pinned (PinMut κ T) (Mut κ T)
 
 -- This computes to `by_pin` or `by_mut`.
-abbrev pub by_unique : (is_pinned : Bool) → Pointing
+abbrev pub by_unique : (is_pinned : Bol) → Pointing
 by_unique is_pinned = record by_mut { owned = λ κ T m p. fown (Unique is_pinned κ T) m (ptr p) }
 
-abbrev pub as_unique : ⦃D : Declarations⦄ (is_pinned : Bool) → Lifetime → Name → Pointer → Borrowing
+abbrev pub as_unique : ⦃D : Declarations⦄ (is_pinned : Bol) → Lifetime → Name → Pointer → Borrowing
 as_unique is_pinned κ T p = record (as_mut κ T (ptr p)) {
   name = Unique is_pinned κ T;
   referent = cond is_pinned (pinned_cell T p) (in_memory T p);
@@ -120,17 +120,17 @@ mod _ ⦃D : Declarations⦄ (d : DynReference) where
   }
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
-  pub record IsUniqueDyn (id : ℕ) (is_pinned : Bool) : Type (𝓁 + 1) where
+  pub record IsUniqueDyn (id : ℕ) (is_pinned : Bol) : Type (𝓁 + 1) where
     pub pointer : IsDynPointer id (by_unique is_pinned)
     pub pins : is_pinned ≡ true → HasPin
 
-  pub unique_borrows : (is_pinned : Bool)
+  pub unique_borrows : (is_pinned : Bol)
       → (is_pinned ≡ true → HasPin)
       → (κ : Lifetime) (T : Name) (p : Pointer) → Borrows (as_unique is_pinned κ T p)
   unique_borrows true pins κ T p = pin_mut_borrows ⦃P = pins refl⦄ κ T p
   unique_borrows false _ κ T p = mut_borrows κ T (ptr p)
 
-  pub whole_referent : {ϝ : Lifetime} (is_pinned : Bool) (T : Name) (p : Pointer)
+  pub whole_referent : {ϝ : Lifetime} (is_pinned : Bol) (T : Name) (p : Pointer)
       → Holder ϝ (leaf_form (cond is_pinned (pinned_cell T p) (in_memory T p)))
   whole_referent true T p = whole_pinned T p
   whole_referent false T p = whole_place T p
@@ -144,7 +144,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
         (record {
           can_share = λ _. shares_nothing ftrue;
           content_is = λ _ _. refl;
-          take_apart = λ m. choosing _ (tt, m, refl) add_emp;
+          take_apart = λ m. chosing _ (tt, m, refl) add_emp;
           put_together = λ _ _. drop_emp;
           emptied_together = λ _. forget;
           lent_together = λ _ _ _ _ _. entailed (mono itself (second _));
@@ -164,9 +164,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
                 shortens = λ α β. fractured_included α β Φ;
               };
           content_is = λ _ _. refl;
-          take_apart = λ m. for_each λ r. choosing _ (r, m, refl) itself;
-          put_together = λ r _. choosing _ r itself;
-          emptied_together = λ r. first _ ⨾ points_room c p r;
+          take_apart = λ m. for_each λ r. chosing _ (r, m, refl) itself;
+          put_together = λ r _. chosing _ r itself;
+          emptied_together = λ r. first _ ⨾ points_rom c p r;
           lent_together = λ r m α σ lasts. by do
             begin [ "bytes", "object", "alive" ]
             w ← obtain "object" itself
@@ -175,7 +175,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
             is_place ← learn [ "niche" ] (niche_place c α p)
             update [ "bytes", "object" ] [ "shared" ] (
                 entailed (
-                  choosing _ (w.address, w.table)
+                  chosing _ (w.address, w.table)
                     (mono (along (readable c α p) (sym w.are)) itself))
                 ▸ pack_shared emp owns.pointer.defines c (dyn_parts (dyn_name d)) α m p is_place)
             finish [ "shared", "niche", "alive" ] (assoc' _ _ _);
@@ -200,12 +200,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
         let state : (object_form d r).State = (w, z.tag, λ _. z.inner)
         have [] [ "same" ] (observed_always {P = λ _. m ≡ pair z.tag z.inner} λ _. sym z.is)
         exact [ "object", "same" ] (
-            choosing _ state (
+            chosing _ state (
               mono
-                (choosing₁ _ (T, tt)
+                (chosing₁ _ (T, tt)
                   (mono itself (
                     for_each λ listed.
-                      choosing _ listed
+                      chosing _ listed
                         (holding_full (hidden_holder T w.address) E scope L z.inner free))))
                 itself))
 
@@ -221,7 +221,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
             close_object owns.pointer d.concrete d.lifetime d.object (pair tag m) T (with_tag tag m)
               w.address w.table
             ⨾ along (own (dyn_name d) (pair tag m)) w.are)
-        exact [ "object", "same" ] (choosing _ (pair tag m) itself)
+        exact [ "object", "same" ] (chosing _ (pair tag m) itself)
 
       object_share :
           (E : Atoms) (σ : Token) (scope : Scope) (L : Loans) (z : (object_form d r).State)
@@ -251,24 +251,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
             (holding_share (hidden_holder T.0 w.address) E inner L σ v α may_inside)
         have [ "table", "thin" ] [ "object" ] (
             with_listed T.0 d.object tag w.table (holding (hidden_form d T.0 w.address) E inner L v)
-            ⨾ choosing₁ _ T itself
+            ⨾ chosing₁ _ T itself
             ⨾ same (mean (form.apart E scope L (w, tag, v)))
             ⨾ state_at form.value (form.apart E scope L) (w, tag, v))
         m ← obtain "lent" itself
         have [ "lent" ] [ "lent", "same" ] (mono itself (ends_as_under (pair tag) v λ _. m))
         have [ "copy", "lent" ] [ "lent" ] (
-            choosing _ w
-              (choosing₁ _ (T.0, with_tag tag m) (with_listed T.0 d.object tag w.table _))
+            chosing _ w
+              (chosing₁ _ (T.0, with_tag tag m) (with_listed T.0 d.object tag w.table _))
             ⨾ same (mean ((object_cell d r).lent α (pair tag m))))
-        finish [ "object", "lent", "same" ] (mono itself (choosing _ (pair tag m) itself))
+        finish [ "object", "lent", "same" ] (mono itself (chosing _ (pair tag m) itself))
 
       pub hiding : Holder ϝ (object_form d r)
       hiding = record {
         discard = λ _. forget;
-        weaken = λ E F scope L K z fits. for_each₁ λ T. choosing₁ _ T (
+        weaken = λ E F scope L K z fits. for_each₁ λ T. chosing₁ _ T (
             mono itself (
               for_each λ listed.
-                choosing _ listed
+                chosing _ listed
                   (holding_weaken (hidden_holder T.0 z.0.address) E scope L F K z.2 fits)));
         split = λ E _ scope L m _ free _. entailed (object_split E scope L m free);
         rejoin = λ E σ scope L z in_use free. by do
@@ -289,7 +289,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
           update [ "thin" ] [ "thin" ]
               (holding_tidy (hidden_holder T.0 z.0.address) E scope L σ z.2 in_use may)
           finish [ "table", "thin" ] (
-              choosing₁ _ T (mono itself (choosing _ listed itself))
+              chosing₁ _ T (mono itself (chosing _ listed itself))
               ⨾ same (mean (form.apart F scope L z))
               ⨾ state_at form.value (form.apart F scope L) z);
         returns = λ E scope L z intact. for_each₁ λ T.
@@ -307,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
           update [ "thin" ] [ "thin", "model" ]
               (holding_settle (hidden_holder T.0 z.0.address) E scope L σ z.2 in_use settled)
           have [ "table", "thin" ] [ "object" ] (
-              choosing₁ _ T (mono itself (choosing _ listed itself))
+              chosing₁ _ T (mono itself (chosing _ listed itself))
               ⨾ same (mean (form.apart E scope L z))
               ⨾ state_at form.value (form.apart E scope L) z)
           finish [ "object", "model" ] (mono itself (model_under (pair z.1) z.2));
@@ -336,7 +336,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
             observed_mono {P = λ π. v π ≡ pair z.1 (z.2 π)}
               {Q = λ π. v π ≡ pair z.1 (right_of (v π))}
               λ _ e. e ∙ λ i. pair z.1 (right_of (sym e i)))
-        finish [ "table", "thin", "copy" ] (choosing _ (z.0, z.1) (choosing₁ _ T.0 itself))
+        finish [ "table", "thin", "copy" ] (chosing _ (z.0, z.1) (chosing₁ _ T.0 itself))
 
       pub leave_object :
           (E : Atoms) (scope : Scope) (L : Loans) (T : Name) (w : Words d.concrete r) (tag : Model)
@@ -345,6 +345,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (d : DynRefere
             ⊢ holding (object_form d r) E scope L λ π. pair tag (v π)
       leave_object E scope L T w tag v =
           with_listed T d.object tag w.table (holding (hidden_form d T w.address) E scope L v)
-          ⨾ choosing₁ _ (T, tt) itself
+          ⨾ chosing₁ _ (T, tt) itself
           ⨾ same (mean ((object_form d r).apart E scope L (w, tag, v)))
           ⨾ holding_in hiding E scope L (in_parts (w, tag, v))

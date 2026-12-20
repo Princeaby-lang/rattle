@@ -24,13 +24,13 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Atomics use
     atomic_load_operates, atomic_store_operates, compare_exchange_operates, fence_operates,
     fetch_add_operates, fetch_sub_operates, swap_operates
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.FetchLoop use
-    MayGoRound, if_fetching, run_retry_loop
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.FetchLop use
+    MayGoRound, if_fetching, run_retry_lop
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Funnels use funnel_performs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Locked use with_frame
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Moving use move_value_performs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Offsets use
-    distance_operates, offset_operates, prefetch_operates, spin_loop_operates
+    distance_operates, offset_operates, prefetch_operates, spin_lop_operates
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Repeat use repeat_performs
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Routines use
     map_pages_operates, remap_pages_operates, spawn_operates, system_call_operates,
@@ -49,17 +49,17 @@ from RattleDenotation.Expressions use Locals, update
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleFunction.Cache use no_updates
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     BinaryOp, Intrinsic, Local, Mode, Operand, Ordering, Rvalue, Ty, assign, expose_provenance,
     intrinsic, local_types, with_addr, with_exposed_provenance
 from RattleLanguage.Target use has_intrinsic, x86_64
 from RattleLanguage.Value use Value, ptr
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -74,7 +74,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {h : Heap} 
   operates Intrinsic.offset = offset_operates at from poised
   operates Intrinsic.distance = distance_operates at from poised
   operates Intrinsic.prefetch = prefetch_operates at from poised
-  operates Intrinsic.spin_loop = spin_loop_operates at from poised
+  operates Intrinsic.spin_lop = spin_lop_operates at from poised
   operates (Intrinsic.atomic_load order ty) = atomic_load_operates at from poised order ty
   operates (Intrinsic.atomic_store order ty) = atomic_store_operates at from poised order ty
   operates (Intrinsic.swap order ty) = swap_operates at from poised order ty
@@ -258,7 +258,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
               | ptr pointer ↦ λ is_pointer.
                   elim extra as (λ more. Fetches (ptr pointer ∷ value ∷ more)) [
                     | [] ↦
-                        run_retry_loop at aim h s ready operator order ty _ code.fact first second
+                        run_retry_lop at aim h s ready operator order ty _ code.fact first second
                           pointer value is_pointer has_value from code.code.middle code.code.first
                           next (may_go_round _ code.code.rest) (takes_old_value _ code.code.rest)
                     | _ ∷ _ ↦ no_action next
@@ -301,6 +301,6 @@ intrinsic_performs at aim scope from to target Intrinsic.funnel_shr operands cod
 intrinsic_performs at aim scope from to target name operands code _ =
     scalar_performs at aim scope from to target name operands (λ _. refl) code
 
-abbrev pub is_loop : Rvalue → Bool
-is_loop (intrinsic name _) = retries name
-is_loop _ = false
+abbrev pub is_lop : Rvalue → Bol
+is_lop (intrinsic name _) = retries name
+is_lop _ = false

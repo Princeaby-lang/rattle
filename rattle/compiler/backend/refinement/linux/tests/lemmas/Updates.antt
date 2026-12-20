@@ -8,9 +8,9 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Options use is_some, repeat
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Value use Value, int, no_provenance, ptr, uninit
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use exit_group, kinds_named, linux_calls
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use get_or
 from std.Path use refl, ◌≡◌
@@ -21,18 +21,18 @@ call name = get_or (linux_calls name) exit_group
 abbrev pointer : ℕ → Value
 pointer address = ptr (record { address = address; provenance = no_provenance })
 
-a_size_starts_as_the_rooms :
+a_size_starts_as_the_roms :
     map
       (λ size. (call "getsockname").accepts [ size ])
       [ [ 128, 0, 0, 0 ], [ 129, 0, 0, 0 ], [ 128, 0, 0, 1 ], [ 16, 0, 0, 0 ] ]
     ≡ [ true, false, false, false ]
 unfolding call_table
-a_size_starts_as_the_rooms = refl
+a_size_starts_as_the_roms = refl
 
 -- The data is the 16 bytes at 1000.
-abbrev receives : (address_and_size : ℕ × ℕ) → Bool
+abbrev receives : (address_and_size : ℕ × ℕ) → Bol
 receives (address, size) = is_some (
-    (call "recvfrom").footprint (λ _. uninit) (λ _. uninit) [ int u32 (pos 3), pointer 1000,
+    (call "recvfrom").fotprint (λ _. uninit) (λ _. uninit) [ int u32 (pos 3), pointer 1000,
       int u64 (pos 16), int u32 (pos 0), pointer address, pointer size ])
 
 the_data_avoids_the_size :
@@ -42,9 +42,9 @@ unfolding call_table
 the_data_avoids_the_size = refl
 
 -- The entries are the 16 bytes at 1000.
-abbrev polls : (time_limit : ℕ) → Bool
+abbrev polls : (time_limit : ℕ) → Bol
 polls time_limit = is_some (
-    (call "ppoll").footprint (λ _. uninit) (λ _. uninit)
+    (call "ppoll").fotprint (λ _. uninit) (λ _. uninit)
       [ pointer 1000, int u32 (pos 2), pointer time_limit, int u64 (pos 0) ])
 
 the_entries_avoid_the_limit :
@@ -66,7 +66,7 @@ answers_go_in_their_entries :
 unfolding call_table
 answers_go_in_their_entries = refl
 
-abbrev may_fill : String → (result : ℕ) (sizes : List ℕ) → Bool
+abbrev may_fill : String → (result : ℕ) (sizes : List ℕ) → Bol
 may_fill name result sizes = (call name).allows [] (record {
   request = record { name = name; arguments = []; sent = [] };
   received = map (λ size. repeat size 0) sizes;
@@ -104,8 +104,8 @@ a_handle_fits_its_buffer :
 unfolding call_table
 a_handle_fits_its_buffer = refl
 
-abbrev takes : String → List Value → Bool
-takes name operands = is_some ((call name).footprint (λ _. uninit) (λ _. uninit) operands)
+abbrev takes : String → List Value → Bol
+takes name operands = is_some ((call name).fotprint (λ _. uninit) (λ _. uninit) operands)
 
 the_text_follows_the_type :
     map
@@ -136,9 +136,9 @@ the_sets_avoid_the_limit :
 unfolding call_table
 the_sets_avoid_the_limit = refl
 
-abbrev takes_nothing : (name_and_address : String × ℕ) → Bool
+abbrev takes_nothing : (name_and_address : String × ℕ) → Bol
 takes_nothing (name, address) = is_some (
-    (call name).footprint (λ _. uninit) (λ _. uninit)
+    (call name).fotprint (λ _. uninit) (λ _. uninit)
       [ int u32 (pos 3), pointer address, int u64 (pos 0) ])
 
 an_empty_buffer_starts_at_one :

@@ -33,7 +33,7 @@ variable {I : Interface} {κ : Type} (isa : Isa) (h : UserConfig) (K : Kernel I 
 /-- The answer to a request of an instruction, with the new saved registers and memory. -/
 inductive UserAnswer (i : Nat) (r : Regs) : (q : Req) → q.Ans → Regs → Memory Nat → Prop
   | any {bound v : Nat} (within : v ≤ bound) : UserAnswer i r (.any bound) v r s.mem
-  | choice {d : Choice} {b : Bool} (ok : (h.cfg.profile d).admits b) :
+  | choice {d : Choice} {b : Bol} (ok : (h.cfg.profile d).admits b) :
       UserAnswer i r (.choice d) b r s.mem
   | translate {la : U64} {acc : Access} :
       UserAnswer i r (.translate la acc) ((s.space K).translate la acc) r s.mem
@@ -76,21 +76,21 @@ inductive UserStep (i : Nat) : Thread I κ → StepLabel I → Thread I κ → M
       (mode : ThreadMode h (K.hasTiles s.kernel i) r.system) (settled : NothingPending r.hidden) :
       UserStep i (.ready r.user) (.progress i, none)
         (.running r (delayed := false) (isa (h.cfg.cpu j) r .instruction)) s.mem
-  | answer {r r' : Regs} {d : Bool} {q : Req} {k : q.Ans → Prog Regs} {a : q.Ans} {m : Memory Nat}
+  | answer {r r' : Regs} {d : Bol} {q : Req} {k : q.Ans → Prog Regs} {a : q.Ans} {m : Memory Nat}
       (answer : UserAnswer h K s i r q a r' m) :
       UserStep i (.running r d (.ask q k)) (.progress i, none) (.running r' d (k a)) m
   /-- The world answers RDTSC and RDRAND. -/
-  | sample {r : Regs} {d : Bool} {x : SampleSource} {k : x.req.Ans → Prog Regs} (a : x.req.Ans) :
+  | sample {r : Regs} {d : Bol} {x : SampleSource} {k : x.req.Ans → Prog Regs} (a : x.req.Ans) :
       UserStep i (.running r d (.ask (.platform x.req) k))
         (.progress i, some (.sample i x (x.value r a))) (.running r d (k a)) s.mem
   /-- Any translation may fault, as when the kernel has paged the memory out. -/
-  | pageFault {r : Regs} {d : Bool} {la : U64} {acc : Access} {k : Translation → Prog Regs}
+  | pageFault {r : Regs} {d : Bol} {la : U64} {acc : Access} {k : Translation → Prog Regs}
       (cause : PageFaultCause) :
       UserStep i (.running r d (.ask (.translate la acc) k)) (.delay i, none)
         (.running r (delayed := true) (k (.pageFault cause))) s.mem
-  | commit {saved r : Regs} {d : Bool} (user : r.inUserMode) :
+  | commit {saved r : Regs} {d : Bol} (user : r.inUserMode) :
       UserStep i (.running saved d (.ret r)) (.commit i, none) (.ready r.user) s.mem
-  | syscall {saved r : Regs} {d : Bool} (entered : r.inUserMode = false) :
+  | syscall {saved r : Regs} {d : Bol} (entered : r.inUserMode = false) :
       UserStep i (.running saved d (.ret r)) (.commit i, none)
         (.entering K i (syscallContext saved r) .syscall) s.mem
   | fault {r : Regs} {e : Exception} :
@@ -107,11 +107,11 @@ inductive UserStep (i : Nat) : Thread I κ → StepLabel I → Thread I κ → M
 /-! ## In the kernel -/
 
 /-- Plain stores, string stores and `endString` fences. The last piece is not a string store. -/
-def isCopy (pieces : List BufferEntry) : Bool :=
+def isCopy (pieces : List BufferEntry) : Bol :=
   pieces.all (fun e => e.isWrite .plain || e.isWrite .string || e.isFence .endString)
     && !pieces.getLast?.any (·.isWrite .string)
 
-def dropPrefetched (m : Memory Nat) (drops : (thread frame : Nat) → Bool) : Memory Nat :=
+def dropPrefetched (m : Memory Nat) (drops : (thread frame : Nat) → Bol) : Memory Nat :=
   let held := m.prefetched
   { m with
     prefetched := .ofFn fun
@@ -140,18 +140,18 @@ def UserMachine.afterExec (i : Nat) (y : NewImage κ) : UserMachine I κ :=
 /-- The answer to a request of kernel code, with the event shown and the new state. -/
 inductive KernelAnswer (i : Nat) :
     (q : KernelReq I κ) → q.Ans → Option (Event I) → UserMachine I κ → Prop
-  | choose {x : I.Choice} {a : I.Answer x} (allowed : I.allows x a) :
-      KernelAnswer i (.choose x) a none s
+  | chose {x : I.Choice} {a : I.Answer x} (allowed : I.allows x a) :
+      KernelAnswer i (.chose x) a none s
   | getModify {f : κ → κ} :
       KernelAnswer i (.getModify f) s.kernel none { s with kernel := f s.kernel }
-  | scanNonzero {f : (Nat → Bool) → κ → κ} :
+  | scanNonzero {f : (Nat → Bol) → κ → κ} :
       KernelAnswer i (.scanNonzero f) () none { s with kernel := f (s.nonzero i) s.kernel }
   | pinRead {buffer : Buffer} :
       KernelAnswer i (.pinRead buffer) ((s.loc K buffer).map (s.memView i).get) none s
   | pin {buffer : Buffer} : KernelAnswer i (.pin buffer) () none s
-  | pinLoose {buffer : Buffer} (junk : Bytes) :
-      KernelAnswer i (.pinLoose buffer) (s.input i junk [⟨buffer, s.loc K buffer, true⟩]) none s
-  | unpin {kept : Buffer → Bool} : KernelAnswer i (.unpin kept) () none s
+  | pinLose {buffer : Buffer} (junk : Bytes) :
+      KernelAnswer i (.pinLose buffer) (s.input i junk [⟨buffer, s.loc K buffer, true⟩]) none s
+  | unpin {kept : Buffer → Bol} : KernelAnswer i (.unpin kept) () none s
   | peek {buffer : Buffer} : KernelAnswer i (.peek buffer) (s.peek K i buffer, s.kernel) none s
   | load {a : U64} {f : Bits 32 → κ → κ} {v : Bits 32}
       (served : s.Serves h i (.load ((s.loc K (.word32 a .read)).place v)) s.mem) :
@@ -167,19 +167,19 @@ inductive KernelAnswer (i : Nat) :
   | drain (drained : s.mem.drained (.thread i)) : KernelAnswer i .drain () none s
   | drainOther {thread : Nat} (drained : s.drained thread) :
       KernelAnswer i (.drainOther thread) () none s
-  | flushCode {drops : κ → Nat → Nat → Bool} (drained : s.mem.drained (.thread i)) :
+  | flushCode {drops : κ → Nat → Nat → Bol} (drained : s.mem.drained (.thread i)) :
       KernelAnswer i (.flushCode drops) () none
         { s with mem := dropPrefetched s.mem (drops s.kernel) }
-  | wake {ready : κ → Bool} (released : ready s.kernel) :
+  | wake {ready : κ → Bol} (released : ready s.kernel) :
       KernelAnswer i (.block ready) () none s
   /-- The first return to user code drops what was fetched early. -/
   | spawn {notice : Nat → I.Notice} {admit : Nat → κ → Option κ} {child : UserRegs}
-      {hold : Option (κ → Bool)} {j : Nat} {x : κ} (can : s.CanStart admit j x) :
+      {hold : Option (κ → Bol)} {j : Nat} {x : κ} (can : s.CanStart admit j x) :
       KernelAnswer i (.spawn notice admit child hold) true (some (.notice i (notice j)))
         { s.setThread j (.born child hold) with
           kernel := x, mem := s.mem.setPrefetched (.thread j) [] }
   | noSpawn {notice : Nat → I.Notice} {admit : Nat → κ → Option κ} {child : UserRegs}
-      {hold : Option (κ → Bool)} (cannot : admit s.threads.length s.kernel = none) :
+      {hold : Option (κ → Bol)} (cannot : admit s.threads.length s.kernel = none) :
       KernelAnswer i (.spawn notice admit child hold) false none s
   /-- The copy has anything in bytes that a call may be writing. -/
   | fork {child : ForkChild I κ} {j : Nat} {x : κ} (junk : Bytes) (inModel : child.inModel)
@@ -198,10 +198,10 @@ inductive KernelAnswer (i : Nat) :
   | notify {what : I.Notice} : KernelAnswer i (.notify what) () (some (.notice i what)) s
   | send {q : I.Request} {f : κ → κ} :
       KernelAnswer i (.send q f) () (some (.request i q)) { s with kernel := f s.kernel }
-  | receive {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bool} {a : I.Reply q}
+  | receive {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bol} {a : I.Reply q}
       {x : κ} (admitted : admit a s.kernel = some x) :
       KernelAnswer i (.receive q admit ready) (some a) (some (.reply i q a)) { s with kernel := x }
-  | noReply {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bool}
+  | noReply {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bol}
       (released : ready s.kernel) : KernelAnswer i (.receive q admit ready) none none s
 
 /-- Buffer the pieces. A device may have written them (direct I/O), which is code changed by
@@ -211,7 +211,7 @@ def enqueueAll (m : Memory Nat) (i : Agent Nat) (pieces : List BufferEntry) : Me
 
 /-- Both stores are to bytes of `loc` that thread `i` has pinned, and leave the same values, but
 that `parts` may leave out contested bytes. -/
-def UserMachine.copyingTo (i : Nat) (loc : Loc) (whole parts : Bytes) : Bool :=
+def UserMachine.copyingTo (i : Nat) (loc : Loc) (whole parts : Bytes) : Bol :=
   let held := (s.threads.get i).pinnedForWrite
   (whole.loc ++ parts.loc).all fun a =>
     let old := (s.memView i).get a
@@ -264,7 +264,7 @@ inductive Step : StepLabel I → UserMachine I κ → Prop
           s.threads.map (Thread.contest (hit.filter (K.effectOf s.kernel a).writes.loc.contains))
         kernel := x
         mem := s.mem.land (noticed := false) (K.effectOf s.kernel a).writes }
-  /-- Thread `j` may write a byte under a loose pin of thread `i`. -/
+  /-- Thread `j` may write a byte under a lose pin of thread `i`. -/
   | contest {i j : Nat} (a : PAddr) (other : i ≠ j)
       (race : (s.threads.get i).pinned.any (s.contests K j a)) :
       Step (.background, none) (s.setThread i ((s.threads.get i).contest [a]))
@@ -277,7 +277,7 @@ inductive Step : StepLabel I → UserMachine I κ → Prop
       Step (.background, none) { s with mem := m }
   /-- The processor of a thread fetches code early, and may run it after memory has changed. -/
   | prefetch (i : Nat) (la : Nat) {a : PAddr} (allowed : h.cfg.profile.allows .staleCode)
-      (code : ((s.seenBy K i).space K).lookup .execute la = some a) :
+      (code : ((s.seenBy K i).space K).lokup .execute la = some a) :
       Step (.background, none) { s with mem := s.mem.addPrefetched (.thread i) a }
   /-- A thread drops the code fetched early, as when it moves to another processor. -/
   | forget (i : Nat) :

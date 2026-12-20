@@ -11,7 +11,7 @@ use crate::Error;
 use crate::section::{Site, Sizes};
 use limits::{CHEAP_STEPS_PER_TASK, MAX_SHARDS};
 use object::{Declaration, Symbol};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 
 #[derive(Clone, Copy)]
@@ -47,12 +47,12 @@ impl<'a> Table<'a> {
     ghost { from Rattle.link.specs.Internal.Table use AreFilled, IsFilled, Tabulates, find_in };
 
     #[partial]
-    pub fn new(items: &[Placed<'a>], sizes: &Sizes, pool: &Pool) -> Result<Self, Error>
+    pub fn new(items: &[Placed<'a>], sizes: &Sizes, pol: &Pol) -> Result<Self, Error>
         requires { IsMeasureOf sizes.now items.now }
         ensures { Tabulates sizes.now (definitions_in items.now) result }
     {
-        let count = shard_count(items.len(), pool.threads());
-        let shards = pool.map(
+        let count = shard_count(items.len(), pol.threads());
+        let shards = pol.map(
             numbers(count).as_slice(),
             |shard: &usize| -> Shard<'a>
                 requires count { IsCount count.now }

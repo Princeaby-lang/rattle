@@ -18,7 +18,7 @@ def Tlb.changeHost (t : Tlb) (r : Paging) (v : TlbOp) : Tlb :=
   | _, some _ => t
   | _, none => t.change r v
 
-def TlbFlush.dropsHost (f : TlbFlush) (r : Paging) (w : Walk) : Bool :=
+def TlbFlush.dropsHost (f : TlbFlush) (r : Paging) (w : Walk) : Bol :=
   (Tlb.changeHost [w] r (.flush f)).isEmpty
 
 structure Mmu where
@@ -26,14 +26,14 @@ structure Mmu where
   guestTlb : GuestTlb
 
 namespace Mmu
-variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (m : Mmu)
+variable (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (m : Mmu)
 
 def empty : Mmu := ⟨[], .empty⟩
 
 def change (v : TlbOp) : Mmu := ⟨m.tlb.changeHost r v, m.guestTlb.change r v⟩
 
 /-- Nothing that `f` names is held. -/
-def spared (f : TlbFlush) : Bool :=
+def spared (f : TlbFlush) : Bol :=
   !m.tlb.any (f.dropsHost r)
     && m.guestTlb.linear.all (fun x => !x.1.drops x.2 r (.flush f))
     && m.guestTlb.nested.all fun w => !w.droppedBy (.flush f)
@@ -57,11 +57,11 @@ def sweep (f : TlbFlush) : Mmu :=
 def stale : Mmu :=
   ⟨m.tlb.filter (·.stale), { GuestTlb.empty with linear := m.guestTlb.linear.filter (·.2.stale) }⟩
 
-inductive Translate : Lookup → Option MemEvent → Translation → Mmu → Prop
+inductive Translate : Lokup → Option MemEvent → Translation → Mmu → Prop
   | host {la : Bits 64} {acc : Access} {e : Option MemEvent} {a : Translation} {t : Tlb}
       (answer : Tlb.Translate p cpu isRam r la acc m.tlb e a t) (outside : r.inGuest = false) :
       Translate (.linear la acc) e a { m with tlb := t }
-  | guest {q : Lookup} {e : Option MemEvent} {a : Translation} {g : GuestTlb}
+  | guest {q : Lokup} {e : Option MemEvent} {a : Translation} {g : GuestTlb}
       (answer : GuestTlb.Translate p cpu isRam r m.guestTlb q e a g)
       (inside : r.inGuest || q.linear?.isNone) : Translate q e a { m with guestTlb := g }
 
@@ -72,11 +72,11 @@ inductive Fill (e : MemEvent) : Mmu → Prop
       Fill e { m with guestTlb := g }
 
 /-- Dirty flags set while a write waits for its translation, in the second table if `nested`. -/
-inductive SetDirty : Lookup → (nested : Bool) → MemEvent → Mmu → Prop
+inductive SetDirty : Lokup → (nested : Bol) → MemEvent → Mmu → Prop
   | host {la : Bits 64} {acc : Access} {e : MemEvent} {t : Tlb}
       (marked : Tlb.SetDirty p cpu r la acc m.tlb e t) (outside : r.inGuest = false) :
       SetDirty (.linear la acc) false e { m with tlb := t }
-  | guest {q : Lookup} {nested : Bool} {e : MemEvent} {g : GuestTlb}
+  | guest {q : Lokup} {nested : Bol} {e : MemEvent} {g : GuestTlb}
       (marked : GuestTlb.SetDirty p cpu r m.guestTlb q nested e g) (inside : r.inGuest) :
       SetDirty q nested e { m with guestTlb := g }
 
@@ -88,11 +88,11 @@ inductive Evict : Mmu → Prop
   | nested (k : Nat) (held : k < m.guestTlb.nested.length) :
       Evict { m with guestTlb.nested := m.guestTlb.nested.eraseIdx k }
 
-def executable (a : PAddr) : Bool :=
+def executable (a : PAddr) : Bol :=
   if r.inGuest then m.guestTlb.executable isRam r a else m.tlb.executable isRam r a
 
 /-- Under `patchUndefined` only serializing makes another's code safe to run. SDM 3A 11.1.3. -/
-def mayHoldCode (a : PAddr) : Bool :=
+def mayHoldCode (a : PAddr) : Bol :=
   (p.allows .patchUndefined && isRam a) || m.executable isRam r a
 
 def entries (la : Bits 64) (acc : Access) : List (PAddr × PageLevel) :=

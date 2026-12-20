@@ -8,7 +8,7 @@
 -- ## Main declarations
 --
 -- * `Finset.has_sdiff`: Defines the set difference `s ∖ t` for finsets `s` and `t`.
--- * `Finset.generalized_boolean_algebra`: Finsets almost have a Boolean algebra structure
+-- * `Finset.generalized_bolean_algebra`: Finsets almost have a Bolean algebra structure
 --
 -- ## Tags
 --
@@ -31,13 +31,13 @@ from mathlib.Data.Set.Defs use Set-has_membership, Set-has_sdiff, set_of
 from mathlib.Data.Set.Operations use InjOn
 use mathlib.Data.Set.Operations.InjOn
 from mathlib.Instances.Parts.Order use basics, lattices
-from mathlib.Order.BooleanAlgebra.Basic use
-    GeneralizedBooleanAlgebra-to_generalized_coheyting_algebra, inf-sdiff_assoc,
+from mathlib.Order.BoleanAlgebra.Basic use
+    GeneralizedBoleanAlgebra-to_generalized_coheyting_algebra, inf-sdiff_assoc,
     inf-sdiff_left_comm, inf-sdiff_self_left, le-sdiff, sdiff-eq-sdiff_iff_inf-eq-inf,
     sdiff-eq_left, sdiff-inf_right_comm, sdiff-le-sdiff_iff_le, sdiff-sdiff-eq-sdiff-sup,
     sdiff-sdiff-eq_self, sdiff-sdiff_left', sdiff-sdiff_right_self, sdiff-sup,
     sup-eq-sdiff-sup-sdiff-sup-inf, sup-sdiff-inf
-from mathlib.Order.BooleanAlgebra.Defs use GeneralizedBooleanAlgebra
+from mathlib.Order.BoleanAlgebra.Defs use GeneralizedBoleanAlgebra
 from mathlib.Order.BoundedOrder.Basic use OrderBot-to_bot, bot_unique
 from mathlib.Order.Defs.Lattice use Lattice-inf, SemilatticeInf-to_min
 from mathlib.Order.Defs.PartialOrder use le_refl
@@ -85,9 +85,9 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use ext
   pub from mathlib.Data.Set.Operations.Set use mem-of_pred-eq, mem-sdiff
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Heyting.Basic use sdiff_self, sdiff_idem
-  pub from mathlib.Order.BooleanAlgebra.Basic use sdiff-sdiff_left', sdiff-sdiff-eq_self
+  pub from mathlib.Order.BoleanAlgebra.Basic use sdiff-sdiff_left', sdiff-sdiff-eq_self
 
 pub mod Finset where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ where
@@ -119,8 +119,8 @@ pub mod Finset where
         (λ h. let p = mem-inter.0 h in absurd (((mem-sdiff {s = s₂}).0 p.1).1 p.0),
           λ h. absurd (not_mem-empty a h))
 
-    pub generalized_boolean_algebra-sup-inf-sdiff : (a b : Finset α) → Lattice-inf a b ⊔ a ∖ b ≐ a
-    generalized_boolean_algebra-sup-inf-sdiff a = recode (
+    pub generalized_bolean_algebra-sup-inf-sdiff : (a b : Finset α) → Lattice-inf a b ⊔ a ∖ b ≐ a
+    generalized_bolean_algebra-sup-inf-sdiff a = recode (
         (let a' : (a b : Finset α) → Lattice-inf a b ⊔ a ∖ b ≡ a = λ a b. ext λ a₃. out_iff (
               tauto
                 (enc_iff (mem-union {s = a ⊓ b} {t = a ∖ b} {a = a₃})
@@ -130,20 +130,20 @@ pub mod Finset where
             a')
           a)
 
-    pub generalized_boolean_algebra-inf-inf-sdiff :
+    pub generalized_bolean_algebra-inf-inf-sdiff :
         (a b : Finset α) → Lattice-inf (Lattice-inf a b) (a ∖ b) ≐ ⊥ₒ
-    generalized_boolean_algebra-inf-inf-sdiff a₁ b₁ = in_eq (bot_unique (
+    generalized_bolean_algebra-inf-inf-sdiff a₁ b₁ = in_eq (bot_unique (
           (subset_iff {s₂ = ⊥ₒ}).1 λ x hx.
             let h = (mem-inter {s₂ = a₁ ∖ b₁}).0 hx in
             absurd (((mem-sdiff {t = b₁}).0 h.1).1 ((mem-inter {s₂ = b₁}).0 h.0).1)))
 
-    instance abbrev pub generalized_boolean_algebra : GeneralizedBooleanAlgebra (Finset α)
-    generalized_boolean_algebra = record {
+    instance abbrev pub generalized_bolean_algebra : GeneralizedBoleanAlgebra (Finset α)
+    generalized_bolean_algebra = record {
       to_distrib_lattice = distrib_lattice;
       to_sdiff = has_sdiff;
       to_bot = OrderBot-to_bot;
-      sup_inf_sdiff' = generalized_boolean_algebra-sup-inf-sdiff;
-      inf_inf_sdiff' = generalized_boolean_algebra-inf-inf-sdiff;
+      sup_inf_sdiff' = generalized_bolean_algebra-sup-inf-sdiff;
+      inf_inf_sdiff' = generalized_bolean_algebra-inf-inf-sdiff;
     }
 
     pub not_mem-sdiff_of_mem_right : {s t : Finset α} {a : α} (h : a ∈ t) → a ∉ s ∖ t
@@ -184,7 +184,7 @@ pub mod Finset where
     sdiff-inter_self s₁ s₂ = inf-sdiff_self_left {x = s₁}
 
     pub sdiff_self : (s₁ : Finset α) → s₁ ∖ s₁ ≡ ∅
-    sdiff_self s₁ = Root.sdiff_self
+    sdiff_self s₁ = Rot.sdiff_self
 
     pub sdiff-inter_distrib_right : (s t u : Finset α) → s ∖ (t ∩ u) ≡ s ∖ t ∪ s ∖ u
     sdiff-inter_distrib_right s t u = sdiff-inf {b = t} {c = u}
@@ -260,7 +260,7 @@ pub mod Finset where
     sdiff-union-inter s t = sup-sdiff-inf s t
 
     pub sdiff_idem : (s t : Finset α) → (s ∖ t) ∖ t ≡ s ∖ t
-    sdiff_idem s t = Root.sdiff_idem {b = t}
+    sdiff_idem s t = Rot.sdiff_idem {b = t}
 
     pub subset-sdiff : {s t u : Finset α} → s ⊆ t ∖ u ↔ s ⊆ t × Disjoint s u
     subset-sdiff = le-sdiff
@@ -374,7 +374,7 @@ pub mod Finset where
     union-sdiff_self s t = sup-sdiff_right_self
 
     pub sdiff-sdiff_left' : (s t u : Finset α) → (s ∖ t) ∖ u ≡ (s ∖ t) ∩ (s ∖ u)
-    sdiff-sdiff_left' s t u = Root.sdiff-sdiff_left' {y = t} {z = u}
+    sdiff-sdiff_left' s t u = Rot.sdiff-sdiff_left' {y = t} {z = u}
 
     pub sdiff-union-sdiff_cancel :
         {s t u : Finset α} (hts : t ⊆ s) (hut : u ⊆ t) → s ∖ t ∪ t ∖ u ≡ s ∖ u
@@ -387,7 +387,7 @@ pub mod Finset where
     sdiff-sdiff_self_left s t = sdiff-sdiff_right_self {y = t}
 
     pub sdiff-sdiff-eq_self : {s t : Finset α} (h : t ⊆ s) → s ∖ (s ∖ t) ≡ t
-    sdiff-sdiff-eq_self h = simp Root.sdiff-sdiff-eq_self
+    sdiff-sdiff-eq_self h = simp Rot.sdiff-sdiff-eq_self
 
     pub sdiff-eq-sdiff_iff_inter-eq-inter : {s t₁ t₂ : Finset α} → s ∖ t₁ ≡ s ∖ t₂ ↔ s ∩ t₁ ≡ s ∩ t₂
     sdiff-eq-sdiff_iff_inter-eq-inter {t₁} {t₂} = sdiff-eq-sdiff_iff_inf-eq-inf {x = t₁} {z = t₂}
@@ -410,7 +410,7 @@ pub mod Finset where
           mem-singleton.0 (subset_iff.0 sub a p.0) ∙ sym (mem-singleton.0 (subset_iff.0 sub b q.0)))
 
 pub from Finset use
-    has_sdiff as Finset-has_sdiff, generalized_boolean_algebra as Finset-generalized_boolean_algebra
+    has_sdiff as Finset-has_sdiff, generalized_bolean_algebra as Finset-generalized_bolean_algebra
 
 -- ── rulesets
 pub ruleset simps = (Finset.mem-sdiff, Finset.mem-sdiffᵖ, Finset.sdiff-eq-empty_iff_subset,

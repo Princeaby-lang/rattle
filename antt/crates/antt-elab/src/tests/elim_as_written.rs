@@ -33,7 +33,7 @@ data IVec (A : Type 0) : ℕ → Type 0 where
 
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Tree : Type 0 where
   leaf : Tree
@@ -92,7 +92,7 @@ fn a_written_elim_is_printed_as_it_was_written() {
     );
 }
 
-/// A hypothesis that the body does not mention is not named. An infinitary field has one too.
+/// A hypothesis that the body does not mention is not named. An infinitary field has one to.
 #[test]
 fn a_hypothesis_is_named_where_it_is_used() {
     comes_back(
@@ -116,7 +116,7 @@ fn a_path_constructors_dimensions_follow_its_fields() {
     comes_back(
         "(x : S¹)",
         "x",
-        "Box S¹ (elim x as (λ y. S¹) [ base ↦ base | loop i ↦ loop i ])",
+        "Box S¹ (elim x as (λ y. S¹) [ base ↦ base | lop i ↦ lop i ])",
     );
     comes_back(
         "(A : Type 0) (s : Tr A)",
@@ -133,9 +133,9 @@ fn applied_to_a_dimension_it_carries_no_boundary() {
         printed(
             "(n : ℕ) (j : 𝕀)",
             "n j",
-            "Box S¹ ((elim n as (λ x. (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]) [ zero ↦ λ i. base | suc m ↦ λ i. loop i ]) j)",
+            "Box S¹ ((elim n as (λ x. (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]) [ zero ↦ λ i. base | suc m ↦ λ i. lop i ]) j)",
         ),
-        "Box S¹ ((elim n as (λ x. Path S¹ base base) [ zero ↦ λ i. base | suc m ↦ λ i. loop i ]) j)"
+        "Box S¹ ((elim n as (λ x. Path S¹ base base) [ zero ↦ λ i. base | suc m ↦ λ i. lop i ]) j)"
     );
 }
 
@@ -146,7 +146,7 @@ fn a_path_cases_body_that_is_a_path_is_written_with_a_lambda() {
     comes_back(
         "(x : S¹)",
         "x",
-        "Box (Path S¹ base base) (elim x as (λ y. Path S¹ base base) [ base ↦ λ k. base | loop i ↦ λ k. base ])",
+        "Box (Path S¹ base base) (elim x as (λ y. Path S¹ base base) [ base ↦ λ k. base | lop i ↦ λ k. base ])",
     );
 }
 
@@ -326,7 +326,7 @@ p v = ?
     );
 }
 
-/// antt writes neither an `out_s` nor a face's proof, so what it prints can have a scrutinee of a cubical subtype, or one that is a partial element. It is
+/// antt writes neither an `out_s` nor a face's prof, so what it prints can have a scrutinee of a cubical subtype, or one that is a partial element. It is
 /// read: they are put in.
 #[test]
 fn a_scrutinee_of_a_subtype_leaves_it() {
@@ -435,8 +435,8 @@ fn a_call_is_still_shown_as_the_call() {
 }
 
 /// An `elim` with no motive written makes its motive from the goal. A goal whose parts are shared in memory is written into the motive with its sharing kept, by
-/// `let`s, once it is too large to write as a tree. As a tree, thirty doublings would not fit in a task's steps, and at sixteen the elaborator and the
-/// kernel took six million steps each.
+/// `let`s, once it is to large to write as a tree. As a tree, thirty doublings would not fit in a task's steps, and at sixteen the elaborator and the
+/// kernel tok six million steps each.
 #[test]
 fn an_elim_at_a_goal_whose_parts_are_shared_writes_no_tree() {
     let lets: String = (1..=30)
@@ -494,7 +494,7 @@ fn an_elim_at_a_goal_whose_parts_are_shared_writes_no_tree() {
     assert!(e < 90_000 && k < 20_000, "a-line: {e} and {k} steps");
 }
 
-/// The type that antt works out for a `let` with no type, a name of its pattern, an updated record and an argument of a printed blank keeps its sharing too.
+/// The type that antt works out for a `let` with no type, a name of its pattern, an updated record and an argument of a printed blank keeps its sharing to.
 /// As trees, thirty doublings would not fit in a task's steps.
 #[test]
 fn a_let_with_no_type_writes_no_tree() {
@@ -534,7 +534,7 @@ mod _ (Pr : Type 0) (ent : Pr → Type 0) (sep : Pr → Pr → Pr) (kk : (P : Pr
 }
 
 /// Each `let` decides on the one before it, so the type of what it matches on names that `let`, whose value is a stuck eliminator. The compiler of matches names
-/// the `let`s where it looks at such a type.
+/// the `let`s where it loks at such a type.
 #[test]
 fn a_chain_of_lets_that_each_match_on_a_decision_writes_no_tree() {
     let rows = [
@@ -603,7 +603,7 @@ fn a_call_under_a_chain_of_lets_is_served_at_their_values() {
 
 /// The nodes of the body of `name`, each once.
 fn nodes_of(c: &Checked, name: &str) -> usize {
-    let d = c.lookup_written(name).expect("declared");
+    let d = c.lokup_written(name).expect("declared");
     let body = (c.globals.def(d).and_then(|d| d.body.term())).expect("a body");
     let (mut todo, mut met) = (vec![body], crate::hash::Set::<_>::default());
     while let Some(t) = todo.pop() {
@@ -671,8 +671,8 @@ fn the_motive_at_a_large_goal_keeps_its_sharing() {
     assert!(much < 2_000 && little < 20_000, "{much} and {little} nodes");
 }
 
-/// So too a function by clauses. The clause compiler reads a goal, and each hypothesis's type, back at some twenty places, to evaluate it again in
-/// another context or to close something over the context; a large type keeps its sharing at each. At sixteen doublings the first of these took 44 million
+/// So to a function by clauses. The clause compiler reads a goal, and each hypothesis's type, back at some twenty places, to evaluate it again in
+/// another context or to close something over the context; a large type keeps its sharing at each. At sixteen doublings the first of these tok 44 million
 /// elaboration and 18 million kernel steps, and at twenty all of them met the limit.
 #[test]
 fn clauses_at_types_whose_parts_are_shared_write_no_tree() {
@@ -727,7 +727,7 @@ fn clauses_at_types_whose_parts_are_shared_write_no_tree() {
   a-solved-variable fv n nil h = kk a
   a-solved-variable fv n (cons m x w) h = kk a
 
-  -- the same at twelve doublings, past the bound too, where the audit of the read-back can still write the tree
+  -- the same at twelve doublings, past the bound to, where the audit of the read-back can still write the tree
   a-solved-variable-audited : (fv : (n : ℕ) → Vec ℕ n → Pr) (n : ℕ) (v : Vec ℕ n) → ent ({twelve}) c → ent a c
   a-solved-variable-audited fv n nil h = kk a
   a-solved-variable-audited fv n (cons m x w) h = kk a
@@ -776,7 +776,7 @@ fn clauses_at_types_whose_parts_are_shared_write_no_tree() {
 }
 
 /// The reader that keeps what is shared types each `let` by the context's binders. Where the patterns are read, a binder's type dates from before a later pattern
-/// solved a variable: `hh : Foo m → …`, and `nil` solves `m`. A clause's plan may name no solved variable, so such a type is written out, as it always was. (With the
+/// solved a variable: `hh : Fo m → …`, and `nil` solves `m`. A clause's plan may name no solved variable, so such a type is written out, as it always was. (With the
 /// `let`s kept, clause 1 could "not be stated as an equation over its pattern variables".)
 #[test]
 fn a_shared_part_whose_type_names_a_solved_variable_is_written_out() {
@@ -786,14 +786,14 @@ fn a_shared_part_whose_type_names_a_solved_variable_is_written_out() {
                 1 => "x".to_string(),
                 _ => format!("z{}", i - 1),
             };
-            format!("let z{i} : Foo m = hh {half} {half} in ")
+            format!("let z{i} : Fo m = hh {half} {half} in ")
         })
         .collect();
     let c = check(&format!(
         "mod _ (Pr : Type 0) (ent : Pr → Pr → Type 0) (a c : Pr) (kk : (P : Pr) → ent P c)
-    (Foo : ℕ → Type 0) (toPr : (m : ℕ) → Foo m → Pr) where
+    (Fo : ℕ → Type 0) (toPr : (m : ℕ) → Fo m → Pr) where
 
-  t : (m : ℕ) (hh : Foo m → Foo m → Foo m) (x : Foo m) (v : Vec ℕ m) (w : ent (toPr m ({lets}hh z12 z12)) c) → ent a c
+  t : (m : ℕ) (hh : Fo m → Fo m → Fo m) (x : Fo m) (v : Vec ℕ m) (w : ent (toPr m ({lets}hh z12 z12)) c) → ent a c
   t m hh x nil w = kk a
   t m hh x (cons k y u) w = kk a
 "
@@ -882,7 +882,7 @@ fn a_case_is_applied_as_its_implicit_positions_ask() {
 }
 
 /// An eliminator that is not applied as far as what it eliminates is written as the function of all that it lacks: first its last case, then, with no argument at all, its
-/// motive and both cases too.
+/// motive and both cases to.
 #[test]
 fn an_eliminator_that_lacks_a_case_or_its_motive_is_written_under_binders_for_them() {
     assert_eq!(
@@ -901,7 +901,7 @@ fn an_eliminator_that_lacks_a_case_or_its_motive_is_written_under_binders_for_th
     );
 }
 
-/// A private function that another module's goal comes to is shown unfolded, if antt reads the text. So too where it matches at an index that is a
+/// A private function that another module's goal comes to is shown unfolded, if antt reads the text. So to where it matches at an index that is a
 /// constructor, so that its eliminator takes the index's equation. The print is read again where the goal's own type is expected, so the two convert.
 #[test]
 fn a_private_function_that_matches_at_a_constructor_index_is_shown_unfolded() {

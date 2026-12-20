@@ -23,7 +23,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Buffers use
     lane_place, run_find_buffer, run_in_buffer, with_buffer_written, word_order
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Bytes use run_store_bytes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use AtLane, Yields
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use
     Counts, IgnoresIndex, IsAtLane, run_each_lane, run_start_lanes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shapes use
     holds_of_lanes, later_is_higher, vector_of, whole_size
@@ -34,7 +34,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Words use
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     CanHold, Kept, Ready, Scope, in_range_of, kept, local_place
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, can_write_private, finishing, place_has_room, read_is_housed
+    can_read_private, can_write_private, finishing, place_has_rom, read_is_housed
 from Rattle.x64_refinement.specs.Lemmas.Places.Encodings use from_values-to_values
 from Rattle.x64_refinement.specs.Lemmas.Places.Locating use by_option
 from Rattle.x64_refinement.specs.Lemmas.Places.Walks use is_well_typed
@@ -45,18 +45,18 @@ from RattleDenotation.Context use Action
 from RattleDenotation.Denotation use Flow, finish_with, normally, run_action, run_actions
 from RattleDenotation.Expressions use Locals, update
 from RattleDenotation.Vectors use for_lanes
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Local, local_types
 from RattleLanguage.Value use Value, aggregate, from_values, to_values
 from RattleLists.Elements use front_or_end, is_below
 from RattleLists.Ends use length_next
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use true, ◌&&◌
+from std.Bol use true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -148,7 +148,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
   assigning values =
       finish_with (the_context this) (local_types this.plan.f) locals target (made values) >>= rest
 
-  -- The code for this lane may run in any scope that keeps the loop's part of the frame.
+  -- The code for this lane may run in any scope that keeps the lop's part of the frame.
   abbrev pub YieldsLane : (lane from to : ℕ) → Type 0
   YieldsLane lane from to =
       (shared : Shared) (bytes : ℕ → ℕ)
@@ -203,7 +203,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
     keeps_lane lane from middle to tree h s yields code is_inside (ready, counts, built) next =
         let depth = lane_depth scope it in
         let order = word_order buffer in
-        let has_room : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
+        let has_rom : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
           omega only order in
         let place = lane_place buffer lane in
         let size = it.layout.size in
@@ -214,14 +214,14 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             are_own = are_own;
             has_lane =
                 rw (← counts.has_lane)
-                  (guarded_word depth has_room ready (lanes_depth scope.depth) (omega only order));
+                  (guarded_word depth has_rom ready (lanes_depth scope.depth) (omega only order));
             is_inside = (is_inside, (size_bounds it).2);
             is_running = is_running;
           } in
         along (built.is_left ∙ next_action it.count action lane _ is_inside) (
-          yields h.shared s.bytes here h s _ (guards depth has_room ready)
+          yields h.shared s.bytes here h s _ (guards depth has_rom ready)
             λ value after t inner in_registers. assuming λ well_formed _.
-              let kept_it = has_guarded depth has_room ready inner in
+              let kept_it = has_guarded depth has_rom ready inner in
               let same_word : (own : ℕ)
                   → (scope.depth + 8 ≤ own) × (own ≤ depth)
                   → word_at_depth this own t.bytes ≡ word_at_depth this own s.bytes =
@@ -358,8 +358,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
               let same : held.values ≡ to_values built.done = cc only held.is_vector in
               ap from_values same ∙ from_values-to_values built.done in
             let place = local_place scope target in
-            let has_room =
-              (place_has_room ready.frame target whole can_hold (read_is_housed code.rest)).0 in
+            let has_rom =
+              (place_has_rom ready.frame target whole can_hold (read_is_housed code.rest)).0 in
             let is_positive : 1 ≤ total = omega only (size_bounds it,
               later_is_higher 0 it.count it.layout.size it.is_laid_out.has_lanes) in
             run_load_known s buffer.address code.first
@@ -374,7 +374,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   (leb buffer.address place.start && ltb place.start (buffer.address + total))
                   (λ inside. absurd (
                     buffer_is_apart buffer ready.frame target place.start (grind_qf only inside)
-                      (in_range_of place _ (omega only (has_room, has_size, is_positive)))))
+                      (in_range_of place _ (omega only (has_rom, has_size, is_positive)))))
                   λ outside. grind_qf only (outside, is_source, has_size))
                 (rw is_source (
                   holds_of_lanes it.is_laid_out this.host.is_linked.is_for_x86
@@ -406,7 +406,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 
   pub run_making : (lanes : Fragment) (from to : ℕ) (h : Heap) (s : Core)
       → Making this.plan scope.depth target lanes at from to
-      → scope.rooms ≡ none
+      → scope.roms ≡ none
       → ((start end : ℕ) → lanes at start end → FillsBuffer start end)
       → Ready scope scope.bottom locals h.shared (kept s)
       → GoesOn aim scope to rest
@@ -429,13 +429,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
               λ later after last is_full.
                 takes_vector buffer _ to later after last code.rest.rest.rest is_full goes_on
 
-  pub loop_fills : (body : Fragment) (from to : ℕ)
+  pub lop_fills : (body : Fragment) (from to : ℕ)
       → EachLane scope.depth
           (body ▹ KeepLane this.plan scope.depth (lane_repr this.plan target))
           at from to
       → ((lane start end : ℕ) → body at start end → YieldsLane lane start end)
       → FillsBuffer from to
-  loop_fills _ from to code yields buffer tree h s is_first finishes =
+  lop_fills _ from to code yields buffer tree h s is_first finishes =
       run_each_lane at aim scope locals it.count (HasBuilt buffer) (omega only (word_order buffer))
         (size_bounds it).2 (ignores_index buffer) to finishes _ from code
         (λ start end turn lane later after t is_inside.

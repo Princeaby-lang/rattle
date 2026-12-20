@@ -29,17 +29,17 @@ pub fn at_a_local() -> u8 {
     *first(&pair)
 }
 
-// A drop has its type's token, unless it marks that type. Then its helpers have to mark it too.
+// A drop has its type's token, unless it marks that type. Then its helpers have to mark it to.
 
-fn look<T>(_it: *const T) {}
+fn lok<T>(_it: *const T) {}
 
 fn ignore<#[may_dangle] T>(_it: *const T) {}
 
-pub struct Looking<T>(*const T);
+pub struct Loking<T>(*const T);
 
-impl<T> Drop for Looking<T> {
+impl<T> Drop for Loking<T> {
     fn drop(&mut self) {
-        look(self.0);
+        lok(self.0);
     }
 }
 
@@ -59,27 +59,27 @@ unsafe impl<#[may_dangle] T> Drop for Ignoring<T> {
 
 // A call through a bound gives the token even if the trait marks the type.
 
-pub trait Looker {
+pub trait Loker {
     fn see<#[may_dangle] T>(&self, it: *const T) {
         ignore(it);
     }
 }
 
-impl Looker for u8 {}
+impl Loker for u8 {}
 
-impl Looker for u16 {
+impl Loker for u16 {
     fn see<T>(&self, it: *const T) {
-        look(it);
+        lok(it);
     }
 }
 
-fn by_a_looker<L: Looker, T>(looker: &L, it: *const T) {
-    looker.see(it);
+fn by_a_loker<L: Loker, T>(loker: &L, it: *const T) {
+    loker.see(it);
 }
 
-pub fn by_each_looker(it: *const &u8) {
-    by_a_looker(&1u8, it);
-    by_a_looker(&1u16, it);
+pub fn by_each_loker(it: *const &u8) {
+    by_a_loker(&1u8, it);
+    by_a_loker(&1u16, it);
 }
 
 // `T` is only known to last the call, so a parameter that is reassigned has to end with it.
@@ -93,14 +93,14 @@ pub fn reassigned<T>(mut it: &T) {
     let _kept = it;
 }
 
-pub fn on_one_branch<T>(mut it: &T, is_taken: bool) {
+pub fn on_one_branch<T>(mut it: &T, is_taken: bol) {
     if is_taken {
         it = same(it);
     }
     let _kept = it;
 }
 
-pub fn in_a_loop<T>(mut it: &T, repeats: bool) {
+pub fn in_a_lop<T>(mut it: &T, repeats: bol) {
     while repeats {
         it = same(it);
     }
@@ -114,14 +114,14 @@ fn rest_mut<T>(all: &mut [T]) -> &mut [T] {
     all
 }
 
-pub fn two_slices<T>(mut read: &[T], mut written: &mut [T], repeats: bool) {
+pub fn two_slices<T>(mut read: &[T], mut written: &mut [T], repeats: bol) {
     while repeats {
         read = rest(read);
         written = rest_mut(written);
     }
 }
 
-pub fn by_a_copy<T>(it: &T, repeats: bool) {
+pub fn by_a_copy<T>(it: &T, repeats: bol) {
     let mut at = it;
     while repeats {
         at = same(at);
@@ -150,11 +150,11 @@ impl Keeper for u16 {
     }
 }
 
-fn by_a_bound<K: Keeper>(keeper: &K) -> bool {
+fn by_a_bound<K: Keeper>(keeper: &K) -> bol {
     keeper.kept(true)
 }
 
-pub fn by_each_impl() -> bool {
+pub fn by_each_impl() -> bol {
     by_a_bound(&1u8) && by_a_bound(&1u16)
 }
 

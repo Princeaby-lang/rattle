@@ -10,7 +10,7 @@
 WORK/out/draft holds the drafts. ANTT is antt's folder, for its libraries; the programs antt and antt-core come from PATH.
 With --over, the drafts import the library in ../src, which mounts ../coded, and the modules that they need are checked first. --library checks the whole library and ../examples, and reads no drafts.
 With names, only what they need is checked, and each must be proved. With none, all is checked; with --all, all must pass.
-If Final.grh is among them, grh/src is checked too, and its theorem grh is shown. With --over, its Facts and Riemann are those of grh/over, and of the names only Final.grh is shown.
+If Final.grh is among them, grh/src is checked to, and its theorem grh is shown. With --over, its Facts and Riemann are those of grh/over, and of the names only Final.grh is shown.
 A declaration that was not translated, or that antt refuses, is left out with all that uses it (WORK/left-out.tsv).
 Nothing stands in for it: no hole, and no axiom but the three in AXIOMS.
 
@@ -29,13 +29,13 @@ import time
 import traceback
 from array import array
 from collections import deque
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPolExecutor
 from pathlib import Path
 
 ALONE = sys.argv[1:2] == ["--library"]
 OVER = ALONE or sys.argv[1:2] == ["--over"]
 # The library of the drafts, and the library that has Base.
-LIB, BASE = ("proof", "mathlib") if OVER else ("ml", "ml")
+LIB, BASE = ("prof", "mathlib") if OVER else ("ml", "ml")
 # The module that declares eps
 CHOICE = "coded.Choice" if OVER else "ml.Base.Choice"
 AXIOMS = ["Prim.Axiom.ac", "Prim.Axiom.lem", CHOICE + ".eps"]
@@ -148,8 +148,8 @@ class Module:
 
 
 class Run:
-    def __init__(self, work, antt, pool):
-        self.work, self.pool = work, pool
+    def __init__(self, work, antt, pol):
+        self.work, self.pol = work, pol
         self.tree, self.top, self.cache = work / "tree", work / "top", work / "cache"
         self.env = {**os.environ, "ANTT_CACHE_DIR": str(self.cache), "TERM": "dumb"}
         self.mounts = {"std": str(antt / "lib"), "native": str(antt / "lib/native")}
@@ -166,7 +166,7 @@ class Run:
 
     def load(self, files):
         ids, needs = {}, []
-        for path, name, rows, imports in self.pool.map(index, files):
+        for path, name, rows, imports in self.pol.map(index, files):
             plain = re.fullmatch(r"(?i)(?!base\b|lib$)[\w'-]+(\.[\w'-]+)*", name)
             if not plain or name in self.modules:
                 fail(3, f"a draft may not have this module name: {name!r}")
@@ -206,9 +206,9 @@ class Run:
             level += 1
         self.order = sorted(self.modules.values(), key=lambda m: (m.level, m.name))
 
-    def narrow(self, roots):
-        """Keeps what the roots need."""
-        seen, todo = set(roots), list(roots)
+    def narrow(self, rots):
+        """Keeps what the rots need."""
+        seen, todo = set(rots), list(rots)
         while todo:
             new = [j for j in self.needs[todo.pop()] if j not in seen]
             seen.update(new)
@@ -234,7 +234,7 @@ class Run:
             shutil.copytree(TOP / "coded/src", self.work / "coded/src")
             self.project(self.work / "coded", "coded", {"std": self.mounts["std"]})
         else:
-            base = TOP / "tools/translate/base/src"
+            base = TOP / "tols/translate/base/src"
             shutil.copytree(base / "Base", self.tree / "src/Base")
             shutil.copy(base / "Base.antt", self.tree / "src")
         self.project(self.tree, LIB, self.mounts)
@@ -277,7 +277,7 @@ class Run:
             (m.path, self.file(m.name), sorted(self.kids.get(m.name, ())), m.kept)
             for m in jobs
         ]
-        for m, starts in zip(jobs, self.pool.map(write, work), strict=True):
+        for m, starts in zip(jobs, self.pol.map(write, work), strict=True):
             m.starts = starts
 
     def antt(self, folder, command, *flags):
@@ -320,17 +320,17 @@ class Run:
                 found.add(next((h for h in heads if h in files), None))
             return found - {None}
 
-        found = self.pool.map(named, files.values(), chunksize=50)
+        found = self.pol.map(named, files.values(), chunksize=50)
         found = dict(zip(files, found, strict=True))
         kids = {m: {f"{m}.{k}" for k in x[1]} & files.keys() for m, x in found.items()}
         imports = {m: modules(x[0]) - {m} | kids[m] for m, x in found.items()}
         # A private module can't be imported from outside. It is checked with its parent.
         private = tuple(k + "." for ks in kids.values() for k in ks)
-        drafts = self.pool.map(named, [self.file(m) for m in self.modules])
-        roots = files if ALONE else modules(p for x in drafts for p in x[0])
+        drafts = self.pol.map(named, [self.file(m) for m in self.modules])
+        rots = files if ALONE else modules(p for x in drafts for p in x[0])
         order, seen = [], set()
-        for root in sorted({*roots, "Base.Choice"}):
-            todo = [(root, False)]
+        for rot in sorted({*rots, "Base.Choice"}):
+            todo = [(rot, False)]
             while todo:
                 m, done = todo.pop()
                 if done:
@@ -452,9 +452,9 @@ class Run:
                     self.name.append(name)
                     self.lean.append(lean)
 
-    def tally(self, roots, whole):
+    def tally(self, rots, whole):
         """Lists what is left out, and fails if that has something that was asked for. Gives the count in words."""
-        if not roots:
+        if not rots:
             self.count_failures()
         out = sorted(i for i in self.out if i in self.wanted)
         with open(self.work / "left-out.tsv", "w", encoding="utf-8") as f:
@@ -467,7 +467,7 @@ class Run:
             f"{kept} are kept; {first} weren't translated or were refused, "
             f"and {len(out) - first} more use those ({self.work}/left-out.tsv)"
         )
-        lost = [self.lean[i] for i in (out if whole else roots) if i in self.out]
+        lost = [self.lean[i] for i in (out if whole else rots) if i in self.out]
         if lost or len(out) == len(self.wanted):
             why = self.out.values()
             limit = any("ResourceLimit" in w or "no report" in w for w in why)
@@ -525,15 +525,15 @@ def main(args):
     held = (work / "held.txt").read_text("utf-8") if OVER and whole else ""
     clear(work / "statements")
     (work / "left-out.tsv").unlink(missing_ok=True)
-    with ProcessPoolExecutor(JOBS) as pool:
-        run = Run(work, antt, pool)
+    with ProcessPolExecutor(JOBS) as pol:
+        run = Run(work, antt, pol)
         run.load([] if ALONE else sorted((work / "out/draft").glob("*.jsonl")))
         if not (run.name or ALONE):
             fail(3, f"there are no drafts in {work}/out/draft")
-        roots = [i for i, n in enumerate(run.lean) if n in names]
-        if sorted(run.lean[i] for i in roots) != sorted(names):
+        rots = [i for i, n in enumerate(run.lean) if n in names]
+        if sorted(run.lean[i] for i in rots) != sorted(names):
             fail(3, "the drafts don't have each name once: " + ", ".join(names))
-        run.narrow(roots or range(len(run.name)))
+        run.narrow(rots or range(len(run.name)))
         run.lay()
         if not ALONE:
             say(f"{len(run.wanted)} declarations in {len(run.order)} modules")
@@ -547,18 +547,18 @@ def main(args):
         counts = [n for m, n in admitted.items() if m.split(".")[0] in (BASE, "coded")]
         passed = f"{sum(counts)} declarations in {len(counts)} modules of the library"
     else:
-        passed = run.tally(roots, whole)
+        passed = run.tally(rots, whole)
         admitted = run.last(run.tree)
         for m in run.order:
             if admitted[f"{LIB}.{m.name}"] < len(m.kept):
                 fail(3, f"{run.file(m.name)} has fewer declarations than drafts")
 
     shown = {f"{BASE}.Base.Choice.eps_exists": "eps_exists"}
-    shown |= {f"{LIB}.{run.home[i]}.{run.name[i]}": run.lean[i] for i in roots}
-    if len(shown) != 1 + len(roots):
+    shown |= {f"{LIB}.{run.home[i]}.{run.name[i]}": run.lean[i] for i in rots}
+    if len(shown) != 1 + len(rots):
         fail(3, "two of the names have one translation")
     if OVER:
-        # The other statements mention definitions of the library that are too large for antt-core to print.
+        # The other statements mention definitions of the library that are to large for antt-core to print.
         shown = {n: x for n, x in shown.items() if x in ("eps_exists", "Final.grh")}
     if "Final.grh" in names:
         run.last(run.bridge())

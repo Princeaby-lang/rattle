@@ -28,8 +28,8 @@ from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model, number
 from RattleOwnership.Name {𝓁} use Name, concrete_of, nothing
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -41,7 +41,7 @@ bound_by regions index _ = regions index
 -- ---- Function pointers. One's value is a tag, which its contract may depend on.
 
 abbrev pub Totality : Type 0
-Totality = Bool
+Totality = Bol
 
 pub record PointerSignature : Type (𝓁 + 1) where
   pub parameters : List Ty
@@ -177,7 +177,7 @@ with_no_clauses s =
       allows = λ _. ignoring all any_effects;
     }
 
-abbrev pub hidden_self : (is_seen : Bool) (tag : Model) → Ty
+abbrev pub hidden_self : (is_seen : Bol) (tag : Model) → Ty
 hidden_self is_seen tag = everywhere (hidden_source is_seen tag)
 
 abbrev pub prototype_in_group : Context → Option (Ty → Signature) → Prototype
@@ -236,11 +236,11 @@ abbrev pub quoted : Ty → Ty
 quoted T = record { Value = T.Value; read = T.read; name = λ context. quoted_name (T.name context) }
 
 -- An associated type that the `dyn` leaves open.
-abbrev pub left_open : (witness index : ℕ) (is_seen : Bool) → Ty
+abbrev pub left_open : (witness index : ℕ) (is_seen : Bol) → Ty
 left_open witness index is_seen = everywhere (open_source witness index is_seen)
 
 -- `Self` in a bound on one of a trait's other types. Clauses see it as they see an open one.
-abbrev pub part_self : Ty → (is_seen : Bool) (tag : Model) → Ty
+abbrev pub part_self : Ty → (is_seen : Bol) (tag : Model) → Ty
 part_self T is_seen _ = record (left_open 0 0 is_seen) { name = T.name }
 
 -- One of the hidden type's bounds, or a bound among their parts. It is at `hidden_self` or `part_self`,
@@ -305,7 +305,7 @@ type_at outer T = record T { name = λ inner. T.name (with_regions_of outer inne
 -- The table of several traits has each as a part, after `Self`, and `Drop` is the first.
 abbrev pub dyn :
     Region
-    → (is_send is_sync : Bool) (drop : Option Listed) (traits : List Listed) → Option Hiding
+    → (is_send is_sync : Bol) (drop : Option Listed) (traits : List Listed) → Option Hiding
     → Ty
 dyn region is_send is_sync drop traits hiding = dyn_named λ context.
     let calling = partial_calls (region context) in

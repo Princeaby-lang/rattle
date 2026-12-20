@@ -10,7 +10,7 @@ ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
 ghost { from Rattle.simplify.specs.Checks.Versions use Off };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.Walk.Conditions.Spans use Empties };
 ghost { from Rattle.simplify.specs.Walk.Told use Live };
@@ -27,7 +27,7 @@ use support::run;
 
 /// The rows of the block, or none if the function has no such block.
 pub fn rows_of(f: &Func, b: Label) -> Run
-    requires { Good f.now }
+    requires { God f.now }
     ensures { Within_ result f.now.ninsts }
 {
     if (b.id as usize) < f.nblocks {
@@ -42,14 +42,14 @@ pub fn row_in(f: &Func, insts: Run, k: u32) -> Inst {
     f.insts[(insts.first as usize + k as usize) % INSTS]
 }
 
-pub fn is_empty(f: &Func, b: Label) -> bool
-    requires { Good f.now }
+pub fn is_empty(f: &Func, b: Label) -> bol
+    requires { God f.now }
 {
     all_nops(f, rows_of(f, b))
 }
 
-pub fn all_nops(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn all_nops(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
     ensures { result ≡ true → Empties f.now insts }
 {
     for k in insts.first..insts.first + insts.len {
@@ -61,8 +61,8 @@ pub fn all_nops(f: &Func, insts: Run) -> bool
     true
 }
 
-pub fn only_moves(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn only_moves(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in insts.first..insts.first + insts.len {
         match f.insts[k as usize] {
@@ -74,7 +74,7 @@ pub fn only_moves(f: &Func, insts: Run) -> bool
 }
 
 /// Whether a row may write memory.
-pub fn write_memory(f: &Func, insts: Run) -> bool {
+pub fn write_memory(f: &Func, insts: Run) -> bol {
     if !run::within(insts, INSTS) {
         return true;
     }
@@ -88,7 +88,7 @@ pub fn write_memory(f: &Func, insts: Run) -> bool {
 
 /// Where the block leads, if it is empty. Else the block.
 pub fn past_bare(f: &Func, b: Label) -> Label
-    requires { Good f.now }
+    requires { God f.now }
 {
     let term = f.blocks[b.id as usize % BLOCKS].term;
     match term {
@@ -99,7 +99,7 @@ pub fn past_bare(f: &Func, b: Label) -> Label
 
 /// What the rows move to the phi register.
 pub fn input_in(f: &Func, insts: Run, phi: Reg) -> Option<Operand>
-    ensures { Good f.now → Within_ insts f.now.ninsts → IfSome result (Live f.now) }
+    ensures { God f.now → Within_ insts f.now.ninsts → IfSome result (Live f.now) }
 {
     if !run::within(insts, INSTS) {
         return None;
@@ -117,14 +117,14 @@ pub fn input_in(f: &Func, insts: Run, phi: Reg) -> Option<Operand>
 /// A block this short is read from its start.
 const FEW_ROWS: u32 = 16;
 
-fn writes_below(inst: Inst, phi: Reg) -> bool {
+fn writes_below(inst: Inst, phi: Reg) -> bol {
     matches!(inst, Inst::Move { dst, .. } if dst.id < phi.id)
 }
 
 /// The row after the write, where the rows are as `ssa` made them: phi registers have the lowest
 /// numbers, and their writes end the block, the highest first.
 fn past_write(f: &Func, insts: Run, phi: Reg) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
     ensures { (insts.first ≤ result) × (result ≤ insts.first + insts.len) }
 {
     let (mut low, mut high) = (insts.first, insts.first + insts.len);
@@ -141,7 +141,7 @@ fn past_write(f: &Func, insts: Run, phi: Reg) -> u32
 
 /// The same in a long block, if the write stands where `ssa` put it.
 fn input_in_place(f: &Func, insts: Run, phi: Reg) -> Option<Operand>
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
     ensures { IfSome result (Live f.now) }
 {
     if insts.len <= FEW_ROWS {
@@ -156,7 +156,7 @@ fn input_in_place(f: &Func, insts: Run, phi: Reg) -> Option<Operand>
 }
 
 pub fn input_from(f: &Func, b: Label, phi: Reg) -> Option<Operand>
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
     ensures { IfSome result (Live f.now) }
 {
     let insts = f.blocks[b.id as usize].insts;
@@ -167,7 +167,7 @@ pub fn input_from(f: &Func, b: Label, phi: Reg) -> Option<Operand>
 }
 
 /// Whether the block is a row of the order.
-pub fn in_order(g: &Graph, b: Label) -> bool
+pub fn in_order(g: &Graph, b: Label) -> bol
     requires { Linked g.now }
     ensures { T result → InOrder g.now b.id }
 {
@@ -179,7 +179,7 @@ pub fn in_order(g: &Graph, b: Label) -> bool
 }
 
 /// Whether the address reads the register.
-pub fn depends_on(at: Addr, r: Reg) -> bool
+pub fn depends_on(at: Addr, r: Reg) -> bol
     ensures { result ≡ false → Off at r }
 {
     let base = match at.base {

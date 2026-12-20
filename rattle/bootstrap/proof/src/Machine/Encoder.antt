@@ -21,10 +21,10 @@ from RattleMini.Code use
     Code, Lead, alu_lead, as_base, as_byte_field, as_field, at_base, by_spec, bytes_in, displaced,
     emit, ending, failure, fits, given, if_below, if_both, in_memory, in_register, invalid, is_i32,
     lead, number_in, of_size, piece, quickly, with_immediate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
 from native.Nat use pow-succ'
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -78,7 +78,7 @@ spec_encodes : (i : Instruction) → Encodes i (by_spec i)
 unfolding by_spec given
 spec_encodes i = by_test (fits i && all (λ byte. ltb byte 256) (encode i)) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → fits i && all (λ byte. ltb byte 256) (encode i) ≡ test
         → Encodes i (given test (piece (length (encode i)) (number_in (encode i))))
     by_test true passes = record {
@@ -99,15 +99,15 @@ below_encodes i n limit code then = by_order (compare n limit) refl
     by_order Ordering.lt is = then (grind_qf only is)
     by_order _ _ = spec_encodes i
 
-tests_as : (n limit : ℕ) (test : Bool)
+tests_as : (n limit : ℕ) (test : Bol)
     → (n < limit → test ≡ true)
     → (limit ≤ n → test ≡ false)
-    → test ≡ elim (compare n limit) as (λ _. Bool) [ Ordering.lt ↦ true | _ ↦ false ]
+    → test ≡ elim (compare n limit) as (λ _. Bol) [ Ordering.lt ↦ true | _ ↦ false ]
 tests_as n limit test below other = by_order (compare n limit) refl
   where
     by_order : (order : Ordering)
         → compare n limit ≡ order
-        → test ≡ elim order as (λ _. Bool) [ Ordering.lt ↦ true | _ ↦ false ]
+        → test ≡ elim order as (λ _. Bol) [ Ordering.lt ↦ true | _ ↦ false ]
     by_order Ordering.lt is = below (grind_qf only is)
     by_order _ is = other (grind_qf only is)
 
@@ -208,7 +208,7 @@ mod _ (i : Instruction) (it : Lead) (front : List ℕ) (is_lead : IsLead it fron
         → 0 < offset
         → encode i ≡ front ++ memory reg base offset
         → (ltb offset 128 || leb (2 ^ 32 - 128) offset
-            ≡ elim order as (λ _. Bool) [ Ordering.lt ↦ true | _ ↦ false ])
+            ≡ elim order as (λ _. Bol) [ Ordering.lt ↦ true | _ ↦ false ])
         → Encodes i (displaced it (8 * reg + base) order offset)
     unfolding displaced
     displaced_encodes Ordering.lt offset in_range some_offset same test = ends_with 2 _ in_range (

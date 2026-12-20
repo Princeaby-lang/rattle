@@ -116,7 +116,7 @@ impl<'a> Elab<'a> {
             // the outer dimension's name (`phi` has any `∀` already eliminated, so what it mentions is what the face depends on)
             let arity = u32::try_from(dims.len()).expect("fits");
             let outer = outer_dim(self.terms(), phi, arity)
-                .and_then(|ix| cx2.k.lookup(st, ix.0))
+                .and_then(|ix| cx2.k.lokup(st, ix.0))
                 .map(|b| self.terms().name_str(b.name).to_string());
             Finding::FaceMentionsAnOuterDimension {
                 outer: outer.map(|outer| self.named_bare(&outer, None)),
@@ -171,12 +171,12 @@ impl<'a> Elab<'a> {
 }
 
 /// Whether a surface cofibration mentions a cofibration variable anywhere.
-fn cof_has_var(c: &Cof) -> bool {
+fn cof_has_var(c: &Cof) -> bol {
     c.any(|c| matches!(c, Cof::Var(_)))
 }
 
 /// Whether a surface cofibration contains a `∀`.
-fn cof_has_forall(c: &Cof) -> bool {
+fn cof_has_forall(c: &Cof) -> bol {
     c.any(|c| matches!(c, Cof::Forall(..)))
 }
 

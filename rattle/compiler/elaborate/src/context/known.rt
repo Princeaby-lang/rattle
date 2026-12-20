@@ -53,7 +53,7 @@ pub(crate) struct Known<'a> {
     /// The item that is being elaborated.
     header: &'a Item,
     unit: Ty,
-    boolean: Ty,
+    bolean: Ty,
     index: Ty,
     /// For each closure, once its body is drafted.
     closures: Vec<Option<Arc<Captures>>>,
@@ -71,7 +71,7 @@ pub(crate) struct Known<'a> {
           × Knows items.now inference.table
           × IsReady solver.now inference
           × (ty_end unit ≤ terms)
-          × (ty_end boolean ≤ terms)
+          × (ty_end bolean ≤ terms)
           × (ty_end index ≤ terms)
           × (bound closures any_captures_terms ≤ terms)
           × (bound drafted (λ x. shared_terms x.0) ≤ terms)
@@ -85,7 +85,7 @@ impl<'a> Model for Known<'a> {
     ghost Value = { Knowledge };
 
     ghost Known = {
-        λ items solver inference header unit boolean index closures drafted wanted is_wanted statics. record {
+        λ items solver inference header unit bolean index closures drafted wanted is_wanted statics. record {
           items = items.now;
           terms = count inference.table;
           closures = vec_len closures;
@@ -115,7 +115,7 @@ impl<'a> Known<'a> {
             solver: solver.proved(),
             header: items.known(item),
             unit: inference.leaf(Head::Scalar(Scalar::Unit)),
-            boolean: inference.leaf(Head::Scalar(Scalar::Bool)),
+            bolean: inference.leaf(Head::Scalar(Scalar::Bol)),
             index: inference.leaf(Head::Scalar(Scalar::Int(IntTy::Usize))),
             inference,
             closures: undrafted(closure_count),
@@ -230,10 +230,10 @@ impl<'a> Known<'a> {
     }
 
     #[inline(always)]
-    pub fn boolean(&self) -> Ty
+    pub fn bolean(&self) -> Ty
         ensures { HasTy self.now result }
     {
-        self.boolean
+        self.bolean
     }
 
     /// `usize`
@@ -245,7 +245,7 @@ impl<'a> Known<'a> {
     }
 
     #[inline(always)]
-    pub fn has(&self, ty: Ty) -> bool
+    pub fn has(&self, ty: Ty) -> bol
         ensures { IsTrue result → HasTy self.now ty }
     {
         self.inference.table().has(ty)
@@ -399,7 +399,7 @@ impl<'a> Known<'a> {
         self.inference.resolve(ty)
     }
 
-    pub fn is_under_binder(&self, ty: Ty) -> bool
+    pub fn is_under_binder(&self, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
         self.inference.is_under_binder(ty)
@@ -415,10 +415,10 @@ impl<'a> Known<'a> {
     }
 
     /// If it is, the body is refused.
-    pub fn is_too_large(&self, ty: Ty) -> bool
+    pub fn is_to_large(&self, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
-        self.inference.is_too_large(ty, self.limits())
+        self.inference.is_to_large(ty, self.limits())
     }
 
     pub fn make(&mut self, head: Head, lifetimes: &[Lifetime], children: &[Ty]) -> Ty
@@ -490,13 +490,13 @@ impl<'a> Known<'a> {
         self.inference.fresh(kind)
     }
 
-    pub fn may_unify(&self, left: Ty, right: Ty) -> bool
+    pub fn may_unify(&self, left: Ty, right: Ty) -> bol
         requires { HasTy self.now left × HasTy self.now right }
     {
         self.inference.may_unify(left, right)
     }
 
-    pub fn unify(&mut self, left: Ty, right: Ty) -> bool
+    pub fn unify(&mut self, left: Ty, right: Ty) -> bol
         requires { HasTy self.old left × HasTy self.old right }
         ensures { Extends self.old self.new }
     {
@@ -589,7 +589,7 @@ impl<'a> Known<'a> {
         self.solver.dyn_bound(&mut self.inference, object, trait_id)
     }
 
-    pub fn has_finite_types(&mut self, witness: Ty) -> bool
+    pub fn has_finite_types(&mut self, witness: Ty) -> bol
         requires { HasTy self.old witness }
         ensures { Extends self.old self.new }
     {
@@ -606,33 +606,33 @@ impl<'a> Known<'a> {
         self.solver.mixing_in_impl(&mut self.inference, witness)
     }
 
-    pub fn depends_on_lifetimes(&self, witness: Ty) -> bool
+    pub fn depends_on_lifetimes(&self, witness: Ty) -> bol
         requires { HasTy self.now witness }
     {
         self.solver.depends_on_lifetimes(&self.inference, witness)
     }
 
-    pub fn has_candidate(&self, trait_id: ItemId, ty: Ty) -> bool
+    pub fn has_candidate(&self, trait_id: ItemId, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
         self.solver.has_candidate(&self.inference, trait_id, ty)
     }
 
-    pub fn assumes_of_compound(&self, trait_id: ItemId) -> bool {
+    pub fn assumes_of_compound(&self, trait_id: ItemId) -> bol {
         self.solver.assumes_of_compound(trait_id)
     }
 
-    pub fn is_overridden(&self, trait_id: ItemId, ty: Ty) -> bool
+    pub fn is_overridden(&self, trait_id: ItemId, ty: Ty) -> bol
         requires { HasTy self.now ty }
     {
         self.solver.is_overridden(&self.inference, trait_id, ty)
     }
 
-    pub fn has_imports(&self) -> bool {
+    pub fn has_imports(&self) -> bol {
         !self.solver.imported().is_empty()
     }
 
-    pub fn has_named_impl(&self, witness: Ty) -> bool
+    pub fn has_named_impl(&self, witness: Ty) -> bol
         requires { HasTy self.now witness }
     {
         traits::proved::named_impl_in(self.items, &self.inference, witness).is_some()
@@ -644,7 +644,7 @@ impl<'a> Known<'a> {
         self.closures.len()
     }
 
-    pub fn has_closures(&self) -> bool {
+    pub fn has_closures(&self) -> bol {
         !self.closures.is_empty()
     }
 

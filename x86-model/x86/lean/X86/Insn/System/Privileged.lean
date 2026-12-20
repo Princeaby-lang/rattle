@@ -29,7 +29,7 @@ def readTableRegister (size : Size16Up) (a : Address) : Sem TableRegister := do
 APM 2 4.8.3. -/
 def readSystemSegment (s : Selector) (type : Bits 5) : Sem (SystemSegment × Size16To32) := do
   let code : ErrorCode := ⟨.segment s, false⟩
-  let lowerHalf := fun (wide : Bool) => do
+  let lowerHalf := fun (wide : Bol) => do
     whenQuirkIf .ltrReadsBothFirst (wide && type != Descriptor.localTable) do
       maybe (void (readDescriptor s 0 false))
       void (readDescriptor s 1 false)
@@ -66,7 +66,7 @@ def execLtr (s : Selector) : Sem Unit := do
 
 /-- The SDM both exempts conforming code from the privilege check and does not. -/
 def execLkgs (s : Selector) : Sem Unit := do
-  let strict ← anyBool
+  let strict ← anyBol
   let valid := fun (d : Segment) =>
     d.readable && (Bits.ule s.rpl d.dpl || (d.conforming && !strict))
   let x ← if s.isNull then pure (Segment.null s.rpl)
@@ -81,7 +81,7 @@ def execWbinvd : Sem Unit := do
   let start ← startRegs
   let delayed := start.interruptShadow != .none
   when (start.efer.intwb && (delayed || !start.systemFlags.rf)) (maybe do
-    let resume := !delayed || (← anyBool)
+    let resume := !delayed || (← anyBol)
     modifyRegs fun r =>
       { r with rip := start.rip, systemFlags.rf := resume })
 
@@ -119,14 +119,14 @@ def SystemAccess.direct : SystemAccess where
   readMsr index := (Msr.ofIndex index).read
   writeMsr index := (Msr.ofIndex index).write
 
-def debugMoveRaisesUd (dr : Bits 3) : Sem Bool := do
+def debugMoveRaisesUd (dr : Bits 3) : Sem Bol := do
   let invalid := DebugReg.isAlias dr && (← regs).cr4.de
   let early := !invalid && (← quirk .gdBeforePrivilege)
   when (← usually .systemChecksReorder early) DebugReg.checkGuard
   pure invalid
 
 /-- Whether the instruction is invalid in this state, which is mostly checked before privilege. -/
-def Privileged.raisesUd : Privileged → Sem Bool
+def Privileged.raisesUd : Privileged → Sem Bol
   | .movToDr dr _ | .movFromDr _ dr => debugMoveRaisesUd dr
   | .clac | .stac | .lkgs _ => do return (← regs).cpl != ring0
   | .lldt _ | .ltr _ | .invlpgb _ | .tlbsync => do return (← regs).in8086Mode
@@ -206,7 +206,7 @@ def Privileged.execWith (via : SystemAccess) : Privileged → Sem Unit
   | .tlbsync => do
     gpIf ((← regs).efer.enhancedTlbi && (← readNative .rax) >>> 1 != 0#64)
     serialize
-    -- It runs again while a shootdown that this processor asked for is pending.
+    -- It runs again while a shotdown that this processor asked for is pending.
     when (← askPlatform .tlbsync) do
       setResumeFlag
       restart

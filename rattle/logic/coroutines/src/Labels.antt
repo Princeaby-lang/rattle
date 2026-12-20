@@ -7,10 +7,10 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleCoroutines.Frames {𝓁} use
     FrameCode, Kept, Slots, fframe, restore_all, save_all, set_state, whole_frame
-from RattleCoroutines.Proofs.Frames {𝓁} use
+from RattleCoroutines.Profs.Frames {𝓁} use
     Check, Passes, after_restoring, after_saving, can_restore, can_save, checking, frame_at,
     restoring_all, saving_all, ◌also◌
-from RattleCoroutines.Proofs.Resuming {𝓁} use before_label, up_to_cut
+from RattleCoroutines.Profs.Resuming {𝓁} use before_label, up_to_cut
 from RattleCoroutines.Suspending {𝓁} use
     Entry, MayStop, Resume, States, Suspends, arm_for, at_label, by_rule, enclosing, fin_state,
     state_value
@@ -19,7 +19,7 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer
 from RattleOwnership.Formula {𝓁} use Formula, feither, ◌⋆◌
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use int_type
@@ -32,15 +32,15 @@ from RattleSep.Statements.Steps {𝓁} use After
 use RattleSep.Statements.Symbolic as Symbolic
 from RattleSep.Statements.Symbolic use Assigned, Frame, operand_in, place_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, assoc, assoc', first, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, taking
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from std.Bool use Bool, true
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, assoc, assoc', first, itself, mono, rotate, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, taking
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use subst
 
--- An `await` starts with this. Control falls into the label, so the poll after it needs no loop.
+-- An `await` starts with this. Control falls into the label, so the poll after it needs no lop.
 abbrev pub checkpoint : FrameCode → (state : ℕ) → List Kept → (rest : Body) → Body
 checkpoint code k kept rest =
     save_all code kept (seq (set_state code k) (seq (label k) (restore_all code kept rest)))
@@ -63,13 +63,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   abbrev pub can_set_state : Frame → Assigned → FrameCode → ℕ → (tag : Pointer) → Check
   can_set_state F A code k tag =
-      checking {A = Option Symbolic.Typed × Option ((Concrete × Pointer) × Bool)}
+      checking {A = Option Symbolic.Typed × Option ((Concrete × Pointer) × Bol)}
         (operand_in A (constant (Ty.int u32) k), place_in F A (field_of (whole_frame code) 0 0))
         (some (int_type u32, state_value k), some ((int_type u32, tag), true))
 
   mod _ (c : Resume) (code : FrameCode) (frame : Concrete) (p : Pointer) (k : ℕ)
       (kept : List Kept) where
-    -- A proof that goes on from state k, once its locals are back.
+    -- A prof that goes on from state k, once its locals are back.
     abbrev pub Restored : Entry c.tag → Slots → Assertion → Body → Stack → Type (𝓁 + 2)
     Restored e slots P rest s =
         After e.call (running_with frame p slots (mean (fin_state c.tag k)) P e.passed)
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (λ m. feither (fstate (once_saved A slots).1 P m) (Y m))
             (After c.resuming.call
               (running_with frame p slots
-                (room (int_type u32) c.tag)
+                (rom (int_type u32) c.tag)
                 (mean (P c.now))
                 c.resuming.passed)
               A
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 it =
                     before_label (set_state code k) k (restore_all code kept rest) s
                       ((storing
-                          {Γ = running_with frame p saved.1 (room (int_type u32) c.tag)
+                          {Γ = running_with frame p saved.1 (rom (int_type u32) c.tag)
                             (mean (P c.now)) c.resuming.passed}
                           {A = saved.0} {s = after} {c = int_type u32} {p = c.tag}
                           {v = state_value k} "tag" (λ i. (e i).0.1.0) itself).run

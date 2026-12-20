@@ -3,7 +3,7 @@
 //! The layout rules, which turn a tree into a document.
 //!
 //! A rule writes to the document, and then plans what follows. Once it has planned something, or
-//! called a rule that may have, it has to plan the rest too, since a write would come too early.
+//! called a rule that may have, it has to plan the rest to, since a write would come to early.
 
 mod blocks;
 mod chains;
@@ -62,7 +62,7 @@ struct Sequence<'a> {
     /// The part that was written last, and those after it.
     parts: &'a [Node<'a>],
     bounds: Mark,
-    has_bounds: bool,
+    has_bounds: bol,
 }
 
 impl<'a> Rules<'a> {
@@ -234,7 +234,7 @@ impl<'a> Rules<'a> {
     fn part(&mut self, parent: Form, node: &'a Node<'a>) {
         let is_braced = node.first.kind == TokenKind::OpenBrace;
         match (parent, node.kind) {
-            (Form::Function | Form::Loop | Form::DoFinally, Syntax(Form::Block)) => self.body(node),
+            (Form::Function | Form::Lop | Form::DoFinally, Syntax(Form::Block)) => self.body(node),
             (Form::Enum | Form::Variant, _) if is_braced => {
                 self.then.list(parent, node.parts.as_slice())
             }
@@ -322,7 +322,7 @@ impl<'a> Rules<'a> {
     }
 }
 
-fn needs_space(form: Form, left: Kind, right: &Node<'_>) -> bool {
+fn needs_space(form: Form, left: Kind, right: &Node<'_>) -> bol {
     use TokenKind as T;
 
     match (left, right.kind) {
@@ -351,14 +351,14 @@ fn needs_space(form: Form, left: Kind, right: &Node<'_>) -> bool {
     }
 }
 
-fn is_generic(form: Form) -> bool {
+fn is_generic(form: Form) -> bol {
     matches!(
         form,
         Form::LifetimeParameter | Form::TypeParameter | Form::ConstParameter | Form::LevelParameter
     )
 }
 
-fn assigns(form: Form) -> bool {
+fn assigns(form: Form) -> bol {
     matches!(
         form,
         Form::Binary
@@ -370,7 +370,7 @@ fn assigns(form: Form) -> bool {
     )
 }
 
-fn is_assignment(kind: Kind) -> bool {
+fn is_assignment(kind: Kind) -> bol {
     use TokenKind as T;
 
     matches!(
@@ -380,21 +380,21 @@ fn is_assignment(kind: Kind) -> bool {
     )
 }
 
-fn is_closer(token: TokenKind) -> bool {
+fn is_closer(token: TokenKind) -> bol {
     matches!(
         token,
         TokenKind::CloseParen | TokenKind::CloseBracket | TokenKind::CloseBrace
     )
 }
 
-fn starts_list(token: Option<TokenKind>) -> bool {
+fn starts_list(token: Option<TokenKind>) -> bol {
     match token {
         Some(token) => is_opener(token) || token == TokenKind::Lt,
         None => false,
     }
 }
 
-fn ends_element(token: TokenKind) -> bool {
+fn ends_element(token: TokenKind) -> bol {
     is_closer(token) || token == TokenKind::Gt || token == TokenKind::Comma
 }
 

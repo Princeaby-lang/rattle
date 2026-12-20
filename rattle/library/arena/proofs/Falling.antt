@@ -17,7 +17,7 @@ from RattleContracts.AtomicSteps {𝓁} use MovesBy, WordOp, cargo_numbers, word
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Rvalue, assign
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer, Value
@@ -49,17 +49,17 @@ from RattleSep.Statements.Steps {𝓁} use After, At, receiving
 from RattleSep.Statements.Symbolic use
     Assigned, Typed, local_type, operand_in, operands_of, shown_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_mono, at_seen, at_split,
     comm, first, forget, from_view, itself, mono, same, to_view, ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_at, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use named_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_at, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use named_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, exact, finish, from, have, others, taken, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.State.Messages use first_message
 from RattleTypes.Builtin.Shared {𝓁} use some_twice
 from RattleTypes.Rules.Borrows {𝓁} use ghost
@@ -70,8 +70,8 @@ from RattleTypes.Rules.Words {𝓁} use
     Handles, IsAtomic, Stores, cargo_for, cargo_moves, still_represents, word_ended, word_from
 from RattleTypes.Setting {𝓁} use atomic_invariant, borrow
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -81,7 +81,7 @@ abbrev pub IfSome : {A : Type 0} → Option A → (A → Type 0) → Type 0
 IfSome none _ = Unit {0}
 IfSome (some x) P = P x
 
-pub only_some : {A : Type 0} {x : A} {o : Option A} (P : A → Type 0) (b : Bool)
+pub only_some : {A : Type 0} {x : A} {o : Option A} (P : A → Type 0) (b : Bol)
     → (b ≡ true → P x)
     → only_if b x ≡ o
     → IfSome o P
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (γ : ℕ) where
         let here = λ (j k : ℕ). eqb j b && eqb k n in
         let is_here : here b n ≡ true = grind in
         let mine = λ (j k : ℕ). cond (here j k) (some (half (left j k), nil)) none in
-        let still : (j k : ℕ) (c : Bool)
+        let still : (j k : ℕ) (c : Bol)
             → here j k ≡ c
             → ¬ (cond c (half (left j k)) (left j k) ≡ whole)
             → AtMost j k messages =
@@ -181,18 +181,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (γ : ℕ) where
           ] in
         named_split _ _ _ _ mine (λ j k. halves_if (left j k) (here j k))
         ⨾ mono
-            (choosing _
+            (chosing _
               (λ j k. cond (here j k) (half (left j k)) (left j k), falls, λ j k. still j k _ refl)
               itself)
             (add_emp
               ⨾ mono (at_seen ⊆_refl) (to_view N (named_objective _ _ _))
               ⨾ at_join _ _ _
               ⨾ at_mono _ (
-                  choosing _ (b, N, mine, _, has,
+                  chosing _ (b, N, mine, _, has,
                       ap (λ c. cond c (some (half (left b n), nil)) none) is_here)
                     itself))
       where
-        halves_if : (q : Share) (c : Bool)
+        halves_if : (q : Share) (c : Bol)
             → Splits
                 (some (q, nil))
                 (some (cond c (half q) q, nil))
@@ -205,7 +205,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (γ : ℕ) where
       → is_claimed false passed ≡ false
       → mean (falling γ (passed ++ found ∷ older)) ⊢ mean (falling γ (passed ++ m ∷ found ∷ older))
   lowered m found [] older is _ = for_each λ (left, falls, shown).
-      choosing _ (left, (is.0, is.1, is.2, falls),
+      chosing _ (left, (is.0, is.1, is.2, falls),
           λ a n h. let bound = shown a n h in (omega only (is.2, bound.0), inr bound))
         itself
   lowered _ found (m ∷ passed) older _ unclaimed = for_each λ z.
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (γ : ℕ) where
   on_falling {p} start C τ o P Q ins out operands it local live has handle next =
       let c = raw_pointer_type in
       let J = λ (l : List Message). fmessages c p C start false l ⋆ falling γ l in
-      let Φ = λ (_ : Bool) (answer : AtomicAnswer it.op).
+      let Φ = λ (_ : Bol) (answer : AtomicAnswer it.op).
         exists
           λ (z : (v : Value) × IfSome o (λ n. (pointer_of v).address ≤ n)
               × HasType c v
@@ -296,7 +296,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (γ : ℕ) where
                     mono itself (
                       at_join _ _ _
                       ⨾ at_mono _ (
-                          choosing _ (v, subst (λ k. IfSome o λ n. k ≤ n) e under, is.typed,
+                          chosing _ (v, subst (λ k. IfSome o λ n. k ≤ n) e under, is.typed,
                               it.answers _ _ is)
                             (mono (along (λ n. ceiling (some n)) e) itself))))))) in
       do
@@ -334,22 +334,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (p : Pointer) (C : Cargo) where
     let messages = [ first_message (type_size raw_pointer_type) z.1 ]
     have [ "start", "copy" ] [ "start" ] (seen_both _ _)
     have [ "seen", "cargo" ] [ "message" ] (
-        choosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
+        chosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
           itself
         ⨾ alone
         ⨾ same (mean (fmessages raw_pointer_type p C start false messages)))
     have [ "cells" ] [ "cells" ] (
-        choosing _ (λ _ _. whole, tt, λ _ _ h. absurd (h refl)) itself
+        chosing _ (λ _ _. whole, tt, λ _ _ h. absurd (h refl)) itself
         ⨾ same (mean (falling γ messages)))
     finish [ "start", "word", "addresses", "message", "cells" ] (
-        choosing _ (γ, start)
-          (mono itself (choosing _ (z.0, messages, ⊆_left z.0 V, λ e. cc) itself)))
+        chosing _ (γ, start)
+          (mono itself (chosing _ (z.0, messages, ⊆_left z.0 V, λ e. cc) itself)))
 
   pub falling_ended : (γ : ℕ) (start : View)
       → mean (falling_history p C γ start)
         ⊢ exists λ v. points raw_pointer_type whole p v ∗ cargo_for C (some v)
   falling_ended γ start =
-      (for_each λ z. choosing _ z (mono itself (mono itself (first _))))
+      (for_each λ z. chosing _ z (mono itself (mono itself (first _))))
       ⨾ word_ended raw_pointer_type p C start
 
   pub share_falling : {κ : Lifetime} (G : Assertion) (τ : Token) (γ : ℕ) (start : View)
@@ -370,7 +370,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (p : Pointer) (C : Cargo) where
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ t.1)
     update [ "step", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "start", "word" ] [ "word" ] itself
-    finish [ "word", "alive" ] (mono (choosing _ (β, γ, start) itself) itself)
+    finish [ "word", "alive" ] (mono (chosing _ (β, γ, start) itself) itself)
 
   pub falling_twice : (κ : Lifetime)
       → mean (falling_word κ p C) ⊢ mean (falling_word κ p C) ∗ mean (falling_word κ p C)
@@ -382,4 +382,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (p : Pointer) (C : Cargo) where
   falling_included α κ =
       comm _ _
       ⨾ for_each_beside _ _
-          λ z. choosing _ z (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
+          λ z. chosing _ z (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)

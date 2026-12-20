@@ -10,13 +10,13 @@ from RattleDenotation.Bulk use Transfer, finally, loading
 from RattleDenotation.Constants use Held, by_static, by_table
 from RattleDenotation.Context use Action, Context
 from RattleDenotation.Denotation use
-    Flow, aborting, and_then, by_tries, choose_nans, denotation, exiting, finish_with,
+    Flow, aborting, and_then, by_tries, chose_nans, denotation, exiting, finish_with,
     load_constant, normally, or_fault, reserving, returning, run_action, run_actions, run_arms,
     run_body, run_fetch, run_rvalue, run_statement, run_transfer, write
 from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleDenotation.Operations use
-    AtomicOp, Builtin, Call, Invocation, Op, Room, atomic, on_memory, on_world
+    AtomicOp, Builtin, Call, Invocation, Op, Rom, atomic, on_memory, on_world
 from RattleDenotation.Program use Program, enter, no_foreign_code, tree_for
 from RattleDenotation.Tables use late_method
 from RattleDenotation.Vectors use becomes_bytes
@@ -28,18 +28,18 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use Target, is_report, signed_word
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value
-from RattleReordering.Proofs.Actions use
+from RattleReordering.Profs.Actions use
     AllOrdinary, IfAny, IsNoIo, IsOrdinary, Ordinary, TransfersOrdinarily, UnlessIo, a_load, a_plan,
     a_store, a_transfer, absent, after, an_rvalue, beginning, finishing, present, unless_io
 from RattleReordering.Reports use IsPanic
-from RattleTrees.Node use Node, choose, fault, fin, graft, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use
-    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, root-bind, root-node
-from RattleTrees.Tree use Tree, iterate, node, pure, root, trigger, ◌>>=◌
+from RattleTrees.Node use Node, chose, fault, fin, graft, op, ret, ◌⊕◌
+from RattleTrees.Profs.Tree use
+    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, rot-bind, rot-node
+from RattleTrees.Tree use Tree, iterate, node, pure, rot, trigger, ◌>>=◌
 from RattleTypeCheck.Reports use
     arms_reports_ok, inner_reports_ok, makes_report, panics_at_once, reports_ok
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -67,14 +67,14 @@ is_ordinary (inl (Builtin.system_call _ _)) _ = tt
 is_ordinary _ is = is
 
 still_panics : {A B : Type 0} (first : Code A) (next : A → Code B)
-    → IsPanic (root first)
-    → IsPanic (root (first >>= next))
+    → IsPanic (rot first)
+    → IsPanic (rot (first >>= next))
 still_panics {A} {B} first next is =
-    subst IsPanic (sym (root-bind first next)) (of_node (root first) is)
+    subst IsPanic (sym (rot-bind first next)) (of_node (rot first) is)
   where
     of_node : (it : Node (Op ⊕ Call) A (Code A))
         → IsPanic it
-        → IsPanic (graft (λ a. root (next a)) (λ (child : Code A). child >>= next) it)
+        → IsPanic (graft (λ a. rot (next a)) (λ (child : Code A). child >>= next) it)
     of_node (op (inl (Builtin.abort AbortKind.user_abort)) _) _ = tt
     of_node fault _ = tt
     of_node _ never = absurd never
@@ -84,14 +84,14 @@ mod _ {A : Type 0} where
       (Child : Tree (Op ⊕ Call) A → Type 0) → Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A) → Type 0
   AtNode _ (ret _) = Unit {0}
   AtNode _ fault = Unit {0}
-  AtNode Child (choose _ next) = (choice : _) → Child (next choice)
+  AtNode Child (chose _ next) = (choice : _) → Child (next choice)
   AtNode Child (op it next) =
-      MayAppear it ((answer : _) → IsPanic (root (next answer)))
+      MayAppear it ((answer : _) → IsPanic (rot (next answer)))
       × ((answer : _) → Child (next answer))
 
   abbrev pub ToDepth : ℕ → Tree (Op ⊕ Call) A → Type 0
   ToDepth zero _ = Unit {0}
-  ToDepth (suc depth) tree = AtNode (ToDepth depth) (root tree)
+  ToDepth (suc depth) tree = AtNode (ToDepth depth) (rot tree)
 
   pub record NeverAwaits (tree : Tree (Op ⊕ Call) A) : Type 0 where
     to_depth : (depth : ℕ) → ToDepth depth tree
@@ -102,40 +102,40 @@ mod _ {A : Type 0} where
       → AtNode Q it
   each_child (ret _) _ _ = tt
   each_child fault _ _ = tt
-  each_child (choose _ next) change all = λ choice. change (next choice) (all choice)
+  each_child (chose _ next) change all = λ choice. change (next choice) (all choice)
   each_child (op _ next) change (it, all) = (it, λ answer. change (next answer) (all answer))
 
   shallower : (depth : ℕ) (tree : Code A) → ToDepth (suc depth) tree → ToDepth depth tree
   shallower zero _ _ = tt
   shallower (suc depth) tree all =
-      each_child {P = ToDepth (suc depth)} {Q = ToDepth depth} (root tree) (shallower depth) all
+      each_child {P = ToDepth (suc depth)} {Q = ToDepth depth} (rot tree) (shallower depth) all
 
   pub a_node :
       (it : Node (Op ⊕ Call) A (Tree (Op ⊕ Call) A)) → AtNode NeverAwaits it → NeverAwaits (node it)
   a_node it all = record {
     to_depth = elim [
       | zero ↦ tt
-      | suc depth ↦ subst (AtNode (ToDepth depth)) (sym (root-node it)) (
+      | suc depth ↦ subst (AtNode (ToDepth depth)) (sym (rot-node it)) (
           each_child {P = NeverAwaits} {Q = ToDepth depth} it (λ _ child. child.to_depth depth) all)
     ];
   }
 
-  pub at_root : {tree : Tree (Op ⊕ Call) A} → NeverAwaits tree → AtNode NeverAwaits (root tree)
-  at_root {tree} all = of_node (root tree) λ depth. all.to_depth (suc depth)
+  pub at_rot : {tree : Tree (Op ⊕ Call) A} → NeverAwaits tree → AtNode NeverAwaits (rot tree)
+  at_rot {tree} all = of_node (rot tree) λ depth. all.to_depth (suc depth)
     where
       of_node : (it : Node (Op ⊕ Call) A (Code A))
           → ((depth : ℕ) → AtNode (ToDepth depth) it)
           → AtNode NeverAwaits it
       of_node (ret _) _ = tt
       of_node fault _ = tt
-      of_node (choose _ _) each = λ choice. record { to_depth = λ depth. each depth choice }
+      of_node (chose _ _) each = λ choice. record { to_depth = λ depth. each depth choice }
       of_node (op _ _) each =
           ((each 0).0, λ answer. record { to_depth = λ depth. (each depth).1 answer })
 
   pub ends : (a : A) → NeverAwaits (pure a)
   ends a = a_node (ret a) tt
 
-  branches : (b : Bool) {x y : Code A} → NeverAwaits x → NeverAwaits y → NeverAwaits (cond b x y)
+  branches : (b : Bol) {x y : Code A} → NeverAwaits x → NeverAwaits y → NeverAwaits (cond b x y)
   branches true x _ = x
   branches false _ y = y
 
@@ -146,9 +146,9 @@ mod _ {A : Type 0} where
   an_abort : (kind : AbortKind) → NeverAwaits (aborting kind)
   an_abort _ = a_node _ (tt, λ never. absurd never)
 
-  reserved : (needed : Bool) (room : Room) {next : Code A}
+  reserved : (needed : Bol) (rom : Rom) {next : Code A}
       → NeverAwaits next
-      → NeverAwaits (reserving needed room next)
+      → NeverAwaits (reserving needed rom next)
   reserved true _ next = a_node _ (tt, λ _. next)
   reserved false _ next = next
 
@@ -159,8 +159,8 @@ mod _ {A B : Type 0} where
       → ToDepth depth (first >>= next)
   bind_to_depth zero _ _ _ _ = tt
   bind_to_depth (suc depth) first next all each =
-      subst (AtNode (ToDepth depth)) (sym (root-bind first next)) (
-        of_node (root first) all λ child holds.
+      subst (AtNode (ToDepth depth)) (sym (rot-bind first next)) (
+        of_node (rot first) all λ child holds.
           bind_to_depth depth child next holds λ a. shallower depth (next a) (each a))
     where
       of_node : (it : Node (Op ⊕ Call) A (Code A))
@@ -168,13 +168,13 @@ mod _ {A B : Type 0} where
           → ((child : Code A) → ToDepth depth child → ToDepth depth (child >>= next))
           → AtNode
               (ToDepth depth)
-              (graft (λ a. root (next a)) (λ (child : Code A). child >>= next) it)
+              (graft (λ a. rot (next a)) (λ (child : Code A). child >>= next) it)
       of_node (ret a) _ _ = each a
       of_node fault _ _ = tt
-      of_node (choose _ child) holds later = λ choice. later (child choice) (holds choice)
+      of_node (chose _ child) holds later = λ choice. later (child choice) (holds choice)
       of_node (op it child) holds later =
-          (still_may {P = (answer : _) → IsPanic (root (child answer))}
-              {Q = (answer : _) → IsPanic (root (child answer >>= next))} it
+          (still_may {P = (answer : _) → IsPanic (rot (child answer))}
+              {Q = (answer : _) → IsPanic (rot (child answer >>= next))} it
               (λ panics answer. still_panics (child answer) next (panics answer)) holds.0,
             λ answer. later (child answer) (holds.1 answer))
 
@@ -196,25 +196,25 @@ mod _ {A B : Type 0} where
   given {next} (present {a} holds) each = subst NeverAwaits (sym (pure-bind a next)) (each a holds)
 
 mod _ {A B : Type 0} {body : A → Code (A ⊎ B)} (each : (a : A) → NeverAwaits (body a)) where
-  loop_to_depth : (depth : ℕ) (a : A) → ToDepth depth (iterate body a)
-  loop_to_depth zero _ = tt
-  loop_to_depth (suc depth) a = subst (ToDepth (suc depth)) (sym (iterate_unfold body a)) (
+  lop_to_depth : (depth : ℕ) (a : A) → ToDepth depth (iterate body a)
+  lop_to_depth zero _ = tt
+  lop_to_depth (suc depth) a = subst (ToDepth (suc depth)) (sym (iterate_unfold body a)) (
       bind_to_depth (suc depth) (body a) (again body) ((each a).to_depth (suc depth)) (elim [
         | inl next ↦
-            subst (AtNode (ToDepth depth)) (sym (root-node (choose (fin 0) λ _. iterate body next)))
-              λ _. loop_to_depth depth next
+            subst (AtNode (ToDepth depth)) (sym (rot-node (chose (fin 0) λ _. iterate body next)))
+              λ _. lop_to_depth depth next
         | inr last ↦ (ends last).to_depth (suc depth)
       ]))
 
-  a_loop : (a : A) → NeverAwaits (iterate body a)
-  a_loop a = record { to_depth = λ depth. loop_to_depth depth a }
+  a_lop : (a : A) → NeverAwaits (iterate body a)
+  a_lop a = record { to_depth = λ depth. lop_to_depth depth a }
 
 an_operation : {A : Type 0} (it : (Op ⊕ Call).Operation) (next : (Op ⊕ Call).Answer it → Code A)
     → IsNoIo it
     → ((answer : _) → NeverAwaits (next answer))
     → NeverAwaits (node (op it next))
 an_operation it next is each =
-    a_node (op it next) (may_appear {P = (answer : _) → IsPanic (root (next answer))} it is, each)
+    a_node (op it next) (may_appear {P = (answer : _) → IsPanic (rot (next answer))} it is, each)
 
 one_operation : (it : (Op ⊕ Call).Operation) → IsNoIo it → NeverAwaits (trigger it)
 one_operation it is = an_operation it pure is λ _. ends _
@@ -225,7 +225,7 @@ an_action : {it : Option Action} → Ordinary it → NeverAwaits (run_action it)
 an_action absent = a_node fault tt
 an_action (present {a = ret _} _) = ends _
 an_action (present {a = fault} _) = a_node fault tt
-an_action (present {a = choose _ _} _) = a_node _ λ _. checked _
+an_action (present {a = chose _ _} _) = a_node _ λ _. checked _
 an_action (present {a = op it _} is) = an_operation it _ is λ _. checked _
 
 all_actions : (all : List (Option Action)) → AllOrdinary all → NeverAwaits (run_actions all)
@@ -237,7 +237,7 @@ trying :
     → NeverAwaits (by_tries target order change pointer size)
 trying target order change pointer size =
     one_operation (inl (on_world (atomic order AtomicOp.atomic_load pointer size))) tt
-    ▸ a_loop {A = Bytes} {B = Bytes} λ guess.
+    ▸ a_lop {A = Bytes} {B = Bytes} λ guess.
       checked (read_number target.endianness size guess) ▸ λ expected.
       one_operation
         (inl (on_world (atomic order (AtomicOp.update_if expected change) pointer size))) tt
@@ -262,7 +262,7 @@ evaluated _ (Rvalue.intrinsic (Intrinsic.fetch (BinaryOp.sub _) _ _) _) is = an_
 evaluated target (Rvalue.intrinsic (Intrinsic.fetch how _ _) _) {it} _ = a_fetch target how it
 evaluated _ _ is = an_action is
 
-any_nans : (value : Option Value) → NeverAwaits (choose_nans value)
+any_nans : (value : Option Value) → NeverAwaits (chose_nans value)
 any_nans _ = branches _ (a_node _ λ _. ends _) (ends _)
 
 transferred : (it : Transfer) → TransfersOrdinarily it → NeverAwaits (run_transfer it)
@@ -285,13 +285,13 @@ going_on _ (returning _) = ends _
 
 -- ---- A system call, and what follows it
 
-abbrev Passed : Bool → Type 0
+abbrev Passed : Bol → Type 0
 Passed test = Checked → test ≡ true
 
-first_passed : (a b : Bool) → Passed (a && b) → Passed a
+first_passed : (a b : Bol) → Passed (a && b) → Passed a
 first_passed a b ok checked = let both = ok checked in grind only both
 
-second_passed : (a b : Bool) → Passed (a && b) → Passed b
+second_passed : (a b : Bol) → Passed (a && b) → Passed b
 second_passed a b ok checked = let both = ok checked in grind only both
 
 abbrev UnlessCall : Statement → Type 0 → Type 0
@@ -303,13 +303,13 @@ a_fault next = subst NeverAwaits (sym (fault-bind next)) (a_node fault tt)
 
 panics_here : {A B : Type 0} (it : Node (Op ⊕ Call) A (Code A)) (next : A → Code B)
     → IsPanic it
-    → IsPanic (root (node it >>= next))
-panics_here it next is = still_panics (node it) next (subst IsPanic (sym (root-node it)) is)
+    → IsPanic (rot (node it >>= next))
+panics_here it next is = still_panics (node it) next (subst IsPanic (sym (rot-node it)) is)
 
 mod _ (context : Context) (types : List Ty) where
-  a_call : (name : String) (next : Value → Code Flow) (has_it : Bool) (found : Option (List Value))
+  a_call : (name : String) (next : Value → Code Flow) (has_it : Bol) (found : Option (List Value))
       → ((value : Value) → NeverAwaits (next value))
-      → (Checked → is_report name ≡ true → (value : Value) → IsPanic (root (next value)))
+      → (Checked → is_report name ≡ true → (value : Value) → IsPanic (rot (next value)))
       → NeverAwaits (
           run_action
             (cond has_it (bind found (intrinsic_action context (Intrinsic.system_call name))) none)
@@ -328,13 +328,13 @@ mod _ (context : Context) (types : List Ty) where
 
   then_panics : (rest : Body) (written : Option Locals)
       → panics_at_once rest ≡ true
-      → IsPanic (root (
+      → IsPanic (rot (
           or_fault (bind written λ changed. some (normally changed))
           >>= and_then (run_body context types rest)))
   then_panics _ none _ = panics_here fault _ tt
   then_panics (Statement.abort AbortKind.user_abort ⨾ more) (some changed) _ =
       let rest = and_then (run_body context types (Statement.abort AbortKind.user_abort ⨾ more)) in
-      subst (λ (it : Code Flow). IsPanic (root it)) (sym (pure-bind (normally changed) rest))
+      subst (λ (it : Code Flow). IsPanic (rot it)) (sym (pure-bind (normally changed) rest))
         (panics_here (op (inl (Builtin.abort AbortKind.user_abort)) absurd)
           (and_then (run_body context types more)) tt)
   then_panics _ (some _) clash = absurd (false≢true clash)
@@ -359,7 +359,7 @@ mod _ (context : Context) (types : List Ty) where
             then_panics rest (write context types locals target value)
               (ap (λ b. cond b (panics_at_once rest) true) (sym reports) ∙ ok is_checked))
   in_turn first _ _ ok own each =
-      reserved (is_some (late_method first)) Room.for_tables (own ok) ▸ going_on each
+      reserved (is_some (late_method first)) Rom.for_tables (own ok) ▸ going_on each
 
 mutual
   a_statement : (context : Context) (types : List Ty) (it : Statement) (locals : Locals)
@@ -400,8 +400,8 @@ mutual
       checked _ ▸ λ bits. some_arm context types arms bits locals ok
   a_statement context types (Statement.block body) locals ok =
       a_body context types body locals ok ▸ λ _. ends _
-  a_statement context types (Statement.loop body) locals ok =
-      a_loop (λ current. a_body context types body current ok ▸ λ _. ends _) locals
+  a_statement context types (Statement.lop body) locals ok =
+      a_lop (λ current. a_body context types body current ok ▸ λ _. ends _) locals
   a_statement _ _ (Statement.exit _) _ _ = ends _
   a_statement _ _ (Statement.return _) _ _ = checked _
   a_statement _ _ (Statement.label _) _ _ = ends _

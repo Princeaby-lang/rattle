@@ -64,7 +64,7 @@ enum Waiting<'a, 't> {
     LetValue(&'a str, fn(Var<'t>) -> LetBind<'t>, Subterm<'a>),
     LetBody(LetBind<'t>, Node),
     /// The last part says whether it is a telescope.
-    FieldType(Vec<(Var<'t>, Node)>, Name, Var<'t>, Named<'a>, bool),
+    FieldType(Vec<(Var<'t>, Node)>, Name, Var<'t>, Named<'a>, bol),
     FieldValue(Vec<(NameRef<'t>, Node)>, NameRef<'t>, Named<'a>),
     Projected(&'a str),
     /// With its constructor, its patterns, and the number of variables in scope outside it.
@@ -84,8 +84,8 @@ struct Tactic<'a> {
     name: &'a str,
     id: GlobalId,
     shapes: &'static [Shape],
-    /// Whether it builds its proofs from a set of lemmas.
-    has_set: bool,
+    /// Whether it builds its profs from a set of lemmas.
+    has_set: bol,
 }
 
 impl<'t> Replay<'_, '_, '_, 't> {
@@ -98,7 +98,7 @@ impl<'t> Replay<'_, '_, '_, 't> {
     ) -> Result<Node, Refusal> {
         let mut waiting = Vec::new();
         let mut step = self.enter(group, term, at)?;
-        loop {
+        lop {
             step = match step {
                 Step::Needs(parent, child) => {
                     waiting.push(parent);
@@ -310,7 +310,7 @@ impl<'t> Replay<'_, '_, '_, 't> {
         group: &mut Group<'t>,
         built: Vec<(Var<'t>, Node)>,
         mut rest: Named<'a>,
-        is_telescope: bool,
+        is_telescope: bol,
         at: Span,
     ) -> Result<Step<'a, 't>, Refusal> {
         let Some((field, ty)) = rest.next() else {

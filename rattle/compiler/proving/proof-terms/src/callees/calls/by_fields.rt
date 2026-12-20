@@ -42,7 +42,7 @@ impl<'a> Builder<'a> {
             }
             None => self.always_ends(called, decoded)?,
         };
-        if !self.keeps_marks_too() {
+        if !self.keeps_marks_to() {
             return Some(by_fields);
         }
 
@@ -75,7 +75,7 @@ impl<'a> Builder<'a> {
 
         let (claim, whole) = self.of_receiver("fields_panic")?;
         let by_fields = whole.backward(x, self.moved("of_the_whole", claim, &variant, any));
-        if self.keeps_marks_too() {
+        if self.keeps_marks_to() {
             return Some(x.pair(by_marks?, by_fields));
         }
         Some(by_fields)
@@ -157,7 +157,7 @@ impl<'a> Builder<'a> {
         for entry in &self.state.entries() {
             if let [result, ensured, ..] = self.asked.parts.of(*entry) {
                 so_far.push(match so_far.last() {
-                    Some(&earlier) => x.call("boolean_and", &[earlier, result.term]),
+                    Some(&earlier) => x.call("bolean_and", &[earlier, result.term]),
                     None => result.term,
                 });
                 calls.push((result.term, ensured.term));
@@ -179,21 +179,21 @@ impl<'a> Builder<'a> {
         Some(answers)
     }
 
-    pub(crate) fn shows_its_fields(&self) -> bool {
+    pub(crate) fn shows_its_fields(&self) -> bol {
         matches!(&self.by_fields(), Some(it) if !it.shown.is_empty())
     }
 
     /// Then each field is given up by itself, so that it has a fact of its own.
-    pub(crate) fn shows_fields_of(&self, place: Place<'a>) -> bool {
+    pub(crate) fn shows_fields_of(&self, place: Place<'a>) -> bol {
         let places = self.function.places();
-        let receiver = places.of(places.root(place));
+        let receiver = places.of(places.rot(place));
         self.is_receiver(receiver)
             && places.find(receiver, Step::Deref) == Some(place)
             && self.shows_its_fields()
     }
 
     /// Whether it ends if either its marks or its fields say so.
-    pub(crate) fn keeps_marks_too(&self) -> bool {
+    pub(crate) fn keeps_marks_to(&self) -> bol {
         self.own.summary().keeps_defaults
             && matches!(&self.by_fields(), Some(it) if !it.counted.is_empty())
     }
@@ -216,9 +216,9 @@ impl<'a> Builder<'a> {
         };
 
         let (mut name, mut is) = (ty.get().variants().first()?.name(), None);
-        if let Some((variant, proof)) = self.matched_variant(ty) {
+        if let Some((variant, prof)) = self.matched_variant(ty) {
             name = variant.name();
-            is = Some(proof);
+            is = Some(prof);
         }
 
         let mut places = Vec::new();
@@ -248,14 +248,14 @@ impl<'a> Builder<'a> {
         lemma: &str,
         claim: Expr<'a>,
         variant: &Dropped<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         match variant.is {
             Some(is) => self.exprs.apply(
                 self.import(&statements::logic(lemma), &[]),
-                &[claim, is, proof],
+                &[claim, is, prof],
             ),
-            None => proof,
+            None => prof,
         }
     }
 

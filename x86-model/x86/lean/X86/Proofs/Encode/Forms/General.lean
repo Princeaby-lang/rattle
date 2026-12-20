@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.Tactic
+public import X86.Profs.Encode.Tactic
 
 @[expose] public section
 open X86.Encode.Prover

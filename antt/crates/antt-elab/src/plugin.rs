@@ -4,10 +4,10 @@
 //! Plug-in namespaces and syntax imports.
 //!
 //! A HOST is a Rust program that links this crate. It registers a [`Plugin`] that owns a ROOT, a
-//! first segment of module names ([`Plugin::root`]), and antt asks the plug-in for every module under
-//! that root.
+//! first segment of module names ([`Plugin::rot`]), and antt asks the plug-in for every module under
+//! that rot.
 //!
-//! A PLUG-IN'S ROOT IS A LIBRARY WHOSE MODULES COME FROM CODE AND NOT FROM A FOLDER. The host lists the root in the project
+//! A PLUG-IN'S ROOT IS A LIBRARY WHOSE MODULES COME FROM CODE AND NOT FROM A FOLDER. The host lists the rot in the project
 //! like any library, with its dependencies ([`crate::project::Source::Plugin`]). For each module the plug-in states what a
 //! file would: its children and whether each is `pub` ([`Plugin::children`]), the modules that it imports, its
 //! declarations as data, and a path for messages ([`Plugin::module`]). A module that it does not build is a text that the host's
@@ -38,7 +38,7 @@
 //! `format` ([`FmtScope::term`]). Hence `&self` on every method of the trait. All places, at any depth, are
 //! offsets into the ONE text that the outermost reader was given.
 //!
-//! The same door the other way about, antt as the guest of another front end's text, is
+//! The same dor the other way about, antt as the guest of another front end's text, is
 //! [`crate::session::entry::Entry::term`].
 //!
 //! **How a plug-in refuses.** [`Plugin::fill`], [`Plugin::build`], [`Plugin::extent`] and [`Plugin::format`] fail by a [`Refusal`]: a place in the text, and a message. ([`Plugin::module`] gives a
@@ -53,7 +53,7 @@
 //! - *In `build`,* which must change nothing in the plug-in, a number can name only what was known before the call: a constant, an index into a list that was fixed earlier, or a number that is
 //!   computed from what `build` is handed.
 //! - *A refusal of antt's own* ([`Scope::term`], [`Filling::term`]; a name's, [`NameRefused`], by `?`) is passed on as it is: it holds the places that it names, and what antt found as data
-//!   ([`crate::message::Message::matter`]: `None` of a place in antt that still makes words alone). It can be given a number too, and the two lie side by side.
+//!   ([`crate::message::Message::matter`]: `None` of a place in antt that still makes words alone). It can be given a number to, and the two lie side by side.
 //! - *What antt finds of a front end's own call* is a refusal like those: a place outside the use in hand, bytes that are no range of the text, a group of another entry
 //!   ([`crate::matter::scope::Finding::OutsideTheUseInHand`] and its neighbors).
 //! - *The kind* is not the plug-in's to say. An error made of its refusal is of the kind `Scope`; of what `extent` returns, of the kind `Parse`. A refusal of antt's own that tells of a limit stays a
@@ -85,7 +85,7 @@ pub use crate::scope::term_names::{
 
 /// Where the tree of a `use` line that begins at byte `from` of `src` ends, for a host whose own text holds one behind a word of its own: `ghost use lib.M.{a, b};`. It is the end of
 /// the tree's last token. It is read by the grammar of a `use` line, passing over antt's comments, and the first token that cannot go on with the tree ends it.
-/// Unless a brace has closed the tree, that token is read too, so it must be one that antt's lexer can read. What comes back is `from` if nothing there can begin a tree, as at `ghost use {}`: a host that has skipped
+/// Unless a brace has closed the tree, that token is read to, so it must be one that antt's lexer can read. What comes back is `from` if nothing there can begin a tree, as at `ghost use {}`: a host that has skipped
 /// blanks behind `from` then holds a start that lies beyond this end, and is to test for that before it cuts the text. Whether the tree is well formed
 /// [`use_tree_at`] says. A comment behind the tree's last token is no part of the tree: it is the host's. ([`term_end`] does not serve: it does not read the name of a syntax, `quote {◌}`.)
 pub fn use_tree_end(src: &str, from: usize) -> Result<usize, Refusal> {
@@ -96,7 +96,7 @@ pub fn use_tree_end(src: &str, from: usize) -> Result<usize, Refusal> {
 }
 
 /// The tree of a `use` line that stands at `at` of `src`, a text that need not be antt's: what an antt file writes behind the word `use`, and nothing else. It is read by antt's own
-/// lexer and parser, and comes leaf by leaf, in written order, as data. Nothing is looked up: which beginning of a path is a module, and what that module has, is found where the
+/// lexer and parser, and comes leaf by leaf, in written order, as data. Nothing is loked up: which beginning of a path is a module, and what that module has, is found where the
 /// leaf is used. A tree has no marks: `pub` and `unfoldable` stand before the word `use`. It has no layout either: a line of it may begin in the first column, where a file's
 /// header would take it for a new line of the header. `stack` is the budget of the calling thread: the call is refused if that is spent.
 pub fn use_tree_at(
@@ -183,7 +183,7 @@ fn numbers_given(
     };
     let all = levels.iter().map(|it| value(it).map(Some));
     let all = all.collect::<Option<_>>();
-    let all = all.ok_or_else(|| refused(Finding::LevelForAModuleIsTooLarge))?;
+    let all = all.ok_or_else(|| refused(Finding::LevelForAModuleIsToLarge))?;
     Ok(crate::ast::Passes::new(all))
 }
 
@@ -206,7 +206,7 @@ fn leaves_of(
     line: &crate::cst::UseDecl,
 ) -> Result<Vec<crate::session::entry::GuestUse>, Refusal> {
     use crate::session::entry::{GuestBrings, GuestUse};
-    let rooted = crate::token::rooted_in(src, at, toks.span(line.tree.span_tokens().0));
+    let roted = crate::token::roted_in(src, at, toks.span(line.tree.span_tokens().0));
     // (the rename is bound here, so it is held to what a file's is, as it is written)
     let bound = |t: crate::token::TokIx| {
         Name::read_to_bind(toks.written(src, t)).map_err(|e| Refusal::from(e.at(toks.span(t))))
@@ -230,7 +230,7 @@ fn leaves_of(
                 .collect::<Result<Vec<Name>, Refusal>>()?;
             Ok(GuestUse {
                 path,
-                rooted,
+                roted,
                 brings: match (leaf.alias, leaf.groups.is_empty()) {
                     (Some(alias), _) if glob => {
                         return Err(ScopeError::of(
@@ -365,7 +365,7 @@ pub fn body_end(src: &str, from: usize, open: &str, close: &str) -> Option<usize
 /// [`body_end`] with antt's comments and quoted texts passed over, by THE rule ([`comments`]): a delimiter in one does not
 /// count. Where the text that begins at byte `from` of `src` meets the `close` that matches: `Ok(Some(end))`, the offset
 /// at which that starts. `Ok(None)`: the text ends first. `Err(at)`: a `{-` at byte `at` is met first, which nothing
-/// closes. `from` lies outside every comment and quoted text, as a body's beginning does. For a host that looks for the
+/// closes. `from` lies outside every comment and quoted text, as a body's beginning does. For a host that loks for the
 /// end of antt's text in its own. It is the count behind [`LexScope::pair_in_antt`], for a plug-in whose body is antt's own text.
 ///
 /// Give the whole text and an offset, not a slice that begins at the body: whether dashes at `from` begin a comment goes
@@ -470,7 +470,7 @@ pub fn uses_in_term_with(
 
 /// The tokens of the antt term written at `at`, a range of `src`, as antt's lexer reads it with `syntax` in force and the plug-ins among
 /// `guests` saying where their uses end: what [`uses_in_term_with`] and [`names_in_term`] go by. For a host that colors such a term, or
-/// looks for a word in it.
+/// loks for a word in it.
 ///
 /// What a host may rely on. [`Tokens::toks`] holds the tokens in order, and the last is a [`TokKind::Eof`], empty, at `at`'s end.
 /// The text is lexed and not laid out, so none of the tokens that layout adds is among them. Each has its kind and its place in `src`
@@ -506,7 +506,7 @@ pub struct TokenRead {
 }
 
 impl PartialEq for TokenRead {
-    fn eq(&self, other: &TokenRead) -> bool {
+    fn eq(&self, other: &TokenRead) -> bol {
         (self.kind, &self.text) == (other.kind, &other.text)
     }
 }
@@ -573,8 +573,8 @@ pub fn use_tree_as_read(
 ) -> Result<Vec<TokenRead>, Refusal> {
     use_tree_at(src, at, stack)?;
     let toks = tokens_in_use_tree(src, at)?;
-    let rooted = crate::token::rooted_in(src, at, toks.span(TokIx(0)));
-    Ok(as_read(src, &toks, rooted))
+    let roted = crate::token::roted_in(src, at, toks.span(TokIx(0)));
+    Ok(as_read(src, &toks, roted))
 }
 
 /// [`term_as_read`] of the import line at `at`. Refused: what [`import_line_at`] refuses.
@@ -587,8 +587,8 @@ pub fn import_line_as_read(
     Ok(as_read(src, &tokens_in_import_line(src, at)?, false))
 }
 
-/// The list of `toks`, which have parsed. `rooted`: the lexer left a `package.` out of the first token.
-fn as_read(src: &str, toks: &Tokens, rooted: bool) -> Vec<TokenRead> {
+/// The list of `toks`, which have parsed. `roted`: the lexer left a `package.` out of the first token.
+fn as_read(src: &str, toks: &Tokens, roted: bol) -> Vec<TokenRead> {
     let kind = |k: usize| toks.toks[k].kind;
     let after = |word, k: usize| k > 0 && kind(k - 1) == TokKind::Rw(word);
     let stays = |k: &usize| match kind(*k) {
@@ -602,10 +602,10 @@ fn as_read(src: &str, toks: &Tokens, rooted: bool) -> Vec<TokenRead> {
         let text = crate::fmt::in_its_one_spelling(src, toks, TokIx(k as u32));
         let head = k - usize::from(k > 0 && kind(k - 1) == TokKind::LParen);
         let first = after(Rw::Use, head) || after(Rw::From, head);
-        let rooted = (rooted && k == 0) || (first && crate::token::behind_package(src, at));
+        let roted = (roted && k == 0) || (first && crate::token::behind_package(src, at));
         let (kind, text) = match kind(k) {
             TokKind::VSep => (TokKind::Semi, ";".to_string()),
-            other if rooted => (other, format!("package.{text}")),
+            other if roted => (other, format!("package.{text}")),
             other => (other, text.into_owned()),
         };
         TokenRead { kind, text, at }
@@ -658,7 +658,7 @@ pub(crate) fn not_registered(module: &str) -> crate::message::ImportRefused {
         from: None,
         mounts: Default::default(),
         why: crate::message::WhyNot::NoPlugin {
-            root: root_of(module).to_string(),
+            rot: rot_of(module).to_string(),
         },
     }
 }
@@ -677,13 +677,13 @@ pub(crate) fn no_plugin_for(import: &SyntaxImport) -> crate::error::SyntaxError 
 }
 
 /// The first segment of a module's name.
-fn root_of(module: &str) -> &str {
+fn rot_of(module: &str) -> &str {
     module.split('.').next().unwrap_or(module)
 }
 
 // ------------------------------------------------------------------------------- the plug-in
 
-/// What a host registers for one root. Every method takes `&self`, because
+/// What a host registers for one rot. Every method takes `&self`, because
 /// [`Plugin::build`] is called again while a call of it is under way ([`Scope::term`]): keep state
 /// under a lock, and do not hold it across a call of [`Scope::term`]. Several threads may call at once, each for a module of its own but in [`Plugin::module`] and [`Plugin::tactics`] ([`crate::session::CheckOptions::places`]).
 ///
@@ -714,37 +714,37 @@ fn root_of(module: &str) -> &str {
 /// - how a group was checked: whether it was installed from a record ([`Submitted::installed`]), and what its reports say of records, memory and the
 ///   clock ([`Submitted::reports`]).
 pub trait Plugin: Send + Sync {
-    /// The root it owns: one segment of a module name, `Rattle`. It is the name of a library, which the host's project lists
+    /// The rot it owns: one segment of a module name, `Rattle`. It is the name of a library, which the host's project lists
     /// with [`crate::project::Source::Plugin`] for its source, and every module of that library, `Rattle` and `Rattle.…`, is
     /// the plug-in's to supply. It must not change.
-    fn root(&self) -> &str;
+    fn rot(&self) -> &str;
 
     /// One line that says which code this is: for whoever reports a verdict
     /// ([`Behind`]), for the words that lay a fault on the plug-in, and as the maker of the names
     /// that it generates.
     fn describe(&self) -> String;
 
-    /// Whether the library under this root is at hand in this session. `false`: the host was not handed it, and has registered the plug-in
-    /// only so that the root is a plug-in's. Only under such a root does a part from a directory below the cache stand for a module that
-    /// [`Plugin::module`] refuses ([`crate::carried`]). Under a root that is at hand such a name is no module, whatever lies below.
+    /// Whether the library under this rot is at hand in this session. `false`: the host was not handed it, and has registered the plug-in
+    /// only so that the rot is a plug-in's. Only under such a rot does a part from a directory below the cache stand for a module that
+    /// [`Plugin::module`] refuses ([`crate::carried`]). Under a rot that is at hand such a name is no module, whatever lies below.
     /// A plug-in that answers `false` makes no module: what it makes is not taken. A plug-in that wraps another passes this call on: the default would answer for it.
     /// The answer must not change: [`Plugins::new`] keeps it.
-    fn at_hand(&self) -> bool {
+    fn at_hand(&self) -> bol {
         true
     }
 
     /// Whether a module of this library for which the check was not asked, and whose checked file lies in a directory below the cache, may stand as judged by the cache's own record.
     /// It is then not visited. Of its file the length and the seal are read in each run, so a module whose file is another by now, or is gone, is
     /// visited as ever; damage inside it is seen only when something needs the file. A plug-in that wraps another passes this call on.
-    fn stands_below(&self) -> bool {
+    fn stands_below(&self) -> bol {
         false
     }
 
-    /// The children of the module `name` (dotted, beginning with the root; the root itself is the library's root module):
+    /// The children of the module `name` (dotted, beginning with the rot; the rot itself is the library's rot module):
     /// what the `mod` lines of a file's header say. A module is there because its parent declares it, and a child that is not
     /// `pub` can be named by its parent and the modules below that, and by nobody else: by a `use` line, by a path in a file's text,
     /// and by an import that is stated for a module ([`PluginModule::built`]). Of a path `Rattle.a.b.c` the module is the
-    /// longest beginning to which children lead, step by step, from the root.
+    /// longest beginning to which children lead, step by step, from the rot.
     ///
     /// `Some`: these are its children, all of them. (A `mod` line in its text is then allowed if the child can be had, and
     /// decides nothing.) `None`: read the `mod` lines of its text, as for a file; a module that is filled with groups then has
@@ -754,7 +754,7 @@ pub trait Plugin: Send + Sync {
     /// child.
     ///
     /// A name that has children and for which [`Plugin::module`] answers `Err` is a node with no text: paths
-    /// go through it, and it has no names of its own. (Where a path asks it for one, that `Err` is shown too: it may say why a
+    /// go through it, and it has no names of its own. (Where a path asks it for one, that `Err` is shown to: it may say why a
     /// module could not be made.)
     ///
     /// It is asked for each module that a path goes through, and again when the module is checked, so it should be cheap. Its
@@ -764,9 +764,9 @@ pub trait Plugin: Send + Sync {
         None
     }
 
-    /// The module `name` (dotted, beginning with the root), or why there is none. It is asked for the modules that stated
+    /// The module `name` (dotted, beginning with the rot), or why there is none. It is asked for the modules that stated
     /// children lead to, but perhaps not for one whose mark holds ([`Plugin::mark`]). It is also asked for a name that is none: what a path gives below a node with no text, where that
-    /// is not among the node's children, so that the reason shown is the plug-in's own; and, under a root that is not at hand
+    /// is not among the node's children, so that the reason shown is the plug-in's own; and, under a rot that is not at hand
     /// ([`Plugin::at_hand`]), for a name of which a directory below the cache holds a part ([`crate::carried`]).
     ///
     /// The thread that checks asks at most once for each name through one resolver ([`WithPlugins`]): the answer is kept with what else the
@@ -777,7 +777,7 @@ pub trait Plugin: Send + Sync {
 
     /// A MARK of the module `name`: by it a check leaves alone a module that it has judged before. It is asked in every check that goes by that record, so it should be cheap. `Some`: the very string that
     /// [`Plugin::module`] would state as [`PluginModule::identity`], with all that this promises. And since the module is then not asked for, equal marks mean, in one build of the program, that
-    /// [`Plugin::module`] and [`Plugin::tactics`] give the same in all else too: the text, the imports and the `use` lines among it. [`Plugin::children`] is not under it, and goes on being
+    /// [`Plugin::module`] and [`Plugin::tactics`] give the same in all else to: the text, the imports and the `use` lines among it. [`Plugin::children`] is not under it, and goes on being
     /// asked. `None`, the default: the module is asked for, and hashed; so it must be for a module whose text the plug-in does not make.
     fn mark(&self, name: &str) -> Option<String> {
         let _ = name;
@@ -807,7 +807,7 @@ pub trait Plugin: Send + Sync {
     ///
     /// antt holds the answer to this: it lies in the text, at or after `at.from`, and the closer stands there. The answer may turn on the text from the opener to that closer and on nothing
     /// after it, nor on where in the text the use stands: where antt reads a stretch by itself ([`Scope::term`]),
-    /// the text that it shows ends sooner, and the formatter asks about a text of its own making, the opener, the
+    /// the text that it shows ends soner, and the formatter asks about a text of its own making, the opener, the
     /// new body and the closer, to see that the body reads back as one. An `Err` is an error of the text, at a
     /// place at or after the opener.
     fn extent(&self, at: &Opening<'_>, cx: &mut LexScope<'_>) -> Result<usize, Refusal> {
@@ -822,8 +822,8 @@ pub trait Plugin: Send + Sync {
     /// plug-in can keep no name or variable in `&self`; one that somebody else is to bind goes by
     /// [`Group::hoist`].
     ///
-    /// `build` may be called any number of times for one use, and any result, a refusal too, may be dropped: antt may scope-check a
-    /// file's text once more, with nothing elaborated, to learn where its names lead. (It then lexes the text once more too, and asks
+    /// `build` may be called any number of times for one use, and any result, a refusal to, may be dropped: antt may scope-check a
+    /// file's text once more, with nothing elaborated, to learn where its names lead. (It then lexes the text once more to, and asks
     /// [`Plugin::extent`] again.) So `build` must change nothing in the plug-in. On antt's
     /// side: a refusal from a call whose result is dropped is not reported. A call for a use in a text that a plug-in asked antt to
     /// read ([`Filling::term`], [`Scope::term`]) is made only while that request is under way. Each call for one use is handed the
@@ -852,7 +852,7 @@ pub trait Plugin: Send + Sync {
     /// identity is to submit the same groups, hints and all (but for comments, which only a print shows: [`Filling::comment`]). So what an earlier call left in `&self` must not change them: a count that runs on
     /// from fill to fill gives other generated names, and another print. And [`PluginModule::identity`] must change whenever the
     /// groups submitted here may change: whatever `fill` reads that is neither the module's text nor its stated
-    /// imports is vouched for by the identity alone (and those too, if the plug-in states a mark). There is one exception, the front end's own code: a checked file must also name the running
+    /// imports is vouched for by the identity alone (and those to, if the plug-in states a mark). There is one exception, the front end's own code: a checked file must also name the running
     /// program's build id, so a host may leave its code out of the identity, if the conditions of docs/packaging.md §4.3a, "What a host may lean
     /// on", hold. A panic that comes out of a call of [`Filling`] must be let through, as for
     /// [`Plugin::build`]. An `Err` stops the module, as an error between
@@ -1055,7 +1055,7 @@ impl<'e, 't> Filling<'e, 't> {
         at: Span,
         scope: &GuestScope<'t>,
         spellings: &[Name],
-    ) -> Result<Vec<bool>, Refusal> {
+    ) -> Result<Vec<bol>, Refusal> {
         self.entry.mean_nothing(names, at, scope, spellings)
     }
 
@@ -1107,7 +1107,7 @@ impl<'e, 't> Filling<'e, 't> {
     }
 
     /// [`Entry::field`]. The question is recorded, whatever the answer: the module's cached file is held to it. A field that is not `pub` is handed out
-    /// too. A group that cites it is refused, unless the module is the record's own or stands below it.
+    /// to. A group that cites it is refused, unless the module is the record's own or stands below it.
     pub fn field(&self, record: GlobalId, name: &Name) -> Option<GlobalId> {
         self.entry.field(record, name)
     }
@@ -1125,12 +1125,12 @@ impl<'e, 't> Filling<'e, 't> {
     }
 
     /// [`Entry::is_admitted`]
-    pub fn is_admitted(&self, g: GlobalId) -> bool {
+    pub fn is_admitted(&self, g: GlobalId) -> bol {
         self.entry.is_admitted(g)
     }
 
     /// [`Entry::is_an_instance`]
-    pub fn is_an_instance(&self, g: GlobalId) -> bool {
+    pub fn is_an_instance(&self, g: GlobalId) -> bol {
         self.entry.is_an_instance(g)
     }
 
@@ -1150,7 +1150,7 @@ impl<'e, 't> Filling<'e, 't> {
     }
 }
 
-/// One module under a plug-in's root: what its plug-in builds of it, and what it states that no text says.
+/// One module under a plug-in's rot: what its plug-in builds of it, and what it states that no text says.
 #[derive(Clone, Debug)]
 pub struct PluginModule {
     /// `Some`: the plug-in builds the module. `None`: it does not. The module is then a text, like a file's, which the host's resolver
@@ -1180,7 +1180,7 @@ pub struct PluginModule {
     /// one below this module, cites nothing through them. So a line that the text does not use is warned of, and counts for nothing in the unfolding order.
     /// antt ignores it for a module that the plug-in builds, and does not ask it of a text that is handed in as the file to check. Where the text's library is at hand as a
     /// built part alone, no answer of the plug-in's is at hand, and a filled module may cite through the lines that the text uses.
-    pub keeps_its_imports: bool,
+    pub keeps_its_imports: bol,
 }
 
 impl PluginModule {
@@ -1208,7 +1208,7 @@ pub struct BuiltModule {
     pub stretches: Vec<Stretch>,
     /// The modules that the groups may cite, each as an import line would write it. Each is held to what a `use` line of the module would be
     /// held to: the library's declared dependencies, and the tree of modules. They are stated here because the
-    /// session orders its modules before it elaborates any. What such a module passes on by `pub use` may be cited too, whichever
+    /// session orders its modules before it elaborates any. What such a module passes on by `pub use` may be cited to, whichever
     /// module declares it, with its constructors, fields and members: the declaring module need not be stated.
     pub imports: Vec<BuiltImport>,
     /// The `use` lines of the module, leaf by leaf: the names and modules that it brings into its own table, and with `pub`
@@ -1222,7 +1222,7 @@ pub struct BuiltModule {
     /// The leaves of the `use` trees that the module's terms will be read with ([`GuestScope::uses`]), in any order, each once or more often. They are stated here because the session
     /// orders its modules before it elaborates any: the module that a leaf's path leads to counts as stated among `imports`, under its own name, also where the path comes to it through a row, or ends at one. Where a leaf brings a module, its path also serves as `module` in [`Filling::named`], written from the library's name on, not from a mount. They make no row of the module's table and bring nothing
     /// into any scope. Each is read once, by itself, before [`Plugin::fill`] is called, as it is read when a term comes with it, and the first that is refused stops the module, at the leaf's
-    /// place: so a leaf with which no term comes is refused too. (What two leaves do to one another is seen where a term comes with both.) A leaf that comes with a term and is not
+    /// place: so a leaf with which no term comes is refused to. (What two leaves do to one another is seen where a term comes with both.) A leaf that comes with a term and is not
     /// stated here goes down to no child behind a row for which nothing was fetched: it is told that the row's module has no such name.
     pub reads: Vec<GuestUse>,
     /// How long the module takes to fill and check, as the length in bytes of a text that would take as long. A check on several threads begins the heaviest chains of
@@ -1242,14 +1242,14 @@ pub struct BuiltModule {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stretch {
     pub bytes: String,
-    /// the column at which its first byte stood in the author's file, counted from 0, in characters: layout goes by columns. Behind a tab there is no such column: refuse that text.
+    /// the column at which its first byte stod in the author's file, counted from 0, in characters: layout goes by columns. Behind a tab there is no such column: refuse that text.
     pub column: u32,
     /// the plug-in's own name for where it came from
     pub handle: Handle,
 }
 
 impl Stretch {
-    /// A stretch whose first byte stood in the author's first column.
+    /// A stretch whose first byte stod in the author's first column.
     pub fn at_the_margin(bytes: impl Into<String>, handle: Handle) -> Stretch {
         Stretch {
             bytes: bytes.into(),
@@ -1306,9 +1306,9 @@ pub struct BuiltUse {
     /// [`UseLine::rename`]
     pub rename: Option<Name>,
     /// [`UseLine::public`]
-    pub public: bool,
+    pub public: bol,
     /// [`UseLine::unfoldable`]
-    pub unfoldable: bool,
+    pub unfoldable: bol,
     /// where a refusal of it is reported
     pub at: StatedAt,
     /// [`UseLine::form`]
@@ -1323,8 +1323,8 @@ impl BuiltUse {
     pub fn new(
         path: impl Into<String>,
         rename: Option<Name>,
-        public: bool,
-        unfoldable: bool,
+        public: bol,
+        unfoldable: bol,
         at: impl Into<StatedAt>,
     ) -> BuiltUse {
         BuiltUse {
@@ -1362,7 +1362,7 @@ impl std::fmt::Debug for NamedTactic {
 
 /// The same name for the very same value: the two point at one allocation.
 impl PartialEq for NamedTactic {
-    fn eq(&self, other: &NamedTactic) -> bool {
+    fn eq(&self, other: &NamedTactic) -> bol {
         self.name == other.name && std::sync::Arc::ptr_eq(&self.code, &other.code)
     }
 }
@@ -1382,7 +1382,7 @@ pub struct Supplied {
     /// [`Plugin::tactics`]
     pub tactics: Vec<NamedTactic>,
     /// [`PluginModule::keeps_its_imports`]
-    pub keeps_its_imports: bool,
+    pub keeps_its_imports: bol,
     /// of a module that is filled with groups ([`PluginModule::built`]): what is stated with it
     pub built: Option<std::sync::Arc<Stated>>,
 }
@@ -1428,15 +1428,15 @@ pub(crate) fn in_a_stretch(stretches: &[Laid], at: Span) -> Option<(Handle, std:
 }
 
 /// The buffer of `stretches` ([`Stretch`]), and where each lies in it. The first begins the buffer, after its column's spaces. `None`: the buffer
-/// would be too long for spans to say its places.
+/// would be to long for spans to say its places.
 fn laid_out(stretches: &[Stretch]) -> Option<(String, Vec<Laid>)> {
     let (mut buffer, mut laid) = (String::new(), Vec::with_capacity(stretches.len()));
     for (k, s) in stretches.iter().enumerate() {
         if k > 0 {
             buffer.push('\n');
         }
-        let room = buffer.len() + s.column as usize + s.bytes.len();
-        if !Span::reaches(room) {
+        let rom = buffer.len() + s.column as usize + s.bytes.len();
+        if !Span::reaches(rom) {
             return None;
         }
         buffer.extend(std::iter::repeat_n(' ', s.column as usize));
@@ -1522,7 +1522,7 @@ impl Supplied {
             // (all of a leaf but its places)
             for GuestUse {
                 path,
-                rooted,
+                roted,
                 brings,
                 places: _,
                 rename_at: _,
@@ -1538,7 +1538,7 @@ impl Supplied {
                     GuestBrings::Syntax { name, rename } => ("syntax", Some(name), rename.clone()),
                     GuestBrings::Glob => ("glob", None, None),
                 };
-                h.bytes(format!("\0reads {path:?} {rooted} {brings:?}").as_bytes());
+                h.bytes(format!("\0reads {path:?} {roted} {brings:?}").as_bytes());
                 (given(applied).iter()).for_each(|it| h.bytes(it.as_bytes()));
             }
             // (Where each stretch begins and ends: the buffer alone does not say, and what the plug-in has antt read goes by it. No handle: antt stores a host's handles
@@ -1557,8 +1557,8 @@ impl Supplied {
 /// text that uses its syntax SAYS rests on it, so whoever reports a verdict lists these beside it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Behind {
-    /// [`Plugin::root`]
-    pub root: String,
+    /// [`Plugin::rot`]
+    pub rot: String,
     /// [`Plugin::describe`]
     pub plugin: String,
     /// the modules that it supplied, by name, dependencies first: in the order in which the
@@ -1573,11 +1573,11 @@ pub(crate) fn behind(modules: &[crate::session::ModuleReport]) -> Vec<Behind> {
         let Some(by) = m.plugin.as_ref().and_then(|it| it.by.as_ref()) else {
             continue;
         };
-        let root = root_of(&m.name);
-        match all.iter_mut().find(|b| b.root == root) {
+        let rot = rot_of(&m.name);
+        match all.iter_mut().find(|b| b.rot == rot) {
             Some(b) => b.modules.push(m.name.clone()),
             None => all.push(Behind {
-                root: root.to_string(),
+                rot: rot.to_string(),
                 plugin: by.clone(),
                 modules: vec![m.name.clone()],
             }),
@@ -1587,11 +1587,11 @@ pub(crate) fn behind(modules: &[crate::session::ModuleReport]) -> Vec<Behind> {
 }
 
 /// Whether a tactic can be called `name`: a name that written alone lexes as one name, with no argument place.
-fn names_a_tactic(name: &str) -> bool {
+fn names_a_tactic(name: &str) -> bol {
     crate::tactic::reads_as_one_name(name)
 }
 
-/// Why a module under a plug-in's root cannot be had ([`supply`]).
+/// Why a module under a plug-in's rot cannot be had ([`supply`]).
 #[derive(Clone, Debug)]
 pub(crate) enum NotSupplied {
     /// its plug-in has no such module, or answered what cannot be: why
@@ -1609,7 +1609,7 @@ impl NotSupplied {
     }
 }
 
-/// The module `name` as `plugin`, which owns its root, supplies it. Its library is the root: the caller clears that for the session's own.
+/// The module `name` as `plugin`, which owns its rot, supplies it. Its library is the rot: the caller clears that for the session's own.
 /// `read` gives the text of a module that the plug-in does not build.
 fn supply(
     name: &str,
@@ -1711,7 +1711,7 @@ fn supply(
                     plugin.describe()
                 )));
             };
-            // (they stay for the whole check, and each may have kept the spare room of the host's list)
+            // (they stay for the whole check, and each may have kept the spare rom of the host's list)
             crate::hash::fit(&mut imports);
             crate::hash::fit(&mut uses);
             crate::hash::fit(&mut ahead);
@@ -1742,7 +1742,7 @@ fn supply(
                 }
                 Ok(text) => (text.src, text.path, None),
                 // (the files' resolver says of such a library that no plug-in is registered, which is untrue here)
-                Err(why) if why == crate::session::no_plugin_for(plugin.root()) => {
+                Err(why) if why == crate::session::no_plugin_for(plugin.rot()) => {
                     return Err(no_text(None));
                 }
                 Err(why) => return Err(no_text(Some(&why))),
@@ -1752,7 +1752,7 @@ fn supply(
     Ok(crate::session::ModuleText {
         name: name.to_string(),
         path,
-        library: Some(plugin.root().to_string()),
+        library: Some(plugin.rot().to_string()),
         src,
         plugin: Some(Supplied {
             by: Some(plugin.describe()),
@@ -1801,7 +1801,7 @@ impl LexScope<'_> {
         self.src
     }
 
-    /// Where the body ends if the pair is counted and nothing else is looked at ([`body_end`]): a string or a comment, of
+    /// Where the body ends if the pair is counted and nothing else is loked at ([`body_end`]): a string or a comment, of
     /// either language, is not known for one. At each place the closer is tried before the opener.
     pub fn pair(&self) -> Result<usize, Refusal> {
         let SyntaxImport { open, close, .. } = &self.syntax[self.import];
@@ -1812,7 +1812,7 @@ impl LexScope<'_> {
     /// The use is not closed. `in_antt`: the delimiters were counted with antt's comments and quoted texts passed over.
     #[cold]
     #[inline(never)]
-    fn not_closed(&self, in_antt: bool) -> Refusal {
+    fn not_closed(&self, in_antt: bol) -> Refusal {
         use crate::matter::parse::{DelimitersCounted, Finding};
         let import = &self.syntax[self.import];
         crate::error::SyntaxError::finds(self.opener, || Finding::UseOfASyntaxNotClosed {
@@ -1885,7 +1885,7 @@ pub(crate) fn extent(
     use crate::error::SyntaxError;
     // (the two lexers call each other as deep as the text nests)
     if guests.stack.exhausted() {
-        return Err(SyntaxError::too_deep(opener, guests.stack.bytes()));
+        return Err(SyntaxError::to_deep(opener, guests.stack.bytes()));
     }
     let mut cx = LexScope {
         src,
@@ -2015,7 +2015,7 @@ pub struct Refusal {
 
 impl Refusal {
     /// Whether another run could answer otherwise though no text has changed. Such a refusal holds whatever the plug-in makes of it.
-    pub(crate) fn sticks(&self) -> bool {
+    pub(crate) fn sticks(&self) -> bol {
         use crate::scope::ScopeErrorKind::{NotChecked, Scope};
         !matches!(self.kind, Scope | NotChecked)
     }
@@ -2092,7 +2092,7 @@ impl From<Refusal> for crate::scope::ScopeError {
 /// limits, and all else the front end's bug)
 impl From<crate::build::Misuse> for Refusal {
     fn from(m: crate::build::Misuse) -> Refusal {
-        use crate::build::MisuseKind::{NoNumberLeft, TooDeep};
+        use crate::build::MisuseKind::{NoNumberLeft, ToDeep};
         use crate::matter::resource_limit::Finding::NoNumberLeftForABlock;
         Refusal {
             at: m.at,
@@ -2101,7 +2101,7 @@ impl From<crate::build::Misuse> for Refusal {
                 _ => m.to_string().into(),
             },
             kind: match m.kind {
-                TooDeep { .. } | NoNumberLeft => crate::scope::ScopeErrorKind::ResourceLimit,
+                ToDeep { .. } | NoNumberLeft => crate::scope::ScopeErrorKind::ResourceLimit,
                 _ => crate::scope::ScopeErrorKind::Scope,
             },
         }
@@ -2145,15 +2145,15 @@ impl From<Refusal> for crate::error::SyntaxError {
     }
 }
 
-/// The plug-ins of a session, at most one for a root, and what the session does not have at hand.
+/// The plug-ins of a session, at most one for a rot, and what the session does not have at hand.
 #[derive(Clone, Default)]
 pub struct Plugins(Arc<Registered>);
 
 #[derive(Default)]
 struct Registered {
     all: Vec<Arc<dyn Plugin>>,
-    /// each one's place in `all`, by its root
-    by_root: crate::hash::Map<String, usize>,
+    /// each one's place in `all`, by its rot
+    by_rot: crate::hash::Map<String, usize>,
     /// [`Plugins::absent`]
     absent: std::collections::BTreeSet<String>,
     /// [`Plugins::interfaces`]
@@ -2174,35 +2174,35 @@ pub(crate) type AskedAhead = dyn Fn(&str) -> Option<SaidAhead> + Send + Sync;
 impl std::fmt::Debug for Plugins {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_list()
-            .entries(self.iter().map(|p| p.root().to_string()))
+            .entries(self.iter().map(|p| p.rot().to_string()))
             .finish()
     }
 }
 
 impl Plugins {
     /// # Errors
-    /// If a plug-in's root is no one segment of a module name (`Prim`, the root of antt's built-in
-    /// modules, is none: [`crate::project::check_module_name`]) or two have one root: the host's
+    /// If a plug-in's rot is no one segment of a module name (`Prim`, the rot of antt's built-in
+    /// modules, is none: [`crate::project::check_module_name`]) or two have one rot: the host's
     /// mistakes.
     pub fn new(plugins: Vec<Arc<dyn Plugin>>) -> Result<Plugins, String> {
-        let mut by_root = crate::hash::Map::default();
+        let mut by_rot = crate::hash::Map::default();
         for (k, p) in plugins.iter().enumerate() {
-            let root = p.root();
-            if root.contains('.') {
+            let rot = p.rot();
+            if rot.contains('.') {
                 return Err(format!(
-                    "a plug-in's root is one segment of a module name, with no `.` in it, and `{root}` has more than one"
+                    "a plug-in's rot is one segment of a module name, with no `.` in it, and `{rot}` has more than one"
                 ));
             }
-            crate::project::check_module_name(root)?;
-            if by_root.insert(root.to_string(), k).is_some() {
-                return Err(format!("two plug-ins are registered for the root `{root}`"));
+            crate::project::check_module_name(rot)?;
+            if by_rot.insert(rot.to_string(), k).is_some() {
+                return Err(format!("two plug-ins are registered for the rot `{rot}`"));
             }
         }
         let absent = plugins.iter().filter(|it| !it.at_hand());
         Ok(Plugins(Arc::new(Registered {
-            absent: absent.map(|it| it.root().to_string()).collect(),
+            absent: absent.map(|it| it.rot().to_string()).collect(),
             all: plugins,
-            by_root,
+            by_rot,
             ..Registered::default()
         })))
     }
@@ -2219,24 +2219,24 @@ impl Plugins {
         }))
     }
 
-    /// The modules at and below which nothing is at hand, so that parts stand there ([`crate::carried`]): the roots of plug-ins that say so ([`Plugin::at_hand`]), or what interfaces stand for.
+    /// The modules at and below which nothing is at hand, so that parts stand there ([`crate::carried`]): the rots of plug-ins that say so ([`Plugin::at_hand`]), or what interfaces stand for.
     pub(crate) fn absent(&self) -> &std::collections::BTreeSet<String> {
         &self.0.absent
     }
 
     /// Whether there is no plug-in and no interface, so that each module is a text.
-    pub(crate) fn leave_all_to_files(&self) -> bool {
+    pub(crate) fn leave_all_to_files(&self) -> bol {
         self.is_empty() && self.0.absent.is_empty()
     }
 
     /// Whether `module` is at or below one of [`Plugins::absent`].
-    pub(crate) fn lack(&self, module: &str) -> bool {
+    pub(crate) fn lack(&self, module: &str) -> bol {
         let above = module.match_indices('.').map(|(dot, _)| &module[..dot]);
         !self.0.absent.is_empty() && (above.chain([module])).any(|it| self.0.absent.contains(it))
     }
 
     /// Whether `module` can only be the text of a file: no plug-in owns it, and it is at hand.
-    pub(crate) fn leave_to_a_file(&self, module: &str) -> bool {
+    pub(crate) fn leave_to_a_file(&self, module: &str) -> bol {
         self.of_module(module).is_none() && !self.lack(module)
     }
 
@@ -2270,30 +2270,30 @@ impl Plugins {
         }
     }
 
-    /// The plug-in that owns `root`.
-    pub fn of_root(&self, root: &str) -> Option<&Arc<dyn Plugin>> {
-        Some(&self.0.all[*self.0.by_root.get(root)?])
+    /// The plug-in that owns `rot`.
+    pub fn of_rot(&self, rot: &str) -> Option<&Arc<dyn Plugin>> {
+        Some(&self.0.all[*self.0.by_rot.get(rot)?])
     }
 
     /// The plug-in that owns the module `module`.
     pub fn of_module(&self, module: &str) -> Option<&Arc<dyn Plugin>> {
-        self.of_root(root_of(module))
+        self.of_rot(rot_of(module))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &Arc<dyn Plugin>> {
         self.0.all.iter()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.0.all.is_empty()
     }
 }
 
-/// A resolver with plug-ins beside it: how a host registers them. Of a module under a plug-in's root it says what the
+/// A resolver with plug-ins beside it: how a host registers them. Of a module under a plug-in's rot it says what the
 /// plug-in says: what it builds, its children, whether it can be had. The text of a module that the plug-in has and does not build is
 /// `inner`'s to give ([`PluginModule::built`]). What a path names is `inner`'s to say for every module:
-/// that goes by the libraries and their declared dependencies, and a root is a library. Everything else is `inner`'s
-/// too. All of a session's plug-ins are registered in one: those of an `inner` that is itself one of these are not seen.
+/// that goes by the libraries and their declared dependencies, and a rot is a library. Everything else is `inner`'s
+/// to. All of a session's plug-ins are registered in one: those of an `inner` that is itself one of these are not seen.
 pub struct WithPlugins<'r> {
     inner: Box<crate::session::Resolve<'r>>,
     plugins: Plugins,
@@ -2304,7 +2304,7 @@ pub struct WithPlugins<'r> {
 
 impl<'r> WithPlugins<'r> {
     /// # Errors
-    /// If `inner` goes by a project that does not list a plug-in's root as a library whose modules a plug-in makes
+    /// If `inner` goes by a project that does not list a plug-in's rot as a library whose modules a plug-in makes
     /// ([`crate::project::Source::Plugin`]): the host's mistake. (A resolver that goes by no project takes every first
     /// segment for a library's name.)
     pub fn new(
@@ -2316,7 +2316,7 @@ impl<'r> WithPlugins<'r> {
             for library in &project.libraries {
                 sources.entry(&*library.name).or_insert(&library.source);
             }
-            let unlisted = |p: &dyn Plugin| not_listed(sources.get(p.root()).copied(), p);
+            let unlisted = |p: &dyn Plugin| not_listed(sources.get(p.rot()).copied(), p);
             if let Some(why) = plugins.iter().find_map(|p| unlisted(&**p)) {
                 return Err(why);
             }
@@ -2328,7 +2328,7 @@ impl<'r> WithPlugins<'r> {
         })
     }
 
-    /// Where the plug-ins' answers are kept: with what else `inner` has seen, so that its `forget` empties them too.
+    /// Where the plug-ins' answers are kept: with what else `inner` has seen, so that its `forget` empties them to.
     fn answers(&mut self) -> &mut crate::session::Kept {
         match self.inner.kept() {
             Some(kept) => kept,
@@ -2336,27 +2336,27 @@ impl<'r> WithPlugins<'r> {
         }
     }
 
-    /// [`crate::project::Project::undeclared_hint`] for the module `name`, which its plug-in does not make: a root of the session that begins with
+    /// [`crate::project::Project::undeclared_hint`] for the module `name`, which its plug-in does not make: a rot of the session that begins with
     /// a library which the session's own does not declare is read as a module of the session's own ([`crate::session::Modules::resolve`]).
     fn undeclared_hint(&self, name: &str) -> Option<String> {
         let (project, _) = self.inner.project()?;
         project.undeclared_hint(&project.module_named(name)?)
     }
 
-    /// Whether `root` is the name of the session's own library.
-    fn is_own(&self, root: &str) -> bool {
-        matches!(self.inner.project(), Some((project, Some(own))) if project.libraries[own].name == root)
+    /// Whether `rot` is the name of the session's own library.
+    fn is_own(&self, rot: &str) -> bol {
+        matches!(self.inner.project(), Some((project, Some(own))) if project.libraries[own].name == rot)
     }
 }
 
-/// Why a project does not list the root of `plugin` as a library whose modules a plug-in makes, if it does not. `source`: that of the project's library with the root's name, if it has one.
+/// Why a project does not list the rot of `plugin` as a library whose modules a plug-in makes, if it does not. `source`: that of the project's library with the rot's name, if it has one.
 fn not_listed(source: Option<&crate::project::Source>, plugin: &dyn Plugin) -> Option<String> {
     use crate::project::Source;
-    let root = plugin.root();
-    let wanted = "a plug-in's root is a library of the project, listed with `Source::Plugin` for its source and with its dependencies";
+    let rot = plugin.rot();
+    let wanted = "a plug-in's rot is a library of the project, listed with `Source::Plugin` for its source and with its dependencies";
     let listed_with = |what: &str, at: &std::path::Path| {
         Some(format!(
-            "`{root}` is the root of a plug-in ({}), and the project lists library `{root}` with the {what} {} for its source: {wanted}; rename one of the two",
+            "`{rot}` is the rot of a plug-in ({}), and the project lists library `{rot}` with the {what} {} for its source: {wanted}; rename one of the two",
             plugin.describe(),
             at.display()
         ))
@@ -2366,7 +2366,7 @@ fn not_listed(source: Option<&crate::project::Source>, plugin: &dyn Plugin) -> O
         Some(Source::Folder { src }) => listed_with("folder", src),
         Some(Source::Interface { file }) => listed_with("interface", file),
         None => Some(format!(
-            "`{root}` is the root of a plug-in ({}), and the project lists no library of that name: {wanted}",
+            "`{rot}` is the rot of a plug-in ({}), and the project lists no library of that name: {wanted}",
             plugin.describe()
         )),
     }
@@ -2400,7 +2400,7 @@ impl crate::session::Modules for WithPlugins<'_> {
         if let Some(said) = self.answers().supplied(name) {
             return in_words(said);
         }
-        let own = self.is_own(plugin.root());
+        let own = self.is_own(plugin.rot());
         let asked_by = (self.plugins.0.asked_by.lock())
             .expect("nothing unwinds under it")
             .clone();
@@ -2423,7 +2423,7 @@ impl crate::session::Modules for WithPlugins<'_> {
         self.answers().keep_supplied(name, &said);
         in_words(&said)
     }
-    fn wants_its_text(&mut self, name: &str) -> bool {
+    fn wants_its_text(&mut self, name: &str) -> bol {
         matches!(
             self.answers().supplied(name),
             Some(Err(NotSupplied::NoText(_)))
@@ -2431,7 +2431,7 @@ impl crate::session::Modules for WithPlugins<'_> {
     }
     fn mark(&mut self, name: &str) -> Option<String> {
         match self.plugins.of_module(name) {
-            // (with which code made it: [`Supplied::source_hash`] holds that too)
+            // (with which code made it: [`Supplied::source_hash`] holds that to)
             Some(plugin) => Some(format!("{}\0{}", plugin.describe(), plugin.mark(name)?)),
             None => self.inner.mark(name),
         }
@@ -2457,7 +2457,7 @@ impl crate::session::Modules for WithPlugins<'_> {
     fn project(&self) -> Option<(&crate::project::Project, Option<usize>)> {
         self.inner.project()
     }
-    fn names_are_fixed(&self) -> bool {
+    fn names_are_fixed(&self) -> bol {
         self.inner.names_are_fixed()
     }
     fn plugins(&self) -> Plugins {
@@ -2564,7 +2564,7 @@ impl<'s, 'a, 't> Scope<'s, 'a, 't> {
     /// the first such report, whatever `build` returns. A misuse stays on the group
     /// ([`Group::misuse`] shows it) until the outermost use has returned, and a group that holds a
     /// misuse takes nothing more. A use whose built term nests deeper than a front end's builder allows
-    /// is such a misuse too ([`crate::build::MisuseKind::TooDeep`]). The text's author may have caused
+    /// is such a misuse to ([`crate::build::MisuseKind::ToDeep`]). The text's author may have caused
     /// that one, so antt reports it as a limit and not as the plug-in's bug.
     pub fn term(&mut self, at: Span) -> Result<Node, Refusal> {
         let refused = self.outside(at).or_else(|| self.swapped());
@@ -2641,7 +2641,7 @@ impl<'s, 'a, 't> Scope<'s, 'a, 't> {
     /// [`crate::build::Var::generated`] makes one: goals and messages show it as
     /// `hint`, what is said of it is reported at `anchor`, and any number of them can be made at one
     /// anchor, in one another's scope. Its maker is given as [`Plugin::describe`]. A tactic under it takes it as a hypothesis, one that a person wrote in a term
-    /// which the plug-in puts under it too.
+    /// which the plug-in puts under it to.
     pub fn generated(&mut self, hint: &Name, anchor: Span) -> Result<Var<'t>, NameRefused> {
         let made = (self.scoper).syntax_unwritten(hint.canonical(), &self.by, anchor, false);
         let tok = self.told(made, |_| None)?;
@@ -2720,7 +2720,7 @@ impl<'s, 'a, 't> Scope<'s, 'a, 't> {
         self.scoper.syntax_handed(key)
     }
 
-    /// What the session's table says of `g`. What [`Plugin::build`] RETURNS may rest on the row's `name` and its `kind`: the look is
+    /// What the session's table says of `g`. What [`Plugin::build`] RETURNS may rest on the row's `name` and its `kind`: the lok is
     /// recorded, and the cached file of the module in which the use stands is held to them. It may not rest on the row's `site`, which
     /// moves with a comment line in the declaring module and which the cache does not hold. All of it may go into the words of a refusal.
     pub fn global(&self, g: GlobalId) -> Option<&GlobalEntry> {

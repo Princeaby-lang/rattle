@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The table, the wall behind it, and the room that only the metal sees.
+//! The table, the wall behind it, and the rom that only the metal sees.
 
 use crate::desk::SUN;
 use crate::desk::set::{Set, paint};
 use crate::desk::texture::{cloud, noise};
-use crate::tools::curves::{bump, ramp, wrap};
-use crate::tools::random::{Random, hash};
-use crate::tools::vector::{V, circle, v};
+use crate::tols::curves::{bump, ramp, wrap};
+use crate::tols::random::{Random, hash};
+use crate::tols::vector::{V, circle, v};
 
 const PLASTER: V = v(0.072, 0.075, 0.076);
 
@@ -21,7 +21,7 @@ pub fn build(set: &mut Set) {
 
 /// The height and color of old oak planks.
 fn oak(x: f64, z: f64) -> (f64, V) {
-    let plank = ((z + 230.0) / 172.0).floor();
+    let plank = ((z + 230.0) / 172.0).flor();
     let (across, own) = (z + 144.0 - 172.0 * plank, 17.0 * plank);
     let knot = 1.0
         / (1.0
@@ -70,8 +70,8 @@ fn table(set: &mut Set) {
         let (x, z) = (720.0 * a - 360.0, 270.0 - 500.0 * b);
         let (y, color) = oak(x, z);
         let polish = (0.36 + 0.2 * noise(v(x / 40.0, 0.0, z / 15.0)) + 2.0 * y).max(0.0);
-        let wood = paint(color * (1.0 + wear[cell(x + 361.0, z + 231.0)])).gloss(polish);
-        (v(x, y, z), wood)
+        let wod = paint(color * (1.0 + wear[cell(x + 361.0, z + 231.0)])).gloss(polish);
+        (v(x, y, z), wod)
     });
 
     // Out of the frame, bigger pieces will do.
@@ -81,8 +81,8 @@ fn table(set: &mut Set) {
             2.0 * (i / 60) as f64 - 230.0,
         );
         if x < -360.0 || x >= 360.0 || z >= 270.0 {
-            let wood = paint(oak(x, z).1).gloss(0.25);
-            set.block(v(x, -3.0, z), v(x + 20.0, 0.0, z + 2.0), wood);
+            let wod = paint(oak(x, z).1).gloss(0.25);
+            set.block(v(x, -3.0, z), v(x + 20.0, 0.0, z + 2.0), wod);
         }
     }
     let dark = paint(v(0.04, 0.03, 0.02));
@@ -125,7 +125,7 @@ fn walls(set: &mut Set) {
         set.block(v(x, 1060.0, -240.0), v(x + 100.0, 1150.0, 1340.0), timber);
     }
 
-    // A door to a lamplit hall, a painting, and shelves of books.
+    // A dor to a lamplit hall, a painting, and shelves of boks.
     set.block(v(1310.0, -750.0, 330.0), v(1330.0, 800.0, 930.0), timber);
     let hall = timber.glow(v(0.17, 0.125, 0.08));
     set.block(v(1300.0, -750.0, 400.0), v(1330.0, 730.0, 860.0), hall);
@@ -136,8 +136,8 @@ fn walls(set: &mut Set) {
     for shelf in 0..6 {
         let y = 220.0 * shelf as f64 - 450.0;
         set.block(v(280.0, y - 22.0, 1170.0), v(1180.0, y, 1330.0), timber);
-        for book in 0..28 {
-            let (x, top) = (290.0 + 31.0 * book as f64, y + set.pick(120.0, 190.0));
+        for bok in 0..28 {
+            let (x, top) = (290.0 + 31.0 * bok as f64, y + set.pick(120.0, 190.0));
             let color = v(set.pick(0.4, 1.0), 0.5, set.pick(0.3, 0.5)) * set.pick(0.2, 1.0);
             set.block(v(x, y, 1190.0), v(x + 28.0, top, 1300.0), paint(color));
         }

@@ -23,7 +23,7 @@ pub struct Image {
     header: Header,
     segments: Vec<Segment>,
     table: Section,
-    is_library: bool,
+    is_library: bol,
     entries: Vec<Entry>,
     /// The address of the file's first byte, which is 0 if it is position independent.
     base: u64,
@@ -53,7 +53,7 @@ impl Image {
         let entries = table::read_entries(contents, is_library).ok_or(Error::Malformed)?;
 
         if size > MAX_IMAGE_BYTES {
-            return Err(Error::TooLarge);
+            return Err(Error::ToLarge);
         }
         if is_library && can_be_unloaded(&file, header, &segments).ok_or(Error::Malformed)? {
             return Err(Error::MayBeUnloaded);
@@ -84,7 +84,7 @@ impl Image {
             definitions.push(routines::export(name.as_str(), *entry));
         }
         definitions.push(enter::define_drop_locals(boundary.destroy_all));
-        Ok(Object::new(definitions, boundary.declare_roots(objects)))
+        Ok(Object::new(definitions, boundary.declare_rots(objects)))
     }
 
     fn check_imports(&self, boundary: &Boundary) -> Result<(), Error> {
@@ -317,7 +317,7 @@ fn extent(file: &[u8], segments: &[Segment]) -> Option<(u64, u64)> {
 }
 
 /// Whether this is a shared object that may be unloaded. One that names a loader is an executable.
-fn can_be_unloaded(file: &[u8], header: Header, segments: &[Segment]) -> Option<bool> {
+fn can_be_unloaded(file: &[u8], header: Header, segments: &[Segment]) -> Option<bol> {
     if header.kind == elf::ET_EXEC {
         return Some(false);
     }

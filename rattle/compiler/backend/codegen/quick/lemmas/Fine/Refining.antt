@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Fine use
     AimsFrom, AreFine, AreSides, HasSide, HasVariable, IsAddress, IsLasting, IsLive, IsLiveIn,
     IsSentTo, IsSide, IsThere, MayFollow, Refines, RefinesBinding, RefinesFrom, WasMade
-from Rattle.flat.specs.Internal.Shape use AreRooms, HasOperands
+from Rattle.flat.specs.Internal.Shape use AreRoms, HasOperands
 from Rattle.flat.specs.Lemmas.Tables.Knowing use is_last, is_next, was_dead
 from Rattle.flat.specs.Lemmas.Tables.Opening use
     KeepsCode, ends_earlier, follows_itself, follows_then, opens_alike
@@ -22,11 +22,11 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use
     IsAvailable, MayRead, is_any, is_not_needed, passes, was_made
 from Rattle.flat_rules.specs.Lemmas.Available use from_then_on
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLists.Elements use at_below, at_end, at_front, is_below, or_is
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?, get_or-append, get_or-eq_default, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -83,7 +83,7 @@ pub record Grows (old new : Builder) : Type 0 where
 
 mod _ {old new : Builder} (grows : Grows old new) where
   pub side_grows :
-      {is_float : Bool} {value : ℕ} → HasSide old is_float value → HasSide new is_float value
+      {is_float : Bol} {value : ℕ} → HasSide old is_float value → HasSide new is_float value
   side_grows {value = value} it =
       let (inside, same) = grows.values value it.was_made in
       record { was_made = (inside, rw same it.was_made.1); side = rw same it.side }
@@ -143,14 +143,14 @@ follows_grows {old} {new} follows = record {
       by_test (leb (length old.objects) (length new.objects)) (λ few. grind_qf only few)
         λ more.
           let last = length new.objects in
-          let (room, found) = at_below old.objects last (grind_qf only more) in
-          absurd (omega only (is_below new.objects last (follows.objects last room found)));
+          let (rom, found) = at_below old.objects last (grind_qf only more) in
+          absurd (omega only (is_below new.objects last (follows.objects last rom found)));
   sizes = λ object.
       by_test (ltb object (length old.objects))
         (λ exists.
-          let (room, found) = at_below old.objects object (grind_qf only exists) in
+          let (rom, found) = at_below old.objects object (grind_qf only exists) in
           rw (or_is old.objects object _ found,
-              or_is new.objects object _ (follows.objects object room found))
+              or_is new.objects object _ (follows.objects object rom found))
             (omega only))
         λ missing.
           rw (get_or-eq_default old.objects _ {n = object} (grind_qf only missing)) (omega only);
@@ -162,10 +162,10 @@ pub made_of : (b : Builder) (value : ℕ) → IsThere b value → WasMade b valu
 made_of _ _ there = (there.0, there.1)
 
 pub has_side :
-    {b : Builder} {is_float : Bool} {value : ℕ} → IsSide b is_float value → HasSide b is_float value
+    {b : Builder} {is_float : Bol} {value : ℕ} → IsSide b is_float value → HasSide b is_float value
 has_side it = record { was_made = (it.is_there.0, it.is_there.1); side = it.side }
 
-pub side_if_live : {b : Builder} {is_float : Bool} {value : ℕ}
+pub side_if_live : {b : Builder} {is_float : Bol} {value : ℕ}
     → HasSide b is_float value
     → IsLive b value
     → IsSide b is_float value
@@ -230,7 +230,7 @@ lasts_if_landed b value (landed, reached) live whole ends =
           | inr (_, is_jump, _) ↦ absurd (grind_qf only (rw is_jump at binds))
         ]
 
-pub side_if_lasting : {old new : Builder} {is_float : Bool} {value : ℕ}
+pub side_if_lasting : {old new : Builder} {is_float : Bol} {value : ℕ}
     → Follows old new
     → IsSide old is_float value × IsLasting old value
     → IsSide new is_float value
@@ -270,10 +270,10 @@ pub refines_if : {old new : Builder} {Labels : ℕ → Type 0}
               × ((whole : Program)
                   → IsEnd new whole
                   → MayRead whole (op_at (program_of new) position) position)))
-    → AreSides new × AreRooms (program_of new)
+    → AreSides new × AreRoms (program_of new)
     → StaysOpen old new × StaysLive old new Labels
     → RefinesBinding old new Labels
-refines_if {old} {new} follows fine first each (sides, rooms) (opens, live) =
+refines_if {old} {new} follows fine first each (sides, roms) (opens, live) =
     let grows = follows_grows follows in
     let back = ends_earlier old new follows in
     let past = λ (position : ℕ) (late : ltb position (length new.ops) ≡ false).
@@ -300,7 +300,7 @@ refines_if {old} {new} follows fine first each (sides, rooms) (opens, live) =
                 rw (past position late)
                   λ never. absurd (elim never [ inl it ↦ cc only it | inr it ↦ cc only it ]);
         sides = sides;
-        rooms = rooms;
+        roms = roms;
         is_open = λ whole ends. opens whole ends (fine.is_open whole (back whole ends));
         may_read = λ whole ends position.
             by_test (ltb position (length new.ops))
@@ -322,7 +322,7 @@ pub refines_tables : {old new : Builder}
     → Follows old new
     → (new.ops ≡ old.ops) × (new.is_reached ≡ true → old.is_reached ≡ true)
     → AreFine old
-    → AreSides new × AreRooms (program_of new)
+    → AreSides new × AreRoms (program_of new)
     → StaysOpen old new
     → Refines old new
 refines_tables follows (same, reach) fine rest opens =
@@ -332,12 +332,12 @@ refines_tables follows (same, reach) fine rest opens =
 
 pub refines_alike : (old new : Builder)
     → Follows old new
-    → KeepsCode old new × AreRooms (program_of new)
+    → KeepsCode old new × AreRoms (program_of new)
     → AreFine old
     → Refines old new
-refines_alike old new follows (keeps, rooms) fine =
+refines_alike old new follows (keeps, roms) fine =
     refines_tables follows (rw keeps (refl, λ reached. reached)) fine
-      (same_sides_known (follows_grows follows) (rw keeps (refl, refl)) fine.sides, rooms)
+      (same_sides_known (follows_grows follows) (rw keeps (refl, refl)) fine.sides, roms)
       (opens_alike old new keeps false)
 
 mod _ {old new : Builder} (op : Op) (follows : Follows old new)
@@ -378,7 +378,7 @@ mod _ {old new : Builder} (op : Op) (follows : Follows old new)
                     (reaches_last whole _ ends (may.are_live.0 whole early),
                       reaches_last whole _ ends (may.are_live.1 whole early),
                       reaches_last whole _ ends (may.are_live.2 whole early)))))
-        (sides, rw objects fine.rooms) (opens,
+        (sides, rw objects fine.roms) (opens,
           λ whole value ends (live, sent).
             let before = reaches_last whole value ends live in
             (λ _. rw next (step whole value ends (before, sent)),
@@ -469,7 +469,7 @@ pub binding_any :
     {old new : Builder} {Labels : ℕ → Type 0} → Refines old new → RefinesBinding old new Labels
 binding_any = binding_among λ _ exists is_new. absurd (omega only (exists, is_new))
 
--- What has been sent to these labels is sent by the new jumps too.
+-- What has been sent to these labels is sent by the new jumps to.
 pub still_sent : {old new : Builder} {Bound Labels : ℕ → Type 0} (whole : Program) (value : ℕ)
     → RefinesBinding old new Bound
     → IsEnd new whole
@@ -495,13 +495,13 @@ binding_then {first} {second} {third} early late = record {
   follows = follows_then early.follows late.follows;
   live = λ whole value ends was.
       let middle = ends_earlier second third late.follows whole ends in
-      let (live, soon) = early.live whole value middle was in
+      let (live, son) = early.live whole value middle was in
       let (still, later) =
         late.live whole value ends (live, still_sent whole value early middle was was.1) in
       (still,
         λ position inside.
           by_test (ltb position (count second))
-            (λ before. soon position (inside.0, grind_qf only before))
+            (λ before. son position (inside.0, grind_qf only before))
             λ after. later position (grind_qf only after, inside.1));
   values = λ value there.
       let (below, was) = early.values value there in
@@ -538,7 +538,7 @@ mod _ {old new : Builder} (refines : Refines old new) where
       (inside, rw same there.1, still_live value there.2)
 
   pub side_stays :
-      {is_float : Bool} {value : ℕ} → IsSide old is_float value → IsSide new is_float value
+      {is_float : Bol} {value : ℕ} → IsSide old is_float value → IsSide new is_float value
   side_stays {value = value} it = record {
     is_there = still_there value it.is_there;
     side = rw ((refines.values value (it.is_there.0, it.is_there.1)).1) it.side;

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Alike threads and states look the same to the scheduler, the ledger and an observer.
+-- Alike threads and states lok the same to the scheduler, the ledger and an observer.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from RattleBehavior.Behavior use HangingCalls, MayAsk, Shows, Status, all_asks
@@ -18,15 +18,15 @@ from RattleMachine.Machine use
     trace_of
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMemory.Memory use ThreadId
-from RattleMirOptimizer.Proofs.Refinement.Relation use Root
-from RattlePruning.Proofs.Alike use
-    AlikeCallers, AlikeStates, AlikeThreads, AllAlike, InStep, both_choose, both_fault, both_halted,
+from RattleMirOptimizer.Profs.Refinement.Relation use Rot
+from RattlePruning.Profs.Alike use
+    AlikeCallers, AlikeStates, AlikeThreads, AllAlike, InStep, both_chose, both_fault, both_halted,
     both_perform, both_return, both_running, next_caller, next_thread, no_callers, no_threads
-from RattlePruning.Proofs.Live use LiveOp, LiveValue, Scene, back
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret, ◌⊕◌
-from native.Bool use eqb
+from RattlePruning.Profs.Live use LiveOp, LiveValue, Scene, back
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret, ◌⊕◌
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -48,19 +48,19 @@ mod _ (scene : Scene) where
       (returning : (value : Value) (c d : Caller) (cs ds : List Caller)
         → P (at_node (ret value) (c ∷ cs)) (at_node (ret value) (d ∷ ds)))
       (faulting : (cs ds : List Caller) → P (at_node fault cs) (at_node fault ds))
-      (choosing : (arity : Arity) (t s : Choice arity → Computation) (cs ds : List Caller)
-        → P (at_node (choose arity t) cs) (at_node (choose arity s) ds))
+      (chosing : (arity : Arity) (t s : Choice arity → Computation) (cs ds : List Caller)
+        → P (at_node (chose arity t) cs) (at_node (chose arity s) ds))
       (performing : (o : (Op ⊕ Call).Operation) (t s : Next o) (cs ds : List Caller)
         → LiveOp scene o
         → P (at_node (op o t) cs) (at_node (op o s) ds)) where
-    by_step : {R : Computation → Computation → Type 0} {n m : Root Value} {cs ds : List Caller}
+    by_step : {R : Computation → Computation → Type 0} {n m : Rot Value} {cs ds : List Caller}
         → InStep scene (LiveValue scene) R n m
         → AlikeCallers scene cs ds
         → P (at_node n cs) (at_node m ds)
     by_step (both_return value _) no_callers = last value
     by_step (both_return value _) (next_caller _ _) = returning value _ _ _ _
     by_step both_fault _ = faulting _ _
-    by_step (both_choose arity t s _) _ = choosing arity t s _ _
+    by_step (both_chose arity t s _) _ = chosing arity t s _ _
     by_step (both_perform o t s live _) _ = performing o t s _ _ live
 
     by_node : (new old : Thread) → AlikeThreads scene new old → P new old
@@ -129,39 +129,39 @@ mod _ (scene : Scene) where
       let it = partner_of rest id new found in
       record { thread = it.thread; found = it.found; alike = it.alike }
 
-  same_at : {A : Type 0} (look look' : Thread → A) (nothing : A) {news olds : List Thread}
-      → ((new old : Thread) → AlikeThreads scene new old → look new ≡ look' old)
+  same_at : {A : Type 0} (lok lok' : Thread → A) (nothing : A) {news olds : List Thread}
+      → ((new old : Thread) → AlikeThreads scene new old → lok new ≡ lok' old)
       → AllAlike scene news olds
       → (id : ThreadId)
-      → elim (get_elem? news id) as (λ _. A) [ some it ↦ look it | none ↦ nothing ]
-        ≡ elim (get_elem? olds id) as (λ _. A) [ some it ↦ look' it | none ↦ nothing ]
+      → elim (get_elem? news id) as (λ _. A) [ some it ↦ lok it | none ↦ nothing ]
+        ≡ elim (get_elem? olds id) as (λ _. A) [ some it ↦ lok' it | none ↦ nothing ]
   same_at _ _ _ _ no_threads _ = refl
   same_at _ _ _ each (next_thread alike _) zero = each _ _ alike
-  same_at look look' nothing each (next_thread _ rest) (suc id) =
-      same_at look look' nothing each rest id
+  same_at lok lok' nothing each (next_thread _ rest) (suc id) =
+      same_at lok lok' nothing each rest id
 
   same_ended : (id : ThreadId) (new old : Thread)
       → AlikeThreads scene new old
       → has_ended id new ≡ has_ended id old
   same_ended id new old alike = ap (λ it. it && not (eqb id 0)) (same_returned new old alike)
 
-  deadlocked_too : {new old : State} → AlikeStates scene new old → Deadlocked new → Deadlocked old
-  deadlocked_too (both_halted _ _) never = never
-  deadlocked_too (both_running news olds world alike _) stuck = λ id thread found.
-      let look =
+  deadlocked_to : {new old : State} → AlikeStates scene new old → Deadlocked new → Deadlocked old
+  deadlocked_to (both_halted _ _) never = never
+  deadlocked_to (both_running news olds world alike _) stuck = λ id thread found.
+      let lok =
         λ (it : Thread). cond (is_asleep world id) (is_blocked world id) (has_ended id it) in
-      let at = λ (it : Option Thread). elim it as (λ _. Bool) [ some t ↦ look t | none ↦ true ] in
+      let at = λ (it : Option Thread). elim it as (λ _. Bol) [ some t ↦ lok t | none ↦ true ] in
       sym (ap at found)
       ∙ sym (
-          same_at look look true
+          same_at lok lok true
             (λ new old it.
               ap (cond (is_asleep world id) (is_blocked world id)) (same_ended id new old it))
             alike id)
-      ∙ each_holds look (get_elem? news id) (stuck id)
+      ∙ each_holds lok (get_elem? news id) (stuck id)
     where
-      each_holds : (look : Thread → Bool) (it : Option Thread)
-          → ((t : Thread) → it ≡ some t → look t ≡ true)
-          → elim it as (λ _. Bool) [ some t ↦ look t | none ↦ true ] ≡ true
+      each_holds : (lok : Thread → Bol) (it : Option Thread)
+          → ((t : Thread) → it ≡ some t → lok t ≡ true)
+          → elim it as (λ _. Bol) [ some t ↦ lok t | none ↦ true ] ≡ true
       each_holds _ (some t) holds = holds t refl
       each_holds _ none _ = refl
 
@@ -172,15 +172,15 @@ mod _ (scene : Scene) where
   shows_alike Shows.is_running (both_running _ _ _ _ _) = Shows.is_running
   shows_alike (Shows.is_deadlocked stuck) (both_running news olds world alike live) =
       Shows.is_deadlocked {state = running olds (back scene world)}
-        (deadlocked_too (both_running news olds world alike live) stuck)
+        (deadlocked_to (both_running news olds world alike live) stuck)
   shows_alike shown (both_halted _ _) = shown
 
-  pub mover_too : {new old : Option (ThreadId × Thread)} (id : ThreadId) (thread : Thread)
+  pub mover_to : {new old : Option (ThreadId × Thread)} (id : ThreadId) (thread : Thread)
       → SameMover scene new old
       → new ≡ some (id, thread)
       → (other : Thread) × (old ≡ some (id, other))
-  mover_too id thread nobody never = absurd (none-ne-some (id, thread) never)
-  mover_too id thread (same_thread own new old _) is =
+  mover_to id thread nobody never = absurd (none-ne-some (id, thread) never)
+  mover_to id thread (same_thread own new old _) is =
       (old, λ i. some ((some-injective (own, new) (id, thread) is i).0, old))
 
   mod _ {new old : State} (alike : AlikeStates scene new old) where
@@ -220,9 +220,9 @@ mod _ (scene : Scene) where
               all id
         by_state (both_halted _ _) = refl
 
-    pub shows_too :
+    pub shows_to :
         (status : Status) (trace : List Event) → Shows new status trace → Shows old status trace
-    shows_too _ _ shown = shows_alike shown alike
+    shows_to _ _ shown = shows_alike shown alike
 
   mod _ (config : RuntimeConfig) where
     same_asks : (resource : Resource) (new old : Thread)
@@ -242,7 +242,7 @@ mod _ (scene : Scene) where
         at_op _ (inl (on_world (plain (map_pages _)))) _ _ _ _ _ = refl
         at_op _ _ _ _ _ _ _ = refl
 
-    same_all_asks : {news olds : List Thread} (sleeps : ThreadId → Bool) (resource : Resource)
+    same_all_asks : {news olds : List Thread} (sleeps : ThreadId → Bol) (resource : Resource)
         → AllAlike scene news olds
         → all_asks config sleeps news resource ≡ all_asks config sleeps olds resource
     same_all_asks _ _ no_threads = refl
@@ -250,14 +250,14 @@ mod _ (scene : Scene) where
         let later = same_all_asks (λ id. sleeps (suc id)) resource rest in
         λ i. cond (sleeps 0) 0 (same_asks resource _ _ alike i) + later i
 
-    pub asks_too : {new old : State} (earlier asked : Resource → ℕ)
+    pub asks_to : {new old : State} (earlier asked : Resource → ℕ)
         → AlikeStates scene new old
         → MayAsk config new earlier asked
         → MayAsk config old earlier asked
-    asks_too earlier asked (both_running _ _ world all _) may = λ resource.
+    asks_to earlier asked (both_running _ _ world all _) may = λ resource.
         subst (λ n. asked resource ≤ earlier resource + n)
           (same_all_asks (is_asleep world) resource all) (may resource)
-    asks_too _ _ (both_halted _ _) _ = tt
+    asks_to _ _ (both_halted _ _) _ = tt
 
     pub same_usage : {new old : Option (ThreadId × Thread)} (used : Usage)
         → SameMover scene new old

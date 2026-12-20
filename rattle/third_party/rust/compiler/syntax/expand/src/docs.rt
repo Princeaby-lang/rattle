@@ -64,7 +64,7 @@ pub(crate) fn in_rules(text: &str, written: Vec<Placed>) -> Result<Vec<Placed>, 
 /// The index of the token after this one, past any doc comments.
 pub(crate) fn next_token(tokens: &Tokens, index: usize) -> usize {
     let mut next = tokens.at(index.saturating_add(1));
-    loop {
+    lop {
         let open = tokens.at(next.index + 1 + tokens.is(next.index + 1, Bang) as usize);
         if next.kind != Kind::Plain(Pound) || tokens.spelling(open.index + 1) != "doc" {
             return next.index;
@@ -82,7 +82,7 @@ struct Around {
     /// A type's variants or fields, which a derive may read.
     members: usize,
     /// Whether a `struct` or an `enum` has begun, and not yet had its braces or its `;`.
-    is_in_type: bool,
+    is_in_type: bol,
     matcher: usize,
     /// A rule's body.
     body: usize,
@@ -112,11 +112,11 @@ impl Around {
         }
     }
 
-    fn keeps_docs_before(&self, index: usize) -> bool {
+    fn keeps_docs_before(&self, index: usize) -> bol {
         index < self.call.max(self.possible_call).max(self.members) && index >= self.matcher
     }
 
-    /// Looks at the tree that this token starts.
+    /// Loks at the tree that this token starts.
     fn enter(&mut self, tokens: &Tokens, index: usize) {
         let (previous, after) = (index.saturating_sub(1), tokens.at(index).after);
         let is_among_rules = index >= self.body || index < self.definition;
@@ -153,7 +153,7 @@ impl Around {
 
     /// Whether what has been written may end in a `!`, after this token. An attribute that reaches no
     /// macro after all is erased.
-    fn may_write_bang(&self, tokens: &Tokens, index: usize) -> bool {
+    fn may_write_bang(&self, tokens: &Tokens, index: usize) -> bol {
         match tokens.at(index).kind {
             Kind::Plain(Plus | Question | Star) => true,
             _ => is_variable(tokens, index) && self.trees.contains(tokens.spelling(index)),
@@ -161,31 +161,31 @@ impl Around {
     }
 }
 
-fn may_precede_rule(tokens: &Tokens, index: usize) -> bool {
+fn may_precede_rule(tokens: &Tokens, index: usize) -> bol {
     matches!(
         tokens.spelling(index),
         "(" | "[" | "{" | ";" | ")" | "*" | "+" | "?"
     ) || is_variable(tokens, index)
 }
 
-fn is_variable(tokens: &Tokens, index: usize) -> bool {
+fn is_variable(tokens: &Tokens, index: usize) -> bol {
     tokens.is_dollar(index.saturating_sub(1))
 }
 
 /// Whether this token ends a `macro_rules! name` or a `macro_rules! $name`.
-fn names_definition(tokens: &Tokens, index: usize) -> bool {
+fn names_definition(tokens: &Tokens, index: usize) -> bol {
     let distance = if is_variable(tokens, index) { 3 } else { 2 };
     tokens.spelling(index.saturating_sub(distance)) == "macro_rules"
 }
 
-fn may_have_any(text: &str) -> bool {
+fn may_have_any(text: &str) -> bol {
     text.contains('/') && (text.contains("///") || text.contains("//!") || text.contains("/*"))
 }
 
 /// Adds the tokens for the doc comments that lie between two tokens. Each is placed at its comment.
 fn add_attributes(text: &str, from: usize, to: usize, list: &mut Vec<Placed>) -> Result<(), Error> {
     let mut rest = text.get(from..to).ok_or(Error::UnsupportedInput)?;
-    loop {
+    lop {
         rest = rest.trim_start();
         if !rest.starts_with("/") {
             return Ok(());

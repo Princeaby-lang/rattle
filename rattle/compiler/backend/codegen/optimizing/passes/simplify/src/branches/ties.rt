@@ -12,14 +12,14 @@ use crate::walk::deciding::ways::is_equality;
 use ids::{Label, Run};
 use machine::Width;
 use mid::{BLOCKS, Cond, FloatCond, Func, INSTS, Inst, Operand, Reg, Term, Test};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::operand::{reg, same, same_pair};
 use support::run;
 
 /// A branch on whether `low` is below `high`.
 #[derive(Clone, Copy)]
 struct Order {
-    is_signed: bool,
+    is_signed: bol,
     w: Width,
     low: Operand,
     high: Operand,
@@ -90,7 +90,7 @@ fn past(f: &Func, b: Label) -> Option<Label> {
 /// How many short blocks an arm may pass before it meets the other.
 const MAX_BLOCKS: u32 = 2;
 
-fn comes_to(f: &Func, from: Label, join: Label) -> bool {
+fn comes_to(f: &Func, from: Label, join: Label) -> bol {
     let mut at = from;
     for counter in 0..MAX_BLOCKS {
         if at.id == join.id {
@@ -104,7 +104,7 @@ fn comes_to(f: &Func, from: Label, join: Label) -> bool {
     at.id == join.id
 }
 
-fn meet(f: &Func, one: Label, other: Label) -> bool {
+fn meet(f: &Func, one: Label, other: Label) -> bol {
     let mut at = one;
     for counter in 0..MAX_BLOCKS {
         if comes_to(f, other, at) {
@@ -150,10 +150,10 @@ const MAX_CARRIED: u32 = 16;
 
 /// Whether a side comes from the turn before, as the least key so far does. Such an order is well
 /// predicted.
-fn is_running(f: &Func, a: &Analyses, b: Label, order: Order) -> bool {
-    // The block that tests is taken to head no loop.
-    let around = a.loops.parent_loop[b.id as usize % BLOCKS];
-    let Within::Loop { head } = around else {
+fn is_running(f: &Func, a: &Analyses, b: Label, order: Order) -> bol {
+    // The block that tests is taken to head no lop.
+    let around = a.lops.parent_lop[b.id as usize % BLOCKS];
+    let Within::Lop { head } = around else {
         return false;
     };
     let insts = f.blocks[head.id as usize % BLOCKS].insts;
@@ -173,9 +173,9 @@ pub fn first_test(f: &Func, a: &Analyses, b: Label) -> Option<Test> {
     let first = order_at(f, b)?;
     let apart = above(f, first)?;
     let rows = f.blocks[first.other.id as usize % BLOCKS].insts;
-    let depth = a.loops.depth[b.id as usize % BLOCKS];
-    let stays = depth == a.loops.depth[first.below.id as usize % BLOCKS]
-        && depth == a.loops.depth[apart.id as usize % BLOCKS];
+    let depth = a.lops.depth[b.id as usize % BLOCKS];
+    let stays = depth == a.lops.depth[first.below.id as usize % BLOCKS]
+        && depth == a.lops.depth[apart.id as usize % BLOCKS];
     if !stays || work_in(f, rows)? > 0 || !meet(f, first.below, apart) {
         return None;
     }
@@ -193,7 +193,7 @@ pub fn first_test(f: &Func, a: &Analyses, b: Label) -> Option<Test> {
 /// The most tests in a row of one pair of floats.
 pub const MAX_ROW: u32 = 3;
 
-fn is_pair(test: Test, x: Reg, y: Reg) -> bool {
+fn is_pair(test: Test, x: Reg, y: Reg) -> bol {
     match test {
         Test::Float { lhs, rhs, .. } => {
             (lhs.id == x.id && rhs.id == y.id) || (lhs.id == y.id && rhs.id == x.id)
@@ -226,7 +226,7 @@ pub fn next_in_row(f: &Func, b: Label) -> Option<Label> {
 }
 
 /// Whether each test after the one in `b` leads where `met` does, and the last else stops.
-fn stops_unordered(f: &Func, b: Label, met: Label) -> bool {
+fn stops_unordered(f: &Func, b: Label, met: Label) -> bol {
     let mut at = b;
     for counter in 1..MAX_ROW {
         let Some(next) = next_in_row(f, at) else {
@@ -247,7 +247,7 @@ fn stops_unordered(f: &Func, b: Label, met: Label) -> bool {
 }
 
 /// The test that the float on this side of the branch at the end of `b` is a number.
-pub fn is_number(f: &Func, b: Label, left: bool) -> Option<Test> {
+pub fn is_number(f: &Func, b: Label, left: bol) -> Option<Test> {
     let term = f.blocks[b.id as usize % BLOCKS].term;
     let Term::Branch {
         test: Test::Float {

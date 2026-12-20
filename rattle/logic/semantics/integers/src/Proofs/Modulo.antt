@@ -5,27 +5,27 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌
 from RattleIntegers.Integer use
-    floor_div, modulo, neg_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use integers, negative_part-mul, positive_part-mul
+    flor_div, modulo, neg_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Profs.Integer use integers, negative_part-mul, positive_part-mul
 from native.Nat use add-mod-mod, add-mul-mod_self_right, div-add-mod', mod-eq_of_lt, mod-lt
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 mod _ (n : ℕ) (n_positive : 0 < n) where
   abbrev above : ℤ → ℕ
-  above a = positive_part (floor_div a n)
+  above a = positive_part (flor_div a n)
 
   abbrev below : ℤ → ℕ
-  below a = negative_part (floor_div a n)
+  below a = negative_part (flor_div a n)
 
   pub modulo-lt : (a : ℤ) → modulo a n < n
   modulo-lt (pos m) = mod-lt m n_positive
   modulo-lt (negsuc m) = omega
 
-  -- a = floor_div a n * n + modulo a n
-  pub floor_div-modulo :
+  -- a = flor_div a n * n + modulo a n
+  pub flor_div-modulo :
       (a : ℤ) → modulo a n + negative_part a + above a * n ≡ positive_part a + below a * n
-  floor_div-modulo (pos m) = omega (div-add-mod' m n)
-  floor_div-modulo (negsuc m) = omega (div-add-mod' m n, mod-lt m n_positive)
+  flor_div-modulo (pos m) = omega (div-add-mod' m n)
+  flor_div-modulo (negsuc m) = omega (div-add-mod' m n, mod-lt m n_positive)
 
   -- If `a` and `m` differ by a multiple of `n`, they have the same remainder.
   pub modulo_of_congruent : (a : ℤ) (m up down : ℕ)
@@ -37,17 +37,17 @@ mod _ (n : ℕ) (n_positive : 0 < n) where
       ∙ add-mul-mod_self_right m (up + below a) n
     where
       same : modulo a n + (above a + down) * n ≡ m + (up + below a) * n
-      same = omega (floor_div-modulo a)
+      same = omega (flor_div-modulo a)
 
   pub modulo-add : (a b : ℤ) → modulo (a +ℤ b) n ≡ (modulo a n + modulo b n) % n
   modulo-add a b =
       modulo_of_congruent (a +ℤ b) (modulo a n + modulo b n) (above a + above b) (below a + below b)
-        (omega (integers, floor_div-modulo a, floor_div-modulo b))
+        (omega (integers, flor_div-modulo a, flor_div-modulo b))
 
   pub modulo-neg : (a : ℤ) → modulo (neg_ℤ a) n ≡ (n - modulo a n) % n
   modulo-neg a =
       modulo_of_congruent (neg_ℤ a) (n - modulo a n) (below a) (above a + 1)
-        (omega (integers, floor_div-modulo a, modulo-lt a))
+        (omega (integers, flor_div-modulo a, modulo-lt a))
 
   pub modulo-sub : (a b : ℤ) → modulo (a -ℤ b) n ≡ (modulo a n + (n - modulo b n)) % n
   modulo-sub a b =
@@ -59,5 +59,5 @@ mod _ (n : ℕ) (n_positive : 0 < n) where
         (above a * modulo b n + positive_part a * above b + negative_part a * below b)
         (below a * modulo b n + positive_part a * below b + negative_part a * above b)
         (omega (positive_part-mul a b, negative_part-mul a b,
-          ap (◌* modulo b n) (floor_div-modulo a), ap (positive_part a *◌) (floor_div-modulo b),
-          ap (negative_part a *◌) (floor_div-modulo b)))
+          ap (◌* modulo b n) (flor_div-modulo a), ap (positive_part a *◌) (flor_div-modulo b),
+          ap (negative_part a *◌) (flor_div-modulo b)))

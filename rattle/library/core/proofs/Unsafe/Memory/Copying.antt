@@ -10,10 +10,10 @@ use Rattle.core.crate.goals {𝓁} as goals
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     naming_pointer, naming_size, nth_pointer, starred_result
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, rooms_join, rooms_split
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms, roms_join, roms_split
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
-    ArePlaces, arrive, bytes_join, bytes_split, depart, joined, joined_are_bytes, rooms_are_places,
-    rooms_run, run, run_fits, run_rooms, values_rooms
+    ArePlaces, arrive, bytes_join, bytes_split, depart, joined, joined_are_bytes, roms_are_places,
+    roms_run, run, run_fits, run_roms, values_roms
 from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
 from Rattle.core.specs.Unsafe.Memory use Margins, element, size_of
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
@@ -36,11 +36,11 @@ from RattleSep.Statements.Pointers {𝓁} use copying_bytes, filling_bytes, runs
 from RattleSep.Statements.Scalars use usize_result
 from RattleSep.Statements.Steps {𝓁} use computing, returning, rewriting, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, comm, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, comm, itself, mono, rotate, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from RattleTriples.Memory {𝓁} use bytes_at
 from native.List use length
 from std.List use [], ◌∷◌
@@ -67,7 +67,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           naming_pointer 0 refl λ is_raw. is_raw
           naming_pointer 1 refl λ is_raw. is_raw
           new ← obtain "source" (depart T source models)
-          old ← obtain "target" (along (rooms T target) (sym is_count) ⨾ rooms_run T target count)
+          old ← obtain "target" (along (roms T target) (sym is_count) ⨾ roms_run T target count)
           have [ "source" ] [ "source", "owned" ] itself
           apart ← learn [ "target", "source" ] (
               runs_are_apart BulkOp.copy_nonoverlapping whole target source (count * size_of T)
@@ -82,7 +82,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "source", "owned", "target" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T source count new ⨾ along (rooms T source) is_count)
+                (mono (run_roms T source count new ⨾ along (roms T source) is_count)
                   (arrive T target models new.0 old.2)))
 
   -- ---- A run with values in its middle
@@ -109,20 +109,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     pub other_parts : (a b : Margins)
         → a.before + a.after ≡ b.before + b.after
-        → rooms T start a.before ∗ rooms T (middle a) count ∗ rooms T (back a) a.after
+        → roms T start a.before ∗ roms T (middle a) count ∗ roms T (back a) a.after
           ⊢ truth (AreParts b)
     other_parts a b e = by do
       let same_count : a.before + (count + a.after) ≡ b.before + (count + b.after) = omega
       from [ "all" ]
       have [ "all" ] [ "front", "middle", "back" ] (
-          mono itself (rooms_join T (middle a) count a.after)
-          ⨾ rooms_join T start a.before (count + a.after)
-          ⨾ along (rooms T start) same_count
-          ⨾ rooms_split T start b.before (count + b.after)
-          ⨾ mono itself (rooms_split T (middle b) count b.after))
-      x ← learn [ "front" ] (rooms_are_places T start b.before)
-      y ← learn [ "middle" ] (rooms_are_places T (middle b) count)
-      z ← learn [ "back" ] (rooms_are_places T (back b) b.after)
+          mono itself (roms_join T (middle a) count a.after)
+          ⨾ roms_join T start a.before (count + a.after)
+          ⨾ along (roms T start) same_count
+          ⨾ roms_split T start b.before (count + b.after)
+          ⨾ mono itself (roms_split T (middle b) count b.after))
+      x ← learn [ "front" ] (roms_are_places T start b.before)
+      y ← learn [ "middle" ] (roms_are_places T (middle b) count)
+      z ← learn [ "back" ] (roms_are_places T (back b) b.after)
       exact [] (give (x, y, z))
 
     abbrev pub sides : Margins → (front rear : Bytes) → Assertion
@@ -173,11 +173,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting 0 refl (ap ptr is_source)
           rewriting 1 refl (ap ptr is_target)
           parts ← learn [ "front", "values", "back" ] (
-              mono itself (mono (values_rooms T source models) itself)
+              mono itself (mono (values_roms T source models) itself)
               ⨾ other_parts T start count shift.from shift.to shift.same_run)
-          front ← obtain "front" (rooms_run T start shift.from.before)
+          front ← obtain "front" (roms_run T start shift.from.before)
           new ← obtain "values" (depart T source models)
-          rear ← obtain "back" (rooms_run T (back T start count shift.from) shift.from.after)
+          rear ← obtain "back" (roms_run T (back T start count shift.from) shift.from.after)
           have [ "values" ] [ "bytes", "owned" ] itself
           let all = all_bytes T start count shift.from front.0 new.0 rear.0
           let are_bytes : AreBytes all =
@@ -198,9 +198,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "front", "values", "back" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T start shift.to.before (all, are_bytes, parts.0)) (
+                (mono (run_roms T start shift.to.before (all, are_bytes, parts.0)) (
                   mono itself (
-                    run_rooms T (back T start count shift.to) shift.to.after (last,
+                    run_roms T (back T start count shift.to) shift.to.after (last,
                       λ i. are_bytes (shift.to.before * size_of T + (count * size_of T + i)),
                       parts.2)))))
 

@@ -11,7 +11,7 @@ from Rattle.alloc.specs.Heap use allocation, block as heaps_block
 from Rattle.allocator.crate.invariants use answer, any_dyn, block_of
 use Rattle.allocator.crate.needs {𝓁} as needs
 from Rattle.allocator.specs use block, from_the_heap, if_some, pointer
-from Rattle.core.specs use rooms_at
+from Rattle.core.specs use roms_at
 from Rattle.core.specs.Unsafe.Allocator.Label {𝓁} use labeled
 from Rattle.core.specs.Unsafe.Allocator.Receipt use may_free, names, receipt
 from RattleAssertions.Assertion {𝓁} use Resources, emp
@@ -28,26 +28,26 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Source {𝓁} use unsigned_source
 from RattleSep.Obtaining use learn
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, ◌>>=◌, ◌>>◌
 from RattleTypes.Carrying {𝓁} use IsCarried, carried
 from RattleTypes.Carrying.Unchanged {𝓁} use unchanged
 from RattleTypes.Observing use observed_mono, observed_possible
 from RattleTyping.Entry {𝓁} use Entry
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (D : Declarations) where
-  rooms_are_carried : (T : Name) (count : ℕ) (start : Pointer) → IsCarried (rooms_at ⦃D = D⦄ T start count)
-  rooms_are_carried _ zero _ = tt
-  rooms_are_carried T (suc count) _ = (tt, rooms_are_carried T count _)
+  roms_are_carried : (T : Name) (count : ℕ) (start : Pointer) → IsCarried (roms_at ⦃D = D⦄ T start count)
+  roms_are_carried _ zero _ = tt
+  roms_are_carried T (suc count) _ = (tt, roms_are_carried T count _)
 
   block_is_carried : (size : ℕ) (start : Pointer) → IsCarried (block ⦃D = D⦄ [] from_the_heap size start)
   unfolding allocation heaps_block may_free names receipt labeled
-  block_is_carried size start = (rooms_are_carried (unsigned_source u8).name size start, λ _ _. (λ _. (λ _. (tt, λ _. (tt, (tt, tt))), tt), (λ _. tt, tt)))
+  block_is_carried size start = (roms_are_carried (unsigned_source u8).name size start, λ _ _. (λ _. (λ _. (tt, λ _. (tt, (tt, tt))), tt), (λ _. tt, tt)))
 
   answer_is_carried : (size : ℕ) (it : Option Pointer) → IsCarried (if_some it (block ⦃D = D⦄ [] from_the_heap size))
   answer_is_carried _ none = tt
@@ -83,7 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             if_some (answer {𝓁} result)
               (block_of any_dyn e.generics.dyn-Allocator (ties.argument-0-model i) (number_of (ties.argument-1-model i))))
       finish [ "alive", "known", "block" ]
-          (mono itself (choosing _ result (mono (observed_mono λ _ _. (λ _. refl, tt)) itself)));
+          (mono itself (chosing _ result (mono (observed_mono λ _ _. (λ _. refl, tt)) itself)));
   }
 
   pub fits_in_dyn-deallocate* : (e : Entry needs.fits_in_dyn-subject) → needs.fits_in_dyn-deallocate*-goal e
@@ -112,5 +112,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       finish [ "alive", "block", "kept" ] itself;
     takes = λ _ _ _ _. by do
       begin [ "alive", "known", "rest", "kept" ]
-      finish [ "alive", "known", "rest" ] (mono itself (choosing _ nil (mono (observed_mono λ _ _. (tt, tt)) itself)));
+      finish [ "alive", "known", "rest" ] (mono itself (chosing _ nil (mono (observed_mono λ _ _. (tt, tt)) itself)));
   }

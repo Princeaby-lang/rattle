@@ -18,15 +18,15 @@ from Rattle.simplify.specs.Walk.Told.Units use Defined
 from Rattle.simplify.types use
     walk-lanes-Line as Line, walk-lanes-widths-signed-Takes as Takes, walk-state-Walk as Walk
 from Rattle.wide_run.specs.Run use Floats
-from RattleIntegers.Integer use floor_div, negsuc, pos, ℤ
-from RattleLemmas.Proofs.Numbers use div-two-pow-lt
-from RattleLemmas.Proofs.Widths use of_ℤ-to_ℤ, to_ℤ-negsuc, to_ℤ-pos
+from RattleIntegers.Integer use flor_div, negsuc, pos, ℤ
+from RattleLemmas.Profs.Numbers use div-two-pow-lt
+from RattleLemmas.Profs.Widths use of_ℤ-to_ℤ, to_ℤ-negsuc, to_ℤ-pos
 from RattleLemmas.Widths use of_ℤ, w32, w64
 from RattleLemmas.Words use shift_right_signed, truncate
 from native.Bits use bit_and-le_right, two-pow-le-two-pow, two-pow-le-two-pow as pow_mono
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, pow-suc
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
@@ -92,7 +92,7 @@ pub Fits-and :
 Fits-and φ v x m s i h =
     inl (rw (Each-and φ v x m) (masked _ _ i (rw (lane-cut Width.W32 m i h) (s i h))))
 
-pub Fits-shift_and : (φ : Floats) (left : Bool) (n : ℕ) (v : Width) (x m : ℕ)
+pub Fits-shift_and : (φ : Floats) (left : Bol) (n : ℕ) (v : Width) (x m : ℕ)
     → Small m
     → Fits 15 (result φ (LaneOp.ShiftAnd left n) v x m)
 unfolding on_lanes
@@ -125,7 +125,7 @@ sar_above p b small =
     let q = p / 2 ^ b in
     let few : q ≤ p = omega in
     let to : shift_right_signed w32 p b ≡ of_ℤ w32 (pos q) =
-      ap (λ (z : ℤ). of_ℤ w32 (floor_div z (2 ^ b))) (to_ℤ-pos w32 p small) in
+      ap (λ (z : ℤ). of_ℤ w32 (flor_div z (2 ^ b))) (to_ℤ-pos w32 p small) in
     let from : of_ℤ w32 (pos q) ≡ q =
       ap (of_ℤ w32) (sym (to_ℤ-pos w32 q omega)) ∙ of_ℤ-to_ℤ w32 q (record { fits = omega }) in
     let fit : q < 2 ^ 32 = omega in ap (truncate w32) (to ∙ from) ∙ mod-eq_of_lt fit
@@ -137,7 +137,7 @@ sar_below n b small =
     let q = n / 2 ^ b in
     let few : q ≤ n = omega in
     let to : shift_right_signed w32 (2 ^ 32 - suc n) b ≡ of_ℤ w32 (negsuc q) =
-      ap (λ (z : ℤ). of_ℤ w32 (floor_div z (2 ^ b))) (to_ℤ-negsuc w32 n small) in
+      ap (λ (z : ℤ). of_ℤ w32 (flor_div z (2 ^ b))) (to_ℤ-negsuc w32 n small) in
     let from : of_ℤ w32 (negsuc q) ≡ 2 ^ 32 - suc q =
       ap (of_ℤ w32) (sym (to_ℤ-negsuc w32 q omega))
       ∙ of_ℤ-to_ℤ w32 (2 ^ 32 - suc q) (record { fits = omega }) in
@@ -187,7 +187,7 @@ FitsIn-and w a l d op small = (omega,
         (Fits-and m.space.floats l.w _ _
           (small fs sc told (d.1.1 fs sc told has) area ρ ρ' ε m under)))
 
-pub FitsIn-shift_and : (w : Walk) (a : Operand) (l : Line) (left : Bool) (n : ℕ)
+pub FitsIn-shift_and : (w : Walk) (a : Operand) (l : Line) (left : Bol) (n : ℕ)
     → Defined w a (Option.some l)
     → l.op ≡ LaneOp.ShiftAnd left n
     → IsSmall w l.rhs

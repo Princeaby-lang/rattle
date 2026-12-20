@@ -12,18 +12,18 @@ from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.vector_theory.specs.Picks use Semi
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb, lt_of_Passes-ltb
-from RattleLemmas.Proofs.Widths use bits-eq-suc
+from RattleLemmas.Profs.Widths use bits-eq-suc
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, sign_place, to_ℤ
 from native.Bits use
     bin_ind, bit_and-div-two-pow, bit_and-mod-two-pow, bit_and_comm, bit_and_self, bit_and_step,
     bit_xor-lt-two-pow, bit_xor-zero, bit_xor_assoc, bit_xor_self, two-pow-lt-two-pow, zero-bit_and
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -85,7 +85,7 @@ Semi-same f g w same semi = record {
 }
 
 -- a strict order of the numbers of w bits
-pub record Order (lt : ℕ → ℕ → Bool) (w : Width) : Type 0 where
+pub record Order (lt : ℕ → ℕ → Bol) (w : Width) : Type 0 where
   pub trans : (x y z : ℕ)
       → x < 2 ^ bits (width w)
       → y < 2 ^ bits (width w)
@@ -105,32 +105,32 @@ pub record Order (lt : ℕ → ℕ → Bool) (w : Width) : Type 0 where
       → ¬ (x ≡ y)
       → Passes (lt x y) ⊎ Passes (lt y x)
 
-abbrev pub pick : (ℕ → ℕ → Bool) → ℕ → ℕ → ℕ
+abbrev pub pick : (ℕ → ℕ → Bol) → ℕ → ℕ → ℕ
 pick lt x y = cond (lt x y) x y
 
-by_bool : (b : Bool) → Passes b ⊎ Passes (not b)
-by_bool true = inl tt
-by_bool false = inr tt
+by_bol : (b : Bol) → Passes b ⊎ Passes (not b)
+by_bol true = inl tt
+by_bol false = inr tt
 
-pick_yes : (lt : ℕ → ℕ → Bool) (x y : ℕ) → Passes (lt x y) → pick lt x y ≡ x
+pick_yes : (lt : ℕ → ℕ → Bol) (x y : ℕ) → Passes (lt x y) → pick lt x y ≡ x
 pick_yes lt x y t = rw (is_true (lt x y) t)
 
-pick_no : (lt : ℕ → ℕ → Bool) (x y : ℕ) → Passes (not (lt x y)) → pick lt x y ≡ y
+pick_no : (lt : ℕ → ℕ → Bol) (x y : ℕ) → Passes (not (lt x y)) → pick lt x y ≡ y
 pick_no lt x y t = rw (is_false (lt x y) t)
 
-none_both : (b : Bool) → Passes b → Passes (not b) → ⊥
+none_both : (b : Bol) → Passes b → Passes (not b) → ⊥
 none_both true t f = f
 none_both false t f = t
 
-cond-not : (b : Bool) (x y : ℕ) → cond b x y ≡ cond (not b) y x
+cond-not : (b : Bol) (x y : ℕ) → cond b x y ≡ cond (not b) y x
 cond-not true x y = refl
 cond-not false x y = refl
 
-cond_same : (b : Bool) (x : ℕ) → cond b x x ≡ x
+cond_same : (b : Bol) (x : ℕ) → cond b x x ≡ x
 cond_same true x = refl
 cond_same false x = refl
 
-mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
+mod _ (lt : ℕ → ℕ → Bol) (w : Width) (order : Order lt w) where
   -- neither comes first: they are one number
   same_if_neither : (x y : ℕ)
       → x < 2 ^ bits (width w)
@@ -148,12 +148,12 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
 
   pick_comm :
       (x y : ℕ) → x < 2 ^ bits (width w) → y < 2 ^ bits (width w) → pick lt x y ≡ pick lt y x
-  pick_comm x y a b = elim (by_bool (lt x y)) [
-    | inl t ↦ elim (by_bool (lt y x)) [
+  pick_comm x y a b = elim (by_bol (lt x y)) [
+    | inl t ↦ elim (by_bol (lt y x)) [
       | inl u ↦ absurd (order.asym x y a b t u)
       | inr u ↦ pick_yes lt x y t ∙ sym (pick_no lt y x u)
     ]
-    | inr t ↦ elim (by_bool (lt y x)) [
+    | inr t ↦ elim (by_bol (lt y x)) [
       | inl u ↦ pick_no lt x y t ∙ sym (pick_yes lt y x u)
       | inr u ↦ rw (same_if_neither x y a b t u) refl
     ]
@@ -181,8 +181,8 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
       → y < 2 ^ bits (width w)
       → z < 2 ^ bits (width w)
       → pick lt (pick lt x y) z ≡ pick lt x (pick lt y z)
-  pick_assoc x y z a b c = elim (by_bool (lt x y)) [
-    | inl xy ↦ elim (by_bool (lt y z)) [
+  pick_assoc x y z a b c = elim (by_bol (lt x y)) [
+    | inl xy ↦ elim (by_bol (lt y z)) [
       | inl yz ↦
           ap (λ (n : ℕ). pick lt n z) (pick_yes lt x y xy)
           ∙ pick_yes lt x z (order.trans x y z a b c xy yz)
@@ -191,12 +191,12 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
           ap (λ (n : ℕ). pick lt n z) (pick_yes lt x y xy)
           ∙ sym (ap (pick lt x) (pick_no lt y z yz))
     ]
-    | inr xy ↦ elim (by_bool (lt y z)) [
+    | inr xy ↦ elim (by_bol (lt y z)) [
       | inl yz ↦
           ap (λ (n : ℕ). pick lt n z) (pick_no lt x y xy)
           ∙ pick_yes lt y z yz
           ∙ sym (ap (pick lt x) (pick_yes lt y z yz) ∙ pick_no lt x y xy)
-      | inr yz ↦ elim (by_bool (lt x z)) [
+      | inr yz ↦ elim (by_bol (lt x z)) [
         | inl xz ↦ absurd (after_both x y z a b c xy yz xz)
         | inr xz ↦
             ap (λ (n : ℕ). pick lt n z) (pick_no lt x y xy)
@@ -208,7 +208,7 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
 
   pub Semi-pick : Semi (pick lt) w
   Semi-pick = record {
-    closed = λ x y a b. elim (by_bool (lt x y)) [
+    closed = λ x y a b. elim (by_bol (lt x y)) [
       | inl t ↦ rw (pick_yes lt x y t) a
       | inr t ↦ rw (pick_no lt x y t) b
     ];
@@ -230,9 +230,9 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
       → x < 2 ^ bits (width w)
       → y < 2 ^ bits (width w)
       → pick lt x y ≡ cond (not (lt y x)) x y
-  weak_pick x y a b = elim (by_bool (lt y x)) [
+  weak_pick x y a b = elim (by_bol (lt y x)) [
     | inl t ↦ rw (is_true (lt y x) t) (pick_comm x y a b ∙ pick_yes lt y x t)
-    | inr t ↦ rw (is_false (lt y x) t) (elim (by_bool (lt x y)) [
+    | inr t ↦ rw (is_false (lt y x) t) (elim (by_bol (lt x y)) [
       | inl u ↦ pick_yes lt x y u
       | inr u ↦ rw (same_if_neither x y a b u t) (cond_same (lt y y) y)
     ])
@@ -243,7 +243,7 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
       → y < 2 ^ bits (width w)
       → Passes (lt x y)
       → Passes (not (lt y x))
-  not_after x y a b t = elim (by_bool (lt y x)) [
+  not_after x y a b t = elim (by_bol (lt y x)) [
     | inl u ↦ absurd (order.asym x y a b t u)
     | inr u ↦ u
   ]
@@ -252,28 +252,28 @@ mod _ (lt : ℕ → ℕ → Bool) (w : Width) (order : Order lt w) where
       → x < 2 ^ bits (width w)
       → y < 2 ^ bits (width w)
       → pick (λ p q. lt q p) x y ≡ cond (lt x y) y x
-  other_pick x y a b = elim (by_bool (lt x y)) [
+  other_pick x y a b = elim (by_bol (lt x y)) [
     | inl t ↦ rw (is_true (lt x y) t) (pick_no (λ p q. lt q p) x y (not_after x y a b t))
-    | inr t ↦ rw (is_false (lt x y) t) (elim (by_bool (lt y x)) [
+    | inr t ↦ rw (is_false (lt x y) t) (elim (by_bol (lt y x)) [
       | inl u ↦ pick_yes (λ p q. lt q p) x y u
       | inr u ↦ rw (same_if_neither x y a b t u) (cond_same (lt y y) y)
     ])
   ]
 
 -- the same operations, by the order's other forms
-pub Semi-other : (lt : ℕ → ℕ → Bool) (w : Width) → Order lt w → Semi (λ x y. cond (lt x y) y x) w
+pub Semi-other : (lt : ℕ → ℕ → Bol) (w : Width) → Order lt w → Semi (λ x y. cond (lt x y) y x) w
 Semi-other lt w order =
     Semi-same (pick λ p q. lt q p) (λ x y. cond (lt x y) y x) w (other_pick lt w order)
       (Semi-pick (λ p q. lt q p) w (Order-flip lt w order))
 
 pub Semi-weak :
-    (lt : ℕ → ℕ → Bool) (w : Width) → Order lt w → Semi (λ x y. cond (not (lt y x)) x y) w
+    (lt : ℕ → ℕ → Bol) (w : Width) → Order lt w → Semi (λ x y. cond (not (lt y x)) x y) w
 Semi-weak lt w order =
     Semi-same (pick lt) (λ x y. cond (not (lt y x)) x y) w (weak_pick lt w order)
       (Semi-pick lt w order)
 
 pub Semi-weak_other :
-    (lt : ℕ → ℕ → Bool) (w : Width) → Order lt w → Semi (λ x y. cond (not (lt y x)) y x) w
+    (lt : ℕ → ℕ → Bol) (w : Width) → Order lt w → Semi (λ x y. cond (not (lt y x)) y x) w
 Semi-weak_other lt w order =
     Semi-same (pick λ p q. lt q p) (λ x y. cond (not (lt y x)) y x) w
       (λ x y a b. cond-not (lt y x) x y) (Semi-pick (λ p q. lt q p) w (Order-flip lt w order))
@@ -293,7 +293,7 @@ Order-below w = record {
 }
 
 -- signed numbers, ordered as the same numbers with their top bit flipped
-abbrev pub signed_lt : Width → ℕ → ℕ → Bool
+abbrev pub signed_lt : Width → ℕ → ℕ → Bol
 signed_lt w x y = ltb_by_signs (to_ℤ (width w) x) (to_ℤ (width w) y)
 
 abbrev key : Width → ℕ → ℕ
@@ -383,24 +383,24 @@ unfolding compare
 Semi-chosen c w Ordered.lesser = Semi-pick ltb w (Order-below w)
 Semi-chosen c w Ordered.at_most =
     Semi-same _ (chosen Cond.Ule w) w
-      (λ x y a b. ap (λ (t : Bool). cond t x y) (sym (le_not_lt x y)))
+      (λ x y a b. ap (λ (t : Bol). cond t x y) (sym (le_not_lt x y)))
       (Semi-weak ltb w (Order-below w))
 Semi-chosen c w Ordered.greater = Semi-pick (λ x y. ltb y x) w (flipped_below w)
 Semi-chosen c w Ordered.at_least_lem =
     Semi-same _ (chosen Cond.Uge w) w
-      (λ x y a b. ap (λ (t : Bool). cond t x y) (sym (le_not_lt y x)))
+      (λ x y a b. ap (λ (t : Bol). cond t x y) (sym (le_not_lt y x)))
       (Semi-weak (λ p q. ltb q p) w (flipped_below w))
 Semi-chosen c w Ordered.signed_lesser = Semi-pick (signed_lt w) w (Order-signed w)
 Semi-chosen c w Ordered.signed_at_most =
     Semi-same _ (chosen Cond.Sle w) w
       (λ x y a b.
-        ap (λ (t : Bool). cond t x y) (sym (le_z-not-lt_z (to_ℤ (width w) x) (to_ℤ (width w) y))))
+        ap (λ (t : Bol). cond t x y) (sym (le_z-not-lt_z (to_ℤ (width w) x) (to_ℤ (width w) y))))
       (Semi-weak (signed_lt w) w (Order-signed w))
 Semi-chosen c w Ordered.signed_greater = Semi-pick (λ x y. signed_lt w y x) w (flipped_signed w)
 Semi-chosen c w Ordered.signed_at_least =
     Semi-same _ (chosen Cond.Sge w) w
       (λ x y a b.
-        ap (λ (t : Bool). cond t x y) (sym (le_z-not-lt_z (to_ℤ (width w) y) (to_ℤ (width w) x))))
+        ap (λ (t : Bol). cond t x y) (sym (le_z-not-lt_z (to_ℤ (width w) y) (to_ℤ (width w) x))))
       (Semi-weak (λ p q. signed_lt w q p) w (flipped_signed w))
 
 pub Semi-passed : (c : Cond) (w : Width) → Ordered c → Semi (passed c w) w
@@ -408,22 +408,22 @@ unfolding compare
 Semi-passed c w Ordered.lesser = Semi-other ltb w (Order-below w)
 Semi-passed c w Ordered.at_most =
     Semi-same _ (passed Cond.Ule w) w
-      (λ x y a b. ap (λ (t : Bool). cond t y x) (sym (le_not_lt x y)))
+      (λ x y a b. ap (λ (t : Bol). cond t y x) (sym (le_not_lt x y)))
       (Semi-weak_other ltb w (Order-below w))
 Semi-passed c w Ordered.greater = Semi-other (λ x y. ltb y x) w (flipped_below w)
 Semi-passed c w Ordered.at_least_lem =
     Semi-same _ (passed Cond.Uge w) w
-      (λ x y a b. ap (λ (t : Bool). cond t y x) (sym (le_not_lt y x)))
+      (λ x y a b. ap (λ (t : Bol). cond t y x) (sym (le_not_lt y x)))
       (Semi-weak_other (λ p q. ltb q p) w (flipped_below w))
 Semi-passed c w Ordered.signed_lesser = Semi-other (signed_lt w) w (Order-signed w)
 Semi-passed c w Ordered.signed_at_most =
     Semi-same _ (passed Cond.Sle w) w
       (λ x y a b.
-        ap (λ (t : Bool). cond t y x) (sym (le_z-not-lt_z (to_ℤ (width w) x) (to_ℤ (width w) y))))
+        ap (λ (t : Bol). cond t y x) (sym (le_z-not-lt_z (to_ℤ (width w) x) (to_ℤ (width w) y))))
       (Semi-weak_other (signed_lt w) w (Order-signed w))
 Semi-passed c w Ordered.signed_greater = Semi-other (λ x y. signed_lt w y x) w (flipped_signed w)
 Semi-passed c w Ordered.signed_at_least =
     Semi-same _ (passed Cond.Sge w) w
       (λ x y a b.
-        ap (λ (t : Bool). cond t y x) (sym (le_z-not-lt_z (to_ℤ (width w) y) (to_ℤ (width w) x))))
+        ap (λ (t : Bol). cond t y x) (sym (le_z-not-lt_z (to_ℤ (width w) y) (to_ℤ (width w) x))))
       (Semi-weak_other (λ p q. signed_lt w q p) w (flipped_signed w))

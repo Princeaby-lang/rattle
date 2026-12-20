@@ -17,13 +17,13 @@ from Rattle.vector.specs.Turns.Bounds use
     handed_at
 from Rattle.vector.specs.Turns.Tied use Among, Reads
 from Rattle.vector.specs.View use
-    Alike, Found, Writer, as_row, carried_of, len_of, loop_of, row_at, row_of, rows_of,
+    Alike, Found, Writer, as_row, carried_of, len_of, lop_of, row_at, row_of, rows_of,
     writes_after, written_by
 from Rattle.vector.types use bounds-Bounds as Bounds, turn-Turn as Turn
 from Rattle.vector_theory.specs.Lemmas.Places.Stepping use Upto-before
 from Rattle.vector_theory.specs.Turns use Files, Row, Upto, carries, gives, inst_of, loads
 from Rattle.wide_run.specs.Run use AreBytes, Mem
-from RattleLemmas.Proofs.Numbers use le-two-pow-sub-one_iff
+from RattleLemmas.Profs.Numbers use le-two-pow-sub-one_iff
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
@@ -37,7 +37,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 top_word : (x : ℕ) → truncate w64 x ≤ 2 ^ 64 - 1
 top_word x = let low = mod-lt x (two-pow-pos 64) in omega
 
--- the last word of a register, from what its row took
+-- the last word of a register, from what its row tok
 mod _ (b : Bounds) (f : Func) (t : Turn)
     (settled : (k : ℕ) → k < b.nhanded → Settled b f t (handed_at b k))
     (alike : (k : ℕ)
@@ -46,7 +46,7 @@ mod _ (b : Bounds) (f : Func) (t : Turn)
   -- one turn: the bound of each from the bounds of the words before it
   turn_bound : (area : ℕ) (m₀ : Mem) (F : Files) (j k : ℕ)
       → AreBytes m₀.at
-      → Upto (loop_of f t) area m₀ F (suc j) 0
+      → Upto (lop_of f t) area m₀ F (suc j) 0
       → ((n : ℕ) (p : Reg) → HandedMost b p n → truncate w64 (F j p.id) ≤ n)
       → k < b.nhanded
       → truncate w64 (F (suc j) (handed_at b k).phi.id) ≤ (handed_at b k).most
@@ -54,19 +54,19 @@ mod _ (b : Bounds) (f : Func) (t : Turn)
       let h = handed_at b k in
       let same : F (suc j) h.tip.id ≡ F (suc j) h.phi.id =
         alike k l area m₀ F j (len_of f t) omega
-          (Upto-before (loop_of f t) area m₀ F j (len_of f t) up) in
+          (Upto-before (lop_of f t) area m₀ F j (len_of f t) up) in
       elim (settled k l) [
         | inl own ↦ rw (← same) (own area m₀ F j bytes up tt)
         | inr c ↦
             let (u, n, p, row, most, few) = c in
-            let took : F (suc j) h.tip.id ≡ F j p.id = up.turns j u (carries h.tip p) omega row in
-            let low = before n p most in rw (← same, took) omega
+            let tok : F (suc j) h.tip.id ≡ F j p.id = up.turns j u (carries h.tip p) omega row in
+            let low = before n p most in rw (← same, tok) omega
       ]
 
   -- by induction on the turns
   kept_at : (area : ℕ) (m₀ : Mem) (F : Files) (j k : ℕ)
       → AreBytes m₀.at
-      → Upto (loop_of f t) area m₀ F (suc j) 0
+      → Upto (lop_of f t) area m₀ F (suc j) 0
       → HandedSmall b (F 0)
       → k < b.nhanded
       → truncate w64 (F (suc j) (handed_at b k).phi.id) ≤ (handed_at b k).most
@@ -83,7 +83,7 @@ mod _ (b : Bounds) (f : Func) (t : Turn)
           | inl all ↦ rw all (top_word _)
           | inr (i, m, same, is) ↦
               rw (← same, ← is)
-                (kept_at area m₀ F j i bytes (Upto-before (loop_of f t) area m₀ F (suc j) 0 up)
+                (kept_at area m₀ F j i bytes (Upto-before (lop_of f t) area m₀ F (suc j) 0 up)
                   small m)
         ])
         l
@@ -92,7 +92,7 @@ mod _ (b : Bounds) (f : Func) (t : Turn)
 carried_bound : (b : Bounds) (f : Func) (t : Turn)
     → Hands b f t
     → (area : ℕ) (m₀ : Mem) (F : Files) (j n : ℕ) (p : Reg) → AreBytes m₀.at
-    → Upto (loop_of f t) area m₀ F (suc j) 0
+    → Upto (lop_of f t) area m₀ F (suc j) 0
     → HandedSmall b (F 0)
     → HandedMost b p n
     → truncate w64 (F j p.id) ≤ n
@@ -102,7 +102,7 @@ carried_bound b f t hands area m₀ F zero n p bytes up small (inr q) =
 carried_bound b f t hands area m₀ F (suc i) n p bytes up small (inr q) =
     let (k, l, same, is) = q in
     rw (← same, ← is)
-      ((hands k l).1 area m₀ F i bytes (Upto-before (loop_of f t) area m₀ F (suc i) 0 up) small)
+      ((hands k l).1 area m₀ F i bytes (Upto-before (lop_of f t) area m₀ F (suc i) 0 up) small)
 
 pub Hands-of : (b : Bounds) (f : Func) (t : Turn)
     → ((k : ℕ) → k < b.nhanded → Settled b f t (handed_at b k))
@@ -121,7 +121,7 @@ pub Handed-after : (b : Bounds) (f : Func) (t : Turn)
     → Hands b f t
     → (area : ℕ) (m₀ : Mem) (F : Files) (K : ℕ) → AreBytes m₀.at
     → 0 < K
-    → Upto (loop_of f t) area m₀ F K 0
+    → Upto (lop_of f t) area m₀ F K 0
     → HandedSmall b (F 0)
     → HandedSmall b (F K)
 Handed-after b f t hands area m₀ F zero bytes pos up small = absurd omega
@@ -151,9 +151,9 @@ pub Carried-row : (b : Bounds) (f : Func) (t : Turn) (u n : ℕ) (d p : Reg)
 Carried-row b f t u n d p l is most hands d' named area m₀ F j bytes up given =
     let same : d.id ≡ d'.id =
       some-injective _ _ (ap (λ (x : Row). output (inst_of x)) (sym is) ∙ named) in
-    let took : F (suc j) d.id ≡ F j p.id =
+    let tok : F (suc j) d.id ≡ F j p.id =
       up.turns j u (carries d p) omega (row_at_lem f t u l ∙ ap some is) in
-    rw (← same, took) (carried_bound b f t hands area m₀ F j n p bytes up given.1 most)
+    rw (← same, tok) (carried_bound b f t hands area m₀ F j n p bytes up given.1 most)
 
 -- ---- rows that are bounded whatever they read
 pub told_own : (f : Func) (t : Turn) (u : ℕ) (d : Reg) (i : Inst) (n : ℕ)

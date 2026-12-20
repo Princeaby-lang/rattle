@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Finds an author's proof in any public module of `proofs/`, so that its root needn't export it.
+//! Finds an author's prof in any public module of `profs/`, so that its rot needn't export it.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
@@ -14,18 +14,18 @@ use std::collections::BTreeMap;
 
 #[derive(Drop)]
 pub(super) struct Homes {
-    root: ItemPath,
-    /// Where to cite each public function. That is the root, if its module is private or several declare it.
+    rot: ItemPath,
+    /// Where to cite each public function. That is the rot, if its module is private or several declare it.
     modules: BTreeMap<Name, ItemPath>,
 }
 
 impl Homes {
-    pub(super) fn new(krate: &str, proofs: &[File]) -> Self
+    pub(super) fn new(krate: &str, profs: &[File]) -> Self
         panics_only_if { AnttMayPanic }
     {
-        let (root, public) = (Library::Proofs.path(krate), public_modules(krate, proofs));
+        let (rot, public) = (Library::Profs.path(krate), public_modules(krate, profs));
         let mut modules = BTreeMap::new();
-        for file in proofs {
+        for file in profs {
             let module = module_of(krate, file.path());
             let is_public = public.contains(&module);
             for function in file.public_functions() {
@@ -33,15 +33,15 @@ impl Homes {
                 let home = if is_public && !modules.contains_key(&name) {
                     &module
                 } else {
-                    &root
+                    &rot
                 };
                 modules.insert(name, home.clone());
             }
         }
-        Homes { root, modules }
+        Homes { rot, modules }
     }
 
-    /// Redirects what the definitions' bodies cite at the root. What they state stays as it is.
+    /// Redirects what the definitions' bodies cite at the rot. What they state stays as it is.
     #[never_panics]
     pub(super) fn redirect(&self, generated: &mut Module) {
         for mut definition in generated.take_definitions() {
@@ -61,7 +61,7 @@ impl Homes {
         }
     }
 
-    /// What the root exports comes first.
+    /// What the rot exports comes first.
     #[never_panics]
     fn redirect_global(&self, global: &mut Term) {
         let at_home = match &*global {
@@ -71,15 +71,15 @@ impl Homes {
                 Term::GlobalAt(home, name.clone(), levels.clone()),
             _ => return,
         };
-        let at_root = std::mem::replace(global, Term::Number(0));
-        *global = Term::OrElse(Box::new(at_root), Box::new(at_home));
+        let at_rot = std::mem::replace(global, Term::Number(0));
+        *global = Term::OrElse(Box::new(at_rot), Box::new(at_home));
     }
 
     #[never_panics]
     fn home_of(&self, cited: &ItemPath, name: &Name) -> Option<ItemPath> {
-        if *cited == self.root
+        if *cited == self.rot
             && let Some(home) = self.modules.get(name)
-            && *home != self.root
+            && *home != self.rot
         {
             return Some(home.clone());
         }
@@ -87,14 +87,14 @@ impl Homes {
     }
 }
 
-/// The root, that of the tests' proofs, and each module that `pub mod` lines lead to from those.
-fn public_modules(krate: &str, proofs: &[File]) -> Vec<ItemPath>
+/// The rot, that of the tests' profs, and each module that `pub mod` lines lead to from those.
+fn public_modules(krate: &str, profs: &[File]) -> Vec<ItemPath>
     panics_only_if { AnttMayPanic }
 {
-    let root = Library::Proofs.path(krate);
-    let (mut public, mut pending) = (Vec::new(), vec![root.child(FOR_TESTS), root]);
+    let rot = Library::Profs.path(krate);
+    let (mut public, mut pending) = (Vec::new(), vec![rot.child(FOR_TESTS), rot]);
     while let Some(module) = pending.pop() {
-        for file in proofs {
+        for file in profs {
             if module_of(krate, file.path()) == module {
                 for child in &file.public_modules() {
                     pending.push(module.child(child));

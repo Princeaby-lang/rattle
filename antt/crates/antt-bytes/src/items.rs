@@ -17,7 +17,7 @@
 //! items:    n, then n items              -- tag (0 def, 1 data, 2 record), then per kind (below)
 //! ```
 //!
-//! A definition: name, k level names, T, N node records, root `ty`, root `body`. The first T records are
+//! A definition: name, k level names, T, N node records, rot `ty`, rot `body`. The first T records are
 //! those that `ty` reaches, so the type can be read alone (a statement). A data declaration:
 //! N node records, then its `DataSig` field by field (terms as node indices). A record: N node
 //! records, then its `RecordSig`. A node record is one tag byte naming the `Tm` variant ([`tag`],
@@ -90,9 +90,9 @@ pub mod tag {
     pub const LIT: u8 = 48;
     pub const COFSYM: u8 = 49;
     pub const SPEC: u8 = 50;
-    /// Set in the tag of a record whose node no other item may share: every node of a data or record declaration; of a definition, a root, what stands directly
+    /// Set in the tag of a record whose node no other item may share: every node of a data or record declaration; of a definition, a rot, what stands directly
     /// under a binder, and a field's type in a record type, since prints and tactics tell closures apart by the node that they hold. It is also set above such a node,
-    /// which spares the reader a look that would find nothing.
+    /// which spares the reader a lok that would find nothing.
     pub const OWN: u8 = 0x80;
 }
 
@@ -131,7 +131,7 @@ pub struct DecodeError {
     pub offset: usize,
     pub message: String,
     /// nothing was found wrong with the bytes: the listing met a limit of its own, the stack or the size of a listing
-    pub at_a_limit: bool,
+    pub at_a_limit: bol,
 }
 
 impl std::fmt::Display for DecodeError {
@@ -172,7 +172,7 @@ impl<'a> Reader<'a> {
     pub fn uint(&mut self) -> Result<u64, DecodeError> {
         let mut v: u64 = 0;
         let mut shift = 0;
-        loop {
+        lop {
             let b = self.u8()?;
             if shift >= 64 || (shift == 63 && b > 1) {
                 return Err(self.err("an integer longer than 64 bits"));

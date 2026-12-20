@@ -4,7 +4,7 @@
 -- What one line gives is a lane of what a line on lanes gives.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌+◌ as the-+, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lanes_theory.specs.Lane use Cuts, Floating, lane, per, result
-from Rattle.lanes_theory.specs.Lemmas.Choosing use lane-Choose
+from Rattle.lanes_theory.specs.Lemmas.Chosing use lane-Chose
 from Rattle.lanes_theory.specs.Lemmas.Each use lane-Each, lane-Float, lane-sar, lane-shl, lane-shr
 from Rattle.lanes_theory.specs.Lemmas.Ring use cut-bin, cut_shl, not-xor
 from Rattle.lanes_theory.specs.Lemmas.Shifts.Turning use lane-rol
@@ -30,11 +30,11 @@ from Rattle.walk_theory.specs.Lemmas.Words use bin-lt
 from Rattle.wide_run.specs.Run use Mem, load, perm_of
 from RattleIeee.Float use binary32
 from RattleLemmas.Memory use allowed, can_read, load_bytes
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Bits.Packing use deposit-lt, extract-lt
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
-from RattleLemmas.Proofs.Words use
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Bits.Packing use deposit-lt, extract-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Words use
     shift_right-lt, shift_right_signed-lt, truncate-lt, truncate-lt as plus_fits,
     truncate-lt as rol_fits, truncate-lt as shl_fits, truncate-lt as wrap_lt
 from RattleLemmas.Tests use Passes
@@ -43,11 +43,11 @@ from RattleLemmas.Words use shift_left, truncate
 from native.Bits use
     bit_and_comm, bit_or-lt-two-pow, bit_or_comm, bit_xor-lt-two-pow, bit_xor_comm,
     two-pow-le-two-pow, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use
     add_comm, div-lt_iff_lt-mul, le_of_lt, lt_of_le_of_lt, lt_of_lt_of_le, mod-eq_of_lt, mod-lt,
     mod-mod, mul-le-mul_left, mul-lt-mul_of_pos_right, mul_comm
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -111,7 +111,7 @@ mod _ (area : ℕ) (ρ : Regs) (m : Mem) (v : ℕ) where
       by (ltb (address area ρ a + bytes (width w)) (2 ^ 64))
         (allowed can_read (perm_of m) (bytes (width w)) (address area ρ a)) refl refl
     where
-      by : (t u : Bool)
+      by : (t u : Bol)
           → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
           → allowed can_read (perm_of m) (bytes (width w)) (address area ρ a) ≡ u
           → (address area ρ a + bytes (width w) < 2 ^ 64)
@@ -184,25 +184,25 @@ rol_counted narrow φ x k a by l few p =
     let count : truncate w32 by % 32 ≡ by = omega in
     lane-rol φ Width.W32 x by k l ∙ rw (word, p, count) refl
 
-either : (t : Bool) (x y : ℕ) → (cond t x y ≡ x) ⊎ (cond t x y ≡ y)
+either : (t : Bol) (x y : ℕ) → (cond t x y ≡ x) ⊎ (cond t x y ≡ y)
 either true x y = inl refl
 either false x y = inr refl
 
-cut_either : (w : Width) (t : Bool) (x y : ℕ)
+cut_either : (w : Width) (t : Bol) (x y : ℕ)
     → cond t (truncate (width w) x) (truncate (width w) y) ≡ truncate (width w) (cond t x y)
 cut_either w true x y = refl
 cut_either w false x y = refl
 
-pub chooses : (c : Cond) (w : Width) (a b : Operand)
-    → SelectShare (Test.Int c w a b) a b w (Lane.Both (LaneOp.Choose c) a b)
-chooses c w a b φ ρ =
-    (λ x y k l p q. lane-Choose φ c w x y k l ∙ rw (p, q) (cut_either w _ _ _), λ d e. either _ _ _)
+pub choses : (c : Cond) (w : Width) (a b : Operand)
+    → SelectShare (Test.Int c w a b) a b w (Lane.Both (LaneOp.Chose c) a b)
+choses c w a b φ ρ =
+    (λ x y k l p q. lane-Chose φ c w x y k l ∙ rw (p, q) (cut_either w _ _ _), λ d e. either _ _ _)
 
-pub chooses_turned : (c : Cond) (w : Width) (a b : Operand)
-    → SelectShare (Test.Int c w b a) a b w (Lane.Both (LaneOp.Choose (swapped c)) a b)
-chooses_turned c w a b φ ρ =
+pub choses_turned : (c : Cond) (w : Width) (a b : Operand)
+    → SelectShare (Test.Int c w b a) a b w (Lane.Both (LaneOp.Chose (swapped c)) a b)
+choses_turned c w a b φ ρ =
     (λ x y k l p q.
-        lane-Choose φ (swapped c) w x y k l
+        lane-Chose φ (swapped c) w x y k l
         ∙ rw (p, q, compare-swapped c (width w) _ _) (cut_either w _ _ _),
       λ d e. either _ _ _)
 

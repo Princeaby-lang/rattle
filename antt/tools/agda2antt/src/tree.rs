@@ -3,7 +3,7 @@
 
 //! The tree of modules of a generated library (docs/packaging.md §1). In antt a file under 'src' is
 //! a module because a line 'mod B' or 'pub mod B' in its parent's header says so: 'src/A/B.antt' is
-//! declared in 'src/A.antt', and 'src/A.antt' in the library's root module, 'src/Lib.antt'. A
+//! declared in 'src/A.antt', and 'src/A.antt' in the library's rot module, 'src/Lib.antt'. A
 //! 'mod' line with no file is refused, and so is a file that no 'mod' line names.
 //!
 //! Agda has no such lines, and which modules the tree holds changes with every run (and with
@@ -16,7 +16,7 @@ use crate::residue::passed_on;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// The file name, without its ending, of a library's root module.
+/// The file name, without its ending, of a library's rot module.
 pub const ROOT: &str = "Lib";
 
 /// The child that a 'mod' line declares.
@@ -38,7 +38,7 @@ pub fn below_the_license(text: &str) -> &str {
 
 /// Whether a file's text, below its license lines, says nothing but which children it has: such a file is [`lay`]'s own, made
 /// because a module below it wants a parent. (An empty text is none: it was not made here.)
-pub fn only_mod_lines(text: &str) -> bool {
+pub fn only_mod_lines(text: &str) -> bol {
     let lines = below_the_license(text).lines();
     let mut lines = lines.filter(|l| !l.trim().is_empty()).peekable();
     lines.peek().is_some() && lines.all(|l| mod_line(l).is_some())
@@ -112,7 +112,7 @@ fn with_children(module: &str, text: &str, children: &BTreeSet<String>) -> Strin
 
 /// Write the 'mod' lines of the library under 'src' anew from the files that are there. A file that held nothing
 /// else goes first, so that none outlives its last child; then each module's parents are made
-/// where they are missing, up to the root, and every file gets exactly the lines of the
+/// where they are missing, up to the rot, and every file gets exactly the lines of the
 /// children that it has.
 pub fn lay(src: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let mut files = Vec::new();
@@ -138,16 +138,16 @@ pub fn lay(src: &Path) -> Result<(), Box<dyn std::error::Error>> {
     }
     if modules.contains_key(ROOT) {
         return Err(format!(
-            "{}: a module named '{ROOT}' stands where the library's root module goes",
+            "{}: a module named '{ROOT}' stands where the library's rot module goes",
             src.join(ROOT).with_extension("antt").display()
         )
         .into());
     }
-    // by parent (the root: ROOT), its children
+    // by parent (the rot: ROOT), its children
     let mut children: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for module in modules.keys() {
         let mut m = module.as_str();
-        loop {
+        lop {
             let (parent, child) = m.rsplit_once('.').unwrap_or((ROOT, m));
             children
                 .entry(parent.to_string())

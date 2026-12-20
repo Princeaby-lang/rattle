@@ -42,7 +42,7 @@ impl Sum {
 
 struct Words {
     or: DataId,
-    sets: bool,
+    sets: bol,
     /// the premises, by constructor
     given: Vec<(usize, V, Level)>,
     lets: Vec<(V, E, E)>,
@@ -59,10 +59,10 @@ fn one_or(mut all: Vec<E>, many: impl FnOnce(Vec<E>) -> E) -> E {
 impl Gen<'_, '_, '_> {
     fn lemma(&mut self, w: &Words, [set, discrete]: [&str; 2], levels: &[Level]) -> E {
         let name = format!("Prim.{}", if w.sets { set } else { discrete });
-        self.def(self.el.looks.built_in(&name).expect("a lemma"), levels)
+        self.def(self.el.loks.built_in(&name).expect("a lemma"), levels)
     }
 
-    fn places(&self, c: usize, external: bool) -> Vec<usize> {
+    fn places(&self, c: usize, external: bol) -> Vec<usize> {
         let all = self.data.cons[c].fields.iter().enumerate();
         all.filter(|it| matches!(it.1, Field::Ext(_)) == external)
             .map(|it| it.0)
@@ -167,16 +167,16 @@ impl Gen<'_, '_, '_> {
             Sum::One(_, leaf) => *leaf,
             Sum::Two(_, both) => {
                 let side = usize::from(c >= both[1].first());
-                let (inner, proof) = self.coded(w, &both[side], c, xs, hyps);
+                let (inner, prof) = self.coded(w, &both[side], c, xs, hyps);
                 let names = [
                     ["Derive.alone_left", "Derive.decides_left"],
                     ["Derive.alone_right", "Derive.decides_right"],
                 ];
                 let lemma = self.lemma(w, names[side], &[l]);
-                let proof =
-                    proof.map(|p| app(&lemma, [both[0].code(), both[1].code(), inner.clone(), p]));
+                let prof =
+                    prof.map(|p| app(&lemma, [both[0].code(), both[1].code(), inner.clone(), p]));
                 let con = ConId(self.el.m.data(w.or).first_con.0 + side as u32);
-                return (Rc::new(X::Con(con, vec![inner])), proof);
+                return (Rc::new(X::Con(con, vec![inner])), prof);
             }
         };
         let [external, rest] = [true, false]
@@ -185,14 +185,14 @@ impl Gen<'_, '_, '_> {
         let of_rest = leaf
             .pair
             .map_or(var(leaf.code), |it| app(&var(it.1), [external.clone()]));
-        let proof = (hyps.len() == xs.len())
+        let prof = (hyps.len() == xs.len())
             .then(|| self.rest_alone(w, c, xs, hyps, of_rest.clone(), rest.clone()));
         let Some((first, family, level, premise)) = leaf.pair else {
-            return (rest, proof);
+            return (rest, prof);
         };
         let lemma = self.lemma(w, ["Derive.alone_pair", "Derive.decides_pair"], &[level, l]);
         let family = if w.sets { var(family) } else { of_rest };
-        let proof = proof.map(|p| {
+        let prof = prof.map(|p| {
             app(
                 &lemma,
                 [
@@ -205,7 +205,7 @@ impl Gen<'_, '_, '_> {
                 ],
             )
         });
-        (tuple([external, rest]), proof)
+        (tuple([external, rest]), prof)
     }
 
     /// The tuple of the recursive fields stands alone, since each does.
@@ -252,7 +252,7 @@ impl Gen<'_, '_, '_> {
         }
         let paths = Vec::from_iter(places.iter().map(|_| self.v("x")));
         let decided = self.lemma(w, ["", "Derive.decided"], &[l]);
-        let mut proof = app(
+        let mut prof = app(
             &decided,
             [
                 var(goal),
@@ -273,19 +273,19 @@ impl Gen<'_, '_, '_> {
                 app(&var(hyps[f].expect("a hypothesis")), [there]),
                 cube(&[i], proj(&on(var(p), i), n)),
             );
-            proof = app(
+            prof = app(
                 &then,
                 [
                     path,
                     var(goal),
                     asked,
-                    lams(&[paths[n]], proof),
+                    lams(&[paths[n]], prof),
                     lams(&[p], back),
                 ],
             );
         }
         let shared = (goal, self.universe(l), Rc::new(X::Path(ty, rest, var(z))));
-        lams(&[z], lets(&[shared], proof))
+        lams(&[z], lets(&[shared], prof))
     }
 
     fn decoded(&mut self, w: &Words, sum: &Sum, y: &E) -> E {
@@ -375,8 +375,8 @@ impl Gen<'_, '_, '_> {
             else {
                 return lams(&all, tuple([]));
             };
-            let proof = self.coded(&w, sum, c, &xs, &hyps).1.expect("a proof");
-            lams(&all, app(&var(*retract), [self.con(c, vars(&xs)), proof]))
+            let prof = self.coded(&w, sum, c, &xs, &hyps).1.expect("a prof");
+            lams(&all, app(&var(*retract), [self.con(c, vars(&xs)), prof]))
         };
         let methods = (0..data.cons.len()).map(method).collect();
         let (body, of) = (
@@ -398,9 +398,9 @@ impl Gen<'_, '_, '_> {
     pub(super) fn by_fields(&mut self, s: u32, found: &mut Derived) -> Res {
         let Some(flip) = self
             .el
-            .looks
+            .loks
             .built_in("Prim.Derive.×_discrete")
-            .and(self.el.looks.built_in("Prim.Derive.other_way"))
+            .and(self.el.loks.built_in("Prim.Derive.other_way"))
         else {
             return Ok(());
         };

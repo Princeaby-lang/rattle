@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A hover's type whose text is too long is shown with parts that stand at several places bound once: `let t1 : _ = e in …`. A type is a graph, and its tree can be
-//! exponentially larger: a chain of proof steps, each of which names the state before it three times.
+//! A hover's type whose text is to long is shown with parts that stand at several places bound once: `let t1 : _ = e in …`. A type is a graph, and its tree can be
+//! exponentially larger: a chain of prof steps, each of which names the state before it three times.
 //!
-//! A part is bound if antt finds its type ([`Sharing::may_be_bound`]) and it weighs [`LEAST`]. Its `let` stands at the root, or under the innermost binder that a shared node of
+//! A part is bound if antt finds its type ([`Sharing::may_be_bound`]) and it weighs [`LEAST`]. Its `let` stands at the rot, or under the innermost binder that a shared node of
 //! [`LEAST_UNDER_A_BINDER`] names. No cubical form is entered: beneath a face a term may have its type by that face alone.
 
 use super::by_number::ByNumber;
@@ -29,7 +29,7 @@ struct Facts {
     weight: u64,
     /// a bit for each free index below [`MARK`]. Bit 63 stands for 63 and above, and is never cleared
     free: u64,
-    pretype: bool,
+    pretype: bol,
 }
 
 struct Sharing<'t> {
@@ -40,7 +40,7 @@ struct Sharing<'t> {
     /// how many `let`s have been made
     made: u32,
     /// how many more nodes may be searched under binders
-    room: usize,
+    rom: usize,
 }
 
 /// `t` by the module's rule, in work that is linear in its graph. `None`: no part is bound.
@@ -53,14 +53,14 @@ pub(super) fn bound_once(seen: Seen<'_>, t: TmId) -> Option<TmId> {
         trees: Walk::over(ts, &ByNumber, &unrenamed),
         facts: Map::default(),
         made: 0,
-        room: 16 * nodes,
+        rom: 16 * nodes,
     };
     let shared = termmap::visiting_at_most(seen.stack(), 128 * nodes as u64, |s| on.here(s, t));
     shared.filter(|_| on.made > 0)
 }
 
 /// The children of `t` in which a part may be bound, each with whether a variable may stand for it there.
-fn within(ts: &Terms, t: TmId) -> Vec<(TmId, bool)> {
+fn within(ts: &Terms, t: TmId) -> Vec<(TmId, bol)> {
     match ts.get(t) {
         Tm::App(f, u) => vec![(f, false), (u, true)],
         Tm::Pi(_, a, _) if matches!(ts.get(a), Tm::PrfType(_)) => Vec::new(),
@@ -79,7 +79,7 @@ fn within(ts: &Terms, t: TmId) -> Vec<(TmId, bool)> {
 impl Sharing<'_> {
     /// Whether antt finds the type of `t` from its text, and `_` can stand for it: neither `t` nor its type is a pretype. That holds for a record or function type, and for an
     /// application of an item or a field. A variable's type is not at hand, so its application is not bound.
-    fn may_be_bound<S: Steps>(&mut self, s: &mut S, t: TmId) -> bool {
+    fn may_be_bound<S: Steps>(&mut self, s: &mut S, t: TmId) -> bol {
         let (ts, mut head, mut given) = (self.ts, t, 0);
         while let Tm::App(f, _) = ts.get(head) {
             (head, given) = (f, given + 1);
@@ -148,9 +148,9 @@ impl Sharing<'_> {
         });
         let mut nodes = Vec::new();
         ts.for_each_reachable(&[marked], |node, _| nodes.push(node));
-        self.room = self.room.saturating_sub(nodes.len());
+        self.rom = self.rom.saturating_sub(nodes.len());
         nodes.sort_unstable();
-        // At how many places the text has each tree: where a variable may stand for it, and elsewhere. From the root down: a node is younger than its parts, so the
+        // At how many places the text has each tree: where a variable may stand for it, and elsewhere. From the rot down: a node is younger than its parts, so the
         // oldest node of a tree is younger than the oldest of its parts' trees.
         let mut places = Map::<TreeDigest, [u64; 2]>::default();
         nodes.retain(|node| places.insert(self.trees.term(*node), [0, 0]).is_none());
@@ -240,7 +240,7 @@ impl Sharing<'_> {
                 _ => (binds, 0),
             };
             let anew = (wanted.get(&part)).is_some_and(|it| it.trailing_zeros() < binds);
-            (part != t).then(|| match anew && self.room > 0 {
+            (part != t).then(|| match anew && self.rom > 0 {
                 true => self.here(s, part),
                 false => self.under_its_binders(s, (part, run), wanted, answered),
             })
@@ -270,7 +270,7 @@ struct Building<'a> {
 
 impl Building<'_> {
     /// `t`, under so many binders of the term. `replaces`: variables stand for the parts of `t` that are bound.
-    fn built<S: Steps>(&mut self, s: &mut S, (t, under): (TmId, u32), replaces: bool) -> TmId {
+    fn built<S: Steps>(&mut self, s: &mut S, (t, under): (TmId, u32), replaces: bol) -> TmId {
         s.probe();
         let (ts, lets) = (self.ts, self.lets);
         if let Some(built) = self.answered[usize::from(replaces)].get(&(t, under)) {

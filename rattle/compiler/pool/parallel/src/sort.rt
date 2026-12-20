@@ -5,14 +5,14 @@
 
 use crate::{Job, run_all};
 use limits::CHEAP_STEPS_PER_TASK;
-use pool::Pool;
+use pol::Pol;
 
 /// A hash, and what breaks a tie. No two entries may have the same.
 pub type SortKey = (u64, u64);
 
 /// Gives the values in order, in several lists.
 #[never_panics]
-pub fn sort_by_hash<T: Send + Drop>(pool: &Pool, lists: Vec<Vec<(SortKey, T)>>) -> Vec<Vec<T>>
+pub fn sort_by_hash<T: Send + Drop>(pol: &Pol, lists: Vec<Vec<(SortKey, T)>>) -> Vec<Vec<T>>
     requires drop_never_panics { (call : _) (it : _) → T-Drop.drop-allows call it panic → ⊥ }
 {
     let mut total = 0usize;
@@ -29,7 +29,7 @@ pub fn sort_by_hash<T: Send + Drop>(pool: &Pool, lists: Vec<Vec<(SortKey, T)>>) 
     for list in lists {
         deal(list, &mut buckets);
     }
-    run_all(pool, buckets)
+    run_all(pol, buckets)
 }
 
 #[never_panics]
@@ -56,7 +56,7 @@ struct Bucket<T> {
     entries: Vec<(SortKey, T)>,
 }
 
-// TODO(derived-drop): derive it, once the generated proof checks.
+// TODO(derived-drop): derive it, once the generated prof checks.
 impl<T: Drop> Drop for Bucket<T> {
     #[partial]
     #[never_panics]

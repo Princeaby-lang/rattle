@@ -25,7 +25,7 @@ from Rattle.syntax.specs.Lemmas.Tokens use
     EndsAt, IsBracedLen, IsToken, antt_len_facts, close_braces_ends, close_brackets_ends, cut_token,
     digit_starts_a_word, first_token_facts, from_second, has_text, number_is_digit, plain_token,
     slice_index-take
-from Rattle.syntax.specs.Lookahead use at, at_word, next_token, same_kind, spelled, token_len, ◌or◌
+from Rattle.syntax.specs.Lokahead use at, at_word, next_token, same_kind, spelled, token_len, ◌or◌
 from Rattle.syntax.specs.Tokens use first_token, is_opener, skip_trivia, word_end
 from Rattle.syntax.types use
     End, Identifier, Lifetime, Number, OpenBlock, OpenBrace, SlashStar, Unknown,
@@ -38,7 +38,7 @@ from RattleLemmas.Results use result_ok
 from RattleLemmas.Tests use ◌==◌
 from RattleLemmas.Text use codes
 from native.List use drop, length, take
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Option use Option, get_or, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -255,7 +255,7 @@ field_number input spelled is_number =
 
 -- Brackets
 
-close_piece_ends : (kind : Option TokenKind) (only_braces : Bool) (depth : ℕ) (text : Text)
+close_piece_ends : (kind : Option TokenKind) (only_braces : Bol) (depth : ℕ) (text : Text)
     → is_spelling kind text ≡ true
     → EndsAt 127 1 0 text (result_ok (close_piece kind only_braces depth text))
 unfolding close_piece
@@ -264,7 +264,7 @@ close_piece_ends None false depth text spelled = grind_qf (close_brackets_ends 0
 close_piece_ends (Some kind) _ depth text spelled = grind_qf (listed_facts kind text spelled).0
 
 close_later_ends :
-    (only_braces : Bool) (index : ℕ) (text : Text) (later : Input) (outcome : Result ℕ ℕ)
+    (only_braces : Bol) (index : ℕ) (text : Text) (later : Input) (outcome : Result ℕ ℕ)
     → EndsAt 127 1 0 text (result_ok outcome)
     → ((left : ℕ)
         → EndsAt 127 1
@@ -282,7 +282,7 @@ close_later_ends only_braces index text later (Err left) here others =
     grind_qf (others left, length-++ text (joined later),
       slice_index-++ text (joined later) (end - 1 - index))
 
-close_pieces_ends : (only_braces : Bool) (depth index : ℕ)
+close_pieces_ends : (only_braces : Bol) (depth index : ℕ)
     → Knows λ input. EndsAt 127 1 index (joined input) (close_pieces only_braces depth index input)
 unfolding close_pieces joined
 close_pieces_ends only_braces depth index [] spelled = grind_qf
@@ -293,7 +293,7 @@ close_pieces_ends only_braces depth index (piece ∷ later) spelled =
       (close_piece_ends piece.kind only_braces depth text both.0)
       λ left. close_pieces_ends only_braces left (index + length text) later both.1
 
-pub closed_facts : (only_braces : Bool)
+pub closed_facts : (only_braces : Bol)
     → Knows λ input. IsBracedLen (joined input) (close_pieces only_braces 1 1 (drop_bytes 1 input))
 closed_facts only_braces input spelled =
     let found = close_pieces only_braces 1 1 (drop_bytes 1 input) in

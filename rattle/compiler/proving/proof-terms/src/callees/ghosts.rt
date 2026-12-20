@@ -34,7 +34,7 @@ const BRANDED_VALUE: &str =
 pub(crate) struct Choice<'a> {
     pub(crate) subject: Type<'a>,
     pub(crate) binder: Binder<'a>,
-    is_total_pointer: bool,
+    is_total_pointer: bol,
     members: Option<Pick<'a>>,
 }
 
@@ -58,14 +58,14 @@ impl<'a> Pick<'a> {
     }
 }
 
-pub(crate) fn is_of_closure(terms: &Terms<'_>) -> bool {
+pub(crate) fn is_of_closure(terms: &Terms<'_>) -> bol {
     statements::is_of_closure(terms.item.path())
 }
 
 impl<'a> Builder<'a> {
     // The function's own
 
-    pub(crate) fn has_ghosts(&self) -> bool {
+    pub(crate) fn has_ghosts(&self) -> bol {
         !self.own.clauses().ghosts.is_empty()
     }
 
@@ -95,12 +95,12 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether it is a closure's method, in a function that has ghosts.
-    pub(crate) fn has_outer_ghosts(&self) -> bool {
+    pub(crate) fn has_outer_ghosts(&self) -> bol {
         is_of_closure(&self.own_scope)
             && matches!(self.own_scope.scope.enclosing(), Some(outer) if self.callable(outer).is_ok_and(|it| !it.clauses().ghosts.is_empty()))
     }
 
-    pub(crate) fn has_implicit_generics(&self) -> bool {
+    pub(crate) fn has_implicit_generics(&self) -> bol {
         self.has_outer_ghosts()
             || self.own_slots().iter().any(
                 |slot| matches!(slot.sort, Sort::Contract | Sort::TypeGhosts),
@@ -108,14 +108,14 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the author gives something for the function.
-    pub(crate) fn has_given(&self) -> bool {
+    pub(crate) fn has_given(&self) -> bol {
         matches!(self.written, Some(it) if it.has_given)
     }
 
     // Choices
 
     /// For each type with ghost parameters that the body mentions. No type that holds one can be cited before this.
-    pub(crate) fn choose_for_types(&mut self) -> Result<(), Unsupported> {
+    pub(crate) fn chose_for_types(&mut self) -> Result<(), Unsupported> {
         let table = self.function.table();
         let leveled = self.function.leveled_types();
         for ty in table.all() {
@@ -130,31 +130,31 @@ impl<'a> Builder<'a> {
                 }
                 for it in uses {
                     let subject = self.plain_type(it);
-                    self.choose(&subject)?;
+                    self.chose(&subject)?;
                 }
             } else if let HeadRef::Named(it) = table.named(ty)
                 && it.takes_ghosts()
             {
-                self.choose_held(it)?;
+                self.chose_held(it)?;
             } else if let HeadRef::Bound { of, .. } = table.named(ty) {
-                self.choose_for_trait(of)?;
+                self.chose_for_trait(of)?;
             } else if let HeadRef::Named(it) = table.named(ty)
                 && matches!(it.get().origin(), types::Origin::Coroutine(_))
             {
                 let future = self.plain_type(ty);
-                self.choose_for_item(it.item(), &future)?;
+                self.chose_for_item(it.item(), &future)?;
             } else if let HeadRef::Impl(it) = table.named(ty)
                 && mentions_ghosts(it.item())
             {
                 let witness = self.plain_type(ty);
-                self.choose_for_item(it.item(), &witness)?;
+                self.chose_for_item(it.item(), &witness)?;
             }
         }
         Ok(())
     }
 
     /// For each kind of pointer or `dyn` that the body makes.
-    pub(crate) fn choose_for_code(&mut self) -> Result<(), Unsupported> {
+    pub(crate) fn chose_for_code(&mut self) -> Result<(), Unsupported> {
         // A pointer's default contract serves, unless the author gives something for the function.
         let (table, body) = (self.function.table(), self.function.body());
         for point in body.points() {
@@ -164,7 +164,7 @@ impl<'a> Builder<'a> {
                 && self.has_given()
             {
                 let subject = self.plain_type(self.function.declaration(variable).ty);
-                self.choose_contract(&subject)?;
+                self.chose_contract(&subject)?;
             }
 
             if let Statement::Assign(variable, Rvalue::BorrowStatic(id)) = self
@@ -172,7 +172,7 @@ impl<'a> Builder<'a> {
                 .statement(point)
                 && self.has_given()
             {
-                self.choose_for_promoted(id, variable)?;
+                self.chose_for_promoted(id, variable)?;
             }
 
             if let Statement::Assign(variable, Rvalue::ToTable(..)) = self.function.statement(point)
@@ -182,34 +182,34 @@ impl<'a> Builder<'a> {
                     .iter()
                     .skip(1)
                 {
-                    self.choose_for_object(*object)?;
+                    self.chose_for_object(*object)?;
                 }
             }
         }
         Ok(())
     }
 
-    fn choose_held(&mut self, ty: types::DataRef<'a>) -> Result<(), Unsupported> {
+    fn chose_held(&mut self, ty: types::DataRef<'a>) -> Result<(), Unsupported> {
         let (mut terms, variables, own) = (self.terms(), self.first_variables(), self.itself());
         for (_, value) in &self.stated(terms.scope.held_by(ty))? {
             let subject = self.translate(&mut terms, value, &own, &variables);
-            self.choose(&subject)?;
+            self.chose(&subject)?;
         }
         Ok(())
     }
 
-    fn choose_for_trait(&mut self, of: TraitRef<'a>) -> Result<(), Unsupported> {
+    fn chose_for_trait(&mut self, of: TraitRef<'a>) -> Result<(), Unsupported> {
         for source in of.ghost_sources() {
             let (mut terms, variables, own) = (self.terms(), self.first_variables(), self.itself());
             let value = terms.scope.plain_source(source);
             let subject = self.translate(&mut terms, &value, &own, &variables);
-            self.choose(&subject)?;
+            self.chose(&subject)?;
         }
         Ok(())
     }
 
     /// An impl's associated type or a future's output may have ghost parameters, though the body doesn't mention it.
-    fn choose_for_item(
+    fn chose_for_item(
         &mut self,
         item: types::ItemRef<'a>,
         instance: &Type<'a>,
@@ -222,14 +222,14 @@ impl<'a> Builder<'a> {
                 let value = self.stated(terms.subject_at(&other.scope, &slot.path, &at))?;
 
                 let subject = self.translate(&mut terms, &value, &own, &variables);
-                self.choose(&subject)?;
+                self.chose(&subject)?;
             }
         }
         Ok(())
     }
 
     /// A trait's defaults serve, unless the author gives something for the function.
-    fn choose_for_object(&mut self, object: Ty<'a>) -> Result<(), Unsupported> {
+    fn chose_for_object(&mut self, object: Ty<'a>) -> Result<(), Unsupported> {
         let (items, table) = (self.plan.items(), self.function.table());
         for bound in &table.children(object) {
             if let HeadRef::Bound { of, .. } = table.named(*bound)
@@ -238,23 +238,23 @@ impl<'a> Builder<'a> {
                 && (self.has_given() || of.ghosts() == types::GhostMembers::SomeLackDefaults)
             {
                 let subject = self.plain_type(*bound);
-                self.choose_contract(&subject)?;
+                self.chose_contract(&subject)?;
             }
         }
         Ok(())
     }
 
-    pub(crate) fn choose_contract(&mut self, subject: &Type<'a>) -> Result<(), Unsupported> {
+    pub(crate) fn chose_contract(&mut self, subject: &Type<'a>) -> Result<(), Unsupported> {
         for defaulted in &self.defaulted_in_body()? {
             if self.is_same_type(defaulted, subject) {
                 return Ok(());
             }
         }
-        self.choose(subject)
+        self.chose(subject)
     }
 
     /// A callee's bound may mention a type with ghost parameters that the body doesn't.
-    fn choose_for_callee(&mut self, called: &Called<'a>) -> Result<(), Unsupported> {
+    fn chose_for_callee(&mut self, called: &Called<'a>) -> Result<(), Unsupported> {
         let (other, own) = (self.scope_of(called.function)?, self.itself());
         for slot in other.scope.slots() {
             if slot.sort == Sort::TypeGhosts {
@@ -269,13 +269,13 @@ impl<'a> Builder<'a> {
                 let value = self.stated(terms.subject_at(&other.scope, &slot.path, &at))?;
 
                 let subject = self.translate(&mut terms, &value, &own, &variables);
-                self.choose(&subject)?;
+                self.chose(&subject)?;
             }
         }
         Ok(())
     }
 
-    fn choose(&mut self, subject: &Type<'a>) -> Result<(), Unsupported> {
+    fn chose(&mut self, subject: &Type<'a>) -> Result<(), Unsupported> {
         let (mut terms, value, variables) = self.in_own_scope(subject)?;
         if terms.scope.slot_for(&value).is_some() {
             return Ok(());
@@ -360,12 +360,12 @@ impl<'a> Builder<'a> {
 
     // A call's
 
-    pub(crate) fn choose_for_call(&mut self, called: &Called<'a>) -> Result<(), Unsupported> {
+    pub(crate) fn chose_for_call(&mut self, called: &Called<'a>) -> Result<(), Unsupported> {
         self.check_callee_contracts(called)?;
-        self.choose_for_callee(called)?;
+        self.chose_for_callee(called)?;
         for argument in &called.arguments {
             if self.is_for_brand(argument) {
-                self.choose_members(argument)?;
+                self.chose_members(argument)?;
             }
         }
         self.note_members_paths();
@@ -382,7 +382,7 @@ impl<'a> Builder<'a> {
             return Ok(());
         };
 
-        self.choose_for_call(&called)?;
+        self.chose_for_call(&called)?;
         if !called.function.clauses().ghosts.is_empty() {
             let ghosts = self.cite_at(called.function, "Ghosts-as-written", &called.arguments);
             let name = format!("{name}-ghosts");
@@ -404,7 +404,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A callee holds at any members of a trait with no methods, since no code has to meet them.
-    fn is_for_brand(&mut self, witness: &Type<'a>) -> bool {
+    fn is_for_brand(&mut self, witness: &Type<'a>) -> bol {
         matches!(witness.named, HeadRef::Impl(it) if it.trait_of().is_some_and(has_only_ghosts))
             && match self.trait_of(witness) {
                 Some((_, types)) => types
@@ -421,7 +421,7 @@ impl<'a> Builder<'a> {
     }
 
     /// One choice serves all the function's calls.
-    fn choose_members(&mut self, witness: &Type<'a>) -> Result<(), Unsupported> {
+    fn chose_members(&mut self, witness: &Type<'a>) -> Result<(), Unsupported> {
         let Some((of, _types)) = self.trait_of(witness) else {
             return Ok(());
         };
@@ -446,7 +446,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Its type would have the impl's members, where the callee's has the picked ones.
-    fn has_branded_variable(&mut self) -> bool {
+    fn has_branded_variable(&mut self) -> bol {
         for variable in self.function.all_variables() {
             let ty = self.plain_type(self.function.declaration(variable).ty);
             for part in &with_all_parts(&ty) {
@@ -579,25 +579,25 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn cannot_borrow(ty: &Type<'_>) -> bool {
+fn cannot_borrow(ty: &Type<'_>) -> bol {
     with_all_parts(ty).iter().all(|it| it.lifetimes.is_empty()
         && !matches!(it.head, Head::Parameter(_) | Head::Part(_)))
 }
 
-fn has_only_ghosts(of: TraitRef<'_>) -> bool {
+fn has_only_ghosts(of: TraitRef<'_>) -> bol {
     of.ghosts() != types::GhostMembers::Absent && members_of(of).is_empty()
 }
 
-fn is_brand(items: &types::Items, ty: &Type<'_>) -> bool {
+fn is_brand(items: &types::Items, ty: &Type<'_>) -> bol {
     let HeadRef::Named(it) = ty.named else {
         return false;
     };
-    let module = ItemId::root(it.item().krate()).child("marker");
+    let module = ItemId::rot(it.item().krate()).child("marker");
     it.item().id() == module.child("Brand")
         && items.lang(types::LangItem::PhantomData) == Some(module.child("PhantomData"))
 }
 
-fn has_levels(ty: &Type<'_>) -> bool {
+fn has_levels(ty: &Type<'_>) -> bol {
     with_all_parts(ty).iter().any(|it| !it.levels.is_empty())
 }
 
@@ -606,7 +606,7 @@ fn is_unconditional<'a>(
     items: &types::Items,
     table: crate::handles::Table<'a>,
     object: Ty<'a>,
-) -> bool {
+) -> bol {
     let marker = items.lang(types::LangItem::Unconditional);
     table.children(object).iter().any(
         |bound| matches!(table.head(*bound), Head::Bound { trait_id, .. } if marker == Some(trait_id)),
@@ -614,7 +614,7 @@ fn is_unconditional<'a>(
 }
 
 /// Whether its header has a type or a trait that takes ghost parameters.
-fn mentions_ghosts(item: types::ItemRef<'_>) -> bool {
+fn mentions_ghosts(item: types::ItemRef<'_>) -> bol {
     for ty in item.types() {
         match ty.head_ref() {
             HeadRef::Named(it) if it.takes_ghosts() => return true,

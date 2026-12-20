@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Impls of the streams' traits, and code that is generic in them, need no proofs.
+//! Impls of the streams' traits, and code that is generic in them, need no profs.
 
 use std::io::{self, BufRead, BufReader, BufWriter, Cursor, LineWriter, Read, Seek, SeekFrom, Write};
 
@@ -53,15 +53,15 @@ impl Seek for Slow {
     }
 }
 
-/// It takes two bytes at a time, and refuses more once it has `room`.
+/// It takes two bytes at a time, and refuses more once it has `rom`.
 struct Narrow {
     bytes: Vec<u8>,
-    room: usize,
+    rom: usize,
 }
 
 impl Write for Narrow {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let count = bytes.len().min(2).min(self.room - self.bytes.len());
+        let count = bytes.len().min(2).min(self.rom - self.bytes.len());
         self.bytes.write(&bytes[..count])
     }
 
@@ -97,11 +97,11 @@ fn main() -> io::Result<()> {
     greet(&mut out)?;
     println!("{out:?}");
 
-    let mut writer = BufWriter::with_capacity(8, Narrow { bytes: Vec::new(), room: 3 });
+    let mut writer = BufWriter::with_capacity(8, Narrow { bytes: Vec::new(), rom: 3 });
     writer.write_all(b"abcde")?;
     println!("{:?} {:?} {:?}", writer.flush().is_err(), writer.buffer(), writer.get_ref().bytes);
 
-    let mut lines = LineWriter::new(Narrow { bytes: Vec::new(), room: 9 });
+    let mut lines = LineWriter::new(Narrow { bytes: Vec::new(), rom: 9 });
     lines.write_all(b"ab")?;
     lines.write_all(b"c\nd")?;
     println!("{:?}", lines.get_ref().bytes);

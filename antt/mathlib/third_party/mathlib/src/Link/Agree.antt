@@ -25,14 +25,14 @@ from mathlib.Core.Data.List.Basic.List use
     Pairwiseᵖ as List-Pairwiseᵖ, Perm as List-Perm, Permᵖ as List-Permᵖ, Sublist as List-Sublist,
     Sublistᵖ as List-Sublistᵖ, all as List-all, any as List-any, erase_idx as List-erase_idx,
     erase_p as List-erase_p, filter as List-filter, filter_map as List-filter_map,
-    has_membership as List-has_membership, range as List-range, range-loop as List-range-loop,
+    has_membership as List-has_membership, range as List-range, range-lop as List-range-lop,
     replicate as List-replicate, reverse as List-reverse, reverse_aux as List-reverse_aux,
     zip as List-zip, zip_with as List-zip_with
 from mathlib.Core.Data.Option.Basic.Option use bind as Option-bind
 from mathlib.Core.Data.Ord.Basic use Ordering-then
 from mathlib.Core.Prelude use Decidable, DecidableEq, PLift⁰, cond, decide, dite, ite
-from mathlib.Core.Prelude.Bool use
-    Reflects as Bool-Reflects, and as Bool-and, decidable_eq as Bool-decidable_eq, or as Bool-or
+from mathlib.Core.Prelude.Bol use
+    Reflects as Bol-Reflects, and as Bol-and, decidable_eq as Bol-decidable_eq, or as Bol-or
 from mathlib.Core.Prelude.List use
     coded as List-coded, concat as List-concat, flat_map as List-flat_map, flatten as List-flatten
 from mathlib.Core.Prelude.UInt16 use size as UInt16-size
@@ -44,8 +44,8 @@ from mathlib.Data.Quot use Trunc, Trunc⁰ᵖ
 from mathlib.Logic.Equiv.Defs.Equiv use refl as Equiv-refl, symm as Equiv-symm
 from native.Bridge use from_ℕ, le_prop
 use native.List as NL
-use std.Bool as B
-from std.Bool use Bool, So, false, false≢true, true
+use std.Bol as B
+from std.Bol use Bol, So, false, false≢true, true
 from std.Equiv use equiv_eq, id_equiv, inv_equiv, iso_to_equiv, ◌≃◌
 from std.HLevel use Discrete
 use std.List as L
@@ -71,7 +71,7 @@ abbrev Rel {ℓ κ} : {α : Type ℓ} {β : Type κ} → (α → β → Ω) → 
 Rel r a b = El (r a b)
 
 -- ── Decidable and Dec
-abbrev reflected : (p : Ω) (b : Bool) → Bool-Reflects b p → Dec (El p)
+abbrev reflected : (p : Ω) (b : Bol) → Bol-Reflects b p → Dec (El p)
 reflected p true h = yes h
 reflected p false h = no (out_not h)
 
@@ -91,7 +91,7 @@ pub mod Decidable where
     linv = λ d. back d.decide d.reflects_decide';
   }
     where
-      back : (b : Bool) (h : Bool-Reflects b p)
+      back : (b : Bol) (h : Bol-Reflects b p)
           → of_dec (reflected p b h) ≡ record { decide = b; reflects_decide' = h }
       back true h = refl
       back false h = refl
@@ -100,7 +100,7 @@ pub decide_agrees : (p : Ω) ⦃d : Decidable p⦄ → decide p ≡ B.decide (De
 unfolding B.decide
 decide_agrees p ⦃d⦄ = go d.decide d.reflects_decide'
   where
-    go : (b : Bool) (h : Bool-Reflects b p) → b ≡ B.decide (reflected p b h)
+    go : (b : Bol) (h : Bol-Reflects b p) → b ≡ B.decide (reflected p b h)
     go true h = refl
     go false h = refl
 
@@ -108,7 +108,7 @@ pub dite_agrees {ℓ} : {α : Type ℓ} (c : Ω) ⦃d : Decidable c⦄ (t : El c
     → dite c t (λ n. e (out_not n)) ≡ Logic.dite (Decidable.to_dec d) t e
 dite_agrees c ⦃d⦄ t e = go d.decide d.reflects_decide'
   where
-    go : (b : Bool) (h : Bool-Reflects b c)
+    go : (b : Bol) (h : Bol-Reflects b c)
         → dite c ⦃h = record { decide = b; reflects_decide' = h }⦄ t (λ n. e (out_not n))
           ≡ Logic.dite (reflected c b h) t e
     go true h = refl
@@ -133,7 +133,7 @@ pub mod Nat where
   unfolding ◌<ᵖ◌ Nat-Leᵖ
   lt_agrees = (Prf.out le_prop, prf)
 
--- ── copies at a proposition (⁰), against the constant at its proofs
+-- ── copies at a proposition (⁰), against the constant at its profs
 pub PLift⁰-Equiv-PLift : (p : Ω) → PLift⁰ p ≃ PLift (El p)
 PLift⁰-Equiv-PLift p = iso_to_equiv record {
   fun = λ x. record { lower = x.down };
@@ -255,17 +255,17 @@ pub mod List where
       agrees = (λ h. ∥∥₁_map (out_ex h) λ w. (w.0, out_eq w.1),
           λ m. in_exists (∥∥₁_map m λ w. (w.0, in_eq w.1)))
 
-pub mod Bool where
+pub mod Bol where
   -- ── functions
-  pub and_agrees : (a b : Bool) → Bool-and a b ≡ B.◌&&◌ a b
+  pub and_agrees : (a b : Bol) → Bol-and a b ≡ B.◌&&◌ a b
   and_agrees true b = refl
   and_agrees false b = refl
 
-  pub or_agrees : (a b : Bool) → Bool-or a b ≡ B.◌||◌ a b
+  pub or_agrees : (a b : Bol) → Bol-or a b ≡ B.◌||◌ a b
   or_agrees true b = refl
   or_agrees false b = refl
 
-pub cond_agrees {ℓ} : {α : Type ℓ} (c : Bool) (x y : α) → cond c x y ≡ B.cond c x y
+pub cond_agrees {ℓ} : {α : Type ℓ} (c : Bol) (x y : α) → cond c x y ≡ B.cond c x y
 cond_agrees true x y = refl
 cond_agrees false x y = refl
 
@@ -276,7 +276,7 @@ pub mod Ordering where
   then_agrees Ordering.eq b = refl
   then_agrees Ordering.gt b = refl
 
-abbrev pub so? : (b : Bool) → Dec (So b)
+abbrev pub so? : (b : Bol) → Dec (So b)
 so? true = yes refl
 so? false = no false≢true
 
@@ -301,36 +301,36 @@ pub mod List where
     replicate_agrees zero a = refl
     replicate_agrees (suc n) a = ap {B = List α} (λ t. a ∷ t) (replicate_agrees n a)
 
-    pub any_agrees : (l : List α) (p : α → Bool) → List-any l p ≡ L.any l p
+    pub any_agrees : (l : List α) (p : α → Bol) → List-any l p ≡ L.any l p
     unfolding List-any L.any
     any_agrees [] p = refl
-    any_agrees (a ∷ l) p = Bool.or_agrees (p a) _ ∙ ap (B.◌||◌ (p a)) (any_agrees l p)
+    any_agrees (a ∷ l) p = Bol.or_agrees (p a) _ ∙ ap (B.◌||◌ (p a)) (any_agrees l p)
 
-    pub all_agrees : (l : List α) (p : α → Bool) → List-all l p ≡ L.all l p
+    pub all_agrees : (l : List α) (p : α → Bol) → List-all l p ≡ L.all l p
     unfolding List-all L.all
     all_agrees [] p = refl
-    all_agrees (a ∷ l) p = Bool.and_agrees (p a) _ ∙ ap (B.◌&&◌ (p a)) (all_agrees l p)
+    all_agrees (a ∷ l) p = Bol.and_agrees (p a) _ ∙ ap (B.◌&&◌ (p a)) (all_agrees l p)
 
-    pub filter_agrees : (p : α → Bool) (l : List α)
+    pub filter_agrees : (p : α → Bol) (l : List α)
         → List-filter p l ≡ L.filter {p = λ a. So (p a)} (λ a. so? (p a)) l
     unfolding List-filter
     filter_agrees p [] = refl
     filter_agrees p (a ∷ l) = step (p a) (filter_agrees p l)
       where
-        step : (b : Bool) {s t : List α}
+        step : (b : Bol) {s t : List α}
             → s ≡ t
             → (elim b as (λ _. List α) [ false ↦ s | true ↦ a ∷ s ])
               ≡ Logic.ite {C = List α} (so? b) (a ∷ t) t
         step true e = ap {B = List α} (λ t. a ∷ t) e
         step false e = e
 
-    pub erase_p_agrees : (p : α → Bool) (l : List α)
+    pub erase_p_agrees : (p : α → Bol) (l : List α)
         → List-erase_p p l ≡ L.erase_p {p = λ a. So (p a)} (λ a. so? (p a)) l
     unfolding List-erase_p
     erase_p_agrees p [] = refl
     erase_p_agrees p (a ∷ l) = step (p a) (erase_p_agrees p l)
       where
-        step : (b : Bool) {s t : List α}
+        step : (b : Bol) {s t : List α}
             → s ≡ t
             → ite (b ≡ᵖ true) l (a ∷ s) ≡ Logic.ite {C = List α} (so? b) l (a ∷ t)
         step true e = refl
@@ -371,16 +371,16 @@ pub mod List where
         step none e = e
         step (some b) e = ap {B = List β} (λ t. b ∷ t) e
 
-range-loop : (n : M.ℕ) (acc : List M.ℕ)
-    → List-range-loop (from_ℕ n) (L.map from_ℕ acc) ≡ L.map from_ℕ (L.range-loop n acc)
-unfolding List-range-loop
-range-loop M.zero acc = refl
-range-loop (M.suc n) acc = range-loop n (n ∷ acc)
+range-lop : (n : M.ℕ) (acc : List M.ℕ)
+    → List-range-lop (from_ℕ n) (L.map from_ℕ acc) ≡ L.map from_ℕ (L.range-lop n acc)
+unfolding List-range-lop
+range-lop M.zero acc = refl
+range-lop (M.suc n) acc = range-lop n (n ∷ acc)
 
 pub mod List where
   pub range_agrees : (n : M.ℕ) → List-range (from_ℕ n) ≡ L.map from_ℕ (L.range n)
-  unfolding List-range range-loop
-  range_agrees n = range-loop n []
+  unfolding List-range range-lop
+  range_agrees n = range-lop n []
 
 pub mod UInt8 where
   -- The sizes are powers of two here, as `BitVec` writes them; Lean writes these numbers.

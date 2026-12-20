@@ -4,7 +4,7 @@
 -- What the traversals do, in terms of what their callbacks do.
 --
 -- A callback may number things as it goes, so what it promises depends on how it ends up. A *world*
--- is a guess at that. Any world that fits a later state fits the earlier ones too.
+-- is a guess at that. Any world that fits a later state fits the earlier ones to.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌
 from Rattle.mir.specs.Bodies use Body as Packed, arms_with, body_of
@@ -17,12 +17,12 @@ from RattleDenotation.Coroutine use append
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, BulkOp, FunctionRef, Local, Operand, Place, Rvalue, Statement, Ty,
-    VectorOp, abort, arm, assign, block, bulk, call, exit, label, loop, otherwise, read_constant,
+    VectorOp, abort, arm, assign, block, bulk, call, exit, label, lop, otherwise, read_constant,
     return, skip, store, switch, unreachable, vector, with_storage, with_witness, works_on_lanes,
     ◌⨾◌
 from RattleMirOptimizer.Matching use Matching, Pairs, SameCallee, SamePlace, SameRvalue
 from RattleMirOptimizer.Vectors use SameVector
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -50,7 +50,7 @@ pub record Maps (State : Type 0) : Type 1 where
   pub Locals : worlds.World → Local → Local → Type 0
 
 -- Any other faults.
-abbrev pub is_lanewise : VectorOp → Bool
+abbrev pub is_lanewise : VectorOp → Bol
 is_lanewise (VectorOp.each_lane lane) = works_on_lanes lane
 is_lanewise (VectorOp.all_ones_if test) = works_on_lanes test
 is_lanewise _ = true
@@ -96,7 +96,7 @@ IsBranch _ = ⊥
 -- The statements that `rewrite` goes into.
 abbrev pub HoldsBodies : Statement → Type 0
 HoldsBodies (block _) = ⊤
-HoldsBodies (loop _) = ⊤
+HoldsBodies (lop _) = ⊤
 HoldsBodies (with_storage _ _ _) = ⊤
 HoldsBodies it = IsBranch it
 
@@ -133,7 +133,7 @@ mod _ (P : Statement → Type 0) where
 
     pub Within : Statement → Type 0
     Within (block body) = Everywhere body
-    Within (loop body) = Everywhere body
+    Within (lop body) = Everywhere body
     Within (with_storage _ _ body) = Everywhere body
     Within (with_witness _ _ _ _ body) = Everywhere body
     Within (Statement.cond _ on_true on_false) = Everywhere on_true × Everywhere on_false
@@ -160,7 +160,7 @@ abbrev pub Keeps :
     {State : Type 0} (worlds : Worlds State) (old new : State) → (worlds.World → Type 0) → Type 0
 Keeps worlds old new P = (w : worlds.World) → P w → worlds.Fits w old → worlds.Fits w new
 
--- The statements that a `Rewriter` is shown, inside this many blocks and loops.
+-- The statements that a `Rewriter` is shown, inside this many blocks and lops.
 abbrev pub IsLeaf : (depth : ℕ) → Statement → Type 0
 IsLeaf depth (exit levels) = levels < depth
 IsLeaf _ (vector _ operation) = IsLanewise operation
@@ -170,7 +170,7 @@ IsLeaf _ (with_storage _ _ _) = ⊥
 IsLeaf _ (Statement.cond _ _ _) = ⊥
 IsLeaf _ (switch _ _) = ⊥
 IsLeaf _ (block _) = ⊥
-IsLeaf _ (loop _) = ⊥
+IsLeaf _ (lop _) = ⊥
 IsLeaf _ _ = ⊤
 
 pub record Rules : Type 1 where
@@ -198,9 +198,9 @@ mutual
     rewrite_block : {depth : ℕ} {old new : Body}
         → Rewrites rules (suc depth) old new
         → RewritesStatement rules depth (block old) (block new ⨾ skip)
-    rewrite_loop : {depth : ℕ} {old new : Body}
+    rewrite_lop : {depth : ℕ} {old new : Body}
         → Rewrites rules (suc depth) old new
-        → RewritesStatement rules depth (loop old) (loop new ⨾ skip)
+        → RewritesStatement rules depth (lop old) (lop new ⨾ skip)
     rewrite_storage :
         {depth : ℕ} {x : Local} {ty : Ty} {before old new : Body} {kept : Local × Written}
         → rules.Storage x ty before kept

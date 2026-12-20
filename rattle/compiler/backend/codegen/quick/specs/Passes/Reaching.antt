@@ -10,7 +10,7 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Program use Program, is_jump_to, op_at
 from Rattle.flat_rules.specs.Knowing use IsAvailable, MayRead
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -56,23 +56,23 @@ mod _ (program : Program) where
       (other : ℕ) → is_jump_to other (op_at program from) ≡ true → other ≡ label
 
   -- A position's block, and whether a run may fall into it.
-  abbrev pub IsNext : Block × Bool → (position : ℕ) → Type 0
+  abbrev pub IsNext : Block × Bol → (position : ℕ) → Type 0
   IsNext next position =
       IsBlock next.0 position × (next.1 ≡ false → (index : ℕ) → IsAvailable program index position)
 
 mod _ (b : Builder) where
-  pub record HasEntered (it : Ways) (here : Block × Bool) (position : ℕ) : Type 0 where
+  pub record HasEntered (it : Ways) (here : Block × Bol) (position : ℕ) : Type 0 where
     pub sizes : (length it.blocks ≡ position + 1) × (length it.meets ≡ length b.targets)
     pub blocks : AreBlocks (program_of b) it.blocks
     pub next : IsNext (program_of b) here position
     pub met : AreMet (program_of b) it.meets position
 
-  pub record HasPassed (old new : Ways) (after : Block × Bool) (position : ℕ) : Type 0 where
+  pub record HasPassed (old new : Ways) (after : Block × Bol) (position : ℕ) : Type 0 where
     pub keeps : (new.blocks ≡ old.blocks) × (length new.meets ≡ length old.meets)
     pub next : IsNext (program_of b) after (position + 1)
     pub met : AreMet (program_of b) new.meets (position + 1)
 
-  pub record HasWalked (it : Ways) (here : Block × Bool) (count : ℕ) : Type 0 where
+  pub record HasWalked (it : Ways) (here : Block × Bol) (count : ℕ) : Type 0 where
     pub sizes : (length it.blocks ≡ count) × (length it.meets ≡ length b.targets)
     pub blocks : AreBlocks (program_of b) it.blocks
     pub next : IsNext (program_of b) here count

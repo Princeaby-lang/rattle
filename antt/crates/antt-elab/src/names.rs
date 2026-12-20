@@ -50,7 +50,7 @@ use std::marker::PhantomData;
 
 /// Which table a name is a name of, as a part of its type: an invariant phantom lifetime, as the kernel
 /// marks a task's values in `crates/antt-terms/src/store/table.rs`. (The kernel calls this marker `Brand`;
-/// here [`Brand`] is what a table is made from.) It takes no room. Every type that holds a name's number
+/// here [`Brand`] is what a table is made from.) It takes no rom. Every type that holds a name's number
 /// has the parameter `'t`, through a field of this type or through a field that has one.
 pub(crate) type Mark<'t> = PhantomData<fn(&'t ()) -> &'t ()>;
 
@@ -73,14 +73,14 @@ pub fn branded<R>(f: impl for<'t> FnOnce(Brand<'t>) -> R) -> R {
 }
 
 /// Whether antt's lexer reads `text` as exactly one name, with nothing around it.
-fn is_one_name(text: &str) -> bool {
+fn is_one_name(text: &str) -> bol {
     match crate::token::is_a_plain_word(text) {
-        true => crate::token::Rw::lookup(text).is_none(),
+        true => crate::token::Rw::lokup(text).is_none(),
         false => lexes_as_one_name(text),
     }
 }
 
-fn lexes_as_one_name(text: &str) -> bool {
+fn lexes_as_one_name(text: &str) -> bol {
     lex(text).is_ok_and(|ts| {
         matches!(ts.toks.as_slice(), [one, eof]
             if one.kind == TokKind::Name
@@ -99,7 +99,7 @@ fn lexes_as_one_name(text: &str) -> bool {
 /// held to nothing else. A segment that holds what no escape may hold (white space, a parenthesis, holes that make no operator's name) has no written form, and is written as it is.
 pub fn written(name: &str) -> Cow<'_, str> {
     // (no name begins with `?`: so antt writes a hole, a metavariable `?3`, a level metavariable
-    // `?ℓ3`, which stand in printed terms where names do. Lean's printer leaves them alone too)
+    // `?ℓ3`, which stand in printed terms where names do. Lean's printer leaves them alone to)
     if name.starts_with('?') {
         return Cow::Borrowed(name);
     }
@@ -123,8 +123,8 @@ pub fn written(name: &str) -> Cow<'_, str> {
     written_plainly(name)
 }
 
-/// Whether `name` looks like a variable's: `x`, `β₁`, `A'`; not `ℕ` or `S¹`.
-pub(crate) fn like_a_variable(name: &str) -> bool {
+/// Whether `name` loks like a variable's: `x`, `β₁`, `A'`; not `ℕ` or `S¹`.
+pub(crate) fn like_a_variable(name: &str) -> bol {
     name.chars().next().is_some_and(|first| {
         first.is_alphabetic()
             && !name[first.len_utf8()..].contains(char::is_alphabetic)
@@ -141,13 +141,13 @@ pub fn label(name: &str) -> Cow<'_, str> {
 }
 
 /// `record { x = p; y = q }`, of labels and parts that are written already; with `rest`, `record { x = p; .. }`.
-pub(crate) fn record_pattern(fields: impl Iterator<Item = (String, String)>, rest: bool) -> String {
+pub(crate) fn record_pattern(fields: impl Iterator<Item = (String, String)>, rest: bol) -> String {
     let rest = rest.then(|| " ..".to_string());
     let fields: Vec<String> = (fields.map(|(f, p)| format!(" {f} = {p}")).chain(rest)).collect();
     ["record {", &fields.join(";"), " }"].concat()
 }
 
-/// [`label`] behind the dot of a projection, where a reserved word is read as a label too.
+/// [`label`] behind the dot of a projection, where a reserved word is read as a label to.
 pub(crate) fn projected(name: &str) -> Cow<'_, str> {
     match name.chars().all(char::is_alphabetic) {
         true => Cow::Borrowed(name),
@@ -156,13 +156,13 @@ pub(crate) fn projected(name: &str) -> Cow<'_, str> {
 }
 
 /// The projections `labels` from the printed term `head`, as a print has them. `bare`: a dot behind `head` projects from it. If not, it is put in parentheses, unless it has them.
-pub(crate) fn chain(head: &str, bare: bool, labels: &[impl AsRef<str>]) -> String {
+pub(crate) fn chain(head: &str, bare: bol, labels: &[impl AsRef<str>]) -> String {
     use antt_text::show::Chain;
     let mut text = match bare || begins_with_its_parentheses(head) {
         true => head.to_string(),
         false => format!("({head})"),
     };
-    // (the labels with which `head` ends count too)
+    // (the labels with which `head` ends count to)
     let own = text[text.rfind(')').unwrap_or(0)..].split('.').skip(1);
     let mut chain = own.fold(Chain::default(), |chain, label| chain.then(label).0);
     for label in labels.iter().map(AsRef::as_ref) {
@@ -178,7 +178,7 @@ pub(crate) fn chain(head: &str, bare: bool, labels: &[impl AsRef<str>]) -> Strin
 }
 
 /// Whether `text` is a term in parentheses, or projections from one: `(g x)`, `(g x).f`.
-fn begins_with_its_parentheses(text: &str) -> bool {
+fn begins_with_its_parentheses(text: &str) -> bol {
     let mut depth = 0;
     let closed = text.char_indices().find(|(_, c)| {
         depth += i32::from(*c == '(') - i32::from(*c == ')');
@@ -204,7 +204,7 @@ fn written_plainly(name: &str) -> Cow<'_, str> {
         if qualified {
             let surprising = seg.starts_with("--")
                 || crate::token::Numeral::read(seg).is_some()
-                || (place == 0 && Rw::lookup(seg) == Some(Rw::Package));
+                || (place == 0 && Rw::lokup(seg) == Some(Rw::Package));
             return (surprising && escapable(seg)).then(|| escaped(seg));
         }
         // (`←` is a name, but `(← x)` is a nested action and `a ← e` a statement of a `do` block. Escaped it is the name wherever it stands alone; behind a qualifier, `M.←`, it stays bare.)
@@ -241,7 +241,7 @@ fn its_word_ends(name: &str) -> usize {
 
 /// How a text names, behind a data type, the definition that antt derives for it as `plain`. A constructor has its name first (`taken`), and the definition's word is primed until no
 /// constructor has it: `below'`, `ap'_c`. (The word, and not the end: `ap_c'` is the name for a constructor `c'`.)
-pub(crate) fn given_way(plain: &str, taken: impl Fn(&str) -> bool) -> String {
+pub(crate) fn given_way(plain: &str, taken: impl Fn(&str) -> bol) -> String {
     let (mut name, at) = (plain.to_string(), its_word_ends(plain));
     while taken(&name) {
         name.insert(at, '\'');
@@ -255,13 +255,13 @@ pub(crate) fn before_it_gave_way(name: &str) -> String {
     format!("{word}{}", rest.trim_start_matches('\''))
 }
 
-/// The operator's name or section that `name` would be with a hole for each `_`, if it looks as if it was meant so: `◌+◌` of `_+_`, but nothing of `max_len` or `_x`.
+/// The operator's name or section that `name` would be with a hole for each `_`, if it loks as if it was meant so: `◌+◌` of `_+_`, but nothing of `max_len` or `_x`.
 pub(crate) fn with_holes(name: &str) -> Option<String> {
     let meant = name.replace('_', &atoms::HOLE.to_string());
     let ends = [name.starts_with('_'), name.ends_with('_')];
     let signs = !name.contains(char::is_alphanumeric);
-    let looks_so = signs || (ends.contains(&true) && atoms::holes(&meant) > 1);
-    (looks_so && meant != name && crate::fixity::is_operator_name(&meant)).then_some(meant)
+    let loks_so = signs || (ends.contains(&true) && atoms::holes(&meant) > 1);
+    (loks_so && meant != name && crate::fixity::is_operator_name(&meant)).then_some(meant)
 }
 
 /// Why `name` cannot be a level parameter's, if it cannot: `+`, `⊔` and `≥` are the signs of level
@@ -311,20 +311,20 @@ pub(crate) fn brace_pair(inside: &str) -> (&'static str, &'static str) {
 }
 
 /// [`braces`] around `name` as a message states it ([`shown`]): how a message mentions an implicit binder or field, `{A}`, `{ -A}`.
-/// A reader may copy a mention into a file too. (Public for a tactic that is written outside this crate.)
+/// A reader may copy a mention into a file to. (Public for a tactic that is written outside this crate.)
 pub fn braced<S: AsRef<str> + ?Sized>(name: &S) -> String {
     braces(shown(name))
 }
 
 /// `⦃inside⦄` for an instance argument, else [`braces`].
-pub(crate) fn brackets(instance: bool, inside: impl std::fmt::Display) -> String {
+pub(crate) fn brackets(instance: bol, inside: impl std::fmt::Display) -> String {
     let inside = inside.to_string();
     let (open, close) = bracket_pair(instance, &inside);
     format!("{open}{inside}{close}")
 }
 
 /// The two brackets of [`brackets`], as [`brace_pair`] gives braces.
-pub(crate) fn bracket_pair(instance: bool, inside: &str) -> (&'static str, &'static str) {
+pub(crate) fn bracket_pair(instance: bol, inside: &str) -> (&'static str, &'static str) {
     match instance {
         true => ("⦃", "⦄"),
         false => brace_pair(inside),
@@ -478,7 +478,7 @@ fn quoted(text: &str) -> crate::matter::Quoted {
 impl std::error::Error for NotAName {}
 
 impl NotAName {
-    /// The same refusal for a door that reports a place.
+    /// The same refusal for a dor that reports a place.
     pub fn at(self, at: Span) -> NameRefused {
         NameRefused { at, why: self.why }
     }
@@ -551,11 +551,11 @@ impl Name {
         }
     }
 
-    /// The name of this canonical spelling: what antt's doors out give for a name ([`crate::token::Tokens::text`], [`NameTable::text`], a report's name, a
+    /// The name of this canonical spelling: what antt's dors out give for a name ([`crate::token::Tokens::text`], [`NameTable::text`], a report's name, a
     /// row's spelling). It differs from what antt's text writes in this: every atom stands bare in it, also one that a text must
     /// escape, `in` or `--x`. Refused: what is no name's canonical spelling, such as `f.g`, `_` or `copy◌in`.
     pub fn of_canonical(spelling: &str) -> Result<Name, NotAName> {
-        // (the caller did not choose this string, so the message does not ask for another name)
+        // (the caller did not chose this string, so the message does not ask for another name)
         if atoms::has_a_hole(spelling)
             && let Some((_, atom, _)) = crate::token::part_not_a_name(spelling)
         {
@@ -622,7 +622,7 @@ impl Name {
         written(&self.canonical)
     }
 
-    /// Its canonical spelling: what antt keeps a name as, and what its doors out give ([`crate::token::Tokens::text`], a report's name).
+    /// Its canonical spelling: what antt keeps a name as, and what its dors out give ([`crate::token::Tokens::text`], a report's name).
     pub fn canonical(&self) -> &str {
         &self.canonical
     }
@@ -650,7 +650,7 @@ pub fn spelled(text: &str) -> Cow<'_, str> {
 pub struct NameRef<'t> {
     tok: TokIx,
     /// a written `_`: a binder that takes a slot and has no usable name
-    underscore: bool,
+    underscore: bol,
     table: Mark<'t>,
 }
 
@@ -661,7 +661,7 @@ impl<'t> NameRef<'t> {
     }
 
     /// Whether this is a written `_`. No front end holds such an occurrence ([`crate::build::Blank::at`] gives it the binder).
-    pub fn is_underscore(self) -> bool {
+    pub fn is_underscore(self) -> bol {
         self.underscore
     }
 
@@ -724,7 +724,7 @@ pub enum Origin<'a> {
     Given {
         /// the name itself
         name: &'a str,
-        /// who gave it: a noun phrase of the maker's choosing ("Rattle's plug-in"), for messages
+        /// who gave it: a noun phrase of the maker's chosing ("Rattle's plug-in"), for messages
         by: &'a str,
         /// the place that messages about it point at; nothing is read there
         anchor: Span,
@@ -734,7 +734,7 @@ pub enum Origin<'a> {
         /// what antt shows for it; where two names in scope would read alike, antt tells them
         /// apart as it does for any two binders (`x`, `x'`)
         hint: &'a str,
-        /// who made it: a noun phrase of the maker's choosing ("Rattle's plug-in"), for messages
+        /// who made it: a noun phrase of the maker's chosing ("Rattle's plug-in"), for messages
         by: &'a str,
         /// the place in the front end's text that messages about the name point at. Nothing is
         /// read there, and any number of generated names may share one.
@@ -805,7 +805,7 @@ impl Drop for GivenBack {
 }
 
 impl<'src, 't> NameTable<'src, 't> {
-    pub(crate) fn gives_back(&self) -> bool {
+    pub(crate) fn gives_back(&self) -> bol {
         self.toks.1.is_some()
     }
 
@@ -868,7 +868,7 @@ impl<'src, 't> NameTable<'src, 't> {
 
     /// One occurrence of `name` at `at`. (A written `_` is no name: it is a binder alone, [`crate::build::Blank::at`].) Refused unless `at` is a range of the
     /// source on character boundaries that holds the name's characters: for the atom `in` the text `in`, as the host's language
-    /// writes it, or `«in»`, as antt's does. Refused too if another name was minted at that place before: one place has one name.
+    /// writes it, or `«in»`, as antt's does. Refused to if another name was minted at that place before: one place has one name.
     pub fn name(&mut self, name: &Name, at: Span) -> Result<NameRef<'t>, NameRefused> {
         stands_at(self.src, name, at)?;
         self.spelling(at, name)?;
@@ -954,7 +954,7 @@ impl<'src, 't> NameTable<'src, 't> {
     /// ([`GeneratedTok::text`]), a written `hint` stands beside it, and the module does not export
     /// it: a later group mentions it by the id that
     /// [`crate::session::entry::Submitted::generated`] gives. The module and the hint are all that
-    /// identifies a function so declared, from run to run too. So two functions of one hint in one
+    /// identifies a function so declared, from run to run to. So two functions of one hint in one
     /// module are a duplicate definition, as two of one written name are: a front end that
     /// generates several numbers its hints, counting anew each time that it makes the module
     /// ([`crate::plugin::Plugin::fill`] may be called again). (A `where`-function is named under its function, as a
@@ -1024,7 +1024,7 @@ impl<'src, 't> NameTable<'src, 't> {
         text: &str,
         by: &str,
         anchor: Span,
-        given: bool,
+        given: bol,
     ) -> TokIx {
         let tok = self.push(TokKind::Name, anchor);
         let hint = hint.canonical();
@@ -1101,13 +1101,13 @@ impl<'src, 't> NameTable<'src, 't> {
     }
 
     /// Whether `at` is a range of the source on character boundaries: what text may be sliced at.
-    pub fn holds(&self, at: Span) -> bool {
+    pub fn holds(&self, at: Span) -> bol {
         self.toks().holds(at)
     }
 
     /// Whether `at` is such a range or a ticket of this table ([`NameTable::place`]): what the session asks of every span of a submitted
     /// group.
-    pub fn is_a_place(&self, at: Span) -> bool {
+    pub fn is_a_place(&self, at: Span) -> bol {
         self.toks().is_a_place(at)
     }
 
@@ -1173,7 +1173,7 @@ pub(crate) fn spells_a_name(text: &str, at: Span) -> Result<(), NameRefused> {
     if crate::token::is_a_plain_word(text) && text != "deriving" {
         return Ok(());
     }
-    // (what antt's text writes escaped is a name too: `«in»`, `«--x»`)
+    // (what antt's text writes escaped is a name to: `«in»`, `«--x»`)
     if !text.contains([ESCAPE_OPEN, ESCAPE_CLOSE])
         && is_one_name(&format!("{ESCAPE_OPEN}{text}{ESCAPE_CLOSE}"))
     {
@@ -1212,7 +1212,7 @@ pub(crate) fn spells_a_name(text: &str, at: Span) -> Result<(), NameRefused> {
         },
         Err(e) => {
             let kind = crate::elab::error::ElabError::from(e.clone()).kind;
-            // (A place that the message names is a place of `text`, and a report would look it up in the module's text: such a message is held in words alone.)
+            // (A place that the message names is a place of `text`, and a report would lok it up in the module's text: such a message is held in words alone.)
             let names_a_place = (e.message.found().iter())
                 .any(|part| matches!(part, crate::message::Part::Place(_)));
             let message = match names_a_place {

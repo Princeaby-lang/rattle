@@ -23,7 +23,7 @@ from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use abs, neg, rat, ◌*◌, ◌≤◌
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use ℚ, ◌//◌
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 pub mod Functions
@@ -34,7 +34,7 @@ pub mod Stepwise
 pub mod Marks
 pub mod Series
 pub mod Curves
-pub mod Roots
+pub mod Rots
 pub mod Points
 pub mod Refined
 pub mod Models
@@ -68,7 +68,7 @@ Nearest64 = Gives (Rounds binary64)
 abbrev pub Nearest32 : Outcome → Float → Type 0
 Nearest32 = Gives (Rounds binary32)
 
--- A mark is a size that an `f64` has, or the tie halfway between two of those, so each tie of `f32` is one too.
+-- A mark is a size that an `f64` has, or the tie halfway between two of those, so each tie of `f32` is one to.
 -- Only a tie allows a second result, since a value so near any other mark rounds as that mark does.
 unfoldable pub AlmostRounds : Format → ℝ → Float → Type 0
 AlmostRounds f value result = ¬ ¬ (
@@ -84,13 +84,13 @@ AlmostNearest64 = Gives (AlmostRounds binary64)
 abbrev pub AlmostNearest32 : Outcome → Float → Type 0
 AlmostNearest32 = Gives (AlmostRounds binary32)
 
-abbrev pub zero_of : (negative : Bool) → Outcome
+abbrev pub zero_of : (negative : Bol) → Outcome
 zero_of s = exactly (fin s 0 (pos 0))
 
-abbrev pub one_of : (negative : Bool) → Outcome
+abbrev pub one_of : (negative : Bol) → Outcome
 one_of s = exactly (fin s 1 (pos 0))
 
-abbrev pub signed : (negative : Bool) → ℝ → ℝ
+abbrev pub signed : (negative : Bol) → ℝ → ℝ
 signed s value = cond s (neg value) value
 
 -- The outcome if a is below b, the pole if they are equal, and else a NaN.
@@ -112,7 +112,7 @@ abbrev pub exp2 : Float → Outcome
 exp2 = growing Functions.exp2
 
 -- A function that keeps each zero, given what it does at the infinities.
-abbrev pub through_zero : (at_infinity : Bool → Outcome) → (ℚ → Outcome) → Float → Outcome
+abbrev pub through_zero : (at_infinity : Bol → Outcome) → (ℚ → Outcome) → Float → Outcome
 through_zero _ _ (nan _ _ _) = a_nan
 through_zero at_infinity _ (inf s) = at_infinity s
 through_zero _ _ (fin s zero _) = zero_of s
@@ -187,18 +187,18 @@ IsLog64 = IsLog binary64 Near64
 abbrev pub IsLog32 : (x base result : Float) → Type 0
 IsLog32 = IsLog binary32 Near32
 
--- ---- Powers and roots
+-- ---- Powers and rots
 
 -- A float that a format holds and that isn't 0 has an odd significand, so an odd whole number has the exponent 0.
-abbrev pub is_odd : Float → Bool
+abbrev pub is_odd : Float → Bol
 is_odd (fin _ (suc _) (pos zero)) = true
 is_odd _ = false
 
-abbrev pub extreme : (negative is_large : Bool) → Outcome
+abbrev pub extreme : (negative is_large : Bol) → Outcome
 extreme s true = exactly (inf s)
 extreme s false = zero_of s
 
-abbrev pub to_infinity : (size : ℚ) (negative : Bool) → Outcome
+abbrev pub to_infinity : (size : ℚ) (negative : Bol) → Outcome
 to_infinity size t =
     cond (Q.ltb size Q.𝟙) (extreme false t)
       (cond (Q.ltb Q.𝟙 size) (extreme false (cond t false true)) (one_of false))
@@ -253,7 +253,7 @@ acos (fin s m e) = on_unit Angles.acos (val (fin s m e))
 acos _ = a_nan
 
 -- n eighths of a turn
-abbrev pub eighths : (negative : Bool) → ℕ → Outcome
+abbrev pub eighths : (negative : Bol) → ℕ → Outcome
 eighths s n = near (signed s (rat (n // 4) * π))
 
 abbrev pub atan : Float → Outcome

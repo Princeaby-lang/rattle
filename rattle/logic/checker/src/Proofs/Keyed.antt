@@ -7,28 +7,28 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌*◌
 from RattleChecker.Rules.Keyed use
     Keyed, entries_before, few, has_at_most, in_each_list, is_in_list, lacks, list_for,
     list_without, parted, parted_if_long, short, those_with, value_in_list, with_below, without
-from RattleChecker.Proofs.Tests {𝓁} use Listed, by_truth, never_both, same_number
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from RattleChecker.Profs.Tests {𝓁} use Listed, by_truth, never_both, same_number
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- y has a property that x lacks.
-pub told_apart : (test : ℕ → Bool) (x y : ℕ) → test x ≡ false → test y ≡ true → eqb y x ≡ false
+pub told_apart : (test : ℕ → Bol) (x y : ℕ) → test x ≡ false → test y ≡ true → eqb y x ≡ false
 told_apart test x y lacks_it has_it =
     by_truth (eqb y x) (λ b. b ≡ false) (λ e. sym has_it ∙ ap test (same_number y x e) ∙ lacks_it)
       λ _. refl
 
 mod _ {A : Type 0} (default : A) where
   -- Whether the number is there, and its value.
-  abbrev pub found_in : List (ℕ × A) → ℕ → Bool × A
+  abbrev pub found_in : List (ℕ × A) → ℕ → Bol × A
   found_in all x = (is_in_list all x, value_in_list default all x)
 
-  abbrev pub found : Keyed A → ℕ → Bool × A
+  abbrev pub found : Keyed A → ℕ → Bol × A
   found all x = found_in (list_for all x) x
 
-  abbrev pub picking : (is_new : Bool) (new : A) (old : Bool × A) → Bool × A
+  abbrev pub picking : (is_new : Bol) (new : A) (old : Bol × A) → Bol × A
   picking is_new new old = (cond is_new true old.0, cond is_new new old.1)
 
   -- ---- Lists
@@ -48,7 +48,7 @@ mod _ {A : Type 0} (default : A) where
           λ i. picking (other i) z.1 (later i))
         λ _. ap (picking (eqb y z.0) z.1) later
 
-  pub found_with : (test : ℕ → Bool) (all : List (ℕ × A)) (x : ℕ)
+  pub found_with : (test : ℕ → Bol) (all : List (ℕ × A)) (x : ℕ)
       → test x ≡ true
       → found_in all x ≡ found_in (those_with test all) x
   found_with test [] x _ = refl
@@ -78,7 +78,7 @@ mod _ {A : Type 0} (default : A) where
       (x y : ℕ) (all : Keyed A) → eqb y x ≡ false → found all y ≡ found (without x all) y
   found_elsewhere x y (few _ all) differs = others_in_list x y all differs
   found_elsewhere x y (parted bit lacking having) differs =
-      let in_either = λ (first second : Keyed A) (b : Bool).
+      let in_either = λ (first second : Keyed A) (b : Bol).
         found_in (cond b (list_for first y) (list_for second y)) y in
       elim (lacks bit x)
         as (λ b.
@@ -127,10 +127,10 @@ mod _ {A : Type 0} (default : A) where
   found_after _ _ (few (suc _) _) _ = refl
   found_after _ new (parted bit lacking having) y =
       let x = new.0 in
-      let in_either = λ (first second : Keyed A) (b : Bool).
+      let in_either = λ (first second : Keyed A) (b : Bol).
         found_in (cond b (list_for first y) (list_for second y)) y in
-      let Same = λ (old changed : Bool × A). picking (eqb y x) new.1 old ≡ changed in
-      let unchanged : (it : Bool × A) → eqb y x ≡ false → Same it it =
+      let Same = λ (old changed : Bol × A). picking (eqb y x) new.1 old ≡ changed in
+      let unchanged : (it : Bol × A) → eqb y x ≡ false → Same it it =
         λ it differs i. picking (differs i) new.1 it in
       by_truth (lacks bit x)
         (λ b.
@@ -172,7 +172,7 @@ mod _ {A : Type 0} where
   pub not_found : (x : ℕ) (all : Keyed A) → is_in_list (list_for (without x all) x) x ≡ false
   not_found x (few _ all) = not_in_list x all
   not_found x (parted bit lacking having) =
-      let in_either = λ (first second : Keyed A) (b : Bool).
+      let in_either = λ (first second : Keyed A) (b : Bol).
         is_in_list (cond b (list_for first x) (list_for second x)) x in
       by_truth (lacks bit x)
         (λ b.

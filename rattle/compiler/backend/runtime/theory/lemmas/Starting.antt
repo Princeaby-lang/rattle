@@ -4,7 +4,7 @@
 -- Running the table runtime before MIR has begun.
 --
 -- Its theorem is about a thread of MIR, so this makes one up. That thread has no memory, and can only
--- run out of room for tables.
+-- run out of rom for tables.
 
 from Prim use grind_qf, omega
 from Prim.Native.Nat use ℕ
@@ -54,8 +54,8 @@ from RattleTables.Table use globals, startup_item
 from RattleThreads.Buffers use lets_write
 from RattleThreads.Machine use Host, code_bytes
 from RattleThreads.Start use AreWithin, Prepares, WritesOnly, gives_up, prepares_within
-from RattleTrees.Proofs.Tree use root-node
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from RattleTrees.Profs.Tree use rot-node
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -115,7 +115,7 @@ mod _ {linked : Linked} (runner : Runner linked) where
     tables = tables;
   }
 
-pub still_well_formed : {setting : Setting} {old new : ℕ → ℕ} (may_change : ℕ → Bool)
+pub still_well_formed : {setting : Setting} {old new : ℕ → ℕ} (may_change : ℕ → Bol)
     → IsWellFormed setting [] old
     → Changes may_change old new
     → ((address : ℕ) → may_change address ≡ true → is_some (setting.image.bytes address) ≡ false)
@@ -153,7 +153,7 @@ mod _ {linked : Linked} (runner : Runner linked) (abi : Abi runner.chip)
       grind_qf only
         (ap (λ it. is_writable runner.setting it touched address) (sym is_empty) ∙ holds)
 
-  plain_is_modest : (touched : List History.Access) (is_fixed : ℕ → Bool)
+  plain_is_modest : (touched : List History.Access) (is_fixed : ℕ → Bol)
       → IsModest (
           plain
             (λ address.
@@ -308,7 +308,7 @@ mod _ {linked : Linked} (runner : Runner linked) (abi : Abi runner.chip)
     reaches_prepares (by_routine {next} {callers} is_at it _ _) idle =
         absurd (never_asks it next callers (subst IsWaiting is_at idle.is_waiting))
 
-  -- A rule for a routine holds before MIR too. `Gives` is what it says of the routine's end.
+  -- A rule for a routine holds before MIR to. `Gives` is what it says of the routine's end.
   runs_early :
       (Gives : runner.abi.Tables → Core → Type 0) (from back : ℕ) (tables : runner.abi.Tables)
       (s : Core)
@@ -332,7 +332,7 @@ mod _ {linked : Linked} (runner : Runner linked) (abi : Abi runner.chip)
                 arrives λ idle. rest later t gives idle.has_tables idle.changes last is_back;
           } in
       reaches_prepares s.bytes (runs.reaches registers 0 0 shows omega) (record {
-        is_waiting = subst⁻¹ (λ it. IsOverflowing (at_node it [])) (root-node _) tt;
+        is_waiting = subst⁻¹ (λ it. IsOverflowing (at_node it [])) (rot-node _) tt;
         no_memory = refl;
         has_tables = has_tables;
         changes = λ _. inl refl;

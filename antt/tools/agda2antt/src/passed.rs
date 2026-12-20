@@ -8,7 +8,7 @@
 //! call the function they came from (their parent p). This pass takes each such call out of the
 //! helper g. The call's text stays as Agda has it; the variables in it that g binds itself
 //! (g's OWN variables) are abstracted; g gets one more argument, which stands where the call
-//! stood; whoever mentions g supplies the call:
+//! stod; whoever mentions g supplies the call:
 //!
 //!     p (c y) a = g y a e                      p (c y) a = g y a (λ v. p y v) e
 //!     g y a (d v) = … p y v …       becomes    g y a rec (d v) = … rec v …
@@ -72,7 +72,7 @@ impl Report {
         if !self.written_out.is_empty() {
             let names: Vec<&str> = self.written_out.iter().map(|g| &*g.text).collect();
             out.push(format!(
-                "where-definitions that only named a recursive call, and are gone: the call is written wherever the name stood: {}",
+                "where-definitions that only named a recursive call, and are gone: the call is written wherever the name stod: {}",
                 names.join(", ")
             ));
         }
@@ -134,7 +134,7 @@ impl Saved {
     }
 }
 
-pub fn apply(lib: &mut Library, overridden: &dyn Fn(&QName) -> bool) -> Report {
+pub fn apply(lib: &mut Library, overridden: &dyn Fn(&QName) -> bol) -> Report {
     let mut report = Report::default();
     let mut users = Users::of_library(lib);
     for p in lib.order.clone() {
@@ -148,7 +148,7 @@ pub fn apply(lib: &mut Library, overridden: &dyn Fn(&QName) -> bool) -> Report {
         if overridden(&p) || helpers.iter().any(overridden) {
             continue;
         }
-        // A type that is read off (past_the_record) can be poorer than the one that serves without
+        // A type that is read off (past_the_record) can be porer than the one that serves without
         // it: it may mention a variable that has no type, or hold what Agda left out. So a group is
         // first done without reading off, and only one that would stay holes is done again with it.
         let (passed, written) = (report.passed.len(), report.written_out.len());
@@ -196,7 +196,7 @@ fn helpers_of(lib: &Library, users: &Users, p: &QName) -> Vec<QName> {
     }
     // A where-helper is private to its clause. One that something else mentions is a public
     // definition of an anonymous module, whose argument list is not the converter's to change.
-    loop {
+    lop {
         let public = (found.iter())
             .find(|h| {
                 !crate::withs::is_with_function(h)
@@ -234,7 +234,7 @@ fn group(
     saved: &mut Saved,
     p: &QName,
     helpers: &[QName],
-    read_off: bool,
+    read_off: bol,
     report: &mut Report,
 ) -> Result<(), String> {
     // A later field's helper may name an earlier field as 'p ā .f', and its type may check only
@@ -327,7 +327,7 @@ fn group(
 }
 
 /// The shape that match_in_place takes.
-fn plain_with(lib: &Library, h: &QName) -> bool {
+fn plain_with(lib: &Library, h: &QName) -> bol {
     if !crate::withs::is_with_function(h) {
         return false;
     }
@@ -357,7 +357,7 @@ fn plain_with(lib: &Library, h: &QName) -> bool {
 /// e, which the emitter prints as 'elim e [ c ȳ ↦ … ]', and the with-function's entry is removed.
 /// The calls of the parent then stand in the clause itself, each in its case, so only the one of
 /// the case taken is made. False, with nothing written, for any other shape.
-fn match_in_place(lib: &mut Library, users: &mut Users, saved: &mut Saved, h: &QName) -> bool {
+fn match_in_place(lib: &mut Library, users: &mut Users, saved: &mut Saved, h: &QName) -> bol {
     if !plain_with(lib, h) {
         return false;
     }
@@ -423,7 +423,7 @@ fn match_in_place(lib: &mut Library, users: &mut Users, saved: &mut Saved, h: &Q
 }
 
 /// One clause, every pattern a variable, and the body a call of p.
-fn names_a_call(lib: &Library, h: &QName, p: &QName) -> bool {
+fn names_a_call(lib: &Library, h: &QName, p: &QName) -> bol {
     matches!(clauses_of(lib, h), Some([c])
         if c.pats.iter().all(|a| matches!(a.value, Pattern::Var(_)))
             && matches!(c.body.as_deref(), Some(Term::Def(f, _)) if f == p))
@@ -431,7 +431,7 @@ fn names_a_call(lib: &Library, h: &QName, p: &QName) -> bool {
 
 /// Every mention of h replaced by its body there, and h's entry removed. False, with nothing
 /// written, if some mention passes fewer arguments than h's clause binds.
-fn write_out(lib: &mut Library, users: &mut Users, saved: &mut Saved, h: &QName) -> bool {
+fn write_out(lib: &mut Library, users: &mut Users, saved: &mut Saved, h: &QName) -> bol {
     let short = std::cell::Cell::new(false);
     let unfold = |t: &Term| {
         map_term(t, 0, &|t, _| match t {
@@ -500,7 +500,7 @@ fn map_entry(e: &Entry, f: &dyn Fn(&Term) -> Term) -> Entry {
     out
 }
 
-fn same_entry(a: &Entry, b: &Entry) -> bool {
+fn same_entry(a: &Entry, b: &Entry) -> bol {
     a.ty == b.ty
         && match (&a.defn, &b.defn) {
             (Defn::Function(x), Defn::Function(y)) => x == y,
@@ -514,7 +514,7 @@ fn callee_first(users: &Users, helpers: &[QName]) -> Result<Vec<QName>, String> 
         g: &QName,
         users: &Users,
         helpers: &[QName],
-        state: &mut HashMap<QName, bool>,
+        state: &mut HashMap<QName, bol>,
         out: &mut Vec<QName>,
     ) -> Result<(), String> {
         match state.get(g) {
@@ -558,13 +558,13 @@ struct Helper<'a> {
     /// the new arguments stand before g's argument q
     q: usize,
     /// the argument places of p that g's calls are made general in
-    general: Vec<bool>,
+    general: Vec<bol>,
     /// the argument places of p at which some clause of p has more than a variable. An absurd
     /// pattern alone counts as a variable (not so in general_places): it is printed as one, and the
     /// clause's body is an `elim` on it with no cases
-    matched: Vec<bool>,
+    matched: Vec<bol>,
     /// the group's second try (apply): a field's parameters are read off (past_the_record)
-    read_off: bool,
+    read_off: bol,
 }
 
 /// One new argument of a helper, over its first q arguments: its type, and the call it stands for
@@ -615,7 +615,7 @@ fn pass_in(
     saved: &mut Saved,
     g: &QName,
     p: &QName,
-    read_off: bool,
+    read_off: bol,
 ) -> Result<usize, String> {
     let ge = lib.entries[g].clone();
     let Defn::Function(gcs) = &ge.defn else {
@@ -1203,7 +1203,7 @@ fn function_type(lib: &Library, mut ty: Term) -> Term {
 /// and the helper says 'rec (suc a)'. A call passed as it stands can be made whichever clause of the
 /// helper is taken: the README's "Evaluation" has the figures. antt takes a place for general only where no
 /// clause of p matches on it; and the type of no later argument may mention it.
-fn general_places(lib: &Library, p: &QName) -> Vec<bool> {
+fn general_places(lib: &Library, p: &QName) -> Vec<bol> {
     let (pb, _) = spine(&lib.entries[p].ty);
     let cs = clauses_of(lib, p).unwrap_or(&[]);
     (0..pb.len())
@@ -1231,7 +1231,7 @@ fn special(ty: &Term) -> Option<&'static str> {
                 || &*d.text == "Agda.Builtin.Cubical.Sub.Sub" =>
         {
             Some(
-                "an interval variable, a face's proof, a partial element or an element of an extension type: antt writes those in ways of their own",
+                "an interval variable, a face's prof, a partial element or an element of an extension type: antt writes those in ways of their own",
             )
         }
         _ => None,
@@ -1261,7 +1261,7 @@ fn abstracted(
     };
     // The call's type, which is the parent's at the call's arguments. On the way: the type that the
     // parent declares for each argument, with the number of general places before it, over which
-    // it is stated too; and the arguments with a variable at each general place.
+    // it is stated to; and the arguments with a variable at each general place.
     let mut ty = ty.unwrap_or_else(|| (*lib.entries[p].ty).clone());
     let mut declared: Vec<(Term, usize)> = Vec::new();
     let mut general: Vec<(usize, String)> = Vec::new();
@@ -1445,7 +1445,7 @@ mod tests {
     }
 
     /// The binders of a function's type: each one's name, and whether its type is a function type.
-    fn binders(lib: &Library, last: &str) -> Vec<(String, bool)> {
+    fn binders(lib: &Library, last: &str) -> Vec<(String, bol)> {
         (spine(&lib.entries[&named(lib, last)].ty).0.into_iter())
             .map(|(dom, x)| (x, matches!(&*dom.value, Term::Pi(..))))
             .collect()
@@ -1549,7 +1549,7 @@ mod tests {
 
     #[test]
     fn a_place_is_made_general_only_where_a_helper_s_calls_differ_there() {
-        let of = |lib: &Library, last: &str| -> Vec<(String, bool)> {
+        let of = |lib: &Library, last: &str| -> Vec<(String, bol)> {
             let recs = binders(lib, last).into_iter();
             recs.filter(|(x, _)| x.starts_with("rec")).collect()
         };

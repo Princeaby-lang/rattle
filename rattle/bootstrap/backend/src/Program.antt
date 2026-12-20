@@ -23,9 +23,9 @@ use RattleMini.Linker
 from RattleMini.Linker.Directory use Hints, places
 from RattleMini.Runtime use reserve, runtime_definitions, table_space
 from RattleMini.Source use Source, program_with
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -57,7 +57,7 @@ pub data Ids : Type 0 where
   no_ids : Ids
   ids_around : (smaller : Ids) → StaticId → (others : Ids) → Ids
 
-abbrev pub has_id : StaticId → Ids → Bool
+abbrev pub has_id : StaticId → Ids → Bol
 has_id _ no_ids = false
 has_id id (ids_around smaller own others) = elim (ltb id own) [
   | true ↦ has_id id smaller
@@ -75,7 +75,7 @@ abbrev pub tree_of : List StaticId → Ids
 tree_of [] = no_ids
 tree_of (first ∷ rest) = with_id first (tree_of rest)
 
-abbrev pub is_among : List StaticId → StaticId → Bool
+abbrev pub is_among : List StaticId → StaticId → Bol
 is_among ids id = has_id id (tree_of ids)
 
 abbrev pub if_distinct : List StaticId → Option Ids
@@ -83,10 +83,10 @@ if_distinct [] = some no_ids
 if_distinct (first ∷ rest) =
     bind (if_distinct rest) λ tree. only_if (not (has_id first tree)) (with_id first tree)
 
-abbrev pub are_distinct : List StaticId → Bool
+abbrev pub are_distinct : List StaticId → Bol
 are_distinct ids = is_some (if_distinct ids)
 
-abbrev pub is_like_main : Function → Bool
+abbrev pub is_like_main : Function → Bol
 is_like_main f =
     eqb f.generics.parameter_count 0
     && (eqb (length f.parameters) 0 && same_type (scalar f.result) (scalar (Ty.int u8)))
@@ -127,7 +127,7 @@ mod _ (source : Source) (ids : List StaticId) where
     define (local_item id) _ = local_contents source.declarations id
     define _ _ = none
 
-    abbrev pub has_static : StaticId → Bool
+    abbrev pub has_static : StaticId → Bol
     has_static id = elim (source.statics id) [
       | some it ↦ eqb it.id id && (not (eqb id 2001) && is_some (known (static_item id)))
       | none ↦ false
@@ -141,7 +141,7 @@ mod _ (source : Source) (ids : List StaticId) where
     abbrev pub runtime_or_nothing : Unit {0} → List Definition
     runtime_or_nothing _ = elim runtime [ some it ↦ it | none ↦ [] ]
 
-    unfoldable pub is_complete : Bool
+    unfoldable pub is_complete : Bol
     is_complete =
         elim (source.functions source.main) [ some f ↦ is_like_main f | none ↦ false ]
         && (is_some runtime && (all has_static ids && are_distinct ids))

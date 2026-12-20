@@ -10,22 +10,22 @@ from Rattle.mid.types use Cond
 from Rattle.walk_rules.specs.Lemmas.Signs use half, to_pos
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use Width as W, bits, of_bool, to_ℤ
+from RattleLemmas.Widths use Width as W, bits, of_bol, to_ℤ
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-le-two-pow, two-pow-le-two-pow as pow_mono
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- a test of two words at a width
-abbrev pub tests : Cond → Width → ℕ → ℕ → Bool
+abbrev pub tests : Cond → Width → ℕ → ℕ → Bol
 tests c w x y = compare c (width w) (truncate (width w) x) (truncate (width w) y)
 
 -- the three tables of eval.rt
@@ -81,7 +81,7 @@ lt_not_le a b = elim (dec_lt a b) [
 pub le_not_lt : (a b : ℕ) → not (leb a b) ≡ ltb b a
 le_not_lt a b = ap not (sym (lt_not_le b a)) ∙ not-not (ltb b a)
   where
-    not-not : (x : Bool) → not (not x) ≡ x
+    not-not : (x : Bol) → not (not x) ≡ x
     not-not true = refl
     not-not false = refl
 
@@ -104,7 +104,7 @@ le_z-not-lt_z (pos a) (negsuc b) = refl
 le_z-not-lt_z (negsuc a) (pos b) = refl
 le_z-not-lt_z (negsuc a) (negsuc b) = le_not_lt b a
 
-flip : (x : Bool) → not (not x) ≡ x
+flip : (x : Bol) → not (not x) ≡ x
 flip true = refl
 flip false = refl
 
@@ -290,7 +290,7 @@ pub ne_is_not-eq : (w : Width) (x y : ℕ) → tests Cond.Ne w x y ≡ not (test
 unfolding compare
 ne_is_not-eq w x y = refl
 
-eq_flip : (b : Bool) → b ≡ not (not b)
+eq_flip : (b : Bol) → b ≡ not (not b)
 eq_flip true = refl
 eq_flip false = refl
 
@@ -339,15 +339,15 @@ below_not_eq w a b e =
     eqb-false a b λ same. let l = lt_of_Passes-ltb a b (subst Passes (sym e) tt) in omega
 
 -- ---- an order of two keys as one test
-bool_same : (p q : Bool) → (Passes p → Passes q) → (Passes q → Passes p) → p ≡ q
-bool_same true true f g = refl
-bool_same true false f g = absurd (f tt)
-bool_same false true f g = absurd (g tt)
-bool_same false false f g = refl
+bol_same : (p q : Bol) → (Passes p → Passes q) → (Passes q → Passes p) → p ≡ q
+bol_same true true f g = refl
+bol_same true false f g = absurd (f tt)
+bol_same false true f g = absurd (g tt)
+bol_same false false f g = refl
 
 apart_leb : (a b : ℕ) → ¬ (a ≡ b) → leb a b ≡ ltb a b
 apart_leb a b d =
-    bool_same _ _ (λ t. let up = le_of_Passes-leb a b t in Passes-ltb a b omega)
+    bol_same _ _ (λ t. let up = le_of_Passes-leb a b t in Passes-ltb a b omega)
       λ t. let up = lt_of_Passes-ltb a b t in Passes-leb a b omega
 
 -- how a test that orders two words reads where they differ
@@ -367,7 +367,7 @@ unfolding compare
 order_down c w x y (inl e) d = rw e refl
 order_down c w x y (inr e) d = rw e (apart_leb y x d)
 
-tie_word : (h t : ℕ) → t ≤ 1 → t ≡ of_bool (ltb h (h + t))
+tie_word : (h t : ℕ) → t ≤ 1 → t ≡ of_bol (ltb h (h + t))
 tie_word h zero small = let e : h + zero ≡ h = omega in rw (e, no_less h) refl
 tie_word h (suc zero) small = rw (true_of_Passes _ (Passes-ltb h (h + suc zero) omega)) refl
 tie_word h (suc (suc n)) small = absurd omega
@@ -376,13 +376,13 @@ tie_word h (suc (suc n)) small = absurd omega
 -- sum
 pub keys_below : (l h t f : ℕ)
     → t ≤ 1
-    → (¬ (l ≡ h) → f ≡ of_bool (ltb l h))
-    → cond (not (eqb l h)) f t ≡ of_bool (ltb l (h + t))
+    → (¬ (l ≡ h) → f ≡ of_bol (ltb l h))
+    → cond (not (eqb l h)) f t ≡ of_bol (ltb l (h + t))
 keys_below l h t f small flag = elim (ℕ_discrete l h) [
   | yes e ↦ rw (eqb-true l h e, e) (tie_word h t small)
   | no d ↦
       rw (eqb-false l h d, flag d)
-        (ap of_bool (
-          bool_same _ _ (λ x. let up = lt_of_Passes-ltb l h x in Passes-ltb l (h + t) omega)
+        (ap of_bol (
+          bol_same _ _ (λ x. let up = lt_of_Passes-ltb l h x in Passes-ltb l (h + t) omega)
             λ x. let up = lt_of_Passes-ltb l (h + t) x in Passes-ltb l h omega))
 ]

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- `fn keep<T: Drop + Send>(a: T, b: bool, c: bool) { let x; if b { x = a }; show::<T, (), bool>(b, c); }`
+-- `fn keep<T: Drop + Send>(a: T, b: bol, c: bol) { let x; if b { x = a }; show::<T, (), bol>(b, c); }`
 
 from Prim.Native.Nat use ℕ
 from Rattle.body.specs.Lowering use single, ◌+++◌, ◌≔◌
@@ -12,7 +12,7 @@ from Rattle.body.types use
     statement-Note as Note, statement-Operand as Operand, statement-Statement as Statement
 from Rattle.lower.specs.Known use Known, known_from
 from Rattle.lower_statement_tests.specs.Build use
-    declare, entry, extent, node, place, points, root, site, ty, var
+    declare, entry, extent, node, place, points, rot, site, ty, var
 from Rattle.lower_statement_tests.specs.Crate use
     box_type, drop_trait, global, lang, send_trait, show
 from Rattle.types.specs.Layout.Storage use Table, no_levels
@@ -21,7 +21,7 @@ from Rattle.types.types use
     item-parameters-Parameter as Parameter
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Tests use IsTrue
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none as None, some as Some
 from std.Path use refl
@@ -29,13 +29,13 @@ from std.Path use refl
 abbrev pub known : Known
 known = known_from global [] lang
 
--- Only a note uses the `u8`. The call takes `()` and `bool` as arguments, so they need terms. Nothing uses the `Box<T>`.
+-- Only a note uses the `u8`. The call takes `()` and `bol` as arguments, so they need terms. Nothing uses the `Box<T>`.
 abbrev pub table : Table
 table = record {
   entries = [ entry (Head.Parameter 0) 0 0, entry (Head.Parameter 1) 0 0,
       entry (Head.Parameter 2) 0 0, entry (Head.Bound true 0 send_trait) 0 1,
       entry (Head.Bound true 0 drop_trait) 0 1, entry (Head.Scalar (Scalar.Int IntTy.U8)) 0 0,
-      entry (Head.Scalar Scalar.Bool) 0 0, entry (Head.Scalar Scalar.Unit) 0 0,
+      entry (Head.Scalar Scalar.Bol) 0 0, entry (Head.Scalar Scalar.Unit) 0 0,
       entry (Head.Named box_type) 0 1 ];
   children = [ ty 0 ];
   lifetimes = [];
@@ -55,8 +55,8 @@ tables = record {
   declarations = [ declare Home.InLocal 0, declare Home.InLocal 6, declare Home.InLocal 6,
       declare Home.OnStack 0, declare Home.InLocal 7 ];
   places = record {
-    entries = [ root 0 0 None, root 1 6 None, root 2 6 None, root 3 0 (Some 0), root 4 7 None ];
-    roots = [ place 0, place 1, place 2, place 3, place 4 ];
+    entries = [ rot 0 0 None, rot 1 6 None, rot 2 6 None, rot 3 0 (Some 0), rot 4 7 None ];
+    rots = [ place 0, place 1, place 2, place 3, place 4 ];
   };
   arms = [];
   keys = [];
@@ -113,7 +113,7 @@ abbrev pub unnamed : Function
 unnamed = record keep { body = points 0 1; tables = unnamed_tables; is_built = unnamed_is_built }
 
 abbrev pub set_flag : ℕ → Mir.Body
-set_flag bits = 5 ≔ Mir.operand (Mir.constant Mir.bool bits)
+set_flag bits = 5 ≔ Mir.operand (Mir.constant Mir.bol bits)
 
 abbrev pub drop_x : Mir.Body
 drop_x =
@@ -130,7 +130,7 @@ pub record Choices : Type 0 where
 
 abbrev pub right : Choices
 right = record {
-  terms = [ Mir.type_term Mir.unit, Mir.type_term Mir.bool ];
+  terms = [ Mir.type_term Mir.unit, Mir.type_term Mir.bol ];
   generic_arguments = [ Mir.known 0, Mir.known 2, Mir.known 3, Mir.known 1 ];
   arguments = [ Mir.copy 1, Mir.copy 2 ];
   after_write = set_flag 1;
@@ -140,9 +140,9 @@ right = record {
 abbrev pub mir : Choices → Mir.Function
 mir it = record {
   generics = record { parameter_count = 2; terms = it.terms };
-  parameters = [ Mir.generic 0, Mir.bool, Mir.bool ];
+  parameters = [ Mir.generic 0, Mir.bol, Mir.bol ];
   result = Mir.unit;
-  variables = [ Mir.non_null, Mir.unit, Mir.bool, Mir.non_null, Mir.non_null, Mir.usize,
+  variables = [ Mir.non_null, Mir.unit, Mir.bol, Mir.non_null, Mir.non_null, Mir.usize,
       Mir.int Mir.u32, Mir.unit, Mir.raw_pointer, Mir.non_null, Mir.non_null ];
   body =
       single (

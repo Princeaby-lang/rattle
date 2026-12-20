@@ -9,12 +9,12 @@ set -euo pipefail
 shopt -s inherit_errexit
 compiler=$(realpath "$1")
 cd "$(dirname "$0")/../.."
-source bootstrap/steps.sh
+source botstrap/steps.sh
 
 words=() folders=()
 for crate in $(crates "$2"); do
-  words+=("$(name "$crate")=$(root "$crate")$(for below in $(dependencies "$crate"); do printf ,%s "$(name "$below")"; done)")
-  folders+=("$(dirname "$(root "$crate")")")
+  words+=("$(name "$crate")=$(rot "$crate")$(for below in $(dependencies "$crate"); do printf ,%s "$(name "$below")"; done)")
+  folders+=("$(dirname "$(rot "$crate")")")
 done
 find "${folders[@]}" -name '*.rt' | tar c --format=ustar --dereference --hard-dereference -T - |
   ${RUN_UNDER:-} "$compiler" mir --threads "${THREADS:-1}" --library-crates core,os,access,heap,global,alloc,std "${words[@]}"

@@ -40,14 +40,14 @@ def ShuffleOp.apply (control : Byte) (x : Bits n) : ShuffleOp → Bits n
   | .vpermq | .vpermpd => shuffleGroups 64 4 control x x
 
 /-- Four bits of `control` per block: a block of either source, or zero. -/
-def chooseBlocks (control : Byte) (a b : Bits 256) : Bits 256 :=
+def choseBlocks (control : Byte) (a b : Bits 256) : Bits 256 :=
   Bits.ofLanes 256 128 fun i =>
     if control.bit (4 * i + 3) then 0#128 else Bits.lane (b ++ a) 128 (control.field (4 * i) 2)
 
-def blendLanes (w : Nat) (takeRight : Nat → Bool) (a b : Bits n) : Bits n :=
+def blendLanes (w : Nat) (takeRight : Nat → Bol) (a b : Bits n) : Bits n :=
   Bits.ofLanes n w fun i => Bits.lane (if takeRight i then b else a) w i
 
-def laneSign (w : Nat) (x : Bits n) (i : Nat) : Bool := Bits.msb (x.lane w i)
+def laneSign (w : Nat) (x : Bits n) (i : Nat) : Bol := Bits.msb (x.lane w i)
 
 /-- Indices wrap at the size of the table. -/
 def pickLanes (w : Nat) (table : Bits m) (indices : Bits n) : Bits n :=

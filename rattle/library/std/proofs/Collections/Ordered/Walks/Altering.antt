@@ -7,27 +7,27 @@ mod Altering {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use is_nil
-from Rattle.std.crate.proofs.Collections.Ordered.Parts {𝓁} use in_leaf
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Finding {𝓁} use
-    lends_child, lends_root, lends_row
-from Rattle.std.crate.proofs.Collections.Ordered.Raw {𝓁} use first_place, rising, root_place
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Gaps {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use is_nil
+from Rattle.std.crate.profs.Collections.Ordered.Parts {𝓁} use in_leaf
+from Rattle.std.crate.profs.Collections.Ordered.Places.Finding {𝓁} use
+    lends_child, lends_rot, lends_row
+from Rattle.std.crate.profs.Collections.Ordered.Raw {𝓁} use first_place, rising, rot_place
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Gaps {𝓁} use
     around, child_at, in_a_leaf, index_above, index_below, index_fewer, is_child, leading,
     leading_length, leaf_place, next_offset, offset, place_first, place_last, stepped,
     totals_before, trailing, whole_length
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Runs {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Runs {𝓁} use
     has_at, in_three, is_single, one_between, takes_front
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Under {𝓁} use
-    at_digit, goes_to, goes_under, has_room, is_inner, is_leaf, names_own, starts_at_own,
-    starts_at_root, starts_below
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Under {𝓁} use
+    at_digit, goes_to, goes_under, has_rom, is_inner, is_leaf, names_own, starts_at_own,
+    starts_at_rot, starts_below
 from Rattle.std.specs.Collections.Nodes use Node, in_order, node, shape_of, with_digit
 from Rattle.std.specs.Collections.Nodes.Edges use LendsRun, LendsUnder, StartsIn, map_of
 from Rattle.std.specs.Collections.Nodes.Gaps use index_in, place_in
 from Rattle.std.specs.Collections.RawTree use IsAt, RawMap, place
 from RattleOwnership.References use MutValue
 from native.List use drop, length, length-append, lengths, set, take
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -64,20 +64,20 @@ mod _ {K V : Type 0} where
   siblings (_ ∷ _) (suc _) zero _ _ _ = grind only
   siblings (_ ∷ rest) (suc i) (suc j) old new at = grind only (siblings rest i j old new at)
 
-  lends_itself : (root : MutValue (Node K V)) → LendsUnder root root 0 57
-  lends_itself root = record {
+  lends_itself : (rot : MutValue (Node K V)) → LendsUnder rot rot 0 57
+  lends_itself rot = record {
     before = [];
     after = [];
-    was = (sym (append-nil root.old.all), sym (first_place (map_of root.old)));
-    is = sym (append-nil root.new.all);
+    was = (sym (append-nil rot.old.all), sym (first_place (map_of rot.old)));
+    is = sym (append-nil rot.new.all);
     same_shape = λ same. same;
     moves = λ gap.
-        grind only (root_place (map_of root.old) root.old _ refl gap, root_place (map_of root.new) root.new _ refl gap);
+        grind only (rot_place (map_of rot.old) rot.old _ refl gap, rot_place (map_of rot.new) rot.new _ refl gap);
   }
 
-mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end until : ℕ}
-    (way : StartsIn (map_of root.old) tree.old digits shift start end until)
-    (lends : LendsUnder root tree digits shift) (entries : List (K × V))
+mod _ {K V : Type 0} {rot tree : MutValue (Node K V)} {digits shift start end until : ℕ}
+    (way : StartsIn (map_of rot.old) tree.old digits shift start end until)
+    (lends : LendsUnder rot tree digits shift) (entries : List (K × V))
     (children : List (Node K V)) (was : tree.old ≡ node entries children) where
   mod _ (i : ℕ) (child : MutValue (Node K V)) (has : HasAt children i child.old)
       (is : tree.new ≡ node entries (set children i child.new)) (inside : i ≤ length entries) where
@@ -87,7 +87,7 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
     moves_child lower gap down unit =
         let j = index_in (length entries) shift gap in
         let rest = gap - i * 2 ^ shift in
-        let narrow = (has_room way.under entries children was).0 in
+        let narrow = (has_rom way.under entries children was).0 in
         let less : shift - 6 ≡ lower = omega only down in
         let earlier : j < i → rest ≡ 0 = λ order.
             grind only (order, (index_above (length entries) shift gap i).1 inside) in
@@ -103,7 +103,7 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
     lends_below : (next lower : ℕ)
         → (shift ≤ 57 → i < 64 → next ≡ with_digit digits shift i)
         → lower + 6 ≡ shift
-        → LendsUnder root child next lower
+        → LendsUnder rot child next lower
     lends_below next lower longer down =
         let (_, placed, sum, unit) = goes_to way.under entries children was i next lower child.old has longer down in
         let parts = replaced children i child.old child.new has in
@@ -125,16 +125,16 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
 
   mod _ (row : List (K × V)) (is : tree.new ≡ node row children) (order : start < end)
       (from to : ℕ) where
-    keeps_shape : length row ≡ length entries → shape_of root.new ≡ shape_of root.old
+    keeps_shape : length row ≡ length entries → shape_of rot.new ≡ shape_of rot.old
     keeps_shape count = lends.same_shape (rw (was, is) (same_shape entries row children children count refl))
 
     lends_leaf : length children ≡ 0
         → from ≡ index_in (length entries) shift (start - digits)
         → to ≡ index_in (length entries) shift (end - digits)
-        → LendsRun (map_of root.old) (map_of root.new) (record { old = entries; new = row }) start end digits shift true
+        → LendsRun (map_of rot.old) (map_of rot.new) (record { old = entries; new = row }) start end digits shift true
             from to until
     lends_leaf leaf first last =
-        let map = map_of root.old in
+        let map = map_of rot.old in
         let (_, count, index) = is_leaf way.under entries children was leaf in
         let bare : (i : ℕ) → offset i children ≡ i = λ i. rw (is_nil children leaf) (in_a_leaf i).0 in
         let starts : place map start ≡ place map digits + from =
@@ -162,20 +162,20 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
                 λ shorter gap.
                   grind only (shorter, starts, fits, index gap, lends.moves gap,
                     leaf_place entries children was leaf shift (gap - digits)
-                      (has_room way.under entries children was).0,
+                      (has_rom way.under entries children was).0,
                     leaf_place row children is leaf shift (gap - digits)
-                      (omega only (shorter, (has_room way.under entries children was).0)),
+                      (omega only (shorter, (has_rom way.under entries children was).0)),
                     index_fewer (length row) (length entries) shift (gap - digits) (omega only shorter)));
         }
 
     lends_own : (next : ℕ)
         → let (map, at) : RawMap K V × ℕ =
-          (map_of root.old, place (map_of root.old) digits + offset (from + 1) children) in
+          (map_of rot.old, place (map_of rot.old) digits + offset (from + 1) children) in
           from < length entries × (place map start + 1 ≡ at) × (place map (start + 1) ≡ at)
         → (to ≡ from + 1) × (next ≡ start + 1)
-        → LendsRun map (map_of root.new) (record { old = entries; new = row }) start end digits shift false from to next
+        → LendsRun map (map_of rot.new) (record { old = entries; new = row }) start end digits shift false from to next
     lends_own _ = λ (inside, before, after) (one, next).
-        let map = map_of root.old in
+        let map = map_of rot.old in
         let (entry, has) = has_at entries from inside in
         let front = leading (take from entries) (take from children) ++ (child_at from children).all in
         let back = in_order (drop to entries) (drop (suc from) children) in
@@ -206,42 +206,42 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} {digits shift start end u
           in_leaf = λ leaf. absurd (grind only leaf);
         }
 
-pub collections-btree_map-extracting-first_run_mut-loop-node-init :
-    needs.collections-btree_map-extracting-first_run_mut-loop-node-init-goal
-collections-btree_map-extracting-first_run_mut-loop-node-init _ it =
-    let root = it.args.root in
-    let top = it.root.ensures in
-    (starts_at_root (map_of root.old) root.old _ refl it.requires.0 top.digits top.shift it.requires.1,
-      lends_root root it.requires.0, rw (top.digits, top.shift) (lends_itself root))
+pub collections-btree_map-extracting-first_run_mut-lop-node-init :
+    needs.collections-btree_map-extracting-first_run_mut-lop-node-init-goal
+collections-btree_map-extracting-first_run_mut-lop-node-init _ it =
+    let rot = it.args.rot in
+    let top = it.rot.ensures in
+    (starts_at_rot (map_of rot.old) rot.old _ refl it.requires.0 top.digits top.shift it.requires.1,
+      lends_rot rot it.requires.0, rw (top.digits, top.shift) (lends_itself rot))
 
 pub collections-btree_map-extracting-first_run_mut-to_child-below-requires :
     needs.collections-btree_map-extracting-first_run_mut-to_child-below-requires-goal
 collections-btree_map-extracting-first_run_mut-to_child-below-requires _ it =
-    grind (is_inner it.loop-node.invariant.0.under _ _ it.fields_of-node.is)
+    grind (is_inner it.lop-node.invariant.0.under _ _ it.fields_of-node.is)
 
 pub collections-btree_map-extracting-first_run_mut-at_mut-node-requires :
     needs.collections-btree_map-extracting-first_run_mut-at_mut-node-requires-goal
 collections-btree_map-extracting-first_run_mut-at_mut-node-requires _ it =
-    grind (is_inner it.loop-node.invariant.0.under _ _ it.fields_of-node.is)
+    grind (is_inner it.lop-node.invariant.0.under _ _ it.fields_of-node.is)
 
 pub collections-btree_map-extracting-first_run_mut-last-requires :
     needs.collections-btree_map-extracting-first_run_mut-last-requires-goal
 collections-btree_map-extracting-first_run_mut-last-requires _ it =
     let below = it.to_child-below.ensures in
     let (under, _, _, _) =
-      goes_under it.loop-node.invariant.0.under _ _ it.fields_of-node.is _ _ _ grind below.digits below.shift in
+      goes_under it.lop-node.invariant.0.under _ _ it.fields_of-node.is _ _ _ grind below.digits below.shift in
     (under.fits.1, under.fits.2)
 
-pub collections-btree_map-extracting-first_run_mut-loop-node-preserved :
-    needs.collections-btree_map-extracting-first_run_mut-loop-node-preserved-goal
-collections-btree_map-extracting-first_run_mut-loop-node-preserved _ it =
+pub collections-btree_map-extracting-first_run_mut-lop-node-preserved :
+    needs.collections-btree_map-extracting-first_run_mut-lop-node-preserved-goal
+collections-btree_map-extracting-first_run_mut-lop-node-preserved _ it =
     let own = it.fields_of-node in
     let below = it.to_child-below.ensures in
     let index = it.index_of-from in
     let child = it.at_mut-node.result in
     let has = it.at_mut-node.ensures.value in
-    let (way, lent, lends) = it.loop-node.invariant in
-    let is : it.loop-node.node.new ≡ node own.entries (set own.children index.result child.new) =
+    let (way, lent, lends) = it.lop-node.invariant in
+    let is : it.lop-node.node.new ≡ node own.entries (set own.children index.result child.new) =
       it.end-node ∙ ap (node own.entries) it.at_mut-node.ensures.writes_back in
     (rw (is_child own.children _ _ has) at (
         starts_below way own.entries own.children own.is it.index_of-from.result _ _ _
@@ -254,27 +254,27 @@ pub collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-r
     needs.collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-row-goal
 collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-row _ it =
     let own = it.fields_of-node in
-    lends_row it.loop-node.invariant.1 own.entries own.children own.is _ true it.end-node grind
+    lends_row it.lop-node.invariant.1 own.entries own.children own.is _ true it.end-node grind
 
 pub collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-run :
     needs.collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-run-goal
 collections-btree_map-extracting-first_run_mut-returns-then-len-eq0-clause-run _ it =
     let own = it.fields_of-node in
-    let (way, _, lends) = it.loop-node.invariant in
+    let (way, _, lends) = it.lop-node.invariant in
     lends_leaf way lends own.entries own.children own.is _ it.end-node it.requires.1 _ _ grind grind grind
 
 pub collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-row :
     needs.collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-row-goal
 collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-row _ it =
     let own = it.fields_of-node in
-    lends_row it.loop-node.invariant.1 own.entries own.children own.is _ false it.end-node grind
+    lends_row it.lop-node.invariant.1 own.entries own.children own.is _ false it.end-node grind
 
 pub collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-run :
     needs.collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-run-goal
 collections-btree_map-extracting-first_run_mut-returns-then-until-start-clause-run _ it =
     let own = it.fields_of-node in
     let below = it.to_child-below.ensures in
-    let (way, _, lends) = it.loop-node.invariant in
+    let (way, _, lends) = it.lop-node.invariant in
     lends_own way lends own.entries own.children own.is _ it.end-node it.requires.1 _ _ _
       (starts_at_own way own.entries own.children own.is it.index_of-from.result _ _ _
         it.select_unpredictable-until.result.field-0 grind grind below.digits below.shift it.last.ensures.value

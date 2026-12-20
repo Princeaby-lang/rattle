@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Random functions that are full of what the passes look for: copies, enums, pointers into storage, and
+//! Random functions that are full of what the passes lok for: copies, enums, pointers into storage, and
 //! jumps. Each mixes some of its values into a hash, which its first parameter points to.
 //!
 //! Nothing keeps a pointer from outliving its variant, so some programs reinterpret bytes and some fault.
@@ -100,7 +100,7 @@ fn to_mir(ty: Type) -> Ty {
     match ty {
         BYTE => Ty::Int(IntTy::U8),
         SIGNED => Ty::Int(IntTy::I8),
-        BOOL => Ty::Bool,
+        BOOL => Ty::Bol,
         UNIT => Ty::Unit,
         _ if ty < POINTER => Ty::Term(FIRST_TERM + ty - FIRST_NAMED),
         _ => Ty::NonNull,
@@ -306,23 +306,23 @@ impl Generator {
                     self.set(local, ty);
                 }
                 2 | 3 => {
-                    let (pointer, root, steps, ty) = self.place();
+                    let (pointer, rot, steps, ty) = self.place();
                     let value = self.value(ty);
-                    self.push(Statement::Store(at(pointer, root, &steps), value));
+                    self.push(Statement::Store(at(pointer, rot, &steps), value));
                 }
                 4 => self.load(),
                 5 => {
-                    let (pointer, root, steps, ty) = self.place();
-                    self.declare(POINTER + ty, Rvalue::AddressOf(at(pointer, root, &steps)));
+                    let (pointer, rot, steps, ty) = self.place();
+                    self.declare(POINTER + ty, Rvalue::AddressOf(at(pointer, rot, &steps)));
                 }
                 6 => self.call(depth),
-                7 | 8 | 9 => self.choose_and_match(depth - 1),
+                7 | 8 | 9 => self.chose_and_match(depth - 1),
                 10 | 11 => self.match_in_memory(depth - 1),
                 12 | 13 => self.block(depth - 1),
                 14 => {
-                    self.open_loop();
+                    self.open_lop();
                     self.statements(depth - 1);
-                    self.close_loop();
+                    self.close_lop();
                 }
                 _ => {
                     let ty = self.below(POINTER);
@@ -356,13 +356,13 @@ impl Generator {
     }
 
     fn load(&mut self) {
-        let (pointer, root, steps, ty) = self.place();
-        let value = self.declare(ty, Rvalue::Load(at(pointer, root, &steps)));
+        let (pointer, rot, steps, ty) = self.place();
+        let value = self.declare(ty, Rvalue::Load(at(pointer, rot, &steps)));
         self.observe(value, ty);
     }
 
     /// Its body runs twice.
-    fn open_loop(&mut self) {
+    fn open_lop(&mut self) {
         let left = self.compute(TAG, Rvalue::Operand(Constant(TAG, 3)));
         self.open();
         self.open();
@@ -378,16 +378,16 @@ impl Generator {
         self.targets += 2;
     }
 
-    fn close_loop(&mut self) {
+    fn close_lop(&mut self) {
         self.targets -= 2;
         let body = self.close();
-        self.push(Statement::Loop(body.as_body()));
+        self.push(Statement::Lop(body.as_body()));
         let body = self.close();
         self.push(Statement::Block(body.as_body()));
     }
 
     /// Gives a local one of two values, and matches on it.
-    fn choose_and_match(&mut self, depth: u32) {
+    fn chose_and_match(&mut self, depth: u32) {
         let ty = if self.below(3) == 0 {
             BOOL
         } else {
@@ -438,7 +438,7 @@ impl Generator {
     }
 
     fn match_in_memory(&mut self, depth: u32) {
-        let (pointer, root, mut steps, ty) = self.place();
+        let (pointer, rot, mut steps, ty) = self.place();
         let mut arms = Vec::new();
         for fields in variants(ty) {
             self.open();
@@ -446,16 +446,16 @@ impl Generator {
                 steps.push(Projection::Field(arms.len() as u32, index as u32));
                 self.declare(
                     POINTER + fields[index],
-                    Rvalue::AddressOf(at(pointer, root, &steps)),
+                    Rvalue::AddressOf(at(pointer, rot, &steps)),
                 );
                 steps.pop();
             }
             if self.below(4) == 0 {
-                self.open_loop();
+                self.open_lop();
                 self.load();
                 let value = self.value(ty);
-                self.push(Statement::Store(at(pointer, root, &steps), value));
-                self.close_loop();
+                self.push(Statement::Store(at(pointer, rot, &steps), value));
+                self.close_lop();
             } else {
                 self.statements(depth);
             }
@@ -464,7 +464,7 @@ impl Generator {
         }
 
         if !arms.is_empty() {
-            let tag = self.compute(TAG, Rvalue::VariantAt(at(pointer, root, &steps)));
+            let tag = self.compute(TAG, Rvalue::VariantAt(at(pointer, rot, &steps)));
             self.switch(Copy(tag), arms);
         }
     }
@@ -551,7 +551,7 @@ impl Generator {
         let is_constant = self.below(5) < 3;
         match ty {
             UNIT => Constant(Ty::Unit, 0),
-            BOOL if self.below(3) == 0 => Constant(Ty::Bool, self.below(2) as u64),
+            BOOL if self.below(3) == 0 => Constant(Ty::Bol, self.below(2) as u64),
             BYTE | SIGNED if is_constant => Constant(
                 to_mir(ty),
                 [0, 1, 2, 7, 9, 127, 128, 255][self.below(8) as usize],
@@ -588,10 +588,10 @@ impl Generator {
     /// If no storage has the type, this maps a page.
     fn pointer_to(&mut self, ty: Type) -> Operand {
         for _ in 0..20 {
-            let (pointer, root, steps, own) = self.place();
+            let (pointer, rot, steps, own) = self.place();
             if own == ty {
                 return Copy(
-                    self.compute(Ty::NonNull, Rvalue::AddressOf(at(pointer, root, &steps))),
+                    self.compute(Ty::NonNull, Rvalue::AddressOf(at(pointer, rot, &steps))),
                 );
             }
         }
@@ -608,7 +608,7 @@ impl Generator {
 
     /// A pointer, its pointee, some fields of structs, and the type that those reach.
     fn place(&mut self) -> (Local, Ty, Vec<Projection>, Type) {
-        loop {
+        lop {
             let (pointer, own) = self.variable();
             if own < POINTER {
                 continue;

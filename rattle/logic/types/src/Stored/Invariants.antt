@@ -25,15 +25,15 @@ from RattleOwnership.Tokens use Portion, Token
 from RattleSep.Derived {𝓁} use acquire, seen_twice
 from RattleSep.Ghost {𝓁} use exclusive, slots_add, slots_close, slots_open
 from RattleSep.Script {𝓁} use both_twice, in_left, in_right, learn₁, refute, using_world
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, applied, assoc, assoc', assuming, at_objective, comm, give₁, itself, mono, same, second,
     then, under, update_beside, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, release
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, release
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, for_each_beside, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world, world_objective
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world, world_objective
 from RattleTriples.State.Ledger {𝓁} use ledger
 from RattleTypes.Stored.Borrows {𝓁} use ghost
 from RattleTypes.Stored.Inclusion {𝓁} use at_old_view
@@ -53,7 +53,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           n ← obtain "slots" itself
           update [ "slots", "body" ] [ "slots", "entry" ]
               (slots_add _ _ S.invariants invariant_slot e)
-          finish [ "slots", "entry" ] (mono (choosing _ (suc n) itself) (choosing _ n itself))))
+          finish [ "slots", "entry" ] (mono (chosing _ (suc n) itself) (chosing _ n itself))))
 
   slot_open : (i : ℕ) (e : Formula × (View ⊎ (Lifetime × ℕ)))
       → world emp ∗ S.invariants.entry i e ⊢ world (invariant_slot i e) ∗ invariant_slot i e
@@ -65,12 +65,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         n ← obtain "slots" itself
         have [ "slots", "entry" ] [ "slots", "_", "body" ] (slots_open _ _ S.invariants i e)
         exact [ "inner", "slots", "body" ]
-            (assoc' _ _ _ ⨾ mono (mono itself (choosing _ n itself)) itself)
+            (assoc' _ _ _ ⨾ mono (mono itself (chosing _ n itself)) itself)
 
   slot_close : (G : Assertion) → world G ∗ G ⊢ world emp
   unfolding world
   slot_close G =
-      assoc _ _ _ ⨾ mono itself (for_each_beside _ _ λ n. choosing _ n (slots_close _ _ _ _))
+      assoc _ _ _ ⨾ mono itself (for_each_beside _ _ λ n. chosing _ n (slots_close _ _ _ _))
 
   slot_access : (i : ℕ) (e : Formula × (View ⊎ (Lifetime × ℕ))) (P Q : Assertion)
       → Update (world (invariant_slot i e)) (invariant_slot i e ∗ P) (invariant_slot i e ∗ Q)
@@ -90,9 +90,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding invariant
   invariant_twice I = for_each λ t.
       both_twice (S.invariants.twice _ _) (seen_twice _)
-      ⨾ mono (choosing _ t itself) (choosing _ t itself)
+      ⨾ mono (chosing _ t itself) (chosing _ t itself)
 
-  -- For a proof by contradiction, which never closes the invariant.
+  -- For a prof by contradiction, which never closes the invariant.
   pub invariant_forced : (I : Formula) → world emp ∗ invariant I ⊢ ledger ∗ mean I
   unfolding invariant
   invariant_forced I = by do
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "body" ] [ "body", "seen" ] itself
     update [ "body" ] [ "entry" ] (add_slot G (I, inl V))
     i ← obtain "entry" itself
-    finish [ "entry", "seen" ] (choosing _ (i, V) itself)
+    finish [ "entry", "seen" ] (chosing _ (i, V) itself)
 
   -- Anything may come out. What goes in must be the same for every thread, such as `P at V`.
   pub invariant_access : {P : Assertion} (τ : Token) (I : Formula) (Q : Assertion)
@@ -138,7 +138,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → atomic_invariant κ I ⊢ atomic_invariant κ I ∗ atomic_invariant κ I
   unfolding atomic_invariant
   atomic_twice κ I =
-      for_each λ t. S.invariants.twice _ _ ⨾ mono (choosing _ t itself) (choosing _ t itself)
+      for_each λ t. S.invariants.twice _ _ ⨾ mono (chosing _ t itself) (chosing _ t itself)
 
   pub atomic_new : {κ : Lifetime} (G : Assertion) (τ : Token) (I : Formula)
       → τ.lifetime ⊑ κ
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "loan", "key" ] [ "slot" ] (on_left step_token)
     update [ "slot" ] [ "entry" ] (add_slot G (I, inr (κ, γ)))
     i ← obtain "entry" itself
-    finish [ "entry", "alive" ] (mono (choosing _ (i, γ) itself) itself)
+    finish [ "entry", "alive" ] (mono (chosing _ (i, γ) itself) itself)
 
   -- The invariant is open, and its body was at the view U.
   pub atomic_opened : Lifetime → Formula → Token → View → Assertion
@@ -179,7 +179,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     U ← obtain "body" itself
     have [ "body" ] [ "owed", "body" ] itself
     have [ "entry", "key", "owed" ] [ "opened" ] itself
-    finish [ "opened", "body" ] (choosing _ U (mono (choosing _ t itself) itself))
+    finish [ "opened", "body" ] (chosing _ U (mono (chosing _ t itself) itself))
 
   layers : borrow_world ⊢ loan_world ∗ exists (slots S.fractions fraction_slot emp)
   unfolding borrow_world
@@ -242,7 +242,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             have [ "slot" ] [ "slot" ] (give₁ h)
             update [ "slots", "slot" ] [ "slots", "entry" ]
                 (slots_add _ _ S.laws law_slot (A, P, Q))
-            finish [ "slots", "entry" ] (mono (choosing _ (suc n) itself) (choosing _ n itself)))))
+            finish [ "slots", "entry" ] (mono (chosing _ (suc n) itself) (chosing _ n itself)))))
 
   pub law_in_slot : (A : Type 0) (P Q : A → Formula)
       → Update (exists (slots S.laws law_slot emp)) (law A P Q) (truth₁ (Valid A P Q))
@@ -255,4 +255,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "slots", "entry" ] [ "slots", "_", "slot" ] (slots_open _ _ S.laws i (A, P, Q))
         h ← learn₁ [ "slot" ] (same (truth₁ (Valid A P Q)))
         have [ "slots", "slot" ] [ "slots" ] (slots_close _ _ _ _)
-        finish [ "slots" ] (alone ⨾ mono (choosing _ n itself) (give₁ h)))
+        finish [ "slots" ] (alone ⨾ mono (chosing _ n itself) (give₁ h)))

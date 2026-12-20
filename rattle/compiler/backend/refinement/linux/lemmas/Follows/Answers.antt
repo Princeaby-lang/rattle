@@ -43,15 +43,15 @@ from RattleThreads.Buffers use Buffered, Holds, IsWithin, Patch, assigned, seen_
 from RattleThreads.Kernel use bytes_in, filled_with
 from RattleThreads.Machine use Task, word_at
 from RattleThreads.Runs use is_being_filled
-from RattleX86Process.Proofs.Rules use nil_of_isEmpty
+from RattleX86Process.Profs.Rules use nil_of_isEmpty
 from X86.Base.Address use Bytes, Bytes-loc, Contents-write, Loc-place
 from X86.Base.Bits use Byte, toNat
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, ◌==◌, ◌∈◌
 use X86.Machine.Memory
 from X86.Machine.Memory use Agent, BufferEntry, BufferEntry-bytes, MemEvent, Memory, StoreKind
-from X86.Proofs.Basics use map_congr_left
-from X86.Proofs.Bytes use Contents-get_write, written_outside
+from X86.Profs.Basics use map_congr_left
+from X86.Profs.Bytes use Contents-get_write, written_outside
 from X86.State.Regs use UserRegs
 from X86.State.Translation use AccessKind, eqAccessKind
 use X86.Std.List
@@ -64,7 +64,7 @@ from X86User.Machine.Interface use U64
 use X86User.Machine.Kernel
 from X86User.Machine.KernelProg use KernelReq, KernelReq-Ans, ask
 from X86User.Machine.Pins use
-    Buffer-pin, KernelReq-pinnedAfter, KernelReq-pinsAfter, Pin-isLooseInput, Thread-pinned,
+    Buffer-pin, KernelReq-pinnedAfter, KernelReq-pinsAfter, Pin-isLoseInput, Thread-pinned,
     Thread-pinnedForWrite, UserMachine-input, UserMachine-nonzero, UserMachine-peek,
     UserMachine-pinnedForWrite
 from X86User.Machine.Step use KernelAnswer, UserMachine-copyingTo, enqueueAll, isCopy
@@ -72,17 +72,17 @@ use X86User.Machine.UserMachine
 from X86User.Machine.UserMachine use
     CanStart, Pin, Pins, Serves, Thread, Thread-born, Threads-get, Threads-set, UserMachine,
     memView, setThread
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     forall_mem_cons, mem_filter, mem_filter_of_mem, mem_map, mem_of_contains, not_contains
-from X86User.Proofs.Threads use CanStart-free, Threads-length_set
-from std.Bool use Bool, false, false≢true, true
+from X86User.Profs.Threads use CanStart-free, Threads-length_set
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now) (slot : ℕ)
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now) (slot : ℕ)
     (unretired : retired slot ≡ false) where
   abbrev real : UserMachine interface State
   real = real_of threads memory now
@@ -139,7 +139,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
           (buffer_is_placed (reach_has_pages tied.scene) buffer
             (guarded_has_right inside.knows seeing.sound buffer guards)).0
 
-      with_pin : (loose : Bool) (buffer : Buffer) {marked : List ℕ}
+      with_pin : (lose : Bol) (buffer : Buffer) {marked : List ℕ}
           → Guards setup stay.local.task buffer
           → marked ≡ []
           → IsInside now slot purpose
@@ -147,7 +147,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
               (record pins {
                 held =
                     record (Buffer-pin buffer (Kernel.reach (linux_of setup) now.kernel)) {
-                      loose = loose;
+                      lose = lose;
                     }
                     ∷ pins.held;
                 contested = marked;
@@ -177,7 +177,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
 
       -- The thread buffers some stores to the buffer that it is filling.
       by_storing :
-          (area : ℕ → Bool) (new : Buffered) (after : Memory ℕ) (seen : Patch) (written : List ℕ)
+          (area : ℕ → Bol) (new : Buffered) (after : Memory ℕ) (seen : Patch) (written : List ℕ)
           (rest : M UserRegs)
           → sleeps_on stay.local.task ≡ none
           → StoresIn stay.local.task area
@@ -201,7 +201,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
               knows = record {
                 seat = inside.knows.seat;
                 task = inside.knows.task;
-                mood = inside.knows.mood;
+                mod = inside.knows.mod;
                 reserved = inside.knows.reserved;
                 drained = λ never. absurd (false≢true never);
                 seen = view;
@@ -294,7 +294,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
         its_area : StoreArea (pages_in now) stay pins (Buffer-forStore start bytes)
         its_area = store_area _ inside.has_pins is_filled follows.1
 
-        by_whole_store : (after : Memory ℕ) (written : List ℕ) {area : ℕ → Bool}
+        by_whole_store : (after : Memory ℕ) (written : List ℕ) {area : ℕ → Bol}
             → ((address : ℕ) → area address ≡ true → its_area.area address ≡ true)
             → HasStored
                 (scene_has_pages tied.scene).are_valid
@@ -348,7 +348,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
 
       by_spawning :
           (told : ℕ → Notice) (admit : ℕ → State → Option State) (child : UserRegs)
-          (hold : Option (State → Bool)) (next : Bool → M UserRegs) (new : ℕ) (kernel : State)
+          (hold : Option (State → Bol)) (next : Bol → M UserRegs) (new : ℕ) (kernel : State)
           → CanStart real admit new kernel
           → Rest (ask (KernelReq.spawn told admit child hold) next) stay
           → Outcome slot now retired
@@ -586,7 +586,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
 
     abbrev input : Bytes → Buffer → List Byte
     input junk buffer = UserMachine-input real slot junk [
-      record { buffer = buffer; loc = UserMachine.loc (linux_of setup) real buffer; loose = true },
+      record { buffer = buffer; loc = UserMachine.loc (linux_of setup) real buffer; lose = true },
     ]
 
     has_no_junk :
@@ -595,7 +595,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
         → Guards setup stay.local.task buffer
         → buffer.kind ≡ AccessKind.read
         → input junk buffer ≡ bytes_seen buffer
-    unfolding UserMachine-input Pin-isLooseInput
+    unfolding UserMachine-input Pin-isLoseInput
     has_no_junk inside junk buffer guards reads =
         let theirs = UserMachine-pinnedForWrite (setThread real slot Thread.absent) in
         let test = λ (x : ℕ × Byte). List.contains theirs x.0 in
@@ -630,7 +630,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
                 (next found)))
             (with_event now.events event)
     unfolding setThread KernelReq-pinnedAfter UserMachine.reach Buffer-pin
-    by_answer inside (KernelAnswer.choose {a} allowed) next follows _ =
+    by_answer inside (KernelAnswer.chose {a} allowed) next follows _ =
         by_staying inside (next a) (follows a allowed)
     by_answer inside (KernelAnswer.getModify {f}) next follows _ =
         by_then inside (f now.kernel) tied.subscribed (next now.kernel) follows
@@ -651,7 +651,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
     by_answer inside (KernelAnswer.pin {buffer}) next follows _ =
         by_staying (with_pin inside false buffer follows.0 inside.has_pins.uncontested) (next tt)
           follows.1
-    by_answer inside (KernelAnswer.pinLoose {buffer} junk) next follows _ =
+    by_answer inside (KernelAnswer.pinLose {buffer} junk) next follows _ =
         by_then
           (with_pin inside true buffer follows.0 (ap (List.filter _) inside.has_pins.uncontested))
           now.kernel tied.subscribed (next (input junk buffer))
@@ -709,7 +709,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
             knows = record {
               seat = inside.knows.seat;
               task = inside.knows.task;
-              mood = inside.knows.mood;
+              mod = inside.knows.mod;
               reserved = inside.knows.reserved;
               drained = λ _.
                   is_drained (scene_has_pages tied.scene).are_valid tied.matches slot stay.local.id

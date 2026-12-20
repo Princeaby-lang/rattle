@@ -3,20 +3,20 @@
 
 -- Bounds on straight-line code, each computed from those of the operands.
 from Prim.Native.Nat use ℕ, ◌-◌ as ◌-ℕ◌, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Polynomials use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Polynomials use
     eval-polynomial, is_within, largest, ltb→<, polynomial, within
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Grid use short
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Operations use
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Grid use short
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Operations use
     Is, Rounds, apart, both_pass, compared, fused, is_number, least, lost, nearest, number, passes,
     product, rat_size, result
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner
 use Rattle.core.specs.Numbers.Elementary.Faithful.Model as It
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, Format, binary32, binary64, canonicalize, fits, of_bits, prec
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, total
-from RattleFloats.Proofs.RoundRat use fl-nat
-from RattleFloats.Proofs.Rounding use fl_error_in_binade
-from RattleFloats.Proofs.Weights use le-up
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono, rat_reflects, total
+from RattleFloats.Profs.RoundRat use fl-nat
+from RattleFloats.Profs.Rounding use fl_error_in_binade
+from RattleFloats.Profs.Weights use le-up
 from RattleFloats.Rounds use real
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
@@ -33,7 +33,7 @@ from reals.Rational.Rat use
 from reals.Rational.RatLaws use ≤→leb
 from reals.Solver.Poly use con, var, ⊖, ◌⊕◌, ◌⊗◌
 from reals.Solver.Ring use eval
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, subst₂, ◌∙◌
@@ -43,7 +43,7 @@ pub record Ball : Type 0 where
   pub middle : ℚ
   pub radius : ℚ
   pub error : ℚ
-  pub is_finite : Bool
+  pub is_finite : Bol
 
 abbrev pub ball : (middle radius error : ℚ) → Ball
 ball middle radius error = record {
@@ -92,7 +92,7 @@ losing more a = record {
 abbrev place : Format → ℚ → ℕ
 place f most = F.size (Q.whole_part (most *ℚ nat (2 ^ F.low f))) -ℕ prec f
 
--- The most that rounding a number of this size loses. The test spares a proof that the place is right.
+-- The most that rounding a number of this size loses. The test spares a prof that the place is right.
 abbrev half_spacing : Format → ℚ → ℚ
 half_spacing f most =
     let j = place f most in
@@ -200,7 +200,7 @@ half_spacing_lem : (f : Format) (q most : ℚ)
     → rat {R = ℝ} (fl f q) - rat q ≤± rat (half_spacing f most)
 half_spacing_lem f q most small = go (place f most) _ (ltb→< _ _)
   where
-    go : (j : ℕ) (test : Bool)
+    go : (j : ℕ) (test : Bol)
         → (T test → most <ℚ nat (2 ^ prec f) *ℚ step f j)
         → rat {R = ℝ} (fl f q) - rat q ≤± rat (cond test (1 // 2 *ℚ step f j) most)
     go j true below = apart _ _ _ (
@@ -273,7 +273,7 @@ mod _ {f : Format} {w u v : ℝ} {x y : Float} {A B : Ball} (X : Tracks f w x u 
         (_, fused a b c, added (times A B) C (multiplied A B X.weight first second) third);
   }
 
-abbrev pub is_small : Ball → Bool
+abbrev pub is_small : Ball → Bol
 is_small b = b.is_finite && Q.leb (reach b) (nat 2)
 
 pub small : {f : Format} {v : ℝ} {x : Float} {b : Ball}
@@ -314,7 +314,7 @@ misfit_lem first factor second low high order x y (inside, same) =
             (Rat.lin tt (reify atom) unfold follows in tt)))
         x inside)
   where
-    both : (a b : Bool) → T a → T b → T (a && b)
+    both : (a b : Bol) → T a → T b → T (a && b)
     both true _ _ second = second
     both false _ never _ = never
 
@@ -376,11 +376,11 @@ curve binary64 X = by_pairs X
 -- ---- Pieces
 
 -- The test passes on each piece that the cuts make of an interval.
-abbrev pub on_pieces : (test : (low high : ℚ) → Bool) (low : ℚ) (cuts : List ℚ) (high : ℚ) → Bool
+abbrev pub on_pieces : (test : (low high : ℚ) → Bol) (low : ℚ) (cuts : List ℚ) (high : ℚ) → Bol
 on_pieces test low [] high = test low high
 on_pieces test low (cut ∷ later) high = test low cut && on_pieces test cut later high
 
-pub piece : (test : ℚ → ℚ → Bool) (low : ℚ) (cuts : List ℚ) (high : ℚ)
+pub piece : (test : ℚ → ℚ → Bol) (low : ℚ) (cuts : List ℚ) (high : ℚ)
     → T (on_pieces test low cuts high)
     → (q : ℚ) → In (rat {R = ℝ} low) (rat high) (rat q)
     → (a : ℚ) × (b : ℚ) × T (test a b) × In (rat {R = ℝ} a) (rat b) (rat q)

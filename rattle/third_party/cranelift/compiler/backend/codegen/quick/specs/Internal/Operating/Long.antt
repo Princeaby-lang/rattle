@@ -16,8 +16,8 @@ from Rattle.x64.specs.Packed use whole_val
 from Rattle.x64.specs.Shuffles use broadcast_val, signs_val
 from RattleTables.Table use IsIn
 from X86.Syntax.Operand use Length
-from native.Bool use eqb
-from std.Bool use Bool, cond, not, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -38,14 +38,14 @@ moved operator width amount x = long (by_constant operator width amount x)
 abbrev pub flip : ℕ → ℕ
 flip x = on 16 8 x (spread 8 (2 ^ 64 - 1))
 
-abbrev pub in_order : (is_signed is_strict : Bool) (width high low : ℕ) → ℕ
+abbrev pub in_order : (is_signed is_strict : Bol) (width high low : ℕ) → ℕ
 in_order is_signed is_strict width high low =
     cond is_signed (cond is_strict (on 4 width high low) (flip (on 4 width low high))) (
       cond is_strict (flip (on 3 width (on 8 width high low) low))
         (on 3 width (on 8 width high low) high))
 
 -- Unsigned words are in the order of the signed ones that have the other top bit.
-abbrev pub any_order : (is_signed is_strict : Bool) (width high low : ℕ) → ℕ
+abbrev pub any_order : (is_signed is_strict : Bol) (width high low : ℕ) → ℕ
 any_order is_signed is_strict width high low =
     let top = spread 8 (2 ^ 63) in
     cond (is_signed || not (eqb width 8)) (in_order is_signed is_strict width high low)

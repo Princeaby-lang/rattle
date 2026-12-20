@@ -28,20 +28,20 @@ from Rattle.x64.specs.Floats use fused_lanes
 from Rattle.x64.specs.Packed use whole_val
 from Rattle.x64.specs.Shuffles use broadcast_val
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Floats use convert, from_int
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from X86.Syntax.Operand use Length
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- The step of these only stores what `computed` gives.
-abbrev pub only_computes : Kind → Bool
+abbrev pub only_computes : Kind → Bol
 only_computes Kind.Incoming = false
 only_computes Kind.Load = false
 only_computes Kind.Atomic = false
@@ -53,7 +53,7 @@ turned : (flag : Option ℕ) (a b : Option Word)
 turned none _ _ = refl
 turned (some n) a b = swaps (eqb n 0)
   where
-    swaps : (test : Bool) → cond (not test) a b ≡ cond test b a
+    swaps : (test : Bol) → cond (not test) a b ≡ cond test b a
     swaps true = refl
     swaps false = refl
 
@@ -162,7 +162,7 @@ mod _ (program : Program) (placement : Placement) (now : State) (symbol : ℕ �
 
   pub compare_result :
       op.kind ≡ Kind.Compare
-      → result ≡ (test program placement now op >>= λ holds. some (plain (of_bool holds)))
+      → result ≡ (test program placement now op >>= λ holds. some (plain (of_bol holds)))
   compare_result kind = rw kind
 
   pub float_binary_result :
@@ -236,7 +236,7 @@ mod _ (program : Program) (placement : Placement) (now : State) (symbol : ℕ �
       op.kind ≡ Kind.Carry
       → result ≡ (
           number_at 8 op.a >>= λ word. number_at 8 op.b >>= λ left.
-          number_at 8 op.c >>= λ right. some (plain ((word + of_bool (ltb left right)) % 2 ^ 64)))
+          number_at 8 op.c >>= λ right. some (plain ((word + of_bol (ltb left right)) % 2 ^ 64)))
   carry_result kind = rw kind
 
   pub to_float_result :
@@ -422,15 +422,15 @@ mod _ (program : Program) (placement : Placement) (now : State) (symbol : ℕ �
   pub label_step : op.kind ≡ Kind.Label → own_step ≡ some (to further)
   label_step kind = rw kind
 
-  pub loop_step :
-      op.kind ≡ Kind.Loop
+  pub lop_step :
+      op.kind ≡ Kind.Lop
       → own_step ≡ some (to (record further {
         values = λ index. cond (ltb index now.position) (now.values index) none;
       }))
-  loop_step kind = rw kind
+  lop_step kind = rw kind
 
-  pub end_loop_step : op.kind ≡ Kind.EndLoop → own_step ≡ some (to further)
-  end_loop_step kind = rw kind
+  pub end_lop_step : op.kind ≡ Kind.EndLop → own_step ≡ some (to further)
+  end_lop_step kind = rw kind
 
   pub jump_step : op.kind ≡ Kind.Jump → own_step ≡ jumping program placement now op.c
   jump_step kind = rw kind

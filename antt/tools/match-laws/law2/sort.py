@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# sort.py OUT LABEL [show] : LAW 2's SCORE for one way of running antt (LABEL: what run.py wrote in OUT/v and OUT/e). Writes OUT/score-LABEL.txt (printed too) and OUT/fails-LABEL.tsv (a row a failure).
+# sort.py OUT LABEL [show] : LAW 2's SCORE for one way of running antt (LABEL: what run.py wrote in OUT/v and OUT/e). Writes OUT/score-LABEL.txt (printed to) and OUT/fails-LABEL.tsv (a row a failure).
 # For every family whose BASE is admitted, and every instance whose witness of σ is admitted (else VOID):
 #   VERDICT  is the instance admitted?                                     (set v)
 #   TERM     'the instance ≡ the base at σ' by rfl0 at open arguments      (set e; asked only where both are admitted there and both controls pass, else NOT ASKED, by reason)

@@ -22,20 +22,20 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Function
 from RattleLanguage.Types use Concrete, Declarations, array_of, scalar, simd_of
 from RattleSpecializer.Meaning use IsCodeOf
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
 -- A vector, or an array that may be read as one.
-abbrev pub has_lanes : Concrete → Bool
+abbrev pub has_lanes : Concrete → Bol
 has_lanes (simd_of _ _) = true
 has_lanes (array_of _ count) = leb 16 count
 has_lanes _ = false
 
 -- `wide` says whether the function works on vectors.
-abbrev pub form_of : (wide : Bool) → Concrete → (size : ℕ) → Form
-form_of _ (scalar Mir.bool) _ = Form.Bool
+abbrev pub form_of : (wide : Bol) → Concrete → (size : ℕ) → Form
+form_of _ (scalar Mir.bol) _ = Form.Bol
 form_of _ (scalar (Mir.int Mir.i8)) _ = Form.Signed
 form_of _ (scalar (Mir.int Mir.i16)) _ = Form.Signed
 form_of _ (scalar (Mir.int Mir.i32)) _ = Form.Signed
@@ -54,7 +54,7 @@ form_of wide own size =
 pub record IsFormOf (declarations : Declarations) (own : Concrete) (it : Words-Type) : Type 0 where
   pub size : it.size ≡ type_size declarations own
   pub is_small : it.size ≤ MAX_FIXED_VALUE_BYTES
-  pub wide : Bool
+  pub wide : Bol
   pub form : it.form ≡ form_of wide own it.size
   pub fits : (it.form ≡ Form.Words) ⊎ (it.form ≡ Form.Memory) ⊎ (it.size ≤ 8)
 

@@ -11,7 +11,7 @@ from RattleAssertions.Shares use whole
 from RattleAssertions.Views use no_accesses, ⊆_trans, ◌⊆◌
 from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use
@@ -32,11 +32,11 @@ from RattleSep.State.Log {𝓁} use accessed
 from RattleSep.State.Messages {𝓁} use Position
 from RattleSep.State.Spans {𝓁} use by_address
 from RattleSep.State.Word {𝓁} use block_provenance, word_loads, word_location, word_open, word_read
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc', first, forget, itself, join_⊆, mono, ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, exact, finish, from, have, held, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use located
 from RattleTriples.Memory {𝓁} use Machine, fenced, word_at
@@ -45,7 +45,7 @@ from RattleTriples.State.Bytes {𝓁} use contents_of
 from RattleTriples.State.Messages use latest_of
 pub from RattleTriples.State.Messages use number_in
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     update [ "state" ] [ "state", "past" ] (take_snapshot _ _)
     finish [ "state", "blocks", "past" ] (
         assoc' _ _ _
-        ⨾ mono itself (choosing _ (after_fence me h) (give (⊆_left (h.views me) h.fenced))))
+        ⨾ mono itself (chosing _ (after_fence me h) (give (⊆_left (h.views me) h.fenced))))
 
   pub heap_fenced : (memory : Memory) (h : History) (me : ThreadId) (U : View)
       → heap_state memory (after_fence me h) ∗ fenced U
@@ -155,9 +155,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   heap_nothing_fenced memory h = by do
     begin [ "state", "blocks" ]
     update [ "state" ] [ "state", "past" ] (take_snapshot _ _)
-    finish [ "state", "blocks", "past" ] (assoc' _ _ _ ⨾ mono itself (choosing _ h (give ⊆_least)))
+    finish [ "state", "blocks", "past" ] (assoc' _ _ _ ⨾ mono itself (chosing _ h (give ⊆_least)))
 
-  pub heap_catches_up : (memory : Memory) (h : History) (me : ThreadId) (wanted : Bool)
+  pub heap_catches_up : (memory : Memory) (h : History) (me : ThreadId) (wanted : Bol)
       → heap_state memory h
         ⊢ heap_state memory (RattleMachine.History.learn me (view_if wanted h.fenced) h)
   unfolding heap_state
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           λ p k e. let a = p.fenced k in grind only (a, e))
         itself
 
-  pub heap_publishes : (memory : Memory) (h : History) (me : ThreadId) (wanted : Bool)
+  pub heap_publishes : (memory : Memory) (h : History) (me : ThreadId) (wanted : Bol)
       → let V = view_if wanted (h.views me) in
         Update emp (heap_state memory h) (heap_state memory (publish V h) ∗ fenced V)
   unfolding heap_state fenced
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           })
     update [ "state" ] [ "state", "past" ] (take_snapshot _ _)
     finish [ "state", "blocks", "past" ]
-        (assoc' _ _ _ ⨾ mono itself (choosing _ (publish V h) (give (⊆_left V h.fenced))))
+        (assoc' _ _ _ ⨾ mono itself (chosing _ (publish V h) (give (⊆_left V h.fenced))))
 
   mod _ ⦃D : Declarations⦄ {A : Type 0} (result : (held : ℕ) → History → A) (me : ThreadId)
       (p : Pointer) (age : ℕ) (w : World) (start U : View) (messages : List Message) where
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                   (word_read (contents_of w.memory) me z)
               finish [ "state", "blocks", "word" ] (
                   assoc' _ _ _
-                  ⨾ choosing _ (how, refl) itself
+                  ⨾ chosing _ (how, refl) itself
                   ⨾ along wait_step (
                       sym (
                         begun

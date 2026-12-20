@@ -51,7 +51,7 @@ use X86.Syntax.General.Sign.{signed, unsigned}
 use X86.Syntax.Operand.{Encoding, FloatSource, Length, Rounding, Unary}
 use X86.Syntax.Simd.{
   Conversion, Elements, Format16, Format8, Fraction, IeeePrecision, Precision, SimdConvert,
-  SsePrecision, TooLarge,
+  SsePrecision, ToLarge,
 }
 use X86.Syntax.Simd.Elements.{broadcast, even, odd}
 use X86.Syntax.Simd.Format16.{bfloat16, half}
@@ -60,7 +60,7 @@ use X86.Syntax.Simd.Fraction.{rounded, truncated}
 use X86.Syntax.Simd.IeeePrecision.{double, half, single}
 use X86.Syntax.Simd.Precision.{bfloat16, half, single}
 use X86.Syntax.Simd.SsePrecision.{double, single}
-use X86.Syntax.Simd.TooLarge.{largest, notFinite}
+use X86.Syntax.Simd.ToLarge.{largest, notFinite}
 
 unfoldable pub floatRoundingTo : IeeePrecision → IeeePrecision → Rounding → Operands
 floatRoundingTo half _ = sae
@@ -281,15 +281,15 @@ loadSingles x bfloat16 odd = vector pF2 0x0F38B0 [ vex [ avxNeConvert ] w0 ] x  
 loadSingles x bfloat16 broadcast =  -- VBCSTNEBF162PS
     vector pF3 0x0F38B1 [ vex [ avxNeConvert ] w0 ] x
 
-unfoldable pub fp8Code : Format8 → TooLarge → Nat
+unfoldable pub fp8Code : Format8 → ToLarge → Nat
 fp8Code bf8 notFinite = 0x0F3874  -- VCVTPH2BF8 VCVT2PH2BF8 VCVTBIASPH2BF8
 fp8Code bf8 largest = 0x0574  -- VCVTPH2BF8S VCVT2PH2BF8S VCVTBIASPH2BF8S
 fp8Code hf8 notFinite = 0x0518  -- VCVTPH2HF8 VCVT2PH2HF8 VCVTBIASPH2HF8
 fp8Code hf8 largest = 0x051B  -- VCVTPH2HF8S VCVT2PH2HF8S VCVTBIASPH2HF8S
 
 unfoldable pub toFp8 :
-    (p : MandatoryPrefix) (format : Format8) (tooLarge : TooLarge) → List Operands → List Form
-toFp8 p format tooLarge = vector p (fp8Code format tooLarge) [ evexWhen avx10Aux w0 (full 2) ]
+    (p : MandatoryPrefix) (format : Format8) (toLarge : ToLarge) → List Operands → List Form
+toFp8 p format toLarge = vector p (fp8Code format toLarge) [ evexWhen avx10Aux w0 (full 2) ]
 
 unfoldable pub toHalves : (x : List Operands) → List Form
 toHalves x = vector p66 0x0F3A1D [ vex [ f16c ] w0, evex [] w0 halfMem ] x
@@ -334,12 +334,12 @@ simdConvertForms (SimdConvert.vcvtne2ps2bf16 x) =
     vector pF2 0x0F3872 [ evex [ avx512bf16 ] w0 (full 4) ] [ packed vecSource x ]
 simdConvertForms (SimdConvert.vcvt2ps2phx x) =
     vector p66 0x0F3867 [ evexWhen avx10Aux w0 (full 4) ] [ packed (floatSource er) x ]
-simdConvertForms (SimdConvert.halfToFp8 format tooLarge x) =
-    toFp8 pF3 format tooLarge [ unary vecSource x ]
-simdConvertForms (SimdConvert.halfPairToFp8 format tooLarge x) =
-    toFp8 pF2 format tooLarge [ packed vecSource x ]
-simdConvertForms (SimdConvert.biasedToFp8 format tooLarge x) =
-    toFp8 np format tooLarge [ packed vecSource x ]
+simdConvertForms (SimdConvert.halfToFp8 format toLarge x) =
+    toFp8 pF3 format toLarge [ unary vecSource x ]
+simdConvertForms (SimdConvert.halfPairToFp8 format toLarge x) =
+    toFp8 pF2 format toLarge [ packed vecSource x ]
+simdConvertForms (SimdConvert.biasedToFp8 format toLarge x) =
+    toFp8 np format toLarge [ packed vecSource x ]
 simdConvertForms (SimdConvert.vcvthf82ph x) =
     vector pF2 0x051E [ evexWhen avx10Aux w0 halfMem ] [ unary vecMem x ]
 simdConvertForms (SimdConvert.loadSingles format elements l dst src) =

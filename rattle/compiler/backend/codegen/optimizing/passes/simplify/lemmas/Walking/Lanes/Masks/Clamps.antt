@@ -27,34 +27,34 @@ from Rattle.simplify.specs.Walk.Told.Clamps use
     Beside, BlendOf, Blended, Complement, IsEnd, Made, MadeAt, Offered, XorOf
 from Rattle.simplify.specs.Walk.Told.Units use Defined, IsWord, SameIf, SameWord, top_bit
 from Rattle.simplify.types use
-    walk-lanes-Line as Line, walk-lanes-choosing-clamped-Blend as Blend, walk-state-Walk as Walk
+    walk-lanes-Line as Line, walk-lanes-chosing-clamped-Blend as Blend, walk-state-Walk as Walk
 from Rattle.wide_run.specs.Run use Floats
 from RattleIntegers.Integer use negsuc
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb
-from RattleLemmas.Proofs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Tests use Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb
+from RattleLemmas.Profs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Widths use Width as W, bits, sign_place, to_ℤ, w64
 from RattleLemmas.Words use sign_bit, truncate
 from native.Bits use bit_xor-lt-two-pow, bit_xor_comm, two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-either_lt : (t : Bool) (x y n : ℕ) → x < n → y < n → cond t x y < n
+either_lt : (t : Bol) (x y n : ℕ) → x < n → y < n → cond t x y < n
 either_lt true x y n h k = h
 either_lt false x y n h k = k
 
-pub choose_lane : (φ : Floats) (c : Cond) (w : Width) (a b i : ℕ)
+pub chose_lane : (φ : Floats) (c : Cond) (w : Width) (a b i : ℕ)
     → i < per w
-    → lane w (result φ (LaneOp.Choose c) w a b) i
+    → lane w (result φ (LaneOp.Chose c) w a b) i
       ≡ cond (compare c (width w) (lane w a i) (lane w b i)) (lane w a i) (lane w b i)
 unfolding on_lanes
-choose_lane φ c w a b i h =
+chose_lane φ c w a b i h =
     word_lanewise w (λ x y. cond (compare c (width w) x y) x y) a b i h
     ∙ mod-eq_of_lt (
         either_lt (compare c (width w) (lane w a i) (lane w b i)) _ _ _ (lane-lt w a i)
@@ -124,23 +124,23 @@ sum_to_top_back w x y hx hy =
 
 pub add_least : (φ : Floats) (u : Width) (a y n : ℕ)
     → n ≡ 2 ^ 64 - 1 - truncate w64 a
-    → result φ (LaneOp.Each BinOp.Add) u a (result φ (LaneOp.Choose Cond.Ult) u y n)
+    → result φ (LaneOp.Each BinOp.Add) u a (result φ (LaneOp.Chose Cond.Ult) u y n)
       ≡ result φ (LaneOp.Vector VectorOp.AddClamped) u a y
 unfolding compare
 add_least φ u a y n is = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
-    lane-Each φ BinOp.Add u a (result φ (LaneOp.Choose Cond.Ult) u y n) i h
-    ∙ rw (choose_lane φ Cond.Ult u y n i h, lane_flipped u a n i is h)
+    lane-Each φ BinOp.Add u a (result φ (LaneOp.Chose Cond.Ult) u y n) i h
+    ∙ rw (chose_lane φ Cond.Ult u y n i h, lane_flipped u a n i is h)
         (sum_to_top (width u) (lane u a i) (lane u y i) (lane-lt u a i) (lane-lt u y i))
     ∙ sym (lane-AddClamped φ u a y i h)
 
 pub add_least_back : (φ : Floats) (u : Width) (a y n : ℕ)
     → n ≡ 2 ^ 64 - 1 - truncate w64 a
-    → result φ (LaneOp.Each BinOp.Add) u a (result φ (LaneOp.Choose Cond.Ult) u n y)
+    → result φ (LaneOp.Each BinOp.Add) u a (result φ (LaneOp.Chose Cond.Ult) u n y)
       ≡ result φ (LaneOp.Vector VectorOp.AddClamped) u a y
 unfolding compare
 add_least_back φ u a y n is = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
-    lane-Each φ BinOp.Add u a (result φ (LaneOp.Choose Cond.Ult) u n y) i h
-    ∙ rw (choose_lane φ Cond.Ult u n y i h, lane_flipped u a n i is h)
+    lane-Each φ BinOp.Add u a (result φ (LaneOp.Chose Cond.Ult) u n y) i h
+    ∙ rw (chose_lane φ Cond.Ult u n y i h, lane_flipped u a n i is h)
         (sum_to_top_back (width u) (lane u a i) (lane u y i) (lane-lt u a i) (lane-lt u y i))
     ∙ sym (lane-AddClamped φ u a y i h)
 
@@ -175,22 +175,22 @@ most_less_back w x y hx hy = elim (dec_lt x y) [
 ]
 
 pub sub_most : (φ : Floats) (u : Width) (a b : ℕ)
-    → result φ (LaneOp.Each BinOp.Sub) u (result φ (LaneOp.Choose Cond.Ugt) u a b) b
+    → result φ (LaneOp.Each BinOp.Sub) u (result φ (LaneOp.Chose Cond.Ugt) u a b) b
       ≡ result φ (LaneOp.Vector VectorOp.SubClamped) u a b
 unfolding compare
 sub_most φ u a b = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
-    lane-Each φ BinOp.Sub u (result φ (LaneOp.Choose Cond.Ugt) u a b) b i h
-    ∙ rw (choose_lane φ Cond.Ugt u a b i h)
+    lane-Each φ BinOp.Sub u (result φ (LaneOp.Chose Cond.Ugt) u a b) b i h
+    ∙ rw (chose_lane φ Cond.Ugt u a b i h)
         (most_less (width u) (lane u a i) (lane u b i) (lane-lt u a i) (lane-lt u b i))
     ∙ sym (lane-SubClamped φ u a b i h)
 
 pub sub_most_back : (φ : Floats) (u : Width) (a b : ℕ)
-    → result φ (LaneOp.Each BinOp.Sub) u (result φ (LaneOp.Choose Cond.Ugt) u b a) b
+    → result φ (LaneOp.Each BinOp.Sub) u (result φ (LaneOp.Chose Cond.Ugt) u b a) b
       ≡ result φ (LaneOp.Vector VectorOp.SubClamped) u a b
 unfolding compare
 sub_most_back φ u a b = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
-    lane-Each φ BinOp.Sub u (result φ (LaneOp.Choose Cond.Ugt) u b a) b i h
-    ∙ rw (choose_lane φ Cond.Ugt u b a i h)
+    lane-Each φ BinOp.Sub u (result φ (LaneOp.Chose Cond.Ugt) u b a) b i h
+    ∙ rw (chose_lane φ Cond.Ugt u b a i h)
         (most_less_back (width u) (lane u a i) (lane u b i) (lane-lt u a i) (lane-lt u b i))
     ∙ sym (lane-SubClamped φ u a b i h)
 
@@ -201,7 +201,7 @@ negated_zero w =
     let some_bits = two-pow-pos (bits w) in
     rw (gap (2 ^ bits w) 0 0 omega some_bits) (mod-eq_of_lt some_bits)
 
-cond_same : (t : Bool) (x : ℕ) → cond t x x ≡ x
+cond_same : (t : Bol) (x : ℕ) → cond t x x ≡ x
 cond_same true x = refl
 cond_same false x = refl
 
@@ -254,14 +254,14 @@ magnitude_lane w x h =
           ]
     ]
 
-pub choose_negated : (φ : Floats) (u : Width) (a m : ℕ)
+pub chose_negated : (φ : Floats) (u : Width) (a m : ℕ)
     → m ≡ result φ (LaneOp.Each BinOp.Sub) u 0 a
-    → result φ (LaneOp.Choose Cond.Sgt) u m a ≡ result φ (LaneOp.Vector VectorOp.Magnitude) u a a
-choose_negated φ u a m is = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
+    → result φ (LaneOp.Chose Cond.Sgt) u m a ≡ result φ (LaneOp.Vector VectorOp.Magnitude) u a a
+chose_negated φ u a m is = lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
     let x = lane u a i in
     let n : lane u m i ≡ truncate (width u) (bin BinOp.Sub (width u) 0 x) =
       rw is (lane-Each φ BinOp.Sub u 0 a i h ∙ rw (lane-zero u i) refl) in
-    choose_lane φ Cond.Sgt u m a i h
+    chose_lane φ Cond.Sgt u m a i h
     ∙ rw n (magnitude_lane (width u) x (lane-lt u a i))
     ∙ sym (lane-Magnitude φ u a a i h)
 
@@ -357,7 +357,7 @@ xor_of w x a b l made (inr e) fs sc told pre area ρ ρ' ε m under =
 pub sum_right : (w : Walk) (l least : Line)
     → l.op ≡ LaneOp.Each BinOp.Add
     → Live (out_of w) l.lhs
-    → MadeAt w (LaneOp.Choose Cond.Ult) l.w l.rhs (Option.some least)
+    → MadeAt w (LaneOp.Chose Cond.Ult) l.w l.rhs (Option.some least)
     → Complement w least.rhs l.lhs
     → SameWord w l
         (record { op = LaneOp.Vector VectorOp.AddClamped; w = l.w; lhs = l.lhs; rhs = least.lhs })
@@ -377,7 +377,7 @@ sum_right w l least add live made flipped = record {
 pub sum_left : (w : Walk) (l least : Line)
     → l.op ≡ LaneOp.Each BinOp.Add
     → Live (out_of w) l.lhs
-    → MadeAt w (LaneOp.Choose Cond.Ult) l.w l.rhs (Option.some least)
+    → MadeAt w (LaneOp.Chose Cond.Ult) l.w l.rhs (Option.some least)
     → Complement w least.lhs l.lhs
     → SameWord w l
         (record { op = LaneOp.Vector VectorOp.AddClamped; w = l.w; lhs = l.lhs; rhs = least.rhs })
@@ -398,7 +398,7 @@ sum_left w l least add live made flipped = record {
 pub clamped_difference : (w : Walk) (l most : Line) (a : Operand)
     → l.op ≡ LaneOp.Each BinOp.Sub
     → Live (out_of w) l.rhs
-    → MadeAt w (LaneOp.Choose Cond.Ugt) l.w l.lhs (Option.some most)
+    → MadeAt w (LaneOp.Chose Cond.Ugt) l.w l.lhs (Option.some most)
     → Beside most l.rhs (Option.some a)
     → SameWord w l
         (record { op = LaneOp.Vector VectorOp.SubClamped; w = l.w; lhs = a; rhs = l.rhs })
@@ -424,14 +424,14 @@ clamped_difference w l most a sub live made (inr second) = record {
 
 -- max(0 - a, a)
 pub magnitude_of : (w : Walk) (l negated_line : Line)
-    → l.op ≡ LaneOp.Choose Cond.Sgt
+    → l.op ≡ LaneOp.Chose Cond.Sgt
     → Live (out_of w) l.rhs
     → MadeAt w (LaneOp.Each BinOp.Sub) l.w l.lhs (Option.some negated_line)
     → IsWord w negated_line.lhs 0
     → negated_line.rhs ≡ l.rhs
     → SameWord w l
         (record { op = LaneOp.Vector VectorOp.Magnitude; w = l.w; lhs = l.rhs; rhs = l.rhs })
-magnitude_of w l n choose live made zero same = record {
+magnitude_of w l n chose live made zero same = record {
   left = live;
   right = live;
   scope = λ fs sc told pre. (pre.1, pre.1);
@@ -439,8 +439,8 @@ magnitude_of w l n choose live made zero same = record {
       let e = rw (made.1, made.0, same) at (made.2.2 fs sc told pre.0 area ρ ρ' ε m under) in
       let z = zero fs sc told (made.2.0.1 fs sc told pre.0) area ρ ρ' ε m under in
       ap some (
-        rw choose
-          (choose_negated m.space.floats l.w (operand ρ' l.rhs) (operand ρ' l.lhs) (rw z at e)));
+        rw chose
+          (chose_negated m.space.floats l.w (operand ρ' l.rhs) (operand ρ' l.lhs) (rw z at e)));
 }
 
 -- ---- a blend, and the sums that a blend by their signs holds to the signed range

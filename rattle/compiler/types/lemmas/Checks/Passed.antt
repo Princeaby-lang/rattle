@@ -1,20 +1,20 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a search has marked is a good set, so whatever is accepted had to be.
+-- What a search has marked is a god set, so whatever is accepted had to be.
 
 from Prim.Native.Nat use ℕ
 from Rattle.types.specs.Checks.Kinds use
     HasArguments, HasItsParts, IsPart, IsScope, World, family_in
 from Rattle.types.specs.Checks.Locals use AreLocals
 from Rattle.types.specs.Checks.Reachable use
-    AreGoodLocals, HasLibrary, IsGood, IsGoodItem, has_passed, or_local
+    AreGodLocals, HasLibrary, IsGod, IsGodItem, has_passed, or_local
 from Rattle.types.specs.Checks.Tested use AreTested, NamesSeen, Passes, is_marked, is_seen
 from Rattle.types.specs.Closure.Closed use IsClosed, sort_at
 from Rattle.types.specs.Closure.Mentions use id_in, parts_of
 from Rattle.types.specs.Internal.Library use MarksLibrary
 from Rattle.types.specs.Items use lang_id
-from Rattle.types.specs.Layout.Lookup use Items, item_at
+from Rattle.types.specs.Layout.Lokup use Items, item_at
 from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.specs.Lemmas.Checks.Growing.Views use world_of-nil
 from Rattle.types.specs.Lemmas.Checks.Reals use real_or_added
@@ -26,11 +26,11 @@ from Rattle.types.types use
     head-Head as Head, head-Lifetime as Lifetime, item-Generics as Generics,
     item-ItemKind as ItemKind, item-Part as Part, lang-LangItem as LangItem, table-Ty as Ty
 from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd
-from RattleLemmas.Proofs.Options use IfSome_weaken
-from RattleLemmas.Proofs.Quantifiers use All-nil
+from RattleLemmas.Profs.Options use IfSome_weaken
+from RattleLemmas.Profs.Quantifiers use All-nil
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -60,7 +60,7 @@ mod _ (world : World) where
   named_is_found _ _ (Head.Impl id) _ _ has = is_there (world id) _ has
   named_is_found _ _ _ _ _ _ = tt
 
-  names_more : (seen more : ℕ → Bool) (table : Table) (generics : Generics)
+  names_more : (seen more : ℕ → Bol) (table : Table) (generics : Generics)
       → ((id : ℕ) → IsTrue (seen id) → IsSome (world id) → IsTrue (more id))
       → IsScope world table generics
       → NamesSeen seen table
@@ -86,7 +86,7 @@ mod _ (world : World) where
       λ k default within. family_is_found item _ (parts k default within)
   families_are_found _ _ _ = All-nil λ part. IfSome (family_in part) λ id. IsSome (world id)
 
-mod _ (items : Items) (marks : List Bool) where
+mod _ (items : Items) (marks : List Bol) where
   found_has_passed : (id : ℕ)
       → IsTrue (is_marked items marks id)
       → IsSome (item_at items id)
@@ -113,9 +113,9 @@ mod _ (items : Items) (marks : List Bool) where
   names_passed local table generics =
       names_more (world_of items local) _ _ table generics (seen_has_passed local)
 
-  passes_is_good :
-      (item : Header) → Passes items marks item → IsGoodItem items (has_passed items marks) item
-  passes_is_good item passes = record {
+  passes_is_god :
+      (item : Header) → Passes items marks item → IsGodItem items (has_passed items marks) item
+  passes_is_god item passes = record {
     kinded = passes.kinded;
     follows = record {
       table =
@@ -132,18 +132,18 @@ mod _ (items : Items) (marks : List Bool) where
     };
   }
 
-  pub passed_are_good : AreTested items marks → IsGood items (has_passed items marks)
-  unfolding AreTested IsGood
-  passed_are_good tested id passed = elim (option_cases (item_at items id)) [
+  pub passed_are_god : AreTested items marks → IsGod items (has_passed items marks)
+  unfolding AreTested IsGod
+  passed_are_god tested id passed = elim (option_cases (item_at items id)) [
     | inl none ↦ absurd (grind_qf only (passed, none))
     | inr (item, found) ↦
-        rw found (passes_is_good item (tested id item found (grind_qf only passed)))
+        rw found (passes_is_god item (tested id item found (grind_qf only passed)))
   ]
 
-  pub locals_are_good : (local : List Header)
+  pub locals_are_god : (local : List Header)
       → AreLocals items marks local
-      → AreGoodLocals items (has_passed items marks) local
-  locals_are_good local are = record {
+      → AreGodLocals items (has_passed items marks) local
+  locals_are_god local are = record {
     first = are.first;
     each = are.each;
     tables = λ k default within.

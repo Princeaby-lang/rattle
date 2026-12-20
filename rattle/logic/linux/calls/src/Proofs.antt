@@ -20,10 +20,10 @@ pub from RattleLinux.Row use Row, row
 pub from RattleLinux.Rows use rows
 from RattleLinux.SystemCalls use
     Entry, allowed, by_row, exit_group, linux_calls, may_receive, may_send, meaning, report,
-    room_of, same_name
+    rom_of, same_name
 from RattleLinux.Translation use Kind, kind_of
 from RattleLinux.Vectored use Position, at_cursor, at_offset, vectored, with_flags
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -48,11 +48,11 @@ unfolding number numbers Checks.flagsBut Checks.fraction Checks.twice Checks.out
     BitVec.~~~◌
 call_table = tt
 
-abbrev pub room_in : Row → ℕ
-room_in it = room_of (it.name, it.call)
+abbrev pub rom_in : Row → ℕ
+rom_in it = rom_of (it.name, it.call)
 
 abbrev pub kinds_of : Row → List Kind
-kinds_of it = map (kind_of (room_in it)) it.params
+kinds_of it = map (kind_of (rom_in it)) it.params
 
 abbrev pub call_of : Row → SystemCall
 call_of it = by_row (it.name, it.call) it.result it.params
@@ -75,7 +75,7 @@ sendto = row "sendto" Sysno.sendto 44 Result.wide [ Param.int, Param.inCounted 2
 
 -- Whether it fills its buffers, and what follows their count.
 abbrev pub Vectored : Type 0
-Vectored = Bool × Position
+Vectored = Bol × Position
 
 abbrev pub vectored_row : Vectored → Row
 vectored_row (fills, position) =
@@ -92,15 +92,15 @@ vectored_row (fills, position) =
     row name.0 name.1 name.2 Result.wide
       (Param.int ∷ cond fills (Param.outIovec 2) (Param.inIovec 2) ∷ Param.iovcnt 1 ∷ options)
 
-abbrev pub message_row : (fills : Bool) → Row
+abbrev pub message_row : (fills : Bol) → Row
 message_row fills =
     row (cond fills "recvmsg" "sendmsg") (cond fills Sysno.recvmsg Sysno.sendmsg) (cond fills 47 46)
       Result.wide [ Param.int, Param.long, Param.int ]
 
-abbrev pub message_flags : (fills : Bool) (flags : ℕ) → Bool
+abbrev pub message_flags : (fills : Bol) (flags : ℕ) → Bol
 message_flags fills = cond fills may_receive may_send
 
-abbrev pub attribute_row : (fills : Bool) → Row
+abbrev pub attribute_row : (fills : Bol) → Row
 attribute_row true = row "getxattrat" Sysno.getxattrat 464 Result.wide [ Param.int, Param.cString,
     Param.int, Param.cString, Param.outOrCount 5 1, Param.int, Param.const 0 ]
 attribute_row false =
@@ -110,7 +110,7 @@ attribute_row false =
 -- A call that finds its buffers in memory.
 pub data Indirect : Type 0 where
   by_list : Vectored → Indirect
-  by_header by_attribute : (fills : Bool) → Indirect
+  by_header by_attribute : (fills : Bol) → Indirect
 
 abbrev pub indirect_calls : List Indirect
 indirect_calls = [ by_list (true, at_cursor), by_list (false, at_cursor), by_list (true, at_offset),
@@ -145,29 +145,29 @@ pub as_numbered :
 unfolding call_table
 as_numbered = refl
 
-abbrev look_up :
+abbrev lok_up :
     {A : Type 0} → String → (String × A → Option SystemCall) → List (String × A) → Option SystemCall
-look_up name f entries = bind (find (λ (it : String × _). same_name it.0 name) entries) f
+lok_up name f entries = bind (find (λ (it : String × _). same_name it.0 name) entries) f
 
 in_map :
     {A : Type 0} (name : String) (f : String × A → Option SystemCall) (entries : List (String × A))
-    → look_up name f entries
-      ≡ look_up name
+    → lok_up name f entries
+      ≡ lok_up name
           (λ (it : String × Option SystemCall). it.1)
           (map (λ (it : String × A). (it.0, f it)) entries)
 in_map _ _ [] = refl
 in_map name f (_ ∷ rest) = grind_qf only (in_map name f rest)
 
 as_allowed : (name : String)
-    → look_up name (λ (it : String × SystemCall). some it.1) own_calls
-      ≡ look_up name meaning allowed
+    → lok_up name (λ (it : String × SystemCall). some it.1) own_calls
+      ≡ lok_up name meaning allowed
 unfolding call_table
 as_allowed name =
     in_map name (λ (it : String × SystemCall). some it.1) own_calls
     ∙ sym (in_map name meaning allowed)
 
 first_or_later :
-    (is_first : Bool) (first : String × SystemCall) (later : Option (String × SystemCall))
+    (is_first : Bol) (first : String × SystemCall) (later : Option (String × SystemCall))
     → bind (cond is_first (some first) later) (λ it. some it.1)
       ≡ cond is_first (some first.1) (bind later λ it. some it.1)
 first_or_later true _ _ = refl

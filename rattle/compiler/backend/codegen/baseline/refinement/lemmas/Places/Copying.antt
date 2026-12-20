@@ -23,7 +23,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     CanHold, HasValue, Kept, Ready, Scope, bounds, housed_is_unlent, is_unlent, kept, local_place,
     stays_in, without
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    found_is_housed, place_has_room, place_is_inside, place_is_own, run_load_scalar,
+    found_is_housed, place_has_rom, place_is_inside, place_is_own, run_load_scalar,
     run_store_scalar
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_find_local
 from Rattle.x64_refinement.specs.Lemmas.Places.Sources use
@@ -31,13 +31,13 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Sources use
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, update
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap
 from RattleLanguage.Syntax use Local, Operand
 from RattleLanguage.Value use Value, has_nan
 from RattleMachine.Thread use Computation
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -136,7 +136,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               → t.bytes ((local_place scope local).start + i) ≡ source_bytes scope source s.bytes i)
           → At aim tree h to t)
       → At aim tree h from s
-  run_write_local code is_read exists has_room rest = assuming λ well_formed _.
+  run_write_local code is_read exists has_rom rest = assuming λ well_formed _.
       let place = local_place scope local in
       let size = value_size (the_declarations this) value in
       run_find_local at _ ready Rdi local code.first (λ same. cc only same)
@@ -150,7 +150,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               is_unreachable ready.frame well_formed a (
                 inl (
                   place_is_own ready.frame local a
-                    (lies_within place a (omega only (low, high, is_place, has_room)))))))
+                    (lies_within place a (omega only (low, high, is_place, has_rom)))))))
             (omega only
               (is_place, (place_is_inside scope local).0, ready.frame.is_scope.has_bottom))
             source code.rest is_read
@@ -164,13 +164,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     written_source ready.frame other value
                       (ap (Expressions.read (the_context this) locals) (sym is_copy) ∙ is_read)
                       (rw is_copy at code.rest) in
-                  omega only (is_place, has_room, it.is_apart local λ same. differs (sym same)))
+                  omega only (is_place, has_rom, it.is_apart local λ same. differs (sym same)))
             λ t (same_registers, changes) holds same_bytes.
               let written = with_local_written ready.frame well_formed local t.bytes λ a.
                 elim (changes a) [
                   | inl same ↦ inl same
                   | inr (inl inside) ↦
-                      inr (inr (lies_within place a (omega only (inside, is_place, has_room))))
+                      inr (inr (lies_within place a (omega only (inside, is_place, has_rom))))
                   | inr (inr is_pushed) ↦
                       inr (inl (inl (omega only (is_pushed, ready.has_rsp, (bounds this).0))))
                 ] in
@@ -208,7 +208,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       by_repr _ has_repr own =
           run_write_local own is_read can_hold.exists
             (omega only
-              (place_has_room ready.frame local value can_hold (found_is_housed own.first)).0)
+              (place_has_rom ready.frame local value can_hold (found_is_housed own.first)).0)
             λ t written holds _. rest t (
               now_set locals local value written (record {
                 can_hold = can_hold;

@@ -50,7 +50,7 @@ from X86User.Abi.Sysno use
     mremap, munmap, ppoll, prlimit64, pselect6, pwritev2, rt_sigaction, rt_sigprocmask, sched_yield,
     socket, socketpair, sysinfo
 from X86User.Correct use Start
-from X86User.Linux.Execve.Loaded use Launch, Launch-loose, Launch-valid, loadable
+from X86User.Linux.Execve.Loaded use Launch, Launch-lose, Launch-valid, loadable
 from X86User.Linux.External.Marshal use argNat
 use X86User.Linux.Host
 from X86User.Linux.Host use Host
@@ -67,8 +67,8 @@ from X86User.Machine.Kernel use Kernel
 from X86User.Machine.Properties use Defined, Reachable, Run, Run-Fair
 from X86User.Machine.UserConfig use Supports, UserConfig
 from X86User.Machine.World use World
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -84,7 +84,7 @@ abbrev pub name_in : (number : ℕ) (args : List U64) → Option String
 name_in number args = name_for number (low_halves args) (lacks_address number (map toNat args))
 
 -- No `u32` has anything in its register's upper half, which Linux ignores but a filter sees.
-abbrev pub are_clear : List Kind → (words : List ℕ) → Bool
+abbrev pub are_clear : List Kind → (words : List ℕ) → Bol
 are_clear (Kind.narrow ∷ kinds) (word ∷ words) = ltb word (2 ^ 32) && are_clear kinds words
 are_clear (_ ∷ kinds) (_ ∷ words) = are_clear kinds words
 are_clear _ _ = true
@@ -129,7 +129,7 @@ NeedsCall source it args =
 -- Only private memory, advice to use huge pages, not to or to discard pages, plain threads, private
 -- waits and wakes, SIGPIPE's action, the stack's limit and plain sockets. No wait takes a signal
 -- mask and no call gives one, since the trace wouldn't show it.
-abbrev pub is_usual_use : Sysno → (args : List U64) → Bool
+abbrev pub is_usual_use : Sysno → (args : List U64) → Bol
 is_usual_use mmap args = eqb (argNat args 2) 3 && are_map_flags (argNat args 3)
 is_usual_use mremap args = eqb (argNat args 3) 1
 is_usual_use madvise args = is_page_advice (argNat args 2) || eqb (argNat args 2) MADV_DONTNEED
@@ -159,7 +159,7 @@ pub record IsHost (source : Source) (host : Host) (launch : Launch) : Type 0 whe
   pub lets_sigpipe_in : sigismember launch.blocked SIGPIPE ≡ false
   -- Any real launch can be described so. It turns off the model's optional rules and lets EPERM
   -- refuse a call, which only allows more replies.
-  pub is_loose : Launch-loose launch ≡ true
+  pub is_lose : Launch-lose launch ≡ true
   pub is_unfiltered : (call : Sysno) (args : List U64)
       → NeedsCall source call args
       → is_usual_use call args ≡ true
@@ -170,7 +170,7 @@ pub record IsHost (source : Source) (host : Host) (launch : Launch) : Type 0 whe
       → MayReach source (system_call "clock_gettime" operands)
       → ListsClock vdso
 
-abbrev pub is_at_most_sigpipe : (signal : Option ℕ) → Bool
+abbrev pub is_at_most_sigpipe : (signal : Option ℕ) → Bol
 is_at_most_sigpipe (some signal) = eqb signal SIGPIPE
 is_at_most_sigpipe none = true
 
@@ -178,7 +178,7 @@ abbrev pub MayReply : (request : Request) → Request-Reply request → Type 0
 MayReply (syscall _ _ _) answer = is_at_most_sigpipe answer.signal ≡ true
 MayReply _ _ = Unit
 
-abbrev pub will_reply : HangingCalls → Request → Bool
+abbrev pub will_reply : HangingCalls → Request → Bol
 will_reply may_hang (syscall number args _) =
     let it = request_of number args in
     sizes_stack number args || not (may_hang it.name it.arguments)
@@ -187,9 +187,9 @@ will_reply _ _ = true
 pub record Subscription : Type 0 where
   pub signals : U64  -- blocked before the process started a thread, so every thread inherits that
   pub muted : U64  -- blocked or ignored at the start
-  pub has_thread_id : Bool  -- the world has given it one, for a thread that it is starting
-  pub has_threads : Bool
-  pub has_blocked_late : Bool  -- after it started a thread
+  pub has_thread_id : Bol  -- the world has given it one, for a thread that it is starting
+  pub has_threads : Bol
+  pub has_blocked_late : Bol  -- after it started a thread
   pub kills : List (U64 × ℕ)  -- the process and number of each fatal signal that was sent
 
 -- Of those that are blocked at the start, only the ones that `may_block` allows count.
@@ -205,23 +205,23 @@ subscription_at launch = record {
 
 -- By default these kill and dump no core, and no fault raises one: SIGHUP, SIGINT, SIGUSR1,
 -- SIGUSR2, SIGALRM, SIGTERM, SIGSTKFLT, SIGVTALRM, SIGPROF, SIGIO, SIGPWR and the real-time ones.
-abbrev pub terminates : (signal : ℕ) → Bool
+abbrev pub terminates : (signal : ℕ) → Bol
 terminates signal =
     any (eqb signal) [ 1, 2, 10, 12, 14, 15, 16, 26, 27, 29, 30 ] || leb SIGRTMIN signal
 
 -- By default these dump core, and no fault raises one either.
-abbrev pub dumps_core : (signal : ℕ) → Bool
+abbrev pub dumps_core : (signal : ℕ) → Bol
 dumps_core signal = any (eqb signal) [ SIGQUIT, SIGABRT, SIGXCPU, SIGXFSZ ]
 
 -- Process 1 ignores all but SIGKILL.
-abbrev pub is_fatal : Subscription → (pid : U64) (signal : ℕ) → Bool
+abbrev pub is_fatal : Subscription → (pid : U64) (signal : ℕ) → Bol
 is_fatal it pid signal =
     eqb signal SIGKILL
     || (terminates signal || dumps_core signal && not it.has_thread_id)
       && not (sigismember it.signals signal || sigismember it.muted signal)
       && not (pid == 1 # 64 || it.has_blocked_late)
 
-abbrev pub may_dump : Subscription → Bool
+abbrev pub may_dump : Subscription → Bol
 may_dump it = any (λ (kill : U64 × ℕ). dumps_core kill.1) it.kills
 
 -- So no run has both a second thread and a fatal signal that dumps core.
@@ -246,9 +246,9 @@ hear it (act action) = after_act it (some action)
 hear it _ = it
 
 -- A fatal signal may arrive at any time. So may one of `signals`, and a read may take it. Taking
--- signal 0 only looks.
+-- signal 0 only loks.
 -- A futex call may serve its waiters in any order, as under a real-time policy.
-abbrev pub may_act : Subscription → Option WorldAction → Bool
+abbrev pub may_act : Subscription → Option WorldAction → Bol
 may_act it (some (WorldAction.signal pid details)) =
     is_fatal it pid details.signo || sigismember it.signals details.signo
 may_act it (some (WorldAction.take _ _ signal)) = eqb signal 0 || sigismember it.signals signal
@@ -258,7 +258,7 @@ may_act _ _ = false
 -- The world may give any answer to a system call, and a write may raise SIGPIPE. It may kill the
 -- process, but never has to, and it may order wakes. No other signal arrives without a
 -- subscription, and nothing changes the process's memory or stack limit. So this assumes that the
--- process has no special file open, such as `/proc/self/mem`. No proof checks that.
+-- process has no special file open, such as `/proc/self/mem`. No prof checks that.
 abbrev pub outside : HangingCalls → World interface Subscription
 outside may_hang = record {
   Initial = λ _ _. Unit;
@@ -285,13 +285,13 @@ IsStart host may_hang file launch =
     Start host (record (outside may_hang) { Initial = λ _ it. it ≡ subscription_at launch }) file
       launch
 
-abbrev pub has_sent : Subscription → (pid : U64) → Option ExitStatus → Bool
+abbrev pub has_sent : Subscription → (pid : U64) → Option ExitStatus → Bol
 has_sent world pid (some (killed signal)) =
     any (λ (it : U64 × ℕ). it.0 == pid && eqb it.1 signal) world.kills
 has_sent _ _ _ = false
 
 -- It died of a fatal signal that the world sent it. Without one, such a death is a crash.
-abbrev pub was_killed : Process → Bool
+abbrev pub was_killed : Process → Bol
 was_killed process = has_sent process.world process.kernel.pid process.status
 
 abbrev pub snapshot : Process → Snapshot
@@ -301,13 +301,13 @@ snapshot process = observe (was_killed process) process.machine process.trace
 abbrev pub IsNeverKilled : (state : ℕ → Process) → Type 0
 IsNeverKilled state = (time : ℕ) → was_killed (state time) ≡ false
 
--- Some run of MIR looks like this at some time.
+-- Some run of MIR loks like this at some time.
 abbrev pub MayShow : Source → Snapshot → Type 0
 MayShow source seen = ∥ (
     (run : Mir.Run source.program) × (time : ℕ) × StartsIn source (run.state 0)
     × Explains source run time seen) ∥₁
 
-abbrev pub is_open : State → (descriptor : ℕ) → Bool
+abbrev pub is_open : State → (descriptor : ℕ) → Bol
 is_open kernel descriptor = elim kernel.fds [
   | some table ↦ Table.get table.slots descriptor == FdState.live
   | none ↦ false

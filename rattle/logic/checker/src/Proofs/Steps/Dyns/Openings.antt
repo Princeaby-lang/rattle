@@ -15,17 +15,17 @@ from RattleChecker.Invariant {𝓁} use Always, Around, Holds, Safe, World, ahea
 from RattleChecker.Lowering {𝓁} use code, opening_code, operand_of, with_box
 from RattleChecker.Meaning {𝓁} use Laws, Scene, atom_for, concrete_for, mir_locals, name_of
 from RattleChecker.Places {𝓁} use forgetting, without
-from RattleChecker.Proofs.Access {𝓁} use defining, pushing, sets_now
-from RattleChecker.Proofs.Function.Exits {𝓁} use
+from RattleChecker.Profs.Access {𝓁} use defining, pushing, sets_now
+from RattleChecker.Profs.Function.Exits {𝓁} use
     AllLeaveSafely, AreSafe, Carries, Lands, LeavesSafely, OpeningIsSound, Outside, WayGoals,
     before_code, focus_of, with_openings
-from RattleChecker.Proofs.Invariant {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use
     holds_forgetting, holds_kept, holds_others, keeps_spare, other_local, standing, this_local
-from RattleChecker.Proofs.Regions {𝓁} use address_local, live_of, mir_is, value_local
-from RattleChecker.Proofs.Soundness {𝓁} use checked, steps_are_sound
-from RattleChecker.Proofs.Steps.Dyns.Reseating {𝓁} use reseating, same_at_key
-from RattleChecker.Proofs.Steps.Moves {𝓁} use erased
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both
+from RattleChecker.Profs.Regions {𝓁} use address_local, live_of, mir_is, value_local
+from RattleChecker.Profs.Soundness {𝓁} use checked, steps_are_sound
+from RattleChecker.Profs.Steps.Dyns.Reseating {𝓁} use reseating, same_at_key
+from RattleChecker.Profs.Steps.Moves {𝓁} use erased
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both
 from RattleChecker.Rules {𝓁} use argument_rule, define_rule
 from RattleChecker.Rules.Keyed use entries
 from RattleChecker.Steps {𝓁} use
@@ -49,16 +49,16 @@ from RattleSep.Statements.Control {𝓁} use
 from RattleSep.Statements.Scopes {𝓁} use outside_scope, outside_value
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_value, operand_in
 from RattleSpecs.Objects {𝓁} use wide_pointer
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>◌
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTyping.Context {𝓁} use Derivation, Evaluated, Past, Variables
 from RattleTyping.Loans {𝓁} use Key, has_key
 from RattleTyping.Rules.Openings {𝓁} use box_value, by_boxing, by_closing, by_opening, by_word
 from RattleTyping.Rules.Slices {𝓁} use HasWords
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -109,7 +109,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     atoms_outside later =
         let each = λ (key : Key).
           let a = Z.fixed_atoms key in
-          let own = λ (b : Bool).
+          let own = λ (b : Bol).
             cond (has_key (it.fixed_keys ++ Z.tables.fixed_keys) key) (cond b a (atoms key)) (later key) in
           by_truth (has_key Z.tables.fixed_keys key) (λ b. own b ≡ cond b a (own b))
             (λ e. ap (λ b. cond b a (later key)) (still_fixed it.fixed_keys Z.tables.fixed_keys key e))
@@ -165,14 +165,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           inner_local (length Z.typing.frame.locals) x A
             (ap (ltb x) (ap length laws.locals ∙ locals_length Z.tables 0 Z.tables.local_count) ∙ e)
 
-      lands_outside : (is_to_head : Bool) (label : Label) (loops size : ℕ) (π : Ends) (all : Models)
+      lands_outside : (is_to_head : Bol) (label : Label) (lops size : ℕ) (π : Ends) (all : Models)
           → has_key it.labels label ≡ true
-          → let jump : Jump = record { label = label; loops = loops; is_to_head = is_to_head } in
+          → let jump : Jump = record { label = label; lops = lops; is_to_head = is_to_head } in
             Lands inner_laws inside.cuts jump outer.sizes size π all
             → Lands laws cuts jump outer.sizes size π all
-      lands_outside is_to_head label loops size π all is_shared =
-          let jump = λ (b : Bool). record (to_join label loops) { is_to_head = b } in
-          let moved = λ (b : Bool).
+      lands_outside is_to_head label lops size π all is_shared =
+          let jump = λ (b : Bol). record (to_join label lops) { is_to_head = b } in
+          let moved = λ (b : Bol).
             subst (λ (c : Cut). Lands laws (one_item c) (jump b) outer.sizes size π all)
               (sym (
                 same_at_key (find cuts) (find inside.cuts) it.labels label inside.same_cuts
@@ -193,10 +193,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             × Always W (WayGoals laws cuts way outer.sizes size)
       goes_out (falls j) size _ W test _ goal = (tt,
           λ π facts.
-            lands_outside j.is_to_head j.label j.loops size π (W.models π) test (goal π facts))
+            lands_outside j.is_to_head j.label j.lops size π (W.models π) test (goal π facts))
       goes_out (exits _ j) size _ W test _ goal = (tt,
           λ π facts.
-            lands_outside j.is_to_head j.label j.loops size π (W.models π) test (goal π facts))
+            lands_outside j.is_to_head j.label j.lops size π (W.models π) test (goal π facts))
       goes_out (returns (copy_of x)) _ _ W test carries goal =
           (stays_set W.assigned x test ∙ carries, goal)
       goes_out (returns (move_of x)) _ _ W test carries goal =
@@ -362,7 +362,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ((atoms : Key → ℕ) → Opens Z cuts it body atoms [] λ _ p. ptr p)
         → OpeningIsSound laws cuts it body
     opening_is_sound reveal = record {
-      proof = λ s original rest outside ((may_open, is_its), test) leave n W holds goal.
+      prof = λ s original rest outside ((may_open, is_its), test) leave n W holds goal.
           let it : Opening = record written { boxing = none } in
           let x = it.variable in
           let now = (opening_rule Z.tables it s).after in
@@ -406,7 +406,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 (box_value alloc))
           → OpeningIsSound laws cuts it body
     boxing_is_sound box reveal = record {
-      proof = λ earlier original rest outside (((may_push, apart), (may_open, is_its)), test) leave n W holds goal.
+      prof = λ earlier original rest outside (((may_push, apart), (may_open, is_its)), test) leave n W holds goal.
           let it : Opening = record written { boxing = some box } in
           let s = (argument_rule Z.tables box.allocator box.allocator_kind earlier).after in
           let x = box.owner in

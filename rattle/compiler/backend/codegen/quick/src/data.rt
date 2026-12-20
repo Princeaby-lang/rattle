@@ -37,7 +37,7 @@ ghost { from Rattle.flat_ir.specs.Program use IsShaped, lasting };
 ghost { from Rattle.x64_refinement.specs.Convention use padded };
 ghost { from Rattle.layout.specs.Internal.Functions use answers_of };
 ghost { from RattleLemmas.Tests use IsTrue };
-ghost { from native.Bool use eqb };
+ghost { from native.Bol use eqb };
 
 use crate::builder::Builder;
 use crate::fold::address;
@@ -51,13 +51,13 @@ use x64_backend::Passing;
 /// A larger value is kept in memory.
 const LARGEST_SPLIT: u32 = 64;
 
-/// Where a function works on vectors, one of this size is words too, and so is an array that it
+/// Where a function works on vectors, one of this size is words to, and so is an array that it
 /// may be read as.
 const LARGEST_VECTOR: u32 = 128;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Form {
-    Bool,
+    Bol,
     Unsigned,
     Signed,
     Float,
@@ -82,7 +82,7 @@ pub const WORD: Type = Type {
 };
 
 pub const FLAG: Type = Type {
-    form: Form::Bool,
+    form: Form::Bol,
     size: 1,
 };
 
@@ -94,7 +94,7 @@ pub const ORDERING: Type = Type {
 impl Type {
     #[inline(always)]
     #[total]
-    pub fn is_scalar(self) -> bool
+    pub fn is_scalar(self) -> bol
         ensures { result ≡ is_scalar self.form }
     {
         (self.form as u8) < Form::Words as u8
@@ -103,7 +103,7 @@ impl Type {
     /// Whether it can be an address.
     #[inline(always)]
     #[total]
-    pub fn is_word(self) -> bool
+    pub fn is_word(self) -> bol
         ensures {
             IsTrue result
             → IsTrue (is_scalar self.form) × (self.size ≡ 8) × (is_float self.form ≡ false)
@@ -114,7 +114,7 @@ impl Type {
 
     #[inline(always)]
     #[total]
-    pub fn is_byte(self) -> bool
+    pub fn is_byte(self) -> bol
         ensures { IsTrue result → (self.form ≡ Form.Unsigned) × (self.size ≡ 1) }
     {
         self.form == Form::Unsigned && self.size == 1
@@ -122,7 +122,7 @@ impl Type {
 
     #[inline(always)]
     #[total]
-    pub fn is_float(self) -> bool
+    pub fn is_float(self) -> bol
         ensures { result ≡ is_float self.form }
     {
         matches!(self.form, Form::Float)
@@ -130,7 +130,7 @@ impl Type {
 
     #[inline(always)]
     #[total]
-    pub fn is_signed(self) -> bool
+    pub fn is_signed(self) -> bol
         ensures { result ≡ is_signed self.form }
     {
         matches!(self.form, Form::Signed)
@@ -187,13 +187,13 @@ pub struct Lowerer {
 
     pub result: Type,
     pub result_address: Value,
-    /// Where `room` puts the next one: in the innermost room that is open, or in a scope.
+    /// Where `rom` puts the next one: in the innermost rom that is open, or in a scope.
     pub inner: Object,
-    pub is_supported: bool,
+    pub is_supported: bol,
     /// Also storage that might have moved into variables gets padding.
-    pub pads_all: bool,
+    pub pads_all: bol,
     /// Whether the function works on vectors.
-    pub has_lanes: bool,
+    pub has_lanes: bol,
 }
 
 impl Lowerer {
@@ -228,7 +228,7 @@ impl Lowerer {
     }
 
     /// Padded storage stays in memory.
-    pub fn pads(&self, size: u32) -> bool {
+    pub fn pads(&self, size: u32) -> bol {
         self.pads_all || size > MAX_FLAT_PROMOTED_BYTES
     }
 
@@ -242,7 +242,7 @@ impl Lowerer {
     }
 
     /// Whether the function has been read, and its numbers don't wrap.
-    pub fn has_succeeded(&self) -> bool
+    pub fn has_succeeded(&self) -> bol
         ensures shaped {
             AreFine self.now.b × IsIdle self.now.b × HasFlow self.now.b finished
             → IsTrue result
@@ -298,7 +298,7 @@ impl Lowerer {
         ensures flows { KeepsFlow self.old.b self.new.b }
     {
         let (form, size) = match ty {
-            Ty::Bool => (Form::Bool, 1),
+            Ty::Bol => (Form::Bol, 1),
             Ty::Int(IntTy::U8) => (Form::Unsigned, 1),
             Ty::Int(IntTy::U16) => (Form::Unsigned, 2),
             Ty::Int(IntTy::U32) => (Form::Unsigned, 4),
@@ -348,9 +348,9 @@ impl Lowerer {
         EMPTY
     }
 
-    /// Some bytes that later rooms are inside of, unless they last.
+    /// Some bytes that later roms are inside of, unless they last.
     #[inline(always)]
-    pub fn room<level l>(&mut self, size: u32) -> Value
+    pub fn rom<level l>(&mut self, size: u32) -> Value
     where
         l >= 1,
         logic l
@@ -360,10 +360,10 @@ impl Lowerer {
         ensures exists { StaysListedWith self.old self.new result }
         ensures flows { KeepsFlow self.old.b self.new.b }
     {
-        self.room_in(self.inner, size)
+        self.rom_in(self.inner, size)
     }
 
-    fn room_in<level l>(&mut self, outer: Object, size: u32) -> Value
+    fn rom_in<level l>(&mut self, outer: Object, size: u32) -> Value
     where
         l >= 1,
         logic l
@@ -396,7 +396,7 @@ impl Lowerer {
         ensures flows { KeepsFlow self.old.b self.new.b }
     {
         if ty.form == Form::Memory {
-            return ty.at(self.room_in(LASTING, ty.size));
+            return ty.at(self.rom_in(LASTING, ty.size));
         }
         let first = self.b.variables.len();
         for _turn in 0..ty.size.div_ceil(8) {
@@ -470,7 +470,7 @@ impl Lowerer {
     }
 }
 
-fn is_long_vector(layouts: &Layouts<'_>, shape: ShapeId, size: u64) -> bool
+fn is_long_vector(layouts: &Layouts<'_>, shape: ShapeId, size: u64) -> bol
     ensures { result ≡ (eqb size 128 && shows_lanes ((answers_of layouts.now).kind shape)) }
 {
     size == LARGEST_VECTOR as u64
@@ -482,7 +482,7 @@ fn is_long_vector(layouts: &Layouts<'_>, shape: ShapeId, size: u64) -> bool
 }
 
 /// Whether it may be a scalar's shape.
-pub fn names_scalar(layouts: &Layouts<'_>, shape: Option<ShapeId>) -> bool
+pub fn names_scalar(layouts: &Layouts<'_>, shape: Option<ShapeId>) -> bol
     ensures { result ≡ false → IsCompound layouts.now shape }
 {
     match shape {

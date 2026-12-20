@@ -2,15 +2,15 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 
 from Prim.Native.Nat use suc, ◌+◌, ◌<◌
 from Rattle.tree.crate.needs use
     impl-Tree-contains-needs, impl-Tree-insert-needs, impl-Tree-new-needs, insert_below-needs,
     is_below-needs
-from Sets use adds_left, adds_right, adds_root, has_left, has_right, has_root, keeps
+from Sets use adds_left, adds_right, adds_rot, has_left, has_right, has_rot, keeps
 from Rattle.tree.specs use Adds, Set, keys
-from std.Bool use false≢true
+from std.Bol use false≢true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod Sets
@@ -21,8 +21,8 @@ same_size is i = (is i).size
 same_keys : (key : _) {a b : Set} → a ≡ b → a.has key ≡ b.has key
 same_keys key is i = (is i).has key
 
-adds_too : (key : _) {a b c d : Set} → a ≡ c → b ≡ d → Adds key c d → Adds key a b
-adds_too key before after adds = coe 1 0 (i. Adds key (before i) (after i)) adds
+adds_to : (key : _) {a b c d : Set} → a ≡ c → b ≡ d → Adds key c d → Adds key a b
+adds_to key before after adds = coe 1 0 (i. Adds key (before i) (after i)) adds
 
 pub impl-Tree-new {𝓁} : impl-Tree-new-needs {𝓁}
 impl-Tree-new = record {
@@ -49,17 +49,17 @@ impl-Tree-insert = record {
         known.insert_below-then-key-key.ensures.value known.if-key-key-2.is known.invariant_of-self.larger;
   };
   returns-then-key-key = λ known. let it = known.fields_of-self in
-      adds_too known.args.key it.is known.end-self
+      adds_to known.args.key it.is known.end-self
         (adds_left known.args.key it.key (keys it.left) (keys it.right)
               (keys known.borrow-insert_below.new) known.insert_below.ensures.value);
   returns-then-key-key-2 = λ known. let it = known.fields_of-self in
-      adds_too known.args.key it.is known.end-self
+      adds_to known.args.key it.is known.end-self
         (adds_right known.args.key it.key (keys it.left) (keys it.right)
               (keys known.borrow-insert_below-then-key-key.new)
               known.insert_below-then-key-key.ensures.value);
   returns = λ known. let it = known.fields_of-self in
-      adds_too known.args.key it.is (known.end-self ∙ it.is)
-        (adds_root known.args.key it.key (keys it.left) (keys it.right)
+      adds_to known.args.key it.is (known.end-self ∙ it.is)
+        (adds_rot known.args.key it.key (keys it.left) (keys it.right)
               (omega only (known.if-key-key.is, known.if-key-key-2.is)));
 }
 
@@ -78,7 +78,7 @@ impl-Tree-contains = record {
           ∙ has_right known.args.key it.key (keys it.left) (keys it.right) known.if-key-key-2.is
                 known.invariant_of-self.smaller);
   returns = λ known. let it = known.fields_of-self in
-      sym (same_keys known.args.key it.is ∙ has_root known.args.key it.key (keys it.left)
+      sym (same_keys known.args.key it.is ∙ has_rot known.args.key it.key (keys it.left)
             (keys it.right) (omega only (known.if-key-key.is, known.if-key-key-2.is)));
 }
 
@@ -88,10 +88,10 @@ insert_below = record {
       let sizes = same_size (ap keys known.in-Some.is ∙ sym known.deref_mut-tree.ensures.value)
             in omega;
   returns-in-Some = λ known. let tree = known.deref_mut-tree.ensures in
-      adds_too known.args.key (ap keys known.in-Some.is ∙ sym tree.value)
+      adds_to known.args.key (ap keys known.in-Some.is ∙ sym tree.value)
         (ap keys known.end-side ∙ tree.unnamed-2) known.insert.ensures.value;
   returns = λ known.
-      adds_too known.args.key (ap keys known.in-None.is)
+      adds_to known.args.key (ap keys known.in-None.is)
         (ap keys known.replace.ensures.unnamed-2 ∙ known.new-in-None.ensures.value) known.new.ensures.value;
 }
 

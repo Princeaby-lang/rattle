@@ -11,12 +11,12 @@ from RattleLanguage.Syntax use
     deref, field_of, seq, u32
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Formula {𝓁} use Formula, fatom, fpoints, ftrue, fwand, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven
 from RattleOwnership.Values use IsPlace, field_pointer, int_type
 use RattleSep.Statements.Symbolic as Symbolic
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 
 pub data Contents : Type 0 where
@@ -40,13 +40,13 @@ abbrev pub without_copies : Slots → Slots
 without_copies [] = []
 without_copies (it ∷ rest) = (it.0, without_copy it.1) ∷ without_copies rest
 
-abbrev pub any_in_use : Slots → Bool
+abbrev pub any_in_use : Slots → Bol
 any_in_use [] = false
 any_in_use ((_, in_use) ∷ _) = true
 any_in_use (_ ∷ rest) = any_in_use rest
 
 abbrev pub fslot : Pointer → Concrete → Contents → Formula
-fslot p c vacant = fatom (has_room c p)
+fslot p c vacant = fatom (has_rom c p)
 fslot _ _ in_use = ftrue
 fslot p c (holding v) = fpoints c whole p v
 
@@ -55,7 +55,7 @@ abbrev pub fslots : (address : ℕ → Pointer) → Slots → (all : Formula) �
 fslots _ [] all = all
 fslots address (it ∷ rest) all =
     fslot (address 0) it.0 it.1
-    ⋆ fslots (λ i. address (suc i)) rest (fwand (fatom (has_room it.0 (address 0))) all)
+    ⋆ fslots (λ i. address (suc i)) rest (fwand (fatom (has_rom it.0 (address 0))) all)
 
 mod _ ⦃D : Declarations⦄ (frame : Concrete) (p : Pointer) where
   abbrev pub tag_address : Pointer
@@ -68,7 +68,7 @@ mod _ ⦃D : Declarations⦄ (frame : Concrete) (p : Pointer) where
   unfoldable pub fframe : Slots → Formula
   fframe slots = fgiven (IsPlace frame p) (
       fslots slot_address slots
-        (fwand (fatom (has_room (int_type u32) tag_address)) (fatom (has_room frame p))))
+        (fwand (fatom (has_rom (int_type u32) tag_address)) (fatom (has_rom frame p))))
 
 -- ---- The code. Local 0 points to the frame.
 

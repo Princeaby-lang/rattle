@@ -8,10 +8,10 @@ from Rattle.body.specs.Syntax use
     Place, Statement, assign, await, borrow, deref, drop, field, payload, take, unpack, variable,
     write
 from Rattle.body.specs.Types use owning, owning_pinned
-from native.Bool use eqb
-from std.Bool use Bool, false, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, ◌&&◌, ◌||◌
 
-abbrev pub same_place : Place → Place → Bool
+abbrev pub same_place : Place → Place → Bol
 same_place (variable x) (variable y) = eqb x y
 same_place (deref p _) (deref q _) = same_place p q
 same_place (field p i _) (field q j _) = eqb i j && same_place p q
@@ -20,22 +20,22 @@ same_place _ _ = false
 
 -- Whether a place is, or is part of, one that passes the test. The fields of a packed value aren't
 -- parts of it in this sense: they are empty until it is unpacked.
-abbrev pub is_within : (Place → Bool) → Place → Bool
+abbrev pub is_within : (Place → Bol) → Place → Bol
 is_within test (field whole index ty) = test (field whole index ty) || is_within test whole
 is_within test (deref owner ty) = test (deref owner ty) || is_within test owner
 is_within test place = test place
 
-abbrev pub is_payload : Place → (variant : ℕ) → Place → Bool
+abbrev pub is_payload : Place → (variant : ℕ) → Place → Bol
 is_payload whole variant (payload base its_variant _ _) =
     same_place whole base && eqb variant its_variant
 is_payload _ _ _ = false
 
-abbrev pub fills : Statement → Place → Bool
+abbrev pub fills : Statement → Place → Bol
 fills (write place _) = is_within (same_place place)
 fills (unpack place variant) = is_within (is_payload place variant)
 fills _ = λ _. false
 
-abbrev pub empties : Statement → Place → Bool
+abbrev pub empties : Statement → Place → Bol
 empties (assign _ (take place)) = is_within (same_place place)
 empties (assign _ (borrow owning place)) = is_within (same_place place)
 empties (assign _ (borrow owning_pinned place)) = is_within (same_place place)

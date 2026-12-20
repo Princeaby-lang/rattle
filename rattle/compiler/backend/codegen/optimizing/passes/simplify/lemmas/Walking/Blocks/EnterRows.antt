@@ -12,11 +12,11 @@ from Rattle.simplify.specs.Bounds.Sizes use EdgesSized
 from Rattle.simplify.specs.Checks.Forming use idom, place
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Arriving use
     Arrives-more, forget_Opened, forget_live, keep_Opened, keep_live
-from Rattle.simplify.specs.Lemmas.Walking.Blocks.Blocks use not_root
+from Rattle.simplify.specs.Lemmas.Walking.Blocks.Blocks use not_rot
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Cutting use cut_left
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Dues use All-map
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Entered use Told-child, has_p, parent_st, settled_p
-from Rattle.simplify.specs.Lemmas.Walking.Blocks.Entering use g₀, root_Opened, root_live
+from Rattle.simplify.specs.Lemmas.Walking.Blocks.Entering use g₀, rot_Opened, rot_live
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Fitting use Moved-none
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.ReadEnds use read_more
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.WalkAt use Framed-then
@@ -40,18 +40,18 @@ from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Leaves use Arrives
 from Rattle.walk_theory.specs.Lemmas.Defined use all_of
 from Rattle.walk_theory.specs.Running use Due
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_or, get_or-set_same, length, set
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, []
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- the values alone changed
-pub Moved-Logged : (fs : List Fact) (sc : ℕ → Bool) (w w' : Walker) (P : Regs → Type 0)
+pub Moved-Logged : (fs : List Fact) (sc : ℕ → Bol) (w w' : Walker) (P : Regs → Type 0)
     → WalkOk w
     → WalkOk w'
     → Logged w w'
@@ -82,7 +82,7 @@ Moved-Logged fs sc w w' P ok ok' L T =
 
 -- the row of the outcome is added, and the values learn it
 pub Moved-assumed :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walker) (t : Test) (outcome : Bool) (P : Regs → Type 0)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walker) (t : Test) (outcome : Bol) (P : Regs → Type 0)
     → WalkOk w
     → WalkOk w'
     → Assumes w w' t outcome
@@ -113,7 +113,7 @@ Moved-assumed fs sc w w' t outcome P ok ok' A T =
     }
 
 pub Carried-of :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walker) (e : End) (l : ℕ)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walker) (e : End) (l : ℕ)
     (T : Taught fs sc w w' λ ρ. next e ρ ≡ some l)
     → Moved (λ r. Unit {0}) sc w w' []
     → Fixed w w'
@@ -183,7 +183,7 @@ enters_cut w w₁ ok fl sv sv₁ nz none S i ready small R wh =
       λ q. cut_left S ready i w w₁ ok R pos small fl (rw (← at) none) sv sv₁)
   where
     by : (j : ℕ) → i ≡ j → 0 < i
-    by zero e = absurd (nz (rw (R.block, e) ready.ssa.1.tree.rooted.entry))
+    by zero e = absurd (nz (rw (R.block, e) ready.ssa.1.tree.roted.entry))
     by (suc k) e = rw e omega
 
 -- what the arms of enter learn on the way in, for the parent's facts
@@ -200,7 +200,7 @@ inner : (S : Setting) (ready : Ready S) (i : ℕ) (w : Walker)
     → Rewound S i w
     → ¬ (w.block.id ≡ 0)
     → 0 < i
-inner S ready zero w R nz = absurd (nz (R.block ∙ ready.ssa.1.tree.rooted.entry))
+inner S ready zero w R nz = absurd (nz (R.block ∙ ready.ssa.1.tree.roted.entry))
 inner S ready (suc k) w R nz = omega
 
 -- memory has a new name
@@ -243,7 +243,7 @@ enters_keep w w₁ w₂ ok₁ ok₂ fl nz kept near mixed allowed over sv sv₁ 
     let at = R.block in
     let some_kept : 0 < (entered_at w (block_at S i)).kept =
       subst (λ (z : ℕ). 0 < (entered_at w z).kept) at kept in
-    let near₂ : block_at S i < S.f.nblocks = ready.ssa.1.tree.rooted.inside i small in
+    let near₂ : block_at S i < S.f.nblocks = ready.ssa.1.tree.roted.inside i small in
     let mixed₂ : (entered_at w (block_at S i)).mixed ≡ false =
       subst (λ (z : ℕ). (entered_at w z).mixed ≡ false) at mixed in
     let sv₂ : w₁.version ≡ (entered_at w (block_at S i)).version =
@@ -261,14 +261,14 @@ enters_keep w w₁ w₂ ok₁ ok₂ fl nz kept near mixed allowed over sv sv₁ 
       λ e. absurd (true≢false e))
 
 -- the block that the walk starts from
-pub enters_root :
+pub enters_rot :
     (w w₁ : Walker) → Flagged w w₁ → Forgot w w₁ → w.block.id ≡ 0 → EntersBlock w w₁ true
-enters_root w w₁ fl fg z S zero ready small R wh =
-    (λ e. (g₀ S ready w w₁ R fl fg, root_Opened S ready w w₁ R fl fg, refl,
-        root_live S ready w w₁ R fl fg),
+enters_rot w w₁ fl fg z S zero ready small R wh =
+    (λ e. (g₀ S ready w w₁ R fl fg, rot_Opened S ready w w₁ R fl fg, refl,
+        rot_live S ready w w₁ R fl fg),
       λ e. absurd (true≢false e))
-enters_root w w₁ fl fg z S (suc k) ready small R wh =
-    absurd (not_root S ready (suc k) omega small (sym R.block ∙ z))
+enters_rot w w₁ fl fg z S (suc k) ready small R wh =
+    absurd (not_rot S ready (suc k) omega small (sym R.block ∙ z))
 
 pub words_of : (f : Func) (t : Term) → TermWords t → EndWords (end_of f t)
 words_of f (Term.Jump l) h = tt
@@ -281,7 +281,7 @@ words_of f Term.Stuck h = tt
 pub Carries-Towards : (w w₁ w₂ : Walker)
     → WalkOk w₁
     → Fixed w₁ w₂
-    → ((fs : List Fact) (sc : ℕ → Bool) (P : Regs → Type 0)
+    → ((fs : List Fact) (sc : ℕ → Bol) (P : Regs → Type 0)
         → Taught fs sc w₁ w₂ P
         → Moved (λ r. Unit {0}) sc w₁ w₂ [])
     → (term : Term) → term ≡ (block_row (out_of w₁) (entered_at w w.block.id).from.id).term
@@ -303,7 +303,7 @@ Carries-Towards w w₁ w₂ ok₁ fx mv term tm₁ once par twd₁ S ready i R p
     let lp = (parent_st S ready i w R pos small).1 in
     let near : p₀ < S.f.nblocks =
       subst (λ (z : ℕ). z < S.f.nblocks) lp.1
-        (ready.ssa.1.tree.rooted.inside (place S.a.dom p₀) lp.0) in
+        (ready.ssa.1.tree.roted.inside (place S.a.dom p₀) lp.0) in
     let dm : dom_of w ≡ S.a.dom = ap (λ (a : Analyses). a.dom) R.tied.works.analyses in
     let from_p : (entered_at w w.block.id).from.id ≡ p₀ = par ∙ rw (dm, at) refl in
     let term_p : term ≡ (block_row (out_of w) p₀).term =
@@ -321,7 +321,7 @@ Carries-Towards w w₁ w₂ ok₁ fx mv term tm₁ once par twd₁ S ready i R p
       twd₂ (E p₀).facts (E p₀).sc (told_parent S ready i w w₁ ok₁ R pos small fl)
         (λ r m. R.ledger.ends_read p₀ sp hp r m) words in
     let M = mv (E p₀).facts (E p₀).sc (λ ρ. next (E p₀).end ρ ≡ some b) T₀ in
-    let near_b : b < S.f.nblocks = ready.ssa.1.tree.rooted.inside i small in
+    let near_b : b < S.f.nblocks = ready.ssa.1.tree.roted.inside i small in
     let once₂ : (entered_at w b).kept ≡ 1 = subst (λ (z : ℕ). (entered_at w z).kept ≡ 1) at once in
     let spoke = R.ledger.spoke p₀ sp in
     let from_b : (entered_at w b).from.id ≡ p₀ =
@@ -337,20 +337,20 @@ Carries-Towards w w₁ w₂ ok₁ fx mv term tm₁ once par twd₁ S ready i R p
           let q = h e in
           rw (q.0, q.1, from_b)
             (Arrives-more (E p₀).facts (E p₀).all (E p₀).end b T₀.facts spoke T₀.given))
-        (R.tied.books.one-due b near_b once₂) in
+        (R.tied.boks.one-due b near_b once₂) in
     (T₀.facts, Carried-of (E p₀).facts (E p₀).sc w₁ w₂ (E p₀).end b T₀ M fx, owed)
 
 -- no edge is kept into the block that the walk starts from
-pub enters_none : (w w₂ : Walker) (r : Bool)
+pub enters_none : (w w₂ : Walker) (r : Bol)
     → w.block.id ≡ 0
     → (entered_at w w.block.id).kept ≡ 1
     → EntersBlock w w₂ r
 enters_none w w₂ r z once S zero ready small R wh =
     let near : w.block.id < S.f.nblocks =
-      subst (λ (x : ℕ). x < S.f.nblocks) (sym R.block) (ready.ssa.1.tree.rooted.inside 0 small) in
-    absurd (omega (once, R.root_kept refl w.block.id near))
+      subst (λ (x : ℕ). x < S.f.nblocks) (sym R.block) (ready.ssa.1.tree.roted.inside 0 small) in
+    absurd (omega (once, R.rot_kept refl w.block.id near))
 enters_none w w₂ r z once S (suc k) ready small R wh =
-    absurd (not_root S ready (suc k) omega small (sym R.block ∙ z))
+    absurd (not_rot S ready (suc k) omega small (sym R.block ∙ z))
 
 -- nothing is learnt on the way in
 pub Carries-none' : (w w₁ : Walker) → WalkOk w₁ → Carries w w₁ w₁
@@ -398,7 +398,7 @@ enters_narrowed w w₁ w₂ A ok₁ ok₂ back ca once S i ready small R wh =
 pub enters_plain : (w w₁ : Walker) → Arrival w w₁ → WalkOk w₁ → EntersBlock w w₁ true
 enters_plain w w₁ A ok₁ S i ready small R wh =
     let a = A wh in
-    ⊎_elim (λ x. enters_root w w₁ a.0 x.1 x.0 S i ready small R wh)
+    ⊎_elim (λ x. enters_rot w w₁ a.0 x.1 x.0 S i ready small R wh)
       (λ x.
         ⊎_elim
           (λ f.
@@ -446,7 +446,7 @@ walk_ok_Alike w w₁ ok A sized low home =
       keys_fit = rw A.table ok.keys_fit;
       analyzed = rw (an, src) ok.analyzed;
       block = rw (an, A.block) ok.block;
-      root = rw an ok.root;
+      rot = rw an ok.rot;
       homes = λ r l. rw (an, A.values) (ok.homes r (rw A.out at l));
       found = λ i l. rw (A.out, A.table) (ok.found i (rw A.table at l));
       roles = rw A.roles ok.roles;

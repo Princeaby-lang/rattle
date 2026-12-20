@@ -155,9 +155,9 @@ from mathlib.Prelude.Basic use
     i_sup_congr_Prop, le-i_sup, le-i_sup_of_le, le-sup_left, le-sup_right, le_antisymm, le_of_eq,
     le_refl, le_rfl, le_trans, mem_of_le_of_mem, ne_of_gt, not-lt, or_iff_left, s_sup-eq-i_sup',
     s_sup-image, sup-le-sup, sup-le_iff, top-le_iff, ⊤, ⊥ₒ, ⨆∈, ⋃◌, ◌''◌, ◌⊆◌, ⨆◌, ｛◌，◌｝ˢ, ｛◌｝ˢ
-from mathlib.RingTheory.AdjoinRoot use
-    AdjoinRoot, AdjoinRoot-algebra, AdjoinRoot-coded, AdjoinRoot-comm_ring, AdjoinRoot-field
-use mathlib.RingTheory.AdjoinRoot.AdjoinRoot
+from mathlib.RingTheory.AdjoinRot use
+    AdjoinRot, AdjoinRot-algebra, AdjoinRot-coded, AdjoinRot-comm_ring, AdjoinRot-field
+use mathlib.RingTheory.AdjoinRot.AdjoinRot
 from mathlib.RingTheory.Algebraic.Basic use is_algebraic-algebra_map
 from mathlib.RingTheory.Algebraic.Defs use IsAlgebraic, IsAlgebraicᵖ
 from mathlib.RingTheory.Algebraic.Integral use
@@ -309,11 +309,11 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       C-comp, comp, comp-C, eval, eval₂, map, map-prod, mul-comp
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use
-      degree-map, nat_degree-map, not-Irreducible-C, root_set-prod
+      degree-map, nat_degree-map, not-Irreducible-C, rot_set-prod
   pub from mathlib.Algebra.Polynomial.Lifts.Polynomial use
       lifts-and-nat_degree-eq-and-Monic, lifts_iff_coeffs-subset-range
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      aroots, mem-aroots, mem-root_set_of_ne, root_set
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      arots, mem-arots, mem-rot_set_of_ne, rot_set
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
   pub from mathlib.FieldTheory.SplittingField.IsSplittingField.Polynomial use IsSplittingField
   pub from mathlib.RingTheory.Polynomial.Tower.Polynomial use aeval-algebra_map_apply
@@ -388,7 +388,7 @@ mod Subtype where
   pub from mathlib.Core.Prelude.Subtype use mk, property
   pub from mathlib.Data.Set.Image.Subtype use coe-preimage_self, range-coe
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Irreducible.Defs use Irreducible
 
   pub mod Irreducible where
@@ -488,7 +488,7 @@ pub mod IntermediateField where
       ⦃algKL : Algebra K L⦄ where
     -- If `E1` and `E2` are intermediate fields, and at least one of them is algebraic, then the
     -- rank of the compositum of `E1` and `E2` is less than or equal to the product of that of `E1`
-    -- and `E2`. Note that this result is also true without algebraic assumption, but the proof
+    -- and `E2`. Note that this result is also true without algebraic assumption, but the prof
     -- becomes very complicated.
     pub rank-sup-le_of_IsAlgebraic :
         (E1 E2 : IntermediateField K L)
@@ -636,9 +636,9 @@ pub mod IntermediateField where
     unfolding DFunLike.coe RingHomClass.to_ring_hom Set.i_union
     IsSplittingField-i_sup {ι} {t} {p} {s} h0 h =
         IsSplittingField-iff.1 (rw (Polynomial.map-prod _ p s) (Polynomial.Splits.prod splits),
-          rw (Polynomial.root_set-prod _ _ h0,
+          rw (Polynomial.rot_set-prod _ _ h0,
               GaloisConnection.l-i_sup₂ {κ = λ a. El (a ∈ᵖ s)} (gc ⦃algFE = algKL⦄)
-                {f = λ i _. Polynomial.root_set (p i) L})
+                {f = λ i _. Polynomial.rot_set (p i) L})
             (i_sup_congr λ i. i_sup_congr λ hi. (IsSplittingField-iff.0 (h i (dec hi))).1))
       where
         splits :
@@ -755,19 +755,19 @@ pub mod IntermediateField where
         (h : (i : ι) → Algebra.IsAlgebraic F (↥ (f i))) {x : E} (hx : x ∈ ⨆ f)
         → ∃ λ (s : Finset (Sigma λ (i : ι). ↥ (f i))).
           x ∈ ⨆∈ s
-            λ (i : Sigma λ (i : ι). ↥ (f i)). adjoin F (Polynomial.root_set (minpoly F i.snd) E)
+            λ (i : Sigma λ (i : ι). ↥ (f i)). adjoin F (Polynomial.rot_set (minpoly F i.snd) E)
     unfolding ◌∈ᵖ◌ ◌≤ᵖ◌
     exists_Finset_of_mem-supr'' h hx = exists_Finset_of_mem-i_sup (
         mem_of_le_of_mem {A = IntermediateField F E} {B = E}
           (i_sup-le {α = IntermediateField F E} λ i. dec (
             in_all₂ λ x₁ hx1.
               mem_of_le_of_mem {A = IntermediateField F E} {B = E}
-                (le-i_sup_of_le {a = adjoin F (Polynomial.root_set (minpoly F x₁) E)}
+                (le-i_sup_of_le {a = adjoin F (Polynomial.rot_set (minpoly F x₁) E)}
                   (Sigma.mk i (x₁, hx1))
                   (rw (minpoly-eq (x₁, hx1)) (le_refl {α = IntermediateField F E} _)))
                 (dec (
                   Set.Subset.unfold (subset-adjoin F _) x₁ (
-                    (Polynomial.mem-root_set_of_ne (minpoly-ne-zero (IsIntegral-iff.0 (
+                    (Polynomial.mem-rot_set_of_ne (minpoly-ne-zero (IsIntegral-iff.0 (
                           Algebra.IsIntegral.is_integral
                             ⦃i = Algebra.IsAlgebraic.is_integral ⦃algKA' = h i⦄⦄ (x₁, hx1))))).1
                       (minpoly-aeval F x₁))))))
@@ -1002,7 +1002,7 @@ pub mod IntermediateField where
                 (AdjoinSimple.algebra_map-gen F α)
             ∙ minpoly-aeval F α)
 
-      pub AdjoinRoot-Equiv-adjoin-aeval-gen-minpoly : {α : E}
+      pub AdjoinRot-Equiv-adjoin-aeval-gen-minpoly : {α : E}
           → Polynomial.eval₂
               (RingHomClass.to_ring_hom (Algebra.of_id F (↥ (F ⦅ α ⦆))))
               (AdjoinSimple.gen F α)
@@ -1010,25 +1010,25 @@ pub mod IntermediateField where
             ≐ 𝟘
       unfolding DFunLike.coe Polynomial.aeval Polynomial.aeval_equiv Polynomial.eval₂_alg_hom
           Polynomial.eval₂_ring_hom'
-      AdjoinRoot-Equiv-adjoin-aeval-gen-minpoly {α} = in_eq (aeval-gen-minpoly α)
+      AdjoinRot-Equiv-adjoin-aeval-gen-minpoly {α} = in_eq (aeval-gen-minpoly α)
 
-      -- algebra isomorphism between `AdjoinRoot` and F⟮α⟯
-      unfoldable pub AdjoinRoot-Equiv-adjoin :
-          {α : E} (h : IsIntegral F α) → AdjoinRoot (minpoly F α) ≃ₐ⟨ F ⟩ ↥ (F ⦅ α ⦆)
-      AdjoinRoot-Equiv-adjoin {α} h =
+      -- algebra isomorphism between `AdjoinRot` and F⟮α⟯
+      unfoldable pub AdjoinRot-Equiv-adjoin :
+          {α : E} (h : IsIntegral F α) → AdjoinRot (minpoly F α) ≃ₐ⟨ F ⟩ ↥ (F ⦅ α ⦆)
+      AdjoinRot-Equiv-adjoin {α} h =
           AlgEquiv.of_bijective
-            (AdjoinRoot.lift_alg_hom (minpoly F α) (Algebra.of_id F (↥ adjoin F ｛ α ｝ˢ))
-              (AdjoinSimple.gen F α) AdjoinRoot-Equiv-adjoin-aeval-gen-minpoly)
+            (AdjoinRot.lift_alg_hom (minpoly F α) (Algebra.of_id F (↥ adjoin F ｛ α ｝ˢ))
+              (AdjoinSimple.gen F α) AdjoinRot-Equiv-adjoin-aeval-gen-minpoly)
             let instance fa = Fact.mk (enc (minpoly-irreducible h)) in
               let g =
-                AdjoinRoot.lift_alg_hom (minpoly F α) (Algebra.of_id F (↥ adjoin F ｛ α ｝ˢ))
-                  (AdjoinSimple.gen F α) AdjoinRoot-Equiv-adjoin-aeval-gen-minpoly in
+                AdjoinRot.lift_alg_hom (minpoly F α) (Algebra.of_id F (↥ adjoin F ｛ α ｝ˢ))
+                  (AdjoinSimple.gen F α) AdjoinRot-Equiv-adjoin-aeval-gen-minpoly in
               let v = val (adjoin F ｛ α ｝ˢ) in
               let K = AlgHom.field_range (AlgHom.comp v g) in
-              let e : ⟦ g ⟧ (AdjoinRoot.root (minpoly F α)) ≡ AdjoinSimple.gen F α =
-                AdjoinRoot.lift_alg_hom-root _ _ _ AdjoinRoot-Equiv-adjoin-aeval-gen-minpoly in
+              let e : ⟦ g ⟧ (AdjoinRot.rot (minpoly F α)) ≡ AdjoinSimple.gen F α =
+                AdjoinRot.lift_alg_hom-rot _ _ _ AdjoinRot-Equiv-adjoin-aeval-gen-minpoly in
               let hle : adjoin F ｛ α ｝ˢ ≤ K = adjoin_simple_le_iff.1 (AlgHom.mem-field_range.1 (
-                  ∣ (AdjoinRoot.root (minpoly F α),
+                  ∣ (AdjoinRot.rot (minpoly F α),
                     AlgHom.comp_apply v g _
                       ∙ ap (λ z. ⟦ v ⟧ z) e
                       ∙ fun_ext⁻ (coe-val _) _
@@ -1043,26 +1043,26 @@ pub mod IntermediateField where
                       λ (y, hy). (y,
                         Subtype.ext (sym (AlgHom.comp_apply v g y ∙ fun_ext⁻ (coe-val _) _) ∙ hy)))
 
-      pub AdjoinRoot-Equiv-adjoin_apply_root : {α : E} (h : IsIntegral F α)
-          → ⟦ AdjoinRoot-Equiv-adjoin h ⟧ (AdjoinRoot.root (minpoly F α)) ≡ AdjoinSimple.gen F α
-      unfolding AdjoinRoot.lift_alg_hom AlgEquiv.of_bijective DFunLike.coe Equiv.of_bijective
-          AdjoinRoot-Equiv-adjoin Polynomial.aeval Polynomial.aeval_equiv Polynomial.eval₂_alg_hom
+      pub AdjoinRot-Equiv-adjoin_apply_rot : {α : E} (h : IsIntegral F α)
+          → ⟦ AdjoinRot-Equiv-adjoin h ⟧ (AdjoinRot.rot (minpoly F α)) ≡ AdjoinSimple.gen F α
+      unfolding AdjoinRot.lift_alg_hom AlgEquiv.of_bijective DFunLike.coe Equiv.of_bijective
+          AdjoinRot-Equiv-adjoin Polynomial.aeval Polynomial.aeval_equiv Polynomial.eval₂_alg_hom
           Polynomial.eval₂_ring_hom' RingEquiv.of_bijective RingHomClass.to_ring_hom
-      AdjoinRoot-Equiv-adjoin_apply_root {α} h = AdjoinRoot.lift-root (in_eq (aeval-gen-minpoly α))
+      AdjoinRot-Equiv-adjoin_apply_rot {α} h = AdjoinRot.lift-rot (in_eq (aeval-gen-minpoly α))
 
-      pub AdjoinRoot-Equiv-adjoin_symm_apply_gen : {α : E} (h : IsIntegral F α)
-          → ⟦ AlgEquiv.symm (AdjoinRoot-Equiv-adjoin h) ⟧ (AdjoinSimple.gen F α)
-            ≡ AdjoinRoot.root (minpoly F α)
-      AdjoinRoot-Equiv-adjoin_symm_apply_gen h =
-          (AlgEquiv.symm_apply_eq (AdjoinRoot-Equiv-adjoin h)).1
-            (sym (AdjoinRoot-Equiv-adjoin_apply_root h))
+      pub AdjoinRot-Equiv-adjoin_symm_apply_gen : {α : E} (h : IsIntegral F α)
+          → ⟦ AlgEquiv.symm (AdjoinRot-Equiv-adjoin h) ⟧ (AdjoinSimple.gen F α)
+            ≡ AdjoinRot.rot (minpoly F α)
+      AdjoinRot-Equiv-adjoin_symm_apply_gen h =
+          (AlgEquiv.symm_apply_eq (AdjoinRot-Equiv-adjoin h)).1
+            (sym (AdjoinRot-Equiv-adjoin_apply_rot h))
 
-  pub adjoin-root-eq-top {ℓ} :
+  pub adjoin-rot-eq-top {ℓ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (p : K [X]) ⦃hp : Fact (Irreducibleᵖ p)⦄
-      → K ⦅ AdjoinRoot.root p ⦆ ≡ ⊤
+      → K ⦅ AdjoinRot.rot p ⦆ ≡ ⊤
   unfolding Algebra.gi copy gi Subalgebra.copy
-  adjoin-root-eq-top {K} p =
-      sym (eq-adjoin_of_eq-Algebra-adjoin K _ ⊤ (sym AdjoinRoot.AdjoinRoot-eq-top))
+  adjoin-rot-eq-top {K} p =
+      sym (eq-adjoin_of_eq-Algebra-adjoin K _ ⊤ (sym AdjoinRot.AdjoinRot-eq-top))
 
   mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fL : Field L⦄
       ⦃algKL : Algebra K L⦄ {x : L} (hx : IsIntegral K x) where
@@ -1070,24 +1070,24 @@ pub mod IntermediateField where
     -- where `d` is the degree of the minimal polynomial of `x`.
     unfoldable pub power_basis_aux :
         Basis (Fin (Polynomial.nat_degree (minpoly K x))) K (↥ (K ⦅ x ⦆))
-    unfolding AdjoinRoot.power_basis
+    unfolding AdjoinRot.power_basis
     power_basis_aux =
         Basis.reindex
-          (Basis.map (AdjoinRoot.power_basis (minpoly-ne-zero hx)).basis
-            (AlgEquiv.to_linear_equiv (AdjoinRoot-Equiv-adjoin K hx)))
+          (Basis.map (AdjoinRot.power_basis (minpoly-ne-zero hx)).basis
+            (AlgEquiv.to_linear_equiv (AdjoinRot-Equiv-adjoin K hx)))
           (fin_congr in_refl)
 
     -- The power basis 1, x, ..., x ^ (d - 1) for K⟮x⟯,
     -- where `d` is the degree of the minimal polynomial of `x`.
     unfoldable pub adjoin-power_basis : PowerBasis K (↥ (K ⦅ x ⦆))
-    unfolding AdjoinRoot.power_basis power_basis_aux
+    unfolding AdjoinRot.power_basis power_basis_aux
     adjoin-power_basis = record {
       gen = AdjoinSimple.gen K x;
       dim = Polynomial.nat_degree (minpoly K x);
       basis = power_basis_aux;
       basis_eq_pow' = λ i.
-          let pb = AdjoinRoot.power_basis (minpoly-ne-zero hx) in
-          let e = AdjoinRoot-Equiv-adjoin K hx in
+          let pb = AdjoinRot.power_basis (minpoly-ne-zero hx) in
+          let e = AdjoinRot-Equiv-adjoin K hx in
           let p : (⟦ Equiv.symm (fin_congr (in_refl {a = pb.dim})) ⟧ i).val ≡ i.val =
             ap (λ j. j.val)
               (ap (λ f. ⟦ f ⟧ i) (fin_congr_symm (in_eq (refl {a = pb.dim})))
@@ -1097,9 +1097,9 @@ pub mod IntermediateField where
             ∙ Basis.map_apply _ _ _
             ∙ AlgEquiv.to_linear_equiv_apply _ _
             ∙ ap (λ z. ⟦ e ⟧ z) (PowerBasis.basis-eq-pow pb _)
-            ∙ rw (AdjoinRoot.power_basis-gen (minpoly-ne-zero hx),
-                  map-pow {G = AdjoinRoot (minpoly K x)} {H = ↥ (adjoin K (｛ x ｝ˢ))},
-                  AdjoinRoot-Equiv-adjoin_apply_root K hx, p)
+            ∙ rw (AdjoinRot.power_basis-gen (minpoly-ne-zero hx),
+                  map-pow {G = AdjoinRot (minpoly K x)} {H = ↥ (adjoin K (｛ x ｝ˢ))},
+                  AdjoinRot-Equiv-adjoin_apply_rot K hx, p)
                 refl);
     }
 
@@ -1273,19 +1273,19 @@ pub mod Polynomial where
   pub mod Irreducible where
     pub nat_degree-dvd-finrank {ℓ κ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fL : Field L⦄
-        ⦃algKL : Algebra K L⦄ {f : K [X]} (hi : Root.Irreducible f)
+        ⦃algKL : Algebra K L⦄ {f : K [X]} (hi : Rot.Irreducible f)
         (hs : Splits (map (algebra_map K L) f))
         → nat_degree f ∣ finrank K L
     nat_degree-dvd-finrank {K} {L} {f} hi hs =
         obtain
           (Splits.exists_eval-eq-zero hs
-            (rw (← degree-map f (algebra_map K L)) at (ne_of_gt (Root.Irreducible.degree-pos hi))))
+            (rw (← degree-map f (algebra_map K L)) at (ne_of_gt (Rot.Irreducible.degree-pos hi))))
           λ x hx.
             let key = minpoly-Irreducible-eq-minpoly hi (rw eval-map-algebra_map at hx) in
-            rw (key, nat_degree-C-mul (leading_coeff-ne-zero.1 (Root.Irreducible.ne-zero hi)))
+            rw (key, nat_degree-C-mul (leading_coeff-ne-zero.1 (Rot.Irreducible.ne-zero hi)))
               (minpoly-degree-dvd (
                 minpoly-ne-zero_iff.0 λ h.
-                  Root.Irreducible.ne-zero hi
+                  Rot.Irreducible.ne-zero hi
                     (key ∙ ap (λ m. 𝐂 (leading_coeff f) * m) h ∙ mul-zero _)))
 
 pub mod IntermediateField where
@@ -1392,21 +1392,21 @@ pub mod IntermediateField where
   mod _ {ℓ κ μ} (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃fE : Field E⦄ ⦃algFE : Algebra F E⦄ {K : Type μ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄
       ⦃algFK : Algebra F K⦄ {α : E} (h : IsIntegral F α) where
-    -- Algebra homomorphisms from F⟮α⟯ to K over F are in bijection with the set of roots of
+    -- Algebra homomorphisms from F⟮α⟯ to K over F are in bijection with the set of rots of
     -- `minpoly F α` in `K`.
     unfoldable pub alg_hom_adjoin_integral_equiv :
-        (↥ (F ⦅ α ⦆) →ₐ⟨ F ⟩ K) ≃ Subtype λ (x : K). x ∈ᵖ Polynomial.aroots (minpoly F α) K
+        (↥ (F ⦅ α ⦆) →ₐ⟨ F ⟩ K) ≃ Subtype λ (x : K). x ∈ᵖ Polynomial.arots (minpoly F α) K
     alg_hom_adjoin_integral_equiv = Equiv.trans (PowerBasis.lift_equiv' (adjoin-power_basis h)) (
         Equiv.subtype_equiv (Equiv.refl K)
           λ _. rw (adjoin-power_basis-gen h, minpoly-gen F α, Equiv.refl_apply) ↔_refl)
 
     pub alg_hom_adjoin_integral_equiv_symm_apply_gen :
-        (x : Subtype λ (x : K). x ∈ᵖ Polynomial.aroots (minpoly F α) K)
+        (x : Subtype λ (x : K). x ∈ᵖ Polynomial.arots (minpoly F α) K)
         → ⟦ ⟦ Equiv.symm alg_hom_adjoin_integral_equiv ⟧ x ⟧ (AdjoinSimple.gen F α) ≡ x.0
     unfolding DFunLike.coe Equiv.refl Equiv.subtype_equiv Equiv.trans adjoin-power_basis
         alg_hom_adjoin_integral_equiv PowerBasis.lift_equiv PowerBasis.lift_equiv'
     alg_hom_adjoin_integral_equiv_symm_apply_gen x =
-        PowerBasis.lift-gen _ _ (in_eq (rw (minpoly-gen F α) (Polynomial.mem-aroots.0 x.1).1))
+        PowerBasis.lift-gen _ _ (in_eq (rw (minpoly-gen F α) (Polynomial.mem-arots.0 x.1).1))
 
     -- Fintype of algebra homomorphisms from F⟮α⟯ to K over F
     abbrev pub fintype_of_alg_hom_adjoin_integral : Fintype (↥ (F ⦅ α ⦆) →ₐ⟨ F ⟩ K)
@@ -1427,23 +1427,23 @@ pub mod Polynomial where
   pub mod Irreducible where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {f g : K [X]} where
       pub comp_iff :
-          Root.Irreducible (Polynomial.comp f g)
-          ↔ Root.Irreducible f × Root.Irreducible (map (AdjoinRoot.of f) g - 𝐂 (AdjoinRoot.root f))
+          Rot.Irreducible (Polynomial.comp f g)
+          ↔ Rot.Irreducible f × Rot.Irreducible (map (AdjoinRot.of f) g - 𝐂 (AdjoinRot.rot f))
       comp_iff = Iff.trans (Iff.symm (and_iff_right_of_imp h)) (
           and_congr_right_iff.1 λ hf.
             let this = Fact.mk (enc hf) in
-            simp (← AdjoinRoot.IsField-iff_Irreducible,
-                ← AdjoinRoot.IsField-iff_Irreducible ⦃fK = AdjoinRoot.field⦄,
-                MulEquiv.IsField-congr (AlgEquiv.to_mul_equiv (AdjoinRoot.comp_alg_equiv f g)))
+            simp (← AdjoinRot.IsField-iff_Irreducible,
+                ← AdjoinRot.IsField-iff_Irreducible ⦃fK = AdjoinRot.field⦄,
+                MulEquiv.IsField-congr (AlgEquiv.to_mul_equiv (AdjoinRot.comp_alg_equiv f g)))
               Iff.rfl)
         where
-          z : Root.Irreducible (Polynomial.comp f g) → nat_degree g ≢ 0
+          z : Rot.Irreducible (Polynomial.comp f g) → nat_degree g ≢ 0
           z hfg e =
               obtain (nat_degree-eq-zero.0 e)
                 λ r h. not-Irreducible-C (eval r f) (rw (← h, comp-C) at hfg)
 
           u' :
-              Root.Irreducible (Polynomial.comp f g)
+              Rot.Irreducible (Polynomial.comp f g)
               → (a : K [X]) → IsUnit (Polynomial.comp a g)
               → IsUnit a
           u' hfg a ha = obtain (IsUnit-iff.0 ha) λ _ (hr, ha').
@@ -1454,29 +1454,29 @@ pub mod Polynomial where
                       (rw (nat_degree-C, nat_degree-comp) at (ap nat_degree (sym ha'))))))
                 λ _ h. rw (← h, ← C_inj.0 (rw (← h, C-comp) at ha')) (IsUnit-C.1 hr)
 
-          h : Root.Irreducible (Polynomial.comp f g) → Root.Irreducible f
+          h : Rot.Irreducible (Polynomial.comp f g) → Rot.Irreducible f
           h hfg =
-              Root.Irreducible.intro
+              Rot.Irreducible.intro
                 (simp IsUnit-iff λ a. obtain a λ _ (hr, right).
-                  Root.Irreducible.not-IsUnit (rw (← right) at hfg) (rw C-comp (IsUnit-C.1 hr)))
+                  Rot.Irreducible.not-IsUnit (rw (← right) at hfg) (rw C-comp (IsUnit-C.1 hr)))
                 λ a b hf.
                   ∨_imp (u' hfg a) (u' hfg b)
-                    (Root.Irreducible.IsUnit-or-IsUnit hfg (rw (hf, mul-comp a b g)))
+                    (Rot.Irreducible.IsUnit-or-IsUnit hfg (rw (hf, mul-comp a b g)))
 
       -- Let `f`, `g` be monic polynomials over `K`. If `f` is irreducible, and g(x) - α is
-      -- irreducible in K⟮α⟯ with α a root of `f`, then f(g(x)) is irreducible.
+      -- irreducible in K⟮α⟯ with α a rot of `f`, then f(g(x)) is irreducible.
       pub comp :
-          (hf : Root.Irreducible f)
-          (hg : Root.Irreducible (map (AdjoinRoot.of f) g - 𝐂 (AdjoinRoot.root f)))
-          → Root.Irreducible (Polynomial.comp f g)
+          (hf : Rot.Irreducible f)
+          (hg : Rot.Irreducible (map (AdjoinRot.of f) g - 𝐂 (AdjoinRot.rot f)))
+          → Rot.Irreducible (Polynomial.comp f g)
       comp hf hg = comp_iff.1 (hf, hg)
 
 mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄
     ⦃algKL : Algebra K L⦄ {x y : L} (hx : IsAlgebraic K x) where
-  -- If `y : L` is a root of `minpoly K x`, then `minpoly K y ≡ minpoly K x`.
-  pub minpoly-eq_of_root :
+  -- If `y : L` is a rot of `minpoly K x`, then `minpoly K y ≡ minpoly K x`.
+  pub minpoly-eq_of_rot :
       (h_ev : Polynomial.aeval· y (minpoly K x) ≡ 𝟘) → minpoly K y ≡ minpoly K x
-  minpoly-eq_of_root h_ev =
+  minpoly-eq_of_rot h_ev =
       sym ((minpoly-eq_iff_aeval-minpoly-eq-zero (IsAlgebraic.is_integral hx)).1 h_ev)
 
   -- The canonical `minpoly-alg_equiv` between K⟮x⟯ and K⟮y⟯, sending `x` to `y`, where `x` and `y`
@@ -1485,9 +1485,9 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
       (h_mp : minpoly K x ≐ minpoly K y) → ↥ (K ⦅ x ⦆) ≃ₐ⟨ K ⟩ ↥ (K ⦅ y ⦆)
   minpoly-alg_equiv h_mp =
       AlgEquiv.trans
-        (AlgEquiv.symm (IntermediateField.AdjoinRoot-Equiv-adjoin K (IsAlgebraic.is_integral hx)))
-        (AlgEquiv.trans (AdjoinRoot.alg_equiv_of_eq K (minpoly K x) (minpoly K y) h_mp) (
-          IntermediateField.AdjoinRoot-Equiv-adjoin K (
+        (AlgEquiv.symm (IntermediateField.AdjoinRot-Equiv-adjoin K (IsAlgebraic.is_integral hx)))
+        (AlgEquiv.trans (AdjoinRot.alg_equiv_of_eq K (minpoly K x) (minpoly K y) h_mp) (
+          IntermediateField.AdjoinRot-Equiv-adjoin K (
             IsAlgebraic.is_integral (IsAlgebraic.fold (
               ∣ (minpoly K x, (minpoly-ne-zero (IsAlgebraic.is_integral hx),
                 rw (out_eq h_mp) (minpoly-aeval K y))) ∣₁)))))
@@ -1502,11 +1502,11 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
         (IntermediateField.AdjoinSimple.gen K x)
       ∙ ap (λ u. ⟦ AlgEquiv.trans e2 e3 ⟧ u)
           (ap (λ u. ⟦ AlgEquiv.symm e1 ⟧ u)
-              (sym (IntermediateField.AdjoinRoot-Equiv-adjoin_apply_root K ix))
-            ∙ AlgEquiv.symm_apply_apply e1 (AdjoinRoot.root m))
-      ∙ AlgEquiv.trans_apply e2 e3 (AdjoinRoot.root m)
-      ∙ ap (λ u. ⟦ e3 ⟧ u) (AdjoinRoot.alg_equiv_of_eq-root {R = K} m (minpoly K y) h_mp)
-      ∙ IntermediateField.AdjoinRoot-Equiv-adjoin_apply_root K iy
+              (sym (IntermediateField.AdjoinRot-Equiv-adjoin_apply_rot K ix))
+            ∙ AlgEquiv.symm_apply_apply e1 (AdjoinRot.rot m))
+      ∙ AlgEquiv.trans_apply e2 e3 (AdjoinRot.rot m)
+      ∙ ap (λ u. ⟦ e3 ⟧ u) (AdjoinRot.alg_equiv_of_eq-rot {R = K} m (minpoly K y) h_mp)
+      ∙ IntermediateField.AdjoinRot-Equiv-adjoin_apply_rot K iy
     where
       m : K [X]
       m = minpoly K x
@@ -1519,14 +1519,14 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
             ∣ (m, (minpoly-ne-zero ix,
               subst (λ p. Polynomial.aeval· y p ≡ 𝟘) (sym (out_eq h_mp)) (minpoly-aeval K y))) ∣₁))
 
-      e1 : AdjoinRoot m ≃ₐ⟨ K ⟩ ↥ IntermediateField.adjoin K ｛ x ｝ˢ
-      e1 = IntermediateField.AdjoinRoot-Equiv-adjoin K ix
+      e1 : AdjoinRot m ≃ₐ⟨ K ⟩ ↥ IntermediateField.adjoin K ｛ x ｝ˢ
+      e1 = IntermediateField.AdjoinRot-Equiv-adjoin K ix
 
-      e2 : AdjoinRoot m ≃ₐ⟨ K ⟩ AdjoinRoot (minpoly K y)
-      e2 = AdjoinRoot.alg_equiv_of_eq K m (minpoly K y) h_mp
+      e2 : AdjoinRot m ≃ₐ⟨ K ⟩ AdjoinRot (minpoly K y)
+      e2 = AdjoinRot.alg_equiv_of_eq K m (minpoly K y) h_mp
 
-      e3 : AdjoinRoot (minpoly K y) ≃ₐ⟨ K ⟩ ↥ IntermediateField.adjoin K ｛ y ｝ˢ
-      e3 = IntermediateField.AdjoinRoot-Equiv-adjoin K iy
+      e3 : AdjoinRot (minpoly K y) ≃ₐ⟨ K ⟩ ↥ IntermediateField.adjoin K ｛ y ｝ˢ
+      e3 = IntermediateField.AdjoinRot-Equiv-adjoin K iy
 
 pub mod PowerBasis where
   mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄
@@ -1680,5 +1680,5 @@ pub ruleset simps = (IntermediateField.rank-eq-one_iff, IntermediateField.rank-b
     PowerBasis.of_adjoin_simple_eq_top-dim, IntermediateField.finrank-top',
     PowerBasis.equiv_adjoin_simple-gen, IntermediateField.finrank-bot,
     PowerBasis.of_adjoin_simple_eq_top-gen, PowerBasis.equiv_adjoin_simple_symm_aeval,
-    IntermediateField.AdjoinRoot-Equiv-adjoin_symm_apply_gen, PowerBasis.equiv_adjoin_simple-aeval,
+    IntermediateField.AdjoinRot-Equiv-adjoin_symm_apply_gen, PowerBasis.equiv_adjoin_simple-aeval,
     PowerBasis.equiv_adjoin_simple_symm_gen, IntermediateField.rank-top')

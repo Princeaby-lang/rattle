@@ -6,8 +6,8 @@
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data Fin : ℕ → Type 0 where
   fz : {n : ℕ} → Fin (suc n)
   fs : {n : ℕ} → Fin n → Fin (suc n)
@@ -22,11 +22,11 @@ data J : Type 0 where
   jp : (i : 𝕀) → J [ i = 0 ↦ ja | i = 1 ↦ jb ]
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 data IB : ℕ → Type 0 where
   ibz : IB zero
-  ibs : (n : ℕ) (b : Bool) → IB (suc n)
-  ibp : (n : ℕ) (b : Bool) (i : 𝕀) → IB (suc n) [ i = 0 ↦ ibs n b | i = 1 ↦ ibs n b ]
+  ibs : (n : ℕ) (b : Bol) → IB (suc n)
+  ibp : (n : ℕ) (b : Bol) (i : 𝕀) → IB (suc n) [ i = 0 ↦ ibs n b | i = 1 ↦ ibs n b ]
 data IS : ℕ → Type 0 where
   isz : IS zero
   iss : (n : ℕ) → IS n → IS (suc n)
@@ -40,7 +40,7 @@ data E : ℕ → Type 0 where
 abbrev w1 : (n : ℕ) → IB n → S¹
 w1 n ibz = base
 w1 n (ibs m b) = base
-w1 n (ibp m true i) = loop i
+w1 n (ibp m true i) = lop i
 w1 n (ibp m false i) = base
 -- the index in the body
 abbrev w2 : (n : ℕ) → IB n → ℕ
@@ -52,19 +52,19 @@ w2 n (ibp m false i) = n
 abbrev w3 : (n : ℕ) → IB n → Fin n → S¹
 w3 n ibz y = base
 w3 n (ibs m b) y = base
-w3 n (ibp m true i) y = loop i
+w3 n (ibp m true i) y = lop i
 w3 n (ibp m false i) y = base
 -- the index implicit
 abbrev v3 : {n : ℕ} → IB n → S¹
 v3 ibz = base
 v3 (ibs m b) = base
-v3 (ibp m true i) = loop i
+v3 (ibp m true i) = lop i
 v3 (ibp m false i) = base
 -- an earlier Vec over the same index, matched after the family
-abbrev v4 : (n : ℕ) → IB n → Vec Bool n → S¹
+abbrev v4 : (n : ℕ) → IB n → Vec Bol n → S¹
 v4 n ibz vnil = base
 v4 n (ibs m b) (vcons c v) = base
-v4 n (ibp m true i) (vcons c v) = loop i
+v4 n (ibp m true i) (vcons c v) = lop i
 v4 n (ibp m false i) (vcons c v) = base
 -- nested in a suspension's field: two cubes
 abbrev v1 : (n : ℕ) → Susp (IB n) → S¹
@@ -92,25 +92,25 @@ w6 n (ibs m b) e = jb
 w6 n (ibp m b i) e = elim e [ ]
 abbrev code : S¹ → ℕ
 code base = zero
-code (loop i) = zero
+code (lop i) = zero
 abbrev probe : ℕ
 probe = suc (code (w1 (suc zero) (ibp zero false 0)))
-on_the_path : (i : 𝕀) → Id S¹ (w1 (suc zero) (ibp zero true i)) (loop i)
+on_the_path : (i : 𝕀) → Id S¹ (w1 (suc zero) (ibp zero true i)) (lop i)
 on_the_path i = refl
 -- a refuted path constructor, at a fixed index
 data Bag : ℕ → Type 0 where
   none : Bag zero
-  put : (n : ℕ) → Bool → Bag n → Bag (suc n)
-  swap : (n : ℕ) (x y : Bool) (t : Bag n) (i : 𝕀) → Bag (suc (suc n)) [ i = 0 ↦ put (suc n) x (put n y t) | i = 1 ↦ put (suc n) y (put n x t) ]
-abbrev only : Bag (suc zero) → Bool
+  put : (n : ℕ) → Bol → Bag n → Bag (suc n)
+  swap : (n : ℕ) (x y : Bol) (t : Bag n) (i : 𝕀) → Bag (suc (suc n)) [ i = 0 ↦ put (suc n) x (put n y t) | i = 1 ↦ put (suc n) y (put n x t) ]
+abbrev only : Bag (suc zero) → Bol
 only (put n x t) = x
 -- the neighbor's equation takes another step
-data X : Bool → Type 0 where
-  xa : (c : Bool) → X c
+data X : Bol → Type 0 where
+  xa : (c : Bol) → X c
   xp : (i : 𝕀) → X true [ i = 0 ↦ xa true | i = 1 ↦ xa true ]
 abbrev unlike : X true → S¹
 unlike (xa c) = base
-unlike (xp i) = loop i
+unlike (xp i) = lop i
 -- the same step: the equation stays inside the cube, and a composition gets no tube from it
 record ⊤ : Type 0 where
 data U : ⊤ → Type 0 where
@@ -118,6 +118,6 @@ data U : ⊤ → Type 0 where
   up : (i : 𝕀) → U (record {}) [ i = 0 ↦ ua | i = 1 ↦ ua ]
 abbrev alike : U (record {}) → S¹
 alike ua = base
-alike (up i) = loop i
-at_a_composition : (i : 𝕀) → Id S¹ (alike (hcom 0 1 (up i) [ ])) (hcom 0 1 (loop i) [ ])
+alike (up i) = lop i
+at_a_composition : (i : 𝕀) → Id S¹ (alike (hcom 0 1 (up i) [ ])) (hcom 0 1 (lop i) [ ])
 at_a_composition i = refl

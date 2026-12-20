@@ -27,7 +27,7 @@ fn unsigned_of(ty: IntTy) -> IntTy {
 fn carry_in(more: &[Value]) -> Result<Integer, Fault> {
     match more {
         [] => Ok(Integer::natural(0)),
-        [Value::Bool(carry)] => Ok(Integer::natural(*carry as u64)),
+        [Value::Bol(carry)] => Ok(Integer::natural(*carry as u64)),
         _ => Err(Fault::InvalidOperands),
     }
 }
@@ -44,7 +44,7 @@ fn with_overflow<level l>(ty: IntTy, n: Integer) -> Vec<Value>
     logic l
     ensures { All (IsPlain {l}) result }
 {
-    vec![Value::Int(ty, n.wrap(ty)), Value::Bool(!n.fits(ty))]
+    vec![Value::Int(ty, n.wrap(ty)), Value::Bol(!n.fits(ty))]
 }
 
 /// The low half, which is unsigned, and then the high one.
@@ -55,7 +55,7 @@ fn halves<level l>(ty: IntTy, low: u128, high: u128) -> Vec<Value>
     vec![wrapped(unsigned_of(ty), low), wrapped(ty, high)]
 }
 
-/// A sum or a difference may take a carry too, and a widening product two more numbers to add.
+/// A sum or a difference may take a carry to, and a widening product two more numbers to add.
 fn int_wide<level l>(
     op: WideOp,
     ty: IntTy,
@@ -93,7 +93,7 @@ pub(crate) fn wide_values<level l>(op: WideOp, operands: &[Value]) -> Result<Vec
 }
 
 /// A shift to the left gives the high half, and one to the right the low half.
-pub(crate) fn funnel_value<level l>(to_the_left: bool, operands: &[Value]) -> Result<Value, Fault>
+pub(crate) fn funnel_value<level l>(to_the_left: bol, operands: &[Value]) -> Result<Value, Fault>
     logic l
     ensures { IfOk result (IsPlain {l}) }
 {

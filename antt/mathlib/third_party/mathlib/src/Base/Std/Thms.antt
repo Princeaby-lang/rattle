@@ -5,7 +5,7 @@
 -- What turns a statement of the port into the statement of its twin in antt's libraries.
 from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌∣◌, ◌≤◌
 from mathlib.Base.Codes use is_set
-from mathlib.Base.Data use Bool, false, true
+from mathlib.Base.Data use Bol, false, true
 from mathlib.Base.Logic use
     El-all, El-and, El-eq, El-ex, El-false, El-iff, El-not, El-or, El-true, ◌≡ᵖ◌, ◌≢ᵖ◌
 from mathlib.Base.Nat.Laws use le_of_ble, lt_of_not_ble
@@ -13,7 +13,7 @@ from mathlib.Base.Prop use El, El-prop, Prf, prf, Ω
 from mathlib.Base.Sets.Iter use Coded
 from native.Bridge use le_prop
 from native.Nat use add_comm, mod-eq_of_lt, mul_comm, zero-mod, ℕ_set
-from std.Bool use Bool-set
+from std.Bol use Bol-set
 from std.HLevel use ¬_prop, Σ_prop_path
 use std.List
 from std.List use
@@ -24,8 +24,8 @@ use std.Logic.Iff
 use std.Option
 from std.Option use Option
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
 mod Nat where
   pub from mathlib.Base.Nat.Nat use add, ble, mul
   pub from mathlib.Base.Nat.Laws.Nat use add_native, mul_native, pow_native, sub_native
@@ -40,10 +40,10 @@ add_is a b = Nat.add_native a b ∙ add_comm b a
 pub mul_is : (a b : ℕ) → Nat.mul a b ≡ a * b
 mul_is a b = Nat.mul_native a b ∙ mul_comm b a
 
-abbrev pub test_value : (M : Bool → Ω) (e t : ℕ) (b : Bool) → El (M b) → ℕ
-test_value M e t b h = Bool.rec {motive = λ x. El (M x) → ℕ} (λ _. e) (λ _. t) b h
+abbrev pub test_value : (M : Bol → Ω) (e t : ℕ) (b : Bol) → El (M b) → ℕ
+test_value M e t b h = Bol.rec {motive = λ x. El (M x) → ℕ} (λ _. e) (λ _. t) b h
 
-tested : (M : Bool → Ω) (e t r : ℕ) (b : Bool) (h : El (M b))
+tested : (M : Bol → Ω) (e t r : ℕ) (b : Bol) (h : El (M b))
     → (b ≡ false → e ≡ r)
     → (b ≡ true → t ≡ r)
     → test_value M e t b h ≡ r
@@ -51,14 +51,14 @@ tested M e t r false h p q = p refl
 tested M e t r true h p q = q refl
 
 pub min_is :
-    (M : Bool → Ω) (a b : ℕ) (h : El (M (Nat.ble a b))) → test_value M b a (Nat.ble a b) h ≡ min a b
+    (M : Bol → Ω) (a b : ℕ) (h : El (M (Nat.ble a b))) → test_value M b a (Nat.ble a b) h ≡ min a b
 min_is M a b h = tested M _ _ _ _ h (λ e. omega (lt_of_not_ble a b e)) λ e. omega (le_of_ble a b e)
 
 pub max_is :
-    (M : Bool → Ω) (a b : ℕ) (h : El (M (Nat.ble a b))) → test_value M a b (Nat.ble a b) h ≡ max a b
+    (M : Bol → Ω) (a b : ℕ) (h : El (M (Nat.ble a b))) → test_value M a b (Nat.ble a b) h ≡ max a b
 max_is M a b h = tested M _ _ _ _ h (λ e. omega (lt_of_not_ble a b e)) λ e. omega (le_of_ble a b e)
 
-pub mod-suc_is : (M : Bool → Ω) (x y : ℕ) (h : El (M (Nat.ble y x)))
+pub mod-suc_is : (M : Bol → Ω) (x y : ℕ) (h : El (M (Nat.ble y x)))
     → test_value M x (x % y) (Nat.ble y x) h ≡ x % y
 mod-suc_is M x y h = tested M _ _ _ _ h (λ e. sym (mod-eq_of_lt (lt_of_not_ble y x e))) λ e. refl
 
@@ -66,7 +66,7 @@ pub mod_is : (x y : ℕ) → Nat.rec {motive = λ _. ℕ} 0 (λ n _. suc n % y) 
 mod_is zero y = sym (zero-mod y)
 mod_is (suc n) y = refl
 
-pub mod_whole_is : (M : ℕ → Bool → Ω) (x y : ℕ) (h : (n : ℕ) → El (M n (Nat.ble y (suc n))))
+pub mod_whole_is : (M : ℕ → Bol → Ω) (x y : ℕ) (h : (n : ℕ) → El (M n (Nat.ble y (suc n))))
     → Nat.rec {motive = λ _. ℕ} 0
         (λ n _. test_value (M n) (suc n) (suc n % y) (Nat.ble y (suc n)) (h n))
         x
@@ -90,8 +90,8 @@ El-eq_of_set s {a} {b} = (Prf.out (s a b), prf)
 pub El-eq-nat : {a b : ℕ} → El (a ≡ᵖ b) ↔ (a ≡ b)
 El-eq-nat = El-eq_of_set ℕ_set
 
-pub El-eq-bool : {a b : Bool} → El (a ≡ᵖ b) ↔ (a ≡ b)
-El-eq-bool = El-eq_of_set Bool-set
+pub El-eq-bol : {a b : Bol} → El (a ≡ᵖ b) ↔ (a ≡ b)
+El-eq-bol = El-eq_of_set Bol-set
 
 pub El-eq-list {ℓ} : {α : Type ℓ} ⦃c : Coded α⦄ {a b : List α} → El (a ≡ᵖ b) ↔ (a ≡ b)
 El-eq-list {α} = El-eq_of_set (List.is_set (is_set α))
@@ -141,7 +141,7 @@ pub mod Prf where
             λ h. prf (List.Pairwise.imp (λ a b k. El-not.1 λ e. k (El-eq.0 e)) h))
 
 pub ruleset plain = (natives, Prf.nodup, El-true, El-false, El-all, El-ex, El-and, El-or, El-not,
-    El-iff, El-eq, El-eq-nat, El-eq-bool, El-eq-list, El-eq-option, Prf.le, Prf.mem, Prf.perm,
+    El-iff, El-eq, El-eq-nat, El-eq-bol, El-eq-list, El-eq-option, Prf.le, Prf.mem, Prf.perm,
     Prf.sublist, Prf.lex, Prf.pairwise, Prf.is_chain, mere_prefix, mere_suffix, Iff.or, Iff.trunc)
 
 -- ── std's tuples are flat

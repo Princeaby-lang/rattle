@@ -1,4 +1,4 @@
-# A proof by hand
+# A prof by hand
 
 Code that follows a raw pointer is proved by hand in separation logic, as is [some safe code](../compiler/proving/derivation/README.md#when-you-prove-by-hand). A script steps through the function's MIR, the compiler's intermediate code, and tracks the memory that it owns. This page assumes [the guide](GUIDE.md) and some AnTT.
 
@@ -24,7 +24,7 @@ An assertion says what you own, and `P ∗ Q` owns both, separately. The entailm
 
 | Assertion | What it owns |
 |---|---|
-| `room c p` | A place at `p` for the MIR type `c`, which needn't hold a value |
+| `rom c p` | A place at `p` for the MIR type `c`, which needn't hold a value |
 | `points c q p v` | The share `q` of such a place, which holds `v`. Any share can read, and only `whole` can write. |
 | `raw_bytes p n` | `n` bytes at `p` |
 | `own T m v` | All that the value `v` of the source type `T` owns. Clauses see its model `m`, decoded. |
@@ -37,7 +37,7 @@ A [formula](../logic/ownership/src/Formula.antt) is an assertion as data, so tha
 
 ## The goal
 
-`goals.f` says that `f`'s MIR, `src.f`, meets its contract in any program that has what it uses. If `proofs/Lib.antt` exports a proof of that as `f-by_hand`, it replaces the compiler's, unless `f` has a `prove!`. Here is [the program's](../tests/programs/operations/proofs/Lib.antt), without its imports. Its file's header is `mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where`, which binds the level since some of those imports take it.
+`goals.f` says that `f`'s MIR, `src.f`, meets its contract in any program that has what it uses. If `profs/Lib.antt` exports a prof of that as `f-by_hand`, it replaces the compiler's, unless `f` has a `prove!`. Here is [the program's](../tests/programs/operations/profs/Lib.antt), without its imports. Its file's header is `mod profs {𝓁} ⦃this_target : ThisTarget⦄ where`, which binds the level since some of those imports take it.
 
 ```antt
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -47,28 +47,28 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (known_by G B.callees goals.main-uses uses) refl refl
         λ _ _ _ _ _. do
           _ ← reserving "byte" "storage" refl
-          is_place ← learn [ "byte" ] (room_place _ _)
+          is_place ← learn [ "byte" ] (rom_place _ _)
           storing "byte" refl itself
           addressing refl is_place
           past_copies refl
           assigning refl
           past_copies refl
           assigning refl
-          storing "byte" refl (points_room _ _ _)
+          storing "byte" refl (points_rom _ _ _)
           past_copies refl
           loading _ _ "byte" refl itself
-          releasing "byte" "storage" refl (mono (points_room _ _ _) itself)
+          releasing "byte" "storage" refl (mono (points_rom _ _ _) itself)
           returning refl
           leaving [] refl (Written.plain_result G (Ty.int u8) _ (Value.int u8 (pos 7)) λ _. refl)
 ```
 
-- `G` is what every proof is given, `B` is what the caller wants, such as whether the call has to end, and `x` has the generic arguments.
+- `G` is what every prof is given, `B` is what the caller wants, such as whether the call has to end, and `x` has the generic arguments.
 - `uses` says that the program has each type, callee and fact in `goals.f-uses`.
 - The next, `met` below, says that the function's bounds are met and its thread locals are alive. The last gives any permission to be unconfined.
 
 `implementing` enters the body, and its `[]` lists the generic arguments' MIR types. The `λ` binds what the caller picks, such as the arguments, then a token for the call's lifetime, the thread, and a fact about each of those two.
 
-Most calls, and effects such as mapping pages, need to know what the caller allows. Two other entries bind that first. `implementing_listed` is for a function that [`specs/Allows.antt` limits](../compiler/proving/statements/README.md#a-modules-limit), such as [a global allocator's](../library/bump/proofs/Methods.antt). `implementing_plain` is for one whose contract limits only its panics.
+Most calls, and effects such as mapping pages, need to know what the caller allows. Two other entries bind that first. `implementing_listed` is for a function that [`specs/Allows.antt` limits](../compiler/proving/statements/README.md#a-modules-limit), such as [a global allocator's](../library/bump/profs/Methods.antt). `implementing_plain` is for one whose contract limits only its panics.
 
 ## The script
 
@@ -78,11 +78,11 @@ Each step proves the next [statement](../logic/semantics/language/src/Syntax.ant
 
 | Source | MIR | Step |
 |---|---|---|
-| `let mut byte` | `with_storage`, since its address is taken | `reserving` gives `"byte"`, a `room`, and `"storage"`, the right to free it. |
-| `= 0` | `store` | `storing` turns that `room` into `points`. |
-| `&raw mut byte` | `address_of` | `addressing` needs to know that the place is aligned, and so on. `learn` got that from the `room`. |
+| `let mut byte` | `with_storage`, since its address is taken | `reserving` gives `"byte"`, a `rom`, and `"storage"`, the right to free it. |
+| `= 0` | `store` | `storing` turns that `rom` into `points`. |
+| `&raw mut byte` | `address_of` | `addressing` needs to know that the place is aligned, and so on. `learn` got that from the `rom`. |
 | `addr`, `with_addr` | `assign` | `assigning` computes each. The second gives `start` again. |
-| `store` | `store` | `storing` needs a `room`, so `points_room` forgets the 0. |
+| `store` | `store` | `storing` needs a `rom`, so `points_rom` forgets the 0. |
 | `load` | `load` | `loading` reads the 7 from `"byte"`. |
 | The end of `byte`'s scope | The end of `with_storage` | `releasing` gives up `"byte"` and `"storage"`. |
 | The result | `return` | `returning` finds the value. Then `leaving` proves the postcondition from the names that it lists, and here `λ _. refl` shows that 7 is 7. |
@@ -91,17 +91,17 @@ MIR copies values to temporaries, and `past_copies` runs up to 16 copies that co
 
 | For | Step |
 |---|---|
-| An operator that may be undefined | `computing`, with a proof that it isn't, such as `usize_result`, `usize_difference` or `in_range_if` |
-| `&mut *p`, where you don't own the place | `addressing_part`, with a proof that `p` isn't null |
+| An operator that may be undefined | `computing`, with a prof that it isn't, such as `usize_result`, `usize_difference` or `in_range_if` |
+| `&mut *p`, where you don't own the place | `addressing_part`, with a prof that `p` isn't null |
 | `cond` | `branching`, or `deciding` if you know the condition. `branching` takes the true path's script, and the rest of the block is the false path's. |
 | `switch` | `taking_each_arm`, or `switching` if you know the number |
 | Proving what follows a branch once | `joining` with an `Invariant`, and `arriving` on each path |
-| `loop` | `looping` with an `Invariant`, and `repeating` at the end of a turn |
+| `lop` | `loping` with an `Invariant`, and `repeating` at the end of a turn |
 | `call` | `calling_at`, below, or `invoking`, which needs no `CanCall` |
 | An allocator's operations | `performing` and then `receiving` to map pages, `on_word` for `operations::atomic_*`, `finding_static`, `finding_thread_local` and `copying_bytes` |
 | Changing what you hold | `have [ ins ] [ outs ]` with an entailment, `update` with a ghost step, or `obtain` to open an `exists` |
 
-An `Invariant` names the locals that change by their numbers in the MIR. [This one](../tests/programs/by_hand/scan) is for a scan by `*start.add(index)`, where `index` is local 4. Its `size` has to shrink even in partial code, unless you use [`looping_freely`](../tests/programs/queue/tasks/proofs/Work.antt).
+An `Invariant` names the locals that change by their numbers in the MIR. [This one](../tests/programs/by_hand/scan) is for a scan by `*start.add(index)`, where `index` is local 4. Its `size` has to shrink even in partial code, unless you use [`loping_freely`](../tests/programs/queue/tasks/profs/Work.antt).
 
 ```antt
 let scanned : Invariant = record {
@@ -110,18 +110,18 @@ let scanned : Invariant = record {
   holds = λ _. shared_places byte.name κ start models;
   size = λ z. count - z.0;
 }
-z ← looping scanned (0, omega, λ _ below. absurd omega) [ "slice" ] "slice" refl itself
+z ← loping scanned (0, omega, λ _ below. absurd omega) [ "slice" ] "slice" refl itself
 ```
 
 A branch's fact is about MIR's values, and `grind` reads it, as in `let below : index < count = grind`.
 
 ## Reading a goal
 
-End an unfinished script with `?`, and the error prints the goal there, as one long line. Skip its list of `uses`, and find `post = ..`. After that come the named assertions, which at first show as `after_call τ t "pre" ..`, and then each local's number, type and value. The MIR that is left starts at `about (to_run`, so a `?` as the first step lists the whole body. Its `uses` have the names of its callees' contracts. After an `update`, that list and `post` may show twice before the names, and in a loop the list shows again after the MIR.
+End an unfinished script with `?`, and the error prints the goal there, as one long line. Skip its list of `uses`, and find `post = ..`. After that come the named assertions, which at first show as `after_call τ t "pre" ..`, and then each local's number, type and value. The MIR that is left starts at `about (to_run`, so a `?` as the first step lists the whole body. Its `uses` have the names of its callees' contracts. After an `update`, that list and `post` may show twice before the names, and in a lop the list shows again after the MIR.
 
 ## Arguments and clauses
 
-[`there_and_back(target, value)`](../library/core/tests/unaligned/pointers/src/lib.rt) writes `value` to the bytes that its `requires*` owns, and reads it back. [Its proof](../library/core/tests/unaligned/pointers/proofs/Lib.antt) starts like this, with `g` for the generic arguments and `a` for what the caller picks. Its calls need the two `let instance` lines.
+[`there_and_back(target, value)`](../library/core/tests/unaligned/pointers/src/lib.rt) writes `value` to the bytes that its `requires*` owns, and reads it back. [Its prof](../library/core/tests/unaligned/pointers/profs/Lib.antt) starts like this, with `g` for the generic arguments and `a` for what the caller picks. Its calls need the two `let instance` lines.
 
 ```antt
 there_and_back-by_hand G B g uses met _ =
@@ -151,13 +151,13 @@ A ghost parameter `model` is `(ghost_of a).model`. The arguments are the first l
 
 - `naming_pointer` makes local 0 the pointer `p` above. `naming_latest_pointer` does that for a call's result.
 - `_ ← naming_size _ _ G 1 "count" refl` makes local 1 the `usize` `nth_number a.models 1`. It takes that argument's `own` off the front of `"count"`, which is the rest of the group.
-- Other integers have no such step. [This proof](../library/core/proofs/Unsafe/Memory/RawBytes.antt) reads a `u8` with `scalar_out`, `typing` and `rewriting`. Its lemma `as_byte` is private, but `value_of_content (is_unsigned u8 refl)` serves.
+- Other integers have no such step. [This prof](../library/core/profs/Unsafe/Memory/RawBytes.antt) reads a `u8` with `scalar_out`, `typing` and `rewriting`. Its lemma `as_byte` is private, but `value_of_content (is_unsigned u8 refl)` serves.
 
-For a scalar result, give `leaving` a `plain_result` if no clause is starred, and a `starred_result` if any is, even only a `requires*`. The latter takes the proof of a plain `ensures` wrapped in `record { lower = .. }`. For another result, start with `choosing` its model, as `there_and_back` does, and end with `with_clause` if the function has an `ensures`, or else `with_plain`. `pair_in` makes a pair.
+For a scalar result, give `leaving` a `plain_result` if no clause is starred, and a `starred_result` if any is, even only a `requires*`. The latter takes the prof of a plain `ensures` wrapped in `record { lower = .. }`. For another result, start with `chosing` its model, as `there_and_back` does, and end with `with_clause` if the function has an `ensures`, or else `with_plain`. `pair_in` makes a pair.
 
 ## Calling a function
 
-A call sees only its callee's contract. State what the call takes and gives as a `CanCall`, and prove that `by_contract`. The same proof goes on to `ptr::write_unaligned(target, value)`:
+A call sees only its callee's contract. State what the call takes and gives as a `CanCall`, and prove that `by_contract`. The same prof goes on to `ptr::write_unaligned(target, value)`:
 
 ```antt
 let write = core.ptr-unaligned-write_unaligned-contract
@@ -187,11 +187,11 @@ In order, `by_contract` takes:
 5. That what you give up entails its precondition. For a total callee that can't panic, `asking_only` proves the `clause`. After `implementing_listed`, use `asking_listed`, or `asking_fallibly` in an allocator.
 6. That its postcondition entails what you get. `plain_part` reads a plain one. `starred_part` reads a starred one that ignores the result or takes it as a pointer, and `starred_size` a fact about a `usize`.
 
-`f-contract` is in `Rattle.CRATE.contracts` if `f` is a trait's method, `main` or `pub`, even in a private module, and otherwise in `Rattle.CRATE.crate.contracts`. Facts about the host, such as that atomics are aligned, are in `uses` under [fixed numbers](../logic/descriptions/src/Linking/HostFacts.antt). `fact_among` finds one, as [here](../library/core/tests/marked/proofs/Lib.antt).
+`f-contract` is in `Rattle.CRATE.contracts` if `f` is a trait's method, `main` or `pub`, even in a private module, and otherwise in `Rattle.CRATE.crate.contracts`. Facts about the host, such as that atomics are aligned, are in `uses` under [fixed numbers](../logic/descriptions/src/Linking/HostFacts.antt). `fact_among` finds one, as [here](../library/core/tests/marked/profs/Lib.antt).
 
 `invoking` takes the same parts with no `CanCall`, and leaves the postcondition under a name. There are two sets of steps for those parts. Keep to one for each call.
 
-In a function with no mark, `uses` may list a callee under `calls_partially`. Then `the_callee`, `the_row` and `drops_atomic` fail with "expected `none ≡ some ..`". Use `the_partial`, or `called_partially` as [this proof](../tests/programs/queue/tasks/proofs/Shim.antt) does. There is no such step yet for rows or for `ScalarDrops`, so mark the function `#[total]` if you can.
+In a function with no mark, `uses` may list a callee under `calls_partially`. Then `the_callee`, `the_row` and `drops_atomic` fail with "expected `none ≡ some ..`". Use `the_partial`, or `called_partially` as [this prof](../tests/programs/queue/tasks/profs/Shim.antt) does. There is no such step yet for rows or for `ScalarDrops`, so mark the function `#[total]` if you can.
 
 | The callee's bounds | Callee | One with `spec rows` | Contract | Lifetime | May call |
 |---|---|---|---|---|---|
@@ -219,7 +219,7 @@ pub unsafe fn byte_at(bytes: &[u8], index: usize) -> u8
 }
 ```
 
-[Its proof](../tests/programs/by_hand/slice/proofs/Lib.antt) opens the slice's `own`, and then calls `as_ptr`, which has rows.
+[Its prof](../tests/programs/by_hand/slice/profs/Lib.antt) opens the slice's `own`, and then calls `as_ptr`, which has rows.
 
 ```antt
 facts ← obtain "slice" (ref_slice_out _ κ byte.name (left_of a.models) slice)
@@ -234,12 +234,12 @@ _ ←
 is_start ← obtain "field" itself
 ```
 
-`*const T::add` ensures `elements_away`, which `away_is_element` turns into the `element` that `*mut T::add` ensures. The load then takes a share of one byte, for as long as it holds the token. `one_shared` uses the elements up, so a loop first copies them with `shared_places_twice`. For a `&u8`, `ref_out` gives the `shared`.
+`*const T::add` ensures `elements_away`, which `away_is_element` turns into the `element` that `*mut T::add` ensures. The load then takes a share of one byte, for as long as it holds the token. `one_shared` uses the elements up, so a lop first copies them with `shared_places_twice`. For a `&u8`, `ref_out` gives the `shared`.
 
 ```antt
 have [ "slice" ] [ "byte" ] (one_shared byte.name κ start models index inside)
 update [ "byte", "alive" ] [ "byte", "alive" ]
-    (look_scalar _ τ (model_at models index) slot in_use)
+    (lok_scalar _ τ (model_at models index) slot in_use)
 found ← obtain "byte" itself
 update [ "byte", "alive" ] [ "byte" ] (read_open emp τ _ slot found.0 in_use)
 share ← obtain "byte" itself
@@ -260,7 +260,7 @@ pub fn clear(target: &mut u8)
 }
 ```
 
-[The proof](../tests/programs/by_hand/borrows/proofs/Lib.antt) opens the borrow to a `place`, writes, and closes it at the new model. Giving the reference up then fixes its last value, and `to_clause` turns that fact into the `ensures`.
+[The prof](../tests/programs/by_hand/borrows/profs/Lib.antt) opens the borrow to a `place`, writes, and closes it at the new model. Giving the reference up then fixes its last value, and `to_clause` turns that fact into the `ensures`.
 
 ```antt
 is_mut ← learn [ "target" ] (mut_shape κ byte m v)
@@ -272,7 +272,7 @@ have [ "place" ] [ "place", "_" ] itself
 naming_pointer 0 refl as_raw
 is_place ← learn [ "place" ] (points_place _ _ _ old)
 addressing refl is_place
-storing "place" refl (points_room _ _ _)
+storing "place" refl (points_rom _ _ _)
 have [ "place" ] [ "place" ]
     (alone ⨾ mono itself (scalar_owned G _ zero) ⨾ place_in _ _ zero byte)
 update [ "opened", "place" ] [ "target", "alive" ]
@@ -282,7 +282,7 @@ leaving [ "target" ] refl (
     mut_drop κ byte γ _ v
     ⨾ tracks_ends γ _
     ⨾ add_emp
-    ⨾ choosing _ nil
+    ⨾ chosing _ nil
         (mono (scalar_owned G _ Value.unit) (to_clause λ π ends. ap number_of ends)))
 ```
 
@@ -309,11 +309,11 @@ update [ "array" ] [ "all" ]
 have [ "all" ] [ "element", "ends", "alive" ] itself
 ```
 
-A method call on a `&mut [T]` first takes it apart and builds it again, so the same file rewrites local 0 by `slice_parts`. `read_last` reads a slice's `.new`. `mut_split` cuts one in two, `mut_onto` lends any part of an opened place, and `observed_both` joins two such facts, as [here](../tests/programs/by_hand/lifetime/proofs/Lending.antt).
+A method call on a `&mut [T]` first takes it apart and builds it again, so the same file rewrites local 0 by `slice_parts`. `read_last` reads a slice's `.new`. `mut_split` cuts one in two, `mut_onto` lends any part of an opened place, and `observed_both` joins two such facts, as [here](../tests/programs/by_hand/lifetime/profs/Lending.antt).
 
 ## One block
 
-This is often the shorter road. Label the unsafe code, and the compiler proves the rest, with its loops and branches. Start the block where the pointer is made, since nothing else ties it to the slice.
+This is often the shorter road. Label the unsafe code, and the compiler proves the rest, with its lops and branches. Start the block where the pointer is made, since nothing else ties it to the slice.
 
 ```rattle
 'read: {
@@ -331,7 +331,7 @@ first_zero-read = record {
 }
 ```
 
-[Its proof](../tests/programs/by_hand/block/proofs/Lib.antt) has the steps of `byte_at`'s, between another start and another end. Each variable is an assertion under its own name.
+[Its prof](../tests/programs/by_hand/block/profs/Lib.antt) has the steps of `byte_at`'s, between another start and another end. Each variable is an assertion under its own name.
 
 ```antt
 pub first_zero-read : (e : Entry needs.first_zero-subject) → needs.first_zero-read-goal e
@@ -363,7 +363,7 @@ unsafe impl Owns for Held {
 }
 ```
 
-`Value` is the type that clauses see. `decode` reads one off a `Model`, which is a tree of numbers that your proofs pick. Its first argument is `π`, which a generic type passes to `T-decode`. `definition` has three formulas.
+`Value` is the type that clauses see. `decode` reads one off a `Model`, which is a tree of numbers that your profs pick. Its first argument is `π`, which a generic type passes to `T-decode`. `definition` has three formulas.
 
 ```antt
 abbrev pub holding : Concrete → Pointer → Value
@@ -382,10 +382,10 @@ definition self = record {
 | Field | What it says |
 |---|---|
 | `owned model value` | What the owner of that MIR value holds. Here the value is a struct of one pointer, and `fsome` is "for some". |
-| `lent κ model p` | What a `&'κ` to one at `p` holds. It has to fix all that a clause sees. `ffalse` serves if nothing reads through a `&`. Otherwise `look_at` opens it, given a sharing law such as [`Vec`'s](../tests/programs/vec/vec/proofs/Laws.antt). |
+| `lent κ model p` | What a `&'κ` to one at `p` holds. It has to fix all that a clause sees. `ffalse` serves if nothing reads through a `&`. Otherwise `lok_at` opens it, given a sharing law such as [`Vec`'s](../tests/programs/vec/vec/profs/Laws.antt). |
 | `pinned` | What a pinned place may hold instead, or `none`. Any type can be pinned just as it is owned. |
 
-[A proof](../tests/programs/by_hand/held/proofs/Lib.antt) takes the definition from `uses`, and `owned_out` opens a value.
+[A prof](../tests/programs/by_hand/held/profs/Lib.antt) takes the definition from `uses`, and `owned_out` opens a value.
 
 ```antt
 let held = concrete_of types.Held-name
@@ -402,15 +402,15 @@ have [ "pre" ] [ "place", "block" ] itself
 
 ```antt
 leaving [ "place", "value", "block" ] refl (
-    choosing _ model (
+    chosing _ model (
       assoc' _ _ _
       ⨾ mono (place_in model p _ word) (allocation_defining word p 1)
-      ⨾ choosing _ (p, refl) itself
+      ⨾ chosing _ (p, refl) itself
       ⨾ owned_in means held model (holding held p)
       ⨾ with_clause λ _. refl))
 ```
 
-Such a type may owe more proofs. If it is `Send` or `Sync`, that is [`Held-threads-by_hand`](../library/core/README.md#reading-a-contract), unless the compiler finds it. A `drop` gets its value from `unpinned`, and a derived one is proved by hand too, if a field needs dropping. These members are optional:
+Such a type may owe more profs. If it is `Send` or `Sync`, that is [`Held-threads-by_hand`](../library/core/README.md#reading-a-contract), unless the compiler finds it. A `drop` gets its value from `unpinned`, and a derived one is proved by hand to, if a field needs dropping. These members are optional:
 
 | Member | What it says |
 |---|---|
@@ -433,7 +433,7 @@ abbrev pub definition : ⦃D : Declarations⦄ (self : Concrete) → Definition
 definition self = definition_under self λ _. always_even
 ```
 
-`look_under` opens a `&` to it. Then you prove that the operation keeps the invariant, whichever value it finds, which is `adds_two` here, and pass that to the method's row. An ordering is its variant's number, from 0 for `Relaxed` to 4 for `SeqCst`.
+`lok_under` opens a `&` to it. Then you prove that the operation keeps the invariant, whichever value it finds, which is `adds_two` here, and pass that to the method's row. An ordering is its variant's number, from 0 for `Relaxed` to 4 for `SeqCst`.
 
 ```antt
 let access : Access = record {
@@ -462,20 +462,20 @@ found ← obtain "found" itself
 | For | See |
 |---|---|
 | Each statement's step | [`RattleSep.Statements`](../logic/sep/src/Statements) |
-| Scripts and entailments | [`SepScript`](../logic/specs/src/Proofs/SepScript.antt) and [`SepAssertion`](../logic/specs/src/Proofs/SepAssertion.antt), in `RattleSpecs.Proofs` |
+| Scripts and entailments | [`SepScript`](../logic/specs/src/Profs/SepScript.antt) and [`SepAssertion`](../logic/specs/src/Profs/SepAssertion.antt), in `RattleSpecs.Profs` |
 | `implementing` and `leaving` | [`RattleContracts.Steps`](../logic/contracts/src/Steps.antt) |
-| `learn`, `obtain`, `choosing`, `give` and `for_each` | [`RattleSep.Obtaining`](../logic/sep/src/Obtaining.antt), and [`SepObtaining`](../logic/specs/src/Proofs/SepObtaining.antt) and [`SepQuantifiers`](../logic/specs/src/Proofs/SepQuantifiers.antt) in `RattleSpecs.Proofs` |
+| `learn`, `obtain`, `chosing`, `give` and `for_each` | [`RattleSep.Obtaining`](../logic/sep/src/Obtaining.antt), and [`SepObtaining`](../logic/specs/src/Profs/SepObtaining.antt) and [`SepQuantifiers`](../logic/specs/src/Profs/SepQuantifiers.antt) in `RattleSpecs.Profs` |
 | Splitting a place into bytes, fields or elements | [`RattleSep.Places`](../logic/sep/src/Places) |
 | What a scalar, a struct, a `&` or a `&mut` owns | [`RattleTypes.Builtin`](../logic/types/src/Builtin) |
 | Opening and splitting a slice's borrow | [`RattleTypes.Slice.References`](../logic/types/src/Slice/References.antt) |
 | Atomics | [`RattleContracts.AtomicSteps`](../logic/contracts/src/AtomicSteps.antt) for `on_word`, and [`Rattle.core.specs.Lemmas.Threads`](../library/core/specs/Lemmas/Threads) for types like `AtomicU32`, as in [this crate](../library/core/tests/threads/claim) |
 | Dropping an `Atomic` or an `UnsafeCell` of a scalar | [`Rattle.alloc.specs.Lemmas.ScalarDrops`](../library/alloc/specs/Lemmas/ScalarDrops.antt) |
-| Arguments, calls and results | [`Rattle.core.specs.Lemmas.Steps`](../library/core/specs/Lemmas/Steps) and [`Written`](../library/core/specs/Lemmas/Written). Where both have a lemma, such as `plain_result` or `asking_only`, `Written`'s takes the proof of a written clause, and the other takes `tt` if there is none. |
+| Arguments, calls and results | [`Rattle.core.specs.Lemmas.Steps`](../library/core/specs/Lemmas/Steps) and [`Written`](../library/core/specs/Lemmas/Written). Where both have a lemma, such as `plain_result` or `asking_only`, `Written`'s takes the prof of a written clause, and the other takes `tt` if there is none. |
 | Raw memory, slices and allocators | [`Rattle.core.specs.Lemmas.Unsafe`](../library/core/specs/Lemmas/Unsafe) |
 
-Read [the proofs of a `Vec`](../tests/programs/vec/vec/proofs) next, for borrows, branches and loops, and [`bump`](../library/bump) for a static and an `impl Owns`. [This crate](../compiler/proving/proof-terms/tests/examples/resources/hands) proves single blocks by hand, and leaves the rest to the compiler.
+Read [the profs of a `Vec`](../tests/programs/vec/vec/profs) next, for borrows, branches and lops, and [`bump`](../library/bump) for a static and an `impl Owns`. [This crate](../compiler/proving/prof-terms/tests/examples/resources/hands) proves single blocks by hand, and leaves the rest to the compiler.
 
-## What has no tool yet
+## What has no tol yet
 
 - **No one module exports the steps.** Start from an example's `use` lines.
 - **No step lends two parts and keeps a rest.** Split first, and lend from each half.

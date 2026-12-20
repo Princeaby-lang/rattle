@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `bootstrap`'s steps, and three for rechecking a verdict. `bootstrap/recheck/listing.sh` builds it with antt.
+//! `botstrap`'s steps, and three for rechecking a verdict. `botstrap/recheck/listing.sh` builds it with antt.
 //!
 //!     listing mir .. < SOURCES > MIR
 //!     listing file|terms CRATES < MIR
@@ -20,7 +20,7 @@ use cli::arguments::Arguments;
 use cli::mir_file::MirFile;
 use codegen::{Named, Unit};
 use options::Options;
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::process::ExitCode;
@@ -39,7 +39,7 @@ fn run(words: &[String]) -> Result<(), String> {
         _ => {
             let arguments = Arguments::parse(words)?;
             cli::disk::remove_old_output(arguments.output)?;
-            return cli::compile(&arguments, &Pool::new(arguments.threads.unwrap_or(1)));
+            return cli::compile(&arguments, &Pol::new(arguments.threads.unwrap_or(1)));
         }
     };
     match std::io::stdout().write_all(output.as_slice()) {
@@ -65,7 +65,7 @@ fn mir() -> Result<Vec<u8>, String> {
     front::run(
         &options,
         read_input()?.as_slice(),
-        &Pool::new(options.threads),
+        &Pol::new(options.threads),
     )
 }
 
@@ -83,7 +83,7 @@ fn cut(words: &[String]) -> Result<Vec<u8>, String> {
     };
 
     let (settings, (crates, hints)) = file;
-    let chosen = choose(crates.as_slice(), wanted.as_str())?;
+    let chosen = chose(crates.as_slice(), wanted.as_str())?;
     if form.as_str() == "terms" {
         return Ok(terms::of_crates(chosen.as_slice()).into_bytes());
     }
@@ -91,7 +91,7 @@ fn cut(words: &[String]) -> Result<Vec<u8>, String> {
     Ok(encoding::to_bytes(&cut))
 }
 
-fn choose(crates: &[Unit], wanted: &str) -> Result<Vec<Unit>, String> {
+fn chose(crates: &[Unit], wanted: &str) -> Result<Vec<Unit>, String> {
     let (mut functions, mut declarations) = (BTreeMap::new(), BTreeMap::new());
     for unit in crates {
         for it in unit.functions() {

@@ -46,26 +46,26 @@ from RattleSep.Quantifiers use learned
 from RattleSep.Script {𝓁} use putting_off, resuming, ◌▸◌
 from RattleSep.State.Accessing {𝓁} use overwrite_is
 from RattleSep.Statements.Operands {𝓁} use same_bits
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc', assuming, comm, drop_emp, first, forget, itself, mono,
     rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Owned {𝓁} use scalar_place_in, scalar_place_out
-from RattleTypes.Builtin.Shared {𝓁} use look_scalar, read_close, read_open
+from RattleTypes.Builtin.Shared {𝓁} use lok_scalar, read_close, read_open
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Arrays {𝓁} use IsArrayAt, array_end, array_facts, array_places, places_array
 from RattleTypes.Slice.Elements {𝓁} use
     next_element, places, same_address, shared_places, unlisted_listed
 from RattleTypes.Slice.References {𝓁} use shared_slice
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-map, take
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -216,9 +216,9 @@ mod _ ⦃D : Declarations⦄ where
       → is_byte x ≡ true
       → decoded (byte_number x) ≡ some v
       → IsNumber x × (int u8 (pos (byte_value x)) ≡ v)
-  number_if_decodes uninit v good e = absurd cc
-  number_if_decodes (byte n _) v good e =
-      let small : n < 256 = grind_qf only good in
+  number_if_decodes uninit v god e = absurd cc
+  number_if_decodes (byte n _) v god e =
+      let small : n < 256 = grind_qf only god in
       ((refl, small), ap (or_else v) (sym (small_decodes n small) ∙ e))
 
   number_is_byte : (x : Byte) → IsNumber x → is_byte x ≡ true
@@ -292,13 +292,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         number_if_decodes (b 0) v (it.are_bytes 0) (sym (byte_decodes b) ∙ it.decodes) in
       along (λ n. bytes_at q p n b) byte_size
       ⨾ first_out q p 0 b
-      ⨾ choosing _ (b 0, is, is.0 ∙ ap (λ x. some (number_of x)) (ap scalar_model e ∙ is_model))
+      ⨾ chosing _ (b 0, is, is.0 ∙ ap (λ x. some (number_of x)) (ap scalar_model e ∙ is_model))
           (mono itself (
             assuming _ _ _ (
               comm _ _
               ⨾ first_in q p 0 b
               ⨾ along (λ n. bytes_at q p n b) (sym byte_size)
-              ⨾ choosing _ b (give it))))
+              ⨾ chosing _ b (give it))))
 
   byte_in : (p : Pointer) (x : Byte)
       → 0 < p.address
@@ -311,7 +311,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ mono itself (no_bytes whole (next_element U8 p) λ _. x)
       ⨾ first_in whole p 0 (λ _. x)
       ⨾ along (λ n. bytes_at whole p n λ _. x) (sym byte_size)
-      ⨾ choosing _ (λ (_ : ℕ). x) (give (represents S.valid_target p x not_null in_space is))
+      ⨾ chosing _ (λ (_ : ℕ). x) (give (represents S.valid_target p x not_null in_space is))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- ---- Owned
@@ -321,7 +321,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ⊢ exists λ (z : (xs : Bytes) × Spells (map number_of ms) xs × AreNumbers (length ms) xs).
           bytes_at whole p (length ms) z.0
   places_bytes p [] =
-      choosing _ (λ _. uninit, tt, λ i below. absurd omega) (no_bytes whole p λ _. uninit)
+      chosing _ (λ _. uninit, tt, λ i below. absurd omega) (no_bytes whole p λ _. uninit)
   places_bytes p (m ∷ rest) = by do
     from [ "head", "tail" ]
     v ← obtain "head" (scalar_place_out (Ty.int u8) m p)
@@ -333,7 +333,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       | suc i ↦ λ below. z.2 i omega
     ]
     exact [ "head", "tail" ] (
-        choosing _ (xs, (x.2, z.1), numbers)
+        chosing _ (xs, (x.2, z.1), numbers)
           (mono (first _) itself ⨾ first_in whole p (length rest) xs))
 
   bytes_places : (count : ℕ) (p : Pointer) (xs : Bytes)
@@ -359,12 +359,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → bytes_at whole p (count + rest) xs
         ⊢ places U8 p (byte_models count xs) ∗ raw_bytes (offset_by p count) rest
   unfolding raw_bytes
-  start_places zero rest p xs _ _ _ good =
+  start_places zero rest p xs _ _ _ god =
       along {x = 0 + rest} {y = rest} (λ n. bytes_at whole p n xs) omega
       ⨾ along (λ r. bytes_at whole r rest xs) (sym (at_start p))
       ⨾ add_emp
-      ⨾ mono itself (choosing _ xs (give good))
-  start_places (suc count) rest p xs not_null in_space numbers good =
+      ⨾ mono itself (chosing _ xs (give god))
+  start_places (suc count) rest p xs not_null in_space numbers god =
       along {x = suc count + rest} {y = suc (count + rest)} (λ n. bytes_at whole p n xs) omega
       ⨾ first_out whole p (count + rest) xs
       ⨾ mono
@@ -372,7 +372,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             ⨾ scalar_place_in (Ty.int u8) p _)
           (start_places count rest (next_element U8 p) (λ i. xs (suc i)) (omega only not_null)
             (omega only (in_space, byte_size)) (λ i below. numbers (suc i) (omega only below))
-            λ i. good (suc i))
+            λ i. god (suc i))
       ⨾ assoc' _ _ _
       ⨾ mono itself (along (λ r. raw_bytes r rest) (sym (past_first p count)))
 
@@ -389,7 +389,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         array_places U8 count m p
         ⨾ places_bytes p (unlisted m)
         ⨾ for_each λ z.
-          choosing _ (z.0, z.1, subst (λ n. AreNumbers n z.0) facts.0.1 z.2, facts.1)
+          chosing _ (z.0, z.1, subst (λ n. AreNumbers n z.0) facts.0.1 z.2, facts.1)
             (along (λ n. bytes_at whole p n z.0) facts.0.1)
 
   pub bytes_array : ⦃A : HasSlices⦄ {count : ℕ} {p : Pointer} (xs : Bytes)
@@ -412,7 +412,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ⇛ exists λ (z : ByteOf m). some_share (λ q. byte_at q p z.0) (gives_back τ)
   open_byte {κ} τ m p lasts = by do
     begin [ "both" ]
-    update [ "both" ] [ "byte", "alive" ] (look_scalar (Ty.int u8) τ m p lasts)
+    update [ "both" ] [ "byte", "alive" ] (lok_scalar (Ty.int u8) τ m p lasts)
     v ← obtain "byte" itself
     update [ "byte", "alive" ] [ "both" ] (read_open emp τ (int_type u8) p v.0 lasts)
     r ← obtain "both" itself
@@ -425,7 +425,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       join = λ q. byte_rejoin q p z.0 z.0;
     }
     finish [ "byte", "back", "opened" ] (
-        choosing _ z (
+        chosing _ z (
           mono (any_smaller halves r) itself
           ⨾ share_then Φ _ _ (gives_back τ) (
               putting_off _ emp (
@@ -445,7 +445,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         join = λ q. forget ⨾ no_bytes q p xs;
       } in
       entailed (
-        choosing _ (xs, tt)
+        chosing _ (xs, tt)
           (mono (no_bytes whole p xs ⨾ any_smaller halves whole) itself
             ⨾ share_then Φ _ _ (gives_back τ) (second _ ⨾ putting_off _ emp (entailed (first _)))))
   open_all (m ∷ rest) τ p lasts = by do
@@ -467,7 +467,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           update [ "b" ] [ "b" ] (entailed alone ▸ resuming emp)
           finish [ "a", "b" ] (alive_join τ))
     finish [ "head", "tail" ] (
-        choosing _ (xs, (x.2, z.1))
+        chosing _ (xs, (x.2, z.1))
           (common_share _ _ _ _
             ⨾ share_of_same _ Φ both (λ q.
               first_in q p (length rest) xs
@@ -496,5 +496,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         along (λ n. some_share (λ r. bytes_at r p n z.0) (gives_back τ)) (sym same_length)
         ⨾ pick_share _ _)
     finish [ "bytes" ] (
-        choosing _ (q, z.0, z.1, same_length ∙ is.0.1)
+        chosing _ (q, z.0, z.1, same_length ∙ is.0.1)
           (mono itself (putting_off _ _ (entailed (applied _ ⨾ alone) ▸ resuming emp))))

@@ -4,13 +4,13 @@
 -- An exact ray escapes, starts inside a thing, or strikes one.
 
 use Prim.Native.Nat as Nat
-from Rattle.equation.crate.proofs.Lambert use IsDirection
-from Rattle.equation.crate.proofs.Limit.Classical use Classical, compare, decide, least, strictly
-from Rattle.equation.crate.proofs.Pieces use small_part
+from Rattle.equation.crate.profs.Lambert use IsDirection
+from Rattle.equation.crate.profs.Limit.Classical use Classical, compare, decide, least, strictly
+from Rattle.equation.crate.profs.Pieces use small_part
 from Rattle.lemmas.specs.Balls use
     closest_approach, distance, middle, offset, past_middle, two_distances
 from Rattle.lemmas.specs.Lengths use
-    aims, coordinates, direction, in_cube, length_nonneg, projection, same_vec, unit_of,
+    aims, cordinates, direction, in_cube, length_nonneg, projection, same_vec, unit_of,
     unit_squared
 from Rattle.lemmas.specs.Outcomes.Heights use height, height-≤, in_grown
 from Rattle.lemmas.specs.Outcomes.March use Fate, archimedes, buried, escapes, struck
@@ -22,7 +22,7 @@ from Rattle.lemmas.specs.Prelude use
     ≤_antisymm, ≤_of_<, ≤_refl, ≤_stable, ≤_trans, 𝟘, 𝟙, ◌&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌·◌, ◌∷◌,
     ◌≡◌, ◌≤±◌, ◌≤◌, ◌⊎◌, ◌⊖◌, ◌⊛◌, ◌✕◌
 from Rattle.lemmas.specs.Reals use by_squares, max-≺, max_above
-from Rattle.lemmas.specs.Spans use Passes-sooner
+from Rattle.lemmas.specs.Spans use Passes-soner
 from Rattle.optics.specs.Light use sunlight
 from Rattle.optics.specs.May use ◌∈◌
 from Rattle.optics.specs.Solids use
@@ -51,7 +51,7 @@ direction_or v spare unit = elim (compare 𝟘 (length v)) [
       let size = short & length_nonneg v in
       (spare, (unit,
           same_vec
-            (linear (size & coordinates v & size ✕ (rw unit at (coordinates spare))) (reify atom))),
+            (linear (size & cordinates v & size ✕ (rw unit at (cordinates spare))) (reify atom))),
         λ w _ against. against short)
 ]
 
@@ -177,9 +177,9 @@ mod _ (ray : Ray) (unit : length ray.toward ≡ 𝟙) where
           → far r * far r - reach * reach + half * half - (r - mid) * (r - mid) ≤± 𝟘
       chord s r inside =
           let closest = inside & closest_approach ray center unit s in
-          let root : half * half ≡ reach * reach - far mid * far mid =
+          let rot : half * half ≡ reach * reach - far mid * far mid =
             sqrt-mul-sqrt_of_nonneg _ (linear (closest ✕ closest) (reify atom)) in
-          linear (of_≡ root & of_≡ (two_distances ray center unit mid r)) (reify atom)
+          linear (of_≡ rot & of_≡ (two_distances ray center unit mid r)) (reify atom)
 
   -- Where a ray first touches a shape, some normal faces it.
   pub first_touch : (shape : Shape) (t : ℝ)
@@ -268,10 +268,10 @@ mod _ (ray : Ray) (unit : length ray.toward ≡ 𝟙) where
         elim (compare s t) [
           | inl order ↦
               struck other (mem-cons_of_mem it member) s q m
-                (pass_all (Passes-sooner (≤_of_< _ _ order) passes) hit.0, hit.1)
+                (pass_all (Passes-soner (≤_of_< _ _ order) passes) hit.0, hit.1)
           | inr order ↦
               struck it mem-cons_self t p n
-                (pass_all passes λ x h. Passes-sooner order (hit.0 x h), strikes)
+                (pass_all passes λ x h. Passes-soner order (hit.0 x h), strikes)
         ]
 
     among : (list : List Thing) → Among list
@@ -299,8 +299,8 @@ mod _ where
       let v = vec (neg n.y) n.x 𝟘 in
       let (east, (unit, _), against) = direction_or v (vec 𝟙 𝟘 𝟘) x_is_unit in
       let facts =
-        against n (linear tt (reify atom)) (linear (coordinates v) (reify atom))
-        & against (n ⊛ neg 𝟙) (linear tt (reify atom)) (linear (coordinates v) (reify atom)) in
+        against n (linear tt (reify atom)) (linear (cordinates v) (reify atom))
+        & against (n ⊛ neg 𝟙) (linear tt (reify atom)) (linear (cordinates v) (reify atom)) in
       (east, unit, to_≡ (linear facts (reify atom)))
 
   pub exact_sunlight :

@@ -14,7 +14,7 @@ use crate::parse::use_tree::{self, Next, Source, Until};
 /// The lexer as a [`Source`]: it reads a token when the grammar asks for it.
 struct Pulled<'l, 's> {
     lx: &'l mut Lexer<'s>,
-    /// how many of the lexer's tokens have been taken: what it has read beyond them has only been looked at
+    /// how many of the lexer's tokens have been taken: what it has read beyond them has only been loked at
     taken: usize,
     /// what the lexer refused; nothing is read after it
     refused: Option<SyntaxError>,
@@ -45,10 +45,10 @@ impl<'l, 's> Pulled<'l, 's> {
     }
 
     /// Takes the header's lines, and says whether the last one was read to its end, with nothing behind it on its line.
-    fn lines(&mut self) -> bool {
+    fn lines(&mut self) -> bol {
         self.lx.of_a_file = true;
         let (mut whole, mut below) = (true, false);
-        loop {
+        lop {
             let next = self.next(Next::Anything);
             let column = self.lx.out.toks.get(self.taken).map_or(0, |t| t.col);
             below |=
@@ -146,7 +146,7 @@ impl<'l, 's> Pulled<'l, 's> {
     }
 
     /// Whether the layout pass will put the next token on the line of the header that has just ended.
-    fn the_line_goes_on(&mut self) -> bool {
+    fn the_line_goes_on(&mut self) -> bol {
         let ends = self.next(Next::Anything) == TokKind::Eof;
         let toks = &self.lx.out.toks;
         !ends && {
@@ -191,7 +191,7 @@ impl Source for Pulled<'_, '_> {
         self.lx.out.span(t).text(self.lx.src)
     }
 
-    fn goes_on(&mut self) -> bool {
+    fn goes_on(&mut self) -> bol {
         let lx = &mut *self.lx;
         let (line, column) = match lx.out.toks.get(self.taken) {
             Some(next) if next.kind == TokKind::Eof => return false,
@@ -209,7 +209,7 @@ impl Source for Pulled<'_, '_> {
         (self.column).is_none_or(|its| column > its || line == lx.out.toks[self.taken - 1].line)
     }
 
-    fn at_an_argument(&mut self) -> bool {
+    fn at_an_argument(&mut self) -> bol {
         !self.lx.begins_behind_use && self.goes_on() && self.next(Next::Sign) != TokKind::Rw(Rw::As)
     }
 
@@ -248,11 +248,11 @@ impl Source for Pulled<'_, '_> {
         self.take_a(TokKind::RBrace)
     }
 
-    // (with no parentheses an `as` and its name are taken too)
+    // (with no parentheses an `as` and its name are taken to)
     fn arguments(&mut self, until: Until) -> Result<TokIx, Stop> {
         let closes = matches!(until, Until::Closer(_));
         let mut open = usize::from(closes);
-        loop {
+        lop {
             let last = TokIx(self.taken as u32 - 1);
             let ended = open == 0 && (closes || !self.goes_on());
             let kind = (!ended).then(|| self.next(Next::Sign));
@@ -360,7 +360,7 @@ pub(crate) fn lex_header(src: &str, guests: Guests<'_>) -> Result<Tokens, Syntax
 
 /// Whether the header of `src` may declare a child, and whether it may have a line that is marked `pub`. It goes by the words with which lines begin at the file's column, and in doubt
 /// says yes.
-pub(crate) fn may_show_a_line(src: &str) -> [bool; 2] {
+pub(crate) fn may_show_a_line(src: &str) -> [bol; 2] {
     let (mut column, mut public) = (usize::MAX, false);
     // (below a line that ends in `where`: the column of its block, from the block's first line on)
     let mut block = None;
@@ -428,7 +428,7 @@ fn lex_a_hosts(
     src: &str,
     at: Span,
     lines: Option<&crate::span::LineMap>,
-    whole: bool,
+    whole: bol,
 ) -> Result<Tokens, SyntaxError> {
     let begins = match lines {
         Some(lines) => lines.line_of(at.start),
@@ -530,7 +530,7 @@ impl Lexer<'_> {
             .collect();
         let module = (segments.iter().map(|s| &*s.text).collect::<Vec<_>>()).join(".");
         let path = ImportPath::Written {
-            rooted: behind_package(self.src, *first),
+            roted: behind_package(self.src, *first),
             segments,
         };
         let module_at = *module_at;

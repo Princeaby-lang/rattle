@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Writing.Effects use
     CanKeep, Computes, ComputesWith, Has, IsTarget, LeavesLowHalf, Loads, May, Puts, PutsAway,
-    Reaches, Spares, Symbols, Yields, is_calculated, loaded, room_for, scratch
+    Reaches, Spares, Symbols, Yields, is_calculated, loaded, rom_for, scratch
 from Rattle.flat.specs.Internal.Writing.Emitting use
     IsHomeOf, IsLowHalf, IsPlaceOf, factors_of, holding, holding_if
 from Rattle.flat.specs.Internal.Writing.Forms use IsXmm
@@ -14,13 +14,13 @@ from Rattle.flat.specs.Internal.Writing.Holding use
     IsPointer, LoadsThrough, PointsThrough, YieldsBeside
 from Rattle.flat.specs.Internal.Writing.Vectors use
     AssignsWhole, ComputesWhole, ComputesWholeWith, LoadsWhole, YieldsWhole, gives_vector
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Advancing use
-    HasAbove, HasRoom, IsOwn, has_pointer, holds_pointer, is_that_step, other_is_kept,
-    put_is_at_home, put_keeps, room_is_low, shows_next, with_factors, without_factors
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Delivering use whole_is_delivered, xmm_word
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Narrowing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Advancing use
+    HasAbove, HasRom, IsOwn, has_pointer, holds_pointer, is_that_step, other_is_kept,
+    put_is_at_home, put_keeps, rom_is_low, shows_next, with_factors, without_factors
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Delivering use whole_is_delivered, xmm_word
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Narrowing use
     calculated_is_narrow, low_is_narrow, three_is_narrow
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Operands use has_operand, is_seen, may_write_slot
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Operands use has_operand, is_seen, may_write_slot
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use
     AreAmong, gpr_kept, keeps_less, keeps_then, reaches_both, reaches_less, reaches_now,
     reaches_then, spares_now
@@ -50,15 +50,15 @@ from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from Rattle.wide_run.specs.Run use Junk, Mem, go, load
 from Rattle.x64.specs.State use Core
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Memory use can_read, can_write, load_bytes
 from RattleLemmas.Widths use w64
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use mod-mod, mul_comm
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -204,7 +204,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
       let has = is_home.0 in grind_qf only (allowed, has, is_real, side)
 
   abbrev pub FitsSlot : (result : ℕ) → Type 0
-  FitsSlot result = (room_for result ≡ 8) ⊎ (room_for result ≡ 16) × (eqb op.class 16 ≡ true)
+  FitsSlot result = (rom_for result ≡ 8) ⊎ (rom_for result ≡ 16) × (eqb op.class 16 ≡ true)
 
   fits_slot : (result : ℕ) → leb 16 result ≡ leb 16 target → FitsSlot result
   fits_slot _ side = let allowed = is_target in grind_qf only (allowed, side)
@@ -245,7 +245,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
         → (eqb op.class 16 ≡ true → IsNarrow word ⊎ HasAbove it home new word)
         → Shows it settled new later × Keeps it core new memory memory
     shows_value new size _ (no_get, quiet) sized puts fills above =
-        let room : HasRoom it (value position) size = (occurs, sized) in
+        let rom : HasRom it (value position) size = (occurs, sized) in
         let own = home_is_own it (value position) home occurs is_home in
         let reserved = λ (register : ℕ) (is : (register ≡ 4) ⊎ (register ≡ 14)).
           let same = puts.keeps.registers register (grind_qf only is) (grind_qf only (is, own)) in
@@ -266,7 +266,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
               let lasts : Outlasts it.program it.homes position item = rw (← is_here) outlasts in
               let live = lasts.0 in
               let is_there : Occurs it.program it.homes item = (position, grind_qf only live) in
-              other_is_kept it (value position) is_home room puts same_rsp item wanted is_there
+              other_is_kept it (value position) is_home rom puts same_rsp item wanted is_there
                 (refl, refl) ((position, is_defined, grind_qf only live),
                   homes.writes_spare position (value position) item is_defined moves lasts)
                 λ register found.
@@ -278,7 +278,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
               let same = is_only item (rw (← is_here) defined) in
               let given : word ≡ wanted = grind_qf only (rw same at found, is_here) in
               rw (same, ← given)
-                (put_is_at_home it (value position) is_home room puts same_rsp word (refl, refl)
+                (put_is_at_home it (value position) is_home rom puts same_rsp word (refl, refl)
                   fills above);
           incoming = λ _ _ never. absurd (cc only never);
           arrivals = λ _ _ never. absurd never;
@@ -286,7 +286,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
           outgoing = λ _. rw quiet (inl refl);
           product = λ _ _ _ _ never. absurd (cc only never);
         }),
-          put_keeps it (value position) is_home room puts same_rsp memory
+          put_keeps it (value position) is_home rom puts same_rsp memory
             (λ register is. grind_qf only is) own)
       where
         is_only : (item : Item) → defines it.program position item ≡ true → item ≡ value position
@@ -309,7 +309,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
           let has = is_home.1 in
           rw (same_rsp, spares.0.rights)
             (may_write_slot it sees home.1
-              (room_is_low it (value position) size home.1 (occurs, sized)
+              (rom_is_low it (value position) size home.1 (occurs, sized)
                 (grind_qf only (has, is_slot))).0)
 
       puts_after : {size actual : ℕ} {changed : List ℕ} {new : Core}
@@ -336,12 +336,12 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
             (before ++ rest)
             from
             λ new. Shows it settled new later × Keeps it core new memory memory
-    is_put_away result _ _ _ _ plainly narrow ran room puts_away = reaches_then ran λ middle yields.
+    is_put_away result _ _ _ _ plainly narrow ran rom puts_away = reaches_then ran λ middle yields.
         reaches_less
           (puts_away place middle sees.symbols_are_low yields.spares.0.fits
-            (may_put yields.spares _ room))
+            (may_put yields.spares _ rom))
           λ new puts.
-            shows_value new _ (register_word middle result) plainly room
+            shows_value new _ (register_word middle result) plainly rom
               (puts_after yields.spares (λ register is. grind_qf only is) puts)
               (yields.spells, yields.fits) λ float. inl (narrow float)
 
@@ -355,15 +355,15 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
         → PutsAway home result rest
         → Reaches place (before ++ rest) core λ new.
           (Shows it settled new later × Keeps it core new memory memory) × (new.gpr 0 ≡ low)
-    is_put_beside _ result _ _ _ _ plainly narrow ran room puts_away =
+    is_put_beside _ result _ _ _ _ plainly narrow ran rom puts_away =
         reaches_then ran λ middle (yields, has_low).
           reaches_less
             (puts_away place middle sees.symbols_are_low yields.spares.0.fits
-              (may_put yields.spares _ room))
+              (may_put yields.spares _ rom))
             λ new puts.
               let allowed = it.is_allocated.are_homes.registers (value position) home.0 occurs in
               let has = is_home.0 in
-              (shows_value new _ (register_word middle result) plainly room
+              (shows_value new _ (register_word middle result) plainly rom
                   (puts_after yields.spares (λ register is. grind_qf only is) puts)
                   (yields.spells, yields.fits) λ float. inl (narrow float),
                 gpr_kept puts.keeps 0 (omega only) (grind_qf only (allowed, has)) ∙ has_low)
@@ -659,7 +659,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
         → result ≡ target
         → Loads it.program op first second target before
         → Does it position false settled (before ++ rest) settled
-    loads puts_away (kind, other) is_target_too does_read =
+    loads puts_away (kind, other) is_target_to does_read =
         let sides = rw kind at (it.is_shaped.sides_are_right position) in
         by_loading (λ _ _ shows. shows) kind
           λ place now memory core at is_here shows sees quiet may.
@@ -667,10 +667,10 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
             is_put_away is_here shows sees _ result first second before rest
               (grind_qf only kind, quiet)
               (λ float. rw float (low_is_narrow op.width _ (grind_qf only (sides, other, float))))
-              (rw is_target_too (
+              (rw is_target_to (
                 does_read at it.placement now place core sees.symbols_are_low shows.fits
                   (has.0, has.1, may)))
-              (fits_slot result (rw is_target_too refl)) puts_away
+              (fits_slot result (rw is_target_to refl)) puts_away
 
     pub loads_whole :
         AssignsWhole home.0 home.1 (Place.Register result) 0xffffffff rest
@@ -678,7 +678,7 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
         → result ≡ target
         → LoadsWhole it.program op first second target before
         → Does it position false settled (before ++ rest) settled
-    loads_whole assigns (kind, whole) is_target_too does_read =
+    loads_whole assigns (kind, whole) is_target_to does_read =
         let float = vector_is_float (rw (kind, whole) refl) in
         let allowed = rw float at is_target in
         by_loading (λ _ _ shows. shows) kind
@@ -691,15 +691,15 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
               rw (float, whole) refl in
             subst (Gives (before ++ rest) straight settled place now memory core) (sym same) (
               is_put_whole is_here shows sees word result first second before rest
-                (grind_qf only kind, quiet) (float, grind_qf only (allowed, is_target_too, float))
-                (rw is_target_too (
+                (grind_qf only kind, quiet) (float, grind_qf only (allowed, is_target_to, float))
+                (rw is_target_to (
                   does_read at it.placement now place core sees.symbols_are_low shows.fits
                     (has.0, has.1, (found, rw whole at may))))
                 assigns)
 
     -- ## Through `rax`
 
-    mod _ (is_held : Bool) (is_target_too : result ≡ target) (left : ℕ)
+    mod _ (is_held : Bol) (is_target_to : result ≡ target) (left : ℕ)
         (is_left : left ≡ cond (eqb target 0) 0 op.a) where
       is_put_through : (place : Symbols) (now : State) (memory : Mem) (core : Core) (word : Word)
           → now.position ≡ position
@@ -717,20 +717,20 @@ mod _ (it : Setup) (position : ℕ) (home : ℕ × ℕ) (is_home : IsHomeOf it (
           let has = (has_operands place now memory core is_here shows sees).0 in
           let pointer = has_pointer it op is_held first shown has in
           let ran = runs pointer in
-          let room = fits_slot result (rw is_target_too refl) in
+          let rom = fits_slot result (rw is_target_to refl) in
           by_test (eqb target 0)
             (λ spent.
               rw (is_left, spent)
                 (is_put_away is_here shows sees word result first first before rest plainly narrow
-                  (reaches_less ran λ _ (yields, _). rw is_target_too yields) room puts_away))
+                  (reaches_less ran λ _ (yields, _). rw is_target_to yields) rom puts_away))
             λ spared.
               rw (is_left, spared)
                 (reaches_less
                   (is_put_beside is_here shows sees word _ result first first before rest plainly
                     narrow
                     (reaches_less ran
-                      λ _ (yields, keeps). (rw is_target_too yields, keeps (grind_qf only spared)))
-                    room puts_away)
+                      λ _ (yields, keeps). (rw is_target_to yields, keeps (grind_qf only spared)))
+                    rom puts_away)
                   λ new ((next, keeps), still).
                     let (earlier, _, _) = it.is_shaped.operands_come_first position inside in
                     let other : eqb op.a now.position ≡ false =

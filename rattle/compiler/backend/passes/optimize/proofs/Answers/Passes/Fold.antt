@@ -17,15 +17,15 @@ from RattleLanguage.Target use Target, bits32, bits64, signed_word, unsigned_wor
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use int, width
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Rules use bounds
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Profs.Rules use bounds
+from RattleLemmas.Widths use of_bol
 from RattleMirOptimizer.Folding use
-    IsScalar, Scalar, a_bool, an_int, compared, computes_add, computes_and, computes_div,
+    IsScalar, Scalar, a_bol, an_int, compared, computes_add, computes_and, computes_div,
     computes_mul, computes_or, computes_rem, computes_shl, computes_shr, computes_sub, computes_xor
-from RattleMirOptimizer.Proofs.Locals.Folding use
+from RattleMirOptimizer.Profs.Locals.Folding use
     arithmetic_folds, cast_folds, comparison_folds, complement_folds, identity_folds,
     negation_folds, truncation_folds
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, none as None, some, some as Some
@@ -39,7 +39,7 @@ passes-fold-bits_of-returns-clause-own known = elim known.match-operand.branch [
   | inr way ↦ grind_qf
 ]
 
-as_number : (holds : Bool) → of_bool holds ≡ cond holds 1 0
+as_number : (holds : Bol) → of_bol holds ≡ cond holds 1 0
 as_number true = refl
 as_number false = refl
 
@@ -99,7 +99,7 @@ passes-fold-impl-Integer-cast-returns-clause-learns known = bridge.but known.ext
                 to own bits),
         refl))
 
-guarded : (found : Maybe ℕ) (P : ℕ → Type 0) (condition : Bool) (bits : ℕ)
+guarded : (found : Maybe ℕ) (P : ℕ → Type 0) (condition : Bol) (bits : ℕ)
     → IfSome found (λ it. (condition ≡ true) × (it ≡ bits))
     → (condition ≡ true → P bits)
     → IfSome found P
@@ -173,7 +173,7 @@ pub passes-fold-impl-Integer-new-returns-clause-narrow :
     goal.passes-fold-impl-Integer-new-returns-clause-narrow-goal
 passes-fold-impl-Integer-new-returns-clause-narrow known = search bounds
 
-abbrev sized : ℕ → Bool → Scalar
+abbrev sized : ℕ → Bol → Scalar
 sized bits has_sign = record {
   width = bits;
   count = 2 ^ bits;
@@ -192,7 +192,7 @@ words record { pointer_size = bits64; .. } = (an_int u64 omega, an_int i64 omega
 
 described : (ty own : MirTy)
     → ty ≡ own
-    → (bits : ℕ) (has_sign : Bool) (found : Maybe Integer)
+    → (bits : ℕ) (has_sign : Bol) (found : Maybe Integer)
     → IfSome found (λ it.
       (bits ≤ 64)
       × (it ≡ record {
@@ -218,8 +218,8 @@ pub passes-fold-impl-Integer-of-returns-clause-own :
     goal.passes-fold-impl-Integer-of-returns-clause-own-goal
 passes-fold-impl-Integer-of-returns-clause-own known = elim known.match-ty.branch [
   | inl way ↦ rw way.value-is (
-      described known.args.ty _ way.in-Bool.is 1 false way.new.result way.new.ensures.own
-        λ _ _ _. a_bool)
+      described known.args.ty _ way.in-Bol.is 1 false way.new.result way.new.ensures.own
+        λ _ _ _. a_bol)
   | inr (inl way) ↦ rw way.value-is (
       described known.args.ty _ way.in-Usize.is 64 false way.new-in-Usize.result
         way.new-in-Usize.ensures.own

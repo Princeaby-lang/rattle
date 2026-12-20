@@ -23,7 +23,7 @@ ghost { from Rattle.simplify_theory.specs.Uses use of_test };
 ghost { from Rattle.walk_theory.specs.Facts use Fact };
 ghost { from Rattle.walk_theory.specs.Leaves use Decides };
 ghost { from RattleLemmas.Options use IfSome };
-ghost { from std.Bool use not as bnot };
+ghost { from std.Bol use not as bnot };
 
 use crate::values::floats::is_subnormal;
 use crate::values::known::Truth;
@@ -48,10 +48,10 @@ use support::word;
 #[derive(Drop)]
 pub struct Simple {
     pub test: Test,
-    pub flipped: bool,
+    pub flipped: bol,
 }
 
-/// How many `Set`s and `Xor`s `simplest` looks through, one behind another.
+/// How many `Set`s and `Xor`s `simplest` loks through, one behind another.
 const MAX_DEPTH: u32 = 8;
 
 pub fn simplest(out: &Func, v: &Values, test: Test) -> Simple
@@ -166,7 +166,7 @@ fn simplified(out: &Func, v: &Values, test: Test) -> Simple
     simple
 }
 
-/// Simplifies `test` without looking through a `Set` or an `Xor`.
+/// Simplifies `test` without loking through a `Set` or an `Xor`.
 #[inline(always)]
 fn restated(out: &Func, v: &Values, test: Test) -> Simple
     requires { Readable_ out.now v.now × LiveTest out.now test }
@@ -223,13 +223,13 @@ fn int(cond: Cond, w: Width, lhs: Operand, rhs: Operand) -> Simple
 }
 
 /// Whether one side is a number, a sum or a difference, as in the tests for overflow.
-fn may_ask_overflow(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
+fn may_ask_overflow(out: &Func, v: &Values, a: Operand, b: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a × Live out.now b }
 {
     is_imm(b) || is_sum(def(out, v, a)) || is_sum(def(out, v, b))
 }
 
-fn is_sum(line: Inst) -> bool {
+fn is_sum(line: Inst) -> bol {
     let Inst::Bin { op, .. } = line else {
         return false;
     };
@@ -239,7 +239,7 @@ fn is_sum(line: Inst) -> bool {
 /// What the test reads in place of the operand. With `keeps` it keeps the half of a loaded word, as
 /// a sum does, so that selection finds a test for overflow on the sum's own terms. Of a word that
 /// was put together, it reads the part with the low bits.
-fn tested(out: &Func, v: &Values, keeps: bool, width: Width, operand: Operand) -> Operand
+fn tested(out: &Func, v: &Values, keeps: bol, width: Width, operand: Operand) -> Operand
     requires { Readable_ out.now v.now × Live out.now operand }
     ensures { Unextended out.now v.now width operand result }
 {
@@ -254,7 +254,7 @@ fn tested(out: &Func, v: &Values, keeps: bool, width: Width, operand: Operand) -
     inner
 }
 
-fn is_or(line: Inst) -> bool {
+fn is_or(line: Inst) -> bol {
     matches!(line, Inst::Bin { op: BinOp::Or, .. })
 }
 
@@ -301,7 +301,7 @@ fn past_flip(out: &Func, v: &Values, cond: Cond, width: Width, a: Operand, n: u6
 
 /// Whether the extension of `src` stays for now. A test cannot narrow an argument or a result whose
 /// upper bits are unknown, but it narrows the extension. No line on numbers reads a vector register.
-fn stays(out: &Func, v: &Values, width: Width, src: Reg) -> bool
+fn stays(out: &Func, v: &Values, width: Width, src: Reg) -> bol
     requires { Readable_ out.now v.now × (src.id < out.now.nregs) }
 {
     let is_given = matches!(def(out, v, reg(src)), Inst::Nop | Inst::Call { .. });
@@ -309,7 +309,7 @@ fn stays(out: &Func, v: &Values, width: Width, src: Reg) -> bool
     narrows || class(out, src) != Class::Int
 }
 
-/// Looks through a zero extension that keeps the low `width` bits.
+/// Loks through a zero extension that keeps the low `width` bits.
 pub fn unextended(out: &Func, v: &Values, width: Width, operand: Operand) -> Operand
     requires { Readable_ out.now v.now × Live out.now operand }
     ensures { Unextended out.now v.now width operand result }
@@ -413,7 +413,7 @@ fn canonical(test: Test) -> Simple
     ensures {
         ((ρ : Regs) → reading ρ result ≡ test_of ρ test)
         × Canon result.test
-        × ((sc : ℕ → Bool) → TestHas sc test → TestHas sc result.test)
+        × ((sc : ℕ → Bol) → TestHas sc test → TestHas sc result.test)
         × ((f : Func) → LiveTest f test → LiveTest f result.test)
     }
 {
@@ -471,7 +471,7 @@ fn is_true(
     width: Width,
     lhs: Operand,
     rhs: Operand,
-) -> bool
+) -> bol
     requires { Tabled t.now × Spans dom.now t.now × (at.id < BLOCKS) × KeysFit t.now }
     ensures {
         result ≡ true
@@ -596,7 +596,7 @@ fn below_if_apart(
 fn of_known_floats(v: &Values, test: Test) -> Truth
     requires { ValuesOk v.now × InTest test }
     ensures {
-        (fs : List Fact) (sc : ℕ → Bool) (out : Func__)
+        (fs : List Fact) (sc : ℕ → Bol) (out : Func__)
         → Knows fs sc out v.now
         → TestHas sc test
         → Says result (Decides fs test)
@@ -626,7 +626,7 @@ pub fn decide(t: &Tables, dom: &Dom, at: Label, test: Test) -> Truth
         × KeysFit t.now.table
     }
     ensures {
-        (fs : List Fact) (sc : ℕ → Bool) (out : Func)
+        (fs : List Fact) (sc : ℕ → Bol) (out : Func)
         → Told fs sc out t.now.values t.now.table dom.now at
         → TestHas sc test
         → Says result (Decides fs test)
@@ -657,7 +657,7 @@ pub fn decide(t: &Tables, dom: &Dom, at: Label, test: Test) -> Truth
 }
 
 /// Records the outcome for the code that this point dominates.
-pub fn assume(w: &mut Walk, test: Test, outcome: bool)
+pub fn assume(w: &mut Walk, test: Test, outcome: bol)
     requires { WalkOk w.old × LiveTest (out_of w.old) test }
     ensures { WalkOk w.new × Assumes w.old w.new test outcome }
 {
@@ -687,7 +687,7 @@ fn narrow_signed(w: &mut Walk, holding: Cond, width: Width, lhs: Operand, rhs: O
 }
 
 /// Narrows the ranges of the operands by the outcome, and of what the first is a sum of.
-pub fn narrow_by(w: &mut Walk, test: Test, outcome: bool)
+pub fn narrow_by(w: &mut Walk, test: Test, outcome: bol)
     requires { WalkOk w.old × LiveTest (out_of w.old) test }
     ensures { WalkOk w.new × Learns w.old w.new test outcome }
 {
@@ -700,7 +700,7 @@ pub fn narrow_by(w: &mut Walk, test: Test, outcome: bool)
 }
 
 /// A test of the low byte or two of a sum with a number bounds what was added to, if that fits.
-fn narrow_span(w: &mut Walk, test: Test, outcome: bool)
+fn narrow_span(w: &mut Walk, test: Test, outcome: bol)
     requires { WalkOk w.old × LiveTest (out_of w.old) test }
     ensures { WalkOk w.new × LearnsMore w.old w.new test outcome }
 {
@@ -727,7 +727,7 @@ fn narrow_span(w: &mut Walk, test: Test, outcome: bool)
     }
 }
 
-fn narrow_sides(w: &mut Walk, test: Test, outcome: bool)
+fn narrow_sides(w: &mut Walk, test: Test, outcome: bol)
     requires { WalkOk w.old × LiveTest (out_of w.old) test }
     ensures { WalkOk w.new × Learns w.old w.new test outcome }
 {

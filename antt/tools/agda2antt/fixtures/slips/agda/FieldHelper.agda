@@ -49,7 +49,7 @@ cntD-it = refl
 
 -- a clause with a plain field and a function-valued one, over an indexed family (at a type
 -- without indices a function that itself recurses through such a field is printed another way):
--- one helper calls on both, and the clause's own body calls through the function-valued one too
+-- one helper calls on both, and the clause's own body calls through the function-valued one to
 data M : ℕ → Set where
   ml : ℕ → M zero
   mn : {k : ℕ} → M k → (ℕ → M k) → M (suc k)

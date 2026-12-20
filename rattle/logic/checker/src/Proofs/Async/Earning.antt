@@ -26,13 +26,13 @@ from RattleChecker.Places.Outlines {𝓁} use
     Naming, Outline, Outliner, Site, array_outline, at_pointer, data_outline, dyn_outline,
     if_included, in_value, is_included, mut_outline, outlines, reference_outline, slice_outline,
     whole_outlines
-from RattleChecker.Proofs.Async.Pins {𝓁} use free_projecting, free_whole_pinned
-from RattleChecker.Proofs.Async.Threadless {𝓁} use
+from RattleChecker.Profs.Async.Pins {𝓁} use free_projecting, free_whole_pinned
+from RattleChecker.Profs.Async.Threadless {𝓁} use
     FreeOutline, SharesWithin, free_foreseen, free_holding, free_outlines, halves
-from RattleChecker.Proofs.Invariant.Snapshots {𝓁} use beyond_all
-from RattleChecker.Proofs.Paths.Footprints {𝓁} use narrowed_fits
-from RattleChecker.Proofs.Regions {𝓁} use entered_lifetime
-from RattleChecker.Proofs.Tests {𝓁} use never_both, same_number
+from RattleChecker.Profs.Invariant.Snapshots {𝓁} use beyond_all
+from RattleChecker.Profs.Paths.Fotprints {𝓁} use narrowed_fits
+from RattleChecker.Profs.Regions {𝓁} use entered_lifetime
+from RattleChecker.Profs.Tests {𝓁} use never_both, same_number
 from RattleChecker.Rules.Damage {𝓁} use narrowed
 from RattleChecker.Steps {𝓁} use
     Kept, Resident, State, Variable, copied, in_slot, passed_in, pointing
@@ -48,7 +48,7 @@ from RattleFutures.Marking {𝓁} use like_future
 from RattleGenerated.Marking {𝓁} use FutureAsks, future_relies_on, in_parameters, rule_of_future
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, Values, ptr
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, field_names, only_fixed
 from RattleOwnership.Formula {𝓁} use Formula, fatom, ftrue, fwand, ◌⋆◌
 from RattleOwnership.Formula.Forms {𝓁} use ffalse
@@ -71,10 +71,10 @@ from RattleTyping.Givens {𝓁} use UsesAbout, by_use_about
 from RattleTyping.Loans {𝓁} use
     Atoms, IsAmong, Key, Live, Loans, a_reader, expired, has, has_key, marks, marks_at, only,
     still_out, without_ended
-from RattleTyping.Proofs.Loans {𝓁} use one_of
-from RattleTyping.Proofs.Marked {𝓁} use EachMarked, Marked, each_bound
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from RattleTyping.Profs.Loans {𝓁} use one_of
+from RattleTyping.Profs.Marked {𝓁} use EachMarked, Marked, each_bound
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -114,7 +114,7 @@ mod _ {id : ℕ} {asks : FutureAsks} (K : Known (future_relies_on id asks)) ⦃D
         | in_use ↦ tt
         | Contents.holding _ ↦ tt
       ],
-        free_slots (λ i. address (suc i)) rest (fwand (fatom (has_room own.0 (address 0))) all)
+        free_slots (λ i. address (suc i)) rest (fwand (fatom (has_rom own.0 (address 0))) all)
           (tt, it))
 
   free_frame : (frame : Concrete) (p : Pointer) (slots : Slots) → Free (fframe frame p slots)
@@ -143,7 +143,7 @@ mod _ {id : ℕ} {asks : FutureAsks} (K : Known (future_relies_on id asks)) ⦃D
     pub empty : Free it.cell.empty
 
   blank_if :
-      (b : Bool) {so other : Outline} → IsBlank so → IsBlank other → IsBlank (cond b so other)
+      (b : Bol) {so other : Outline} → IsBlank so → IsBlank other → IsBlank (cond b so other)
   blank_if true it _ = it
   blank_if false _ it = it
 
@@ -186,7 +186,7 @@ mod _ {id : ℕ} {asks : FutureAsks} (K : Known (future_relies_on id asks)) ⦃D
           record { empty = tt })
 
   blank_pinned :
-      (N : Naming) (part : Outliner) (type : ℕ) (κ : Regions) (p : Pointer) (is_apart : Bool)
+      (N : Naming) (part : Outliner) (type : ℕ) (κ : Regions) (p : Pointer) (is_apart : Bol)
       → IsBlank (outline_showing N part type κ p is_apart)
   blank_pinned _ _ _ _ _ true = record { empty = tt }
   blank_pinned _ _ _ _ _ false = record { empty = tt }
@@ -226,7 +226,7 @@ mod _ {id : ℕ} {asks : FutureAsks} (K : Known (future_relies_on id asks)) ⦃D
         sends_variable H.tables H.naming.info (senders it H.naming.info (full_depth H.tables)).0
 
     mod _ (s : State) (z : Stop) where
-      free_outline : (x : Variable) (is_in_memory : Bool) (most : Loans)
+      free_outline : (x : Variable) (is_in_memory : Bol) (most : Loans)
           → ((marker : Marker) → Has K marker (held_types H s z it marker x))
           → let own = (binding_of s.variables x).kind in
             is_sent own.type is_in_memory most ≡ true
@@ -258,7 +258,7 @@ mod _ {id : ℕ} {asks : FutureAsks} (K : Known (future_relies_on id asks)) ⦃D
                       λ e. (free_whole_pinned K H.naming it all own.type κ p most with_fields e).1
               ]
         where
-          either_way : (b : Bool) {so other : Outline} {test other_test : Loans → Bool}
+          either_way : (b : Bol) {so other : Outline} {test other_test : Loans → Bol}
               → (test most ≡ true → FreeOutline K so most)
               → (other_test most ≡ true → FreeOutline K other most)
               → cond b test other_test most ≡ true
@@ -428,7 +428,7 @@ mod _ (id : ℕ) (asks : FutureAsks) where
         (under_bounds K ⦃D = D⦄ all _ owns, under_bounds K ⦃D = D⦄ all _ λ _ _ _ _. in_true,
           under_bounds K ⦃D = D⦄ all _ λ like _. owns like)
 
--- ---- In a function's proof
+-- ---- In a function's prof
 
 mod _ (K : Markers) (types : List TypeMeaning) (marker : Marker) (κ : Regions) where
   abbrev pub ListedAreMarked : List ℕ → Type 0

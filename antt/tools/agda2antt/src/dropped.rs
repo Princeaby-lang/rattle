@@ -82,7 +82,7 @@ fn lambdas(body: &Rc<Term>) -> (Vec<Visibility>, &Rc<Term>) {
 /// What a clause's body says of the record argument that is still to come.
 struct Shape {
     /// whether the body is 'λ r → q ū r' (else it is 'g ū')
-    lambda: bool,
+    lambda: bol,
     /// the fewest binders the function's type may have after the record argument
     after: usize,
 }
@@ -95,7 +95,7 @@ fn shape(lib: &Library, lams: &[Visibility], inner: &Term) -> Result<Shape, Stri
     };
     let Some(qe) = lib.entries.get(q) else {
         return Err(format!(
-            "the dump has no entry for {} (dump the module that declares it too)",
+            "the dump has no entry for {} (dump the module that declares it to)",
             q.text
         ));
     };
@@ -138,13 +138,13 @@ fn shape(lib: &Library, lams: &[Visibility], inner: &Term) -> Result<Shape, Stri
 }
 
 /// Whether 'body' is 'g ū' with ū not empty and all of it left out by Agda.
-fn left_out_call(body: &Term) -> bool {
+fn left_out_call(body: &Term) -> bol {
     matches!(body, Term::Def(_, args)
         if !args.is_empty() && args.iter().all(|a| matches!(&*a.value, Term::Unknown)))
 }
 
 /// 'force_explicit' must be what the printer is given: the converter's --explicit-implicits.
-pub fn apply(lib: &mut Library, force_explicit: bool) -> Report {
+pub fn apply(lib: &mut Library, force_explicit: bol) -> Report {
     let mut report = Report::default();
     let mut changed: Vec<(QName, Clause, usize, usize)> = Vec::new();
     for f in &lib.order {
@@ -220,7 +220,7 @@ pub fn apply(lib: &mut Library, force_explicit: bool) -> Report {
                 report.refused.push((
                     f.clone(),
                     format!(
-                        "Agda puts its record argument at binder {} of its type, and too few binders follow it ({} needed)",
+                        "Agda puts its record argument at binder {} of its type, and to few binders follow it ({} needed)",
                         m + 1,
                         sh.after
                     ),
@@ -379,7 +379,7 @@ mod tests {
         assert_eq!(args.len(), 3);
         assert_eq!(*args[2].value, Term::Var(0, Vec::new()));
         // under ReF the type has a fourth binder, the function's own argument, of the record's
-        // type too: the clause still ends at c, the third
+        // type to: the clause still ends at c, the third
         let c = clause_of(&lib, "UseInnerOpen.ReF._.Packed.same");
         assert_eq!(c.pats.len(), 3);
         let Some(Term::Def(_, args)) = c.body.as_deref() else {

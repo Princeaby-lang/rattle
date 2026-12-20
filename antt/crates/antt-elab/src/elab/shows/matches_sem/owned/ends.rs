@@ -58,7 +58,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                 of.label.has_a_tuple_for(&variable, parts, labels);
             }
             let are = [SideIs::Found, SideIs::Required];
-            // The face is a term of the message too: a dimension that it shows and the text writes as `_` is told of with the two values' variables, in words and as data. The refusal's context has
+            // The face is a term of the message to: a dimension that it shows and the text writes as `_` is told of with the two values' variables, in words and as data. The refusal's context has
             // the text's names, of a function's clauses and of an `elim` expression's cases (`names`). Not in the statement of a clause, which has neither.
             // (It is shown from OUTSIDE itself: under `j = 0` the face `j = 0` is ⊤. The two values are shown under it, as they were compared.)
             let (face_shown, of_the_face) = (r.judge.el).show_val_metas(&r.here, r.judge.st, &face);
@@ -82,7 +82,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                     let unlike = r.printed_unlike_source(&of_the_print, by_clauses);
                     (ShownTerm::of(&found), ShownTerm::of(&wanted), unlike)
                 });
-            // (Two that are then printed alike differ in the proofs alone: that is said, and not "computes to `n`, and there it must be `n`".)
+            // (Two that are then printed alike differ in the profs alone: that is said, and not "computes to `n`, and there it must be `n`".)
             let plainly = proved.and_then(|(found, wanted, (undeclared, in_antts_notation))| {
                 let quoted = (text.first.print(), text.second.print());
                 let plain = (found.part().print(), wanted.part().print());
@@ -103,7 +103,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                 of.label = r.as_the_case_of(of.label.clone(), *c, false);
             }
             let hypotheses = r.hypotheses_shown_as(text.shown.unnamed_hyps.iter());
-            let proofs = r.proofs_shown_as(text.shown.unnamed_hyps.iter());
+            let profs = r.profs_shown_as(text.shown.unnamed_hyps.iter());
             let indexed = |c: ConRef| {
                 let d = r.judge.el.data_read(c.data);
                 d.is_some_and(|d| d.sorts[d.con(c).sort as usize].nindices > 0)
@@ -112,9 +112,9 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                 && !(r.judge.local.as_deref()).is_some_and(|cases| cases.with_a_motive)
                 && matches!(kind, FaceKind::Composite | FaceKind::Coercion)
                 && matches!(cube, CubeOrigin::Constructor(c) if indexed(c));
-            let under_equations = (!proofs.is_empty() || plainly.is_some() || moved).then(|| {
+            let under_equations = (!profs.is_empty() || plainly.is_some() || moved).then(|| {
                 Box::new(bm::UnderEquations {
-                    proofs,
+                    profs,
                     plainly,
                     moved,
                 })
@@ -164,7 +164,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
                     matter::begin_with_where_the_values_differ(message, &text.first, &text.second);
                 },
             );
-            // What the words explain by a legend the data list too: no text names a hypothesis or an equation's proof, so a term that shows one does not paste back.
+            // What the words explain by a legend the data list to: no text names a hypothesis or an equation's prof, so a term that shows one does not paste back.
             (refusal.related).extend(text.shown.unnamed_hyps.iter().map(|h| Related::NotInScope {
                 name: crate::names::shown(h).into_owned(),
             }));
@@ -179,7 +179,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
             if let Some(face) = under {
                 r.assumes(face);
             }
-            // (Where the judgment could not say which: the first thing that is open in what the match looks into: a term's metavariable, or a level's.)
+            // (Where the judgment could not say which: the first thing that is open in what the match loks into: a term's metavariable, or a level's.)
             let open = match (meta, values.first()) {
                 (Some(meta), _) => Some(crate::elab::shows::meta::Undetermined::Meta(meta)),
                 (None, Some(whole)) => r.first_open_in(whole.value),
@@ -192,7 +192,7 @@ pub(super) fn ends<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> ElabE
             };
             let in_an_elim = match (&of.written_as, open, values.first()) {
                 (m::Form::LocalElim, Some(open), Some(whole)) => r
-                    .looked_into_in_an_elim(open, whole.value, by)
+                    .loked_into_in_an_elim(open, whole.value, by)
                     .map(Box::new),
                 _ => None,
             };

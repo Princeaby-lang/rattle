@@ -22,7 +22,7 @@ impl Future for Ready {
 impl Named for Ready {}
 
 fn show(future: Pin<&mut dyn Future<Output = u8>>) {
-    if let Poll::Ready(it) = future.poll(&mut Context::from_waker(Waker::noop())) {
+    if let Poll::Ready(it) = future.poll(&mut Context::from_waker(Waker::nop())) {
         println!("{it}");
     }
 }

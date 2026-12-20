@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Marking reaches all that the roots need.
+-- Marking reaches all that the rots need.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.recipes.specs.Cells use AreClosed, Each, IfNode, IsSet
 from Rattle.recipes.specs.Graphs use Call
 from Rattle.recipes.specs.Lemmas.Order use nodes_among
-from Rattle.recipes.specs.Loops use Reaches, Repeats, again, goes_on, never, stays
-from Rattle.recipes.specs.Order use LookBack, uses_of
+from Rattle.recipes.specs.Lops use Reaches, Repeats, again, goes_on, never, stays
+from Rattle.recipes.specs.Order use LokBack, uses_of
 from Rattle.recipes.specs.Plans use IsMarked, Marks, MaySpread
 from Rattle.recipes.types use graph-Value as Value
 from RattleLists.Cases use same_found, same_or_not
@@ -16,7 +16,7 @@ from RattleLists.Elements use at_other, at_set, is_below, is_item, same_or_set
 from RattleLists.Members use in_at, in_back, in_front, in_front_or_last, last_is_in
 from RattleTables.Table use IsIn
 from native.List use drop, get_elem?, get_or, length, length-set
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -90,7 +90,7 @@ mod _ {Holds : ℕ → Type 0} where
     if_then (Value.Argument _) _ = tt
     if_then (Value.Plain _) _ = tt
 
-pub are_inside : {marks : List Bool} {values : List Value} {count : ℕ}
+pub are_inside : {marks : List Bol} {values : List Value} {count : ℕ}
     → length marks ≤ count
     → Each (IsSet marks) values
     → Each (λ index. index < count) values
@@ -98,24 +98,24 @@ are_inside {marks} enough =
     each_then λ index is_set. omega only (enough, is_below marks index is_set)
 
 -- No mark is lost.
-pub record Grow (old new : List Bool) : Type 0 where
+pub record Grow (old new : List Bol) : Type 0 where
   pub size : length new ≡ length old
   pub kept : (index : ℕ) → IsSet old index → IsSet new index
 
 -- No mark from `low` on is new.
-record AddBelow (low : ℕ) (old new : List Bool) : Type 0 where
+record AddBelow (low : ℕ) (old new : List Bol) : Type 0 where
   was : (index : ℕ) → low ≤ index → IsSet new index → IsSet old index
 
-grow_not : {marks : List Bool} → Grow marks marks
+grow_not : {marks : List Bol} → Grow marks marks
 grow_not = record { size = refl; kept = λ _ is_set. is_set }
 
-grow_twice : {a b c : List Bool} → Grow a b → Grow b c → Grow a c
+grow_twice : {a b c : List Bol} → Grow a b → Grow b c → Grow a c
 grow_twice first second = record {
   size = second.size ∙ first.size;
   kept = λ index is_set. second.kept index (first.kept index is_set);
 }
 
-pub grow_by_one : {old new : List Bool} {it : Value} → Marks old it new → Grow old new
+pub grow_by_one : {old new : List Bol} {it : Value} → Marks old it new → Grow old new
 grow_by_one {old} (inl same) = subst⁻¹ (Grow old) same grow_not
 grow_by_one {old} (inr (index, _, sets)) = subst⁻¹ (Grow old) sets record {
   size = length-set old index true;
@@ -126,19 +126,19 @@ grow_by_one {old} (inr (index, _, sets)) = subst⁻¹ (Grow old) sets record {
 }
 
 pub grow_by_all :
-    {old new : List Bool} {values : List Value} → Repeats Marks old values new → Grow old new
+    {old new : List Bol} {values : List Value} → Repeats Marks old values new → Grow old new
 grow_by_all never = grow_not
 grow_by_all (again _ earlier last) = grow_twice (grow_by_all earlier) (grow_by_one last)
 
 pub grow_by_spreading :
-    {nodes : List Call} {old new : List Bool} → Reaches (MaySpread nodes) old new → Grow old new
+    {nodes : List Call} {old new : List Bol} → Reaches (MaySpread nodes) old new → Grow old new
 grow_by_spreading stays = grow_not
 grow_by_spreading {old = old} (goes_on earlier (inl same)) =
     subst⁻¹ (Grow old) same (grow_by_spreading earlier)
 grow_by_spreading (goes_on earlier (inr (_, _, _, _, subject, inputs))) =
     grow_twice (grow_by_spreading earlier) (grow_twice (grow_by_one subject) (grow_by_all inputs))
 
-one_below : {low : ℕ} {old new : List Bool} {it : Value}
+one_below : {low : ℕ} {old new : List Bol} {it : Value}
     → Marks old it new
     → IfNode (λ index. index < low) it
     → AddBelow low old new
@@ -153,7 +153,7 @@ one_below {low} {old} (inr (index, is_node, sets)) below =
       ];
     }
 
-all_below : {low : ℕ} {old new : List Bool} {values : List Value}
+all_below : {low : ℕ} {old new : List Bol} {values : List Value}
     → Repeats Marks old values new
     → Each (λ index. index < low) values
     → AddBelow low old new
@@ -164,7 +164,7 @@ all_below (again {items} item earlier last) below = record {
         ((one_below last (if_among below item (last_is_in items item))).was index late is_set);
 }
 
-mod _ {nodes : List Call} {old : List Bool} {index : ℕ}
+mod _ {nodes : List Call} {old : List Bol} {index : ℕ}
     (later : AreClosed nodes old (index + 1)) where
   pub closed_past_unmarked : ¬ IsSet old index → AreClosed nodes old index
   closed_past_unmarked unmarked = record {
@@ -174,8 +174,8 @@ mod _ {nodes : List Call} {old : List Bool} {index : ℕ}
     ];
   }
 
-  pub closed_past_marked : {between new : List Bool} {call : Call}
-      → LookBack nodes
+  pub closed_past_marked : {between new : List Bol} {call : Call}
+      → LokBack nodes
       → IsMarked nodes old index call
       → Marks old call.subject between × IfNode (IsSet between) call.subject
       → Repeats Marks between call.inputs new × Each (IsSet new) call.inputs
@@ -199,20 +199,20 @@ mod _ {nodes : List Call} {old : List Bool} {index : ℕ}
       }
 
 pub uses_below : {nodes : List Call} {index count : ℕ} (call : Call)
-    → LookBack nodes
+    → LokBack nodes
     → get_elem? nodes index ≡ some call
     → index ≤ count
     → Each (λ used. used < count) (uses_of call)
 uses_below {index = index} call ordered found enough =
     each_then (λ _ below. omega only (below, enough)) (nodes_among (ordered.each index call found))
 
-pub closed_from : {nodes : List Call} {marks : List Bool} {low other : ℕ}
+pub closed_from : {nodes : List Call} {marks : List Bol} {low other : ℕ}
     → AreClosed nodes marks low
     → low ≡ other
     → AreClosed nodes marks other
 closed_from {nodes} {marks} closed same = subst (AreClosed nodes marks) same closed
 
-pub closed_past_all : (nodes : List Call) (marks : List Bool) → AreClosed nodes marks (length marks)
+pub closed_past_all : (nodes : List Call) (marks : List Bol) → AreClosed nodes marks (length marks)
 closed_past_all _ marks = record {
   each = λ index _ late marked. absurd (omega only (late, is_below marks index marked.1));
 }

@@ -64,7 +64,7 @@ impl Store {
     }
 }
 
-fn can_open<T: Counted>(it: &T) -> bool {
+fn can_open<T: Counted>(it: &T) -> bol {
     it.count() > 0 && it.open().is_ok()
 }
 
@@ -72,7 +72,7 @@ fn writer(opener: &dyn Opens) -> io::Result<impl Write + use<>> {
     opener.open()
 }
 
-fn run() -> io::Result<bool> {
+fn run() -> io::Result<bol> {
     let store = Store {
         opener: Box::new(Path("journal")),
     };
@@ -80,7 +80,7 @@ fn run() -> io::Result<bool> {
     journal.note()?;
     writer(&Path("other"))?.write_all(b"line")?;
 
-    let empty: Box<dyn Fn(&File) -> bool> = Box::new(|file| file.set_len(0).is_ok());
+    let empty: Box<dyn Fn(&File) -> bol> = Box::new(|file| file.set_len(0).is_ok());
     Ok(journal.with(|file| empty(file)) && can_open(&Path("third")))
 }
 

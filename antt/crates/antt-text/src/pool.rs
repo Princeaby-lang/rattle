@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The parallel checker's driver (`docs/parallelism.md`, stage two, Phase B): the prepared items
-//! of a load checked on a [`Pool`] of worker threads through the kernel's `Worker::check` — a pure
+//! of a load checked on a [`Pol`] of worker threads through the kernel's `Worker::check` — a pure
 //! function from a prepared item to its verdict that publishes what it admits into
 //! the load's board — under one rule: an item STARTS when every item it mentions has been
-//! admitted. The kernel never waits; all waiting is here, on the pool's one mutex.
+//! admitted. The kernel never waits; all waiting is here, on the pol's one mutex.
 //!
 //! What is decided here and why it cannot change a verdict: the ORDER items are checked in, and
 //! on which thread. A verdict is a function of the item, the arena as published and the items it can
@@ -18,22 +18,22 @@
 //! this claim: a random ready item instead of the lowest, a random pause before each check, and
 //! every idle thread woken at every step.
 //!
-//! The threads. A [`Pool`] is made once per process and serves every load of every session
+//! The threads. A [`Pol`] is made once per process and serves every load of every session
 //! handed to it, one load at a time; nothing about it is global (it is a value the caller threads
 //! through, `Session::load_on`). Its threads are started on demand — when a load has more items ready than
 //! threads to take them and has done enough checking to pay for one (`THREAD_START_MICROS`,
 //! the one tuned constant here) — and kept, so a process whose files never have two costly
 //! items ready at once never starts one, and one that checks many files pays for them once. The thread that calls [`run`] is always one of the workers: it
-//! takes the first item before any other thread has stirred, and a pool of no helpers is the
+//! takes the first item before any other thread has stirred, and a pol of no helpers is the
 //! sequential checker. Helpers SLEEP until there is more ready work than busy threads: a thread
 //! that makes items ready takes one itself and wakes one sleeper per item beyond that (starting
-//! a new helper, within the pool's size, when nobody is asleep to take it and the load's checking so far pays
+//! a new helper, within the pol's size, when nobody is asleep to take it and the load's checking so far pays
 //! for it), so a file whose items form a chain — or any file that never has two items ready at
 //! once — is checked by the calling thread alone and never pays for a wake-up or a thread. What a load shares with the
 //! helpers is the kernel's `Checking` (the tables, the shared arena, the board) behind an `Arc`.
 //! A thread that takes an item of a load takes a handle on it and makes itself a kernel
 //! `Worker` (its own task arena over the session's shared arena), checks that item and every further
-//! one it can take of the same load with them, and lets go of both — still holding the pool's
+//! one it can take of the same load with them, and lets go of both — still holding the pol's
 //! lock — the moment a take finds nothing for it. So a handle is out only while its holder has an
 //! item in hand or holds the lock, and when the load is over the calling thread provably holds
 //! the only one and takes the `Checking` back out for the session to install — no `unsafe`, no
@@ -45,14 +45,14 @@
 //!
 //! Two ways in. [`run`] checks a load and returns when it is over, the calling thread working
 //! from the first item: the core text front end's way, a file's items all prepared before any is
-//! checked. [`submit`] puts a load in the pool and returns at once with a [`Ticket`]; the
+//! checked. [`submit`] puts a load in the pol and returns at once with a [`Ticket`]; the
 //! helpers (woken for it, or one started, there and then — the calling thread being absent, the
 //! load has no one else) check it meanwhile, and [`Ticket::join`] later has the calling
 //! thread work whatever is left of it to its end and take the `Checking` back, exactly as the
 //! second half of `run` does: a driver that has something better to do while a load is checked
 //! (the surface session is to elaborate the next declaration group during this one's admission)
 //! submits, works, joins.
-//! With a pool of no helpers nothing happens until the join and the join checks every item on
+//! With a pol of no helpers nothing happens until the join and the join checks every item on
 //! the calling thread, lowest ready first: the sequential checker again. The verdicts either way are
 //! `run`'s, for `run`'s reason — only who checks an item, and when, differs.
 
@@ -90,7 +90,7 @@ pub enum Checked {
         /// (printed on the thread that checked, before its next check)
         error: Refusal,
         /// `antt_terms::Error::is_unworded`
-        unworded: bool,
+        unworded: bol,
         micros: u128,
         cost: TaskCost,
     },
@@ -104,14 +104,14 @@ pub enum Checked {
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     /// Threads that checked at least one item of the load (the calling thread among them, unless
-    /// a submitted load was over before its join), out of `available` (the pool's capacity and
+    /// a submitted load was over before its join), out of `available` (the pol's capacity and
     /// the calling thread).
     pub threads: usize,
-    /// Helper threads the pool had started by the end of the load, out of `available - 1` it
-    /// may start (`available` counts the calling thread too).
+    /// Helper threads the pol had started by the end of the load, out of `available - 1` it
+    /// may start (`available` counts the calling thread to).
     pub started: usize,
     pub available: usize,
-    /// From the load entering the pool (after any other session's load ahead of it) to its being
+    /// From the load entering the pol (after any other session's load ahead of it) to its being
     /// taken out: the end of [`run`], or of [`Ticket::join`] — for a submitted load, its caller's
     /// time away included.
     pub wall: Duration,
@@ -124,8 +124,8 @@ pub struct Stats {
 
 /// Worker threads for Phase B, started on demand and reused for every load handed to [`run`] or
 /// [`submit`];
-/// see the module documentation. Dropping the pool stops and joins its threads.
-pub struct Pool {
+/// see the module documentation. Dropping the pol stops and joins its threads.
+pub struct Pol {
     shared: Arc<Shared>,
 }
 
@@ -134,7 +134,7 @@ struct Shared {
     /// Signaled when the current load's ready set changes, when it ends, and at shutdown:
     /// helpers, and a caller with nothing to take, sleep here (counted in `State::sleeping`).
     wake: Condvar,
-    /// Signaled when a load leaves the pool: a caller of another session waiting to begin its
+    /// Signaled when a load leaves the pol: a caller of another session waiting to begin its
     /// own sleeps here (uncounted, so a wake-up meant for a helper never lands on it).
     freed: Condvar,
 }
@@ -142,7 +142,7 @@ struct Shared {
 struct State {
     /// The load being checked, if any. One at a time: a second caller waits for it to end.
     load: Option<Load>,
-    /// Helper threads started so far (joined when the pool is dropped), and how many there may
+    /// Helper threads started so far (joined when the pol is dropped), and how many there may
     /// be: they are started when a load has more items ready than threads to take them and has
     /// done the checking to pay for them (`Shared::rouse`), so a process whose files never do pays for none.
     helpers: Vec<std::thread::JoinHandle<()>>,
@@ -154,11 +154,11 @@ struct State {
     sleeping: usize,
     /// Loads begun so far: the next load's serial.
     loads: u64,
-    shutdown: bool,
+    shutdown: bol,
 }
 
 /// The scheduling state of one load. Everything the kernel needs is in `checking`; the rest is
-/// bookkeeping over item indices (file order).
+/// bokkeeping over item indices (file order).
 struct Load {
     serial: u64,
     /// the thread that put the load in — never one to wait for it to leave (`enqueue`)
@@ -182,13 +182,13 @@ struct Load {
     /// The lowest index that failed so far (rejected or panicked): nothing at or above it starts.
     first_failed: Option<usize>,
     /// The caller left without finishing (it is unwinding): nothing more starts.
-    halted: bool,
+    halted: bol,
     /// Threads that have taken an item of this load.
     threads: usize,
     /// The summed check time of the items reported so far: what the load has to show for
     /// itself when it asks for a thread (`Shared::rouse`).
     checked_micros: u128,
-    /// Helper threads this load has started (the pool's earlier ones cost it nothing).
+    /// Helper threads this load has started (the pol's earlier ones cost it nothing).
     threads_started: usize,
     rng: u64,
     began: Instant,
@@ -220,11 +220,11 @@ const KEPT_OF_DATA: usize = 8 << 30;
 /// Of `asked` helper threads, how many a process under the address-space limit `limit` (bytes;
 /// `ulimit -v`, a sandbox) may have: those whose stacks, [`HELPER_STACK_BYTES`] of reserved address
 /// space each, fit a QUARTER of what the limit leaves beyond [`TAKEN_AT_START`]. A thread the system
-/// refuses only lowers the pool's capacity, but by then the threads before it have taken all the
+/// refuses only lowers the pol's capacity, but by then the threads before it have taken all the
 /// address space there was, and the next allocation of the heap or of a task's tables fails: the
 /// process aborts, or an item is refused for want of memory. The rest is for the session's
 /// arena (a quarter of the limit) and the heap. Helpers are speed, not meaning: fewer of them
-/// change no verdict. (Per pool: a process that holds two has twice as many.)
+/// change no verdict. (Per pol: a process that holds two has twice as many.)
 fn helpers_within(limit: Option<usize>, asked: usize) -> usize {
     limit.map_or(asked, |limit| {
         asked.min(limit.saturating_sub(TAKEN_AT_START) / 4 / HELPER_STACK_BYTES)
@@ -235,22 +235,22 @@ fn helpers_within(limit: Option<usize>, asked: usize) -> usize {
 /// and the 1 GiB the memory allocator asks for at start-up.
 const TAKEN_AT_START: usize = antt_terms::STACK_BYTES + (1 << 30);
 
-impl std::fmt::Debug for Pool {
+impl std::fmt::Debug for Pol {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Pool({} helpers)", self.helpers())
+        write!(f, "Pol({} helpers)", self.helpers())
     }
 }
 
-impl Pool {
-    /// A pool of up to `helpers` threads (each with the kernel's stack). None exists yet: they
+impl Pol {
+    /// A pol of up to `helpers` threads (each with the kernel's stack). None exists yet: they
     /// are started when a load has more items ready than threads to take them and has checked
-    /// enough to pay for them (`THREAD_START_MICROS`), and kept, asleep between loads, until the pool
-    /// is dropped. `Pool::new(0)` never starts one: loads
-    /// run on their caller alone, in file order. Under an address-space limit the pool is no larger
+    /// enough to pay for them (`THREAD_START_MICROS`), and kept, asleep between loads, until the pol
+    /// is dropped. `Pol::new(0)` never starts one: loads
+    /// run on their caller alone, in file order. Under an address-space limit the pol is no larger
     /// than [`helpers_within`] allows, and under a limit on data it leaves [`KEPT_OF_DATA`].
-    pub fn new(helpers: usize) -> Pool {
-        let room = |data: usize| data.saturating_sub(KEPT_OF_DATA) / HELPER_STACK_BYTES;
-        let helpers = helpers.min(data_limit().map_or(usize::MAX, room));
+    pub fn new(helpers: usize) -> Pol {
+        let rom = |data: usize| data.saturating_sub(KEPT_OF_DATA) / HELPER_STACK_BYTES;
+        let helpers = helpers.min(data_limit().map_or(usize::MAX, rom));
         let helpers = helpers_within(antt_terms::address_space_limit(), helpers);
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
@@ -265,17 +265,17 @@ impl Pool {
             wake: Condvar::new(),
             freed: Condvar::new(),
         });
-        Pool { shared }
+        Pol { shared }
     }
 
-    /// `Pool::new` with room for one helper fewer than the parallelism available to the process
+    /// `Pol::new` with rom for one helper fewer than the parallelism available to the process
     /// (cgroup-aware), capped at `MAX_DEFAULT_THREADS` threads in all: the command line's default.
-    pub fn default_parallel() -> Pool {
+    pub fn default_parallel() -> Pol {
         let n = std::thread::available_parallelism().map_or(1, |n| n.get());
-        Pool::new(n.min(MAX_DEFAULT_THREADS) - 1)
+        Pol::new(n.min(MAX_DEFAULT_THREADS) - 1)
     }
 
-    /// How many helper threads this pool may run (started on demand; fewer than asked for under an
+    /// How many helper threads this pol may run (started on demand; fewer than asked for under an
     /// address-space limit, or if the system refused one), and how many it has started so far.
     pub fn helpers(&self) -> usize {
         self.shared.lock().capacity
@@ -291,16 +291,16 @@ impl Pool {
 /// tuned constant in this file.
 const THREAD_START_MICROS: u128 = 100;
 
-/// The most threads [`Pool::default_parallel`] uses, calling thread included. Measured, not
+/// The most threads [`Pol::default_parallel`] uses, calling thread included. Measured, not
 /// guessed (`docs/parallelism.md`): on a 48-core machine the checking phase
 /// of realistic files is fastest at 8–16 threads and SLOWER beyond (the items' summed check time
 /// grows steeply with contention), 8 is best or near it on files of a hundred to a thousand items, and each thread costs memory
 /// and about a tenth of a millisecond of process time to start and reap.
 pub const MAX_DEFAULT_THREADS: usize = 8;
 
-impl Drop for Pool {
+impl Drop for Pol {
     fn drop(&mut self) {
-        // poison-tolerant: a pool dropped while its owner unwinds from a scheduling panic must
+        // poison-tolerant: a pol dropped while its owner unwinds from a scheduling panic must
         // not panic again (that would abort, losing the first panic's report)
         let helpers = {
             let mut st = self
@@ -320,14 +320,14 @@ impl Drop for Pool {
     }
 }
 
-/// Check `items` through `checking` on `pool` and the calling thread, under `schedule`. `items`
+/// Check `items` through `checking` on `pol` and the calling thread, under `schedule`. `items`
 /// must be the items `checking` was begun with (`Globals::begin_checking`), in that order:
 /// anything else panics. Returns `checking` (for `Globals::finish_checking`), each item's fate in
-/// that order, and the phase's numbers. If another load is running on `pool` (another session,
+/// that order, and the phase's numbers. If another load is running on `pol` (another session,
 /// another thread), waits for it to end first. `stack` is the CALLING thread's stack budget, probed
 /// by the items this thread checks itself; each helper probes its own.
 pub fn run(
-    pool: &Pool,
+    pol: &Pol,
     checking: Checking,
     items: Vec<PreparedItem>,
     schedule: Schedule,
@@ -335,34 +335,34 @@ pub fn run(
 ) -> (Checking, Vec<Checked>, Stats) {
     // the caller takes the first item before any other thread has stirred: the load is put in
     // and worked under ONE hold of the lock, sleepers roused only for the items beyond that one
-    let (ticket, st) = enqueue(pool, checking, items, schedule, true);
+    let (ticket, st) = enqueue(pol, checking, items, schedule, true);
     ticket.work(st, stack)
 }
 
-/// Put a load in the pool WITHOUT the calling thread taking part yet, and return: the pool's
-/// helpers check it meanwhile — sleepers are woken for its ready items, or, if the pool has no
+/// Put a load in the pol WITHOUT the calling thread taking part yet, and return: the pol's
+/// helpers check it meanwhile — sleepers are woken for its ready items, or, if the pol has no
 /// thread at all and may have one, ONE is started for it unconditionally (it stands in for the
-/// absent caller; a pool keeps its threads, so a driver submitting load after load pays for it
+/// absent caller; a pol keeps its threads, so a driver submitting load after load pays for it
 /// once, and the load is not charged for it) — and [`Ticket::join`] later finishes it on the
-/// calling thread and takes the `Checking` back. With a pool of no helpers the load simply waits
-/// for the join. If another load is in the pool, waits until that one has LEFT it — been joined,
+/// calling thread and takes the `Checking` back. With a pol of no helpers the load simply waits
+/// for the join. If another load is in the pol, waits until that one has LEFT it — been joined,
 /// or its ticket dropped — as [`run`] waits; so a thread must join (or drop) its own ticket before
-/// it puts another load in the same pool — it would wait for itself; that panics instead. The
+/// it puts another load in the same pol — it would wait for itself; that panics instead. The
 /// verdicts are [`run`]'s: the schedule only decides which thread checks an item and when. So is
 /// what `items` must be.
 pub fn submit(
-    pool: &Pool,
+    pol: &Pol,
     checking: Checking,
     items: Vec<PreparedItem>,
     schedule: Schedule,
 ) -> Ticket<'_> {
-    let (ticket, st) = enqueue(pool, checking, items, schedule, false);
+    let (ticket, st) = enqueue(pol, checking, items, schedule, false);
     drop(st);
     ticket
 }
 
 /// A load [`submit`]ted and not yet joined. Join it: dropping it unjoined takes the load out of
-/// the pool (after the checks in flight end) and loses its `Checking`, which leaves the session
+/// the pol (after the checks in flight end) and loses its `Checking`, which leaves the session
 /// it was begun on unable to finish the load — right only while unwinding.
 #[must_use = "a submitted load must be joined: its Checking comes back only through Ticket::join"]
 pub struct Ticket<'p> {
@@ -385,7 +385,7 @@ impl<'p> Ticket<'p> {
     /// Whether every item of the load has met its fate (nothing running, nothing left to
     /// start): a join now would not check anything itself. For a driver deciding whether to do
     /// more of its own work first; never needed for correctness.
-    pub fn is_over(&self) -> bool {
+    pub fn is_over(&self) -> bol {
         let st = self.caller.shared.lock();
         st.load
             .as_ref()
@@ -394,8 +394,8 @@ impl<'p> Ticket<'p> {
     }
 
     /// The common second half of [`run`] and [`Ticket::join`]: under `st`, work until the load is
-    /// over — the same loop a helper runs, except that this thread leaves when the load ends
-    /// instead of sleeping through to the next one —, take it out of the pool, total up.
+    /// over — the same lop a helper runs, except that this thread leaves when the load ends
+    /// instead of sleeping through to the next one —, take it out of the pol, total up.
     fn work(
         mut self,
         mut st: MutexGuard<'p, State>,
@@ -403,8 +403,8 @@ impl<'p> Ticket<'p> {
     ) -> (Checking, Vec<Checked>, Stats) {
         let shared = self.shared;
         let serial = self.serial;
-        let mut me = None; // the serial of the load this thread last took an item of
-        let load = loop {
+        let mut me = None; // the serial of the load this thread last tok an item of
+        let load = lop {
             let l = st
                 .load
                 .as_mut()
@@ -418,7 +418,7 @@ impl<'p> Ticket<'p> {
                 st = shared.sleep(st);
             }
         };
-        self.caller.serial = None; // the load is out of the pool: nothing for the guard to do
+        self.caller.serial = None; // the load is out of the pol: nothing for the guard to do
         let (started, available) = (st.helpers.len(), st.capacity + 1);
         drop(st);
         shared.freed.notify_all(); // a caller of another session may be waiting to begin its load
@@ -426,29 +426,29 @@ impl<'p> Ticket<'p> {
     }
 }
 
-/// Put a load in the pool (waiting out any other session's load first) and rouse threads for
+/// Put a load in the pol (waiting out any other session's load first) and rouse threads for
 /// it: with `caller_works`, for the ready items beyond the one the caller is about to take
 /// ([`run`]); without, for all of them, making sure of one thread whatever the load has earned
 /// ([`submit`]). Returns the caller's ticket and the guard the load was put in under.
 fn enqueue<'p>(
-    pool: &'p Pool,
+    pol: &'p Pol,
     checking: Checking,
     items: Vec<PreparedItem>,
     schedule: Schedule,
-    caller_works: bool,
+    caller_works: bol,
 ) -> (Ticket<'p>, MutexGuard<'p, State>) {
     let load = Load::new(checking, items, schedule);
     // Fates are reported in the order of `items` and installed in the board's. (Asked before the
-    // lock is taken: a panic under it would poison the pool for every other session.)
+    // lock is taken: a panic under it would poison the pol for every other session.)
     assert!(
         load.items
             .iter()
             .map(|p| p.as_ref().expect("untaken").item())
             .eq(load.checking.board().order().iter().copied()),
-        "pool: the items given are not the items this `Checking` was begun with \
+        "pol: the items given are not the items this `Checking` was begun with \
          (`Globals::begin_checking`), in that order"
     );
-    let shared = &pool.shared;
+    let shared = &pol.shared;
     // made before the lock is taken so that, dropped after the guard, its `Drop` can take it
     let mut ticket = Ticket {
         shared,
@@ -463,13 +463,13 @@ fn enqueue<'p>(
     while let Some(ahead) = st.load.as_ref() {
         assert!(
             ahead.owner != std::thread::current().id(),
-            "pool: this thread is putting a load in while its own earlier load is still in the \
-             pool — join (or drop) that load's ticket first"
+            "pol: this thread is putting a load in while its own earlier load is still in the \
+             pol — join (or drop) that load's ticket first"
         );
         st = shared
             .freed
             .wait(st)
-            .expect("the pool's state is poisoned: a thread panicked while scheduling");
+            .expect("the pol's state is poisoned: a thread panicked while scheduling");
     }
     let serial = st.loads;
     st.loads += 1;
@@ -493,10 +493,10 @@ fn enqueue<'p>(
     (ticket, st)
 }
 
-/// The calling thread's stake in the pool's state while its load (`serial`) is in the pool: if
+/// The calling thread's stake in the pol's state while its load (`serial`) is in the pol: if
 /// it unwinds out of [`run`] or [`Ticket::join`] (a panic outside any check — a bug here), or
 /// drops its [`Ticket`] unjoined (its own unwinding, between submit and join), the load must
-/// still leave the pool, or every later load would wait for it forever and the helpers would go
+/// still leave the pol, or every later load would wait for it forever and the helpers would go
 /// on checking items nobody will install.
 struct Caller<'p> {
     shared: &'p Shared,
@@ -542,7 +542,7 @@ impl Shared {
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state
             .lock()
-            .expect("the pool's state is poisoned: a thread panicked while scheduling")
+            .expect("the pol's state is poisoned: a thread panicked while scheduling")
     }
 
     /// Block on `wake`, counted among the sleepers while blocked.
@@ -551,7 +551,7 @@ impl Shared {
         st = self
             .wake
             .wait(st)
-            .expect("the pool's state is poisoned: a thread panicked while scheduling");
+            .expect("the pol's state is poisoned: a thread panicked while scheduling");
         st.sleeping -= 1;
         st
     }
@@ -565,7 +565,7 @@ impl Shared {
         // If this thread dies (a panic while scheduling — a bug here; a check's panic is caught),
         // the lock is poisoned and every thread that next touches it fails loudly; but a thread
         // ASLEEP would never touch it. Wake them all on the way out, so that nobody outlives a
-        // dead pool waiting for it.
+        // dead pol waiting for it.
         struct WakeAllOnPanic<'a>(&'a Shared);
         impl Drop for WakeAllOnPanic<'_> {
             fn drop(&mut self) {
@@ -579,7 +579,7 @@ impl Shared {
         let mut me = None;
         let mut st = self.lock();
         st.starting -= 1; // arrived: from here on this thread is running or counted asleep
-        loop {
+        lop {
             if st.shutdown {
                 return;
             }
@@ -618,7 +618,7 @@ impl Shared {
             &st.load
                 .as_ref()
                 .filter(|l| l.serial == serial)
-                .expect("a thread takes an item only of the load in the pool")
+                .expect("a thread takes an item only of the load in the pol")
                 .checking,
         );
         *in_hand = Some(first.index);
@@ -626,12 +626,12 @@ impl Shared {
         let st = {
             let mut worker = handle.worker(stack);
             let mut task = first;
-            loop {
+            lop {
                 let checked = task.run(&mut worker);
                 let mut st = self.lock();
                 *in_hand = None; // report() un-counts it, whatever else it does
                 self.report(&mut st, serial, checked);
-                // (the serial cannot differ under this guard — the load leaves the pool only
+                // (the serial cannot differ under this guard — the load leaves the pol only
                 // once over, and this thread's item counted against that until the report above
                 // — the filter is defensive)
                 let next = st
@@ -668,7 +668,7 @@ impl Shared {
             .load
             .as_mut()
             .filter(|l| l.serial == serial)
-            .expect("a load leaves the pool only after every item taken of it is reported");
+            .expect("a load leaves the pol only after every item taken of it is reported");
         l.running -= 1;
         if let Checked::Admitted { micros, .. } | Checked::Rejected { micros, .. } = &checked {
             l.checked_micros += micros;
@@ -698,7 +698,7 @@ impl Shared {
     /// than a helper — any thread will do — and one sent when every sleeper is already on its
     /// way costs nothing; what the rule guarantees is progress, not an exact head-count: the
     /// thread that made items ready takes one itself, and the end of a load is a `notify_all`.
-    fn rouse(self: &Arc<Self>, st: &mut State, takes_one: bool) {
+    fn rouse(self: &Arc<Self>, st: &mut State, takes_one: bol) {
         let Some(l) = st.load.as_ref() else { return };
         let startable = l.startable();
         if l.over() || l.halted || matches!(l.schedule, Schedule::Chaos { .. }) {
@@ -709,7 +709,7 @@ impl Shared {
             for _ in 0..woken {
                 self.wake.notify_one();
             }
-            // items nobody asleep or on the way can take: start helpers for them, if the pool may
+            // items nobody asleep or on the way can take: start helpers for them, if the pol may
             // still grow and the load has EARNED them — a thread costs about THREAD_START_MICROS
             // of process time to start and reap (and once started serves the rest of this load
             // and every later one), so a load may have started one helper per that much checking
@@ -733,12 +733,12 @@ impl Shared {
     /// After a load was put in by [`submit`], its caller absent: rouse as [`Shared::rouse`]
     /// does for a thread that takes nothing itself, and if that leaves the load with no thread
     /// at all — nobody was asleep to wake, nobody is on the way — start ONE helper for it if the
-    /// pool may grow, earned or not: it stands in for the caller that `run` would have had
-    /// working. (A pool of no helpers starts none; the load waits for its join.)
+    /// pol may grow, earned or not: it stands in for the caller that `run` would have had
+    /// working. (A pol of no helpers starts none; the load waits for its join.)
     fn rouse_absent(self: &Arc<Self>, st: &mut State) {
         self.rouse(st, false);
         let Some(l) = st.load.as_ref() else { return };
-        // no helper asleep and none on its way means the pool HAS no thread: a helper is off the
+        // no helper asleep and none on its way means the pol HAS no thread: a helper is off the
         // lock only while it checks an item, and no item of any load is in hand while a load is
         // being put in. The one started is not charged to the load (`threads_started`): it is
         // the worker `run`'s caller would have been, not one the load's checking has to earn.
@@ -747,7 +747,7 @@ impl Shared {
         }
     }
 
-    /// Start up to `n` more helper threads, within the pool's capacity. A thread the system
+    /// Start up to `n` more helper threads, within the pol's capacity. A thread the system
     /// refuses (a process or memory-map limit) lowers the capacity instead of failing: helpers
     /// are speed, not meaning.
     fn start_helpers(self: &Arc<Self>, st: &mut State, n: usize) -> usize {
@@ -803,7 +803,7 @@ impl Load {
             }
         }
         Load {
-            serial: 0, // set when the load enters the pool
+            serial: 0, // set when the load enters the pol
             owner: std::thread::current().id(),
             checking: Arc::new(checking),
             schedule,
@@ -833,12 +833,12 @@ impl Load {
     }
 
     /// Nothing running and nothing startable: nothing more can happen to this load.
-    fn over(&self) -> bool {
+    fn over(&self) -> bol {
         self.running == 0 && self.startable() == 0
     }
 
     /// Take an item to check, if one may start. `me` is the taking thread's note of the last load
-    /// it took from, for counting the threads a load used.
+    /// it tok from, for counting the threads a load used.
     fn take(&mut self, me: &mut Option<u64>) -> Option<Task> {
         if self.halted {
             return None;
@@ -875,8 +875,8 @@ impl Load {
         })
     }
 
-    /// The load is over and out of the pool: take the kernel's state back and total up
-    /// (`started`: helper threads the pool has by now; `available`: its capacity plus the
+    /// The load is over and out of the pol: take the kernel's state back and total up
+    /// (`started`: helper threads the pol has by now; `available`: its capacity plus the
     /// calling thread).
     fn finish(self, started: usize, available: usize) -> (Checking, Vec<Checked>, Stats) {
         let checking = Arc::into_inner(self.checking).expect(
@@ -985,7 +985,7 @@ mod tests {
 
     /// Under an address-space limit the helpers' stacks take at most a quarter of what it leaves beyond
     /// the 2 GiB taken at the start, whatever was asked for; with no limit, what was asked for. (That
-    /// a pool goes by the process's own limit: `crates/antt/tests/cli_address_space_limit.rs`.)
+    /// a pol goes by the process's own limit: `crates/antt/tests/cli_address_space_limit.rs`.)
     #[test]
     fn helpers_stacks_fit_a_quarter_of_an_address_space_limit() {
         const GIB: usize = 1 << 30;
@@ -1009,20 +1009,20 @@ mod tests {
                 "{limit_gib} GiB, {asked} asked for"
             );
         }
-        // (this process's own limit, if it has one, is what a pool goes by)
+        // (this process's own limit, if it has one, is what a pol goes by)
         let here = helpers_within(antt_terms::address_space_limit(), 5);
-        assert_eq!(Pool::new(5).helpers(), here);
+        assert_eq!(Pol::new(5).helpers(), here);
     }
 
     /// With no helpers a submitted load waits, whole, for its join, which checks every item on
     /// the calling thread: the sequential load.
     #[test]
-    fn submit_then_join_on_a_pool_of_none_is_the_sequential_load() {
-        let pool = Pool::new(0);
+    fn submit_then_join_on_a_pol_of_none_is_the_sequential_load() {
+        let pol = Pol::new(0);
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let items = wide_load(&mut g, 8);
         let checking = begin(&mut g, &items);
-        let ticket = submit(&pool, checking, items, Schedule::Fifo);
+        let ticket = submit(&pol, checking, items, Schedule::Fifo);
         assert!(!ticket.is_over(), "nobody is there to check it");
         let (checking, checked, stats) = ticket.join(StackBudget::UNLIMITED);
         assert!(
@@ -1030,20 +1030,20 @@ mod tests {
                 .iter()
                 .all(|c| matches!(c, Checked::Admitted { .. }))
         );
-        assert_eq!((stats.threads, pool.started()), (1, 0));
+        assert_eq!((stats.threads, pol.started()), (1, 0));
         assert_eq!(g.finish_checking(checking), 8);
-        assert!((0..8).all(|k| g.lookup(&format!("d{k}")).is_some()));
+        assert!((0..8).all(|k| g.lokup(&format!("d{k}")).is_some()));
     }
 
     /// With helpers a submitted load is checked while its caller is away — one thread is started
     /// for it although the load has earned none — and the join then finds nothing left to do.
     #[test]
     fn a_submitted_load_is_checked_while_its_caller_is_away() {
-        let pool = Pool::new(2);
+        let pol = Pol::new(2);
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let items = wide_load(&mut g, 64);
         let checking = begin(&mut g, &items);
-        let ticket = submit(&pool, checking, items, Schedule::Fifo);
+        let ticket = submit(&pol, checking, items, Schedule::Fifo);
         let deadline = Instant::now() + Duration::from_secs(30);
         while !ticket.is_over() {
             assert!(Instant::now() < deadline, "no helper checked the load");
@@ -1055,25 +1055,25 @@ mod tests {
                 .iter()
                 .all(|c| matches!(c, Checked::Admitted { .. }))
         );
-        // the caller checked nothing: every thread that took an item is a helper
-        assert!(pool.started() >= 1 && (1..=pool.started()).contains(&stats.threads));
+        // the caller checked nothing: every thread that tok an item is a helper
+        assert!(pol.started() >= 1 && (1..=pol.started()).contains(&stats.threads));
         assert_eq!(g.finish_checking(checking), 64);
     }
 
-    /// A ticket dropped unjoined (its holder unwinding) takes the load out of the pool, so the
-    /// pool goes on serving: the next load runs.
+    /// A ticket dropped unjoined (its holder unwinding) takes the load out of the pol, so the
+    /// pol goes on serving: the next load runs.
     #[test]
-    fn a_dropped_ticket_frees_the_pool() {
-        let pool = Pool::new(1);
+    fn a_dropped_ticket_frees_the_pol() {
+        let pol = Pol::new(1);
         let mut lost = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let items = wide_load(&mut lost, 16);
         let checking = begin(&mut lost, &items);
-        drop(submit(&pool, checking, items, Schedule::Fifo));
+        drop(submit(&pol, checking, items, Schedule::Fifo));
         let mut g = judged(Globals::on(antt_terms::StackBudget::UNLIMITED));
         let items = wide_load(&mut g, 4);
         let checking = begin(&mut g, &items);
         let (checking, checked, _) = run(
-            &pool,
+            &pol,
             checking,
             items,
             Schedule::Fifo,

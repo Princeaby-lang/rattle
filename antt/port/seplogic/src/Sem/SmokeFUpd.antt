@@ -3,7 +3,7 @@
 
 -- seplogic.Sem.SmokeFUpd
 from collections.AddMonoid use Even as Evenᵐ, Even-add, Even-add_self, Even-zero
-from collections.BooleanAlgebra use GeneralizedBooleanAlgebra-Laws
+from collections.BoleanAlgebra use GeneralizedBoleanAlgebra-Laws
 use collections.Finset
 from collections.Finset use Finset, Mem, SSubset, Subset, inter, sdiff, union
 from collections.Multiset use Nodup-zero
@@ -36,7 +36,7 @@ from seplogic.Bi.Sat use Sat
 from seplogic.Bi.Wsat use
     Dset-op, Inv, Reg, Reg-one, Reg-op, RegMap-op, RegMap-ura, World, frame, frame_def,
     inv-Persistent, own_e, wsat
-from seplogic.ProofMode.Invariants use fupd-Mask_intro_discard, inv_acc, inv_alloc_fresh, wsat_empty
+from seplogic.ProfMode.Invariants use fupd-Mask_intro_discard, inv_acc, inv_alloc_fresh, wsat_empty
 use seplogic.Ra.Auth
 from seplogic.Ra.Auth use
     Auth, auth, auth-frag-le, auth_frag, fp_upd₁_of_LocalUpd, frag, inst_ura, op-auth-frag_of_le
@@ -55,7 +55,7 @@ from seplogic.Ra.Ura use IsUra, Ura, mem-one-op, mem-op-one, to_ra
 from seplogic.Sem.AdequateSem use AdequateSem
 from seplogic.Sem.FUpd use atomically, atomically-Frameable, atomically_elim, atomically_intro_at
 from seplogic.Sem.Prog use Prog, op, ret, wp, wp-op, wp-ret, wp-wand_r
-from seplogic.Sem.Wpt use Frameable, SWpt, Wpt, choose, consume, produce
+from seplogic.Sem.Wpt use Frameable, SWpt, Wpt, chose, consume, produce
 use seplogic.Sem.Wpt.Frameable
 use seplogic.Sem.Wpt.OrdCont
 use seplogic.Util.SetAlgebra
@@ -107,8 +107,8 @@ infix 95 ●◌ ◯◌
 abbrev Eset : Type 1
 Eset = Set Name
 
-pub 𝓖ᴱ : GeneralizedBooleanAlgebra-Laws Eset ◌⊆◌ ◌⊂◌ ◌∪◌ ◌∩◌ ◌∖ˢ◌ Set.empty
-𝓖ᴱ = SetAlgebra.generalized_boolean_algebra_laws
+pub 𝓖ᴱ : GeneralizedBoleanAlgebra-Laws Eset ◌⊆◌ ◌⊂◌ ◌∪◌ ◌∩◌ ◌∖ˢ◌ Set.empty
+𝓖ᴱ = SetAlgebra.generalized_bolean_algebra_laws
 
 abbrev E-op : Eset → Eset → Part Eset
 E-op = Share.op ◌⊆◌ ◌⊂◌ ◌∪◌ ◌∩◌ ◌∖ˢ◌ Set.empty 𝓖ᴱ
@@ -122,7 +122,7 @@ D-op = Dset-op dec
 D-ura : IsUra (Finset Name) D-op Finset.empty
 D-ura =
     Share.inst_ura Subset SSubset (union dec) (inter dec) (sdiff dec) Finset.empty
-      (Finset.generalized_boolean_algebra_laws dec)
+      (Finset.generalized_bolean_algebra_laws dec)
 
 -- (the port's) the bundle of Ctr-IsUra, its operation and its unit: what the model's lemmas take
 pub Ctr-ura : Ura Ctr
@@ -402,20 +402,20 @@ Fr E = frame dec Ctr-ura M-ura ◌⊂◌ ◌∖ˢ◌ 𝓖ᴱ W E
 abbrev ∃ᴺ : (ℕ → SProp) → SProp
 ∃ᴺ Φ = exists M-op λ (n : Lift {0, 1} ℕ). Φ n.lower
 
--- the footprint after the choice of n: hand in ctr n, receive ctr (n + 2) (the do-block's tail, shared by add2_spec and its framing proof)
+-- the fotprint after the choice of n: hand in ctr n, receive ctr (n + 2) (the do-block's tail, shared by add2_spec and its framing prof)
 abbrev add2_tail : Lift {0, 1} ℕ → Wᵀ Unit
 add2_tail n =
     ◌⤚◌ {α = Unit} {β = Unit} (consume M-ura (ctr n.lower)) λ u. produce M-ura (ctr (n.lower + two))
 
 pub add2_spec : Wᵀ Unit
-unfolding choose
-add2_spec = ◌⤚◌ {α = Lift ℕ} {β = Unit} (choose M-ura {X = Lift ℕ}) add2_tail
+unfolding chose
+add2_spec = ◌⤚◌ {α = Lift ℕ} {β = Unit} (chose M-ura {X = Lift ℕ}) add2_tail
 
 pub add2_spec_frameable : Fbl {α = Unit} add2_spec
 unfolding add2_spec
 add2_spec_frameable =
-    Frameable.bind (to_pcs (to_ra M-ura)) {α = Lift ℕ} {β = Unit} (choose M-ura {X = Lift ℕ})
-      add2_tail (Frameable.choose M-ura {X = Lift ℕ}) tailF
+    Frameable.bind (to_pcs (to_ra M-ura)) {α = Lift ℕ} {β = Unit} (chose M-ura {X = Lift ℕ})
+      add2_tail (Frameable.chose M-ura {X = Lift ℕ}) tailF
   where
     tailF : (n : Lift ℕ) → Fbl {α = Unit} (add2_tail n)
     tailF n =
@@ -754,7 +754,7 @@ step_add2 n α k Q =
               (fupd_elim 𝔅 𝔘 {Mask = Eset} Fr {E₁ = E'} {E₂ = top} {P = Kˢ tt}))
             (bupd_frame_l (to_pcs (to_ra M-ura)) (Si (m + two)) (Fr top ∗ Kˢ tt)))
       where
-        -- drop the equation, hand ctr (m + 2) to the footprint's continuation
+        -- drop the equation, hand ctr (m + 2) to the fotprint's continuation
         fed :
             ((Si (m + two) ∗ ctr (m + two)) ∗ ⌜ m ≡ n ∵ ℕ_set m n ⌝) ∗ (Fr E' ∗ Wd E' m)
             ⊢ Si (m + two) ∗ (Fr E' ∗ Kᶜ E' tt)
@@ -777,7 +777,7 @@ step_add2 n α k Q =
                     {Q' = Kᶜ E' tt} (wand_elim_right 𝔅 {P = ctr (m + two)} {Q = Kᶜ E' tt}))
                   (sep_assoc 𝔅 {P = Si (m + two)} {Q = Fr E'} {R = Kᶜ E' tt}).mp))
 
-    -- at the opened mask E' and the footprint's chosen m: agree and bump, feed the continuation, close
+    -- at the opened mask E' and the fotprint's chosen m: agree and bump, feed the continuation, close
     atEm : (E' : Eset) (m : ℕ) → Si n ∗ (Fr E' ∗ (ctr m ∗ Wd E' m)) ⊢ ⟨upd⟩ ⟨upd⟩ goalˢ
     atEm E' m =
         ◌⨾◌ {P = Si n ∗ (Fr E' ∗ (ctr m ∗ Wd E' m))} {Q = (Si n ∗ ctr m) ∗ (Fr E' ∗ Wd E' m)}
@@ -818,7 +818,7 @@ step_add2 n α k Q =
                 (sep_left_comm 𝔅 {P = Fr E'} {Q = ctr m} {R = Wd E' m}).mp)
               (sep_assoc 𝔅 {P = Si n} {Q = ctr m} {R = Fr E' ∗ Wd E' m}).mpr
 
-    -- at the opened mask: the footprint's ∃ distributed out, then atEm
+    -- at the opened mask: the fotprint's ∃ distributed out, then atEm
     atE : (E' : Eset) → Si n ∗ (Fr E' ∗ add2_spec.apply (Kᶜ E')) ⊢ ⟨upd⟩ ⟨upd⟩ goalˢ
     atE E' =
         subst (λ (S : SProp). Si n ∗ (Fr E' ∗ S) ⊢ ⟨upd⟩ ⟨upd⟩ goalˢ)

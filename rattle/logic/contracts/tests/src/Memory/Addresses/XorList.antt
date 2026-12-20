@@ -21,12 +21,12 @@ from RattleLanguage.Target use address_space
 from RattleLanguage.Types use Concrete, Declarations, instance_of, no_args
 from RattleLanguage.Value use Callee, Pointer, Value, aggregate, fits, int, ptr, to_values
 from RattleOwnership.Alive {𝓁} use alive
-from RattleOwnership.Atom {𝓁} use has_room, is_exposed
+from RattleOwnership.Atom {𝓁} use has_rom, is_exposed
 from RattleOwnership.Formula {𝓁} use Formula, Row, fatom, fpoints, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token
@@ -35,7 +35,7 @@ from RattleOwnership.Values use
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.Provenance {𝓁} use expose_rule, exposed_twice, find_exposed_rule
 from RattleSep.Places.Fields {𝓁} use points_field
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Places.Offsets {𝓁} use first_field
 from RattleSep.Places.Typing use declared_variants, layout_is, raw_pointer_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, loading_from, releasing, reserving, storing
@@ -49,15 +49,15 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', assuming, comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from native.Bits use bit_xor_cancel_left, bit_xor_comm, zero-bit_xor
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌≡◌
@@ -101,7 +101,7 @@ mod _ ⦃D : Declarations⦄ where
     fold = λ _. never_aborting;
     during = λ _. [];
     Suits = λ _ _. Unit {0};
-    pre = λ g. flist 0 g.0 ⋆ fatom (has_room Node g.1);
+    pre = λ g. flist 0 g.0 ⋆ fatom (has_rom Node g.1);
     post = λ g result. fgiven (result ≡ a_usize g.1.address) (flist 0 ((g.1, g.2) ∷ g.0));
   }
 
@@ -148,13 +148,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
       let by_size = λ (n : ℕ). bytes_at whole p n b in
       let by_address = λ (a : ℕ). byte_at whole (record p { address = a }) (b 0) in
       along by_size size
-      ⨾ choosing _ (b 0) (
+      ⨾ chosing _ (b 0) (
           mono (along by_address no_offset) (
             assuming _ _ _ (
               comm _ _
               ⨾ mono (along by_address (sym no_offset)) itself
               ⨾ along by_size (sym size)
-              ⨾ choosing _ b (give represents))))
+              ⨾ chosing _ b (give represents))))
 
   node_byte : (p : Pointer) (value link : ℕ)
       → node_at p value link
@@ -171,7 +171,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
         ⨾ mono (along value_at at_start) (picking _ (int u8 (pos value))))
     x ← obtain "value" (one_byte p (int u8 (pos value)))
     exact [ "value", "node" ] (
-        choosing _ x (
+        chosing _ x (
           assoc _ _ _
           ⨾ mono itself (
               assuming _ _ _ (
@@ -190,7 +190,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
         let in_space = is_place.in_space in give (is_place.not_null, omega only in_space)
 
   zero_fits : 0 < address_space S.declarations.target
-  zero_fits = let room_enough = space_at_least S.declarations.target in omega only room_enough
+  zero_fits = let rom_enough = space_at_least S.declarations.target in omega only rom_enough
 
   head_fits : (previous : ℕ) (nodes : Nodes)
       → mean (flist previous nodes) ⊢ truth (head_of nodes < address_space S.declarations.target)
@@ -208,7 +208,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
         (mono (along (node_at node.0 node.1) (bit_xor_comm (head_of done) (head_of rest))) itself)
     exact [ "rest", "node", "exposed", "done" ] (backwards rest (node ∷ done))
 
-  -- A body's proof, for one choice of the caller's.
+  -- A body's prof, for one choice of the caller's.
   abbrev Body : RattleLanguage.Syntax.Function → (c : Contract) → c.Ghost → Type (𝓁 + 2)
   Body f c g =
       (τ : Token) (t : Thread)
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
     computing refl (
         usize_bits bit_xor p.address (head_of rest) _ refl fits.1 next_fits
           (xor_fits S.declarations.target _ _ fits.1 next_fits))
-    storing "link" refl (points_room _ _ _)
+    storing "link" refl (points_rom _ _ _)
     have [ "old", "link" ] [ "old" ]
         (mono (picking _ (a_usize (bit_xor p.address (head_of rest)))) itself ⨾ applied _)
     returning refl
@@ -363,9 +363,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (self : Sees xor_crate.exports) wher
           loading_from _ _ _ "c" refl (
               points_field _ _ is_node (int u8 (pos 3), (a_usize link, tt)) 0 refl
               ⨾ mono itself (picking _ (int u8 (pos 3))))
-          releasing "c" "block c" refl (mono (points_room _ _ _) itself)
-          releasing "b" "block b" refl (mono (points_room _ _ _) itself)
-          releasing "a" "block a" refl (mono (points_room _ _ _) itself)
+          releasing "c" "block c" refl (mono (points_rom _ _ _) itself)
+          releasing "b" "block b" refl (mono (points_rom _ _ _) itself)
+          releasing "a" "block a" refl (mono (points_rom _ _ _) itself)
           returning refl
           leaving [] refl (give refl)
 

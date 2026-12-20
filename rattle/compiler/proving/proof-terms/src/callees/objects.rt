@@ -23,7 +23,7 @@ use types::{Access, Head, HeadRef, LangItem, Lifetime, TraitRef};
 pub(crate) struct Listed<'a> {
     pub(crate) bound: Type<'a>,
     pub(crate) of: TraitRef<'a>,
-    pub(crate) is_unconditional: bool,
+    pub(crate) is_unconditional: bol,
     /// How many lifetimes the bound is for all of.
     pub(crate) binds: u32,
     /// The part of the table that has it, or 0 for the table itself.
@@ -164,7 +164,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    pub(crate) fn lists_unconditional(&self, object: &Type<'a>) -> bool {
+    pub(crate) fn lists_unconditional(&self, object: &Type<'a>) -> bol {
         for bound in &object.parts {
             if let Head::Bound { trait_id, .. } = bound.head
                 && self.plan.items().lang(LangItem::Unconditional) == Some(trait_id)
@@ -176,7 +176,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether a reference to a `dyn` is unique.
-    pub(crate) fn object_access(&self, pointer: &Type<'a>) -> Result<bool, Unsupported> {
+    pub(crate) fn object_access(&self, pointer: &Type<'a>) -> Result<bol, Unsupported> {
         Ok(self.lent_object(pointer)?.0)
     }
 
@@ -184,7 +184,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn lent_object<'t>(
         &self,
         pointer: &'t Type<'a>,
-    ) -> Result<(bool, &'t Type<'a>), Unsupported> {
+    ) -> Result<(bol, &'t Type<'a>), Unsupported> {
         if let Form::Object { is_mut, object } = pointer.form() {
             return Ok((*is_mut, &object.target));
         }
@@ -354,7 +354,7 @@ impl<'a> Builder<'a> {
     /// Puts in the associated types that a bound fixes.
     fn with_bindings(&self, ty: &Type<'a>, bound: &Type<'a>, bindings: &[Type<'a>]) -> Type<'a> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter(ty));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(ty) => match self.fixed_by(ty, bound, bindings) {
                     Some(value) => fold.value(value),
@@ -421,7 +421,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether neither the function's header nor its author gives the bound's members.
-    pub(crate) fn has_default_members(&self, bound: &Type<'a>, is_unconditional: bool) -> bool {
+    pub(crate) fn has_default_members(&self, bound: &Type<'a>, is_unconditional: bol) -> bol {
         let Ok((terms, value, _)) = self.in_own_scope(bound) else {
             return false;
         };
@@ -429,7 +429,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether its `requires` and `ensures` always hold, as at the defaults of `Drop`, `Future` and the `Fn` traits.
-    pub(crate) fn says_nothing(&self, listed: &Listed<'a>) -> bool {
+    pub(crate) fn says_nothing(&self, listed: &Listed<'a>) -> bol {
         match listed.of.item().lang() {
             Some(
                 LangItem::Drop

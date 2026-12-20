@@ -29,7 +29,7 @@ def baseline (m : Mode) (features : List Feature) : Dialect :=
 
 /-- The need still holds on a processor with more features. One that asks for a condition to fail
 may not. -/
-def Need.lasts : Need → Bool
+def Need.lasts : Need → Bol
   | .fails _ => false
   | _ => true
 
